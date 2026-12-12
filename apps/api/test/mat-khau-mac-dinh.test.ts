@@ -9,7 +9,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { checkToolPassword, toolPasswordSet } from '@bizcity/platform/core/security/tool-password';
-import { initialAdminPassword } from '@bizcity/kernel/db/seed';
+import { initialAdminPassword } from '@ketoan/kernel/db/seed';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
 const ROOT = path.resolve(__dirname, '../../..');

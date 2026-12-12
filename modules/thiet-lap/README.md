@@ -29,5 +29,5 @@ Lối vào: nút *Thiết lập nhanh* trên biểu ngữ *Đơn vị chưa có 
 | Tệp | Việc |
 |---|---|
 | `web/index.tsx` | menu TI15 `/app/thiet-lap` |
-| `web/screens/ThietLapPage.tsx` | màn bốn bước (thanh bước `Steps` của `@bizcity/ui-kit`) |
+| `web/screens/ThietLapPage.tsx` | màn bốn bước (thanh bước `Steps` của `@ketoan/ui-kit`) |
 | `web/lib/thiet-lap.ts` | logic thuần: chọn khối, hàng hiện ở bước 3, trạng thái khối, kết quả lần chạy, MST — test ở `test/` |

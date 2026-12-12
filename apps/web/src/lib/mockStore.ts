@@ -24,10 +24,10 @@ export function createMockStore<T extends MockRow>(name: string, seed: T[]) {
     try {
       const raw = localStorage.getItem(key);
       if (raw) return JSON.parse(raw) as T[];
-    } catch { /* bỏ qua: chế độ riêng tư / dữ liệu hỏng → dùng mẫu */ }
+    } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — dùng mặc định (bỏ qua: chế độ riêng tư / dữ liệu hỏng → dùng mẫu) */ }
     return clone(seed);
   };
-  const write = (rows: T[]) => { try { localStorage.setItem(key, JSON.stringify(rows)); } catch { /* bỏ qua */ } };
+  const write = (rows: T[]) => { try { localStorage.setItem(key, JSON.stringify(rows)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } };
   const newId = () => `mock-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
   return {
@@ -68,7 +68,7 @@ export function createMockStore<T extends MockRow>(name: string, seed: T[]) {
       write(read().filter((x) => x.id !== id));
     },
     /** Trả về dữ liệu mẫu ban đầu. */
-    reset() { try { localStorage.removeItem(key); } catch { /* bỏ qua */ } },
+    reset() { try { localStorage.removeItem(key); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } },
     /** Số bản ghi hiện có (không trễ) — màn Nguồn dữ liệu hiện. */
     count() { return read().length; },
   };

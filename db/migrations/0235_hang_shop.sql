@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS shop_tiers (
   updated_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX IF NOT EXISTS shop_tiers_code_uq ON shop_tiers (tenant_id, lower(code));
-COMMENT ON TABLE  shop_tiers IS 'Hạng shop và trọng số phân bổ chi phí chung (0234, NT-DM-023). Tự khai, không tạo sẵn.';
+COMMENT ON TABLE  shop_tiers IS 'Hạng shop và trọng số phân bổ chi phí chung (0235, NT-DM-023). Tự khai, không tạo sẵn.';
 COMMENT ON COLUMN shop_tiers.id         IS 'Khoá hạng';
 COMMENT ON COLUMN shop_tiers.tenant_id  IS 'Đơn vị';
 COMMENT ON COLUMN shop_tiers.code       IS 'Mã hạng (không trùng, không phân biệt hoa thường)';
@@ -38,8 +38,8 @@ COMMENT ON COLUMN shop_tiers.updated_at IS 'Lúc sửa gần nhất';
 ALTER TABLE branches ADD COLUMN IF NOT EXISTS shop_tier_id bigint REFERENCES shop_tiers(id) ON DELETE RESTRICT;
 ALTER TABLE branches ADD COLUMN IF NOT EXISTS no_cost_allocation boolean NOT NULL DEFAULT false;
 CREATE INDEX IF NOT EXISTS branches_shop_tier_idx ON branches (tenant_id, shop_tier_id) WHERE shop_tier_id IS NOT NULL;
-COMMENT ON COLUMN branches.shop_tier_id       IS 'Hạng shop (0234, NT-DM-023) của đơn vị loại Cửa hàng; NULL = không hạng, trọng số 1.';
-COMMENT ON COLUMN branches.no_cost_allocation IS 'Không nhận phân bổ chi phí chung (0234, NT-DM-023), vd bộ phận online khai loại Cửa hàng.';
+COMMENT ON COLUMN branches.shop_tier_id       IS 'Hạng shop (0235, NT-DM-023) của đơn vị loại Cửa hàng; NULL = không hạng, trọng số 1.';
+COMMENT ON COLUMN branches.no_cost_allocation IS 'Không nhận phân bổ chi phí chung (0235, NT-DM-023), vd bộ phận online khai loại Cửa hàng.';
 
 ALTER TABLE shop_tiers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE shop_tiers FORCE ROW LEVEL SECURITY;

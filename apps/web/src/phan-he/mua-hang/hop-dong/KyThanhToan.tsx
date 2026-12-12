@@ -65,8 +65,11 @@ export function KyThanhToan({ code, value, readOnly, co = {}, hd, batDauSua }: {
         {sua && <>
           <span className="muted" style={{ fontSize: 12 }}>Chia đều phần chưa trả:</span>
           <NumInput style={{ width: 60 }} value={chia.soKy} decimals={0} onChange={(n) => setChia({ ...chia, soKy: Math.max(1, Math.min(120, n ?? 1)) })} /> kỳ, từ
-          <NgayInput className="input" style={{ width: 140 }} value={chia.tu} onChange={(e) => setChia({ ...chia, tu: e.target.value })} />, cách
-          <NumInput style={{ width: 50 }} value={chia.cachThang} decimals={0} onChange={(n) => setChia({ ...chia, cachThang: Math.max(1, Math.min(12, n ?? 1)) })} /> tháng
+          <NgayInput className="input" style={{ width: 140 }} value={chia.tu} onChange={(e) => setChia({ ...chia, tu: e.target.value })} />,
+          {/* [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — mục 7: chu kỳ thanh toán định kỳ chọn sẵn; đổi chu kỳ gợi ý số kỳ cho một năm (đóng góp) */}
+          <select className="select input" style={{ width: 120 }} title="Chu kỳ thanh toán" value={chia.cachThang} onChange={(e) => { const c = Number(e.target.value); setChia({ ...chia, cachThang: c, soKy: Math.max(1, Math.round(12 / c)) }); }}>
+            {[[1, 'Hằng tháng'], [2, '2 tháng'], [3, 'Hằng quý'], [6, '6 tháng'], [12, 'Hằng năm']].map(([n, l]) => <option key={n} value={n}>{l}</option>)}
+          </select>
           <button className="btn btn-sm" disabled={!value} title={value ? 'Thay các kỳ chưa trả bằng các kỳ chia đều' : 'Nhập giá trị hợp đồng ở bước 1 trước'} onClick={chiaDeu}>Chia</button>
           <button className="btn btn-primary btn-sm" disabled={ghi.isPending || rows.some((k) => !k.dueDate)} title={rows.some((k) => !k.dueDate) ? "Còn kỳ chưa có ngày đến hạn — nhập ngày rồi Ghi" : undefined} onClick={() => ghi.mutate(rows)}>Ghi</button>
           <button className="btn btn-sm" onClick={() => { setSua(false); setRows(q.data ?? []); }}>Huỷ</button>

@@ -276,9 +276,10 @@ export function Pager({ page, pageSize, total, onPage }: { page: number; pageSiz
   return (
     <div className="pager">
       <span>{total.toLocaleString('vi-VN')} bản ghi</span>
-      <button className="btn btn-sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>‹ Trước</button>
+      <button className="btn btn-sm" disabled={page <= 1} title={page <= 1 ? 'Đang ở trang đầu' : undefined} onClick={() => onPage(page - 1)}>‹ Trước</button>
       <span>Trang {page}/{pages}</span>
-      <button className="btn btn-sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Sau ›</button>
+      <button className="btn btn-sm" disabled={page >= pages} title={page >= pages ? 'Đang ở trang cuối' : undefined} onClick={() => onPage(page + 1)}>Sau ›</button>
     </div>
   );
 }
+// [2026-12-11 11:54 PM Johnny Chu - Chu Hoàng Anh] UI-1-THANH-PHAN — R-BLOCK-1: nút bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

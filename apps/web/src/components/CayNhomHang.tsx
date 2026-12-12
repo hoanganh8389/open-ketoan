@@ -162,7 +162,7 @@ export function CayNhomHang({ list, selected, onSelect, checkable = false, picke
         <div className={`cdv-row cdv-node${selected === c.code ? ' sel' : ''}${c.isActive ? '' : ' off'}`} style={{ paddingLeft: depth * 16 + 4 }}
           onClick={() => (onSelect ? onSelect(c.code) : checkable ? toggle(c.code) : ks.length && flip(c.code))}
           title={`${ix.path(c.code)} — cấp ${ix.level(c.code)}${c.skuCode ? ` · mã ngắn ${c.skuCode}` : ''}${c.isActive ? '' : ' (ngừng dùng)'}`}>
-          <button type="button" className="cdv-tog" disabled={!ks.length} onClick={(e) => { e.stopPropagation(); flip(c.code); }}>{ks.length ? (o ? <ChevronDown size={13} /> : <ChevronRight size={13} />) : null}</button>
+          <button type="button" className="cdv-tog" disabled={!ks.length} title={ks.length ? undefined : 'Không có nhóm con'} onClick={(e) => { e.stopPropagation(); flip(c.code); }}>{ks.length ? (o ? <ChevronDown size={13} /> : <ChevronRight size={13} />) : null}</button>
           {checkable && <input type="checkbox" className="cdv-check" checked={st === 'on'} ref={(el) => { if (el) el.indeterminate = st === 'some'; }} onChange={() => toggle(c.code)} onClick={(e) => e.stopPropagation()} />}
           <Folder size={13} className="cdv-ic" />
           <span className="cdv-name">{c.name}</span>
@@ -257,3 +257,4 @@ export function useLocNhomHang(value: string) {
     return { loc, dangTai: Boolean(value) && q.isLoading, coLoc: Boolean(value) };
   }, [value, q.data, q.isLoading]);
 }
+// [2026-12-11 11:54 PM Johnny Chu - Chu Hoàng Anh] UI-1-THANH-PHAN — R-BLOCK-1: nút bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

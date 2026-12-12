@@ -1,4 +1,4 @@
-# @bizcity/cli — lệnh `bizcity`
+# @ketoan/cli — lệnh `bizcity`
 <!-- [2026-11-03 08:22 PM Johnny Chu - Chu Hoàng Anh] SC-DOC-4 — README gói: lệnh, nguồn sự thật, test -->
 <!-- [2026-11-06 11:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-30b: evidence verify (ADR-0030) -->
 <!-- [2026-11-08 10:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-50: lệnh library (thư viện dùng chung bizcity_library@1) -->
@@ -41,5 +41,5 @@ Máy chủ: `BIZCITY_SERVER` + `BIZCITY_API_KEY`, hoặc `--server` / `--key`. M
 ## Test
 
 ```bash
-npm test -w @bizcity/cli      # node --test, không cần CSDL; một số ca bỏ qua khi chưa dựng contracts
+npm test -w @ketoan/cli      # node --test, không cần CSDL; một số ca bỏ qua khi chưa dựng contracts
 ```

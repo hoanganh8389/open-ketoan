@@ -117,7 +117,7 @@ export async function luuExcel(file: string, sheets: SheetChuan[]) {
       }
     });
 
-    for (const [r1, c1, r2, c2] of sh.merges ?? []) { try { ws.mergeCells(r1 + 1, c1 + 1, r2 + 1, c2 + 1); } catch { /* trùng ô gộp: bỏ qua */ } }
+    for (const [r1, c1, r2, c2] of sh.merges ?? []) { try { ws.mergeCells(r1 + 1, c1 + 1, r2 + 1, c2 + 1); } catch { /* nuot-loi: trùng ô gộp — bỏ qua ô gộp thừa */ } }
     // Độ rộng cột theo nội dung (bỏ dòng tiêu đề trên cùng / dòng nhóm trải ngang).
     for (let ci = 0; ci < tableWidth; ci++) {
       let w = sh.widths?.[ci];

@@ -111,16 +111,16 @@ Dọn sau phần 1: xoá site blog 8 (Mạng → Sites) và cửa hàng OC06 (DM
 
 | | Hiện trạng cũ (main) | Sau thay đổi |
 |---|---|---|
-| SC-AUTH-03 | **Lỗi**: `route-giu.json` còn `POST /api/v1/posting-rules/simulate` (route đã bỏ) | Đạt 100 |
+| SC-AUTH-03 | **Lỗi**: `route-giu.json` còn route mô phỏng định khoản `posting-rules/simulate` (route đã bỏ khỏi mã) <!-- [2026-12-11 08:20 PM Johnny Chu - Chu Hoàng Anh] DOC-NO-HE-THONG — ghi route đã bỏ không kèm phương thức + /api/v1 để SC-DOC-5 không coi là route còn hiệu lực --> | Đạt 100 |
 | Số luật SC-AUTH | 3 / 12 (03, 04, 11) | **12 / 12** — thêm 01, 02, 05–10, 12 (mức cảnh báo, có ca tự kiểm) |
-| Bản chụp sổ quyền | Không có | `docs/standard/quyen.json` (18 quyền Core, **225** quyền module) — đổi cây quyền thành diff khi duyệt PR |
+| Bản chụp sổ quyền | Không có | **Đề xuất, chưa tách**: `docs/standard/quyen.json` (18 quyền Core, **225** quyền module) — đổi cây quyền thành diff khi duyệt PR; tệp và công cụ chưa có trong mã <!-- [2026-12-12 01:14 AM Johnny Chu - Chu Hoàng Anh] BAN-DO-LOI-HT13 — bản chụp sổ quyền chưa có trong mã: ghi rõ đề xuất (SC-DOC-4) --> |
 | Phát hiện trên main | — | Key menu Kho trùng → đã sửa; chế độ Vận hành theo `ADMIN_ROLES`; 26 quyền chưa có test → đã thêm test |
 
 | # | Lệnh | Mong đợi | Kết quả |
 |---|---|---|---|
 | 4.1 | `node tests/conformance/selfcheck.mjs --self-test` | **KẾT QUẢ TỰ KIỂM: ĐẠT** (ca tự kiểm 9 luật mới ở `fixtures/authz-w6-bad`) | ☐ |
 | 4.2 | `node tests/conformance/selfcheck.mjs \| grep SC-AUTH` | 12 dòng SC-AUTH; 03 = 100 | ☐ |
-| 4.3 | `node scripts/phan-quyen/quyen-snapshot.mjs --check` | "docs/standard/quyen.json khớp" | ☐ |
+| 4.3 | (đề xuất, chưa tách) `node scripts/phan-quyen/quyen-snapshot.mjs --check` | "docs/standard/quyen.json khớp" — bỏ qua bước này tới khi công cụ có trong mã | ☐ |
 | 4.4 | Sửa tay risk một quyền trong manifest, chạy lại 4.3 / selfcheck | Báo lỗi thời; SC-AUTH-05 báo đổi risk không `replaces` (hoàn tác sau khi thử) | ☐ |
 | 4.5 | `cd apps/api && npx vitest run test/quyen-loai-chung-tu.test.ts test/phan-quyen-*.test.ts` | Đạt hết | ☐ |
 

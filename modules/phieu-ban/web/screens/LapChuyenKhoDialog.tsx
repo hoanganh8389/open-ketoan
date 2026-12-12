@@ -11,7 +11,7 @@
  */
 // [2026-11-25 Võ Hoàng] NGHIEM-THU — NT-BH-041: hộp thoại Lập chuyển kho cho đơn thiếu hàng (đóng góp)
 import { useMemo, useState } from 'react';
-import { ErrorBox, Field, Loading, Modal, errorText, useApi, useMutation, useQuery } from '@bizcity/ui-kit';
+import { ErrorBox, Field, Loading, Modal, errorText, useApi, useMutation, useQuery } from '@ketoan/ui-kit';
 import { KHO_TRANSFERS, M, SOURCE_GROUP, vnd, type Order, type OrderTransfer, type TransferSources } from '../lib';
 
 type KhoDoc = { id: string | number; docNo: string; status: string };

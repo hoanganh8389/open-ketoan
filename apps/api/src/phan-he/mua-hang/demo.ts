@@ -31,7 +31,6 @@ const read = async <T>(f: string): Promise<T> => JSON.parse(await readFile(path.
 
 interface Master { partners: { code: string; name: string; taxCode?: string; group?: string; address?: string; phone?: string; openingDebt?: number }[]; branches: { code: string; name: string }[]; holidays: string[]; brandOpeningDebt: Record<string, Record<string, number>> }
 interface SeedProduct { sku: string; name: string; unit: string; brandCode: string; groupCode?: string; industry?: string; taxCode: string; units?: { unit: string; ratio: number; isDefault?: boolean; isPurchaseDefault?: boolean }[] }
-interface GiftOut { id: string; date: string; branchCode: string; sku: string; qty: number; program: string; ref: string; note: string; status?: 'draft' | 'approved' }
 
 /** Trong cùng ngày: phiếu hàng trước, rồi đơn đặt, ứng trước, trả tiền, thưởng (đơn đặt phải có trước phiếu ứng trước gắn nó). */
 const RANK = (k: string) => ({ order: 1, prepayment: 2, payment: 3, rebate: 4 } as Record<string, number>)[k] ?? 0;
@@ -49,8 +48,10 @@ export async function seedDemo(auth: AuthContext, opts: { reset?: boolean; mode?
   if (opts.reset) await clearDemo(auth);
   const has = await db.selectFrom('purchase_documents').select('id').where('tenant_id', '=', auth.tenantId).where('is_demo', '=', true).limit(1).executeTakeFirst();
   if (has) throw Errors.conflict('Đã nạp dữ liệu tình huống — bấm "Nạp lại" để xoá bản cũ và nạp lại từ đầu');
-  const [master, products, policies, docs, giftOuts] = await Promise.all([
-    read<Master>('doi-tac.json'), read<SeedProduct[]>('san-pham.json'), read<Policy[]>('chinh-sach.json'), read<(PDoc & { id: string })[]>('chung-tu.json'), read<GiftOut[]>('xuat-qua.json'),
+  // [2026-12-12 11:00 AM Nguyễn Văn Thủy] RA25 — bộ mẫu theo luồng mới: quà nhận = Mua hàng ô Hoá đơn Z, đổi hàng = Trả lại + Mua hàng; bỏ phiếu xuất quà
+  //   (quà là hàng thường: đưa đi bằng chuyển kho / chuyển kho Z ở Kho, tặng khách ở bán hàng bill Z) (đóng góp)
+  const [master, products, policies, docs] = await Promise.all([
+    read<Master>('doi-tac.json'), read<SeedProduct[]>('san-pham.json'), read<Policy[]>('chinh-sach.json'), read<(PDoc & { id: string })[]>('chung-tu.json'),
   ]);
   const supplierRows = await read<Record<string, unknown>[]>('gia-mua.json');
   if (mode === 'none') {
@@ -129,11 +130,7 @@ export async function seedDemo(auth: AuthContext, opts: { reset?: boolean; mode?
     catch (e) { report.push({ docNo: `${String(r.partnerCode ?? 'giá chung')} ${String(r.sku)}`, status: 'skipped', error: `Bỏ qua giá mẫu: ${(e as Error).message}` }); }
   }
   // 4. Chứng từ: lưu theo ngày; phiếu mẫu đã duyệt → duyệt thật, chờ duyệt → gửi duyệt.
-  const all = [...docs, ...giftOuts.map((g): PDoc & { id: string } => ({
-    id: g.id, kind: 'gift_out', status: g.status ?? 'approved', docNo: '', docDate: g.date, branchCode: g.branchCode, partnerCode: docs.find((d) => d.lines.some((l) => l.sku === g.sku))?.partnerCode ?? 'NCC-QUATANG', priceIncludesVat: false,
-    lines: [{ lineKey: 'x1', sku: g.sku, name: products.find((p) => p.sku === g.sku)?.name ?? g.sku, unit: products.find((p) => p.sku === g.sku)?.unit ?? '', qty: g.qty, price: 0, taxCode: 'KKKN', lineType: 'gift_consumer', program: g.program || undefined }],
-    note: `${g.note} — ${g.ref}`,
-  }))].sort((a, b) => a.docDate.localeCompare(b.docDate) || RANK(a.kind) - RANK(b.kind));
+  const all = [...docs].sort((a, b) => a.docDate.localeCompare(b.docDate) || RANK(a.kind) - RANK(b.kind));
   // Đúng quy trình: chứng từ gốc (đơn đặt của phiếu nhập, phiếu nhập của phiếu trả…) luôn nạp + duyệt TRƯỚC chứng từ gắn nó, kể cả cùng ngày.
   const byId = new Map(all.map((d) => [d.id, d]));
   const ordered: typeof all = [];

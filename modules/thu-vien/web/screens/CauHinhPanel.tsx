@@ -4,7 +4,7 @@
  * phiên bản mới (chỉ thêm), lý do bắt buộc; ghi đè rơi vào kỳ đã khoá bị chặn. Không đổi thư viện gốc.
  */
 import { useEffect, useState } from 'react';
-import { ErrorBox, Field, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, NgayInput } from '@bizcity/ui-kit';
+import { ErrorBox, Field, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, NgayInput } from '@ketoan/ui-kit';
 import { LEVEL_LABEL, showValue, type LibraryEnvelope, type LibraryConfig, type LibraryConfigVersion } from '../lib/thu-vien';
 
 interface ConfigResult { library: { id: string; version: string; optional: boolean }; current: LibraryConfigVersion | null; history: LibraryConfigVersion[]; bindings: { id: string; path: string; label: string }[] }

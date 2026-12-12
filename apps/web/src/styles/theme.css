@@ -2398,3 +2398,20 @@ table.dgrid-table .dgrid-ghim-trai.dgrid-ghim-bien { box-shadow: 6px 0 8px -6px 
 .nut-tao:not(.nut-tao-phai) { padding: 0 10px !important; }
 /* thanh nút trên danh sách: mọi nút cao bằng nút tạo */
 .thanh-nut .btn, .thanh-nut .select, html.gd-xanh .thanh-nut .btn-sm { height: 28px; }
+
+/* [2026-12-12 07:00 AM Nguyễn Văn Thủy] TQHD — Tổng quan: tiến độ hợp đồng mua theo chi nhánh (phân bổ nền nhạt, thực hiện đậm) (đóng góp) */
+.tq-hd-cn { margin-top: 12px; display: grid; gap: 6px; }
+.tq-hd-chu { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.tq-hd-o { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.tq-hd-o.pb, .tq-hd-thanh i.pb { background: var(--brand-100, #dbe7fb); }
+.tq-hd-o.th, .tq-hd-thanh i.th { background: var(--brand-600, #1f5fbf); }
+.tq-hd-dong { display: grid; grid-template-columns: 150px minmax(0, 1fr) 210px 54px; align-items: center; gap: 10px; padding: 3px 4px; border-radius: 6px; font-size: 13px; }
+.tq-hd-dong.on { background: var(--brand-50, #f2f6fd); }
+.tq-hd-ten { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tq-hd-thanh { position: relative; height: 14px; }
+.tq-hd-thanh i { position: absolute; left: 0; border-radius: 0 4px 4px 0; }
+.tq-hd-thanh i.pb { top: 0; height: 14px; }
+.tq-hd-thanh i.th { top: 4px; height: 6px; }
+.tq-hd-so { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tq-hd-so small { color: var(--muted); }
+.tq-hd-pct { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }

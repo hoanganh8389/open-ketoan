@@ -163,7 +163,7 @@ export function CayDonVi({
       <div key={`n-${n.code}`}>
         <div className={`cdv-row cdv-node lv${Math.min(n.level, 4)}${selected === n.code ? ' sel' : ''}${n.isActive ? '' : ' off'}`} style={{ paddingLeft: depth * 16 + 4 }}
           onClick={() => (onSelect ? onSelect(n) : has && toggleOpen(n.code))} title={`${n.path} — ${levelName(n.level)}${n.isActive ? '' : ' (ngừng dùng)'} · ${n.totalBranches} điểm kinh doanh`}>
-          <button type="button" className="cdv-tog" disabled={!has} onClick={(e) => { e.stopPropagation(); toggleOpen(n.code); }}>{has ? (o ? <ChevronDown size={13} /> : <ChevronRight size={13} />) : null}</button>
+          <button type="button" className="cdv-tog" disabled={!has} title={has ? undefined : 'Không có nhánh con'} onClick={(e) => { e.stopPropagation(); toggleOpen(n.code); }}>{has ? (o ? <ChevronDown size={13} /> : <ChevronRight size={13} />) : null}</button>
           {checkable && <Check state={nodeState(n.code)} onClick={() => setBranches(branchesIn(n.code).map((b) => b.code), nodeState(n.code) !== 'on')} title="Tích / bỏ cả nhánh" />}
           {n.level === 0 || n.kind === 'company' ? <Building2 size={14} className="cdv-ic" /> : <MapPin size={13} className="cdv-ic" />}
           <span className="mono cdv-code">{n.code}</span>
@@ -225,7 +225,7 @@ export function ChonSoDoToChuc({ value, onChange, disabled }: { value: string | 
       <button type="button" className="btn btn-sm" disabled={disabled} title="Chọn trên sơ đồ tổ chức" onClick={() => { setPick(value); setOpen(true); }}><Search size={14} /></button>
       {open && (
         <Modal title="Chọn sơ đồ tổ chức" onClose={() => setOpen(false)}
-          footer={<><button className="btn btn-primary" disabled={!pick} onClick={() => { onChange(pick); setOpen(false); }}>Chọn</button>
+          footer={<><button className="btn btn-primary" disabled={!pick} title={pick ? undefined : 'Chọn một sơ đồ trong cây trước'} onClick={() => { onChange(pick); setOpen(false); }}>Chọn</button>
             {value && <button className="btn" onClick={() => { onChange(null); setOpen(false); }}>Bỏ gắn</button>}
             <button className="btn" onClick={() => setOpen(false)}>Thoát</button></>}>
           <div className="full"><CayDonVi tree={tree.data} selected={pick} onSelect={(n) => setPick(n.code)} height={420} openLevel={2} /></div>
@@ -234,3 +234,4 @@ export function ChonSoDoToChuc({ value, onChange, disabled }: { value: string | 
     </div>
   );
 }
+// [2026-12-11 11:54 PM Johnny Chu - Chu Hoàng Anh] UI-1-THANH-PHAN — R-BLOCK-1: nút bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

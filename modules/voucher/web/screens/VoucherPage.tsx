@@ -15,7 +15,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   BranchCheckList, ChonCuaHang, DataGrid, DocSheetPanel, ErrorBox, Field, FilterLayout, FormGrid, FormPage, useFormParam, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn, NgayInput
-} from '@bizcity/ui-kit';
+} from '@ketoan/ui-kit';
 
 const M = '/api/v1/m/voucher';
 const today = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);

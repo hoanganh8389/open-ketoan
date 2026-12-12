@@ -26,6 +26,7 @@ export const TEN_MAN: Record<string, TenMan> = {
   '/mua-hang/doi-chieu': { label: 'Tình hình thực hiện đơn mua hàng' },
   '/mua-hang/thuc-hien-chinh-sach': { label: 'Tình hình thực hiện chính sách mua hàng' },
   '/mua-hang/chinh-sach-theo-hop-dong': { label: 'Tổng hợp chính sách theo hợp đồng' },
+  '/mua-hang/so-sanh-chinh-sach': { label: 'So sánh chính sách giữa các chi nhánh' }, // [2026-12-12 01:30 AM Nguyễn Văn Thủy] SSCS (đóng góp)
   '/mua-hang/doi-chieu-gia-hop-dong': { label: 'Đối chiếu giá mua theo hợp đồng' },
   '/mua-hang/thuc-hien-hop-dong': { label: 'Tình hình thực hiện hợp đồng mua hàng' },
   '/mua-hang/nhat-ky': { label: 'Nhật ký thao tác mua hàng' },
@@ -49,6 +50,7 @@ export const TEN_MAN: Record<string, TenMan> = {
   '/bao-cao/so-chi-tiet-hang-hoa': { label: 'Sổ chi tiết vật tư hàng hóa' },
   '/bao-cao/chuyen-kho': { label: 'Sổ chuyển kho nội bộ' },
   '/kho/ton-theo-lo': { label: 'Tổng hợp tồn kho theo lô, hạn dùng' },
+  '/kho/ton-theo-hoa-don': { label: 'Tồn có hoá đơn / không hoá đơn' },
   '/kho/bao-cao-lo-han': { label: 'Tổng hợp tồn kho theo lô, hạn dùng' },
   // Công cụ dụng cụ, tài sản cố định
   '/tai-san/cong-cu': { label: 'Quản lý công cụ dụng cụ' },

@@ -9,7 +9,7 @@ export function boKiemForm(): boolean {
   try { return localStorage.getItem(KHOA) === '1'; } catch { return false; }
 }
 export function datBoKiemForm(on: boolean) {
-  try { if (on) localStorage.setItem(KHOA, '1'); else localStorage.removeItem(KHOA); } catch { /* trình duyệt chặn lưu */ }
+  try { if (on) localStorage.setItem(KHOA, '1'); else localStorage.removeItem(KHOA); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ }
 }
 
 let truoc = '';
@@ -25,5 +25,5 @@ export function ghiLoiForm(entity: string, messages: string[], opt: { key?: stri
   const now = Date.now();
   if (sig === truoc && now - luc < 3000) return;
   truoc = sig; luc = now;
-  void api.post('/api/v1/validation-log/form', { entity, key: opt.key ?? '', screen: window.location.pathname, failed: msgs.map((title) => ({ code: opt.code ?? 'FORM-CHAN', title })) }).catch(() => undefined);
+  void api.post('/api/v1/validation-log/form', { entity, key: opt.key ?? '', screen: window.location.pathname, failed: msgs.map((title) => ({ code: opt.code ?? 'FORM-CHAN', title })) }).catch(() => undefined); // nuot-loi: ghi nhật ký kiểm form là gửi nền; lỗi không chặn người dùng
 }

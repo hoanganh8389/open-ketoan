@@ -4,7 +4,7 @@
  */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030: màn duyệt yêu cầu trả quá hạn (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, Field, Loading, Modal, errorText, useApi, useCan, useMutation, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, Field, Loading, Modal, errorText, useApi, useCan, useMutation, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { Badge, M, RangeLayout, usePage, useRange } from '../lib';
 
 type Status = 'pending' | 'approved' | 'rejected' | 'used';

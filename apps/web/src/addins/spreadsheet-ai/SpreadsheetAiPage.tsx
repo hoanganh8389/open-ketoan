@@ -28,7 +28,7 @@ export function SpreadsheetAiPage() {
   return (
     <>
       <PageHeader title="Bảng tính AI" code="TI01" subtitle="Phân tích số liệu kế toán trong bảng tính có trợ lý AI" helpKey="bang-tinh-ai"
-        actions={<button className="btn" onClick={copyTsv} disabled={!ds.data}><Copy size={16} /> Sao chép số liệu</button>} />
+        actions={<button className="btn" onClick={copyTsv} disabled={!ds.data} title={ds.data ? undefined : 'Chưa có số liệu của kỳ đã chọn — đợi tải xong hoặc chọn lại kỳ'}><Copy size={16} /> Sao chép số liệu</button>} />
       <div className="card" style={{ marginBottom: 14 }}>
         <div className="filters" style={{ borderBottom: 0 }}>
           <DateRange from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })} />
@@ -58,3 +58,4 @@ export function SpreadsheetAiPage() {
     </>
   );
 }
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] UI-1-TIEN-ICH — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

@@ -150,7 +150,7 @@ Không tính BAC-08 thì ra đúng ví dụ trong tài liệu: Bắc 9, Nam 8,5,
 | Lệch chuẩn 1–8 | Chặn / báo đúng lời | Đúng | 0 | test "trường hợp lệch chuẩn" |
 | Kế toán thường | 403 ở DM21 và đổi hạng; vẫn thấy hạng ở Cơ cấu tổ chức | Đúng | 0 | |
 | Bộ test API đầy đủ | — | 3737 đạt / 14 hỏng | — | 9 tệp lỗi môi trường đã biết; 3 tệp (don-nhieu-chi-nhanh, s045-4, nt-bh-005) lệch do phần cờ hoá đơn / bill Z / webhook trên dev, không đụng phần này |
-| selfcheck --strict | Đạt | Còn SC-SIG-1 | — | Migration 0234 chờ chủ dự án đóng dấu duyệt |
+| selfcheck --strict | Đạt | Còn SC-SIG-1 | — | Migration 0235 chờ chủ dự án đóng dấu duyệt |
 
 ## 10. Biên bản nghiệm thu
 | Ngày | Bộ phận | Kết quả | Ghi chú |

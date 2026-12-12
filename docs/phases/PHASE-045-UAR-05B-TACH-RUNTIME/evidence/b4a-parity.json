@@ -1,32 +1,32 @@
 {
  "schema": "phase-045-b4a-parity@1",
- "commit": "2c61477ec6105f73be6dd758d70763aeb52160fe",
+ "commit": "4efe895eec680e25822fd5d273054332a1c4697f",
  "source_dirty": false,
- "started": "2026-12-10T12:33:40.295Z",
- "finished": "2026-12-10T17:37:46.686Z",
+ "started": "2026-12-11T10:40:35.887Z",
+ "finished": "2026-12-11T15:49:59.858Z",
  "scope": "full",
  "runs": {
   "cu": {
    "config": "apps/api/vitest.config.ts",
    "db": "ketoan_test_b4_cu",
-   "total": 3702,
-   "passed": 3649,
-   "failed": 7,
-   "skipped": 46,
+   "total": 3760,
+   "passed": 3726,
+   "failed": 4,
+   "skipped": 30,
    "file_errors": [],
    "exit_code": 1,
-   "duration_ms": 10072585
+   "duration_ms": 7745282
   },
   "uar": {
    "config": "apps/api/vitest.uar.config.ts",
    "db": "ketoan_test_b4_uar",
-   "total": 3702,
-   "passed": 3645,
-   "failed": 6,
-   "skipped": 51,
+   "total": 3760,
+   "passed": 3708,
+   "failed": 4,
+   "skipped": 48,
    "file_errors": [],
    "exit_code": 1,
-   "duration_ms": 8172545
+   "duration_ms": 10817362
   }
  },
  "sentinel": {
@@ -36,120 +36,64 @@
  },
  "regressions": [
   {
-   "case": "test/b4c-giao-dich.test.ts › B4c-2 — lỗi CSDL giữa giao dịch ghi sổ (đường cu) đối chứng: ghi bình thường một chứng từ ⇒ posted, có bút toán, đúng một sự kiện outbox",
-   "uar": "missing"
-  },
-  {
-   "case": "test/b4c-giao-dich.test.ts › B4c-2 — lỗi CSDL giữa giao dịch ghi sổ (đường cu) huỷ câu lệnh (như statement_timeout, mã 57014) giữa lúc ghi ⇒ không còn gì ghi dở; gửi lại cùng khoá ⇒ ghi đúng một lần",
-   "uar": "missing"
-  },
-  {
-   "case": "test/b4c-giao-dich.test.ts › B4c-2 — lỗi CSDL giữa giao dịch ghi sổ (đường cu) ngắt kết nối CSDL (pg_terminate_backend) giữa lúc ghi ⇒ không còn gì ghi dở; gửi lại cùng khoá ⇒ ghi đúng một lần",
-   "uar": "missing"
-  },
-  {
-   "case": "test/b4c-outbox.test.ts › B4c-3 — outbox và bộ giao sự kiện khi tiến trình chết (đường cu) huỷ câu lệnh (như statement_timeout) giữa lúc giao ⇒ dấu vết bị huỷ, việc giao còn chờ; lượt sau xử lý đúng một lần",
-   "uar": "missing"
-  },
-  {
-   "case": "test/b4c-outbox.test.ts › B4c-3 — outbox và bộ giao sự kiện khi tiến trình chết (đường cu) ngắt kết nối CSDL (pg_terminate_backend) giữa lúc giao ⇒ dấu vết bị huỷ, việc giao còn chờ; lượt sau xử lý đúng một lần",
-   "uar": "missing"
-  },
-  {
-   "case": "test/ban-soi-loi.test.ts › Bàn soi thấy lượt bị từ chối ở bước kiểm dữ liệu 400 VALIDATION_ERROR có traceId, và traceId đó mở được trong Bàn soi của đơn vị",
-   "uar": "failed"
-  },
-  {
-   "case": "test/nguoi-tao-su-viec.test.ts › T029-K3-1 — mọi sự việc mới có người tạo T029-K3-1a sự việc tự lập không truyền người tạo → ghi actor đã chạy tác vụ",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-1 · ánh xạ trạng thái bốn nguồn đúng nhóm và cờ theo PHASE-030 · 23 §1.2; chứng từ đã xong không có mặt",
    "uar": "pending"
   },
   {
-   "case": "test/nguoi-tao-su-viec.test.ts › T029-K3-1 — mọi sự việc mới có người tạo T029-K3-1b nhận từ nguồn, phiếu tay giữ người tạo; không còn sự việc rỗng người tạo",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-2 · tổng hợp và tuổi summary: đếm đúng, các bucket tuổi cộng lại bằng tổng của từng nguồn",
    "uar": "pending"
   },
   {
-   "case": "test/nguoi-tao-su-viec.test.ts › T029-K3-1 — mọi sự việc mới có người tạo T029-K3-1c CSDL từ chối sự việc rỗng / chuỗi trắng người tạo",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-2 · tổng hợp và tuổi mốc tuổi: 2 ngày → d3; 6 ngày → d7; 9 ngày → over7; việc cũ nhất",
    "uar": "pending"
   },
   {
-   "case": "test/nt-bh-035-don-viec-treo.test.ts › NT-BH-035 — dọn việc treo bán hàng loại kho \"Khách trả\": có KKM sau KTL, KHH — kho tự chọn mặc định vẫn là kho KTL",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-2 · tổng hợp và tuổi lọc theo nguồn và chi nhánh",
    "uar": "pending"
   },
   {
-   "case": "test/nt-bh-035-don-viec-treo.test.ts › NT-BH-035 — dọn việc treo bán hàng máy bán: trả đơn có quà (nguyên vẹn) → dòng quà nhập kho KKM, dòng bán nhập kho bán; tồn KKM tăng",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-3 · việc của tôi người lập (kế toán): thấy nháp, bị trả lại, chờ duyệt của mình; việc cần quyền ghi",
    "uar": "pending"
   },
   {
-   "case": "test/nt-bh-035-don-viec-treo.test.ts › NT-BH-035 — dọn việc treo bán hàng máy bán: dòng quà trả lỗi vẫn vào kho KTL (NT-BH-024)",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-3 · việc của tôi kế toán trưởng: thấy việc cấp 1 của người khác, không thấy việc do chính mình lập",
    "uar": "pending"
   },
   {
-   "case": "test/nt-bh-035-don-viec-treo.test.ts › NT-BH-035 — dọn việc treo bán hàng máy bán: cửa hàng chưa khai kho quà → quà trả về kho bán như cũ",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-3 · việc của tôi người xem (documents:read): không có việc cần quyền ghi, không thấy việc của người khác",
    "uar": "pending"
   },
   {
-   "case": "test/nt-bh-035-don-viec-treo.test.ts › NT-BH-035 — dọn việc treo bán hàng BH11: phiếu trả có dòng quà → dòng quà về kho KKM của cửa hàng nhận; CN02 chưa khai → kho của phiếu",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-3 · việc của tôi chủ đơn vị: thấy cả hai cấp duyệt",
    "uar": "pending"
   },
   {
-   "case": "test/nt-bh-035-don-viec-treo.test.ts › NT-BH-035 — dọn việc treo bán hàng mặt hàng dịch vụ: bán / trả không sinh thẻ kho, không giá vốn; doanh thu + thuế vẫn ghi; hàng hoá thường không đổi",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-3 · việc của tôi buildMine (hàm thuần): cờ blocked / held chỉ hiện cho người có documents:write",
    "uar": "pending"
   },
   {
-   "case": "test/nt-bh-035-don-viec-treo.test.ts › NT-BH-035 — dọn việc treo bán hàng máy bán: dòng dịch vụ không tồn vẫn bán được (không chặn tồn), không thẻ kho",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-4 · cô lập đơn vị đơn vị này không thấy việc của đơn vị kia, và ngược lại",
    "uar": "pending"
   },
   {
-   "case": "test/nt-bh-035-don-viec-treo.test.ts › NT-BH-035 — dọn việc treo bán hàng BH10 bật chặn bán quá tồn: dòng dịch vụ (phí ship) không bị chặn, không thẻ kho; BH17 không nhắc khi mã phí là dịch vụ",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-5 · view chỉ đọc INSERT / UPDATE / DELETE vào bizcity_read.document_queue bị từ chối",
    "uar": "pending"
   },
   {
-   "case": "test/nt-bh-035-don-viec-treo.test.ts › NT-BH-035 — dọn việc treo bán hàng giữ dải số từ máy bán có mã máy → code_reservations.device_id",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-6 · phân trang theo con trỏ không lặp, không sót kể cả khi nhiều dòng cùng thời điểm; thứ tự cũ nhất trước",
    "uar": "pending"
   },
   {
-   "case": "test/nt-bh-035-don-viec-treo.test.ts › NT-BH-035 — dọn việc treo bán hàng BH10: kênh bán theo danh mục; kiểm voucher — mã sai báo lỗi, mã đúng ra số được giảm như lúc duyệt",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-6 · phân trang theo con trỏ limit > 100 và con trỏ sai bị từ chối",
    "uar": "pending"
   },
   {
-   "case": "test/nt-bh-035-don-viec-treo.test.ts › NT-BH-035 — dọn việc treo bán hàng BH20: đơn có dòng dịch vụ (phí ship) — gửi không báo thiếu tồn, không giữ / chuyển kho dòng dịch vụ; hàng thường vẫn giữ",
+   "case": "test/hang-viec.test.ts › T030-QUEUE-6 · phân trang theo con trỏ lọc: nhóm, cờ, tuổi, chữ trong số chứng từ",
    "uar": "pending"
   },
   {
-   "case": "test/nt-bh-088-ngan-sach-han-muc.test.ts › NT-BH-088 — ngân sách + hạn mức số lượng chương trình khuyến mại (máy chủ) §3.1 / §3.2 ngân sách 1.000.000đ: tổng chi phí 820.000đ → Sắp hết 82 %; bán tiếp vượt → Vượt, vẫn bán",
-   "uar": "failed"
-  },
-  {
-   "case": "test/nt-bh-088-ngan-sach-han-muc.test.ts › NT-BH-088 — ngân sách + hạn mức số lượng chương trình khuyến mại (máy chủ) ngân sách là số liệu chi phí: người không có pos:report không thấy, sửa hạn mức không xoá ngân sách",
-   "uar": "failed"
-  },
-  {
-   "case": "test/nt-bh-088-ngan-sach-han-muc.test.ts › NT-BH-088 — ngân sách + hạn mức số lượng chương trình khuyến mại (máy chủ) §3.3 / §3.4 tối đa 3 quà tổng: đã tặng 2, đơn được 2 → gửi thẳng API bị chặn mã hạn mức; tặng 1 + lý do hạ quà → nhận; đơn sau bị chặn",
-   "uar": "failed"
-  },
-  {
-   "case": "test/nt-bh-088-ngan-sach-han-muc.test.ts › NT-BH-088 — ngân sách + hạn mức số lượng chương trình khuyến mại (máy chủ) §3.8 \"Chọn cả chi nhánh\" PT: nhóm mọi cửa hàng đang có của chi nhánh; Kiểm soát / báo cáo có chi nhánh, lọc chi nhánh",
-   "uar": "failed"
-  },
-  {
-   "case": "test/nt-bh-094-sua-loi-kiem-thu-pos.test.ts › NT-BH-094 S2 / S3 — thẻ Kiểm soát đọc chương trình BH12; Giảm KM bảng điều hành (máy chủ) §3 bước 2: đơn có quà theo BH12 → CT094 trong \"đang chạy\" (và sắp hết hạn), không có \"Không có bản hiệu lực\"",
-   "uar": "skipped"
-  },
-  {
-   "case": "test/nt-bh-094-sua-loi-kiem-thu-pos.test.ts › NT-BH-094 S2 / S3 — thẻ Kiểm soát đọc chương trình BH12; Giảm KM bảng điều hành (máy chủ) cảnh báo nhầm cũ tự Đã xử lý \"Hết điều kiện\" (có lịch sử), không đếm vào chưa xử lý; mở lại không đóng lần nữa",
-   "uar": "skipped"
-  },
-  {
-   "case": "test/nt-bh-094-sua-loi-kiem-thu-pos.test.ts › NT-BH-094 S2 / S3 — thẻ Kiểm soát đọc chương trình BH12; Giảm KM bảng điều hành (máy chủ) §3 bước 3: đơn giảm KM 50.000đ → bảng điều hành máy bán \"Giảm KM\" = 50.000 (quà BH12 không cộng)",
-   "uar": "skipped"
-  },
-  {
-   "case": "test/nt-mh-055-sua-thanh-tien-dong.test.ts › NT-MH-055 — máy chủ lưu → đọc lại giữ số sửa; duyệt → bút toán theo số sửa (kho 100.000, thuế 7.999, công nợ 107.999)",
-   "uar": "skipped"
-  },
-  {
-   "case": "test/nt-mh-055-sua-thanh-tien-dong.test.ts › NT-MH-055 — máy chủ gửi invoiceFix không có số sửa → bỏ qua",
-   "uar": "skipped"
+   "case": "test/hang-viec.test.ts › T030-QUEUE-7 · quy mô và chỉ mục 3.000 phiếu mua đã duyệt + 40 nháp: summary trong ngân sách, nhánh phiếu mua dùng chỉ mục trạng thái",
+   "uar": "pending"
   },
   {
    "case": "test/preset.test.ts › Preset cài nhanh --list và --dry-run (xem trước ở máy chủ) không ghi gì",
@@ -160,51 +104,26 @@
    "uar": "skipped"
   },
   {
-   "case": "test/reference-documents.test.ts › Chứng từ nguồn nhận hàng loạt, tự thêm đối tượng, không ghi sổ; gửi lại thì cập nhật",
+   "case": "test/uar-events.test.ts › S045-22 · sự kiện chạy thật trên đường UAR events: false ⇒ tiến trình UAR không giao; sự kiện còn pending (bộ đối soát B4 chỉ một dispatcher)",
    "uar": "pending"
   },
   {
-   "case": "test/reference-documents.test.ts › Chứng từ nguồn lập phiếu ghi tăng công nợ từ chứng từ nguồn: chứng từ nguồn chuyển sang đã dùng, gửi lại không làm mất",
+   "case": "test/uar-events.test.ts › S045-22 · sự kiện chạy thật trên đường UAR subscriber của app trên đường UAR trùng đường cũ",
    "uar": "pending"
   },
   {
-   "case": "test/reference-documents.test.ts › Chứng từ nguồn đóng và mở lại chứng từ nguồn",
+   "case": "test/uar-events.test.ts › S045-22 · sự kiện chạy thật trên đường UAR mặc định: dispatcher của tiến trình UAR giao — sự kiện mới và sự kiện đang chờ — không gọi dispatchOnce bằng tay",
    "uar": "pending"
   },
   {
-   "case": "test/s045-4-fixture.test.ts › S045-4 — fixture số dư tháng 10, số mong đợi tính tay (đường cu) ghi đủ chứng từ của fixture, tính giá vốn tháng; số đo bằng số mong đợi",
-   "uar": "missing"
-  },
-  {
-   "case": "test/s045-4-fixture.test.ts › S045-4 — fixture số dư tháng 10, số mong đợi tính tay (đường cu) B4b — tác động CSDL đã chuẩn hoá (bỏ id, thời điểm, trace) bằng digest ghi từ đường cũ",
-   "uar": "missing"
+   "case": "test/uar-events.test.ts › S045-22 · sự kiện chạy thật trên đường UAR close(): dừng vòng sự kiện rồi đóng, trạng thái STOPPED",
+   "uar": "pending"
   }
  ],
  "only_pass_on_uar": [
-  "test/conformance-gate.test.ts › Lịch đêm bizcity.clock.daily ⇒ một lượt Kiểm chuẩn cho đơn vị, ngày đánh giá = ngày đồng hồ, actor system:nightly; chạy lại không thêm",
-  "test/connections.test.ts › Kết nối hệ thống khác ghi cấu hình; khoá bí mật trả dạng che, ghi lại chuỗi che thì giữ khoá cũ",
-  "test/connections.test.ts › Kết nối hệ thống khác kéo từ đầu chuẩn: đọc hết các trang, chứng từ chờ định khoản (dù đang đặt định khoản ngay), báo chứng từ sai khuôn",
-  "test/connections.test.ts › Kết nối hệ thống khác xem trước định khoản: bút toán sẽ ghi, không ghi gì thật; định khoản xong thì vào sổ",
-  "test/connections.test.ts › Kết nối hệ thống khác xem trước chứng từ lỗi cấu hình: trả lời lỗi, không văng",
-  "test/connections.test.ts › Kết nối hệ thống khác kéo từ WooCommerce: đơn hoàn tất thành hoá đơn bán (phí giao hàng một dòng, thu theo cổng thanh toán), đơn huỷ bỏ qua",
-  "test/connections.test.ts › Kết nối hệ thống khác chi nhánh theo mã shop: đuôi chữ của danh mục cũ (08016 → 08016Plus), hoặc mã tham chiếu ở hệ thống nguồn; POST báo nhận bị chặn thì báo nhận bằng GET",
-  "test/connections.test.ts › Kết nối hệ thống khác bảng đổi hình thức của kết nối: mã hình thức nguồn đổi sang mã đã khai (phiếu thanh toán, khoản thu kèm phiếu)",
-  "test/connections.test.ts › Kết nối hệ thống khác kéo theo chi nhánh đang chọn: đầu chuẩn gửi shops= mã chi nhánh; WooCommerce chỉ kéo khi chi nhánh nhận đơn nằm trong danh sách",
-  "test/connections.test.ts › Kết nối hệ thống khác phiếu đã xoá ở nguồn (cancelled): KHÔNG tự huỷ — về cổng chờ ở trạng thái Chờ huỷ, kế toán định khoản mới huỷ; báo nhận lại; khoá chưa từng nhận thì bỏ qua",
-  "test/dieu-kien-kich-hoat.test.ts › Điều kiện kích hoạt — CÓ hợp đồng CK 5% điều kiện doanh số tháng ≥ 100 triệu: chưa đạt → không áp, ghi rõ thiếu; đạt → áp (phiếu nhập và đơn đặt)",
-  "test/dieu-kien-kich-hoat.test.ts › Điều kiện kích hoạt — CÓ hợp đồng phạm vi xuyên suốt: doanh số ngoài phạm vi của chính sách không tính vào điều kiện",
-  "test/dieu-kien-kich-hoat.test.ts › Điều kiện kích hoạt — CÓ hợp đồng giá trị phiếu tối thiểu; không nợ quá hạn; không vượt hạn mức",
-  "test/dieu-kien-kich-hoat.test.ts › Điều kiện kích hoạt — CÓ hợp đồng điều kiện thanh toán riêng: phiếu trả ngay mới áp; hạn 30 ngày hoặc chưa có hạn → không áp, ghi rõ",
-  "test/dieu-kien-kich-hoat.test.ts › Điều kiện kích hoạt — CÓ hợp đồng điều kiện kích hoạt chỉ khai cho chiết khấu / bậc SL / CKTT / mua X tặng Y",
-  "test/entry-edits.test.ts › T004-EE — sửa đầu bút toán T004-EE-1/2 hai lần sửa: một qua ứng dụng, một ngoài ứng dụng; tóm tắt đếm đúng",
-  "test/entry-edits.test.ts › T004-EE — sửa đầu bút toán T004-EE-3 bộ lọc nguồn, cột, trạng thái, khoảng ngày",
-  "test/entry-edits.test.ts › T004-EE — sửa đầu bút toán T004-EE-4 từ chối: khoá API, lý do ngắn, lần qua ứng dụng, lần không có",
-  "test/entry-edits.test.ts › T004-EE — sửa đầu bút toán T004-EE-5 kế toán trưởng xác nhận ⇒ dòng có người / lý do, chẩn đoán về 0",
-  "test/entry-edits.test.ts › T004-EE — sửa đầu bút toán T004-EE-6 xác nhận không xoá dấu vết: dòng nhật ký của trigger còn nguyên",
-  "test/mua-hang.test.ts › Mua hàng — dữ liệu mẫu 25 tình huống cần mật khẩu; nạp vào sổ thật không lỗi, nạp chồng bị chặn, nạp lại được, xoá được",
-  "test/site-provisioning-trial.test.ts › PHASE-039 B8 — Provisioning API cho trang dùng thử sample + externalRef → bước báo dần có load_sample; site lưu externalRef; Công ty mẫu cùng email + mật khẩu",
-  "test/site-provisioning-trial.test.ts › PHASE-039 B8 — Provisioning API cho trang dùng thử owner/reset-password → mật khẩu mới một lần, ở mọi đơn vị; mật khẩu cũ hết dùng; phiên cũ bị thu",
-  "test/site-provisioning-trial.test.ts › PHASE-039 B8 — Provisioning API cho trang dùng thử site đang khoá → 409 SITE_STATE_INVALID; site không có → 404; thiếu Idempotency-Key → 400"
+  "test/so-cai-ten-theo-ngay.test.ts › T029-LED — sổ chi tiết và nhật ký chung hiện tên lúc ghi T029-LED-1 sổ chi tiết 511 (dòng không gắn đối tượng): tên lúc ghi của đầu bút toán",
+  "test/so-cai-ten-theo-ngay.test.ts › T029-LED — sổ chi tiết và nhật ký chung hiện tên lúc ghi T029-LED-2 sổ chi tiết 111 (dòng gắn đối tượng): tên lúc ghi của dòng",
+  "test/so-cai-ten-theo-ngay.test.ts › T029-LED — sổ chi tiết và nhật ký chung hiện tên lúc ghi T029-LED-3 nhật ký chung: cùng quy tắc"
  ],
  "uncovered_files": {
   "rule": "tệp test gọi buildApp() trực tiếp — lượt UAR vẫn dựng đường cũ cho phần đó",
@@ -284,7 +203,12 @@
    "test/nt-bh-107-duyet-de-nghi-shop-nhan.test.ts",
    "test/nt-bh-108-cong-no-may-ban.test.ts",
    "test/nt-bh-109-don-online.test.ts",
+   "test/nt-bh-110-hoa-don-cho-phat-hanh.test.ts",
+   "test/nt-bh-111-tien-ship-thu-ho.test.ts",
    "test/nt-bh-113-bill-logo-website.test.ts",
+   "test/nt-bh-114-hen-lai-don-online.test.ts",
+   "test/nt-bh-115-han-dung-cho-bot.test.ts",
+   "test/nt-bh-116-dieu-chuyen-cho-don-tam.test.ts",
    "test/phan-he.test.ts",
    "test/phan-quyen-dang-ky.test.ts",
    "test/phan-quyen-pham-vi-chi-nhanh.test.ts",

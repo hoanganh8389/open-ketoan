@@ -36,6 +36,7 @@ import {
 } from './catalog.service.js';
 import { inferSkuCodes, nextPrefixSku, nextSku, SKU_RULE, tienToNhom } from './sku-rule.js';
 import { importProducts } from './catalog-import.js';
+import { listMarkups, previewMarkupPrices, saveMarkups, vonBinhQuan, markupInsight } from './gia-ty-le-lai.js'; // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN (đóng góp)
 import { itemHints } from '../products/item.hints.js';
 import { recordWarnAck } from '@ketoan/legacy/catalog-warn';
 import { ghiKiem } from '@bizcity/platform/core/nhat-ky-kiem';
@@ -123,6 +124,33 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
     preHandler: requirePermission('catalog:read'),
     schema: { tags, summary: 'Lưới giá của bảng giá: mọi mặt hàng × ĐVT (kể cả ô chưa khai), kèm giá bảng giá công ty', params: z.object({ code: code.min(1) }) },
     handler: async (req) => ok(await listPriceRows(db, authOf(req).tenantId, req.params.code)),
+  });
+
+  // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN — #20b tỷ lệ lãi theo nhóm hàng + xem trước giá đề xuất của một bảng giá (chỉ đọc) (đóng góp)
+  r.get('/api/v1/catalog/sale-markups', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags, summary: 'Tỷ lệ lãi (%) trên cây nhóm hàng: ngành / nhãn / nhóm' },
+    handler: async (req) => ok(await listMarkups(db, authOf(req).tenantId)),
+  });
+  // [2026-12-11 08:30 PM Nguyễn Văn Thủy] GIABAN — giá vốn bình quân hiện tại của một mã (form khai mặt hàng, bước Bán hàng & giá gợi ý theo tỷ lệ lãi) (đóng góp)
+  // [2026-12-11 10:00 PM Nguyễn Văn Thủy] GIABAN — lãi thực tế các mã của một ngành / nhãn / nhóm (biểu đồ khi khai tỷ lệ lãi) (đóng góp)
+  r.get('/api/v1/catalog/sale-markups/insight', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags, summary: 'Lãi thực tế (giá công ty chưa thuế ÷ giá vốn − 1) của các mã trong một ngành / nhãn / nhóm', querystring: z.object({ kind: z.enum(['industry', 'brand', 'group']), code: code.min(1) }) },
+    handler: async (req) => ok(await markupInsight(db, authOf(req).tenantId, req.query.kind, req.query.code)),
+  });
+  r.get('/api/v1/catalog/sale-markups/cost', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags, summary: 'Giá vốn bình quân (ĐVT gốc, chưa thuế) kỳ đã tính gần nhất của một mã; null = chưa có', querystring: z.object({ sku: code.min(1) }) },
+    handler: async (req) => {
+      const v = (await vonBinhQuan(db, authOf(req).tenantId, req.query.sku)).get(req.query.sku);
+      return ok(v ? { cost: v.cost, period: v.ky } : null);
+    },
+  });
+  r.get('/api/v1/catalog/price-lists/:code/markup-preview', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags, summary: 'Giá đề xuất theo tỷ lệ lãi cho bảng giá: giá vốn bình quân × quy đổi × (1 + % lãi) × (1 + thuế), làm tròn lên 1.000 đ', params: z.object({ code: code.min(1) }) },
+    handler: async (req) => ok(await previewMarkupPrices(db, authOf(req).tenantId, req.params.code)),
   });
 
   r.get('/api/v1/catalog/feed/meta', {
@@ -226,6 +254,15 @@ export const catalogWriteActions: AnyActionDef[] = [
 
 
 export const catalogMoreWriteActions: AnyActionDef[] = [
+  // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN — ghi tỷ lệ lãi theo nhóm hàng (pct null = bỏ khai) (đóng góp)
+  defineAction({
+    id: 'core.catalog.sale-markups', title: 'Ghi tỷ lệ lãi theo nhóm hàng (giá bán theo công thức)', tags,
+    permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: z.object({ rows: z.array(z.object({ kind: z.enum(['industry', 'brand', 'group']), code: code.min(1), pct: z.number().min(0, 'Tỷ lệ lãi không âm').max(1000, 'Tỷ lệ lãi tối đa 1.000%').nullable() })).min(1).max(5000) }), output: anyOut,
+    expose: { http: { method: 'PUT', path: '/api/v1/catalog/sale-markups' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'catalog' },
+    handler: async (ctx, input) => sameTx(ctx.data.tx, (trx) => saveMarkups(trx, ctx.legacyAuth.tenantId, ctx.legacyAuth.actor, input.rows)),
+  }),
   defineAction({
     id: 'core.catalog-product.save', title: 'Lưu trọn một mặt hàng (units = thay cả bộ đơn vị tính; prices = ghi các ô giá gửi lên, price null = xoá ô)', tags,
     permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
