@@ -9,7 +9,7 @@
 
 | Lệnh | Làm gì |
 |---|---|
-| `npm install` | Cài thư viện (Node ≥ 22.12) |
+| `npm install` | Cài thư viện (Node ≥ 22.12; CI chạy bản chính ở `.nvmrc`, máy khác bản thì `node scripts/moi-truong-dev.mjs` cảnh báo) <!-- [2026-12-12 03:16 PM Johnny Chu - Chu Hoàng Anh] NODE-CI --> |
 | `npm run dev` | API :4100 + giao diện :4180, mọi phân hệ (`scripts/dev.mjs`) |
 | `npm run dev:<phân hệ>` / `npm run dev -- kho,ban-hang` | Chỉ bật phân hệ đó (+ lõi) |
 | `npm run dev -- <phân hệ> --api=<url>` | Chỉ giao diện, gọi API dev dùng chung |
