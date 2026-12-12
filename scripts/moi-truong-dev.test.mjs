@@ -37,7 +37,7 @@ test('phiên bản Node theo engines', () => {
   assert.equal(nodeOk('v20.18.0', '>=22.12'), false);
 });
 
-// [2026-12-12 03:16 PM Johnny Chu - Chu Hoàng Anh] NODE-CI
+// [2026-12-12 03:16 PM Johnny Chu - Chu Hoàng Anh] NODE-CI — test so bản chính của Node với .nvmrc
 test('Node cùng bản chính với CI (.nvmrc)', () => {
   assert.equal(cungBanCi('v22.24.0', '22'), true);
   assert.equal(cungBanCi('v24.15.0', '22'), false);
