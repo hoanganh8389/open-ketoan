@@ -10,6 +10,7 @@ let t: TestCtx;
 let tid = '';
 type Doc = { id: string; docNo: string; kind: string; status: string; totals: { beforeTax: number; tax: number; total: number }; links: { eventId: string; role: string }[] };
 const NCC = 'NCC-TRUNGHAU';
+const NCC_Z = 'NCC-TACHZ-25'; // NCC riêng cho ca tách Z — không cộng vào hạn mức Trung Hậu
 const goc = { docDate: '2026-10-20', branchCode: 'CN-NA', partnerCode: NCC, outsideOrder: { reason: 'Phép thử luồng hiện tại' } };
 const dong = (o: Record<string, unknown>) => ({ lineKey: Math.random().toString(36).slice(2, 8), name: 'x', unit: 'Lon', taxCode: 'V08', lineType: 'buy', lotNo: 'LT1', expDate: '2028-06-30', ...o });
 const luu = async (b: Record<string, unknown>) => { const r = await call(t, 'POST', '/api/v1/purchase/documents', b); expect(r.status, JSON.stringify(r.body)).toBe(201); return r.body.data as Doc; };
@@ -23,6 +24,7 @@ beforeAll(async () => {
   t = await setupTenant();
   const s = await call(t, 'POST', '/api/v1/purchase/demo/seed', { password: 'Thuy!@#' });
   expect(s.status, JSON.stringify(s.body)).toBe(200);
+  await call(t, 'PUT', `/api/v1/partners/${NCC_Z}`, { name: 'NCC thử tách Z', kind: 'supplier', taxCode: '0109000073' });
   tid = (await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${t.tenantCode}`.execute(db)).rows[0]!.id;
 }, 120_000);
 afterAll(async () => { await t.app.close(); });
@@ -61,6 +63,35 @@ describe('25 tình huống — luồng mua hiện tại', () => {
     const q = await luu({ kind: 'receipt', ...goc, priceIncludesVat: false, orderDiscount: {}, lines: [dong({ sku: 'QT-THUNG-SUAZ', unit: 'Thùng', qty: 1, price: 480000, taxCode: 'KKKN', lineType: 'gift_consumer', lotNo: undefined, expDate: undefined })] });
     const a = await call(t, 'POST', `/api/v1/purchase/documents/${q.id}/approve`);
     expect(a.status).toBe(409); expect(a.body.error.message).toMatch(/Hoá đơn = Z/);
+  });
+
+  // [2026-12-12 Nguyễn Văn Thủy] TACHZ — cùng tình huống nhưng lập MỘT phiếu: hàng có HĐ + dòng quà tích cột Z → tách phiếu Z
+  it('TH2 một phiếu: 80 + 20 lon HĐ 3182 + 5 thùng quà tích Z (thuế giữ 8%) → tách: phiếu chính có công nợ, phiếu Z không công nợ, sổ kho đúng cờ', async () => {
+    const p = await luu({ kind: 'receipt', ...goc, partnerCode: NCC_Z, docDate: '2026-10-03', priceIncludesVat: false, orderDiscount: {}, invoice: { no: '3182', date: '2026-10-03' },
+      lines: [dong({ sku: '110154035', qty: 80, price: 488888.89 }), dong({ sku: '110154036', qty: 20, price: 399074.07 }),
+        dong({ sku: 'QT-THUNG-SUAZ', unit: 'Thùng', qty: 5, price: 0, lineType: 'gift_consumer', z: true, lotNo: undefined, expDate: undefined })] });
+    const r = await call(t, 'POST', `/api/v1/purchase/documents/${p.id}/split-z`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const main = await duyet(r.body.data.main.id); const z = await duyet(r.body.data.z.id);
+    expect(z.docNo).toBe(`${main.docNo}Z`);
+    expect((await coKho(main)).map((x) => [x.hoa_don, Number(x.qty)])).toEqual([['co_hoa_don', 100]]);
+    expect((await coKho(z)).map((x) => [x.hoa_don, Number(x.qty)])).toEqual([['khong_hoa_don', 5]]);
+    const ds = (await call(t, 'GET', `/api/v1/debt-items?partnerCode=${NCC_Z}&status=all`)).body.data as { docNo: string }[];
+    expect(ds.some((x) => x.docNo === main.docNo)).toBe(true);
+    expect(ds.some((x) => x.docNo === z.docNo)).toBe(false);
+  });
+
+  it('TH20 quà TGS tự mua 50 bộ có VAT + 30 bộ không VAT trong một phiếu: 30 bộ tích Z → tách; tồn có HĐ 50 / Z 30', async () => {
+    await call(t, 'PUT', '/api/v1/catalog/products/QT-BO-QUA?new=1', { name: 'Bộ quà tặng khách', unit: 'Bộ', taxInCode: 'V08', units: [{ unit: 'Bộ', ratio: 1, isDefault: true }] });
+    const p = await luu({ kind: 'receipt', ...goc, partnerCode: NCC_Z, docDate: '2026-10-21', priceIncludesVat: false, orderDiscount: {}, invoice: { no: '5520', date: '2026-10-21' },
+      lines: [dong({ sku: 'QT-BO-QUA', unit: 'Bộ', qty: 50, price: 100000, lotNo: undefined, expDate: undefined }),
+        dong({ sku: 'QT-BO-QUA', unit: 'Bộ', qty: 30, price: 90000, z: true, lotNo: undefined, expDate: undefined })] });
+    const r = await call(t, 'POST', `/api/v1/purchase/documents/${p.id}/split-z`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const main = await duyet(r.body.data.main.id); const z = await duyet(r.body.data.z.id);
+    expect((await coKho(main)).map((x) => [x.hoa_don, Number(x.qty)])).toEqual([['co_hoa_don', 50]]);
+    expect((await coKho(z)).map((x) => [x.hoa_don, Number(x.qty)])).toEqual([['khong_hoa_don', 30]]);
+    expect(main.totals.total).toBe(5400000);
   });
 
   it('TH23.1 đổi cùng mã (không còn phiếu đổi): Trả lại 3 lon gắn phiếu gốc + Mua hàng 3 lon cùng giá → công nợ không đổi', async () => {
