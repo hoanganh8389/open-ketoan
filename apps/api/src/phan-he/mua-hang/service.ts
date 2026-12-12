@@ -376,6 +376,34 @@ export const purchaseService = {
     return saved.doc;
   },
 
+  /**
+   * [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — tách các dòng tích Z (không hoá đơn) của phiếu chưa duyệt sang chứng từ Z: cùng loại, NCC, ngày, chi nhánh,
+   * hợp đồng; số = số phiếu chính + "Z"; ô Hoá đơn = Z; gắn phiếu chính làm chứng từ cha (sổ chứng từ cha – con). Mọi dòng đều Z → chính phiếu thành phiếu Z (đóng góp)
+   */
+  async tachZIn(trx: ActionTx, auth: AuthContext, id: string): Promise<{ main: StoredDoc | null; z: StoredDoc }> {
+    return sameTx(trx, async (trx) => {
+      const d = await getDoc(trx, auth.tenantId, id, true);
+      if (LOCKED.has(d.status)) throw Errors.conflict(d.status === 'approved' ? 'Phiếu đã duyệt: bỏ duyệt rồi mới tách dòng Z' : 'Phiếu đã huỷ');
+      if (d.kind !== 'receipt') throw Errors.validation('Chỉ phiếu Mua hàng tách dòng Z');
+      const zs = d.lines.filter((l) => l.z), con = d.lines.filter((l) => !l.z);
+      if (!zs.length) throw Errors.validation('Phiếu không có dòng nào tích Z');
+      const { id: _i, status: _s, ...goc } = d as StoredDoc & Record<string, unknown>;
+      void _i; void _s;
+      const bo = (ls: PLine[]) => ls.map(({ z: _z, ...l }) => l);
+      const soZ = `${d.docNo}Z`;
+      const dauZ = { ...goc, docNo: soZ, invoicePlan: { mode: 'none' as const }, invoice: undefined, invoices: [], payNow: undefined, cktt: undefined };
+      if (!con.length) {
+        const z = await purchaseService.saveIn(trx, auth, { ...dauZ, lines: bo(zs) }, id);
+        return { main: null, z };
+      }
+      const z = await purchaseService.saveIn(trx, auth, { ...dauZ, id: undefined, lines: bo(zs), refIds: [...new Set([...(d.refIds ?? []), id])],
+        note: [`Dòng không hoá đơn tách từ ${d.docNo}`, d.note].filter(Boolean).join(' — '), ...(d.kind === 'receipt' && !d.refIds?.length ? { outsideOrder: d.outsideOrder ?? { reason: `Tách Z từ ${d.docNo}` } } : {}) });
+      const main = await purchaseService.saveIn(trx, auth, { ...goc, lines: con }, id);
+      await logEvents(auth.tenantId, [{ event: 'doc_split_z', docNo: d.docNo, user: auth.actorName, data: { zDocNo: z.docNo, lines: zs.length } }]);
+      return { main, z };
+    });
+  },
+
   async submit(auth: AuthContext, id: string): Promise<StoredDoc> {
     return db.transaction().execute((trx) => purchaseService.submitIn(trx, auth, id));
   },

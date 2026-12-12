@@ -11,13 +11,14 @@ import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import { findChannel, type ChannelItem } from './domain/doc.js';
 // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067: kiểm điều kiện kênh của khuyến mại trên phiếu (đóng góp)
 import { DEFAULT_CHANNEL, promoChannelIssues, promoChannelMessage, type ChannelCond } from './domain/doc.js';
+import { laPhieuZ } from './domain/doc.js';
 import { computeDoc, docKeyOf, lockReturnLines, returnableByLine, returnableBySku, stockShortByWarehouse, stockShortOf, toLedgerDoc, withGiftWarehouse, type Body, type DocInput, type Kind } from './domain/doc.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-026: voucher TGS / hãng (đóng góp)
 import { applyVouchers, stripVouchers, type QuotedVoucher, type VoucherBody } from './domain/voucher.js';
 // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: bán buôn — quyền, loại đơn của khuyến mại, lý do xuất bán buôn (đóng góp)
 import { BAN_BUON_PERMISSION, WHOLESALE_REASON, needsWholesalePermission, orderTypeIssues, orderTypeMessage, orderTypeOf, saleTypeOf } from './domain/ban-buon.js';
 import {
-  activeMethods, approvedReturnsOf, approvedSales, lockVoucher, voucherHeldByOther, lockedStock, serviceSkus, branchExists, catalogFor, getDoc, noTaken, partnerByCode, saleByNo, saveDoc, setStatus, takeNo, taxRates, toTradeDoc,
+  activeMethods, approvedReturnsOf, approvedSales, lockVoucher, voucherHeldByOther, lockedStockTyped, serviceSkus, branchExists, catalogFor, getDoc, noTaken, partnerByCode, saleByNo, saveDoc, setStatus, takeNo, taxRates, toTradeDoc,
   type DocRow, type Tx,
 } from './store.js';
 import { LEDGER } from '@ketoan/ledger-port';
@@ -250,8 +251,73 @@ export async function saveDraft(ctx: ActionContext, kind: Kind, input0: DocInput
   checkWholesale(ctx, await savedSaleType(ctx, id), input.saleType);
   // NT-BH-067 (C3): dòng khuyến mại theo kênh phải khớp kênh của phiếu ngay khi Ghi. NT-BH-079: và khớp Loại bán.
   if (kind === 'sale') await checkPromoChannel(ctx, input.docDate, input.saleChannel, input.lines, { source: 'doc', saleType: input.saleType });
+  if (kind === 'sale') await checkZLines(ctx, input.lines);
   const giftWarehouse = await giftWarehouseOf(ctx, kind, input.branchCode, input.lines);
-  return ctx.data.module(async (tx) => saveDraftIn(tx, ctx, kind, input, id, { giftWarehouse }));
+  return ctx.data.module(async (tx) => saveDraftIn(tx, ctx, kind, kind === 'sale' ? input : { ...input, lines: input.lines.map(({ z: _z, ...l }) => l) }, id, { giftWarehouse }));
+}
+
+// [2026-12-12 Nguyễn Văn Thủy] TACHZ — cột Z ở phiếu bán: theo cài đặt BH17 "Bill Z nhận" (chỉ quà 0đ / cả dòng có tiền), tách bill số + "Z" cùng khách (đóng góp)
+/** Chế độ bill Z (khoá bizcity.pos.bill_z_mode của module pos, BH17) qua action đọc pos.bill-z-mode.get; pos chưa bật → chỉ quà 0đ. Gọi NGOÀI ctx.data.module. */
+async function zMode(ctx: ActionContext): Promise<'gift_only' | 'any'> {
+  try {
+    return (await ctx.actions.call<{ mode: string }>('pos.bill-z-mode.get', {})).mode === 'any' ? 'any' : 'gift_only';
+  } catch (e) {
+    if ((e as { code?: string }).code === 'NOT_FOUND') return 'gift_only';
+    throw e;
+  }
+}
+/** Chế độ "chỉ quà 0đ": dòng tích Z phải là quà (hoặc giá 0). */
+export async function checkZLines(ctx: ActionContext, lines: DocInput['lines']) {
+  const zl = lines.filter((l) => l.z);
+  if (!zl.length || (await zMode(ctx)) === 'any') return;
+  const bad = zl.filter((l) => !l.isGift && (l.unitPrice ?? 0) > 0);
+  if (bad.length) {
+    throw Errors.validation(`Bill Z chỉ nhận quà 0đ (cài đặt BH17) — dòng ${bad.map((l) => l.sku).join(', ')} còn thu tiền: bỏ tích Z hoặc đổi cài đặt "Bill Z nhận" sang "Cả dòng có tiền"`,
+      { reason: 'PHIEU_BAN_Z_CHI_QUA', items: bad.map((l) => l.lineKey) });
+  }
+}
+
+/**
+ * Tách bill Z: dòng tích Z của phiếu bán nháp sang phiếu nháp mới số = số chính + "Z" (cùng khách, ngày, cửa hàng, kho, kênh, loại bán),
+ * không hoá đơn; sổ kho tự gắn cờ không hoá đơn theo số đuôi Z (0231). Tiền thu giữ ở phiếu chính tới đủ tổng, phần dư sang bill Z.
+ * Mọi dòng đều Z → đổi số phiếu thành số + "Z" (không sinh phiếu mới).
+ */
+export async function splitZ(ctx: ActionContext, id: string) {
+  const head = await ctx.data.module(async (tx) => getDoc(tx, id));
+  if (head.kind !== 'sale') throw Errors.validation('Chỉ phiếu bán tách bill Z');
+  await checkZLines(ctx, asInput(head).lines);
+  const giftWarehouse = await giftWarehouseOf(ctx, head.kind, head.branch_code, head.body.lines);
+  return ctx.data.module(async (tx) => {
+    const r = await getDoc(tx, id, true);
+    if (r.status !== 'draft') throw Errors.conflict('Phiếu đã duyệt — bỏ duyệt rồi mới tách bill Z');
+    if (laPhieuZ(r.doc_no)) throw Errors.validation(`Phiếu ${r.doc_no} đã là bill Z`);
+    const input = asInput(r);
+    const zLines = input.lines.filter((l) => l.z);
+    if (!zLines.length) throw Errors.validation('Phiếu không có dòng tích Z');
+    const zNo = `${r.doc_no}Z`;
+    if (await noTaken(tx, r.branch_code, 'sale', zNo, r.doc_id)) throw Errors.conflict(`Số ${zNo} đã có — sửa số phiếu chính rồi tách lại`);
+    const { invoice: _i, ...noInvoice } = input;
+    if (zLines.length === input.lines.length) {
+      const doc = await saveDraftIn(tx, ctx, 'sale', { ...noInvoice, docNo: zNo }, id, { giftWarehouse });
+      return { main: null, z: doc };
+    }
+    const mainLines = input.lines.filter((l) => !l.z);
+    const pre = await prepare(tx, 'sale', { ...input, lines: mainLines, payments: [] }, r.doc_id);
+    let room = pre.body.totals.total;
+    const mainPay: NonNullable<DocInput['payments']> = []; const zPay: NonNullable<DocInput['payments']> = [];
+    for (const pm of input.payments ?? []) {
+      const take = Math.min(pm.amount, Math.max(0, room)); room -= take;
+      if (take > 0) mainPay.push({ ...pm, amount: take });
+      if (pm.amount - take > 0) zPay.push({ ...pm, amount: pm.amount - take });
+    }
+    const { order: _o, vouchers: _v, ...zBase } = noInvoice as DocInput & { order?: unknown };
+    const z = await saveDraftIn(tx, ctx, 'sale', {
+      ...zBase, docNo: zNo, lines: zLines, payments: zPay,
+      note: [`Dòng không hoá đơn tách từ ${r.doc_no}`, input.note].filter(Boolean).join(' — '),
+    } as DocInput, undefined, { giftWarehouse });
+    const main = await saveDraftIn(tx, ctx, 'sale', { ...input, lines: mainLines, payments: mainPay }, id, { giftWarehouse });
+    return { main, z };
+  });
 }
 
 // [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-023: lưu nháp trong giao dịch module có sẵn (đơn đặt hàng sinh phiếu bán nháp khi giao) (đóng góp)
@@ -370,6 +436,9 @@ export async function approve(ctx: ActionContext, id: string) {
     if (r.status === 'approved') throw Errors.conflict('Phiếu đã duyệt');
     const p0 = await prepare(tx, r.kind, asInput(r), r.doc_id);
     if (p0.problems.length) fail(p0.problems);
+    if (r.kind === 'sale' && !laPhieuZ(r.doc_no) && p0.body.lines.some((l) => l.z)) {
+      throw Errors.validation('Phiếu còn dòng tích Z (không xuất hoá đơn) — bấm Tách bill Z trước khi duyệt', { reason: 'PHIEU_BAN_Z_CHUA_TACH' });
+    }
     const p = { ...p0, body: withGiftWarehouse(p0.body, r.branch_code === head.branch_code ? giftWh : null) };
     // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030 Q4: phiếu trả này trả hết hàng bán (không kể quà) của phiếu gốc → báo module pos trả lượt khuyến mại (đóng góp)
     let originalFullyReturned = false;
@@ -385,15 +454,19 @@ export async function approve(ctx: ActionContext, id: string) {
       // phân loại, không riêng mã phí ship. Mã phí ship CHƯA phân loại dịch vụ vẫn bỏ qua như NT-BH-032 (chuyến giao không bị chặn); BH17 nhắc. (đóng góp)
       const svc = await serviceSkus(tx, p.body.lines.map((l) => l.sku), r.doc_date);
       const goods = p.body.lines.filter((l) => !svc.has(l.sku) && (!feeSku || l.sku !== feeSku));
-      const have = await lockedStock(tx, r.branch_code, r.warehouse_code, goods.filter((l) => !l.warehouseCode).map((l) => l.sku));
+      // TACHZ: bill Z kiểm tồn không hoá đơn, phiếu thường kiểm tồn có hoá đơn (0235).
+      const zDoc = laPhieuZ(r.doc_no);
+      const lockedStock = async (b: string, w: string | null, skus: string[]) =>
+        new Map([...(await lockedStockTyped(tx, b, w, skus))].map(([k, v]) => [k, zDoc ? v.z : v.hd] as const));
+      const have = await lockedStock(r.branch_code, r.warehouse_code, goods.filter((l) => !l.warehouseCode).map((l) => l.sku));
       // NT-BH-028: dòng quà ở kho quà kiểm tồn kho quà, không cộng chung với kho của phiếu.
       const giftLines = goods.filter((l) => l.warehouseCode);
       const short = giftLines.length && giftWh
-        ? stockShortByWarehouse(goods, new Map([[r.warehouse_code ?? '', have], [giftWh, await lockedStock(tx, r.branch_code, giftWh, giftLines.map((l) => l.sku))]]), r.warehouse_code ?? '')
+        ? stockShortByWarehouse(goods, new Map([[r.warehouse_code ?? '', have], [giftWh, await lockedStock(r.branch_code, giftWh, giftLines.map((l) => l.sku))]]), r.warehouse_code ?? '')
         : stockShortOf(goods, have);
       if (short.length) {
         const where = r.warehouse_code || r.branch_code;
-        throw Errors.validation(`Bán quá tồn: ${short.map((s) => `${s.sku} cần ${s.need}, tồn ${s.have}`).join('; ')} ở ${where} — tắt công tắc "Chặn bán quá tồn ở phiếu bán nhập tay" ở BH17 nếu muốn chỉ cảnh báo`,
+        throw Errors.validation(`Bán quá tồn${zDoc ? ' không hoá đơn (Z)' : ' có hoá đơn'}: ${short.map((s) => `${s.sku} cần ${s.need}, tồn ${s.have}`).join('; ')} ở ${where} — tắt công tắc "Chặn bán quá tồn ở phiếu bán nhập tay" ở BH17 nếu muốn chỉ cảnh báo`,
           { reason: 'PHIEU_BAN_STOCK_SHORT', items: short });
       }
     }

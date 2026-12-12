@@ -64,3 +64,11 @@ Dùng cho bán buôn, bán nợ, bán ngoài quầy — những phiếu kế to�
 ## Phiếu trả BH11 và lượt khuyến mại có hạn mức (NT-BH-030)
 <!-- [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030 Q4: BH11 trả cả phiếu bán gốc thì trả lượt khuyến mại (đóng góp) -->
 Phiếu trả hàng BH11 nối phiếu bán gốc (ô *Số phiếu bán gốc*) mà **trả hết hàng bán** của phiếu gốc (cộng cả các phiếu trả đã duyệt trước, không kể dòng quà) thì khi duyệt, lượt khuyến mại có hạn mức theo cửa hàng mà phiếu gốc đã dùng được **trả lại** — như máy bán trả cả đơn. Trả một phần thì không trả lượt. Bỏ duyệt phiếu trả đó thì lượt tính lại cho phiếu gốc. Xem lượt ở *Chương trình khuyến mại* (BH18) → *Báo cáo khuyến mại*: đơn đã trả lượt ghi lý do `return`.
+
+## Cột Z — dòng không xuất hoá đơn
+<!-- [2026-12-12 Nguyễn Văn Thủy] TACHZ (đóng góp) -->
+- Tích ô **Z** ở dòng nào thì dòng đó **không xuất hoá đơn**. Ô Z ở tiêu đề tích / bỏ cả phiếu.
+- Bấm **Ghi**: phần mềm hỏi *Tách sang bill …Z?* → dòng Z sang phiếu mới số = số phiếu + **Z**, cùng khách, cùng ngày. Tiền khách trả giữ ở phiếu chính đủ tổng, phần dư sang bill Z.
+- Bấm **Duyệt** khi còn dòng Z: hỏi tách rồi duyệt cả hai. Chưa tách thì không duyệt được.
+- Dưới ô SL: dòng Z so **tồn không hoá đơn**, dòng thường so **tồn có hoá đơn** (tra ở KHO11).
+- Bill Z nhận gì do **Cài đặt bán hàng (BH17) → Bill Z nhận**: *Chỉ quà 0đ* (mặc định) hoặc *Cả dòng có tiền*.

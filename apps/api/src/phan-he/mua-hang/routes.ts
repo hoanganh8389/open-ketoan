@@ -788,6 +788,15 @@ export const routesWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
     handler: (ctx, input) => purchaseService.danhDauHoaDonIn(ctx.data.tx, ctx.legacyAuth, input.id, input.mode, input.receivedDate),
   }),
+  // [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — tách dòng tích Z sang chứng từ Z (số + "Z") (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.documents-split-z', title: 'Tách các dòng không hoá đơn (tích Z) của phiếu chưa duyệt sang chứng từ Z: số = số phiếu + "Z", cùng NCC / ngày, phiếu chính là chứng từ cha', tags,
+    get permission() { return quyenThaoTac('mua-hang.chung-tu', 'them'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: idParamSchema, output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/split-z' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
+    handler: (ctx, input) => purchaseService.tachZIn(ctx.data.tx, ctx.legacyAuth, input.id),
+  }),
   // [2026-11-15 12:00 AM Nguyễn Văn Thủy] sửa phiếu đã ghi sổ bằng bản điều chỉnh: sổ giữ bản cũ tới khi duyệt bản mới (đóng góp)
   defineAction({
     id: 'mua-hang.purchase.documents-adjust', title: 'Lập điều chỉnh phiếu đã duyệt: về nháp để sửa, sổ giữ bản cũ tới khi duyệt bản điều chỉnh (body { reason })', tags,

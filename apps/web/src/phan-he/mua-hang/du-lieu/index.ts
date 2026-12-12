@@ -129,6 +129,8 @@ export const purchaseApi = {
   get: (id: string) => api.get<{ doc: StoredDoc; analysis: Analysis }>(`${P}/documents/${id}`),
   save: (d: PDoc) => (d.id && !d.id.startsWith('new-') ? api.put<StoredDoc>(`${P}/documents/${d.id}`, d) : api.post<StoredDoc>(`${P}/documents`, { ...d, id: undefined })),
   submit: (id: string) => api.post<StoredDoc>(`${P}/documents/${id}/submit`),
+  /** [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — tách dòng tích Z sang chứng từ Z (số + "Z"); main = null khi mọi dòng đều Z (đóng góp) */
+  splitZ: (id: string) => api.post<{ main: StoredDoc | null; z: StoredDoc }>(`${P}/documents/${id}/split-z`),
   approve: (id: string) => api.post<StoredDoc>(`${P}/documents/${id}/approve`),
   override: (id: string, reason: string) => api.post<StoredDoc>(`${P}/documents/${id}/override`, { reason }),
   /** Rà soát phiếu nhập ngoài đơn đã duyệt. */

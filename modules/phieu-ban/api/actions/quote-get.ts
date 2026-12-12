@@ -23,13 +23,16 @@ export default defineAction({
         FROM bizcity_read.products p
         LEFT JOIN bizcity_read.branch_prices bp ON bp.branch_code = ${i.branch} AND bp.sku = p.sku AND bp.is_default_unit
        WHERE p.sku IN (${sql.join(skus)}) AND p.is_active IS NOT FALSE AND p.no_sale IS NOT TRUE`.execute(tx)).rows;
-    const stock = new Map((await sql<{ sku: string; qty: string }>`
-      SELECT sku, SUM(qty)::text AS qty FROM bizcity_read.stock_on_hand
+    // [2026-12-12 Nguyễn Văn Thủy] TACHZ — kèm tồn không hoá đơn (stockZ, 0235): dòng Z xem tồn Z, dòng thường xem tồn có hoá đơn (đóng góp)
+    const rowsZ = (await sql<{ sku: string; qty: string; z: string }>`
+      SELECT sku, SUM(qty)::text AS qty, SUM(qty_z)::text AS z FROM bizcity_read.stock_on_hand_z
        WHERE branch_code = ${i.branch} AND sku IN (${sql.join(skus)}) ${i.warehouse ? sql`AND warehouse_code = ${i.warehouse}` : sql``}
-       GROUP BY sku`.execute(tx)).rows.map((r) => [r.sku, Number(r.qty)]));
+       GROUP BY sku`.execute(tx)).rows;
+    const stock = new Map(rowsZ.map((r) => [r.sku, Number(r.qty)]));
+    const stockZ = new Map(rowsZ.map((r) => [r.sku, Number(r.z)]));
     return prices.map((p) => ({
       sku: p.sku, name: p.name, unit: p.unit ?? '', ratio: p.ratio === null ? 1 : Number(p.ratio),
-      price: p.price === null ? null : Number(p.price), priceSource: p.price_source, taxCode: p.tax_code, stock: stock.get(p.sku) ?? 0,
+      price: p.price === null ? null : Number(p.price), priceSource: p.price_source, taxCode: p.tax_code, stock: stock.get(p.sku) ?? 0, stockZ: stockZ.get(p.sku) ?? 0,
     }));
   }),
 });

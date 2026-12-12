@@ -48,6 +48,8 @@ type Values = {
   featureOnlineOrders: boolean; featureInvoiceHold: boolean; featureShipCollect: boolean;
   // [2026-12-11 02:11 PM Võ Hoàng] NGHIEM-THU — NT-BH-115 / NT-BH-116: số % thời hạn còn lại để đẩy bán (bizcity.pos.expiry_push_pct) + số ngày dự trữ khi điều chuyển (bizcity.pos.transfer_reserve_days) (đóng góp)
   expiryPushPct: number; transferReserveDays: number;
+  /** TACHZ: bill Z nhận gì (bizcity.pos.bill_z_mode) — chỉ quà 0đ / cả dòng có tiền. */
+  billZMode: 'gift_only' | 'any';
 };
 // [2026-12-08 09:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-106 T3: khối ⑦ Tính năng máy bán — mỗi công tắc ghi tên tính năng, mặc định tắt (đóng góp)
 const FEATURES: { key: 'featureCustomerEdit' | 'featureStockOthers' | 'featureManualPromoAll' | 'featureSellOnCredit' | 'featureOnlineOrders' | 'featureInvoiceHold' | 'featureShipCollect'; label: string; on: string; off: string }[] = [
@@ -353,6 +355,22 @@ export function CaiDatPage() {
             )}
           </Field>
         ))}
+      </Block>
+
+      {/* [2026-12-12 Nguyễn Văn Thủy] TACHZ — bill Z nhận gì, áp cả máy bán và phiếu bán BH10 (đóng góp) */}
+      <Block title="Bill Z (không xuất hoá đơn)" hint="Dòng tích Z tách sang bill Z cùng số + &quot;Z&quot;, cùng khách, không lên hoá đơn. Áp cho máy bán và phiếu bán.">
+        <Field label="Bill Z nhận">
+          <div className="row" style={{ gap: 16, flexWrap: 'wrap' }}>
+            <label className="row" style={{ gap: 6, alignItems: 'center' }}>
+              <input type="radio" name="billZMode" checked={v.billZMode !== 'any'} disabled={!writable} onChange={() => setV({ ...v, billZMode: 'gift_only' })} />
+              <span>Chỉ quà 0đ</span>
+            </label>
+            <label className="row" style={{ gap: 6, alignItems: 'center' }}>
+              <input type="radio" name="billZMode" checked={v.billZMode === 'any'} disabled={!writable} onChange={() => setV({ ...v, billZMode: 'any' })} />
+              <span>Cả dòng có tiền</span>
+            </label>
+          </div>
+        </Field>
       </Block>
 
       <Block title="⑧ Bill máy bán" hint="Logo + website / Facebook in trên bill của mọi cửa hàng. Tên shop + số điện thoại do từng shop khai ở màn Cài đặt trên máy bán. Ghi riêng bằng nút của khối này.">

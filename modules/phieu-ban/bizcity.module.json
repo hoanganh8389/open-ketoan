@@ -22,7 +22,7 @@
   "data": {
     "schema": "mod_phieu_ban",
     "tables": ["docs", "code_counters", "orders", "order_events", "order_shipments"],
-    "reads": ["bizcity_read.branches", "bizcity_read.products", "bizcity_read.tax_codes", "bizcity_read.payment_methods", "bizcity_read.partners", "bizcity_read.branch_prices", "bizcity_read.stock_on_hand", "bizcity_read.warehouses", "bizcity_read.item_kinds"]
+    "reads": ["bizcity_read.branches", "bizcity_read.products", "bizcity_read.tax_codes", "bizcity_read.payment_methods", "bizcity_read.partners", "bizcity_read.branch_prices", "bizcity_read.stock_on_hand", "bizcity_read.stock_on_hand_z", "bizcity_read.warehouses", "bizcity_read.item_kinds"]
   },
   "actions": [
     "phieu-ban.doc.list",
@@ -31,6 +31,7 @@
     "phieu-ban.doc.update",
     "phieu-ban.doc.delete",
     "phieu-ban.doc.approve",
+    "phieu-ban.doc.split-z",
     "phieu-ban.doc.unapprove",
     "phieu-ban.doc.returnable",
     "phieu-ban.doc.return-sources",

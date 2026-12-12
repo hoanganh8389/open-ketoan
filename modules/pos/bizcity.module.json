@@ -293,6 +293,7 @@
     "pos.promo.report-orders",
     "pos.report.missing-codes",
     "pos.gift-warehouse.get",
+    "pos.bill-z-mode.get",
     "pos.customer.check",
     "pos.return.approval.create",
     "pos.return.approval.get",
@@ -411,6 +412,7 @@
     "bizcity.pos.feature_invoice_hold",
     "bizcity.pos.feature_ship_collect",
     "bizcity.pos.expiry_push_pct",
-    "bizcity.pos.transfer_reserve_days"
+    "bizcity.pos.transfer_reserve_days",
+    "bizcity.pos.bill_z_mode"
   ]
 }
