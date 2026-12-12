@@ -39,8 +39,14 @@ export function NhanHangModal({ doc, saving, error, onOk, onClose }: {
         <button className="btn" onClick={onClose}>Đóng</button>
       </>}>
       {Boolean(error) && <div className="alert alert-bad">{errorText(error)}</div>}
-      {short && over.length === 0 && <div className="alert alert-warn" role="status">Nhận thiếu {Math.round((total - got) * 10000) / 10000}: kho {doc.toBranchCode} nhập đủ số xuất, phần mềm lập <b>phiếu chuyển trả nháp</b> phần thiếu
-        (đúng lô, hạn dùng) về {doc.fromBranchCode}. Mở phiếu trả để duyệt xuất khi trả hàng.</div>}
+      {/* [2026-12-12 11:45 AM kiennt] NT-KHO-014 — dải báo luôn chiếm chỗ (đủ / thiếu / thừa đổi chữ, không chèn thêm): gõ số ở dòng đầu không đẩy bảng
+          xuống làm cú bấm kế tiếp rơi nhầm dòng; số lẻ viết kiểu Việt (9,75) (đóng góp) */}
+      {over.length > 0
+        ? <div className="alert alert-bad" role="status">Có {over.length} dòng thực nhận nhiều hơn số xuất — sửa lại cột Thực nhận (nhận thừa không ghi được ở phiếu này).</div>
+        : short
+          ? <div className="alert alert-warn" role="status">Nhận thiếu {qtyText(Math.round((total - got) * 10000) / 10000)}: kho {doc.toBranchCode} nhập đủ số xuất, phần mềm lập <b>phiếu chuyển trả nháp</b> phần thiếu
+            (đúng lô, hạn dùng) về {doc.fromBranchCode}. Mở phiếu trả để duyệt xuất khi trả hàng.</div>
+          : <div className="alert alert-info" role="status">Mặc định nhận đủ số xuất. Dòng nào thiếu thì sửa ô <b>Thực nhận</b> và ghi lý do ở ô Ghi chú — phần thiếu tự lập phiếu chuyển trả nháp về {doc.fromBranchCode}.</div>}
       <div className="ph-the-gop">
         <KhungThongTin tomTat={[['Phiếu', doc.docNo], ['Xuất', `${doc.fromBranchCode}${doc.fromWarehouse ? ` · ${doc.fromWarehouse}` : ''}`], ['Nhập', `${doc.toBranchCode}${doc.toWarehouse ? ` · ${doc.toWarehouse}` : ''}`], ['Ngày nhận', viDate(date)]]}>
           <NhomThongTin ten="Chuyển kho" className="nhom-ncc">
