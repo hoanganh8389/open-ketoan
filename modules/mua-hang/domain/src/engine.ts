@@ -986,8 +986,10 @@ export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {
       ? { level: 'warn', code: 'price_missing', lineKey: noPrice[0]!.lineKey, text: `${dsGia0} — phiếu vẫn ghi được với giá 0: duyệt thì hàng vào kho giá trị 0, giá vốn thiếu tới khi điều chỉnh giá phiếu` }
       : { level: 'error', code: 'price_missing', blocking: true, lineKey: noPrice[0]!.lineKey, text: `${dsGia0} — nhập đơn giá, hàng tặng thì chọn loại hàng tặng` });
     // Đơn đặt / phiếu nhập toàn hàng tặng (nhập giá 0 thì dòng thành hàng tặng) → tổng 0: không phải đơn mua.
-    if ((doc.kind === 'order' || doc.kind === 'receipt') && doc.lines.length && !doc.lines.some((l) => l.lineType === 'buy' && l.qty > 0)) {
-      out.push({ level: 'error', code: 'no_buy_line', blocking: true, text: `${doc.kind === 'order' ? 'Đơn đặt' : 'Phiếu nhập'} chỉ có quà / hàng tặng, không có dòng hàng mua — đổi loại dòng thành Hàng mua (chưa có giá vẫn lập được), hoặc lập phiếu Nhận quà` });
+    // [2026-12-12 08:30 AM Nguyễn Văn Thủy] RA25 — quà NCC tặng không hoá đơn: phiếu Mua hàng chỉ có quà, ô Hoá đơn = Z thì hợp lệ (đã bỏ phiếu Nhận quà riêng) (đóng góp)
+    const quaZ = doc.kind === 'receipt' && doc.invoicePlan?.mode === 'none';
+    if ((doc.kind === 'order' || doc.kind === 'receipt') && !quaZ && doc.lines.length && !doc.lines.some((l) => l.lineType === 'buy' && l.qty > 0)) {
+      out.push({ level: 'error', code: 'no_buy_line', blocking: true, text: `${doc.kind === 'order' ? 'Đơn đặt' : 'Phiếu nhập'} chỉ có quà / hàng tặng, không có dòng hàng mua — đổi loại dòng thành Hàng mua (chưa có giá vẫn lập được)${doc.kind === 'receipt' ? '; quà NCC tặng không hoá đơn thì chọn ô Hoá đơn = Z — không hoá đơn' : ''}` });
     }
   }
   for (const l of doc.lines.filter((x) => x.lineType === 'buy' && x.sku && !c.products.find((p) => p.sku === x.sku)?.isGiftItem)) {

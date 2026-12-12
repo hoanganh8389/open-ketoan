@@ -5,7 +5,7 @@
  * cần settings:write, có lý do); máy chủ quyết, màn chỉ hiện.
  */
 import { useState } from 'react';
-import { ErrorBox, errorText, useApi, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { ErrorBox, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { FS } from '../lib/matrix';
 import { WriteDialog } from './WriteDialog';
 

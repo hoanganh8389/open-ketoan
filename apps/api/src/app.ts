@@ -42,7 +42,9 @@ import { usedDimensionCodes } from './kernel/public.js';
 import { seed as kernelSeed } from './kernel/public.js';
 import { useSeedTenant } from './modules/system/setup-run.js';
 useSeedTenant(kernelSeed);
-import { loginWithWpTicket } from './modules/auth/wp-sso.js';
+// [2026-12-11 09:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-23 SSO: gắn cổng phiên lõi cho vé SSO (adapter WordPress) — lớp quyền gọi qua wpCoreSessionPort
+import { loginWithWpTicket, wpTicketCoreSession } from './modules/auth/wp-sso.js';
+import { provideWpCoreSession } from './modules/auth/core-auth.js';
 import { primaryConnection } from './modules/connections/connection.service.js';
 import { lookupTaxCode } from './modules/partners/tra-mst.js';
 import { provideKeToanPorts } from './phan-he/ke-toan/ports.js';
@@ -158,13 +160,16 @@ export async function assembleApp(app: FastifyInstance, opts: AssembleAppOptions
   // Danh mục hàng đổi (thêm / sửa / xoá mặt hàng, ĐVT, giá, bảng giá, nhóm hàng) → sự kiện → báo hệ thống bán hàng kéo về ngay.
   app.addHook('onResponse', async (req, reply) => {
     if (req.auth && isCatalogWrite(req.method, req.url, reply.statusCode)) {
-      await emitCatalogChanged(req.auth).catch((err: unknown) => req.log.warn({ err: String(err) }, 'Phát sự kiện danh mục đổi: lỗi (hệ thống bán hàng vẫn tự kéo theo lịch)'));
+      // [2026-12-11 07:00 PM Johnny Chu - Chu Hoàng Anh] INFRA-DEBT-1 — ghi đối tượng lỗi (giữ stack), không String(err) (SC-LOG-1, R-LOG-1)
+      await emitCatalogChanged(req.auth).catch((err: unknown) => req.log.warn({ err }, 'Phát sự kiện danh mục đổi: lỗi (hệ thống bán hàng vẫn tự kéo theo lịch)'));
     }
   });
 
   // Tự chẩn đoán: Kernel đăng ký kiểm sổ vào bộ chẩn đoán của Platform (Platform không import Kernel — LAYOUT-1).
   // [2026-11-03 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-LAYER-2): Platform / danh mục gọi Kernel, adapter qua cổng
   provideCorePorts({ usedDimensionCodes: (trx, t, kind, codes) => usedDimensionCodes(trx, t, kind as never, codes), wpLogin: loginWithWpTicket, primaryConnection, lookupTaxCode });
+  // [2026-12-11 09:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-23 SSO: cổng phiên lõi cho vé SSO (lớp quyền gọi qua wpCoreSessionPort)
+  provideWpCoreSession(wpTicketCoreSession);
   // phân hệ dùng phân hệ khác qua cổng do phía dùng khai (Kế toán, Thuế ← Tài sản; Mua hàng ← Kho)
   provideKeToanPorts({ prepaidSplit: (trx, t, asOf) => assetService.prepaidSplit(trx, t, asOf) });
   provideThuePorts({ assetRegister: (auth, q) => assetService.register(auth, q) });

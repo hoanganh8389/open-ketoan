@@ -16,7 +16,7 @@ import { sql } from 'kysely';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { runScenarios, toShelfLife } from '@bizcity/mua-hang-domain';
+import { runScenarios, toShelfLife, kiemPhanBoTuan, maTuan, ngayCuaTuan, nhanTuan, layHanMucTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
 import { db } from '../../db/client.js';
 import { authOf, requirePermission } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
@@ -35,6 +35,7 @@ import { stockLedgerBySku, stockOnHandBySku } from './bao-cao-kho.js';
 import { saveVariantSeparate, variantOverview, variantSeparate } from './bien-the.js';
 import { skuInfoRows } from './thong-tin-ma.js';
 import { deletePolicy, listDocs, listPolicies, policyInputSchema, policyVersions, savePolicy, soDuKien } from './store.js';
+import { soSanhChinhSach } from './so-sanh-chinh-sach.js'; // [2026-12-12 12:30 AM Nguyễn Văn Thủy] SSCS (đóng góp)
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — chứng từ mua hàng gác theo thao tác màn MH11 (xem / them / sua / gửi duyệt / duyệt / bỏ duyệt / huỷ), báo cáo theo xem của màn; documents:read / write kéo theo (đóng góp)
 import { quyenThaoTac } from '../../modules/access/man-hinh.js';
@@ -43,6 +44,8 @@ import { APPENDIX_FIELDS, APPENDIX_KINDS, appendixInput, listAppendices, saveApp
 import { PURCHASE_PERIODS, applicationInput, generateApplications, listApplications, saveApplication, transitionApplication } from './dang-ky-ap-dung.js';
 import { writeAudit } from '../../core/audit.js';
 import { today } from './reports.js';
+import { contractProgress } from './tien-do-hop-dong.js';
+import { CONTRACT_IMPORT_KEYS, importContracts } from './nhap-hop-dong.js'; // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — nhập hàng loạt hợp đồng (đóng góp) // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — tiến độ hợp đồng (đóng góp)
 import { traChinhSachTheoMa } from './tra-chinh-sach.js';
 import { CONTROL_LEVELS, CONTROL_RULES, contractAudit, controlsOf, internalPartners, type ControlRule } from './kiem-soat-hop-dong.js';
 import type { PurchaseSettings } from './analysis.js';
@@ -115,6 +118,13 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     } });
 
   // ---------------- Chính sách
+  // [2026-12-12 12:30 AM Nguyễn Văn Thủy] SSCS — MH39 so sánh chính sách mua / bán giữa các chi nhánh, lọc nhãn (đóng góp)
+  r.get('/api/v1/purchase/reports/policy-compare', {
+    preHandler: read,
+    schema: { tags, summary: 'So sánh chính sách mua / bán giữa các chi nhánh tại một ngày, lọc theo nhãn hàng',
+      querystring: z.object({ side: z.enum(['purchase', 'sale']).default('purchase'), brand: z.string().trim().max(64).optional(), at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }) },
+    handler: async (req) => ok(await soSanhChinhSach(db, authOf(req).tenantId, { side: req.query.side, brand: req.query.brand || undefined, at: req.query.at ?? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10) })),
+  });
   r.get('/api/v1/purchase/policies', { preHandler: read, schema: { tags, summary: 'Danh sách chính sách mua hàng' }, handler: async (req) => ok(await listPolicies(db, authOf(req).tenantId)) });
   // [2026-11-20 khanhtd] TRA-CUU — tra chính sách theo một mã (màn TC01 phân hệ Tra cứu): phiếu nhập giả một dòng, chạy đúng bộ máy phiếu nhập, chỉ đọc (đóng góp)
   r.get('/api/v1/purchase/policy-lookup', { preHandler: requirePermission(quyenThaoTac('mua-hang.chinh-sach', 'xem')), schema: { tags,
@@ -153,8 +163,14 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => { const a = authOf(req); const d = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10); return ok(await branchContracts(db, a.tenantId, await ctxOf(a.tenantId), req.query.branchCode, req.query.asOf ?? d)); } });
   r.get('/api/v1/purchase/internal-partner/:code', { preHandler: read, schema: { tags, summary: 'NCC có phải nội bộ (chi nhánh / đơn vị cùng công ty: loại Nội bộ hoặc MST cùng gốc) — phiếu nội bộ không cần hợp đồng', params: z.object({ code: z.string().min(1) }) },
     handler: async (req) => { const a = authOf(req); return ok({ internal: (await internalPartners(db, a.tenantId, [req.params.code])).has(req.params.code) }); } });
+  // [2026-12-12 10:00 AM Nguyễn Văn Thủy] BGM — giá mua nội bộ (đơn vị nội bộ + giá nhập nội bộ gần nhất) để so với giá NCC ở Bảng giá mua (đóng góp)
+  r.get('/api/v1/purchase/internal-prices', { preHandler: read, schema: { tags, summary: 'Giá mua nội bộ: đơn vị nội bộ và giá nhập gần nhất (chưa thuế, sau CK dòng) theo mã × đơn vị nội bộ × chi nhánh nhận — so với giá NCC (MH38)' },
+    handler: async (req) => ok(await (await import('./gia-noi-bo.js')).giaMuaNoiBo(db, authOf(req).tenantId)) });
   r.get('/api/v1/purchase/contract-execution-units', { preHandler: requirePermission(quyenThaoTac('mua-hang.thuc-hien-hop-dong', 'xem')), schema: { tags, summary: 'Thực hiện hợp đồng theo đơn vị đăng ký: khung đăng ký (phân bổ, hạn mức, hạn TT, chính sách) và số thực hiện (đã đặt / nhận / trả, còn nợ) — so sánh giữa chi nhánh', querystring: kyBc },
     handler: async (req) => { const a = authOf(req); return ok(await contractExecutionByUnit(db, a.tenantId, await ctxOf(a.tenantId), req.query)); } });
+  // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — tiến độ hợp đồng theo kế hoạch tháng / quý: năm = năm của ngày "đến", kế hoạch đến ngày đó, tách theo đơn vị (đóng góp)
+  r.get('/api/v1/purchase/contract-progress', { preHandler: requirePermission(quyenThaoTac('mua-hang.thuc-hien-hop-dong', 'xem')), schema: { tags, summary: 'Tiến độ hợp đồng mua: kế hoạch năm theo kỳ, kế hoạch đến ngày, thực hiện (nhập − trả, chưa thuế), đánh giá chậm / đúng / vượt, theo đơn vị', querystring: kyBc },
+    handler: async (req) => { const a = authOf(req); const q = req.query; return ok(await contractProgress(db, a.tenantId, await ctxOf(a.tenantId), { nam: Number(q.to.slice(0, 4)), asOf: q.to, partnerCode: q.partnerCode, contractCode: q.contractCode, branchCodes: q.branchCodes })); } });
   r.get('/api/v1/purchase/contract-pending', { preHandler: requirePermission(quyenThaoTac('mua-hang.thuc-hien-hop-dong', 'xem')), schema: { tags, summary: 'Hợp đồng, phụ lục, đăng ký áp dụng đang chờ duyệt' },
     handler: async (req) => ok(await contractPendingList(db, authOf(req).tenantId)) });
   r.get('/api/v1/purchase/contract-execution', { preHandler: requirePermission(quyenThaoTac('mua-hang.thuc-hien-hop-dong', 'xem')), schema: { tags, summary: 'Tình hình thực hiện hợp đồng mua: đã đặt (đơn) · đã nhận (phiếu nhập − trả) · đã nhận hoá đơn (hoá đơn NCC đính vào phiếu) · đã thanh toán · còn phải trả (sổ công nợ); dòng không theo hợp đồng theo NCC', querystring: kyBc },
@@ -447,7 +463,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
     id: 'mua-hang.purchase.settings', title: 'Lưu cài đặt mua hàng', tags,
     permission: 'settings:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     // [2026-12-04 06:04 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — zod 4: controls dùng partialRecord (z.record(z.string(), enum) bắt buộc đủ khoá)
-    input: z.object({ holidays: z.array(day).default([]), brandOpening: z.record(z.string(), z.record(z.string(), z.number())).prefault({}), warnDays: z.number().int().min(0).max(60).default(3), priceWarnPct: z.number().min(0).max(100).default(2), requireOrder: z.boolean().default(false), blockOverOrder: z.boolean().default(false), requireContract: z.boolean().default(false), contractOwnerApproveFrom: z.number().min(0).default(0), controls: z.partialRecord(z.enum(Object.keys(CONTROL_RULES) as [ControlRule, ...ControlRule[]]), z.enum(['off', 'warn', 'block'])).optional() }), output: anyOut,
+    input: z.object({ holidays: z.array(day).default([]), brandOpening: z.record(z.string(), z.record(z.string(), z.number())).prefault({}), warnDays: z.number().int().min(0).max(60).default(3), priceWarnPct: z.number().min(0).max(100).default(2), requireOrder: z.boolean().default(false), blockOverOrder: z.boolean().default(false), requireContract: z.boolean().default(false), contractOwnerApproveFrom: z.number().min(0).default(0), invoiceLater: z.boolean().default(true), invoiceList: z.boolean().default(true), transferEInvoice: z.boolean().default(false), controls: z.partialRecord(z.enum(Object.keys(CONTROL_RULES) as [ControlRule, ...ControlRule[]]), z.enum(['off', 'warn', 'block'])).optional() }), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/purchase/settings' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase' },
     handler: async (ctx, input) => {
@@ -552,6 +568,21 @@ export const routesTsWriteActions: AnyActionDef[] = [
       });
       await logEvents(a.tenantId, [{ event: 'contract_saved', docNo: input.code, user: a.actorName, data: { partnerCode: input.contract.partnerCode, contractCode: input.code, isNew: input.isNew, changes: out.changes, before: out.before, after: out.after } }]);
       return { code: out.code };
+    },
+  }),
+  // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — nhập hàng loạt hợp đồng mua từ Excel: kiểm thử (dryRun) không ghi; ghi thật chỉ giữ dòng đúng (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.contract-import', title: 'Nhập hàng loạt hợp đồng mua từ Excel (mỗi dòng một hợp đồng; dòng mới là Nháp)', tags,
+    get permission() { return quyenThaoTac('mua-hang.hop-dong', 'sua'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: z.object({ dryRun: z.boolean().default(true), mode: z.enum(['create', 'update', 'both']).default('both'),
+      rows: z.array(z.object({ row: z.number().int(), ...Object.fromEntries(CONTRACT_IMPORT_KEYS.map((k) => [k, z.string().max(5000).optional()])) })).min(1).max(2000) }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/contracts/import' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'contract' },
+    handler: async (ctx, input) => {
+      const a = ctx.legacyAuth;
+      const kq = await importContracts(ctx.data.tx, a.tenantId, a.actorName, await ctxOf(a.tenantId), input.rows as never, input.dryRun, input.mode, (a.permissions as ReadonlySet<string>).has('mua-hang:hop-dong-duyet'));
+      if (!input.dryRun && (kq.created || kq.updated)) await logEvents(a.tenantId, [{ event: 'contract_imported', docNo: '', user: a.actorName, data: { created: kq.created, updated: kq.updated, codes: kq.rows.filter((r) => r.action !== 'error').map((r) => r.code) } }]);
+      return kq;
     },
   }),
   // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ6 tài liệu 30: hồ sơ mua lẻ — phiếu không có hợp đồng khung lấy / tự lập hồ sơ mua lẻ của NCC trong năm (đóng góp)
@@ -793,7 +824,8 @@ export const routesWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.policy.transfer-limit', title: 'Điều chuyển hạn mức nhãn giữa chi nhánh', tags,
-    permission: 'catalog:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    // [2026-12-11 04:00 PM Nguyễn Văn Thủy] HMTUAN — điều chỉnh hạn mức dùng quyền riêng "Điều chỉnh hạn mức" (MH05), không dùng quyền sửa danh mục (đóng góp)
+    permission: 'mua-hang:han-muc-dieu-chinh', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: (z.object({ from: z.string().default(''), to: z.string().min(1), amount: z.number().positive() })).merge(idParamSchema), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/policies/:id/transfer-limit' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'policy', objectId: (i) => String(i.id) },
@@ -803,8 +835,11 @@ export const routesWriteActions: AnyActionDef[] = [
       const auth = ctx.legacyAuth;
       const p = (await listPolicies(trx, auth.tenantId)).find((x) => x.id === input.id && x.kind === 'credit_limit');
       if (!p) throw Errors.notFound('chính sách hạn mức');
-      const rule = p.rule as { limit: number; warnPct?: number; branches?: Record<string, number> };
-      const branches = { ...(rule.branches ?? {}) };
+      const rule = p.rule as unknown as RuleHanMucNhan;
+      // HMTUAN: tuần này đã có phân bổ theo tuần (đúng tuần / giữ từ tuần trước) → điều chuyển ghi vào phân bổ TUẦN NÀY; chưa có → phân bổ mặc định như cũ
+      const pbNay = layHanMucTuan(rule, today());
+      const theoTuan = pbNay.nguon !== 'mac-dinh';
+      const branches = { ...pbNay.branches };
       const { from, to, amount } = reqBody;
       if (from === to) throw Errors.validation('Nơi chuyển và nơi nhận trùng nhau');
       const pool = from ? branches[from] ?? 0 : rule.limit - Object.values(branches).reduce((a, b) => a + b, 0);
@@ -816,9 +851,52 @@ export const routesWriteActions: AnyActionDef[] = [
         : `Số chuyển vượt hạn mức chưa phân bổ (${pool.toLocaleString('vi-VN')})`);
       if (from) branches[from] = pool - amount;
       branches[to] = (branches[to] ?? 0) + amount;
-      await sameTx(trx, (trx) => savePolicy(trx, auth.tenantId, auth.actor, policyInputSchema.parse({ ...p, rule: { ...rule, branches }, validFrom: p.validFrom ?? null, validTo: p.validTo ?? null }), p.id));
-      await logEvents(auth.tenantId, [{ event: 'limit_transfer', docNo: '', user: auth.actorName, data: { policy: p.code, brand: p.scope.brandCode, from: from || 'Chưa phân bổ', to, amount, before: rule.branches ?? {}, after: branches } }]);
+      const ruleMoi = theoTuan ? { ...rule, weeks: { ...(rule.weeks ?? {}), [pbNay.tuan]: branches } } : { ...rule, branches };
+      await sameTx(trx, (trx) => savePolicy(trx, auth.tenantId, auth.actor, policyInputSchema.parse({ ...p, rule: ruleMoi, validFrom: p.validFrom ?? null, validTo: p.validTo ?? null }), p.id));
+      await logEvents(auth.tenantId, [{ event: 'limit_transfer', docNo: '', user: auth.actorName, data: { policy: p.code, brand: p.scope.brandCode, from: from || 'Chưa phân bổ', to, amount, week: theoTuan ? pbNay.tuan : '', before: pbNay.branches, after: branches } }]);
       return { branches };
+    },
+  }),
+  // [2026-12-11 04:00 PM Nguyễn Văn Thủy] HMTUAN — mục 8: ghi phân bổ hạn mức nhãn cho MỘT TUẦN (tuần này trở đi; tuần đã qua giữ nguyên làm lịch sử); bỏ phân bổ
+  // riêng của tuần → tuần đó quay về giữ tuần trước / mặc định. Tổng không vượt hạn mức nhãn; chi nhánh bị hạ dưới số đang nợ → cảnh báo (không chặn) (đóng góp)
+  defineAction({
+    id: 'mua-hang.policy.week-limit', title: 'Phân bổ hạn mức nhãn cho chi nhánh theo tuần', tags,
+    permission: 'mua-hang:han-muc-dieu-chinh', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: z.object({ week: z.string().regex(/^\d{4}-W\d{2}$/, 'Mã tuần dạng 2026-W50'), branches: z.record(z.string().min(1).max(64), z.number()).nullable(), note: z.string().trim().max(500).default('') }).merge(idParamSchema), output: anyOut,
+    expose: { http: { method: 'PUT', path: '/api/v1/purchase/policies/:id/week-limit' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'policy', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => {
+      const trx = ctx.data.tx;
+      const auth = ctx.legacyAuth;
+      const p = (await listPolicies(trx, auth.tenantId)).find((x) => x.id === input.id && x.kind === 'credit_limit' && x.scope.brandCode && !x.scope.partnerCode);
+      if (!p) throw Errors.notFound('hạn mức nhãn');
+      const rule = p.rule as unknown as RuleHanMucNhan;
+      try { ngayCuaTuan(input.week); } catch (e) { throw Errors.validation((e as Error).message); }
+      const nay = maTuan(today());
+      if (input.week < nay) throw Errors.validation(`${nhanTuan(input.week)} đã qua — phân bổ tuần cũ giữ làm lịch sử, chỉ điều chỉnh tuần này (${nhanTuan(nay)}) trở đi`);
+      const truoc = layHanMucTuan(rule, ngayCuaTuan(input.week).tu);
+      const weeks = { ...(rule.weeks ?? {}) };
+      const canhBao: string[] = [];
+      if (input.branches === null) delete weeks[input.week];
+      else {
+        const loi = kiemPhanBoTuan(rule.limit, input.branches);
+        if (loi.length) throw Errors.validation(loi.join('; '));
+        const cnCo = new Set((await trx.selectFrom('branches').select('code').where('tenant_id', '=', auth.tenantId).execute()).map((b) => b.code));
+        const la = Object.keys(input.branches).filter((c) => !cnCo.has(c));
+        if (la.length) throw Errors.validation(`Chi nhánh không có trong cơ cấu tổ chức: ${la.join(', ')}`);
+        // Tuần này: hạ phân bổ thấp hơn số nhãn đang nợ + chờ duyệt → phiếu mới của chi nhánh đó sẽ vượt hạn mức (báo cho người điều chỉnh)
+        if (input.week === nay) {
+          const c = await ctxOf(auth.tenantId);
+          for (const [cn, v] of Object.entries(input.branches)) {
+            const u = await brandBranchUsage(trx, auth.tenantId, c, p.scope.brandCode!, cn);
+            if (u.current + u.pending > v) canhBao.push(`${cn}: phân bổ ${v.toLocaleString('vi-VN')} thấp hơn số đang nợ + chờ duyệt ${(u.current + u.pending).toLocaleString('vi-VN')} — phiếu mới của chi nhánh sẽ vượt hạn mức`);
+          }
+        }
+        weeks[input.week] = Object.fromEntries(Object.entries(input.branches).filter(([, v]) => v > 0));
+      }
+      await sameTx(trx, (trx) => savePolicy(trx, auth.tenantId, auth.actor, policyInputSchema.parse({ ...p, rule: { ...rule, weeks }, validFrom: p.validFrom ?? null, validTo: p.validTo ?? null }), p.id));
+      await logEvents(auth.tenantId, [{ event: 'limit_week', docNo: '', user: auth.actorName, data: { policy: p.code, brand: p.scope.brandCode, week: input.week, note: input.note, before: truoc.branches, beforeSource: truoc.nguon, after: input.branches === null ? 'bỏ phân bổ riêng của tuần' : weeks[input.week] } }]);
+      return { week: input.week, branches: weeks[input.week] ?? null, warnings: canhBao };
     },
   }),
   defineAction({

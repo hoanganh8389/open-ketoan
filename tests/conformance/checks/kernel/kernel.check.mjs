@@ -106,8 +106,8 @@ export const checks = [
       const findings = [];
       for (const file of files) {
         ctx.repo.lines(file).forEach((t, i) => {
-          // Đường con của gói (@bizcity/kernel/<đường>) là bên trong Kernel — chỉ test của Core được dùng.
-          for (const m of t.matchAll(/(?:from|import)\s*\(?\s*['"](@bizcity\/kernel\/[^'"]+)['"]/g)) findings.push(ctx.finding(file, i + 1, `import đường con của gói Kernel ${m[1]} — dùng '@bizcity/kernel'`, m[1]));
+          // Đường con của gói (@ketoan/kernel/<đường>) là bên trong Kernel — chỉ test của Core được dùng.
+          for (const m of t.matchAll(/(?:from|import)\s*\(?\s*['"](@bizcity\/kernel\/[^'"]+)['"]/g)) findings.push(ctx.finding(file, i + 1, `import đường con của gói Kernel ${m[1]} — dùng '@ketoan/kernel'`, m[1]));
           for (const m of t.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
             const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), m[1])).replace(/\.js$/, '.ts');
             if (!PUBLICS.has(target) && isKernel(target)) findings.push(ctx.finding(file, i + 1, `import thẳng vào Kernel ${target.slice(SRC.length + 1)} — dùng kernel/public.ts`, target.slice(SRC.length + 1)));

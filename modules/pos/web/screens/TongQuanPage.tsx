@@ -1,7 +1,7 @@
 /** BH16 Tổng quan bán lẻ (NT-BH-008 §5 dòng 7): doanh thu, trả, thuần của nhiều cửa hàng; theo chi nhánh, hình thức, giờ, mặt hàng bán chạy. */
 // [2026-11-30 03:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-075: BH16 thành bảng điều hành — thẻ số so kỳ (3 lựa chọn), thẻ "Theo kênh" có biểu đồ tự vẽ, lãi gộp tạm tính, trần 92 ngày (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn, NgayInput } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn, NgayInput } from '@ketoan/ui-kit';
 import { M, RangeLayout, usePage, useRange, vnd } from '../lib';
 import { duGio, thanhNgang } from './tong-quan/bieu-do';
 import { CotGio, TheBieuDo, ThanhNgang } from './tong-quan/TheBieuDo';

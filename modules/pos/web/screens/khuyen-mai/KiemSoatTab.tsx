@@ -12,7 +12,7 @@
 // [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092 (E7): mỗi bảng cảnh báo có cột Trạng thái / Người, giờ xử lý / Ghi chú, lọc trạng thái (mặc định Chưa xử lý),
 // ô số cảnh báo chưa xử lý, chọn nhiều dòng → Đã xử lý / Bỏ qua, chi tiết + lịch sử; bảng đơn vượt hạn mức khi mất mạng; dòng phiếu bán BH10 (đóng góp)
 import { useEffect, useState } from 'react';
-import { DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { ChonMuc, GoiY, M, RangeLayout, SideStats, ngay, time, useRange, vnd } from '../../lib';
 // [2026-12-07 11:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G4: bỏ 18 ô thẻ — cột trái 4 số theo kỳ + ô chọn Mục kiểm soát, bên phải khối số liệu của mục + bảng (đóng góp)
 import { MUC_MAC_DINH, mucDangChon, mucKiemSoat, soTheoKy, type MucKiemSoat, type View } from './kiem-soat-muc';

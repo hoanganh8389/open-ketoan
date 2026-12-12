@@ -1,5 +1,6 @@
 // @bizcity-layer P module-sdk
 // [2026-11-25 Nguyễn Văn Thủy] CÔNG CỤ & GIÁM SÁT — khai mật khẩu công cụ (xoá hết danh mục, nạp dữ liệu, đổi công thức giá vốn) và đường
+// [2026-12-11 08:26 PM Johnny Chu - Chu Hoàng Anh] SIG-1-KY — chữ ký kiến trúc (R-SIG-1, SC-SIG-1); tệp do người đóng góp viết, chủ dự án ký nhận vào framework 11/12
 // dẫn + tài khoản Grafana / Loki / Prometheus / Alertmanager ngay trên màn Cấu hình hệ thống (HT13), không phải đặt biến môi trường rồi
 // khởi động lại API. Lưu ở tenants.settings.cong_cu; mỗi lần ghi có nhật ký (audit). Giai đoạn chạy thử: hiện rõ mật khẩu (đóng góp)
 /**

@@ -35,3 +35,13 @@ export async function runCoreAction(def: AnyActionDef, input: unknown, req: Fast
 export function markDeprecated(reply: FastifyReply): void {
   reply.header('Deprecation', 'true');
 }
+
+// [2026-12-11 09:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-23 SSO: lớp quyền không import adapter WordPress (SC-LAYER-2) ⇒ route gọi qua cổng này, app.ts gắn wpTicketCoreSession
+/** Mở phiên lõi từ vé SSO của hệ thống quản trị (adapter gắn lúc dựng app). */
+export type WpCoreSession = (ticket: string, o: { http?: ActionHttp; transport?: 'cookie' | 'body'; requestId?: string }) => Promise<unknown>;
+let wpCoreSession: WpCoreSession | null = null;
+export function provideWpCoreSession(fn: WpCoreSession): void { wpCoreSession = fn; }
+export function wpCoreSessionPort(): WpCoreSession {
+  if (!wpCoreSession) throw new Error('chưa gắn cổng phiên lõi cho vé SSO (provideWpCoreSession ở app.ts)');
+  return wpCoreSession;
+}

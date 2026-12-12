@@ -1,7 +1,7 @@
 # @ketoan/web — Giao diện web
 <!-- [2026-11-03 08:22 PM Johnny Chu - Chu Hoàng Anh] SC-DOC-4 — README ứng dụng: cấu trúc, nút Hướng dẫn, lệnh -->
 
-Giao diện web phần mềm kế toán (React + Vite). Cung cấp bản thật của [`@bizcity/ui-kit`](../../packages/ui-kit/README.md) cho màn của module (`provideUiKit`).
+Giao diện web phần mềm kế toán (React + Vite). Cung cấp bản thật của [`@ketoan/ui-kit`](../../packages/ui-kit/README.md) cho màn của module (`provideUiKit`).
 
 ## Cấu trúc `src/`
 

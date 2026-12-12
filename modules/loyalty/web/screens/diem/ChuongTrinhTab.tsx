@@ -5,7 +5,7 @@
  * Nút ẩn theo quyền (useCan), máy chủ vẫn chặn (Q-CHUNG-01).
  */
 import { useEffect, useRef, useState } from 'react';
-import { DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useFormParam, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useFormParam, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { ChuongTrinhModal } from './ChuongTrinhModal';
 import { DuyetModal } from './DuyetModal';
 import {

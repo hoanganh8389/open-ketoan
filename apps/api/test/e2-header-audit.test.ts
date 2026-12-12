@@ -10,7 +10,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { E2_COLUMNS, E2_DB_COLUMNS } from '@bizcity/kernel/modules/posting/posting.service';
+import { E2_COLUMNS, E2_DB_COLUMNS } from '@ketoan/kernel/modules/posting/posting.service';
 import { auditRows, call, saleDoc, setupTenant, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;

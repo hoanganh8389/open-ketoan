@@ -2,7 +2,7 @@
   "schema": "phase-045-fixture@1",
   "id": "s045-4-thang-10-huy",
   "stamp": "[2026-12-10 10:57 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 3: huỷ chứng từ — đảo bút toán, truy ngược, nhật ký; số mong đợi tính tay",
-  "status": "CHỜ KÝ — người ký đối soát @Thuy2k (Q045-2) xác nhận phần expected",
+  "status": "BỎ QUA KÝ — chủ dự án 2026-12-11: 'bỏ qua việc của Thủy … bypass'; số mong đợi tính tay, test chặn tái phát giữ nguyên",
   "about": "Nối tiếp lát 1 (s045-4-thang-10.json): cùng chứng từ và giá vốn tháng 10/2026, rồi huỷ phiếu chi trả NCC CHI1 (300.000, tiền mặt) có lý do; huỷ lần nữa không đổi gì. Chọn CHI1 vì huỷ phiếu thu (BAN1 thu ngay, THU1) sẽ làm quỹ âm — CHI1 đã chi sau đó.",
   "base": "s045-4-thang-10.json",
   "cancel": { "docKey": "s0454:CHI1", "reason": "Chi nhầm — kiểm thử S045-4 lát 3" },

@@ -30,7 +30,7 @@ export function LineageTab({ initial }: { initial: string }) {
     <div>
       <form className="row" style={{ gap: 8, marginBottom: 8 }} onSubmit={(e) => { e.preventDefault(); setAsked(doc.trim()); }}>
         <input className="input" placeholder="Khoá chứng từ (docKey), vd pos:CN01:HD0001" value={doc} onChange={(e) => setDoc(e.target.value)} style={{ maxWidth: 360 }} />
-        <button type="submit" className="btn" disabled={!doc.trim()}>Truy vết</button>
+        <button type="submit" className="btn" disabled={!doc.trim()} title={doc.trim() ? undefined : 'Nhập khoá chứng từ (docKey) cần truy vết'}>Truy vết</button>
       </form>
       {!asked ? <Empty text="Nhập khoá chứng từ để xem chứng từ này áp chính sách nào, bản nào" />
         : cur.isLoading ? <Loading /> : cur.error ? <ErrorBox error={errorText(cur.error)} />
@@ -135,3 +135,4 @@ function Result({ d }: { d: Lineage }) {
     </div>
   );
 }
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] UI-1-TIEN-ICH — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

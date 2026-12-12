@@ -255,7 +255,7 @@ export const productWriteActions: AnyActionDef[] = [
   defineAction({
     id: 'core.product.validate', title: 'Khung Vì sao: kiểm thử một bản khai báo mặt hàng (chỉ đọc)', tags,
     permission: 'catalog:read', effect: 'read', idempotency: 'none',
-    input: z.object({ sku: z.string().trim().min(1).max(64), unit: z.string().trim().max(32).nullish(), postingGroupCode: code.nullish(), taxOutCode: z.string().max(32).nullish(), barcode: z.string().max(500).nullish() }), output: anyOut,
+    input: z.object({ sku: z.string().trim().min(1).max(64), unit: z.string().trim().max(32).nullish(), groupCode: code.nullish() /* [2026-12-11 11:30 PM Nguyễn Văn Thủy] DM10 — mã dịch vụ không bắt ĐVT (đóng góp) */, postingGroupCode: code.nullish(), taxOutCode: z.string().max(32).nullish(), barcode: z.string().max(500).nullish() }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/products/validate' }, mcp: false, ai: 'read' },
     handler: async (ctx, input) => {
       const trx = ctx.data.tx;

@@ -1,7 +1,7 @@
 // @bizcity-layer P ui-kit
 // [2026-11-22 10:40 PM Võ Hoàng] NT-BH-037 — BIZCITY-EXTENSION 1.5.0-draft §3c: khung phiếu DocSheet / DocSheetPanel cho form chứng từ của module (đóng góp)
 /**
- * Phần mở rộng 1.5.0-draft của @bizcity/ui-kit (BIZCITY-EXTENSION §3c). Như §3b: ở đây chỉ có CHỮ KÝ (hợp đồng); bản thật là khung
+ * Phần mở rộng 1.5.0-draft của @ketoan/ui-kit (BIZCITY-EXTENSION §3c). Như §3b: ở đây chỉ có CHỮ KÝ (hợp đồng); bản thật là khung
  * phiếu Core `components/phieu-hang/KhungPhieu` (mẫu "Nhập mua (mới)") do khung giao diện đăng ký bằng provideUiKit.
  *
  *   DocSheet       tiêu đề + nhãn · tổng tiền chữ lớn · MỘT nút "? Hướng dẫn" · thu nhỏ · đóng; thân trái = `children`,

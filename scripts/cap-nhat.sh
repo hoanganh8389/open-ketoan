@@ -9,6 +9,8 @@
 #
 #   ./scripts/cap-nhat.sh          hỏi xác nhận trước khi lấy code mới
 #   ./scripts/cap-nhat.sh --yes    không hỏi (bắt buộc khi chạy không có bàn phím: cron, CI, ssh không tty)
+#   ./scripts/cap-nhat.sh --khong-sao-luu   bỏ bước sao lưu CSDL (máy dev / thử nghiệm). Đặt CAP_NHAT_SAO_LUU=0 trong .env để luôn bỏ.
+#     Bỏ sao lưu thì lỗi nâng cấp không có bản để lùi — sao lưu định kỳ bằng cron riêng (scripts/sao-luu.sh, docs/ops/SAO-LUU-KHOI-PHUC.md).
 #
 # Cơ sở dữ liệu nâng cấp bằng job db-migrate (chạy các file db/migrations chưa áp + seed) TRƯỚC khi API khởi động.
 # Job lỗi thì API không khởi động: script in đúng lệnh lùi về commit cũ và khôi phục bản sao lưu vừa tạo.
@@ -18,10 +20,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 YES=0
+# [2026-12-11 04:30 PM Nguyễn Văn Thủy] VD — máy dev dựng lại nhiều lần mỗi ngày: sao lưu mỗi lượt làm nặng máy, đầy đĩa → cho bỏ (cờ hoặc .env) (đóng góp)
+SAO_LUU=1
 for a in "$@"; do
   case "$a" in
     --yes|-y) YES=1 ;;
-    *) echo "Tham số lạ: $a (dùng: ./scripts/cap-nhat.sh [--yes])" >&2; exit 2 ;;
+    --khong-sao-luu) SAO_LUU=0 ;;
+    *) echo "Tham số lạ: $a (dùng: ./scripts/cap-nhat.sh [--yes] [--khong-sao-luu])" >&2; exit 2 ;;
   esac
 done
 
@@ -59,7 +64,12 @@ ctl_sql() { "${DC[@]}" exec -T db psql -U ketoan -d "$CTL_DB" -tAc "$1"; }
 
 echo "== 1. Sao lưu cơ sở dữ liệu"
 BACKUP_FILE=""
-if "${DC[@]}" ps --status running db 2>/dev/null | grep -q db; then
+[ "$(env_val CAP_NHAT_SAO_LUU)" = 0 ] && SAO_LUU=0
+DB_CHAY=0
+"${DC[@]}" ps --status running db 2>/dev/null | grep -q db && DB_CHAY=1
+if [ "$DB_CHAY" = 1 ] && [ "$SAO_LUU" = 0 ]; then
+  echo "   (bỏ sao lưu: --khong-sao-luu / CAP_NHAT_SAO_LUU=0 — lỗi nâng cấp sẽ không có bản để lùi)"
+elif [ "$DB_CHAY" = 1 ]; then
   ./scripts/sao-luu.sh
   BACKUP_FILE="$(ls -1t "${BACKUP_DIR:-./backups}"/ketoan-*.sql.gz 2>/dev/null | head -1 || true)"
   [ -n "$BACKUP_FILE" ] || { echo "LỖI: không tìm thấy bản sao lưu vừa tạo — DỪNG, chưa đổi gì." >&2; exit 1; }
@@ -72,7 +82,7 @@ else
   echo "   (cơ sở dữ liệu chưa chạy: lần cài đầu, bỏ qua sao lưu)"
 fi
 CTL_BACKUP=""
-if [ "$MULTI" = 1 ] && [ -n "$BACKUP_FILE" ]; then
+if [ "$MULTI" = 1 ] && [ "$DB_CHAY" = 1 ]; then
   # Database điều khiển (Site Registry): sao lưu riêng, kiểm có bảng sites. Database từng site: site migrate sao lưu trước khi nâng.
   mkdir -p "${BACKUP_DIR:-./backups}"
   CTL_BACKUP="${BACKUP_DIR:-./backups}/control-$CTL_DB-$(date +%Y%m%d-%H%M%S).dump"
@@ -139,7 +149,7 @@ else
   fi
 fi
 
-if [ "$MULTI" = 1 ] && [ -n "$BACKUP_FILE" ]; then
+if [ "$MULTI" = 1 ] && [ "$DB_CHAY" = 1 ]; then
   echo "   Site sẽ nâng lược đồ: $(ctl_sql "SELECT count(*) FROM sites WHERE status NOT IN ('deleted', 'provisioning')" | tr -d '[:space:]') — mỗi site sao lưu pg_dump trước khi nâng; từ lúc nâng tới lúc chuyển ảnh, site đó báo \"đang nâng cấp\" (503)"
 fi
 
@@ -199,7 +209,7 @@ echo "== 4. Dựng lại, nâng cấp cơ sở dữ liệu (db-migrate), khởi 
 export BIZCITY_GIT_SHA="$(git rev-parse HEAD)"
 echo "   Commit: ${BIZCITY_GIT_SHA:0:12}"
 SITE_FAILED=""
-if [ "$MULTI" = 1 ] && [ -n "$BACKUP_FILE" ]; then
+if [ "$MULTI" = 1 ] && [ "$DB_CHAY" = 1 ]; then
   # R-SITE-8: dựng ảnh mới trong khi ảnh cũ vẫn phục vụ; nâng mẫu rồi từng site BẰNG ẢNH MỚI; xong mới chuyển ứng dụng.
   echo "   4a. Dựng ảnh mới (ứng dụng cũ vẫn chạy)"
   if ! "${DC[@]}" build api db-migrate; then

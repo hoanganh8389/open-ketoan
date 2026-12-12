@@ -14,7 +14,7 @@ import { sql } from 'kysely';
 import {
   ACC, brandMix, brandShare, checkDoc, codeSwaps, computeDoc, creditStatus, docBrand, fefoCheck, findPolicy, termFromRule, orderProgress, postingFor, ratioIn, receiptsOfOrder, scheduleStatus, type OrderLineProgress,
   type Accounts, type Check, type CreditStatus, type ProductUnit, type SupplierProduct, type DocCalc, type Entry, type PDoc, type Policy, type PriceRow, type Product, deliveryBranches, invoicesOf, invoiceQtyBySku, invoiceGrossBySku,
-  TAX_RATE, coDongDichVu, activationOf, activationResult, activationText, contractApplies, periodRange, scopeBranches } from '@bizcity/mua-hang-domain';
+  TAX_RATE, coDongDichVu, activationOf, activationResult, activationText, contractApplies, periodRange, scopeBranches, layHanMucTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
 import { toNumber, type Db } from '../../db/client.js';
 import { FREEZE_KINDS, FREEZE_VERSION, freezeOf, listPolicies, noDueDate, receiptsWithSku, toDoc, type StoredDoc } from './store.js';
 import { listSupplierProducts, unitsOf } from './gia-mua.js';
@@ -45,13 +45,20 @@ export interface PurchaseSettings { holidays: string[]; brandOpening: Record<str
   /** [2026-11-23 12:00 AM Nguyễn Văn Thủy] MST người mua nhận hoá đơn đầu vào (MH22, mst-nhan-hoa-don.ts) — lưu riêng ở MH22, MH12 lưu giữ nguyên (đóng góp) */
   invoiceBuyerTaxCodes?: string[];
   /** [2026-12-09 07:30 AM Nguyễn Văn Thủy] MH — chế độ NHẬP MUA TRỰC TIẾP: phiếu nhập không bắt hợp đồng, đơn đặt, lý do nhập ngoài đơn (đơn vị mua lẻ, không qua quy trình đặt hàng); bật / tắt ngay ở phiếu nhập (đóng góp) */
-  simpleReceipt?: boolean }
+  simpleReceipt?: boolean;
+  /** [2026-12-11 Nguyễn Văn Thủy] HOADONZ — đơn vị có chờ hoá đơn đầu vào nhận sau (tắt: phiếu nhập chỉ có / không hoá đơn ngay lúc nhập, ẩn "Nhận hoá đơn sau") (đóng góp) */
+  invoiceLater?: boolean;
+  /** Đơn vị dùng bảng kê thay hoá đơn (tắt: ẩn "Kèm bảng kê") */
+  invoiceList?: boolean;
+  /** Xuất kho chuyển kho kiêm phiếu xuất kho kiêm vận chuyển nội bộ điện tử gửi thuế (khai trước, xử lý sau) */
+  transferEInvoice?: boolean }
 
 export async function loadSettings(trx: Db, tenantId: string): Promise<PurchaseSettings> {
   const t = await trx.selectFrom('tenants').select('settings').where('id', '=', tenantId).executeTakeFirst();
   const p = ((t?.settings ?? {}) as Record<string, any>).purchase ?? {};
   return { holidays: p.holidays ?? [], brandOpening: p.brandOpening ?? {}, warnDays: Number(p.warnDays ?? 3), priceWarnPct: Number(p.priceWarnPct ?? 2), requireOrder: Boolean(p.requireOrder), blockOverOrder: Boolean(p.blockOverOrder), requireContract: Boolean(p.requireContract), contractOwnerApproveFrom: Number(p.contractOwnerApproveFrom ?? 0) || 0, controls: controlsOf(p), ...(Array.isArray(p.variantSeparate) ? { variantSeparate: p.variantSeparate } : {}),
-    ...(Array.isArray(p.invoiceBuyerTaxCodes) ? { invoiceBuyerTaxCodes: p.invoiceBuyerTaxCodes.map(String) } : {}), ...(p.simpleReceipt ? { simpleReceipt: true } : {}) };
+    ...(Array.isArray(p.invoiceBuyerTaxCodes) ? { invoiceBuyerTaxCodes: p.invoiceBuyerTaxCodes.map(String) } : {}), ...(p.simpleReceipt ? { simpleReceipt: true } : {}),
+    invoiceLater: p.invoiceLater !== false, invoiceList: p.invoiceList !== false, transferEInvoice: Boolean(p.transferEInvoice) };
 }
 
 // [2026-11-03 12:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-MOD-2): ghi qua writeTenantSection của Platform
@@ -427,14 +434,17 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     }
     // Hạn mức toàn nhãn phân bổ chi nhánh: mỗi nhãn có trong phiếu tính theo PHẦN của nhãn (phiếu nhiều nhãn chia đúng phần).
     for (const { brandCode: brand, share } of brandMix(doc)) {
-      const bp = findPolicy(policies.filter((p) => !p.scope.partnerCode), 'credit_limit', { date: doc.docDate, brandCode: brand, branchCode: doc.branchCode });
-      const lim = (bp?.rule.branches as Record<string, number> | undefined)?.[doc.branchCode];
+      const bp0 = findPolicy(policies.filter((p) => !p.scope.partnerCode), 'credit_limit', { date: doc.docDate, brandCode: brand, branchCode: doc.branchCode });
+      // [2026-12-11 04:00 PM Nguyễn Văn Thủy] HMTUAN — phân bổ chi nhánh theo TUẦN của ngày phiếu (tuần chưa chỉnh giữ tuần gần nhất trước đó / mặc định) (đóng góp)
+      const pbTuan = bp0 ? layHanMucTuan(bp0.rule as unknown as RuleHanMucNhan, doc.docDate) : undefined;
+      const bp = bp0 && pbTuan ? { ...bp0, rule: { ...bp0.rule, branches: pbTuan.branches } } : bp0;
+      const lim = pbTuan?.branches[doc.branchCode];
       if (bp && lim !== undefined) {
         const brandDocs = docs.filter((d) => d.branchCode === doc.branchCode && d.status === 'approved' && d.id !== doc.id && ['receipt', 'return', 'exchange', 'cost'].includes(d.kind));
         const current = (settings.brandOpening[brand]?.[doc.branchCode] ?? 0) + (await openOfBrand(trx, tenantId, brandDocs, brand));
         const pend = pendingOf(docs, (d) => d.branchCode === doc.branchCode, doc.docDate, doc, (d) => brandShare(d, brand));
         const bs = creditStatus(bp, current, pend, Math.round(calc.payable * share), doc.branchCode);
-        if (bs) credit.push({ ...bs, scope: `Nhãn ${brand} — chi nhánh ${doc.branchCode}${share < 0.999 ? ` (phần nhãn ${Math.round(share * 100)}% của phiếu)` : ''}` });
+        if (bs) credit.push({ ...bs, scope: `Nhãn ${brand} — chi nhánh ${doc.branchCode}${pbTuan && pbTuan.nguon !== 'mac-dinh' ? `, phân bổ tuần ${Number(pbTuan.tuan.slice(6))}${pbTuan.nguon === 'tuan-truoc' ? ` (giữ từ tuần ${Number(pbTuan.tuanGoc!.slice(6))})` : ''}` : ''}${share < 0.999 ? ` (phần nhãn ${Math.round(share * 100)}% của phiếu)` : ''}` });
       }
     }
   }
@@ -492,6 +502,9 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     }
   }
   const nhapTrucTiep = Boolean(settings.simpleReceipt) && doc.kind === 'receipt';
+  // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — ô Hoá đơn theo cài đặt đơn vị (MH12): không dùng nhận hoá đơn sau / bảng kê thì chặn lựa chọn đó (đóng góp)
+  if (doc.kind === 'receipt' && doc.invoicePlan?.mode === 'later' && settings.invoiceLater === false) orderChecks.push({ level: 'error', code: 'cai_dat_hd_sau', blocking: true, text: 'Đơn vị không dùng "Nhận hoá đơn sau" (Cài đặt mua hàng) — chọn Nhận kèm hoá đơn hoặc Z — không hoá đơn' });
+  if (doc.kind === 'receipt' && doc.invoicePlan?.mode === 'list' && settings.invoiceList === false) orderChecks.push({ level: 'error', code: 'cai_dat_bang_ke', blocking: true, text: 'Đơn vị không dùng bảng kê thay hoá đơn (Cài đặt mua hàng) — chọn Nhận kèm hoá đơn hoặc Z — không hoá đơn' });
   if (nhapTrucTiep && isOutsideOrder(doc, refOrder)) {
     orderChecks.push({ level: 'info', code: 'simple_receipt', text: 'Chế độ "Nhập mua trực tiếp" đang bật: không kiểm đơn đặt hàng, hợp đồng, lý do nhập ngoài đơn — bỏ tích ô "Nhập mua trực tiếp" ở đầu phiếu khi cần kiểm' });
   } else if (isOutsideOrder(doc, refOrder)) {
@@ -661,19 +674,24 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     else {
       const { terms } = await contractTermsAt(trx, tenantId, doc.contractCode, doc.docDate.slice(0, 10));
       issues.push(...await contractScopeIssues(trx, tenantId, doc, terms, isObligationDoc(doc.kind, doc.refIds)));
-      const pct = Number(terms.returnPct ?? 0);
-      if (doc.kind === 'return' && pct > 0) {
-        const cuaHd = (d: StoredDoc) => (d.contractCode ?? '') === doc.contractCode && d.id !== doc.id && d.status === 'approved';
-        const nhap = docs.filter((d) => cuaHd(d) && (d.kind === 'receipt' || d.kind === 'exchange')).reduce((t, d) => t + (d.totals?.beforeTax ?? 0), 0);
-        const tra = docs.filter((d) => cuaHd(d) && d.kind === 'return').reduce((t, d) => t + (d.totals?.beforeTax ?? 0), 0) + calc.beforeTax;
-        if (nhap > 0 && (tra / nhap) * 100 > pct) issues.push({ rule: 'doi-tra', text: `Trả hàng theo hợp đồng ${doc.contractCode} lên ${((tra / nhap) * 100).toFixed(1)}% giá trị đã nhập — vượt tỷ lệ đổi trả ${pct}% của hợp đồng` });
-      }
-      // [2026-11-30 12:30 AM Nguyễn Văn Thủy] HD — GĐ11 "khai là dùng": Đổi trả trong N ngày — phiếu trả quá N ngày kể từ phiếu nhập gốc (đóng góp)
-      const soNgay = Number(terms.returnDays ?? 0);
-      if (doc.kind === 'return' && soNgay > 0 && doc.refIds?.length) {
-        const goc = docs.filter((d) => doc.refIds!.includes(d.id) && (d.kind === 'receipt' || d.kind === 'exchange')).map((d) => d.docDate.slice(0, 10)).sort()[0];
-        const qua = goc ? Math.round((Date.parse(doc.docDate.slice(0, 10)) - Date.parse(goc)) / 86_400_000) : 0;
-        if (goc && qua > soNgay) issues.push({ rule: 'doi-tra', text: `Trả hàng sau ${qua} ngày kể từ phiếu nhập ${goc.split('-').reverse().join('/')} — hợp đồng ${doc.contractCode} chỉ cho đổi trả trong ${soNgay} ngày` });
+      // [2026-12-12 09:00 AM Nguyễn Văn Thủy] DOITRA — đổi trả: tỷ lệ cả hợp đồng + từng nhãn hàng, trong N ngày, date hàng trả; luôn hiện
+      //   mức đã dùng / còn được trả cho người lập (thông tin), điểm vượt theo quy tắc kiểm soát "doi-tra" (đóng góp)
+      if (doc.kind === 'return' || doc.kind === 'exchange') {
+        const { kiemDoiTra } = await import('@bizcity/mua-hang-domain');
+        const coNhan = await withBrands(trx, tenantId, doc);
+        const maNhan = [...new Set(coNhan.lines.map((l) => l.brandCode).filter((x): x is string => Boolean(x)))];
+        const tenNhan = new Map(maNhan.length ? (await trx.selectFrom('item_classes').select(['code', 'name']).where('tenant_id', '=', tenantId).where('code', 'in', maNhan).execute()).map((r) => [r.code, r.name]) : []);
+        const num = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v));
+        // [2026-12-12 02:00 AM Nguyễn Văn Thủy] DOITRA — % riêng từng nhãn + số lượng tối đa từng mã (quy ĐVT nhỏ nhất theo ĐVT khai ở mặt hàng) (đóng góp)
+        const maTra = [...new Set(coNhan.lines.map((l) => l.sku).filter(Boolean))];
+        const dvt = maTra.length && num(terms.returnQtyPct) ? await trx.selectFrom('product_units').select(['sku', 'unit', 'ratio']).where('tenant_id', '=', tenantId).where('sku', 'in', maTra).execute() : [];
+        const tiLe = new Map(dvt.map((u) => [`${u.sku}|${u.unit.toLowerCase()}`, Number(u.ratio) || 1]));
+        const goc = new Map(dvt.filter((u) => Number(u.ratio) === 1).map((u) => [u.sku, u.unit]));
+        const brandPct = terms.returnBrandPct && typeof terms.returnBrandPct === 'object' && !Array.isArray(terms.returnBrandPct) ? (terms.returnBrandPct as Record<string, number>) : {};
+        const kq = kiemDoiTra({ ...coNhan, id: (doc as { id?: string }).id }, docs, { returnPct: num(terms.returnPct), returnDays: num(terms.returnDays), returnDateMin: num(terms.returnDateMin), returnDateMax: num(terms.returnDateMax), returnBrandPct: brandPct, returnQtyPct: num(terms.returnQtyPct) },
+          { tenNhan: (c) => tenNhan.get(c) ?? c, tiLe: (sku, unit) => tiLe.get(`${sku}|${unit.toLowerCase()}`) ?? 1, dvtGoc: (sku) => goc.get(sku) ?? '' });
+        if (kq.tomTat) checks.push({ level: 'info', code: 'return_usage', text: kq.tomTat });
+        for (const t of kq.vuot) issues.push({ rule: 'doi-tra', text: t });
       }
     }
   }

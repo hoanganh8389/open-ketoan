@@ -5,7 +5,7 @@
  */
 // [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092: cột trạng thái, lọc, xử lý nhiều dòng, chi tiết + lịch sử cảnh báo khuyến mại (đóng góp)
 import { useEffect, useRef, useState } from 'react';
-import { ErrorBox, Loading, errorText, useApi, useMutation, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
+import { ErrorBox, Loading, errorText, useApi, useMutation, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4 (P8): giờ xử lý / lịch sử cảnh báo dd/mm/yyyy HH:mm giờ Việt Nam (đóng góp)
 import { M, time } from '../../lib';
 

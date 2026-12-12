@@ -9,7 +9,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@bizcity/ui-kit": "0.1.0",
+    "@ketoan/ui-kit": "0.1.0",
     "@ketoan/ledger-port": "0.1.0"
   },
   "peerDependencies": {

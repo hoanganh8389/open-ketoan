@@ -151,3 +151,28 @@ Bộ so báo 36 ca "đạt ở cũ, không đạt ở UAR". Phân loại sau khi
 Đỏ ở cả hai đường (có sẵn trên dev, không thuộc B4): xem `evidence/b4a-parity.json`. Không có ca nào lệch về số sổ; bất biến sổ (`assertLedgerInvariants`) đạt sau mọi tệp đã chạy ở cả hai đường.
 
 **Việc còn lại để G4 đạt:** (1) L-205 vào bản lõi và open-ketoan ghim bản đó, rồi chạy lại B4a trên **cùng** bản lõi ấy; (2) sửa `preset`, bộ so; (3) người ký Q045-2 xác nhận bảy lát fixture (`evidence/fixtures/KY-DOI-SOAT.md`); (4) P12 mục 5–6 theo B6; (5) 92 tệp gọi `buildApp()` trực tiếp chưa chạy trên UAR — vào B6-3 (B3-UAR-ENTRY §12).
+
+**B4a lần 4 — lõi 0.8.0-beta.19** <!-- [2026-12-11 10:59 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13 B4d: B4a cả bộ trên lõi beta.19 (mang L-205) + chạy lại 3 tệp chưa xong -->
+
+Gốc: commit `4efe895e` (dev `dda40f13` + ghim beta.19), cây sạch, mỗi đường một CSDL tạo mới, máy có phiên khác chạy song song. Bằng chứng: cả bộ `evidence/b4a-parity.json`; chạy lại `evidence/b4a-parity-beta19-ba-tep.json`.
+
+| | Ca đạt / tổng | Ca hỏng | Bỏ qua |
+|---|---|---|---|
+| Đường cũ | 3 726 / 3 760 | 4 | 30 |
+| UAR | 3 708 / 3 760 | 4 | 48 |
+
+Bộ so: **FAIL — 21 "hồi quy"**, canh đạt. Cả 21 thuộc ba tệp **không chạy xong** ở lượt UAR, không có ca nào chạy xong mà ra số khác:
+
+| Tệp | Số ca | Ở lượt UAR cả bộ | Chạy lại riêng (cả hai đường) |
+|---|---|---|---|
+| `preset` | 2 | cả tệp hỏng: `[vitest-worker]: Timeout calling "resolveId"` `@bizcity/module-sdk` sau 525 s ⇒ 2 ca "skipped" | đạt cả hai đường |
+| `hang-viec` | 15 | "pending" (không có kết quả) | 14 / 15 đạt cả hai đường; T030-QUEUE-7 (3 000 phiếu, ngân sách 60 s) hết giờ **ở cả hai đường** khi máy bận — đạt ở lượt cũ cả bộ |
+| `uar-events` | 4 | "pending" | đạt cả hai đường |
+
+Chạy lại ba tệp: cũ 20 / 21, UAR 20 / 21, **hồi quy 0** (bộ so vẫn ghi FAIL vì tệp canh không nằm trong `--files` — đúng thiết kế).
+
+So với lần 3 (beta.16): `ban-soi-loi` đạt cả hai đường ⇒ **L-205 đã sửa ở lõi, xác nhận trên app**; nhóm khoá so có hậu tố đường không còn lệch (bộ so đã sửa); `preset` "already listening" không còn (chạy riêng đạt trên UAR). Bốn ca hỏng ở cả hai đường là đỏ có sẵn trên dev (gồm B6-1 bản cũ, đã sửa ở #1429), không thuộc B4.
+
+**Nhận định G4 trên beta.19: CHƯA ĐẠT.** Lượt cả bộ là FAIL và được giữ nguyên là FAIL (không đổi thành PASS vì lượt chạy lại đạt). Lượt chạy lại chỉ cho biết nguyên nhân là máy thử, không thay được lượt cả bộ. dev đã ghim **beta.20** (#1431) ⇒ lượt cả bộ kế tiếp chạy trên beta.20, máy không có bộ test song song; G4 chỉ nhận định trên lượt đó.
+
+**Việc còn lại để G4 đạt (cập nhật):** (1) ~~L-205~~ xong ở beta.19; chạy lại B4a cả bộ trên beta.20, máy rảnh; (2) ~~`preset`, bộ so~~ xong; (3) ký Q045-2: chủ dự án 11/12 cho bỏ qua (G5, B5-DIEN-TAP §6) — G4 ghi theo cùng quyết định; (4) P12 mục 5–6 theo B6; (5) tệp gọi `buildApp()` trực tiếp (97 ở lượt này) — B6-3.

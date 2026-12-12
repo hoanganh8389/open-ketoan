@@ -2,7 +2,7 @@
   "schema": "phase-045-fixture@1",
   "id": "s045-4-hai-chi-nhanh",
   "stamp": "[2026-12-10 11:03 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-4 lát 4: hai chi nhánh, hai nhóm tính giá, chuyển kho; số mong đợi tính tay",
-  "status": "CHỜ KÝ — người ký đối soát @Thuy2k (Q045-2) xác nhận phần expected",
+  "status": "BỎ QUA KÝ — chủ dự án 2026-12-11: 'bỏ qua việc của Thủy … bypass'; số mong đợi tính tay, test chặn tái phát giữ nguyên",
   "about": "Một đơn vị mới, hai chi nhánh CN01 (nhóm tính giá DV-A) và CN02 (nhóm DV-B), tháng 10/2026: CN01 mua hai lần chịu nợ, chuyển 8 hộp sang CN02, mỗi chi nhánh bán thu tiền mặt, rồi tính giá vốn bình quân tháng. Dựng nhóm tính giá như golden T026-G5 (apps/api/test/golden-chuyen-kho-doi-ma.test.ts). Dữ liệu giả.",
   "setup": { "branches": [{ "code": "CN02", "name": "Cửa hàng 02" }], "cost_groups": { "CN01": "DV-A", "CN02": "DV-B" } },
   "documents": [

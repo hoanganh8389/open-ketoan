@@ -241,6 +241,12 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
       <div className="ph-the-gop">
         <KhungThongTin khoa={readOnly} tomTat={[['Số', v.docNo || 'phiếu mới'], ['Ngày', viDate(v.docDate)], ['Xuất', [v.fromBranchCode, fromWh].filter(Boolean).join(' · ')], ['Nhập', [v.toBranchCode, toWh].filter(Boolean).join(' · ')], ['Trạng thái', isNew ? '' : statusText(value)], ['Diễn giải', v.note]]}>
           <NhomThongTin ten="Chuyển kho" className="nhom-ncc">
+            {/* [2026-12-11 Nguyễn Văn Thủy] HOADONZ — chọn ngay đầu phiếu: chuyển hàng có hoá đơn hay hàng Z (không hoá đơn, số phiếu đuôi Z dải riêng — phiếu bill Z của chuyển kho);
+                hàng chưa có chứng từ mua thì phần mềm tự chọn Z (đóng góp) */}
+            <div className="field"><label title={'Hàng Z = không hoá đơn: số phiếu đuôi Z (dải riêng, đồng bộ thuế loại ra), dòng hàng hai đầu mang cờ không hoá đơn để tính tồn Z.'}>Hàng chuyển</label>
+              <select className="select input" disabled={readOnly || khongHdSkus.length > 0} title={khongHdSkus.length > 0 ? 'Hàng chưa có hoá đơn mua — phần mềm tự chọn hàng Z' : readOnly ? 'Phiếu đã duyệt: không đổi' : 'Chuyển hàng có hoá đơn hay hàng Z (không hoá đơn)'}
+                value={khongHdSkus.length > 0 || v.reasonCode === 'KHONG-HD' ? 'z' : 'hd'} onChange={(e) => set({ reasonCode: e.target.value === 'z' ? 'KHONG-HD' : undefined })}>
+                <option value="hd">Hàng có hoá đơn</option><option value="z">Hàng Z — không hoá đơn</option></select></div>
             <div className="field"><label title="Chi nhánh giao hàng — điền sẵn chi nhánh đang làm việc">Chi nhánh xuất</label><BranchPicker value={v.fromBranchCode} activeOnly onChange={(c) => set({ fromBranchCode: c, fromWarehouse: '' })} /></div>
             <div className="field"><label title="Chọn đúng chi nhánh xuất để chuyển giữa hai kho trong cùng chi nhánh">Chi nhánh nhập</label><BranchPicker value={v.toBranchCode} activeOnly onChange={(c) => set({ toBranchCode: c, toWarehouse: '' })} /></div>
             <div className="field"><label title="Chỉ các kho của chi nhánh xuất; mọi dòng xuất từ kho này">Kho xuất</label><ChonKho branchCode={v.fromBranchCode} value={v.fromWarehouse} disabled={readOnly} onChange={(c) => set({ fromWarehouse: c })} /></div>
@@ -250,10 +256,6 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
                 "Chuyển kho không hoá đơn" theo chứng từ thực tế, đầu nhận ghi "Nhận kho không hoá đơn", theo dõi ở KHO10 (đóng góp) */}
             {khongHdSkus.length > 0 && <div className="field span4"><label title="Tự nhận ra theo phiếu nhập kho chưa có hoá đơn mua của chi nhánh xuất">Hàng chưa hoá đơn</label>
               <small className="muted" title={khongHdSkus.join(', ')}>{khongHdSkus.length} mã chưa có hoá đơn mua — phiếu ghi "Chuyển kho Z (không hoá đơn)", theo dõi ở KHO10</small></div>}
-            {/* [2026-12-11 Nguyễn Văn Thủy] HOADONZ — người lập tự chọn chuyển kho Z: số phiếu đuôi Z (dải riêng), dòng hàng trong kho mang cờ không hoá đơn (đóng góp) */}
-            <div className="field span4"><label className="row" style={{ gap: 6, fontWeight: 400 }} title={'Chuyển kho Z = hàng không hoá đơn: số phiếu đuôi Z (dải riêng, đồng bộ thuế loại ra), dòng hàng hai đầu mang cờ không hoá đơn để tính tồn Z.\nHàng chưa có chứng từ mua thì phần mềm tự đánh dấu.'}>
-              <input type="checkbox" disabled={readOnly || khongHdSkus.length > 0} title={khongHdSkus.length > 0 ? 'Hàng chưa có hoá đơn mua — phần mềm tự đánh dấu chuyển kho Z' : readOnly ? 'Phiếu đã duyệt: không đổi' : 'Đánh dấu chuyển kho Z (không hoá đơn)'}
-                checked={khongHdSkus.length > 0 || v.reasonCode === 'KHONG-HD'} onChange={(e) => set({ reasonCode: e.target.checked ? 'KHONG-HD' : undefined })} /> Chuyển kho Z (không hoá đơn)</label></div>
           </NhomThongTin>
           <NhomThongTin ten="Chứng từ" className="nhom-ct">
             <div className="field"><label title="Số kế tiếp của dãy (đuôi Z = chuyển kho Z, dải riêng). Số chính thức cấp lúc ghi">Số chứng từ{doiDaiCk && soDuKienCk ? <small className="muted"> → {soDuKienCk} khi ghi</small> : null}</label><input className="input mono" value={v.docNo} placeholder={soDuKienCk} onChange={(e) => set({ docNo: e.target.value.trim() })} /></div>

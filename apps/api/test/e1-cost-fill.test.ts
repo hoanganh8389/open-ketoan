@@ -13,8 +13,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PoolClient } from 'pg';
 import { db, pool } from '../src/db/client.js';
-import { ledgerService } from '@bizcity/kernel/modules/ledger/ledger.service';
-import { postingConfigRepository } from '@bizcity/kernel/modules/posting-config/posting-config.repository';
+import { ledgerService } from '@ketoan/kernel/modules/ledger/ledger.service';
+import { postingConfigRepository } from '@ketoan/kernel/modules/posting-config/posting-config.repository';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;

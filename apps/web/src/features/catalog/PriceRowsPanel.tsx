@@ -14,6 +14,7 @@ import { NutNhapExcel } from '@/components/NhapExcelWizard';
 import { nhapGiaBan } from '@/lib/nhapExcelDanhMuc';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ProductFullForm } from './ProductFullForm';
+import { TinhGiaTheoLai } from './GiaTheoTyLeLai';
 import { pathOf, useClasses } from './ProductsPage';
 
 interface Row {
@@ -37,6 +38,8 @@ export function PriceRowsPanel({ code, name, canWrite }: { code: string; name: s
   const [dirty, setDirty] = useState<Map<string, number | null>>(new Map());
   // [2026-11-17 11:48 AM kiennt] DM14 — ô giá chỉ xem; bấm Sửa giá mới sửa, Ghi giá lưu rồi quay về xem (đóng góp)
   const [dangSua, setDangSua] = useState(false);
+  // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN — #20b mở hộp Tính giá theo tỷ lệ lãi (đóng góp)
+  const [tinhGia, setTinhGia] = useState(false);
   const [show, setShow] = useState<Show>('all');
   const [open, setOpen] = useState<string | null>(null);
   const exportRef = useRef<(() => void) | null>(null);
@@ -129,6 +132,7 @@ export function PriceRowsPanel({ code, name, canWrite }: { code: string; name: s
         <span className="spacer" style={{ flex: 1 }} />
         {canWrite && dangSua && <button className="btn btn-sm" onClick={fillByRatio} title="Ô trống của mặt hàng đang hiện = giá ĐVT đã có ÷ tỉ lệ × tỉ lệ cần">Điền theo tỉ lệ</button>}
         <button className="btn btn-sm" onClick={() => exportRef.current?.()}>Xuất Excel</button>
+        {canWrite && !dangSua && <button className="btn btn-sm" onClick={() => setTinhGia(true)} title="Giá đề xuất = giá vốn bình quân × (1 + % lãi nhóm hàng) × (1 + thuế GTGT), làm tròn lên 1.000 đ">Tính giá theo tỷ lệ lãi</button>}
         {canWrite && !dangSua && <NutNhapExcel loai={loaiNhap} />}
         {canWrite && dangSua && <button className="btn btn-sm" onClick={() => { setDirty(new Map()); setDangSua(false); }} title="Bỏ các ô đang sửa, quay về xem">Bỏ sửa</button>}
         {canWrite && (dangSua
@@ -142,6 +146,7 @@ export function PriceRowsPanel({ code, name, canWrite }: { code: string; name: s
           onRowDoubleClick={(r) => setOpen(r.sku)} rowClassName={(r) => (r.isActive ? '' : 'muted')} footerLabel={false}
           emptyText={show === 'all' ? 'Chưa có mặt hàng nào khai đơn vị tính.' : 'Không có dòng nào.'} columns={columns} />
       )}
+      {tinhGia && <TinhGiaTheoLai code={code} name={name} onClose={() => setTinhGia(false)} />}
       {open && (
         <ProductFullForm sku={open} classes={{ brand: classes.brand.data ?? [], industry: classes.industry.data ?? [], group: classes.group.data ?? [], type: classes.type.data ?? [] }}
           groupPath={groupPath} onClose={() => { setOpen(null); void qc.invalidateQueries({ queryKey: ['price-rows', code] }); }} />

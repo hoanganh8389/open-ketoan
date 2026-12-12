@@ -62,7 +62,7 @@ async function boot() {
     const res = await fetch('/api/v1/auth/wp-sso');
     const json = (await res.json()) as { ok: boolean; data?: { adminUrl?: string | null } };
     setAdminUrl(json.ok ? json.data?.adminUrl ?? null : null);
-  } catch { /* máy chủ không trả lời: chạy như cũ */ }
+  } catch { /* nuot-loi: máy chủ không trả lời — chạy như cũ */ }
   render();
 }
 

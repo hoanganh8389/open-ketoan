@@ -39,3 +39,15 @@ Nhánh `hoadonz`. Liên quan: [38](38-chung-tu-khong-hoa-don.md), [44](44-kien-t
 1. Bill bán ở cửa hàng chung hàng có / không hoá đơn: hiện cờ theo số bill (đuôi Z). Tách theo dòng khi POS ghi cờ từng dòng.
 2. Quy tắc chọn nguồn khi xuất (xuất hàng Z trước hay có hoá đơn trước) — chờ kế toán; hiện cờ dòng xuất theo phiếu xuất.
 3. Màn báo cáo tồn có hoá đơn / tồn Z (đang có API).
+
+## 6. Cài đặt theo đơn vị (Mua hàng › Cài đặt — MH12)
+
+<!-- [2026-12-11 Nguyễn Văn Thủy] HOADONZ — đơn vị triển khai khác nhau: có / không chờ hoá đơn, có / không bảng kê (đóng góp) -->
+
+| Ô tích | Mặc định | Tắt thì |
+|---|---|---|
+| Có chờ hoá đơn đầu vào nhận sau | bật | Hoá đơn xác định ngay lúc nhập (có hoá đơn hoặc Z): phiếu nhập không còn "Nhận hoá đơn sau", phiếu đang chọn bị chặn duyệt. Bật thì chọn "Nhận hoá đơn sau" hiện ô **hạn sau N ngày** (mặc định 7) |
+| Có dùng bảng kê thay hoá đơn | bật | Ẩn "Kèm bảng kê", phiếu đang chọn bị chặn duyệt |
+| Xuất kho kiêm phiếu xuất kho kiêm vận chuyển nội bộ điện tử | tắt | Khai trước; phần gửi thuế xử lý sau |
+
+Phiếu chuyển kho: ô **Hàng chuyển** ở đầu phiếu (Hàng có hoá đơn / Hàng Z — không hoá đơn). Hàng Z = phiếu số đuôi Z, dải riêng.

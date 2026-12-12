@@ -20,7 +20,7 @@ const COLLAPSED_KEY = 'ketoan.sidenav.collapsed';
 const read = <T,>(key: string, fallback: T): T => {
   try { return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback; } catch { return fallback; }
 };
-const write = (key: string, v: unknown) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* chế độ riêng tư */ } };
+const write = (key: string, v: unknown) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } };
 
 // [2026-11-20 khanhtd] TRA-CUU — biểu tượng kính lúp cho nhóm Tra cứu (đóng góp)
 const ICONS: Record<string, LucideIcon> = { Banknote, Building2, ChartLine, Hammer, Landmark, List, ListEnd, Network, Percent, PiggyBank, Puzzle, Search, Settings, ShoppingBag, ShoppingCart, Warehouse };
@@ -158,6 +158,15 @@ export function SideNav({ menu, groups, active, onChoose, collapsed, onCollapse,
                 ))}
               </div>
             ))}
+            {/* [2026-12-11 Nguyễn Văn Thủy] MENU — mục Báo cáo cuối menu mỗi phân hệ: mở trang báo cáo lọc sẵn đúng phân hệ (mọi nhóm báo cáo của nó) (đóng góp) */}
+            {openGroup.reports.length > 0 && (
+              <div className="gon-fly-sec">
+                <Link className={`gon-fly-item${pathname === REPORT_PAGE && new URLSearchParams(search).get('nhom') === openGroup.key ? ' active' : ''}`} to={`${REPORT_PAGE}?nhom=${openGroup.key}`} onClick={() => onChoose(openGroup.key)}
+                  title={`Mọi báo cáo của ${openGroup.label}`}>
+                  <span className="row" style={{ gap: 6, alignItems: 'center' }}><BarChart3 size={14} /> <b>Báo cáo {openGroup.label}</b></span>
+                </Link>
+              </div>
+            )}
           </div>
         </div>,
         document.body,
