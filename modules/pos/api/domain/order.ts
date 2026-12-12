@@ -160,6 +160,8 @@ export type ComputeInput = {
   allowDebt?: boolean;
   /** NT-BH-111: công tắc "Tiền ship thu hộ" (BH17) — tắt thì đơn có `shipCollect` bị từ chối. */
   allowShipCollect?: boolean;
+  /** TACHZ: chế độ bill Z (BH17) — 'any' cho dòng Z thu tiền (không lên hoá đơn); mặc định chỉ quà 0đ. */
+  billZMode?: 'gift_only' | 'any';
 };
 
 /** Mã phần thưởng của dòng quà đổi điểm (giftKey `lp:<mã>`), không phải thì null. */
@@ -302,7 +304,7 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
   // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — luật bill Z (docs/nghiep-vu/54): bill Z chỉ có QUÀ 0đ (tặng quà Z / chương trình tách bill Z);
   //   bill Z luôn đi kèm bill chính có hàng mua (cùng mã + "Z", cùng thời điểm, cùng khách). Đơn mất mạng gửi bù vẫn nhận (đã bán) (đóng góp)
   for (const l of lines) {
-    if (!l.draft.zBill) continue;
+    if (!l.draft.zBill || input.billZMode === 'any') continue;
     const laQua = Boolean(l.draft.isGift || l.draft.policyRef?.line === 'gift' || l.draft.giftKey);
     if (!input.offline && (!laQua || l.money.gross !== 0)) return fail('validation', 'POS_BILLZ_ONLY_GIFT', `Bill Z chỉ được tặng quà 0đ — dòng ${l.item.sku} ${laQua ? 'còn thu tiền' : 'không phải quà'}`, { lineId: l.draft.lineId });
   }

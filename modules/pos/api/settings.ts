@@ -56,6 +56,9 @@ export const POS_SETTING_KEYS = {
   // [2026-12-11 02:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-116: số ngày dự trữ khi gợi ý điều chuyển (Hoàng chốt 11/12) (đóng góp)
   /** NT-BH-116: dự trữ = bán bình quân 1 ngày (7 ngày) × số ngày này; BH28 dùng khi không truyền coverDays. */
   transferReserveDays: 'bizcity.pos.transfer_reserve_days',
+  // [2026-12-12 Nguyễn Văn Thủy] TACHZ — bill Z nhận gì: chỉ quà 0đ (mặc định) hay cả dòng có tiền (bên bán hàng không xuất hoá đơn) (đóng góp)
+  /** 'gift_only' = bill Z chỉ quà 0đ; 'any' = dòng Z thu tiền cũng được (không lên hoá đơn). Dùng ở máy bán + phiếu bán BH10. */
+  billZMode: 'bizcity.pos.bill_z_mode',
 } as const;
 
 /** Mặc định khi đọc lỗi / giá trị lạ (trùng mặc định của registry). */
@@ -77,7 +80,15 @@ export const POS_SETTING_DEFAULTS = {
   // [2026-12-11 02:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-115 / NT-BH-116: hai ô số ở BH17 cạnh công tắc Đơn online (đóng góp)
   expiryPushPct: 30,
   transferReserveDays: 5,
+  billZMode: 'gift_only' as BillZMode,
 };
+
+export type BillZMode = 'gift_only' | 'any';
+/** Đọc chế độ bill Z (giá trị lạ = chỉ quà 0đ). */
+export const billZModeOf = (v: unknown): BillZMode => (v === 'any' ? 'any' : 'gift_only');
+export async function billZMode(ctx: Pick<ActionContext, 'settings'>): Promise<BillZMode> {
+  return billZModeOf(await ctx.settings.get<unknown>(POS_SETTING_KEYS.billZMode));
+}
 
 export type PosSettings = typeof POS_SETTING_DEFAULTS;
 
@@ -89,7 +100,7 @@ const code = (v: unknown, d: string) => (typeof v === 'string' && /^\S{1,32}$/.t
 const int = (v: unknown, d: number, lo: number, hi: number) => (Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi ? (v as number) : d);
 
 export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise<PosSettings> {
-  const [r, o, s, c, j, sr, or, bw, gw, rd, xs, xo, fc, fs, fm, fd, fo, fh, fsc, ep, tr] = await Promise.all([
+  const [r, o, s, c, j, sr, or, bw, gw, rd, xs, xo, fc, fs, fm, fd, fo, fh, fsc, ep, tr, bz] = await Promise.all([
     ctx.settings.get<unknown>(POS_SETTING_KEYS.returnDays),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.requireOpenShift),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.shiftScope),
@@ -111,6 +122,7 @@ export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureShipCollect),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.expiryPushPct),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.transferReserveDays),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.billZMode),
   ]);
   return {
     returnDays: int(r, POS_SETTING_DEFAULTS.returnDays, 0, 60),
@@ -134,6 +146,7 @@ export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise
     featureShipCollect: fsc === true,
     expiryPushPct: int(ep, POS_SETTING_DEFAULTS.expiryPushPct, 1, 99),
     transferReserveDays: int(tr, POS_SETTING_DEFAULTS.transferReserveDays, 0, 30),
+    billZMode: billZModeOf(bz),
   };
 }
 

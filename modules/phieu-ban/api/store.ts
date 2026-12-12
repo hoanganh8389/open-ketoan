@@ -170,6 +170,19 @@ export async function lockedStock(tx: Tx, branchCode: string, warehouseCode: str
   return new Map(rows.map((r) => [r.sku, Number(r.qty)]));
 }
 
+// [2026-12-12 Nguyễn Văn Thủy] TACHZ — tồn theo loại hoá đơn (0235): dòng Z kiểm tồn không hoá đơn, dòng thường kiểm tồn có hoá đơn (đóng góp)
+/** Tồn có khoá như lockedStock, tách loại: `z` = tồn không hoá đơn, `hd` = tồn có hoá đơn (tổng − z). */
+export async function lockedStockTyped(tx: Tx, branchCode: string, warehouseCode: string | null, skus: readonly string[]): Promise<Map<string, { hd: number; z: number }>> {
+  const list = [...new Set(skus)].sort();
+  if (!list.length) return new Map();
+  for (const sku of list) await sql`SELECT pg_advisory_xact_lock(hashtext(${`pos:stock:${branchCode}:${sku}`}))`.execute(tx);
+  const rows = (await sql<{ sku: string; qty: string; z: string }>`
+    SELECT sku, SUM(qty)::text AS qty, SUM(qty_z)::text AS z FROM bizcity_read.stock_on_hand_z
+     WHERE branch_code = ${branchCode} AND sku IN (${sql.join(list)}) ${warehouseCode ? sql`AND warehouse_code = ${warehouseCode}` : sql``}
+     GROUP BY sku`.execute(tx)).rows;
+  return new Map(rows.map((r) => [r.sku, { hd: Number(r.qty) - Number(r.z), z: Number(r.z) }]));
+}
+
 /** Thuế suất các mã thuế đầu ra đang dùng. */
 export async function taxRates(tx: Tx): Promise<Map<string, number>> {
   const rows = (await sql<{ code: string; rate: string | number }>`

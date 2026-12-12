@@ -36,6 +36,8 @@ export const lineInput = z.object({
   originalLineKey: z.string().trim().min(1).max(64).optional(),
   /** Ghi chú của dòng (in, xem lại). */
   note: z.string().trim().max(500).optional(),
+  // [2026-12-12 Nguyễn Văn Thủy] TACHZ — cột Z: dòng không xuất hoá đơn, Ghi xong tách sang bill số + "Z" cùng khách (docs/nghiep-vu/54) (đóng góp)
+  z: z.boolean().optional(),
 }).passthrough();
 export const docInput = z.object({
   docNo: z.string().trim().max(32).optional(),
@@ -76,7 +78,12 @@ export type Line = {
   originalLineKey?: string;
   /** NT-BH-047: ghi chú dòng. */
   note?: string;
+  /** TACHZ: dòng không xuất hoá đơn — tách sang bill Z (số + "Z"). */
+  z?: boolean;
 };
+
+/** TACHZ: phiếu bill Z (số đuôi Z) — mọi dòng là không hoá đơn. */
+export const laPhieuZ = (docNo: string | null | undefined) => Boolean(docNo && docNo.endsWith('Z'));
 export type Body = {
   warehouseCode?: string; partner?: { code: string; name: string; taxCode?: string }; invoice?: { no: string; serial?: string; date: string };
   originalDocNo?: string; dueDate?: string; lines: Line[]; payments: { methodCode: string; amount: number; reference?: string }[];
@@ -166,6 +173,7 @@ export function computeDoc(input: DocInput, ctx: {
       ...(policyRef ? { policyRef } : {}),
       ...(l.originalLineKey ? { originalLineKey: l.originalLineKey } : {}),
       ...(l.note ? { note: l.note } : {}),
+      ...(l.z ? { z: true } : {}),
     };
   });
   // Dòng mang chương trình phải có căn cứ: chương trình + bản ở dòng và ở policyRefs của phiếu (kèm băm) — như máy bán (NT-BH-003).

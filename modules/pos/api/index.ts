@@ -59,6 +59,7 @@ import phieuBanPromoUse from './subscribers/phieu-ban-promo-use.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027 số bill thiếu, NT-BH-028 kho quà, NT-BH-029 kiểm khách mới (đóng góp)
 import reportMissingCodes from './actions/report-missing-codes.js';
 import giftWarehouseGet from './actions/gift-warehouse-get.js';
+import billZModeGet from './actions/bill-z-mode-get.js';
 import customerCheck from './actions/customer-check.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030: yêu cầu trả quá hạn — gửi, xem, duyệt, từ chối, danh sách quản trị (đóng góp)
 import returnApprovalCreate from './actions/return-approval-create.js';
@@ -138,7 +139,7 @@ export default defineModule({
     orderQrConfirm, orderQrRenew, customerDebt, customerDebtCollect, orderInvoiceBuyer, orderMoveToZ, stockAll, stockOthers,
     deliveryList, deliveryUpdate,
     promoDraftList, promoDraftGet, promoDraftCreate, promoDraftUpdate, promoDraftOverlaps, promoDraftApprove, promoDraftPublished, promoDraftReject, promoDraftImport, promoStopLog, promoQuota, promoReport, promoReportOrders,
-    reportMissingCodes, giftWarehouseGet, customerCheck,
+    reportMissingCodes, giftWarehouseGet, billZModeGet, customerCheck,
     returnApprovalCreate, returnApprovalGet, returnApprovalApprove, returnApprovalReject, adminReturnApprovals,
     channelList, channelCreate, channelUpdate, channelStop, channelResume, reportChannels, orderLines,
     reportCustomers, reportCustomerDetail, reportCustomerItems,
