@@ -181,6 +181,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
+| REL-0.6.0 — phát hành 0.6.0: số bản, CHANGELOG, khoá migration, baseline, vá unzipper <!-- [2026-12-13 01:44 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — giữ chỗ (chủ dự án 13/12) --> | — | `package.json`; `apps/api/package.json`; `apps/web/package.json`; `package-lock.json`; `CHANGELOG.md`; `tests/conformance/baseline.json`; `tests/conformance/locks/migrations.lock.json` | hoanganh8389 (phiên Claude, b4a) | `release/v0.6.0` | đang làm | 2026-12-13 |
 <!-- [2026-12-13 01:29 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7 trả chỗ: CLI lõi giữ tên bizcity, đã vào main (https://github.com/hoanganh8389/open-ketoan/pull/1562) -->
 <!-- [2026-12-13 01:07 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-17 trả chỗ: xoá gói chuyển tiếp ui-kit đã vào main (https://github.com/hoanganh8389/open-ketoan/pull/1553) -->
 <!-- [2026-12-12 10:36 PM Johnny Chu - Chu Hoàng Anh] DATA-3-CORE — trả chỗ: migration 0241 đã vào dev (1c99dfb7); lên main theo đợt dev → main; SC-DATA-3 83 → 57 (#807) -->
