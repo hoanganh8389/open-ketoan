@@ -31,6 +31,7 @@ import { branchContracts, shareBranchPolicy } from './chi-nhanh-hop-dong.js';
 import { chiTietBanBangGia, dsBanBangGia } from './bang-gia-phien-ban.js';
 import { adoptPricesToContract, deleteSupplierProduct, listSupplierProducts, productCost, saveSupplierProducts, supplierProductSchema, unitsOf } from './gia-mua.js';
 import { purchaseService } from './service.js';
+import { tonSauGhi } from './ton-sau-ghi.js';
 import { stockLedgerBySku, stockOnHandBySku } from './bao-cao-kho.js';
 import { saveVariantSeparate, variantOverview, variantSeparate } from './bien-the.js';
 import { skuInfoRows } from './thong-tin-ma.js';
@@ -310,6 +311,23 @@ export const routesTsWriteActions: AnyActionDef[] = [
     input: z.object({}).passthrough(), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/analyze' }, mcp: false, ai: 'read' },
     handler: (ctx, input) => purchaseService.analyzeIn(ctx.data.tx, ctx.legacyAuth, input),
+  }),
+  // [2026-12-13 Nguyễn Văn Thủy] MH — tồn từng mã × kho của chi nhánh phiếu: trước / phiếu / sau khi ghi sổ, thấp nhất từ ngày hạch toán (cảnh báo âm khi Ghi sổ) (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.ton-sau-ghi', title: 'Tồn trước / sau khi ghi sổ phiếu đang nhập (kho của chi nhánh phiếu); id có thì bỏ phần phiếu đang trong sổ', tags,
+    permission: 'documents:read', effect: 'read', idempotency: 'none',
+    input: z.object({}).passthrough(), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/ton-sau-ghi' }, mcp: false, ai: 'read' },
+    handler: async (ctx, input) => {
+      const b = input as Record<string, unknown> & { id?: string };
+      const tenantId = ctx.legacyAuth.tenantId;
+      let ev: string[] = [];
+      if (b.id && /^\d+$/.test(String(b.id))) {
+        const row = await ctx.data.tx.selectFrom('purchase_documents').select('links').where('tenant_id', '=', tenantId).where('id', '=', String(b.id)).executeTakeFirst();
+        ev = ((row?.links ?? []) as { eventId?: string }[]).map((l) => String(l.eventId ?? '')).filter(Boolean);
+      }
+      return tonSauGhi(ctx.data.tx, tenantId, b as never, ev);
+    },
   }),
   defineAction({
     id: 'mua-hang.purchase.documents-submit', title: 'Gửi duyệt', tags,
@@ -799,7 +817,7 @@ export const routesWriteActions: AnyActionDef[] = [
   }),
   // [2026-11-15 12:00 AM Nguyễn Văn Thủy] sửa phiếu đã ghi sổ bằng bản điều chỉnh: sổ giữ bản cũ tới khi duyệt bản mới (đóng góp)
   defineAction({
-    id: 'mua-hang.purchase.documents-adjust', title: 'Lập điều chỉnh phiếu đã duyệt: về nháp để sửa, sổ giữ bản cũ tới khi duyệt bản điều chỉnh (body { reason })', tags,
+    id: 'mua-hang.purchase.documents-adjust', title: '(cũ) Lập điều chỉnh — nay = Bỏ ghi sổ (đảo bút toán, về nháp) (body { reason })', tags,
     permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: idParamSchema.extend({ reason: z.string().trim().min(5).max(500) }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/adjust' }, mcp: false, ai: 'deny' },
@@ -816,7 +834,7 @@ export const routesWriteActions: AnyActionDef[] = [
   }),
   // [2026-11-03 06:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 4: bỏ duyệt trong giao dịch của action (huỷ chứng từ con + về nháp cùng lúc)
   defineAction({
-    id: 'mua-hang.purchase.documents-unapprove', title: 'Bỏ duyệt: huỷ chứng từ kế toán đã sinh, về nháp (body tuỳ chọn { reason })', tags,
+    id: 'mua-hang.purchase.documents-unapprove', title: 'Bỏ ghi sổ: đảo bút toán + gỡ tồn của chứng từ kế toán đã sinh, phiếu về nháp (body tuỳ chọn { reason })', tags,
     get permission() { return quyenThaoTac('mua-hang.chung-tu', 'boDuyet'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     input: idParamSchema.extend({ reason: z.string().trim().max(500).optional() }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/unapprove' }, mcp: false, ai: 'deny' },

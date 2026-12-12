@@ -355,6 +355,7 @@ export const purchaseService = {
       // Đang điều chỉnh: giữ thông tin điều chỉnh (lý do, bản chụp) và lịch sử điều chỉnh khi ghi nháp.
       if (cur?.adjust) extra.adjust = cur.adjust;
       if (cur?.adjustments) extra.adjustments = cur.adjustments;
+      if (cur?.boGhiSo) extra.boGhiSo = cur.boGhiSo; // [2026-12-13 Nguyễn Văn Thủy] MH — giữ lịch sử bỏ ghi sổ khi sửa phiếu (đóng góp)
       const values = rowValues(doc, a.calc, extra);
       const dupNo = docs.find((d) => d.kind === doc.kind && d.docNo === doc.docNo && d.id !== id);
       if (dupNo) throw Errors.conflict(`Số phiếu ${doc.docNo} đã có`);
@@ -442,7 +443,8 @@ export const purchaseService = {
       // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — Kèm bảng kê: phải có tệp đính kèm của phiếu mới duyệt (đóng góp)
       if (d.kind === 'receipt' && d.invoicePlan?.mode === 'list' && !(await soTepPhieu(trx, auth.tenantId, d.id))) throw Errors.validation('Kèm bảng kê: đính kèm tệp bảng kê (nút Đính kèm) rồi mới duyệt được');
       const creditOnly = a.blocking.length > 0 && a.blocking.every((c) => OVERRIDABLE.has(c.code));
-      if (a.blocking.length && !(override && creditOnly)) {
+      // [2026-12-13 Nguyễn Văn Thủy] MH — bỏ DUYỆT NGOẠI LỆ: vượt hạn mức / đổi mã / ngoài đơn / lệch SL hoá đơn chỉ còn là cảnh báo khi Ghi sổ (ghi vào kiểm tra của phiếu) (đóng góp)
+      if (a.blocking.some((c) => !OVERRIDABLE.has(c.code))) {
         throw Errors.conflict(a.blocking.map((c) => c.text).join('; '), { checks: checksOf(a), canOverride: creditOnly });
       }
       const ov = override && creditOnly ? { by: auth.actorName, at: new Date().toISOString(), reason: override.reason.trim() } : undefined;
@@ -513,6 +515,11 @@ export const purchaseService = {
   //   Huỷ điều chỉnh: trả phiếu về đúng bản đã duyệt (bản chụp), sổ không đổi.
   /** Lập bản điều chỉnh cho phiếu đã duyệt (đã ghi sổ). */
   async startAdjustIn(trx: ActionTx, auth: AuthContext, id: string, reason: string): Promise<StoredDoc> {
+    // [2026-12-13 Nguyễn Văn Thủy] MH — luồng mới: sửa phiếu đã ghi sổ = BỎ GHI SỔ (đảo bút toán + tồn, về nháp), không còn bản điều chỉnh song song (đóng góp)
+    return purchaseService.unapproveIn(trx, auth, id, reason);
+  },
+  /** (cũ) Lập điều chỉnh giữ sổ bản cũ — không dùng nữa, giữ để đọc dữ liệu cũ. */
+  async startAdjustOldIn(trx: ActionTx, auth: AuthContext, id: string, reason: string): Promise<StoredDoc> {
     const d = await getDoc(trx, auth.tenantId, id);
     if (d.status !== 'approved') throw Errors.conflict('Chỉ lập điều chỉnh cho phiếu đã duyệt');
     if (!ADJUST_KINDS.includes(d.kind)) throw Errors.conflict(d.kind === 'order' ? 'Đơn đặt hàng không ghi sổ: dùng "Mở lại đơn" để sửa' : 'Phiếu tiền (trả tiền, ứng trước): huỷ phiếu rồi lập phiếu mới');
@@ -629,8 +636,12 @@ export const purchaseService = {
     // [2026-12-07 Nguyễn Văn Thủy] KHO — phiếu nhập kho có sẵn (nhập trước, mua sau) KHÔNG huỷ: hàng vẫn trong kho, trả về giá tạm tính (đóng góp)
     for (const l of [...d.links].reverse()) { if (l.role === ROLE_NHAP_TRUOC) await traTamTinhPhieuNhap(trx, auth, l.docKey); else await documentService.cancelIn(trx, auth, l.docKey, `${reason} ${d.docNo}`); }
     // Về nháp: xoá dấu duyệt ngoại lệ (lịch sử vẫn ở nhật ký mua hàng MH10 và nhật ký thao tác).
-    await trx.updateTable('purchase_documents').set({ status: step.to, links: '[]', approved_by: null, approved_at: null, data: sql`data - 'override'`, updated_at: new Date() }).where('tenant_id', '=', auth.tenantId).where('id', '=', id).execute();
-    await logEvents(auth.tenantId, [{ event: 'doc_unapproved', docNo: d.docNo, user: auth.actorName, data: { reason, cancelled: d.links.map((l) => l.docNo) } }]);
+    // [2026-12-13 Nguyễn Văn Thủy] MH — BỎ GHI SỔ: lưu lần bỏ ghi sổ vào lịch sử phiếu (bản đã ghi sổ: ngày hạch toán, tổng, dòng, hoá đơn, chứng từ kế toán đã đảo) (đóng góp)
+    const lan = { reason, by: auth.actorName, at: new Date().toISOString(), revision: d.revision, docNos: d.links.map((l) => l.docNo),
+      ban: { docNo: d.docNo, docDate: d.docDate, totals: d.totals, invoices: d.invoices ?? [], lines: d.lines.map((l) => ({ sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, price: l.price, taxCode: l.taxCode, lineType: l.lineType })) } };
+    await trx.updateTable('purchase_documents').set({ status: step.to, links: '[]', approved_by: null, approved_at: null,
+      data: sql`(data - 'override' - 'adjust') || jsonb_build_object('boGhiSo', coalesce(data->'boGhiSo', '[]'::jsonb) || ${JSON.stringify([lan])}::jsonb)`, updated_at: new Date() }).where('tenant_id', '=', auth.tenantId).where('id', '=', id).execute();
+    await logEvents(auth.tenantId, [{ event: 'doc_unapproved', docNo: d.docNo, user: auth.actorName, data: { reason, cancelled: d.links.map((l) => l.docNo), docDate: d.docDate, total: d.totals.total } }]);
     return getDoc(trx, auth.tenantId, id);
   },
 
