@@ -929,6 +929,12 @@
       "module": "mua-hang"
     },
     {
+      "key": "mua-hang:han-muc-dieu-chinh",
+      "label": "Điều chỉnh hạn mức công nợ nhãn: phân bổ theo tuần, điều chuyển giữa chi nhánh",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
       "key": "mua-hang:han-muc-xem",
       "label": "Xem hạn mức & công nợ đến hạn NCC",
       "risk": "low",
@@ -1842,6 +1848,7 @@
         "mua-hang:doi-chieu-hoa-don-xem",
         "mua-hang:doi-chieu-xem",
         "mua-hang:gia-mua-sua",
+        "mua-hang:han-muc-dieu-chinh",
         "mua-hang:han-muc-xem",
         "mua-hang:hoa-don-ncc-huy",
         "mua-hang:hoa-don-ncc-lap",
@@ -2191,6 +2198,7 @@
         "mua-hang:doi-chieu-hoa-don-xem",
         "mua-hang:doi-chieu-xem",
         "mua-hang:gia-mua-sua",
+        "mua-hang:han-muc-dieu-chinh",
         "mua-hang:han-muc-xem",
         "mua-hang:hoa-don-ncc-huy",
         "mua-hang:hoa-don-ncc-lap",
@@ -2615,6 +2623,7 @@
       "mua-hang:doi-chieu-hoa-don-xem",
       "mua-hang:doi-chieu-xem",
       "mua-hang:gia-mua-sua",
+      "mua-hang:han-muc-dieu-chinh",
       "mua-hang:han-muc-xem",
       "mua-hang:hoa-don-ncc-huy",
       "mua-hang:hoa-don-ncc-lap",
