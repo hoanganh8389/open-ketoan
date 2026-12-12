@@ -1,4 +1,5 @@
 # Việc đang có người nhận (giữ chỗ)
+<!-- [2026-12-12 03:38 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — trả chỗ S046-5c (feat/s046-5c-cai-dat-loi): vào dev f0149835 -->
 <!-- [2026-12-12 09:42 AM Võ Hoàng] NGHIEM-THU — trả chỗ NT-BH-118 / NT-BH-119 (feat/nt-bh-118-hoa-don-nhap-may-ban, gộp cả nhánh 119): #1481 vào dev (fddcc40d) — hoá đơn nháp máy bán vào hàng chờ BH27, thu nợ từng đơn; giữ chỗ docs/giu-cho-nt-bh-118-119 (đóng góp) -->
 <!-- [2026-12-11 05:40 PM Nguyễn Văn Thủy] OPS-TAT-SAO-LUU — trả chỗ: #1381 đã merge vào main (f42bf814) (đóng góp) -->
 <!-- [2026-12-10 01:01 AM Johnny Chu - Chu Hoàng Anh] CAT-0.4.1 — trả chỗ (release/v0.4.1): #1220 đã merge vào main (744269be); thẻ v0.4.1 trên 744269be, bản phát hành có SCOREBOARD.md, evidence.txt, SHA256SUMS -->
@@ -179,7 +180,6 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-12 02:08 PM Johnny Chu - Chu Hoàng Anh] DATA-3-SU-KIEN — trả chỗ: xong ở #1499 (0238 chú thích 53 cột) -->
 <!-- [2026-12-12 02:02 PM Johnny Chu - Chu Hoàng Anh] DATA-3-SO-CAI — trả chỗ: xong ở #1496 (0237 chú thích 52 cột sổ cái / công nợ) -->
 <!-- [2026-12-12 01:50 PM Johnny Chu - Chu Hoàng Anh] DATA-3-NEN — trả chỗ: xong ở #1493 (0236 chú thích 58 cột bảng nền) -->
-| PHASE-046 · S046-5c — cài đặt theo lõi beta.21: gắn `SETTINGS_ACTIONS` (bản sao đọc bằng `catalog:read`, đóng MCP — Q046-25), `registerSettingsGroups`, gỡ hai tệp route; chủ dự án 12/12 "tiếp" (#577 #580 đã vào lõi) <!-- [2026-12-12 10:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5c giữ chỗ --> | S046-5 | `apps/api/src/modules/system/settings-values.routes.ts`; `apps/api/src/modules/system/settings-overview.routes.ts`; `apps/api/src/modules/system/settings-groups.ts` (mới); `apps/api/src/modules/system/catalog-rules.routes.ts`; `apps/api/test/cau-hinh-tong-quan.test.ts`; `apps/api/test/cau-hinh-5c.test.ts` (mới) | hoanganh8389 (phiên Claude, s046-5c) | `feat/s046-5c-cai-dat-loi` | đang làm | 2026-12-12 |
 <!-- [2026-12-12 01:27 AM Johnny Chu - Chu Hoàng Anh] UI-1-TIEN-ICH — trả chỗ: xong ở #1473 (10 nút bị chặn ở 6 màn tiện ích) -->
 <!-- [2026-12-12 01:25 AM Johnny Chu - Chu Hoàng Anh] DONG-BO-1212 — trả chỗ (sync/main-vao-dev-1212): #1469 vào dev — gộp main vào dev không xung đột; 3 tệp B4d trả về dòng S045-13; nhánh B6-3 dựng trên main, #1470 vào dev -->
 <!-- [2026-12-12 01:17 AM Johnny Chu - Chu Hoàng Anh] BAN-DO-LOI-HT13 — trả chỗ: xong ở #1464 (bản đồ lỗi HT13, đường dẫn tài liệu thử phân quyền) -->
