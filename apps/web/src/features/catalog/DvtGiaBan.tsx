@@ -13,7 +13,7 @@ import { UnitNameInput } from './UnitNameInput';
 import { useUnitNames } from './UnitNamesPage';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { Field, Modal } from '@/components/ui';
+import { Field, Modal, NumInput } from '@/components/ui';
 import { giaTheoLai, type GoiYLai } from './GiaTheoTyLeLai';
 import { BieuDoLaiThuc } from './BieuDoLaiThuc';
 import { BarChart3 } from 'lucide-react';
@@ -22,7 +22,7 @@ import './dvt-gia-ban.css';
 
 export interface UnitRow { unit: string; ratio: number; isDefault: boolean; isPurchaseDefault?: boolean; weightKg: number | null; note: string }
 export interface PriceRow { priceListCode: string; unit: string; price: number | null; isDefaultUnit: boolean; note: string }
-export interface PriceListLite { code: string; name: string; isCompany: boolean; isActive: boolean; branchCodes: string[] }
+export interface PriceListLite { code: string; name: string; isCompany: boolean; isAuto?: boolean; isActive: boolean; branchCodes: string[] }
 
 const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '' : n.toLocaleString('vi-VN'));
 const num = (s: string): number | null => { const t = s.replace(/\./g, '').replace(/\s/g, '').replace(',', '.'); if (t === '') return null; const n = Number(t); return Number.isFinite(n) ? n : null; };
@@ -106,7 +106,10 @@ export function DvtQuyDoi({ units, onUnit, onAdd, onRemove, tuyChon }: Pick<Prop
 /** Thẻ "Giá bán": bảng giá công ty / chi nhánh theo từng ĐVT (cấu hình bán hàng). */
 // [2026-11-12 Nguyễn Văn Thủy] hàng chính chỉ khai bảng giá công ty (luôn bán theo giá công ty) (đóng góp)
 // [2026-12-11 08:30 PM Nguyễn Văn Thủy] GIABAN — lai: gợi ý giá theo tỷ lệ lãi nhóm hàng (dòng dưới tiêu đề + nút điền ô trống bảng giá công ty) (đóng góp)
-export function GiaBan({ units, prices, lists, shown: shownAll, setShown, setPrice, onlyCompany, lai }: Pick<Props, 'units' | 'prices' | 'lists' | 'shown' | 'setShown' | 'setPrice'> & { onlyCompany?: boolean; lai?: GoiYLai }) {
+// [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — tyLe: ô Tỷ lệ lãi yêu cầu (%) của mặt hàng; bảng giá tự động phần mềm tự ghi → không hiện thành dòng gõ tay (0240) (đóng góp)
+export function GiaBan({ units, prices, lists: listsAll, shown: shownAll, setShown, setPrice, onlyCompany, lai, tyLe }: Pick<Props, 'units' | 'prices' | 'lists' | 'shown' | 'setShown' | 'setPrice'> & { onlyCompany?: boolean; lai?: GoiYLai; tyLe?: { value: number | null; set: (n: number | null) => void } }) {
+  const lists = listsAll.filter((l) => !l.isAuto);
+  const tuDong = listsAll.find((l) => l.isAuto && l.isActive);
   // [2026-11-12 Nguyễn Văn Thủy] chỉ khai giá ĐVT bán chính (đã chọn ở thẻ Đơn vị tính), không gợi ý quy đổi (đóng góp)
   const all = sortUnits(units);
   const main = all.find((u) => u.isDefault) ?? all[0];
@@ -118,7 +121,7 @@ export function GiaBan({ units, prices, lists, shown: shownAll, setShown, setPri
   const priceOf = (list: string, unit: string) => prices.find((p) => p.priceListCode === list && p.unit === unit)?.price;
   const rowPrices = (list: string) => sorted.map((u) => ({ unit: u.unit, price: priceOf(list, u.unit) }));
   const company = lists.find((l) => l.isCompany);
-  const shown = onlyCompany ? shownAll.filter((c) => c === company?.code) : shownAll;
+  const shown = (onlyCompany ? shownAll.filter((c) => c === company?.code) : shownAll).filter((c) => lists.some((l) => l.code === c));
   const [adding, setAdding] = useState(false);
   const [xemLai, setXemLai] = useState(false); // [2026-12-11 10:00 PM Nguyễn Văn Thủy] GIABAN — biểu đồ lãi thực tế của nhóm (đóng góp)
   const nutLai = lai?.node ? <button type="button" data-view-ok className="btn btn-xs" title="Xem lãi thực tế các mã cùng nhóm (biểu đồ)" onClick={() => setXemLai(true)}><BarChart3 size={13} /> Lãi thực tế</button> : null;
@@ -141,6 +144,16 @@ export function GiaBan({ units, prices, lists, shown: shownAll, setShown, setPri
         <header>
           <div><b>Giá bán theo bảng giá</b><span>Giá đã gồm thuế. Không bắt buộc — khai sau ở Bảng giá bán cũng được.</span></div>
         </header>
+        {tyLe && (
+          <div className="dvt-lai" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12.5, padding: '6px 10px' }}>
+            <label style={{ display: 'flex', gap: 6, alignItems: 'center' }} title="Giá tự động = giá vốn × (1 + tỷ lệ lãi) × (1 + thuế GTGT), làm tròn lên 1.000 đ. Để trống: lấy % của nhóm / nhãn / ngành.">
+              Tỷ lệ lãi yêu cầu <NumInput className="input num" style={{ width: 70 }} value={tyLe.value} onChange={(n) => tyLe.set(n === null ? null : Math.min(Math.max(n, 0), 1000))} /> %
+            </label>
+            {onlyCompany ? <span className="muted">Hàng chính luôn bán theo giá công ty — giá tự động chỉ áp cho hàng thường.</span>
+              : lai?.ok && sorted.length > 0 ? <span title={`Ghi vào ${tuDong?.name ?? 'bảng giá tự động'} khi lưu; giá vốn kỳ mới thì bấm Cập nhật giá tự động ở Bảng giá bán`}>Giá tự động: {sorted.map((u) => <span key={u.unit} style={{ marginRight: 8 }}>{u.unit} <b>{fmt(giaTheoLai(lai, Number(u.ratio) || 1))}</b></span>)}</span>
+              : <span className="muted">Chưa đủ giá vốn / tỷ lệ lãi — bán theo giá chi nhánh / công ty.</span>}
+          </div>
+        )}
         {lai && company && sorted.length > 0 && (lai.ok ? (() => {
           const goi = sorted.map((u) => ({ unit: u.unit, gia: giaTheoLai(lai, Number(u.ratio) || 1) }));
           const trong = goi.filter((g) => priceOf(company.code, g.unit) === null || priceOf(company.code, g.unit) === undefined);
@@ -210,7 +223,7 @@ export function GiaBan({ units, prices, lists, shown: shownAll, setShown, setPri
               <option value="__new">＋ Thêm bảng giá mới…</option>
               {hidden.map((l) => <option key={l.code} value={l.code}>{l.name}{l.branchCodes.length ? ` (${l.branchCodes.length} chi nhánh)` : ''}</option>)}
             </select>
-            <span className="muted" style={{ fontSize: 12 }}>Hàng chính chỉ bán theo giá công ty; hàng thường ưu tiên giá chi nhánh rồi tới giá công ty.</span>
+            <span className="muted" style={{ fontSize: 12 }}>Hàng chính chỉ bán theo giá công ty; hàng thường: giá chi nhánh → giá tự động → giá công ty.</span>
           </div>
         )}
       </section>

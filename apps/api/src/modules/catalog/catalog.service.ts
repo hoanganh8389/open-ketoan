@@ -45,6 +45,8 @@ export interface ProductInput {
   sendToTax?: boolean;
   /** Thời hạn sử dụng (0194): null = bỏ khai. [2026-11-30 11:17 AM kiennt] NT-DM-020 (đóng góp) */
   shelfLife?: ShelfLifeInput | null;
+  /** Tỷ lệ lãi yêu cầu (%) trên giá vốn — giá ở bảng giá tự động; null = lấy nhóm → nhãn → ngành. [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (0240) (đóng góp) */
+  saleMarkupPct?: number | null;
   units?: UnitInput[];
   prices?: PriceInput[];
 }
@@ -59,6 +61,7 @@ type ProductRow = {
   has_movements?: boolean; // [2026-11-10 09:00 AM Nguyễn Văn Thủy] PHASE-026 — khoá ô Gửi lên thuế khi mặt hàng đã có nhập xuất (đóng góp)
   send_to_tax?: boolean; // [2026-11-09 07:30 PM Nguyễn Văn Thủy] PHASE-026 — ô Gửi lên thuế (0093) (đóng góp)
   shelf_life_value?: number | null; shelf_life_unit?: string | null; shelf_life_basis?: string | null; // [2026-11-30 11:17 AM kiennt] NT-DM-020 (đóng góp)
+  sale_markup_pct?: string | null; // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — tỷ lệ lãi yêu cầu (0240) (đóng góp)
 };
 
 /** Thời hạn sử dụng của dòng products → object API (thiếu một cột = không khai). */
@@ -75,7 +78,7 @@ export function productDto(p: ProductRow) {
     barcode: p.barcode, imageUrl: p.image_url, description: p.description, weightKg: num(p.weight_kg), origin: p.origin,
     isMain: p.is_main, isUnder24m: p.is_under_24m, noSale: p.no_sale, exportAdjust: p.export_adjust, isKct: p.is_kct, trackIdentifier: p.track_identifier,
     parentSku: p.parent_sku, updatedAt: p.updated_at, isDraft: p.is_draft, draftCodes: p.draft_codes, variantCode: p.variant_code, sendToTax: p.send_to_tax ?? true, hasMovements: p.has_movements ?? false,
-    shelfLife: shelfLifeOf(p),
+    shelfLife: shelfLifeOf(p), saleMarkupPct: num(p.sale_markup_pct),
   };
 }
 
@@ -84,6 +87,7 @@ const PRODUCT_COLS = [
   'is_active', 'barcode', 'image_url', 'description', 'weight_kg', 'origin', 'is_main', 'is_under_24m', 'no_sale', 'export_adjust', 'is_kct', 'track_identifier', 'updated_at', 'parent_sku',
   'is_draft', 'draft_codes', // [2026-11-03 12:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — S024-28: mặt hàng nháp (0061)
   'shelf_life_value', 'shelf_life_unit', 'shelf_life_basis', // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng (0194) (đóng góp)
+  'sale_markup_pct', // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — tỷ lệ lãi yêu cầu (0240) (đóng góp)
 ] as const;
 
 /** Mã VAT ra mang nghĩa "không chịu thuế GTGT" — cờ is_kct suy từ mã VAT ra, không khai riêng. */
@@ -101,6 +105,7 @@ function productPatch(b: ProductInput): Record<string, unknown> {
     ['weightKg', 'weight_kg', (v) => (v === null || v === undefined ? null : v)], ['origin', 'origin', (v) => v ?? ''],
     ['isMain', 'is_main', (v) => v], ['isUnder24m', 'is_under_24m', (v) => v], ['noSale', 'no_sale', (v) => v], ['exportAdjust', 'export_adjust', (v) => v],
     ['isKct', 'is_kct', (v) => v], ['trackIdentifier', 'track_identifier', (v) => v], ['parentSku', 'parent_sku', (v) => (typeof v === 'string' && v.trim() ? v.trim() : null)],
+    ['saleMarkupPct', 'sale_markup_pct', (v) => (v === null || v === undefined ? null : String(v))], // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (0240) (đóng góp)
   ];
   const out: Record<string, unknown> = {};
   for (const [k, col, f] of map) if (b[k] !== undefined) out[col] = f(b[k]);
@@ -277,6 +282,11 @@ export async function saveProduct(trx: Db, tenantId: string, actor: string, sku:
     // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — mã tiền tố của loại hàng (CCDC000001, DV000001-A…) không theo luật mã nhóm hàng (0222) (đóng góp)
     if (!ps && !laMaTienTo(sku) && (/[A-Z]$/i.test(sku) || (/^[A-Z]/i.test(sku) && !/^[A-Z][0-9]{8}$/i.test(sku)))) loi.push(ruleFinding('ITEM-BLOCK-007', { sku }));
   }
+  // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — bảng giá tự động phần mềm tự ghi: bỏ các ô giá của bảng này gửi lên (0240) (đóng góp)
+  if (b.prices?.length) {
+    const auto = new Set((await trx.selectFrom('price_lists').select('code').where('tenant_id', '=', tenantId).where('is_auto', '=', true).execute()).map((l) => l.code));
+    if (auto.size) b = { ...b, prices: b.prices.filter((pr) => !auto.has(pr.priceListCode)) };
+  }
   // Giá bán: bảng giá phải có, ĐVT của giá phải có trong bộ ĐVT gửi lên (hoặc đang lưu) — kiểm trước khi ghi.
   if (b.prices?.length) {
     const lists = new Set((await trx.selectFrom('price_lists').select('code').where('tenant_id', '=', tenantId).execute()).map((l) => l.code));
@@ -414,8 +424,9 @@ export async function listPriceRows(trx: Db, tenantId: string, code: string) {
 
 /** Ghi nhiều ô giá của một bảng giá (price null = bỏ giá ô đó). Ô phải đúng đơn vị tính đang có của mặt hàng. */
 export async function savePriceRows(trx: Db, tenantId: string, actor: string, code: string, rows: { sku: string; unit: string; price: number | null }[]) {
-  const list = await trx.selectFrom('price_lists').select('code').where('tenant_id', '=', tenantId).where('code', '=', code).executeTakeFirst();
+  const list = await trx.selectFrom('price_lists').select(['code', 'is_auto']).where('tenant_id', '=', tenantId).where('code', '=', code).executeTakeFirst();
   if (!list) throw Errors.notFound(`bảng giá ${code}`);
+  if (list.is_auto) throw Errors.conflict('Bảng giá tự động do phần mềm tự ghi theo tỷ lệ lãi — không gõ giá tay; đổi tỷ lệ lãi ở mặt hàng hoặc nhóm hàng'); // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (đóng góp)
   if (!rows.length) return { saved: 0, removed: 0 };
   const skus = [...new Set(rows.map((x) => x.sku))];
   const has = new Set((await trx.selectFrom('product_units').select(['sku', 'unit']).where('tenant_id', '=', tenantId).where('sku', 'in', skus).execute()).map((u) => `${u.sku}|${u.unit}`));
@@ -450,7 +461,7 @@ export async function listPriceLists(trx: Db, tenantId: string) {
   ]);
   const n = new Map(counts.map((c) => [c.price_list_code, Number(c.n)]));
   return lists.map((l) => ({
-    code: l.code, name: l.name, isCompany: l.is_company, isActive: l.is_active, note: l.note, updatedAt: l.updated_at,
+    code: l.code, name: l.name, isCompany: l.is_company, isAuto: l.is_auto, isActive: l.is_active, note: l.note, updatedAt: l.updated_at,
     branchCodes: branches.filter((b) => b.price_list_code === l.code).map((b) => b.branch_code).sort(),
     pricedRows: n.get(l.code) ?? 0,
   }));
@@ -458,6 +469,8 @@ export async function listPriceLists(trx: Db, tenantId: string) {
 
 export async function savePriceList(trx: Db, tenantId: string, actor: string, code: string, b: { name: string; isCompany?: boolean; isActive?: boolean; note?: string }) {
   const values = { name: b.name, is_company: Boolean(b.isCompany), is_active: b.isActive ?? true, note: b.note ?? '', updated_at: new Date() };
+  // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — bảng giá tự động không làm bảng giá công ty (0240) (đóng góp)
+  if (values.is_company && (await trx.selectFrom('price_lists').select('is_auto').where('tenant_id', '=', tenantId).where('code', '=', code).executeTakeFirst())?.is_auto) throw Errors.conflict('Bảng giá tự động không làm bảng giá công ty được');
   if (values.is_company) await trx.updateTable('price_lists').set({ is_company: false, updated_at: new Date() }).where('tenant_id', '=', tenantId).where('code', '!=', code).where('is_company', '=', true).execute();
   await trx.insertInto('price_lists').values({ tenant_id: tenantId, code, ...values }).onConflict((oc) => oc.columns(['tenant_id', 'code']).doUpdateSet(values)).execute();
   await writeAudit(trx, { tenantId, actor, action: 'catalog.price_list.save', objectType: 'price_list', objectId: code, after: b });
@@ -467,6 +480,7 @@ export async function deletePriceList(trx: Db, tenantId: string, actor: string, 
   const l = await trx.selectFrom('price_lists').selectAll().where('tenant_id', '=', tenantId).where('code', '=', code).executeTakeFirst();
   if (!l) throw Errors.notFound(`bảng giá ${code}`);
   if (l.is_company) throw Errors.conflict('Không xoá được bảng giá công ty: chọn bảng giá khác làm bảng giá công ty trước');
+  if (l.is_auto) throw Errors.conflict('Bảng giá tự động không xoá — muốn thôi dùng thì bỏ chọn Đang dùng'); // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (đóng góp)
   const assigned = await trx.selectFrom('price_list_branches').select('branch_code').where('tenant_id', '=', tenantId).where('price_list_code', '=', code).limit(1).executeTakeFirst();
   if (assigned) throw Errors.conflict(`Bảng giá ${code} đang áp cho chi nhánh ${assigned.branch_code}: gỡ chi nhánh trước`);
   await trx.deleteFrom('product_prices').where('tenant_id', '=', tenantId).where('price_list_code', '=', code).execute();
