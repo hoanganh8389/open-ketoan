@@ -24,25 +24,27 @@ export const LIB = 'vn.tham-so-phap-ly';
 export const P = {
   nvXem: 'nhan-su:nhan-vien-xem', nvLap: 'nhan-su:nhan-vien-lap', nvSua: 'nhan-su:nhan-vien-sua',
   hdXem: 'nhan-su:hop-dong-xem', hdLap: 'nhan-su:hop-dong-lap', hdDuyet: 'nhan-su:hop-dong-duyet', hdHuy: 'nhan-su:hop-dong-huy',
+  blXem: 'nhan-su:bang-luong-xem', blLap: 'nhan-su:bang-luong-lap', blHuy: 'nhan-su:bang-luong-huy',
 } as const;
 
-const blocks = (f: Finding[]) => f.filter((x) => x.level === 'block');
+// [2026-12-09 10:50 AM khanhtd] PHASE-044 — B2 (S044-4): đoàn viên, cư trú, phụ cấp tính BHXH; xuất hàm dùng chung cho bảng lương (đóng góp)
+const blocks = <T extends { level: string }>(f: T[]) => f.filter((x) => x.level === 'block');
 const warns = (f: Finding[]) => f.filter((x) => x.level === 'warn');
-function throwIfBlocked(message: string, f: Finding[]) {
+export function throwIfBlocked(message: string, f: { level: string; title: string }[]) {
   const b = blocks(f);
   if (b.length) throw Errors.validation(b.length === 1 ? b[0]!.title : message, { findings: f });
 }
-const oneBlock = (field: string, code: string, title: string) => Errors.validation(title, { findings: [{ field, code, title, level: 'block' }] });
+export const oneBlock = (field: string, code: string, title: string) => Errors.validation(title, { findings: [{ field, code, title, level: 'block' }] });
 
 export const vnToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 /** Phạm vi chi nhánh của người gọi giao với bộ lọc; null = mọi chi nhánh. */
-function scopeOf(ctx: ActionContext, asked: string[] | null): readonly string[] | null {
+export function scopeOf(ctx: ActionContext, asked: string[] | null): readonly string[] | null {
   const scope = ctx.branchScope;
   if (!scope) return asked;
   return asked ? asked.filter((b) => scope.includes(b)) : [...scope];
 }
-function assertBranch(ctx: ActionContext, branch: string) {
+export function assertBranch(ctx: ActionContext, branch: string) {
   if (ctx.branchScope && !ctx.branchScope.includes(branch)) throw Errors.forbidden(`Không có quyền với nhân viên của chi nhánh ${branch}`);
 }
 
@@ -85,6 +87,7 @@ export async function danhMuc(ctx: ActionContext) {
       today: vnToday(),
       can: {
         nvLap: ctx.can(P.nvLap), nvSua: ctx.can(P.nvSua), hdLap: ctx.can(P.hdLap), hdDuyet: ctx.can(P.hdDuyet), hdHuy: ctx.can(P.hdHuy),
+        blLap: ctx.can(P.blLap), blHuy: ctx.can(P.blHuy),
         dm04Write: ctx.can('catalog:write'),
       },
     };
@@ -128,6 +131,7 @@ export async function luuNhanVien(ctx: ActionContext, i: SaveEmployeeInput) {
       code: i.code.trim(), fullName: i.fullName.trim(), branchCode: i.branchCode.trim(), hireDate: i.hireDate, wageRegion: i.wageRegion,
       idNumber: clean(i.idNumber), personalTaxCode: clean(i.personalTaxCode), socialInsuranceNo: clean(i.socialInsuranceNo),
       bankAccount: clean(i.bankAccount), bankName: clean(i.bankName), status: i.status, note: (i.note ?? '').trim(),
+      unionMember: i.unionMember ?? false, taxResident: i.taxResident ?? true,
     };
     const allBranches = await branches(tx);
     if (!allBranches.some((b) => b.code === v.branchCode)) throw oneBlock('branchCode', 'NS_NV_BRANCH_UNKNOWN', `Không có chi nhánh ${v.branchCode} trong danh mục`);
@@ -225,7 +229,7 @@ export async function luuHopDong(ctx: ActionContext, i: SaveContractInput) {
     throwIfBlocked('Hợp đồng chưa đúng luật lao động — xem các ô được đánh dấu', findings);
     const values = {
       employeeId: i.employeeId, contractNo, kind: i.kind, probationLevel: i.kind === 'probation' ? i.probationLevel ?? null : null, startDate: i.startDate,
-      endDate: i.endDate || null, baseSalary: i.baseSalary, insured: i.insured, note: (i.note ?? '').trim(), checks,
+      endDate: i.endDate || null, baseSalary: i.baseSalary, insAllowance: i.insAllowance ?? 0, insured: i.insured, note: (i.note ?? '').trim(), checks,
     };
     let id = i.id ?? null;
     if (id) {
@@ -239,8 +243,8 @@ export async function luuHopDong(ctx: ActionContext, i: SaveContractInput) {
 
 /** Duyệt: kiểm lại toàn bộ luật với tham số và hợp đồng khác tại thời điểm duyệt (bản nháp có thể đã cũ). */
 export async function duyetHopDong(ctx: ActionContext, i: { id: string; version: number }) {
-  const toIn = (r: { kind: ContractIn['kind']; probation_level: ContractIn['probationLevel']; start_date: string; end_date: string | null; base_salary: string; insured: boolean }): ContractIn =>
-    ({ kind: r.kind, probationLevel: r.probation_level, startDate: r.start_date, endDate: r.end_date, baseSalary: Number(r.base_salary), insured: r.insured });
+  const toIn = (r: { kind: ContractIn['kind']; probation_level: ContractIn['probationLevel']; start_date: string; end_date: string | null; base_salary: string; ins_allowance: string; insured: boolean }): ContractIn =>
+    ({ kind: r.kind, probationLevel: r.probation_level, startDate: r.start_date, endDate: r.end_date, baseSalary: Number(r.base_salary), insAllowance: Number(r.ins_allowance), insured: r.insured });
   // Tham số thư viện lấy ngoài khối module (xem luuHopDong); trong khối khoá rồi kiểm lại bản nháp / vùng lương chưa đổi.
   const snap = await ctx.data.module(async (tx) => {
     const h = await getContract(tx, i.id);

@@ -24,6 +24,7 @@ export default defineAction({
     hireDate: z.string().trim().max(10), wageRegion: z.coerce.number().int().default(1),
     idNumber: opt(32), personalTaxCode: opt(32), socialInsuranceNo: opt(32), bankAccount: opt(64), bankName: opt(255),
     status: z.enum(['probation', 'official', 'left']).default('probation'), note: z.string().trim().max(2000).optional(),
+    unionMember: z.boolean().default(false), taxResident: z.boolean().default(true),
     dependents: z.array(dependent).max(20).default([]),
   }),
   output: z.record(z.string(), z.unknown()),

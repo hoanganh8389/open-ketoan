@@ -4,6 +4,7 @@
  * theo thư viện tham số pháp lý; màn chỉ báo trước những gì biết chắc (thiếu ô, ngày ngược).
  */
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): form hợp đồng lao động (đóng góp)
+// [2026-12-09 11:50 AM khanhtd] PHASE-044 — B2 (S044-4): ô phụ cấp tính đóng BHXH (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { C_STATUS, KIND, LEVEL, M, P, fieldErrors, focusFirst, money, type Contract, type DanhMuc, type Employee, type Finding, type Kind } from '../lib';
@@ -18,7 +19,7 @@ export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Cont
   const [v, setV] = useState({
     employeeId: contract?.employeeId ?? '', contractNo: contract?.contractNo ?? '', kind: (contract?.kind ?? 'probation') as Kind,
     probationLevel: contract?.probationLevel ?? 'khac', startDate: contract?.startDate ?? dm?.today ?? '', endDate: contract?.endDate ?? '',
-    baseSalary: contract ? String(contract.baseSalary) : '', insured: contract?.insured ?? true, note: contract?.note ?? '',
+    baseSalary: contract ? String(contract.baseSalary) : '', insAllowance: contract ? String(contract.insAllowance ?? 0) : '0', insured: contract?.insured ?? true, note: contract?.note ?? '',
   });
   const [endedOn, setEndedOn] = useState(dm?.today ?? '');
   const [reason, setReason] = useState('');
@@ -54,7 +55,7 @@ export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Cont
       const r = await api.post<{ contract: Contract; warnings: Finding[] }>(`${M}/hop-dong`, {
         ...(contract ? { id: contract.id, version: contract.version } : {}), ...v, contractNo: v.contractNo.trim(),
         probationLevel: v.kind === 'probation' ? v.probationLevel : null, endDate: v.kind === 'indefinite' ? null : v.endDate || null,
-        baseSalary: Number(v.baseSalary),
+        baseSalary: Number(v.baseSalary), insAllowance: Number(v.insAllowance || 0),
       });
       await qc.invalidateQueries({ queryKey: ['nhan-su'] });
       setWarnings(r.warnings);
@@ -135,6 +136,9 @@ export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Cont
           <div data-field="baseSalary"><Field label="Lương cơ bản tháng (bắt buộc)" hint={v.baseSalary && Number(v.baseSalary) > 0 ? `${money(Number(v.baseSalary))} đ` : 'Không thấp hơn lương tối thiểu vùng'}>
             <input className={`input${bad('baseSalary')}`} inputMode="numeric" name="baseSalary" value={v.baseSalary} disabled={!editable} onChange={(e) => set('baseSalary', e.target.value.replace(/[^\d]/g, ''))} title="Lương cơ bản tháng (đồng)" />
           </Field>{msg('baseSalary')}</div>
+          <div data-field="insAllowance"><Field label="Phụ cấp tính đóng BHXH" hint={Number(v.insAllowance) > 0 ? `${money(Number(v.insAllowance))} đ / tháng` : 'Chức vụ, trách nhiệm… — cộng vào lương đóng bảo hiểm'}>
+            <input className={`input${bad('insAllowance')}`} inputMode="numeric" name="insAllowance" value={v.insAllowance} disabled={!editable} onChange={(e) => set('insAllowance', e.target.value.replace(/[^\d]/g, ''))} title="Phụ cấp tính đóng BHXH (đồng / tháng)" />
+          </Field>{msg('insAllowance')}</div>
           <div><Field label="Tham gia bảo hiểm">
             <label><input type="checkbox" checked={v.insured} disabled={!editable} onChange={(e) => set('insured', e.target.checked)} /> Đóng BHXH, BHYT, BHTN</label>
           </Field></div>
