@@ -120,6 +120,11 @@ export const orderDraftSchema = z.object({
   // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-109: đơn máy bán ra từ đơn online chờ — nhận đơn thì đóng đơn chờ cùng giao dịch (đóng góp)
   /** Id đơn online chờ (màn Đơn online → Ra đơn). Đơn chờ phải còn chờ, đúng cửa hàng; ghi đơn xong đơn chờ thành "đã ra đơn". */
   onlineOrderId: z.string().trim().min(1).max(64).optional(),
+  // [2026-12-11 03:26 PM Võ Hoàng] NGHIEM-THU — NT-BH-118: thông tin hoá đơn NHÁP thu ngân ghi khi công tắc hoá đơn chờ phát hành bật — không kiểm bắt buộc, kế toán chốt ở BH27 (đóng góp)
+  einvoiceDraft: z.object({
+    name: z.string().trim().max(255).optional(), companyName: z.string().trim().max(300).optional(), taxCode: z.string().trim().max(20).optional(),
+    address: z.string().trim().max(500).optional(), email: z.string().trim().max(255).optional(), phone: z.string().trim().max(20).optional(),
+  }).optional(),
   // [2026-12-11 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-111: tiền ship khách trả cùng đơn (công tắc BH17) — tiền giữ hộ, không vào tổng đơn / hoá đơn (đóng góp)
   /** Tiền ship thu hộ (khách trả ship). Shop trả ship thì không gửi. Phần thu của đơn cộng cả khoản này; không ghi nợ / QR / voucher. */
   shipCollect: z.object({ amount: vnd.min(1, 'Tiền ship phải lớn hơn 0') }).optional(),

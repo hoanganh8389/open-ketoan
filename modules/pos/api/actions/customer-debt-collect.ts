@@ -17,10 +17,12 @@ export default defineAction({
     name: z.string().trim().max(200).optional(),
     amount: z.number().int().positive(),
     method: z.string().trim().min(1).max(32),
+    // [2026-12-11 Võ Hoàng] NGHIEM-THU — NT-BH-119: thu nợ của MỘT đơn (đối trừ đúng phiếu bán của đơn, không quá nợ còn lại) (đóng góp)
+    orderId: z.string().trim().min(1).max(64).optional(),
   }),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/customers/:id/debt/collect' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'pos.customer', objectId: (i) => i.id },
   branchOf: async (_ctx, i) => i.branchCode,
-  handler: async (ctx, i) => collectDebt(ctx, { id: i.collectionId, branchCode: i.branchCode, partnerCode: i.id, ...(i.name ? { partnerName: i.name } : {}), amount: i.amount, method: i.method }),
+  handler: async (ctx, i) => collectDebt(ctx, { id: i.collectionId, branchCode: i.branchCode, partnerCode: i.id, ...(i.name ? { partnerName: i.name } : {}), amount: i.amount, method: i.method, ...(i.orderId ? { orderId: i.orderId } : {}) }),
 });
