@@ -11,6 +11,10 @@ Mỗi bản ghi đủ sáu mục:
 - **Bảo mật**
 
 ## [Chưa phát hành]
+
+<!-- [2026-12-12 11:00 AM kiennt] TAI-LAI — tải lại trang nhảy về Tổng quan (đóng góp) -->
+### Sửa
+- **Tải lại trang không còn nhảy về Tổng quan:** thẻ đã mở được nhớ lại sau khi tải trang; thẻ trỏ tới đường dẫn không còn màn (màn đổi tên / xoá) trước đây kéo cả ứng dụng về Tổng quan. Nay thẻ như vậy được bỏ khi khôi phục; đường dẫn cũ `/kho/van-hanh` chuyển sang `/kho/kiem-soat-noi-bo` (KHO12).
 <!-- [2026-12-10 kiennt] NT-KHO-015 — KHO12 Kiểm soát nội bộ (đóng góp) -->
 ### Thêm
 - **KHO12 Kiểm soát nội bộ** (NT-KHO-015), menu Báo cáo kho, chỉ xem:

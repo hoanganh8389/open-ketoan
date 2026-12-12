@@ -11,7 +11,7 @@
  * Danh sách thẻ được nhớ trong phiên (tải lại trang vẫn còn). Tối đa MAX_TABS thẻ: quá thì đóng thẻ cũ nhất.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import { createRoutesFromChildren, matchRoutes, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { X } from 'lucide-react';
 import type { MenuItem } from '@ketoan/contracts';
 import { pageRoutes } from '../pages';
@@ -27,7 +27,16 @@ const STORE_KEY = 'ketoan.tabs';
 const MAX_TABS = 20;
 let seq = 0;
 /** Đường dẫn cũ đã gộp vào màn khác: không mở thẻ riêng, chuyển thẳng sang màn mới (giữ tham số ?mo, ?loai…). */
-const ALIASES: Record<string, string> = { ...OLD_HOME_ALIASES, '/mua-hang/chung-tu': '/mua-hang/tong-hop', '/mua-hang/phieu-mua': '/mua-hang/tong-hop', '/mua-hang/tra-ncc': '/mua-hang/tong-hop' };
+const ALIASES: Record<string, string> = { ...OLD_HOME_ALIASES, '/mua-hang/chung-tu': '/mua-hang/tong-hop', '/mua-hang/phieu-mua': '/mua-hang/tong-hop', '/mua-hang/tra-ncc': '/mua-hang/tong-hop', '/kho/van-hanh': '/kho/kiem-soat-noi-bo' };
+
+// [2026-12-12 11:00 AM kiennt] TAI-LAI — tải lại trang không nhảy về Tổng quan: thẻ nhớ đường dẫn không còn màn (màn đã đổi tên / xoá, nhánh khác)
+// dựng route bắt-mọi-đường của pageRoutes, <Navigate to="/"> trong thẻ ẩn kéo cả ứng dụng về "/". Thẻ như vậy bỏ đi, không mở (đóng góp)
+const ROUTES = createRoutesFromChildren(pageRoutes);
+/** Đường dẫn có màn thật (không rơi vào route bắt-mọi-đường "*"). */
+export function coMan(pathname: string): boolean {
+  const m = matchRoutes(ROUTES, pathname);
+  return Boolean(m && m[m.length - 1]?.route.path !== '*');
+}
 
 /** Thẻ khôi phục sau tải lại: bỏ lệnh "mở / lập phiếu" trong địa chỉ (?mo, ?moi…) — phiếu đang dở đã được giữ riêng, không mở thêm phiếu trắng. */
 function boLenhMo(search: string) {
@@ -42,7 +51,7 @@ function loadTabs(): Tab[] {
   try {
     // [2026-11-26 06:10 PM Nguyễn Văn Thủy] DOCK — thẻ nhớ cả ở bộ nhớ máy (localStorage): mất điện / đóng trình duyệt mở lại vẫn còn thẻ và phiếu dở (đóng góp)
     const v = JSON.parse(sessionStorage.getItem(STORE_KEY) ?? localStorage.getItem(STORE_KEY) ?? '[]') as { pathname: string; search: string }[];
-    return Array.isArray(v) ? v.filter((t) => typeof t.pathname === 'string').map((t) => ({ pathname: ALIASES[t.pathname] ?? t.pathname, search: boLenhMo(t.search ?? ''), key: ++seq })).filter((t, i, a) => a.findIndex((x) => x.pathname === t.pathname) === i) : [];
+    return Array.isArray(v) ? v.filter((t) => typeof t.pathname === 'string').map((t) => ({ pathname: ALIASES[t.pathname] ?? t.pathname, search: boLenhMo(t.search ?? ''), key: ++seq })).filter((t, i, a) => coMan(t.pathname) && a.findIndex((x) => x.pathname === t.pathname) === i) : [];
   } catch {
     return [];
   }
@@ -83,6 +92,8 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
   useEffect(() => {
     const { pathname, search } = location;
     if (ALIASES[pathname]) { navigate(ALIASES[pathname] + search, { replace: true, state: { alias: true } }); return; }
+    // Gõ / bấm tới đường dẫn không có màn: về Tổng quan, không mở thẻ (thẻ lạ nhớ lại sẽ kéo ứng dụng về "/" mỗi lần tải lại).
+    if (!coMan(pathname)) { navigate('/', { replace: true }); return; }
     const aliased = Boolean((location.state as { alias?: boolean } | null)?.alias);
     setTabs((list) => {
       const found = list.find((t) => t.pathname === pathname);
