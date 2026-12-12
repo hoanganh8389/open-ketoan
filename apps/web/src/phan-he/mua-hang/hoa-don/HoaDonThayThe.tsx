@@ -97,20 +97,21 @@ export function XuLyThayThe({ dong, onClose }: { dong: DongThayThe; onClose: () 
   return (
     <Modal title={<>Xử lý hoá đơn {qh.ten.toLowerCase()} <NhanQuanHe q={dong.quanHe} /></>} onClose={onClose} wide
       footer={<>
-        {dong.trangThai !== 'da_xu_ly' && <button type="button" className="btn btn-primary" disabled={!phieu || dang} onClick={xuLy}
+        {dong.trangThai === 'chua_xu_ly' && <button type="button" className="btn btn-primary" disabled={!phieu || dang} onClick={xuLy}
           title="Bỏ ghi sổ phiếu (đảo bút toán và kho), thay hoá đơn trong tab Hoá đơn, mở phiếu để sửa rồi Ghi sổ lại">{dang ? 'Đang xử lý…' : 'Xử lý và mở phiếu'}</button>}
         {dong.phieuMoi[0] && <button type="button" className="btn" onClick={() => nav(`/mua-hang/tong-hop?loai=receipt&mo=${dong.phieuMoi[0]!.id}`)}>Mở phiếu {dong.phieuMoi[0]!.docNo}</button>}
         <button type="button" className="btn" onClick={onClose}>Đóng</button>
       </>}>
+      <div className="full" style={{ minWidth: 0 }}>
       <ErrorBox error={loi} />
-      <table className="table" style={{ marginBottom: 10 }}>
-        <thead><tr><th style={{ width: 150 }}></th><th>Số hoá đơn</th><th>Ngày hoá đơn</th><th className="num">Tổng tiền</th><th>Phiếu nhập</th></tr></thead>
+      <table className="table" style={{ marginBottom: 10, width: '100%' }}>
+        <thead><tr><th style={{ width: 130 }}></th><th style={{ whiteSpace: 'nowrap' }}>Số hoá đơn</th><th>Ngày hoá đơn</th><th className="num">Tổng tiền</th><th>Phiếu nhập</th></tr></thead>
         <tbody>
           <tr><td><span className="badge badge-gray">Hoá đơn gốc</span></td><td>{dong.goc.label}</td><td>{dong.goc.date ? dmy(dong.goc.date) : ''}</td>
             <td className="num">{dong.goc.total == null ? '' : vnd(dong.goc.total)}</td>
             <td>{dong.phieuGoc.length ? dong.phieuGoc.map((p) => <div key={p.id}><PhieuNho p={p} /></div>) : <span className="muted">Chưa có phiếu</span>}</td></tr>
           <tr><td><NhanQuanHe q={dong.quanHe} /></td><td><b>{dong.label}</b></td><td>{dmy(dong.date)}</td><td className="num">{vnd(dong.total)}</td>
-            <td>{dong.phieuMoi.length ? dong.phieuMoi.map((p) => <div key={p.id}><PhieuNho p={p} /></div>) : <span className={`badge ${TRANG_THAI_TT[dong.trangThai].cls}`}>{TRANG_THAI_TT[dong.trangThai].ten}</span>}</td></tr>
+            <td>{dong.phieuMoi.length ? dong.phieuMoi.map((p) => <div key={p.id}><PhieuNho p={p} /></div>) : <span className={`badge ${TRANG_THAI_TT[dong.trangThai].cls}`} style={{ whiteSpace: 'nowrap' }}>{TRANG_THAI_TT[dong.trangThai].ten}</span>}</td></tr>
         </tbody>
       </table>
       {dong.trangThai === 'chua_xu_ly' && <>
@@ -124,7 +125,7 @@ export function XuLyThayThe({ dong, onClose }: { dong: DongThayThe; onClose: () 
         <b>Gợi ý thay đổi trên phiếu</b>
         {goiY.isLoading ? <Loading /> : goiY.error ? <ErrorBox error={errorText(goiY.error)} /> : (
           !lech.length && !(goiY.data?.unmatchedLines.length) ? <div className="muted">Dòng hàng khớp hoá đơn mới — chỉ cần thay hoá đơn.</div> : (
-            <table className="table">
+            <table className="table" style={{ width: '100%' }}>
               <thead><tr><th>Mặt hàng</th><th className="num" title="Số lượng trên hoá đơn mới (ĐVT nhỏ nhất)">SL hoá đơn</th><th className="num" title="Số lượng đang có trên phiếu">SL phiếu</th>
                 <th className="num" title="Đơn giá chưa thuế sau chiết khấu trên hoá đơn mới">Giá hoá đơn</th><th className="num">Giá phiếu</th><th className="num" title="Thành tiền hoá đơn − phiếu">Chênh</th><th>Gợi ý</th></tr></thead>
               <tbody>
@@ -144,6 +145,7 @@ export function XuLyThayThe({ dong, onClose }: { dong: DongThayThe; onClose: () 
       </>}
       {dong.trangThai === 'chua_co_phieu' && <div className="muted">Hoá đơn gốc chưa vào phiếu nhập nào: lập chứng từ thẳng từ hoá đơn mới ở MH22.</div>}
       {dong.trangThai === 'chua_ro_goc' && <div className="muted">Chưa có hoá đơn gốc {dong.goc.label} trong phần mềm: lấy hoá đơn gốc về trước.</div>}
+      </div>
     </Modal>
   );
 }
