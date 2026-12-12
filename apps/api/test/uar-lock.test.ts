@@ -39,7 +39,7 @@ describe('S045-11 · lock bizcity_app_lock@1', () => {
     // một nguồn: createKetoanServer đưa đúng inputs.migrations cho lõi, không khai lại
     const src = readFileSync(path.join(ROOT, 'apps/api/src/main-uar.ts'), 'utf8');
     const create = src.slice(src.indexOf('export async function createKetoanServer'));
-    expect(create).toMatch(/const inputs = await ketoanUarInputs\(\);/);
+    expect(create).toMatch(/const inputs = await ketoanUarInputs\(opts\.modulesDir\);/);
     expect(create).toMatch(/migrations: inputs\.migrations,/);
     expect(create).not.toMatch(/MIGRATIONS_DIR/);
   });

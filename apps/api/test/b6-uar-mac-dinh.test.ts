@@ -1,14 +1,12 @@
 // [2026-12-11 01:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-2: runtime mặc định trong Docker là UAR; KETOAN_RUNTIME=cu là đường lùi.
+// [2026-12-13 01:19 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-4: runtime cũ đã gỡ; chỉ còn một tệp khởi động.
 /**
- * B6-2 (B3-UAR-ENTRY §12). Chạy ĐÚNG tệp docker/api-entrypoint.sh bằng `sh`, với một lệnh `node` giả đứng đầu PATH chỉ in ra tham số nó nhận —
- * đo tệp nào thật sự được khởi động, không khởi động API.
- *   1. không đặt KETOAN_RUNTIME ⇒ dist/main-uar.js;
- *   2. KETOAN_RUNTIME=uar ⇒ dist/main-uar.js;
- *   3. KETOAN_RUNTIME=cu ⇒ dist/main.js (đường lùi);
- *   4. giá trị lạ ⇒ dừng mã 64, nêu hai giá trị hợp lệ, không khởi động gì;
- *   5. docker-compose.yml chuyển KETOAN_RUNTIME vào dịch vụ api (thiếu dòng này thì đặt biến trong .env không có tác dụng);
- *   6. `npm start` / `npm run dev` của apps/api gọi main-uar; `start:cu` / `dev:cu` giữ runtime cũ;
- *   7. hai tệp khởi động có trong bản dựng (tsconfig.build.json không loại tệp nào trong hai tệp).
+ * B6-4 (B3-UAR-ENTRY §12). Chạy ĐÚNG tệp docker/api-entrypoint.sh bằng `sh`, với một lệnh `node` giả đứng đầu PATH chỉ in ra tham số,
+ * đo tệp nào thật sự được khởi động:
+ *   1. không đặt KETOAN_RUNTIME, hoặc 'uar' ⇒ dist/main-uar.js;
+ *   2. giá trị khác (kể cả 'cu' còn sót trong cấu hình cũ) ⇒ dừng mã 64, không khởi động gì;
+ *   3. docker-compose.yml vẫn chuyển biến vào dịch vụ api, để cấu hình cũ bị báo chứ không bị bỏ qua;
+ *   4. npm start / npm run dev chạy main-uar, không còn script đường cũ và main.ts.
  */
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -40,7 +38,7 @@ function chay(runtime: string | undefined): { status: number | null; stdout: str
   return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 }
 
-describe.skipIf(!coSh)('B6-2 — docker/api-entrypoint.sh chọn runtime', () => {
+describe.skipIf(!coSh)('B6-4 — docker/api-entrypoint.sh', () => {
   it('không đặt KETOAN_RUNTIME ⇒ chạy UAR (dist/main-uar.js)', () => {
     const r = chay(undefined);
     expect(r.status, r.stderr).toBe(0);
@@ -54,40 +52,27 @@ describe.skipIf(!coSh)('B6-2 — docker/api-entrypoint.sh chọn runtime', () =>
     expect(r.stdout).toContain('NODE_GIA dist/main-uar.js');
   });
 
-  it('KETOAN_RUNTIME=cu ⇒ runtime cũ (dist/main.js) — đường lùi', () => {
-    const r = chay('cu');
-    expect(r.status, r.stderr).toBe(0);
-    expect(r.stdout).toContain('NODE_GIA dist/main.js');
-    expect(r.stdout).not.toContain('main-uar');
-  });
-
-  it.each(['UAR', 'old', 'main', ' '])('giá trị lạ %j ⇒ dừng mã 64, không khởi động gì', (v) => {
+  it.each(['cu', 'UAR', 'old', 'main', ' '])('giá trị lạ %j ⇒ dừng mã 64, không khởi động gì', (v) => {
     const r = chay(v);
     expect(r.status).toBe(64);
     expect(r.stdout).not.toContain('NODE_GIA');
-    expect(r.stderr).toContain("'uar'");
-    expect(r.stderr).toContain("'cu'");
+    expect(r.stderr).toContain('không còn hỗ trợ');
   });
 });
 
-describe('B6-2 — cấu hình quanh tệp khởi động', () => {
+describe('B6-4 — cấu hình quanh tệp khởi động', () => {
   it('docker-compose.yml chuyển KETOAN_RUNTIME vào dịch vụ api, mặc định uar', () => {
     const compose = readFileSync(path.join(ROOT, 'docker-compose.yml'), 'utf8').replace(/\r\n/g, '\n');
     const api = compose.slice(compose.indexOf('\n  api:\n'), compose.indexOf('\n  web:\n'));
     expect(api).toContain('KETOAN_RUNTIME: ${KETOAN_RUNTIME:-uar}');
   });
 
-  it('npm start / npm run dev chạy UAR; start:cu / dev:cu là đường lùi về runtime cũ', () => {
-    const { scripts } = JSON.parse(readFileSync(path.join(ROOT, 'apps/api/package.json'), 'utf8')) as { scripts: Record<string, string> };
+  it('npm start / npm run dev chạy main-uar; không còn đường cũ', () => {
+    const { scripts, main } = JSON.parse(readFileSync(path.join(ROOT, 'apps/api/package.json'), 'utf8')) as { scripts: Record<string, string>; main: string };
     expect(scripts.start).toBe('node dist/main-uar.js');
     expect(scripts.dev).toContain('src/main-uar.ts');
-    expect(scripts['start:cu']).toBe('node dist/main.js');
-    expect(scripts['dev:cu']).toContain('src/main.ts');
-  });
-
-  it('hai tệp khởi động đều thuộc bản dựng (đường lùi còn dùng được)', () => {
-    for (const f of ['main.ts', 'main-uar.ts']) expect(existsSync(path.join(ROOT, 'apps/api/src', f)), f).toBe(true);
-    const build = JSON.parse(readFileSync(path.join(ROOT, 'apps/api/tsconfig.build.json'), 'utf8')) as { exclude?: string[] };
-    for (const x of build.exclude ?? []) expect(x).not.toMatch(/main(-uar)?\.ts$/);
+    expect(main).toBe('dist/main-uar.js');
+    expect(Object.keys(scripts).filter((k) => k.endsWith(':cu'))).toEqual([]);
+    expect(existsSync(path.join(ROOT, 'apps/api/src/main.ts'))).toBe(false);
   });
 });

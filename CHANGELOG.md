@@ -12,6 +12,15 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-13 01:32 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-4: gỡ runtime cũ -->
+### Đổi
+- **Máy chủ chỉ còn một đường chạy: Universal App Runner** (`dist/main-uar.js`). Đã gỡ `main.ts`, `npm run start:cu` / `dev:cu` và đường lùi `KETOAN_RUNTIME=cu`.
+- `/api/v1/system/health` và `/health/ready` do lõi trả (`data.status`, `data.state`); thông tin bản cài (chế độ sổ, nhãn môi trường, phiên bản) đọc ở `GET /api/v1/system/info`.
+
+### Nâng cấp cần làm
+- Nếu `.env` có `KETOAN_RUNTIME=cu`: bỏ dòng đó, nếu không container API dừng và báo lý do. Cần lùi thì cài lại bản phát hành trước và khôi phục bản sao lưu.
+- Giám sát nào đọc `bookMode` / `envLabel` từ route health: chuyển sang `GET /api/v1/system/info`.
+
 ### Lệnh `bizcity` là CLI của lõi; lệnh kế toán cắm vào (PHASE-046 · S046-7) <!-- [2026-12-13 01:19 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7 -->
 
 - **Đổi:** `bizcity module new | check | list`, `bizcity migrate`, `bizcity doctor` của open-ketoan chuyển thành `bizcity ketoan …`; lệnh kế toán khác giữ nguyên tên. Lệnh không có `ketoan` nay là lệnh của lõi.

@@ -14,18 +14,13 @@
  *   1. Tạo thư mục src/modules/<ten>/ với <ten>.schemas.ts, .repository.ts, .service.ts, .routes.ts
  *   2. Khai routes vào lõi hoặc phân hệ tương ứng ở src/phan-he/.
  */
-import Fastify, { type FastifyInstance } from 'fastify';
-import { loggerOptions } from '@bizcity/platform/core/logger';
+import type { FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
-import { jsonSchemaTransform, serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
+import { jsonSchemaTransform } from 'fastify-type-provider-zod';
 import { env } from './config/env.js';
 import { db } from './db/client.js';
-import { authPlugin } from './core/auth.js';
-import { registerErrorHandler } from './core/http.js';
-import { registerObservability } from './core/observability.js';
-import { randomUUID } from 'node:crypto';
 import { selectEnabled } from './core/addins.js';
 import { BUILTIN_ADDINS, ADDIN_MANIFESTS } from './addins/index.js';
 
@@ -56,10 +51,7 @@ import { discoverSdkModules, importSdkModule, sdkModuleSettings } from './core/s
 import { registerModuleSettings } from '@bizcity/platform/core/settings';
 import { registerHooks } from '@bizcity/platform/core/hooks';
 import { mountActions } from '@bizcity/platform/core/actions';
-// [2026-12-09 07:49 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — Bàn soi (open-silk ADR-0006): action ĐỌC core.inspect.* của lõi
-import { INSPECTOR_ACTIONS } from '@bizcity/platform/inspect/actions';
 import { catalogNotifySubscriber, emitCatalogChanged, isCatalogWrite } from './modules/catalog/catalog-notify.js';
-import { registerRequestContext } from './core/request-context.js';
 import { collectOutboxMetrics, registerSubscribers, retentionSubscriber } from './core/events.js';
 import { diagnosticsNightlySubscriber, registerCloseConditions, registerDiagnostics } from './modules/system/diagnostics.js';
 // [2026-11-06 09:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-30b: bản niêm phong bằng chứng (ADR-0030) — tác vụ evidence.seal + chẩn đoán EVIDENCE_SEAL_*
@@ -81,44 +73,21 @@ import { dangKyManHinhModule } from './modules/access/man-hinh-module.js'; // [2
 
 
 
-// [2026-11-02 09:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W1: modulesDir — thư mục module SDK (test dựng module mẫu ở thư mục tạm)
+// [2026-12-13 01:19 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-4: một đường chạy (Universal App Runner). buildApp() chỉ còn là lối dựng app cho bộ test.
+/** App đã start trên cổng ngẫu nhiên, không chạy vòng sự kiện (test tự gọi dispatchOnce). Chạy thật: main-uar.ts. */
 export async function buildApp(opts: { modulesDir?: string } = {}): Promise<FastifyInstance> {
-  const app = Fastify({
-    // [2026-11-21 03:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B1 (S038-3): stdout như cũ + dòng ≥ LOG_FILE_LEVEL chép vào logs/api-loi.log; service / version / commit trong mọi dòng
-    logger: loggerOptions({ service: 'api', level: env.LOG_LEVEL, silent: env.NODE_ENV === 'test', dir: env.LOG_DIR, fileLevel: env.LOG_FILE_LEVEL }),
-    // Mã yêu cầu (OBSERVABILITY §1): nhận X-Request-Id hợp lệ của bên gọi, không thì tự sinh. Log ghi một dòng/yêu cầu ở onResponse.
-    genReqId: (raw) => {
-      const h = raw.headers['x-request-id'];
-      const v = Array.isArray(h) ? h[0] : h;
-      return v && /^[A-Za-z0-9._:-]{8,128}$/.test(v) ? v : `req-${randomUUID().slice(0, 13)}`;
-    },
-    disableRequestLogging: true,
-    bodyLimit: 20 * 1024 * 1024,
-  });
-
-  app.setValidatorCompiler(validatorCompiler);
-  app.setSerializerCompiler(serializerCompiler);
-  registerErrorHandler(app);
-  registerRequestContext(app);
-  registerObservability(app);
-
-  await assembleApp(app, opts);
-  return app;
+  const { createKetoanServer } = await import('./main-uar.js');
+  const handle = await createKetoanServer({ ...opts, logger: false, profile: 'dev', events: false });
+  await handle.start({ port: 0, host: '127.0.0.1' });
+  return handle.app as unknown as FastifyInstance;
 }
 
-/**
- * Tuỳ chọn của `assembleApp`. `withAuth: false` khi bên gọi đã gắn `authPlugin` (Universal App Runner tự gắn ở bước lắp lõi).
- * `coreHealth: true` khi lõi đã gắn hai route health / ready; kiểm L1 kế toán khi đó đi vào `readinessChecks` của lõi
- * qua `ketoanReadinessL1()` (modules/system/system.routes.ts).
- */
-// [2026-12-06 10:07 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3b phần 1: coreHealth — lõi đã gắn /api/v1/system/health và /health/ready thì app không gắn lại (trùng route)
-export interface AssembleAppOptions { modulesDir?: string; withAuth?: boolean; coreHealth?: boolean }
+export interface AssembleAppOptions { modulesDir?: string }
 
 // [2026-12-06 12:09 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3a (S045-11): phần nghiệp vụ của buildApp tách thành assembleApp, dùng chung cho đường cũ (buildApp) và đường UAR (createServer({ extend })); đường cũ giữ nguyên thứ tự đăng ký
 /**
- * Lắp phần của open-ketoan lên một Fastify đã có zod, ngữ cảnh yêu cầu, bộ xử lý lỗi, quan sát: CORS, OpenAPI, xác thực
- * (tuỳ `withAuth`), quyền chi nhánh, subscriber, cổng, chẩn đoán, route phân hệ, add-in, module SDK. Không tạo Fastify,
- * không mở cổng, không migrate.
+ * Lắp phần của open-ketoan lên app do lõi dựng (đã có zod, ngữ cảnh yêu cầu, xử lý lỗi, quan sát, xác thực, health): CORS, OpenAPI,
+ * quyền chi nhánh, subscriber, cổng, chẩn đoán, route phân hệ, add-in, module SDK. Không tạo Fastify, không mở cổng, không migrate.
  */
 export async function assembleApp(app: FastifyInstance, opts: AssembleAppOptions = {}): Promise<FastifyInstance> {
   await app.register(cors, {
@@ -146,9 +115,6 @@ export async function assembleApp(app: FastifyInstance, opts: AssembleAppOptions
   });
   await app.register(swaggerUi, { routePrefix: '/api/docs' });
 
-  // [2026-12-06 10:07 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3b phần 1: cờ đọc ở systemRoutes (decorator theo từng Fastify, không biến toàn tiến trình — hai đường chạy được trong cùng một test)
-  if (opts.coreHealth) app.decorate('ketoanCoreHealth', true);
-  if (opts.withAuth !== false) await app.register(authPlugin);
   await app.register(quyenChiNhanh); // [2026-11-13 06:30 PM kiennt] PHAN-QUYEN — bản thử: quyền theo chi nhánh (móc kiểm toàn app) (đóng góp)
 
   // Sự kiện miền (core/events.ts): subscriber của Platform. Vòng dispatcher + đồng hồ chạy ở main.ts, không chạy trong test.
@@ -233,9 +199,6 @@ export async function assembleApp(app: FastifyInstance, opts: AssembleAppOptions
   const owners = new Map<Routes, string[]>();
   for (const m of loaded) for (const r of m.routes) if (!CORE_ROUTES.includes(r)) owners.set(r, [...(owners.get(r) ?? []), m.key]);
   for (const routes of CORE_ROUTES) await app.register(routes);
-  // [2026-12-09 07:49 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — gắn action ĐỌC của Bàn soi trên đường cũ (buildApp). Đường UAR (withAuth:false) do createServer của lõi gắn sẵn — không gắn lại
-  //   (trùng route). Action ghi core.inspect.sample không gắn, giống lõi (AT-26). Bàn soi tắt ⇒ route vẫn 200 + enabled:false. docs/core/07-ban-soi.md bước 2.
-  if (opts.withAuth !== false) mountActions(app, INSPECTOR_ACTIONS.filter((a) => a.effect === 'read'));
   for (const [routes, keys] of owners) {
     await app.register(async (scope) => {
       scope.addHook('preHandler', moduleGate(keys));
