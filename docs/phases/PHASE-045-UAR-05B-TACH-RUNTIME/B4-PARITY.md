@@ -176,3 +176,32 @@ So với lần 3 (beta.16): `ban-soi-loi` đạt cả hai đường ⇒ **L-205 
 **Nhận định G4 trên beta.19: CHƯA ĐẠT.** Lượt cả bộ là FAIL và được giữ nguyên là FAIL (không đổi thành PASS vì lượt chạy lại đạt). Lượt chạy lại chỉ cho biết nguyên nhân là máy thử, không thay được lượt cả bộ. dev đã ghim **beta.20** (#1431) ⇒ lượt cả bộ kế tiếp chạy trên beta.20, máy không có bộ test song song; G4 chỉ nhận định trên lượt đó.
 
 **Việc còn lại để G4 đạt (cập nhật):** (1) ~~L-205~~ xong ở beta.19; chạy lại B4a cả bộ trên beta.20, máy rảnh; (2) ~~`preset`, bộ so~~ xong; (3) ký Q045-2: chủ dự án 11/12 cho bỏ qua (G5, B5-DIEN-TAP §6) — G4 ghi theo cùng quyết định; (4) P12 mục 5–6 theo B6; (5) tệp gọi `buildApp()` trực tiếp (97 ở lượt này) — B6-3.
+
+<!-- b4a-lan6:start -->
+## 6. B4a lần 6 — chạy theo mẻ trên `dev` 6174fca1 (2026-12-12)
+<!-- [2026-12-13 12:02 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13: B4a chạy theo mẻ, chạy tiếp được; mục này sinh từ tệp kết quả, cập nhật sau mỗi mẻ -->
+
+Đường cũ: một lượt cả bộ (533 tệp) cộng mẻ chạy lại cho tệp mất vì tiến trình test chết. UAR: 55 tệp đạt đủ trong lượt cả bộ bị dừng (bằng chứng: dòng log từng tệp, số ca đạt khớp đường cũ), phần còn lại chạy theo mẻ 40 tệp trên CSDL mới.
+
+| Mẻ UAR | Tệp | Ca đạt | Ca đỏ | Đạt ở đường cũ mà không đạt ở UAR |
+|---|---|---|---|---|
+| uar-001 | 40 | 266 | 1 | 0 |
+| uar-002 | 40 | 246 | 0 | 0 |
+| uar-003 | 40 | 217 | 0 | 0 |
+| uar-004 | 40 | 242 | 1 | 1 |
+| uar-005 | 40 | 314 | 0 | 0 |
+| uar-006 | 40 | 214 | 0 | 0 |
+| uar-007 | 40 | 209 | 1 | 0 |
+| uar-008 | 40 | 216 | 0 | 0 |
+| uar-009 | 40 | 237 | 1 | 0 |
+| uar-010 | 40 | 315 | 0 | 0 |
+| uar-011 | 40 | 227 | 1 | 1 |
+| uar-012 | 38 | 232 | 0 | 0 |
+| uar-013 | 3 | 0 | 0 | 0 |
+
+**Tới giờ:** UAR đã có kết quả 530 / 533 tệp · hồi quy đang mở 2 · đỏ cả hai đường 3. Chưa kết luận G4 cho tới khi đủ tệp.
+
+Hồi quy đang mở (chờ chạy lại riêng tệp):
+- test/evidence-seal.test.ts › T030-SEAL — bản niêm phong của bằng chứng T030-SEAL-1 băm TypeScript hashVersion 1 trùng hash đã lưu (đơn vị test + tới 5 đơn vị khác)
+- test/so-chung-tu.test.ts › Ghi sổ chứng từ từ vai trò module (0167) mod_pos_rw ghi chứng từ của đơn vị khác phiên → lỗi 42501 (hàm và liên kết)
+<!-- b4a-lan6:end -->
