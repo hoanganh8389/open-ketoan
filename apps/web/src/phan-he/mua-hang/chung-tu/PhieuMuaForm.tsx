@@ -2122,7 +2122,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                           ['chieu', <>
                           {v.kind === 'exchange' && <td><select className="select input" value={l.dir ?? 'in'} onChange={(e) => setLine(l.lineKey, { dir: e.target.value as 'in' | 'out' })}><option value="out">Trả đi</option><option value="in">Nhận về</option></select></td>}
                           </>],
-                          ['z', coCotZ && <td className="center" title={phieuZ ? 'Phiếu Z — dòng không hoá đơn (cố định)' : l.z ? 'Dòng không hoá đơn — ghi xong tách sang phiếu Z' : 'Dòng có hoá đơn — tích để tách sang phiếu Z'}><input type="checkbox" disabled={readOnly || phieuZ} checked={phieuZ || Boolean(l.z)} onChange={(e) => setLine(l.lineKey, { z: e.target.checked || undefined })} /></td>],
+                          ['z', coCotZ && <td className="center" title={phieuZ ? 'Phiếu Z — dòng không hoá đơn (cố định)' : l.z ? 'Dòng không hoá đơn — ghi xong tách sang phiếu Z' : 'Dòng có hoá đơn — tích để tách sang phiếu Z'}><input type="checkbox" title={phieuZ ? "Phiếu Z — dòng không hoá đơn (cố định)" : readOnly ? "Đang xem — bấm Sửa để đổi" : "Tích = dòng không hoá đơn"} disabled={readOnly || phieuZ} checked={phieuZ || Boolean(l.z)} onChange={(e) => setLine(l.lineKey, { z: e.target.checked || undefined })} /></td>],
                           ['loai', <>
                           {co('loai') && <td style={{ width: 150 }}>{(() => {
                             const info = skuInfo(l.sku);
