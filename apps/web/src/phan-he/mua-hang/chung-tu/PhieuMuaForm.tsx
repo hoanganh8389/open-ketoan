@@ -2127,7 +2127,12 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                           {co('loai') && <td style={{ width: 150 }}>{(() => {
                             const info = skuInfo(l.sku);
                             const tag = l.sku && info.label && info.kind !== 'normal' ? <span className={`badge badge-${info.tone}`} title={info.hint}>{info.label}</span> : null;
-                            if (l.lineType === 'buy') return tag ?? <span className="muted" style={{ fontSize: 12 }}>Hàng mua</span>;
+                            // [2026-12-12 Nguyễn Văn Thủy] MH — hàng mua mà đơn giá 0 (thành tiền 0) là vô lý: nút đổi nhanh sang Hàng tặng ngay ở cột (đóng góp)
+                            const gia0Dong = !readOnly && v.kind === 'receipt' && l.lineType === 'buy' && Boolean(l.sku) && !(l.price > 0) && !giaKhai0(l);
+                            if (l.lineType === 'buy') return <div>{tag ?? <span className="muted" style={{ fontSize: 12 }}>Hàng mua</span>}
+                              {gia0Dong && <div><button type="button" className="btn btn-xs" style={{ color: 'var(--ok, #15803d)' }} title="Dòng chưa có đơn giá (thành tiền 0) — bấm để chuyển thành hàng tặng. Hàng mua thật thì nhập đơn giá"
+                                onClick={() => setLine(l.lineKey, { price: 0, lineType: autoLineType(l.sku, 0, { contractCode: v.contractCode || undefined, policies: data.policies, date: v.docDate, partnerCode: v.partnerCode, branchCode: v.branchCode }) })}>→ Hàng tặng</button></div>}
+                            </div>;
                             return <div>
                               <span className="badge badge-ok" title="Đơn giá 0 = hàng tặng">Hàng tặng</span> {tag}
                               <label className="mh-share" title="Tích: giá trị hàng tặng chia vào giá vốn hàng mua cùng mã (hàng chia giá). Bỏ tích: quà cho người tiêu dùng, ghi 0 đồng, vào sổ quà"><input type="checkbox" checked={l.lineType === 'gift_seller'} disabled={info.kind === 'promo' || info.kind === 'gift'} onChange={(e) => setLine(l.lineKey, { lineType: e.target.checked ? 'gift_seller' : 'gift_consumer' })} /> chia vào giá vốn</label>
