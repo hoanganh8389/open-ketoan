@@ -167,36 +167,6 @@
           "message": "bảng nền tax_codes: 4 cột thiếu COMMENT ON COLUMN"
         },
         {
-          "fp": "SC-DATA-3|db/migrations/0003_goc_cau_hinh_dinh_khoan.sql|columns:closing_rules",
-          "file": "db/migrations/0003_goc_cau_hinh_dinh_khoan.sql",
-          "message": "bảng nền closing_rules: 6 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0003_goc_cau_hinh_dinh_khoan.sql|columns:posting_defaults",
-          "file": "db/migrations/0003_goc_cau_hinh_dinh_khoan.sql",
-          "message": "bảng nền posting_defaults: 2 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0003_goc_cau_hinh_dinh_khoan.sql|columns:posting_reasons",
-          "file": "db/migrations/0003_goc_cau_hinh_dinh_khoan.sql",
-          "message": "bảng nền posting_reasons: 7 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0003_goc_cau_hinh_dinh_khoan.sql|columns:product_posting_groups",
-          "file": "db/migrations/0003_goc_cau_hinh_dinh_khoan.sql",
-          "message": "bảng nền product_posting_groups: 8 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:accounting_event_versions",
-          "file": "db/migrations/0005_goc_chung_tu.sql",
-          "message": "bảng nền accounting_event_versions: 4 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:accounting_events",
-          "file": "db/migrations/0005_goc_chung_tu.sql",
-          "message": "bảng nền accounting_events: 16 cột thiếu COMMENT ON COLUMN"
-        },
-        {
           "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:document_signatures",
           "file": "db/migrations/0005_goc_chung_tu.sql",
           "message": "bảng nền document_signatures: 5 cột thiếu COMMENT ON COLUMN"
@@ -205,11 +175,6 @@
           "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:payment_requests",
           "file": "db/migrations/0005_goc_chung_tu.sql",
           "message": "bảng nền payment_requests: 23 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:posting_log",
-          "file": "db/migrations/0005_goc_chung_tu.sql",
-          "message": "bảng nền posting_log: 10 cột thiếu COMMENT ON COLUMN"
         },
         {
           "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:reference_documents",
