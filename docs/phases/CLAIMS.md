@@ -181,7 +181,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| G4-RUNTIME — test phần runtime của cổng G4 (webhook, khởi động, nhiều site) <!-- [2026-12-13 01:10 AM Johnny Chu - Chu Hoàng Anh] G4-RUNTIME — giữ chỗ (chủ dự án 13/12) --> | — | `apps/api/test/uar-g4-webhook.test.ts`; `apps/api/test/uar-g4-khoi-dong.test.ts`; `apps/api/test/uar-g4-site.test.ts` | hoanganh8389 (phiên Claude, b4a) | `test/s045-13-g4-runtime` | đang làm | 2026-12-13 |
+| G4-RUNTIME — test phần runtime của cổng G4 (webhook, khởi động, nhiều site) <!-- [2026-12-13 01:10 AM Johnny Chu - Chu Hoàng Anh] G4-RUNTIME — giữ chỗ (chủ dự án 13/12) --> | — | `apps/api/test/uar-g4-webhook.test.ts`; `apps/api/test/uar-g4-khoi-dong.test.ts`; `apps/api/test/uar-g4-site.test.ts` | hoanganh8389 (phiên Claude, b4a) | `feat/g4-runtime-tests` | đang làm | 2026-12-13 |
 <!-- [2026-12-13 01:07 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-17 trả chỗ: xoá gói chuyển tiếp ui-kit đã vào main (https://github.com/hoanganh8389/open-ketoan/pull/1553) -->
 <!-- [2026-12-12 10:36 PM Johnny Chu - Chu Hoàng Anh] DATA-3-CORE — trả chỗ: migration 0241 đã vào dev (1c99dfb7); lên main theo đợt dev → main; SC-DATA-3 83 → 57 (#807) -->
 <!-- [2026-12-12 10:27 PM Johnny Chu - Chu Hoàng Anh] DATA-3-DANH-MUC — trả chỗ: migration 0240 đẩy thẳng vào dev (67410c19, chủ cho phép) vì 0239 mới có trên dev; lên main theo đợt dev → main; SC-DATA-3 99 → 83 (#807) -->
