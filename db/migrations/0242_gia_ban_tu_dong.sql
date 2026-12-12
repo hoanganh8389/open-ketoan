@@ -1,4 +1,4 @@
--- [2026-12-13 Nguyễn Văn Thủy] đổi số 0240 → 0242 khi gộp dev (dev có 0240_chu_thich_cot_danh_muc, 0241); chưa phát hành nên không cần RENAMED.
+-- [2026-12-13 10:00 AM Nguyễn Văn Thủy] GIABAN — đổi số 0240 → 0242 khi gộp dev (dev có 0240_chu_thich_cot_danh_muc, 0241); chưa phát hành nên không cần RENAMED.
 -- [2026-12-12 11:00 PM Nguyễn Văn Thủy] GIABAN — GIÁ BÁN TỰ ĐỘNG THEO TỶ LỆ LÃI (yêu cầu tester 12/12):
 --   1. products.sale_markup_pct: tỷ lệ lãi yêu cầu (%) khai ngay trên mặt hàng (DM10). Trống = lấy % của nhóm → nhãn → ngành (0234).
 --   2. price_lists.is_auto: một bảng giá "tự động" mỗi đơn vị — phần mềm tự ghi giá = giá vốn bình quân × tỷ lệ quy đổi ĐVT × (1 + % lãi)
