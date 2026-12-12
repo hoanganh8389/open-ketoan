@@ -150,7 +150,8 @@ describe('Sổ cái chỉ được thêm (trigger)', () => {
   });
 
   it('sự việc kế toán không xoá được, không đổi doc_key, không lùi phiên bản; bản cất phiên bản cũ chỉ thêm', async () => {
-    const ev = await db.selectFrom('accounting_events').select(['id', 'version']).where('tenant_id', '=', tenantId).executeTakeFirstOrThrow();
+    // [2026-12-12 06:02 PM Johnny Chu - Chu Hoàng Anh] TEST-DB-RULES-EV — chọn đúng chứng từ chỉ có bản 1: chọn không thứ tự có thể trúng HD0412 (đã có bản cất) làm câu UPDATE 0 dòng bên dưới bị trigger chặn
+    const ev = await db.selectFrom('accounting_events').select(['id', 'version']).where('tenant_id', '=', tenantId).where('doc_key', '=', 'pos:CN01:HD0001').executeTakeFirstOrThrow();
     const deny = /không được xoá|chỉ được thêm/;
     await expect(sql`DELETE FROM accounting_events WHERE id = ${ev.id}`.execute(db)).rejects.toThrow(deny);
     await expect(sql`UPDATE accounting_events SET doc_key = doc_key || ':x' WHERE id = ${ev.id}`.execute(db)).rejects.toThrow(deny);
