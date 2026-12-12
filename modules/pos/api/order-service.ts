@@ -4,7 +4,7 @@
  */
 import { Errors, sql, type ActionContext } from '@bizcity/module-sdk';
 import { computeOrder, couponCodes, lineWarehouse, nhanVienLap, saleDocKey, toOrderSnapshot, toSaleDocument, type LineWarehouses, type OrderProblem } from './domain/order.js';
-import type { OrderDraft } from './domain/schema.js';
+import { customerInvoiceInfoOf, type OrderDraft } from './domain/schema.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027: số bill theo dạng của cửa hàng (shop / HD) (đóng góp)
 import { issueCodes, wasIssued } from './codes.js';
 import { schemeOf } from './domain/codes.js';
@@ -50,7 +50,8 @@ import { checkLinesOfDraft, giftCheckAlerts } from './domain/gift-check-pos.js';
 import { vnClock } from './domain/offline-review.js';
 import { LEDGER } from '@ketoan/ledger-port';
 import { submitShipCollect } from './ship-collect.js';
-import { insertHold } from './einvoice-holds.js';
+import { draftBuyer, insertHold } from './einvoice-holds.js';
+import { isPlaceholderBuyerName } from './domain/invoice-buyer.js';
 import { checkOnlineOpen, closeOnline } from './online-orders.js';
 
 export const EINVOICE_NONE = { required: false, lines: [] as unknown[], warnings: [] as string[] };
@@ -434,7 +435,11 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
       if (alerts.length) await recordAlerts(tx, ctx.tenant.id, alerts);
       // NT-BH-110: hàng chờ phát hành giữ chứng từ bán đã nộp (gốc để kế toán sửa — sổ không trả lại nội dung chứng từ).
       if (featureInvoiceHold) {
-        await insertHold(tx, ctx.tenant.id, { orderId: draft.id, branchCode: branch.code, code, businessDate: draft.businessDate, doc, total: computed.total, paid: computed.total - computed.debt, exchange: Boolean(opts.exchange) });
+        await insertHold(tx, ctx.tenant.id, {
+          orderId: draft.id, branchCode: branch.code, code, businessDate: draft.businessDate, doc, total: computed.total, paid: computed.total - computed.debt, exchange: Boolean(opts.exchange),
+          // NT-BH-118: người mua nháp = khách của đơn (tên, SĐT, thông tin hoá đơn ô khách) đè bằng ô hoá đơn nháp thu ngân ghi — không kiểm bắt buộc.
+          buyer: draftBuyer(computed.customer && !isPlaceholderBuyerName(computed.customer.name) ? { name: computed.customer.name, phone: computed.customer.phone } : null, customerInvoiceInfoOf(draft.customer), draft.einvoiceDraft),
+        });
       }
       // Voucher TGS / hãng (NT-BH-026): mã đang dùng duy nhất (chỉ mục voucher_uses_live) — cùng giao dịch với đơn, còn giữ khoá theo mã.
       for (const v of computed.voucherUses) {
