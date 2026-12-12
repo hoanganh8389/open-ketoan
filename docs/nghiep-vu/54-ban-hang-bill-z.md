@@ -14,11 +14,11 @@ Tài liệu dành cho đội làm máy bán POS (WordPress multisite). Phía ph�
 
 ## 2. Quy tắc bắt buộc
 
-1. **Bill Z chỉ có quà tặng.** Mọi dòng trong bill Z đều là quà **0đ**. Không có dòng thu tiền nào trong bill Z.
+1. **Bill Z chỉ có quà tặng** (mặc định). Mọi dòng trong bill Z đều là quà **0đ**. Bên nào cần dòng thu tiền không hoá đơn thì đổi cài đặt BH17 "Bill Z nhận" sang **Cả dòng có tiền** (mục 8).
 2. **Bill Z luôn đi kèm bill chính có hàng mua.** Đơn phải có ít nhất **1 dòng hàng khách mua (có tiền)** ở bill chính. Đơn chỉ có quà Z thì **không cho thanh toán**.
 3. Một mặt hàng **không cần mã riêng** cho Z. Cùng một mã có thể nằm ở bill chính (hàng bán) và ở bill Z (quà).
 4. Đơn mất mạng gửi bù: hàng đã giao nên ERP vẫn nhận, chỉ ghi lại để rà soát.
-5. Toàn hệ thống: **chứng từ Z (không hoá đơn) chỉ dùng cho quà tặng**.
+5. Toàn hệ thống: chứng từ Z (không hoá đơn) mặc định chỉ dùng cho quà tặng; mở rộng theo cài đặt ở mục 8.
 
 ## 3. Hai trường hợp sinh bill Z
 
@@ -77,3 +77,23 @@ Mỗi dòng quà đi bill Z gắn thêm cờ:
 1. Chỗ khai ô "Tách bill Z" của chương trình ở WordPress, và cách máy bán đọc cờ này.
 2. Nút "Tặng quà Z" đặt ở dòng hàng hay ở thanh công cụ giỏ.
 3. Chuyển dòng 0đ sang bill Z sau khi đã bán (`/orders/:id/lines/:lineId/move-to-z`, đã có): giữ như cũ.
+
+## 8. Cột Z trên dòng chứng từ (12/12/2026)
+
+Áp chung cho **phiếu mua (nhập), phiếu chuyển kho, phiếu bán BH10**:
+
+- Mỗi dòng có ô **Z**. Tích = dòng **không xuất hoá đơn**; không tích = dòng có hoá đơn. Ô Z ở tiêu đề tích / bỏ cả phiếu.
+- Phiếu đã là loại không hoá đơn (số đuôi Z, ô Hoá đơn "Z", chuyển kho Z) thì không có cột Z — cả phiếu đã là Z.
+- **Ghi** (kể cả nháp) xong phần mềm hỏi **Tách bill Z?** → dòng tích Z sang phiếu mới **số = số phiếu chính + "Z"**, cùng đối tượng (NCC / khách / kho nhận), cùng ngày, nối phiếu chính ở sổ chứng từ. Mọi dòng đều Z → chính phiếu đổi số thành số + "Z".
+- Chưa tách thì **không duyệt** được (nhắc Tách bill Z). Bấm Duyệt khi còn dòng Z → hỏi tách rồi duyệt cả hai.
+- **Tồn trên dòng theo loại**: dòng Z xem tồn **không hoá đơn** của mã, dòng thường xem tồn **có hoá đơn**. Kiểm xuất quá tồn cũng theo loại (KHO11 cùng cách tính).
+- Phiếu bán: tiền khách trả giữ ở phiếu chính tới đủ tổng, phần dư sang bill Z.
+
+**Cài đặt bán hàng BH17 → khối "Bill Z (không xuất hoá đơn)" → Bill Z nhận** (khoá `bizcity.pos.bill_z_mode`, áp máy bán + BH10):
+
+| Chọn | Nghĩa |
+|---|---|
+| **Chỉ quà 0đ** (mặc định) | bill Z chỉ có quà 0đ; dòng thu tiền tích Z bị từ chối |
+| **Cả dòng có tiền** | dòng Z thu tiền được (không lên hoá đơn), tách bill số + "Z" cùng khách |
+
+Kịch bản test: `apps/api/test/tach-z.test.ts` (mua M1–M6, chuyển kho K1–K7), `apps/api/test/tach-z-ban.test.ts` (bán B1–B9).

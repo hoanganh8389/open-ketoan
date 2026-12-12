@@ -77,10 +77,12 @@ describe('25 tình huống mua hàng trên sổ thật', () => {
     expect(led).toMatch(/1561/); expect(led).toMatch(/1331/); expect(led).toMatch(/331/);
   });
 
-  it('TH2 — CK 2.000.000 trên tổng đơn: 48.860.000; quà 5 thùng không HĐ → chứng từ riêng, Có 711 theo giá trị hợp lý', async () => {
+  // [2026-12-12 11:00 AM Nguyễn Văn Thủy] RA25 — luồng mới: quà không hoá đơn = Mua hàng ô Hoá đơn Z; đổi hàng = Trả lại + Mua hàng (đóng góp)
+  it('TH2 — CK 2.000.000 trên tổng đơn: 48.860.000; quà 5 thùng không HĐ → phiếu Mua hàng ô Hoá đơn Z (số đuôi Z), Có 711 theo giá trị hợp lý', async () => {
     expect(byNote('TH2 — CK').totals.total).toBe(48860000);
     const g = byNote('TH2 — quà');
-    expect(g).toMatchObject({ kind: 'gift_in', status: 'approved' });
+    expect(g).toMatchObject({ kind: 'receipt', status: 'approved' });
+    expect(g.docNo).toMatch(/Z$/);
     const led = await ledgerText(g.links[0]!.eventId);
     expect(led).toMatch(/711/); expect(led).toMatch(/2400000/);
   });
@@ -236,17 +238,19 @@ describe('25 tình huống mua hàng trên sổ thật', () => {
     expect(due.buckets.map((b: { label: string }) => b.label)).toEqual(['Chưa đến hạn', 'Đến hạn', 'Quá hạn 1–7 ngày', 'Quá hạn 8–15 ngày', 'Quá hạn 16–30 ngày', 'Quá hạn > 30 ngày']);
   });
 
-  it('TH20 — quà NCC tặng 100, TGS tự mua 50 có VAT + 30 không VAT; xuất vượt tồn bị chặn; ngân sách quà theo chương trình', async () => {
+  it('TH20 — quà NCC tặng 100, TGS tự mua 50 có VAT + 30 không VAT (Z); tồn có hoá đơn / tồn Z cộng theo chứng từ; ngân sách quà theo chương trình', async () => {
     const g = (await call(t, 'GET', '/api/v1/purchase/gifts')).body.data;
     const q = (f: (r: { source: string; hasVat: boolean }) => boolean) => g.rows.filter(f).reduce((s: number, r: { inQty: number }) => s + r.inQty, 0);
     expect([q((r) => r.source === 'ncc_program'), q((r) => r.source === 'self_buy' && r.hasVat), q((r) => r.source === 'self_buy' && !r.hasVat)]).toEqual([100, 50, 30]);
-    const over = await save({ kind: 'gift_out', docDate: '2026-10-23', branchCode: 'CN-PT', partnerCode: 'NCC-ANLENE', priceIncludesVat: false, lines: [{ lineKey: 'x', sku: 'QT-BINH-01Z', name: 'Bình', unit: 'Cái', qty: 50, price: 0, taxCode: 'KKKN', lineType: 'gift_consumer', program: 'ANL-T10-BINH' }] });
-    const r = await call(t, 'POST', `/api/v1/purchase/documents/${over.id}/approve`);
-    expect(r.status).toBe(409); expect(r.body.error.message).toMatch(/chỉ còn 35/);
+    // Quà là hàng thường: tồn không hoá đơn = cộng dòng sổ kho của chứng từ Z (không cần chứng từ xuất quà riêng; đưa đi bằng chuyển kho / chuyển kho Z)
+    const ton = (await call(t, 'GET', '/api/v1/kho/ton-theo-hoa-don?branchCodes=CN-ND&skus=QT-BO-TRIANZ&date=2026-10-31')).body.data as { tonCoHoaDon: number; tonZ: number }[];
+    expect([ton.reduce((s, x) => s + x.tonCoHoaDon, 0), ton.reduce((s, x) => s + x.tonZ, 0)]).toEqual([50, 30]);
+    const binh = (await call(t, 'GET', '/api/v1/kho/ton-theo-hoa-don?branchCodes=CN-PT&skus=QT-BINH-01Z&date=2026-10-31')).body.data as { tonZ: number }[];
+    expect(binh.reduce((s, x) => s + x.tonZ, 0)).toBe(100);
     expect((await call(t, 'POST', '/api/v1/purchase/policies', { code: 'NS-TRI-AN', kind: 'gift_budget', name: 'Ngân sách quà tri ân', rule: { program: 'TGS-TRI-AN', amount: 10000000 } })).status).toBe(201);
     const b = (await call(t, 'GET', '/api/v1/purchase/gifts')).body.data.budgets[0];
     expect(b).toMatchObject({ program: 'TGS-TRI-AN', amount: 10000000 });
-    expect(b.used).toBeGreaterThan(0);
+    expect(b.bought).toBeGreaterThan(0);
   });
 
   it('TH21 — cước 10 triệu phân bổ theo giá trị: 4,8 + 3,2 + 2 triệu; Anlene Gold 480.000 → 489.600/lon; phân bổ được cho nhiều phiếu nhập', async () => {
@@ -275,11 +279,10 @@ describe('25 tình huống mua hàng trên sổ thật', () => {
   });
 
   it('TH23 — đổi cùng mã (chênh 0), đổi khác mã khác giá trị (trả thêm 1.080.000), trả hàng gắn phiếu gốc; trả quá số đã nhận bị chặn', async () => {
-    const a = await approve(byNote('TH23.1').id);
-    expect(a.links.map((l) => l.role)).toEqual(['Hàng trả đi', 'Hàng nhận về']);
-    const b = await approve(byNote('TH23.3').id);
-    expect(b.totals.total).toBe(1080000);
-    expect(b.links.map((l) => l.role)).toContain('Trả chênh lệch');
+    const a1 = await approve(byNote('TH23.1a').id), a2 = await approve(byNote('TH23.1b').id);
+    expect(a1.totals.total).toBe(a2.totals.total); // đổi cùng mã: chênh 0
+    const b1 = await approve(byNote('TH23.3a').id), b2 = await approve(byNote('TH23.3b').id);
+    expect(b2.totals.total - b1.totals.total).toBe(1080000); // trả A 5.400.000, nhận B 6.480.000 → trả thêm 1.080.000
     expect(byNote('TH23.4').status).toBe('approved');
     const over = await save({ kind: 'return', docDate: '2026-10-23', branchCode: 'CN-NA', partnerCode: 'NCC-TRUNGHAU', refIds: [byNote('TH1 —').id], orderDiscount: { pct: 7 }, lines: [{ lineKey: 'r', sku: '110154036', name: 'V', unit: 'Lon', qty: 30, price: 431000, taxCode: 'V08', lineType: 'buy', lotNo: 'AV2607B', expDate: '2028-01-31' }] });
     const r = await call(t, 'POST', `/api/v1/purchase/documents/${over.id}/approve`);
@@ -359,7 +362,8 @@ describe('Quy trình liên kết: khai mã + giá của NCC → đơn đặt (du
 
   it('mọi phiếu nhập mua mẫu đều lập từ một đơn đặt (trừ phiếu nháp để thử VD8); đơn đặt không ghi sổ, không có hoá đơn', async () => {
     await reload();
-    const receipts = all().filter((d) => d.kind === 'receipt' && d.note && !d.note.startsWith('VD8')); // phiếu mẫu (phiếu do phép thử khác tạo không có ghi chú)
+    // nhập ngoài đơn có lý do (quà NCC tặng, hàng đổi của NCC) không qua đơn đặt
+    const receipts = all().filter((d) => d.kind === 'receipt' && d.note && !d.note.startsWith('VD8') && !(d as { outsideOrder?: { reason?: string } }).outsideOrder?.reason && (d as { invoicePlan?: { mode?: string } }).invoicePlan?.mode !== 'none'); // phiếu mẫu (phiếu do phép thử khác tạo không có ghi chú)
     expect(receipts.length).toBeGreaterThan(10);
     for (const r of receipts) {
       const ord = all().find((d) => d.kind === 'order' && (r.refIds ?? []).includes(d.id));

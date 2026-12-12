@@ -129,6 +129,8 @@ export const purchaseApi = {
   get: (id: string) => api.get<{ doc: StoredDoc; analysis: Analysis }>(`${P}/documents/${id}`),
   save: (d: PDoc) => (d.id && !d.id.startsWith('new-') ? api.put<StoredDoc>(`${P}/documents/${d.id}`, d) : api.post<StoredDoc>(`${P}/documents`, { ...d, id: undefined })),
   submit: (id: string) => api.post<StoredDoc>(`${P}/documents/${id}/submit`),
+  /** [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — tách dòng tích Z sang chứng từ Z (số + "Z"); main = null khi mọi dòng đều Z (đóng góp) */
+  splitZ: (id: string) => api.post<{ main: StoredDoc | null; z: StoredDoc }>(`${P}/documents/${id}/split-z`),
   approve: (id: string) => api.post<StoredDoc>(`${P}/documents/${id}/approve`),
   override: (id: string, reason: string) => api.post<StoredDoc>(`${P}/documents/${id}/override`, { reason }),
   /** Rà soát phiếu nhập ngoài đơn đã duyệt. */
@@ -183,7 +185,7 @@ export interface ContractRow {
   /** Loại hợp đồng (mã khoá ở Danh mục › Loại hợp đồng). */
   type: string;
   submittedBy: string; submittedAt: string | null; approvedBy: string; approvedAt: string | null; rejectReason: string; cancelReason: string;
-  signingUnit: string; owner: string; valueMode: 'estimate' | 'cap'; otherTerms: { title: string; content: string }[]; returnPct: number | null; returnDays: number | null; returnDateMin: number | null; returnDateMax: number | null;
+  signingUnit: string; owner: string; valueMode: 'estimate' | 'cap'; otherTerms: { title: string; content: string }[]; returnPct: number | null; returnDays: number | null; returnDateMin: number | null; returnDateMax: number | null; returnBrandPct: Record<string, number>; returnQtyPct: number | null;
   deposit: number | null; branchCreditMax: number | null; txLimit: number | null; autoRenew: boolean; renewNoticeDays: number | null; custom: Record<string, string>;
   /** [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — kế hoạch giá trị: '' chia đều theo tháng, 'month' tháng có sửa tay, 'quarter' theo quý; kỳ sửa tay (đóng góp) */
   planMode?: '' | 'month' | 'quarter'; planValues?: Record<string, number>;
@@ -197,7 +199,7 @@ export interface ContractRow {
 }
 export type ContractInput = Pick<ContractRow, 'type' | 'name' | 'partnerCode' | 'status' | 'branchCodes' | 'brandCodes' | 'skus' | 'note' | 'signerSeller' | 'signerBuyer' | 'deliveryPlace' | 'returnTerms' | 'liquidationNote'
   | 'signingUnit' | 'owner' | 'valueMode' | 'otherTerms' | 'autoRenew' | 'custom' | 'planMode' | 'planValues'> & {
-  returnPct?: number | null; returnDays?: number | null; returnDateMin?: number | null; returnDateMax?: number | null; deposit?: number | null; branchCreditMax?: number | null; txLimit?: number | null; renewNoticeDays?: number | null;
+  returnPct?: number | null; returnDays?: number | null; returnDateMin?: number | null; returnDateMax?: number | null; returnBrandPct?: Record<string, number>; returnQtyPct?: number | null; deposit?: number | null; branchCreditMax?: number | null; txLimit?: number | null; renewNoticeDays?: number | null;
   signedDate?: string | null; startDate?: string | null; endDate?: string | null; value?: number | null; paymentTermDays?: number | null; pricesIncludeVat?: boolean; vatRate?: number | null;
   freightBy: '' | 'seller' | 'buyer'; penaltyPct?: number | null; lateInterestPct?: number | null; liquidatedDate?: string | null;
   /** JSON nhận diện từ bản scan (tài liệu 32). */ aiScan?: { id: string; luc: string; ketQua: Record<string, unknown> } | null;

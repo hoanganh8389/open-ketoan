@@ -37,7 +37,7 @@ import { NgayInput } from '@/components/NgayInput';
 // [2026-11-14 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-015 bước 2: giá theo cửa hàng, cảnh báo tồn cho phiếu bán / trả (đóng góp)
 
 /** Giá theo cửa hàng + tồn sổ của module phieu-ban (GET /api/v1/m/phieu-ban/quote). */
-interface Quote { sku: string; unit: string; ratio: number; price: number | null; taxCode: string | null; stock: number }
+interface Quote { sku: string; unit: string; ratio: number; price: number | null; taxCode: string | null; stock: number; stockZ?: number }
 
 interface CatalogProduct { sku: string; name: string; unit: string; taxOutCode: string | null; taxInCode: string | null; units: { unit: string; ratio?: number; isDefault: boolean }[]; prices: { unit: string; price: number | null }[] }
 /** NT-BH-047: phân lô của chứng từ đã ghi sổ (GET /api/v1/lots/document) — chỉ xem. */
@@ -283,6 +283,12 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
 
   // NT-BH-046: phiếu trả — chọn phiếu gốc, dòng khoá theo dòng gốc, SL ≤ còn trả.
   const isRet = v.docType === 'sale_return';
+  // TACHZ: phiếu bán số đuôi Z đã là bill Z (mọi dòng không hoá đơn) — không cần cột Z.
+  const laBillZ = /Z$/.test(v.docNo ?? '');
+  // Cột Z có ở mọi phiếu bán; bill Z thì mọi dòng tích sẵn, khoá.
+  const coCotZ = isSale;
+  const laZ = (l: TradeLine) => laBillZ || Boolean(l.z);
+  const tonLoai = (l: TradeLine) => { const q = quotes[l.sku]; if (!q) return 0; const z = q.stockZ ?? 0; return laZ(l) ? z : q.stock - z; };
   const [chonGoc, setChonGoc] = useState<string | null>(null);
   const [gocText, setGocText] = useState(value.originalDocNo ?? '');
   const [retInfo, setRetInfo] = useState<Record<string, { qty: number; discount: number; returnable: number }>>({});
@@ -604,6 +610,12 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
             const money0 = (n: number) => money(n) || (n === 0 ? '' : String(n));
             const locked = (l: TradeLine) => ro || l.isGift || isRet;
             const cots: Cot[] = [
+              // [2026-12-12 Nguyễn Văn Thủy] TACHZ — cột Z: dòng không xuất hoá đơn, Ghi xong hỏi tách bill Z (đóng góp)
+              ...(coCotZ ? [{
+                k: 'z', w: 34, title: 'Tích = dòng không xuất hoá đơn: Ghi xong tách sang bill Z (số phiếu + "Z", cùng khách); dòng không tích là có hoá đơn',
+                th: <label title={laBillZ ? 'Bill Z — mọi dòng không hoá đơn' : 'Tích / bỏ tích cả phiếu'} style={{ display: 'block', textAlign: 'center' }}>Z{laBillZ ? <><br /><input type="checkbox" checked disabled title="Bill Z — mọi dòng không hoá đơn (cố định)" /></> : !ro && <><br /><input type="checkbox" checked={v.lines.length > 0 && v.lines.every((l) => l.z)} onChange={(e) => set({ lines: v.lines.map((l) => ({ ...l, z: e.target.checked || undefined })) })} /></>}</label>,
+                td: (l: TradeLine, i: number) => <input type="checkbox" style={{ display: 'block', margin: '0 auto' }} checked={laZ(l)} disabled={ro || laBillZ} title={laBillZ ? 'Bill Z — dòng không hoá đơn (cố định)' : l.z ? 'Dòng không hoá đơn — tách sang bill Z' : 'Dòng có hoá đơn'} onChange={(e) => setLine(i, { z: e.target.checked || undefined })} />,
+              }] : []),
               { k: 'stt', th: '#', w: 34, td: (_l, i) => <span style={{ display: 'block', textAlign: 'center' }}>{i + 1}</span> },
               { k: 'ma', th: 'Mã hàng', w: 120, td: (l, i) => (ro || isRet ? <span className="mono" title={l.originalLineKey ? 'Dòng lấy từ phiếu gốc' : undefined}>{l.sku}</span> : <ItemPicker value={l.sku} onChange={(c) => void pickItem(i, c)} hideName canAdd stockBranch={v.branchCode ?? ''} stockWarehouse={khoCodeOf(khoAll, v.branchCode, v.warehouseCode)} />) },
               { k: 'ten', th: 'Tên hàng', td: (l, i) => <input className="input" value={l.name} disabled={ro || isRet} title={isRet ? 'Theo phiếu gốc' : khoaTitle} onChange={(e) => setLine(i, { name: e.target.value })} /> },
@@ -626,8 +638,9 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
                   <NumInput value={l.qty} disabled={ro} title={khoaTitle} onChange={(n) => (isRet ? setRetQty(i, l, n ?? 0) : setLine(i, { qty: n ?? 0 }))} />
                   {!ro && isRet && l.originalLineKey && retInfo[l.originalLineKey] && <div className="muted" style={{ fontSize: 11 }} title="SL bán − đã trả ở các phiếu trả đã duyệt">còn trả {retInfo[l.originalLineKey]!.returnable.toLocaleString('vi-VN')}</div>}
                   {/* Bán vượt tồn theo sổ của kho đã chọn: chỉ cảnh báo (máy bán cũng không chặn). */}
-                  {!ro && v.docType === 'sale' && quotes[l.sku] && l.qty * (quotes[l.sku]!.ratio || 1) > quotes[l.sku]!.stock && (
-                    <div className="muted" style={{ color: 'var(--warn, #b45309)', fontSize: 11 }} title="Tồn theo sổ kế toán của kho đã chọn (ĐVT nhỏ nhất)">tồn sổ còn {quotes[l.sku]!.stock.toLocaleString('vi-VN')}</div>
+                  {/* TACHZ: dòng Z so tồn không hoá đơn, dòng thường so tồn có hoá đơn. */}
+                  {!ro && v.docType === 'sale' && quotes[l.sku] && l.qty * (quotes[l.sku]!.ratio || 1) > tonLoai(l) && (
+                    <div className="muted" style={{ color: 'var(--warn, #b45309)', fontSize: 11 }} title={laZ(l) ? 'Tồn không hoá đơn (Z) của kho đã chọn (ĐVT nhỏ nhất)' : 'Tồn có hoá đơn của kho đã chọn (ĐVT nhỏ nhất)'}>tồn còn {tonLoai(l).toLocaleString('vi-VN')}</div>
                   )}
                 </>),
               },

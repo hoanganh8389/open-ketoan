@@ -118,7 +118,15 @@ export function ChuyenKhoPage() {
   const after = (_d: CkDoc) => { void refresh(); void qc.invalidateQueries({ queryKey: ['kho-transfer-stock'] }); };
 
   const save = useMutation({
-    mutationFn: ({ d }: { d: CkInput; close: boolean }) => (editing?.id ? ckApi.update(editing.id, d) : ckApi.create(d)),
+    // [2026-12-12 03:30 PM Nguyễn Văn Thủy] TACHZ — đồng ý tách: lưu nháp → tách dòng Z sang phiếu chuyển kho Z → "Ghi và duyệt xuất" thì duyệt xuất cả hai (đóng góp)
+    mutationFn: async ({ d }: { d: CkInput; close: boolean }) => {
+      if (!d.tachZ) return editing?.id ? ckApi.update(editing.id, d) : ckApi.create(d);
+      const nhap = await (editing?.id ? ckApi.update(editing.id, { ...d, mode: 'draft' }) : ckApi.create({ ...d, mode: 'draft' }));
+      const r = await ckApi.splitZ(nhap.id);
+      if (d.mode === 'ship') { for (const x of [r.main, r.z]) if (x) await ckApi.ship(x.id, d.receiveNow); }
+      setBao(r.main ? `Đã tách dòng không hoá đơn sang phiếu ${r.z.docNo}${d.mode === 'ship' ? ' — đã duyệt xuất cả hai phiếu' : ''}.` : `Phiếu đã thành phiếu chuyển kho Z ${r.z.docNo}.`);
+      return ckApi.get((r.main ?? r.z).id);
+    },
     onSuccess: (saved, { close }) => { after(saved); danhDauDeNghi(saved); if (close) setEditing(null); else { setEditing(saved); setFormKey((k) => k + 1); } },
   });
   const receive = useMutation({

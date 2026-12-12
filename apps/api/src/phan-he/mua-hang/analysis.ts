@@ -682,8 +682,14 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
         const maNhan = [...new Set(coNhan.lines.map((l) => l.brandCode).filter((x): x is string => Boolean(x)))];
         const tenNhan = new Map(maNhan.length ? (await trx.selectFrom('item_classes').select(['code', 'name']).where('tenant_id', '=', tenantId).where('code', 'in', maNhan).execute()).map((r) => [r.code, r.name]) : []);
         const num = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v));
-        const kq = kiemDoiTra({ ...coNhan, id: (doc as { id?: string }).id }, docs, { returnPct: num(terms.returnPct), returnDays: num(terms.returnDays), returnDateMin: num(terms.returnDateMin), returnDateMax: num(terms.returnDateMax) },
-          { tenNhan: (c) => tenNhan.get(c) ?? c });
+        // [2026-12-12 02:00 AM Nguyễn Văn Thủy] DOITRA — % riêng từng nhãn + số lượng tối đa từng mã (quy ĐVT nhỏ nhất theo ĐVT khai ở mặt hàng) (đóng góp)
+        const maTra = [...new Set(coNhan.lines.map((l) => l.sku).filter(Boolean))];
+        const dvt = maTra.length && num(terms.returnQtyPct) ? await trx.selectFrom('product_units').select(['sku', 'unit', 'ratio']).where('tenant_id', '=', tenantId).where('sku', 'in', maTra).execute() : [];
+        const tiLe = new Map(dvt.map((u) => [`${u.sku}|${u.unit.toLowerCase()}`, Number(u.ratio) || 1]));
+        const goc = new Map(dvt.filter((u) => Number(u.ratio) === 1).map((u) => [u.sku, u.unit]));
+        const brandPct = terms.returnBrandPct && typeof terms.returnBrandPct === 'object' && !Array.isArray(terms.returnBrandPct) ? (terms.returnBrandPct as Record<string, number>) : {};
+        const kq = kiemDoiTra({ ...coNhan, id: (doc as { id?: string }).id }, docs, { returnPct: num(terms.returnPct), returnDays: num(terms.returnDays), returnDateMin: num(terms.returnDateMin), returnDateMax: num(terms.returnDateMax), returnBrandPct: brandPct, returnQtyPct: num(terms.returnQtyPct) },
+          { tenNhan: (c) => tenNhan.get(c) ?? c, tiLe: (sku, unit) => tiLe.get(`${sku}|${unit.toLowerCase()}`) ?? 1, dvtGoc: (sku) => goc.get(sku) ?? '' });
         if (kq.tomTat) checks.push({ level: 'info', code: 'return_usage', text: kq.tomTat });
         for (const t of kq.vuot) issues.push({ rule: 'doi-tra', text: t });
       }

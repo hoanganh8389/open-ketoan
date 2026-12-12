@@ -34,7 +34,7 @@ import {
   orderByNo, orderEvents, partnerByPhone, partnerTerms, shipmentByDoc, shipmentsOf, shippingOf, takeOrderNo, toOrder, toShipment, updateOrder, updateShipment,
   stockByWarehouse, warehousesOf, writeOf, type OrderFilter, type OrderRow, type ShipLog,
 } from './order-store.js';
-import { giftWarehouseOf, saveDraftIn, withChannel } from './service.js';
+import { checkZLines, giftWarehouseOf, saveDraftIn, withChannel } from './service.js';
 // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067: kênh bán của đơn / phiếu cho khuyến mại theo kênh (đóng góp)
 import { channelInfo, checkPromoChannel } from './service.js';
 // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: Loại bán của đơn — loại đơn khi tính khuyến mại, quyền bán buôn, kế thừa khi giao / copy (đóng góp)
@@ -544,9 +544,12 @@ export async function saveSaleDraft(ctx: ActionContext, kind: Kind, input0: DocI
   // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C3): khuyến mại theo kênh phải khớp kênh của phiếu khi Ghi (đóng góp)
   // NT-BH-079: và khớp Loại bán (chương trình "chỉ đơn bán sỉ" chỉ ở phiếu Bán buôn).
   if (kind === 'sale') await checkPromoChannel(ctx, input.docDate, input.saleChannel, input.lines, { source: 'doc', saleType: input.saleType });
+  // [2026-12-12 Nguyễn Văn Thủy] TACHZ — cột Z: kiểm theo cài đặt "Bill Z nhận" (BH17); phiếu trả không mang cờ Z (đóng góp)
+  if (kind === 'sale') await checkZLines(ctx, input.lines);
+  const input2 = kind === 'sale' ? input : { ...input, lines: input.lines.map(({ z: _z, ...l }) => l) };
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-028: dòng quà của phiếu bán tự vào kho quà (KKM) của cửa hàng — hỏi module pos ngoài giao dịch (đóng góp)
   const giftWarehouse = await giftWarehouseOf(ctx, kind, input.branchCode, input.lines);
-  return ctx.data.module(async (tx) => saveDraftIn(tx, ctx, kind, input, id, { onLinkedEdit: (t, d) => syncLinkedEdit(t, ctx, d), giftWarehouse }));
+  return ctx.data.module(async (tx) => saveDraftIn(tx, ctx, kind, input2, id, { onLinkedEdit: (t, d) => syncLinkedEdit(t, ctx, d), giftWarehouse }));
 }
 
 /** Xoá phiếu nháp. Phiếu sinh từ đơn → trả lại số đã giao: đơn còn mở / đã giao đủ → giữ lại hàng (đang ở KCB), đơn đóng tay → chuyển về kho bán. */

@@ -394,6 +394,23 @@
       "affectsPosting": false
     },
     {
+      "key": "bizcity.pos.bill_z_mode",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.bill_z_mode",
+      "schema": "'gift_only' (mặc định) = bill Z chỉ nhận quà 0đ; 'any' = dòng Z thu tiền cũng được (không lên hoá đơn, tách bill số + Z cùng khách) — docs/nghiep-vu/54",
+      "valueType": "enum(gift_only|any)",
+      "default": "\"gift_only\"",
+      "readBy": "modules/pos/api/settings.ts (computeOrder: POS_BILLZ_ONLY_GIFT); modules/phieu-ban (BH10 tách bill Z)",
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Bill Z) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
       "key": "bizcity.pos.promo_expiry_days",
       "class": "B",
       "owner": "pos",

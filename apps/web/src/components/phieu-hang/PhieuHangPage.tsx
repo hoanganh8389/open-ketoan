@@ -77,15 +77,32 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     const g = list[list.length - 1]?.draft as GiuPhieuHang | null;
     if (g?.v) { setKhoiPhuc(g); setStartEdit(Boolean(g.startEdit)); setEditing(g.v); }
   });
-  const save = useMutation({ mutationFn: (d: TradeDoc) => svc.save(d), onSuccess: (saved, d) => { setKhoiPhuc(undefined); if (d.id) { setStartEdit(false); setEditing(saved); setFormKey((k) => k + 1); } else setEditing(null); void refresh(); } });
+  // [2026-12-12 Nguyễn Văn Thủy] TACHZ — phiếu bán có dòng tích Z: Ghi xong hỏi tách bill Z (số + "Z", cùng khách); Duyệt thì tách rồi duyệt cả hai (đóng góp)
+  const coZ = (d: TradeDoc) => kind === 'sale' && svc.source === 'api' && !/Z$/.test(d.docNo ?? '') && d.lines.some((l) => l.z);
+  const tachZ = (id: string) => api.post<{ main: TradeDoc | null; z: TradeDoc }>(`/api/v1/m/phieu-ban/docs/${encodeURIComponent(id)}/split-z`, {});
+  const baoTach = (r: { main: TradeDoc | null; z: TradeDoc }) => (r.main ? `Đã tách: phiếu ${r.main.docNo} (có hoá đơn) + bill ${r.z.docNo} (không hoá đơn).` : `Mọi dòng không hoá đơn — phiếu đổi số thành ${r.z.docNo}.`);
+  const luuRoiTach = async (d: TradeDoc) => {
+    const saved = await svc.save(d);
+    if (!coZ(saved) || !window.confirm(`Phiếu có ${saved.lines.filter((l) => l.z).length} dòng tích Z (không xuất hoá đơn). Tách sang bill ${saved.docNo}Z ngay?`)) return saved;
+    const r = await tachZ(saved.id);
+    window.alert(baoTach(r));
+    return r.main ?? r.z;
+  };
+  const save = useMutation({ mutationFn: (d: TradeDoc) => luuRoiTach(d), onSuccess: (saved, d) => { setKhoiPhuc(undefined); if (d.id) { setStartEdit(false); setEditing(saved); setFormKey((k) => k + 1); } else setEditing(null); void refresh(); } });
   // [2026-11-02 04:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — S020-21b: duyệt phiếu (nguồn API: vào sổ) khi còn cảnh báo kiểm chuẩn của ngày phiếu ⇒ một dòng bằng chứng; dữ liệu giả lập thì không ghi.
   // NT-BH-045: Duyệt / Bỏ duyệt gọi từ chân phiếu đang mở; cảnh báo kiểm chuẩn theo ngày của phiếu đang mở.
   const gate = useDocumentGate(editing?.docDate);
   const status = useMutation({
     /** Duyệt: phiếu mới / đang sửa chưa ghi → Ghi trước (bản đang thấy trên màn) rồi Duyệt. */
     mutationFn: async (p: { doc: TradeDoc; s: 'draft' | 'approved'; dirty?: boolean }) => {
-      const id = p.dirty || !p.doc.id ? (await svc.save(p.doc)).id : p.doc.id;
-      return svc.setStatus(id, p.s);
+      const doc = p.dirty || !p.doc.id ? await svc.save(p.doc) : p.doc;
+      if (p.s === 'approved' && coZ(doc)) {
+        if (!window.confirm(`Phiếu có dòng tích Z (không xuất hoá đơn) — tách sang bill ${doc.docNo}Z rồi duyệt cả hai?`)) throw new Error('Chưa tách bill Z: bỏ tích Z hoặc tách bill Z rồi mới duyệt');
+        const r = await tachZ(doc.id);
+        if (r.main) await svc.setStatus(r.z.id, 'approved');
+        return svc.setStatus((r.main ?? r.z).id, 'approved');
+      }
+      return svc.setStatus(doc.id, p.s);
     },
     onSuccess: (d, p) => {
       if (p.s === 'approved' && svc.source === 'api') gate.acknowledge({ docType: kind, docDate: d.docDate, docNo: d.docNo });

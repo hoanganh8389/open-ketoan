@@ -39,6 +39,7 @@ export const lineSchema = z.object({
   } : undefined)),
   taxCode: z.string().trim().min(1).max(16).default('V08'),
   lineType: z.enum(['buy', 'gift_seller', 'gift_consumer']).default('buy'),
+  z: z.boolean().optional(), // [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — dòng tách sang chứng từ Z (đóng góp)
   lotNo: z.string().trim().max(64).optional(),
   /** [2026-12-07 Nguyễn Văn Thủy] VD — Mua dịch vụ: TK chi phí của dòng (đóng góp) */
   /** [2026-12-08 10:00 PM Nguyễn Văn Thủy] TS — mã thẻ CCDC / TSCĐ / chờ phân bổ khai trên dòng (đóng góp) */
@@ -412,9 +413,13 @@ export async function soDuKien(trx: Db, tenantId: string, kind: string, docDate:
   return `${PREFIX[kind] ?? 'MH'}${docDate.slice(2, 4)}${docDate.slice(5, 7)}${String((r?.n ?? 0) + 1).padStart(4, '0')}${noInvoice ? 'Z' : ''}`;
 }
 
+// [2026-12-12 03:30 PM Nguyễn Văn Thủy] TACHZ — số đã dùng (phiếu Z tách = số phiếu chính + "Z" trùng dạng với dải Z) thì bỏ qua, lấy số kế tiếp (đóng góp)
 export async function nextDocNo(trx: Db, tenantId: string, kind: string, docDate: string, noInvoice = false): Promise<string> {
-  const n = await documentNumbers.next(trx, tenantId, noInvoice ? `mh:${kind}:z` : `mh:${kind}`, Number(docDate.slice(0, 4)));
-  return `${PREFIX[kind] ?? 'MH'}${docDate.slice(2, 4)}${docDate.slice(5, 7)}${String(n).padStart(4, '0')}${noInvoice ? 'Z' : ''}`;
+  for (;;) {
+    const n = await documentNumbers.next(trx, tenantId, noInvoice ? `mh:${kind}:z` : `mh:${kind}`, Number(docDate.slice(0, 4)));
+    const no = `${PREFIX[kind] ?? 'MH'}${docDate.slice(2, 4)}${docDate.slice(5, 7)}${String(n).padStart(4, '0')}${noInvoice ? 'Z' : ''}`;
+    if (!(await trx.selectFrom('purchase_documents').select('id').where('tenant_id', '=', tenantId).where('kind', '=', kind).where('doc_no', '=', no).executeTakeFirst())) return no;
+  }
 }
 
 /** Ghi các cột + data từ chứng từ đã tính. */
