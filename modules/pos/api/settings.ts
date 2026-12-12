@@ -59,6 +59,9 @@ export const POS_SETTING_KEYS = {
   // [2026-12-12 Nguyễn Văn Thủy] TACHZ — bill Z nhận gì: chỉ quà 0đ (mặc định) hay cả dòng có tiền (bên bán hàng không xuất hoá đơn) (đóng góp)
   /** 'gift_only' = bill Z chỉ quà 0đ; 'any' = dòng Z thu tiền cũng được (không lên hoá đơn). Dùng ở máy bán + phiếu bán BH10. */
   billZMode: 'bizcity.pos.bill_z_mode',
+  // [2026-12-12 Võ Hoàng] NGHIEM-THU — NT-BH-121: công tắc tách quà Z theo chương trình BH18 (mặc định tắt; Ớt Chuông tắt — kế toán sửa hoá đơn) (đóng góp)
+  /** NT-BH-121: true = BH18 có cột Mã Z trên dòng quà; quà mã đó tự tách sang bill Z ở máy bán + máy chủ POS. */
+  featureGiftZ: 'bizcity.pos.feature_gift_z',
 } as const;
 
 /** Mặc định khi đọc lỗi / giá trị lạ (trùng mặc định của registry). */
@@ -77,6 +80,7 @@ export const POS_SETTING_DEFAULTS = {
   featureOnlineOrders: false,
   featureInvoiceHold: false,
   featureShipCollect: false,
+  featureGiftZ: false,
   // [2026-12-11 02:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-115 / NT-BH-116: hai ô số ở BH17 cạnh công tắc Đơn online (đóng góp)
   expiryPushPct: 30,
   transferReserveDays: 5,
@@ -100,7 +104,7 @@ const code = (v: unknown, d: string) => (typeof v === 'string' && /^\S{1,32}$/.t
 const int = (v: unknown, d: number, lo: number, hi: number) => (Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi ? (v as number) : d);
 
 export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise<PosSettings> {
-  const [r, o, s, c, j, sr, or, bw, gw, rd, xs, xo, fc, fs, fm, fd, fo, fh, fsc, ep, tr, bz] = await Promise.all([
+  const [r, o, s, c, j, sr, or, bw, gw, rd, xs, xo, fc, fs, fm, fd, fo, fh, fsc, ep, tr, bz, gz] = await Promise.all([
     ctx.settings.get<unknown>(POS_SETTING_KEYS.returnDays),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.requireOpenShift),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.shiftScope),
@@ -123,6 +127,7 @@ export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise
     ctx.settings.get<unknown>(POS_SETTING_KEYS.expiryPushPct),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.transferReserveDays),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.billZMode),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.featureGiftZ),
   ]);
   return {
     returnDays: int(r, POS_SETTING_DEFAULTS.returnDays, 0, 60),
@@ -147,12 +152,13 @@ export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise
     expiryPushPct: int(ep, POS_SETTING_DEFAULTS.expiryPushPct, 1, 99),
     transferReserveDays: int(tr, POS_SETTING_DEFAULTS.transferReserveDays, 0, 30),
     billZMode: billZModeOf(bz),
+    featureGiftZ: gz === true,
   };
 }
 
 /** NT-BH-106: tính năng máy bán đang bật (bootstrap gửi máy bán; action đọc kiểm lại). Giá trị lạ = tắt. */
-export async function posFeatures(ctx: Pick<ActionContext, 'settings'>): Promise<{ customerEdit: boolean; stockOthers: boolean; manualPromoAll: boolean; sellOnCredit: boolean; onlineOrders: boolean; invoiceHold: boolean; shipCollect: boolean }> {
-  const [c, s, m, d, o, h, sc] = await Promise.all([
+export async function posFeatures(ctx: Pick<ActionContext, 'settings'>): Promise<{ customerEdit: boolean; stockOthers: boolean; manualPromoAll: boolean; sellOnCredit: boolean; onlineOrders: boolean; invoiceHold: boolean; shipCollect: boolean; giftZ: boolean }> {
+  const [c, s, m, d, o, h, sc, gz] = await Promise.all([
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureCustomerEdit),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureStockOthers),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureManualPromoAll),
@@ -160,8 +166,9 @@ export async function posFeatures(ctx: Pick<ActionContext, 'settings'>): Promise
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureOnlineOrders),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureInvoiceHold),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.featureShipCollect),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.featureGiftZ),
   ]);
-  return { customerEdit: c === true, stockOthers: s === true, manualPromoAll: m === true, sellOnCredit: d === true, onlineOrders: o === true, invoiceHold: h === true, shipCollect: sc === true };
+  return { customerEdit: c === true, stockOthers: s === true, manualPromoAll: m === true, sellOnCredit: d === true, onlineOrders: o === true, invoiceHold: h === true, shipCollect: sc === true, giftZ: gz === true };
 }
 
 /** Kho KTL nhận hàng trả lỗi / hết hạn theo cửa hàng (NT-BH-024): Map mã cửa hàng → mã kho; cửa hàng chưa khai thì không có. */

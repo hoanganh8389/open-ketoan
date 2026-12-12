@@ -114,6 +114,7 @@ Mức: **đạt** (phần mềm tự giữ, có test / check) · **một phần*
 | [NT-KHO-012](kho/NT-KHO-012-kho04-giao-dien-khung.md) | KHO04 Đề nghị điều chuyển theo giao diện khung chung (thanh nút, bảng gọn, hộp phiếu toàn màn) | Chờ nghiệm thu |
 | [NT-KHO-013](kho/NT-KHO-013-de-nghi-duyet-roi-lap-chuyen-kho.md) | Đề nghị điều chuyển: Duyệt tách khỏi lập phiếu, phiếu chuyển kho lập nháp rồi sửa, thêm kho nhập | Chờ nghiệm thu |
 | [NT-KHO-014](kho/NT-KHO-014-tra-phan-nhan-thieu.md) | Chuyển kho nhận thiếu: bên nhận nhập đủ, tự lập phiếu chuyển trả nháp về bên chuyển đúng lô, hạn dùng | Chờ nghiệm thu |
+| [NT-KHO-015](kho/NT-KHO-015-van-hanh-kho.md) | KHO12 Kiểm soát nội bộ: cận date theo lô (30 / 15 / 7 ngày, hết hạn), điều chuyển trong kỳ kèm lô / hạn dùng, lệch điều chuyển (nhận thiếu, từ chối, đi đường quá hạn) | Chờ nghiệm thu |
 | [NT-QUY-001](quy/NT-QUY-001-dinh-kem-chung-tu-goc.md) | Đính kèm chứng từ gốc trên phiếu tiền, phiếu chuyển tiền, phiếu kho | Đã chốt |
 | [NT-QUY-002](quy/NT-QUY-002-acc51-54-du-chung-tu-cua-but-toan-tien.md) | ACC51–54 thấy đủ chứng từ của mọi bút toán tiền: khung tiền từ chứng từ khác ở cả bốn màn phiếu, gom theo chi nhánh và ngày ghi sổ của dòng sổ, hiện phiếu tay lỗi định khoản | Đã chốt |
 | [NT-DM-001](danh-muc/NT-DM-001-bo-ten-tieng-anh-tai-khoan.md) | Bỏ tên tiếng Anh của tài khoản (ACC1, API, Excel, dữ liệu mẫu, CSDL — chép giá trị cũ sang bảng lưu) | Nháp |
