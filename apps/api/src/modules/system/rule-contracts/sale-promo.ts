@@ -1,5 +1,6 @@
 // @bizcity-layer P module-sdk
 // [2026-11-23 09:01 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10f (R-SIG-1, R-SIG-7): chữ ký kiến trúc — chủ dự án duyệt tệp framework do người đóng góp tạo
+// [2026-12-12 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-121: tham số tuỳ chọn `zGifts` (mã quà tách sang bill Z, không lên hoá đơn) — không đổi cách tính; sửa tệp có chữ ký kiến trúc: Võ Hoàng đóng dấu giao quyền (đóng góp)
 // [2026-11-13 10:00 AM Võ Hoàng] POS-KM2 — S031-15 đợt 2 (chữ chốt PHASE-031 · 00 §18, phiếu NT-BH-012): năm khuôn khuyến mại mở rộng — bậc, giảm tổng đơn / mã giảm giá, quà tổng đơn, combo, món rẻ nhất (đóng góp)
 /**
  * KHUYẾN MẠI MỞ RỘNG — năm Rule Contract nội dung nội tuyến (phát hành qua POST /api/v1/policies, chủ ban-hang).
@@ -56,6 +57,9 @@ const common = {
   conditions: promoConditions.optional(),
   /** Trần NĐ81/2018 Điều 7: tổng giảm một dòng ≤ % tiền dòng. null = miễn (người khai chịu trách nhiệm). */
   legalCapPct: z.number().min(0).max(100).nullable().default(50),
+  // [2026-12-12 Võ Hoàng] NT-BH-121: mã quà của chương trình tách sang bill Z (chỉ QUÀ — hàng bán luôn lên thuế); khuôn không đọc, bộ tính gắn cờ `z` cho quà (đóng góp)
+  /** Mã quà tách sang bill Z (không xuất hoá đơn). Vắng / rỗng = quà lên hoá đơn như thường. */
+  zGifts: z.array(sku).max(50).optional(),
 };
 
 export interface PromoLine { lineKey: string; sku: string; qty: number; itemId?: string; price?: number }
@@ -399,6 +403,7 @@ const commonDocs = [
   { name: 'exclusive', type: 'boolean', required: false, doc: 'Áp riêng: dòng đã dùng thì chương trình sau không áp' },
   { name: 'conditions', type: 'object', required: false, doc: 'weekdays[1..7], timeFrom / timeTo (HH:MM; bắt đầu sau kết thúc = qua đêm), minOrderAmount, couponCodes[], birthdayMonth, birthdayScope (day|week|month), orderTypes[retail|wholesale|so], channelKinds[online|offline], channels[mã kênh], memberLevels[]' },
   { name: 'legalCapPct', type: 'số 0–100 | null', required: false, doc: 'Trần NĐ81 (mặc định 50 % tiền dòng); null = miễn' },
+  { name: 'zGifts', type: 'string[]', required: false, doc: 'NT-BH-121: mã quà tách sang bill Z (không lên hoá đơn); chỉ quà, không đổi cách tính' },
 ];
 const dateIssues = (p: { validFrom?: string; validTo?: string }) => (p.validFrom && p.validTo && p.validTo < p.validFrom ? [{ path: 'validTo', message: 'Ngày kết thúc trước ngày bắt đầu' }] : []);
 // NT-BH-049 (K9): giờ kết thúc trước giờ bắt đầu = khung qua đêm, không còn là lỗi; chỉ chặn hai giờ trùng nhau (khung rỗng).

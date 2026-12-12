@@ -203,10 +203,20 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
     );
   };
   const buyHsdTitle = 'Chỉ đếm phần hàng mua xuất từ lô khớp (máy chủ tự chọn lô hạn gần trước); quà không lọc lô';
+  // [2026-12-12 Võ Hoàng] NGHIEM-THU — NT-BH-121: cột Mã Z trên dòng quà — tích = quà tách sang bill Z, không lên hoá đơn; thu ngân không thao tác (đóng góp)
+  const zCol = (onZ: (i: number, v: boolean) => void): Col<QtyRow> => ({
+    k: 'z', h: 'Mã Z', w: 70,
+    cell: (r, i) => (
+      <label title="Tích = quà này tự tách sang bill Z (mã đơn + Z), không lên hoá đơn. Chỉ quà; hàng bán luôn lên thuế." style={{ display: 'flex', justifyContent: 'center' }}>
+        <input type="checkbox" aria-label={`Quà ${r.sku || i + 1} tách bill Z`} checked={!!r.z} onChange={(e) => onZ(i, e.target.checked)} />
+      </label>
+    ),
+  });
   const qtyRows = (k: 'buyRows' | 'giftRows', qtyLabel: string, addLabel: string) => (
     <BangDong<QtyRow> an={hidden} pasteCols={PASTE_COLS[f.type]} onPaste={moPaste} rows={f[k]} pasteTarget={k} addLabel={addLabel} onAdd={() => add(k, emptyQty)} onDel={(i) => del(k, i)}
       cols={[skuCol(k), nameCol(), { k: 'qty', h: qtyLabel, w: 100, cell: (r, i) => inp(r.qty, (v) => upd(k, i, { qty: v }), { right: true }) }, unitCol(k),
-        ...(k === 'buyRows' && f.type === 'bxgy' ? [{ k: 'hsd', h: 'Lọc HSD / lô', w: 260, opt: true, cell: (r: QtyRow, i: number) => hsdPick(r, (pp) => upd(k, i, pp), buyHsdTitle) } as Col<QtyRow>] : [])]} />
+        ...(k === 'buyRows' && f.type === 'bxgy' ? [{ k: 'hsd', h: 'Lọc HSD / lô', w: 260, opt: true, cell: (r: QtyRow, i: number) => hsdPick(r, (pp) => upd(k, i, pp), buyHsdTitle) } as Col<QtyRow>] : []),
+        ...(k === 'giftRows' ? [zCol((i, v) => upd(k, i, { z: v }))] : [])]} />
   );
 
   const applyPaste = () => {
@@ -444,6 +454,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
                         { k: 'qty', h: qtyLabel, w: 100, cell: (r, i) => inp(r.qty, (v) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, qty: v } : x)) }), { right: true }) },
                         { k: 'unit', h: 'Đơn vị', w: 150, opt: true, cell: (r, i) => unitSel(r, (pp) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, ...pp } : x)) })) },
                         ...(k === 'buyRows' ? [{ k: 'hsd', h: 'Lọc HSD / lô', w: 260, opt: true, cell: (r: QtyRow, i: number) => hsdPick(r, (pp) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, ...pp } : x)) }), buyHsdTitle) } as Col<QtyRow>] : []),
+                        ...(k === 'giftRows' ? [zCol((i, v) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, z: v } : x)) }))] : []),
                       ]} />
                   );
                   return (

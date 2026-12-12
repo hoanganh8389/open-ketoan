@@ -1,5 +1,6 @@
 // @bizcity-layer P module-sdk
 // [2026-11-08 01:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-031 — W3a (S031-13, chữ chốt PHASE-031 · 00 §9.5): sale.promo.buy_x_get_y@1 — mua X tặng Y
+// [2026-12-12 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-121: tham số tuỳ chọn `zGifts` (mã quà tách sang bill Z) — không đổi cách tính; sửa tệp có chữ ký kiến trúc: Võ Hoàng đóng dấu giao quyền (đóng góp)
 /**
  * MUA X TẶNG Y (sale.promo.buy_x_get_y@1). Ví dụ "mua 2 sản phẩm A tặng 1 sản phẩm B" (SALE-PROMO-001).
  *
@@ -32,6 +33,9 @@ export const buyXGetYParams = z.object({
   /** Cửa sổ chiến dịch: chứng từ ngoài khoảng này không áp. */
   validFrom: day.optional(),
   validTo: day.optional(),
+  // [2026-12-12 Võ Hoàng] NT-BH-121: mã quà tách sang bill Z (chỉ QUÀ); khuôn không đọc, bộ tính gắn cờ `z` cho quà (đóng góp)
+  /** Mã quà tách sang bill Z (không xuất hoá đơn). Vắng / rỗng = quà lên hoá đơn như thường. */
+  zGifts: z.array(z.string().trim().min(1).max(64)).max(50).optional(),
 }).strict();
 export type BuyXGetYParams = z.infer<typeof buyXGetYParams>;
 
@@ -97,6 +101,7 @@ export const saleBuyXGetY: RuleContract<BuyXGetYParams, BuyXGetYInput, BuyXGetYO
       { name: 'get.qty', type: 'number > 0', required: true, doc: 'Số lượng tặng cho một lần' },
       { name: 'repeat', type: 'boolean', required: false, doc: 'Mặc định true: đủ điều kiện mấy lần tặng mấy lần' },
       { name: 'maxGiftQty', type: 'number > 0', required: false, doc: 'Trần số lượng quà trên một chứng từ' },
+      { name: 'zGifts', type: 'string[]', required: false, doc: 'NT-BH-121: mã quà tách sang bill Z (không lên hoá đơn); chỉ quà, không đổi cách tính' },
       { name: 'validFrom', type: 'YYYY-MM-DD', required: false, doc: 'Chiến dịch bắt đầu' },
       { name: 'validTo', type: 'YYYY-MM-DD', required: false, doc: 'Chiến dịch kết thúc (gồm ngày này)' },
     ],

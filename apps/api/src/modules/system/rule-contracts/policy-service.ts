@@ -167,7 +167,8 @@ export async function evaluatePolicies(trx: Db, tenantId: string, req: EvaluateR
   const wanted = req.policies?.length ? req.policies : null;
   const applied: { policyRef: PolicyRefOut; ruleContract: string; result: unknown; explain: string; treatment: Treatment[]; quota?: unknown }[] = [];
   const skipped: { key: string; version?: number; reason: string }[] = [];
-  const gifts: { sku: string; itemId?: string; qty: number; isGift: true; policyRef: { key: string; version: number; line: 'gift' } }[] = [];
+  // [2026-12-12 Võ Hoàng] NT-BH-121: `z: true` = quà tách sang bill Z (mã nằm trong `zGifts` của chương trình); vắng = quà lên hoá đơn (đóng góp)
+  const gifts: { sku: string; itemId?: string; qty: number; isGift: true; z?: true; policyRef: { key: string; version: number; line: 'gift' } }[] = [];
   const discounts: { lineKey: string; sku: string; qty: number; amount: number; lots?: { lotNo: string; expDate: string | null; qty: number }[]; plan?: { lotNo: string; expDate: string | null; qty: number }[]; policyRef: { key: string; version: number; line: 'discount' } }[] = [];
   const envelopes = new Map((await listPublishedPolicies(trx, tenantId, { at: req.docDate, ruleContractPrefix: 'sale.' })).map((e) => [`${e.policyId}@${e.version}`, e]));
 
@@ -227,7 +228,8 @@ export async function evaluatePolicies(trx: Db, tenantId: string, req: EvaluateR
     if ('legalCapPct' in pp && !(result as { selfCapped?: boolean }).selfCapped) capOf.set(i.policyKey, pp.legalCapPct ?? null);
     const policyRef = { key: i.policyKey, version: i.version, hash: i.contentHash, policyId: i.policyId };
     applied.push({ policyRef, ruleContract: i.ruleContract, result, explain: contract.explain(i.params, result), treatment: contract.treatment(result), ...(avail.info?.quota ? { quota: avail.info.quota } : {}) });
-    for (const g of gift) gifts.push({ ...g, isGift: true, policyRef: { key: i.policyKey, version: i.version, line: 'gift' } });
+    const zGifts = new Set(Array.isArray((i.params as { zGifts?: unknown }).zGifts) ? ((i.params as { zGifts: unknown[] }).zGifts).map(String) : []);
+    for (const g of gift) gifts.push({ ...g, isGift: true, ...(zGifts.has(g.sku) ? { z: true as const } : {}), policyRef: { key: i.policyKey, version: i.version, line: 'gift' } });
     // NT-BH-064: dòng giảm theo lô mang thêm kế hoạch lô CẢ dòng (`plan`) — phiếu bán ghi lô từng phần, kể cả phần không được giảm, để Kernel
     // không tự chọn lại đúng lô cận date đã ghi cho phần được giảm (phân lô trong cùng chứng từ không trừ lẫn nhau).
     const planOf = new Map(lines.map((l) => [l.lineKey, l.lots]));
