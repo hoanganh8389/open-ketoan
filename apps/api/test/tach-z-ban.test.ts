@@ -79,7 +79,7 @@ describe.skipIf(!HAS)('Phiếu bán — cột Z tách bill Z', () => {
     await datCaiDat('bizcity.phieu_ban.block_negative_stock', false);
     const r = await req('POST', `${M}/docs`, sale([{ lineKey: 'a', sku: SKU, qty: 1, unitPrice: 100_000, z: true }]));
     expect(r.statusCode, r.body).toBe(400);
-    expect(r.json().error.details).toMatchObject({ reason: 'PHIEU_BAN_Z_CHI_QUA' });
+    expect(r.json().error.message).toContain('Bill Z chỉ nhận quà 0đ');
   });
 
   let main: Doc; let zDoc: Doc;
@@ -88,7 +88,7 @@ describe.skipIf(!HAS)('Phiếu bán — cột Z tách bill Z', () => {
     expect(main.lines.map((l) => Boolean(l.z))).toEqual([false, true]);
     const r = await req('POST', `${M}/docs/${main.id}/approve`, {});
     expect(r.statusCode).toBe(400);
-    expect(r.json().error.details).toMatchObject({ reason: 'PHIEU_BAN_Z_CHUA_TACH' });
+    expect(r.json().error.message).toContain('Tách bill Z');
   });
 
   it('B4 tách: bill Z số = số chính + "Z", cùng khách, chỉ dòng quà; phiếu chính giữ id, còn 3 hộp bán', async () => {
