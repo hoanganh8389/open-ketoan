@@ -816,7 +816,7 @@ export const transferActions: AnyActionDef[] = [
   // [2026-12-12 03:00 PM Nguyễn Văn Thủy] TACHZ — tách dòng Z sang phiếu chuyển kho Z (đóng góp)
   defineAction({
     id: 'kho.transfer.split-z', title: 'Tách các dòng tích Z (không hoá đơn) của phiếu nháp sang phiếu chuyển kho Z: số = số phiếu + "Z", phiếu chính là chứng từ cha', tags,
-    get permission() { return quyenThaoTac('kho.chuyen-kho', 'them'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return quyenThaoTac('kho.chuyen-kho', 'them'); }, effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural', errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED'],
     input: idParamSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/kho/transfers/:id/split-z' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_transfer', objectId: (i) => String(i.id) },
