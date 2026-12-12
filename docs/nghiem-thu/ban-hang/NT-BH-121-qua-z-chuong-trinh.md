@@ -6,9 +6,9 @@
 | Phân hệ | Bán hàng — chương trình khuyến mại BH18 (khuôn `sale.promo.*` của Core), máy bán POS (tgs_pos), module `pos` |
 | Bộ phận yêu cầu | Bán hàng — Võ Hoàng, chốt 12/12/2026 |
 | Ngày tạo | 12/12/2026 |
-| Trạng thái | **Phần 1 — chờ thử** (khuôn + Core + form BH18 + máy bán). **Phần 2 — chờ giữ chỗ** sau khi dòng TACHZ trả các tệp dùng chung của module pos |
+| Trạng thái | **Chờ thử** — phần 1 (khuôn + Core + form BH18 + máy bán) và phần 2 (công tắc BH17 + máy chủ POS) code + test xong trên máy local 12/12/2026 |
 | Liên quan | Tài liệu [54](../../nghiep-vu/54-ban-hang-bill-z.md) (bill Z ở bán hàng), [53](../../nghiep-vu/53-hoa-don-z-bang-ke.md) (cờ hoá đơn trên dòng sổ kho); NT-BH-019 (bill Z mã không gửi thuế); NT-BH-087 (quà tay) |
-| Trụ cột / tiêu chí | Không migration, không quyền mới. Khuôn khuyến mại thêm một tham số tuỳ chọn, không đổi cách tính (vector cũ giữ nguyên). Sửa tệp khuôn có chữ ký kiến trúc: **Võ Hoàng đóng dấu giao quyền** (quyết định ghi ở mô tả PR) |
+| Trụ cột / tiêu chí | Không migration lõi, không quyền mới (migration module pos 0025 thuộc NT-BH-120). Khuôn khuyến mại thêm một tham số tuỳ chọn, không đổi cách tính (vector cũ giữ nguyên). Sửa tệp khuôn có chữ ký kiến trúc: **Võ Hoàng đóng dấu giao quyền** (quyết định ghi ở mô tả PR) |
 
 ## 1. Chốt nghiệp vụ (Hoàng, 12/12/2026)
 
@@ -32,13 +32,14 @@ Ví dụ: chương trình "Mua 2 Biomil tặng 1 bình nước", bình nước t
 
 Kết quả ví dụ: bill `CN01BT10000` có 2 Biomil (lên hoá đơn); bill `CN01BT10000Z` có 1 bình nước 0đ (không lên hoá đơn); dòng sổ kho của bình nước mang cờ `khong_hoa_don` (0233).
 
-## 3. Phần 2 (giữ chỗ sau)
+## 3. Cách làm — phần 2
 
-- Công tắc BH17 "Tách quà Z theo chương trình" (mặc định tắt): tắt thì BH18 ẩn cột Mã Z, Core / máy bán không tách.
-- Máy chủ POS tự gắn `zBill` cho quà Z khi nhận đơn (tra lại Core như kiểm quà NT-BH-100), không tin cờ của máy bán.
-- NT-BH-120: module pos lưu chứng từ bán đã gửi sổ; "Chuyển sang bill Z" sau bán gửi phiên bản mới để dòng sổ kho mang cờ không hoá đơn.
+1. **Công tắc BH17** khối Tính năng máy bán: **"Tách quà Z theo chương trình"** (`bizcity.pos.feature_gift_z`, mặc định **tắt**). Tắt: BH18 ẩn cột Mã Z (mã đã lưu giữ trong chương trình, bật lại thì hiện lại), máy bán không tách, máy chủ không tự gắn. Ớt Chuông để tắt (hoá đơn bán do kế toán sửa ở BH27, không có hàng cần tách).
+2. **Bootstrap** máy bán trả `features.giftZ`; máy bán chỉ gắn `zBill` khi bật.
+3. **Máy chủ POS tự gắn** `zBill` cho dòng quà theo chương trình mà Core đánh dấu Z (dùng lại lần tính quà của NT-BH-100, không gọi Core thêm) khi công tắc bật — máy bán cũ / thiếu cờ vẫn tách đúng. Chỉ **thêm** cờ: không bỏ cờ máy bán gửi (quà tay / "Tặng quà Z" của tài liệu 54 vẫn như cũ). Core không trả lời → giữ nguyên, đơn vẫn nhận.
+4. NT-BH-120 (phiếu riêng): "Chuyển sang bill Z" sau bán ghi lại cờ sổ kho.
 
-## 4. Kiểm thử nghiệm thu — phần 1
+## 4. Kiểm thử nghiệm thu
 
 | Ca | Nội dung | Test | Kết quả |
 |---|---|---|---|
@@ -49,8 +50,10 @@ Kết quả ví dụ: bill `CN01BT10000` có 2 Biomil (lên hoá đơn); bill `C
 | T5 | `zGifts` không đổi cách tính (cùng giỏ cùng số quà) | §5 | Qua |
 | T6 | Form BH18: quà tích Z (mọi combo) → `zGifts` bỏ trùng; hàng mua không vào; mở lại tích đúng dòng | `modules/pos/test/nt-bh-121-qua-z-bh18.test.ts` | Qua |
 | T7 | Quà theo giá trị đơn tích / không tích; loại không có quà không sinh `zGifts`; bản nháp nhận `zGifts` | như trên | Qua |
-| T8 | Máy bán: quà `z` → dòng `zBill`; đơn chỉ quà Z bị chặn; đơn dự phòng tách theo cờ; in bill Z | tgs_pos (vitest) | Xem PR tgs_pos |
+| T8 | Máy bán: quà `z` → dòng `zBill`; đơn chỉ quà Z bị chặn; đơn dự phòng tách theo cờ; in bill Z | tgs_pos `quaZ.test.ts` | Qua |
+| T9 | Công tắc bật: máy bán không gửi `zBill` → máy chủ tự tách quà Z, sổ kho quà `khong_hoa_don` | `apps/api/test/nt-bh-120-qua-z-may-chu.test.ts` §1 | Qua |
+| T10 | Công tắc tắt (Ớt Chuông): cùng chương trình → quà ở bill chính, sổ kho có hoá đơn | như trên §2 | Qua |
 
 Chạy lại kèm: `rule-contracts` (mô tả tham số khớp khoá khuôn), `policy-api`, NT-BH-003 / 012 / 016 / 067, các test khuyến mại BH18 của `modules/pos`.
 
-Thử trên máy local: BH18 → tạo "Mua 2 SUA tặng 1 BINH", tích Mã Z ở BINH → máy bán bán 2 SUA → thanh toán → in ra bill chính + bill Z; mở Đơn hàng thấy "+Z".
+Thử trên máy local: BH17 bật "Tách quà Z theo chương trình" → BH18 → tạo "Mua 2 SUA tặng 1 BINH", tích Mã Z ở BINH → máy bán bán 2 SUA → thanh toán → in ra bill chính + bill Z; mở Đơn hàng thấy "+Z".

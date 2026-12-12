@@ -413,6 +413,7 @@
     "bizcity.pos.feature_ship_collect",
     "bizcity.pos.expiry_push_pct",
     "bizcity.pos.transfer_reserve_days",
-    "bizcity.pos.bill_z_mode"
+    "bizcity.pos.bill_z_mode",
+    "bizcity.pos.feature_gift_z"
   ]
 }

@@ -70,6 +70,9 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
   const api = useApi();
   const can = useCan();
   const [f, setF] = useState<OldForm>(initial);
+  // [2026-12-12 Võ Hoàng] NGHIEM-THU — NT-BH-121: cột Mã Z chỉ hiện khi BH17 bật "Tách quà Z theo chương trình" (Ớt Chuông tắt) (đóng góp)
+  const giftZQ = useQuery({ queryKey: ['pos-setting', 'feature_gift_z'], queryFn: () => api.get<{ value: unknown }>('/api/v1/settings/values/bizcity.pos.feature_gift_z') });
+  const giftZ = giftZQ.data?.value === true;
   // [2026-11-29 01:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-063: 4 bước ngang thay 2 thẻ; ngày bắt đầu áp lấy từ "Từ ngày" (bỏ ô ngày phát hành) (đóng góp)
   // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: bỏ trạng thái bước đang mở — 4 phần hiện liền như MH29, bấm bước ở menu thì cuộn tới (đóng góp)
   const [paste, setPaste] = useState<{ target: string; text: string } | null>(null);
@@ -216,7 +219,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
     <BangDong<QtyRow> an={hidden} pasteCols={PASTE_COLS[f.type]} onPaste={moPaste} rows={f[k]} pasteTarget={k} addLabel={addLabel} onAdd={() => add(k, emptyQty)} onDel={(i) => del(k, i)}
       cols={[skuCol(k), nameCol(), { k: 'qty', h: qtyLabel, w: 100, cell: (r, i) => inp(r.qty, (v) => upd(k, i, { qty: v }), { right: true }) }, unitCol(k),
         ...(k === 'buyRows' && f.type === 'bxgy' ? [{ k: 'hsd', h: 'Lọc HSD / lô', w: 260, opt: true, cell: (r: QtyRow, i: number) => hsdPick(r, (pp) => upd(k, i, pp), buyHsdTitle) } as Col<QtyRow>] : []),
-        ...(k === 'giftRows' ? [zCol((i, v) => upd(k, i, { z: v }))] : [])]} />
+        ...(k === 'giftRows' && giftZ ? [zCol((i, v) => upd(k, i, { z: v }))] : [])]} />
   );
 
   const applyPaste = () => {
@@ -454,7 +457,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
                         { k: 'qty', h: qtyLabel, w: 100, cell: (r, i) => inp(r.qty, (v) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, qty: v } : x)) }), { right: true }) },
                         { k: 'unit', h: 'Đơn vị', w: 150, opt: true, cell: (r, i) => unitSel(r, (pp) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, ...pp } : x)) })) },
                         ...(k === 'buyRows' ? [{ k: 'hsd', h: 'Lọc HSD / lô', w: 260, opt: true, cell: (r: QtyRow, i: number) => hsdPick(r, (pp) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, ...pp } : x)) }), buyHsdTitle) } as Col<QtyRow>] : []),
-                        ...(k === 'giftRows' ? [zCol((i, v) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, z: v } : x)) }))] : []),
+                        ...(k === 'giftRows' && giftZ ? [zCol((i, v) => setC({ [k]: c[k].map((x, j) => (j === i ? { ...x, z: v } : x)) }))] : []),
                       ]} />
                   );
                   return (

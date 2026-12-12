@@ -21,9 +21,33 @@ export type CheckLine = {
 /** Phần kết quả Core tính lại (core.policy.evaluate) dùng để so. */
 export type GiftEval = {
   applied?: { policyRef: { key: string } }[];
-  gifts?: { sku: string; qty: number; policyRef: { key: string } }[];
+  /** NT-BH-121: `z` = quà mã đã tích Z ở chương trình (zGifts) → bill Z. */
+  gifts?: { sku: string; qty: number; z?: boolean; policyRef: { key: string } }[];
   pendingChoices?: { key: string; choose: number; options: { sku: string; qty: number }[]; problem?: string }[];
 };
+
+// [2026-12-12 Võ Hoàng] NGHIEM-THU — NT-BH-121: quà Z theo chương trình — máy chủ gắn / bỏ cờ zBill trên dòng quà theo Core, không tin máy bán (đóng góp)
+/** Khoá `<chương trình>|<mã quà>` của các quà Core đánh dấu Z. */
+export function zGiftKeysOf(ev: GiftEval): Set<string> {
+  return new Set((ev.gifts ?? []).filter((g) => g.z).map((g) => `${g.policyRef.key}|${g.sku}`));
+}
+
+type ZLine = { sku: string; isGift?: boolean | undefined; giftKey?: string | undefined; policyRef?: { key: string } | undefined; zBill?: boolean | undefined };
+/**
+ * Gắn cờ bill Z cho dòng quà theo chương trình mà Core đánh dấu Z (công tắc BH17 bật). Chỉ THÊM cờ: không bỏ cờ máy bán gửi (quà tay /
+ * "Tặng quà Z" của tài liệu 54 vẫn như cũ); không đụng quà tay `tay:`, quà đổi điểm `lp:`. Tắt / Core không trả lời → giữ nguyên.
+ */
+export function retagZ<L extends ZLine>(lines: readonly L[], zKeys: ReadonlySet<string> | null, on: boolean): { lines: L[]; changed: boolean } {
+  if (!on || !zKeys?.size) return { lines: [...lines], changed: false };
+  let changed = false;
+  const out = lines.map((l) => {
+    if (l.zBill || !l.isGift || !l.policyRef || l.giftKey?.startsWith('tay:') || l.giftKey?.startsWith('lp:')) return l;
+    if (!zKeys.has(`${l.policyRef.key}|${l.sku}`)) return l;
+    changed = true;
+    return { ...l, zBill: true };
+  });
+  return { lines: out, changed };
+}
 
 export type GiftOver = { key: string; sku: string; sent: number; entitled: number; why: string };
 export type ZeroPrice = { lineKey: string; sku: string; qty: number; why: 'zero-price' | 'gift-no-policy' };

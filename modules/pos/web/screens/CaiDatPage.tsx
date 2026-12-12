@@ -46,13 +46,15 @@ type Values = {
   featureSellOnCredit: boolean;
   // [2026-12-11 05:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-109 / 110 / 111: khoá công tắc khối ⑦ còn thiếu trong kiểu (lỗi kiểu có sẵn với featureOnlineOrders) (đóng góp)
   featureOnlineOrders: boolean; featureInvoiceHold: boolean; featureShipCollect: boolean;
+  // [2026-12-12 Võ Hoàng] NGHIEM-THU — NT-BH-121: công tắc tách quà Z theo chương trình (đóng góp)
+  featureGiftZ: boolean;
   // [2026-12-11 02:11 PM Võ Hoàng] NGHIEM-THU — NT-BH-115 / NT-BH-116: số % thời hạn còn lại để đẩy bán (bizcity.pos.expiry_push_pct) + số ngày dự trữ khi điều chuyển (bizcity.pos.transfer_reserve_days) (đóng góp)
   expiryPushPct: number; transferReserveDays: number;
   /** TACHZ: bill Z nhận gì (bizcity.pos.bill_z_mode) — chỉ quà 0đ / cả dòng có tiền. */
   billZMode: 'gift_only' | 'any';
 };
 // [2026-12-08 09:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-106 T3: khối ⑦ Tính năng máy bán — mỗi công tắc ghi tên tính năng, mặc định tắt (đóng góp)
-const FEATURES: { key: 'featureCustomerEdit' | 'featureStockOthers' | 'featureManualPromoAll' | 'featureSellOnCredit' | 'featureOnlineOrders' | 'featureInvoiceHold' | 'featureShipCollect'; label: string; on: string; off: string }[] = [
+const FEATURES: { key: 'featureCustomerEdit' | 'featureStockOthers' | 'featureManualPromoAll' | 'featureSellOnCredit' | 'featureOnlineOrders' | 'featureInvoiceHold' | 'featureShipCollect' | 'featureGiftZ'; label: string; on: string; off: string }[] = [
   { key: 'featureCustomerEdit', label: 'Sửa thông tin khách tại máy bán', on: 'Bật: thu ngân sửa được tên, email, địa chỉ, MST của khách (không đổi số điện thoại)', off: 'Tắt: máy bán chỉ xem và thêm khách mới' },
   { key: 'featureStockOthers', label: 'Xem tồn cửa hàng cùng chi nhánh / vùng', on: 'Bật: máy bán xem tồn các cửa hàng cùng cấp cha (chỉ số lượng)', off: 'Tắt: máy bán chỉ thấy tồn cửa hàng mình' },
   // [2026-12-09 Võ Hoàng] chốt 09/12 mục 8 (đóng góp)
@@ -64,6 +66,8 @@ const FEATURES: { key: 'featureCustomerEdit' | 'featureStockOthers' | 'featureMa
   // [2026-12-11 11:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-110 / NT-BH-111: hoá đơn chờ kế toán phát hành + tiền ship thu hộ (đóng góp)
   { key: 'featureInvoiceHold', label: 'Hoá đơn POS chờ kế toán phát hành', on: 'Bật: máy bán không phát hành hoá đơn; đơn vào màn BH27 Hoá đơn chờ phát hành, kế toán sửa (sổ sửa theo) rồi phát hành trong ngày bán', off: 'Tắt: máy bán phát hành hoá đơn ngay tại quầy' },
   { key: 'featureShipCollect', label: 'Tiền ship thu hộ', on: 'Bật: ô Tiền ship ở chân màn bán (khách trả ship) — tiền giữ hộ bên ship (Có 33888), không doanh thu, không lên hoá đơn; shop trả ship thì để 0', off: 'Tắt: đơn không nhận tiền ship thu hộ' },
+  // [2026-12-12 Võ Hoàng] NGHIEM-THU — NT-BH-121: quà Z theo chương trình BH18 (chốt Hoàng 12/12) (đóng góp)
+  { key: 'featureGiftZ', label: 'Tách quà Z theo chương trình', on: 'Bật: BH18 có cột Mã Z trên dòng quà; quà mã đã tích tự tách sang bill Z (mã đơn + Z), không lên hoá đơn — thu ngân không thao tác. Chỉ quà; hàng bán luôn lên thuế', off: 'Tắt: không có cột Mã Z; quà lên hoá đơn như thường (kế toán tự xử lý hoá đơn)' },
 ];
 type Wh = { code: string; name: string; branchCode: string; branchName: string; isActive: boolean; isDefault?: boolean; typeCode: string };
 /** So giá trị cài đặt (mảng so theo nội dung). */
