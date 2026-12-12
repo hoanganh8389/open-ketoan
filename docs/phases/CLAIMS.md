@@ -175,6 +175,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
+| NODE-CI — kiểm môi trường dev: máy chạy Node khác bản chính của CI (22) thì CẢNH BÁO (không chặn); thêm `.nvmrc`; ghi một dòng ở docs/ops/CLI.md <!-- [2026-12-12 03:13 PM Johnny Chu - Chu Hoàng Anh] NODE-CI — giữ chỗ --> | — | `scripts/moi-truong-dev.mjs`; `scripts/moi-truong-dev.test.mjs`; `.nvmrc`; `docs/ops/CLI.md` | Johnny Chu - Chu Hoàng Anh (lane T, phiên Claude) | `chore/node-ci` | đang làm | 2026-12-12 |
 <!-- [2026-12-12 02:08 PM Johnny Chu - Chu Hoàng Anh] DATA-3-SU-KIEN — trả chỗ: xong ở #1499 (0238 chú thích 53 cột) -->
 <!-- [2026-12-12 02:02 PM Johnny Chu - Chu Hoàng Anh] DATA-3-SO-CAI — trả chỗ: xong ở #1496 (0237 chú thích 52 cột sổ cái / công nợ) -->
 <!-- [2026-12-12 01:50 PM Johnny Chu - Chu Hoàng Anh] DATA-3-NEN — trả chỗ: xong ở #1493 (0236 chú thích 58 cột bảng nền) -->
