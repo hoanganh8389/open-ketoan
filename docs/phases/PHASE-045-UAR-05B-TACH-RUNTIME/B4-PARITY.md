@@ -179,7 +179,7 @@ So với lần 3 (beta.16): `ban-soi-loi` đạt cả hai đường ⇒ **L-205 
 
 <!-- b4a-lan6:start -->
 ## 6. B4a lần 6 — chạy theo mẻ trên `dev` 6174fca1 (2026-12-12)
-<!-- [2026-12-12 11:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13: B4a chạy theo mẻ, chạy tiếp được; mục này sinh từ tệp kết quả, cập nhật sau mỗi mẻ -->
+<!-- [2026-12-12 11:31 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13: B4a chạy theo mẻ, chạy tiếp được; mục này sinh từ tệp kết quả, cập nhật sau mỗi mẻ -->
 
 Đường cũ: một lượt cả bộ (533 tệp) cộng mẻ chạy lại cho tệp mất vì tiến trình test chết. UAR: 55 tệp đạt đủ trong lượt cả bộ bị dừng (bằng chứng: dòng log từng tệp, số ca đạt khớp đường cũ), phần còn lại chạy theo mẻ 40 tệp trên CSDL mới.
 
@@ -193,8 +193,9 @@ So với lần 3 (beta.16): `ban-soi-loi` đạt cả hai đường ⇒ **L-205 
 | uar-006 | 40 | 214 | 0 | 0 |
 | uar-007 | 40 | 209 | 1 | 0 |
 | uar-008 | 40 | 216 | 0 | 0 |
+| uar-009 | 40 | 237 | 1 | 0 |
 
-**Tới giờ:** UAR đã có kết quả 374 / 533 tệp · hồi quy đang mở 1 · đỏ cả hai đường 2. Chưa kết luận G4 cho tới khi đủ tệp.
+**Tới giờ:** UAR đã có kết quả 414 / 533 tệp · hồi quy đang mở 1 · đỏ cả hai đường 3. Chưa kết luận G4 cho tới khi đủ tệp.
 
 Hồi quy đang mở (chờ chạy lại riêng tệp):
 - test/evidence-seal.test.ts › T030-SEAL — bản niêm phong của bằng chứng T030-SEAL-1 băm TypeScript hashVersion 1 trùng hash đã lưu (đơn vị test + tới 5 đơn vị khác)
