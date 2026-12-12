@@ -176,6 +176,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
+| PHASE-045 · test đỏ sẵn <!-- [2026-12-12 04:59 PM Johnny Chu - Chu Hoàng Anh] TEST-DO-SAN — giữ chỗ --> | — | `apps/api/src/phan-he/mua-hang/bizcity.module.json`; `apps/api/src/phan-he/kho/bizcity.module.json`; `bizcity.authz.json`; `apps/api/test/don-nhieu-chi-nhanh.test.ts` | hoanganh8389 (phiên Claude, test-do-san) | `fix/test-do-san-hdkh` | đang làm | 2026-12-12 |
 <!-- [2026-12-12 03:18 PM Johnny Chu - Chu Hoàng Anh] NODE-CI — trả chỗ: xong ở #1502 (.nvmrc, cảnh báo E1b) -->
 <!-- [2026-12-12 02:08 PM Johnny Chu - Chu Hoàng Anh] DATA-3-SU-KIEN — trả chỗ: xong ở #1499 (0238 chú thích 53 cột) -->
 <!-- [2026-12-12 02:02 PM Johnny Chu - Chu Hoàng Anh] DATA-3-SO-CAI — trả chỗ: xong ở #1496 (0237 chú thích 52 cột sổ cái / công nợ) -->
