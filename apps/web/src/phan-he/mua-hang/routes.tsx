@@ -5,6 +5,7 @@
 import { Navigate, Route, useLocation, useParams } from 'react-router-dom';
 import { HieuNghiepVuPage } from './HieuNghiepVuPage';
 import { TongQuanMuaPage } from './tong-quan/TongQuanMuaPage';
+import { HoaDonThayThePage } from './hoa-don/HoaDonThayThe';
 import { ChungTuPage } from './chung-tu/ChungTuPage';
 import { TongHopTheoChiNhanhPage, TongHopTheoHangPage } from './tong-hop/TongHopMuaPage';
 import { SoKhoTheoMatHangPage, TonKhoTheoMatHangPage } from './bao-cao-kho/BaoCaoKhoPages';
@@ -66,6 +67,7 @@ export const muaHangRoutes = (
     {/* MH03 Chứng từ mua hàng đã gộp vào MH11 Tổng hợp mua hàng — liên kết cũ (?mo, ?moi, ?loai…) chuyển sang, giữ tham số */}
     <Route path="mua-hang/chung-tu" element={<VeTongHop />} />
     <Route path="mua-hang/hoa-don-ncc" element={<HoaDonNccPage />} />
+    <Route path="mua-hang/hoa-don-thay-the" element={<HoaDonThayThePage />} />
     <Route path="mua-hang/chinh-sach" element={<ChinhSachPage />} />
     <Route path="mua-hang/chi-tiet-chinh-sach" element={<ChiTietChinhSachPage />} />
     <Route path="mua-hang/han-muc" element={<HanMucPage />} />

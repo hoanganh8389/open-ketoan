@@ -46,7 +46,9 @@ const ngay = (d?: string | null) => (d ?? '').slice(0, 10);
 /** Giá đơn vị gốc chưa thuế của một dòng giá, quy về ĐVT hỏi. */
 function giaGoc(r: SupplierProduct, price: number, tax: string): number {
   const rate = TAX_RATE[tax] ?? 0;
-  return r.priceIncludesVat ? roundMoney(price / (1 + rate / 100)) : roundMoney(price);
+  // [2026-12-12 10:40 PM Nguyễn Văn Thủy] BGM — giữ số lẻ đơn giá như phiếu (roundPrice 4 số lẻ): giá HĐ 16.666,67 trước bị làm tròn 16.667 → đơn tạo từ MH38 lệch giá HĐ, sau CK 15.000,3 thay vì 15.000 (đóng góp)
+  const p4 = (n: number) => Math.round(n * 10000) / 10000;
+  return r.priceIncludesVat ? p4(price / (1 + rate / 100)) : p4(price);
 }
 
 /** Kết quả từng hợp đồng của một NCC cho một mã (đơn vị, ngày, SL, ĐVT). */
@@ -98,7 +100,8 @@ export function soSanhMotNcc(ctx: BoiCanhSoSanh, sku: string, partnerCode: strin
     } catch {
       // nuot-loi: chính sách lỗi khuôn không làm hỏng cả bảng — so sánh theo giá gốc (CK 0)
     }
-    const net = roundMoney(goc * (1 - ck));
+    // [2026-12-12 10:40 PM Nguyễn Văn Thủy] BGM — đơn giá sau CK giữ số lẻ như lưới phiếu (trước làm tròn đồng: 22 × 93% hiện 20, nhân SL lệch thành tiền phiếu 20,46 × SL) (đóng góp)
+    const net = Math.round(goc * (1 - ck) * 10000) / 10000;
     return { ...base, code: 'ok', msg: '', fix: '', base: goc, ckPct: roundMoney(ck * 10000) / 100, net, validFrom: f.row.validFrom, validTo: f.row.validTo, priceRowId: f.row.id, taxCode: tax, khoangSL, gomThue: Boolean(f.row.priceIncludesVat) };
   });
   const ok = out.filter((x) => x.code === 'ok');

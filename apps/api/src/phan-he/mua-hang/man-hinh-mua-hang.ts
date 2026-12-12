@@ -41,6 +41,11 @@ dangKyManHinh({
     huy: { quyen: 'mua-hang:hoa-don-ncc-huy', nhan: 'Huỷ', loai: 'huy' },
   },
 });
+// [2026-12-12 Nguyễn Văn Thủy] HDTT — MH40 báo cáo hoá đơn thay thế / điều chỉnh: chuỗi HĐ gốc → phiếu nhập → HĐ mới, xử lý một bấm (đóng góp)
+dangKyManHinh({ key: 'mua-hang.hoa-don-thay-the', ma: 'MH40', nhom, nhan: 'Hoá đơn thay thế, điều chỉnh', duongDan: '/mua-hang/hoa-don-thay-the', thaoTac: {
+  xem: { quyen: 'mua-hang:hoa-don-ncc-xem', nhan: 'Xem', loai: 'xem', lenh: [L('GET', '/api/v1/purchase/invoices/thay-the')] },
+  xuLy: { quyen: 'mua-hang:hoa-don-ncc-sua', nhan: 'Xử lý (bỏ ghi sổ phiếu, thay hoá đơn)', loai: 'ghi', lenh: [L('POST', '/api/v1/purchase/invoices/:id/xu-ly-thay-the')] },
+} });
 
 // ---------------- Tồn max & đặt hàng — MH16, MH17, MH19, MH18
 dangKyManHinh({

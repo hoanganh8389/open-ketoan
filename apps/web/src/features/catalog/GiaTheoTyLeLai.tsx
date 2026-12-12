@@ -23,15 +23,17 @@ export const giaTheoLai = (g: Extract<GoiYLai, { ok: true }>, ratio: number) => 
 
 // [2026-12-11 08:30 PM Nguyễn Văn Thủy] GIABAN — form khai mặt hàng: % lãi theo nhóm → nhãn → ngành của mã; giá vốn bình quân nếu mã đã có,
 // mặt hàng mới chưa có giá vốn thì lấy giá mua NCC khai ở bước Khai báo giá mua (quy chưa thuế, về ĐVT gốc) (đóng góp)
-export function useGoiYLai(o: { sku: string; isNew: boolean; groupCode: string | null; brandCode: string | null; industryCode: string | null; taxRate: number;
+export function useGoiYLai(o: { sku: string; isNew: boolean; ownPct?: number | null; groupCode: string | null; brandCode: string | null; industryCode: string | null; taxRate: number;
   units: { unit: string; ratio: number }[]; ncc: { partnerCode: string; unit: string; price: number | null; incVat: boolean; taxCode?: string }[]; rateOf: (code: string) => number }): GoiYLai {
   const m = useQuery({ queryKey: ['sale-markups'], queryFn: () => api.get<Markup[]>('/api/v1/catalog/sale-markups'), staleTime: 60_000 });
   const c = useQuery({ queryKey: ['sale-markup-cost', o.sku], enabled: !o.isNew && Boolean(o.sku), queryFn: () => api.get<{ cost: number; period: string } | null>('/api/v1/catalog/sale-markups/cost', { sku: o.sku }) });
   const ds = m.data ?? [];
-  const lay = ([['group', o.groupCode, 'nhóm'], ['brand', o.brandCode, 'nhãn'], ['industry', o.industryCode, 'ngành']] as const)
-    .map(([k, code, ten]) => { const x = code ? ds.find((y) => y.kind === k && y.code === code) : undefined; return x && x.pct !== null ? { pct: x.pct, from: `${ten} ${x.name}`, node: { kind: x.kind, code: x.code } } : null; }).find(Boolean);
+  let lay: { pct: number; from: string; node?: { kind: Markup['kind']; code: string } } | undefined = ([['group', o.groupCode, 'nhóm'], ['brand', o.brandCode, 'nhãn'], ['industry', o.industryCode, 'ngành']] as const)
+    .map(([k, code, ten]) => { const x = code ? ds.find((y) => y.kind === k && y.code === code) : undefined; return x && x.pct !== null ? { pct: x.pct, from: `${ten} ${x.name}`, node: { kind: x.kind, code: x.code } } : null; }).find(Boolean) ?? undefined;
   const nhom = o.groupCode ? { kind: 'group', code: o.groupCode } : undefined;
-  if (!lay) return { ok: false, node: nhom, why: m.isLoading ? '' : 'Nhóm / nhãn / ngành của mã chưa khai tỷ lệ lãi (Bảng giá bán › Tỷ lệ lãi theo nhóm hàng).' };
+  // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — % khai trên mặt hàng thắng % nhóm / nhãn / ngành (0242) (đóng góp)
+  if (o.ownPct !== null && o.ownPct !== undefined) lay = { pct: o.ownPct, from: 'khai trên mặt hàng', node: lay?.node ?? (o.groupCode ? { kind: 'group', code: o.groupCode } : undefined) };
+  if (!lay) return { ok: false, node: nhom, why: m.isLoading ? '' : 'Chưa có tỷ lệ lãi: khai ở ô Tỷ lệ lãi yêu cầu, hoặc theo nhóm hàng (Bảng giá bán › Tỷ lệ lãi theo nhóm hàng).' };
   if (c.data) return { ok: true, ...lay, tax: o.taxRate, cost: c.data.cost, costFrom: `giá vốn bình quân kỳ ${c.data.period}` };
   const mua = o.ncc.find((r) => r.partnerCode && r.price);
   const ratio = mua ? o.units.find((u) => u.unit === mua.unit)?.ratio || 1 : 1;

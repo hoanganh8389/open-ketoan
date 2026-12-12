@@ -12,7 +12,7 @@ import { branchTree } from './cay-don-vi.js';
 import { bridgeStatus } from './cau-noi.js';
 import { sql } from 'kysely';
 import {
-  type TraceItem, TAX_RATE, priceFor, AGING_BUCKETS, agingBucket, allocate, baseUnitOf, ratioOf, brandMix, brandShare, computeDoc, creditStatus, daysBetween, expiryState, invoiceDueDate, orderInvoice, orderProgress, orderReconcile, rebateFor, sameInvoice, scheduleStatus,
+  type TraceItem, TAX_RATE, priceFor, AGING_BUCKETS, agingBucket, allocate, baseUnitOf, ratioOf, brandMix, brandShare, computeDoc, creditStatus, daysBetween, expiryState, invoiceDueDate, orderInvoice, orderProgress, orderReconcile, rebateFor, sameInvoice, scheduleStatus, invoicesOf,
   type LotStock, type Policy,
   scopeBranches, deliveryBranches, contractApplies, layHanMucTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
 import { toNumber, type Db } from '../../db/client.js';
@@ -23,6 +23,7 @@ import { listSupplierProducts, unitsForOrders, unitsOf } from './gia-mua.js';
 import { noDueDate, type StoredDoc } from './store.js';
 // [2026-11-05 01:50 PM Nguyễn Văn Thủy] PHASE-026 — S026-21: sổ kho theo mã hiện hành (đóng góp)
 import { theoMa } from './ma-hien-hanh.js';
+import { dsHoaDonThayThe } from './hoa-don-thay-the.js';
 import { purchaseContractTypes } from './hop-dong.js';
 
 const evs = (ds: StoredDoc[]) => ds.flatMap((d) => d.links.map((l) => l.eventId)).filter(Boolean);
@@ -558,8 +559,11 @@ export async function purchaseTodo(trx: Db, tenantId: string, ctx: Ctx, asOf = t
     .where(sql<boolean>`COALESCE(i.data->'gdt'->>'tthai', '') NOT IN ('4', '6')`).execute();
   const invUnmatched = invs.filter((x) => toNumber(x.unmatched) > 0);
   if (invUnmatched.length) items.push({ key: 'inv_unmatched', level: 'error', text: 'Hoá đơn NCC còn dòng chưa nhận diện mã — chọn mã để phần mềm học, phiếu nhập mới lấy đủ dòng', count: invUnmatched.length, amount: invUnmatched.reduce((s, x) => s + toNumber(x.total), 0), path: '/mua-hang/hoa-don-ncc?tinh-trang=chua_nhan_dien' });
-  const rcpts = ctx.docs.filter((d) => d.kind === 'receipt' && d.status !== 'cancelled' && d.invoice?.no);
-  const invNoReceipt = invs.filter((x) => !rcpts.some((d) => d.partnerCode === x.partner_code && sameInvoice({ no: d.invoice!.no, series: d.invoice!.serial }, { no: x.invoice_no, series: x.invoice_series })));
+  // [2026-12-12 Nguyễn Văn Thủy] HDTT — xét mọi hoá đơn của phiếu (gồm hoá đơn thay thế / điều chỉnh đã đưa vào phiếu), không chỉ hoá đơn đầu (đóng góp)
+  const rcpts = ctx.docs.filter((d) => d.kind === 'receipt' && d.status !== 'cancelled' && invoicesOf(d).length);
+  const thayTheChua = (await dsHoaDonThayThe(trx, tenantId)).filter((r) => r.trangThai === 'chua_xu_ly');
+  const invNoReceipt = invs.filter((x) => !thayTheChua.some((r) => r.id === String(x.id)) && !rcpts.some((d) => d.partnerCode === x.partner_code && invoicesOf(d).some((h) => sameInvoice({ no: h.no, series: h.serial }, { no: x.invoice_no, series: x.invoice_series }))));
+  if (thayTheChua.length) items.push({ key: 'inv_replace', level: 'error', text: 'Hoá đơn thay thế / điều chỉnh chưa đưa vào phiếu nhập', count: thayTheChua.length, amount: thayTheChua.reduce((t, r) => t + r.total, 0), path: '/mua-hang/hoa-don-thay-the' });
   if (invNoReceipt.length) items.push({ key: 'inv_no_receipt', level: 'warn', text: 'Hoá đơn NCC chưa có phiếu nhập', count: invNoReceipt.length, amount: invNoReceipt.reduce((s, x) => s + toNumber(x.total), 0), path: '/mua-hang/hoa-don-ncc?tinh-trang=chua_co_phieu' });
   // [2026-11-23 11:20 AM Nguyễn Văn Thủy] MH22 — cầu nối hoá đơn quá 1 ngày không báo về: máy tải hoá đơn có thể đã tắt (đóng góp)
   const bridgeLost = (await bridgeStatus(tenantId)).filter((b) => b.stale);

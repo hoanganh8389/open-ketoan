@@ -72,3 +72,8 @@ Từ nay phần lệch trả về A bằng một **phiếu chuyển kho ngược
   - Nhận hàng: thực nhận 2. Hộp nhận hiện câu báo nhận thiếu;
   - phiếu gốc: "Số lượng nhập" 2, dòng báo phiếu trả "CK2600008 · Nháp";
   - mở CK2600008: 07001-KHH → 07000-KHH, 1 lon, Nháp, tồn bên trả 3 (đã nhập đủ), diễn giải "Trả phần nhận thiếu của phiếu CK2600007", có nút Mở phiếu gốc.
+
+<!-- [2026-12-12 11:45 AM kiennt] NT-KHO-014 — kiểm thử lại trên màn hình 12/12 (đóng góp) -->
+## Kiểm thử lại 12/12/2026
+- Phiếu 4 dòng (có lô 112, hạn 30/12/2026, số lẻ 12,5): nhận 20 / 15 / 10,25 / 10 → phiếu trả nháp 5 (hạn 30/12/2026) + 2,25; duyệt xuất, nhận đủ ở bên chuyển; sổ kho, lô khớp; KHO12 thẻ Lệch điều chuyển hiện phiếu trả kèm trạng thái.
+- Sửa giao diện hộp Nhận hàng: dải báo không còn chèn thêm khi gõ (trước đẩy bảng xuống, bấm nhầm dòng); nhận thừa báo đỏ; số thiếu dạng 9,75.

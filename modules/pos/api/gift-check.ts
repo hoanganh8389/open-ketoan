@@ -5,7 +5,7 @@
  */
 // [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100: hỏi Core tính lại quà để kiểm tặng thừa (đóng góp)
 import type { ActionContext } from '@bizcity/module-sdk';
-import { evalLinesOf, giftChoiceOf, giftOverOf, sentGifts, zeroPriceOf, type CheckLine, type GiftEval, type GiftOver, type ZeroPrice } from './domain/gift-check.js';
+import { evalLinesOf, giftChoiceOf, giftOverOf, sentGifts, zGiftKeysOf, zeroPriceOf, type CheckLine, type GiftEval, type GiftOver, type ZeroPrice } from './domain/gift-check.js';
 
 export type GiftCheckInput = {
   docDate: string; branchCode: string; channel?: string | null | undefined; lines: readonly CheckLine[];
@@ -13,17 +13,18 @@ export type GiftCheckInput = {
   versions?: ReadonlyMap<string, number> | undefined;
   at?: { time?: string; weekday?: number } | null | undefined; coupons?: readonly string[] | undefined; orderType?: 'retail' | 'wholesale' | 'so' | undefined;
 };
-export type GiftCheck = { giftOver: GiftOver[] | null; zeroPrice: ZeroPrice[] };
+/** [2026-12-12 Võ Hoàng] NT-BH-121: `zGifts` = khoá `<chương trình>|<mã quà>` Core đánh dấu Z; null = Core không trả lời (đóng góp). */
+export type GiftCheck = { giftOver: GiftOver[] | null; zeroPrice: ZeroPrice[]; zGifts: Set<string> | null };
 
 type ActionsCtx = Pick<ActionContext, 'actions'>;
 
 export async function checkGifts(ctx: ActionsCtx, i: GiftCheckInput): Promise<GiftCheck> {
   const zeroPrice = zeroPriceOf(i.lines);
   const sent = sentGifts(i.lines);
-  if (!sent.size) return { giftOver: [], zeroPrice };
+  if (!sent.size) return { giftOver: [], zeroPrice, zGifts: new Set() };
   const lines = evalLinesOf(i.lines);
   // Không có hàng mua để Core tính (Core cần ≥ 1 dòng) → không kết luận (vd chương trình tặng không cần mua).
-  if (!lines.length) return { giftOver: null, zeroPrice };
+  if (!lines.length) return { giftOver: null, zeroPrice, zGifts: null };
   const keys = [...sent.keys()];
   try {
     const ev = await ctx.actions.call<GiftEval>('core.policy.evaluate', {
@@ -32,8 +33,8 @@ export async function checkGifts(ctx: ActionsCtx, i: GiftCheckInput): Promise<Gi
       policies: keys.slice(0, 50).map((key) => (i.versions?.get(key) ? { key, version: i.versions.get(key)! } : { key })),
       giftChoice: giftChoiceOf(i.lines),
     });
-    return { giftOver: giftOverOf(i.lines, ev), zeroPrice };
+    return { giftOver: giftOverOf(i.lines, ev), zeroPrice, zGifts: zGiftKeysOf(ev) };
   } catch {
-    return { giftOver: null, zeroPrice }; // nuot-loi: Core không tính được — không kết luận tặng thừa, không chặn bán
+    return { giftOver: null, zeroPrice, zGifts: null }; // nuot-loi: Core không tính được — không kết luận tặng thừa, không chặn bán
   }
 }

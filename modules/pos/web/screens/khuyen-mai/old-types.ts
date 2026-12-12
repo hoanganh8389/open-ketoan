@@ -42,7 +42,8 @@ export const HSD_MODES: { v: HsdMode; label: string; ph: string }[] = [
 export type CkRow = UnitRow & HsdCols & { fromQty: string; pct: string; amount: string; maxDiscount: string };
 export type FixedRow = UnitRow & HsdCols & { fromQty: string; price: string };
 // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (F1): dòng hàng mua của Mua X tặng Y có lọc HSD / lô (như hsd_filter dòng mua của plugin cũ); quà không lọc (chọn tạm T1) (đóng góp)
-export type QtyRow = UnitRow & Partial<HsdCols> & { qty: string };
+// [2026-12-12 Võ Hoàng] NGHIEM-THU — NT-BH-121: `z` trên dòng quà = mã quà tách sang bill Z (không lên hoá đơn) → params.zGifts (đóng góp)
+export type QtyRow = UnitRow & Partial<HsdCols> & { qty: string; z?: boolean };
 export type PoolTier = { minQty: string; pct: string };
 
 export type OldForm = {
@@ -297,10 +298,20 @@ export function oldToParams(f: OldForm): { contract: string; params: Params; quo
   if (usage !== undefined && (Number.isNaN(usage) || usage < 0 || !Number.isInteger(usage))) problems.push('Số lượng đơn hàng được áp dụng: số nguyên ≥ 0');
   if (perC !== undefined && (Number.isNaN(perC) || perC < 0 || !Number.isInteger(perC))) problems.push('Tối đa mỗi khách: số nguyên ≥ 0');
   const quota = { ...(usage ? { perBranch: usage } : {}), ...(perC ? { perCustomer: perC } : {}) };
+  // NT-BH-121: mã quà tích Z (mọi combo) → zGifts; chỉ loại có quà. Hàng mua không bao giờ sang Z.
+  const zGifts = zGiftsOf(f);
+  if (zGifts.length) own = { ...own, zGifts };
   return { contract, params: { ...common, ...own }, quota: Object.keys(quota).length ? quota : null, problems };
 }
 
 /** Tên + mô tả ↔ lý do phát hành (một ô của Core): "Tên — Mô tả". */
+/** NT-BH-121: mã quà đã tích Z của form (combo 1 + combo 2..), bỏ trùng; loại không có quà → rỗng. */
+export function zGiftsOf(f: Pick<OldForm, 'type' | 'giftRows' | 'moreCombos'>): string[] {
+  if (f.type !== 'bxgy' && f.type !== 'order_gift') return [];
+  const rows = [...f.giftRows, ...(f.type === 'bxgy' ? f.moreCombos.flatMap((c) => c.giftRows) : [])];
+  return [...new Set(rows.filter((r) => r.z && r.sku.trim()).map((r) => r.sku.trim()))];
+}
+
 export const reasonOf = (f: Pick<OldForm, 'name' | 'description'>) => [f.name.trim(), f.description.trim()].filter(Boolean).join(' — ').slice(0, 500);
 export function splitReason(r: string): { name: string; description: string } {
   const i = r.indexOf(' — ');
@@ -402,6 +413,13 @@ export function oldFromParams(contract: string, p: Params, meta: { key: string; 
     f.minOrderTotal = s(t.minOrder);
     f.orderHsd = hsdOf(p.lotFilter as Record<string, unknown> | undefined);
     f.giftRows = pad(t.gifts.map((x) => ({ ...emptyUnit(), sku: x.sku, qty: s(x.qty) })), emptyQty);
+  }
+  // NT-BH-121: đánh dấu Z trên dòng quà theo zGifts của chương trình.
+  const zs = new Set(Array.isArray(p.zGifts) ? (p.zGifts as unknown[]).map(String) : []);
+  if (zs.size) {
+    const mark = (rows: QtyRow[]) => rows.map((r) => (r.sku && zs.has(r.sku) ? { ...r, z: true } : r));
+    f.giftRows = mark(f.giftRows);
+    f.moreCombos = f.moreCombos.map((c) => ({ ...c, giftRows: mark(c.giftRows) }));
   }
   if (type === 'lowest') {
     f.lowRows = pad(((p.skus ?? []) as string[]).map((x) => ({ ...emptyUnit(), sku: x })), emptyUnit);

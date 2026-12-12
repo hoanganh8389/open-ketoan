@@ -38,6 +38,8 @@ import {
 } from './hoa-don.js';
 import { ingestInvoiceXml, ingestXmlSchema } from './hoa-don-xml.js';
 import { lienQuanHoaDon } from './lien-quan-hoa-don.js';
+import { dsHoaDonThayThe, goiYThayDoi, xuLyThayThe } from './hoa-don-thay-the.js';
+import { purchaseService } from './service.js';
 import { bridgeStatus, heartbeatSchema, recordHeartbeat, whoami } from './cau-noi.js';
 import { chuanDanhSach, goiYMst, luuMstNhan, MAX_MST_NHAN, mstNhan } from './mst-nhan-hoa-don.js';
 import { logEvents } from './log.js';
@@ -86,6 +88,11 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
   r.get('/api/v1/purchase/invoices/latest-date', { preHandler: read, schema: { tags, summary: 'Ngày hoá đơn đầu vào mới nhất (để chọn kỳ mặc định)' },
     handler: async (req) => { const x = await db.selectFrom('supplier_invoices').select((eb) => eb.fn.max('invoice_date').as('d')).where('tenant_id', '=', authOf(req).tenantId).executeTakeFirst();
       const d = x?.d as unknown; return ok({ date: d instanceof Date ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : d ? String(d).slice(0, 10) : null }); } });
+  // [2026-12-13 Nguyễn Văn Thủy] MH22 — hoá đơn thay thế / điều chỉnh: danh sách (cảnh báo chưa xử lý, màn báo cáo) + gợi ý thay đổi so với phiếu nhập (đóng góp)
+  r.get('/api/v1/purchase/invoices/thay-the', { preHandler: read, schema: { tags, summary: 'Hoá đơn thay thế / điều chỉnh: hoá đơn gốc → phiếu nhập giữ hoá đơn gốc → đã đưa hoá đơn mới vào phiếu chưa', querystring: z.object({ from: z.string().optional(), to: z.string().optional() }) },
+    handler: async (req) => ok(await dsHoaDonThayThe(db, authOf(req).tenantId, { from: req.query.from || undefined, to: req.query.to || undefined })) });
+  r.get('/api/v1/purchase/invoices/:id/goi-y-thay-doi', { preHandler: read, schema: { tags, summary: 'Đối soát hoá đơn thay thế / điều chỉnh với dòng phiếu nhập (gợi ý sửa, không tự sửa)', params: idParamSchema, querystring: z.object({ receiptId: z.string().regex(/^[1-9][0-9]*$/) }) },
+    handler: async (req) => ok(await goiYThayDoi(db, authOf(req).tenantId, req.params.id, req.query.receiptId)) });
   r.get('/api/v1/purchase/invoices/:id/related', { preHandler: read, schema: { tags, summary: 'Chuỗi hoá đơn liên quan: gốc → thay thế / điều chỉnh, kể cả hoá đơn gốc chưa có trên phần mềm', params: idParamSchema },
     handler: async (req) => ok(await lienQuanHoaDon(db, authOf(req).tenantId, req.params.id)) });
   r.get('/api/v1/purchase/invoices/:id', { preHandler: read, schema: { tags, summary: 'Một hoá đơn NCC + gợi ý mã + đối soát phiếu nhập', params: idParamSchema },
@@ -102,6 +109,21 @@ export async function invoiceRoutes(app: FastifyInstance): Promise<void> {
 const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
 
 export const hoaDonRoutesWriteActions: AnyActionDef[] = [
+  // [2026-12-13 Nguyễn Văn Thủy] MH22 — Xử lý hoá đơn thay thế / điều chỉnh vào phiếu nhập cũ: bỏ ghi sổ phiếu (nếu đã ghi sổ), thay / thêm hoá đơn; ngày hạch toán giữ nguyên (đóng góp)
+  defineAction({
+    id: 'mua-hang.invoice.xu-ly-thay-the', title: 'Đưa hoá đơn thay thế / điều chỉnh vào phiếu nhập cũ (bỏ ghi sổ phiếu, thay hoá đơn; phiếu về nháp chờ sửa)', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    input: idParamSchema.extend({ receiptId: z.string().regex(/^[1-9][0-9]*$/) }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/invoices/:id/xu-ly-thay-the' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'invoice', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => {
+      const trx = ctx.data.tx; const a = ctx.legacyAuth;
+      return await sameTx(trx, (trx) => xuLyThayThe(trx, a, input.id, input.receiptId, {
+        boGhiSo: (id, reason) => purchaseService.unapproveIn(trx as never, a, id, reason),
+        luu: (doc, id) => purchaseService.saveIn(trx as never, a, doc, id),
+      }));
+    },
+  }),
   defineAction({
     id: 'mua-hang.invoice.create', title: 'Thêm hoá đơn NCC', tags,
     permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
