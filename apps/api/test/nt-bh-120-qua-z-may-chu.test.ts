@@ -31,7 +31,9 @@ const TODAY = vnDate();
 const SUA = 'SUA120';
 const BINH = 'BINH120';
 let seq = 0;
-const newId = () => `0193a1b2-0000-7000-8000-${String(120_000_000 + ++seq).padStart(12, '0')}`;
+// Mã đơn đổi theo lượt chạy: CSDL test dùng lại giữa các lần chạy, đơn cùng mã sẽ thành gửi lại (replay).
+const RUN = String(Date.now() % 1_000_000_000).padStart(9, '0');
+const newId = () => `0193a1b2-0000-7000-8000-${RUN}${String(++seq).padStart(3, '0')}`;
 
 describe.skipIf(!HAS)('NT-BH-121 phần 2 + NT-BH-120 — quà Z ở máy chủ POS, chuyển Z ghi lại sổ kho', () => {
   let ctx: TestCtx;
@@ -107,14 +109,14 @@ describe.skipIf(!HAS)('NT-BH-121 phần 2 + NT-BH-120 — quà Z ở máy chủ 
 
   it('§3–§4 đơn lưu chứng từ bán; chuyển quà sang Z sau bán → phiên bản 2 có extra.zLines, sổ kho quà khong_hoa_don, số phát sinh không đổi', async () => {
     const { id } = await sell('CT120-THUONG');
-    const row = (await sql<{ sale_doc: { version: number; docKey: string } | null }>`SELECT sale_doc FROM mod_pos.orders WHERE order_id = ${id}`.execute(db)).rows[0]!;
+    const row = (await sql<{ sale_doc: { version: number; docKey: string } | null }>`SELECT sale_doc FROM mod_pos.orders WHERE tenant_id = ${tenantId} AND order_id = ${id}`.execute(db)).rows[0]!;
     expect(row.sale_doc).toMatchObject({ version: 1, docKey: `pos:CN01:sale:${id}` });
     const before = await byAccount(id);
     expect(await hoaDon(id)).toEqual(['co_hoa_don', 'co_hoa_don']);
     const m = await post(`/orders/${id}/lines/l2/move-to-z`, {});
     expect(m.statusCode, m.body).toBe(200);
     expect(m.json().data).toMatchObject({ ledgerSynced: true, zBill: { lines: [expect.objectContaining({ lineId: 'l2' })] } });
-    const after = (await sql<{ sale_doc: { version: number; extra?: { zLines?: string[] } } }>`SELECT sale_doc FROM mod_pos.orders WHERE order_id = ${id}`.execute(db)).rows[0]!.sale_doc;
+    const after = (await sql<{ sale_doc: { version: number; extra?: { zLines?: string[] } } }>`SELECT sale_doc FROM mod_pos.orders WHERE tenant_id = ${tenantId} AND order_id = ${id}`.execute(db)).rows[0]!.sale_doc;
     expect(after).toMatchObject({ version: 2, extra: { zLines: ['l2'] } });
     expect(await hoaDon(id)).toEqual(['co_hoa_don', 'khong_hoa_don']);
     expect(await byAccount(id)).toEqual(before);
@@ -122,7 +124,7 @@ describe.skipIf(!HAS)('NT-BH-121 phần 2 + NT-BH-120 — quà Z ở máy chủ 
 
   it('§5 đơn trước NT-BH-120 (chưa lưu chứng từ): chỉ đổi bản chụp, ledgerSynced = false, sổ kho giữ nguyên', async () => {
     const { id } = await sell('CT120-THUONG');
-    await sql`UPDATE mod_pos.orders SET sale_doc = NULL WHERE order_id = ${id}`.execute(db);
+    await sql`UPDATE mod_pos.orders SET sale_doc = NULL WHERE tenant_id = ${tenantId} AND order_id = ${id}`.execute(db);
     const m = await post(`/orders/${id}/lines/l2/move-to-z`, {});
     expect(m.statusCode, m.body).toBe(200);
     expect(m.json().data).toMatchObject({ ledgerSynced: false, zBill: { lines: [expect.objectContaining({ lineId: 'l2' })] } });
