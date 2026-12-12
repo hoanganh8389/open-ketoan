@@ -5,7 +5,7 @@
   "kind": "module",
   "version": "0.1.0",
   "label": "Nhân sự",
-  "description": "Nhân sự – tiền lương (PHASE-044). B1: hồ sơ nhân viên (mã theo Danh mục nhân viên DM04), người phụ thuộc, hợp đồng lao động có duyệt; kiểm lương tối thiểu vùng, thời hạn thử việc, hợp đồng xác định thời hạn theo thư viện vn.tham-so-phap-ly. Chưa ghi sổ (bảng lương ở B2–B4).",
+  "description": "Nhân sự – tiền lương (PHASE-044). B1: hồ sơ nhân viên (mã ở DM04), người phụ thuộc, hợp đồng lao động có duyệt, kiểm theo thư viện vn.tham-so-phap-ly. B2: bảng lương tính thử theo kỳ × chi nhánh (bảo hiểm, đoàn phí, thuế TNCN, thực lĩnh). Chưa ghi sổ (B3–B4).",
   "owners": ["@hoanganh8389"],
   "standard": "^1.0",
   "requires": {
@@ -18,11 +18,14 @@
     { "key": "nhan-su:hop-dong-xem", "label": "Hợp đồng lao động — xem", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
     { "key": "nhan-su:hop-dong-lap", "label": "Hợp đồng lao động — thêm, sửa bản nháp", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
     { "key": "nhan-su:hop-dong-duyet", "label": "Hợp đồng lao động — duyệt (có hiệu lực)", "roles": ["owner", "chief_accountant"], "risk": "high" },
-    { "key": "nhan-su:hop-dong-huy", "label": "Hợp đồng lao động — huỷ bản nháp, chấm dứt", "roles": ["owner", "chief_accountant"], "risk": "high" }
+    { "key": "nhan-su:hop-dong-huy", "label": "Hợp đồng lao động — huỷ bản nháp, chấm dứt", "roles": ["owner", "chief_accountant"], "risk": "high" },
+    { "key": "nhan-su:bang-luong-xem", "label": "Bảng lương — xem (lương từng người)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "high" },
+    { "key": "nhan-su:bang-luong-lap", "label": "Bảng lương — lập, nhập công, tính lại (tính thử)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
+    { "key": "nhan-su:bang-luong-huy", "label": "Bảng lương — huỷ bảng nháp", "roles": ["owner", "chief_accountant"], "risk": "high" }
   ],
   "data": {
     "schema": "mod_nhan_su",
-    "tables": ["employees", "dependents", "contracts"],
+    "tables": ["employees", "dependents", "contracts", "payroll_runs", "payroll_lines"],
     "reads": ["bizcity_read.branches", "bizcity_read.dimensions"]
   },
   "libraries": [
@@ -37,7 +40,12 @@
     "nhan-su.hop-dong.list",
     "nhan-su.hop-dong.save",
     "nhan-su.hop-dong.duyet",
-    "nhan-su.hop-dong.huy"
+    "nhan-su.hop-dong.huy",
+    "nhan-su.bang-luong.list",
+    "nhan-su.bang-luong.get",
+    "nhan-su.bang-luong.lap",
+    "nhan-su.bang-luong.tinh",
+    "nhan-su.bang-luong.huy"
   ],
   "extensions": {
     "screens": [
@@ -51,7 +59,12 @@
           "xem": { "permission": "nhan-su:hop-dong-xem", "label": "Xem", "kind": "xem" },
           "them": { "permission": "nhan-su:hop-dong-lap", "label": "Thêm, sửa bản nháp", "kind": "ghi" },
           "duyet": { "permission": "nhan-su:hop-dong-duyet", "label": "Duyệt", "kind": "ghi" },
-          "huy": { "permission": "nhan-su:hop-dong-huy", "label": "Huỷ, chấm dứt", "kind": "huy" } } }
+          "huy": { "permission": "nhan-su:hop-dong-huy", "label": "Huỷ, chấm dứt", "kind": "huy" } } },
+      { "key": "nhan-su.bang-luong", "code": "NSU04", "group": "Nhân sự", "label": "Bảng lương (tính thử)", "path": "/app/nhan-su/bang-luong",
+        "operations": {
+          "xem": { "permission": "nhan-su:bang-luong-xem", "label": "Xem", "kind": "xem" },
+          "them": { "permission": "nhan-su:bang-luong-lap", "label": "Lập, nhập công, tính lại", "kind": "ghi" },
+          "huy": { "permission": "nhan-su:bang-luong-huy", "label": "Huỷ bảng nháp", "kind": "huy" } } }
     ]
   },
   "ui": { "icon": "Users", "color": "#0f766e", "order": 70 }
