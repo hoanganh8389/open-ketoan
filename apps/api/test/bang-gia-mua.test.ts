@@ -6,7 +6,7 @@
  * quy đổi ĐVT, gom đơn theo NCC + hợp đồng.
  */
 import { describe, expect, it } from 'vitest';
-import { giaNoiBo, gomDonDat, oSoSanh, soSanhMotNcc, type BoiCanhSoSanh, type HopDongSoSanh, type Policy, type SupplierProduct } from '@bizcity/mua-hang-domain';
+import { computeDoc, giaNoiBo, gomDonDat, oSoSanh, soSanhMotNcc, type BoiCanhSoSanh, type HopDongSoSanh, type Policy, type SupplierProduct } from '@bizcity/mua-hang-domain';
 
 const gia = (o: Partial<SupplierProduct>): SupplierProduct => ({ sku: 'SUA1', unit: 'Hộp', price: 100_000, priceIncludesVat: false, warnPct: 0, isActive: true, validFrom: '2026-01-01', taxCode: 'V08', ...o });
 const hd = (o: Partial<HopDongSoSanh>): HopDongSoSanh => ({ code: 'HD1', partnerCode: 'N1', status: 'active', startDate: '2026-01-01', endDate: '2026-12-31', branchCodes: [], ...o });
@@ -155,5 +155,17 @@ describe('Bảng giá mua — so sánh giá NCC theo hợp đồng', () => {
   it('TH18: phiếu nhập nội bộ sau ngày áp dụng không tính; không có nguồn → không có giá nội bộ', () => {
     expect(giaNoiBo(ctx({}), 'SUA1', 'Hộp', nb({ last: [lan({ docDate: '2026-12-20' })] }))).toBeNull();
     expect(giaNoiBo(ctx({}), 'SUA1', 'Hộp', nb({ partners: [] , last: [lan({})] }))).toBeNull();
+  });
+// [2026-12-12 10:40 PM Nguyễn Văn Thủy] BGM — ca tester 12/12: giá HĐ có số lẻ + CK theo mã → đơn tạo từ MH38 giữ đúng giá HĐ, sau CK không lệch (đóng góp)
+  it('TH-CK-LE: giá HĐ 16.666,67 + CK mã 10% → giá gốc giữ số lẻ, sau CK 15.000; đơn 1.000 hộp = 15.000.000 chưa thuế', () => {
+    const ck: Policy = { id: 'p9', code: 'CK-MA', kind: 'item_discount', name: 'CK theo mã', isActive: true, validFrom: '2026-01-01', scope: { partnerCode: 'N1', contractCode: 'HD1' },
+      rule: { items: [{ sku: 'SUA1', pct: 10 }] } };
+    const c = ctx({ rows: [gia({ partnerCode: 'N1', contractCode: 'HD1', price: 16_666.67 })], contracts: [hd({})], policies: [ck] });
+    const k = o1(c, 'N1', 1000);
+    expect(k).toMatchObject({ code: 'ok', base: 16_666.67, ckPct: 10 });
+    expect(k.net).toBeCloseTo(15_000, 2);
+    const kq = computeDoc({ id: 'x', kind: 'order', status: 'draft', docNo: '', docDate: '2026-12-11', branchCode: 'CN1', partnerCode: 'N1', contractCode: 'HD1', priceIncludesVat: false,
+      lines: [{ lineKey: 'l1', sku: 'SUA1', name: '', unit: 'Hộp', qty: 1000, price: k.base!, taxCode: 'V08', lineType: 'buy' }] } as never, c.policies, { units: c.units });
+    expect(kq.lines[0]).toMatchObject({ gross: 16_666_670, lineDiscount: 1_666_667, beforeTax: 15_000_003 });
   });
 });
