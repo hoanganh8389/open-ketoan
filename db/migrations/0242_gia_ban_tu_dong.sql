@@ -1,3 +1,4 @@
+-- [2026-12-13 10:00 AM Johnny Chu - Chu Hoàng Anh] GIABAN — duyệt migration 0242 giá bán tự động theo tỷ lệ lãi (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 -- [2026-12-13 10:00 AM Nguyễn Văn Thủy] GIABAN — đổi số 0240 → 0242 khi gộp dev (dev có 0240_chu_thich_cot_danh_muc, 0241); chưa phát hành nên không cần RENAMED.
 -- [2026-12-12 11:00 PM Nguyễn Văn Thủy] GIABAN — GIÁ BÁN TỰ ĐỘNG THEO TỶ LỆ LÃI (yêu cầu tester 12/12):
 --   1. products.sale_markup_pct: tỷ lệ lãi yêu cầu (%) khai ngay trên mặt hàng (DM10). Trống = lấy % của nhóm → nhãn → ngành (0234).
