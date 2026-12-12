@@ -181,7 +181,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| PHASE-046 · S046-17 nốt — xoá gói chuyển tiếp `@bizcity/ui-kit` (không còn ai import), cập nhật khoá gói, dòng checklist S046-17 và quyết định 13/12 ở bản đánh giá; lane T nhận S046-17, S046-7, S046-8 lát 3c-2 theo chủ dự án <!-- [2026-12-13 12:48 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-17 giữ chỗ --> | — | `packages/ui-kit-chuyen-tiep/index.ts`; `packages/ui-kit-chuyen-tiep/package.json`; `package-lock.json`; `CHANGELOG.md`; `docs/phases/PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md`; `docs/phases/PHASE-046-APP-MONG/DANH-GIA-2026-12-13.md`; `docs/phases/PHASE-046-APP-MONG/phan-loai.json` | Johnny Chu - Chu Hoàng Anh (lane T, phiên Claude) | `chore/s046-17-bo-goi-chuyen-tiep` | đang làm | 2026-12-13 |
+<!-- [2026-12-13 01:07 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-17 trả chỗ: xoá gói chuyển tiếp ui-kit đã vào main (https://github.com/hoanganh8389/open-ketoan/pull/1553) -->
 <!-- [2026-12-12 10:36 PM Johnny Chu - Chu Hoàng Anh] DATA-3-CORE — trả chỗ: migration 0241 đã vào dev (1c99dfb7); lên main theo đợt dev → main; SC-DATA-3 83 → 57 (#807) -->
 <!-- [2026-12-12 10:27 PM Johnny Chu - Chu Hoàng Anh] DATA-3-DANH-MUC — trả chỗ: migration 0240 đẩy thẳng vào dev (67410c19, chủ cho phép) vì 0239 mới có trên dev; lên main theo đợt dev → main; SC-DATA-3 99 → 83 (#807) -->
 <!-- [2026-12-12 06:28 PM Johnny Chu - Chu Hoàng Anh] CONF-TEN-GOI — trả chỗ: xong ở #1516 -->
