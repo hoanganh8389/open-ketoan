@@ -16,7 +16,7 @@ export default defineAction({
     employeeId: z.string().regex(/^\d{1,18}$/, 'Chưa chọn nhân viên'), contractNo: z.string().trim().min(1, 'Thiếu số hợp đồng').max(64),
     kind: z.enum(['probation', 'fixed_term', 'indefinite']), probationLevel: z.enum(['quan_ly', 'cao_dang', 'trung_cap', 'khac']).nullish(),
     startDate: z.string().trim().max(10), endDate: z.string().trim().max(10).nullish(),
-    baseSalary: z.coerce.number().finite(), insured: z.boolean().default(true), note: z.string().trim().max(2000).optional(),
+    baseSalary: z.coerce.number().finite(), insAllowance: z.coerce.number().finite().default(0), insured: z.boolean().default(true), note: z.string().trim().max(2000).optional(),
   }),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/hop-dong' }, mcp: false, ai: 'deny' },
