@@ -176,3 +176,16 @@ So với lần 3 (beta.16): `ban-soi-loi` đạt cả hai đường ⇒ **L-205 
 **Nhận định G4 trên beta.19: CHƯA ĐẠT.** Lượt cả bộ là FAIL và được giữ nguyên là FAIL (không đổi thành PASS vì lượt chạy lại đạt). Lượt chạy lại chỉ cho biết nguyên nhân là máy thử, không thay được lượt cả bộ. dev đã ghim **beta.20** (#1431) ⇒ lượt cả bộ kế tiếp chạy trên beta.20, máy không có bộ test song song; G4 chỉ nhận định trên lượt đó.
 
 **Việc còn lại để G4 đạt (cập nhật):** (1) ~~L-205~~ xong ở beta.19; chạy lại B4a cả bộ trên beta.20, máy rảnh; (2) ~~`preset`, bộ so~~ xong; (3) ký Q045-2: chủ dự án 11/12 cho bỏ qua (G5, B5-DIEN-TAP §6) — G4 ghi theo cùng quyết định; (4) P12 mục 5–6 theo B6; (5) tệp gọi `buildApp()` trực tiếp (97 ở lượt này) — B6-3.
+
+<!-- b4a-lan6:start -->
+## 6. B4a lần 6 — chạy theo mẻ trên `dev` 6174fca1 (2026-12-12)
+<!-- [2026-12-12 10:01 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13: B4a chạy theo mẻ, chạy tiếp được; mục này sinh từ tệp kết quả, cập nhật sau mỗi mẻ -->
+
+Đường cũ: một lượt cả bộ (533 tệp) cộng mẻ chạy lại cho tệp mất vì tiến trình test chết. UAR: 55 tệp đạt đủ trong lượt cả bộ bị dừng (bằng chứng: dòng log từng tệp, số ca đạt khớp đường cũ), phần còn lại chạy theo mẻ 40 tệp trên CSDL mới.
+
+| Mẻ UAR | Tệp | Ca đạt | Ca đỏ | Đạt ở đường cũ mà không đạt ở UAR |
+|---|---|---|---|---|
+| uar-001 | 40 | 266 | 1 | 0 |
+
+**Tới giờ:** UAR đã có kết quả 95 / 533 tệp · hồi quy đang mở 0 · đỏ cả hai đường 1. Chưa kết luận G4 cho tới khi đủ tệp.
+<!-- b4a-lan6:end -->
