@@ -21,6 +21,11 @@ Mỗi bản ghi đủ sáu mục:
 - Nếu `.env` có `KETOAN_RUNTIME=cu`: bỏ dòng đó, nếu không container API dừng và báo lý do. Cần lùi thì cài lại bản phát hành trước và khôi phục bản sao lưu.
 - Giám sát nào đọc `bookMode` / `envLabel` từ route health: chuyển sang `GET /api/v1/system/info`.
 
+### Lệnh `bizcity` là CLI của lõi; lệnh kế toán cắm vào (PHASE-046 · S046-7) <!-- [2026-12-13 01:19 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7 -->
+
+- **Đổi:** `bizcity module new | check | list`, `bizcity migrate`, `bizcity doctor` của open-ketoan chuyển thành `bizcity ketoan …`; lệnh kế toán khác giữ nguyên tên. Lệnh không có `ketoan` nay là lệnh của lõi.
+- **Thêm:** các lệnh lõi (`status`, `repair`, `instance`, `template`…) · **Sửa:** — · **Thay đổi định khoản:** — · **Nâng cấp cần làm:** `npm ci`; sửa script riêng đang gọi năm lệnh đã đổi tên · **Bảo mật:** —
+
 <!-- [2026-12-12 11:45 AM kiennt] NT-KHO-014 — hộp Nhận hàng chuyển kho: không xô bảng khi gõ (đóng góp) -->
 ### Sửa
 - **Nhận hàng chuyển kho (KHO01):** gõ Thực nhận ở dòng đầu không còn chèn dải cảnh báo đẩy bảng xuống (cú bấm kế tiếp từng rơi nhầm dòng trên). Dải báo luôn có sẵn, đổi chữ theo nhận đủ / nhận thiếu / nhận thừa; nhận thừa báo đỏ ngay; số thiếu viết kiểu Việt (9,75).

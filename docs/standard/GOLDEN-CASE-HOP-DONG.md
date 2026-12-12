@@ -20,7 +20,7 @@ Developer tải Bizcity Core về và nói với Claude Code:
 | 3 | Tệp này | Một ví dụ làm mẫu: yêu cầu → quyết định → tệp |
 | 4 | `docs/contracts/BIZCITY-*-v1.md` (7 tệp) | Luật `STD-*` từng phần |
 | 5 | `GET /api/v1/system/capabilities` hoặc `bizcity-standard.json` | Năng lực Core đang có |
-| 6 | `bizcity module new hop-dong` | Khung thư mục từ `templates/starter-module/` |
+| 6 | `bizcity ketoan module new hop-dong` | Khung thư mục từ `templates/starter-module/` |
 
 Claude **không** cần đọc `packages/kernel`, `ledger.service.ts`, luật định khoản. Đó là chủ đích.
 
@@ -97,7 +97,7 @@ Không tệp nào ngoài `modules/hop-dong/` bị sửa. Đây là tiêu chí đ
 
 ## 6. Kịch bản nghiệm thu
 
-Chạy bằng `bizcity module check modules/hop-dong` (toàn bộ [CONFORMANCE.md](CONFORMANCE.md)) **cộng** các kịch bản nghiệp vụ:
+Chạy bằng `bizcity ketoan module check modules/hop-dong` (toàn bộ [CONFORMANCE.md](CONFORMANCE.md)) **cộng** các kịch bản nghiệp vụ:
 
 | Mã | Kịch bản | Kỳ vọng |
 |---|---|---|
@@ -132,12 +132,12 @@ Khuyên: ca chuẩn sinh module mới độc lập (đo được "Claude tạo �
 
 ## 8. Đo thế nào là đạt
 
-Bộ kịch bản GC-1..GC-12 có sẵn: `apps/api/test/golden-hop-dong.test.ts` (chỉ gọi HTTP / MCP như người dùng, đối chiếu bảng của Core; chưa có `modules/hop-dong` thì bỏ qua). Chạy: `npx bizcity module check hop-dong` rồi `npx vitest run test/golden-hop-dong.test.ts` trong `apps/api`.
+Bộ kịch bản GC-1..GC-12 có sẵn: `apps/api/test/golden-hop-dong.test.ts` (chỉ gọi HTTP / MCP như người dùng, đối chiếu bảng của Core; chưa có `modules/hop-dong` thì bỏ qua). Chạy: `npx bizcity ketoan module check hop-dong` rồi `npx vitest run test/golden-hop-dong.test.ts` trong `apps/api`.
 
 | Tiêu chí | Ngưỡng |
 |---|---|
 | Lặp lại | 3 lần chạy Claude Code độc lập trên repo sạch, cùng lời yêu cầu |
-| Bộ kiểm | Cả 3 lần: `bizcity module check` → `pass`, không `waived` |
+| Bộ kiểm | Cả 3 lần: `bizcity ketoan module check` → `pass`, không `waived` |
 | Kịch bản | GC-1..GC-12 đạt |
 | Không đụng Core | `git diff --stat` chỉ có `modules/hop-dong/**` |
 | Kernel | Bộ test Kernel (624 phép thử hiện có) vẫn xanh; `assertLedgerInvariants` đạt |
@@ -150,3 +150,5 @@ Lần nào không đạt: ghi lại Claude vấp ở đâu (đọc thiếu tài 
 | Lần | Ngày | Ai | Kết quả | Vấp ở đâu → sửa gì (tài liệu / SDK / Core) |
 |---|---|---|---|---|
 | 0 (diễn tập, không tính) | 2026-11-02 | Claude Code (phiên PHASE-014) | `module check` ĐẠT; GC-1..12 đạt sau khi vá Core | G1 workflow YAML không nhận quyền của module → dời workflow sang Platform, xuất qua SDK · G2 cấu hình module phải sửa tệp registry của Core → `settings.registry.json` trong module · G3 chưa có hook → `defineHook` + `masterdata.referenceCheck` · G4 `notify.inapp` chưa có → `ctx.notify` + chuông · G5 slot chưa vẽ → `partner.detail.tab`, `dashboard.widget` · G6 subscriber không đọc được bảng module → `ctx.module` · G7 `data.reads` báo "permission denied" (khung nhìn security_invoker) → cấp SELECT đúng các cột trên bảng gốc · G8 bản dựng module không chép `*.workflow.yaml` → script build của template chép tệp không phải `.ts`. Ca chuẩn: bỏ hook `document.beforeTransition`, nhắc hạn bằng `ctx.notify`, GC-12 theo luật AI của Core |
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

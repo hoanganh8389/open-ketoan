@@ -165,7 +165,7 @@ Không có hook nào cho phép module: đổi bút toán, đổi tài khoản, c
 
 ## 8. Kiểm tương thích
 
-Bộ tương thích (`tests/conformance/`, chạy bằng `bizcity module check`) là **hợp đồng ngược**: Core hứa mọi bản phát hành trong major 1 đều qua bộ này với mọi module đã qua nó trước đó.
+Bộ tương thích (`tests/conformance/`, chạy bằng `bizcity ketoan module check`) là **hợp đồng ngược**: Core hứa mọi bản phát hành trong major 1 đều qua bộ này với mọi module đã qua nó trước đó.
 
 | Nhóm | Kiểm |
 |---|---|
@@ -179,3 +179,5 @@ Bộ tương thích (`tests/conformance/`, chạy bằng `bizcity module check`)
 | Không Cell | toàn bộ kịch bản trên chạy khi không có biến Cell |
 
 Danh sách đầy đủ có mã: [../standard/CONFORMANCE.md](../standard/CONFORMANCE.md).
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

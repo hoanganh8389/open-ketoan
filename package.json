@@ -11,6 +11,7 @@
     "apps/*"
   ],
   "dependencies": {
+    "@bizcity/cli": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.21/bizcity-cli-0.8.0-beta.21.tgz",
     "@bizcity/contracts": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.21/bizcity-contracts-0.8.0-beta.21.tgz",
     "@bizcity/module-sdk": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.21/bizcity-module-sdk-0.8.0-beta.21.tgz",
     "@bizcity/platform": "https://github.com/hoanganh8389/open-silk/releases/download/v0.8.0-beta.21/bizcity-platform-0.8.0-beta.21.tgz",
@@ -39,5 +40,8 @@
   },
   "engines": {
     "node": ">=22.12"
+  },
+  "bizcity": {
+    "cli": "./bizcity.cli.mjs"
   }
 }

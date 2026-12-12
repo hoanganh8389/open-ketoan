@@ -42,7 +42,7 @@ Dấu "đã chuyển" của cửa hàng: khoá cấu hình module `bizcity.phieu
 ## 2. Chỗ đặt: module mới `phieu-ban` (đề xuất, tạo ở PR code)
 
 - Hợp đồng cũ [docs/api/13](../api/13-phieu-nhap-tay.md) bảo viết ở `apps/api/src/phan-he/api/`. ADR-0024 đã đóng băng `phan-he/`, chức năng mới phải ở `modules/<key>/`. Anh Hoàng chọn **module mới** (13/11).
-- Tạo bằng `npx bizcity module new phieu-ban --label "Phiếu bán nhập tay"`:
+- Tạo bằng `npx bizcity ketoan module new phieu-ban --label "Phiếu bán nhập tay"`:
   - API ở `/api/v1/m/phieu-ban/…`;
   - màn ở `/app/phieu-ban/…`;
   - bảng ở schema `mod_phieu_ban`.
@@ -132,7 +132,7 @@ Dấu "đã chuyển" của cửa hàng: khoá cấu hình module `bizcity.phieu
   - chính sách mang `policyRef`.
 - **Test thuần ở thư mục test của module (đề xuất):** tính tổng, khuôn số, còn trả được.
 - **Các phép kiểm chung:**
-  - `npx bizcity module check phieu-ban`;
+  - `npx bizcity ketoan module check phieu-ban`;
   - selfcheck, kiem-chuan.
 - **Chạy thật trên Docker demo:** lập → duyệt → xem sổ, tồn → bỏ duyệt → trả.
 
@@ -147,3 +147,5 @@ Dấu "đã chuyển" của cửa hàng: khoá cấu hình module `bizcity.phieu
 | 4 | Không nhắc | `package-lock.json` thêm 2 mục khai báo workspace của module (18 dòng) | Bản dựng Docker chạy `npm ci`; tệp đang trong dòng giữ chỗ MH22 (quá hạn) — mở rộng phạm vi khi người giữ đồng ý |
 | 5 | Lỗi có mã `reason` | Chỉ câu báo | Thêm mã vào `ERROR_REASONS` là đổi `packages/contracts` |
 | 6 | Quyền `documents:read` / `documents:write` | Quyền của module `phieu-ban:read` / `phieu-ban:write` (vai trò chủ, kế toán trưởng, kế toán; xem thêm viewer) | Luật module: quyền `<key>:<việc>` |
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

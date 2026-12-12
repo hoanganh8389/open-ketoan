@@ -64,7 +64,7 @@ Kế hoạch: `tgs_pos_react/docs/module-pos/` (repo của nhóm POS TGS — quy
 npm run module -w @ketoan/api -- migrate pos      # tạo schema mod_pos (orders, code_counters)
 npm test -w @bizcity-module/pos                    # test thuần (tính tiền, chứng từ)
 cd apps/api && npx vitest run test/nt-bh-004-pos-don-ban.test.ts   # phiếu NT-BH-004 trên CSDL test
-npx bizcity module check pos                       # luật module + kế toán + kiểu + test hợp đồng
+npx bizcity ketoan module check pos                       # luật module + kế toán + kiểu + test hợp đồng
 npx bizcity module accounting-check pos            # AC-1…AC-6; kèm BIZCITY_SERVER + BIZCITY_API_KEY để chạy examples/*.json tới L5
 npx bizcity event check modules/pos/examples/sale-tien-mat.json --server <địa chỉ> --key <khoá API "Gửi chứng từ">
 ```
@@ -84,3 +84,5 @@ Core có năng lực `documents.numbering` (`ctx.documents.nextNumber`, bộ đ�
 2. **Cấp dải trước cho máy mất mạng.** Máy bán xin trước một dải số (`pos.sequence.reserve`) để chốt đơn khi không gọi được máy chủ; số đã cấp mà không dùng thì bỏ (nhảy số chấp nhận). `nextNumber` cấp từng số một.
 
 Bảng đếm chỉ nằm trong schema `mod_pos` (không ghi `document_sequences`, AC-1 đạt). Khi Core hỗ trợ khuôn số theo cấu hình và cấp dải, module chuyển sang `nextNumber` (đề xuất P-MP-8 ở kế hoạch module POS).
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

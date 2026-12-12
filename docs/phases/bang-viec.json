@@ -15,7 +15,7 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 37
+      "count": 36
     },
     {
       "key": "todo",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 395
+      "count": 396
     }
   ],
   "items": [
@@ -11406,8 +11406,8 @@
       "phase": "PHASE-046",
       "title": "Đợt 3b: @bizcity/cli ở lõi; app đăng ký lệnh kế toán",
       "priority": "P2",
-      "status": "blocked",
-      "column": "blocked",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [
         "he-thong",

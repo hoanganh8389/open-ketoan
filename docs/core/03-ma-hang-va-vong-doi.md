@@ -69,7 +69,7 @@ Các tên này được bộ kiểm hoặc cửa nạp kiểm. Đặt sai thì b
 
 | Đối tượng | Quy tắc | Ví dụ | Ai kiểm |
 |---|---|---|---|
-| Mã module (`key`) | `^[a-z][a-z0-9-]{1,31}$`, trùng tên thư mục, không trùng phân hệ của Core | `hoa-hong` | `bizcity module new` |
+| Mã module (`key`) | `^[a-z][a-z0-9-]{1,31}$`, trùng tên thư mục, không trùng phân hệ của Core | `hoa-hong` | `bizcity ketoan module new` |
 | Id action | `<key>.<thực thể>.<động từ>` | `hoa-hong.record.create` | `SC-CON-2`, `CONF-MAN-5` |
 | Quyền | `<key>:<việc>` | `hoa-hong:write` | `CONF-MAN-3` |
 | Schema CSDL của module | `mod_<key, gạch ngang thành gạch dưới>` | `mod_hoa_hong` | migration của template |
@@ -149,3 +149,5 @@ Gộp hai mã: mã cũ thành **bí danh** trỏ sang `item_id` đích; lịch s
 **Thanh tra hỏi một con số giá vốn đến từ đâu?** Hôm nay: `GET /api/v1/inventory/item-ledger` cho từng lần vào / ra; `GET /api/v1/inventory/costs` cho đơn giá tháng. Truy vết một bước từ bút toán giá vốn về phiếu nhập và kỳ tính (lineage) là ☐.
 
 **Khi nào mới đổi mã được an toàn?** Khi PHASE-024 B2b xong (`item_id` vào sổ) và qua cổng chốt: tồn cuối theo mã trước và sau nâng cấp phải trùng, `DG-ITEM-3 = 0`. Xem [lộ trình](../phases/PHASE-024-ITEM-MASTER-PHAN-LOAI-HACH-TOAN/70-LO-TRINH-ON-DINH-CORE.md).
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

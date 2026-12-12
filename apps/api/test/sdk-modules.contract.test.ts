@@ -1,6 +1,6 @@
 /**
  * PHASE-014 W3 — test hợp đồng cho MỌI module SDK ở <gốc repo>/modules (hoặc đúng một module: BIZCITY_CHECK_MODULE=<key>,
- * `bizcity module check <key>` đặt biến này). Không có module nào → bỏ qua. Mỗi module, trên CSDL test:
+ * `bizcity ketoan module check <key>` đặt biến này). Không có module nào → bỏ qua. Mỗi module, trên CSDL test:
  *   C-1  migration chạy bằng mod_<key>_owner; bảng khai ở data.tables có trong schema, FORCE RLS, COMMENT bảng + mọi cột
  *   C-2  action trong manifest = action trong defineModule (hai chiều); id, quyền mang tiền tố <key>
  *   C-3  quyền manifest mang tiền tố <key>:, vai trò hợp lệ; action ghi có idempotency (required | natural)
@@ -153,4 +153,4 @@ describe.skipIf(!targets.length)('Hợp đồng module SDK', () => {
     });
   }
 });
-
+// [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: đổi tên lệnh `bizcity ketoan …`

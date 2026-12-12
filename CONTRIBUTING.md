@@ -13,7 +13,7 @@ Cảm ơn bạn muốn đóng góp. Đây là **phần mềm kế toán**: một
 > **Cộng đồng được tự do phát triển module, nhưng không được tự do thay đổi sự thật kế toán.** (Johnny Chu – Chu Hoàng Anh, [Bản công bố kiến trúc §0](docs/CONG-BO-KIEN-TRUC.md))
 
 <!-- [2026-11-03 11:45 PM Johnny Chu - Chu Hoàng Anh] ADR-0024 — yêu cầu kiến trúc cho người đóng góp -->
-> **Yêu cầu kiến trúc (chủ dự án Johnny Chu – Chu Hoàng Anh, [ADR-0024](docs/adr/ADR-0024-phan-he-nam-o-modules-phan-he-dong-bang.md)):** phân hệ nghiệp vụ nằm ở **`modules/<key>/`**; thư mục `apps/*/src/phan-he/` **đóng băng** (không thêm phân hệ mới, sửa lỗi tại chỗ) và được chuyển theo từng đợt. Tạo module mới bằng `npx bizcity module new`. Hướng dẫn, lộ trình và lời nhắn riêng cho người đang giữ phân hệ: [docs/standard/CHUYEN-PHAN-HE-SANG-MODULES.md](docs/standard/CHUYEN-PHAN-HE-SANG-MODULES.md).
+> **Yêu cầu kiến trúc (chủ dự án Johnny Chu – Chu Hoàng Anh, [ADR-0024](docs/adr/ADR-0024-phan-he-nam-o-modules-phan-he-dong-bang.md)):** phân hệ nghiệp vụ nằm ở **`modules/<key>/`**; thư mục `apps/*/src/phan-he/` **đóng băng** (không thêm phân hệ mới, sửa lỗi tại chỗ) và được chuyển theo từng đợt. Tạo module mới bằng `npx bizcity ketoan module new`. Hướng dẫn, lộ trình và lời nhắn riêng cho người đang giữ phân hệ: [docs/standard/CHUYEN-PHAN-HE-SANG-MODULES.md](docs/standard/CHUYEN-PHAN-HE-SANG-MODULES.md).
 
 > **Giấy phép:** đóng góp của bạn (code, tài liệu, gói định khoản, preset) được phát hành theo **GPL-2.0-or-later** như phần còn lại của repository ([LICENSE](LICENSE)). Mở PR nghĩa là bạn đồng ý điều đó và có quyền đóng góp nội dung ấy. Không đưa code chép từ nguồn có giấy phép không tương thích, không đưa dữ liệu thật của khách hàng. Đặt tên module: không dùng tiền tố `bizcity` cho tên sản phẩm của bạn ([TRADEMARK.md](TRADEMARK.md) §3).
 
@@ -103,3 +103,5 @@ Cần ADR khi quyết định khó đảo ngược hoặc là ngoại lệ Tier 
 Khuôn và danh sách: [docs/adr/README.md](docs/adr/README.md). ADR chỉ thêm. Quyết định bị thay thì ghi "Thay bởi ADR-xxxx".
 
 Số ADR (và số migration) lấy bằng `node scripts/so-tiep-theo.mjs adr` (`migration`) — script xem cả các nhánh đang mở; trước khi merge chạy `node scripts/so-tiep-theo.mjs kiem`, lệch thì `--doi-so` ([RULE-REVIEW §6 W-13](docs/rules/RULE-REVIEW.md)). <!-- [2026-11-02 06:49 PM Johnny Chu - Chu Hoàng Anh] SO-DANG-KY — số ADR / migration lấy bằng script. -->
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

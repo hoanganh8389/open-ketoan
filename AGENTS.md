@@ -79,7 +79,7 @@ Dự án: **Bizcity Core Framework** (open-ketoan) — hạ tầng ứng dụng 
 <!-- [2026-11-03 11:45 PM Johnny Chu - Chu Hoàng Anh] ADR-0024 — yêu cầu kiến trúc của chủ dự án: phan-he/ đóng băng, mã phân hệ mới ở modules/<key>/ -->
 **Đây là yêu cầu kiến trúc của chủ dự án Johnny Chu – Chu Hoàng Anh, không phải gợi ý.** Áp cho mọi người đóng góp (Nguyễn Văn Thủy, anh em dev, cộng đồng) và mọi trợ lý AI. Đọc trước khi tạo hoặc sửa mã phân hệ.
 
-1. **Phân hệ / add-in mới ở `modules/<key>/`** (API, web, migration, `bizcity.module.json`), tạo bằng `npx bizcity module new <key> --label "Tên"`. **Không tạo thư mục mới dưới `apps/api/src/phan-he/` hay `apps/web/src/phan-he/`.**
+1. **Phân hệ / add-in mới ở `modules/<key>/`** (API, web, migration, `bizcity.module.json`), tạo bằng `npx bizcity ketoan module new <key> --label "Tên"`. **Không tạo thư mục mới dưới `apps/api/src/phan-he/` hay `apps/web/src/phan-he/`.**
 2. **`phan-he/` đóng băng.** Phân hệ cũ (ke-toan, quy, mua-hang, ban-hang, kho, tai-san, thue) vẫn được sửa lỗi, mở rộng vừa phải tại chỗ cho tới đợt chuyển của nó. Chức năng **mới và độc lập** → module mới ở `modules/`. Phần mới trong phân hệ cũ viết kiểu **"sạch SDK"** (gom truy cập CSDL vào một tệp, phụ thuộc Core qua `ports.ts`, logic thuần ở `modules/<key>/domain`).
 3. **Chuyển phân hệ cũ = chuyển chuẩn module, theo đợt**, mỗi đợt có giữ chỗ ở CLAIMS.md và chữ chốt (R-FLOW). **Không tự chuyển cả một phân hệ trong PR bất kỳ**; không đổi tên thư mục cho có.
 4. Người dùng nhờ "thêm phân hệ / chức năng mới" → đặt ở `modules/<key>/`. Nếu yêu cầu thêm mã mới vào `phan-he/`: **nhắc yêu cầu này và hỏi lại trước khi làm.**
@@ -248,10 +248,10 @@ Khi được yêu cầu "tạo module …": **không sửa Kernel, không sửa 
 4. Viết `bizcity.module.json` trước, kiểm theo [docs/contracts/BIZCITY-MODULE-v1.schema.json](docs/contracts/BIZCITY-MODULE-v1.schema.json).
 5. Khách hàng, mặt hàng, chi nhánh: dùng danh mục chuẩn, **không** tạo bảng riêng. Tiền vào sổ: nộp `docType` có sẵn qua `ctx.ledger.submit` kèm `reasonCode` (lý do lấy từ gói định khoản, [BIZCITY-POSTING-TEMPLATE-v1.md](docs/contracts/BIZCITY-POSTING-TEMPLATE-v1.md) §7), **không** viết tài khoản. Action cho AI dùng: `expose.mcp` theo [BIZCITY-MCP-v1.md](docs/contracts/BIZCITY-MCP-v1.md).
 6. Thiếu năng lực thì **dừng phần đó**, nói rõ với người dùng và soạn đề xuất theo [docs/standard/VERSIONING.md §5](docs/standard/VERSIONING.md). Không tự vá Core.
-7. Chạy bộ kiểm [docs/standard/CONFORMANCE.md](docs/standard/CONFORMANCE.md): `npx bizcity module check <key>` phải **ĐẠT** (gồm `selfcheck --module`, kiểm kế toán `accounting-check --static`, typecheck, test hợp đồng module trên CSDL test). Module có gửi chứng từ vào sổ: đặt chứng từ mẫu ở `modules/<key>/examples/*.json`, chạy `npx bizcity module accounting-check <key>` (kèm `BIZCITY_SERVER` + `BIZCITY_API_KEY`) để thấy bút toán Kernel dựng. `selfcheck --module` một mình **không** thấy module tự ghi bảng sổ, tự điền số tài khoản hay tự tính giá vốn.
+7. Chạy bộ kiểm [docs/standard/CONFORMANCE.md](docs/standard/CONFORMANCE.md): `npx bizcity ketoan module check <key>` phải **ĐẠT** (gồm `selfcheck --module`, kiểm kế toán `accounting-check --static`, typecheck, test hợp đồng module trên CSDL test). Module có gửi chứng từ vào sổ: đặt chứng từ mẫu ở `modules/<key>/examples/*.json`, chạy `npx bizcity module accounting-check <key>` (kèm `BIZCITY_SERVER` + `BIZCITY_API_KEY`) để thấy bút toán Kernel dựng. `selfcheck --module` một mình **không** thấy module tự ghi bảng sổ, tự điền số tài khoản hay tự tính giá vốn.
 <!-- [2026-11-02 09:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W3: module SDK có chỗ nạp (API + web), template, CLI -->
 <!-- [2026-11-03 07:17 PM Johnny Chu - Chu Hoàng Anh] ADR-0020 — module check gồm accounting-check; chứng từ mẫu examples/ -->
-8. Bắt đầu module mới bằng `npx bizcity module new <key> --label "Tên"` (khung từ [templates/starter-module/](templates/starter-module/)), rồi đọc `modules/<key>/AGENTS.md`. Module nằm ở `modules/<key>/`: API tự nạp (route `/api/v1/m/<key>/…`), web tự gom (`/app/<key>/…`); màn chỉ dùng `@bizcity/ui-kit`.
+8. Bắt đầu module mới bằng `npx bizcity ketoan module new <key> --label "Tên"` (khung từ [templates/starter-module/](templates/starter-module/)), rồi đọc `modules/<key>/AGENTS.md`. Module nằm ở `modules/<key>/`: API tự nạp (route `/api/v1/m/<key>/…`), web tự gom (`/app/<key>/…`); màn chỉ dùng `@bizcity/ui-kit`.
 
 ## Màn có ghi dữ liệu: hỏi ngược, bản đồ lỗi, xem lỗi thật (R-REV-17) <!-- [2026-11-25 06:22 PM Johnny Chu - Chu Hoàng Anh] FLOW — STD-11: buộc contributor theo bizcity_failure_map@1 + bizcity_feedback_loop@1; chủ chỉ đạo 2026-11-25 "đảm bảo các contributor tuân thủ" -->
 
@@ -397,3 +397,5 @@ Làm app thì lõi lớn lên: tối ưu open-ketoan, open-cake, open-kiot… l�
 Sổ học năng lực chỉ áp cho repo dùng lõi open-silk. App PHP / WordPress (plugin `bizcity-*`): "lõi" = hợp đồng + vector chung ở bizcity-platform và PHP SDK chung; cùng bốn bước, không ghi CLL.
 Giữ chỗ việc ở lõi: `open-silk/docs/phases/CLAIMS.md` · chia lane: `open-silk/docs/phases/LANES.md` · chuẩn: [`bizcity_core_first@1`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-CORE-FIRST-v1.md) · [`bizcity_capability_learning@1`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-CAPABILITY-LEARNING-v1.md).
 <!-- /bizcity:loi-truoc -->
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->
