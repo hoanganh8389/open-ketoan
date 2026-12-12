@@ -181,7 +181,6 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| TEST-TGS-WP-EINVOICE — test NT-BH-005 thiếu sự kiện `pos.einvoice.requested` (thêm ở NT-BH-110) <!-- [2026-12-13 12:26 AM Johnny Chu - Chu Hoàng Anh] TEST-TGS-WP-EINVOICE — giữ chỗ --> | — | `apps/api/test/nt-bh-005-pos-hoan-doi.test.ts`; `apps/api/src/ung-dung/tgs-wp/CHANGELOG.md`; `bizcity.authz.json` | hoanganh8389 (phiên Claude, b4a) | `fix/tgs-wp-einvoice-test` | đang làm | 2026-12-13 |
 <!-- [2026-12-12 10:36 PM Johnny Chu - Chu Hoàng Anh] DATA-3-CORE — trả chỗ: migration 0241 đã vào dev (1c99dfb7); lên main theo đợt dev → main; SC-DATA-3 83 → 57 (#807) -->
 <!-- [2026-12-12 10:27 PM Johnny Chu - Chu Hoàng Anh] DATA-3-DANH-MUC — trả chỗ: migration 0240 đẩy thẳng vào dev (67410c19, chủ cho phép) vì 0239 mới có trên dev; lên main theo đợt dev → main; SC-DATA-3 99 → 83 (#807) -->
 <!-- [2026-12-12 06:28 PM Johnny Chu - Chu Hoàng Anh] CONF-TEN-GOI — trả chỗ: xong ở #1516 -->
@@ -267,3 +266,4 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-09 10:43 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — trả chỗ BAN-SOI-OKT bước 3–4 (feat/ban-soi-buoc-3-4): #1189 vào dev (`42cd5ff1`) — thanh Bàn soi + nút "Mở Bàn soi", ghim `@bizcity/web-shell` beta.13, observability gắn đơn vị ở preValidation (lỗi lõi: open-silk#561). Trả luôn ĐỒNG BỘ lần 3 (sync/main-vao-dev-1209d, #1170 vào dev); `DOT-2.md` về chỗ trống (S046-5b đã trả chỗ). -->
 <!-- [2026-12-08 11:56 AM Võ Hoàng] NGHIEM-THU — trả chỗ NT-BH-100 (feat/nt-bh-100-chan-qua-vuot): đã merge vào dev (#1083) và lên main (#1084); trả `apps/web/src/components/phieu-hang/PhieuHangForm.tsx` về NT-DM-021 và `modules/pos/api/index.ts` về NT-BH-053 như đã hẹn; lịch sử còn trong git (đóng góp) -->
 <!-- [2026-12-08 02:32 PM Võ Hoàng] NGHIEM-THU — trả chỗ NT-BH-104 (feat/nt-bh-104-modal-chung-tu): đã merge vào dev (#1087) và lên main (#1088); không mượn tệp của dòng nào; lịch sử còn trong git (đóng góp) -->
+<!-- [2026-12-13 12:44 AM Johnny Chu - Chu Hoàng Anh] TEST-TGS-WP-EINVOICE — trả chỗ: #1549 đã vào dev -->
