@@ -20,6 +20,8 @@ export const banHangMenu: MenuItem[] = [
     key: 'ban-hang',
     label: 'Báo cáo bán hàng',
     children: [
+      // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — báo cáo biểu đồ trực quan, đứng đầu nhóm báo cáo (đóng góp)
+      { key: 'bh-bieu-do', label: 'Biểu đồ bán hàng', path: '/ban-hang/bieu-do', code: 'BH29' },
       { key: 'bc-ban-hang', label: 'Báo cáo bán hàng', path: '/ban-hang/bao-cao', code: 'BH01' },
       { key: 'th-ban-hang', label: 'Tổng hợp bán hàng', path: '/ban-hang/tong-hop', code: 'BH02' },
       { key: 'thu-tien', label: 'Thu tiền theo hình thức thanh toán', path: '/ban-hang/thu-tien', code: 'BH03' },
