@@ -51,6 +51,7 @@ export const TEN_MAN: Record<string, TenMan> = {
   '/bao-cao/chuyen-kho': { label: 'Sổ chuyển kho nội bộ' },
   '/kho/ton-theo-lo': { label: 'Tổng hợp tồn kho theo lô, hạn dùng' },
   '/kho/ton-theo-hoa-don': { label: 'Tồn có hoá đơn / không hoá đơn' },
+  '/kho/kiem-soat-noi-bo': { label: 'Kiểm soát nội bộ' }, // [2026-12-12 kiennt] NT-KHO-015 (đóng góp)
   '/kho/bao-cao-lo-han': { label: 'Tổng hợp tồn kho theo lô, hạn dùng' },
   // Công cụ dụng cụ, tài sản cố định
   '/tai-san/cong-cu': { label: 'Quản lý công cụ dụng cụ' },
