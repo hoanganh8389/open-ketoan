@@ -11,7 +11,7 @@ import { SalesSummaryPage } from './sales/SalesSummaryPage';
 // [2026-11-10 04:30 PM Nguyễn Văn Thủy] PHASE-026 — chương trình bán có hạn mức (đóng góp)
 import { ChuongTrinhBanPage } from '@/features/sale-programs/ChuongTrinhBanPage';
 // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — BH29 báo cáo biểu đồ bán hàng (đóng góp)
-import { BieuDoBanHangPage } from '@/phan-he/bieu-do/ban-hang/BieuDoBanHangPage';
+import { BieuDoBanHangPage } from './bieu-do/BieuDoBanHangPage';
 
 export const banHangRoutes = (
   <>

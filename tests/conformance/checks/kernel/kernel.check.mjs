@@ -107,7 +107,7 @@ export const checks = [
       for (const file of files) {
         ctx.repo.lines(file).forEach((t, i) => {
           // Đường con của gói (@ketoan/kernel/<đường>) là bên trong Kernel — chỉ test của Core được dùng.
-          for (const m of t.matchAll(/(?:from|import)\s*\(?\s*['"](@bizcity\/kernel\/[^'"]+)['"]/g)) findings.push(ctx.finding(file, i + 1, `import đường con của gói Kernel ${m[1]} — dùng '@ketoan/kernel'`, m[1]));
+          for (const m of t.matchAll(/(?:from|import)\s*\(?\s*['"](@ketoan\/kernel\/[^'"]+)['"]/g)) findings.push(ctx.finding(file, i + 1, `import đường con của gói Kernel ${m[1]} — dùng '@ketoan/kernel'`, m[1]));
           for (const m of t.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)) {
             const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), m[1])).replace(/\.js$/, '.ts');
             if (!PUBLICS.has(target) && isKernel(target)) findings.push(ctx.finding(file, i + 1, `import thẳng vào Kernel ${target.slice(SRC.length + 1)} — dùng kernel/public.ts`, target.slice(SRC.length + 1)));
@@ -154,3 +154,4 @@ function dedupeBy(list, key) {
   const seen = new Set();
   return list.filter((x) => { const k = key(x); if (seen.has(k)) return false; seen.add(k); return true; });
 }
+// [2026-12-12 06:26 PM Johnny Chu - Chu Hoàng Anh] CONF-TEN-GOI — dò tên gói @ketoan/kernel (đổi ở S046-17); tên cũ làm luật không bắt gì
