@@ -29,6 +29,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 | Từ ngày | `YYYY-MM-DD`; quá 3 ngày không có commit thì coi là nhả (R-FLOW-6) |
 
 ## Đang có
+<!-- [2026-12-12 05:03 PM Johnny Chu - Chu Hoàng Anh] TEST-DO-SAN — trả chỗ (fix/test-do-san-hdkh): #1508 vào dev — khai 4 action, sinh lại bizcity.authz.json, nhãn hoá đơn Z; giữ chỗ #1507 -->
 <!-- [2026-12-12 02:22 AM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA21 — trả chỗ (feat/nang-loi-beta21): #1477 vào dev (1b61aaae) — ghim lõi 0.8.0-beta.21 (package.json, lock, mẫu module); giữ chỗ #1476 (dấu giờ dòng giữ chỗ ghi 02:00, đúng là 01:59) -->
 <!-- [2026-12-11 10:07 PM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA20 — trả chỗ mẫu module (feat/mau-module-beta20): #1446 vào dev — templates/starter-module ghim module-sdk beta.20; giữ chỗ #1445 -->
 <!-- [2026-12-11 09:54 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — trả chỗ S046-6 phía app (feat/s046-6-khung-loi): #1442 vào dev (6669ba7b) — selfcheck dùng khung lõi @bizcity/testing/conformance, bỏ lib pool / worker / baseline; 100/100 check y hệt; giữ chỗ #1440 -->
@@ -176,7 +177,6 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| PHASE-045 · test đỏ sẵn <!-- [2026-12-12 04:59 PM Johnny Chu - Chu Hoàng Anh] TEST-DO-SAN — giữ chỗ --> | — | `apps/api/src/phan-he/mua-hang/bizcity.module.json`; `apps/api/src/phan-he/kho/bizcity.module.json`; `bizcity.authz.json`; `apps/api/test/don-nhieu-chi-nhanh.test.ts` | hoanganh8389 (phiên Claude, test-do-san) | `fix/test-do-san-hdkh` | đang làm | 2026-12-12 |
 <!-- [2026-12-12 03:18 PM Johnny Chu - Chu Hoàng Anh] NODE-CI — trả chỗ: xong ở #1502 (.nvmrc, cảnh báo E1b) -->
 <!-- [2026-12-12 02:08 PM Johnny Chu - Chu Hoàng Anh] DATA-3-SU-KIEN — trả chỗ: xong ở #1499 (0238 chú thích 53 cột) -->
 <!-- [2026-12-12 02:02 PM Johnny Chu - Chu Hoàng Anh] DATA-3-SO-CAI — trả chỗ: xong ở #1496 (0237 chú thích 52 cột sổ cái / công nợ) -->
