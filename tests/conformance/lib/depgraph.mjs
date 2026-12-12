@@ -20,7 +20,7 @@ export const ALLOW = {
 /** Đích lắp ráp (LAYOUT-6): được import mọi lớp. */
 export const ASSEMBLY = new Set(['apps/api']);
 
-const IMPORT_RE = /(?:^|\n)\s*(?:import|export)\s+(?:type\s+)?(?:[^'";]*?\s+from\s+)?['"]((?:\.{1,2}\/|@bizcity\/(?:platform|kernel))[^'"]*)['"]|import\(\s*['"]((?:\.{1,2}\/|@bizcity\/(?:platform|kernel))[^'"]*)['"]\s*\)/g;
+const IMPORT_RE = /(?:^|\n)\s*(?:import|export)\s+(?:type\s+)?(?:[^'";]*?\s+from\s+)?['"]((?:\.{1,2}\/|(?:@bizcity\/platform|@ketoan\/kernel))[^'"]*)['"]|import\(\s*['"]((?:\.{1,2}\/|(?:@bizcity\/platform|@ketoan\/kernel))[^'"]*)['"]\s*\)/g;
 /** Import gói workspace → tệp nguồn (D010-7): '@bizcity/platform/<đường>', '@ketoan/kernel' (gốc), '@ketoan/kernel/<đường>'. */
 const packageTarget = (spec) => (spec === '@ketoan/kernel' ? 'packages/kernel/src/index.ts'
   : spec.startsWith('@ketoan/kernel/') ? 'packages/kernel/src/' + spec.slice('@ketoan/kernel/'.length) + '.ts'
@@ -94,3 +94,4 @@ export function buildGraph({ files, read }) {
 
 /** Nhãn nút: nhóm, kèm đích khi đích không suy ra được từ tên nhóm. */
 export const nodeLabel = (n) => (n.target === 'apps/api' || n.group.startsWith('phan-he/') ? n.group : `${n.group} → ${n.target}`);
+// [2026-12-12 06:26 PM Johnny Chu - Chu Hoàng Anh] CONF-TEN-GOI — dò tên gói @ketoan/kernel (đổi ở S046-17); tên cũ làm luật không bắt gì
