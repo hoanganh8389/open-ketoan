@@ -132,8 +132,6 @@ export const LAYER_MAP = [
   ['modules/tax-codes/', 'K', 'kernel/tax'],
   // ADR-0004: dòng bán (sales_lines) do Kernel dựng khi ghi sổ; ba tệp ở đây chỉ là báo cáo bán hàng.
   ['modules/sales/', 'D', 'modules/ban-hang'],
-  // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — báo cáo biểu đồ (BH29) chỉ đọc sales_lines + inventory_movements, cùng lớp báo cáo bán hàng (đóng góp)
-  ['modules/bieu-do/', 'D', 'modules/ban-hang'],
   ['modules/closing/', 'K', 'kernel/closing'],
   // [2026-11-02 03:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-020 — Conformance Engine (ADR-0012): trụ cột Kernel, chỉ đọc sổ
   ['modules/conformance/', 'K', 'kernel/conformance'],

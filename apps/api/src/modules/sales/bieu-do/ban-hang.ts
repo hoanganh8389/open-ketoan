@@ -1,4 +1,4 @@
-// @bizcity-layer D modules/bieu-do
+// @bizcity-layer D modules/ban-hang
 // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — BH29 Biểu đồ bán hàng: các khối của màn "Tốc độ bán hàng toàn hệ thống" (đóng góp)
 /**
  * Khối (thẻ trên màn) → hàm tính:
@@ -14,7 +14,7 @@
  * Thêm khối: viết hàm `(nc) => …` rồi thêm vào KHOI_BAN_HANG. Giao diện đọc theo tên khối.
  */
 import { sql } from 'kysely';
-import { db } from '../../db/client.js';
+import { db } from '../../../db/client.js';
 import { tangGiam, tron, type Khoi } from './khung.js';
 import { banTheoChieu, soMaTheoNhan, tenTheoChieu, theoMoc, tonTheoChieu, tongBan, type Chieu } from './nguon-ban-hang.js';
 import { giaoNhanMau, KENH_MAU, mucTieuTam, HE_SO_KE_HOACH } from './du-lieu-mau.js';

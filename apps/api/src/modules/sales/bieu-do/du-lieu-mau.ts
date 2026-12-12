@@ -1,4 +1,4 @@
-// @bizcity-layer D modules/bieu-do
+// @bizcity-layer D modules/ban-hang
 // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — số TẠM cho phần phần mềm chưa có nguồn: kế hoạch / mục tiêu bán, kênh online (website,
 //   sàn TMĐT, B2B), giao hàng đúng hạn, NPS, chu kỳ bán. Mọi số ở đây đánh dấu `mau: true` để màn hiện nhãn "mẫu".
 //   Khi có nguồn thật: thay hàm tương ứng, khối và giao diện giữ nguyên (đóng góp)

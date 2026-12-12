@@ -1,4 +1,4 @@
-// @bizcity-layer D modules/bieu-do
+// @bizcity-layer D modules/ban-hang
 // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — khung chung cho báo cáo biểu đồ (BH29 …): kỳ xem, phạm vi lọc theo cây cơ cấu / nhãn / nhóm hàng,
 //   kiểu "khối" (mỗi thẻ trên màn là một khối, tính riêng, gọi riêng được). Tách hẳn khỏi báo cáo bảng: sai chỉ sửa ở đây (đóng góp)
 /**
@@ -7,9 +7,9 @@
  * Khối nào chưa có dữ liệu thật (thương mại điện tử, kế hoạch, giao hàng…) trả số tạm từ du-lieu-mau.ts và đánh dấu `mau: true`.
  */
 import { sql, type RawBuilder } from 'kysely';
-import { db, toNumber } from '../../db/client.js';
-import { Errors } from '../../core/errors.js';
-import type { AuthContext } from '../../core/auth.js';
+import { db, toNumber } from '../../../db/client.js';
+import { Errors } from '../../../core/errors.js';
+import type { AuthContext } from '../../../core/auth.js';
 
 export const KY_MA = ['hom-nay', '7-ngay', '28-ngay', 'quy', 'nam'] as const;
 export type KyMa = (typeof KY_MA)[number];

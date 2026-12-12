@@ -1,4 +1,4 @@
-// @bizcity-layer D modules/bieu-do
+// @bizcity-layer D modules/ban-hang
 // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — API riêng của báo cáo biểu đồ (không dùng chung route với báo cáo bảng) (đóng góp)
 /**
  * GET /api/v1/bieu-do/bo-loc
@@ -15,10 +15,10 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { sql } from 'kysely';
-import { db } from '../../db/client.js';
-import { authOf, requirePermission } from '../../core/auth.js';
-import { ok } from '../../core/http.js';
-import { Errors } from '../../core/errors.js';
+import { db } from '../../../db/client.js';
+import { authOf, requirePermission } from '../../../core/auth.js';
+import { ok } from '../../../core/http.js';
+import { Errors } from '../../../core/errors.js';
 import { KY_MA, so, tinhKy, traPhamVi, type Khoi, type NguCanh } from './khung.js';
 import { KHOI_BAN_HANG } from './ban-hang.js';
 

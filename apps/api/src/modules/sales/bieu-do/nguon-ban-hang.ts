@@ -1,8 +1,8 @@
-// @bizcity-layer D modules/bieu-do
+// @bizcity-layer D modules/ban-hang
 // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — nguồn số bán hàng cho biểu đồ: tổng kỳ, theo ngày / giờ, theo chiều (cửa hàng, nhãn,
 //   nhóm hàng, vùng), tồn kho theo chiều. Mỗi khối gọi các hàm này, không tự viết SQL riêng (đóng góp)
 import { sql, type RawBuilder } from 'kysely';
-import { db } from '../../db/client.js';
+import { db } from '../../../db/client.js';
 import { dieuKien, GIA_VON, LOAI_DIEU_CHINH, so, trongKy, TU_DONG_BAN, type PhamVi } from './khung.js';
 
 export type TongBan = { doanhThu: number; soSp: number; giaVon: number; soDon: number; soKhach: number; khachQuayLai: number; tienTra: number; tienBan: number };
