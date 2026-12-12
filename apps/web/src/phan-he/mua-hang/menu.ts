@@ -15,6 +15,8 @@ export const muaHangMenu: MenuItem[] = [
     children: [
       // [2026-12-07 Nguyễn Văn Thủy] tài liệu 43 bước F — theo trình tự việc như mẫu: hoá đơn đầu vào → chứng từ mua → nhận hoá đơn (hàng về trước) → công nợ (đóng góp)
       { key: 'mh-hoa-don-ncc', label: 'Hoá đơn đầu vào', path: '/mua-hang/hoa-don-ncc', code: 'MH22' },
+      // [2026-12-12 Nguyễn Văn Thủy] HDTT — hoá đơn thay thế / điều chỉnh: chuỗi HĐ gốc → phiếu → HĐ mới (đóng góp)
+      { key: 'mh-hoa-don-thay-the', label: 'Hoá đơn thay thế, điều chỉnh', path: '/mua-hang/hoa-don-thay-the', code: 'MH40' },
       { key: 'mh-tong-hop', label: 'Chứng từ mua hàng', path: '/mua-hang/tong-hop', code: 'MH11' },
       { key: 'mh-doi-chieu-hoa-don', label: 'Nhận hoá đơn', path: '/mua-hang/doi-chieu-hoa-don', code: 'MH31' },
       // [2026-12-08 09:10 AM Nguyễn Văn Thủy] VD — lối 'Trả tiền nhà cung cấp': danh sách phiếu trả tiền NCC, lập mới / trả theo phiếu mua còn nợ (đóng góp)

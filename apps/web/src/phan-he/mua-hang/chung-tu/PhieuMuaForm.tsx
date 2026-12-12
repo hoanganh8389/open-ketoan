@@ -2477,7 +2477,10 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                   <table className="mh-mini"><thead><tr><th>#</th><th>Ký hiệu</th><th>Số hoá đơn</th><th>Ngày HĐ</th><th className="num">Tổng tiền HĐ</th>{dangDieuChinhHd && <th title="Hoá đơn điều chỉnh / thay thế: chọn hoá đơn bị điều chỉnh — xem chuỗi gốc → điều chỉnh">Điều chỉnh cho HĐ</th>}<th>Ghi chú</th><th title="Hoá đơn đã lưu ở MH22 (có dòng hàng để đối soát SL)">MH22</th><th>Người thêm</th><th /></tr></thead><tbody>
                     {invs.map((h, i) => { const k = invoiceKey(h); const o22 = nccInvoices.some((x) => sameInvoice(x, { no: h.no, series: h.serial })); const chuoi = chuoiDieuChinh(h); const dc = hdDieuChinhDuoc(k); return (
                       <tr key={`${i}-${k}`}>
-                        <td>{i + 1}{i === 0 && invs.length > 1 && <span className="badge badge-gray" style={{ fontSize: 10, marginLeft: 3 }} title="Hoá đơn đầu: dùng cho hạn thanh toán, số hoá đơn ở danh sách chứng từ">chính</span>}</td>
+                        <td>{i + 1}{i === 0 && invs.length > 1 && <span className="badge badge-gray" style={{ fontSize: 10, marginLeft: 3 }} title="Hoá đơn đầu: dùng cho hạn thanh toán, số hoá đơn ở danh sách chứng từ">chính</span>}
+                          {/* [2026-12-12 Nguyễn Văn Thủy] HDTT — nhãn màu loại hoá đơn: thay thế (tím) / điều chỉnh (cam) (đóng góp) */}
+                          {h.adjusts ? <span className="badge" style={{ fontSize: 10, marginLeft: 3, background: '#ea580c', color: '#fff' }} title={`Hoá đơn điều chỉnh cho ${h.adjusts}`}>Điều chỉnh</span>
+                            : /^Thay thế cho/.test(h.note ?? '') ? <span className="badge" style={{ fontSize: 10, marginLeft: 3, background: '#7c3aed', color: '#fff' }} title={h.note}>Thay thế</span> : null}</td>
                         <td><input className="input mono" style={{ width: 90 }} value={h.serial ?? ''} onChange={(e) => doiHd(i, { serial: e.target.value.trim() || undefined })} /></td>
                         <td><input className="input mono" style={{ width: 100 }} value={h.no} onChange={(e) => { const x = e.target.value.trim(); if (x) doiHd(i, { no: x }); }} /></td>
                         <td><NgayInput className="input" value={h.date} onChange={(e) => { if (e.target.value) doiHd(i, { date: e.target.value }); }} /></td>

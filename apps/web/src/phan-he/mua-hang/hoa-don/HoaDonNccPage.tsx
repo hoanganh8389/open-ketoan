@@ -33,6 +33,7 @@ import { MenuLapChungTu, type ViecHoaDon } from './MenuLapChungTu';
 import { LapTheoMucDich } from './LapTheoMucDich';
 import { NhanHoaDon } from './NhanHoaDon';
 import { HangChuaGhep } from './HangChuaGhep';
+import { CanhBaoThayThe } from './HoaDonThayThe';
 import { LapChungTuHoaDon, TuyChonLapChungTuHop, XemChungTuGan, type KieuLap } from './LapChungTuHoaDon';
 
 const gdtOf = (r: InvoiceRow) => (r.data?.gdt ?? {}) as { tthai?: unknown; maTraCuu?: string; linkTraCuu?: string };
@@ -226,6 +227,8 @@ export function HoaDonNccPage({ embedPartner }: { embedPartner?: string } = {}) 
         {loc !== 'tat_ca' && <div className="row" style={{ gap: 6, margin: '4px 0', alignItems: 'center' }}><span className="badge badge-info" title={locCua.goi}>Đang lọc: {locCua.ten} ({rows.length})</span>
           <button type="button" className="btn btn-xs" onClick={() => setLoc('tat_ca')} title="Bỏ lọc, xem mọi hoá đơn trong kỳ">Bỏ lọc</button></div>}
         {bao && <div className="alert alert-warn" style={{ margin: '6px 0' }}>{bao}</div>}
+        {/* [2026-12-12 Nguyễn Văn Thủy] HDTT — cảnh báo hoá đơn thay thế / điều chỉnh chưa xử lý (đóng góp) */}
+        {!embedded && <CanhBaoThayThe />}
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {goiYKy && <div className="hd-goi-y-ky">Kỳ này chưa có hoá đơn. Hoá đơn mới nhất ngày <b>{dmy(ngayMoi!)}</b>
           <button type="button" className="btn btn-sm btn-primary" onClick={() => setKy(goiYKy)}>Xem tháng {ngayMoi!.slice(5, 7)}/{ngayMoi!.slice(0, 4)}</button></div>}
