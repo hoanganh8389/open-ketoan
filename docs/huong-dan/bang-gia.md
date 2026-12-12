@@ -18,9 +18,21 @@ Bảng giá  →  gán cho chi nhánh (DM02)  →  website cửa hàng có cùng
 | Loại hàng | Thứ tự lấy giá |
 |---|---|
 | Hàng chính | Chỉ **bảng giá công ty**, không lấy giá chi nhánh. |
-| Hàng thường | **Bảng giá chi nhánh** của cửa hàng → không có thì bảng giá công ty. |
+| Hàng thường | **Bảng giá chi nhánh** của cửa hàng → không có thì **bảng giá tự động** → không có thì bảng giá công ty. |
 
 Đánh dấu hàng chính ở form mặt hàng (DM10, thẻ Trạng thái).
+
+## Bảng giá tự động (theo tỷ lệ lãi)
+
+Phần mềm tự tạo một bảng giá **Tự động** (mã `TU-DONG`) và tự ghi giá, không gõ tay:
+
+**Giá tự động = giá vốn bình quân × (1 + tỷ lệ lãi) × (1 + thuế GTGT bán ra)**, làm tròn lên 1.000 đ (ĐVT lớn nhân thêm tỷ lệ quy đổi).
+
+- **Tỷ lệ lãi**: khai ở ô **Tỷ lệ lãi yêu cầu (%)** trên form mặt hàng (thẻ Giá bán). Để trống thì lấy % của **nhóm → nhãn → ngành** (nút Tỷ lệ lãi theo nhóm hàng).
+- **Giá vốn**: kỳ đã tính giá vốn gần nhất (ACC49).
+- Phần mềm ghi lại giá khi: lưu mặt hàng, đổi tỷ lệ lãi theo nhóm hàng. Sau khi **tính giá vốn kỳ mới**, bấm **Cập nhật giá tự động** trên thanh công cụ màn này.
+- Mã chưa có giá vốn hoặc chưa khai tỷ lệ lãi không có giá tự động → bán theo giá công ty. Hàng chính không vào bảng này.
+- Giá gõ tay ở bảng giá chi nhánh luôn thắng giá tự động. Bảng giá tự động không xoá được; muốn thôi dùng thì bỏ tích **Đang dùng**.
 
 ## Thao tác
 

@@ -36,7 +36,7 @@ import {
 } from './catalog.service.js';
 import { inferSkuCodes, nextPrefixSku, nextSku, SKU_RULE, tienToNhom } from './sku-rule.js';
 import { importProducts } from './catalog-import.js';
-import { listMarkups, previewMarkupPrices, saveMarkups, vonBinhQuan, markupInsight } from './gia-ty-le-lai.js'; // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN (đóng góp)
+import { listMarkups, previewMarkupPrices, saveMarkups, vonBinhQuan, markupInsight, capNhatGiaTuDong } from './gia-ty-le-lai.js'; // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN (đóng góp)
 import { itemHints } from '../products/item.hints.js';
 import { recordWarnAck } from '@ketoan/legacy/catalog-warn';
 import { ghiKiem } from '@bizcity/platform/core/nhat-ky-kiem';
@@ -76,6 +76,7 @@ const productSchema = z.object({
   sendToTax: z.boolean().optional(), // nhận để không vỡ client cũ, bỏ qua: suy theo mã (0111)
   variantCode: z.string().trim().min(1).max(32).optional(), // nhận để không vỡ client cũ, bỏ qua: suy theo mã (0111)
   // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng; null = bỏ khai (đóng góp)
+  saleMarkupPct: z.number().min(0, 'Tỷ lệ lãi không âm').max(1000, 'Tỷ lệ lãi tối đa 1.000%').nullish(), // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (0242) (đóng góp)
   shelfLife: z.object({ value: z.coerce.number().int().min(1).max(36500), unit: z.enum(['day', 'month', 'year']), basis: z.enum(['mfg', 'receipt']).default('mfg') }).nullish(),
   units: z.array(unitSchema).max(50).optional(),
   prices: z.array(priceSchema).max(2000).optional(),
@@ -263,6 +264,15 @@ export const catalogMoreWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'catalog' },
     handler: async (ctx, input) => sameTx(ctx.data.tx, (trx) => saveMarkups(trx, ctx.legacyAuth.tenantId, ctx.legacyAuth.actor, input.rows)),
   }),
+  // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — ghi lại cả bảng giá tự động (sau khi tính giá vốn kỳ mới) (đóng góp)
+  defineAction({
+    id: 'core.price-list.auto-refresh', title: 'Cập nhật bảng giá tự động theo tỷ lệ lãi × giá vốn', tags,
+    permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: z.object({}), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/catalog/price-lists/auto-refresh' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'price_list' },
+    handler: async (ctx) => sameTx(ctx.data.tx, (trx) => capNhatGiaTuDong(trx, ctx.legacyAuth.tenantId, ctx.legacyAuth.actor)),
+  }),
   defineAction({
     id: 'core.catalog-product.save', title: 'Lưu trọn một mặt hàng (units = thay cả bộ đơn vị tính; prices = ghi các ô giá gửi lên, price null = xoá ô)', tags,
     permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
@@ -278,7 +288,10 @@ export const catalogMoreWriteActions: AnyActionDef[] = [
       // [2026-11-19 Nguyễn Văn Thủy] mỗi lần lưu ghi nhật ký kiểm (JSONL): đạt / chặn, mã quy tắc chưa đạt, mã tra cứu (đóng góp)
       const pick = (f: CatalogFinding) => ({ code: f.code, level: f.level, title: f.title, ...(f.field ? { field: f.field } : {}) });
       // Lượt bị từ chối: bộ xử lý lỗi chung ghi (mọi danh mục); ở đây ghi lượt đạt / lưu nháp.
-      const product = (await saveProduct(trx, auth.tenantId, auth.actor, input.sku, reqBody, { isNew: input.new, checkName: true, by: auth.actorName }))!;
+      await saveProduct(trx, auth.tenantId, auth.actor, input.sku, reqBody, { isNew: input.new, checkName: true, by: auth.actorName });
+      // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — lưu mặt hàng thì ghi lại giá của mã ở bảng giá tự động (0242) rồi đọc lại (đóng góp)
+      await capNhatGiaTuDong(trx, auth.tenantId, auth.actor, [input.sku]);
+      const product = (await getProduct(trx, auth.tenantId, input.sku))!;
       const findings = await itemHints(trx, auth.tenantId, { sku: input.sku, unit: product.unit, taxOutCode: product.taxOutCode ?? null, barcode: product.barcode ?? '' });
       await ghiKiem(auth.tenantId, { entity: 'catalog/products', key: input.sku, action: input.new ? 'create' : 'update', ok: true, draft: Boolean(product.isDraft), failed: findings.map(pick), user: auth.actorName ?? auth.actor, requestId: ctx.requestId });
       await recordWarnAck(trx, auth, 'product', input.sku, findings, warnAck);

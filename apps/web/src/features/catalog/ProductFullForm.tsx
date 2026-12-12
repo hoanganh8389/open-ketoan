@@ -59,6 +59,8 @@ interface FullProduct {
   hasMovements?: boolean;
   /** Thời hạn sử dụng (0194); null = không khai. [2026-11-30 11:17 AM kiennt] NT-DM-020 (đóng góp) */
   shelfLife?: ShelfLife | null;
+  /** Tỷ lệ lãi yêu cầu (%) — bảng giá tự động; null = lấy nhóm / nhãn / ngành. [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (0242) (đóng góp) */
+  saleMarkupPct?: number | null;
   units: Unit[]; prices: Price[];
   /** Nháp (PHASE-024): khai báo còn lỗi chặn, chưa dùng được trên chứng từ. */
   isDraft?: boolean; draftCodes?: string[];
@@ -354,7 +356,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const taxLabel = (t: TaxCode) => (t.isLegacy ? `${t.code} — ${t.name} (mã cũ)` : nhanLoai(t));
   const vatRate = (() => { const t = taxes.find((x) => x.code === v.taxOutCode); return t ? { label: taxLabel(t), rate: Number(t.rate ?? 0) || 0 } : v.taxOutCode ? { label: v.taxOutCode, rate: 0 } : undefined; })();
   // [2026-12-11 08:30 PM Nguyễn Văn Thủy] GIABAN — gợi ý giá bán theo tỷ lệ lãi nhóm hàng ở bước Bán hàng & giá / thẻ Giá bán (đóng góp)
-  const lai = useGoiYLai({ sku: v.sku.trim(), isNew, groupCode: v.groupCode, brandCode: v.brandCode, industryCode: v.industryCode, taxRate: vatRate?.rate ?? 0,
+  const lai = useGoiYLai({ sku: v.sku.trim(), isNew, ownPct: v.saleMarkupPct, groupCode: v.groupCode, brandCode: v.brandCode, industryCode: v.industryCode, taxRate: vatRate?.rate ?? 0,
     units: v.units.map((u) => ({ unit: u.unit.trim(), ratio: Number(u.ratio) || 1 })), ncc: isNew ? nccRows : [], rateOf: (c) => Number(taxes.find((x) => x.code === c)?.rate ?? 0) || 0 });
   // [2026-11-12 Nguyễn Văn Thủy] Thêm mặt hàng theo từng bước, kiểm bắt buộc ở mỗi bước (đóng góp)
   const STEPS = [
@@ -552,7 +554,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
           onRemove={(i) => setV((x) => ({ ...x, units: x.units.filter((_, j) => j !== i), prices: x.prices.filter((p) => p.unit !== x.units[i]!.unit) }))} />
       </>)}
       {isNew && tab === 'status' && <div className="full muted" style={{ fontSize: 12.5, margin: '2px 0 6px' }}>Tích các trạng thái cần. Giá bán khai ngay hoặc khai sau ở Bảng giá bán.</div>}
-      {(tab === 'prices' || (isNew && tab === 'status')) && <GiaBan units={v.units} prices={v.prices} lists={lists} shown={shownLists} setShown={setShownLists} setPrice={setPrice} onlyCompany={v.isMain} lai={lai} />}
+      {(tab === 'prices' || (isNew && tab === 'status')) && <GiaBan units={v.units} prices={v.prices} lists={lists} shown={shownLists} setShown={setShownLists} setPrice={setPrice} onlyCompany={v.isMain} lai={lai} tyLe={{ value: v.saleMarkupPct ?? null, set: (n) => set({ saleMarkupPct: n }) }} />}
 
       {isNew && tab === 'mua' && <NccTamBang rows={nccRows} setRows={setNccRows} units={v.units.map((u) => u.unit.trim()).filter(Boolean)} mainUnit={v.units.find((u) => u.isPurchaseDefault)?.unit ?? v.units.find((u) => u.isDefault)?.unit ?? baseUnit} taxCode={v.taxOutCode ?? ''} rateOf={(c) => Number(taxes.find((x) => x.code === c)?.rate ?? 0) || 0} />}
       {tab === 'review' && <XemLai v={v} groupLabel={v.groupCode ? groupPath(v.groupCode) : ''} vatLabel={vatRate?.label ?? v.taxOutCode ?? ''} baseUnit={baseUnit} companyPrice={companyPrice} companyName={companyList?.name} ncc={nccRows} />}

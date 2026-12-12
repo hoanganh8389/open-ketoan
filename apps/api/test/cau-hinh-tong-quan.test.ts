@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
 import { settingsRegistry } from '@bizcity/platform/core/settings';
-import { groupOf, isSecretKey } from '../src/modules/system/settings-overview.routes.js';
+import { groupOf, isSecretKey } from '../src/modules/system/settings-groups.js';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx, other: TestCtx, viewer: TestCtx;

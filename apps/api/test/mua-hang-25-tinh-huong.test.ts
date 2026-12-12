@@ -87,14 +87,14 @@ describe('25 tình huống mua hàng trên sổ thật', () => {
     expect(led).toMatch(/711/); expect(led).toMatch(/2400000/);
   });
 
-  it('TH3 — hạn mức 600 triệu: nhập 117.450.000 còn 32.550.000 (được ghi, cảnh báo gần hết); đặt thêm 40 triệu vượt 7.450.000 → chặn duyệt', async () => {
+  it('TH3 — hạn mức 600 triệu: nhập 117.450.000 còn 32.550.000 (được ghi, cảnh báo gần hết); đặt thêm 40 triệu vượt 7.450.000 → báo vượt, kế toán vẫn ghi được', async () => {
     const a = (await get(byNote('TH3 — không').id)).analysis;
     expect(a.credit[0]).toMatchObject({ current: 450000000, after: 567450000, remaining: 32550000, warn: true });
     const b = byNote('TH3 — đặt thêm');
     expect((await get(b.id)).analysis.credit[0]).toMatchObject({ exceeded: 7450000 });
     const r = await call(t, 'POST', `/api/v1/purchase/documents/${b.id}/approve`);
-    expect(r.status).toBe(409);
-    expect(r.body.error.details.canOverride).toBe(true);
+    // [2026-12-12 Nguyễn Văn Thủy] luồng mới: không duyệt ngoại lệ — vượt hạn mức chỉ báo (đóng góp)
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
   });
 
   it('TH4 — CK 7% + CKTT 2%: công nợ 39.082.320; trả đúng hạn được CKTT 781.646 (Nợ 331 / Có 515); trả quá hạn bị từ chối', async () => {
@@ -158,19 +158,18 @@ describe('25 tình huống mua hàng trên sổ thật', () => {
     expect((await get(d.id)).analysis.credit[0]).toMatchObject({ current: 480000000, after: 588000000, remaining: 12000000 });
   });
 
-  it('TH13 — nợ 550 triệu + 108 triệu = 658 triệu, vượt 58 triệu: chặn; chỉ tiếp tục khi trả bớt nợ hoặc duyệt ngoại lệ có lý do', async () => {
+  it('TH13 — nợ 550 triệu + 108 triệu = 658 triệu, vượt 58 triệu: báo vượt; trả bớt nợ thì hết vượt; kế toán vẫn ghi sổ được', async () => {
     const d = byNote('TH13');
     const a = (await get(d.id)).analysis;
     expect(a.credit[0]).toMatchObject({ current: 550000000, after: 658000000, exceeded: 58000000 });
-    expect((await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/approve`)).status).toBe(409);
     // NCC trả bớt 60 triệu trước ngày đơn → hết vượt
     const pay = await save({ kind: 'payment', docDate: '2026-10-10', branchCode: 'CN-ND', partnerCode: 'NCC-THANGBAO', amount: 60000000, method: 'bank', lines: [] });
     await approve(pay.id);
     expect((await get(d.id)).analysis.credit[0]?.exceeded).toBe(0);
     await call(t, 'POST', `/api/v1/purchase/documents/${pay.id}/unapprove`);
-    const ov = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/override`, { reason: 'Giám đốc duyệt giãn hạn mức tháng 10' });
+    expect((await get(d.id)).analysis.credit[0]?.exceeded).toBe(58000000);
+    const ov = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/approve`);
     expect(ov.status, JSON.stringify(ov.body)).toBe(200);
-    expect((await call(t, 'GET', '/api/v1/purchase/logs?event=override_approved')).body.data[0].data.reason).toMatch(/Giám đốc/);
   });
 
   it('TH14 + TH19 — KM người bán 120 chia giá, KM NTD 240 không chia; giá vốn đơn vị giảm; 2 lô A 15/11, B 30/11; cảnh báo cận date', async () => {
@@ -400,7 +399,7 @@ describe('Quy trình liên kết: khai mã + giá của NCC → đơn đặt (du
     expect(codes(a.checks)).toEqual(expect.arrayContaining(['po_price', 'price_fixed']));
   });
 
-  it('nhập ngoài đơn (ngoại lệ được phép): thiếu lý do → chặn; có lý do → cảnh báo vàng, duyệt đóng dấu người duyệt, rà soát riêng; MH12 bật → phải duyệt ngoại lệ', async () => {
+  it('nhập ngoài đơn (ngoại lệ được phép): thiếu lý do → chặn; có lý do → cảnh báo vàng, duyệt đóng dấu người duyệt, rà soát riêng; MH12 bật → vẫn báo, có lý do thì ghi sổ được', async () => {
     const line = { lineKey: 'a', sku: '110154035', name: 'G', unit: 'Lon', qty: 1, price: 528000, taxCode: 'V08', lineType: 'buy', lotNo: 'L1', expDate: '2028-01-31' };
     const body = { kind: 'receipt', docDate: '2026-10-28', branchCode: 'CN-NA', partnerCode: 'NCC-TRUNGHAU', priceIncludesVat: true, lines: [line] };
     // Thiếu lý do: chặn duyệt.
@@ -434,8 +433,8 @@ describe('Quy trình liên kết: khai mã + giá của NCC → đơn đặt (du
     expect((await put(true)).status).toBe(200);
     const d2 = await save({ ...body, docDate: '2026-10-29', outsideOrder: { reason: 'Mua gấp hàng bán chạy' } });
     const r2 = await call(t, 'POST', `/api/v1/purchase/documents/${d2.id}/approve`);
-    expect(r2.status).toBe(409); expect(r2.body.error.details.canOverride).toBe(true);
-    expect((await call(t, 'POST', `/api/v1/purchase/documents/${d2.id}/override`, { reason: 'Kế toán trưởng cho nhập gấp' })).status).toBe(200);
+    // [2026-12-12 Nguyễn Văn Thủy] luồng mới: bắt lập từ đơn đặt chỉ báo, có lý do thì ghi sổ được (đóng góp)
+    expect(r2.status, JSON.stringify(r2.body)).toBe(200);
     await put(false);
   });
 
@@ -518,5 +517,39 @@ describe('Sổ chứng từ HT18 — vòng đời + cha / con', () => {
       ORDER BY 1`.execute(db);
     expect(r.rows, JSON.stringify(r.rows)).toEqual([]);
   });
+});
+// [2026-12-12 Nguyễn Văn Thủy] LUỒNG MỚI (khong-bo-ghi-so) — mọi phiếu đã ghi sổ của 25 tình huống (gồm bill Z, quà, trả lại, chi phí):
+// Bỏ ghi sổ (đảo bút toán + kho, về nháp) rồi Ghi sổ lại → sổ cái theo tài khoản và tồn kho theo mã / kho phải y như trước (đóng góp)
+describe('Luồng mới: Bỏ ghi sổ → Ghi sổ lại từng phiếu, số không đổi', () => {
+  it('mọi phiếu đã ghi sổ (cả bill Z) bỏ ghi sổ về nháp, ghi sổ lại ra đúng số cũ; lịch sử bỏ ghi sổ được giữ', async () => {
+    const tid = (await db.selectFrom('tenants').select('id').where('code', '=', t.tenantCode).executeTakeFirstOrThrow()).id;
+    const soCai = async () => (await sql<{ k: string; v: string }>`SELECT l.account_code AS k, (SUM(l.debit) - SUM(l.credit))::numeric(18,2)::text AS v
+      FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id WHERE l.tenant_id = ${tid} AND e.status IN ('posted', 'reversed')
+      GROUP BY l.account_code HAVING SUM(l.debit) - SUM(l.credit) <> 0 ORDER BY 1`.execute(db)).rows;
+    const ton = async () => (await sql<{ k: string; v: string }>`SELECT sku || '@' || COALESCE(warehouse_code, '') AS k, SUM(qty)::numeric(18,4)::text AS v
+      FROM inventory_movements WHERE tenant_id = ${tid} GROUP BY 1 HAVING SUM(qty) <> 0 ORDER BY 1`.execute(db)).rows;
+    await reload();
+    const ghiSo = (docs as (Doc & { ledger?: string })[]).filter((d) => d.status === 'approved' && d.kind !== 'order' && d.ledger !== 'none');
+    expect(ghiSo.length).toBeGreaterThanOrEqual(15);
+    expect(ghiSo.some((d) => d.docNo.endsWith('Z'))).toBe(true);
+    const sc0 = await soCai(), ton0 = await ton();
+    const boQua: string[] = [];
+    let vong = 0;
+    for (const d of ghiSo) {
+      const u = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/unapprove`, { reason: `Thử bỏ ghi sổ ${d.docNo}` });
+      if (u.status !== 200) { boQua.push(`${d.docNo}: ${u.body?.error?.message ?? u.status}`); continue; }
+      expect(u.body.data.status).toBe('draft');
+      const a = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/approve`);
+      expect(a.status, `${d.docNo}: ${JSON.stringify(a.body).slice(0, 300)}`).toBe(200);
+      const h = (await get(d.id)).doc as Doc & { boGhiSo?: { reason: string }[] };
+      expect(h.boGhiSo?.at(-1)?.reason).toBe(`Thử bỏ ghi sổ ${d.docNo}`);
+      vong++;
+    }
+    // Phiếu có chứng từ con đã ghi sổ (trả tiền / trả lại theo phiếu) được chặn bỏ ghi sổ — đúng, phải bỏ con trước.
+    if (process.env.IN_VONG) console.log('VONG', vong, '/', ghiSo.length, boQua);
+    expect(vong, boQua.join('\n')).toBeGreaterThan(ghiSo.length / 2);
+    expect(await soCai()).toEqual(sc0);
+    expect(await ton()).toEqual(ton0);
+  }, 300_000);
 });
 });

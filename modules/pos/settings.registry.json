@@ -360,6 +360,23 @@
       "affectsPosting": true
     },
     {
+      "key": "bizcity.pos.feature_gift_z",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.feature_gift_z",
+      "schema": "tính năng (NT-BH-121, chốt Hoàng 12/12): true = BH18 có cột Mã Z trên dòng quà (params.zGifts); quà mã đó tự tách sang bill Z (mã đơn + Z, không lên hoá đơn) ở máy bán + máy chủ POS — chỉ quà, hàng bán luôn lên thuế; false (mặc định, Ớt Chuông) = ẩn cột, không tách theo chương trình",
+      "valueType": "boolean",
+      "default": "false",
+      "readBy": "modules/pos/api/settings.ts (order-service: gắn zBill cho quà Z; posFeatures → bootstrap features.giftZ; BH18 ẩn / hiện cột Mã Z)",
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Tính năng máy bán) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
       "key": "bizcity.pos.expiry_push_pct",
       "class": "B",
       "owner": "pos",

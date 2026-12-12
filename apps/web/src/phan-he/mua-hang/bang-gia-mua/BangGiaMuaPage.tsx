@@ -10,7 +10,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileSpreadsheet, SlidersHorizontal, AlertTriangle, AlertCircle, Info, MinusCircle, Lock, ShoppingCart, RotateCcw } from 'lucide-react';
-import { giaNoiBo, gomDonDat, oSoSanh, soSanhMotNcc, type GiaNoiBo, type LanNhapNoiBo, type BoiCanhSoSanh, type KetQuaGia, type PDoc, type Policy } from '@bizcity/mua-hang-domain';
+import { computeDoc, gomDonDat, oSoSanh, soSanhMotNcc, type BoiCanhSoSanh, type KetQuaGia, type PDoc, type Policy } from '@bizcity/mua-hang-domain';
 import { PageHeader } from '@/components/PageHeader';
 import { Modal } from '@/components/ui';
 // [2026-12-11 10:30 PM Nguyễn Văn Thủy] BGM — ô chọn có tìm kiếm dùng chung (chi nhánh theo cây, NCC, mặt hàng, hợp đồng) (đóng góp)
@@ -24,15 +24,15 @@ import { xuatExcel } from '../thanh-phan/NhapExcelChung';
 import './bang-gia-mua.css';
 
 type Che = 'tong' | 'ct';
-type Cot = 'ck' | 'min' | 'minNcc' | 'diff' | 'noiBo';
+type Cot = 'ck' | 'min' | 'minNcc' | 'diff';
 interface MatHang { sku: string; name: string; unit: string; tax?: string }
 interface Chon { sku: string; partnerCode: string; contractCode: string }
 interface DongDon { sku: string; name: string; unit: string; qty: number; partnerCode: string; contractCode: string; base: number; net: number; taxCode?: string; min: number }
 
 const f0 = (n: number) => Math.round(n).toLocaleString('vi-VN');
+/** Đơn giá: giữ tối đa 2 số lẻ như lưới phiếu (vd 16.666,67). */
+const fGia = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 const pct = (n: number) => `${String(Math.round(n * 100) / 100).replace('.', ',')}%`;
-/** % một chữ số lẻ (so sánh nội bộ vs NCC — đọc nhanh). */
-const pct1 = (n: number) => `${String(Math.round(n * 10) / 10).replace('.', ',')}%`;
 const dmy = (d: string) => (d ? d.split('-').reverse().join('/') : '');
 const soSL = (s: string | undefined) => { const n = Number(String(s ?? '').replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : 0; };
 const tenNgan = (s: string) => s.replace(/^(công ty|cty)\s+(tnhh|cổ phần|cp)\s*/i, '').trim();
@@ -50,7 +50,7 @@ export function BangGiaMuaPage() {
   const [sku, setSku] = useState('');
   const [hd, setHd] = useState('');
   const [nangCao, setNangCao] = useState(false);
-  const [cot, setCot] = useState<Record<Cot, boolean>>({ ck: false, min: false, minNcc: false, diff: true, noiBo: true });
+  const [cot, setCot] = useState<Record<Cot, boolean>>({ ck: false, min: false, minNcc: false, diff: true });
   const [qty, setQty] = useState<Record<string, string>>({});
   const [chon, setChon] = useState<Record<string, Chon>>({});
   const [xacNhan, setXacNhan] = useState(false);
@@ -68,21 +68,15 @@ export function BangGiaMuaPage() {
   const q = useQuery({
     queryKey: ['mua-hang', 'bang-gia-mua'],
     queryFn: async () => {
-      const [sp, contracts, policies, nb] = await Promise.all([
+      const [sp, contracts, policies] = await Promise.all([
         purchaseApi.supplierProducts({}),
         purchaseApi.contracts(),
         api.get<Policy[]>('/api/v1/purchase/policies'),
-        // [2026-12-12 10:00 AM Nguyễn Văn Thủy] BGM — giá mua nội bộ (đơn vị nội bộ + giá nhập nội bộ gần nhất) để so với NCC (đóng góp)
-        api.get<{ partners: string[]; names: Record<string, string>; last: LanNhapNoiBo[] }>('/api/v1/purchase/internal-prices'),
       ]);
-      const laNoiBo = new Set(nb.partners);
-      // Đơn vị nội bộ không là cột NCC: đứng riêng cột "Nội bộ" (tham khảo).
-      const rows = sp.rows.filter((r) => r.contractCode && r.partnerCode && !laNoiBo.has(r.partnerCode));
-      const nbRows = sp.rows.filter((r) => r.partnerCode && laNoiBo.has(r.partnerCode));
-      const skus = [...new Set([...rows.map((r) => r.sku), ...nbRows.map((r) => r.sku), ...nb.last.map((x) => x.sku)])];
-      const units = { ...sp.units, ...(nb.last.some((x) => !sp.units[x.sku]) ? await purchaseApi.units(nb.last.map((x) => x.sku).filter((x) => !sp.units[x])) : {}) };
+      const rows = sp.rows.filter((r) => r.contractCode && r.partnerCode);
+      const skus = [...new Set(rows.map((r) => r.sku))];
       const info = skus.length ? await purchaseApi.lookupProducts(skus) : [];
-      return { rows, nbRows, nb, units, contracts, policies, info };
+      return { rows, units: sp.units, contracts, policies, info };
     },
   });
 
@@ -90,9 +84,9 @@ export function BangGiaMuaPage() {
   const hangs: MatHang[] = useMemo(() => {
     if (!d) return [];
     const by = new Map(d.info.map((x) => [x.sku, x]));
-    return [...new Set([...d.rows.map((r) => r.sku), ...d.nbRows.map((r) => r.sku), ...d.nb.last.map((x) => x.sku)])].sort().map((s) => {
+    return [...new Set(d.rows.map((r) => r.sku))].sort().map((s) => {
       const u = d.units[s] ?? [];
-      const unit = u.find((x) => x.isPurchaseDefault)?.unit ?? by.get(s)?.unit ?? d.rows.find((r) => r.sku === s)?.unit ?? d.nb.last.find((x) => x.sku === s)?.unit ?? '';
+      const unit = u.find((x) => x.isPurchaseDefault)?.unit ?? by.get(s)?.unit ?? d.rows.find((r) => r.sku === s)?.unit ?? '';
       return { sku: s, name: by.get(s)?.name ?? s, unit, tax: by.get(s)?.taxInCode ?? undefined };
     });
   }, [d]);
@@ -103,8 +97,6 @@ export function BangGiaMuaPage() {
   const dsHang: PickOption[] = useMemo(() => hangs.map((h) => ({ code: h.sku, name: h.name, hint: h.unit })), [hangs]);
   const dsNcc: PickOption[] = useMemo(() => nccAll.map((n) => ({ code: n, name: names.partnerName(n) })), [nccAll, names]);
   const dsHd: PickOption[] = useMemo(() => hdList.map((c) => ({ code: c.code, name: c.name || c.partnerName, hint: c.partnerName })), [hdList]);
-  /** Tên đơn vị nội bộ (danh sách NCC không có). */
-  const tenNb = (c: string) => d?.nb.names?.[c] ?? names.partnerName(c);
   const tenDv = (c: string) => cay.index.get(c)?.name ?? names.branchName(c);
 
   const ctx: BoiCanhSoSanh | null = useMemo(() => {
@@ -132,14 +124,13 @@ export function BangGiaMuaPage() {
       const ok = [...o.values()].filter((x) => x.code === 'ok');
       const min = ok.length ? Math.min(...ok.map((x) => x.net!)) : 0;
       const max = ok.length ? Math.max(...ok.map((x) => x.net!)) : 0;
-      const nb: GiaNoiBo | null = d ? giaNoiBo(ctx, h.sku, h.unit, { partners: d.nb.partners, rows: d.nbRows, last: d.nb.last }) : null;
-      return { h, o, moi, ok, min, max, minNcc: ok.find((x) => x.net === min)?.partnerCode ?? '', nb };
+      return { h, o, moi, ok, min, max, minNcc: ok.find((x) => x.net === min)?.partnerCode ?? '' };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctx, hangs, nccCot, qty, d]);
+  }, [ctx, hangs, nccCot, qty]);
 
   const timL = tim.trim().toLowerCase();
-  const hien = bang.filter((r) => (r.ok.length || r.nb || slSai(r.h.sku)) && (!timL || r.h.sku.toLowerCase().includes(timL) || r.h.name.toLowerCase().includes(timL)));
+  const hien = bang.filter((r) => (r.ok.length || slSai(r.h.sku)) && (!timL || r.h.sku.toLowerCase().includes(timL) || r.h.name.toLowerCase().includes(timL)));
 
   // ---- Chọn
   const chonCuaMa = (s: string): KetQuaGia | undefined => {
@@ -182,7 +173,7 @@ export function BangGiaMuaPage() {
   const dieuKien = [ncc && `NCC: ${names.partnerName(ncc)}`, hd && `Hợp đồng: ${hd}`, che === 'tong' && tim && `Mặt hàng: ${tim}`, branch && `Chi nhánh: ${tenDv(branch)}`, from && `Ngày: ${dmy(from)}`].filter(Boolean).join(' · ');
   const tatCa = bang.flatMap((r) => [...r.moi.values()].flat());
   const anQuyen = [...new Map(tatCa.filter((k) => k.code === 'khong_du_quyen').map((k) => [k.contractCode, k])).values()];
-  const maAn = bang.filter((r) => !r.ok.length && !r.nb && !slSai(r.h.sku));
+  const maAn = bang.filter((r) => !r.ok.length && !slSai(r.h.sku));
   /** Tải lại thất bại khi đang có số cũ: số có thể chưa cập nhật — không dùng để đặt hàng. */
   const loiTaiLai = q.isError && Boolean(d);
 
@@ -199,10 +190,21 @@ export function BangGiaMuaPage() {
     void xuatExcel('bang-gia-mua.xlsx', 'Bảng giá mua', hien.map((r) => ({
       'Mã hàng': r.h.sku, 'Mặt hàng': r.h.name, 'ĐVT': r.h.unit, 'SL dự kiến': slCua(r.h.sku),
       ...Object.fromEntries(nccCot.map((n) => { const k = r.o.get(n)!; return [names.partnerName(n), k.code === 'ok' ? k.net! : k.msg]; })),
-      'Giá nội bộ': r.nb?.gia ?? '', 'Nội bộ so với NCC thấp nhất (%)': r.nb && r.min ? Math.round(((r.nb.gia - r.min) / r.min) * 1000) / 10 : '', 'Nguồn giá nội bộ': r.nb ? nguonNb(r.nb, tenNb, tenDv) : '',
       'Giá thấp nhất': r.min || '', 'NCC giá thấp nhất': r.minNcc ? names.partnerName(r.minNcc) : '', 'Chênh lệch tổng': r.ok.length > 1 ? (r.max - r.min) * slCua(r.h.sku) : '',
     })));
   };
+
+  // [2026-12-12 10:20 PM Nguyễn Văn Thủy] BGM — một hàm dựng đơn nháp cho cả ô xác nhận lẫn lúc tạo; ô xác nhận chạy đúng bộ tính của phiếu (computeDoc)
+  // → đơn giá trước CK, CK %, CK (đ), thành tiền chưa thuế, thuế, phải trả khớp tới đồng với đơn được tạo (trước: lấy đơn giá sau CK đã làm tròn × SL nên lệch) (đóng góp)
+  const donNhap = (g: { partnerCode: string; contractCode: string; dong: DongDon[] }, i: number) => ({
+    id: `new-bgm-${Date.now()}-${i}`, kind: 'order', status: 'draft', docNo: '', docDate: from, branchCode: branch, partnerCode: g.partnerCode, contractCode: g.contractCode,
+    priceIncludesVat: false, note: `Lập từ Bảng giá mua${lyDo.trim() && g.dong.some((x) => x.net > x.min) ? ` — Lý do không chọn giá thấp nhất: ${lyDo.trim()}` : ''}`,
+    lines: g.dong.map((x, j) => ({ lineKey: `l${j + 1}`, sku: x.sku, name: x.name, unit: x.unit, qty: x.qty, price: x.base, taxCode: x.taxCode ?? 'V08', lineType: 'buy' })),
+  }) as unknown as PDoc;
+  const duTinh = (doc: PDoc) => { try { return ctx ? computeDoc(doc, ctx.policies, { units: ctx.units }) : null; } catch { return null; } };
+  const nhomDon = xacNhan ? gomDonDat(dongDon).map((g, i) => ({ g, kq: duTinh(donNhap(g, i)) })) : [];
+  const truocThueNhom = (x: (typeof nhomDon)[number]) => x.kq?.beforeTax ?? x.g.dong.reduce((s, d) => s + d.net * d.qty, 0);
+  const tongTruocThue = nhomDon.reduce((t, x) => t + truocThueNhom(x), 0);
 
   const taoDon = async () => {
     if (canLyDo && !lyDo.trim()) { setLoiLyDo(true); return; }
@@ -211,11 +213,7 @@ export function BangGiaMuaPage() {
     const so: string[] = [];
     try {
       for (const [i, g] of nhom.entries()) {
-        const doc = {
-          id: `new-bgm-${Date.now()}-${i}`, kind: 'order', status: 'draft', docNo: '', docDate: from, branchCode: branch, partnerCode: g.partnerCode, contractCode: g.contractCode,
-          priceIncludesVat: false, note: `Lập từ Bảng giá mua${lyDo.trim() && g.dong.some((x) => x.net > x.min) ? ` — Lý do không chọn giá thấp nhất: ${lyDo.trim()}` : ''}`,
-          lines: g.dong.map((x, j) => ({ lineKey: `l${j + 1}`, sku: x.sku, name: x.name, unit: x.unit, qty: x.qty, price: x.base, taxCode: x.taxCode ?? 'V08', lineType: 'buy' })),
-        } as unknown as PDoc;
+        const doc = donNhap(g, i);
         const saved = await purchaseApi.save(doc);
         so.push(saved.docNo || saved.id);
       }
@@ -282,7 +280,7 @@ export function BangGiaMuaPage() {
               <h4>Hợp đồng</h4>
               <ListPicker items={dsHd} value={hd} onChange={setHd} placeholder="Tất cả hợp đồng" className="input" emptyText="Không thấy hợp đồng" />
               <h4>Cột hiển thị</h4>
-              {([['ck', 'Chiết khấu (%)'], ['noiBo', 'Giá nội bộ'], ['min', 'Giá thấp nhất'], ['minNcc', 'NCC giá thấp nhất'], ['diff', 'Chênh lệch tổng']] as [Cot, string][]).map(([k, t]) => (
+              {([['ck', 'Chiết khấu (%)'], ['min', 'Giá thấp nhất'], ['minNcc', 'NCC giá thấp nhất'], ['diff', 'Chênh lệch tổng']] as [Cot, string][]).map(([k, t]) => (
                 <label key={k} className="ck"><input type="checkbox" checked={cot[k]} onChange={(e) => setCot((c) => ({ ...c, [k]: e.target.checked }))} />{t}</label>
               ))}
               <button className="btn" onClick={() => setNangCao(false)}>Đóng</button>
@@ -333,7 +331,6 @@ export function BangGiaMuaPage() {
                     <th key={n} className="r ncc-h" style={{ width: 140, minWidth: 140 }} title={names.partnerName(n)}>{tenNgan(names.partnerName(n))}</th>,
                     ...(cot.ck ? [<th key={`${n}-ck`} className="r" style={{ width: 64 }} title={`Chiết khấu — ${names.partnerName(n)}`}>CK</th>] : []),
                   ])}
-                  {cot.noiBo && <th className="r bgm-nb-h" style={{ width: 150, minWidth: 150 }} title="Giá mua từ đơn vị nội bộ (bảng giá nội bộ, chưa có thì phiếu nhập nội bộ gần nhất) — tham khảo, so với giá NCC thấp nhất">Nội bộ</th>}
                   {cot.min && <th className="r" style={{ width: 130 }}>Giá thấp nhất</th>}
                   {cot.minNcc && <th style={{ width: 180 }}>NCC giá thấp nhất</th>}
                   {cot.diff && <th className="r" style={{ width: 150 }} title="(Giá cao nhất − giá thấp nhất) × SL dự kiến">Chênh lệch tổng</th>}
@@ -353,14 +350,13 @@ export function BangGiaMuaPage() {
                           const laMin = ok && r.ok.length > 0 && k.net === r.min;
                           const cls = `o r${!ok ? ' khong' : laSel ? ' sel' : laMin ? ' min' : ''}`;
                           return [
-                            <td key={n} className={cls} onClick={ok ? () => datChon(s, k) : undefined} title={ok ? `HĐ ${k.contractCode} · giá gốc ${f0(k.base!)} · CK ${pct(k.ckPct!)} — bấm để ${laSel ? 'bỏ chọn' : 'chọn'}` : `${k.msg}${k.fix ? ` — ${k.fix}` : ''}`}>
-                              {ok ? f0(k.net!) : sai || k.code === 'chua_co_gia' ? '—' : k.code === 'khong_ap_dung_dv' ? <span className="bgm-o-ly">Không áp dụng tại CN</span> : NHAN_O[k.code] ? <span className={`bgm-tag ${NHAN_O[k.code]!.c}`}>{k.code === 'khong_du_quyen' && <Lock size={11} style={{ marginRight: 3 }} />}{NHAN_O[k.code]!.t}</span> : k.msg}
+                            <td key={n} className={cls} onClick={ok ? () => datChon(s, k) : undefined} title={ok ? `HĐ ${k.contractCode} · giá gốc ${fGia(k.base!)} · CK ${pct(k.ckPct!)} — bấm để ${laSel ? 'bỏ chọn' : 'chọn'}` : `${k.msg}${k.fix ? ` — ${k.fix}` : ''}`}>
+                              {ok ? fGia(k.net!) : sai || k.code === 'chua_co_gia' ? '—' : k.code === 'khong_ap_dung_dv' ? <span className="bgm-o-ly">Không áp dụng tại CN</span> : NHAN_O[k.code] ? <span className={`bgm-tag ${NHAN_O[k.code]!.c}`}>{k.code === 'khong_du_quyen' && <Lock size={11} style={{ marginRight: 3 }} />}{NHAN_O[k.code]!.t}</span> : k.msg}
                             </td>,
                             ...(cot.ck ? [<td key={`${n}-ck`} className="r ck">{ok && k.ckPct ? pct(k.ckPct) : ''}</td>] : []),
                           ];
                         })}
-                        {cot.noiBo && <td className="r bgm-nb" title={r.nb ? nguonNb(r.nb, tenNb, tenDv) : 'Chưa có giá mua nội bộ'}>{r.nb ? <><b>{f0(r.nb.gia)}</b><SoNcc nb={r.nb.gia} ncc={r.min} /></> : <span className="tot">—</span>}</td>}
-                        {cot.min && <td className="r gmin">{r.min ? f0(r.min) : ''}</td>}
+                        {cot.min && <td className="r gmin">{r.min ? fGia(r.min) : ''}</td>}
                         {cot.minNcc && <td className="ten" title={r.minNcc ? names.partnerName(r.minNcc) : ''}>{r.minNcc ? tenNgan(names.partnerName(r.minNcc)) : ''}</td>}
                         {cot.diff && <td className="r">{r.ok.length > 1 && !sai ? <span className="up">+{f0((r.max - r.min) * slCua(s))}</span> : <span className="tot">—</span>}</td>}
                       </tr>
@@ -378,28 +374,36 @@ export function BangGiaMuaPage() {
       ) : (
         <ChiTiet r={bang.find((x) => x.h.sku === sku)} sl={slCua(sku)} qtyText={qty[sku] ?? '1'} setQty={(v) => setQty((m) => ({ ...m, [sku]: v }))} chonK={chonCuaMa(sku)}
           onChon={(k) => setChon((m) => ({ ...m, [sku]: { sku, partnerCode: k.partnerCode, contractCode: k.contractCode } }))}
-          nccCot={nccCot} tenNcc={names.partnerName} tenDv={tenDv(branch)} nguonNb={(x) => nguonNb(x, tenNb, tenDv)} tenDvMa={tenDv} onDoiDv={(c) => { setBranch(c); setChon({}); }} chep={chep} onMin={() => chonThapNhat(sku)} onTao={() => { setXacNhan(true); setLoiTao(''); setLoiLyDo(false); }} soDong={dongDon.length} />
+          nccCot={nccCot} tenNcc={names.partnerName} tenDv={tenDv(branch)} tenDvMa={tenDv} onDoiDv={(c) => { setBranch(c); setChon({}); }} chep={chep} onMin={() => chonThapNhat(sku)} onTao={() => { setXacNhan(true); setLoiTao(''); setLoiLyDo(false); }} soDong={dongDon.length} />
       )}
 
       {xacNhan && (
         <Modal wide title="Xác nhận tạo đơn đặt hàng" onClose={() => !dangTao && setXacNhan(false)}
           footer={<>
-            <span style={{ marginRight: 'auto', color: 'var(--ink-500)' }}>Tổng cộng <b style={{ color: 'var(--ink-900)', fontSize: 15 }}>{f0(dongDon.reduce((t, x) => t + x.net * x.qty, 0))}</b></span>
+            <span style={{ marginRight: 'auto', color: 'var(--ink-500)' }}>Tổng cộng (chưa thuế, sau CK) <b style={{ color: 'var(--ink-900)', fontSize: 15 }}>{f0(tongTruocThue)}</b></span>
             <button className="btn" onClick={() => setXacNhan(false)} disabled={dangTao} title={dangTao ? 'Đang tạo đơn' : ''}>Quay lại</button>
             <button className="btn btn-primary" onClick={() => void taoDon()} disabled={dangTao || !dongDon.length} title={dangTao ? 'Đang tạo đơn' : ''}>{dangTao ? 'Đang tạo…' : `Tạo ${gomDonDat(dongDon).length} đơn nháp`}</button>
           </>}>
           <div className="bgm-xn">
             <div style={{ color: 'var(--ink-500)' }}>{tenDv(branch)} · {dmy(from)} · mỗi nhà cung cấp + hợp đồng một đơn đặt hàng nháp (giá chưa thuế, CK theo chính sách hợp đồng).</div>
-            {gomDonDat(dongDon).map((g) => (
+            {nhomDon.map(({ g, kq }) => (
               <div key={`${g.partnerCode}|${g.contractCode}`}>
-                <h5>{names.partnerName(g.partnerCode)}<span>Hợp đồng {g.contractCode}</span><em>{f0(g.dong.reduce((t, x) => t + x.net * x.qty, 0))}</em></h5>
+                <h5>{names.partnerName(g.partnerCode)}<span>Hợp đồng {g.contractCode}</span><em title="Thành tiền chưa thuế, sau CK — đúng số của đơn sẽ tạo">{f0(truocThueNhom({ g, kq }))}</em></h5>
                 <div className="tb-wrap">
+                  {/* Mọi số chưa thuế (chuẩn của màn): đơn giá trước CK → CK → đơn giá sau CK (ô đã chọn trên bảng) → thành tiền sau CK, khớp lưới đơn đặt hàng */}
                   <table className="bgm-tb" style={{ width: '100%' }}>
-                    <thead><tr><th>Mã hàng</th><th>Mặt hàng</th><th className="r">Số lượng</th><th>ĐVT</th><th className="r">Đơn giá sau CK</th><th className="r">Thành tiền</th></tr></thead>
-                    <tbody>{g.dong.map((x) => (
-                      <tr key={x.sku}><td className="ma">{x.sku}</td><td className="ten" title={x.name}>{x.name}</td><td className="r">{x.qty.toLocaleString('vi-VN')}</td><td>{x.unit}</td>
-                        <td className={`r${x.net > x.min ? ' up' : ''}`} title={x.net > x.min ? `Cao hơn giá thấp nhất ${f0(x.min)} / ${x.unit}` : 'Giá thấp nhất'}>{f0(x.net)}</td><td className="r">{f0(x.net * x.qty)}</td></tr>
-                    ))}</tbody>
+                    <thead><tr><th>Mã hàng</th><th>Mặt hàng</th><th className="r">Số lượng</th><th>ĐVT</th><th className="r" title="Đơn giá theo hợp đồng, chưa thuế, trước chiết khấu">Đơn giá chưa thuế</th><th className="r">CK %</th><th className="r">CK (đ)</th><th className="r">Đơn giá sau CK</th><th className="r">Thành tiền chưa thuế (sau CK)</th></tr></thead>
+                    <tbody>{g.dong.map((x, j) => {
+                      const l = kq?.lines[j]; const ck = l ? l.lineDiscount + (l.orderDiscount ?? 0) : null;
+                      return (
+                        <tr key={x.sku}><td className="ma">{x.sku}</td><td className="ten" title={x.name}>{x.name}</td><td className="r">{x.qty.toLocaleString('vi-VN')}</td><td>{x.unit}</td>
+                          <td className="r" title="Đơn giá theo hợp đồng, chưa thuế, trước CK">{fGia(x.base)}</td>
+                          <td className="r">{l && l.gross ? `${(Math.round(((ck ?? 0) / l.gross) * 10000) / 100).toLocaleString('vi-VN')}%` : '—'}</td>
+                          <td className="r">{ck !== null ? f0(ck) : '—'}</td>
+                          <td className={`r${x.net > x.min ? ' up' : ''}`} title={x.net > x.min ? `Cao hơn giá thấp nhất ${fGia(x.min)} / ${x.unit}` : 'Giá thấp nhất'}>{fGia(x.net)}</td>
+                          <td className="r"><b>{l ? f0(l.beforeTax) : f0(x.net * x.qty)}</b></td></tr>
+                      );
+                    })}</tbody>
                   </table>
                 </div>
               </div>
@@ -432,18 +436,6 @@ function HopTT({ kieu, icon, tieuDe, children, nut, style }: { kieu: KieuTT; ico
       <div className="bgm-tt-n"><b>{tieuDe}</b>{children && <div>{children}</div>}{nut && <div className="nut">{nut}</div>}</div>
     </div>
   );
-}
-/** Nguồn giá nội bộ (rê chuột / Excel). */
-function nguonNb(x: GiaNoiBo, tenNcc: (c: string) => string, tenDv: (c: string) => string): string {
-  return x.nguon === 'bang_gia' ? `Bảng giá của ${tenNcc(x.partnerCode)}${x.branchCode ? ` (giá riêng ${tenDv(x.branchCode)})` : ''}`
-    : `Phiếu nhập ${x.docNo} ngày ${dmy(x.docDate ?? '')} từ ${tenNcc(x.partnerCode)}${x.branchCode ? ` — ${tenDv(x.branchCode)} nhận` : ''}`;
-}
-/** Nội bộ so với NCC thấp nhất: rẻ hơn (xanh) / cao hơn (cam). */
-function SoNcc({ nb, ncc }: { nb: number; ncc: number }) {
-  if (!ncc) return <span className="bgm-nb-so">NCC chưa có giá</span>;
-  if (nb === ncc) return <span className="bgm-nb-so">bằng NCC</span>;
-  const p = (Math.abs(nb - ncc) / ncc) * 100;
-  return <span className={`bgm-nb-so ${nb < ncc ? 'tot-hon' : 'kem-hon'}`}>{nb < ncc ? 'rẻ hơn' : 'cao hơn'} {pct1(p)}</span>;
 }
 const linkHd = (code: string) => `/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(code)}`;
 
@@ -482,9 +474,8 @@ function HopQuyen({ ds, tenNcc, chep }: { ds: KetQuaGia[]; tenNcc: (c: string) =
   );
 }
 
-function ChiTiet({ r, sl, qtyText, setQty, chonK, onChon, nccCot, tenNcc, tenDv, tenDvMa, onDoiDv, chep, onMin, onTao, soDong, nguonNb: nguon }: {
-  r?: { h: MatHang; moi: Map<string, KetQuaGia[]>; ok: KetQuaGia[]; min: number; max: number; nb: GiaNoiBo | null };
-  nguonNb: (x: GiaNoiBo) => string;
+function ChiTiet({ r, sl, qtyText, setQty, chonK, onChon, nccCot, tenNcc, tenDv, tenDvMa, onDoiDv, chep, onMin, onTao, soDong }: {
+  r?: { h: MatHang; moi: Map<string, KetQuaGia[]>; ok: KetQuaGia[]; min: number; max: number };
   sl: number; qtyText: string; setQty: (v: string) => void; chonK?: KetQuaGia; onChon: (k: KetQuaGia) => void;
   nccCot: string[]; tenNcc: (c: string) => string; tenDv: string; tenDvMa: (c: string) => string; onDoiDv: (c: string) => void; chep: (t: string, bao: string) => void;
   onMin: () => void; onTao: () => void; soDong: number;
@@ -528,23 +519,12 @@ function ChiTiet({ r, sl, qtyText, setQty, chonK, onChon, nccCot, tenNcc, tenDv,
       )}
       <div className="bgm-cards">
         <div className="bgm-card"><div className="k">NCC có giá phù hợp</div><div className="v">{nccHop}/{nccCot.length}</div><div className="s">{r.h.sku} — {r.h.name}</div></div>
-        <div className="bgm-card"><div className="k">Giá mua thấp nhất</div><div className="v min">{r.min ? f0(r.min) : '—'}</div><div className="s">/ {r.h.unit}, sau CK, chưa thuế</div></div>
-        <div className="bgm-card"><div className="k">Giá mua cao nhất</div><div className="v">{r.max ? f0(r.max) : '—'}</div><div className="s">/ {r.h.unit}</div></div>
+        <div className="bgm-card"><div className="k">Giá mua thấp nhất</div><div className="v min">{r.min ? fGia(r.min) : '—'}</div><div className="s">/ {r.h.unit}, sau CK, chưa thuế</div></div>
+        <div className="bgm-card"><div className="k">Giá mua cao nhất</div><div className="v">{r.max ? fGia(r.max) : '—'}</div><div className="s">/ {r.h.unit}</div></div>
         <div className="bgm-card"><div className="k">Chênh lệch tổng ({sl.toLocaleString('vi-VN')} {r.h.unit})</div>
           <div className="v up">{r.ok.length > 1 ? `+${f0((r.max - r.min) * sl)}` : '—'}</div>
           <div className="s">{r.ok.length > 1 && r.min ? `+${pct(((r.max - r.min) / r.min) * 100)} so với giá thấp nhất` : 'Cần ít nhất 2 NCC có giá'}</div></div>
       </div>
-      {r.nb && (
-        <div className="bgm-box bgm-nb-dong" title={nguon(r.nb)}>
-          <span className="bgm-tag nb">Nội bộ</span>
-          <span>Giá mua nội bộ <b>{f0(r.nb.gia)}</b> / {r.h.unit}</span>
-          {r.min > 0 && <span className={r.nb.gia < r.min ? 'tot-hon' : r.nb.gia > r.min ? 'kem-hon' : ''}>
-            {r.nb.gia === r.min ? 'bằng giá NCC thấp nhất' : `${r.nb.gia < r.min ? 'rẻ hơn' : 'cao hơn'} NCC thấp nhất ${f0(Math.abs(r.nb.gia - r.min))} (${pct1((Math.abs(r.nb.gia - r.min) / r.min) * 100)}) · cả đơn ${f0(Math.abs(r.nb.gia - r.min) * sl)}`}
-          </span>}
-          {!r.min && <span className="muted">NCC chưa có giá để so</span>}
-          <span className="muted bgm-nb-nguon">{nguon(r.nb)}</span>
-        </div>
-      )}
       <div className="bgm-box">
         <div className="bgm-foot" style={{ borderTop: 0, borderBottom: '1px solid var(--line)', background: 'var(--surface)' }}>
           <span>SL dự kiến</span>
@@ -570,9 +550,9 @@ function ChiTiet({ r, sl, qtyText, setQty, chonK, onChon, nccCot, tenNcc, tenDv,
                     <td className="ten" title={tenNcc(k.partnerCode)}>{tenNcc(k.partnerCode)}</td>
                     <td><Link className="hd" to={`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(k.contractCode)}`} onClick={(e) => e.stopPropagation()}>{k.contractCode}</Link></td>
                     <td>{tenDv}</td><td>{r.h.unit}</td><td className="r">{k.khoangSL || 'Mọi SL'}</td>
-                    <td className="r">{k.base ? f0(k.base) : ''}{k.gomThue && <span className="bgm-vat" title="Giá khai báo trên hợp đồng đã gồm VAT — phần mềm quy về giá chưa VAT để so sánh cùng cơ sở">quy từ giá gồm VAT</span>}</td>
+                    <td className="r">{k.base ? fGia(k.base) : ''}{k.gomThue && <span className="bgm-vat" title="Giá khai báo trên hợp đồng đã gồm VAT — phần mềm quy về giá chưa VAT để so sánh cùng cơ sở">quy từ giá gồm VAT</span>}</td>
                     <td className="r">{k.ckPct ? pct(k.ckPct) : '0%'}</td>
-                    <td className={`r${laMin ? ' gmin' : ''}`}>{k.net ? f0(k.net) : ''}</td>
+                    <td className={`r${laMin ? ' gmin' : ''}`}>{k.net ? fGia(k.net) : ''}</td>
                     <td className="r">{sl.toLocaleString('vi-VN')}</td>
                     <td className="r">{k.net ? f0(k.net * sl) : ''}</td>
                     <td>{k.code === 'ok' ? <span className="bgm-tag ok">Còn hiệu lực</span> : <span className="bgm-tag gia" title={k.fix}>Cần làm rõ</span>}</td>

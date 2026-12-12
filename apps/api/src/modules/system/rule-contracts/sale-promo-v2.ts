@@ -1,5 +1,6 @@
 // @bizcity-layer P module-sdk
 // [2026-12-11 08:26 PM Johnny Chu - Chu Hoàng Anh] SIG-1-KY — chữ ký kiến trúc (R-SIG-1, SC-SIG-1); tệp do người đóng góp viết, chủ dự án ký nhận vào framework 11/12
+// [2026-12-12 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-121: tham số tuỳ chọn `zGifts` (mã quà tách sang bill Z, không lên hoá đơn) — không đổi cách tính; sửa tệp có chữ ký kiến trúc: Võ Hoàng đóng dấu giao quyền (đóng góp)
 // [2026-11-25 10:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-040 §2: ba khuôn khuyến mại @2 — giá riêng từng dòng, mua nhiều mã / quà lựa chọn, quà nhân bội số; phạm vi nhóm / nhãn (đóng góp)
 /**
  * KHUYẾN MẠI @2 (phiếu NT-BH-040) — ba Rule Contract nội tuyến, phiên bản mới cạnh `@1` (khuôn `@1` giữ nguyên, chương trình cũ không chuyển):
@@ -36,6 +37,9 @@ const common = {
   exclusive: z.boolean().default(false),
   conditions: promoConditions.optional(),
   legalCapPct: z.number().min(0).max(100).nullable().default(50),
+  // [2026-12-12 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-121: mã quà tách sang bill Z (chỉ QUÀ — hàng bán luôn lên thuế); khuôn không đọc, bộ tính gắn cờ `z` cho quà (đóng góp)
+  /** Mã quà tách sang bill Z (không xuất hoá đơn). Vắng / rỗng = quà lên hoá đơn như thường. */
+  zGifts: z.array(sku).max(50).optional(),
 };
 
 export const promoScope = z.object({
@@ -602,6 +606,7 @@ const commonDocs = [
   { name: 'conditions', type: 'object', required: false, doc: 'weekdays[1..7], timeFrom / timeTo (HH:MM), minOrderAmount, couponCodes[], birthdayMonth, memberLevels[]' },
   { name: 'legalCapPct', type: 'số 0–100 | null', required: false, doc: 'Trần NĐ81 (mặc định 50 % tiền dòng); null = miễn' },
   { name: 'scope', type: '{ skus?, groupCodes?, brandCodes? }', required: false, doc: 'Phạm vi: mã trong skus, hoặc khớp mọi chiều nhóm (kể cả nhóm cha) / nhãn đã khai; bộ tính tự tra nhóm / nhãn ở danh mục' },
+  { name: 'zGifts', type: 'string[]', required: false, doc: 'NT-BH-121: mã quà tách sang bill Z (không lên hoá đơn); chỉ quà, không đổi cách tính' },
 ];
 const scopeStep = 'phạm vi: dòng có sku ∈ scope.skus, hoặc (groupCodes trống hoặc giao lines[].groupCodes) và (brandCodes trống hoặc chứa lines[].brandCode); thiếu nhóm / nhãn của dòng → chặn (cửa nạp: không xác định)';
 const lineInput = 'lines[]: { lineKey, sku, qty, itemId?, price?, groupCodes? (nhóm + nhóm cha, bộ tính điền), brandCode? (bộ tính điền) }; context?';
