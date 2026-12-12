@@ -240,3 +240,18 @@ Hai ca còn nghi hồi quy (`evidence-seal` T030-SEAL-1, `so-chung-tu` ghi chứ
 | P12 ca 5–6 | `uar-g4-khoi-dong.test.ts`: migration chưa áp ⇒ từ chối khởi động; lock có module không còn ⇒ `UAR_LOCK_DRIFT` | đạt phần chặn khởi động; chưa tiêm được tệp migration / hook hỏng giữa chừng ở mức app |
 
 Sáu ca đạt trên CSDL test riêng, `dev` sau #1549. Phần nghiệp vụ (§7) không đổi.
+
+## 9. Nợ nghiệp vụ của G4 — CHƯA VERIFIED
+<!-- [2026-12-13 01:42 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13: sổ nợ nghiệp vụ tách khỏi đường găng runtime (chủ dự án 13/12) -->
+
+Không chặn bản stable. **Không mục nào dưới đây được tính là đạt**: G4 giữ 🟡 cho tới khi từng dòng có test trên số mong đợi. Người chịu trách nhiệm theo dõi: chủ dự án (Johnny Chu). Người làm là đề xuất, chờ người đó nhận.
+
+| Mã | Việc còn thiếu | Người làm (đề xuất) | Trạng thái |
+|---|---|---|---|
+| G4-NV-P02 | ghi lùi ngày có quyền; mở khoá kỳ có lý do; kết chuyển nhiều tháng / nhiều chi nhánh | Nguyễn Văn Thủy | NỢ |
+| G4-NV-P03 | nháp → duyệt; bỏ ghi sổ trong fixture | Nguyễn Văn Thủy | NỢ |
+| G4-NV-P04 | FIFO; nhận lệch / nhận một phần | Nguyễn Văn Thủy | NỢ (lô / hạn dùng đã có ở lát 7) |
+| G4-NV-P05 | sáu luồng item có số mong đợi (dịch vụ, NVL, serial: app chưa có bảng ⇒ BLOCKED) | Nguyễn Văn Thủy | NỢ |
+| G4-NV-P06 | làm tròn khi app tự tính thuế; hoá đơn điện tử sandbox | Nguyễn Văn Thủy | NỢ (sandbox cần tài khoản nhà cung cấp) |
+| G4-NV-P11 | nhật ký khoá / mở kỳ, bỏ ghi | Nguyễn Văn Thủy | NỢ |
+| G4-RT-P12 | tiêm tệp migration / hook hỏng giữa chừng ở mức app (chặn khởi động đã đạt) | lane R | NỢ |
