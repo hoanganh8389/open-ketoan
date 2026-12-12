@@ -9,7 +9,7 @@
 
 | Làm | Không làm |
 |---|---|
-| Phân hệ / add-in **mới**: tạo bằng `npx bizcity module new <key> --label "Tên"`, mã ở `modules/<key>/` | Tạo thư mục phân hệ mới dưới `apps/api/src/phan-he/` hoặc `apps/web/src/phan-he/` |
+| Phân hệ / add-in **mới**: tạo bằng `npx bizcity ketoan module new <key> --label "Tên"`, mã ở `modules/<key>/` | Tạo thư mục phân hệ mới dưới `apps/api/src/phan-he/` hoặc `apps/web/src/phan-he/` |
 | Chức năng **mới và độc lập** (kể cả của phân hệ cũ) → làm thành module mới | Nhét chức năng mới, độc lập vào phân hệ cũ vì "gần code sẵn" |
 | Sửa lỗi, mở rộng vừa phải phân hệ cũ **tại chỗ** cho tới đợt chuyển của nó | Viết lại cả phân hệ cũ thành module trong một PR lớn (nhánh dài, xung đột) |
 | Viết phần mới trong phân hệ cũ theo kiểu **"sạch SDK"** (§3) để chuyển rẻ | Thêm import trực tiếp `db/client`, `kysely`, nội bộ `core/*` rải khắp code nghiệp vụ mới |
@@ -51,9 +51,9 @@ Mục tiêu: lúc chuyển chỉ phải đổi **một chỗ** thay vì sửa h�
 
 ```bash
 node scripts/nhan-viec.mjs                       # Bước 0 (R-FLOW): xem ai đang làm gì
-npx bizcity module new nhan-su --label "Nhân sự" # khung từ templates/starter-module
+npx bizcity ketoan module new nhan-su --label "Nhân sự" # khung từ templates/starter-module
 # sửa modules/nhan-su/{bizcity.module.json, api/, web/, migrations/}; đọc modules/nhan-su/AGENTS.md
-npx bizcity module check nhan-su                 # phải ĐẠT (selfcheck --module, typecheck, test hợp đồng)
+npx bizcity ketoan module check nhan-su                 # phải ĐẠT (selfcheck --module, typecheck, test hợp đồng)
 ```
 
 Module tự nạp: API ở `/api/v1/m/<key>/…`, web ở `/app/<key>/…`, dữ liệu ở schema `mod_<key>` (vai trò CSDL `mod_<key>_rw` không đụng được bảng Kernel). Tiêu chuẩn đầy đủ: [README Standard v1](README.md), [BIZCITY-MODULE-v1](../contracts/BIZCITY-MODULE-v1.md), ví dụ [GOLDEN-CASE-HOP-DONG](GOLDEN-CASE-HOP-DONG.md).
@@ -99,6 +99,8 @@ Cảm ơn anh đã dựng cả phân hệ Mua hàng (22 tệp API, 68 tệp web)
 ```bash
 node scripts/nhan-viec.mjs kiem                       # R-FLOW: giữ chỗ, phạm vi, nhánh ngắn, đã gộp main
 node tests/conformance/selfcheck.mjs --strict        # ĐẠT
-npx bizcity module check <key>                       # với module ở modules/<key>/
+npx bizcity ketoan module check <key>                       # với module ở modules/<key>/
 npm run typecheck && npm test                        # test cần PostgreSQL (CSDL riêng, tên có "test")
 ```
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

@@ -3,15 +3,12 @@
   "version": "0.1.0",
   "license": "GPL-2.0-or-later",
   "private": true,
-  "description": "Lệnh `bizcity` cho developer (PHASES 4.1): module new / check / list, migrate, ledger verify, doctor; event check, explain, skills install cho skill kế toán (G3-01); library list / search / check / new / diff (PHASE-030 S030-50). Điều phối công cụ sẵn có của repo.",
+  "description": "Lệnh kế toán cho developer, cắm vào CLI lõi `bizcity` qua bizcity.cli.mjs ở gốc repo (PHASE-046 S046-7).",
   "type": "module",
-  "bin": {
-    "bizcity": "./bin/bizcity.mjs"
-  },
   "dependencies": {
     "pg": "8.13.1"
   },
   "scripts": {
-    "test": "node --test test/accounting-cli.test.mjs test/module-accounting.test.mjs test/saving-model.test.mjs test/evidence-seal.test.mjs test/library-cli.test.mjs"
+    "test": "node --test test/accounting-cli.test.mjs test/module-accounting.test.mjs test/saving-model.test.mjs test/evidence-seal.test.mjs test/library-cli.test.mjs test/core-plugin.test.mjs"
   }
 }

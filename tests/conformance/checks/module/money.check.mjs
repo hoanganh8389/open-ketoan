@@ -3,7 +3,7 @@
  * STD-030-5 (R-MSTD-5): tiền là số nguyên đồng, làm tròn nửa xa số 0, chia bằng một `allocate`.
  *   (a) hàm chia tiền tự viết (allocate / spread* / split* / chia* / phanBo*) mà tệp không dùng bản chung → chặn;
  *   (b) làm tròn một đại lượng tiền bằng Math.round / floor / ceil / trunc / toFixed → dùng roundMoney.
- * Phạm vi: `modules/**` (không tính test, dist) và, khi chạy `bizcity module check`, toàn bộ module. `apps/api/src/phan-he` đóng
+ * Phạm vi: `modules/**` (không tính test, dist) và, khi chạy `bizcity ketoan module check`, toàn bộ module. `apps/api/src/phan-he` đóng
  * băng (ADR-0024) nên không quét; sửa khi chuyển sang `modules/` (N030-2). `ratchet`: nợ cũ ở baseline, chỉ chỗ mới mới đỏ.
  * Thông báo cho dev theo khuôn: `SC-STD-5 ✗ <tệp>:<dòng> <điều sai> — <cách sửa> (PHASE-030 · 18)`.
  */
@@ -45,3 +45,4 @@ export default {
     return { examined: files.length, findings };
   },
 };
+// [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: đổi tên lệnh `bizcity ketoan …`

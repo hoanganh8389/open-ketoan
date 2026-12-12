@@ -65,7 +65,7 @@ export const Contract = entity('contracts', {
 });
 ```
 
-`bizcity module check` sinh JSON Schema từ zod và so với bảng thật sau migration: thiếu cột, sai kiểu tiền, thiếu `COMMENT` đều báo lỗi.
+`bizcity ketoan module check` sinh JSON Schema từ zod và so với bảng thật sau migration: thiếu cột, sai kiểu tiền, thiếu `COMMENT` đều báo lỗi.
 
 ## 6. Migration mẫu
 
@@ -134,3 +134,5 @@ Module không bao giờ thấy bảng `ledger_*`. Số liệu kế toán liên q
    - **Kiểm bằng.** `apps/api/test/nt-bh-053-the-kho-pos.test.ts` (tồn đầu / cuối khớp MH24, không cột tiền, phạm vi chi nhánh của thu ngân, chặn ghi).
 2. Phase 2: bảng **mới** của mọi module theo luật này ngay. Bảng cũ của phân hệ hiện có (`purchase_*`…) giữ ở `public`, ghi `waivers` STD-DATA-1/7 kèm ADR, chuyển dần.
 3. Phase 3: role CSDL theo module; bật RLS cho bảng danh mục chuẩn và Kernel (cần đo hiệu năng trước). — **Role theo module có** 2026-11-02 (ADR-0011 D4, PHASES 3.10): `module migrate <key>` tạo `mod_<key>_owner` (sở hữu schema `mod_<key>`, không quyền trên `public`) + `mod_<key>_rw`; mỗi tệp migration chạy bằng `SET LOCAL ROLE mod_<key>_owner` — chạm bảng Kernel bị PostgreSQL từ chối; sau migration mọi bảng `mod_<key>` phải có `tenant_id` + RLS + FORCE + chính sách, thiếu → huỷ; `schema_migrations.module` (0053). Lúc chạy: `ctx.data.module(fn)` chạy `fn` bằng `mod_<key>_rw` (chỉ bảng của module + khung nhìn `bizcity_read` khai trong `data.reads`), xong trả vai trò API. Phân hệ đi kèm vẫn ở `public` (waiver STD-MOD-2).
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

@@ -257,7 +257,7 @@ test('mỗi SKILL.md có frontmatter name trùng thư mục và description, ch�
     const fm = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? '';
     assert.match(fm, new RegExp(`^name: ${name}$`, 'm'));
     assert.match(fm, /^description: .{80,}/m);
-    for (const m of text.matchAll(/npx bizcity ([a-z]+)(?: ([a-z]+))?/g)) {
+    for (const m of text.matchAll(/npx bizcity (?:ketoan )?([a-z]+)(?: ([a-z]+))?/g)) {
       const cmd = m[2] && !['check', 'install'].includes(m[2]) ? m[1] : [m[1], m[2]].filter(Boolean).join(' ');
       const head = cmd.split(' ')[0];
       assert.ok(help.includes(`cmd === '${head}'`), `${name}: lệnh "npx bizcity ${cmd}" không có trong CLI`);

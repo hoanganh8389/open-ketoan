@@ -94,7 +94,7 @@ Khoá cấu hình mới (`modules/pos/settings.registry.json`, lớp B, `affects
 
 - Test module `pos`: chốt ca thiếu 10.000 → một `manual_journal` 1381 / 1111 10.000; thừa → 1111 / 3381; lệch 0 / khoá tắt → không có chứng từ; chốt lại → `POS_SHIFT_CLOSED`, không chứng từ thứ hai; lý do chưa có → ca vẫn chốt, chứng từ lỗi.
 - `apps/api/test/tai-khoan-tra-lai-5213.test.ts` (đề xuất, viết ở PR code): đơn vị mới và đơn vị đã có (sau migration) — dòng trả lại lọc 5213 và Ghi được 52131; dòng giảm giá lọc 5212; dòng đã sửa tay giữ nguyên.
-- `npx bizcity module check pos`, selfcheck, kiem-chuan; chạy thật Docker: chốt ca lệch, xem phiếu ở ACC14, sổ cái 1381.
+- `npx bizcity ketoan module check pos`, selfcheck, kiem-chuan; chạy thật Docker: chốt ca lệch, xem phiếu ở ACC14, sổ cái 1381.
 
 ## 6. Làm thật khác chữ chốt (13/11, PR code đợt 3)
 <!-- [2026-11-13 10:30 PM Võ Hoàng] NGHIEM-THU — ghi các điểm làm thật khác chữ chốt §2–§3 (đóng góp) -->
@@ -118,3 +118,5 @@ Thay §2 A (lý do tạo / sửa từ BH17) và §2 C khối 3 (ô Nợ / Có, n
 - Kế toán đổi cặp tài khoản ở **Quy tắc hạch toán ACC41**, nghiệp vụ *Chênh lệch két máy bán* (`/cau-hinh/quy-tac-hach-toan?nghiep-vu=pos_cash_diff`), quyền `settings:write`. Phạm vi: thiếu Nợ 138 / 334 / 632 / 811 – Có 111; thừa Nợ 111 – Có 338 / 711; chỉ TK chi tiết. Xem [24 — Quy tắc hạch toán](24-quy-tac-hach-toan.md).
 - BH17 khối ③ chỉ còn bật / tắt, dòng chỉ đọc "Nợ … / Có …" (Đã khai / Chưa khai tài khoản) và nút sang ACC41. Module `pos` không còn số tài khoản nào; hai khoá mã lý do giữ nguyên nhưng không hiện ở BH17.
 - Bút toán của đơn vị đang chạy không đổi (vẫn lý do cũ, cặp tài khoản như đang lưu).
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->
