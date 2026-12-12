@@ -205,3 +205,26 @@ Hồi quy đang mở (chờ chạy lại riêng tệp):
 - test/evidence-seal.test.ts › T030-SEAL — bản niêm phong của bằng chứng T030-SEAL-1 băm TypeScript hashVersion 1 trùng hash đã lưu (đơn vị test + tới 5 đơn vị khác)
 - test/so-chung-tu.test.ts › Ghi sổ chứng từ từ vai trò module (0167) mod_pos_rw ghi chứng từ của đơn vị khác phiên → lỗi 42501 (hàm và liên kết)
 <!-- b4a-lan6:end -->
+
+## 7. Kết luận B4a lần 6 (2026-12-13)
+<!-- [2026-12-13 12:34 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13: kết luận B4a lần 6, việc còn lại của G4 -->
+
+**B4a: ĐẠT, hồi quy 0.** Gốc: `dev` `6174fca1`, lõi 0.8.0-beta.21. Đủ 533 tệp (3 tệp là bộ `skipIf`, không có ca ở cả hai đường). Đây là kết quả **ghép mẻ** (chủ dự án 12/12: chia nhỏ, giữ kết quả đã đạt), không phải một lượt cả bộ liền mạch.
+
+Hai ca còn nghi hồi quy (`evidence-seal` T030-SEAL-1, `so-chung-tu` ghi chứng từ của đơn vị khác phiên) phụ thuộc dữ liệu do tệp khác tạo: chạy riêng thì đỏ ở **cả hai** đường; chạy kèm 14 tệp lớn nhất thì 17/17 tệp, 355/356 ca đạt ở cả hai đường (1 `todo`).
+
+| Đỏ ở cả hai đường | Nguyên nhân | Xử lý |
+|---|---|---|
+| `db-rules` — bản cất phiên bản cũ chỉ thêm | test lấy một sự việc bất kỳ, có lúc trúng sự việc đã có bản cất; trigger chặn là đúng | đã sửa trên `dev` (#1513) |
+| `phan-he-ranh-gioi` | commit đo nằm giữa lúc dời màn BH29 và lúc sửa đường import | đã sửa trên `dev` (`19da92f9`) |
+| `nt-bh-005` — app `tgs-wp` | NT-BH-110 thêm sự kiện `pos.einvoice.requested`, test còn danh sách cũ | TEST-TGS-WP-EINVOICE |
+| `authz-manifest` | `bizcity.authz.json` lệch sổ quyền đang chạy | đã sinh lại (TEST-TGS-WP-EINVOICE): thêm 3 quyền `nhan-su:bang-luong-*` của PHASE-044 B2 cho kế toán (lập, xem) và kế toán trưởng; phạm vi khoá API không đổi |
+
+**G4: chưa ghi đạt trọn.** B4a chỉ là một phần (§5). Chủ dự án 2026-12-13 tách phạm vi: chỉ làm phần thuộc runtime để UAR chạy trọn, gỡ runtime cũ rồi phát hành stable; phần nghiệp vụ giao contributor khác.
+
+| Phần | Việc | Ai |
+|---|---|---|
+| Runtime, làm trước khi gỡ đường cũ | P08 ca âm nhiều site; P09 bề mặt MCP / sự kiện / job; P11 HMAC / webhook; P12 ca 5–6 (migration / hook hỏng, thiếu module) | lane R |
+| Nghiệp vụ, **nợ, không chặn phát hành** | P02 ghi lùi ngày, mở khoá kỳ, kết chuyển nhiều tháng / chi nhánh; P03 duyệt, bỏ ghi; P04 FIFO, nhận lệch / một phần; P05 sáu luồng item; P06 làm tròn thuế, hoá đơn điện tử sandbox; P11 nhật ký khoá / mở kỳ, bỏ ghi | contributor |
+
+Đường lùi của bản stable sau khi gỡ runtime cũ: cài lại v0.5.0.
