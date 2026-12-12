@@ -181,7 +181,8 @@ export const GON_DEFS: GonDef[] = [
       { label: 'Đối tượng', paths: ['/danh-muc/khach-hang', '/danh-muc/nha-cung-cap', '/danh-muc/nhan-vien', '/danh-muc/nhom-doi-tuong'] },
       { label: 'Mặt hàng', paths: ['/danh-muc/mat-hang', '/danh-muc/phan-loai-hang', '/danh-muc/loai-kho', '/danh-muc/don-vi-tinh', '/danh-muc/bang-gia'] },
       // [2026-11-13 12:00 AM Nguyễn Văn Thủy] chi nhánh, kho, phòng ban khai chung ở Cơ cấu tổ chức (đóng góp)
-      { label: 'Tổ chức', paths: ['/danh-muc/so-do-to-chuc'] },
+      // [2026-12-11 08:00 AM kiennt] NT-DM-023 — Hạng shop (DM21) cạnh Cơ cấu tổ chức (đóng góp)
+      { label: 'Tổ chức', paths: ['/danh-muc/so-do-to-chuc', '/danh-muc/hang-shop'] },
       { label: 'Tài khoản, ngân hàng', paths: ['/danh-muc/tai-khoan', '/cau-hinh/quy-tac-hach-toan', '/cau-hinh/tai-khoan-ket-chuyen', '/danh-muc/ngan-hang', '/cau-hinh/hinh-thuc-thanh-toan'] },
       // [2026-11-16 kiennt] Biểu thuế tách thành nhóm Thuế suất riêng, ngay dưới Tài khoản, ngân hàng (đóng góp)
       { label: 'Thuế suất', paths: ['/danh-muc/loai-thue'] },

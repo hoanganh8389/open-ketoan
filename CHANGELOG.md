@@ -12,6 +12,16 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+<!-- [2026-12-11 08:00 AM kiennt] NT-DM-023 — hạng shop và trọng số phân bổ chi phí chung (đóng góp) -->
+- **Hạng shop (DM21, NT-DM-023):** màn mới Danh mục › Tổ chức › Hạng shop.
+  - Tự khai hạng (không tạo sẵn) và **trọng số phân bổ chi phí chung**. Shop không chọn hạng có trọng số 1 (chia đều).
+  - Chọn hạng ngay ở hộp đơn vị loại Cửa hàng trong Cơ cấu tổ chức, kèm ô **Không nhận phân bổ chi phí chung** (vd bộ phận online).
+  - Thẻ **Hạng của shop**: tích chọn nhiều cửa hàng để đổi hạng cùng lúc.
+  - Báo cáo **Shop theo hạng**: mỗi đơn vị cấp trên có số shop từng hạng, không hạng và tổng trọng số.
+  - Nhật ký mọi lần đổi.
+  - Chỉ kế toán trưởng (và chủ đơn vị) xem / sửa: quyền `ke-toan:hang-shop-xem` / `-sua`.
+  - Migration 0235: bảng `shop_tiers`; thêm cột `branches.shop_tier_id` và `branches.no_cost_allocation`.
+
 <!-- [2026-12-11 08:00 AM kiennt] NT-MH-059 — cột Đơn giá theo hợp đồng trên đơn đặt / phiếu nhập (đóng góp) -->
 - **Đơn đặt hàng / phiếu nhập mua theo hợp đồng (NT-MH-059):** cột **Đơn giá theo hợp đồng** ngay sau Đơn giá chưa thuế — giá của đúng hợp đồng đang chọn (giá đơn vị → đơn vị cấp trên → giá Công ty), quy ĐVT và loại giá của dòng; lệch đơn giá thì ô đổi màu, di chuột thấy chênh lệch; hợp đồng chưa khai giá thì "—". Phiếu không theo hợp đồng không hiện cột.
 

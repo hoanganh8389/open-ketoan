@@ -150,6 +150,8 @@ export const keToanMenu: MenuItem[] = [
       { key: 'nha-cung-cap', label: 'Nhà cung cấp', path: '/danh-muc/nha-cung-cap', code: 'DM13' },
       { key: 'nhom-doi-tuong', label: 'Nhóm đối tượng', path: '/danh-muc/nhom-doi-tuong', code: 'DM08' },
       { key: 'so-do-to-chuc', label: 'Cơ cấu tổ chức', path: '/danh-muc/so-do-to-chuc', code: 'DM16' },
+      // [2026-12-11 08:00 AM kiennt] NT-DM-023 — hạng shop, trọng số phân bổ chi phí chung (chỉ kế toán trưởng) (đóng góp)
+      { key: 'hang-shop', label: 'Hạng shop', path: '/danh-muc/hang-shop', code: 'DM21', permission: 'ke-toan:hang-shop-xem' },
       { key: 'loai-kho', label: 'Loại kho', path: '/danh-muc/loai-kho', code: 'DM18' },
       { key: 'nhan-vien', label: 'Danh mục nhân viên', path: '/danh-muc/nhan-vien', code: 'DM04' },
       sec('dm-hang', 'Hàng hoá, dịch vụ'),

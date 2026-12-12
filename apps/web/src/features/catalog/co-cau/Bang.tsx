@@ -2,7 +2,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { type BoPhan, type CC, type DonVi, type PhanKho, TrangThai, duongCua, duongTen, iconDonVi, ngung, tenCap, tenDonVi } from './du-lieu';
+import { type BoPhan, type CC, type DonVi, type PhanKho, TrangThai, duongCua, duongTen, iconDonVi, laCuaHang, ngung, tenCap, tenDonVi } from './du-lieu';
 
 /* ------------------------------------------------------------------ bảng dùng chung (DataGrid: lọc từng cột, ẩn / hiện cột, Xuất Excel, không phân trang) */
 
@@ -50,6 +50,9 @@ export function cotDonVi(cc: CC, o: { duong?: boolean; cap?: boolean }): Cot<Don
     { k: 'companyName', ten: 'Tên in chứng từ', w: 220, v: (x) => x.companyName, an: true },
     { k: 'address', ten: 'Địa chỉ', w: 220, v: (x) => x.address, an: true },
     { k: 'phone', ten: 'Điện thoại', w: 110, v: (x) => x.phone, an: true },
+    // [2026-12-11 08:00 AM kiennt] NT-DM-023 — hạng shop, trọng số của cửa hàng (đóng góp)
+    { k: 'shopTier', ten: 'Hạng shop', w: 130, v: (x) => (laCuaHang(x.levelLabel) ? (x.shopTierCode ? `${x.shopTierName} (${x.shopTierCode})` : 'Không hạng') : '') },
+    { k: 'shopWeight', ten: 'Trọng số', w: 80, v: (x) => (laCuaHang(x.levelLabel) && !x.noCostAllocation ? x.shopWeight : ''), gt: (x) => (laCuaHang(x.levelLabel) ? (x.noCostAllocation ? <span className="muted" title="Không nhận phân bổ chi phí chung">—</span> : x.shopWeight.toLocaleString('vi-VN', { maximumFractionDigits: 3 })) : '') },
     { k: 'kho', ten: 'Số phân kho', w: 90, v: (x) => (cc.khoCua.get(x.code) ?? []).filter((w) => !ngung(w)).length },
     { k: 'note', ten: 'Ghi chú', w: 200, v: (x) => x.note, an: true },
   ];

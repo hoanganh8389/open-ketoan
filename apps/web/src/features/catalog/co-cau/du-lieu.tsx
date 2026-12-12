@@ -12,6 +12,8 @@ export interface DonVi {
   uid: string; code: string; name: string; parentCode: string | null; path: string; level: number; levelLabel: string; sortOrder: number;
   taxCode: string; taxUsed: string; taxFrom: string | null; companyName: string; address: string; phone: string; note: string; isActive: boolean; departmentCode: string | null;
   createdBy?: string; createdAt?: string | null; updatedBy?: string; updatedAt?: string | null;
+  /** [2026-12-11 08:00 AM kiennt] NT-DM-023 — hạng shop (null = không hạng, trọng số 1), không nhận phân bổ chi phí chung (đóng góp) */
+  shopTierCode: string | null; shopTierName: string | null; shopWeight: number; noCostAllocation: boolean;
 }
 export interface PhanKho { uid: string; code: string; name: string; branchCode: string; typeCode: string; typeName: string; isDefault: boolean; isActive: boolean; address: string; note: string; createdBy?: string; createdAt?: string | null; updatedBy?: string; updatedAt?: string | null }
 export interface BoPhan { uid: string; code: string; name: string; branchCode: string | null; parentCode?: string | null; isActive: boolean; note: string; createdBy?: string; createdAt?: string | null; updatedBy?: string; updatedAt?: string | null }
@@ -80,6 +82,8 @@ export function iconDonVi(u: DonVi, coCon: boolean): ReactNode {
   if (/kho/.test(t)) return <WarehouseIcon />;
   return coCon ? <Network /> : <Store />;
 }
+/** [2026-12-11 08:00 AM kiennt] NT-DM-023 — đơn vị là cửa hàng (có hạng shop) theo tên gọi cấp; khớp laCuaHang phía máy chủ (đóng góp) */
+export const laCuaHang = (levelLabel: string | null | undefined) => ['cua hang', 'shop', 'diem ban'].includes(plain(levelLabel ?? '').trim());
 export const tenCap = (u: DonVi) => u.levelLabel || `Cơ cấu cấp ${u.level}`;
 export const TrangThai = ({ x }: { x: { code: string; isActive: boolean } }) => (ngung(x) ? <span className="ccm-tt ngung">Ngừng hoạt động</span> : <span className="ccm-tt">Đang hoạt động</span>);
 export const OIc = ({ children, to }: { children: ReactNode; to?: boolean }) => <span className={`ccm-o-ic${to ? ' to' : ''}`}>{children}</span>;

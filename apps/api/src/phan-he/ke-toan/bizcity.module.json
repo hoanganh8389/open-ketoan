@@ -220,6 +220,24 @@
       "risk": "low"
     },
     {
+      "key": "ke-toan:hang-shop-xem",
+      "label": "Hạng shop (DM21): Xem hạng, trọng số, báo cáo shop theo hạng",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "ke-toan:hang-shop-sua",
+      "label": "Hạng shop (DM21): Thêm / sửa / xoá hạng, đổi hạng của shop",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "low"
+    },
+    {
       "key": "ke-toan:ky-ke-toan-khoa",
       "label": "Đóng / mở kỳ kế toán: Khoá kỳ",
       "roles": [
@@ -391,7 +409,10 @@
     "ke-toan.cost-norm.copy",
     "ke-toan.cash-plan.create",
     "ke-toan.financial-statement.save",
-    "ke-toan.financial-statement.delete"
+    "ke-toan.financial-statement.delete",
+    "ke-toan.hang-shop.luu",
+    "ke-toan.hang-shop.xoa",
+    "ke-toan.hang-shop.gan"
   ],
   "ui": {
     "icon": "Calculator",

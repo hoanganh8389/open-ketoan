@@ -7,7 +7,10 @@ import { Field, Hoi, Modal } from '@/components/ui';
 import { ListPicker } from '@/components/pickers';
 import { TaxCodeField } from '@/components/TaxCodeField';
 import { LoaiKhoForm, useWarehouseTypes } from '../WarehouseTypesPage';
-import { type BoPhan, type CC, MST_OK, OIc, duongCua, duongTen, homNay, iconDonVi, ngung, useLamMoi } from './du-lieu';
+import { type BoPhan, type CC, MST_OK, OIc, duongCua, duongTen, homNay, iconDonVi, laCuaHang, ngung, useLamMoi } from './du-lieu';
+import { useAuth } from '@/lib/auth';
+// [2026-12-11 08:00 AM kiennt] NT-DM-023 — chọn hạng shop khi khai đơn vị loại Cửa hàng (chỉ kế toán trưởng sửa) (đóng góp)
+import { Q_SUA, Q_XEM, soTs, useHangShop } from '../hang-shop/HangShopPage';
 import { NgayInput } from '@/components/NgayInput';
 
 /* ------------------------------------------------------------------ hộp thoại đơn vị */
@@ -21,6 +24,13 @@ export function DonViModal({ cc, code, cha, onClose, onSaved }: { cc: CC; code: 
   const [f, setF] = useState(() => (u ? { code: u.code, name: u.name, parentCode: u.parentCode ?? '', levelLabel: u.levelLabel, taxCode: u.taxCode, companyName: u.companyName, address: u.address, phone: u.phone, note: u.note, isActive: u.isActive, departmentName: '', departmentCode: u.departmentCode ?? '', validFrom: homNay() } : moi()));
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const [daBam, setDaBam] = useState(false);
+  // NT-DM-023 — hạng shop: trống = không hạng (trọng số 1).
+  const { can } = useAuth();
+  const suaHang = can(Q_SUA);
+  const dsHang = (useHangShop(can(Q_XEM)).data ?? []).filter((h) => h.isActive || h.code === u?.shopTierCode);
+  const [hangF, setHangF] = useState({ tier: u?.shopTierCode ?? '', khongPhanBo: u?.noCostAllocation ?? false });
+  const laShop = laCuaHang(f.levelLabel);
+  const doiHang = suaHang && laShop && (hangF.tier !== (u?.shopTierCode ?? '') || hangF.khongPhanBo !== (u?.noCostAllocation ?? false));
   const cam = useMemo(() => new Set(u ? [u.code, ...cc.under(u.code).map((x) => x.code)] : []), [cc, u]);
   const chaList = useMemo(() => cc.units.filter((x) => !cam.has(x.code) && !ngung(x)).map((x) => ({ code: x.code, name: duongTen(cc, x) })), [cc, cam]);
   const chaU = f.parentCode ? cc.byCode.get(f.parentCode) : null;
@@ -38,11 +48,13 @@ export function DonViModal({ cc, code, cha, onClose, onSaved }: { cc: CC; code: 
   const luu = useMutation({
     mutationFn: async () => {
       const body = { name: f.name.trim(), levelLabel: f.levelLabel.trim(), taxCode: f.taxCode.trim(), companyName: f.companyName, address: f.address, phone: f.phone, note: f.note };
-      if (!u) { await api.post('/api/v1/co-cau/units', { ...body, code: maMoi, parentCode: f.parentCode || null, ...(f.departmentName.trim() ? { departmentName: f.departmentName.trim() } : {}) }); return maMoi; }
+      const ganHang = async () => { if (doiHang) await api.post('/api/v1/hang-shop/gan', { codes: [maMoi], tierCode: hangF.tier || null, noCostAllocation: hangF.khongPhanBo }); };
+      if (!u) { await api.post('/api/v1/co-cau/units', { ...body, code: maMoi, parentCode: f.parentCode || null, ...(f.departmentName.trim() ? { departmentName: f.departmentName.trim() } : {}) }); await ganHang(); return maMoi; }
       await api.patch(`/api/v1/co-cau/units/${encodeURIComponent(u.code)}`, {
         ...body, isActive: f.isActive, departmentCode: f.departmentCode || null, ...(maMoi !== u.code ? { newCode: maMoi } : {}),
         ...(doiCha ? { parentCode: f.parentCode || null } : {}), ...(doiCha || doiMst ? { validFrom: f.validFrom || null } : {}),
       });
+      await ganHang();
       return maMoi;
     },
   });
@@ -53,7 +65,7 @@ export function DonViModal({ cc, code, cha, onClose, onSaved }: { cc: CC; code: 
       onSuccess: (ma) => {
         lamMoi();
         onSaved(ma, `Đã lưu đơn vị ${ma} · ${f.name.trim()}`, tiep);
-        if (tiep) { setF({ ...moi(), parentCode: f.parentCode, levelLabel: f.levelLabel }); setDaBam(false); }
+        if (tiep) { setF({ ...moi(), parentCode: f.parentCode, levelLabel: f.levelLabel }); setHangF({ tier: '', khongPhanBo: false }); setDaBam(false); }
       },
     });
   };
@@ -76,6 +88,18 @@ export function DonViModal({ cc, code, cha, onClose, onSaved }: { cc: CC; code: 
         <datalist id="ccm-goi-y-cap">{GOI_Y_CAP.map((x) => <option key={x} value={x} />)}</datalist>
       </Field>
       {u ? <Field label=" "><label className="checkbox"><input type="checkbox" checked={f.isActive} onChange={(e) => set({ isActive: e.target.checked })} /> Đang hoạt động</label></Field> : <div />}
+      {laShop && (suaHang ? <>
+        <Field label="Hạng shop" tip="Trọng số phân bổ chi phí chung theo hạng. Trống = không hạng, trọng số 1">
+          <select className="input" value={hangF.tier} onChange={(e) => setHangF((x) => ({ ...x, tier: e.target.value }))}>
+            <option value="">Không hạng (trọng số 1)</option>
+            {dsHang.map((h) => <option key={h.code} value={h.code}>{h.name} ({h.code}) · trọng số {soTs(h.weight)}</option>)}
+          </select>
+        </Field>
+        <Field label=" " tip="Vd bộ phận online khai loại Cửa hàng: không chia chi phí chung cho đơn vị này"><label className="checkbox"><input type="checkbox" checked={hangF.khongPhanBo} onChange={(e) => setHangF((x) => ({ ...x, khongPhanBo: e.target.checked }))} /> Không nhận phân bổ chi phí chung</label></Field>
+      </> : u && <>
+        <Field label="Hạng shop" tip="Chỉ kế toán trưởng đổi được hạng shop"><input className="input" readOnly value={u.shopTierCode ? `${u.shopTierName} (${u.shopTierCode}) · trọng số ${soTs(u.shopWeight)}` : 'Không hạng (trọng số 1)'} /></Field>
+        <Field label=" "><label className="checkbox"><input type="checkbox" disabled title="Chỉ kế toán trưởng đổi được — nhờ kế toán trưởng sửa ở đây hoặc ở màn Hạng shop (DM21)" checked={u.noCostAllocation} /> Không nhận phân bổ chi phí chung</label></Field>
+      </>)}
       <TaxCodeField label="MST" full value={f.taxCode} showExisting={false} autoWhenEmpty={false}
         onChange={(v) => set({ taxCode: v.replace(/[^0-9-]/g, '') })}
         onFill={(t, overwrite) => setF((x) => ({ ...x, companyName: overwrite || !x.companyName.trim() ? t.name || x.companyName : x.companyName, address: overwrite || !x.address.trim() ? t.address || x.address : x.address }))} />

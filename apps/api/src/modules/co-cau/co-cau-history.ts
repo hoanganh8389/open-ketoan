@@ -33,6 +33,8 @@ const LABEL: Record<string, string> = {
   short_name: 'Tên viết tắt', bank_account_no: 'Số tài khoản', bank_account_holder: 'Chủ tài khoản', bank_name: 'Ngân hàng', also_kinds: 'Vai trò thêm',
   credit_limit: 'Hạn mức nợ', payment_term_days: 'Hạn thanh toán (ngày)', max_open_docs: 'Số phiếu nợ tối đa', manager_code: 'Người quản lý', company_address: 'Địa chỉ công ty',
   alias: 'Tên gọi khác', customer_type: 'Loại khách', is_prospect: 'Khách tiềm năng', birth_date: 'Ngày sinh', gender: 'Giới tính', parent_name: 'Tên đơn vị cha', valid_from: 'Áp dụng từ ngày', tax_valid_from: 'Áp dụng từ ngày', sort_order: 'Thứ tự', unit_code: 'Đơn vị hạch toán', external_ref: 'Mã tham chiếu',
+  // [2026-12-11 08:00 AM kiennt] NT-DM-023 — hạng shop, trọng số (đóng góp)
+  shop_tier: 'Hạng shop', no_cost_allocation: 'Không nhận phân bổ chi phí chung', weight: 'Trọng số',
 };
 const ACTION: Record<string, string> = { create: 'Thêm', update: 'Sửa', delete: 'Xoá', save: 'Ghi', upsert: 'Ghi', assign: 'Gắn cửa hàng', restore_defaults: 'Quay về dữ liệu gốc' };
 const SKIP = new Set(['warn_ack', 'parent_uid', 'child_count', 'created_time', 'parent_name', 'id', 'tenant_id', 'uid', 'created_at', 'created_by', 'updated_at', 'updated_by', 'org_path', 'path', 'level', 'levels_changed', 'branch_codes', 'created_by_name']);
@@ -90,7 +92,8 @@ export async function coCauHistory(tenantId: string, kind: Kind, code: string): 
   const rows = await sql<AuditRow>`
     SELECT created_at, actor, action, before_data, after_data FROM audit_logs
      WHERE tenant_id = ${tenantId} AND object_type IN (${sql.join(t.objectTypes.map((x) => sql`${x}`))})
-       AND (object_id IN (${sql.join(ids.map((x) => sql`${x}`))}) OR after_data -> 'input' ->> 'code' = ${code} OR after_data ->> 'code' = ${code})
+       AND (object_id IN (${sql.join(ids.map((x) => sql`${x}`))}) OR after_data -> 'input' ->> 'code' = ${code} OR after_data ->> 'code' = ${code}
+            OR after_data -> 'notes' -> 'audit' @> ${JSON.stringify([{ objectId: code }])}::jsonb)
        AND (object_type <> 'dimension' OR after_data -> 'input' ->> 'kind' = 'department')
        AND action NOT LIKE ${'%import%'}
      ORDER BY created_at DESC, id DESC LIMIT 300`.execute(db);
@@ -114,8 +117,9 @@ export async function coCauHistory(tenantId: string, kind: Kind, code: string): 
   };
   const out: HistoryLine[] = [];
   for (const r of rows.rows) {
-    const after = (r.after_data ?? {}) as { input?: unknown; notes?: { audit?: { action?: string; before?: unknown; after?: unknown }[] } };
-    const audit = Array.isArray(after.notes?.audit) ? after.notes.audit : [];
+    const after = (r.after_data ?? {}) as { input?: unknown; notes?: { audit?: { action?: string; objectId?: string | number | null; before?: unknown; after?: unknown }[] } };
+    // [2026-12-11 08:00 AM kiennt] NT-DM-023 — một lần đổi nhiều đơn vị (đổi hạng shop hàng loạt): chỉ lấy dòng của đơn vị đang xem (đóng góp)
+    const audit = (Array.isArray(after.notes?.audit) ? after.notes.audit : []).filter((x) => x.objectId === undefined || x.objectId === null || ids.includes(String(x.objectId)));
     const pairs = audit.length
       ? audit.map((x) => ({ action: x.action ?? r.action, before: x.before, after: x.after }))
       : [{ action: r.action, before: r.before_data, after: after.input ?? r.after_data }];

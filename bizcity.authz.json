@@ -437,6 +437,18 @@
       "module": "ke-toan"
     },
     {
+      "key": "ke-toan:hang-shop-sua",
+      "label": "Hạng shop (DM21): Thêm / sửa / xoá hạng, đổi hạng của shop",
+      "risk": "low",
+      "module": "ke-toan"
+    },
+    {
+      "key": "ke-toan:hang-shop-xem",
+      "label": "Hạng shop (DM21): Xem hạng, trọng số, báo cáo shop theo hạng",
+      "risk": "low",
+      "module": "ke-toan"
+    },
+    {
       "key": "ke-toan:ke-hoach-thu-chi-lap",
       "label": "Kế hoạch thu chi: Thêm / điền tự động",
       "risk": "low",
@@ -925,6 +937,12 @@
     {
       "key": "mua-hang:gia-mua-sua",
       "label": "Thêm / sửa / xoá mặt hàng & giá mua NCC (còn cần quyền danh mục)",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:han-muc-dieu-chinh",
+      "label": "Điều chỉnh hạn mức công nợ nhãn: phân bổ theo tuần, điều chuyển giữa chi nhánh",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -1842,6 +1860,7 @@
         "mua-hang:doi-chieu-hoa-don-xem",
         "mua-hang:doi-chieu-xem",
         "mua-hang:gia-mua-sua",
+        "mua-hang:han-muc-dieu-chinh",
         "mua-hang:han-muc-xem",
         "mua-hang:hoa-don-ncc-huy",
         "mua-hang:hoa-don-ncc-lap",
@@ -2109,6 +2128,8 @@
         "ke-toan:doi-tru-xem",
         "ke-toan:gia-von-tinh",
         "ke-toan:gia-von-xem",
+        "ke-toan:hang-shop-sua",
+        "ke-toan:hang-shop-xem",
         "ke-toan:ke-hoach-thu-chi-lap",
         "ke-toan:ke-hoach-thu-chi-sua",
         "ke-toan:ke-hoach-thu-chi-xem",
@@ -2191,6 +2212,7 @@
         "mua-hang:doi-chieu-hoa-don-xem",
         "mua-hang:doi-chieu-xem",
         "mua-hang:gia-mua-sua",
+        "mua-hang:han-muc-dieu-chinh",
         "mua-hang:han-muc-xem",
         "mua-hang:hoa-don-ncc-huy",
         "mua-hang:hoa-don-ncc-lap",
@@ -2615,6 +2637,7 @@
       "mua-hang:doi-chieu-hoa-don-xem",
       "mua-hang:doi-chieu-xem",
       "mua-hang:gia-mua-sua",
+      "mua-hang:han-muc-dieu-chinh",
       "mua-hang:han-muc-xem",
       "mua-hang:hoa-don-ncc-huy",
       "mua-hang:hoa-don-ncc-lap",

@@ -105,6 +105,7 @@ export const TEN_MAN: Record<string, TenMan> = {
   '/danh-muc/nhom-doi-tuong': { label: 'Nhóm khách hàng, nhà cung cấp' },
   '/danh-muc/nhan-vien': { label: 'Nhân viên' },
   '/danh-muc/so-do-to-chuc': { label: 'Cơ cấu tổ chức' },
+  '/danh-muc/hang-shop': { label: 'Hạng shop', code: 'DM21' }, // [2026-12-11 08:00 AM kiennt] NT-DM-023 (đóng góp)
   '/danh-muc/bo-phan': { label: 'Phòng ban' },
   '/danh-muc/khoan-muc': { label: 'Khoản mục chi phí' },
   '/danh-muc/hop-dong': { label: 'Hợp đồng' },

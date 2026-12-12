@@ -39,6 +39,8 @@ export interface UnitDto {
   taxCode: string; taxUsed: string; taxFrom: string | null;
   companyName: string; address: string; phone: string; note: string; isActive: boolean; departmentCode: string | null;
   createdBy: string; createdAt: string | null; updatedBy: string; updatedAt: string | null;
+  /** [2026-12-11 08:00 AM kiennt] NT-DM-023 — hạng shop (null = không hạng, trọng số 1), cờ không nhận phân bổ chi phí chung (đóng góp) */
+  shopTierCode: string | null; shopTierName: string | null; shopWeight: number; noCostAllocation: boolean;
 }
 /** Người tạo / ngày tạo / người sửa / ngày sửa (cột ẩn sẵn ở bảng). */
 interface Dau { createdBy: string; createdAt: string | null; updatedBy: string; updatedAt: string | null }
@@ -47,13 +49,14 @@ export interface DeptDto { uid: string; code: string; name: string; branchCode: 
 
 /* ------------------------------------------------------------------ đọc */
 
-interface URow { id: string; uid: string; code: string; name: string; parent_code: string | null; unit_path: string; unit_level: number; level_label: string; sort_order: number; tax_code: string; company_name: string; address: string | null; phone: string; note: string; is_active: boolean; department_code: string | null; unit_parent_id: string | null; created_by: string; created_at: string | null; updated_by: string; updated_at: string | null }
+interface URow { id: string; uid: string; code: string; name: string; parent_code: string | null; unit_path: string; unit_level: number; level_label: string; sort_order: number; tax_code: string; company_name: string; address: string | null; phone: string; note: string; is_active: boolean; department_code: string | null; unit_parent_id: string | null; created_by: string; created_at: string | null; updated_by: string; updated_at: string | null; tier_code: string | null; tier_name: string | null; tier_weight: string | null; no_cost_allocation: boolean }
 
 async function loadUnits(trx: Db, tenantId: string): Promise<URow[]> {
   return (await sql<URow>`
     SELECT b.id, b.uid, b.code, b.name, p.code AS parent_code, b.unit_path, b.unit_level, b.level_label, b.sort_order, b.tax_code, b.company_name, b.address, b.phone, b.note,
-           b.is_active, b.department_code, b.unit_parent_id, b.created_by, b.created_at, b.updated_by, b.updated_at
-      FROM branches b LEFT JOIN branches p ON p.id = b.unit_parent_id
+           b.is_active, b.department_code, b.unit_parent_id, b.created_by, b.created_at, b.updated_by, b.updated_at,
+           t.code AS tier_code, t.name AS tier_name, t.weight AS tier_weight, b.no_cost_allocation
+      FROM branches b LEFT JOIN branches p ON p.id = b.unit_parent_id LEFT JOIN shop_tiers t ON t.id = b.shop_tier_id
      WHERE b.tenant_id = ${tenantId} ORDER BY b.unit_path`.execute(trx)).rows;
 }
 
@@ -73,6 +76,7 @@ export async function coCau(trx: Db, tenantId: string) {
       uid: r.uid, code: r.code, name: r.name, parentCode: r.parent_code, path: r.unit_path || r.code, level: r.unit_level, levelLabel: r.level_label, sortOrder: r.sort_order,
       taxCode: r.tax_code, taxUsed, taxFrom, companyName: r.company_name, address: r.address ?? '', phone: r.phone, note: r.note, isActive: r.is_active, departmentCode: r.department_code,
       createdBy: r.created_by, createdAt: r.created_at, updatedBy: r.updated_by, updatedAt: r.updated_at,
+      shopTierCode: r.tier_code, shopTierName: r.tier_name, shopWeight: r.tier_weight === null ? 1 : Number(r.tier_weight), noCostAllocation: r.no_cost_allocation,
     };
   });
   const warehouses = (await sql<WhDto & Dau>`
