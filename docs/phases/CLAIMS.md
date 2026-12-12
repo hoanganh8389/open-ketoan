@@ -178,7 +178,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| CONF-TEN-GOI — bộ kiểm còn dò tên gói cũ @bizcity/kernel sau đổi @ketoan/kernel (S046-17): SC-KERNEL-6, đồ thị SC-LAYER-2, H-KERNEL-IMPORT không bắt nữa; tự kiểm đang đỏ (#807) <!-- [2026-12-12 06:25 PM Johnny Chu - Chu Hoàng Anh] CONF-TEN-GOI — giữ chỗ --> | — | `tests/conformance/checks/kernel/kernel.check.mjs`; `tests/conformance/lib/depgraph.mjs`; `scripts/ra-soat-dong-gop.mjs` | Johnny Chu - Chu Hoàng Anh (lane T, phiên Claude) | `fix/conf-ten-goi` | đang làm | 2026-12-12 |
+<!-- [2026-12-12 06:28 PM Johnny Chu - Chu Hoàng Anh] CONF-TEN-GOI — trả chỗ: xong ở #1516 -->
 <!-- [2026-12-12 06:09 PM Johnny Chu - Chu Hoàng Anh] TEST-DB-RULES-EV — trả chỗ: xong ở #1513 -->
 <!-- [2026-12-12 03:18 PM Johnny Chu - Chu Hoàng Anh] NODE-CI — trả chỗ: xong ở #1502 (.nvmrc, cảnh báo E1b) -->
 <!-- [2026-12-12 02:08 PM Johnny Chu - Chu Hoàng Anh] DATA-3-SU-KIEN — trả chỗ: xong ở #1499 (0238 chú thích 53 cột) -->
