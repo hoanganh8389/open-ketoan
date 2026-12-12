@@ -232,41 +232,6 @@
           "message": "bảng nền voucher_templates: 5 cột thiếu COMMENT ON COLUMN"
         },
         {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:debt_allocations",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền debt_allocations: 6 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:debt_items",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền debt_items: 9 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:document_sequences",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền document_sequences: 3 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:ledger_balances_daily",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền ledger_balances_daily: 6 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:ledger_entries",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền ledger_entries: 13 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:ledger_lines",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền ledger_lines: 12 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:ledger_links",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền ledger_links: 3 cột thiếu COMMENT ON COLUMN"
-        },
-        {
           "fp": "SC-DATA-3|db/migrations/0007_goc_kho_ban_hang.sql|columns:inventory_costs",
           "file": "db/migrations/0007_goc_kho_ban_hang.sql",
           "message": "bảng nền inventory_costs: 9 cột thiếu COMMENT ON COLUMN"
