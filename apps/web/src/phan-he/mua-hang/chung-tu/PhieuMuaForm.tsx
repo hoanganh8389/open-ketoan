@@ -9,6 +9,7 @@
  * "Duyệt ngoại lệ" (ghi lý do vào nhật ký).
  */
 import { NutMenu } from '@/components/NutMenu';
+import { hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
 import { BookOpen, Calculator, ChevronUp, History, Paperclip, Search, Settings2 } from 'lucide-react';
 import { PhanBoChietKhau, chiaPhanBo } from './PhanBoChietKhau';
 import { DongDichVu, dongDichVuMoi } from './DongDichVu';
@@ -1009,26 +1010,23 @@ Vẫn ${viec}?`);
   // [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — ghi xong còn dòng tích Z thì hỏi tách sang phiếu Z (số + "Z"); đồng ý → tách, mở phiếu chính (đóng góp)
   const hoiTachZ = async (s: StoredDoc): Promise<StoredDoc> => {
     const zs = s.kind === 'receipt' && s.invoicePlan?.mode !== 'none' ? s.lines.filter((l) => l.z && l.sku) : [];
-    if (!zs.length || !window.confirm(`Phiếu ${s.docNo} có ${zs.length} dòng tích Z (không hoá đơn).
-
-Tách ${zs.length === s.lines.filter((l) => l.sku).length ? 'cả phiếu thành phiếu Z' : 'các dòng này'} sang phiếu ${s.docNo}Z (cùng NCC, ngày)?
-
-Chưa tách thì phiếu không duyệt được.`)) return s;
+    const ca = zs.length === s.lines.filter((l) => l.sku).length;
+    if (!zs.length || !(await hoiXacNhan({ tieuDe: 'Tách phiếu Z', dongY: 'Tách ngay', huy: 'Để sau',
+      noiDung: <>{ca ? <>Cả phiếu là dòng không hoá đơn — đổi thành phiếu <b>{s.docNo}Z</b>.</> : <><b>{zs.length}</b> dòng tích Z (không hoá đơn) sẽ sang phiếu <b>{s.docNo}Z</b>, cùng NCC, cùng ngày. Phiếu <b>{s.docNo}</b> giữ các dòng có hoá đơn.</>}<br /><span className="muted">Để sau thì phiếu chưa duyệt được cho tới khi tách.</span></> }))) return s;
     const r = await purchaseApi.splitZ(s.id);
-    window.alert(r.main ? `Đã tách ${zs.length} dòng sang phiếu ${r.z.docNo}. Phiếu ${r.main.docNo} còn các dòng có hoá đơn.` : `Phiếu đã thành phiếu Z ${r.z.docNo}.`);
+    await thongBao({ tieuDe: 'Đã tách phiếu Z', noiDung: r.main ? <>Phiếu <b>{r.main.docNo}</b> (có hoá đơn) và phiếu <b>{r.z.docNo}</b> (không hoá đơn) — cùng trạng thái nháp.</> : <>Phiếu đã thành phiếu Z <b>{r.z.docNo}</b>.</> });
     return r.main ?? r.z;
   };
   // [2026-12-12 Nguyễn Văn Thủy] TACHZ — Duyệt / Gửi duyệt phiếu còn dòng Z: tách sang phiếu Z rồi làm cùng việc cho cả hai (hai phiếu cùng trạng thái) (đóng góp)
   const coZChuaTach = v.kind === 'receipt' && v.invoicePlan?.mode !== 'none' && v.lines.some((l) => l.z && l.sku);
-  const hoiTachTruoc = (viec: string) => !coZChuaTach || window.confirm(`Phiếu có ${v.lines.filter((l) => l.z && l.sku).length} dòng tích Z (không hoá đơn).
-
-Tách sang phiếu ${v.docNo || '(số phiếu)'}Z rồi ${viec} cả hai phiếu?`);
+  const hoiTachTruoc = async (viec: string) => !coZChuaTach || hoiXacNhan({ tieuDe: `Tách phiếu Z rồi ${viec}`, dongY: `Tách và ${viec}`, huy: 'Thôi',
+    noiDung: <><b>{v.lines.filter((l) => l.z && l.sku).length}</b> dòng tích Z (không hoá đơn) sẽ sang phiếu <b>{v.docNo || '(số phiếu)'}Z</b>, rồi {viec} cả hai phiếu cùng lúc.</> });
   const quaZ = (fn: (id: string) => Promise<StoredDoc>) => async (id: string): Promise<StoredDoc> => {
     if (!coZChuaTach) return fn(id);
     const r = await purchaseApi.splitZ(id);
     if (r.main) await fn(r.z.id);
     const out = await fn((r.main ?? r.z).id);
-    window.alert(r.main ? `Đã tách: phiếu ${r.main.docNo} (có hoá đơn) và phiếu ${r.z.docNo} (không hoá đơn) — cùng trạng thái.` : `Mọi dòng không hoá đơn — phiếu thành phiếu Z ${r.z.docNo}.`);
+    await thongBao({ tieuDe: 'Đã tách phiếu Z', noiDung: r.main ? <>Phiếu <b>{r.main.docNo}</b> (có hoá đơn) và phiếu <b>{r.z.docNo}</b> (không hoá đơn) — cùng trạng thái.</> : <>Mọi dòng không hoá đơn — phiếu thành phiếu Z <b>{r.z.docNo}</b>.</> });
     return out;
   };
   const save = () => { if ((dirty || v.id.startsWith('new-')) && !xacNhanGia0('ghi')) return; return act(async () => { const s = await purchaseApi.save(withSnapshot(v, true)); return hoiTachZ(s); }, false, true); };
@@ -2773,10 +2771,10 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
             getDocs={() => layPhieuIn(v.id, { names, docs: data.docs }).then((p) => [p])} /></span>}
           {!readOnly && <button className="btn" disabled={busy || problems.length > 0} onClick={() => void save()}>Ghi</button>}
           {viewing && !frozen && <button className="btn btn-primary" onClick={() => setViewing(false)}>Sửa</button>}
-          {!frozen && v.status === 'draft' && !stored?.adjust && <button className="btn" disabled={busy || problems.length > 0} onClick={() => { moTroLyNeuCanhBao(); if (xacNhanGia0('gửi duyệt') && hoiTachTruoc('gửi duyệt')) void act(quaZ((id) => purchaseApi.submit(id))); }}>Gửi duyệt</button>}
+          {!frozen && v.status === 'draft' && !stored?.adjust && <button className="btn" disabled={busy || problems.length > 0} onClick={async () => { moTroLyNeuCanhBao(); if (xacNhanGia0('gửi duyệt') && await hoiTachTruoc('gửi duyệt')) void act(quaZ((id) => purchaseApi.submit(id))); }}>Gửi duyệt</button>}
           {!frozen && <button className={`btn ${viewing ? '' : 'btn-primary'}`} disabled={busy || problems.length > 0 || !a}
             title={blocking.length ? `Còn cảnh báo chặn duyệt — bấm để xem ở Trợ lý:\n${blocking.map((c) => c.text).join('\n')}` : busy ? 'Đang xử lý — chờ xong' : problems.length ? `Chưa ghi được: ${problems.join(' · ')}` : !a ? 'Đang kiểm tra phiếu — chờ xong' : 'Duyệt và ghi sổ phiếu'}
-            onClick={() => { if (moTroLyNeuCanhBao()) return; if (xacNhanGia0('duyệt') && hoiTachTruoc('duyệt')) void act(quaZ((id) => purchaseApi.approve(id))); }}>{stored?.adjust ? 'Duyệt điều chỉnh (đảo bản cũ, ghi bản mới)' : v.kind === 'order' ? 'Duyệt đơn' : 'Duyệt (ghi sổ)'}</button>}
+            onClick={async () => { if (moTroLyNeuCanhBao()) return; if (xacNhanGia0('duyệt') && await hoiTachTruoc('duyệt')) void act(quaZ((id) => purchaseApi.approve(id))); }}>{stored?.adjust ? 'Duyệt điều chỉnh (đảo bản cũ, ghi bản mới)' : v.kind === 'order' ? 'Duyệt đơn' : 'Duyệt (ghi sổ)'}</button>}
           {!frozen && creditOnly && <button className="btn btn-danger" disabled={busy || problems.length > 0} onClick={duyetNgoaiLe}>Duyệt ngoại lệ</button>}
           {v.status === 'approved' && v.outsideOrder?.by && !v.outsideOrder.reviewedBy && <button className="btn" disabled={busy} title="Kế toán đã kiểm phiếu nhập ngoài đơn này (đối chiếu biên bản giao hàng, hoá đơn…) — bỏ khỏi việc cần làm" onClick={() => {
             const note = window.prompt('Rà soát phiếu nhập ngoài đơn — ghi chú (tuỳ chọn):', '');

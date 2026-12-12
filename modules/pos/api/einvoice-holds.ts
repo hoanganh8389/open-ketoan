@@ -19,10 +19,30 @@ import { warehousesFor } from './catalog.js';
 import { activePaymentMethods, catalogFor, pricesFor, todayVn } from './read.js';
 import { giftWarehouses } from './settings.js';
 import { findOrder } from './return-service.js';
+import { invoiceBuyerProblem, type BuyerProblem } from './domain/invoice-buyer.js';
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 export type HoldStatus = 'waiting' | 'issuing' | 'issued' | 'error';
-export type Buyer = { name?: string | undefined; taxCode?: string | undefined; address?: string | undefined; email?: string | undefined; noInvoice?: boolean | undefined };
+export type Buyer = {
+  name?: string | undefined; companyName?: string | undefined; taxCode?: string | undefined; address?: string | undefined; email?: string | undefined;
+  phone?: string | undefined; noInvoice?: boolean | undefined;
+};
+// [2026-12-11 03:26 PM Võ Hoàng] NGHIEM-THU — NT-BH-118: người mua nháp từ đơn máy bán — ghi vào hàng chờ; luật bắt buộc (MST → tên, địa chỉ; căn cước → email) kiểm lúc phát hành (đóng góp)
+const BUYER_KEYS = ['name', 'companyName', 'taxCode', 'address', 'email', 'phone'] as const;
+/** Gộp các nguồn người mua (nguồn sau đè nguồn trước), chỉ giữ ô có chữ; không có ô nào → null. */
+export function draftBuyer(...parts: readonly (Record<string, unknown> | null | undefined)[]): Buyer | null {
+  const out: Record<string, string> = {};
+  for (const p of parts) for (const k of BUYER_KEYS) {
+    const v = typeof p?.[k] === 'string' ? (p[k] as string).trim() : '';
+    if (v) out[k] = v;
+  }
+  return Object.keys(out).length ? (out as Buyer) : null;
+}
+/** Ô người mua chưa đủ để phát hành (null = phát hành được). Khách lẻ / không lấy hoá đơn → không kiểm. */
+export function buyerIssueProblem(b: Buyer | null): BuyerProblem {
+  if (!b || b.noInvoice) return null;
+  return invoiceBuyerProblem({ name: b.name, companyName: b.companyName, address: b.address, email: b.email, taxCode: b.taxCode });
+}
 export type HoldEdit = {
   at: string; by: string; byName: string; reason: string;
   before: { total: number; lines: ReturnType<typeof holdLines> }; after: { total: number; lines: ReturnType<typeof holdLines> };
@@ -41,7 +61,7 @@ const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
 function view(r: HoldRow, order?: { status: string; customer?: unknown }) {
   return {
     orderId: r.order_id, code: r.order_code, branchCode: r.branch_code, businessDate: r.business_date, status: r.status, kind: r.kind,
-    total: Number(r.total), paidTotal: Number(r.paid_total), ledgerVersion: r.ledger_version, buyer: r.buyer, editCount: r.edits.length,
+    total: Number(r.total), paidTotal: Number(r.paid_total), ledgerVersion: r.ledger_version, buyer: r.buyer, buyerProblem: r.status === 'issued' ? null : buyerIssueProblem(r.buyer), editCount: r.edits.length,
     invoiceNo: r.invoice_no, lookupCode: r.lookup_code, error: r.error, requestedAt: iso(r.requested_at), issuedAt: iso(r.issued_at), createdAt: iso(r.created_at),
     ...(order ? { orderStatus: order.status, customer: order.customer ?? null, editable: editBlock(r, order.status) === null } : {}),
   };
@@ -58,9 +78,10 @@ function editBlock(r: Pick<HoldRow, 'status' | 'kind' | 'order_code'>, orderStat
 }
 
 /** Đơn mới vào hàng chờ — gọi trong giao dịch ghi đơn (order-service). */
-export async function insertHold(tx: Tx, tenantId: string, h: { orderId: string; branchCode: string; code: string; businessDate: string; doc: Record<string, unknown>; total: number; paid: number; exchange: boolean }) {
-  await sql`INSERT INTO mod_pos.einvoice_holds (tenant_id, order_id, branch_code, order_code, business_date, kind, sale_doc, total, paid_total)
-    VALUES (${tenantId}, ${h.orderId}, ${h.branchCode}, ${h.code}, ${h.businessDate}, ${h.exchange ? 'exchange' : 'sale'}, ${JSON.stringify(h.doc)}::jsonb, ${h.total}, ${h.paid})
+export async function insertHold(tx: Tx, tenantId: string, h: { orderId: string; branchCode: string; code: string; businessDate: string; doc: Record<string, unknown>; total: number; paid: number; exchange: boolean; buyer?: Buyer | null }) {
+  await sql`INSERT INTO mod_pos.einvoice_holds (tenant_id, order_id, branch_code, order_code, business_date, kind, sale_doc, total, paid_total, buyer)
+    VALUES (${tenantId}, ${h.orderId}, ${h.branchCode}, ${h.code}, ${h.businessDate}, ${h.exchange ? 'exchange' : 'sale'}, ${JSON.stringify(h.doc)}::jsonb, ${h.total}, ${h.paid},
+      ${h.buyer ? JSON.stringify(h.buyer) : null}::jsonb)
     ON CONFLICT (tenant_id, order_id) DO NOTHING`.execute(tx);
 }
 
@@ -179,7 +200,7 @@ export async function editHold(ctx: ActionContext, i: EditInput) {
     };
     const paid = roundMoney(Number(h.paid_total) + (settleDoc ? (settleDoc.kind === 'collect' ? 1 : -1) * settleDoc.amount : 0));
     await sql`UPDATE mod_pos.einvoice_holds SET sale_doc = ${JSON.stringify(doc)}::jsonb, ledger_version = ${doc.version}, total = ${doc.totals.total},
-        paid_total = ${paid}, buyer = COALESCE(${i.buyer ? JSON.stringify(i.buyer) : null}::jsonb, buyer), status = 'waiting', error = NULL,
+        paid_total = ${paid}, buyer = CASE WHEN ${i.buyer ? JSON.stringify(i.buyer) : null}::jsonb IS NULL THEN buyer ELSE COALESCE(buyer, '{}'::jsonb) || ${i.buyer ? JSON.stringify(i.buyer) : null}::jsonb END, status = 'waiting', error = NULL,
         edits = edits || ${JSON.stringify([edit])}::jsonb, updated_at = now()
       WHERE order_id = ${h.order_id}`.execute(tx);
     if (!plan.rebuilt) return null;
@@ -208,7 +229,7 @@ export async function editHold(ctx: ActionContext, i: EditInput) {
 
 /** Bấm Phát hành (một hoặc nhiều đơn): chờ / lỗi → Đang phát hành, phát `pos.einvoice.requested` mang phiên bản bản sao đơn. */
 export async function requestIssue(ctx: ActionContext, orderIds: readonly string[]) {
-  const out: { orderId: string; code: string; ok: boolean; message?: string }[] = [];
+  const out: { orderId: string; code: string; ok: boolean; message?: string; field?: string }[] = [];
   for (const id of orderIds) {
     const r = await ctx.data.module(async (tx) => {
       await lockKey(tx, `pos:order:${id}`);
@@ -216,11 +237,14 @@ export async function requestIssue(ctx: ActionContext, orderIds: readonly string
       const o = await findOrder(tx, id);
       if (h.status === 'issued' || h.status === 'issuing') return { ok: false as const, h, message: `Đơn ${h.order_code} ${h.status === 'issued' ? 'đã phát hành' : 'đang phát hành'}` };
       if (o.status !== 'completed') return { ok: false as const, h, message: `Đơn ${h.order_code} ${o.status === 'awaiting_payment' ? 'còn chờ tiền QR' : 'đã huỷ'} — chưa phát hành được` };
+      // NT-BH-118: người mua nháp từ máy bán chưa đủ (vd có MST mà thiếu địa chỉ) → không gửi; kế toán sửa ở hộp Sửa rồi phát hành lại.
+      const bad = buyerIssueProblem(h.buyer);
+      if (bad) return { ok: false as const, h, message: `Đơn ${h.order_code}: ${bad.message}`, field: bad.field };
       await sql`UPDATE mod_pos.einvoice_holds SET status = 'issuing', request_version = ${o.version}, requested_by = ${ctx.actor.id}, requested_at = now(), error = NULL, updated_at = now()
         WHERE order_id = ${id}`.execute(tx);
       return { ok: true as const, h, o };
     });
-    if (!r.ok) { out.push({ orderId: id, code: r.h.order_code, ok: false, message: r.message }); continue; }
+    if (!r.ok) { out.push({ orderId: id, code: r.h.order_code, ok: false, message: r.message, ...('field' in r && r.field ? { field: r.field } : {}) }); continue; }
     await ctx.events.emit('pos.einvoice.requested', {
       orderId: id, code: r.h.order_code, branchCode: r.h.branch_code, businessDate: r.h.business_date, version: r.o.version, docKey: r.o.doc_key,
       total: Number(r.h.total), ...(r.h.buyer ? { buyer: r.h.buyer } : {}), requestedBy: { id: ctx.actor.id, name: ctx.actor.name || ctx.actor.id },
