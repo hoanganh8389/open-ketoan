@@ -41,6 +41,7 @@ import { WarehouseTypesPage } from './features/catalog/WarehouseTypesPage';
 // [2026-11-03 10:39 AM Nguyễn Văn Thủy] SDTC — màn Sơ đồ tổ chức (DM16)
 // [2026-11-13 12:00 AM Nguyễn Văn Thủy] DM16 thành màn Cơ cấu tổ chức hợp nhất (công ty, cơ cấu, cửa hàng, kho, phòng ban) (đóng góp)
 import { CoCauToChucPage } from './features/catalog/co-cau/CoCauToChucPage';
+import { HangShopPage } from './features/catalog/hang-shop/HangShopPage'; // [2026-12-11 08:00 AM kiennt] NT-DM-023 — DM21 Hạng shop (đóng góp)
 import { UnitNamesPage } from './features/catalog/UnitNamesPage';
 import { PartnerGroupsPage, PartnersPage } from './features/catalog/PartnersPage';
 import { BankAccountsPage } from './features/catalog/BankAccountsPage';
@@ -127,6 +128,7 @@ export const pageRoutes = (
     <Route path="danh-muc/kho" element={<WarehousesPage />} />
     <Route path="danh-muc/loai-kho" element={<WarehouseTypesPage />} />
     <Route path="danh-muc/so-do-to-chuc" element={<CoCauToChucPage />} />
+    <Route path="danh-muc/hang-shop" element={<HangShopPage />} />
     <Route path="danh-muc/don-vi-tinh" element={<UnitNamesPage />} />
     <Route path="danh-muc/doi-tuong" element={<Navigate to="/danh-muc/khach-hang" replace />} />
     <Route path="danh-muc/khach-hang" element={<PartnersPage key="customer" fixedKind="customer" />} />

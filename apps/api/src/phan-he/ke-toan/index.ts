@@ -14,9 +14,11 @@ registerDocumentType('manual_journal', { read: 'ke-toan:but-toan-xem', create: '
 
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — màn hình + thao tác phân hệ Kế toán (đóng góp)
 import './man-hinh-ke-toan.js';
+// [2026-12-11 08:00 AM kiennt] NT-DM-023 — hạng shop và trọng số phân bổ chi phí chung (màn DM21) (đóng góp)
+import { hangShopRoutes } from './hang-shop.js';
 
 export const keToan: ApiModule = {
   key: 'ke-toan', label: 'Kế toán',
-  routes: [...LEDGER, voucherRoutes, closingRoutes, debtConfirmationRoutes, dimensionReportRoutes, planningRoutes],
+  routes: [...LEDGER, voucherRoutes, closingRoutes, debtConfirmationRoutes, dimensionReportRoutes, planningRoutes, hangShopRoutes],
   includes: ['kho', 'ban-hang', 'tai-san', 'thue', 'quy'],
 };

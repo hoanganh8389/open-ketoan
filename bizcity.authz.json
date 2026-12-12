@@ -437,6 +437,18 @@
       "module": "ke-toan"
     },
     {
+      "key": "ke-toan:hang-shop-sua",
+      "label": "Hạng shop (DM21): Thêm / sửa / xoá hạng, đổi hạng của shop",
+      "risk": "low",
+      "module": "ke-toan"
+    },
+    {
+      "key": "ke-toan:hang-shop-xem",
+      "label": "Hạng shop (DM21): Xem hạng, trọng số, báo cáo shop theo hạng",
+      "risk": "low",
+      "module": "ke-toan"
+    },
+    {
       "key": "ke-toan:ke-hoach-thu-chi-lap",
       "label": "Kế hoạch thu chi: Thêm / điền tự động",
       "risk": "low",
@@ -2109,6 +2121,8 @@
         "ke-toan:doi-tru-xem",
         "ke-toan:gia-von-tinh",
         "ke-toan:gia-von-xem",
+        "ke-toan:hang-shop-sua",
+        "ke-toan:hang-shop-xem",
         "ke-toan:ke-hoach-thu-chi-lap",
         "ke-toan:ke-hoach-thu-chi-sua",
         "ke-toan:ke-hoach-thu-chi-xem",
