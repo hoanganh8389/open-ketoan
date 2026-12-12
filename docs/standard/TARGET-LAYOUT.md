@@ -31,7 +31,7 @@ bizcity-core/                       (repo open-ketoan sau khi tách)
 │   ├── observability/              @bizcity/observability — log có cấu trúc, request id / trace, /metrics (OBSERVABILITY.md)
 │   ├── documents/                  @bizcity/documents     — số, phiên bản, liên kết, đính kèm, luồng duyệt, ký
 │   ├── module-sdk/                 @bizcity/module-sdk    — defineModule, ctx; mặt tiền DUY NHẤT cho module
-│   ├── cli/                        @bizcity/cli           — bizcity doctor | migrate | module new | module check
+│   ├── cli/                        @bizcity/cli           — bizcity ketoan doctor | migrate | module new | module check
 │   └── ui-kit/                     @bizcity/ui-kit        — DataGrid, form chứng từ, bộ lọc, in, khung trang, client
 ├── modules/                        mỗi module: bizcity.module.json + api/ + web/ + migrations/ + tests/
 │   ├── ke-toan/                    màn, báo cáo, phiếu kế toán, kết chuyển (giao diện), kế hoạch
@@ -50,7 +50,7 @@ bizcity-core/                       (repo open-ketoan sau khi tách)
 │   ├── server/                     lắp Kernel + Platform + module bật → Fastify
 │   └── web/                        vỏ React: đăng nhập, lưới ứng dụng, nạp web/ của module bật
 ├── templates/
-│   └── starter-module/             khuôn `bizcity module new` sinh ra
+│   └── starter-module/             khuôn `bizcity ketoan module new` sinh ra
 ├── contracts/                      bản MÁY ĐỌC của ba lớp kiểm soát (ADR-0008); bản người đọc ở docs/contracts/
 │   ├── domain/                     bất biến, loại chứng từ, trạng thái (bizcity_domain@1)
 │   ├── commands/                   khai báo action / capability (bizcity_action@1), sinh từ zod
@@ -136,8 +136,10 @@ modules/<key>/
 ├── web/
 │   ├── index.tsx              export default defineWebModule({ routes, menu, slots })
 │   └── screens/*.tsx          chỉ dùng @bizcity/ui-kit
-├── tests/                     test riêng + chạy `bizcity module check`
+├── tests/                     test riêng + chạy `bizcity ketoan module check`
 └── README.md                  mô tả nghiệp vụ, luồng, sự kiện phát / nghe
 ```
 
-Khuôn này do `bizcity module new <key>` sinh từ `templates/starter-module/`.
+Khuôn này do `bizcity ketoan module new <key>` sinh từ `templates/starter-module/`.
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

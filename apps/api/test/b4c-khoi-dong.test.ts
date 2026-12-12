@@ -4,7 +4,7 @@
  *   TRƯỚC khi lắp server (uar-lock-check chỉ thử hai ca này ở mức hàm checkKetoanLock; ở đây đi trọn đường khởi động của app).
  * P12 mục 8 — readiness hỏng: một phép kiểm L1 mức error (tiêm bằng registerDiagnostics, chỉ trong tiến trình test này) ⇒ readiness của lõi
  *   trả 503 `NOT_READY`, `checks['app:ketoan.l1'] = 'fail'` (route công khai không lộ chi tiết; `handle.readiness()` nêu mã); thay bằng bản đạt ⇒ 200 `ready`.
- * Chạy được ở cả hai lượt b4-parity (tệp tự dựng server UAR, không qua appForTest).
+ * Chạy được trong bộ test mặc định (tệp tự dựng server UAR, không qua appForTest).
  */
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';

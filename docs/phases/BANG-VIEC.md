@@ -5,13 +5,13 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 5 |
+| Đang làm | 4 |
 | Chờ merge | 0 |
-| Bị chặn | 37 |
+| Bị chặn | 36 |
 | Chưa ai nhận | 220 |
-| Chờ đủ tín hiệu | 88 |
+| Chờ đủ tín hiệu | 89 |
 | Hoãn | 3 |
-| Xong | 395 |
+| Xong | 396 |
 | **Tổng** | **748** |
 
 ## Theo phân hệ (R-FLOW-10)
@@ -25,26 +25,25 @@
 | quy | 0 | 0 | 0 | 1 | 1 |
 | chung-tu | 74 | 5 | 0 | 29 | 108 |
 | cong-no | 0 | 0 | 3 | 10 | 13 |
-| tong-hop | 53 | 16 | 5 | 49 | 123 |
+| tong-hop | 54 | 17 | 4 | 48 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
-| he-thong | 201 | 39 | 2 | 73 | 315 |
+| he-thong | 202 | 40 | 1 | 72 | 315 |
 | *(chưa gắn phân hệ)* | 15 | 0 | 0 | 1 | 16 |
 
-## Đang làm (5)
+## Đang làm (4)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
 | [S044-1](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L11) | PHASE-044 | tong-hop · cong-no | README, 00, checklist; khuôn payroll §4 vào bizcityledgerintake@1 dạng đề xuất; ghi Q030-1 đã chốt ở PHASE-030 | P2 | khanhtd (phiên Claude, nhan-su-luong) · `docs/phase-044-nhan-su-luong` |
 | [S044-3](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L13) | PHASE-044 | tong-hop · cong-no | B1 — npx bizcity module new nhan-su; hồ sơ nhân viên (mã ở Danh mục nhân viên DM04) , người phụ thuộc, hợp đồ… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
 | [S044-4](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L14) | PHASE-044 | tong-hop · cong-no | B2 — bộ tính lương thuần modules/nhan-su/api/domain/luong.ts (thu nhập theo công, làm thêm / làm đêm, BH theo… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
-| [S045-13](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L22) | PHASE-045 | he-thong · tong-hop | B4: đối soát P01–P12 runtime cũ ↔ UAR, tiêm lỗi; AT-27 {tong-hop} — lane R làm thay lane I (chủ dự án 2026-12… | P0 | Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, b4c) <!-- [2026-12-11 07:33 PM Johnny Chu - Chu Hoàng Anh] NANG-LOI-BETA20 — chủ dự án 11/12 "nhận nâng": nhánh chưa đẩy, chưa có PR sau 1 ngày (R-FLOW-6) ⇒ `package.json`, `package-lock.json`, `templates/starter-module/package.json` chuyển sang dòng NANG-LOI-BETA20 (nâng thẳng lên beta.20); phần tiêm lỗi P12 giữ nguyên --> · `feat/s045-13-b4d-beta19` |
-| [S045-15](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L24) | PHASE-045 | he-thong · tong-hop | B6: RC, canary, chuyển mặc định, gỡ runtime cũ khi không còn caller; bàn giao Open-Setup | P0 | Johnny Chu - Chu Hoàng Anh (lane R, phiên Claude, b6-3) · `feat/s045-15-b6-3-test-uar` |
+| [S045-15](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L24) | PHASE-045 | he-thong · tong-hop | B6: RC, canary, chuyển mặc định, gỡ runtime cũ khi không còn caller; bàn giao Open-Setup | P0 | hoanganh8389 (phiên Claude, b4a) · `feat/s045-15-b6-4-go-runtime-cu` |
 
 ## Chờ merge (0)
 
 —
 
-## Bị chặn (37)
+## Bị chặn (36)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -83,7 +82,6 @@
 | [S045-10](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L19) | PHASE-045 | he-thong · tong-hop | UAR-05A: open-cake chạy qua Runner, đạt parity | P0 | — |
 | [S046-3](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L14) | PHASE-046 | he-thong · tong-hop | Đợt 1: xoá runtime cũ cùng PHASE-045 B6 (S045-15): main.ts, observability, metrics.routes, module.actions, db… | P0 | — |
 | [S046-6](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L17) | PHASE-046 | he-thong · tong-hop | Đợt 3a: khung selfcheck lên lõi (packages/conformance), app giữ check N làm plugin + baseline.json | P2 | — |
-| [S046-7](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L18) | PHASE-046 | he-thong · tong-hop | Đợt 3b: @bizcity/cli ở lõi; app đăng ký lệnh kế toán | P2 | — |
 | [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
 
 ## Chưa ai nhận (220)
@@ -311,7 +309,7 @@
 | [S045-25](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L34) | PHASE-045 | he-thong · tong-hop | UIF: đối chiếu sổ nợ (bizcity.uif-no.json ghi 8 chỗ, claim UIF-CANON ghi 18) ⇒ KT-2 sáu test đường vàng trên … | P1 | — |
 | [S046-10](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L21) | PHASE-046 | he-thong · tong-hop | Đợt 4: tách T; phân hệ thành ModuleDef; đảo chủ 26 bảng nền (diễn tập trên bản sao CSDL, đối soát 0 lệch) | P2 | — |
 
-## Chờ đủ tín hiệu (88)
+## Chờ đủ tín hiệu (89)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -398,6 +396,7 @@
 | [S045-1](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L10) | PHASE-045 | he-thong · tong-hop | W0: README, 00 Đặc tả, checklist; đối chiếu main ea7daad2 / dev db6b5218; giữ chỗ B0 | P0 | — |
 | [S045-4](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L13) | PHASE-045 | he-thong · tong-hop | B0: api-surface.json (route, action, MCP, quyền, sự kiện, job) và accounting-baseline.json (số dư theo tenant… | P0 | — |
 | [S045-11](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L20) | PHASE-045 | he-thong · tong-hop | B3: entrypoint UAR thử song song, khối runner trong bizcity.app.json, bizcity.lock.json sinh ra; runtime cũ v… | P0 | — |
+| [S045-13](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L22) | PHASE-045 | he-thong · tong-hop | B4: đối soát P01–P12 runtime cũ ↔ UAR, tiêm lỗi; AT-27 {tong-hop} — lane R làm thay lane I (chủ dự án 2026-12… | P0 | — |
 | [S046-5](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L16) | PHASE-046 | he-thong · tong-hop | Đợt 2: access + auth → action lõi; notify, settings-values, settings-overview; web ThongBao, ConfigCenter, Tr… | P1 | — |
 | [S046-9](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L20) | PHASE-046 | he-thong · tong-hop | Đợt 3e/f: gói UI web qua web-shell, công cụ quy trình, công cụ đo tiết kiệm (devtools và site provisioning tá… | P2 | — |
 | [S046-12](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L23) | PHASE-046 | he-thong · tong-hop | Đợt 3d lượt A (KE-HOACH-TACH-C-API): presence, lỗi trình duyệt, action sự kiện / bằng chứng / mã phát hiện, x… | P1 | — |
@@ -412,6 +411,6 @@
 | [S019-19](PHASE-019-BAN-DIEU-TRA-NHA-PHAT-TRIEN/40-MASTER-CHECKLIST.md#L28) | PHASE-019 | he-thong | Công cụ MCP chỉ đọc cho máy dev — agent tự tra trace (D019-8 (2)) | P3 | — |
 | [S029-34](PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md#L43) | PHASE-029 | chung-tu | RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý … | P1 | — |
 
-## Xong (395)
+## Xong (396)
 
 Chỉ đếm; xem từng việc ở checklist của phase.

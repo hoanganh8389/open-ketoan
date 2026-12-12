@@ -1,11 +1,11 @@
 // @bizcity-layer P apps/api
 // [2026-12-06 07:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-11 B3b phần 2: đường khởi động thứ hai qua Universal App Runner (createServer của @bizcity/server).
-//   Chạy THỬ song song: `npm run start:uar`. Đường mặc định vẫn là main.ts (`npm start`) cho tới B6 (S045-15).
+// [2026-12-13 01:19 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-4: đây là tệp khởi động duy nhất (npm start, Docker).
 /**
  * open-ketoan trên Universal App Runner (UAR-05B, docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/B3-UAR-ENTRY.md).
  *
- * Lõi lắp Fastify, ngữ cảnh yêu cầu, xác thực, lỗi, quan sát, readiness, sự kiện; app góp phần của mình qua `extend` = `assembleApp`
- * (cùng hàm đường cũ dùng — B3a). Khác đường cũ, có chủ ý:
+ * Lõi lắp Fastify, ngữ cảnh yêu cầu, xác thực, lỗi, quan sát, readiness, sự kiện; app góp phần của mình qua `extend` = `assembleApp`.
+ * Phần app giữ riêng, có chủ ý:
  *   - Lõi giữ `/api/v1/system/health` và `/health/ready` (`coreHealth`); kiểm L1 kế toán chạy trong readiness của lõi (`ketoan.l1`, V1).
  *   - `moduleActions: false`: app giữ `core.module.*` riêng (bảo vệ module bắt buộc `ke-toan`, `he-thong` — V2).
  *   - `observability.metricsRoute: false`: app giữ `/metrics` riêng (bộ thu ledger, postings, outbox, tenants — V3).
@@ -28,7 +28,7 @@ const SERVICE = 'api';
 /** Tham số UAR của open-ketoan: app, nguồn migration, module SDK (manifest + thư mục). Không chạm CSDL. */
 export type KetoanUarInputs = Required<Pick<LockInput, 'app' | 'migrations' | 'modules'>>;
 
-export async function ketoanUarInputs(): Promise<KetoanUarInputs> {
+export async function ketoanUarInputs(modulesDir?: string): Promise<KetoanUarInputs> {
   const { MIGRATIONS_DIR } = await import('@bizcity/platform/db/paths');
   const { discoverSdkModules } = await import('./core/sdk-modules.js');
   const root = fileURLToPath(new URL('../../../', import.meta.url)); // gốc repo — src/ và dist/ cùng độ sâu
@@ -37,7 +37,7 @@ export async function ketoanUarInputs(): Promise<KetoanUarInputs> {
   return {
     app: { id: manifest.id, version: pkg.version },
     migrations: [{ name: 'app', dir: MIGRATIONS_DIR }],
-    modules: discoverSdkModules().map((m) => ({
+    modules: discoverSdkModules(modulesDir).map((m) => ({
       manifest: { key: m.key, version: m.manifest.version },
       requires: { modules: (m.manifest as { requires?: { modules?: Record<string, string> } }).requires?.modules ?? {} },
       dir: m.dir,
@@ -46,6 +46,8 @@ export async function ketoanUarInputs(): Promise<KetoanUarInputs> {
 }
 
 export interface KetoanServerOptions {
+  /** Thư mục module SDK khác mặc định (test dựng module mẫu ở thư mục tạm). */
+  modulesDir?: string;
   /** 'production' bắt băm module khớp sổ (UAR). Mặc định theo NODE_ENV như lõi. */
   profile?: 'production' | 'dev';
   /** false trong test. */
@@ -148,7 +150,7 @@ export async function prepareKetoanSchema(opts: { autoMigrate: boolean; log?: (m
 export async function createKetoanServer(opts: KetoanServerOptions = {}): Promise<ServerHandle> {
   await import('./ketoan-legacy-nap.js'); // vai / quyền, hook migration, cổng MASTERDATA… — trước khi lõi nạp phần còn lại
   const { createServer } = await import('@bizcity/server');
-  const inputs = await ketoanUarInputs();
+  const inputs = await ketoanUarInputs(opts.modulesDir);
   // [2026-12-08 01:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-20: kiểm lock phía app TRƯỚC khi lắp server (production lệch / thiếu ⇒ dừng ở đây).
   const lock = await checkKetoanLock({ profile: resolveKetoanProfile(opts.profile), inputs, ...(opts.lockFile ? { file: opts.lockFile } : {}) });
   const { DEFAULT_SITE_ID, withSite } = await import('@bizcity/platform/db/site');
@@ -178,7 +180,7 @@ export async function createKetoanServer(opts: KetoanServerOptions = {}): Promis
       // [2026-12-11 12:06 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-1: giới hạn thân yêu cầu như đường cũ (app.ts `bodyLimit` 20 MiB — tệp nhập, ảnh chứng từ). Lõi tạo Fastify với mặc định 1 MiB và không
       //   nhận tuỳ chọn này ⇒ đặt theo từng route của app (route khai giới hạn riêng thì giữ).
       app.addHook('onRoute', (route) => { route.bodyLimit ??= KETOAN_BODY_LIMIT; });
-      await assembleApp(app, { withAuth: false, coreHealth: true });
+      await assembleApp(app, opts.modulesDir ? { modulesDir: opts.modulesDir } : {});
     }),
   });
 }

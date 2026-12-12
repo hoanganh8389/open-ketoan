@@ -300,7 +300,7 @@ Mỗi mã việc thuộc đúng một **thư mục phase** ở [docs/phases/](ph
 | Mã | Việc | Xong khi | Trạng thái | PHASES | Người nhận |
 |---|---|---|---|---|---|
 | G3-01 | Registry module + skills (cài module, gói định khoản, kỹ năng AI có chữ ký) | cài một module từ registry bằng một lệnh | **chưa** | 5.8 | _mở_ |
-| G3-02 | Developer CLI: `bizcity module new / check`, `bizcity init --preset` | scaffold module chạy bộ kiểm đạt ngay | **một phần** (`packages/cli`: `module new / check / list`, `migrate`, `doctor`, `ledger verify`; `templates/starter-module`; còn `bizcity init --preset`, `events replay`, `evidence verify`) <!-- [2026-11-05 04:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — G3-02 khớp mã --> | 4.1, 4.2 | _mở_ |
+| G3-02 | Developer CLI: `bizcity ketoan module new / check`, `bizcity init --preset` | scaffold module chạy bộ kiểm đạt ngay | **một phần** (`packages/cli`: `module new / check / list`, `migrate`, `doctor`, `ledger verify`; `templates/starter-module`; còn `bizcity init --preset`, `events replay`, `evidence verify`) <!-- [2026-11-05 04:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — G3-02 khớp mã --> | 4.1, 4.2 | _mở_ |
 | G3-03 | NATS JetStream cho tích hợp liên module (`adapters/nats` chuyển tiếp outbox) | 2 consumer ngoài tiến trình nhận sự kiện, không mất khi NATS tạm ngừng | **chưa** (sau G2-05) | 5.9 | _mở_ |
 | G3-04 | Bizcity Cell API key + dịch vụ AI (đọc hoá đơn, gợi ý lý do định khoản) | `ai.ocr-invoice`, `posting.reason-suggest` available | **chưa** | 5.3, 5.8 | _mở_ |
 | G3-05 | Benchmark tải | 30.000 chứng từ / ngày, p95 ghi sổ < 1 giây, có báo cáo | **chưa** | 5.5 | _mở_ |
@@ -312,3 +312,5 @@ Mỗi mã việc thuộc đúng một **thư mục phase** ở [docs/phases/](ph
 ## 7. Thay đổi bản công bố
 
 Bản công bố đổi theo phiên bản (1.0, 1.1…). Thêm việc / cập nhật trạng thái là sửa thường. Đổi lớp hợp đồng, bỏ luật bắt buộc, hoặc đổi mức ưu tiên P0 cần ADR và chủ dự án duyệt.
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

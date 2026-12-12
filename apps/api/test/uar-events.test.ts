@@ -12,14 +12,12 @@ import type { ServerHandle } from '@bizcity/server';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../src/db/client.js';
 import { defineSubscriber, emitEvent, listSubscribers, registerSubscribers, type EventEnvelope } from '../src/core/events.js';
-import { buildApp } from '../src/app.js';
 import { createKetoanServer } from '../src/main-uar.js';
 import { setupTenant } from './helpers.js';
 
 let tenantId = '';
 let off: ServerHandle | undefined;
 let on: ServerHandle | undefined;
-let legacySubs: string[] = [];
 
 const seen: { id: string; subject: string }[] = [];
 const probe = defineSubscriber({
@@ -47,10 +45,6 @@ const queued = `uar-off-${Date.now()}`;
 beforeAll(async () => {
   const ctx = await setupTenant();
   tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
-  const legacy = await buildApp();
-  await legacy.ready();
-  legacySubs = listSubscribers().map((s) => s.id).sort();
-  await legacy.close();
   registerSubscribers([probe]);
 }, 120_000);
 afterAll(async () => {
@@ -67,12 +61,6 @@ describe('S045-22 · sự kiện chạy thật trên đường UAR', () => {
     expect(seen.some((s) => s.subject === queued)).toBe(false);
     expect(await delivery(queued)).toMatchObject({ status: 'pending', attempts: 0 });
   }, 120_000);
-
-  it('subscriber của app trên đường UAR trùng đường cũ', () => {
-    const now = listSubscribers().map((s) => s.id).filter((id) => id !== probe.id).sort();
-    expect(legacySubs.length).toBeGreaterThan(0);
-    expect(now).toEqual(legacySubs);
-  });
 
   it('mặc định: dispatcher của tiến trình UAR giao — sự kiện mới và sự kiện đang chờ — không gọi dispatchOnce bằng tay', async () => {
     on = await createKetoanServer({ logger: false, profile: 'dev' });

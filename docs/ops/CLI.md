@@ -41,12 +41,12 @@ Chạy ở gốc repo: `npx bizcity <lệnh>`. Mã thoát 0 = đạt, 1 = không
 
 | Lệnh | Làm gì |
 |---|---|
-| `npx bizcity module new <key> [--label "Tên"] [--code HD] [--owner @tk]` | Sinh `modules/<key>/` từ `templates/starter-module` (manifest, migration có RLS + COMMENT, 2 action, màn danh sách, AGENTS.md riêng). Từ chối mã sai khuôn, trùng phân hệ Core, thư mục đã có |
-| `npx bizcity module check <key>` | `selfcheck --module modules/<key> --strict` + typecheck phần máy chủ và giao diện + test hợp đồng module trên CSDL test (`apps/api/test/sdk-modules.contract.test.ts`) |
-| `npx bizcity module list` | Module SDK trong `modules/` |
-| `npx bizcity migrate` | Migration Core rồi migration từng module SDK |
+| `npx bizcity ketoan module new <key> [--label "Tên"] [--code HD] [--owner @tk]` | Sinh `modules/<key>/` từ `templates/starter-module` (manifest, migration có RLS + COMMENT, 2 action, màn danh sách, AGENTS.md riêng). Từ chối mã sai khuôn, trùng phân hệ Core, thư mục đã có |
+| `npx bizcity ketoan module check <key>` | `selfcheck --module modules/<key> --strict` + typecheck phần máy chủ và giao diện + test hợp đồng module trên CSDL test (`apps/api/test/sdk-modules.contract.test.ts`) |
+| `npx bizcity ketoan module list` | Module SDK trong `modules/` |
+| `npx bizcity ketoan migrate` | Migration Core rồi migration từng module SDK |
 | `npx bizcity ledger verify` | Lane diagnostics (SQL đọc sổ) mức strict |
-| `npx bizcity doctor` | Node, gói đã dựng, CSDL kết nối được, migration Core / module còn chờ |
+| `npx bizcity ketoan doctor` | Node, gói đã dựng, CSDL kết nối được, migration Core / module còn chờ |
 
 ## 2. Đích: lệnh `bizcity` (gói `@bizcity/cli`, Giai đoạn 2)
 
@@ -54,11 +54,11 @@ Gom các script trên về một lệnh, thêm các lệnh kiểm framework. M�
 
 | Lệnh | Làm gì | Thay cho |
 |---|---|---|
-| `bizcity doctor` | Kiểm môi trường: Node, Docker, `.env` (bí mật mặc định?), cổng, kết nối CSDL, migration chưa áp, `/system/health` | — |
+| `bizcity ketoan doctor` | Kiểm môi trường: Node, Docker, `.env` (bí mật mặc định?), cổng, kết nối CSDL, migration chưa áp, `/system/health` | — |
 | `bizcity dev [phân hệ…] [--api=url] [--api-only]` | Như `npm run dev` | `scripts/dev.mjs` |
 | `bizcity db migrate \| seed \| status` | Áp / nạp / liệt kê migration đã áp và chưa áp | `npm run db:*` |
 | `bizcity db new <mo_ta> [--module <key>]` | Tạo tệp migration số kế tiếp, khuôn có `COMMENT ON` | tay |
-| `bizcity module new <key>` | Sinh khung phân hệ: hai thư mục, `bizcity.module.json`, `index.ts`, `manifest.ts`, route mẫu, test mẫu, dòng CODEOWNERS | tay (mục 4b `phat-trien.md`) |
+| `bizcity ketoan module new <key>` | Sinh khung phân hệ: hai thư mục, `bizcity.module.json`, `index.ts`, `manifest.ts`, route mẫu, test mẫu, dòng CODEOWNERS | tay (mục 4b `phat-trien.md`) |
 | `bizcity addin new <id>` | Sinh khung add-in | tay |
 | `bizcity contract check` | Sinh JSON Schema từ zod, so với `docs/contracts/*.schema.json`; kiểm registry cấu hình phủ mọi khoá đọc trong code | — |
 | `bizcity contract send <file.json> [--dry]` | Gửi một sự việc mẫu vào bản cài (dùng khoá API), in `IngestResult` | curl tay |
@@ -68,3 +68,5 @@ Gom các script trên về một lệnh, thêm các lệnh kiểm framework. M�
 | `bizcity tenant purge <mã> --confirm` | Xoá sạch sổ một đơn vị (chỉ `BOOK_MODE=tax`) | `xoa-chung-tu.sh` |
 
 Luật cho CLI: không chứa luật nghiệp vụ; ghi dữ liệu nghiệp vụ chỉ qua API (trừ `db *`, `tenant purge`); lệnh phá huỷ đòi `--confirm` và sao lưu trước.
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

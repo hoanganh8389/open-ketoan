@@ -1,7 +1,7 @@
 // [2026-11-09 01:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-51a (B5a, PHASE-030 · 26 §4.1 ④ / §9): lớp "Module" của Tổng quan HT14 — module nào khai libraries[], dùng thế nào 30 ngày, kết luận thời gian chạy
 /**
  * Bảng module dùng thư viện (core.library.modules). Kết luận ở đây là phần THỜI GIAN CHẠY (manifest + cấu hình đơn vị + số đếm 30 ngày);
- * phần tĩnh — mã cứng trùng thư viện, khai mà không dùng — do SC-LIB-2 kiểm khi `npx bizcity module check <key>`.
+ * phần tĩnh — mã cứng trùng thư viện, khai mà không dùng — do SC-LIB-2 kiểm khi `npx bizcity ketoan module check <key>`.
  */
 import { Empty, ErrorBox, Loading, errorText, useApi, useQuery } from '@ketoan/ui-kit';
 import { MODULE_VERDICT_LABEL, usagePct, type ModulesReport } from '../lib/thu-vien';
@@ -44,8 +44,9 @@ export function ModulesPanel({ onOpen }: { onOpen: (id: string) => void }) {
         })}</tbody>
       </table>
       <p className="muted" style={{ padding: '0 12px' }}>
-        Chỉ là phần thời gian chạy. Mã cứng trùng thư viện và thư viện khai mà không dùng do <code>SC-LIB-2</code> kiểm: <code>npx bizcity module check &lt;key&gt;</code>.
+        Chỉ là phần thời gian chạy. Mã cứng trùng thư viện và thư viện khai mà không dùng do <code>SC-LIB-2</code> kiểm: <code>npx bizcity ketoan module check &lt;key&gt;</code>.
       </p>
     </div>
   );
 }
+// [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: đổi tên lệnh `bizcity ketoan …`

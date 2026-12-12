@@ -7,6 +7,9 @@ Một cửa lệnh cho developer. **CLI không giữ luật riêng**: mỗi lệ
 
 Chạy ở gốc repo: `npx bizcity <lệnh>`. Chưa `npm install` thì dùng `node packages/cli/bin/bizcity.mjs <lệnh>`.
 
+<!-- [2026-12-13 01:19 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: CLI lõi giữ tên `bizcity` -->
+`bizcity` là CLI của lõi (`@bizcity/cli`); lệnh kế toán cắm vào qua `bizcity.cli.mjs` ở gốc repo. Lệnh trùng tên lệnh lõi đứng trong nhóm `ketoan`: `bizcity ketoan module new | check | list`, `bizcity ketoan migrate`, `bizcity ketoan doctor`; danh sách lệnh kế toán: `bizcity ketoan help`. Lệnh cùng tên không có `ketoan` là lệnh của lõi (vd `bizcity status`, `bizcity repair list`, `bizcity instance backup`).
+
 ## Lệnh
 
 | Lệnh | Làm gì | Cần |

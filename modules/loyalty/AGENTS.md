@@ -39,10 +39,12 @@ Bạn đang làm trong **một module** của Bizcity Core. Phạm vi sửa: **c
 ## Lệnh
 
 ```bash
-npx bizcity module check loyalty     # manifest + luật (selfcheck --module) + kiểm kế toán tĩnh + typecheck + test hợp đồng module trên CSDL test — phải ĐẠT
+npx bizcity ketoan module check loyalty     # manifest + luật (selfcheck --module) + kiểm kế toán tĩnh + typecheck + test hợp đồng module trên CSDL test — phải ĐẠT
 npx bizcity module accounting-check loyalty   # riêng phần kế toán: không đụng bảng sổ, không số tài khoản, docType / docKey đúng hợp đồng; kèm BIZCITY_SERVER + BIZCITY_API_KEY thì chạy cả chứng từ mẫu examples/*.json
 npm run module -w @ketoan/api -- migrate loyalty   # chạy migration của module (vai trò mod_loyalty_owner)
 npm run build -w @bizcity-module/loyalty           # dựng api/ ra dist/ (API bản thật nạp dist)
 ```
 
-Xong việc khi `npx bizcity module check loyalty` **ĐẠT** và README mô tả đúng nghiệp vụ.
+Xong việc khi `npx bizcity ketoan module check loyalty` **ĐẠT** và README mô tả đúng nghiệp vụ.
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

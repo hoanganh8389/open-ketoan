@@ -45,9 +45,10 @@ describe('G4 · webhook trên tiến trình UAR', () => {
     const { apiKey, webhookSecret } = inst.json().data as { apiKey: string; webhookSecret: string };
     on = await createKetoanServer({ logger: false, profile: 'dev' });
     await on.start({ port: 0, host: '127.0.0.1' });
-    const sent = await ctx.app.inject({ method: 'POST', url: '/api/v1/documents/submit', payload: { document: saleDoc({ docKey: 'g4-webhook:CN01:W1', docNo: 'W1' }) } as never, headers: { 'x-api-key': apiKey } });
+    const no = `W${Date.now()}`; // mã riêng mỗi lượt: CSDL dùng lại có thể còn việc giao cũ ký bằng bí mật cũ
+    const sent = await ctx.app.inject({ method: 'POST', url: '/api/v1/documents/submit', payload: { document: saleDoc({ docKey: `g4-webhook:CN01:${no}`, docNo: no }) } as never, headers: { 'x-api-key': apiKey } });
     expect(sent.statusCode, sent.body).toBeLessThan(300);
-    const find = () => hits.find((h) => JSON.parse(h.body).subject === 'g4-webhook:CN01:W1');
+    const find = () => hits.find((h) => JSON.parse(h.body).subject === `g4-webhook:CN01:${no}`);
     for (const end = Date.now() + 60_000; !find() && Date.now() < end;) await new Promise((r) => setTimeout(r, 200));
     const hit = find();
     expect(hit, `không nhận được webhook; nhận ${hits.length} lượt`).toBeTruthy();
