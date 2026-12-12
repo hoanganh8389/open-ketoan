@@ -41,7 +41,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | G1 | LOI-0.8 xong trên runtime cũ, build / typecheck / test không lỗi mới, sổ khớp nền | 🟡 B1a xong trên `dev` |
 | G2 | lõi R2 beta (open-ketoan tách trước; UAR-05A open-cake parity **không còn là điều kiện** — Q045-8) <!-- [2026-12-06 01:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — G2: bỏ điều kiện UAR-05A parity theo chỉ đạo chủ (open-ketoan tách trước), Q045-8 đã chốt --> | ⛔ |
 | G3 | UAR start trên DB test đã migrate, đủ module / API / MCP, ca âm (lock, băm, vai DB) | ☐ |
-| G4 | AT-27 + B-AT-08…16 VERIFIED, 0 lệch sổ | ☐ |
+| G4 | AT-27 + B-AT-08…16 VERIFIED, 0 lệch sổ | 🟡 **chưa VERIFIED trọn** — phần runtime đạt 2026-12-13 ([B4-PARITY §8](B4-PARITY.md)); phần nghiệp vụ là nợ có người phụ trách ([§9](B4-PARITY.md)) <!-- [2026-12-13 01:42 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — G4 tách runtime / nghiệp vụ --> |
 | G5 | AT-28 + B-AT-17…23, khôi phục thật | ✅ 2026-12-11 — bản sao khách bỏ qua theo chủ dự án; nâng cấp, ngắt giữa chừng, sao lưu / khôi phục, lùi + chạy bản cũ đều đạt ([B5-DIEN-TAP](B5-DIEN-TAP.md) §6) <!-- [2026-12-11 08:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 --> |
 | G6 | duyệt, chuyển mặc định, không còn runtime trùng | ☐ |
 
