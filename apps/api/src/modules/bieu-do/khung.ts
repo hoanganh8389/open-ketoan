@@ -79,7 +79,7 @@ export async function traPhamVi(auth: AuthContext, q: HoiBieuDo): Promise<PhamVi
 }
 
 /** Mã hàng hiện hành của dòng (mã đổi tên vẫn về đúng mặt hàng). */
-export const MA_HANG = (a = 'l') => sql.raw(`bizcity_item_current_sku(${a}.tenant_id, ${a}.sku, ${a}.doc_date)`);
+export const MA_HANG = (a = 'l') => sql`bizcity_item_current_sku(${sql.ref(`${a}.tenant_id`)}, ${sql.ref(`${a}.sku`)}, ${sql.ref(`${a}.doc_date`)})`;
 
 /** Nhóm hàng con cháu của nhóm đã chọn (đệ quy). */
 const nhomCon = (pv: PhamVi) => sql`(WITH RECURSIVE g(code) AS (
@@ -92,10 +92,10 @@ const nhomCon = (pv: PhamVi) => sql`(WITH RECURSIVE g(code) AS (
  * Dùng cho dòng bán (sales_lines) lẫn sổ kho (inventory_movements).
  */
 export function dieuKien(pv: PhamVi, a = 'l', pr = 'pr'): RawBuilder<unknown> {
-  const parts: RawBuilder<unknown>[] = [sql`${sql.raw(a)}.tenant_id = ${pv.tenantId}`];
-  if (pv.branchIds) parts.push(sql`${sql.raw(a)}.branch_id = ANY(${pv.branchIds}::bigint[])`);
-  if (pv.nhan) parts.push(sql`${sql.raw(pr)}.brand_code = ${pv.nhan.code}`);
-  if (pv.nhom) parts.push(sql`${sql.raw(pr)}.group_code IN ${nhomCon(pv)}`);
+  const parts: RawBuilder<unknown>[] = [sql`${sql.ref(`${a}.tenant_id`)} = ${pv.tenantId}`];
+  if (pv.branchIds) parts.push(sql`${sql.ref(`${a}.branch_id`)} = ANY(${pv.branchIds}::bigint[])`);
+  if (pv.nhan) parts.push(sql`${sql.ref(`${pr}.brand_code`)} = ${pv.nhan.code}`);
+  if (pv.nhom) parts.push(sql`${sql.ref(`${pr}.group_code`)} IN ${nhomCon(pv)}`);
   return sql.join(parts, sql` AND `);
 }
 
@@ -108,7 +108,7 @@ export const TU_DONG_BAN = sql`
 
 export const LOAI_DIEU_CHINH = sql`(d.payload #>> '{extra,exportAdjust}') IS DISTINCT FROM 'true'`;
 
-export const trongKy = (tu: string, den: string, a = 'l') => sql`${sql.raw(a)}.doc_date BETWEEN ${tu}::date AND ${den}::date`;
+export const trongKy = (tu: string, den: string, a = 'l') => sql`${sql.ref(`${a}.doc_date`)} BETWEEN ${tu}::date AND ${den}::date`;
 
 /**
  * Giá vốn dòng bán: giá vốn gửi kèm chứng từ, không có thì số lượng × đơn giá vốn bình quân tháng gần nhất của mặt hàng

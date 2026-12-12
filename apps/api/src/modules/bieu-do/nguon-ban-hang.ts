@@ -41,11 +41,11 @@ const CTE_NHOM_GOC = (tenantId: string) => sql`nhom_goc(code, goc) AS (
 
 /** Khoá gom theo chiều; `capVung` = vị trí cấp trong đường dẫn cơ cấu (1 = công ty, 2 = miền…). `b` = bí danh branches. */
 function khoa(chieu: Chieu, capVung: number, b = 'br'): RawBuilder<unknown> {
-  if (chieu === 'cua-hang') return sql.raw(`${b}.code`);
+  if (chieu === 'cua-hang') return sql`${sql.ref(`${b}.code`)}`;
   if (chieu === 'nhan') return sql`COALESCE(pr.brand_code, '')`;
   if (chieu === 'nhom') return sql`COALESCE(ng.goc, '')`;
-  return sql`CASE WHEN array_length(string_to_array(COALESCE(${sql.raw(b)}.unit_path, ${sql.raw(b)}.code), '/'), 1) >= ${capVung + 1}
-                 THEN split_part(${sql.raw(b)}.unit_path, '/', ${capVung}) ELSE '' END`;
+  return sql`CASE WHEN array_length(string_to_array(COALESCE(${sql.ref(`${b}.unit_path`)}, ${sql.ref(`${b}.code`)}), '/'), 1) >= ${capVung + 1}
+                 THEN split_part(${sql.ref(`${b}.unit_path`)}, '/', ${capVung}) ELSE '' END`;
 }
 const noiNhom = (chieu: Chieu) => (chieu === 'nhom' ? sql`LEFT JOIN nhom_goc ng ON ng.code = pr.group_code` : sql``);
 const withNhom = (chieu: Chieu, tenantId: string) => (chieu === 'nhom' ? sql`WITH RECURSIVE ${CTE_NHOM_GOC(tenantId)}` : sql``);

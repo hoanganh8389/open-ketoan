@@ -1,7 +1,7 @@
 // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — bộ lọc báo cáo biểu đồ: mỗi cấp của cây cơ cấu (DM16) một ô chọn nối tầng, cộng nhãn hàng
 //   và nhóm hàng (cây DM11); ô chọn có ô tìm (không dấu), phím mũi tên / Enter / Esc; hàng "Đang áp dụng" với chip bỏ từng lọc (đóng góp)
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { BoLoc, DonVi } from '../api';
+import type { BoLoc, DonVi } from './api';
 
 /** Bỏ dấu để tìm không dấu. */
 const tron = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
