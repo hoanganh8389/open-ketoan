@@ -181,7 +181,6 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-10 08:01 PM Johnny Chu - Chu Hoàng Anh] CAT-0.5.0 — trả chỗ: v0.5.0 phát hành (dev → main #1313, PR phát hành #1314 `d6a4014f`, thẻ v0.5.0); năm tệp mượn về lại S046-17 -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| G4-RUNTIME — test phần runtime của cổng G4 (webhook, khởi động, nhiều site) <!-- [2026-12-13 01:10 AM Johnny Chu - Chu Hoàng Anh] G4-RUNTIME — giữ chỗ (chủ dự án 13/12) --> | — | `apps/api/test/uar-g4-webhook.test.ts`; `apps/api/test/uar-g4-khoi-dong.test.ts`; `apps/api/test/uar-g4-site.test.ts` | hoanganh8389 (phiên Claude, b4a) | `feat/g4-runtime-tests` | đang làm | 2026-12-13 |
 <!-- [2026-12-13 01:07 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-17 trả chỗ: xoá gói chuyển tiếp ui-kit đã vào main (https://github.com/hoanganh8389/open-ketoan/pull/1553) -->
 <!-- [2026-12-12 10:36 PM Johnny Chu - Chu Hoàng Anh] DATA-3-CORE — trả chỗ: migration 0241 đã vào dev (1c99dfb7); lên main theo đợt dev → main; SC-DATA-3 83 → 57 (#807) -->
 <!-- [2026-12-12 10:27 PM Johnny Chu - Chu Hoàng Anh] DATA-3-DANH-MUC — trả chỗ: migration 0240 đẩy thẳng vào dev (67410c19, chủ cho phép) vì 0239 mới có trên dev; lên main theo đợt dev → main; SC-DATA-3 99 → 83 (#807) -->
@@ -269,3 +268,4 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-08 11:56 AM Võ Hoàng] NGHIEM-THU — trả chỗ NT-BH-100 (feat/nt-bh-100-chan-qua-vuot): đã merge vào dev (#1083) và lên main (#1084); trả `apps/web/src/components/phieu-hang/PhieuHangForm.tsx` về NT-DM-021 và `modules/pos/api/index.ts` về NT-BH-053 như đã hẹn; lịch sử còn trong git (đóng góp) -->
 <!-- [2026-12-08 02:32 PM Võ Hoàng] NGHIEM-THU — trả chỗ NT-BH-104 (feat/nt-bh-104-modal-chung-tu): đã merge vào dev (#1087) và lên main (#1088); không mượn tệp của dòng nào; lịch sử còn trong git (đóng góp) -->
 <!-- [2026-12-13 12:44 AM Johnny Chu - Chu Hoàng Anh] TEST-TGS-WP-EINVOICE — trả chỗ: #1549 đã vào dev -->
+<!-- [2026-12-13 01:15 AM Johnny Chu - Chu Hoàng Anh] G4-RUNTIME — trả chỗ: #1558 đã vào dev -->
