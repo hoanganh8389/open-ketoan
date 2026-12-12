@@ -1,7 +1,8 @@
 /** NSU04 Bảng lương tính thử (PHASE-044 B2) — danh sách bảng lương theo kỳ × chi nhánh, lập bảng mới, mở bảng để nhập công và tính lại. */
 // [2026-12-09 12:00 PM khanhtd] PHASE-044 — B2 (S044-4): màn danh sách và lập bảng lương tính thử (đóng góp)
 import { useState } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@bizcity/ui-kit';
+// [2026-12-12 09:16 PM Nguyễn Văn Thủy] UIKIT-NHAN-SU — đổi gói chuyển tiếp @bizcity/ui-kit sang @ketoan/ui-kit: Dockerfile web không chép packages/ui-kit-chuyen-tiep nên build web hỏng (đóng góp)
+import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, PageHeader, errorText, useApi, useCan, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { M, P, RUN_STATUS, money, type DanhMuc, type Run } from '../lib';
 import { BangLuongForm } from './BangLuongForm';
 import { BangLuongLapForm } from './BangLuongLapForm';
