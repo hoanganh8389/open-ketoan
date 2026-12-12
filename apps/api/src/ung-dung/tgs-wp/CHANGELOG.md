@@ -1,6 +1,14 @@
 # Nhật ký thay đổi — app `tgs-wp` (website bán hàng TGS)
 <!-- [2026-12-05 08:39 AM Võ Hoàng] NGHIEM-THU — NT-BH-094 S1: nhật ký thay đổi của app tgs-wp (đóng góp) -->
 
+## 0.2.2 — 11/12/2026 (NT-BH-110)
+
+<!-- [2026-12-13 12:27 AM Johnny Chu - Chu Hoàng Anh] NGHIEM-THU — bổ sung mục 0.2.2 còn thiếu -->
+
+- App nghe thêm `pos.einvoice.requested`: kế toán phát hành nhiều đơn POS đang chờ hoá đơn (công tắc BH17, màn BH27), cầu nối
+  website chuyển yêu cầu sang `tgs_pos`; website báo kết quả qua `POST /einvoice-holds/:orderId/result`.
+- **Thay đổi định khoản:** không.
+
 ## 0.2.1 — 05/12/2026 (NT-BH-094 S1)
 
 - **Sửa:** địa chỉ webhook mặc định đổi từ `…/wp-json/tgs-pos/v1/ketoan-events` sang `…/wp-json/tgs-acc/v1/ketoan-events` —

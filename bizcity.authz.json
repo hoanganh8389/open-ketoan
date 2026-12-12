@@ -1079,6 +1079,24 @@
       "module": "mua-hang"
     },
     {
+      "key": "nhan-su:bang-luong-huy",
+      "label": "Bảng lương — huỷ bảng nháp",
+      "risk": "high",
+      "module": "nhan-su"
+    },
+    {
+      "key": "nhan-su:bang-luong-lap",
+      "label": "Bảng lương — lập, nhập công, tính lại (tính thử)",
+      "risk": "low",
+      "module": "nhan-su"
+    },
+    {
+      "key": "nhan-su:bang-luong-xem",
+      "label": "Bảng lương — xem (lương từng người)",
+      "risk": "high",
+      "module": "nhan-su"
+    },
+    {
       "key": "nhan-su:hop-dong-duyet",
       "label": "Hợp đồng lao động — duyệt (có hiệu lực)",
       "risk": "high",
@@ -1873,6 +1891,8 @@
         "mua-hang:tra-ncc-huy",
         "mua-hang:tra-ncc-lap",
         "mua-hang:tra-ncc-xem",
+        "nhan-su:bang-luong-lap",
+        "nhan-su:bang-luong-xem",
         "nhan-su:hop-dong-lap",
         "nhan-su:hop-dong-xem",
         "nhan-su:nhan-vien-lap",
@@ -2223,6 +2243,9 @@
         "mua-hang:tra-ncc-huy",
         "mua-hang:tra-ncc-lap",
         "mua-hang:tra-ncc-xem",
+        "nhan-su:bang-luong-huy",
+        "nhan-su:bang-luong-lap",
+        "nhan-su:bang-luong-xem",
         "nhan-su:hop-dong-duyet",
         "nhan-su:hop-dong-huy",
         "nhan-su:hop-dong-lap",
