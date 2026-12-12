@@ -818,7 +818,7 @@ export const routesWriteActions: AnyActionDef[] = [
   // [2026-11-15 12:00 AM Nguyễn Văn Thủy] sửa phiếu đã ghi sổ bằng bản điều chỉnh: sổ giữ bản cũ tới khi duyệt bản mới (đóng góp)
   defineAction({
     id: 'mua-hang.purchase.documents-adjust', title: '(cũ) Lập điều chỉnh — nay = Bỏ ghi sổ (đảo bút toán, về nháp) (body { reason })', tags,
-    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     input: idParamSchema.extend({ reason: z.string().trim().min(5).max(500) }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/adjust' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },

@@ -90,5 +90,5 @@ export async function xuLyThayThe(trx: Db, auth: AuthContext, invoiceId: string,
   // Ngày hạch toán giữ nguyên (docDate của phiếu); ngày hoá đơn theo hoá đơn mới.
   const saved = await deps.luu({ ...d, invoices, invoice: undefined } as StoredDoc, receiptId);
   await logEvents(auth.tenantId, [{ event: 'invoice_replaced', docNo: saved.docNo, user: auth.actorName, data: { quanHe: row.quanHe, invoice: row.label, invoiceDate: row.date, goc: row.goc.label, docDate: saved.docDate } }]);
-  return { doc: saved, goiY: await goiYThayDoi(trx, auth.tenantId, invoiceId, receiptId).catch(() => null), quanHe: row.quanHe, goc: row.goc.label };
+  return { doc: saved, goiY: await goiYThayDoi(trx, auth.tenantId, invoiceId, receiptId).catch(() => null), quanHe: row.quanHe, goc: row.goc.label }; // nuot-loi: gợi ý chỉ tham khảo, đối soát lỗi vẫn trả phiếu đã xử lý
 }
