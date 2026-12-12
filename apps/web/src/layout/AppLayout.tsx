@@ -9,6 +9,7 @@ import { useTenant } from '../features/system/TenantPage';
 import { CongTyMau } from '../features/launcher/CongTyMau';
 import { WindowDock } from './WindowDock';
 import { Link, useLocation } from 'react-router-dom';
+import { manThuGon } from './thuGonMenu';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { BarChart3, Menu, Settings } from 'lucide-react';
@@ -52,7 +53,12 @@ export function AppLayout() {
   // Điện thoại / máy tính bảng dọc: menu trượt mở bằng nút ☰.
   const [mobileNav, setMobileNav] = useState(false);
   const [collapsed, setCollapsed] = useState(sideNavCollapsed.get());
-  const collapse = (v: boolean) => { sideNavCollapsed.set(v); setCollapsed(v); };
+  // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — màn khai ở thuGonMenu.ts (báo cáo biểu đồ) tự thu gọn menu khi đang xem; người dùng vẫn bấm mở rộng được (đóng góp)
+  const { pathname: duongXem } = useLocation();
+  const [moRongTai, setMoRongTai] = useState<string | null>(null);
+  const gonTam = manThuGon.co(duongXem) && moRongTai !== duongXem;
+  const navGon = collapsed || gonTam;
+  const collapse = (v: boolean) => { if (!v && gonTam) setMoRongTai(duongXem); sideNavCollapsed.set(v); setCollapsed(v); };
   // Ctrl + B: đóng / mở menu trái (như các phần mềm soạn thảo).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -75,7 +81,7 @@ export function AppLayout() {
     document.addEventListener('mouseup', up);
   };
   // Bề rộng menu trái cho thanh cửa sổ dưới đáy, để thanh nằm đúng trong vùng làm việc.
-  useEffect(() => { document.documentElement.style.setProperty('--nav-w', `${collapsed ? 48 : navWidth}px`); }, [collapsed, navWidth]);
+  useEffect(() => { document.documentElement.style.setProperty('--nav-w', `${navGon ? 48 : navWidth}px`); }, [navGon, navWidth]);
   const addins = useAddIns();
   const menu = useAppMenu();
   const gon = useGon(menu);
@@ -165,8 +171,8 @@ export function AppLayout() {
         </div>
       </header>
       {/* Menu trái: nhóm theo việc, bấm mới bung danh sách màn. */}
-      <div className={`shell ${collapsed ? 'nav-collapsed' : ''}`} style={!collapsed ? { gridTemplateColumns: `${navWidth}px minmax(0, 1fr)` } : undefined}>
-      <SideNav menu={menu} groups={gon.groups} active={gon.active} onChoose={gon.choose} collapsed={collapsed} onCollapse={collapse} onResizeStart={startResize} />
+      <div className={`shell ${navGon ? 'nav-collapsed' : ''}`} style={!navGon ? { gridTemplateColumns: `${navWidth}px minmax(0, 1fr)` } : undefined}>
+      <SideNav menu={menu} groups={gon.groups} active={gon.active} onChoose={gon.choose} collapsed={navGon} onCollapse={collapse} onResizeStart={startResize} />
       <main className="page">
         <TabWorkspace menu={menu} strip={<TheNhom group={gon.active} />} />
         {/* Thanh dưới đáy: hộp thoại đang mở / đã thu nhỏ, ô "Màn chính". */}

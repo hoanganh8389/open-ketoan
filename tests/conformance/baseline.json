@@ -87,41 +87,6 @@
       "ref": "R-DB-5 · bổ sung COMMENT ON bằng migration mới, không sửa tệp nền",
       "debts": [
         {
-          "fp": "SC-DATA-3|db/migrations/0001_goc_nen_tang.sql|columns:accounting_units",
-          "file": "db/migrations/0001_goc_nen_tang.sql",
-          "message": "bảng nền accounting_units: 2 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0001_goc_nen_tang.sql|columns:api_keys",
-          "file": "db/migrations/0001_goc_nen_tang.sql",
-          "message": "bảng nền api_keys: 6 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0001_goc_nen_tang.sql|columns:audit_logs",
-          "file": "db/migrations/0001_goc_nen_tang.sql",
-          "message": "bảng nền audit_logs: 6 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0001_goc_nen_tang.sql|columns:branches",
-          "file": "db/migrations/0001_goc_nen_tang.sql",
-          "message": "bảng nền branches: 10 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0001_goc_nen_tang.sql|columns:tenants",
-          "file": "db/migrations/0001_goc_nen_tang.sql",
-          "message": "bảng nền tenants: 6 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0001_goc_nen_tang.sql|columns:users",
-          "file": "db/migrations/0001_goc_nen_tang.sql",
-          "message": "bảng nền users: 5 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0001_goc_nen_tang.sql|columns:warehouses",
-          "file": "db/migrations/0001_goc_nen_tang.sql",
-          "message": "bảng nền warehouses: 7 cột thiếu COMMENT ON COLUMN"
-        },
-        {
           "fp": "SC-DATA-3|db/migrations/0002_goc_danh_muc.sql|columns:accounts",
           "file": "db/migrations/0002_goc_danh_muc.sql",
           "message": "bảng nền accounts: 11 cột thiếu COMMENT ON COLUMN"
@@ -202,51 +167,6 @@
           "message": "bảng nền tax_codes: 4 cột thiếu COMMENT ON COLUMN"
         },
         {
-          "fp": "SC-DATA-3|db/migrations/0003_goc_cau_hinh_dinh_khoan.sql|columns:closing_rules",
-          "file": "db/migrations/0003_goc_cau_hinh_dinh_khoan.sql",
-          "message": "bảng nền closing_rules: 6 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0003_goc_cau_hinh_dinh_khoan.sql|columns:posting_defaults",
-          "file": "db/migrations/0003_goc_cau_hinh_dinh_khoan.sql",
-          "message": "bảng nền posting_defaults: 2 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0003_goc_cau_hinh_dinh_khoan.sql|columns:posting_reasons",
-          "file": "db/migrations/0003_goc_cau_hinh_dinh_khoan.sql",
-          "message": "bảng nền posting_reasons: 7 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0003_goc_cau_hinh_dinh_khoan.sql|columns:product_posting_groups",
-          "file": "db/migrations/0003_goc_cau_hinh_dinh_khoan.sql",
-          "message": "bảng nền product_posting_groups: 8 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0004_goc_ky_ke_toan.sql|columns:fiscal_periods",
-          "file": "db/migrations/0004_goc_ky_ke_toan.sql",
-          "message": "bảng nền fiscal_periods: 4 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0004_goc_ky_ke_toan.sql|columns:period_lock_events",
-          "file": "db/migrations/0004_goc_ky_ke_toan.sql",
-          "message": "bảng nền period_lock_events: 7 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0004_goc_ky_ke_toan.sql|columns:period_locks",
-          "file": "db/migrations/0004_goc_ky_ke_toan.sql",
-          "message": "bảng nền period_locks: 5 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:accounting_event_versions",
-          "file": "db/migrations/0005_goc_chung_tu.sql",
-          "message": "bảng nền accounting_event_versions: 4 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:accounting_events",
-          "file": "db/migrations/0005_goc_chung_tu.sql",
-          "message": "bảng nền accounting_events: 16 cột thiếu COMMENT ON COLUMN"
-        },
-        {
           "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:document_signatures",
           "file": "db/migrations/0005_goc_chung_tu.sql",
           "message": "bảng nền document_signatures: 5 cột thiếu COMMENT ON COLUMN"
@@ -255,11 +175,6 @@
           "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:payment_requests",
           "file": "db/migrations/0005_goc_chung_tu.sql",
           "message": "bảng nền payment_requests: 23 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:posting_log",
-          "file": "db/migrations/0005_goc_chung_tu.sql",
-          "message": "bảng nền posting_log: 10 cột thiếu COMMENT ON COLUMN"
         },
         {
           "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:reference_documents",
@@ -280,41 +195,6 @@
           "fp": "SC-DATA-3|db/migrations/0005_goc_chung_tu.sql|columns:voucher_templates",
           "file": "db/migrations/0005_goc_chung_tu.sql",
           "message": "bảng nền voucher_templates: 5 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:debt_allocations",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền debt_allocations: 6 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:debt_items",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền debt_items: 9 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:document_sequences",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền document_sequences: 3 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:ledger_balances_daily",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền ledger_balances_daily: 6 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:ledger_entries",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền ledger_entries: 13 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:ledger_lines",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền ledger_lines: 12 cột thiếu COMMENT ON COLUMN"
-        },
-        {
-          "fp": "SC-DATA-3|db/migrations/0006_goc_so_cai.sql|columns:ledger_links",
-          "file": "db/migrations/0006_goc_so_cai.sql",
-          "message": "bảng nền ledger_links: 3 cột thiếu COMMENT ON COLUMN"
         },
         {
           "fp": "SC-DATA-3|db/migrations/0007_goc_kho_ban_hang.sql|columns:inventory_costs",

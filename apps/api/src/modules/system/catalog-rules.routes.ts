@@ -1,4 +1,5 @@
 // @bizcity-layer P bizcity.config
+// [2026-12-12 01:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5c: cài đặt đi SETTINGS_ACTIONS của lõi, gỡ hai route riêng
 // [2026-11-03 11:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — HT09 "Quy định dữ liệu danh mục": duyệt luật nhắc theo đơn vị (D023-4 / D023-8) + công tắc tự thêm mặt hàng từ chứng từ (D024-3)
 /**
  * QUY ĐỊNH DỮ LIỆU DANH MỤC (HT09) — việc của kế toán trưởng / chủ đơn vị:
@@ -26,9 +27,8 @@ import { ok, queryBool } from '../../core/http.js';
 import { writeAudit } from '../../core/audit.js';
 import { docKiem, ghiKiem } from '@bizcity/platform/core/nhat-ky-kiem';
 import { defineAction, mountActions } from '../../core/actions.js';
-import { settingsValuesRoutes } from './settings-values.routes.js';
+import { APP_SETTINGS_ACTIONS } from './settings-groups.js';
 // [2026-11-06 02:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-39: tổng quan cấu hình cho màn HT13
-import { settingsOverviewRoutes } from './settings-overview.routes.js';
 
 const tags = ['Quy định dữ liệu danh mục'];
 const FINDING_BASIS_TITLES = (code: string) => basisOf(code).map((b) => b.title);
@@ -165,8 +165,8 @@ export const CATALOG_RULE_ACTIONS = [listRules, reviewRule, setAutoCreate];
 export async function catalogRulesRoutes(app: FastifyInstance): Promise<void> {
   mountActions(app, CATALOG_RULE_ACTIONS);
   // [2026-11-06 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-029 — E2 đợt 1: đường đọc / ghi cấu hình chung đăng ký cùng tệp cấu hình HT09 (system.routes.ts / loi.ts đang thuộc dòng giữ chỗ khác — 30 §5)
-  await settingsValuesRoutes(app);
-  await settingsOverviewRoutes(app);
+  // cài đặt: action của lõi + phần riêng của app (settings-groups.ts)
+  mountActions(app, APP_SETTINGS_ACTIONS);
   // [2026-11-19 Nguyễn Văn Thủy] lỗi form tự chặn (chưa gửi máy chủ) cũng vào nhật ký kiểm — đếm lỗi hay gặp (đóng góp)
   // [2026-11-22 11:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10b (S040-23): SC-API-3 — khai tường minh chỉ người dùng đăng nhập (R-API-6); khoá API không ghi lỗi form
   // @bizcity-route: tự phục vụ — người dùng đăng nhập ghi lần form của chính mình tự chặn vào nhật ký kiểm (requireUser), không ghi dữ liệu nghiệp vụ
