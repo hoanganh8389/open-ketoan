@@ -990,7 +990,7 @@ export function checkDoc(doc: PDoc, calc: DocCalc, c: CheckCtx): Check[] {
     // Đơn đặt / phiếu nhập toàn hàng tặng (nhập giá 0 thì dòng thành hàng tặng) → tổng 0: không phải đơn mua.
     // [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — dòng tích Z chưa tách sang chứng từ Z: chặn duyệt (đóng góp)
     const zChua = doc.invoicePlan?.mode !== 'none' ? doc.lines.filter((l) => l.z && l.sku) : [];
-    if (zChua.length) out.push({ level: 'error', code: 'z_chua_tach', blocking: true, lineKey: zChua[0]!.lineKey, text: `${zChua.length} dòng tích Z (không hoá đơn) chưa tách — bấm "Tách bill Z" để lập chứng từ Z riêng` });
+    if (zChua.length) out.push({ level: 'error', code: 'z_chua_tach', blocking: true, lineKey: zChua[0]!.lineKey, text: `${zChua.length} dòng tích Z (không hoá đơn) chưa tách — bấm Ghi hoặc Duyệt, phần mềm hỏi tách sang phiếu số + "Z"` });
     // [2026-12-12 08:30 AM Nguyễn Văn Thủy] RA25 — quà NCC tặng không hoá đơn: phiếu Mua hàng chỉ có quà, ô Hoá đơn = Z thì hợp lệ (đã bỏ phiếu Nhận quà riêng) (đóng góp)
     const quaZ = doc.kind === 'receipt' && doc.invoicePlan?.mode === 'none';
     if ((doc.kind === 'order' || doc.kind === 'receipt') && !quaZ && doc.lines.length && !doc.lines.some((l) => l.lineType === 'buy' && l.qty > 0)) {
