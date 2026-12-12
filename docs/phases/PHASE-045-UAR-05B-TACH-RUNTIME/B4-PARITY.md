@@ -228,3 +228,15 @@ Hai ca còn nghi hồi quy (`evidence-seal` T030-SEAL-1, `so-chung-tu` ghi chứ
 | Nghiệp vụ, **nợ, không chặn phát hành** | P02 ghi lùi ngày, mở khoá kỳ, kết chuyển nhiều tháng / chi nhánh; P03 duyệt, bỏ ghi; P04 FIFO, nhận lệch / một phần; P05 sáu luồng item; P06 làm tròn thuế, hoá đơn điện tử sandbox; P11 nhật ký khoá / mở kỳ, bỏ ghi | contributor |
 
 Đường lùi của bản stable sau khi gỡ runtime cũ: cài lại v0.5.0.
+
+## 8. G4 phần runtime (2026-12-13)
+<!-- [2026-12-13 01:15 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13: bằng chứng phần runtime của G4 -->
+
+| Nhóm | Bằng chứng trên UAR | Mức |
+|---|---|---|
+| P08 nhiều site | `uar-g4-site.test.ts`: hai site thật; mật khẩu và phiên của site này không qua được ở site kia; tên miền lạ ⇒ 404 `SITE_NOT_FOUND` trước xác thực | đạt |
+| P09 MCP / sự kiện / job | ca `mcp-*` chạy cả hai đường trong B4a; `uar-events` (subscriber trùng đường cũ); `uar-g4-webhook.test.ts` (vòng gửi ra ngoài chạy trong tiến trình UAR) | đạt; chưa có bản chụp bề mặt riêng |
+| P11 HMAC / webhook | `uar-g4-webhook.test.ts`: tiến trình UAR tự giao, chữ ký HMAC và `Idempotency-Key` đúng; đối chứng `events: false` ⇒ đỏ | đạt |
+| P12 ca 5–6 | `uar-g4-khoi-dong.test.ts`: migration chưa áp ⇒ từ chối khởi động; lock có module không còn ⇒ `UAR_LOCK_DRIFT` | đạt phần chặn khởi động; chưa tiêm được tệp migration / hook hỏng giữa chừng ở mức app |
+
+Sáu ca đạt trên CSDL test riêng, `dev` sau #1549. Phần nghiệp vụ (§7) không đổi.
