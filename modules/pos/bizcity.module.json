@@ -197,7 +197,8 @@
       "bizcity_read.item_groups",
       "bizcity_read.document_lots",
       "bizcity_read.monthly_unit_costs",
-      "bizcity_read.lot_on_hand"
+      "bizcity_read.lot_on_hand",
+      "bizcity_read.stock_moves"
     ]
   },
   "actions": [
@@ -314,6 +315,7 @@
     "pos.report.collections",
     "pos.report.by-category",
     "pos.report.daily",
+    "pos.report.stock-card",
     "pos.report.promo-cost",
     "pos.report.gift-settlement",
     "pos.report.store-alerts",
@@ -413,6 +415,7 @@
     "bizcity.pos.feature_ship_collect",
     "bizcity.pos.expiry_push_pct",
     "bizcity.pos.transfer_reserve_days",
-    "bizcity.pos.bill_z_mode"
+    "bizcity.pos.bill_z_mode",
+    "bizcity.pos.feature_gift_z"
   ]
 }

@@ -112,7 +112,7 @@ describe('T031-RC-2: kiểm nội dung và mô tả', () => {
     expect([...doc].sort()).toEqual([...code].sort());
     // bắt buộc / tuỳ chọn trong mô tả đúng với zod
     for (const f of saleBuyXGetY.describe().params) {
-      const optional = f.name === 'repeat' || /^(maxGiftQty|validFrom|validTo)$/.test(f.name) || /\.itemId$/.test(f.name);
+      const optional = f.name === 'repeat' || /^(maxGiftQty|validFrom|validTo|zGifts)$/.test(f.name) || /\.itemId$/.test(f.name);
       expect(f.required, f.name).toBe(!optional);
     }
   });
