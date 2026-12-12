@@ -102,8 +102,8 @@ describe('S045-12 · sửa số dư đầu kỳ cũ là thao tác bảo trì', (
   });
 
   it('khởi động không còn gọi sửa số dư đầu kỳ (không ghi sổ khi start)', () => {
-    const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
-    const code = main.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
+    const main = readFileSync(new URL('../src/main-uar.ts', import.meta.url), 'utf8');
+    const code = main.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
     expect(code).not.toMatch(/sua-so-du|suaSoDuDauKyCu|applyOpeningRepair/);
   });
 });

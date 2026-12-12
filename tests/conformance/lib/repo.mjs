@@ -20,7 +20,7 @@ export function createRepo(root, { exclude = DEFAULT_EXCLUDE } = {}) {
   const plain = (rel) => path.join(root, ...rel.split('/'));
   // [2026-12-01 09:20 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — §8: nền riêng packages/{platform, contracts, module-sdk} đã bỏ: lõi open-silk cài từ tgz Release (có src/).
   //   Đường cũ không còn ⇒ đọc đúng tệp đó trong gói đã cài. contracts: phần chung ở @bizcity/contracts, phần kế toán dời sang @ketoan/contracts.
-  const CORE_PKG = [['packages/platform/', ['node_modules/@bizcity/platform/']], ['packages/module-sdk/', ['node_modules/@bizcity/module-sdk/']],
+  const CORE_PKG = [['packages/platform/', ['node_modules/@bizcity/platform/']], ['packages/server/', ['node_modules/@bizcity/server/']], ['packages/module-sdk/', ['node_modules/@bizcity/module-sdk/']],
     ['packages/contracts/', ['node_modules/@bizcity/contracts/', 'node_modules/@ketoan/contracts/']]];
   // [2026-12-07 01:20 AM Nguyễn Văn Thủy] FLOW — SO-CHUAN: thư mục thật của gói lõi. Bản main / dev tạm của hook trước khi đẩy không có node_modules ⇒ đọc
   //   gói đã cài ở repo chính (BIZCITY_CORE_NODE_MODULES, hook đặt); @ketoan/contracts là gói workspace ⇒ đọc của CHÍNH bản đang kiểm

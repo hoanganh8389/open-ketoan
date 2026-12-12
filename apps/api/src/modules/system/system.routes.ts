@@ -131,30 +131,7 @@ export async function systemRoutes(app: FastifyInstance): Promise<void> {
     handler: async () => ok({ bookMode: env.BOOK_MODE, envLabel: env.ENV_LABEL, bugReportUrl: env.BUG_REPORT_URL || null, ...BUILD_VERSION }),
   });
 
-  // [2026-12-06 10:07 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3b phần 1: đường UAR (assembleApp coreHealth) — lõi giữ hai route này, app chỉ góp kiểm L1 qua readinessChecks
-  //   [2026-12-08 06:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-21: thân health đường cũ giữ bookMode / envLabel / bugReportUrl thêm một bản (đường lùi); bỏ cùng main.ts ở S045-15.
-  if (!app.hasDecorator('ketoanCoreHealth')) {
-  app.get('/api/v1/system/health', {
-    config: { public: true },
-    schema: { tags: ['Hệ thống'], summary: 'Kiểm tra sống', security: [] },
-    handler: async () => {
-      await sql`select 1`.execute(db);
-      // bugReportUrl (PHASE-019 Q019-5): khay Mã tra cứu thêm nút mở trang báo lỗi của bản cài; null = chỉ chép nội dung.
-      return ok({ status: 'up', time: new Date().toISOString(), bookMode: env.BOOK_MODE, envLabel: env.ENV_LABEL, bugReportUrl: env.BUG_REPORT_URL || null, ...BUILD_VERSION });
-    },
-  });
-
-  // L1: chỉ trả mã kiểm + mức, không số liệu (công khai cho healthcheck / bộ cân bằng tải). Không lưu diagnostic_runs (chạy mỗi 30 giây).
-  app.get('/api/v1/system/health/ready', {
-    config: { public: true },
-    schema: { tags: ['Hệ thống'], summary: 'Kiểm sẵn sàng (L1): migration đã áp, trigger bảo vệ sổ còn và bật, CSDL ghi được', security: [] },
-    handler: async () => {
-      const r = await ketoanReadinessL1();
-      if (!r.ok) throw Errors.notReady(`Bản cài chưa sẵn sàng: ${r.detail}`, { checks: r.checks });
-      return ok({ status: 'ready', time: r.at, checks: r.checks, ...BUILD_VERSION });
-    },
-  });
-  }
+  // [2026-12-13 01:19 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-4: /api/v1/system/health và /health/ready do lõi giữ; app góp kiểm L1 qua readinessChecks (main-uar.ts).
 
   r.get('/api/v1/system/diagnostics', {
     preHandler: requirePermission('reports:read'),

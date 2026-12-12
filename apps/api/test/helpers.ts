@@ -13,26 +13,12 @@ import { env } from '../src/config/env.js';
 import type { Database } from '../src/db/types.js';
 import { registerDiagnostics, runDiagnostics } from '../src/modules/system/diagnostics.js';
 import { LEDGER_DIAGNOSTICS } from '@ketoan/kernel/modules/ledger/ledger.diagnostics';
-import { inject } from 'vitest';
 
-// [2026-12-08 06:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13 B4a (B4-PARITY §1): một chỗ dựng app cho test, chọn đường chạy.
-//   Mặc định đường cũ (buildApp). vitest.uar.config.ts cấp inject('ketoanRuntime') = 'uar' ⇒ dựng qua createKetoanServer (lõi @bizcity/server),
-//   events: false (không dispatcher nền — test tự gọi dispatchOnce như đường cũ). Không biến môi trường (SC-CON-7).
-declare module 'vitest' {
-  export interface ProvidedContext { ketoanRuntime?: 'cu' | 'uar' }
-}
+// [2026-12-13 01:19 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-4: chỉ còn đường Universal App Runner.
+/** Tên đường chạy, còn dùng trong tiêu đề `describe` của một số tệp. */
+export const testRuntime = (): 'uar' => 'uar';
 
-/** Đường chạy của lượt test này: 'uar' khi chạy bằng vitest.uar.config.ts, còn lại 'cu'. */
-export const testRuntime = (): 'cu' | 'uar' => (inject('ketoanRuntime') === 'uar' ? 'uar' : 'cu');
-
-/** Dựng app theo đường chạy của lượt test (đã ready ở đường UAR; đường cũ như buildApp()). */
-export async function appForTest(): Promise<FastifyInstance> {
-  if (testRuntime() !== 'uar') return buildApp();
-  const { createKetoanServer } = await import('../src/main-uar.js');
-  const handle = await createKetoanServer({ logger: false, profile: 'dev', events: false });
-  await handle.start({ port: 0, host: '127.0.0.1' }); // [2026-12-09 08:22 PM Johnny Chu - Chu Hoàng Anh] S045-13 H — như chạy thật: nhận traffic sau start (trước đó /health/ready 503 CREATED); cổng ngẫu nhiên, app.close() đóng
-  return handle.app as unknown as FastifyInstance;
-}
+export const appForTest = (): Promise<FastifyInstance> => buildApp();
 
 export interface TestCtx {
   app: FastifyInstance;

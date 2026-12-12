@@ -3,8 +3,7 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { defineConfig, type UserConfig } from 'vitest/config';
+import { defineConfig } from 'vitest/config';
 
 /**
  * CSDL của test. Bộ test tạo hàng trăm đơn vị và CỐ Ý để lại sổ lỗi (diagnostics.test.ts dựng EVENT_POSTED_VERSION để kiểm khoá kỳ
@@ -31,26 +30,7 @@ process.env.DATABASE_URL = databaseUrl;
 const dataDir = process.env.DATA_DIR || mkdtempSync(path.join(tmpdir(), 'ketoan-test-data-'));
 process.env.DATA_DIR = dataDir;
 
-// [2026-12-11 11:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-3: bộ test MẶC ĐỊNH chạy đường UAR (createKetoanServer, lõi @bizcity/server).
-//   'uar' (tệp này, `npm test`): inject('ketoanRuntime') = 'uar' ⇒ setupTenant() / appForTest() dựng qua createKetoanServer; plugin
-//   ketoan-test-uar trỏ `import … from '../src/app.js'` của tệp test về test/app-uar.ts ⇒ ~99 tệp gọi buildApp() trực tiếp cũng chạy UAR.
-//   'cu' (vitest.cu.config.ts): đường cũ buildApp(), giữ tới B6-4. Chọn đường bằng tệp cấu hình, không bằng biến môi trường (SC-CON-7).
-const TEST_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'test');
-const SHIM = path.join(TEST_DIR, 'app-uar.ts');
-// [2026-12-12 12:26 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-3: uar-assemble.test.ts so CHÍNH buildApp() đường cũ với assembleApp lắp ngoài (B3a) ⇒ giữ buildApp thật; gỡ cùng B6-4
-const KHONG_DOI = new Set([SHIM, path.join(TEST_DIR, 'helpers.ts'), path.join(TEST_DIR, 'uar-assemble.test.ts')]); // shim nạp app thật; helpers tự chọn đường (appForTest)
-
-export function ketoanTestConfig(runtime: 'uar' | 'cu'): UserConfig {
-  return {
-  plugins: runtime === 'uar' ? [{
-    name: 'ketoan-test-uar',
-    enforce: 'pre' as const,
-    resolveId(source: string, importer?: string) {
-      if (source !== '../src/app.js' || !importer) return null;
-      const from = path.normalize(importer.split('?')[0]!);
-      return path.dirname(from) === TEST_DIR && !KHONG_DOI.has(from) ? SHIM : null;
-    },
-  }] : [],
+export default defineConfig({
   // Gói workspace (@bizcity/platform…) nạp thẳng mã nguồn qua điều kiện 'development' của exports — không cần build trước khi chạy test.
   resolve: { conditions: ['development'] },
   ssr: { resolve: { conditions: ['development'] } },
@@ -65,9 +45,5 @@ export function ketoanTestConfig(runtime: 'uar' | 'cu'): UserConfig {
     fileParallelism: false,
     // Sau mỗi tệp: kiểm bất biến sổ của các đơn vị tệp đó tạo (PHASES 2.2).
     setupFiles: ['./test/setup.ts'],
-    provide: { ketoanRuntime: runtime },
   },
-  };
-}
-
-export default defineConfig(ketoanTestConfig('uar'));
+});
