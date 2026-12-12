@@ -12,6 +12,31 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+## [0.6.0-rc.1] - 2026-12-13
+
+Bản thử của 0.6.0; nội dung ở mục [0.6.0] ngay dưới.
+
+## [0.6.0] - 2026-12-13
+<!-- [2026-12-13 01:48 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — tóm tắt bản phát hành -->
+
+Cắt từ `dev` (gộp `main`). Bỏ qua theo quyết định của chủ dự án, **không phải đã đạt**: chạy thử bản rc ≥ 3 ngày làm việc; diagnostics trên bản sao ẩn danh dữ liệu thật. Cổng G4 mới đạt phần runtime; phần nghiệp vụ là nợ ghi ở `docs/phases/PHASE-045-UAR-05B-TACH-RUNTIME/B4-PARITY.md` §9.
+
+### Thêm
+- Máy bán: thu nợ từng đơn, hàng chờ hoá đơn (BH27), đơn online hẹn lại, thẻ kho, quà Z theo chương trình. Mua hàng: bảng giá mua MH38, đổi trả theo hợp đồng, Ghi sổ / Bỏ ghi sổ chứng từ mua, hoá đơn thay thế / điều chỉnh, cột Z trên dòng phiếu. Bảng giá bán tự động theo tỷ lệ lãi; biểu đồ bán hàng BH29; bảng lương tính thử.
+### Đổi
+- Máy chủ chỉ còn chạy trên Universal App Runner (lõi 0.8.0-beta.21). `bizcity` là CLI của lõi, lệnh kế toán trùng tên chuyển thành `bizcity ketoan …`. Gói của app đổi sang `@ketoan/*`.
+### Sửa
+- Xem chi tiết theo tính năng bên dưới.
+### Thay đổi định khoản
+- Bản này **chưa rà riêng khác biệt tình huống mẫu** cho các tính năng mua hàng / bill Z mới. Bút toán đã ghi không đổi. Đối chiếu số trên bản sao trước khi dùng cho sổ thật.
+### Nâng cấp cần làm
+- Sao lưu trước (`./scripts/sao-luu.sh`), chạy job `db-migrate` (migration app 0229–0242 và migration module `pos`, `nhan-su`).
+- Bỏ `KETOAN_RUNTIME=cu` nếu còn trong `.env`. Lùi: cài lại 0.5.0 **và** khôi phục bản sao lưu trước nâng cấp.
+### Bảo mật
+- Ép `unzipper` 0.12.5 (GHSA-2756-j7rr-9464, kéo theo từ `exceljs` ở web).
+
+### Chi tiết theo tính năng
+
 <!-- [2026-12-13 01:32 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-4: gỡ runtime cũ -->
 ### Đổi
 - **Máy chủ chỉ còn một đường chạy: Universal App Runner** (`dist/main-uar.js`). Đã gỡ `main.ts`, `npm run start:cu` / `dev:cu` và đường lùi `KETOAN_RUNTIME=cu`.
