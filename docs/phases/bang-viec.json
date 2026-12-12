@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 6
+      "count": 5
     },
     {
       "key": "merging",
@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 88
+      "count": 89
     },
     {
       "key": "paused",
@@ -11381,14 +11381,8 @@
       "title": "Đợt 2: access + auth → action lõi; notify, settings-values, settings-overview; web ThongBao, ConfigCenter, TraMa, NhapExcelWizard, KpiCards",
       "priority": "P1",
       "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "hoanganh8389 (phiên Claude, s046-5c)",
-        "branch": "feat/s046-5c-cai-dat-loi",
-        "state": "đang làm",
-        "since": "2026-12-12",
-        "dot": "PHASE-046 · S046-5c — cài đặt theo lõi beta.21: gắn SETTINGSACTIONS (bản sao đọc bằng catalog:read,…"
-      },
+      "column": "partial",
+      "claim": null,
       "modules": [
         "he-thong",
         "tong-hop"
