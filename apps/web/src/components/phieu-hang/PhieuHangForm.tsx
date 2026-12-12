@@ -640,7 +640,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
                   {/* Bán vượt tồn theo sổ của kho đã chọn: chỉ cảnh báo (máy bán cũng không chặn). */}
                   {/* TACHZ: dòng Z so tồn không hoá đơn, dòng thường so tồn có hoá đơn. */}
                   {!ro && v.docType === 'sale' && quotes[l.sku] && l.qty * (quotes[l.sku]!.ratio || 1) > tonLoai(l) && (
-                    <div className="muted" style={{ color: 'var(--warn, #b45309)', fontSize: 11 }} title={laZ(l) ? 'Tồn không hoá đơn (Z) của kho đã chọn (ĐVT nhỏ nhất)' : 'Tồn có hoá đơn của kho đã chọn (ĐVT nhỏ nhất)'}>{laZ(l) ? 'tồn Z còn' : 'tồn có HĐ còn'} {tonLoai(l).toLocaleString('vi-VN')}</div>
+                    <div className="muted" style={{ color: 'var(--warn, #b45309)', fontSize: 11 }} title={laZ(l) ? 'Tồn không hoá đơn (Z) của kho đã chọn (ĐVT nhỏ nhất)' : 'Tồn có hoá đơn của kho đã chọn (ĐVT nhỏ nhất)'}>tồn còn {tonLoai(l).toLocaleString('vi-VN')}</div>
                   )}
                 </>),
               },
