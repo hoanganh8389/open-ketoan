@@ -272,8 +272,7 @@ export async function checkZLines(ctx: ActionContext, lines: DocInput['lines']) 
   if (!zl.length || (await zMode(ctx)) === 'any') return;
   const bad = zl.filter((l) => !l.isGift && (l.unitPrice ?? 0) > 0);
   if (bad.length) {
-    throw Errors.validation(`Bill Z chỉ nhận quà 0đ (cài đặt BH17) — dòng ${bad.map((l) => l.sku).join(', ')} còn thu tiền: bỏ tích Z hoặc đổi cài đặt "Bill Z nhận" sang "Cả dòng có tiền"`,
-      { reason: 'PHIEU_BAN_Z_CHI_QUA', items: bad.map((l) => l.lineKey) });
+    throw Errors.validation(`Bill Z chỉ nhận quà 0đ (cài đặt BH17) — dòng ${bad.map((l) => l.sku).join(', ')} còn thu tiền: bỏ tích Z hoặc đổi cài đặt "Bill Z nhận" sang "Cả dòng có tiền"`, { items: bad.map((l) => l.lineKey) });
   }
 }
 
@@ -437,7 +436,7 @@ export async function approve(ctx: ActionContext, id: string) {
     const p0 = await prepare(tx, r.kind, asInput(r), r.doc_id);
     if (p0.problems.length) fail(p0.problems);
     if (r.kind === 'sale' && !laPhieuZ(r.doc_no) && p0.body.lines.some((l) => l.z)) {
-      throw Errors.validation('Phiếu còn dòng tích Z (không xuất hoá đơn) — bấm Tách bill Z trước khi duyệt', { reason: 'PHIEU_BAN_Z_CHUA_TACH' });
+      throw Errors.validation('Phiếu còn dòng tích Z (không xuất hoá đơn) — bấm Tách bill Z trước khi duyệt');
     }
     const p = { ...p0, body: withGiftWarehouse(p0.body, r.branch_code === head.branch_code ? giftWh : null) };
     // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030 Q4: phiếu trả này trả hết hàng bán (không kể quà) của phiếu gốc → báo module pos trả lượt khuyến mại (đóng góp)

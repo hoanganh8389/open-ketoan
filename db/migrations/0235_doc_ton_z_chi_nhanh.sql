@@ -1,5 +1,5 @@
--- [2026-12-12 Johnny Chu - Chu Hoàng Anh] TACHZ — duyệt migration đọc tồn không hoá đơn theo chi nhánh (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
--- [2026-12-12 Nguyễn Văn Thủy] TACHZ — TỒN THEO LOẠI HOÁ ĐƠN CHO MODULE: phiếu bán BH10 có cột Z (dòng không xuất hoá đơn, tách bill số + "Z").
+-- [2026-12-12 09:40 AM Johnny Chu - Chu Hoàng Anh] TACHZ — duyệt migration đọc tồn không hoá đơn theo chi nhánh (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+-- [2026-12-12 09:40 AM Nguyễn Văn Thủy] TACHZ — TỒN THEO LOẠI HOÁ ĐƠN CHO MODULE: phiếu bán BH10 có cột Z (dòng không xuất hoá đơn, tách bill số + "Z").
 --   Dòng Z kiểm tồn không hoá đơn (cho_hoa_don + khong_hoa_don, như KHO11), dòng thường kiểm tồn có hoá đơn (phần còn lại).
 --   Thêm một view chỉ đọc cạnh stock_on_hand (0109), cùng khoá gom; không đổi dữ liệu.
 
