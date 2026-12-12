@@ -1,3 +1,4 @@
+-- [2026-12-13 Nguyễn Văn Thủy] đổi số 0240 → 0242 khi gộp dev (dev có 0240_chu_thich_cot_danh_muc, 0241); chưa phát hành nên không cần RENAMED.
 -- [2026-12-12 11:00 PM Nguyễn Văn Thủy] GIABAN — GIÁ BÁN TỰ ĐỘNG THEO TỶ LỆ LÃI (yêu cầu tester 12/12):
 --   1. products.sale_markup_pct: tỷ lệ lãi yêu cầu (%) khai ngay trên mặt hàng (DM10). Trống = lấy % của nhóm → nhãn → ngành (0234).
 --   2. price_lists.is_auto: một bảng giá "tự động" mỗi đơn vị — phần mềm tự ghi giá = giá vốn bình quân × tỷ lệ quy đổi ĐVT × (1 + % lãi)
@@ -38,4 +39,4 @@ SELECT b.tenant_id, b.code AS branch_code, u.sku, p.item_id, u.unit, u.ratio, u.
  WHERE p.is_active AND NOT p.no_sale;
 
 COMMENT ON COLUMN bizcity_read.branch_prices.price IS 'Giá trọn 1 ĐVT (giá niêm yết); hàng chính: bảng giá công ty; hàng thường: chi nhánh → tự động → công ty. NULL = chưa có giá.';
-COMMENT ON COLUMN bizcity_read.branch_prices.price_source IS 'branch = bảng giá gán cho chi nhánh; auto = bảng giá tự động (tỷ lệ lãi, 0240); company = bảng giá công ty (hàng chính luôn company); NULL = chưa có giá.';
+COMMENT ON COLUMN bizcity_read.branch_prices.price_source IS 'branch = bảng giá gán cho chi nhánh; auto = bảng giá tự động (tỷ lệ lãi, 0242); company = bảng giá công ty (hàng chính luôn company); NULL = chưa có giá.';

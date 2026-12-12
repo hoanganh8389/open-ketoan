@@ -31,7 +31,7 @@ export function useGoiYLai(o: { sku: string; isNew: boolean; ownPct?: number | n
   let lay: { pct: number; from: string; node?: { kind: Markup['kind']; code: string } } | undefined = ([['group', o.groupCode, 'nhóm'], ['brand', o.brandCode, 'nhãn'], ['industry', o.industryCode, 'ngành']] as const)
     .map(([k, code, ten]) => { const x = code ? ds.find((y) => y.kind === k && y.code === code) : undefined; return x && x.pct !== null ? { pct: x.pct, from: `${ten} ${x.name}`, node: { kind: x.kind, code: x.code } } : null; }).find(Boolean) ?? undefined;
   const nhom = o.groupCode ? { kind: 'group', code: o.groupCode } : undefined;
-  // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — % khai trên mặt hàng thắng % nhóm / nhãn / ngành (0240) (đóng góp)
+  // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — % khai trên mặt hàng thắng % nhóm / nhãn / ngành (0242) (đóng góp)
   if (o.ownPct !== null && o.ownPct !== undefined) lay = { pct: o.ownPct, from: 'khai trên mặt hàng', node: lay?.node ?? (o.groupCode ? { kind: 'group', code: o.groupCode } : undefined) };
   if (!lay) return { ok: false, node: nhom, why: m.isLoading ? '' : 'Chưa có tỷ lệ lãi: khai ở ô Tỷ lệ lãi yêu cầu, hoặc theo nhóm hàng (Bảng giá bán › Tỷ lệ lãi theo nhóm hàng).' };
   if (c.data) return { ok: true, ...lay, tax: o.taxRate, cost: c.data.cost, costFrom: `giá vốn bình quân kỳ ${c.data.period}` };
