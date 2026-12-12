@@ -80,7 +80,7 @@ describe('Mua hàng — chứng từ và ghi sổ', () => {
     expect(neg.body.data.checks.find((c: { code: string }) => c.code === 'discount_over')).toMatchObject({ level: 'error', blocking: true });
   });
 
-  it('TH12–13: trong hạn mức duyệt được; vượt 58 triệu bị chặn → duyệt ngoại lệ có lý do, ghi nhật ký', async () => {
+  it('TH12–13: trong hạn mức duyệt được; vượt 58 triệu báo trên phiếu, vẫn ghi sổ được', async () => {
     const tb = { kind: 'receipt', outsideOrder: { reason: 'Phép thử: nhập ngoài đơn' }, docDate: '2026-10-09', branchCode: 'CN01', partnerCode: 'NCC-TB', priceIncludesVat: false, lines: [line(G, 200, 500000)] };
     const ok1 = await save(tb);
     const a1 = (await call(ctx, 'GET', `/api/v1/purchase/documents/${ok1.id}`)).body.data.analysis;
@@ -89,15 +89,12 @@ describe('Mua hàng — chứng từ và ghi sổ', () => {
     const pay = await save({ kind: 'payment', docDate: '2026-10-09', branchCode: 'CN01', partnerCode: 'NCC-TB', amount: 38000000, method: 'bank', lines: [] });
     await approve(pay.id);
     const order = await save({ ...tb, kind: 'order', docDate: '2026-10-10' });
-    const blocked = await call(ctx, 'POST', `/api/v1/purchase/documents/${order.id}/approve`);
-    expect(blocked.status).toBe(409);
-    expect(blocked.body.error.message).toMatch(/vượt hạn mức 58\.000\.000/);
-    expect((await call(ctx, 'POST', `/api/v1/purchase/documents/${order.id}/override`, { reason: 'x' })).status).toBe(400);
-    const ov = await call(ctx, 'POST', `/api/v1/purchase/documents/${order.id}/override`, { reason: 'NCC cam kết giãn nợ' });
+    // [2026-12-12 Nguyễn Văn Thủy] luồng mới: không duyệt ngoại lệ — vượt hạn mức vẫn báo trên phiếu, kế toán quyết Ghi sổ (đóng góp)
+    const an = (await call(ctx, 'GET', `/api/v1/purchase/documents/${order.id}`)).body.data.analysis;
+    expect(JSON.stringify(an.checks)).toMatch(/vượt hạn mức 58.000.000/);
+    const ov = await call(ctx, 'POST', `/api/v1/purchase/documents/${order.id}/approve`);
     expect(ov.status, JSON.stringify(ov.body)).toBe(200);
-    expect(ov.body.data).toMatchObject({ status: 'approved', override: { reason: 'NCC cam kết giãn nợ' } });
-    const logs = (await call(ctx, 'GET', '/api/v1/purchase/logs?event=override_approved')).body.data;
-    expect(logs[0]).toMatchObject({ docNo: order.docNo, data: { reason: 'NCC cam kết giãn nợ' } });
+    expect(ov.body.data).toMatchObject({ status: 'approved' });
   });
 
   it('TH5: ứng trước theo đơn đặt → nhập hàng theo đơn tự đối trừ, không còn nợ', async () => {
