@@ -3,7 +3,7 @@
 <!-- [2026-10-29 10:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 — chuẩn MCP, gói định khoản theo ngành, kết nối Cell. -->
 
 > Thực thi nguyên tắc **P3: AI viết code, Core quyết định hợp lệ.** Không module nào được cài nếu chưa có báo cáo kiểm **ĐẠT** khớp với băm mã nguồn của nó.
-> Lệnh hiện có: `node tests/conformance/selfcheck.mjs --module modules/<key>` (Phase 4: `bizcity module check`, gọi cùng các check) · Mã nguồn bộ kiểm: [tests/conformance/](../../tests/conformance/README.md) ([ADR-0006](../adr/ADR-0006-bo-kiem-chuan-mot-cho.md)).
+> Lệnh hiện có: `node tests/conformance/selfcheck.mjs --module modules/<key>` (Phase 4: `bizcity ketoan module check`, gọi cùng các check) · Mã nguồn bộ kiểm: [tests/conformance/](../../tests/conformance/README.md) ([ADR-0006](../adr/ADR-0006-bo-kiem-chuan-mot-cho.md)).
 
 ## 1. Bốn cổng bắt buộc
 
@@ -89,7 +89,7 @@
 
 ## 3. Báo cáo
 
-`bizcity module check` in bảng cho người đọc và ghi `modules/<key>/.bizcity/check-report.json`:
+`bizcity ketoan module check` in bảng cho người đọc và ghi `modules/<key>/.bizcity/check-report.json`:
 
 ```json
 {
@@ -140,3 +140,5 @@ Test vitest vẫn là phần chạy thật:
 | CONF-STATIC-2 (một phần: ghi bảng nhân) | `scripts/kiem-chuan.sh` |
 | CONF-RUN-1 (một phần) | `access.test.ts`, `edit-permission.test.ts` |
 | CONF-RUN-17 (một phần) | `db-rules.test.ts`, `ledger-flow.test.ts`; `assertLedgerInvariants` là việc Phase 2 |
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

@@ -61,7 +61,9 @@ Mã thoát `library check`: `0` PASS · `1` FAIL (có chặn, hoặc thư viện
 ## Chỉ báo "xong" khi
 
 - `npx bizcity library check …` ra **PASS** cho các ô mẫu của việc (WARN thì nêu rõ cảnh báo nào và người dùng đã đồng ý);
-- module dùng thư viện: `node tests/conformance/selfcheck.mjs --only SC-LIB-2` ĐẠT (hoặc `npx bizcity module check <key>`);
+- module dùng thư viện: `node tests/conformance/selfcheck.mjs --only SC-LIB-2` ĐẠT (hoặc `npx bizcity ketoan module check <key>`);
 - việc có sửa `libraries/*`: `npx bizcity library diff <id>` PASS **và** `node tests/conformance/selfcheck.mjs --only SC-LIB` ĐẠT.
 
 Không có máy chủ và chưa dựng platform thì `library check` ra SKIP — báo người dùng là **chưa kiểm**, kèm lệnh dựng; không ghi "đạt".
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

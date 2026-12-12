@@ -40,7 +40,7 @@ Vi phạm một điều là sai thiết kế, dù mã chạy được.
 | "Kiểm giúp chứng từ này", "sao bị từ chối" | [validate-accounting-event](../../skills/validate-accounting-event/SKILL.md) | `npx bizcity event check <tệp> [--json]` |
 | "Mã lỗi này là gì" | [explain-accounting-error](../../skills/explain-accounting-error/SKILL.md) | `npx bizcity explain <MÃ>` |
 | "Kho âm", "giá vốn 0", "lãi gộp sai", "trước khi đóng kỳ" | [check-accounting-flow](../../skills/check-accounting-flow/SKILL.md) | `npx bizcity flow check --sku <mã> --period YYYY-MM --to YYYY-MM` |
-| "Tạo module / plugin mới" | [build-business-app-with-open-ketoan](../../skills/build-business-app-with-open-ketoan/SKILL.md), mục "Viết module mới" | `npx bizcity module new <key> --label "Tên"` |
+| "Tạo module / plugin mới" | [build-business-app-with-open-ketoan](../../skills/build-business-app-with-open-ketoan/SKILL.md), mục "Viết module mới" | `npx bizcity ketoan module new <key> --label "Tên"` |
 | "Làm MRP / sản xuất" | [contribute-production-module](../../skills/contribute-production-module/SKILL.md) | **Dừng**, xem §4 |
 | "Đã đạt chuẩn kế toán chưa" | [open-ketoan-standard](../../skills/open-ketoan-standard/SKILL.md) | Điền bảng §5 bằng lệnh thật |
 
@@ -98,3 +98,5 @@ Phần nào Kernel chưa có thì dừng và nói rõ. Báo kết quả theo b�
 Tạo module <key> trong repo này. Đọc modules/<key>/AGENTS.md sau khi chạy module new.
 Xong khi module check ĐẠT và module accounting-check không FAIL. Thêm examples/ cho mỗi loại chứng từ.
 ```
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

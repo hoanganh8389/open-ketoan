@@ -107,7 +107,7 @@ Mã nguồn chỉ một phân hệ dùng: tạo trong `apps/api/src/phan-he/<ph�
 
 ## 4b. Thêm một phân hệ
 
-> **Phân hệ MỚI nằm ở `modules/<key>/`** ([ADR-0024](adr/ADR-0024-phan-he-nam-o-modules-phan-he-dong-bang.md)): tạo bằng `npx bizcity module new <key> --label "Tên"` theo `templates/starter-module`; **không** tạo thư mục mới dưới `apps/*/src/phan-he/` (đóng băng, chuyển theo đợt). Các bước dưới chỉ còn để đọc / sửa phân hệ cũ chưa chuyển. <!-- [2026-11-09 03:40 PM Johnny Chu - Chu Hoàng Anh] REVIEW — RV-R1-15: tài liệu khớp mã (R1: §4b còn hướng dẫn tạo phan-he/<key> trái ADR-0024) -->
+> **Phân hệ MỚI nằm ở `modules/<key>/`** ([ADR-0024](adr/ADR-0024-phan-he-nam-o-modules-phan-he-dong-bang.md)): tạo bằng `npx bizcity ketoan module new <key> --label "Tên"` theo `templates/starter-module`; **không** tạo thư mục mới dưới `apps/*/src/phan-he/` (đóng băng, chuyển theo đợt). Các bước dưới chỉ còn để đọc / sửa phân hệ cũ chưa chuyển. <!-- [2026-11-09 03:40 PM Johnny Chu - Chu Hoàng Anh] REVIEW — RV-R1-15: tài liệu khớp mã (R1: §4b còn hướng dẫn tạo phan-he/<key> trái ADR-0024) -->
 
 1. Giao diện: tạo thư mục `apps/web/src/phan-he/<key>/` với `manifest.ts` (`key`, `label`, `description`, `icon` tên biểu tượng lucide — thêm vào `phan-he/icons.tsx` nếu mới, `color`, `order`, `groups`), `menu.ts`, `routes.tsx`; thêm vào `WEB_MODULES` (`phan-he/index.ts`), `layout/menu.ts` (nhóm menu) và `pages.tsx` (routes).
 2. Máy chủ: tạo `apps/api/src/phan-he/<key>/index.ts` (cùng `key`, liệt kê routes phân hệ cần) **và** `apps/api/src/phan-he/<key>/bizcity.module.json` (manifest `bizcity_module@1`, `label` trùng `ApiModule.label`, `owners` trùng CODEOWNERS), thêm vào `API_MODULES` trong `phan-he/index.ts`. Thiếu / lệch manifest thì API không khởi động và SC-MOD-3 đỏ. <!-- [2026-11-01 11:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — manifest bắt buộc khi thêm phân hệ -->
@@ -192,3 +192,5 @@ docker compose up -d --build
 ```
 
 API khi khởi động tự chạy migration và seed (chỉ thêm cái còn thiếu). Sao lưu: `docker compose exec db pg_dump -U ketoan ketoan > backup.sql`.
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

@@ -103,7 +103,7 @@ function moduleNew(args) {
   out(`✔ modules/${key} (${label}) từ templates/starter-module`);
   out('Tiếp theo:');
   out(`  npm install                      # liên kết gói @bizcity-module/${key}`);
-  out(`  npx bizcity module check ${key}   # phải ĐẠT trước khi viết thêm`);
+  out(`  npx bizcity ketoan module check ${key}   # phải ĐẠT trước khi viết thêm`);
   out(`  đọc modules/${key}/AGENTS.md`);
 }
 
@@ -175,17 +175,17 @@ async function doctor() {
     add(true, `CSDL kết nối được (${new URL(url).pathname.slice(1)})`);
     const applied = new Set((await c.query('SELECT name FROM schema_migrations')).rows.map((r) => r.name));
     const pending = readdirSync(path.join(ROOT, 'db', 'migrations')).filter((f) => f.endsWith('.sql') && !applied.has(f));
-    add(!pending.length, pending.length ? `${pending.length} migration Core chưa chạy (${pending.slice(0, 3).join(', ')}…)` : 'migration Core đủ', 'npx bizcity migrate');
+    add(!pending.length, pending.length ? `${pending.length} migration Core chưa chạy (${pending.slice(0, 3).join(', ')}…)` : 'migration Core đủ', 'npx bizcity ketoan migrate');
     for (const key of sdkModules()) {
       const files = existsSync(path.join(MODULES, key, 'migrations')) ? readdirSync(path.join(MODULES, key, 'migrations')).filter((f) => f.endsWith('.sql')) : [];
       const miss = files.filter((f) => !applied.has(`${key}/${f}`));
-      add(!miss.length, `module ${key}: ${miss.length ? `${miss.length} migration chưa chạy` : 'migration đủ'}`, 'npx bizcity migrate');
+      add(!miss.length, `module ${key}: ${miss.length ? `${miss.length} migration chưa chạy` : 'migration đủ'}`, 'npx bizcity ketoan migrate');
     }
     await c.end();
   } catch (err) {
     add(false, `CSDL không kết nối được: ${String(err?.message ?? err)}`, 'kiểm DATABASE_URL, docker compose up -d db');
   }
-  out('bizcity doctor');
+  out('bizcity ketoan doctor');
   for (const [ok, what, hint] of rows) out(`  ${ok ? '✔' : '✘'} ${what}${ok || !hint ? '' : ` — ${hint}`}`);
   process.exit(rows.every(([ok]) => ok) ? 0 : 1);
 }
@@ -307,7 +307,9 @@ async function library(sub, args) {
 }
 
 const HELP = readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith(' *   ')).map((l) => l.slice(3)).join('\n');
-const [cmd, sub, ...rest] = process.argv.slice(2);
+// [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: nhóm `ketoan` (tên trùng lệnh lõi) — bỏ từ đầu rồi xử lý như cũ
+const argv = process.argv.slice(2);
+const [cmd, sub, ...rest] = argv[0] === 'ketoan' ? argv.slice(1) : argv;
 if (cmd === 'module' && sub === 'new') moduleNew(rest);
 else if (cmd === 'module' && sub === 'check') moduleCheck(rest);
 else if (cmd === 'module' && sub === 'accounting-check') await moduleAccounting(rest);

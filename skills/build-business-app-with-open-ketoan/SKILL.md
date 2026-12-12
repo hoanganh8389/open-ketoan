@@ -39,8 +39,8 @@ Mỗi nghiệp vụ chỉ có **một hệ thống gửi**. ERP và POS cùng g�
 <!-- [2026-11-03 07:17 PM Johnny Chu - Chu Hoàng Anh] ADR-0020 — small win cho module mới: scaffold → check kế toán → chứng từ mẫu -->
 Module trong `modules/<key>/` (không phải app bên ngoài) đi theo khung trụ cột 0–VIII ([tru-cot.json](../../docs/standard/tru-cot.json), trụ cột VIII: mở rộng bằng module, kiểm chuẩn tự động; [PHASE-027 §4](../../docs/phases/PHASE-027-CORE-KE-TOAN-CHO-DEV/00-MASTER-PLAN.md)) <!-- [2026-11-04 12:25 AM Johnny Chu - Chu Hoàng Anh] PHASE-027 — khung 0–VIII -->. Small win theo thứ tự:
 
-1. `npx bizcity module new <key> --label "Tên" --code XX` (dưới một phút, đã chạy thật).
-2. `npx bizcity module check <key>`: `selfcheck --module` + `accounting-check --static` + typecheck + test hợp đồng.
+1. `npx bizcity ketoan module new <key> --label "Tên" --code XX` (dưới một phút, đã chạy thật).
+2. `npx bizcity ketoan module check <key>`: `selfcheck --module` + `accounting-check --static` + typecheck + test hợp đồng.
 3. Module gửi chứng từ vào sổ: đặt `examples/<tên>.json` (mẫu: `docs/api/vi-du/`), chạy `npx bizcity module accounting-check <key>` với máy chủ để thấy **bút toán Kernel dựng**.
 4. Gửi thật một chuỗi (nhập → bán → trả), rồi `npx bizcity flow check --sku <mã> --period YYYY-MM --to YYYY-MM`.
 
@@ -53,3 +53,5 @@ Module trong `modules/<key>/` (không phải app bên ngoài) đi theo khung tr�
 - Không đổi mã hàng, mã khách, mã thẻ tài sản đã có dòng sổ.
 - Không giả lập nghiệp vụ Kernel chưa có bằng loại chứng từ khác.
 - Không gọi tính giá vốn, kết chuyển, khoá kỳ từ app: đó là việc của kế toán trên màn.
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->
