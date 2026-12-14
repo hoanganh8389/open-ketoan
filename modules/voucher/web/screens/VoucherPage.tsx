@@ -16,6 +16,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   BranchCheckList, ChonCuaHang, DataGrid, DocSheetPanel, ErrorBox, Field, FilterLayout, FormGrid, FormPage, useFormParam, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn, NgayInput
 } from '@ketoan/ui-kit';
+import { OMaHangDot, useCanhBaoMaHang } from './ChonNhieuMaHang';
 
 const M = '/api/v1/m/voucher';
 const today = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
@@ -131,7 +132,8 @@ function CampaignForm({ initial, id, onClose }: { initial: Form; id?: string; on
     ...(f.validTo && f.validFrom && f.validTo < f.validFrom ? ['Hết hạn trước từ ngày'] : []),
     ...(f.issuer === 'brand' && !f.issuerPartnerCode.trim() ? ['Hãng phát: chưa nhập mã hãng / NCC'] : []),
     ...(f.issuer === 'brand' && !f.paymentMethodCode.trim() ? ['Hãng phát: chưa nhập hình thức thanh toán'] : []),
-    ...(chuaChonCh ? ['Chưa chọn cửa hàng áp dụng — tích ít nhất một cửa hàng hoặc Tất cả cửa hàng'] : []), // NT-BH-082
+    // [2026-12-14 09:20 AM khanhtd] NGHIEM-THU — BH21: ô mã hàng (áp dụng / điều kiện tự phát) là OMaHangDot — ItemPicker từng dòng như BH18; mã lạ nhắc ở đây (đóng góp)
+    ...(chuaChonCh ? ['Chưa chọn cửa hàng áp dụng — tích ít nhất một cửa hàng hoặc Tất cả cửa hàng'] : []), ...useCanhBaoMaHang(f), // NT-BH-082 · BH21 mã hàng lạ
   ];
   const vnd = (x: string) => (Number(x) || 0).toLocaleString('vi-VN');
   const scope = [...list(f.skus), ...list(f.brandCodes).map((b) => `nhãn ${b}`)];
@@ -183,7 +185,7 @@ function CampaignForm({ initial, id, onClose }: { initial: Form; id?: string; on
           {f.discountType === 'percent' && <Field label="Giảm tối đa (đồng)" hint="Trần tiền giảm mỗi mã; trống = không trần"><input className="input" type="number" min={0} step={1000} value={f.maxDiscount} onChange={set('maxDiscount')} title="Trần tiền giảm của mỗi mã" /></Field>}
           <Field label="Mỗi khách dùng tối đa (mã)" hint="Đếm theo SĐT / mã khách của đơn; trống = không giới hạn"><input className="input" type="number" min={0} value={f.perCustomer} onChange={set('perCustomer')} title="Mỗi khách dùng tối đa bao nhiêu mã của đợt" /></Field>
           <Field label="Đơn tối thiểu (đồng)"><input className="input" type="number" value={f.minOrder} onChange={set('minOrder')} /></Field>
-          {f.kind === 'next_purchase' && <Field label="Mã hàng áp dụng (cách nhau dấu phẩy)"><input className="input" value={f.skus} onChange={set('skus')} /></Field>}
+          {f.kind === 'next_purchase' && <OMaHangDot label="Mã hàng áp dụng" value={f.skus} onChange={(v) => setF((o) => ({ ...o, skus: v }))} />}
           {f.kind === 'next_purchase' && <Field label="Nhãn áp dụng (mã nhãn)"><input className="input" value={f.brandCodes} onChange={set('brandCodes')} /></Field>}
         </FormGrid>
   );
@@ -192,7 +194,7 @@ function CampaignForm({ initial, id, onClose }: { initial: Form; id?: string; on
           <Field label="Kiểu phát">
             <select className="input" value={f.issueMode} onChange={set('issueMode')}><option value="manual">Thủ công (sinh / nạp mã)</option><option value="auto">Tự động khi mua đủ điều kiện</option></select>
           </Field>
-          {f.issueMode === 'auto' && <Field label="Điều kiện: mã hàng mua"><input className="input" value={f.autoSkus} onChange={set('autoSkus')} /></Field>}
+          {f.issueMode === 'auto' && <OMaHangDot label="Điều kiện: mã hàng mua" value={f.autoSkus} onChange={(v) => setF((o) => ({ ...o, autoSkus: v }))} />}
           {f.issueMode === 'auto' && <Field label="Điều kiện: nhãn mua"><input className="input" value={f.autoBrands} onChange={set('autoBrands')} /></Field>}
           {f.issueMode === 'auto' && <Field label="Số lượng tối thiểu (đơn vị nhỏ nhất)"><input className="input" type="number" value={f.autoMinQty} onChange={set('autoMinQty')} /></Field>}
           <div><Field label="Cửa hàng tự phát" hint="Trống = mọi cửa hàng; dùng khi Kiểu phát = Tự động">
@@ -213,8 +215,8 @@ function CampaignForm({ initial, id, onClose }: { initial: Form; id?: string; on
       sectionTitle="Các bước" sections={[{ ten: 'Khai báo đợt voucher', khaiBao: true, phan: [
         phan('thong-tin', 'Thông tin đợt', checks.some((c) => /mã đợt|tên đợt/.test(c)), b0),
         phan('thoi-gian', 'Thời gian & cửa hàng', checks.some((c) => /ngày|Hết hạn|cửa hàng/.test(c)), b1),
-        phan('gia-tri', 'Giá trị & điều kiện', checks.some((c) => /Mệnh giá|Phần trăm|Giảm tối đa|Hãng phát/.test(c)), b2),
-        phan('cach-phat', 'Cách phát', false, b3),
+        phan('gia-tri', 'Giá trị & điều kiện', checks.some((c) => /Mệnh giá|Phần trăm|Giảm tối đa|Hãng phát|Mã hàng áp dụng/.test(c)), b2),
+        phan('cach-phat', 'Cách phát', checks.some((c) => /Điều kiện mã hàng/.test(c)), b3),
       ] }]}
       aside={<div style={{ display: 'grid', gap: 10 }}>
         <DocSheetPanel title="Kiểm tra" badge={checks.length ? <span className="badge badge-warn">{checks.length}</span> : <span className="badge badge-ok">ổn</span>}>

@@ -46,7 +46,8 @@ Không có quyền thì nút **ẩn**. Chương trình, danh mục đổi, cài 
    - *Chọn cửa hàng*: gõ tìm, tích từng cửa hàng (hoặc *Chọn hết đang hiện*). Bỏ một cửa hàng khi sửa = chương trình **ngừng** ở cửa hàng đó.
 3. Thẻ **Cách tính điểm** (đổi điểm: **Phần thưởng**): theo tiền / nhân điểm nhập số điểm cho mỗi số tiền (có ví dụ đơn 325.000đ); theo mã hàng, theo
    mức đơn, quà, voucher là **bảng nhiều dòng** — *+ Thêm dòng*, *Import Excel* (dán từ Excel hoặc mở tệp CSV, dòng tiêu đề tự bỏ), tên hàng tự điền
-   theo danh mục. Giới hạn: hạn điểm, đơn tối thiểu, trần điểm / đơn. Hệ số theo hạng hiện để xem (sửa ở bước 1).
+   theo danh mục. Ô **Mã hàng** (theo mã hàng) và **Mã hàng quà** (đổi quà) là ô chọn mặt hàng như form khuyến mại BH18: gõ mã hoặc tên, chọn trong danh sách gợi ý (mã, tên, ĐVT, tồn). <!-- [2026-12-14 09:40 AM khanhtd] NGHIEM-THU — BH19: ô mã hàng dùng ô chọn mặt hàng chung (đóng góp) -->
+   Giới hạn: hạn điểm, đơn tối thiểu, trần điểm / đơn. Hệ số theo hạng hiện để xem (sửa ở bước 1).
 4. Chân hộp: **Ghi** (nháp) · **Gửi duyệt** (chờ người có quyền duyệt; máy bán vẫn tính theo bản cũ) · **Duyệt (phát hành)** (chỉ người có quyền duyệt;
    máy bán tính từ đơn kế tiếp) · **Thoát** (còn thay đổi chưa lưu thì hỏi lại). Thiếu ô: máy chủ báo **mọi lỗi một lần**, ô sai tô đỏ, thẻ có lỗi gắn ⚠.
 5. **Duyệt (phát hành)** trong hộp chỉ phát hành **đúng chương trình đang lưu** — chương trình khác còn *Nháp* ở cùng cửa hàng không bị phát hành theo.
