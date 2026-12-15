@@ -19,7 +19,8 @@ import { dmy } from '../chung';
 import { STATE_LABEL, invoiceApi, type InvoiceRow } from '../hoa-don/api';
 import '../mua-hang.css';
 // [2026-12-15 02:00 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: thanh ThanhDanhSach (Chi nhánh · Kỳ · Tình trạng | Làm mới · Xuất Excel · Bộ lọc NCC · Cột), bảng gọn; ô tình trạng thành ChipTrangThai (tổng tiền ở chú thích), chi nhánh chọn nhiều (đóng góp)
-import { ChipTrangThai, ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
+import { ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
+// [2026-12-15 11:17 AM Võ Hoàng] PHASE-047 — S047-40: §3g — chip Tình trạng (trai) → ô chọn trong ngăn Bộ lọc; trai chỉ còn cảnh báo động "Quá hạn HĐ (N)"; kỳ mặc định tháng hiện tại (trước: 90 ngày) (đóng góp)
 
 type Trang = 'qua-han' | 'thieu' | 'cho' | 'lech' | 'co' | 'khong' | 'hd-le';
 const TRANG: Record<Trang, [string, string, string]> = {
@@ -40,15 +41,15 @@ interface Dong { doc: StoredDoc; trang: Exclude<Trang, 'hd-le'>; han: string; pl
 export function DoiChieuHoaDonPage() {
   const names = useNames();
   const mh = useMuaHang();
-  const [from, setFrom] = useState(congNgay(today(), -90));
+  const [from, setFrom] = useState(`${today().slice(0, 7)}-01`);
   const [to, setTo] = useState(today());
   const [ncc, setNcc] = useState('');
   const [cn, setCn] = useState('');
   const cns = useMemo(() => (cn ? new Set(cn.split(',')) : null), [cn]);
-  const bl = useBoLoc({ ncc }, (v) => setNcc(v.ncc), { ncc: '' });
   const nb = useNutBang();
   const [sp] = useSearchParams();
   const [trang, setTrang] = useState<Trang>(() => (THU_TU.includes(sp.get('trang') as Trang) ? sp.get('trang') as Trang : 'qua-han'));
+  const bl = useBoLoc({ ncc, trang }, (v) => { setNcc(v.ncc); setTrang(v.trang); }, { ncc: '', trang: 'qua-han' as Trang });
   const [busy, setBusy] = useState('');
   const [bao, setBao] = useState<{ ok: boolean; text: string } | null>(null);
   const [chon, setChon] = useState<Record<string, string>>({});
@@ -156,9 +157,14 @@ export function DoiChieuHoaDonPage() {
         <ThanhDanhSach huongDan="mua-hang-doi-chieu-hoa-don" lamMoi={() => { void mh.refetch(); void inv.refetch(); }} bang={nb} inDs={false}
           chiNhanh={{ value: cn, onChange: setCn }}
           ky={{ from, to, onChange: (a, b) => { setFrom(a); setTo(b); } }}
-          trai={<ChipTrangThai chon={trang} onChon={setTrang}
-            ds={THU_TU.map((t) => ({ key: t, ten: TRANG[t][0], so: dem(t), title: `${TRANG[t][2]} · ${vnd(tien(t))}`, canhBao: t === 'qua-han' && dem(t) > 0 }))} />}
-          boLoc={bl.boLoc(<PartnerPicker kind="supplier" value={bl.nhap.ncc} onChange={(v) => bl.dat('ncc', v)} placeholder="Mọi nhà cung cấp" />)} />
+          trai={trang !== 'qua-han' && dem('qua-han') > 0 ? <button type="button" className="btn btn-sm" style={{ color: 'var(--warn, #b45309)' }} title={`${TRANG['qua-han'][2]} · ${vnd(tien('qua-han'))}`}
+            onClick={() => setTrang('qua-han')}>{TRANG['qua-han'][0]} ({dem('qua-han')})</button> : undefined}
+          boLoc={bl.boLoc(<>
+            <select className="select input" value={bl.nhap.trang} title={TRANG[bl.nhap.trang][2]} onChange={(e) => bl.dat('trang', e.target.value as Trang)}>
+              {THU_TU.map((t) => <option key={t} value={t} title={`${TRANG[t][2]} · ${vnd(tien(t))}`}>{TRANG[t][0]} ({dem(t)})</option>)}
+            </select>
+            <PartnerPicker kind="supplier" value={bl.nhap.ncc} onChange={(v) => bl.dat('ncc', v)} placeholder="Mọi nhà cung cấp" />
+          </>)} />
         {bao && <div className={`alert ${bao.ok ? 'alert-ok' : 'alert-bad'}`} style={{ margin: '0 12px 8px', cursor: 'pointer' }} onClick={() => setBao(null)}>{bao.text}</div>}
         {mh.isLoading || inv.isLoading ? <Loading /> : mh.error || inv.error ? <ErrorBox error={errorText(mh.error ?? inv.error)} />
           : trang === 'hd-le'

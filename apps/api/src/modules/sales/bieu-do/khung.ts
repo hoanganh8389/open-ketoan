@@ -11,7 +11,7 @@ import { db, toNumber } from '../../../db/client.js';
 import { Errors } from '../../../core/errors.js';
 import type { AuthContext } from '../../../core/auth.js';
 
-export const KY_MA = ['hom-nay', '7-ngay', '28-ngay', 'quy', 'nam'] as const;
+export const KY_MA = ['hom-nay', '7-ngay', '28-ngay', 'quy', 'nam', 'khoang'] as const;
 export type KyMa = (typeof KY_MA)[number];
 
 export type Ky = {
@@ -23,17 +23,18 @@ export type Ky = {
   namTruocTu: string; namTruocDen: string;
 };
 
-const NHAN_KY: Record<KyMa, string> = { 'hom-nay': 'Hôm nay', '7-ngay': '7 ngày', '28-ngay': '28 ngày', quy: 'Quý này', nam: 'Năm nay' };
+const NHAN_KY: Record<KyMa, string> = { 'hom-nay': 'Hôm nay', '7-ngay': '7 ngày', '28-ngay': '28 ngày', quy: 'Quý này', nam: 'Năm nay', khoang: 'Khoảng ngày' };
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const ngay = (s: string) => new Date(`${s}T00:00:00Z`);
 const cong = (s: string, n: number) => { const d = ngay(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
 const truNam = (s: string) => { const d = ngay(s); d.setUTCFullYear(d.getUTCFullYear() - 1); return iso(d); };
 export const soNgayGiua = (tu: string, den: string) => Math.round((ngay(den).getTime() - ngay(tu).getTime()) / 86_400_000) + 1;
 
-/** Kỳ xem tính lùi từ ngày `den` (mặc định hôm nay): hôm nay · 7 / 28 ngày gần nhất · từ đầu quý · từ đầu năm. */
-export function tinhKy(ma: KyMa, den: string): Ky {
+// [2026-12-15 11:40 AM Nguyễn Văn Thủy] BIEU-DO — kỳ 'khoang': người xem chọn từ ngày – đến ngày (bộ lọc khoảng thời gian BH29)
+/** Kỳ xem tính lùi từ ngày `den` (mặc định hôm nay): hôm nay · 7 / 28 ngày gần nhất · từ đầu quý · từ đầu năm; `khoang` = từ ngày `tuNgay` đến `den` (người xem chọn). */
+export function tinhKy(ma: KyMa, den: string, tuNgay?: string): Ky {
   const d = ngay(den);
-  let tu = den;
+  let tu = ma === 'khoang' && tuNgay ? tuNgay : den;
   if (ma === '7-ngay') tu = cong(den, -6);
   else if (ma === '28-ngay') tu = cong(den, -27);
   else if (ma === 'quy') tu = iso(new Date(Date.UTC(d.getUTCFullYear(), Math.floor(d.getUTCMonth() / 3) * 3, 1)));

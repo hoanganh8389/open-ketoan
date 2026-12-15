@@ -4,8 +4,8 @@
  */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030: màn duyệt yêu cầu trả quá hạn (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, Field, Loading, Modal, errorText, useApi, useCan, useMutation, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
-import { Badge, M, RangeLayout, usePage, useRange } from '../lib';
+import { DataGrid, ErrorBox, Field, Loading, Modal, ThanhDanhSach, errorText, useApi, useCan, useChonDong, useMutation, useNutBang, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { Badge, M, kyThang, useLocThanh, usePage, useRange } from '../lib';
 
 type Status = 'pending' | 'approved' | 'rejected' | 'used';
 type Line = { lineId: string; sku: string; name: string; unitName: string; qty: number; condition: 'good' | 'bad'; refund: number };
@@ -57,37 +57,51 @@ const logCols: GridColumn<LogRow>[] = [
   { key: 'note', header: 'Lý do / ghi chú', width: 260 },
 ];
 
+/** Ô lọc của ngăn Bộ lọc và giá trị mặc định (Trạng thái mặc định Chờ duyệt). */
+const LOC_MAC_DINH = { status: 'pending' };
+
+// [2026-12-15 10:23 AM Võ Hoàng] PHASE-047 — S047-38: khuôn MH11 (§3g) — ThanhDanhSach thay khung lọc trái: Kỳ (mặc định tháng hiện tại) / Chi nhánh trên thanh,
+//   Trạng thái vào ngăn Bộ lọc; Duyệt / Từ chối vào thanh "Đã chọn N" (cột ô tích useChonDong); bấm dòng vẫn xem chi tiết bên dưới (đóng góp)
 export function YeuCauTraQuaHan() {
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
   const approver = can('pos:return-approve');
-  const r = useRange({ status: 'pending' });
+  const r = useRange({ ...kyThang(), ...LOC_MAC_DINH });
   const [pick, setPick] = useState<Row | null>(null);
   const [dialog, setDialog] = useState<'approve' | 'reject' | null>(null);
   const [msg, setMsg] = useState('');
   const q = usePage<Row[]>('return-approvals', '/admin/return-approvals', { ...r.applied, pageSize: 500 });
-  const done = (m: string) => { setDialog(null); setPick(null); setMsg(m); void qc.invalidateQueries({ queryKey: ['pos-admin', 'return-approvals'] }); };
+  const rows = q.data?.data ?? [];
+  const t = useLocThanh(r, LOC_MAC_DINH);
+  const nb = useNutBang();
+  const ch = useChonDong(rows, (x) => x.id);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const moHop = (k: 'approve' | 'reject') => { if (mot) { setPick(mot); setDialog(k); } };
+  const done = (m: string) => { setDialog(null); setPick(null); ch.boChon(); setMsg(m); void qc.invalidateQueries({ queryKey: ['pos-admin', 'return-approvals'] }); };
   const status = (
     <label className="rp-field">
       <span>Trạng thái</span>
-      <select className="input" value={r.draft.status ?? ''} onChange={(e) => r.setDraft({ ...r.draft, status: e.target.value })}>
+      <select className="input" value={t.bl.nhap.status} onChange={(e) => t.bl.dat('status', e.target.value)}>
         <option value="">Tất cả</option>
         {(Object.keys(STATUS) as Status[]).map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}
       </select>
     </label>
   );
   return (
-    <RangeLayout r={r} id="pos-tra-qua-han" more={status}>
-      <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'center', flexWrap: 'wrap' }}>
-        {approver && <button type="button" className="btn btn-primary" disabled={pick?.status !== 'pending'} title="Người gửi không tự duyệt" onClick={() => setDialog('approve')}>Duyệt</button>}
-        {approver && <button type="button" className="btn" disabled={pick?.status !== 'pending'} onClick={() => setDialog('reject')}>Từ chối</button>}
-        {!approver && <span className="muted" title='Duyệt cần quyền "Duyệt trả quá hạn" (kế toán trưởng, chủ đơn vị)'>Không có quyền duyệt</span>}
-        {msg && <span className="muted">{msg}</span>}
-      </div>
+    <>
+      <ThanhDanhSach huongDan="pos-tra-hang" lamMoi={() => void q.refetch()} bang={nb} ky={t.ky} chiNhanh={t.chiNhanh} boLoc={t.bl.boLoc(status)}
+        chon={{ so: ch.so, boChon: ch.boChon, thaoTac: (
+          <>
+            {approver && <button type="button" className="btn btn-sm btn-primary" disabled={mot?.status !== 'pending'} title="Người gửi không tự duyệt" onClick={() => moHop('approve')}>Duyệt</button>}
+            {approver && <button type="button" className="btn btn-sm" disabled={mot?.status !== 'pending'} onClick={() => moHop('reject')}>Từ chối</button>}
+            {!approver && <span className="muted" title='Duyệt cần quyền "Duyệt trả quá hạn" (kế toán trưởng, chủ đơn vị)'>Không có quyền duyệt</span>}
+          </>
+        ) }} />
+      {msg && <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'center', flexWrap: 'wrap' }}><span className="muted">{msg}</span></div>}
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
         <>
-          <DataGrid rows={q.data?.data ?? []} columns={cols} rowKey={(x) => x.id} storageKey="pos.tra-qua-han" onRowClick={setPick}
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={[ch.cot, ...cols]} rowKey={(x) => x.id} storageKey="pos.tra-qua-han" onRowClick={setPick}
             rowClassName={(x) => (x.id === pick?.id ? 'selected' : '')} emptyText="Không có yêu cầu cần duyệt" maxHeight="42vh"
             exportName="yeu-cau-tra-qua-han" exportTitle="Yêu cầu trả hàng quá hạn" />
           <div className="card" style={{ marginTop: 8, padding: 8, display: 'grid', gap: 8 }}>
@@ -98,7 +112,7 @@ export function YeuCauTraQuaHan() {
         </>
       )}
       {pick && dialog && <DecideDialog row={pick} kind={dialog} onClose={() => setDialog(null)} onDone={done} api={api} />}
-    </RangeLayout>
+    </>
   );
 }
 

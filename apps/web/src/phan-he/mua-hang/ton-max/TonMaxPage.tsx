@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Settings2, Sparkles } from 'lucide-react';
+import { Settings2 } from 'lucide-react';
 import { TRANSFER_MODES, type TransferMode } from '@bizcity/mua-hang-domain';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -56,7 +56,12 @@ export function TonMaxPage() {
   // [2026-11-03 04:30 PM Nguyễn Văn Thủy] NHOM — lọc theo nhóm hàng
   const [nhom, setNhom] = useState('');
   const ln = useLocNhomHang(nhom);
-  const bl = useBoLoc({ nhom }, (v) => setNhom(v.nhom), { nhom: '' });
+  // [2026-12-15 10:22 AM Võ Hoàng] PHASE-047 — S047-38: §3g — Shop · Phân kho vào ngăn Bộ lọc (đổi thì bỏ số đang sửa như trước) (đóng góp)
+  const bl = useBoLoc({ nhom, target, wh }, (v) => {
+    setNhom(v.nhom);
+    if (v.target !== target) { setTarget(v.target); setWh(''); setDrafts({}); setExtra([]); } else if (v.wh !== wh) { setWh(v.wh); setDrafts({}); setExtra([]); }
+  }, { nhom: '', target: '', wh: '' });
+  const nodeNhap = bl.nhap.target ? shops.find((s) => s.code === bl.nhap.target) : parentNode;
   const nb = useNutBang();
   const rows = useMemo(() => {
     const base = [...(q.data?.rows ?? []), ...extra.filter((x) => !(q.data?.rows ?? []).some((r) => k(r) === k(x)))];
@@ -130,26 +135,22 @@ export function TonMaxPage() {
         <ChuaPhanCap branches={h.data?.branches} />
         <ThanhDanhSach huongDan="mua-hang-ton-max" lamMoi={() => void q.refetch()} bang={nb} inDs={false}
           chiNhanh={{ value: cn.value, onChange: cn.onChange }}
-          trai={<>
-            <ChonShop parent={parent} value={target} onChange={(v) => { setTarget(v); setWh(''); setDrafts({}); setExtra([]); }} />
-            <label className="tm-parent" title="Phân kho đang xem — max khai theo từng kho">
-              <span>Phân kho</span>
-              {targetNode?.warehouses.length ? <select className="select input" style={{ minWidth: 130 }} value={curWh} onChange={(e) => { setWh(e.target.value); setDrafts({}); setExtra([]); }}>
-                {targetNode.warehouses.map((w) => <option key={w.code} value={w.code}>{w.code}{w.isDefault ? ' (mặc định)' : ''}</option>)}
-              </select> : <span className="mh-bad" style={{ fontSize: 13 }}>chưa có kho — khai ở <Link to="/danh-muc/kho">Danh mục kho</Link></span>}
-            </label>
-          </>}
-          nutChinh={tt.sua ? <>
-            {dirty > 0 && <button className="btn btn-sm" onClick={() => { setDrafts({}); setExtra([]); }}>Bỏ ({dirty})</button>}
-            <button className="btn btn-sm btn-primary" disabled={!dirty || busy} onClick={() => void save()}>Lưu{dirty ? ` (${dirty})` : ''}</button>
-          </> : undefined}
-          them={tt.sua ? { chinh: { key: 'ma', label: 'Thêm mã', onClick: () => setAdd(true) }, luaChon: [] } : undefined}
-          nutRieng={<>
-            <button className="btn btn-sm" onClick={() => applySuggest(true)} title="Điền gợi ý cho các dòng đang lọc mà chưa có max"><Sparkles size={14} /> Gợi ý cho mã chưa có max</button>
-            <button className="btn btn-sm" onClick={() => applySuggest(false)} title="Điền gợi ý cho MỌI dòng đang lọc (ghi đè max đang có)">Áp gợi ý cho dòng đang lọc</button>
-          </>}
+          /* [2026-12-15 10:22 AM Võ Hoàng] PHASE-047 — S047-38: §3g — `trai` chỉ còn cảnh báo chưa có kho; Gợi ý vào mũi tên Thêm; Lưu / Bỏ số đang sửa trên thanh "Đã chọn N" (N = số dòng đang sửa) (đóng góp) */
+          trai={targetNode?.warehouses.length ? undefined : <span className="mh-bad" style={{ fontSize: 13 }}>chưa có kho — khai ở <Link to="/danh-muc/kho">Danh mục kho</Link></span>}
+          them={tt.sua ? { chinh: { key: 'ma', label: 'Thêm mã', onClick: () => setAdd(true) }, luaChon: [
+            { key: 'goi-y-trong', label: 'Gợi ý cho mã chưa có max', onClick: () => applySuggest(true) },
+            { key: 'goi-y-tat-ca', label: 'Áp gợi ý cho dòng đang lọc', onClick: () => applySuggest(false) },
+          ] } : undefined}
+          chon={tt.sua ? { so: dirty, boChon: () => { setDrafts({}); setExtra([]); }, thaoTac: <button className="btn btn-sm btn-primary" disabled={!dirty || busy} onClick={() => void save()}>Lưu{dirty ? ` (${dirty})` : ''}</button> } : undefined}
           nhapExcel={tt.sua ? () => setImp(true) : undefined}
-          boLoc={bl.boLoc(<ChonNhomHang value={bl.nhap.nhom} onChange={(v) => bl.dat('nhom', v)} />)} />
+          boLoc={bl.boLoc(<>
+            <ChonShop parent={parent} value={bl.nhap.target} onChange={(v) => { bl.dat('target', v); bl.dat('wh', ''); }} />
+            {nodeNhap?.warehouses.length ? <div className="field"><label title="Phân kho đang xem — max khai theo từng kho">Phân kho</label>
+              <select className="select input" value={bl.nhap.wh || (bl.nhap.target === target ? curWh : nodeNhap.warehouses.find((w) => w.isDefault)?.code ?? nodeNhap.warehouses[0]!.code)} onChange={(e) => bl.dat('wh', e.target.value)}>
+                {nodeNhap.warehouses.map((w) => <option key={w.code} value={w.code}>{w.code}{w.isDefault ? ' (mặc định)' : ''}</option>)}
+              </select></div> : null}
+            <ChonNhomHang value={bl.nhap.nhom} onChange={(v) => bl.dat('nhom', v)} />
+          </>)} />
         {/* [2026-11-25 kiennt] NT-MH-007 — bỏ dải ô đếm Số mã / Đã có max / Đang dưới max / Có bán, chưa có max / Max lệch gợi ý; lọc ở các cột của lưới (đóng góp) */}
         {/* [2026-11-25 kiennt] NT-MH-008 — bỏ dòng chú thích "Đang xem … · bán / ngày đo trong … max kho gợi ý …" (cách tính gợi ý xem ở MH18; rê chuột cột Gợi ý max) (đóng góp) */}
         {q.data && !q.data.mainWarehouse && <div className="alert alert-info" style={{ margin: '0 12px 8px', fontSize: 13 }}>

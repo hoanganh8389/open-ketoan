@@ -231,6 +231,8 @@ interface ListToolbarProps { /* …§3f… */ chon?: { so: number; boChon: () =>
 function useChonDong<T>(rows: T[], key: (r: T) => string): { cot: Column<T>; daChon: T[]; so: number; boChon: () => void };
 ```
 
+**Báo cáo** <!-- [2026-12-15 10:17 AM Võ Hoàng] PHASE-047 — S047-39 (đóng góp) -->: không còn chế độ ghim bảng tham số bên trái. Thanh trên đầu cùng dáng MH11: trái Chi nhánh · Kỳ (ô chuẩn tự đăng ký); phải Làm mới (= Tìm kiếm cũ: áp bản nháp rồi tải lại) · In · Bộ lọc (mọi ô khác, kể cả `locTrai`; luôn dựng sẵn để giữ giá trị nhớ) · Hướng dẫn. `cotTrai` là nội dung (danh sách chọn xem), không phải ô lọc, vẫn ở cột trái. Đổi một lần ở `FilterLayout` / `ReportSideLayout` và `RangeLayout` của module, không sửa từng màn.
+
 **Thi hành.** Test `khung.test.tsx` quét `phan-he/ban-hang`, `phan-he/kho`, `features/catalog`, `components/phieu-hang`, module Bán hàng: có `CatalogToolbar`, `nutRieng=`, `nutChinh=` là đỏ; `FilterLayout` chỉ còn ở danh sách báo cáo chờ đợt sau (danh sách chỉ được bớt).
 
 **Ảnh hưởng.** Mất nút / ô riêng trên thanh của từng màn (đã chuyển vào Bộ lọc, mũi tên Thêm hoặc thanh "Đã chọn"); phím tắt riêng của `CatalogToolbar` không còn. Không đổi API, dữ liệu, quyền (nút vẫn ẩn theo quyền như cũ).

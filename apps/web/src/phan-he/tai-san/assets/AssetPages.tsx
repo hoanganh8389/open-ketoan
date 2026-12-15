@@ -10,23 +10,27 @@
  */
 import { shrinkImage } from '../../../features/system/TenantPage';
 import { PlanDialog, PostingDialog } from './AssetPosting';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Plus, Trash2, Upload } from 'lucide-react';
+import { Download, Plus, Trash2 } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { useDimension } from '@/components/voucher/lookups';
 import { date, defaultFrom, defaultTo, money, periodFrom } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút tài sản theo thao tác màn đã đăng ký (ACC28 thẻ tài sản, ACC32 biến động, ACC31 khấu hao, ACC37 loại tài sản) (đóng góp)
 import { useThaoTac } from '@/lib/manHinh';
-import { NutTao } from '@/components/NutTao';
 import { PageHeader } from '@/components/PageHeader';
 import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange, useBranches, SearchFilter, searchRows, BranchPicker } from '@/components/filters';
 import { Empty, ErrorBox, Field, Hoi, Loading, Modal, useViewAgain } from '@/components/ui';
 import { GoiY } from '@/components/GoiY';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { CatalogToolbar } from '@/components/CatalogToolbar';
+// [2026-12-15 11:19 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) — thẻ tài sản (ACC28/22/23/30), nhóm loại tài sản (ACC37), biến động (ACC32/33/35) dùng ThanhDanhSach:
+//   Ghi tăng / Thêm vào Thêm ▾, ô lọc vào Bộ lọc, cảnh báo đếm (chưa gắn mặt hàng, lệch sổ, chờ ghi tăng) ở `trai`, In thẻ / Sửa / Xoá / Hạch toán là việc trên dòng đã tích;
+//   giữ quyền (catalog:write, documents:write, thao tác màn) và hộp xác nhận; ACC31 (bảng chạy khấu hao) và sổ tài sản (báo cáo) giữ bố cục cũ (đóng góp)
+import { TheDanhSach, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
+import { OXemThungRac, useThungRacDanhSach } from '../../../features/catalog/thungRacDanhSach';
 import { AccountPicker, ListPicker } from '@/components/pickers';
 import { downloadTemplate, readAssetFile, type ParsedRow } from './assetImport';
 import { PrintButton } from '@/components/print';
@@ -94,7 +98,7 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
   // ?tu-chung-tu=1 (từ MH22 sau khi lập chứng từ CCDC / TSCĐ / chờ phân bổ): mở ngay hộp chọn chứng từ mua.
   const [tuChungTu, setTuChungTu] = useState(() => new URLSearchParams(window.location.search).get('tu-chung-tu') === '1');
   const [showDisposed, setShowDisposed] = useState(false);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const nb = useNutBang();
   const q = useAssets(kind);
   // [2026-12-09 kiennt] NT-MH-053 — số dòng mua còn chờ ghi tăng (Nợ 2411 chưa lập đủ thẻ) → nút Chờ ghi tăng (n) mở báo cáo số dư (đóng góp)
   const [soDuCho, setSoDuCho] = useState(false);
@@ -155,7 +159,8 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
   const rowsGoc = (q.data ?? []).filter((r) => !decrease || (showDisposed ? r.status === 'disposed' : r.status !== 'disposed'))
     .filter((r) => !chuaGan || (!r.sku && r.status !== 'disposed')).filter((r) => !lechSo || lech(r));
   const rows = rowsGoc.filter((r) => (!locHd || r.contractCode === locHd) && (!locCn || r.branchCode === locCn));
-  const picked = rows.filter((r) => selected.has(r.code));
+  const ch = useChonDong(rows, (r) => r.code);
+  const picked = ch.daChon;
   // [2026-12-14 04:20 PM Nguyễn Văn Thủy] CPTT — M02: chọn tháng → mỗi thẻ có dự kiến trong kỳ (cùng hàm tính với ACC31), đã ghi trong kỳ, luỹ kế đã ghi, còn theo sổ; Mở lịch (M04) (đóng góp)
   const coKy = kind === 'prepaid' && !decrease;
   const [ky, setKy] = useState(thisMonth());
@@ -165,41 +170,42 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
   const kyMm = `${ky.slice(5)}/${ky.slice(0, 4)}`;
   const conDuKien = rows.reduce((s, r) => s + (soKy.get(r.code)?.conDuKien ?? 0), 0);
   const thieuKy = (kyQ.data?.rows ?? []).filter((r) => r.thieu && rows.some((x) => x.code === r.code));
+  const bl = useBoLoc({ gomTen, ky, locHd, locCn }, (v) => { setGomTen(v.gomTen); setKy(v.ky); setLocHd(v.locHd); setLocCn(v.locCn); ch.boChon(); }, { gomTen: false, ky: thisMonth(), locHd: '', locCn: '' });
+  const theMoi = () => setEditing({ isNew: true, kind, status: 'in_use', quantity: 1, allocations: [] });
+  const ghiTang = !decrease && can('catalog:write') && tt.them;
   return (
     <>
       <PageHeader title={meta.title} code={meta.code} subtitle={meta.subtitle} helpKey="tai-san" />
       <div className="card">
-        {decrease && (
-          <div className="filters">
-            <label className="checkbox"><input type="radio" checked={!showDisposed} onChange={() => setShowDisposed(false)} /> Tài sản đang dùng (chọn để ghi giảm)</label>
-            <label className="checkbox"><input type="radio" checked={showDisposed} onChange={() => setShowDisposed(true)} /> Tài sản đã ghi giảm</label>
-          </div>
-        )}
-        <div className="vf-toolbar">
-          {/* [2026-12-09 07:10 AM Nguyễn Văn Thủy] TS — ghi tăng mặc định là THÊM THẺ ĐỘC LẬP (luồng tập trung: mua hàng đã bắt khai thẻ ngay trên chứng từ mua);
-              lập thẻ từ chứng từ mua / xuất kho chỉ để xử lý chứng từ còn sót, đưa vào mũi tên (đóng góp) */}
-          {!decrease && can('catalog:write') && tt.them && <>
-            {kind === 'prepaid'
-              // Chi phí chờ phân bổ (thuê nhà, bảo hiểm…) không khai thẻ trên chứng từ mua: lập từ chứng từ vẫn là chính.
-              ? <NutTao onClick={() => setTuChungTu(true)} title="Chứng từ mua đã ghi sổ Nợ 242 chưa lập thẻ"
-                menu={[{ key: 'trong', label: 'Thêm thẻ trống (chuyển sổ)', onClick: () => setEditing({ isNew: true, kind, status: 'in_use', quantity: 1, allocations: [] }) }]}>Ghi tăng</NutTao>
-              : <NutTao onClick={() => setEditing({ isNew: true, kind, status: 'in_use', quantity: 1, allocations: [] })} title={kind === 'fixed_asset' ? 'Thêm thẻ tài sản cố định mới, không qua chứng từ mua' : 'Thêm thẻ công cụ dụng cụ mới, không qua chứng từ mua'}
-                menu={[{ key: 'ct', label: 'Lập thẻ từ chứng từ mua / xuất kho còn sót', onClick: () => setTuChungTu(true) }]}>Ghi tăng</NutTao>}
-            <button className="btn btn-sm" onClick={() => setImporting(true)}><Upload size={14} /> Nhập từ Excel</button>
-          </>}
+        {decrease && <TheDanhSach ds={[['dung', 'Tài sản đang dùng (chọn để ghi giảm)'], ['giam', 'Tài sản đã ghi giảm']] as const}
+          chon={showDisposed ? 'giam' : 'dung'} onChon={(k) => { setShowDisposed(k === 'giam'); ch.boChon(); }} />}
+        {/* [2026-12-09 07:10 AM Nguyễn Văn Thủy] TS — ghi tăng mặc định là THÊM THẺ ĐỘC LẬP (luồng tập trung: mua hàng đã bắt khai thẻ ngay trên chứng từ mua);
+            lập thẻ từ chứng từ mua / xuất kho chỉ để xử lý chứng từ còn sót, đưa vào mũi tên (đóng góp) */}
+        {/* Chi phí chờ phân bổ (thuê nhà, bảo hiểm…) không khai thẻ trên chứng từ mua: lập từ chứng từ vẫn là chính. */}
+        <ThanhDanhSach huongDan="tai-san"
+          them={ghiTang ? (kind === 'prepaid'
+            ? { chinh: { key: 'ghi-tang', label: 'Ghi tăng', onClick: () => setTuChungTu(true) }, luaChon: [{ key: 'trong', label: 'Thêm thẻ trống (chuyển sổ)', onClick: theMoi }] }
+            : { chinh: { key: 'ghi-tang', label: 'Ghi tăng', onClick: theMoi }, luaChon: [{ key: 'ct', label: 'Lập thẻ từ chứng từ mua / xuất kho còn sót', onClick: () => setTuChungTu(true) }] }) : undefined}
+          lamMoi={() => { void q.refetch(); void choQ.refetch(); if (coKy) { void kyQ.refetch(); void choQ2.refetch(); } }}
+          nhapExcel={ghiTang ? () => setImporting(true) : undefined}
+          bang={nb}
+          boLoc={bl.boLoc(<>
+            <label className="checkbox"><input type="checkbox" checked={bl.nhap.gomTen} onChange={(e) => bl.dat('gomTen', e.target.checked)} /> Gom theo tên</label>
+            {coKy && <Field label="Tháng"><input type="month" className="input" value={bl.nhap.ky} onChange={(e) => e.target.value && bl.dat('ky', e.target.value)} /></Field>}
+            {coKy && <Field label="Lọc theo hợp đồng"><select className="select input" value={bl.nhap.locHd} onChange={(e) => bl.dat('locHd', e.target.value)}><option value="">Mọi hợp đồng</option>{[...new Set(rowsGoc.map((r) => r.contractCode).filter(Boolean))].map((c) => <option key={c!} value={c!}>{[c, (kyQ.data?.rows ?? []).find((x) => x.contractCode === c)?.partnerName].filter(Boolean).join(' · ')}</option>)}</select></Field>}
+            {coKy && <Field label="Lọc theo chi nhánh"><select className="select input" value={bl.nhap.locCn} onChange={(e) => bl.dat('locCn', e.target.value)}><option value="">Mọi chi nhánh</option>{[...new Set(rowsGoc.map((r) => r.branchCode).filter(Boolean))].sort().map((c) => <option key={c} value={c}>{c}</option>)}</select></Field>}
+          </>)}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            <PrintButton bare screen={meta.code} templates={assetTemplates(kind, decrease ? 'first' : false)} label={`In ${picked.length} thẻ đã chọn`} getDocs={() => loadAssetCards(picked)} />
+          </> }}
+          trai={<>
           {(soChuaGan > 0 || chuaGan) && <button className="btn btn-sm" onClick={() => setChuaGan(!chuaGan)}
             title={chuaGan ? 'Hiện mọi thẻ' : 'Thẻ chưa gắn mặt hàng: mở thẻ, chọn mặt hàng để truy vết người giữ ở Hành trình mặt hàng (ACC95)'}>{chuaGan ? `Đang lọc: chưa gắn mặt hàng (${soChuaGan}) ✕` : `Chưa gắn mặt hàng (${soChuaGan})`}</button>}
           {(soLech > 0 || lechSo) && <button className="btn btn-sm" onClick={() => setLechSo(!lechSo)}
             title={lechSo ? 'Hiện mọi thẻ' : 'Nguyên giá trên thẻ khác số trên sổ của chứng từ nguồn (giá vốn tháng tính lại, chứng từ sửa / huỷ): mở thẻ, bấm Lấy theo sổ'}>{lechSo ? `Đang lọc: lệch sổ (${soLech}) ✕` : `Lệch sổ (${soLech})`}</button>}
           {!decrease && (soCho > 0 || (choQ.data?.ledgerBalance ?? 0) !== 0) && <button className="btn btn-sm" onClick={() => setSoDuCho(true)}
             title="Chứng từ mua ghi Nợ 2411 (Chờ ghi tăng) còn chưa lập đủ thẻ — xem số dư, lập thẻ">Chờ ghi tăng ({soCho})</button>}
-          <button className="btn btn-sm" style={gomTen ? { fontWeight: 600, borderColor: 'var(--base, #2563eb)', color: 'var(--base, #2563eb)' } : undefined} onClick={() => setGomTen(!gomTen)}
-            title={gomTen ? 'Hiện từng thẻ' : 'Gom các thẻ cùng tên: bấm tên để mở / thu danh sách thẻ'}>{gomTen ? 'Đang gom theo tên ✕' : 'Gom theo tên'}</button>
-          {coKy && <span className="row" style={{ gap: 6, alignItems: 'center' }} title="Tháng xem số dự kiến / đã ghi trong kỳ"><span className="muted">Tháng</span><input type="month" className="input" style={{ width: 150 }} value={ky} onChange={(e) => e.target.value && setKy(e.target.value)} /></span>}
-          {coKy && <select className="select input" style={{ width: 170 }} value={locHd} onChange={(e) => setLocHd(e.target.value)} title="Lọc theo hợp đồng"><option value="">Mọi hợp đồng</option>{[...new Set(rowsGoc.map((r) => r.contractCode).filter(Boolean))].map((c) => <option key={c!} value={c!}>{[c, (kyQ.data?.rows ?? []).find((x) => x.contractCode === c)?.partnerName].filter(Boolean).join(' · ')}</option>)}</select>}
-          {coKy && <select className="select input" style={{ width: 150 }} value={locCn} onChange={(e) => setLocCn(e.target.value)} title="Lọc theo chi nhánh"><option value="">Mọi chi nhánh</option>{[...new Set(rowsGoc.map((r) => r.branchCode).filter(Boolean))].sort().map((c) => <option key={c} value={c}>{c}</option>)}</select>}
-          <PrintButton bare screen={meta.code} templates={assetTemplates(kind, decrease ? 'first' : false)} disabled={!picked.length} label={picked.length ? `In ${picked.length} thẻ đã chọn` : 'In (tích chọn thẻ)'} getDocs={() => loadAssetCards(picked)} />
-        </div>
+          </>} />
         <div className="card-body" style={{ paddingTop: 10, paddingBottom: 6 }}>
           {/* [2026-12-07 Nguyễn Văn Thủy] VD bước 7 — một dòng gợi ý, chi tiết hạch toán vào dấu ? (đóng góp) */}
           <GoiY style={{ margin: 0 }}>
@@ -243,6 +249,10 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
         {q.isLoading ? <Loading /> : rows.length === 0 ? <Empty text={decrease ? 'Không có tài sản nào' : 'Chưa có thẻ nào. Bấm Thêm, hoặc Nhập từ Excel để chuyển cả danh sách tài sản sang.'} /> : (
           <DataGrid
             key={gomTen ? 'gom' : 'the'}
+            gon
+            columnsRef={nb.cot}
+            exportRef={nb.xuat}
+            exportName={meta.title}
             groupable
             defaultGroups={gomTen ? ['name'] : undefined}
             storageKey={`assets-${kind}${decrease ? '-giam' : ''}${coKy ? '-ky3' : '-v2'}`}
@@ -250,11 +260,7 @@ export function AssetsPage({ kind, decrease = false }: { kind: AssetKind; decrea
             rowKey={(r) => r.code}
             onRowClick={(r) => setEditing(r)}
             columns={[
-              {
-                key: 'pick', noFilter: true, noSort: true, width: 46, value: () => '',
-                header: <label className="checkbox" title="Chọn tất cả"><input type="checkbox" checked={rows.length > 0 && rows.every((r) => selected.has(r.code))} onChange={(e) => setSelected(e.target.checked ? new Set(rows.map((r) => r.code)) : new Set())} /> Chọn</label>,
-                render: (r) => <input type="checkbox" checked={selected.has(r.code)} onClick={(e) => e.stopPropagation()} onChange={(e) => setSelected((s) => { const n = new Set(s); if (e.target.checked) n.add(r.code); else n.delete(r.code); return n; })} />,
-              },
+              ch.cot,
               { key: 'code', header: coKy ? 'Mã thẻ' : 'Mã', type: 'code' },
               { key: 'name', header: 'Tên', hidden: coKy },
               ...(coKy ? [{ key: 'contractCode', header: 'Hợp đồng', width: 180, value: (r: Asset) => (r.contractCode ? [r.contractCode, soKy.get(r.code)?.partnerName].filter(Boolean).join(' · ') : '') } as Column<Asset>] : []),
@@ -928,11 +934,11 @@ function ImportDialog({ onClose }: { onClose: () => void }) {
 export function AssetCategoriesPage() {
   const { can } = useAuth();
   const tt = useThaoTac('tai-san.loai-tai-san');
-  const qc = useQueryClient();
   const canWrite = can('catalog:write') && Boolean(tt.them || tt.sua || tt.xoa);
+  const { t } = useT();
   const [editing, setEditing] = useState<Partial<Category> & { isNew?: boolean } | null>(null);
-  const [sel, setSel] = useState<Category | null>(null);
-  const exportRef = useRef<(() => void) | null>(null);
+  const nb = useNutBang();
+  const tr = useThungRacDanhSach('asset-categories', 'Loại tài sản');
   const q = useCategories();
   // [2026-11-26 11:45 AM Nguyễn Văn Thủy] TSCD — DM-009 Nhóm tài sản (dòng cấp trên, gắn tài khoản hạch toán) và Loại tài sản (dòng thuộc nhóm) xem tách hai thẻ (đóng góp)
   const [cap, setCap] = useState<'nhom' | 'loai'>('nhom');
@@ -940,32 +946,30 @@ export function AssetCategoriesPage() {
   const coCha = (c: Category) => Boolean(c.parentCode && all.some((p) => p.code === c.parentCode));
   const rows = all.filter((c) => (cap === 'nhom' ? !coCha(c) : coCha(c)));
   const tenNhom = (code: string | null) => all.find((p) => p.code === code)?.name ?? '';
-  const del = useMutation({ mutationFn: (code: string) => api.delete(`/api/v1/asset-categories/${encodeURIComponent(code)}`), onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['asset-categories'] }); } });
+  const ch = useChonDong(rows, (r) => r.code);
+  const sel = ch.so === 1 ? ch.daChon[0]! : null;
+  const bl = useBoLoc({ xem: tr.xem }, (v) => { tr.setXem(v.xem); ch.boChon(); }, { xem: 'dung' as const });
   return (
     <>
       <PageHeader title="Nhóm, loại tài sản" code="ACC37" subtitle="Nhóm tài sản gắn tài khoản hạch toán (sinh bút toán tự động lên sổ cái) và số tháng ngầm định; loại tài sản là phân loại chi tiết thuộc nhóm" helpKey="tai-san" />
       <div className="card">
-        <CatalogToolbar
-          trash={{ catalog: 'asset-categories', title: 'Loại tài sản', sel: sel ? { key: sel.code, label: sel.name } : null }}
-          phai
-          canWrite={canWrite}
-          hasSelection={Boolean(sel)}
-          busy={del.isPending}
-          onAdd={() => setEditing({ isNew: true, kind: sel?.kind ?? 'fixed_asset', isActive: true, parentCode: cap === 'nhom' ? null : (sel?.parentCode ?? null) })}
-          onEdit={() => sel && setEditing(sel)}
-          onDelete={() => { if (sel && window.confirm(`Bạn có chắc chắn muốn xoá loại ${sel.code} - ${sel.name}?`)) del.mutate(sel.code); }}
-          onRefresh={() => q.refetch()}
-          onExport={() => exportRef.current?.()}
-        />
-        <ErrorBox error={q.error ? errorText(q.error) : del.error ? errorText(del.error) : null} />
-        <div className="tabs" style={{ margin: '4px 0' }}>
-          <button type="button" className={cap === 'nhom' ? 'tab active' : 'tab'} onClick={() => { setCap('nhom'); setSel(null); }} title="Nhóm tài sản: gắn tài khoản nguyên giá / khấu hao / chi phí để sinh bút toán tự động lên sổ cái">Nhóm tài sản ({all.filter((c) => !coCha(c)).length})</button>
-          <button type="button" className={cap === 'loai' ? 'tab active' : 'tab'} onClick={() => { setCap('loai'); setSel(null); }} title="Loại tài sản: phân loại chi tiết thuộc một nhóm; không khai tài khoản thì dùng tài khoản của nhóm">Loại tài sản ({all.filter(coCha).length})</button>
-        </div>
-        {q.isLoading ? <Loading /> : (
-          <DataGrid key={cap} storageKey={cap === 'nhom' ? 'acc37-nhom' : 'acc37-loai'} exportName={cap === 'nhom' ? 'nhom-tai-san' : 'loai-tai-san'} groupable exportRef={exportRef} rows={rows} rowKey={(r) => r.code}
-            onSelect={setSel} onRowDoubleClick={(r) => canWrite && tt.sua && setEditing(r)} rowClassName={(r) => (r.isActive ? '' : 'muted')} footerLabel={false}
+        <TheDanhSach ds={[['nhom', <>Nhóm tài sản ({all.filter((c) => !coCha(c)).length})</>], ['loai', <>Loại tài sản ({all.filter(coCha).length})</>]] as const}
+          chon={cap} onChon={(k) => { setCap(k); ch.boChon(); }} />
+        <ThanhDanhSach huongDan="tai-san"
+          them={canWrite && tt.them ? { chinh: { key: 'them', label: t('ketoan:action.add'), onClick: () => setEditing({ isNew: true, kind: sel?.kind ?? 'fixed_asset', isActive: true, parentCode: cap === 'nhom' ? null : (sel?.parentCode ?? null) }) }, luaChon: [] } : undefined}
+          lamMoi={() => { void q.refetch(); void tr.refetch(); }}
+          bang={nb}
+          boLoc={bl.boLoc(<OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />)}
+          chon={tr.dangXoa ? tr.chon : { so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {canWrite && tt.sua && <button type="button" className="btn btn-sm" disabled={!sel} title={t('ketoan:hint.select_row')} onClick={() => sel && setEditing(sel)}>{t('modal.edit')}</button>}
+            {tr.nutXoa(ch.daChon.map((c) => ({ key: c.code, label: c.name })), ch.so === all.length, ch.boChon)}
+          </> }} />
+        <ErrorBox error={q.error ? errorText(q.error) : null} />
+        {tr.dangXoa ? tr.luoi(nb) : q.isLoading ? <Loading /> : (
+          <DataGrid key={cap} gon columnsRef={nb.cot} storageKey={cap === 'nhom' ? 'acc37-nhom' : 'acc37-loai'} exportName={cap === 'nhom' ? 'nhom-tai-san' : 'loai-tai-san'} groupable exportRef={nb.xuat} rows={rows} rowKey={(r) => r.code}
+            onRowDoubleClick={(r) => canWrite && tt.sua && setEditing(r)} rowClassName={(r) => (r.isActive ? '' : 'muted')} footerLabel={false}
             columns={[
+              ch.cot,
               { key: 'code', header: cap === 'nhom' ? 'Mã nhóm TS' : 'Mã loại TS', type: 'code', width: 150 },
               { key: 'name', header: cap === 'nhom' ? 'Tên nhóm TS' : 'Tên loại TS', width: 280 },
               ...(cap === 'loai' ? [{ key: 'parentName', header: 'Thuộc nhóm', width: 220, value: (r: Category) => (r.parentCode ? `${r.parentCode} · ${tenNhom(r.parentCode)}` : '') }] : []),
@@ -1036,11 +1040,16 @@ export function AssetEventsPage({ kind }: { kind: EventPageKind }) {
   const { can } = useAuth();
   const ttThe = useThaoTac('tai-san.the-tai-san');
   const tt = useThaoTac('tai-san.bien-dong');
-  const [f, setF] = useState({ from: `${new Date().getFullYear()}-01-01`, to: defaultTo() });
+  const { t } = useT();
+  const nb = useNutBang();
+  const [f, setF] = useState({ from: periodFrom(), to: defaultTo() });
   const [adding, setAdding] = useState(false);
   const [posting, setPosting] = useState<AssetEvent | null>(null);
   const q = useQuery({ queryKey: ['asset-events', kind, f], queryFn: () => api.get<AssetEvent[]>('/api/v1/asset-events', { kind, ...f }) });
   const del = useMutation({ mutationFn: (id: string) => api.delete(`/api/v1/asset-events/${id}`), onSuccess: () => { void qc.invalidateQueries({ queryKey: ['asset-events'] }); void qc.invalidateQueries({ queryKey: ['assets'] }); } });
+  const ch = useChonDong(q.data ?? [], (r) => r.id);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const hachToan = kind === 'transfer' && can('documents:write') && ttThe.ghiSo;
   const cols: Column<AssetEvent>[] = [
     { key: 'date', header: 'Ngày', type: 'date' },
     { key: 'docNo', header: 'Số chứng từ', type: 'code' },
@@ -1056,9 +1065,7 @@ export function AssetEventsPage({ kind }: { kind: EventPageKind }) {
       { key: 'toBranchCode', header: 'Đến chi nhánh', type: 'code' },
       {
         key: 'postings', header: 'Hạch toán', noFilter: true, value: (r) => (r.postings ?? []).map((p) => p.docNo).join(', '),
-        render: (r) => r.postings?.length
-          ? <span className="mono">{r.postings.map((p) => p.docNo).join(', ')}</span>
-          : can('documents:write') && ttThe.ghiSo ? <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); setPosting(r); }}>Hạch toán…</button> : null,
+        render: (r) => (r.postings?.length ? <span className="mono">{r.postings.map((p) => p.docNo).join(', ')}</span> : null),
       },
     ] satisfies Column<AssetEvent>[]) : ([
       { key: 'branchCode', header: 'Chi nhánh', type: 'code' },
@@ -1076,21 +1083,22 @@ export function AssetEventsPage({ kind }: { kind: EventPageKind }) {
     <>
       <PageHeader title={meta.title} code={meta.code} subtitle={meta.subtitle} helpKey="tai-san"
 />
-      <FilterLayout
-        filters={
-          <>
-            <DateRange from={f.from} to={f.to} onChange={(from, to) => setF({ from, to })} />
-          </>
-        }
-      >
+      <div>
         <div className="card">
-          <div className="vf-toolbar">{/* [2026-11-25 Nguyễn Văn Thủy] nút tạo mới đứng đầu thanh nút, góc trái (quy ước NutTao) (đóng góp) */}{can('catalog:write') && tt.them && <NutTao onClick={() => setAdding(true)}>Thêm</NutTao>}</div>
+          <ThanhDanhSach huongDan="tai-san"
+            ky={{ from: f.from, to: f.to, onChange: (from, to) => { setF({ from, to }); ch.boChon(); } }}
+            them={can('catalog:write') && tt.them ? { chinh: { key: 'them', label: 'Thêm', onClick: () => setAdding(true) }, luaChon: [] } : undefined}
+            lamMoi={() => void q.refetch()}
+            bang={nb}
+            chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+              {hachToan && <button type="button" className="btn btn-sm" disabled={!mot || Boolean(mot.postings?.length)} title={t('ketoan:hint.select_row')} onClick={() => mot && setPosting(mot)}>Hạch toán…</button>}
+            </> }} />
           {kind === 'revaluation' && <div className="card-body" style={{ paddingTop: 0 }}><GoiY>Không tự ghi sổ cái; bút toán (nếu có) lập bằng phiếu kế toán.<Hoi text="Phần mềm dùng số liệu ở đây để tính khấu hao các tháng sau." /></GoiY></div>}
           {kind === 'transfer' && <div className="card-body" style={{ paddingTop: 0 }}><GoiY>Sang đơn vị hạch toán khác: bấm <b>Hạch toán…</b> để lập phiếu ở cả hai bên.<Hoi text="Cùng đơn vị hạch toán: không ghi sổ, tháng điều chuyển chia số trích theo ngày cho hai nơi. Khác đơn vị: phiếu kế toán bên giao và bên nhận qua phải thu / phải trả nội bộ." /></GoiY></div>}
           <ErrorBox error={q.error ? errorText(q.error) : del.error ? errorText(del.error) : null} />
-          {q.isLoading ? <Loading /> : !q.data?.length ? <Empty text="Chưa có dòng nào trong khoảng ngày này" /> : <DataGrid storageKey={meta.code.toLowerCase()} rows={q.data} rowKey={(r) => r.id} columns={cols} />}
+          {q.isLoading ? <Loading /> : !q.data?.length ? <Empty text="Chưa có dòng nào trong khoảng ngày này" /> : <DataGrid gon columnsRef={nb.cot} exportRef={nb.xuat} exportName={meta.title} storageKey={meta.code.toLowerCase()} rows={q.data} rowKey={(r) => r.id} columns={[ch.cot, ...cols]} />}
         </div>
-      </FilterLayout>
+      </div>
       {adding && <EventDialog kind={kind} onClose={() => setAdding(false)} />}
       {posting && <TransferPostingDialog event={posting} onClose={() => setPosting(null)} />}
     </>

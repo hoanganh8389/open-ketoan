@@ -6,14 +6,17 @@
  */
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { useT } from '@bizcity/web-shell/i18n';
 import { useNavigate } from 'react-router-dom';
 import { ROLE_LABELS, type Role } from '@ketoan/contracts';
 import { api, dungPhienLoi, errorText } from '@/lib/api';
 import { dateTime } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
-import { Empty, ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
+import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
+// [2026-12-15 11:02 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) — ThanhDanhSach thay nút ở dòng tiêu đề: Thêm (Thêm người dùng) · Làm mới · Xuất · In · Cột · Hướng dẫn;
+//   nút Phân quyền trên từng dòng thành việc trên dòng đã tích (Sửa · Phân quyền, chọn đúng một dòng) (đóng góp)
+import { ThanhDanhSach, useChonDong, useNutBang } from '@/components/khung';
 
 interface User { id: string; email: string; fullName: string; role: Role; isActive: boolean; lastLoginAt: string | null }
 type Draft = Partial<User> & { isNew?: boolean; password?: string };
@@ -23,29 +26,40 @@ export function UsersPage() {
   const [editing, setEditing] = useState<Draft | null>(null);
   const navigate = useNavigate();
   const q = useQuery({ queryKey: ['users'], queryFn: () => api.get<User[]>('/api/v1/users') });
+  const { t } = useT();
+  const nb = useNutBang();
+  const rows = q.data ?? [];
+  const ch = useChonDong(rows, (u) => u.id);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
   return (
     <>
-      <PageHeader title="Người dùng" code="HT01" subtitle="Tài khoản đăng nhập và vai trò của từng người" helpKey="nguoi-dung"
-        actions={<button className="btn btn-primary" onClick={() => setEditing({ isNew: true, role: 'accountant' })}><Plus size={16} /> Thêm người dùng</button>} />
+      <PageHeader title="Người dùng" code="HT01" subtitle="Tài khoản đăng nhập và vai trò của từng người" helpKey="nguoi-dung" />
       <div className="card">
+        <ThanhDanhSach huongDan="nguoi-dung" bang={nb} lamMoi={() => void q.refetch()}
+          them={{ chinh: { key: 'them', label: 'Thêm người dùng', onClick: () => setEditing({ isNew: true, role: 'accountant' }) }, luaChon: [] }}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? undefined : t('ketoan:hint.select_row')} onClick={() => mot && setEditing(mot)}>{t('modal.edit')}</button>
+            {/* [2026-11-09 03:45 PM kiennt] PHASE-028 — giai đoạn 4.4: mở HT12 thẻ Người dùng với đúng người này (vai trò bổ sung, theo chi nhánh / kho, Xem như) */}
+            <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Gán vai trò bổ sung (cả đơn vị, chi nhánh, kho), xem quyền thực tế — mở HT12' : t('ketoan:hint.select_row')}
+              onClick={() => mot && navigate(`/app/phan-quyen/vai-tro?tab=nguoi-dung&user=${mot.id}`)}>Phân quyền</button>
+          </> }} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
-        {q.isLoading ? <Loading /> : !q.data?.length ? <Empty /> : (
+        {q.isLoading ? <Loading /> : (
           <DataGrid
+            gon
+            exportRef={nb.xuat}
+            columnsRef={nb.cot}
             storageKey="ht01"
-            rows={q.data}
+            rows={rows}
             rowKey={(u) => u.id}
             onRowClick={(u) => setEditing(u)}
             footerLabel={false}
             columns={[
+              ch.cot,
               { key: 'fullName', header: 'Họ tên' },
               { key: 'email', header: 'Email' },
               { key: 'role', header: 'Vai trò', value: (u) => ROLE_LABELS[u.role] ?? u.role },
               { key: 'lastLoginAt', header: 'Đăng nhập gần nhất', value: (u) => dateTime(u.lastLoginAt), className: 'muted' },
-              // [2026-11-09 03:45 PM kiennt] PHASE-028 — giai đoạn 4.4: mở HT12 thẻ Người dùng với đúng người này (vai trò bổ sung, theo chi nhánh / kho, Xem như)
-              { key: 'phanQuyen', header: 'Phân quyền', value: () => '', render: (u) => (
-                <button type="button" className="btn btn-xs" title="Gán vai trò bổ sung (cả đơn vị, chi nhánh, kho), xem quyền thực tế — mở HT12"
-                  onClick={(e) => { e.stopPropagation(); navigate(`/app/phan-quyen/vai-tro?tab=nguoi-dung&user=${u.id}`); }}>Phân quyền</button>
-              ) },
               { key: 'isActive', header: 'Trạng thái', value: (u) => (u.isActive ? 'Hoạt động' : 'Đã khoá'), render: (u) => (u.isActive ? <span className="badge badge-ok">Hoạt động</span> : <span className="badge badge-gray">Đã khoá</span>) },
             ] satisfies Column<User>[]}
           />

@@ -11,10 +11,10 @@ import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading } from '@/components/ui';
 import { PrintButton } from '@/components/print';
 import { LOG_TEMPLATES } from '../mauIn/baoCaoMua';
-import { P, toJsonl, type LogRow } from '../du-lieu';
+import { P, toJsonl, today, type LogRow } from '../du-lieu';
 import '../mua-hang.css';
 // [2026-12-15 02:15 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: thanh ThanhDanhSach (Kỳ | Tải file nhật ký · Làm mới · Bộ lọc sự kiện), giữ bảng nhật ký có dòng mở rộng (ngoại lệ đã ghi) (đóng góp)
-import { ThanhDanhSach, useBoLoc } from '@/components/khung';
+import { ThanhDanhSach, useBoLoc, useChonDong } from '@/components/khung';
 import { BangO, DongO } from '@/components/khung';
 
 const EVENT: Record<string, [string, string]> = {
@@ -63,8 +63,9 @@ function brief(r: LogRow): string {
 }
 export function NhatKyMuaPage() {
   // Lọc theo khoảng ngày (máy chủ lọc theo giờ Việt Nam); để trống = toàn bộ.
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  // [2026-12-15 10:22 AM Võ Hoàng] PHASE-047 — S047-38: §3g — kỳ mặc định tháng hiện tại (trước: trống = toàn bộ) (đóng góp)
+  const [from, setFrom] = useState(`${today().slice(0, 7)}-01`);
+  const [to, setTo] = useState(today());
   const q = useQuery({ queryKey: ['mua-hang', 'log', from, to], queryFn: () => api.get<LogRow[]>(`${P}/logs`, { from: from || undefined, to: to || undefined }) });
   const [event, setEvent] = useState('');
   const bl = useBoLoc({ event }, (v) => setEvent(v.event), { event: '' });
@@ -75,30 +76,32 @@ export function NhatKyMuaPage() {
     const a = document.createElement('a'); a.href = url; a.download = `mua-hang-${from || to ? `${from || 'dau'}_${to || 'nay'}` : new Date().toISOString().slice(0, 7)}.jsonl`; a.click(); URL.revokeObjectURL(url);
   };
   const events = [...new Set((q.data ?? []).map((r) => r.event))];
+  const ch = useChonDong(rows, (r) => r.id);
   return (
     <>
       <PageHeader title="Nhật ký mua hàng" code="MH10" helpKey="mua-hang-nhat-ky"
-        actions={<PrintButton screen="MH10" templates={LOG_TEMPLATES} disabled={!q.data}
-          getDocs={() => [{ from, to, eventLabel: event ? EVENT[event]?.[0] ?? event : '', rows: rows.map((r) => ({ ts: r.ts, eventLabel: EVENT[r.event]?.[0] ?? r.event, docNo: r.docNo, user: r.user, text: brief(r) })) }]} />}
         subtitle="Ai làm gì, lúc nào: cảnh báo, chính sách đã áp, duyệt ngoại lệ, chuyển hạn mức, tính thưởng — tra lại được" />
       <div className="card">
+        {/* [2026-12-15 10:22 AM Võ Hoàng] PHASE-047 — S047-38: §3g — Tải file nhật ký vào mũi tên Thêm; In theo mẫu (trước ở đầu trang, bị ẩn cùng dòng tiêu đề) lên thanh "Đã chọn" cho các dòng đã tích; dòng đếm xuống dưới bảng (đóng góp) */}
         <ThanhDanhSach huongDan="mua-hang-nhat-ky" lamMoi={() => void q.refetch()} inDs={false}
           ky={{ from, to, onChange: (a, b) => { setFrom(a); setTo(b); } }}
-          trai={<span className="muted" style={{ fontSize: 12 }}>{rows.length} dòng · bấm một dòng để xem chi tiết</span>}
-          nutRieng={<button className="btn btn-sm" onClick={download} title="Tải toàn bộ nhật ký đang lọc thành một file (mỗi dòng một sự kiện)">Tải file nhật ký</button>}
+          them={{ luaChon: [{ key: 'tai', label: 'Tải file nhật ký', onClick: download }] }}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <PrintButton small screen="MH10" templates={LOG_TEMPLATES}
+            getDocs={() => [{ from, to, eventLabel: event ? EVENT[event]?.[0] ?? event : '', rows: ch.daChon.map((r) => ({ ts: r.ts, eventLabel: EVENT[r.event]?.[0] ?? r.event, docNo: r.docNo, user: r.user, text: brief(r) })) }]} /> }}
           boLoc={bl.boLoc(<select className="select input" style={{ width: 220 }} value={bl.nhap.event} onChange={(e) => bl.dat('event', e.target.value)}><option value="">Mọi sự kiện</option>{events.map((e) => <option key={e} value={e}>{EVENT[e]?.[0] ?? e}</option>)}</select>)} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
           /* vf-ngoai-le: nhật ký có dòng mở rộng xem chi tiết tại chỗ — bảng chung chưa có dòng mở rộng — [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */
-          <div className="table-wrap"><table className="grid"><thead><tr><th style={{ width: 150 }}>Thời điểm</th><th style={{ width: 150 }}>Sự kiện</th><th style={{ width: 110 }}>Chứng từ</th><th style={{ width: 120 }}>Người</th><th>Nội dung</th></tr></thead><tbody>
+          <div className="table-wrap"><table className="grid"><thead><tr><th style={{ width: 34 }}>{ch.cot.header}</th><th style={{ width: 150 }}>Thời điểm</th><th style={{ width: 150 }}>Sự kiện</th><th style={{ width: 110 }}>Chứng từ</th><th style={{ width: 120 }}>Người</th><th>Nội dung</th></tr></thead><tbody>
             {rows.map((r) => (<Fragment key={r.id}>
               <tr onClick={() => setOpen(open === r.id ? null : r.id)} style={{ cursor: 'pointer' }}>
-                <td>{new Date(r.ts).toLocaleString('vi-VN')}</td><td><span className={`badge ${EVENT[r.event]?.[1] ?? 'badge-gray'}`}>{EVENT[r.event]?.[0] ?? r.event}</span></td>
+                <td>{ch.cot.render?.(r)}</td><td>{new Date(r.ts).toLocaleString('vi-VN')}</td><td><span className={`badge ${EVENT[r.event]?.[1] ?? 'badge-gray'}`}>{EVENT[r.event]?.[0] ?? r.event}</span></td>
                 <td className="mono">{r.docNo}</td><td>{r.user}</td><td style={{ fontSize: 12.5 }}>{brief(r)}</td>
               </tr>
-              {open === r.id && <tr><td colSpan={5}><Detail r={r} /></td></tr>}
+              {open === r.id && <tr><td colSpan={6}><Detail r={r} /></td></tr>}
             </Fragment>))}
-          </tbody></table></div>
+          </tbody></table>
+          <div className="muted" style={{ fontSize: 12, padding: '4px 8px' }}>{rows.length} dòng · bấm một dòng để xem chi tiết</div></div>
         )}
       </div>
     </>

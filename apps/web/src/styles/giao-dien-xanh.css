@@ -377,6 +377,16 @@ tr.nx-loi td { background: #fff5f5; }
 .rp-boghim { align-self: flex-end; display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; border: 0; background: none; color: var(--ink-500); font-size: 11px; cursor: pointer; }
 .rp-boghim:hover { color: var(--brand-700); }
 @media print { .rp-bar, .rp-keo-panel, .rp-keo-mask { display: none !important; } }
+/* [2026-12-15 10:23 AM Võ Hoàng] PHASE-047 — S047-39: thanh trên của báo cáo theo khuôn MH11 (ct-toolbar) — tiêu đề trang ẩn như danh sách;
+   đầu trang có nút riêng của màn (vd Xuất Excel của BCTC) thì giữ đầu trang, chỉ bỏ nút trùng (Hướng dẫn mở qua thanh trên) (đóng góp) */
+.rp-ct { margin-bottom: 8px; }
+.rp-ct .rp-tt { flex: 1 1 auto; }
+@media screen {
+  :is(.ws-panel, .page):has(.rp-ct) .page-header:not(:has(.page-actions > :not(.nut-nap-man, .nut-in-man, .btn-help))) { display: contents; }
+  :is(.ws-panel, .page):has(.rp-ct) .page-header:not(:has(.page-actions > :not(.nut-nap-man, .nut-in-man, .btn-help))) > :not(.drawer-mask, .drawer) { display: none; }
+  :is(.ws-panel, .page):has(.rp-ct) .page-header .btn-help { display: none; }
+}
+@media print { .rp-ct { display: none !important; } }
 
 /* Bảng bấm dòng để mở chứng từ: ô số chứng từ hiện như liên kết (biết là bấm được). */
 tr.dgrid-row.clickable td:is([data-col="docNo"], [data-col="entryNo"], [data-col="soPhieu"]) { color: var(--brand-700); cursor: pointer; }

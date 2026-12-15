@@ -14,7 +14,9 @@ import { Empty, ErrorBox, Loading, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { PartnerPicker } from '@/components/pickers';
 import { DocumentDetail } from '../../../features/documents/DocumentDetail';
-import { BangNho } from '@/components/khung';
+// [2026-12-15 11:17 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) cho CN06 — ThanhDanhSach: Làm mới · Xuất · In · Bộ lọc (Loại, Trạng thái, Đối tượng, Tìm) · Cột · Hướng dẫn;
+//   Đóng / Mở lại thành việc trên dòng đã tích (useChonDong) (đóng góp)
+import { BangNho, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 
 export interface ReferenceDoc {
   id: string; kind: string; kindLabel: string; docKey: string; docNo: string; docDate: string; partnerCode: string; partnerName: string; branchCode: string;
@@ -34,26 +36,39 @@ export function ReferenceDocsPage() {
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch, page: patch.page ?? 1 }));
   const q = useReferenceDocs({ ...Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '')), pageSize: ALL_ROWS });
   const mark = useMutation({ mutationFn: (a: { id: string; status: string }) => api.patch(`/api/v1/reference-documents/${a.id}`, { status: a.status }), onSuccess: () => void qc.invalidateQueries({ queryKey: ['reference-documents'] }) });
+  const nb = useNutBang();
+  const rows = q.data?.data ?? [];
+  const ch = useChonDong(rows, (r) => r.id);
+  const bl = useBoLoc({ kind: f.kind, status: f.status, partnerCode: f.partnerCode, search: f.search }, (v) => set(v), { kind: '', status: 'open', partnerCode: '', search: '' });
+  const dong = ch.daChon.filter((r) => r.status === 'open');
+  const moLai = ch.daChon.filter((r) => r.status !== 'open');
+  const danhDau = (ds: ReferenceDoc[], status: string) => { for (const r of ds) mark.mutate({ id: r.id, status }); ch.boChon(); };
   return (
     <>
       <PageHeader title="Chứng từ nguồn" code="CN06" subtitle="Đơn đặt hàng, báo giá, phiếu nhập / xuất nhận từ hệ thống mua hàng, bán hàng; dùng để lập phiếu công nợ, không ghi sổ" helpKey="phieu-cong-no" />
       <div className="card">
-        <div className="filters">
-          <div className="field">
-            <label>Loại</label>
-            <select className="select input" value={f.kind} onChange={(e) => set({ kind: e.target.value })}><option value="">Tất cả</option>{Object.entries(REFERENCE_DOC_KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-          </div>
-          <div className="field">
-            <label>Trạng thái</label>
-            <select className="select input" value={f.status} onChange={(e) => set({ status: e.target.value })}><option value="open">Chưa dùng</option><option value="used">Đã lập phiếu</option><option value="closed">Đã đóng</option><option value="all">Tất cả</option></select>
-          </div>
-          <div className="field"><label>Đối tượng</label><PartnerPicker value={f.partnerCode} onChange={(partnerCode) => set({ partnerCode })} placeholder="Tất cả" /></div>
-          <div className="field"><label>Tìm số chứng từ, nội dung</label><input className="input w-lg" value={f.search} onChange={(e) => set({ search: e.target.value })} /></div>
-        </div>
+        <ThanhDanhSach huongDan="phieu-cong-no" bang={nb} lamMoi={() => void q.refetch()}
+          boLoc={bl.boLoc(<>
+            <div className="field">
+              <label>Loại</label>
+              <select className="select input" value={bl.nhap.kind} onChange={(e) => bl.dat('kind', e.target.value)}><option value="">Tất cả</option>{Object.entries(REFERENCE_DOC_KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+            </div>
+            <div className="field">
+              <label>Trạng thái</label>
+              <select className="select input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value)}><option value="open">Chưa dùng</option><option value="used">Đã lập phiếu</option><option value="closed">Đã đóng</option><option value="all">Tất cả</option></select>
+            </div>
+            <div className="field"><label>Đối tượng</label><PartnerPicker value={bl.nhap.partnerCode} onChange={(partnerCode) => bl.dat('partnerCode', partnerCode)} placeholder="Tất cả" /></div>
+            <div className="field"><label>Tìm số chứng từ, nội dung</label><input className="input w-lg" value={bl.nhap.search} onChange={(e) => bl.dat('search', e.target.value)} /></div>
+          </>)}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: can('documents:write') && <>
+            {dong.length > 0 && <button type="button" className="btn btn-sm" onClick={() => danhDau(dong, 'closed')}>Đóng</button>}
+            {moLai.length > 0 && <button type="button" className="btn btn-sm" onClick={() => danhDau(moLai, 'open')}>Mở lại</button>}
+          </> }} />
         <ErrorBox error={q.error ? errorText(q.error) : mark.error ? errorText(mark.error) : null} />
         {q.isLoading ? <Loading /> : !q.data?.data.length ? <Empty text="Chưa có chứng từ nguồn. Hệ thống mua hàng, bán hàng gửi sang qua API (PUT /api/v1/reference-documents)." /> : (
-          <DataGrid storageKey="cn06" rows={q.data.data} rowKey={(r) => r.id} footerLabel={false} 
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="cn06" rows={rows} rowKey={(r) => r.id} footerLabel={false}
             columns={[
+              ch.cot,
               { key: 'docDate', header: 'Ngày chứng từ', type: 'date' },
               { key: 'kindLabel', header: 'Loại' },
               { key: 'docNo', header: 'Số chứng từ', type: 'code' },
@@ -66,7 +81,6 @@ export function ReferenceDocsPage() {
               { key: 'usedDocNo', header: 'Phiếu đã lập', type: 'code', render: (r) => (r.usedDocumentId ? <button className="btn btn-sm" onClick={() => setDocId(r.usedDocumentId)}>{r.usedDocNo}</button> : '') },
               { key: 'branchCode', header: 'Chi nhánh', type: 'code', hidden: true },
               { key: 'sourceSystem', header: 'Hệ thống gửi', hidden: true },
-              { key: 'action', header: '', noFilter: true, noSort: true, render: (r) => can('documents:write') && (r.status === 'open' ? <button className="btn btn-sm" onClick={() => mark.mutate({ id: r.id, status: 'closed' })}>Đóng</button> : <button className="btn btn-sm" onClick={() => mark.mutate({ id: r.id, status: 'open' })}>Mở lại</button>) },
             ] satisfies Column<ReferenceDoc>[]} />
         )}
       </div>

@@ -1,6 +1,6 @@
 /** Dùng chung cho các màn quản trị bán lẻ (NT-BH-008): bảng tham số kỳ / chi nhánh, gọi API module, nhãn trạng thái. */
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { BranchCheckList, BranchTreeCheck, FilterLayout, PeriodField, useApi, useBoLoc, useQuery } from '@ketoan/ui-kit';
+import { BranchCheckList, FilterLayout, PeriodField, useApi, useBoLoc, useQuery } from '@ketoan/ui-kit';
 import { nhanMucChon, type MucChon } from './screens/khuyen-mai/muc-chon';
 
 export const M = '/api/v1/m/pos';
@@ -52,46 +52,27 @@ export function RangeLayout({ r, id, children, more, ghim, side, tenCot }: { r: 
   const kyCn = (
     <>
       <PeriodField from={r.draft.from} to={r.draft.to} onChange={(from, to) => r.setDraft({ ...r.draft, from, to })} />
-      {ghim ? (
-        <ChiNhanhGon value={r.draft.branches} onChange={(branches) => r.setDraft({ ...r.draft, branches })} />
-      ) : <BranchCheckList value={r.draft.branches} onChange={(branches) => r.setDraft({ ...r.draft, branches })} />}
+      <BranchCheckList value={r.draft.branches} onChange={(branches) => r.setDraft({ ...r.draft, branches })} />
     </>
   );
   return (
     <FilterLayout
       // NT-BH-099 B8 (8, 9): Kỳ + Chi nhánh là ô lọc đầu cột trái (khung chung đặt Tìm kiếm · In · Bộ lọc khác ngay dưới, bỏ thanh lọc ngang)
+      // [2026-12-15 10:23 AM Võ Hoàng] PHASE-047 — S047-39: báo cáo theo khuôn MH11 — Kỳ + Chi nhánh luôn ở bảng lọc (thanh trên hiện chip), cột trái chỉ còn ô chọn + số tổng (đóng góp)
       cotTrai={ghim ? <>{dau}{side}</> : undefined}
-      locTrai={ghim ? kyCn : undefined}
       {...(ghim ? { tenCotTrai: tenCot ?? 'Chọn xem' } : {})}
       onSearch={r.apply}
       boThamSo={{ value: r.draft, onApply: ((v: Range) => r.setDraft({ ...r.draft, ...v })) as never, id }}
       filters={(
         <>
           {!ghim && dau}
-          {!ghim && kyCn}
+          {kyCn}
           {more}
         </>
       )}
     >
       {children}
     </FilterLayout>
-  );
-}
-
-/** Chi nhánh ở cột trái (NT-BH-099 B8): một dòng "Chi nhánh: Tất cả / n chi nhánh", bấm mở danh sách tích chọn (luôn dựng, chỉ ẩn). */
-function ChiNhanhGon({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const [mo, setMo] = useState(false);
-  const n = value && value !== '-' ? value.split(',').filter(Boolean).length : 0;
-  const tomTat = value === '-' ? 'chưa chọn' : n ? `${n} chi nhánh` : 'Tất cả';
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <button type="button" className="btn btn-sm" aria-expanded={mo} onClick={() => setMo((x) => !x)} title={n ? value : 'Bấm để chọn chi nhánh'}
-        style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
-        <span>Chi nhánh: <b>{tomTat}</b></span><span>{mo ? '▴' : '▾'}</span>
-      </button>
-      {/* NT-BH-099 B8 (12): cây theo sơ đồ tổ chức, chỉ chi nhánh trong phạm vi người dùng */}
-      <div style={mo ? undefined : { display: 'none' }}><BranchTreeCheck value={value} onChange={onChange} /></div>
-    </div>
   );
 }
 

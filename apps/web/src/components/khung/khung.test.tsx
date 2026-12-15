@@ -242,17 +242,18 @@ describe('S047-37 — một khuôn MH11 (§3g)', () => {
     expect(h0).not.toContain('VIỆC-DÒNG');
   });
 
-  it('không còn khuôn cũ (CatalogToolbar, nutRieng, nutChinh) ở màn Bán, Kho, Danh mục', async () => {
+  // [2026-12-15 10:22 AM Võ Hoàng] PHASE-047 — S047-38: quét thêm phân hệ Mua hàng (phan-he/mua-hang) (đóng góp)
+  // [2026-12-15 11:01 AM Võ Hoàng] PHASE-047 — S047-40: quét toàn bộ apps/web/src và mọi modules/*/web — đồng bộ 100%, không vùng ngoại lệ (đóng góp)
+  it('không còn khuôn cũ (CatalogToolbar, nutRieng, nutChinh) ở bất kỳ màn nào', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
     const { fileURLToPath } = await import('node:url');
     const goc = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../..');
-    const thuMuc = ['apps/web/src/phan-he/ban-hang', 'apps/web/src/phan-he/kho', 'apps/web/src/features/catalog', 'apps/web/src/components/phieu-hang',
-      'modules/pos/web', 'modules/phieu-ban/web', 'modules/voucher/web', 'modules/loyalty/web', 'modules/xuat-dieu-chinh/web'];
+    const thuMuc = ['apps/web/src', ...fs.readdirSync(path.join(goc, 'modules')).map((m) => `modules/${m}/web`)];
     const tep: string[] = [];
     const duyet = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) duyet(p); else if (/\.tsx$/.test(e.name) && !/\.test\.tsx$/.test(e.name)) tep.push(p); } };
     for (const d of thuMuc) { const p = path.join(goc, d); if (fs.existsSync(p)) duyet(p); }
-    expect(tep.length).toBeGreaterThan(20);
+    expect(tep.length).toBeGreaterThan(200);
     const sai = tep.flatMap((p) => { const s = fs.readFileSync(p, 'utf8'); return [/<CatalogToolbar\b/, /\bnutRieng=/, /\bnutChinh=/].filter((re) => re.test(s)).map((re) => `${path.relative(goc, p)} ${re.source}`); });
     expect(sai).toEqual([]);
   });

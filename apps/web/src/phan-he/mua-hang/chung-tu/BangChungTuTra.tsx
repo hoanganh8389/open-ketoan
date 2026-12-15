@@ -97,7 +97,7 @@ export function BangChungTuTra({ v, docs, hienTk, readOnly, onBo, onMo }: {
           {!daGhi && traThem > 0.5 && (
             <tr><td colSpan={7} className="muted">{rows.length ? 'Phần còn lại — trừ vào nợ khác của NCC theo hạn sớm trước' : 'Chưa chọn chứng từ — trừ vào nợ của NCC theo hạn sớm trước'}</td>
               <td className="num"><b>{vnd(traThem)}</b></td>{coCk && <td />}{hienTk && <td className="mono">{ACC.payable}</td>}{hienTk && <td className="mono">{tkTien(v)}</td>}
-              <td className={rows.length ? 'mh-bad' : 'muted'}>{rows.length ? 'Số trả lớn hơn số còn nợ — sẽ bị chặn khi ghi sổ' : ''}</td>{!readOnly && <td />}</tr>
+              <td className={rows.length ? 'mh-bad' : 'muted'}>{rows.length ? 'Số trả lớn hơn số còn nợ — phần dư thành trả trước cho NCC' : ''}</td>{!readOnly && <td />}</tr>
           )}
           {!rows.length && !(daGhi && q.isLoading) && !(traThem > 0.5) && <tr><td colSpan={cot}><KhongDuLieu chu="Chưa chọn chứng từ mua để trả — chọn ở ô Trả cho phiếu nhập" /></td></tr>}
         </tbody>

@@ -4,64 +4,71 @@
  * [2026-11-17 kiennt] bỏ Tỉ lệ chiết khấu khỏi lưới và form và Ghi chú / Mô tả khỏi lưới và form (giá trị cũ giữ nguyên khi ghi); "Tài khoản tiền" → "Tài khoản hạch toán" (đóng góp)
  */
 import { useMaTrung } from '@/lib/maTrung';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useT } from '@bizcity/web-shell/i18n';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { CatalogToolbar } from '@/components/CatalogToolbar';
+// [2026-12-15 11:03 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) — ThanhDanhSach + cột tích chọn thay CatalogToolbar; Sửa / Nhân bản / Xoá là việc trên dòng đã tích, Thùng rác vào Bộ lọc (đóng góp)
+import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+import { OXemThungRac, useThungRacDanhSach } from '../catalog/thungRacDanhSach';
 import { nhapLoai } from '@/lib/nhapExcel';
-import { NutNhapExcel } from '@/components/NhapExcelWizard';
+import { NhapExcelWizard } from '@/components/NhapExcelWizard';
 import { AccountPicker, ListPicker, PartnerPicker } from '@/components/pickers';
 import { useBankAccounts } from '../catalog/BankAccountsPage';
 
 interface Method { code: string; name: string; accountCode: string; bankAccountCode: string | null; isReceivable: boolean; isActive: boolean; note: string; sortOrder: number | null; discountRate: number | null; partnerCode: string | null }
 
 export function PaymentMethodsPage() {
+  const { t } = useT();
   const { can } = useAuth();
-  const qc = useQueryClient();
   const canWrite = can('settings:write');
   const [editing, setEditing] = useState<(Partial<Method> & { isNew?: boolean }) | null>(null);
-  const [sel, setSel] = useState<Method | null>(null);
-  const exportRef = useRef<(() => void) | null>(null);
+  const [nhapExcel, setNhapExcel] = useState(false);
+  const nb = useNutBang();
   const q = useQuery({ queryKey: ['payment-methods'], queryFn: () => api.get<Method[]>('/api/v1/posting/payment-methods') });
-  const del = useMutation({ mutationFn: (code: string) => api.delete(`/api/v1/posting/payment-methods/${encodeURIComponent(code)}`), onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['payment-methods'] }); } });
+  const rows = q.data ?? [];
+  const ch = useChonDong(rows, (m) => m.code);
+  const tr = useThungRacDanhSach('payment-methods', 'Hình thức thanh toán');
+  const bl = useBoLoc({ xem: tr.xem }, (v) => { tr.setXem(v.xem); ch.boChon(); }, { xem: 'dung' as const });
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
   return (
     <>
       <PageHeader title="Hình thức thanh toán" code="DM05" subtitle="Mỗi hình thức ứng với một tài khoản hạch toán (tiền mặt, tài khoản ngân hàng…)" helpKey="hinh-thuc-thanh-toan" />
       <div className="card">
-        <CatalogToolbar
-          trash={{ catalog: 'payment-methods', title: 'Hình thức thanh toán', sel: sel ? { key: sel.code, label: sel.name } : null }}
-          phai
-          canWrite={canWrite}
-          hasSelection={Boolean(sel)}
-          busy={del.isPending}
-          onAdd={() => setEditing({ isNew: true, isActive: true })}
-          // [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp)
-          onCopy={() => sel && setEditing({ ...sel, code: '', isNew: true, isActive: true })}
-          onEdit={() => sel && setEditing(sel)}
-          onDelete={() => { if (sel && window.confirm(`Bạn có chắc chắn muốn xoá hình thức ${sel.code} - ${sel.name}?`)) del.mutate(sel.code); }}
-          onRefresh={() => q.refetch()}
-          onExport={() => exportRef.current?.()}
+        <ThanhDanhSach huongDan="hinh-thuc-thanh-toan"
+          them={canWrite ? { chinh: { key: 'them', label: 'Hình thức thanh toán', onClick: () => setEditing({ isNew: true, isActive: true }) }, luaChon: [] } : undefined}
+          lamMoi={() => { void q.refetch(); void tr.refetch(); }}
           // [2026-11-18 10:40 AM kiennt] NT-DM-005 — nút Nhập Excel (khứ hồi với tệp Xuất) (đóng góp)
-          extra={canWrite && <NutNhapExcel loai={nhapLoai('hinh-thuc-thanh-toan')!} />}
-        />
-        <ErrorBox error={q.error ? errorText(q.error) : del.error ? errorText(del.error) : null} />
-        {q.isLoading ? <Loading /> : (
+          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          bang={nb}
+          boLoc={bl.boLoc(<OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />)}
+          chon={tr.dangXoa ? tr.chon : { so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={t('ketoan:hint.select_row')} onClick={() => mot && setEditing(mot)}>{t('modal.edit')}</button>}
+            {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={t('ketoan:hint.select_row')}
+              onClick={() => mot && setEditing({ ...mot, code: '', isNew: true, isActive: true })}>{t('ketoan:action.duplicate')}</button>}
+            {tr.nutXoa(ch.daChon.map((m) => ({ key: m.code, label: m.name })), ch.so === rows.length, ch.boChon)}
+          </> }} />
+        <ErrorBox error={q.error ? errorText(q.error) : null} />
+        {tr.dangXoa ? tr.luoi(nb) : q.isLoading ? <Loading /> : (
           <DataGrid
+            gon
+            columnsRef={nb.cot}
             storageKey="dm05-v2"
             exportName="hinh-thuc-thanh-toan"
             groupable
-            exportRef={exportRef}
-            rows={q.data ?? []}
+            exportRef={nb.xuat}
+            rows={rows}
             rowKey={(m) => m.code}
-            onSelect={setSel}
             onRowDoubleClick={(m) => canWrite && setEditing(m)}
             rowClassName={(m) => (m.isActive ? '' : 'muted')}
             footerLabel={false}
             columns={[
+              ch.cot,
               { key: 'code', header: 'Mã', type: 'code', width: 110 },
               { key: 'name', header: 'Tên', width: 240 },
               { key: 'viaBank', header: 'HTTT qua ngân hàng', type: 'check', width: 130, value: (m) => Boolean(m.bankAccountCode) || m.accountCode.startsWith('112') },
@@ -76,6 +83,7 @@ export function PaymentMethodsPage() {
         )}
       </div>
       {editing && <MethodForm value={editing} onClose={() => setEditing(null)} />}
+      {nhapExcel && <NhapExcelWizard loai={nhapLoai('hinh-thuc-thanh-toan')!} onClose={() => setNhapExcel(false)} />}
     </>
   );
 }

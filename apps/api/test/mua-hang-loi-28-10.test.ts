@@ -87,13 +87,13 @@ describe('Đợt test 28/10', () => {
     for (const r of op) { expect(r.bucket).toBe(0); expect(r.dueDate).toBe(''); }
   });
 
-  // [2026-12-14 09:30 PM Nguyễn Văn Thủy] UXMH — đổi từ cảnh báo sang CHẶN: hai phiếu nháp cùng trả một phiếu nhập, ghi sổ phiếu trước thì phiếu sau bị chặn (đóng góp)
-  it('KB-05 — trả tiền theo phiếu nhập đã trả hết: chặn ghi sổ, nêu phiếu đã trả; trả vượt số còn nợ cũng chặn; chi tiết phiếu trả và sổ chứng từ', async () => {
+  // [2026-12-15 02:00 AM Nguyễn Văn Thủy] TIEN — trả vượt / trả trùng KHÔNG chặn: chỉ cảnh báo, phần dư thành trả trước cho NCC (công nợ âm) (đóng góp)
+  it('KB-05 — trả tiền theo phiếu nhập đã trả hết: cảnh báo không chặn, nêu phiếu đã trả; trả vượt số còn nợ cũng chỉ cảnh báo; chi tiết phiếu trả và sổ chứng từ', async () => {
     await call(t, 'PUT', '/api/v1/partners/NCC-KB05', { name: 'NCC trả hết', kind: 'supplier' });
     const r = await approve((await save({ kind: 'receipt', outsideOrder: NGOAI_DON, docDate: '2026-10-05', branchCode: 'CN-NA', partnerCode: 'NCC-KB05', priceIncludesVat: false, lines: [{ lineKey: 'a', ...AG, qty: 1, price: 100000, lotNo: 'L', expDate: '2028-01-01' }] })).id);
     const pay = (amount: number) => ({ kind: 'payment', docDate: '2026-10-06', branchCode: 'CN-NA', partnerCode: 'NCC-KB05', amount, refIds: [r.id], lines: [] });
     expect((await analyze(pay(108000))).some((c) => c.code === 'paid_already')).toBe(false);
-    expect((await analyze(pay(200000))).find((c) => c.code === 'pay_over')?.blocking).toBe(true);
+    expect((await analyze(pay(200000))).find((c) => c.code === 'pay_over')?.blocking).toBe(false);
     // Hai phiếu nháp cùng trả phiếu nhập: nháp đã thấy được trong sổ chứng từ (phiếu nhập là cha)
     const p1 = await save(pay(108000));
     const p2 = await save(pay(108000));
@@ -102,8 +102,7 @@ describe('Đợt test 28/10', () => {
     expect(ct.rows[0]!.phieuKhac.map((x) => x.docNo)).toEqual([p1.docNo]);
     await approve(p1.id);
     const lai = await call(t, 'POST', `/api/v1/purchase/documents/${p2.id}/approve`);
-    expect(lai.status).toBe(409);
-    expect(JSON.stringify(lai.body)).toContain(`đã trả bởi ${p1.docNo}`);
+    expect(lai.status).toBe(200);
     const ct1 = (await call(t, 'GET', `/api/v1/purchase/tra-tien/${p1.id}`)).body.data as { rows: { conNo: number; traLanNay: number }[] };
     expect(ct1.rows[0]).toMatchObject({ conNo: 0, traLanNay: 108000 });
   });

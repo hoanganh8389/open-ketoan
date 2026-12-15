@@ -17,13 +17,15 @@ import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { CatalogToolbar } from '@/components/CatalogToolbar';
 import { nhapLoai } from '@/lib/nhapExcel';
-import { NutNhapExcel } from '@/components/NhapExcelWizard';
+import { NhapExcelWizard } from '@/components/NhapExcelWizard';
 import { ErrorBox, Field, Loading, Modal, openNextInEdit, useViewAgain } from '@/components/ui';
 import { AccountPicker, ItemPicker } from '@/components/pickers';
 import { useBranches } from '@/components/filters';
-import { BangNho } from '@/components/khung';
+// [2026-12-15 11:16 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) — ThanhDanhSach thay CatalogToolbar ở cả hai chế độ; Gọn / Chi tiết thành hàng thẻ TheDanhSach;
+//   chế độ Gọn: các nút "+ Lý do / Mục đích" vào Thêm ▾, ô Tìm và Mở mọi nhóm vào Bộ lọc, nút Sửa trên dòng thành việc trên dòng đã tích (đóng góp)
+import { BangNho, TheDanhSach, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 type Source = 'rule' | 'payment' | 'warehouse' | 'tax' | 'purpose' | 'reason';
 interface SLine { side: 'debit' | 'credit'; role: string; amount: string; source: Source; key?: string; reason?: string; when?: string }
@@ -102,10 +104,7 @@ export function QuyTacHachToanPage() {
   const [chiTiet, setChiTiet] = useState(() => { if (moThang) return true; try { return localStorage.getItem('acc41-xem') === 'chi-tiet'; } catch { return false; } });
   const doiXem = (v: boolean) => { setChiTiet(v); try { localStorage.setItem('acc41-xem', v ? 'chi-tiet' : 'gon'); } catch { /* bỏ qua */ } };
   const nutXem = (
-    <span className="row" style={{ gap: 0 }}>
-      <button className={`btn btn-sm${chiTiet ? '' : ' btn-primary'}`} onClick={() => doiXem(false)} title="Mỗi dòng một loại: TK Nợ, TK Có">Gọn</button>
-      <button className={`btn btn-sm${chiTiet ? ' btn-primary' : ''}`} onClick={() => doiXem(true)} title="Khung Nợ / Có từng nghiệp vụ, tài khoản lấy từ đâu, xem thử bút toán">Chi tiết</button>
-    </span>
+    <TheDanhSach ds={[['gon', 'Gọn'], ['chi-tiet', 'Chi tiết']] as const} chon={chiTiet ? 'chi-tiet' : 'gon'} onChon={(k) => doiXem(k === 'chi-tiet')} />
   );
   if (!chiTiet) return (
     <>
@@ -121,7 +120,7 @@ export function QuyTacHachToanPage() {
   return (
     <>
       <PageHeader title="Tài khoản ngầm định" code="ACC41" subtitle="Mỗi nghiệp vụ ghi Nợ gì, Có gì, tài khoản lấy từ đâu" helpKey="quy-tac-hach-toan" />
-      <div className="card" style={{ marginBottom: 8 }}><CatalogToolbar left={nutXem} canWrite={canWrite} hasSelection={false} onRefresh={() => q.refetch()} /></div>
+      <div className="card" style={{ marginBottom: 8 }}>{nutXem}<ThanhDanhSach huongDan="quy-tac-hach-toan" lamMoi={() => void q.refetch()} /></div>
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {missing.length > 0 && (
         <div className="alert alert-warn" style={{ marginBottom: 8 }} title="Chứng từ dùng tới tài khoản chưa đặt sẽ báo lỗi khi ghi sổ">
@@ -628,7 +627,10 @@ const uniq = (a: string[]) => [...new Set(a.filter(Boolean))];
 const boDau = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
 function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Scheme; canWrite: boolean; nutXem: React.ReactNode; onRefresh: () => unknown; onPurpose: (p: Partial<Purpose> & { isNew?: boolean }) => void }) {
+  const { t } = useT();
   const exportRef = useRef<(() => void) | null>(null);
+  const nb = useNutBang();
+  const [nhapExcel, setNhapExcel] = useState(false);
   const [nhom, setNhom] = useState<NhomId>(() => { try { return (localStorage.getItem('acc41-nhom') as NhomId) || 'mua'; } catch { return 'mua'; } });
   const chonNhom = (n: NhomId) => { setNhom(n); setMo(new Set()); try { localStorage.setItem('acc41-nhom', n); } catch { /* nuot-loi: trình duyệt chặn lưu thì chỉ không nhớ nhóm */ } };
   const [mo, setMo] = useState<Set<string>>(new Set());
@@ -725,9 +727,10 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
     { key: 'co', header: 'TK Có', type: 'code', width: 150 },
     { key: 'tt', header: 'Trạng thái', width: 120, value: (r) => (r.kind === 'nhom' ? '' : TRANG_THAI[r.tt].text),
       render: (r) => (r.kind === 'nhom' ? null : <span className={TRANG_THAI[r.tt].cls} title={TRANG_THAI[r.tt].tip}>{TRANG_THAI[r.tt].text}</span>) },
-    { key: 'sua', header: '', width: 70, render: (r) => (canWrite && r.kind !== 'nhom'
-      ? <button type="button" className="btn btn-xs" title="Sửa" onClick={() => moDong(r, true)}>Sửa</button> : null) },
   ];
+  const ch = useChonDong(useMemo(() => rows.filter((r) => r.kind !== 'nhom'), [rows]), (r) => r.id);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const bl = useBoLoc({ tim, moHet }, (v) => { setTim(v.tim); setMoHet(v.moHet); setMo(new Set()); ch.boChon(); }, { tim: '', moHet: false });
   const [themMd, setThemMd] = useState<GonRow | null>(null);
   /** Thêm lý do ngay ở nhóm đang xem: phạm vi (chiều, nhập kho hay không) tự theo nhóm — người dùng không chọn lại. */
   const themLyDo = (ten: string) => {
@@ -744,7 +747,12 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
       locNo: o.direction === 'increase' ? locKho : (data.purposeRange ?? []).join(';'), locCo: o.direction === 'increase' ? (data.purposeRange ?? []).join(';') : locKho,
       purpose: { code: '', name: '', direction: o.direction, isActive: true, sortOrder: 0, accountCode: null, accountName: null, status: 'missing', isNew: true } as Purpose & { isNew: boolean } });
   };
-  const xuat = () => { setMoHet(true); setTimeout(() => { exportRef.current?.(); setMoHet(false); }, 60); };
+  const xuat = () => { const cu = moHet; setMoHet(true); setTimeout(() => { exportRef.current?.(); setMoHet(cu); }, 60); };
+  // Xuất Excel: mở mọi nhóm trước rồi mới xuất (như nút Xuất cũ); Thiết lập cột nối thẳng với bảng
+  const xuatNut = useRef<(() => void) | null>(null);
+  xuatNut.current = xuat;
+  const bang = { xuat: xuatNut, cot: nb.cot };
+  const luaChonThem = canWrite ? CAY[nhom].filter((g) => THEM_O[g.ten]).map((g) => ({ key: g.ten, label: NHAN_THEM[g.ten] ?? g.ten, onClick: () => themLyDo(g.ten) })) : [];
   return (
     <div className="acc41-gon">
       <div className="card acc41-nhom">
@@ -753,14 +761,20 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
         ))}
       </div>
       <div className="card acc41-md">
-        <CatalogToolbar left={nutXem} canWrite={canWrite} hasSelection={false} onRefresh={onRefresh} onExport={xuat}
-          extra={<>
-            <input className="input" style={{ width: 220 }} value={tim} onChange={(e) => setTim(e.target.value)} placeholder="Tìm chứng từ, tài khoản…" />
-            <button className="btn btn-sm" title={moHet ? 'Thu gọn mọi nhóm' : 'Mở mọi nhóm'} onClick={() => { setMoHet(!moHet); setMo(new Set()); }}>{moHet ? 'Thu gọn' : 'Mở hết'}</button>
-            {canWrite && CAY[nhom].filter((g) => THEM_O[g.ten]).map((g) => <button key={g.ten} className="btn btn-sm" title={`Thêm lý do: ${g.ten}`} onClick={() => themLyDo(g.ten)}>+ {NHAN_THEM[g.ten] ?? g.ten}</button>)}
-            {canWrite && <NutNhapExcel loai={nhapLoai('tai-khoan-ngam-dinh')!} />}
-          </>} />
-        <DataGrid compact storageKey="acc41-gon-v5" exportName="tai-khoan-ngam-dinh" exportRef={exportRef} rows={rows} rowKey={(r) => r.id} columns={cols}
+        {nutXem}
+        <ThanhDanhSach huongDan="quy-tac-hach-toan"
+          them={luaChonThem.length ? { luaChon: luaChonThem } : undefined}
+          lamMoi={() => void onRefresh()}
+          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          bang={bang}
+          boLoc={bl.boLoc(<>
+            <Field label={t('ketoan:action.search')}><input className="input" value={bl.nhap.tim} onChange={(e) => bl.dat('tim', e.target.value)} placeholder="Tìm chứng từ, tài khoản…" /></Field>
+            <label className="checkbox"><input type="checkbox" checked={bl.nhap.moHet} onChange={(e) => bl.dat('moHet', e.target.checked)} /> Mở mọi nhóm</label>
+          </>)}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={t('ketoan:hint.select_row')} onClick={() => mot && moDong(mot, true)}>{t('modal.edit')}</button>}
+          </> }} />
+        <DataGrid compact columnsRef={nb.cot} storageKey="acc41-gon-v5" exportName="tai-khoan-ngam-dinh" exportRef={exportRef} rows={rows} rowKey={(r) => r.id} columns={[ch.cot, ...cols]}
           rowKind={(r) => (r.kind === 'nhom' ? 'group' : 'data')}
           groupLabel={(r) => {
             const dangMo = moHet || Boolean(q) || mo.has(r.title);
@@ -771,6 +785,7 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
       </div>
       {xem && xem.kind === 'asset' && <FormTaiSan row={xem} onClose={() => setXem(null)} />}
       {xem && xem.kind !== 'asset' && <FormNghiepVu row={xem} phanHe={NHOM.find((g) => g.id === nhom)?.label ?? ''} keys={keys} data={data} onClose={() => setXem(null)} />}
+      {nhapExcel && <NhapExcelWizard loai={nhapLoai('tai-khoan-ngam-dinh')!} onClose={() => setNhapExcel(false)} />}
       {themMd && <FormNghiepVu row={themMd} phanHe={NHOM.find((g) => g.id === nhom)?.label ?? ''} keys={keys} data={data} onClose={() => setThemMd(null)} />}
       <style>{`
         .acc41-gon { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 10px; align-items: start; }

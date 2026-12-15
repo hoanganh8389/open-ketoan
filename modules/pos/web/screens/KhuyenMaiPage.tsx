@@ -18,7 +18,7 @@ import { BranchPicker, DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, Th
 import { Badge, ChonMuc, KIEU_NUT_DUNG, M, ngay, useLocThanh, useRange, vnd } from '../lib';
 // [2026-12-07 11:18 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G5: thẻ Khuyến mại / Nháp khung hai cột — lọc chi nhánh + kỳ hiệu lực chạm kỳ (mặc định trống), số tổng theo trạng thái bấm để lọc (đóng góp)
 import { demTrangThai, locChuongTrinh, locKyChiNhanh } from './khuyen-mai/loc-chuong-trinh';
-import { DraftsTab, nhapTheoLoc } from './khuyen-mai/Drafts';
+import { DraftsTab, gopBoLoc, nhapTheoLoc, type ThanhCon } from './khuyen-mai/Drafts';
 import { HanMucForm } from './khuyen-mai/HanMucForm';
 import { HanMucList } from './khuyen-mai/HanMucTab';
 import type { Program } from './khuyen-mai/han-muc';
@@ -305,11 +305,13 @@ export function KhuyenMaiPage() {
       <button type="button" className="btn btn-sm" title="Tính một giỏ hàng như máy bán với các khuyến mại đã chọn; không ghi gì" onClick={() => setTrial(ch.daChon.map((r) => r.key))}>Thử tính</button>
     </>
   );
-  const toolbar = (
-    <ThanhDanhSach huongDan="pos-khuyen-mai" lamMoi={() => void refresh()} {...(laDs ? { bang: nb } : {})} ky={locThanh.ky} chiNhanh={locThanh.chiNhanh}
-      {...(writable ? { them: { chinh: themCt, luaChon: [thuTinhTatCa] } } : {})} boLoc={blSt.boLoc(locTrangThai)}
-      {...(laDs ? { chon: { so: ch.so, boChon: ch.boChon, thaoTac: thaoTacDong } } : {})} />
+  // [2026-12-15 10:24 AM Võ Hoàng] PHASE-047 — S047-38: một ThanhDanhSach cho cả thẻ con (Nháp / chờ duyệt, Hạn mức cũ): thẻ con dựng thanh qua `thanh`
+  //   với bảng / "Đã chọn N" / ô lọc riêng của nó (gộp vào ngăn Bộ lọc) — không còn thẻ con nằm dưới thanh thiếu Xuất / Cột / việc trên dòng (đóng góp)
+  const thanh: ThanhCon = (x) => (
+    <ThanhDanhSach huongDan="pos-khuyen-mai" lamMoi={() => void refresh()} bang={x.bang} ky={locThanh.ky} chiNhanh={locThanh.chiNhanh}
+      {...(writable ? { them: { chinh: themCt, luaChon: [thuTinhTatCa] } } : {})} boLoc={gopBoLoc(blSt.boLoc(locTrangThai), x.boLoc)} chon={x.chon} />
   );
+  const toolbar = laDs ? thanh({ bang: nb, chon: { so: ch.so, boChon: ch.boChon, thaoTac: thaoTacDong } }) : null;
   /** Thẻ đã mở: dựng một lần, thẻ không chọn thì ẩn (giữ trạng thái). */
   const an = (t: TheBh18) => (tab === t ? undefined : { display: 'none' });
   // NT-BH-099 B8: bấm đúp dòng có chương trình ở Tổng quan → thẻ CTKM, mở chi tiết chương trình đó.
@@ -346,13 +348,13 @@ export function KhuyenMaiPage() {
             <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rowsShown} columns={[ch.cot, ...(budgetOn ? [...cols, budgetCol] : cols)]} rowKey={(r) => r.key} storageKey="pos.khuyen-mai" onRowDoubleClick={(r) => setXem(r.key)}
               emptyText={rows.length ? 'Không có khuyến mại theo bộ lọc — đổi kỳ / chi nhánh / trạng thái rồi bấm Tìm kiếm' : 'Chưa có khuyến mại — bấm Thêm'} exportName="khuyen-mai" exportTitle="Khuyến mại" />
           )}
-          {laNhap && <DraftsTab key={st} today={d0} loc={a} fixedStatus={st as DraftStatus} onMsg={setMsg} onEdit={(d) => {
+          {laNhap && <DraftsTab key={st} today={d0} loc={a} fixedStatus={st as DraftStatus} thanh={thanh} onMsg={setMsg} onEdit={(d) => {
             const old = oldFromParams(d.ruleContract, d.params, { key: d.key, reason: d.reason, branchCodes: d.branchCodes, quota: d.quota, today: d0, effectiveFrom: d.effectiveFrom });
             // NT-BH-096 (M3): chỉ PolicyForm; nháp không chuyển được đã ẩn khỏi thẻ — không mở form nào
             if (old) setOldForm({ f: old, editing: d.publishedVersion !== null, draftId: d.id });
             else setMsg(`Nháp ${d.key} không thuộc 8 loại của form — không mở được ở màn`);
           }} />}
-          {st === 'han-muc-cu' && <HanMucList onOpen={(p) => setQuotaForm({ program: p, mode: p.mode })} />}
+          {st === 'han-muc-cu' && <HanMucList thanh={thanh} onOpen={(p) => setQuotaForm({ program: p, mode: p.mode })} />}
       </div>
       </div>}
       {daMo.has('tong-quan') && <div style={an('tong-quan')}><KiemSoatTab today={d0} onMoCtkm={canKm ? moCtkm : undefined} /></div>}

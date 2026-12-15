@@ -7,7 +7,7 @@
  * SL gợi ý làm tròn theo thùng (chọn lại xuống / lên), mang ghi chú mặt hàng NCC, quy cách, số liệu tồn để in đơn.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ShoppingCart } from 'lucide-react';
 import type { PDoc, PLine } from '@bizcity/mua-hang-domain';
@@ -46,7 +46,9 @@ export function DatHangPage() {
   // [2026-11-03 04:30 PM Nguyễn Văn Thủy] NHOM — lọc theo nhóm hàng (tích nhóm cha = cả nhánh con)
   const [nhom, setNhom] = useState('');
   const ln = useLocNhomHang(nhom);
-  const bl = useBoLoc({ nhom }, (v) => setNhom(v.nhom), { nhom: '' });
+  // [2026-12-15 10:22 AM Võ Hoàng] PHASE-047 — S047-38: Hiện · Tìm vào ngăn Bộ lọc cùng Nhóm hàng (đóng góp)
+  const bl = useBoLoc({ nhom, quick, search }, (v) => { setNhom(v.nhom); setQuick(v.quick); setSearch(v.search); }, { nhom: '', quick: 'need' as Quick, search: '' });
+  const navigate = useNavigate();
   const nb = useNutBang();
   const [sel, setSel] = useState<Record<string, boolean>>({});
   const [buy, setBuy] = useState<Record<string, number>>({});
@@ -215,19 +217,20 @@ export function DatHangPage() {
         <ChuaPhanCap branches={h.data?.branches} />
         <ThanhDanhSach huongDan="mua-hang-dat-hang" lamMoi={() => void q.refetch()} bang={nb} inDs={false}
           chiNhanh={{ value: cn.value, onChange: cn.onChange }}
-          trai={<>
-          <label className="tm-parent" title="Lọc nhanh theo SL cần nhập (công thức MH18)"><span>Hiện</span><select className="select input" style={{ width: 200, minWidth: 0, flex: "none" }} value={quick} onChange={(e) => setQuick(e.target.value as Quick)}>
-            <option value="need">Mã cần nhập ({stats.need.toLocaleString('vi-VN')})</option>
-            <option value="over">Mã đang dư ({stats.over.toLocaleString('vi-VN')})</option>
-            <option value="pending">Đang có đơn chưa về ({stats.pending.toLocaleString('vi-VN')})</option>
-            <option value="nopartner">Chưa rõ NCC ({stats.nopartner.toLocaleString('vi-VN')})</option>
-            <option value="">Tất cả mã ({stats.all.toLocaleString('vi-VN')})</option>
-          </select></label>
-          <input className="input" type="search" placeholder="Tìm mã, tên, mã vạch, NCC…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ flex: 1, minWidth: 140 }} />
-          </>}
-          nutChinh={<button className="btn btn-sm btn-primary" disabled={!chosen.length || busy || parent.includes(',')} title={parent.includes(',') ? 'Đang xem gộp nhiều chi nhánh — chọn một chi nhánh để lập đơn đặt (hàng về kho của chi nhánh đó)' : undefined} onClick={() => void makeOrders()}><ShoppingCart size={15} /> Lập đơn đặt ({chosen.length} mã{money ? ` · ${Math.round(money).toLocaleString('vi-VN')}đ` : ''})</button>}
-          nutRieng={<Link className="btn btn-sm" to="/mua-hang/cong-thuc">Công thức (MH18)</Link>}
-          boLoc={bl.boLoc(<ChonNhomHang value={bl.nhap.nhom} onChange={(v) => bl.dat('nhom', v)} />)} />
+          /* [2026-12-15 10:22 AM Võ Hoàng] PHASE-047 — S047-38: §3g — Hiện · Tìm từ `trai` vào Bộ lọc; Công thức (MH18) vào mũi tên Thêm; Lập đơn đặt trên thanh "Đã chọn N" (đóng góp) */
+          them={{ luaChon: [{ key: 'cong-thuc', label: 'Công thức (MH18)', onClick: () => navigate('/mua-hang/cong-thuc') }] }}
+          chon={{ so: Object.values(sel).filter(Boolean).length, boChon: () => setSel({}), thaoTac: <button className="btn btn-sm btn-primary" disabled={!chosen.length || busy || parent.includes(',')} title={parent.includes(',') ? 'Đang xem gộp nhiều chi nhánh — chọn một chi nhánh để lập đơn đặt (hàng về kho của chi nhánh đó)' : undefined} onClick={() => void makeOrders()}><ShoppingCart size={15} /> Lập đơn đặt ({chosen.length} mã{money ? ` · ${Math.round(money).toLocaleString('vi-VN')}đ` : ''})</button> }}
+          boLoc={bl.boLoc(<>
+            <div className="field"><label title="Lọc nhanh theo SL cần nhập (công thức MH18)">Hiện</label><select className="select input" value={bl.nhap.quick} onChange={(e) => bl.dat('quick', e.target.value as Quick)}>
+              <option value="need">Mã cần nhập ({stats.need.toLocaleString('vi-VN')})</option>
+              <option value="over">Mã đang dư ({stats.over.toLocaleString('vi-VN')})</option>
+              <option value="pending">Đang có đơn chưa về ({stats.pending.toLocaleString('vi-VN')})</option>
+              <option value="nopartner">Chưa rõ NCC ({stats.nopartner.toLocaleString('vi-VN')})</option>
+              <option value="">Tất cả mã ({stats.all.toLocaleString('vi-VN')})</option>
+            </select></div>
+            <input className="input" type="search" placeholder="Tìm mã, tên, mã vạch, NCC…" value={bl.nhap.search} onChange={(e) => bl.dat('search', e.target.value)} />
+            <ChonNhomHang value={bl.nhap.nhom} onChange={(v) => bl.dat('nhom', v)} />
+          </>)} />
         {/* [2026-11-27 kiennt] NT-MH-028 — tên NCC dài cắt bằng "…" trong tab (không đè tab bên), rê chuột xem đủ tên (đóng góp) */}
         {nccTabs.length > 0 && <div className="mh02-tabs" role="tablist" title="Mỗi NCC một tab — Lập đơn đặt chỉ lấy các mã đã chọn của tab đang mở">
           <button type="button" role="tab" className={curNcc ? '' : 'on'} onClick={() => setNcc('')}>Tất cả NCC <span>{base.length.toLocaleString('vi-VN')}</span></button>

@@ -14,7 +14,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { api, errorText, ALL_ROWS } from '@/lib/api';
 import { money } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
-import { NutQuyTac } from '@/components/QuyTacDanhMuc';
+import { useMaLoi } from '@/components/QuyTacDanhMuc';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { useThemTuDiaChi } from '@/lib/themNhanh';
@@ -73,6 +73,8 @@ const SCREENS: Record<string, { title: string; code: string; subtitle: string; a
  * đối tượng kiểu đó, lọc nhóm theo kiểu, thêm mới mặc định "Thuộc kiểu" là kiểu của màn.
  */
 export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier' } = {}) {
+  // [2026-12-15 10:21 AM Võ Hoàng] PHASE-047 — S047-38: nút "Mã lỗi" rời dòng tiêu đề (bị ẩn theo §3g) thành mục "Mã lỗi…" của Thêm ▾ (useMaLoi); người chỉ xem vẫn mở được (đóng góp)
+  const maLoi = useMaLoi({ entity: 'partner', logEntity: 'partners', ten: 'đối tượng (khách hàng, nhà cung cấp, nhân viên)' });
   const screen = fixedKind ? SCREENS[fixedKind] : undefined;
   const abbr = screen?.abbr ?? 'KH';
   const { can } = useAuth();
@@ -151,7 +153,8 @@ export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier
 
   return (
     <>
-      <PageHeader actions={<NutQuyTac entity="partner" logEntity="partners" ten="đối tượng (khách hàng, nhà cung cấp, nhân viên)" />} title={screen?.title ?? 'Đối tượng'} code={screen?.code ?? 'DM03'} subtitle={screen?.subtitle ?? 'Khách hàng, nhà cung cấp, nhân viên, đơn vị nội bộ'} helpKey="doi-tuong" />
+      <PageHeader title={screen?.title ?? 'Đối tượng'} code={screen?.code ?? 'DM03'} subtitle={screen?.subtitle ?? 'Khách hàng, nhà cung cấp, nhân viên, đơn vị nội bộ'} helpKey="doi-tuong" />
+      {maLoi.hop}
       {/* [2026-11-17 10:00 AM kiennt] DANH-MUC — Khách hàng (DM12), Nhà cung cấp (DM13) bỏ thẻ chỉ số nợ; Đối tượng (DM03) giữ nguyên (đóng góp) */}
       {!fixedKind && <KpiDoiTuong />}
       <div className="card">
@@ -159,7 +162,7 @@ export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier
         <TheDanhSach ds={[['ds', 'Danh sách'], ['cay', 'Cây cha – con']] as const} chon={xem} onChon={(k) => { setXem(k); ch.boChon(); }} />
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
         <ThanhDanhSach huongDan="doi-tuong"
-          them={canWrite ? { chinh: { key: 'them', label: `Thêm ${(screen?.title ?? 'đối tượng').toLowerCase()}`, onClick: () => setEditing({ isNew: true, kind: fixedKind ?? mot?.kind ?? 'customer', isActive: true, groupCode: mot?.groupCode ?? null }) }, luaChon: [] } : undefined}
+          them={{ chinh: canWrite ? { key: 'them', label: `Thêm ${(screen?.title ?? 'đối tượng').toLowerCase()}`, onClick: () => setEditing({ isNew: true, kind: fixedKind ?? mot?.kind ?? 'customer', isActive: true, groupCode: mot?.groupCode ?? null }) } : undefined, luaChon: [maLoi.luaChon] }}
           lamMoi={() => { void q.refetch(); void tr.refetch(); }}
           nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
           bang={xem === 'ds' || tr.dangXoa ? nb : undefined}
@@ -619,6 +622,8 @@ function NccFields({ oCha, v, set, txt, choices, isNew, codeHint, noun, changeGr
 
 /** Danh mục nhóm đối tượng (DM08): Mã nhóm KH · Tên nhóm KH · Ghi chú. */
 export function PartnerGroupsPage() {
+  // [2026-12-15 10:21 AM Võ Hoàng] PHASE-047 — S047-38: nút "Mã lỗi" rời dòng tiêu đề (bị ẩn theo §3g) thành mục "Mã lỗi…" của Thêm ▾ (useMaLoi); người chỉ xem vẫn mở được (đóng góp)
+  const maLoi = useMaLoi({ entity: 'partner', logEntity: 'partner-groups', ten: 'nhóm đối tượng' });
   const { can } = useAuth();
   const qc = useQueryClient();
   const canWrite = can('catalog:write');
@@ -651,11 +656,12 @@ export function PartnerGroupsPage() {
   const e = editing;
   return (
     <>
-      <PageHeader actions={<NutQuyTac entity="partner" logEntity="partner-groups" ten="nhóm đối tượng" />} title="Nhóm đối tượng" code="DM08" subtitle="Nhóm khách hàng, nhà cung cấp dùng để lọc và gom báo cáo theo nhóm" helpKey="doi-tuong" />
+      <PageHeader title="Nhóm đối tượng" code="DM08" subtitle="Nhóm khách hàng, nhà cung cấp dùng để lọc và gom báo cáo theo nhóm" helpKey="doi-tuong" />
+      {maLoi.hop}
       <div className="card">
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
         <ThanhDanhSach huongDan="doi-tuong"
-          them={canWrite ? { chinh: { key: 'them', label: 'Thêm nhóm đối tượng', onClick: () => setEditing({ isNew: true, kind: 'any', isActive: true }) }, luaChon: [] } : undefined}
+          them={{ chinh: canWrite ? { key: 'them', label: 'Thêm nhóm đối tượng', onClick: () => setEditing({ isNew: true, kind: 'any', isActive: true }) } : undefined, luaChon: [maLoi.luaChon] }}
           lamMoi={() => { void groups.refetch(); void tr.refetch(); }}
           // [2026-11-18 10:40 AM kiennt] NT-DM-005 — nút Nhập Excel (khứ hồi với tệp Xuất) (đóng góp)
           nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}

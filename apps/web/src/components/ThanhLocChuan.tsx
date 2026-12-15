@@ -119,7 +119,8 @@ export function OChiNhanh({ nguon }: { nguon?: LocChuan['cn'] }) {
 
 const dmy = (v: string) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}` : v || '…');
 
-function OKy({ nguon }: { nguon?: LocChuan['ky'] }) {
+// [2026-12-15 10:23 AM Võ Hoàng] PHASE-047 — S047-39: xuất OKy cho thanh trên của báo cáo (khuôn MH11) (đóng góp)
+export function OKy({ nguon }: { nguon?: LocChuan['ky'] }) {
   if (!nguon) return <O icon={<CalendarDays size={14} />} nhan="Kỳ" tomTat="Tất cả" khongDung />;
   const { from, to } = nguon;
   const doi = (a: string, b: string) => { rememberPeriod(a, b); nguon.onChange(a, b); };

@@ -11,10 +11,9 @@ import { Plus } from 'lucide-react';
 import { api, errorText, newIdempotencyKey } from '@/lib/api';
 import { date, dateTime, money, today } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
-import { NutTao } from '@/components/NutTao';
 import { PageHeader } from '@/components/PageHeader';
 import { useBranches, BranchPicker } from '@/components/filters';
-import { Empty, ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
+import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { AccountPicker, PartnerPicker } from '@/components/pickers';
 import { DocumentDetail } from '../../../features/documents/DocumentDetail';
@@ -23,6 +22,9 @@ import { PrintButton } from '@/components/print';
 import { PAYMENT_REQUEST_TEMPLATES } from './paymentRequestPrint';
 import { NgayInput } from '@/components/NgayInput';
 import { useDimension } from '@/components/voucher/lookups';
+// [2026-12-15 11:17 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) cho CN05 — ThanhDanhSach: Thêm ▾ (Lập yêu cầu · Cấp duyệt thứ hai) · Làm mới · Xuất · In · Bộ lọc
+//   (Trạng thái, Đối tượng) · Cột · Hướng dẫn; In mẫu 05-TT / UNC cho dòng đã tích thành việc trên dòng (useChonDong); duyệt / chi giữ trong hộp yêu cầu (đóng góp)
+import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 
 interface ReqItem { debtItemId: string; docNo: string; accountCode: string; amount: number }
 interface Req {
@@ -43,7 +45,6 @@ export function PaymentRequestsPage() {
   const [partnerCode, setPartnerCode] = useState('');
   const [editing, setEditing] = useState<Partial<Req> | null>(null);
   const [docId, setDocId] = useState<string | null>(null);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
   const q = useQuery({ queryKey: ['payment-requests', status, partnerCode], queryFn: () => api.get<Req[]>('/api/v1/payment-requests', { status: status || undefined, partnerCode: partnerCode || undefined }) });
   const settings = useQuery({ queryKey: ['payment-request-settings'], queryFn: () => api.get<{ secondLevelFrom: number | null }>('/api/v1/payment-request-settings') });
   const saveSettings = useMutation({ mutationFn: (secondLevelFrom: number | null) => api.put('/api/v1/payment-request-settings', { secondLevelFrom }), onSuccess: () => void qc.invalidateQueries({ queryKey: ['payment-request-settings'] }) });
@@ -53,37 +54,30 @@ export function PaymentRequestsPage() {
     if (s !== null) saveSettings.mutate(parseAmount(s) || null);
   };
   const rows = q.data ?? [];
-  const picked = rows.filter((r) => selected.has(r.id));
+  const nb = useNutBang();
+  const ch = useChonDong(rows, (r) => r.id);
+  const picked = ch.daChon;
+  const bl = useBoLoc({ status, partnerCode }, (v) => { setStatus(v.status); setPartnerCode(v.partnerCode); }, { status: '', partnerCode: '' });
   return (
     <>
       <PageHeader title="Yêu cầu thanh toán" code="CN05" subtitle="Đề nghị chi tiền cho nhà cung cấp, chủ nhà…: lập, duyệt, rồi lập phiếu chi / chi tiền gửi từ yêu cầu đã duyệt" helpKey="yeu-cau-thanh-toan"
 />
       <div className="card">
-        <div className="vf-toolbar">{/* [2026-11-25 Nguyễn Văn Thủy] nút tạo mới đứng đầu thanh nút, góc trái (quy ước NutTao) (đóng góp) */}{can('documents:write') && <NutTao onClick={() => setEditing({ requestDate: today(), method: 'bank', items: [] })}>Lập yêu cầu</NutTao>}</div>
-        <div className="filters">
-          <div className="field"><label>Trạng thái</label><select className="select input" value={status} onChange={(e) => setStatus(e.target.value)}>{STATUS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-          <div className="field"><label>Đối tượng</label><PartnerPicker value={partnerCode} onChange={setPartnerCode} placeholder="Tất cả" /></div>
-          <div className="field">
-            <label>In</label>
-            <div className="row" style={{ height: 34 }}><PrintButton screen="CN05" templates={PAYMENT_REQUEST_TEMPLATES} disabled={!picked.length} label={picked.length ? `In ${picked.length} yêu cầu đã chọn` : 'In (tích chọn dòng)'} getDocs={() => picked} /></div>
-          </div>
-          <div className="field" style={{ marginLeft: 'auto' }}>
-            <label>Cấp duyệt thứ hai</label>
-            <div className="row" style={{ height: 34 }}>
-              <span className="muted">{settings.data?.secondLevelFrom ? `Từ ${money(settings.data.secondLevelFrom)} trở lên` : 'Không dùng (một cấp)'}</span>
-              {can('settings:write') && <button className="btn btn-sm" onClick={editThreshold}>Đổi</button>}
-            </div>
-          </div>
-        </div>
+        <ThanhDanhSach huongDan="yeu-cau-thanh-toan" bang={nb} lamMoi={() => void q.refetch()}
+          them={can('documents:write') || can('settings:write') ? {
+            chinh: can('documents:write') ? { key: 'lap', label: 'Lập yêu cầu', onClick: () => setEditing({ requestDate: today(), method: 'bank', items: [] }) } : undefined,
+            luaChon: can('settings:write') ? [{ key: 'cap-2', label: 'Cấp duyệt thứ hai', onClick: editThreshold }] : [],
+          } : undefined}
+          boLoc={bl.boLoc(<>
+            <div className="field"><label>Trạng thái</label><select className="select input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value)}>{STATUS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+            <div className="field"><label>Đối tượng</label><PartnerPicker value={bl.nhap.partnerCode} onChange={(c) => bl.dat('partnerCode', c)} placeholder="Tất cả" /></div>
+          </>)}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <PrintButton screen="CN05" templates={PAYMENT_REQUEST_TEMPLATES} label={`In ${picked.length} yêu cầu đã chọn`} getDocs={() => picked} /> }} />
         <ErrorBox error={q.error ? errorText(q.error) : saveSettings.error ? errorText(saveSettings.error) : null} />
-        {q.isLoading ? <Loading /> : !q.data?.length ? <Empty text="Chưa có yêu cầu thanh toán nào" /> : (
-          <DataGrid storageKey="cn05" rows={q.data} rowKey={(r) => r.id} onRowClick={(r) => setEditing(r)}
+        {q.isLoading ? <Loading /> : (
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="cn05" rows={rows} rowKey={(r) => r.id} onRowClick={(r) => setEditing(r)} emptyText="Chưa có yêu cầu thanh toán nào"
             columns={[
-              {
-                key: 'pick', noFilter: true, noSort: true, width: 46, value: () => '',
-                header: <label className="checkbox" title="Chọn tất cả"><input type="checkbox" checked={rows.length > 0 && rows.every((r) => selected.has(r.id))} onChange={(e) => setSelected(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())} /> Chọn</label>,
-                render: (r) => <input type="checkbox" checked={selected.has(r.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => setSelected((s) => { const n = new Set(s); if (e.target.checked) n.add(r.id); else n.delete(r.id); return n; })} />,
-              },
+              ch.cot,
               { key: 'requestDate', header: 'Ngày', type: 'date' },
               { key: 'requestNo', header: 'Số yêu cầu', type: 'code' },
               { key: 'partnerCode', header: 'Mã đối tượng', type: 'code' },

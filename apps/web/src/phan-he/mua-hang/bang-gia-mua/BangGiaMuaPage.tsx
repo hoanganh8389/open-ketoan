@@ -9,7 +9,7 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileSpreadsheet, AlertTriangle, AlertCircle, Info, MinusCircle, Lock, ShoppingCart, RotateCcw } from 'lucide-react';
+import { AlertTriangle, AlertCircle, Info, MinusCircle, Lock, ShoppingCart, RotateCcw } from 'lucide-react';
 import { computeDoc, gomDonDat, oSoSanh, soSanhMotNcc, type BoiCanhSoSanh, type KetQuaGia, type PDoc, type Policy } from '@bizcity/mua-hang-domain';
 import { PageHeader } from '@/components/PageHeader';
 import { Modal } from '@/components/ui';
@@ -23,7 +23,7 @@ import { purchaseApi, today, useNames } from '../du-lieu';
 import { xuatExcel } from '../thanh-phan/NhapExcelChung';
 import './bang-gia-mua.css';
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: bố cục chung như MH11 (ThanhDanhSach): thẻ Tổng hợp · Chi tiết, kỳ áp dụng giá, Mặt hàng · Chi nhánh thực hiện bên trái; Nhà cung cấp · Hợp đồng · Cột hiển thị vào ngăn Bộ lọc (đóng góp)
-import { NutBieuTuong, TheDanhSach, ThanhDanhSach, useBoLoc } from '@/components/khung';
+import { TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
 
 type Che = 'tong' | 'ct';
 type Cot = 'ck' | 'min' | 'minNcc' | 'diff';
@@ -66,7 +66,11 @@ export function BangGiaMuaPage() {
   const [dangTao, setDangTao] = useState(false);
   const [loiTao, setLoiTao] = useState('');
   const [toast, setToast] = useState<{ text: string; xemDon?: boolean } | null>(null);
-  const bl = useBoLoc({ ncc, hd }, (v) => { setNcc(v.ncc); setHd(v.hd); }, { ncc: '', hd: '' });
+  // [2026-12-15 10:22 AM Võ Hoàng] PHASE-047 — S047-38: Mặt hàng, Chi nhánh thực hiện vào ngăn Bộ lọc (bản nháp, áp khi bấm Lọc); đổi chi nhánh bỏ các ô giá đã chọn như trước (đóng góp)
+  const bl = useBoLoc({ ncc, hd, tim, sku, branch }, (v) => { setNcc(v.ncc); setHd(v.hd); setTim(v.tim); setSku(v.sku); if (v.branch !== branch) { setBranch(v.branch); setChon({}); } },
+    { ncc: '', hd: '', tim: '', sku: '', branch: workBranch.get() });
+  const [moCot, setMoCot] = useState(false);
+  const nb = useNutBang();
   /** Chép nội dung (báo lỗi, yêu cầu cấp quyền, báo bộ phận hợp đồng) để dán gửi người xử lý. */
   const chep = (noiDung: string, bao: string) => {
     void navigator.clipboard?.writeText(noiDung).then(() => setToast({ text: bao }), () => setToast({ text: `Không chép được — nội dung: ${noiDung}` }));
@@ -202,6 +206,8 @@ export function BangGiaMuaPage() {
       'Giá thấp nhất': r.min || '', 'NCC giá thấp nhất': r.minNcc ? names.partnerName(r.minNcc) : '', 'Chênh lệch tổng': r.ok.length > 1 ? (r.max - r.min) * slCua(r.h.sku) : '',
     })));
   };
+  nb.xuat.current = () => { if (ctx && (che === 'tong' ? hien.length : sku)) xuat(); };
+  nb.cot.current = () => setMoCot(true);
 
   // [2026-12-12 10:20 PM Nguyễn Văn Thủy] BGM — một hàm dựng đơn nháp cho cả ô xác nhận lẫn lúc tạo; ô xác nhận chạy đúng bộ tính của phiếu (computeDoc)
   // → đơn giá trước CK, CK %, CK (đ), thành tiền chưa thuế, thuế, phải trả khớp tới đồng với đơn được tạo (trước: lấy đơn giá sau CK đã làm tròn × SL nên lệch) (đóng góp)
@@ -244,39 +250,37 @@ export function BangGiaMuaPage() {
       {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: bố cục chung như MH11 (ThanhDanhSach): thay dải nút đoạn + khung lọc lưới + Bộ lọc nâng cao (đóng góp) */}
       <div className="card">
         <TheDanhSach ds={CHE_DS} chon={che} onChon={chonChe} />
-        <ThanhDanhSach huongDan="mua-hang.bang-gia-mua" inDs={false} lamMoi={() => void q.refetch()}
+        {/* [2026-12-15 10:22 AM Võ Hoàng] PHASE-047 — S047-38: §3g — Mặt hàng · Chi nhánh thực hiện từ `trai` vào Bộ lọc; Chọn giá thấp nhất vào mũi tên Thêm; Tạo đơn đặt hàng vào thanh "Đã chọn N" (ô giá đã chọn); Xuất Excel / Cột hiển thị nối nút chuẩn của thanh (đóng góp) */}
+        <ThanhDanhSach huongDan="mua-hang.bang-gia-mua" inDs={false} lamMoi={() => void q.refetch()} bang={nb}
           ky={{ from, to, onChange: (a, b) => { setFrom(a); setTo(b); } }}
-          trai={<>
+          them={{ luaChon: [{ key: 'thap-nhat', label: 'Chọn giá thấp nhất', onClick: () => { if (bang.some((r) => r.ok.length)) chonThapNhat(che === 'ct' ? sku : undefined); } }] }}
+          chon={{ so: Object.keys(chon).length, boChon: () => setChon({}), thaoTac: <button className="btn btn-sm btn-primary" onClick={() => { setXacNhan(true); setLoiTao(''); setLoiLyDo(false); }} disabled={!dongDon.length || loiTaiLai} title={loiTaiLai ? 'Dữ liệu bảng giá chưa tải lại được — thử lại trước khi đặt hàng' : dongDon.length ? 'Xem lại và tạo đơn đặt hàng nháp' : 'Bấm vào ô giá để chọn NCC trước'}><ShoppingCart size={15} /> Tạo đơn đặt hàng ({dongDon.length})</button> }}
+          boLoc={bl.boLoc(<>
             {che === 'tong' ? (
-              <div className="field"><label>Mặt hàng</label><input className="input" placeholder="Tìm theo mã hoặc tên hàng" value={tim} onChange={(e) => setTim(e.target.value)} /></div>
+              <div className="field"><label>Mặt hàng</label><input className="input" placeholder="Tìm theo mã hoặc tên hàng" value={bl.nhap.tim} onChange={(e) => bl.dat('tim', e.target.value)} /></div>
             ) : (
-              <div className="field" style={!sku ? THIEU : undefined}><label>Mặt hàng <b>*</b></label>
-                <ListPicker items={dsHang} value={sku} onChange={setSku} placeholder="Gõ mã hoặc tên mặt hàng" className="input" emptyText="Không thấy mặt hàng có giá hợp đồng" />
+              <div className="field" style={!bl.nhap.sku ? THIEU : undefined}><label>Mặt hàng <b>*</b></label>
+                <ListPicker items={dsHang} value={bl.nhap.sku} onChange={(v) => bl.dat('sku', v)} placeholder="Gõ mã hoặc tên mặt hàng" className="input" emptyText="Không thấy mặt hàng có giá hợp đồng" />
               </div>
             )}
-            <div className="field" style={!branch ? THIEU : undefined}><label>Chi nhánh thực hiện <b>*</b></label>
-              <BranchPicker value={branch} onChange={(v) => { setBranch(v); setChon({}); }} activeOnly addable={false} placeholder="Gõ mã hoặc tên chi nhánh" className="input" />
+            <div className="field" style={!bl.nhap.branch ? THIEU : undefined}><label>Chi nhánh thực hiện <b>*</b></label>
+              <BranchPicker value={bl.nhap.branch} onChange={(v) => bl.dat('branch', v)} activeOnly addable={false} placeholder="Gõ mã hoặc tên chi nhánh" className="input" />
             </div>
-          </>}
-          nutChinh={<button className="btn btn-sm btn-primary" onClick={() => { setXacNhan(true); setLoiTao(''); setLoiLyDo(false); }} disabled={!dongDon.length || loiTaiLai} title={loiTaiLai ? 'Dữ liệu bảng giá chưa tải lại được — thử lại trước khi đặt hàng' : dongDon.length ? 'Xem lại và tạo đơn đặt hàng nháp' : 'Bấm vào ô giá để chọn NCC trước'}><ShoppingCart size={15} /> Tạo đơn đặt hàng ({dongDon.length})</button>}
-          nutRieng={<>
-            <button className="btn btn-sm" onClick={() => chonThapNhat(che === 'ct' ? sku : undefined)} disabled={!bang.some((r) => r.ok.length)} title={bang.some((r) => r.ok.length) ? 'Chọn NCC giá thấp nhất cho mọi mặt hàng đang hiện' : 'Chưa có giá để chọn'}>Chọn giá thấp nhất</button>
-            <NutBieuTuong ten="Xuất Excel" onClick={xuat} disabled={!ctx || (che === 'tong' ? !hien.length : !sku)} title={!ctx ? 'Chọn chi nhánh thực hiện trước' : undefined}><FileSpreadsheet size={16} /></NutBieuTuong>
-          </>}
-          boLoc={bl.boLoc(<>
             <div className="field"><label>Nhà cung cấp</label>
               <ListPicker items={dsNcc} value={bl.nhap.ncc} onChange={(v) => { bl.dat('ncc', v); bl.dat('hd', ''); }} placeholder="Tất cả" className="input" emptyText="Không thấy nhà cung cấp" />
             </div>
             <div className="field"><label>Hợp đồng</label>
               <ListPicker items={dsHd} value={bl.nhap.hd} onChange={(v) => bl.dat('hd', v)} placeholder="Tất cả hợp đồng" className="input" emptyText="Không thấy hợp đồng" />
             </div>
-            <div className="field"><label>Cột hiển thị</label>
-              {COT_DS.map(([k, t]) => (
-                <label key={k} className="ck"><input type="checkbox" checked={cot[k]} onChange={(e) => setCot((c) => ({ ...c, [k]: e.target.checked }))} />{t}</label>
-              ))}
-            </div>
           </>)} />
       </div>
+      {moCot && (
+        <Modal small title="Cột hiển thị" onClose={() => setMoCot(false)} footer={null}>
+          {COT_DS.map(([k, t]) => (
+            <label key={k} className="ck"><input type="checkbox" checked={cot[k]} onChange={(e) => setCot((c) => ({ ...c, [k]: e.target.checked }))} />{t}</label>
+          ))}
+        </Modal>
+      )}
 
       {(chips.length > 0 || ctx) && (
         <div className="bgm-bar">

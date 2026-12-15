@@ -18,6 +18,8 @@ import { dmy } from '../chung';
 import '../mua-hang.css';
 // [2026-12-15 02:05 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: thanh ThanhDanhSach (Kỳ · Chỉ dòng lệch | Làm mới · Xuất Excel · Bộ lọc NCC · Cột), bảng gọn (đóng góp)
 import { ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
+// [2026-12-15 11:17 AM Võ Hoàng] PHASE-047 — S047-40: §3g — ô "Chỉ dòng lệch" (trai), chip Tình trạng và chip Hoá đơn dưới thanh → ngăn Bộ lọc (đóng góp)
+import { useT } from '@bizcity/web-shell/i18n';
 
 type State = 'du' | 'thieu' | 'thua' | 'ngoai_don' | 'doi_ma';
 interface Rec { id: string; docNo: string; docDate: string; status: string; sku: string; qty: number; unit: string; price: number }
@@ -38,15 +40,17 @@ const isDiff = (r: Row) => r.state !== 'du' || priceOff(r) || r.pending > 0;
 
 export function DoiChieuDonPage() {
   const names = useNames();
+  const { t } = useT();
   const [params] = useSearchParams();
   const [from, setFrom] = useState(`${today().slice(0, 7)}-01`);
   const [to, setTo] = useState(today());
   const [partner, setPartner] = useState(params.get('ncc') ?? '');
   const [state, setState] = useState<'' | State | 'lech_gia' | 'cho'>('');
   const [onlyDiff, setOnlyDiff] = useState(true);
-  const bl = useBoLoc({ partner }, (v) => setPartner(v.partner), { partner: '' });
-  const nb = useNutBang();
   const [hdF, setHdF] = useState<'' | InvState | 'chua_du'>('');
+  const bl = useBoLoc({ partner, onlyDiff, state, hdF }, (v) => { setPartner(v.partner); setOnlyDiff(v.onlyDiff); setState(v.state); setHdF(v.hdF); },
+    { partner: '', onlyDiff: true, state: '' as typeof state, hdF: '' as typeof hdF });
+  const nb = useNutBang();
   const q = useQuery({ queryKey: ['mua-hang', 'order-reconcile', from, to, partner], queryFn: () => api.get<Res>(`${P}/order-reconcile`, { from: from || undefined, to: to || undefined, partnerCode: partner || undefined }) });
   const rows = (q.data?.rows ?? []).filter((r) => (!onlyDiff || hdF || isDiff(r)) && (!hdF || (hdF === 'chua_du' ? r.invoice?.state === 'chua_co' || r.invoice?.state === 'mot_phan' : r.invoice?.state === hdF)) && (!state || (state === 'lech_gia' ? priceOff(r) : state === 'cho' ? r.pending > 0 : r.state === state)))
     .map((r, i) => ({ ...r, key: `${r.orderId || r.receipts[0]?.id}-${r.sku}-${i}` }));
@@ -77,7 +81,8 @@ export function DoiChieuDonPage() {
       render: (r) => <span style={{ display: 'inline-flex', flexWrap: 'wrap', gap: '2px 8px' }}>{r.receipts.map((x, i) => <span key={i} title={`${dmy(x.docDate)} · ${x.sku} · ${x.qty} ${x.unit} × ${money(x.price)}`}>{open(x.id, x.docNo || '(nháp)')}{x.status !== 'approved' && <span className="muted"> ({STATUS_LABEL[x.status as keyof typeof STATUS_LABEL] ?? x.status})</span>}</span>)}{!r.receipts.length && <span className="muted">chưa giao</span>}</span> },
   ];
   const s = q.data?.summary;
-  const chip = (k: typeof state, label: string, n?: number) => <button type="button" className={`btn btn-sm ${state === k ? 'btn-primary' : ''}`} onClick={() => setState(state === k ? '' : k)}>{label}{n !== undefined ? ` (${n})` : ''}</button>;
+  const so = (label: string, n?: number) => `${label}${n !== undefined ? ` (${n})` : ''}`;
+  const hs = q.data?.invoiceSummary;
   return (
     <>
       <PageHeader title="Đối chiếu đơn đặt hàng và phiếu nhập kho" code="MH21" helpKey="mua-hang-doi-chieu"
@@ -85,17 +90,22 @@ export function DoiChieuDonPage() {
       <div className="card">
         <ThanhDanhSach huongDan="mua-hang-doi-chieu" lamMoi={() => void q.refetch()} bang={nb} inDs={false}
           ky={{ from, to, onChange: (a, b) => { setFrom(a); setTo(b); } }}
-          trai={<label className="row" style={{ gap: 4, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={onlyDiff} onChange={(e) => setOnlyDiff(e.target.checked)} /> Chỉ dòng lệch / chưa xong</label>}
-          boLoc={bl.boLoc(<PartnerPicker kind="supplier" value={bl.nhap.partner} onChange={(v) => bl.dat('partner', v)} placeholder="Mọi nhà cung cấp" />)} />
-        {s && <div className="filters" style={{ paddingTop: 0 }}>
-          {chip('thieu', 'Thiếu', s.thieu)}{chip('thua', 'Thừa', s.thua)}{chip('ngoai_don', 'Ngoài đơn', s.ngoai_don)}{chip('doi_ma', 'Đổi mã', s.doi_ma)}{chip('lech_gia', 'Lệch giá', s.lech_gia)}{chip('cho', 'Có phiếu đang chờ')}
-          <span className="muted" style={{ fontSize: 12 }}>{q.data!.orders} đơn đã duyệt · {q.data!.outsideReceipts} phiếu nhập ngoài đơn trong kỳ</span>
-        </div>}
-        {q.data?.invoiceSummary && <div className="filters" style={{ paddingTop: 0 }}>
-          <span className="muted" style={{ fontSize: 12 }}>Hoá đơn (số đơn):</span>
-          {([['chua_du', 'Chưa đủ HĐ', q.data.invoiceSummary.chua_co + q.data.invoiceSummary.mot_phan], ['chua_co', 'Chưa có HĐ', q.data.invoiceSummary.chua_co], ['mot_phan', 'Có HĐ một phần', q.data.invoiceSummary.mot_phan], ['du', 'Đủ HĐ', q.data.invoiceSummary.du], ['chua_nhap', 'Chưa nhập hàng', q.data.invoiceSummary.chua_nhap]] as const).map(([k, l, n]) =>
-            <button key={k} type="button" className={`btn btn-sm ${hdF === k ? 'btn-primary' : ''}`} title={hdF === k ? 'Bỏ lọc' : 'Lọc theo hoá đơn (bỏ qua ô "Chỉ dòng lệch")'} onClick={() => setHdF(hdF === k ? '' : k)}>{l} ({n})</button>)}
-        </div>}
+          boLoc={bl.boLoc(<>
+            <PartnerPicker kind="supplier" value={bl.nhap.partner} onChange={(v) => bl.dat('partner', v)} placeholder="Mọi nhà cung cấp" />
+            <label className="row" style={{ gap: 4, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={bl.nhap.onlyDiff} onChange={(e) => bl.dat('onlyDiff', e.target.checked)} /> Chỉ dòng lệch / chưa xong</label>
+            <select className="select input" value={bl.nhap.state} title={t('ketoan:status.condition')} onChange={(e) => bl.dat('state', e.target.value as typeof state)}>
+              <option value="">{t('ketoan:choice.any_status')}</option>
+              <option value="thieu">{so('Thiếu', s?.thieu)}</option><option value="thua">{so('Thừa', s?.thua)}</option><option value="ngoai_don">{so('Ngoài đơn', s?.ngoai_don)}</option>
+              <option value="doi_ma">{so('Đổi mã', s?.doi_ma)}</option><option value="lech_gia">{so('Lệch giá', s?.lech_gia)}</option><option value="cho">{so('Có phiếu đang chờ')}</option>
+            </select>
+            <div className="field"><label>Hoá đơn (số đơn):</label>
+              <select className="select input" value={bl.nhap.hdF} title='Lọc theo hoá đơn (bỏ qua ô "Chỉ dòng lệch")' onChange={(e) => bl.dat('hdF', e.target.value as typeof hdF)}>
+                <option value="">{t('ketoan:choice.all')}</option>
+                {([['chua_du', 'Chưa đủ HĐ', hs ? hs.chua_co + hs.mot_phan : undefined], ['chua_co', 'Chưa có HĐ', hs?.chua_co], ['mot_phan', 'Có HĐ một phần', hs?.mot_phan], ['du', 'Đủ HĐ', hs?.du], ['chua_nhap', 'Chưa nhập hàng', hs?.chua_nhap]] as const).map(([k, l, n]) =>
+                  <option key={k} value={k}>{so(l, n)}</option>)}
+              </select></div>
+            {q.data && <span className="muted" style={{ fontSize: 12 }}>{q.data.orders} đơn đã duyệt · {q.data.outsideReceipts} phiếu nhập ngoài đơn trong kỳ</span>}
+          </>)} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
           <DataGrid gon columnsRef={nb.cot} storageKey="mh-doi-chieu-don" exportName="doi-chieu-don-dat-phieu-nhap" exportRef={nb.xuat} rows={rows} rowKey={(r) => r.key} columns={columns}

@@ -45,7 +45,7 @@ const kpi: Khoi = async ({ ky, pv }) => {
 
 // ── Xu hướng ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 const xuHuong: Khoi = async ({ ky, pv }) => {
-  const gio = ky.ma === 'hom-nay';
+  const gio = ky.ma === 'hom-nay' || ky.soNgay === 1; // [2026-12-15 11:40 AM Nguyễn Văn Thủy] BIEU-DO — khoảng một ngày cũng xem theo giờ
   const [a, b] = await Promise.all([theoMoc(pv, ky.tu, ky.den, gio), theoMoc(pv, ky.truocTu, ky.truocDen, gio)]);
   const ma = new Map(a.map((x) => [x.moc, x.soSp])); const mb = new Map(b.map((x) => [x.moc, x.soSp]));
   let diem: { nhan: string; nay: number; truoc: number }[] = [];

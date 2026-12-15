@@ -3,8 +3,8 @@
  * từ chối kèm lý do, nhật ký), cảnh báo chương trình trùng, thẻ "Báo cáo khuyến mại" (chương trình × cửa hàng × kỳ, bấm xem đơn, Excel).
  */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: nháp / duyệt / báo cáo khuyến mại (đóng góp)
-import { useState } from 'react';
-import { DataGrid, ErrorBox, Field, Loading, Modal, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { useState, type ReactNode } from 'react';
+import { DataGrid, ErrorBox, Field, Loading, Modal, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useMutation, useNutBang, useQuery, useQueryClient, type BoLocDanhSach, type ChonDongThanh, type GridColumn, type NutBang } from '@ketoan/ui-kit';
 // [2026-12-07 11:18 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G5: thẻ Nháp lọc theo chi nhánh + kỳ hiệu lực (bảng lọc của màn), Báo cáo khuyến mại khung hai cột; NT-BH-098 H7: cột ngày / ngày giờ khai kiểu, kỳ tiêu đề Excel dd/mm/yyyy (đóng góp)
 import { Badge, GoiY, M, RangeLayout, SideInput, SideStats, ky, useRange } from '../../lib';
 import { apChiNhanh, chamKy, chiNhanhDaChon, type KyLoc } from './loc-chuong-trinh';
@@ -64,11 +64,31 @@ export const nhapTheoLoc = (d: Pick<Draft, 'effectiveFrom' | 'params' | 'branchC
   return chamKy(p.validFrom || d.effectiveFrom, p.validTo, loc) && apChiNhanh(d.branchCodes, chiNhanhDaChon(loc.branches));
 };
 
+/**
+ * Thanh danh sách của màn chứa (BH18): thẻ con nằm dưới thanh của màn nên không vẽ thanh thứ hai — màn đưa hàm dựng thanh của nó,
+ * thẻ con nối Xuất Excel / Thiết lập cột (`bang`) và thanh "Đã chọn N" (`chon`) vào đó.
+ */
+// [2026-12-15 10:23 AM Võ Hoàng] PHASE-047 — S047-38: khuôn MH11 (§3g) — thẻ con dùng chung một ThanhDanhSach với màn BH18 (đóng góp)
+export type ThanhCon = (x: { bang: NutBang; chon: ChonDongThanh; /** Ô lọc riêng của thẻ con — màn chứa gộp vào ngăn Bộ lọc của nó (`gopBoLoc`). */ boLoc?: BoLocDanhSach }) => ReactNode;
+
+/** Gộp ngăn Bộ lọc của màn chứa với ô lọc riêng của thẻ con: một nút phễu, Lọc / Mặc định áp cho cả hai. */
+export function gopBoLoc(a: BoLocDanhSach, b?: BoLocDanhSach): BoLocDanhSach {
+  if (!b) return a;
+  return {
+    soLoc: a.soLoc + b.soLoc, children: <>{a.children}{b.children}</>,
+    onMo: () => { a.onMo(); b.onMo(); }, onLoc: () => { a.onLoc(); b.onLoc(); }, onMacDinh: () => { a.onMacDinh(); b.onMacDinh(); },
+  };
+}
+
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B3: thẻ Nháp / chờ duyệt gộp vào thẻ CTKM — trạng thái chọn ở cột trái của CTKM (fixedStatus), ẩn ô chọn trạng thái riêng (đóng góp)
-export function DraftsTab({ today, onEdit, onMsg, loc, fixedStatus }: {
+// [2026-12-15 10:23 AM Võ Hoàng] PHASE-047 — S047-38: khuôn MH11 (§3g) — hàng nút riêng thành thanh "Đã chọn N" (Sửa nháp, Gửi duyệt, Duyệt, Từ chối, Nhật ký) trên cột ô tích
+//   useChonDong; bảng nối Xuất Excel / Thiết lập cột của thanh; không có `thanh` của màn chứa thì tự vẽ ThanhDanhSach (Trạng thái trong ngăn Bộ lọc) (đóng góp)
+export function DraftsTab({ today, onEdit, onMsg, loc, fixedStatus, thanh }: {
   today: string; onEdit: (d: Draft) => void; onMsg: (m: string) => void; loc?: KyLoc & { branches?: string };
   /** NT-BH-099: trạng thái do thẻ CTKM chọn (Nháp / Chờ duyệt / Bị từ chối) — có thì không hiện ô chọn trạng thái. */
   fixedStatus?: DraftStatus;
+  /** Hàm dựng thanh danh sách của màn chứa (§3g) — không có thì thẻ tự vẽ thanh. */
+  thanh?: ThanhCon;
 }) {
   const api = useApi();
   const can = useCan();
@@ -86,32 +106,47 @@ export function DraftsTab({ today, onEdit, onMsg, loc, fixedStatus }: {
       key: d.key, ruleContract: d.ruleContract, params: d.params, branchCodes: d.branchCodes, effectiveFrom: d.effectiveFrom,
       ...(d.reason ? { reason: d.reason } : {}), quota: d.quota, submit: true,
     }),
-    onSuccess: (_x, d) => { onMsg(`Đã gửi duyệt ${d.key}.`); void refresh(); },
+    onSuccess: (_x, d) => { onMsg(`Đã gửi duyệt ${d.key}.`); ch.boChon(); void refresh(); },
   });
-  const editable = pick && ['draft', 'pending', 'rejected'].includes(pick.status);
+  const rows = (list.data ?? []).filter((d) => hienTrenBh18(d.ruleContract, d.params, today) && (!loc || nhapTheoLoc(d, loc)));
+  const ch = useChonDong(rows, (r) => r.id);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const nb = useNutBang();
+  const bl = useBoLoc({ st: ownStatus }, (v) => { setStatus(v.st); ch.boChon(); }, { st: '' as '' | DraftStatus });
+  const editable = mot && ['draft', 'pending', 'rejected'].includes(mot.status);
+  const moHop = (k: 'approve' | 'reject' | 'log') => { if (mot) { setPick(mot); setDialog(k); } };
+  const xong = (m: string) => { setDialog(null); setPick(null); ch.boChon(); onMsg(m); void refresh(); };
+  const thaoTac = (
+    <>
+      {writable && <button type="button" className="btn btn-sm" disabled={!editable} onClick={() => mot && onEdit(mot)}>Sửa nháp</button>}
+      {writable && <button type="button" className="btn btn-sm" disabled={!mot || !['draft', 'rejected'].includes(mot.status) || submit.isPending} onClick={() => mot && submit.mutate(mot)}>Gửi duyệt</button>}
+      {approver && <button type="button" className="btn btn-sm btn-primary" disabled={!mot || !['draft', 'pending', 'approved', 'rejected'].includes(mot.status)} title="Duyệt và phát hành bản nháp đang chọn (người có quyền Duyệt khuyến mại, kể cả người lập)"
+        onClick={() => moHop('approve')}>{mot?.status === 'approved' ? 'Phát hành lại' : 'Duyệt'}</button>}
+      {approver && <button type="button" className="btn btn-sm" disabled={!mot || !['draft', 'pending', 'approved'].includes(mot.status)} onClick={() => moHop('reject')}>Từ chối</button>}
+      <button type="button" className="btn btn-sm" disabled={!mot} onClick={() => moHop('log')}>Nhật ký</button>
+      {!approver && <span className="muted" title='Duyệt cần quyền "Duyệt khuyến mại" (chủ đơn vị, kế toán trưởng)'>Không có quyền duyệt</span>}
+    </>
+  );
+  const chon = { so: ch.so, boChon: ch.boChon, thaoTac };
   return (
     <div>
-      <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'center', flexWrap: 'wrap' }}>
-        {!fixedStatus && <select className="input" value={status} onChange={(e) => setStatus(e.target.value as '' | DraftStatus)}>
-          <option value="">Chưa phát hành (nháp, chờ duyệt, từ chối)</option>
-          {(Object.keys(DRAFT_STATUS_LABEL) as DraftStatus[]).map((s) => <option key={s} value={s}>{DRAFT_STATUS_LABEL[s].label}</option>)}
-        </select>}
-        {writable && <button type="button" className="btn" disabled={!editable} onClick={() => pick && onEdit(pick)}>Sửa nháp</button>}
-        {writable && <button type="button" className="btn" disabled={!pick || !['draft', 'rejected'].includes(pick.status) || submit.isPending} onClick={() => pick && submit.mutate(pick)}>Gửi duyệt</button>}
-        {approver && <button type="button" className="btn btn-primary" disabled={!pick || !['draft', 'pending', 'approved', 'rejected'].includes(pick.status)} title="Duyệt và phát hành bản nháp đang chọn (người có quyền Duyệt khuyến mại, kể cả người lập)"
-          onClick={() => setDialog('approve')}>{pick?.status === 'approved' ? 'Phát hành lại' : 'Duyệt'}</button>}
-        {approver && <button type="button" className="btn" disabled={!pick || !['draft', 'pending', 'approved'].includes(pick.status)} onClick={() => setDialog('reject')}>Từ chối</button>}
-        <button type="button" className="btn" disabled={!pick} onClick={() => setDialog('log')}>Nhật ký</button>
-        {!approver && <span className="muted" title='Duyệt cần quyền "Duyệt khuyến mại" (chủ đơn vị, kế toán trưởng)'>Không có quyền duyệt</span>}
-      </div>
+      {thanh ? thanh({ bang: nb, chon }) : (
+        <ThanhDanhSach thayDauTrang={false} lamMoi={() => void refresh()} bang={nb} chon={chon}
+          {...(!fixedStatus ? { boLoc: bl.boLoc(
+            <select className="input" value={bl.nhap.st} onChange={(e) => bl.dat('st', e.target.value as '' | DraftStatus)}>
+              <option value="">Chưa phát hành (nháp, chờ duyệt, từ chối)</option>
+              {(Object.keys(DRAFT_STATUS_LABEL) as DraftStatus[]).map((s) => <option key={s} value={s}>{DRAFT_STATUS_LABEL[s].label}</option>)}
+            </select>,
+          ) } : {})} />
+      )}
       {submit.error && <ErrorBox error={errorText(submit.error)} />}
       {list.isLoading ? <Loading /> : list.error ? <ErrorBox error={errorText(list.error)} /> : (
-        <DataGrid rows={(list.data ?? []).filter((d) => hienTrenBh18(d.ruleContract, d.params, today) && (!loc || nhapTheoLoc(d, loc)))} columns={cols} rowKey={(r) => r.id} storageKey="pos.khuyen-mai.nhap" onRowClick={setPick}
+        <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={[ch.cot, ...cols]} rowKey={(r) => r.id} storageKey="pos.khuyen-mai.nhap"
           onRowDoubleClick={(r) => writable && ['draft', 'pending', 'rejected'].includes(r.status) && onEdit(r)}
-          rowClassName={(r) => (r.id === pick?.id ? 'selected' : '')} emptyText="Không có bản nháp" exportName="khuyen-mai-nhap" exportTitle="Khuyến mại — nháp / chờ duyệt" />
+          emptyText="Không có bản nháp" exportName="khuyen-mai-nhap" exportTitle="Khuyến mại — nháp / chờ duyệt" />
       )}
-      {pick && dialog === 'approve' && <ApproveDialog draft={pick} today={today} onClose={() => setDialog(null)} onDone={(m) => { setDialog(null); setPick(null); onMsg(m); void refresh(); }} />}
-      {pick && dialog === 'reject' && <RejectDialog draft={pick} onClose={() => setDialog(null)} onDone={(m) => { setDialog(null); setPick(null); onMsg(m); void refresh(); }} />}
+      {pick && dialog === 'approve' && <ApproveDialog draft={pick} today={today} onClose={() => setDialog(null)} onDone={xong} />}
+      {pick && dialog === 'reject' && <RejectDialog draft={pick} onClose={() => setDialog(null)} onDone={xong} />}
       {pick && dialog === 'log' && <LogDialog draft={pick} onClose={() => setDialog(null)} />}
     </div>
   );

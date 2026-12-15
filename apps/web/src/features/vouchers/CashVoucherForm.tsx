@@ -303,7 +303,6 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
       const acc = accountMap.get(r.account);
       if (!acc) return `${row}tài khoản không có trong danh mục`;
       if (!parseAmount(r.amount)) return `${row}chưa nhập số tiền`;
-      if (r.settleRemaining && parseAmount(r.amount) > r.settleRemaining) return `${row}số tiền phải nhỏ hơn hoặc bằng số tiền còn nợ trên hoá đơn`;
       if (parseAmount(r.taxAmount) > 0 && !r.taxCode) return `${row}bạn chưa chọn loại thuế.`;
       if ((acc.trackPartner || acc.isDebt || acc.normalSide === 'both') && !(r.partner || h.partnerCode)) return `${row}tài khoản bắt buộc phải chọn đối tượng`;
       // [2026-11-26 09:50 AM Nguyễn Văn Thủy] HT — #59 tab Test: tài khoản tiền ở đầu phiếu bật theo dõi cũng bắt buộc chiều đó trên dòng (như máy chủ) (đóng góp)
@@ -384,7 +383,21 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
     setBan(true); setLoiVd(null);
     try { await fn(); void qc.invalidateQueries({ queryKey: ['documents'] }); void qc.invalidateQueries({ queryKey: ['kpi'] }); sau(); } catch (e) { setLoiVd(errorText(e)); } finally { setBan(false); }
   };
-  const ghi = (kieu: 'nhap' | 'nhap-dong' | 'ghi') => { che.current = kieu; doSave(false); };
+  // [2026-12-15 02:30 AM Nguyễn Văn Thủy] TIEN — trả / thu vượt số còn nợ không chặn: hỏi lại một lần, phần dư thành trả trước (đóng góp)
+  const duTraTruoc = (): number => {
+    const theoCt = new Map<string, { so: number; con: number }>();
+    for (const r of rows) if (r.settleItemId && r.settleRemaining != null) {
+      const x = theoCt.get(r.settleItemId) ?? { so: 0, con: r.settleRemaining };
+      theoCt.set(r.settleItemId, { so: x.so + parseAmount(r.amount), con: x.con });
+    }
+    return [...theoCt.values()].reduce((t, x) => t + Math.max(0, x.so - x.con), 0);
+  };
+  const ghi = async (kieu: 'nhap' | 'nhap-dong' | 'ghi', themMoi = false) => {
+    const du = kieu === 'ghi' ? duTraTruoc() : 0;
+    if (du > 0 && !(await hoiXacNhan({ tieuDe: `Số ${isReceipt ? 'thu' : 'trả'} lớn hơn số còn nợ`, dongY: 'Tiếp tục', huy: 'Sửa lại',
+      noiDung: `Số ${isReceipt ? 'thu' : 'trả'} lớn hơn số còn nợ ${money(du)}, phần dư thành ${isReceipt ? 'khách hàng trả trước' : 'trả trước cho nhà cung cấp'}. Tiếp tục?` }))) return;
+    che.current = kieu; doSave(themMoi);
+  };
   const boGhiSo = async () => {
     if (!existing) return;
     if (!(await hoiXacNhan({ tieuDe: 'Bỏ ghi sổ', dongY: 'Bỏ ghi sổ', huy: 'Thôi', nguyHiem: true,
@@ -466,7 +479,7 @@ export function CashVoucherForm({ type, existing, initial, onClose, onSaved, onR
         </span>
       }
       // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — phiếu tiền không có bước lưu nháp: tạo là ghi sổ luôn, sai thì Bỏ ghi sổ (tài liệu 57) (đóng góp)
-      onSave={() => { if (!readOnly) ghi('ghi'); }} onSaveNew={() => { che.current = 'ghi'; doSave(true); }}
+      onSave={() => { if (!readOnly) ghi('ghi'); }} onSaveNew={() => void ghi('ghi', true)}
       chip={existing && <ChipTrangThaiCt lop="kinh-te" tt={tt} />}
       chan={<ChanChungTu lop="kinh-te" tt={tt} dangXem={dangXem} ban={saving || ban}
         chiXem={cancelled ? 'Phiếu đã xoá' : existing?.canModify === false ? readOnlyReason(existing, { external: false }) : null}

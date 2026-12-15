@@ -19,7 +19,7 @@ import { db } from '../../../db/client.js';
 import { authOf, requirePermission } from '../../../core/auth.js';
 import { ok } from '../../../core/http.js';
 import { Errors } from '../../../core/errors.js';
-import { KY_MA, so, tinhKy, traPhamVi, type Khoi, type NguCanh } from './khung.js';
+import { KY_MA, so, soNgayGiua, tinhKy, traPhamVi, type Khoi, type NguCanh } from './khung.js';
 import { KHOI_BAN_HANG } from './ban-hang.js';
 
 const tags = ['Báo cáo biểu đồ'];
@@ -65,8 +65,12 @@ export async function bieuDoRoutes(app: FastifyInstance): Promise<void> {
         if (!sau.has(nhanCap) || s < sau.get(nhanCap)!) sau.set(nhanCap, s);
       }
       const LA = 'Cửa hàng';
-      const cap = [...sau.entries()].filter(([k]) => k !== LA).sort((a, b) => a[1] - b[1]).map(([k]) => k);
-      if (sau.has(LA)) cap.push(LA);
+      // [2026-12-15 11:40 AM Nguyễn Văn Thủy] BIEU-DO — bộ lọc theo thiết kế: chỉ ba cấp Công ty → Chi nhánh → Cửa hàng (cấp xen giữa như Miền, Tỉnh
+      //   không thành ô riêng, vẫn nối tầng theo đường dẫn); cây không có đủ ba nhãn này thì giữ mọi cấp như cũ
+      const CAP_CHUAN = ['Công ty', 'Chi nhánh', LA];
+      const chuan = CAP_CHUAN.filter((c) => sau.has(c));
+      const cap = chuan.length >= 2 ? chuan : [...sau.entries()].filter(([k]) => k !== LA).sort((a, b) => a[1] - b[1]).map(([k]) => k);
+      if (chuan.length < 2 && sau.has(LA)) cap.push(LA);
       return ok({
         cap,
         donVi: dv.rows.map((d) => {
@@ -83,11 +87,18 @@ export async function bieuDoRoutes(app: FastifyInstance): Promise<void> {
     preHandler: pre,
     schema: {
       tags, summary: 'Báo cáo biểu đồ bán hàng (BH29) — tốc độ bán, cửa hàng, nhãn, luân chuyển, kênh, vùng',
-      querystring: z.object({ ky: z.enum(KY_MA).default('28-ngay'), den: ngay.optional(), donVi: ma, nhan: ma, nhom: ma, khoi: z.string().max(200).optional(), chiSo: ma, theo: ma }),
+      querystring: z.object({ ky: z.enum(KY_MA).default('28-ngay'), tu: ngay.optional(), den: ngay.optional(), donVi: ma, nhan: ma, nhom: ma, khoi: z.string().max(200).optional(), chiSo: ma, theo: ma }),
     },
     handler: async (req) => {
       const auth = authOf(req); const q = req.query;
-      const ky = tinhKy(q.ky, q.den ?? homNay());
+      // [2026-12-15 11:40 AM Nguyễn Văn Thủy] BIEU-DO — kỳ 'khoang' cần từ ngày ≤ đến ngày, tối đa hai năm
+      if (q.ky === 'khoang') {
+        if (!q.tu) throw Errors.validation('Chọn từ ngày cho khoảng thời gian');
+        const den = q.den ?? homNay();
+        if (q.tu > den) throw Errors.validation('Từ ngày phải trước hoặc bằng đến ngày');
+        if (soNgayGiua(q.tu, den) > 731) throw Errors.validation('Khoảng thời gian tối đa 2 năm');
+      }
+      const ky = tinhKy(q.ky, q.den ?? homNay(), q.tu);
       const pv = await traPhamVi(auth, q);
       const nc: NguCanh = { auth, ky, pv, tuyChon: { chiSo: q.chiSo, theo: q.theo }, loi: (k, e) => req.log.error({ err: e, khoi: k }, 'bieu-do: khối lỗi') };
       return ok({

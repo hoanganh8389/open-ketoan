@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { NutQuyTac } from '@/components/QuyTacDanhMuc';
+import { useMaLoi } from '@/components/QuyTacDanhMuc';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — ThanhDanhSach + cột tích chọn thay CatalogToolbar; Thùng rác vào Bộ lọc (đóng góp)
@@ -31,6 +31,8 @@ export const useBankAccounts = (enabled = true) =>
   useQuery({ queryKey: ['bank-accounts'], queryFn: () => api.get<BankAccount[]>('/api/v1/bank-accounts'), staleTime: 60_000, enabled });
 
 export function BankAccountsPage() {
+  // [2026-12-15 10:21 AM Võ Hoàng] PHASE-047 — S047-38: nút "Mã lỗi" rời dòng tiêu đề (bị ẩn theo §3g) thành mục "Mã lỗi…" của Thêm ▾ (useMaLoi); người chỉ xem vẫn mở được (đóng góp)
+  const maLoi = useMaLoi({ entity: 'bank', logEntity: 'bank-accounts', ten: 'tài khoản ngân hàng' });
   const { can } = useAuth();
   const canWrite = can('catalog:write');
   const q = useBankAccounts();
@@ -48,11 +50,12 @@ export function BankAccountsPage() {
   const moSo = (b: BankAccount | null) => b?.accountCode && nav(`/quy/so-tien-gui?account=${encodeURIComponent(b.accountCode)}`);
   return (
     <>
-      <PageHeader actions={<NutQuyTac entity="bank" logEntity="bank-accounts" ten="tài khoản ngân hàng" />} title="Ngân hàng" code="DM09" subtitle="Tài khoản ngân hàng; mỗi tài khoản gắn một tài khoản hạch toán 112 chi tiết" helpKey="hinh-thuc-thanh-toan" />
+      <PageHeader title="Ngân hàng" code="DM09" subtitle="Tài khoản ngân hàng; mỗi tài khoản gắn một tài khoản hạch toán 112 chi tiết" helpKey="hinh-thuc-thanh-toan" />
+      {maLoi.hop}
       <div className="card">
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
         <ThanhDanhSach huongDan="hinh-thuc-thanh-toan"
-          them={canWrite ? { chinh: { key: 'them', label: 'Thêm tài khoản ngân hàng', onClick: () => setEditing({ isNew: true, isActive: true, currency: 'VND' }) }, luaChon: [] } : undefined}
+          them={{ chinh: canWrite ? { key: 'them', label: 'Thêm tài khoản ngân hàng', onClick: () => setEditing({ isNew: true, isActive: true, currency: 'VND' }) } : undefined, luaChon: [maLoi.luaChon] }}
           lamMoi={() => { void q.refetch(); void tr.refetch(); }}
           // [2026-11-18 10:40 AM kiennt] NT-DM-005 — nút Nhập Excel (khứ hồi với tệp Xuất) (đóng góp)
           nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}

@@ -11,7 +11,7 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { NutQuyTac } from '@/components/QuyTacDanhMuc';
+import { useMaLoi } from '@/components/QuyTacDanhMuc';
 import { PageHeader } from '@/components/PageHeader';
 import { CanhBao, ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -42,6 +42,8 @@ export interface Branch {
 }
 
 export function BranchesPage() {
+  // [2026-12-15 10:21 AM Võ Hoàng] PHASE-047 — S047-38: nút "Mã lỗi" rời dòng tiêu đề (bị ẩn theo §3g) thành mục "Mã lỗi…" của Thêm ▾ (useMaLoi); người chỉ xem vẫn mở được (đóng góp)
+  const maLoi = useMaLoi({ entity: 'branch', logEntity: 'branches', ten: 'chi nhánh' });
   const { can } = useAuth();
   const canWrite = can('catalog:write');
   const [editing, setEditing] = useState<(Partial<Branch> & { isNew?: boolean }) | null>(null);
@@ -72,7 +74,8 @@ export function BranchesPage() {
 
   return (
     <>
-      <PageHeader actions={<NutQuyTac entity="branch" logEntity="branches" ten="chi nhánh" />} title="Chi nhánh" code="DM02" subtitle="Cửa hàng, kho, văn phòng — mọi bút toán gắn một chi nhánh" helpKey="chi-nhanh" />
+      <PageHeader title="Chi nhánh" code="DM02" subtitle="Cửa hàng, kho, văn phòng — mọi bút toán gắn một chi nhánh" helpKey="chi-nhanh" />
+      {maLoi.hop}
       <div className="card">
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (sơ đồ tổ chức, kết nối chính) · Cột · Hướng dẫn;
             cảnh báo website nối chi nhánh chưa có / lỗi kết nối là chip động bên trái (đóng góp) */}
@@ -82,7 +85,7 @@ export function BranchesPage() {
             {/* [2026-11-13 Nguyễn Văn Thủy] lỗi kết nối hệ thống bán hàng: dấu ! nhỏ, rê chuột xem chi tiết (đóng góp) */}
             {sites.data?.error ? <> <CanhBao text={sites.data.error} /></> : null}
           </span> : undefined}
-          them={canWrite ? { chinh: { key: 'them', label: 'Thêm chi nhánh', onClick: () => setEditing({ isNew: true, isActive: true, accountingUnitCode: mot?.accountingUnitCode ?? null }) }, luaChon: [] } : undefined}
+          them={{ chinh: canWrite ? { key: 'them', label: 'Thêm chi nhánh', onClick: () => setEditing({ isNew: true, isActive: true, accountingUnitCode: mot?.accountingUnitCode ?? null }) } : undefined, luaChon: [maLoi.luaChon] }}
           lamMoi={() => { void q.refetch(); void sites.refetch(); }}
           nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
           bang={nb}

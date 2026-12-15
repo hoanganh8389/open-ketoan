@@ -12,8 +12,11 @@ import { useThaoTac } from '@/lib/manHinh';
 import { LOAI_VAN_BAN, aiApi, type AiCauHinh, type DongLichSu, type GoiYMau, type MauHoc } from '@/lib/ai';
 import { ChiTietNhanDien } from '@/phan-he/mua-hang/hop-dong/ChiTietNhanDien';
 import '@/phan-he/mua-hang/mua-hang.css';
-import { NgayInput } from '@/components/NgayInput';
-import { BangNho } from '@/components/khung';
+import { firstDayOfMonth, today } from '@/lib/format';
+import { useT } from '@bizcity/web-shell/i18n';
+// [2026-12-15 11:19 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) cho HT21 — hàng thẻ → TheDanhSach; thẻ Mẫu học, Lịch sử nhận diện có ThanhDanhSach
+//   (Thêm ▾ Mẫu học · Làm mới · Xuất · In · Bộ lọc (Kết quả) · Cột · Hướng dẫn; Lịch sử: ô kỳ mặc định tháng này, trước: 30 ngày); thẻ Kết nối là form cài đặt, giữ nguyên (đóng góp)
+import { BangNho, TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
 
 type The = 'ket-noi' | 'mau-hoc' | 'lich-su';
 const MO_HINH: Record<AiCauHinh['nhaCungCap'], [string, string][]> = {
@@ -29,9 +32,7 @@ export function CauHinhAiPage() {
     <>
       <PageHeader title="Cấu hình AI" code="HT21" helpKey="he-thong-ai" />
       <div className="card">
-        <div className="tabs" role="tablist" style={{ padding: '0 12px' }}>
-          {([['ket-noi', 'Kết nối'], ['mau-hoc', 'Mẫu học'], ['lich-su', 'Lịch sử nhận diện']] as [The, string][]).map(([k, l]) => <button key={k} type="button" role="tab" className={`tab ${the === k ? 'active' : ''}`} onClick={() => setThe(k)}>{l}</button>)}
-        </div>
+        <TheDanhSach ds={[['ket-noi', 'Kết nối'], ['mau-hoc', 'Mẫu học'], ['lich-su', 'Lịch sử nhận diện']] as [The, string][]} chon={the} onChon={setThe} />
         <div style={{ padding: 12 }}>
           {the === 'ket-noi' && <KetNoi coSua={Boolean(tt.sua)} />}
           {the === 'mau-hoc' && <MauHocTab coSua={Boolean(tt.sua)} />}
@@ -92,6 +93,7 @@ function KetNoi({ coSua }: { coSua: boolean }) {
   );
 }
 
+const THEM_MAU_HOC = 'Thêm mẫu học';
 const MAU_MOI: MauHoc = { ten: '', phamVi: { mst: '', maDoiTac: '', loaiVanBan: '', tuKhoa: [] }, goiY: '', suaLai: [], isActive: true };
 function MauHocTab({ coSua }: { coSua: boolean }) {
   const qc = useQueryClient();
@@ -99,6 +101,7 @@ function MauHocTab({ coSua }: { coSua: boolean }) {
   const [mo, setMo] = useState<MauHoc | null>(null);
   const [xem, setXem] = useState(true);
   const luu = useMutation({ mutationFn: (m: MauHoc) => aiApi.luuMauHoc(m), onSuccess: () => { setMo(null); void qc.invalidateQueries({ queryKey: ['ai', 'mau-hoc'] }); } });
+  const nb = useNutBang();
   const cols: Column<MauHoc>[] = [
     { key: 'ten', header: 'Tên mẫu', width: 260, bold: true },
     { key: 'phamVi', header: 'Áp khi', width: 260, value: (r) => [r.phamVi.mst && `MST ${r.phamVi.mst}`, r.phamVi.maDoiTac && `đối tác ${r.phamVi.maDoiTac}`, r.phamVi.loaiVanBan && (LOAI_VAN_BAN[r.phamVi.loaiVanBan] ?? r.phamVi.loaiVanBan), r.phamVi.tuKhoa.length && `có chữ: ${r.phamVi.tuKhoa.join(', ')}`].filter(Boolean).join(' · ') || 'Mọi văn bản' },
@@ -110,13 +113,12 @@ function MauHocTab({ coSua }: { coSua: boolean }) {
   ];
   return (
     <>
-      <div className="row" style={{ gap: 8, marginBottom: 8, alignItems: 'center' }}>
-        {coSua && <button type="button" className="btn btn-primary btn-sm" onClick={() => { setXem(false); setMo({ ...MAU_MOI }); }}>+ Thêm mẫu học</button>}
-      </div>
+      <ThanhDanhSach huongDan="he-thong-ai" bang={nb} lamMoi={() => void q.refetch()}
+        them={coSua ? { chinh: { key: 'them-mau', label: THEM_MAU_HOC, onClick: () => { setXem(false); setMo({ ...MAU_MOI }); } }, luaChon: [] } : undefined} />
       <GoiY style={{ marginBottom: 8 }}>Mẫu học dạy AI đọc đúng văn bản quen (vd "thông báo của nhà cung cấp này là chương trình trưng bày"). Ô sửa ở hộp kết quả nhận diện được ghi lại tự động — gom ở <b>Gợi ý từ các lần sửa</b> bên dưới, bấm một lần là thành mẫu học.</GoiY>
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {coSua && <GoiYTuLanSua ds={q.data ?? []} onMo={(m) => { setXem(false); setMo(m); }} />}
-      {q.isLoading ? <Loading /> : <DataGrid storageKey="ht21-mau-hoc" rows={q.data ?? []} rowKey={(r) => r.id ?? r.ten} columns={cols} onRowDoubleClick={(r) => { setXem(true); setMo(r); }} rowClassName={(r) => (r.isActive ? '' : 'muted')} emptyText="Chưa có mẫu học" />}
+      {q.isLoading ? <Loading /> : <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="ht21-mau-hoc" rows={q.data ?? []} rowKey={(r) => r.id ?? r.ten} columns={cols} onRowDoubleClick={(r) => { setXem(true); setMo(r); }} rowClassName={(r) => (r.isActive ? '' : 'muted')} emptyText="Chưa có mẫu học" />}
       {mo && <SuaMauHoc m={mo} xem={xem && Boolean(mo.id)} coSua={coSua} dangLuu={luu.isPending} loi={luu.error ? errorText(luu.error) : null} onSua={() => setXem(false)} onLuu={(m) => luu.mutate(m)} onClose={() => setMo(null)} />}
     </>
   );
@@ -126,7 +128,7 @@ function SuaMauHoc({ m: dau, xem, coSua, dangLuu, loi, onSua, onLuu, onClose }: 
   const [m, setM] = useState<MauHoc>(dau);
   const pv = (p: Partial<MauHoc['phamVi']>) => setM({ ...m, phamVi: { ...m.phamVi, ...p } });
   return (
-    <Modal title={dau.id ? `Mẫu học — ${dau.ten}` : 'Thêm mẫu học'} onClose={onClose} footer={<>
+    <Modal title={dau.id ? `Mẫu học — ${dau.ten}` : THEM_MAU_HOC} onClose={onClose} footer={<>
       {xem ? coSua && <button type="button" className="btn btn-primary" onClick={onSua}>Sửa</button>
         : <button type="button" className="btn btn-primary" disabled={dangLuu || !m.ten.trim() || (!m.goiY.trim() && !m.suaLai.length)} title={!m.ten.trim() ? 'Nhập tên mẫu' : !m.goiY.trim() && !m.suaLai.length ? 'Nhập gợi ý cho AI' : undefined} onClick={() => onLuu(m)}>Ghi</button>}
       <button type="button" className="btn" onClick={onClose}>Đóng</button></>}>
@@ -153,11 +155,13 @@ function SuaMauHoc({ m: dau, xem, coSua, dangLuu, loi, onSua, onLuu, onClose }: 
 }
 
 function LichSuTab() {
-  const homNay = new Date().toISOString().slice(0, 10);
-  const [tu, setTu] = useState(new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10));
-  const [den, setDen] = useState(homNay);
+  const [tu, setTu] = useState(firstDayOfMonth());
+  const [den, setDen] = useState(today());
   const [trangThai, setTrangThai] = useState('');
   const q = useQuery({ queryKey: ['ai', 'lich-su', tu, den, trangThai], queryFn: () => aiApi.lichSu({ tu, den, ...(trangThai ? { trangThai } : {}) }) });
+  const { t } = useT();
+  const nb = useNutBang();
+  const bl = useBoLoc({ trangThai }, (v) => setTrangThai(v.trangThai), { trangThai: '' });
   const [mo, setMo] = useState<DongLichSu | null>(null);
   const ct = useQuery({ queryKey: ['ai', 'chi-tiet', mo?.id], enabled: Boolean(mo && mo.trangThai === 'xong'), queryFn: () => aiApi.chiTiet(mo!.id) });
   const cols: Column<DongLichSu>[] = [
@@ -178,13 +182,11 @@ function LichSuTab() {
   ];
   return (
     <>
-      <div className="row" style={{ gap: 8, marginBottom: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <label className="muted">Từ</label><NgayInput className="input" value={tu} onChange={(e) => setTu(e.target.value)} />
-        <label className="muted">Đến</label><NgayInput className="input" value={den} max={homNay} onChange={(e) => setDen(e.target.value)} />
-        <select className="select input" style={{ width: 150 }} value={trangThai} onChange={(e) => setTrangThai(e.target.value)}><option value="">Mọi kết quả</option><option value="xong">Đọc được</option><option value="loi">Lỗi</option></select>
-      </div>
+      <ThanhDanhSach huongDan="he-thong-ai" bang={nb} lamMoi={() => void q.refetch()}
+        ky={{ from: tu, to: den, onChange: (f, tt) => { setTu(f); setDen(tt); } }}
+        boLoc={bl.boLoc(<div className="field"><label>{t('ketoan:field.result')}</label><select className="select input" value={bl.nhap.trangThai} onChange={(e) => bl.dat('trangThai', e.target.value)}><option value="">Mọi kết quả</option><option value="xong">Đọc được</option><option value="loi">Lỗi</option></select></div>)} />
       <ErrorBox error={q.error ? errorText(q.error) : null} />
-      {q.isLoading ? <Loading /> : <DataGrid storageKey="ht21-lich-su" rows={q.data ?? []} rowKey={(r) => r.id} columns={cols} footerLabel="Cộng" onRowDoubleClick={(r) => setMo(r)} exportName="lich-su-nhan-dien-ai" exportTitle="LỊCH SỬ NHẬN DIỆN AI" emptyText="Chưa có lượt nhận diện trong khoảng này" />}
+      {q.isLoading ? <Loading /> : <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="ht21-lich-su" rows={q.data ?? []} rowKey={(r) => r.id} columns={cols} footerLabel="Cộng" onRowDoubleClick={(r) => setMo(r)} exportName="lich-su-nhan-dien-ai" exportTitle="LỊCH SỬ NHẬN DIỆN AI" emptyText="Chưa có lượt nhận diện trong khoảng này" />}
       {mo && <Modal wide title={`Lượt nhận diện — ${mo.tep.map((t) => t.ten).join(', ')}`} onClose={() => setMo(null)} footer={<button type="button" className="btn" onClick={() => setMo(null)}>Đóng</button>}>
         <div style={{ gridColumn: '1 / -1', minWidth: 0 }}>
           {mo.trangThai !== 'xong' ? <div className="alert alert-bad">{mo.loi || 'Lỗi không rõ'}</div>

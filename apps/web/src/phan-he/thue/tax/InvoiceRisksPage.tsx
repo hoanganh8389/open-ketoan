@@ -6,19 +6,21 @@
  *  - Tab "Người nộp thuế rủi ro": danh sách người bán ngừng hoạt động, bỏ địa chỉ kinh doanh, rủi ro cao… do kế toán khai
  *    hoặc nhập Excel từ thông báo của cơ quan thuế.
  */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileSpreadsheet, Plus, Trash2 } from 'lucide-react';
 import { RISK_KINDS, taxCodeProblem, type RiskKind, type RiskyTaxpayerInput } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — sửa danh sách người nộp thuế rủi ro theo thao tác màn THUE02 (đóng góp)
 import { useThaoTac } from '@/lib/manHinh';
-import { date as fmtDate, dateTime, today } from '@/lib/format';
+import { date as fmtDate, dateTime, firstDayOfMonth, today } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { NgayInput } from '@/components/NgayInput';
+// [2026-12-15 11:17 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) cho THUE02 — hai thẻ thành TheDanhSach; mỗi thẻ một ThanhDanhSach: Hoá đơn rủi ro = ô kỳ
+//   (mặc định tháng này, trước: từ đầu năm) · Làm mới · Xuất · In · Bộ lọc (Loại cảnh báo) · Cột · Hướng dẫn; Người nộp thuế rủi ro = Thêm · Làm mới · Nhập Excel · Xuất · In · Cột · Hướng dẫn (đóng góp)
+import { TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
 
 interface RiskRow { key: string; serial: string; no: string; date: string; taxCode: string; name: string; beforeTax: number; tax: number; inBooks: boolean; docNo: string; eventId: string | null; branchCode: string; reasons: { code: string; text: string }[] }
 interface Risky { id: string; taxCode: string; name: string; risk: RiskKind; effectiveDate: string | null; source: string; note: string; updatedBy: string; updatedAt: string }
@@ -27,7 +29,6 @@ const REASON_LABEL: Record<string, string> = {
   risky_seller: 'Người bán rủi ro', bad_tax_code: 'MST sai', no_tax_code: 'Không có MST', portal_status: 'Trên cổng đã huỷ / thay thế',
   amount: 'Lệch tiền với cổng', portal_check: 'Cổng báo không hợp lệ', not_on_portal: 'Không có trên cổng', not_in_books: 'Chưa có trong sổ',
 };
-const yearStart = () => `${today().slice(0, 4)}-01-01`;
 
 export function InvoiceRisksPage() {
   const [tab, setTab] = useState<'risks' | 'list'>('risks');
@@ -35,10 +36,7 @@ export function InvoiceRisksPage() {
     <>
       <PageHeader title="Cảnh báo hoá đơn rủi ro" code="THUE02" subtitle="Hoá đơn mua vào của người bán rủi ro, sai mã số thuế, đã huỷ trên cổng, lệch với cổng hoá đơn điện tử" helpKey="hoa-don-co-quan-thue" />
       <div className="card">
-        <div className="tabs" role="tablist">
-          <button role="tab" className={`tab ${tab === 'risks' ? 'active' : ''}`} onClick={() => setTab('risks')}>Hoá đơn rủi ro</button>
-          <button role="tab" className={`tab ${tab === 'list' ? 'active' : ''}`} onClick={() => setTab('list')}>Người nộp thuế rủi ro</button>
-        </div>
+        <TheDanhSach ds={[['risks', 'Hoá đơn rủi ro'], ['list', 'Người nộp thuế rủi ro']] as const} chon={tab} onChon={setTab} />
         {tab === 'risks' ? <RisksTab /> : <RiskyListTab />}
       </div>
     </>
@@ -46,11 +44,13 @@ export function InvoiceRisksPage() {
 }
 
 function RisksTab() {
-  const [from, setFrom] = useState(yearStart());
+  const [from, setFrom] = useState(firstDayOfMonth());
   const [to, setTo] = useState(today());
   const [reason, setReason] = useState('');
   const q = useQuery({ queryKey: ['invoice-risks', from, to], queryFn: () => api.get<{ rows: RiskRow[]; byReason: Record<string, number>; portalMonths: string[] }>('/api/v1/invoice-risks', { from, to }) });
   const rows = (q.data?.rows ?? []).filter((r) => !reason || r.reasons.some((x) => x.code === reason));
+  const nb = useNutBang();
+  const bl = useBoLoc({ reason }, (v) => setReason(v.reason), { reason: '' });
   const columns: Column<RiskRow>[] = [
     { key: 'serial', header: 'Ký hiệu', type: 'code', width: 80 },
     { key: 'no', header: 'Số HĐ', type: 'code', width: 90 },
@@ -65,16 +65,16 @@ function RisksTab() {
   ];
   return (
     <div>
-      <div className="filters">
-        <div className="field"><label>Từ ngày</label><NgayInput className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-        <div className="field"><label>Đến ngày</label><NgayInput className="input" value={to} onChange={(e) => setTo(e.target.value)} /></div>
-        <div className="field"><label>Loại cảnh báo</label>
-          <select className="select input" value={reason} onChange={(e) => setReason(e.target.value)}>
-            <option value="">Tất cả</option>
-            {Object.entries(REASON_LABEL).map(([k, v]) => <option key={k} value={k}>{v}{q.data?.byReason[k] ? ` (${q.data.byReason[k]})` : ''}</option>)}
-          </select>
-        </div>
-      </div>
+      <ThanhDanhSach huongDan="hoa-don-co-quan-thue" bang={nb} lamMoi={() => void q.refetch()}
+        ky={{ from, to, onChange: (f, t) => { setFrom(f); setTo(t); } }}
+        boLoc={bl.boLoc(
+          <div className="field"><label>Loại cảnh báo</label>
+            <select className="select input" value={bl.nhap.reason} onChange={(e) => bl.dat('reason', e.target.value)}>
+              <option value="">Tất cả</option>
+              {Object.entries(REASON_LABEL).map(([k, v]) => <option key={k} value={k}>{v}{q.data?.byReason[k] ? ` (${q.data.byReason[k]})` : ''}</option>)}
+            </select>
+          </div>,
+        )} />
       <div style={{ padding: '0 16px 16px' }}>
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.data && (
@@ -84,7 +84,7 @@ function RisksTab() {
               : 'Chưa nhập dữ liệu cổng hoá đơn điện tử trong khoảng ngày này: chỉ kiểm được mã số thuế và danh sách người nộp thuế rủi ro. Nhập ở màn THUE01 để kiểm thêm trạng thái hoá đơn.'}
           </div>
         )}
-        {q.isLoading ? <Loading /> : <DataGrid storageKey="hd02" rows={rows} rowKey={(r) => r.key} columns={columns} emptyText="Không có hoá đơn rủi ro" exportName={`hoa-don-rui-ro-${from}-${to}`} exportTitle={`Cảnh báo hoá đơn mua vào rủi ro từ ${fmtDate(from)} đến ${fmtDate(to)}`} />}
+        {q.isLoading ? <Loading /> : <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="hd02" rows={rows} rowKey={(r) => r.key} columns={columns} emptyText="Không có hoá đơn rủi ro" exportName={`hoa-don-rui-ro-${from}-${to}`} exportTitle={`Cảnh báo hoá đơn mua vào rủi ro từ ${fmtDate(from)} đến ${fmtDate(to)}`} />}
       </div>
     </div>
   );
@@ -134,6 +134,8 @@ function RiskyListTab() {
   const q = useQuery({ queryKey: ['risky-taxpayers'], queryFn: () => api.get<Risky[]>('/api/v1/risky-taxpayers') });
   const [editing, setEditing] = useState<RiskyTaxpayerInput | null>(null);
   const [readMsg, setReadMsg] = useState<string | null>(null);
+  const nb = useNutBang();
+  const fileRef = useRef<HTMLInputElement>(null);
   const refresh = () => { void qc.invalidateQueries({ queryKey: ['risky-taxpayers'] }); void qc.invalidateQueries({ queryKey: ['invoice-risks'] }); };
   const viewAgain = useViewAgain();
   const save = useMutation({ mutationFn: (items: RiskyTaxpayerInput[]) => api.put<{ saved: number }>('/api/v1/risky-taxpayers', { items }), onSuccess: (r, items) => {
@@ -158,23 +160,19 @@ function RiskyListTab() {
     { key: 'updatedBy', header: 'Người ghi', width: 120, value: (r) => `${r.updatedBy} · ${dateTime(r.updatedAt)}` },
   ];
   return (
-    <div style={{ padding: 16 }}>
+    <>
+      <ThanhDanhSach huongDan="hoa-don-co-quan-thue" bang={nb} lamMoi={() => void q.refetch()}
+        them={editable ? { chinh: { key: 'them', label: 'Thêm', onClick: () => setEditing({ taxCode: '', name: '', risk: 'absconded', effectiveDate: null, source: '', note: '' }) }, luaChon: [] } : undefined}
+        nhapExcel={editable ? () => fileRef.current?.click() : undefined} />
+      {editable && <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" title="Cột: Mã số thuế, Tên, Loại rủi ro, Từ ngày, Nguồn, Ghi chú" style={{ display: 'none' }} onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />}
+    <div style={{ padding: '0 16px 16px' }}>
       <div className="muted" style={{ marginBottom: 10 }}>
         Khai người bán đã có thông báo của cơ quan thuế (ngừng hoạt động, không hoạt động tại địa chỉ đăng ký, rủi ro cao…). Hoá đơn mua vào của người bán này lập từ ngày ghi ở cột "Từ ngày" sẽ hiện ở tab Hoá đơn rủi ro.
       </div>
-      {editable && (
-        <div className="row" style={{ gap: 8, marginBottom: 10 }}>
-          <button className="btn" onClick={() => setEditing({ taxCode: '', name: '', risk: 'absconded', effectiveDate: null, source: '', note: '' })}><Plus size={16} /> Thêm</button>
-          <label className="btn" title="Cột: Mã số thuế, Tên, Loại rủi ro, Từ ngày, Nguồn, Ghi chú">
-            <FileSpreadsheet size={16} /> Nhập từ Excel
-            <input type="file" accept=".xlsx,.xls,.csv" style={{ display: 'none' }} onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
-          </label>
-        </div>
-      )}
       {readMsg && <div className="muted" style={{ marginBottom: 8 }}>{readMsg}</div>}
       <ErrorBox error={q.error ? errorText(q.error) : save.error && !editing ? errorText(save.error) : del.error ? errorText(del.error) : null} />
       {q.isLoading ? <Loading /> : (
-        <DataGrid storageKey="hd03" rows={q.data ?? []} rowKey={(r) => r.id} columns={columns} footerLabel={false} emptyText="Chưa khai người nộp thuế rủi ro nào"
+        <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="hd03" rows={q.data ?? []} rowKey={(r) => r.id} columns={columns} footerLabel={false} emptyText="Chưa khai người nộp thuế rủi ro nào"
           onRowClick={editable ? (r) => setEditing({ taxCode: r.taxCode, name: r.name, risk: r.risk, effectiveDate: r.effectiveDate, source: r.source, note: r.note }) : undefined} />
       )}
       {editing && (
@@ -190,5 +188,6 @@ function RiskyListTab() {
         </Modal>
       )}
     </div>
+    </>
   );
 }

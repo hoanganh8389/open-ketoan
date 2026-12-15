@@ -21,6 +21,10 @@ import { AccountPicker, PartnerPicker } from '@/components/pickers';
 import { DocumentDetail } from '../../../features/documents/DocumentDetail';
 import type { DebtItem } from '@/lib/debts';
 import { NgayInput } from '@/components/NgayInput';
+// [2026-12-15 11:17 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) cho CN01 — ThanhDanhSach: Thêm ▾ (Tự đối trừ (cũ trước), giữ quyền + hỏi lại) · Làm mới · Xuất · In
+//   · Bộ lọc (Đối tượng, Tài khoản, Bên, Trạng thái, Hạn TT, Số chứng từ) · Cột · Hướng dẫn; nút Chứng từ trên dòng thành việc trên dòng đã tích (đóng góp)
+import { useT } from '@bizcity/web-shell/i18n';
+import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 
 export type { DebtItem } from '@/lib/debts';
 interface Meta { total: number; debitRemaining: number; creditRemaining: number; overdue: number }
@@ -45,29 +49,36 @@ export function DebtItemsPage() {
     mutationFn: () => api.post<{ count: number }>('/api/v1/debt-allocations/auto', { partnerCode: f.partnerCode || undefined, account: f.account || undefined }),
     onSuccess: (r) => { setNotice(r.count ? `Đã tự đối trừ ${r.count} cặp theo hạn cũ trước.` : 'Không có cặp nào để đối trừ: mỗi đối tượng chỉ còn khoản một bên.'); void qc.invalidateQueries({ queryKey: ['debt-items'] }); },
   });
+  const { t } = useT();
+  const nb = useNutBang();
+  const rows = q.data?.data ?? [];
+  const ch = useChonDong(rows, (r) => r.id);
+  const mot = ch.so === 1 ? ch.daChon[0] : undefined;
+  const bl = useBoLoc({ partnerCode: f.partnerCode, account: f.account, side: f.side, status: f.status, dueTo: f.dueTo, search: f.search }, (v) => set(v),
+    { partnerCode: '', account: '', side: '', status: 'open', dueTo: '', search: '' });
+  const tuDoiTru = () => { if (!auto.isPending && window.confirm(f.partnerCode ? `Tự đối trừ theo hạn cũ trước cho đối tượng ${f.partnerCode}?` : 'Chưa chọn đối tượng: tự đối trừ cho MỌI đối tượng theo hạn cũ trước?')) auto.mutate(); };
   return (
     <>
-      <PageHeader title="Khoản công nợ và đối trừ" code="CN01" subtitle="Công nợ theo từng chứng từ: hạn thanh toán, đã đối trừ, còn lại; thu / chi tiền trừ vào khoản nào" helpKey="khoan-cong-no"
-        actions={can('documents:write') && tt.doiTru && (
-          <button className="btn" disabled={auto.isPending} title="Trong từng đối tượng và tài khoản: khoản ghi Nợ cũ nhất ghép với khoản ghi Có cũ nhất"
-            onClick={() => window.confirm(f.partnerCode ? `Tự đối trừ theo hạn cũ trước cho đối tượng ${f.partnerCode}?` : 'Chưa chọn đối tượng: tự đối trừ cho MỌI đối tượng theo hạn cũ trước?') && auto.mutate()}>Tự đối trừ (cũ trước)</button>
-        )} />
+      <PageHeader title="Khoản công nợ và đối trừ" code="CN01" subtitle="Công nợ theo từng chứng từ: hạn thanh toán, đã đối trừ, còn lại; thu / chi tiền trừ vào khoản nào" helpKey="khoan-cong-no" />
       {notice && <div className="alert alert-ok" style={{ marginBottom: 14 }}>{notice}</div>}
       <div className="card">
-        <div className="filters">
-          <div className="field"><label>Đối tượng</label><PartnerPicker value={f.partnerCode} onChange={(partnerCode) => set({ partnerCode })} placeholder="Tất cả" /></div>
-          <div className="field"><label>Tài khoản</label><AccountPicker className="input w-md" value={f.account} onChange={(account) => set({ account })} placeholder="131, 331…" /></div>
-          <div className="field">
-            <label>Bên</label>
-            <select className="select input" value={f.side} onChange={(e) => set({ side: e.target.value })}><option value="">Cả hai</option><option value="debit">Ghi Nợ</option><option value="credit">Ghi Có</option></select>
-          </div>
-          <div className="field">
-            <label>Trạng thái</label>
-            <select className="select input" value={f.status} onChange={(e) => set({ status: e.target.value })}><option value="open">Còn mở</option><option value="settled">Đã đối trừ hết</option><option value="all">Tất cả</option></select>
-          </div>
-          <div className="field"><label>Hạn thanh toán đến</label><NgayInput className="input" value={f.dueTo} onChange={(e) => set({ dueTo: e.target.value })} /></div>
-          <div className="field"><label>Số chứng từ</label><input className="input w-md" value={f.search} onChange={(e) => set({ search: e.target.value })} /></div>
-        </div>
+        <ThanhDanhSach huongDan="khoan-cong-no" bang={nb} lamMoi={() => void q.refetch()}
+          them={can('documents:write') && tt.doiTru ? { luaChon: [{ key: 'tu-doi-tru', label: 'Tự đối trừ (cũ trước)', onClick: tuDoiTru }] } : undefined}
+          boLoc={bl.boLoc(<>
+            <div className="field"><label>Đối tượng</label><PartnerPicker value={bl.nhap.partnerCode} onChange={(partnerCode) => bl.dat('partnerCode', partnerCode)} placeholder="Tất cả" /></div>
+            <div className="field"><label>Tài khoản</label><AccountPicker className="input w-md" value={bl.nhap.account} onChange={(account) => bl.dat('account', account)} placeholder="131, 331…" /></div>
+            <div className="field">
+              <label>Bên</label>
+              <select className="select input" value={bl.nhap.side} onChange={(e) => bl.dat('side', e.target.value)}><option value="">Cả hai</option><option value="debit">Ghi Nợ</option><option value="credit">Ghi Có</option></select>
+            </div>
+            <div className="field">
+              <label>Trạng thái</label>
+              <select className="select input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value)}><option value="open">Còn mở</option><option value="settled">Đã đối trừ hết</option><option value="all">Tất cả</option></select>
+            </div>
+            <div className="field"><label>Hạn thanh toán đến</label><NgayInput className="input" value={bl.nhap.dueTo} onChange={(e) => bl.dat('dueTo', e.target.value)} /></div>
+            <div className="field"><label>Số chứng từ</label><input className="input w-md" value={bl.nhap.search} onChange={(e) => bl.dat('search', e.target.value)} /></div>
+          </>)}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? undefined : t('ketoan:hint.select_row')} onClick={() => mot && setDocId(mot.documentId)}>Chứng từ</button> }} />
         <ErrorBox error={q.error ? errorText(q.error) : auto.error ? errorText(auto.error) : null} />
         {meta && (
           <div className="row" style={{ padding: '0 16px 10px', gap: 24 }}>
@@ -77,9 +88,10 @@ export function DebtItemsPage() {
           </div>
         )}
         {q.isLoading ? <Loading /> : !q.data?.data.length ? <Empty text="Không có khoản công nợ nào khớp điều kiện lọc" /> : (
-          <DataGrid storageKey="cn01" rows={q.data.data} rowKey={(r) => r.id} footerLabel={false} 
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="cn01" rows={rows} rowKey={(r) => r.id} footerLabel={false}
             onRowClick={(r) => setMatching(r)}
             columns={[
+              ch.cot,
               { key: 'dueDate', header: 'Hạn TT', type: 'date' },
               { key: 'docDate', header: 'Ngày CT', type: 'date' },
               { key: 'docNo', header: 'Số chứng từ', type: 'code' },
@@ -94,7 +106,6 @@ export function DebtItemsPage() {
               { key: 'overdueDays', header: 'Quá hạn (ngày)', type: 'number', render: (r) => (r.overdueDays ? <span className="text-bad">{r.overdueDays}</span> : '') },
               { key: 'branchCode', header: 'Chi nhánh', type: 'code', hidden: true },
               { key: 'description', header: 'Diễn giải', hidden: true },
-              { key: 'action', header: '', noFilter: true, noSort: true, render: (r) => <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); setDocId(r.documentId); }}>Chứng từ</button> },
             ] satisfies Column<DebtItem>[]} />
         )}
       </div>

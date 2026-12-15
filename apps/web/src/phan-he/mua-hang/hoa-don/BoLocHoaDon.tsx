@@ -6,8 +6,6 @@
  *           nhớ ở trình duyệt: kỳ chọn sẵn thì lần sau tính lại theo hôm nay; khoảng ngày tự gõ thì giữ nguyên
  *   Bộ lọc  loại (hàng / dịch vụ), trạng thái hoá đơn, kết quả kiểm tra, có PDF, nguồn, khoảng tổng tiền — mỗi điều kiện một dòng
  */
-import { useEffect, useRef, useState } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
 import { PERIOD_PRESETS, presetOf } from '@/lib/format';
 import { SOURCE_LABEL, type InvoiceRow } from './api';
 import { NgayInput } from '@/components/NgayInput';
@@ -59,7 +57,7 @@ export function ChonKy({ ky, onChange }: { ky: Ky; onChange: (k: Ky) => void }) 
 
 /* ------------------------------------------------------------------ bộ lọc thêm */
 
-export interface BoLoc { loai: string; ttHd: string; kiem: string; tep: string; nguon: string; tienTu: string; tienDen: string }
+export type BoLoc = { loai: string; ttHd: string; kiem: string; tep: string; nguon: string; tienTu: string; tienDen: string };
 export const BO_LOC_TRONG: BoLoc = { loai: '', ttHd: '', kiem: '', tep: '', nguon: '', tienTu: '', tienDen: '' };
 
 const tthaiOf = (r: InvoiceRow) => Number(((r.data?.gdt ?? {}) as { tthai?: unknown }).tthai);
@@ -81,7 +79,6 @@ export function hopBoLoc(r: InvoiceRow, b: BoLoc): boolean {
   if (den !== null && Number(r.total) > den) return false;
   return true;
 }
-const soDieuKien = (b: BoLoc) => Object.values(b).filter((v) => v.trim()).length;
 
 const DONG: { k: keyof BoLoc; ten: string; chon: [string, string][] }[] = [
   { k: 'loai', ten: 'Loại', chon: [['hang', 'Hàng hoá'], ['dich_vu', 'Dịch vụ']] },
@@ -91,46 +88,26 @@ const DONG: { k: keyof BoLoc; ten: string; chon: [string, string][] }[] = [
   { k: 'nguon', ten: 'Nguồn', chon: Object.entries(SOURCE_LABEL).map(([k, v]) => [k, k === 'api' ? 'Cơ quan thuế / XML' : v]) },
 ];
 
-export function NutBoLoc({ value, onChange }: { value: BoLoc; onChange: (b: BoLoc) => void }) {
-  const [mo, setMo] = useState(false);
-  const goc = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!mo) return;
-    const dong = (e: MouseEvent) => { if (goc.current && !goc.current.contains(e.target as Node)) setMo(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMo(false); };
-    document.addEventListener('mousedown', dong); document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('mousedown', dong); document.removeEventListener('keydown', esc); };
-  }, [mo]);
-  const n = soDieuKien(value);
-  const dat = (k: keyof BoLoc, v: string) => onChange({ ...value, [k]: v });
+// [2026-12-15 10:22 AM Võ Hoàng] PHASE-047 — S047-38: §3g — bỏ nút Bộ lọc riêng của MH22; các ô lọc thêm nằm trong ngăn Bộ lọc chung của ThanhDanhSach (useBoLoc: bản nháp, Lọc / Bộ lọc mặc định) (đóng góp)
+/** Các ô lọc thêm của MH22 — đặt trong ngăn Bộ lọc của `ThanhDanhSach` (`boLoc`). */
+export function CacOBoLoc({ value, dat }: { value: BoLoc; dat: (k: keyof BoLoc, v: string) => void }) {
   return (
-    <div className="hd-boloc" ref={goc}>
-      <button type="button" className={`btn btn-sm${n ? ' hd-boloc-co' : ''}`} aria-expanded={mo} onClick={() => setMo((x) => !x)} title="Lọc thêm: loại, trạng thái hoá đơn, kiểm tra, PDF, nguồn, khoảng tiền">
-        <SlidersHorizontal size={14} /> Bộ lọc{n ? <span className="hd-boloc-so">{n}</span> : null}
-      </button>
-      {mo && (
-        <div className="hd-boloc-hop" role="dialog" aria-label="Bộ lọc hoá đơn">
-          {DONG.map((d) => (
-            <label key={d.k} className="hd-boloc-dong"><span>{d.ten}</span>
-              <select className="select input" value={value[d.k]} onChange={(e) => dat(d.k, e.target.value)}>
-                <option value="">Tất cả</option>
-                {d.chon.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
-              </select>
-            </label>
-          ))}
-          <div className="hd-boloc-dong"><span>Tổng tiền</span>
-            <span className="hd-boloc-tien">
-              <input className="input" inputMode="numeric" placeholder="Từ" value={value.tienTu} onChange={(e) => dat('tienTu', e.target.value)} />
-              <span className="muted">–</span>
-              <input className="input" inputMode="numeric" placeholder="Đến" value={value.tienDen} onChange={(e) => dat('tienDen', e.target.value)} />
-            </span>
-          </div>
-          <div className="hd-boloc-chan">
-            <button type="button" className="btn btn-sm" disabled={!n} title={n ? 'Bỏ mọi điều kiện lọc thêm' : 'Chưa có điều kiện nào'} onClick={() => onChange(BO_LOC_TRONG)}>Bỏ lọc</button>
-            <button type="button" className="btn btn-sm btn-primary" onClick={() => setMo(false)}>Xong</button>
-          </div>
+    <>
+      {DONG.map((d) => (
+        <div key={d.k} className="field"><label>{d.ten}</label>
+          <select className="select input" value={value[d.k]} onChange={(e) => dat(d.k, e.target.value)}>
+            <option value="">Tất cả</option>
+            {d.chon.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+          </select>
         </div>
-      )}
-    </div>
+      ))}
+      <div className="field"><label>Tổng tiền</label>
+        <span className="hd-boloc-tien">
+          <input className="input" inputMode="numeric" placeholder="Từ" value={value.tienTu} onChange={(e) => dat('tienTu', e.target.value)} />
+          <span className="muted">–</span>
+          <input className="input" inputMode="numeric" placeholder="Đến" value={value.tienDen} onChange={(e) => dat('tienDen', e.target.value)} />
+        </span>
+      </div>
+    </>
   );
 }

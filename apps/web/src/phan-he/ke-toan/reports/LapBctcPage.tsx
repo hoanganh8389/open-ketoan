@@ -11,7 +11,6 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileBarChart, Plus, Trash2 } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { date, money, today } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
@@ -23,6 +22,10 @@ import { LedgerForm, PrintButton, type PrintTemplate, type Sign } from '@/compon
 import { usePrintProfile } from '@/components/print/profile';
 import { useWorkBranch } from '@/lib/workBranch';
 import { NgayInput } from '@/components/NgayInput';
+// [2026-12-15 11:17 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) cho ACC99 — danh sách BCTC đã lập dùng ThanhDanhSach: Thêm ▾ (Lập báo cáo tài chính · Báo cáo tài chính
+//   · Thuyết minh) · Làm mới · Xuất · In · Cột · Hướng dẫn; nút Lập tách đôi ở đầu trang / màn trống bỏ; Xem thành việc trên dòng đã tích (useChonDong), bấm đúp vẫn mở (đóng góp)
+import { useT } from '@bizcity/web-shell/i18n';
+import { ThanhDanhSach, useChonDong, useNutBang } from '@/components/khung';
 
 type Rep = 'B01-DN' | 'B02-DN' | 'B03-DN';
 const REPS: { code: Rep | 'B03-DN-GT'; name: string; soon?: boolean }[] = [
@@ -160,47 +163,40 @@ export function LapBctcPage() {
   const [thamSo, setThamSo] = useState(false);
   const [open, setOpen] = useState<{ init?: Saved; id?: number; seq: number } | null>(null);
   const del = useMutation({ mutationFn: (id: number) => api.delete(`/api/v1/financial-statements/${id}`), onSuccess: () => qc.invalidateQueries({ queryKey: ['bctc'] }) });
-  const [menu, setMenu] = useState(false);
-
-  const lapBtn = (
-    <span className="vf-split" style={{ position: 'relative' }}>
-      <button className="btn btn-primary" disabled={!canWrite} onClick={() => setThamSo(true)}><Plus size={15} /> Lập báo cáo tài chính</button>
-      <button className="btn btn-primary" disabled={!canWrite} onClick={() => setMenu((x) => !x)} aria-label="Thêm lựa chọn" style={{ paddingInline: 8, marginLeft: 1 }}>▾</button>
-      {menu && (
-        <div className="vf-split-pop" onMouseLeave={() => setMenu(false)}>
-          <button onClick={() => { setMenu(false); setThamSo(true); }}>Báo cáo tài chính</button>
-          <button onClick={() => { setMenu(false); navigate('/bao-cao/thuyet-minh'); }}>Thuyết minh báo cáo tài chính</button>
-        </div>
-      )}
-    </span>
-  );
+  const { t } = useT();
+  const nb = useNutBang();
+  const rows = list.data ?? [];
+  const ch = useChonDong(rows, (r) => String(r.id));
+  const mo = ch.daChon[0];
 
   const cols: Column<ListRow>[] = [
+    ch.cot,
     { key: 'periodLabel', header: 'Kỳ báo cáo', width: 200, title: 'Kỳ của bộ báo cáo đã lập' },
     { key: 'name', header: 'Tên báo cáo', width: 220, value: () => 'Báo cáo tài chính', title: 'Các mẫu đã lập rê chuột ở cột Mẫu' },
     { key: 'reports', header: 'Mẫu', width: 200, value: (r) => r.reports.join(', ') },
     { key: 'tt', header: 'Thông tư áp dụng', width: 200, value: () => THONG_TU },
     { key: 'preparer', header: 'Người lập', width: 180 },
     { key: 'preparedDate', header: 'Ngày lập', width: 110, type: 'date' },
-    { key: 'fn', header: 'Chức năng', width: 130, noSort: true, render: (r) => (
-      <span style={{ display: 'inline-flex', gap: 10 }}>
-        <a href="#" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen({ id: r.id, seq: Date.now() }); }}>Xem</a>
-      </span>
-    ) },
   ];
 
   return (
     <div className="page">
-      <PageHeader title="Lập báo cáo tài chính" code="ACC99" helpKey="lap-bao-cao-tai-chinh" actions={list.data?.length ? lapBtn : undefined} />
-      {list.isLoading ? <Loading /> : list.error ? <ErrorBox error={errorText(list.error)} /> : !list.data?.length ? (
-        <div className="card" style={{ padding: '64px 24px', textAlign: 'center' }}>
-          <FileBarChart size={56} style={{ color: 'var(--nav, #2457b3)', opacity: 0.8 }} />
-          <div style={{ fontSize: 18, fontWeight: 600, margin: '18px auto 20px', maxWidth: 720 }}>Lập báo cáo tài chính cuối kỳ để cung cấp thông tin về tình hình tài chính, kết quả kinh doanh và các luồng tiền trong kỳ</div>
-          {lapBtn}
-        </div>
-      ) : (
-        <div className="card"><DataGrid rows={list.data} columns={cols} rowKey={(r) => String(r.id)} storageKey="lap-bctc-v1" onRowDoubleClick={(r) => setOpen({ id: r.id, seq: Date.now() })} /></div>
-      )}
+      <PageHeader title="Lập báo cáo tài chính" code="ACC99" helpKey="lap-bao-cao-tai-chinh" />
+      <div className="card">
+        <ThanhDanhSach huongDan="lap-bao-cao-tai-chinh" bang={nb} lamMoi={() => void list.refetch()}
+          them={canWrite ? {
+            chinh: { key: 'lap', label: 'Lập báo cáo tài chính', onClick: () => setThamSo(true) },
+            luaChon: [
+              { key: 'bctc', label: 'Báo cáo tài chính', onClick: () => setThamSo(true) },
+              { key: 'thuyet-minh', label: 'Thuyết minh báo cáo tài chính', onClick: () => navigate('/bao-cao/thuyet-minh') },
+            ],
+          } : undefined}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: ch.so === 1 && mo && <button type="button" className="btn btn-sm" onClick={() => { setOpen({ id: mo.id, seq: Date.now() }); ch.boChon(); }}>{t('ketoan:action.view')}</button> }} />
+        {list.error ? <ErrorBox error={errorText(list.error)} /> : list.isLoading ? <Loading /> : (
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={cols} rowKey={(r) => String(r.id)} storageKey="lap-bctc-v1" onRowDoubleClick={(r) => setOpen({ id: r.id, seq: Date.now() })}
+            emptyText="Lập báo cáo tài chính cuối kỳ để cung cấp thông tin về tình hình tài chính, kết quả kinh doanh và các luồng tiền trong kỳ" />
+        )}
+      </div>
       {del.error && <ErrorBox error={errorText(del.error)} />}
       {thamSo && <ThamSo onClose={() => setThamSo(false)} onOk={(init) => { setThamSo(false); setOpen({ init, seq: Date.now() }); }} />}
       {open && <BctcForm key={open.seq} id={open.id} init={open.init} onClose={() => setOpen(null)} onSaved={() => qc.invalidateQueries({ queryKey: ['bctc'] })} />}

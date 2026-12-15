@@ -10,9 +10,11 @@ import { RotateCcw } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
-import { Empty, ErrorBox, Loading, Modal } from '@/components/ui';
+import { ErrorBox, Loading, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { BangNho } from '@/components/khung';
+// [2026-12-15 11:02 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) cho TI08 — ThanhDanhSach: Thêm ▾ (Quay về toàn bộ) · Làm mới · Xuất · In · Cột · Hướng dẫn;
+//   bảng bộ dữ liệu thành DataGrid gọn có cột tích; Xem tệp / Xem mặt hàng / Khôi phục dữ liệu chuẩn là việc trên dòng đã tích (đóng góp)
+import { BangNho, ThanhDanhSach, useChonDong, useNutBang } from '@/components/khung';
 
 export interface Dataset { key: string; title: string; file: string; screens: string[]; description: string; seedCount: number; currentCount: number; synthetic?: boolean } // [2026-11-14 01:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-11: synthetic
 interface RestoreResult { added: number; updated: number; removed: number; deactivated: number; warnings: string[] }
@@ -141,12 +143,22 @@ export function DefaultDataPage() {
   const q = useQuery({ queryKey: ['default-data'], queryFn: () => api.get<{ datasets: Dataset[]; seedItems: number; seedsSource?: 'bundled' | 'custom' }>('/api/v1/default-data') });
   const [view, setView] = useState<{ d: Dataset; file: 'main' | 'items' } | null>(null);
   const [allOpen, setAllOpen] = useState(false);
+  const nb = useNutBang();
+  const rows = (q.data?.datasets ?? []).filter((d) => !AN_DI.has(d.key));
+  const ch = useChonDong(rows, (d) => d.key);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
   return (
     <>
-      <PageHeader title="Dữ liệu gốc" code="TI08" subtitle="Bộ danh mục và cấu hình định khoản chuẩn của công ty, lưu bằng tệp trong phần mềm; quay về khi danh mục bị sửa lộn xộn" helpKey="du-lieu-goc"
-        actions={can('settings:write') && <button className="btn btn-primary" onClick={() => setAllOpen(true)}><RotateCcw size={16} /> Quay về toàn bộ</button>} />
+      <PageHeader title="Dữ liệu gốc" code="TI08" subtitle="Bộ danh mục và cấu hình định khoản chuẩn của công ty, lưu bằng tệp trong phần mềm; quay về khi danh mục bị sửa lộn xộn" helpKey="du-lieu-goc" />
       {allOpen && <RestorePreviewModal scope="all" title="toàn bộ danh mục (theo thứ tự trong bảng)" onClose={() => setAllOpen(false)} />}
       <div className="card">
+        <ThanhDanhSach huongDan="du-lieu-goc" bang={nb} lamMoi={() => void q.refetch()}
+          them={can('settings:write') ? { luaChon: [{ key: 'tat-ca', label: 'Quay về toàn bộ', onClick: () => setAllOpen(true) }] } : undefined}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: mot && <>
+            {mot.file.endsWith('.jsonl') && <button className="btn btn-sm" onClick={() => setView({ d: mot, file: 'main' })}>Xem tệp</button>}
+            {mot.key === 'posting_groups' && <button className="btn btn-sm" onClick={() => setView({ d: mot, file: 'items' })}>Xem mặt hàng</button>}
+            <RestoreDefaultsButton datasetKey={mot.key} title={mot.title} />
+          </> }} />
         <div className="card-body" style={{ paddingBottom: 0 }}>
           {/* [2026-11-14 01:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-11: dải báo bộ dữ liệu gốc đang đọc */}
           {q.data && (q.data.seedsSource === 'custom'
@@ -163,25 +175,19 @@ export function DefaultDataPage() {
           </p>
         </div>
         <ErrorBox error={q.error ? errorText(q.error) : null} />
-        {q.isLoading ? <Loading /> : !q.data?.datasets.length ? <Empty /> : (
-          <div style={{ margin: 16 }}>
+        {q.isLoading ? <Loading /> : (
+          <>
           {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
           {/* [2026-11-13 Nguyễn Văn Thủy] bộ chạy ngầm cho bộ định khoản (lý do, nhóm hạch toán, khoá ngầm định cũ) không hiện — khai ở Tài khoản ngầm định (đóng góp) */}
-          <BangNho rows={q.data.datasets.filter((d) => !AN_DI.has(d.key))} rowKey={(d) => d.key} columns={[
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="ti08-du-lieu-goc" exportName="du-lieu-goc" footerLabel={false} rows={rows} rowKey={(d) => d.key} columns={[
+            ch.cot,
             { key: 'title', header: 'Bộ dữ liệu', value: (d) => `${d.title} ${d.file}`, render: (d) => <><b>{d.title}</b>{d.synthetic && <span className="badge badge-warn" style={{ marginLeft: 6 }} title="Tệp gốc là dữ liệu mẫu giả lập">giả lập</span>}<div className="muted mono" style={{ fontSize: 12 }}>{d.file}</div></> },
             { key: 'screens', header: 'Màn danh mục', className: 'mono', value: (d) => d.screens.join(', ') },
             { key: 'seedCount', header: 'Trong tệp gốc', className: 'num', render: (d) => d.seedCount.toLocaleString('vi-VN') },
             { key: 'currentCount', header: 'Đang có', className: 'num', render: (d) => d.currentCount.toLocaleString('vi-VN') },
             { key: 'description', header: 'Mô tả', width: 480 },
-            { key: 'nut', header: '', noFilter: true, noSort: true, noExport: true, render: (d) => (
-              <span style={{ whiteSpace: 'nowrap' }}>
-                {d.file.endsWith('.jsonl') && <button className="btn btn-sm" onClick={() => setView({ d, file: 'main' })}>Xem tệp</button>}{' '}
-                {d.key === 'posting_groups' && <button className="btn btn-sm" onClick={() => setView({ d, file: 'items' })}>Xem mặt hàng</button>}{' '}
-                <RestoreDefaultsButton datasetKey={d.key} title={d.title} />
-              </span>
-            ) },
-          ]} />
-          </div>
+          ] satisfies Column<Dataset>[]} />
+          </>
         )}
       </div>
       {view && <SeedRowsDialog d={view.d} file={view.file} onClose={() => setView(null)} />}

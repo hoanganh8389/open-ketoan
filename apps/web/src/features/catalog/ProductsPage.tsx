@@ -12,7 +12,7 @@ import { api, errorText } from '@/lib/api';
 import { VAI_TRO_TAI_SAN } from '@/components/CayNhomHang';
 import { useAuth } from '@/lib/auth';
 import { useThemTuDiaChi } from '@/lib/themNhanh';
-import { NutQuyTac } from '@/components/QuyTacDanhMuc';
+import { useMaLoi } from '@/components/QuyTacDanhMuc';
 import { PageHeader } from '@/components/PageHeader';
 import { TinhTrang, useQuyTac } from '@/components/KetQuaKiem';
 import { ErrorBox, Field, Loading, Modal, Pager } from '@/components/ui';
@@ -86,6 +86,8 @@ export function pathOf(list: { code: string; name: string; parentCode: string | 
 const TRANG_MAT_HANG = 5000;
 
 export function ProductsPage() {
+  // [2026-12-15 10:21 AM Võ Hoàng] PHASE-047 — S047-38: nút "Mã lỗi" rời dòng tiêu đề (bị ẩn theo §3g) thành mục "Mã lỗi…" của Thêm ▾ (useMaLoi); người chỉ xem vẫn mở được (đóng góp)
+  const maLoi = useMaLoi({ entity: 'item', logEntity: 'catalog/products', ten: 'mặt hàng' });
   const { can } = useAuth();
   const canWrite = can('catalog:write');
   const [group, setGroup] = useState<string | null>(null);
@@ -186,13 +188,13 @@ export function ProductsPage() {
 
   return (
     <>
-      <PageHeader title="Danh sách hàng hoá, dịch vụ" code="DM10" subtitle="Danh mục hàng chuẩn: thông tin, đơn vị tính + tỉ lệ quy đổi, giá bán bảng giá công ty / chi nhánh, trạng thái bán — hệ thống bán hàng kéo về" helpKey="mat-hang"
-        actions={<NutQuyTac entity="item" logEntity="catalog/products" ten="mặt hàng" />} />
+      <PageHeader title="Danh sách hàng hoá, dịch vụ" code="DM10" subtitle="Danh mục hàng chuẩn: thông tin, đơn vị tính + tỉ lệ quy đổi, giá bán bảng giá công ty / chi nhánh, trạng thái bán — hệ thống bán hàng kéo về" helpKey="mat-hang" />
+      {maLoi.hop}
       <div className="card">
           {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm ▾ (kiểu khai báo) · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Nhóm hàng, Đang dùng / Đã xoá) · Cột · Hướng dẫn;
               khung Nhóm hàng kéo giãn bên trái thôi dùng — chọn nhóm trong ngăn Bộ lọc (đóng góp) */}
           <ThanhDanhSach huongDan="mat-hang"
-            them={canWrite ? { chinh: { key: 'them', label: 'Thêm mặt hàng', onClick: () => setEditing({ isNew: true, groupCode: group }) }, luaChon: menuThem } : undefined}
+            them={{ chinh: canWrite ? { key: 'them', label: 'Thêm mặt hàng', onClick: () => setEditing({ isNew: true, groupCode: group }) } : undefined, luaChon: [...(canWrite ? menuThem : []), maLoi.luaChon] }}
             lamMoi={() => { void q.refetch(); void tr.refetch(); }}
             nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
             bang={nb}

@@ -12,11 +12,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Building2, CalendarDays, Copy, FileText, History, Info, Layers, ListChecks, Paperclip, Plus, ScanText, X } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Copy, FileText, History, Info, Layers, ListChecks, Paperclip, Plus, ScanText, X } from 'lucide-react';
 import { POLICY_LABEL, scopeBranches } from '@bizcity/mua-hang-domain';
 import { XemCot, XemNhom, type DongXem } from '@/components/XemNhom';
 import { ruleText } from '../chinh-sach/quyTac';
-import { NutNhapExcel } from '@/components/NhapExcelWizard';
+import { NhapExcelWizard } from '@/components/NhapExcelWizard';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { GoiY } from '@/components/GoiY';
 import { BaoCaoTab } from './BaoCaoTab';
@@ -26,7 +26,6 @@ import { LOAI_VAN_BAN, aiApi, tepBase64, type VanBanGan } from '@/lib/ai';
 import { LapTuScan } from './LapTuScan';
 import { hopDongTrong } from './mau';
 import { DanhSachDonViCay } from '@/components/ChonDonViCay';
-import { ChipLoc } from '@/components/ChipLoc';
 import { useMyBranches } from '@/components/ChiNhanhLamViec';
 import { useCayDonVi } from '@/lib/cayDonVi';
 import { useWorkBranch } from '@/lib/workBranch';
@@ -57,7 +56,8 @@ import { loaiDangDung, useLoaiThue } from '@/lib/thueGtgt';
 import { ghiLoiForm } from '@/lib/kiemForm';
 import { NgayInput } from '@/components/NgayInput';
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: danh sách hợp đồng theo bố cục chung như MH11 (ThanhDanhSach · ChipTrangThai · ngăn Bộ lọc · bảng gọn) (đóng góp)
-import { ChipTrangThai, ThanhDanhSach, useBoLoc, useNutBang, type MucTrangThai } from '@/components/khung';
+import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang, type MucTrangThai } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const badge = (c: ContractRow) => <span className={`badge ${c.statusText === 'Đang hiệu lực' ? 'badge-ok' : c.statusText === 'Hết hiệu lực' || c.status === 'pending' ? 'badge-warn' : c.status === 'cancelled' ? 'badge-bad' : 'badge-gray'}`}>{c.statusText}</span>;
 
@@ -131,7 +131,15 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
     { hidden: true, key: 'updatedAt', header: 'Sửa lần cuối', width: 140, value: (r) => (r.updatedAt ? new Date(r.updatedAt).toLocaleString('vi-VN', { hour12: false }) : '') },
   ];
   // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: thẻ trạng thái → ô ChipTrangThai; Loại hợp đồng · Nhà cung cấp vào ngăn Bộ lọc; Thêm / Nhân bản / Nhập Excel / Làm mới / Xuất Excel / Cột trên thanh chung (đóng góp)
-  const bl = useBoLoc({ loai, ncc }, (v) => { setLoai(v.loai); setNcc(v.ncc); }, { loai: '', ncc: '' });
+  // [2026-12-15 10:22 AM Võ Hoàng] PHASE-047 — S047-38: Đơn vị · Trạng thái · ô Tìm vào ngăn Bộ lọc (thay nút Bỏ lọc bằng Bộ lọc mặc định); ô tích chọn dòng, Nhân bản trên thanh "Đã chọn" (đóng góp)
+  const motDv = mine?.length === 1;
+  const bl = useBoLoc({ loai, ncc, the, find, donVi }, (v) => { setLoai(v.loai); setNcc(v.ncc); setThe(v.the); setFind(v.find); if (v.donVi !== donVi) { setDonVi(v.donVi); setSel(null); } },
+    { loai: '', ncc: '', the: '' as typeof the, find: '', donVi: motDv ? mine![0]! : '' });
+  const { t } = useT();
+  const ch = useChonDong(rows, (r) => r.code);
+  const mot = ch.so === 1 ? ch.daChon[0] : undefined;
+  const [moNhap, setMoNhap] = useState(false);
+  const loaiNhap = base !== DM_BASE ? nhapLoai('hop-dong-mua') : undefined;
   const nb = useNutBang();
   const dsThe: MucTrangThai<typeof the>[] = ([['', 'Tất cả', 'Mọi hợp đồng'], ['draft', 'Nháp', 'Đang soạn, chưa gửi duyệt'], ['pending', 'Chờ duyệt', 'Đã gửi, chờ người có quyền duyệt'], ['active', 'Đang hiệu lực', 'Đã duyệt, còn hạn trên 30 ngày'], ['soon', 'Sắp hết hiệu lực', 'Hết hiệu lực trong 30 ngày tới hoặc đã hết hạn mà chưa thanh lý']] as [typeof the, string, string][])
     .map(([key, ten, title]) => ({ key, ten, title, so: demThe(key) }));
@@ -141,32 +149,29 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
       <div className={embedded ? '' : 'card'}>
         <ThanhDanhSach huongDan={allTypes ? 'hop-dong' : 'mua-hang-hop-dong'} thayDauTrang={!embedded} inDs={false} bang={nb}
           lamMoi={() => { void q.refetch(); if (theoDv) void qDv.refetch(); }}
-          trai={<>
-            {coDonVi && <span className="ct-chi-nhanh"><ChipLoc icon={<Building2 size={14} />} nhan="Đơn vị" giaTri={donVi ? `${donVi} — ${cay.index.get(donVi)?.name ?? ''}` : 'Toàn công ty'} disabled={mine?.length === 1} rong={380}
-              title="Chọn đơn vị: chỉ hiện hợp đồng áp dụng cho đơn vị, kèm tình trạng đăng ký; chọn một dòng để xem phần Áp dụng tại đơn vị">
-              {(dong) => <DanhSachDonViCay value={donVi} allowed={mine} dauDs={mine?.length ? undefined : { nhan: 'Toàn công ty', onClick: () => { setDonVi(''); setSel(null); dong(); } }} onPick={(c) => { setDonVi(cay.index.get(c)?.parentCode ? c : ''); setSel(null); dong(); }} />}
-            </ChipLoc></span>}
-            <ChipTrangThai ds={dsThe} chon={the} onChon={setThe} />
-            <input className="input" style={{ width: 280 }} placeholder="Tìm số hợp đồng, tên, nhà cung cấp…" value={find} onChange={(e) => setFind(e.target.value)} />
-            {(donVi && !(mine?.length === 1) || loai || ncc) && <button type="button" className="btn btn-sm" title="Bỏ mọi bộ lọc" onClick={() => { if (!(mine?.length === 1)) setDonVi(''); setLoai(''); setNcc(''); setSel(null); }}>Bỏ lọc</button>}
-          </>}
           them={tt.sua ? { chinh: themHd, luaChon: [] } : undefined}
-          nutRieng={tt.sua ? <>
+          /* [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — nhập hàng loạt hợp đồng mua từ Excel (đóng góp) */
+          nhapExcel={tt.sua && loaiNhap ? () => setMoNhap(true) : undefined}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: tt.sua ? <>
             {/* [2026-11-19 12:00 AM Nguyễn Văn Thủy] nhân bản hợp đồng đang chọn: chép thông tin, hàng hoá, điều khoản sang hợp đồng mới (đóng góp) */}
-            <button className="btn btn-sm" disabled={!sel} title={sel ? `Nhân bản hợp đồng ${sel.code}: chép thông tin, hàng hoá, điều khoản — nhập số hợp đồng mới rồi Ghi` : 'Chọn một hợp đồng để nhân bản'} onClick={() => sel && navigate(hopDongNhanBanPath(sel.code, base))}><Copy size={13} /> Nhân bản</button>
-            {/* [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — nhập hàng loạt hợp đồng mua từ Excel (đóng góp) */}
-            {base !== DM_BASE && nhapLoai('hop-dong-mua') && <NutNhapExcel loai={nhapLoai('hop-dong-mua')!} />}
-          </> : undefined}
+            <button className="btn btn-sm" disabled={!mot} title={mot ? `Nhân bản hợp đồng ${mot.code}: chép thông tin, hàng hoá, điều khoản — nhập số hợp đồng mới rồi Ghi` : 'Chọn một hợp đồng để nhân bản'} onClick={() => mot && navigate(hopDongNhanBanPath(mot.code, base))}><Copy size={13} /> Nhân bản</button>
+          </> : null }}
           boLoc={bl.boLoc(<>
+            {coDonVi && !motDv && <div className="field"><label>Đơn vị</label>
+              <DanhSachDonViCay value={bl.nhap.donVi} allowed={mine} dauDs={mine?.length ? undefined : { nhan: 'Toàn công ty', onClick: () => bl.dat('donVi', '') }} onPick={(c) => bl.dat('donVi', cay.index.get(c)?.parentCode ? c : '')} /></div>}
+            <div className="field"><label>{t('ketoan:status')}</label>
+              <select className="select input" value={bl.nhap.the} onChange={(e) => bl.dat('the', e.target.value as typeof the)}>{dsThe.map((m) => <option key={m.key} value={m.key} title={m.title}>{m.ten} ({m.so})</option>)}</select></div>
+            <input className="input" placeholder="Tìm số hợp đồng, tên, nhà cung cấp…" value={bl.nhap.find} onChange={(e) => bl.dat('find', e.target.value)} />
             {loaiDs.length > 1 && <div className="field"><label>Loại hợp đồng</label>
               <select className="select input" value={bl.nhap.loai} onChange={(e) => bl.dat('loai', e.target.value)}>{loaiChon.map((t) => <option key={t.code} value={t.code}>{t.ten}</option>)}</select></div>}
             <div className="field"><label>{allTypes ? 'Đối tác' : 'Nhà cung cấp'}</label>
               <PartnerPicker value={bl.nhap.ncc} onChange={(c) => bl.dat('ncc', c)} kind={allTypes ? undefined : 'supplier'} placeholder={allTypes ? 'Chọn đối tác' : 'Chọn nhà cung cấp'} /></div>
           </>)} />
+        {moNhap && loaiNhap && <NhapExcelWizard loai={loaiNhap} onClose={() => setMoNhap(false)} />}
         {theoDv && <GoiY style={{ margin: '0 12px 8px' }}>Đang xem theo đơn vị <b>{donVi} — {cay.index.get(donVi)?.name ?? ''}</b>: <b>{all.length}</b> hợp đồng đang hiệu lực áp dụng cho đơn vị{tongHd > all.length ? <> (ẩn {tongHd - all.length} hợp đồng chưa duyệt hoặc không có đơn vị này trong phạm vi áp dụng)</> : null}. Chọn một dòng để xem đăng ký, chính sách và điều kiện lập đơn mua. Bấm <b>Toàn công ty</b> để xem mọi hợp đồng.</GoiY>}
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading || (theoDv && qDv.isLoading) ? <Loading /> : (
-          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey={allTypes ? 'dm-hop-dong-chung-3' : 'mh-hop-dong-3'} rows={rows} rowKey={(r) => r.code} columns={columns} exportName="hop-dong-mua-hang" exportTitle="HỢP ĐỒNG MUA HÀNG"
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey={allTypes ? 'dm-hop-dong-chung-3' : 'mh-hop-dong-3'} rows={rows} rowKey={(r) => r.code} columns={[ch.cot, ...columns]} exportName="hop-dong-mua-hang" exportTitle="HỢP ĐỒNG MUA HÀNG"
             onSelect={setSel} onRowDoubleClick={(r) => navigate(hopDongPath(r.code, undefined, base))} footerLabel="Cộng" rowClassName={(r) => (r.statusText === 'Hết hiệu lực' ? 'mh-row-warn' : r.status !== 'active' ? 'muted' : '')}
             emptyText={all.length ? 'Không có hợp đồng khớp bộ lọc' : allTypes ? 'Chưa có hợp đồng — bấm "Thêm hợp đồng"' : 'Chưa có hợp đồng mua — bấm "Thêm hợp đồng"'} />
         )}

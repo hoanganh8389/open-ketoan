@@ -18,7 +18,7 @@ import { api, errorText } from '@/lib/api';
 import { ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
 import { OXemThungRac, useThungRacDanhSach } from './thungRacDanhSach';
 import { useAuth } from '@/lib/auth';
-import { NutQuyTac } from '@/components/QuyTacDanhMuc';
+import { useMaLoi } from '@/components/QuyTacDanhMuc';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, Pager } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -51,6 +51,8 @@ function goiYMa(ix: NhomIndex, parent: string | null): string {
 // [2026-11-16 kiennt] DM11 thiết kế lại kiểu cây – chi tiết (như MISA / Odoo): trái là cây nhóm, phải là nhóm đang chọn —
 //   đường dẫn bấm được, thẻ số liệu, cấu trúc mã hàng (đoạn nào do cấp nào quyết), bảng nhóm con bấm để đi xuống (đóng góp)
 export function NhomHangPage() {
+  // [2026-12-15 10:21 AM Võ Hoàng] PHASE-047 — S047-38: nút "Mã lỗi" rời dòng tiêu đề (bị ẩn theo §3g) thành mục "Mã lỗi…" của Thêm ▾ (useMaLoi); người chỉ xem vẫn mở được (đóng góp)
+  const maLoi = useMaLoi({ entity: 'group', logEntity: 'item-classes', ten: 'nhóm hàng / phân loại' });
   const { can } = useAuth();
   const canWrite = can('catalog:write');
   const q = useNhomHang();
@@ -121,7 +123,8 @@ export function NhomHangPage() {
 
   return (
     <>
-      <PageHeader actions={<NutQuyTac entity="group" logEntity="item-classes" ten="nhóm hàng / phân loại" />} title="Danh mục hàng hoá, dịch vụ" code="DM11" helpKey="nhom-hang" subtitle="Hàng hoá: Ngành → Nhãn → Nhóm (mã số 3 cấp) · Dịch vụ, CCDC, TSCĐ…: mã linh động tiền tố + số thứ tự" />
+      <PageHeader title="Danh mục hàng hoá, dịch vụ" code="DM11" helpKey="nhom-hang" subtitle="Hàng hoá: Ngành → Nhãn → Nhóm (mã số 3 cấp) · Dịch vụ, CCDC, TSCĐ…: mã linh động tiền tố + số thứ tự" />
+      {maLoi.hop}
       <div className="card nh3">
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm ▾ (mặt hàng vào nhóm đang chọn; Nhân bản / Xoá nhóm đang chọn; Xuất bảng mặt hàng) · Làm mới · Nhập Excel · Xuất Excel (nhóm hàng) · In · Bộ lọc · Cột · Hướng dẫn (đóng góp) */}
         <ThanhDanhSach huongDan="nhom-hang"
@@ -134,6 +137,7 @@ export function NhomHangPage() {
                 { key: 'xoa', label: `Xoá nhóm ${nhomChon.name}…`, onClick: () => tr.xoa([{ key: nhomChon.code, label: nhomChon.name }], false, () => chonNhom(null)) },
               ] : []),
               { key: 'xuat-mh', label: 'Xuất Excel bảng mặt hàng của nhánh', onClick: () => xuatMH.current?.() },
+              maLoi.luaChon,
             ],
           }}
           lamMoi={() => { void q.refetch(); void mh.refetch(); void tr.refetch(); }}

@@ -6,7 +6,6 @@
  */
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
 import { RECURRENCE_FREQUENCIES, VOUCHER_TYPES, type RecurrenceFrequency, type VoucherTemplateInput, type VoucherType } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { money } from '@/lib/format';
@@ -18,6 +17,10 @@ import { ListPicker } from '@/components/pickers';
 import { SearchFilter, searchRows, useBranches, BranchPicker } from '@/components/filters';
 import { VOUCHER_META, VoucherForm, type TemplateDraft } from './VoucherForm';
 import { NgayInput } from '@/components/NgayInput';
+// [2026-12-15 11:18 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) cho BT01 / BT02 — ThanhDanhSach thay nút ở dòng tiêu đề và hàng lọc: Thêm ▾ · Làm mới · Xuất · In
+//   · Bộ lọc (BT01: Tìm, Loại phiếu; BT02: Đến ngày) · Cột · Hướng dẫn; BT02 hai khối thành hai thẻ (Kỳ đến hạn · Lịch lặp), bảng thô kỳ đến hạn → DataGrid,
+//   "Sinh phiếu đã chọn" thành việc trên dòng đã tích (useChonDong; dòng có ghi chú lỗi không tích được) (đóng góp)
+import { TheDanhSach, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 
 export interface Template { code: string; name: string; docType: VoucherType; isActive: boolean; voucher: VoucherTemplateInput; lineCount: number; total: number }
 interface Recurrence {
@@ -40,23 +43,26 @@ export function VoucherTemplatesPage() {
   const [newType, setNewType] = useState<VoucherType | null>(null);
   const q = useTemplates();
   const rows = searchRows((q.data ?? []).filter((t) => !docType || t.docType === docType), search, (t) => `${t.code} ${t.name} ${t.voucher.description}`);
+  const nb = useNutBang();
+  const bl = useBoLoc({ search, docType }, (v) => { setSearch(v.search); setDocType(v.docType); }, { search: '', docType: '' });
   return (
     <>
-      <PageHeader title="Bút toán mẫu" code="BT01" subtitle="Phiếu dựng sẵn để lập nhanh hoặc lặp định kỳ: thuê nhà, phân bổ, trích trước, lương…" helpKey="but-toan-mau"
-        actions={can('documents:write') && <button className="btn btn-primary" onClick={() => setNewType('manual')}><Plus size={16} /> Thêm mẫu</button>} />
+      <PageHeader title="Bút toán mẫu" code="BT01" subtitle="Phiếu dựng sẵn để lập nhanh hoặc lặp định kỳ: thuê nhà, phân bổ, trích trước, lương…" helpKey="but-toan-mau" />
       <div className="card">
-        <div className="filters">
-          <SearchFilter value={search} onChange={setSearch} />
-          <div className="field">
-            <label>Loại phiếu</label>
-            <select className="select input" value={docType} onChange={(e) => setDocType(e.target.value)}>
-              <option value="">Tất cả</option>{VOUCHER_TYPES.map((t) => <option key={t} value={t}>{VOUCHER_META[t].title}</option>)}
-            </select>
-          </div>
-        </div>
+        <ThanhDanhSach huongDan="but-toan-mau" bang={nb} lamMoi={() => void q.refetch()}
+          them={can('documents:write') ? { chinh: { key: 'them-mau', label: 'Thêm mẫu', onClick: () => setNewType('manual') }, luaChon: [] } : undefined}
+          boLoc={bl.boLoc(<>
+            <SearchFilter value={bl.nhap.search} onChange={(v) => bl.dat('search', v)} />
+            <div className="field">
+              <label>Loại phiếu</label>
+              <select className="select input" value={bl.nhap.docType} onChange={(e) => bl.dat('docType', e.target.value)}>
+                <option value="">Tất cả</option>{VOUCHER_TYPES.map((t) => <option key={t} value={t}>{VOUCHER_META[t].title}</option>)}
+              </select>
+            </div>
+          </>)} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : !rows.length ? <Empty text="Chưa có bút toán mẫu. Bấm Thêm mẫu, chọn loại phiếu rồi soạn như lập phiếu thường." /> : (
-          <DataGrid storageKey="bt01" rows={rows} rowKey={(t) => t.code} footerLabel={false}
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="bt01" rows={rows} rowKey={(t) => t.code} footerLabel={false}
             onRowClick={(t) => can('documents:write') && setEditing({ type: t.docType, draft: { code: t.code, name: t.name, isActive: t.isActive, isNew: false, voucher: t.voucher } })}
             columns={[
               { key: 'code', header: 'Mã mẫu', type: 'code' },
@@ -88,82 +94,73 @@ export function VoucherTemplatesPage() {
 export function VoucherRecurrencesPage() {
   const { can } = useAuth();
   const qc = useQueryClient();
+  const [the, setThe] = useState<'den-han' | 'lich-lap'>('den-han');
   const [to, setTo] = useState(lastDayOfMonth());
-  const [picked, setPicked] = useState<Set<string>>(new Set());
   const [results, setResults] = useState<GenResult[] | null>(null);
   const [editing, setEditing] = useState<Partial<Recurrence> | null>(null);
   const recs = useQuery({ queryKey: ['voucher-recurrences'], queryFn: () => api.get<Recurrence[]>('/api/v1/voucher-recurrences') });
   const due = useQuery({ queryKey: ['voucher-recurrences', 'due', to], queryFn: () => api.get<Due[]>('/api/v1/voucher-recurrences/due', { to }) });
   const key = (d: { recurrenceId: string; period: string }) => `${d.recurrenceId}|${d.period}`;
   const ready = (due.data ?? []).filter((d) => !d.problem);
+  const nb = useNutBang();
+  const ch = useChonDong(ready, key);
+  const bl = useBoLoc({ to }, (v) => { setTo(v.to); ch.boChon(); }, { to: lastDayOfMonth() });
   const gen = useMutation({
-    mutationFn: () => api.post<GenResult[]>('/api/v1/voucher-recurrences/generate', { items: ready.filter((d) => picked.has(key(d))).map((d) => ({ recurrenceId: d.recurrenceId, period: d.period })) }),
+    mutationFn: () => api.post<GenResult[]>('/api/v1/voucher-recurrences/generate', { items: ch.daChon.map((d) => ({ recurrenceId: d.recurrenceId, period: d.period })) }),
     onSuccess: (r) => {
-      setResults(r); setPicked(new Set());
+      setResults(r); ch.boChon();
       void qc.invalidateQueries({ queryKey: ['voucher-recurrences'] }); void qc.invalidateQueries({ queryKey: ['documents'] });
     },
   });
-  const toggleAll = (on: boolean) => setPicked(on ? new Set(ready.map(key)) : new Set());
+  const dueCols: Column<Due>[] = [
+    { ...ch.cot, render: (d) => (d.problem ? null : ch.cot.render?.(d)) },
+    { key: 'docDate', header: 'Ngày phiếu', type: 'date' },
+    { key: 'periodLabel', header: 'Kỳ' },
+    { key: 'name', header: 'Bút toán lặp' },
+    { key: 'docType', header: 'Loại phiếu', value: (d) => VOUCHER_META[d.docType].title },
+    { key: 'branchCode', header: 'Chi nhánh', type: 'code' },
+    { key: 'description', header: 'Diễn giải' },
+    { key: 'total', header: 'Số tiền', type: 'money' },
+    { key: 'problem', header: 'Ghi chú', render: (d) => <span className={d.problem ? 'text-bad' : 'muted'}>{d.problem ?? ''}</span> },
+  ];
   return (
     <>
-      <PageHeader title="Bút toán lặp" code="BT02" subtitle="Sinh phiếu định kỳ từ bút toán mẫu; mỗi kỳ chỉ sinh một lần" helpKey="but-toan-mau"
-        actions={can('documents:write') && <button className="btn btn-primary" onClick={() => setEditing({ frequency: 'monthly', dayOfMonth: 1, isActive: true })}><Plus size={16} /> Thêm lịch lặp</button>} />
+      <PageHeader title="Bút toán lặp" code="BT02" subtitle="Sinh phiếu định kỳ từ bút toán mẫu; mỗi kỳ chỉ sinh một lần" helpKey="but-toan-mau" />
       <div className="card">
-        <h3 style={{ margin: '14px 16px 4px', fontSize: 14 }}>Kỳ đến hạn chưa sinh phiếu</h3>
-        <div className="filters">
-          <div className="field"><label>Đến ngày</label><NgayInput className="input" value={to} onChange={(e) => { setTo(e.target.value); setPicked(new Set()); }} /></div>
-          {can('documents:write') && (
-            <div className="field"><label>&nbsp;</label>
-              <button className="btn btn-primary" disabled={!picked.size || gen.isPending} onClick={() => gen.mutate()}>Sinh {picked.size || ''} phiếu đã chọn</button>
+        <TheDanhSach ds={[['den-han', 'Kỳ đến hạn chưa sinh phiếu'], ['lich-lap', 'Lịch lặp']] as const} chon={the} onChon={(k) => { setThe(k); ch.boChon(); }} />
+        <ThanhDanhSach huongDan="but-toan-mau" bang={nb} lamMoi={() => { void due.refetch(); void recs.refetch(); }}
+          them={can('documents:write') ? { chinh: { key: 'them-lich', label: 'Thêm lịch lặp', onClick: () => setEditing({ frequency: 'monthly', dayOfMonth: 1, isActive: true }) }, luaChon: [] } : undefined}
+          boLoc={the === 'den-han' ? bl.boLoc(<div className="field"><label>Đến ngày</label><NgayInput className="input" value={bl.nhap.to} onChange={(e) => bl.dat('to', e.target.value)} /></div>) : undefined}
+          chon={the === 'den-han' ? { so: ch.so, boChon: ch.boChon, thaoTac: can('documents:write') && <button type="button" className="btn btn-sm btn-primary" onClick={() => !gen.isPending && gen.mutate()}>Sinh {ch.so || ''} phiếu đã chọn</button> } : undefined} />
+        {the === 'den-han' ? <>
+          <ErrorBox error={due.error ? errorText(due.error) : gen.error ? errorText(gen.error) : null} />
+          {results && (
+            <div className={`alert ${results.every((r) => r.ok) ? 'alert-ok' : 'alert-warn'}`} style={{ marginBottom: 10 }}>
+              Đã sinh {results.filter((r) => r.ok).length} phiếu{results.some((r) => r.ok) && <>: {results.filter((r) => r.ok).map((r) => r.docNo).join(', ')}</>}.
+              {results.filter((r) => !r.ok).map((r) => <div key={key(r)}>Kỳ {r.period}: {r.error}</div>)}
             </div>
           )}
-        </div>
-        <ErrorBox error={due.error ? errorText(due.error) : gen.error ? errorText(gen.error) : null} />
-        {results && (
-          <div className={`alert ${results.every((r) => r.ok) ? 'alert-ok' : 'alert-warn'}`} style={{ marginBottom: 10 }}>
-            Đã sinh {results.filter((r) => r.ok).length} phiếu{results.some((r) => r.ok) && <>: {results.filter((r) => r.ok).map((r) => r.docNo).join(', ')}</>}.
-            {results.filter((r) => !r.ok).map((r) => <div key={key(r)}>Kỳ {r.period}: {r.error}</div>)}
-          </div>
-        )}
-        {due.isLoading ? <Loading /> : !due.data?.length ? <Empty text="Không có kỳ nào đến hạn chưa sinh phiếu." /> : (
-          <div className="table-wrap"><table className="grid">
-            <thead>
-              <tr>
-                <th style={{ width: 32 }}><input type="checkbox" checked={ready.length > 0 && picked.size === ready.length} onChange={(e) => toggleAll(e.target.checked)} /></th>
-                <th>Ngày phiếu</th><th>Kỳ</th><th>Bút toán lặp</th><th>Loại phiếu</th><th>Chi nhánh</th><th>Diễn giải</th><th className="num">Số tiền</th><th>Ghi chú</th>
-              </tr>
-            </thead>
-            <tbody>
-              {due.data.map((d) => (
-                <tr key={key(d)}>
-                  <td><input type="checkbox" disabled={Boolean(d.problem)} checked={picked.has(key(d))} onChange={(e) => setPicked((s) => { const n = new Set(s); if (e.target.checked) n.add(key(d)); else n.delete(key(d)); return n; })} /></td>
-                  <td>{d.docDate.split('-').reverse().join('/')}</td><td>{d.periodLabel}</td><td>{d.name}</td><td>{VOUCHER_META[d.docType].title}</td>
-                  <td className="mono">{d.branchCode}</td><td>{d.description}</td><td className="num">{money(d.total)}</td>
-                  <td className={d.problem ? 'text-bad' : 'muted'}>{d.problem ?? ''}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table></div>
-        )}
-      </div>
-      <div className="card">
-        <h3 style={{ margin: '14px 16px 4px', fontSize: 14 }}>Lịch lặp</h3>
-        <ErrorBox error={recs.error ? errorText(recs.error) : null} />
-        {recs.isLoading ? <Loading /> : !recs.data?.length ? <Empty text="Chưa có lịch lặp. Tạo bút toán mẫu (BT01) trước, rồi bấm Thêm lịch lặp." /> : (
-          <DataGrid storageKey="bt02" rows={recs.data} rowKey={(r) => r.id} footerLabel={false} onRowClick={(r) => can('documents:write') && setEditing(r)}
-            columns={[
-              { key: 'name', header: 'Tên' },
-              { key: 'templateCode', header: 'Mẫu', type: 'code' },
-              { key: 'docType', header: 'Loại phiếu', value: (r) => VOUCHER_META[r.docType].title },
-              { key: 'frequencyLabel', header: 'Chu kỳ', value: (r) => `${r.frequencyLabel}, ngày ${r.dayOfMonth}` },
-              { key: 'startMonth', header: 'Từ tháng', value: (r) => monthText(r.startMonth) },
-              { key: 'endMonth', header: 'Đến tháng', value: (r) => monthText(r.endMonth) || 'Không giới hạn' },
-              { key: 'branchCode', header: 'Chi nhánh', type: 'code', value: (r) => r.branchCode ?? '(theo mẫu)' },
-              { key: 'runs', header: 'Đã sinh', type: 'number' },
-              { key: 'lastPeriod', header: 'Kỳ gần nhất', value: (r) => monthText(r.lastPeriod) },
-              { key: 'isActive', header: 'Trạng thái', value: (r) => (r.isActive ? 'Đang chạy' : 'Ngừng') },
-            ] satisfies Column<Recurrence>[]} />
-        )}
+          {due.isLoading ? <Loading /> : !due.data?.length ? <Empty text="Không có kỳ nào đến hạn chưa sinh phiếu." /> : (
+            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="bt02-den-han" rows={due.data} rowKey={key} footerLabel={false} columns={dueCols} />
+          )}
+        </> : <>
+          <ErrorBox error={recs.error ? errorText(recs.error) : null} />
+          {recs.isLoading ? <Loading /> : !recs.data?.length ? <Empty text="Chưa có lịch lặp. Tạo bút toán mẫu (BT01) trước, rồi bấm Thêm lịch lặp." /> : (
+            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="bt02" rows={recs.data} rowKey={(r) => r.id} footerLabel={false} onRowClick={(r) => can('documents:write') && setEditing(r)}
+              columns={[
+                { key: 'name', header: 'Tên' },
+                { key: 'templateCode', header: 'Mẫu', type: 'code' },
+                { key: 'docType', header: 'Loại phiếu', value: (r) => VOUCHER_META[r.docType].title },
+                { key: 'frequencyLabel', header: 'Chu kỳ', value: (r) => `${r.frequencyLabel}, ngày ${r.dayOfMonth}` },
+                { key: 'startMonth', header: 'Từ tháng', value: (r) => monthText(r.startMonth) },
+                { key: 'endMonth', header: 'Đến tháng', value: (r) => monthText(r.endMonth) || 'Không giới hạn' },
+                { key: 'branchCode', header: 'Chi nhánh', type: 'code', value: (r) => r.branchCode ?? '(theo mẫu)' },
+                { key: 'runs', header: 'Đã sinh', type: 'number' },
+                { key: 'lastPeriod', header: 'Kỳ gần nhất', value: (r) => monthText(r.lastPeriod) },
+                { key: 'isActive', header: 'Trạng thái', value: (r) => (r.isActive ? 'Đang chạy' : 'Ngừng') },
+              ] satisfies Column<Recurrence>[]} />
+          )}
+        </>}
       </div>
       {editing && <RecurrenceForm value={editing} onClose={() => setEditing(null)} />}
     </>

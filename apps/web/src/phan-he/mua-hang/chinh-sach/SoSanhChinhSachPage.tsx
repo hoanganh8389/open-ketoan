@@ -36,7 +36,8 @@ export function SoSanhChinhSachPage() {
   const [at, setAt] = useState(homNay());
   const [cn, setCn] = useState('');
   const [chiKhac, setChiKhac] = useState(true);
-  const bl = useBoLoc({ brand }, (v) => setBrand(v.brand), { brand: '' });
+  // [2026-12-15 11:03 AM Võ Hoàng] PHASE-047 — S047-40: §3g — Ngày · Chỉ dòng khác nhau từ `trai` vào ngăn Bộ lọc (ngày giữ mặc định hôm nay: ngày xét hiệu lực, không phải kỳ); dòng đếm xuống trên bảng (đóng góp)
+  const bl = useBoLoc({ brand, at, chiKhac }, (v) => { setBrand(v.brand); setAt(v.at || homNay()); setChiKhac(v.chiKhac); }, { brand: '', at: homNay(), chiKhac: true });
   const brands = useQuery({ queryKey: ['item-classes', 'brand'], queryFn: () => api.get<{ code: string; name: string; isActive: boolean }[]>('/api/v1/item-classes/brand'), staleTime: 300_000 });
   const q = useQuery({ queryKey: ['mua-hang', 'policy-compare', side, brand, at], queryFn: () => api.get<KetQua>('/api/v1/purchase/reports/policy-compare', { side, brand: brand || undefined, at }) });
   const d = q.data;
@@ -76,12 +77,12 @@ export function SoSanhChinhSachPage() {
         <TheDanhSach ds={SIDE_DS} chon={side} onChon={setSide} />
         <ThanhDanhSach inDs={false} lamMoi={() => void q.refetch()}
           chiNhanh={{ value: cn, onChange: setCn }}
-          trai={<>
-            <label className="row" style={{ gap: 6, alignItems: 'center' }} title="Chính sách đang hiệu lực tại ngày này"><span className="muted">Ngày</span><NgayInput className="input" style={{ width: 140 }} value={at} onChange={(e) => setAt(e.target.value || homNay())} /></label>
-            <label className="row" style={{ gap: 6, alignItems: 'center' }}><input type="checkbox" checked={chiKhac} onChange={(e) => setChiKhac(e.target.checked)} />Chỉ dòng khác nhau</label>
-            {d && <span className="muted" style={{ fontSize: 12.5 }}>{d.rows.length} chính sách · <b className={soKhac ? 'mh-warn' : 'mh-ok'}>{soKhac} khác nhau</b> · {cnXet.length} chi nhánh{cot.length < cnXet.length ? `, gộp ${cot.length} nhóm áp giống nhau` : ''}</span>}
-          </>}
-          boLoc={bl.boLoc(<ListPicker value={bl.nhap.brand} onChange={(v) => bl.dat('brand', v)} placeholder="Mọi nhãn hàng" items={(brands.data ?? []).filter((b) => b.isActive).map((b) => ({ code: b.code, name: b.name }))} />)} />
+          boLoc={bl.boLoc(<>
+            <label className="row" style={{ gap: 6, alignItems: 'center' }} title="Chính sách đang hiệu lực tại ngày này"><span className="muted">Ngày</span><NgayInput className="input" style={{ width: 140 }} value={bl.nhap.at} onChange={(e) => bl.dat('at', e.target.value || homNay())} /></label>
+            <label className="row" style={{ gap: 6, alignItems: 'center' }}><input type="checkbox" checked={bl.nhap.chiKhac} onChange={(e) => bl.dat('chiKhac', e.target.checked)} />Chỉ dòng khác nhau</label>
+            <ListPicker value={bl.nhap.brand} onChange={(v) => bl.dat('brand', v)} placeholder="Mọi nhãn hàng" items={(brands.data ?? []).filter((b) => b.isActive).map((b) => ({ code: b.code, name: b.name }))} />
+          </>)} />
+        {d && <div style={{ margin: '0 12px 6px' }}><span className="muted" style={{ fontSize: 12.5 }}>{d.rows.length} chính sách · <b className={soKhac ? 'mh-warn' : 'mh-ok'}>{soKhac} khác nhau</b> · {cnXet.length} chi nhánh{cot.length < cnXet.length ? `, gộp ${cot.length} nhóm áp giống nhau` : ''}</span></div>}
       </div>
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {q.isLoading ? <Loading /> : d && (

@@ -12,13 +12,12 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, Eye, FileSpreadsheet, Plus, RefreshCw, Search, Trash2, Undo2 } from 'lucide-react';
+import { FileSpreadsheet } from 'lucide-react';
 import type { ClosingRule } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { date, dateTime, today } from '@/lib/format';
-import { BranchCheckList, ReportSideLayout, SideField, SideKy, branchesPicked } from '@/components/ReportPanel';
+import { BranchCheckList, SideField, branchesPicked } from '@/components/ReportPanel';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { CatalogToolbar } from '@/components/CatalogToolbar';
 import { useAuth } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút kết chuyển theo thao tác màn ACC6 (chay / namTruoc / huy / cauHinh) (đóng góp)
 import { useThaoTac } from '@/lib/manHinh';
@@ -27,7 +26,11 @@ import { useBranches } from '@/components/filters';
 import { Empty, ErrorBox, Field, Loading, Modal, Money, Pager, useViewAgain } from '@/components/ui';
 import { DocumentDetail } from '../../../features/documents/DocumentDetail';
 import { AccountPicker } from '@/components/pickers';
-import { BangNho } from '@/components/khung';
+// [2026-12-15 11:18 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) — danh sách phiếu kết chuyển và danh mục bút toán kết chuyển mẫu dùng ThanhDanhSach:
+//   kỳ (mặc định tháng này) lên thanh thay panel Tìm kiếm; Thêm ▾ gồm Thêm · Bút toán kết chuyển mẫu · Lợi nhuận năm trước; Xem / Huỷ kết chuyển / Sửa / Xoá
+//   là việc trên dòng đã tích (cột tích chọn đầu bảng); giữ nguyên quyền (periods:lock, settings:write, thao tác ACC6) và hộp xác nhận (đóng góp)
+import { BangNho, ThanhDanhSach, useChonDong, useNutBang } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface PreviewLine { debitAccount: string; creditAccount: string; amount: number; description: string }
 type StaleReason = 'data' | 'opening' | 'rules';
@@ -67,6 +70,12 @@ function Residuals({ rows }: { rows: Residual[] }) {
   );
 }
 
+/** Tháng hiện tại: ngày đầu – ngày cuối (kỳ mặc định của danh sách). */
+function thangNay(): { from: string; to: string } {
+  const [y, m] = today().split('-').map(Number) as [number, number];
+  return { from: `${y}-${String(m).padStart(2, '0')}-01`, to: `${y}-${String(m).padStart(2, '0')}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}` };
+}
+
 /** Tháng trước tháng hiện tại, dạng YYYY-MM (kỳ thường cần kết chuyển). */
 function lastMonth(): string {
   const [y, m] = today().split('-').map(Number) as [number, number];
@@ -93,22 +102,21 @@ const STATUS_TEXT: Record<string, string> = { posted: 'Đã ghi sổ', cancelled
 function ClosingList() {
   const qc = useQueryClient();
   const { can } = useAuth();
+  const { t } = useT();
   const tt = useThaoTac('ke-toan.ket-chuyen');
-  const y = Number(lastMonth().slice(0, 4));
-  const [df, setDf] = useState({ from: `${y}-01-01`, to: `${y}-12-31` });
-  const [f, setF] = useState(df);
-  const [checked, setChecked] = useState<Set<string>>(new Set());
-  const [sel, setSel] = useState<Run | null>(null);
+  const [f, setF] = useState(thangNay);
   const [adding, setAdding] = useState<{ period?: string; branchCodes?: string } | null>(null);
   const [viewing, setViewing] = useState<Run | null>(null);
   const [catalogue, setCatalogue] = useState(false);
   const [yearEnd, setYearEnd] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const exportRef = useRef<(() => void) | null>(null);
-  const viewRef = useRef<Run[]>([]);
+  const nb = useNutBang();
 
   const runs = useQuery({ queryKey: ['closing-runs', f], queryFn: () => api.get<Run[]>('/api/v1/closing/runs', f) });
   const rows = runs.data ?? [];
+  const ch = useChonDong(rows, (r) => r.id);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const daGhi = ch.daChon.filter((r) => r.status === 'posted');
   const refresh = () => { void qc.invalidateQueries({ queryKey: ['closing-runs'] }); void qc.invalidateQueries({ queryKey: ['documents'] }); };
   const cancel = useMutation({
     mutationFn: async (v: { runs: Run[]; reason: string }) => {
@@ -118,25 +126,23 @@ function ClosingList() {
       }
       return { done: v.runs.length - failed.length, failed };
     },
-    onSuccess: (r) => { setChecked(new Set()); setSel(null); setNotice(`Đã xoá (huỷ) ${r.done} phiếu kết chuyển.${r.failed.length ? ` Không xoá được: ${r.failed.join('; ')}` : ''}`); refresh(); },
+    onSuccess: (r) => { ch.boChon(); setNotice(`Đã xoá (huỷ) ${r.done} phiếu kết chuyển.${r.failed.length ? ` Không xoá được: ${r.failed.join('; ')}` : ''}`); refresh(); },
   });
-  const search = () => {
-    if (df.from > df.to) { window.alert('Từ ngày phải trước đến ngày'); return; }
-    setF(df); setChecked(new Set()); setNotice(null);
+  const search = (from: string, to: string) => {
+    if (from > to) { window.alert('Từ ngày phải trước đến ngày'); return; }
+    setF({ from, to }); ch.boChon(); setNotice(null);
     void qc.invalidateQueries({ queryKey: ['closing-runs'] });
   };
-  const view = () => { if (!sel) { window.alert('Bạn chưa chọn chứng từ!'); return; } setViewing(sel); };
+  const view = () => { if (!mot) { window.alert('Bạn chưa chọn chứng từ!'); return; } setViewing(mot); };
   const remove = () => {
-    const picked = rows.filter((r) => checked.has(r.id) && r.status === 'posted');
+    const picked = daGhi;
     if (!picked.length) { window.alert('Bạn chưa tích chọn phiếu để xóa'); return; }
     if (!window.confirm(`Bạn có chắc chắn muốn xóa ${picked.length} chứng từ đã chọn không?\n\nPhiếu kết chuyển được huỷ: bút toán kết chuyển bị đảo, số dư doanh thu, chi phí của kỳ trở lại như trước.`)) return;
     const reason = window.prompt('Lý do xoá phiếu kết chuyển:', 'Xoá phiếu kết chuyển');
     if (reason?.trim()) cancel.mutate({ runs: picked, reason: reason.trim() });
   };
-  const allChecked = rows.length > 0 && viewRef.current.length > 0 && viewRef.current.every((r) => checked.has(r.id));
-  const toggle = (id: string, on: boolean) => setChecked((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; });
-
   const columns: Column<Run>[] = [
+    ch.cot,
     { key: 'period', header: 'Kỳ kế toán', width: 100, value: (r) => (r.kind === 'year-end' ? `LN năm ${Number(r.period.slice(0, 4)) - 1}` : monthText(r.period)) },
     { key: 'postedAt', header: 'Ngày tạo', width: 135, value: (r) => r.postedAt ?? '', render: (r) => dateTime(r.postedAt) },
     { key: 'docNo', header: 'Số phiếu chuyển', type: 'code', width: 135 },
@@ -156,50 +162,40 @@ function ClosingList() {
         </>
       ),
     },
-    // Cột Chọn ở cuối lưới như HTsoft (tích để Xóa nhiều phiếu).
-    {
-      key: 'chon', header: <input type="checkbox" title="Chọn tất cả đang hiện" checked={allChecked} onChange={(e) => setChecked(e.target.checked ? new Set(viewRef.current.map((r) => r.id)) : new Set())} />,
-      title: 'Chọn', width: 50, noFilter: true, noSort: true,
-      render: (r) => <input type="checkbox" checked={checked.has(r.id)} disabled={r.status !== 'posted'} onClick={(e) => e.stopPropagation()} onChange={(e) => toggle(r.id, e.target.checked)} />,
-    },
   ];
 
-  const panel = (
-    <>
-      <SideKy from={df.from} to={df.to} onChange={(from, to) => setDf((x) => ({ ...x, from, to }))} />
-      <div className="rp-actions">
-        <button type="button" className="btn btn-primary" onClick={search} disabled={runs.isFetching}><Search size={14} /> Tìm kiếm</button>
-      </div>
-    </>
-  );
+  const ghi = can('periods:lock');
+  const luaChonThem = [
+    { key: 'mau', label: 'Bút toán kết chuyển mẫu', onClick: () => setCatalogue(true) },
+    ...(ghi && tt.namTruoc ? [{ key: 'nam-truoc', label: 'Lợi nhuận năm trước', onClick: () => setYearEnd(true) }] : []),
+  ];
 
   return (
     <>
-      <ReportSideLayout panel={panel}>
+      <div>
         <div className="card">
-          <div className="catalog-toolbar">
-            {can('periods:lock') && tt.chay && <button className="btn btn-sm" onClick={() => setAdding({})}><Plus size={14} /> Thêm</button>}
-            <button className="btn btn-sm" onClick={view} title="Xem phiếu đang chọn (hoặc bấm đúp dòng)"><Eye size={14} /> Xem</button>
-            {can('periods:lock') && tt.huy && <button className="btn btn-sm" onClick={remove} disabled={cancel.isPending} title="Huỷ (đảo) các phiếu kết chuyển đã tích ở cột Chọn"><Undo2 size={14} /> Huỷ kết chuyển{checked.size ? ` (${checked.size})` : ''}</button>}
-            <button className="btn btn-sm btn-nap" onClick={() => void runs.refetch()} disabled={runs.isFetching}><RefreshCw size={14} className={runs.isFetching ? 'spin' : undefined} /> Làm mới</button>
-            <button className="btn btn-sm" onClick={() => setCatalogue(true)}><BookOpen size={14} /> Bút toán kết chuyển mẫu</button>
-            <button className="btn btn-sm" onClick={() => exportRef.current?.()} disabled={!rows.length}><FileSpreadsheet size={14} /> Xuất</button>
-            <span className="spacer" />
-            {can('periods:lock') && tt.namTruoc && <button className="btn btn-sm btn-ghost" onClick={() => setYearEnd(true)} title="Đầu năm mới: chuyển lợi nhuận năm nay (4212) sang lợi nhuận năm trước (4211)">Lợi nhuận năm trước</button>}
-          </div>
+          <ThanhDanhSach huongDan="ket-chuyen"
+            ky={{ from: f.from, to: f.to, onChange: search }}
+            them={{ chinh: ghi && tt.chay ? { key: 'them', label: 'Thêm', onClick: () => setAdding({}) } : undefined, luaChon: luaChonThem }}
+            lamMoi={() => void runs.refetch()}
+            bang={nb}
+            chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+              <button type="button" className="btn btn-sm" onClick={view} disabled={!mot} title={mot ? 'Xem phiếu đang chọn (hoặc bấm đúp dòng)' : t('ketoan:hint.select_row')}>{t('ketoan:action.view')}</button>
+              {ghi && tt.huy && <button type="button" className="btn btn-sm" onClick={remove} disabled={cancel.isPending || !daGhi.length} title="Huỷ (đảo) các phiếu kết chuyển đã tích ở cột Chọn">Huỷ kết chuyển{daGhi.length ? ` (${daGhi.length})` : ''}</button>}
+            </> }} />
           <ErrorBox error={runs.error ? errorText(runs.error) : cancel.error ? errorText(cancel.error) : null} />
           {notice && <div className="alert alert-ok" style={{ margin: 8 }}>{notice}</div>}
           {runs.isLoading ? <Loading /> : (
             <DataGrid
+              gon
+              columnsRef={nb.cot}
               storageKey="acc6-phieu-ket-chuyen"
               exportName="Danh sách phiếu kết chuyển"
-              exportRef={exportRef}
-              viewRef={viewRef}
+              exportRef={nb.xuat}
               rows={rows}
               rowKey={(r) => r.id}
-              onSelect={setSel}
               onRowDoubleClick={(r) => setViewing(r)}
-              rowClassName={(r) => (checked.has(r.id) ? 'selected' : r.status === 'cancelled' ? 'muted' : '')}
+              rowClassName={(r) => (r.status === 'cancelled' ? 'muted' : '')}
               groupable
               footerLabel={false}
               emptyText="Không có phiếu kết chuyển trong khoảng ngày này"
@@ -208,8 +204,8 @@ function ClosingList() {
             />
           )}
         </div>
-      </ReportSideLayout>
-      {adding && <ClosingAddForm initialPeriod={adding.period} initialBranches={adding.branchCodes} onClose={() => setAdding(null)} onDone={(msg) => { setAdding(null); setSel(null); setNotice(msg); refresh(); }} />}
+      </div>
+      {adding && <ClosingAddForm initialPeriod={adding.period} initialBranches={adding.branchCodes} onClose={() => setAdding(null)} onDone={(msg) => { setAdding(null); ch.boChon(); setNotice(msg); refresh(); }} />}
       {viewing && <ClosingViewForm run={viewing} onClose={() => setViewing(null)} onRerun={(r) => { setViewing(null); setAdding({ period: r.period, branchCodes: r.branchCode }); }} />}
       {catalogue && <CatalogueList onClose={() => setCatalogue(false)} />}
       {yearEnd && <Modal wide title="Lợi nhuận năm trước" onClose={() => setYearEnd(false)} footer={<button className="btn" onClick={() => setYearEnd(false)}>Đóng</button>}><div className="full"><YearEndTab /></div></Modal>}
@@ -480,15 +476,17 @@ function CatalogueList({ onClose }: { onClose: () => void }) {
   const tt = useThaoTac('ke-toan.ket-chuyen');
   const editable = can('settings:write') && Boolean(tt.cauHinh);
   const q = useQuery({ queryKey: ['closing-rules'], queryFn: () => api.get<RulesData>('/api/v1/closing/rules') });
-  const [sel, setSel] = useState<{ r: ClosingRule; index: number } | null>(null);
+  const { t } = useT();
   const [editing, setEditing] = useState<{ index: number | null } | null>(null);
   const [showHistory, setShowHistory] = useState(false);
-  const exportRef = useRef<(() => void) | null>(null);
+  const nb = useNutBang();
   const rules = q.data?.rules ?? [];
   const rows = rules.map((r, index) => ({ r, index })).sort((a, b) => a.r.seq - b.r.seq);
+  const ch = useChonDong(rows, (x) => String(x.index));
+  const sel = ch.so === 1 ? ch.daChon[0]! : null;
   const save = useMutation({
     mutationFn: (v: { rules: ClosingRule[]; note: string }) => api.put('/api/v1/closing/rules', { rules: [...v.rules].sort((a, b) => a.seq - b.seq), note: v.note }),
-    onSuccess: () => { setSel(null); for (const k of ['closing-rules', 'closing-rule-versions', 'closing-runs']) void qc.invalidateQueries({ queryKey: [k] }); },
+    onSuccess: () => { ch.boChon(); for (const k of ['closing-rules', 'closing-rule-versions', 'closing-runs']) void qc.invalidateQueries({ queryKey: [k] }); },
   });
   const code = (r: ClosingRule) => `${r.fromAccount} → ${r.toAccount}`;
   const remove = () => {
@@ -508,12 +506,15 @@ function CatalogueList({ onClose }: { onClose: () => void }) {
   return (
     <Modal wide title="Danh mục bút toán kết chuyển" onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}>
       <div className="full">
-        <CatalogToolbar
-          canWrite={editable} hasSelection={Boolean(sel)} busy={save.isPending}
-          onAdd={() => setEditing({ index: null })} onEdit={() => sel && setEditing({ index: sel.index })} onDelete={remove}
-          onRefresh={() => q.refetch()} onExport={() => exportRef.current?.()}
-          extra={<button className="btn btn-sm btn-ghost" onClick={() => setShowHistory((x) => !x)}>{showHistory ? 'Ẩn lịch sử phiên bản' : 'Lịch sử phiên bản'}</button>}
-        />
+        <ThanhDanhSach thayDauTrang={false} inDs={false}
+          them={{ chinh: editable ? { key: 'them', label: 'Thêm', onClick: () => setEditing({ index: null }) } : undefined,
+            luaChon: [{ key: 'lich-su', label: showHistory ? 'Ẩn lịch sử phiên bản' : 'Lịch sử phiên bản', onClick: () => setShowHistory((x) => !x) }] }}
+          lamMoi={() => void q.refetch()}
+          bang={nb}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {editable && <button type="button" className="btn btn-sm" disabled={!sel || save.isPending} title={t('ketoan:hint.select_row')} onClick={() => sel && setEditing({ index: sel.index })}>{t('modal.edit')}</button>}
+            {editable && <button type="button" className="btn btn-sm" disabled={!sel || save.isPending} title={t('ketoan:hint.select_row')} onClick={remove}>{t('ketoan:action.delete')}</button>}
+          </> }} />
         <div className="muted" style={{ margin: '6px 0' }}>
           Phần mềm chạy lần lượt theo cột <b>Thứ tự</b>: bước sau thấy kết quả của bước trước. "Từ tài khoản" là đầu số, gồm mọi tài khoản con; "Tới tài khoản" phải là tài khoản chi tiết.
           {q.data?.isDefault && ' Đang dùng bộ mặc định; thêm / sửa thì lưu thành bộ riêng của đơn vị.'}
@@ -525,9 +526,10 @@ function CatalogueList({ onClose }: { onClose: () => void }) {
         <ErrorBox error={q.error ? errorText(q.error) : save.error && !editing ? errorText(save.error) : null} />
         {q.isLoading ? <Loading /> : (
           <DataGrid
-            storageKey="acc7-but-toan-ket-chuyen" exportName="Danh mục bút toán kết chuyển" exportRef={exportRef} groupable
-            rows={rows} rowKey={(x) => String(x.index)} onSelect={setSel} onRowDoubleClick={(x) => editable && setEditing({ index: x.index })}
-            rowClassName={(x) => (x.r.isActive ? '' : 'muted')} footerLabel={false} maxHeight="55vh" columns={cols}
+            gon columnsRef={nb.cot}
+            storageKey="acc7-but-toan-ket-chuyen" exportName="Danh mục bút toán kết chuyển" exportRef={nb.xuat} groupable
+            rows={rows} rowKey={(x) => String(x.index)} onRowDoubleClick={(x) => editable && setEditing({ index: x.index })}
+            rowClassName={(x) => (x.r.isActive ? '' : 'muted')} footerLabel={false} maxHeight="55vh" columns={[ch.cot, ...cols]}
           />
         )}
         {showHistory && <div style={{ paddingTop: 12 }}><RuleHistory /></div>}

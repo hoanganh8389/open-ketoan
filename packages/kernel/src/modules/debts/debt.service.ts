@@ -203,10 +203,21 @@ export async function settleFromEvent(trx: Db, tenantId: string, eventId: string
   for (const s of settle) {
     const target = await trx.selectFrom('debt_items').selectAll().where('tenant_id', '=', tenantId).where('id', '=', s.debtItemId).executeTakeFirst();
     if (!target) throw Errors.notFound('khoản công nợ được chọn');
-    const mine = own.find((i) => i.partner_id === target.partner_id && i.account_code === target.account_code && i.side !== target.side);
-    if (!mine) throw Errors.validation(`Phiếu không có dòng nào ghi vào tài khoản ${target.account_code} của đối tượng trên chứng từ ${target.doc_no} để thanh toán khoản này`);
-    const pair = target.side === 'debit' ? { debitItemId: target.id, creditItemId: mine.id } : { debitItemId: mine.id, creditItemId: target.id };
-    await allocate(trx, tenantId, [{ ...pair, amount: s.amount }], { actor });
+    const mines = own.filter((i) => i.partner_id === target.partner_id && i.account_code === target.account_code && i.side !== target.side);
+    if (!mines.length) throw Errors.validation(`Phiếu không có dòng nào ghi vào tài khoản ${target.account_code} của đối tượng trên chứng từ ${target.doc_no} để thanh toán khoản này`);
+    // [2026-12-15 02:00 AM Nguyễn Văn Thủy] TIEN — trả / thu vượt số còn nợ: chỉ trừ tới hết nợ của chứng từ, phần dư để lại trên khoản của phiếu
+    //   thành trả trước (công nợ âm), không chặn; trả + chiết khấu là hai khoản của phiếu cùng trừ một chứng từ (đóng góp)
+    let need = toCents(s.amount);
+    for (const mine of mines) {
+      if (need <= 0) break;
+      const fresh = await trx.selectFrom('debt_items').select(['id', 'amount', 'settled_amount']).where('id', 'in', [mine.id, target.id]).execute();
+      const left = (id: string) => { const x = fresh.find((y) => y.id === id)!; return toCents(toNumber(x.amount)) - toCents(toNumber(x.settled_amount)); };
+      const take = Math.min(need, left(mine.id), left(target.id));
+      if (take <= 0) continue;
+      const pair = target.side === 'debit' ? { debitItemId: target.id, creditItemId: mine.id } : { debitItemId: mine.id, creditItemId: target.id };
+      await allocate(trx, tenantId, [{ ...pair, amount: fromCents(take) }], { actor });
+      need -= take;
+    }
   }
 }
 

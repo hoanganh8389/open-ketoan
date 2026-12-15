@@ -35,6 +35,17 @@ export function NutQuyTac({ entity, logEntity, ten }: { entity: string; logEntit
   );
 }
 
+// [2026-12-15 10:18 AM Võ Hoàng] PHASE-047 — S047-37/38: BIZCITY-EXTENSION §3g — màn danh mục theo khuôn MH11 ẩn dòng tiêu đề (nơi đặt NutQuyTac):
+//   "Mã lỗi…" thành một mục của mũi tên Thêm ▾ — `useMaLoi` trả mục đó + hộp để màn vẽ (đóng góp)
+/** Mục "Mã lỗi…" cho `them.luaChon` của ThanhDanhSach và hộp Mã lỗi / Cài đặt / Lịch sử lỗi (vẽ `hop` ở cuối màn). */
+export function useMaLoi({ entity, logEntity, ten }: { entity: string; logEntity: string; ten: string }) {
+  const [mo, setMo] = useState(false);
+  return {
+    luaChon: { key: 'ma-loi', label: 'Mã lỗi…', onClick: () => setMo(true) },
+    hop: mo ? <QuyTacModal entity={entity} logEntity={logEntity} ten={ten} onClose={() => setMo(false)} /> : null,
+  };
+}
+
 function QuyTacModal({ entity, logEntity, ten, onClose }: { entity: string; logEntity: string; ten: string; onClose: () => void }) {
   const [the, setThe] = useState<'ma' | 'cai-dat' | 'lich-su'>('ma');
   const rules = useQuery({ queryKey: ['catalog-rules', 'full', entity], queryFn: async () => (await api.get<{ items: Rule[] }>('/api/v1/catalog-rules', { entity })).items });

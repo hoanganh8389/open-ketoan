@@ -7,10 +7,10 @@
  * Bấm một dòng để mở phiếu. Phiếu đã xóa (đã đảo bút toán) không hiện trong danh sách.
  * Thêm: "Lập từ mẫu…" điền sẵn từ bút toán mẫu; ký xác nhận hàng loạt các phiếu đã chọn.
  */
-import { NutNhapExcel } from '@/components/NhapExcelWizard';
+import { NhapExcelWizard, NutNhapExcel } from '@/components/NhapExcelWizard';
 import { nhapPhieu } from '@/lib/nhapExcel';
 import { KpiTien } from '@/components/KpiDanhMuc';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { BookCheck } from 'lucide-react';
@@ -18,7 +18,10 @@ import { PageHeader } from '@/components/PageHeader';
 import { DataGrid } from '@/components/DataGrid';
 import { ErrorBox, Loading } from '@/components/ui';
 import { ThanhDanhSach } from '@/components/khung/ThanhDanhSach';
-import { ChipTrangThai } from '@/components/khung/ChipTrangThai';
+// [2026-12-15 11:17 AM Võ Hoàng] PHASE-047 — S047-40: §3g — màn Thu, chi tiền / tiền gửi: chip Loại, chip Trạng thái (trai) → ngăn Bộ lọc; Nhập Excel (nutRieng) → nút Nhập Excel của thanh; thanh "Đã chọn N" tự dựng → prop `chon` (useChonDong); API, quyền, nghiệp vụ không đổi (đóng góp)
+import { useBoLoc } from '@/components/khung/LocGon';
+import { useChonDong } from '@/components/khung/ChonDong';
+import { useT } from '@bizcity/web-shell/i18n';
 import { useNutBang } from '@/components/khung/HopThoaiChung';
 import { ChucNangDong } from '@/components/khung/NutMenu';
 import { hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
@@ -140,9 +143,13 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
     return docs.map((d, i) => ({ type: sorted(picked)[i]!.docType ?? type, docNo: d.docNo, voucher: d.payload, signatures: d.signatures, banks, branchName: branches?.find((b) => b.code === d.payload.branchCode)?.name ?? d.payload.branchCode }));
   };
   // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — khung danh sách như Mua: chọn nhiều, làm hàng loạt, xem nhanh (đóng góp)
+  const { t } = useT();
   const [ttLoc, setTtLoc] = useState('');
-  const [chon, setChon] = useState<Set<string>>(new Set());
-  const xemRef = useRef<Row[]>([]);
+  const bl = useBoLoc({ loai, ttLoc }, (v) => { setLoai(v.loai); setTtLoc(v.ttLoc); }, { loai: '' as CashType | '', ttLoc: '' });
+  const [nhapEx, setNhapEx] = useState(false);
+  const hopTt = (r: Row) => !ttLoc || (ttLoc === 'pending' ? r.status === 'pending' : r.status !== 'pending');
+  const ds = (q.data ?? []).filter((r) => (!loai || r.docType === loai) && hopTt(r));
+  const ch = useChonDong(ds.filter((r) => r.nguon !== 'khac'), (r) => r.id);
   const [dang, setDang] = useState<Row | null>(null);
   const [dangLam, setDangLam] = useState(false);
   const nb = useNutBang();
@@ -161,7 +168,7 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
     let ok = 0;
     for (const r of list) { try { await fn(r); ok++; } catch (e) { loi.push(`${r.docNo}: ${errorText(e)}`); } }
     setDangLam(false);
-    setChon(new Set());
+    ch.boChon();
     void qc.invalidateQueries({ queryKey: ['documents'] });
     setNotice(`Đã ${viec} ${ok} phiếu.${loi.length ? ` ${loi.length} phiếu chưa được — ${loi.slice(0, 5).join('; ')}${loi.length > 5 ? '…' : ''}` : ''}`);
   };
@@ -288,17 +295,11 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
   //   hướng dẫn), cột Chức năng ghim phải (Sửa / Xem ▾ Nhân bản · Ghi sổ · Bỏ ghi sổ · Xoá · In phiếu), tích chọn làm hàng loạt, xem nhanh dòng hạch toán ở dưới.
   //   Bỏ ký trên phần mềm: phiếu in ra giấy, người liên quan ký tay (đóng góp)
   if (pair && !tatCa) {
-    const ds = (q.data ?? []).filter((r) => (!loai || r.docType === loai) && (!ttLoc || (ttLoc === 'pending' ? r.status === 'pending' : r.status !== 'pending')));
-    const tu = (q.data ?? []).filter((r) => !ttLoc || (ttLoc === 'pending' ? r.status === 'pending' : r.status !== 'pending'));
-    xemRef.current = ds.filter((r) => r.nguon !== 'khac');
-    const daChon = ds.filter((r) => chon.has(r.id));
+    const tu = (q.data ?? []).filter(hopTt);
+    const daChon = ch.daChon;
     const tong = (t: CashType) => ds.filter((r) => r.docType === t).reduce((x, r) => x + (Number(r.total) || 0), 0);
     const cot: Column<Row>[] = [
-      { key: 'chon', header: <input type="checkbox" className="uxc-o-chon" title="Chọn / bỏ chọn mọi phiếu đang hiện" checked={xemRef.current.length > 0 && xemRef.current.every((r) => chon.has(r.id))}
-          onChange={(e) => setChon(e.target.checked ? new Set(xemRef.current.map((r) => r.id)) : new Set())} onClick={(e) => e.stopPropagation()} />,
-        width: 34, noFilter: true, noSort: true, noExport: true, value: () => '',
-        render: (r) => (r.nguon === 'khac' ? null : <input type="checkbox" className="uxc-o-chon" checked={chon.has(r.id)} onClick={(e) => e.stopPropagation()}
-          onChange={(e) => setChon((x) => { const n = new Set(x); if (e.target.checked) n.add(r.id); else n.delete(r.id); return n; })} />) },
+      { ...ch.cot, render: (r) => (r.nguon === 'khac' ? null : ch.cot.render?.(r)) },
       ...columns.filter((c) => c.key !== 'status'),
       { key: 'status', header: 'Trạng thái', width: 100, value: (r) => (r.status === 'pending' ? 'Nháp' : r.status === 'error' ? 'Lỗi' : 'Đã ghi sổ'),
         render: (r) => <span className={`badge ${r.status === 'pending' ? 'ct-tt-nhap' : r.status === 'error' ? 'badge-err' : 'badge-ok'}`}>{r.status === 'pending' ? 'Nháp' : r.status === 'error' ? 'Lỗi' : 'Đã ghi sổ'}</span> },
@@ -331,24 +332,28 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
           <ThanhDanhSach huongDan={meta.helpKey} lamMoi={() => void q.refetch()} bang={nb}
             chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => filter.setF((o) => ({ ...o, branchCodes })) }}
             ky={{ from: f.from, to: f.to, onChange: (from, to) => filter.setF((o) => ({ ...o, from, to })) }}
-            trai={<>
-              <ChipTrangThai nhan="Loại" chon={loai} onChon={(k) => setLoai(k as CashType | '')} ds={[{ key: '', ten: 'Tất cả', so: tu.length }, { key: type, ten: isBank ? 'Thu tiền gửi' : 'Thu tiền', so: tu.filter((r) => r.docType === type).length }, { key: pair, ten: isBank ? 'Chi tiền gửi' : 'Chi tiền', so: tu.filter((r) => r.docType === pair).length }]} />
-              <ChipTrangThai chon={ttLoc} onChon={setTtLoc} ds={[{ key: '', ten: 'Tất cả', so: (q.data ?? []).length }, { key: 'pending', ten: 'Nháp', so: (q.data ?? []).filter((r) => r.status === 'pending').length }, { key: 'posted', ten: 'Đã ghi sổ', so: (q.data ?? []).filter((r) => r.status !== 'pending').length }]} />
-            </>}
             them={canWrite ? them : undefined}
-            nutRieng={canWrite && nhapPhieu(type) ? <NutNhapExcel loai={nhapPhieu(type)!} /> : undefined} />
-          {notice && <div className="alert alert-ok" style={{ margin: 8 }}>{notice}</div>}
-          <ErrorBox error={q.error ? errorText(q.error) : null} />
-          {daChon.length > 0 && (
-            <div className="row thanh-nut uxc-chon-bar" style={{ padding: '6px 12px', flexWrap: 'wrap' }}>
-              <span>Đã chọn <b>{daChon.length}</b></span>
-              <button type="button" className="lk" onClick={() => setChon(new Set())}>Bỏ chọn</button>
+            nhapExcel={canWrite && nhapPhieu(type) ? () => setNhapEx(true) : undefined}
+            boLoc={bl.boLoc(<>
+              <div className="field"><label>{t('ketoan:field.type')}</label>
+                <select className="select input" value={bl.nhap.loai} onChange={(e) => bl.dat('loai', e.target.value as CashType | '')}>
+                  {[{ key: '', ten: t('ketoan:choice.all'), so: tu.length }, { key: type, ten: isBank ? 'Thu tiền gửi' : 'Thu tiền', so: tu.filter((r) => r.docType === type).length }, { key: pair, ten: isBank ? 'Chi tiền gửi' : 'Chi tiền', so: tu.filter((r) => r.docType === pair).length }]
+                    .map((m) => <option key={m.key} value={m.key}>{m.ten} ({m.so})</option>)}
+                </select></div>
+              <div className="field"><label>{t('ketoan:status')}</label>
+                <select className="select input" value={bl.nhap.ttLoc} onChange={(e) => bl.dat('ttLoc', e.target.value)}>
+                  {[{ key: '', ten: t('ketoan:choice.all'), so: (q.data ?? []).length }, { key: 'pending', ten: 'Nháp', so: (q.data ?? []).filter((r) => r.status === 'pending').length }, { key: 'posted', ten: 'Đã ghi sổ', so: (q.data ?? []).filter((r) => r.status !== 'pending').length }]
+                    .map((m) => <option key={m.key} value={m.key}>{m.ten} ({m.so})</option>)}
+                </select></div>
+            </>)}
+            chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
               {canWrite && <button type="button" className="btn btn-sm" disabled={dangLam} title="Ghi sổ các phiếu nháp đã chọn" onClick={() => void lamHangLoat('ghi sổ', daChon.filter((r) => r.status === 'pending'), (d) => api.post(`/api/v1/vouchers/${d.id}/approve`, {}))}>Ghi sổ</button>}
               {canWrite && <button type="button" className="btn btn-sm" disabled={dangLam} title="Bỏ ghi sổ các phiếu đã ghi sổ đã chọn: đảo bút toán, về nháp" onClick={() => void boGhi(daChon.filter((r) => r.status !== 'pending'))}>Bỏ ghi</button>}
               {canWrite && <button type="button" className="btn btn-sm" disabled={dangLam} style={{ color: '#d92d20' }} title="Xoá các phiếu nháp đã chọn" onClick={() => void xoaPhieu(daChon)}>Xoá</button>}
               <PrintButton bare label="In" screen={VOUCHER_SCREEN[type]} templates={VOUCHER_TEMPLATES[type]} getDocs={() => printPicked(daChon)} />
-            </div>
-          )}
+            </> }} />
+          {notice && <div className="alert alert-ok" style={{ margin: 8 }}>{notice}</div>}
+          <ErrorBox error={q.error ? errorText(q.error) : null} />
           {q.isLoading ? <Loading /> : (<>
             <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey={`voucher-list-${types.join('-')}-v3`} exportName={`${isBank ? 'thu-chi-tien-gui' : 'thu-chi-tien'}-${f.from}-${f.to}`}
               rows={ds} rowKey={(r) => r.id} onRowClick={(r) => setDang(r)} onRowDoubleClick={(r) => void moPhieu(r)} rowClassName={(r) => dongChungTu(r.status === 'pending' ? 'draft' : r.status)} maxHeight={xemNhanh.maxHeight}
@@ -358,6 +363,7 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
           </>)}
         </div>
         {hopMo}
+        {nhapEx && nhapPhieu(type) && <NhapExcelWizard loai={nhapPhieu(type)!} onClose={() => setNhapEx(false)} />}
       </>
     );
   }

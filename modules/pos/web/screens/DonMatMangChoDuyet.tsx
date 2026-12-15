@@ -5,8 +5,8 @@
  */
 // [2026-12-01 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-077: thẻ đơn mất mạng chờ duyệt ở BH13 (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, Field, Loading, Modal, errorText, useApi, useCan, useMutation, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
-import { Badge, M, RangeLayout, usePage, useRange, vnd } from '../lib';
+import { DataGrid, ErrorBox, Field, Loading, Modal, ThanhDanhSach, errorText, useApi, useCan, useChonDong, useMutation, useNutBang, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { Badge, M, kyThang, useLocThanh, usePage, useRange, vnd } from '../lib';
 
 type Status = 'pending_approval' | 'approved';
 type Reason = { reason: string; message: string };
@@ -40,36 +40,49 @@ const cols: GridColumn<Row>[] = [
   { key: 'note', header: 'Ghi chú duyệt', width: 200 },
 ];
 
+/** Ô lọc của ngăn Bộ lọc và giá trị mặc định (Trạng thái mặc định Chờ duyệt). */
+const LOC_MAC_DINH = { status: 'pending_approval' };
+
+// [2026-12-15 10:23 AM Võ Hoàng] PHASE-047 — S047-38: khuôn MH11 (§3g) — ThanhDanhSach thay khung lọc trái: Kỳ (mặc định tháng hiện tại) / Chi nhánh trên thanh,
+//   Trạng thái vào ngăn Bộ lọc; Duyệt vào thanh "Đã chọn N" (cột ô tích useChonDong); bấm dòng vẫn xem lý do bên dưới (đóng góp)
 export function DonMatMangChoDuyet() {
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
   const approver = can('pos:offline-approve');
-  const r = useRange({ status: 'pending_approval' });
+  const r = useRange({ ...kyThang(), ...LOC_MAC_DINH });
   const [pick, setPick] = useState<Row | null>(null);
   const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState('');
   const q = usePage<Row[]>('offline-reviews', '/admin/offline-reviews', { ...r.applied, pageSize: 500 });
+  const rows = q.data?.data ?? [];
+  const t = useLocThanh(r, LOC_MAC_DINH);
+  const nb = useNutBang();
+  const ch = useChonDong(rows, (x) => x.orderId);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
   const status = (
     <label className="rp-field">
       <span>Trạng thái</span>
-      <select className="input" value={r.draft.status ?? ''} onChange={(e) => r.setDraft({ ...r.draft, status: e.target.value })}>
+      <select className="input" value={t.bl.nhap.status} onChange={(e) => t.bl.dat('status', e.target.value)}>
         <option value="">Tất cả</option>
         {(Object.keys(STATUS) as Status[]).map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}
       </select>
     </label>
   );
-  const done = (m: string) => { setOpen(false); setPick(null); setMsg(m); void qc.invalidateQueries({ queryKey: ['pos-admin', 'offline-reviews'] }); };
+  const done = (m: string) => { setOpen(false); setPick(null); ch.boChon(); setMsg(m); void qc.invalidateQueries({ queryKey: ['pos-admin', 'offline-reviews'] }); };
   return (
-    <RangeLayout r={r} id="pos-don-mat-mang" more={status}>
-      <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'center', flexWrap: 'wrap' }}>
-        {approver && <button type="button" className="btn btn-primary" disabled={pick?.status !== 'pending_approval'} onClick={() => setOpen(true)}>Duyệt</button>}
-        {!approver && <span className="muted" title='Duyệt cần quyền "Duyệt đơn bán lúc mất mạng bị lệch" (chủ đơn vị, kế toán trưởng)'>Không có quyền duyệt</span>}
-        {msg && <span className="muted">{msg}</span>}
-      </div>
+    <>
+      <ThanhDanhSach huongDan="pos-don-ban" lamMoi={() => void q.refetch()} bang={nb} ky={t.ky} chiNhanh={t.chiNhanh} boLoc={t.bl.boLoc(status)}
+        chon={{ so: ch.so, boChon: ch.boChon, thaoTac: (
+          <>
+            {approver && <button type="button" className="btn btn-sm btn-primary" disabled={mot?.status !== 'pending_approval'} onClick={() => { if (mot) { setPick(mot); setOpen(true); } }}>Duyệt</button>}
+            {!approver && <span className="muted" title='Duyệt cần quyền "Duyệt đơn bán lúc mất mạng bị lệch" (chủ đơn vị, kế toán trưởng)'>Không có quyền duyệt</span>}
+          </>
+        ) }} />
+      {msg && <div className="row" style={{ gap: 8, margin: '4px 0 8px', alignItems: 'center', flexWrap: 'wrap' }}><span className="muted">{msg}</span></div>}
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
         <>
-          <DataGrid rows={q.data?.data ?? []} columns={cols} rowKey={(x) => x.orderId} storageKey="pos.don-mat-mang" onRowClick={setPick}
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={[ch.cot, ...cols]} rowKey={(x) => x.orderId} storageKey="pos.don-mat-mang" onRowClick={setPick}
             rowClassName={(x) => (x.orderId === pick?.orderId ? 'selected' : '')} emptyText="Không có đơn mất mạng cần duyệt" maxHeight="42vh"
             exportName="don-mat-mang-cho-duyet" exportTitle="Đơn bán lúc mất mạng chờ duyệt" />
           <div className="card" style={{ marginTop: 8, padding: 8, display: 'grid', gap: 6 }}>
@@ -79,7 +92,7 @@ export function DonMatMangChoDuyet() {
         </>
       )}
       {pick && open && <ApproveDialog row={pick} api={api} onClose={() => setOpen(false)} onDone={done} />}
-    </RangeLayout>
+    </>
   );
 }
 

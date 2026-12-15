@@ -98,15 +98,10 @@ export function AppLayout() {
     const t = document.title;
     if (!t.startsWith(`[${envLabel}]`)) document.title = `[${envLabel}] ${t}`;
   });
-  // Dải cao cố định (--env-h) để khung trang trừ đúng phần này — không thì cả trang dài hơn màn hình, thanh cuộn ngang của bảng bị đẩy xuống dưới.
-  useEffect(() => {
-    if (!envLabel) return;
-    document.documentElement.style.setProperty('--env-h', '18px');
-    return () => { document.documentElement.style.removeProperty('--env-h'); };
-  }, [envLabel]);
+  // [2026-12-15 11:30 AM Nguyễn Văn Thủy] UX — nhãn bản test: nhãn vàng nhỏ ở góc trên phải, không chiếm dòng (bỏ dải ngang + --env-h)
   const envBanner = envLabel ? (
-    <div style={{ position: 'sticky', top: 0, zIndex: 1000, boxSizing: 'border-box', height: 'var(--env-h, 18px)', lineHeight: '17px', overflow: 'hidden', textAlign: 'center', padding: '0 8px', fontSize: 11, fontWeight: 600, color: '#92400e', background: '#fef3c7', borderBottom: '1px solid #fcd34d' }}>
-      {envLabel} · dữ liệu thử
+    <div title={`${envLabel} · dữ liệu thử`} style={{ position: 'fixed', top: 2, right: 2, zIndex: 3000, pointerEvents: 'none', padding: '0 5px', borderRadius: 4, fontSize: 9, lineHeight: '14px', fontWeight: 700, color: '#92400e', background: '#fef3c7', border: '1px solid #fcd34d', opacity: 0.9 }}>
+      {envLabel}
     </div>
   ) : null;
 

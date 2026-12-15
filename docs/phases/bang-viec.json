@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 93
+      "count": 94
     },
     {
       "key": "paused",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 422
+      "count": 425
     }
   ],
   "items": [
@@ -12051,6 +12051,58 @@
       "facet": "F2",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
       "line": 49
+    },
+    {
+      "id": "S047-38",
+      "phase": "PHASE-047",
+      "title": "Khuôn MH11 cho phần còn lại: nút Mã lỗi danh mục, 4 danh sách POS, màn Mua ngoài MH11 (§3g)",
+      "priority": "P1",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [],
+      "facet": "F2",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 50
+    },
+    {
+      "id": "S047-39",
+      "phase": "PHASE-047",
+      "title": "Báo cáo cùng khuôn MH11: FilterLayout / RangeLayout thành thanh trên đầu + ngăn Bộ lọc, bỏ ghim bảng trái (§3g)",
+      "priority": "P1",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [],
+      "facet": "F4",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 51
+    },
+    {
+      "id": "S047-40",
+      "phase": "PHASE-047",
+      "title": "Khuôn MH11 cho các danh sách còn lại (Quỹ, Thuế, Tài sản, Kế toán, hệ thống, 7 màn Mua ô lọc trái, 7 màn khuôn cũ); rào khuôn cũ quét toàn bộ apps/web/src",
+      "priority": "P1",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 52
+    },
+    {
+      "id": "S047-41",
+      "phase": "PHASE-047",
+      "title": "Khuôn MH11 cho khung danh sách phiếu quỹ dùng chung (VoucherListPage: phiếu thu / chi đơn lẻ, Chứng từ quỹ) và thẻ Hạn dùng KHO05",
+      "priority": "P1",
+      "status": "partial",
+      "column": "partial",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 53
     }
   ]
 }

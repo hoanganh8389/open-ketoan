@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { NutQuyTac } from '@/components/QuyTacDanhMuc';
+import { useMaLoi } from '@/components/QuyTacDanhMuc';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -28,6 +28,8 @@ export function useUnitNames() {
 }
 
 export function UnitNamesPage() {
+  // [2026-12-15 10:21 AM Võ Hoàng] PHASE-047 — S047-38: nút "Mã lỗi" rời dòng tiêu đề (bị ẩn theo §3g) thành mục "Mã lỗi…" của Thêm ▾ (useMaLoi); người chỉ xem vẫn mở được (đóng góp)
+  const maLoi = useMaLoi({ entity: 'unit', logEntity: 'unit-names', ten: 'đơn vị tính' });
   const { can } = useAuth();
   const canWrite = can('catalog:write');
   const [editing, setEditing] = useState<(Partial<UnitName> & { isNew?: boolean }) | null>(null);
@@ -43,13 +45,14 @@ export function UnitNamesPage() {
 
   return (
     <>
-      <PageHeader actions={<NutQuyTac entity="unit" logEntity="unit-names" ten="đơn vị tính" />} title="Danh mục đơn vị tính" code="DM15" helpKey="danh-muc-dvt"
+      <PageHeader title="Danh mục đơn vị tính" code="DM15" helpKey="danh-muc-dvt"
         subtitle="Tên ĐVT dùng chung (Hộp, Lốc, Lốc_4, Thùng…) — chỉ là tên, tỉ lệ quy đổi khai ở từng mặt hàng; khai ĐVT mới ở mặt hàng thì tự thêm vào đây" />
+      {maLoi.hop}
       <div className="card">
         {/* [2026-11-16 kiennt] bỏ thẻ Tất cả / Đang có mặt hàng dùng / Chưa dùng: luôn hiện tất cả, lọc ở cột Số mặt hàng dùng (đóng góp) */}
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
         <ThanhDanhSach huongDan="danh-muc-dvt"
-          them={canWrite ? { chinh: { key: 'them', label: 'Thêm đơn vị tính', onClick: () => setEditing({ isNew: true, isActive: true }) }, luaChon: [] } : undefined}
+          them={{ chinh: canWrite ? { key: 'them', label: 'Thêm đơn vị tính', onClick: () => setEditing({ isNew: true, isActive: true }) } : undefined, luaChon: [maLoi.luaChon] }}
           lamMoi={() => { void q.refetch(); void tr.refetch(); }}
           nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
           bang={nb}

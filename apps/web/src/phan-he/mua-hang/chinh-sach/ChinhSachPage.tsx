@@ -27,7 +27,8 @@ import '../mua-hang.css';
 import { useThaoTac } from '@/lib/manHinh';
 import { BangNho } from '@/components/khung';
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: bố cục chung như MH11 (ThanhDanhSach): Trạng thái là ô chip, NCC · loại · áp riêng · cộng dồn vào ngăn Bộ lọc (đóng góp)
-import { ChipTrangThai, ThanhDanhSach, useBoLoc, useNutBang, type MucTrangThai } from '@/components/khung';
+import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 type Row = Policy & { stt: number; state: TrangThaiCs };
 /** Cách áp / cộng dồn của một chính sách: ô tích (chỉ đọc) cho quen mắt; loại không có lựa chọn này thì gạch ngang. */
@@ -93,9 +94,14 @@ export function ChinhSachPage() {
   ];
 
   const datNcc = (c: string) => { setPartner(c); setParams((x) => { const n = new URLSearchParams(x); if (c) n.set('ncc', c); else n.delete('ncc'); return n; }, { replace: true }); };
-  const bl = useBoLoc({ partner, kind, apply, repeat }, (v) => { if (v.partner !== partner) datNcc(v.partner); setKind(v.kind); setApply(v.apply); setRepeat(v.repeat); }, { partner: '', kind: '' as PolicyKind | '', apply: '', repeat: '' });
+  // [2026-12-15 10:22 AM Võ Hoàng] PHASE-047 — S047-38: Trạng thái vào ngăn Bộ lọc; ô tích chọn dòng (useChonDong) (đóng góp)
+  const bl = useBoLoc({ partner, kind, apply, repeat, state }, (v) => { if (v.partner !== partner) datNcc(v.partner); setKind(v.kind); setApply(v.apply); setRepeat(v.repeat); setState(v.state); }, { partner: '', kind: '' as PolicyKind | '', apply: '', repeat: '', state: '' });
   const nb = useNutBang();
-  const dsTrangThai: MucTrangThai<string>[] = [{ key: '', ten: 'Mọi trạng thái' }, ...CAC_TRANG_THAI.map((k) => ({ key: k as string, ten: TEN_TRANG_THAI[k] }))];
+  const { t } = useT();
+  const ch = useChonDong(rows, (r) => r.id);
+  const mot = ch.so === 1 ? ch.daChon[0] : undefined;
+  const moDong = (r: Row) => (r.scope.contractCode ? navigate(`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(r.scope.contractCode)}&the=gia`) : setEditing(r));
+  const dsTrangThai: { key: string; ten: string }[] = [{ key: '', ten: 'Mọi trạng thái' }, ...CAC_TRANG_THAI.map((k) => ({ key: k as string, ten: TEN_TRANG_THAI[k] }))];
 
   // Đường dẫn cũ ?xem=bao-cao → màn báo cáo chi tiết riêng (MH14).
   if (params.get('xem') === 'bao-cao') return <Navigate to="/mua-hang/chi-tiet-chinh-sach" replace />;
@@ -105,20 +111,19 @@ export function ChinhSachPage() {
         subtitle="Rà soát chính sách đã có. Chính sách mua khai trong hợp đồng có NCC (Hợp đồng › Giá và chính sách); dòng khai ngoài hợp đồng là bản cũ — nên đưa vào hợp đồng, không thêm mới ở đây" />
       <div className="card">
         {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: thanh nút chung thay dải lọc + nút riêng (đóng góp) */}
+        {/* [2026-12-15 10:22 AM Võ Hoàng] PHASE-047 — S047-38: §3g — Trạng thái từ `trai` vào Bộ lọc; Khai chính sách trong hợp đồng là Thêm, MH14 · ý nghĩa các loại vào mũi tên Thêm; dòng đếm xuống chú thích bảng; Xem trên thanh "Đã chọn" (đóng góp) */}
         <ThanhDanhSach huongDan="mua-hang-chinh-sach" inDs={false} lamMoi={() => void refresh()} bang={nb}
-          trai={<>
-            <ChipTrangThai ds={dsTrangThai} chon={state} onChon={setState} />
-            <span className="muted" style={{ fontSize: 12 }}>{rows.length} chính sách · mới nhất ở trên · nhấp đúp để xem chi tiết</span>
-          </>}
-          nutChinh={<>
-            {/* [2026-12-02 10:45 PM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: không thêm chính sách lẻ ở đây — chính sách mua khai trong hợp đồng có NCC (đóng góp) */}
-            <Link className="btn btn-sm btn-primary" to="/mua-hang/hop-dong" title="Chính sách mua khai trong hợp đồng: mở hợp đồng › Giá và chính sách">Khai chính sách trong hợp đồng →</Link>
-          </>}
-          nutRieng={<>
-            <Link className="btn btn-sm" to="/mua-hang/chi-tiet-chinh-sach" title="Trải từng dòng ưu đãi: từng mã hàng, từng bậc, từng chi nhánh">Xem chi tiết từng dòng (MH14) →</Link>
-            <button type="button" className="btn btn-sm" onClick={() => setHint(!hint)}>{hint ? 'Ẩn' : 'Xem'} ý nghĩa các loại</button>
-          </>}
+          them={{
+            /* [2026-12-02 10:45 PM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: không thêm chính sách lẻ ở đây — chính sách mua khai trong hợp đồng có NCC (đóng góp) */
+            chinh: { key: 'hop-dong', label: 'Khai chính sách trong hợp đồng →', onClick: () => navigate('/mua-hang/hop-dong') },
+            luaChon: [
+              { key: 'mh14', label: 'Xem chi tiết từng dòng (MH14) →', onClick: () => navigate('/mua-hang/chi-tiet-chinh-sach') },
+              { key: 'y-nghia', label: [hint ? 'Ẩn' : 'Xem', 'ý nghĩa các loại'].join(' '), onClick: () => setHint(!hint) },
+            ],
+          }}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? undefined : t('ketoan:hint.select_row')} onClick={() => mot && moDong(mot)}>{t('ketoan:action.view')}</button> }}
           boLoc={bl.boLoc(<>
+            <select className="select input" value={bl.nhap.state} onChange={(e) => bl.dat('state', e.target.value)}>{dsTrangThai.map((m) => <option key={m.key} value={m.key}>{m.ten}</option>)}</select>
             <PartnerPicker kind="supplier" value={bl.nhap.partner} onChange={(c) => bl.dat('partner', c)} placeholder="Lọc theo nhà cung cấp" />
             <select className="select input" value={bl.nhap.kind} onChange={(e) => bl.dat('kind', e.target.value as PolicyKind | '')}><option value="">Mọi loại chính sách</option>{ALL_KINDS.map((k) => <option key={k} value={k}>{POLICY_LABEL[k]}</option>)}</select>
             <select className="select input" value={bl.nhap.apply} onChange={(e) => bl.dat('apply', e.target.value)} title="Áp riêng: mã nhận chương trình thì không nhận chương trình khác; áp đồng thời: cộng với các chương trình khác"><option value="">Áp riêng / đồng thời: tất cả</option><option value="all">☑ Áp riêng</option><option value="none">☐ Áp đồng thời</option><option value="mixed">◪ Theo dòng</option></select>
@@ -128,7 +133,8 @@ export function ChinhSachPage() {
         {hint && <YNghia counts={data?.policies ?? []} onPick={(k) => { setKind(k); setHint(false); }} />}
         {isLoading || !data ? <Loading /> : (
           <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh-chinh-sach-v3" exportName="chinh-sach-mua-hang" exportTitle="CHÍNH SÁCH MUA HÀNG"
-            rows={rows} rowKey={(r) => r.id} columns={columns} onRowDoubleClick={(r) => (r.scope.contractCode ? navigate(`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(r.scope.contractCode)}&the=gia`) : setEditing(r))}
+            note={<span className="muted" style={{ fontSize: 12 }}>{rows.length} chính sách · mới nhất ở trên · nhấp đúp để xem chi tiết</span>}
+            rows={rows} rowKey={(r) => r.id} columns={[ch.cot, ...columns]} onRowDoubleClick={moDong}
             rowClassName={(r) => `${r.code === justSaved ? 'mh-row-new' : ''} ${r.state === 'active' ? '' : 'muted'}`} footerLabel={false} emptyText="Chưa có chính sách khớp bộ lọc" />
         )}
       </div>

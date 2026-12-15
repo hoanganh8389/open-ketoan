@@ -5,7 +5,8 @@
  */
 // [2026-11-15 09:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: danh sách + báo cáo chương trình có hạn mức trong module pos (đóng góp)
 import { useMemo, useState, type ReactNode } from 'react';
-import { DataGrid, ErrorBox, Loading, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Loading, ThanhDanhSach, errorText, useApi, useBoLoc, useChonDong, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import type { ThanhCon } from './Drafts';
 import { Badge, RangeLayout, SideStats, ngay, useRange, vnd } from '../../lib';
 import { PROGRAM_STATE, offerText, type Program, type ProgramKind, type ProgramState, type ReportRow } from './han-muc';
 // [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: chương trình khuyến mại BH18 có hạn mức số lượng / ngân sách — bấm dòng mở hộp sửa (áp ngay, nhật ký) (đóng góp)
@@ -64,22 +65,35 @@ export function HanMucCtkmList({ onOpen }: { onOpen: (key: string) => void }) {
 
 const STATES: [ProgramState | '', string][] = [['', 'Tất cả'], ['running', 'Đang chạy'], ['upcoming', 'Sắp chạy'], ['ended', 'Đã hết hạn'], ['stopped', 'Đã ngừng']];
 
-export function HanMucList({ onOpen }: { onOpen: (p: Program) => void }) {
+// [2026-12-15 10:23 AM Võ Hoàng] PHASE-047 — S047-38: khuôn MH11 (§3g) — ô Tìm + hàng thẻ trạng thái vào ngăn Bộ lọc của thanh danh sách (bấm Lọc mới áp);
+//   cột ô tích + thanh "Đã chọn N" (Xem / sửa); bảng nối Xuất Excel / Thiết lập cột; dùng chung thanh của BH18 qua `thanh` (đóng góp)
+export function HanMucList({ onOpen, thanh }: { onOpen: (p: Program) => void; /** Hàm dựng thanh danh sách của màn chứa (§3g) — không có thì tự vẽ thanh. */ thanh?: ThanhCon }) {
   const api = useApi();
   const [state, setState] = useState<ProgramState | ''>('');
   const [search, setSearch] = useState('');
   const q = useQuery({ queryKey: ['km', 'sale-programs', state, search], queryFn: () => api.get<Program[]>('/api/v1/sale-programs', { ...(state ? { state } : {}), ...(search.trim() ? { search: search.trim() } : {}) }) });
+  const rows = q.data ?? [];
+  const ch = useChonDong(rows, (p) => p.id);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const nb = useNutBang();
+  const bl = useBoLoc({ state, search }, (v) => { setState(v.state); setSearch(v.search); ch.boChon(); }, { state: '' as ProgramState | '', search: '' });
+  const chon = { so: ch.so, boChon: ch.boChon, thaoTac: (
+    <button type="button" className="btn btn-sm" disabled={!mot} onClick={() => mot && onOpen(mot)}>Xem / sửa</button>
+  ) };
+  const loc = (
+    <>
+      <input className="input" placeholder="Tìm mã, tên chương trình, mã hàng" value={bl.nhap.search} onChange={(e) => bl.dat('search', e.target.value)} />
+      <select className="input" value={bl.nhap.state} onChange={(e) => bl.dat('state', e.target.value as ProgramState | '')}>
+        {STATES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+      </select>
+    </>
+  );
   return (
     <div style={{ display: 'grid', gap: 8 }}>
-      <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <input className="input" style={{ width: 260 }} placeholder="Tìm mã, tên chương trình, mã hàng" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <div className="tabs" style={{ margin: 0 }}>
-          {STATES.map(([k, l]) => <button key={k} type="button" className={`tab ${state === k ? 'active' : ''}`} onClick={() => setState(k)}>{l}</button>)}
-        </div>
-      </div>
+      {thanh ? thanh({ bang: nb, chon, boLoc: bl.boLoc(loc) }) : <ThanhDanhSach thayDauTrang={false} lamMoi={() => void q.refetch()} bang={nb} chon={chon} boLoc={bl.boLoc(loc)} />}
       {q.error && <ErrorBox error={errorText(q.error)} />}
       {q.isLoading ? <Loading /> : (
-        <DataGrid rows={q.data ?? []} columns={cols} rowKey={(p) => p.id} storageKey="pos.khuyen-mai.han-muc" onRowClick={onOpen}
+        <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={[ch.cot, ...cols]} rowKey={(p) => p.id} storageKey="pos.khuyen-mai.han-muc" onRowClick={onOpen}
           emptyText="Không có chương trình có hạn mức cửa hàng" exportName="chuong-trinh-han-muc" exportTitle="Chương trình có hạn mức" />
       )}
     </div>

@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Copy, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { Copy, Plus, Trash2 } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút kế hoạch thu chi (KH01) / định mức chi phí (KH02) theo thao tác màn đã đăng ký (đóng góp)
@@ -20,9 +20,16 @@ import { ListPicker, PartnerPicker } from '@/components/pickers';
 import { useCayDonVi } from '@/lib/cayDonVi';
 import { useKhoanMucCay } from '@/lib/khoanMuc';
 import { NgayInput } from '@/components/NgayInput';
+// [2026-12-15 11:17 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) cho KH01 / KH02 — thẻ thành TheDanhSach, thanh ThanhDanhSach mỗi thẻ: ô kỳ (tháng đầu – tháng cuối, mặc định tháng này)
+//   · Thêm ▾ (KH01: Thêm dòng · Điền từ công nợ, hợp đồng) · Làm mới · Xuất · In · Bộ lọc (KH02 so định mức: Tài khoản chi phí, Chỉ khoản vượt) · Cột · Hướng dẫn;
+//   bảng khai định mức KH02 giữ là bảng sửa (Thêm dòng / Ghi / Chép ở chân bảng) (đóng góp)
+import { TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
 
 const thisMonth = () => today().slice(0, 7);
 const mm = (p: string) => `${p.slice(5)}/${p.slice(0, 4)}`;
+/** Ô kỳ (ngày) ↔ tháng YYYY-MM: từ = ngày đầu tháng đầu, đến = ngày cuối tháng cuối. */
+const dauThang = (p: string) => `${p}-01`;
+const cuoiThang = (p: string) => new Date(Date.UTC(Number(p.slice(0, 4)), Number(p.slice(5, 7)), 0)).toISOString().slice(0, 10);
 const parseMoney = (s: string) => Number(s.replace(/[^\d]/g, '')) || 0;
 interface Dim { code: string; name: string; isActive: boolean }
 const useDepartments = () => useQuery({ queryKey: ['dimensions', 'department'], queryFn: () => api.get<Dim[]>('/api/v1/dimensions/department'), staleTime: 60_000 });
@@ -60,6 +67,7 @@ export function CashPlanPage() {
   const del = useMutation({ mutationFn: (id: string) => api.delete(`/api/v1/cash-plans/${id}`), onSuccess: refresh });
   const rows = q.data ?? [];
   const sum = (d: 'in' | 'out') => rows.filter((r) => r.direction === d).reduce((s, r) => s + r.amount, 0);
+  const nb = useNutBang();
   const columns: Column<Plan>[] = [
     { key: 'period', header: 'Tháng', value: (r) => mm(r.period), width: 80 },
     { key: 'direction', header: 'Thu / chi', value: (r) => (r.direction === 'in' ? 'Thu' : 'Chi'), width: 70 },
@@ -89,33 +97,26 @@ export function CashPlanPage() {
       <PageHeader title="Kế hoạch thu chi" code="KH01" subtitle="Dự kiến thu – chi theo tháng, chi nhánh; điền từ công nợ đến hạn và lịch hợp đồng; so với tiền thực vào / ra" helpKey="ke-hoach-tai-chinh" />
       {msg && <div className="alert alert-ok" style={{ marginBottom: 12 }}>{msg}</div>}
       <div className="card">
-        <div className="tabs" role="tablist">
-          <button role="tab" className={`tab ${tab === 'plan' ? 'active' : ''}`} onClick={() => setTab('plan')}>Kế hoạch</button>
-          <button role="tab" className={`tab ${tab === 'compare' ? 'active' : ''}`} onClick={() => setTab('compare')}>So với thực hiện</button>
-        </div>
-        <div className="filters">
-          <div className="field"><label>Từ tháng</label><input type="month" className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-          <div className="field"><label>Đến tháng</label><input type="month" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></div>
-          {tab === 'plan' && editable && tt.them && (
-            <div className="row" style={{ gap: 8, alignSelf: 'flex-end' }}>
-              <button className="btn" disabled={fill.isPending} title="Điền các khoản phải thu / phải trả còn nợ có hạn trong tháng và kỳ thanh toán hợp đồng chưa trả; điền lại thì cập nhật" onClick={() => fill.mutate()}><RefreshCw size={16} /> Điền từ công nợ, hợp đồng</button>
-              <button className="btn btn-primary" onClick={() => setEditing({ period: from, direction: 'out', amount: 0 })}><Plus size={16} /> Thêm dòng</button>
-            </div>
-          )}
-        </div>
+        <TheDanhSach ds={[['plan', 'Kế hoạch'], ['compare', 'So với thực hiện']] as const} chon={tab} onChon={setTab} />
+        <ThanhDanhSach huongDan="ke-hoach-tai-chinh" bang={nb} lamMoi={refresh}
+          ky={{ from: dauThang(from), to: cuoiThang(to), onChange: (f, t) => { setFrom(f.slice(0, 7)); setTo(t.slice(0, 7)); } }}
+          them={tab === 'plan' && editable && tt.them ? {
+            chinh: { key: 'them-dong', label: 'Thêm dòng', onClick: () => setEditing({ period: from, direction: 'out', amount: 0 }) },
+            luaChon: [{ key: 'dien', label: 'Điền từ công nợ, hợp đồng', onClick: () => { if (!fill.isPending) fill.mutate(); } }],
+          } : undefined} />
         <div style={{ padding: '0 16px 16px' }}>
           <ErrorBox error={q.error ? errorText(q.error) : vs.error ? errorText(vs.error) : fill.error ? errorText(fill.error) : del.error ? errorText(del.error) : null} />
           {tab === 'plan' ? (
             q.isLoading ? <Loading /> : (
               <>
                 <div className="muted" style={{ marginBottom: 6 }}>Dự kiến thu <b>{money(sum('in'))}</b> · dự kiến chi <b>{money(sum('out'))}</b> · chênh <b>{money(sum('in') - sum('out'))}</b>. Bấm một dòng để sửa.</div>
-                <DataGrid storageKey="kh01" rows={rows} rowKey={(r) => r.id} columns={columns} onRowClick={editable && tt.sua ? (r) => setEditing(r) : undefined} exportName={`ke-hoach-thu-chi-${from}-${to}`} />
+                <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="kh01" rows={rows} rowKey={(r) => r.id} columns={columns} onRowClick={editable && tt.sua ? (r) => setEditing(r) : undefined} exportName={`ke-hoach-thu-chi-${from}-${to}`} />
               </>
             )
           ) : vs.isLoading ? <Loading /> : (
             <>
               <div className="muted" style={{ marginBottom: 6 }}>Thực hiện = tiền vào / ra tài khoản 111, 112, 113, không tính chuyển tiền nội bộ. Kế hoạch "cả công ty" (lịch hợp đồng không gắn chi nhánh) đứng riêng một dòng.</div>
-              <DataGrid storageKey="kh01-vs" rows={vs.data?.rows ?? []} rowKey={(r) => `${r.period}|${r.branchCode}`} columns={vsCols} exportName={`thu-chi-ke-hoach-thuc-hien-${from}-${to}`} />
+              <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="kh01-vs" rows={vs.data?.rows ?? []} rowKey={(r) => `${r.period}|${r.branchCode}`} columns={vsCols} exportName={`thu-chi-ke-hoach-thuc-hien-${from}-${to}`} />
             </>
           )}
         </div>
@@ -208,6 +209,9 @@ export function CostNormPage() {
     copy.mutate(months);
   };
   const vsRows = (vs.data?.rows ?? []).filter((r) => !onlyOver || r.over);
+  const nb = useNutBang();
+  const bl = useBoLoc({ account, onlyOver }, (v) => { setAccount(v.account); setOnlyOver(v.onlyOver); }, { account: '64', onlyOver: false });
+  const lamMoi = () => { void qc.invalidateQueries({ queryKey: ['cost-norms'] }); void qc.invalidateQueries({ queryKey: ['cost-vs-norm'] }); };
   const vsCols = useMemo<Column<NormRow>[]>(() => [
     { key: 'branchCode', header: 'Chi nhánh', type: 'code', value: (r) => r.branchCode || '(cả công ty)', width: 110 },
     { key: 'departmentCode', header: 'Bộ phận', value: (r) => (r.departmentCode ? `${r.departmentCode} — ${r.departmentName}` : ''), width: 170 },
@@ -223,20 +227,18 @@ export function CostNormPage() {
       <PageHeader title="Định mức chi phí" code="KH02" subtitle="Định mức chi phí theo tháng × chi nhánh × bộ phận × khoản mục; so với chi phí thực tế, xem khoản vượt định mức" helpKey="ke-hoach-tai-chinh" />
       {msg && <div className="alert alert-ok" style={{ marginBottom: 12 }}>{msg}</div>}
       <div className="card">
-        <div className="tabs" role="tablist">
-          <button role="tab" className={`tab ${tab === 'norms' ? 'active' : ''}`} onClick={() => setTab('norms')}>Khai định mức</button>
-          <button role="tab" className={`tab ${tab === 'compare' ? 'active' : ''}`} onClick={() => setTab('compare')}>Thực tế so định mức</button>
-        </div>
-        <div className="filters">
-          <div className="field"><label>{tab === 'norms' ? 'Tháng' : 'Từ tháng'}</label><input type="month" className="input" value={period} onChange={(e) => setPeriod(e.target.value)} /></div>
-          {tab === 'compare' && (
-            <>
-              <div className="field"><label>Đến tháng</label><input type="month" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></div>
-              <div className="field"><label>Tài khoản chi phí</label><select className="select input" value={account} onChange={(e) => setAccount(e.target.value)}><option value="64">641, 642 (bán hàng, quản lý)</option><option value="641">641 chi phí bán hàng</option><option value="642">642 chi phí quản lý</option><option value="6">Mọi tài khoản đầu 6</option></select></div>
-              <label className="checkbox" style={{ alignSelf: 'flex-end', height: 34 }}><input type="checkbox" checked={onlyOver} onChange={(e) => setOnlyOver(e.target.checked)} /> Chỉ khoản vượt định mức</label>
-            </>
-          )}
-        </div>
+        <TheDanhSach ds={[['norms', 'Khai định mức'], ['compare', 'Thực tế so định mức']] as const} chon={tab} onChon={setTab} />
+        {tab === 'norms' ? (
+          <ThanhDanhSach huongDan="ke-hoach-tai-chinh" lamMoi={lamMoi}
+            ky={{ from: dauThang(period), to: cuoiThang(period), onChange: (f) => setPeriod(f.slice(0, 7)) }} />
+        ) : (
+          <ThanhDanhSach huongDan="ke-hoach-tai-chinh" bang={nb} lamMoi={lamMoi}
+            ky={{ from: dauThang(period), to: cuoiThang(to), onChange: (f, t) => { setPeriod(f.slice(0, 7)); setTo(t.slice(0, 7)); } }}
+            boLoc={bl.boLoc(<>
+              <div className="field"><label>Tài khoản chi phí</label><select className="select input" value={bl.nhap.account} onChange={(e) => bl.dat('account', e.target.value)}><option value="64">641, 642 (bán hàng, quản lý)</option><option value="641">641 chi phí bán hàng</option><option value="642">642 chi phí quản lý</option><option value="6">Mọi tài khoản đầu 6</option></select></div>
+              <label className="checkbox"><input type="checkbox" checked={bl.nhap.onlyOver} onChange={(e) => bl.dat('onlyOver', e.target.checked)} /> Chỉ khoản vượt định mức</label>
+            </>)} />
+        )}
         <div style={{ padding: '0 16px 16px' }}>
           <ErrorBox error={q.error ? errorText(q.error) : vs.error ? errorText(vs.error) : save.error ? errorText(save.error) : copy.error ? errorText(copy.error) : null} />
           {tab === 'norms' ? (q.isLoading ? <Loading /> : (
@@ -267,7 +269,7 @@ export function CostNormPage() {
               <div className="muted" style={{ marginTop: 8 }}>Định mức "cả công ty" so với tổng chi phí khoản mục đó ở mọi chi nhánh; "mọi bộ phận" so với tổng mọi bộ phận. Chi phí thực tế lấy theo khoản mục, bộ phận gắn trên dòng phiếu.</div>
             </>
           )) : vs.isLoading ? <Loading /> : (
-            <DataGrid storageKey="kh02-vs" rows={vsRows} rowKey={(r) => `${r.branchCode}|${r.departmentCode}|${r.costItemCode}`} columns={vsCols} exportName={`dinh-muc-chi-phi-${period}-${to}`} exportTitle={`Chi phí thực tế so định mức từ ${mm(period)} đến ${mm(to)}`} />
+            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="kh02-vs" rows={vsRows} rowKey={(r) => `${r.branchCode}|${r.departmentCode}|${r.costItemCode}`} columns={vsCols} exportName={`dinh-muc-chi-phi-${period}-${to}`} exportTitle={`Chi phí thực tế so định mức từ ${mm(period)} đến ${mm(to)}`} />
           )}
         </div>
       </div>

@@ -15,7 +15,7 @@ import { vnd, STATUS_LABEL } from '../du-lieu';
 import { dmy } from '../chung';
 import { BangNho } from '@/components/khung';
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: MH40 theo bố cục chung như MH11 (ThanhDanhSach: ô kỳ, ô Trạng thái) (đóng góp)
-import { ChipTrangThai, ThanhDanhSach, type MucTrangThai } from '@/components/khung';
+import { ThanhDanhSach, useBoLoc, type MucTrangThai } from '@/components/khung';
 
 const P = '/api/v1/purchase';
 type Phieu = { id: string; docNo: string; docDate: string; status: string };
@@ -158,8 +158,10 @@ const dauThang = () => { const d = new Date(); return `${d.getFullYear()}-${Stri
 
 /** MH40 — báo cáo hoá đơn thay thế / điều chỉnh. */
 export function HoaDonThayThePage() {
-  const [ky, setKy] = useState({ from: dauThang().slice(0, 4) + '-01-01', to: '' });
+  // [2026-12-15 11:03 AM Võ Hoàng] PHASE-047 — S047-40: §3g — kỳ mặc định tháng hiện tại (trước: từ đầu năm); ô Trạng thái từ `trai` vào ngăn Bộ lọc (đóng góp)
+  const [ky, setKy] = useState({ from: dauThang(), to: '' });
   const [loc, setLoc] = useState<'' | DongThayThe['trangThai']>('');
+  const bl = useBoLoc({ loc }, (v) => setLoc(v.loc), { loc: '' as '' | DongThayThe['trangThai'] });
   const q = useHoaDonThayThe(ky);
   const [mo, setMo] = useState<DongThayThe | null>(null);
   const rows = (q.data ?? []).filter((r) => !loc || r.trangThai === loc);
@@ -174,7 +176,7 @@ export function HoaDonThayThePage() {
         {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: hai ô ngày + nút chọn trạng thái → thanh nút chung (ô kỳ · ô Trạng thái) (đóng góp) */}
         <ThanhDanhSach huongDan="mua-hang-hoa-don-thay-the" inDs={false} lamMoi={() => void q.refetch()}
           ky={{ from: ky.from, to: ky.to, onChange: (from, to) => setKy({ from, to }) }}
-          trai={<ChipTrangThai ds={dsLoc} chon={loc} onChon={setLoc} />} />
+          boLoc={bl.boLoc(<select className="select input" value={bl.nhap.loc} onChange={(e) => bl.dat('loc', e.target.value as '' | DongThayThe['trangThai'])}>{dsLoc.map((m) => <option key={m.key} value={m.key} title={m.title}>{m.ten} ({m.so})</option>)}</select>)} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
           <div className="table-wrap">

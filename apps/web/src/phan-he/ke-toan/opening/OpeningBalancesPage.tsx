@@ -7,7 +7,7 @@
  * chốt, TK cân đối còn dư); dòng sai / đáng ngờ báo tại chỗ. Báo cáo luôn hiện phiếu số dư ở dòng "Số dư đầu kỳ" kể cả khi khoảng
  * ngày chứa ngày chốt (report.repository) (đóng góp)
  */
-import { NutNhapExcel } from '@/components/NhapExcelWizard';
+import { NhapExcelWizard } from '@/components/NhapExcelWizard';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -21,10 +21,15 @@ import { useThaoTac } from '@/lib/manHinh';
 import { PageHeader } from '@/components/PageHeader';
 import { useBranches, BranchPicker } from '@/components/filters';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { Empty, ErrorBox, Field, Loading, Modal, Money, StatusBadge, useViewAgain } from '@/components/ui';
+import { Empty, ErrorBox, Field, Loading, Modal, StatusBadge, useViewAgain } from '@/components/ui';
 import { DocumentDetail } from '../../../features/documents/DocumentDetail';
 import { AccountPicker, PartnerPicker } from '@/components/pickers';
 import { NgayInput } from '@/components/NgayInput';
+// [2026-12-15 11:18 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) cho ACC15 — ThanhDanhSach thay nút ở dòng tiêu đề: Thêm ▾ (Nhập số dư đầu kỳ) · Làm mới
+//   · Nhập Excel · Xuất · In · Cột · Hướng dẫn; nút nhóm + nút Theo tài khoản / Theo phiếu thành một hàng thẻ (TheDanhSach, thẻ cuối "Theo phiếu");
+//   bảng thô Theo phiếu → DataGrid, nút Bút toán trên dòng thành việc trên dòng đã tích (useChonDong); hộp nhập số dư giữ nguyên (đóng góp)
+import { useT } from '@bizcity/web-shell/i18n';
+import { TheDanhSach, ThanhDanhSach, useChonDong, useNutBang } from '@/components/khung';
 
 interface Row { id: string; docKey: string; docNo: string; docDate: string; total: number; status: string; branchCode: string; description: string; version: number }
 interface Existing { id: string; docKey: string; docNo: string; status: string; version: number; payload: OpeningInput }
@@ -136,6 +141,21 @@ export function OpeningBalancesPage() {
   ];
   const coQuyen = can('documents:write') && tt.them;
   const demBtn = (k: string) => (dong.length > 0 ? <span className="so-du-dem">{demNhom(k)}</span> : null);
+  const { t } = useT();
+  const nb = useNutBang();
+  const [nhapExcel, setNhapExcel] = useState(false);
+  const ch = useChonDong(rows, (r) => r.id);
+  const mot = ch.so === 1 ? ch.daChon[0] : undefined;
+  const cotPhieu: Column<Row>[] = [
+    ch.cot,
+    { key: 'docDate', header: 'Ngày chốt số dư', type: 'date' },
+    { key: 'docNo', header: 'Số chứng từ', type: 'code' },
+    { key: 'branchCode', header: 'Chi nhánh', type: 'code', render: (r) => <span title={tenCn.get(r.branchCode) ?? ''}>{r.branchCode}</span> },
+    { key: 'description', header: 'Diễn giải' },
+    { key: 'total', header: 'Tổng số dư', type: 'money', showZero: true },
+    { key: 'status', header: 'Trạng thái', render: (r) => <StatusBadge status={r.status} /> },
+  ];
+  const the = xem === 'phieu' ? 'phieu' : nhom;
 
   return (
     <>
@@ -144,52 +164,34 @@ export function OpeningBalancesPage() {
         code="ACC15"
         subtitle="Số dư đầu kỳ của từng tài khoản, từng đối tượng khi bắt đầu dùng phần mềm"
         helpKey="so-du-tai-khoan"
-        actions={coQuyen ? <><NutNhapExcel loai={nhapLoai('so-du-tai-khoan')!} label="Nhập từ Excel" /><button className="btn btn-primary" title="Nhập tay số dư của một chi nhánh" onClick={() => { setNotice(null); setForm({ goiY: nhomDang?.goiY }); }}><Plus size={16} /> Nhập số dư đầu kỳ</button></> : undefined}
       />
       {notice && <div className="alert alert-ok" style={{ marginBottom: 10 }}>{notice}</div>}
 
       {/* [2026-11-29 Nguyễn Văn Thủy] SO-DU — bỏ khung Quy trình (nội dung ở nút Hướng dẫn) và ô Kiểm tra cho màn gọn, ít chữ (đóng góp) */}
       <div className="card">
-        <div className="row" style={{ gap: 4, flexWrap: 'wrap', alignItems: 'center', padding: '6px 0' }}>
-          {NHOM.map((n) => (
-            <button key={n.k} type="button" className={`btn btn-sm${nhom === n.k ? ' btn-primary' : ''}`} onClick={() => chonNhom(n.k)} title={n.p ? `Tài khoản ${n.p.join(', ')}` : 'Mọi tài khoản'}>
-              {n.label}{demBtn(n.k)}
-            </button>
-          ))}
-          <button type="button" className={`btn btn-sm${nhom === 'khac' ? ' btn-primary' : ''}`} onClick={() => chonNhom('khac')} title="Các tài khoản còn lại (kho, tài sản, thuế, vốn…)">Tài khoản khác{demBtn('khac')}</button>
-          <span style={{ flex: 1 }} />
-          <div className="row" style={{ gap: 0 }} role="group" title="Theo tài khoản: đã nhập số dư những tài khoản, đối tượng nào · Theo phiếu: mỗi chi nhánh một phiếu">
-            <button type="button" className={`btn btn-sm${xem === 'tai-khoan' ? ' btn-primary' : ''}`} onClick={() => setXem('tai-khoan')}>Theo tài khoản</button>
-            <button type="button" className={`btn btn-sm${xem === 'phieu' ? ' btn-primary' : ''}`} onClick={() => setXem('phieu')}>Theo phiếu</button>
-          </div>
-        </div>
+        <TheDanhSach ds={[...NHOM.map((n) => [n.k, <span key={n.k} title={n.p ? `Tài khoản ${n.p.join(', ')}` : 'Mọi tài khoản'}>{n.label}{demBtn(n.k)}</span>] as const),
+          ['khac', <span key="khac" title="Các tài khoản còn lại (kho, tài sản, thuế, vốn…)">Tài khoản khác{demBtn('khac')}</span>] as const,
+          ['phieu', <span key="phieu" title="Theo tài khoản: đã nhập số dư những tài khoản, đối tượng nào · Theo phiếu: mỗi chi nhánh một phiếu">Theo phiếu</span>] as const]}
+          chon={the} onChon={(k) => { ch.boChon(); if (k === 'phieu') setXem('phieu'); else { setXem('tai-khoan'); chonNhom(k); } }} />
+        <ThanhDanhSach huongDan="so-du-tai-khoan" bang={nb} lamMoi={() => { void q.refetch(); void chiTiet.refetch(); }}
+          them={coQuyen ? { chinh: { key: 'nhap-so-du', label: 'Nhập số dư đầu kỳ', onClick: () => { setNotice(null); setForm({ goiY: nhomDang?.goiY }); } }, luaChon: [] } : undefined}
+          nhapExcel={coQuyen ? () => setNhapExcel(true) : undefined}
+          chon={xem === 'phieu' ? { so: ch.so, boChon: ch.boChon, thaoTac: <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Xem bút toán ghi sổ của phiếu' : t('ketoan:hint.select_row')} onClick={() => mot && setDetailId(mot.id)}>Bút toán</button> } : undefined} />
         <ErrorBox error={q.error ? errorText(q.error) : chiTiet.error ? errorText(chiTiet.error) : loadError} />
         {q.isLoading ? <Loading /> : rows.length === 0 ? <Empty text="Chưa nhập số dư đầu kỳ. Làm theo 3 bước ở trên: bấm “Nhập số dư đầu kỳ” (nhập tay) hoặc “Nhập từ Excel”." /> : xem === 'tai-khoan' ? (
           chiTiet.isLoading ? <Loading /> : (
-            <DataGrid storageKey="acc15-so-du-v1" exportName="so-du-dau-ky" exportTitle="SỐ DƯ TÀI KHOẢN ĐẦU KỲ" rows={hienThi} rowKey={(r) => r.key} columns={cot}
+            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="acc15-so-du-v1" exportName="so-du-dau-ky" exportTitle="SỐ DƯ TÀI KHOẢN ĐẦU KỲ" rows={hienThi} rowKey={(r) => r.key} columns={cot}
               onRowDoubleClick={(r) => void open(r.docId)} footerLabel="Cộng"
               emptyText={nhom ? `Chưa có số dư ${(nhomDang?.label ?? 'tài khoản khác').toLowerCase()} — bấm “Nhập số dư đầu kỳ”` : 'Chưa có số dư'} />
           )
         ) : (
-          <div className="table-wrap">
-            <table className="grid">
-              <thead><tr><th>Ngày chốt số dư</th><th>Số chứng từ</th><th>Chi nhánh</th><th>Diễn giải</th><th className="num">Tổng số dư</th><th>Trạng thái</th><th /></tr></thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id} className={`clickable${r.status === 'cancelled' ? ' muted' : ''}`} onClick={() => void open(r.id)}>
-                    <td>{date(r.docDate)}</td><td className="mono">{r.docNo}</td><td title={tenCn.get(r.branchCode) ?? ''}>{r.branchCode}</td><td>{r.description}</td>
-                    <td className="num"><Money value={r.total} blankZero={false} /></td>
-                    <td><StatusBadge status={r.status} /></td>
-                    <td><button className="btn btn-sm" title="Xem bút toán ghi sổ của phiếu" onClick={(e) => { e.stopPropagation(); setDetailId(r.id); }}>Bút toán</button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="acc15-phieu-v1" rows={rows} rowKey={(r) => r.id} columns={cotPhieu} footerLabel={false}
+            onRowClick={(r) => void open(r.id)} rowClassName={(r) => (r.status === 'cancelled' ? 'muted' : '')} />
         )}
       </div>
       {form && <OpeningForm existing={form.existing} goiY={form.goiY} ngayChung={ngayChung} onClose={() => setForm(null)} onSaved={(docNo) => { setForm(null); setNotice(`Đã ghi sổ số dư đầu kỳ ${docNo}. Xem lại ở bảng bên dưới; sổ, báo cáo hiện số này ở dòng Số dư đầu kỳ.`); }} />}
       {detailId && <DocumentDetail id={detailId} onClose={() => setDetailId(null)} />}
+      {nhapExcel && <NhapExcelWizard loai={nhapLoai('so-du-tai-khoan')!} onClose={() => setNhapExcel(false)} />}
     </>
   );
 }

@@ -21,6 +21,7 @@ import { useAuth } from '@/lib/auth';
 import { DimensionForm } from '../catalog/DimensionsPage';
 import { parseAmount, showAmount } from './CashVoucherForm';
 import { BlockedHint } from '@/components/BlockedHint';
+import { hoiXacNhan } from '@/components/khung/HopXacNhan';
 
 interface Item { id: string; docNo: string; docDate: string; dueDate: string; accountCode: string; amount: number; remaining: number; description: string; reference: string; invoiceNo: string; invoiceDate: string }
 interface PartnerInfo { code: string; name: string; address?: string | null; contactName?: string | null }
@@ -90,6 +91,9 @@ export function TheoHoaDon({ chieu, phuongThuc, partnerCode: dau, chonSan, onClo
     let con = parseAmount(v);
     const n: Record<string, string> = {};
     for (const i of items) { if (con <= 0) break; const lay1 = Math.min(con, i.remaining); n[i.id] = money(lay1); con -= lay1; }
+    // Trả / thu dư (chuyển quá số cần): phần dư dồn vào chứng từ cuối — ghi sổ thì thành trả trước / khách trả trước (công nợ âm)
+    const cuoi = items[items.length - 1];
+    if (con > 0 && cuoi) n[cuoi.id] = money(parseAmount(n[cuoi.id] ?? '0') + con);
     setChon(n);
   };
 
@@ -97,8 +101,14 @@ export function TheoHoaDon({ chieu, phuongThuc, partnerCode: dau, chonSan, onClo
     setLoi(null);
     const ds = items.filter((i) => parseAmount(chon[i.id] ?? '') > 0);
     if (!ds.length) return setLoi('Bạn chưa chọn chứng từ. Tích ít nhất một chứng từ công nợ rồi nhập số ' + (chi ? 'trả.' : 'thu.'));
-    const vuot = ds.find((i) => parseAmount(chon[i.id] ?? '') + parseAmount(ck[i.id] ?? '') > i.remaining);
-    if (vuot) return setLoi(`Chứng từ ${vuot.reference || vuot.docNo}: số ${chi ? 'trả' : 'thu'}${parseAmount(ck[vuot.id] ?? '') ? ' cộng tiền chiết khấu' : ''} lớn hơn số còn nợ ${money(vuot.remaining)}.`);
+    // [2026-12-15 02:00 AM Nguyễn Văn Thủy] TIEN — như mẫu: Số trả gồm cả chiết khấu (trừ nợ đúng số trả), tiền chi thật = số trả − chiết khấu;
+    //   trả vượt số còn nợ không chặn — phần dư thành trả trước (công nợ âm) (đóng góp)
+    const ckVuot = ds.find((i) => parseAmount(ck[i.id] ?? '') > parseAmount(chon[i.id] ?? ''));
+    if (ckVuot) return setLoi(`Chứng từ ${ckVuot.reference || ckVuot.docNo}: tiền chiết khấu lớn hơn số ${chi ? 'trả' : 'thu'}. Số ${chi ? 'trả' : 'thu'} đã gồm chiết khấu.`);
+    // Trả / thu vượt số còn nợ: không chặn, hỏi lại một lần để tránh gõ nhầm — phần dư thành trả trước / khách trả trước
+    const du = ds.reduce((t, i) => t + Math.max(0, parseAmount(chon[i.id] ?? '') - i.remaining), 0);
+    if (du > 0 && !(await hoiXacNhan({ tieuDe: `Số ${chi ? 'trả' : 'thu'} lớn hơn số còn nợ`, dongY: 'Tiếp tục', huy: 'Sửa lại',
+      noiDung: `Số ${chi ? 'trả' : 'thu'} lớn hơn số còn nợ ${money(du)}, phần dư thành ${chi ? 'trả trước cho nhà cung cấp' : 'khách hàng trả trước'}. Tiếp tục?` }))) return;
     const list = await qc.fetchQuery({ queryKey: ['partners', 'pick', partner], queryFn: () => api.get<PartnerInfo[]>('/api/v1/partners', { search: partner, pageSize: 20 }), staleTime: 30_000 });
     const p = list.find((x) => x.code === partner);
     const ten = p?.name ?? partner;
@@ -114,12 +124,12 @@ export function TheoHoaDon({ chieu, phuongThuc, partnerCode: dau, chonSan, onClo
         paymentMethod: chi ? HINH_THUC[pt] : undefined,
         lines: ds.flatMap((i) => {
           const settle = { partnerCode: partner, employee: nv || undefined, settleItemId: i.id, settleDocNo: i.reference || i.docNo, settleDocDate: i.docDate, settleTotal: i.amount, settleRemaining: i.remaining };
-          const tra = { debitAccount: chi ? i.accountCode : '', creditAccount: chi ? '' : i.accountCode, amount: parseAmount(chon[i.id] ?? ''), description, ...settle };
           const tienCk = parseAmount(ck[i.id] ?? '');
+          const tra = { debitAccount: chi ? i.accountCode : '', creditAccount: chi ? '' : i.accountCode, amount: parseAmount(chon[i.id] ?? '') - tienCk, description, ...settle };
           if (!tienCk) return [tra];
           // Chiết khấu thanh toán: trả Nợ 331 / Có 515; thu Nợ 635 / Có 131 — cùng trừ khoản nợ của chứng từ.
           const tk = tkCk[i.id] || tkCkMacDinh;
-          return [tra, { debitAccount: chi ? i.accountCode : tk, creditAccount: chi ? tk : i.accountCode, amount: tienCk, paymentDiscount: true,
+          return [...(tra.amount > 0 ? [tra] : []), { debitAccount: chi ? i.accountCode : tk, creditAccount: chi ? tk : i.accountCode, amount: tienCk, paymentDiscount: true,
             description: `Chiết khấu thanh toán ${chi ? 'được hưởng' : 'cho khách hàng'} theo ${i.invoiceNo ? `hoá đơn ${i.invoiceNo}` : `chứng từ ${i.reference || i.docNo}`}`, ...settle }];
         }),
       } as unknown as VoucherTemplateInput,
@@ -172,7 +182,7 @@ export function TheoHoaDon({ chieu, phuongThuc, partnerCode: dau, chonSan, onClo
                     <th>Ngày chứng từ</th><th>Số chứng từ</th><th>Ngày hoá đơn</th><th>Số hoá đơn</th><th style={{ minWidth: 260 }}>Diễn giải</th><th>Hạn thanh toán</th>
                     <th title={chi ? 'Số phải trả ban đầu của chứng từ' : 'Số phải thu ban đầu của chứng từ'}>{chi ? 'Tổng nợ' : 'Số phải thu'}</th>
                     <th title="Số còn lại chưa thanh toán">{chi ? 'Số còn nợ' : 'Số chưa thu'}</th>
-                    <th style={{ minWidth: 130 }}>{chi ? 'Số trả' : 'Số thu'}</th>
+                    <th style={{ minWidth: 130 }} title={`Số trừ vào công nợ, đã gồm tiền chiết khấu — tiền ${chi ? "chi" : "thu"} thật = số này − chiết khấu. Lớn hơn số còn nợ thì phần dư thành ${chi ? "trả trước cho NCC" : "khách trả trước"}`}>{chi ? "Số trả" : "Số thu"}</th>
                     <th>{chi ? 'TK phải trả' : 'TK phải thu'}</th>
                     <th title="Số ngày được nợ, suy từ hạn thanh toán">Điều khoản TT</th>
                     <th title="Tỷ lệ chiết khấu thanh toán trên số trả">Tỷ lệ CK (%)</th>

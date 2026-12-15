@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, RefreshCw, Settings } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { date, money, today } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
@@ -26,6 +26,11 @@ import { PrintButton } from '@/components/print';
 import { VAT_RETURN_TEMPLATES } from '../mauIn/baoCaoThue';
 import { BangKe, BKBR_GROUPS, BKMV_GROUPS, MANUAL, SupplementDialog, computeForm, type BkRow, type FormLine, type Manual } from './StatementPages';
 import { NgayInput } from '@/components/NgayInput';
+// [2026-12-15 11:17 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) cho ACC66 — danh sách tờ khai thành DataGrid (nhóm Tờ khai tháng / quý) dưới ThanhDanhSach: Thêm ▾
+//   (Lập tờ khai · 01/GTGT · 03/TNDN · Thiết lập thông tin cơ quan thuế) · Làm mới (Tải lại) · Xuất · In · Cột · Hướng dẫn; Xem / Đánh dấu TCT chấp nhận / Khai bổ sung
+//   thành việc trên dòng đã tích (useChonDong), bấm đúp vẫn mở; khung "Tờ khai cần lập" giữ bên phải; hộp tờ khai không đổi (đóng góp)
+import { useT } from '@bizcity/web-shell/i18n';
+import { ThanhDanhSach, useChonDong, useNutBang } from '@/components/khung';
 
 type Kind = 'month' | 'quarter';
 type Appx = 'BKBR' | 'BKMV' | 'PL204';
@@ -68,7 +73,6 @@ export function KhaiThuePage() {
   const [chon, setChon] = useState(false);
   const [open, setOpen] = useState<Open | null>(null);
   const [bs, setBs] = useState<Saved | null>(null);
-  const [menu, setMenu] = useState<string | null>(null);
   const reload = () => { void qc.invalidateQueries({ queryKey: ['vat-returns'] }); void qc.invalidateQueries({ queryKey: ['vat-return'] }); };
   const act = useMutation({
     mutationFn: ({ s, kind }: { s: Saved; kind: 'accept' | 'delete' }) => {
@@ -91,77 +95,48 @@ export function KhaiThuePage() {
       <a href="#" onClick={(e) => { e.preventDefault(); navigate('/thue/quyet-toan-tndn'); }}>Lập tờ khai</a>
     </div>
   );
-  const finals = rows.filter((r) => r.status === 'final');
+  const { t } = useT();
+  const nb = useNutBang();
+  const keyOf = (s: Saved) => `${s.periodKind}${s.year}${s.period}${s.scope}${s.revision}`;
+  const ch = useChonDong(rows, keyOf);
+  const mot = ch.so === 1 ? ch.daChon[0] : undefined;
+  const cols: Column<Saved>[] = [
+    ch.cot,
+    { key: 'periodKind', header: 'Tờ khai', hidden: true, value: (s) => (s.periodKind === 'month' ? 'Tờ khai tháng' : 'Tờ khai quý') },
+    { key: 'label', header: 'Kỳ kê khai', width: 220, value: (s) => `${kyText(s.periodKind, s.year, s.period)}${s.scope ? ` (${s.scope})` : ''}` },
+    { key: 'form', header: 'Mẫu', width: 280, value: () => '01/GTGT - Tờ khai thuế GTGT khấu trừ' },
+    { key: 'revision', header: 'Loại tờ khai', width: 150, value: (s) => (s.revision ? `Bổ sung lần ${s.revision}` : 'Lần đầu') },
+    { key: 'tt', header: 'Thông tư áp dụng', width: 170, value: () => THONG_TU },
+    { key: 'status', header: 'Trạng thái', width: 170, value: (s) => (s.status === 'final' ? 'TCT đã chấp nhận' : 'Chưa nộp tờ khai'), render: (s) => (s.status === 'final' ? <span className="badge badge-ok">TCT đã chấp nhận</span> : 'Chưa nộp tờ khai') },
+  ];
 
   return (
-    <div className="page" onClick={() => menu && setMenu(null)}>
+    <div className="page">
       <PageHeader title="Khai thuế" code="ACC66" helpKey="to-khai-gtgt" />
-      <div className="card kt-bar">
-        <a href="#" onClick={(e) => { e.preventDefault(); navigate('/thue/nguoi-nop-thue'); }}><Settings size={14} /> Thiết lập thông tin cơ quan thuế, tổ chức, cá nhân cung cấp dịch vụ thuế</a>
-        <a href="#" onClick={(e) => { e.preventDefault(); reload(); }}><RefreshCw size={14} /> Tải lại</a>
-        <span style={{ marginLeft: 'auto' }} />
-        {tt.boSung && <span className="kt-dd">
-          <button className="btn" disabled={!write || !finals.length} title={finals.length ? 'Lập tờ khai bổ sung cho kỳ đã được cơ quan thuế chấp nhận' : 'Chưa có tờ khai đã được chấp nhận'} onClick={(e) => { e.stopPropagation(); setMenu(menu === 'kbs' ? null : 'kbs'); }}>Khai bổ sung <ChevronDown size={14} /></button>
-          {menu === 'kbs' && <div className="kt-pop">{finals.map((s) => <button key={`${s.periodKind}${s.year}${s.period}${s.scope}${s.revision}`} onClick={() => setBs(s)}>{kyText(s.periodKind, s.year, s.period)}{s.revision ? ` (bổ sung lần ${s.revision})` : ''}</button>)}</div>}
-        </span>}
-        <span className="kt-dd">
-          <span className="vf-split">
-            <button className="btn btn-primary" disabled={!write} onClick={() => setChon(true)}>Lập tờ khai</button>
-            <button className="btn btn-primary" disabled={!write} style={{ paddingInline: 8, marginLeft: 1 }} onClick={(e) => { e.stopPropagation(); setMenu(menu === 'lap' ? null : 'lap'); }}><ChevronDown size={14} /></button>
-          </span>
-          {menu === 'lap' && <div className="kt-pop"><button onClick={() => setChon(true)}>Tờ khai thuế GTGT khấu trừ (01/GTGT)</button><button onClick={() => navigate('/thue/quyet-toan-tndn')}>Tờ khai quyết toán thuế TNDN năm (03/TNDN)</button></div>}
-        </span>
-      </div>
       <ErrorBox error={list.error ? errorText(list.error) : act.error ? errorText(act.error) : null} />
-      {list.isLoading ? <Loading /> : !rows.length ? (
-        <div className="card kt-empty">
-          <h2>Hiện tại chưa có tờ khai nào, bạn hãy lập tờ khai</h2>
-          {canLap}
+      <div className="kt-main">
+        <div className="card">
+          <ThanhDanhSach huongDan="to-khai-gtgt" bang={nb} lamMoi={reload}
+            them={{
+              chinh: write ? { key: 'lap', label: 'Lập tờ khai', onClick: () => setChon(true) } : undefined,
+              luaChon: [
+                ...(write ? [{ key: '01-gtgt', label: 'Tờ khai thuế GTGT khấu trừ (01/GTGT)', onClick: () => setChon(true) }] : []),
+                { key: '03-tndn', label: 'Tờ khai quyết toán thuế TNDN năm (03/TNDN)', onClick: () => navigate('/thue/quyet-toan-tndn') },
+                { key: 'thiet-lap', label: 'Thiết lập thông tin cơ quan thuế, tổ chức, cá nhân cung cấp dịch vụ thuế', onClick: () => navigate('/thue/nguoi-nop-thue') },
+              ],
+            }}
+            chon={{ so: ch.so, boChon: ch.boChon, thaoTac: mot && <>
+              <button type="button" className="btn btn-sm" onClick={() => { xem(mot); ch.boChon(); }}>{t('ketoan:action.view')}</button>
+              {can('documents:write') && tt.chapNhan && mot.status !== 'final' && <button type="button" className="btn btn-sm" onClick={() => { if (confirm(`Đánh dấu cơ quan thuế đã chấp nhận tờ khai ${kyText(mot.periodKind, mot.year, mot.period)}? Sau đó muốn sửa số phải lập tờ khai bổ sung.`)) { act.mutate({ s: mot, kind: 'accept' }); ch.boChon(); } }}>Đánh dấu TCT chấp nhận</button>}
+              {tt.boSung && write && mot.status === 'final' && <button type="button" className="btn btn-sm" title="Lập tờ khai bổ sung cho kỳ đã được cơ quan thuế chấp nhận" onClick={() => { setBs(mot); ch.boChon(); }}>Khai bổ sung</button>}
+            </> }} />
+          {list.isLoading ? <Loading /> : (
+            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="acc66-to-khai" rows={rows} rowKey={keyOf} columns={cols} defaultGroups={['periodKind']}
+              onRowDoubleClick={xem} emptyText="Hiện tại chưa có tờ khai nào, bạn hãy lập tờ khai" />
+          )}
         </div>
-      ) : (
-        <div className="kt-main">
-          <div className="card kt-list">
-            {(['month', 'quarter'] as const).map((k) => {
-              const rs = rows.filter((r) => r.periodKind === k);
-              if (!rs.length) return null;
-              return (
-                <div key={k}>
-                  <h3>{k === 'month' ? 'Tờ khai tháng' : 'Tờ khai quý'}</h3>
-                  <table className="grid">
-                    <thead><tr><th>Kỳ kê khai</th><th style={{ width: 150 }}>Loại tờ khai</th><th style={{ width: 170 }}>Thông tư áp dụng</th><th style={{ width: 170 }}>Trạng thái</th><th style={{ width: 120 }}>Chức năng</th></tr></thead>
-                    <tbody>
-                      <tr className="bold"><td colSpan={5}>01/GTGT - Tờ khai thuế GTGT khấu trừ</td></tr>
-                      {rs.map((s) => {
-                        const key = `${s.periodKind}${s.year}${s.period}${s.scope}${s.revision}`;
-                        return (
-                          <tr key={key} className="clickable" onDoubleClick={() => xem(s)}>
-                            <td style={{ paddingLeft: 22 }}>{kyText(s.periodKind, s.year, s.period)}{s.scope ? ` (${s.scope})` : ''}</td>
-                            <td>{s.revision ? `Bổ sung lần ${s.revision}` : 'Lần đầu'}</td>
-                            <td>{THONG_TU}</td>
-                            <td>{s.status === 'final' ? <span className="badge badge-ok">TCT đã chấp nhận</span> : 'Chưa nộp tờ khai'}</td>
-                            <td className="kt-dd" onClick={(e) => e.stopPropagation()}>
-                              <a href="#" onClick={(e) => { e.preventDefault(); xem(s); }}>Xem</a>
-                              <button className="kt-caret" onClick={() => setMenu(menu === key ? null : key)} aria-label="Chức năng"><ChevronDown size={14} /></button>
-                              {menu === key && (
-                                <div className="kt-pop">
-                                  <button onClick={() => { setMenu(null); xem(s); }}>Xem</button>
-                                  {can('documents:write') && tt.chapNhan && s.status !== 'final' && <button onClick={() => { setMenu(null); if (confirm(`Đánh dấu cơ quan thuế đã chấp nhận tờ khai ${kyText(s.periodKind, s.year, s.period)}? Sau đó muốn sửa số phải lập tờ khai bổ sung.`)) act.mutate({ s, kind: 'accept' }); }}>Đánh dấu TCT chấp nhận</button>}
-                                </div>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              );
-            })}
-            <div className="kt-total">Tổng số: <b>{rows.length}</b> tờ khai đã lập</div>
-          </div>
-          <div className="card kt-side">{canLap}</div>
-        </div>
-      )}
+        <div className="card kt-side">{canLap}</div>
+      </div>
       {chon && <ChonKy defaults={{ year: now.getFullYear(), month: now.getMonth() + 1 }} onClose={() => setChon(false)} onOk={(o) => { setChon(false); setOpen(o); }} />}
       {open && <ToKhai key={open.seq} o={open} existing={rows.find((r) => r.periodKind === open.kind && r.year === open.year && r.period === open.period && !r.scope)} onClose={() => setOpen(null)} onSaved={reload} />}
       {bs && <SupplementDialog f={{ periodKind: bs.periodKind, year: bs.year, period: bs.period, branchCodes: bs.scope }} manual={{}} label={kyText(bs.periodKind, bs.year, bs.period)} onClose={() => setBs(null)} onSaved={() => { setBs(null); reload(); }} />}

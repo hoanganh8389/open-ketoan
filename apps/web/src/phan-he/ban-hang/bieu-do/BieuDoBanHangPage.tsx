@@ -12,6 +12,7 @@ import { DuongXuHuong } from '@/components/bieu-do/DuongXuHuong';
 import { tien, so, ngayVN, ngayTon } from '@/components/bieu-do/dinh-dang';
 import { ChipSoSanh, NhanMau, PhanDoan, TheSo } from '@/components/bieu-do/nho';
 import { manThuGon } from '@/layout/thuGonMenu';
+import { NgayInput } from '@/components/NgayInput';
 import { TheCuaHang, TheHoanThanh, TheKenhBan, TheLuanChuyen, TheNhanHang, TheTomTat, TheVung } from './the';
 
 const KHOI_CHINH: (keyof KhoiBanHang)[] = ['kpi', 'xuHuong', 'tomTat', 'nhanHang', 'kenhBan', 'hoanThanh', 'vung'];
@@ -21,6 +22,8 @@ manThuGon.them('/ban-hang/bieu-do');
 
 export function BieuDoBanHangPage() {
   const [ky, setKy] = useState<KyMa>(() => (sessionStorage.getItem(`${KHOA}.ky`) as KyMa | null) ?? '28-ngay');
+  // [2026-12-15 11:40 AM Nguyễn Văn Thủy] BIEU-DO — bộ lọc khoảng thời gian: kỳ 'Khoảng ngày' + hai ô từ ngày / đến ngày (mặc định 30 ngày gần nhất)
+  const [khoang, setKhoang] = useState(() => { const den = new Date(Date.now() + 7 * 3_600_000); const tu = new Date(den); tu.setUTCDate(tu.getUTCDate() - 29); return { tu: tu.toISOString().slice(0, 10), den: den.toISOString().slice(0, 10) }; });
   const [chon, setChon] = useState<ChonLocCoCau>(LOC_TRONG);
   const [chiSo, setChiSo] = useState<ChiSo>('doanh-thu');
   const [theo, setTheo] = useState<TheoLuanChuyen>('nhom');
@@ -28,12 +31,13 @@ export function BieuDoBanHangPage() {
   const [huongDan, setHuongDan] = useState(false);
   const bl = useBoLoc();
   const dv = donViChon(bl.data, chon);
-  const loc: Loc = { ky, donVi: dv?.ma, nhan: chon.nhan || undefined, nhom: chon.nhom || undefined };
+  const loc: Loc = { ky, tu: khoang.tu, den: khoang.den, donVi: dv?.ma, nhan: chon.nhan || undefined, nhom: chon.nhom || undefined };
+  const saiKhoang = ky === 'khoang' && (!khoang.tu || !khoang.den || khoang.tu > khoang.den);
   const chinh = useKhoiBanHang(loc, KHOI_CHINH);
   const ch = useKhoiBanHang(loc, ['cuaHang'], { chiSo });
   const lc = useKhoiBanHang(loc, ['luanChuyen'], { theo });
   const k = chinh.data?.khoi;
-  const kyNhan = KY.find((x) => x.ma === ky)!.nhan;
+  const kyNhan = ky === 'khoang' && chinh.data ? `${ngayVN(chinh.data.ky.tu)} – ${ngayVN(chinh.data.ky.den)}` : KY.find((x) => x.ma === ky)!.nhan;
   const doiKy = (v: KyMa) => { setKy(v); sessionStorage.setItem(`${KHOA}.ky`, v); };
 
   // Dải phạm vi (như "● Scope" của mẫu): Công ty › Chi nhánh › Cửa hàng › Nhãn › Nhóm.
@@ -57,6 +61,13 @@ export function BieuDoBanHangPage() {
         </div>
         <div className="dau-phai">
           <PhanDoan ds={KY} chon={ky} onChon={doiKy} />
+          {ky === 'khoang' && (
+            <span className="khoang-ngay">
+              <NgayInput value={khoang.tu} max={khoang.den || undefined} onValueChange={(v) => setKhoang((k) => ({ ...k, tu: v }))} title="Từ ngày" aria-label="Từ ngày" />
+              <span>–</span>
+              <NgayInput value={khoang.den} min={khoang.tu || undefined} onValueChange={(v) => setKhoang((k) => ({ ...k, den: v }))} title="Đến ngày" aria-label="Đến ngày" />
+            </span>
+          )}
           <button type="button" className={`btn${hienLoc ? ' on' : ''}`} onClick={() => setHienLoc((v) => !v)} aria-expanded={hienLoc}>Bộ lọc{phamVi.length ? ` (${phamVi.length})` : ''}</button>
           <BlockedHint blocked={chinh.data ? null : { why: 'Số liệu đang tải', fix: 'Chờ biểu đồ hiện xong rồi bấm lại' }}>
             <button type="button" className="btn btn-primary" onClick={xuat} disabled={!chinh.data}>Xuất báo cáo</button>
@@ -70,6 +81,8 @@ export function BieuDoBanHangPage() {
           {chinh.data?.phamVi.soDonVi !== null && chinh.data?.phamVi.soDonVi !== undefined && <span style={{ color: '#64748B' }}>· {so(chinh.data.phamVi.soDonVi)} đơn vị trong nhánh</span>}
         </div>
       )}
+      {saiKhoang && <div className="card" style={{ padding: 14, marginBottom: 16, color: '#92400E', background: '#FFFBEB', borderColor: '#FDE68A' }}>Chọn đủ từ ngày và đến ngày (từ ngày không sau đến ngày).</div>}
+      {saiKhoang && <div className="card" style={{ padding: 14, marginBottom: 16, color: '#92400E', background: '#FFFBEB', borderColor: '#FDE68A' }}>Chọn đủ từ ngày và đến ngày (từ ngày không sau đến ngày).</div>}
       {loi && <div className="card" style={{ padding: 14, marginBottom: 16, color: '#991B1B', background: '#FEF2F2', borderColor: '#FECACA' }}>{errorText(loi)}</div>}
 
       <div className={`hang-kpi${chinh.isFetching ? ' dang-tai' : ''}`}>
