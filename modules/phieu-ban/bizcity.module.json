@@ -3,7 +3,7 @@
   "id": "bizcity.phieu-ban",
   "key": "phieu-ban",
   "kind": "module",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "label": "Phiếu bán nhập tay",
   "description": "Phiếu bán / trả hàng do kế toán lập (BH10, BH11): nháp → duyệt nộp sổ (sale / sale_return) → bỏ duyệt đảo bút toán (NT-BH-015). Đơn đặt hàng BH20 (NT-BH-023): giữ hàng ở KCB; chuyến giao qua kho KHG, phí ship, COD, copy đơn (NT-BH-032).",
   "owners": ["@hoanganh8389"],
@@ -22,7 +22,7 @@
   "data": {
     "schema": "mod_phieu_ban",
     "tables": ["docs", "code_counters", "orders", "order_events", "order_shipments"],
-    "reads": ["bizcity_read.branches", "bizcity_read.products", "bizcity_read.tax_codes", "bizcity_read.payment_methods", "bizcity_read.partners", "bizcity_read.branch_prices", "bizcity_read.stock_on_hand", "bizcity_read.warehouses", "bizcity_read.item_kinds"]
+    "reads": ["bizcity_read.branches", "bizcity_read.products", "bizcity_read.tax_codes", "bizcity_read.payment_methods", "bizcity_read.partners", "bizcity_read.branch_prices", "bizcity_read.stock_on_hand", "bizcity_read.stock_on_hand_z", "bizcity_read.warehouses", "bizcity_read.item_kinds"]
   },
   "actions": [
     "phieu-ban.doc.list",
@@ -31,6 +31,7 @@
     "phieu-ban.doc.update",
     "phieu-ban.doc.delete",
     "phieu-ban.doc.approve",
+    "phieu-ban.doc.split-z",
     "phieu-ban.doc.unapprove",
     "phieu-ban.doc.returnable",
     "phieu-ban.doc.return-sources",

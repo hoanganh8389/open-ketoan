@@ -6,7 +6,7 @@
 /**
  * CONFORMANCE ENGINE (ADR-0012) — ba lớp Module · Cấu hình · Doanh nghiệp trên bản cài.
  *
- *   loadKit()             kho rulepack của gói @bizcity/vn-rulepacks (đọc một lần mỗi tiến trình) + băm nội dung
+ *   loadKit()             kho rulepack của gói @ketoan/vn-rulepacks (đọc một lần mỗi tiến trình) + băm nội dung
  *   runConformance(...)   1. hồ sơ kế toán áp cho asOf (ADR-0013; chưa khai → 'unknown', không đoán)
  *                         2. tự chẩn đoán L1 + L3 + L5 của đơn vị (READ ONLY, cùng mã với lane DG-*); lớp Doanh nghiệp
  *                            dùng kiểm L3 trạng thái theo kỳ (TAX_INPUT_NO_INVOICE, EVENT_PENDING_AGE, INVENTORY_NEGATIVE, PERIOD_CLOSE_OPEN)
@@ -23,7 +23,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { sql } from 'kysely';
-import { buildReport, evaluate, evidenceFromDiagnostics, loadKitFromDir, PACKAGE_DIR, type Kit, type Profile } from '@bizcity/vn-rulepacks/engine';
+import { buildReport, evaluate, evidenceFromDiagnostics, loadKitFromDir, PACKAGE_DIR, type Kit, type Profile } from '@ketoan/vn-rulepacks/engine';
 import type { Db } from '@bizcity/platform/db/client';
 import { runDiagnostics } from '@bizcity/platform/system/diagnostics';
 import { defineSubscriber } from '@bizcity/platform/core/events';
@@ -87,7 +87,7 @@ export async function runConformance(trx: Db, tenantId: string, a: { asOf: strin
   const report = buildReport({
     kit, profile, evaluation,
     run: { runId, at: at.toISOString(), gitSha: sha as string, runtime: { os: process.platform, node: process.version, postgres: null } },
-    target: { kind: 'kernel', package: '@bizcity/kernel', version: BUILD_VERSION.kernel },
+    target: { kind: 'kernel', package: '@ketoan/kernel', version: BUILD_VERSION.kernel },
     exclusions: [
       { scope: 'bằng chứng build', reason: 'Kiểm SC-* và test vitest chạy ở CI / --certify, không chạy trên bản cài; ca chỉ có bằng chứng build ra NOT_TESTED ở đây' },
     ],
@@ -148,5 +148,5 @@ export function caseParams(caseId: string): Record<string, string | number | boo
       if (params) return params;
     }
   }
-  throw new Error(`Không thấy tham số của ca ${caseId} trong kho rulepack (@bizcity/vn-rulepacks)`);
+  throw new Error(`Không thấy tham số của ca ${caseId} trong kho rulepack (@ketoan/vn-rulepacks)`);
 }

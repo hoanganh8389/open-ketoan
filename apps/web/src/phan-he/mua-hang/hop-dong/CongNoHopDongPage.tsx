@@ -30,7 +30,7 @@ export function CongNoHopDongPage() {
   const sumCols: Column<ContractDebtRow>[] = [
     { key: 'contractCode', header: 'Số hợp đồng', type: 'code', width: 170, bold: true },
     { key: 'contractName', header: 'Tên hợp đồng', width: 220 },
-    { key: 'partnerCode', header: 'Mã NCC', type: 'code', width: 100 },
+    { key: 'partnerCode', header: 'Mã nhà cung cấp', type: 'code', width: 100 },
     { key: 'partnerName', header: 'Nhà cung cấp', width: 220 },
     { key: 'openDebit', header: 'Đầu kỳ Nợ', type: 'money', width: 120, sum: true, title: 'Số dư Nợ TK 331 trước ngày đầu kỳ (đã trả / ứng trước nhiều hơn nợ)' },
     { key: 'openCredit', header: 'Đầu kỳ Có', type: 'money', width: 120, sum: true, title: 'Số dư Có TK 331 trước ngày đầu kỳ (còn phải trả)' },

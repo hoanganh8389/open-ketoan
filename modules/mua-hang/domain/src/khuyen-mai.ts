@@ -16,7 +16,7 @@
  *   - "gợi ý": mua thêm bao nhiêu để được tặng / lên bậc chiết khấu.
  * syncGifts: tự thêm / sửa / bỏ dòng quà theo chương trình mỗi khi bảng hàng đổi (dòng quà người dùng tự sửa SL thì giữ nguyên).
  */
-import { exclusiveBySku, findPolicy, policyApplies, scopeRank, isRepeat, tradeTimes, giftPlan, policiesFor, policiesForSku, itemDiscountFor, pickTier, tradeDiscountMin, tradeDiscountReady, type DocCalc, type ItemDiscount, type LineType, type PDoc, type PLine, type Policy, type PolicyKind } from './engine.js';
+import { ngayCT, exclusiveBySku, findPolicy, policyApplies, scopeRank, isRepeat, tradeTimes, giftPlan, policiesFor, policiesForSku, itemDiscountFor, pickTier, tradeDiscountMin, tradeDiscountReady, type DocCalc, type ItemDiscount, type LineType, type PDoc, type PLine, type Policy, type PolicyKind } from './engine.js';
 
 /** Nhãn chính của phiếu: nhãn có tổng giá trị hàng mua lớn nhất (chưa có giá thì theo số dòng). */
 export function docBrand(lines: Pick<PLine, 'brandCode' | 'qty' | 'price' | 'lineType'>[]): string | undefined {
@@ -64,6 +64,8 @@ const vn = (n: number) => n.toLocaleString('vi-VN');
 
 /** Bảng khuyến mại của phiếu (đã áp · cần xem · gợi ý). */
 export function promoBoard(doc: PDoc, policies: Policy[], calc: DocCalc): PromoRow[] {
+  // Dòng dịch vụ / chi phí / CCDC / TSCĐ có thể không có ĐVT (dữ liệu cũ lưu null) — chuẩn hoá về chuỗi rỗng để mọi phép so ĐVT không vỡ.
+  doc = { ...doc, lines: (doc.lines ?? []).map((l) => (typeof l.unit === 'string' ? l : { ...l, unit: '' })) };
   const rows: PromoRow[] = [];
   const commercial = doc.kind === 'receipt' || doc.kind === 'order';
   if (!commercial) return rows;
@@ -71,7 +73,7 @@ export function promoBoard(doc: PDoc, policies: Policy[], calc: DocCalc): PromoR
   policies = policiesFor(doc, policies);
   const ex = exclusiveBySku(doc, policies);
   const pol = policies;
-  const ctxBase = { date: doc.docDate, partnerCode: doc.partnerCode, branchCode: doc.branchCode, contractCode: doc.contractCode || undefined };
+  const ctxBase = { date: ngayCT(doc), partnerCode: doc.partnerCode, branchCode: doc.branchCode, contractCode: doc.contractCode || undefined };
   // 1. Chiết khấu dòng: đã áp (theo bảng mã / bậc SL) + ghi tay khác chính sách + gợi ý lên bậc.
   for (const l of calc.lines.filter((x) => x.lineType === 'buy' && x.sku)) {
     const src = doc.lines.find((x) => x.lineKey === l.lineKey);
@@ -194,6 +196,8 @@ const giftKey = () => `G${Date.now().toString(36)}${(seq++).toString(36)}`;
  * Trả về lines mới + câu mô tả thay đổi (rỗng = không đổi).
  */
 export function syncGifts(doc: PDoc, policies: Policy[], info: (sku: string) => { name?: string; unit?: string; taxCode?: string } | undefined = () => undefined): { lines: PLine[]; changes: string[] } {
+  // Dòng dịch vụ / chi phí / CCDC / TSCĐ có thể không có ĐVT (dữ liệu cũ lưu null) — chuẩn hoá về chuỗi rỗng để mọi phép so ĐVT không vỡ.
+  doc = { ...doc, lines: (doc.lines ?? []).map((l) => (typeof l.unit === 'string' ? l : { ...l, unit: '' })) };
   const plan = giftPlan(doc, policies);
   const changes: string[] = [];
   let lines = [...doc.lines];

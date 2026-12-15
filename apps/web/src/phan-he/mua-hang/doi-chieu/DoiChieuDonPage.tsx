@@ -4,7 +4,7 @@
  * các phiếu nhập của mã đó. Kèm phiếu nhập NGOÀI ĐƠN trong kỳ. Lọc ngày đơn, NCC, chi nhánh, tình trạng; mặc định chỉ dòng lệch.
  * Bấm số đơn / số phiếu → mở ở Tổng hợp mua hàng (MH11).
  */
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
@@ -16,6 +16,8 @@ import { NccInfo } from '../thanh-phan/NccInfo';
 import { P, STATUS_LABEL, today, useNames } from '../du-lieu';
 import { dmy } from '../chung';
 import '../mua-hang.css';
+// [2026-12-15 02:05 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: thanh ThanhDanhSach (Kỳ · Chỉ dòng lệch | Làm mới · Xuất Excel · Bộ lọc NCC · Cột), bảng gọn (đóng góp)
+import { ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
 
 type State = 'du' | 'thieu' | 'thua' | 'ngoai_don' | 'doi_ma';
 interface Rec { id: string; docNo: string; docDate: string; status: string; sku: string; qty: number; unit: string; price: number }
@@ -42,8 +44,9 @@ export function DoiChieuDonPage() {
   const [partner, setPartner] = useState(params.get('ncc') ?? '');
   const [state, setState] = useState<'' | State | 'lech_gia' | 'cho'>('');
   const [onlyDiff, setOnlyDiff] = useState(true);
+  const bl = useBoLoc({ partner }, (v) => setPartner(v.partner), { partner: '' });
+  const nb = useNutBang();
   const [hdF, setHdF] = useState<'' | InvState | 'chua_du'>('');
-  const exportRef = useRef<(() => void) | null>(null);
   const q = useQuery({ queryKey: ['mua-hang', 'order-reconcile', from, to, partner], queryFn: () => api.get<Res>(`${P}/order-reconcile`, { from: from || undefined, to: to || undefined, partnerCode: partner || undefined }) });
   const rows = (q.data?.rows ?? []).filter((r) => (!onlyDiff || hdF || isDiff(r)) && (!hdF || (hdF === 'chua_du' ? r.invoice?.state === 'chua_co' || r.invoice?.state === 'mot_phan' : r.invoice?.state === hdF)) && (!state || (state === 'lech_gia' ? priceOff(r) : state === 'cho' ? r.pending > 0 : r.state === state)))
     .map((r, i) => ({ ...r, key: `${r.orderId || r.receipts[0]?.id}-${r.sku}-${i}` }));
@@ -51,8 +54,8 @@ export function DoiChieuDonPage() {
   const columns: Column<Row & { key: string }>[] = [
     { key: 'orderDate', header: 'Ngày đơn', width: 90, value: (r) => dmy(r.orderDate) },
     { key: 'orderNo', header: 'Đơn đặt', width: 110, value: (r) => r.orderNo || '(không có đơn)', render: (r) => (r.orderId ? open(r.orderId, r.orderNo) : <span className="badge badge-warn" title={r.outsideReason ? `Lý do: ${r.outsideReason}` : 'Phiếu nhập không theo đơn nào'}>Nhập ngoài đơn</span>) },
-    { key: 'partner', header: 'Mã NCC', type: 'code', width: 120, value: (r) => r.partnerCode, render: (r) => <span className="row" style={{ gap: 4, alignItems: 'center' }}>{r.partnerCode}<NccInfo code={r.partnerCode} showName={false} /></span> },
-    { key: 'partnerName', header: 'Tên NCC', width: 230, value: (r) => names.partnerName(r.partnerCode), render: (r) => <span title={names.partnerName(r.partnerCode)}>{names.partnerName(r.partnerCode)}</span> },
+    { key: 'partner', header: 'Mã nhà cung cấp', type: 'code', width: 120, value: (r) => r.partnerCode, render: (r) => <span className="row" style={{ gap: 4, alignItems: 'center' }}>{r.partnerCode}<NccInfo code={r.partnerCode} showName={false} /></span> },
+    { key: 'partnerName', header: 'Tên nhà cung cấp', width: 230, value: (r) => names.partnerName(r.partnerCode), render: (r) => <span title={names.partnerName(r.partnerCode)}>{names.partnerName(r.partnerCode)}</span> },
     { key: 'partnerTax', header: 'MST NCC', type: 'code', width: 110, value: (r) => names.partner(r.partnerCode)?.taxCode ?? '' },
     { key: 'partnerPhone', header: 'SĐT NCC', type: 'code', width: 110, value: (r) => names.partner(r.partnerCode)?.phone ?? '' },
     { key: 'partnerAddress', header: 'Địa chỉ NCC', width: 240, value: (r) => names.partner(r.partnerCode)?.address ?? '', render: (r) => <span title={names.partner(r.partnerCode)?.address ?? ''}>{names.partner(r.partnerCode)?.address}</span> },
@@ -80,13 +83,10 @@ export function DoiChieuDonPage() {
       <PageHeader title="Đối chiếu đơn đặt hàng và phiếu nhập kho" code="MH21" helpKey="mua-hang-doi-chieu"
         subtitle="Theo vết từng đơn đặt: đặt bao nhiêu, đã nhận / đang chờ, giao thiếu, thừa, mã ngoài đơn, đổi mã, lệch giá — kèm phiếu nhập ngoài đơn" />
       <div className="card">
-        <div className="filters">
-          <span style={{ fontSize: 13 }}>Ngày đơn từ</span><input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-          <span style={{ fontSize: 13 }}>đến</span><input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-          <div style={{ width: 240 }}><PartnerPicker kind="supplier" value={partner} onChange={setPartner} placeholder="Mọi nhà cung cấp" /></div>
-          <label className="row" style={{ gap: 4, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={onlyDiff} onChange={(e) => setOnlyDiff(e.target.checked)} /> Chỉ dòng lệch / chưa xong</label>
-          <button className="btn btn-sm" onClick={() => exportRef.current?.()}>Xuất Excel</button>
-        </div>
+        <ThanhDanhSach huongDan="mua-hang-doi-chieu" lamMoi={() => void q.refetch()} bang={nb} inDs={false}
+          ky={{ from, to, onChange: (a, b) => { setFrom(a); setTo(b); } }}
+          trai={<label className="row" style={{ gap: 4, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={onlyDiff} onChange={(e) => setOnlyDiff(e.target.checked)} /> Chỉ dòng lệch / chưa xong</label>}
+          boLoc={bl.boLoc(<PartnerPicker kind="supplier" value={bl.nhap.partner} onChange={(v) => bl.dat('partner', v)} placeholder="Mọi nhà cung cấp" />)} />
         {s && <div className="filters" style={{ paddingTop: 0 }}>
           {chip('thieu', 'Thiếu', s.thieu)}{chip('thua', 'Thừa', s.thua)}{chip('ngoai_don', 'Ngoài đơn', s.ngoai_don)}{chip('doi_ma', 'Đổi mã', s.doi_ma)}{chip('lech_gia', 'Lệch giá', s.lech_gia)}{chip('cho', 'Có phiếu đang chờ')}
           <span className="muted" style={{ fontSize: 12 }}>{q.data!.orders} đơn đã duyệt · {q.data!.outsideReceipts} phiếu nhập ngoài đơn trong kỳ</span>
@@ -98,7 +98,7 @@ export function DoiChieuDonPage() {
         </div>}
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
-          <DataGrid storageKey="mh-doi-chieu-don" exportName="doi-chieu-don-dat-phieu-nhap" exportRef={exportRef} rows={rows} rowKey={(r) => r.key} columns={columns}
+          <DataGrid gon columnsRef={nb.cot} storageKey="mh-doi-chieu-don" exportName="doi-chieu-don-dat-phieu-nhap" exportRef={nb.xuat} rows={rows} rowKey={(r) => r.key} columns={columns}
             emptyText={onlyDiff ? 'Không có dòng lệch — mọi đơn trong kỳ đã giao đủ, đúng giá' : 'Không có đơn đặt / phiếu nhập ngoài đơn trong kỳ'} />
         )}
       </div>

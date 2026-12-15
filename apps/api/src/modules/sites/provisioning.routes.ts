@@ -182,9 +182,11 @@ export async function provisioningRoutes(app: FastifyInstance): Promise<void> {
 
   // @bizcity-route: giao thức Provisioning API — khôi phục database của site từ bản sao lưu của chính nó (database cũ giữ lại), không ghi sổ
   r.post('/_sites/v1/sites/:siteId/restore', {
-    config: { public: true }, schema: { tags, summary: 'Khôi phục từ một bản sao lưu → 202 { jobId }', params: siteParams, body: z.object({ backupId: ULID }) },
+    config: { public: true }, schema: { tags, summary: 'Khôi phục từ một bản sao lưu → 202 { jobId }', params: siteParams, body: z.object({ backupId: ULID, discardNewer: z.boolean().optional() }) },
     handler: handle(async (req, keyId, reply) => {
-      const out = await startSiteJob(keyId, idemOf(req), 'restore', siteIdOf(req), { backupId: (req.body as { backupId: string }).backupId });
+      // [2026-12-13 09:12 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-API — phía gọi chuyển xác nhận của người vận hành: bỏ dữ liệu ghi sau bản sao lưu
+      const { backupId, discardNewer } = req.body as { backupId: string; discardNewer?: boolean };
+      const out = await startSiteJob(keyId, idemOf(req), 'restore', siteIdOf(req), { backupId, ...(discardNewer ? { discardNewer } : {}) });
       return reply.code(202).send({ jobId: out.jobId });
     }),
   });

@@ -15,6 +15,8 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { errorText } from '@/lib/api';
 import { REQUEST_RE, TRACE_RE, useDevStatus, useEvidence, useLogs, useRequest, useTrace, type LogLine, type TraceView } from '../api';
 import { Answer, CopyCode, DevBanner, DevGuard, OutcomeTag, Src, Waterfall, clock, when } from '../ui';
+import { NgayGioInput } from '@/components/NgayInput';
+import { BangNho, BangO, DongO } from '@/components/khung';
 
 type Tab = 'cay' | 'log' | 'bang-chung';
 
@@ -70,7 +72,7 @@ function RequestResult({ requestId }: { requestId: string }) {
   const chonMoc = (
     <form className="row" style={{ gap: 6, alignItems: 'center', margin: '6px 0' }} onSubmit={(e) => { e.preventDefault(); const n = new URLSearchParams(params); if (luc) n.set('at', new Date(luc).toISOString()); else n.delete('at'); setParams(n); }}>
       <span className="muted" style={{ fontSize: 12.5 }}>{at ? `Đang tìm trong 24 giờ quanh ${new Date(at).toLocaleString('vi-VN', { hour12: false })}` : 'Đang tìm trong 24 giờ gần nhất'} — lỗi cũ hơn thì chọn lúc xảy ra lỗi:</span>
-      <input className="input" type="datetime-local" style={{ width: 210 }} value={luc} onChange={(e) => setLuc(e.target.value)} />
+      <NgayGioInput className="input" style={{ width: 210 }} value={luc} onChange={(e) => setLuc(e.target.value)} />
       <button className="btn btn-sm" type="submit">Tìm quanh mốc này</button>
     </form>
   );
@@ -120,14 +122,15 @@ function TomTatLoi({ requestId, logs }: { requestId: string; logs: LogLine[] }) 
   const stack = logs.find((l) => l.err?.stack)?.err?.stack;
   const vanBan = [`Mã tra cứu: ${requestId}`, `Lúc: ${new Date(goc.time).toLocaleString('vi-VN', { hour12: false })}`, goc.route ? `Chức năng: ${goc.method ?? ''} ${goc.route} → ${status || ''}` : '',
     ma ? `Mã lỗi: ${ma} (${nghia})` : '', cau ? `Câu báo: ${cau}` : '', goc.docType ? `Chứng từ: ${goc.docType} ${goc.docKey ?? ''}` : '', stack ? `Stack:\n${stack}` : ''].filter(Boolean).join('\n');
-  const row = (k: string, v: ReactNode) => v ? <tr><td className="muted" style={{ width: 150, verticalAlign: 'top' }}>{k}</td><td>{v}</td></tr> : null;
+  // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng nhãn / giá trị → BangO (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp)
+  const row = (k: string, v: ReactNode) => v ? <DongO label={k}>{v}</DongO> : null;
   return (
     <div className="card" style={{ padding: 12, borderLeft: `4px solid ${ok ? 'var(--ok, #16a34a)' : loiMay ? '#dc2626' : '#d97706'}` }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
         <b style={{ fontSize: 15 }}>{ok ? 'Yêu cầu chạy thành công' : loiMay ? 'Lỗi trong phần mềm — cần dev sửa' : 'Máy chủ từ chối lưu — do dữ liệu / thao tác'}</b>
         <button type="button" className="btn btn-sm" style={{ marginLeft: 'auto' }} onClick={() => { void navigator.clipboard?.writeText(vanBan); setDaChep(true); setTimeout(() => setDaChep(false), 1500); }}>{daChep ? 'Đã chép' : 'Chép để báo dev'}</button>
       </div>
-      <table className="mh-mini" style={{ width: '100%' }}><tbody>
+      <BangO>
         {row('Câu báo lỗi', cau && <b style={{ color: ok ? undefined : '#b91c1c' }}>{cau}</b>)}
         {row('Mã lỗi', ma && <><code>{ma}</code> — {nghia}</>)}
         {row('Cách sửa', cachSua)}
@@ -136,7 +139,7 @@ function TomTatLoi({ requestId, logs }: { requestId: string; logs: LogLine[] }) 
         {row('Chứng từ', goc.docType && <>{goc.docType} {goc.docKey && <code>{goc.docKey}</code>}</>)}
         {row('Mã tra cứu', <code>{requestId}</code>)}
         {row('Chỗ lỗi trong mã', stack && <pre style={{ whiteSpace: 'pre-wrap', fontSize: 11, margin: 0, maxHeight: 220, overflow: 'auto' }}>{stack}</pre>)}
-      </tbody></table>
+      </BangO>
     </div>
   );
 }
@@ -195,13 +198,16 @@ function TraceBody({ t, tab: tab0, onTab, logsOverride }: { t: TraceView; tab: T
             {ev.isLoading ? <Loading /> : ev.error ? <ErrorBox error={errorText(ev.error)} /> : !ev.data?.length
               ? <div className="empty">Trace này không ghi bằng chứng (yêu cầu đọc, hoặc bị từ chối trước khi tới action ghi).</div>
               : (
-                <div className="table-wrap"><table className="grid">
-                  <thead><tr><th>Lúc</th><th>Action</th><th>Đối tượng</th><th>Người gọi</th><th>Kết quả</th></tr></thead>
-                  <tbody>{ev.data.map((e) => (
-                    <tr key={e.id}><td>{clock(e.at)}</td><td><code>{e.action}</code></td><td>{e.object.type}{e.object.id ? <> · <code>{e.object.id}</code></> : null}</td><td className="mono">{e.actor.kind}</td>
-                      <td>{e.result.ok ? <OutcomeTag outcome="ok" /> : <><OutcomeTag outcome="rejected" /> <code>{e.result.code}</code></>}</td></tr>
-                  ))}</tbody>
-                </table></div>
+                <div>
+                {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+                <BangNho rows={ev.data} rowKey={(e) => String(e.id)} columns={[
+                  { key: 'at', header: 'Lúc', render: (e) => clock(e.at) },
+                  { key: 'action', header: 'Action', render: (e) => <><code>{e.action}</code></> },
+                  { key: 'object', header: 'Đối tượng', render: (e) => <>{e.object.type}{e.object.id ? <> · <code>{e.object.id}</code></> : null}</> },
+                  { key: 'actor', header: 'Người gọi', className: 'mono', render: (e) => e.actor.kind },
+                  { key: 'result', header: 'Kết quả', render: (e) => e.result.ok ? <OutcomeTag outcome="ok" /> : <><OutcomeTag outcome="rejected" /> <code>{e.result.code}</code></> },
+                ]} />
+                </div>
               )}
             <Src>nguồn: core.devtools.evidence — audit_logs của đơn vị, chỉ cột mô tả (không dữ liệu trước / sau)</Src>
           </>}
@@ -246,19 +252,17 @@ function ChepChoAI({ t }: { t: TraceView }) {
 export function LogTable({ lines, hideTrace }: { lines: LogLine[]; hideTrace?: boolean }) {
   if (!lines.length) return <div className="empty">Không có dòng log nào khớp.</div>;
   return (
-    <div className="table-wrap"><table className="grid">
-      <thead><tr><th>Lúc</th><th>Mức</th><th>Sự việc / route</th><th>Mã</th><th style={{ textAlign: 'right' }}>ms</th>{!hideTrace && <th>Trace</th>}<th>Yêu cầu</th></tr></thead>
-      <tbody>{lines.map((l, i) => (
-        <tr key={`${l.time}-${i}`}>
-          <td title={when(l.time)}>{clock(l.time)}</td>
-          <td className={`dev-lv ${l.level}`}>{l.level}</td>
-          <td>{l.route ? <><code>{l.method} {l.route}</code>{l.status ? <> · {l.status}</> : null}</> : l.evt ? <code>{l.evt}</code> : null}{l.docType ? <> · {l.docType}</> : null}{l.docKey ? <> · <code>{l.docKey}</code></> : null}{!l.route && !l.evt ? l.msg : null}{l.err?.type ? <> · <code>{l.err.type}</code></> : null}</td>
-          <td>{l.errCode && <code>{l.errCode}</code>}</td>
-          <td style={{ textAlign: 'right' }}>{l.ms ?? ''}</td>
-          {!hideTrace && <td>{l.traceId && <CopyCode value={l.traceId} short={8} to={`/dev/tra-ma?ma=${l.traceId}`} />}</td>}
-          <td>{l.reqId && <CopyCode value={l.reqId} short={14} to={`/dev/tra-ma?ma=${encodeURIComponent(l.reqId)}`} />}</td>
-        </tr>
-      ))}</tbody>
-    </table></div>
+    <>
+      {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <BangNho rows={lines.map((l, i) => ({ l, i }))} rowKey={({ l, i }) => `${l.time}-${i}`} columns={[
+        { key: 'time', header: 'Lúc', value: ({ l }) => clock(l.time), render: ({ l }) => <span title={when(l.time)}>{clock(l.time)}</span> },
+        { key: 'level', header: 'Mức', value: ({ l }) => l.level, render: ({ l }) => <span className={`dev-lv ${l.level}`}>{l.level}</span> },
+        { key: 'route', header: 'Sự việc / route', noSort: true, render: ({ l }) => <>{l.route ? <><code>{l.method} {l.route}</code>{l.status ? <> · {l.status}</> : null}</> : l.evt ? <code>{l.evt}</code> : null}{l.docType ? <> · {l.docType}</> : null}{l.docKey ? <> · <code>{l.docKey}</code></> : null}{!l.route && !l.evt ? l.msg : null}{l.err?.type ? <> · <code>{l.err.type}</code></> : null}</> },
+        { key: 'errCode', header: 'Mã', value: ({ l }) => l.errCode ?? '', render: ({ l }) => l.errCode && <code>{l.errCode}</code> },
+        { key: 'ms', header: 'ms', className: 'num', value: ({ l }) => l.ms ?? '' },
+        ...(hideTrace ? [] : [{ key: 'trace', header: 'Trace', noSort: true, render: ({ l }: { l: LogLine; i: number }) => l.traceId && <CopyCode value={l.traceId} short={8} to={`/dev/tra-ma?ma=${l.traceId}`} /> }]),
+        { key: 'reqId', header: 'Yêu cầu', noSort: true, render: ({ l }) => l.reqId && <CopyCode value={l.reqId} short={14} to={`/dev/tra-ma?ma=${encodeURIComponent(l.reqId)}`} /> },
+      ]} />
+    </>
   );
 }

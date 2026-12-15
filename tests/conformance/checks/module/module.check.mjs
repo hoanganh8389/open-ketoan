@@ -17,7 +17,10 @@ const MODULE_OWNED = {
   thue: ['authority_invoices', 'risky_taxpayers', 'cit_returns', 'vat_returns', 'taxpayer_profiles', 'tax_info_patches', 'long_term_balances'],
 };
 /** Import được phép cho module cộng đồng (CONF-STATIC-1). */
-const MODULE_ALLOWED_IMPORTS = /^(@bizcity\/(module-sdk|ui-kit)(\/.*)?|zod|react|react-dom|react\/jsx-runtime|node:(path|url|crypto))$/;
+// [2026-12-14 11:32 AM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-11: nhận `@ketoan/ui-kit` (mặt tiền giao diện, tên sau S046-17) và `@ketoan/ledger-port` (cổng sổ, BIZCITY-LEDGER-INTAKE 1.6.0); giữ `@bizcity/ui-kit` cho module viết theo tên cũ. Trước đó chế độ module báo nhầm 52 dòng ở 12 module
+// [2026-12-14 11:32 AM Võ Hoàng] PHASE-047 — S047-11: soạn (đóng góp)
+// [2026-12-14 11:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-12: nhận `@ketoan/contracts` (gói hợp đồng công khai, tái xuất `@bizcity/contracts`) — Q047-7; Võ Hoàng soạn (R-SIG-7)
+const MODULE_ALLOWED_IMPORTS = /^(@bizcity\/(module-sdk|ui-kit)(\/.*)?|@ketoan\/(ui-kit|ledger-port|contracts)|zod|react|react-dom|react\/jsx-runtime|node:(path|url|crypto))$/;
 
 const IMPORT_RE = /(?:from\s+|import\s*\(\s*|^\s*import\s+)['"]([^'"]+)['"]/g;
 
@@ -35,7 +38,7 @@ export const checks = [
             const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), spec));
             if (target.startsWith('..')) findings.push(ctx.finding(file, line, `import ra ngoài thư mục module: ${spec}`, `escape:${spec}`));
           } else if (!MODULE_ALLOWED_IMPORTS.test(spec)) {
-            findings.push(ctx.finding(file, line, `import ngoài danh sách cho phép (@bizcity/module-sdk, @bizcity/ui-kit, zod, react): ${spec}`, `import:${spec}`));
+            findings.push(ctx.finding(file, line, `import ngoài danh sách cho phép (@bizcity/module-sdk, @ketoan/ui-kit, @ketoan/ledger-port, @ketoan/contracts, zod, react): ${spec}`, `import:${spec}`));
           }
         }
         return { examined: files.length, findings };

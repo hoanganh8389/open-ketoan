@@ -4,7 +4,7 @@
  * Kho mặc định của chi nhánh nhận các dòng nhập xuất không ghi mã kho (lọc báo cáo kho theo kho).
  * Bên trái lọc theo chi nhánh; thêm kho mới điền sẵn chi nhánh đang chọn. Khôi phục dữ liệu chuẩn ở nút đầu màn.
  */
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -13,11 +13,13 @@ import { workBranch } from '@/lib/workBranch';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Hoi, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { CatalogToolbar } from '@/components/CatalogToolbar';
-import { NutNhapExcel } from '@/components/NhapExcelWizard';
+import { NhapExcelWizard } from '@/components/NhapExcelWizard';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { BranchPicker } from '@/components/filters';
 import { useWarehouseTypes } from './WarehouseTypesPage';
+import { NgayInput } from '@/components/NgayInput';
+// [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — ThanhDanhSach (ô Chi nhánh dạng cây bên trái) + cột tích chọn thay CatalogToolbar (đóng góp)
+import { BangNho, ThanhDanhSach, useChonDong, useNutBang } from '@/components/khung';
 
 export interface Warehouse {
   code: string; branchCode: string; branchName: string; name: string; address: string;
@@ -36,52 +38,55 @@ export function useWarehouses() {
 
 export function WarehousesPage() {
   const { can } = useAuth();
-  const qc = useQueryClient();
   const canWrite = can('catalog:write');
-  const [branch, setBranch] = useState('');
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: lọc chi nhánh bằng ô Chi nhánh dạng cây của thanh (danh sách mã cách dấu phẩy; trống = tất cả, "-" = chưa chọn) (đóng góp)
+  const [branches, setBranches] = useState('');
   const [editing, setEditing] = useState<(Partial<Warehouse> & { isNew?: boolean }) | null>(null);
-  const [sel, setSel] = useState<Warehouse | null>(null);
   const [quick, setQuick] = useState(false);
+  const [nhapExcel, setNhapExcel] = useState(false);
   useThemTuDiaChi(() => setEditing({ isNew: true, isActive: true, branchCode: workBranch.get() || '' }), canWrite);
-  const exportRef = useRef<(() => void) | null>(null);
+  const nb = useNutBang();
   const q = useWarehouses();
-  const rows = (q.data ?? []).filter((w) => !branch || w.branchCode === branch);
-  const del = useMutation({ mutationFn: (code: string) => api.delete(`/api/v1/warehouses/${encodeURIComponent(code)}`), onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['warehouses'] }); } });
+  const dsCn = branches ? branches.split(',') : null;
+  const rows = (q.data ?? []).filter((w) => !dsCn || dsCn.includes(w.branchCode));
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Sửa là việc trên dòng đã tích; Tạo nhanh bộ kho ở mũi tên Thêm (đóng góp)
+  const ch = useChonDong(rows, (w) => w.code);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const branch = dsCn?.length === 1 && dsCn[0] !== '-' ? dsCn[0]! : '';
 
   return (
     <>
       <PageHeader title="Danh mục kho" code="DM12" subtitle="Kho của từng chi nhánh — kho mặc định nhận các dòng nhập xuất không ghi mã kho" helpKey="chi-nhanh" />
       <div className="card">
-        <div className="row" style={{ gap: 8, alignItems: 'center', padding: '6px 8px' }}>
-          <span className="muted">Chi nhánh</span>
-          <BranchPicker value={branch} onChange={setBranch} placeholder="Tất cả chi nhánh" className="input w-lg" />
-          <span className="muted">{rows.length} kho</span>
-        </div>
-        <CatalogToolbar
-          canWrite={canWrite}
-          hasSelection={Boolean(sel)}
-          busy={del.isPending}
-          onAdd={() => setEditing({ isNew: true, isActive: true, branchCode: branch || sel?.branchCode || '' })}
-          onEdit={() => sel && setEditing(sel)}
-          onDelete={() => { if (sel && window.confirm(`Bạn có chắc chắn muốn xoá kho ${sel.code} - ${sel.name}?`)) del.mutate(sel.code); }}
-          onRefresh={() => q.refetch()}
-          onExport={() => exportRef.current?.()}
-          extra={<><button className="btn btn-sm" disabled={!canWrite} onClick={() => setQuick(true)} title="Tạo một lần các kho theo loại cho một chi nhánh (kho bán, khuyến mại, trả lại, lỗi…)">Tạo nhanh bộ kho</button><NutNhapExcel loai={nhapLoai('kho')!} disabled={!canWrite} /></>}
-        />
-        <ErrorBox error={q.error ? errorText(q.error) : del.error ? errorText(del.error) : null} />
+        {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Chi nhánh | Thêm ▾ (Tạo nhanh bộ kho) · Làm mới · Nhập Excel · Xuất Excel · In · Cột · Hướng dẫn (đóng góp) */}
+        <ThanhDanhSach huongDan="chi-nhanh"
+          chiNhanh={{ value: branches, onChange: setBranches }}
+          them={canWrite ? {
+            chinh: { key: 'them', label: 'Thêm kho', onClick: () => setEditing({ isNew: true, isActive: true, branchCode: branch || mot?.branchCode || '' }) },
+            luaChon: [{ key: 'tao-nhanh', label: 'Tạo nhanh bộ kho (kho bán, khuyến mại, trả lại, lỗi…)', onClick: () => setQuick(true) }],
+          } : undefined}
+          lamMoi={() => void q.refetch()}
+          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          bang={nb}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+          </> }} />
+        <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
           <DataGrid
+            gon
+            columnsRef={nb.cot}
             storageKey="dm12"
             exportName="kho"
             groupable
-            exportRef={exportRef}
+            exportRef={nb.xuat}
             rows={rows}
             rowKey={(w) => w.code}
-            onSelect={setSel}
             onRowDoubleClick={(w) => canWrite && setEditing(w)}
             rowClassName={(w) => (w.isActive ? '' : 'muted')}
             footerLabel={false}
             columns={[
+              ch.cot,
               { key: 'branchCode', header: 'Chi nhánh', type: 'code', width: 120 },
               { key: 'branchName', header: 'Tên chi nhánh', width: 160 },
               { key: 'code', header: 'Mã kho', type: 'code', width: 110 },
@@ -98,7 +103,8 @@ export function WarehousesPage() {
         )}
       </div>
       {editing && <WarehouseForm value={editing} onClose={() => setEditing(null)} />}
-      {quick && <TaoNhanhBoKho branchCode={branch || sel?.branchCode || workBranch.get() || ''} onClose={() => setQuick(false)} />}
+      {quick && <TaoNhanhBoKho branchCode={branch || mot?.branchCode || workBranch.get() || ''} onClose={() => setQuick(false)} />}
+      {nhapExcel && <NhapExcelWizard loai={nhapLoai('kho')!} onClose={() => setNhapExcel(false)} />}
     </>
   );
 }
@@ -147,7 +153,7 @@ export function WarehouseForm({ value, onClose, onSaved }: { value: Partial<Ware
         </Field>}
         {!value.isNew && (v.taxId ?? '') !== (value.taxId ?? '') && (
           <Field label="MST mới áp dụng từ ngày" tip="Chứng từ từ ngày này ghi MST mới; chứng từ trước ngày này giữ MST cũ">
-            <input className="input" type="date" value={v.taxValidFrom ?? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10)} onChange={(e) => set({ taxValidFrom: e.target.value })} />
+            <NgayInput className="input" value={v.taxValidFrom ?? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10)} onChange={(e) => set({ taxValidFrom: e.target.value })} />
           </Field>
         )}
         {txt('address', 'Địa chỉ', true)}
@@ -202,12 +208,16 @@ function LichSuMstKho({ code }: { code: string }) {
   return (
     <fieldset className="fgroup full">
       <legend>Phiên bản MST</legend>
-      <table className="mh-mini full">
-        <thead><tr><th>Hiệu lực từ</th><th>Đến trước</th><th>MST đặt ở kho</th><th>MST ghi sổ</th><th>Người đổi</th></tr></thead>
-        <tbody>{(h.data ?? []).map((r, i) => (
-          <tr key={i}><td>{ngay(r.validFrom)}</td><td>{r.validTo ? ngay(r.validTo) : 'nay'}</td><td className="mono">{r.taxId || '— (theo cấp trên)'}</td><td className="mono"><b>{r.taxIdUsed}</b></td><td>{r.changedBy.replace(/\s*\(\d{4}\)$/, '')}</td></tr>
-        ))}</tbody>
-      </table>
+      <div className="full">
+      {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <BangNho rows={h.data ?? []} rowKey={(_r, i) => String(i)} columns={[
+        { key: 'validFrom', header: 'Hiệu lực từ', render: (r) => ngay(r.validFrom) },
+        { key: 'validTo', header: 'Đến trước', render: (r) => (r.validTo ? ngay(r.validTo) : 'nay') },
+        { key: 'taxId', header: 'MST đặt ở kho', className: 'mono', value: (r) => r.taxId || '— (theo cấp trên)' },
+        { key: 'taxIdUsed', header: 'MST ghi sổ', className: 'mono', render: (r) => <b>{r.taxIdUsed}</b> },
+        { key: 'changedBy', header: 'Người đổi', value: (r) => r.changedBy.replace(/\s*\(\d{4}\)$/, '') },
+      ]} />
+      </div>
     </fieldset>
   );
 }

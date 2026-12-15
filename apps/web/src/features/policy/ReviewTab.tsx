@@ -5,6 +5,7 @@ import { Empty, ErrorBox, Loading } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useReviewItems } from './api';
+import { BangNho } from '@/components/khung';
 
 export function ReviewTab({ onOpenLineage }: { onOpenLineage: (docNo: string) => void }) {
   const { can } = useAuth();
@@ -25,20 +26,21 @@ export function ReviewTab({ onOpenLineage }: { onOpenLineage: (docNo: string) =>
       {ack.error && <ErrorBox error={errorText(ack.error)} />}
       {canAck && items.length > 0 && <div className="row" style={{ marginBottom: 6 }}><input className="input" placeholder="Ghi chú cho lần đánh dấu (không bắt buộc)" value={note} onChange={(e) => setNote(e.target.value)} style={{ maxWidth: 360 }} /></div>}
       {items.length === 0 ? <Empty text="Không có chứng từ nào chờ xem chính sách" /> : (
-        <table className="grid">
-          <thead><tr><th>Chứng từ</th><th>Ngày</th><th>Chi nhánh</th><th className="num">Tuổi (ngày)</th><th /></tr></thead>
-          <tbody>
-            {items.map((i) => (
-              <tr key={i.sourceId}>
-                <td className="mono">{i.docNo}</td><td>{i.docDate ?? '—'}</td><td>{i.branchCode ?? '—'}</td><td className="num">{i.ageDays}</td>
-                <td style={{ textAlign: 'right' }}>
-                  <button type="button" className="btn btn-sm" onClick={() => onOpenLineage(i.docRef)}>Truy vết</button>{' '}
-                  {canAck && <button type="button" className="btn btn-sm" disabled={ack.isPending} onClick={() => ack.mutate(i.sourceId)}>Đánh dấu đã xem</button>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <>
+        {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={items} rowKey={(i) => i.sourceId} columns={[
+          { key: 'docNo', header: 'Chứng từ', className: 'mono' },
+          { key: 'docDate', header: 'Ngày', value: (i) => i.docDate ?? '—' },
+          { key: 'branchCode', header: 'Chi nhánh', value: (i) => i.branchCode ?? '—' },
+          { key: 'ageDays', header: 'Tuổi (ngày)', className: 'num', render: (i) => i.ageDays },
+          { key: 'nut', header: '', noFilter: true, noSort: true, noExport: true, render: (i) => (
+            <span style={{ display: 'block', textAlign: 'right' }}>
+              <button type="button" className="btn btn-sm" onClick={() => onOpenLineage(i.docRef)}>Truy vết</button>{' '}
+              {canAck && <button type="button" className="btn btn-sm" disabled={ack.isPending} title={ack.isPending ? 'Đang ghi lần đánh dấu trước' : undefined} onClick={() => ack.mutate(i.sourceId)}>Đánh dấu đã xem</button>}
+            </span>
+          ) },
+        ]} />
+        </>
       )}
     </div>
   );

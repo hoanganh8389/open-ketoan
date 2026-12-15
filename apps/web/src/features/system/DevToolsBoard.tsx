@@ -22,6 +22,7 @@ import { ToanVenPage } from '@/phan-he/dev/toan-ven/ToanVenPage';
 import { KichBanPage } from '@/phan-he/dev/kich-ban/KichBanPage';
 import { VanHanhPage } from '@/phan-he/dev/van-hanh/VanHanhPage';
 import { ScoreBar, SourceError } from './readiness';
+import { BangNho } from '@/components/khung';
 
 interface Criterion { state: 'co' | 'chua'; ev: string }
 interface Tool { code: string; label: string; path: string; api: string[]; sources: string[]; singleInstall?: boolean; criteria: Record<string, Criterion>; met: number; pct: number }
@@ -56,34 +57,23 @@ export function DevToolsBoard() {
           <div key={k} className="card" style={{ padding: '8px 10px' }} title={b.criteria[k]}><div className="muted" style={{ fontSize: 12 }}>{k} · {b.criteria[k]}</div><div style={{ fontSize: 20, fontWeight: 700 }}>{per(k)} / {tools.length}</div></div>
         ))}
       </div>
-      <div className="table-wrap">
-        <table className="grid">
-          <thead>
-            <tr>
-              <th style={{ width: 70 }}>Mã</th><th>Công cụ</th>
-              {keys.map((k) => <th key={k} title={b.criteria[k]} style={{ textAlign: 'center', width: 44 }}>{k}</th>)}
-              <th>Nguồn</th><th style={{ width: 150 }}>Mức</th><th style={{ width: 170 }} />
-            </tr>
-          </thead>
-          <tbody>
-            {tools.map((t) => (
-              <tr key={t.code}>
-                <td className="mono" style={{ fontSize: 12 }}>{t.code}</td>
-                <td>{t.label}<div className="muted mono" style={{ fontSize: 11 }}>{t.api.length ? `${t.api.length} API` : 'không có API riêng'}</div></td>
-                {keys.map((k) => {
-                  const c = t.criteria[k];
-                  return <td key={k} style={{ textAlign: 'center' }} title={`${b.criteria[k]}: ${c?.ev ?? '—'}`}>{c?.state === 'co' ? <span style={{ color: 'var(--ok, #1a7f4b)' }}>✓</span> : <span style={{ color: 'var(--bad, #c62828)' }}>✗</span>}</td>;
-                })}
-                <td style={{ fontSize: 12 }}>{t.sources.length ? t.sources.join(' · ') : <span className="muted">—</span>}{t.singleInstall ? <div className="muted" style={{ fontSize: 11 }}>bản cài một đơn vị</div> : null}</td>
-                <td><ScoreBar pct={t.pct} title={`${t.label}: ${t.met}/${keys.length} tiêu chí`} /></td>
-                <td style={{ whiteSpace: 'nowrap' }}>
-                  {mayRun && TOOL_PAGES[t.code] && <button type="button" className={`btn btn-sm ${running === t.code ? 'btn-primary' : ''}`} onClick={() => open(running === t.code ? '' : t.code)} title="Chạy công cụ ngay trong thẻ này">{running === t.code ? 'Đang chạy' : 'Chạy ở đây'}</button>}{' '}
-                  <Link className="btn btn-sm" to={t.path} title="Mở màn riêng của công cụ (cần quyền Nhà phát triển)">Mở ↗</Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div>
+        {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={tools} rowKey={(t) => t.code} columns={[
+          { key: 'code', header: 'Mã', width: 70, className: 'mono', render: (t) => <span style={{ fontSize: 12 }}>{t.code}</span> },
+          { key: 'label', header: 'Công cụ', render: (t) => <>{t.label}<div className="muted mono" style={{ fontSize: 11 }}>{t.api.length ? `${t.api.length} API` : 'không có API riêng'}</div></> },
+          ...keys.map((k) => ({
+            key: `tc-${k}`, header: <span title={b.criteria[k]}>{k}</span>, title: k, width: 44, noFilter: true,
+            value: (t: (typeof tools)[number]) => (t.criteria[k]?.state === 'co' ? 1 : 0),
+            render: (t: (typeof tools)[number]) => { const c = t.criteria[k]; return <span style={{ display: 'block', textAlign: 'center' }} title={`${b.criteria[k]}: ${c?.ev ?? '—'}`}>{c?.state === 'co' ? <span style={{ color: 'var(--ok, #1a7f4b)' }}>✓</span> : <span style={{ color: 'var(--bad, #c62828)' }}>✗</span>}</span>; },
+          })),
+          { key: 'sources', header: 'Nguồn', value: (t) => t.sources.join(' · '), render: (t) => <span style={{ fontSize: 12 }}>{t.sources.length ? t.sources.join(' · ') : <span className="muted">—</span>}{t.singleInstall ? <div className="muted" style={{ fontSize: 11 }}>bản cài một đơn vị</div> : null}</span> },
+          { key: 'pct', header: 'Mức', width: 150, value: (t) => t.pct, render: (t) => <ScoreBar pct={t.pct} title={`${t.label}: ${t.met}/${keys.length} tiêu chí`} /> },
+          { key: 'nut', header: '', width: 170, noFilter: true, noSort: true, noExport: true, render: (t) => <span style={{ whiteSpace: 'nowrap' }}>
+            {mayRun && TOOL_PAGES[t.code] && <button type="button" className={`btn btn-sm ${running === t.code ? 'btn-primary' : ''}`} onClick={() => open(running === t.code ? '' : t.code)} title="Chạy công cụ ngay trong thẻ này">{running === t.code ? 'Đang chạy' : 'Chạy ở đây'}</button>}{' '}
+            <Link className="btn btn-sm" to={t.path} title="Mở màn riêng của công cụ (cần quyền Nhà phát triển)">Mở ↗</Link>
+          </span> },
+        ]} />
       </div>
       {running && TOOL_PAGES[running] && (() => {
         const Page = TOOL_PAGES[running];

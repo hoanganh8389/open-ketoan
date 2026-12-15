@@ -24,7 +24,7 @@ export default defineAction({
     program: z.string().trim().max(100).optional(), customer: z.string().trim().max(100).optional(), sku: z.string().trim().max(64).optional(),
     source: z.enum(['promo', 'loyalty']).optional(),
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/reports/gift-settlement' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => {
     const f = customerFilter(ctx, { from: i.from, to: i.to, branchCodes: i.branchCodes });

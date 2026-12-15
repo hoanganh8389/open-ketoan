@@ -102,10 +102,10 @@ describe('Chương trình kết hợp — mọi cách lập đơn / phiếu ra c
     expect(a.blocking.some((b) => /hạn mức/i.test(b.text))).toBe(true);
     const saved = await ok<Doc>(call(t, 'POST', '/api/v1/purchase/documents', d), 201);
     const ap = await call(t, 'POST', `/api/v1/purchase/documents/${saved.id}/approve`);
-    expect(ap.status).not.toBe(200);
-    const ov = await ok<Doc>(call(t, 'POST', `/api/v1/purchase/documents/${saved.id}/override`, { reason: 'Thử duyệt ngoại lệ vượt hạn mức' }));
-    expect(ov.status).toBe('approved');
-    expect(ov.totals!.total).toBe(EXPECT.payable);
+    // [2026-12-12 Nguyễn Văn Thủy] luồng mới: vượt hạn mức chỉ báo, kế toán vẫn Ghi sổ (đóng góp)
+    expect(ap.status, JSON.stringify(ap.body)).toBe(200);
+    expect(ap.body.data.status).toBe('approved');
+    expect(ap.body.data.totals.total).toBe(EXPECT.payable);
   });
 
   it('hỗ trợ ngoài (NCC giảm giá sau mua) ghi phiếu riêng, phân bổ vào hàng đã nhập', async () => {

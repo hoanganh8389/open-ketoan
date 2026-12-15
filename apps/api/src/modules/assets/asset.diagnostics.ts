@@ -27,7 +27,7 @@ const due = (s: DiagScope) => sql`
               WHERE a.tenant_id = ${s.tenantId} ${s.branchId ? sql`AND a.branch_id = ${s.branchId}` : sql``}
                 ${s.from ? sql`AND m.me >= ${s.from}::date` : sql``} ${s.to ? sql`AND m.ms <= ${s.to}::date` : sql``})
   SELECT u.branch_id, u.ms, u.ym,
-         bool_and(EXISTS (SELECT 1 FROM asset_depreciations d WHERE d.asset_id = u.asset_id
+         bool_and(EXISTS (SELECT 1 FROM asset_depreciations d WHERE d.asset_id = u.asset_id AND d.amount IS NOT NULL
                           AND ((d.year * 12 + d.month - 1) = u.idx OR (d.covers_from IS NOT NULL AND d.covers_from <= u.idx AND u.idx < d.year * 12 + d.month - 1)))) AS done
     FROM u GROUP BY u.branch_id, u.ms, u.ym`;
 

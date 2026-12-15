@@ -4,7 +4,7 @@
  * tạm tính), voucher, đổi điểm, tổng chi phí, chi phí / doanh thu. `view`:
  *   program (mặc định) · shop (một chương trình theo cửa hàng, cần `key`) · doc (theo chứng từ, cần `key`, `branch`)
  *   · period (chương trình × cửa hàng × tháng / quý, chỉ tiêu `metric`) · compare (kỳ 1 = from..to, kỳ 2 = from2..to2).
- * `giftAccounts` / `discountAccounts` (đầu số TK, cách nhau dấu phẩy): đối chiếu tổng với phát sinh sổ trong kỳ (ctx.ledger.query) — tham khảo.
+ * `giftAccounts` / `discountAccounts` (đầu số TK, cách nhau dấu phẩy): đối chiếu tổng với phát sinh sổ trong kỳ (ctx.port(LEDGER).query) — tham khảo.
  * Giá vốn chỉ ở open-ketoan (quyền pos:report; vé máy bán không có quyền này).
  */
 // [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-068: báo cáo chi phí khuyến mại theo chương trình (đóng góp)
@@ -14,6 +14,7 @@ import {
   LOYALTY_GIFT, LOYALTY_VOUCHER, METRICS, promoCostByProgram, promoCostByShop, promoCostCompare, promoCostPivot, promoCostTotals, type CostLine, type RowKind,
 } from '../domain/promo-cost.js';
 import { nameFrom, promoCostData } from '../promo-cost.js';
+import { LEDGER } from '@ketoan/ledger-port';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const KINDS: readonly RowKind[] = ['promo', 'voucher', 'loyalty'];
@@ -28,7 +29,7 @@ async function reconcile(ctx: ActionContext, f: { from: string; to: string; bran
   const part = async (accounts: string[], report: number) => {
     if (!accounts.length) return null;
     try {
-      const rows = (await ctx.ledger.query({ from: f.from, to: f.to, accounts, ...(f.branches.length ? { branchCodes: f.branches } : {}), groupBy: ['account'] }))
+      const rows = (await ctx.port(LEDGER).query({ from: f.from, to: f.to, accounts, ...(f.branches.length ? { branchCodes: f.branches } : {}), groupBy: ['account'] }))
         .map((r) => ({ account: r.accountCode ?? '', debit: r.debit, credit: r.credit, net: roundMoney(r.debit - r.credit) }));
       const net = rows.reduce((s, r) => roundMoney(s + r.net), 0);
       return { accounts, rows, debit: rows.reduce((s, r) => roundMoney(s + r.debit), 0), credit: rows.reduce((s, r) => roundMoney(s + r.credit), 0), net, report, diff: roundMoney(report - net) };
@@ -55,7 +56,7 @@ export default defineAction({
     from2: day.optional(), to2: day.optional(),
     giftAccounts: z.string().max(200).optional(), discountAccounts: z.string().max(200).optional(),
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/reports/promo-cost' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => {
     const f = customerFilter(ctx, { from: i.from, to: i.to, branchCodes: i.branchCodes });

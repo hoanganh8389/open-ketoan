@@ -2,7 +2,9 @@
 // kỳ thanh toán, cọc, gia hạn, đơn vị đăng ký áp dụng, hồ sơ nội bộ), chứng từ được sinh, trường riêng. Thêm loại mới không phải viết màn mới (đóng góp)
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+// [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: thanh nút chung danh mục CatalogToolbar (Thêm · Làm mới · Xuất · In) thay nút Thêm loại ở đầu trang (đóng góp)
+// [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — ThanhDanhSach + cột tích chọn thay CatalogToolbar (đóng góp)
+import { ThanhDanhSach, useChonDong, useNutBang } from '@/components/khung';
 import { CONTRACT_PARTNER_KINDS, type ContractTypeFlags } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -19,21 +21,37 @@ export function LoaiHopDongPage() {
   const canWrite = can('catalog:write');
   const { list, query } = useContractTypes();
   const [mo, setMo] = useState<Nhap | null>(null);
+  const nb = useNutBang();
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: bấm đúp dòng mở loại (trước: bấm một lần); Sửa là việc trên dòng đã tích (đóng góp)
+  const ch = useChonDong(list, (t) => t.code);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
   return (
     <div className="page">
       <PageHeader title="Loại hợp đồng" code="DM19" helpKey="loai-hop-dong"
-        subtitle="Khuôn cấu hình của từng loại hợp đồng: trường hiện trên form, chi tiết, chứng từ được sinh, đơn vị đăng ký áp dụng"
-        actions={canWrite ? <button className="btn btn-primary" onClick={() => setMo({ code: '', name: '', note: '', isActive: true, flags: chuanCo('other', { ma: '' }), isNew: true })}><Plus size={16} /> Thêm loại</button> : undefined} />
-      <ErrorBox error={query.error ? errorText(query.error) : null} />
-      {query.isLoading ? <Loading /> : (
-        <div className="card">
+        subtitle="Khuôn cấu hình của từng loại hợp đồng: trường hiện trên form, chi tiết, chứng từ được sinh, đơn vị đăng ký áp dụng" />
+      <div className="card">
+        {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: card + CatalogToolbar + DataGrid như các danh mục khác (đóng góp) */}
+        {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Xuất Excel · In · Cột · Hướng dẫn (đóng góp) */}
+        <ThanhDanhSach huongDan="loai-hop-dong"
+          them={canWrite ? { chinh: { key: 'them', label: 'Thêm loại hợp đồng', onClick: () => setMo({ code: '', name: '', note: '', isActive: true, flags: chuanCo('other', { ma: '' }), isNew: true }) }, luaChon: [] } : undefined}
+          lamMoi={() => void query.refetch()}
+          bang={nb}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở loại hợp đồng' : 'Chọn đúng một dòng để mở'} onClick={() => mot && setMo(mot)}>{canWrite ? 'Sửa' : 'Xem'}</button>
+          </> }} />
+        <ErrorBox error={query.error ? errorText(query.error) : null} />
+        {query.isLoading ? <Loading /> : (
           <DataGrid
+            gon
+            columnsRef={nb.cot}
             storageKey="dm19-loai-hop-dong"
             rows={list}
             rowKey={(t) => t.code}
             exportName="loai-hop-dong"
-            onRowClick={(t) => setMo(t)}
+            exportRef={nb.xuat}
+            onRowDoubleClick={(t) => setMo(t)}
             columns={[
+              ch.cot,
               { key: 'ma', header: 'Mã', title: 'Mã hiển thị của loại hợp đồng', type: 'code', width: 70, value: (t) => t.flags.ma },
               { key: 'name', header: 'Tên loại', title: 'Tên loại hợp đồng', width: 220 },
               { key: 'group', header: 'Nhóm', title: 'Nhóm nghiệp vụ', width: 90, value: (t) => NHOM_LOAI[t.flags.group] },
@@ -43,8 +61,8 @@ export function LoaiHopDongPage() {
               { key: 'isActive', header: 'Ẩn', title: 'Loại đang ẩn (không chọn được khi thêm hợp đồng)', type: 'check', width: 50, value: (t) => !t.isActive },
             ]}
           />
-        </div>
-      )}
+        )}
+      </div>
       {mo && <LoaiForm value={mo} canWrite={canWrite} onClose={() => setMo(null)} />}
     </div>
   );

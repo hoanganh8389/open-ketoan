@@ -26,7 +26,7 @@ export function TroLyPanel({ menu, items, group, onShowViec, onGo }: { menu: Men
   const [text, setText] = useState('');
   const [guide, setGuide] = useState<string | null>(null);
   const body = useRef<HTMLDivElement>(null);
-  useEffect(() => { try { sessionStorage.setItem(STORE, JSON.stringify(msgs.slice(-40))); } catch { /* chế độ riêng tư */ } }, [msgs]);
+  useEffect(() => { try { sessionStorage.setItem(STORE, JSON.stringify(msgs.slice(-40))); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } }, [msgs]);
   useEffect(() => { body.current?.scrollTo({ top: body.current.scrollHeight, behavior: 'smooth' }); }, [msgs]);
 
   const viec = viecOf(items, group?.key);

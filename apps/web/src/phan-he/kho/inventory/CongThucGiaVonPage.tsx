@@ -10,6 +10,7 @@ import { COST_BASIS, COST_FORMULAS, returnValueAtOpening, type CostBook, type Co
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
+import { BangNho } from '@/components/khung';
 
 interface FormulaInfo { book: CostBook; branches: number; withUnit: number; units: number }
 const money = (v: number) => Math.round(v).toLocaleString('vi-VN');
@@ -34,10 +35,14 @@ function FormulaCard({ f, active }: { f: CostFormula; active: boolean }) {
 function CanCu({ book }: { book: CostBook }) {
   const on = (b: CostBook) => (b === book ? { fontWeight: 600 } : { color: 'var(--muted, #6b7686)' });
   return (
-    <table className="grid">
-      <thead><tr><th>Nghiệp vụ</th><th style={on('internal')}>Nội bộ</th><th style={on('tax')}>Thuế</th></tr></thead>
-      <tbody>{COST_BASIS.map((r) => <tr key={r.item}><td>{r.item}</td><td style={on('internal')}>{r.internal}</td><td style={on('tax')}>{r.tax}</td></tr>)}</tbody>
-    </table>
+    <>
+    {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+    <BangNho rows={COST_BASIS} rowKey={(r) => String(r.item)} columns={[
+      { key: 'item', header: 'Nghiệp vụ' },
+      { key: 'internal', header: <span style={on('internal')}>Nội bộ</span>, title: 'Nội bộ', render: (r) => <span style={on('internal')}>{r.internal}</span> },
+      { key: 'tax', header: <span style={on('tax')}>Thuế</span>, title: 'Thuế', render: (r) => <span style={on('tax')}>{r.tax}</span> },
+    ]} />
+    </>
   );
 }
 
@@ -52,10 +57,7 @@ function TinhThu() {
   const unitLeft = (out: number) => (v.oq - v.q > 0 ? (v.ov - out) / (v.oq - v.q) : null);
   const noiBo = v.a;
   const thue = returnValueAtOpening(v.q, v.a, v.oq, v.ov);
-  const row = (name: string, out: number, title: string) => {
-    const u = unitLeft(out);
-    return <tr title={title}><td>{name}</td><td className="num">{money(out)}</td><td className="num">{u === null ? '—' : money(u)}</td></tr>;
-  };
+
   return (
     <div className="card card-body">
       <h3 style={{ marginTop: 0 }}>Tính thử hàng trả nhà cung cấp</h3>
@@ -65,13 +67,12 @@ function TinhThu() {
         {num('q', 'Số lượng trả', 'Số lượng trên phiếu trả nhà cung cấp')}
         {num('a', 'Thành tiền − thuế', 'Tiền trên phiếu trả, đã trừ thuế (đồng)')}
       </div>
-      <table className="grid">
-        <thead><tr><th>Công thức</th><th className="num" title="Giá trị trừ khỏi tử số của công thức">Giá trị trừ</th><th className="num" title="(Giá trị tồn đầu − giá trị trừ) ÷ (số lượng tồn đầu − số lượng trả)">Đơn giá còn lại</th></tr></thead>
-        <tbody>
-          {row('Nội bộ', noiBo, 'Thành tiền − thuế trên phiếu trả')}
-          {row('Thuế', thue, 'Đơn giá trả ≤ đơn giá tồn đầu: theo đơn giá tồn đầu. Tiền trả ≤ giá trị tồn đầu: theo tiền trả. Số lượng trả ≤ tồn đầu: giá trị tồn đầu. Còn lại: giá trị tồn đầu + phần vượt × đơn giá trả.')}
-        </tbody>
-      </table>
+      {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <BangNho rows={[{ name: 'Nội bộ', out: noiBo, title: 'Thành tiền − thuế trên phiếu trả' }, { name: 'Thuế', out: thue, title: 'Đơn giá trả ≤ đơn giá tồn đầu: theo đơn giá tồn đầu. Tiền trả ≤ giá trị tồn đầu: theo tiền trả. Số lượng trả ≤ tồn đầu: giá trị tồn đầu. Còn lại: giá trị tồn đầu + phần vượt × đơn giá trả.' }]} rowKey={(r) => r.name} columns={[
+        { key: 'name', header: 'Công thức', render: (r) => <span title={r.title}>{r.name}</span> },
+        { key: 'out', header: <span title="Giá trị trừ khỏi tử số của công thức">Giá trị trừ</span>, title: 'Giá trị trừ', className: 'num', render: (r) => money(r.out) },
+        { key: 'unit', header: <span title="(Giá trị tồn đầu − giá trị trừ) ÷ (số lượng tồn đầu − số lượng trả)">Đơn giá còn lại</span>, title: 'Đơn giá còn lại', className: 'num', value: (r) => unitLeft(r.out) ?? '', render: (r) => { const u = unitLeft(r.out); return u === null ? '—' : money(u); } },
+      ]} />
     </div>
   );
 }

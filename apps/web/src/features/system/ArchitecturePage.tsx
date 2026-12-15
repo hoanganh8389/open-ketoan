@@ -15,6 +15,7 @@ import { api, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/PageHeader';
 import { Empty, ErrorBox, Loading } from '@/components/ui';
 import { businessDocs } from '@/help/business-docs';
+import { BangNho } from '@/components/khung';
 
 interface SchemaColumn { name: string; type: string; nullable: boolean; default: string | null; identity: boolean; comment: string | null; hint: string | null; references: { table: string; column: string } | null }
 interface SchemaTable {
@@ -143,6 +144,7 @@ function FlowTab({ onTable }: { onTable: (n: string) => void }) {
         Mỗi mặt hàng có một <span className="mono">item_id</span> không bao giờ đổi. Người dùng làm việc bằng mã, hệ thống nối dữ liệu bằng định danh.
         Dòng sổ lưu cả hai: định danh để nối, mã để biết lúc ghi mang mã gì. Chi tiết ở thẻ Tài liệu nghiệp vụ, mục 10.
       </p>
+      {/* vf-ngoai-le: bảng tài liệu tĩnh (chữ viết sẵn, không có dữ liệu) — [2026-12-14 09:20 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
       <table className="grid">
         <thead><tr><th>Nhóm</th><th>Bảng</th><th>Cột mã hàng nghĩa là</th><th>Đổi mã, gộp mã</th></tr></thead>
         <tbody>
@@ -156,6 +158,7 @@ function FlowTab({ onTable }: { onTable: (n: string) => void }) {
 
       <h3 className="kt-h">Cờ của một chứng từ: nhìn cột nào để biết mới / đổi / xong</h3>
       <p className="kt-muted">Không có bảng hàng đợi riêng — trạng thái nằm ngay trên dòng {t('accounting_events')}.</p>
+      {/* vf-ngoai-le: bảng tài liệu tĩnh (chữ viết sẵn, không có dữ liệu) — [2026-12-14 09:20 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
       <table className="grid">
         <thead><tr><th>Tình trạng</th><th>Điều kiện trên cột</th><th>Nghĩa</th><th>ACC14 hiện</th></tr></thead>
         <tbody>
@@ -172,6 +175,7 @@ function FlowTab({ onTable }: { onTable: (n: string) => void }) {
       </p>
 
       <h3 className="kt-h">Muốn xem gì thì đọc bảng nào</h3>
+      {/* vf-ngoai-le: bảng tài liệu tĩnh (chữ viết sẵn, không có dữ liệu) — [2026-12-14 09:20 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
       <table className="grid">
         <thead><tr><th>Câu hỏi</th><th>Đọc ở</th><th>Ghi chú</th></tr></thead>
         <tbody>
@@ -187,6 +191,7 @@ function FlowTab({ onTable }: { onTable: (n: string) => void }) {
       </table>
 
       <h3 className="kt-h">Sáu luật không đổi và chỗ phần mềm giữ luật</h3>
+      {/* vf-ngoai-le: bảng tài liệu tĩnh (chữ viết sẵn, không có dữ liệu) — [2026-12-14 09:20 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
       <table className="grid kt-rules">
         <thead><tr><th>Luật kế toán</th><th>Ý nghĩa với lập trình viên</th><th>Giữ ở đâu</th></tr></thead>
         <tbody>
@@ -209,14 +214,13 @@ const money = (n: number) => (n === 0 ? '' : n.toLocaleString('vi-VN'));
 
 function ExRows({ head, rows }: { head: string[]; rows: (string | number | ReactNode)[][] }) {
   return (
-    <table className="grid">
-      <thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
-      <tbody>
-        {rows.map((r, i) => (
-          <tr key={i}>{r.map((c, j) => <td key={j} className={typeof c === 'number' ? 'num' : undefined}>{typeof c === 'number' ? money(c) : c}</td>)}</tr>
-        ))}
-      </tbody>
-    </table>
+    <>
+      {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <BangNho rows={rows.map((r, i) => ({ i, r }))} rowKey={(x) => String(x.i)} columns={head.map((h, j) => ({
+        key: `c${j}`, header: h, title: h, noSort: true, noFilter: true,
+        render: (x: { i: number; r: (string | number | ReactNode)[] }) => { const c = x.r[j]; return typeof c === 'number' ? <div className="num">{money(c)}</div> : c; },
+      }))} />
+    </>
   );
 }
 
@@ -390,17 +394,12 @@ function SchemaOverview({ data, onTable }: { data: SchemaDto; onTable: (n: strin
           <div key={g.key} className="kt-ov-group">
             <h3 className="kt-h">{g.label}</h3>
             <p className="kt-muted">{g.summary}</p>
-            <table className="grid">
-              <tbody>
-                {rows.map((t) => (
-                  <tr key={t.name}>
-                    <td style={{ width: 230 }}><T name={t.name} onTable={onTable} /></td>
-                    <td style={{ width: 220 }}><b>{t.label}</b>{t.term && <div className="kt-muted">{t.term}</div>}</td>
-                    <td>{t.purpose ?? t.comment}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={rows} rowKey={(t) => t.name} columns={[
+              { key: 'name', header: 'Bảng', width: 230, render: (t) => <T name={t.name} onTable={onTable} /> },
+              { key: 'label', header: 'Tên', width: 220, render: (t) => <><b>{t.label}</b>{t.term && <div className="kt-muted">{t.term}</div>}</> },
+              { key: 'purpose', header: 'Dùng để', value: (t) => t.purpose ?? t.comment ?? '' },
+            ]} />
           </div>
         );
       })}
@@ -425,26 +424,18 @@ function TableDetail({ t, groups, onTable }: { t: SchemaTable; groups: SchemaGro
       {t.comment && t.comment !== t.purpose && <blockquote className="kt-comment">{t.comment}</blockquote>}
 
       <h3 className="kt-h">Cột ({t.columns.length})</h3>
-      <table className="grid kt-cols">
-        <thead><tr><th>Cột</th><th>Kiểu</th><th>Bắt buộc</th><th>Mặc định</th><th>Ý nghĩa</th></tr></thead>
-        <tbody>
-          {t.columns.map((c) => (
-            <tr key={c.name}>
-              <td className="mono">
-                {t.primaryKey.includes(c.name) && <span className="kt-pk" title="Khoá chính">PK</span>}
-                {c.name}
-              </td>
-              <td className="mono kt-muted">{c.type}</td>
-              <td>{c.nullable ? '' : '✓'}</td>
-              <td className="mono kt-muted kt-def">{c.identity ? 'tự tăng' : c.default ?? ''}</td>
-              <td>
-                {c.comment ?? <span className="kt-muted">{c.hint}</span>}
-                {c.references && <div className="kt-ref">→ <T name={c.references.table} onTable={onTable} />.<span className="mono">{c.references.column}</span></div>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <>
+      {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <BangNho rows={t.columns} rowKey={(c) => String(c.name)} columns={[
+        { key: 'name', header: 'Cột', className: 'mono', render: (c) => <>{t.primaryKey.includes(c.name) && <span className="kt-pk" title="Khoá chính">PK</span>}
+                {c.name}</> },
+        { key: 'type', header: 'Kiểu', className: 'mono kt-muted' },
+        { key: 'nullable', header: 'Bắt buộc', render: (c) => c.nullable ? '' : '✓' },
+        { key: 'identity', header: 'Mặc định', className: 'mono kt-muted kt-def', render: (c) => c.identity ? 'tự tăng' : c.default ?? '' },
+        { key: 'comment', header: 'Ý nghĩa', render: (c) => <>{c.comment ?? <span className="kt-muted">{c.hint}</span>}
+                {c.references && <div className="kt-ref">→ <T name={c.references.table} onTable={onTable} />.<span className="mono">{c.references.column}</span></div>}</> },
+      ]} />
+      </>
 
       <div className="kt-two">
         <div>
@@ -472,42 +463,34 @@ function TableDetail({ t, groups, onTable }: { t: SchemaTable; groups: SchemaGro
       {t.triggers.length > 0 && (
         <>
           <h3 className="kt-h">Luật bảo vệ (trigger)</h3>
-          <table className="grid">
-            <tbody>
-              {t.triggers.map((g) => (
-                <tr key={g.name}>
-                  <td style={{ width: 260 }} className="mono">{g.name}</td>
-                  <td>{g.note}<details><summary className="kt-muted">Định nghĩa</summary><pre className="kt-pre">{g.def}</pre></details></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={t.triggers} rowKey={(g) => g.name} columns={[
+            { key: 'name', header: 'Trigger', width: 260, className: 'mono' },
+            { key: 'note', header: 'Tác dụng', render: (g) => <>{g.note}<details><summary className="kt-muted">Định nghĩa</summary><pre className="kt-pre">{g.def}</pre></details></> },
+          ]} />
         </>
       )}
 
       {t.constraints.length > 0 && (
         <>
           <h3 className="kt-h">Ràng buộc</h3>
-          <table className="grid">
-            <tbody>
-              {t.constraints.map((c) => (
-                <tr key={c.name}><td style={{ width: 260 }} className="mono">{c.name}</td><td>{c.kind === 'unique' ? 'Duy nhất' : 'Kiểm tra'}</td><td className="mono kt-def">{c.def}</td></tr>
-              ))}
-            </tbody>
-          </table>
+          {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={t.constraints} rowKey={(c) => c.name} columns={[
+            { key: 'name', header: 'Ràng buộc', width: 260, className: 'mono' },
+            { key: 'kind', header: 'Loại', value: (c) => (c.kind === 'unique' ? 'Duy nhất' : 'Kiểm tra') },
+            { key: 'def', header: 'Định nghĩa', className: 'mono kt-def' },
+          ]} />
         </>
       )}
 
       {t.indexes.length > 0 && (
         <>
           <h3 className="kt-h">Chỉ mục</h3>
-          <table className="grid">
-            <tbody>
-              {t.indexes.map((i) => (
-                <tr key={i.name}><td style={{ width: 260 }} className="mono">{i.name}</td><td className="mono kt-def">{i.def.replace(/^CREATE (UNIQUE )?INDEX \S+ ON (public\.)?/, i.unique ? 'DUY NHẤT · ' : '')}</td></tr>
-              ))}
-            </tbody>
-          </table>
+          {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={t.indexes} rowKey={(i) => i.name} columns={[
+            { key: 'name', header: 'Chỉ mục', width: 260, className: 'mono' },
+            { key: 'def', header: 'Định nghĩa', className: 'mono kt-def', value: (i) => i.def.replace(/^CREATE (UNIQUE )?INDEX \S+ ON (public\.)?/, i.unique ? 'DUY NHẤT · ' : '') },
+          ]} />
         </>
       )}
 
@@ -559,20 +542,16 @@ function TermsTab({ onTable }: { onTable: (n: string) => void }) {
         Ba chữ dễ lẫn nhất: <b>định khoản</b> là <i>quyết định</i> ghi vào đâu (như viết hàm); <b>bút toán</b> là <i>kết quả</i> được ghi ra (như một commit);
         <b> hạch toán</b> là <i>hành động</i> ghi (như lệnh INSERT).
       </p>
-      <table className="grid">
-        <thead><tr><th>Thuật ngữ kế toán</th><th>Nghĩa đơn giản</th><th>Giống trong lập trình</th><th>Bảng</th><th>Code</th></tr></thead>
-        <tbody>
-          {TERMS.map((x) => (
-            <tr key={x.term}>
-              <td><b>{x.term}</b></td>
-              <td>{x.plain}</td>
-              <td>{x.dev}</td>
-              <td>{x.tables.map((n, i) => <span key={n}>{i > 0 && ', '}<T name={n} onTable={onTable} /></span>)}</td>
-              <td className="mono kt-muted">{x.code}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <>
+      {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <BangNho rows={TERMS} rowKey={(x) => String(x.term)} columns={[
+        { key: 'term', header: 'Thuật ngữ kế toán', render: (x) => <><b>{x.term}</b></> },
+        { key: 'plain', header: 'Nghĩa đơn giản' },
+        { key: 'dev', header: 'Giống trong lập trình' },
+        { key: 'tables', header: 'Bảng', render: (x) => x.tables.map((n, i) => <span key={n}>{i > 0 && ', '}<T name={n} onTable={onTable} /></span>) },
+        { key: 'code', header: 'Code', className: 'mono kt-muted' },
+      ]} />
+      </>
     </div>
   );
 }

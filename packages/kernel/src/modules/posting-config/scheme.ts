@@ -307,6 +307,12 @@ export const REASON_KEYS: Record<string, ReasonKey> = {
 /** Phạm vi tài khoản đối ứng của mục đích xuất. */
 export const PURPOSE_RANGE = ['138', '15', '211', '241', '242', '334', '338', '353', '632', '641', '642', '711', '811'];
 
+/**
+ * Phạm vi tài khoản của mục đích MUA VÀO (0201, TT 99/2025/TT-BTC): hàng tồn kho 15x, TSCĐ 211 / 213, XDCB 241,
+ * chi phí chờ phân bổ 242, chi phí sản xuất / giá vốn 62x / 63x, chi phí bán hàng / quản lý 641 / 642, chi phí khác 811.
+ */
+export const PURCHASE_RANGE = ['15', '211', '213', '241', '242', '62', '63', '641', '642', '811'];
+
 /** Kiểm một tài khoản có nằm trong phạm vi đầu số. */
 export function inRange(code: string, range: string[]): boolean {
   return range.some((p) => code.startsWith(p));

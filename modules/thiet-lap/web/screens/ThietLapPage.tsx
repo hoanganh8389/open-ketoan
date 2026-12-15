@@ -5,7 +5,7 @@
  * Không nạp chứng từ mẫu vào đơn vị đang dùng (Q036-1).
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { ErrorBox, Field, Loading, PageHeader, Steps, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { ErrorBox, Field, Loading, PageHeader, Steps, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
   COMING_INDUSTRIES, STEPS, sampleCard, activeRun, blocksParam, ownCompanyRows, runOutcome, stepLine, taxCodeError, tenantChanged,
   type PresetInfo, type SetupPlan, type SetupRun, type SetupStatus, type TenantInfo,

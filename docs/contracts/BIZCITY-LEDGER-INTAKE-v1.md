@@ -8,11 +8,12 @@
 <!-- [2026-11-02 08:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 1.3.0: docType manual_journal (PHASES 3.15, ADR-0015 Q1, K2) -->
 
 <!-- [2026-11-02 11:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-021 — gộp main sau PHASE-011 (manual_journal lấy 1.3.0): error.intake lên 1.4.0 -->
+<!-- [2026-12-06 02:33 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — 1.6.0: lõi open-silk 0.8.0-beta.5 xoá ctx.ledger — module nộp / đọc sổ qua cổng ctx.port(LEDGER) (@ketoan/ledger-port); khuôn không đổi -->
 
-> **Phiên bản:** 1.5.0 · 2026-11-05 · **Trạng thái:** Ổn định (1.4.0: §2 lỗi cửa nạp thêm `error.intake`; 1.3.0: thêm `docType` `manual_journal`; khuôn các loại cũ không đổi)
+> **Phiên bản:** 1.6.0 · 2026-12-06 · **Trạng thái:** Ổn định (1.6.0: module gọi sổ qua `ctx.port(LEDGER)`, khuôn không đổi; 1.4.0: §2 lỗi cửa nạp thêm `error.intake`; 1.3.0: thêm `docType` `manual_journal`; khuôn các loại cũ không đổi)
 > **Nguồn sự thật:** `packages/contracts/src/documents.ts` (`ingestDocumentSchema`) · **JSON Schema:** [BIZCITY-LEDGER-INTAKE-v1.schema.json](BIZCITY-LEDGER-INTAKE-v1.schema.json)
 > **Luật:** [R-EVENT](../rules/RULE-EVENT.md) · **Hướng dẫn chi tiết từng loại kèm JSON mẫu:** [../api/](../api/README.md)
-> **Đổi tên (2026-10-29, trước khi phát hành):** trước đây gọi là `bizcity_event@1`. Tên `bizcity_event` nay dành cho **sự kiện miền** của Standard v1 ([BIZCITY-EVENT-v1.md](BIZCITY-EVENT-v1.md)). Hợp đồng này là **cửa nạp của nhân sổ cái**: phân hệ trong tiến trình gọi qua `ctx.ledger.submit()` của SDK, không gọi thẳng.
+> **Đổi tên (2026-10-29, trước khi phát hành):** trước đây gọi là `bizcity_event@1`. Tên `bizcity_event` nay dành cho **sự kiện miền** của Standard v1 ([BIZCITY-EVENT-v1.md](BIZCITY-EVENT-v1.md)). Hợp đồng này là **cửa nạp của nhân sổ cái**: module trong tiến trình gọi qua cổng sổ `ctx.port(LEDGER).submit()` (`@ketoan/ledger-port`, từ 1.6.0; trước: `ctx.ledger.submit()`), không gọi thẳng.
 
 ## 1. Ý nghĩa
 
@@ -26,7 +27,7 @@ Một `bizcity_ledger_intake` mô tả **một sự việc kinh tế đã xảy 
 | `POST /api/v1/documents/batch` | `{ "documents": [ … ] }` ≤ 200 | `data: IngestResult[]`, `meta` đếm theo `status` |
 | `POST /api/v1/documents/cancel` | `{ "docKey", "reason" }` | huỷ (tự động) hoặc Chờ huỷ (chế độ chờ) |
 | `POST /api/v1/documents/submit` (action `core.document.submit`, từ 1.2.0) | `{ "document": … }`; `Idempotency-Key` tuỳ chọn; `?dryRun=1` | `data: { docKey, version, status, entries }`, `meta.receipt` (biên nhận bằng chứng). Lỗi định khoản trả mã lỗi, **không** lưu chứng từ trạng thái `error` (khác `POST /documents`) — dùng cho app ngoài tiến trình (ADR-0011 mức 2) |
-| Module (`@bizcity/module-sdk`, từ 1.2.0) | `ctx.ledger.submit(doc)` trong action ghi | `IngestResult`; `docKey` phải `<module>:…`, `sourceSystem` = mã module; cùng giao dịch với dữ liệu module (ADR-0011 D5) |
+| Module (`@bizcity/module-sdk`, từ 1.2.0) | `ctx.port(LEDGER).submit(doc)` trong action ghi (`LEDGER` từ `@ketoan/ledger-port`; trước 1.6.0: `ctx.ledger.submit`) | `IngestResult`; `docKey` phải `<module>:…`, `sourceSystem` = mã module; cùng giao dịch với dữ liệu module (ADR-0011 D5) |
 | Phân hệ trong tiến trình (cũ) | `postDocumentIn(trx, auth, doc, { post?, hold? })` | `IngestResult` |
 | Kéo qua [bizcity_connector@1](BIZCITY-CONNECTOR-v1.md) | `documents[]` cùng khuôn | luôn `pending` |
 
@@ -87,6 +88,15 @@ Dòng kho (`transfer`, `stock_adjustment`): **`lineKey`**, **`sku`**, `name`, `u
 
 **Phiếu kế toán module lập (`manual_journal`, [ADR-0015](../adr/ADR-0015-chot-sdk-v1-moi-thu-qua-be-su-kien.md) Q1, đặc tả [50-DAC-TA-MANUAL-JOURNAL](../phases/PHASE-011-MODULE-SDK/50-DAC-TA-MANUAL-JOURNAL.md)):** module (`ctx.ledger.submit`) nộp phân bổ trả trước, trích trước, kết chuyển doanh thu chưa thực hiện… Mỗi dòng ghi **Nợ** `debit_account` / **Có** `credit_account` của lý do loại `journal` (kế toán khai ở Lý do – tài khoản, ACC18, hoặc gói định khoản), cả phiếu một bút toán. Lý do lạ / khác loại `journal` → lỗi định khoản. `partnerCode` phải có sẵn (không tự thêm); không có thì dùng `partner` của phiếu; tài khoản theo dõi đối tượng mà thiếu → sổ chặn. Chế độ định khoản mặc định **chờ duyệt** như mọi loại. Lõi `ke-toan` tự chọn tài khoản bằng phiếu kế toán của mình (`/api/v1/vouchers`), không qua loại này.
 
+### 4.1 Bảng lương (`payroll`, đề xuất)
+<!-- [2026-12-05 08:34 AM khanhtd] PHASE-044 — W0 chữ chốt (S044-1, K-030-3): docType payroll đề xuất; có hiệu lực khi mã B3 merge (đóng góp) -->
+
+> **Trạng thái:** đề xuất ([PHASE-044 · 00 §4–§5](../phases/PHASE-044-NHAN-SU-LUONG/00-MASTER-PLAN.md)). Chưa thuộc enum `docType` ở §3. Có hiệu lực, kèm tăng phiên bản, khi mã B3 (S044-5) merge. Đến lúc đó cửa nạp vẫn từ chối `payroll` vì sai khuôn.
+
+Một sự việc cho một chi nhánh × một kỳ (`period` `YYYY-MM`, cùng tháng `docDate`). **`lines[]`** ≥ 1, mỗi dòng một nhân viên: **`lineKey`**, **`employeeCode`** (đối tượng `employee` đã có, không tự tạo), **`costGroup`** (`production` · `production_overhead` · `selling` · `admin`), `orgUnitCode`, **`gross`**, **`employeeContrib{bhxh, bhyt, bhtn}`**, **`employerContrib{bhxh, bhyt, bhtn, kpcd}`**, **`pit`**, `advance`, `otherDeductions[{reasonCode, amount}]`, **`net`**. **`totals{gross, employerContrib, net, total}`**, trong đó `total = gross + employerContrib`. Khuôn đóng: không có `invoice`, `payments`, số tài khoản.
+
+Cửa nạp kiểm `net` từng dòng và các tổng tới xu, và chặn hai `docKey` `payroll` cho cùng chi nhánh × kỳ. Kernel định khoản theo khoá tài khoản `payroll.*` của gói định khoản. Module chỉ gửi số tiền, không tính hộ Kernel và không gửi tài khoản.
+
 ## 5. Kiểm ở cửa
 
 1. Khuôn zod (sai → `VALIDATION_ERROR`, `details` liệt kê trường).
@@ -117,11 +127,11 @@ Nộp vào bằng cửa nạp thì đọc ra cũng qua bề mặt của lõi —
 
 | Ai đọc | Bằng gì | Ở đâu |
 |---|---|---|
-| Module, action | `ctx.ledger.query(q)` trong giao dịch của action | `apps/api/src/core/actions.ts`; Kernel đăng ký ở `app.ts` |
+| Module, action | `ctx.port(LEDGER).query(q)` trong giao dịch của action (trước 1.6.0: `ctx.ledger.query`) | cổng `@ketoan/ledger-port` (`packages/ledger-port/src/index.ts`); Kernel cấp cổng ở `app.ts` (`provideLedgerPort`) |
 | Mã nội bộ ngoài Kernel (phân hệ, add-in) | `ledgerQuery.query(db, tenantId, q)` | `@bizcity/kernel` (trước: `apps/api/src/kernel/public.ts` |
 | Báo cáo cần SQL riêng | SQL trên khung nhìn chỉ đọc `bizcity_read.ledger_entries`, `bizcity_read.ledger_lines`, `bizcity_read.ledger_balances_daily`; tài khoản đối ứng bằng `otherSide()` | migration `0043_doc_so_cai.sql` |
 
-Câu hỏi `q` (`ledgerQuerySchema`, `packages/contracts/src/ledger-query.ts`) hỏi theo **mã**: `to` (bắt buộc), `from`, `accounts` (đầu số), `partnerCode`, `branchCodes`, `dimension` ({mã chiều: mã giá trị}), `sku`, `groupBy` (`account` | `partner` | `branch`, mặc định `account`). Kết quả mỗi dòng: mã theo `groupBy` + `opening` (Nợ − Có trước `from`), `debit`, `credit`, `closing`, số đồng, cộng trừ bằng xu.
+Câu hỏi `q` (`ledgerQuerySchema`, `packages/ledger-port/src/index.ts`; trước 1.6.0 ở `@bizcity/contracts`) hỏi theo **mã**: `to` (bắt buộc), `from`, `accounts` (đầu số), `partnerCode`, `branchCodes`, `dimension` ({mã chiều: mã giá trị}), `sku`, `groupBy` (`account` | `partner` | `branch`, mặc định `account`). Kết quả mỗi dòng: mã theo `groupBy` + `opening` (Nợ − Có trước `from`), `debit`, `credit`, `closing`, số đồng, cộng trừ bằng xu.
 
 Bảo đảm:
 - Mã không tồn tại → `NOT_FOUND`, không trả 0 (R-REV-13). Sai khuôn ngày, `from` sau `to` → `VALIDATION_ERROR`.
@@ -132,6 +142,7 @@ Bảo đảm:
 
 ## 8. Changelog
 
+- **1.6.0 (2026-12-06):** <!-- [2026-12-06 02:33 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B bước 3 --> module nộp / đọc / huỷ chứng từ qua cổng sổ `ctx.port(LEDGER)` (`@ketoan/ledger-port`) — lõi open-silk 0.8.0-beta.5 xoá `ctx.ledger`. Kiểu `LedgerQuery`, `ledgerQuerySchema` nay ở `@ketoan/ledger-port`; `IngestResult` ở `@ketoan/contracts`. Khuôn chứng từ, kết quả và luật (`docKey` `<module>:…`, chỉ action ghi được nộp) không đổi.
 - **1.5.0 (2026-11-05):** <!-- [2026-11-05 04:45 PM Nguyễn Văn Thủy] PHASE-026 — S024-11, S026-14, S026-19..23: phủ kín định danh, đo tải (đóng góp) --> dòng hàng nhận thêm `itemId` (tuỳ chọn, không phá khuôn cũ); hỏi sổ theo `sku` lấy cả mã cũ, mã đã gộp của mặt hàng.
 - **1.4.0 (2026-11-02):** §2 lỗi cửa nạp thêm `error.intake` (bể chờ `intake_inbox`), dòng lỗi lô thêm `intakeId`; `POST /documents` kiểm khuôn trong cửa nạp (sai khuôn vẫn `VALIDATION_ERROR`, `details` là mảng câu như cũ). Tương thích: bên gọi cũ bỏ qua trường mới (PHASE-021 W2, ADR-0014 D2).
 - **1.3.0 (2026-11-02):** thêm `docType` `manual_journal` (§4): dòng theo lý do `journal`, không số tài khoản, không thuế, khuôn đóng; năng lực `ledger.manual-journal` available (PHASES 3.15, K2). Lý do có thêm `kind: journal` + `debitAccount` / `creditAccount` (migration 0058, `bizcity_posting_template@1`).

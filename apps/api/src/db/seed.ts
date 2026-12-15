@@ -1,11 +1,11 @@
 // @bizcity-layer K kernel/seeds
 import '../ketoan-legacy-nap.js'; // đổi nguồn lõi 0.7 — nạp trước mọi import khác
 // [2026-11-01 04:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — chuyển tiếp: seed nay ở packages/kernel/src/db/seed.ts; tệp này giữ lệnh npm run db:seed
-export * from '@bizcity/kernel/db/seed';
+export * from '@ketoan/kernel/db/seed';
 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { seed } from '@bizcity/kernel/db/seed';
+import { seed } from '@ketoan/kernel/db/seed';
 import { closeDb } from '@bizcity/platform/db/client';
 import { runMigrations } from '@bizcity/platform/db/migrate';
 

@@ -24,7 +24,8 @@ let api = '';
 
 beforeAll(async () => {
   ctx = await setupTenant();
-  await ctx.app.listen({ port: 0, host: '127.0.0.1' });
+  // [2026-12-11 12:57 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13 B4d: trên đường UAR appForTest() đã mở cổng (handle.start) — mở lần nữa ném "Fastify is already listening"
+  if (!ctx.app.server.listening) await ctx.app.listen({ port: 0, host: '127.0.0.1' });
   api = `http://127.0.0.1:${(ctx.app.server.address() as AddressInfo).port}`;
 });
 afterAll(async () => {

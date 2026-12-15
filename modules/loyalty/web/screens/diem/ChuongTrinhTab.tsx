@@ -1,11 +1,12 @@
 // [2026-11-28 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-059: danh sách chương trình tích / đổi điểm theo chương trình (không theo từng cửa hàng) — thanh nút Core, trạng thái, áp dụng cho (đóng góp)
 /**
  * Bước 2 (tích điểm, loại 1–4) và bước 3 (đổi điểm, loại 5–6): mỗi dòng một chương trình, cột Áp dụng cho (Tất cả / các cửa hàng) và
- * Trạng thái (Nháp / Chờ duyệt / Đang áp / Ngừng). Thanh nút: + Thêm (mã tự sinh) · Sửa · Nhân bản · Duyệt chờ (n). Bấm đúp một dòng = Sửa.
+ * Trạng thái (Nháp / Chờ duyệt / Đang áp / Ngừng). Thanh nút (khuôn MH11 §3g): Thêm (mã tự sinh); tích 1 dòng → Sửa · Nhân bản; còn nháp chờ
+ * → nhãn "Duyệt chờ (n)" bên trái. Bấm đúp một dòng = Sửa.
  * Nút ẩn theo quyền (useCan), máy chủ vẫn chặn (Q-CHUNG-01).
  */
 import { useEffect, useRef, useState } from 'react';
-import { DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useFormParam, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, ThanhDanhSach, errorText, useApi, useCan, useChonDong, useFormParam, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { ChuongTrinhModal } from './ChuongTrinhModal';
 import { DuyetModal } from './DuyetModal';
 import {
@@ -20,7 +21,6 @@ export function ChuongTrinhTab({ group, ov, onNext }: { group: 'earn' | 'redeem'
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
-  const [pick, setPick] = useState<OvPolicy | null>(null);
   const [open, setOpenState] = useState<Open | null>(null);
   // [2026-11-29 05:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-066: Thêm / Sửa mở form ngay trên màn (như MH29); ?ct=<mã> | ?ct=moi để tải lại / Back của trình duyệt (đóng góp)
   const [ct, setCt] = useFormParam('ct');
@@ -84,42 +84,44 @@ export function ChuongTrinhTab({ group, ov, onNext }: { group: 'earn' | 'redeem'
   }, [ct]);
   const word = group === 'earn' ? 'chương trình tích điểm' : 'danh mục đổi điểm';
   const pendingN = pending.data?.items.length ?? ov.pending;
+  // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit): + Thêm → nút Thêm, Sửa · Nhân bản · Duyệt chờ → nút riêng, Nạp → Làm mới; thanh và bảng cùng một thẻ card (đóng góp)
+  const nb = useNutBang();
+  const themCt = { key: 'them', label: `Thêm ${word}`, onClick: add };
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 §3g — cột ô tích + thanh "Đã chọn N": Sửa · Nhân bản (chọn 1 dòng); Duyệt chờ (n) thành nhãn cảnh báo động bên trái (đóng góp)
+  const ch = useChonDong(rows, (p) => p.code);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
 
   if (open) {
     return (
       <ChuongTrinhModal {...open} group={group} branches={ov.branches} tiers={tiers} tierOn={Boolean(cfg?.settings?.enableTierMultiplier)}
-        onClose={() => setOpen(null)} onDone={(m) => { setOpen(null); setPick(null); setMsg(m); refresh(); }} />
+        onClose={() => setOpen(null)} onDone={(m) => { setOpen(null); ch.boChon(); setMsg(m); refresh(); }} />
     );
   }
   return (
     <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'minmax(0, 1fr)' }}>
-      <section className="card">
-        <div className="catalog-toolbar canh-phai" style={{ alignItems: 'center' }}>
-          {canAdd && <button type="button" className="btn btn-sm btn-primary" title={`Thêm ${word} — mã tự sinh ${prefix}_<tháng năm>_<số>, áp cho Tất cả hoặc chọn cửa hàng`} onClick={add}>+ Thêm</button>}
-          {canAdd && <button type="button" className="btn btn-sm" disabled={!pick} title={pick ? '' : 'Chọn một dòng ở bảng (hoặc bấm đúp dòng)'} onClick={() => pick && edit(pick)}>Sửa</button>}
-          {canAdd && <button type="button" className="btn btn-sm" disabled={!pick} title={pick ? 'Thêm chương trình mới chép nội dung dòng đang chọn (mã mới)' : 'Chọn một dòng ở bảng'} onClick={() => pick && copy(pick)}>Nhân bản</button>}
-          <button type="button" className="btn btn-sm" onClick={refresh} title="Tải lại danh sách">Nạp</button>
-          <span style={{ flex: 1 }} />
-          {can(PERM.duyet) && <button type="button" className="btn btn-sm" title="Các thay đổi đang chờ duyệt (mọi cửa hàng)" onClick={() => setDuyet(true)}>Duyệt chờ ({pendingN})</button>}
-          {!canAdd && <span className="muted">Chỉ xem — thêm / sửa cần quyền Lập nháp chính sách tích điểm (HT12).</span>}
-        </div>
-      </section>
       {msg && <div className="alert alert-ok" role="status">{msg}{onNext && <> <button type="button" className="btn btn-xs" onClick={onNext}>Bước tiếp →</button></>}</div>}
       {pending.error ? <ErrorBox error={errorText(pending.error)} /> : null}
+      <section className="card">
+        <ThanhDanhSach huongDan="loyalty-diem" lamMoi={refresh} bang={rows.length ? nb : undefined}
+          them={canAdd ? { chinh: themCt, luaChon: [] } : undefined}
+          trai={can(PERM.duyet) && pendingN > 0 ? <button type="button" className="btn btn-sm" style={{ color: 'var(--warn, #b45309)' }} title="Các thay đổi đang chờ duyệt (mọi cửa hàng) — bấm để duyệt / từ chối" onClick={() => setDuyet(true)}>Duyệt chờ ({pendingN})</button> : undefined}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {canAdd && mot && <button type="button" className="btn btn-sm" title="Sửa chương trình đang chọn" onClick={() => edit(mot)}>Sửa</button>}
+            {canAdd && mot && <button type="button" className="btn btn-sm" title="Thêm chương trình mới chép nội dung dòng đang chọn (mã mới)" onClick={() => copy(mot)}>Nhân bản</button>}
+            {canAdd && ch.so > 1 && <span className="muted">Chọn một dòng để sửa / nhân bản</span>}
+          </> }} />
       {!rows.length ? (
-        <div className="card card-body" style={{ display: 'grid', gap: 6 }}>
+        <div className="card-body" style={{ display: 'grid', gap: 6 }}>
           <b>Chưa có {word} nào.</b>
           <span className="muted">{group === 'earn'
             ? 'Bắt đầu bằng một chương trình "Theo tiền" (vd 1 điểm cho mỗi 10.000đ, hạn điểm 365 ngày) áp cho Tất cả cửa hàng. Sau đó có thể thêm theo mã hàng, nhân điểm dịp lễ, thưởng theo mức đơn.'
             : 'Thêm danh mục "Đổi quà" (quà là mặt hàng ở danh mục) hoặc "Đổi voucher" để khách dùng điểm ở máy bán.'}</span>
-          {canAdd && <div><button type="button" className="btn btn-sm btn-primary" onClick={add}>+ Thêm {word}</button></div>}
         </div>
       ) : (
-        <section className="card">
-          <DataGrid rows={rows} columns={cols} rowKey={(p) => p.code} storageKey={`loyalty.ct.${group}`} exportName={group === 'earn' ? 'chuong-trinh-tich-diem' : 'danh-muc-doi-diem'}
-            onRowClick={setPick} onRowDoubleClick={(p) => { setPick(p); if (canAdd) edit(p); }} rowClassName={(p) => (pick?.code === p.code ? 'selected' : p.state === 'stopped' ? 'muted' : '')} footerLabel={false} />
-        </section>
+          <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={[ch.cot, ...cols]} rowKey={(p) => p.code} storageKey={`loyalty.ct.${group}`} exportName={group === 'earn' ? 'chuong-trinh-tich-diem' : 'danh-muc-doi-diem'}
+            onRowDoubleClick={(p) => { if (canAdd) edit(p); }} rowClassName={(p) => (p.state === 'stopped' ? 'muted' : '')} footerLabel={false} />
       )}
+      </section>
       {duyet && <DuyetModal kind="program" items={pending.data?.items ?? []} onClose={() => setDuyet(false)} onDone={(m) => { setDuyet(false); setMsg(m); refresh(); }} />}
     </div>
   );

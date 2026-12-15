@@ -88,7 +88,7 @@ const paramsOf = <K extends PolicyKind>(kind: K) => z.object({
   code: z.string().min(1).max(64),
   kind: z.literal(kind),
   name: z.string().min(1).max(255),
-  scope: scopeSchema.default({}),
+  scope: scopeSchema.prefault({}),
   rule: RULES[kind],
   isActive: z.boolean().default(true),
   validFrom: day.nullish(),

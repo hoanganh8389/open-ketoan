@@ -67,7 +67,6 @@ DELETE FROM payment_requests            WHERE tenant_id IN (SELECT id FROM _t);
 DELETE FROM document_signatures         WHERE tenant_id IN (SELECT id FROM _t);
 DELETE FROM reference_documents         WHERE tenant_id IN (SELECT id FROM _t);
 DELETE FROM tax_info_patches            WHERE tenant_id IN (SELECT id FROM _t);
-DELETE FROM cash_transfer_confirmations WHERE tenant_id IN (SELECT id FROM _t);
 DELETE FROM asset_depreciations         WHERE tenant_id IN (SELECT id FROM _t);
 DELETE FROM voucher_recurrence_runs     WHERE tenant_id IN (SELECT id FROM _t);
 DELETE FROM accounting_event_versions   WHERE event_id IN (SELECT id FROM accounting_events WHERE tenant_id IN (SELECT id FROM _t));

@@ -98,7 +98,7 @@ export function WarnAckBox({ ack }: { ack: ReturnType<typeof useWarnAck> }) {
       Bạn đã được cảnh báo; lưu là tự chịu trách nhiệm về khai báo này.
       <input className="input" autoFocus value={ack.reason} onChange={(e) => ack.setReason(e.target.value)} placeholder="vd: tài khoản tạm theo dõi, kế toán trưởng đồng ý" />
       <div style={{ marginTop: 6, display: 'flex', gap: 6 }}>
-        <button type="button" className="btn btn-primary btn-xs" disabled={!ack.valid} onClick={() => ack.confirm()}>Ghi và ghi nhận</button>
+        <button type="button" className="btn btn-primary btn-xs" disabled={!ack.valid} title={ack.valid ? undefined : `Ghi lý do (ít nhất ${WARN_ACK_MIN_REASON} ký tự) để lưu`} onClick={() => ack.confirm()}>Ghi và ghi nhận</button>
         <button type="button" className="btn btn-xs" onClick={() => ack.cancel()}>Quay lại sửa</button>
       </div>
     </div>
@@ -140,3 +140,4 @@ export function SavedFlash() {
     </div>
   );
 }
+// [2026-12-11 11:54 PM Johnny Chu - Chu Hoàng Anh] UI-1-THANH-PHAN — R-BLOCK-1: nút bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

@@ -17,7 +17,7 @@ export default defineAction({
     carrier: z.string().trim().max(32).optional(), trackingNo: z.string().trim().max(64).optional(),
     fee: z.number().finite().min(0).max(1e12).optional(), cod: z.number().finite().min(0).max(1e12).optional(), note: z.string().trim().max(500).optional(),
   }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/orders/:id/shipments' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'phieu-ban.order', objectId: (input) => input.id },
   handler: async (ctx, { id, ...i }) => createShipment(ctx, id, i),

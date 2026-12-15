@@ -5,7 +5,7 @@
  * CỔNG CÔNG KHAI CỦA KERNEL (PHASE-010, PHASES 2.3; ADR-0008: một gói packages/kernel).
  *
  * Mọi chỗ NGOÀI Kernel — Platform, phân hệ, add-in, phần lắp ráp (app.ts, phan-he/) — chỉ import Kernel qua tệp này
- * (SC-KERNEL-6, block). Bên trong Kernel import nhau tự do. Khi tách gói (PHASE-010 W2), tệp này thành `@bizcity/kernel`
+ * (SC-KERNEL-6, block). Bên trong Kernel import nhau tự do. Khi tách gói (PHASE-010 W2), tệp này thành `@ketoan/kernel`
  * và nơi gọi chỉ đổi đường dẫn import.
  *
  * Thêm một mục vào đây là mở rộng bề mặt công khai của Kernel: cần người duyệt nhóm Lõi (RULE-KERNEL), và mục đó phải là
@@ -126,3 +126,5 @@ export { stripPairTags, type RulePart, type RuleTags } from './modules/posting/p
 export { RULE_KEYS, SCHEME, PURPOSE_RANGE, inRange, type RuleKey, type SchemeBusiness, type SchemeGroup, type SchemeLine } from './modules/posting-config/scheme.js';
 // [2026-11-10 06:30 PM Nguyễn Văn Thủy] PHASE-026 — lô hàng: phân lô lại theo thứ tự ngày (đóng góp)
 export { rebuildLots, allocateLots } from './modules/inventory/lot.service.js';
+// [2026-12-14 12:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-024: chỗ đăng ký ghi lại bảng giá tự động sau khi tính giá vốn (đóng góp)
+export { registerAfterCostingHook, type AfterCostingHook } from './modules/inventory/costing.service.js';

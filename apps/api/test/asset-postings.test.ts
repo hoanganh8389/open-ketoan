@@ -71,21 +71,24 @@ describe('Hạch toán ghi tăng, ghi giảm / thanh lý', () => {
     expect(again.warnings).toEqual([expect.stringContaining(`Đã hạch toán ghi tăng ở phiếu ${r.body.data.docNo}`)]);
   });
 
-  it('ghi giảm có thanh lý: xoá nguyên giá, luỹ kế; giá trị còn lại vào 8111; giá bán vào 7111 kèm thuế; thẻ thôi trích', async () => {
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — luỹ kế của phiếu ghi giảm gồm cả phần trích tháng ghi giảm (1–14/9 = 466.667); chạy tháng 9 sau đó thì 2141 về 0,
+  //   không trích trùng (trước: phiếu chỉ xoá 2.000.000, tháng 9 trích thêm → 2141 lệch) (đóng góp)
+  it('ghi giảm có thanh lý: xoá nguyên giá, luỹ kế gồm cả tháng ghi giảm; giá trị còn lại vào 8111; giá bán vào 7111 kèm thuế; thẻ thôi trích', async () => {
     const sug = (await call(ctx, 'GET', '/api/v1/assets/MAY01/posting-suggestion?kind=decrease&date=2026-09-15')).body.data;
     expect(sug.lines).toEqual([
-      expect.objectContaining({ debitAccount: '2141', creditAccount: '2112', amount: 2000000 }),
-      expect.objectContaining({ debitAccount: '8111', creditAccount: '2112', amount: 34000000 }),
+      expect.objectContaining({ debitAccount: '2141', creditAccount: '2112', amount: 2466667 }),
+      expect.objectContaining({ debitAccount: '8111', creditAccount: '2112', amount: 33533333 }),
     ]);
-    expect(sug.warnings).toEqual([]);
+    expect(sug.warnings.join(' ')).toContain('466.667');
     const r = await call(ctx, 'POST', '/api/v1/assets/MAY01/postings', {
       kind: 'decrease', docDate: '2026-09-15', description: 'Thanh lý máy tính tiền', salePrice: 5000000,
       lines: [...sug.lines, { debitAccount: '1311', creditAccount: '7111', amount: 5000000, partnerCode: 'KH-MUA', description: 'Giá bán thanh lý', taxCode: 'R10', taxAmount: 500000 }],
     });
     expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect((await call(ctx, 'POST', '/api/v1/assets/depreciation', { period: '2026-09' })).status).toBe(200);
     expect(await balance('2112')).toBe(0);
     expect(await balance('2141')).toBe(0);
-    expect(await balance('8111')).toBe(34000000);
+    expect(await balance('8111')).toBe(33533333);
     expect(await balance('7111')).toBe(-5000000);
     expect(await balance('33311')).toBe(-500000);
     const card = (await call(ctx, 'GET', '/api/v1/assets?kind=fixed_asset')).body.data.find((a: { code: string }) => a.code === 'MAY01');
@@ -144,5 +147,27 @@ describe('Điều chuyển giữa hai đơn vị hạch toán (FA-004)', () => {
     const ev = (await call(ctx, 'GET', '/api/v1/asset-events?assetCode=MAY03&kind=transfer')).body.data[0];
     expect((await call(ctx, 'GET', `/api/v1/asset-events/${ev.id}/transfer-posting`)).body.data.sameUnit).toBe(true);
     expect((await call(ctx, 'POST', `/api/v1/asset-events/${ev.id}/transfer-posting`, {})).status).toBe(400);
+  });
+
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] TS — BR-08c.1: điều chuyển CCDC không bút toán; tháng điều chuyển vẫn phân bổ cho nơi cũ, từ tháng sau cho nơi nhận (đóng góp)
+  it('CCDC điều chuyển giữa tháng: tháng đó phân bổ hết ở nơi cũ, tháng sau ở nơi nhận', async () => {
+    const add = await call(ctx, 'POST', '/api/v1/assets', {
+      code: 'KE01', name: 'Kệ trưng bày', kind: 'tool', branchCode: 'CN01', startDate: '2026-07-01',
+      originalCost: 3000000, usefulLifeMonths: 3, depreciationAccount: '24218', expenseAccount: '6424',
+    });
+    expect(add.status, JSON.stringify(add.body)).toBe(201);
+    expect((await call(ctx, 'POST', '/api/v1/assets/KE01/events', { kind: 'transfer', date: '2026-08-10', toBranchCode: 'CN04' })).status).toBe(201);
+    const thang = async (period: string) => {
+      const r = await call(ctx, 'POST', '/api/v1/assets/depreciation', { period });
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      const it = (r.body.data.items ?? []).find((x: { code: string }) => x.code === 'KE01');
+      return { it, branches: r.body.data.branches as { branchCode: string; total: number }[] };
+    };
+    await thang('2026-07');
+    const t8 = await thang('2026-08');
+    expect(t8.it.amount).toBe(1000000);
+    expect(t8.branches.find((b) => b.branchCode === 'CN04')?.total ?? 0).toBe(0);
+    const t9 = await thang('2026-09');
+    expect(t9.branches.find((b) => b.branchCode === 'CN04')?.total).toBe(1000000);
   });
 });

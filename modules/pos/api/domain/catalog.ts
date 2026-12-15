@@ -5,7 +5,7 @@
 
 export type CatalogRow = {
   sku: string; name: string; base_unit: string | null; barcode: string | null; group_code: string | null;
-  item_id: string | null; parent_item_id: string | null; variant_code: string | null; send_to_tax: boolean | null;
+  item_id: string | null; parent_item_id: string | null; variant_code: string | null; send_to_tax: boolean | null; declare_tax?: boolean | null;
   tax_code: string | null; tax_rate: string | number | null;
   unit: string | null; ratio: string | number | null; price: string | number | null; is_default_unit: boolean | null;
 };
@@ -13,7 +13,7 @@ export type CatalogRow = {
 export type SaleUnit = { unit: string; ratio: number; price: number | null; isDefault: boolean };
 export type PosProduct = {
   id: string; sku: string; name: string; unitName: string; price: number; taxRate: number | null; groupCode: string; barcode: string;
-  itemId: string | null; parentItemId: string | null; variant: string; sendTax: boolean; units: SaleUnit[];
+  itemId: string | null; parentItemId: string | null; variant: string; sendTax: boolean; declareTax: boolean; units: SaleUnit[];
 };
 
 const num = (v: string | number | null) => (v === null || v === undefined ? null : Number(v));
@@ -30,7 +30,9 @@ export function toProducts(rows: readonly CatalogRow[]): PosProduct[] {
         // Thuế suất chỉ khi mặt hàng có mã thuế đầu ra đang dùng; null = chưa khai (máy chặn TAX_NOT_DECLARED).
         taxRate: r.tax_code && r.tax_rate !== null ? Number(r.tax_rate) : null,
         groupCode: r.group_code ?? '', barcode: r.barcode ?? '', itemId: r.item_id, parentItemId: r.parent_item_id,
-        variant, sendTax: r.send_to_tax !== false && variant !== 'internal', units: [],
+        variant, sendTax: r.send_to_tax !== false && variant !== 'internal',
+        // [2026-12-14 11:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: mặt hàng Không khai thuế → dòng bán đi bill Z (không lên hoá đơn điện tử / tờ khai), vẫn doanh thu, giá vốn, tồn (đóng góp)
+        declareTax: r.declare_tax !== false && r.send_to_tax !== false && variant !== 'internal', units: [],
       };
       out.set(r.sku, p);
     }

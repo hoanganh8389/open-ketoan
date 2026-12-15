@@ -12,6 +12,7 @@ import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { Empty, ErrorBox, Loading, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
+import { BangNho } from '@/components/khung';
 
 export interface Dataset { key: string; title: string; file: string; screens: string[]; description: string; seedCount: number; currentCount: number; synthetic?: boolean } // [2026-11-14 01:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-11: synthetic
 interface RestoreResult { added: number; updated: number; removed: number; deactivated: number; warnings: string[] }
@@ -98,16 +99,15 @@ Nhập mật khẩu để xác nhận:`); if (!password) throw new Error('Chưa 
                   : <><b>Xem trước</b> (chưa ghi gì): nếu bấm Quay về, phần mềm sẽ làm đúng các việc dưới đây. Chứng từ, sổ cái đã ghi không đổi.</>}
             </p>
             {scope === 'catalog_sample' && !run.data && <div className="alert alert-warn" style={{ marginBottom: 8 }}>{CATALOG_SAMPLE_NOTE}</div>}
-            <table className="grid">
-              <thead><tr><th>Bộ dữ liệu</th><th className="num">Thêm</th><th className="num">Ghi đè</th><th className="num">Xoá</th><th className="num">Khoá</th><th>Cần xem</th></tr></thead>
-              <tbody>{shown.list.map((o) => (
-                <tr key={o.key}>
-                  <td>{o.title}</td><td className="num">{o.result.added}</td><td className="num">{o.result.updated}</td>
-                  <td className="num">{o.result.removed ? <b>{o.result.removed}</b> : 0}</td><td className="num">{o.result.deactivated}</td>
-                  <td>{o.result.warnings.map((w) => <div key={w} className="muted" style={{ fontSize: 12 }}>{w}</div>)}</td>
-                </tr>
-              ))}</tbody>
-            </table>
+            {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={shown.list} rowKey={(o) => o.key} columns={[
+              { key: 'title', header: 'Bộ dữ liệu' },
+              { key: 'added', header: 'Thêm', className: 'num', value: (o) => o.result.added, render: (o) => o.result.added },
+              { key: 'updated', header: 'Ghi đè', className: 'num', value: (o) => o.result.updated, render: (o) => o.result.updated },
+              { key: 'removed', header: 'Xoá', className: 'num', value: (o) => o.result.removed, render: (o) => (o.result.removed ? <b>{o.result.removed}</b> : 0) },
+              { key: 'deactivated', header: 'Khoá', className: 'num', value: (o) => o.result.deactivated, render: (o) => o.result.deactivated },
+              { key: 'warnings', header: 'Cần xem', value: (o) => o.result.warnings.join(' · '), render: (o) => o.result.warnings.map((w) => <div key={w} className="muted" style={{ fontSize: 12 }}>{w}</div>) },
+            ]} />
             {!run.data && total > 0 && (
               <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 12 }}>
                 <input id="dd-agree" type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
@@ -164,26 +164,24 @@ export function DefaultDataPage() {
         </div>
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : !q.data?.datasets.length ? <Empty /> : (
-          <table className="grid" style={{ margin: 16, width: 'calc(100% - 32px)' }}>
-            <thead><tr><th>Bộ dữ liệu</th><th>Màn danh mục</th><th className="num">Trong tệp gốc</th><th className="num">Đang có</th><th>Mô tả</th><th /></tr></thead>
-            <tbody>
-              {/* [2026-11-13 Nguyễn Văn Thủy] bộ chạy ngầm cho bộ định khoản (lý do, nhóm hạch toán, khoá ngầm định cũ) không hiện — khai ở Tài khoản ngầm định (đóng góp) */}
-              {q.data.datasets.filter((d) => !AN_DI.has(d.key)).map((d) => (
-                <tr key={d.key}>
-                  <td><b>{d.title}</b>{d.synthetic && <span className="badge badge-warn" style={{ marginLeft: 6 }} title="Tệp gốc là dữ liệu mẫu giả lập">giả lập</span>}<div className="muted mono" style={{ fontSize: 12 }}>{d.file}</div></td>
-                  <td className="mono">{d.screens.join(', ')}</td>
-                  <td className="num">{d.seedCount.toLocaleString('vi-VN')}</td>
-                  <td className="num">{d.currentCount.toLocaleString('vi-VN')}</td>
-                  <td style={{ maxWidth: 480 }}>{d.description}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
-                    {d.file.endsWith('.jsonl') && <button className="btn btn-sm" onClick={() => setView({ d, file: 'main' })}>Xem tệp</button>}{' '}
-                    {d.key === 'posting_groups' && <button className="btn btn-sm" onClick={() => setView({ d, file: 'items' })}>Xem mặt hàng</button>}{' '}
-                    <RestoreDefaultsButton datasetKey={d.key} title={d.title} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div style={{ margin: 16 }}>
+          {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          {/* [2026-11-13 Nguyễn Văn Thủy] bộ chạy ngầm cho bộ định khoản (lý do, nhóm hạch toán, khoá ngầm định cũ) không hiện — khai ở Tài khoản ngầm định (đóng góp) */}
+          <BangNho rows={q.data.datasets.filter((d) => !AN_DI.has(d.key))} rowKey={(d) => d.key} columns={[
+            { key: 'title', header: 'Bộ dữ liệu', value: (d) => `${d.title} ${d.file}`, render: (d) => <><b>{d.title}</b>{d.synthetic && <span className="badge badge-warn" style={{ marginLeft: 6 }} title="Tệp gốc là dữ liệu mẫu giả lập">giả lập</span>}<div className="muted mono" style={{ fontSize: 12 }}>{d.file}</div></> },
+            { key: 'screens', header: 'Màn danh mục', className: 'mono', value: (d) => d.screens.join(', ') },
+            { key: 'seedCount', header: 'Trong tệp gốc', className: 'num', render: (d) => d.seedCount.toLocaleString('vi-VN') },
+            { key: 'currentCount', header: 'Đang có', className: 'num', render: (d) => d.currentCount.toLocaleString('vi-VN') },
+            { key: 'description', header: 'Mô tả', width: 480 },
+            { key: 'nut', header: '', noFilter: true, noSort: true, noExport: true, render: (d) => (
+              <span style={{ whiteSpace: 'nowrap' }}>
+                {d.file.endsWith('.jsonl') && <button className="btn btn-sm" onClick={() => setView({ d, file: 'main' })}>Xem tệp</button>}{' '}
+                {d.key === 'posting_groups' && <button className="btn btn-sm" onClick={() => setView({ d, file: 'items' })}>Xem mặt hàng</button>}{' '}
+                <RestoreDefaultsButton datasetKey={d.key} title={d.title} />
+              </span>
+            ) },
+          ]} />
+          </div>
         )}
       </div>
       {view && <SeedRowsDialog d={view.d} file={view.file} onClose={() => setView(null)} />}

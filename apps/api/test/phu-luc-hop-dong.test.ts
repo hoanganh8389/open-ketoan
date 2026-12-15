@@ -31,13 +31,16 @@ const hd = async () => (await call(ctx, 'GET', '/api/v1/purchase/contracts/detai
 const pl = (over: Record<string, unknown> = {}) => ({ contractCode: 'HD-PL-01', kind: 'thoi-han', effectiveDate: '2026-12-01', reason: 'Gia hạn theo thoả thuận', changes: [{ field: 'endDate', value: '2027-06-30' }, { field: 'paymentTermDays', value: 45 }], ...over });
 
 describe('Phụ lục hợp đồng', () => {
-  it('hợp đồng đã duyệt: sửa thẳng hiệu lực / hạn thanh toán bị chặn, nhắc dùng Phụ lục; ghi chú vẫn sửa được', async () => {
+  // [2026-12-05 10:26 PM Johnny Chu - Chu Hoàng Anh] DON-LOI-804 — #804: ed6f2e9 (GĐ4): tên, mô tả (note) và điều khoản bổ sung sau duyệt cũng chỉ qua phụ lục ⇒ sửa mô tả bị chặn như hiệu lực / hạn thanh toán
+  it('hợp đồng đã duyệt: sửa thẳng hiệu lực / hạn thanh toán / mô tả bị chặn, nhắc dùng Phụ lục', async () => {
     const c = await hd();
     const r = await call(ctx, 'PUT', '/api/v1/purchase/contracts', { code: 'HD-PL-01', contract: { partnerCode: 'NCC-PL', status: 'active', startDate: '2026-01-01', endDate: '2027-03-31', value: c.value, penaltyPct: 5, paymentTermDays: 30 } });
     expect(r.status).toBe(409);
     expect(JSON.stringify(r.body)).toContain('Phụ lục');
     const g = await call(ctx, 'PUT', '/api/v1/purchase/contracts', { code: 'HD-PL-01', contract: { partnerCode: 'NCC-PL', status: 'active', startDate: '2026-01-01', endDate: '2026-12-31', value: c.value, penaltyPct: 5, paymentTermDays: 30, note: 'ghi chú mới' } });
-    expect(g.status, JSON.stringify(g.body)).toBeLessThan(300);
+    expect(g.status, JSON.stringify(g.body)).toBe(409);
+    expect(JSON.stringify(g.body)).toContain('Mô tả hợp đồng');
+    expect(JSON.stringify(g.body)).toContain('Phụ lục');
   });
 
   it('lập phụ lục → gửi → duyệt: áp vào hợp đồng; sổ chứng từ có contract.appendix liên kết adjusts', async () => {
@@ -58,6 +61,19 @@ describe('Phụ lục hợp đồng', () => {
     expect(doc).toMatchObject({ doc_type: 'contract.appendix', status: 'done' });
     const link = (await sql<{ n: string }>`SELECT count(*) AS n FROM document_links WHERE tenant_id = ${tid} AND role = 'adjusts' AND to_ref = 'hop-dong.contract:HD-PL-01'`.execute(db)).rows[0];
     expect(Number(link?.n)).toBeGreaterThanOrEqual(1);
+  });
+
+  // [2026-12-12 02:00 AM Nguyễn Văn Thủy] DOITRA — phụ lục đổi % đổi trả theo nhãn + số lượng trả tối đa (đóng góp)
+  it('phụ lục: % đổi trả theo nhãn (bảng nhãn → %) + số lượng trả tối đa — duyệt xong áp vào hợp đồng; > 100% bị chặn', async () => {
+    const base = { contractCode: 'HD-PL-01', kind: 'dieu-khoan', effectiveDate: '2026-12-01', reason: 'Thoả thuận đổi trả' };
+    expect((await as(ktToken, 'PUT', '/api/v1/purchase/contracts/appendices', { ...base, changes: [{ field: 'returnBrandPct', value: { N1: 150 } }] })).status).toBe(400);
+    const s = await as(ktToken, 'PUT', '/api/v1/purchase/contracts/appendices', { ...base, changes: [{ field: 'returnBrandPct', value: { N1: 30, N2: 0 } }, { field: 'returnQtyPct', value: 10 }] });
+    expect(s.status, JSON.stringify(s.body)).toBeLessThan(300);
+    const id = s.body.data.id as string;
+    expect((await as(ktToken, 'POST', '/api/v1/purchase/contracts/appendices/submit', { id })).status).toBeLessThan(300);
+    expect((await call(ctx, 'POST', '/api/v1/purchase/contracts/appendices/approve', { id })).status).toBeLessThan(300);
+    const c = await hd();
+    expect([c.returnBrandPct, c.returnQtyPct]).toEqual([{ N1: 30 }, 10]);
   });
 
   it('lệch chuẩn: giá trị trùng cũ, trường lạ, phạt > 8%, thiếu lý do, hợp đồng nháp', async () => {

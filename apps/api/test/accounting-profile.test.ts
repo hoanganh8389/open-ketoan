@@ -9,7 +9,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { fiscalYearOf } from '@bizcity/kernel/modules/posting-config/profile';
+import { fiscalYearOf } from '@ketoan/kernel/modules/posting-config/profile';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;

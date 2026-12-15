@@ -17,7 +17,7 @@ export default defineAction({
     from: z.enum(['order', 'sale', 'pos']), id: z.string().trim().max(64).optional(), no: z.string().trim().max(64).optional(),
     branchCode: z.string().trim().max(32).optional(), orderDate: day, validUntil: day,
   }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/orders/copy' }, mcp: false, ai: 'propose' },
   handler: async (ctx, i) => copyOrder(ctx, i),
 });

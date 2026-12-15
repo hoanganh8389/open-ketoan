@@ -19,6 +19,7 @@ import { useBranches, BranchPicker } from '@/components/filters';
 import { ListPicker, PartnerPicker } from '@/components/pickers';
 import { useCayDonVi } from '@/lib/cayDonVi';
 import { useKhoanMucCay } from '@/lib/khoanMuc';
+import { NgayInput } from '@/components/NgayInput';
 
 const thisMonth = () => today().slice(0, 7);
 const mm = (p: string) => `${p.slice(5)}/${p.slice(0, 4)}`;
@@ -145,7 +146,7 @@ function PlanDialog({ value, onClose, onSaved }: { value: Partial<Plan>; onClose
       <Field label="Tháng"><input type="month" className="input" value={v.period} onChange={(e) => set({ period: e.target.value })} /></Field>
       <Field label="Thu / chi"><select className="select input" value={v.direction} onChange={(e) => set({ direction: e.target.value as 'in' | 'out' })}><option value="in">Thu</option><option value="out">Chi</option></select></Field>
       <Field label="Chi nhánh"><BranchPicker activeOnly value={v.branchCode} onChange={(c) => set({ branchCode: c })} placeholder="(cả công ty)" /></Field>
-      <Field label="Ngày dự kiến"><input type="date" className="input" value={v.dueDate} onChange={(e) => set({ dueDate: e.target.value })} /></Field>
+      <Field label="Ngày dự kiến"><NgayInput className="input" value={v.dueDate} onChange={(e) => set({ dueDate: e.target.value })} /></Field>
       <Field label="Khoản mục"><ListPicker items={km.items(v.costItemCode)} value={v.costItemCode} onChange={(costItemCode) => set({ costItemCode })} placeholder="Không bắt buộc" /></Field>
       <Field label="Đối tượng"><PartnerPicker activeOnly value={v.partnerCode} onChange={(partnerCode) => set({ partnerCode })} placeholder="Không bắt buộc" /></Field>
       <Field label="Nội dung" full><input className="input" value={v.description} onChange={(e) => set({ description: e.target.value })} placeholder="Ví dụ: Lương tháng, tiền điện, thu tiền khách buôn…" /></Field>

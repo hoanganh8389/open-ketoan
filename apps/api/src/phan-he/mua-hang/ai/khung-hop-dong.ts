@@ -35,6 +35,7 @@ ${cs}
 KHUNG ${KHUNG}
 {
   "khung": "${KHUNG}",
+  "tom_tat": "3–5 câu cho người quản lý: văn bản gì, với ai, giá trị và thời hạn, điều kiện thanh toán, cam kết / chính sách chính, điểm rủi ro cần chú ý — giữ con số, không lặp lại cảnh báo",
   "van_ban": { "loai": "${LOAI_VAN_BAN}", "loai_hop_dong_de_xuat": "mã trong LOẠI HỢP ĐỒNG ở BỐI CẢNH", "tieu_de": "nguyên văn", "ten_goi_y": "tên ngắn cho hợp đồng", "so": "…", "ngay_ky": "YYYY-MM-DD", "noi_ky": "…", "can_cu": ["…"], "hop_dong_goc": { "so": "…", "ngay_ky": "…", "ten": "…" } | null, "trang_thai_ky": "da_ky_du | mot_ben_ky | chua_ky | mau_trong", "so_ban": "vd 04 bản, mỗi bên giữ 02", "so_trang": 0, "tom_tat": "2–4 câu nêu bản chất văn bản" },
   "cac_ben": [ { "vai_tro": "ben_ban | ben_mua | cho_thue | thue | nha_phan_phoi | dai_ly | cung_cap_dich_vu | khac", "phia": "cong_ty_minh | doi_tac", "loai": "doanh_nghiep | chi_nhanh | ca_nhan | ho_kinh_doanh", "ten": "…", "ten_khac": "tên tiếng Anh / tên chi nhánh khác", "mst": "…", "ma_so_chi_nhanh": "…", "giay_phep_dkkd": "…", "cccd": { "so": "…", "ngay_cap": "…", "noi_cap": "…" } | null, "nam_sinh": "…", "dia_chi": "…", "dia_chi_kho": "…", "dien_thoai": "…", "fax": "…", "email": "…", "tai_khoan": [ { "chu_tk": "…", "so_tk": "…", "ngan_hang": "…" } ], "dai_dien": { "ho_ten": "…", "chuc_vu": "…", "danh_xung": "Ông | Bà" } | null, "uy_quyen": { "so": "…", "ngay": "…", "noi_dung": "…" } | null, "xac_nhan": ["chu_ky", "dau", "diem_chi", "ky_nhay"] } ],
   "hieu_luc": { "tu": "YYYY-MM-DD", "den": "YYYY-MM-DD", "thoi_han": "vd 10 năm / không thời hạn / đến khi có thông báo", "tu_gia_han": true, "gia_han": "mô tả", "bao_truoc_gia_han_ngay": 0, "bao_truoc_cham_dut_ngay": 0, "ngay_ban_giao": "YYYY-MM-DD" },
@@ -99,6 +100,8 @@ export function chuanHoa(raw: J): J {
   return {
     ...raw,
     khung: KHUNG,
+    // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — mục 4: tóm tắt cho người quản lý (đóng góp)
+    tom_tat: typeof raw.tom_tat === 'string' ? raw.tom_tat.trim() : '',
     van_ban: obj(raw.van_ban),
     cac_ben: arr(raw.cac_ben),
     hieu_luc: obj(raw.hieu_luc),

@@ -25,7 +25,7 @@ function readDefault(screen: string): string | null {
   try { return window.localStorage.getItem(KEY(screen)); } catch { return null; }
 }
 function writeDefault(screen: string, id: string) {
-  try { window.localStorage.setItem(KEY(screen), id); } catch { /* trình duyệt chặn lưu: chỉ không nhớ mặc định */ }
+  try { window.localStorage.setItem(KEY(screen), id); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện (trình duyệt chặn lưu: chỉ không nhớ mặc định) */ }
 }
 
 export function PrintButton<T>({ screen, memoryKey, templates, getDocs, disabled, label = 'In', bare, small, title, templateId }: {
@@ -85,17 +85,20 @@ export function PrintButton<T>({ screen, memoryKey, templates, getDocs, disabled
     });
   }, [open]);
 
+  /** Báo menu chứa nút (menu Chức năng của dòng) rằng việc in đã xong — menu đóng lại. */
+  const xong = () => window.dispatchEvent(new Event("pbtn:xong"));
   const run = async (item: { template: PrintTemplate<T>; overrides: PrintJobSpec<T>['overrides'] }) => {
     const tpl = item.template;
     setOpen(false);
     if (tpl.id !== defId) { writeDefault(key, tpl.id); setDefId(tpl.id); }
-    if (tpl.screen) { window.print(); return; }
+    if (tpl.screen) { window.print(); xong(); return; }
     setBusy(true);
     try {
       const docs = await getDocs();
-      if (docs.length) setJob({ template: tpl, docs, overrides: item.overrides });
+      if (docs.length) setJob({ template: tpl, docs, overrides: item.overrides }); else xong();
     } catch (e) {
       window.alert(`Không nạp được chứng từ để in: ${errorText(e)}`);
+      xong();
     } finally { setBusy(false); }
   };
 
@@ -144,7 +147,7 @@ export function PrintButton<T>({ screen, memoryKey, templates, getDocs, disabled
         </div>,
         document.body,
       )}
-      {job && <PrintJob job={job} onDone={() => setJob(null)} />}
+      {job && <PrintJob job={job} onDone={() => { setJob(null); xong(); }} />}
     </span>
   );
 }

@@ -21,6 +21,8 @@ import { DocumentDetail } from '../../../features/documents/DocumentDetail';
 import type { DebtItem } from '@/lib/debts';
 import { PrintButton } from '@/components/print';
 import { PAYMENT_REQUEST_TEMPLATES } from './paymentRequestPrint';
+import { NgayInput } from '@/components/NgayInput';
+import { useDimension } from '@/components/voucher/lookups';
 
 interface ReqItem { debtItemId: string; docNo: string; accountCode: string; amount: number }
 interface Req {
@@ -115,7 +117,11 @@ function RequestForm({ value, onClose, onOpenDoc }: { value: Partial<Req>; onClo
     description: value.description ?? '', sourceRef: value.sourceRef ?? '', amount: value.items?.length ? '' : value.amount ? money(value.amount) : '', debitAccount: value.debitAccount ?? '',
   });
   const [picked, setPicked] = useState<Record<string, string>>(Object.fromEntries((value.items ?? []).map((i) => [i.debtItemId, money(i.amount)])));
-  const [pay, setPay] = useState({ docDate: today(), moneyAccount: '' });
+  const [pay, setPay] = useState({ docDate: today(), moneyAccount: '', department: '' });
+  // [2026-12-14 10:40 PM Nguyễn Văn Thủy] CPTT — TK ghi Nợ theo dõi bộ phận (vd 242 chờ phân bổ): chọn bộ phận ngay khi chi (đóng góp)
+  const tkNo = useQuery({ enabled: value.status === 'approved' && Boolean(value.debitAccount), queryKey: ['accounts', 'posting'], queryFn: () => api.get<{ code: string; trackDepartment?: boolean }[]>('/api/v1/accounts', { postingOnly: true }), staleTime: 60_000 });
+  const canBoPhan = Boolean(value.debitAccount && tkNo.data?.find((a) => a.code === value.debitAccount)?.trackDepartment);
+  const boPhan = useDimension('department');
   const set = (p: Partial<typeof v>) => setV((x) => ({ ...x, ...p }));
   const branchCode = v.branchCode || branches?.find((b) => b.isActive)?.code || '';
   const open = useQuery({
@@ -151,14 +157,14 @@ function RequestForm({ value, onClose, onOpenDoc }: { value: Partial<Req>; onClo
         {editable && can('documents:write') && <button className="btn btn-primary" disabled={save.isPending || !v.partnerCode || !(total > 0)} onClick={() => save.mutate(true)}>Gửi duyệt</button>}
         {canApprove && <button className="btn" disabled={act.isPending} onClick={() => { const reason = window.prompt('Lý do từ chối:'); if (reason) act.mutate({ action: 'reject', body: { reason } }); }}>Từ chối</button>}
         {canApprove && <button className="btn btn-primary" disabled={act.isPending} onClick={() => act.mutate({ action: 'approve' })}>Duyệt{value.status === 'approved1' ? ' cấp 2' : value.levelsRequired === 2 ? ' cấp 1' : ''}</button>}
-        {value.status === 'approved' && can('documents:write') && <button className="btn btn-primary" disabled={act.isPending || !pay.moneyAccount} onClick={() => act.mutate({ action: 'pay', body: pay })}>{pay.moneyAccount.startsWith('112') ? 'Lập phiếu chi tiền gửi' : 'Lập phiếu chi'}</button>}
+        {value.status === 'approved' && can('documents:write') && <button className="btn btn-primary" disabled={act.isPending || !pay.moneyAccount || (canBoPhan && !pay.department)} title={canBoPhan && !pay.department ? `Tài khoản ${value.debitAccount} theo dõi bộ phận — chọn Bộ phận` : undefined} onClick={() => act.mutate({ action: 'pay', body: { docDate: pay.docDate, moneyAccount: pay.moneyAccount, ...(pay.department ? { department: pay.department } : {}) } })}>{pay.moneyAccount.startsWith('112') ? 'Lập phiếu chi tiền gửi' : 'Lập phiếu chi'}</button>}
       </>}>
-      <Field label="Ngày yêu cầu"><input type="date" className="input" value={v.requestDate} disabled={!editable} onChange={(e) => set({ requestDate: e.target.value })} /></Field>
+      <Field label="Ngày yêu cầu"><NgayInput className="input" value={v.requestDate} disabled={!editable} onChange={(e) => set({ requestDate: e.target.value })} /></Field>
       <Field label="Chi nhánh">
         <BranchPicker activeOnly value={branchCode} disabled={!editable} onChange={(c) => set({ branchCode: c })} />
       </Field>
       <Field label="Đối tượng nhận tiền" hint={value.partnerName}><PartnerPicker activeOnly={isNew} disabled={!editable} value={v.partnerCode} onChange={(partnerCode) => { set({ partnerCode }); setPicked({}); }} placeholder="Gõ mã, tên hoặc mã số thuế" /></Field>
-      <Field label="Hạn chi"><input type="date" className="input" value={v.dueDate} disabled={!editable} onChange={(e) => set({ dueDate: e.target.value })} /></Field>
+      <Field label="Hạn chi"><NgayInput className="input" value={v.dueDate} disabled={!editable} onChange={(e) => set({ dueDate: e.target.value })} /></Field>
       <Field label="Hình thức">
         <select className="select input" value={v.method} disabled={!editable} onChange={(e) => set({ method: e.target.value as 'cash' | 'bank' })}><option value="bank">Chuyển khoản</option><option value="cash">Tiền mặt</option></select>
       </Field>
@@ -210,13 +216,19 @@ function RequestForm({ value, onClose, onOpenDoc }: { value: Partial<Req>; onClo
       )}
       {value.status === 'approved' && can('documents:write') && (
         <>
-          <Field label="Ngày chi"><input type="date" className="input" value={pay.docDate} onChange={(e) => setPay((p) => ({ ...p, docDate: e.target.value }))} /></Field>
+          <Field label="Ngày chi"><NgayInput className="input" value={pay.docDate} onChange={(e) => setPay((p) => ({ ...p, docDate: e.target.value }))} /></Field>
           <Field label="Chi từ tài khoản tiền" hint="111… lập phiếu chi; 112… lập phiếu chi tiền gửi">
             <select className="select input" value={pay.moneyAccount} onChange={(e) => setPay((p) => ({ ...p, moneyAccount: e.target.value }))}>
               <option value="">— Chọn tài khoản tiền —</option>
               {(moneyAccounts.data ?? []).filter((a) => a.code.startsWith(value.method === 'cash' ? '111' : '112')).map((a) => <option key={a.code} value={a.code}>{a.code} — {a.name}</option>)}
             </select>
           </Field>
+          {canBoPhan && <Field label="Bộ phận (*)" hint={`Tài khoản ${value.debitAccount} theo dõi bộ phận`}>
+            <select className="select input" value={pay.department} onChange={(e) => setPay((p) => ({ ...p, department: e.target.value }))}>
+              <option value="">— Chọn bộ phận —</option>
+              {(boPhan ?? []).filter((d) => d.isActive !== false).map((d) => <option key={d.code} value={d.code}>{d.code} — {d.name}</option>)}
+            </select>
+          </Field>}
         </>
       )}
       {error && <div className="alert alert-bad full">{errorText(error)}</div>}

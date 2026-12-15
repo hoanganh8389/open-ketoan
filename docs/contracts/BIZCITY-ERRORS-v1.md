@@ -307,6 +307,20 @@ Module thêm mã chi tiết của mình ở mục này (tiền tố = key module
 | `SYNC_BUSY` | `—` | Điểm nhận đang quá tải — chờ theo Retry-After rồi gửi lại | lõi open-silk |
 | `SYNC_NOT_RETRYABLE` | `VALIDATION_ERROR` | Gói không ở trạng thái thử lại được: gói đến phải đang lỗi xử lý; gói đi phải hết lượt vì lỗi tạm — lỗi vĩnh viễn sửa ở nguồn | `@bizcity/platform/src/core/sync-mailbox.ts` |
 | `SYNC_NOT_QUARANTINED` | `NOT_FOUND` | Gói không ở cách ly nên không mở lại được | `@bizcity/platform/src/core/sync-mailbox.ts` |
+| **Đăng nhập, phiên, người dùng (lõi open-silk 0.8, USERS-CORE)** <!-- [2026-12-05 10:02 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — SC-ERR-2: 13 reason mới của lõi 0.8.0-beta.3 --> | | | |
+| `AUTH_INVALID_CREDENTIALS` | `UNAUTHORIZED` | Email / mật khẩu sai, đơn vị không có, chưa đặt mật khẩu — một câu cho mọi trường hợp (không lộ tài khoản có hay không) | `core/security/auth-policy.ts` |
+| `AUTH_ACCOUNT_DISABLED` | `UNAUTHORIZED` | Đúng mật khẩu nhưng tài khoản đã khoá hoặc đang chờ duyệt | `core/security/auth-policy.ts` |
+| `AUTH_TEMPORARILY_LOCKED` | `RATE_LIMITED` | Tạm khoá do sai mật khẩu liên tiếp; kèm `retryAfter` (giây) + header `Retry-After` | `core/security/auth-policy.ts` |
+| `AUTH_THROTTLED` | `RATE_LIMITED` | Vượt bộ hãm theo IP / theo email; kèm `retryAfter` + header `Retry-After` | `core/security/auth-policy.ts` |
+| `AUTH_SESSION_REVOKED` | `UNAUTHORIZED` | Phiên / vé làm mới không có, hết hạn hoặc đã thu hồi (kể cả người dùng đổi trạng thái / đổi mật khẩu) | `core/security/auth-policy.ts` |
+| `AUTH_REFRESH_REUSED` | `UNAUTHORIZED` | Vé làm mới đã xoay bị dùng lại ⇒ cả họ phiên đã bị thu hồi | `core/auth-actions.ts` |
+| `AUTH_TOKEN_INVALID` | `VALIDATION_ERROR` | Mã mời / đặt lại / xác nhận sai, hết hạn, đã dùng, bị huỷ hoặc sai loại — một câu cho mọi trường hợp | `core/security/auth-policy.ts` |
+| `AUTH_PASSWORD_WEAK` | `VALIDATION_ERROR` | Mật khẩu mới không đạt chính sách; kèm `rule`, `minLength` | `core/auth-session.ts` |
+| `AUTH_PASSWORD_CHANGE_REQUIRED` | `FORBIDDEN` | Đang dùng mật khẩu tạm: chỉ được gọi `me`, đổi mật khẩu, đăng xuất | `core/auth.ts` |
+| `AUTH_STEP_UP_REQUIRED` | `FORBIDDEN` | Cần nhập lại mật khẩu (trong 10 phút) trước việc rủi ro cao | `core/step-up.ts` |
+| `AUTH_SIGNUP_DISABLED` | `NOT_FOUND` | Đơn vị tắt tự đăng ký (trả 404 để không lộ trạng thái cấu hình) | `core/auth-token-actions.ts` |
+| `USER_EMAIL_TAKEN` | `CONFLICT` | Email đã có trong đơn vị; kèm `status` của dòng cũ | `core/auth-token-actions.ts`, `core/users-admin-actions.ts` |
+| `EMAIL_CHANNEL_MISSING` | `VALIDATION_ERROR` | Đơn vị chưa cấu hình bộ gửi email — dùng "mật khẩu tạm" hoặc cấu hình bộ gửi | `core/auth-token-actions.ts` |
 
 **Thứ tự làm:** (1) duyệt (2026-11-09); (2) S022-21: thêm các mã vào `ERROR_REASONS` + SC-ERR-2 (một PR, chỉ hằng số và check); (3) nối từng vùng ở PR của chủ tệp — phân quyền (PHASE-028), thư viện (PHASE-030), chính sách (PHASE-031), chứng từ / sổ cái / định khoản (PHASE-029 / 004) — mỗi chỗ ném thêm `{ reason }`, không đổi `code` / HTTP / câu chữ.
 

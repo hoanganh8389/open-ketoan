@@ -155,14 +155,21 @@ export async function taxRates(tx: Tx): Promise<Map<string, number>> {
   return new Map(rows.map((r) => [r.code, Number(r.rate)]));
 }
 
-/** Tồn theo mã ở một kho của chi nhánh (ĐVT nhỏ nhất). Khoá theo (chi nhánh, kho, mã) tới hết giao dịch — hai phiếu cùng lúc không cùng lọt. */
-export async function stockOf(tx: Tx, branch: string, warehouse: string, skus: readonly string[], lock = false): Promise<Map<string, number>> {
+// [2026-12-04 05:17 PM Võ Hoàng] NGHIEM-THU — NT-BH-093 T1: kho bán cộng dòng sổ kho không mã kho, như màn bán (đóng góp)
+/**
+ * Tồn theo mã ở một kho của chi nhánh (ĐVT nhỏ nhất). `withUnassigned` (kho đó là kho bán — `includesUnassigned`): cộng dòng sổ kho không mã
+ * kho (ghi trước khi chi nhánh có phân kho) như màn bán; kho khác chỉ đúng mã kho. Dùng chung ô tìm hàng và kiểm vượt tồn khi lưu.
+ * Khoá theo (chi nhánh, kho, mã) tới hết giao dịch — hai phiếu cùng lúc không cùng lọt. Dòng không mã kho chỉ thuộc kho bán nên khoá theo
+ * mã kho bán đã phủ (không có khoá thứ hai cho '').
+ */
+export async function stockOf(tx: Tx, branch: string, warehouse: string, withUnassigned: boolean, skus: readonly string[], lock = false): Promise<Map<string, number>> {
   const uniq = [...new Set(skus)].sort();
   if (!uniq.length) return new Map();
   if (lock) for (const s of uniq) await sql`SELECT pg_advisory_xact_lock(hashtext(${`xdc:${branch}:${warehouse}:${s}`}))`.execute(tx);
   const rows = (await sql<{ sku: string; q: string }>`
     SELECT sku, sum(qty)::text AS q FROM bizcity_read.stock_on_hand
-     WHERE branch_code = ${branch} AND warehouse_code = ${warehouse} AND sku IN (${sql.join(uniq)}) GROUP BY sku`.execute(tx)).rows;
+     WHERE branch_code = ${branch} AND ${withUnassigned ? sql`coalesce(warehouse_code, '') IN (${warehouse}, '')` : sql`warehouse_code = ${warehouse}`}
+       AND sku IN (${sql.join(uniq)}) GROUP BY sku`.execute(tx)).rows;
   return new Map(rows.map((r) => [r.sku, Number(r.q)]));
 }
 

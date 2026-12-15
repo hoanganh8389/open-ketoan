@@ -124,7 +124,7 @@ export function ConfigCenterPage() {
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-start' }}>
               <section className="card" style={{ marginTop: 0, flex: '3 1 520px', minWidth: 0, overflowX: 'auto' }}>
                 {rows.length === 0 ? <Empty text="Không có khoá nào khớp bộ lọc." /> : (
-                  <table className="grid">
+                  <table className="grid" /* vf-ngoai-le: danh sách chọn dòng bằng bàn phím (tabIndex, Enter / Space, aria-selected) — bảng chung chưa có chọn dòng bằng bàn phím, đổi sẽ mất trợ năng (đề xuất lên lõi kèm VFER-007) — [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */>
                     <thead><tr><th>Khoá</th><th>Giá trị đang áp</th><th>Loại</th><th>Căn cứ</th><th>Phiên bản</th><th>Đổi gần nhất</th></tr></thead>
                     <tbody>
                       {rows.map((i) => (

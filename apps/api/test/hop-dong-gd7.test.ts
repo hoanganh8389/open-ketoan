@@ -4,7 +4,7 @@
  * Chờ duyệt: hợp đồng / phụ lục / đăng ký đang chờ. Việc cần làm: kỳ thanh toán quá hạn, chờ duyệt.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, khaiKho } from './helpers.js';
 
 let t: TestCtx;
 let kt = '';
@@ -16,9 +16,11 @@ const nhap = (branchCode: string, qty: number) => ({ kind: 'receipt', docDate: '
 
 beforeAll(async () => {
   t = await setupTenant();
+  await khaiKho(t); // hàng hoá bắt buộc phân kho (09/12)
   await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: 'NCC GĐ7', kind: 'supplier' });
   await call(t, 'PUT', `/api/v1/catalog/products/${SKU}?new=true`, { name: 'Hàng A', unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }] });
   await call(t, 'POST', '/api/v1/branches', { code: 'CN-G7', name: 'CN G7' });
+  await khaiKho(t, 'CN-G7');
   await call(t, 'POST', '/api/v1/users', { email: 'nv-g7@ketoan.local', fullName: 'Nhân viên', role: 'accountant', password: 'KeToan@123' });
   kt = (await t.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: t.tenantCode, email: 'nv-g7@ketoan.local', password: 'KeToan@123' } })).json().data.token;
   expect((await call(t, 'PUT', '/api/v1/purchase/contracts', { code: 'HD-G7', isNew: true, contract: { partnerCode: NCC, status: 'active', startDate: '2026-01-01', endDate: '2026-12-31', value: 10_000_000 } })).status).toBe(200);

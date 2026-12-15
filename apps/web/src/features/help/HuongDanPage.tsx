@@ -15,6 +15,7 @@ import { Modal } from '@/components/ui';
 import { helpHtml, type HelpCard } from '@/components/HelpDrawer';
 import { listGuides, getGuide } from '@/help/guides';
 import './huong-dan.css';
+import { BangNho } from '@/components/khung';
 
 export function HuongDanPage() {
   const qc = useQueryClient();
@@ -106,7 +107,7 @@ export function HuongDanPage() {
       </div>
       {pkg && (
         <Modal wide title={`Nhập thẻ hướng dẫn — ${pkg.name}`} onClose={() => setPkg(null)} footer={<>
-          <button className="btn btn-primary" disabled={busy || (!pkg.preview.counts.new && !pkg.preview.counts.update && !pkg.preview.counts.placesChanged)} onClick={() => void doImport()}>{busy ? 'Đang nhập…' : 'Nhập (ghi đè)'}</button>
+          <button className="btn btn-primary" disabled={busy || (!pkg.preview.counts.new && !pkg.preview.counts.update && !pkg.preview.counts.placesChanged)} title={!busy && !pkg.preview.counts.new && !pkg.preview.counts.update && !pkg.preview.counts.placesChanged ? 'Gói không có mục mới, mục sửa hay chỗ đặt đổi so với bản đang có — không có gì để nhập' : undefined} onClick={() => void doImport()}>{busy ? 'Đang nhập…' : 'Nhập (ghi đè)'}</button>
           <button className="btn" onClick={() => setPkg(null)}>Thoát</button>
         </>}>
           <div className="full">
@@ -118,19 +119,17 @@ export function HuongDanPage() {
             <div className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>Thẻ khớp theo mã nguồn → nơi đang gắn → tiêu đề. Thẻ khớp bị ghi đè tiêu đề và nội dung; thẻ ở máy chủ này mà không có trong tệp giữ nguyên.</div>
           </div>
           <div className="full" style={{ maxHeight: '60vh', overflow: 'auto' }}>
-            <table className="grid full">
-              <thead><tr><th>Thẻ trong tệp</th><th style={{ width: 120 }}>Làm gì</th><th>Ở máy chủ này</th><th>Nơi gắn (màn / hộp thoại)</th></tr></thead>
-              <tbody>{[...pkg.preview.rows].sort((x, y) => rank(x) - rank(y)).map((x, i) => (
-                <tr key={i}>
-                  <td>{x.title || <span className="muted">(không tiêu đề)</span>}</td>
-                  <td>{x.action === 'new' ? <span className="badge badge-ok">Thêm mới</span> : x.action === 'update' ? <span className="badge badge-warn" title={[x.titleChanged && 'đổi tiêu đề', x.bodyChanged && 'đổi nội dung'].filter(Boolean).join(', ')}>Ghi đè</span> : <span className="badge badge-gray">Không đổi</span>}</td>
-                  <td>{x.targetTitle ?? <span className="muted">—</span>}{x.action === 'update' && <small className="muted"> · {[x.titleChanged && 'đổi tiêu đề', x.bodyChanged && 'đổi nội dung'].filter(Boolean).join(', ')}</small>}</td>
-                  <td>{x.places.length ? x.places.map((p) => (
+            <>
+            {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={[...pkg.preview.rows].sort((x, y) => rank(x) - rank(y))} rowKey={(x, i) => String(i)} columns={[
+              { key: 'title', header: 'Thẻ trong tệp', render: (x) => x.title || <span className="muted">(không tiêu đề)</span> },
+              { key: 'action', header: 'Làm gì', width: 120, render: (x) => x.action === 'new' ? <span className="badge badge-ok">Thêm mới</span> : x.action === 'update' ? <span className="badge badge-warn" title={[x.titleChanged && 'đổi tiêu đề', x.bodyChanged && 'đổi nội dung'].filter(Boolean).join(', ')}>Ghi đè</span> : <span className="badge badge-gray">Không đổi</span> },
+              { key: 'targetTitle', header: 'Ở máy chủ này', render: (x) => <>{x.targetTitle ?? <span className="muted">—</span>}{x.action === 'update' && <small className="muted"> · {[x.titleChanged && 'đổi tiêu đề', x.bodyChanged && 'đổi nội dung'].filter(Boolean).join(', ')}</small>}</> },
+              { key: 'places', header: 'Nơi gắn (màn / hộp thoại)', render: (x) => x.places.length ? x.places.map((p) => (
                     <div key={p.key} title={p.key}>{p.label || p.key}{p.change ? <small className="text-warn"> · {p.before ? `đang gắn "${p.before}" → đổi` : 'gắn mới'}</small> : <small className="muted"> · giữ nguyên</small>}</div>
-                  )) : <span className="muted">chưa gắn</span>}</td>
-                </tr>
-              ))}</tbody>
-            </table>
+                  )) : <span className="muted">chưa gắn</span> },
+            ]} />
+            </>
           </div>
         </Modal>
       )}
@@ -209,15 +208,16 @@ function ThanhCongCu({ ed, onChange }: { ed: React.RefObject<HTMLDivElement>; on
     const rc = window.prompt('Số dòng × số cột (vd 3x3)', '3x3'); if (!rc) return;
     const [r, c] = rc.toLowerCase().split(/[x×*]/).map((n) => Math.max(1, Math.min(30, Number(n) || 0)));
     const row = (tag: string) => `<tr>${Array.from({ length: c! }, () => `<${tag}>&nbsp;</${tag}>`).join('')}</tr>`;
+// vf-ngoai-le: chuỗi HTML chèn vào trình soạn hướng dẫn, không phải bảng JSX (đóng góp)
     cmd('insertHTML', `<table class="hd-table"><thead>${row('th')}</thead><tbody>${Array.from({ length: Math.max(0, r! - 1) }, () => row('td')).join('')}</tbody></table><p></p>`);
   };
   return (
     <div className="hd-tools">
       <select className="select input" defaultValue="" onChange={(e) => { ed.current?.focus(); cmd('formatBlock', e.target.value); e.target.value = ''; onChange(); }} title="Kiểu đoạn">
-        <option value="" disabled>Kiểu đoạn</option><option value="p">Đoạn thường</option><option value="h2">Tiêu đề lớn</option><option value="h3">Tiêu đề nhỏ</option><option value="blockquote">Khung ghi chú</option>
+        <option value="" disabled title="Nhãn của danh sách — chọn một kiểu đoạn bên dưới">Kiểu đoạn</option><option value="p">Đoạn thường</option><option value="h2">Tiêu đề lớn</option><option value="h3">Tiêu đề nhỏ</option><option value="blockquote">Khung ghi chú</option>
       </select>
       <select className="select input" defaultValue="" onChange={(e) => { ed.current?.focus(); cmd('fontSize', e.target.value); e.target.value = ''; onChange(); }} title="Cỡ chữ">
-        <option value="" disabled>Cỡ chữ</option><option value="2">Nhỏ</option><option value="3">Vừa</option><option value="4">Lớn</option><option value="5">Rất lớn</option><option value="6">Cực lớn</option>
+        <option value="" disabled title="Nhãn của danh sách — chọn một cỡ chữ bên dưới">Cỡ chữ</option><option value="2">Nhỏ</option><option value="3">Vừa</option><option value="4">Lớn</option><option value="5">Rất lớn</option><option value="6">Cực lớn</option>
       </select>
       <button className="btn btn-sm" onMouseDown={run(() => cmd('bold'))} title="Đậm (Ctrl+B)"><b>Đ</b></button>
       <button className="btn btn-sm" onMouseDown={run(() => cmd('italic'))} title="Nghiêng (Ctrl+I)"><i>N</i></button>
@@ -238,3 +238,4 @@ function ThanhCongCu({ ed, onChange }: { ed: React.RefObject<HTMLDivElement>; on
     </div>
   );
 }
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] UI-1-TIEN-ICH — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

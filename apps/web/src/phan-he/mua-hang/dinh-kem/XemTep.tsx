@@ -76,6 +76,7 @@ function SheetView({ sh }: { sh: XSheet }) {
   const grid = '1px solid #e3e8ef';
   return (
     <div style={{ overflow: 'auto', maxHeight: '70vh', border: '1px solid var(--line)', background: '#fff' }}>
+      {/* vf-ngoai-le: xem tệp Excel đúng như bản gốc (gộp ô, độ rộng cột, chiều cao dòng của tệp) — [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
       <table style={{ borderCollapse: 'collapse', tableLayout: 'fixed', width: 42 + sh.colWidths.reduce((t, w) => t + w, 0), fontFamily: 'Calibri, Arial, sans-serif', fontSize: 14.7, color: '#000' }}>
         <colgroup><col style={{ width: 42 }} />{sh.colWidths.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
         <thead><tr><th style={{ ...head, left: 0, zIndex: 3 }} />{sh.colWidths.map((_, i) => <th key={i} style={head}>{colName(i)}</th>)}</tr></thead>

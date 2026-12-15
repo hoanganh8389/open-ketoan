@@ -41,9 +41,11 @@ afterAll(async () => {
 });
 
 describe('NT-BH-062 — danh mục đổi ở kế toán về website ngay', () => {
-  it('§1 manifest app tgs-wp nhận sự kiện danh mục đổi (bản 0.2.0)', () => {
+  // [2026-12-07 06:31 PM Johnny Chu - Chu Hoàng Anh] CAT-RC1 — không ghi cứng số bản: NT-BH-094 (#999) nâng manifest lên 0.2.1 làm ca này đỏ
+  it('§1 manifest app tgs-wp nhận sự kiện danh mục đổi (từ bản 0.2.0)', () => {
     const m = JSON.parse(readFileSync(fileURLToPath(new URL('../src/ung-dung/tgs-wp/bizcity.module.json', import.meta.url)), 'utf8'));
-    expect(m.version).toBe('0.2.0');
+    const [maj = 0, min = 0] = String(m.version).split('.').map(Number);
+    expect(maj > 0 || min >= 2).toBe(true);
     expect(m.events.subscribes).toEqual(expect.arrayContaining([{ type: TYPE, version: 1 }]));
   });
 

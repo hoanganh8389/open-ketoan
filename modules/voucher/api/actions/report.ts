@@ -17,7 +17,7 @@ export default defineAction({
     from: day.optional(), to: day.optional(), issuer: z.enum(['tgs', 'brand']).optional(), campaignId: z.string().trim().max(64).optional(),
     branches: z.string().trim().max(4000).optional(),
   }),
-  output: z.object({ campaigns: z.array(z.record(z.unknown())), byBranch: z.array(z.record(z.unknown())) }),
+  output: z.object({ campaigns: z.array(z.record(z.string(), z.unknown())), byBranch: z.array(z.record(z.string(), z.unknown())) }),
   expose: { http: { method: 'GET', path: '/report' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module((tx) => report(tx, {
     ...(i.from ? { from: i.from } : {}), ...(i.to ? { to: i.to } : {}), ...(i.issuer ? { issuer: i.issuer } : {}), ...(i.campaignId ? { campaignId: i.campaignId } : {}),

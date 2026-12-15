@@ -57,8 +57,8 @@ export function TenantPage() {
         <ErrorBox error={q.error ? errorText(q.error) : save.error ? errorText(save.error) : null} />
         {!v ? <Loading /> : (
           <div className="form-grid">
-            <Field label="Mã đơn vị" hint="Dùng khi đăng nhập; không đổi được"><input className="input mono" value={v.code} disabled /></Field>
-            <Field label="Tên đơn vị" full><input className="input" value={v.name} disabled={!editable} onChange={(e) => set({ name: e.target.value })} /></Field>
+            <Field label="Mã đơn vị" hint="Dùng khi đăng nhập; không đổi được"><input className="input mono" value={v.code} disabled title="Mã đơn vị dùng khi đăng nhập, không đổi được" /></Field>
+            <Field label="Tên đơn vị" full><input className="input" value={v.name} disabled={!editable} title={editable ? undefined : 'Cần quyền Cấu hình hệ thống (settings:write) để sửa — nhờ chủ đơn vị cấp quyền'} onChange={(e) => set({ name: e.target.value })} /></Field>
             <TaxCodeField label="Mã số thuế" full={false} value={v.taxCode} disabled={!editable} showExisting={false}
               onChange={(taxCode) => set({ taxCode: taxCode.trim() })} autoWhenEmpty={!v.address.trim()}
               onFill={(f, overwrite) => set({
@@ -66,8 +66,8 @@ export function TenantPage() {
                 ...(f.name && (overwrite || !v.name.trim()) ? { name: f.name } : {}),
                 ...(f.address && (overwrite || !v.address.trim()) ? { address: f.address } : {}),
               })} />
-            <Field label="Điện thoại"><input className="input" value={v.phone} disabled={!editable} onChange={(e) => set({ phone: e.target.value })} /></Field>
-            <Field label="Địa chỉ" full><input className="input" value={v.address} disabled={!editable} onChange={(e) => set({ address: e.target.value })} /></Field>
+            <Field label="Điện thoại"><input className="input" value={v.phone} disabled={!editable} title={editable ? undefined : 'Cần quyền Cấu hình hệ thống (settings:write) để sửa — nhờ chủ đơn vị cấp quyền'} onChange={(e) => set({ phone: e.target.value })} /></Field>
+            <Field label="Địa chỉ" full><input className="input" value={v.address} disabled={!editable} title={editable ? undefined : 'Cần quyền Cấu hình hệ thống (settings:write) để sửa — nhờ chủ đơn vị cấp quyền'} onChange={(e) => set({ address: e.target.value })} /></Field>
             <Field label="Logo" full hint="Ảnh PNG, JPEG hoặc WebP; nên dùng ảnh nền trong suốt. Hiện ở đầu trang và trên phiếu in">
               <div className="row" style={{ gap: 14, alignItems: 'center' }}>
                 <div style={{ width: 160, height: 64, border: '1px dashed var(--line)', borderRadius: 6, display: 'grid', placeItems: 'center', background: '#fff' }}>
@@ -88,7 +88,7 @@ export function TenantPage() {
             </Field>
             {editable && (
               <div className="full row" style={{ gap: 10 }}>
-                <button className="btn btn-primary" disabled={save.isPending || !v.name.trim()} onClick={() => save.mutate()}>Ghi</button>
+                <button className="btn btn-primary" disabled={save.isPending || !v.name.trim()} title={v.name.trim() ? undefined : 'Nhập Tên đơn vị để ghi'} onClick={() => save.mutate()}>Ghi</button>
                 {saved && <span className="muted">Đã ghi.</span>}
               </div>
             )}
@@ -98,3 +98,4 @@ export function TenantPage() {
     </>
   );
 }
+// [2026-12-11 11:19 PM Johnny Chu - Chu Hoàng Anh] UI-1-HE-THONG — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

@@ -61,7 +61,7 @@ const attrValue = z.union([z.string(), z.number(), z.boolean()]);
 const spanSchema = z.object({
   spanId: z.string(), parentId: z.string().nullable(), name: z.string(), kind: z.string(),
   startMs: z.number(), durationMs: z.number(), outcome: z.enum(['ok', 'rejected', 'error']),
-  attributes: z.record(attrValue), events: z.array(z.object({ name: z.string(), exceptionType: z.string().optional() })),
+  attributes: z.record(z.string(), attrValue), events: z.array(z.object({ name: z.string(), exceptionType: z.string().optional() })),
 });
 const summarySchema = z.object({
   outcome: z.enum(['ok', 'rejected', 'error']), route: z.string().nullable(), status: z.number().nullable(), errorCode: z.string().nullable(),
@@ -251,7 +251,7 @@ const logsAction = defineAction({
   },
 });
 
-const hitSchema = z.object({ traceId: z.string(), rootName: z.string(), startedAt: z.string(), durationMs: z.number(), attributes: z.record(attrValue) });
+const hitSchema = z.object({ traceId: z.string(), rootName: z.string(), startedAt: z.string(), durationMs: z.number(), attributes: z.record(z.string(), attrValue) });
 
 const tracesAction = defineAction({
   id: 'core.devtools.traces', title: 'Bàn điều tra: tìm trace của đơn vị', tags: ['Bàn điều tra'],

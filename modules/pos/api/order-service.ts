@@ -3,8 +3,8 @@
  * cả handler trong một giao dịch, nên kiểm + cấp mã + nộp chứng từ sale + lưu đơn cùng thành công hoặc cùng huỷ.
  */
 import { Errors, sql, type ActionContext } from '@bizcity/module-sdk';
-import { computeOrder, couponCodes, lineWarehouse, saleDocKey, toOrderSnapshot, toSaleDocument, type LineWarehouses, type OrderProblem } from './domain/order.js';
-import type { OrderDraft } from './domain/schema.js';
+import { computeOrder, couponCodes, lenHoaDon, lineWarehouse, nhanVienLap, saleDocKey, toOrderSnapshot, toSaleDocument, type LineWarehouses, type OrderProblem } from './domain/order.js';
+import { customerInvoiceInfoOf, type OrderDraft } from './domain/schema.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027: số bill theo dạng của cửa hàng (shop / HD) (đóng góp)
 import { issueCodes, wasIssued } from './codes.js';
 import { schemeOf } from './domain/codes.js';
@@ -13,7 +13,7 @@ import { changedMessage, checkPrices, noPriceMessage, type PriceIssue } from './
 import { giftWarehouses, posSettings } from './settings.js';
 import { openShiftOf } from './shifts.js';
 import { serviceSkus, stockAtWarehouse, stockOf, warehousesFor } from './catalog.js';
-import { stockNeeds, stockShortages, stockShortMessage, type StockShort } from './domain/stock.js';
+import { stockShortMessage, typedShortages, type StockShort } from './domain/stock.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: hạn mức lượt khuyến mại theo cửa hàng (đóng góp)
 import { usesOf } from './domain/promo.js';
 import { checkCustomerQuota, checkQuota, quotaMessage, recordUses } from './promo.js';
@@ -33,6 +33,26 @@ import { deliverySettings, recordDelivery } from './delivery.js';
 // [2026-12-01 12:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-077: đơn mất mạng gửi bù — không từ chối vì lệch giá / khuyến mại; ghi theo tiền đã thu + chờ duyệt (đóng góp)
 import { alignToCollected, flaggedReasons, missingRefs, receiptOf, type OfflineReason } from './domain/offline-review.js';
 import { offlineCustomer, recheckPromo, recordReview } from './offline-review.js';
+// [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087: quà tay / giảm tay theo danh sách nhân viên (BH18 thẻ Kiểm soát), bắt lý do (đóng góp)
+import { manualLines, missingReasonMessage, missingReasons, noRightMessage, noRightOffline } from './domain/manual-promo.js';
+import { hasManualRight } from './manual-promo.js';
+// [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: hạn mức số lượng quà / hàng được giảm — hết thì không nhận (POS_PROMO_QUOTA), mất mạng nhận + đánh dấu (đóng góp)
+import { limitMessage, promoQtyIssues, qtyUsesOf } from './domain/promo-limits.js';
+import { checkLimits } from './promo-limits.js';
+// [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092 (E6): cảnh báo khuyến mại theo đơn sinh lúc máy chủ nhận đơn — cùng hàm hậu kiểm của thẻ Kiểm soát (đóng góp)
+import { giftEntitlementsOf, type CtlLine } from './domain/promo-control.js';
+import type { AlertCandidate } from './domain/promo-alerts.js';
+import { receiveAlerts, recordAlerts } from './promo-alerts.js';
+// [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100 (D1, D3): tặng thừa → đơn có mạng không nhận; đơn mất mạng nhận + cảnh báo; dòng giá 0 không có chương trình → cảnh báo (đóng góp)
+import { giftOverMessage, retagZ } from './domain/gift-check.js';
+import { checkGifts, type GiftCheck } from './gift-check.js';
+import { checkLinesOfDraft, giftCheckAlerts } from './domain/gift-check-pos.js';
+import { vnClock } from './domain/offline-review.js';
+import { LEDGER } from '@ketoan/ledger-port';
+import { submitShipCollect } from './ship-collect.js';
+import { draftBuyer, insertHold } from './einvoice-holds.js';
+import { isPlaceholderBuyerName } from './domain/invoice-buyer.js';
+import { checkOnlineOpen, closeOnline } from './online-orders.js';
 
 export const EINVOICE_NONE = { required: false, lines: [] as unknown[], warnings: [] as string[] };
 
@@ -170,22 +190,22 @@ async function quoteVouchers(ctx: ActionContext, tx: Parameters<Parameters<Actio
  * theo chi nhánh × mã (gồm mọi kho của mã — chặt hơn, cùng khoá phiếu bán BH10 lấy).
  */
 export async function checkStock(tx: Parameters<Parameters<ActionContext['data']['module']>[0]>[0], branchCode: string,
-  lines0: readonly { sku: string; qty: number; warehouse?: string }[], day: string = todayVn()): Promise<StockShort[]> {
+  lines0: readonly { sku: string; qty: number; warehouse?: string; z?: boolean }[], day: string = todayVn()): Promise<StockShort[]> {
   // [2026-11-21 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-035 §3.3: dòng mặt hàng dịch vụ không ghi thẻ kho → không khoá, không kiểm tồn (đóng góp)
   const svc = await serviceSkus(tx, lines0.map((l) => l.sku), day);
   const lines = lines0.filter((l) => !svc.has(l.sku));
   const skus = [...new Set(lines.map((l) => l.sku))].sort();
   for (const sku of skus) await lockKey(tx, `pos:stock:${branchCode}:${sku}`);
+  // [2026-12-13 Võ Hoàng] NGHIEM-THU — NT-BH-122: mỗi kho kiểm tồn tổng (mọi dòng) và tồn có hoá đơn (dòng không bill Z) (đóng góp)
+  const typed = (rows: readonly { sku: string; total: number; z: number; available: number }[]) =>
+    new Map(rows.map((x) => [x.sku, { total: x.total, z: x.z, invoiced: x.available }] as const));
   const sale = lines.filter((l) => !l.warehouse);
-  const need = stockNeeds(sale);
-  const have = new Map((await stockOf(tx, branchCode, [...need.keys()])).map((x) => [x.sku, x.available]));
-  const out = stockShortages(need, have);
-  const byWh = new Map<string, { sku: string; qty: number }[]>();
+  const out = typedShortages(sale, typed(await stockOf(tx, branchCode, [...new Set(sale.map((l) => l.sku))])));
+  const byWh = new Map<string, { sku: string; qty: number; z?: boolean }[]>();
   for (const l of lines) if (l.warehouse) byWh.set(l.warehouse, [...(byWh.get(l.warehouse) ?? []), l]);
   for (const [wh, ls] of [...byWh].sort(([a], [b]) => a.localeCompare(b))) {
-    const n = stockNeeds(ls);
-    const h = new Map((await stockAtWarehouse(tx, branchCode, wh, [...n.keys()])).map((x) => [x.sku, x.available]));
-    out.push(...stockShortages(n, h).map((x) => ({ ...x, warehouse: wh, gift: true })));
+    const h = typed(await stockAtWarehouse(tx, branchCode, wh, [...new Set(ls.map((l) => l.sku))]));
+    out.push(...typedShortages(ls, h).map((x) => ({ ...x, warehouse: wh, gift: true })));
   }
   return out;
 }
@@ -193,7 +213,7 @@ export async function checkStock(tx: Parameters<Parameters<ActionContext['data']
 export type CreatedOrder = { order: Record<string, unknown>; nextReservedCodes: string[]; einvoiceReview: typeof EINVOICE_NONE; replayed: boolean };
 
 export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: { exchange?: { credit: number; returnDocKey: string } } = {}): Promise<CreatedOrder> {
-  const { requireOpenShift } = await posSettings(ctx);
+  const { requireOpenShift, featureManualPromoAll, featureSellOnCredit, featureOnlineOrders, featureShipCollect, featureInvoiceHold, billZMode, featureGiftZ } = await posSettings(ctx);
   // Cài đặt đọc ngoài giao dịch của module: kho quà theo cửa hàng (NT-BH-028).
   const giftMap = await giftWarehouses(ctx);
   // [2026-11-30 11:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: mã phí ship (BH17), chỉ đơn giao đọc; chốt 30/11 câu 3: hỏi voucher / điểm và trừ voucher bỏ dòng phí ship (đóng góp)
@@ -214,15 +234,28 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     }
     // NT-BH-031: mã kênh (máy bán cũ gửi tên) phải có trong danh mục và đang dùng; không gửi → kênh mặc định (Gần shop).
     const saleSource = await resolveSaleSource(tx, ctx.tenant.id, draft.saleSource, Boolean(draft.offlineCreatedAt));
+    // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-109: đơn ra từ đơn online chờ — đơn chờ còn chờ, đúng cửa hàng (đóng góp)
+    if (draft.onlineOrderId) {
+      if (!featureOnlineOrders) throw Errors.forbidden('Tính năng Đơn online đang tắt (BH17 Cài đặt bán hàng) — bỏ liên kết đơn online rồi bán như đơn thường (POS_ONLINE_OFF)');
+      await checkOnlineOpen(tx, draft.onlineOrderId, branch.code);
+    }
     const catalog = await catalogFor(tx, draft.lines.map((l) => l.sku));
     // [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-022 (đóng góp): bán đúng bảng giá cửa hàng, không giảm tay, chưa có giá thì không bán.
     // Đơn bán dự phòng lúc mất mạng gửi bù mà giá đã đổi / chưa có giá: hàng đã giao, tiền đã thu → nhận, đánh dấu cho kế toán xem.
     // NT-BH-073: đơn giao — phí ship > 0 phải có mã dịch vụ + dòng phí ship đúng phí; dòng phí ship không xét bảng giá; đổi hàng không kèm giao.
-    const dp = deliveryProblem(draft, ship?.feeSku ?? '', { exchange: Boolean(opts.exchange) });
+    const dp = deliveryProblem(draft, ship?.feeSku ?? '', { exchange: Boolean(opts.exchange), exchangeDelivery: featureSellOnCredit });
     if (dp) raise(dp);
     const pc = checkPrices(priceCheckedLines(draft, ship?.feeSku ?? ''), catalog, await pricesFor(tx, branch.code, draft.lines.map((l) => l.sku)));
-    if (pc.manual.length) {
-      throw Errors.validation(`Thu ngân không giảm tay (chỉ giảm theo chương trình khuyến mại): ${pc.manual.map((m) => m.sku).join(', ')}`, { reason: 'POS_MANUAL_DISCOUNT', items: pc.manual });
+    // [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C1 / C3 / C5 / C6 / C10: giảm tay / quà tay chỉ người có tên trong danh sách (BH18 thẻ Kiểm soát);
+    // mỗi dòng bắt lý do, hạ quà chương trình bắt lý do. Đơn mất mạng gửi bù: nhận theo quyền đã nhớ — không còn tên thì chờ duyệt BH13 (đóng góp)
+    const manual = manualLines(draft.lines);
+    const manualRight = manual.length ? await hasManualRight(tx, ctx.actor.id, featureManualPromoAll) : true;
+    if (manual.length && !manualRight && !draft.offlineCreatedAt) {
+      throw Errors.validation(noRightMessage(manual), { reason: 'POS_MANUAL_DISCOUNT', items: manual.map((m) => (m.kind === 'gift' ? { lineId: m.lineId, sku: m.sku, gift: true } : { lineId: m.lineId, sku: m.sku })) });
+    }
+    if (!draft.offlineCreatedAt) {
+      const miss = missingReasons(draft);
+      if (miss.length) throw Errors.validation(missingReasonMessage(miss), { field: miss[0]!.field, items: miss });
     }
     const priceOffline: PriceIssue[] = draft.offlineCreatedAt ? [...pc.noPrice, ...pc.changed] : [];
     if (!draft.offlineCreatedAt && pc.noPrice.length) throw Errors.validation(noPriceMessage(pc.noPrice, branch.code), { reason: 'POS_NO_PRICE', items: pc.noPrice });
@@ -232,7 +265,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     const offline = Boolean(draft.offlineCreatedAt);
     let work = offline ? await offlineCustomer(tx, draft) : draft;
     const partner = 'partnerId' in work.customer ? await partnerByCode(tx, work.customer.partnerId) : null;
-    const base = { catalog, paymentMethods, partner, ...(opts.exchange ? { exchange: opts.exchange } : {}), ...(offline ? { offline: true } : {}) };
+    const base = { catalog, paymentMethods, partner, ...(opts.exchange ? { exchange: opts.exchange } : {}), ...(offline ? { offline: true } : {}), allowShipCollect: featureShipCollect, allowDebt: featureSellOnCredit, billZMode };
     let lenient = computeOrder({ ...base, draft: work, loyalty: { lenient: true } });
     // NT-BH-077: tiền máy bán đã thu khác tổng tính từ dòng → ghi sổ theo tiền đã thu (chia phần chênh vào dòng), lý do TOTAL_MISMATCH.
     const offlineReasons: OfflineReason[] = [];
@@ -244,7 +277,8 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     }
     const loyalty = await quoteLoyalty(ctx, work, branch.code, withoutShip(lenient, work, ship?.feeSku ?? ''));
     const vq = await quoteVouchers(ctx, tx, work, branch.code, withoutShip(lenient, work, ship?.feeSku ?? ''));
-    const computed = computeOrder({ ...base, draft: work, ...(loyalty ? { loyalty: { ...loyalty.input, skipLines: shipLineIds(work, ship?.feeSku ?? '') } } : {}), vouchers: vouchersWithoutShip(vq.vouchers, work, ship?.feeSku ?? '') });
+    const full = () => computeOrder({ ...base, draft: work, ...(loyalty ? { loyalty: { ...loyalty.input, skipLines: shipLineIds(work, ship?.feeSku ?? '') } } : {}), vouchers: vouchersWithoutShip(vq.vouchers, work, ship?.feeSku ?? '') });
+    let computed = full();
     if ('problem' in computed) raise(computed.problem);
 
     // [2026-11-16 06:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-021 chặn bán quá tồn (đóng góp)
@@ -260,6 +294,8 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     const warehouses: LineWarehouses | undefined = whs.gift ? { sale: whs.sale, gift: whs.gift } : undefined;
     const stockShort = await checkStock(tx, branch.code, computed.lines.map((l) => ({
       sku: l.item.sku, qty: l.draft.unitQty * l.unitRatio, ...(warehouses && l.draft.isGift ? { warehouse: lineWarehouse(l.draft, warehouses) } : {}),
+      // [2026-12-14 11:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: mặt hàng Không khai thuế → dòng bán đi bill Z (không lên hoá đơn điện tử / tờ khai), vẫn doanh thu, giá vốn, tồn (đóng góp)
+      ...(l.draft.zBill || !lenHoaDon(l.item) ? { z: true } : {}),
     })));
     if (stockShort.length && !draft.offlineCreatedAt) {
       const giftOnly = stockShort.every((x) => x.gift);
@@ -279,11 +315,47 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
       throw Errors.validation(`Khách ${customerShort[0]!.customer} đã dùng hết lượt khuyến mại: ${customerShort.map((s) => `${s.key} (đã dùng ${s.used}/${s.quota})`).join('; ')} — bỏ khuyến mại đó khỏi đơn rồi thanh toán lại`,
         { reason: 'POS_PROMO_QUOTA', items: customerShort });
     }
+    // [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088 (D5, D6, D8): hạn mức số lượng quà / hàng được giảm (tổng + cửa hàng) — khoá chương trình rồi đếm số đã dùng (đơn máy bán +
+    // phiếu bán BH10 chưa trả). Đơn vượt phần còn lại → không nhận, mã hạn mức sẵn có POS_PROMO_QUOTA (máy bán tặng / giảm tới phần còn lại);
+    // đơn mất mạng gửi bù → nhận, đếm vào đã dùng, đánh dấu "vượt khi mất mạng". `promoQty` (máy bán chỉ giảm một phần dòng) ≤ SL dòng (đóng góp)
+    const qtyLines = computed.lines.map((l) => ({
+      lineId: l.draft.lineId, sku: l.draft.sku, policyRef: l.draft.policyRef, isGift: l.draft.isGift, unitQty: l.draft.unitQty, unitRatio: l.unitRatio,
+      promoDiscount: l.draft.promoDiscount, promoQty: l.draft.promoQty,
+    }));
+    const qtyBad = promoQtyIssues(qtyLines);
+    if (qtyBad.length && !draft.offlineCreatedAt) {
+      throw Errors.validation(`Số lượng được giảm theo chương trình lớn hơn số lượng dòng: ${qtyBad.map((x) => `${x.sku} (${x.promoQty} > ${x.baseQty})`).join('; ')} — tính lại khuyến mại rồi gửi lại`,
+        { field: 'promoQty', items: qtyBad });
+    }
+    const limitShort = await checkLimits(tx, branch.code, qtyUsesOf(qtyLines), draft.id);
+    if (limitShort.length && !draft.offlineCreatedAt) {
+      const first = limitShort[0]!;
+      throw Errors.validation(limitMessage(limitShort, branch.code), { reason: 'POS_PROMO_QUOTA', policyKey: first.policyKey, kind: first.kind, remaining: first.remaining, items: limitShort });
+    }
     // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C3): dòng mang chương trình có điều kiện kênh (BH18 "Kênh bán") phải khớp kênh của đơn — máy bán tính theo kênh đang chọn,
     // đổi kênh sau khi tính thì không nhận; đơn mất mạng gửi bù → nhận, đánh dấu cho kế toán xem (như hạn mức lượt) (đóng góp)
     const channelShort = await promoChannelIssues(ctx, tx, draft.businessDate, promoKeys, saleSource.code);
     if (channelShort.length && !draft.offlineCreatedAt) {
       throw Errors.validation(promoChannelMessage(channelShort), { field: 'saleChannel', items: channelShort });
+    }
+    // NT-BH-100 (D1): máy chủ tự tính lại quà theo đúng bản chương trình trên đơn (Core), lựa chọn "khách chọn N" = mã quà trên đơn. Quà vượt →
+    // đơn có mạng không nhận (lỗi kiểm dữ liệu `field: giftQty` — ERROR_REASONS ở lõi, không thêm mã); đơn mất mạng gửi bù → nhận như cũ, cảnh báo.
+    const giftCheck: GiftCheck = await checkGifts(ctx, {
+      docDate: draft.businessDate, branchCode: branch.code, channel: saleSource.code, lines: checkLinesOfDraft(work.lines, catalog),
+      versions: new Map((work.policyRefs ?? []).map((r) => [r.key, r.version])),
+      at: vnClock(draft.offlineCreatedAt ?? new Date().toISOString()), coupons: couponCodes(work),
+    });
+    if (giftCheck.giftOver?.length && !draft.offlineCreatedAt) {
+      throw Errors.validation(giftOverMessage(giftCheck.giftOver), { field: 'giftQty', items: giftCheck.giftOver });
+    }
+    // [2026-12-12 Võ Hoàng] NGHIEM-THU — NT-BH-121: quà Z theo chương trình (BH17 "Tách quà Z theo chương trình" bật) — máy chủ tự gắn zBill cho quà
+    // Core đánh dấu Z (máy bán cũ / thiếu cờ vẫn tách đúng). Chỉ đổi phân bill Z (tiền, tồn không đổi) → tính lại đơn (đóng góp)
+    const z = retagZ(work.lines, giftCheck.zGifts, featureGiftZ);
+    if (z.changed) {
+      work = { ...work, lines: z.lines };
+      const again = full();
+      if ('problem' in again) raise(again.problem);
+      computed = again;
     }
 
     // Mã phiếu: dùng số máy đã được cấp trước (đúng khuôn, đã cấp, chưa dùng); không thì cấp số mới. Khoá theo số để hai máy
@@ -303,20 +375,24 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     if (offline) {
       const refs = missingRefs(draft);
       if (refs) offlineReasons.push(refs);
+      if (manual.length && !manualRight) offlineReasons.push(noRightOffline(manual, ctx.actor.name));
       offlineReasons.push(...await recheckPromo(ctx, draft, branch.code, saleSource.code));
-      offlineReasons.push(...flaggedReasons({ price: priceOffline, quota: [...quotaShort, ...customerShort], channel: channelShort, stock: stockShort }));
+      offlineReasons.push(...flaggedReasons({ price: priceOffline, quota: [...quotaShort, ...customerShort], channel: channelShort, stock: stockShort, limits: limitShort }));
     }
-    return { kind: 'new', computed, work, branch, code, loyalty, stockShort, priceOffline, quotaShort, issuedVouchers: vq.issue, warehouses, saleSource, channelShort, offlineReasons } as const;
+    return { kind: 'new', computed, work, branch, code, loyalty, stockShort, priceOffline, quotaShort, limitShort, issuedVouchers: vq.issue, warehouses, saleSource, channelShort, offlineReasons, giftCheck } as const;
   });
   if (prepared.kind === 'replay') return { order: prepared.snapshot, nextReservedCodes: [], einvoiceReview: EINVOICE_NONE, replayed: true };
 
-  const { computed, work, branch, code, loyalty, stockShort, priceOffline, quotaShort, issuedVouchers, warehouses, saleSource, channelShort, offlineReasons } = prepared;
-  const doc = toSaleDocument(computed, { draft: work, branchCode: branch.code, code, ...(warehouses ? { warehouses } : {}) });
-  const submitted = await ctx.ledger.submit(doc);
+  const { computed, work, branch, code, loyalty, stockShort, priceOffline, quotaShort, limitShort, issuedVouchers, warehouses, saleSource, channelShort, offlineReasons, giftCheck } = prepared;
+  const employee = nhanVienLap(ctx.actor); // NT-BH-105
+  const doc = toSaleDocument(computed, { draft: work, branchCode: branch.code, code, ...(warehouses ? { warehouses } : {}), ...(employee ? { employee } : {}) });
+  const submitted = await ctx.port(LEDGER).submit(doc);
   const order = toOrderSnapshot(computed, { draft: work, code, branch, createdAt: new Date().toISOString(), ...(loyalty?.snapshot ? { loyalty: loyalty.snapshot } : {}), ...(loyalty?.input.voucher ? { usedVouchers: [loyalty.input.voucher.code] } : {}), issuedVouchers, ...(warehouses ? { warehouses } : {}), saleSource });
   if (stockShort.length) Object.assign(order, { stockShortOffline: stockShort });
   if (priceOffline.length) Object.assign(order, { priceChangedOffline: priceOffline });
   if (quotaShort.length) Object.assign(order, { promoQuotaOffline: quotaShort });
+  // NT-BH-088 (D8): đơn mất mạng gửi bù vượt hạn mức số lượng — nhận, đánh dấu.
+  if (limitShort.length) Object.assign(order, { promoLimitOffline: limitShort });
   // NT-BH-067 (C3): đơn mất mạng gửi bù mang khuyến mại sai kênh — nhận (khách đã trả tiền), đánh dấu.
   if (channelShort.length) Object.assign(order, { promoChannelOffline: channelShort });
   // NT-BH-073: đơn giao — thông tin giao in trên bill / xem lại ở chi tiết đơn (trạng thái theo dõi ở mod_pos.deliveries).
@@ -327,24 +403,57 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
   const pvNet = computed.lines.reduce((t, l) => t + (l.pointVoucherNet ?? 0), 0);
   const pvDoc = loyalty?.input.voucher ? pointVoucherJournal({ branchCode: branch.code, orderId: draft.id, orderCode: code, businessDate: draft.businessDate, voucherCode: loyalty.input.voucher.code, amountNet: pvNet }) : null;
   if (pvDoc) Object.assign(order, { pointVoucherJournal: await submitPointVoucherJournal(ctx, pvDoc) });
+  // [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-111: tiền ship thu hộ — phiếu thu riêng (Có 33888), trạng thái vào đơn (đóng góp)
+  if (computed.shipPayments.length) {
+    Object.assign(order, { shipCollect: await submitShipCollect(ctx, { branchCode: branch.code, orderId: draft.id, orderCode: code, businessDate: draft.businessDate, customer: computed.customer }, computed.shipPayments) });
+  }
+  // [2026-12-11 04:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: công tắc hoá đơn chờ phát hành bật → máy bán không phát hành tại quầy; đơn vào hàng chờ BH27 (đóng góp)
+  if (featureInvoiceHold) Object.assign(order, { einvoiceHold: { status: 'waiting' } });
+  // NT-BH-092 (E6): cảnh báo theo đơn (lệch phạm vi, chồng áp riêng, tặng thiếu quà, giảm tay, quà tay, vượt hạn mức khi mất mạng) — ghi cùng giao dịch với đơn.
+  let alerts: AlertCandidate[] = [];
+  try {
+    const snap = order as unknown as { lines?: CtlLine[]; zBill?: { lines?: CtlLine[] } };
+    const lines = [...(snap.lines ?? []), ...(snap.zBill?.lines ?? [])].map((l) => ({ ...l, unitQty: Number(l.unitQty) || 0, promoDiscount: Number(l.promoDiscount ?? 0) || 0 }));
+    alerts = await receiveAlerts(ctx, {
+      orderId: draft.id, code, branch: branch.code, date: draft.businessDate, cashier: ctx.actor.name || ctx.actor.id, lines,
+      gifts: giftEntitlementsOf((draft as { giftEntitlements?: unknown }).giftEntitlements), time: new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 19),
+    }, [...quotaShort.map((q) => q.key), ...limitShort.map((q) => q.policyKey)]);
+    // NT-BH-100: tặng thừa (đơn mất mạng gửi bù — đơn có mạng đã bị chặn) và dòng giá 0 không có chương trình — máy chủ tự tính, không dùng số máy gửi.
+    alerts = [...alerts, ...giftCheckAlerts('pos', { orderId: draft.id, code, branch: branch.code, date: draft.businessDate }, giftCheck)];
+  } catch {
+    alerts = []; // nuot-loi: dựng cảnh báo lỗi không được làm hỏng đơn đã thu tiền — mở thẻ Kiểm soát nạp bù cảnh báo của đơn
+  }
 
   try {
     await ctx.data.module(async (tx) => {
       await sql`
         INSERT INTO mod_pos.orders (tenant_id, order_id, branch_code, code, business_date, status, customer_code,
-                                    subtotal, tax_total, total, doc_key, doc_status, snapshot, draft, created_by, cashier_name)
+                                    subtotal, tax_total, total, doc_key, doc_status, snapshot, draft, created_by, cashier_name, sale_doc)
         VALUES (${ctx.tenant.id}, ${draft.id}, ${branch.code}, ${code}, ${draft.businessDate}, ${order.status},
                 ${computed.customer?.code ?? null}, ${computed.subtotal}, ${computed.taxTotal}, ${computed.total},
                 ${saleDocKey(branch.code, draft.id)}, ${submitted.status}, ${JSON.stringify(order)}::jsonb,
-                ${JSON.stringify(draft)}::jsonb, ${ctx.actor.id}, ${ctx.actor.name || null})`.execute(tx);
+                ${JSON.stringify(draft)}::jsonb, ${ctx.actor.id}, ${ctx.actor.name || null},
+                ${JSON.stringify(doc)}::jsonb)`.execute(tx); // [2026-12-12 Võ Hoàng] NT-BH-120: chứng từ đã gửi sổ — gốc khi chuyển dòng sang bill Z (đóng góp)
       // Lượt dùng chương trình khuyến mại (NT-BH-025): một dòng mỗi chương trình của đơn, cùng giao dịch với đơn.
-      const uses = usesOf(computed.lines.map((l) => ({ policyRef: l.draft.policyRef, isGift: l.draft.isGift, qty: l.draft.unitQty, discount: l.draft.promoDiscount })));
+      // NT-BH-088: kèm tỉ lệ ĐVT + promoQty để ghi số quà / hàng được giảm quy ĐVT nhỏ nhất.
+      const uses = usesOf(computed.lines.map((l) => ({ policyRef: l.draft.policyRef, isGift: l.draft.isGift, qty: l.draft.unitQty, discount: l.draft.promoDiscount, ratio: l.unitRatio, promoQty: l.draft.promoQty })));
       // NT-BH-073: dòng đơn giao (Chờ lấy hàng) cùng giao dịch với đơn.
       if (draft.delivery) await recordDelivery(tx, ctx, { orderId: draft.id, orderCode: code, branchCode: branch.code, businessDate: draft.businessDate, delivery: draft.delivery });
+      // NT-BH-109: đóng đơn online chờ cùng giao dịch với đơn.
+      if (draft.onlineOrderId) await closeOnline(tx, ctx, draft.onlineOrderId, draft.id, code);
       // NT-BH-077: dòng chờ duyệt cùng giao dịch với đơn (chỉ khi có lý do).
       await recordReview(tx, ctx, { orderId: draft.id, orderCode: code, branchCode: branch.code, businessDate: draft.businessDate, offlineCreatedAt: draft.offlineCreatedAt,
         total: computed.total, clientTotal: draft.clientTotal, reasons: offlineReasons });
-      await recordUses(tx, ctx.tenant.id, { source: 'pos', refId: draft.id, refCode: code, branch: branch.code, date: draft.businessDate, uses, offlineOver: quotaShort.map((q) => q.key), customer: computed.customer?.code ?? null });
+      await recordUses(tx, ctx.tenant.id, { source: 'pos', refId: draft.id, refCode: code, branch: branch.code, date: draft.businessDate, uses, offlineOver: [...quotaShort.map((q) => q.key), ...limitShort.map((q) => q.policyKey)], customer: computed.customer?.code ?? null });
+      if (alerts.length) await recordAlerts(tx, ctx.tenant.id, alerts);
+      // NT-BH-110: hàng chờ phát hành giữ chứng từ bán đã nộp (gốc để kế toán sửa — sổ không trả lại nội dung chứng từ).
+      if (featureInvoiceHold) {
+        await insertHold(tx, ctx.tenant.id, {
+          orderId: draft.id, branchCode: branch.code, code, businessDate: draft.businessDate, doc, total: computed.total, paid: computed.total - computed.debt, exchange: Boolean(opts.exchange),
+          // NT-BH-118: người mua nháp = khách của đơn (tên, SĐT, thông tin hoá đơn ô khách) đè bằng ô hoá đơn nháp thu ngân ghi — không kiểm bắt buộc.
+          buyer: draftBuyer(computed.customer && !isPlaceholderBuyerName(computed.customer.name) ? { name: computed.customer.name, phone: computed.customer.phone } : null, customerInvoiceInfoOf(draft.customer), draft.einvoiceDraft),
+        });
+      }
       // Voucher TGS / hãng (NT-BH-026): mã đang dùng duy nhất (chỉ mục voucher_uses_live) — cùng giao dịch với đơn, còn giữ khoá theo mã.
       for (const v of computed.voucherUses) {
         await sql`INSERT INTO mod_pos.voucher_uses (tenant_id, code, order_id, order_code, branch_code, business_date, kind, method_code, amount, face_value, campaign_id)
@@ -357,7 +466,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
                                            amount, amount_before_tax, tax_amount, discount, tax_code, send_tax)
           VALUES (${ctx.tenant.id}, ${draft.id}, ${l.draft.lineId}, ${l.item.itemId}, ${l.item.sku}, ${l.item.name}, ${l.draft.unitName},
                   ${l.draft.unitQty}, ${l.unitRatio}, ${l.money.gross}, ${l.money.net}, ${l.money.tax}, ${l.money.discountNet},
-                  ${l.item.taxCode}, ${l.item.sendTax})`.execute(tx);
+                  ${l.item.taxCode}, ${lenHoaDon(l.item) && !l.draft.zBill})`.execute(tx);
       }
     });
   } catch (err) {

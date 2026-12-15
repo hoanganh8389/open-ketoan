@@ -11,7 +11,7 @@ export default defineAction({
   permission: 'pos:return', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required', dryRun: true,
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED', 'POSTING_FAILED'],
   input: returnDraftSchema,
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/returns', status: 201 }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'pos.return', objectId: (input) => input.id },
   handler: async (ctx, draft) => (await createReturn(ctx, draft)).snapshot,

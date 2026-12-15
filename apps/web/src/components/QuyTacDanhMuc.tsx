@@ -11,6 +11,7 @@ import { Modal } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { boKiemForm, datBoKiemForm } from '@/lib/kiemForm';
 import { ChiTietLoi, type DongLoi } from './ChiTietLoi';
+import { NgayInput } from '@/components/NgayInput';
 
 type Rule = {
   code: string; level: 'block' | 'warn' | 'info' | 'guide'; effectiveLevel: string; okText: string | null; field: string | null; canLower: boolean; status: string;
@@ -141,7 +142,7 @@ function LichSuLoi({ logEntity }: { logEntity: string }) {
   return (
     <div className="full">
       <div className="row" style={{ gap: 10, alignItems: 'center', marginBottom: 6 }}>
-        <label>Từ ngày <input className="input" type="date" style={{ width: 150 }} value={tu} onChange={(e) => setTu(e.target.value)} /></label>
+        <label>Từ ngày <NgayInput className="input" style={{ width: 150 }} value={tu} onChange={(e) => setTu(e.target.value)} /></label>
         <label className="checkbox"><input type="checkbox" checked={chiLoi} onChange={(e) => setChiLoi(e.target.checked)} /> Chỉ lần có lỗi</label>
         <span className="muted" style={{ fontSize: 12 }}>{rows.length} lần</span>
       </div>

@@ -23,6 +23,7 @@ import { configureProvisionerForTest, siteDbNames } from '@bizcity/platform/db/s
 import { backupSite, importBackup, listBackups, localPgTools, restoreSite, runTool, setPgToolsForTest, type PgTools } from '@bizcity/platform/db/site-backup';
 import { migrateSites } from '@bizcity/platform/db/site-migrate';
 import { createSiteWithOwner } from '../src/db/site-create.js';
+import { main as siteCli } from '../src/cli/site.js';
 
 const API_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const testDb = new URL(env.DATABASE_URL).pathname.slice(1);
@@ -54,6 +55,14 @@ const dockerTools: PgTools = {
     const u = new URL(url);
     const t = inBox();
     await must(['exec', '-e', `PGPASSWORD=${decodeURIComponent(u.password)}`, CONTAINER, 'pg_dump', '--format=custom', `--file=${t}`, '-h', '127.0.0.1', '-U', decodeURIComponent(u.username), u.pathname.slice(1)], 'pg_dump');
+    await must(['cp', `${CONTAINER}:${t}`, file], 'docker cp ra');
+    await runTool('docker', ['exec', CONTAINER, 'rm', '-f', t]);
+  },
+  // [2026-12-13 08:41 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-DN — thiếu dumpAt thì bản sao lưu không có manifest ⇒ restoreSite từ chối (UAR-AT-28), ca khôi phục đỏ
+  async dumpAt(url, file, snapshot) {
+    const u = new URL(url);
+    const t = inBox();
+    await must(['exec', '-e', `PGPASSWORD=${decodeURIComponent(u.password)}`, CONTAINER, 'pg_dump', '--format=custom', `--file=${t}`, `--snapshot=${snapshot}`, '-h', '127.0.0.1', '-U', decodeURIComponent(u.username), u.pathname.slice(1)], 'pg_dump --snapshot');
     await must(['cp', `${CONTAINER}:${t}`, file], 'docker cp ra');
     await runTool('docker', ['exec', CONTAINER, 'rm', '-f', t]);
   },
@@ -174,7 +183,9 @@ describe.skipIf(!TOOLS)('PHASE-039 B6a — sao lưu / khôi phục theo site', (
     (await apiPool.connect()).release();
     expect(apiPool.idleCount).toBeGreaterThan(0);
 
-    const r = await restoreSite(A.slug, second.id, { drainMs: 0 });
+    // [2026-12-13 08:44 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-DN — UAR-AT-28: database đã đổi sau sao lưu thì phải xác nhận bỏ phần mới
+    await expect(restoreSite(A.slug, second.id, { drainMs: 0 })).rejects.toMatchObject({ code: 'SITE_RESTORE_FAILED' });
+    const r = await restoreSite(A.slug, second.id, { drainMs: 0, discardNewer: true });
     expect(r.previousDb).toMatch(new RegExp(`^${A.dbName}_cu_\\d{8}t\\d{6}$`));
     expect(r.schemaChanged).toBe(false);
 
@@ -206,6 +217,16 @@ describe.skipIf(!TOOLS)('PHASE-039 B6a — sao lưu / khôi phục theo site', (
       c.release();
       setSiteModeForTest('single');
     }
+  });
+
+  // [2026-12-13 08:35 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-DN — lệnh site restore: không cờ thì từ chối khi database đã đổi sau sao lưu, có --discard-newer thì khôi phục
+  it('lệnh restore: từ chối database mới hơn bản sao lưu; --discard-newer khôi phục và giữ database cũ', async () => {
+    await q(A.dbName, 'CREATE TABLE b6_sau_sao_luu (x integer)');
+    const args = ['restore', '--slug', A.slug, '--backup', second.id, '--yes', '--drain-seconds', '0', '--json'];
+    expect(await siteCli(args)).toBe(1);
+    expect((await fingerprint(A.dbName)).extra).not.toBeNull();
+    expect(await siteCli([...args, '--discard-newer'])).toBe(0);
+    expect((await fingerprint(A.dbName)).extra).toBeNull();
   });
 
   it('backup-import: tệp .dump làm ngoài lệnh được kiểm rồi ghi (lý do import); tệp rác bị từ chối', async () => {

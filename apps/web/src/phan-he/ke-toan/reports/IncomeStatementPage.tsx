@@ -52,6 +52,7 @@ export function IncomeStatementPage() {
           <ErrorBox error={q.error ? errorText(q.error) : null} />
           {q.isLoading || !d ? <Loading /> : (
             <div className="table-wrap">
+              {/* vf-ngoai-le: mẫu báo cáo kết quả kinh doanh theo chế độ kế toán — thứ tự và mã số chỉ tiêu cố định, cột kỳ này / cùng kỳ có dòng ngày dưới tiêu đề; lọc / sắp xếp sẽ phá mẫu — [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */}
               <table className="grid">
                 <thead>
                   <tr>

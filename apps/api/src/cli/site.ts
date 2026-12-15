@@ -18,7 +18,7 @@
  *       sao lưu pg_dump từng site, tự kiểm, ghi site_backups; --keep giữ N bản mới nhất mỗi site; --schedule = lượt của lịch đêm
  *   bizcity site backups [--slug a] [--json]        các bản sao lưu đã ghi
  *   bizcity site backup-import --slug a --file x.dump [--json]   ghi tệp làm ngoài lệnh (vd từ PITR) làm bản sao lưu của site
- *   bizcity site restore --slug a --backup <mã> --yes [--drain-seconds 35] [--json]
+ *   bizcity site restore --slug a --backup <mã> --yes [--discard-newer] [--drain-seconds 35] [--json]
  *   bizcity site suspend --slug a [--reason "…"] · site resume --slug a        khoá chỉ đọc / mở lại (B6b, Q039-1)
  *   bizcity site delete --slug a --yes · site undelete --slug a               xoá mềm (cần khoá + sao lưu ≤ 24 giờ) / lấy lại trong 30 ngày
  *   bizcity site sweep [--dry-run] [--json]                                    dọn database _cu_ > 7 ngày, _kp_ > 1 ngày, xoá mềm > 30 ngày
@@ -40,7 +40,7 @@ import { registerSitePool, unregisterSitePool, withSite } from '@bizcity/platfor
 import { migrateSites, SiteMigrateError, type SiteMigrateReport } from '@bizcity/platform/db/site-migrate';
 import { discoverSdkModules } from '../core/sdk-modules.js';
 // [2026-11-22 12:06 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B6a (D039-13): lệnh site backup / backups / restore
-import { backupSite, importBackup, listBackups, restoreSite, SiteBackupError } from '@bizcity/platform/db/site-backup';
+import { backupSite, importBackup, listBackups, restoreSite, SiteBackupError, SiteRestoreNewerDataError } from '@bizcity/platform/db/site-backup';
 import { listSites as listAllSites } from '../db/site-create.js';
 // [2026-11-22 01:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B6b: khoá / mở / xoá mềm / lấy lại / dọn
 import { deleteSite, resumeSite, SiteLifecycleError, suspendSite, sweepSites, undeleteSite } from '@bizcity/platform/db/site-lifecycle';
@@ -61,7 +61,7 @@ export function parseArgs(argv: string[]): Args {
   return out;
 }
 
-async function main(argv: string[]): Promise<number> {
+export async function main(argv: string[]): Promise<number> {
   const args = parseArgs(argv);
   const cmd = args._[0];
   const json = args.json === true;
@@ -203,7 +203,8 @@ async function main(argv: string[]): Promise<number> {
     const drain = typeof args['drain-seconds'] === 'string' ? Number(args['drain-seconds']) : undefined;
     if (drain !== undefined && !(Number.isFinite(drain) && drain >= 0)) { console.error('--drain-seconds phải là số giây ≥ 0'); return 2; }
     try {
-      const r = await restoreSite(slug, backup, { ...(drain !== undefined ? { drainMs: drain * 1000 } : {}), log: json ? () => {} : (m) => console.log(m) });
+      // [2026-12-13 08:35 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-DN — lùi sau khi nâng lược đồ: database đang chạy luôn khác bản sao lưu, người vận hành xác nhận bỏ phần mới bằng cờ
+      const r = await restoreSite(slug, backup, { discardNewer: args['discard-newer'] === true, ...(drain !== undefined ? { drainMs: drain * 1000 } : {}), log: json ? () => {} : (m) => console.log(m) });
       if (json) console.log(JSON.stringify(r));
       else {
         console.log(`✓ Đã khôi phục ${r.slug} từ bản ${r.backupId}. Database cũ: ${r.previousDb} (giữ để lùi; xoá tay sau 7 ngày).`);
@@ -211,11 +212,15 @@ async function main(argv: string[]): Promise<number> {
       }
       return 0;
     } catch (err) {
-      if (err instanceof SiteBackupError) { console.error(`✗ ${err.code}: ${err.message}`); return 1; }
+      if (err instanceof SiteBackupError) {
+        console.error(`✗ ${err.code}: ${err.message}`);
+        if (err instanceof SiteRestoreNewerDataError) console.error('  Chắc chắn bỏ phần mới (database trước khi lùi vẫn được giữ): chạy lại kèm --discard-newer.');
+        return 1;
+      }
       throw err;
     }
   }
-  console.error('Lệnh: site create --slug <ten> --domain <ten.mien> [--name …] [--email …] [--json] | site list [--json] | site key-create --label … [--ips …] [--json] | site migrate (--all | --slug a,b) [--skip-backup] [--json] | site backup (--all | --slug a,b) [--keep N] [--json] | site backups [--slug a] | site restore --slug a --backup <mã> --yes');
+  console.error('Lệnh: site create --slug <ten> --domain <ten.mien> [--name …] [--email …] [--json] | site list [--json] | site key-create --label … [--ips …] [--json] | site migrate (--all | --slug a,b) [--skip-backup] [--json] | site backup (--all | --slug a,b) [--keep N] [--json] | site backups [--slug a] | site restore --slug a --backup <mã> --yes [--discard-newer]');
   return 2;
 }
 

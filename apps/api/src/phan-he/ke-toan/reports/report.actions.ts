@@ -16,8 +16,8 @@ const period = {
   branchCodes: z.array(z.string()).optional().describe('Mã chi nhánh cần xem; bỏ trống = mọi chi nhánh'),
 };
 const report = z.object({
-  rows: z.array(z.record(z.unknown())).describe('Từng dòng báo cáo; số tiền là number (đồng)'),
-  totals: z.record(z.unknown()).describe('Dòng tổng'),
+  rows: z.array(z.record(z.string(), z.unknown())).describe('Từng dòng báo cáo; số tiền là number (đồng)'),
+  totals: z.record(z.string(), z.unknown()).describe('Dòng tổng'),
 }).passthrough();
 type Report = z.infer<typeof report>;
 const tags = ['Báo cáo (AI)'];

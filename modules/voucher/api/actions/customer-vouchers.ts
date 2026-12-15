@@ -21,7 +21,7 @@ export default defineAction({
     skus: z.string().trim().max(4000).default(''), total: z.coerce.number().nonnegative().default(0), refId: z.string().trim().max(64).default(''),
     branch: z.string().trim().max(32).optional(),
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/customer' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     const today = todayVn();

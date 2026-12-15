@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, saleDoc, setupTenant, type TestCtx } from './helpers.js';
+import { call, saleDoc, setupTenant, testRuntime, type TestCtx } from './helpers.js';
 import { readDiagnosticRuns } from '@bizcity/platform/system/diagnostics';
 
 let ctx: TestCtx;
@@ -27,8 +27,10 @@ describe('Tự chẩn đoán', () => {
     expect(res.statusCode, res.body).toBe(200);
     const data = res.json().data;
     expect(data.status).toBe('ready');
-    for (const code of ['MIGRATIONS_PENDING', 'DB_WRITABLE', 'LEDGER_TRIGGERS']) expect(byCode(data.checks, code).level).toBe('pass');
-    expect(byCode(data.checks, 'LEDGER_TRIGGERS').count).toBe(0);
+    // [2026-12-09 08:22 PM Johnny Chu - Chu Hoàng Anh] S045-13 H — đường UAR: ready của lõi công khai chỉ trả mã (TE0-7), kiểm L1 kế toán là app:ketoan.l1; chi tiết L1 đọc ở /system/diagnostics?layer=L1 (đăng nhập)
+    const l1 = testRuntime() === 'uar' ? (expect(data.checks['app:ketoan.l1']).toBe('pass'), (await call(ctx, 'GET', '/api/v1/system/diagnostics?layer=L1')).body.data.checks) : data.checks;
+    for (const code of ['MIGRATIONS_PENDING', 'DB_WRITABLE', 'LEDGER_TRIGGERS']) expect(byCode(l1, code).level).toBe('pass');
+    expect(byCode(l1, 'LEDGER_TRIGGERS').count).toBe(0);
   });
 
   it('diagnostics (L3): sổ đúng thì không có error; đếm số đã xét; lưu lượt chạy, xem lại được', async () => {

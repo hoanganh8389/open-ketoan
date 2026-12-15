@@ -14,7 +14,7 @@ export default defineAction({
   permission: 'pos:sell', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
   input: deliveryChangeSchema.extend({ orderId: z.string().trim().min(1).max(64) }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/deliveries/:orderId' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'pos.delivery', objectId: (input) => input.orderId },
   handler: async (ctx, { orderId, ...change }) => {

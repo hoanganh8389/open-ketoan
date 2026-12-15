@@ -14,6 +14,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { useDiagRun, useDiagRuns, type DiagCheckResult } from '../api';
 import { Answer, DevBanner, DevGuard, Src, when } from '../ui';
+import { BangNho } from '@/components/khung';
 
 const LEVEL: Record<DiagCheckResult['level'], { text: string; cls: string }> = {
   error: { text: 'lỗi', cls: 'err' }, warn: { text: 'cảnh báo', cls: 'rej' }, info: { text: 'thông tin', cls: '' }, pass: { text: 'đạt', cls: 'ok' }, empty: { text: 'không có dữ liệu', cls: '' },
@@ -62,33 +63,31 @@ export function ToanVenPage() {
             </ul>
           </Answer>
           <div className="card">
-            <div className="table-wrap"><table className="grid">
-              <thead><tr><th>Mã kiểm</th><th>Kết quả</th><th>Kiểm gì</th><th style={{ textAlign: 'right' }}>Đã xét</th><th style={{ textAlign: 'right' }}>Sai</th><th>Mẫu</th><th>Cách sửa</th></tr></thead>
-              <tbody>{[...run.data.checks].sort((a, b) => RANK[a.level] - RANK[b.level]).map((c) => (
-                <tr key={c.code} id={`kiem-${c.code}`} className={c.code === kiem ? 'dev-row-on' : undefined}>
-                  <td><code>{c.code}</code></td>
-                  <td><span className={`dev-tag ${LEVEL[c.level].cls}`}>{LEVEL[c.level].text}</span></td>
-                  <td>{c.title}</td>
-                  <td style={{ textAlign: 'right' }}>{c.examined}</td>
-                  <td style={{ textAlign: 'right' }}>{c.count}</td>
-                  <td>{c.sample.slice(0, 5).map((s) => <code key={s} className="dev-code-chip">{s}</code>)}{c.sample.length > 5 ? ` +${c.sample.length - 5}` : ''}</td>
-                  <td className="muted">{c.level === 'pass' || c.level === 'empty' ? '' : c.fix}</td>
-                </tr>
-              ))}</tbody>
-            </table></div>
+            <div>
+            {/* // [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={[...run.data.checks].sort((a, b) => RANK[a.level] - RANK[b.level])} rowKey={(c) => c.code} rowClassName={(c) => (c.code === kiem ? 'dev-row-on' : '')} columns={[
+              { key: 'code', header: 'Mã kiểm', render: (c) => <code id={`kiem-${c.code}`}>{c.code}</code> },
+              { key: 'level', header: 'Kết quả', value: (c) => LEVEL[c.level].text, render: (c) => <span className={`dev-tag ${LEVEL[c.level].cls}`}>{LEVEL[c.level].text}</span> },
+              { key: 'title', header: 'Kiểm gì' },
+              { key: 'examined', header: 'Đã xét', className: 'num' },
+              { key: 'count', header: 'Sai', className: 'num' },
+              { key: 'sample', header: 'Mẫu', value: (c) => c.sample.join(' '), render: (c) => <>{c.sample.slice(0, 5).map((s) => <code key={s} className="dev-code-chip">{s}</code>)}{c.sample.length > 5 ? ` +${c.sample.length - 5}` : ''}</> },
+              { key: 'fix', header: 'Cách sửa', className: 'muted', value: (c) => (c.level === 'pass' || c.level === 'empty' ? '' : c.fix), render: (c) => (c.level === 'pass' || c.level === 'empty' ? '' : c.fix) },
+            ]} />
+            </div>
           </div>
           <div className="card">
             <div className="card-body" style={{ paddingBottom: 0 }}><b>Các lượt gần đây</b></div>
-            <div className="table-wrap"><table className="grid">
-              <thead><tr><th>Lúc</th><th>Lớp</th><th>Kiểu</th><th style={{ textAlign: 'right' }}>Lỗi</th><th /></tr></thead>
-              <tbody>{runs.data!.map((r) => (
-                <tr key={r.id} className={r.id === id ? 'dev-row-on' : undefined}>
-                  <td>{when(r.at)}</td><td>{r.layer}</td><td>{r.trigger}</td>
-                  <td style={{ textAlign: 'right' }}>{r.errorCount ? <b className="text-bad">{r.errorCount}</b> : 0}</td>
-                  <td>{r.id !== id && <button type="button" className="btn btn-xs btn-ghost" onClick={() => setPicked(r.id)}>xem</button>}</td>
-                </tr>
-              ))}</tbody>
-            </table></div>
+            <div>
+            {/* // [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={runs.data!} rowKey={(r) => String(r.id)} rowClassName={(r) => r.id === id ? 'dev-row-on' : ''} columns={[
+              { key: 'at', header: 'Lúc', render: (r) => when(r.at) },
+              { key: 'layer', header: 'Lớp' },
+              { key: 'trigger', header: 'Kiểu' },
+              { key: 'errorCount', header: 'Lỗi', className: 'num', render: (r) => r.errorCount ? <b className="text-bad">{r.errorCount}</b> : 0 },
+              { key: 'id', header: '', noFilter: true, noSort: true, noExport: true, render: (r) => r.id !== id && <button type="button" className="btn btn-xs btn-ghost" onClick={() => setPicked(r.id)}>xem</button> },
+            ]} />
+            </div>
           </div>
         </>
       )}

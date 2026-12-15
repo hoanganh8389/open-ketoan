@@ -1,5 +1,7 @@
 # Quà tặng (MH09)
 
+> **Số phiếu không hoá đơn (04/12/2026):** phiếu nhận quà không hoá đơn, quà tự mua không VAT, xuất quà tặng khách lấy số **dải riêng, đuôi Z** (ví dụ `QT26120001Z`, `NM26120003Z`); phiếu có hoá đơn giữ dải chính liền mạch. Mã hàng nào cũng dùng được — không cần mã đuôi Z. Số đã cấp không đổi khi sửa phiếu. <!-- [2026-12-04 Nguyễn Văn Thủy] HD — docs/nghiep-vu/38 (đóng góp) -->
+
 > Số liệu là **số liệu thật** của đơn vị: phiếu mua **duyệt là ghi sổ** (bút toán, công nợ, kho). Ở bản thử muốn có sẵn 25 tình huống để tập: màn **Tổng quan mua hàng (MH00)** → **Nạp dữ liệu mẫu** (xoá được bằng **Xoá dữ liệu mẫu**).
 
 **Nguồn quà:**

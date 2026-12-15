@@ -9,7 +9,7 @@ export default defineAction({
   permission: 'de-nghi-dieu-chuyen:lap', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
   input: z.object({ id: z.string().trim().min(1).max(32), branchCode: z.string().trim().max(32).optional(), reason: z.string().trim().max(500).default('') }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/phieu/:id/cancel' }, mcp: false, ai: 'deny', destructive: true },
   evidence: { objectType: 'de-nghi-dieu-chuyen.phieu', objectId: (i) => i.id },
   branchOf: async (ctx, i) => ctx.data.module((tx) => branchOfClaim(tx, i.id, i.branchCode)),

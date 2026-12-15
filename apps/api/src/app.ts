@@ -14,18 +14,13 @@
  *   1. Tạo thư mục src/modules/<ten>/ với <ten>.schemas.ts, .repository.ts, .service.ts, .routes.ts
  *   2. Khai routes vào lõi hoặc phân hệ tương ứng ở src/phan-he/.
  */
-import Fastify, { type FastifyInstance } from 'fastify';
-import { loggerOptions } from '@bizcity/platform/core/logger';
+import type { FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
-import { jsonSchemaTransform, serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
+import { jsonSchemaTransform } from 'fastify-type-provider-zod';
 import { env } from './config/env.js';
 import { db } from './db/client.js';
-import { authPlugin } from './core/auth.js';
-import { registerErrorHandler } from './core/http.js';
-import { registerObservability } from './core/observability.js';
-import { randomUUID } from 'node:crypto';
 import { selectEnabled } from './core/addins.js';
 import { BUILTIN_ADDINS, ADDIN_MANIFESTS } from './addins/index.js';
 
@@ -34,6 +29,7 @@ import type { Routes } from './phan-he/types.js';
 import { decideLoad, hashModuleDir, moduleGate, readRegistry, recordLoad, type LoadDecision } from '@bizcity/platform/core/module-registry';
 import { bundledModules } from './core/module-lifecycle.js';
 import { contractSchedulePaidSubscriber } from './modules/dimensions/contract-schedule.routes.js';
+import { theTuPhieuMuaSubscriber } from './modules/assets/asset.service.js';
 // [2026-11-03 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-LAYER-2): bản thật cho cổng của Platform
 import { provideCorePorts } from '@bizcity/platform/core/ports';
 import { usedDimensionCodes } from './kernel/public.js';
@@ -41,7 +37,9 @@ import { usedDimensionCodes } from './kernel/public.js';
 import { seed as kernelSeed } from './kernel/public.js';
 import { useSeedTenant } from './modules/system/setup-run.js';
 useSeedTenant(kernelSeed);
-import { loginWithWpTicket } from './modules/auth/wp-sso.js';
+// [2026-12-11 09:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-23 SSO: gắn cổng phiên lõi cho vé SSO (adapter WordPress) — lớp quyền gọi qua wpCoreSessionPort
+import { loginWithWpTicket, wpTicketCoreSession } from './modules/auth/wp-sso.js';
+import { provideWpCoreSession } from './modules/auth/core-auth.js';
 import { primaryConnection } from './modules/connections/connection.service.js';
 import { lookupTaxCode } from './modules/partners/tra-mst.js';
 import { provideKeToanPorts } from './phan-he/ke-toan/ports.js';
@@ -54,7 +52,6 @@ import { registerModuleSettings } from '@bizcity/platform/core/settings';
 import { registerHooks } from '@bizcity/platform/core/hooks';
 import { mountActions } from '@bizcity/platform/core/actions';
 import { catalogNotifySubscriber, emitCatalogChanged, isCatalogWrite } from './modules/catalog/catalog-notify.js';
-import { registerRequestContext } from './core/request-context.js';
 import { collectOutboxMetrics, registerSubscribers, retentionSubscriber } from './core/events.js';
 import { diagnosticsNightlySubscriber, registerCloseConditions, registerDiagnostics } from './modules/system/diagnostics.js';
 // [2026-11-06 09:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-30b: bản niêm phong bằng chứng (ADR-0030) — tác vụ evidence.seal + chẩn đoán EVIDENCE_SEAL_*
@@ -63,8 +60,12 @@ import { ASSET_DIAGNOSTICS } from './modules/assets/asset.diagnostics.js';
 import { BALANCE_DIAGNOSTICS, CLOSE_CONDITIONS, CONFORMANCE_DIAGNOSTICS, INTAKE_DIAGNOSTICS, INVENTORY_DIAGNOSTICS, LEDGER_DIAGNOSTICS, PERIOD_DIAGNOSTICS, PROFILE_DIAGNOSTICS, TAX_DIAGNOSTICS, conformanceNightlySubscriber, collectLedgerMetrics, collectPostingMetrics, collectTenantMetrics, documentNumbers, ledgerQuery, registerIncomingPreparer, submitDocumentIn, requestCancelIn, documentStatusIn, allocateByDocKeysIn, intakeRetentionSubscriber, recheckInboxForSkus } from './kernel/public.js';
 // [2026-11-03 12:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — S024-29: mặt hàng kích hoạt → bể chờ kiểm lại (danh mục không import Kernel)
 import { registerItemsActivatedHook } from './modules/products/item.hints.js';
+import { registerAfterCostingHook } from './kernel/public.js'; // [2026-12-14 12:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-024 (đóng góp)
+import { capNhatGiaTuDong } from './modules/catalog/gia-ty-le-lai.js'; // [2026-12-14 12:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-024 (đóng góp)
+import { registerAfterSupplierPriceHook } from './phan-he/mua-hang/sau-gia-mua.js'; // [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027 (đóng góp)
 import { connectionService } from './modules/connections/connection.service.js';
-import { registerLedgerCancelGate, registerLedgerReader, registerLedgerSubmitter, unknownActionPermissions } from './core/actions.js';
+import { unknownActionPermissions } from './core/actions.js'; // [2026-12-06 06:34 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B bước 3b: bỏ registerLedger* (lõi 0.8.0-beta.7 xoá)
+import { provideLedgerPort } from '@ketoan/ledger-port'; // [2026-12-05 12:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B
 import { registerModulePermissions } from '@bizcity/platform/core/auth';
 import { registerAppManifests } from '@bizcity/platform/core/apps';
 import { APP_MANIFESTS } from './ung-dung/index.js';
@@ -75,27 +76,23 @@ import { dangKyManHinhModule } from './modules/access/man-hinh-module.js'; // [2
 
 
 
-// [2026-11-02 09:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W1: modulesDir — thư mục module SDK (test dựng module mẫu ở thư mục tạm)
+// [2026-12-13 01:19 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-4: một đường chạy (Universal App Runner). buildApp() chỉ còn là lối dựng app cho bộ test.
+/** App đã start trên cổng ngẫu nhiên, không chạy vòng sự kiện (test tự gọi dispatchOnce). Chạy thật: main-uar.ts. */
 export async function buildApp(opts: { modulesDir?: string } = {}): Promise<FastifyInstance> {
-  const app = Fastify({
-    // [2026-11-21 03:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B1 (S038-3): stdout như cũ + dòng ≥ LOG_FILE_LEVEL chép vào logs/api-loi.log; service / version / commit trong mọi dòng
-    logger: loggerOptions({ service: 'api', level: env.LOG_LEVEL, silent: env.NODE_ENV === 'test', dir: env.LOG_DIR, fileLevel: env.LOG_FILE_LEVEL }),
-    // Mã yêu cầu (OBSERVABILITY §1): nhận X-Request-Id hợp lệ của bên gọi, không thì tự sinh. Log ghi một dòng/yêu cầu ở onResponse.
-    genReqId: (raw) => {
-      const h = raw.headers['x-request-id'];
-      const v = Array.isArray(h) ? h[0] : h;
-      return v && /^[A-Za-z0-9._:-]{8,128}$/.test(v) ? v : `req-${randomUUID().slice(0, 13)}`;
-    },
-    disableRequestLogging: true,
-    bodyLimit: 20 * 1024 * 1024,
-  });
+  const { createKetoanServer } = await import('./main-uar.js');
+  const handle = await createKetoanServer({ ...opts, logger: false, profile: 'dev', events: false });
+  await handle.start({ port: 0, host: '127.0.0.1' });
+  return handle.app as unknown as FastifyInstance;
+}
 
-  app.setValidatorCompiler(validatorCompiler);
-  app.setSerializerCompiler(serializerCompiler);
-  registerErrorHandler(app);
-  registerRequestContext(app);
-  registerObservability(app);
+export interface AssembleAppOptions { modulesDir?: string }
 
+// [2026-12-06 12:09 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3a (S045-11): phần nghiệp vụ của buildApp tách thành assembleApp, dùng chung cho đường cũ (buildApp) và đường UAR (createServer({ extend })); đường cũ giữ nguyên thứ tự đăng ký
+/**
+ * Lắp phần của open-ketoan lên app do lõi dựng (đã có zod, ngữ cảnh yêu cầu, xử lý lỗi, quan sát, xác thực, health): CORS, OpenAPI,
+ * quyền chi nhánh, subscriber, cổng, chẩn đoán, route phân hệ, add-in, module SDK. Không tạo Fastify, không mở cổng, không migrate.
+ */
+export async function assembleApp(app: FastifyInstance, opts: AssembleAppOptions = {}): Promise<FastifyInstance> {
   await app.register(cors, {
     origin: env.CORS_ORIGINS.split(',').map((s) => s.trim()),
     credentials: true,
@@ -121,7 +118,6 @@ export async function buildApp(opts: { modulesDir?: string } = {}): Promise<Fast
   });
   await app.register(swaggerUi, { routePrefix: '/api/docs' });
 
-  await app.register(authPlugin);
   await app.register(quyenChiNhanh); // [2026-11-13 06:30 PM kiennt] PHAN-QUYEN — bản thử: quyền theo chi nhánh (móc kiểm toàn app) (đóng góp)
 
   // Sự kiện miền (core/events.ts): subscriber của Platform. Vòng dispatcher + đồng hồ chạy ở main.ts, không chạy trong test.
@@ -129,17 +125,20 @@ export async function buildApp(opts: { modulesDir?: string } = {}): Promise<Fast
   // [2026-11-02 07:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-021 — W2: dọn bể chờ theo hạn giữ (bizcity.clock.daily)
   // [2026-11-03 12:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-MOD-2): kỳ hợp đồng "đã chi" theo sự kiện yêu cầu thanh toán
   // [2026-11-09 11:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-032 — B2c-1: tự chẩn đoán L3 mỗi đêm (core.diagnostics-nightly, bizcity.clock.daily 01:00 giờ VN)
-  registerSubscribers([retentionSubscriber, catalogNotifySubscriber, conformanceNightlySubscriber, intakeRetentionSubscriber, contractSchedulePaidSubscriber, evidenceSealSubscriber, diagnosticsNightlySubscriber]);
+  registerSubscribers([retentionSubscriber, catalogNotifySubscriber, conformanceNightlySubscriber, intakeRetentionSubscriber, contractSchedulePaidSubscriber, theTuPhieuMuaSubscriber, evidenceSealSubscriber, diagnosticsNightlySubscriber]);
   // Danh mục hàng đổi (thêm / sửa / xoá mặt hàng, ĐVT, giá, bảng giá, nhóm hàng) → sự kiện → báo hệ thống bán hàng kéo về ngay.
   app.addHook('onResponse', async (req, reply) => {
     if (req.auth && isCatalogWrite(req.method, req.url, reply.statusCode)) {
-      await emitCatalogChanged(req.auth).catch((err: unknown) => req.log.warn({ err: String(err) }, 'Phát sự kiện danh mục đổi: lỗi (hệ thống bán hàng vẫn tự kéo theo lịch)'));
+      // [2026-12-11 07:00 PM Johnny Chu - Chu Hoàng Anh] INFRA-DEBT-1 — ghi đối tượng lỗi (giữ stack), không String(err) (SC-LOG-1, R-LOG-1)
+      await emitCatalogChanged(req.auth).catch((err: unknown) => req.log.warn({ err }, 'Phát sự kiện danh mục đổi: lỗi (hệ thống bán hàng vẫn tự kéo theo lịch)'));
     }
   });
 
   // Tự chẩn đoán: Kernel đăng ký kiểm sổ vào bộ chẩn đoán của Platform (Platform không import Kernel — LAYOUT-1).
   // [2026-11-03 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-LAYER-2): Platform / danh mục gọi Kernel, adapter qua cổng
   provideCorePorts({ usedDimensionCodes: (trx, t, kind, codes) => usedDimensionCodes(trx, t, kind as never, codes), wpLogin: loginWithWpTicket, primaryConnection, lookupTaxCode });
+  // [2026-12-11 09:18 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-23 SSO: cổng phiên lõi cho vé SSO (lớp quyền gọi qua wpCoreSessionPort)
+  provideWpCoreSession(wpTicketCoreSession);
   // phân hệ dùng phân hệ khác qua cổng do phía dùng khai (Kế toán, Thuế ← Tài sản; Mua hàng ← Kho)
   provideKeToanPorts({ prepaidSplit: (trx, t, asOf) => assetService.prepaidSplit(trx, t, asOf) });
   provideThuePorts({ assetRegister: (auth, q) => assetService.register(auth, q) });
@@ -162,17 +161,24 @@ export async function buildApp(opts: { modulesDir?: string } = {}): Promise<Fast
   registerCollector('postings', () => collectPostingMetrics());
   registerCollector('outbox', collectOutboxMetrics);
   registerCollector('tenants', collectTenantMetrics, 15 * 60_000);
-  registerLedgerReader((tx, tenantId, q) => ledgerQuery.query(tx, tenantId, q));
   // [2026-11-01 12:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-010 — documents.numbering: bộ đếm document_sequences của Kernel cho ctx.documents.nextNumber
   registerDocumentNumberer((tx, tenantId, key, year) => documentNumbers.next(tx, tenantId, key, year));
   // [2026-11-01 03:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — adapter kết nối chuẩn hoá chứng từ đẩy vào bằng khoá API (trước: Kernel import thẳng adapter)
   registerIncomingPreparer((tenantId, raw) => connectionService.prepareIncoming(tenantId, raw));
   registerItemsActivatedHook((trx, auth, skus) => recheckInboxForSkus(trx, auth, skus));
-  // [2026-11-02 12:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-011 — ctx.ledger.submit đi đúng một cửa vào sổ của Kernel (submitDocumentIn → postDocumentIn), ADR-0011 D5
-  registerLedgerSubmitter((tx, auth, doc) => submitDocumentIn(tx, auth, doc));
-  // [2026-11-02 05:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.1: ctx.ledger.cancel / get đi cổng Kernel (requestCancelIn, documentStatusIn)
-  registerLedgerCancelGate({ cancel: (tx, auth, docKey, reason) => requestCancelIn(tx, auth, docKey, reason), get: (tx, tenantId, docKey) => documentStatusIn(tx, tenantId, docKey),
-    allocate: (tx, tenantId, input, actor) => allocateByDocKeysIn(tx, tenantId, input, actor) });
+  // [2026-12-14 12:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-024: tính giá vốn kỳ mới xong thì ghi lại bảng giá tự động (lỗi không làm hỏng lượt tính) (đóng góp)
+  registerAfterCostingHook((trx, auth) => capNhatGiaTuDong(trx, auth.tenantId, auth.actor));
+  // [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027: giá bán cố định tính từ giá mua NCC — lưu / xoá giá mua thì ghi lại bảng giá tự động các mã đó (đóng góp)
+  registerAfterSupplierPriceHook((trx, tenantId, actor, skus) => capNhatGiaTuDong(trx, tenantId, actor, skus));
+  // [2026-12-05 12:07 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B bước 1: cổng LEDGER của kế toán (@ketoan/ledger-port) — cùng các hàm trên; lõi chuyển mọi ctx.ledger.* sang cổng này.
+  // [2026-12-06 06:34 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B bước 3b: ba lời đăng ký registerLedger* (no-op từ lõi beta.5) đã bỏ — sổ chỉ đi qua cổng này (ctx.port(LEDGER)).
+  provideLedgerPort({
+    read: (tx, tenantId, q) => ledgerQuery.query(tx, tenantId, q),
+    submit: (tx, auth, doc) => submitDocumentIn(tx, auth, doc),
+    cancel: (tx, auth, docKey, reason) => requestCancelIn(tx, auth, docKey, reason),
+    get: (tx, tenantId, docKey) => documentStatusIn(tx, tenantId, docKey),
+    allocate: (tx, tenantId, input, actor) => allocateByDocKeysIn(tx, tenantId, input, actor),
+  });
   // [2026-11-02 10:43 AM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.14: app ngoài tiến trình cài trong bản này (manifest kind "app") → registry + subscriber webhook; khoá trùng phân hệ / add-in → dừng
   const sdkModules = discoverSdkModules(opts.modulesDir);
   registerAppManifests([...APP_MANIFESTS], [...MODULE_MANIFESTS.keys(), ...ADDIN_MANIFESTS.keys(), ...sdkModules.map((m) => m.key)]);

@@ -15,7 +15,7 @@
 | **R-POST-5** | Một sự việc có thể sinh **nhiều phần** (`PostingPart`), mỗi phần một chi nhánh (chuyển kho, chuyển tiền, thu hộ). Mỗi phần thành một bút toán | `cash-internal.test.ts`, `inventory.test.ts` |
 | **R-POST-6** | Dòng sổ mang đủ **chiều phân tích** cần cho báo cáo: `part` (goods / tax / cogs / discount / payment / other), đối tượng, mã hàng, mã thuế, chi nhánh, `dims` (bộ phận, nhân viên, vụ việc, dự án…) | Báo cáo theo chiều |
 | **R-POST-7** | Giá vốn chưa biết lúc nhận → dòng `cost_fill` số 0, điền bằng chứng từ `cogs` khi tính giá vốn tháng. Không ước tính | `costing.test.ts` |
-| **R-POST-8** | Đổi cấu hình **không** sửa bút toán đã ghi; chỉ áp cho lần định khoản sau. Muốn áp lại cho quá khứ: định khoản lại chứng từ (sinh bút toán đảo + mới) | `product-accounts.test.ts` |
+| **R-POST-8** | Đổi cấu hình **không** sửa bút toán đã ghi; chỉ áp cho lần định khoản sau. Muốn áp lại cho quá khứ: định khoản lại chứng từ (sinh bút toán đảo + mới) | `quy-tac-hach-toan.test.ts` |
 | **R-POST-9** | Thêm `docType` = PR lõi riêng gồm: khuôn zod (`packages/contracts/src/documents.ts`) + luật + lý do mặc định (`flags.default = <docType>`) trong seed + test luồng + trang `docs/api/` + cập nhật `bizcity_ledger_intake@1` | Mẫu PR |
 | **R-POST-10** | Bộ sổ: một sổ nhật ký chung mỗi đơn vị. Sổ thuế là **bản cài riêng** (`BOOK_MODE=tax`), không phải cờ trên bút toán | `books.test.ts` |
 

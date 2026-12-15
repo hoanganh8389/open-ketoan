@@ -47,7 +47,7 @@ describe('Đồng bộ từ products', () => {
     expect(it).toMatchObject({ name: 'Hàng A', unit_base: 'Hộp', status: 'active' });
     expect((await codesOf(it.item_id)).map((c) => [c.kind, c.code, String(c.valid_from).slice(0, 10), c.valid_to])).toEqual([['sku', 'IM-A', '1970-01-01', null]]);
     const [c] = await clsOf(it.item_id);
-    expect(c).toMatchObject({ posting_group_code: group, valid_to: null, kind: null });
+    expect(c).toMatchObject({ posting_group_code: null, valid_to: null, kind: null }); // [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán: trường postingGroupCode nhận nhưng bỏ qua (đóng góp)
     expect(c!.track).toEqual([]);
 
     const draft = await put('IM-DRAFT', { name: 'Hàng nháp' }); // thiếu đơn vị → nháp (Gate A)
@@ -205,7 +205,7 @@ describe('Item Resolver', () => {
     const r = await run((t) => resolveItem(t, tenantId, { sku: 'IM-A' }, today()));
     expect(r).toMatchObject({ ok: true, itemId: aId, name: 'Hàng A (đổi tên)', status: 'active', code: { kind: 'sku', code: 'IM-A', validTo: null } });
     if (!r.ok) throw new Error('phải tra được');
-    expect(r.classification).toMatchObject({ postingGroupCode: group, exciseRate: 10, validTo: null });
+    expect(r.classification).toMatchObject({ postingGroupCode: null, exciseRate: 10, validTo: null }); // [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán: trường postingGroupCode nhận nhưng bỏ qua (đóng góp)
     expect(r.units).toEqual({ Hộp: 1, Thùng: 12 });
     expect(r.unclassified).toBe(true);        // kind còn trống: chưa phân loại (R-ITEM-8)
   });

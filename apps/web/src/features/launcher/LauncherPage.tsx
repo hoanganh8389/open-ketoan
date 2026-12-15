@@ -10,7 +10,7 @@ import { ArrowLeft, Columns3, HelpCircle, LayoutGrid, Workflow } from 'lucide-re
 import type { MenuItem } from '@ketoan/contracts';
 import { PageHeader } from '@/components/PageHeader';
 import { HelpDrawer } from '@/components/HelpDrawer';
-import { SoDoNhom } from './SoDoNhom';
+import { CanXuLyCard, SoDoNhom } from './SoDoNhom';
 import { SO_DO, SO_DO_V2 } from '../../layout/so-do-nhom';
 import { AN_DANG_PHAT_TRIEN, DANG_PHAT_TRIEN, moDuocNgoaiMenu } from '../../layout/menu-gon';
 import { MODULES, isSection, moduleMenu } from '../../layout/menu';
@@ -127,6 +127,7 @@ export function GroupHomePage() {
           <div className={`sd-layout${g.reports.length || soDo.reports?.length ? "" : " no-bc"}`}>
             <div className="sd-main"><SoDoNhom soDo={soDo} canOpen={(p) => seen.has(p.split('?')[0]!)} extra={nutPhu} sections={g.sections} /></div>
             {(soDo.reports?.length || g.reports.length > 0) && (
+              <div className="sd-phai">
               <aside className="card sd-bc">
                 <b>Báo cáo</b>
                 {soDo.reports
@@ -136,6 +137,9 @@ export function GroupHomePage() {
                   : g.reports.flatMap((s) => s.items).slice(0, 7).map((m) => <Link key={m.key} to={m.path!} title={m.code ? `${m.label} (${m.code})` : m.label}>{m.label}</Link>)}
                 <Link className="sd-bc-all" to={`/bao-cao?nhom=${g.key}`}>Tất cả báo cáo ›</Link>
               </aside>
+              {/* [2026-12-07 03:40 AM Nguyễn Văn Thủy] VD — việc dở của nhóm, dưới Báo cáo; không có việc thì không hiện (đóng góp) */}
+              <CanXuLyCard soDo={soDo} />
+              </div>
             )}
           </div>
         )

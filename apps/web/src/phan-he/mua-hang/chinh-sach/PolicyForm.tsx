@@ -19,6 +19,8 @@ import { BrandInput } from '../chung';
 import { LichSu } from '../thanh-phan/LichSu';
 import { PhienBan } from './PhienBan';
 import { useThaoTac } from '@/lib/manHinh';
+import { NgayInput } from '@/components/NgayInput';
+import { useCayDonVi } from '@/lib/cayDonVi';
 
 /** Loại chính sách lập được ở màn Chính sách (tồn min–max đã chuyển sang màn Tồn max MH16 — bảng stock_levels). */
 export const ALL_KINDS: PolicyKind[] = Object.keys(POLICY_LABEL) as PolicyKind[];
@@ -78,6 +80,9 @@ export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockCon
   const hdBrands = contracts.find((c) => c.code === p.scope.contractCode)?.brandCodes ?? [];
   /** Hợp đồng ghi mã: chỉ chọn các mã đó (khoanh vùng theo hàng hoá của hợp đồng). */
   const limitSkus = contracts.find((c) => c.code === p.scope.contractCode)?.skus ?? [];
+  // [2026-12-10 kiennt] NT-MH-056 — chính sách theo hợp đồng: Chi nhánh áp dụng chỉ chọn trong phạm vi áp dụng của hợp đồng (gồm đơn vị con) (đóng góp)
+  const cay = useCayDonVi();
+  const chiGom = cay.phamVi(contracts.find((c) => c.code === p.scope.contractCode)?.branchCodes);
   const limitBrands = p.scope.brandCode ? [p.scope.brandCode] : contracts.find((c) => c.code === p.scope.contractCode)?.brandCodes ?? [];
   const pickSku = (c: string) => {
     if (!c) { setScope('sku', ''); return; }
@@ -129,7 +134,7 @@ export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockCon
       </label>}
       {REBATE_KINDS.includes(p.kind) && <CacBenThuong p={p} onChange={(rule) => upd({ ...p, rule })} />}
       {p.kind !== 'item_discount' && p.kind !== 'promo_gift' && <Field label="Mã hàng (trống = mọi mã)"><ItemPicker brands={limitBrands} skus={limitSkus} value={p.scope.sku ?? ''} onChange={pickSku} />{p.scope.sku && <div className="muted" style={{ fontSize: 11.5, marginTop: 2 }}>Nhãn của mã: {skuBrand ? `${brands.find((b) => b.code === skuBrand)?.name ?? skuBrand} (${skuBrand})` : 'chưa có nhãn ở danh mục mặt hàng'}</div>}</Field>}
-      <BranchMultiSelect label="Chi nhánh áp dụng" emptyText="Mọi chi nhánh" branches={branchList} value={scopeBranches(p.scope).join(',')} onChange={(v) => upd({ ...p, scope: { ...p.scope, branchCode: undefined, branchCodes: v ? v.split(',') : undefined } })} />
+      <BranchMultiSelect label="Chi nhánh áp dụng" emptyText={chiGom ? 'Mọi chi nhánh trong phạm vi hợp đồng' : 'Mọi chi nhánh'} branches={branchList} chiGom={chiGom} value={scopeBranches(p.scope).join(',')} onChange={(v) => upd({ ...p, scope: { ...p.scope, branchCode: undefined, branchCodes: v ? v.split(',') : undefined } })} />
       {/* [2026-11-25 Nguyễn Văn Thủy] #12 tab Test: hợp đồng giới hạn nhãn mà mã đã chọn thuộc nhãn khác → vẫn hiện nhãn của mã (không báo "Không có nhãn khớp") (đóng góp) */}
       {<Field label="Nhãn hàng (trống = mọi nhãn của NCC)">
         <BrandInput value={p.scope.brandCode ?? ''} brands={hdBrands.length ? brands.filter((b) => hdBrands.includes(b.code) || b.code === skuBrand || b.code === p.scope.brandCode) : brands} prefer={nccBrands} onChange={(b) => upd({ ...p, scope: { ...p.scope, brandCode: b || undefined, ...(b && p.scope.sku && skuBrand && skuBrand !== b ? { sku: undefined } : {}) } })} />
@@ -147,8 +152,8 @@ export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockCon
       {STACK_KINDS.includes(p.kind) && <ChongApRieng p={p} all={all} onPriority={(n) => setP({ ...p, priority: n })} />}
       <Field label="Mã chính sách" tip="Tự đặt theo NCC + loại; sửa được"><input className="input mono" value={p.code} onChange={(e) => { setTouched({ ...touched, code: true }); setP({ ...p, code: e.target.value.trim() }); }} /></Field>
       <Field label="Tên chính sách" tip="Tự đặt theo NCC + nội dung; sửa được"><input className="input" value={p.name} onChange={(e) => { setTouched({ ...touched, name: true }); setP({ ...p, name: e.target.value }); }} /></Field>
-      <Field label="Hiệu lực từ"><input className="input" type="date" value={p.validFrom ?? ''} onChange={(e) => setP({ ...p, validFrom: e.target.value || undefined })} /></Field>
-      <Field label="Đến (trống = không thời hạn)"><input className="input" type="date" value={p.validTo ?? ''} onChange={(e) => setP({ ...p, validTo: e.target.value || undefined })} /></Field>
+      <Field label="Hiệu lực từ"><NgayInput className="input" value={p.validFrom ?? ''} onChange={(e) => setP({ ...p, validFrom: e.target.value || undefined })} /></Field>
+      <Field label="Đến (trống = không thời hạn)"><NgayInput className="input" value={p.validTo ?? ''} onChange={(e) => setP({ ...p, validTo: e.target.value || undefined })} /></Field>
       {/* [2026-11-25 Nguyễn Văn Thủy] #29 tab Test: "Thứ tự áp" 1, 2, 3… (1 = áp trước) thay cho số ưu tiên — cách tính giữ nguyên (đóng góp) */}
       <Field full label="Thứ tự áp khi nhiều chương trình cùng khớp" tip="Chỉ dùng khi có từ 2 chương trình cùng khớp một đơn / một mã (cùng loại, cùng phạm vi; hoặc cùng tích Áp riêng). Phần mềm xét lần lượt 1 → 2 → 3…: chương trình đứng trước khớp thì lấy nó; không khớp (hết hạn, chưa đạt điều kiện…) mới xét chương trình kế tiếp. Không chương trình nào khớp thì theo giá hợp đồng / giá niêm yết.">
         <ThuTuAp p={p} all={all} onChange={(priority) => setP({ ...p, priority })} /></Field>
@@ -158,7 +163,7 @@ export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockCon
         {(programKinds.data ?? []).filter((k) => k.side !== 'sale' && k.isActive).map((k) => <option key={k.code} value={k.code}>{k.code} — {k.name}</option>)}
       </select></Field>}
       <Field label="Trạng thái"><select className="select input" value={p.isActive ? '1' : '0'} onChange={(e) => setP({ ...p, isActive: e.target.value === '1' })}><option value="1">Đang áp dụng</option><option value="0">Tắt</option></select></Field>
-      {!isNew && <Field label="Nội dung đổi thì áp cho chứng từ từ ngày (phiếu trước ngày này giữ bản cũ)"><input className="input" type="date" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} /></Field>}
+      {!isNew && <Field label="Nội dung đổi thì áp cho chứng từ từ ngày (phiếu trước ngày này giữ bản cũ)"><NgayInput className="input" value={effectiveFrom} onChange={(e) => setEffectiveFrom(e.target.value)} /></Field>}
       {!isNew && <Field label={`Lý do đổi${effectiveFrom && effectiveFrom < today() ? ' (bắt buộc khi áp lùi về trước hôm nay)' : ''}`}><input className="input" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} /></Field>}
       {!isNew && <PhienBan id={value.id} />}
       {!isNew && <div className="full" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}><LichSu docNo={value.code} title="Lịch sử thay đổi của chính sách (ai, lúc nào, đổi gì)" empty="Chưa có lần sửa nào được ghi (chính sách nạp từ dữ liệu cũ)." /></div>}

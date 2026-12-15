@@ -18,7 +18,7 @@ export default defineAction({
   input: z.object({
     shiftId: z.string().trim().min(1).max(64), countedCash: z.number().min(0).max(1e12), force: z.boolean().optional(), note: z.string().trim().max(500).optional(),
   }).passthrough(),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/shifts/close' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'pos.shift', objectId: (input) => input.shiftId },
   handler: async (ctx, { shiftId, countedCash, force, note }) => {

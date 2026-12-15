@@ -1,9 +1,11 @@
 /** BH16 Tổng quan bán lẻ (NT-BH-008 §5 dòng 7): doanh thu, trả, thuần của nhiều cửa hàng; theo chi nhánh, hình thức, giờ, mặt hàng bán chạy. */
-// [2026-11-30 03:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-075: BH16 thành bảng điều hành — thẻ số so kỳ (3 lựa chọn), thẻ "Theo kênh" có biểu đồ tự vẽ, lãi gộp tạm tính, trần 92 ngày (đóng góp)
-import { useState } from 'react';
-import { DataGrid, ErrorBox, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
-import { M, RangeLayout, usePage, useRange, vnd } from '../lib';
-import { duGio, thanhNgang } from './tong-quan/bieu-do';
+// [2026-11-30 03:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-075: BH16 thành bảng điều hành — thẻ số so kỳ (3 lựa chọn), thẻ "Theo kênh" có biểu đồ tự vẽ, lãi gộp tạm tính (trần 92 ngày bỏ từ NT-BH-123 — CSDL tự cộng) (đóng góp)
+// [2026-12-14 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-123 (góp ý 14/12): BH16 là thẻ "Bán lẻ tại quầy" của BH29 — bỏ tiêu đề riêng; Tổng quan / Theo kênh cùng
+//   khung giao diện với Tốc độ bán hàng (thẻ số, thẻ biểu đồ, nút kỳ nhanh + Bộ lọc thay bảng tham số trái), thêm bảng chi nhánh hiện sẵn (đóng góp)
+import { useEffect, useState } from 'react';
+import { BranchCheckList, DataGrid, ErrorBox, Loading, errorText, useApi, useQuery, type GridColumn, NgayInput } from '@ketoan/ui-kit';
+import { M, usePage, vnToday, vnd } from '../lib';
+import { duGio, kyNhanh as kyNhanhTu, thanhNgang, type KyMa } from './tong-quan/bieu-do';
 import { CotGio, TheBieuDo, ThanhNgang } from './tong-quan/TheBieuDo';
 
 type Col<T> = GridColumn<T> & { title?: string };
@@ -36,31 +38,31 @@ type ChannelDash = {
   range: { from: string; to: string }; compare: { mode: Compare; from: string; to: string }; phieuBan: 'ok' | 'unavailable';
 };
 
-const ONLINE = 'var(--brand-600, #1f66a3)';
-const OFFLINE = 'var(--accent, #7cc4f2)';
+const ONLINE = 'var(--bd-teal, #0F766E)';
+const OFFLINE = '#5EEAD4';
 const dmy = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 const rangeText = (r: { from: string; to: string }) => (r.from === r.to ? dmy(r.from) : `${dmy(r.from)} – ${dmy(r.to)}`);
 const pctText = (n: number | null | undefined) => (n === null || n === undefined ? '' : `${n.toLocaleString('vi-VN')} %`);
 const pct = (cur: number | null, prev: number | null) => (cur === null || prev === null || !prev ? null : Math.round(((cur - prev) / Math.abs(prev)) * 1000) / 10);
 const costNote = (r: { provisional: number; uncosted: number }) => [r.provisional ? `tạm tính ${r.provisional}` : '', r.uncosted ? `chưa có giá vốn ${r.uncosted}` : ''].filter(Boolean).join(' · ');
 
-/** Mũi tên tăng / giảm so kỳ so; `points` = chênh lệch điểm % (tỷ lệ), không phải % thay đổi; `zero` = kỳ này cũng bằng 0 (không ghi "mới"). */
+/** Chip tăng / giảm so kỳ so (kiểu BH29); `points` = chênh lệch điểm % (tỷ lệ), không phải % thay đổi; `zero` = kỳ này cũng bằng 0 (không ghi "mới"). */
 function Delta({ change, points, hasPrev, zero }: { change: number | null; points?: boolean; hasPrev: boolean; zero?: boolean }) {
-  if (change === null) return <span className="muted" style={{ fontSize: 12 }} title="Kỳ so bằng 0 — không tính được %">{hasPrev || zero ? '' : 'mới'}</span>;
-  const color = change > 0 ? 'var(--ok)' : change < 0 ? 'var(--bad)' : 'var(--ink-500)';
-  return <span style={{ color, fontSize: 12, fontWeight: 600 }}>{change > 0 ? '↑' : change < 0 ? '↓' : '→'} {Math.abs(change).toLocaleString('vi-VN')}{points ? ' điểm %' : ' %'}</span>;
+  if (change === null) return hasPrev || zero ? <span className="chip chip-flat" title="Kỳ so bằng 0 — không tính được %">—</span> : <span className="chip chip-flat" title="Kỳ so không có số">mới</span>;
+  const cls = change > 0 ? 'chip-up' : change < 0 ? 'chip-down' : 'chip-flat';
+  return <span className={`chip ${cls}`}>{change > 0 ? '↑' : change < 0 ? '↓' : '→'} {Math.abs(change).toLocaleString('vi-VN')}{points ? ' điểm %' : ' %'}</span>;
 }
 
 type TileItem = { key: string; label: string; value: string; prev: string; change: number | null; hasPrev: boolean; title: string; points?: boolean; note?: string };
 function Tiles({ items, compare }: { items: TileItem[]; compare: { mode: Compare; from: string; to: string } }) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8, margin: '6px 0 10px' }}>
+    <div className={`hang-kpi${items.length === 5 ? '' : ' kpi-7'}`}>
       {items.map((t) => (
-        <div key={t.key} className="card card-body" style={{ padding: '8px 10px', margin: 0 }} title={`${t.title}\nKỳ so (${COMPARE[compare.mode].toLowerCase()} ${rangeText(compare)}): ${t.prev}`}>
-          <div className="muted" style={{ fontSize: 12 }}>{t.label}</div>
-          <div style={{ fontSize: 18, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{t.value}</div>
-          <div><Delta change={t.change} points={t.points} hasPrev={t.hasPrev} zero={t.value === '0' || t.value === '—'} /> <span className="muted" style={{ fontSize: 12 }}>kỳ so {t.prev}</span></div>
-          {t.note && <div style={{ fontSize: 12, color: 'var(--warn)' }}>{t.note}</div>}
+        <div key={t.key} className="card kpi" title={`${t.title}\nKỳ so (${COMPARE[compare.mode].toLowerCase()} ${rangeText(compare)}): ${t.prev}`}>
+          <div className="nhan-o">{t.label}</div>
+          <div className="mono kpi-so">{t.value}</div>
+          <div className="kpi-duoi"><Delta change={t.change} points={t.points} hasPrev={t.hasPrev} zero={t.value === '0' || t.value === '—'} /><span className="muted">kỳ so {t.prev}</span></div>
+          {t.note && <div style={{ fontSize: 12, color: '#92400E', marginTop: 4 }}>{t.note}</div>}
         </div>
       ))}
     </div>
@@ -85,46 +87,87 @@ const topCols: GridColumn<Dash['topProducts'][number]>[] = [
 type Tab = 'tong-quan' | 'kenh' | 'bill-thieu';
 const TABS: [Tab, string][] = [['tong-quan', 'Tổng quan'], ['kenh', 'Theo kênh'], ['bill-thieu', 'Số bill bị thiếu']];
 
-// [2026-12-03 05:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-083 C3 / C4: Số bill bị thiếu thành thẻ riêng; "So với" / "Loại kênh" ra khỏi bảng tham số, đặt trên
-// nội dung thẻ (đổi là xem lại luôn) — hết nhãn tóm tắt bị nút Tìm kiếm đè trên thanh lọc gọn (đóng góp)
-export function TongQuanPage() {
-  const r = useRange();
+// [2026-12-03 05:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-083 C3 / C4: Số bill bị thiếu thành thẻ riêng; "So với" / "Loại kênh" đặt trên nội dung thẻ (đóng góp)
+
+type KyNhanh = KyMa | 'tuy-chon';
+const KY_NHANH: { ma: KyMa; nhan: string }[] = [
+  { ma: 'hom-nay', nhan: 'Hôm nay' }, { ma: '7-ngay', nhan: '7 ngày' }, { ma: '28-ngay', nhan: '28 ngày' }, { ma: 'thang', nhan: 'Tháng này' }, { ma: 'quy', nhan: 'Quý này' }, { ma: 'nam', nhan: 'Năm nay' },
+];
+const kyNhanh = (ma: KyMa) => kyNhanhTu(ma, vnToday());
+
+/**
+ * Route /app/pos/tong-quan: BH16 nay là thẻ "Bán lẻ tại quầy" của BH29 — BH29 gọi với `nhung`; mở thẳng đường cũ (link / màn ghim cũ) → chuyển sang BH29 đúng thẻ.
+ */
+export function TongQuanPage({ nhung }: { nhung?: boolean } = {}) {
+  return nhung ? <BanLeTaiQuay /> : <SangBh29 />;
+}
+
+function SangBh29() {
+  useEffect(() => { window.location.replace('/ban-hang/bieu-do?the=ban-le'); }, []);
+  return <Loading />;
+}
+
+function BanLeTaiQuay() {
   const [tab, setTab] = useState<Tab>('tong-quan');
+  const [ky, setKy] = useState<KyNhanh>('hom-nay');
+  const [range, setRange] = useState(() => ({ ...kyNhanh('hom-nay'), branches: '' }));
+  const [nhap, setNhap] = useState(range);
+  const [hienLoc, setHienLoc] = useState(false);
   const [compare, setCompare] = useState<Compare>('month');
   const [kind, setKind] = useState('');
-  const query = { ...r.applied, compare, kind };
-  const opts = tab === 'bill-thieu' ? null : (
-    <div style={{ display: 'flex', gap: 12, alignItems: 'center', fontSize: 13 }}>
-      <label style={{ display: 'flex', gap: 6, alignItems: 'center' }} title="Kỳ để so: mũi tên ↑↓ trên thẻ số = (kỳ này − kỳ so) ÷ kỳ so × 100">
-        <span className="muted">So với</span>
-        <select className="input" style={{ height: 28, width: 'auto' }} value={compare} onChange={(e) => setCompare(e.target.value as Compare)}>
-          {(Object.keys(COMPARE) as Compare[]).map((k) => <option key={k} value={k}>{COMPARE[k]}</option>)}
-        </select>
-      </label>
-      {tab === 'kenh' && (
-        <label style={{ display: 'flex', gap: 6, alignItems: 'center' }} title="Chỉ kênh online / offline (khai loại kênh ở BH22)">
-          <span className="muted">Loại kênh</span>
-          <select className="input" style={{ height: 28, width: 'auto' }} value={kind} onChange={(e) => setKind(e.target.value)}>
-            <option value="">Tất cả</option><option value="online">Online</option><option value="offline">Offline</option>
-          </select>
-        </label>
-      )}
-    </div>
-  );
+  const query = { ...range, compare, kind };
+  const chonKy = (ma: KyNhanh) => {
+    setKy(ma);
+    if (ma === 'tuy-chon') { setHienLoc(true); return; }
+    const n = { ...range, ...kyNhanh(ma) };
+    setRange(n); setNhap(n);
+  };
+  const apDung = () => {
+    setRange(nhap);
+    setKy(KY_NHANH.find((k) => { const x = kyNhanh(k.ma); return x.from === nhap.from && x.to === nhap.to; })?.ma ?? 'tuy-chon');
+  };
+  const soCn = range.branches ? range.branches.split(',').filter(Boolean).length : 0;
   return (
     <div>
-      <PageHeader title="Tổng quan bán lẻ" code="BH16" subtitle="Bảng điều hành bán lẻ: thẻ số so kỳ trước, biểu đồ theo giờ, hình thức thanh toán, chi nhánh, mặt hàng; theo kênh bán (lãi gộp); số bill bị thiếu. Kỳ tối đa 92 ngày." />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', margin: '8px 0' }}>
-        <div className="tabs" role="tablist" style={{ flex: 1, minWidth: 0 }}>
-          {TABS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={`tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{label}</button>)}
+      <div className="dau" style={{ marginBottom: 16, alignItems: 'center' }}>
+        <div className="seg" role="tablist" aria-label="Xem">
+          {TABS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{label}</button>)}
         </div>
-        {opts}
+        {tab !== 'bill-thieu' && (
+          <div className="dau-phai">
+            <div className="seg" role="tablist" aria-label="Kỳ xem">
+              {KY_NHANH.map((k) => <button key={k.ma} type="button" role="tab" aria-selected={ky === k.ma} className={ky === k.ma ? 'active' : ''} onClick={() => chonKy(k.ma)}>{k.nhan}</button>)}
+              <button type="button" role="tab" aria-selected={ky === 'tuy-chon'} className={ky === 'tuy-chon' ? 'active' : ''} onClick={() => chonKy('tuy-chon')}
+                title="Chọn từ ngày – đến ngày ở Bộ lọc">{ky === 'tuy-chon' ? rangeText(range) : 'Tuỳ chọn'}</button>
+            </div>
+            <select aria-label="So với" title="Kỳ để so: chip ↑↓ trên thẻ số = (kỳ này − kỳ so) ÷ kỳ so × 100" value={compare} onChange={(e) => setCompare(e.target.value as Compare)}>
+              {(Object.keys(COMPARE) as Compare[]).map((k) => <option key={k} value={k}>So {COMPARE[k].toLowerCase()}</option>)}
+            </select>
+            {tab === 'kenh' && (
+              <select aria-label="Loại kênh" title="Chỉ kênh online / offline (khai loại kênh ở BH22)" value={kind} onChange={(e) => setKind(e.target.value)}>
+                <option value="">Mọi loại kênh</option><option value="online">Online</option><option value="offline">Offline</option>
+              </select>
+            )}
+            <button type="button" className={`btn${hienLoc ? ' on' : ''}`} aria-expanded={hienLoc} onClick={() => setHienLoc((v) => !v)}>Bộ lọc{soCn ? ` (${soCn} chi nhánh)` : ''}</button>
+          </div>
+        )}
       </div>
-      {tab === 'bill-thieu' ? <SoBillThieu /> : (
-        <RangeLayout r={r} id="pos-tong-quan">
-          {tab === 'kenh' ? <TheoKenh query={query} /> : <TongQuan query={query} />}
-        </RangeLayout>
+      {tab !== 'bill-thieu' && hienLoc && (
+        <div className="card loc">
+          <div className="loc-luoi">
+            <label className="filter"><span className="filter-label">Từ ngày</span><NgayInput value={nhap.from} onChange={(e) => setNhap({ ...nhap, from: e.target.value })} /></label>
+            <label className="filter"><span className="filter-label">Đến ngày</span><NgayInput value={nhap.to} onChange={(e) => setNhap({ ...nhap, to: e.target.value })} /></label>
+          </div>
+          <div className="filter" style={{ marginBottom: 12 }}><span className="filter-label">Chi nhánh (bỏ trống = mọi chi nhánh được xem)</span>
+            <BranchCheckList value={nhap.branches} onChange={(branches) => setNhap({ ...nhap, branches })} /></div>
+          <div className="dang-ap">
+            <button type="button" className="btn btn-primary" onClick={apDung}>Áp dụng</button>
+            <button type="button" className="clear-btn" onClick={() => setNhap(range)}>Hoàn tác</button>
+            <span className="muted" style={{ fontSize: 12 }}>Đang xem: {rangeText(range)}{soCn ? ` · ${soCn} chi nhánh` : ' · mọi chi nhánh'}</span>
+          </div>
+        </div>
       )}
+      {tab === 'bill-thieu' ? <SoBillThieu /> : tab === 'kenh' ? <TheoKenh query={query} /> : <TongQuan query={query} />}
     </div>
   );
 }
@@ -148,7 +191,8 @@ function TongQuan({ query }: { query: Record<string, string> }) {
         { key: 'net', label: 'Thuần', value: vnd(d.net) || '0', prev: vnd(c.net) || '0', change: pct(d.net, c.net), hasPrev: has(c.net), title: 'Doanh thu − trả hàng' },
       ]} />
       {/* [2026-12-03 06:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-083 C2: 4 bảng → lưới 2×2 thẻ biểu đồ, mỗi thẻ "Xem bảng" mở bảng đầy đủ như cũ (đóng góp) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: 12 }}>
+      {/* NT-BH-123: lưới như BH29 — giờ (rộng) + hình thức; chi nhánh + mặt hàng; bảng chi nhánh hiện sẵn ở dưới */}
+      <div className="hang-2">
         <TheBieuDo title="Doanh thu theo giờ" hint="Doanh thu đơn hoàn tất theo giờ trong ngày (cộng cả kỳ)"
           table={<DataGrid rows={d.byHour} columns={hourCols} rowKey={(x) => String(x.hour)} storageKey="pos.tq.gio" exportName="tong-quan-ban-le-theo-gio" />}>
           <CotGio hours={duGio(d.byHour)} money={vnd} />
@@ -157,6 +201,8 @@ function TongQuan({ query }: { query: Record<string, string> }) {
           table={<DataGrid rows={d.byPayment} columns={payCols} rowKey={(x) => x.method} storageKey="pos.tq.ht" exportName="tong-quan-ban-le-hinh-thuc" />}>
           <ThanhNgang money={vnd} items={thanhNgang(d.byPayment, { key: (x) => x.method, label: (x) => x.name || x.method, value: (x) => x.amount })} />
         </TheBieuDo>
+      </div>
+      <div className="hang-3">
         <TheBieuDo title="Top 10 chi nhánh" hint="Xếp theo thuần (doanh thu − trả hàng)"
           table={<DataGrid rows={d.byBranch} columns={branchCols} rowKey={(x) => x.code} storageKey="pos.tq.cn" exportName="tong-quan-ban-le-chi-nhanh" emptyText="Không có đơn trong kỳ" />}>
           <ThanhNgang money={vnd} items={thanhNgang(d.byBranch, { key: (x) => x.code, label: (x) => `${x.code}${x.name ? ` — ${x.name}` : ''}`, value: (x) => x.net, sub: (x) => `${x.orders} đơn · doanh thu ${vnd(x.total) || '0'} · trả ${vnd(x.returnTotal) || '0'}` })} />
@@ -166,6 +212,10 @@ function TongQuan({ query }: { query: Record<string, string> }) {
           <ThanhNgang money={vnd} items={thanhNgang(d.topProducts, { key: (x) => x.sku, label: (x) => x.name || x.sku, value: (x) => x.total, sub: (x) => `${x.sku} · SL ${vnd(x.qty) || '0'}` })} />
         </TheBieuDo>
       </div>
+      <section className="card" style={{ padding: 20 }}>
+        <div className="the-dau" style={{ marginBottom: 12 }}><div className="tieu-de-the" title="Mọi chi nhánh có đơn hoặc phiếu trả trong kỳ">Theo chi nhánh</div></div>
+        <DataGrid rows={d.byBranch} columns={branchCols} rowKey={(x) => x.code} storageKey="pos.tq.cn-bang" exportName="tong-quan-ban-le-chi-nhanh" emptyText="Không có đơn trong kỳ" />
+      </section>
     </>
   );
 }
@@ -235,6 +285,7 @@ function HeatMap({ rows }: { rows: ChannelRow[] }) {
   if (!shops.length || max <= 0) return null;
   return (
     <div style={{ overflowX: 'auto' }}>
+      {/* vf-ngoai-le: bản đồ nhiệt kênh × cửa hàng — tô nền từng ô theo giá trị, bảng chung chưa có ô tô nền — [2026-12-14 06:10 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */}
       <table className="table" style={{ fontSize: 12, minWidth: 300 }}>
         <thead><tr><th title="Kênh bán">Kênh \ Cửa hàng</th>{shops.map((s) => <th key={s} style={{ textAlign: 'right' }}>{s}</th>)}</tr></thead>
         <tbody>
@@ -299,7 +350,7 @@ function TheoKenh({ query }: { query: Record<string, string> }) {
   const sel = d.channels.find((x) => x.code === pick) ?? null;
   return (
     <>
-      <div className="muted" style={{ fontSize: 12 }}>Kỳ {rangeText(d.range)} · so {COMPARE[d.compare.mode].toLowerCase()} {rangeText(d.compare)}. Gồm đơn máy bán và phiếu bán BH10 (cùng số BH22).</div>
+      <div className="muted" style={{ fontSize: 12, marginBottom: 8 }} title="Gồm đơn máy bán và phiếu bán BH10 (cùng số BH22)">Kỳ {rangeText(d.range)} · so {COMPARE[d.compare.mode].toLowerCase()} {rangeText(d.compare)}</div>
       <Tiles compare={d.compare} items={[
         { key: 'net', label: 'Doanh thu thuần', value: vnd(k.net) || '0', prev: vnd(p.net) || '0', change: ch('net'), hasPrev: p.net !== 0, title: 'Doanh thu (gồm thuế, sau khuyến mại) − trả hàng' },
         { key: 'orders', label: 'Số đơn', value: vnd(k.orders) || '0', prev: vnd(p.orders) || '0', change: ch('orders'), hasPrev: p.orders !== 0, title: 'Đơn máy bán hoàn tất + phiếu bán BH10 đã duyệt' },
@@ -312,12 +363,13 @@ function TheoKenh({ query }: { query: Record<string, string> }) {
           title: 'Doanh thu chưa thuế − giá vốn (bình quân tháng; tháng chưa tính → tạm tính)', note: [pctText(k.margin), costNote(k)].filter(Boolean).join(' · '),
         },
       ]} />
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 12 }}>
-        <section className="card card-body" style={{ margin: 0 }}><b title="Thuần theo kênh, xếp từ cao xuống; % = tỷ trọng trong tổng thuần">Tỷ trọng theo kênh</b><ChannelBars rows={d.channels} /></section>
-        <section className="card card-body" style={{ margin: 0 }}><b title="Doanh thu (gồm thuế, chưa trừ trả hàng) mỗi ngày, tách online / offline">Doanh thu theo ngày</b><DayStack days={d.byDay} /></section>
+      <div className="hang-2">
+        <section className="card" style={{ padding: 20, minWidth: 0 }}><div className="tieu-de-the" style={{ marginBottom: 12 }} title="Doanh thu (gồm thuế, chưa trừ trả hàng) mỗi ngày, tách online / offline">Doanh thu theo ngày</div><DayStack days={d.byDay} /></section>
+        <section className="card" style={{ padding: 20, minWidth: 0 }}><div className="tieu-de-the" style={{ marginBottom: 12 }} title="Thuần theo kênh, xếp từ cao xuống; % = tỷ trọng trong tổng thuần">Tỷ trọng theo kênh</div><ChannelBars rows={d.channels} /></section>
       </div>
-      <section className="card card-body" style={{ marginTop: 10 }}><b title="Thuần của từng kênh ở từng cửa hàng; ô càng đậm càng cao">Kênh × cửa hàng</b><HeatMap rows={d.channels} /></section>
-      <h3 style={{ margin: '10px 0 4px' }}>Theo kênh <span className="muted" style={{ fontSize: 12, fontWeight: 400 }}>— bấm một kênh để xem mặt hàng bán chạy và từng cửa hàng</span></h3>
+      <section className="card" style={{ padding: 20, marginBottom: 20 }}><div className="tieu-de-the" style={{ marginBottom: 12 }} title="Thuần của từng kênh ở từng cửa hàng; ô càng đậm càng cao">Kênh × cửa hàng</div><HeatMap rows={d.channels} /></section>
+      <section className="card" style={{ padding: 20 }}>
+      <div className="tieu-de-the" style={{ marginBottom: 12 }} title="Bấm một kênh để xem mặt hàng bán chạy và từng cửa hàng">Theo kênh <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>— bấm một kênh để xem chi tiết</span></div>
       <DataGrid rows={d.channels} columns={channelCols} rowKey={(x) => x.code} storageKey="pos.tq.kenh" exportName="tong-quan-theo-kenh" emptyText="Không có đơn trong kỳ"
         onRowClick={(x) => setPick(x.code === pick ? null : x.code)} rowClassName={(x) => (x.code === pick ? 'row-selected' : '')} />
       <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
@@ -325,11 +377,12 @@ function TheoKenh({ query }: { query: Record<string, string> }) {
         Bảng kênh × cửa hàng chi tiết, khai kênh: <a href="/app/pos/kenh-ban">BH22 Kênh bán hàng</a>.
         {d.phieuBan === 'unavailable' && ' Chưa gồm phiếu bán BH10 (module Phiếu bán chưa bật hoặc thiếu quyền đọc).'}
       </div>
+      </section>
       {sel && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: 12, marginTop: 10 }}>
-          <div><h3 style={{ margin: '0 0 4px' }}>{sel.name} — 10 mặt hàng bán chạy</h3>
+        <div className="hang-3" style={{ marginTop: 20 }}>
+          <div className="card" style={{ padding: 20, minWidth: 0 }}><div className="tieu-de-the" style={{ marginBottom: 12 }}>{sel.name} — 10 mặt hàng bán chạy</div>
             <DataGrid rows={sel.top} columns={chTopCols} rowKey={(x) => x.sku} storageKey="pos.tq.kenh-mh" exportName={`mat-hang-kenh-${sel.code}`} emptyText="Không có mặt hàng" /></div>
-          <div><h3 style={{ margin: '0 0 4px' }}>{sel.name} — theo cửa hàng</h3>
+          <div className="card" style={{ padding: 20, minWidth: 0 }}><div className="tieu-de-the" style={{ marginBottom: 12 }}>{sel.name} — theo cửa hàng</div>
             <DataGrid rows={sel.shops} columns={chShopCols} rowKey={(x) => x.branchCode} storageKey="pos.tq.kenh-ch" exportName={`cua-hang-kenh-${sel.code}`} /></div>
         </div>
       )}
@@ -355,11 +408,11 @@ export function SoBillThieu() {
     queryFn: () => api.get<Missing>(`${M}/reports/missing-codes?branch=${encodeURIComponent(branch)}&date=${date}`),
   });
   return (
-    <section className="card card-body" style={{ marginTop: 14, display: 'grid', gap: 8 }}>
-      <div><b>Số bill bị thiếu</b><div className="muted">Số máy bán đã xin trước (dùng khi mất mạng) mà chưa đơn / phiếu hoàn nào dùng, theo cửa hàng × ngày. Đơn huỷ giữ số, không tính là thiếu.</div></div>
+    <section className="card" style={{ padding: 20, display: 'grid', gap: 10 }}>
+      <div><b title="Số máy bán đã xin trước (dùng khi mất mạng) mà chưa đơn / phiếu hoàn nào dùng, theo cửa hàng × ngày. Đơn huỷ giữ số, không tính là thiếu." style={{ cursor: 'help' }}>Số bill bị thiếu <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>ⓘ</span></b></div>
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         <label className="row" style={{ gap: 4 }}>Cửa hàng <input className="input" style={{ width: 110 }} value={branch} placeholder="08022" onChange={(e) => setBranch(e.target.value.trim())} /></label>
-        <label className="row" style={{ gap: 4 }}>Ngày <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        <label className="row" style={{ gap: 4 }}>Ngày <NgayInput className="input" value={date} onChange={(e) => setDate(e.target.value)} /></label>
       </div>
       {!branch ? <span className="muted">Nhập mã cửa hàng để xem.</span> : q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : q.data && (
         <DataGrid rows={q.data.ranges} columns={missCols} rowKey={(x) => `${x.kind}-${x.from}`} storageKey="pos.tq.thieu" exportName="so-bill-bi-thieu" emptyText="Không thiếu số nào" />

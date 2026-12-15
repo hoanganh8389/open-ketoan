@@ -82,7 +82,7 @@ function AutoCreateSection({ canWrite }: { canWrite: boolean }) {
               <Field label={`Lý do (bắt buộc, ≥ ${WARN_ACK_MIN_REASON} ký tự — ghi vào nhật ký)`} full>
                 <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={next === 'off' ? 'vd đã báo bên POS ngày 03/11' : 'vd tạm bật trong đợt nhập danh mục đầu kỳ'} />
               </Field>
-              <button className="btn btn-primary btn-sm" disabled={reason.trim().length < WARN_ACK_MIN_REASON || save.isPending} onClick={() => save.mutate()}>
+              <button className="btn btn-primary btn-sm" disabled={reason.trim().length < WARN_ACK_MIN_REASON || save.isPending} title={reason.trim().length < WARN_ACK_MIN_REASON ? `Ghi lý do (ít nhất ${WARN_ACK_MIN_REASON} ký tự) để đổi` : undefined} onClick={() => save.mutate()}>
                 {next === 'off' ? 'Tắt tự thêm mặt hàng' : 'Bật lại tự thêm mặt hàng'}
               </button>
               <ErrorBox error={save.error ? errorText(save.error) : null} />
@@ -157,7 +157,7 @@ function RuleCard({ rule, canWrite }: { rule: Rule; canWrite: boolean }) {
           {(rule.level === 'warn' || rule.level === 'block') && <Field label="Cách sửa" full><textarea className="input" rows={2} value={t.fix} onChange={(e) => setT({ ...t, fix: e.target.value })} /></Field>}
           <Field label="Ghi chú (tuỳ chọn)" full><input className="input" value={t.note} onChange={(e) => setT({ ...t, note: e.target.value })} /></Field>
           <div className="row" style={{ gap: 6 }}>
-            <button className="btn btn-primary btn-xs" disabled={!t.title.trim() || !t.why.trim() || review.isPending}
+            <button className="btn btn-primary btn-xs" disabled={!t.title.trim() || !t.why.trim() || review.isPending} title={!t.title.trim() || !t.why.trim() ? 'Điền đủ Câu ngắn và Vì sao để lưu' : undefined}
               onClick={() => review.mutate({ decision: 'edit', title: diff(t.title, rule.defaults.title), why: diff(t.why, rule.defaults.why), fix: diff(t.fix, rule.defaults.fix), note: t.note.trim() })}>Lưu câu chữ</button>
             <button className="btn btn-xs" onClick={() => setMode(null)}>Huỷ</button>
           </div>
@@ -168,7 +168,7 @@ function RuleCard({ rule, canWrite }: { rule: Rule; canWrite: boolean }) {
           Cảnh báo này sẽ thành <b>nhắc</b> ở đơn vị bạn: người lưu không phải ghi lý do nữa. Quyết định của kế toán trưởng, ghi vào nhật ký.
           <Field label={`Lý do hạ mức (bắt buộc, ≥ ${WARN_ACK_MIN_REASON} ký tự)`} full><input className="input" autoFocus value={t.note} onChange={(e) => setT({ ...t, note: e.target.value })} /></Field>
           <div className="row" style={{ gap: 6 }}>
-            <button className="btn btn-primary btn-xs" disabled={t.note.trim().length < WARN_ACK_MIN_REASON || review.isPending} onClick={() => review.mutate({ decision: 'lower', note: t.note.trim() })}>Hạ xuống nhắc</button>
+            <button className="btn btn-primary btn-xs" disabled={t.note.trim().length < WARN_ACK_MIN_REASON || review.isPending} title={t.note.trim().length < WARN_ACK_MIN_REASON ? `Ghi lý do hạ mức (ít nhất ${WARN_ACK_MIN_REASON} ký tự)` : undefined} onClick={() => review.mutate({ decision: 'lower', note: t.note.trim() })}>Hạ xuống nhắc</button>
             <button className="btn btn-xs" onClick={() => setMode(null)}>Huỷ</button>
           </div>
         </div>
@@ -177,3 +177,4 @@ function RuleCard({ rule, canWrite }: { rule: Rule; canWrite: boolean }) {
     </div>
   );
 }
+// [2026-12-11 11:19 PM Johnny Chu - Chu Hoàng Anh] UI-1-HE-THONG — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

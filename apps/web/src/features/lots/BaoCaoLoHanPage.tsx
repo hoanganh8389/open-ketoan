@@ -7,8 +7,8 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { FilterLayout } from '@/components/ReportPanel';
-import { BranchSelect } from '@/components/filters';
+// [2026-12-15 02:45 AM Võ Hoàng] PHASE-047 S047-33 — thẻ Hạn dùng theo bố cục chung như MH11: ThanhDanhSach (Chi nhánh · kho · Tìm | Làm mới · Xuất Excel · Bộ lọc tình trạng hạn · Cột), bảng gọn; bỏ FilterLayout (đóng góp)
+import { ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
 import { DataGrid } from '@/components/DataGrid';
 import { ErrorBox, Loading } from '@/components/ui';
 import './ton-theo-lo.css';
@@ -35,6 +35,8 @@ export function HanDungLo() {
   const [f, setF] = useState({ branchCodes: '', warehouses: '', search: '', muc: '' as '' | Muc });
   const set = (p: Partial<typeof f>) => setF((o) => ({ ...o, ...p }));
   const [search, setSearch] = useState('');
+  const bl = useBoLoc({ muc: f.muc }, (v) => set({ muc: v.muc }), { muc: '' as '' | Muc });
+  const nb = useNutBang();
   const params = {
     split: '1', stock: '1',
     ...(f.branchCodes && f.branchCodes !== '-' ? { branchCodes: f.branchCodes } : {}),
@@ -48,20 +50,13 @@ export function HanDungLo() {
     .slice().sort((a, b) => (a.daysLeft ?? 1e9) - (b.daysLeft ?? 1e9));
   const dem = (m: Muc) => all.filter((l) => mucOf(l.daysLeft) === m);
   return (
-      <FilterLayout
-        onSearch={() => set({ search: search.trim() })}
-        filters={
-          <form className="rp-form" onSubmit={(e) => { e.preventDefault(); set({ search: search.trim() }); }}>
-            <div className="field"><label>Mã / tên / số lô</label><input className="input" placeholder="Mã, tên, số lô" value={search} onChange={(e) => setSearch(e.target.value)} onBlur={() => set({ search: search.trim() })} /></div>
-            <BranchSelect value={f.branchCodes} onChange={(branchCodes) => set({ branchCodes })} warehouses={{ value: f.warehouses, onChange: (warehouses) => set({ warehouses }) }} />
-            <div className="field"><label>Tình trạng hạn</label>
-              <select className="select input" value={f.muc} onChange={(e) => set({ muc: e.target.value as '' | Muc })}>
+      <>
+        <ThanhDanhSach huongDan="kho-ton-theo-lo" thayDauTrang={false} lamMoi={() => void q.refetch()} bang={nb} inDs={false}
+          chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => set({ branchCodes }), kho: { value: f.warehouses, onChange: (warehouses) => set({ warehouses }) } }}
+          trai={<input className="input" type="search" placeholder="Mã, tên, số lô" value={search} style={{ width: 240 }} onChange={(e) => setSearch(e.target.value)} onBlur={() => set({ search: search.trim() })} onKeyDown={(e) => { if (e.key === 'Enter') set({ search: search.trim() }); }} />}
+          boLoc={bl.boLoc(<div className="field"><label>Tình trạng hạn</label><select className="select input" value={bl.nhap.muc} onChange={(e) => bl.dat('muc', e.target.value as '' | Muc)}>
                 <option value="">Có hạn dùng</option>{(Object.keys(MUC) as Muc[]).map((m) => <option key={m} value={m}>{MUC[m].label}</option>)}
-              </select>
-            </div>
-          </form>
-        }
-      >
+              </select></div>)} />
         <div className="kpis">
           {(['expired', 'm7', 'm15', 'm30'] as Muc[]).map((m) => { const r = dem(m); return (
             <button key={m} type="button" className={`card kpi ${f.muc === m ? 'active' : ''}`} style={{ textAlign: 'left', cursor: 'pointer' }} title={`${MUC[m].title} — bấm để lọc`} onClick={() => set({ muc: f.muc === m ? '' : m })}>
@@ -70,10 +65,10 @@ export function HanDungLo() {
               <div className="hint">{num(r.reduce((s, l) => s + l.stock, 0))} ĐVT</div>
             </button>); })}
         </div>
-        <div className="card">
+        <div>
           <ErrorBox error={q.error ? errorText(q.error) : null} />
           {q.isLoading ? <Loading /> : (
-            <DataGrid
+            <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot}
               storageKey="kho08-lo-han"
               rows={rows}
               rowKey={(l) => `${l.id}|${l.branch}|${l.warehouse}`}
@@ -95,6 +90,6 @@ export function HanDungLo() {
             />
           )}
         </div>
-      </FilterLayout>
+      </>
   );
 }

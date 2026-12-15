@@ -22,7 +22,7 @@ const CashVoucherForm = lazy(() => import('@/features/vouchers/CashVoucherForm')
 export type KieuLap = 'dich_vu' | 'chi' | 'unc';
 export const TEN_KIEU_LAP: Record<KieuLap, string> = { dich_vu: 'Lập chứng từ mua dịch vụ', chi: 'Lập phiếu chi tiền mặt', unc: 'Lập uỷ nhiệm chi' };
 
-export const TUY_CHON_MAC_DINH: TuyChonLapChungTu = { tenDong: 'hoa_don', gopHoaDon: 'tach', gopDong: 'tung_dong', thue: 'khau_tru', tkChiPhi: '6422', tkCongNo: '331', tkThue: '1331', thanhToan: 'chua', dienGiai: '[Tên dịch vụ] của [Tên NCC] theo hoá đơn số [Số hoá đơn]', hoiLai: true };
+export const TUY_CHON_MAC_DINH: TuyChonLapChungTu = { tenDong: 'hoa_don', gopHoaDon: 'tach', gopDong: 'tung_dong', thue: 'khau_tru', thueTheo: 'hoa_don', tkChiPhi: '6422', tkCongNo: '331', tkThue: '1331', thanhToan: 'chua', dienGiai: '[Tên dịch vụ] của [Tên NCC] theo hoá đơn số [Số hoá đơn]', hoiLai: true };
 
 const r0 = (x: number) => Math.round(x);
 // [2026-12-03 06:10 PM Nguyễn Văn Thủy] MH22 — dòng KKKNT lập chứng từ mã KKKN (không kê khai, tính nộp thuế), không lẫn với KCT (đóng góp)
@@ -86,7 +86,7 @@ export function TuyChonLapChungTuHop({ onClose, onDone, nutDongY = 'Đồng ý' 
     try { const kq = f ? await invoiceApi.luuTuyChon(v) : v; await qc.invalidateQueries({ queryKey: ['mua-hang', 'invoice-posting-options'] }); if (onDone) onDone(kq); else onClose(); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   };
   return (
-    <Modal title="Tuỳ chọn lập chứng từ" onClose={onClose} footer={<>
+    <Modal small title="Tuỳ chọn lập chứng từ" onClose={onClose} footer={<>
       <button className="btn btn-primary" disabled={busy || q.isLoading} onClick={() => void luu()}>{busy ? 'Đang lưu…' : nutDongY}</button>
       <button className="btn" onClick={onClose}>Huỷ</button>
     </>}>
@@ -95,21 +95,17 @@ export function TuyChonLapChungTuHop({ onClose, onDone, nutDongY = 'Đồng ý' 
           {err && <div className="alert alert-bad">{err}</div>}
           {/* [2026-12-04 03:00 PM Nguyễn Văn Thủy] MH22 — góp ý kế toán: mỗi nhóm lựa chọn nằm trên một dòng, thống nhất; bỏ dòng Chèn và dòng ví dụ (đóng góp) */}
           <section><h4>Cách lấy tên mặt hàng khi lập chứng từ</h4><div className="tc-hang">{r('tenDong', 'hoa_don', 'Theo tên hàng trên hoá đơn')}{r('tenDong', 'danh_muc', 'Theo tên hàng trên danh mục')}</div></section>
-          <section><h4 title="Mua hàng: gộp các dòng cùng mã, giá, thuế. Mua dịch vụ: gộp theo thuế suất">Cộng gộp mặt hàng trên một hoá đơn</h4><div className="tc-hang">{r('gopDong', 'tung_dong', 'Hạch toán từng dòng chi tiết')}{r('gopDong', 'tong', 'Hạch toán tổng tiền hàng')}</div></section>
-          <section><h4>Lập hàng loạt</h4><div className="tc-hang">{r('gopHoaDon', 'tach', 'Mỗi hoá đơn thành 1 chứng từ')}{r('gopHoaDon', 'gop', 'Gộp các hoá đơn vào 1 chứng từ')}</div></section>
+          {/* [2026-12-09 09:00 AM Nguyễn Văn Thủy] MH22 — như mẫu: gộp CHỈ các dòng giống hệt (cùng mã, tên, ĐVT, đơn giá, thuế suất) — cùng hàng khác ĐVT vẫn tách dòng;
+              hạch toán thuế theo hoá đơn (mặc định) / theo danh mục; phương thức thanh toán mặc định Chưa thanh toán (đóng góp) */}
+          <section><h4 title="Tổng tiền hàng: các dòng giống hệt nhau (cùng mã, tên, ĐVT, đơn giá, thuế suất) cộng thành một dòng. Cùng hàng mà khác ĐVT / giá / thuế vẫn để dòng riêng">Cộng gộp mặt hàng trên một hoá đơn</h4><div className="tc-hang">{r('gopDong', 'tung_dong', 'Hạch toán từng dòng chi tiết')}{r('gopDong', 'tong', 'Hạch toán tổng tiền hàng')}</div></section>
+          <section><h4 title="Thuế suất GTGT điền lên từng dòng chứng từ">Hạch toán thuế GTGT</h4><div className="tc-hang">{r('thueTheo', 'hoa_don', 'Theo thuế suất trên hoá đơn')}{r('thueTheo', 'danh_muc', 'Theo thuế suất khai ở danh mục mặt hàng')}</div></section>
           <section><h4>Tiền thuế GTGT</h4><div className="tc-hang">{r('thue', 'khau_tru', 'Vào số thuế được khấu trừ')}{r('thue', 'vao_chi_phi', 'Vào chi phí, giá trị hàng nhập kho')}</div></section>
-          <section><h4>Phương thức thanh toán</h4><div className="tc-hang">{r('thanhToan', 'chua', 'Chưa thanh toán')}{r('thanhToan', 'tien_mat', 'Tiền mặt (phiếu chi)')}{r('thanhToan', 'chuyen_khoan', 'Chuyển khoản (uỷ nhiệm chi)')}</div></section>
-          <section><h4>Tài khoản mặc định</h4>
-            <div className="tc-tk">
-              <label>TK chi phí<input className="input mono" value={v.tkChiPhi} onChange={(e) => set({ tkChiPhi: e.target.value.trim() })} /></label>
-              <label>TK công nợ<input className="input mono" value={v.tkCongNo} onChange={(e) => set({ tkCongNo: e.target.value.trim() })} /></label>
-              <label>TK thuế GTGT<input className="input mono" value={v.tkThue} onChange={(e) => set({ tkThue: e.target.value.trim() })} /></label>
-            </div>
-          </section>
+          <section><h4>Phương thức thanh toán</h4><div className="tc-hang">{r('thanhToan', 'chua', 'Chưa thanh toán')}{r('thanhToan', 'tien_mat', 'Thanh toán ngay — tiền mặt')}{r('thanhToan', 'chuyen_khoan', 'Thanh toán ngay — chuyển khoản')}</div></section>
+          <section><h4>Lập hàng loạt</h4><div className="tc-hang">{r('gopHoaDon', 'tach', 'Mỗi hoá đơn thành 1 chứng từ')}{r('gopHoaDon', 'gop', 'Gộp các hoá đơn vào 1 chứng từ')}</div></section>
           <section><h4 title="Gõ các thẻ [Tên dịch vụ] [Tên NCC] [Số hoá đơn] [Ngày hoá đơn] — phần mềm thay bằng thông tin của hoá đơn">Diễn giải</h4>
             <input className="input" value={v.dienGiai} onChange={(e) => set({ dienGiai: e.target.value })} title="Thẻ dùng được: [Tên dịch vụ] [Tên NCC] [Số hoá đơn] [Ngày hoá đơn]" />
           </section>
-          <label className="tc-radio" style={{ marginTop: 6 }}><input type="checkbox" checked={v.hoiLai} onChange={(e) => set({ hoiLai: e.target.checked })} /> Hỏi lại mỗi khi lập chứng từ</label>
+          <label className="tc-radio" style={{ marginTop: 6 }} title="Bỏ chọn: bấm Lập chứng từ là lập luôn theo lựa chọn lần trước (thiếu thông tin mới hỏi)"><input type="checkbox" checked={v.hoiLai} onChange={(e) => set({ hoiLai: e.target.checked })} /> Hỏi lại mỗi khi lập chứng từ</label>
         </>}
       </div>
     </Modal>

@@ -60,19 +60,19 @@ const rowsOut = (rows: Record<string, string>[]) => rows.map(({ _row, ...r }) =>
 
 /* ------------------------------------------------------------------ Mặt hàng */
 const MAT_HANG: NhapLoai = {
-  id: 'mat-hang', nhom: 'Danh mục', title: 'Mặt hàng', desc: 'Mã, tên, ĐVT, ngành / nhãn / nhóm hàng, barcode, thời hạn sử dụng, thuế suất GTGT, trạng thái', keyField: 'sku',
+  id: 'mat-hang', nhom: 'Danh mục', title: 'Hàng hoá, dịch vụ', desc: 'Mã, tên, ĐVT, ngành / nhãn / nhóm hàng (cả Dịch vụ, CCDC, TSCĐ…), barcode, thời hạn sử dụng, thuế suất GTGT, trạng thái', keyField: 'sku',
   listPath: '/danh-muc/mat-hang', invalidate: ['products', 'inventory-items'], modes: false,
   fields: [
-    { key: 'sku', header: 'Mã hàng', required: true, aliases: ['ma', 'ma vthh', 'ma hang hoa', 'ma san pham', 'sku', 'ma hang hoa, dich vu'], example: '100021099', note: 'Mã đã có → cập nhật; chưa có → thêm mới. Mã mới không có chữ ở đầu hoặc cuối. Mã biến thể: giữ nguyên mã cha (đã có hoặc có ở dòng khác trong tệp), thêm tối đa 2 ký tự ở CUỐI (NT-DM-018: không thêm ở đầu).' },
+    { key: 'sku', header: 'Mã hàng', required: true, aliases: ['ma', 'ma vthh', 'ma hang hoa', 'ma san pham', 'sku', 'ma hang hoa, dich vu'], example: '100021099', note: 'Mã đã có → cập nhật; chưa có → thêm mới. Hàng hoá: mã mới không có chữ ở đầu hoặc cuối; mã biến thể giữ nguyên mã cha (đã có hoặc có ở dòng khác trong tệp), thêm tối đa 2 ký tự ở CUỐI (NT-DM-018: không thêm ở đầu). Nhóm mã linh động (Dịch vụ, CCDC, Chi phí trả trước, TSCĐ, TSCĐ vô hình…): để TRỐNG thì tự cấp tiền tố + số thứ tự (vd DV000001); mã biến thể = mã cha + "-" + 1–2 ký tự (vd CCDC000001-A).' },
     { key: 'name', header: 'Tên hàng', required: 'moi', aliases: ['ten', 'ten vthh', 'ten hang hoa', 'ten san pham', 'ten hang hoa, dich vu'], example: 'Sữa bột mẫu 400g' },
     { key: 'unit', header: 'ĐVT', required: 'moi', aliases: ['don vi tinh', 'dvt chinh', 'don vi', 'don vi tinh chinh'], example: 'Hộp', note: 'Mặt hàng đã có: ĐVT không đổi qua Excel (đổi ở form mặt hàng).' },
     // [2026-11-20 kiennt] NT-DM-014 — ghép nhóm hàng theo cây: Ngành / Nhãn / Nhóm (tên, mã hoặc mã hoá như tệp Xuất DM11); nhãn tra dưới ngành, nhóm dưới nhãn (đóng góp)
     { key: 'industrySku', header: 'Mã ngành', aliases: ['ma hoa nganh'], note: 'Mã hoá ngành (2 số, như tệp Xuất DM11). Dùng cùng / thay cột Ngành hàng.' },
-    { key: 'industryCode', header: 'Ngành hàng', aliases: ['nganh', 'ten nganh', 'nganh hang'], note: 'Tên ngành (cấp 1). Có Ngành thì Nhãn / Nhóm chỉ tra trong ngành đó.' },
+    { key: 'industryCode', header: 'Ngành hàng', aliases: ['nganh', 'ten nganh', 'nganh hang'], note: 'Tên nhóm cấp 1 (ngành hàng, hoặc Dịch vụ / CCDC / TSCĐ…). Có Ngành thì Nhãn / Nhóm chỉ tra trong ngành đó. Nhóm mã linh động: chỉ ghi cột này là đủ.' },
     { key: 'brandSku', header: 'Mã nhãn', aliases: ['ma hoa nhan'], note: 'Mã hoá nhãn (3 ký tự).' },
     { key: 'brandCode', header: 'Nhãn hàng', aliases: ['nhan', 'ten nhan', 'nhan hang'], note: 'Tên nhãn (cấp 2). Có Nhãn thì Nhóm chỉ tra dưới nhãn đó; nhãn không có dưới ngành → lỗi.' },
     { key: 'groupSku', header: 'Mã nhóm', aliases: ['ma hoa nhom'], note: 'Mã hoá nhóm (1 ký tự), tra dưới nhãn của dòng.' },
-    { key: 'groupCode', header: 'Nhóm hàng', aliases: ['nhom', 'ten nhom', 'nhom vthh', 'ma nhom vthh', 'nhom vat tu, hang hoa'], example: '', note: 'Tên nhóm cấp 3 (dưới nhãn của dòng), hoặc đường dẫn "Ngành / Nhãn / Nhóm" như tệp xuất DM10. Nhóm không có dưới nhãn / ngành đã ghi → lỗi, không tự gán sang nhóm khác. Mã biến thể theo nhóm của mã cha.' },
+    { key: 'groupCode', header: 'Nhóm hàng', aliases: ['nhom', 'ten nhom', 'nhom vthh', 'ma nhom vthh', 'nhom vat tu, hang hoa'], example: '', note: 'Tên nhóm cấp 3 (dưới nhãn của dòng), hoặc đường dẫn "Ngành / Nhãn / Nhóm" như tệp xuất DM10. Nhóm không có dưới nhãn / ngành đã ghi → lỗi, không tự gán sang nhóm khác. Mã biến thể theo nhóm của mã cha. Mặt hàng mới bắt buộc có nhóm (hàng hoá tới cấp 3; nhóm mã linh động cấp nào cũng được).' },
     { key: 'barcode', header: 'Barcode', aliases: ['ma vach', 'ma barcode', 'ean'], note: 'Trống = giữ nguyên.' },
     // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng + mốc tính (như cột của tệp Xuất DM10) (đóng góp)
     { key: 'shelfLife', header: 'Thời hạn sử dụng', aliases: ['thoi han su dung', 'thoi han', 'han su dung', 'shelf life'], example: '2 tháng', note: 'Số + ngày / tháng / năm (tháng = 30 ngày, năm = 365 ngày), vd "3 ngày", "18 tháng". Không = bỏ khai. Trống = giữ nguyên.' },
@@ -724,17 +724,18 @@ const TON_MAX: NhapLoai = {
 /* ------------------------------------------------------------------ Phiếu thu / chi / báo có / báo nợ / phiếu kế toán */
 type LoaiPhieu = 'receipt' | 'payment' | 'bank_receipt' | 'bank_payment' | 'manual';
 const PHIEU: Record<LoaiPhieu, { id: string; title: string; path: string; nguoi: string; no?: string; co?: string; dg: string }> = {
-  receipt: { id: 'phieu-thu', title: 'Phiếu thu', path: '/nghiep-vu/phieu-thu', nguoi: 'Người nộp', no: '1111', dg: 'Thu tiền' },
-  payment: { id: 'phieu-chi', title: 'Phiếu chi', path: '/nghiep-vu/phieu-chi', nguoi: 'Người nhận', co: '1111', dg: 'Chi tiền' },
-  bank_receipt: { id: 'bao-co', title: 'Giấy báo có', path: '/nghiep-vu/phieu-bao-co', nguoi: 'Người nộp', dg: 'Thu tiền gửi' },
-  bank_payment: { id: 'bao-no', title: 'Giấy báo nợ', path: '/nghiep-vu/phieu-bao-no', nguoi: 'Người nhận', dg: 'Chi tiền gửi' },
+  receipt: { id: 'phieu-thu', title: 'Phiếu thu', path: '/quy/thu-chi', nguoi: 'Người nộp', no: '1111', dg: 'Thu tiền' },
+  payment: { id: 'phieu-chi', title: 'Phiếu chi', path: '/quy/thu-chi', nguoi: 'Người nhận', co: '1111', dg: 'Chi tiền' },
+  bank_receipt: { id: 'bao-co', title: 'Thu tiền gửi', path: '/quy/thu-chi-tien-gui', nguoi: 'Người nộp', dg: 'Thu tiền gửi' },
+  bank_payment: { id: 'bao-no', title: 'Uỷ nhiệm chi', path: '/quy/thu-chi-tien-gui', nguoi: 'Người nhận', dg: 'Chi tiền gửi' },
   manual: { id: 'phieu-ke-toan', title: 'Chứng từ nghiệp vụ khác', path: '/nghiep-vu/phieu-ke-toan', nguoi: 'Người liên quan', dg: 'Hạch toán' },
 };
 const phieuTien = (docType: LoaiPhieu): NhapLoai => {
   const m = PHIEU[docType];
   return {
     id: m.id, nhom: 'Chứng từ', title: m.title, keyField: 'docNo', listPath: m.path, invalidate: ['documents', 'document'], modes: false,
-    desc: 'Mỗi số chứng từ một phiếu (nhiều dòng TK Nợ / TK Có / số tiền); vào ở trạng thái chờ duyệt, duyệt ở danh sách để ghi sổ',
+    desc: 'Mỗi số chứng từ một phiếu (nhiều dòng TK Nợ / TK Có / số tiền); vào ở Nháp (chữ cam), tích chọn ở danh sách rồi bấm Ghi sổ',
+    ghiChuNhap: 'Mỗi phiếu vào ở Nháp (chữ cam) — xem lại ở danh sách, tích chọn rồi bấm Ghi sổ. Số chứng từ trống: phần mềm tự cấp số.',
     fields: [
       { key: 'docNo', header: 'Số chứng từ', aliases: ['so phieu', 'so ct', 'so chung tu (*)'], note: 'Các dòng cùng số = một phiếu nhiều dòng. Để trống: mỗi dòng một phiếu, phần mềm tự cấp số.' },
       { key: 'docDate', header: 'Ngày chứng từ', required: true, aliases: ['ngay', 'ngay hach toan', 'ngay ct'], example: '20/10/2026', note: 'dd/mm/yyyy.' },
@@ -795,7 +796,38 @@ const phieuTien = (docType: LoaiPhieu): NhapLoai => {
   };
 };
 
-export const NHAP_LOAI: NhapLoai[] = [doiTuong('customer'), doiTuong('supplier'), MAT_HANG, NHOM_HANG, DON_VI_TINH, CHI_NHANH, KHO, TAI_KHOAN, ...NHAP_DANH_MUC, SO_DU, TON_KHO, TON_MAX, ...(['receipt', 'payment', 'bank_receipt', 'bank_payment', 'manual'] as const).map(phieuTien)];
+/* ------------------------------------------------------------------ Hợp đồng mua (nhiều hợp đồng một lần) */
+// [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — nhập hàng loạt hợp đồng mua: máy chủ kiểm từng dòng bằng đúng quy tắc ghi hợp đồng; dòng mới là Nháp (đóng góp)
+const HOP_DONG_MUA: NhapLoai = {
+  id: 'hop-dong-mua', nhom: 'Danh mục', title: 'Hợp đồng mua', desc: 'Số hợp đồng, nhà cung cấp, hiệu lực, giá trị, kế hoạch tháng / quý, hạn thanh toán, gia hạn',
+  ghiChuNhap: 'Số hợp đồng đã có → cập nhật (ô trống giữ nguyên); chưa có → thêm mới ở trạng thái Nháp, rồi Gửi duyệt như hợp đồng lập tay. Hàng hoá, giá, chính sách khai sau ở từng hợp đồng.',
+  keyField: 'code', listPath: '/mua-hang/hop-dong', invalidate: ['mua-hang'],
+  fields: [
+    { key: 'code', header: 'Số hợp đồng', required: true, aliases: ['so hd', 'so hop dong', 'ma hop dong', 'ma hd'], example: 'HD-2027-001', note: 'Không có dấu cách (dùng - hoặc /).' },
+    { key: 'partnerCode', header: 'Nhà cung cấp', required: 'moi', aliases: ['ncc', 'ma ncc', 'ma nha cung cap', 'doi tac', 'ma doi tac', 'mst'], example: 'NCC001', note: 'Mã, mã số thuế hoặc tên NCC đúng như danh mục.' },
+    { key: 'name', header: 'Tên hợp đồng', aliases: ['ten', 'ten hd', 'trich yeu'], note: 'Trống: tự đặt "Hợp đồng + tên NCC".' },
+    { key: 'type', header: 'Loại hợp đồng', aliases: ['loai', 'loai hd'], defaultValue: 'goods_supplier', note: 'Mã hoặc tên trong Danh mục › Loại hợp đồng; trống = mua hàng hoá.' },
+    { key: 'signedDate', header: 'Ngày ký', required: 'moi', aliases: ['ngay ky hd'], example: '01/01/2027', note: 'dd/mm/yyyy.' },
+    { key: 'startDate', header: 'Hiệu lực từ', required: 'moi', aliases: ['tu ngay', 'ngay hieu luc', 'hieu luc tu ngay'], example: '01/01/2027' },
+    { key: 'endDate', header: 'Hiệu lực đến', aliases: ['den ngay', 'ngay het han', 'hieu luc den ngay'], example: '31/12/2027' },
+    { key: 'value', header: 'Giá trị (chưa thuế)', aliases: ['gia tri', 'gia tri hd', 'gia tri hop dong'], example: '1200000000', note: 'Số tiền chưa thuế GTGT.' },
+    { key: 'valueMode', header: 'Kiểu giá trị', aliases: ['kieu gia tri'], note: 'Dự kiến (cảnh báo khi vượt) hoặc Hạn mức cứng (chặn khi vượt). Trống = Dự kiến.' },
+    { key: 'planMode', header: 'Kế hoạch giá trị', aliases: ['ke hoach', 'phan bo', 'chia ke hoach'], example: 'Tháng', note: 'Tháng hoặc Quý — giá trị chia đều theo kỳ trong hiệu lực (MH35 › Tiến độ). Trống = Tháng.' },
+    { key: 'paymentTermDays', header: 'Hạn thanh toán (ngày)', aliases: ['han thanh toan', 'han tt', 'so ngay no'], example: '30' },
+    { key: 'autoRenew', header: 'Tự gia hạn', aliases: ['gia han'], note: 'Có / Không.' },
+    { key: 'renewNoticeDays', header: 'Báo trước gia hạn (ngày)', aliases: ['bao truoc', 'bao truoc gia han'], example: '30', note: 'Nhắc trước khi hết hạn bao nhiêu ngày; trống = 30.' },
+    { key: 'owner', header: 'Người phụ trách', aliases: ['phu trach', 'nguoi theo doi'] },
+    { key: 'signingUnit', header: 'Đơn vị ký', aliases: ['don vi', 'chi nhanh ky'], note: 'Mã chi nhánh / HO ký hợp đồng; trống = công ty.' },
+    { key: 'status', header: 'Trạng thái', aliases: ['tinh trang'], note: 'Nháp (mặc định) hoặc Đang hiệu lực (chỉ người có quyền duyệt hợp đồng).' },
+    { key: 'note', header: 'Mô tả', aliases: ['ghi chu', 'dien giai', 'mo ta hop dong'] },
+  ],
+  run: async (rows, { dryRun, mode }) => {
+    const o = await api.post<{ created: number; updated: number; failed: number; rows: (Omit<NhapDong, 'key'> & { code: string })[] }>('/api/v1/purchase/contracts/import', { dryRun, mode, rows: rowsOut(rows) });
+    return { ...o, rows: o.rows.map((r) => ({ ...r, key: r.code })) };
+  },
+};
+
+export const NHAP_LOAI: NhapLoai[] = [HOP_DONG_MUA, doiTuong('customer'), doiTuong('supplier'), MAT_HANG, NHOM_HANG, DON_VI_TINH, CHI_NHANH, KHO, TAI_KHOAN, ...NHAP_DANH_MUC, SO_DU, TON_KHO, TON_MAX, ...(['receipt', 'payment', 'bank_receipt', 'bank_payment', 'manual'] as const).map(phieuTien)];
 /** Loại nhập của một loại phiếu tiền / phiếu kế toán (nút Nhập Excel ở danh sách phiếu). */
 export const nhapPhieu = (docType: string) => NHAP_LOAI.find((l) => l.id === PHIEU[docType as LoaiPhieu]?.id);
 export const nhapLoai = (id: string) => NHAP_LOAI.find((l) => l.id === id);

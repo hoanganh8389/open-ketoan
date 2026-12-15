@@ -10,7 +10,7 @@ export const KHO_TRANSFERS = '/api/v1/kho/transfers';
 
 export type Status = 'pending' | 'approved' | 'converted' | 'rejected' | 'cancelled';
 export const STATUS: Record<Status, string> = {
-  pending: 'Chờ duyệt', approved: 'Đang lập chuyển kho', converted: 'Đã lập chuyển kho', rejected: 'Từ chối', cancelled: 'Đã huỷ',
+  pending: 'Chờ duyệt', approved: 'Đã duyệt', converted: 'Đã lập chuyển kho', rejected: 'Từ chối', cancelled: 'Đã huỷ',
 };
 
 export type Line = { lineKey: string; sku: string; name: string; unit: string; qty: number; stock: number; unitPrice: number | null; note: string; lotNo: string; expDate: string | null };

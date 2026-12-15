@@ -82,8 +82,8 @@ export function ChonPhieuGoc({ branchCode, partnerCode, search: search0, onPick,
           onRowClick={chon} onSelect={(d) => { if (d) chon(d); }}
           rowClassName={(d) => (doc?.id === d.id ? 'selected' : '')}
           columns={[
-            { key: 'docDate', header: 'Ngày', title: 'Ngày phiếu bán', type: 'date', width: 100 },
-            { key: 'docNo', header: 'Số phiếu', title: 'Số phiếu bán gốc', type: 'code', width: 140 },
+            { key: 'docDate', header: 'Ngày chứng từ', title: 'Ngày phiếu bán', type: 'date', width: 100 },
+            { key: 'docNo', header: 'Số chứng từ', title: 'Số phiếu bán gốc', type: 'code', width: 140 },
             { key: 'partner', header: 'Khách', title: 'Khách trên phiếu gốc', width: 260, value: (d) => (d.partner ? `${d.partner.code} — ${d.partner.name}` : 'Khách lẻ') },
             { key: 'total', header: 'Tổng tiền', title: 'Tổng tiền thanh toán của phiếu gốc', type: 'money', width: 130, value: (d) => d.totals.total },
             { key: 'conTra', header: 'Dòng còn trả', title: 'Số dòng còn trả được / số dòng của phiếu', width: 110, value: (d) => `${d.lines.filter((l) => l.returnable > 0).length} / ${d.lines.length}` },

@@ -14,6 +14,7 @@ import { BranchSelect, DateRange } from '@/components/filters';
 import { ErrorBox, Loading, Money } from '@/components/ui';
 import { PrintButton } from '@/components/print';
 import { BALANCE_SHEET_TEMPLATES } from './mauIn/baoCaoTaiChinh';
+import { BangNho } from '@/components/khung';
 
 interface Row { code: string; name: string; level: number; accounts: string; section: 'assets' | 'sources'; closing: number; opening: number }
 interface Data {
@@ -79,18 +80,23 @@ export function BalanceSheetPage() {
               ) : (
                 <details>
                   <summary>Đã tách ngắn hạn / dài hạn tại {date(d.asOf)}: {d.longTerm.closing.length} khoản (<a href="/bao-cao/phan-loai-dai-han" onClick={(e) => { e.preventDefault(); navigate('/bao-cao/phan-loai-dai-han'); }}>sửa</a>)</summary>
-                  <table className="grid" style={{ marginTop: 6, maxWidth: 900 }}>
-                    <thead><tr><th>Khoản</th><th>Từ chỉ tiêu</th><th>Sang chỉ tiêu</th><th className="num">Số chuyển</th><th>Nguồn</th></tr></thead>
-                    <tbody>{d.longTerm.closing.map((m, i) => (
-                      <tr key={i}><td>{m.note}{m.requested > m.amount && <span className="text-bad"> — khai {m.requested.toLocaleString('vi-VN')}, vượt số dư</span>}</td><td className="mono">{m.from}</td><td className="mono">{m.to}</td><td className="num"><Money value={m.amount} blankZero={false} /></td><td>{m.source === 'manual' ? 'Kế toán khai' : 'Lịch phân bổ thẻ tài sản'}</td></tr>
-                    ))}</tbody>
-                  </table>
+                  <div style={{ marginTop: 6, maxWidth: 900 }}>
+                  {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+                  <BangNho rows={d.longTerm.closing} rowKey={(m, i) => String(i)} columns={[
+                    { key: 'note', header: 'Khoản', render: (m) => <>{m.note}{m.requested > m.amount && <span className="text-bad"> — khai {m.requested.toLocaleString('vi-VN')}, vượt số dư</span>}</> },
+                    { key: 'from', header: 'Từ chỉ tiêu', className: 'mono' },
+                    { key: 'to', header: 'Sang chỉ tiêu', className: 'mono' },
+                    { key: 'amount', header: 'Số chuyển', className: 'num', render: (m) => <><Money value={m.amount} blankZero={false} /></> },
+                    { key: 'source', header: 'Nguồn', render: (m) => m.source === 'manual' ? 'Kế toán khai' : 'Lịch phân bổ thẻ tài sản' },
+                  ]} />
+                  </div>
                 </details>
               )}
             </div>
           )}
           {q.isLoading || !d ? <Loading /> : (
             <div className="table-wrap">
+              {/* vf-ngoai-le: mẫu bảng cân đối kế toán theo chế độ kế toán — thứ tự, mã số chỉ tiêu, nhóm Tài sản / Nguồn vốn cố định (đóng góp) */}
               <table className="grid">
                 <thead>
                   <tr>

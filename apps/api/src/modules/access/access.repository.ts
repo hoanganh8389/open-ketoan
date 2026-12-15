@@ -39,28 +39,4 @@ export const accessRepository = {
       .executeTakeFirst();
     return Number(r?.n ?? 0);
   },
-
-  listKeys(db: Db, tenantId: string) {
-    return db
-      .selectFrom('api_keys')
-      .select(['id', 'name', 'key_prefix', 'scopes', 'last_used_at', 'revoked_at', 'created_at'])
-      .where('tenant_id', '=', tenantId)
-      .orderBy('created_at', 'desc')
-      .execute();
-  },
-
-  insertKey(db: Db, v: { tenant_id: string; name: string; key_prefix: string; key_hash: string; scopes: string[] }) {
-    return db.insertInto('api_keys').values(v).returning(['id']).executeTakeFirstOrThrow();
-  },
-
-  revokeKey(db: Db, tenantId: string, id: string) {
-    return db
-      .updateTable('api_keys')
-      .set({ revoked_at: new Date() })
-      .where('tenant_id', '=', tenantId)
-      .where('id', '=', id)
-      .where('revoked_at', 'is', null)
-      .returning(['id', 'name'])
-      .executeTakeFirst();
-  },
 };

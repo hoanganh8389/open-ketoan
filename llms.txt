@@ -1,0 +1,22 @@
+# Open-Kế Toán (open-ketoan)
+
+> Lõi kế toán Việt Nam mã nguồn mở (TT99) cho phần mềm doanh nghiệp: bán hàng, mua hàng, kho, quỹ, tài sản ghi vào một sổ kép. Quy tắc nghiệp vụ được viết thành Silk để người và AI dùng lại.
+
+## Viết tài liệu nghiệp vụ (đặc tả, flow, mockup, PDF)
+
+- [Hướng dẫn một trang](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/SKILL.md): nguồn phải đọc, hai mươi mục, chỉ cần đọc được web
+- [Khuôn chi tiết từng mục](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md): bảng điểm, khối bàn giao `silk_handoff`
+- [Tài liệu mẫu](https://github.com/hoanganh8389/open-ketoan/tree/main/docs/dac-ta-nghiep-vu): giá bán cố định; chi phí thuê nhà chờ phân bổ
+
+## Tri thức nghiệp vụ
+
+- [Danh mục Silk](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/docs/silk/index.json): ý định, từ khoá, phiên bản, trạng thái, commit
+- [Tài liệu nghiệp vụ](https://github.com/hoanganh8389/open-ketoan/tree/main/docs/nghiep-vu): mua hàng, kho, giá vốn, tài sản, hợp đồng, công nợ
+- [Hướng dẫn sử dụng từng màn](https://github.com/hoanganh8389/open-ketoan/tree/main/docs/huong-dan)
+- [Phiếu nghiệm thu](https://github.com/hoanganh8389/open-ketoan/tree/main/docs/nghiem-thu): yêu cầu đã nhận, trạng thái chốt
+- [CANON](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/docs/00-CANON.md): luật của repo, đứng trên mọi tài liệu khác
+
+## Viết mã
+
+- [AGENTS.md](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/AGENTS.md): đọc trước khi sửa repo
+- [Skill kế toán cho AI](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/README.md): nối POS, CRM, kho vào sổ

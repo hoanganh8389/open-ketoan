@@ -17,7 +17,7 @@ export const moduleOfAppPath = (pathname: string) => /^\/app\/([^/?#]+)/.exec(pa
 export function useActiveModule(menu: MenuItem[]) {
   const { pathname } = useLocation();
   const [active, setActive] = useState(readModule);
-  const choose = (key: string) => { setActive(key); try { localStorage.setItem(KEY, key); } catch { /* bỏ qua */ } };
+  const choose = (key: string) => { setActive(key); try { localStorage.setItem(KEY, key); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } };
   useEffect(() => {
     const m = moduleOfAppPath(pathname) ?? moduleOfPath(menu, pathname, active);
     if (m && m !== active && MODULES.some((x) => x.key === m)) choose(m);

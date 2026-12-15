@@ -5,7 +5,7 @@
  * cần settings:write, có lý do); máy chủ quyết, màn chỉ hiện.
  */
 import { useState } from 'react';
-import { ErrorBox, errorText, useApi, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { FS } from '../lib/matrix';
 import { WriteDialog } from './WriteDialog';
 
@@ -40,19 +40,15 @@ export function GioiHanChiNhanh() {
       </div>
       {mo ? (
         ra.data.nguoi.length ? (
-          <table className="table" style={{ marginTop: 12, fontSize: FS.body }}>
-            <thead><tr><th>Người dùng</th><th>Lần gán tại chi nhánh / kho</th><th>{bat ? 'Làm việc ở' : 'Khi bật sẽ làm việc ở'}</th><th>Cấm tại</th></tr></thead>
-            <tbody>
-              {ra.data.nguoi.map((n) => (
-                <tr key={n.userId}>
-                  <td>{n.fullName}<div className="muted" style={{ fontSize: FS.small }}>{n.email}</div></td>
-                  <td style={{ fontSize: FS.small }}>{n.ganTai.join('; ')}</td>
-                  <td>{n.branches ? <strong>{n.branches.join(', ')}</strong> : <span className="muted">mọi chi nhánh{n.role === 'owner' ? ' (chủ đơn vị)' : ''}</span>}</td>
-                  <td>{n.camTai.join(', ') || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div style={{ marginTop: 12, fontSize: FS.body }}>
+          {/* // [2026-12-14 07:25 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <DataGrid rows={ra.data.nguoi} rowKey={(n) => String(n.userId)} footerLabel={false} maxHeight="none" columns={[
+            { key: 'fullName', header: 'Người dùng', value: (n) => `${n.fullName} ${n.email ?? ''}`, render: (n) => <>{n.fullName}<div className="muted" style={{ fontSize: FS.small }}>{n.email}</div></> },
+            { key: 'ganTai', header: 'Lần gán tại chi nhánh / kho', value: (n) => n.ganTai.join('; '), render: (n) => <span style={{ fontSize: FS.small }}>{n.ganTai.join('; ')}</span> },
+            { key: 'branches', header: bat ? 'Làm việc ở' : 'Khi bật sẽ làm việc ở', value: (n) => (n.branches ? n.branches.join(', ') : 'mọi chi nhánh'), render: (n) => (n.branches ? <strong>{n.branches.join(', ')}</strong> : <span className="muted">mọi chi nhánh{n.role === 'owner' ? ' (chủ đơn vị)' : ''}</span>) },
+            { key: 'camTai', header: 'Cấm tại', value: (n) => n.camTai.join(', ') || '—' },
+          ]} />
+          </div>
         ) : <p className="muted" style={{ marginTop: 8 }}>Chưa ai có lần gán tại chi nhánh / kho — bật không đổi gì.</p>
       ) : null}
       {doi ? (

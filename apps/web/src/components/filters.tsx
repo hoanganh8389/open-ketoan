@@ -14,6 +14,7 @@ import { CayDonVi } from './CayDonVi';
 import { useOrgTree } from '@/lib/orgUnits';
 import { useCayDonVi } from '@/lib/cayDonVi';
 import { useDangKyLoc } from './locChuan';
+import { NgayInput } from '@/components/NgayInput';
 
 /**
  * Khoảng ngày kèm ô "Kỳ" chọn nhanh (tháng này, tháng trước, quý, năm…).
@@ -29,18 +30,19 @@ export function DateRange({ from, to, onChange, remember = true }: { from: strin
     <>
       <div className="field">
         <label>Kỳ</label>
-        <select className="select input" style={{ width: 150 }} value={preset} onChange={(e) => { const p = PERIOD_PRESETS.find((x) => x.key === e.target.value); if (p) change(...p.range()); }}>
-          <option value="">Tuỳ chọn</option>
+        <select className="select input chon-ky" value={preset} onChange={(e) => { const p = PERIOD_PRESETS.find((x) => x.key === e.target.value); if (p) change(...p.range()); }}>
+          {/* [2026-12-14 11:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: dấu để dòng tóm tắt bỏ qua ô này */}
+          <option value="" data-khong-tom-tat="">Tuỳ chọn</option>
           {PERIOD_PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
         </select>
       </div>
       <div className="field">
         <label>Từ ngày</label>
-        <input type="date" className="input w-md" value={from} onChange={(e) => change(e.target.value, to)} />
+        <NgayInput className="input w-md" value={from} onChange={(e) => change(e.target.value, to)} />
       </div>
       <div className="field">
         <label>Đến ngày</label>
-        <input type="date" className="input w-md" value={to} min={from} onChange={(e) => change(from, e.target.value)} />
+        <NgayInput className="input w-md" value={to} min={from} onChange={(e) => change(from, e.target.value)} />
       </div>
     </>
   );
@@ -49,7 +51,7 @@ export function DateRange({ from, to, onChange, remember = true }: { from: strin
 /** Ô "Đến ngày" của báo cáo số dư tại một ngày (công nợ, tồn…): hiện ở thanh lọc chuẩn như ô kỳ. */
 export function DenNgay({ value, onChange, label = 'Đến ngày' }: { value: string; onChange: (v: string) => void; label?: string }) {
   useDangKyLoc('ky', useFilterPanel() ? { from: '', to: value, onChange: (_a: string, b: string) => { if (b) onChange(b); }, chiDen: true } : null, value);
-  return <div className="field"><label>{label}</label><input type="date" className="input" value={value} onChange={(e) => e.target.value && onChange(e.target.value)} /></div>;
+  return <div className="field"><label>{label}</label><NgayInput className="input" value={value} onChange={(e) => e.target.value && onChange(e.target.value)} /></div>;
 }
 
 export interface BranchOption { code: string; name: string; isActive: boolean }
@@ -123,13 +125,16 @@ export function BranchPicker({ value, onChange, placeholder = 'Gõ mã hoặc t�
 const ThemDonViTheoCay = lazy(() => import('@/components/phieu-hang/ThemTheoCoCau').then((m) => ({ default: m.ThemDonViTheoCay })));
 
 // [2026-11-19 12:00 AM Nguyễn Văn Thủy] MH — thẻ "Cây": tích nút cơ cấu tổ chức = chọn mọi chi nhánh (shop) bên dưới; không tới kho (đóng góp)
-export function BranchMultiSelect({ value, onChange, label, branches, emptyText = 'Tất cả chi nhánh' }: { value: string; onChange: (v: string) => void; label: string; branches: BranchOption[]; /** Chữ khi chưa chọn chi nhánh nào. */ emptyText?: string }) {
+export function BranchMultiSelect({ value, onChange, label, branches: tatCa, emptyText = 'Tất cả chi nhánh', chiGom = null }: { value: string; onChange: (v: string) => void; label: string; branches: BranchOption[]; /** Chữ khi chưa chọn chi nhánh nào. */ emptyText?: string;
+  /** [2026-12-10 kiennt] NT-MH-056 — chỉ cho chọn các chi nhánh này (phạm vi hợp đồng); chi nhánh đã chọn từ trước vẫn hiện để bỏ. null = mọi chi nhánh (đóng góp) */
+  chiGom?: string[] | null }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<'cay' | 'ds'>('cay');
   const tree = useOrgTree();
   const [text, setText] = useState('');
   const box = useRef<HTMLDivElement>(null);
   const picked = useMemo(() => (value ? value.split(',') : []), [value]);
+  const branches = useMemo(() => (chiGom ? tatCa.filter((b) => chiGom.includes(b.code) || picked.includes(b.code)) : tatCa), [tatCa, chiGom, picked]);
 
   useEffect(() => {
     if (!open) return;
@@ -158,7 +163,7 @@ export function BranchMultiSelect({ value, onChange, label, branches, emptyText 
             <button type="button" className={`tab ${view === 'ds' ? 'active' : ''}`} onClick={() => setView('ds')}>Danh sách</button>
           </div>
           {view === 'cay' ? <div style={{ padding: 8 }}>
-            <CayDonVi tree={tree.data} showBranches checkable picked={picked} onPick={(b) => onChange(b.join(','))} height={340} openLevel={2} />
+            <CayDonVi tree={tree.data} showBranches checkable picked={picked} onPick={(b) => onChange(b.join(','))} height={340} openLevel={2} chiGom={chiGom} />
             <div className="row" style={{ gap: 6, marginTop: 6, justifyContent: 'flex-end' }}><button type="button" className="btn btn-sm" onClick={() => onChange('')}>{emptyText}</button><button type="button" className="btn btn-sm btn-primary" onClick={() => setOpen(false)}>Xong</button></div>
           </div> : <>
           <div className="multi-tools">

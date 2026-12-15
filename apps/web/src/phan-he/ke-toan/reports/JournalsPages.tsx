@@ -229,7 +229,7 @@ export function PurchaseJournalPage() {
                 { key: 'docNo', header: 'Số chứng từ', type: 'code' },
                 { key: 'invoiceNo', header: 'Số HĐ', type: 'code' },
                 { key: 'supplier', header: 'Nhà cung cấp / diễn giải', value: (r) => (r.kind === 'subtotal' ? r.description : r.partnerName || r.description) },
-                { key: 'partnerCode', header: 'Mã NCC', type: 'code' },
+                { key: 'partnerCode', header: 'Mã nhà cung cấp', type: 'code' },
                 { key: 'branchCode', header: 'Chi nhánh', type: 'code' },
                 { key: 'goods', header: 'Hàng hoá', band, type: 'money', sum: true },
                 { key: 'materials', header: 'Nguyên liệu, vật liệu', band, type: 'money', sum: true },

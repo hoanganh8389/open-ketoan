@@ -26,9 +26,10 @@ export function RemedyView({ remedy, compact, onRecheck, rechecking }: { remedy:
           Ai làm: <b>{REMEDY_ROLE_LABELS[remedy.owner as keyof typeof REMEDY_ROLE_LABELS] ?? remedy.owner}</b>
           {' · '}Kiểm lại: {remedy.verify.code ? <code>{remedy.verify.code}</code> : null}
           {remedy.verify.screen ? <Link to={remedy.verify.screen.path}> {remedy.verify.screen.label}</Link> : null}
-          {onRecheck && remedy.verify.code && <button type="button" className="btn btn-xs btn-primary" style={{ marginLeft: 8 }} disabled={rechecking} onClick={onRecheck}>{rechecking ? 'Đang kiểm…' : `Kiểm lại ${remedy.verify.code}`}</button>}
+          {onRecheck && remedy.verify.code && <button type="button" className="btn btn-xs btn-primary" style={{ marginLeft: 8 }} disabled={rechecking} title={rechecking ? 'Đang kiểm lại — chờ kết quả' : undefined} onClick={onRecheck}>{rechecking ? 'Đang kiểm…' : `Kiểm lại ${remedy.verify.code}`}</button>}
         </div>
       )}
     </div>
   );
 }
+// [2026-12-11 11:54 PM Johnny Chu - Chu Hoàng Anh] UI-1-THANH-PHAN — R-BLOCK-1: nút bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

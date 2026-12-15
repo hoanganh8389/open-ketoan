@@ -1,11 +1,11 @@
 /**
- * Form xem chứng từ gốc có dòng hàng — một form cho mọi loại: Hóa đơn bán lẻ, Hàng bán trả lại, Phiếu nhập mua,
+ * Form xem chứng từ gốc có dòng hàng — một form cho mọi loại: Hoá đơn bán lẻ, Hàng bán trả lại, Phiếu nhập mua,
  * Phiếu trả hàng nhà cung cấp, Phiếu chuyển kho, Phiếu điều chỉnh (xuất điều chỉnh đi như hoá đơn bán có lý do).
  * Cùng bố cục; chỉ đổi nhãn, cột theo loại phiếu (nhãn cột theo lưới phiếu nhập / trả hàng / chuyển kho quen dùng).
  * Hoá đơn bán lẻ / hàng bán trả lại xếp như form bán hàng quen thuộc của kế toán:
  *   trên   : Lý do xuất (nhập lại), Kho; khung Tùy chọn (Số phiếu, Ngày, Hình thức TT, Hạn TT, Ca làm việc, Loại tiền…);
  *            thẻ "Phiếu xuất | Thuế" (hàng bán trả lại: "Phiếu nhập trả | Thuế"); thẻ Thuế: thông tin hoá đơn;
- *   giữa   : Chi tiết hóa đơn (thẻ "Đối trừ phiếu hoàn" / "Đối trừ cho phiếu bán" chỉ hiện khi có đối trừ đổi trả), góc phải "Đã thanh toán";
+ *   giữa   : Chi tiết hoá đơn (thẻ "Đối trừ phiếu hoàn" / "Đối trừ cho phiếu bán" chỉ hiện khi có đối trừ đổi trả), góc phải "Đã thanh toán";
  *   dưới   : Thông tin khách hàng, Nhân viên, Ghi chú, Tổng cộng (Tiền hàng, Thuế, Chiết khấu, Tổng tiền).
  * Chỉ để xem: chứng từ do hệ thống bán hàng gửi sang, sửa ở bên bán hàng rồi gửi lại.
  */
@@ -15,6 +15,7 @@ import { api } from '@/lib/api';
 import { date, money } from '@/lib/format';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { Field, FormGrid, FormTabs, GroupBox } from '@/components/FormBlocks';
+import { BangNho } from '@/components/khung';
 
 interface Line {
   lineKey: string; sku: string; name: string; unit: string; qty: number; unitQty?: number; unitRatio?: number; unitPrice: number; amountBeforeTax: number; discount: number;
@@ -142,7 +143,7 @@ export function SaleDocumentForm({ docType, docNo, docDate, branch, p, linkedPay
             </>
           ) : docType === 'transfer' ? (
             <>
-              <Field label="Số phiếu"><span className="mono">{docNo}</span></Field>
+              <Field label="Số chứng từ"><span className="mono">{docNo}</span></Field>
               <Field label="Trạng thái">{p.status === 'shipped' ? 'Đang chuyển' : 'Đã nhận'}</Field>
               <Field label="Ngày">{date(docDate)}</Field>
               <Field label="Loại phiếu">{p.leg === 'out' ? 'Xuất nội bộ' : p.leg === 'in' ? 'Nhận nội bộ' : 'Xuất và nhận'}</Field>
@@ -150,14 +151,14 @@ export function SaleDocumentForm({ docType, docNo, docDate, branch, p, linkedPay
             </>
           ) : docType === 'stock_adjustment' ? (
             <>
-              <Field label="Số phiếu"><span className="mono">{docNo}</span></Field>
+              <Field label="Số chứng từ"><span className="mono">{docNo}</span></Field>
               <Field label="Kiểu điều chỉnh">{p.direction === 'increase' ? 'Tăng' : p.direction === 'decrease' ? 'Giảm' : 'Tăng / giảm theo từng dòng'}</Field>
               <Field label="Ngày">{date(docDate)}</Field>
               <Field label="Loại tiền">VND</Field>
             </>
           ) : isReturn ? (
             <>
-              <Field label="Số phiếu"><span className="mono">{docNo}</span></Field>
+              <Field label="Số chứng từ"><span className="mono">{docNo}</span></Field>
               <Field label="Hình thức TT">{methodsText}</Field>
               <Field label="Ngày trả">{date(docDate)}</Field>
               <Field label="Hạn TT">{p.dueDate ? date(p.dueDate) : ''}</Field>
@@ -211,20 +212,17 @@ export function SaleDocumentForm({ docType, docNo, docDate, branch, p, linkedPay
   const historyPanel = (
     <div>
       {history.length === 0 ? <div className="muted" style={{ padding: 12 }}>Chưa có phiếu {isReturn ? 'chi trả khách / đối trừ' : 'thu / đối trừ'} nào cho phiếu này.</div> : (
-        <table className="grid">
-          <thead><tr><th>Ngày</th><th>Số phiếu</th><th>Loại</th><th>Hình thức</th><th className="num">Số tiền</th><th>Trạng thái</th></tr></thead>
-          <tbody>
-            {history.map((x, i) => (
-              <tr key={i} className={x.id && onOpenDoc ? 'clickable' : ''} onClick={() => x.id && onOpenDoc?.(x.id)} title={x.id ? 'Bấm để mở phiếu' : ''}>
-                <td>{x.docDate ? date(x.docDate) : ''}</td>
-                <td className="mono">{x.id ? <u>{x.docNo}</u> : x.docNo}</td>
-                <td>{x.kind}</td><td>{x.method}</td>
-                <td className="num">{money(x.amount)}</td>
-                <td>{x.status ? <span className={x.status === 'posted' ? 'text-ok' : x.status === 'pending' ? 'text-warn' : 'text-bad'}>{STATUS_TEXT[x.status] ?? x.status}</span> : <span className="muted">Kèm phiếu</span>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <>
+        {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={history} rowKey={(_x, i) => String(i)} onRowClick={onOpenDoc ? (x) => { if (x.id) onOpenDoc(x.id); } : undefined} columns={[
+          { key: 'docDate', header: 'Ngày', render: (x) => (x.docDate ? date(x.docDate) : '') },
+          { key: 'docNo', header: 'Số chứng từ', className: 'mono', render: (x) => <span title={x.id ? 'Bấm để mở phiếu' : ''}>{x.id ? <u>{x.docNo}</u> : x.docNo}</span> },
+          { key: 'kind', header: 'Loại' },
+          { key: 'method', header: 'Hình thức' },
+          { key: 'amount', header: 'Số tiền', className: 'num', render: (x) => money(x.amount) },
+          { key: 'status', header: 'Trạng thái', value: (x) => (x.status ? STATUS_TEXT[x.status] ?? x.status : 'Kèm phiếu'), render: (x) => (x.status ? <span className={x.status === 'posted' ? 'text-ok' : x.status === 'pending' ? 'text-warn' : 'text-bad'}>{STATUS_TEXT[x.status] ?? x.status}</span> : <span className="muted">Kèm phiếu</span>) },
+        ]} />
+        </>
       )}
       <div style={{ display: 'flex', gap: 24, justifyContent: 'flex-end', padding: '8px 4px 2px', fontSize: 12 }}>
         <span>Tổng phiếu: <b>{money(total)}</b></span>
@@ -338,12 +336,12 @@ export function SaleDocumentForm({ docType, docNo, docDate, branch, p, linkedPay
         {headTab === 'main' || isStock ? head : taxHead}
       </div>
 
-      {/* ---- Chi tiết hóa đơn ---- */}
-      <GroupBox title={isSale ? 'Chi tiết hóa đơn' : 'Chi tiết phiếu'}>
+      {/* ---- Chi tiết hoá đơn ---- */}
+      <GroupBox title={isSale ? 'Chi tiết hoá đơn' : 'Chi tiết phiếu'}>
         <div className="row" style={{ alignItems: 'center', marginBottom: 2, fontSize: 12 }}>
           {/* Thẻ đối trừ chỉ hiện khi có: phiếu bán — phiếu hoàn đã đối trừ vào; phiếu hoàn — phiếu bán được đối trừ cho. */}
           <FormTabs tabs={!isSale ? [['lines', docType === 'purchase' ? 'Chi tiết phiếu nhập kho' : 'Chi tiết phiếu']] : [
-            ['lines', 'Chi tiết hóa đơn'],
+            ['lines', 'Chi tiết hoá đơn'],
             ...(offsetRows.length ? [['offset', `${isReturn ? 'Đối trừ cho phiếu bán' : 'Đối trừ phiếu hoàn'} (${offsetRows.length})`] as ['offset', string]] : []),
             ['history', `Lịch sử thanh toán (${history.length})`],
           ]} value={midTab} onChange={setMidTab} />
@@ -362,19 +360,12 @@ export function SaleDocumentForm({ docType, docNo, docDate, branch, p, linkedPay
         {!isSale ? lineGrid : midTab === 'history' ? historyPanel : midTab === 'offset' && offsetRows.length ? (
           // Phiếu bán: tiền của phiếu hoàn (đổi trả tại quầy) đối trừ vào phiếu này khi thanh toán.
           // Phiếu hoàn: phiếu bán mà tiền hàng trả lại đã đối trừ cho. Bấm số phiếu để mở.
-          <table className="grid">
-            <thead><tr><th>Ngày</th><th>{isReturn ? 'Số phiếu bán' : 'Số phiếu hoàn'}</th><th className="num">Số tiền đối trừ</th><th>Trạng thái</th></tr></thead>
-            <tbody>
-              {offsetRows.map((x, i) => (
-                <tr key={i} className={x.id && onOpenDoc ? 'clickable' : ''} onClick={() => x.id && onOpenDoc?.(x.id)} title={x.id ? 'Bấm để mở phiếu' : 'Phiếu chưa có trong phần mềm kế toán'}>
-                  <td>{x.docDate ? date(x.docDate) : ''}</td>
-                  <td className="mono">{x.id ? <u>{x.docNo}</u> : x.docNo}</td>
-                  <td className="num">{money(x.amount)}</td>
-                  <td>{x.status ? <span className={x.status === 'posted' ? 'text-ok' : x.status === 'pending' ? 'text-warn' : 'text-bad'}>{STATUS_TEXT[x.status] ?? x.status}</span> : <span className="muted">Kèm phiếu</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <BangNho rows={offsetRows} rowKey={(_x, i) => String(i)} onRowClick={onOpenDoc ? (x) => { if (x.id) onOpenDoc(x.id); } : undefined} columns={[
+            { key: 'docDate', header: 'Ngày', render: (x) => (x.docDate ? date(x.docDate) : '') },
+            { key: 'docNo', header: isReturn ? 'Số phiếu bán' : 'Số phiếu hoàn', className: 'mono', render: (x) => <span title={x.id ? 'Bấm để mở phiếu' : 'Phiếu chưa có trong phần mềm kế toán'}>{x.id ? <u>{x.docNo}</u> : x.docNo}</span> },
+            { key: 'amount', header: 'Số tiền đối trừ', className: 'num', render: (x) => money(x.amount) },
+            { key: 'status', header: 'Trạng thái', value: (x) => (x.status ? STATUS_TEXT[x.status] ?? x.status : 'Kèm phiếu'), render: (x) => (x.status ? <span className={x.status === 'posted' ? 'text-ok' : x.status === 'pending' ? 'text-warn' : 'text-bad'}>{STATUS_TEXT[x.status] ?? x.status}</span> : <span className="muted">Kèm phiếu</span>) },
+          ]} />
         ) : lineGrid}
       </GroupBox>
 
@@ -383,8 +374,8 @@ export function SaleDocumentForm({ docType, docNo, docDate, branch, p, linkedPay
         {isTrade && (
           <GroupBox title="Nhà cung cấp">
             <FormGrid cols={2}>
-              <Field label="Mã NCC" labelWidth={84}><span className="mono">{partner.code ?? ''}</span></Field>
-              <Field label="Tên NCC" labelWidth={60}>{partner.name ?? ''}</Field>
+              <Field label="Mã nhà cung cấp" labelWidth={84}><span className="mono">{partner.code ?? ''}</span></Field>
+              <Field label="Tên nhà cung cấp" labelWidth={60}>{partner.name ?? ''}</Field>
               <Field label="Địa chỉ" labelWidth={84} span={2}>{partner.address ?? ''}</Field>
               <Field label="Tel" labelWidth={84}>{partner.phone ?? ''}</Field>
               <Field label="MST" labelWidth={60}>{partner.taxCode ?? ''}</Field>

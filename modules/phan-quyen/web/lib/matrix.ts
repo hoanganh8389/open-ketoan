@@ -1,6 +1,7 @@
 /**
  * Phân quyền — logic thuần của ma trận (không React, không gọi API): gom nhóm, đọc ô, giải thích một ô, việc làm được trên ô.
- * Quyền do MÁY CHỦ quyết: ở đây chỉ dựng cái nhìn từ dữ liệu `GET /api/v1/roles/matrix` và `GET /api/v1/roles/:id`.
+ * Quyền do MÁY CHỦ quyết: ở đây chỉ dựng cái nhìn từ dữ liệu `GET /api/v1/roles/matrix` và `GET /api/v1/roles/:key`.
+ * [2026-12-10 09:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c-web (DOT-2 §5d-2c): vai của đơn vị trỏ bằng MÃ (core.roles.get / update của lõi); luật thêm / gỡ trong một lần PATCH (addRules, removeRules).
  */
 
 export interface MatrixPermission { key: string; label: string; module: string; risk: 'low' | 'high'; resource: string | null; operation: string | null }
@@ -18,6 +19,22 @@ export type Cell = 'allow' | 'deny' | 'none';
 export const SYSTEM_PREFIX = 'system:';
 export const TENANT_PREFIX = 'tenant:';
 export const roleDbId = (roleId: string): string => roleId.slice(TENANT_PREFIX.length);
+
+/** [2026-12-10 09:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c-web (DOT-2 §5d-2c): chi tiết vai theo khuôn lõi (core.roles.get) — chỉ có luật đang hiệu lực. */
+export interface CoreRoleDetail { key: string; label: string; kind: string; baseRole: string | null; isActive: boolean; version: number | null; rules: { id: string; permission: string; effect: 'allow' | 'deny'; note: string | null }[] }
+/** Đổi chi tiết khuôn lõi về RoleDetail của màn (id = mã vai; luật đều active). */
+export const fromCoreRole = (d: CoreRoleDetail): RoleDetail => ({
+  id: d.key, code: d.key, label: d.label, kind: d.kind, baseRole: d.baseRole, isActive: d.isActive, version: d.version ?? 0,
+  rules: d.rules.map((r) => ({ id: r.id, permission: r.permission, effect: r.effect, note: r.note, active: true })),
+});
+/** Đường của một vai theo mã (mã vai cũ không tiền tố vẫn trỏ được). */
+export const rolePath = (code: string): string => `/api/v1/roles/${encodeURIComponent(code)}`;
+/** Mã vai riêng tạo mới theo lõi: r-<slug> — chữ thường, số, gạch nối; ≤ 40 ký tự. */
+export const TENANT_KEY_RE = /^r-[a-z0-9][a-z0-9-]{0,37}$/;
+export const toTenantKey = (code: string): string => {
+  const slug = code.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/^r-/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return `r-${slug}`.slice(0, 40).replace(/-+$/, '');
+};
 
 const MODULE_LABELS: Record<string, string> = {
   core: 'Lõi (kế toán, danh mục, hệ thống)', 'ban-hang': 'Bán hàng', 'mua-hang': 'Mua hàng', kho: 'Kho', quy: 'Quỹ', 'ke-toan': 'Kế toán',
@@ -119,7 +136,7 @@ export function columnSummary(m: Pick<MatrixData, 'cells'>, roleId: string): { a
 }
 
 /** Câu lỗi của API cho biết cần nhập lại mật khẩu (code 400 nêu `confirmPassword`). */
-export const needsPassword = (message: string): boolean => /confirmPassword/.test(message);
+export const needsPassword = (message: string): boolean => /confirmPassword|nhập lại mật khẩu/i.test(message); // [2026-12-10 09:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c-web (DOT-2 §5d-2c): thêm câu xác thực lại của lõi
 
 /** Lý do tối thiểu 3 ký tự sau khi cắt khoảng trắng (khớp schema máy chủ). */
 export const validReason = (s: string): boolean => s.trim().length >= 3;

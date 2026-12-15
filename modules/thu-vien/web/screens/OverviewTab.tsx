@@ -3,7 +3,7 @@
  * chặn theo thư viện, theo nguồn, mã phát hiện nhiều nhất, mã lạ). Kết luận ĐẠT / KHÔNG ĐẠT theo module cần độ phủ trường khai
  * trong manifest — có ở B5; ở đây chỉ hiện điều số liệu chứng minh được.
  */
-import { Empty, ErrorBox, Loading, errorText, useApi, useQuery } from '@bizcity/ui-kit';
+import { DataGrid, Empty, ErrorBox, Loading, errorText, useApi, useQuery } from '@ketoan/ui-kit';
 import { ModulesPanel } from './ModulesPanel';
 import {
   KIND_LABEL, attention, freshnessDays, healthSummary, sourceStatus, usagePct, usageTotal,
@@ -73,44 +73,30 @@ export function OverviewTab({ onOpen }: { onOpen: (id: string) => void }) {
 
       <h3>Theo thư viện</h3>
       <div className="card">
-        <table className="grid">
-          <thead><tr><th>Thư viện</th><th>Loại</th><th>Bản</th><th>Mục</th><th>Đã duyệt</th><th>Độ tươi</th><th>Lượt 30 ngày</th><th>Cần chú ý</th><th /></tr></thead>
-          <tbody>
-            {list.map((l) => {
-              const att = attention(l, d);
-              return (
-                <tr key={l.id}>
-                  <td><code>{l.id}</code><div className="muted">{l.title}</div></td>
-                  <td>{KIND_LABEL[l.kind] ?? l.kind}</td>
-                  <td><span className="badge badge-info">v{l.version}</span></td>
-                  <td>{l.count.toLocaleString('vi-VN')}</td>
-                  <td>{l.verified}/{l.count}</td>
-                  <td>{freshnessDays(l.released, d)} ngày</td>
-                  <td>{usage.isLoading ? '…' : <UsageBar u={byLib.get(l.id) ?? { pass: 0, warn: 0, block: 0 }} />}</td>
-                  <td>{att.length ? att.map((a) => <span key={a} className="badge badge-warn" style={{ marginRight: 4 }}>{a}</span>) : <span className="badge badge-ok">ổn</span>}</td>
-                  <td><button type="button" className="btn btn-xs" onClick={() => onOpen(l.id)}>Mở</button></td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        {/* // [2026-12-14 07:25 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <DataGrid rows={list} rowKey={(l) => l.id} footerLabel={false} maxHeight="none" columns={[
+          { key: 'id', header: 'Thư viện', value: (l) => `${l.id} ${l.title}`, render: (l) => <><code>{l.id}</code><div className="muted">{l.title}</div></> },
+          { key: 'kind', header: 'Loại', value: (l) => KIND_LABEL[l.kind] ?? l.kind },
+          { key: 'version', header: 'Bản', render: (l) => <span className="badge badge-info">v{l.version}</span> },
+          { key: 'count', header: 'Mục', render: (l) => l.count.toLocaleString('vi-VN') },
+          { key: 'verified', header: 'Đã duyệt', value: (l) => `${l.verified}/${l.count}` },
+          { key: 'fresh', header: 'Độ tươi', value: (l) => freshnessDays(l.released, d), render: (l) => `${freshnessDays(l.released, d)} ngày` },
+          { key: 'usage', header: 'Lượt 30 ngày', noFilter: true, noSort: true, render: (l) => (usage.isLoading ? '…' : <UsageBar u={byLib.get(l.id) ?? { pass: 0, warn: 0, block: 0 }} />) },
+          { key: 'att', header: 'Cần chú ý', value: (l) => attention(l, d).join(', ') || 'ổn', render: (l) => { const att = attention(l, d); return att.length ? att.map((a) => <span key={a} className="badge badge-warn" style={{ marginRight: 4 }}>{a}</span>) : <span className="badge badge-ok">ổn</span>; } },
+          { key: 'nut', header: '', noFilter: true, noSort: true, render: (l) => <button type="button" className="btn btn-xs" onClick={() => onOpen(l.id)}>Mở</button> },
+        ]} />
       </div>
 
       <h3>Theo nguồn (module / kênh)</h3>
       {!u?.bySource.length ? <p className="muted">Chưa nguồn nào gọi bộ kiểm trong 30 ngày. Module / app gửi <code>source</code> khi gọi <code>POST /api/v1/libraries/:id/validate</code> để hiện ở đây.</p> : (
         <div className="card">
-          <table className="grid">
-            <thead><tr><th>Nguồn</th><th>Thư viện</th><th>Kết quả 30 ngày</th><th>Tình trạng</th></tr></thead>
-            <tbody>{u.bySource.map((s) => {
-              const st = sourceStatus(s);
-              return (
-                <tr key={`${s.source}|${s.libraryId}`}>
-                  <td><code>{s.source}</code></td><td><code>{s.libraryId}</code></td><td><UsageBar u={s} /></td>
-                  <td><span className={`badge ${st.badge}`}>{st.text}</span></td>
-                </tr>
-              );
-            })}</tbody>
-          </table>
+          {/* // [2026-12-14 07:25 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <DataGrid rows={u.bySource} rowKey={(s) => `${s.source}|${s.libraryId}`} footerLabel={false} maxHeight="none" columns={[
+            { key: 'source', header: 'Nguồn', render: (s) => <code>{s.source}</code> },
+            { key: 'libraryId', header: 'Thư viện', render: (s) => <code>{s.libraryId}</code> },
+            { key: 'kq', header: 'Kết quả 30 ngày', noFilter: true, noSort: true, render: (s) => <UsageBar u={s} /> },
+            { key: 'st', header: 'Tình trạng', value: (s) => sourceStatus(s).text, render: (s) => { const st = sourceStatus(s); return <span className={`badge ${st.badge}`}>{st.text}</span>; } },
+          ]} />
         </div>
       )}
 
@@ -121,18 +107,29 @@ export function OverviewTab({ onOpen }: { onOpen: (id: string) => void }) {
         <div className="card"><div className="card-body">
           <h3 style={{ marginTop: 0 }}>Mã phát hiện nhiều nhất</h3>
           {!u?.topFindings.length ? <p className="muted">Chưa có.</p> : (
-            <table className="grid"><thead><tr><th>Mã</th><th>Mức</th><th>Thư viện</th><th>Lượt</th></tr></thead>
-              <tbody>{u.topFindings.map((f) => (
-                <tr key={`${f.code}|${f.libraryId}|${f.outcome}`}><td><code>{f.code}</code></td><td><span className={`badge ${LEVEL[f.outcome].badge}`}>{LEVEL[f.outcome].text}</span></td><td><code>{f.libraryId}</code></td><td>{f.count.toLocaleString('vi-VN')}</td></tr>
-              ))}</tbody></table>
+            <>
+            {/* // [2026-12-14 07:25 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <DataGrid rows={u.topFindings} rowKey={(f) => `${f.code}|${f.libraryId}|${f.outcome}`} footerLabel={false} maxHeight="none" columns={[
+              { key: 'code', header: 'Mã', render: (f) => <code>{f.code}</code> },
+              { key: 'outcome', header: 'Mức', value: (f) => LEVEL[f.outcome].text, render: (f) => <span className={`badge ${LEVEL[f.outcome].badge}`}>{LEVEL[f.outcome].text}</span> },
+              { key: 'libraryId', header: 'Thư viện', render: (f) => <code>{f.libraryId}</code> },
+              { key: 'count', header: 'Lượt', render: (f) => f.count.toLocaleString('vi-VN') },
+            ]} />
+            </>
           )}
         </div></div>
         <div className="card"><div className="card-body">
           <h3 style={{ marginTop: 0 }}>Mã lạ — ứng viên bổ sung thư viện</h3>
           <p className="muted" style={{ marginTop: 0 }}>Lượt nhập mã không có trong thư viện (<code>LIB-UNKNOWN-001</code>). Chỉ đếm — không lưu chữ người nhập.</p>
           {!u?.unknown.length ? <p className="muted">Chưa có.</p> : (
-            <table className="grid"><thead><tr><th>Thư viện</th><th>Nguồn</th><th>Lượt</th></tr></thead>
-              <tbody>{u.unknown.map((x) => <tr key={`${x.libraryId}|${x.source}`}><td><code>{x.libraryId}</code></td><td><code>{x.source}</code></td><td>{x.count.toLocaleString('vi-VN')}</td></tr>)}</tbody></table>
+            <>
+            {/* // [2026-12-14 07:25 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <DataGrid rows={u.unknown} rowKey={(x) => `${x.libraryId}|${x.source}`} footerLabel={false} maxHeight="none" columns={[
+              { key: 'libraryId', header: 'Thư viện', render: (x) => <code>{x.libraryId}</code> },
+              { key: 'source', header: 'Nguồn', render: (x) => <code>{x.source}</code> },
+              { key: 'count', header: 'Lượt', render: (x) => x.count.toLocaleString('vi-VN') },
+            ]} />
+            </>
           )}
         </div></div>
       </div>

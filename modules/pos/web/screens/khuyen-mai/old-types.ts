@@ -1,9 +1,12 @@
 /**
  * BH18 theo mẫu plugin chính sách cũ (tgs_selling_policy) — phần thuần: các LOẠI CHƯƠNG TRÌNH plugin cũ đang cho tạo (ACTIVE_POLICY_TYPES = 1, 2, 4,
  * 5, 10, 12, 13, 14, 15), form 2 thẻ "Thông tin chương trình" / "Khuyến mãi theo mặt hàng" ↔ `params` của khuôn Core (Core kiểm lại khi phát hành).
- * Loại cũ chưa có khuôn (4 theo lô hàng, 12 JSON thủ công của IT) không hiện; loại mới của màn (bậc, combo món, flash sale, hạn mức…) ẨN, code giữ nguyên
- * (chương trình đã lưu của các loại đó vẫn mở bằng form cũ KmForm). Không gọi API, không React — test ở modules/pos/test/khuyen-mai-du-nhu-cu.test.ts.
+ * Loại cũ chưa có khuôn (12 JSON thủ công của IT) không hiện; loại mới của màn (bậc, combo món, flash sale, hạn mức…) ẨN khỏi Thêm.
+ * Không gọi API, không React — test ở modules/pos/test/khuyen-mai-du-nhu-cu.test.ts.
+ * 07/12 (NT-BH-096): bỏ hẳn form KmForm — `PolicyForm` là giao diện duy nhất; chương trình / nháp không chuyển được sang 8 loại cũ thì ẩn khỏi
+ * danh sách BH18 (`hienTrenBh18`), vẫn ở sổ chính sách, máy bán vẫn áp nếu còn hạn.
  */
+// [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M3): bỏ KmForm, chú thích theo một giao diện duy nhất (đóng góp)
 // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (S-CD-14, S-CD-16, S-CD-17): form chính sách như plugin cũ — 7 loại cũ, bảng nhiều dòng mọi loại (đóng góp)
 import { list, num } from './model';
 
@@ -36,10 +39,17 @@ export const HSD_MODES: { v: HsdMode; label: string; ph: string }[] = [
   { v: '', label: 'Mọi HSD', ph: '' }, { v: 'days', label: 'HSD còn ≤ N ngày', ph: 'vd 30' }, { v: 'month', label: 'Theo tháng/năm HSD', ph: 'MM/YYYY' },
   { v: 'year', label: 'Theo năm HSD', ph: 'YYYY' }, { v: 'lot', label: 'Lô cụ thể', ph: 'số lô, cách dấu phẩy' },
 ];
-export type CkRow = UnitRow & HsdCols & { fromQty: string; pct: string; amount: string; maxDiscount: string };
-export type FixedRow = UnitRow & HsdCols & { fromQty: string; price: string };
+// [2026-12-15 01:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT trên dòng mặt hàng / quà của chính sách bán (false = bỏ tích, không hoá đơn) —
+// thay cột Mã Z của NT-BH-121; lưu params.noVatItems (mặt hàng) / params.noVatGifts (quà); zGifts cũ đọc như quà bỏ tích (đóng góp)
+export const XUAT_VAT_PERMISSION = 'thue:bo-tich-xuat-vat';
+export const MSG_XUAT_VAT_KHONG_QUYEN = 'Bạn không có quyền thay đổi Xuất VAT. Vui lòng liên hệ quản trị hệ thống.';
+export const TIP_XUAT_VAT_CS = 'Xuất VAT — tích (mặc định): mặt hàng có hoá đơn, kê khai GTGT. Bỏ tích: không xuất hoá đơn; đơn / phiếu bán áp chương trình kế thừa (vẫn sửa được trên đơn khi có quyền). Sửa chương trình không đổi đơn đã lưu.';
+type VatCol = { xuatVat?: boolean };
+export type CkRow = UnitRow & HsdCols & VatCol & { fromQty: string; pct: string; amount: string; maxDiscount: string };
+export type FixedRow = UnitRow & HsdCols & VatCol & { fromQty: string; price: string };
 // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (F1): dòng hàng mua của Mua X tặng Y có lọc HSD / lô (như hsd_filter dòng mua của plugin cũ); quà không lọc (chọn tạm T1) (đóng góp)
-export type QtyRow = UnitRow & Partial<HsdCols> & { qty: string };
+// [2026-12-12 Võ Hoàng] NGHIEM-THU — NT-BH-121: quà không lên hoá đơn → nay là ô Xuất VAT bỏ tích (NT-BH-124) (đóng góp)
+export type QtyRow = UnitRow & Partial<HsdCols> & VatCol & { qty: string };
 export type PoolTier = { minQty: string; pct: string };
 
 export type OldForm = {
@@ -294,10 +304,22 @@ export function oldToParams(f: OldForm): { contract: string; params: Params; quo
   if (usage !== undefined && (Number.isNaN(usage) || usage < 0 || !Number.isInteger(usage))) problems.push('Số lượng đơn hàng được áp dụng: số nguyên ≥ 0');
   if (perC !== undefined && (Number.isNaN(perC) || perC < 0 || !Number.isInteger(perC))) problems.push('Tối đa mỗi khách: số nguyên ≥ 0');
   const quota = { ...(usage ? { perBranch: usage } : {}), ...(perC ? { perCustomer: perC } : {}) };
+  // NT-BH-124: dòng bỏ tích Xuất VAT → noVatGifts (quà, mọi combo) / noVatItems (hàng mua / được giảm); không ghi zGifts nữa.
+  const nv = khongVatOf(f);
+  if (nv.gifts.length) own = { ...own, noVatGifts: nv.gifts };
+  if (nv.items.length) own = { ...own, noVatItems: nv.items };
   return { contract, params: { ...common, ...own }, quota: Object.keys(quota).length ? quota : null, problems };
 }
 
 /** Tên + mô tả ↔ lý do phát hành (một ô của Core): "Tên — Mô tả". */
+/** NT-BH-124: mã bỏ tích Xuất VAT của form, bỏ trùng — quà (combo 1 + combo 2..) và mặt hàng (hàng mua / dòng chiết khấu / giá mới) theo loại. */
+export function khongVatOf(f: Pick<OldForm, 'type' | 'giftRows' | 'buyRows' | 'ckRows' | 'fixedRows' | 'moreCombos'>): { gifts: string[]; items: string[] } {
+  const pick = (rows: readonly (UnitRow & VatCol)[]) => [...new Set(rows.filter((r) => r.xuatVat === false && r.sku.trim()).map((r) => r.sku.trim()))];
+  const gifts = f.type === 'bxgy' || f.type === 'order_gift' ? [...f.giftRows, ...(f.type === 'bxgy' ? f.moreCombos.flatMap((c) => c.giftRows) : [])] : [];
+  const items = f.type === 'bxgy' ? [...f.buyRows, ...f.moreCombos.flatMap((c) => c.buyRows)] : f.type === 'ck' ? f.ckRows : f.type === 'fixed' || f.type === 'batch' ? f.fixedRows : [];
+  return { gifts: pick(gifts), items: pick(items) };
+}
+
 export const reasonOf = (f: Pick<OldForm, 'name' | 'description'>) => [f.name.trim(), f.description.trim()].filter(Boolean).join(' — ').slice(0, 500);
 export function splitReason(r: string): { name: string; description: string } {
   const i = r.indexOf(' — ');
@@ -307,7 +329,7 @@ export function splitReason(r: string): { name: string; description: string } {
 const s = (v: unknown) => (v === undefined || v === null ? '' : String(v));
 /**
  * Chương trình đã có (khuôn + params) → form kiểu cũ. Khuôn / nội dung form kiểu cũ không biểu diễn được (bậc khác loại, mua any / all…) → null:
- * màn mở bằng form KmForm như trước.
+ * NT-BH-096 — không mở form nào (KmForm đã bỏ), chương trình ẩn khỏi danh sách BH18 (`hienTrenBh18`).
  */
 export function oldFromParams(contract: string, p: Params, meta: { key: string; reason?: string; branchCodes?: string[]; quota?: { perBranch?: number; perCustomer?: number } | null; today: string; effectiveFrom?: string }): OldForm | null {
   const cond = (p.conditions ?? {}) as Record<string, unknown>;
@@ -400,11 +422,31 @@ export function oldFromParams(contract: string, p: Params, meta: { key: string; 
     f.orderHsd = hsdOf(p.lotFilter as Record<string, unknown> | undefined);
     f.giftRows = pad(t.gifts.map((x) => ({ ...emptyUnit(), sku: x.sku, qty: s(x.qty) })), emptyQty);
   }
+  // NT-BH-124: ô Xuất VAT bỏ tích theo noVatGifts (+ zGifts cũ) / noVatItems của chương trình.
+  const list = (x: unknown) => new Set(Array.isArray(x) ? x.map(String) : []);
+  const ng = new Set([...list(p.zGifts), ...list(p.noVatGifts)]);
+  const ni = list(p.noVatItems);
+  const mark = <R extends UnitRow & VatCol>(rows: R[], s0: ReadonlySet<string>): R[] => (s0.size ? rows.map((r) => (r.sku && s0.has(r.sku) ? { ...r, xuatVat: false } : r)) : rows);
+  f.giftRows = mark(f.giftRows, ng);
+  f.buyRows = mark(f.buyRows, ni);
+  f.ckRows = mark(f.ckRows, ni);
+  f.fixedRows = mark(f.fixedRows, ni);
+  f.moreCombos = f.moreCombos.map((c) => ({ ...c, giftRows: mark(c.giftRows, ng), buyRows: mark(c.buyRows, ni) }));
   if (type === 'lowest') {
     f.lowRows = pad(((p.skus ?? []) as string[]).map((x) => ({ ...emptyUnit(), sku: x })), emptyUnit);
     f.lowRequired = s(p.buyQty); f.lowGift = s(p.freeQty ?? 1);
   }
   return f;
+}
+
+// [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M4): chương trình / nháp không chuyển được sang 8 loại cũ thì ẩn khỏi danh sách (đóng góp)
+/**
+ * Có hiện ở danh sách BH18 (thẻ Khuyến mại, thẻ Nháp / chờ duyệt) không: có nội dung và chuyển được sang form kiểu cũ (`oldFromParams` khác
+ * null). Không có nội dung (chưa đọc được) hoặc khuôn / nội dung form không biểu diễn được → ẩn (vẫn ở sổ chính sách, máy bán vẫn áp nếu còn hạn).
+ */
+export function hienTrenBh18(contract: string, params: Params | null | undefined, today: string): boolean {
+  if (!params) return false;
+  return oldFromParams(contract, params, { key: '', today }) !== null;
 }
 
 /** Dán từ Excel (Tab / ; / ,) vào bảng của loại — cột theo thứ tự bảng; dòng tiêu đề (cột 1 không phải mã) tự bỏ. */
@@ -452,4 +494,15 @@ export function channelForm(cond: Record<string, unknown>): Pick<OldForm, 'chann
   const kinds = (cond.channelKinds as string[] | undefined) ?? [];
   if (kinds.length === 1 && (kinds[0] === 'online' || kinds[0] === 'offline')) return { channelMode: kinds[0], channels: [] };
   return { channelMode: 'all', channels: [] };
+}
+
+// [2026-12-07 04:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (6): nút Dừng ở thanh nút form thay ô tích "Hủy/dừng chương trình" — cùng cách dừng (kết thúc hôm qua) (đóng góp)
+/** Form của bản dừng: chương trình kết thúc hôm qua (`homQua`); Từ ngày sau hôm qua thì kéo về hôm qua. Như ô tích "Hủy/dừng chương trình" cũ. */
+export function formDung(f: OldForm, homQua: string): OldForm {
+  return { ...f, dateOn: true, validTo: homQua, validFrom: f.validFrom && f.validFrom <= homQua ? f.validFrom : homQua };
+}
+
+/** Hiện nút Dừng: đang sửa chương trình đã phát hành (`editing`) và chưa dừng / hết (Đến ngày trước hôm nay). */
+export function coTheDung(f: OldForm, editing: boolean, homNay: string): boolean {
+  return editing && !(f.dateOn && f.validTo !== '' && f.validTo < homNay);
 }

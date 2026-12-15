@@ -8,7 +8,7 @@ export default defineAction({
   permission: 'pos:return', effect: 'read', idempotency: 'none',
   errors: ['VALIDATION_ERROR', 'NOT_FOUND'],
   input: z.object({ id: z.string().trim().min(1).max(64) }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/return-approvals/:id' }, mcp: false, ai: 'read' },
   handler: async (ctx, { id }) => ctx.data.module((tx) => getApproval(tx, id)),
 });

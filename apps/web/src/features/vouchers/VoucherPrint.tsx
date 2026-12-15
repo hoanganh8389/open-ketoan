@@ -50,12 +50,13 @@ function accounts(v: VoucherInput): { debit: AccAmount[]; credit: AccAmount[] } 
   return { debit: [...sum('debitAccount'), ...(out ? taxRow : [])], credit: [...sum('creditAccount'), ...(out ? [] : taxRow)] };
 }
 
+// [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: ô đóng dấu nhận theo vai ký, không theo tên ô
 function signItems(s: PrintSheet, names?: Partial<Record<string, string>>): Sign[] {
   return SIGNS[s.type].map((t) => {
     const sg = (s.signatures ?? []).find((x) => x.valid && x.role === SIGN_ROLE[t]);
     return {
       title: t,
-      note: t === 'Giám đốc' ? '(Ký, họ tên, đóng dấu)' : '(Ký, họ tên)',
+      note: SIGN_ROLE[t] === 'director' ? '(Ký, họ tên, đóng dấu)' : '(Ký, họ tên)',
       stamp: sg ? <div className="pd-signed">Đã ký xác nhận<br /><b>{sg.signerName}</b><br />{dateTime(sg.signedAt)}</div> : undefined,
       name: sg ? undefined : names?.[t],
     };
@@ -112,7 +113,7 @@ function uncData(s: PrintSheet, ctx: PrintCtx): UncData {
     no: s.docNo, date: v.docDate, amount: totalOf(v), description: v.description,
     payer: { name: payer?.holder || ctx.org.name, accountNo: payer?.accountNo, bankName: payer?.bankName, bankBranch: payer?.bankBranch },
     payee: { name: v.partnerName || v.counterparty, address: v.address ?? '' },
-    note: `Hạch toán: Nợ ${uniq(v.lines.map((l) => l.debitAccount)).join(', ')} / Có ${payAcc} · Giấy báo nợ ${s.docNo}`,
+    note: `Hạch toán: Nợ ${uniq(v.lines.map((l) => l.debitAccount)).join(', ')} / Có ${payAcc} · Uỷ nhiệm chi ${s.docNo}`,
   };
 }
 
@@ -160,7 +161,7 @@ export const VOUCHER_TEMPLATES: Record<VoucherType, PrintTemplate<PrintSheet>[]>
   bank_receipt: [tpl({ id: 'bc', name: 'Phiếu thu tiền gửi', paper: 'A5L', source: 'rdlcPhieuBaoCo.rdlc', render: (s, ctx) => <BankSheet s={s} ctx={ctx} /> })],
   bank_payment: [
     tpl({ id: 'bn', name: 'Phiếu chi tiền gửi', paper: 'A5L', source: 'rdlcPhieuBaoNo.rdlc', render: (s, ctx) => <BankSheet s={s} ctx={ctx} /> }),
-    tpl({ id: 'unc', name: 'Ủy nhiệm chi', paper: 'A4', source: 'rdlcPhieuBaoNoVCBCP.rdlc, rptUNC001.rpt', render: (s, ctx) => <UncForm u={uncData(s, ctx)} /> }),
+    tpl({ id: 'unc', name: 'Uỷ nhiệm chi', paper: 'A4', source: 'rdlcPhieuBaoNoVCBCP.rdlc, rptUNC001.rpt', render: (s, ctx) => <UncForm u={uncData(s, ctx)} /> }),
   ],
   manual: [tpl({ id: 'pk', name: 'Chứng từ nghiệp vụ khác', paper: 'A4', source: 'rdlcPhieuketoan.rdlc', render: (s, ctx) => <ManualSheet s={s} ctx={ctx} /> })],
 };

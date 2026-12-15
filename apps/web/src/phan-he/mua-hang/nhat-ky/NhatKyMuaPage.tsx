@@ -13,6 +13,9 @@ import { PrintButton } from '@/components/print';
 import { LOG_TEMPLATES } from '../mauIn/baoCaoMua';
 import { P, toJsonl, type LogRow } from '../du-lieu';
 import '../mua-hang.css';
+// [2026-12-15 02:15 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: thanh ThanhDanhSach (Kỳ | Tải file nhật ký · Làm mới · Bộ lọc sự kiện), giữ bảng nhật ký có dòng mở rộng (ngoại lệ đã ghi) (đóng góp)
+import { ThanhDanhSach, useBoLoc } from '@/components/khung';
+import { BangO, DongO } from '@/components/khung';
 
 const EVENT: Record<string, [string, string]> = {
   price_check: ['Lệch giá mua', 'badge-warn'], limit_check: ['Kiểm hạn mức', 'badge-warn'], invoice_mismatch: ['Đối soát hoá đơn', 'badge-warn'], lot_check: ['Lô / hạn dùng', 'badge-warn'], gift_check: ['Đối chiếu quà', 'badge-warn'],
@@ -64,6 +67,7 @@ export function NhatKyMuaPage() {
   const [to, setTo] = useState('');
   const q = useQuery({ queryKey: ['mua-hang', 'log', from, to], queryFn: () => api.get<LogRow[]>(`${P}/logs`, { from: from || undefined, to: to || undefined }) });
   const [event, setEvent] = useState('');
+  const bl = useBoLoc({ event }, (v) => setEvent(v.event), { event: '' });
   const [open, setOpen] = useState<string | null>(null);
   const rows = useMemo(() => (q.data ?? []).filter((r) => !event || r.event === event).map((r, i) => ({ ...r, id: `${r.ts}-${i}` })), [q.data, event]);
   const download = () => {
@@ -78,17 +82,14 @@ export function NhatKyMuaPage() {
           getDocs={() => [{ from, to, eventLabel: event ? EVENT[event]?.[0] ?? event : '', rows: rows.map((r) => ({ ts: r.ts, eventLabel: EVENT[r.event]?.[0] ?? r.event, docNo: r.docNo, user: r.user, text: brief(r) })) }]} />}
         subtitle="Ai làm gì, lúc nào: cảnh báo, chính sách đã áp, duyệt ngoại lệ, chuyển hạn mức, tính thưởng — tra lại được" />
       <div className="card">
-        <div className="filters">
-          <label className="row" style={{ gap: 4, alignItems: 'center' }}>Từ ngày <input className="input" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} /></label>
-          <label className="row" style={{ gap: 4, alignItems: 'center' }}>đến <input className="input" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
-          {(from || to) && <button className="btn btn-sm" onClick={() => { setFrom(''); setTo(''); }} title="Bỏ lọc ngày">× Bỏ lọc ngày</button>}
-          <select className="select input" style={{ width: 220 }} value={event} onChange={(e) => setEvent(e.target.value)}><option value="">Mọi sự kiện</option>{events.map((e) => <option key={e} value={e}>{EVENT[e]?.[0] ?? e}</option>)}</select>
-          <button className="btn btn-sm btn-nap" onClick={() => void q.refetch()} title="Làm mới dữ liệu từ máy chủ"><RefreshCw size={14} /> Làm mới</button>
-          <button className="btn btn-sm" onClick={download} title="Tải toàn bộ nhật ký đang lọc thành một file (mỗi dòng một sự kiện)">Tải file nhật ký</button>
-          <span className="muted" style={{ fontSize: 12 }}>{rows.length} dòng · bấm một dòng để xem chi tiết</span>
-        </div>
+        <ThanhDanhSach huongDan="mua-hang-nhat-ky" lamMoi={() => void q.refetch()} inDs={false}
+          ky={{ from, to, onChange: (a, b) => { setFrom(a); setTo(b); } }}
+          trai={<span className="muted" style={{ fontSize: 12 }}>{rows.length} dòng · bấm một dòng để xem chi tiết</span>}
+          nutRieng={<button className="btn btn-sm" onClick={download} title="Tải toàn bộ nhật ký đang lọc thành một file (mỗi dòng một sự kiện)">Tải file nhật ký</button>}
+          boLoc={bl.boLoc(<select className="select input" style={{ width: 220 }} value={bl.nhap.event} onChange={(e) => bl.dat('event', e.target.value)}><option value="">Mọi sự kiện</option>{events.map((e) => <option key={e} value={e}>{EVENT[e]?.[0] ?? e}</option>)}</select>)} />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
+          /* vf-ngoai-le: nhật ký có dòng mở rộng xem chi tiết tại chỗ — bảng chung chưa có dòng mở rộng — [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */
           <div className="table-wrap"><table className="grid"><thead><tr><th style={{ width: 150 }}>Thời điểm</th><th style={{ width: 150 }}>Sự kiện</th><th style={{ width: 110 }}>Chứng từ</th><th style={{ width: 120 }}>Người</th><th>Nội dung</th></tr></thead><tbody>
             {rows.map((r) => (<Fragment key={r.id}>
               <tr onClick={() => setOpen(open === r.id ? null : r.id)} style={{ cursor: 'pointer' }}>
@@ -115,13 +116,16 @@ function Detail({ r }: { r: LogRow }) {
   const rows = Object.entries(d).filter(([k, v]) => !SKIP.has(k) && v !== undefined && v !== null && typeof v !== 'object');
   const ov = d.override as { by?: string; reason?: string } | undefined;
   return (
-    <table className="mh-mini" style={{ maxWidth: 640 }}><tbody>
-      <tr><td style={{ width: 160 }}>Thời điểm</td><td>{new Date(r.ts).toLocaleString('vi-VN')}</td></tr>
-      <tr><td>Người thực hiện</td><td>{r.user}</td></tr>
-      {r.docNo && <tr><td>Chứng từ</td><td>{r.docNo}</td></tr>}
-      {ov && <tr><td>Duyệt ngoại lệ</td><td>{ov.by} — {ov.reason}</td></tr>}
-      {rows.map(([k, v]) => <tr key={k}><td>{LABEL[k] ?? k}</td><td>{typeof v === 'number' && Math.abs(v) >= 1000 ? v.toLocaleString('vi-VN') : String(v)}</td></tr>)}
-      {Array.isArray(d.detail) && <tr><td>Cách tính</td><td>{(d.detail as string[]).join(' · ')}</td></tr>}
-    </tbody></table>
+    // [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 — S047-16: bảng nhãn / giá trị thô → BangO / DongO của bộ khung chung (R-VF-2) (đóng góp)
+    <div style={{ maxWidth: 640 }}>
+      <BangO>
+        <DongO label="Thời điểm">{new Date(r.ts).toLocaleString('vi-VN')}</DongO>
+        <DongO label="Người thực hiện">{r.user}</DongO>
+        {r.docNo && <DongO label="Chứng từ">{r.docNo}</DongO>}
+        {ov && <DongO label="Duyệt ngoại lệ">{ov.by} — {ov.reason}</DongO>}
+        {rows.map(([k, v]) => <DongO key={k} label={LABEL[k] ?? k}>{typeof v === 'number' && Math.abs(v) >= 1000 ? v.toLocaleString('vi-VN') : String(v)}</DongO>)}
+        {Array.isArray(d.detail) && <DongO label="Cách tính">{(d.detail as string[]).join(' · ')}</DongO>}
+      </BangO>
+    </div>
   );
 }

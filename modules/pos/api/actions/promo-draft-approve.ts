@@ -11,7 +11,7 @@ export default defineAction({
   permission: 'pos:promo-approve', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
   input: z.object({ id: z.string().trim().min(1).max(64), note: z.string().trim().max(500).optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/promo/drafts/:id/approve' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'pos.promo-draft', objectId: (input) => input.id },
   handler: async (ctx, { id, note }) => ctx.data.module((tx) => approveDraft(tx, ctx, id, note)),

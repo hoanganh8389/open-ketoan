@@ -15,7 +15,7 @@ export default defineAction({
     q: z.string().trim().max(100).optional(), tier: z.string().trim().max(50).optional(),
     page: z.coerce.number().int().min(1).default(1), pageSize: z.coerce.number().int().min(1).max(500).default(50),
   }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/members' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     const program = await latestAnyProgram(tx);

@@ -176,13 +176,13 @@ const reasonBody = z.object({ reason: z.string().trim().min(1, 'Cần ghi lý do
  * và việc chạm sổ. Mặc định idempotency 'natural': gửi lại thì trạng thái đã đổi, workflow chặn, không tạo thêm gì. Bằng chứng
  * (audit_logs, mã action, chuyển "từ → sang") do runtime action ghi.
  */
-function transition<B extends z.AnyZodObject>(def: {
+function transition<B extends z.ZodObject>(def: {
   verb: string; body?: B;
   idempotency?: 'required' | 'natural'; dryRun?: boolean; errors?: ActionDef['errors']; sideEffects?: ActionSideEffect[];
   run?: (ctx: ActionContext, cur: Current, body: z.infer<B>, step: WorkflowStep) => Promise<Patch>;
 }): AnyActionDef {
   const t = wf.transition(def.verb);
-  const body = (def.body ?? (wf.requiresReason(def.verb) ? reasonBody : z.object({}))) as z.AnyZodObject;
+  const body = (def.body ?? (wf.requiresReason(def.verb) ? reasonBody : z.object({}))) as z.ZodObject;
   return defineAction({
     id: `quy.payment-request.${def.verb}`, title: t.title, tags, permission: wf.gate(def.verb), effect: 'write',
     idempotency: def.idempotency ?? 'natural', dryRun: def.dryRun, errors: def.errors ?? ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN'],
@@ -276,7 +276,8 @@ export const paymentRequestActions: AnyActionDef[] = [
   transition({
     verb: 'pay', idempotency: 'required', dryRun: true, sideEffects: ['documents', 'ledger'],
     errors: ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN', 'VALIDATION_ERROR', 'IDEMPOTENCY_CONFLICT', 'PERIOD_LOCKED', 'POSTING_FAILED'],
-    body: z.object({ docDate: day, moneyAccount: z.string().trim().min(3).max(20), counterparty: z.string().trim().max(255).optional() }),
+    // [2026-12-14 10:40 PM Nguyễn Văn Thủy] CPTT — bộ phận khi chi: TK ghi Nợ theo dõi bộ phận (vd 242 chờ phân bổ) thì chọn lúc chi, ghi vào dòng hạch toán (đóng góp)
+    body: z.object({ docDate: day, moneyAccount: z.string().trim().min(3).max(20), counterparty: z.string().trim().max(255).optional(), department: z.string().trim().max(64).optional() }),
     run: async (ctx, cur, body) => {
       const trx = ctx.data.tx;
       const partner = await trx.selectFrom('partners').select(['code', 'name']).where('id', '=', cur.partner_id).executeTakeFirstOrThrow();
@@ -287,7 +288,7 @@ export const paymentRequestActions: AnyActionDef[] = [
       for (const i of items) byAccount.set(i.accountCode, (byAccount.get(i.accountCode) ?? 0) + toCents(i.amount));
       const lines = items.length
         ? [...byAccount].map(([debitAccount, cents]) => ({ debitAccount, creditAccount: body.moneyAccount, amount: fromCents(cents), description }))
-        : [{ debitAccount: cur.debit_account!, creditAccount: body.moneyAccount, amount: toNumber(cur.amount), description }];
+        : [{ debitAccount: cur.debit_account!, creditAccount: body.moneyAccount, amount: toNumber(cur.amount), description, ...(body.department ? { department: body.department } : {}) }];
       const input = voucherInputSchema.parse({
         docType: body.moneyAccount.startsWith('112') ? 'bank_payment' : 'payment',
         branchCode: cur.branch_code, docDate: body.docDate, description, counterparty: body.counterparty || partner.name, partnerCode: partner.code,

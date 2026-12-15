@@ -78,6 +78,8 @@ export async function debtRoutes(app: FastifyInstance): Promise<void> {
           'i.id', 'i.event_id', 'i.account_code', 'i.side', 'i.amount', 'i.settled_amount', 'i.doc_no', 'i.doc_date', 'i.due_date',
           'p.code as partner_code', 'p.name as partner_name', 'b.code as branch_code', 'd.doc_type', 'd.doc_key',
           sql<string | null>`d.payload->>'purpose'`.as('purpose'), sql<string | null>`d.payload->>'description'`.as('description'),
+          // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — màn Trả / Thu tiền theo hoá đơn: số chứng từ gốc (phiếu nhập, phiếu bán) + số, ngày hoá đơn (đóng góp)
+          sql<string | null>`d.payload->>'reference'`.as('reference'), sql<string | null>`d.payload->'lines'->0->>'invoiceNo'`.as('invoice_no'), sql<string | null>`d.payload->'lines'->0->>'invoiceDate'`.as('invoice_date'),
         ]).orderBy('i.due_date').orderBy('i.doc_date').orderBy('i.id').limit(f.pageSize).offset((f.page - 1) * f.pageSize).execute(),
         q.select([
           (eb) => eb.fn.countAll<string>().as('n'),
@@ -94,7 +96,7 @@ export async function debtRoutes(app: FastifyInstance): Promise<void> {
           const remaining = Math.round((amount - settled) * 100) / 100;
           return {
             id: x.id, documentId: x.event_id, docKey: x.doc_key, docType: x.doc_type, purpose: x.purpose, docNo: x.doc_no, docDate: x.doc_date, dueDate: x.due_date,
-            description: x.description ?? '', partnerCode: x.partner_code, partnerName: x.partner_name, branchCode: x.branch_code, accountCode: x.account_code, side: x.side,
+            description: x.description ?? '', reference: x.reference ?? '', invoiceNo: x.invoice_no ?? '', invoiceDate: x.invoice_date ?? '', partnerCode: x.partner_code, partnerName: x.partner_name, branchCode: x.branch_code, accountCode: x.account_code, side: x.side,
             amount, settled, remaining, overdueDays: remaining > 0 ? Math.max(0, Math.round((asOfMs - Date.parse(x.due_date)) / 86_400_000)) : 0,
           };
         }),

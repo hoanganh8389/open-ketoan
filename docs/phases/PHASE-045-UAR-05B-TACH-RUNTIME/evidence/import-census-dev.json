@@ -1,0 +1,207 @@
+{
+  "files_scanned": 2049,
+  "imports_by_package": {
+    "@bizcity/platform": 805,
+    "@bizcity/module-sdk": 295,
+    "@ketoan/contracts": 286,
+    "@bizcity/mua-hang-domain": 124,
+    "@bizcity/ui-kit": 67,
+    "@ketoan/legacy": 43,
+    "@bizcity/kernel": 34,
+    "@bizcity/contracts": 11,
+    "@ketoan/ledger-port": 2,
+    "@bizcity/vn-rulepacks": 2
+  },
+  "platform_subpath_count": 59,
+  "platform_subpaths": {
+    "@bizcity/platform/config/env": 15,
+    "@bizcity/platform/core/actions": 85,
+    "@bizcity/platform/core/apps": 8,
+    "@bizcity/platform/core/audit": 14,
+    "@bizcity/platform/core/auth": 68,
+    "@bizcity/platform/core/authz-ketoan-legacy": 1,
+    "@bizcity/platform/core/authz/catalog": 3,
+    "@bizcity/platform/core/authz/engine": 4,
+    "@bizcity/platform/core/authz/index": 2,
+    "@bizcity/platform/core/authz/legacy": 2,
+    "@bizcity/platform/core/authz/scope": 3,
+    "@bizcity/platform/core/authz/shadow": 3,
+    "@bizcity/platform/core/authz/store": 3,
+    "@bizcity/platform/core/authz/types": 3,
+    "@bizcity/platform/core/date-rules": 3,
+    "@bizcity/platform/core/documents": 10,
+    "@bizcity/platform/core/errors": 63,
+    "@bizcity/platform/core/events": 25,
+    "@bizcity/platform/core/evidence-export": 4,
+    "@bizcity/platform/core/hooks": 2,
+    "@bizcity/platform/core/http": 33,
+    "@bizcity/platform/core/libraries/context": 1,
+    "@bizcity/platform/core/libraries/index": 12,
+    "@bizcity/platform/core/libraries/usage": 4,
+    "@bizcity/platform/core/logger": 9,
+    "@bizcity/platform/core/masterdata-port": 1,
+    "@bizcity/platform/core/metrics": 6,
+    "@bizcity/platform/core/module-registry": 7,
+    "@bizcity/platform/core/nhat-ky-kiem": 3,
+    "@bizcity/platform/core/notify": 3,
+    "@bizcity/platform/core/peer-delivery": 1,
+    "@bizcity/platform/core/policies": 17,
+    "@bizcity/platform/core/ports": 8,
+    "@bizcity/platform/core/quy-tac": 6,
+    "@bizcity/platform/core/request-context": 12,
+    "@bizcity/platform/core/run-log": 13,
+    "@bizcity/platform/core/secrets": 7,
+    "@bizcity/platform/core/security/password": 9,
+    "@bizcity/platform/core/security/role-assignments": 7,
+    "@bizcity/platform/core/security/session-state": 1,
+    "@bizcity/platform/core/security/tokens": 2,
+    "@bizcity/platform/core/security/tool-password": 8,
+    "@bizcity/platform/core/settings": 17,
+    "@bizcity/platform/core/tracing": 4,
+    "@bizcity/platform/core/version": 4,
+    "@bizcity/platform/core/workflow": 4,
+    "@bizcity/platform/db/client": 105,
+    "@bizcity/platform/db/migrate": 6,
+    "@bizcity/platform/db/migrate-ketoan-legacy": 1,
+    "@bizcity/platform/db/module-db": 71,
+    "@bizcity/platform/db/paths": 10,
+    "@bizcity/platform/db/site": 20,
+    "@bizcity/platform/db/site-backup": 7,
+    "@bizcity/platform/db/site-lifecycle": 3,
+    "@bizcity/platform/db/site-migrate": 3,
+    "@bizcity/platform/db/site-provisioner": 14,
+    "@bizcity/platform/db/site-registry": 16,
+    "@bizcity/platform/db/types": 6,
+    "@bizcity/platform/system/diagnostics": 23
+  },
+  "other_specifiers": {
+    "@ketoan/contracts": 286,
+    "@bizcity/module-sdk": 280,
+    "@bizcity/mua-hang-domain": 124,
+    "@bizcity/ui-kit": 67,
+    "@bizcity/module-sdk/web": 15,
+    "@ketoan/legacy/db-types": 14,
+    "@bizcity/contracts": 11,
+    "@ketoan/legacy/index": 8,
+    "@ketoan/legacy/catalog-warn": 8,
+    "@bizcity/kernel/modules/ledger/ledger.diagnostics": 8,
+    "@bizcity/kernel": 4,
+    "@ketoan/legacy/masterdata/partner.repository": 4,
+    "@bizcity/kernel/db/seed": 3,
+    "@ketoan/legacy/signature.routes": 3,
+    "@ketoan/legacy/masterdata/default-warehouse": 3,
+    "@ketoan/legacy/masterdata/catalog-ensure": 3,
+    "@bizcity/kernel/modules/ledger/ledger.service": 3,
+    "@ketoan/ledger-port": 2,
+    "@bizcity/kernel/modules/posting/posting.service": 2,
+    "@bizcity/kernel/modules/masterdata/entity-resolver": 2,
+    "@bizcity/kernel/modules/documents/event-store": 2,
+    "@bizcity/vn-rulepacks/engine": 2,
+    "@bizcity/kernel/modules/posting-config/profile": 1,
+    "@bizcity/kernel/modules/inventory/costing.service": 1,
+    "@bizcity/kernel/modules/inventory/inventory.diagnostics": 1,
+    "@bizcity/kernel/modules/posting-config/posting-config.repository": 1,
+    "@bizcity/kernel/modules/accounts/account.repository": 1,
+    "@bizcity/kernel/modules/documents/posting.metrics": 1,
+    "@bizcity/kernel/modules/intake/policy-check": 1,
+    "@bizcity/kernel/modules/intake/trial-posting": 1,
+    "@bizcity/kernel/modules/tax-info/tax-info.service": 1,
+    "@bizcity/kernel/modules/periods/khoa-ky": 1
+  },
+  "by_area": {
+    "apps/api": {
+      "@bizcity/platform": 504,
+      "@ketoan/contracts": 102,
+      "@bizcity/mua-hang-domain": 53,
+      "@bizcity/kernel": 31,
+      "@ketoan/legacy": 23,
+      "@bizcity/module-sdk": 13,
+      "@ketoan/ledger-port": 2
+    },
+    "apps/web": {
+      "@ketoan/contracts": 119,
+      "@bizcity/mua-hang-domain": 70,
+      "@bizcity/ui-kit": 2,
+      "@bizcity/module-sdk": 1
+    },
+    "modules/de-nghi-dieu-chuyen": {
+      "@bizcity/module-sdk": 12,
+      "@bizcity/ui-kit": 2
+    },
+    "modules/hoa-don-dien-tu": {
+      "@bizcity/module-sdk": 10,
+      "@bizcity/ui-kit": 1
+    },
+    "modules/loyalty": {
+      "@bizcity/module-sdk": 35,
+      "@bizcity/ui-kit": 9
+    },
+    "modules/mua-hang": {
+      "@ketoan/contracts": 1
+    },
+    "modules/phan-quyen": {
+      "@bizcity/ui-kit": 7,
+      "@bizcity/module-sdk": 2
+    },
+    "modules/phieu-ban": {
+      "@bizcity/module-sdk": 43,
+      "@bizcity/ui-kit": 3
+    },
+    "modules/pos": {
+      "@bizcity/module-sdk": 130,
+      "@bizcity/ui-kit": 28
+    },
+    "modules/thiet-lap": {
+      "@bizcity/module-sdk": 2,
+      "@bizcity/ui-kit": 2
+    },
+    "modules/thu-vien": {
+      "@bizcity/ui-kit": 8,
+      "@bizcity/module-sdk": 2
+    },
+    "modules/tra-cuu": {
+      "@bizcity/module-sdk": 2,
+      "@bizcity/ui-kit": 1
+    },
+    "modules/voucher": {
+      "@bizcity/module-sdk": 22,
+      "@bizcity/ui-kit": 1
+    },
+    "modules/xuat-dieu-chinh": {
+      "@bizcity/module-sdk": 12,
+      "@bizcity/ui-kit": 2
+    },
+    "packages/accounting-contracts": {
+      "@bizcity/contracts": 8
+    },
+    "packages/cli": {
+      "@bizcity/module-sdk": 1
+    },
+    "packages/kernel": {
+      "@bizcity/platform": 259,
+      "@ketoan/contracts": 64,
+      "@ketoan/legacy": 20,
+      "@bizcity/vn-rulepacks": 2
+    },
+    "packages/ketoan-legacy": {
+      "@bizcity/platform": 33,
+      "@bizcity/contracts": 3
+    },
+    "packages/ledger-port": {
+      "@bizcity/platform": 5
+    },
+    "scripts": {
+      "@bizcity/platform": 3
+    },
+    "templates": {
+      "@bizcity/module-sdk": 4,
+      "@bizcity/ui-kit": 1
+    },
+    "tests": {
+      "@bizcity/module-sdk": 4,
+      "@bizcity/kernel": 3,
+      "@bizcity/platform": 1,
+      "@bizcity/mua-hang-domain": 1
+    }
+  }
+}

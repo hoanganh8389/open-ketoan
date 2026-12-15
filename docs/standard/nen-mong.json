@@ -88,7 +88,7 @@
       "contracts": ["bizcity_lineage@1", "bizcity_findings@1", "bizcity_compliance@1", "bizcity_evidence@1"],
       "capabilities": ["lineage.item", "conformance.engine", "intake.findings", "intake.inbox", "evidence.receipt"],
       "devGets": "Truy vết và đối chiếu giữa các module; một thư viện mã lỗi có căn cứ; bộ kiểm module",
-      "sdk": "npx bizcity module check, event check, explain; registerDiagnostics (chưa mở cho module — S029-21)",
+      "sdk": "npx bizcity ketoan module check, event check, explain; registerDiagnostics (chưa mở cho module — S029-21)",
       "status": "mot-phan",
       "gap": "module chưa thêm được luật / chẩn đoán; đối chiếu chạy tay; Gate C; KPI"
     }

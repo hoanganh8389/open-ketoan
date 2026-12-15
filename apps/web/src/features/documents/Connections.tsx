@@ -12,6 +12,7 @@ import { CONNECTION_KINDS, CONNECTION_KIND_TEXT, type Connection, type Connectio
 import { api, errorText } from '@/lib/api';
 import { ErrorBox, Modal } from '@/components/ui';
 import { dateTimeShort } from '@/components/voucher/VoucherListPage';
+import { NgayInput } from '@/components/NgayInput';
 
 export const useConnections = () => useQuery({ queryKey: ['connections'], queryFn: () => api.get<ConnectionView[]>('/api/v1/connections'), staleTime: 30_000 }).data ?? [];
 
@@ -126,8 +127,8 @@ export function PullModal({ from: from0, to: to0, branchCodes, onClose }: { from
       {!conns.length ? <div className="muted">Chưa có kết nối nào đang bật. Khai ở nút <b>Kết nối</b>.</div> : (
         <>
           <div className="row" style={{ gap: 8, marginBottom: 8 }}>
-            <label>Từ ngày <input type="date" className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-            <label>Đến ngày <input type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+            <label>Từ ngày <NgayInput className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+            <label>Đến ngày <NgayInput className="input" value={to} onChange={(e) => setTo(e.target.value)} /></label>
           </div>
           {conns.map((c) => (
             <label key={c.code} className="checkbox" style={{ display: 'block', margin: '4px 0' }}>

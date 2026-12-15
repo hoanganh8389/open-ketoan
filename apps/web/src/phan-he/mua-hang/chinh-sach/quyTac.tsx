@@ -83,6 +83,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 /** Bảng nhiều dòng (bậc, giai đoạn, phân bổ chi nhánh). */
 function Rows<T extends R>({ rows, onChange, cols, empty }: { rows: T[]; onChange: (rows: T[]) => void; cols: { head: string; cell: (r: T, set: (p: Partial<T>) => void) => ReactNode }[]; empty: T }) {
   return (
+    // vf-ngoai-le: lưới nhập dòng quy tắc (ô nhập từng cột, thêm / bỏ dòng) — chờ lưới sửa được VFER-005 — [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp)
     <table className="mh-mini" style={{ width: 'auto' }}>
       <thead><tr>{cols.map((c) => <th key={c.head}>{c.head}</th>)}<th /></tr></thead>
       <tbody>

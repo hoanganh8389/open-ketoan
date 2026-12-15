@@ -12,7 +12,7 @@ export default defineAction({
   permission: 'pos:sell', effect: 'read', idempotency: 'none',
   errors: ['VALIDATION_ERROR'],
   input: z.object({ branch: z.string().trim().max(32).optional() }),
-  output: z.object({ items: z.array(z.record(z.unknown())), version: z.string(), cursor: z.string() }),
+  output: z.object({ items: z.array(z.record(z.string(), z.unknown())), version: z.string(), cursor: z.string() }),
   expose: { http: { method: 'GET', path: '/catalog/snapshot' }, mcp: false, ai: 'read' },
   handler: async (ctx, { branch }) => ctx.data.module(async (tx) => catalogSnapshot(tx, (await resolveBranch(tx, branch || undefined)).code)),
 });

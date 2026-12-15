@@ -12,6 +12,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { P } from '../du-lieu';
 import '../mua-hang.css';
 import './csdl.css';
+import { BangNho } from '@/components/khung';
 
 interface DbColumn { name: string; type: string; nullable: boolean; default: string | null; comment: string | null }
 interface DbTable { name: string; layer: 'module' | 'catalog' | 'document' | 'core'; label: string; purpose: string; comment: string | null; rows: number; columns: DbColumn[]; indexes: { name: string; def: string }[]; triggers: { name: string; timing: string; events: string; fn: string; note: string }[] }
@@ -123,10 +124,13 @@ function TomTat({ schema, onOpen, go }: { schema?: Schema; onOpen: (n: string) =
       <section className="blk blk-green" style={{ marginTop: 12 }}>
         <header><div><b>Thuật ngữ ↔ bảng ↔ màn hình</b><span>Nói với người dùng bằng cột trái, với dev bằng cột giữa.</span></div></header>
         <div className="blk-body">
-          <table className="mh-mini">
-            <thead><tr><th>Nghiệp vụ</th><th>Bảng</th><th>Màn hình</th><th className="num">Số dòng (đơn vị này)</th></tr></thead>
-            <tbody>{TERMS.map(([a, b, c]) => { const first = b.split(/[ ,(]/)[0]!; return <tr key={a}><td><b>{a}</b></td><td>{b.split(', ').map((x) => { const n = x.split(' ')[0]!; return schema?.tables.some((t) => t.name === n) ? <T key={x} n={n} onOpen={onOpen} /> : <span key={x} className="mono">{x} </span>; })}{b.includes('(') && <span className="muted"> {b.slice(b.indexOf('('))}</span>}</td><td>{c}</td><td className="num">{rows(first)?.toLocaleString('vi-VN') ?? ''}</td></tr>; })}</tbody>
-          </table>
+          {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={TERMS} rowKey={([a]) => a} columns={[
+            { key: 'a', header: 'Nghiệp vụ', value: ([a]) => a, render: ([a]) => <b>{a}</b> },
+            { key: 'b', header: 'Bảng', value: ([, b]) => b, render: ([, b]) => <>{b.split(', ').map((x) => { const n = x.split(' ')[0]!; return schema?.tables.some((t) => t.name === n) ? <T key={x} n={n} onOpen={onOpen} /> : <span key={x} className="mono">{x} </span>; })}{b.includes('(') && <span className="muted"> {b.slice(b.indexOf('('))}</span>}</> },
+            { key: 'c', header: 'Màn hình', value: ([, , c]) => c },
+            { key: 'n', header: 'Số dòng (đơn vị này)', className: 'num', value: ([, b]) => rows(b.split(/[ ,(]/)[0]!) ?? null, render: ([, b]) => rows(b.split(/[ ,(]/)[0]!)?.toLocaleString('vi-VN') ?? '' },
+          ]} />
         </div>
       </section>
       <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Thứ tự thuyết trình gợi ý: ① Tóm tắt → ② Sơ đồ → ③ Ví dụ một phiếu → ⑧ 25 tình huống. Dev mới đọc thêm ④ ⑤ ⑥ ⑨.</div>
@@ -171,6 +175,7 @@ function ViDu({ onOpen }: { onOpen: (n: string) => void }) {
     <section className="blk blk-green" style={{ marginTop: 10 }}>
       <header><div><b>Ví dụ: Vinh Châu giao Sữa tươi TH 110ml</b><span>Mỗi bước phần mềm ghi dòng nào vào bảng nào (số liệu minh hoạ đúng cách tính của phần mềm).</span></div></header>
       <div className="blk-body">
+        {/* vf-ngoai-le: câu chuyện dữ liệu: ô Bước / Ai gộp dọc (rowSpan) theo từng bước — bảng chung chưa có gộp ô dọc — [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
         <table className="mh-mini db-story">
           <thead><tr><th>Bước</th><th>Ai / ở đâu</th><th>Bảng</th><th>Ghi gì</th></tr></thead>
           <tbody>
@@ -354,6 +359,7 @@ function Dvt({ onOpen }: { onOpen: (n: string) => void }) {
         </div>
       </Panel>
       <Panel title="Chỗ nào quy đổi">
+        {/* vf-ngoai-le: bảng tài liệu tĩnh (chữ viết sẵn, không có dữ liệu) — [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
         <table className="mh-mini">
           <thead><tr><th>Việc</th><th>Cách quy</th><th>Ví dụ</th></tr></thead>
           <tbody>
@@ -403,12 +409,29 @@ function Bang({ schema, table, setTable }: { schema: Schema; table: string; setT
         <p style={{ margin: '4px 0 8px' }}>{t.comment || t.purpose}</p>
         {t.comment && t.purpose && t.purpose !== t.comment && <p className="muted" style={{ margin: '0 0 8px', fontSize: 12 }}>{t.purpose}</p>}
         <div className="row" style={{ gap: 8, marginBottom: 6 }}><input className="input" style={{ width: 260 }} placeholder="Tìm cột / chú thích" value={find} onChange={(e) => setFind(e.target.value)} /><label className="checkbox" style={{ fontSize: 12 }}><input type="checkbox" checked={present} onChange={(e) => setPresent(e.target.checked)} /> Chế độ thuyết trình (chỉ ý nghĩa)</label><span className="muted" style={{ fontSize: 12 }}>{t.columns.length} cột · {t.indexes.length} chỉ mục · {t.triggers.length} trigger · {t.rows.toLocaleString('vi-VN')} dòng (đơn vị này)</span></div>
-        <table className="mh-mini">
-          <thead><tr><th>#</th><th>Cột</th>{!present && <><th>Kiểu</th><th>Bắt buộc</th><th>Mặc định</th></>}<th>Ý nghĩa</th></tr></thead>
-          <tbody>{cols.filter((c) => !present || !['id', 'tenant_id'].includes(c.name)).map((c, i) => <tr key={c.name}><td>{i + 1}</td><td className="mono"><b>{c.name}</b></td>{!present && <><td className="mono">{c.type}</td><td>{c.nullable ? '' : '✓'}</td><td className="mono" style={{ fontSize: 11 }}>{c.default?.replace(/::[\w ]+/g, '') ?? ''}</td></>}<td style={{ whiteSpace: 'normal' }}>{c.comment ?? <span className="muted">—</span>}</td></tr>)}</tbody>
-        </table>
-        {!present && t.indexes.length > 0 && <><h4 className="mh-h4" style={{ marginTop: 12 }}>Chỉ mục</h4><table className="mh-mini"><thead><tr><th>Tên</th><th>Định nghĩa</th></tr></thead><tbody>{t.indexes.map((i) => <tr key={i.name}><td className="mono">{i.name}</td><td className="mono" style={{ fontSize: 11, whiteSpace: 'normal' }}>{i.def.replace(/^CREATE (UNIQUE )?INDEX \S+ ON public\.\S+ USING /, (_m, u) => (u ? 'DUY NHẤT · ' : ''))}</td></tr>)}</tbody></table></>}
-        {t.triggers.length > 0 && (!present || t.triggers.some((x) => x.note)) && <><h4 className="mh-h4" style={{ marginTop: 12 }}>Trigger (luật ở tầng CSDL)</h4><table className="mh-mini"><thead><tr><th>Trigger</th><th>Khi</th><th>Hàm</th><th>Làm gì</th></tr></thead><tbody>{t.triggers.map((x) => <tr key={x.name}><td className="mono">{x.name}</td><td>{x.timing} {x.events}</td><td className="mono">{x.fn}</td><td style={{ whiteSpace: 'normal' }}>{x.note || <span className="muted">—</span>}</td></tr>)}</tbody></table></>}
+        {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={cols.filter((c) => !present || !['id', 'tenant_id'].includes(c.name)).map((c, i) => ({ ...c, stt: i + 1 }))} rowKey={(c) => c.name} columns={[
+          { key: 'stt', header: '#' },
+          { key: 'name', header: 'Cột', className: 'mono', render: (c) => <b>{c.name}</b> },
+          ...(present ? [] : [
+            { key: 'type', header: 'Kiểu', className: 'mono' },
+            { key: 'nullable', header: 'Bắt buộc', value: (c: (typeof cols)[number]) => (c.nullable ? '' : '✓') },
+            { key: 'default', header: 'Mặc định', className: 'mono', value: (c: (typeof cols)[number]) => c.default?.replace(/::[\w ]+/g, '') ?? '', render: (c: (typeof cols)[number]) => <span style={{ fontSize: 11 }}>{c.default?.replace(/::[\w ]+/g, '') ?? ''}</span> },
+          ]),
+          { key: 'comment', header: 'Ý nghĩa', value: (c) => c.comment ?? '', render: (c) => <span style={{ whiteSpace: 'normal' }}>{c.comment ?? <span className="muted">—</span>}</span> },
+        ]} />
+        {!present && t.indexes.length > 0 && <><h4 className="mh-h4" style={{ marginTop: 12 }}>Chỉ mục</h4>
+          <BangNho rows={t.indexes} rowKey={(i) => i.name} columns={[
+            { key: 'name', header: 'Tên', className: 'mono' },
+            { key: 'def', header: 'Định nghĩa', className: 'mono', value: (i) => i.def.replace(/^CREATE (UNIQUE )?INDEX \S+ ON public\.\S+ USING /, (_m, u) => (u ? 'DUY NHẤT · ' : '')), render: (i) => <span style={{ fontSize: 11, whiteSpace: 'normal' }}>{i.def.replace(/^CREATE (UNIQUE )?INDEX \S+ ON public\.\S+ USING /, (_m, u) => (u ? 'DUY NHẤT · ' : ''))}</span> },
+          ]} /></>}
+        {t.triggers.length > 0 && (!present || t.triggers.some((x) => x.note)) && <><h4 className="mh-h4" style={{ marginTop: 12 }}>Trigger (luật ở tầng CSDL)</h4>
+          <BangNho rows={t.triggers} rowKey={(x) => x.name} columns={[
+            { key: 'name', header: 'Trigger', className: 'mono' },
+            { key: 'timing', header: 'Khi', value: (x) => `${x.timing} ${x.events}` },
+            { key: 'fn', header: 'Hàm', className: 'mono' },
+            { key: 'note', header: 'Làm gì', value: (x) => x.note || '', render: (x) => <span style={{ whiteSpace: 'normal' }}>{x.note || <span className="muted">—</span>}</span> },
+          ]} /></>}
       </div>
     </div>
   );
@@ -446,7 +469,11 @@ function JsonMau() {
         <div className="muted" style={{ fontSize: 12 }}>Truy vấn dòng hàng: <code>{"data->'lines' @> '[{\"sku\":\"130181002\"}]'"}</code> (chỉ mục GIN <code>purchase_documents_lines_gin</code>). Báo cáo theo dòng dùng <code>{"jsonb_array_elements(data->'lines')"}</code>.</div>
       </Panel>
       <Panel title="purchase_policies.rule — mỗi loại một khuôn (máy chủ kiểm bằng zod)">
-        <table className="mh-mini"><thead><tr><th>kind</th><th>rule</th></tr></thead><tbody>{JSON_POL.map(([k, v]) => <tr key={k}><td className="mono">{k}</td><td className="mono" style={{ whiteSpace: 'normal' }}>{v}</td></tr>)}</tbody></table>
+        {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={JSON_POL} rowKey={([k]) => k} columns={[
+          { key: 'k', header: 'kind', className: 'mono', value: ([k]) => k },
+          { key: 'v', header: 'rule', className: 'mono', value: ([, v]) => v, render: ([, v]) => <span style={{ whiteSpace: 'normal' }}>{v}</span> },
+        ]} />
         <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>scope = <code>{'{ partnerCode?, brandCode?, sku?, branchCode? }'}</code> — phạm vi hẹp nhất thắng; trùng phạm vi thì <code>priority</code> lớn hơn thắng.</div>
       </Panel>
       <Panel title="Khuôn hoá đơn đọc được (Excel / AI / API) → POST /purchase/invoices/prepare · /scan">
@@ -491,14 +518,16 @@ function TinhHuong({ onOpen }: { onOpen: (n: string) => void }) {
   return (
     <Panel title="25 tình huống của tài liệu yêu cầu — giải quyết ở bảng nào">
       {q.isLoading ? <Loading /> : (
-        <table className="mh-mini">
-          <thead><tr><th>TH</th><th>Tình huống</th><th>Phần mềm làm gì</th><th>Bảng</th><th>Số tài liệu / số phần mềm</th></tr></thead>
-          <tbody>{list.map((s) => (
-            <tr key={s.th}><td><b>{s.th}</b></td><td style={{ whiteSpace: 'normal', minWidth: 200 }}>{s.title}</td><td style={{ whiteSpace: 'normal', minWidth: 260 }}>{s.how}</td>
-              <td>{(DB_OF[s.th] ?? []).map((n) => <T key={n} n={n} onOpen={onOpen} />)}</td>
-              <td style={{ whiteSpace: 'normal' }}>{s.expected ? <>{s.expected} → {s.result} {s.ok === true ? <span className="mh-ok">✓ khớp</span> : s.ok === false ? <span className="mh-bad">✗</span> : null}</> : <span className="muted">báo cáo có sẵn</span>}</td></tr>
-          ))}</tbody>
-        </table>
+        <>
+        {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={list} rowKey={(s) => String(s.th)} columns={[
+          { key: 'th', header: 'TH', render: (s) => <b>{s.th}</b> },
+          { key: 'title', header: 'Tình huống', render: (s) => <div style={{ whiteSpace: 'normal', minWidth: 200 }}>{s.title}</div> },
+          { key: 'how', header: 'Phần mềm làm gì', render: (s) => <div style={{ whiteSpace: 'normal', minWidth: 260 }}>{s.how}</div> },
+          { key: 'db', header: 'Bảng', value: (s) => (DB_OF[s.th] ?? []).join(', '), render: (s) => (DB_OF[s.th] ?? []).map((n) => <T key={n} n={n} onOpen={onOpen} />) },
+          { key: 'expected', header: 'Số tài liệu / số phần mềm', value: (s) => (s.expected ? `${s.expected} → ${s.result}` : 'báo cáo có sẵn'), render: (s) => <span style={{ whiteSpace: 'normal' }}>{s.expected ? <>{s.expected} → {s.result} {s.ok === true ? <span className="mh-ok">✓ khớp</span> : s.ok === false ? <span className="mh-bad">✗</span> : null}</> : <span className="muted">báo cáo có sẵn</span>}</span> },
+        ]} />
+        </>
       )}
       <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Phép thử tự động <code>apps/api/test/mua-hang-25-tinh-huong.test.ts</code> chạy từng tình huống trên sổ thật (ghi phiếu, duyệt, kiểm bút toán / công nợ / kho).</div>
     </Panel>
@@ -511,6 +540,7 @@ function MoRong({ schema }: { schema?: Schema }) {
   return (
     <>
       <Panel title="Thêm tính năng — làm ở đâu">
+        {/* vf-ngoai-le: bảng tài liệu tĩnh (chữ viết sẵn, không có dữ liệu) — [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
         <table className="mh-mini">
           <thead><tr><th>Muốn thêm</th><th>Làm</th><th>Không cần</th></tr></thead>
           <tbody>

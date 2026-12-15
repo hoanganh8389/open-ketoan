@@ -17,7 +17,7 @@ export const FAULT_CATALOG: FaultCatalog = {
     "LEDGER": "Sổ, lệch sổ",
     "DEBT": "Công nợ",
     "CASH": "Tiền",
-    "FA": "Tài sản, chi phí trả trước",
+    "FA": "Tài sản, chi phí chờ phân bổ",
     "SEC": "Phân quyền, bằng chứng"
   },
   "cases": [
@@ -1690,7 +1690,7 @@ export const FAULT_CATALOG: FaultCatalog = {
     {
       "id": "F22-FA-03",
       "group": "FA",
-      "title": "Chi phí trả trước hết kỳ phân bổ vẫn còn số dư",
+      "title": "Chi phí chờ phân bổ hết kỳ phân bổ vẫn còn số dư",
       "detectors": [
         "PREPAID_RESIDUAL"
       ],
@@ -1704,7 +1704,7 @@ export const FAULT_CATALOG: FaultCatalog = {
         "tax_inspector"
       ],
       "consequence": "chi phí phân bổ thiếu",
-      "remedyText": "① Phân bổ chi phí trả trước (ACC23): phân bổ phần còn lại vào kỳ cuối",
+      "remedyText": "① Chi phí chờ phân bổ (ACC23): phân bổ phần còn lại vào kỳ cuối",
       "verifyText": "`PREPAID_RESIDUAL`",
       "status": "todo"
     },

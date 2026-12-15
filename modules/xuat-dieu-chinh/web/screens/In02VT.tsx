@@ -21,6 +21,7 @@ export function phieu02VT(p: Phieu, reasonName: string): string {
     <p>Họ tên người nhận hàng: ${esc(p.partner ? `${p.partner.code} — ${p.partner.name}` : p.receiverName)}</p>
     <p>Lý do xuất kho: ${esc(p.reasonCode)} ${esc(reasonName)}${p.description ? ` — ${esc(p.description)}` : ''}</p>
     <p>Xuất tại kho: ${esc(p.warehouseCode)}${p.employeeName ? ` — Nhân viên: ${esc(p.employeeName)}` : ''}</p>
+    <!-- vf-ngoai-le: mẫu in phiếu xuất kho 02-VT (chuỗi HTML in, đúng mẫu chế độ kế toán) (đóng góp) -->
     <table><thead><tr><th>STT</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th>Số lô</th><th>Hạn dùng</th><th>Số lượng</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead>
     <tbody>${rows}</tbody><tfoot><tr><td colspan="8" class="r"><b>Cộng</b></td><td class="r"><b>${p.priced ? money(p.total) : ''}</b></td></tr></tfoot></table>
     <div class="ky"><div>Người lập phiếu</div><div>Người nhận hàng</div><div>Thủ kho</div><div>Kế toán trưởng</div></div>

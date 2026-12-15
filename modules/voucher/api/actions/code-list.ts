@@ -13,7 +13,7 @@ export default defineAction({
     campaignId: z.string().trim().max(64).optional(), phone: z.string().trim().max(20).optional(), q: z.string().trim().max(64).optional(),
     status: z.enum(['active', 'used', 'expired', 'revoked']).optional(), limit: z.coerce.number().int().min(1).max(5000).default(1000),
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/codes' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     const today = todayVn();

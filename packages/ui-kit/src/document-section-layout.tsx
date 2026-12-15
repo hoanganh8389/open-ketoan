@@ -223,9 +223,10 @@ export function DocumentSectionLayout({ nhom, den, tren = 0, tieuDe }: { nhom: N
               {!dong.has(p.id) && <div className="dsl-phan-than">{daDung.has(p.id) ? p.noiDung : <div className="dsl-cho" />}</div>}
               {nut && !dong.has(p.id) && <div className="dsl-tiep">
                 {nut.goiY || !sau ? <span className="dsl-tiep-chu">{nut.goiY}</span> : <span className="dsl-tiep-chu">Tiếp theo: <b>{sau.ten}</b>{sau.phuDe && <span className="muted"> — {sau.phuDe}</span>}</span>}
+                {/* [2026-12-14 11:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: bỏ phép so nhãn với "Tiếp tục" (hai nhánh ra cùng chữ) */}
                 {nut.chinh
                   ? <button type="button" className="btn btn-primary btn-sm" onClick={nut.onClick}>{nut.nhan}</button>
-                  : <button type="button" className="btn btn-sm dsl-tiep-nut" onClick={nut.onClick}>{nut.nhan === 'Tiếp tục' ? 'Tiếp tục' : nut.nhan} <ArrowDown size={13} /></button>}
+                  : <button type="button" className="btn btn-sm dsl-tiep-nut" onClick={nut.onClick}>{nut.nhan} <ArrowDown size={13} /></button>}
               </div>}
             </section>
           );

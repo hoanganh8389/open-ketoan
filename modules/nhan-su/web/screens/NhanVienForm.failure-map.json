@@ -1,0 +1,51 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU02",
+    "label": "NSU02 — Hồ sơ nhân viên (thêm, sửa, người phụ thuộc, ngừng dùng)",
+    "file": "modules/nhan-su/web/screens/NhanVienForm.tsx",
+    "route": "/app/nhan-su",
+    "entities": ["nhan-su/nhan-vien", "core/dimension-employee"]
+  },
+  "actions": ["lap", "sua", "ngung"],
+  "questions": [
+    { "id": "Q-CHUNG-01", "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Ba quyền: nhan-su:nhan-vien-xem, :nhan-vien-lap, :nhan-vien-sua (sửa gồm ngừng dùng / dùng lại). Thêm mã mới vào DM04 còn cần catalog:write. Không quyền → ẩn nút (useCan), máy chủ vẫn 403 FORBIDDEN." },
+    { "id": "Q-CHUNG-02", "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Hồ sơ không phải chứng từ ghi sổ. Không xoá hồ sơ (ECP-13: đã dùng ở hợp đồng, bảng lương) — chỉ ngừng dùng / dùng lại. Mã nhân viên không đổi sau khi lập (NS_NV_CODE_IMMUTABLE)." },
+    { "id": "Q-CHUNG-03", "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Lưu gửi kèm phiên bản; phiên bản cũ → CONFLICT 'vừa được người khác sửa — tải lại'." },
+    { "id": "Q-CHUNG-04", "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Không áp: hồ sơ không ghi sổ, không theo kỳ." },
+    { "id": "Q-CHUNG-05", "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Không: lệnh ghi cần Idempotency-Key (useApi tự gắn), nút khoá khi đang gửi; mã nhân viên là duy nhất trong đơn vị (CONFLICT NS_NV_CODE_TAKEN)." },
+    { "id": "Q-CHUNG-06", "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Bắt buộc: mã, họ tên, ngày vào làm, chi nhánh, vùng lương. CCCD 12 số, MST 10 / 12 số — sai dạng chặn; trống thì chỉ nhắc (NS_NV_ID_MISSING / NS_NV_TAX_MISSING). Trùng mã / CCCD / MST → chặn CONFLICT. MST người phụ thuộc trùng nhân viên khác cùng kỳ → cảnh báo NS_NPT_TAX_SHARED. Máy chủ trả hết lỗi một lần (details.findings), form tô ô theo field và cuộn tới ô đầu." },
+    { "id": "Q-CHUNG-07", "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Không có nháp. Máy chủ từ chối → form giữ nguyên dữ liệu, tô ô lỗi." },
+    { "id": "Q-CHUNG-08", "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Chi nhánh: trong phạm vi chi nhánh của người dùng. Mã nhân viên phải có ở Danh mục nhân viên DM04; chưa có thì form thêm tại chỗ vào DM04 (PUT /api/v1/dimensions/employee/:code, cần catalog:write) trước khi lưu hồ sơ; không có quyền danh mục → báo NS_NV_DM04_MISSING ở ô mã." }
+  ],
+  "rows": [
+    { "id": "NSU02-01", "action": "lap", "code": "VALIDATION_ERROR", "level": "block",
+      "when": "Mã chưa có ở Danh mục nhân viên DM04 (NS_NV_DM04_MISSING)",
+      "target": { "kind": "field", "path": "code" }, "catchAt": ["ui", "module"],
+      "hint": "Thêm mã ở DM04 trước (người có quyền danh mục) rồi lưu hồ sơ",
+      "test": "apps/api/test/nhan-su-b1.test.ts#NS_NV_DM04_MISSING", "basis": "Q-CHUNG-08" },
+    { "id": "NSU02-02", "action": "lap", "code": "CONFLICT", "level": "block",
+      "when": "Trùng mã nhân viên (NS_NV_CODE_TAKEN) hoặc trùng CCCD / MST với hồ sơ khác (NS_NV_ID_TAKEN / NS_NV_TAX_TAKEN)",
+      "target": { "kind": "field", "path": "idNumber" }, "catchAt": ["module"],
+      "hint": "Mã / CCCD / MST đã thuộc hồ sơ khác — mở hồ sơ đó thay vì lập mới",
+      "test": "apps/api/test/nhan-su-b1.test.ts#NS_NV_CODE_TAKEN", "basis": "Q-CHUNG-06" },
+    { "id": "NSU02-03", "action": "sua", "code": "CONFLICT", "level": "block",
+      "when": "Lưu với phiên bản cũ; đổi mã nhân viên đã lập",
+      "target": { "kind": "form" }, "catchAt": ["module"],
+      "hint": "Hồ sơ vừa được người khác sửa — tải lại",
+      "test": "apps/api/test/nhan-su-b1.test.ts#VERSION", "basis": "Q-CHUNG-02, Q-CHUNG-03" },
+    { "id": "NSU02-04", "action": "ngung", "code": "VALIDATION_ERROR", "level": "block",
+      "when": "Lập hợp đồng cho hồ sơ đã ngừng dùng (NS_HD_EMPLOYEE_INACTIVE)",
+      "target": { "kind": "field", "path": "employeeId" }, "catchAt": ["ui", "module"],
+      "hint": "Dùng lại hồ sơ trước khi lập hợp đồng",
+      "test": "apps/api/test/nhan-su-b1.test.ts#ngừng dùng hồ sơ thay cho xoá", "basis": "Q-CHUNG-02" }
+  ]
+}

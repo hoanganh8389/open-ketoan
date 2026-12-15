@@ -35,8 +35,10 @@ describe('Mặt hàng và phân loại', () => {
     const sua = (await call(ctx, 'GET', '/api/v1/products?search=sua01')).body.data[0];
     expect(sua).toMatchObject({ name: 'Sữa bột A 900g', unit: 'Hộp', brandCode: 'ABB', groupCode: 'SUA-BOT', sourceSystem: 'external' });
 
-    const bad = await call(ctx, 'PUT', '/api/v1/products', { products: [{ sku: 'X1', postingGroupCode: 'KHONG-CO' }] });
-    expect(bad.status).toBe(400);
+    // [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán: trường postingGroupCode nhận nhưng bỏ qua (đóng góp)
+    const cu = await call(ctx, 'PUT', '/api/v1/products', { products: [{ sku: 'SUA01', postingGroupCode: 'KHONG-CO' }] });
+    expect(cu.status, JSON.stringify(cu.body)).toBe(200);
+    expect((await call(ctx, 'GET', '/api/v1/products?search=sua01')).body.data[0].postingGroupCode).toBeUndefined();
   });
 
   it('kế toán sửa mặt hàng: phân loại phải có trong danh mục; lọc theo phân loại', async () => {

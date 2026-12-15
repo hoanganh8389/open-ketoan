@@ -14,8 +14,6 @@ import type { CostQuote } from './promo-cost.js';
 export type CompareMode = 'month' | 'prev' | 'year';
 export const COMPARE_MODES = ['month', 'prev', 'year'] as const;
 export const COMPARE_LABEL: Record<CompareMode, string> = { month: 'cùng kỳ tháng trước', prev: 'kỳ liền trước', year: 'cùng kỳ năm trước' };
-/** Kỳ xem tối đa (KB4: đọc tức thời). */
-export const MAX_DAYS = 92;
 
 const DAY = 86_400_000;
 const toMs = (d: string) => Date.parse(`${d}T00:00:00Z`);
@@ -57,7 +55,9 @@ const pct = (num: number, den: number) => (den ? Math.round((num / den) * 1000) 
 
 // ── Số liệu nguồn ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Một dòng hàng của chứng từ: SL quy ĐVT nhỏ nhất (âm với hàng trả về), tiền gồm thuế, tiền chưa thuế. */
-export type DashLine = { sku: string; name: string; itemId: string | null; baseQty: number; amount: number; net: number; isGift: boolean };
+// [2026-12-14 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-123: chứng từ / dòng gộp sẵn trong CSDL — `count` số chứng từ, `n` số dòng gốc (mặc định 1) (đóng góp)
+/** `n` = số dòng gốc gộp trong dòng này (dòng gộp sẵn ở CSDL; mặc định 1) — đếm dòng tạm tính / chưa có giá vốn. */
+export type DashLine = { sku: string; name: string; itemId: string | null; baseQty: number; amount: number; net: number; isGift: boolean; n?: number };
 /**
  * Một chứng từ trong kỳ: đơn máy bán / phiếu BH10 (`sale`) hoặc phiếu trả (`return`, kênh + khách của đơn gốc).
  * `revenue` = khách phải trả (gồm thuế, sau khuyến mại); `returns` = tiền hoàn (gồm thuế); `netBeforeTax` âm với phiếu trả.
@@ -65,6 +65,8 @@ export type DashLine = { sku: string; name: string; itemId: string | null; baseQ
 export type DashFact = {
   source: 'pos' | 'phieu-ban'; kind: 'sale' | 'return'; refId: string; date: string; branchCode: string; channel: string; customerCode: string;
   revenue: number; discount: number; returns: number; netBeforeTax: number; lines: DashLine[];
+  /** Số chứng từ gộp trong dòng này (gộp sẵn ở CSDL; mặc định 1; 0 = dòng chỉ mang dòng hàng / khách). */
+  count?: number;
 };
 export type CostOf = (branchCode: string, sku: string, itemId: string | null | undefined, date: string) => CostQuote;
 
@@ -87,7 +89,7 @@ type Acc = Omit<Metrics, 'avgOrder' | 'customers' | 'newCustomers' | 'margin'> &
 const acc = (): Acc => ({ orders: 0, revenue: 0, discount: 0, returns: 0, net: 0, netBeforeTax: 0, cost: 0, grossProfit: 0, provisional: 0, uncosted: 0, cust: new Set(), fresh: new Set() });
 
 function addFact(a: Acc, f: DashFact, cost: { cost: number; provisional: number; uncosted: number }, isNew: boolean) {
-  if (f.kind === 'sale') a.orders += 1;
+  if (f.kind === 'sale') a.orders += f.count ?? 1;
   a.revenue = roundMoney(a.revenue + f.revenue);
   a.discount = roundMoney(a.discount + f.discount);
   a.returns = roundMoney(a.returns + f.returns);
@@ -114,8 +116,8 @@ export function factCost(f: DashFact, costOf: CostOf): { cost: number; provision
   for (const l of f.lines) {
     if (!l.baseQty) continue;
     const q = costOf(f.branchCode, l.sku, l.itemId, f.date);
-    if (q.unitCost === null) { uncosted += 1; continue; }
-    if (q.provisional) provisional += 1;
+    if (q.unitCost === null) { uncosted += l.n ?? 1; continue; }
+    if (q.provisional) provisional += l.n ?? 1;
     cost = roundMoney(cost + roundMoney(l.baseQty * q.unitCost));
   }
   return { cost, provisional, uncosted };
@@ -153,7 +155,7 @@ function summarize(facts: readonly DashFact[], inp: DashInput, range: { from: st
     // Từng cửa hàng của kênh.
     const shops = s.byShop.get(f.channel) ?? new Map<string, ShopRow>();
     const sh = shops.get(f.branchCode) ?? { branchCode: f.branchCode, orders: 0, revenue: 0, returns: 0, net: 0, grossProfit: 0 };
-    sh.orders += f.kind === 'sale' ? 1 : 0;
+    sh.orders += f.kind === 'sale' ? f.count ?? 1 : 0;
     sh.revenue = roundMoney(sh.revenue + f.revenue);
     sh.returns = roundMoney(sh.returns + f.returns);
     sh.net = roundMoney(sh.revenue - sh.returns);

@@ -15,6 +15,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { P, purchaseApi, today, useMuaHang, useNames, vnd } from '../du-lieu';
 import { ruleText } from '../chinh-sach/quyTac';
 import '../mua-hang.css';
+import { BangNho } from '@/components/khung';
 
 interface Overview { policy: string; name: string; kind: string; brandCode?: string; partnerCode?: string; period: string; base: number; target: number | null; completion: number | null; rate: number; amount: number; doc: { id: string; docNo: string; status: string; amount: number; diff: number } | null; dangDieuChinh?: DangDC[] }
 /** Phiếu đang điều chỉnh thuộc kỳ / phạm vi: bản đã duyệt còn trên sổ, bản sửa chưa duyệt — chưa tính vào doanh số thưởng. */
@@ -78,16 +79,20 @@ Nên duyệt hoặc huỷ điều chỉnh trước rồi mới lập phiếu th�
           <span className="muted" style={{ fontSize: 12 }}>Mọi chính sách thưởng đang áp; chỉ tiêu quý / năm tính theo kỳ chứa tháng này. Bấm một dòng để xem chi tiết bên dưới.</span>
         </div>
         {ov.isLoading ? <Loading /> : (
-          <div className="table-wrap" style={{ maxHeight: 260 }}><table className="grid"><thead><tr><th>Chính sách</th><th title="Hợp đồng chứa chính sách thưởng (MH29) — trống = ngoài hợp đồng">Hợp đồng</th><th>Kỳ</th><th className="num">Doanh số mua thuần</th><th className="num">Chỉ tiêu</th><th className="num">Hoàn thành</th><th className="num">Mức</th><th className="num">Được hưởng</th><th>Phiếu thưởng</th></tr></thead><tbody>
-            {(ov.data ?? []).map((o) => (
-              <tr key={o.policy + o.period} style={{ cursor: 'pointer' }} className={o.policy === p?.code ? 'selected' : ''} onClick={() => { setCode(o.policy); setPeriod(o.period); setManual(undefined); setMsg(null); }}>
-                <td>{o.policy} <span className="muted">{o.name}</span>{o.dangDieuChinh?.length ? <span className="mh-warn" title={`Phiếu đang điều chỉnh, chưa tính vào doanh số: ${o.dangDieuChinh.map((x) => x.docNo).join(', ')}`}> · ⚠ {o.dangDieuChinh.length} phiếu đang điều chỉnh chưa tính</span> : null}</td><td>{hdCua(o.policy) ? <span className="mono">{hdCua(o.policy)}</span> : <span className="muted">ngoài HĐ</span>}</td><td className="mono">{o.period}</td><td className="num">{vnd(o.base)}</td><td className="num">{o.target ? vnd(o.target) : ''}</td>
-                <td className="num">{o.completion !== null ? `${Number(o.completion).toLocaleString('vi-VN')}%` : ''}</td><td className="num">{o.kind === 'stage_rebate' ? 'giai đoạn' : `${Number(o.rate).toLocaleString('vi-VN')}%`}</td><td className="num"><b>{vnd(o.amount)}</b></td>
-                <td>{o.doc ? <span>{o.doc.docNo} · {o.doc.status === 'approved' ? <span className="mh-ok">đã hạch toán</span> : <span className="mh-warn">chưa duyệt</span>}{o.doc.diff ? <span className="mh-bad"> · chênh {vnd(o.doc.diff)}</span> : null}</span> : o.amount ? <span className="mh-warn">chưa lập</span> : <span className="muted">chưa đạt</span>}</td>
-              </tr>
-            ))}
-            {!(ov.data ?? []).length && <tr><td colSpan={9} className="muted">Chưa có chính sách thưởng</td></tr>}
-          </tbody></table></div>
+          <div style={{ maxHeight: 260, overflow: 'auto' }}>
+          {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={ov.data ?? []} rowKey={(o) => o.policy + o.period} rowClassName={(o) => (o.policy === p?.code ? 'selected' : '')} onRowClick={(o) => { setCode(o.policy); setPeriod(o.period); setManual(undefined); setMsg(null); }} emptyText="Chưa có chính sách thưởng" columns={[
+            { key: 'policy', header: 'Chính sách', value: (o) => `${o.policy} ${o.name}`, render: (o) => <>{o.policy} <span className="muted">{o.name}</span>{o.dangDieuChinh?.length ? <span className="mh-warn" title={`Phiếu đang điều chỉnh, chưa tính vào doanh số: ${o.dangDieuChinh.map((x) => x.docNo).join(', ')}`}> · ⚠ {o.dangDieuChinh.length} phiếu đang điều chỉnh chưa tính</span> : null}</> },
+            { key: 'hd', header: <span title="Hợp đồng chứa chính sách thưởng (MH29) — trống = ngoài hợp đồng">Hợp đồng</span>, title: 'Hợp đồng', value: (o) => hdCua(o.policy) || 'ngoài HĐ', render: (o) => (hdCua(o.policy) ? <span className="mono">{hdCua(o.policy)}</span> : <span className="muted">ngoài HĐ</span>) },
+            { key: 'period', header: 'Kỳ', className: 'mono' },
+            { key: 'base', header: 'Doanh số mua thuần', className: 'num', render: (o) => vnd(o.base) },
+            { key: 'target', header: 'Chỉ tiêu', className: 'num', render: (o) => (o.target ? vnd(o.target) : '') },
+            { key: 'completion', header: 'Hoàn thành', className: 'num', value: (o) => (o.completion !== null ? Number(o.completion) : null), render: (o) => (o.completion !== null ? `${Number(o.completion).toLocaleString('vi-VN')}%` : '') },
+            { key: 'rate', header: 'Mức', className: 'num', value: (o) => (o.kind === 'stage_rebate' ? 'giai đoạn' : Number(o.rate)), render: (o) => (o.kind === 'stage_rebate' ? 'giai đoạn' : `${Number(o.rate).toLocaleString('vi-VN')}%`) },
+            { key: 'amount', header: 'Được hưởng', className: 'num', render: (o) => <b>{vnd(o.amount)}</b> },
+            { key: 'doc', header: 'Phiếu thưởng', value: (o) => (o.doc ? o.doc.docNo : o.amount ? 'chưa lập' : 'chưa đạt'), render: (o) => (o.doc ? <span>{o.doc.docNo} · {o.doc.status === 'approved' ? <span className="mh-ok">đã hạch toán</span> : <span className="mh-warn">chưa duyệt</span>}{o.doc.diff ? <span className="mh-bad"> · chênh {vnd(o.doc.diff)}</span> : null}</span> : o.amount ? <span className="mh-warn">chưa lập</span> : <span className="muted">chưa đạt</span>) },
+          ]} />
+          </div>
         )}
       </div>
       {isLoading ? <Loading /> : !p ? <div className="alert alert-info">Chưa có chính sách thưởng — thêm trong hợp đồng (thẻ Giá và chính sách): Thưởng doanh số theo kỳ / Thưởng theo chỉ tiêu nhãn / Thưởng theo giai đoạn.</div> : (
@@ -131,9 +136,13 @@ Nên duyệt hoặc huỷ điều chỉnh trước rồi mới lập phiếu th�
                         {[...new Set([cnMacDinh, ...(r.byBranch ?? []).map((x) => x.code)].filter(Boolean))].map((c) => <option key={c} value={c}>CN {c} · {names.branchName(c)}{(r.byBranch ?? []).find((x) => x.code === c) ? ` — doanh số ${vnd((r.byBranch ?? []).find((x) => x.code === c)!.value)}` : ''}</option>)}
                       </select>}</span>
                 </div>
-                {(r.byPartner ?? []).length > 1 && <table className="mh-mini" style={{ marginTop: 6 }}><thead><tr><th>Đơn vị giao hàng</th><th className="num">Doanh số mua thuần</th></tr></thead><tbody>
-                  {(r.byPartner ?? []).map((x) => <tr key={x.code}><td>{x.code} <span className="muted">{names.partnerName(x.code)}</span></td><td className="num">{vnd(x.value)}</td></tr>)}
-                </tbody></table>}
+                {(r.byPartner ?? []).length > 1 && <div style={{ marginTop: 6 }}>
+                  {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+                  <BangNho rows={r.byPartner ?? []} rowKey={(x) => x.code} columns={[
+                    { key: 'code', header: 'Đơn vị giao hàng', value: (x) => `${x.code} ${names.partnerName(x.code)}`, render: (x) => <>{x.code} <span className="muted">{names.partnerName(x.code)}</span></> },
+                    { key: 'value', header: 'Doanh số mua thuần', className: 'num', render: (x) => vnd(x.value) },
+                  ]} />
+                </div>}
               </div>}
               <div className="card card-body" style={{ marginBottom: 10 }}>
                 <h4 style={{ margin: '0 0 6px' }}>Cách tính</h4>
@@ -141,11 +150,17 @@ Nên duyệt hoặc huỷ điều chỉnh trước rồi mới lập phiếu th�
               </div>
               <div className="card card-body">
                 <h4 style={{ margin: '0 0 6px' }}>Phân bổ thưởng theo mã (theo doanh số mua trong kỳ)</h4>
-                <table className="mh-mini"><thead><tr><th>Mã hàng</th><th className="num">Doanh số mua</th><th className="num">SL mua</th><th className="num">Còn tồn</th><th className="num">Thưởng phân bổ</th><th className="num">→ phần hàng còn tồn</th><th className="num">→ phần đã bán</th><th className="num">Giảm / ĐVT</th></tr></thead><tbody>
-                  {r.allocation.map((a) => <tr key={a.sku}><td>{a.sku} <span className="muted">{a.name}</span></td><td className="num">{vnd(a.purchased)}</td><td className="num">{a.qty}</td><td className="num">{a.onHand}</td><td className="num"><b>{vnd(a.amount)}</b></td><td className="num">{vnd(a.stock)}</td><td className="num">{vnd(a.sold)}</td><td className="num">{a.qty ? vnd(a.amount / a.qty) : ''}</td></tr>)}
-                  {!r.allocation.length && <tr><td colSpan={8} className="muted">Kỳ này chưa có phiếu nhập đã duyệt khớp chính sách.</td></tr>}
-                  <tr><td><b>Cộng</b></td><td className="num">{vnd(r.allocation.reduce((s, a) => s + a.purchased, 0))}</td><td /><td /><td className={`num ${r.allocation.reduce((s, a) => s + a.amount, 0) === r.amount ? 'mh-ok' : 'mh-bad'}`}>{vnd(r.allocation.reduce((s, a) => s + a.amount, 0))}</td><td className="num">{vnd(r.allocation.reduce((s, a) => s + a.stock, 0))}</td><td className="num">{vnd(r.allocation.reduce((s, a) => s + a.sold, 0))}</td><td /></tr>
-                </tbody></table>
+                {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+                <BangNho rows={r.allocation} rowKey={(a) => a.sku} emptyText="Kỳ này chưa có phiếu nhập đã duyệt khớp chính sách." footerLabel={false} columns={[
+                  { key: 'sku', header: 'Mã hàng', value: (a) => `${a.sku} ${a.name}`, render: (a) => <>{a.sku} <span className="muted">{a.name}</span></>, footer: () => <b>Cộng</b> },
+                  { key: 'purchased', header: 'Doanh số mua', className: 'num', render: (a) => vnd(a.purchased), footer: () => vnd(r.allocation.reduce((s, a) => s + a.purchased, 0)) },
+                  { key: 'qty', header: 'SL mua', className: 'num' },
+                  { key: 'onHand', header: 'Còn tồn', className: 'num' },
+                  { key: 'amount', header: 'Thưởng phân bổ', className: 'num', render: (a) => <b>{vnd(a.amount)}</b>, footer: () => { const t = r.allocation.reduce((s, a) => s + a.amount, 0); return <span className={t === r.amount ? 'mh-ok' : 'mh-bad'}>{vnd(t)}</span>; } },
+                  { key: 'stock', header: '→ phần hàng còn tồn', className: 'num', render: (a) => vnd(a.stock), footer: () => vnd(r.allocation.reduce((s, a) => s + a.stock, 0)) },
+                  { key: 'sold', header: '→ phần đã bán', className: 'num', render: (a) => vnd(a.sold), footer: () => vnd(r.allocation.reduce((s, a) => s + a.sold, 0)) },
+                  { key: 'unit', header: 'Giảm / ĐVT', className: 'num', value: (a) => (a.qty ? a.amount / a.qty : null), render: (a) => (a.qty ? vnd(a.amount / a.qty) : '') },
+                ]} />
                 <div className="row" style={{ gap: 8, marginTop: 8, alignItems: 'center' }}>
                   <button className="btn btn-primary btn-sm" disabled={!r.amount || !r.allocation.length || Boolean(r.existing) || !partnerCode} onClick={() => void create()}>Tạo phiếu thưởng</button>
                   {r.existing ? <span className="mh-warn">Kỳ này đã có phiếu {r.existing.docNo} — chặn tính trùng (huỷ / bỏ duyệt phiếu cũ để tính lại khi có hàng trả, HĐ điều chỉnh)</span> : <span className="muted" style={{ fontSize: 12 }}>Khi duyệt: Nợ TK phải trả NCC / Có TK kho theo từng mã — tài khoản lấy ở Tài khoản ngầm định (ACC41), dòng Trả hàng NCC – Thưởng / CK cuối kỳ; giá vốn bình quân tháng tự chia cho hàng còn tồn và hàng đã bán (632).</span>}

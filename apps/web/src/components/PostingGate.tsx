@@ -33,7 +33,7 @@ export function useDocumentGate(date: string | undefined) {
   const advisories = q.data?.advisories ?? [];
   const acknowledge = (ref: DocumentRef) => {
     if (!advisories.length || !can('documents:write')) return;
-    void api.post('/api/v1/conformance/advisories/ack', { context: { kind: 'document', ...ref }, codes: advisories.map((a) => a.code) }).catch(() => undefined);
+    void api.post('/api/v1/conformance/advisories/ack', { context: { kind: 'document', ...ref }, codes: advisories.map((a) => a.code) }).catch(() => undefined); // nuot-loi: báo đã xem lời khuyên là gửi nền; lỗi thì lần sau lời khuyên hiện lại
   };
   return { advisories, acknowledge };
 }
@@ -68,7 +68,7 @@ export function useBatchGate(docs: BatchDoc[]) {
     const ds = posted.map((d) => d.docDate.slice(0, 10)).sort();
     void api.post('/api/v1/conformance/advisories/ack', {
       context: { kind: 'documents', docKeys: posted.slice(0, 1000).map((d) => d.docKey), from: ds[0], to: ds[ds.length - 1] }, codes: advisories.map((a) => a.code),
-    }).catch(() => undefined);
+    }).catch(() => undefined); // nuot-loi: báo đã xem lời khuyên là gửi nền; lỗi thì lần sau lời khuyên hiện lại
   };
   return { advisories, acknowledge };
 }

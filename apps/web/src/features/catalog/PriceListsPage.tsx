@@ -2,19 +2,23 @@
  * Bảng giá bán (DM14): một bảng giá công ty + các bảng giá chi nhánh, và chi nhánh nào áp bảng giá nào.
  * Chọn một bảng giá → phần dưới (PriceRowsPanel) là lưới giá mọi mặt hàng × ĐVT, sửa ngay trên ô. Giá cũng sửa được ở
  * form mặt hàng (DM10, thẻ ĐVT & giá bán). Chi nhánh chưa gán bảng giá = theo bảng giá công ty.
- * Luật lấy giá khi bán: hàng chính chỉ lấy giá công ty; hàng thường ưu tiên giá bảng giá chi nhánh, thiếu mới lấy giá công ty.
+ * Luật lấy giá khi bán: hàng chính chỉ lấy giá công ty; hàng thường: giá chi nhánh → giá tự động (tỷ lệ lãi × giá vốn) → giá công ty.
+ * [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — bảng giá tự động (0242): phần mềm tự ghi, xem được không gõ tay; nút Cập nhật giá tự động sau khi tính giá vốn (đóng góp)
  */
 import { useMaTrung } from '@/lib/maTrung';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { CatalogToolbar } from '@/components/CatalogToolbar';
+// [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — ThanhDanhSach + cột tích chọn thay CatalogToolbar; Thùng rác vào Bộ lọc (đóng góp)
+import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 import { nhapLoai } from '@/lib/nhapExcel';
-import { NutNhapExcel } from '@/components/NhapExcelWizard';
+import { NhapExcelWizard } from '@/components/NhapExcelWizard';
+import { OXemThungRac, useThungRacDanhSach } from './thungRacDanhSach';
 import { useBranches } from '@/components/filters';
 import { HelpDrawer } from '@/components/HelpDrawer';
 import { CayDonVi } from '@/components/CayDonVi';
@@ -23,7 +27,7 @@ import { PriceRowsPanel } from './PriceRowsPanel';
 import { PrintButton } from '@/components/print';
 import { PRICE_LIST_TEMPLATES, loadQuote } from './priceListPrint';
 
-interface PriceList { code: string; name: string; isCompany: boolean; isActive: boolean; note: string; branchCodes: string[]; pricedRows: number }
+interface PriceList { code: string; name: string; isCompany: boolean; isAuto?: boolean; isActive: boolean; note: string; branchCodes: string[]; pricedRows: number }
 type Editing = Partial<PriceList> & { isNew?: boolean };
 /** Nút ảo gom chi nhánh chưa gắn sơ đồ tổ chức vào cùng cây chọn chi nhánh. */
 const CHUA_GAN = '__chua_gan__';
@@ -32,9 +36,19 @@ export function PriceListsPage() {
   const { can } = useAuth();
   const qc = useQueryClient();
   const canWrite = can('catalog:write');
-  const [sel, setSel] = useState<PriceList | null>(null);
+  const [sel, setSelRaw] = useState<PriceList | null>(null);
+  // [2026-12-14 07:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: ?sku= (nút "Mở Bảng giá bán" ở DM10) lọc sẵn lưới giá theo mã; đổi bảng giá khi còn ô đang sửa → hỏi trước (đóng góp)
+  const [params, setParams] = useSearchParams();
+  const skuLoc = params.get('sku') ?? '';
+  const dangSua = useRef(0);
+  const setSel = (l: PriceList | null) => {
+    if (dangSua.current > 0 && l?.code !== sel?.code && !window.confirm(`Còn ${dangSua.current} ô giá đang sửa chưa ghi ở bảng giá đang mở. Bỏ các ô đó để chuyển bảng giá?`)) return;
+    dangSua.current = 0;
+    setSelRaw(l);
+  };
   const [editing, setEditing] = useState<Editing | null>(null);
-  const exportRef = useRef<(() => void) | null>(null);
+  const [nhapExcel, setNhapExcel] = useState(false);
+  const nb = useNutBang();
   const q = useQuery({ queryKey: ['price-lists'], queryFn: () => api.get<PriceList[]>('/api/v1/catalog/price-lists') });
   const branches = useBranches().data ?? [];
   const branchName = useMemo(() => new Map(branches.map((b) => [b.code, b.name])), [branches]);
@@ -43,15 +57,27 @@ export function PriceListsPage() {
     return branches.filter((b) => b.isActive && !has.has(b.code));
   }, [q.data, branches]);
   const shown = sel ?? (q.data ?? []).find((l) => l.isCompany && l.isActive) ?? q.data?.[0] ?? null;
-  const del = useMutation({
-    mutationFn: (code: string) => api.delete(`/api/v1/catalog/price-lists/${encodeURIComponent(code)}`),
-    onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['price-lists'] }); },
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Cập nhật giá tự động chạy cho mọi bảng giá tự động (API không theo dòng) nên ở mũi tên Thêm; kết quả báo bằng hộp thông báo
+  //   (trước: chữ trên nút) (đóng góp)
+  const tuDong = useMutation({
+    mutationFn: () => api.post<{ saved: number; removed: number; warnings?: { sku: string; unit: string; reason: string }[] }>('/api/v1/catalog/price-lists/auto-refresh', {}),
+    onSuccess: (r) => {
+      void qc.invalidateQueries({ queryKey: ['price-lists'] }); void qc.invalidateQueries({ queryKey: ['price-rows'] });
+      window.alert(`Đã cập nhật giá tự động: ${r.saved} ô đổi.${r.warnings?.length ? `\n${r.warnings.length} ô giữ giá cũ: ${r.warnings.slice(0, 8).map((w) => `${w.sku}/${w.unit} — ${w.reason}`).join('; ')}` : ''}`);
+    },
   });
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Sửa / Nhân bản / In bảng giá / Xoá là việc trên dòng đã tích; bấm một dòng vẫn mở lưới giá phía dưới (đóng góp)
+  const lists = q.data ?? [];
+  const ch = useChonDong(lists, (l) => l.code);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const tr = useThungRacDanhSach('price-lists', 'Bảng giá');
+  const bl = useBoLoc({ xem: tr.xem }, (v) => { tr.setXem(v.xem); ch.boChon(); }, { xem: 'dung' as const });
 
   const columns: Column<PriceList>[] = [
     { key: 'code', header: 'Mã bảng giá', type: 'code', width: 130 },
     { key: 'name', header: 'Tên bảng giá', width: 260 },
     { key: 'isCompany', header: 'Bảng giá công ty', type: 'check', width: 110 },
+    { key: 'isAuto', header: <span title="Bảng giá bán cố định (tự động): giá = giá vốn × (1 + tỷ lệ lãi) × (1 + thuế bán ra), làm tròn gần nhất 500 đ — phần mềm tự ghi, chỉ xem">Tự động</span>, title: 'Tự động', type: 'check', width: 80 },
     // [2026-11-17 11:32 AM kiennt] DM14 — chi nhánh chưa gán bảng giá hiện luôn ở dòng bảng giá công ty, kèm "(chưa gán)", thay dòng chữ riêng dưới bảng (đóng góp)
     { key: 'branches', header: 'Chi nhánh áp dụng', width: 420, value: (l) => [...l.branchCodes.map((c) => `${c} ${branchName.get(c) ?? ''}`.trim()), ...(l.isCompany ? unassigned.map((b) => `${b.code} (chưa gán)`) : [])].join(', ') },
     { key: 'pricedRows', header: 'Số ô giá', type: 'number', width: 90 },
@@ -63,31 +89,36 @@ export function PriceListsPage() {
     <>
       <PageHeader title="Bảng giá bán" code="DM14" subtitle="Bảng giá công ty, bảng giá chi nhánh và giá từng mặt hàng" helpKey="bang-gia" />
       <div className="card">
-        <CatalogToolbar
-          trash={{ catalog: 'price-lists', title: 'Bảng giá', sel: sel ? { key: sel.code, label: sel.name } : null }}
-          phai
-          canWrite={canWrite}
-          hasSelection={Boolean(sel)}
-          busy={del.isPending}
-          onAdd={() => setEditing({ isNew: true, isActive: true, branchCodes: [] })}
-          // [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp)
-          onCopy={() => sel && setEditing({ ...sel, code: '', isCompany: false, branchCodes: [], pricedRows: 0, isNew: true, isActive: true })}
-          onEdit={() => sel && setEditing(sel)}
-          onDelete={() => { if (sel && window.confirm(`Xoá bảng giá ${sel.code} - ${sel.name}? Giá đã khai ở bảng giá này bị xoá theo.`)) del.mutate(sel.code); }}
-          onRefresh={() => q.refetch()}
-          onExport={() => exportRef.current?.()}
+        {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm ▾ (Cập nhật giá tự động) · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
+        <ThanhDanhSach huongDan="bang-gia"
+          them={canWrite ? {
+            chinh: { key: 'them', label: 'Thêm bảng giá', onClick: () => setEditing({ isNew: true, isActive: true, branchCodes: [] }) },
+            luaChon: [{ key: 'tu-dong', label: tuDong.isPending ? 'Đang cập nhật giá tự động…' : 'Cập nhật giá tự động (giá vốn × tỷ lệ lãi)', onClick: () => { if (!tuDong.isPending) tuDong.mutate(); } }],
+          } : undefined}
+          lamMoi={() => { void q.refetch(); void tr.refetch(); }}
           // [2026-11-18 10:40 AM kiennt] NT-DM-005 — nút Nhập Excel (khứ hồi với tệp Xuất) (đóng góp)
-          extra={<>{canWrite && <NutNhapExcel loai={nhapLoai('bang-gia')!} />}<PrintButton screen="DM14" label="In bảng giá" templates={PRICE_LIST_TEMPLATES} disabled={!sel} title="In bảng giá đang chọn (mọi mặt hàng có giá) — mũi tên để chọn mẫu báo giá" getDocs={async () => (sel ? [await loadQuote(qc, sel)] : [])} /></>}
-        />
-        <ErrorBox error={q.error ? errorText(q.error) : del.error ? errorText(del.error) : null} />
-        {q.isLoading ? <Loading /> : (
-          <DataGrid storageKey="dm14-v1" exportName="bang-gia" exportRef={exportRef} rows={q.data ?? []} rowKey={(l) => l.code} maxHeight="240px"
+          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          bang={nb}
+          boLoc={bl.boLoc(<OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />)}
+          chon={tr.dangXoa ? tr.chon : { so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Nhân bản: thêm bảng giá mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn đúng một dòng để nhân bản'}
+              onClick={() => mot && setEditing({ ...mot, code: '', isCompany: false, branchCodes: [], pricedRows: 0, isNew: true, isActive: true })}>Nhân bản</button>}
+            <PrintButton screen="DM14" label="In bảng giá" small templates={PRICE_LIST_TEMPLATES} disabled={!ch.so} title="In các bảng giá đã chọn (mọi mặt hàng có giá) — mũi tên để chọn mẫu báo giá" getDocs={async () => Promise.all(ch.daChon.map((l) => loadQuote(qc, l)))} />
+            {tr.nutXoa(ch.daChon.map((l) => ({ key: l.code, label: l.name })), ch.so === lists.length, () => { ch.boChon(); setSel(null); })}
+          </> }} />
+        <ErrorBox error={q.error ? errorText(q.error) : tuDong.error ? errorText(tuDong.error) : null} />
+        {tr.dangXoa ? tr.luoi(nb) : q.isLoading ? <Loading /> : (
+          <DataGrid gon columnsRef={nb.cot} storageKey="dm14-v1" exportName="bang-gia" exportRef={nb.xuat} rows={lists} rowKey={(l) => l.code} maxHeight="240px"
             onSelect={setSel} onRowDoubleClick={(l) => canWrite && setEditing(l)} rowClassName={(l) => (l.isActive ? '' : 'muted')} footerLabel={false}
-            emptyText="Chưa có bảng giá. Thêm bảng giá công ty trước, rồi các bảng giá chi nhánh." columns={columns} />
+            emptyText="Chưa có bảng giá. Thêm bảng giá công ty trước, rồi các bảng giá chi nhánh." columns={[ch.cot, ...columns]} />
         )}
       </div>
+      {nhapExcel && <NhapExcelWizard loai={nhapLoai('bang-gia')!} onClose={() => setNhapExcel(false)} />}
       {/* [2026-11-17 11:32 AM kiennt] DM14 — chưa chọn dòng nào thì hiện giá của bảng giá công ty (thay ô "Bấm chọn một bảng giá…") (đóng góp) */}
-      {shown && <PriceRowsPanel key={shown.code} code={shown.code} name={shown.name} canWrite={canWrite} />}
+      {shown && <PriceRowsPanel key={shown.code} code={shown.code} name={shown.name} canWrite={canWrite && !shown.isAuto} isAuto={shown.isAuto} sku={skuLoc || undefined}
+        onClearSku={() => { params.delete('sku'); setParams(params, { replace: true }); }} onDirty={(n) => { dangSua.current = n; }} />}
       {editing && <PriceListForm value={editing} lists={q.data ?? []} onClose={() => setEditing(null)} />}
     </>
   );

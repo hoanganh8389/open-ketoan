@@ -6,7 +6,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
-import { eventStore } from '@bizcity/kernel/modules/documents/event-store';
+import { eventStore } from '@ketoan/kernel/modules/documents/event-store';
 import { db } from '../src/db/client.js';
 import { call, saleDoc, setupTenant, type TestCtx } from './helpers.js';
 

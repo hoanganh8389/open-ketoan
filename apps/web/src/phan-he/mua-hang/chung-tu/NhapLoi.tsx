@@ -7,6 +7,7 @@ import { Modal } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { PDoc } from '@bizcity/mua-hang-domain';
 import { KIND_LABEL, P } from '../du-lieu';
+import { BangNho } from '@/components/khung';
 
 export interface NhapLoiRow { key: string; ts: string; user: string; docNo: string; action: string; kind?: string; partnerCode?: string; branchCode?: string; error: { code: string; message: string; requestId?: string }; doc: PDoc }
 
@@ -33,26 +34,24 @@ export function NhapLoi({ onOpen }: { onOpen: (d: PDoc) => void }) {
       {mo && (
         <Modal title={`Nháp lỗi — ${ds.length} phiếu chưa lưu được`} wide onClose={() => setMo(false)} footer={<button className="btn" onClick={() => setMo(false)}>Đóng</button>}>
           <div className="full scroll-box" style={{ maxHeight: 520 }}>
-            <table className="mh-mini">
-              <thead><tr><th>Lúc</th><th>Người làm</th><th>Loại</th><th>Số phiếu</th><th>NCC</th><th>Chi nhánh</th><th>Thao tác</th><th>Lỗi</th><th>Mã tra cứu</th><th /></tr></thead>
-              <tbody>{ds.map((r) => (
-                <tr key={r.key}>
-                  <td style={{ whiteSpace: 'nowrap' }}>{new Date(r.ts).toLocaleString('vi-VN', { hour12: false })}</td>
-                  <td>{r.user}</td>
-                  <td>{KIND_LABEL[r.kind as PDoc['kind']] ?? r.kind}</td>
-                  <td className="mono">{r.docNo || <span className="muted">chưa có số</span>}</td>
-                  <td className="mono">{r.partnerCode}</td>
-                  <td className="mono">{r.branchCode}</td>
-                  <td>{r.action}</td>
-                  <td style={{ maxWidth: 420 }}>{r.error.code && <span className="mono mh-bad">{r.error.code} </span>}{r.error.message}</td>
-                  <td className="mono" style={{ fontSize: 11 }}>{r.error.requestId ? <Link to={`/dev/tra-ma?ma=${encodeURIComponent(r.error.requestId)}&at=${encodeURIComponent(r.ts)}`} target="_blank" title="Log máy chủ (Loki) của lần lưu lỗi này">{r.error.requestId}</Link> : ''}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
-                    <button type="button" className="btn btn-xs btn-primary" title="Mở lại phiếu đúng như lúc lưu lỗi — sửa rồi Ghi" onClick={() => { nhapLoiDangMo.add(r.key); setMo(false); onOpen(r.doc); }}>Mở</button>{' '}
-                    <button type="button" className="btn btn-xs" onClick={() => void bo(r)}>Bỏ</button>
-                  </td>
-                </tr>
-              ))}</tbody>
-            </table>
+            {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={ds} rowKey={(r) => r.key} columns={[
+              { key: 'ts', header: 'Lúc', render: (r) => <span style={{ whiteSpace: 'nowrap' }}>{new Date(r.ts).toLocaleString('vi-VN', { hour12: false })}</span> },
+              { key: 'user', header: 'Người làm' },
+              { key: 'kind', header: 'Loại', value: (r) => KIND_LABEL[r.kind as PDoc['kind']] ?? r.kind },
+              { key: 'docNo', header: 'Số chứng từ', className: 'mono', render: (r) => r.docNo || <span className="muted">chưa có số</span> },
+              { key: 'partnerCode', header: 'NCC', className: 'mono' },
+              { key: 'branchCode', header: 'Chi nhánh', className: 'mono' },
+              { key: 'action', header: 'Thao tác' },
+              { key: 'error', header: 'Lỗi', width: 420, value: (r) => `${r.error.code ?? ''} ${r.error.message ?? ''}`, render: (r) => <>{r.error.code && <span className="mono mh-bad">{r.error.code} </span>}{r.error.message}</> },
+              { key: 'requestId', header: 'Mã tra cứu', className: 'mono', value: (r) => r.error.requestId ?? '', render: (r) => <span style={{ fontSize: 11 }}>{r.error.requestId ? <Link to={`/dev/tra-ma?ma=${encodeURIComponent(r.error.requestId)}&at=${encodeURIComponent(r.ts)}`} target="_blank" title="Log máy chủ (Loki) của lần lưu lỗi này">{r.error.requestId}</Link> : ''}</span> },
+              { key: 'nut', header: '', noFilter: true, noSort: true, noExport: true, render: (r) => (
+                <span style={{ whiteSpace: 'nowrap' }}>
+                  <button type="button" className="btn btn-xs btn-primary" title="Mở lại phiếu đúng như lúc lưu lỗi — sửa rồi Ghi" onClick={() => { nhapLoiDangMo.add(r.key); setMo(false); onOpen(r.doc); }}>Mở</button>{' '}
+                  <button type="button" className="btn btn-xs" onClick={() => void bo(r)}>Bỏ</button>
+                </span>
+              ) },
+            ]} />
           </div>
         </Modal>
       )}

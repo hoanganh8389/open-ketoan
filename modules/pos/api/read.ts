@@ -32,8 +32,8 @@ export async function activePaymentMethods(tx: Tx): Promise<PaymentMethodRow[]> 
 export async function catalogFor(tx: Tx, skus: readonly string[]): Promise<Map<string, CatalogItem>> {
   const list = [...new Set(skus)];
   if (!list.length) return new Map();
-  const rows = (await sql<{ sku: string; name: string; unit: string | null; tax_out_code: string | null; rate: string | number | null; item_id: string | null; variant_code: string | null; send_to_tax: boolean | null }>`
-    SELECT p.sku, p.name, p.unit, p.tax_out_code, t.rate, p.item_id, p.variant_code, p.send_to_tax
+  const rows = (await sql<{ sku: string; name: string; unit: string | null; tax_out_code: string | null; rate: string | number | null; item_id: string | null; variant_code: string | null; send_to_tax: boolean | null; declare_tax: boolean | null }>`
+    SELECT p.sku, p.name, p.unit, p.tax_out_code, t.rate, p.item_id, p.variant_code, p.send_to_tax, p.declare_tax
       FROM bizcity_read.products p
       LEFT JOIN bizcity_read.tax_codes t ON t.code = p.tax_out_code AND t.is_active IS NOT FALSE
      WHERE p.sku IN (${sql.join(list)}) AND p.is_active IS NOT FALSE AND p.no_sale IS NOT TRUE`.execute(tx)).rows;
@@ -47,6 +47,8 @@ export async function catalogFor(tx: Tx, skus: readonly string[]): Promise<Map<s
     variant: r.variant_code ?? 'normal',
     // Nội bộ luôn không gửi thuế (CSDL đã ép ở 0093; giữ thêm ở đây cho chắc).
     sendTax: r.send_to_tax !== false && r.variant_code !== 'internal',
+    // [2026-12-14 11:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: mặt hàng Không khai thuế → dòng bán đi bill Z (không lên hoá đơn điện tử / tờ khai), vẫn doanh thu, giá vốn, tồn (đóng góp)
+    declareTax: r.declare_tax !== false,
   }]));
 }
 

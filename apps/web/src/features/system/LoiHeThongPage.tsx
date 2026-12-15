@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { BangNho } from '@/components/khung';
 
 type TrangThai = 'moi' | 'yeu_cau' | 'dang_sua' | 'da_sua' | 'bo_qua' | 'tai_phat';
 interface MucLoi {
@@ -65,7 +66,7 @@ export function LoiHeThongPage() {
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : d && <>
         <div className="card card-body" style={{ marginTop: 0, marginBottom: 10, display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap' }}>
           <label className="checkbox" style={{ fontWeight: 600 }} title="Bật: lịch tự sửa (máy local / đám mây) được kéo lỗi về, sửa, kiểm chuẩn, đẩy nhánh dev, yêu cầu dựng lại. Tắt khi muốn 'đóng băng' (vd trước buổi demo)">
-            <input type="checkbox" checked={d.tuSua} disabled={!quanTri || tuSua.isPending} onChange={(e) => tuSua.mutate(e.target.checked)} /> Tự sửa {d.tuSua ? <span className="badge badge-ok">đang bật</span> : <span className="badge badge-gray">đang tắt</span>}
+            <input type="checkbox" checked={d.tuSua} disabled={!quanTri || tuSua.isPending} title={quanTri ? undefined : 'Cần quyền Cấu hình hệ thống (settings:write) để bật / tắt Tự sửa'} onChange={(e) => tuSua.mutate(e.target.checked)} /> Tự sửa {d.tuSua ? <span className="badge badge-ok">đang bật</span> : <span className="badge badge-gray">đang tắt</span>}
           </label>
           <span className="muted" style={{ fontSize: 12.5 }}>
             Quét lỗi: {d.lanQuet ? <>{truoc(d.lanQuet.luc)}{d.lanQuet.loi ? <span className="mh-bad" title={d.lanQuet.loi}> — lỗi khi đọc Loki (khai địa chỉ Loki ở HT13)</span> : ` · ${d.lanQuet.moi} lần lỗi mới`}</> : 'chưa chạy (máy chủ vừa khởi động)'}
@@ -83,16 +84,16 @@ export function LoiHeThongPage() {
             <b>Nhật ký sửa</b><span className="muted" style={{ fontSize: 12.5 }}>{d.nhatKy.length ? `${d.nhatKy.length} lần gần nhất — máy nào sửa gì, commit nào (đã đẩy nhánh dev)` : 'chưa có lần sửa nào'}</span>
             <span className="muted" style={{ marginLeft: 'auto' }}>{moNhatKy ? '▾' : '▸'}</span>
           </div>
-          {moNhatKy && d.nhatKy.length > 0 && <div className="table-wrap"><table className="grid">
-            <thead><tr><th title="Lúc ghi nhật ký (sau khi đẩy code)">Lúc</th><th title="Người git @ tên máy · IP">Máy sửa</th><th>Đã sửa gì</th><th title="Mã mục lỗi được sửa">Mục lỗi</th><th title="Commit trên nhánh dev">Commit</th></tr></thead>
-            <tbody>{d.nhatKy.slice(0, 20).map((n, i) => <tr key={i}>
-              <td style={{ whiteSpace: 'nowrap' }}>{luc(n.ts)}<div className="muted" style={{ fontSize: 11 }}>{truoc(n.ts)}</div></td>
-              <td style={{ whiteSpace: 'nowrap' }}>{n.may ?? n.by}{n.ip && <div className="muted mono" style={{ fontSize: 11 }}>{n.ip}</div>}</td>
-              <td style={{ maxWidth: 520 }} title={n.chiTiet}>{n.tomTat}{n.chiTiet && <div className="muted" style={{ fontSize: 11.5, whiteSpace: 'pre-wrap' }}>{n.chiTiet}</div>}</td>
-              <td className="mono" style={{ fontSize: 11.5 }}>{n.fps.join(', ') || '—'}</td>
-              <td>{n.commit ? <code title={n.commit}>{n.commit.slice(0, 8)}</code> : '—'}</td>
-            </tr>)}</tbody>
-          </table></div>}
+          {moNhatKy && d.nhatKy.length > 0 && <div>
+            {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={d.nhatKy.slice(0, 20)} rowKey={(_n, i) => String(i)} columns={[
+              { key: 'ts', header: <span title="Lúc ghi nhật ký (sau khi đẩy code)">Lúc</span>, title: 'Lúc', value: (n) => n.ts, render: (n) => <span style={{ whiteSpace: 'nowrap' }}>{luc(n.ts)}<div className="muted" style={{ fontSize: 11 }}>{truoc(n.ts)}</div></span> },
+              { key: 'may', header: <span title="Người git @ tên máy · IP">Máy sửa</span>, title: 'Máy sửa', value: (n) => n.may ?? n.by, render: (n) => <span style={{ whiteSpace: 'nowrap' }}>{n.may ?? n.by}{n.ip && <div className="muted mono" style={{ fontSize: 11 }}>{n.ip}</div>}</span> },
+              { key: 'tomTat', header: 'Đã sửa gì', render: (n) => <div style={{ maxWidth: 520 }} title={n.chiTiet}>{n.tomTat}{n.chiTiet && <div className="muted" style={{ fontSize: 11.5, whiteSpace: 'pre-wrap' }}>{n.chiTiet}</div>}</div> },
+              { key: 'fps', header: <span title="Mã mục lỗi được sửa">Mục lỗi</span>, title: 'Mục lỗi', className: 'mono', value: (n) => n.fps.join(', '), render: (n) => <span style={{ fontSize: 11.5 }}>{n.fps.join(', ') || '—'}</span> },
+              { key: 'commit', header: <span title="Commit trên nhánh dev">Commit</span>, title: 'Commit', value: (n) => n.commit ?? '', render: (n) => (n.commit ? <code title={n.commit}>{n.commit.slice(0, 8)}</code> : '—') },
+            ]} />
+          </div>}
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8, marginBottom: 10 }}>
@@ -118,28 +119,26 @@ export function LoiHeThongPage() {
             <span className="muted" style={{ fontSize: 12.5, alignSelf: 'center' }}>{ds.length} mục · mỗi mục = các lần lỗi giống nhau (số trong câu báo coi như nhau)</span>
           </div>
           {!ds.length ? <div className="empty" style={{ padding: 24 }}>{tatCa.length ? 'Không có mục khớp bộ lọc.' : 'Chưa ghi nhận lỗi nào — máy quét đọc log mỗi 60 giây.'}</div> : (
-            <div className="table-wrap"><table className="grid">
-              <thead><tr><th>Phân hệ</th><th>Loại</th><th>Câu báo lỗi</th><th>Chức năng</th><th style={{ textAlign: 'right' }}>Số lần</th><th>Lần cuối</th><th>Trạng thái</th><th /></tr></thead>
-              <tbody>{ds.map((x) => (
-                <tr key={x.fp}>
-                  <td>{x.tenPhanHe}</td>
-                  <td>{x.loai === 'phan-mem' ? <span className="badge badge-bad">Phần mềm</span> : <span className="badge badge-warn">Từ chối</span>}</td>
-                  <td style={{ maxWidth: 460 }}><b>{x.msg}</b><div className="muted mono" style={{ fontSize: 11 }}>{x.errCode} · mã mục {x.fp}{x.lastErrFp ? <span title="Dấu lỗi trong log — gom các lần cùng chỗ hỏng"> · errFp {x.lastErrFp}</span> : null}{x.lastBan ? <span title="Commit của bản đang chạy lúc lỗi — đọc mã đúng commit này"> · bản {x.lastBan.slice(0, 8)}</span> : null}</div></td>
-                  <td className="mono" style={{ fontSize: 11.5 }}>{x.method} {x.route}{x.status ? ` → ${x.status}` : ''}</td>
-                  <td style={{ textAlign: 'right' }}>{x.count}</td>
-                  <td style={{ whiteSpace: 'nowrap' }} title={`Lần đầu ${luc(x.first)}`}>{truoc(x.last)}<div className="muted" style={{ fontSize: 11 }}>{luc(x.last)}</div></td>
-                  <td><span className={`badge ${TT[x.trangThai][1]}`}>{TT[x.trangThai][0]}</span>
-                    {(x.nguoi || x.commit) && <div className="muted" style={{ fontSize: 11 }} title={[x.ghiChu, x.ip && `IP ${x.ip}`].filter(Boolean).join(' · ')}>{x.nguoi}{x.commit ? <> · <code>{x.commit.slice(0, 8)}</code></> : null}</div>}
-                    {x.giuDen && <div style={{ fontSize: 11, color: '#2457B3' }} title="Máy này giữ chỗ — máy khác né mục này để khỏi sửa trùng">giữ tới {new Date(x.giuDen).toLocaleTimeString('vi-VN', { hour12: false, hour: '2-digit', minute: '2-digit' })}</div>}</td>
-                  <td style={{ whiteSpace: 'nowrap' }}>
-                    <Link className="btn btn-xs" to={`/dev/tra-ma?ma=${encodeURIComponent(x.lastReqId)}&at=${encodeURIComponent(x.last)}`} target="_blank" title="Chi tiết lần lỗi gần nhất: câu báo, chức năng, chỗ lỗi trong mã, vết xử lý">Tra mã</Link>{' '}
-                    {x.trangThai !== 'yeu_cau' && x.trangThai !== 'da_sua' && <button type="button" className="btn btn-xs btn-primary" title="Đánh dấu cần sửa — lịch tự sửa / người phụ trách phân hệ xử lý trước" onClick={() => doiTT.mutate({ fp: x.fp, status: 'yeu_cau' })}>Sửa lỗi này</button>}{' '}
-                    {x.trangThai !== 'bo_qua' && x.trangThai !== 'da_sua' && <button type="button" className="btn btn-xs" title="Không phải lỗi cần sửa (vd người dùng nhập sai, câu báo đã đủ rõ)" onClick={() => { const n = window.prompt('Bỏ qua mục lỗi này — ghi lý do (không bắt buộc):', ''); if (n !== null) doiTT.mutate({ fp: x.fp, status: 'bo_qua', note: n || undefined }); }}>Bỏ qua</button>}
-                    {(x.trangThai === 'bo_qua' || x.trangThai === 'da_sua') && <button type="button" className="btn btn-xs" onClick={() => doiTT.mutate({ fp: x.fp, status: 'moi' })}>Mở lại</button>}
-                  </td>
-                </tr>
-              ))}</tbody>
-            </table></div>
+            <div>
+            {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={ds} rowKey={(x) => x.fp} columns={[
+              { key: 'tenPhanHe', header: 'Phân hệ' },
+              { key: 'loai', header: 'Loại', value: (x) => (x.loai === 'phan-mem' ? 'Phần mềm' : 'Từ chối'), render: (x) => (x.loai === 'phan-mem' ? <span className="badge badge-bad">Phần mềm</span> : <span className="badge badge-warn">Từ chối</span>) },
+              { key: 'msg', header: 'Câu báo lỗi', render: (x) => <div style={{ maxWidth: 460 }}><b>{x.msg}</b><div className="muted mono" style={{ fontSize: 11 }}>{x.errCode} · mã mục {x.fp}{x.lastErrFp ? <span title="Dấu lỗi trong log — gom các lần cùng chỗ hỏng"> · errFp {x.lastErrFp}</span> : null}{x.lastBan ? <span title="Commit của bản đang chạy lúc lỗi — đọc mã đúng commit này"> · bản {x.lastBan.slice(0, 8)}</span> : null}</div></div> },
+              { key: 'route', header: 'Chức năng', className: 'mono', value: (x) => `${x.method} ${x.route}${x.status ? ` → ${x.status}` : ''}`, render: (x) => <span style={{ fontSize: 11.5 }}>{x.method} {x.route}{x.status ? ` → ${x.status}` : ''}</span> },
+              { key: 'count', header: 'Số lần', type: 'number' },
+              { key: 'last', header: 'Lần cuối', render: (x) => <span style={{ whiteSpace: 'nowrap' }} title={`Lần đầu ${luc(x.first)}`}>{truoc(x.last)}<div className="muted" style={{ fontSize: 11 }}>{luc(x.last)}</div></span> },
+              { key: 'trangThai', header: 'Trạng thái', value: (x) => TT[x.trangThai][0], render: (x) => <><span className={`badge ${TT[x.trangThai][1]}`}>{TT[x.trangThai][0]}</span>
+                {(x.nguoi || x.commit) && <div className="muted" style={{ fontSize: 11 }} title={[x.ghiChu, x.ip && `IP ${x.ip}`].filter(Boolean).join(' · ')}>{x.nguoi}{x.commit ? <> · <code>{x.commit.slice(0, 8)}</code></> : null}</div>}
+                {x.giuDen && <div style={{ fontSize: 11, color: '#2457B3' }} title="Máy này giữ chỗ — máy khác né mục này để khỏi sửa trùng">giữ tới {new Date(x.giuDen).toLocaleTimeString('vi-VN', { hour12: false, hour: '2-digit', minute: '2-digit' })}</div>}</> },
+              { key: 'nut', header: '', noFilter: true, noSort: true, noExport: true, render: (x) => <span style={{ whiteSpace: 'nowrap' }}>
+                <Link className="btn btn-xs" to={`/dev/tra-ma?ma=${encodeURIComponent(x.lastReqId)}&at=${encodeURIComponent(x.last)}`} target="_blank" title="Chi tiết lần lỗi gần nhất: câu báo, chức năng, chỗ lỗi trong mã, vết xử lý">Tra mã</Link>{' '}
+                {x.trangThai !== 'yeu_cau' && x.trangThai !== 'da_sua' && <button type="button" className="btn btn-xs btn-primary" title="Đánh dấu cần sửa — lịch tự sửa / người phụ trách phân hệ xử lý trước" onClick={() => doiTT.mutate({ fp: x.fp, status: 'yeu_cau' })}>Sửa lỗi này</button>}{' '}
+                {x.trangThai !== 'bo_qua' && x.trangThai !== 'da_sua' && <button type="button" className="btn btn-xs" title="Không phải lỗi cần sửa (vd người dùng nhập sai, câu báo đã đủ rõ)" onClick={() => { const n = window.prompt('Bỏ qua mục lỗi này — ghi lý do (không bắt buộc):', ''); if (n !== null) doiTT.mutate({ fp: x.fp, status: 'bo_qua', note: n || undefined }); }}>Bỏ qua</button>}
+                {(x.trangThai === 'bo_qua' || x.trangThai === 'da_sua') && <button type="button" className="btn btn-xs" onClick={() => doiTT.mutate({ fp: x.fp, status: 'moi' })}>Mở lại</button>}
+              </span> },
+            ]} />
+            </div>
           )}
         </div>
         <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>Quy trình sửa, khoá kết nối cho máy local / cron, bảng phân hệ ↔ người phụ trách: <code>docs/ops/TU-DONG-SUA-LOI.md</code>. Khoá kết nối tạo ở <Link to="/he-thong/cau-hinh">Cấu hình hệ thống (HT13)</Link>.</p>
@@ -168,3 +167,4 @@ Lúc ${luc(m.luc)}`}>
     </div>
   );
 }
+// [2026-12-11 11:19 PM Johnny Chu - Chu Hoàng Anh] UI-1-HE-THONG — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

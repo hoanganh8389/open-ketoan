@@ -30,14 +30,15 @@ Chưa `npm install` thì thay `npx bizcity` bằng `node packages/cli/bin/bizcit
 | Hiểu một mã lỗi / mã phát hiện | `npx bizcity explain <MÃ> [--role chief_accountant]` | Không cần máy chủ |
 | Biết một mặt hàng có liền mạch từ mua đến lãi lỗ | `npx bizcity flow check --sku <mã> --period YYYY-MM [--to YYYY-MM]` | Máy chủ + khoá đọc báo cáo |
 | Biết sổ kho có khớp sổ cái | `GET /api/v1/inventory/reconcile?period=YYYY-MM`, hoặc dòng C1.5 của `flow check` | Máy chủ + khoá đọc báo cáo |
-| Tạo module mới | `npx bizcity module new <key> --label "Tên" --code XX` | Repo này |
-| Kiểm module trước khi cài | `npx bizcity module check <key>` (gồm kiểm kế toán tĩnh) | Cần `npm ci` và CSDL test cho phần typecheck, test hợp đồng |
+| Tạo module mới | `npx bizcity ketoan module new <key> --label "Tên" --code XX` | Repo này |
+| Kiểm module trước khi cài | `npx bizcity ketoan module check <key>` (gồm kiểm kế toán tĩnh) | Cần `npm ci` và CSDL test cho phần typecheck, test hợp đồng |
 | Kiểm riêng phần kế toán của module | `npx bizcity module accounting-check <key>` | Không cần CSDL (mục chứng từ mẫu cần máy chủ) |
 | Kiểm cả repo | `node tests/conformance/selfcheck.mjs --lane selfcheck` | Không cần cài gì |
 | Kiểm sổ có toàn vẹn | `npx bizcity ledger verify` | CSDL |
 | Xem Core đã làm sẵn gì (số đếm) | `node scripts/do-bang-chung-core.mjs` | Không cần cài gì |
 | Ước tính tiết kiệm giờ và token cho dự án của tôi | `node scripts/uoc-tinh-tiet-kiem.mjs --sensitivity` (số mặc định là **giả định**) | Không cần cài gì |
 | Cài skill cho AI vào dự án | `npx bizcity skills install --to <thư mục>` | — |
+| **Soi một lượt lỗi: action, SQL lặp, nơi gọi, sự kiện** <!-- [2026-12-08 11:39 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT --> | Xem [07 Bàn soi](07-ban-soi.md) — chưa bật trên main, tài liệu nêu 4 bước | INSPECTOR=dev, quyền devtools:read |
 | **Định danh xuyên suốt, đổi mã, gộp mã, nối hệ ngoài** | Xem [06 Xương cá](06-xuong-ca-dinh-danh.md) (tài liệu sống của đợt) | |
 | **Đổi mã một mặt hàng đã có sổ** | **Chưa có thao tác đổi mã** (sổ và giá vốn đã theo `item_id`, API chưa). Giữ một mã suốt đời, xem [03](03-ma-hang-va-vong-doi.md) | — |
 | **Tính giá vốn FIFO** | **Chưa có.** Mặc định cho mọi đơn vị: bình quân gia quyền theo tháng | — |
@@ -77,3 +78,5 @@ Chưa `npm install` thì thay `npx bizcity` bằng `node packages/cli/bin/bizcit
 | **F22-…** | Danh mục 93 tình huống lỗi, mỗi ca có cách khắc phục theo vai |
 | **Cổng chờ** | Chỗ đã giữ cho một nghiệp vụ (sản xuất) nhưng Kernel chưa mở |
 | **PASS / FAIL / SKIP / WARN / N/A** | Xem [02](02-cong-cu-kiem.md): **SKIP không phải PASS** |
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

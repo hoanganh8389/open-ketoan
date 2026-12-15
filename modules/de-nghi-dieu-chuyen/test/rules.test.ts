@@ -1,6 +1,6 @@
 // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-056: test thuần luật đề nghị điều chuyển (đóng góp)
 import { describe, expect, it } from 'vitest';
-import { branchFromRead, canChange, checkLines, formatNo, normalizeExp, periodOf, receiveCandidates } from '../api/domain/rules.js';
+import { branchFromRead, canChange, checkLines, formatNo, normalizeExp, periodOf, receiveCandidates, seesSenderStock, stripSenderStock } from '../api/domain/rules.js';
 
 const names = new Map([['SUA01', { name: 'Sữa 01', unit: 'Hộp', active: true }], ['NGUNG', { name: 'Ngừng', unit: 'Cái', active: false }]]);
 
@@ -72,5 +72,21 @@ describe('NT-BH-056 — luật đề nghị điều chuyển', () => {
     expect(canChange({ ...p, docDate: '2026-11-28' }, { approver: false, branches: ['08028'], today: '2026-11-28' }).ok).toBe(false);
     expect(canChange(p, { approver: true, branches: null, today: '2026-11-28' }).ok).toBe(true);
     expect(canChange({ ...p, status: 'converted' }, { approver: true, branches: null, today: '2026-11-28' }).ok).toBe(false);
+  });
+  // [2026-12-04 05:17 PM Võ Hoàng] NGHIEM-THU — NT-BH-093 T3: tồn lúc tạo chỉ cho người của chi nhánh gửi / không giới hạn chi nhánh (đóng góp)
+  it('NT-BH-093 T3 — tồn lúc tạo (lines[].stock): chi nhánh gửi / không giới hạn thấy; chỉ thuộc chi nhánh nhận → bỏ trường', () => {
+    const p = { branchCode: 'CN02', toBranchCode: 'CN01', lines: [{ sku: 'SUA01', qty: 4, stock: 170 }, { sku: 'SUA02', qty: 1, stock: 6 }] };
+    expect(seesSenderStock(null, 'CN02')).toBe(true);
+    expect(seesSenderStock(['CN02'], 'CN02')).toBe(true);
+    expect(seesSenderStock(['CN01', 'CN02'], 'CN02')).toBe(true);
+    expect(seesSenderStock(['CN01'], 'CN02')).toBe(false);
+    expect(seesSenderStock([], 'CN02')).toBe(false);
+    expect(stripSenderStock(p, null).lines.map((l) => l.stock)).toEqual([170, 6]);
+    expect(stripSenderStock(p, ['CN02']).lines.map((l) => l.stock)).toEqual([170, 6]);
+    const recv = stripSenderStock(p, ['CN01']);
+    expect(recv.lines).toEqual([{ sku: 'SUA01', qty: 4 }, { sku: 'SUA02', qty: 1 }]);
+    expect(recv.lines.every((l) => !('stock' in l))).toBe(true);
+    expect(recv).toMatchObject({ branchCode: 'CN02', toBranchCode: 'CN01' });
+    expect(p.lines[0]).toEqual({ sku: 'SUA01', qty: 4, stock: 170 }); // không sửa đối tượng gốc
   });
 });

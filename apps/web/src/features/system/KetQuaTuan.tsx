@@ -57,6 +57,7 @@ export function KetQuaTuan() {
       ) : (
         <div className="card">
           <div className="table-wrap">
+            {/* vf-ngoai-le: kết quả theo tuần có dòng mở rộng xem việc còn mở và dòng tiêu đề tháng — bảng chung chưa có dòng mở rộng — [2026-12-14 09:05 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
             <table className="grid">
               <thead>
                 <tr><th>Tuần</th><th className="num">Phép kiểm đạt</th><th className="num">Lỗi toàn vẹn còn mở</th><th className="num">Việc mới / đã đóng</th><th className="num">Việc cũ nhất</th><th className="num">Ngày có tự kiểm</th></tr>

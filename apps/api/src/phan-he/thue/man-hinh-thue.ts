@@ -67,6 +67,14 @@ dangKyManHinh({
   },
 });
 
+// [2026-12-15 12:03 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Báo cáo hàng không xuất VAT (US-HANG0-02, 05, 06) — Xem gác hai lệnh đọc riêng của màn (đóng góp)
+dangKyManHinh({
+  key: 'thue.bao-cao-khong-xuat-vat', ma: 'THUE05', nhom, nhan: 'Báo cáo hàng không xuất VAT', duongDan: '/thue/bao-cao-khong-xuat-vat',
+  thaoTac: {
+    xem: T('bao-cao-khong-xuat-vat-xem', 'Xem', 'xem', [L('GET', '/api/v1/reports/khong-xuat-vat'), L('GET', '/api/v1/reports/khong-xuat-vat/chi-tiet')]),
+  },
+});
+
 // Phần dài hạn B01 — màn nằm ở menu Kế toán nhưng lệnh thuộc phân hệ Thuế (statements.routes.ts).
 dangKyManHinh({
   key: 'thue.phan-loai-dai-han', ma: 'B01D', nhom, nhan: 'Phân loại dài hạn (B01)', duongDan: '/bao-cao/phan-loai-dai-han',

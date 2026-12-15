@@ -9,6 +9,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { errorText } from '@/lib/api';
 import { useDevStatus, useOpsAlerts, useOpsHealth, type OpsAlert, type OpsHealth } from '../api';
 import { Answer, DevBanner, DevGuard, Src, when } from '../ui';
+import { BangNho } from '@/components/khung';
 
 export function VanHanhPage() {
   const st = useDevStatus();
@@ -79,18 +80,16 @@ function Alerts({ list }: { list: OpsAlert[] }) {
     <div className="card">
       <div className="card-body" style={{ paddingBottom: 0 }}><b>Cảnh báo đang bật</b> <span className="muted">({list.length})</span></div>
       {!list.length ? <div className="empty">Không có cảnh báo nào đang bật.</div> : (
-        <div className="table-wrap"><table className="grid">
-          <thead><tr><th>Cảnh báo</th><th>Mức</th><th>Từ</th><th>Tóm tắt</th><th>Làm gì</th></tr></thead>
-          <tbody>{list.map((a) => (
-            <tr key={`${a.name}-${a.startsAt}`}>
-              <td><code>{a.name}</code></td>
-              <td>{a.severity === 'critical' ? <span className="dev-tag err">critical</span> : <span className="dev-tag rej">{a.severity || '—'}</span>}</td>
-              <td>{when(a.startsAt)}</td>
-              <td><b>{a.summary}</b><div className="muted" style={{ fontSize: 12 }}>{a.description}</div></td>
-              <td><code>{a.runbook}</code>{a.dashboard && <> · <a href={a.dashboard} target="_blank" rel="noopener noreferrer">Grafana ↗</a></>}</td>
-            </tr>
-          ))}</tbody>
-        </table></div>
+        <div>
+        {/* // [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={list} rowKey={(a) => `${a.name}-${a.startsAt}`} columns={[
+          { key: 'name', header: 'Cảnh báo', render: (a) => <><code>{a.name}</code></> },
+          { key: 'severity', header: 'Mức', render: (a) => a.severity === 'critical' ? <span className="dev-tag err">critical</span> : <span className="dev-tag rej">{a.severity || '—'}</span> },
+          { key: 'startsAt', header: 'Từ', render: (a) => when(a.startsAt) },
+          { key: 'summary', header: 'Tóm tắt', render: (a) => <><b>{a.summary}</b><div className="muted" style={{ fontSize: 12 }}>{a.description}</div></> },
+          { key: 'runbook', header: 'Làm gì', render: (a) => <><code>{a.runbook}</code>{a.dashboard && <> · <a href={a.dashboard} target="_blank" rel="noopener noreferrer">Grafana ↗</a></>}</> },
+        ]} />
+        </div>
       )}
       <Src>nguồn: core.devtools.ops.alerts — Alertmanager, cảnh báo đang bật (không tính đã tắt tiếng / bị ức chế)</Src>
     </div>

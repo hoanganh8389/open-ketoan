@@ -275,5 +275,5 @@ describe('T030-QUEUE-7 · quy mô và chỉ mục', () => {
     expect(scan.length).toBeGreaterThan(0);
     expect(scan.every((s) => s !== 'Seq Scan'), `purchase_documents quét: ${scan.join(', ')}`).toBe(true);
     await t.app.close();
-  });
+  }, 180_000); // [2026-12-13 04:53 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — dựng 3.000 phiếu mất ~55s, sát hạn chung 60s; ngân sách summary giữ nguyên
 });

@@ -4,7 +4,7 @@
  * mở); khoá API không tính; tách đơn vị; đếm "hôm nay".
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { agentLabel } from '../src/modules/system/presence.js';
+import { agentLabel } from '@bizcity/platform/core/presence'; // [2026-12-08 08:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-12 A3: presence ở lõi
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
 let t: TestCtx;

@@ -12,7 +12,7 @@ import { useCayDonVi } from '@/lib/cayDonVi';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { TAX_RATE, defaultUnitFor, priceFor, ratioOf, supplierItemsOf, type PDoc, type PLine } from '@bizcity/mua-hang-domain';
+import { ngayCT, TAX_RATE, defaultUnitFor, priceFor, ratioOf, supplierItemsOf, type PDoc, type PLine } from '@bizcity/mua-hang-domain';
 import { Modal, NumInput } from '@/components/ui';
 import { price as donGia, roundPrice } from '@/lib/format';
 import { purchaseApi, type MhData } from '../du-lieu';
@@ -54,7 +54,7 @@ export function DienMatHang({ doc, data, onClose, onAdd, theoHopDong }: { doc: P
     const c = catOf(x.sku);
     const us = unitsOf(x.sku);
     const unit = unitPick[x.sku] ?? defaultUnitFor(us, prices, doc.partnerCode, x.sku, x.unit || c?.unit || '');
-    const f = priceFor(prices, { date: doc.docDate, partnerCode: doc.partnerCode, sku: x.sku, unit, contractCode: theoHopDong?.code ?? doc.contractCode, branchCodes: cay.upOf(doc.workBranchCode || doc.branchCode) }, us);
+    const f = priceFor(prices, { date: ngayCT(doc), partnerCode: doc.partnerCode, sku: x.sku, unit, contractCode: theoHopDong?.code ?? doc.contractCode, branchCodes: cay.upOf(doc.workBranchCode || doc.branchCode) }, us);
     // [2026-11-30 04:20 PM kiennt] NT-DM-021 — mặt hàng chưa khai thuế: dòng để trống thuế, chọn tay trên phiếu (đóng góp)
     // [2026-12-01 09:44 AM kiennt] NT-MH-033 — có dòng giá (hợp đồng / NCC) thì lấy thuế của dòng giá trước, rồi thuế mặt hàng (đóng góp)
     const tax = maThueMoi(f?.row.taxCode || c?.taxInCode || '');

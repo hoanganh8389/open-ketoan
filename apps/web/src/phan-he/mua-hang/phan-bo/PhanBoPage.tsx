@@ -17,6 +17,7 @@ import { dmy } from '../chung';
 import { ChonChungTu, OChonChungTu } from '../thanh-phan/ChonChungTu';
 import { cotChiNhanh, cotHopDong, duoiCnHd, nhanHd } from '../thanh-phan/xuyenSuot';
 import '../mua-hang.css';
+import { BangNho } from '@/components/khung';
 
 interface Alloc { cost: { docNo: string; amount?: number }; receipts: { docNo: string; docDate: string; partnerCode: string }[]; basis?: string; rows: { sku: string; name: string; qty: number; value: number; amount: number; ratio: number; unitBefore: number; unitAfter: number }[]; warnings: string[] }
 interface Real { receipt: { docNo: string }; adjustments: { docNo: string; kind: string; amount?: number }[]; rows: { sku: string; name: string; qty: number; giftQty: number; gross: number; disc: number; before: number; cost: number; rebate: number }[] }
@@ -57,8 +58,8 @@ function Costs({ data }: { data: MhData }) {
         {pick && <ChonChungTu<StoredDoc> title="Chọn phiếu chi phí mua hàng" storageKey="mh-chon-chi-phi" rows={costs} rowKey={(d) => d.id} dateOf={(d) => d.docDate}
           searchOf={(d) => [d.docNo, d.note, d.partnerCode, names.partnerName(d.partnerCode)].join(' ')} onPick={(d) => setId(d.id)} onClose={() => setPick(false)}
           columns={[
-            { key: 'docNo', header: 'Số phiếu', type: 'code', width: 120 },
-            { key: 'docDate', header: 'Ngày', width: 90, value: (d) => dmy(d.docDate) },
+            { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120 },
+            { key: 'docDate', header: 'Ngày chứng từ', width: 104, value: (d) => dmy(d.docDate) },
             { key: 'partner', header: 'Đơn vị nhận tiền', width: 220, value: (d) => names.partnerName(d.partnerCode) },
             cotChiNhanh<StoredDoc>(names), cotHopDong<StoredDoc>(),
             { key: 'refs', header: 'Phân bổ vào phiếu nhập', width: 200, value: (d) => data.docs.filter((x) => (d.refIds ?? []).includes(x.id)).map((x) => `${x.docNo} (CN ${x.branchCode})`).join(', ') },
@@ -72,11 +73,19 @@ function Costs({ data }: { data: MhData }) {
       {q.error && <ErrorBox error={errorText(q.error)} />}
       {r?.warnings.map((w, i) => <div key={i} className="mh-check warn">⚠ {w}</div>)}
       {q.isLoading ? <Loading /> : r && (
-        <table className="mh-mini"><thead><tr><th>Mã hàng</th><th className="num">SL</th><th className="num">Giá trị hàng</th><th className="num">Tỷ lệ</th><th className="num">Chi phí phân bổ</th><th className="num">Giá vốn / ĐVT trước</th><th className="num">Giá vốn / ĐVT sau</th></tr></thead><tbody>
-          {r.rows.map((l) => <tr key={l.sku}><td>{l.sku} <span className="muted">{l.name}</span></td><td className="num">{l.qty}</td><td className="num">{vnd(l.value)}</td><td className="num">{l.ratio}%</td><td className="num"><b>{vnd(l.amount)}</b></td><td className="num">{vnd(l.unitBefore)}</td><td className="num"><b>{vnd(l.unitAfter)}</b></td></tr>)}
-          {r.rows.length > 0 && <tr><td><b>Cộng</b></td><td className="num">{r.rows.reduce((s, l) => s + l.qty, 0)}</td><td className="num">{vnd(r.rows.reduce((s, l) => s + l.value, 0))}</td><td className="num">100%</td>
-            <td className={`num ${r.rows.reduce((s, l) => s + l.amount, 0) === r.cost.amount ? 'mh-ok' : 'mh-bad'}`}><b>{vnd(r.rows.reduce((s, l) => s + l.amount, 0))}</b> / {vnd(r.cost.amount)}</td><td /><td /></tr>}
-        </tbody></table>
+        <>
+        {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); dòng Cộng tính trên mọi dòng của phiếu như cũ (đối chiếu với tiền phiếu chi phí), không theo dòng đang lọc (đóng góp) */}
+        <BangNho rows={r.rows} rowKey={(l) => l.sku} footerLabel={r.rows.length ? 'Cộng' : false} columns={[
+          { key: 'sku', header: 'Mã hàng', value: (l) => `${l.sku} ${l.name}`, render: (l) => <>{l.sku} <span className="muted">{l.name}</span></> },
+          { key: 'qty', header: 'SL', className: 'num', render: (l) => l.qty, footer: () => r.rows.reduce((s, l) => s + l.qty, 0) },
+          { key: 'value', header: 'Giá trị hàng', className: 'num', render: (l) => vnd(l.value), footer: () => vnd(r.rows.reduce((s, l) => s + l.value, 0)) },
+          { key: 'ratio', header: 'Tỷ lệ', className: 'num', render: (l) => `${l.ratio}%`, footer: '100%' },
+          { key: 'amount', header: 'Chi phí phân bổ', className: 'num', render: (l) => <b>{vnd(l.amount)}</b>,
+            footer: () => <span className={r.rows.reduce((s, l) => s + l.amount, 0) === r.cost.amount ? 'mh-ok' : 'mh-bad'}><b>{vnd(r.rows.reduce((s, l) => s + l.amount, 0))}</b> / {vnd(r.cost.amount)}</span> },
+          { key: 'unitBefore', header: 'Giá vốn / ĐVT trước', className: 'num', render: (l) => vnd(l.unitBefore) },
+          { key: 'unitAfter', header: 'Giá vốn / ĐVT sau', className: 'num', render: (l) => <b>{vnd(l.unitAfter)}</b> },
+        ]} />
+        </>
       )}
       <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Khi duyệt phiếu chi phí: Nợ 1561 theo từng mã (kho ghi điều chỉnh giá trị, SL 0) · Nợ 1331 nếu có hoá đơn / Có 331 đơn vị dịch vụ. Giá vốn bình quân tự nhận phần tăng.</div>
     </>
@@ -88,9 +97,20 @@ function Rebates({ data }: { data: MhData }) {
   const docs = data.docs.filter((d) => d.kind === 'rebate' && d.status !== 'cancelled');
   if (!docs.length) return <div className="muted">Chưa có phiếu thưởng — tính ở màn "Tính thưởng cuối kỳ" (MH06), bấm "Tạo phiếu thưởng".</div>;
   return (
-    <table className="mh-mini"><thead><tr><th>Phiếu</th><th>Ngày</th><th>NCC</th><th>Chi nhánh</th><th>Hợp đồng</th><th>Chính sách · kỳ</th><th className="num">Tiền thưởng</th><th>Phân bổ theo mã</th><th>Trạng thái</th></tr></thead><tbody>
-      {docs.map((d) => <tr key={d.id}><td className="mono">{d.docNo}</td><td>{dmy(d.docDate)}</td><td>{names.partnerName(d.partnerCode)}</td><td>{d.branchCode}</td><td>{d.contractCode ? <span className="mono">{d.contractCode}</span> : <span className="muted">không theo HĐ</span>}</td><td>{d.rebate?.policyCode} · {d.rebate?.period}</td><td className="num"><b>{vnd(d.amount)}</b></td><td style={{ fontSize: 12 }}>{(d.allocation ?? []).map((a) => `${a.sku}: ${vnd(a.amount)}`).join(' · ')}</td><td>{STATUS_LABEL[d.status]}</td></tr>)}
-    </tbody></table>
+    <>
+    {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+    <BangNho rows={docs} rowKey={(d) => d.id} columns={[
+      { key: 'docNo', header: 'Phiếu', className: 'mono' },
+      { key: 'docDate', header: 'Ngày', render: (d) => dmy(d.docDate) },
+      { key: 'partnerCode', header: 'NCC', value: (d) => names.partnerName(d.partnerCode) },
+      { key: 'branchCode', header: 'Chi nhánh' },
+      { key: 'contractCode', header: 'Hợp đồng', render: (d) => (d.contractCode ? <span className="mono">{d.contractCode}</span> : <span className="muted">không theo HĐ</span>) },
+      { key: 'rebate', header: 'Chính sách · kỳ', value: (d) => `${d.rebate?.policyCode ?? ''} · ${d.rebate?.period ?? ''}`, render: (d) => <>{d.rebate?.policyCode} · {d.rebate?.period}</> },
+      { key: 'amount', header: 'Tiền thưởng', className: 'num', value: (d) => d.amount, render: (d) => <b>{vnd(d.amount)}</b> },
+      { key: 'allocation', header: 'Phân bổ theo mã', value: (d) => (d.allocation ?? []).map((a) => `${a.sku}: ${vnd(a.amount)}`).join(' · '), render: (d) => <span style={{ fontSize: 12 }}>{(d.allocation ?? []).map((a) => `${a.sku}: ${vnd(a.amount)}`).join(' · ')}</span> },
+      { key: 'status', header: 'Trạng thái', value: (d) => STATUS_LABEL[d.status] },
+    ]} />
+    </>
   );
 }
 
@@ -112,8 +132,8 @@ function RealCost({ data }: { data: MhData }) {
         searchOf={(d) => [d.docNo, d.note, d.invoice?.no, d.partnerCode, names.partnerName(d.partnerCode), d.branchCode, ...d.lines.flatMap((l) => [l.sku, l.name])].join(' ')}
         onPick={(d) => setId(d.id)} onClose={() => setPick(false)}
         columns={[
-          { key: 'docNo', header: 'Số phiếu', type: 'code', width: 120 },
-          { key: 'docDate', header: 'Ngày', width: 90, value: (d) => dmy(d.docDate) },
+          { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120 },
+          { key: 'docDate', header: 'Ngày chứng từ', width: 104, value: (d) => dmy(d.docDate) },
           { key: 'partner', header: 'Nhà cung cấp', width: 220, value: (d) => names.partnerName(d.partnerCode) },
           cotChiNhanh<StoredDoc>(names), cotHopDong<StoredDoc>(),
           { key: 'invoice', header: 'Số HĐ', type: 'code', width: 110, value: (d) => d.invoice?.no ?? '' },
@@ -122,11 +142,20 @@ function RealCost({ data }: { data: MhData }) {
         ]} />}
       {q.error && <ErrorBox error={errorText(q.error)} />}
       {q.isLoading ? <Loading /> : (
-        <table className="mh-mini"><thead><tr><th>Mã hàng</th><th className="num">SL mua</th><th className="num">SL quà chia giá</th><th className="num">Giá gốc / ĐVT</th><th className="num">CK / ĐVT</th><th className="num">Sau CK, chia quà</th><th className="num">+ Chi phí / ĐVT</th><th className="num">− CK sau mua / ĐVT</th><th className="num">Giá thực tế cuối</th></tr></thead><tbody>
-          {rows.map((x) => { const qty = x.qty + x.giftQty; return (
-            <tr key={x.sku}><td>{x.sku} <span className="muted">{x.name}</span></td><td className="num">{x.qty}</td><td className="num">{x.giftQty || ''}</td><td className="num">{vnd(x.qty ? x.gross / x.qty : 0)}</td><td className="num">{x.disc ? `− ${vnd(x.disc / x.qty)}` : ''}</td><td className="num">{vnd(x.before / qty)}</td><td className="num">{x.cost ? `+ ${vnd(x.cost / qty)}` : ''}</td><td className="num">{x.rebate ? `− ${vnd(x.rebate / qty)}` : ''}</td><td className="num"><b>{vnd((x.before + x.cost - x.rebate) / qty)}</b></td></tr>); })}
-          <tr><td><b>Cộng giá trị</b></td><td /><td /><td /><td /><td className="num">{vnd(rows.reduce((s, x) => s + x.before, 0))}</td><td className="num">{vnd(rows.reduce((s, x) => s + x.cost, 0))}</td><td className="num">{vnd(rows.reduce((s, x) => s + x.rebate, 0))}</td><td className="num"><b>{vnd(rows.reduce((s, x) => s + x.before + x.cost - x.rebate, 0))}</b></td></tr>
-        </tbody></table>
+        <>
+        {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); dòng Cộng giá trị tính trên mọi dòng như cũ (khớp chứng từ) (đóng góp) */}
+        <BangNho rows={rows} rowKey={(x) => x.sku} footerLabel="Cộng giá trị" columns={[
+          { key: 'sku', header: 'Mã hàng', value: (x) => `${x.sku} ${x.name}`, render: (x) => <>{x.sku} <span className="muted">{x.name}</span></> },
+          { key: 'qty', header: 'SL mua', className: 'num', render: (x) => x.qty },
+          { key: 'giftQty', header: 'SL quà chia giá', className: 'num', render: (x) => x.giftQty || '' },
+          { key: 'gross', header: 'Giá gốc / ĐVT', className: 'num', render: (x) => vnd(x.qty ? x.gross / x.qty : 0) },
+          { key: 'disc', header: 'CK / ĐVT', className: 'num', render: (x) => (x.disc ? `− ${vnd(x.disc / x.qty)}` : '') },
+          { key: 'before', header: 'Sau CK, chia quà', className: 'num', render: (x) => vnd(x.before / (x.qty + x.giftQty)), footer: () => vnd(rows.reduce((s, x) => s + x.before, 0)) },
+          { key: 'cost', header: '+ Chi phí / ĐVT', className: 'num', render: (x) => (x.cost ? `+ ${vnd(x.cost / (x.qty + x.giftQty))}` : ''), footer: () => vnd(rows.reduce((s, x) => s + x.cost, 0)) },
+          { key: 'rebate', header: '− CK sau mua / ĐVT', className: 'num', render: (x) => (x.rebate ? `− ${vnd(x.rebate / (x.qty + x.giftQty))}` : ''), footer: () => vnd(rows.reduce((s, x) => s + x.rebate, 0)) },
+          { key: 'cuoi', header: 'Giá thực tế cuối', className: 'num', value: (x) => (x.before + x.cost - x.rebate) / (x.qty + x.giftQty), render: (x) => <b>{vnd((x.before + x.cost - x.rebate) / (x.qty + x.giftQty))}</b>, footer: () => <b>{vnd(rows.reduce((s, x) => s + x.before + x.cost - x.rebate, 0))}</b> },
+        ]} />
+        </>
       )}
       <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Tổng giá trị khớp chứng từ (tiền hàng sau CK + chi phí đã phân bổ). Chi phí và chiết khấu / giảm giá sau mua gắn phiếu này đã tính vào; thưởng cuối kỳ phân bổ theo kỳ (tab Thưởng, báo cáo Tổng hợp mua hàng). Trước thuế, đơn vị đồng.</div>
     </>

@@ -35,6 +35,9 @@ beforeAll(async () => {
   await pol({ code: 'TB-HM600', kind: 'credit_limit', name: 'Hạn mức Thắng Bảo', scope: { partnerCode: 'NCC-TB' }, rule: { limit: 600000000, warnPct: 90 } });
   // Mặt hàng trong danh mục + giá mua cố định chung (bảng mặt hàng & giá mua của NCC).
   const tid = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
+  // [2026-12-09] phiếu nhập bắt buộc phân kho thật: khai kho cho chi nhánh CN01 (trước đây để trống = "kho mặc định")
+  const cn01 = await db.selectFrom('branches').select('id').where('tenant_id', '=', tid).where('code', '=', 'CN01').executeTakeFirstOrThrow();
+  await db.insertInto('warehouses').values({ tenant_id: tid, code: 'KHO-CN01', branch_id: cn01.id, name: 'Kho CN01', is_default: true }).execute();
   for (const p of [G, V]) await db.insertInto('products').values({ tenant_id: tid, sku: p.sku, name: p.name, unit: p.unit, tax_in_code: 'V08' }).onConflict((oc) => oc.columns(['tenant_id', 'sku']).doNothing()).execute();
   const gp = await call(ctx, 'POST', '/api/v1/purchase/supplier-products', { rows: [{ partnerCode: null, sku: 'AN-GOLD', unit: 'Lon', price: 528000, priceIncludesVat: true, warnPct: 2 }] });
   expect(gp.status, JSON.stringify(gp.body)).toBe(200);
@@ -77,7 +80,7 @@ describe('Mua hàng — chứng từ và ghi sổ', () => {
     expect(neg.body.data.checks.find((c: { code: string }) => c.code === 'discount_over')).toMatchObject({ level: 'error', blocking: true });
   });
 
-  it('TH12–13: trong hạn mức duyệt được; vượt 58 triệu bị chặn → duyệt ngoại lệ có lý do, ghi nhật ký', async () => {
+  it('TH12–13: trong hạn mức duyệt được; vượt 58 triệu báo trên phiếu, vẫn ghi sổ được', async () => {
     const tb = { kind: 'receipt', outsideOrder: { reason: 'Phép thử: nhập ngoài đơn' }, docDate: '2026-10-09', branchCode: 'CN01', partnerCode: 'NCC-TB', priceIncludesVat: false, lines: [line(G, 200, 500000)] };
     const ok1 = await save(tb);
     const a1 = (await call(ctx, 'GET', `/api/v1/purchase/documents/${ok1.id}`)).body.data.analysis;
@@ -86,15 +89,12 @@ describe('Mua hàng — chứng từ và ghi sổ', () => {
     const pay = await save({ kind: 'payment', docDate: '2026-10-09', branchCode: 'CN01', partnerCode: 'NCC-TB', amount: 38000000, method: 'bank', lines: [] });
     await approve(pay.id);
     const order = await save({ ...tb, kind: 'order', docDate: '2026-10-10' });
-    const blocked = await call(ctx, 'POST', `/api/v1/purchase/documents/${order.id}/approve`);
-    expect(blocked.status).toBe(409);
-    expect(blocked.body.error.message).toMatch(/vượt hạn mức 58\.000\.000/);
-    expect((await call(ctx, 'POST', `/api/v1/purchase/documents/${order.id}/override`, { reason: 'x' })).status).toBe(400);
-    const ov = await call(ctx, 'POST', `/api/v1/purchase/documents/${order.id}/override`, { reason: 'NCC cam kết giãn nợ' });
+    // [2026-12-12 Nguyễn Văn Thủy] luồng mới: không duyệt ngoại lệ — vượt hạn mức vẫn báo trên phiếu, kế toán quyết Ghi sổ (đóng góp)
+    const an = (await call(ctx, 'GET', `/api/v1/purchase/documents/${order.id}`)).body.data.analysis;
+    expect(JSON.stringify(an.checks)).toMatch(/vượt hạn mức 58.000.000/);
+    const ov = await call(ctx, 'POST', `/api/v1/purchase/documents/${order.id}/approve`);
     expect(ov.status, JSON.stringify(ov.body)).toBe(200);
-    expect(ov.body.data).toMatchObject({ status: 'approved', override: { reason: 'NCC cam kết giãn nợ' } });
-    const logs = (await call(ctx, 'GET', '/api/v1/purchase/logs?event=override_approved')).body.data;
-    expect(logs[0]).toMatchObject({ docNo: order.docNo, data: { reason: 'NCC cam kết giãn nợ' } });
+    expect(ov.body.data).toMatchObject({ status: 'approved' });
   });
 
   it('TH5: ứng trước theo đơn đặt → nhập hàng theo đơn tự đối trừ, không còn nợ', async () => {
@@ -239,5 +239,16 @@ describe('Mua hàng — kho của chi nhánh con trên phiếu nhập', () => {
     const r = await call(ctx, 'POST', '/api/v1/purchase/documents', receipt({ docDate: '2026-10-20', warehouseCode: 'KHO-NGOAI' }));
     expect(r.status).toBe(400);
     expect(JSON.stringify(r.body)).toContain('không thuộc chi nhánh CN01');
+    // [09/12] Đơn đặt KHÔNG bắt phân kho: lập không chọn kho vẫn lưu được; chọn kho của chi nhánh cháu thì giữ đúng kho đó.
+    const o1 = await save(receipt({ kind: 'order', docDate: '2026-10-21', outsideOrder: undefined }));
+    expect(o1.status).toBe('draft');
+    const o2 = await save(receipt({ kind: 'order', docDate: '2026-10-21', outsideOrder: undefined, deliveryWarehouse: 'KHO-SHOPCHAU' }));
+    expect((o2 as { deliveryWarehouse?: string }).deliveryWarehouse).toBe('KHO-SHOPCHAU');
+    // Kho cũng là một đơn vị trên cây (cùng mã, chủ kho ở chi nhánh cha) nằm trong nhánh chi nhánh nhận → giữ kho đã chọn (lỗi 08/12 KHOTH-VNA).
+    const donViKho = await db.insertInto('branches').values({ tenant_id: tid, code: 'KHO-TH-CN01', name: 'Kho tổng (đơn vị)', accounting_unit_id: cha.accounting_unit_id, unit_parent_id: shop.id } as never).returning('id').executeTakeFirstOrThrow();
+    expect(donViKho.id).toBeTruthy();
+    await db.insertInto('warehouses').values({ tenant_id: tid, code: 'KHO-TH-CN01', branch_id: cha.id, name: 'Kho tổng CN01' }).execute();
+    const o3 = await save(receipt({ kind: 'order', docDate: '2026-10-21', outsideOrder: undefined, receiveBranches: ['SHOPCON'], deliveryWarehouse: 'KHO-TH-CN01' }));
+    expect((o3 as { deliveryWarehouse?: string }).deliveryWarehouse).toBe('KHO-TH-CN01');
   });
 });

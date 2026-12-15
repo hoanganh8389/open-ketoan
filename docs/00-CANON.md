@@ -262,7 +262,7 @@ Tất cả site dùng chung mã mới
 ## 0b. Vị trí trong ba vai nền — open-ketoan = open-core + module kế toán
 <!-- [2026-11-28 04:44 PM Johnny Chu - Chu Hoàng Anh] FLOW — NC-003 / NC-004: vị trí của open-ketoan trong ba vai nền (chủ chốt 2026-11-27 / 28) -->
 
-Canon hệ ([open-hub §2.2, §3.4b](https://github.com/hoanganh8389/open-hub/blob/main/docs/canon/BIZCITY-OPEN-CANON-v1.md)) chia nền làm ba vai, một chiều phụ thuộc:
+Canon hệ ([bizcity-platform §2.2, §3.4b](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/canon/BIZCITY-OPEN-CANON-v1.md)) chia nền làm ba vai, một chiều phụ thuộc:
 
 | Vai | Repo | Giữ |
 |---|---|---|

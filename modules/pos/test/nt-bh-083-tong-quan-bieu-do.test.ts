@@ -1,6 +1,6 @@
 // [2026-12-03 06:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-083: số liệu thẻ biểu đồ BH16 — top 10 xếp giảm, tỷ trọng %, giờ đủ dải, kỳ trống (đóng góp)
 import { describe, expect, it } from 'vitest';
-import { duGio, thanhNgang } from '../web/screens/tong-quan/bieu-do.js';
+import { duGio, kyNhanh, thanhNgang } from '../web/screens/tong-quan/bieu-do.js';
 
 type CN = { code: string; net: number };
 const pick = { key: (x: CN) => x.code, label: (x: CN) => x.code, value: (x: CN) => x.net };
@@ -31,5 +31,18 @@ describe('NT-BH-083 — BH16 thẻ biểu đồ (C2)', () => {
     expect(g[1]).toEqual({ hour: 10, orders: 0, total: 0 });
     expect(duGio([])).toEqual([]);
     expect(duGio([{ hour: 8, orders: 0, total: 0 }])).toEqual([]);
+  });
+});
+
+// [2026-12-14 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: nút kỳ nhanh thẻ Bán lẻ tại quầy (BH29) (đóng góp)
+describe('NT-BH-123 — kỳ nhanh thẻ Bán lẻ tại quầy', () => {
+  it('hôm nay / 7 / 28 ngày tính cả hôm nay; tháng này; quý này (qua đầu năm, qua tháng)', () => {
+    expect(kyNhanh('hom-nay', '2026-12-14')).toEqual({ from: '2026-12-14', to: '2026-12-14' });
+    expect(kyNhanh('7-ngay', '2026-03-02')).toEqual({ from: '2026-02-24', to: '2026-03-02' });
+    expect(kyNhanh('28-ngay', '2026-01-10')).toEqual({ from: '2025-12-14', to: '2026-01-10' });
+    expect(kyNhanh('thang', '2026-12-14')).toEqual({ from: '2026-12-01', to: '2026-12-14' });
+    expect(kyNhanh('quy', '2026-12-14')).toEqual({ from: '2026-10-01', to: '2026-12-14' });
+    expect(kyNhanh('quy', '2026-02-28')).toEqual({ from: '2026-01-01', to: '2026-02-28' });
+    expect(kyNhanh('nam', '2026-12-14')).toEqual({ from: '2026-01-01', to: '2026-12-14' });
   });
 });

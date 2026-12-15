@@ -8,7 +8,8 @@
 import type { Insertable } from 'kysely';
 import type { Db } from '@bizcity/platform/db/client';
 import type { Account, AccountsTable } from '@ketoan/legacy/db-types';
-import { chuanQuyTacChiTiet } from '@ketoan/contracts';
+import { CHIEU_CHI_TIET, chuanQuyTacChiTiet } from '@ketoan/contracts';
+import { getSetting } from '@bizcity/platform/core/settings';
 import type { AccountDto, AccountListQuery } from './account.schemas.js';
 
 export function toAccountDto(a: Account): AccountDto {
@@ -90,3 +91,45 @@ export const accountRepository = {
       .then((r) => Boolean(r));
   },
 };
+
+// [2026-12-14 03:00 PM Nguyễn Văn Thủy] TDCT — công tắc "Theo dõi chi tiết theo tài khoản" (khoá bizcity.ketoan.track_detail, HT13 / ACC1)
+/**
+ * Tắt (off) = cả hệ thống thôi bắt chọn khoản mục / bộ phận / hợp đồng / nhân viên / vụ việc / dự án / nguồn vốn / mục thu chi
+ * khi hạch toán: danh sách tài khoản trả các cờ này = false (mọi màn nhập tự ẩn cột, không chặn), máy chủ ghi sổ không kiểm,
+ * sửa tài khoản không ghi đè cờ đã khai. Cờ trong CSDL giữ nguyên — bật lại là dùng tiếp như cũ.
+ * Đối tượng (công nợ) không thuộc công tắc: sổ công nợ cần đối tượng, mọi luồng tự động đã điền sẵn.
+ */
+
+export const KHOA_THEO_DOI_CHI_TIET = 'bizcity.ketoan.track_detail';
+
+/** Đơn vị đang bật theo dõi chi tiết theo tài khoản (mặc định bật). */
+export async function theoDoiChiTietBat(trx: Db, tenantId: string): Promise<boolean> {
+  return (await getSetting(trx, tenantId, KHOA_THEO_DOI_CHI_TIET)).value !== 'off';
+}
+
+const COT = CHIEU_CHI_TIET.map((c) => c.col);
+const CO = CHIEU_CHI_TIET.map((c) => c.flag);
+
+/** Bản tài khoản (dòng CSDL) đã tắt các chiều chi tiết. */
+export function tatChiTietDong<T extends object>(a: T): T {
+  const r = { ...a } as Record<string, unknown>;
+  for (const c of COT) if (c in r) r[c] = false;
+  if ('detail_rule' in r) r.detail_rule = {};
+  return r as T;
+}
+
+/** Bản tài khoản (DTO camelCase) đã tắt các chiều chi tiết. */
+export function tatChiTietDto<T extends object>(a: T): T {
+  const r = { ...a } as Record<string, unknown>;
+  for (const c of CO) if (c in r) r[c] = false;
+  if ('detailRule' in r) r.detailRule = {};
+  return r as T;
+}
+
+/** Bỏ các trường chiều chi tiết khỏi bản sửa / thêm (công tắc tắt thì không ghi đè cờ đã khai). */
+export function boTruongChiTiet<T extends object>(input: T): T {
+  const r = { ...input } as Record<string, unknown>;
+  for (const c of CO) delete r[c];
+  delete r.detailRule;
+  return r as T;
+}

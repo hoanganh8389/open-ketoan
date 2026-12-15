@@ -24,17 +24,20 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { db } from '../../db/client.js';
+import { db, type Db } from '../../db/client.js';
+import { sql } from 'kysely';
 import { authOf, requirePermission } from '../../core/auth.js';
 import { ok, queryBool } from '../../core/http.js';
+import { Errors } from '../../core/errors.js';
 import { mountActions, defineAction, type AnyActionDef, sameTx } from '../../core/actions.js';
 import { masterdataActions } from './masterdata.actions.js';
 import { checkToolPassword } from '@bizcity/platform/core/security/tool-password';
 import {
   deletePriceList, deleteProduct, feedMeta, feedPrices, feedProducts, getProduct, importCatalog, listPriceLists, listPriceRows, sameNameProduct, saveProduct, savePriceList, savePriceRows, setPriceListBranches,
 } from './catalog.service.js';
-import { inferSkuCodes, nextSku, SKU_RULE } from './sku-rule.js';
+import { inferSkuCodes, nextPrefixSku, nextSku, SKU_RULE, tienToNhom } from './sku-rule.js';
 import { importProducts } from './catalog-import.js';
+import { listMarkups, previewMarkupPrices, saveMarkups, giaVonApGia, markupInsight, capNhatGiaTuDong } from './gia-ty-le-lai.js'; // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN (đóng góp)
 import { itemHints } from '../products/item.hints.js';
 import { recordWarnAck } from '@ketoan/legacy/catalog-warn';
 import { ghiKiem } from '@bizcity/platform/core/nhat-ky-kiem';
@@ -72,8 +75,10 @@ const productSchema = z.object({
   isKct: z.boolean().optional(), trackIdentifier: z.boolean().optional(),
   parentSku: z.string().trim().max(64).nullable().optional(),
   sendToTax: z.boolean().optional(), // nhận để không vỡ client cũ, bỏ qua: suy theo mã (0111)
+  declareTax: z.boolean().optional(), // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: ô Khai thuế (0246); không gửi = giữ nguyên, mới = Khai thuế (đóng góp)
   variantCode: z.string().trim().min(1).max(32).optional(), // nhận để không vỡ client cũ, bỏ qua: suy theo mã (0111)
   // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng; null = bỏ khai (đóng góp)
+  saleMarkupPct: z.number().min(0, 'Tỷ lệ lãi không âm').max(1000, 'Tỷ lệ lãi tối đa 1.000%').nullish(), // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (0242) (đóng góp)
   shelfLife: z.object({ value: z.coerce.number().int().min(1).max(36500), unit: z.enum(['day', 'month', 'year']), basis: z.enum(['mfg', 'receipt']).default('mfg') }).nullish(),
   units: z.array(unitSchema).max(50).optional(),
   prices: z.array(priceSchema).max(2000).optional(),
@@ -96,7 +101,13 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
   r.get('/api/v1/catalog/next-sku', {
     preHandler: requirePermission('catalog:read'),
     schema: { tags, summary: 'Mã hàng kế tiếp theo nhóm hàng', querystring: z.object({ groupCode: code.min(1) }) },
-    handler: async (req) => ok({ ...(await db.transaction().execute((trx) => nextSku(trx, authOf(req).tenantId, req.query.groupCode))), rule: SKU_RULE }),
+    handler: async (req) => {
+      const tenantId = authOf(req).tenantId;
+      // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — nhóm MÃ LINH ĐỘNG (Dịch vụ, TSCĐ, CCDC…): mã = ghép tiền tố các nhóm linh động + 6 số, không bắt tới cấp 3 (0222) (đóng góp)
+      const tt = await tienToNhom(db, tenantId, req.query.groupCode);
+      if (tt) return ok({ ...(await nextPrefixSku(db, tenantId, tt)), rule: SKU_RULE, flexible: true });
+      return ok({ ...(await db.transaction().execute((trx) => nextSku(trx, tenantId, req.query.groupCode))), rule: SKU_RULE });
+    },
   });
 
   // [2026-11-10 03:00 PM Nguyễn Văn Thủy] PHASE-026 — tên mặt hàng không trùng: form báo ngay khi gõ (đóng góp)
@@ -116,6 +127,34 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
     preHandler: requirePermission('catalog:read'),
     schema: { tags, summary: 'Lưới giá của bảng giá: mọi mặt hàng × ĐVT (kể cả ô chưa khai), kèm giá bảng giá công ty', params: z.object({ code: code.min(1) }) },
     handler: async (req) => ok(await listPriceRows(db, authOf(req).tenantId, req.params.code)),
+  });
+
+  // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN — #20b tỷ lệ lãi theo nhóm hàng + xem trước giá đề xuất của một bảng giá (chỉ đọc) (đóng góp)
+  r.get('/api/v1/catalog/sale-markups', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags, summary: 'Tỷ lệ lãi (%) trên cây nhóm hàng: ngành / nhãn / nhóm' },
+    handler: async (req) => ok(await listMarkups(db, authOf(req).tenantId)),
+  });
+  // [2026-12-11 08:30 PM Nguyễn Văn Thủy] GIABAN — giá vốn bình quân hiện tại của một mã (form khai mặt hàng, bước Bán hàng & giá gợi ý theo tỷ lệ lãi) (đóng góp)
+  // [2026-12-11 10:00 PM Nguyễn Văn Thủy] GIABAN — lãi thực tế các mã của một ngành / nhãn / nhóm (biểu đồ khi khai tỷ lệ lãi) (đóng góp)
+  r.get('/api/v1/catalog/sale-markups/insight', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags, summary: 'Lãi thực tế (giá công ty chưa thuế ÷ giá vốn − 1) của các mã trong một ngành / nhãn / nhóm', querystring: z.object({ kind: z.enum(['industry', 'brand', 'group']), code: code.min(1) }) },
+    handler: async (req) => ok(await markupInsight(db, authOf(req).tenantId, req.query.kind, req.query.code)),
+  });
+  r.get('/api/v1/catalog/sale-markups/cost', {
+    preHandler: requirePermission('catalog:read'),
+    // [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027: giá làm gốc = giá mua NCC cao nhất (mọi NCC, mọi chi nhánh), chưa có thì giá vốn bình quân; trả kèm nguồn (đóng góp)
+    schema: { tags, summary: 'Giá làm gốc cho giá bán cố định của một mã (ĐVT gốc, chưa thuế): giá mua NCC cao nhất, chưa có thì giá vốn bình quân; kèm nguồn; null = chưa có', querystring: z.object({ sku: code.min(1) }) },
+    handler: async (req) => {
+      const v = (await giaVonApGia(db, authOf(req).tenantId, [req.query.sku])).get(req.query.sku);
+      return ok(v ? { cost: v.cost, period: v.ky, from: v.from, source: v.source } : null);
+    },
+  });
+  r.get('/api/v1/catalog/price-lists/:code/markup-preview', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags, summary: 'Giá đề xuất theo tỷ lệ lãi cho bảng giá: giá vốn bình quân × quy đổi × (1 + % lãi) × (1 + thuế), làm tròn lên 1.000 đ', params: z.object({ code: code.min(1) }) },
+    handler: async (req) => ok(await previewMarkupPrices(db, authOf(req).tenantId, req.params.code)),
   });
 
   r.get('/api/v1/catalog/feed/meta', {
@@ -219,14 +258,36 @@ export const catalogWriteActions: AnyActionDef[] = [
 
 
 export const catalogMoreWriteActions: AnyActionDef[] = [
+  // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN — ghi tỷ lệ lãi theo nhóm hàng (pct null = bỏ khai) (đóng góp)
   defineAction({
-    id: 'core.catalog-product.save', title: 'Lưu trọn một mặt hàng (units = thay cả bộ đơn vị tính; prices = ghi các ô giá gửi lên, price null = xoá ô)', tags,
+    id: 'core.catalog.sale-markups', title: 'Ghi tỷ lệ lãi theo nhóm hàng (giá bán theo công thức)', tags,
+    permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: z.object({ rows: z.array(z.object({ kind: z.enum(['industry', 'brand', 'group']), code: code.min(1), pct: z.number().min(0, 'Tỷ lệ lãi không âm').max(1000, 'Tỷ lệ lãi tối đa 1.000%').nullable() })).min(1).max(5000) }), output: anyOut,
+    expose: { http: { method: 'PUT', path: '/api/v1/catalog/sale-markups' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'catalog' },
+    handler: async (ctx, input) => sameTx(ctx.data.tx, (trx) => saveMarkups(trx, ctx.legacyAuth.tenantId, ctx.legacyAuth.actor, input.rows)),
+  }),
+  // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — ghi lại cả bảng giá tự động (sau khi tính giá vốn kỳ mới) (đóng góp)
+  defineAction({
+    id: 'core.price-list.auto-refresh', title: 'Cập nhật bảng giá tự động theo tỷ lệ lãi × giá vốn', tags,
+    permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    // [2026-12-14 11:55 AM Võ Hoàng] NGHIEM-THU — NT-DM-024: skus có thì chỉ ghi lại các mã đó (form mặt hàng mới gọi sau khi lưu giá mua NCC) (đóng góp)
+    input: z.object({ skus: z.array(code.min(1)).min(1).max(500).optional() }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/catalog/price-lists/auto-refresh' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'price_list' },
+    handler: async (ctx, input) => sameTx(ctx.data.tx, (trx) => capNhatGiaTuDong(trx, ctx.legacyAuth.tenantId, ctx.legacyAuth.actor, input.skus)),
+  }),
+  defineAction({
+    id: 'core.catalog-product.save', title: 'Lưu trọn một mặt hàng (units = thay cả bộ đơn vị tính; giá bán khai ở DM14, không ghi qua lệnh này)', tags,
     permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
     input: (productSchema).merge(z.object({ new: queryBool })).merge(z.object({ sku })), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/catalog/products/:sku', query: z.object({ new: queryBool }) }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'catalog_product', objectId: (i) => String(i.sku) },
     handler: async (ctx, input) => {
       const { sku: _sku, new: _new, warnAck, ...reqBody } = input;
+      // [2026-12-14 06:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 (luồng khai giá DM14 14/12): giá bán khai một đầu mối ở DM14 — đóng đường ghi giá từ lệnh lưu
+      // mặt hàng (form DM10 chỉ xem giá + nút Mở Bảng giá bán). Nạp dữ liệu ban đầu dùng core.catalog.import; giá tự động do capNhatGiaTuDong ghi (đóng góp)
+      if (reqBody.prices?.length) throw Errors.validation('Giá bán khai ở DM14 Bảng giá bán (Sửa giá / Nhập Excel đơn giá) — lưu mặt hàng không ghi giá');
       const trx = ctx.data.tx;
       const auth = ctx.legacyAuth;
       // [2026-11-03 12:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — S024-28: saveProduct áp cổng danh mục (nháp / kích hoạt); trả khung Vì sao + ghi nhận cảnh báo mềm.
@@ -234,8 +295,11 @@ export const catalogMoreWriteActions: AnyActionDef[] = [
       // [2026-11-19 Nguyễn Văn Thủy] mỗi lần lưu ghi nhật ký kiểm (JSONL): đạt / chặn, mã quy tắc chưa đạt, mã tra cứu (đóng góp)
       const pick = (f: CatalogFinding) => ({ code: f.code, level: f.level, title: f.title, ...(f.field ? { field: f.field } : {}) });
       // Lượt bị từ chối: bộ xử lý lỗi chung ghi (mọi danh mục); ở đây ghi lượt đạt / lưu nháp.
-      const product = (await saveProduct(trx, auth.tenantId, auth.actor, input.sku, reqBody, { isNew: input.new, checkName: true, by: auth.actorName }))!;
-      const findings = await itemHints(trx, auth.tenantId, { sku: input.sku, unit: product.unit, postingGroupCode: product.postingGroupCode, taxOutCode: product.taxOutCode ?? null, barcode: product.barcode ?? '' });
+      await saveProduct(trx, auth.tenantId, auth.actor, input.sku, reqBody, { isNew: input.new, checkName: true, by: auth.actorName });
+      // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — lưu mặt hàng thì ghi lại giá của mã ở bảng giá tự động (0242) rồi đọc lại (đóng góp)
+      await capNhatGiaTuDong(trx, auth.tenantId, auth.actor, [input.sku]);
+      const product = (await getProduct(trx, auth.tenantId, input.sku))!;
+      const findings = await itemHints(trx, auth.tenantId, { sku: input.sku, unit: product.unit, taxOutCode: product.taxOutCode ?? null, barcode: product.barcode ?? '' });
       await ghiKiem(auth.tenantId, { entity: 'catalog/products', key: input.sku, action: input.new ? 'create' : 'update', ok: true, draft: Boolean(product.isDraft), failed: findings.map(pick), user: auth.actorName ?? auth.actor, requestId: ctx.requestId });
       await recordWarnAck(trx, auth, 'product', input.sku, findings, warnAck);
       Object.assign(ctx.meta, { gate: 'A', findings, ...(product.isDraft ? { held: { kind: 'draft', id: input.sku } } : {}) });
@@ -245,14 +309,15 @@ export const catalogMoreWriteActions: AnyActionDef[] = [
   defineAction({
     id: 'core.price-list.prices-save', title: 'Ghi nhiều ô giá của bảng giá (price null = bỏ giá ô đó)', tags,
     permission: 'catalog:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
-    input: (z.object({ rows: z.array(z.object({ sku, unit: z.string().trim().min(1).max(64), price: money.nullable() })).max(50000) })).merge(z.object({ code: code.min(1) })), output: anyOut,
+    // [2026-12-14 06:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: expected (giá đã xem lúc kiểm tra) + source (sua-gia | excel) cho lịch sử; header Idempotency-Key → bấm lại / thử lại chỉ ghi một lần (đóng góp)
+    input: (z.object({ rows: z.array(z.object({ sku, unit: z.string().trim().min(1).max(64), price: money.nullable(), expected: money.nullable().optional() })).max(50000), source: z.enum(['sua-gia', 'excel', 'khac']).optional() })).merge(z.object({ code: code.min(1) })), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/catalog/price-lists/:code/prices', bodyLimit: 20 * 1024 * 1024 }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'price_list', objectId: (i) => String(i.code) },
     handler: async (ctx, input) => {
       const { code: _code, ...reqBody } = input;
       const trx = ctx.data.tx;
       const auth = ctx.legacyAuth;
-      return await sameTx(trx, (trx) => savePriceRows(trx, auth.tenantId, auth.actor, input.code, reqBody.rows));
+      return await sameTx(trx, (trx) => savePriceRows(trx, auth.tenantId, auth.actor, input.code, reqBody.rows, reqBody.source));
     },
   }),
   defineAction({
@@ -291,6 +356,7 @@ export const catalogBatchActions: AnyActionDef[] = [
           // [2026-11-20 kiennt] NT-DM-014 — mã hoá từng cấp nhóm hàng + barcode (đóng góp)
           industrySku: cell, brandSku: cell, groupSku: cell, barcode: cell,
           shelfLife: cell, shelfLifeBasis: cell, // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng (đóng góp)
+          declareTax: cell, // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: Khai thuế Có / Không (đóng góp)
         })).min(1).max(5000),
       }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/catalog/products/import' }, mcp: false, ai: 'deny' },

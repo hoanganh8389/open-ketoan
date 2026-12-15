@@ -20,6 +20,7 @@ import { Errors } from '@bizcity/platform/core/errors';
 import { rolePermissions, type AuthContext } from '@bizcity/platform/core/auth';
 import { defineAction, listActions, runAction, type AnyActionDef } from '@bizcity/platform/core/actions';
 import { queryBool } from '@bizcity/platform/core/http';
+import { currentRequest, withRequestContext } from '@bizcity/platform/core/request-context';
 import { STANDARD } from '../../core/version.js';
 import { tenantEmptiness } from './setup-status.js';
 
@@ -281,8 +282,20 @@ const actionDef = (id: string) => {
   return d;
 };
 
-/** Chạy các khối của một lần chạy (sau khi trả runId). Mỗi bản ghi một action con, giao dịch riêng. Không ném lỗi ra ngoài. */
+/**
+ * Chạy các khối của một lần chạy (sau khi trả runId). Mỗi bản ghi một action con, giao dịch riêng. Không ném lỗi ra ngoài.
+ * Chạy trong ngữ cảnh yêu cầu của ĐƠN VỊ ĐƯỢC NẠP: route gọi bằng setImmediate nên việc nền thừa hưởng ngữ cảnh của người bấm; với
+ * Công ty Mẫu theo yêu cầu, người bấm ở đơn vị khác ⇒ pool đặt bizcity.tenant_id sai đơn vị ⇒ sổ chứng từ chung (0167) chặn ghi.
+ */
+// [2026-12-07 09:18 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.3.0 — B-13: gói Công ty Mẫu ghi dưới phiên đơn vị người bấm ("không ghi chứng từ của đơn vị 3 từ phiên của đơn vị 1"); giữ site, bỏ chi nhánh làm việc của người bấm
 export async function executeRun(auth: AuthContext, run: RunRow): Promise<RunRow> {
+  const cur = currentRequest();
+  if (cur?.tenantId === auth.tenantId) return executeRunInTenant(auth, run);
+  const requestId = `setup-run:${run.id}:${auth.tenantId}`;
+  return withRequestContext({ requestId, correlationId: cur?.correlationId ?? requestId, siteId: cur?.siteId, tenantId: auth.tenantId }, () => executeRunInTenant(auth, run));
+}
+
+async function executeRunInTenant(auth: AuthContext, run: RunRow): Promise<RunRow> {
   const tenantId = auth.tenantId;
   const save = (steps: StepState[], fin?: { status: 'done' | 'failed'; error?: string }) =>
     sql`UPDATE sample_runs SET steps = ${JSON.stringify(steps)}::jsonb, heartbeat_at = now()

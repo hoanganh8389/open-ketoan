@@ -3,7 +3,7 @@
  * NGUỒN SỰ THẬT của `bizcity event check` / `bizcity explain` (và ba skill kế toán).
  * Lệnh CLI không viết lại luật: nó nạp đúng hàm / danh mục mà cửa nạp và API dùng.
  *
- *   contracts   packages/contracts/dist/index.js     ingestDocumentSchema, FINDINGS_LIBRARY, ERROR_CATALOG, INTAKE_REMEDIES…
+ *   contracts   packages/accounting-contracts/dist/index.js     ingestDocumentSchema, FINDINGS_LIBRARY, ERROR_CATALOG, INTAKE_REMEDIES…
  *   totals      packages/kernel/dist/…/document.service.js   totalsProblems — cùng hàm cửa nạp dùng cho IN-SUM-*
  *   faults      danh mục F22 (bizcity_fault_catalog@1): bản dựng, hoặc đọc khối JSON trong tệp nguồn (tệp sinh, chỉ dữ liệu)
  *   diag        packages/vn-rulepacks/diag-codes.json   DG-* → mã tự chẩn đoán
@@ -19,7 +19,7 @@ export const ROOT = process.env.BIZCITY_ROOT
   ? path.resolve(process.env.BIZCITY_ROOT)
   : path.resolve(fileURLToPath(new URL('../../../', import.meta.url)));
 
-export const BUILD_HINT = 'npm ci && npm run build -w @ketoan/contracts -w @bizcity/mua-hang-domain -w @bizcity/platform -w @bizcity/kernel';
+export const BUILD_HINT = 'npm ci && npm run build -w @ketoan/contracts -w @bizcity/mua-hang-domain -w @bizcity/platform -w @ketoan/kernel';
 
 const at = (rel) => path.join(ROOT, rel);
 
@@ -36,7 +36,7 @@ async function importRel(rel) {
 let contractsP;
 /** @returns {Promise<{mod?: any, missing?: string}>} */
 export function loadContracts() {
-  contractsP ??= importRel('packages/contracts/dist/index.js');
+  contractsP ??= importRel('packages/accounting-contracts/dist/index.js');
   return contractsP;
 }
 
@@ -75,3 +75,4 @@ export function loadDiagCodes() {
   if (!existsSync(file)) return { missing: 'không có diag-codes.json' };
   return { codes: JSON.parse(readFileSync(file, 'utf8')).codes ?? {} };
 }
+// [2026-12-13 01:44 PM Johnny Chu - Chu Hoàng Anh] DUONG-CONTRACTS — trỏ đúng thư mục packages/accounting-contracts (đã đổi tên)

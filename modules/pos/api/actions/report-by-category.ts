@@ -21,7 +21,7 @@ export default defineAction({
     view: z.enum(['all', 'qty', 'revenue']).default('all'),
     branch: z.string().trim().max(32).optional(),
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/reports/by-category' }, mcp: false, ai: 'read' },
   branchOf: async (_ctx, i) => i.branch || null,
   handler: async (ctx, i) => {

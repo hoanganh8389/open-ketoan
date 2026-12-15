@@ -2,7 +2,49 @@
 
 Mỗi nghiệp vụ (bán hàng, mua hàng, chuyển kho…) ghi Nợ gì, Có gì, và tài khoản lấy từ đâu. Chứng từ từ cửa hàng, kho, mua hàng vào sổ theo đúng màn này.
 
-## Đọc màn
+## Chế độ Gọn
+<!-- [2026-12-04 Nguyễn Văn Thủy] HD — trái nhóm nghiệp vụ, phải cây Nghiệp vụ · TK Nợ · TK Có theo bảng nghiệp vụ của kế toán (đóng góp) -->
+
+- **Bên trái**: Mua hàng · Bán hàng · Kho · Tiền và công nợ. Liên kết **CCDC, TSCĐ** mở danh mục nhóm, loại tài sản (tài khoản CCDC, TSCĐ, chi phí chờ phân bổ khai ở đó).
+- **Bên phải**: bảng **Nghiệp vụ · TK Nợ · TK Có** dạng cây. Dòng cha chỉ để nhóm, không ghi sổ; mặc định thu gọn — bấm ▸ mở, **Mở hết** / **Thu gọn** cả bảng.
+  - Mua hàng: Mua hàng nhập kho · Mua không qua kho · Nhận hàng tặng nhà cung cấp · Thanh toán ngay · Trả hàng nhà cung cấp · Chiết khấu, thưởng cuối kỳ.
+  - Kho: Nhập kho khác · Xuất kho khác · Điều chỉnh, kiểm kê · Điều chuyển kho, HO – BO.
+- Ô **Tìm** tìm cả dòng con (nghiệp vụ, mục đích, số tài khoản), không phân biệt dấu.
+- Bấm đúp một dòng con để đổi tài khoản. **+ Thêm mục đích** (nhóm Mua hàng, Kho) chỉ thêm mục đích — khung hạch toán cố định, không thêm được nghiệp vụ.
+- "theo loại kho / theo HTTT / theo loại thuế": tài khoản lấy từ danh mục đó. **Chi tiết**: khung hạch toán đầy đủ, xem thử bút toán.
+
+## Mục đích mua hàng
+
+Khai báo: **Mã · Tên · Phân loại · TK Nợ**. Hộp hiện sẵn bút toán để đối chiếu.
+
+Mục đích chọn **một lần trên phiếu mua**; mọi dòng của phiếu đi theo mục đích đó. Hàng khác mục đích lập phiếu riêng.
+
+**Luồng:** người nhập **chọn mục đích** trên phiếu (phần mềm không tự đổi) → hạch toán theo mục đích: mục đích nhập kho có **Nhóm TK kho** → phân kho phải thuộc nhóm → TK chi tiết theo loại kho. Mục đích lệch với Loại hàng (DM20) thì Trợ lý nhắc; kho sai nhóm thì chặn duyệt.
+
+| Mục đích nhập kho | Nhóm TK kho | Loại kho dùng |
+|---|---|---|
+| Hàng hóa | 156 | KHH, KKM, KCL… (TK 1561) |
+| Nguyên vật liệu, bao bì | 152, 1532 | KVT Kho vật tư, bao bì (TK 1532) |
+| CCDC nhập kho | 1531 | KCCDC Kho công cụ dụng cụ (TK 1531) |
+
+Chọn sai kho → khung Kiểm tra báo lỗi, phiếu không duyệt được. Cửa hàng mua CCDC dùng ngay thì chọn **CCDC xuất dùng** (Nợ 242), không qua kho.
+
+| Phân loại | TK Nợ | Bút toán khi ghi sổ chứng từ mua | Ràng buộc |
+|---|---|---|---|
+| Hàng tồn kho | theo loại kho của phân kho (đúng nhóm TK kho) | Nợ 15x, 1331 / Có 331 · ghi thẻ kho | Mã hàng · phân kho đúng nhóm |
+| Công cụ dụng cụ | 242 | Nợ 242, 1331 / Có 331 · ghi tăng CCDC | Khoản mục chi phí |
+| Tài sản cố định | 211, 213, 241 | Nợ 211x, 1331 / Có 331 · ghi tăng TSCĐ | Khoản mục chi phí |
+| Chi phí chờ phân bổ | 242 | Nợ 242, 1331 / Có 331 · lập thẻ chi phí chờ phân bổ | Khoản mục chi phí |
+| Chi phí trong kỳ | 62x, 63x, 641, 642, 811 | Nợ 641x/642x…, 1331 / Có 331 | Khoản mục chi phí |
+
+Mục đích gieo sẵn: Hàng hóa, Nguyên vật liệu bao bì, CCDC nhập kho (Hàng tồn kho) · CCDC xuất dùng · Tài sản cố định · Chi phí chờ phân bổ · Chi phí bán hàng, Chi phí quản lý doanh nghiệp (Chi phí trong kỳ).
+
+- Phạm vi TK: 15x, 211, 213, 241, 242, 62x, 63x, 641, 642, 811.
+- Tiền đặt cọc thuê mặt bằng ghi **244 Ký quỹ, ký cược**, không ghi 242 (chi phí chờ phân bổ).
+- Hàng thiếu (Điều chỉnh, kiểm kê): chưa rõ nguyên nhân → 1381; đã có quyết định: cá nhân bồi thường → 1388, tính vào giá vốn → 632 (TT 99/2025; bảng nghiệp vụ kho của kế toán).
+- Căn cứ: Thông tư 99/2025/TT-BTC; Thông tư 45/2013/TT-BTC sửa đổi bởi Thông tư 30/2025/TT-BTC (TSCĐ từ 30.000.000 đồng).
+
+## Đọc màn (chế độ Chi tiết)
 
 - **Bên trái**: các nghiệp vụ. Bấm một nghiệp vụ để xem.
 - **Bảng giữa**: các dòng sổ của nghiệp vụ. Mỗi dòng có:
@@ -48,7 +90,7 @@ Chốt ca máy bán đếm thiếu / thừa tiền thì phần mềm lập phi�
 
 Chỉ người có quyền ghi cấu hình thấy nút Đổi. Đổi chỉ áp cho phiếu lập sau; phiếu đã ghi giữ nguyên.
 
-## Mục đích xuất
+## Mục đích xuất, nhập kho khác
 
 Ở nghiệp vụ **Xuất kho không bán** và **Nhập kho khác**. Phiếu ghi mục đích nào (hủy hàng hỏng, dùng cho bộ phận bán hàng, tặng khách dùng thử…) thì ghi vào tài khoản của mục đích đó. Phiếu không ghi mục đích: thiếu / thừa chờ xử lý.
 

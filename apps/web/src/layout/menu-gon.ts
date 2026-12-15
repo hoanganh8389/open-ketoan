@@ -43,7 +43,7 @@ export const groupHome = (key: string) => `/nhom/${key}`;
 /** Nhóm Thiết lập: không ở menu trái, mở bằng nút bánh răng; màn chưa xếp nhóm nào cũng vào đây. */
 export const THIET_LAP = 'he-thong';
 export const DANG_PHAT_TRIEN = 'đang phát triển';
-// [2026-11-26 04:10 PM Nguyễn Văn Thủy] HT — 'Đang phát triển' chỉ giữ việc THẬT chưa có màn; việc đã có ở chỗ khác bỏ khỏi soon: Nhập / Xuất kho (phiếu nhập ở Mua hàng, xuất ở BH06), Thẻ TSCĐ (ACC28), Bảng tính khấu hao (ACC31, ACC29), Điều khoản thanh toán (Giới hạn ngày nợ ở đối tượng + hình thức TT), số dư ngân hàng / công nợ (ACC15 theo tài khoản + đối tượng), TSCĐ / CCDC / trả trước đầu kỳ (khai luỹ kế ở thẻ) (đóng góp)
+// [2026-11-26 04:10 PM Nguyễn Văn Thủy] HT — 'Đang phát triển' chỉ giữ việc THẬT chưa có màn; việc đã có ở chỗ khác bỏ khỏi soon: Nhập / Xuất kho (phiếu nhập ở Mua hàng, xuất ở BH06), Thẻ TSCĐ (ACC28), Bảng tính khấu hao (ACC31, ACC29), Điều khoản thanh toán (Giới hạn ngày nợ ở đối tượng + hình thức TT), số dư ngân hàng / công nợ (ACC15 theo tài khoản + đối tượng), TSCĐ / CCDC / chờ phân bổ đầu kỳ (khai luỹ kế ở thẻ) (đóng góp)
 // [2026-11-25 12:00 AM Nguyễn Văn Thủy] việc chưa có màn (`soon`) không hiện ở menu / trang nhóm nữa — gom ở trang /dang-phat-trien (đóng góp)
 /** true: ẩn mọi mục "đang phát triển" khỏi menu, trang nhóm, sơ đồ; xem đủ ở trang DANG_PHAT_TRIEN_PAGE. */
 export const AN_DANG_PHAT_TRIEN = true;
@@ -57,18 +57,19 @@ export const GON_DEFS: GonDef[] = [
     the: ['/app/tra-cuu/chinh-sach'],
     sections: [{ paths: ['/app/tra-cuu/chinh-sach'] }],
   },
+  // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — tách lại hai phân hệ Tiền mặt / Tiền gửi theo mẫu (tài liệu 57): mỗi phân hệ một thẻ "Thu, chi tiền"
+  // là nơi mọi thu, chi đi qua; Tiền gửi sau có đối chiếu ngân hàng, báo cáo khác hẳn (đóng góp)
   {
-    key: 'tien-mat', label: 'Tiền mặt', icon: 'Banknote', description: 'Thu tiền, chi tiền, sổ quỹ tiền mặt', color: '#0f9d58', module: 'quy', homeLabel: 'Quy trình',
-    the: ['/quy/thu-chi'],
-    // [2026-11-26 01:40 PM Nguyễn Văn Thủy] HT — rà yeucauketoanlantruoc (AP/AR, RP-002, RP-003, thuế): màn công nợ có lối vào ở nhóm nghiệp vụ (không chỉ Phần riêng); bỏ mục mờ "đang phát triển" khi màn đã có (đóng góp)
+    key: 'tien-mat', label: 'Tiền mặt', icon: 'Banknote', description: 'Thu, chi tiền mặt, đề nghị chi, kiểm kê quỹ, sổ quỹ', color: '#0f9d58', module: 'quy', homeLabel: 'Quy trình',
+    the: ['/quy/thu-chi', '/cong-no/yeu-cau-thanh-toan'],
     sections: [{ paths: ['/quy/thu-chi', '/cong-no/yeu-cau-thanh-toan'], soon: ['Kiểm kê quỹ'] }],
-    reports: [{ label: 'Tiền mặt', paths: ['/quy/so-du-tien', '/quy/nhat-ky-thu-tien', '/quy/so-chi-tiet-quy', '/quy/nhat-ky-chi-tien', '/quy/so-quy-tien-mat', '/quy/dong-tien'] }],
+    reports: [{ label: 'Tiền mặt', paths: ['/quy/so-quy-tien-mat', '/quy/so-chi-tiet-quy', '/quy/nhat-ky-thu-tien', '/quy/nhat-ky-chi-tien', '/quy/so-du-tien', '/quy/dong-tien'] }],
   },
   {
-    key: 'tien-gui', label: 'Tiền gửi', icon: 'Landmark', description: 'Thu, chi tiền gửi, chuyển tiền nội bộ, sổ tiền gửi', color: '#0b8a7a', module: 'quy', homeLabel: 'Quy trình',
+    key: 'tien-gui', label: 'Tiền gửi', icon: 'Landmark', description: 'Thu tiền gửi, uỷ nhiệm chi, chuyển tiền nội bộ, đối chiếu ngân hàng, sổ tiền gửi', color: '#1a73e8', module: 'quy', homeLabel: 'Quy trình',
     the: ['/quy/thu-chi-tien-gui', '/quy/phieu-chuyen-tien'],
-    sections: [{ paths: ['/quy/thu-chi-tien-gui', '/quy/phieu-chuyen-tien'], soon: ['Đối chiếu ngân hàng'] }],
-    reports: [{ label: 'Tiền gửi', paths: ['/quy/so-tien-gui', '/quy/so-du-ngan-hang', '/quy/so-du-tien', '/quy/chuyen-tien-noi-bo', '/bao-cao/tien-vay'] }],
+    sections: [{ paths: ['/quy/thu-chi-tien-gui', '/quy/phieu-chuyen-tien', '/cong-no/yeu-cau-thanh-toan'], soon: ['Đối chiếu ngân hàng'] }],
+    reports: [{ label: 'Tiền gửi', paths: ['/quy/so-tien-gui', '/quy/so-du-ngan-hang', '/quy/chuyen-tien-noi-bo', '/bao-cao/tien-vay'] }],
   },
   {
     key: 'mua-hang', label: 'Mua hàng', icon: 'ShoppingBag', description: 'Đơn đặt, nhập hàng, hoá đơn NCC, trả hàng, công nợ và thanh toán NCC', color: '#e8710a', module: 'mua-hang', homeLabel: 'Bàn làm việc',
@@ -77,8 +78,9 @@ export const GON_DEFS: GonDef[] = [
     // [2026-11-25 12:00 AM Nguyễn Văn Thủy] khai báo (NCC, mặt hàng, hợp đồng, chính sách, cài đặt) về phân hệ Danh mục — Mua hàng chỉ còn nghiệp vụ (đóng góp)
     the: ['/mua-hang/tong-hop', '/mua-hang/hoa-don-ncc', '/mua-hang/dat-hang', '/mua-hang/han-muc'],
     sections: [
-      { label: 'Hằng ngày', paths: ['/mua-hang/tong-hop', '/mua-hang/hoa-don-ncc', '/mua-hang/doi-chieu-hoa-don', '/mua-hang/han-muc'] },
-      { label: 'Đặt hàng', paths: ['/mua-hang/dang-ky-max', '/mua-hang/ton-max', '/mua-hang/cong-thuc', '/mua-hang/dat-hang', '/mua-hang/chuyen-shop'] },
+      // [2026-12-08 09:10 AM Nguyễn Văn Thủy] VD — thêm lối Trả tiền nhà cung cấp (phiếu mua thanh toán sau) vào Hằng ngày (đóng góp)
+      { label: 'Hằng ngày', paths: ['/mua-hang/tong-hop', '/mua-hang/hoa-don-ncc', '/mua-hang/doi-chieu-hoa-don', '/mua-hang/han-muc', '/mua-hang/tong-hop?loai=payment'] },
+      { label: 'Đặt hàng', paths: ['/mua-hang/dang-ky-max', '/mua-hang/ton-max', '/mua-hang/cong-thuc', '/mua-hang/dat-hang', '/mua-hang/bang-gia-mua', '/mua-hang/chuyen-shop'] }, // [2026-12-11 08:30 PM Nguyễn Văn Thủy] BGM (đóng góp)
       { label: 'Định kỳ', paths: ['/mua-hang/thuong', '/mua-hang/phan-bo', '/mua-hang/lo-han', '/mua-hang/qua-tang'] },
       { label: 'Công nợ phải trả', paths: ['/cong-no/phai-tra', '/cong-no/dat-coc', '/cong-no/yeu-cau-thanh-toan', '/nghiep-vu/can-tru-cong-no'] },
       // [2026-11-21 kiennt] NT-MH-005 — nhóm Khai báo của Mua hàng đổi tên thành Danh mục (đóng góp)
@@ -89,7 +91,7 @@ export const GON_DEFS: GonDef[] = [
     reports: [
       { label: 'Mua hàng', paths: ['/mua-hang/bao-cao', '/mua-hang/tong-hop-mat-hang', '/mua-hang/tong-hop-chi-nhanh', '/mua-hang/tong-hop-nhom-hang', '/kho/ton-theo-lo', '/mua-hang/doi-chieu', '/bao-cao/nhat-ky-mua-hang', '/mua-hang/nhat-ky'] },
       // [2026-11-21 12:00 AM Nguyễn Văn Thủy] nhóm báo cáo theo hợp đồng / chính sách (đóng góp)
-      { label: 'Hợp đồng & chính sách', paths: ['/mua-hang/thuc-hien-chinh-sach', '/mua-hang/thuc-hien-hop-dong', '/mua-hang/ra-soat-hop-dong', '/mua-hang/chinh-sach-theo-hop-dong', '/mua-hang/chi-tiet-chinh-sach', '/mua-hang/doi-chieu-gia-hop-dong'] },
+      { label: 'Hợp đồng & chính sách', paths: ['/mua-hang/thuc-hien-chinh-sach', '/mua-hang/thuc-hien-hop-dong', '/mua-hang/ra-soat-hop-dong', '/mua-hang/chinh-sach-theo-hop-dong', '/mua-hang/chi-tiet-chinh-sach', '/mua-hang/doi-chieu-gia-hop-dong', '/mua-hang/so-sanh-chinh-sach'] }, // [2026-12-12 01:30 AM Nguyễn Văn Thủy] SSCS — + MH39 (đóng góp)
       { label: 'Công nợ phải trả', paths: ['/bao-cao/cong-no-phai-tra', '/bao-cao/chi-tiet-thanh-toan', '/mua-hang/cong-no-hop-dong', '/cong-no/doi-chieu', '/bao-cao/tuoi-no'] },
     ],
   },
@@ -101,7 +103,8 @@ export const GON_DEFS: GonDef[] = [
     sections: [
       // [2026-11-26 12:50 PM Nguyễn Văn Thủy] HT — dọn mục "Khác" của Thiết lập: xếp màn về đúng nhóm, màn lập phiếu đã mở từ danh sách thì không liệt kê lại (đóng góp)
       { paths: ['/app/phieu-ban/don-dat-hang', '/ban-hang/phieu-ban', '/ban-hang/tra-lai', '/ban-hang/thu-tien'], soon: ['Giảm giá hàng bán'] },
-      { label: 'Bán lẻ máy POS', paths: ['/app/pos/don-ban', '/app/pos/tra-hang', '/app/pos/ca-ban', '/app/pos/tong-quan', '/app/pos/kenh-ban'] },
+      // [2026-12-14 09:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: BH16 Tổng quan bán lẻ thành thẻ "Bán lẻ tại quầy" của BH29 — bỏ mục menu riêng (đóng góp)
+      { label: 'Bán lẻ máy POS', paths: ['/app/pos/don-ban', '/app/pos/tra-hang', '/app/pos/ca-ban', '/app/pos/kenh-ban'] },
       // [2026-11-14 01:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-016: Khuyến mại hết mờ, mở BH18 (đóng góp)
       { label: 'Chính sách bán', paths: ['/app/pos/khuyen-mai', '/app/pos/chi-phi-km', '/danh-muc/bang-gia', '/app/voucher', '/app/loyalty/diem'], soon: ['Hạn mức nợ khách'] }, // [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-068: BH24 Chi phí khuyến mại cạnh BH18 (đóng góp)
       { label: 'Công nợ phải thu', paths: ['/cong-no/khoan-cong-no', '/cong-no/phai-thu', '/cong-no/dat-coc', '/nghiep-vu/can-tru-cong-no'] }, // [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-072: lối vào CN01 cạnh BT03 — công nợ bán lẻ xử lý ở kế toán, máy bán không có nợ (đóng góp)
@@ -110,7 +113,7 @@ export const GON_DEFS: GonDef[] = [
       // [2026-11-21 kiennt] NT-MH-005 — bỏ mục Cài đặt: Cài đặt bán hàng (BH17) chuyển sang Phần riêng → Cấu hình (đóng góp)
     ],
     reports: [
-      { label: 'Bán hàng', paths: ['/ban-hang/bao-cao', '/ban-hang/tong-hop', '/cong-no/nhat-ky-ban-hang', '/ban-hang/lai-gop', '/ban-hang/thu-tien-ban-hang', '/app/pos/bao-cao-khach', '/app/pos/quyet-toan-qua', '/app/pos/canh-bao'] }, // [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-069: BH25 Quyết toán quà (đóng góp) · [2026-11-30 03:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: BH26 Cảnh báo cửa hàng (đóng góp)
+      { label: 'Bán hàng', paths: ['/ban-hang/bieu-do', '/ban-hang/bao-cao', '/ban-hang/tong-hop', '/cong-no/nhat-ky-ban-hang', '/ban-hang/lai-gop', '/ban-hang/thu-tien-ban-hang', '/app/pos/bao-cao-khach', '/app/pos/quyet-toan-qua', '/app/pos/canh-bao', '/app/pos/hoa-don-cho', '/app/pos/dieu-chuyen-don-tam'] }, // [2026-12-11 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: BH28 Điều chuyển cho đơn tạm (đóng góp) · [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-069: BH25 Quyết toán quà (đóng góp) · [2026-11-30 03:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: BH26 Cảnh báo cửa hàng (đóng góp) · [2026-12-11 05:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: BH27 Hoá đơn chờ phát hành (đóng góp)
       { label: 'Công nợ phải thu', paths: ['/bao-cao/cong-no-phai-thu', '/bao-cao/chi-tiet-cong-no-phai-thu', '/bao-cao/cong-no-theo-han', '/bao-cao/tuoi-no', '/bao-cao/tuoi-no-trong-han', '/bao-cao/tuoi-no-qua-han', '/bao-cao/cong-no-theo-mat-hang', '/cong-no/doi-chieu'] },
     ],
   },
@@ -118,16 +121,17 @@ export const GON_DEFS: GonDef[] = [
     key: 'kho', label: 'Kho', icon: 'Warehouse', description: 'Nhập kho, xuất kho, chuyển kho, tính giá xuất kho', color: '#7b1fa2', module: 'kho', homeLabel: 'Quy trình',
     // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: BH06 nay ở /app/xuat-dieu-chinh (module) (đóng góp)
     // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-056: KHO04 Đề nghị điều chuyển (module de-nghi-dieu-chuyen) cạnh Chuyển kho (đóng góp)
-    the: ['/app/xuat-dieu-chinh', '/kho/chuyen-kho', '/app/de-nghi-dieu-chuyen', '/nghiep-vu/tinh-gia-von'],
+    // [2026-12-07 Nguyễn Văn Thủy] Nhập kho / Xuất kho chung đứng đầu; BH06 là cách lập phiếu xuất khác (đóng góp)
+    the: ['/kho/phieu-nhap', '/kho/phieu-xuat', '/kho/chuyen-kho', '/app/de-nghi-dieu-chuyen', '/nghiep-vu/tinh-gia-von'],
     sections: [
-      { paths: ['/app/xuat-dieu-chinh', '/kho/chuyen-kho', '/app/de-nghi-dieu-chuyen', '/kho/kiem-ke', '/nghiep-vu/tinh-gia-von'] },
+      { paths: ['/kho/phieu-nhap', '/kho/phieu-xuat', '/app/xuat-dieu-chinh', '/kho/chuyen-kho', '/app/de-nghi-dieu-chuyen', '/kho/kiem-ke', '/nghiep-vu/tinh-gia-von'] },
       { label: 'Danh mục', paths: ['/danh-muc/mat-hang', '/danh-muc/so-do-to-chuc', '/danh-muc/loai-kho', '/danh-muc/don-vi-tinh'] },
     ],
     // [2026-11-25 12:00 AM Nguyễn Văn Thủy] #56 tab Test: Sổ kho (MH24) và Tồn kho theo mặt hàng (MH25) về báo cáo của Kho — đủ mọi luồng nhập / xuất, không riêng mua hàng (đóng góp)
-    reports: [{ label: 'Kho', paths: ['/mua-hang/so-kho', '/mua-hang/ton-kho', '/bao-cao/so-chi-tiet-hang-hoa', '/bao-cao/nhap-xuat-ton', '/bao-cao/ton-nhieu-kho', '/kho/the-kho', '/kho/ton-theo-lo', '/bao-cao/chuyen-kho', '/kho/doi-chieu-so-cai'] }],
+    reports: [{ label: 'Kho', paths: ['/mua-hang/so-kho', '/mua-hang/ton-kho', '/bao-cao/so-chi-tiet-hang-hoa', '/bao-cao/nhap-xuat-ton', '/bao-cao/ton-nhieu-kho', '/kho/the-kho', '/kho/ton-theo-lo', '/kho/ton-theo-hoa-don', '/kho/kiem-soat-noi-bo', '/bao-cao/chuyen-kho', '/kho/doi-chieu-so-cai'] }],
   },
   {
-    key: 'ccdc', label: 'Công cụ dụng cụ', icon: 'Hammer', description: 'Ghi tăng, phân bổ công cụ dụng cụ, chi phí trả trước', color: '#00838f', module: 'tai-san', homeLabel: 'Quy trình',
+    key: 'ccdc', label: 'Công cụ dụng cụ', icon: 'Hammer', description: 'Ghi tăng, phân bổ công cụ dụng cụ, chi phí chờ phân bổ', color: '#00838f', module: 'tai-san', homeLabel: 'Quy trình',
     // [2026-11-26 01:05 PM Nguyễn Văn Thủy] TSCD — #63 tab Test: nhóm CCDC có lối vào Tính khấu hao, phân bổ (ACC31) — trước chỉ ở nhóm TSCĐ nên tưởng chưa có chức năng (đóng góp)
     the: ['/tai-san/cong-cu', '/tai-san/chi-phi-tra-truoc', '/tai-san/khau-hao', '/tai-san/dieu-chuyen', '/tai-san/ghi-giam-ccdc'],
     sections: [{ paths: ['/tai-san/cong-cu', '/tai-san/chi-phi-tra-truoc', '/tai-san/khau-hao', '/tai-san/dieu-chuyen', '/tai-san/ghi-giam-ccdc', '/tai-san/ghi-giam-tra-truoc', '/tai-san/kiem-ke'] }],
@@ -140,14 +144,15 @@ export const GON_DEFS: GonDef[] = [
     reports: [{ label: 'Tài sản cố định', paths: ['/bao-cao/so-tai-san', '/bao-cao/tai-san', '/bao-cao/theo-doi-tscd-ccdc'] }],
   },
   {
-    key: 'thue', label: 'Thuế', icon: 'Percent', description: 'Khai thuế GTGT, quyết toán TNDN, bảng kê hóa đơn', color: '#5d4037', module: 'thue',
+    key: 'thue', label: 'Thuế', icon: 'Percent', description: 'Khai thuế GTGT, quyết toán TNDN, bảng kê hoá đơn', color: '#5d4037', module: 'thue',
     the: ['/thue/to-khai-gtgt', '/thue/quyet-toan-tndn', '/thue/hoa-don-rui-ro'],
     sections: [
       { label: 'Khai thuế', paths: ['/thue/to-khai-gtgt', '/thue/quyet-toan-tndn', '/thue/bo-sung-thong-tin', '/thue/nguoi-nop-thue'], soon: ['Giấy nộp tiền vào ngân sách'] },
       // [2026-11-26 09:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-048: THUE03 Hoá đơn điện tử (module hoa-don-dien-tu) vào nhóm Hoá đơn (đóng góp)
       { label: 'Hoá đơn', paths: ['/thue/hoa-don-co-quan-thue', '/thue/hoa-don-rui-ro', '/app/hoa-don-dien-tu'] },
     ],
-    reports: [{ label: 'Thuế', paths: ['/thue/bang-ke-ban-ra', '/thue/bang-ke-mua-vao', '/thue/tong-hop'] }],
+    // [2026-12-15 12:03 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Báo cáo hàng không xuất VAT (THUE05) vào nhóm báo cáo Thuế (đóng góp)
+    reports: [{ label: 'Thuế', paths: ['/thue/bang-ke-ban-ra', '/thue/bang-ke-mua-vao', '/thue/tong-hop', '/thue/bao-cao-khong-xuat-vat'] }],
   },
   {
     key: 'tong-hop', label: 'Tổng hợp', icon: 'Network', description: 'Chứng từ nghiệp vụ khác, kết chuyển lãi lỗ, khóa sổ, báo cáo tài chính', color: '#1f66a3', module: 'ke-toan', homeLabel: 'Quy trình',
@@ -192,7 +197,8 @@ export const GON_DEFS: GonDef[] = [
       { label: 'Tài sản', paths: ['/danh-muc/loai-tai-san', '/danh-muc/nhom-ccdc', '/danh-muc/nguon-von', '/danh-muc/muc-dich-su-dung'] },
       // [2026-11-25 12:00 AM Nguyễn Văn Thủy] khai báo của Mua hàng ở Danh mục: hợp đồng mua, chính sách mua, cài đặt mua hàng (NCC, mặt hàng ở nhóm Đối tượng / Mặt hàng) (đóng góp)
       // [2026-12-02 10:45 PM Nguyễn Văn Thủy] HD — KHAI MỘT CHỖ: chính sách mua khai trong hợp đồng có NCC — bỏ MH04 khỏi menu khai báo (đóng góp)
-      { label: 'Mua hàng', paths: ['/mua-hang/hop-dong', '/mua-hang/cai-dat'] },
+      // [2026-12-11 Nguyễn Văn Thủy] MENU — Cài đặt mua hàng (MH12) không hiện ở Danh mục / phân hệ: chuyển vào Thiết lập › Cấu hình (đóng góp)
+      { label: 'Mua hàng', paths: ['/mua-hang/hop-dong'] },
     ],
   },
   {
@@ -207,7 +213,7 @@ export const GON_DEFS: GonDef[] = [
     sections: [
       { label: 'Nạp chứng từ', paths: ['/chung-tu/bang-diem', '/he-thong/chi-nhanh-lam-viec', '/mua-hang/khoi-dau'] },
       // [2026-11-12 10:10 PM Võ Hoàng] POS-UIKIT — mục Bán lẻ máy POS: màn quản trị của module pos (NT-BH-008) + Chương trình bán (BH12) cùng một chỗ (đóng góp)
-      { label: 'Bán lẻ máy POS', paths: ['/app/pos/khuyen-mai', '/app/pos/don-ban', '/app/pos/tra-hang', '/app/pos/ca-ban', '/app/pos/tong-quan'] },
+      { label: 'Bán lẻ máy POS', paths: ['/app/pos/khuyen-mai', '/app/pos/don-ban', '/app/pos/tra-hang', '/app/pos/ca-ban', '/ban-hang/bieu-do'] }, // NT-BH-123: BH16 → BH29
       { label: 'Bán lẻ, giá vốn', paths: ['/ban-hang/thu-tien', '/cau-hinh/hinh-thuc-thanh-toan', '/nghiep-vu/cong-thuc-gia-von', '/tai-san/ke-hoach-khau-hao'] },
       { label: 'Công nợ', paths: ['/cong-no/khoan-cong-no', '/cong-no/phai-thu', '/cong-no/phai-tra', '/nghiep-vu/can-tru-cong-no', '/cong-no/dat-coc', '/cong-no/yeu-cau-thanh-toan', '/cong-no/chung-tu-nguon', '/cong-no/doi-chieu'] },
       // [2026-11-21 kiennt] NT-MH-005 — cài đặt của Mua hàng (MH12) và Bán hàng (BH17) gom một chỗ (đóng góp)
@@ -223,7 +229,7 @@ export const GON_DEFS: GonDef[] = [
       { label: 'Đơn vị', paths: ['/cau-hinh/don-vi', '/cau-hinh/mau-in', '/cau-hinh/bao-cao-chung-tu', '/cau-hinh/khoi-anh'] },
       { label: 'Người dùng', paths: ['/cau-hinh/nguoi-dung', '/app/phan-quyen/vai-tro', '/cau-hinh/khoa-api'] },
       // [2026-11-15 12:00 AM Nguyễn Văn Thủy] MH26 tách / gộp mã con chuyển từ Mua hàng sang Thiết lập (người quản trị đặt một lần) (đóng góp)
-      { label: 'Cấu hình', paths: ['/he-thong/cau-hinh', '/he-thong/ho-so-ke-toan', '/app/thiet-lap', '/he-thong/huong-dan', '/he-thong/loi', '/he-thong/ai', '/he-thong/chinh-sach', '/he-thong/quy-dinh-danh-muc', '/he-thong/nhat-ky-kiem', '/mua-hang/bien-the', '/tien-ich/nhap-excel', '/tien-ich/du-lieu-goc', '/tien-ich/add-in', '/app/thu-vien/kho', '/addins/spreadsheet-ai', '/addins/tro-ly'] },
+      { label: 'Cấu hình', paths: ['/he-thong/cau-hinh', '/mua-hang/cai-dat', '/he-thong/ho-so-ke-toan', '/app/thiet-lap', '/he-thong/huong-dan', '/he-thong/loi', '/he-thong/ai', '/he-thong/chinh-sach', '/he-thong/quy-dinh-danh-muc', '/he-thong/nhat-ky-kiem', '/mua-hang/bien-the', '/tien-ich/nhap-excel', '/tien-ich/du-lieu-goc', '/tien-ich/add-in', '/app/thu-vien/kho', '/addins/spreadsheet-ai', '/addins/tro-ly'] },
       { label: 'Kiểm tra dữ liệu', paths: ['/he-thong/kiem-chuan', '/he-thong/ban-danh-gia', '/he-thong/tru-cot', '/he-thong/so-chung-tu', '/bao-cao/kiem-tra-chung-tu', '/tien-ich/ct-mat-lien-ket', '/tien-ich/ct-lech-than-chi-tiet', '/tien-ich/ct-lech-phieu-goc', '/so-cai/but-toan', '/so-cai/sua-dau-but-toan', '/nghiep-vu/but-toan-mau', '/nghiep-vu/but-toan-lap'] },
       { label: 'Tài liệu', paths: ['/tien-ich/huong-dan', '/yeu-cau/tai-chinh-ke-toan', '/tien-ich/kien-truc', '/tien-ich/can-cu', '/mua-hang/hieu-nghiep-vu', '/mua-hang/tong-quan', '/mua-hang/csdl'] },
       { label: 'API', paths: ['/tich-hop/thu-api', '/tich-hop/huong-dan', '/tich-hop/nguon-du-lieu', '/tien-ich/ung-dung'] },
@@ -232,11 +238,11 @@ export const GON_DEFS: GonDef[] = [
   },
 ];
 
-/** Màn lập phiếu mở từ danh sách (Thu, chi tiền ở Tiền mặt; Thu, chi tiền gửi ở Tiền gửi) — không liệt kê lại ở mục Khác. */
+/** Màn lập phiếu mở từ danh sách (Thu, chi tiền mặt và tiền gửi ở Quỹ) — không liệt kê lại ở mục Khác. */
 const KHONG_LIET_KE = ['/nghiep-vu/phieu-thu', '/nghiep-vu/phieu-chi', '/nghiep-vu/phieu-bao-co', '/nghiep-vu/phieu-bao-no'];
 
 // [2026-11-26 07:55 PM Nguyễn Văn Thủy] HT — sơ đồ Tiền mặt / Tiền gửi mất nút Thu / Chi: màn lập phiếu không liệt kê ở menu vẫn mở được nếu có quyền (đóng góp)
-/** Màn lập phiếu không liệt kê ở menu nhưng người dùng có quyền mở — sơ đồ quy trình (Thu tiền, Chi tiền, Giấy báo có / nợ) vẫn hiện nút. */
+/** Màn lập phiếu không liệt kê ở menu nhưng người dùng có quyền mở — sơ đồ quy trình (Thu tiền, Chi tiền, Thu tiền gửi / Uỷ nhiệm chi) vẫn hiện nút. */
 export const moDuocNgoaiMenu = (menu: MenuItem[]): string[] => { const flat = flatten(menu); return KHONG_LIET_KE.filter((p) => flat.has(p)); };
 
 /** Mọi màn người dùng được thấy, theo đường dẫn (một màn khai ở nhiều phân hệ thì lấy lần đầu). */
@@ -318,5 +324,5 @@ export const OLD_HOME_ALIASES: Record<string, string> = {
     Object.entries({ 'ke-toan': 'tong-hop', quy: 'tien-mat', 'mua-hang': 'mua-hang', 'ban-hang': 'ban-hang', kho: 'kho', 'danh-muc': 'danh-muc', 'tai-san': 'tscd', thue: 'thue', 'he-thong': THIET_LAP, api: THIET_LAP, dev: THIET_LAP })
       .map(([mod, nhom]) => [`/app/${mod}`, groupHome(nhom)]),
   ),
-  ...Object.fromEntries(Object.entries({ tien: 'tien-mat', 'tai-san': 'tscd', 'cong-no': 'phan-rieng', 'tien-ich': THIET_LAP }).map(([cu, moi]) => [groupHome(cu), groupHome(moi)])),
+  ...Object.fromEntries(Object.entries({ tien: 'tien-mat', quy: 'tien-mat', 'tai-san': 'tscd', 'cong-no': 'phan-rieng', 'tien-ich': THIET_LAP }).map(([cu, moi]) => [groupHome(cu), groupHome(moi)])),
 };

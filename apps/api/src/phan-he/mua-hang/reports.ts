@@ -12,9 +12,9 @@ import { branchTree } from './cay-don-vi.js';
 import { bridgeStatus } from './cau-noi.js';
 import { sql } from 'kysely';
 import {
-  type TraceItem, TAX_RATE, priceFor, AGING_BUCKETS, agingBucket, allocate, baseUnitOf, ratioOf, brandMix, brandShare, computeDoc, creditStatus, daysBetween, expiryState, invoiceDueDate, orderInvoice, orderProgress, orderReconcile, rebateFor, sameInvoice, scheduleStatus,
+  type TraceItem, TAX_RATE, priceFor, AGING_BUCKETS, agingBucket, allocate, baseUnitOf, ratioOf, brandMix, brandShare, computeDoc, creditStatus, daysBetween, expiryState, invoiceDueDate, orderInvoice, orderProgress, orderReconcile, rebateFor, sameInvoice, scheduleStatus, invoicesOf,
   type LotStock, type Policy,
-  scopeBranches, deliveryBranches, contractApplies } from '@bizcity/mua-hang-domain';
+  scopeBranches, ngayCT, deliveryBranches, contractApplies, layHanMucTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
 import { toNumber, type Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { apBalance, contractUsage, looseDebt, openOf, soleContract, openOfBrand, pendingOf, type Ctx } from './analysis.js';
@@ -23,6 +23,7 @@ import { listSupplierProducts, unitsForOrders, unitsOf } from './gia-mua.js';
 import { noDueDate, type StoredDoc } from './store.js';
 // [2026-11-05 01:50 PM Nguyễn Văn Thủy] PHASE-026 — S026-21: sổ kho theo mã hiện hành (đóng góp)
 import { theoMa } from './ma-hien-hanh.js';
+import { dsHoaDonThayThe } from './hoa-don-thay-the.js';
 import { purchaseContractTypes } from './hop-dong.js';
 
 const evs = (ds: StoredDoc[]) => ds.flatMap((d) => d.links.map((l) => l.eventId)).filter(Boolean);
@@ -54,14 +55,17 @@ export async function creditOverview(trx: Db, tenantId: string, ctx: Ctx, asOf =
   const brands = [];
   for (const p of limits.filter((x) => x.scope.brandCode && !x.scope.partnerCode)) {
     const brand = p.scope.brandCode!;
-    const rule = p.rule as { limit: number; branches?: Record<string, number> };
+    const rule = p.rule as unknown as RuleHanMucNhan;
+    // [2026-12-11 04:00 PM Nguyễn Văn Thủy] HMTUAN — phân bổ của tuần chứa ngày xem (tuần chưa chỉnh giữ tuần trước / mặc định) + lịch sử các tuần đã chỉnh (đóng góp)
+    const pb = layHanMucTuan(rule, asOf);
     const rows = [];
-    for (const [branch, lim] of Object.entries(rule.branches ?? {})) {
+    for (const [branch, lim] of Object.entries(pb.branches)) {
       const u = await brandBranchUsage(trx, tenantId, ctx, brand, branch, asOf);
       rows.push({ branchCode: branch, ...creditStatus({ ...p, rule: { ...rule, limit: lim, branches: {} } }, u.current, u.pending, 0)! });
     }
-    const allocated = Object.values(rule.branches ?? {}).reduce((a, b) => a + b, 0);
-    brands.push({ policy: p.code, id: p.id, brandCode: brand, limit: rule.limit, allocated, unallocated: rule.limit - allocated, branches: rows });
+    const allocated = Object.values(pb.branches).reduce((a, b) => a + b, 0);
+    brands.push({ policy: p.code, id: p.id, brandCode: brand, limit: rule.limit, allocated, unallocated: rule.limit - allocated, branches: rows,
+      week: pb.tuan, weekSource: pb.nguon, weekFrom: pb.tuanGoc ?? '', defaultBranches: rule.branches ?? {}, weeks: rule.weeks ?? {} });
   }
   const supply = ctx.policies.filter((p) => p.kind === 'supply_target' && p.isActive).map((p) => {
     const period = String(p.rule.period);
@@ -366,6 +370,18 @@ export async function purchaseSummary(trx: Db, tenantId: string, ctx: Ctx, f: { 
       classNames.set(r.code, up ? `${r.name} · ${up}` : r.name);
     }
   }
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — gom theo NGÀNH: mặt hàng thuộc nhóm cấp 1 không phải ngành hàng (Dịch vụ, CCDC, TSCĐ… — 0222) gom theo nhóm cấp 1 đó (đóng góp)
+  const capMot = new Map<string, [string, string]>();
+  if (f.groupBy === 'industry') {
+    const gs = await trx.selectFrom('item_classes').select(['code', 'name', 'parent_code']).where('tenant_id', '=', tenantId).where('kind', '=', 'group').execute();
+    const gb = new Map(gs.map((g) => [g.code, g]));
+    for (const p of prods) {
+      if (p.industry_code || !p.group_code) continue;
+      let x = gb.get(p.group_code); let goc = x;
+      for (let n = 0; x && n < 50; x = x.parent_code ? gb.get(x.parent_code) : undefined, n++) if (x.parent_code || !/^nhóm hàng$/i.test(x.name.trim())) goc = x;
+      if (goc) capMot.set(p.sku, [goc.code, goc.name]);
+    }
+  }
   // Số lượng cộng theo ĐVT NHỎ NHẤT (dòng nhập theo Thùng quy ra Lon) để cộng được giữa các phiếu; giữ thêm số theo ĐVT trên
   // hoá đơn (ĐVT của dòng phiếu) để đối chiếu với hoá đơn NCC.
   const units = await unitsOf(trx, tenantId, skus);
@@ -380,7 +396,7 @@ export async function purchaseSummary(trx: Db, tenantId: string, ctx: Ctx, f: { 
       case 'partner': return [d.partnerCode, ''];
       case 'branch': return [d.branchCode, ''];
       case 'brand': return cls(p?.brand_code, '(chưa có nhãn)');
-      case 'industry': return cls(p?.industry_code, '(chưa có ngành)');
+      case 'industry': return !p?.industry_code && capMot.has(sku) ? capMot.get(sku)! : cls(p?.industry_code, '(chưa có ngành)');
       case 'group': return cls(p?.group_code, '(chưa có nhóm)');
       default: return [sku, p?.name ?? ''];
     }
@@ -517,11 +533,11 @@ export async function purchaseTodo(trx: Db, tenantId: string, ctx: Ctx, asOf = t
   if (pending.length) items.push({ key: 'pending', level: 'warn', text: 'Chứng từ chờ duyệt', count: pending.length, path: '/mua-hang/tong-hop?trang-thai=pending_approval' });
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] phiếu vượt hạn mức công nợ chưa được duyệt ngoại lệ — người có quyền phải duyệt hoặc giảm đơn (đóng góp)
   const overLimit = ctx.docs.filter((d) => (d.status === 'draft' || d.status === 'pending_approval') && !d.override && (d.checks ?? []).some((c) => c.code === 'credit_exceeded'));
-  if (overLimit.length) items.push({ key: 'credit_over', level: 'error', text: 'Vượt hạn mức công nợ NCC — chờ duyệt ngoại lệ', count: overLimit.length, amount: overLimit.reduce((s, d) => s + d.totals.total, 0), path: '/mua-hang/tong-hop?loi=1' });
+  if (overLimit.length) items.push({ key: 'credit_over', level: 'error', text: 'Vượt hạn mức công nợ NCC', count: overLimit.length, amount: overLimit.reduce((s, d) => s + d.totals.total, 0), path: '/mua-hang/tong-hop?loi=1' });
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] phiếu nhập lệch SL thực nhận ↔ hoá đơn (đóng góp)
   const invQty = ctx.docs.filter((d) => d.kind === 'receipt' && d.status !== 'cancelled' && !d.override && (d.checks ?? []).some((c) => c.code === 'inv_qty_diff'));
   if (invQty.length) items.push({ key: 'inv_qty_diff', level: 'error', text: 'Phiếu nhập lệch SL thực nhận ↔ hoá đơn', count: invQty.length, path: '/mua-hang/doi-chieu-hoa-don?trang=lech' });
-  if (blocked.length) items.push({ key: 'blocked', level: 'error', text: 'Phiếu còn lỗi chặn duyệt (hạn mức, lô, trùng hoá đơn…)', count: blocked.length, path: '/mua-hang/tong-hop?loi=1' });
+  if (blocked.length) items.push({ key: 'blocked', level: 'error', text: 'Phiếu còn lỗi chặn ghi sổ (lô, trùng hoá đơn…)', count: blocked.length, path: '/mua-hang/tong-hop?loi=1' });
   if (overdue.length) items.push({ key: 'overdue', level: 'error', text: 'Khoản nợ NCC quá hạn', count: overdue.length, amount: sum(overdue), path: '/mua-hang/han-muc?tab=den-han' });
   if (dueToday.length) items.push({ key: 'due', level: 'warn', text: 'Khoản nợ NCC đến hạn hôm nay', count: dueToday.length, amount: sum(dueToday), path: '/mua-hang/han-muc?tab=den-han' });
   if (soon.length) items.push({ key: 'soon', level: 'info', text: `Khoản nợ sắp đến hạn (${ctx.settings.warnDays} ngày tới)`, count: soon.length, amount: sum(soon), path: '/mua-hang/han-muc?tab=den-han' });
@@ -531,9 +547,7 @@ export async function purchaseTodo(trx: Db, tenantId: string, ctx: Ctx, asOf = t
   if (near.length) items.push({ key: 'near', level: 'warn', text: 'Lô hàng còn ≤ 30 ngày hết hạn', count: near.length, path: '/mua-hang/lo-han' });
   if (rebates.length) items.push({ key: 'rebates', level: 'info', text: 'Thưởng đã đạt chưa lập / chưa hạch toán / có chênh', count: rebates.length, amount: rebates.reduce((s, r) => s + r.amount, 0), path: '/mua-hang/thuong' });
   if (costs.length) items.push({ key: 'costs', level: 'warn', text: 'Chi phí mua hàng chưa phân bổ vào phiếu nhập', count: costs.length, path: '/mua-hang/phan-bo' });
-  // Phiếu nhập ngoài đơn (ngoại lệ, đã duyệt) kế toán chưa rà soát — xử lý riêng.
-  const outside = ctx.docs.filter((d) => d.kind === 'receipt' && d.status === 'approved' && d.outsideOrder?.by && !d.outsideOrder.reviewedBy);
-  if (outside.length) items.push({ key: 'outside', level: 'warn', text: 'Phiếu nhập ngoài đơn (không theo đơn đặt) chưa rà soát', count: outside.length, amount: outside.reduce((s, d) => s + d.totals.total, 0), path: '/mua-hang/tong-hop?ngoai-don=cho' });
+  // [2026-12-13 Nguyễn Văn Thủy] luồng Nháp ⇄ Ghi sổ: bỏ việc "phiếu nhập ngoài đơn chưa rà soát" (không còn đánh dấu rà soát) (đóng góp)
   if (giftOver.length) items.push({ key: 'gifts', level: 'error', text: 'Quà xuất vượt tồn', count: giftOver.length, path: '/mua-hang/qua-tang' });
   // Hoá đơn NCC (MH22): còn dòng chưa nhận diện mã → phải chọn mã (phần mềm học) thì phiếu nhập mới lấy đủ dòng; chưa có phiếu nhập → lập phiếu.
   const invs = await trx.selectFrom('supplier_invoices as i').select(['i.id', 'i.partner_code', 'i.invoice_series', 'i.invoice_no', 'i.total',
@@ -543,8 +557,11 @@ export async function purchaseTodo(trx: Db, tenantId: string, ctx: Ctx, asOf = t
     .where(sql<boolean>`COALESCE(i.data->'gdt'->>'tthai', '') NOT IN ('4', '6')`).execute();
   const invUnmatched = invs.filter((x) => toNumber(x.unmatched) > 0);
   if (invUnmatched.length) items.push({ key: 'inv_unmatched', level: 'error', text: 'Hoá đơn NCC còn dòng chưa nhận diện mã — chọn mã để phần mềm học, phiếu nhập mới lấy đủ dòng', count: invUnmatched.length, amount: invUnmatched.reduce((s, x) => s + toNumber(x.total), 0), path: '/mua-hang/hoa-don-ncc?tinh-trang=chua_nhan_dien' });
-  const rcpts = ctx.docs.filter((d) => d.kind === 'receipt' && d.status !== 'cancelled' && d.invoice?.no);
-  const invNoReceipt = invs.filter((x) => !rcpts.some((d) => d.partnerCode === x.partner_code && sameInvoice({ no: d.invoice!.no, series: d.invoice!.serial }, { no: x.invoice_no, series: x.invoice_series })));
+  // [2026-12-12 Nguyễn Văn Thủy] HDTT — xét mọi hoá đơn của phiếu (gồm hoá đơn thay thế / điều chỉnh đã đưa vào phiếu), không chỉ hoá đơn đầu (đóng góp)
+  const rcpts = ctx.docs.filter((d) => d.kind === 'receipt' && d.status !== 'cancelled' && invoicesOf(d).length);
+  const thayTheChua = (await dsHoaDonThayThe(trx, tenantId)).filter((r) => r.trangThai === 'chua_xu_ly');
+  const invNoReceipt = invs.filter((x) => !thayTheChua.some((r) => r.id === String(x.id)) && !rcpts.some((d) => d.partnerCode === x.partner_code && invoicesOf(d).some((h) => sameInvoice({ no: h.no, series: h.serial }, { no: x.invoice_no, series: x.invoice_series }))));
+  if (thayTheChua.length) items.push({ key: 'inv_replace', level: 'error', text: 'Hoá đơn thay thế / điều chỉnh chưa đưa vào phiếu nhập', count: thayTheChua.length, amount: thayTheChua.reduce((t, r) => t + r.total, 0), path: '/mua-hang/hoa-don-thay-the' });
   if (invNoReceipt.length) items.push({ key: 'inv_no_receipt', level: 'warn', text: 'Hoá đơn NCC chưa có phiếu nhập', count: invNoReceipt.length, amount: invNoReceipt.reduce((s, x) => s + toNumber(x.total), 0), path: '/mua-hang/hoa-don-ncc?tinh-trang=chua_co_phieu' });
   // [2026-11-23 11:20 AM Nguyễn Văn Thủy] MH22 — cầu nối hoá đơn quá 1 ngày không báo về: máy tải hoá đơn có thể đã tắt (đóng góp)
   const bridgeLost = (await bridgeStatus(tenantId)).filter((b) => b.stale);
@@ -572,7 +589,10 @@ export async function purchaseTodo(trx: Db, tenantId: string, ctx: Ctx, asOf = t
   const hanNhac = (c: { x: Record<string, unknown> }) => { const n = Number(c.x.renewNoticeDays ?? 0); return n > 0 ? new Date(Date.parse(asOf) + n * 86400000).toISOString().slice(0, 10) : in30; };
   const expiring = activeC.filter((c) => endOf(c) && endOf(c) >= asOf && endOf(c) <= hanNhac(c));
   if (expired.length) items.push({ key: 'contract_expired', level: 'warn', text: 'Hợp đồng đã hết hạn chưa thanh lý', count: expired.length, path: '/mua-hang/hop-dong' });
-  if (expiring.length) items.push({ key: 'contract_expiring', level: 'info', text: 'Hợp đồng sắp hết hạn (trong số ngày báo trước, mặc định 30)', count: expiring.length, path: '/mua-hang/hop-dong' });
+  // [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — mục 7: tách hợp đồng tự gia hạn (xem lại điều khoản trước ngày gia hạn) với hợp đồng phải gia hạn / thanh lý (đóng góp)
+  const tuGiaHan = expiring.filter((c) => c.x.autoRenew === true), phaiGiaHan = expiring.filter((c) => c.x.autoRenew !== true);
+  if (phaiGiaHan.length) items.push({ key: 'contract_expiring', level: 'warn', text: 'Hợp đồng sắp hết hạn — gia hạn (phụ lục) hoặc thanh lý', count: phaiGiaHan.length, path: '/mua-hang/hop-dong' });
+  if (tuGiaHan.length) items.push({ key: 'contract_auto_renew', level: 'info', text: 'Hợp đồng sắp tự gia hạn — xem lại giá, điều khoản trước ngày gia hạn', count: tuGiaHan.length, path: '/mua-hang/hop-dong' });
   // [2026-11-29 08:30 PM Nguyễn Văn Thủy] HD — GĐ7 tài liệu 30: kỳ thanh toán hợp đồng đến / quá hạn; hợp đồng, phụ lục, đăng ký áp dụng chờ duyệt (đóng góp)
   {
     const soonTo = new Date(Date.parse(asOf) + ctx.settings.warnDays * 86400000).toISOString().slice(0, 10);
@@ -602,7 +622,7 @@ export async function purchaseTodo(trx: Db, tenantId: string, ctx: Ctx, asOf = t
   // Hoá đơn đầu vào theo kế hoạch của đơn (phiếu nhập kế thừa): cùng hàng mà chưa có → thiếu; nhận sau N ngày → chờ (trong hạn) / quá hạn; không lấy → bỏ qua.
   const byIdDoc = new Map(ctx.docs.map((d) => [d.id, d]));
   const planOf = (d: StoredDoc) => d.invoicePlan ?? (d.refIds?.[0] ? byIdDoc.get(d.refIds[0])?.invoicePlan : undefined);
-  const rcptNoInv = ctx.docs.filter((d) => d.kind === 'receipt' && d.status === 'approved' && !d.invoice?.no && planOf(d)?.mode !== 'none');
+  const rcptNoInv = ctx.docs.filter((d) => d.kind === 'receipt' && d.status === 'approved' && !d.invoice?.no && planOf(d)?.mode !== 'none' && planOf(d)?.mode !== 'list');
   const hanHd = (d: StoredDoc) => invoiceDueDate(planOf(d), d.docDate, d.refIds?.[0] ? byIdDoc.get(d.refIds[0])?.docDate : undefined);
   const invLate = rcptNoInv.filter((d) => planOf(d)?.mode === 'later' && hanHd(d) < asOf);
   const invWait = rcptNoInv.filter((d) => planOf(d)?.mode === 'later' && hanHd(d) >= asOf);
@@ -813,7 +833,7 @@ export async function contractPriceCheck(trx: Db, tenantId: string, ctx: Ctx, f:
         const oc = ol ? orderCalc(don).lines[oi] : undefined;
         if (ol && ol.qty) { const ro = ratio(ol.unit), rr = ratio(l.unit); const per = oc ? oc.beforeTax / ol.qty : chuaThue(ol.price, don.priceIncludesVat); orderPrice = r2(ro && rr ? (per / ro) * rr : per); }
       }
-      const hit = priceFor(prices, { date: d.docDate, partnerCode: d.partnerCode, sku: l.sku, unit: l.unit, contractCode: d.contractCode || undefined, branchCodes: cayGia.up(d.workBranchCode ?? d.branchCode) }, us);
+      const hit = priceFor(prices, { date: ngayCT(d), partnerCode: d.partnerCode, sku: l.sku, unit: l.unit, contractCode: d.contractCode || undefined, branchCodes: cayGia.up(d.workBranchCode ?? d.branchCode) }, us);
       const agreed = hit ? Math.round(chuaThue(hit.price, Boolean(hit.row.priceIncludesVat)) * 100) / 100 : null;
       const diff = agreed !== null ? Math.round((actual - agreed) * 100) / 100 : null;
       const lech = (a: number | null, b: number | null) => a !== null && b !== null && Math.abs(a - b) >= 1;
@@ -940,4 +960,17 @@ export async function contractPendingList(trx: Db, tenantId: string) {
   const dk = (await trx.selectFrom('contract_applications').select(['id', 'contract_code', 'branch_code', 'submitted_by', 'submitted_at']).where('tenant_id', '=', tenantId).where('status', '=', 'pending').execute())
     .map((r) => ({ kind: 'application', contractCode: r.contract_code, ref: r.branch_code, title: `Đăng ký áp dụng — ${r.branch_code}`, by: r.submitted_by, at: r.submitted_at ? new Date(r.submitted_at as unknown as string).toISOString() : '' }));
   return [...hd, ...pl, ...dk].sort((a, b) => a.at.localeCompare(b.at));
+}
+
+// [2026-12-07 Nguyễn Văn Thủy] KHO — báo cáo chờ nhập: đơn đặt hàng đã duyệt chưa nhận đủ (SL đặt / đã nhận / còn phải nhập theo ĐVT nhỏ nhất) (đóng góp)
+export async function openOrdersReport(trx: Db, tenantId: string, ctx: Ctx, f: { branchCode?: string } = {}) {
+  const units = await unitsForOrders(trx, tenantId, ctx.docs);
+  return ctx.docs.filter((d) => d.kind === 'order' && d.status === 'approved' && (!f.branchCode || d.branchCode === f.branchCode || deliveryBranches(d).includes(f.branchCode)))
+    .map((d) => ({ d, p: orderProgress(d, ctx.docs, undefined, units) })).filter((x) => !x.p.done)
+    .map(({ d, p }) => ({
+      id: d.id, docNo: d.docNo, docDate: d.docDate, branchCode: d.branchCode, receiveBranch: deliveryBranches(d)[0] ?? d.branchCode, partnerCode: d.partnerCode,
+      deliveryDate: d.deliveryDate ?? null, ordered: p.ordered, received: p.received, remaining: p.remaining,
+      remainingValue: Math.round(p.lines.reduce((t, l) => t + l.price * l.remaining, 0)),
+      lines: p.lines.filter((l) => l.remainingBase > 1e-9).map((l) => ({ sku: l.sku, name: l.name, unit: l.baseUnit, ordered: l.orderedBase, received: l.receivedBase, remaining: l.remainingBase })),
+    }));
 }

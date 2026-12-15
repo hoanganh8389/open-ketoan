@@ -1,0 +1,15 @@
+{
+  "$comment": "[2026-12-15 12:35 AM Võ Hoàng] PHASE-047 — S047-22: chính sách mẫu cho ca tự kiểm SC-UI-5; chỉ quét apps/web/src/i18n-mau (đóng góp)",
+  "schema": "bizcity_i18n_policy@1",
+  "repo": "repo-bad",
+  "policy_version": "2026-12-15.selftest-1",
+  "source_locale": "vi",
+  "locales": ["vi", "en"],
+  "paths": ["apps/web/src/i18n-mau"],
+  "exclude": ["**/*.test.*"],
+  "catalogs": [],
+  "catalog_consts": [],
+  "advisory": ["I18N-TEXT-META", "I18N-TEXT-CODE"],
+  "debt": "tools/i18n/no.json",
+  "areas": [{ "id": "mau", "name": "Mẫu tự kiểm", "role": "other", "paths": ["apps/web/src/i18n-mau"] }]
+}

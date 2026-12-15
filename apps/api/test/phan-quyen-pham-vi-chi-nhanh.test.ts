@@ -113,7 +113,12 @@ describe.skipIf(!HAS_POS)('Phạm vi chi nhánh — rà soát 17/11', () => {
   describe('L1 — nhân viên bán hàng chỉ vào cửa hàng của mình', () => {
     it('7. thu ngân (Nhân viên) KHÔNG xem bảng cân đối số phát sinh', async () => deny(await req('thungan', 'GET', TB)));
     it('8. thu ngân (Nhân viên) KHÔNG xem quản trị POS', async () => deny(await req('thungan', 'GET', '/api/v1/m/pos/admin/orders?from=2026-01-01')));
-    it('16. thu ngân (Nhân viên) KHÔNG xem danh sách chứng từ', async () => deny(await req('thungan', 'GET', '/api/v1/documents?docType=payment', undefined, 'CN01')));
+    // [2026-12-09 kiennt] NT-KHO-011 — Nhân viên có quyền xem phiếu kho (thủ kho) → lệnh danh sách chứng từ mở nhưng lõi chỉ trả loại được xem:
+    //   phiếu chi KHÔNG lọt (403 hoặc danh sách rỗng) (đóng góp)
+    it('16. thu ngân (Nhân viên) KHÔNG xem được phiếu chi trong danh sách chứng từ', async () => {
+      const r = await req('thungan', 'GET', '/api/v1/documents?docType=payment', undefined, 'CN01');
+      if (r.status !== 403) expect((ok(r) as unknown[]).length, JSON.stringify(r.body).slice(0, 300)).toBe(0);
+    });
   });
 
   describe('L2 — quản lý chi nhánh chỉ xem chi nhánh mình', () => {

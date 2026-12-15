@@ -334,12 +334,11 @@ describe('Định danh phủ kín (0070)', () => {
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     expect(r.body.data.validTo).toBeTruthy();
     expect((await call(ctx, 'POST', '/api/v1/items/retire-code', { sku: 'PK-H', kind: 'sku', code: 'PK-H', reason: 'không được đóng' })).status).toBe(400);
-    const g = await sql<{ code: string }>`SELECT code FROM product_posting_groups WHERE tenant_id = ${tenantId} LIMIT 1`.execute(db);
-    if (g.rows[0]) {
-      const c = await call(ctx, 'POST', '/api/v1/items/classify', { sku: 'PK-H', postingGroupCode: g.rows[0].code, reason: 'phân loại lại' });
-      expect(c.status, JSON.stringify(c.body)).toBe(200);
-      expect(c.body.data.itemId).toBe(id);
-    }
+    // [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán: trường postingGroupCode nhận nhưng bỏ qua (đóng góp)
+    const c = await call(ctx, 'POST', '/api/v1/items/classify', { sku: 'PK-H', taxOutCode: '8', reason: 'phân loại lại' });
+    expect(c.status, JSON.stringify(c.body)).toBe(200);
+    expect(c.body.data.itemId).toBe(id);
+    expect((await call(ctx, 'POST', '/api/v1/items/classify', { sku: 'PK-H', postingGroupCode: 'HH', reason: 'chỉ nhóm hạch toán' })).status).toBe(400);
     expect((await call(ctx, 'POST', '/api/v1/items/classify', { sku: 'PK-H', reason: 'thiếu nội dung' })).status).toBe(400);
   });
 });

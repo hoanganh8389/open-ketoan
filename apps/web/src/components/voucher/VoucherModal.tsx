@@ -38,7 +38,10 @@ export function readOnlyReason(existing: SavedVoucher | undefined, opts: { exter
 
 export interface ToolButton { key: string; label: ReactNode; icon?: ReactNode; onClick: () => void; disabled?: boolean; title?: string; /** Menu con (nút ▾): các lựa chọn của nút. */ menu?: { key: string; label: string; onClick: () => void }[] }
 
-export function VoucherModal({ title, titleExtra, existing, readOnly, saving, onSave, onSaveNew, onPrint, printSlot, onExport, onDelete, onClose, extraButtons, error, readOnlyText, advisories, total, children, giu }: {
+export function VoucherModal({ title, titleExtra, existing, readOnly, saving, onSave, onSaveNew, onPrint, printSlot, onExport, onDelete, onClose, extraButtons, error, readOnlyText, advisories, total, children, giu, chan, chip }: {
+  // [2026-12-14 11:05 PM Nguyễn Văn Thủy] CHUNG-TU — chan: chân chứng từ chung (ChanChungTu: Ghi · Ghi sổ · Bỏ ghi sổ · Xoá…) thay chân Hủy · Ghi; chip: trạng thái cạnh tiêu đề (đóng góp)
+  chan?: ReactNode;
+  chip?: ReactNode;
   /** Giữ phiếu đang mở qua tải lại trang / mất điện (bản nháp ở máy — xem WindowDock). */
   giu?: { key: string; kind: string; dirty?: boolean; draft: () => unknown };
   title: string;
@@ -76,26 +79,50 @@ export function VoucherModal({ title, titleExtra, existing, readOnly, saving, on
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 's' || readOnly || saving) return;
-      if (mask.current !== [...document.querySelectorAll('.modal-mask:not(.is-min)')].pop()) return;
+      if (mask.current !== [...document.querySelectorAll('.modal-mask:not(.is-min), .mh-sheet:not(.is-min)')].pop()) return;
       e.preventDefault();
       if (klRef.current.kiem()) onSave();
     };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [readOnly, saving, onSave]);
+  // [2026-12-15 01:00 AM Nguyễn Văn Thủy] CHUNG-TU — có chân chứng từ chung: dựng khung toàn trang như phiếu mua (vùng .uxc), tổng tiền chữ lớn bên phải tiêu đề (đóng góp)
+  if (chan) return (
+    <DockScope>
+    <div ref={mask} className={`kct-sheet mh-sheet${dock.minimized ? ' is-min' : ''}`}>
+      <div className="mh-sheet-box uxc" role="dialog" aria-modal="true">
+        <div className="mh-sheet-head" ref={(el) => { dock.headRef.current = el; }}>
+          <h2>{title} {existing ? existing.docNo : '(mới)'}{chip}</h2>
+          {titleExtra}
+          <span className="cx-gian" />
+          {total !== undefined && <div className="uxc-tong kct-tong"><small>Tổng tiền</small><b>{total.toLocaleString('vi-VN', { maximumFractionDigits: 0 })}</b></div>}
+          {dock.top && <MinimizeButton onClick={dock.minimize} />}
+          <button className="btn btn-sm btn-ghost" title="Đóng (Esc)" aria-label="Đóng" onClick={onClose}><X size={16} /></button>
+        </div>
+        <div className="kct-body" ref={kl.body} {...kl.bodyProps}>
+          <div className="kct-the">{children}</div>
+          {error && <div className="alert alert-bad" style={{ margin: '6px 0 0' }}>{error}<SuaNhanhLoi text={error} /></div>}
+          {readOnlyText && !cancelled && <div className="alert alert-warn" style={{ margin: '6px 0 0' }}>{readOnlyText}</div>}
+        </div>
+        <div className="ct-keys">F9 - Thêm nhanh khách hàng, nhà cung cấp (khi đang ở ô chọn) · Ctrl + S - Ghi · Esc - Thoát</div>
+        <div {...kl.footProps}>{kl.banner}{chan}</div>
+      </div>
+    </div>
+    </DockScope>
+  );
   return (
     <DockScope>
     <div ref={mask} className={`modal-mask${dock.minimized ? ' is-min' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal wide vf chung-tu" role="dialog" aria-modal="true">
         <div className="modal-head vf-head" ref={(el) => { dock.headRef.current = el; }}>
-          <span>{title}{existing ? ` ${existing.docNo}` : ''}{cancelled ? ' (đã huỷ)' : ''}</span>
+          <span>{title}{existing ? ` ${existing.docNo}` : ''}{cancelled ? ' (đã huỷ)' : ''}{chip}</span>
           {titleExtra}
           {total !== undefined && <span className="ct-total"><small>Tổng tiền</small><b>{total.toLocaleString('vi-VN', { maximumFractionDigits: 0 })}</b></span>}
           {dock.top && <MinimizeButton onClick={dock.minimize} />}
           <button className="btn btn-sm btn-ghost" title="Đóng" onClick={onClose}><X size={16} /></button>
         </div>
         <div className="vf-toolbar">
-          {printSlot ?? (onPrint && <button disabled={!existing} onClick={onPrint}><Printer size={15} /> In</button>)}
+          {printSlot ?? (onPrint && <button disabled={!existing} title={existing ? undefined : 'Ghi chứng từ trước rồi mới in'} onClick={onPrint}><Printer size={15} /> In</button>)}
           {onExport && <button onClick={onExport}><Download size={15} /> Xuất</button>}
           {extraButtons?.map((b) => <button key={b.key} disabled={b.disabled} title={b.title} onClick={b.onClick}>{b.icon}{b.label}</button>)}
         </div>
@@ -106,12 +133,12 @@ export function VoucherModal({ title, titleExtra, existing, readOnly, saving, on
           {readOnlyText && !cancelled && <div className="alert alert-warn" style={{ margin: '6px 0 0' }}>{readOnlyText}</div>}
         </div>
         <div className="ct-keys">F9 - Thêm nhanh khách hàng, nhà cung cấp (khi đang ở ô chọn) · Ctrl + S - Ghi · Esc - Hủy</div>
-        <div className="modal-foot" {...kl.footProps}>
+        {chan ? <div {...kl.footProps}>{kl.banner}{chan}</div> : <div className="modal-foot" {...kl.footProps}>
           {kl.banner}
           <button className="btn" onClick={onClose}>Hủy</button>
           <button className={onSaveNew ? 'btn' : 'btn btn-primary'} disabled={readOnly || saving} onClick={onSave} title="Ctrl + S"><Save size={15} /> Ghi</button>
-          {onSaveNew && <button className="btn btn-primary" disabled={readOnly || saving} onClick={onSaveNew}><Save size={15} /> Ghi và thêm</button>}
-        </div>
+          {onSaveNew && <button className="btn btn-primary" disabled={readOnly || saving} title={readOnly ? (readOnlyText ?? 'Chứng từ chỉ xem, không sửa được') : undefined} onClick={onSaveNew}><Save size={15} /> Ghi và thêm</button>}
+        </div>}
       </div>
     </div>
     </DockScope>
@@ -180,3 +207,4 @@ export function useVoucherSave<T extends { docNo: string; status?: string }>({ e
   const error = problem ?? (save.error ? errorText(save.error) : remove.error ? errorText(remove.error) : null);
   return { doSave, doDelete, saving: save.isPending || remove.isPending, error, setProblem, advisories: gate.advisories };
 }
+// [2026-12-11 11:54 PM Johnny Chu - Chu Hoàng Anh] UI-1-THANH-PHAN — R-BLOCK-1: nút bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

@@ -50,7 +50,7 @@ export const postingPackSchema = z.object({
     track: z.array(z.enum(['partner', 'cost_item', 'department', 'contract', 'employee', 'cashflow', 'product'])).optional(),
   }).strict()).optional(),
   // [2026-11-15 Nguyễn Văn Thủy] chỉ nhận khoá tài khoản của Quy tắc hạch toán (scheme.ts) (đóng góp)
-  postingDefaults: z.record(z.enum(Object.keys(RULE_KEYS) as [string, ...string[]]), account).optional(),
+  postingDefaults: z.partialRecord(z.enum(Object.keys(RULE_KEYS) as [string, ...string[]]), account).optional(), // [2026-12-04 05:51 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — zod 4: z.record(z.string(), enum) bắt buộc đủ khoá ⇒ partialRecord
   reasons: z.array(z.object({
     code, name: z.string().min(2).max(200), kind: z.enum(['in', 'out', 'receipt', 'payment', 'journal']),
     counterAccount: account.optional(), revenueAccount: account.optional(), expenseAccount: account.optional(), cashflowCode: z.string().optional(),
@@ -69,7 +69,7 @@ export const postingPackSchema = z.object({
   paymentMethods: z.array(z.object({ code, name: z.string(), account, receivable: z.boolean().optional() }).strict()).optional(),
   taxCodes: z.array(z.object({ code, name: z.string(), rate: z.number().min(0).max(100), direction: z.enum(['output', 'input']), account, reportGroup: z.string().optional() }).strict()).optional(),
   costItems: z.array(z.object({ code, name: z.string(), parent: code.optional() }).strict()).optional(),
-  scenarios: z.array(z.record(z.unknown())).optional(),
+  scenarios: z.array(z.record(z.string(), z.unknown())).optional(),
 }).strict();
 export type PostingPack = z.infer<typeof postingPackSchema>;
 
@@ -105,7 +105,7 @@ function rowsOf(pack: PostingPack) {
     })),
     methods: (pack.paymentMethods ?? []).map((m) => ({ code: m.code, name: m.name, account_code: m.account, is_receivable: !!m.receivable })),
     taxes: (pack.taxCodes ?? []).map((t) => ({ code: t.code, name: t.name, rate: t.rate, direction: t.direction, account_code: t.account, report_group: t.reportGroup ?? String(t.rate) })),
-    defaults: Object.entries(pack.postingDefaults ?? {}).map(([key, acc]) => ({ key, account_code: acc })),
+    defaults: Object.entries(pack.postingDefaults ?? {}).flatMap(([key, acc]) => (acc ? [{ key, account_code: acc }] : [])), // LOI-0.8: partialRecord ⇒ giá trị có thể undefined
   };
 }
 

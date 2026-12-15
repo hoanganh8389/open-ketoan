@@ -1,0 +1,308 @@
+{
+  "$comment": "[2026-12-05 08:30 PM Johnny Chu - Chu Hoàng Anh] UIF-P-5 — ánh xạ bảy loại DM20 (item_classes kind=type, 0201) vào sáu hồ sơ vàng. [2026-12-10 05:37 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — UIF-U4 (chủ dự án 10/12): khai thêm ketoan.nguyen_lieu theo raw_material ở TẦNG UIF — đủ năng lực bắt buộc (kể cả produce), đường vàng của TỪNG loại chạy qua cổng ghi của lõi (apps/api/test/uif-duong-vang.test.ts, trỏ ở \"tests\" của mỗi loại); CHƯA có loại DM20 và CHƯA có module sản xuất nghiệp vụ, nên chưa chứng từ nào của app ghi các bước xuat_dung / san_xuat. Nạp lúc khởi động ở apps/api/src/ketoan-legacy-nap.ts (U5).",
+  "schema": "bizcity_item_lifecycle_app@1",
+  "app": "open-ketoan",
+  "golden_version": "1.2.0",
+  "types": [
+    {
+      "key": "ketoan.hang_ban",
+      "label": "Hàng bán",
+      "extends": "goods",
+      "capabilities": [
+        "purchase",
+        "receive",
+        "stock",
+        "sell",
+        "transfer",
+        "return_customer",
+        "return_supplier"
+      ],
+      "transitions": [
+        "mua",
+        "nhap_kho",
+        "ton_kho",
+        "ban",
+        "dieu_chuyen",
+        "khach_tra",
+        "nhap_lai",
+        "tra_ncc"
+      ],
+      "keys": [
+        "tenant",
+        "item_id",
+        "type_version",
+        "purpose",
+        "doc_ref",
+        "qty",
+        "uom",
+        "location",
+        "lot",
+        "serial"
+      ],
+      "tests": [
+        "apps/api/test/uif-duong-vang.test.ts"
+      ]
+    },
+    {
+      "key": "ketoan.qua",
+      "label": "Quà / hàng tặng",
+      "extends": "goods",
+      "capabilities": [
+        "purchase",
+        "receive",
+        "stock",
+        "sell",
+        "transfer",
+        "return_customer",
+        "return_supplier"
+      ],
+      "transitions": [
+        "mua",
+        "nhap_kho",
+        "ton_kho",
+        "ban",
+        "dieu_chuyen",
+        "khach_tra",
+        "nhap_lai",
+        "tra_ncc"
+      ],
+      "keys": [
+        "tenant",
+        "item_id",
+        "type_version",
+        "purpose",
+        "doc_ref",
+        "qty",
+        "uom",
+        "location",
+        "lot",
+        "serial"
+      ],
+      "tests": [
+        "apps/api/test/uif-duong-vang.test.ts"
+      ]
+    },
+    {
+      "key": "ketoan.vat_tu",
+      "label": "Vật tư",
+      "extends": "consumable",
+      "capabilities": [
+        "purchase",
+        "receive",
+        "stock",
+        "transfer",
+        "consume"
+      ],
+      "transitions": [
+        "mua",
+        "nhap_kho",
+        "ton_kho",
+        "tieu_hao",
+        "dieu_chuyen"
+      ],
+      "keys": [
+        "tenant",
+        "item_id",
+        "type_version",
+        "purpose",
+        "doc_ref",
+        "qty",
+        "uom",
+        "location",
+        "lot"
+      ],
+      "tests": [
+        "apps/api/test/uif-duong-vang.test.ts"
+      ]
+    },
+    {
+      "key": "ketoan.nguyen_lieu",
+      "label": "Nguyên vật liệu",
+      "extends": "raw_material",
+      "capabilities": [
+        "purchase",
+        "receive",
+        "stock",
+        "transfer",
+        "issue",
+        "produce"
+      ],
+      "transitions": [
+        "mua",
+        "nhap_kho",
+        "ton_kho",
+        "xuat_dung",
+        "san_xuat",
+        "dieu_chuyen"
+      ],
+      "keys": [
+        "tenant",
+        "item_id",
+        "type_version",
+        "purpose",
+        "doc_ref",
+        "qty",
+        "uom",
+        "location",
+        "lot",
+        "production_order"
+      ],
+      "tests": [
+        "apps/api/test/uif-duong-vang.test.ts"
+      ]
+    },
+    {
+      "key": "ketoan.trung_bay",
+      "label": "Vật dụng trưng bày",
+      "extends": "tool",
+      "capabilities": [
+        "purchase",
+        "receive",
+        "issue",
+        "assign_holder",
+        "handover",
+        "transfer",
+        "recall",
+        "dispose"
+      ],
+      "transitions": [
+        "mua",
+        "nhan",
+        "cap_phat",
+        "dieu_chuyen",
+        "thu_hoi",
+        "thanh_ly",
+        "ban_giao"
+      ],
+      "keys": [
+        "tenant",
+        "item_id",
+        "type_version",
+        "purpose",
+        "doc_ref",
+        "qty",
+        "uom",
+        "location",
+        "serial",
+        "holder"
+      ],
+      "tests": [
+        "apps/api/test/uif-duong-vang.test.ts"
+      ]
+    },
+    {
+      "key": "ketoan.ccdc",
+      "label": "Công cụ dụng cụ",
+      "extends": "tool",
+      "capabilities": [
+        "purchase",
+        "receive",
+        "issue",
+        "assign_holder",
+        "handover",
+        "transfer",
+        "recall",
+        "dispose"
+      ],
+      "transitions": [
+        "mua",
+        "nhan",
+        "cap_phat",
+        "dieu_chuyen",
+        "thu_hoi",
+        "thanh_ly",
+        "ban_giao"
+      ],
+      "keys": [
+        "tenant",
+        "item_id",
+        "type_version",
+        "purpose",
+        "doc_ref",
+        "qty",
+        "uom",
+        "location",
+        "serial",
+        "holder"
+      ],
+      "tests": [
+        "apps/api/test/uif-duong-vang.test.ts"
+      ]
+    },
+    {
+      "key": "ketoan.tai_san",
+      "label": "Tài sản",
+      "extends": "fixed_asset",
+      "capabilities": [
+        "purchase",
+        "receive",
+        "recognize_asset",
+        "use",
+        "assign_holder",
+        "transfer",
+        "recall",
+        "depreciate",
+        "dispose"
+      ],
+      "transitions": [
+        "mua",
+        "nghiem_thu",
+        "ghi_tang",
+        "su_dung",
+        "dieu_chuyen",
+        "thu_hoi",
+        "thanh_ly"
+      ],
+      "keys": [
+        "tenant",
+        "item_id",
+        "type_version",
+        "purpose",
+        "doc_ref",
+        "qty",
+        "uom",
+        "location",
+        "serial",
+        "holder",
+        "asset_id"
+      ],
+      "tests": [
+        "apps/api/test/uif-duong-vang.test.ts"
+      ]
+    },
+    {
+      "key": "ketoan.dich_vu",
+      "label": "Dịch vụ",
+      "extends": "service",
+      "capabilities": [
+        "purchase",
+        "accept_service",
+        "use",
+        "sell",
+        "reverse"
+      ],
+      "transitions": [
+        "mua",
+        "nghiem_thu",
+        "su_dung",
+        "nghiem_thu_tung_phan",
+        "huy_dieu_chinh",
+        "ban",
+        "cung_ung"
+      ],
+      "keys": [
+        "tenant",
+        "item_id",
+        "type_version",
+        "purpose",
+        "doc_ref",
+        "qty",
+        "uom",
+        "acceptance_ref"
+      ],
+      "tests": [
+        "apps/api/test/uif-duong-vang.test.ts"
+      ]
+    }
+  ]
+}

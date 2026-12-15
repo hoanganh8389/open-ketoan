@@ -4,7 +4,7 @@
  *   - Tỉ lệ quy đổi khai ở từng mặt hàng (thẻ ĐVT): Hộp 1 · Lốc 4 · Thùng 48 — mọi số lượng cuối cùng quy về ĐVT nhỏ nhất.
  *   - Tên đang có mặt hàng dùng: không đổi tên / không xoá; bỏ tích "Đang dùng" để ẩn khỏi gợi ý.
  */
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -12,8 +12,10 @@ import { NutQuyTac } from '@/components/QuyTacDanhMuc';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { CatalogToolbar } from '@/components/CatalogToolbar';
-import { NutNhapExcel } from '@/components/NhapExcelWizard';
+// [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — ThanhDanhSach + cột tích chọn thay CatalogToolbar; Thùng rác vào Bộ lọc (đóng góp)
+import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+import { NhapExcelWizard } from '@/components/NhapExcelWizard';
+import { OXemThungRac, useThungRacDanhSach } from './thungRacDanhSach';
 import { nhapLoai } from '@/lib/nhapExcel';
 
 export interface UnitName { id: string; name: string; note: string; source: 'seed' | 'auto' | 'manual'; isActive: boolean; products: number; createdBy: string; updatedBy: string; createdAt: string; updatedAt: string }
@@ -27,14 +29,17 @@ export function useUnitNames() {
 
 export function UnitNamesPage() {
   const { can } = useAuth();
-  const qc = useQueryClient();
   const canWrite = can('catalog:write');
   const [editing, setEditing] = useState<(Partial<UnitName> & { isNew?: boolean }) | null>(null);
-  const [sel, setSel] = useState<UnitName | null>(null);
-  const exportRef = useRef<(() => void) | null>(null);
+  const [nhapExcel, setNhapExcel] = useState(false);
+  const nb = useNutBang();
   const q = useUnitNames();
   const rows = q.data ?? [];
-  const del = useMutation({ mutationFn: (id: string) => api.delete(`/api/v1/unit-names/${id}`), onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['unit-names'] }); } });
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Nhân bản / Xoá thành việc trên dòng đã tích; Xoá hết = tích ô tiêu đề rồi Xoá; Thùng rác = Bộ lọc "Đã xoá" (đóng góp)
+  const ch = useChonDong(rows, (u) => u.id);
+  const tr = useThungRacDanhSach('unit-names', 'Đơn vị tính');
+  const bl = useBoLoc({ xem: tr.xem }, (v) => { tr.setXem(v.xem); ch.boChon(); }, { xem: 'dung' as const });
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
 
   return (
     <>
@@ -42,39 +47,35 @@ export function UnitNamesPage() {
         subtitle="Tên ĐVT dùng chung (Hộp, Lốc, Lốc_4, Thùng…) — chỉ là tên, tỉ lệ quy đổi khai ở từng mặt hàng; khai ĐVT mới ở mặt hàng thì tự thêm vào đây" />
       <div className="card">
         {/* [2026-11-16 kiennt] bỏ thẻ Tất cả / Đang có mặt hàng dùng / Chưa dùng: luôn hiện tất cả, lọc ở cột Số mặt hàng dùng (đóng góp) */}
-        <CatalogToolbar
-          trash={{ catalog: 'unit-names', title: 'Đơn vị tính', sel: sel ? { key: String(sel.id), label: sel.name } : null }}
-          phai
-          canWrite={canWrite}
-          hasSelection={Boolean(sel)}
-          busy={del.isPending}
-          onAdd={() => setEditing({ isNew: true, isActive: true })}
-          // [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp)
-          onCopy={() => sel && setEditing({ ...sel, id: undefined, name: '', products: 0, isNew: true, isActive: true })}
-          onEdit={() => sel && setEditing(sel)}
-          onDelete={() => {
-            if (!sel) return;
-            if (sel.products) { window.alert(`"${sel.name}" đang dùng ở ${sel.products} mặt hàng — không xoá được. Mở ra, bấm Sửa, bỏ tích "Đang dùng" để ẩn khỏi gợi ý.`); return; }
-            if (window.confirm(`Xoá đơn vị tính "${sel.name}"?`)) del.mutate(sel.id);
-          }}
-          onRefresh={() => q.refetch()}
-          onExport={() => exportRef.current?.()}
-          // [2026-11-18 09:40 AM kiennt] NT-DM-004 — nút Nhập Excel (khứ hồi với tệp Xuất) (đóng góp)
-          extra={canWrite && <NutNhapExcel loai={nhapLoai('don-vi-tinh')!} />}
-        />
-        <ErrorBox error={q.error ? errorText(q.error) : del.error ? errorText(del.error) : null} />
-        {q.isLoading ? <Loading /> : (
+        {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
+        <ThanhDanhSach huongDan="danh-muc-dvt"
+          them={canWrite ? { chinh: { key: 'them', label: 'Thêm đơn vị tính', onClick: () => setEditing({ isNew: true, isActive: true }) }, luaChon: [] } : undefined}
+          lamMoi={() => { void q.refetch(); void tr.refetch(); }}
+          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          bang={nb}
+          boLoc={bl.boLoc(<OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />)}
+          chon={tr.dangXoa ? tr.chon : { so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (tên để trống)' : 'Chọn đúng một dòng để nhân bản'}
+              onClick={() => mot && setEditing({ ...mot, id: undefined, name: '', products: 0, isNew: true, isActive: true })}>Nhân bản</button>}
+            {tr.nutXoa(ch.daChon.map((u) => ({ key: String(u.id), label: u.name })), ch.so === rows.length, ch.boChon)}
+          </> }} />
+        <ErrorBox error={q.error ? errorText(q.error) : null} />
+        {tr.dangXoa ? tr.luoi(nb) : q.isLoading ? <Loading /> : (
           <DataGrid
+            gon
+            columnsRef={nb.cot}
             storageKey="dm15-v2"
             exportName="don-vi-tinh"
-            exportRef={exportRef}
+            exportRef={nb.xuat}
             rows={rows}
             rowKey={(u) => u.id}
-            onSelect={setSel}
             onRowDoubleClick={(u) => setEditing(u)}
             rowClassName={(u) => (u.isActive ? '' : 'muted')}
             footerLabel={false}
             columns={[
+              ch.cot,
               { key: 'name', header: 'Đơn vị tính', width: 160, bold: true },
               { key: 'products', header: 'Số mặt hàng dùng', type: 'number', width: 120 },
               { key: 'isActive', header: 'Đang dùng', type: 'check', width: 80 },
@@ -89,6 +90,7 @@ export function UnitNamesPage() {
           />
         )}
       </div>
+      {nhapExcel && <NhapExcelWizard loai={nhapLoai('don-vi-tinh')!} onClose={() => setNhapExcel(false)} />}
       {editing && <UnitNameForm value={editing} canWrite={canWrite} onClose={() => setEditing(null)} />}
     </>
   );

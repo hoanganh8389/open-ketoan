@@ -43,6 +43,8 @@ export interface DepreciableAsset {
   openingRemainingMonths?: number | null;
   status: string;
   disposedDate: string | null;
+  /** daily (mặc định): tháng bắt đầu tính theo số ngày dùng; monthly: đều theo tháng — tháng bắt đầu tính trọn tháng (BR-08a.1, 0226). */
+  allocationMethod?: string | null;
   revaluations?: Revaluation[];
 }
 
@@ -110,7 +112,7 @@ export function chargeFor(a: DepreciableAsset, p: Period, postedBefore: number, 
   const remaining = e.depreciable - e.opening - postedBefore;
   if (remaining <= 0) return 0;
 
-  const from = a.startDate > pStart ? a.startDate : pStart;
+  const from = a.startDate > pStart && a.allocationMethod !== 'monthly' ? a.startDate : pStart;
   const disposedInMonth = Boolean(a.disposedDate && a.disposedDate <= pEnd);
   const to = disposedInMonth ? addDays(a.disposedDate!, -1) : pEnd;
   const days = dayDiff(from, to) + 1;

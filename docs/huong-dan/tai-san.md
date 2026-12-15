@@ -1,4 +1,4 @@
-# Tài sản cố định, công cụ dụng cụ, chi phí trả trước
+# Tài sản cố định, công cụ dụng cụ, chi phí chờ phân bổ
 
 Theo dõi từng tài sản trên **thẻ** và để phần mềm **tự trích khấu hao / phân bổ** mỗi tháng.
 
@@ -6,13 +6,13 @@ Theo dõi từng tài sản trên **thẻ** và để phần mềm **tự trích
 |---|---|---|
 | Tài sản cố định | ACC28, ACC30 | Thêm thẻ (ghi tăng), sửa, ghi giảm, nhập từ Excel |
 | Công cụ dụng cụ | ACC22 | Thẻ công cụ dụng cụ đã xuất dùng, phân bổ dần |
-| Chi phí trả trước | ACC23 | Khoản trả trước (thuê nhà, bảo hiểm, phần mềm…) phân bổ dần |
+| Chi phí chờ phân bổ | ACC23 | Khoản trả trước (thuê nhà, bảo hiểm, phần mềm…) phân bổ dần |
 | Đánh giá lại tài sản | ACC32 | Đổi nguyên giá, luỹ kế, thời gian sử dụng còn lại |
 | Điều chuyển tài sản | ACC33 | Chuyển tài sản sang chi nhánh khác; khác đơn vị hạch toán thì lập phiếu ghi sổ ở cả hai bên |
 | Kiểm kê tài sản | ACC35 | Ghi kết quả kiểm kê từng tài sản |
 | Tính khấu hao, phân bổ | ACC31 | Trích một tháng, ghi sổ; sửa tay số trích; dồn các tháng chưa trích |
 | Loại tài sản | ACC37 | Tài khoản, số tháng ngầm định của từng nhóm; loại cha (ví dụ "TSCĐ hữu hình") gom các loại con và khai tài khoản tổng hợp; chỉ xoá được loại chưa có loại con và chưa dùng trên thẻ |
-| Nhóm công cụ dụng cụ | ACC19 | Phân nhóm thẻ công cụ dụng cụ, chi phí trả trước (có sẵn PB001 Nhóm công cụ dụng cụ, PB002 Nhóm chi phí); chọn ở ô "Nhóm công cụ dụng cụ" trên thẻ |
+| Nhóm công cụ dụng cụ | ACC19 | Phân nhóm thẻ công cụ dụng cụ, chi phí chờ phân bổ (có sẵn PB001 Nhóm công cụ dụng cụ, PB002 Nhóm chi phí); chọn ở ô "Nhóm công cụ dụng cụ" trên thẻ |
 | Mục đích sử dụng | ACC21 | Mục đích dùng tài sản, công cụ (bán hàng, quản lý…); chọn ở ô "Mục đích sử dụng" trên thẻ |
 | Sổ tài sản, báo cáo tài sản, báo cáo phân bổ | ACC29, ACC42, ACC85, ACC27 | Nguyên giá, luỹ kế, trích trong kỳ, còn lại |
 | Kế hoạch khấu hao, phân bổ | TS01 | Số trích từng tháng của mọi thẻ: tháng đã ghi sổ và kế hoạch các tháng tới |
@@ -42,9 +42,9 @@ Thứ tự cuối tháng: **tính giá vốn → tính khấu hao, phân bổ �
 | Nghiệp vụ | Gợi ý |
 |---|---|
 | Ghi tăng TSCĐ | Nợ TK nguyên giá (211x) / Có TK đối ứng (chọn 331, 112, 241…) = nguyên giá |
-| Ghi tăng CCDC, chi phí trả trước | Nợ TK chờ phân bổ (242x) / Có TK đối ứng = giá trị phân bổ |
+| Ghi tăng CCDC, chi phí chờ phân bổ | Nợ TK chờ phân bổ (242x) / Có TK đối ứng = giá trị phân bổ |
 | Ghi giảm TSCĐ | Nợ TK hao mòn / Có TK nguyên giá = hao mòn luỹ kế; Nợ 8111 / Có TK nguyên giá = giá trị còn lại |
-| Ghi giảm CCDC, chi phí trả trước | Nợ TK chi phí của thẻ / Có TK chờ phân bổ = phần chưa phân bổ |
+| Ghi giảm CCDC, chi phí chờ phân bổ | Nợ TK chi phí của thẻ / Có TK chờ phân bổ = phần chưa phân bổ |
 | Thanh lý, nhượng bán (thêm dòng) | **Giá bán thanh lý**: Nợ 1311 / Có 7111, mã thuế R10 (thuế GTGT đầu ra tự ghi Có 33311 và vào sổ hoá đơn); **Chi phí thanh lý**: Nợ 8111 / Có 1111 |
 
 Phần mềm cảnh báo khi thẻ chưa trích tới tháng trước tháng ghi giảm (luỹ kế chưa đủ) và khi thẻ đã được hạch toán ghi tăng / ghi giảm trước đó. Hao mòn luỹ kế lấy theo sổ kế toán.
@@ -87,7 +87,7 @@ Thao tác ở màn riêng (ACC32, ACC33, ACC35) hoặc ngay trên thẻ, phần 
   - **Khác đơn vị hạch toán** (mỗi bên tự ghi sổ, khai ở ô *Đơn vị hạch toán* của chi nhánh): ở màn ACC33 bấm **Hạch toán…** trên dòng điều chuyển. Phần mềm gợi ý theo số luỹ kế đến hết tháng trước tháng điều chuyển và lập **hai phiếu kế toán**:
     - bên giao: Nợ TK hao mòn / Có TK nguyên giá = hao mòn luỹ kế; Nợ 13681 (đối tượng chi nhánh nhận) / Có TK nguyên giá = giá trị còn lại;
     - bên nhận: Nợ TK nguyên giá / Có TK hao mòn = hao mòn luỹ kế; Nợ TK nguyên giá / Có 33681 (đối tượng chi nhánh giao) = giá trị còn lại;
-    - công cụ dụng cụ, chi phí trả trước: bên giao Nợ 13681 / Có TK chờ phân bổ, bên nhận Nợ TK chờ phân bổ / Có 33681 = phần chưa phân bổ.
+    - công cụ dụng cụ, chi phí chờ phân bổ: bên giao Nợ 13681 / Có TK chờ phân bổ, bên nhận Nợ TK chờ phân bổ / Có 33681 = phần chưa phân bổ.
 
     Tài khoản 13681 / 33681 lấy theo **Tài khoản ngầm định** (phải thu, phải trả nội bộ). Thẻ chưa trích đủ tới tháng trước thì có cảnh báo: nên tính khấu hao trước. Một lần điều chuyển chỉ hạch toán một lần; đã hạch toán thì phải huỷ hai phiếu trước khi xoá lần điều chuyển.
 - **Kiểm kê**: kết quả (còn tốt, hỏng, không dùng, thiếu), số lượng thực tế. Tài sản thiếu, hỏng thì xử lý bằng ghi giảm hoặc tạm ngừng.

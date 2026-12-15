@@ -1,0 +1,17 @@
+{
+  "$comment": "[2026-12-10 05:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-9h-2b (Q046-20 = b): cấu hình cột Tiến độ của docs/phases/README.md cho bộ chung bizcity-platform tools/tien-do-phase.mjs. Chép đúng khuôn của scripts/tien-do-phase.mjs cũ.",
+  "readme": "docs/phases/README.md",
+  "phasesDir": "docs/phases",
+  "phaseDir": "^PHASE-\\d{3}-",
+  "phaseReadme": "README.md",
+  "marker": "^> \\*\\*Việc lộ trình:\\*\\*(.*)$",
+  "taskId": "\\b\\d+\\.\\d+b?\\b",
+  "row": "^\\| \\[\\d{3} [^\\]]*\\]\\((PHASE-\\d{3}-[^/)]+)\\/README\\.md\\)",
+  "cellSep": " | ",
+  "cells": 7,
+  "column": 5,
+  "empty": "—",
+  "run": ["tests/conformance/selfcheck.mjs"],
+  "scoreboard": "tests/conformance/output/latest/scoreboard.json",
+  "roadmapKey": "roadmap"
+}

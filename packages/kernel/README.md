@@ -1,12 +1,12 @@
-# @bizcity/kernel — Accounting Kernel
+# @ketoan/kernel — Accounting Kernel
 <!-- [2026-11-03 08:22 PM Johnny Chu - Chu Hoàng Anh] SC-DOC-4 — README gói: bề mặt công khai, thành phần, luật, lệnh -->
 
 Lõi ghi sổ của Bizcity Core: cửa nạp sự việc, định khoản, sổ cái chỉ thêm, kỳ, sổ phụ công nợ và kho, thuế, kết chuyển. Thuộc trụ cột I (sổ cái bất biến) và V (chính sách, chế độ kế toán có phiên bản) trong [bảng trụ cột](../../docs/standard/tru-cot.json).
 
 ## Dùng thế nào
 
-- Bề mặt công khai duy nhất là gốc gói: `import { … } from '@bizcity/kernel'` (`src/index.ts`).
-- Đường con `@bizcity/kernel/*` chỉ dành cho test của Core. Ngoài Kernel **không** import đường con (`SC-KERNEL-6`), **không** đọc thẳng bảng `ledger_*` (`SC-KERNEL-7`): đọc qua khung nhìn `bizcity_read.*`.
+- Bề mặt công khai duy nhất là gốc gói: `import { … } from '@ketoan/kernel'` (`src/index.ts`).
+- Đường con `@ketoan/kernel/*` chỉ dành cho test của Core. Ngoài Kernel **không** import đường con (`SC-KERNEL-6`), **không** đọc thẳng bảng `ledger_*` (`SC-KERNEL-7`): đọc qua khung nhìn `bizcity_read.*`.
 - Module **không** dùng gói này: module đi qua [`@bizcity/module-sdk`](https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk).
 
 ## Bên trong `src/modules/`
@@ -31,8 +31,8 @@ Mỗi module có `*.diagnostics.ts` (tự chẩn đoán) thì có bản cùng m�
 ## Lệnh
 
 ```bash
-npm run build -w @bizcity/kernel
-npm run typecheck -w @bizcity/kernel
+npm run build -w @ketoan/kernel
+npm run typecheck -w @ketoan/kernel
 ```
 
 Test của Kernel nằm ở `apps/api/test/`, cần PostgreSQL (`docker compose up -d db`, xem [phát triển](../../docs/phat-trien.md)).

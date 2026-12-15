@@ -1,22 +1,23 @@
 /** BH16 thẻ Tổng quan (NT-BH-083 C2): khung thẻ biểu đồ có "Xem bảng", thanh ngang, cột theo giờ — tự vẽ bằng HTML, không thêm thư viện. */
 // [2026-12-03 05:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-083: thẻ biểu đồ BH16 (đóng góp)
 import { useState, type ReactNode } from 'react';
-import { Modal } from '@bizcity/ui-kit';
+import { Modal } from '@ketoan/ui-kit';
 import { gioText, type Gio, type Thanh } from './bieu-do';
 
-const MAU = 'var(--brand-600, #1f66a3)';
-const NEN = 'var(--line-soft, #edf1f5)';
+// [2026-12-14 11:40 AM Võ Hoàng] NT-BH-123: cùng màu / khung thẻ với BH29 (biến --bd-* của khung .bd; ngoài khung → màu chung) (đóng góp)
+const MAU = 'var(--bd-teal, var(--brand-600, #1f66a3))';
+const NEN = 'var(--bd-soft, var(--line-soft, #edf1f5))';
 const TRONG = 'Chưa có doanh thu trong kỳ';
 
 /** Một thẻ biểu đồ: tiêu đề + nút "Xem bảng" (mở bảng đầy đủ: lọc, tổng cộng, Xuất Excel). */
 export function TheBieuDo({ title, hint, table, children }: { title: string; hint: string; table: ReactNode; children: ReactNode }) {
   const [mo, setMo] = useState(false);
   return (
-    <section className="card card-body" style={{ margin: 0, display: 'grid', gridTemplateRows: 'auto 1fr', gap: 8, minWidth: 0 }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-        <b title={hint}>{title}</b>
-        <span className="muted" style={{ fontSize: 12, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{hint}</span>
-        <button type="button" className="btn btn-sm" onClick={() => setMo(true)} title="Mở bảng đầy đủ (lọc, tổng cộng, Xuất Excel)">Xem bảng</button>
+    <section className="card" style={{ padding: 20, display: 'grid', gridTemplateRows: 'auto 1fr', gap: 14, minWidth: 0 }}>
+      <div className="the-dau">
+        {/* NT-BH-099 B8 (5): bớt chữ — giải thích ở chú thích rê chuột của tiêu đề */}
+        <div className="tieu-de-the" title={hint} style={{ flex: 1, minWidth: 0, cursor: 'help' }}>{title} <span className="muted" style={{ fontWeight: 400, fontSize: 12 }}>ⓘ</span></div>
+        <button type="button" className="btn" onClick={() => setMo(true)} title="Mở bảng đầy đủ (lọc, tổng cộng, Xuất Excel)">Xem bảng</button>
       </div>
       <div style={{ minWidth: 0 }}>{children}</div>
       {mo && (

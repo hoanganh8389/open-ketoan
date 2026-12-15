@@ -3,7 +3,7 @@
 // [2026-10-30 09:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-002 — nhãn lớp @bizcity-layer, đồ thị phụ thuộc mốc, bản nháp API module-sdk.
 // [2026-11-01 04:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — dời từ apps/api/src/modules/documents/receipt-confirmation.ts sang packages/kernel (@bizcity/kernel, D010-7 chặng 3); import Platform qua @bizcity/platform
 /**
- * Kế toán xác nhận đã nhận tiền của phiếu chuyển tiền (bảng cash_transfer_confirmations, migration 0058).
+ * Kế toán xác nhận đã nhận tiền của phiếu chuyển tiền (cột accounting_events.receipt_confirmation — 0211 thay bảng cash_transfer_confirmations của 0058).
  *
  * Phiếu chuyển tiền từ hệ thống bán hàng đến ở trạng thái "sent": chỉ ghi phía nơi chuyển (Nợ 11319 / Có tiền).
  * Kế toán đối chiếu quỹ / sao kê rồi xác nhận ở ACC14; khi định khoản, chứng từ được ghi như "received" (thêm bút toán
@@ -30,10 +30,16 @@ export function isoTime(v: unknown): string {
 }
 
 export async function loadReceiptConfirmation(db: Db, eventId: string): Promise<ReceiptConfirmation | undefined> {
-  const r = await db.selectFrom('cash_transfer_confirmations').selectAll().where('event_id', '=', eventId).executeTakeFirst();
-  return r
-    ? { amount: toNumber(r.amount), toBranchCode: r.to_branch_code, toBankCode: r.to_bank_code, note: r.note, confirmedBy: r.confirmed_by, confirmedAt: isoTime(r.confirmed_at) }
-    : undefined;
+  const r = await db.selectFrom('accounting_events').select('receipt_confirmation').where('id', '=', eventId).executeTakeFirst();
+  return toReceiptConfirmation(r?.receipt_confirmation);
+}
+
+/** Cột receipt_confirmation (jsonb) → xác nhận; null / sai khuôn = chưa xác nhận. */
+export function toReceiptConfirmation(v: unknown): ReceiptConfirmation | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const c = v as Record<string, unknown>;
+  if (!c.confirmedBy) return undefined;
+  return { amount: toNumber((c.amount as string | number | undefined) ?? 0), toBranchCode: String(c.toBranchCode ?? ''), toBankCode: String(c.toBankCode ?? ''), note: String(c.note ?? ''), confirmedBy: String(c.confirmedBy), confirmedAt: String(c.confirmedAt ?? '') };
 }
 
 /** Xác nhận còn khớp nội dung chứng từ (số tiền, chi nhánh nhận, ngân hàng nhận). */

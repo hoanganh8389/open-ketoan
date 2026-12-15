@@ -38,15 +38,16 @@ const sum = (files) => files.reduce((s, f) => s + lines(f), 0);
 const count = (files, re) => files.reduce((s, f) => s + (read(f).match(re) ?? []).length, 0);
 
 // ── A. Core đã làm sẵn ──
-const codeDirs = ['packages/kernel/src', 'packages/platform/src', 'packages/contracts/src', 'packages/module-sdk/src', 'apps/api/src', 'packages/cli'];
+const codeDirs = ['packages/kernel/src', 'packages/platform/src', 'packages/accounting-contracts/src', 'packages/module-sdk/src', 'apps/api/src', 'packages/cli'];
 const codeFiles = codeDirs.flatMap((d) => walk(path.join(ROOT, d), isCode));
 const apiFiles = [...walk(path.join(ROOT, 'packages/kernel/src'), isCode), ...walk(path.join(ROOT, 'apps/api/src'), isCode)];
 const testFiles = walk(path.join(ROOT, 'apps/api/test'), (p) => /\.test\.ts$/.test(p));
 const ruleFiles = walk(path.join(ROOT, 'packages/kernel/src/modules/posting/rules'), (p) => /\.rule\.ts$/.test(p));
 const diagFiles = walk(path.join(ROOT, 'packages'), (p) => /\.diagnostics\.ts$/.test(p)).concat(walk(path.join(ROOT, 'apps/api/src'), (p) => /\.diagnostics\.ts$/.test(p)));
 const checkFiles = walk(path.join(ROOT, 'tests/conformance/checks'), (p) => /\.check\.mjs$/.test(p));
-const docTypes = (/APPROVABLE_DOC_TYPES = \[([^\]]+)\]/.exec(read(path.join(ROOT, 'packages/contracts/src/documents.ts')))?.[1] ?? '').split(',').filter((x) => x.trim()).length;
-const intakeFile = path.join(ROOT, 'packages/contracts/src/intake-findings.ts');
+// Danh mục loại chứng từ nay đến từ lõi (@bizcity/contracts, xuất lại qua @ketoan/contracts) — đọc bản đã build, chưa build thì 0 (test đòi số thật)
+const docTypes = await import(new URL('../packages/accounting-contracts/dist/index.js', import.meta.url).href).then((m) => m.APPROVABLE_DOC_TYPES.length, () => 0);
+const intakeFile = path.join(ROOT, 'packages/accounting-contracts/src/intake-findings.ts');
 const faultFile = path.join(ROOT, 'packages/kernel/src/modules/review/fault-catalog.ts');
 
 const A = {
@@ -104,3 +105,4 @@ if (process.argv.includes('--json')) {
   out.push(`  docs/core (${coreDocs.length} tệp, đọc theo vai, không phải đọc hết): ${n(B.docsCore.chars)} ký tự, ~${n(B.docsCore.tokensMin)}–${n(B.docsCore.tokensMax)} token`);
   process.stdout.write(`${out.join('\n')}\n`);
 }
+// [2026-12-13 01:44 PM Johnny Chu - Chu Hoàng Anh] DUONG-CONTRACTS — trỏ đúng thư mục packages/accounting-contracts (đã đổi tên)

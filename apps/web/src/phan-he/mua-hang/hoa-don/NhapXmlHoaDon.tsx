@@ -8,6 +8,7 @@ import { FileUp } from 'lucide-react';
 import { Modal } from '@/components/ui';
 import { errorText } from '@/lib/api';
 import { invoiceApi, type IngestResult, type IngestStatus } from './api';
+import { BangNho } from '@/components/khung';
 
 const GIOI_HAN = 18 * 1024 * 1024;
 const NHAN: Record<IngestStatus | 'error', [string, string]> = {
@@ -74,25 +75,18 @@ export function NhapXmlHoaDon({ onClose, onDone, aiDung, onDocAi }: { onClose: (
             : <span>Bật AI ở Hệ thống › Cấu hình AI (HT21) để phần mềm tự đọc PDF / ảnh.</span>}
         </div>}
         {!!rows.length && (
-          <table className="mh-mini" style={{ marginTop: 8 }}>
-            <thead><tr>
-              <th title="Ký hiệu và số hoá đơn, hoặc tên tệp nếu chưa đọc được">Hoá đơn</th>
-              <th title="Kết quả nhập hoá đơn này">Kết quả</th>
-              <th title="Mã nhà cung cấp, tìm theo mã số thuế người bán">NCC</th>
-              <th className="num" title="Số dòng hàng đã lưu">Dòng</th>
-              <th className="num" title="Số dòng chưa biết là mã nào bên mình: mở hoá đơn để chọn">Chưa nhận diện</th>
-              <th className="num" title="Số tệp mới đính vào hoá đơn lần này">Tệp mới</th>
-              <th title="Giải thích chi tiết">Ghi chú</th>
-            </tr></thead>
-            <tbody>
-              {rows.map((x, k) => (
-                <tr key={k}>
-                  <td className="mono">{x.ten}</td><td><span className={`badge ${NHAN[x.status][1]}`}>{NHAN[x.status][0]}</span></td><td className="mono">{x.r?.partnerCode}</td>
-                  <td className="num">{x.r?.lines}</td><td className="num">{x.r?.unmatched || ''}</td><td className="num">{x.r?.attached || ''}</td><td>{x.text}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div style={{ marginTop: 8 }}>
+          {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={rows} rowKey={(_x, k) => String(k)} columns={[
+            { key: 'ten', header: 'Hoá đơn', title: 'Ký hiệu và số hoá đơn, hoặc tên tệp nếu chưa đọc được', className: 'mono' },
+            { key: 'status', header: 'Kết quả', title: 'Kết quả nhập hoá đơn này', value: (x) => NHAN[x.status][0], render: (x) => <span className={`badge ${NHAN[x.status][1]}`}>{NHAN[x.status][0]}</span> },
+            { key: 'partnerCode', header: 'NCC', title: 'Mã nhà cung cấp, tìm theo mã số thuế người bán', className: 'mono', value: (x) => x.r?.partnerCode ?? '' },
+            { key: 'lines', header: 'Dòng', title: 'Số dòng hàng đã lưu', className: 'num', value: (x) => x.r?.lines, render: (x) => x.r?.lines },
+            { key: 'unmatched', header: 'Chưa nhận diện', title: 'Số dòng chưa biết là mã nào bên mình: mở hoá đơn để chọn', className: 'num', value: (x) => x.r?.unmatched, render: (x) => x.r?.unmatched || '' },
+            { key: 'attached', header: 'Tệp mới', title: 'Số tệp mới đính vào hoá đơn lần này', className: 'num', value: (x) => x.r?.attached, render: (x) => x.r?.attached || '' },
+            { key: 'text', header: 'Ghi chú', title: 'Giải thích chi tiết' },
+          ]} />
+          </div>
         )}
       </div>
     </Modal>

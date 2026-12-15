@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileUp, Plus, Settings2, Sparkles } from 'lucide-react';
+import { Settings2, Sparkles } from 'lucide-react';
 import { TRANSFER_MODES, type TransferMode } from '@bizcity/mua-hang-domain';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -20,8 +20,8 @@ import { ChonShop, ChuaPhanCap, isOff, OSo, useMotChiNhanh } from './chung'; // 
 import { ChonNhomHang, useLocNhomHang } from '@/components/CayNhomHang';
 import { useThaoTac } from '@/lib/manHinh';
 // [2026-11-26 kiennt] NT-MH-022 — bảng tham số + thanh lọc chuẩn (Chi nhánh · Nhóm hàng) như MH11 / MH17 (đóng góp)
-import { FilterLayout } from '@/components/ReportPanel';
-import { BranchSelect } from '@/components/filters';
+// [2026-12-15 01:15 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: một thẻ, thanh ThanhDanhSach (Chi nhánh · Shop · Phân kho | Lưu · Thêm mã · Gợi ý · Nhập / Xuất Excel · Bộ lọc Nhóm hàng · Cột), bảng gọn; bỏ FilterLayout + dải nút riêng (đóng góp)
+import { ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
 
 type Draft = { max?: number; min?: number; mode?: TransferMode };
 const k = (r: { branchCode: string; warehouseCode: string; sku: string }) => `${r.branchCode}|${r.warehouseCode}|${r.sku}`;
@@ -56,6 +56,8 @@ export function TonMaxPage() {
   // [2026-11-03 04:30 PM Nguyễn Văn Thủy] NHOM — lọc theo nhóm hàng
   const [nhom, setNhom] = useState('');
   const ln = useLocNhomHang(nhom);
+  const bl = useBoLoc({ nhom }, (v) => setNhom(v.nhom), { nhom: '' });
+  const nb = useNutBang();
   const rows = useMemo(() => {
     const base = [...(q.data?.rows ?? []), ...extra.filter((x) => !(q.data?.rows ?? []).some((r) => k(r) === k(x)))];
     return ln.loc(base);
@@ -124,13 +126,11 @@ export function TonMaxPage() {
   return (
     <>
       <PageHeader title="Định mức tồn kho tối đa" code="MH16" helpKey="mua-hang-ton-max" subtitle="Kế toán mua hàng xem và sửa max theo chi nhánh – kho – mã. Gợi ý từ tốc độ bán (shop) và tổng max shop (kho). Max là gốc của chia hàng xuống shop và đặt mua" />
-      <FilterLayout filters={<>
-        <BranchSelect value={cn.value} onChange={cn.onChange} />
-        <ChonNhomHang value={nhom} onChange={setNhom} />
-      </>}>
       <div className="card">
         <ChuaPhanCap branches={h.data?.branches} />
-        <div className="tm-bar">
+        <ThanhDanhSach huongDan="mua-hang-ton-max" lamMoi={() => void q.refetch()} bang={nb} inDs={false}
+          chiNhanh={{ value: cn.value, onChange: cn.onChange }}
+          trai={<>
             <ChonShop parent={parent} value={target} onChange={(v) => { setTarget(v); setWh(''); setDrafts({}); setExtra([]); }} />
             <label className="tm-parent" title="Phân kho đang xem — max khai theo từng kho">
               <span>Phân kho</span>
@@ -138,14 +138,18 @@ export function TonMaxPage() {
                 {targetNode.warehouses.map((w) => <option key={w.code} value={w.code}>{w.code}{w.isDefault ? ' (mặc định)' : ''}</option>)}
               </select> : <span className="mh-bad" style={{ fontSize: 13 }}>chưa có kho — khai ở <Link to="/danh-muc/kho">Danh mục kho</Link></span>}
             </label>
-          <span className="grow" />
-          {tt.sua && <button className="btn btn-sm" onClick={() => setAdd(true)}><Plus size={14} /> Thêm mã</button>}
-          <button className="btn btn-sm" onClick={() => applySuggest(true)} title="Điền gợi ý cho các dòng đang lọc mà chưa có max"><Sparkles size={14} /> Gợi ý cho mã chưa có max</button>
-          <button className="btn btn-sm" onClick={() => applySuggest(false)} title="Điền gợi ý cho MỌI dòng đang lọc (ghi đè max đang có)">Áp gợi ý cho dòng đang lọc</button>
-          {tt.sua && <button className="btn btn-sm" onClick={() => setImp(true)}><FileUp size={14} /> Nhập Excel</button>}
-          {dirty > 0 && <button className="btn btn-sm" onClick={() => { setDrafts({}); setExtra([]); }}>Bỏ ({dirty})</button>}
-          {tt.sua && <button className="btn btn-primary" disabled={!dirty || busy} onClick={() => void save()}>Lưu{dirty ? ` (${dirty})` : ''}</button>}
-        </div>
+          </>}
+          nutChinh={tt.sua ? <>
+            {dirty > 0 && <button className="btn btn-sm" onClick={() => { setDrafts({}); setExtra([]); }}>Bỏ ({dirty})</button>}
+            <button className="btn btn-sm btn-primary" disabled={!dirty || busy} onClick={() => void save()}>Lưu{dirty ? ` (${dirty})` : ''}</button>
+          </> : undefined}
+          them={tt.sua ? { chinh: { key: 'ma', label: 'Thêm mã', onClick: () => setAdd(true) }, luaChon: [] } : undefined}
+          nutRieng={<>
+            <button className="btn btn-sm" onClick={() => applySuggest(true)} title="Điền gợi ý cho các dòng đang lọc mà chưa có max"><Sparkles size={14} /> Gợi ý cho mã chưa có max</button>
+            <button className="btn btn-sm" onClick={() => applySuggest(false)} title="Điền gợi ý cho MỌI dòng đang lọc (ghi đè max đang có)">Áp gợi ý cho dòng đang lọc</button>
+          </>}
+          nhapExcel={tt.sua ? () => setImp(true) : undefined}
+          boLoc={bl.boLoc(<ChonNhomHang value={bl.nhap.nhom} onChange={(v) => bl.dat('nhom', v)} />)} />
         {/* [2026-11-25 kiennt] NT-MH-007 — bỏ dải ô đếm Số mã / Đã có max / Đang dưới max / Có bán, chưa có max / Max lệch gợi ý; lọc ở các cột của lưới (đóng góp) */}
         {/* [2026-11-25 kiennt] NT-MH-008 — bỏ dòng chú thích "Đang xem … · bán / ngày đo trong … max kho gợi ý …" (cách tính gợi ý xem ở MH18; rê chuột cột Gợi ý max) (đóng góp) */}
         {q.data && !q.data.mainWarehouse && <div className="alert alert-info" style={{ margin: '0 12px 8px', fontSize: 13 }}>
@@ -154,11 +158,10 @@ export function TonMaxPage() {
         {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'}`} style={{ margin: '0 12px 8px' }}>{msg.text}</div>}
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
-          <div className="tm-grid"><DataGrid rows={rows} columns={cols} rowKey={(r) => k(r)} storageKey={`ton-max-v2-branch-${isKho ? 'kho' : 'shop'}`} viewRef={view} exportName={`ton-max-${parent}-${target || 'kho'}`}
+          <div className="tm-grid"><DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={cols} rowKey={(r) => k(r)} storageKey={`ton-max-v2-branch-${isKho ? 'kho' : 'shop'}`} viewRef={view} exportName={`ton-max-${parent}-${target || 'kho'}`}
             exportTitle={`Tồn max — ${targetName}`} emptyText="Chưa có mã nào (chưa có tồn, bán hay max). Bấm Thêm mã hoặc Nhập Excel." /></div>
         )}
       </div>
-      </FilterLayout>
       {add && q.data && <ChonMatHang title="Thêm mã để khai max — bấm vào dòng để thêm" existing={new Map([...all, ...extra].map((r) => [r.sku, '✓ đã có']))} onClose={() => setAdd(false)}
         onPick={(p) => { setExtra((x) => [...x, { branchCode: target || parent, branchName: '', warehouseCode: curWh, sku: p.sku, name: p.name, baseUnit: p.unit, ton: 0, avgPerDay: 0, windowDays: q.data!.formula.windowDays, coverDays: q.data!.formula.coverDays, suggested: 0, max: 0, min: 0, hasLevel: false, transferMode: 'auto' }]); }} />}
       {cfgSku && <CaiRiengMa row={cfgSku} onClose={() => setCfgSku(null)} onSaved={() => { setCfgSku(null); void qc.invalidateQueries({ queryKey: ['ton-max'] }); }} />}

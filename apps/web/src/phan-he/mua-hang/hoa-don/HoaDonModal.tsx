@@ -16,8 +16,11 @@ import { STATUS_LABEL, today, useNames, vnd } from '../du-lieu';
 import { dmy } from '../chung';
 import { TepDinhKem } from '../dinh-kem/TepDinhKem';
 import { BangDongHoaDon, blankLine } from './BangDongHoaDon';
+import { HangChuaGhep } from './HangChuaGhep';
 import { useHoaDonLienQuan } from './HoaDonLienQuan';
 import { SOURCE_LABEL, STATE_LABEL, invoiceApi, type InvoiceInput } from './api';
+import { NgayInput } from '@/components/NgayInput';
+import { BangNho } from '@/components/khung';
 
 type Tab = 'hang' | 'doi-soat' | 'tep';
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -58,6 +61,8 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
   const thayBang = (lq.data?.nodes ?? []).filter((n) => n.id && n.id !== id && n.choNut === id);
   const sums = useMemo(() => ({ before: r2(v.lines.reduce((s, l) => s + l.amount, 0)), tax: r2(v.lines.reduce((s, l) => s + l.taxAmount, 0)) }), [v.lines]);
   const unmatched = v.lines.filter((l) => !l.sku).length;
+  const [chiMa, setChiMa] = useState<string[] | null>(null);
+  const ghepMa = async () => { try { setChiMa(Object.values(await invoiceApi.maTam(id!))); } catch (e) { setErr(errorText(e)); } };
   const prodNames = Object.fromEntries((detail.data?.reconcile?.rows ?? []).map((r) => [r.sku, r.name]));
 
   const save = async () => {
@@ -113,7 +118,7 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
         <Field label="Ký hiệu mẫu số"><input className="input" value={v.form} onChange={(e) => set({ form: e.target.value })} placeholder="1" /></Field>
         <Field label="Ký hiệu hoá đơn"><input className="input" value={v.series} onChange={(e) => set({ series: e.target.value.toUpperCase() })} placeholder="C26MHZ" /></Field>
         <Field label="Số hoá đơn"><input className="input" value={v.no} onChange={(e) => set({ no: e.target.value.trim() })} placeholder="134608" /></Field>
-        <Field label="Ngày hoá đơn"><input className="input" type="date" value={v.date} onChange={(e) => set({ date: e.target.value })} /></Field>
+        <Field label="Ngày hoá đơn"><NgayInput className="input" value={v.date} onChange={(e) => set({ date: e.target.value })} /></Field>
         <Field label="MST người bán"><input className="input" value={v.sellerTaxCode} onChange={(e) => set({ sellerTaxCode: e.target.value })} /></Field>
         <Field label="Tên người bán"><input className="input" value={v.sellerName} onChange={(e) => set({ sellerName: e.target.value })} /></Field>
         <Field label="MST người mua"><input className="input" value={v.buyerTaxCode} onChange={(e) => set({ buyerTaxCode: e.target.value })} /></Field>
@@ -129,13 +134,18 @@ export function HoaDonModal({ id, partnerCode = '', lockPartner, onClose, onSave
         {id && <button type="button" className={`tab ${tab === 'tep' ? 'active' : ''}`} onClick={() => setTab('tep')}>Tệp đính kèm</button>}
       </div>
       {tab === 'hang' && <>
-        {unmatched > 0 && !note && v.lines.some((l) => l.nccName || l.nccSku) && <div className="alert alert-warn" style={{ margin: '6px 0' }}>{unmatched} dòng chưa biết là mã nào bên mình. {id ? 'Bấm Sửa → chọn' : 'Chọn'} mã (bấm gợi ý hoặc tìm) → Ghi. Phần mềm nhớ cách NCC ghi tên / mã này, lần sau tự nhận.</div>}
-        <BangDongHoaDon lines={v.lines} partnerCode={v.partnerCode} docDate={v.date} names={prodNames} editNcc={!id || v.source === 'manual'} onChange={(lines: InvoiceLine[]) => set({ lines })} />
+        {/* [2026-12-05 01:20 AM Nguyễn Văn Thủy] HD — dòng chưa nhận diện: ghép mã ở phiếu ghép (gợi ý %, tạo nhanh mã), không chọn mã trên hoá đơn (đóng góp) */}
+        {unmatched > 0 && !note && v.lines.some((l) => l.nccName || l.nccSku) && <div className="alert alert-warn row" style={{ margin: '6px 0', gap: 8, alignItems: 'center' }}>
+          <span>{unmatched} dòng chưa ghép mã bên mình.</span>
+          {id ? <button type="button" className="btn btn-sm btn-primary" disabled={!v.partnerCode} title={v.partnerCode ? 'Ghép các dòng này vào mã bên mình (gợi ý giống tên, tạo nhanh mã mới)' : 'Chọn nhà cung cấp trước'} onClick={() => void ghepMa()}>Ghép mã</button> : <span className="muted">Ghi hoá đơn rồi ghép mã.</span>}
+        </div>}
+        <BangDongHoaDon khongChonMa lines={v.lines} partnerCode={v.partnerCode} docDate={v.date} names={prodNames} editNcc={!id || v.source === 'manual'} onChange={(lines: InvoiceLine[]) => set({ lines })} />
       </>}
       {tab === 'doi-soat' && <DoiSoat data={detail.data} />}
       {tab === 'tep' && id && <TepDinhKem ownerType="invoice" ownerId={id} defaultKind="hoa_don" />}
       </div>
     </Modal>
+    {chiMa && <HangChuaGhep chiMa={chiMa} onClose={() => { setChiMa(null); void detail.refetch(); }} />}
     {canhBao && (
       <div className="modal-mask" style={{ zIndex: 120 }} onMouseDown={(e) => e.target === e.currentTarget && setCanhBao(false)}>
         <div className="modal" role="alertdialog" aria-modal="true" style={{ width: 'min(440px, 100%)' }}>
@@ -159,18 +169,18 @@ function DoiSoat({ data }: { data?: Awaited<ReturnType<typeof invoiceApi.get>> }
       <div style={{ margin: '6px 0', fontSize: 13 }}>Phiếu nhập cùng số hoá đơn: {data.receipts.map((r) => <a key={r.id} href={`/mua-hang/chung-tu?mo=${encodeURIComponent(r.id)}`} style={{ marginRight: 8 }}>{r.docNo || '(nháp)'} · {dmy(r.docDate)} · {STATUS_LABEL[r.status as keyof typeof STATUS_LABEL] ?? r.status}</a>)}</div>
       {rc && <>
         <div className={`alert ${rc.ok ? 'alert-ok' : 'alert-warn'}`}>{rc.ok ? 'Khớp từng dòng: số lượng, giá chưa thuế, thuế suất, tổng tiền.' : <>Lệch:<ul style={{ margin: '4px 0 0 18px' }}>{rc.issues.map((x, i) => <li key={i}>{x}</li>)}</ul></>}</div>
-        <table className="mh-mini">
-          <thead><tr><th>Mã</th><th>Tên hàng</th><th>ĐVT nhỏ nhất</th><th className="num">SL trên HĐ</th><th className="num">SL trên phiếu</th><th className="num">Giá HĐ (chưa thuế)</th><th className="num">Giá phiếu (chưa thuế)</th><th>Thuế HĐ / phiếu</th><th>Tình trạng</th></tr></thead>
-          <tbody>{rc.rows.map((r) => (
-            <tr key={r.sku}>
-              <td className="mono">{r.sku}</td><td title={r.nccNames.join(' / ')}>{r.name}</td><td>{r.baseUnit}</td>
-              <td className="num">{q(r.invQty)}</td><td className="num">{q(r.rcptQty)}</td><td className="num">{q(r.invPrice)}</td><td className="num">{q(r.rcptPrice)}</td>
-              <td>{r.invTax.map((x) => (x === null ? 'KCT' : `${x}%`)).join(', ')} / {r.rcptTax.map((x) => (x === null ? 'KCT' : `${x}%`)).join(', ')}</td>
-              <td>{r.states.map((s) => <span key={s} className={`badge ${s === 'khop' ? 'badge-ok' : 'badge-warn'}`} style={{ marginRight: 4 }}>{RECONCILE_LABEL[s]}</span>)}</td>
-            </tr>
-          ))}</tbody>
-          <tfoot><tr><td colSpan={3}><b>Tổng thanh toán</b></td><td colSpan={2} className="num">HĐ {vnd(rc.invTotal.total)}</td><td colSpan={2} className="num">Phiếu {vnd(rc.rcptTotal.total)}</td><td colSpan={2} className={Math.abs(rc.invTotal.total - rc.rcptTotal.total) > 10 ? 'mh-bad' : 'mh-ok'}>Lệch {vnd(rc.invTotal.total - rc.rcptTotal.total)}</td></tr></tfoot>
-        </table>
+        {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={rc.rows} rowKey={(r) => r.sku} footerLabel={false} columns={[
+          { key: 'sku', header: 'Mã', className: 'mono', footer: () => <b>Tổng thanh toán</b> },
+          { key: 'name', header: 'Tên hàng', render: (r) => <span title={r.nccNames.join(' / ')}>{r.name}</span> },
+          { key: 'baseUnit', header: 'ĐVT nhỏ nhất' },
+          { key: 'invQty', header: 'SL trên HĐ', className: 'num', render: (r) => q(r.invQty), footer: () => `HĐ ${vnd(rc.invTotal.total)}` },
+          { key: 'rcptQty', header: 'SL trên phiếu', className: 'num', render: (r) => q(r.rcptQty) },
+          { key: 'invPrice', header: 'Giá HĐ (chưa thuế)', className: 'num', render: (r) => q(r.invPrice), footer: () => `Phiếu ${vnd(rc.rcptTotal.total)}` },
+          { key: 'rcptPrice', header: 'Giá phiếu (chưa thuế)', className: 'num', render: (r) => q(r.rcptPrice) },
+          { key: 'tax', header: 'Thuế HĐ / phiếu', value: (r) => `${r.invTax.map((x) => (x === null ? 'KCT' : `${x}%`)).join(', ')} / ${r.rcptTax.map((x) => (x === null ? 'KCT' : `${x}%`)).join(', ')}`, footer: () => <span className={Math.abs(rc.invTotal.total - rc.rcptTotal.total) > 10 ? 'mh-bad' : 'mh-ok'}>Lệch {vnd(rc.invTotal.total - rc.rcptTotal.total)}</span> },
+          { key: 'states', header: 'Tình trạng', value: (r) => r.states.map((s) => RECONCILE_LABEL[s]).join(', '), render: (r) => r.states.map((s) => <span key={s} className={`badge ${s === 'khop' ? 'badge-ok' : 'badge-warn'}`} style={{ marginRight: 4 }}>{RECONCILE_LABEL[s]}</span>) },
+        ]} />
       </>}
     </div>
   );

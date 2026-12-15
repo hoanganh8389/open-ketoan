@@ -109,8 +109,8 @@ describe.skipIf(!HAS)('NT-BH-006 — máy bán đọc danh mục, giá, tồn t�
     expect(order.statusCode, order.body).toBe(201);
     const st = await get('/stock?skus=SUA400,SUAC&branch=CN01');
     expect(st.statusCode, st.body).toBe(200);
-    expect(st.json().data).toEqual([{ sku: 'SUA400', available: 17, held: 0 }, { sku: 'SUAC', available: 0, held: 0 }]);
-    expect((await get('/stock?skus=SUA400&branch=CN02')).json().data).toEqual([{ sku: 'SUA400', available: 50, held: 0 }]);
+    expect(st.json().data).toEqual([{ sku: 'SUA400', available: 17, held: 0, total: 17, z: 0 }, { sku: 'SUAC', available: 0, held: 0, total: 0, z: 0 }]);
+    expect((await get('/stock?skus=SUA400&branch=CN02')).json().data).toEqual([{ sku: 'SUA400', available: 50, held: 0, total: 50, z: 0 }]);
   });
 
   it('§5 dòng 9: đổi giá ở bảng giá chi nhánh → lần kéo sau có giá mới, phiên bản danh mục đổi', async () => {

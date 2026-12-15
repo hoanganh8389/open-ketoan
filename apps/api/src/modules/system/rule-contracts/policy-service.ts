@@ -42,11 +42,14 @@ export interface PolicyView {
  * Chính sách đang hiệu lực tại `at`: bản phủ ngày `at` VÀ (khi có) cửa sổ chiến dịch trong nội dung phủ ngày đó. `branch` / `channel`
  * lọc theo phạm vi khi người gọi nêu; không nêu thì không lọc. `etag` đổi khi và chỉ khi tập (chính sách, bản, băm) đổi.
  */
-export async function listPolicies(trx: Db, tenantId: string, q: { at?: string; domain?: string; branch?: string; channel?: string }) {
+// [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M1): `key` — chỉ mã đó (bản phủ ngày at theo hiệu lực sổ), BỎ QUA kiểm thời gian Từ / Đến
+// trong nội dung: màn BH18 đọc nội dung bản mới nhất của chương trình đã ngừng / hết hạn để mở form. Không có `key` → y như cũ (đóng góp)
+export async function listPolicies(trx: Db, tenantId: string, q: { at?: string; domain?: string; branch?: string; channel?: string; key?: string }) {
   const at = q.at ?? settingsToday();
   const rows = await listPublishedPolicies(trx, tenantId, { at, ruleContractPrefix: q.domain ? `${q.domain}.` : undefined });
   const items: PolicyView[] = [];
   for (const e of rows) {
+    if (q.key !== undefined && e.policyKey !== q.key) continue;
     const scope = scopeOf(e);
     if (q.branch && scope.branchCodes?.length && !scope.branchCodes.includes(q.branch)) continue;
     if (q.channel && scope.channels?.length && !scope.channels.includes(q.channel)) continue;
@@ -64,7 +67,7 @@ export async function listPolicies(trx: Db, tenantId: string, q: { at?: string; 
         const parsed = contract.params.safeParse(content);
         if (!parsed.success) view.problem = 'nội dung không đúng khuôn của Rule Contract';
         else {
-          if (!coversWindow(contract.window(parsed.data), at)) continue;
+          if (q.key === undefined && !coversWindow(contract.window(parsed.data), at)) continue;
           view.params = parsed.data;
         }
       }
@@ -164,8 +167,11 @@ export async function evaluatePolicies(trx: Db, tenantId: string, req: EvaluateR
   const wanted = req.policies?.length ? req.policies : null;
   const applied: { policyRef: PolicyRefOut; ruleContract: string; result: unknown; explain: string; treatment: Treatment[]; quota?: unknown }[] = [];
   const skipped: { key: string; version?: number; reason: string }[] = [];
-  const gifts: { sku: string; itemId?: string; qty: number; isGift: true; policyRef: { key: string; version: number; line: 'gift' } }[] = [];
-  const discounts: { lineKey: string; sku: string; qty: number; amount: number; lots?: { lotNo: string; expDate: string | null; qty: number }[]; plan?: { lotNo: string; expDate: string | null; qty: number }[]; policyRef: { key: string; version: number; line: 'discount' } }[] = [];
+  // [2026-12-12 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-121: `z: true` = quà tách sang bill Z (mã nằm trong `zGifts` của chương trình); vắng = quà lên hoá đơn (đóng góp)
+  // [2026-12-15 12:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: `xuatVat: false` = dòng quà / dòng được giảm bỏ tích Xuất VAT ở chính sách (noVatGifts / noVatItems;
+  // zGifts cũ = quà bỏ tích) — đơn / phiếu bán kế thừa. Quà bỏ tích vẫn mang `z: true` cho máy bán đang đọc cờ này (NT-BH-121) (đóng góp)
+  const gifts: { sku: string; itemId?: string; qty: number; isGift: true; z?: true; xuatVat?: false; policyRef: { key: string; version: number; line: 'gift' } }[] = [];
+  const discounts: { lineKey: string; sku: string; qty: number; amount: number; xuatVat?: false; lots?: { lotNo: string; expDate: string | null; qty: number }[]; plan?: { lotNo: string; expDate: string | null; qty: number }[]; policyRef: { key: string; version: number; line: 'discount' } }[] = [];
   const envelopes = new Map((await listPublishedPolicies(trx, tenantId, { at: req.docDate, ruleContractPrefix: 'sale.' })).map((e) => [`${e.policyId}@${e.version}`, e]));
 
   if (wanted) {
@@ -224,11 +230,14 @@ export async function evaluatePolicies(trx: Db, tenantId: string, req: EvaluateR
     if ('legalCapPct' in pp && !(result as { selfCapped?: boolean }).selfCapped) capOf.set(i.policyKey, pp.legalCapPct ?? null);
     const policyRef = { key: i.policyKey, version: i.version, hash: i.contentHash, policyId: i.policyId };
     applied.push({ policyRef, ruleContract: i.ruleContract, result, explain: contract.explain(i.params, result), treatment: contract.treatment(result), ...(avail.info?.quota ? { quota: avail.info.quota } : {}) });
-    for (const g of gift) gifts.push({ ...g, isGift: true, policyRef: { key: i.policyKey, version: i.version, line: 'gift' } });
+    const listOf = (k: 'zGifts' | 'noVatGifts' | 'noVatItems') => { const v = (i.params as Record<string, unknown>)[k]; return Array.isArray(v) ? v.map(String) : []; };
+    const noVatGifts = new Set([...listOf('zGifts'), ...listOf('noVatGifts')]);
+    const noVatItems = new Set(listOf('noVatItems'));
+    for (const g of gift) gifts.push({ ...g, isGift: true, ...(noVatGifts.has(g.sku) ? { z: true as const, xuatVat: false as const } : {}), policyRef: { key: i.policyKey, version: i.version, line: 'gift' } });
     // NT-BH-064: dòng giảm theo lô mang thêm kế hoạch lô CẢ dòng (`plan`) — phiếu bán ghi lô từng phần, kể cả phần không được giảm, để Kernel
     // không tự chọn lại đúng lô cận date đã ghi cho phần được giảm (phân lô trong cùng chứng từ không trừ lẫn nhau).
     const planOf = new Map(lines.map((l) => [l.lineKey, l.lots]));
-    for (const x of disc) discounts.push({ ...x, ...(x.lots && planOf.get(x.lineKey) ? { plan: planOf.get(x.lineKey)! } : {}), policyRef: { key: i.policyKey, version: i.version, line: 'discount' } });
+    for (const x of disc) discounts.push({ ...x, ...(x.lots && planOf.get(x.lineKey) ? { plan: planOf.get(x.lineKey)! } : {}), ...(noVatItems.has(x.sku) ? { xuatVat: false as const } : {}), policyRef: { key: i.policyKey, version: i.version, line: 'discount' } });
   }
   // Trần NĐ81 (00 §18 mục 3): tổng giảm của các chương trình có trần trên một dòng ≤ trần % tiền dòng; kẹp chương trình tính sau trước.
   const capped: { lineKey: string; key: string; before: number; after: number; capPct: number }[] = [];

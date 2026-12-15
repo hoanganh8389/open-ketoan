@@ -21,14 +21,12 @@ BEGIN
     RAISE EXCEPTION 'Không có Công ty Mẫu mã "%" — script chỉ xoá đơn vị is_sample (đơn vị thật: không bao giờ đi đường này)', v_code;
   END IF;
 
-  -- bốn bảng con không có tenant_id: xoá theo bảng cha
+  -- ba bảng con không có tenant_id: xoá theo bảng cha (asset_depreciation_overrides đã gộp vào asset_depreciations, 0212)
   DELETE FROM accounting_event_versions v USING accounting_events e WHERE v.event_id = e.id AND e.tenant_id = tid;
   GET DIAGNOSTICS n = ROW_COUNT; total := total + n;
   DELETE FROM tax_invoice_lines l USING tax_invoices i WHERE l.tax_invoice_id = i.id AND i.tenant_id = tid;
   GET DIAGNOSTICS n = ROW_COUNT; total := total + n;
   DELETE FROM asset_allocations a USING assets s WHERE a.asset_id = s.id AND s.tenant_id = tid;
-  GET DIAGNOSTICS n = ROW_COUNT; total := total + n;
-  DELETE FROM asset_depreciation_overrides o USING assets s WHERE o.asset_id = s.id AND s.tenant_id = tid;
   GET DIAGNOSTICS n = ROW_COUNT; total := total + n;
 
   -- mọi bảng có tenant_id (mọi schema của ứng dụng, gồm mod_*)

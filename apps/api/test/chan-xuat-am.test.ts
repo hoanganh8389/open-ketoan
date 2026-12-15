@@ -45,7 +45,7 @@ describe('NT-KHO-003 — KHO01 chặn xuất quá số tồn', () => {
     const r = await create('2026-11-10', [line('a', 'HANG01', 130)]);
     expect(r.status, JSON.stringify(r.body)).toBe(400);
     expect(r.body.error.details).toMatchObject({ reason: 'KHO_STOCK_SHORT', items: [{ sku: 'HANG01', need: 130, have: 120 }] });
-    expect(r.body.error.message).toContain('HANG01 cần 130, tồn 120 ở KA-1 ngày 10/11/2026');
+    expect(r.body.error.message).toContain('HANG01 cần 130, tồn có hoá đơn 120 ở KA-1 ngày 10/11/2026');
   });
 
   it('bật chặn: chuyển đúng 120 → ghi được', async () => {

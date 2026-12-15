@@ -7,7 +7,7 @@ export default defineAction({
   id: 'de-nghi-dieu-chuyen.danh-muc.get', title: 'Danh mục cho form đề nghị điều chuyển', tags: ['Đề nghị điều chuyển'],
   permission: 'de-nghi-dieu-chuyen:xem', effect: 'read', idempotency: 'none', errors: ['VALIDATION_ERROR', 'FORBIDDEN'],
   input: z.object({ branchCode: z.string().trim().max(32).default('') }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/danh-muc' }, mcp: false, ai: 'read' },
   branchOf: async (_ctx, i) => i.branchCode || null,
   handler: async (ctx, i) => danhMuc(ctx, i.branchCode),

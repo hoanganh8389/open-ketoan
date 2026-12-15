@@ -6,7 +6,7 @@
  */
 // [2026-11-30 03:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: BH17 khai ngưỡng cảnh báo cửa hàng chung + riêng (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
-import { ErrorBox, Field, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, Field, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 
 const K = { t: 'bizcity.pos.alert_thresholds', acc: 'bizcity.pos.alert_cost_accounts' } as const;
 /** Mặc định của module (trùng THRESHOLD_DEFAULTS ở api/domain/store-alerts.ts). */
@@ -99,15 +99,12 @@ export function CanhBaoCaiDat() {
   return (
     <div style={{ display: 'grid', gap: 12 }}>
       <Field label="Ngưỡng chung (mọi cửa hàng)" hint="Ô trống = mặc định của phần mềm (số mờ). 0 = tắt mức đó. Ô đỏ nặng hơn ô vàng; điểm rủi ro = ô đỏ × 2 + ô vàng.">
-        <table className="grid">
-          <thead><tr><th>Chỉ tiêu</th><th title="Mức vàng">Vàng</th><th title="Mức đỏ">Đỏ</th></tr></thead>
-          <tbody>{ROWS.map(([k, label, hint]) => (
-            <tr key={k}><td title={hint}>{label}</td>
-              <td>{input(common[`${k}_yellow`], String(DEF[`${k}_yellow`]), (v) => setCommon({ ...common, [`${k}_yellow`]: v }), hint)}</td>
-              <td>{input(common[`${k}_red`], String(DEF[`${k}_red`]), (v) => setCommon({ ...common, [`${k}_red`]: v }), hint)}</td>
-            </tr>
-          ))}</tbody>
-        </table>
+        {/* // [2026-12-14 06:10 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <DataGrid rows={[...ROWS]} rowKey={([k]) => k} footerLabel={false} columns={[
+          { key: 'label', header: 'Chỉ tiêu', value: ([, label]) => label, render: ([, label, hint]) => <span title={hint}>{label}</span> },
+          { key: 'yellow', header: 'Vàng', title: 'Mức vàng', noFilter: true, noSort: true, render: ([k, , hint]) => input(common[`${k}_yellow`], String(DEF[`${k}_yellow`]), (v) => setCommon({ ...common, [`${k}_yellow`]: v }), hint) },
+          { key: 'red', header: 'Đỏ', title: 'Mức đỏ', noFilter: true, noSort: true, render: ([k, , hint]) => input(common[`${k}_red`], String(DEF[`${k}_red`]), (v) => setCommon({ ...common, [`${k}_red`]: v }), hint) },
+        ] satisfies GridColumn<(typeof ROWS)[number]>[]} />
       </Field>
       <Field label="Ngưỡng riêng một cửa hàng" hint={`Chọn cửa hàng rồi điền ô cần khác bộ chung; ô trống = theo chung (số mờ). ${overridden.length ? `Đang có ngưỡng riêng: ${overridden.join(', ')}.` : 'Chưa cửa hàng nào có ngưỡng riêng.'}`}>
         <select className="input" style={{ maxWidth: 320 }} value={shop} onChange={(e) => setShop(e.target.value)}>
@@ -115,16 +112,14 @@ export function CanhBaoCaiDat() {
           {list.map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}{overridden.includes(b.code) ? ' (có ngưỡng riêng)' : ''}</option>)}
         </select>
         {shop && (
-          <table className="grid">
-            <thead><tr><th>Chỉ tiêu ({shop})</th><th>Vàng</th><th>Đỏ</th></tr></thead>
-            <tbody>{ROWS.map(([k, label, hint]) => (
-              <tr key={k}><td title={hint}>{label}</td>
-                {(['yellow', 'red'] as const).map((lv) => (
-                  <td key={lv}>{input(shops[shop]?.[`${k}_${lv}`], String(commonOf(`${k}_${lv}`)), (v) => setShops({ ...shops, [shop]: { ...shops[shop], [`${k}_${lv}`]: v } }), hint)}</td>
-                ))}
-              </tr>
-            ))}</tbody>
-          </table>
+          <>
+          {/* // [2026-12-14 06:10 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <DataGrid rows={[...ROWS]} rowKey={([k]) => k} footerLabel={false} columns={[
+            { key: 'label', header: `Chỉ tiêu (${shop})`, value: ([, label]) => label, render: ([, label, hint]) => <span title={hint}>{label}</span> },
+            ...(['yellow', 'red'] as const).map((lv) => ({ key: lv, header: lv === 'yellow' ? 'Vàng' : 'Đỏ', noFilter: true, noSort: true,
+              render: ([k, , hint]: (typeof ROWS)[number]) => input(shops[shop]?.[`${k}_${lv}`], String(commonOf(`${k}_${lv}`)), (v) => setShops({ ...shops, [shop]: { ...shops[shop], [`${k}_${lv}`]: v } }), hint) })),
+          ] satisfies GridColumn<(typeof ROWS)[number]>[]} />
+          </>
         )}
       </Field>
       <Field label="Tài khoản chi phí (đầu số)" hint="Ô Chi phí cao cộng phát sinh Nợ − Có của các tài khoản này CÓ GHI CHI NHÁNH (chi phí chung công ty không phân bổ). Cách nhau dấu phẩy; trống = không xét chi phí.">

@@ -24,7 +24,7 @@ const oneBranch = (codes: string) => (codes && !codes.includes(',') ? codes : un
 const branchInfo = (codes: string, ctx: PrintCtx): Row[] => (codes.includes(',') ? [['Chi nhánh', codes.split(',').map((c) => ctx.branchName(c) || c).join(', ')]] : []);
 const monthYear = (d: string) => (d ? `${d.slice(5, 7)}/${d.slice(0, 4)}` : '');
 const rate = (months: number) => (months ? (1200 / months).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : '');
-const KIND_TEXT: Record<string, string> = { fixed_asset: 'Tài sản cố định', tool: 'Công cụ dụng cụ', prepaid: 'Chi phí trả trước' };
+const KIND_TEXT: Record<string, string> = { fixed_asset: 'Tài sản cố định', tool: 'Công cụ dụng cụ', prepaid: 'Chi phí chờ phân bổ' };
 const REPORT_SIGNS: Sign[] = [{ title: 'Người lập biểu' }, ...BOOK_SIGNS.slice(1)];
 const byKey = <R,>(rs: R[], k: (r: R) => string) => [...rs].sort((a, b) => k(a).localeCompare(k(b)));
 
@@ -115,7 +115,7 @@ const pbcp: PrintTemplate<RegisterSheet> = {
   },
 };
 
-/** Bảng chi tiết từng tài sản như màn, nhóm theo loại (TSCĐ / CCDC / CP trả trước). */
+/** Bảng chi tiết từng tài sản như màn, nhóm theo loại (TSCĐ / CCDC / CP chờ phân bổ). */
 const bang = (name: string, title: string, source?: string): PrintTemplate<RegisterSheet> => ({
   id: 'bang', name, paper: 'A4L', source,
   render: (s, ctx) => {
@@ -131,7 +131,7 @@ const bang = (name: string, title: string, source?: string): PrintTemplate<Regis
           { key: 'ma', h: 'Mã', w: 76, v: (r) => r.code },
           { key: 'ten', h: 'Tên tài sản', v: (r) => r.name },
           { key: 'cn', h: 'Chi nhánh', w: 54, center: true, v: (r) => r.branchCode },
-          { key: 'bd', h: 'Bắt đầu trích', w: 62, center: true, v: (r) => date(r.startDate) },
+          { key: 'bd', h: 'Ngày bắt đầu tính khấu hao', w: 62, center: true, v: (r) => date(r.startDate) },
           { key: 'th', h: 'Số tháng', w: 40, center: true, v: (r) => r.usefulLifeMonths || '' },
           { key: 'ng', h: 'Nguyên giá', w: 96, num: true, v: (r) => m(r.originalCost), sum: (r) => r.originalCost },
           { key: 'dk', h: 'Đầu kỳ', group: 'Luỹ kế khấu hao, phân bổ', w: 92, num: true, v: (r) => mb(r.opening), sum: (r) => r.opening },

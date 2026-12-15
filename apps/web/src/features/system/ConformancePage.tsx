@@ -18,6 +18,7 @@ import {
   ENTITY_LABEL, LAYERS, REGIME_LABEL, RESULT, STATUS, STATUS_ORDER, hasEvidence, todoForCase, useLatestRun, useProfile, useRulepacks, useRuns,
   type ConformanceCase, type ConformanceRun, type Layer, type RulepackState, type RunSummary,
 } from './conformance';
+import { BangNho } from '@/components/khung';
 
 const who = (actor: string) => (actor === 'system:nightly' ? 'lịch đêm' : actor.startsWith('user:') ? 'chạy tay' : actor);
 
@@ -91,16 +92,14 @@ function Trend({ list }: { list: RunSummary[] }) {
   return (
     <div className="card">
       <div className="card-body" style={{ paddingBottom: 0 }}><b>Xu hướng {list.length} lượt gần đây</b></div>
-      <div className="table-wrap"><table className="grid">
-        <thead><tr><th>Lúc</th><th>Ngày đánh giá</th><th>Ai</th>{LAYERS.map((l) => <th key={l.key}>{l.label}</th>)}<th>Chung</th></tr></thead>
-        <tbody>{list.map((x) => (
-          <tr key={x.id}>
-            <td>{dateTime(x.createdAt)}</td><td>{x.asOf}</td><td>{who(x.actor)}</td>
-            {LAYERS.map((l) => { const v = x.layerResults[l.key]; return <td key={l.key}>{v ? <span className={`badge ${RESULT[v].cls}`}>{RESULT[v].text}</span> : <span className="muted">—</span>}</td>; })}
-            <td><span className={`badge ${RESULT[x.result].cls}`}>{RESULT[x.result].text}</span></td>
-          </tr>
-        ))}</tbody>
-      </table></div>
+      {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <BangNho rows={list} rowKey={(x) => String(x.id)} columns={[
+        { key: 'createdAt', header: 'Lúc', value: (x) => dateTime(x.createdAt) },
+        { key: 'asOf', header: 'Ngày đánh giá' },
+        { key: 'actor', header: 'Ai', value: (x) => who(x.actor) },
+        ...LAYERS.map((l) => ({ key: `layer-${l.key}`, header: l.label, title: l.label, render: (x: RunSummary) => { const v = x.layerResults[l.key]; return v ? <span className={`badge ${RESULT[v].cls}`}>{RESULT[v].text}</span> : <span className="muted">—</span>; } })),
+        { key: 'result', header: 'Chung', render: (x) => <span className={`badge ${RESULT[x.result].cls}`}>{RESULT[x.result].text}</span> },
+      ]} />
     </div>
   );
 }
@@ -128,6 +127,7 @@ function Matrix({ cases, rulepacks }: { cases: ConformanceCase[]; rulepacks: Con
   if (!sorted.length) return <div className="card card-body muted">Lớp này chưa có ca nào trong kho rulepack.</div>;
   return (
     <div className="card">
+      {/* vf-ngoai-le: ma trận ca kiểm có dòng mở rộng "Vì sao" tại chỗ — bảng chung chưa có dòng mở rộng (đóng góp) */}
       <div className="table-wrap"><table className="grid cf-matrix">
         <thead><tr><th>Ca kiểm</th><th>Căn cứ (điều khoản)</th><th>Trạng thái</th><th>Vì sao</th><th>Việc cần làm</th></tr></thead>
         <tbody>{sorted.map((c) => {
@@ -178,24 +178,22 @@ function Rulepacks() {
         <p className="muted" style={{ margin: '4px 0 0' }}>Bản cài tự chủ được tự duyệt rulepack còn nháp: đơn vị nhận trách nhiệm về căn cứ. Kết quả dựa trên duyệt này mang nhãn "Đạt theo duyệt của đơn vị", không phải nhãn Bizcity. Cập nhật gói rulepack thì phải duyệt lại.</p>
       </div>
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
-        <div className="table-wrap"><table className="grid">
-          <thead><tr><th>Rulepack</th><th>Miền · lớp</th><th>Số ca</th><th>Trạng thái duyệt</th><th>Người duyệt</th><th /></tr></thead>
-          <tbody>{(q.data ?? []).map((p) => (
-            <tr key={p.id}>
-              <td><div>{p.title}</div><code className="muted cf-id">{p.id}@{p.version} · {p.catalogId}</code></td>
-              <td>{p.domain}{p.layer ? ` · ${p.layer}` : ''}{p.needsTaxReviewer && <div className="muted">cần người duyệt thuế</div>}</td>
-              <td>{p.cases}</td>
-              <td>{local(p)}</td>
-              <td className="muted">{p.local && p.local.action === 'approve' ? <>{[p.local.accountingReviewer, p.local.taxReviewer].filter(Boolean).join(' · ')}<div>{dateTime(p.local.at)}</div></> : '—'}</td>
-              <td>{can('conformance:approve') && p.upstreamStatus !== 'approved' && p.upstreamStatus !== 'deprecated' && (
+        <div>
+        {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={(q.data ?? [])} rowKey={(p) => String(p.id)} columns={[
+          { key: 'title', header: 'Rulepack', render: (p) => <><div>{p.title}</div><code className="muted cf-id">{p.id}@{p.version} · {p.catalogId}</code></> },
+          { key: 'domain', header: 'Miền · lớp', render: (p) => <>{p.domain}{p.layer ? ` · ${p.layer}` : ''}{p.needsTaxReviewer && <div className="muted">cần người duyệt thuế</div>}</> },
+          { key: 'cases', header: 'Số ca' },
+          { key: 'c3', header: 'Trạng thái duyệt', render: (p) => local(p) },
+          { key: 'local', header: 'Người duyệt', className: 'muted', render: (p) => p.local && p.local.action === 'approve' ? <>{[p.local.accountingReviewer, p.local.taxReviewer].filter(Boolean).join(' · ')}<div>{dateTime(p.local.at)}</div></> : '—' },
+          { key: 'upstreamStatus', header: '', noFilter: true, noSort: true, noExport: true, render: (p) => can('conformance:approve') && p.upstreamStatus !== 'approved' && p.upstreamStatus !== 'deprecated' && (
                 <>
                   {(!p.local || p.local.action === 'revoke' || p.local.stale) && <button type="button" className="btn btn-xs" onClick={() => setAct({ kind: 'approve', pack: p })}>Duyệt</button>}
                   {p.local?.action === 'approve' && <button type="button" className="btn btn-xs btn-ghost" onClick={() => setAct({ kind: 'revoke', pack: p })}>Thu hồi</button>}
                 </>
-              )}</td>
-            </tr>
-          ))}</tbody>
-        </table></div>
+              ) },
+        ]} />
+        </div>
       )}
       {act && <ApproveDialog kind={act.kind} pack={act.pack} onClose={() => setAct(null)} />}
     </div>
@@ -216,7 +214,7 @@ function ApproveDialog({ kind, pack, onClose }: { kind: 'approve' | 'revoke'; pa
     : v.agree && v.accountingReviewer.trim().length >= 3 && v.note.trim().length >= 10 && (!pack.needsTaxReviewer || v.taxReviewer.trim().length >= 3);
   return (
     <Modal title={`${kind === 'approve' ? 'Duyệt tại đơn vị' : 'Thu hồi duyệt'} — ${pack.id}@${pack.version}`} onClose={onClose}
-      footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={!ok || send.isPending} onClick={() => send.mutate()}>{kind === 'approve' ? 'Duyệt' : 'Thu hồi'}</button></>}>
+      footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={!ok || send.isPending} title={ok ? undefined : kind === 'revoke' ? 'Ghi lý do thu hồi (ít nhất 10 ký tự)' : `Điền người duyệt kế toán (ít nhất 3 ký tự)${pack.needsTaxReviewer ? ', người duyệt thuế' : ''}, ghi chú (ít nhất 10 ký tự) và tích xác nhận`} onClick={() => send.mutate()}>{kind === 'approve' ? 'Duyệt' : 'Thu hồi'}</button></>}>
       {kind === 'approve' && (
         <>
           <div className="full muted">Duyệt áp cho đúng phiên bản và nội dung đang nạp ({pack.cases} ca). Lần kiểm chuẩn sau, ca của rulepack này được kết luận theo bằng chứng thay vì "Chờ duyệt".</div>
@@ -232,3 +230,4 @@ function ApproveDialog({ kind, pack, onClose }: { kind: 'approve' | 'revoke'; pa
     </Modal>
   );
 }
+// [2026-12-11 11:19 PM Johnny Chu - Chu Hoàng Anh] UI-1-HE-THONG — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

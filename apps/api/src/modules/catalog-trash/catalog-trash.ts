@@ -101,6 +101,8 @@ function reason(e: unknown): string {
 async function chanXoa(trx: Db, tenantId: string, cat: Cat, scope: string | undefined, row: Row): Promise<string | null> {
   const key = String(row[cat.key]);
   const nam = (ds: { k: string }[]) => ds.slice(0, 5).map((x) => x.k).join(', ') + (ds.length > 5 ? '…' : '');
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — nhóm hàng cố định của hệ thống (Dịch vụ, TSCĐ, TSCĐ vô hình — 0222) không xoá (đóng góp)
+  if (row.is_fixed === true) return 'nhóm cố định của hệ thống — không xoá';
   if (cat.parentCol) {
     const con = (await sql<{ k: string }>`SELECT x.${c(cat.hienTen ? cat.name : cat.key)}::text AS k FROM ${t(cat.table)} x WHERE x.tenant_id = ${tenantId} AND x.${c(cat.parentCol)} = ${key}
       ${cat.scopeCol ? sql`AND x.${c(cat.scopeCol)} = ${row[cat.scopeCol] as string}` : sql``} ORDER BY 1 LIMIT 6`.execute(trx)).rows;

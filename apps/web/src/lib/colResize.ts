@@ -76,7 +76,7 @@ function unfreeze(table: HTMLTableElement) {
   table.removeAttribute('data-resized');
 }
 function save(cells: HTMLTableCellElement[]) {
-  try { localStorage.setItem(keyOf(cells), JSON.stringify(cells.map((c) => Math.round(c.getBoundingClientRect().width)))); } catch { /* trình duyệt chặn lưu: bỏ qua */ }
+  try { localStorage.setItem(keyOf(cells), JSON.stringify(cells.map((c) => Math.round(c.getBoundingClientRect().width)))); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện (trình duyệt chặn lưu: bỏ qua) */ }
 }
 function restore(table: HTMLTableElement) {
   if (table.classList.contains('dgrid-table') || table.hasAttribute('data-no-resize')) return;
@@ -123,7 +123,7 @@ export function installColumnResize() {
     if (!t || !nearEdge(t.th, e.clientX)) return;
     e.preventDefault(); e.stopPropagation();
     unfreeze(t.table);
-    if (t.cells) try { localStorage.removeItem(keyOf(t.cells)); } catch { /* bỏ qua */ }
+    if (t.cells) try { localStorage.removeItem(keyOf(t.cells)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ }
   }, true);
   // Bảng mới hiện ra: áp độ rộng đã nhớ (mỗi bảng một lần).
   let queued = false;

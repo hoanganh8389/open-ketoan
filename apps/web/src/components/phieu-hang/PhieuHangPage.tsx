@@ -6,6 +6,7 @@
  *     Duyệt (ghi sổ) / Bỏ duyệt nằm trong phiếu (chân phiếu) như phiếu mua; chứng từ không xoá (§7).
  *   - Nhãn "DỮ LIỆU GIẢ" khi loại phiếu đang chạy dữ liệu mẫu (đổi ở API → Nguồn dữ liệu màn hình).
  */
+import { useT } from '@bizcity/web-shell/i18n';
 import { dongChungTu } from '@/lib/trangThai';
 import { workBranch } from '@/lib/workBranch';
 import { useThemTuDiaChi } from '@/lib/themNhanh';
@@ -17,23 +18,33 @@ import { api, errorText } from '@/lib/api';
 import { defaultTo } from '@/lib/format';
 import { KIND_INFO, emptyDoc, tradeApi, type TradeDoc, type TradeKind } from '@/lib/tradeDocs';
 import { PageHeader } from '@/components/PageHeader';
-import { CatalogToolbar } from '@/components/CatalogToolbar';
-import { FilterLayout } from '@/components/ReportPanel';
-import { DateRange, BranchSelect } from '@/components/filters';
+// [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: bố cục chung khuôn MH11 (ThanhDanhSach + DataGrid gọn trong một thẻ), bỏ FilterLayout / CatalogToolbar (đóng góp)
+import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+// [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 §3g: Trạng thái / Tìm vào Bộ lọc, Sửa / In phiếu vào thanh "Đã chọn N" (đóng góp)
+import { Pencil } from 'lucide-react';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { khoLabel, useKho } from './ChonKho';
 import { ErrorBox, Loading } from '@/components/ui';
 import { PhieuHangForm, type GiuPhieuHang } from './PhieuHangForm';
 import { TRADE_TEMPLATES } from './printTemplates';
 import { PrintButton } from '@/components/print';
+import { hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
 import { advisoryText, useDocumentGate } from '@/components/PostingGate';
 // [2026-11-26 09:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-045: nút theo quyền thao tác của màn (như KHO01), Duyệt trong phiếu; NT-BH-047: cột người lập / duyệt, phiếu gốc, đã thu (đóng góp)
 import { useThaoTac } from '@/lib/manHinh';
 import { useAuth } from '@/lib/auth';
+// [2026-12-07 05:30 PM Võ Hoàng] NGHIEM-THU — phiếu bán kế toán lập hiện ở Đơn hàng máy bán: cột Nguồn = nguồn thật của phiếu (đóng góp)
+import { nguonPhieuBan, type KenhBan } from '@/lib/nguonChungTu';
+// [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: bấm đúp phiếu đã duyệt mở chứng từ kế toán như BH01 (Chứng từ · Bút toán · Nhật ký định khoản) (đóng góp)
+import { ChungTuTheoKhoa } from '@/features/documents/DocumentDetail';
 
 const STATUS: Record<string, string> = { draft: 'Nháp', approved: 'Đã duyệt' };
+// [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: ô Trạng thái dạng chip trên thanh (thay ô chọn ở bảng lọc trái); nhãn nút Sửa của thanh (đóng góp)
+const NUT_SUA = { ten: 'Sửa', title: 'Sửa dòng đang chọn — mở thẳng chế độ sửa; bấm đúp dòng để xem' };
 
 export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtitle }: { kind: TradeKind; code: string; seed: TradeDoc[]; helpKey?: string; subtitle?: string }) {
+  // [2026-12-15 01:48 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: chữ màn qua t() (SC-UI-5) (đóng góp)
+  const { t } = useT();
   const info = KIND_INFO[kind];
   const tenNguoi = useTenNguoi();
   const tt = useThaoTac(kind === 'sale_return' ? 'ban-hang.tra-lai' : 'ban-hang.phieu-ban');
@@ -41,8 +52,8 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
   const qc = useQueryClient();
   const svc = useMemo(() => tradeApi(kind, seed), [kind, seed]);
   const [f, setF] = useState({ from: `${defaultTo().slice(0, 8)}01`, to: defaultTo(), branchCodes: '', status: '', search: '' });
-  const [search, setSearch] = useState('');
-  const [sel, setSel] = useState<TradeDoc | null>(null);
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Trạng thái + ô tìm là trường của ngăn Bộ lọc (bản nháp, áp khi bấm Lọc) (đóng góp)
+  const bl = useBoLoc({ status: f.status, search: f.search }, (v) => setF((x) => ({ ...x, status: v.status, search: v.search.trim() })), { status: '', search: '' });
   const [editing, setEditing] = useState<TradeDoc | null>(null);
   useThemTuDiaChi((p) => {
     const d = emptyDoc(kind, workBranch.get() || '');
@@ -52,7 +63,12 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     void api.get<{ code: string; name: string; taxCode?: string | null }[]>('/api/v1/partners', { search: kh, pageSize: 5 }).catch(() => [])
       .then((rows) => { const r = rows.find((x) => x.code === kh); setEditing({ ...d, partner: { code: kh, name: r?.name ?? kh, taxCode: r?.taxCode ?? undefined } }); });
   });
-  const exportRef = useRef<(() => void) | null>(null);
+  const nb = useNutBang();
+  // Danh mục kênh (loại online / offline) cho cột Nguồn — cùng khoá với ô Kênh bán của form; không đọc được thì để trống (luật dự phòng của hàm).
+  const kenh = useQuery({
+    queryKey: ['pos-channels'], enabled: kind === 'sale', staleTime: 300_000,
+    queryFn: () => api.get<{ items: KenhBan[] }>('/api/v1/m/pos/channels').then((r) => r.items).catch(() => [] as KenhBan[]),
+  }).data ?? [];
   const key = ['trade', kind, svc.source, f];
   const q = useQuery({ queryKey: key, queryFn: () => svc.list({ ...f, status: f.status || undefined, search: f.search || undefined }) });
   const refresh = () => qc.invalidateQueries({ queryKey: ['trade', kind] });
@@ -68,19 +84,48 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     const g = list[list.length - 1]?.draft as GiuPhieuHang | null;
     if (g?.v) { setKhoiPhuc(g); setStartEdit(Boolean(g.startEdit)); setEditing(g.v); }
   });
-  const save = useMutation({ mutationFn: (d: TradeDoc) => svc.save(d), onSuccess: (saved, d) => { setKhoiPhuc(undefined); if (d.id) { setStartEdit(false); setEditing(saved); setFormKey((k) => k + 1); } else setEditing(null); void refresh(); } });
+  // [2026-12-12 Nguyễn Văn Thủy] TACHZ — phiếu bán có dòng tích Z: Ghi xong hỏi tách bill Z (số + "Z", cùng khách); Duyệt thì tách rồi duyệt cả hai (đóng góp)
+  // [2026-12-15 01:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: theo ô Xuất VAT của dòng (thay cột Z) — "tách hàng không xuất VAT (phiếu số + Z)" (đóng góp)
+  const soDongKhongVat = (d: TradeDoc) => d.lines.filter((l) => l.xuatVat === false).length;
+  const coDongKhongVat = (d: TradeDoc) => kind === 'sale' && svc.source === 'api' && !/Z$/.test(d.docNo ?? '') && soDongKhongVat(d) > 0;
+  const tachKhongVat = (id: string) => api.post<{ main: TradeDoc | null; z: TradeDoc }>(`/api/v1/m/phieu-ban/docs/${encodeURIComponent(id)}/split-z`, {});
+  const baoTach = (r: { main: TradeDoc | null; z: TradeDoc }) => thongBao({ tieuDe: 'Đã tách hàng không xuất VAT', noiDung: r.main ? t('ketoan:vat.split_done', { main: r.main.docNo ?? '', z: r.z.docNo ?? '' }) : t('ketoan:vat.split_all', { z: r.z.docNo ?? '' }) });
+  const luuRoiTach = async (d: TradeDoc) => {
+    const saved = await svc.save(d);
+    if (!coDongKhongVat(saved) || !(await hoiXacNhan({ tieuDe: 'Tách hàng không xuất VAT (phiếu số + Z)', dongY: 'Tách ngay', huy: 'Để sau', noiDung: <>{t('ketoan:vat.split_ask', { n: soDongKhongVat(saved), z: `${saved.docNo ?? ''}Z`, main: saved.docNo ?? '' })}<br /><span className="muted">{t('ketoan:vat.split_later_note')}</span></> }))) return saved;
+    const r = await tachKhongVat(saved.id);
+    await baoTach(r);
+    vuaTach.current = true;
+    return r.main ?? r.z;
+  };
+  // [2026-12-15 12:51 AM Võ Hoàng] NGHIEM-THU — NT-BH-124 (thử tay): phiếu mới Ghi rồi tách xong thì giữ form mở ở phiếu chính (trước: đóng form, phải mở lại phiếu mới Duyệt được) (đóng góp)
+  const vuaTach = useRef(false);
+  const save = useMutation({ mutationFn: (d: TradeDoc) => { vuaTach.current = false; return luuRoiTach(d); }, onSuccess: (saved, d) => { setKhoiPhuc(undefined); if (d.id || vuaTach.current) { setStartEdit(false); setEditing(saved); setFormKey((k) => k + 1); } else setEditing(null); void refresh(); } });
   // [2026-11-02 04:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — S020-21b: duyệt phiếu (nguồn API: vào sổ) khi còn cảnh báo kiểm chuẩn của ngày phiếu ⇒ một dòng bằng chứng; dữ liệu giả lập thì không ghi.
   // NT-BH-045: Duyệt / Bỏ duyệt gọi từ chân phiếu đang mở; cảnh báo kiểm chuẩn theo ngày của phiếu đang mở.
   const gate = useDocumentGate(editing?.docDate);
   const status = useMutation({
     /** Duyệt: phiếu mới / đang sửa chưa ghi → Ghi trước (bản đang thấy trên màn) rồi Duyệt. */
     mutationFn: async (p: { doc: TradeDoc; s: 'draft' | 'approved'; dirty?: boolean }) => {
-      const id = p.dirty || !p.doc.id ? (await svc.save(p.doc)).id : p.doc.id;
-      return svc.setStatus(id, p.s);
+      const doc = p.dirty || !p.doc.id ? await svc.save(p.doc) : p.doc;
+      if (p.s === 'approved' && coDongKhongVat(doc)) {
+        if (!(await hoiXacNhan({ tieuDe: 'Tách hàng không xuất VAT rồi duyệt', dongY: 'Tách và duyệt', huy: 'Thôi', noiDung: t('ketoan:vat.split_approve_ask', { z: `${doc.docNo ?? ''}Z` }) }))) throw new Error('Chưa tách hàng không xuất VAT: tích lại Xuất VAT hoặc tách sang phiếu số + Z rồi mới duyệt');
+        const r = await tachKhongVat(doc.id);
+        if (r.main) await svc.setStatus(r.z.id, 'approved');
+        return svc.setStatus((r.main ?? r.z).id, 'approved');
+      }
+      const out = await svc.setStatus(doc.id, p.s);
+      // [2026-12-15 01:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124 (thử tay): đã tách từ lần Ghi trước → duyệt phiếu chính xong, phiếu số + "Z" còn nháp thì hỏi duyệt luôn (đóng góp)
+      if (p.s === 'approved' && kind === 'sale' && svc.source === 'api' && !/Z$/.test(out.docNo ?? '')) {
+        const z = (await svc.list({ search: `${out.docNo}Z`, pageSize: 5 })).data.find((d) => d.docNo === `${out.docNo}Z` && d.status === 'draft');
+        if (z && await hoiXacNhan({ tieuDe: 'Duyệt luôn phiếu hàng không xuất VAT', dongY: 'Duyệt cả phiếu Z', huy: 'Để sau',
+          noiDung: t('ketoan:vat.approve_z_too', { z: z.docNo ?? '' }) })) await svc.setStatus(z.id, 'approved');
+      }
+      return out;
     },
     onSuccess: (d, p) => {
       if (p.s === 'approved' && svc.source === 'api') gate.acknowledge({ docType: kind, docDate: d.docDate, docNo: d.docNo });
-      setSel(d); setKhoiPhuc(undefined); setStartEdit(false); setEditing(d); setFormKey((x) => x + 1); save.reset(); void refresh();
+      setKhoiPhuc(undefined); setStartEdit(false); setEditing(d); setFormKey((x) => x + 1); save.reset(); void refresh();
     },
   });
   const duyet = (doc: TradeDoc, dirty: boolean) => {
@@ -92,10 +137,21 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     status.mutate({ doc: editing, s: 'draft' });
   };
   const open = async (row: TradeDoc) => setEditing(await svc.get(row.id));
+  // NT-BH-104: phiếu đã duyệt (đã vào sổ) → bấm đúp mở chứng từ kế toán như BH01; nút "Mở phiếu" trong đó mở form phiếu (in, bỏ duyệt).
+  // Phiếu nháp chưa có bút toán → mở form như cũ. Mã chứng từ nguồn của module phieu-ban: phieu-ban:<id>.
+  const [keToan, setKeToan] = useState<TradeDoc | null>(null);
+  const moDong = (r: TradeDoc) => {
+    setStartEdit(false);
+    if (r.status === 'approved' && svc.source === 'api') setKeToan(r);
+    else void open(r);
+  };
 
+  const rows = q.data?.data ?? [];
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: cột ô tích chọn dòng; việc trên dòng (Sửa, In phiếu) ở thanh "Đã chọn N" (đóng góp)
+  const ch = useChonDong(rows, (r) => r.id);
   const columns: Column<TradeDoc>[] = [
-    { key: 'docDate', header: 'Ngày', type: 'date', width: 100 },
-    { key: 'docNo', header: 'Số phiếu', type: 'code', width: 120 },
+    { key: 'docDate', header: 'Ngày chứng từ', type: 'date', width: 100 },
+    { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120 },
     { key: 'branchCode', header: info.isTransfer ? 'Chi nhánh xuất' : 'Chi nhánh', type: 'code', width: 110 },
     { key: 'warehouseCode', header: info.isTransfer ? 'Kho xuất' : 'Kho', width: 150, title: 'Kho ở đầu phiếu (trống = kho mặc định của chi nhánh)', value: (r) => khoLabel(khoAll, r.warehouseCode) },
     ...(info.isTransfer ? [{ key: 'toBranchCode', header: 'Chi nhánh nhận', type: 'code', width: 110 } as Column<TradeDoc>, { key: 'toWarehouseCode', header: 'Kho nhận', width: 150, value: (r: TradeDoc) => khoLabel(khoAll, r.toWarehouseCode) } as Column<TradeDoc>] : []),
@@ -103,6 +159,8 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     ...(info.hasInvoice ? [{ key: 'invoice', header: 'Số hoá đơn', type: 'code', width: 110, value: (r: TradeDoc) => r.invoice?.no ?? '' } as Column<TradeDoc>] : []),
     // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: cột Loại bán của phiếu bán (lọc ở ô lọc cột) (đóng góp)
     ...(kind === 'sale' ? [{ key: 'saleType', header: 'Loại bán', width: 85, title: 'Bán lẻ / Bán buôn (phiếu cũ = Bán lẻ)', value: (r: TradeDoc) => ((r as TradeDoc & { saleType?: string }).saleType === 'wholesale' ? 'Bán buôn' : 'Bán lẻ') } as Column<TradeDoc>] : []),
+    // Nguồn thật: lập ở kế toán → "Kế toán"; kênh online (Website, Shopee…) → tên kênh.
+    ...(kind === 'sale' ? [{ key: 'nguon', header: 'Nguồn', width: 110, title: 'Nguồn thật của phiếu: Kế toán (lập ở kế toán) hoặc tên kênh online (Website, Shopee…)', value: (r: TradeDoc) => nguonPhieuBan(r as TradeDoc & { saleChannel?: string; saleChannelName?: string }, kenh) } as Column<TradeDoc>] : []),
     { key: 'lines', header: 'Số dòng', type: 'number', width: 70, value: (r) => r.lines.length },
     ...(!info.isTransfer ? [
       { key: 'beforeTax', header: 'Tiền hàng', type: 'money', width: 120, sum: true, value: (r: TradeDoc) => r.totals.beforeTax } as Column<TradeDoc>,
@@ -133,41 +191,38 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
         </div>
       )}
       {/* [2026-11-25 Nguyễn Văn Thủy] bộ lọc theo khung chung: thanh lọc chuẩn ngoài màn + Tất cả bộ lọc (đóng góp) */}
-      <FilterLayout filters={<>
-        <DateRange from={f.from} to={f.to} onChange={(from, to) => setF((x) => ({ ...x, from, to }))} />
-        <BranchSelect value={f.branchCodes} onChange={(v) => setF((x) => ({ ...x, branchCodes: v }))} />
-        <div className="field"><label>Trạng thái</label>
-          <select className="select input" value={f.status} onChange={(e) => setF((x) => ({ ...x, status: e.target.value }))}>
-            <option value="">Mọi trạng thái</option><option value="draft">Nháp</option><option value="approved">Đã duyệt</option>
-          </select></div>
-      </>}>
       <div className="card">
         {/* [2026-11-26 10:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-045: thanh nút chung CatalogToolbar như các màn danh mục (Thêm · Sửa · Nạp · Xuất,
             phím tắt Ctrl+N / Ctrl+E / F5 / Ctrl+F8), nằm sát bảng; In + ô Tìm ở phần mở rộng. Không truyền onDelete / trash: chứng từ không xoá (§7) (đóng góp) */}
-        <CatalogToolbar
-          canWrite={Boolean(tt.them || tt.sua)}
-          hasSelection={Boolean(sel)}
-          onAdd={tt.them ? () => { save.reset(); setStartEdit(false); setEditing(emptyDoc(kind, workBranch.get() || (f.branchCodes.split(',')[0] ?? ''))); setFormKey((x) => x + 1); } : undefined}
-          onEdit={tt.sua ? () => { if (!sel) return; setStartEdit(sel.status !== 'approved'); void open(sel); } : undefined}
-          onRefresh={() => q.refetch()}
-          onExport={tt.xuat ? () => exportRef.current?.() : undefined}
-          extra={<>
-            {TRADE_TEMPLATES[kind] && <PrintButton small screen={code} templates={TRADE_TEMPLATES[kind]!} disabled={!sel} title="In phiếu đang chọn" getDocs={async () => (sel ? [await svc.get(sel.id)] : [])} />}
-            <span style={{ flex: 1 }} />
-            <form className="row" style={{ gap: 4 }} data-no-search onSubmit={(e) => { e.preventDefault(); setF((x) => ({ ...x, search: search.trim() })); }}>
-              <input className="input" style={{ width: 240, height: 28 }} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm: số phiếu, đối tượng, hoá đơn" title="Tìm theo số phiếu, tên / mã đối tượng, số hoá đơn, ghi chú" />
-              <button className="btn btn-sm" type="submit" title="Lọc bảng theo chữ vừa gõ">Tìm</button>
-            </form>
-          </>}
+        {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: thanh ThanhDanhSach khuôn MH11 — Chi nhánh · Kỳ · Trạng thái · Tìm | Thêm · Sửa · In phiếu · Làm mới · Xuất Excel · In · Cột · Hướng dẫn;
+            chi nhánh / kỳ / trạng thái áp ngay khi đổi. Vẫn không có Xoá: chứng từ không xoá (§7) (đóng góp) */}
+        <ThanhDanhSach huongDan={helpKey} lamMoi={() => void q.refetch()} bang={tt.xuat ? nb : undefined}
+          chiNhanh={{ value: f.branchCodes, onChange: (v) => setF((x) => ({ ...x, branchCodes: v })) }}
+          ky={{ from: f.from, to: f.to, onChange: (from, to) => setF((x) => ({ ...x, from, to })) }}
+          /* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Trạng thái / Tìm → Bộ lọc; Sửa (chọn 1) / In phiếu (các dòng đã chọn) → thanh Đã chọn; bỏ nutRieng (đóng góp) */
+          them={tt.them ? { chinh: { key: kind, label: info.label, onClick: () => { save.reset(); setStartEdit(false); setEditing(emptyDoc(kind, workBranch.get() || (f.branchCodes.split(',')[0] ?? ''))); setFormKey((x) => x + 1); } }, luaChon: [] } : undefined}
+          boLoc={bl.boLoc(<>
+            <div className="field"><label>Trạng thái</label>
+              <select className="select input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value)}><option value="">Mọi trạng thái</option>{Object.entries(STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+            <div className="field"><label>Tìm</label>
+              <input className="input" value={bl.nhap.search} onChange={(e) => bl.dat('search', e.target.value)} placeholder="Tìm: số phiếu, đối tượng, hoá đơn" title="Tìm theo số phiếu, tên / mã đối tượng, số hoá đơn, ghi chú" /></div>
+          </>)}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {tt.sua && <button type="button" className="btn btn-sm" disabled={ch.so !== 1} onClick={() => { const r = ch.daChon[0]; if (!r) return; setStartEdit(r.status !== 'approved'); void open(r); }} title={ch.so === 1 ? NUT_SUA.title : t('ketoan:hint.select_row')}><Pencil size={14} /> {NUT_SUA.ten}</button>}
+            {/* NT-BH-099 B8 (16): "In phiếu" in các phiếu đã chọn theo mẫu in của màn; ▾ cạnh nút = chọn mẫu in khác (danh sách mẫu ở HT05, nhớ mặc định).
+                In cả danh sách / màn đang xem là nút In chung của thanh. */}
+            {TRADE_TEMPLATES[kind] && <PrintButton small screen={code} label="In phiếu" templates={TRADE_TEMPLATES[kind]!} getDocs={() => Promise.all(ch.daChon.map((r) => svc.get(r.id)))} />}
+          </>}}
         />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
-          <DataGrid storageKey={`phieu-${kind}-v1`} exportName={`phieu-${kind}`} exportRef={exportRef} rows={q.data?.data ?? []} rowKey={(r) => r.id}
-            onSelect={setSel} onRowDoubleClick={(r) => { setStartEdit(false); void open(r); }} rowClassName={(r) => dongChungTu(r.status)} footerLabel="Cộng"
-            emptyText={`Chưa có ${info.label.toLowerCase()} trong khoảng này — bấm "+ Thêm"`} columns={columns} />
+          <DataGrid gon storageKey={`phieu-${kind}-v1`} exportName={`phieu-${kind}`} exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} rowKey={(r) => r.id}
+            onRowDoubleClick={moDong} rowClassName={(r) => dongChungTu(r.status)} footerLabel="Cộng"
+            emptyText={`Chưa có ${info.label.toLowerCase()} trong khoảng này — bấm "+ Thêm"`} columns={[ch.cot, ...columns]} />
         )}
       </div>
-      </FilterLayout>
+      {keToan && <ChungTuTheoKhoa docKey={`phieu-ban:${keToan.id}`} title={`${info.label} ${keToan.docNo}`} onClose={() => setKeToan(null)}
+        actions={<button type="button" className="btn btn-sm btn-primary" title="Mở form phiếu: xem đủ dòng hàng, in, bỏ duyệt" onClick={() => { const r = keToan; setKeToan(null); void open(r); }}>Mở phiếu</button>} />}
       {editing && <PhieuHangForm key={formKey} khoiPhuc={khoiPhuc} giuKey={`hang:${kind}:${editing.id || 'moi'}`} printScreen={code} helpKey={helpKey} startEdit={startEdit} value={editing} readOnly={editing.status === 'approved'} saving={save.isPending}
         error={save.error ?? status.error} onSave={(d) => save.mutate(d)} onClose={() => { setEditing(null); setKhoiPhuc(undefined); save.reset(); status.reset(); }}
         canApprove={tt.duyet && svc.source === 'api'} approving={status.isPending} onApprove={duyet} onUnapprove={boDuyet} />}

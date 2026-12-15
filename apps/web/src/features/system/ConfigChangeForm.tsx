@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ErrorBox, Field } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
+import { NgayInput } from '@/components/NgayInput';
 
 export interface ChangeTarget { key: string; valueType: string; current: unknown; today: string; hasRegistryBasis: boolean }
 interface Impact {
@@ -78,14 +79,14 @@ export function ConfigChangeForm({ target, onClose }: { target: ChangeTarget; on
       <p className="muted" style={{ margin: '2px 0 8px', fontSize: 12 }}>Một người đổi, không cần duyệt; ai đổi gì, vì sao đều được ghi lại và đổi lại được. Chứng từ đã lập giữ phiên bản cũ.</p>
       <div style={{ display: 'grid', gap: 8 }}>
         <Field label="Giá trị mới"><ValueInput valueType={target.valueType} value={value} onChange={(v) => { setValue(v); }} /></Field>
-        <Field label="Ngày hiệu lực" hint="Từ ngày này phép tính đọc giá trị mới. Ngày trong kỳ đã khoá sẽ bị chặn khi lưu."><input className="input" type="date" value={validFrom} onChange={(e) => setValidFrom(e.target.value)} /></Field>
+        <Field label="Ngày hiệu lực" hint="Từ ngày này phép tính đọc giá trị mới. Ngày trong kỳ đã khoá sẽ bị chặn khi lưu."><NgayInput className="input" value={validFrom} onChange={(e) => setValidFrom(e.target.value)} /></Field>
         <Field label="Lý do (ít nhất 3 ký tự)"><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} /></Field>
         <Field label="Căn cứ — văn bản (tuỳ chọn)" hint="Điền khi có văn bản làm căn cứ; để trống vẫn lưu được."><input className="input" value={basisDoc} onChange={(e) => setBasisDoc(e.target.value)} maxLength={500} /></Field>
         {basisDoc.trim() && <Field label="Điều / khoản (tuỳ chọn)"><input className="input" value={basisArticle} onChange={(e) => setBasisArticle(e.target.value)} maxLength={500} /></Field>}
       </div>
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '10px 0' }}>
-        <button type="button" className="btn" disabled={!dateOk || preview.isFetching} onClick={() => setPreviewed(validFrom)}>Xem tác động</button>
+        <button type="button" className="btn" disabled={!dateOk || preview.isFetching} title={dateOk ? undefined : 'Chọn Ngày hiệu lực trước để xem tác động'} onClick={() => setPreviewed(validFrom)}>Xem tác động</button>
         <button type="button" className="btn btn-primary" disabled={!reasonOk || !valueOk || !dateOk || !seen || save.isPending} title={seen ? undefined : 'Bấm "Xem tác động" trước khi lưu'} onClick={() => save.mutate()}>Lưu thay đổi</button>
         <button type="button" className="btn" onClick={onClose}>Huỷ</button>
       </div>
@@ -107,3 +108,4 @@ export function ConfigChangeForm({ target, onClose }: { target: ChangeTarget; on
     </div>
   );
 }
+// [2026-12-11 11:19 PM Johnny Chu - Chu Hoàng Anh] UI-1-HE-THONG — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

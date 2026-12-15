@@ -23,16 +23,19 @@ import { accountRepository, toAccountDto } from './account.repository.js';
 import type { AccountCreate, AccountDto, AccountListQuery, AccountUpdate } from './account.schemas.js';
 import type { CatalogFinding } from '@ketoan/contracts';
 import { accountHints, type AccountDraft } from './account.hints.js';
+import { boTruongChiTiet, tatChiTietDto, theoDoiChiTietBat } from './account.repository.js';
 
 export const accountService = {
   async list(auth: AuthContext, q: AccountListQuery): Promise<AccountDto[]> {
-    return (await accountRepository.list(db, auth.tenantId, q)).map(toAccountDto);
+    const ds = (await accountRepository.list(db, auth.tenantId, q)).map(toAccountDto);
+    // [2026-12-14 03:00 PM Nguyễn Văn Thủy] TDCT — công tắc theo dõi chi tiết tắt: trả cờ chiều = false, màn nhập tự ẩn cột / không chặn
+    return (await theoDoiChiTietBat(db, auth.tenantId)) ? ds : ds.map(tatChiTietDto);
   },
 
   async get(auth: AuthContext, code: string): Promise<AccountDto> {
     const a = await accountRepository.findByCode(db, auth.tenantId, code);
     if (!a) throw Errors.notFound(`tài khoản ${code}`);
-    return toAccountDto(a);
+    return (await theoDoiChiTietBat(db, auth.tenantId)) ? toAccountDto(a) : tatChiTietDto(toAccountDto(a));
   },
 
   /** Khung Vì sao: phát hiện cho một bản khai báo (chỉ đọc). */ // [2026-11-03 10:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-023 — S023-14 / 15 (gộp main W6)
@@ -121,6 +124,8 @@ export const accountService = {
   async updateIn(trx: Db, tenantId: string, code: string, input: AccountUpdate): Promise<{ before: Account; after: Account; changed: boolean }> {
     const before = await accountRepository.findByCode(trx, tenantId, code);
     if (!before) throw Errors.notFound(`tài khoản ${code}`);
+    // [2026-12-14 03:00 PM Nguyễn Văn Thủy] TDCT — công tắc tắt: không ghi đè cờ chiều chi tiết đã khai (bật lại dùng tiếp)
+    if (!(await theoDoiChiTietBat(trx, tenantId))) input = boTruongChiTiet(input);
     const patch: Record<string, unknown> = {};
     if (input.name !== undefined) patch.name = input.name;
     if (input.description !== undefined) patch.description = input.description;

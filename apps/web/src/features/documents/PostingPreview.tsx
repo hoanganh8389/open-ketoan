@@ -11,6 +11,7 @@ import { DOC_TYPE_LABELS, type DocType } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { date, money } from '@/lib/format';
 import { ErrorBox, Loading } from '@/components/ui';
+import { BangNho } from '@/components/khung';
 
 interface PreviewLine { pairNo: number; accountCode: string; accountName: string; debit: number; credit: number; part: string; taxCode: string | null; description: string; sku: string | null; partnerCode: string | null; partnerName: string | null }
 interface Preview {
@@ -75,18 +76,18 @@ export function PostingPreview({ id, version, auto, docLabel }: { id: string; ve
             {p.entries!.map((e, i) => (
               <div key={i} style={{ marginBottom: 8 }}>
                 <div className="muted" style={{ fontSize: 12 }}>Bút toán {i + 1} · <b>{(e.docType === 'sale' && docLabel) || (DOC_TYPE_LABELS[e.docType as DocType] ?? e.docType)} {e.docNo}</b> · {e.branchCode} · ngày {date(e.postingDate)} · {e.description}</div>
-                <table className="grid">
-                  <thead><tr><th>Cặp</th><th>Tài khoản</th><th>Đối tượng</th><th>Mặt hàng</th><th>Phần</th><th>Thuế</th><th>Diễn giải</th><th className="num">Nợ</th><th className="num">Có</th></tr></thead>
-                  <tbody>
-                    {e.lines.map((l, k) => (
-                      <tr key={k}>
-                        <td>{l.pairNo}</td><td><span className="mono">{l.accountCode}</span> {l.accountName}</td><td>{l.partnerCode ? `${l.partnerCode} ${l.partnerName ?? ''}` : ''}</td>
-                        <td className="mono">{l.sku ?? ''}</td><td>{PART[l.part] ?? l.part}</td><td>{l.taxCode ?? ''}</td><td>{l.description}</td>
-                        <td className="num">{l.debit ? money(l.debit) : ''}</td><td className="num">{l.credit ? money(l.credit) : ''}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+                <BangNho rows={e.lines} rowKey={(_l, k) => String(k)} columns={[
+                  { key: 'pairNo', header: 'Cặp' },
+                  { key: 'accountCode', header: 'Tài khoản', value: (l) => `${l.accountCode} ${l.accountName ?? ''}`, render: (l) => <><span className="mono">{l.accountCode}</span> {l.accountName}</> },
+                  { key: 'partnerCode', header: 'Đối tượng', value: (l) => (l.partnerCode ? `${l.partnerCode} ${l.partnerName ?? ''}` : '') },
+                  { key: 'sku', header: 'Mặt hàng', className: 'mono', value: (l) => l.sku ?? '' },
+                  { key: 'part', header: 'Phần', value: (l) => PART[l.part] ?? l.part },
+                  { key: 'taxCode', header: 'Thuế', value: (l) => l.taxCode ?? '' },
+                  { key: 'description', header: 'Diễn giải' },
+                  { key: 'debit', header: 'Nợ', className: 'num', render: (l) => (l.debit ? money(l.debit) : '') },
+                  { key: 'credit', header: 'Có', className: 'num', render: (l) => (l.credit ? money(l.credit) : '') },
+                ]} />
               </div>
             ))}
             <div style={{ fontSize: 13 }}>
@@ -96,10 +97,15 @@ export function PostingPreview({ id, version, auto, docLabel }: { id: string; ve
             {p.movements!.length > 0 && (
               <details style={{ marginTop: 6 }} open={p.entries!.length === 0}>
                 <summary>Hàng vào / ra kho ({p.movements!.length} dòng)</summary>
-                <table className="grid">
-                  <thead><tr><th>Chi nhánh</th><th>Loại</th><th>Mã hàng</th><th>Tên</th><th className="num">Số lượng</th><th className="num">Giá trị</th></tr></thead>
-                  <tbody>{p.movements!.map((m, k) => <tr key={k}><td>{m.branchCode}</td><td>{m.kind}</td><td className="mono">{m.sku}</td><td>{m.name}</td><td className="num">{m.qty.toLocaleString('vi-VN')}</td><td className="num">{m.amount === null ? 'tính khi tính giá vốn' : money(m.amount)}</td></tr>)}</tbody>
-                </table>
+                {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+                <BangNho rows={p.movements!} rowKey={(_m, k) => String(k)} columns={[
+                  { key: 'branchCode', header: 'Chi nhánh' },
+                  { key: 'kind', header: 'Loại' },
+                  { key: 'sku', header: 'Mã hàng', className: 'mono' },
+                  { key: 'name', header: 'Tên' },
+                  { key: 'qty', header: 'Số lượng', className: 'num', render: (m) => m.qty.toLocaleString('vi-VN') },
+                  { key: 'amount', header: 'Giá trị', className: 'num', render: (m) => (m.amount === null ? 'tính khi tính giá vốn' : money(m.amount)) },
+                ]} />
               </details>
             )}
           </>

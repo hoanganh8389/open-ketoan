@@ -7,7 +7,7 @@
  */
 // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: màn BH06 trong module (đóng góp)
 import { useMemo, useState } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, FilterLayout, Modal, PageHeader, PeriodField, errorText, useApi, useCan, useQuery, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
+import { ChungTuKeToan, DataGrid, ErrorBox, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { M, P_HUY, P_LAP, STATUS, type Phieu, type Reason } from '../lib';
 import { inPhieu02VT } from './In02VT';
 import { PhieuXuatForm } from './PhieuXuatForm';
@@ -37,10 +37,17 @@ export function XuatDieuChinhPage() {
   const [kind, setKind] = useState('');
   const [status, setStatus] = useState('');
   const [open, setOpen] = useState<{ phieu: Phieu | null; copyFrom?: Phieu | null } | null>(null);
-  const [picked, setPicked] = useState<Set<string>>(new Set());
   const [old, setOld] = useState<Row | null>(null);
   const [oldReason, setOldReason] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: phiếu đã vào sổ (ghi sổ / đã huỷ, kể cả phiếu cũ của cầu nối) → bấm mở chứng từ kế toán như BH01
+  // (Chứng từ · Bút toán · Nhật ký định khoản), nút "Mở phiếu" trong đó mở form như cũ; phiếu nháp mở thẳng form (đóng góp)
+  const [keToan, setKeToan] = useState<Row | null>(null);
+  const moDong = (r: Row) => {
+    if (r.source === 'module' && r.status === 'draft') setOpen({ phieu: r });
+    else if (r.source === 'module' || r.coreDocKey) setKeToan(r);
+    else setOld(r);
+  };
 
   const reasons = useQuery({ queryKey: ['xdc', 'reasons'], queryFn: () => api.get<Reason[]>('/api/v1/posting/reasons'), staleTime: 60_000 }).data ?? [];
   const q = useQuery({
@@ -61,8 +68,6 @@ export function XuatDieuChinhPage() {
   const branch = branches.split(',').filter(Boolean)[0] ?? '';
 
   const columns: GridColumn<Row>[] = [
-    { key: 'pick', header: '', noSort: true, noFilter: true, width: 32, render: (r) => r.source === 'module'
-      ? <input type="checkbox" checked={picked.has(r.id)} onChange={(e) => { const s = new Set(picked); if (e.target.checked) s.add(r.id); else s.delete(r.id); setPicked(s); }} onClick={(e) => e.stopPropagation()} /> : null },
     { key: 'docDate', header: 'Ngày', type: 'date' },
     { key: 'docNo', header: 'Số phiếu', type: 'code' },
     { key: 'branchCode', header: 'Chi nhánh', type: 'code' },
@@ -87,25 +92,40 @@ export function XuatDieuChinhPage() {
     } catch (err) { setError(errorText(err)); }
   }
 
-  const chosen = rows.filter((r) => picked.has(r.id));
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 §3g — ô tích riêng → cột ô tích chung (useChonDong) + thanh "Đã chọn N": In 02-VT (phiếu của module trong các dòng đã chọn) · Mở phiếu (chọn 1); bấm đúp dòng = mở (bỏ mở bằng một cú bấm) (đóng góp)
+  const ch = useChonDong(rows, (r) => `${r.source}:${r.id}`);
+  const chosen = ch.daChon.filter((r) => r.source === 'module');
+  // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) thay FilterLayout: Chi nhánh · Kỳ bên trái, Loại / Trạng thái vào ngăn Bộ lọc,
+  //   Thêm → nút Thêm, In 02-VT → nút riêng; bỏ nút ở đầu trang (đóng góp)
+  const nb = useNutBang();
+  const bl = useBoLoc({ kind, status }, (v) => { setKind(v.kind); setStatus(v.status); }, { kind: '', status: '' });
+  const themPhieu = { key: 'phieu', label: 'Phiếu xuất điều chỉnh', onClick: () => setOpen({ phieu: null }) };
   return (
     <div>
-      <PageHeader title="Phiếu xuất điều chỉnh" code="BH06" subtitle="Xuất dùng nội bộ, tặng, dùng thử, huỷ hỏng… — Lưu là ghi sổ và trừ kho; phiếu có giá là bán nội bộ, không hoá đơn điện tử"
-        actions={<div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" className="btn" disabled={!chosen.length} onClick={() => inPhieu02VT(chosen, reasons)}>In 02-VT ({chosen.length})</button>
-          {can(P_LAP) && <button type="button" className="btn btn-primary" onClick={() => setOpen({ phieu: null })}>Thêm</button>}
-        </div>} />
-      <ErrorBox error={q.error ? errorText(q.error) : null} />
-      <FilterLayout onSearch={() => q.refetch()} filters={<>
-        <PeriodField from={from} to={to} onChange={(f, t) => { setFrom(f); setTo(t); }} />
-        <BranchCheckList value={branches} onChange={setBranches} />
-        <label>Loại <select className="input" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">Tất cả</option><option value="zero">0 đ</option><option value="priced">Có giá</option></select></label>
-        <label>Trạng thái <select className="input" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Tất cả</option><option value="draft">Nháp</option><option value="posted">Đã ghi sổ</option><option value="cancelled">Đã huỷ</option></select></label>
-      </>}>
-        <DataGrid<Row> rows={rows} columns={columns} rowKey={(r) => `${r.source}:${r.id}`} storageKey="xdc-list" exportName="phieu-xuat-dieu-chinh"
+      <PageHeader title="Phiếu xuất điều chỉnh" code="BH06" subtitle="Xuất dùng nội bộ, tặng, dùng thử, huỷ hỏng… — Lưu là ghi sổ và trừ kho; phiếu có giá là bán nội bộ, không hoá đơn điện tử" />
+      <div className="card">
+        <ThanhDanhSach huongDan="xuat-dieu-chinh" lamMoi={() => { void q.refetch(); if (can('documents:read')) void core.refetch(); }} bang={nb}
+          chiNhanh={{ value: branches, onChange: setBranches }}
+          ky={{ from, to, onChange: (f, t) => { setFrom(f); setTo(t); } }}
+          them={can(P_LAP) ? { chinh: themPhieu, luaChon: [] } : undefined}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {ch.so === 1 && <button type="button" className="btn btn-sm" title="Mở phiếu đang chọn" onClick={() => moDong(ch.daChon[0]!)}>Mở phiếu</button>}
+            <button type="button" className="btn btn-sm" disabled={!chosen.length} title={chosen.length ? 'In mẫu 02-VT các phiếu BH06 đã chọn' : 'Phiếu cũ của cầu nối không in 02-VT ở đây'} onClick={() => inPhieu02VT(chosen, reasons)}>In 02-VT ({chosen.length})</button>
+          </> }}
+          boLoc={bl.boLoc(<>
+            <label>Loại <select className="input" value={bl.nhap.kind} onChange={(e) => bl.dat('kind', e.target.value)}><option value="">Tất cả</option><option value="zero">0 đ</option><option value="priced">Có giá</option></select></label>
+            <label>Trạng thái <select className="input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value)}><option value="">Tất cả</option><option value="draft">Nháp</option><option value="posted">Đã ghi sổ</option><option value="cancelled">Đã huỷ</option></select></label>
+          </>)} />
+        <ErrorBox error={q.error ? errorText(q.error) : null} />
+        <DataGrid<Row> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={[ch.cot, ...columns]} rowKey={(r) => `${r.source}:${r.id}`} storageKey="xdc-list" exportName="phieu-xuat-dieu-chinh"
           emptyText="Không có phiếu xuất điều chỉnh trong khoảng đã chọn."
-          onRowClick={(r) => (r.source === 'module' ? setOpen({ phieu: r }) : setOld(r))} />
-      </FilterLayout>
+          onRowDoubleClick={moDong} />
+      </div>
+      {keToan && (
+        <ChungTuKeToan docKey={keToan.source === 'module' ? `xuat-dieu-chinh:${keToan.id}` : keToan.coreDocKey ?? ''} title={`Phiếu xuất điều chỉnh ${keToan.docNo ?? ''}`} onClose={() => setKeToan(null)}
+          actions={<button type="button" className="btn btn-sm btn-primary" title={keToan.source === 'module' ? 'Mở form phiếu: xem đủ dòng hàng, in, huỷ, sao chép' : 'Phiếu cũ của cầu nối: xem, huỷ'}
+            onClick={() => { const r = keToan; setKeToan(null); if (r.source === 'module') setOpen({ phieu: r }); else setOld(r); }}>Mở phiếu</button>} />
+      )}
       {open && (
         <PhieuXuatForm phieu={open.phieu} copyFrom={open.copyFrom} branchCode={open.phieu?.branchCode ?? open.copyFrom?.branchCode ?? branch} reasons={reasons}
           onClose={() => setOpen(null)} onSaved={(p) => setOpen({ phieu: p })} onCopy={(p) => setOpen({ phieu: null, copyFrom: p })} />

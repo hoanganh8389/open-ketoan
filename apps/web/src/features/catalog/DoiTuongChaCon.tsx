@@ -11,6 +11,7 @@ import { api, errorText } from '@/lib/api';
 import { ErrorBox, Hoi, Loading } from '@/components/ui';
 import { PartnerPicker } from '@/components/pickers';
 import './co-cau.css';
+import { BangNho } from '@/components/khung';
 
 export interface PartnerNode {
   code: string; name: string; kind: string; taxCode: string | null; isActive: boolean; alsoKinds?: string[];
@@ -85,6 +86,7 @@ export function CayDoiTuong<T extends PartnerNode>({ rows, selected, onSelect, o
         <span className="muted" style={{ marginLeft: 'auto', fontSize: 12 }}>Bấm một dòng: mở / đóng · bấm đúp: xem / sửa</span>
       </div>
       <div className="table-wrap cc-table">
+        {/* vf-ngoai-le: bảng cây mở / đóng theo cấp, dòng dựng bằng hàm đệ quy walk — bảng chung chưa có dòng cây (đóng góp) */}
         <table className="grid">
           <thead><tr>
             <th style={{ width: 260 }} title="Mã; đơn vị con mang mã cha + đuôi -001, -002…">Mã</th><th title="Tên trên hoá đơn">Tên</th>
@@ -129,14 +131,13 @@ export function DonViCon({ code, onOpen, onAdd }: { code: string; onOpen?: (code
         <div className="full">
           {rows.length > 0 && (
             <div className="table-wrap" style={{ maxHeight: 200 }}>
-              <table className="grid">
-                <thead><tr><th style={{ width: 150 }}>Mã</th><th>Tên</th><th style={{ width: 130 }}>MST</th><th style={{ width: 70 }} title="Số đơn vị con của dòng này">Con</th></tr></thead>
-                <tbody>{rows.map((r) => (
-                  <tr key={r.code} className={r.isActive ? '' : 'muted'} style={{ cursor: onOpen ? 'pointer' : undefined }} onDoubleClick={() => onOpen?.(r.code)} title={onOpen ? 'Bấm đúp để mở' : undefined}>
-                    <td className="mono">{r.code}</td><td>{r.name}</td><td className="mono">{r.taxCode ?? ''}</td><td className="num">{r.childCount || ''}</td>
-                  </tr>
-                ))}</tbody>
-              </table>
+              {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+              <BangNho rows={rows} rowKey={(r) => r.code} rowClassName={(r) => (r.isActive ? '' : 'muted')} onRowDoubleClick={onOpen ? (r) => onOpen(r.code) : undefined} columns={[
+                { key: 'code', header: 'Mã', width: 150, className: 'mono', render: (r) => <span title={onOpen ? 'Bấm đúp để mở' : undefined}>{r.code}</span> },
+                { key: 'name', header: 'Tên' },
+                { key: 'taxCode', header: 'MST', width: 130, className: 'mono', render: (r) => r.taxCode ?? '' },
+                { key: 'childCount', header: <span title="Số đơn vị con của dòng này">Con</span>, title: 'Con', width: 70, className: 'num', render: (r) => r.childCount || '' },
+              ]} />
             </div>
           )}
           <div className="row" style={{ gap: 8, marginTop: 6, alignItems: 'center' }}>
@@ -167,30 +168,31 @@ export function LichSuThuocTinh({ code }: { code: string }) {
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : !versions.length ? <div className="muted full" style={{ fontSize: 13 }}>Chưa có phiên bản.</div> : (
         <div className="full">
           <div className="table-wrap" style={{ maxHeight: 220 }}>
-            <table className="grid">
-              <thead><tr>
-                <th style={{ width: 60 }} title="Số phiên bản">Bản</th><th style={{ width: 100 }} title="Hiệu lực từ ngày">Từ ngày</th><th style={{ width: 100 }} title="Hết hiệu lực từ ngày (trống = đang dùng)">Đến ngày</th>
-                <th style={{ width: 130 }}>MST</th><th>Tên</th><th>Địa chỉ</th><th style={{ width: 90 }} title="Hoá đơn trong khoảng hiệu lực mang MST khác — bấm để xem">Hoá đơn lệch</th>
-              </tr></thead>
-              <tbody>{versions.map((r) => (
-                <tr key={r.version} className={r.validTo ? 'muted' : ''} title={r.note || undefined}>
-                  <td className="num">{r.version}</td><td className="mono">{r.validFrom <= '1970-01-01' ? 'ban đầu' : vn(r.validFrom)}</td><td className="mono">{r.validTo ? vn(r.validTo) : 'đang dùng'}</td>
-                  <td className="mono">{r.taxCode}</td><td>{r.name}</td><td>{r.address}</td>
-                  <td className="num">{r.mismatched ? <button type="button" className="btn btn-xs" style={{ color: 'var(--bad, #dc2626)' }} onClick={() => setXem(xem?.version === r.version ? null : r)}>⚠ {r.mismatched}</button> : ''}</td>
-                </tr>
-              ))}</tbody>
-            </table>
+            {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={versions} rowKey={(r) => String(r.version)} rowClassName={(r) => (r.validTo ? 'muted' : '')} columns={[
+              { key: 'version', header: <span title="Số phiên bản">Bản</span>, title: 'Bản', width: 60, className: 'num', render: (r) => <span title={r.note || undefined}>{r.version}</span> },
+              { key: 'validFrom', header: <span title="Hiệu lực từ ngày">Từ ngày</span>, title: 'Từ ngày', width: 100, className: 'mono', render: (r) => (r.validFrom <= '1970-01-01' ? 'ban đầu' : vn(r.validFrom)) },
+              { key: 'validTo', header: <span title="Hết hiệu lực từ ngày (trống = đang dùng)">Đến ngày</span>, title: 'Đến ngày', width: 100, className: 'mono', render: (r) => (r.validTo ? vn(r.validTo) : 'đang dùng') },
+              { key: 'taxCode', header: 'MST', width: 130, className: 'mono' },
+              { key: 'name', header: 'Tên' },
+              { key: 'address', header: 'Địa chỉ' },
+              { key: 'mismatched', header: <span title="Hoá đơn trong khoảng hiệu lực mang MST khác — bấm để xem">Hoá đơn lệch</span>, title: 'Hoá đơn lệch', width: 90, className: 'num', render: (r) => (r.mismatched ? <button type="button" className="btn btn-xs" style={{ color: 'var(--bad, #dc2626)' }} onClick={() => setXem(xem?.version === r.version ? null : r)}>⚠ {r.mismatched}</button> : '') },
+            ]} />
           </div>
           {xem && (
             <div className="table-wrap" style={{ maxHeight: 200, marginTop: 6 }}>
               <div style={{ fontSize: 12.5, margin: '2px 0 4px' }}>Hoá đơn từ {vn(xem.validFrom)}{xem.validTo ? ` đến trước ${vn(xem.validTo)}` : ''} mang MST khác <b className="mono">{xem.taxCode}</b>:</div>
-              <table className="grid">
-                <thead><tr><th style={{ width: 100 }}>Ngày hoá đơn</th><th style={{ width: 90 }}>Ký hiệu</th><th style={{ width: 100 }}>Số hoá đơn</th><th>Số chứng từ</th><th style={{ width: 70 }}>Chiều</th><th style={{ width: 130 }}>MST trên hoá đơn</th></tr></thead>
-                <tbody>{lech.map((m, i) => (
-                  <tr key={i}><td className="mono">{vn(m.invoiceDate)}</td><td className="mono">{m.invoiceSerial}</td><td className="mono">{m.invoiceNo}</td><td className="mono">{m.docNo}</td>
-                    <td>{m.direction === 'input' ? 'Mua vào' : 'Bán ra'}</td><td className="mono" style={{ color: 'var(--bad, #dc2626)' }}>{m.taxCodeOnInvoice}</td></tr>
-                ))}</tbody>
-              </table>
+              <>
+              {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+              <BangNho rows={lech} rowKey={(m, i) => String(i)} columns={[
+                { key: 'invoiceDate', header: 'Ngày hoá đơn', width: 100, className: 'mono', render: (m) => vn(m.invoiceDate) },
+                { key: 'invoiceSerial', header: 'Ký hiệu', width: 90, className: 'mono' },
+                { key: 'invoiceNo', header: 'Số hoá đơn', width: 100, className: 'mono' },
+                { key: 'docNo', header: 'Số chứng từ', className: 'mono' },
+                { key: 'direction', header: 'Chiều', width: 70, render: (m) => m.direction === 'input' ? 'Mua vào' : 'Bán ra' },
+                { key: 'taxCodeOnInvoice', header: 'MST trên hoá đơn', width: 130, className: 'mono', render: (m) => <span style={{ color: 'var(--bad, #dc2626)' }}>{m.taxCodeOnInvoice}</span> },
+              ]} />
+              </>
             </div>
           )}
         </div>
@@ -210,13 +212,15 @@ export function LichSuDoiTuong({ code }: { code: string }) {
       <legend>Lịch sử thay đổi</legend>
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : !rows.length ? <div className="muted full" style={{ fontSize: 13 }}>Chưa có thay đổi nào được ghi nhận.</div> : (
         <div className="table-wrap full" style={{ maxHeight: 200 }}>
-          <table className="grid cc-log">
-            <thead><tr><th title="Thời điểm ghi">Thời gian</th><th title="Người thực hiện">Người làm</th><th title="Việc đã làm">Việc</th><th title="Ô đã đổi: giá trị cũ → giá trị mới">Thay đổi</th></tr></thead>
-            <tbody>{rows.map((r, i) => (
-              <tr key={i}><td className="mono" style={{ whiteSpace: 'nowrap' }}>{t(r.at)}</td><td>{r.by}</td><td>{r.action}</td>
-                <td>{r.changes.length ? r.changes.map((c, j) => <div key={j}>{c}</div>) : <span className="muted">—</span>}</td></tr>
-            ))}</tbody>
-          </table>
+          <div className="cc-log">
+          {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={rows} rowKey={(r, i) => String(i)} columns={[
+            { key: 'at', header: <span title="Thời điểm ghi">Thời gian</span>, title: 'Thời gian', className: 'mono', render: (r) => <span style={{ whiteSpace: 'nowrap' }}>{t(r.at)}</span> },
+            { key: 'by', header: <span title="Người thực hiện">Người làm</span>, title: 'Người làm' },
+            { key: 'action', header: <span title="Việc đã làm">Việc</span>, title: 'Việc' },
+            { key: 'changes', header: <span title="Ô đã đổi: giá trị cũ → giá trị mới">Thay đổi</span>, title: 'Thay đổi', render: (r) => r.changes.length ? r.changes.map((c, j) => <div key={j}>{c}</div>) : <span className="muted">—</span> },
+          ]} />
+          </div>
         </div>
       )}
     </fieldset>

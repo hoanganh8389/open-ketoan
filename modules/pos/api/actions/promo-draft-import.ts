@@ -15,7 +15,7 @@ export default defineAction({
     source: z.string().trim().min(1).max(64),
     items: z.array(draftContentSchema.extend({ sourceRef: z.string().trim().min(1).max(200) })).min(1).max(200),
   }),
-  output: z.object({ created: z.array(z.record(z.unknown())), skipped: z.array(z.record(z.unknown())) }),
+  output: z.object({ created: z.array(z.record(z.string(), z.unknown())), skipped: z.array(z.record(z.string(), z.unknown())) }),
   expose: { http: { method: 'POST', path: '/promo/drafts/import' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'pos.promo-draft', objectId: (input) => input.source },
   handler: async (ctx, { source, items }) => ctx.data.module((tx) => importDrafts(tx, ctx, source, items)),

@@ -12,7 +12,7 @@ import { closeDb } from '../src/db/client.js';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { suaSoDuDauKyCu } from '../src/phan-he/ke-toan/sua-so-du-cu.js';
+import { applyOpeningRepair, planOpeningRepair } from '../src/phan-he/ke-toan/sua-so-du-cu.js';
 
 let ctx: TestCtx;
 
@@ -147,9 +147,12 @@ describe('Kiểm khi ghi phiếu số dư (lệch chuẩn)', () => {
     expect(r.status, JSON.stringify(r.body)).toBe(201);
     await sql`UPDATE accounting_events SET payload = payload || '{"balancingAccount":"1111"}'::jsonb WHERE id = ${r.body.data.id}`.execute(db);
     const tid = String((await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${ctx.tenantCode}`.execute(db)).rows[0]!.id);
+    // [2026-12-06 04:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-12a: sửa qua lệnh bảo trì (kế hoạch → người duyệt → apply), không còn tự chạy lúc khởi động
     const logs: string[] = [];
-    const n = await suaSoDuDauKyCu({ info: (m) => logs.push(m), warn: (m) => logs.push('WARN ' + m) }, tid);
-    expect(n, logs.join(' | ')).toBeGreaterThanOrEqual(1);
+    const owner = await sql<{ id: string }>`SELECT id FROM users WHERE tenant_id = ${tid} AND role = 'owner' ORDER BY id LIMIT 1`.execute(db);
+    const plan = await planOpeningRepair(tid);
+    const done = await applyOpeningRepair({ info: (m) => logs.push(m), warn: (m) => logs.push('WARN ' + m) }, { tenantId: tid, approvedBy: String(owner.rows[0]!.id), reason: 'kiểm thử phiếu cũ', planDigest: plan.digest });
+    expect(done.fixed.length, logs.join(' | ')).toBeGreaterThanOrEqual(1);
     const ev = await sql<{ payload: any }>`SELECT payload FROM accounting_events WHERE id = ${r.body.data.id}`.execute(db);
     expect(ev.rows[0]!.payload.balancingAccount).toBeUndefined();
     const tb = await call(ctx, 'GET', '/api/v1/reports/trial-balance?from=2026-11-01&to=2026-11-30&branchCodes=CN-SD3');
@@ -158,6 +161,6 @@ describe('Kiểm khi ghi phiếu số dư (lệch chuẩn)', () => {
     expect(row('1111')?.openingCredit ?? 0).toBe(0);
     expect(row('1111')?.openingDebit).toBe(300_000);
     // Chạy lại: không còn gì để sửa.
-    expect(await suaSoDuDauKyCu({ info: () => {}, warn: () => {} }, tid)).toBe(0);
+    expect((await planOpeningRepair(tid)).items).toHaveLength(0);
   });
 });

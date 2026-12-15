@@ -3,7 +3,7 @@
  * Trạng thái gửi → nhận → đã vào bản | từ chối; người gửi rút được. Không đổi thư viện gốc; cần giá trị ngay thì ghi đè ở thẻ Cấu hình.
  */
 import { useState } from 'react';
-import { ErrorBox, Field, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, Field, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { PROPOSAL_KIND_LABEL, PROPOSAL_STATUS_LABEL, type LibraryEnvelope, type Proposal } from '../lib/thu-vien';
 
 export function DeXuatPanel({ lib }: { lib: LibraryEnvelope }) {
@@ -33,22 +33,22 @@ export function DeXuatPanel({ lib }: { lib: LibraryEnvelope }) {
   return (
     <div className="card"><div className="card-body">
       <p className="muted" style={{ marginTop: 0 }}>Đề xuất gửi Nhóm Lõi; thư viện gốc chỉ đổi ở bản phát hành sau. Cần dùng giá trị khác ngay thì ghi đè ở thẻ Cấu hình. Không ghi dữ liệu khách hay số tiền chứng từ vào đề xuất.</p>
-      <table className="grid">
-        <thead><tr><th>Số</th><th>Loại</th><th>Mục</th><th>Nội dung</th><th>Căn cứ</th><th>Người gửi</th><th>Trạng thái</th><th /></tr></thead>
-        <tbody>{q.data!.items.map((p) => (
-          <tr key={p.id}>
-            <td>{p.id}</td><td>{PROPOSAL_KIND_LABEL[p.kind]}</td><td>{p.itemCode ? <code>{p.itemCode}</code> : '—'}</td><td>{p.content}</td>
-            <td>{p.basisKey ? <code>{p.basisKey}</code> : '—'}</td><td>{p.createdBy} · {p.createdAt.slice(0, 10)}</td>
-            <td><span className={`badge ${PROPOSAL_STATUS_LABEL[p.status].badge}`}>{PROPOSAL_STATUS_LABEL[p.status].text}{p.resolvedVersion ? ` ${p.resolvedVersion}` : ''}</span>{p.statusNote ? <div className="muted">{p.statusNote}</div> : null}</td>
-            <td style={{ whiteSpace: 'nowrap' }}>
+      {/* // [2026-12-14 07:25 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <DataGrid rows={q.data!.items} rowKey={(p) => String(p.id)} footerLabel={false} maxHeight="none" columns={[
+        { key: 'id', header: 'Số' },
+        { key: 'kind', header: 'Loại', value: (p) => PROPOSAL_KIND_LABEL[p.kind] },
+        { key: 'itemCode', header: 'Mục', value: (p) => p.itemCode ?? '—', render: (p) => (p.itemCode ? <code>{p.itemCode}</code> : '—') },
+        { key: 'content', header: 'Nội dung' },
+        { key: 'basisKey', header: 'Căn cứ', value: (p) => p.basisKey ?? '—', render: (p) => (p.basisKey ? <code>{p.basisKey}</code> : '—') },
+        { key: 'createdBy', header: 'Người gửi', value: (p) => `${p.createdBy} · ${p.createdAt.slice(0, 10)}` },
+        { key: 'status', header: 'Trạng thái', value: (p) => PROPOSAL_STATUS_LABEL[p.status].text, render: (p) => <><span className={`badge ${PROPOSAL_STATUS_LABEL[p.status].badge}`}>{PROPOSAL_STATUS_LABEL[p.status].text}{p.resolvedVersion ? ` ${p.resolvedVersion}` : ''}</span>{p.statusNote ? <div className="muted">{p.statusNote}</div> : null}</> },
+        { key: 'nut', header: '', noFilter: true, noSort: true, render: (p) => <span style={{ whiteSpace: 'nowrap' }}>
               {canWrite && (p.status === 'gui' || p.status === 'nhan') ? <button type="button" className="btn btn-xs" onClick={() => move.mutate({ id: p.id, status: 'rut' })}>Rút</button> : null}
               {canResolve && p.status === 'gui' ? <button type="button" className="btn btn-xs" style={{ marginLeft: 4 }} onClick={() => move.mutate({ id: p.id, status: 'nhan' })}>Nhận</button> : null}
               {canResolve && p.status === 'nhan' ? <button type="button" className="btn btn-xs" style={{ marginLeft: 4 }} onClick={() => { const v = window.prompt('Bản thư viện đã đưa vào (vd 1.1.0)'); if (v) move.mutate({ id: p.id, status: 'da-vao', resolvedVersion: v.trim() }); }}>Đã vào bản</button> : null}
               {canResolve && (p.status === 'gui' || p.status === 'nhan') ? <button type="button" className="btn btn-xs" style={{ marginLeft: 4 }} onClick={() => move.mutate({ id: p.id, status: 'tu-choi' })}>Từ chối</button> : null}
-            </td>
-          </tr>
-        ))}</tbody>
-      </table>
+        </span> },
+      ]} />
       {!q.data!.items.length ? <p className="muted">Chưa có đề xuất nào cho thư viện này.</p> : null}
       {move.error ? <ErrorBox error={errorText(move.error)} /> : null}
       {canWrite ? (<>

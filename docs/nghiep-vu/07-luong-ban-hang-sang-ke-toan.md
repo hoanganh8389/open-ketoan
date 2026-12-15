@@ -53,7 +53,7 @@ Mặt hàng chưa có trong danh mục mặt hàng của phần mềm: bộ đ�
 
 ### 2.3. Hình thức thanh toán (DM05)
 
-Mỗi hình thức trỏ tới một tài khoản tiền: TM → 1111, CK → 112 chi tiết, Voucher → 3387. QR và quẹt thẻ vào tài khoản công ty (QR, POS, mã đuôi -CT) → **13681 chi tiết đối tượng NC600000** (công ty nhận tiền hộ): khách trả vào tài khoản của công ty, cửa hàng ghi phải thu nội bộ, không ghi 112. Mã đuôi -CN: tiền vào tài khoản ngân hàng của chi nhánh, ghi Nợ 11319 (tiền đang chuyển), ngân hàng báo có mới chuyển sang 112 chi nhánh. Hình thức "Ghi công nợ", "Đối trừ" không ghi bút toán thu: tiền còn trên tài khoản đối ứng theo khách.
+Mỗi hình thức trỏ tới một tài khoản tiền: TM → 1111, CK → 112 chi tiết, Voucher giấy TGS → 3387, **voucher hãng → 13881 chi tiết hãng** (mỗi hãng một hình thức, đối tượng nhận hộ = hãng). <!-- [2026-12-04 04:45 PM khanhtd] NGHIEM-THU — NT-BH-089: voucher hãng ghi Nợ 13881 chi tiết hãng / Có 1311, kế toán TGS chốt 04/12 (đóng góp) --> QR và quẹt thẻ vào tài khoản công ty (QR, POS, mã đuôi -CT) → **13681 chi tiết đối tượng NC600000** (công ty nhận tiền hộ): khách trả vào tài khoản của công ty, cửa hàng ghi phải thu nội bộ, không ghi 112. Mã đuôi -CN: tiền vào tài khoản ngân hàng của chi nhánh, ghi Nợ 11319 (tiền đang chuyển), ngân hàng báo có mới chuyển sang 112 chi nhánh. Hình thức "Ghi công nợ", "Đối trừ" không ghi bút toán thu: tiền còn trên tài khoản đối ứng theo khách.
 
 ## 3. Sơ đồ chữ T từng nghiệp vụ
 
@@ -129,7 +129,8 @@ Hai chi nhánh khác đơn vị hạch toán: trung gian là 13681 — ô "TK ph
 | QR, thẻ vào tài khoản chi nhánh (-CN) | Nợ 11319 / Có 1311 | Ngân hàng báo có: Nợ 112 chi nhánh / Có 11319 (phiếu báo có) |
 | QR, thẻ vào tài khoản công ty (QR, POS, -CT) | Nợ 13681 (đối tượng công ty) / Có 1311 | Công ty trả về hoặc bù trừ: Nợ 112 / Có 13681. Phí QR, thẻ cuối tháng: Nợ 64275 / Có 13681 |
 | Tiền QR vào tài khoản một chi nhánh khác (khác đơn vị hạch toán) | Nơi nhận tiền: Nợ 112 / Có 33681 (đối tượng chi nhánh bán); chi nhánh bán: Nợ 13681 / Có 1311 | Hai bên đối trừ 13681 / 33681 |
-| Voucher | Nợ 3387 / Có 1311 | Cuối tháng: voucher khách Nợ 64184 / Có 3387; voucher nhân viên Nợ 3341 / Có 3387 (trừ lương) |
+| Voucher hãng <!-- [2026-12-04 04:45 PM khanhtd] NGHIEM-THU — NT-BH-089: voucher hãng ghi Nợ 13881 chi tiết hãng / Có 1311, kế toán TGS chốt 04/12 (đóng góp) --> | Nợ 13881 (đối tượng hãng) / Có 1311 (khách); doanh thu ghi đủ | Hãng trả tiền: Nợ 112 / Có 13881 (đối tượng hãng) |
+| Voucher giấy TGS | Nợ 3387 / Có 1311 | Cuối tháng: voucher khách Nợ 64184 / Có 3387; voucher nhân viên Nợ 3341 / Có 3387 (trừ lương) |
 | Khách chuyển nhầm, chuyển thừa | Tiền về: Nợ 112 / Có 33881 | Hoàn khách: Nợ 33881 / Có 112 |
 
 Hoá đơn giá trị gia tăng ghi theo kỳ thực bán, mã số thuế của chi nhánh.

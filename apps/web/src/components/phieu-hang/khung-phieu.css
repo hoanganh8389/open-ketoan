@@ -67,3 +67,19 @@
 /* [2026-11-22 Võ Hoàng] NGHIEM-THU — NT-BH-037: ô chọn (.picker mặc định inline-block) dãn hết ô như trong hộp thoại cũ (.modal-body .picker) — ô Cửa hàng BH20 hết hẹp (đóng góp) */
 .kp-sheet .picker { display: block; }
 .kp-sheet .picker > .input { width: 100%; }
+
+/* [2026-12-15 07:15 AM Võ Hoàng] PHASE-047 — S047-36: toàn màn như phiếu mua (.mh-sheet.toan-trang ở mua-hang.css — chép lại vì tệp đó chỉ nạp khi mở Mua hàng);
+   chừa thanh công cụ mép phải (Việc / Trợ lý / Thông báo) như phiếu mua NT-MH-052, hộp thoại mở trên phiếu vẫn phủ cả thanh (đóng góp) */
+.kp-sheet.toan-trang { padding: 0; background: var(--bg, #f3f5f8); align-items: stretch; justify-content: stretch; }
+.kp-sheet.toan-trang .mh-sheet-box { width: 100%; height: 100%; max-height: none; border-radius: 0; box-shadow: none; }
+.kp-sheet.toan-trang .mh-sheet-head { padding: 8px 16px; background: var(--surface); }
+.kp-sheet.toan-trang .mh-sheet-head h2 { font-size: 18px; }
+.kp-sheet.toan-trang .ct-total b { font-size: 26px; }
+.kp-sheet.toan-trang .kp-lines-box { max-height: calc(100vh - 260px); max-height: calc(100dvh - 260px); }
+@media screen and (min-width: 901px) {
+  .kp-sheet.toan-trang { right: var(--rail-w, 0px); }
+  body:has(.kp-sheet.toan-trang:not(.is-min)):not(:has(.modal-mask:not(.is-min))) .rail-icons,
+  body:has(.kp-sheet.toan-trang:not(.is-min)):not(:has(.modal-mask:not(.is-min))) .rail-panel { z-index: 95; }
+  body:has(.kp-sheet.toan-trang:not(.is-min)) .rail-icons { top: var(--env-h, 0px); }
+  body:has(.kp-sheet.toan-trang:not(.is-min)) .modal-mask { z-index: 100; }
+}

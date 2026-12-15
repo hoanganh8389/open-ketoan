@@ -9,7 +9,6 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { invoiceDueDate, invoiceKey, invoicePlanText, invoicesOf, sameInvoice, type InvoicePlan, type PDoc } from '@bizcity/mua-hang-domain';
-import { BranchPicker } from '@/components/filters';
 import { api, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -19,6 +18,8 @@ import { P, STATUS_LABEL, today, useMuaHang, useNames, vnd, type StoredDoc } fro
 import { dmy } from '../chung';
 import { STATE_LABEL, invoiceApi, type InvoiceRow } from '../hoa-don/api';
 import '../mua-hang.css';
+// [2026-12-15 02:00 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: thanh ThanhDanhSach (Chi nhánh · Kỳ · Tình trạng | Làm mới · Xuất Excel · Bộ lọc NCC · Cột), bảng gọn; ô tình trạng thành ChipTrangThai (tổng tiền ở chú thích), chi nhánh chọn nhiều (đóng góp)
+import { ChipTrangThai, ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
 
 type Trang = 'qua-han' | 'thieu' | 'cho' | 'lech' | 'co' | 'khong' | 'hd-le';
 const TRANG: Record<Trang, [string, string, string]> = {
@@ -43,6 +44,9 @@ export function DoiChieuHoaDonPage() {
   const [to, setTo] = useState(today());
   const [ncc, setNcc] = useState('');
   const [cn, setCn] = useState('');
+  const cns = useMemo(() => (cn ? new Set(cn.split(',')) : null), [cn]);
+  const bl = useBoLoc({ ncc }, (v) => setNcc(v.ncc), { ncc: '' });
+  const nb = useNutBang();
   const [sp] = useSearchParams();
   const [trang, setTrang] = useState<Trang>(() => (THU_TU.includes(sp.get('trang') as Trang) ? sp.get('trang') as Trang : 'qua-han'));
   const [busy, setBusy] = useState('');
@@ -58,12 +62,13 @@ export function DoiChieuHoaDonPage() {
     const chuaGan = invs.filter((i) => !i.receipts.length);
     const out: Dong[] = [];
     for (const d of docs) {
-      if (d.kind !== 'receipt' || d.status === 'cancelled' || (ncc && d.partnerCode !== ncc) || (cn && d.branchCode !== cn)) continue;
+      if (d.kind !== 'receipt' || d.status === 'cancelled' || (ncc && d.partnerCode !== ncc) || (cns && !cns.has(d.branchCode))) continue;
       const ngay = d.docDate; // ngày nhận hàng = ngày phiếu (receivedDate là ngày nhận hoá đơn)
       if (ngay < from || ngay > to) continue;
       // [2026-11-21 Nguyễn Văn Thủy] một phiếu nhập nhiều hoá đơn; hạn tính từ ngày đặt đơn nếu kế hoạch chọn; lệch SL ↔ hoá đơn thành ô riêng (đóng góp)
       const don = d.refIds?.[0] ? byId.get(d.refIds[0]) : undefined;
       const plan = d.invoicePlan ?? (don as PDoc | undefined)?.invoicePlan;
+      if (plan?.mode === 'list') continue; // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — kèm bảng kê: không theo dõi hoá đơn (đóng góp)
       const han = invoiceDueDate(plan, ngay, don?.docDate);
       const ds = invoicesOf(d);
       const lech = !d.override ? (d.checks ?? []).find((c) => c.code === 'inv_qty_diff') : undefined;
@@ -76,7 +81,7 @@ export function DoiChieuHoaDonPage() {
     }
     const le = chuaGan.filter((i) => (!ncc || i.partnerCode === ncc) && i.date >= from && i.date <= to);
     return { dong: out, hdLe: le };
-  }, [mh.data, inv.data, from, to, ncc, cn]);
+  }, [mh.data, inv.data, from, to, ncc, cns]);
 
   const dem = (t: Trang) => (t === 'hd-le' ? hdLe.length : dong.filter((x) => x.trang === t).length);
   const tien = (t: Trang) => (t === 'hd-le' ? hdLe.reduce((s, i) => s + i.total, 0) : dong.filter((x) => x.trang === t).reduce((s, x) => s + x.doc.totals.total, 0));
@@ -146,26 +151,19 @@ export function DoiChieuHoaDonPage() {
 
   return (
     <div className="page">
-      <PageHeader title="Đối chiếu hoá đơn" code="MH31" helpKey="mua-hang-doi-chieu-hoa-don" subtitle="Phiếu nhập theo tình trạng hoá đơn — gắn hoá đơn NCC nhận sau" />
+      <PageHeader title="Nhận hoá đơn" code="MH31" helpKey="mua-hang-doi-chieu-hoa-don" subtitle="Phiếu nhập theo tình trạng hoá đơn — gắn hoá đơn NCC nhận sau" />
       <div className="card">
-        <div className="filters">
-          <span style={{ fontSize: 13 }}>Ngày nhận từ</span><input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-          <span style={{ fontSize: 13 }}>đến</span><input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-          <PartnerPicker kind="supplier" value={ncc} onChange={setNcc} placeholder="Mọi nhà cung cấp" style={{ width: 280 }} />
-          <BranchPicker value={cn} onChange={setCn} placeholder="Mọi chi nhánh nhận" style={{ width: 220 }} />
-        </div>
-        <div className="mh-dc-the">
-          {THU_TU.map((t) => (
-            <button key={t} type="button" className={`mh-dc-o ${TRANG[t][1]}${trang === t ? ' on' : ''}`} onClick={() => setTrang(t)} title={TRANG[t][2]}>
-              <span>{TRANG[t][0]}</span><b>{dem(t)}</b><small>{vnd(tien(t))}</small>
-            </button>
-          ))}
-        </div>
+        <ThanhDanhSach huongDan="mua-hang-doi-chieu-hoa-don" lamMoi={() => { void mh.refetch(); void inv.refetch(); }} bang={nb} inDs={false}
+          chiNhanh={{ value: cn, onChange: setCn }}
+          ky={{ from, to, onChange: (a, b) => { setFrom(a); setTo(b); } }}
+          trai={<ChipTrangThai chon={trang} onChon={setTrang}
+            ds={THU_TU.map((t) => ({ key: t, ten: TRANG[t][0], so: dem(t), title: `${TRANG[t][2]} · ${vnd(tien(t))}`, canhBao: t === 'qua-han' && dem(t) > 0 }))} />}
+          boLoc={bl.boLoc(<PartnerPicker kind="supplier" value={bl.nhap.ncc} onChange={(v) => bl.dat('ncc', v)} placeholder="Mọi nhà cung cấp" />)} />
         {bao && <div className={`alert ${bao.ok ? 'alert-ok' : 'alert-bad'}`} style={{ margin: '0 12px 8px', cursor: 'pointer' }} onClick={() => setBao(null)}>{bao.text}</div>}
         {mh.isLoading || inv.isLoading ? <Loading /> : mh.error || inv.error ? <ErrorBox error={errorText(mh.error ?? inv.error)} />
           : trang === 'hd-le'
-            ? <DataGrid storageKey="mh-doi-chieu-hd-le" exportName="hoa-don-chua-co-phieu-nhap" rows={hdLe.map((r) => ({ ...r, key: r.id! }))} rowKey={(r) => r.key} columns={cotHd} emptyText="Không có hoá đơn NCC nào chưa gắn phiếu nhập" />
-            : <DataGrid storageKey="mh-doi-chieu-hd" exportName="doi-chieu-hoa-don" rows={dong.filter((x) => x.trang === trang).map((x) => ({ ...x, key: x.doc.id }))} rowKey={(r) => r.key} columns={cotPhieu} emptyText="Không có phiếu nhập nào ở tình trạng này" />}
+            ? <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh-doi-chieu-hd-le" exportName="hoa-don-chua-co-phieu-nhap" rows={hdLe.map((r) => ({ ...r, key: r.id! }))} rowKey={(r) => r.key} columns={cotHd} emptyText="Không có hoá đơn NCC nào chưa gắn phiếu nhập" />
+            : <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh-doi-chieu-hd" exportName="doi-chieu-hoa-don" rows={dong.filter((x) => x.trang === trang).map((x) => ({ ...x, key: x.doc.id }))} rowKey={(r) => r.key} columns={cotPhieu} emptyText="Không có phiếu nhập nào ở tình trạng này" />}
       </div>
     </div>
   );

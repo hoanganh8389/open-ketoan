@@ -1,5 +1,5 @@
 /**
- * [2026-11-15 Nguyễn Văn Thủy] Phiếu nhập mua không mang tài khoản (đóng góp)
+ * [2026-11-15 12:00 AM Nguyễn Văn Thủy] HT — Phiếu nhập mua không mang tài khoản (đóng góp) — thay 09/12: TK chọn trên dòng được ghi
  * Tài khoản chỉ quyết định ở Quy tắc hạch toán: dòng phiếu gửi kèm tài khoản (máy khách cũ) thì bị bỏ qua,
  * bút toán vẫn ghi TK kho của quy tắc / loại kho.
  */
@@ -24,15 +24,21 @@ beforeAll(async () => {
 afterAll(async () => { await t.app.close(); });
 
 describe('Nhập mua — tài khoản chỉ theo Quy tắc hạch toán', () => {
-  it('dòng gửi kèm tài khoản bị bỏ qua: ghi Nợ TK kho của quy tắc, không ghi tài khoản gửi kèm', async () => {
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — đổi theo chốt 09/12: TK chọn trên dòng (cột TK của lưới) được ghi sổ, để thả; TK không phải TK chi tiết đang dùng thì báo lỗi rõ (đóng góp)
+  it('TK chọn trên dòng được ghi sổ (TK công nợ, TK thuế); TK không phải TK chi tiết thì báo lỗi', async () => {
     const def = await debits((await call(t, 'POST', `/api/v1/purchase/documents/${(await save(body())).id}/approve`)).body.data as Doc);
     expect(def.some((a) => a.startsWith('156'))).toBe(true);
-    const d = await save(body({ inventory: '1111', payable: '1121', tax: '6421' }));
+    const acc = (await call(t, 'GET', '/api/v1/accounts')).body.data as { code: string; isPosting: boolean }[];
+    const thue = acc.find((a) => a.isPosting && a.code.startsWith('133') && !def.includes(a.code))?.code;
+    expect(thue, 'cần một TK 133 chi tiết khác TK thuế mặc định').toBeTruthy();
+    const d = await save(body({ tax: thue! }));
     const ok = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/approve`);
     expect(ok.status, JSON.stringify(ok.body).slice(0, 400)).toBe(200);
-    const acc = await debits(ok.body.data as Doc);
-    expect(acc.sort()).toEqual(def.sort());
-    expect(acc).not.toContain('1111');
+    expect(await debits(ok.body.data as Doc)).toContain(thue);
+    const sai = await save(body({ payable: '9999' }));
+    const loi = await call(t, 'POST', `/api/v1/purchase/documents/${sai.id}/approve`);
+    expect(loi.status).not.toBe(200);
+    expect(JSON.stringify(loi.body)).toContain('TK công nợ trên dòng');
   });
 
   it('quà không hoá đơn: tài khoản theo mục đích NQUA kế toán khai — phiếu quà sau không ghi đè lại', async () => {

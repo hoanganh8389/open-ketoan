@@ -12,6 +12,7 @@ import { Modal } from '@/components/ui';
 import { vnd } from '../du-lieu';
 import { dmy } from '../chung';
 import type { InvoiceRow } from './api';
+import { BangNho } from '@/components/khung';
 
 interface BridgeState {
   machine: string; companyTaxCode: string; companyName: string; connection: string; status: 'running' | 'paused'; pausedBy: string; message: string;
@@ -102,22 +103,20 @@ export function LichSuNhanHoaDon({ rows, from, to, onClose }: { rows: InvoiceRow
               <span className="muted">máy {b.machine} · lượt {gio(b.lastRunAt)}: nhập {b.counts.saved ?? 0}, trùng {b.counts.duplicate ?? 0}, lỗi {b.counts.errors ?? 0} · chờ gửi {b.counts.pending ?? 0} · chưa tải được {b.counts.notDownloaded ?? 0}</span>
             </div>); })}
         </div>}
-        <table className="mh-mini hd-ls">
-          <thead><tr>
-            <th>Ngày hoá đơn</th><th className="num" title="Số hoá đơn có trên phần mềm">Đã về (1)</th><th className="num" title="Về tự động qua cầu nối cơ quan thuế">Qua cầu nối</th>
-            <th className="num">Hợp lệ</th><th className="num">Không hợp lệ</th><th className="num">Đã lập chứng từ</th><th className="num">Chưa lập</th>
-            <th className="num" title="Bị thay thế / bị huỷ: chỉ theo dõi">Bị thay thế / huỷ</th><th className="num">Tổng thanh toán</th>
-          </tr></thead>
-          <tbody>
-            {theoNgay.map(([d, c]) => (
-              <tr key={d}><td>{dmy(d)}</td><td className="num"><b>{c.n}</b></td><td className="num">{c.tuDong || ''}</td><td className="num">{c.hopLe || ''}</td>
-                <td className={`num${c.khongHopLe ? ' mh-bad' : ''}`}>{c.khongHopLe || ''}</td><td className="num">{c.daLap || ''}</td><td className={`num${c.chuaLap ? ' hd-ls-viec' : ''}`}>{c.chuaLap || ''}</td>
-                <td className="num muted">{c.khongDung || ''}</td><td className="num">{vnd(c.tien)}</td></tr>
-            ))}
-            {!theoNgay.length && <tr><td colSpan={9} className="muted">Không có hoá đơn trong kỳ.</td></tr>}
-          </tbody>
-          {theoNgay.length > 0 && <tfoot><tr><td><b>Tổng</b></td><td className="num"><b>{tong.n}</b></td><td className="num">{tong.tuDong}</td><td className="num">{tong.hopLe}</td><td className="num">{tong.khongHopLe}</td><td className="num">{tong.daLap}</td><td className="num">{tong.chuaLap}</td><td className="num">{tong.khongDung}</td><td className="num"><b>{vnd(tong.tien)}</b></td></tr></tfoot>}
-        </table>
+        <div className="hd-ls">
+        {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={theoNgay} rowKey={([d]) => d} emptyText="Không có hoá đơn trong kỳ." footerLabel={false} columns={[
+          { key: 'd', header: 'Ngày hoá đơn', value: ([d]) => d, render: ([d]) => dmy(d), footer: () => <b>Tổng</b> },
+          { key: 'n', header: <span title="Số hoá đơn có trên phần mềm">Đã về (1)</span>, title: 'Đã về', className: 'num', value: ([, c]) => c.n, render: ([, c]) => <b>{c.n}</b>, footer: () => <b>{tong.n}</b> },
+          { key: 'tuDong', header: <span title="Về tự động qua cầu nối cơ quan thuế">Qua cầu nối</span>, title: 'Qua cầu nối', className: 'num', value: ([, c]) => c.tuDong, render: ([, c]) => c.tuDong || '', footer: () => tong.tuDong },
+          { key: 'hopLe', header: 'Hợp lệ', className: 'num', value: ([, c]) => c.hopLe, render: ([, c]) => c.hopLe || '', footer: () => tong.hopLe },
+          { key: 'khongHopLe', header: 'Không hợp lệ', className: 'num', value: ([, c]) => c.khongHopLe, render: ([, c]) => <span className={c.khongHopLe ? 'mh-bad' : ''}>{c.khongHopLe || ''}</span>, footer: () => tong.khongHopLe },
+          { key: 'daLap', header: 'Đã lập chứng từ', className: 'num', value: ([, c]) => c.daLap, render: ([, c]) => c.daLap || '', footer: () => tong.daLap },
+          { key: 'chuaLap', header: 'Chưa lập', className: 'num', value: ([, c]) => c.chuaLap, render: ([, c]) => <span className={c.chuaLap ? 'hd-ls-viec' : ''}>{c.chuaLap || ''}</span>, footer: () => tong.chuaLap },
+          { key: 'khongDung', header: <span title="Bị thay thế / bị huỷ: chỉ theo dõi">Bị thay thế / huỷ</span>, title: 'Bị thay thế / huỷ', className: 'num muted', value: ([, c]) => c.khongDung, render: ([, c]) => c.khongDung || '', footer: () => tong.khongDung },
+          { key: 'tien', header: 'Tổng thanh toán', className: 'num', value: ([, c]) => c.tien, render: ([, c]) => vnd(c.tien), footer: () => <b>{vnd(tong.tien)}</b> },
+        ]} />
+        </div>
         <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Số hoá đơn trên cổng thuế mà cầu nối chưa tải được theo từng ngày: cầu nối mới báo tổng ở lượt gần nhất (dòng trên), chưa báo theo ngày.</div>
       </div>
     </Modal>

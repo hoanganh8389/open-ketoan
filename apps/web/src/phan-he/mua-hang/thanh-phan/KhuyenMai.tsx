@@ -70,7 +70,7 @@ export function KhuyenMaiPanel({ rows, onAction, onToggle, onOpen, readOnly, chu
   return (
     <div className="mh-panel km-panel">
       <h4>Khuyến mại & chiết khấu {rows.length ? <button type="button" className="btn btn-xs" data-view-ok style={{ marginLeft: 'auto' }} onClick={onOpen}>Bảng đầy đủ</button> : null}</h4>
-      {!rows.length && !chuaDuDieuKien.length && <div className="muted" style={{ fontSize: 12 }}>Chưa có chương trình nào khớp phiếu này (theo NCC, nhãn của mặt hàng, mã, chi nhánh, ngày). Thêm hàng là phần mềm tự áp.</div>}
+      {!rows.length && !chuaDuDieuKien.length && <div className="muted" style={{ fontSize: 12 }}>Chưa có chương trình nào khớp phiếu này (theo NCC, nhãn của mặt hàng, mã, chi nhánh, ngày).</div>}
       {chuaDuDieuKien.length > 0 && <div className="km-group"><div className="km-group-title"><span className={`badge ${chuaDuDieuKien.some((b) => b.wouldApply) ? 'badge-warn' : 'badge-gray'}`}>{chuaDuDieuKien.length}</span> Chưa qua điều kiện tiên quyết — không áp</div>
         {chuaDuDieuKien.map((b) => <div key={b.code} className={`km-row${b.wouldApply ? ' km-warn' : ''}`} title={b.reasons.join('\n')}><span className="km-text">{b.wouldApply && <b className="mh-warn">⚠ Đã đạt ngưỡng nhưng không áp — </b>}{b.name}<span className="muted" style={{ display: 'block', fontSize: 11 }}>{b.reasons.join(' · ')}</span></span><span className="km-pol mono">{b.code}</span></div>)}</div>}
       {(['fix', 'applied', 'hint', 'blocked', 'off'] as PromoStatus[]).map((s) => {
@@ -102,6 +102,7 @@ export function BangKhuyenMai({ rows, onAction, onToggle, onClose, readOnly, hie
         <span className="muted" style={{ fontSize: 12 }}>Cột <b>Áp</b>: bỏ tích = không áp chương trình cho phiếu này (NCC hết quà, không cho CK lần này…), tích lại = áp lại</span>
       </div>
       <div className="full ckma-scroll" style={{ maxHeight: 460 }}>
+        {/* vf-ngoai-le: lưới chương trình trên phiếu có ô tích áp / bỏ và tô nhóm theo trạng thái — chờ lưới sửa được VFER-005 — [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
         <table className="mh-mini km-table">
           <thead><tr>{onToggle && <th style={{ width: 40 }} title="Bỏ tích = không áp chương trình này cho phiếu">Áp</th>}<th style={{ width: 110 }}>Trạng thái</th><th style={{ width: 130 }}>Loại</th><th style={{ width: 140 }}>Chương trình</th><th style={{ width: 110 }}>Mã hàng</th>{hieuLuc && <th style={{ width: 190 }} title={`Hiệu lực của chương trình (bản áp ở ngày phiếu; phiếu đã duyệt: bản lúc chốt). Tô cam: còn dưới ${SAP_HET_HAN_NGAY} ngày tính từ ngày phiếu hoặc đã hết hạn`}>Hiệu lực</th>}<th>Nội dung</th>
             {hasGift && <><th className="num" style={{ width: 110 }} title="Số quà chương trình cho được tặng theo số lượng mua">SL quà được tặng</th><th className="num" style={{ width: 110 }} title="Số quà đang ghi trên phiếu (NCC giao thực tế)">SL quà trên phiếu</th></>}

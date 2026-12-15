@@ -128,14 +128,17 @@ describe.skipIf(!HAS)('NT-BH-019 — máy bán POS: bill Z và khách mới đi 
   });
 
   it('kiểm 1 (SĐT đã có): đơn sau gửi khách cũ theo mã → không tạo đối tượng thứ hai, tên cũ giữ nguyên', async () => {
-    const r = await post('/orders', order({ id: ID2, customer: { partnerId: '0901234567' }, lines: [{ lineId: 'l1', sku: QUA, unitName: 'Cái', unitQty: 2, clientUnitPrice: 0 }], clientTotal: 0, payment: { mode: 'cash', cashGiven: 0 } }));
+    // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — bill Z phải đi kèm hàng mua ở bill chính (docs/nghiep-vu/54): đơn chỉ có quà 0đ bị chặn (đóng góp)
+    const chiQua = await post('/orders', order({ id: ID2, customer: { partnerId: '0901234567' }, lines: [{ lineId: 'l1', sku: QUA, unitName: 'Cái', unitQty: 2, clientUnitPrice: 0 }], clientTotal: 0, payment: { mode: 'cash', cashGiven: 0 } }));
+    expect(chiQua.statusCode, chiQua.body).toBe(400);
+    expect(chiQua.json().error.details).toMatchObject({ reason: 'POS_BILLZ_NEED_MAIN' });
+    const r = await post('/orders', order({ id: ID2, customer: { partnerId: '0901234567' }, lines: [{ lineId: 'l0', sku: SKU, unitName: 'Lon', unitQty: 1, clientUnitPrice: 325_000 }, { lineId: 'l1', sku: QUA, unitName: 'Cái', unitQty: 2, clientUnitPrice: 0 }] }));
     expect(r.statusCode, r.body).toBe(201);
     const o = r.json().data.order;
-    // Đơn chỉ có quà 0đ: nhận, tổng 0, cả đơn là bill Z.
-    expect(o).toMatchObject({ total: 0, customer: { id: '0901234567', name: 'Chị Lan' } });
-    expect(o.lines).toEqual([]);
+    expect(o).toMatchObject({ total: 325_000, customer: { id: '0901234567', name: 'Chị Lan' } });
+    expect(o.lines.map((l: { sku: string }) => l.sku)).toEqual([SKU]);
     expect(o.zBill.lines).toEqual([expect.objectContaining({ sku: QUA, unitQty: 2, sendTax: false })]);
-    expect((await payload(`pos:CN01:sale:${ID2}`)).lines).toEqual([expect.objectContaining({ sku: QUA, isGift: true, qty: 2, amountBeforeTax: 0 })]);
+    expect((await payload(`pos:CN01:sale:${ID2}`)).lines).toEqual([expect.objectContaining({ sku: SKU }), expect.objectContaining({ sku: QUA, isGift: true, qty: 2, amountBeforeTax: 0 })]);
     const n = (await sql<{ n: string }>`SELECT count(*) AS n FROM partners WHERE tenant_id = ${tenantId} AND code = '0901234567'`.execute(db)).rows[0]!.n;
     expect(Number(n)).toBe(1);
     expect((await get('/customers?q=0901234567')).json().data[0].orderCount).toBe(2);
@@ -199,6 +202,30 @@ describe.skipIf(!HAS)('NT-BH-019 — máy bán POS: bill Z và khách mới đi 
     // Sổ không đổi: một phiên bản chứng từ, cùng số phát sinh.
     expect(await byAccount(`pos:CN01:sale:${ID3}`)).toEqual(ledgerBefore);
     expect((await get(`/orders/${ID3}?branch=CN01`)).json().data.zBill.code).toBe(`${o.code}Z`);
+  });
+
+  // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — nhân viên bấm "Tặng quà Z" (cờ zBill) / chương trình tách bill Z: quà mã CÓ gửi thuế vẫn sang bill Z;
+  //   chỉ quà 0đ; dòng sổ kho của quà mang cờ không hoá đơn, lon sữa giữ có hoá đơn (đóng góp)
+  it('HOADONZ: tặng quà Z (zBill) → quà sang bill Z mã đơn + Z; dòng thu tiền gắn zBill bị chặn; sổ kho quà cờ khong_hoa_don', async () => {
+    const ID5 = '0193a1b2-0000-7000-8000-000000019006';
+    const banTien = await post('/orders', order({ id: '0193a1b2-0000-7000-8000-000000019007', customer: { retail: true }, lines: [{ lineId: 'l1', sku: SKU, unitName: 'Lon', unitQty: 1, clientUnitPrice: 325_000, zBill: true }] }));
+    expect(banTien.statusCode, banTien.body).toBe(400);
+    expect(banTien.json().error.details).toMatchObject({ reason: 'POS_BILLZ_ONLY_GIFT' });
+    // Quà của chương trình "Mua 1 tặng 1" (CT-019-TANG, lập ở kiểm 4) — chương trình bật tách bill Z: máy bán gắn zBill cho dòng quà.
+    const ev = await call(ctx, 'POST', '/api/v1/policies/evaluate', { docDate: TODAY, branchCode: 'CN01', lines: [{ lineKey: 'l1', sku: SKU, qty: 1, price: 325_000 }] });
+    expect(ev.status, JSON.stringify(ev.body)).toBe(200);
+    const policyRefs = ev.body.data.policyRefs.map(({ key, version, hash }: { key: string; version: number; hash: string }) => ({ key, version, hash }));
+    const r = await post('/orders', order({ id: ID5, customer: { retail: true }, policyRefs, lines: [
+      { lineId: 'l1', sku: SKU, unitName: 'Lon', unitQty: 1, clientUnitPrice: 325_000 },
+      { lineId: 'l2', sku: SKU, unitName: 'Lon', unitQty: 1, clientUnitPrice: 0, isGift: true, policyRef: { key: 'CT-019-TANG', version: policyRefs[0].version, line: 'gift' }, zBill: true },
+    ] }));
+    expect(r.statusCode, r.body).toBe(201);
+    const o = r.json().data.order;
+    expect(o.lines.map((l: { lineId: string }) => l.lineId)).toEqual(['l1']);
+    expect(o.zBill).toEqual({ code: `${o.code}Z`, lines: [expect.objectContaining({ lineId: 'l2', sendTax: false, amount: 0 })] });
+    const co = (await sql<{ line_no: number; hoa_don: string }>`SELECT m.line_no, m.hoa_don FROM inventory_movements m JOIN accounting_events e ON e.id = m.event_id
+      WHERE e.tenant_id = ${tenantId} AND e.doc_key = ${`pos:CN01:sale:${ID5}`} ORDER BY m.line_no`.execute(db)).rows;
+    expect(co.map((x) => x.hoa_don)).toEqual(['co_hoa_don', 'khong_hoa_don']);
   });
 
   it('lệch chuẩn 1: SĐT sai khuôn / thiếu tên → chặn, chỉ rõ ô', async () => {

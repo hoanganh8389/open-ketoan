@@ -82,6 +82,33 @@ export const manualWriteActions: AnyActionDef[] = [
     evidence: { objectType: 'source_document', objectId: (_i, o) => o.docKey },
     handler: (ctx, { id, ...input }) => voucherService.updateIn(ctx.data.tx, ctx.legacyAuth, id, input),
   }),
+  // [2026-12-14 10:30 PM Nguyễn Văn Thủy] QUY — vòng đời như chứng từ mua: lưu nháp, sửa nháp (không ghi sổ), bỏ ghi sổ về nháp;
+  //   ghi sổ nháp = POST /api/v1/vouchers/:id/approve; xoá nháp = POST /api/v1/documents/cancel (đóng góp)
+  defineAction({
+    id: 'core.voucher.draft', title: 'Lưu phiếu thu / chi / báo có / báo nợ / phiếu kế toán ở dạng nháp (chưa ghi sổ)', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+    input: voucherInputSchema, output: docOut,
+    expose: { http: { method: 'POST', path: '/api/v1/vouchers/draft', status: 201 }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'source_document', objectId: (_i, o) => o.docKey },
+    handler: (ctx, input) => voucherService.saveDraftIn(ctx.data.tx, ctx.legacyAuth, undefined, input),
+  }),
+  defineAction({
+    id: 'core.voucher.draft-update', title: 'Sửa phiếu nháp (giữ nháp, chưa ghi sổ)', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: voucherInputSchema.extend({ id: idParamSchema.shape.id }), output: docOut,
+    expose: { http: { method: 'PUT', path: '/api/v1/vouchers/:id/draft' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'source_document', objectId: (_i, o) => o.docKey },
+    handler: (ctx, { id, ...input }) => voucherService.saveDraftIn(ctx.data.tx, ctx.legacyAuth, id, input),
+  }),
+  defineAction({
+    id: 'core.voucher.unpost', title: 'Bỏ ghi sổ phiếu: đảo bút toán, phiếu về nháp', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    input: z.object({ id: idParamSchema.shape.id, reason: z.string().trim().min(1).max(500).default('Bỏ ghi sổ để sửa') }),
+    output: z.custom<object>((v) => typeof v === 'object' && v !== null),
+    expose: { http: { method: 'POST', path: '/api/v1/vouchers/:id/unpost' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'source_document', objectId: (_i, o) => (o as { docKey: string }).docKey },
+    handler: (ctx, { id, reason }) => voucherService.unpostIn(ctx.data.tx, ctx.legacyAuth, id, reason),
+  }),
   // Số dư tài khoản đầu kỳ: danh sách và huỷ dùng chung /api/v1/documents (docType=opening).
   defineAction({
     id: 'core.opening-balance.create', title: 'Nhập số dư tài khoản đầu kỳ', tags,

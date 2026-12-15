@@ -7,19 +7,24 @@
  * Giá MUA không nằm ở đây: thẻ "Mua hàng" (giá mua riêng của sản phẩm + giá theo từng NCC).
  * Phép tính dùng chung ở @ketoan/contracts (dvt.ts) — không viết lại ở chỗ khác.
  */
+import { useT } from '@bizcity/web-shell/i18n';
 import { useState, type ClipboardEvent } from 'react';
 import { chainText, refOf, sortUnits, suggestPrice, unitProblems } from '@ketoan/contracts';
 import { UnitNameInput } from './UnitNameInput';
 import { useUnitNames } from './UnitNamesPage';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { Field, Modal } from '@/components/ui';
+import { Field, Modal, NumInput } from '@/components/ui';
+import { giaTheoLai, NguonGiaLink, type GoiYLai } from './GiaTheoTyLeLai';
+import { money } from '@/lib/format';
+import { BieuDoLaiThuc } from './BieuDoLaiThuc';
+import { BarChart3 } from 'lucide-react';
 import { useBranches } from '@/components/filters';
 import './dvt-gia-ban.css';
 
 export interface UnitRow { unit: string; ratio: number; isDefault: boolean; isPurchaseDefault?: boolean; weightKg: number | null; note: string }
 export interface PriceRow { priceListCode: string; unit: string; price: number | null; isDefaultUnit: boolean; note: string }
-export interface PriceListLite { code: string; name: string; isCompany: boolean; isActive: boolean; branchCodes: string[] }
+export interface PriceListLite { code: string; name: string; isCompany: boolean; isAuto?: boolean; isActive: boolean; branchCodes: string[] }
 
 const fmt = (n: number | null | undefined) => (n === null || n === undefined ? '' : n.toLocaleString('vi-VN'));
 const num = (s: string): number | null => { const t = s.replace(/\./g, '').replace(/\s/g, '').replace(',', '.'); if (t === '') return null; const n = Number(t); return Number.isFinite(n) ? n : null; };
@@ -31,12 +36,14 @@ type Props = {
 };
 
 /** Thẻ "Đơn vị tính": ĐVT & quy đổi. */
-export function DvtQuyDoi({ units, onUnit, onAdd, onRemove }: Pick<Props, 'units' | 'onUnit' | 'onAdd' | 'onRemove'>) {
+// [2026-12-11 11:30 PM Nguyễn Văn Thủy] DM10 — tuyChon: mã dịch vụ, ĐVT không bắt buộc — chưa gõ ĐVT nào thì không báo đỏ (đóng góp)
+export function DvtQuyDoi({ units, onUnit, onAdd, onRemove, tuyChon }: Pick<Props, 'units' | 'onUnit' | 'onAdd' | 'onRemove'> & { tuyChon?: boolean }) {
   const names = useUnitNames().data ?? [];
   // ĐVT trung gian người dùng chọn cho từng dòng (chỉ để khai / hiển thị; lưu vẫn là tỉ lệ về ĐVT nhỏ nhất).
   const [refs, setRefs] = useState<Record<number, string>>({});
   const base = units.find((u) => Number(u.ratio) === 1);
-  const prob = unitProblems(units);
+  const trongHet = !units.some((u) => u.unit.trim());
+  const prob = tuyChon && trongHet ? { rows: {} as Record<number, string>, general: [] as string[] } : unitProblems(units);
   const sorted = sortUnits(units);
   const chain = chainText(units);
   const used = new Set(units.map((u) => u.unit.trim().toLowerCase()));
@@ -98,101 +105,81 @@ export function DvtQuyDoi({ units, onUnit, onAdd, onRemove }: Pick<Props, 'units
   );
 }
 
-/** Thẻ "Giá bán": bảng giá công ty / chi nhánh theo từng ĐVT (cấu hình bán hàng). */
+/** Thẻ "Giá bán": bảng giá công ty / chi nhánh / giá bán cố định theo từng ĐVT — CHỈ XEM (giá khai một đầu mối ở DM14). */
 // [2026-11-12 Nguyễn Văn Thủy] hàng chính chỉ khai bảng giá công ty (luôn bán theo giá công ty) (đóng góp)
-export function GiaBan({ units, prices, lists, shown: shownAll, setShown, setPrice, onlyCompany }: Pick<Props, 'units' | 'prices' | 'lists' | 'shown' | 'setShown' | 'setPrice'> & { onlyCompany?: boolean }) {
-  // [2026-11-12 Nguyễn Văn Thủy] chỉ khai giá ĐVT bán chính (đã chọn ở thẻ Đơn vị tính), không gợi ý quy đổi (đóng góp)
-  const all = sortUnits(units);
-  const main = all.find((u) => u.isDefault) ?? all[0];
-  // [2026-11-17 11:52 AM kiennt] DM10 — ĐVT bán chính luôn có cột (bắt buộc); ĐVT khác hiện nếu đã có giá hoặc thêm bằng "+ Thêm giá ĐVT khác" (đóng góp)
-  const [them, setThem] = useState<string[]>([]);
-  const coGia = (unit: string) => prices.some((p) => p.unit === unit && p.price !== null && p.price !== undefined);
-  const sorted = main ? all.filter((u) => u === main || coGia(u.unit) || them.includes(u.unit)) : [];
-  const conLai = all.filter((u) => !sorted.includes(u));
+// [2026-12-11 08:30 PM Nguyễn Văn Thủy] GIABAN — lai: gợi ý giá theo tỷ lệ lãi nhóm hàng (dòng dưới tiêu đề) (đóng góp)
+// [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — tyLe: ô Tỷ lệ lãi yêu cầu (%) của mặt hàng; bảng giá tự động phần mềm tự ghi (0242) (đóng góp)
+// [2026-12-14 07:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 (luồng khai giá DM14 14/12): thẻ Giá bán ở DM10 chỉ XEM giá các bảng giá + dòng Giá bán cố định
+// (bảng tự động); khai / sửa giá bằng nút "Mở Bảng giá bán" (DM14 lọc sẵn mã). Form không gửi giá khi lưu. Ô Tỷ lệ lãi yêu cầu vẫn khai ở đây (đóng góp)
+export function GiaBan({ sku, units, prices, lists: listsAll, onlyCompany, lai, tyLe }: Pick<Props, 'units' | 'prices' | 'lists'> & { sku?: string; onlyCompany?: boolean; lai?: GoiYLai; tyLe?: { value: number | null; set: (n: number | null) => void } }) {
+  const { t } = useT(); // [2026-12-15 03:56 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: chữ màn qua t() (SC-UI-5) (đóng góp)
+  const lists = listsAll.filter((l) => !l.isAuto);
+  const tuDong = listsAll.find((l) => l.isAuto && l.isActive);
+  const all = sortUnits(units).filter((u) => u.unit.trim());
   const priceOf = (list: string, unit: string) => prices.find((p) => p.priceListCode === list && p.unit === unit)?.price;
-  const rowPrices = (list: string) => sorted.map((u) => ({ unit: u.unit, price: priceOf(list, u.unit) }));
+  const coGia = (list: string) => all.some((u) => { const p = priceOf(list, u.unit); return p !== null && p !== undefined; });
   const company = lists.find((l) => l.isCompany);
-  const shown = onlyCompany ? shownAll.filter((c) => c === company?.code) : shownAll;
-  const [adding, setAdding] = useState(false);
-  const listName = new Map(lists.map((l) => [l.code, l]));
-  const hidden = lists.filter((l) => l.isActive && !shown.includes(l.code));
-  /** Dán từ Excel: nhiều số cách nhau bằng Tab / xuống dòng → điền sang phải (ĐVT) và xuống dưới (bảng giá). */
-  const paste = (e: ClipboardEvent<HTMLInputElement>, row: number, col: number) => {
-    const text = e.clipboardData.getData('text');
-    if (!/[\t\n]/.test(text.trim())) return;
-    e.preventDefault();
-    text.trim().split(/\r?\n/).forEach((line, dr) => line.split('\t').forEach((cell, dc) => {
-      const list = shown[row + dr], u = sorted[col + dc];
-      if (list && u) setPrice(list, u.unit, num(cell));
-    }));
-  };
+  const [xemLai, setXemLai] = useState(false); // [2026-12-11 10:00 PM Nguyễn Văn Thủy] GIABAN — biểu đồ lãi thực tế của nhóm (đóng góp)
+  const nutLai = lai?.node ? <button type="button" data-view-ok className="btn btn-xs" title="Xem lãi thực tế các mã cùng nhóm (biểu đồ)" onClick={() => setXemLai(true)}><BarChart3 size={13} /> Lãi thực tế</button> : null;
+  const hang = [...(company ? [company] : []), ...lists.filter((l) => !l.isCompany && !onlyCompany && coGia(l.code))];
+  const moDm14 = sku ? `/danh-muc/bang-gia?sku=${encodeURIComponent(sku)}` : '';
   return (
     <div className="full blk-stack">
-      {/* Giá bán theo bảng giá */}
       <section className="blk blk-green">
         <header>
-          <div><b>Giá bán theo bảng giá</b><span>Giá đã gồm thuế. Bắt buộc giá ĐVT bán chính{main ? ` (${main.unit})` : ''} ở bảng giá công ty.</span></div>
+          <div><b>Giá bán theo bảng giá</b><span>{t('ketoan:price.view_only_note')}</span></div>
+          {moDm14 ? <a className="btn btn-sm" data-view-ok href={moDm14} target="_blank" rel="noreferrer" title={t('ketoan:price.open_dm14_tip')}>Mở Bảng giá bán</a>
+            : <span className="muted" style={{ fontSize: 12 }}>Lưu mặt hàng rồi khai giá ở DM14 Bảng giá bán.</span>}
         </header>
-        {!sorted.length ? <div className="muted" style={{ padding: 8 }}>Khai ĐVT ở thẻ Đơn vị tính trước.</div> : !company ? <TaoBangGiaCongTy lists={lists} onDone={(c) => setShown((x) => [...new Set([c, ...x])])} /> : (
+        {tyLe && (
+          <div className="dvt-lai" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12.5, padding: '6px 10px' }}>
+            {/* [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027: giá làm gốc = giá mua NCC cao nhất (chưa có thì giá vốn); dòng "lấy từ" + link mở MH38 / ACC49 (đóng góp) */}
+            <label style={{ display: 'flex', gap: 6, alignItems: 'center' }} title={t('ketoan:price.markup_tip')}>
+              {t('ketoan:price.markup_label')} <NumInput className="input num" style={{ width: 70 }} value={tyLe.value} onChange={(n) => tyLe.set(n === null ? null : Math.min(Math.max(n, 0), 1000))} /> %
+            </label>
+            {lai?.ok && all.length > 0 ? <span title={t('ketoan:price.fixed_tip', { base: money(Math.round(lai.cost)), list: tuDong?.name ?? t('ketoan:price.auto_list') })}>
+                {t('ketoan:price.fixed_head', { pct: lai.pct, from: lai.from })}{onlyCompany && <span className="muted"> {t('ketoan:price.main_item_note')}</span>}:
+                <span className="muted" style={{ display: 'block', marginLeft: 12 }}>{t('ketoan:price.base_from')} <NguonGiaLink sku={sku ?? ''} source={lai.costSource} /></span>
+                {all.map((u) => { const r = Number(u.ratio) || 1; const von = lai.cost * r; return (
+                  <span key={u.unit} style={{ display: 'block', marginLeft: 12 }}>
+                    {u.unit}: <b>{fmt(giaTheoLai(lai, r))}</b> <span className="muted">{t(lai.costSource.kind === 'ncc' ? 'ketoan:price.calc_supplier' : 'ketoan:price.calc_cost', {
+                      base: money(Math.round(von)),
+                      conv: r !== 1 ? ` (= ${money(Math.round(lai.cost))} × ${r})` : '', pct: lai.pct, tax: lai.tax, raw: money(Math.round(von * (100 + lai.pct) * (100 + lai.tax) / 10000)) })}</span>
+                  </span>); })}</span>
+              : <span className="muted">{lai && !lai.ok && lai.why ? lai.why : t('ketoan:price.missing_base')} — {onlyCompany ? t('ketoan:price.keep_old_company') : t('ketoan:price.keep_old_branch')}</span>}
+            {nutLai}
+          </div>
+        )}
+        {xemLai && lai?.node && <BieuDoLaiThuc kind={lai.node.kind} code={lai.node.code} onClose={() => setXemLai(false)} />}
+        {!all.length ? <div className="muted" style={{ padding: 8 }}>Khai ĐVT ở thẻ Đơn vị tính trước.</div> : (
           <div style={{ overflowX: 'auto' }}>
             <table className="dvt-price">
-              <thead><tr><th>Bảng giá</th>{sorted.map((u) => <th key={u.unit} className="num" title={u === main ? 'ĐVT bán chính — bắt buộc có giá ở bảng giá công ty' : undefined}>{u.unit}{u === main && ' (*)'}{u.ratio !== 1 && <small> ×{fmt(u.ratio)}</small>}</th>)}<th /></tr></thead>
+              <thead><tr><th>Bảng giá</th>{all.map((u) => <th key={u.unit} className="num" title={u.isDefault ? 'ĐVT bán chính' : undefined}>{u.unit}{u.ratio !== 1 && <small> ×{fmt(u.ratio)}</small>}</th>)}</tr></thead>
               <tbody>
-                {shown.map((code, row) => {
-                  const l = listName.get(code);
-                  const known = rowPrices(code);
-                  const sug = sorted.map((u) => (priceOf(code, u.unit) === null || priceOf(code, u.unit) === undefined ? suggestPrice(sorted, known, u.unit) : undefined));
-                  const nSug = sug.filter((x) => x !== undefined).length;
-                  return (
-                    <tr key={code} className={l?.isCompany ? 'is-company' : ''}>
-                      <td className="dvt-list"><b>{l?.name ?? code}</b>{l?.isCompany ? <span className="dvt-tag">Công ty</span> : <small>{l?.branchCodes.length ? `${l.branchCodes.length} chi nhánh` : 'chưa gán chi nhánh'}</small>}</td>
-                      {sorted.map((u, col) => {
-                        const p = priceOf(code, u.unit);
-                        const c = company && !l?.isCompany ? priceOf(company.code, u.unit) : undefined;
-                        const diff = p && c ? Math.round(((p - c) / c) * 1000) / 10 : null;
-                        return (
-                          <td key={u.unit}>
-                            <input className="input num" value={fmt(p)} placeholder={sug[col] !== undefined ? `≈ ${fmt(sug[col])}` : ''} onChange={(e) => setPrice(code, u.unit, num(e.target.value))} onPaste={(e) => paste(e, row, col)} />
-                            {sug[col] !== undefined ? <button type="button" className="dvt-sug" onClick={() => setPrice(code, u.unit, sug[col]!)} title="Theo tỉ lệ quy đổi từ ĐVT đã có giá">lấy {fmt(sug[col])}</button>
-                              : diff !== null && diff !== 0 ? <small className={diff < 0 ? 'dvt-down' : 'dvt-up'}>{diff > 0 ? '+' : ''}{diff}% so với công ty</small> : null}
-                          </td>
-                        );
-                      })}
-                      <td className="dvt-act">
-                        {nSug > 1 && <button type="button" className="btn btn-xs" onClick={() => sorted.forEach((u, col) => sug[col] !== undefined && setPrice(code, u.unit, sug[col]!))}>Lấy cả {nSug} giá gợi ý</button>}
-                        {!l?.isCompany && <>
-                          <button type="button" className="btn btn-xs" title="Điền các ô trống bằng giá công ty" onClick={() => sorted.forEach((u) => { const cp = company ? priceOf(company.code, u.unit) : undefined; if ((priceOf(code, u.unit) === null || priceOf(code, u.unit) === undefined) && cp) setPrice(code, u.unit, cp); })}>Lấy giá công ty</button>
-                          <button type="button" className="btn btn-xs" title="Ẩn dòng (giá đã khai vẫn giữ; xoá giá thì xoá số trong ô)" onClick={() => setShown((x) => x.filter((c) => c !== code))}>Ẩn</button>
-                        </>}
-                      </td>
-                    </tr>
-                  );
-                })}
+                {hang.map((l) => (
+                  <tr key={l.code} className={l.isCompany ? 'is-company' : ''}>
+                    <td className="dvt-list"><b>{l.name}</b>{l.isCompany ? <span className="dvt-tag">Công ty</span> : <small>{l.branchCodes.length ? `${l.branchCodes.length} chi nhánh` : 'chưa gán chi nhánh'}</small>}</td>
+                    {all.map((u) => {
+                      const p = priceOf(l.code, u.unit);
+                      const c = company && !l.isCompany ? priceOf(company.code, u.unit) : undefined;
+                      const diff = p && c ? Math.round(((p - c) / c) * 1000) / 10 : null;
+                      return <td key={u.unit} className="num">{p === null || p === undefined ? <span className="muted">—</span> : fmt(p)}{diff !== null && diff !== 0 && <small className={diff < 0 ? 'dvt-down' : 'dvt-up'}> {diff > 0 ? '+' : ''}{diff}%</small>}</td>;
+                    })}
+                  </tr>
+                ))}
+                {tuDong && (
+                  <tr>
+                    <td className="dvt-list"><b>Giá bán cố định</b><small>{tuDong.name} · phần mềm tự ghi</small></td>
+                    {all.map((u) => { const p = priceOf(tuDong.code, u.unit); return <td key={u.unit} className="num">{p === null || p === undefined ? <span className="muted">—</span> : fmt(p)}</td>; })}
+                  </tr>
+                )}
+                {!hang.length && !tuDong && <tr><td colSpan={all.length + 1} className="muted">Chưa có bảng giá nào — tạo bảng giá ở DM14 Bảng giá bán.</td></tr>}
               </tbody>
             </table>
           </div>
         )}
-        {conLai.length > 0 && company && (
-          <div className="dvt-add">
-            <select className="select input" style={{ height: 30, width: 'auto' }} value="" onChange={(e) => { const u = e.target.value; if (u) setThem((x) => [...x, u]); }}>
-              <option value="">+ Thêm giá ĐVT khác…</option>
-              {conLai.map((u) => <option key={u.unit} value={u.unit}>{u.unit}{u.ratio !== 1 ? ` (×${fmt(u.ratio)})` : ''}</option>)}
-            </select>
-          </div>
-        )}
-        {onlyCompany && company && sorted.length > 0 && <div className="muted" style={{ fontSize: 12, padding: '6px 0' }}>Hàng chính: chỉ khai giá bảng giá công ty.</div>}
-        {!onlyCompany && company && sorted.length > 0 && (
-          <div className="dvt-add">
-            <select className="select input" style={{ height: 30, width: 'auto' }} value="" onChange={(e) => { const c = e.target.value; if (c === '__new') setAdding(true); else if (c) setShown((x) => [...x, c]); }}>
-              <option value="">+ Thêm giá riêng cho bảng giá chi nhánh…</option>
-              <option value="__new">＋ Thêm bảng giá mới…</option>
-              {hidden.map((l) => <option key={l.code} value={l.code}>{l.name}{l.branchCodes.length ? ` (${l.branchCodes.length} chi nhánh)` : ''}</option>)}
-            </select>
-            <span className="muted" style={{ fontSize: 12 }}>Hàng chính chỉ bán theo giá công ty; hàng thường ưu tiên giá chi nhánh rồi tới giá công ty.</span>
-          </div>
-        )}
+        <div className="muted" style={{ fontSize: 12, padding: '6px 0' }}>{onlyCompany ? 'Hàng chính: bán theo giá công ty; chưa có giá công ty thì dùng giá bán cố định.' : 'Hàng thường: giá chi nhánh → giá bán cố định → giá công ty.'}</div>
       </section>
-      {adding && <ThemBangGia onClose={() => setAdding(false)} onDone={(code) => { setAdding(false); setShown((x) => [...x, code]); }} />}
     </div>
   );
 }

@@ -7,7 +7,7 @@
  */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-032: BH17 khai kho KHG, mã phí ship, COD theo hãng cho giao hàng đơn đặt hàng (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
-import { ErrorBox, Field, ItemPicker, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { ErrorBox, Field, ItemPicker, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
 
 const K = { wh: 'bizcity.phieu_ban.ship_warehouses', fee: 'bizcity.phieu_ban.ship_fee_sku', cod: 'bizcity.phieu_ban.cod_methods' } as const;
 // [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao máy bán — mã phí ship dùng chung (ghi thêm khoá của module pos), N ngày cảnh báo treo (đóng góp)

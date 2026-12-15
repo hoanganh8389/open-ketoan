@@ -1,5 +1,6 @@
 // [2026-11-21 Võ Hoàng] NGHIEM-THU — NT-BH-036: khung phiếu bán / trả bán cùng mẫu phiếu mua — một nút Hướng dẫn, cột Trợ lý (đóng góp)
 // [2026-11-22 Võ Hoàng] NGHIEM-THU — NT-BH-037: dùng chung cho module qua @bizcity/ui-kit DocSheet — tổng tiền, cột Trợ lý, chế độ xem, helpKey không bắt buộc; thêm KhoiTroLy (DocSheetPanel) (đóng góp)
+// [2026-12-15 07:15 AM Võ Hoàng] PHASE-047 — S047-36: khung toàn màn như phiếu mua (lớp `toan-trang`, hộp mang vùng chữ chuẩn `.uxc`) — phiếu bán, trả bán và mọi `DocSheet` của module cùng dáng phiếu mua (đóng góp)
 /**
  * Khung cửa sổ của một phiếu hàng (bán hàng, hàng bán trả lại) — dựng theo mẫu "Nhập mua (mới)" của phân hệ Mua hàng:
  *   Tiêu đề: tên phiếu + số + nhãn trạng thái · tổng tiền chữ lớn · MỘT nút "? Hướng dẫn" · thu nhỏ · đóng.
@@ -11,7 +12,7 @@
  *   - Ctrl + S: bấm nút chính (.btn-primary) ở chân khi đang sửa; nút đang khoá thì báo lý do (useKiemLoi). Esc: đóng.
  *   - Thu nhỏ xuống thanh dưới (useDockWindow — ẩn bằng CSS, dữ liệu đang nhập còn nguyên).
  *   - Báo lỗi tại ô (useKiemLoi): bấm Ghi mà ô bắt buộc trống → tô đỏ, báo ở chân.
- * NT-BH-037: cũng là bản thật của `DocSheet` (@bizcity/ui-kit, BIZCITY-EXTENSION §3c) cho form chứng từ của module — không có `total`
+ * NT-BH-037: cũng là bản thật của `DocSheet` (@ketoan/ui-kit, BIZCITY-EXTENSION §3c) cho form chứng từ của module — không có `total`
  * thì không hiện tổng; không có `side` thì thân một cột; bỏ trống `helpKey` = tự sinh theo màn + tiêu đề như Modal.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -57,7 +58,7 @@ export function KhungPhieu({ title, badges, totalLabel = 'Tổng tiền', total,
 }) {
   const [help, setHelp] = useState(false);
   const [anTroLy, setAnTroLy] = useState(() => { try { return localStorage.getItem(TRO_LY_AN) === '1'; } catch { return false; } });
-  const doiTroLy = (an: boolean) => { setAnTroLy(an); try { localStorage.setItem(TRO_LY_AN, an ? '1' : '0'); } catch { /* chế độ riêng tư */ } };
+  const doiTroLy = (an: boolean) => { setAnTroLy(an); try { localStorage.setItem(TRO_LY_AN, an ? '1' : '0'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } };
   const locked = viewing || readOnly;
   const coTroLy = side !== undefined && side !== null && side !== false;
   const kl = useKiemLoi(locked, { lyDo });
@@ -81,8 +82,8 @@ export function KhungPhieu({ title, badges, totalLabel = 'Tổng tiền', total,
 
   return (
     <DockScope>
-      <div className={`mh-sheet kp-sheet${dock.minimized ? ' is-min' : ''}`} ref={sheet} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-        <div className="mh-sheet-box" role="dialog" aria-modal="true"
+      <div className={`mh-sheet kp-sheet toan-trang${dock.minimized ? ' is-min' : ''}`} ref={sheet} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+        <div className="mh-sheet-box uxc" role="dialog" aria-modal="true"
           onDoubleClick={viewing && !readOnly ? (e) => { if (!(e.target as HTMLElement).closest('button, a, .tab, .tabs, .mh-sheet-head, .mh-sheet-foot')) onEdit(); } : undefined}>
           <div className="mh-sheet-head" ref={(el) => { dock.headRef.current = el; }}>
             <h2>{title} {badges}{viewing && !readOnly && <span className="badge badge-info modal-viewing">Chế độ xem — bấm Sửa để chỉnh sửa</span>}</h2>
@@ -114,7 +115,7 @@ export function KhungPhieu({ title, badges, totalLabel = 'Tổng tiền', total,
   );
 }
 
-/** Một khối của cột Trợ lý (Kiểm tra / Tóm tắt / Tổng tiền…) — bản thật của `DocSheetPanel` (@bizcity/ui-kit, NT-BH-037). */
+/** Một khối của cột Trợ lý (Kiểm tra / Tóm tắt / Tổng tiền…) — bản thật của `DocSheetPanel` (@ketoan/ui-kit, NT-BH-037). */
 export function KhoiTroLy({ title, badge, children }: { title: ReactNode; badge?: ReactNode; children: ReactNode }) {
   return (
     <div className="mh-panel">

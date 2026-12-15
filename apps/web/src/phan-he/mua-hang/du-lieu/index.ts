@@ -22,6 +22,10 @@ export interface StoredDoc extends PDoc {
   adjust?: { reason: string; by: string; at: string; fromRevision: number; fromDocNos: string[] };
   /** Các lần điều chỉnh đã duyệt. */
   adjustments?: { reason: string; by: string; at: string; fromRevision: number; fromDocNos: string[]; approvedBy: string; approvedAt: string; changes: string[] }[];
+  /** [2026-12-13 Nguyễn Văn Thủy] MH — các lần Bỏ ghi sổ (đóng góp) */
+  boGhiSo?: { reason: string; by: string; at: string; revision: number; docNos: string[]; ban: { docNo: string; docDate: string; totals: { beforeTax: number; tax: number; total: number }; invoices: unknown[]; lines: Record<string, unknown>[] } }[];
+  /** [2026-12-13 Nguyễn Văn Thủy] UXMH — đã xoá (mềm): người, giờ (đóng góp) */
+  daXoa?: { by: string; at: string };
   dueDate?: string;
   isDemo: boolean;
   createdByName: string;
@@ -40,6 +44,8 @@ export interface Analysis {
   invoiceQty?: { bySku: Record<string, number>; invoices: string[]; missing: string[]; shared: string[]; grossBySku?: Record<string, number> };
   /** Chính sách chưa đủ điều kiện kích hoạt trên phiếu này (docs/nghiep-vu/29). */
   blockedPolicies?: { code: string; name: string; reasons: string[]; wouldApply?: boolean }[];
+  /** [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Xuất VAT mặc định của dòng chưa chọn (lineKey → có tích) — kế thừa đơn đặt / chính sách mua / ô Khai thuế (đóng góp) */
+  xuatVatMacDinh?: Record<string, boolean>;
 }
 export interface LogRow { ts: string; event: string; docNo: string; user: string; data: Record<string, unknown> }
 /** units: ĐVT của các mã trên đơn đặt (tỉ lệ về ĐVT nhỏ nhất). */
@@ -83,12 +89,15 @@ export function useSupplierBrands(code: string | undefined) {
 export const vnd = (n: number | undefined | null) => (n ? Math.round(n).toLocaleString('vi-VN') : '0');
 
 export const KIND_LABEL: Record<PDoc['kind'], string> = {
-  order: 'Đơn đặt hàng', receipt: 'Nhập mua', return: 'Trả lại hàng mua', exchange: 'Đổi hàng mua', gift_in: 'Nhận hàng khuyến mại ngoài hợp đồng', gift_out: 'Xuất hàng khuyến mại',
-  cost: 'Chi phí mua hàng', rebate: 'Chiết khấu thương mại, thưởng cuối kỳ', prepayment: 'Ứng trước cho nhà cung cấp', payment: 'Trả tiền nhà cung cấp',
+  order: 'Đơn đặt hàng', receipt: 'Mua hàng', return: 'Trả lại hàng mua', exchange: 'Đổi hàng mua', gift_in: 'Nhận hàng khuyến mại ngoài hợp đồng', gift_out: 'Xuất hàng khuyến mại',
+  cost: 'Mua dịch vụ', rebate: 'Giảm giá hàng mua', prepayment: 'Ứng trước cho nhà cung cấp', payment: 'Trả tiền nhà cung cấp',
 };
-export const STATUS_LABEL: Record<PDoc['status'], string> = { draft: 'Nháp', pending_approval: 'Chờ duyệt', approved: 'Đã duyệt', cancelled: 'Đã huỷ' };
+// [2026-12-13 Nguyễn Văn Thủy] MH — luồng Nháp ⇄ Ghi sổ: phiếu ghi sổ hiện "Đã ghi sổ" (đơn đặt không ghi sổ: form tự hiện "Đã duyệt") (đóng góp)
+export const STATUS_LABEL: Record<PDoc['status'], string> = { draft: 'Nháp', pending_approval: 'Chờ duyệt', approved: 'Đã ghi sổ', cancelled: 'Đã huỷ' };
+/** Tồn một mã × kho của chi nhánh phiếu khi ghi sổ (POST /purchase/ton-sau-ghi). */
+export interface DongTon { sku: string; name: string; unit: string; warehouseCode: string; truoc: number; phieu: number; sau: number; thapNhat: number; ngayThapNhat: string; am: boolean }
 export const GOODS_KINDS: PDoc['kind'][] = ['order', 'receipt', 'return', 'exchange', 'gift_in', 'gift_out'];
-export const GIFT_SOURCE: Record<string, string> = { ncc_program: 'NCC tặng theo chương trình', ncc_extra: 'NCC tặng ngoài hợp đồng', self_buy: 'TGS tự mua', promo_consumer: 'KM người tiêu dùng (kèm HĐ mua)' };
+export const GIFT_SOURCE: Record<string, string> = { ncc_program: 'NCC tặng theo chương trình', ncc_extra: 'NCC tặng ngoài hợp đồng', self_buy: 'Đơn vị tự mua', promo_consumer: 'KM người tiêu dùng (kèm HĐ mua)' };
 
 /** Chứng từ + chính sách (mọi màn dùng chung, nạp lại sau mỗi lần ghi). */
 export function useMuaHang() {
@@ -129,14 +138,22 @@ export const purchaseApi = {
   get: (id: string) => api.get<{ doc: StoredDoc; analysis: Analysis }>(`${P}/documents/${id}`),
   save: (d: PDoc) => (d.id && !d.id.startsWith('new-') ? api.put<StoredDoc>(`${P}/documents/${d.id}`, d) : api.post<StoredDoc>(`${P}/documents`, { ...d, id: undefined })),
   submit: (id: string) => api.post<StoredDoc>(`${P}/documents/${id}/submit`),
+  /** [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — tách hàng không xuất VAT sang phiếu số + "Z"; main = null khi mọi dòng đều không xuất VAT (đóng góp) */
+  splitZ: (id: string) => api.post<{ main: StoredDoc | null; z: StoredDoc }>(`${P}/documents/${id}/split-z`),
   approve: (id: string) => api.post<StoredDoc>(`${P}/documents/${id}/approve`),
   override: (id: string, reason: string) => api.post<StoredDoc>(`${P}/documents/${id}/override`, { reason }),
   /** Rà soát phiếu nhập ngoài đơn đã duyệt. */
   reviewOutside: (id: string, note: string) => api.post<StoredDoc>(`${P}/documents/${id}/review-outside`, { note }),
   unapprove: (id: string, reason?: string) => api.post<StoredDoc>(`${P}/documents/${id}/unapprove`, reason ? { reason } : {}),
+  /** [2026-12-13 Nguyễn Văn Thủy] UXMH — xoá mềm phiếu chưa ghi sổ (đóng góp) */
+  xoa: (id: string) => api.post<StoredDoc>(`${P}/documents/${id}/xoa`),
+  /** [2026-12-13 Nguyễn Văn Thủy] MH — tồn trước / sau khi ghi sổ (kho của chi nhánh phiếu) (đóng góp) */
+  tonSauGhi: (d: PDoc) => api.post<{ branchCode: string; rows: DongTon[] }>(`${P}/ton-sau-ghi`, d),
   /** Lập bản điều chỉnh cho phiếu đã ghi sổ (sổ giữ bản cũ tới khi duyệt bản điều chỉnh). */
   adjust: (id: string, reason: string) => api.post<StoredDoc>(`${P}/documents/${id}/adjust`, { reason }),
   adjustCancel: (id: string) => api.post<StoredDoc>(`${P}/documents/${id}/adjust-cancel`),
+  // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — đánh dấu lại ô Hoá đơn phiếu nhập (Z ↔ đã nhận hoá đơn / bảng kê): số cấp lại đúng dải (đóng góp)
+  markInvoice: (id: string, mode: 'with_goods' | 'later' | 'list' | 'none', receivedDate?: string) => api.post<StoredDoc>(`${P}/documents/${id}/mark-invoice`, { mode, ...(receivedDate ? { receivedDate } : {}) }),
   cancel: (id: string) => api.post<StoredDoc>(`${P}/documents/${id}/cancel`),
   deletePolicy: (id: string) => api.delete(`${P}/policies/${id}`),
   deleteSupplierProduct: (id: string) => api.delete(`${P}/supplier-products/${id}`),
@@ -181,8 +198,10 @@ export interface ContractRow {
   /** Loại hợp đồng (mã khoá ở Danh mục › Loại hợp đồng). */
   type: string;
   submittedBy: string; submittedAt: string | null; approvedBy: string; approvedAt: string | null; rejectReason: string; cancelReason: string;
-  signingUnit: string; owner: string; valueMode: 'estimate' | 'cap'; otherTerms: { title: string; content: string }[]; returnPct: number | null; returnDays: number | null;
+  signingUnit: string; owner: string; valueMode: 'estimate' | 'cap'; otherTerms: { title: string; content: string }[]; returnPct: number | null; returnDays: number | null; returnDateMin: number | null; returnDateMax: number | null; returnBrandPct: Record<string, number>; returnQtyPct: number | null;
   deposit: number | null; branchCreditMax: number | null; txLimit: number | null; autoRenew: boolean; renewNoticeDays: number | null; custom: Record<string, string>;
+  /** [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — kế hoạch giá trị: '' chia đều theo tháng, 'month' tháng có sửa tay, 'quarter' theo quý; kỳ sửa tay (đóng góp) */
+  planMode?: '' | 'month' | 'quarter'; planValues?: Record<string, number>;
   code: string; name: string; partnerCode: string; partnerName: string; signedDate: string | null; startDate: string | null; endDate: string | null;
   status: ContractStatus; statusText: string; branchCodes: string[]; brandCodes: string[]; skus: string[]; value: number | null; paymentTermDays: number | null;
   /** Giá ghi trên văn bản hợp đồng gồm thuế (chỉ để nhập / đối chiếu); giá trị + bảng giá lưu chưa thuế. */
@@ -192,8 +211,8 @@ export interface ContractRow {
   penaltyPct: number | null; lateInterestPct: number | null; liquidatedDate: string | null; liquidationNote: string;
 }
 export type ContractInput = Pick<ContractRow, 'type' | 'name' | 'partnerCode' | 'status' | 'branchCodes' | 'brandCodes' | 'skus' | 'note' | 'signerSeller' | 'signerBuyer' | 'deliveryPlace' | 'returnTerms' | 'liquidationNote'
-  | 'signingUnit' | 'owner' | 'valueMode' | 'otherTerms' | 'autoRenew' | 'custom'> & {
-  returnPct?: number | null; returnDays?: number | null; deposit?: number | null; branchCreditMax?: number | null; txLimit?: number | null; renewNoticeDays?: number | null;
+  | 'signingUnit' | 'owner' | 'valueMode' | 'otherTerms' | 'autoRenew' | 'custom' | 'planMode' | 'planValues'> & {
+  returnPct?: number | null; returnDays?: number | null; returnDateMin?: number | null; returnDateMax?: number | null; returnBrandPct?: Record<string, number>; returnQtyPct?: number | null; deposit?: number | null; branchCreditMax?: number | null; txLimit?: number | null; renewNoticeDays?: number | null;
   signedDate?: string | null; startDate?: string | null; endDate?: string | null; value?: number | null; paymentTermDays?: number | null; pricesIncludeVat?: boolean; vatRate?: number | null;
   freightBy: '' | 'seller' | 'buyer'; penaltyPct?: number | null; lateInterestPct?: number | null; liquidatedDate?: string | null;
   /** JSON nhận diện từ bản scan (tài liệu 32). */ aiScan?: { id: string; luc: string; ketQua: Record<string, unknown> } | null;

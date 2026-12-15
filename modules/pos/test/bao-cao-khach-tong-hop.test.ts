@@ -99,6 +99,8 @@ describe('NT-BH-071 KH4, A2 — cột mức khách', () => {
     expect(row('')).toMatchObject({ customerKind: 'guest', newOld: '', customerType: '', daysSinceLast: null, customerName: 'Khách lẻ' });
   });
   it('thẻ số: 1 mới, 1 cũ; voucher còn hạn 30.000 (mỗi khách một lần)', () => {
+    // [2026-12-14 11:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: cờ isNew khớp chữ newOld
+    for (const r of rows) expect(r.isNew).toBe(r.newOld === 'Mới');
     expect(customerExtraTotals(rows)).toMatchObject({ newCustomers: 1, oldCustomers: 1, vouchersActive: 1, vouchersActiveValue: 30_000 });
   });
   it('lọc dòng: số ngày chưa mua ≥ 1 → không ai; voucher hết hạn trong 30 ngày → Chị Lan; 10 ngày → không ai', () => {

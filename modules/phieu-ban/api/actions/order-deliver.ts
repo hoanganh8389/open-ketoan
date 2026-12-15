@@ -9,7 +9,7 @@ export default defineAction({
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND'],
   input: z.object({ id: z.string().trim().min(1).max(64), docDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal('').transform(() => undefined)),
     lines: z.array(z.object({ lineKey: z.string().trim().min(1).max(64), qty: z.number().finite().min(0) })).min(1).max(500) }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/orders/:id/deliver' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'phieu-ban.order', objectId: (input) => input.id },
   handler: async (ctx, i) => deliverOrder(ctx, i.id, { docDate: i.docDate, lines: i.lines }),

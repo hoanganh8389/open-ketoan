@@ -7,6 +7,7 @@ import { Hoi, Loading } from '@/components/ui';
 import { Bang, cotBoPhan, cotDonVi, cotKho } from './Bang';
 import { SoDoBoPhan } from './SoDo';
 import { type HopThoai, type CC, type DonVi, OIc, TrangThai, iconDonVi, ngung, tenCap } from './du-lieu';
+import { BangNho } from '@/components/khung';
 
 /* ------------------------------------------------------------------ chi tiết */
 
@@ -74,6 +75,7 @@ export function ChiTiet({ cc, u, canWrite, onSel, mo }: { cc: CC; u: DonVi; canW
             <div className="ccm-tq">
               <div className="ccm-khoi">
                 <div className="ccm-khoi-dau"><Info size={16} /> Thông tin đơn vị</div>
+                {/* vf-ngoai-le: thẻ nhãn – giá trị của màn cơ cấu, nhãn có chú thích Hoi — DongO chưa nhận chú thích (đóng góp) */}
                 <table className="ccm-tt-bang"><tbody>
                   {dong('Mã', <span className="mono">{u.code}</span>)}
                   {dong('Tên', u.name)}
@@ -161,15 +163,31 @@ export function LichSu({ u }: { u: DonVi }) {
       <div>
         <div className="ccm-khoi-dau"><History size={16} /> Đổi cha (thuộc đơn vị nào)</div>
         {dc.isLoading ? <Loading /> : !(dc.data ?? []).length ? <div className="muted" style={{ fontSize: 13 }}>Chưa đổi cha lần nào.</div> : (
-          <table className="grid cc-log"><thead><tr><th>Thời gian</th><th>Từ</th><th>Sang</th><th>Đường dẫn cũ</th><th>Áp dụng từ</th><th>Người làm</th></tr></thead>
-            <tbody>{dc.data!.map((x) => <tr key={x.id}><td className="mono">{t(x.at)}</td><td>{x.data.tu ?? '(gốc)'}</td><td>{x.data.den ?? '(gốc)'}</td><td className="mono muted">{x.data.duongDanCu}</td><td>{x.data.apDung ?? 'ngay'}</td><td>{x.data.nguoi}</td></tr>)}</tbody></table>
+          <div className="cc-log">
+          {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={dc.data!} rowKey={(x) => String(x.id)} columns={[
+            { key: 'at', header: 'Thời gian', className: 'mono', render: (x) => t(x.at) },
+            { key: 'tu', header: 'Từ', render: (x) => x.data.tu ?? '(gốc)' },
+            { key: 'den', header: 'Sang', render: (x) => x.data.den ?? '(gốc)' },
+            { key: 'duongDanCu', header: 'Đường dẫn cũ', className: 'mono muted', render: (x) => x.data.duongDanCu },
+            { key: 'apDung', header: 'Áp dụng từ', render: (x) => x.data.apDung ?? 'ngay' },
+            { key: 'nguoi', header: 'Người làm', render: (x) => x.data.nguoi },
+          ]} />
+          </div>
         )}
       </div>
       <div>
         <div className="ccm-khoi-dau"><Pencil size={16} /> Sửa thông tin</div>
         {sua.isLoading ? <Loading /> : !(sua.data ?? []).length ? <div className="muted" style={{ fontSize: 13 }}>Chưa có thay đổi.</div> : (
-          <table className="grid cc-log"><thead><tr><th>Thời gian</th><th>Người làm</th><th>Việc</th><th>Thay đổi</th></tr></thead>
-            <tbody>{sua.data!.map((r, i) => <tr key={i}><td className="mono">{t(r.at)}</td><td>{r.by}</td><td>{r.action}</td><td>{r.changes.map((c, j) => <div key={j}>{c}</div>)}</td></tr>)}</tbody></table>
+          <div className="cc-log">
+          {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={sua.data!} rowKey={(r, i) => String(i)} columns={[
+            { key: 'at', header: 'Thời gian', className: 'mono', render: (r) => t(r.at) },
+            { key: 'by', header: 'Người làm' },
+            { key: 'action', header: 'Việc' },
+            { key: 'changes', header: 'Thay đổi', render: (r) => r.changes.map((c, j) => <div key={j}>{c}</div>) },
+          ]} />
+          </div>
         )}
       </div>
     </div>

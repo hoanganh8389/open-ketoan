@@ -1,5 +1,5 @@
 /** Danh sách: thẻ từng thư viện — loại, bản, ngày phát hành, chủ duyệt, số mục, số đã duyệt (26 §3). */
-import { Empty, ErrorBox, Loading, errorText } from '@bizcity/ui-kit';
+import { Empty, ErrorBox, Loading, errorText } from '@ketoan/ui-kit';
 import { KIND_LABEL, attention, shortHash } from '../lib/thu-vien';
 import { today, useLibraries } from './OverviewTab';
 

@@ -2,6 +2,7 @@
  * Bảng dòng định khoản của một bút toán (dùng ở chi tiết chứng từ và chi tiết bút toán).
  */
 import { Money } from '@/components/ui';
+import { BangNho } from '@/components/khung';
 
 export interface EntryLine {
   lineNo: number;
@@ -23,40 +24,17 @@ export function EntryLinesTable({ lines }: { lines: EntryLine[] }) {
   const debit = lines.reduce((s, l) => s + l.debit, 0);
   const credit = lines.reduce((s, l) => s + l.credit, 0);
   return (
-    <table className="grid">
-      <thead>
-        <tr>
-          <th>Cặp</th>
-          <th>Tài khoản</th>
-          <th>Diễn giải</th>
-          <th>Phần</th>
-          <th>Thuế</th>
-          <th className="num">Nợ</th>
-          <th className="num">Có</th>
-        </tr>
-      </thead>
-      <tbody>
-        {lines.map((l) => (
-          <tr key={l.lineNo}>
-            <td className="muted">{l.pairNo}</td>
-            <td>
-              <span className="mono">{l.accountCode}</span> <span className="muted">{l.accountName}</span>
-            </td>
-            <td>{l.description}{l.partnerName ? <span className="muted"> · {l.partnerName}</span> : null}</td>
-            <td>{PART_LABEL[l.part] ?? l.part}</td>
-            <td className="mono">{l.taxCode}</td>
-            <td className="num"><Money value={l.debit} /></td>
-            <td className="num"><Money value={l.credit} /></td>
-          </tr>
-        ))}
-      </tbody>
-      <tfoot>
-        <tr>
-          <td colSpan={5}>Cộng</td>
-          <td className="num"><Money value={debit} /></td>
-          <td className="num"><Money value={credit} /></td>
-        </tr>
-      </tfoot>
-    </table>
+    <>
+    {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+    <BangNho rows={lines} rowKey={(l) => String(l.lineNo)} footerLabel={false} columns={[
+      { key: 'pairNo', header: 'Cặp', className: 'muted', footer: () => 'Cộng' },
+      { key: 'accountCode', header: 'Tài khoản', render: (l) => <><span className="mono">{l.accountCode}</span> <span className="muted">{l.accountName}</span></> },
+      { key: 'description', header: 'Diễn giải', render: (l) => <>{l.description}{l.partnerName ? <span className="muted"> · {l.partnerName}</span> : null}</> },
+      { key: 'part', header: 'Phần', render: (l) => PART_LABEL[l.part] ?? l.part },
+      { key: 'taxCode', header: 'Thuế', className: 'mono' },
+      { key: 'debit', header: 'Nợ', className: 'num', render: (l) => <><Money value={l.debit} /></>, footer: () => <><Money value={debit} /></> },
+      { key: 'credit', header: 'Có', className: 'num', render: (l) => <><Money value={l.credit} /></>, footer: () => <><Money value={credit} /></> },
+    ]} />
+    </>
   );
 }

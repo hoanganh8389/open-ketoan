@@ -8,6 +8,8 @@ import { KhaiThuePage } from './statements/KhaiThuePage';
 import { AuthorityInvoicesPage } from './tax/AuthorityInvoicesPage';
 import { CitReturnPage } from './tax/CitReturnPage';
 import { InvoiceRisksPage } from './tax/InvoiceRisksPage';
+// [2026-12-15 12:03 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Báo cáo hàng không xuất VAT (THUE05) (đóng góp)
+import { KhongXuatVatPage } from './tax/KhongXuatVatPage';
 import { SalesInvoicesPage } from './tax/SalesInvoicesPage';
 import { TaxInfoPage } from './tax/TaxInfoPage';
 import { TaxpayerPage } from './tax/TaxpayerPage';
@@ -24,5 +26,6 @@ export const thueRoutes = (
     <Route path="bao-cao/phan-loai-dai-han" element={<LongTermPage />} />
     <Route path="thue/bang-ke-mua-vao" element={<SalesInvoicesPage key="input" direction="input" />} />
     <Route path="thue/bang-ke-ban-ra" element={<SalesInvoicesPage key="output" />} />
+    <Route path="thue/bao-cao-khong-xuat-vat" element={<KhongXuatVatPage />} />
   </>
 );

@@ -58,6 +58,14 @@ const dockerTools: PgTools = {
     await must(['cp', `${CONTAINER}:${t}`, file], 'docker cp ra');
     await runTool('docker', ['exec', CONTAINER, 'rm', '-f', t]);
   },
+  // [2026-12-13 09:12 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-DN — thiếu dumpAt thì bản sao lưu không có manifest ⇒ restoreSite từ chối (UAR-AT-28), ca khôi phục đỏ
+  async dumpAt(url, file, snapshot) {
+    const u = new URL(url);
+    const t = inBox();
+    await must(['exec', '-e', `PGPASSWORD=${decodeURIComponent(u.password)}`, CONTAINER, 'pg_dump', '--format=custom', `--file=${t}`, `--snapshot=${snapshot}`, '-h', '127.0.0.1', '-U', decodeURIComponent(u.username), u.pathname.slice(1)], 'pg_dump --snapshot');
+    await must(['cp', `${CONTAINER}:${t}`, file], 'docker cp ra');
+    await runTool('docker', ['exec', CONTAINER, 'rm', '-f', t]);
+  },
   async list(file) {
     const t = inBox();
     await must(['cp', file, `${CONTAINER}:${t}`], 'docker cp vào');
@@ -216,7 +224,13 @@ describe.skipIf(!TOOLS)('PHASE-039 B5b — Provisioning API: vòng đời + sứ
     const backupId = (await call(`/_sites/v1/sites/${siteId}/backups`)).body.items[0].backupId;
     const bad = await call(`/_sites/v1/sites/${siteId}/restore`, { method: 'POST', body: {} });
     expect(bad.status).toBe(400);
-    expect((await job(`/_sites/v1/sites/${siteId}/restore`, { body: { backupId } })).status).toBe('done');
+    // [2026-12-13 09:12 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-API — database đã đổi sau sao lưu: không xác nhận thì việc failed, dữ liệu giữ nguyên
+    const refused = await job(`/_sites/v1/sites/${siteId}/restore`, { body: { backupId } });
+    expect([refused.status, refused.error?.code]).toEqual(['failed', 'SITE_RESTORE_FAILED']);
+    expect((await q<{ name: string }>(DB, 'SELECT name FROM tenants'))[0]!.name).toBe('SUA SAU SAO LUU');
+    expect((await call(`/_sites/v1/sites/${siteId}`)).body.status).toBe('active');
+    expect((await call(`/_sites/v1/sites/${siteId}/restore`, { method: 'POST', body: { backupId, discardNewer: 'true' } })).status).toBe(400);
+    expect((await job(`/_sites/v1/sites/${siteId}/restore`, { body: { backupId, discardNewer: true } })).status).toBe('done');
     expect((await q<{ name: string }>(DB, 'SELECT name FROM tenants'))[0]!.name).toBe('Công ty A');
     s = (await call(`/_sites/v1/sites/${siteId}`)).body;
     expect(s.status).toBe('active');

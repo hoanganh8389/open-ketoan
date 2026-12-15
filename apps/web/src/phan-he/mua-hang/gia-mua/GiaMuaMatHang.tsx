@@ -18,6 +18,7 @@ import { P, purchaseApi, today, useMuaHang, useNames } from '../du-lieu';
 import { dmy } from '../chung';
 import { GiaNccTheoMa } from './GiaNccTheoMa';
 import '../mua-hang.css';
+import { BangNho } from '@/components/khung';
 
 type Hist = { date: string; partnerCode: string; docNo: string; unitPrice: number; includesVat: boolean; unit?: string; qty?: number };
 const pct = (a: number, b: number) => Math.round(((a - b) / b) * 1000) / 10;
@@ -41,13 +42,17 @@ export function GiaMuaMatHang({ sku, name }: { sku: string; name: string; units:
       <section className="blk blk-blue">
         <header><div><b>Các lần nhập gần nhất</b><span>Đơn giá thực tế sau chiết khấu.</span></div></header>
         <div className="blk-body">
-          <table className="mh-mini">
-            <thead><tr><th>Ngày</th><th>Phiếu</th><th>Nhà cung cấp</th><th>ĐVT</th><th className="num">SL</th><th className="num">Đơn giá thực tế</th></tr></thead>
-            <tbody>
-              {(hist.data ?? []).map((h, i) => <tr key={i}><td>{dmy(h.date)}</td><td className="mono">{h.docNo}</td><td>{names.partnerName(h.partnerCode)}</td><td>{h.unit ?? ''}</td><td className="num">{h.qty?.toLocaleString('vi-VN') ?? ''}</td><td className="num">{donGia(h.unitPrice)} <span className="muted" style={{ fontSize: 11 }}>{h.includesVat ? 'gồm thuế' : 'chưa thuế'}</span></td></tr>)}
-              {!hist.isLoading && !(hist.data ?? []).length && <tr><td colSpan={6} className="muted">Chưa nhập mã này lần nào.</td></tr>}
-            </tbody>
-          </table>
+          <>
+          {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={(hist.data ?? [])} rowKey={(h, i) => String(i)} emptyText={!hist.isLoading ? 'Chưa nhập mã này lần nào.' : ''} columns={[
+            { key: 'date', header: 'Ngày', render: (h) => dmy(h.date) },
+            { key: 'docNo', header: 'Phiếu', className: 'mono' },
+            { key: 'partnerCode', header: 'Nhà cung cấp', render: (h) => names.partnerName(h.partnerCode) },
+            { key: 'unit', header: 'ĐVT', render: (h) => h.unit ?? '' },
+            { key: 'qty', header: 'SL', className: 'num', render: (h) => h.qty?.toLocaleString('vi-VN') ?? '' },
+            { key: 'unitPrice', header: 'Đơn giá thực tế', className: 'num', render: (h) => <>{donGia(h.unitPrice)} <span className="muted" style={{ fontSize: 11 }}>{h.includesVat ? 'gồm thuế' : 'chưa thuế'}</span></> },
+          ]} />
+          </>
         </div>
       </section>
     </div>

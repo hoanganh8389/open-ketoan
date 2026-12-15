@@ -11,7 +11,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parseWorkflow, SELF_APPROVE_NOTE } from '@bizcity/platform/core/workflow';
 import { runInActionScope, type ActionScope } from '@bizcity/platform/core/audit';
-import { LEDGER_DIAGNOSTICS } from '@bizcity/kernel/modules/ledger/ledger.diagnostics';
+import { LEDGER_DIAGNOSTICS } from '@ketoan/kernel/modules/ledger/ledger.diagnostics';
 import { voucherService } from '../src/kernel/public.js';
 import type { AuthContext } from '../src/core/auth.js';
 import { db } from '../src/db/client.js';

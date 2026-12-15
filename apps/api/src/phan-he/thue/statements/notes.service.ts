@@ -24,10 +24,12 @@ export interface NoteTable {
   title: string;
   /** Cột số: tên hiển thị → khoá trong rows. */
   columns: { key: string; label: string }[];
-  rows: { label: string; code?: string; level?: number; values: Record<string, number> }[];
+  rows: { label: string; code?: string; level?: number; values: Record<string, number>; /** Dòng cộng của bảng. */ total?: true }[];
   note?: string;
 }
 
+// [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: dòng cộng mang dấu total; màn và bản in không nhận ra bằng chữ "Cộng"
+const dongCong = <R extends object>(r: R) => ({ ...r, total: true as const });
 const r0 = (n: number) => Math.round(n);
 
 /** Số dư đầu, phát sinh Nợ / Có, số dư cuối theo tài khoản chi tiết của các đầu số. */
@@ -54,7 +56,7 @@ async function balanceTable(s: Scope, key: string, title: string, prefixes: stri
   const out = rows
     .map((r) => ({ label: r.name, code: r.code, values: { opening: r0(sign * r.opening), closing: r0(sign * (r.opening + r.debit - r.credit)) } }))
     .filter((r) => r.values.opening || r.values.closing);
-  out.push({ label: 'Cộng', code: '', values: { opening: out.reduce((t, r) => t + r.values.opening, 0), closing: out.reduce((t, r) => t + r.values.closing, 0) } });
+  out.push(dongCong({ label: 'Cộng', code: '', values: { opening: out.reduce((t, r) => t + r.values.opening, 0), closing: out.reduce((t, r) => t + r.values.closing, 0) } }));
   return { key, title, columns: [{ key: 'opening', label: 'Đầu kỳ' }, { key: 'closing', label: 'Cuối kỳ' }], rows: out, note };
 }
 
@@ -70,7 +72,7 @@ async function movementTable(s: Scope, key: string, title: string, prefixes: str
     })
     .filter((r) => Object.values(r.values).some(Boolean));
   const total = (k: string) => out.reduce((t, r) => t + ((r.values as Record<string, number>)[k] ?? 0), 0);
-  out.push({ label: 'Cộng', code: '', values: { opening: total('opening'), increase: total('increase'), decrease: total('decrease'), closing: total('closing') } });
+  out.push(dongCong({ label: 'Cộng', code: '', values: { opening: total('opening'), increase: total('increase'), decrease: total('decrease'), closing: total('closing') } }));
   return { key, title, columns: [{ key: 'opening', label: 'Đầu kỳ' }, { key: 'increase', label: side === 'debit' ? 'Tăng' : 'Tăng (phải nộp / phát sinh)' }, { key: 'decrease', label: side === 'debit' ? 'Giảm' : 'Giảm (đã nộp / đã trả)' }, { key: 'closing', label: 'Cuối kỳ' }], rows: out, note };
 }
 
@@ -86,7 +88,7 @@ async function flowTable(s: Scope, key: string, title: string, prefixes: string[
        AND e.doc_type <> 'closing' AND l.account_code LIKE ANY(${likes}::text[])
      GROUP BY l.account_code ORDER BY l.account_code`.execute(db);
   const out = res.rows.map((r) => ({ label: r.name ?? '', code: r.account_code, values: { amount: r0(toNumber(r.amount)) } })).filter((r) => r.values.amount);
-  out.push({ label: 'Cộng', code: '', values: { amount: out.reduce((t, r) => t + r.values.amount, 0) } });
+  out.push(dongCong({ label: 'Cộng', code: '', values: { amount: out.reduce((t, r) => t + r.values.amount, 0) } }));
   return { key, title, columns: [{ key: 'amount', label: 'Kỳ này' }], rows: out, note };
 }
 
@@ -108,7 +110,7 @@ async function partnerTable(s: Scope, key: string, title: string, prefix: string
   const head = all.slice(0, top);
   const rest = all.slice(top);
   if (rest.length) head.push({ label: `Các đối tượng khác (${rest.length})`, code: '', values: { opening: rest.reduce((t, r) => t + r.values.opening, 0), closing: rest.reduce((t, r) => t + r.values.closing, 0) } });
-  head.push({ label: 'Cộng', code: '', values: { opening: all.reduce((t, r) => t + r.values.opening, 0), closing: all.reduce((t, r) => t + r.values.closing, 0) } });
+  head.push(dongCong({ label: 'Cộng', code: '', values: { opening: all.reduce((t, r) => t + r.values.opening, 0), closing: all.reduce((t, r) => t + r.values.closing, 0) } }));
   return { key, title, columns: [{ key: 'opening', label: 'Đầu kỳ' }, { key: 'closing', label: 'Cuối kỳ' }], rows: head, note: 'Chỉ tính số dư cùng phía (phải thu: dư Nợ; phải trả: dư Có) của từng đối tượng.' };
 }
 
@@ -133,7 +135,7 @@ async function fixedAssetTable(auth: AuthContext, from: string, to: string): Pro
   }
   const rows = [...by.entries()].map(([label, values]) => ({ label, values }));
   const keys = ['costOpen', 'costInc', 'costDec', 'costClose', 'depOpen', 'depCharge', 'depDec', 'depClose', 'nbvOpen', 'nbvClose'];
-  rows.push({ label: 'Cộng', values: Object.fromEntries(keys.map((k) => [k, rows.reduce((t, r) => t + ((r.values as Record<string, number>)[k] ?? 0), 0)])) as typeof rows[number]['values'] });
+  rows.push(dongCong({ label: 'Cộng', values: Object.fromEntries(keys.map((k) => [k, rows.reduce((t, r) => t + ((r.values as Record<string, number>)[k] ?? 0), 0)])) as typeof rows[number]['values'] }));
   return {
     key: 'tscd',
     title: 'Tăng, giảm tài sản cố định',
@@ -173,7 +175,7 @@ export const notesService = {
         'Hàng tồn kho được ghi nhận theo giá gốc; hạch toán theo phương pháp kê khai thường xuyên.',
         'Giá trị hàng xuất kho tính theo phương pháp bình quân gia quyền cả tháng, riêng cho từng đơn vị hạch toán.',
         'Tài sản cố định ghi nhận theo nguyên giá; khấu hao theo phương pháp đường thẳng, trích theo số ngày sử dụng trong tháng (Thông tư 45/2013/TT-BTC).',
-        'Công cụ dụng cụ, chi phí trả trước được phân bổ dần vào chi phí theo số tháng sử dụng; phần phân bổ trong 12 tháng tới trình bày là ngắn hạn.',
+        'Công cụ dụng cụ, chi phí chờ phân bổ được phân bổ dần vào chi phí theo số tháng sử dụng; phần phân bổ trong 12 tháng tới trình bày là ngắn hạn.',
         'Doanh thu bán hàng ghi nhận khi giao hàng và xuất hoá đơn cho người mua.',
         'Thuế giá trị gia tăng tính theo phương pháp khấu trừ.',
         'Sai sót được sửa bằng phương pháp ghi số âm hoặc ghi bổ sung, không xoá sổ (Điều 27 Luật Kế toán).',

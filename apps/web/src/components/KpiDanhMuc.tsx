@@ -49,7 +49,7 @@ export function KpiTien({ title, total, count, from, to, tk, thuChi }: { title: 
     { key: 'chi', label: `Tổng chi (${ky})`, value: thuChi.chi, tone: 'info', icon: <Banknote size={18} />, hint: 'Cộng số tiền các phiếu chi đang hiện (theo kỳ, chi nhánh đã chọn)' },
   ] : [
     { key: 'tong', label: `Tổng ${title.toLowerCase()} (${ky})`, value: total, tone: 'ok', icon: <Banknote size={18} />, hint: 'Cộng số tiền các phiếu đang hiện trong danh sách (theo kỳ, chi nhánh đã chọn)' },
-    { key: 'so', label: 'Số phiếu', value: count, tone: 'info', icon: <FileText size={18} /> },
+    { key: 'so', label: 'Số chứng từ', value: count, tone: 'info', icon: <FileText size={18} /> },
   ];
   if (tk) items.push({ key: 'du', label: tk === '111' ? 'Tồn quỹ tiền mặt đến hôm nay' : 'Số dư tiền gửi đến hôm nay', value: du, tone: 'warn', icon: <Wallet size={18} />, to: tk === '111' ? '/quy/so-quy-tien-mat' : '/quy/so-tien-gui', hint: `Dư Nợ TK ${tk} tới hôm nay (mọi chi nhánh) — chọn để xem sổ` });
   return <KpiCards items={items} at={tb.dataUpdatedAt || null} />;

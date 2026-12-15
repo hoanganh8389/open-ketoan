@@ -12,6 +12,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { errorText } from '@/lib/api';
 import { usePostingLog, useStuckDocs, type PostingLogRow, type StuckDoc } from '../api';
 import { Answer, CopyCode, DevBanner, DevGuard, Src, when } from '../ui';
+import { BangNho } from '@/components/khung';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -62,20 +63,18 @@ function Loi({ days }: { days: number }) {
       </Answer>
       {rows.length > 0 && (
         <div className="card">
-          <div className="table-wrap"><table className="grid">
-            <thead><tr><th>Lúc</th><th>Loại</th><th>Số</th><th>Chi nhánh</th><th>Phiên bản</th><th>Lý do</th><th>Trạng thái hiện tại</th></tr></thead>
-            <tbody>{rows.map((r: PostingLogRow) => (
-              <tr key={r.id}>
-                <td>{when(r.createdAt)}</td>
-                <td><code>{r.docType}</code></td>
-                <td>{r.docNo ?? '—'}</td>
-                <td>{r.branchCode}</td>
-                <td>v{r.version}</td>
-                <td>{r.message ?? ''}</td>
-                <td>{r.docStatus}</td>
-              </tr>
-            ))}</tbody>
-          </table></div>
+          <div>
+          {/* // [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={rows} rowKey={(r) => String(r.id)} columns={[
+            { key: 'createdAt', header: 'Lúc', render: (r) => when(r.createdAt) },
+            { key: 'docType', header: 'Loại', render: (r) => <><code>{r.docType}</code></> },
+            { key: 'docNo', header: 'Số', render: (r) => r.docNo ?? '—' },
+            { key: 'branchCode', header: 'Chi nhánh' },
+            { key: 'version', header: 'Phiên bản', render: (r) => <>v{r.version}</> },
+            { key: 'message', header: 'Lý do', render: (r) => r.message ?? '' },
+            { key: 'docStatus', header: 'Trạng thái hiện tại' },
+          ]} />
+          </div>
           <div className="card-body"><Link to="/chung-tu?status=error">Định khoản lại ở màn Định khoản tự động (ACC14) →</Link></div>
         </div>
       )}
@@ -103,21 +102,19 @@ function Treo() {
       </Answer>
       {rows.length > 0 && (
         <div className="card">
-          <div className="table-wrap"><table className="grid">
-            <thead><tr><th>Nhận lúc</th><th>Trạng thái</th><th>Loại</th><th>Số</th><th>Ngày</th><th>Nguồn</th><th>Lý do</th><th>Khoá</th></tr></thead>
-            <tbody>{rows.map((r: StuckDoc) => (
-              <tr key={r.id}>
-                <td>{when(r.receivedAt)}</td>
-                <td>{r.status === 'error' ? <span className="dev-tag rej">lỗi định khoản</span> : <span className="dev-tag">chờ</span>}</td>
-                <td><code>{r.docType}</code></td>
-                <td>{r.docNo ?? '—'}</td>
-                <td>{r.docDate}</td>
-                <td>{r.sourceSystem}</td>
-                <td>{r.errorMessage ?? ''}</td>
-                <td><CopyCode value={r.docKey} short={16} /></td>
-              </tr>
-            ))}</tbody>
-          </table></div>
+          <div>
+          {/* // [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={rows} rowKey={(r) => String(r.id)} columns={[
+            { key: 'receivedAt', header: 'Nhận lúc', render: (r) => when(r.receivedAt) },
+            { key: 'status', header: 'Trạng thái', render: (r) => r.status === 'error' ? <span className="dev-tag rej">lỗi định khoản</span> : <span className="dev-tag">chờ</span> },
+            { key: 'docType', header: 'Loại', render: (r) => <><code>{r.docType}</code></> },
+            { key: 'docNo', header: 'Số', render: (r) => r.docNo ?? '—' },
+            { key: 'docDate', header: 'Ngày' },
+            { key: 'sourceSystem', header: 'Nguồn' },
+            { key: 'errorMessage', header: 'Lý do', render: (r) => r.errorMessage ?? '' },
+            { key: 'docKey', header: 'Khoá', render: (r) => <><CopyCode value={r.docKey} short={16} /></> },
+          ]} />
+          </div>
           <div className="card-body"><Link to={d.errorTotal ? '/chung-tu?status=error' : '/chung-tu?status=pending'}>Mở màn Định khoản tự động (ACC14) →</Link></div>
         </div>
       )}

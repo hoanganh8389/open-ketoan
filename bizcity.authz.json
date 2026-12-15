@@ -119,6 +119,42 @@
       "module": "ban-hang"
     },
     {
+      "key": "catalog:read",
+      "label": "Xem danh mục",
+      "risk": "low",
+      "module": "catalog"
+    },
+    {
+      "key": "catalog:write",
+      "label": "Thêm / sửa danh mục",
+      "risk": "low",
+      "module": "catalog"
+    },
+    {
+      "key": "de-nghi-dieu-chuyen:duyet",
+      "label": "Đề nghị điều chuyển — duyệt, lập phiếu chuyển kho KHO01 nháp, từ chối",
+      "risk": "low",
+      "module": "de-nghi-dieu-chuyen"
+    },
+    {
+      "key": "de-nghi-dieu-chuyen:duyet-nhan",
+      "label": "Đề nghị điều chuyển — shop nhận duyệt / từ chối đề nghị chuyển về chi nhánh mình (máy bán)",
+      "risk": "low",
+      "module": "de-nghi-dieu-chuyen"
+    },
+    {
+      "key": "de-nghi-dieu-chuyen:lap",
+      "label": "Đề nghị điều chuyển — lập, sửa, huỷ đề nghị đang chờ",
+      "risk": "low",
+      "module": "de-nghi-dieu-chuyen"
+    },
+    {
+      "key": "de-nghi-dieu-chuyen:xem",
+      "label": "Đề nghị điều chuyển — xem, in",
+      "risk": "low",
+      "module": "de-nghi-dieu-chuyen"
+    },
+    {
       "key": "he-thong:bang-gia-sua",
       "label": "Thêm / sửa — Bảng giá",
       "risk": "low",
@@ -581,6 +617,12 @@
       "module": "kho"
     },
     {
+      "key": "kho:dieu-chinh-duyet",
+      "label": "Duyệt / bỏ duyệt phiếu nhập, xuất kho lập ở Kho",
+      "risk": "high",
+      "module": "kho"
+    },
+    {
       "key": "kho:dieu-chinh-huy",
       "label": "Huỷ phiếu điều chỉnh kho",
       "risk": "low",
@@ -601,19 +643,19 @@
     {
       "key": "kho:kiem-ke-bo-ghi-nhan",
       "label": "Bỏ ghi nhận chênh lệch kiểm kê",
-      "risk": "low",
+      "risk": "high",
       "module": "kho"
     },
     {
       "key": "kho:kiem-ke-ghi-nhan",
       "label": "Ghi nhận chênh lệch kiểm kê (sinh chứng từ điều chỉnh, chuyển kho cách ly)",
-      "risk": "low",
+      "risk": "high",
       "module": "kho"
     },
     {
       "key": "kho:kiem-ke-huy-quyet-dinh",
       "label": "Huỷ quyết định xử lý chênh lệch",
-      "risk": "low",
+      "risk": "high",
       "module": "kho"
     },
     {
@@ -625,7 +667,7 @@
     {
       "key": "kho:kiem-ke-quyet-dinh",
       "label": "Quyết định xử lý chênh lệch (phiếu kế toán tất toán)",
-      "risk": "low",
+      "risk": "high",
       "module": "kho"
     },
     {
@@ -645,6 +687,12 @@
       "label": "Xem biên bản kiểm kê kho",
       "risk": "low",
       "module": "kho"
+    },
+    {
+      "key": "ledger:read",
+      "label": "Xem sổ cái",
+      "risk": "low",
+      "module": "ledger"
     },
     {
       "key": "loyalty:chinh-sach-duyet",
@@ -681,6 +729,24 @@
       "label": "Xem điểm thành viên: chính sách tích điểm của cửa hàng, số dư / lô / lịch sử điểm của khách (máy bán, kế toán)",
       "risk": "low",
       "module": "loyalty"
+    },
+    {
+      "key": "mua-hang:ai-cau-hinh",
+      "label": "Sửa cấu hình AI, đặt khoá API, mẫu học (HT21)",
+      "risk": "high",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:ai-nhan-dien",
+      "label": "Nhận diện văn bản (hợp đồng…) từ bản scan bằng AI",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:ai-xem",
+      "label": "Xem cấu hình AI, lịch sử nhận diện, mẫu học (HT21)",
+      "risk": "low",
+      "module": "mua-hang"
     },
     {
       "key": "mua-hang:bien-the-sua",
@@ -845,6 +911,12 @@
       "module": "mua-hang"
     },
     {
+      "key": "mua-hang:doi-chieu-hoa-don-xem",
+      "label": "Xem đối chiếu hoá đơn (MH31): phiếu nhập theo tình trạng hoá đơn NCC",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
       "key": "mua-hang:doi-chieu-xem",
       "label": "Xem đối chiếu đơn đặt ↔ phiếu nhập",
       "risk": "low",
@@ -853,6 +925,12 @@
     {
       "key": "mua-hang:gia-mua-sua",
       "label": "Thêm / sửa / xoá mặt hàng & giá mua NCC (còn cần quyền danh mục)",
+      "risk": "low",
+      "module": "mua-hang"
+    },
+    {
+      "key": "mua-hang:han-muc-dieu-chinh",
+      "label": "Điều chỉnh hạn mức công nợ nhãn: phân bổ theo tuần, điều chuyển giữa chi nhánh",
       "risk": "low",
       "module": "mua-hang"
     },
@@ -1001,6 +1079,84 @@
       "module": "mua-hang"
     },
     {
+      "key": "nhan-su:bang-luong-huy",
+      "label": "Bảng lương — huỷ bảng nháp",
+      "risk": "high",
+      "module": "nhan-su"
+    },
+    {
+      "key": "nhan-su:bang-luong-lap",
+      "label": "Bảng lương — lập, nhập công, tính lại (tính thử)",
+      "risk": "low",
+      "module": "nhan-su"
+    },
+    {
+      "key": "nhan-su:bang-luong-xem",
+      "label": "Bảng lương — xem (lương từng người)",
+      "risk": "high",
+      "module": "nhan-su"
+    },
+    {
+      "key": "nhan-su:hop-dong-duyet",
+      "label": "Hợp đồng lao động — duyệt (có hiệu lực)",
+      "risk": "high",
+      "module": "nhan-su"
+    },
+    {
+      "key": "nhan-su:hop-dong-huy",
+      "label": "Hợp đồng lao động — huỷ bản nháp, chấm dứt",
+      "risk": "high",
+      "module": "nhan-su"
+    },
+    {
+      "key": "nhan-su:hop-dong-lap",
+      "label": "Hợp đồng lao động — thêm, sửa bản nháp",
+      "risk": "low",
+      "module": "nhan-su"
+    },
+    {
+      "key": "nhan-su:hop-dong-xem",
+      "label": "Hợp đồng lao động — xem",
+      "risk": "low",
+      "module": "nhan-su"
+    },
+    {
+      "key": "nhan-su:nhan-vien-lap",
+      "label": "Hồ sơ nhân viên — thêm",
+      "risk": "low",
+      "module": "nhan-su"
+    },
+    {
+      "key": "nhan-su:nhan-vien-sua",
+      "label": "Hồ sơ nhân viên — sửa, ngừng dùng",
+      "risk": "low",
+      "module": "nhan-su"
+    },
+    {
+      "key": "nhan-su:nhan-vien-xem",
+      "label": "Hồ sơ nhân viên — xem",
+      "risk": "low",
+      "module": "nhan-su"
+    },
+    {
+      "key": "payments:approve",
+      "label": "Duyệt yêu cầu thanh toán cấp 1",
+      "risk": "high",
+      "module": "payments"
+    },
+    {
+      "key": "payments:approve-final",
+      "label": "Duyệt yêu cầu thanh toán cấp 2 (vượt ngưỡng)",
+      "risk": "high",
+      "module": "payments"
+    },
+    {
+      "key": "periods:lock",
+      "label": "Khoá / mở kỳ kế toán",
+      "risk": "high",
+      "module": "periods"
+    },
+    {
       "key": "phieu-ban:ban-buon",
       "label": "Lập / sửa phiếu bán và đơn đặt hàng Loại bán = Bán buôn (NT-BH-079)",
       "risk": "high",
@@ -1043,6 +1199,18 @@
       "module": "pos"
     },
     {
+      "key": "pos:einvoice-issue",
+      "label": "Hoá đơn POS chờ phát hành (BH27, NT-BH-110 — công tắc BH17): xem, sửa đơn chờ (sổ sửa theo, phiếu thu thêm / chi trả lại phần chênh), bấm phát hành sang website",
+      "risk": "high",
+      "module": "pos"
+    },
+    {
+      "key": "pos:einvoice-result",
+      "label": "Website báo kết quả phát hành hoá đơn đơn chờ (NT-BH-110) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
+      "risk": "low",
+      "module": "pos"
+    },
+    {
       "key": "pos:kenh-ban-lap",
       "label": "Kênh bán hàng — thêm kênh (NT-BH-031)",
       "risk": "low",
@@ -1061,15 +1229,39 @@
       "module": "pos"
     },
     {
+      "key": "pos:manual-promo-grant",
+      "label": "Chọn nhân viên máy bán được tặng quà / giảm ngoài CTKM (NT-BH-087, BH18 thẻ Kiểm soát) — người được chọn giảm tay / thêm quà tay trên máy bán, bắt lý do",
+      "risk": "high",
+      "module": "pos"
+    },
+    {
       "key": "pos:offline-approve",
       "label": "Duyệt đơn bán lúc mất mạng bị lệch (NT-BH-077: bản khuyến mại cũ, tính lại khác, giá / tổng khác, hết lượt, sai kênh, quá tồn) — xác nhận đã xem, chấp nhận số đã thu",
       "risk": "high",
       "module": "pos"
     },
     {
+      "key": "pos:online",
+      "label": "Bot bán hàng online (khoá API riêng, NT-BH-109): đọc tồn / giá / CTKM của cửa hàng, đẩy đơn online chờ vào máy bán — không bán, không ghi sổ",
+      "risk": "low",
+      "module": "pos"
+    },
+    {
+      "key": "pos:promo-alert-handle",
+      "label": "Xử lý cảnh báo khuyến mại (BH18 thẻ Kiểm soát, NT-BH-092): đánh dấu Đã xem / Đã xử lý / Bỏ qua (bắt ghi chú), chọn nhiều dòng — chỉ có pos:promo-control thì chỉ xem trạng thái / lịch sử; người bị giới hạn cửa hàng chỉ xử lý cảnh báo của cửa hàng mình",
+      "risk": "low",
+      "module": "pos"
+    },
+    {
       "key": "pos:promo-approve",
       "label": "Duyệt / từ chối chương trình khuyến mại (BH18) — người lập không tự duyệt; duyệt xong màn phát hành vào sổ chính sách",
       "risk": "high",
+      "module": "pos"
+    },
+    {
+      "key": "pos:promo-control",
+      "label": "Xem kiểm soát chương trình khuyến mại (BH18 thẻ Kiểm soát, NT-BH-085): chương trình sắp hết hạn, hạn mức lượt sắp hết, đơn lệch phạm vi chương trình, chiết khấu tay, tặng thiếu quà — người bị giới hạn cửa hàng chỉ thấy cửa hàng mình",
+      "risk": "low",
       "module": "pos"
     },
     {
@@ -1361,6 +1553,12 @@
       "module": "tai-san"
     },
     {
+      "key": "thue:bao-cao-khong-xuat-vat-xem",
+      "label": "Báo cáo hàng không xuất VAT: Xem",
+      "risk": "low",
+      "module": "thue"
+    },
+    {
       "key": "thue:bo-sung-thong-tin-sua",
       "label": "Bổ sung thông tin thuế: Ghi thông tin thuế",
       "risk": "low",
@@ -1376,6 +1574,12 @@
       "key": "thue:bo-sung-thong-tin-xoa",
       "label": "Bổ sung thông tin thuế: Xoá thông tin thuế",
       "risk": "low",
+      "module": "thue"
+    },
+    {
+      "key": "thue:bo-tich-xuat-vat",
+      "label": "Bỏ tích Xuất VAT: đổi ô Xuất VAT trên dòng đơn mua, chính sách mua, đơn bán, chính sách bán (cả Mua và Bán)",
+      "risk": "high",
       "module": "thue"
     },
     {
@@ -1549,6 +1753,10 @@
         "catalog:write",
         "conformance:read",
         "conformance:run",
+        "de-nghi-dieu-chuyen:duyet",
+        "de-nghi-dieu-chuyen:duyet-nhan",
+        "de-nghi-dieu-chuyen:lap",
+        "de-nghi-dieu-chuyen:xem",
         "documents:read",
         "documents:write",
         "he-thong:bang-gia-sua",
@@ -1627,19 +1835,19 @@
         "kho:chuyen-kho-nhan",
         "kho:chuyen-kho-sua",
         "kho:chuyen-kho-xem",
+        "kho:dieu-chinh-duyet",
         "kho:dieu-chinh-huy",
         "kho:dieu-chinh-lap",
         "kho:dieu-chinh-xem",
-        "kho:kiem-ke-bo-ghi-nhan",
         "kho:kiem-ke-ghi-nhan",
-        "kho:kiem-ke-huy-quyet-dinh",
         "kho:kiem-ke-lap",
-        "kho:kiem-ke-quyet-dinh",
         "kho:kiem-ke-sua",
         "kho:kiem-ke-xac-minh",
         "kho:kiem-ke-xem",
         "ledger:read",
         "loyalty:read",
+        "mua-hang:ai-nhan-dien",
+        "mua-hang:ai-xem",
         "mua-hang:bien-the-sua",
         "mua-hang:bien-the-xem",
         "mua-hang:cai-dat-sua",
@@ -1667,8 +1875,10 @@
         "mua-hang:dang-ky-max-lap",
         "mua-hang:dang-ky-max-sua",
         "mua-hang:dang-ky-max-xem",
+        "mua-hang:doi-chieu-hoa-don-xem",
         "mua-hang:doi-chieu-xem",
         "mua-hang:gia-mua-sua",
+        "mua-hang:han-muc-dieu-chinh",
         "mua-hang:han-muc-xem",
         "mua-hang:hoa-don-ncc-huy",
         "mua-hang:hoa-don-ncc-lap",
@@ -1693,13 +1903,23 @@
         "mua-hang:tra-ncc-huy",
         "mua-hang:tra-ncc-lap",
         "mua-hang:tra-ncc-xem",
+        "nhan-su:bang-luong-lap",
+        "nhan-su:bang-luong-xem",
+        "nhan-su:hop-dong-lap",
+        "nhan-su:hop-dong-xem",
+        "nhan-su:nhan-vien-lap",
+        "nhan-su:nhan-vien-sua",
+        "nhan-su:nhan-vien-xem",
         "phieu-ban:ban-buon",
         "phieu-ban:giao-hang-lap",
         "phieu-ban:giao-hang-sua",
         "phieu-ban:read",
         "phieu-ban:write",
+        "pos:einvoice-issue",
         "pos:kenh-ban-lap",
         "pos:kenh-ban-sua",
+        "pos:promo-alert-handle",
+        "pos:promo-control",
         "pos:report",
         "quy:bao-co-duyet",
         "quy:bao-co-huy",
@@ -1747,9 +1967,11 @@
         "tai-san:the-tai-san-sua",
         "tai-san:the-tai-san-xem",
         "tai-san:the-tai-san-xoa",
+        "thue:bao-cao-khong-xuat-vat-xem",
         "thue:bo-sung-thong-tin-sua",
         "thue:bo-sung-thong-tin-xem",
         "thue:bo-sung-thong-tin-xoa",
+        "thue:bo-tich-xuat-vat",
         "thue:hoa-don-cqt-nhap",
         "thue:hoa-don-cqt-tham-chieu",
         "thue:hoa-don-cqt-xem",
@@ -1810,6 +2032,7 @@
         "mua-hang:chuyen-shop-xem",
         "mua-hang:cong-thuc-xem",
         "mua-hang:dang-ky-max-xem",
+        "mua-hang:doi-chieu-hoa-don-xem",
         "mua-hang:doi-chieu-xem",
         "mua-hang:han-muc-xem",
         "mua-hang:hoa-don-ncc-xem",
@@ -1837,6 +2060,7 @@
         "tai-san:khau-hao-xem",
         "tai-san:loai-tai-san-xem",
         "tai-san:the-tai-san-xem",
+        "thue:bao-cao-khong-xuat-vat-xem",
         "thue:bo-sung-thong-tin-xem",
         "thue:hoa-don-cqt-xem",
         "thue:hoa-don-rui-ro-xem",
@@ -1872,6 +2096,10 @@
         "conformance:approve",
         "conformance:read",
         "conformance:run",
+        "de-nghi-dieu-chuyen:duyet",
+        "de-nghi-dieu-chuyen:duyet-nhan",
+        "de-nghi-dieu-chuyen:lap",
+        "de-nghi-dieu-chuyen:xem",
         "documents:bypass-date-lock",
         "documents:edit-all",
         "documents:read",
@@ -1953,6 +2181,7 @@
         "kho:chuyen-kho-nhan",
         "kho:chuyen-kho-sua",
         "kho:chuyen-kho-xem",
+        "kho:dieu-chinh-duyet",
         "kho:dieu-chinh-huy",
         "kho:dieu-chinh-lap",
         "kho:dieu-chinh-xem",
@@ -1971,6 +2200,9 @@
         "loyalty:dieu-chinh-duyet",
         "loyalty:dieu-chinh-lap",
         "loyalty:read",
+        "mua-hang:ai-cau-hinh",
+        "mua-hang:ai-nhan-dien",
+        "mua-hang:ai-xem",
         "mua-hang:bien-the-sua",
         "mua-hang:bien-the-xem",
         "mua-hang:cai-dat-sua",
@@ -1998,8 +2230,10 @@
         "mua-hang:dang-ky-max-lap",
         "mua-hang:dang-ky-max-sua",
         "mua-hang:dang-ky-max-xem",
+        "mua-hang:doi-chieu-hoa-don-xem",
         "mua-hang:doi-chieu-xem",
         "mua-hang:gia-mua-sua",
+        "mua-hang:han-muc-dieu-chinh",
         "mua-hang:han-muc-xem",
         "mua-hang:hoa-don-ncc-huy",
         "mua-hang:hoa-don-ncc-lap",
@@ -2024,6 +2258,16 @@
         "mua-hang:tra-ncc-huy",
         "mua-hang:tra-ncc-lap",
         "mua-hang:tra-ncc-xem",
+        "nhan-su:bang-luong-huy",
+        "nhan-su:bang-luong-lap",
+        "nhan-su:bang-luong-xem",
+        "nhan-su:hop-dong-duyet",
+        "nhan-su:hop-dong-huy",
+        "nhan-su:hop-dong-lap",
+        "nhan-su:hop-dong-xem",
+        "nhan-su:nhan-vien-lap",
+        "nhan-su:nhan-vien-sua",
+        "nhan-su:nhan-vien-xem",
         "payments:approve",
         "periods:lock",
         "phieu-ban:ban-buon",
@@ -2032,11 +2276,15 @@
         "phieu-ban:order-approve",
         "phieu-ban:read",
         "phieu-ban:write",
+        "pos:einvoice-issue",
         "pos:kenh-ban-lap",
         "pos:kenh-ban-sua",
         "pos:kenh-ban-xoa",
+        "pos:manual-promo-grant",
         "pos:offline-approve",
+        "pos:promo-alert-handle",
         "pos:promo-approve",
+        "pos:promo-control",
         "pos:report",
         "pos:return-approve",
         "quy:bao-co-duyet",
@@ -2086,9 +2334,11 @@
         "tai-san:the-tai-san-sua",
         "tai-san:the-tai-san-xem",
         "tai-san:the-tai-san-xoa",
+        "thue:bao-cao-khong-xuat-vat-xem",
         "thue:bo-sung-thong-tin-sua",
         "thue:bo-sung-thong-tin-xem",
         "thue:bo-sung-thong-tin-xoa",
+        "thue:bo-tich-xuat-vat",
         "thue:hoa-don-cqt-nhap",
         "thue:hoa-don-cqt-tham-chieu",
         "thue:hoa-don-cqt-xem",
@@ -2150,13 +2400,13 @@
         "mua-hang:chuyen-shop-xem",
         "mua-hang:cong-thuc-xem",
         "mua-hang:dang-ky-max-xem",
+        "mua-hang:doi-chieu-hoa-don-xem",
         "mua-hang:doi-chieu-xem",
         "mua-hang:han-muc-xem",
         "mua-hang:hoa-don-ncc-xem",
         "mua-hang:hop-dong-xem",
         "mua-hang:khoi-dau-xem",
         "mua-hang:lo-han-xem",
-        "mua-hang:nha-cung-cap-xem",
         "mua-hang:phieu-mua-xem",
         "mua-hang:qua-tang-xem",
         "mua-hang:so-kho-xem",
@@ -2176,6 +2426,7 @@
         "tai-san:khau-hao-xem",
         "tai-san:loai-tai-san-xem",
         "tai-san:the-tai-san-xem",
+        "thue:bao-cao-khong-xuat-vat-xem",
         "thue:bo-sung-thong-tin-xem",
         "thue:hoa-don-cqt-xem",
         "thue:hoa-don-rui-ro-xem",
@@ -2191,6 +2442,17 @@
       "admin": false,
       "permissions": [
         "catalog:read",
+        "de-nghi-dieu-chuyen:duyet-nhan",
+        "de-nghi-dieu-chuyen:lap",
+        "de-nghi-dieu-chuyen:xem",
+        "kho:chuyen-kho-lap",
+        "kho:chuyen-kho-nhan",
+        "kho:chuyen-kho-xem",
+        "kho:dieu-chinh-lap",
+        "kho:dieu-chinh-xem",
+        "kho:kiem-ke-lap",
+        "kho:kiem-ke-sua",
+        "kho:kiem-ke-xem",
         "xuat-dieu-chinh:phieu-lap",
         "xuat-dieu-chinh:phieu-xem"
       ]
@@ -2230,6 +2492,7 @@
         "mua-hang:chuyen-shop-xem",
         "mua-hang:cong-thuc-xem",
         "mua-hang:dang-ky-max-xem",
+        "mua-hang:doi-chieu-hoa-don-xem",
         "mua-hang:doi-chieu-xem",
         "mua-hang:han-muc-xem",
         "mua-hang:hoa-don-ncc-xem",
@@ -2258,6 +2521,7 @@
         "tai-san:khau-hao-xem",
         "tai-san:loai-tai-san-xem",
         "tai-san:the-tai-san-xem",
+        "thue:bao-cao-khong-xuat-vat-xem",
         "thue:bo-sung-thong-tin-xem",
         "thue:hoa-don-cqt-xem",
         "thue:hoa-don-rui-ro-xem",
@@ -2371,14 +2635,6 @@
       "kho:dieu-chinh-huy",
       "kho:dieu-chinh-lap",
       "kho:dieu-chinh-xem",
-      "kho:kiem-ke-bo-ghi-nhan",
-      "kho:kiem-ke-ghi-nhan",
-      "kho:kiem-ke-huy-quyet-dinh",
-      "kho:kiem-ke-lap",
-      "kho:kiem-ke-quyet-dinh",
-      "kho:kiem-ke-sua",
-      "kho:kiem-ke-xac-minh",
-      "kho:kiem-ke-xem",
       "mua-hang:bien-the-sua",
       "mua-hang:bien-the-xem",
       "mua-hang:cai-dat-sua",
@@ -2406,8 +2662,10 @@
       "mua-hang:dang-ky-max-lap",
       "mua-hang:dang-ky-max-sua",
       "mua-hang:dang-ky-max-xem",
+      "mua-hang:doi-chieu-hoa-don-xem",
       "mua-hang:doi-chieu-xem",
       "mua-hang:gia-mua-sua",
+      "mua-hang:han-muc-dieu-chinh",
       "mua-hang:han-muc-xem",
       "mua-hang:hoa-don-ncc-huy",
       "mua-hang:hoa-don-ncc-lap",
@@ -2419,7 +2677,6 @@
       "mua-hang:khoi-dau-nhap",
       "mua-hang:khoi-dau-xem",
       "mua-hang:lo-han-xem",
-      "mua-hang:nha-cung-cap-xem",
       "mua-hang:phieu-mua-huy",
       "mua-hang:phieu-mua-lap",
       "mua-hang:phieu-mua-xem",
@@ -2432,6 +2689,7 @@
       "mua-hang:tra-ncc-huy",
       "mua-hang:tra-ncc-lap",
       "mua-hang:tra-ncc-xem",
+      "pos:einvoice-result",
       "quy:bao-co-duyet",
       "quy:bao-co-huy",
       "quy:bao-co-lap",
@@ -2476,6 +2734,7 @@
       "tai-san:the-tai-san-sua",
       "tai-san:the-tai-san-xem",
       "tai-san:the-tai-san-xoa",
+      "thue:bao-cao-khong-xuat-vat-xem",
       "thue:bo-sung-thong-tin-sua",
       "thue:bo-sung-thong-tin-xem",
       "thue:bo-sung-thong-tin-xoa",
@@ -2584,6 +2843,14 @@
     {
       "key": "bizcity.item.auto_create",
       "label": "bizcity.item.auto_create",
+      "scopes": [
+        "tenant"
+      ],
+      "permission": "settings:write"
+    },
+    {
+      "key": "bizcity.ketoan.track_detail",
+      "label": "bizcity.ketoan.track_detail",
       "scopes": [
         "tenant"
       ],

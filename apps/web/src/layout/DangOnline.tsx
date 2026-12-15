@@ -13,7 +13,7 @@ import { useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MenuItem } from '@ketoan/contracts';
 import { ROLE_LABELS, type Role } from '@ketoan/contracts';
-import { api, tokenStore } from '@/lib/api';
+import { api, dungPhienLoi, lamMoiPhien, tokenStore, type KetQuaLamMoi } from '@/lib/api';
 import { ketNoi } from '@/lib/ketNoi';
 import { MODULES, flattenMenu } from './menu';
 import { moduleOfAppPath } from './ModuleBar';
@@ -64,7 +64,8 @@ export function DangOnline({ menu }: { menu: MenuItem[] }) {
       void fetch('/api/v1/presence/ping', { method: 'POST', keepalive: leave, headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body })
         .then((r) => {
           // Vé đã bị thu hồi (đổi mật khẩu / đăng xuất các thiết bị khác / bị khoá ở máy khác): máy này tự đăng xuất ngay, kể cả đang để yên.
-          if (r.status === 401 && !leave && tokenStore.get()) { tokenStore.clear(); window.dispatchEvent(new Event('ketoan:logout')); }
+          // [2026-12-14 11:00 PM Nguyễn Văn Thủy] UXMH — vé 30 phút hết hạn ⇒ làm mới vé, KHÔNG đăng xuất ngay (trước cứ ~30 phút bị đá ra); chỉ đăng xuất khi phiên hết thật (đóng góp)
+          if (r.status === 401 && !leave && tokenStore.get()) void (dungPhienLoi() ? lamMoiPhien(token) : Promise.resolve<KetQuaLamMoi>('het')).then((kq) => { if (kq === 'het' && tokenStore.get()) { tokenStore.clear(); window.dispatchEvent(new Event('ketoan:logout')); } });
           return r.ok ? r.json() : null;
         }).then((j: { ok: boolean; data: Presence } | null) => { if (!leave && j?.ok) qc.setQueryData<Presence>(['presence'], (old) => ({ ...j.data, users: old?.users })); })
         .catch(() => { /* mất mạng: lần sau báo lại */ });
@@ -80,7 +81,7 @@ export function DangOnline({ menu }: { menu: MenuItem[] }) {
   // Đổi màn: báo ngay để danh sách quản trị thấy đúng màn đang làm.
   useEffect(() => {
     if (document.visibilityState !== 'visible' || ketNoi.dangMat()) return; // PHASE-038 B4
-    void api.post('/api/v1/presence/ping', { deviceId: DEVICE_ID, tabId: TAB_ID, path: loc.pathname, screen }).catch(() => undefined);
+    void api.post('/api/v1/presence/ping', { deviceId: DEVICE_ID, tabId: TAB_ID, path: loc.pathname, screen }).catch(() => undefined); // nuot-loi: nhịp báo đang online là gửi nền; nhịp sau gửi lại
   }, [loc.pathname, screen]);
 
   const q = useQuery({ queryKey: ['presence'], queryFn: () => api.get<Presence>('/api/v1/presence'), refetchInterval: open ? 30_000 : false, staleTime: 20_000 });

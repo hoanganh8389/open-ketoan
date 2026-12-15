@@ -8,7 +8,7 @@ export default defineAction({
   id: 'loyalty.customer.get', title: 'Điểm thành viên của khách', tags: ['Điểm thành viên'],
   permission: 'loyalty:read', effect: 'read', idempotency: 'none',
   input: z.object({ id: z.string().trim().min(1).max(64), branch: z.string().trim().max(32).optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/customers/:id' }, mcp: false, ai: 'read' },
   handler: async (ctx, { id, branch }) => ctx.data.module(async (tx) => {
     const program = branch ? await latestProgram(tx, branch) : null;

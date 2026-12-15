@@ -12,7 +12,7 @@
 |---|---|---|---|
 | **L0 Sống** | tiến trình chạy, CSDL trả lời `select 1` | `GET /api/v1/system/health` | **có** |
 | **L1 Sẵn sàng** | migration đã áp hết; trigger bảo vệ sổ còn và đang bật; CSDL ghi được | `GET /api/v1/system/health/ready` (Docker healthcheck) | **có**: `MIGRATIONS_PENDING`, `LEDGER_TRIGGERS`, `DB_WRITABLE`; bộ kiểm DG-DB-1, DG-DB-2, DG-DB-4 |
-| **L2 Bản cài** | đủ biến môi trường; múi giờ; vai trò CSDL không superuser; sao lưu gần nhất < 26 giờ; dung lượng đĩa > 15%; chứng chỉ https còn > 14 ngày; khoá Cell còn hiệu lực (nếu có) | `bizcity doctor`, màn Hệ thống → Chẩn đoán | một phần: DG-DB-3, DG-SEC-1 |
+| **L2 Bản cài** | đủ biến môi trường; múi giờ; vai trò CSDL không superuser; sao lưu gần nhất < 26 giờ; dung lượng đĩa > 15%; chứng chỉ https còn > 14 ngày; khoá Cell còn hiệu lực (nếu có) | `bizcity ketoan doctor`, màn Hệ thống → Chẩn đoán | một phần: DG-DB-3, DG-SEC-1 |
 | **L3 Toàn vẹn sổ** | Nợ = Có; số dư ngày khớp dòng; đảo đúng một lần; không bút toán mồ côi; sự việc treo; công nợ, thuế khớp sổ | `GET /api/v1/system/diagnostics`; trước khi khoá kỳ; `afterAll` mọi tệp test | **có**: `LEDGER_*`, `EVENT_*` (bộ kiểm DG-LEDGER-*, DG-EVENT-*); trạng thái theo kỳ `INVENTORY_NEGATIVE`, `PERIOD_CLOSE_OPEN` (DG-INV-1, DG-CLOSE-1, mức warn); thuế / hoá đơn `VAT_REDUCED_RATE`, `VAT_INPUT_NONCASH`, `INVOICE_FIELDS`, `INVOICE_ISSUE_DATE` (DG-VAT-1/2, DG-EINV-1/2) <!-- [2026-11-02 06:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — S020-11 --> <!-- [2026-11-02 10:45 AM Johnny Chu - Chu Hoàng Anh] PHASE-020 — S020-19 -->; công nợ, thuế khớp sổ (DG-PLAN-*) chưa viết |
 | **L4 Tuân chuẩn** | code, migration, hợp đồng, module tuân Standard | CI, `selfcheck.mjs` | **có**: SC-* |
 | **L5 Tuân thủ** <!-- [2026-11-02 03:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-020 — tầng L5 của Conformance Engine (ADR-0012 T1). --> | cấu hình của đơn vị theo quy định có hiệu lực: đã khai hồ sơ kế toán, gói định khoản cùng chế độ (lớp Cấu hình); lớp Doanh nghiệp không có kiểm L5 riêng: dùng kiểm L3 trạng thái theo kỳ (`TAX_INPUT_NO_INVOICE`, `EVENT_PENDING_AGE`, `INVENTORY_NEGATIVE`, `PERIOD_CLOSE_OPEN`) <!-- [2026-11-02 10:45 AM Johnny Chu - Chu Hoàng Anh] PHASE-020 — S020-19 --> | `POST /api/v1/conformance/runs` (Hệ thống → Kiểm chuẩn); ảnh chụp ở `conformance_runs`, không ở `diagnostic_runs` | **có**: `PROFILE_DECLARED`, `PROFILE_PACK_REGIME` (bộ kiểm DG-PROFILE-1, -2); mức warn — phân tích để người dùng quyết định, không chặn (R-VNC-10) |
@@ -30,7 +30,7 @@ L0–L3 chạy **trên bản cài** (cả bản offline, không cần Cell, khô
 | **R-DIAG-5** | Kết quả lưu vào bảng chỉ thêm `diagnostic_runs` (giữ 90 ngày), xem ở *Hệ thống → Chẩn đoán*, có xu hướng theo ngày giống bảng điểm của bộ kiểm | migration `0034_chan_doan.sql`; `apps/api/test/diagnostics.test.ts` (màn xem: Phase 3) |
 | **R-DIAG-6** | Cảnh báo khi có `error` mới:<br>- thông báo trong ứng dụng cho chủ và kế toán trưởng;<br>- có Cell thì phát sự kiện `bizcity.diagnostics.failed` để Cell nhắn Zalo; không có Cell thì gửi email nếu đã cấu hình.<br>Cảnh báo chỉ chứa mã, số lượng, đường dẫn mở màn; **không** chứa số liệu sổ, tên khách | test sự kiện (Phase 3) |
 | **R-DIAG-7** | **Đạt rỗng không phải đạt**: kiểm không có dữ liệu để xét thì ghi "rỗng" (0 dòng đã xét), không tính điểm | `selfcheck.mjs` (đã làm) |
-| **R-DIAG-8** | Gói hỗ trợ `bizcity doctor --bundle`: phiên bản, cấu hình đã **che bí mật**, kết quả L0–L3, 200 dòng log cuối đã che PII. **Không** có payload chứng từ, không có sổ. Người dùng tự xem rồi tự gửi | Phase 4 (CLI) |
+| **R-DIAG-8** | Gói hỗ trợ `bizcity ketoan doctor --bundle`: phiên bản, cấu hình đã **che bí mật**, kết quả L0–L3, 200 dòng log cuối đã che PII. **Không** có payload chứng từ, không có sổ. Người dùng tự xem rồi tự gửi | Phase 4 (CLI) |
 | **R-DIAG-9** | Mỗi kiểm mới ở L1–L3 có bản trong lane diagnostics của bộ kiểm và chạy được bằng `--lane diagnostics` trên bản sao trước khi đưa vào endpoint | SC-DIAG-1 |
 
 <!-- [2026-11-10 01:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-032 — đề xuất R-DIAG-10..16, chưa duyệt -->
@@ -111,3 +111,5 @@ Kết quả gần nhất trên máy dev (2026-10-29):
 - CSDL đúng múi giờ, UTF8, PostgreSQL ≥ 16;
 - **API dùng vai trò superuser** (DG-SEC-1 cảnh báo, R-SEC-6);
 - CSDL dev chưa có bút toán, nên L3 là "đạt rỗng".
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

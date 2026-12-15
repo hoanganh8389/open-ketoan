@@ -128,6 +128,7 @@ function CheckTable<R>({ title, count, ok, cols, rows }: { title: string; count:
     <div style={{ marginTop: 8 }}>
       <b>{title}</b>: {count ? `${n(count)} trường hợp${rows.length < count ? ` (in ${n(rows.length)} dòng đầu)` : ''}` : ok}
       {count > 0 && (
+        // vf-ngoai-le: mẫu in (bảng in pd-table của bộ mẫu in, không phải màn) — [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp)
         <table className="pd-table compact">
           <thead><tr>{cols.map((c, i) => <th key={i} style={{ width: c.w }}>{c.h}</th>)}</tr></thead>
           <tbody>{rows.map((r, i) => <tr key={i}>{cols.map((c, j) => <td key={j} className={c.num ? 'num' : c.center ? 'c' : undefined}>{c.v(r, i)}</td>)}</tr>)}</tbody>

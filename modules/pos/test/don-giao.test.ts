@@ -34,6 +34,8 @@ describe('NT-BH-073 — đơn giao máy bán (hàm)', () => {
     expect(deliveryProblem({ delivery, lines: [lines[0]!] }, 'PHISHIP')).toMatchObject({ reason: 'POS_PRICE_CHANGED' });
     expect(deliveryProblem({ delivery: { ...delivery, fee: 0 }, lines: [lines[0]!] }, '')).toBeNull();
     expect(deliveryProblem({ delivery, lines }, 'PHISHIP', { exchange: true })).toMatchObject({ reason: 'POS_NOT_SUPPORTED_YET' });
+    // NT-BH-108 (chốt 10/12): bật bán ghi nợ thì đổi hàng kèm giao được
+    expect(deliveryProblem({ delivery, lines }, 'PHISHIP', { exchange: true, exchangeDelivery: true })).toBeNull();
     expect(deliveryProblem({ lines }, '')).toBeNull();
   });
 

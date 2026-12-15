@@ -96,10 +96,10 @@ async function partnerDebt(code) {
   return rows.filter((r) => String(r.accountCode ?? '331').startsWith('331')).reduce((s, r) => s + (r.side === 'debit' ? -1 : 1) * Number(r.remaining ?? 0), 0);
 }
 
+// [2026-12-12 Nguyễn Văn Thủy] luồng mới: không duyệt ngoại lệ — mọi phiếu bấm Ghi sổ (lý do cũ bỏ qua) (đóng góp)
 async function approve(id, step, opts = {}) {
-  const r = opts.reason
-    ? await call('POST', `/api/v1/purchase/documents/${id}/override`, { reason: opts.reason })
-    : await call('POST', `/api/v1/purchase/documents/${id}/approve`, {});
+  void opts;
+  const r = await call('POST', `/api/v1/purchase/documents/${id}/approve`, {});
   if (r.ok) return { ok: true };
   return { ok: false, error: r.error, status: r.status };
 }
@@ -206,7 +206,8 @@ async function runStep(step) {
         notes.set(`${step.id}-chan`, r.ok ? 'không chặn' : 'chặn'); notes.set(`${step.id}-vuot`, over);
         if (r.ok) { await must('POST', `/api/v1/purchase/documents/${saved.id}/unapprove`, {}); }
         await must('POST', `/api/v1/purchase/documents/${saved.id}/cancel`, {});
-        return log(!r.ok, `${msg}: ${r.ok ? 'KHÔNG bị chặn (file mong chặn)' : `bị chặn (vượt ${over.toLocaleString('vi-VN')})`} → huỷ`);
+        // luồng mới: vượt hạn mức chỉ BÁO trên phiếu (Trợ lý), kế toán quyết Ghi sổ — đạt khi phần mềm báo đúng số vượt
+        return log(over > 0, `${msg}: báo vượt hạn mức ${over.toLocaleString('vi-VN')} (${r.ok ? 'kế toán vẫn ghi sổ được' : 'bị chặn'}) → huỷ`);
       }
       if (step.xuLy === 'chan-giu-nhap') {
         const r = await approve(saved.id, step);

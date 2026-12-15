@@ -47,9 +47,57 @@ export const tokenStore = {
   get: () => {
     try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
   },
-  set: (t: string) => { try { localStorage.setItem(TOKEN_KEY, t); } catch { /* chế độ riêng tư */ } },
-  clear: () => { try { localStorage.removeItem(TOKEN_KEY); } catch { /* bỏ qua */ } },
+  set: (t: string) => { try { localStorage.setItem(TOKEN_KEY, t); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } },
+  clear: () => { try { localStorage.removeItem(TOKEN_KEY); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } },
 };
+
+// [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): phiên đăng nhập của lõi (vé truy cập 30 phút + vé làm mới ở cookie HttpOnly bizcity_rt, cờ Secure).
+//   Chỉ dùng ở ngữ cảnh an toàn (https / localhost): http qua IP / tên miền LAN thì trình duyệt bỏ cookie Secure ⇒ giữ khuôn cũ { token }.
+export const dungPhienLoi = (): boolean => typeof window !== 'undefined' && window.isSecureContext === true;
+/** Body thêm vào đăng nhập / đổi mật khẩu: có ⇒ máy chủ đi luồng lõi. */
+export const theoPhienLoi = (): { refreshTransport?: 'cookie' } => (dungPhienLoi() ? { refreshTransport: 'cookie' } : {});
+/** Vé từ phản hồi đăng nhập / đổi mật khẩu — khuôn lõi (accessToken) hoặc khuôn cũ (token). */
+export const veTu = (r: { accessToken?: string; token?: string }): string | undefined => r.accessToken ?? r.token;
+
+/** Làm mới vé truy cập một lần cho mọi yêu cầu đang chờ (vé làm mới xoay vòng: gửi lại vé cũ ⇒ lõi thu hồi cả họ phiên).
+ * [2026-12-14 11:00 PM Nguyễn Văn Thủy] UXMH — hay bị đăng xuất (đóng góp):
+ *   - nhiều thẻ cùng làm mới ⇒ thẻ sau gửi vé cũ, lõi thu hồi cả phiên → khoá chung giữa các thẻ (Web Locks): một thẻ làm mới,
+ *     thẻ khác thấy vé trong máy đã đổi thì dùng luôn;
+ *   - máy chủ đang dựng lại / mất mạng (5xx, không nối được) KHÔNG phải hết phiên → 'loi', không đăng xuất.
+ *   Kết quả: 'ok' (có vé mới) · 'het' (phiên hết thật — đăng xuất) · 'loi' (lỗi tạm — giữ phiên). */
+export type KetQuaLamMoi = 'ok' | 'het' | 'loi';
+let dangLamMoi: Promise<KetQuaLamMoi> | null = null;
+async function goiLamMoi(): Promise<KetQuaLamMoi> {
+  try {
+    const res = await fetch('/api/v1/auth/refresh', { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': newIdempotencyKey() }, body: JSON.stringify({ refreshTransport: 'cookie' }), credentials: 'same-origin' });
+    if (res.status >= 500 || res.status === 429) return 'loi';
+    // nuot-loi: thân không phải JSON (proxy trả trang lỗi khi máy chủ đang dựng) = lỗi tạm, giữ phiên
+    const json = (await res.json().catch(() => null)) as { ok?: boolean; data?: { accessToken?: string } } | null;
+    if (!json) return 'loi';
+    if (!res.ok || !json.ok || !json.data?.accessToken) return 'het';
+    tokenStore.set(json.data.accessToken);
+    return 'ok';
+  } catch {
+    return 'loi'; // không nối được máy chủ
+  }
+}
+export function lamMoiPhien(veCu?: string | null): Promise<KetQuaLamMoi> {
+  dangLamMoi ??= (async () => {
+    try {
+      const chay = async (): Promise<KetQuaLamMoi> => {
+        // Thẻ khác vừa làm mới xong (vé trong máy đã khác vé mình gửi) ⇒ dùng luôn, không gửi lại vé làm mới cũ.
+        const nay = tokenStore.get();
+        if (veCu && nay && nay !== veCu) return 'ok';
+        return goiLamMoi();
+      };
+      const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: { request: (n: string, f: () => Promise<KetQuaLamMoi>) => Promise<KetQuaLamMoi> } }).locks : undefined;
+      return locks ? await locks.request('ketoan-lam-moi-phien', chay) : await chay();
+    } finally {
+      dangLamMoi = null;
+    }
+  })();
+  return dangLamMoi;
+}
 
 type Query = Record<string, string | number | boolean | undefined | null | string[]>;
 
@@ -76,8 +124,10 @@ interface WriteOptions {
   idempotencyKey?: string;
 }
 
-async function request<T>(method: string, path: string, opts: { query?: Query; body?: unknown; signal?: AbortSignal; quiet?: boolean } & WriteOptions = {}): Promise<{ data: T; meta?: Record<string, unknown> }> {
+async function request<T>(method: string, path: string, opts: { query?: Query; body?: unknown; signal?: AbortSignal; quiet?: boolean; daThuLamMoi?: boolean } & WriteOptions = {}): Promise<{ data: T; meta?: Record<string, unknown> }> {
   const token = tokenStore.get();
+  // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): gửi lại đúng khoá chống gửi lặp nếu phải thử lại sau khi làm mới vé
+  const idem = method !== 'GET' ? (opts.idempotencyKey ?? newIdempotencyKey()) : undefined;
   const res = await fetch(buildUrl(path, opts.query), {
     method,
     headers: {
@@ -85,7 +135,7 @@ async function request<T>(method: string, path: string, opts: { query?: Query; b
       ...(token ? { authorization: `Bearer ${token}` } : {}),
       // [2026-11-13 06:30 PM kiennt] PHAN-QUYEN — bản thử: chi nhánh đang làm việc → máy chủ tính quyền tại chi nhánh đó (đóng góp)
       ...(workBranch.get() ? { 'x-chi-nhanh': encodeURIComponent(workBranch.get()) } : {}),
-      ...(method !== 'GET' ? { 'idempotency-key': opts.idempotencyKey ?? newIdempotencyKey() } : {}),
+      ...(idem ? { 'idempotency-key': idem } : {}),
     },
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     signal: opts.signal,
@@ -98,7 +148,15 @@ async function request<T>(method: string, path: string, opts: { query?: Query; b
     throw failure(res, method, path, 'INTERNAL_ERROR', res.status === 504 ? 'Quá thời gian chờ (504): báo cáo chạy lâu hơn giới hạn của máy chủ — thu hẹp chi nhánh / kho / kỳ rồi tìm lại' : `Máy chủ trả lỗi ${res.status}`, undefined, undefined, opts.quiet);
   }
   if (!json.ok) {
-    if (res.status === 401 && path !== '/api/v1/auth/login' && path !== '/api/v1/auth/wp-sso') {
+    const laDuongDangNhap = path === '/api/v1/auth/login' || path === '/api/v1/auth/wp-sso' || path === '/api/v1/auth/refresh';
+    // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): vé lõi hết hạn ⇒ làm mới một lần rồi gửi lại (cùng khoá chống gửi lặp)
+    if (res.status === 401 && !laDuongDangNhap && !opts.daThuLamMoi && dungPhienLoi()) {
+      const kq = await lamMoiPhien(token);
+      if (kq === 'ok') return request<T>(method, path, { ...opts, idempotencyKey: idem, daThuLamMoi: true });
+      // Máy chủ đang dựng lại / mất mạng: giữ phiên, báo lỗi tạm (không đăng xuất).
+      if (kq === 'loi') throw failure(res, method, path, 'SERVICE_UNAVAILABLE', 'Máy chủ đang khởi động lại hoặc mất kết nối — thử lại sau ít giây', json.error, json.error.details, true);
+    }
+    if (res.status === 401 && !laDuongDangNhap) {
       tokenStore.clear();
       window.dispatchEvent(new Event('ketoan:logout'));
     }
@@ -110,7 +168,7 @@ async function request<T>(method: string, path: string, opts: { query?: Query; b
 
 /** Tải tệp hỏng: thân lỗi vẫn là JSON của API thì lấy mã tra cứu từ đó. */
 async function downloadFailure(res: Response, path: string): Promise<ApiError> {
-  const json = (await res.json().catch(() => null)) as ApiFailure | null;
+  const json = (await res.json().catch(() => null)) as ApiFailure | null; // nuot-loi: thân trả về không phải JSON — dựng lỗi từ mã HTTP ở dưới
   return failure(res, 'GET', path, 'DOWNLOAD_FAILED', 'Không tải được tệp', json?.error ?? null);
 }
 

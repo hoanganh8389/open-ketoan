@@ -23,7 +23,7 @@ export default defineAction({
     skus: z.string().max(4000).optional(), itemGroups: z.string().max(2000).optional(), itemQ: z.string().trim().max(100).optional(),
     ...customerQueryInput,
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/reports/customer-items' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => {
     const f = customerFilter(ctx, i);

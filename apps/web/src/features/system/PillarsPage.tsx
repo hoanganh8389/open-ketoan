@@ -3,7 +3,7 @@
  * TRỤ CỘT & MỨC ĐẠT (HT10). Một bảng cho hai người đọc:
  *   - kế toán: "Core bảo đảm điều gì, hôm nay đạt tới đâu, chỗ nào còn phải tự kiểm bằng tay";
  *   - dev: "kim chỉ nam — tiêu chí nào chưa đạt, bằng chứng ở đâu, việc tiếp theo (S026-*) là gì".
- * Nguồn: docs/standard/tru-cot.json (bizcity_pillars@1) qua GET /api/v1/system/pillars — thuộc bản dựng, không theo đơn vị.
+ * Nguồn: docs/standard/docs/standard/tru-cot.json, là.json (bizcity_pillars@1) qua GET /api/v1/system/pillars — thuộc bản dựng, không theo đơn vị.
  * Không có nút "đánh dấu đạt" (R-CONT-7): mức đạt đi theo bằng chứng (test / check), đổi bằng cách sửa code và tệp nguồn.
  * `PillarMatrix` dùng lại ở trang chủ phân hệ (thẻ "Trụ cột", lọc theo phân hệ) — cạnh thẻ "Quy trình".
  */
@@ -24,12 +24,17 @@ import { EnginesBoard } from './EnginesBoard';
 import { DevToolsBoard } from './DevToolsBoard';
 // [2026-11-11 01:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-034 — B6 (S034-10): dòng tổng năm con số ở đầu màn
 import { Ht10Summary } from './Ht10Summary';
+import { BangNho } from '@/components/khung';
 
 export type PillarStatus = 'dat' | 'mot-phan' | 'tai-lieu' | 'chua';
 export interface PillarCriterion {
   id: string; text: string; status: PillarStatus; evidence: string; gap: string; next: string; phase: string; level: 'P0' | 'P1' | 'P2'; modules: string[];
 }
 export interface Pillar { id: string; key: string; role: string; title: string; one: string; criteria: PillarCriterion[] }
+// [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: một chỗ nhận trụ cột nền móng
+const laNenMong = (p: Pillar) => p.role === 'nền móng'; // i18n: miễn — giá trị role trong docs/standard/tru-cot.json, là dữ liệu của tài liệu
+/** Dòng của bảng tiêu chí: tiêu đề trụ cột (dòng nhóm) hoặc một tiêu chí. */
+type PillarRow = { p: Pillar; kind: 'h' } | { p: Pillar; c: PillarCriterion; kind: 'd' };
 export interface PillarsBoard { contract: string; version: string; updated: string; doc: string; statuses: Record<PillarStatus, string>; pillars: Pillar[] }
 
 export const STATUS_UI: Record<PillarStatus, { text: string; cls: string; weight: number }> = {
@@ -61,7 +66,7 @@ export function PillarMatrix({ module, compact }: { module?: string; compact?: b
     return scoped.length ? scoped : board.pillars;
   }, [board, module]);
   if (q.isLoading) return <Loading />;
-  if (q.error) return <SourceError error={q.error} file="docs/standard/tru-cot.json" />;
+  if (q.error) return <SourceError error={q.error} file="docs/standard/docs/standard/tru-cot.json, là.json" />;
   if (!board) return null;
   const shown = pillars.filter((p) => !pick || p.key === pick);
   return (
@@ -72,8 +77,8 @@ export function PillarMatrix({ module, compact }: { module?: string; compact?: b
           const on = pick === p.key;
           return (
             <button key={p.key} type="button" className="card" onClick={() => setPick(on ? '' : p.key)} title={p.one}
-              style={{ textAlign: 'left', padding: '8px 10px', cursor: 'pointer', outline: on ? '2px solid var(--brand-600, #1e5bb8)' : undefined, borderLeft: p.role === 'nền móng' ? '4px solid var(--brand-600, #1e5bb8)' : undefined }}>
-              <div className="muted" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '.04em' }}>{p.role === 'nền móng' ? 'Nền móng' : `Trụ cột ${p.id}`}</div>
+              style={{ textAlign: 'left', padding: '8px 10px', cursor: 'pointer', outline: on ? '2px solid var(--brand-600, #1e5bb8)' : undefined, borderLeft: laNenMong(p) ? '4px solid var(--brand-600, #1e5bb8)' : undefined }}>
+              <div className="muted" style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: '.04em' }}>{laNenMong(p) ? 'Nền móng' : `Trụ cột ${p.id}`}</div>
               <div style={{ fontWeight: 600, fontSize: compact ? 12.5 : 13, minHeight: compact ? 0 : 34 }}>{p.title}</div>
               <div style={{ marginTop: 4 }}><ScoreBar pct={s.pct} title={`${p.title}: ${s.pct}%`} /></div>
               <div className="muted" style={{ fontSize: 11 }}>{s.dat} đạt · {s.motPhan} một phần · {s.taiLieu + s.chua} chưa</div>
@@ -88,38 +93,35 @@ export function PillarMatrix({ module, compact }: { module?: string; compact?: b
         <span className="muted" style={{ fontSize: 12 }}>{board.contract} · {board.version} · cập nhật {board.updated} · mức đạt theo bằng chứng, không tích tay</span>
       </div>
       <div className="table-wrap">
-        <table className="grid">
-          <thead><tr><th style={{ width: 90 }}>Mã</th><th>Tiêu chí</th><th style={{ width: 96 }}>Mức</th>{!compact && <th>Bằng chứng</th>}<th>Khoảng cách</th><th style={{ width: 120 }}>Việc tiếp</th><th style={{ width: 50 }}>Ưu tiên</th></tr></thead>
-          <tbody>
-            {shown.map((p) => {
-              const rows = p.criteria.filter((c) => !onlyOpen || c.status !== 'dat');
-              if (!rows.length) return null;
-              return [
-                <tr key={`${p.key}-h`}><td colSpan={compact ? 6 : 7} style={{ background: 'var(--surface-2, #f2f6fb)', fontWeight: 700 }}>{p.role === 'nền móng' ? 'Nền móng' : `Trụ cột ${p.id}`} · {p.title} <span className="muted" style={{ fontWeight: 400 }}>— {p.one}</span></td></tr>,
-                ...rows.map((c) => (
-                  <tr key={c.id}>
-                    <td className="mono" style={{ fontSize: 12 }}>{c.id}</td>
-                    <td>{c.text}</td>
-                    <td><span className={`badge ${STATUS_UI[c.status].cls}`}>{STATUS_UI[c.status].text}</span></td>
-                    {!compact && <td className="muted" style={{ fontSize: 12 }}>{c.evidence || '—'}</td>}
-                    <td style={{ fontSize: 12 }}>{c.gap || <span className="muted">—</span>}</td>
-                    <td style={{ fontSize: 12 }}>{c.next ? <span className="mono">{c.next}</span> : '—'}<div className="muted">{c.phase}</div></td>
-                    <td><span className={`badge ${c.level === 'P0' ? 'badge-warn' : ''}`}>{c.level}</span></td>
-                  </tr>
-                )),
-              ];
-            })}
-          </tbody>
-        </table>
+        {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho
+          rows={shown.flatMap((p) => {
+            const rows = p.criteria.filter((c) => !onlyOpen || c.status !== 'dat');
+            if (!rows.length) return [];
+            return [{ p, kind: 'h' as const }, ...rows.map((c) => ({ p, c, kind: 'd' as const }))];
+          })}
+          rowKey={(x) => (x.kind === 'd' ? x.c.id : `${x.p.key}-h`)}
+          rowKind={(x) => (x.kind === 'd' ? 'data' : 'group')}
+          groupLabel={(x) => <span style={{ fontWeight: 700 }}>{laNenMong(x.p) ? 'Nền móng' : `Trụ cột ${x.p.id}`} · {x.p.title} <span className="muted" style={{ fontWeight: 400 }}>— {x.p.one}</span></span>}
+          columns={[
+            { key: 'id', header: 'Mã', width: 90, className: 'mono', value: (x) => (x.kind === 'd' ? x.c.id : ''), render: (x) => x.kind === 'd' && <span style={{ fontSize: 12 }}>{x.c.id}</span> },
+            { key: 'text', header: 'Tiêu chí', value: (x) => (x.kind === 'd' ? x.c.text : '') },
+            { key: 'status', header: 'Mức', width: 96, value: (x) => (x.kind === 'd' ? STATUS_UI[x.c.status].text : ''), render: (x) => x.kind === 'd' && <span className={`badge ${STATUS_UI[x.c.status].cls}`}>{STATUS_UI[x.c.status].text}</span> },
+            ...(compact ? [] : [{ key: 'evidence', header: 'Bằng chứng', className: 'muted', value: (x: PillarRow) => (x.kind === 'd' ? x.c.evidence || '—' : ''), render: (x: PillarRow) => x.kind === 'd' && <span style={{ fontSize: 12 }}>{x.c.evidence || '—'}</span> }]),
+            { key: 'gap', header: 'Khoảng cách', value: (x) => (x.kind === 'd' ? x.c.gap ?? '' : ''), render: (x) => x.kind === 'd' && <span style={{ fontSize: 12 }}>{x.c.gap || <span className="muted">—</span>}</span> },
+            { key: 'next', header: 'Việc tiếp', width: 120, value: (x) => (x.kind === 'd' ? x.c.next ?? '' : ''), render: (x) => x.kind === 'd' && <span style={{ fontSize: 12 }}>{x.c.next ? <span className="mono">{x.c.next}</span> : '—'}<div className="muted">{x.c.phase}</div></span> },
+            { key: 'level', header: 'Ưu tiên', width: 50, value: (x) => (x.kind === 'd' ? x.c.level : ''), render: (x) => x.kind === 'd' && <span className={`badge ${x.c.level === 'P0' ? 'badge-warn' : ''}`}>{x.c.level}</span> },
+          ]}
+        />
       </div>
     </div>
   );
 }
 
-// [2026-11-05 11:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-029 — E1 (S029-30): HT10 thêm thẻ Nền móng (sáu năng lực lõi × 17 trụ cột, ADR-0028); thẻ Tiêu chí giữ nguyên bảng tru-cot.json
+// [2026-11-05 11:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-029 — E1 (S029-30): HT10 thêm thẻ Nền móng (sáu năng lực lõi × 17 trụ cột, ADR-0028); thẻ Tiêu chí giữ nguyên bảng docs/standard/tru-cot.json, là.json
 // [2026-11-10 10:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-034 — B2 (S034-4): năm thẻ theo thứ tự D034-10 (luật → nền → cổng → bộ máy → công cụ dev); ba thẻ mới hiện "sắp có" tới B3 / B4 / B5
 const TABS = [
-  { key: 'tieu-chi', label: 'Tiêu chí theo trụ cột', hint: 'Core bảo đảm điều gì — trụ cột × tiêu chí × mức đạt (tru-cot.json)' },
+  { key: 'tieu-chi', label: 'Tiêu chí theo trụ cột', hint: 'Core bảo đảm điều gì — trụ cột × tiêu chí × mức đạt (docs/standard/tru-cot.json, là.json)' },
   { key: 'nen-mong', label: 'Nền móng', hint: 'Sáu năng lực lõi × bốn nhóm nền móng × 17 trụ cột × ECP — mức đạt theo tín hiệu kiểm chạy được' },
   { key: 'cong-kiem', label: 'Cổng & bộ kiểm', hint: 'Cổng A · B · Commit Guard · C · khoá kỳ · trigger CSDL · chẩn đoán · bộ kiểm CI — mỗi mã kiểm có cách sửa, test, trụ cột chưa' },
   { key: 'bo-may', label: 'Bộ máy', hint: 'Các engine của Core (Ghi sổ, Inventory, Document SDK, Workflow, Phân quyền, …) — hợp đồng, mã, mốc còn lại' },
@@ -153,7 +155,7 @@ export function PillarsPage() {
   }, [printAll, fetching]);
   return (
     <div>
-      <PageHeader title="Trụ cột & mức đạt" code="HT10" helpKey="tru-cot-muc-dat"
+      <PageHeader title="Trụ cột & mức đạt" code="HT10" helpKey="docs/standard/tru-cot.json, là-muc-dat"
         actions={<button type="button" className="btn" onClick={() => setPrintAll(true)} disabled={printAll} title={printAll ? 'Đang dựng năm thẻ để in' : 'In cả năm thẻ nối nhau — phụ lục báo cáo kiểm chuẩn'}>In cả năm thẻ</button>}
         subtitle="Core bảo đảm điều gì và hôm nay đạt tới đâu — một bảng cho kế toán hiểu luật chạy, cho dev biết việc kế tiếp. Mức đạt đi theo bằng chứng (test / check), không ai tích tay." />
       {printAll ? (

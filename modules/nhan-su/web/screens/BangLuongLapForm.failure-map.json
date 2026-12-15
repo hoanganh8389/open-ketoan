@@ -1,0 +1,53 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU04",
+    "label": "NSU04 — Bảng lương tính thử: lập bảng (kỳ, chi nhánh, công chuẩn, chính sách đơn vị)",
+    "file": "modules/nhan-su/web/screens/BangLuongLapForm.tsx",
+    "route": "/app/nhan-su/bang-luong",
+    "entities": ["nhan-su/bang-luong", "nhan-su/nhan-vien", "nhan-su/hop-dong"]
+  },
+  "actions": ["lap"],
+  "questions": [
+    { "id": "Q-CHUNG-01", "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Lập bảng: nhan-su:bang-luong-lap (chủ đơn vị, kế toán trưởng, kế toán). Không quyền → ẩn nút + Lập bảng lương; máy chủ vẫn 403 FORBIDDEN. Chi nhánh ngoài phạm vi người dùng → FORBIDDEN." },
+    { "id": "Q-CHUNG-02", "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "B2 là tính thử: bảng chưa ghi sổ, chưa duyệt. Không xoá — huỷ bảng nháp rồi lập lại. Duyệt, khoá, ghi sổ qua chứng từ payroll là B3–B4." },
+    { "id": "Q-CHUNG-03", "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Hai người cùng lập một kỳ × chi nhánh: người sau nhận CONFLICT NS_BL_EXISTS và nút Mở bảng đã có; chỉ mục duy nhất payroll_runs_open_uq là chốt cuối." },
+    { "id": "Q-CHUNG-04", "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Không áp kỳ khoá sổ: bảng chưa ghi sổ. Tham số pháp lý đọc ở thư viện tại ngày cuối kỳ lương; thư viện thiếu giá trị → chặn NS_LIB_PARAM_MISSING (không lấy mặc định)." },
+    { "id": "Q-CHUNG-05", "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Không: Idempotency-Key, nút khoá khi đang gửi, mỗi kỳ × chi nhánh một bảng chưa huỷ (NS_BL_EXISTS)." },
+    { "id": "Q-CHUNG-06", "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Bắt buộc: kỳ, chi nhánh, công chuẩn 1–31. Màn báo trước khi bấm. Máy chủ chặn thêm: chính sách ngoài khoảng (NS_BL_POLICY, tô đúng ô policy.*), chi nhánh không có nhân viên có hợp đồng đã duyệt trong kỳ (NS_BL_NO_EMPLOYEE)." },
+    { "id": "Q-CHUNG-07", "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → form giữ nguyên dữ liệu, tô ô lỗi. Lập xong là bảng nháp (tính thử), mở ngay để nhập công." },
+    { "id": "Q-CHUNG-08", "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Chi nhánh: chi nhánh đang dùng trong phạm vi người dùng. Nhân viên vào bảng: hồ sơ đang dùng, có hợp đồng đã duyệt giao với kỳ. Không thêm tại chỗ — lập hồ sơ ở NSU02, hợp đồng ở NSU03." },
+    { "id": "Q-NSU04-01", "ask": "Chính sách chưa có ở thư viện (đoàn phí, ngưỡng ngày không đóng BH, mức miễn tiền ăn ca, trần thu hồi) lấy ở đâu?",
+      "answer": "Người lập nhập khi lập bảng, màn gợi ý theo bản mô tả nghiệp vụ (đoàn phí 1%, trần 10% lương cơ sở, 14 ngày, trần thu hồi 30%; ăn ca để trống = không miễn) và ghi rõ là chính sách đơn vị, kế toán trưởng xác nhận. Lưu vào payroll_runs.policy (00 §8.3)." }
+  ],
+  "rows": [
+    { "id": "NSU04L-01", "action": "lap", "code": "VALIDATION_ERROR", "level": "block",
+      "when": "Chi nhánh không có nhân viên đang dùng có hợp đồng đã duyệt trong kỳ (NS_BL_NO_EMPLOYEE)",
+      "target": { "kind": "field", "path": "branchCode" }, "catchAt": ["module"],
+      "hint": "Duyệt hợp đồng lao động ở NSU03 hoặc chọn kỳ / chi nhánh khác",
+      "test": "apps/api/test/nhan-su-b2.test.ts#NS_BL_NO_EMPLOYEE", "basis": "Q-CHUNG-06, Q-CHUNG-08" },
+    { "id": "NSU04L-02", "action": "lap", "code": "VALIDATION_ERROR", "level": "block",
+      "when": "Công chuẩn ngoài 1–31 (NS_LUONG_STANDARD_DAYS) hoặc chính sách ngoài khoảng (NS_BL_POLICY)",
+      "target": { "kind": "field", "path": "standardDays" }, "catchAt": ["ui", "module"],
+      "hint": "Sửa công chuẩn / ô chính sách được tô",
+      "test": "apps/api/test/nhan-su-b2.test.ts#NS_BL_POLICY", "basis": "Q-CHUNG-06, Q-NSU04-01" },
+    { "id": "NSU04L-03", "action": "lap", "code": "CONFLICT", "level": "block",
+      "when": "Kỳ × chi nhánh đã có bảng lương chưa huỷ (NS_BL_EXISTS)",
+      "target": { "kind": "field", "path": "period" }, "catchAt": ["module"],
+      "hint": "Bấm Mở bảng đã có để tính lại, hoặc huỷ bảng đó rồi lập lại",
+      "test": "apps/api/test/nhan-su-b2.test.ts#NS_BL_EXISTS", "basis": "Q-CHUNG-03, Q-CHUNG-05" },
+    { "id": "NSU04L-04", "action": "lap", "code": "FORBIDDEN", "level": "block",
+      "when": "Người không có quyền nhan-su:bang-luong-lap, hoặc chi nhánh ngoài phạm vi",
+      "target": { "kind": "form" }, "catchAt": ["ui", "module"],
+      "hint": "Nhờ người có quyền lập bảng lương của chi nhánh",
+      "test": "apps/api/test/nhan-su-b2.test.ts#FORBIDDEN", "basis": "Q-CHUNG-01" }
+  ]
+}

@@ -9,7 +9,8 @@
  * Hai đường đều đọc khung nhìn, không đọc bảng sổ: Kernel đổi cấu trúc bảng thì chỉ sửa khung nhìn.
  */
 import { sql, type RawBuilder } from 'kysely';
-import { fromCents, ledgerQuerySchema, toCents, type LedgerQuery, type LedgerQueryGroup, type LedgerQueryRow } from '@ketoan/contracts';
+import { fromCents, toCents } from '@ketoan/contracts';
+import { ledgerQuerySchema, type LedgerQuery, type LedgerQueryGroup, type LedgerQueryRow } from '@ketoan/ledger-port'; // [2026-12-06 01:18 AM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B bước 3a: kiểu sổ của app (lõi 0.8 bỏ khỏi @bizcity/contracts)
 import type { Db } from '@bizcity/platform/db/client';
 import { Errors } from '@bizcity/platform/core/errors';
 

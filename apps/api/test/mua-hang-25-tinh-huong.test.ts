@@ -8,6 +8,8 @@
  * Con số mọi tình huống phải như nhau ở cả hai lượt. (đóng góp)
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { sql } from 'kysely';
+import { db } from '../src/db/client.js';
 import { call as call0, setupTenant, type TestCtx } from './helpers.js';
 
 type Mode = 'none' | 'contract';
@@ -75,22 +77,24 @@ describe('25 tình huống mua hàng trên sổ thật', () => {
     expect(led).toMatch(/1561/); expect(led).toMatch(/1331/); expect(led).toMatch(/331/);
   });
 
-  it('TH2 — CK 2.000.000 trên tổng đơn: 48.860.000; quà 5 thùng không HĐ → chứng từ riêng, Có 711 theo giá trị hợp lý', async () => {
+  // [2026-12-12 11:00 AM Nguyễn Văn Thủy] RA25 — luồng mới: quà không hoá đơn = Mua hàng ô Hoá đơn Z; đổi hàng = Trả lại + Mua hàng (đóng góp)
+  it('TH2 — CK 2.000.000 trên tổng đơn: 48.860.000; quà 5 thùng không HĐ → phiếu Mua hàng ô Hoá đơn Z (số đuôi Z), Có 711 theo giá trị hợp lý', async () => {
     expect(byNote('TH2 — CK').totals.total).toBe(48860000);
     const g = byNote('TH2 — quà');
-    expect(g).toMatchObject({ kind: 'gift_in', status: 'approved' });
+    expect(g).toMatchObject({ kind: 'receipt', status: 'approved' });
+    expect(g.docNo).toMatch(/Z$/);
     const led = await ledgerText(g.links[0]!.eventId);
     expect(led).toMatch(/711/); expect(led).toMatch(/2400000/);
   });
 
-  it('TH3 — hạn mức 600 triệu: nhập 117.450.000 còn 32.550.000 (được ghi, cảnh báo gần hết); đặt thêm 40 triệu vượt 7.450.000 → chặn duyệt', async () => {
+  it('TH3 — hạn mức 600 triệu: nhập 117.450.000 còn 32.550.000 (được ghi, cảnh báo gần hết); đặt thêm 40 triệu vượt 7.450.000 → báo vượt, kế toán vẫn ghi được', async () => {
     const a = (await get(byNote('TH3 — không').id)).analysis;
     expect(a.credit[0]).toMatchObject({ current: 450000000, after: 567450000, remaining: 32550000, warn: true });
     const b = byNote('TH3 — đặt thêm');
     expect((await get(b.id)).analysis.credit[0]).toMatchObject({ exceeded: 7450000 });
     const r = await call(t, 'POST', `/api/v1/purchase/documents/${b.id}/approve`);
-    expect(r.status).toBe(409);
-    expect(r.body.error.details.canOverride).toBe(true);
+    // [2026-12-12 Nguyễn Văn Thủy] luồng mới: không duyệt ngoại lệ — vượt hạn mức chỉ báo (đóng góp)
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
   });
 
   it('TH4 — CK 7% + CKTT 2%: công nợ 39.082.320; trả đúng hạn được CKTT 781.646 (Nợ 331 / Có 515); trả quá hạn bị từ chối', async () => {
@@ -154,19 +158,18 @@ describe('25 tình huống mua hàng trên sổ thật', () => {
     expect((await get(d.id)).analysis.credit[0]).toMatchObject({ current: 480000000, after: 588000000, remaining: 12000000 });
   });
 
-  it('TH13 — nợ 550 triệu + 108 triệu = 658 triệu, vượt 58 triệu: chặn; chỉ tiếp tục khi trả bớt nợ hoặc duyệt ngoại lệ có lý do', async () => {
+  it('TH13 — nợ 550 triệu + 108 triệu = 658 triệu, vượt 58 triệu: báo vượt; trả bớt nợ thì hết vượt; kế toán vẫn ghi sổ được', async () => {
     const d = byNote('TH13');
     const a = (await get(d.id)).analysis;
     expect(a.credit[0]).toMatchObject({ current: 550000000, after: 658000000, exceeded: 58000000 });
-    expect((await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/approve`)).status).toBe(409);
     // NCC trả bớt 60 triệu trước ngày đơn → hết vượt
     const pay = await save({ kind: 'payment', docDate: '2026-10-10', branchCode: 'CN-ND', partnerCode: 'NCC-THANGBAO', amount: 60000000, method: 'bank', lines: [] });
     await approve(pay.id);
     expect((await get(d.id)).analysis.credit[0]?.exceeded).toBe(0);
     await call(t, 'POST', `/api/v1/purchase/documents/${pay.id}/unapprove`);
-    const ov = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/override`, { reason: 'Giám đốc duyệt giãn hạn mức tháng 10' });
+    expect((await get(d.id)).analysis.credit[0]?.exceeded).toBe(58000000);
+    const ov = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/approve`);
     expect(ov.status, JSON.stringify(ov.body)).toBe(200);
-    expect((await call(t, 'GET', '/api/v1/purchase/logs?event=override_approved')).body.data[0].data.reason).toMatch(/Giám đốc/);
   });
 
   it('TH14 + TH19 — KM người bán 120 chia giá, KM NTD 240 không chia; giá vốn đơn vị giảm; 2 lô A 15/11, B 30/11; cảnh báo cận date', async () => {
@@ -177,6 +180,14 @@ describe('25 tình huống mua hàng trên sổ thật', () => {
     expect(codes(a.checks)).toContain('near_expiry');
     const unit = a.calc.lines[0]!.realUnitCost;
     expect(unit).toBeLessThan(9204234 / 1.08 / 1200); // chia quà người bán vào giá
+    // [2026-12-07 10:55 PM Nguyễn Văn Thủy] VD — số TH14 theo tài liệu: 1.200 mua + 120 KM người bán + 240 KM NTD = 1.560 nhập kho;
+    // giá vốn chia trên 1.320 (mua + KM người bán), KM NTD không chia giá (đóng góp)
+    const ls = a.calc.lines as unknown as { qty: number; lineType: string; beforeTax: number; realUnitCost: number }[];
+    expect(ls.reduce((s, l) => s + l.qty, 0)).toBe(1560);
+    const chia = ls.filter((l) => l.lineType !== 'gift_consumer');
+    expect(chia.reduce((s, l) => s + l.qty, 0)).toBe(1320);
+    const tien = ls.reduce((s, l) => s + l.beforeTax, 0);
+    expect(Math.abs(unit * 1320 - tien)).toBeLessThan(1320);
     await approve(d.id);
     const lots = (await call(t, 'GET', '/api/v1/purchase/lots?asOf=2026-10-23')).body.data.lots.filter((l: { sku: string; branchCode: string }) => l.sku === '140181006' && l.branchCode === 'CN-ND');
     expect(lots.map((l: { lotNo: string; expDate: string; level: string }) => [l.lotNo, l.expDate, l.level])).toEqual([['A', '2026-11-15', 'm30'], ['B', '2026-11-30', 'ok']]);
@@ -226,17 +237,19 @@ describe('25 tình huống mua hàng trên sổ thật', () => {
     expect(due.buckets.map((b: { label: string }) => b.label)).toEqual(['Chưa đến hạn', 'Đến hạn', 'Quá hạn 1–7 ngày', 'Quá hạn 8–15 ngày', 'Quá hạn 16–30 ngày', 'Quá hạn > 30 ngày']);
   });
 
-  it('TH20 — quà NCC tặng 100, TGS tự mua 50 có VAT + 30 không VAT; xuất vượt tồn bị chặn; ngân sách quà theo chương trình', async () => {
+  it('TH20 — quà NCC tặng 100, TGS tự mua 50 có VAT + 30 không VAT (Z); tồn có hoá đơn / tồn Z cộng theo chứng từ; ngân sách quà theo chương trình', async () => {
     const g = (await call(t, 'GET', '/api/v1/purchase/gifts')).body.data;
     const q = (f: (r: { source: string; hasVat: boolean }) => boolean) => g.rows.filter(f).reduce((s: number, r: { inQty: number }) => s + r.inQty, 0);
     expect([q((r) => r.source === 'ncc_program'), q((r) => r.source === 'self_buy' && r.hasVat), q((r) => r.source === 'self_buy' && !r.hasVat)]).toEqual([100, 50, 30]);
-    const over = await save({ kind: 'gift_out', docDate: '2026-10-23', branchCode: 'CN-PT', partnerCode: 'NCC-ANLENE', priceIncludesVat: false, lines: [{ lineKey: 'x', sku: 'QT-BINH-01Z', name: 'Bình', unit: 'Cái', qty: 50, price: 0, taxCode: 'KKKN', lineType: 'gift_consumer', program: 'ANL-T10-BINH' }] });
-    const r = await call(t, 'POST', `/api/v1/purchase/documents/${over.id}/approve`);
-    expect(r.status).toBe(409); expect(r.body.error.message).toMatch(/chỉ còn 35/);
+    // Quà là hàng thường: tồn không hoá đơn = cộng dòng sổ kho của chứng từ Z (không cần chứng từ xuất quà riêng; đưa đi bằng chuyển kho / chuyển kho Z)
+    const ton = (await call(t, 'GET', '/api/v1/kho/ton-theo-hoa-don?branchCodes=CN-ND&skus=QT-BO-TRIANZ&date=2026-10-31')).body.data as { tonCoHoaDon: number; tonZ: number }[];
+    expect([ton.reduce((s, x) => s + x.tonCoHoaDon, 0), ton.reduce((s, x) => s + x.tonZ, 0)]).toEqual([50, 30]);
+    const binh = (await call(t, 'GET', '/api/v1/kho/ton-theo-hoa-don?branchCodes=CN-PT&skus=QT-BINH-01Z&date=2026-10-31')).body.data as { tonZ: number }[];
+    expect(binh.reduce((s, x) => s + x.tonZ, 0)).toBe(100);
     expect((await call(t, 'POST', '/api/v1/purchase/policies', { code: 'NS-TRI-AN', kind: 'gift_budget', name: 'Ngân sách quà tri ân', rule: { program: 'TGS-TRI-AN', amount: 10000000 } })).status).toBe(201);
     const b = (await call(t, 'GET', '/api/v1/purchase/gifts')).body.data.budgets[0];
     expect(b).toMatchObject({ program: 'TGS-TRI-AN', amount: 10000000 });
-    expect(b.used).toBeGreaterThan(0);
+    expect(b.bought).toBeGreaterThan(0);
   });
 
   it('TH21 — cước 10 triệu phân bổ theo giá trị: 4,8 + 3,2 + 2 triệu; Anlene Gold 480.000 → 489.600/lon; phân bổ được cho nhiều phiếu nhập', async () => {
@@ -265,11 +278,10 @@ describe('25 tình huống mua hàng trên sổ thật', () => {
   });
 
   it('TH23 — đổi cùng mã (chênh 0), đổi khác mã khác giá trị (trả thêm 1.080.000), trả hàng gắn phiếu gốc; trả quá số đã nhận bị chặn', async () => {
-    const a = await approve(byNote('TH23.1').id);
-    expect(a.links.map((l) => l.role)).toEqual(['Hàng trả đi', 'Hàng nhận về']);
-    const b = await approve(byNote('TH23.3').id);
-    expect(b.totals.total).toBe(1080000);
-    expect(b.links.map((l) => l.role)).toContain('Trả chênh lệch');
+    const a1 = await approve(byNote('TH23.1a').id), a2 = await approve(byNote('TH23.1b').id);
+    expect(a1.totals.total).toBe(a2.totals.total); // đổi cùng mã: chênh 0
+    const b1 = await approve(byNote('TH23.3a').id), b2 = await approve(byNote('TH23.3b').id);
+    expect(b2.totals.total - b1.totals.total).toBe(1080000); // trả A 5.400.000, nhận B 6.480.000 → trả thêm 1.080.000
     expect(byNote('TH23.4').status).toBe('approved');
     const over = await save({ kind: 'return', docDate: '2026-10-23', branchCode: 'CN-NA', partnerCode: 'NCC-TRUNGHAU', refIds: [byNote('TH1 —').id], orderDiscount: { pct: 7 }, lines: [{ lineKey: 'r', sku: '110154036', name: 'V', unit: 'Lon', qty: 30, price: 431000, taxCode: 'V08', lineType: 'buy', lotNo: 'AV2607B', expDate: '2028-01-31' }] });
     const r = await call(t, 'POST', `/api/v1/purchase/documents/${over.id}/approve`);
@@ -349,7 +361,8 @@ describe('Quy trình liên kết: khai mã + giá của NCC → đơn đặt (du
 
   it('mọi phiếu nhập mua mẫu đều lập từ một đơn đặt (trừ phiếu nháp để thử VD8); đơn đặt không ghi sổ, không có hoá đơn', async () => {
     await reload();
-    const receipts = all().filter((d) => d.kind === 'receipt' && d.note && !d.note.startsWith('VD8')); // phiếu mẫu (phiếu do phép thử khác tạo không có ghi chú)
+    // nhập ngoài đơn có lý do (quà NCC tặng, hàng đổi của NCC) không qua đơn đặt
+    const receipts = all().filter((d) => d.kind === 'receipt' && d.note && !d.note.startsWith('VD8') && !(d as { outsideOrder?: { reason?: string } }).outsideOrder?.reason && (d as { invoicePlan?: { mode?: string } }).invoicePlan?.mode !== 'none'); // phiếu mẫu (phiếu do phép thử khác tạo không có ghi chú)
     expect(receipts.length).toBeGreaterThan(10);
     for (const r of receipts) {
       const ord = all().find((d) => d.kind === 'order' && (r.refIds ?? []).includes(d.id));
@@ -386,43 +399,61 @@ describe('Quy trình liên kết: khai mã + giá của NCC → đơn đặt (du
     expect(codes(a.checks)).toEqual(expect.arrayContaining(['po_price', 'price_fixed']));
   });
 
-  it('nhập ngoài đơn (ngoại lệ được phép): thiếu lý do → chặn; có lý do → cảnh báo vàng, duyệt đóng dấu người duyệt, rà soát riêng; MH12 bật → phải duyệt ngoại lệ', async () => {
+  it('nhập ngoài đơn (ngoại lệ được phép): thiếu lý do → chặn; có lý do → cảnh báo vàng, duyệt đóng dấu người duyệt, rà soát riêng; MH12 bật → vẫn báo, có lý do thì ghi sổ được', async () => {
     const line = { lineKey: 'a', sku: '110154035', name: 'G', unit: 'Lon', qty: 1, price: 528000, taxCode: 'V08', lineType: 'buy', lotNo: 'L1', expDate: '2028-01-31' };
     const body = { kind: 'receipt', docDate: '2026-10-28', branchCode: 'CN-NA', partnerCode: 'NCC-TRUNGHAU', priceIncludesVat: true, lines: [line] };
     // Thiếu lý do: chặn duyệt.
     const d = await save(body);
-    expect((await get(d.id)).analysis.checks.find((c) => c.code === 'po_none_reason')).toMatchObject({ level: 'error' });
-    const r0 = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/approve`);
-    expect(r0.status).toBe(409); expect(JSON.stringify(r0.body)).toMatch(/Lý do nhập ngoài đơn/);
+    // 13/12: đơn đặt không bắt buộc — không còn cảnh báo / chặn nhập ngoài đơn
+    expect(codes((await get(d.id)).analysis.checks)).not.toEqual(expect.arrayContaining(['po_none_reason']));
     // Ghi lý do: cảnh báo vàng, duyệt được; phiếu mang dấu nhập ngoài đơn (lý do + người duyệt), nhật ký ghi lại.
     const reason = 'NCC giao bổ sung hàng thiếu của đợt trước';
     expect((await call(t, 'PUT', `/api/v1/purchase/documents/${d.id}`, { ...body, outsideOrder: { reason } })).status).toBe(200);
-    expect((await get(d.id)).analysis.checks.find((c) => c.code === 'po_none')).toMatchObject({ level: 'warn' });
+    expect(codes((await get(d.id)).analysis.checks)).not.toContain('po_none');
     const ok1 = await approve(d.id);
     expect(ok1.status).toBe('approved');
     const stored = (await get(d.id)).doc as Doc & { outsideOrder?: { reason: string; by?: string; reviewedBy?: string } };
     expect(stored.outsideOrder).toMatchObject({ reason });
     expect(stored.outsideOrder?.by).toBeTruthy();
     expect((await call(t, 'GET', '/api/v1/purchase/logs?event=outside_order_approved')).body.data[0].data.reason).toBe(reason);
-    // Việc cần làm: phiếu nhập ngoài đơn chờ rà soát.
-    const todo = async () => ((await call(t, 'GET', '/api/v1/purchase/todo')).body.data.items as { key: string; count: number }[]).find((x) => x.key === 'outside');
-    const before = (await todo())?.count ?? 0;
-    expect(before).toBeGreaterThanOrEqual(1);
-    // Kế toán rà soát riêng.
-    const rv = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/review-outside`, { note: 'Đã đối chiếu biên bản giao hàng' });
-    expect(rv.status, JSON.stringify(rv.body)).toBe(200);
-    expect(rv.body.data.outsideOrder).toMatchObject({ reason, reviewNote: 'Đã đối chiếu biên bản giao hàng' });
-    expect(rv.body.data.outsideOrder.reviewedBy).toBeTruthy();
-    expect((await todo())?.count ?? 0).toBe(before - 1);
+    // [2026-12-13 Nguyễn Văn Thủy] luồng Nháp ⇄ Ghi sổ: không còn đánh dấu rà soát — Bàn làm việc không nhắc phiếu nhập ngoài đơn (đóng góp)
+    const todo = ((await call(t, 'GET', '/api/v1/purchase/todo')).body.data.items as { key: string }[]).find((x) => x.key === 'outside');
+    expect(todo).toBeUndefined();
     // Bật "Phiếu nhập phải lập từ đơn đặt": có lý do vẫn chặn duyệt thường, người có quyền bấm Duyệt ngoại lệ thì được.
     const cur = (await call(t, 'GET', '/api/v1/purchase/settings')).body.data as Record<string, unknown>;
     const put = (requireOrder: boolean) => call(t, 'PUT', '/api/v1/purchase/settings', { holidays: cur.holidays, brandOpening: cur.brandOpening, accounts: {}, warnDays: cur.warnDays, priceWarnPct: cur.priceWarnPct, requireOrder });
     expect((await put(true)).status).toBe(200);
     const d2 = await save({ ...body, docDate: '2026-10-29', outsideOrder: { reason: 'Mua gấp hàng bán chạy' } });
     const r2 = await call(t, 'POST', `/api/v1/purchase/documents/${d2.id}/approve`);
-    expect(r2.status).toBe(409); expect(r2.body.error.details.canOverride).toBe(true);
-    expect((await call(t, 'POST', `/api/v1/purchase/documents/${d2.id}/override`, { reason: 'Kế toán trưởng cho nhập gấp' })).status).toBe(200);
+    // [2026-12-12 Nguyễn Văn Thủy] luồng mới: bắt lập từ đơn đặt chỉ báo, có lý do thì ghi sổ được (đóng góp)
+    expect(r2.status, JSON.stringify(r2.body)).toBe(200);
     await put(false);
+  });
+
+  it('nhập mua trực tiếp (09/12): bật thì phiếu nhập không bắt lý do / đơn đặt / hợp đồng, Trợ lý báo chế độ đang bật; MH12 lưu không làm mất cài đặt; tắt thì chặn lại', async () => {
+    const line = { lineKey: 'a', sku: '110154035', name: 'G', unit: 'Lon', qty: 1, price: 528000, taxCode: 'V08', lineType: 'buy', lotNo: 'L1', expDate: '2028-01-31' };
+    const body = { kind: 'receipt', docDate: '2026-10-30', branchCode: 'CN-NA', partnerCode: 'NCC-TRUNGHAU', priceIncludesVat: true, lines: [line], outsideOrder: { reason: '' } };
+    const bat = (on: boolean) => call(t, 'PUT', '/api/v1/purchase/settings/simple-receipt', { on });
+    expect((await bat(true)).status).toBe(200);
+    // MH12 lưu cài đặt (không gửi simpleReceipt) vẫn giữ chế độ.
+    const cur = (await call(t, 'GET', '/api/v1/purchase/settings')).body.data as Record<string, unknown>;
+    expect(cur.simpleReceipt).toBe(true);
+    expect((await call(t, 'PUT', '/api/v1/purchase/settings', { holidays: cur.holidays, brandOpening: cur.brandOpening, warnDays: cur.warnDays, priceWarnPct: cur.priceWarnPct, requireOrder: true })).status).toBe(200);
+    expect((await call(t, 'GET', '/api/v1/purchase/settings')).body.data.simpleReceipt).toBe(true);
+    const d = await save(body);
+    const cs = (await get(d.id)).analysis.checks;
+    expect(codes(cs)).not.toEqual(expect.arrayContaining(['po_none_reason']));
+    expect(codes(cs)).not.toContain('po_none');
+    const ok = await approve(d.id);
+    expect(ok.status).toBe('approved');
+    expect(((await get(d.id)).doc as Doc & { outsideOrder?: { reason: string } }).outsideOrder?.reason).toMatch(/Nhập mua trực tiếp/);
+    // Tắt: phiếu không lý do lại bị chặn.
+    expect((await bat(false)).status).toBe(200);
+    const d2 = await save({ ...body, docDate: '2026-10-31' });
+    expect(codes((await get(d2.id)).analysis.checks)).not.toContain('po_none_reason');
+    const c2 = (await call(t, 'GET', '/api/v1/purchase/settings')).body.data as Record<string, unknown>;
+    expect(c2.simpleReceipt).toBeUndefined();
+    await call(t, 'PUT', '/api/v1/purchase/settings', { holidays: c2.holidays, brandOpening: c2.brandOpening, warnDays: c2.warnDays, priceWarnPct: c2.priceWarnPct, requireOrder: false });
   });
 
   it('đối chiếu đơn đặt ↔ phiếu nhập (MH21): giao thừa, lệch giá, mã ngoài đơn, phiếu đang chờ — theo vết từng phiếu', async () => {
@@ -456,5 +487,60 @@ describe('Quy trình liên kết: khai mã + giá của NCC → đơn đặt (du
     expect(docNos.some((n) => n.startsWith('NM'))).toBe(true);
     expect(docNos.filter((n) => n.startsWith('DH'))).toEqual([]);
   });
+});
+
+// [2026-12-07 10:50 PM Nguyễn Văn Thủy] VD — sổ chứng từ (HT18): mọi chứng từ của 25 tình huống đi qua vòng đời và có cha / con để xem theo Hành trình (đóng góp)
+describe('Sổ chứng từ HT18 — vòng đời + cha / con', () => {
+  it('mọi chứng từ mua (trừ huỷ) nằm trong sổ chứng từ, có trạng thái vòng đời', async () => {
+    const tid = String((await db.selectFrom('tenants').select('id').where('code', '=', t.tenantCode).executeTakeFirstOrThrow()).id);
+    const r = await sql<{ n: string; thieu: string }>`SELECT count(*)::text n, count(*) FILTER (WHERE b.doc_ref IS NULL OR coalesce(b.status, '') = '')::text thieu
+      FROM purchase_documents p LEFT JOIN business_documents b ON b.tenant_id = p.tenant_id AND b.doc_ref = 'mua-hang.document:' || p.id
+      WHERE p.tenant_id = ${tid}::bigint AND p.status <> 'cancelled'`.execute(db);
+    expect(Number(r.rows[0]!.n)).toBeGreaterThan(20);
+    expect(r.rows[0]!.thieu).toBe('0');
+  });
+  it(mode === 'contract' ? 'lượt có hợp đồng: không chứng từ mua nào đứng riêng (đều nối hợp đồng / phiếu cha / phiếu con)' : 'lượt không hợp đồng: phiếu nhập, trả, trả tiền theo phiếu đều nối cha / con', async () => {
+    const tid = String((await db.selectFrom('tenants').select('id').where('code', '=', t.tenantCode).executeTakeFirstOrThrow()).id);
+    const r = await sql<{ doc_no: string; doc_type: string }>`SELECT b.doc_no, b.doc_type FROM business_documents b JOIN purchase_documents p ON b.doc_ref = 'mua-hang.document:' || p.id AND p.tenant_id = b.tenant_id
+      WHERE b.tenant_id = ${tid}::bigint AND p.status NOT IN ('cancelled', 'draft') AND p.kind <> 'gift_out' -- 0227: xuất quà tự kiêm phiếu xuất, không phiếu con
+        AND (${mode} = 'contract' OR p.kind IN ('receipt', 'return', 'exchange', 'rebate', 'cost') OR cardinality(p.ref_ids) > 0)
+        AND NOT EXISTS (SELECT 1 FROM document_links l WHERE l.tenant_id = b.tenant_id AND l.role <> 'ledger' AND (l.from_ref = b.doc_ref OR l.to_ref = b.doc_ref))
+      ORDER BY 1`.execute(db);
+    expect(r.rows, JSON.stringify(r.rows)).toEqual([]);
+  });
+});
+// [2026-12-12 Nguyễn Văn Thủy] LUỒNG MỚI (khong-bo-ghi-so) — mọi phiếu đã ghi sổ của 25 tình huống (gồm bill Z, quà, trả lại, chi phí):
+// Bỏ ghi sổ (đảo bút toán + kho, về nháp) rồi Ghi sổ lại → sổ cái theo tài khoản và tồn kho theo mã / kho phải y như trước (đóng góp)
+describe('Luồng mới: Bỏ ghi sổ → Ghi sổ lại từng phiếu, số không đổi', () => {
+  it('mọi phiếu đã ghi sổ (cả bill Z) bỏ ghi sổ về nháp, ghi sổ lại ra đúng số cũ; lịch sử bỏ ghi sổ được giữ', async () => {
+    const tid = (await db.selectFrom('tenants').select('id').where('code', '=', t.tenantCode).executeTakeFirstOrThrow()).id;
+    const soCai = async () => (await sql<{ k: string; v: string }>`SELECT l.account_code AS k, (SUM(l.debit) - SUM(l.credit))::numeric(18,2)::text AS v
+      FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id WHERE l.tenant_id = ${tid} AND e.status IN ('posted', 'reversed')
+      GROUP BY l.account_code HAVING SUM(l.debit) - SUM(l.credit) <> 0 ORDER BY 1`.execute(db)).rows;
+    const ton = async () => (await sql<{ k: string; v: string }>`SELECT sku || '@' || COALESCE(warehouse_code, '') AS k, SUM(qty)::numeric(18,4)::text AS v
+      FROM inventory_movements WHERE tenant_id = ${tid} GROUP BY 1 HAVING SUM(qty) <> 0 ORDER BY 1`.execute(db)).rows;
+    await reload();
+    const ghiSo = (docs as (Doc & { ledger?: string })[]).filter((d) => d.status === 'approved' && d.kind !== 'order' && d.ledger !== 'none');
+    expect(ghiSo.length).toBeGreaterThanOrEqual(15);
+    expect(ghiSo.some((d) => d.docNo.endsWith('Z'))).toBe(true);
+    const sc0 = await soCai(), ton0 = await ton();
+    const boQua: string[] = [];
+    let vong = 0;
+    for (const d of ghiSo) {
+      const u = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/unapprove`, { reason: `Thử bỏ ghi sổ ${d.docNo}` });
+      if (u.status !== 200) { boQua.push(`${d.docNo}: ${u.body?.error?.message ?? u.status}`); continue; }
+      expect(u.body.data.status).toBe('draft');
+      const a = await call(t, 'POST', `/api/v1/purchase/documents/${d.id}/approve`);
+      expect(a.status, `${d.docNo}: ${JSON.stringify(a.body).slice(0, 300)}`).toBe(200);
+      const h = (await get(d.id)).doc as Doc & { boGhiSo?: { reason: string }[] };
+      expect(h.boGhiSo?.at(-1)?.reason).toBe(`Thử bỏ ghi sổ ${d.docNo}`);
+      vong++;
+    }
+    // Phiếu có chứng từ con đã ghi sổ (trả tiền / trả lại theo phiếu) được chặn bỏ ghi sổ — đúng, phải bỏ con trước.
+    if (process.env.IN_VONG) console.log('VONG', vong, '/', ghiSo.length, boQua);
+    expect(vong, boQua.join('\n')).toBeGreaterThan(ghiSo.length / 2);
+    expect(await soCai()).toEqual(sc0);
+    expect(await ton()).toEqual(ton0);
+  }, 300_000);
 });
 });

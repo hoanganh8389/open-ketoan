@@ -11,7 +11,7 @@
  */
 // [2026-11-25 Võ Hoàng] NGHIEM-THU — NT-BH-041: hộp thoại Lập chuyển kho cho đơn thiếu hàng (đóng góp)
 import { useMemo, useState } from 'react';
-import { ErrorBox, Field, Loading, Modal, errorText, useApi, useMutation, useQuery } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, Field, Loading, Modal, errorText, useApi, useMutation, useQuery } from '@ketoan/ui-kit';
 import { KHO_TRANSFERS, M, SOURCE_GROUP, vnd, type Order, type OrderTransfer, type TransferSources } from '../lib';
 
 type KhoDoc = { id: string | number; docNo: string; status: string };
@@ -109,40 +109,52 @@ export function LapChuyenKhoDialog({ order, live, onClose, onDone }: {
         {!data.short.length ? <div className="mh-check ok">✓ Đơn không còn thiếu hàng để giữ</div> : (<>
           <Field label="Kho xuất (có tồn ít nhất một mã thiếu)" full>
             {data.sources.length === 0 ? <div className="mh-check warn">⚠ Không kho nào (cùng cửa hàng, chi nhánh cha, cửa hàng cùng cha) có hàng các mã thiếu</div> : (
-              <table className="grid">
-                <thead><tr><th /><th>Nhóm</th><th>Chi nhánh</th><th>Kho</th><th>Tồn các mã thiếu</th></tr></thead>
-                <tbody>{data.sources.map((s) => {
-                  const key = `${s.branchCode}|${s.warehouseCode}`;
-                  return (
-                    <tr key={key} onClick={() => pick(key)} style={{ cursor: 'pointer' }}>
-                      <td><input type="radio" name="fromWarehouse" checked={sel === key} onChange={() => pick(key)} /></td>
-                      <td>{SOURCE_GROUP[s.group]}</td><td>{s.branchCode}</td><td>{s.warehouseCode} — {s.name}</td>
-                      <td>{data.short.map((l) => `${l.sku}: ${vnd(s.stock[l.sku] ?? 0)}`).join(' · ')}</td>
-                    </tr>
-                  );
-                })}</tbody>
-              </table>
+              /* // [2026-12-14 11:55 AM Võ Hoàng] PHASE-047 — S047-5: bảng chọn kho xuất → DataGrid (R-VF-2); bấm dòng hoặc ô chọn đều chọn kho như cũ (đóng góp) */
+              <DataGrid
+                rows={data.sources}
+                rowKey={(s) => `${s.branchCode}|${s.warehouseCode}`}
+                onRowClick={(s) => pick(`${s.branchCode}|${s.warehouseCode}`)}
+                rowClassName={(s) => (sel === `${s.branchCode}|${s.warehouseCode}` ? 'selected' : '')}
+                footerLabel={false}
+                columns={[
+                  { key: 'pick', header: '', width: 34, noFilter: true, noSort: true, render: (s) => {
+                    const key = `${s.branchCode}|${s.warehouseCode}`;
+                    return <input type="radio" name="fromWarehouse" checked={sel === key} onChange={() => pick(key)} />;
+                  } },
+                  { key: 'group', header: 'Nhóm', noFilter: true, value: (s) => SOURCE_GROUP[s.group] },
+                  { key: 'branchCode', header: 'Chi nhánh', type: 'code', noFilter: true },
+                  { key: 'warehouse', header: 'Kho', noFilter: true, value: (s) => `${s.warehouseCode} — ${s.name}` },
+                  { key: 'stock', header: 'Tồn các mã thiếu', noFilter: true, noSort: true, value: (s) => data.short.map((l) => `${l.sku}: ${vnd(s.stock[l.sku] ?? 0)}`).join(' · ') },
+                ]}
+              />
             )}
             {shown.fromWarehouse && sel && <div className="mh-bad" style={{ fontSize: 12 }}>{shown.fromWarehouse}</div>}
           </Field>
-          <table className="grid" style={{ marginTop: 8 }}>
-            <thead><tr><th>Mã hàng</th><th>Tên</th><th>ĐVT</th><th>Cần</th><th>Đang chuyển</th><th>Tồn kho xuất</th><th style={{ width: 110 }}>SL chuyển</th></tr></thead>
-            <tbody>{data.short.map((l, i) => {
-              const e = shown[`lines[${i}].qty`] ?? shown[`lines[${i}].sku`];
-              return (
-                <tr key={l.sku}>
-                  <td>{l.sku}</td><td>{l.name}</td><td>{l.unit}</td><td style={{ textAlign: 'right' }}>{vnd(l.need)}</td>
-                  <td style={{ textAlign: 'right' }}>{inTransit(l.sku) ? vnd(inTransit(l.sku)) : ''}</td>
-                  <td style={{ textAlign: 'right' }}>{source ? vnd(source.stock[l.sku] ?? 0) : '—'}</td>
-                  <td>
+          {/* // [2026-12-14 11:55 AM Võ Hoàng] PHASE-047 — S047-5: bảng số lượng chuyển → DataGrid (R-VF-2); ô SL chuyển, lỗi theo dòng giữ như cũ (đóng góp) */}
+          <div style={{ marginTop: 8 }}>
+            <DataGrid
+              rows={data.short}
+              rowKey={(l) => l.sku}
+              footerLabel={false}
+              columns={[
+                { key: 'sku', header: 'Mã hàng', type: 'code', noFilter: true },
+                { key: 'name', header: 'Tên', noFilter: true },
+                { key: 'unit', header: 'ĐVT', noFilter: true },
+                { key: 'need', header: 'Cần', type: 'qty', noFilter: true },
+                { key: 'moving', header: 'Đang chuyển', type: 'qty', noFilter: true, value: (l) => inTransit(l.sku) || null },
+                { key: 'srcStock', header: 'Tồn kho xuất', noFilter: true, value: (l) => (source ? source.stock[l.sku] ?? 0 : null), render: (l) => (source ? vnd(source.stock[l.sku] ?? 0) : '—') },
+                { key: 'qty', header: 'SL chuyển', width: 110, noFilter: true, noSort: true, value: (l) => qty[l.sku] ?? '', render: (l) => {
+                  const i = data.short.indexOf(l);
+                  const e = shown[`lines[${i}].qty`] ?? shown[`lines[${i}].sku`];
+                  return (<>
                     <input className={`input${e ? ' input-error' : ''}`} value={qty[l.sku] ?? ''} disabled={!source} placeholder={source ? `≤ ${vnd(source.stock[l.sku] ?? 0)}` : 'chọn kho'}
                       title={e ?? ''} onChange={(ev) => { setQty({ ...qty, [l.sku]: ev.target.value }); setErrs({}); }} />
                     {e && <div className="mh-bad" style={{ fontSize: 11.5 }}>{e}</div>}
-                  </td>
-                </tr>
-              );
-            })}</tbody>
-          </table>
+                  </>);
+                } },
+              ]}
+            />
+          </div>
           {shown.lines && <div className="mh-bad" style={{ fontSize: 12, marginTop: 4 }}>{shown.lines}</div>}
           <Field label="Ghi chú (thêm vào sau &quot;Chuyển hàng cho đơn đặt hàng …&quot;)" full>
             <input className="input" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />

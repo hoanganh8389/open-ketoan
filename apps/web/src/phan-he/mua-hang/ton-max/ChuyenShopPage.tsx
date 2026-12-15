@@ -19,8 +19,11 @@ import { fold, num, qtyFmt, stockApi, useHierarchy, type TransferRequest, type T
 import { useMotChiNhanh } from './chung';
 import { useThaoTac } from '@/lib/manHinh';
 // [2026-11-26 kiennt] NT-MH-022 — bảng tham số + thanh lọc chuẩn (Chi nhánh · Kỳ) như MH11 / MH17 (đóng góp)
-import { FilterLayout } from '@/components/ReportPanel';
-import { BranchSelect, DateRange } from '@/components/filters';
+// [2026-12-15 01:50 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: một thẻ, hàng thẻ TheDanhSach (Đề xuất chuyển · Đề nghị đã chốt) thay nút chuyển dạng đoạn; mỗi thẻ một ThanhDanhSach (Chi nhánh · Kỳ · lọc | Chốt đề nghị · Xuất Excel · Cột), bảng gọn; bỏ FilterLayout (đóng góp)
+import { BangNho, TheDanhSach, ThanhDanhSach, useNutBang } from '@/components/khung';
+import type { NguonCN } from '@/components/locChuan';
+
+const THE_MH19 = [['suggest', 'Đề xuất chuyển'], ['list', 'Đề nghị đã chốt']] as const;
 
 type Row = TransferSuggestLine & { _group?: boolean; _key: string };
 const lk = (l: TransferSuggestLine) => `${l.shopCode}|${l.sku}`;
@@ -39,25 +42,20 @@ export function ChuyenShopPage() {
   const parent = cn.parent;
   const [from, setFrom] = useState(monthStart());
   const [to, setTo] = useState(today());
-  const seg = <div className="tm-sign"><button className={tab === 'suggest' ? 'on' : ''} onClick={() => setTab('suggest')}>Đề xuất chuyển</button><button className={tab === 'list' ? 'on' : ''} onClick={() => setTab('list')}>Đề nghị đã chốt</button></div>;
+  const nguon: NguonCN = { value: cn.value, onChange: cn.onChange };
   return (
     <>
       <PageHeader title="Điều chuyển hàng về cửa hàng" code="MH19" helpKey="mua-hang-chuyen-shop" subtitle="Tự tính shop nào thiếu bao nhiêu so với tồn max (trừ hàng đang đi đường), làm tròn theo thùng, không vượt tồn kho — chốt thành đề nghị cho kho lên phiếu chuyển" />
-      <FilterLayout filters={<>
-        {tab === 'list' && <DateRange from={from} to={to} remember={false} onChange={(a, b) => { setFrom(a); setTo(b); }} />}
-        <BranchSelect value={cn.value} onChange={cn.onChange} />
-      </>}>
-        {/* [2026-11-26 kiennt] NT-MH-024 — bỏ khung cảnh báo vàng "Chưa nhận được kho tổng…" (xem ở MH16 / DM16); nút Đề xuất / Đã chốt vào chung hàng công cụ (đóng góp) */}
         <div className="card mh19-card">
-          {!parent ? <><div className="tm-bar">{seg}</div><div className="muted" style={{ padding: '8px 12px' }}>Chọn một chi nhánh ở ô Chi nhánh.</div></>
-            : tab === 'suggest' ? <DeXuat parent={parent} seg={seg} onDone={() => setTab('list')} /> : <DaChot parent={parent} seg={seg} from={from} to={to} />}
+          <TheDanhSach ds={THE_MH19} chon={tab} onChon={setTab} />
+          {!parent ? <><ThanhDanhSach huongDan="mua-hang-chuyen-shop" chiNhanh={nguon} inDs={false} /><div className="muted" style={{ padding: '8px 12px' }}>Chọn một chi nhánh ở ô Chi nhánh.</div></>
+            : tab === 'suggest' ? <DeXuat parent={parent} cn={nguon} onDone={() => setTab('list')} /> : <DaChot parent={parent} cn={nguon} from={from} to={to} onKy={(a, b) => { setFrom(a); setTo(b); }} />}
         </div>
-      </FilterLayout>
     </>
   );
 }
 
-function DeXuat({ parent, seg, onDone }: { parent: string; seg: ReactNode; onDone: () => void }) {
+function DeXuat({ parent, cn, onDone }: { parent: string; cn: NguonCN; onDone: () => void }) {
   const qc = useQueryClient();
   const tt = useThaoTac('mua-hang.chuyen-shop'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Chốt đề nghị theo thao tác "them" của màn MH19 (đóng góp)
   const [wh, setWh] = useState('');
@@ -68,7 +66,7 @@ function DeXuat({ parent, seg, onDone }: { parent: string; seg: ReactNode; onDon
   const [quick, setQuick] = useState<'' | 'short'>('');
   const [search, setSearch] = useState('');
   const [khoTab, setKhoTab] = useState('');
-  const exportRef = useRef<(() => void) | null>(null); // '' = tất cả kho nhận; còn lại = mã shop
+  const nb = useNutBang(); // '' = tất cả kho nhận; còn lại = mã shop
   // NT-MH-004: chọn shop (giữ thứ tự chọn — dùng cho "theo thứ tự" và phần dư khi chia đều), làm tròn, cách phân bổ khi kho thiếu.
   const h = useHierarchy();
   const shopList = (h.data?.branches ?? []).filter((b) => b.level === 'shop' && b.parentCode === parent && b.isActive).sort((a, b) => a.code.localeCompare(b.code));
@@ -142,8 +140,8 @@ function DeXuat({ parent, seg, onDone }: { parent: string; seg: ReactNode; onDon
     <>
       {/* [2026-11-26 kiennt] NT-MH-024 — thanh công cụ theo bố cục MH02: Đề xuất / Đã chốt · Hiện ▾ · ô Tìm · Tuỳ chọn chia ▾ (kho xuất, shop, làm tròn,
           khi kho không đủ) · Xuất Excel · Chốt đề nghị; dưới là tab kho nhận (đóng góp) */}
-      <div className="tm-bar mh19-bar">
-        {seg}
+      <ThanhDanhSach huongDan="mua-hang-chuyen-shop" chiNhanh={cn} lamMoi={() => void q.refetch()} bang={nb} inDs={false}
+        trai={<>
         <label className="tm-parent" title="Lọc nhanh các dòng đề xuất"><span>Hiện</span><select className="select input" style={{ width: 190, minWidth: 0, flex: 'none' }} value={quick} onChange={(e) => setQuick(e.target.value as '' | 'short')}>
           <option value="">Tất cả dòng ({lines.length.toLocaleString('vi-VN')})</option>
           <option value="short">Thiếu do kho hết ({nShort.toLocaleString('vi-VN')})</option>
@@ -174,10 +172,9 @@ function DeXuat({ parent, seg, onDone }: { parent: string; seg: ReactNode; onDon
             </select>
             <small>{allocOpt?.hint}</small></label>
         </Pop>
-        <button className="btn btn-sm" onClick={() => exportRef.current?.()}><FileSpreadsheet size={14} /> Xuất Excel</button>
-        {tt.them && <button className="btn btn-primary" disabled={!picked.length || busy || over.length > 0} title={over.length ? `Tổng chia vượt tồn kho: ${over.join('; ')}` : curKho ? 'Chỉ chốt các dòng của kho nhận đang mở' : undefined} onClick={() => void commit()}>
-          <Send size={15} /> Chốt đề nghị ({shops.size} shop · {picked.length} dòng{picked.length ? ` · SL ${qtyFmt(sumQty)}` : ''})</button>}
-      </div>
+        </>}
+        nutChinh={tt.them && <button className="btn btn-sm btn-primary" disabled={!picked.length || busy || over.length > 0} title={over.length ? `Tổng chia vượt tồn kho: ${over.join('; ')}` : curKho ? 'Chỉ chốt các dòng của kho nhận đang mở' : undefined} onClick={() => void commit()}>
+          <Send size={15} /> Chốt đề nghị ({shops.size} shop · {picked.length} dòng{picked.length ? ` · SL ${qtyFmt(sumQty)}` : ''})</button>} />
       {khoTabs.length > 0 && <div className="mh19-tabs" role="tablist" title="Mỗi kho nhận (shop) một tab — Chốt đề nghị chỉ chốt các dòng của tab đang mở">
         <button type="button" role="tab" className={curKho ? '' : 'on'} onClick={() => setKhoTab('')}>Tất cả kho nhận <span>{allLines.length.toLocaleString('vi-VN')}</span></button>
         {khoTabs.map(([k, x]) => <button key={k} type="button" role="tab" className={curKho === k ? 'on' : ''} title={`${x.wh || k} · ${x.name} — ${x.n} dòng`} onClick={() => setKhoTab(k)}><b>{x.wh || k}</b><em>{x.name}</em><span>{x.n.toLocaleString('vi-VN')}</span></button>)}
@@ -186,7 +183,7 @@ function DeXuat({ parent, seg, onDone }: { parent: string; seg: ReactNode; onDon
       {opts.allocation === 'manual' && lines.some((l) => l.short > 0) && <div className="alert alert-warn" style={{ margin: '0 12px 8px' }}>Chỉnh tay: các mã kho không đủ để trống cột Chuyển — tự nhập số cho từng shop (tổng mỗi mã ≤ tồn kho).</div>}
       {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'}`} style={{ margin: '0 12px 8px' }}>{msg.text}</div>}
       <ErrorBox error={q.error ? errorText(q.error) : null} />
-      {q.isLoading ? <Loading /> : <div className="tm-grid"><DataGrid rows={rows} columns={cols} rowKey={(r) => r._key} storageKey="chuyen-shop-de-xuat" exportRef={exportRef} exportName={`de-xuat-chuyen-${parent}${curKho ? `-${curKho}` : ''}-${today()}`}
+      {q.isLoading ? <Loading /> : <div className="tm-grid"><DataGrid gon columnsRef={nb.cot} rows={rows} columns={cols} rowKey={(r) => r._key} storageKey="chuyen-shop-de-xuat" exportRef={nb.xuat} exportName={`de-xuat-chuyen-${parent}${curKho ? `-${curKho}` : ''}-${today()}`}
         rowKind={(r) => (r._group ? 'group' : 'data')} groupLabel={(r) => <b>{r.shopCode} · {r.shopName} <span className="muted" style={{ fontWeight: 400 }}>→ kho {r.toWarehouse}</span></b>}
         emptyText="Không shop nào thiếu hàng so với tồn max (hoặc chưa thiết lập max cho shop — mở Tồn max MH16)." /></div>}
     </>
@@ -210,7 +207,8 @@ function Pop({ label, title, width, align = 'left', children }: { label: ReactNo
   );
 }
 
-function DaChot({ parent, seg, from, to }: { parent: string; seg: ReactNode; from: string; to: string }) {
+function DaChot({ parent, cn, from, to, onKy }: { parent: string; cn: NguonCN; from: string; to: string; onKy: (from: string, to: string) => void }) {
+  const nb = useNutBang();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const tt = useThaoTac('mua-hang.chuyen-shop'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Huỷ / Mở lại / Đã lên phiếu theo thao tác màn MH19 (đóng góp)
@@ -241,13 +239,11 @@ function DaChot({ parent, seg, from, to }: { parent: string; seg: ReactNode; fro
   ];
   return (
     <>
-      <div className="tm-bar mh19-bar">
-        {seg}
-        <select className="select input" style={{ width: 180, minWidth: 0, flex: 'none' }} value={status} onChange={(e) => setStatus(e.target.value)}><option value="open">Chờ lên phiếu</option><option value="done">Đã lên phiếu</option><option value="cancelled">Đã huỷ</option><option value="">Tất cả</option></select>
-        {/* [2026-11-26 kiennt] NT-MH-014 — bỏ dòng chú thích API (Kho / POS đọc danh sách…) trên thẻ Đề nghị đã chốt (đóng góp) */}
-      </div>
+      <ThanhDanhSach huongDan="mua-hang-chuyen-shop" chiNhanh={cn} ky={{ from, to, onChange: onKy }} lamMoi={() => void q.refetch()} bang={nb} inDs={false}
+        trai={<select className="select input" style={{ width: 180, minWidth: 0, flex: 'none' }} value={status} onChange={(e) => setStatus(e.target.value)}><option value="open">Chờ lên phiếu</option><option value="done">Đã lên phiếu</option><option value="cancelled">Đã huỷ</option><option value="">Tất cả</option></select>} />
+      {/* [2026-11-26 kiennt] NT-MH-014 — bỏ dòng chú thích API (Kho / POS đọc danh sách…) trên thẻ Đề nghị đã chốt (đóng góp) */}
       {err && <div className="alert alert-bad" style={{ margin: '0 12px 8px' }}>{err}</div>}
-      {q.isLoading ? <Loading /> : <DataGrid rows={q.data ?? []} columns={cols} rowKey={(r) => r.id} storageKey="chuyen-shop-da-chot" onRowClick={setOpen} exportName={`de-nghi-chuyen-${parent}`} emptyText="Chưa có đề nghị nào trong khoảng ngày này." />}
+      {q.isLoading ? <Loading /> : <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={q.data ?? []} columns={cols} rowKey={(r) => r.id} storageKey="chuyen-shop-da-chot" onRowClick={setOpen} exportName={`de-nghi-chuyen-${parent}`} emptyText="Chưa có đề nghị nào trong khoảng ngày này." />}
       {open && <Modal wide title={`Đề nghị chuyển ${open.code} → ${open.toBranch} ${open.toName}`} onClose={() => setOpen(null)} footer={<>
         {open.status === 'open' && tt.huy && <button className="btn btn-danger" style={{ marginRight: 'auto' }} onClick={() => void act(open, 'cancel')}>Huỷ đề nghị</button>}
         {open.status !== 'open' && tt.xong && <button className="btn" style={{ marginRight: 'auto' }} onClick={() => void act(open, 'reopen')}>Mở lại</button>}
@@ -257,9 +253,17 @@ function DaChot({ parent, seg, from, to }: { parent: string; seg: ReactNode; fro
         {open.status === 'open' && tt.xong && <button className="btn" onClick={() => void act(open, 'done')}>Đã lên phiếu chuyển</button>}
         <button className="btn" onClick={() => setOpen(null)}>Đóng</button></>}>
         <div className="full muted" style={{ fontSize: 12.5 }}>Từ {open.fromBranch} {open.fromName} (kho {open.fromWarehouse}) · chốt bởi {open.createdBy} lúc {new Date(open.createdAt).toLocaleString('vi-VN')}{open.doneBy ? ` · ${STATUS[open.status].toLowerCase()} bởi ${open.doneBy}` : ''}</div>
-        <div className="full"><table className="mh-mini"><thead><tr><th>#</th><th>Mã</th><th>Tên hàng</th><th className="num">SL</th><th>ĐVT</th><th>Quy đổi</th></tr></thead><tbody>
-          {open.lines.map((l, i) => <tr key={l.sku}><td>{i + 1}</td><td className="mono">{l.sku}</td><td>{l.name}</td><td className="num">{qtyFmt(l.qty)}</td><td>{l.unit}</td><td>{l.pack ? `${Math.floor(l.qty / l.pack)} ${l.packUnit}${l.qty % l.pack ? ` + ${l.qty % l.pack}` : ''}` : ''}</td></tr>)}
-        </tbody></table></div>
+        <div className="full">
+          {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={open.lines} rowKey={(l) => l.sku} columns={[
+            { key: 'stt', header: '#', noFilter: true, value: (l) => open.lines.indexOf(l) + 1 },
+            { key: 'sku', header: 'Mã', className: 'mono' },
+            { key: 'name', header: 'Tên hàng' },
+            { key: 'qty', header: 'SL', className: 'num', render: (l) => qtyFmt(l.qty) },
+            { key: 'unit', header: 'ĐVT' },
+            { key: 'pack', header: 'Quy đổi', render: (l) => (l.pack ? `${Math.floor(l.qty / l.pack)} ${l.packUnit}${l.qty % l.pack ? ` + ${l.qty % l.pack}` : ''}` : '') },
+          ]} />
+        </div>
       </Modal>}
     </>
   );

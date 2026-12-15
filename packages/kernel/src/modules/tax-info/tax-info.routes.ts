@@ -57,7 +57,7 @@ export const taxInfoActions: AnyActionDef[] = [
     id: 'core.tax-info.save', title: 'Bổ sung thông tin thuế cho một chứng từ', tags,
     permission: 'documents:write', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: eventParam.extend({
-      invoice: z.object({ no: text(32), serial: text(32), form: text(32), date: text(10), buyerName: text(255), buyerTaxCode: text(32), buyerAddress: text(500) }).default({}),
+      invoice: z.object({ no: text(32), serial: text(32), form: text(32), date: text(10), buyerName: text(255), buyerTaxCode: text(32), buyerAddress: text(500) }).prefault({}),
       declareMonth: z.string().regex(/^(\d{4}-\d{2})?$/, 'Kỳ kê khai dạng YYYY-MM').default(''),
       deductible: z.boolean().default(true),
       paymentRef: z.string().trim().max(255).default(''),

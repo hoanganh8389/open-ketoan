@@ -1,7 +1,7 @@
 /**
- * MẪU IN Phiếu chuyển tiền (Q2); Uỷ nhiệm chi dùng mẫu chung UncForm (components/print/forms.tsx).
+ * MẪU IN Chuyển tiền nội bộ (Q2); Uỷ nhiệm chi dùng mẫu chung UncForm (components/print/forms.tsx).
  *
- *   Phiếu chuyển tiền   rptPhieuChuyenTien.rpt (Crystal, chưa trích được bố cục — dựng theo tên mẫu, khổ A5 ngang):
+ *   Chuyển tiền nội bộ   rptPhieuChuyenTien.rpt (Crystal, chưa trích được bố cục — dựng theo tên mẫu, khổ A5 ngang):
  *                       từ quỹ / tài khoản → đến quỹ / tài khoản, số tiền, bằng chữ, nội dung, chữ ký.
  *   Uỷ nhiệm chi        rptUNC001.rpt — chỉ đúng khi phiếu rút tiền từ tài khoản ngân hàng.
  */
@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { Fields, Foot, OrgHead, Signs, Title, UncForm, m, words, type PrintCtx, type PrintTemplate, type Row } from '@/components/print';
 import type { BankAccount } from '../catalog/BankAccountsPage';
 
-/* ------------------------------------------------------------------ Phiếu chuyển tiền */
+/* ------------------------------------------------------------------ Chuyển tiền nội bộ */
 export interface CashTransferSheet {
   docNo: string; docDate: string; description: string; total: number; reasonCode: string; toReasonCode: string;
   fromBranchCode: string; fromBranchName: string; toBranchCode: string; toBranchName: string;
@@ -47,12 +47,12 @@ function TransferUnc({ s, ctx }: { s: CashTransferSheet; ctx: PrintCtx }) {
       no: s.docNo, date: s.docDate, amount: s.total, description: s.description || `Chuyển tiền ${s.fromBranchName} sang ${s.toBranchName}`,
       payer: { name: b?.holder || ctx.org.name, accountNo: b?.accountNo, bankName: b?.bankName, bankBranch: b?.bankBranch },
       payee: { name: t?.holder || ctx.org.name, accountNo: t?.accountNo, bankName: t?.bankName, bankBranch: t?.bankBranch },
-      note: b ? `Phiếu chuyển tiền ${s.docNo}` : `Phiếu chuyển tiền ${s.docNo} không rút từ tài khoản ngân hàng — ghi tay tài khoản trả tiền.`,
+      note: b ? `Chuyển tiền nội bộ ${s.docNo}` : `Chuyển tiền nội bộ ${s.docNo} không rút từ tài khoản ngân hàng — ghi tay tài khoản trả tiền.`,
     }} />
   );
 }
 
 export const CASH_TRANSFER_TEMPLATES: PrintTemplate<CashTransferSheet>[] = [
-  { id: 'pct', name: 'Phiếu chuyển tiền', paper: 'A5L', source: 'rptPhieuChuyenTien.rpt', render: (s, c) => <TransferSheet s={s} ctx={c} /> },
-  { id: 'unc', name: 'Ủy nhiệm chi (chuyển khoản)', paper: 'A4', source: 'rptUNC001.rpt', render: (s, c) => <TransferUnc s={s} ctx={c} /> },
+  { id: 'pct', name: 'Chuyển tiền nội bộ', paper: 'A5L', source: 'rptPhieuChuyenTien.rpt', render: (s, c) => <TransferSheet s={s} ctx={c} /> },
+  { id: 'unc', name: 'Uỷ nhiệm chi (chuyển khoản)', paper: 'A4', source: 'rptUNC001.rpt', render: (s, c) => <TransferUnc s={s} ctx={c} /> },
 ];

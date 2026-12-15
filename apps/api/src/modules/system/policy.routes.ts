@@ -6,6 +6,7 @@
 /**
  * CHÍNH SÁCH NGHIỆP VỤ cho nguồn ngoài (bizcity_policy@1, ADR-0031):
  *   GET  /api/v1/policies               core.policy.list        bản đang hiệu lực tại ?at (mặc định hôm nay), lọc ?domain ?branch ?channel; có etag
+ *                                                               ?key=<mã> (NT-BH-096): chỉ mã đó, không lọc theo thời gian trong nội dung (BH18 mở chương trình đã ngừng)
  *   GET  /api/v1/rule-contracts         core.rule-contract.list khuôn luật có sẵn
  *   GET  /api/v1/rule-contracts/:id     core.rule-contract.get  tham số, spec (để plugin viết lại), vectors (để plugin tự kiểm)
  *   POST /api/v1/policies/evaluate      core.policy.evaluate    tính theo chính sách; trả policyRefs để gắn vào chứng từ nạp
@@ -26,6 +27,17 @@ import './rule-contracts/recompute.js'; // đăng ký hàm tính lại cho Kerne
 import { evaluatePolicies, listPolicies, publishPolicy } from './rule-contracts/policy-service.js';
 import { policyApplications, policyLineage, policyRegistry, policyTracking } from './policy-insight.js';
 import { syncSettingsPolicies } from './policy-settings-index.js'; // cũng đăng ký bộ đọc nội dung store = settings
+// Cùng chữ với apps/api/src/phan-he/thue/xuat-vat.ts (tầng P không nhập từ phân hệ D).
+const XUAT_VAT_PERMISSION = 'thue:bo-tich-xuat-vat';
+const MSG_XUAT_VAT_KHONG_QUYEN = 'Bạn không có quyền thay đổi Xuất VAT. Vui lòng liên hệ quản trị hệ thống.';
+
+// [2026-12-15 12:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-124 (BR-06): chính sách bán — đổi ô Xuất VAT (noVatGifts / noVatItems; zGifts cũ cùng nghĩa)
+// so với bản đang có (chính sách mới: mặc định mọi dòng có tích) cần quyền thue:bo-tich-xuat-vat; máy chủ kiểm, màn BH18 chỉ khoá ô (đóng góp)
+const khongVatCua = (p: unknown): string => {
+  const o = (p ?? {}) as { noVatGifts?: unknown; noVatItems?: unknown; zGifts?: unknown };
+  const ds = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
+  return JSON.stringify({ g: [...new Set([...ds(o.noVatGifts), ...ds(o.zGifts)])].sort(), i: [...new Set(ds(o.noVatItems))].sort() });
+};
 
 const tags = ['Chính sách'];
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD');
@@ -37,7 +49,12 @@ const list = defineAction({
   description: 'Các bản chính sách đã phát hành phủ ngày at (mặc định hôm nay): mã, bản, Rule Contract, phạm vi, hiệu lực, băm nội dung, tham số. '
     + 'Nguồn ngoài lưu bản đã tải, gửi mã + bản + băm kèm chứng từ (policyRefs). etag đổi khi và chỉ khi có chính sách mới hoặc đổi bản — hỏi lại bằng cách so etag.',
   permission: 'catalog:read', effect: 'read', idempotency: 'none',
-  input: z.object({ at: date.optional(), domain: z.string().trim().max(16).optional(), branch: z.string().trim().max(32).optional(), channel: z.string().trim().max(32).optional() }),
+  // [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M1): tham số tuỳ chọn `key` — chỉ trả mã đó, bản phủ ngày at, không lọc theo thời gian
+  // trong nội dung (để BH18 mở chương trình đã ngừng / hết hạn); không có key thì như cũ (máy bán, plugin, etag không đổi) (đóng góp)
+  input: z.object({
+    at: date.optional(), domain: z.string().trim().max(16).optional(), branch: z.string().trim().max(32).optional(), channel: z.string().trim().max(32).optional(),
+    key: z.string().trim().min(1).max(128).optional(),
+  }),
   output: anyOut,
   expose: { http: { method: 'GET', path: '/api/v1/policies' }, mcp: false, ai: 'deny' },
   handler: async (ctx, input) => listPolicies(ctx.data.tx, ctx.tenant.id, input),
@@ -107,7 +124,13 @@ const publish = defineAction({
   output: anyOut,
   expose: { http: { method: 'POST', path: '/api/v1/policies', status: 201 }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'policy', objectId: (input) => input.key },
-  handler: async (ctx, input) => publishPolicy(ctx.data.tx, { tenantId: ctx.tenant.id, actor: ctx.legacyAuth.actor }, input),
+  handler: async (ctx, input) => {
+    if (!ctx.can(XUAT_VAT_PERMISSION)) {
+      const cu = (await listPolicies(ctx.data.tx, ctx.tenant.id, { key: input.key })).items[0]?.params;
+      if (khongVatCua(cu) !== khongVatCua(input.params)) throw Errors.forbidden(MSG_XUAT_VAT_KHONG_QUYEN);
+    }
+    return publishPolicy(ctx.data.tx, { tenantId: ctx.tenant.id, actor: ctx.legacyAuth.actor }, input);
+  },
 });
 
 const registry = defineAction({

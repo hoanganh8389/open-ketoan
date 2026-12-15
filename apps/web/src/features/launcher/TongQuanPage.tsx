@@ -25,6 +25,7 @@ import { ViecRow } from '../../layout/rail/ViecPanel';
 import { sdkSlots } from '../../phan-he/sdk-modules';
 // [2026-11-14 03:31 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-3: biểu ngữ đơn vị trắng (chỉ thêm, không đổi bố cục)
 import { DonViTrang } from './DonViTrang';
+import { TienDoHopDongMua } from './TienDoHopDongMua'; // [2026-12-12 07:00 AM Nguyễn Văn Thủy] TQHD — yêu cầu 15 (đóng góp)
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -243,6 +244,7 @@ export function TongQuanPage() {
         <div className="tq-col">
           <TruyCapNhanh />
           <TaiChinh />
+          <TienDoHopDongMua />
           {widgets.length > 0 && <div className="launcher-widgets">{widgets.map((s) => <div key={s.module} className="card card-body"><b>{s.label}</b><s.component /></div>)}</div>}
         </div>
         <div className="tq-col">

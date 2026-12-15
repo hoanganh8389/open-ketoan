@@ -9,7 +9,11 @@
 
 <!-- [2026-11-21 07:58 PM Võ Hoàng] NT-BH-037 — 1.5.0-draft: §3c khung phiếu DocSheet / DocSheetPanel ở @bizcity/ui-kit cho form chứng từ của module, cùng mẫu phiếu mua (đóng góp, chờ chủ dự án duyệt) -->
 
-> **Phiên bản:** 1.5.0-draft · 2026-11-21 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 7/7)
+<!-- [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft: §3d ô ngày / giờ / ngày giờ dd/mm/yyyy, 24 giờ (NgayInput · GioInput · NgayGioInput) ở @bizcity/ui-kit, thay ô gốc type="date|time|datetime-local" (đóng góp, chờ chủ dự án duyệt) -->
+<!-- [2026-12-14 09:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: 1.7.0-draft §3e — useT ở @ketoan/ui-kit -->
+<!-- [2026-12-15 07:37 AM Võ Hoàng] PHASE-047 — S047-37: 1.9.0-draft §3g — một khuôn MH11 cho mọi màn danh sách, không ngoại lệ (đóng góp) -->
+<!-- [2026-12-15 03:55 AM Võ Hoàng] PHASE-047 — S047-34: 1.8.0-draft §3f — thanh danh sách chung ở @ketoan/ui-kit (đóng góp, chờ chủ dự án duyệt) -->
+> **Phiên bản:** 1.9.0-draft · 2026-12-15 · **Trạng thái:** Đề xuất · **Thuộc:** [Standard v1](../standard/README.md) (hợp đồng 7/7)
 > **Luật nền:** [R-BOUND](../rules/RULE-MODULE-BOUNDARY.md) · **Năng lực:** `ui.menu`, `ui.kit`, `ui.slots`, `permissions.module`, `settings.registry`, `ai.cell`
 
 ## 1. Mục đích
@@ -53,14 +57,38 @@ Luật slot: thành phần chỉ dùng `@bizcity/ui-kit` và client action; lỗ
 
 | Thành phần ui-kit | Bản thật (`apps/web`) | Props hợp đồng |
 |---|---|---|
-| `DataGrid<T>` | `components/DataGrid` | `rows`, `columns: GridColumn<T>[]`, `rowKey`, `storageKey?`, `onRowClick?`, `onRowDoubleClick?`, `rowClassName?`, `emptyText?`, `maxHeight?`, `exportName?`, `exportTitle?`, `footerLabel?`, `note?`. `GridColumn<T>` = `key`, `header`, `type?` (`text`·`code`·`number`·`money`·`price`·`qty`·`date`·`check` — đúng ColType của DataGrid), `value?`, `render?`, `sum?`, `width?`, `hidden?`, `noFilter?`, `noSort?`, `bold?` |
+| `DataGrid<T>` | `components/DataGrid` | `rows`, `columns: GridColumn<T>[]`, `rowKey`, `storageKey?`, `onRowClick?`, `onRowDoubleClick?`, `rowClassName?`, `emptyText?`, `maxHeight?`, `exportName?`, `exportTitle?`, `footerLabel?`, `note?`, `rowKind?: (row) => 'data'·'group'·'subtotal'`, `groupLabel?: (row) => ReactNode` (dòng nhóm — xem "Dòng nhóm" dưới bảng) <!-- [2026-12-14 09:55 PM Võ Hoàng] PHASE-047 — S047-28 (Q047-8): thêm `rowKind`, `groupLabel` tuỳ chọn (đóng góp) -->. `GridColumn<T>` = `key`, `header`, `type?` (`text`·`code`·`number`·`money`·`price`·`qty`·`date`·`datetime`·`check` — đúng ColType của DataGrid; `date` hiện dd/mm/yyyy, `datetime` dd/mm/yyyy HH:mm giờ Việt Nam, sắp / lọc theo giá trị gốc, Excel ô ngày thật — NT-BH-098) <!-- [2026-12-07 11:32 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 H1: GridColType thêm datetime (đóng góp) -->, `value?`, `render?`, `sum?`, `width?`, `hidden?`, `noFilter?`, `noSort?`, `bold?` |
 | `KpiCards` | `components/KpiCards` | `items: { key, label, value, tone?: 'ok'·'warn'·'bad'·'info', onClick? }[]`, `at?` |
-| `FilterLayout` | `components/ReportPanel` | `filters`, `children`, `onSearch?`, `boThamSo?: { value, onApply, id? }` — bảng tham số bên trái + bộ tham số đã lưu (`docs/cap-nhat-ux/07-bo-tham-so-bao-cao.md`) |
+| `FilterLayout` | `components/ReportPanel` | `filters`, `children`, `onSearch?`, `boThamSo?: { value, onApply, id? }` — bảng tham số bên trái + bộ tham số đã lưu (`docs/cap-nhat-ux/07-bo-tham-so-bao-cao.md`); `ghim?: boolean` — màn luôn ghim bảng tham số bên trái (không theo lựa chọn ghim / ngăn kéo chung của máy, không có nút Bỏ ghim); `side?: ReactNode` — khối dưới nút Tìm kiếm (vd số liệu tổng xếp dọc), chỉ hiện khi có `ghim`. Không truyền hai tham số → như cũ <!-- [2026-12-07 11:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G2: thêm `ghim`, `side` tuỳ chọn (đóng góp) -->; `cotTrai?: ReactNode` — cột trái cố định của màn (ô chọn, số tổng dạng chữ), bộ lọc chỉ ở thanh lọc ngang có Tìm kiếm · In · Tất cả bộ lọc (ngăn kéo: ô lọc riêng + bộ tham số), bỏ qua `ghim` / `side` <!-- [2026-12-07 01:26 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B7 (đóng góp) -->; cột trái là thẻ riêng như khung Nhóm hàng DM10 (nút « thu gọn ở đầu thẻ, nút dọc » mở lại, kéo mép giãn / co, nhớ theo máy), `tenCotTrai?: string` — tên đầu thẻ cột trái (mặc định "Chọn xem") <!-- [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (đóng góp) -->; `locTrai?: ReactNode` — ô lọc chính (kỳ, chi nhánh) ở đầu cột trái cùng `cotTrai`: có thì bỏ thanh lọc ngang, dưới ô lọc là Tìm kiếm · In, "Bộ lọc khác" (ngăn kéo ô lọc riêng + bộ lọc đã lưu), Nhóm hàng nếu màn có <!-- [2026-12-07 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (8) (đóng góp) --> |
 | `PeriodField` | `ReportPanel.SideKy` | `from`, `to`, `onChange(from, to)` — kỳ chọn nhanh (tháng này, quý này…) |
 | `BranchCheckList` | `ReportPanel.BranchCheckList` | `value` (mã cách nhau dấu phẩy), `onChange` — tích nhiều chi nhánh, nhớ theo người dùng |
 | `ItemPicker` · `BranchPicker` | `components/pickers` · `components/filters` | `value`, `onChange`, `placeholder?`, `disabled?` |
+| `CatalogToolbar` | `components/CatalogToolbar` | `onAdd?`, `onCopy?`, `onRefresh?`, `onExport?`, `canWrite`, `hasSelection`, `busy?`, `extra?` (nút riêng sau nút chung), `left?` (dồn lề phải), `phai?` (bố cục danh mục); nút In (in màn đang xem) luôn có sau Xuất (NT-BH-099 B8 (16)) — thanh nút cùng cỡ DM08 / DM10; khung chưa có → thanh đơn giản cùng lớp CSS <!-- [2026-12-07 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (11) (đóng góp) --> |
+| `BranchTreeCheck` | `components/ReportPanel` (`CayChiNhanhLoc`) | như `BranchCheckList` (`value`, `onChange`) — chi nhánh dạng cây theo sơ đồ tổ chức, chỉ chi nhánh trong phạm vi người dùng (chi nhánh đang làm việc ∩ phạm vi quyền), tích cha = cả nhánh, ô tìm, Chọn tất cả trong phạm vi / Bỏ chọn; khung chưa có → `BranchCheckList` <!-- [2026-12-07 05:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (12) (đóng góp) --> |
+| `PageHeader` (thêm `helpKey?`) <!-- [2026-12-07 08:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (17) (đóng góp) --> | `components/PageHeader` | như cũ + `helpKey?` — nút **Hướng dẫn** mở `docs/huong-dan/<helpKey>.md` như màn Core; tiêu đề tự ẩn Làm mới / In khi màn đã có nút đó trên thanh (lớp `btn-nap`, `nut-in-thanh`) |
 | `Steps` <!-- [2026-11-14 07:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-5 (00 §12): thanh chỉ báo bước --> | thành phần thuần trong ui-kit (`packages/ui-kit/src/steps.tsx`), lớp CSS `.nx-steps` của thanh bước nhập Excel | `steps: string[]`, `current: number` — bước trước `current` là xong; chỉ hiển thị |
 | `useApi().getPage(path, query)` | `lib/api.getPage` | trả `{ data, meta }` — `meta` = `ctx.meta` của action (trang, tổng dòng, tổng tiền của cả kết quả lọc); `get` giữ nguyên chỉ trả `data` |
+
+**Dòng nhóm của `DataGrid` (S047-28, chốt 2026-12-14).** <!-- [2026-12-14 09:55 PM Võ Hoàng] PHASE-047 — S047-28: chữ chốt R-FLOW-2 cho Q047-8 (Võ Hoàng chọn A, toàn quyền View Framework D047-1) (đóng góp) -->
+
+- *Vấn đề.* `DataGrid` của app (`apps/web/src/components/DataGrid.tsx`) và `BangNho` đã có dòng tiêu đề nhóm / dòng cộng nhóm (`rowKind`, `groupLabel`), nhưng mặt tiền ui-kit chưa khai hai props này. Màn module có nhóm phải tách thành nhiều bảng (vd `modules/phan-quyen/web/screens/RolesTab.tsx`, PHASE-047 S047-16) hoặc tự vẽ `<table>` (nợ SC-UI-4).
+- *Lựa chọn.* Thêm hai props **tuỳ chọn** vào `DataGridProps<T>`, cùng tên, cùng kiểu với `DataGrid` của app. Hàm chuyển của ui-kit vốn chuyển nguyên props, nên `uiKitHost.ts` và `DataGrid` của app không đổi. Đã loại: (a) để module tự tách bảng (lệch giao diện, mất lọc / xuất chung một bảng); (b) thêm thành phần `GroupedGrid` riêng (hai chữ ký cho một bảng); (c) chờ `DataGrid` của web-shell lõi (đã có `rowKind`, nhưng module chưa đi qua web-shell — S046-9).
+- *Hình dạng.*
+
+  ```ts
+  export type GridRowKind = 'data' | 'group' | 'subtotal';
+  export interface DataGridProps<T> {
+    // … như cũ
+    /** Loại dòng; bỏ trống = mọi dòng là 'data'. */
+    rowKind?: (row: T) => GridRowKind;
+    /** Dòng 'group' hiện một ô kéo dài cả bảng với nội dung này; bỏ trống = hiện theo từng cột. */
+    groupLabel?: (row: T) => ReactNode;
+  }
+  ```
+
+  Hành vi (giữ đúng `DataGrid` của app, không định nghĩa thêm): khi người dùng lọc, sắp xếp, chọn giá trị cột hoặc nhóm theo cột, dòng `group` / `subtotal` ẩn để bảng thành danh sách phẳng; số dòng và dòng tổng (`sum`) chỉ tính dòng `data`; dòng `subtotal` in đậm, cộng của nó do màn tự tính.
+- *Ảnh hưởng.* Thêm trường tuỳ chọn ở `packages/ui-kit/src/grid.tsx` (minor, VER-1; phiên bản hợp đồng giữ 1.6.0-draft như các lần thêm props trước), tái xuất kiểu `GridRowKind` ở `packages/ui-kit/src/index.tsx`. Module cũ không đổi. Màn đầu tiên dùng: `RolesTab` gộp lại một bảng.
+- *Kiểm bằng.* typecheck `apps/web` (`uiKitHost.ts` gán `DataGrid` của app vào mặt tiền: lệch kiểu `rowKind` là không biên dịch được) và `tsc` của `modules/phan-quyen/web`; `vite build`; selfcheck `--strict` (SC-MOD-1, SC-UI-4 không tăng). Thử trên giao diện: màn Phân quyền → Vai trò hiện dòng nhóm, lọc thì dòng nhóm ẩn.
 
 **Ảnh hưởng.** Chỉ thêm vào `packages/ui-kit` và `apps/web/src/lib/uiKitHost.ts`; màn Core không đổi; module cũ không đổi. Kiểu `UiKitImpl` thêm trường → bản thật phải cung cấp (một chỗ duy nhất: `uiKitHost.ts`).
 
@@ -87,6 +115,81 @@ Chữ ký ở `packages/ui-kit/src/doc-sheet.tsx` (`total.value: number`, `title
 
 **Kiểm bằng.** typecheck (`UiKitImpl` thiếu `DocSheet` / `DocSheetPanel` → không biên dịch); màn đầu tiên dùng: BH20, form khuyến mại, đợt voucher — chạy thật trên giao diện (NT-BH-037 §5).
 
+## 3d. Ô ngày / giờ / ngày giờ ở `@bizcity/ui-kit` (1.6.0-draft)
+<!-- [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — 1.6.0-draft §3d (đóng góp, chờ chủ dự án duyệt) -->
+
+**Vấn đề.** Ô gốc `<input type="date|time|datetime-local">` hiện theo ngôn ngữ trình duyệt: trình duyệt tiếng Anh ra mm/dd/yyyy và giờ 12 tiếng AM/PM (bộ lọc BH11 "12/01/2026 – 12/31/2026", form CTKM "Từ giờ --:-- --"); mã không ép được định dạng. Bảng đã hiện dd/mm/yyyy (NT-BH-098) nên ô nhập phải cùng kiểu. Màn của module chỉ import được `@bizcity/ui-kit`.
+
+**Lựa chọn.** Ba thành phần cùng cách §3b: chữ ký ở `packages/ui-kit/src/o-ngay.tsx`, bản thật `apps/web/src/components/NgayInput.tsx` đăng ký ở `uiKitHost.ts`. Hợp đồng `value` / `onChange` **giữ đúng ô gốc** để thay máy móc, API không đổi. Đã loại: (a) đặt `lang="vi"` cho ô gốc (Chrome / Edge theo ngôn ngữ máy, không theo `lang`); (b) thư viện lịch ngoài (thêm phụ thuộc, khác giao diện); (c) mỗi màn tự xử lý (lệch nhau).
+
+| Thành phần ui-kit | Bản thật (`apps/web`) | Props hợp đồng |
+|---|---|---|
+| `NgayInput` | `components/NgayInput` | `value` `'yyyy-mm-dd'` (trống `''`), `onChange(e)` với `e.target.value` như ô gốc, hoặc `onValueChange(v)`; `min?`, `max?` (`'yyyy-mm-dd'`), cùng mọi thuộc tính `<input>` khác (`className`, `style`, `disabled`, `readOnly`, `required`, `title`, `placeholder`, `autoFocus`, `id`, `name`, `data-*`…) |
+| `GioInput` | `components/NgayInput` | như trên, `value` `'HH:mm'` 24 giờ |
+| `NgayGioInput` | `components/NgayInput` | như trên, `value` `'yyyy-mm-ddTHH:mm'` |
+
+Hành vi: hiện / gõ dd/mm/yyyy, HH:mm; tự chèn `/`, `:` (gõ liền `01122026` → 01/12/2026; `1/12/2026`, `1-12-2026` cũng được); rời ô / Enter nhận dạng gọn (năm 2 chữ số, thiếu năm = năm nay; giờ `8`, `830`, `8h30`). Ngày không có thật hoặc ngoài `min` / `max` → viền đỏ, **không gửi giá trị**, ô báo không hợp lệ với form. Lịch bật ra (biểu tượng ở mép phải ô, hoặc ↓ / Alt+↓ / F4): tuần bắt đầu thứ Hai, đầu cột T2 … CN, hôm nay tô viền, « ‹ › » đổi năm / tháng, ← → ↑ ↓ đi ngày, PageUp / PageDown đổi tháng (Shift: năm), Enter chọn, Esc đóng, Tab đi tiếp. Vẫn là **một** thẻ `<input class="…">` (lớp thêm `o-tg`, thuộc tính `data-o-tg`) nên chiều cao, lớp `.input`, bố cục giữ nguyên; khi in ẩn biểu tượng và lịch.
+
+**Ảnh hưởng.** Thêm vào `packages/ui-kit`, `uiKitHost.ts`; `UiKitImpl` thêm ba trường. Mọi ô gốc ngày / giờ ở `apps/web/src` và `modules/*/web` đã thay (giá trị gửi API không đổi). Màn mới không dùng ô gốc nữa.
+
+**Kiểm bằng.** typecheck (`UiKitImpl` thiếu trường → không biên dịch); `apps/web/src/lib/ngayNhap.test.ts` (đọc / viết / kiểm, năm nhuận, min / max, giờ 24, lịch tuần bắt đầu thứ Hai); rào `apps/web/src/components/o-ngay-goc.test.ts` đỏ khi có ô gốc `type="date|time|datetime-local"` mới ở `apps/web/src`, `modules/*/web`.
+
+## 3e. Chữ đa ngôn ngữ: `useT` ở `@ketoan/ui-kit` (1.7.0-draft)
+<!-- [2026-12-14 09:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-18: §3e, Q047-9 = qua mặt tiền -->
+
+**Vấn đề.** Màn của module chỉ được import `@ketoan/ui-kit` nên chưa gọi được bộ dịch của lõi (`@bizcity/web-shell/i18n`). Không có lối này thì mỗi module sẽ tự viết bộ dịch.
+
+**Lựa chọn.** Thêm một hàm chuyển tiếp ở mặt tiền; bản thật là `useT` của lõi. Đã loại: (a) cho module import thẳng `@bizcity/web-shell` (nới R-BOUND vì một hàm); (b) bộ dịch riêng ở ui-kit (hai bộ dịch).
+
+```ts
+export type UiKitT = (key: string, params?: Record<string, string | number>) => string;
+export function useT(): { t: UiKitT; locale: 'vi' | 'en' };   // UiKitImpl.useT là tuỳ chọn
+```
+
+| Điều | Quy ước |
+|---|---|
+| Khoá | `<vùng>:<khoá>`; không ghi vùng là `shell` (chữ khung của lõi) |
+| Danh mục của app | `apps/web/src/i18n/chu.ts`: hằng `CHU_KETOAN` có `vi` và `en`, vùng `ketoan`. Phân hệ thêm vùng của mình ở đây cho tới khi SDK có chỗ khai (VFER-019) |
+| Provider | gắn một lần ở `apps/web/src/App.tsx`, ngôn ngữ **khoá `vi`** |
+| Khung chưa cấp `useT` | trả chính khoá, không làm vỡ màn |
+
+**Ảnh hưởng.** Chỉ thêm. Màn và module đang có không đổi. Chưa có nút đổi ngôn ngữ.
+
+**Kiểm bằng.** typecheck; test: không chọn gì thì ra tiếng Việt, `vi` / `en` cùng khoá và cùng tham số, module lấy được chữ qua mặt tiền, thành phần lõi vẽ giống hệt khi có và không có provider.
+
+## 3f. Thanh danh sách chung ở `@ketoan/ui-kit` (1.8.0-draft)
+<!-- [2026-12-15 03:55 AM Võ Hoàng] PHASE-047 — S047-34, chữ chốt trước PR code (R-FLOW-2) (đóng góp) -->
+
+**Vấn đề.** Màn danh sách của app (MH11 và 26 màn khác) dùng một thanh chung `ThanhDanhSach` (khuôn NT-MH-039): ô Chi nhánh dạng cây, ô kỳ, nút chính, Thêm ▾, Làm mới, Excel, In, Bộ lọc (ngăn phải), Thiết lập cột, Hướng dẫn. Màn của module (Bán hàng: POS, voucher, tích điểm…) chỉ import `@ketoan/ui-kit` nên không dùng được thanh này: mỗi màn tự xếp nút, mỗi màn một kiểu (v0.9 §13 "Sales as conformance module").
+
+**Lựa chọn.** Thêm hàm chuyển ở mặt tiền; bản thật là chính `ThanhDanhSach` của app (`apps/web/src/components/khung`). Đã loại: (a) cho module import `@/components/khung` (nới R-BOUND); (b) chép thanh vào ui-kit (hai bản).
+
+```ts
+export interface ListToolbarProps {            // tập con props của ThanhDanhSach
+  chiNhanh?: { value: string; onChange: (v: string) => void; kho?: { value: string; onChange: (v: string) => void } };
+  ky?: { from: string; to: string; onChange: (from: string, to: string) => void };
+  trai?: ReactNode; nutChinh?: ReactNode; nutRieng?: ReactNode;
+  them?: { chinh?: { key: string; label: string; onClick: () => void }; luaChon: { key: string; label: string; onClick: () => void }[] };
+  lamMoi?: () => void; nhapExcel?: () => void; bang?: NutBang; inDs?: boolean; boLoc?: BoLocDanhSach; huongDan?: string; thayDauTrang?: boolean;
+}
+export const ThanhDanhSach: (p: ListToolbarProps) => ReactElement;
+export const TheDanhSach: <K extends string>(p: { ds: readonly (readonly [K, ReactNode])[]; chon: K; onChon: (k: K) => void }) => ReactElement | null;
+export function useNutBang(): NutBang;            // nối Xuất Excel / Thiết lập cột với DataGrid
+export function useBoLoc<T>(dangAp: T, apDung: (v: T) => void, macDinh: T): { nhap: T; dat; soLoc: number; boLoc: (children: ReactNode) => BoLocDanhSach };
+// DataGridProps thêm (tuỳ chọn): gon?: boolean; exportRef?, columnsRef? (= NutBang.xuat / .cot)
+```
+
+| Điều | Quy ước |
+|---|---|
+| Bố cục | `<div className="card">` ⟶ `TheDanhSach` (nếu chia nhóm) ⟶ `ThanhDanhSach` ⟶ `DataGrid gon`; như MH11 |
+| Báo cáo | giữ `FilterLayout` (§3b); danh mục giữ `CatalogToolbar` |
+| Khung chưa cấp | `ThanhDanhSach` vẽ hàng nút tối thiểu cùng lớp CSS; `useNutBang` / `useBoLoc` là hook thuần ở mặt tiền, không cần khung |
+| Vùng chữ | route Bán hàng, Kho, Danh mục, module bọc `VungChuan` (`.uxc`) như Mua hàng (S047-31) |
+
+**Ảnh hưởng.** Chỉ thêm (minor, VER-1). Module cũ không đổi tới khi tự chuyển. Màn đầu tiên dùng: đơn bán POS (S047-35).
+
+**Kiểm bằng.** typecheck; test: hàm chuyển vẽ đúng thành phần app khi có khung, vẽ hàng nút tối thiểu khi không có; `useBoLoc` đếm số lọc khác mặc định.
+
 ## 3a. Khung nhúng app ngoài tiến trình (ADR-0011 mức 2)
 
 App `kind: "app"` có `ui.origin` ([Module §3a](BIZCITY-MODULE-v1.md)) hiện ở nhóm **Tiện ích** (một mục mỗi app đang kết nối, màn `/ung-dung/<key>`), nhúng `ui.origin + ui.entry` trong iframe. Slot iframe (`extensions.slots` của app) chờ năng lực `ui.slots` (PHASES 3.8); cùng giao thức dưới đây.
@@ -102,6 +205,35 @@ App `kind: "app"` có `ui.origin` ([Module §3a](BIZCITY-MODULE-v1.md)) hiện �
 | app → Core | `bizcity.toast` | `{ kind: 'info' \| 'ok' \| 'bad', text }` (≤ 300 ký tự) |
 | app → Core | `bizcity.resize` | `{ height }` px, kẹp 200…10000 |
 | Core → app | `bizcity.context` | `{ version: 1, ticket, expiresAt, tenant: { code, name }, branch, locale: 'vi-VN', theme }` |
+
+## 3g. Một khuôn MH11 cho mọi màn danh sách — không ngoại lệ (1.9.0-draft)
+<!-- [2026-12-15 07:37 AM Võ Hoàng] PHASE-047 — S047-37, chữ chốt trước PR code (R-FLOW-2); chỉ đạo Võ Hoàng 15/12: "đồng bộ 100% không có vùng ngoại lệ", yêu cầu của lãnh đạo (đóng góp) -->
+
+**Vấn đề.** Sau §3f các màn đã dùng chung `ThanhDanhSach` nhưng vẫn mỗi màn một kiểu: BH10 có ô Trạng thái, ô Tìm, nút Sửa / In phiếu trên thanh; danh mục (DM14…) dùng `CatalogToolbar` (Nhân bản, Xoá, Thùng rác, Xoá hết…); tiêu đề trang lúc ẩn lúc hiện (luật ẩn ở `khung.css` trỏ lớp `man-dang-mo` đã không còn). Lãnh đạo yêu cầu một khuôn duy nhất, không giữ gì vì "người dùng quen".
+
+**Quyết định — khuôn MH11 (Chứng từ mua hàng) là khuôn duy nhất:**
+
+| Phần | Luật |
+|---|---|
+| Tiêu đề | Màn có `ThanhDanhSach` không hiện dòng tiêu đề trang (tên + mã đã có ở thẻ màn). |
+| Thẻ | Nhóm / kiểu xem = `TheDanhSach` ngay trên thanh. |
+| Thanh — trái | Chỉ `chiNhanh` · `ky`. `trai` chỉ cho cảnh báo động (như MH11 "+N hạch toán ngoài kỳ"), **không** đặt ô lọc, ô tìm. |
+| Thanh — phải | Thứ tự cố định: Thêm ▾ · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc · Cột · Hướng dẫn. Việc lập khác (nhân bản, lập theo mẫu, cập nhật giá tự động…) vào mũi tên Thêm (`them.luaChon`). `nutChinh` / `nutRieng` không dùng (để lại cho mã cũ, sẽ bỏ). |
+| Lọc | Trạng thái, đối tượng, ô tìm chữ, "hiện cả bản đã xoá" (thay Thùng rác) vào ngăn Bộ lọc (`useBoLoc`); lọc từng cột ở đầu cột của `DataGrid`. |
+| Việc trên dòng | Bấm đúp = mở (xem; Sửa / In trong phiếu). Tích chọn dòng (cột ô tích từ `useChonDong`) thì thanh đổi thành **"Đã chọn N · Bỏ chọn · việc"** (prop `chon` của `ThanhDanhSach`): Ghi sổ, Bỏ ghi, Xoá, In, Sửa (khi chọn 1)… |
+| Tải dữ liệu | Kỳ mặc định = tháng hiện tại (danh mục: không kỳ). Báo cáo: kỳ tháng này + chi nhánh làm việc; nặng thì bảng trống tới khi người dùng lọc. |
+| Danh mục, báo cáo | Cùng khuôn: `CatalogToolbar`, `FilterLayout` bỏ dần theo đợt (Bán + Kho + Danh mục trước, báo cáo sau). |
+
+**Thêm vào mặt tiền** (tương thích ngược, thêm trường tuỳ chọn):
+
+```ts
+interface ListToolbarProps { /* …§3f… */ chon?: { so: number; boChon: () => void; thaoTac: ReactNode } }
+function useChonDong<T>(rows: T[], key: (r: T) => string): { cot: Column<T>; daChon: T[]; so: number; boChon: () => void };
+```
+
+**Thi hành.** Test `khung.test.tsx` quét `phan-he/ban-hang`, `phan-he/kho`, `features/catalog`, `components/phieu-hang`, module Bán hàng: có `CatalogToolbar`, `nutRieng=`, `nutChinh=` là đỏ; `FilterLayout` chỉ còn ở danh sách báo cáo chờ đợt sau (danh sách chỉ được bớt).
+
+**Ảnh hưởng.** Mất nút / ô riêng trên thanh của từng màn (đã chuyển vào Bộ lọc, mũi tên Thêm hoặc thanh "Đã chọn"); phím tắt riêng của `CatalogToolbar` không còn. Không đổi API, dữ liệu, quyền (nút vẫn ẩn theo quyền như cũ).
 
 ## 4. Hook
 
@@ -142,7 +274,7 @@ Không có hook nào cho phép module: đổi bút toán, đổi tài khoản, c
 
 ## 8. Kiểm tương thích
 
-Bộ tương thích (`tests/conformance/`, chạy bằng `bizcity module check`) là **hợp đồng ngược**: Core hứa mọi bản phát hành trong major 1 đều qua bộ này với mọi module đã qua nó trước đó.
+Bộ tương thích (`tests/conformance/`, chạy bằng `bizcity ketoan module check`) là **hợp đồng ngược**: Core hứa mọi bản phát hành trong major 1 đều qua bộ này với mọi module đã qua nó trước đó.
 
 | Nhóm | Kiểm |
 |---|---|
@@ -156,3 +288,5 @@ Bộ tương thích (`tests/conformance/`, chạy bằng `bizcity module check`)
 | Không Cell | toàn bộ kịch bản trên chạy khi không có biến Cell |
 
 Danh sách đầy đủ có mã: [../standard/CONFORMANCE.md](../standard/CONFORMANCE.md).
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

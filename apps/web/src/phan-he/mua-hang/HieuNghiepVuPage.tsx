@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { marked } from 'marked';
 import { PageHeader } from '@/components/PageHeader';
 import { businessDocs } from '@/help/business-docs';
+import { BangNho } from '@/components/khung';
 
 const DOC_KEY = '11-hang-hoa-gia-von-tu-goc';
 const CALC_MARK = '<!-- tinh-thu -->';
@@ -41,10 +42,12 @@ function TinhThuKhuyenMai() {
         {num('tangSl', 'Được tặng', 'Số hộp NCC tặng')}
         {num('giaBan', 'Giá bán', 'Giá bán chưa VAT (đồng)')}
       </div>
-      <table className="grid">
-        <thead><tr><th>Cách ghi</th><th className="num" title="Tổng giá trị chia cho số lượng tính giá vốn">Đơn giá vốn</th><th className="num" title="Giá bán trừ đơn giá vốn">Lãi mỗi hộp</th></tr></thead>
-        <tbody>{rows.map((r) => <tr key={r.name} title={r.title}><td>{r.name}</td><td className="num">{r.don}</td><td className="num">{r.lai}</td></tr>)}</tbody>
-      </table>
+      {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <BangNho rows={rows} rowKey={(r) => r.name} columns={[
+        { key: 'name', header: 'Cách ghi', render: (r) => <span title={r.title}>{r.name}</span> },
+        { key: 'don', header: 'Đơn giá vốn', title: 'Tổng giá trị chia cho số lượng tính giá vốn', className: 'num', render: (r) => r.don },
+        { key: 'lai', header: 'Lãi mỗi hộp', title: 'Giá bán trừ đơn giá vốn', className: 'num', render: (r) => r.lai },
+      ]} />
       <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Chỉ để hiểu cách tính, không ghi gì vào sổ.</div>
     </div>
   );

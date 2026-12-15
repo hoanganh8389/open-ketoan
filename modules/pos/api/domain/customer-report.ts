@@ -240,7 +240,7 @@ export type CustomerExtra = {
   /** NK1: thành viên (có chọn khách) / vãng lai. */
   customerKind: 'member' | 'guest'; groupCode: string; customerType: CustomerType | '';
   /** KH2: 'Mới' / 'Cũ' theo kỳ của dòng ('' với khách vãng lai). */
-  newOld: '' | 'Mới' | 'Cũ'; firstPurchase: string | null; lastPurchase: string | null; daysSinceLast: number | null;
+  newOld: '' | 'Mới' | 'Cũ'; /** Mã đi kèm newOld: phép đếm dùng cờ này. */ isNew: boolean; firstPurchase: string | null; lastPurchase: string | null; daysSinceLast: number | null;
   /** Thực trả ÷ số đơn của dòng. */
   avgOrder: number;
   tierEnd: string; pointsEnd: number | null;
@@ -282,10 +282,12 @@ export function decorateRows(
     const ts = topOf(shops.get(r.customerCode));
     const tc = topOf(chans.get(r.customerCode));
     const last = ci?.lastDate ?? null;
+    // [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: đếm khách mới bằng cờ, không bằng chữ
+    const isNew = !guest && isNewIn(ci?.firstDate ?? null, periodRange(r.period, opt));
     return {
       ...r,
       customerKind: guest ? 'guest' : 'member', groupCode: ci?.groupCode ?? '', customerType: guest ? '' : (ci?.customerType ?? 'personal'),
-      newOld: guest ? '' : isNewIn(ci?.firstDate ?? null, periodRange(r.period, opt)) ? 'Mới' : 'Cũ',
+      newOld: guest ? '' : isNew ? 'Mới' : 'Cũ', isNew,
       firstPurchase: ci?.firstDate ?? null, lastPurchase: last, daysSinceLast: guest || !last ? null : Math.max(0, daysBetween(last, opt.asOf)),
       avgOrder: r.orders ? roundMoney(r.net / r.orders) : 0,
       tierEnd: ci?.tierEnd ?? '', pointsEnd: ci?.pointsEnd ?? null,
@@ -313,7 +315,7 @@ export function customerExtraTotals(rows: readonly (CustomerRow & CustomerExtra)
   const t = { newCustomers: 0, oldCustomers: 0, vouchersIssued: 0, vouchersIssuedValue: 0, vouchersActive: 0, vouchersActiveValue: 0, vouchersExpired: 0, vouchersExpiredValue: 0 };
   for (const r of rows) {
     if (!r.customerCode) continue;
-    if (r.newOld === 'Mới') newSeen.add(r.customerCode);
+    if (r.isNew) newSeen.add(r.customerCode);
     if (seen.has(r.customerCode)) continue;
     seen.add(r.customerCode);
     t.vouchersIssued += r.vouchersIssued; t.vouchersIssuedValue = add(t.vouchersIssuedValue, r.vouchersIssuedValue);

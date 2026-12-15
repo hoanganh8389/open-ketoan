@@ -13,6 +13,7 @@ import { Link } from 'react-router-dom';
 import { Loading } from '@/components/ui';
 import { api } from '@/lib/api';
 import { ScoreBar, SourceError } from './readiness';
+import { BangNho } from '@/components/khung';
 
 interface GateCode {
   code: string; step: string; level: string; title: string; hasFix: boolean; hasRemedy: boolean; hasTest: boolean; tests: string[]; pillars: string[]; score: number; closeRef?: string;
@@ -95,34 +96,31 @@ export function GatesBoard() {
       </div>
 
       <div className="table-wrap">
-        <table className="grid">
-          <thead><tr><th style={{ width: 150 }}>Mã</th><th style={{ width: 70 }}>Bậc</th><th style={{ width: 90 }}>Mức</th><th>Kiểm gì</th><th style={{ width: 70 }}>Cách sửa</th><th style={{ width: 80 }}>Phương án</th><th style={{ width: 60 }}>Test</th><th style={{ width: 70 }}>Trụ cột</th><th style={{ width: 80 }}>Khoá sổ</th><th style={{ width: 130 }}>Lượt gần nhất</th></tr></thead>
-          <tbody>
-            {shown.map((g) => {
-              const rows = g.codes.filter((c) => (!onlyGap || c.score < 100) && (!needle || c.code.toLowerCase().includes(needle) || c.title.toLowerCase().includes(needle)));
-              if (g.live && !rows.length) return null;
-              return [
-                <tr key={`${g.key}-h`}><td colSpan={10} style={{ background: 'var(--surface-2, #f2f6fb)', fontWeight: 700 }}>{g.title} <span className="muted" style={{ fontWeight: 400 }}>— {g.runsAt} · <span className="mono" style={{ fontSize: 11 }}>{g.source}</span></span></td></tr>,
-                ...(g.live ? rows.map((c) => (
-                  <tr key={`${g.key}-${c.code}`}>
-                    <td className="mono" style={{ fontSize: 12 }}>{g.key === 'diag' ? <Link to="/dev/toan-ven" title="Mở ở Nhà phát triển → Toàn vẹn (DEV07)">{c.code}</Link> : c.code}</td>
-                    <td className="mono" style={{ fontSize: 12 }}>{c.step}</td>
-                    <td><span className={`badge ${LEVEL_UI[c.level]?.cls ?? ''}`}>{LEVEL_UI[c.level]?.text ?? c.level}</span></td>
-                    <td>{c.title}</td>
-                    <td style={{ textAlign: 'center' }}>{g.scoring === 'meta' ? <span className="muted">·</span> : <Yes on={c.hasFix} />}</td>
-                    <td style={{ textAlign: 'center' }}>{g.scoring === 'meta' ? <span className="muted">·</span> : <Yes on={c.hasRemedy} />}</td>
-                    <td style={{ textAlign: 'center' }} title={c.tests.join(' · ') || 'chưa có'}><Yes on={c.hasTest} /></td>
-                    <td className="mono" style={{ fontSize: 11 }}>{c.pillars.length ? c.pillars.join(', ') : <span style={{ color: 'var(--bad, #c62828)' }}>chưa</span>}</td>
-                    <td className="mono" style={{ fontSize: 11 }}>{c.closeRef && c.closeRef !== 'none' ? c.closeRef : '—'}</td>
-                    <td>{g.key !== 'diag' && g.key !== 'ci' ? <span className="muted">—</span> : c.last ? <span className={`badge ${LAST_UI[c.last.level]?.cls ?? ''}`}>{LAST_UI[c.last.level]?.text ?? c.last.level}{c.last.count ? ` · ${c.last.count}` : ''}</span> : <span className="muted">chưa chạy</span>}</td>
-                  </tr>
-                )) : [
-                  <tr key={`${g.key}-next`}><td colSpan={10} className="muted"><span className="badge badge-info">chưa có sổ</span> {g.next}</td></tr>,
-                ]),
-              ];
-            })}
-          </tbody>
-        </table>
+        {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho
+          rows={shown.flatMap((g) => {
+            const rows = g.codes.filter((c) => (!onlyGap || c.score < 100) && (!needle || c.code.toLowerCase().includes(needle) || c.title.toLowerCase().includes(needle)));
+            if (g.live && !rows.length) return [];
+            return [{ g, kind: 'h' as const }, ...(g.live ? rows.map((c) => ({ g, c, kind: 'd' as const })) : [{ g, kind: 'next' as const }])];
+          })}
+          rowKey={(x) => (x.kind === 'd' ? `${x.g.key}-${x.c.code}` : `${x.g.key}-${x.kind}`)}
+          rowKind={(x) => (x.kind === 'd' ? 'data' : 'group')}
+          groupLabel={(x) => (x.kind === 'h'
+            ? <span style={{ fontWeight: 700 }}>{x.g.title} <span className="muted" style={{ fontWeight: 400 }}>— {x.g.runsAt} · <span className="mono" style={{ fontSize: 11 }}>{x.g.source}</span></span></span>
+            : <span className="muted"><span className="badge badge-info">chưa có sổ</span> {x.g.next}</span>)}
+          columns={[
+            { key: 'code', header: 'Mã', width: 150, className: 'mono', value: (x) => (x.kind === 'd' ? x.c.code : ''), render: (x) => { if (x.kind !== 'd') return null; const { g, c } = x; return <span style={{ fontSize: 12 }}>{g.key === 'diag' ? <Link to="/dev/toan-ven" title="Mở ở Nhà phát triển → Toàn vẹn (DEV07)">{c.code}</Link> : c.code}</span>; } },
+            { key: 'step', header: 'Bậc', width: 70, className: 'mono', value: (x) => (x.kind === 'd' ? x.c.step : ''), render: (x) => x.kind === 'd' && <span style={{ fontSize: 12 }}>{x.c.step}</span> },
+            { key: 'level', header: 'Mức', width: 90, value: (x) => (x.kind === 'd' ? LEVEL_UI[x.c.level]?.text ?? x.c.level : ''), render: (x) => x.kind === 'd' && <span className={`badge ${LEVEL_UI[x.c.level]?.cls ?? ''}`}>{LEVEL_UI[x.c.level]?.text ?? x.c.level}</span> },
+            { key: 'title', header: 'Kiểm gì', value: (x) => (x.kind === 'd' ? x.c.title : '') },
+            { key: 'fix', header: 'Cách sửa', width: 70, noFilter: true, render: (x) => x.kind === 'd' && <div style={{ textAlign: 'center' }}>{x.g.scoring === 'meta' ? <span className="muted">·</span> : <Yes on={x.c.hasFix} />}</div> },
+            { key: 'remedy', header: 'Phương án', width: 80, noFilter: true, render: (x) => x.kind === 'd' && <div style={{ textAlign: 'center' }}>{x.g.scoring === 'meta' ? <span className="muted">·</span> : <Yes on={x.c.hasRemedy} />}</div> },
+            { key: 'test', header: 'Test', width: 60, noFilter: true, render: (x) => x.kind === 'd' && <div style={{ textAlign: 'center' }} title={x.c.tests.join(' · ') || 'chưa có'}><Yes on={x.c.hasTest} /></div> },
+            { key: 'pillars', header: 'Trụ cột', width: 70, className: 'mono', value: (x) => (x.kind === 'd' ? x.c.pillars.join(', ') : ''), render: (x) => x.kind === 'd' && <span style={{ fontSize: 11 }}>{x.c.pillars.length ? x.c.pillars.join(', ') : <span style={{ color: 'var(--bad, #c62828)' }}>chưa</span>}</span> },
+            { key: 'closeRef', header: 'Khoá sổ', width: 80, className: 'mono', value: (x) => (x.kind === 'd' && x.c.closeRef && x.c.closeRef !== 'none' ? x.c.closeRef : ''), render: (x) => x.kind === 'd' && <span style={{ fontSize: 11 }}>{x.c.closeRef && x.c.closeRef !== 'none' ? x.c.closeRef : '—'}</span> },
+            { key: 'last', header: 'Lượt gần nhất', width: 130, noFilter: true, render: (x) => { if (x.kind !== 'd') return null; const { g, c } = x; return g.key !== 'diag' && g.key !== 'ci' ? <span className="muted">—</span> : c.last ? <span className={`badge ${LAST_UI[c.last.level]?.cls ?? ''}`}>{LAST_UI[c.last.level]?.text ?? c.last.level}{c.last.count ? ` · ${c.last.count}` : ''}</span> : <span className="muted">chưa chạy</span>; } },
+          ]}
+        />
       </div>
       <p className="muted" style={{ fontSize: 12.5 }}>Thanh mức của mỗi cổng = trung bình các mã. Mã cổng / chẩn đoán: có Cách sửa · có phương án có cấu trúc · có test · gắn trụ cột, mỗi ý ¼. Bộ kiểm CI và trigger: gắn trụ cột ½ + có kiểm ½ (ca tự kiểm; trigger do LEDGER_TRIGGERS kiểm). Trụ cột gắn theo họ mã (docs/standard/cong-kiem.json); không ai tích "đạt" ở đây.</p>
     </div>

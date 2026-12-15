@@ -22,8 +22,8 @@ import { docSo, fold, num, qtyFmt, stockApi, useHierarchy, type BranchNode, type
 import { ChonChiNhanhCha, ChuaPhanCap, CN_NONE, OSo, useMotChiNhanh } from './chung'; // [2026-11-25 kiennt] NT-MH-009 — ô số gõ tay (đóng góp)
 import { useThaoTac } from '@/lib/manHinh';
 // [2026-11-26 kiennt] NT-MH-022 — bảng tham số + thanh lọc chuẩn (Chi nhánh · Kỳ) dùng chung như MH11 (đóng góp)
-import { FilterLayout } from '@/components/ReportPanel';
-import { BranchSelect, DateRange } from '@/components/filters';
+// [2026-12-15 01:40 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: một thẻ, thanh ThanhDanhSach (Chi nhánh · Kỳ | Thêm ▾ phiếu shop / hàng mới · Mở / sửa · Làm mới · Xuất Excel · Cột), bảng gọn; bỏ FilterLayout + hàng nút riêng (đóng góp)
+import { ThanhDanhSach, useNutBang } from '@/components/khung';
 
 const TONE: Record<MaxRequestStatus, string> = { draft: 'info', submitted: 'warn', approved: 'ok', cancelled: 'bad' };
 
@@ -37,6 +37,7 @@ export function DangKyMaxPage() {
   const branchCodes = cn.value;
   const [from, setFrom] = useState(monthStart());
   const [to, setTo] = useState(today());
+  const nb = useNutBang();
   const [open, setOpen] = useState<MoPhieu | null>(null);
   const [sel, setSel] = useState<MaxRequest | null>(null);
   const q = useQuery({ queryKey: ['ton-max', 'max-requests', from, to], queryFn: () => stockApi.maxRequests({ from, to }) });
@@ -53,9 +54,11 @@ export function DangKyMaxPage() {
   const [hoiCN, setHoiCN] = useState<{ kind: MaxRequestKind; code: string } | null>(null);
   const lap = (kind: MaxRequestKind, p: string) => setOpen(kind === 'new_item' ? { kind, branchCode: p, parent: p } : { kind, parent: p });
   const batDauLap = (kind: MaxRequestKind) => (parent ? lap(kind, parent) : setHoiCN({ kind, code: '' }));
+  const lapShop = { key: 'existing', label: 'Phiếu shop đăng ký max', onClick: () => batDauLap('existing') };
+  const lapMoi = { key: 'new_item', label: 'Phiếu hàng mới', onClick: () => batDauLap('new_item') };
   const moPhieu = (r: MaxRequest) => setOpen({ id: r.id, kind: r.kind, parent: r.parentCode || r.branchCode });
   const cols: Column<MaxRequest>[] = [
-    { key: 'code', header: 'Số phiếu', type: 'code', width: 120 },
+    { key: 'code', header: 'Số chứng từ', type: 'code', width: 120 },
     { key: 'createdAt', header: 'Ngày lập', width: 130, value: (r) => r.createdAt, render: (r) => new Date(r.createdAt).toLocaleString('vi-VN') },
     { key: 'kind', header: 'Loại', width: 110, value: (r) => (r.kind === 'new_item' ? 'Hàng mới' : 'Mã có sẵn'), render: (r) => <span className={`tm-chip ${r.kind === 'new_item' ? 'warn' : 'info'}`}>{r.kind === 'new_item' ? 'Hàng mới' : 'Mã có sẵn'}</span> },
     { key: 'branch', header: 'Chi nhánh / shop', width: 200, value: (r) => `${r.branchCode} ${r.branchName}`, render: (r) => <><b className="mono">{r.branchCode}</b> {r.branchName}</> },
@@ -71,24 +74,18 @@ export function DangKyMaxPage() {
     <>
       <PageHeader title="Phiếu đăng ký định mức tồn kho tối đa" code="MH17" helpKey="mua-hang-dang-ky-max" subtitle="Shop lập phiếu đề nghị max; kế toán mua hàng duyệt (duyệt = ghi tồn max). Hàng mới chưa có mã: chi nhánh đăng ký max cho từng shop" />
       {/* [2026-11-26 kiennt] NT-MH-022 — thanh lọc chuẩn + hàng nút trên lưới như MH11 (đóng góp) */}
-      <FilterLayout filters={<>
-        <DateRange from={from} to={to} remember={false} onChange={(a, b) => { setFrom(a); setTo(b); }} />
-        <BranchSelect value={cn.value} onChange={cn.onChange} />
-      </>}>
         <div className="card">
           <ChuaPhanCap branches={h.data?.branches} />
-          <div className="row" style={{ gap: 6, padding: '6px 12px', flexWrap: 'wrap' }}>
-            {tt.them && <button type="button" className="btn btn-sm btn-primary" onClick={() => batDauLap('existing')}>+ Phiếu shop đăng ký max</button>}
-            {tt.them && <button type="button" className="btn btn-sm" onClick={() => batDauLap('new_item')}>+ Phiếu hàng mới</button>}
-            <button type="button" className="btn btn-sm" disabled={!sel} title={sel ? `Mở phiếu ${sel.code}` : 'Bấm chọn một phiếu trong lưới'} onClick={() => sel && moPhieu(sel)}>{sel?.status === 'approved' || sel?.status === 'cancelled' ? 'Xem' : 'Mở / sửa'}</button>
-            <button type="button" className="btn btn-sm" onClick={() => void q.refetch()}>Nạp</button>
-            <span className="muted" style={{ fontSize: 12, alignSelf: 'center' }}>{all.length} phiếu{parent ? ` · lập phiếu cho chi nhánh ${parent}` : ''}</span>
-          </div>
+          <ThanhDanhSach huongDan="mua-hang-dang-ky-max" lamMoi={() => void q.refetch()} bang={nb} inDs={false}
+            chiNhanh={{ value: cn.value, onChange: cn.onChange }}
+            ky={{ from, to, onChange: (a, b) => { setFrom(a); setTo(b); } }}
+            trai={<span className="muted" style={{ fontSize: 12, alignSelf: 'center' }}>{all.length} phiếu{parent ? ` · lập phiếu cho chi nhánh ${parent}` : ''}</span>}
+            them={tt.them ? { chinh: lapShop, luaChon: [lapShop, lapMoi] } : undefined}
+            nutRieng={<button type="button" className="btn btn-sm" disabled={!sel} title={sel ? `Mở phiếu ${sel.code}` : 'Bấm chọn một phiếu trong lưới'} onClick={() => sel && moPhieu(sel)}>{sel?.status === 'approved' || sel?.status === 'cancelled' ? 'Xem' : 'Mở / sửa'}</button>} />
           {/* [2026-11-25 kiennt] NT-MH-006 — bỏ dải ô đếm Tất cả / Chờ duyệt / Nháp / Đã duyệt / Hàng mới chờ gắn mã; lọc trạng thái ở cột Trạng thái của lưới (đóng góp) */}
           <ErrorBox error={q.error ? errorText(q.error) : null} />
-          {q.isLoading ? <Loading /> : <DataGrid rows={all} columns={cols} rowKey={(r) => r.id} storageKey="dang-ky-max" onSelect={setSel} onRowClick={moPhieu} exportName="phieu-dang-ky-max" emptyText="Chưa có phiếu nào trong kỳ và chi nhánh đang chọn." />}
+          {q.isLoading ? <Loading /> : <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={all} columns={cols} rowKey={(r) => r.id} storageKey="dang-ky-max" onSelect={setSel} onRowClick={moPhieu} exportName="phieu-dang-ky-max" emptyText="Chưa có phiếu nào trong kỳ và chi nhánh đang chọn." />}
         </div>
-      </FilterLayout>
       {hoiCN && <Modal title={hoiCN.kind === 'new_item' ? 'Lập phiếu hàng mới cho chi nhánh' : 'Lập phiếu shop đăng ký max cho chi nhánh'} onClose={() => setHoiCN(null)}
         footer={<>
           <button type="button" className="btn" onClick={() => setHoiCN(null)}>Huỷ</button>
@@ -336,6 +333,7 @@ function PhieuDangKy({ parent, init, branches, onClose }: { parent: string; init
         spec: [['name', ['ten hang', 'ten san pham']], ['ncc', ['ma ben ncc', 'ma ncc']], ['sku', ['ma hang', 'ma sp']], ['unit', ['dvt']], ['pack', ['quy cach']], ...shops.map((s) => [s.code, [fold(s.code)]] as [string, string[]]), ...shops.map((s) => [`min:${s.code}`, [fold(`min ${s.code}`)]] as [string, string[]])],
         map: (r) => {
           const name = String(r.name ?? '').trim();
+          // i18n: miễn — ô tiêu đề của tệp Excel người dùng nhập, là dữ liệu chứ không phải chữ màn
           if (!name || name === 'Tên shop →') return { error: 'thiếu tên hàng' };
           const maxByShop: Record<string, number> = {};
           for (const s of shops) {

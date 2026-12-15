@@ -1,8 +1,8 @@
 // [2026-11-30 03:05 PM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-075 bảng điều hành theo kênh (BH16) (đóng góp)
 /**
  * NT-BH-075 — BH16 qua máy chủ thật (`GET /api/v1/m/pos/admin/dashboard`): `view=channels` thẻ số + theo kênh (thuần, đơn TB, khách, khách mới,
- * % online, lãi gộp theo giá vốn tháng / tạm tính), kỳ so (tháng trước / liền trước / năm trước), lọc online, `view=overview` có kỳ so, trần 92
- * ngày, 403 khi thiếu pos:report. Số theo docs/nghiem-thu/ban-hang/NT-BH-075-bang-dieu-hanh-theo-kenh.md §4.
+ * % online, lãi gộp theo giá vốn tháng / tạm tính), kỳ so (tháng trước / liền trước / năm trước), lọc online, `view=overview` có kỳ so, kỳ dài
+ * (bỏ trần 92 ngày từ NT-BH-123: CSDL tự cộng, so khớp bản nạp từng đơn), 403 khi thiếu pos:report. Số theo docs/nghiem-thu/ban-hang/NT-BH-075-bang-dieu-hanh-theo-kenh.md §4.
  * Dữ liệu (CN01; SUA075 thuế 8 %, giá 216.000 gồm thuế; giá vốn tháng T−1 = 150.000, tháng T−2 và tháng này chưa tính):
  *   O1 T−1 ngày 05 Gần shop K1 × 2 · O2 T−1 ngày 06 Shopee K2 × 1 · O3 T−1 ngày 07 Shopee khách lẻ × 1 · R1 T−1 ngày 08 trả 1 của O1
  *   P1 T−2 ngày 15 Gần shop K2 × 1 · O4 hôm nay Gần shop K1 × 1.
@@ -19,6 +19,13 @@ import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 import { khaiGia, nhapTon } from './pos-nhap-ton.js';
+import { adminDashboard } from '../../../modules/pos/api/admin.js';
+import { posFacts } from '../../../modules/pos/api/channel-dashboard.js';
+import { listChannels } from '../../../modules/pos/api/channels.js';
+import { adminDashboardSql, posFactsSql } from '../../../modules/pos/api/dashboard-sql.js';
+import { channelDashboard } from '../../../modules/pos/api/domain/channel-dashboard.js';
+import { costLookup } from '../../../modules/pos/api/domain/promo-cost.js';
+import { costRows } from '../../../modules/pos/api/promo-cost.js';
 
 const MOD = (k: string) => fileURLToPath(new URL(`../../../modules/${k}/`, import.meta.url));
 const HAS = ['pos', 'phieu-ban'].every((k) => existsSync(path.join(MOD(k), 'bizcity.module.json')));
@@ -153,11 +160,49 @@ describe.skipIf(!HAS)('NT-BH-075 — bảng điều hành theo kênh BH16 (máy 
     expect(by.TMDT_SHOPEE).toMatchObject({ orders: 2, total: 432_000, returns: 0, net: 432_000 });
   });
 
-  it('kỳ > 92 ngày → 400 câu báo rõ; từ ngày sau đến ngày → 400; thiếu pos:report → 403', async () => {
-    const long = await get(`view=channels&from=${day(Y, MO - 4, 1)}&to=${TODAY}`);
-    expect(long.statusCode).toBe(400);
-    expect(long.json().error.message).toContain('tối đa 92 ngày');
-    expect(long.json().error.details).toMatchObject({ field: 'to', maxDays: 92 });
+  // [2026-12-14 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-123: CSDL tự cộng, bỏ trần 92 ngày — kỳ dài trả 200, số khớp bản nạp từng đơn (đóng góp)
+  it('kỳ > 92 ngày (T−4 → hôm nay) → 200, đủ 5 đơn; số CSDL tự cộng khớp bản nạp từng đơn (tổng quan + theo kênh)', async () => {
+    const from = day(Y, MO - 4, 1);
+    const ov = await data(`from=${from}&to=${TODAY}`);
+    expect(ov).toMatchObject({ orderCount: 5, total: 1_296_000, returnCount: 1, returnTotal: 216_000, net: 1_080_000 });
+    const ch = await data(`view=channels&from=${from}&to=${TODAY}`);
+    expect(ch.kpi).toMatchObject({ orders: 5, revenue: 1_296_000, returns: 216_000, net: 1_080_000, customers: 2 });
+    expect(ch.byDay.length).toBeGreaterThan(92);
+    // So với bản cũ (nạp từng đơn) trên cùng dữ liệu, trong giao dịch của module (vai trò mod_pos_rw, đúng đơn vị).
+    const tenantId = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
+    const cmp = await db.transaction().execute(async (trx) => {
+      await sql`SELECT set_config('bizcity.tenant_id', ${tenantId}, true)`.execute(trx);
+      await sql`SET LOCAL ROLE mod_pos_rw`.execute(trx);
+      const tx = trx as never;
+      const out = [];
+      for (const r of [{ from: FROM, to: TO }, { from, to: TODAY }, { from: day(Y, MO, 1), to: TODAY }]) {
+        const f = { ...r, branches: [] as string[] };
+        const names = { GAN_SHOP: 'Gần shop', TMDT_SHOPEE: 'Shopee' };
+        const old = await adminDashboard(tx, f, names);
+        const neu = await adminDashboardSql(tx, f, names);
+        const facts = [await posFacts(tx, r, []), await posFactsSql(tx, r, [])];
+        const dash = [];
+        for (const fx of facts) {
+          const costOf = costLookup(await costRows(tx, fx.flatMap((x) => x.lines.map((l) => ({ sku: l.sku, itemId: l.itemId, branchCode: x.branchCode })))));
+          const firstDates = new Map([[K1, day(Y, MO - 1, 5)], [K2, day(Y, MO - 2, 15)]]);
+          dash.push(channelDashboard({ facts: fx, prevFacts: [], channels: await listChannels(tx, tenantId), costOf, firstDates, range: r, prevRange: r }));
+        }
+        out.push({ old, neu, dash });
+      }
+      return out;
+    });
+    for (const c of cmp) {
+      expect(c.neu).toEqual({ ...c.old, byBranch: c.old.byBranch });
+      // [2026-12-14 08:15 PM Võ Hoàng] SUA-LOI — TS2532: lấy hai bản dashboard qua biến đã kiểm có (noUncheckedIndexedAccess) (đóng góp)
+      const [cu, moi] = c.dash;
+      expect(cu && moi).toBeTruthy();
+      expect(moi!.kpi).toEqual(cu!.kpi);
+      expect(moi!.channels).toEqual(cu!.channels);
+      expect(moi!.byDay).toEqual(cu!.byDay);
+    }
+  });
+
+  it('từ ngày sau đến ngày → 400; thiếu pos:report → 403', async () => {
     expect((await get(`from=${TO}&to=${FROM}`)).statusCode).toBe(400);
     expect((await get(`view=channels&from=${FROM}&to=${TO}`, () => staff)).statusCode).toBe(403);
   });

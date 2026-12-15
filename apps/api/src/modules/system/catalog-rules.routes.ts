@@ -1,4 +1,5 @@
 // @bizcity-layer P bizcity.config
+// [2026-12-12 01:46 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5c: cài đặt đi SETTINGS_ACTIONS của lõi, gỡ hai route riêng
 // [2026-11-03 11:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — HT09 "Quy định dữ liệu danh mục": duyệt luật nhắc theo đơn vị (D023-4 / D023-8) + công tắc tự thêm mặt hàng từ chứng từ (D024-3)
 /**
  * QUY ĐỊNH DỮ LIỆU DANH MỤC (HT09) — việc của kế toán trưởng / chủ đơn vị:
@@ -22,13 +23,12 @@ import {
 import { db } from '../../db/client.js';
 import { authOf, requirePermission, requireUser } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
-import { ok } from '../../core/http.js';
+import { ok, queryBool } from '../../core/http.js';
 import { writeAudit } from '../../core/audit.js';
 import { docKiem, ghiKiem } from '@bizcity/platform/core/nhat-ky-kiem';
 import { defineAction, mountActions } from '../../core/actions.js';
-import { settingsValuesRoutes } from './settings-values.routes.js';
+import { APP_SETTINGS_ACTIONS } from './settings-groups.js';
 // [2026-11-06 02:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-39: tổng quan cấu hình cho màn HT13
-import { settingsOverviewRoutes } from './settings-overview.routes.js';
 
 const tags = ['Quy định dữ liệu danh mục'];
 const FINDING_BASIS_TITLES = (code: string) => basisOf(code).map((b) => b.title);
@@ -165,8 +165,8 @@ export const CATALOG_RULE_ACTIONS = [listRules, reviewRule, setAutoCreate];
 export async function catalogRulesRoutes(app: FastifyInstance): Promise<void> {
   mountActions(app, CATALOG_RULE_ACTIONS);
   // [2026-11-06 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-029 — E2 đợt 1: đường đọc / ghi cấu hình chung đăng ký cùng tệp cấu hình HT09 (system.routes.ts / loi.ts đang thuộc dòng giữ chỗ khác — 30 §5)
-  await settingsValuesRoutes(app);
-  await settingsOverviewRoutes(app);
+  // cài đặt: action của lõi + phần riêng của app (settings-groups.ts)
+  mountActions(app, APP_SETTINGS_ACTIONS);
   // [2026-11-19 Nguyễn Văn Thủy] lỗi form tự chặn (chưa gửi máy chủ) cũng vào nhật ký kiểm — đếm lỗi hay gặp (đóng góp)
   // [2026-11-22 11:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10b (S040-23): SC-API-3 — khai tường minh chỉ người dùng đăng nhập (R-API-6); khoá API không ghi lỗi form
   // @bizcity-route: tự phục vụ — người dùng đăng nhập ghi lần form của chính mình tự chặn vào nhật ký kiểm (requireUser), không ghi dữ liệu nghiệp vụ
@@ -184,9 +184,10 @@ export async function catalogRulesRoutes(app: FastifyInstance): Promise<void> {
   });
   // [2026-11-19 Nguyễn Văn Thủy] nhật ký kiểm khai báo (JSONL, docs/nghiep-vu/25 §3.5) (đóng góp)
   app.get('/api/v1/validation-log', {
+    // [2026-12-11 07:00 PM Johnny Chu - Chu Hoàng Anh] INFRA-DEBT-1 — onlyFailed bằng queryBool: z.coerce.boolean() biến "false" thành true (SC-API-2, #807)
     preHandler: requirePermission('catalog:read'),
     schema: { tags, summary: 'Nhật ký kiểm khai báo: mỗi lần lưu danh mục / chứng từ — đạt hay bị chặn, mã quy tắc chưa đạt, mã tra cứu',
-      querystring: z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), entity: z.string().max(1000).optional(), code: z.string().max(40).optional(), key: z.string().max(200).optional(), user: z.string().max(200).optional(), onlyFailed: z.coerce.boolean().optional(), limit: z.coerce.number().int().min(1).max(5000).default(1000) }) },
+      querystring: z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), entity: z.string().max(1000).optional(), code: z.string().max(40).optional(), key: z.string().max(200).optional(), user: z.string().max(200).optional(), onlyFailed: queryBool, limit: z.coerce.number().int().min(1).max(5000).default(1000) }) },
     handler: async (req) => {
       const q = req.query as { from?: string; entity?: string; code?: string; key?: string; user?: string; onlyFailed?: boolean; limit: number };
       return ok(await docKiem(authOf(req).tenantId, { since: q.from ? new Date(`${q.from}T00:00:00+07:00`) : undefined, entity: q.entity, code: q.code, key: q.key, user: q.user, onlyFailed: q.onlyFailed, limit: q.limit }));

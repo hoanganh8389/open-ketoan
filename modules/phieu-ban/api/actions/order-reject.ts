@@ -8,7 +8,7 @@ export default defineAction({
   permission: 'phieu-ban:order-approve', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
   input: z.object({ id: z.string().trim().min(1).max(64), note: z.string().trim().min(1, 'Ghi lý do từ chối').max(500) }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/orders/:id/reject' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'phieu-ban.order', objectId: (input) => input.id },
   handler: async (ctx, i) => rejectOrder(ctx, i.id, i.note),

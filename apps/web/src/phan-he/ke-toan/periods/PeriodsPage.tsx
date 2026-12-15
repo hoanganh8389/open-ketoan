@@ -26,6 +26,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { BranchSelect } from '@/components/filters';
 import { Empty, ErrorBox, Field, Loading, Modal, Money } from '@/components/ui';
 import { PeriodGateBox, usePeriodGate } from '@/components/PostingGate';
+import { NgayInput } from '@/components/NgayInput';
 
 interface LockRow { id: string; branch: string | null; docType: string; lockedBy: string; lockedAt: string }
 interface Period { id: string; year: number; month: number; startDate: string; endDate: string; locks: LockRow[] }
@@ -408,7 +409,7 @@ function DateLockTab() {
       {!v ? <Loading /> : (
         <div className="form-grid">
           <Field label="Khoá dữ liệu đến ngày" hint="Chứng từ có ngày đến hết ngày này thì không lập, sửa, huỷ được. Bỏ trống = không khoá">
-            <input type="date" className="input" value={v.lockUntil ?? ''} disabled={!editable} onChange={(e) => set({ lockUntil: e.target.value || null })} />
+            <NgayInput className="input" value={v.lockUntil ?? ''} disabled={!editable} onChange={(e) => set({ lockUntil: e.target.value || null })} />
           </Field>
           <Field label="Chỉ sửa chứng từ trong (ngày)" hint="Chỉ lập, sửa, huỷ chứng từ có ngày trong số ngày gần nhất này. 0 = không giới hạn">
             <input className="input num" inputMode="numeric" value={v.editWithinDays} disabled={!editable} onChange={(e) => set({ editWithinDays: Math.max(0, Number(e.target.value.replace(/\D/g, '')) || 0) })} />

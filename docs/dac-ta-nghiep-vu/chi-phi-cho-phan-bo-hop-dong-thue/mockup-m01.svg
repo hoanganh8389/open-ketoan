@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- [2026-12-14 06:55 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — mockup / quy trình đề xuất, dữ liệu mẫu tự đặt -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 432" font-family="Inter, 'Segoe UI', 'Noto Sans', Arial, sans-serif" role="img" aria-label="Mockup M01: ACC23 xem theo hợp đồng"><rect width="900" height="432" fill="#fff"/><text x="10" y="24" font-size="17" fill="#1b1f24" font-weight="600">Chi phí chờ phân bổ</text>
+<text x="182" y="24" font-size="13" fill="#57606a">ACC23</text>
+<text x="10" y="60" font-size="13" fill="#57606a">Tháng</text>
+<rect x="52" y="43" width="92" height="26" rx="4" fill="#fff" stroke="#c9d1d9" stroke-width="1"/>
+<text x="62" y="61" font-size="13" fill="#1b1f24">08/2026</text>
+<rect x="160" y="43" width="74" height="26" rx="4" fill="#fff" stroke="#c9d1d9" stroke-width="1"/>
+<text x="176" y="61" font-size="13" fill="#1b1f24">Theo thẻ</text>
+<rect x="234" y="43" width="104" height="26" rx="4" fill="#e8f0fa" stroke="#0b57a4" stroke-width="1"/>
+<text x="244" y="61" font-size="13" fill="#0b57a4" font-weight="600">Theo hợp đồng</text>
+<rect x="155" y="38" width="188" height="36" rx="6" fill="none" stroke="#cf222e" stroke-width="2.2"/>
+<circle cx="155" cy="38" r="11" fill="#cf222e"/><text x="155" y="42.5" font-size="13" fill="#fff" font-weight="600" text-anchor="middle">1</text>
+<text x="372" y="60" font-size="13" fill="#57606a">Loại</text>
+<rect x="402" y="43" width="120" height="26" rx="4" fill="#fff" stroke="#c9d1d9" stroke-width="1"/>
+<text x="412" y="61" font-size="13" fill="#1b1f24">Thuê nhà  ▾</text>
+<rect x="366" y="38" width="161" height="36" rx="6" fill="none" stroke="#cf222e" stroke-width="2.2"/>
+<circle cx="366" cy="38" r="11" fill="#cf222e"/><text x="366" y="42.5" font-size="13" fill="#fff" font-weight="600" text-anchor="middle">2</text>
+<rect x="548" y="43" width="140" height="26" rx="4" fill="#fff" stroke="#c9d1d9" stroke-width="1"/>
+<text x="558" y="61" font-size="13" fill="#1b1f24">Mọi chi nhánh  ▾</text>
+<rect x="800" y="43" width="90" height="26" rx="4" fill="#fff" stroke="#c9d1d9" stroke-width="1"/>
+<text x="812" y="61" font-size="13" fill="#1b1f24">Xuất Excel</text>
+<rect x="10" y="92" width="880" height="250" rx="0" fill="#fff" stroke="#c9d1d9" stroke-width="1"/>
+<rect x="10" y="92" width="880" height="40" rx="0" fill="#f3f5f7" stroke="#c9d1d9" stroke-width="1"/>
+<text x="17" y="116" font-size="12" fill="#1b1f24" font-weight="600">Hợp đồng</text>
+<text x="17" y="158" font-size="12.5" fill="#1b1f24">HD-THUE-01</text>
+<text x="17" y="200" font-size="12.5" fill="#1b1f24">HD-THUE-02</text>
+<text x="17" y="242" font-size="12.5" fill="#1b1f24">HD-THUE-03</text>
+<text x="17" y="284" font-size="12.5" fill="#1b1f24">HD-THUE-04</text>
+<text x="17" y="326" font-size="12.5" fill="#1b1f24" font-weight="600">Tổng cộng</text>
+<text x="135" y="116" font-size="12" fill="#1b1f24" font-weight="600">Bên cho thuê</text>
+<text x="135" y="158" font-size="12.5" fill="#1b1f24">Bên cho thuê A</text>
+<text x="135" y="200" font-size="12.5" fill="#1b1f24">Bên cho thuê B</text>
+<text x="135" y="242" font-size="12.5" fill="#1b1f24">Bên cho thuê C</text>
+<text x="135" y="284" font-size="12.5" fill="#1b1f24">Bên cho thuê D</text>
+<text x="135" y="326" font-size="12.5" fill="#1b1f24"></text>
+<line x1="128" y1="92" x2="128" y2="342" stroke="#c9d1d9"/>
+<text x="255" y="108" font-size="12" fill="#1b1f24" font-weight="600">Kỳ thanh toán</text><text x="255" y="123" font-size="12" fill="#1b1f24" font-weight="600">sử dụng từ – đến</text>
+<text x="255" y="149" font-size="12.5" fill="#1b1f24">Kỳ 1</text><text x="255" y="165" font-size="12.5" fill="#1b1f24">26/07/26 – 25/01/27</text>
+<text x="255" y="191" font-size="12.5" fill="#1b1f24">Kỳ 3</text><text x="255" y="207" font-size="12.5" fill="#1b1f24">01/06/26 – 31/08/26</text>
+<text x="255" y="233" font-size="12.5" fill="#1b1f24">Kỳ 1</text><text x="255" y="249" font-size="12.5" fill="#1b1f24">01/08/26 – 31/01/27</text>
+<text x="255" y="275" font-size="12.5" fill="#cf222e">Chưa có kỳ</text><text x="255" y="291" font-size="12.5" fill="#cf222e">cho tháng 08/2026</text>
+<text x="255" y="326" font-size="12.5" fill="#1b1f24"></text>
+<line x1="248" y1="92" x2="248" y2="342" stroke="#c9d1d9"/>
+<text x="487" y="108" font-size="12" fill="#1b1f24" font-weight="600" text-anchor="end">Đã ghi</text><text x="487" y="123" font-size="12" fill="#1b1f24" font-weight="600" text-anchor="end">trong kỳ</text>
+<text x="487" y="158" font-size="12.5" fill="#1b1f24" text-anchor="end">0</text>
+<text x="487" y="200" font-size="12.5" fill="#1b1f24" text-anchor="end">0</text>
+<text x="487" y="242" font-size="12.5" fill="#1b1f24" text-anchor="end">0</text>
+<text x="487" y="284" font-size="12.5" fill="#1b1f24" text-anchor="end">0</text>
+<text x="487" y="326" font-size="12.5" fill="#1b1f24" font-weight="600" text-anchor="end">0</text>
+<line x1="406" y1="92" x2="406" y2="342" stroke="#c9d1d9"/>
+<text x="587" y="108" font-size="12" fill="#1b1f24" font-weight="600" text-anchor="end">Dự kiến</text><text x="587" y="123" font-size="12" fill="#1b1f24" font-weight="600" text-anchor="end">đã có thẻ</text>
+<text x="587" y="158" font-size="12.5" fill="#1b1f24" text-anchor="end">11.000.000</text>
+<text x="587" y="200" font-size="12.5" fill="#1b1f24" text-anchor="end">30.000.000</text>
+<text x="587" y="242" font-size="12.5" fill="#1b1f24" text-anchor="end">0</text>
+<text x="587" y="284" font-size="12.5" fill="#1b1f24" text-anchor="end">0</text>
+<text x="587" y="326" font-size="12.5" fill="#1b1f24" font-weight="600" text-anchor="end">41.000.000</text>
+<line x1="494" y1="92" x2="494" y2="342" stroke="#c9d1d9"/>
+<text x="691" y="108" font-size="12" fill="#cf222e" font-weight="600" text-anchor="end">Tạm tính</text><text x="691" y="123" font-size="12" fill="#cf222e" font-weight="600" text-anchor="end">chưa có thẻ</text>
+<text x="691" y="158" font-size="12.5" fill="#1b1f24" text-anchor="end">0</text>
+<text x="691" y="200" font-size="12.5" fill="#1b1f24" text-anchor="end">0</text>
+<text x="691" y="242" font-size="12.5" fill="#cf222e" font-weight="600" text-anchor="end">20.000.000</text>
+<text x="691" y="284" font-size="12.5" fill="#cf222e" text-anchor="end">chưa rõ</text>
+<text x="691" y="326" font-size="12.5" fill="#cf222e" font-weight="600" text-anchor="end">20.000.000</text>
+<line x1="594" y1="92" x2="594" y2="342" stroke="#c9d1d9"/>
+<text x="799" y="108" font-size="12" fill="#cf222e" font-weight="600" text-anchor="end">Cộng chi phí</text><text x="799" y="123" font-size="12" fill="#cf222e" font-weight="600" text-anchor="end">tháng 08</text>
+<text x="799" y="158" font-size="12.5" fill="#1b1f24" text-anchor="end">11.000.000</text>
+<text x="799" y="200" font-size="12.5" fill="#1b1f24" text-anchor="end">30.000.000</text>
+<text x="799" y="242" font-size="12.5" fill="#1b1f24" text-anchor="end">20.000.000</text>
+<text x="799" y="284" font-size="12.5" fill="#cf222e" text-anchor="end">chưa rõ</text>
+<text x="799" y="326" font-size="12.5" fill="#1b1f24" font-weight="600" text-anchor="end">61.000.000</text>
+<line x1="698" y1="92" x2="698" y2="342" stroke="#c9d1d9"/>
+<text x="813" y="116" font-size="12" fill="#1b1f24" font-weight="600">Tình trạng</text>
+<text x="813" y="158" font-size="12.5" fill="#1b1f24">Có thẻ</text>
+<text x="813" y="200" font-size="12.5" fill="#1b1f24">Có thẻ</text>
+<text x="813" y="233" font-size="12.5" fill="#cf222e">Chờ chứng</text><text x="813" y="249" font-size="12.5" fill="#cf222e">từ Nợ 242</text>
+<text x="813" y="284" font-size="12.5" fill="#cf222e">Bổ sung kỳ</text>
+<text x="813" y="326" font-size="12.5" fill="#1b1f24"></text>
+<line x1="806" y1="92" x2="806" y2="342" stroke="#c9d1d9"/>
+<line x1="10" y1="132" x2="890" y2="132" stroke="#c9d1d9"/>
+<line x1="10" y1="174" x2="890" y2="174" stroke="#c9d1d9"/>
+<line x1="10" y1="216" x2="890" y2="216" stroke="#c9d1d9"/>
+<line x1="10" y1="258" x2="890" y2="258" stroke="#c9d1d9"/>
+<line x1="10" y1="300" x2="890" y2="300" stroke="#c9d1d9"/>
+<rect x="594" y="88" width="104" height="216" rx="6" fill="none" stroke="#cf222e" stroke-width="2.2"/>
+<circle cx="698" cy="88" r="11" fill="#cf222e"/><text x="698" y="92.5" font-size="13" fill="#fff" font-weight="600" text-anchor="middle">3</text>
+<rect x="6" y="256" width="888" height="46" rx="6" fill="none" stroke="#cf222e" stroke-width="2.2"/>
+<circle cx="886" cy="256" r="11" fill="#cf222e"/><text x="886" y="260.5" font-size="13" fill="#fff" font-weight="600" text-anchor="middle">4</text>
+<rect x="6" y="306" width="888" height="36" rx="6" fill="none" stroke="#cf222e" stroke-width="2.2"/>
+<circle cx="886" cy="344" r="11" fill="#cf222e"/><text x="886" y="348.5" font-size="13" fill="#fff" font-weight="600" text-anchor="middle">5</text>
+<rect x="10" y="360" width="880" height="56" rx="4" fill="#fff8f8" stroke="#cf222e" stroke-width="1"/>
+<text x="22" y="383" font-size="13" fill="#cf222e" font-weight="600">Tổng 61.000.000 chưa gồm 1 hợp đồng chưa có kỳ thanh toán cho tháng 08/2026 (HD-THUE-04).</text>
+<text x="22" y="403" font-size="12.5" fill="#57606a">Cột "Tạm tính" chỉ để xem trước. Số này không ghi sổ cho tới khi có chứng từ Nợ 242 và thẻ chi phí.</text></svg>

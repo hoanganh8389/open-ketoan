@@ -383,7 +383,7 @@
       "storage": "modules/print-templates (migration 0028_cau_hinh_mau_in)",
       "schema": "print-templates.ts (@ketoan/contracts)",
       "default": "mẫu chuẩn",
-      "readBy": "print-template.routes.ts",
+      "readBy": "@bizcity/platform/core/print (mountPrintRoutes, S046-14)",
       "writeBy": "API mẫu in",
       "permission": "settings:write",
       "audit": "settings.print-template",
@@ -684,6 +684,34 @@
         }
       ],
       "note": "NT-KHO-003 (2026-11-27): mặc định allow_warn (R-GATE-9 — cho phép + nhắc); đơn vị muốn chặn đổi sang block ở HT13 Cấu hình hệ thống (có lý do, nhật ký, ngày hiệu lực). Chứng từ từ POS / website vẫn vào sổ (hàng đã bán thật), kiểm chuẩn vẫn báo INVENTORY_NEGATIVE. Ghi nháp không trừ tồn nên không kiểm."
+    },
+    {
+      "key": "bizcity.ketoan.track_detail",
+      "class": "B",
+      "owner": "ke-toan",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "setting_values",
+      "schema": "theo dõi chi tiết theo tài khoản (khoản mục, bộ phận, hợp đồng, nhân viên, vụ việc, dự án, nguồn vốn, mục thu/chi): off = cả hệ thống thôi bắt chọn khi hạch toán, Hệ thống tài khoản ẩn mục Theo dõi chi tiết theo; cờ đã khai giữ nguyên, bật lại dùng tiếp; đối tượng công nợ không đổi",
+      "valueType": "enum(on|off)",
+      "default": "\"on\"",
+      "readBy": "theoDoiChiTietBat (packages/kernel/src/modules/accounts/theo-doi-chi-tiet.ts) — danh sách / sửa tài khoản, ghi sổ chứng từ nhập tay; màn ACC1 Hệ thống tài khoản",
+      "writeBy": "core.settings.set (PUT /api/v1/settings/values/:key) — công tắc ở ACC1 Hệ thống tài khoản, HT13 Cấu hình hệ thống",
+      "permission": "settings:write",
+      "audit": "settings.set (có lý do)",
+      "affectsPosting": false,
+      "usedBy": [
+        {
+          "kind": "gate",
+          "ref": "Ghi sổ phiếu thu / chi / phiếu kế toán — bắt chọn chiều chi tiết theo tài khoản"
+        },
+        {
+          "kind": "form",
+          "ref": "ACC1 Hệ thống tài khoản — mục Theo dõi chi tiết theo; mọi màn nhập hiện cột chiều theo tài khoản"
+        }
+      ],
+      "note": "TDCT (2026-12-14): tạm tắt để bớt lỗi vặt khi demo; mặc định on giữ hành vi cũ."
     }
   ],
   "$comment": "[2026-11-06 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-029 — E2 đợt 1: valueType (khuôn máy đọc), phạm vi user, khoá mới lưu setting_values; khoá có valueType ghi qua core.settings.set (bizcity_settings@1 1.1.0-draft §2)"

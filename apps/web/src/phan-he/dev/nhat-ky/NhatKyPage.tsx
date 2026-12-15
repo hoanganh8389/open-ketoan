@@ -47,7 +47,7 @@ export function NhatKyPage() {
         </select>
         <input className="input mono" value={text} onChange={(e) => setText(e.target.value)} placeholder="mã lỗi, evt, route… vd PERIOD_LOCKED, bizcity.devtools.query, /api/v1/vouchers" aria-label="Lọc" spellCheck={false} />
         <button type="submit" className="btn btn-primary">Lọc</button>
-        <button type="button" className="btn" onClick={() => void logs.refetch()} disabled={!query}>Tải lại</button>
+        <button type="button" className="btn" onClick={() => void logs.refetch()} disabled={!query} title={query ? undefined : 'Chưa có bộ lọc hợp lệ — nhập mã lỗi / evt / route vào ô Lọc rồi bấm Lọc (mã trace phải đúng khuôn)'}>Tải lại</button>
       </form>
       {traceId && <div className="dev-chip">Chỉ log của trace <CopyCode value={traceId} short={8} to={`/dev/tra-ma?ma=${traceId}`} /> <button type="button" className="btn btn-xs btn-ghost" onClick={() => set('traceId', '')}>bỏ</button></div>}
       {!filter && <ErrorBox error="Ô lọc nhận một trong ba: mã lỗi VIẾT_HOA (PERIOD_LOCKED), evt chữ thường (bizcity.ledger.posted), hoặc route bắt đầu bằng / (/api/v1/vouchers)." />}
@@ -58,3 +58,4 @@ export function NhatKyPage() {
     </DevGuard>
   );
 }
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] UI-1-TIEN-ICH — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

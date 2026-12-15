@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { KIND_LABEL, STATUS_LABEL, useMuaHang, vnd } from '../du-lieu';
 import { NapDuLieu } from './NapDuLieu';
 import '../mua-hang.css';
+import { BangNho } from '@/components/khung';
 
 const FLOW: [string, string][] = [
   ['Chính sách', 'CK, bậc SL, KM, CKTT, hạn mức, hạn trả, giá cố định, thưởng, lô — khai một lần trong hợp đồng (MH29)'],
@@ -41,31 +42,28 @@ export function TongQuanMuaPage() {
       {docs.some((d) => d.note?.startsWith('VD')) && (
         <div className="card" style={{ marginBottom: 10 }}>
           <div className="card-head" style={{ padding: '8px 12px', fontWeight: 700 }}>Ví dụ bổ sung ngoài tài liệu</div>
-          <div className="table-wrap" style={{ maxHeight: 'none' }}><table className="grid"><thead><tr><th style={{ width: 110 }}>Số phiếu</th><th style={{ width: 120 }}>Loại</th><th>Ví dụ</th><th style={{ width: 90 }}>Trạng thái</th><th style={{ width: 80 }} /></tr></thead><tbody>
-            {docs.filter((d) => d.note?.startsWith('VD')).sort((a, b) => (a.note ?? '').localeCompare(b.note ?? '', 'vi', { numeric: true })).map((d) => (
-              <tr key={d.id}><td className="mono">{d.docNo}</td><td>{d.kind === 'rebate' && !d.rebate ? 'Chiết khấu sau mua' : KIND_LABEL[d.kind]}</td><td style={{ fontSize: 12.5 }}>{d.note}</td><td>{STATUS_LABEL[d.status]}</td><td><Link className="btn btn-xs" to={`/mua-hang/chung-tu?mo=${encodeURIComponent(d.docNo)}`}>Mở phiếu</Link></td></tr>
-            ))}
-          </tbody></table></div>
+          {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={docs.filter((d) => d.note?.startsWith('VD')).sort((a, b) => (a.note ?? '').localeCompare(b.note ?? '', 'vi', { numeric: true }))} rowKey={(d) => d.id} columns={[
+            { key: 'docNo', header: 'Số chứng từ', width: 110, className: 'mono' },
+            { key: 'kind', header: 'Loại', width: 120, value: (d) => (d.kind === 'rebate' && !d.rebate ? 'Chiết khấu sau mua' : KIND_LABEL[d.kind]) },
+            { key: 'note', header: 'Ví dụ', render: (d) => <span style={{ fontSize: 12.5 }}>{d.note}</span> },
+            { key: 'status', header: 'Trạng thái', width: 90, value: (d) => STATUS_LABEL[d.status] },
+            { key: 'mo', header: '', width: 80, noFilter: true, noSort: true, noExport: true, render: (d) => <Link className="btn btn-xs" to={`/mua-hang/chung-tu?mo=${encodeURIComponent(d.docNo)}`}>Mở phiếu</Link> },
+          ]} />
         </div>
       )}
       <div className="card">
-        <div className="table-wrap" style={{ maxHeight: 'none' }}>
-          <table className="grid">
-            <thead><tr><th style={{ width: 44 }}>TH</th><th style={{ width: 260 }}>Tình huống</th><th>Phần mềm làm gì</th><th style={{ width: 240 }}>Tài liệu ghi</th><th style={{ width: 300 }}>Phần mềm tính ra</th><th style={{ width: 60 }}>Khớp</th><th style={{ width: 70 }} /></tr></thead>
-            <tbody>
-              {results.map((r) => (
-                <tr key={r.th}>
-                  <td><b>{r.th}</b></td>
-                  <td>{r.title}{r.side === 'ban' && <div><span className="badge badge-gray">phía bán</span></div>}</td>
-                  <td style={{ fontSize: 12.5 }}>{r.how}</td>
-                  <td style={{ fontSize: 12.5 }}>{r.expected ?? <span className="muted">báo cáo có sẵn</span>}</td>
-                  <td style={{ fontSize: 12.5 }}>{r.result || <span className="muted">—</span>}</td>
-                  <td style={{ textAlign: 'center' }}>{r.ok === undefined ? <span className="muted">—</span> : r.ok ? <span className="mh-ok">✓</span> : <span className="mh-bad">✗</span>}</td>
-                  <td><Link className="btn btn-xs" to={r.path}>Mở màn</Link></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div>
+          {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={results} rowKey={(r) => String(r.th)} columns={[
+            { key: 'th', header: 'TH', width: 44, render: (r) => <b>{r.th}</b> },
+            { key: 'title', header: 'Tình huống', width: 260, render: (r) => <>{r.title}{r.side === 'ban' && <div><span className="badge badge-gray">phía bán</span></div>}</> },
+            { key: 'how', header: 'Phần mềm làm gì', render: (r) => <span style={{ fontSize: 12.5 }}>{r.how}</span> },
+            { key: 'expected', header: 'Tài liệu ghi', width: 240, render: (r) => <span style={{ fontSize: 12.5 }}>{r.expected ?? <span className="muted">báo cáo có sẵn</span>}</span> },
+            { key: 'result', header: 'Phần mềm tính ra', width: 300, render: (r) => <span style={{ fontSize: 12.5 }}>{r.result || <span className="muted">—</span>}</span> },
+            { key: 'ok', header: 'Khớp', width: 60, className: 'center', value: (r) => (r.ok === undefined ? '—' : r.ok ? '✓' : '✗'), render: (r) => (r.ok === undefined ? <span className="muted">—</span> : r.ok ? <span className="mh-ok">✓</span> : <span className="mh-bad">✗</span>) },
+            { key: 'path', header: '', width: 70, noFilter: true, noSort: true, noExport: true, render: (r) => <Link className="btn btn-xs" to={r.path}>Mở màn</Link> },
+          ]} />
         </div>
       </div>
     </>

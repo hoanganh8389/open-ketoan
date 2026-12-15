@@ -75,7 +75,7 @@ function HopThungRac({ catalog, title, rows, loading, canWrite, canPurge, onDone
               <tr key={r.id}>
                 <td>{r.key}</td><td>{r.label}</td><td>{new Date(r.deletedAt).toLocaleString('vi-VN')}</td><td>{r.deletedBy}</td>
                 <td>
-                  <button className="btn btn-sm" disabled={!canWrite || busy} onClick={() => restore.mutate({ ids: [r.id] })}>Khôi phục</button>{' '}
+                  <button className="btn btn-sm" disabled={!canWrite || busy} title={canWrite ? undefined : 'Cần quyền ghi danh mục (catalog:write) để khôi phục'} onClick={() => restore.mutate({ ids: [r.id] })}>Khôi phục</button>{' '}
                   <button className="btn btn-sm" disabled={!canPurge || busy} title={canPurge ? 'Bỏ hẳn khỏi dữ liệu' : 'Cần quyền quản trị'}
                     onClick={() => { if (window.confirm(`Xoá vĩnh viễn ${r.key} - ${r.label}? Không khôi phục được.`)) purge.mutate({ ids: [r.id] }); }}>Xoá vĩnh viễn</button>
                 </td>
@@ -88,3 +88,4 @@ function HopThungRac({ catalog, title, rows, loading, canWrite, canPurge, onDone
     </Modal>
   );
 }
+// [2026-12-11 11:54 PM Johnny Chu - Chu Hoàng Anh] UI-1-THANH-PHAN — R-BLOCK-1: nút bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

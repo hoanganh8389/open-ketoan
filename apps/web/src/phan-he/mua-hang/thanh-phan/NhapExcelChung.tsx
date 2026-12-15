@@ -8,6 +8,7 @@ import { FileUp } from 'lucide-react';
 import { readTable } from '@bizcity/mua-hang-domain';
 import { Modal } from '@/components/ui';
 import { ExcelGuide, type GuideColumn } from './ExcelGuide';
+import { BangNho } from '@/components/khung';
 
 export interface ExcelImportSpec<K extends string, T> {
   title: string;
@@ -71,9 +72,12 @@ export function NhapExcelChung<K extends string, T>({ s, onClose, onAdd }: { s: 
       {rows.length > 0 && <>
         <div className="full muted" style={{ fontSize: 12, margin: '6px 0' }}>{rows.length.toLocaleString('vi-VN')} dòng — {ok.length.toLocaleString('vi-VN')} hợp lệ, {(rows.length - ok.length).toLocaleString('vi-VN')} dòng đỏ bị bỏ qua.</div>
         <div className="full scroll-box" style={{ maxHeight: 320 }}>
-          <table className="mh-mini"><thead><tr><th>Dòng</th>{s.head.map((h) => <th key={h}>{h}</th>)}<th>Kiểm tra</th></tr></thead>
-            <tbody>{rows.slice(0, 500).map((r) => <tr key={r.row} className={r.error ? 'mh-row-bad' : ''}><td>{r.row}</td>{r.value ? s.cells(r.value).map((c, i) => <td key={i}>{c}</td>) : s.head.map((h) => <td key={h} />)}<td>{r.error ? <span className="mh-bad">{r.error}</span> : '✓'}</td></tr>)}</tbody>
-          </table>
+          {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={rows.slice(0, 500)} rowKey={(r) => String(r.row)} rowClassName={(r) => (r.error ? 'mh-row-bad' : '')} columns={[
+            { key: 'row', header: 'Dòng' },
+            ...s.head.map((h, i) => ({ key: `c${i}`, header: h, value: (r: (typeof rows)[number]) => (r.value ? String(s.cells(r.value)[i] ?? '') : ''), render: (r: (typeof rows)[number]) => (r.value ? s.cells(r.value)[i] : null) })),
+            { key: 'error', header: 'Kiểm tra', value: (r) => r.error ?? '✓', render: (r) => (r.error ? <span className="mh-bad">{r.error}</span> : '✓') },
+          ]} />
         </div>
       </>}
     </Modal>

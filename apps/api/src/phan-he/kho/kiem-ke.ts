@@ -86,7 +86,7 @@ const decideSchema = z.object({
   decisionNo: z.string().trim().min(1, 'Thiếu số quyết định').max(64),
   decisionDate: day,
   signer: z.string().trim().max(200).default(''),
-  reasons: z.object({ compensate: optText(32), expense: optText(32), owned: optText(32) }).default({}),
+  reasons: z.object({ compensate: optText(32), expense: optText(32), owned: optText(32) }).prefault({}),
   causes: z.array(causeSchema).max(10000).optional(),
 });
 
@@ -492,7 +492,7 @@ const countGate = (auth: AuthContext, op: 'create' | 'cancel'): void => {
 };
 /** Thao tác sinh / huỷ chứng từ điều chỉnh, chuyển kho cách ly, phiếu kế toán — còn đòi quyền của phiếu điều chỉnh kho; lưu nháp, xác minh thì không (PHAN-QUYEN bản thử). */
 const SINH_CHUNG_TU = new Set(['ghiNhan', 'boGhiNhan', 'quyetDinh', 'huyQuyetDinh']);
-const act = (id: string, title: string, method: 'POST' | 'PUT', path: string, input: z.AnyZodObject, tt: string, fn: (trx: Db, auth: AuthContext, i: never) => Promise<unknown>) =>
+const act = (id: string, title: string, method: 'POST' | 'PUT', path: string, input: z.ZodObject, tt: string, fn: (trx: Db, auth: AuthContext, i: never) => Promise<unknown>) =>
   defineAction({
     // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: mỗi lệnh kiểm kê gác theo thao tác của màn KHO02 (đóng góp)
     id, title, tags, get permission() { return quyenThaoTac('kho.kiem-ke', tt); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',

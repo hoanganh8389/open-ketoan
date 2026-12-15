@@ -1,0 +1,60 @@
+{
+  "schema": "bizcity_capability_learning@1",
+  "record_type": "observation",
+  "id": "open-ketoan:obs-0001",
+  "observed_at": "2026-12-06T21:05:00+07:00",
+  "source": {
+    "repo": "open-ketoan",
+    "ref": "bb88c5058a3f5bb0b8284a9327d2646c6bda775a",
+    "work_item": "CLL-06",
+    "author": "nhóm Lõi — theo chỉ đạo Johnny Chu - Chu Hoàng Anh"
+  },
+  "capability_key": "dev.cli",
+  "trigger": "foundation_gap",
+  "problem": "open-ketoan có gói @bizcity/cli (packages/cli, lệnh bizcity) trộn lệnh chung (module new / check / list, migrate, doctor, khung điều phối, mã thoát 0 / 1 / 2) với lệnh kế toán (event check, flow check, explain, ledger verify, library, skills install, site, evidence verify). Lõi open-silk chưa có gói CLI (S005-ML-3) nên app khác không dùng được phần chung, và hai bên trùng tên gói @bizcity/cli.",
+  "context": "PHASE-005 · 95 §5 của open-silk đã nêu packages/cli là ứng viên rút lên lõi; CLL-05 (bizcity doctor --tim, dev link-core) đang chờ gói này.",
+  "discovery": {
+    "searched": [
+      "open-silk packages/* (không có packages/cli)",
+      "open-silk docs/phases/PHASE-005-KHUNG-UNG-DUNG-KHAI-BAO/CHECKLIST.md S005-ML-3",
+      "open-silk tools/tim-loi.mjs \"cli\" / \"doctor\""
+    ],
+    "existing_assets": [
+      "open-silk tools/*.mjs (công cụ rời, không có lệnh chung)",
+      "open-silk examples/personal-assets/doctor.mjs (hợp đồng check của doctor)"
+    ],
+    "result": "not_found",
+    "why_not_reuse": "Lõi chưa có gói CLI; công cụ rời không cắm được lệnh của app."
+  },
+  "classification_proposed": "CAP-3",
+  "core_first_route_proposed": "B",
+  "scope": {
+    "confirmed_apps": [
+      "open-ketoan"
+    ],
+    "potential_apps": [
+      "open-cake",
+      "open-kiot"
+    ]
+  },
+  "alternatives": [
+    "Lõi viết CLI mới từ đầu",
+    "Giữ CLI ở open-ketoan (CAP-5)"
+  ],
+  "impact": {
+    "core_change": "yes",
+    "new_tables": 0,
+    "new_dependencies": 0
+  },
+  "evidence_refs": [
+    {
+      "kind": "other",
+      "ref": "open-ketoan packages/cli/README.md @ bb88c505",
+      "result": "not_applicable",
+      "note": "mô tả hiện trạng; bằng chứng của giải pháp nằm ở ca cll:0002"
+    }
+  ],
+  "failure_refs": [],
+  "status": "triaged",
+  "case_ref": "cll:0002"
+}

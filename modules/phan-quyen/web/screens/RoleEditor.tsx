@@ -8,8 +8,8 @@
 // Chi tiết, ô "có sẵn" (nền / quyền chung) khác ô Cho riêng, vai trò Hạn chế sửa trên lưới (tick = Cấm). Không có sổ màn thì mọi quyền vào
 // thẻ "Quyền chung" như lưới cũ (đóng góp)
 import { useMemo, useState, type CSSProperties } from 'react';
-import { ErrorBox, Loading, errorText, useApi, useQuery, useQueryClient } from '@bizcity/ui-kit';
-import { cellOf, FS, KIND_TEXT, roleDbId, roleLabel, ROLE_TEXT, type MatrixData, type MatrixPermission, type RoleDetail } from '../lib/matrix';
+import { ErrorBox, Loading, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { cellOf, FS, fromCoreRole, KIND_TEXT, roleLabel, rolePath, ROLE_TEXT, type CoreRoleDetail, type MatrixData, type MatrixPermission } from '../lib/matrix';
 import { planGrid } from '../lib/grid';
 import {
   actionsOf, buildScreenGrid, deniedByRole, hasView, keysOf, keysOfAll, LEVEL_TEXT, LEVEL_TEXT_CAM, levelOf, levelWant, planRestriction, sourceOf,
@@ -62,7 +62,7 @@ export function RoleEditor({ roleId, onClose }: { roleId: string; onClose: () =>
   // Sổ đăng ký màn của các phân hệ; lỗi / chưa có thì lưới dùng thẻ "Quyền chung" như cũ.
   const screens = useQuery({ queryKey: ['phan-quyen', 'man-hinh'], queryFn: () => api.get<ManHinhDef[]>('/api/v1/man-hinh'), retry: false });
   const role = matrix.data?.roles.find((r) => r.id === roleId);
-  const detail = useQuery({ queryKey: ['phan-quyen', 'role', roleId], queryFn: () => api.get<RoleDetail>(`/api/v1/roles/${roleDbId(roleId)}`), enabled: !!role && !role.system });
+  const detail = useQuery({ queryKey: ['phan-quyen', 'role', roleId], queryFn: async () => fromCoreRole(await api.get<CoreRoleDetail>(rolePath(role!.code))), enabled: !!role && !role.system }); // [2026-12-10 09:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c-web (DOT-2 §5d-2c)
   const [tab, setTab] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [mode, setModeState] = useState<Mode>(readMode);
@@ -156,11 +156,10 @@ export function RoleEditor({ roleId, onClose }: { roleId: string; onClose: () =>
       {saving ? (
         <WriteDialog title={`Lưu quyền của vai trò ${role.label}`} confirmLabel={`Ghi ${plan.ops.length} luật`} needPassword={plan.high} onClose={() => setSaving(false)}
           onSubmit={async (v) => {
-            const id = roleDbId(role.id);
-            for (const op of plan.ops) {
-              if (op.kind === 'remove') await api.post(`/api/v1/roles/${id}/rules/${op.rule.id}/remove`, { reason: v.reason });
-              else await api.post(`/api/v1/roles/${id}/rules`, { permission: op.permission, effect: op.kind, ...v });
-            }
+            // [2026-12-10 09:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c-web (DOT-2 §5d-2c): mọi thay đổi luật trong một lần core.roles.update (một giao dịch, một bằng chứng)
+            const removeRules = plan.ops.flatMap((op) => (op.kind === 'remove' ? [{ ruleId: op.rule.id, reason: v.reason }] : []));
+            const addRules = plan.ops.flatMap((op) => (op.kind === 'remove' ? [] : [{ permission: op.permission, effect: op.kind }]));
+            await api.patch(rolePath(role.code), { ...(addRules.length ? { addRules } : {}), ...(removeRules.length ? { removeRules } : {}), reason: v.reason });
             setWant(new Map());
             await qc.invalidateQueries({ queryKey: ['phan-quyen'] });
           }}>
@@ -220,6 +219,7 @@ function GroupBlock({ g, ctx }: { g: Group; ctx: Ctx }) {
 function BasicTable({ g, ctx }: { g: Group; ctx: Ctx }) {
   const text = ctx.cam ? LEVEL_TEXT_CAM : LEVEL_TEXT;
   return (
+    // vf-ngoai-le: bộ sửa quyền theo màn — mỗi dòng có chip bật / tắt và nút mức nhanh; bảng chung chưa có lưới sửa được (VFER-005) — [2026-12-14 07:25 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp)
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: FS.body }}>
       <thead><tr style={{ borderBottom: BORDER }}>
         <th style={{ ...TH, textAlign: 'left', paddingLeft: 16, width: 80 }}>Mã</th><th style={{ ...TH, textAlign: 'left', width: 200 }}>Màn</th>
@@ -282,6 +282,7 @@ function DetailTable({ g, ctx }: { g: Group; ctx: Ctx }) {
   const hasMa = g.rows.some((r) => r.ma);
   return (
     <div style={{ overflowX: 'auto' }}>
+      {/* vf-ngoai-le: bộ sửa quyền theo chức năng × thao tác — mỗi ô là ô tích bật / tắt; bảng chung chưa có lưới sửa được (VFER-005) — [2026-12-14 07:25 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */}
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: FS.body }}>
         <thead>
           <tr style={{ borderBottom: BORDER }}>

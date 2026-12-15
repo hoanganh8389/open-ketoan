@@ -17,6 +17,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { ListPicker } from '@/components/pickers';
 import { SearchFilter, searchRows, useBranches, BranchPicker } from '@/components/filters';
 import { VOUCHER_META, VoucherForm, type TemplateDraft } from './VoucherForm';
+import { NgayInput } from '@/components/NgayInput';
 
 export interface Template { code: string; name: string; docType: VoucherType; isActive: boolean; voucher: VoucherTemplateInput; lineCount: number; total: number }
 interface Recurrence {
@@ -110,7 +111,7 @@ export function VoucherRecurrencesPage() {
       <div className="card">
         <h3 style={{ margin: '14px 16px 4px', fontSize: 14 }}>Kỳ đến hạn chưa sinh phiếu</h3>
         <div className="filters">
-          <div className="field"><label>Đến ngày</label><input type="date" className="input" value={to} onChange={(e) => { setTo(e.target.value); setPicked(new Set()); }} /></div>
+          <div className="field"><label>Đến ngày</label><NgayInput className="input" value={to} onChange={(e) => { setTo(e.target.value); setPicked(new Set()); }} /></div>
           {can('documents:write') && (
             <div className="field"><label>&nbsp;</label>
               <button className="btn btn-primary" disabled={!picked.size || gen.isPending} onClick={() => gen.mutate()}>Sinh {picked.size || ''} phiếu đã chọn</button>

@@ -57,6 +57,17 @@ Một trang nhận được hoá đơn mua vào của nhiều công ty, chi nhá
 - **Hoá đơn đã huỷ trên phần mềm:** không tự nhập lại. Cần nhập lại thì gõ tay.
 - **Chưa kiểm chữ ký số:** phần mềm đọc nội dung XML, chưa xác thực chữ ký. Tệp XML gốc được giữ đúng từng byte để kiểm khi cần.
 
+## Lập chứng từ
+
+Bấm **Lập chứng từ** ở cột Chức năng → hộp nhỏ, các ô đã điền sẵn:
+
+- **Mục đích**: hàng mua về dùng vào việc gì (khai ở Tài khoản ngầm định ACC41). Một phiếu một mục đích.
+- **Ngày hạch toán**, **Chi nhánh** (theo MST người mua trên hoá đơn).
+- Mục đích nhập kho: **Kho nhập**. Mục đích chi phí: **Khoản mục chi phí**, **Bộ phận**.
+
+Kiểm tra bảng bút toán rồi bấm **Ghi**. Mục đích nhập kho tạo phiếu nhập nháp ở Chứng từ mua hàng (MH11); mục đích chi phí ghi sổ ngay.
+Thanh toán cho nhà cung cấp lập sau ở Tiền mặt / Tiền gửi.
+
 ## Phần mềm nhận diện mã thế nào
 
 NCC gọi hàng theo tên của họ ("SUA BOT ABBOTT GROW VANI 800G", ĐVT "THUNG"), bên mình là mã 9 số. Phần mềm tìm theo thứ tự tin cậy:

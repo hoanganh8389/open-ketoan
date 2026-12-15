@@ -1,11 +1,12 @@
 /**
  * Danh mục, giá, tồn cho máy bán (phiếu NT-BH-006) — đọc khung nhìn Core `bizcity_read.branch_prices` (giá đã áp luật DM14 theo
- * chi nhánh) và `bizcity_read.stock_on_hand` (tồn theo chi nhánh, 0109). Module không đọc bảng giá / sổ kho, không cài lại luật giá.
+ * chi nhánh) và `bizcity_read.stock_on_hand_z` (tồn theo chi nhánh tách phần không hoá đơn, 0235 — NT-BH-122). Module không đọc bảng giá / sổ kho, không cài lại luật giá.
  * Chạy trong ctx.data.module: RLS lọc theo đơn vị.
  */
 import { sql, type ActionContext } from '@bizcity/module-sdk';
 import { VN_FROM, VN_TO, fold } from './customers.js';
 import { catalogVersion, toProducts, type CatalogRow, type PosProduct } from './domain/catalog.js';
+import { typedStock } from './domain/stock.js';
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
@@ -23,7 +24,7 @@ async function rows(tx: Tx, branch: string, f: Filter): Promise<CatalogRow[]> {
   // Mặt hàng chưa có dòng ĐVT ở danh mục vẫn hiện (giá rỗng, ĐVT của mặt hàng).
   const r = await sql<CatalogRow>`
     SELECT p.sku, p.name, p.unit AS base_unit, p.barcode, p.group_code, p.item_id, pp.item_id AS parent_item_id, p.variant_code,
-           p.send_to_tax, p.tax_out_code AS tax_code, t.rate AS tax_rate, bp.unit, bp.ratio, bp.price, bp.is_default_unit
+           p.send_to_tax, p.declare_tax, p.tax_out_code AS tax_code, t.rate AS tax_rate, bp.unit, bp.ratio, bp.price, bp.is_default_unit
       FROM bizcity_read.products p
       LEFT JOIN bizcity_read.branch_prices bp ON bp.branch_code = ${branch} AND bp.sku = p.sku
       LEFT JOIN bizcity_read.products pp ON pp.sku = p.parent_sku
@@ -73,27 +74,41 @@ export async function saleWarehouseOf(tx: Tx, branch: string): Promise<string> {
 /** Điều kiện kho bán trên stock_on_hand: kho mặc định (gồm dòng thẻ kho cũ không ghi kho); chưa khai kho → không lọc. */
 export const saleWarehouseFilter = (wh: string) => (wh ? sql`AND coalesce(warehouse_code, '') IN (${wh}, '')` : sql``);
 
-/** Tồn bán được của chi nhánh theo mã (kho mặc định, ĐVT nhỏ nhất). Mã không có dòng sổ → 0. Chưa giữ chỗ (đơn QR chờ): held = 0. */
-export async function stockOf(tx: Tx, branch: string, skus: readonly string[]): Promise<{ sku: string; available: number; held: number }[]> {
+// [2026-12-13 Võ Hoàng] NGHIEM-THU — NT-BH-122: tồn theo loại hoá đơn (stock_on_hand_z, 0235) — available = tồn CÓ HOÁ ĐƠN (đóng góp)
+/**
+ * Tồn của một mã cho máy bán. `available` = tồn bán được cho dòng hàng bán = tồn có hoá đơn (NT-BH-122); `total` = tồn tổng;
+ * `z` = phần không hoá đơn (≥ 0). Chưa giữ chỗ (đơn QR chờ): held = 0.
+ */
+export type StockRow = { sku: string; available: number; held: number; total: number; z: number };
+
+const typedRows = (list: readonly string[], rows: readonly { sku: string; qty: string; z: string }[]): StockRow[] => {
+  const got = new Map(rows.map((x) => [x.sku, typedStock(Number(x.qty), Number(x.z))]));
+  return list.map((sku) => {
+    const t = got.get(sku) ?? { total: 0, z: 0, invoiced: 0 };
+    return { sku, available: t.invoiced, held: 0, total: t.total, z: t.z };
+  });
+};
+
+/** Tồn bán được của chi nhánh theo mã (kho mặc định, ĐVT nhỏ nhất). Mã không có dòng sổ → 0. */
+export async function stockOf(tx: Tx, branch: string, skus: readonly string[]): Promise<StockRow[]> {
   const list = [...new Set(skus.map((s) => s.trim()).filter(Boolean))];
   if (!list.length) return [];
   const wh = await saleWarehouseOf(tx, branch);
-  const r = await sql<{ sku: string; qty: string }>`
-    SELECT sku, SUM(qty) AS qty FROM bizcity_read.stock_on_hand WHERE branch_code = ${branch} AND sku IN (${sql.join(list)}) ${saleWarehouseFilter(wh)} GROUP BY sku`.execute(tx);
-  const got = new Map(r.rows.map((x) => [x.sku, Number(x.qty)]));
-  return list.map((sku) => ({ sku, available: got.get(sku) ?? 0, held: 0 }));
+  const r = await sql<{ sku: string; qty: string; z: string }>`
+    SELECT sku, SUM(qty) AS qty, SUM(qty_z) AS z FROM bizcity_read.stock_on_hand_z
+     WHERE branch_code = ${branch} AND sku IN (${sql.join(list)}) ${saleWarehouseFilter(wh)} GROUP BY sku`.execute(tx);
+  return typedRows(list, r.rows);
 }
 
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-028: tồn theo mặt hàng × kho — quà ở kho quà KKM, hàng bán ở kho bán, không cộng chung (đóng góp)
 /** Tồn của một kho phụ (kho quà KKM): đúng mã kho, không gồm dòng thẻ kho cũ không ghi kho (dòng đó thuộc kho bán). */
-export async function stockAtWarehouse(tx: Tx, branch: string, warehouse: string, skus: readonly string[]): Promise<{ sku: string; available: number; held: number }[]> {
+export async function stockAtWarehouse(tx: Tx, branch: string, warehouse: string, skus: readonly string[]): Promise<StockRow[]> {
   const list = [...new Set(skus.map((s) => s.trim()).filter(Boolean))];
   if (!list.length) return [];
-  const r = await sql<{ sku: string; qty: string }>`
-    SELECT sku, SUM(qty) AS qty FROM bizcity_read.stock_on_hand
+  const r = await sql<{ sku: string; qty: string; z: string }>`
+    SELECT sku, SUM(qty) AS qty, SUM(qty_z) AS z FROM bizcity_read.stock_on_hand_z
      WHERE branch_code = ${branch} AND sku IN (${sql.join(list)}) AND warehouse_code = ${warehouse} GROUP BY sku`.execute(tx);
-  const got = new Map(r.rows.map((x) => [x.sku, Number(x.qty)]));
-  return list.map((sku) => ({ sku, available: got.get(sku) ?? 0, held: 0 }));
+  return typedRows(list, r.rows);
 }
 
 /**

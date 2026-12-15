@@ -8,6 +8,7 @@ import { api, errorText } from '@/lib/api';
 import { dateTime } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { Empty, ErrorBox, Field, Loading, Modal } from '@/components/ui';
+import { DataGrid } from '@/components/DataGrid';
 
 interface ApiKey { id: string; name: string; keyPrefix: string; scopes: string[]; lastUsedAt: string | null; revokedAt: string | null; createdAt: string }
 const SCOPES: [string, string][] = [['documents:write', 'Gửi chứng từ'], ['reports:read', 'Đọc báo cáo, sổ sách'], ['catalog:write', 'Tạo/sửa danh mục (chi nhánh, đối tượng)']];
@@ -36,22 +37,18 @@ export function ApiKeysPage() {
       <div className="card">
         <ErrorBox error={q.error ? errorText(q.error) : revoke.error ? errorText(revoke.error) : null} />
         {q.isLoading ? <Loading /> : !q.data?.length ? <Empty text="Chưa có khoá API nào" /> : (
-          <table className="grid">
-            <thead><tr><th>Tên</th><th>Khoá</th><th>Phạm vi</th><th>Dùng gần nhất</th><th>Tạo lúc</th><th>Trạng thái</th><th /></tr></thead>
-            <tbody>
-              {q.data.map((k) => (
-                <tr key={k.id}>
-                  <td>{k.name}</td>
-                  <td className="mono">{k.keyPrefix}…</td>
-                  <td>{k.scopes.map((s) => <span key={s} className="badge badge-info" style={{ marginRight: 4 }}>{SCOPES.find(([c]) => c === s)?.[1] ?? s}</span>)}</td>
-                  <td className="muted">{dateTime(k.lastUsedAt)}</td>
-                  <td className="muted">{dateTime(k.createdAt)}</td>
-                  <td>{k.revokedAt ? <span className="badge badge-gray">Đã thu hồi</span> : <span className="badge badge-ok">Hiệu lực</span>}</td>
-                  <td>{!k.revokedAt && <button className="btn btn-sm btn-danger" onClick={() => window.confirm(`Thu hồi khoá "${k.name}"? Hệ thống đang dùng khoá này sẽ ngừng kết nối được.`) && revoke.mutate(k.id)}>Thu hồi</button>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <>
+          {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <DataGrid rows={q.data} rowKey={(k) => k.id} storageKey="he-thong.khoa-api" footerLabel={false} columns={[
+            { key: 'name', header: 'Tên' },
+            { key: 'keyPrefix', header: 'Khoá', className: 'mono', value: (k) => `${k.keyPrefix}…` },
+            { key: 'scopes', header: 'Phạm vi', value: (k) => k.scopes.map((s) => SCOPES.find(([c]) => c === s)?.[1] ?? s).join(', '), render: (k) => k.scopes.map((s) => <span key={s} className="badge badge-info" style={{ marginRight: 4 }}>{SCOPES.find(([c]) => c === s)?.[1] ?? s}</span>) },
+            { key: 'lastUsedAt', header: 'Dùng gần nhất', className: 'muted', render: (k) => dateTime(k.lastUsedAt) },
+            { key: 'createdAt', header: 'Tạo lúc', className: 'muted', render: (k) => dateTime(k.createdAt) },
+            { key: 'revokedAt', header: 'Trạng thái', value: (k) => (k.revokedAt ? 'Đã thu hồi' : 'Hiệu lực'), render: (k) => (k.revokedAt ? <span className="badge badge-gray">Đã thu hồi</span> : <span className="badge badge-ok">Hiệu lực</span>) },
+            { key: 'nut', header: '', noFilter: true, noSort: true, noExport: true, render: (k) => !k.revokedAt && <button className="btn btn-sm btn-danger" onClick={() => window.confirm(`Thu hồi khoá "${k.name}"? Hệ thống đang dùng khoá này sẽ ngừng kết nối được.`) && revoke.mutate(k.id)}>Thu hồi</button> },
+          ]} />
+          </>
         )}
       </div>
       {creating && <KeyForm onClose={() => setCreating(false)} onCreated={(key) => { setFresh(key); setCreating(false); }} />}

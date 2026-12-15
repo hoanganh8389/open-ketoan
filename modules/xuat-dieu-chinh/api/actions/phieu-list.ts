@@ -14,7 +14,7 @@ export default defineAction({
     from: day.optional(), to: day.optional(), branchCodes: z.string().max(2000).optional().describe('Mã chi nhánh cách dấu phẩy'),
     status: z.enum(['draft', 'posted', 'cancelled']).optional(), kind: z.enum(['zero', 'priced']).optional(), search: z.string().max(100).optional(),
   }),
-  output: z.object({ items: z.array(z.record(z.unknown())), total: z.number(), count: z.number() }),
+  output: z.object({ items: z.array(z.record(z.string(), z.unknown())), total: z.number(), count: z.number() }),
   expose: { http: { method: 'GET', path: '/phieu' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     const asked = i.branchCodes ? i.branchCodes.split(',').map((s) => s.trim()).filter(Boolean) : null;

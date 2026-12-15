@@ -11,8 +11,8 @@
 |---|---|---|---|
 | **Kiểm một chứng từ** | `bizcity event check <tệp.json> [--submit] [--json]` | Chứng từ có đúng khuôn, tổng tiền khớp, vào sổ được không, bút toán sẽ ra sao? | Offline: kiểm khuôn + tổng. Có `BIZCITY_SERVER` + `BIZCITY_API_KEY`: thêm tiền kiểm và bút toán thử (dryRun) |
 | **Kiểm một chuỗi, một kỳ** | `bizcity flow check --sku <mã> --period YYYY-MM [--to YYYY-MM] [--branch CN01]` | Mặt hàng có liền mạch mua → kho → bán → giá vốn → lãi lỗ → đóng kỳ? | Máy chủ + khoá đọc báo cáo |
-| **Kiểm code, module** | `bizcity module check <key>`, `bizcity module accounting-check <key> [--static]`, `node tests/conformance/selfcheck.mjs [--module …]` | Module có đúng chuẩn, có tự ghi sổ / điền tài khoản / tính giá vốn? | `selfcheck` và `accounting-check --static` không cần cài gì |
-| **Kiểm sổ thật** | `bizcity ledger verify`, `bizcity doctor` | Sổ có toàn vẹn, môi trường có đủ (Node, bản dựng, CSDL, migration)? | CSDL |
+| **Kiểm code, module** | `bizcity ketoan module check <key>`, `bizcity module accounting-check <key> [--static]`, `node tests/conformance/selfcheck.mjs [--module …]` | Module có đúng chuẩn, có tự ghi sổ / điền tài khoản / tính giá vốn? | `selfcheck` và `accounting-check --static` không cần cài gì |
+| **Kiểm sổ thật** | `bizcity ledger verify`, `bizcity ketoan doctor` | Sổ có toàn vẹn, môi trường có đủ (Node, bản dựng, CSDL, migration)? | CSDL |
 | **Giải thích** | `bizcity explain <MÃ> [--role dev\|chief_accountant\|auditor\|tax_inspector]` | Mã này nghĩa là gì, vì sao, ai sửa, sửa ở đâu, kiểm lại bằng gì? | Không cần máy chủ (có máy chủ thì tra thêm danh mục tiền kiểm) |
 
 Chưa `npm install`: thay `bizcity` bằng `node packages/cli/bin/bizcity.mjs`. Thêm `--json` để máy đọc.
@@ -145,3 +145,5 @@ Cột "Lớp chặn thật" là theo tài liệu thiết kế; phần ghi **[ch�
 3. Nộp một chuỗi thật (nhập → bán → trả), rồi `flow check --sku … --period … --to …`.
 4. Module: `module check <key>` phải ĐẠT. CI chạy `selfcheck` và các test CLI (`packages/cli/test/`).
 5. Gặp mã lạ: `explain <MÃ>`. Gặp ☐ (FIFO, đổi mã, sản xuất): **dừng phần đó** và nói với người dùng, không tự chế ở app.
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

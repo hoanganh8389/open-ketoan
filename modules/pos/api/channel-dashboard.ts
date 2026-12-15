@@ -12,6 +12,8 @@ import { channelDashboard, compareRange, type CompareMode, type DashFact, type D
 import { isGiftLine } from './domain/customer-report.js';
 import { costLookup } from './domain/promo-cost.js';
 import { costRows, tryCall, unitRatios } from './promo-cost.js';
+// [2026-12-14 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-123: đơn máy bán / phiếu trả gộp sẵn trong CSDL (posFactsSql) — kỳ dài không nạp từng đơn (đóng góp)
+import { posFactsSql } from './dashboard-sql.js';
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 type Range = { from: string; to: string };
@@ -37,8 +39,8 @@ function posLine(l: SnapLine, sign: 1 | -1, unitQty = Number(l.unitQty)): DashLi
   };
 }
 
-/** Đơn máy bán hoàn tất (ngày bán) + phiếu trả (ngày trả; kênh, khách, dòng của đơn gốc). */
-async function posFacts(tx: Tx, r: Range, branches: string[]): Promise<DashFact[]> {
+/** Đơn máy bán hoàn tất (ngày bán) + phiếu trả (ngày trả; kênh, khách, dòng của đơn gốc) — bản nạp từng đơn, giữ để test so số với posFactsSql. */
+export async function posFacts(tx: Tx, r: Range, branches: string[]): Promise<DashFact[]> {
   const orders = (await sql<{ order_id: string; d: string; branch_code: string; customer_code: string | null; snapshot: Snap; total: string }>`
     SELECT o.order_id, o.business_date::text AS d, o.branch_code, o.customer_code, o.snapshot, o.total FROM mod_pos.orders o
      WHERE o.status = 'completed' AND o.business_date BETWEEN ${r.from}::date AND ${r.to}::date ${inB('o.branch_code', branches)}`.execute(tx)).rows;
@@ -130,8 +132,8 @@ export async function channelDashboardData(ctx: ActionContext, f: DashFilter, mo
   const prev = f.empty ? [] : await pbDocs(ctx, prevRange, f.branches);
   const pb = [...(cur ?? []), ...(prev ?? [])];
   const base = await ctx.data.module(async (tx) => {
-    const pos = f.empty ? [] : await posFacts(tx, f, f.branches);
-    const posPrev = f.empty ? [] : await posFacts(tx, prevRange, f.branches);
+    const pos = f.empty ? [] : await posFactsSql(tx, f, f.branches);
+    const posPrev = f.empty ? [] : await posFactsSql(tx, prevRange, f.branches);
     const ratioOf = await unitRatios(tx, [...new Set(pb.flatMap((d) => d.lines.map((l) => l.sku)))]);
     const facts = [...pos, ...pbFacts(cur ?? [], ratioOf)];
     const prevFacts = [...posPrev, ...pbFacts(prev ?? [], ratioOf)];

@@ -26,7 +26,7 @@ export function usePins() {
   }, [key]);
 
   const save = useCallback((next: string[]) => {
-    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* chế độ riêng tư */ }
+    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ }
     setPins(next);
     window.dispatchEvent(new Event(EVENT));
   }, [key]);

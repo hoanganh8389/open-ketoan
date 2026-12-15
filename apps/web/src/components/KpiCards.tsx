@@ -14,7 +14,7 @@ const fmt = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: 0 
 
 export function KpiCards({ items, at }: { items: KpiItem[]; at?: string | number | Date | null }) {
   const [gon, setGon] = useState(() => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } });
-  const flip = () => setGon((v) => { try { localStorage.setItem(KEY, v ? '0' : '1'); } catch { /* bỏ qua */ } return !v; });
+  const flip = () => setGon((v) => { try { localStorage.setItem(KEY, v ? '0' : '1'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } return !v; });
   const time = at ? new Date(at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : null;
   return (
     <div className={`kpi-cards${gon ? ' gon' : ''}`}>

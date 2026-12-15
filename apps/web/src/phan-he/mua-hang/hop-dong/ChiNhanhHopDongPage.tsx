@@ -22,6 +22,7 @@ import { ruleText } from '../chinh-sach/quyTac';
 import { PolicyForm, newPolicy } from '../chinh-sach/PolicyForm';
 import { CONTRACT_KINDS } from '../chinh-sach/PolicyBlock';
 import { DangKyForm, type DangKyFormValue } from './DangKyApDung';
+import { BangNho } from '@/components/khung';
 
 type Cs = { id: string; code: string; name: string; kind: string; rule: Record<string, unknown>; scope: Policy['scope']; validFrom?: string; validTo?: string; isActive: boolean; branches?: string[] };
 interface App { id: string; status: string; allocatedValue: number | null; creditLimit: number | null; purchaseLimit: number | null; purchasePeriod: string; orderLimit: number | null; paymentTermDays: number | null; validFrom: string | null; validTo: string | null; policyCodes: string[]; note: string; rejectReason: string }
@@ -192,22 +193,20 @@ function ChinhSachDonVi({ row, cn, coSua, onClose, onChanged }: { row: Row; cn: 
           {NGUON.filter(([n]) => row.policies[n].length).length > 1 && <button type="button" className={`btn btn-xs ${loc === '' ? 'btn-primary' : ''}`} onClick={() => setLoc('')}>Tất cả ({tatCa.length})</button>}
           {NGUON.filter(([n]) => row.policies[n].length).length > 1 && NGUON.filter(([n]) => row.policies[n].length).map(([n, l]) => <button key={n} type="button" className={`btn btn-xs ${loc === n ? 'btn-primary' : ''}`} onClick={() => setLoc(n)}>{l} ({row.policies[n].length})</button>)}
         </div>
-        <table className="mh-mini" style={{ width: '100%' }}>
-          <thead><tr><th style={{ width: 110 }} title="Riêng: của đơn vị · Cấp trên: thừa hưởng đơn vị cấp trên · Chung: mọi đơn vị · Đơn vị khác: được phép áp dụng / sao chép">Nguồn</th><th style={{ width: 190 }}>Loại</th><th>Nội dung</th><th style={{ width: 170 }}>Hiệu lực</th><th style={{ width: 130 }}>Mã</th><th style={{ width: 230 }} /></tr></thead>
-          <tbody>
-            {ds.map(({ c, n }) => { const [, l, b] = nhan(n); const mo = n === 'cuaToi'; return (
-              <tr key={`${n}-${c.id}`} style={mo ? { cursor: 'pointer' } : undefined} title={mo ? 'Nhấp đúp để mở / sửa' : undefined} onDoubleClick={() => mo && moCs(c)}>
-                <td><span className={`badge ${b}`}>{l}</span>{c.branches && n !== 'cuaToi' && <div className="muted" style={{ fontSize: 11 }}>{c.branches.join(', ')}</div>}</td>
-                <td>{POLICY_LABEL[c.kind as PolicyKind] ?? c.kind}</td><td>{ruleText(asPolicy(c))}</td>
-                <td className="muted">{dmy(c.validFrom)} → {dmy(c.validTo) || '…'}</td><td className="mono" style={{ fontSize: 11 }}>{c.code}</td>
-                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+        {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={ds} rowKey={({ c, n }) => `${n}-${c.id}`} onRowDoubleClick={({ c, n }) => { if (n === 'cuaToi') moCs(c); }}
+          emptyText={tatCa.length ? 'Không có.' : 'Chưa có chính sách — áp dụng theo hợp đồng.'} columns={[
+          { key: 'nguon', header: <span title="Riêng: của đơn vị · Cấp trên: thừa hưởng đơn vị cấp trên · Chung: mọi đơn vị · Đơn vị khác: được phép áp dụng / sao chép">Nguồn</span>, title: 'Nguồn', width: 110, value: ({ n }) => nhan(n)[1], render: ({ c, n }) => { const [, l, b] = nhan(n); return <span title={n === 'cuaToi' ? 'Nhấp đúp để mở / sửa' : undefined}><span className={`badge ${b}`}>{l}</span>{c.branches && n !== 'cuaToi' && <div className="muted" style={{ fontSize: 11 }}>{c.branches.join(', ')}</div>}</span>; } },
+          { key: 'kind', header: 'Loại', width: 190, value: ({ c }) => POLICY_LABEL[c.kind as PolicyKind] ?? c.kind },
+          { key: 'rule', header: 'Nội dung', value: ({ c }) => ruleText(asPolicy(c)) },
+          { key: 'validFrom', header: 'Hiệu lực', width: 170, className: 'muted', value: ({ c }) => `${dmy(c.validFrom)} → ${dmy(c.validTo) || '…'}` },
+          { key: 'code', header: 'Mã', width: 130, className: 'mono', value: ({ c }) => c.code, render: ({ c }) => <span style={{ fontSize: 11 }}>{c.code}</span> },
+          { key: 'nut', header: '', width: 230, noFilter: true, noSort: true, noExport: true, render: ({ c, n }) => { const mo = n === 'cuaToi'; return <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                   {mo && <button type="button" className="btn btn-xs" disabled={!mh} title={mh ? undefined : 'Đang tải dữ liệu chính sách — chờ giây lát'} onClick={() => moCs(c)}>{coSua ? 'Mở / sửa' : 'Xem'}</button>}
                   {n === 'khac' && coSua && <><button type="button" className="btn btn-xs btn-primary" disabled={dung.isPending} title={`Thêm ${cn} vào phạm vi chính sách này — dùng chung một bản`} onClick={() => dung.mutate({ id: c.id, mode: 'join' })}>Áp dụng chung</button>{' '}
                     <button type="button" className="btn btn-xs" disabled={dung.isPending} title={`Sao chép thành chính sách riêng của ${cn}`} onClick={() => dung.mutate({ id: c.id, mode: 'copy' })}>Sao chép</button></>}
-                </td></tr>); })}
-            {!ds.length && <tr><td colSpan={6} className="muted">{tatCa.length ? 'Không có.' : 'Chưa có chính sách — áp dụng theo hợp đồng.'}</td></tr>}
-          </tbody>
-        </table>
+                </div>; } },
+        ]} />
       </div>
       {pol && mh && <PolicyForm value={pol} all={mh.policies} kinds={CONTRACT_KINDS} lockPartner lockContract onClose={() => setPol(null)} onSaved={(_c, stay) => { if (!stay) setPol(null); onChanged(); void refresh(); }} />}
     </Modal>

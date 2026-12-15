@@ -100,6 +100,23 @@ export function computeLines(input: readonly LineInput[], catalog: Map<string, C
   return { lines, findings };
 }
 
+// [2026-12-04 05:17 PM Võ Hoàng] NGHIEM-THU — NT-BH-093 T2: kho bán theo cùng quy tắc module pos (saleWarehouseOf), không tự chọn kho đầu tiên (đóng góp)
+/**
+ * Kho bán của chi nhánh — cùng quy tắc màn bán (module pos `saleWarehouseOf`): kho mặc định đang dùng; không có cờ mặc định mà chỉ một kho
+ * đang dùng → kho đó; còn lại (nhiều kho, không kho nào mặc định / chưa có kho) → '' — không tự chọn kho đầu tiên (có thể ra kho quà).
+ * @param whs kho đang dùng của chi nhánh
+ */
+export function saleWarehouse(whs: readonly { code: string; isDefault: boolean }[]): string {
+  return (whs.find((w) => w.isDefault) ?? (whs.length === 1 ? whs[0] : undefined))?.code ?? '';
+}
+
+// [2026-12-04 05:17 PM Võ Hoàng] NGHIEM-THU — NT-BH-093 T1: dòng sổ kho không mã kho (ghi trước khi chi nhánh có phân kho) thuộc kho bán (đóng góp)
+/**
+ * Tồn của kho `warehouse` có cộng dòng sổ kho không mã kho không: chỉ khi kho đó là kho bán (như màn bán / MH25 / đề nghị điều chuyển).
+ * Kho khác (kho quà KKM…) chỉ đúng mã kho. Chi nhánh chưa xác định được kho bán → không cộng vào kho nào.
+ */
+export const includesUnassigned = (warehouse: string, sale: string): boolean => warehouse !== '' && warehouse === sale;
+
 /** Quá tồn theo mã ở kho của phiếu (SL đã quy về ĐVT nhỏ nhất). Báo vào dòng đầu tiên của mã, câu báo quy ra ĐVT nhỏ nhất. */
 export function overStock(lines: readonly Line[], stock: Map<string, number>, warehouse: string): Finding[] {
   const need = new Map<string, number>();

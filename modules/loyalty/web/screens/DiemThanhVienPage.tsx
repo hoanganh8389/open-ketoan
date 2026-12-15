@@ -14,7 +14,7 @@ import { DieuChinhTab } from './diem/DieuChinhTab';
 import { M, type Overview } from './diem/model';
 // [2026-11-27 Võ Hoàng] NGHIEM-THU — NT-BH-051: thẻ Thành viên (tìm, lọc hạng, cộng / trừ, lịch sử trước / sau) như plugin cũ (đóng góp)
 import { ThanhVienTab } from './diem/ThanhVienTab';
-import { DataGrid, ErrorBox, FilterLayout, KpiCards, Loading, PageHeader, PeriodField, errorText, useApi, useQuery, type GridColumn } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, FilterLayout, KpiCards, Loading, PageHeader, PeriodField, TheDanhSach, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
 
 type Kinds = { earn: number; redeem: number; expire: number; reverse: number; adjust: number };
 type Report = {
@@ -118,17 +118,18 @@ function LuongBuoc({ d, status, onGo }: { d: Overview | undefined; status: Recor
   );
 }
 
+// [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: hai thẻ con → TheDanhSach trong một thẻ card, mỗi thẻ một ThanhDanhSach (như MH11) (đóng góp)
+type Sub = 'tv' | 'dc';
+const SUBS: readonly (readonly [Sub, string])[] = [['tv', 'Thành viên'], ['dc', 'Điều chỉnh điểm']];
+
 /** Bước 4: Thành viên (tra cứu, cộng / trừ) và Điều chỉnh (yêu cầu cộng / trừ tay — người khác duyệt). */
 function BuocThanhVien() {
-  const [sub, setSub] = useState<'tv' | 'dc'>('tv');
+  const [sub, setSub] = useState<Sub>('tv');
   return (
-    <div>
-      <div className="tabs" role="tablist" style={{ margin: '0 0 8px' }}>
-        <button type="button" role="tab" className={`tab ${sub === 'tv' ? 'active' : ''}`} onClick={() => setSub('tv')}>Thành viên</button>
-        <button type="button" role="tab" className={`tab ${sub === 'dc' ? 'active' : ''}`} onClick={() => setSub('dc')}>Điều chỉnh điểm</button>
-      </div>
+    <section className="card">
+      <TheDanhSach ds={SUBS} chon={sub} onChon={setSub} />
       {sub === 'tv' ? <ThanhVienTab /> : <DieuChinhTab />}
-    </div>
+    </section>
   );
 }
 

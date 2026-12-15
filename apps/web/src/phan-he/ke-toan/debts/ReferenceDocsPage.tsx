@@ -14,6 +14,7 @@ import { Empty, ErrorBox, Loading, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { PartnerPicker } from '@/components/pickers';
 import { DocumentDetail } from '../../../features/documents/DocumentDetail';
+import { BangNho } from '@/components/khung';
 
 export interface ReferenceDoc {
   id: string; kind: string; kindLabel: string; docKey: string; docNo: string; docDate: string; partnerCode: string; partnerName: string; branchCode: string;
@@ -53,7 +54,7 @@ export function ReferenceDocsPage() {
         {q.isLoading ? <Loading /> : !q.data?.data.length ? <Empty text="Chưa có chứng từ nguồn. Hệ thống mua hàng, bán hàng gửi sang qua API (PUT /api/v1/reference-documents)." /> : (
           <DataGrid storageKey="cn06" rows={q.data.data} rowKey={(r) => r.id} footerLabel={false} 
             columns={[
-              { key: 'docDate', header: 'Ngày', type: 'date' },
+              { key: 'docDate', header: 'Ngày chứng từ', type: 'date' },
               { key: 'kindLabel', header: 'Loại' },
               { key: 'docNo', header: 'Số chứng từ', type: 'code' },
               { key: 'partnerCode', header: 'Mã đối tượng', type: 'code' },
@@ -84,17 +85,17 @@ export function ReferencePicker({ kinds, partnerCode, onPick, onClose }: { kinds
       <div className="full">
         {q.isLoading ? <Loading /> : !q.data?.data.length ? <div className="muted">Không có chứng từ nguồn chưa dùng nào khớp{partnerCode ? ` của đối tượng ${partnerCode}` : ''}.</div> : (
           <div style={{ maxHeight: '50vh', overflow: 'auto' }}>
-            <table className="grid">
-              <thead><tr><th>Ngày</th><th>Loại</th><th>Số chứng từ</th><th>Đối tượng</th><th>Nội dung</th><th className="num">Giá trị</th><th>Hạn TT</th><th /></tr></thead>
-              <tbody>
-                {q.data.data.map((d) => (
-                  <tr key={d.id} className="clickable" onClick={() => onPick(d)}>
-                    <td>{date(d.docDate)}</td><td>{d.kindLabel}</td><td className="mono">{d.docNo}</td><td>{d.partnerCode} {d.partnerName}</td><td>{d.description}</td><td className="num">{money(d.total)}</td><td>{d.dueDate ? date(d.dueDate) : ''}</td>
-                    <td><button className="btn btn-sm btn-primary">Chọn</button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {/* // [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={q.data.data} rowKey={(d) => String(d.id)} onRowClick={onPick} columns={[
+              { key: 'docDate', header: 'Ngày', render: (d) => date(d.docDate) },
+              { key: 'kindLabel', header: 'Loại' },
+              { key: 'docNo', header: 'Số chứng từ', className: 'mono' },
+              { key: 'partnerCode', header: 'Đối tượng', value: (d) => `${d.partnerCode} ${d.partnerName}` },
+              { key: 'description', header: 'Nội dung' },
+              { key: 'total', header: 'Giá trị', className: 'num', render: (d) => money(d.total) },
+              { key: 'dueDate', header: 'Hạn TT', render: (d) => (d.dueDate ? date(d.dueDate) : '') },
+              { key: 'nut', header: '', noFilter: true, noSort: true, noExport: true, render: () => <button className="btn btn-sm btn-primary">Chọn</button> },
+            ]} />
           </div>
         )}
       </div>

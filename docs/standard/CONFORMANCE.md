@@ -3,7 +3,7 @@
 <!-- [2026-10-29 10:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-001 — chuẩn MCP, gói định khoản theo ngành, kết nối Cell. -->
 
 > Thực thi nguyên tắc **P3: AI viết code, Core quyết định hợp lệ.** Không module nào được cài nếu chưa có báo cáo kiểm **ĐẠT** khớp với băm mã nguồn của nó.
-> Lệnh hiện có: `node tests/conformance/selfcheck.mjs --module modules/<key>` (Phase 4: `bizcity module check`, gọi cùng các check) · Mã nguồn bộ kiểm: [tests/conformance/](../../tests/conformance/README.md) ([ADR-0006](../adr/ADR-0006-bo-kiem-chuan-mot-cho.md)).
+> Lệnh hiện có: `node tests/conformance/selfcheck.mjs --module modules/<key>` (Phase 4: `bizcity ketoan module check`, gọi cùng các check) · Mã nguồn bộ kiểm: [tests/conformance/](../../tests/conformance/README.md) ([ADR-0006](../adr/ADR-0006-bo-kiem-chuan-mot-cho.md)).
 
 ## 1. Bốn cổng bắt buộc
 
@@ -33,7 +33,7 @@
 
 | Mã | Kiểm | Luật |
 |---|---|---|
-| CONF-STATIC-1 | Chỉ import `@bizcity/module-sdk`, `@bizcity/ui-kit`, thư viện ngoài trong danh sách cho phép; không đường dẫn ra ngoài thư mục module | STD-MOD-3, LAYOUT-2 |
+| CONF-STATIC-1 | Chỉ import `@bizcity/module-sdk`, `@ketoan/ui-kit` (tên cũ `@bizcity/ui-kit` vẫn nhận), `@ketoan/ledger-port` (cổng sổ), `@ketoan/contracts` (hợp đồng công khai) <!-- [2026-12-14 11:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-12: thêm @ketoan/contracts (Q047-7) -->, thư viện ngoài trong danh sách cho phép; không đường dẫn ra ngoài thư mục module <!-- [2026-12-14 11:32 AM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-11: danh sách khớp SC-MOD-1 sau S046-17 và LEDGER-INTAKE 1.6.0 --> | STD-MOD-3, LAYOUT-2 |
 | CONF-STATIC-2 | Bảng bị ghi ⊆ `data.tables`; sự kiện phát ⊆ `events.emits`; `docType` nộp ⊆ `ledger.submits` | STD-MOD-2, STD-DATA-3 |
 | CONF-STATIC-3 | Không tạo kết nối CSDL, không `SET`/`set_config`, không SQL thô ngoài `ctx.data.tx` | STD-DATA-2 |
 | CONF-STATIC-4 | Không import / gọi Cell ngoài `ctx.ai.*` | P1 |
@@ -89,7 +89,7 @@
 
 ## 3. Báo cáo
 
-`bizcity module check` in bảng cho người đọc và ghi `modules/<key>/.bizcity/check-report.json`:
+`bizcity ketoan module check` in bảng cho người đọc và ghi `modules/<key>/.bizcity/check-report.json`:
 
 ```json
 {
@@ -140,3 +140,5 @@ Test vitest vẫn là phần chạy thật:
 | CONF-STATIC-2 (một phần: ghi bảng nhân) | `scripts/kiem-chuan.sh` |
 | CONF-RUN-1 (một phần) | `access.test.ts`, `edit-permission.test.ts` |
 | CONF-RUN-17 (một phần) | `db-rules.test.ts`, `ledger-flow.test.ts`; `assertLedgerInvariants` là việc Phase 2 |
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

@@ -15,11 +15,17 @@ import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading } from '@/components/ui';
 import { P, purchaseApi, today, useNames, vnd } from '../du-lieu';
 import { UsageBar, dmy } from '../chung';
+import { NgayInput } from '@/components/NgayInput';
+import { useThaoTac } from '@/lib/manHinh';
+import { PhanBoTuan, type NhanHanMuc } from './PhanBoTuan'; // [2026-12-11 04:00 PM Nguyễn Văn Thủy] HMTUAN — phân bổ hạn mức nhãn theo tuần (đóng góp)
+import { BangNho } from '@/components/khung';
+// [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: thẻ Đến hạn theo bố cục chung như MH11 (ThanhDanhSach · ô Tình trạng tuổi nợ · ngăn Bộ lọc · bảng gọn) (đóng góp)
+import { ChipTrangThai, ThanhDanhSach, useBoLoc, useNutBang, type MucTrangThai } from '@/components/khung';
 
 interface Credit {
   asOf: string;
   partners: (CreditStatus & { partnerCode: string; contractCode?: string })[];
-  brands: { policy: string; id: string; brandCode: string; limit: number; allocated: number; unallocated: number; branches: (CreditStatus & { branchCode: string })[] }[];
+  brands: (NhanHanMuc & { policy: string; allocated: number; unallocated: number })[];
   supply: { policy: string; name: string; brandCode?: string; period: string; branches: { branchCode: string; target: number; done: number; pct: number }[] }[];
 }
 interface Due { asOf: string; buckets: { label: string; amount: number; count: number }[]; rows: { partnerCode: string; partnerName: string; branchCode: string; docNo: string; contractCode?: string; seq?: number; docDate: string; dueDate: string; amount: number; paid: number; remaining: number; bucket: number; daysOverdue: number; daysToDue: number }[] }
@@ -35,7 +41,7 @@ export function HanMucPage() {
         <div className="tabs">
           <button className={`tab ${tab === 'han-muc' ? 'active' : ''}`} onClick={() => setParams({})}>Hạn mức công nợ</button>
           <button className={`tab ${tab === 'den-han' ? 'active' : ''}`} onClick={() => setParams({ tab: 'den-han' })}>Đến hạn / quá hạn / tuổi nợ</button>
-          <span style={{ marginLeft: 'auto', alignSelf: 'center', fontSize: 12 }}>Tính đến ngày <input className="input" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value || today())} /></span>
+          <span style={{ marginLeft: 'auto', alignSelf: 'center', fontSize: 12 }}>Tính đến ngày <NgayInput className="input" value={asOf} onChange={(e) => setAsOf(e.target.value || today())} /></span>
         </div>
         <div className="card-body">{tab === 'han-muc' ? <Limits asOf={asOf} /> : <DueTab asOf={asOf} />}</div>
       </div>
@@ -75,9 +81,14 @@ function Limits({ asOf }: { asOf: string }) {
       {c.supply.map((s) => (
         <div key={s.policy} className="mh-panel">
           <h4>Chỉ tiêu cung ứng — {s.name} ({s.period})</h4>
-          <table className="mh-mini"><thead><tr><th>Chi nhánh</th><th className="num">Chỉ tiêu</th><th className="num">Đã nhập (trước thuế)</th><th className="num">Tỷ lệ</th><th style={{ width: '35%' }} /></tr></thead><tbody>
-            {s.branches.map((r) => <tr key={r.branchCode}><td>{names.branchName(r.branchCode)}</td><td className="num">{vnd(r.target)}</td><td className="num">{vnd(r.done)}</td><td className="num">{Number(r.pct).toLocaleString('vi-VN')}%</td><td><div className="mh-bar"><span className="used" style={{ width: `${Math.min(100, r.pct)}%` }} /></div></td></tr>)}
-          </tbody></table>
+          {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={s.branches} rowKey={(r) => r.branchCode} columns={[
+            { key: 'branchCode', header: 'Chi nhánh', value: (r) => names.branchName(r.branchCode) },
+            { key: 'target', header: 'Chỉ tiêu', className: 'num', render: (r) => vnd(r.target) },
+            { key: 'done', header: 'Đã nhập (trước thuế)', className: 'num', render: (r) => vnd(r.done) },
+            { key: 'pct', header: 'Tỷ lệ', className: 'num', render: (r) => `${Number(r.pct).toLocaleString('vi-VN')}%` },
+            { key: 'bar', header: '', width: 240, noFilter: true, noSort: true, noExport: true, render: (r) => <div className="mh-bar"><span className="used" style={{ width: `${Math.min(100, r.pct)}%` }} /></div> },
+          ]} />
         </div>
       ))}
     </>
@@ -86,6 +97,7 @@ function Limits({ asOf }: { asOf: string }) {
 
 function BrandLimit({ b, onChanged }: { b: Credit['brands'][number]; onChanged: () => void }) {
   const names = useNames();
+  const tt = useThaoTac('mua-hang.han-muc');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState(b.branches[0]?.branchCode ?? '');
   const [amount, setAmount] = useState(50_000_000);
@@ -102,7 +114,8 @@ function BrandLimit({ b, onChanged }: { b: Credit['brands'][number]; onChanged: 
     <div className="mh-panel" style={{ marginTop: 10 }}>
       <h4>Hạn mức toàn nhãn {b.brandCode}: {vnd(b.limit)} <span className="badge badge-info">đã phân bổ {vnd(b.allocated)} · chưa phân bổ {vnd(b.unallocated)}</span></h4>
       <div className="mh-grid2">{b.branches.map((s) => <UsageBar key={s.branchCode} s={{ ...s, scope: names.branchName(s.branchCode) }} />)}</div>
-      <div className="row" style={{ gap: 6, alignItems: 'flex-end', marginTop: 6, flexWrap: 'wrap' }}>
+      <PhanBoTuan b={b} coQuyen={Boolean(tt.dieuChinh)} onChanged={onChanged} />
+      {tt.dieuChinh && <div className="row" style={{ gap: 6, alignItems: 'flex-end', marginTop: 6, flexWrap: 'wrap' }}>
         <b style={{ fontSize: 12 }}>Điều chuyển hạn mức:</b>
         <select className="select input" value={from} onChange={(e) => setFrom(e.target.value)}><option value="">Phần chưa phân bổ</option>{b.branches.map((x) => <option key={x.branchCode} value={x.branchCode}>{names.branchName(x.branchCode)}</option>)}</select>
         <span>→</span>
@@ -110,8 +123,8 @@ function BrandLimit({ b, onChanged }: { b: Credit['brands'][number]; onChanged: 
         <input className="input num" style={{ width: 130 }} value={amount.toLocaleString('vi-VN')} onChange={(e) => setAmount(Number(e.target.value.replace(/\./g, '')) || 0)} />
         <button className="btn btn-sm btn-primary" disabled={amount <= 0 || amount > max} onClick={() => void transfer()}>Chuyển</button>
         <span className="muted" style={{ fontSize: 11 }}>Tối đa {vnd(max)}{from ? ' (phần còn trống = hạn mức − nợ đã ghi − đang chờ)' : ''}</span>
-        <span className="muted" style={{ fontSize: 11 }}>Theo phân quyền; mỗi lần chuyển ghi nhật ký trước / sau (MH10)</span>
-      </div>
+        <span className="muted" style={{ fontSize: 11 }}>{b.weekSource === 'mac-dinh' ? 'Sửa phân bổ mặc định' : 'Sửa phân bổ tuần này'}; ghi nhật ký trước / sau (MH10)</span>
+      </div>}
       {err && <div className="alert alert-bad" style={{ marginTop: 6 }}>{err}</div>}
       {msg && <div className="alert alert-ok" style={{ marginTop: 6 }}>{msg}</div>}
     </div>
@@ -125,6 +138,8 @@ function DueTab({ asOf }: { asOf: string }) {
   const [hd, setHd] = useState('*');
   const [tim, setTim] = useState('');
   const [tuoi, setTuoi] = useState<number | null>(null);
+  const bl = useBoLoc({ partner, hd, branch }, (v) => { setPartner(v.partner); setHd(v.hd); setBranch(v.branch); }, { partner: '', hd: '*', branch: '' });
+  const nb = useNutBang();
   const st = useQuery({ queryKey: ['mua-hang', 'settings'], queryFn: () => api.get<{ warnDays: number }>(`${P}/settings`) });
   const warnDays = st.data?.warnDays ?? 3;
   const q = useQuery({ queryKey: ['mua-hang', 'due', asOf], queryFn: () => api.get<Due>(`${P}/due`, { asOf }) });
@@ -140,20 +155,23 @@ function DueTab({ asOf }: { asOf: string }) {
   const buckets = q.data!.buckets.map((b, i) => ({ ...b, amount: base.filter((r) => r.bucket === i).reduce((s, r) => s + r.remaining, 0), count: base.filter((r) => r.bucket === i).length }));
   const soon = base.filter((r) => r.daysToDue > 0 && r.daysToDue <= warnDays);
   const partners = [...new Map(all.map((r) => [r.partnerCode, r.partnerName])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  const tatCa = { key: '', ten: 'Tất cả', so: base.length };
+  const dsTuoi: MucTrangThai<string>[] = [tatCa, ...buckets.map((b, i) => ({ key: String(i), ten: `${b.label} · ${vnd(b.amount)}`, so: b.count, canhBao: i >= 1 && b.amount > 0 }))];
   return (
     <>
-      <div className="row" style={{ gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
-        <input className="input" style={{ width: 260 }} placeholder="Tìm: NCC, số chứng từ, hợp đồng, chi nhánh" value={tim} onChange={(e) => setTim(e.target.value)} />
-        <select className="select input" style={{ width: 260 }} value={partner} onChange={(e) => setPartner(e.target.value)}><option value="">Mọi nhà cung cấp</option>{partners.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select>
-        <select className="select input" style={{ width: 200 }} value={hd} onChange={(e) => setHd(e.target.value)} title="Công nợ theo hợp đồng hay ngoài hợp đồng"><option value="*">Mọi hợp đồng</option><option value="">Giao dịch ngoài hợp đồng</option>{hdList.map((c) => <option key={c} value={c}>Hợp đồng {c}</option>)}</select>
-        <select className="select input" style={{ width: 160 }} value={branch} onChange={(e) => setBranch(e.target.value)}><option value="">Mọi chi nhánh</option>{branchList.map((b) => <option key={b} value={b}>{b}</option>)}</select>
-        <span className="muted" style={{ fontSize: 12, alignSelf: 'center' }}>Báo trước hạn {warnDays} ngày{soon.length ? ` · ${soon.length} khoản sắp đến hạn` : ''}</span>
-      </div>
-      <div className="kpis">
-        {buckets.map((b, i) => <button type="button" key={b.label} className={`card kpi${tuoi === i ? ' active' : ''}`} style={{ textAlign: 'left', cursor: 'pointer', outline: tuoi === i ? '2px solid var(--brand-500, #3b82f6)' : undefined }} title={tuoi === i ? 'Bấm lần nữa để bỏ lọc' : `Chỉ xem khoản "${b.label}"`} onClick={() => setTuoi(tuoi === i ? null : i)}>
-          <div className="label">{b.label}</div><div className={`value ${i >= 2 && b.amount ? 'mh-bad' : i === 1 && b.amount ? 'mh-warn' : ''}`}>{vnd(b.amount)}</div><div className="hint">{b.count} khoản</div></button>)}
-      </div>
-      <DataGrid<Due['rows'][number]> storageKey="mh05-den-han" rows={rows} rowKey={(r, i) => `${r.docNo}-${r.seq ?? 0}-${i}`} maxHeight="60vh" exportName="cong-no-den-han"
+      {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: dải ô lọc + ô tuổi nợ → thanh nút chung; tuổi nợ là ô Tình trạng (số khoản · số tiền còn lại) (đóng góp) */}
+      <ThanhDanhSach huongDan="mua-hang-han-muc" inDs={false} lamMoi={() => void q.refetch()} bang={nb}
+        trai={<>
+          <ChipTrangThai ds={dsTuoi} chon={tuoi === null ? '' : String(tuoi)} onChon={(k) => setTuoi(k === '' ? null : Number(k))} />
+          <input className="input" style={{ width: 260 }} placeholder="Tìm: NCC, số chứng từ, hợp đồng, chi nhánh" value={tim} onChange={(e) => setTim(e.target.value)} />
+          <span className="muted" style={{ fontSize: 12, alignSelf: 'center' }}>Báo trước hạn {warnDays} ngày{soon.length ? ` · ${soon.length} khoản sắp đến hạn` : ''}</span>
+        </>}
+        boLoc={bl.boLoc(<>
+          <select className="select input" value={bl.nhap.partner} onChange={(e) => bl.dat('partner', e.target.value)}><option value="">Mọi nhà cung cấp</option>{partners.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select>
+          <select className="select input" value={bl.nhap.hd} onChange={(e) => bl.dat('hd', e.target.value)} title="Công nợ theo hợp đồng hay ngoài hợp đồng"><option value="*">Mọi hợp đồng</option><option value="">Giao dịch ngoài hợp đồng</option>{hdList.map((c) => <option key={c} value={c}>Hợp đồng {c}</option>)}</select>
+          <select className="select input" value={bl.nhap.branch} onChange={(e) => bl.dat('branch', e.target.value)}><option value="">Mọi chi nhánh</option>{branchList.map((b) => <option key={b} value={b}>{b}</option>)}</select>
+        </>)} />
+      <DataGrid<Due['rows'][number]> gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="mh05-den-han" rows={rows} rowKey={(r, i) => `${r.docNo}-${r.seq ?? 0}-${i}`} maxHeight="60vh" exportName="cong-no-den-han"
         emptyText="Không có khoản phải trả đang mở khớp điều kiện"
         columns={[
           { key: 'partnerName', header: 'Nhà cung cấp', width: 220 },
@@ -161,7 +179,7 @@ function DueTab({ asOf }: { asOf: string }) {
           { key: 'branchCode', header: 'Chi nhánh', width: 100 },
           { key: 'docNo', header: 'Chứng từ', type: 'code', width: 120 },
           { key: 'seq', header: 'Đợt', width: 50, value: (r) => (r.seq ? String(r.seq) : '') },
-          { key: 'docDate', header: 'Ngày', width: 90, value: (r) => dmy(r.docDate) },
+          { key: 'docDate', header: 'Ngày chứng từ', width: 104, value: (r) => dmy(r.docDate) },
           { key: 'dueDate', header: 'Hạn', width: 100, value: (r) => (r.dueDate ? dmy(r.dueDate) : 'công nợ cố định') },
           { key: 'amount', header: 'Phải trả', type: 'money', width: 120 },
           { key: 'paid', header: 'Đã trả', type: 'money', width: 120 },

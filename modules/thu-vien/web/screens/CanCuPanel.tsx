@@ -4,7 +4,7 @@
  * mỗi lần là một bằng chứng (core.library.attest). Không đổi thư viện gốc.
  */
 import { useState } from 'react';
-import { ErrorBox, Field, Loading, Modal, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type LibraryItemsResult } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, Field, Loading, Modal, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type LibraryItemsResult } from '@ketoan/ui-kit';
 import { attestationState, basisList, type Attestation, type LibraryEnvelope } from '../lib/thu-vien';
 
 export function CanCuPanel({ lib }: { lib: LibraryEnvelope }) {
@@ -36,31 +36,19 @@ export function CanCuPanel({ lib }: { lib: LibraryEnvelope }) {
         phát hành); xác nhận <strong>hết hiệu lực</strong> khi bản thư viện mới đổi nội dung mục.
         {canWrite ? '' : ' Bạn chỉ xem được — xác nhận cần quyền cấu hình (kế toán trưởng / chủ đơn vị).'}
       </p>
-      <table className="grid">
-        <thead><tr><th>Mã</th><th>Tên</th><th>Căn cứ</th><th>Đơn vị xác nhận</th>{canWrite ? <th /> : null}</tr></thead>
-        <tbody>{items.data!.rows.map((r) => {
-          const code = String(r.value);
-          const a = byCode.get(code);
-          const st = attestationState(a);
-          const basis = basisList(r.item);
-          return (
-            <tr key={code}>
-              <td><code>{code}</code></td>
-              <td>{String(r.item.name ?? r.label)}{r.deprecated ? <span className="badge badge-warn" style={{ marginLeft: 4 }}>ngừng dùng</span> : null}</td>
-              <td>{basis.length ? basis.map((b, i) => (
-                <div key={i}>{b.ref} {b.key ? <code className="muted">({b.key})</code> : <span className="badge badge-gray">chưa liên kết</span>}{b.verified ? null : <span className="muted"> · chưa duyệt</span>}</div>
-              )) : <span className="muted">—</span>}</td>
-              <td><span className={`badge ${st.badge}`}>{st.text}</span>{a ? <div className="muted" style={{ fontSize: 12 }}>{a.by} · {a.at.slice(0, 10)} · {a.reason}</div> : null}</td>
-              {canWrite ? (
-                <td style={{ whiteSpace: 'nowrap' }}>
-                  <button type="button" className="btn btn-xs" onClick={() => { setReason(''); setPending({ code, name: String(r.item.name ?? code), revoke: false }); }}>Xác nhận</button>
-                  {a?.attested ? <button type="button" className="btn btn-xs" style={{ marginLeft: 4 }} onClick={() => { setReason(''); setPending({ code, name: String(r.item.name ?? code), revoke: true }); }}>Gỡ</button> : null}
-                </td>
-              ) : null}
-            </tr>
-          );
-        })}</tbody>
-      </table>
+      {/* // [2026-12-14 07:25 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <DataGrid rows={items.data!.rows} rowKey={(r) => String(r.value)} footerLabel={false} maxHeight="none" columns={[
+        { key: 'value', header: 'Mã', value: (r) => String(r.value), render: (r) => <code>{String(r.value)}</code> },
+        { key: 'name', header: 'Tên', value: (r) => String(r.item.name ?? r.label), render: (r) => <>{String(r.item.name ?? r.label)}{r.deprecated ? <span className="badge badge-warn" style={{ marginLeft: 4 }}>ngừng dùng</span> : null}</> },
+        { key: 'basis', header: 'Căn cứ', value: (r) => basisList(r.item).map((b) => b.ref).join('; '), render: (r) => { const basis = basisList(r.item); return basis.length ? basis.map((b, i) => (
+          <div key={i}>{b.ref} {b.key ? <code className="muted">({b.key})</code> : <span className="badge badge-gray">chưa liên kết</span>}{b.verified ? null : <span className="muted"> · chưa duyệt</span>}</div>
+        )) : <span className="muted">—</span>; } },
+        { key: 'attest', header: 'Đơn vị xác nhận', value: (r) => attestationState(byCode.get(String(r.value))).text, render: (r) => { const a = byCode.get(String(r.value)); const st = attestationState(a); return <><span className={`badge ${st.badge}`}>{st.text}</span>{a ? <div className="muted" style={{ fontSize: 12 }}>{a.by} · {a.at.slice(0, 10)} · {a.reason}</div> : null}</>; } },
+        ...(canWrite ? [{ key: 'nut', header: '', noFilter: true, noSort: true, render: (r: NonNullable<typeof items.data>['rows'][number]) => { const code = String(r.value); const a = byCode.get(code); return <span style={{ whiteSpace: 'nowrap' }}>
+          <button type="button" className="btn btn-xs" onClick={() => { setReason(''); setPending({ code, name: String(r.item.name ?? code), revoke: false }); }}>Xác nhận</button>
+          {a?.attested ? <button type="button" className="btn btn-xs" style={{ marginLeft: 4 }} onClick={() => { setReason(''); setPending({ code, name: String(r.item.name ?? code), revoke: true }); }}>Gỡ</button> : null}
+        </span>; } }] : []),
+      ]} />
       {pending ? (
         <Modal
           title={`${pending.revoke ? 'Gỡ xác nhận' : 'Xác nhận đã đối chiếu'} — ${pending.name}`}

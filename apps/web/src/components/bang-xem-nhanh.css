@@ -1,0 +1,14 @@
+/* [2026-12-09 11:00 AM Nguyễn Văn Thủy] Dùng chung: thanh kéo chiều cao bảng + khung xem nhanh dưới bảng chứng từ (theo MH22) (đóng góp) */
+.xn-vach { height: 12px; margin: 0; cursor: row-resize; display: grid; place-items: center; }
+.xn-vach > span { width: 48px; height: 4px; border-radius: 2px; background: var(--line, #cfd8e3); transition: background .15s; }
+.xn-vach:hover > span, body.xn-dang-keo .xn-vach > span { background: var(--brand-500, #2563eb); }
+body.xn-dang-keo { cursor: row-resize; user-select: none; }
+.xn-khung { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px 8px; background: var(--surface, #fff); margin-top: 2px; }
+.xn-tieu-de { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+.xn-trong { padding: 12px 4px; font-size: 13px; }
+.xn-cuon { overflow-x: auto; }
+.xn-cuon thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-2, #eef3f9); }
+/* [2026-12-09 kiennt] NT-MH-051 — khung xem nhanh cao cố định (trống hay có phiếu như nhau) để bảng trên tự giãn kín màn, không nhảy khi bấm dòng; bảng dòng cuộn trong khung (đóng góp) */
+.xn-khung { height: var(--xn-cao, clamp(150px, 26vh, 210px)); display: flex; flex-direction: column; min-height: 0; }
+.xn-khung > .xn-cuon { flex: 1; min-height: 0; overflow: auto; }
+.xn-khung > .xn-trong { flex: 1; display: grid; place-items: center; padding: 0; }

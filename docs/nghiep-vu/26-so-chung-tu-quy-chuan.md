@@ -43,6 +43,8 @@ Dạng `<nghiệp vụ>.<loại>`, đặt theo **chứng từ đó là gì**, kh
 | `pricing.*` | chính sách giá, chương trình |
 | `sales.*` | bán hàng: `order` đơn bán / đơn đặt hàng bán, `invoice` phiếu bán, `return` phiếu trả (NT-BH-033) |
 | `contract.*` | hợp đồng không thuộc mua hàng (thuê, dịch vụ, tín dụng) |
+| `accounting.*` | phiếu kế toán, số dư đầu kỳ (0212) |
+| `asset.*` | ghi tăng, ghi giảm, điều chuyển, đánh giá lại, kiểm kê, cấp phát, thu hồi, khấu hao tài sản / CCDC (0212, 0213) |
 
 Đang có trong sổ:
 
@@ -61,6 +63,12 @@ Dạng `<nghiệp vụ>.<loại>`, đặt theo **chứng từ đó là gì**, kh
 | `phieu-ban.doc:<doc_id>` | `mod_phieu_ban.docs` | `sales.invoice` (kind sale) · `sales.return` (kind sale_return) |
 | `voucher.campaign:<campaign_id>` | `mod_voucher.campaigns` | `pricing.voucher` |
 | `loyalty.program:<chi nhánh>:<bản>` | `mod_loyalty.programs` | `pricing.loyalty` |
+<!-- [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — 0212 / 0213: thu, chi, chuyển tiền, phiếu kế toán, tài sản (chi tiết ở tài liệu 41) -->
+| `quy.receipt:<id>` · `quy.payment:<id>` · `quy.bank_receipt:<id>` · `quy.bank_payment:<id>` | `accounting_events` | `finance.receipt` · `finance.cash_payment` · `finance.bank_receipt` · `finance.bank_payment` |
+| `quy.customer_payment:<id>` · `quy.transfer:<id>` | `accounting_events` | `finance.customer_receipt` · `finance.transfer` |
+| `ke-toan.journal:<id>` · `ke-toan.opening:<id>` | `accounting_events` | `accounting.journal` · `accounting.opening` |
+| `tai-san.depreciation:<id>` | `accounting_events` | `asset.depreciation` |
+| `tai-san.<loại>:<số phiếu>` | `asset_events` (nhiều dòng một phiếu) | `asset.increase` · `asset.decrease` · `asset.transfer` · `asset.revalue` · `asset.count` · `asset.issue` · `asset.recall` |
 
 Hai loại phiếu cùng một `doc_type` (vd nhập mua và nhận tặng) phân biệt bằng `title` và `meta.kind`.
 

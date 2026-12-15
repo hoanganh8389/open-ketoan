@@ -12,6 +12,10 @@
 3. Mọi đầu vào tài chính đi `postDocumentIn()` (chứng từ nhận từ nguồn) hoặc `eventStore` (sự việc Kernel tự lập). Ngoài Kernel chỉ dùng cổng `apps/api/src/kernel/public.ts`.
 4. Không viết số tài khoản trong code định khoản — tra qua `AccountResolver`.
 
+## Nhận yêu cầu nghiệp vụ <!-- [2026-12-14 06:30 PM Johnny Chu - Chu Hoàng Anh] MAT-12 — tiếp nhận nghiệp vụ thành Silk trước khi code (thí điểm) -->
+
+Người dùng đưa tài liệu hoặc nói "triển khai nghiệp vụ này": làm mục "Nhận yêu cầu nghiệp vụ" của [AGENTS.md](../AGENTS.md) trước khi viết mã.
+
 ## Trước khi code: đồng bộ với `main`
 <!-- [2026-10-31 03:55 PM Johnny Chu - Chu Hoàng Anh] R-SIG — nhắc đồng bộ main trước khi code, ký bù đúng tên người đóng góp. -->
 
@@ -88,5 +92,7 @@ Mọi PR được chấm tiến độ bằng `scripts/cham-pr.mjs` ([PHASE-040 �
 1. **Dán khối "Bằng chứng chạy máy"** đã điền thật: `node scripts/cham-pr.mjs --mau-bang-chung` in sẵn SHA; điền kết quả `kiem-chuan`, `selfcheck --strict`, số test qua, typecheck. Không điền thay kết quả chưa chạy.
 2. **Ghi dòng `**Trụ cột / tiêu chí:** <mã>`** — mã tiêu chí ở `docs/standard/tru-cot.json` dạng `X/DC-3`, hoặc `không`. Thiếu dòng này thì việc của PR không được tính vào tiến độ trụ cột.
 3. **Không tự merge PR của mình** nếu muốn PR được `VERIFIED`: cần một người khác tác giả bấm Approve hoặc merge (D040-14).
+
+4. **Trả nợ chuẩn của tệp mình sửa** <!-- [2026-11-23 05:41 PM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B14 (S040-30) -->: `nhan-viec.mjs kiem` ▲ S040-30 liệt kê chỗ mã cũ chưa theo luật trong tệp đang sửa — sửa luôn trong PR (nhỏ, cùng chỗ), rồi `node tests/conformance/selfcheck.mjs --update-baseline`. Không thêm nợ mới vào `baseline.json`.
 
 Kiểm trước khi gửi: `node scripts/nhan-viec.mjs kiem` (▲ D040-8) và `node scripts/cham-pr.mjs --nhac` (PR đang mở còn thiếu gì — chỉ in).

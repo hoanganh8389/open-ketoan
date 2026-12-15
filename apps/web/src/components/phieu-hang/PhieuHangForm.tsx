@@ -16,6 +16,7 @@
  *   Chỉ đổi chỗ đặt và kiểu hiện; lệnh gọi API, dữ liệu gửi đi, điều kiện chặn Ghi giữ nguyên.
  */
 // [2026-11-21 Võ Hoàng] NGHIEM-THU — NT-BH-036: phiếu bán / trả bán cùng mẫu phiếu mua — chỉ giao diện, nghiệp vụ giữ nguyên (đóng góp)
+import { useT } from '@bizcity/web-shell/i18n';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
@@ -29,14 +30,19 @@ import { ItemPicker, ListPicker, PartnerPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
 import { KhungPhieu } from './KhungPhieu';
 import { TRADE_TEMPLATES } from './printTemplates';
-import { ChonKho, khoLabel, useKho } from './ChonKho';
+import { ChonKho, khoCodeOf, khoLabel, useKho } from './ChonKho';
 import { DocumentGateBanner, useDocumentGate } from '@/components/PostingGate';
 // [2026-11-26 08:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-045 / 046 / 047: Duyệt trong phiếu, trả theo phiếu gốc, đủ cột dòng hàng (đóng góp)
 import { ChonPhieuGoc, returnSources, type PickedReturn } from './ChonPhieuGoc';
+import { NgayInput } from '@/components/NgayInput';
+// [2026-12-15 01:15 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Xuất VAT trên dòng phiếu bán (thay cột Z) — ô dùng chung XuatVatO (đóng góp)
+import { XuatVatO, MSG_XUAT_VAT_DA_KHOA } from '@/components/XuatVatO';
+/** NT-BH-124 AC5: câu của đặc tả khi mọi dòng bỏ tích Xuất VAT mà vẫn nhập hoá đơn (máy chủ báo cùng câu). */
+const MSG_KHONG_CO_HANG_XUAT_HD = 'Đơn hàng không có mặt hàng cần xuất hóa đơn.';
 // [2026-11-14 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-015 bước 2: giá theo cửa hàng, cảnh báo tồn cho phiếu bán / trả (đóng góp)
 
 /** Giá theo cửa hàng + tồn sổ của module phieu-ban (GET /api/v1/m/phieu-ban/quote). */
-interface Quote { sku: string; unit: string; ratio: number; price: number | null; taxCode: string | null; stock: number }
+interface Quote { sku: string; unit: string; ratio: number; price: number | null; taxCode: string | null; stock: number; stockZ?: number; declareTax?: boolean }
 
 interface CatalogProduct { sku: string; name: string; unit: string; taxOutCode: string | null; taxInCode: string | null; units: { unit: string; ratio?: number; isDefault: boolean }[]; prices: { unit: string; price: number | null }[] }
 /** NT-BH-047: phân lô của chứng từ đã ghi sổ (GET /api/v1/lots/document) — chỉ xem. */
@@ -86,6 +92,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   /** Bỏ duyệt từ chân phiếu (phiếu đã duyệt). */
   onUnapprove?: () => void;
 }) {
+  // [2026-12-15 01:48 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: chữ màn qua t() (SC-UI-5) (đóng góp)
+  const { t } = useT();
   const info = KIND_INFO[value.docType];
   const [v, setV] = useState<TradeDoc>(khoiPhuc?.v ?? value);
   const gate = useDocumentGate(readOnly ? undefined : v.docDate);
@@ -182,6 +190,21 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
     setV(applyPromo(v, promo.result, keys, giftOf(promo.gifts), lineKey));
   };
   const promoStale = promo !== null && promo.sig !== sigOf(v);
+  // [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100 (D2, D3): cảnh báo tặng thừa (máy chủ tính lại quà theo đúng bản chương trình) và dòng giá 0 /
+  // dòng quà không gắn chương trình — chỉ cảnh báo, vẫn Ghi / Duyệt được (đóng góp)
+  const giftSig = JSON.stringify([v.branchCode, v.docDate, (v as TradeDoc & SaleExtra).saleChannel ?? '', (v as TradeDoc & SaleExtra).saleType ?? '', (v.policyRefs ?? []).map((r) => `${r.key}@${r.version}`),
+    v.lines.map((l) => [l.lineKey, l.sku, l.unit, l.qty, l.unitPrice, Boolean(l.isGift), l.policyRef?.key ?? ''])]);
+  const giftCheck = useQuery({
+    queryKey: ['phieu-ban', 'gift-check', giftSig],
+    enabled: usePromo && !ro && Boolean(v.branchCode) && v.lines.some((l) => l.sku && l.qty > 0 && (l.isGift || !l.unitPrice)),
+    staleTime: 30_000,
+    queryFn: () => api.get<{ warnings: string[] }>('/api/v1/m/pos/promo/gift-check', {
+      date: v.docDate, branch: v.branchCode, ...((v as TradeDoc & SaleExtra).saleChannel ? { channel: (v as TradeDoc & SaleExtra).saleChannel } : {}), orderType: (v as TradeDoc & SaleExtra).saleType === 'wholesale' ? 'wholesale' : 'retail',
+      ...((v.policyRefs ?? []).length ? { versions: (v.policyRefs ?? []).map((r) => `${r.key}@${r.version}`).join(',') } : {}),
+      lines: JSON.stringify(v.lines.filter((l) => l.sku && l.qty > 0).map((l) => ({ lineKey: l.lineKey, sku: l.sku, unit: l.unit ?? '', qty: l.qty, price: l.unitPrice || 0, ...(l.isGift ? { isGift: true } : {}), ...(l.policyRef?.key ? { key: l.policyRef.key } : {}) }))),
+    }).catch(() => ({ warnings: [] as string[] })),
+  });
+  const giftWarnings = usePromo && !ro ? giftCheck.data?.warnings ?? [] : [];
   const promoReady = Boolean(v.branchCode) && v.lines.some((l) => l.sku && !l.isGift && l.qty > 0);
 
   // NT-BH-035 §3.1: kênh bán + mã voucher (chỉ phiếu bán của module phieu-ban). Voucher trừ lúc duyệt; nút Kiểm voucher hỏi trước số được giảm.
@@ -267,6 +290,13 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
 
   // NT-BH-046: phiếu trả — chọn phiếu gốc, dòng khoá theo dòng gốc, SL ≤ còn trả.
   const isRet = v.docType === 'sale_return';
+  // NT-BH-124: cột Xuất VAT có ở mọi phiếu bán (mặc định tích). Phiếu số đuôi Z (phiếu không hoá đơn): mọi dòng bỏ tích, khoá. Dòng chưa đặt ô:
+  // hiện theo ô Khai thuế của mặt hàng (máy chủ điền lúc Ghi, kể cả kế thừa chính sách). Chứng từ đã xuất hoá đơn: khoá ô (BR-07).
+  const laPhieuKhongHd = /Z$/.test(v.docNo ?? '');
+  const coCotXuatVat = isSale;
+  const xuatVatCua = (l: TradeLine) => !laPhieuKhongHd && (l.xuatVat ?? quotes[l.sku]?.declareTax ?? true) !== false;
+  const khongHangXuatHd = coCotXuatVat && v.lines.some((l) => l.sku) && v.lines.filter((l) => l.sku).every((l) => !xuatVatCua(l));
+  const tonLoai = (l: TradeLine) => { const q = quotes[l.sku]; if (!q) return 0; const z = q.stockZ ?? 0; return xuatVatCua(l) ? q.stock - z : z; };
   const [chonGoc, setChonGoc] = useState<string | null>(null);
   const [gocText, setGocText] = useState(value.originalDocNo ?? '');
   const [retInfo, setRetInfo] = useState<Record<string, { qty: number; discount: number; returnable: number }>>({});
@@ -308,6 +338,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
     // [2026-11-30 04:20 PM kiennt] NT-DM-021 — mặt hàng chưa khai thuế: phải chọn thuế tay trên dòng (đóng góp)
     thieuThue && `Dòng ${v.lines.flatMap((l, i) => (l.sku && !l.taxCode ? [`${i + 1} (${l.sku})`] : [])).join(', ')}: chưa chọn thuế suất — mặt hàng chưa khai thuế ở danh mục, chọn tay ở cột Thuế`,
     info.hasPayments && paid > v.totals.total && 'Tiền thu lớn hơn tổng phiếu',
+    // NT-BH-124 AC5: mọi dòng bỏ tích Xuất VAT thì không có hoá đơn.
+    khongHangXuatHd && Boolean(v.invoice?.no) && MSG_KHONG_CO_HANG_XUAT_HD,
     // [2026-11-21 Võ Hoàng] NGHIEM-THU — NT-BH-036: báo trước luật máy chủ "còn ghi nợ phải chọn khách" (domain/doc.ts) — không đợi bấm Ghi mới bị từ chối (đóng góp)
     // [2026-11-26 08:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-046: phiếu trả theo phiếu gốc — báo trước luật máy chủ (đóng góp)
     v.docType === 'sale_return' && !v.originalDocNo && 'Chưa chọn phiếu gốc — bấm Chọn phiếu gốc',
@@ -375,6 +407,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
           {ro ? <div className="mh-check ok">✓ {v.status === 'approved' ? 'Phiếu đã duyệt (đã ghi sổ) — chỉ xem; Bỏ duyệt ở chân phiếu để sửa' : 'Phiếu đã ghi nháp — bấm Sửa để thay đổi; Duyệt (ghi sổ) ở chân phiếu'}</div>
             : problems.length ? problems.map((p) => <div key={p} className="mh-check warn">⚠ {p}</div>)
             : <div className="mh-check ok">✓ Đủ thông tin — bấm Ghi để lưu phiếu</div>}
+          {giftWarnings.map((w) => <div key={w} className="mh-check warn" title="Chỉ cảnh báo — vẫn Ghi / Duyệt được; phiếu duyệt sẽ có dòng ở BH18 Tổng quan">⚠ {w}</div>)}
           {!ro && (
             <ol className="mh-guide" style={{ marginTop: 6 }}>
               <li className={v.branchCode ? 'done' : ''}>Chọn <b>chi nhánh</b> và <b>kho</b> {info.isTransfer ? 'xuất / nhận' : v.docType === 'sale' ? 'xuất hàng' : 'nhận hàng'}</li>
@@ -486,8 +519,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
       )}
       <fieldset disabled={ro} title={khoaTitle} style={{ border: 0, padding: 0, margin: 0, display: headOpen ? undefined : 'none' }}>
         <div className="mh-head">
-          <Field label="Số phiếu" hint="Để trống: tự cấp khi ghi"><input className="input mono" value={v.docNo} placeholder="Tự cấp khi ghi" onChange={(e) => set({ docNo: e.target.value.trim() })} /></Field>
-          <Field label="Ngày (*)"><input className="input" type="date" value={v.docDate} onChange={(e) => set({ docDate: e.target.value })} /></Field>
+          <Field label="Số chứng từ" hint="Để trống: tự cấp khi ghi"><input className="input mono" value={v.docNo} placeholder="Tự cấp khi ghi" onChange={(e) => set({ docNo: e.target.value.trim() })} /></Field>
+          <Field label="Ngày (*)"><NgayInput className="input" value={v.docDate} onChange={(e) => set({ docDate: e.target.value })} /></Field>
           <div className="span2"><Field label={info.isTransfer ? 'Chi nhánh xuất (*)' : 'Chi nhánh lập chứng từ (*)'}><BranchPicker value={v.branchCode} onChange={(c) => set({ branchCode: c })} activeOnly /></Field></div>
           <div className="span2"><Field label={info.isTransfer ? 'Kho xuất (*)' : v.docType === 'sale' ? 'Kho xuất hàng (*)' : v.docType === 'sale_return' || v.docType === 'purchase' ? 'Kho nhận hàng (*)' : 'Kho (*)'} hint="Mọi dòng hàng đi theo kho này">
             <ChonKho branchCode={v.branchCode} value={v.warehouseCode ?? ''} disabled={ro} onChange={(c) => set({ warehouseCode: c || undefined })} />
@@ -537,7 +570,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
               </div>
             </Field></div>
           ) : <Field label="Phiếu gốc" hint="Số phiếu bán / mua gốc (tham khảo, không bắt buộc)"><input className="input mono" value={v.originalDocNo ?? ''} onChange={(e) => set({ originalDocNo: e.target.value.trim() || undefined })} /></Field>)}
-          {info.partner === 'supplier' && <Field label="Hạn thanh toán"><input className="input" type="date" value={v.dueDate ?? ''} onChange={(e) => set({ dueDate: e.target.value || undefined })} /></Field>}
+          {info.partner === 'supplier' && <Field label="Hạn thanh toán"><NgayInput className="input" value={v.dueDate ?? ''} onChange={(e) => set({ dueDate: e.target.value || undefined })} /></Field>}
           {info.hasPayments && (
             <div className="span2"><Field label={isReturn ? 'Trả tiền' : 'Thu tiền'}>
               <div className="ct-pay" role="radiogroup" aria-label="Thanh toán">
@@ -587,8 +620,18 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
             const money0 = (n: number) => money(n) || (n === 0 ? '' : String(n));
             const locked = (l: TradeLine) => ro || l.isGift || isRet;
             const cots: Cot[] = [
+              // [2026-12-12 Nguyễn Văn Thủy] TACHZ — cột Z: dòng không xuất hoá đơn, Ghi xong hỏi tách bill Z (đóng góp)
+              // [2026-12-15 01:15 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột "Xuất VAT" (mặc định tích) thay cột Z — bỏ tích = dòng không hoá đơn, Ghi xong hỏi
+              // tách sang phiếu số + "Z"; đổi ô cần quyền Bỏ tích Xuất VAT (đóng góp)
+              ...(coCotXuatVat ? [{
+                k: 'xuatVat', w: 58, title: 'Xuất VAT — tích (mặc định): dòng có hoá đơn, kê khai GTGT. Bỏ tích: không hoá đơn — Ghi xong tách sang phiếu số + "Z" (cùng khách); vẫn ghi doanh thu, giá vốn, tồn kho',
+                th: <span style={{ display: 'block', textAlign: 'center' }}>{t('ketoan:vat.export')}</span>,
+                td: (l: TradeLine, i: number) => <XuatVatO value={xuatVatCua(l)} khoa={ro || laPhieuKhongHd || Boolean(v.xuatVatKhoa)}
+                  lyDoKhoa={laPhieuKhongHd ? t('ketoan:vat.z_doc_locked') : v.xuatVatKhoa ? MSG_XUAT_VAT_DA_KHOA : undefined}
+                  onChange={(x) => setLine(i, { xuatVat: x })} />,
+              }] : []),
               { k: 'stt', th: '#', w: 34, td: (_l, i) => <span style={{ display: 'block', textAlign: 'center' }}>{i + 1}</span> },
-              { k: 'ma', th: 'Mã hàng', w: 120, td: (l, i) => (ro || isRet ? <span className="mono" title={l.originalLineKey ? 'Dòng lấy từ phiếu gốc' : undefined}>{l.sku}</span> : <ItemPicker value={l.sku} onChange={(c) => void pickItem(i, c)} hideName canAdd />) },
+              { k: 'ma', th: 'Mã hàng', w: 120, td: (l, i) => (ro || isRet ? <span className="mono" title={l.originalLineKey ? 'Dòng lấy từ phiếu gốc' : undefined}>{l.sku}</span> : <ItemPicker value={l.sku} onChange={(c) => void pickItem(i, c)} hideName canAdd stockBranch={v.branchCode ?? ''} stockWarehouse={khoCodeOf(khoAll, v.branchCode, v.warehouseCode)} />) },
               { k: 'ten', th: 'Tên hàng', td: (l, i) => <input className="input" value={l.name} disabled={ro || isRet} title={isRet ? 'Theo phiếu gốc' : khoaTitle} onChange={(e) => setLine(i, { name: e.target.value })} /> },
               {
                 k: 'dvt', th: 'ĐVT', w: 90, title: 'Đơn vị tính theo danh mục mặt hàng; dưới ô là quy cách quy đổi', td: (l, i) => (<>
@@ -609,8 +652,9 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
                   <NumInput value={l.qty} disabled={ro} title={khoaTitle} onChange={(n) => (isRet ? setRetQty(i, l, n ?? 0) : setLine(i, { qty: n ?? 0 }))} />
                   {!ro && isRet && l.originalLineKey && retInfo[l.originalLineKey] && <div className="muted" style={{ fontSize: 11 }} title="SL bán − đã trả ở các phiếu trả đã duyệt">còn trả {retInfo[l.originalLineKey]!.returnable.toLocaleString('vi-VN')}</div>}
                   {/* Bán vượt tồn theo sổ của kho đã chọn: chỉ cảnh báo (máy bán cũng không chặn). */}
-                  {!ro && v.docType === 'sale' && quotes[l.sku] && l.qty * (quotes[l.sku]!.ratio || 1) > quotes[l.sku]!.stock && (
-                    <div className="muted" style={{ color: 'var(--warn, #b45309)', fontSize: 11 }} title="Tồn theo sổ kế toán của kho đã chọn (ĐVT nhỏ nhất)">tồn sổ còn {quotes[l.sku]!.stock.toLocaleString('vi-VN')}</div>
+                  {/* NT-BH-124: dòng bỏ tích Xuất VAT so tồn không hoá đơn, dòng có Xuất VAT so tồn có hoá đơn. */}
+                  {!ro && v.docType === 'sale' && quotes[l.sku] && l.qty * (quotes[l.sku]!.ratio || 1) > tonLoai(l) && (
+                    <div className="muted" style={{ color: 'var(--warn, #b45309)', fontSize: 11 }} title={xuatVatCua(l) ? 'Tồn có hoá đơn của kho đã chọn (ĐVT nhỏ nhất)' : 'Tồn không hoá đơn (Z) của kho đã chọn (ĐVT nhỏ nhất)'}>tồn còn {tonLoai(l).toLocaleString('vi-VN')}</div>
                   )}
                 </>),
               },
@@ -680,9 +724,10 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
       {curTab === 'hoa-don' && info.hasInvoice && (
         <fieldset className="fgroup" disabled={ro} title={khoaTitle}>
           <legend>Hoá đơn (nếu có)</legend>
-          <Field label="Số hoá đơn"><input className="input mono" value={v.invoice?.no ?? ''} onChange={(e) => set({ invoice: e.target.value ? { no: e.target.value.trim(), serial: v.invoice?.serial, date: v.invoice?.date || v.docDate } : undefined })} /></Field>
+          {khongHangXuatHd && <div className="full mh-check warn">⚠ {MSG_KHONG_CO_HANG_XUAT_HD} {t('ketoan:vat.no_invoice_all_lines')}</div>}
+          <Field label="Số hoá đơn"><input className="input mono" value={v.invoice?.no ?? ''} disabled={khongHangXuatHd && !v.invoice?.no} title={khongHangXuatHd ? MSG_KHONG_CO_HANG_XUAT_HD : undefined} onChange={(e) => set({ invoice: e.target.value ? { no: e.target.value.trim(), serial: v.invoice?.serial, date: v.invoice?.date || v.docDate } : undefined })} /></Field>
           <Field label="Ký hiệu"><input className="input mono" value={v.invoice?.serial ?? ''} disabled={!v.invoice} onChange={(e) => v.invoice && set({ invoice: { ...v.invoice, serial: e.target.value.trim() } })} /></Field>
-          <Field label="Ngày hoá đơn"><input className="input" type="date" value={v.invoice?.date ?? ''} disabled={!v.invoice} onChange={(e) => v.invoice && set({ invoice: { ...v.invoice, date: e.target.value } })} /></Field>
+          <Field label="Ngày hoá đơn"><NgayInput className="input" value={v.invoice?.date ?? ''} disabled={!v.invoice} onChange={(e) => v.invoice && set({ invoice: { ...v.invoice, date: e.target.value } })} /></Field>
         </fieldset>
       )}
       {chonGoc !== null && v.branchCode && (

@@ -8,6 +8,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Search, X } from 'lucide-react';
 import { Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
+import { NgayInput } from '@/components/NgayInput';
 
 const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
 
@@ -71,8 +72,8 @@ export function ChonChungTu<T>({ title, rows, columns, rowKey, dateOf, searchOf,
         <div className="filters" style={{ padding: '0 0 6px' }}>
           <span className="row" style={{ alignItems: 'center', gap: 4 }}><Search size={14} />
             <input className="input" style={{ width: 320 }} autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Gõ tìm: số, ghi chú, mã / tên hàng… (nhiều từ = phải có đủ)" /></span>
-          <span style={{ fontSize: 13 }}>Ngày từ</span><input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-          <span style={{ fontSize: 13 }}>đến</span><input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          <span style={{ fontSize: 13 }}>Ngày từ</span><NgayInput className="input" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <span style={{ fontSize: 13 }}>đến</span><NgayInput className="input" value={to} onChange={(e) => setTo(e.target.value)} />
           {chips.map((c) => <label key={c.key} className="row" style={{ gap: 4, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={Boolean(on[c.key])} onChange={(e) => setOn({ ...on, [c.key]: e.target.checked })} /> {c.label}</label>)}
           <span className="muted" style={{ fontSize: 12 }}>{shown.length} / {rows.length} chứng từ · {multi ? `đã tích ${daTick.length} · bấm ô tích hoặc bấm đôi để tích / bỏ` : 'bấm đôi để chọn'}</span>
         </div>

@@ -6,7 +6,7 @@
  * chứng từ khác: thông tin phiếu), "Bút toán" (Nợ / Có, kể cả bút toán đã đảo), "Nhật ký định khoản".
  * Bấm một dòng ở sổ nhật ký chung, sổ cái, sổ chi tiết… mở thẳng modal này (EntryOpen), ai cần Nợ / Có thì bấm thẻ Bút toán.
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCheck, RefreshCcw } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
@@ -22,13 +22,14 @@ import { canOpenSource, openSource } from '@/lib/sourceDoc';
 import { FORM_DOC_TYPES, SaleDocumentForm, type FormDocType, type LinkedPayment, type Offset, type OffsetBy } from './SaleDocumentForm';
 import { FormTabs } from '@/components/FormBlocks';
 import { TepChungTu, docRefOf } from '@/components/dinh-kem/TepChungTu';
+import { BangNho } from '@/components/khung';
 
 interface DocDetail {
   id: string;
   docKey: string;
   sourceSystem: string;
   cancelRequestedAt?: string | null;
-  /** Phiếu chuyển tiền: kế toán xác nhận nơi nhận đã nhận tiền (valid = còn khớp nội dung mới nhất). */
+  /** Chuyển tiền nội bộ: kế toán xác nhận nơi nhận đã nhận tiền (valid = còn khớp nội dung mới nhất). */
   receiptConfirmation?: { amount: number; toBranchCode: string; toBankCode: string; note: string; confirmedBy: string; confirmedAt: string; valid: boolean } | null;
   cancelReason?: string | null;
   linkedPayments?: LinkedPayment[];
@@ -52,7 +53,8 @@ interface DocDetail {
   entries: { id: string; entryNo: string; postingDate: string; status: string; isReversal: boolean; description: string; total: number; sourceVersion: number; lines: EntryLine[] }[];
 }
 
-export function DocumentDetail({ id, onClose }: { id: string; onClose: () => void }) {
+// [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: actions — nút của màn gọi (vd "Mở phiếu" ở BH10 / BH11) cạnh nút Định khoản (đóng góp)
+export function DocumentDetail({ id, onClose, actions }: { id: string; onClose: () => void; actions?: ReactNode }) {
   const q = useQuery({ queryKey: ['document', id], queryFn: () => api.get<DocDetail>(`/api/v1/documents/${id}`) });
   const log = useQuery({ queryKey: ['posting-log', 'doc', id], queryFn: () => api.get<LogRow[]>(`/api/v1/documents/${id}/posting-log`) });
   const qc = useQueryClient();
@@ -64,7 +66,7 @@ export function DocumentDetail({ id, onClose }: { id: string; onClose: () => voi
     mutationFn: (repost: boolean) => api.post<{ posted: number; unchanged?: number; skipped: { message: string }[]; errors: { message: string }[] }>('/api/v1/documents/post', { ids: [id], repost }),
     onSettled: () => { void qc.invalidateQueries(); },
   });
-  // Phiếu chuyển tiền: kế toán xác nhận / bỏ xác nhận nơi nhận đã nhận tiền (định khoản ngay phía nơi nhận).
+  // Chuyển tiền nội bộ: kế toán xác nhận / bỏ xác nhận nơi nhận đã nhận tiền (định khoản ngay phía nơi nhận).
   const receipt = useMutation({
     mutationFn: (confirm: boolean) => (confirm ? api.post(`/api/v1/documents/${id}/confirm-receipt`, {}) : api.delete(`/api/v1/documents/${id}/confirm-receipt`)),
     onSettled: () => { void qc.invalidateQueries(); },
@@ -90,7 +92,7 @@ export function DocumentDetail({ id, onClose }: { id: string; onClose: () => voi
 
   return (
     <Drawer
-      title={d ? `${d.docType === 'sale' ? (p.extra?.exportAdjust ? (p.sourceRef?.label ?? 'Phiếu xuất điều chỉnh') : 'Hóa đơn bán lẻ') : d.docType === 'sale_return' ? 'Hàng bán trả lại' : DOC_TYPE_LABELS[d.docType] ?? d.docType} ${d.docNo}` : 'Chứng từ'}
+      title={d ? `${d.docType === 'sale' ? (p.extra?.exportAdjust ? (p.sourceRef?.label ?? 'Phiếu xuất điều chỉnh') : 'Hoá đơn bán lẻ') : d.docType === 'sale_return' ? 'Hàng bán trả lại' : DOC_TYPE_LABELS[d.docType] ?? d.docType} ${d.docNo}` : 'Chứng từ'}
       onClose={onClose}
     >
       {q.isLoading && <Loading />}
@@ -102,6 +104,7 @@ export function DocumentDetail({ id, onClose }: { id: string; onClose: () => voi
             <b>{statusText(d)}</b>
             <span className="muted">phiên bản {d.version}{d.postedVersion ? ` · sổ theo phiên bản ${d.postedVersion}` : ''}</span>
             <span className="spacer" />
+            {actions}
             {d.status !== 'cancelled' && d.status !== 'posted' && <button className="btn btn-sm btn-primary" disabled={!canPost || post.isPending} onClick={() => window.confirm(d.cancelRequestedAt ? 'Phiếu đã xoá ở hệ thống nguồn. Huỷ chứng từ này (ghi số âm các bút toán đang có)?' : 'Định khoản chứng từ này vào sổ nhật ký chung?') && post.mutate(false)}><CheckCheck size={14} /> {d.cancelRequestedAt ? 'Định khoản huỷ' : 'Định khoản'}</button>}
             {d.status === 'posted' && <button className="btn btn-sm" disabled={!canPost || post.isPending} onClick={() => window.confirm('Định khoản lại chứng từ này theo cấu hình hiện tại?\nBút toán nào thay đổi thì ghi số âm để đảo rồi ghi bút toán mới; bút toán không đổi giữ nguyên.') && post.mutate(true)}><RefreshCcw size={14} /> Định khoản lại</button>}
           </div>
@@ -165,22 +168,16 @@ export function DocumentDetail({ id, onClose }: { id: string; onClose: () => voi
             <>
               <h3 style={{ fontSize: 14, margin: '6px 0 8px' }}>Thanh toán cho {d.docType === 'supplier_payment' ? 'chứng từ' : 'hoá đơn'}</h3>
               <div className="card" style={{ marginBottom: 14 }}>
-                <table className="grid">
-                  <thead><tr><th>Loại</th><th>Số phiếu</th><th>Ngày</th><th>Số hoá đơn</th><th className="num">Tổng phiếu</th><th className="num">Phiếu này thanh toán</th><th>Trạng thái phiếu</th></tr></thead>
-                  <tbody>
-                    {d.linkedInvoices!.map((x, i) => (
-                      <tr key={i} className={x.id ? 'clickable' : ''} onClick={() => x.id && setSubId(x.id)} title={x.id ? 'Bấm để mở phiếu' : 'Phiếu chưa có trong phần mềm kế toán'}>
-                        <td>{x.docType === 'sale' ? 'Hoá đơn bán hàng' : x.docType === 'sale_return' ? 'Hàng bán trả lại' : x.docType ? DOC_TYPE_LABELS[x.docType as DocType] ?? x.docType : '—'}</td>
-                        <td className="mono">{x.id ? <u>{x.docNo}</u> : <span className="muted">{x.docKey}</span>}</td>
-                        <td>{x.docDate ? date(x.docDate) : ''}</td>
-                        <td className="mono">{x.invoiceNo ?? ''}</td>
-                        <td className="num">{x.total !== null ? <Money value={x.total} /> : ''}</td>
-                        <td className="num"><Money value={x.amount} /></td>
-                        <td>{x.status ? <StatusBadge status={x.status} /> : <span className="text-warn">Chưa nhận</span>}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+                <BangNho rows={d.linkedInvoices!} rowKey={(_x, i) => String(i)} onRowClick={(x) => { if (x.id) setSubId(x.id); }} columns={[
+                  { key: 'docType', header: 'Loại', value: (x) => (x.docType === 'sale' ? 'Hoá đơn bán hàng' : x.docType === 'sale_return' ? 'Hàng bán trả lại' : x.docType ? DOC_TYPE_LABELS[x.docType as DocType] ?? x.docType : '—') },
+                  { key: 'docNo', header: 'Số chứng từ', className: 'mono', value: (x) => (x.id ? x.docNo : x.docKey), render: (x) => <span title={x.id ? 'Bấm để mở phiếu' : 'Phiếu chưa có trong phần mềm kế toán'}>{x.id ? <u>{x.docNo}</u> : <span className="muted">{x.docKey}</span>}</span> },
+                  { key: 'docDate', header: 'Ngày', render: (x) => (x.docDate ? date(x.docDate) : '') },
+                  { key: 'invoiceNo', header: 'Số hoá đơn', className: 'mono', value: (x) => x.invoiceNo ?? '' },
+                  { key: 'total', header: 'Tổng phiếu', className: 'num', render: (x) => (x.total !== null ? <Money value={x.total} /> : '') },
+                  { key: 'amount', header: 'Phiếu này thanh toán', className: 'num', render: (x) => <Money value={x.amount} /> },
+                  { key: 'status', header: 'Trạng thái phiếu', render: (x) => (x.status ? <StatusBadge status={x.status} /> : <span className="text-warn">Chưa nhận</span>) },
+                ]} />
               </div>
             </>
           )}
@@ -189,10 +186,12 @@ export function DocumentDetail({ id, onClose }: { id: string; onClose: () => voi
             <>
               <h3 style={{ fontSize: 14, margin: '6px 0 8px' }}>Thanh toán</h3>
               <div className="card" style={{ marginBottom: 14 }}>
-                <table className="grid">
-                  <thead><tr><th>Hình thức</th><th>Tham chiếu</th><th className="num">Số tiền</th></tr></thead>
-                  <tbody>{p.payments.map((x: any, i: number) => <tr key={i}><td>{x.methodCode}</td><td>{x.reference}</td><td className="num"><Money value={x.amount} /></td></tr>)}</tbody>
-                </table>
+                {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+                <BangNho<{ methodCode?: string; reference?: string; amount: number }> rows={p.payments} rowKey={(_x, i) => String(i)} columns={[
+                  { key: 'methodCode', header: 'Hình thức' },
+                  { key: 'reference', header: 'Tham chiếu' },
+                  { key: 'amount', header: 'Số tiền', className: 'num', render: (x) => <Money value={x.amount} /> },
+                ]} />
               </div>
             </>
           )}
@@ -227,22 +226,54 @@ export function DocumentDetail({ id, onClose }: { id: string; onClose: () => voi
           </>}
 
           {tab === 'log' && ((log.data ?? []).length === 0 ? <div className="muted">Chưa có.</div> : (
-            <table className="grid">
-              <thead><tr><th>Thời gian</th><th>Hành động</th><th>Phiên bản</th><th>Bút toán ghi</th><th className="num">Đảo</th><th className="num">Tổng tiền</th><th>Người làm</th><th>Ghi chú</th></tr></thead>
-              <tbody>
-                {log.data!.map((x) => (
-                  <tr key={x.id}>
-                    <td>{dateTime(x.createdAt)}</td><td className={x.action === 'error' ? 'text-bad' : undefined}>{ACTION_TEXT[x.action]}</td><td className="num">{x.version}</td>
-                    <td className="mono">{x.entryNos.join(', ')}</td><td className="num">{x.reversed || ''}</td><td className="num">{x.total !== null ? money(x.total) : ''}</td><td>{x.actorName}</td><td>{x.message ?? ''}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <>
+            {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={log.data!} rowKey={(x) => x.id} columns={[
+              { key: 'createdAt', header: 'Thời gian', render: (x) => dateTime(x.createdAt) },
+              { key: 'action', header: 'Hành động', value: (x) => ACTION_TEXT[x.action], render: (x) => <span className={x.action === 'error' ? 'text-bad' : undefined}>{ACTION_TEXT[x.action]}</span> },
+              { key: 'version', header: 'Phiên bản', className: 'num', render: (x) => x.version },
+              { key: 'entryNos', header: 'Bút toán ghi', className: 'mono', value: (x) => x.entryNos.join(', ') },
+              { key: 'reversed', header: 'Đảo', className: 'num', render: (x) => x.reversed || '' },
+              { key: 'total', header: 'Tổng tiền', className: 'num', render: (x) => (x.total !== null ? money(x.total) : '') },
+              { key: 'actorName', header: 'Người làm' },
+              { key: 'message', header: 'Ghi chú', value: (x) => x.message ?? '' },
+            ]} />
+            </>
           ))}
           </div>
         </>
       )}
       {subId && <DocumentDetail id={subId} onClose={() => setSubId(null)} />}
+    </Drawer>
+  );
+}
+
+// [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: mở chứng từ kế toán theo mã nguồn (docKey) — cùng modal BH01 (Chứng từ · Bút toán · Nhật ký định khoản) (đóng góp)
+/**
+ * Màn nào có danh sách phiếu (BH10, BH11, BH13, trả hàng máy bán, xuất điều chỉnh…) chỉ cần mã chứng từ nguồn (docKey) là mở được
+ * đúng modal chứng từ của sổ chi tiết bán hàng BH01 (DocumentDetail): kế toán xem bút toán, nhật ký định khoản ở mọi màn.
+ * Tra chứng từ bằng GET /api/v1/documents?search=<docKey> (khớp đúng doc_key). Chưa có (phiếu còn nháp, chưa gửi sổ, hoặc người dùng
+ * không có quyền xem loại chứng từ này) → báo rõ, không lỗi.
+ */
+export async function timChungTuTheoKhoa(docKey: string): Promise<string | null> {
+  const res = await api.getPage<{ id: string; docKey: string }[]>('/api/v1/documents', { search: docKey, pageSize: 5 });
+  const hit = (res.data ?? []).find((x) => x.docKey === docKey);
+  return hit ? String(hit.id) : null;
+}
+
+export function ChungTuTheoKhoa({ docKey, onClose, actions, title }: { docKey: string; onClose: () => void; actions?: ReactNode; title?: string }) {
+  const q = useQuery({ queryKey: ['document-by-key', docKey], queryFn: () => timChungTuTheoKhoa(docKey) });
+  if (q.data) return <DocumentDetail id={q.data} onClose={onClose} actions={actions} />;
+  return (
+    <Drawer title={title ?? 'Chứng từ'} onClose={onClose}>
+      {q.isLoading && <Loading />}
+      <ErrorBox error={q.error ? errorText(q.error) : null} />
+      {q.isSuccess && (
+        <>
+          <div className="muted" style={{ marginBottom: 8 }}>Phiếu chưa có chứng từ trong sổ kế toán (còn nháp, chưa gửi sổ, hoặc bạn không có quyền xem loại chứng từ này) — chưa có bút toán.</div>
+          {actions && <div className="row" style={{ gap: 8 }}>{actions}</div>}
+        </>
+      )}
     </Drawer>
   );
 }

@@ -8,6 +8,8 @@ export const WHOLESALE_KEY = 'bizcity.phieu_ban.wholesale_reason';
 export type OrderLine = {
   lineKey: string; sku: string; name: string; unit: string; qty: number; unitPrice: number; discount: number; amountBeforeTax: number; taxAmount: number;
   isGift: boolean; delivered: number; held: number; shipping?: number;
+  /** [2026-12-15 01:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: false = dòng không xuất VAT (không hoá đơn); vắng = có (đóng góp) */
+  xuatVat?: boolean;
   /** [2026-11-25 khanhtd] Chương trình khuyến mại sinh dòng này (quà / chiết khấu) — máy chủ áp khi Ghi (đơn Nháp / Chờ duyệt). */
   policyRef?: PolicyRef;
 };

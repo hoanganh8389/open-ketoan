@@ -34,7 +34,7 @@ import { Errors } from '../../core/errors.js';
 import { db } from '../../db/client.js';
 import { ok, queryBool } from '../../core/http.js';
 import { summarize } from '../../core/module-manifest.js';
-import { readSchema } from './schema.service.js';
+import { readSchema, registerSchemaCatalog } from '@bizcity/platform/core/schema-inspector'; import { COLUMN_NOTES, SCHEMA_GROUPS, SCHEMA_TABLES, TRIGGER_NOTES } from './schema-catalog.js'; // S046-14 lượt C: bản của lõi, app đăng ký mô tả
 import { postingModesSchema } from '@ketoan/contracts';
 // [2026-11-03 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W5 (SC-LAYER-2)
 import { readPostingModes } from '@ketoan/contracts';
@@ -57,7 +57,7 @@ import { policyActions } from './policy.routes.js';
 import { setupActions } from './setup-status.js';
 // [2026-11-14 05:53 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-4: máy chủ chạy gói mẫu (core.setup.presets / plan / run + route nạp)
 import { createSampleTenantOnDemand, executeRun, setupRunActions, parseBlocks, startRun } from './setup-run.js';
-import { zodToJson } from '../../core/json-schema.js';
+import { zodToJson } from '@bizcity/platform/core/mcp'; // S046-13: bản của lõi
 import { readDiagnosticRuns } from '@bizcity/platform/system/diagnostics';
 
 // [2026-11-03 08:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 5 (SC-ACT-1): trợ giúp dời ra cấp tệp để action dùng chung
@@ -68,6 +68,15 @@ const tenantDto = (t: { code: string; name: string; tax_code: string | null; add
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
 const IMAGE_BLOCK_MAX = 900_000;
 const IMAGE_DATA_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+
+// [2026-12-06 10:07 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — B3b phần 1: kiểm L1 kế toán thành một hàm dùng chung cho route ready của app (đường cũ) và readinessChecks của lõi (đường UAR)
+/** Kiểm sẵn sàng L1 kế toán: migration đã áp, trigger bảo vệ sổ còn và bật, CSDL ghi được. Chỉ trả mã kiểm, không số liệu. */
+export async function ketoanReadinessL1(): Promise<{ ok: boolean; detail?: string; at: string; checks: { code: string; level: string; count: number }[] }> {
+  const r = await runDiagnostics({ tenantId: '' }, { layer: 'L1' });
+  const checks = r.checks.map((c) => ({ code: c.code, level: c.level, count: c.count }));
+  const failed = r.checks.filter((c) => c.level === 'error').map((c) => c.code);
+  return failed.length ? { ok: false, detail: failed.join(', '), at: r.at, checks } : { ok: true, at: r.at, checks };
+}
 
 export async function systemRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
@@ -113,28 +122,16 @@ export async function systemRoutes(app: FastifyInstance): Promise<void> {
     },
   });
 
-  app.get('/api/v1/system/health', {
+  // [2026-12-08 06:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-21 (B3-UAR-ENTRY §10): thông tin bản cài cho giao diện, gắn trên CẢ HAI đường.
+  //   Route health của lõi trả { ok, state, core } không có vỏ data ⇒ web đọc dải nhãn môi trường / nút báo lỗi / phiên bản ở đây, không ở health.
+  //   Không chạm CSDL: chỉ cấu hình bản cài + số phiên bản bản dựng.
+  app.get('/api/v1/system/info', {
     config: { public: true },
-    schema: { tags: ['Hệ thống'], summary: 'Kiểm tra sống', security: [] },
-    handler: async () => {
-      await sql`select 1`.execute(db);
-      // bugReportUrl (PHASE-019 Q019-5): khay Mã tra cứu thêm nút mở trang báo lỗi của bản cài; null = chỉ chép nội dung.
-      return ok({ status: 'up', time: new Date().toISOString(), bookMode: env.BOOK_MODE, envLabel: env.ENV_LABEL, bugReportUrl: env.BUG_REPORT_URL || null, ...BUILD_VERSION });
-    },
+    schema: { tags: ['Hệ thống'], summary: 'Thông tin bản cài: chế độ sổ, nhãn môi trường, trang báo lỗi, phiên bản bản dựng', security: [] },
+    handler: async () => ok({ bookMode: env.BOOK_MODE, envLabel: env.ENV_LABEL, bugReportUrl: env.BUG_REPORT_URL || null, ...BUILD_VERSION }),
   });
 
-  // L1: chỉ trả mã kiểm + mức, không số liệu (công khai cho healthcheck / bộ cân bằng tải). Không lưu diagnostic_runs (chạy mỗi 30 giây).
-  app.get('/api/v1/system/health/ready', {
-    config: { public: true },
-    schema: { tags: ['Hệ thống'], summary: 'Kiểm sẵn sàng (L1): migration đã áp, trigger bảo vệ sổ còn và bật, CSDL ghi được', security: [] },
-    handler: async () => {
-      const r = await runDiagnostics({ tenantId: '' }, { layer: 'L1' });
-      const checks = r.checks.map((c) => ({ code: c.code, level: c.level, count: c.count }));
-      const failed = r.checks.filter((c) => c.level === 'error');
-      if (failed.length) throw Errors.notReady(`Bản cài chưa sẵn sàng: ${failed.map((c) => c.code).join(', ')}`, { checks });
-      return ok({ status: 'ready', time: r.at, checks, ...BUILD_VERSION });
-    },
-  });
+  // [2026-12-13 01:19 AM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-15 B6-4: /api/v1/system/health và /health/ready do lõi giữ; app góp kiểm L1 qua readinessChecks (main-uar.ts).
 
   r.get('/api/v1/system/diagnostics', {
     preHandler: requirePermission('reports:read'),
@@ -289,7 +286,7 @@ export async function systemRoutes(app: FastifyInstance): Promise<void> {
   // @bizcity-route: tạo đơn vị mẫu (seed của Kernel) rồi nạp gói chạy nền bằng AuthContext chủ đơn vị mẫu — mỗi bản ghi có bằng chứng của action con
   app.post('/api/v1/setup/sample-tenant', {
     preHandler: requirePermission('settings:write'),
-    schema: { tags: ['Thiết lập'], summary: 'Tạo Công ty Mẫu (dữ liệu hư cấu) cho bản cài đã có; nạp gói chạy nền (BIZCITY_SAMPLE_ON_DEMAND=1)', body: z.object({ presetId: z.string().regex(/^[a-z0-9][a-z0-9-]*$/).max(64).default('thuong-mai-ban-le') }).default({}) },
+    schema: { tags: ['Thiết lập'], summary: 'Tạo Công ty Mẫu (dữ liệu hư cấu) cho bản cài đã có; nạp gói chạy nền (BIZCITY_SAMPLE_ON_DEMAND=1)', body: z.object({ presetId: z.string().regex(/^[a-z0-9][a-z0-9-]*$/).max(64).default('thuong-mai-ban-le') }).prefault({}) },
     handler: async (req, reply) => {
       const key = req.headers['idempotency-key'];
       if (!(Array.isArray(key) ? key[0] : key)?.trim()) throw Errors.validation('Thiếu Idempotency-Key');
@@ -357,7 +354,7 @@ export async function systemRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/v1/system/schema', {
     preHandler: requireUser(),
     schema: { tags: ['Hệ thống'], summary: 'Cấu trúc cơ sở dữ liệu kèm giải thích' },
-    handler: async () => ok(await readSchema()),
+    handler: async () => ok(await readSchema()), // lõi đọc mô tả đã đăng ký (registerSchemaCatalog ở cuối tệp)
   });
   mountActions(app, systemWriteActions);
   mountActions(app, systemMoreWriteActions);
@@ -481,3 +478,6 @@ export const systemMoreWriteActions: AnyActionDef[] = [
     },
   }),
 ];
+
+// [2026-12-09 08:41 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-14 lượt C: mô tả bảng / cột / trigger của kế toán cho màn soi lược đồ của lõi
+registerSchemaCatalog({ groups: SCHEMA_GROUPS, tables: SCHEMA_TABLES, triggerNotes: TRIGGER_NOTES, columnNotes: COLUMN_NOTES });

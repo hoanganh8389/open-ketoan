@@ -4,7 +4,7 @@
  *   Field     một ô: nhãn bên trái, giá trị trong ô chỉ đọc
  *   InputField một ô nhập: nhãn bên trái, ô nhập / ô chọn bên phải (form lập phiếu)
  *   FormGrid  lưới chia cột cho các ô
- *   FormTabs  dải thẻ (Phiếu xuất | Thuế, Chi tiết hóa đơn | Nợ khuyến mãi | …)
+ *   FormTabs  dải thẻ (Phiếu xuất | Thuế, Chi tiết hoá đơn | Nợ khuyến mãi | …)
  * Cỡ chữ, chiều cao ô, khoảng cách nằm ở lớp .fb-* trong styles/theme.css: sửa một lần, mọi form đổi theo.
  */
 import type { CSSProperties, ReactNode } from 'react';

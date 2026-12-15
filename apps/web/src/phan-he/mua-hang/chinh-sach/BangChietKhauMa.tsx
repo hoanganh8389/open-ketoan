@@ -8,6 +8,7 @@
  * Một mã nhiều dòng (khác SL tối thiểu) = bậc chiết khấu theo số lượng của riêng mã đó.
  */
 import { docThuTu, priorityOf, thuTuOf } from './thuTu';
+import { useT } from '@bizcity/web-shell/i18n';
 import { useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Download, FileUp, Plus } from 'lucide-react';
@@ -17,6 +18,7 @@ import { api } from '@/lib/api';
 import { P, purchaseApi } from '../du-lieu';
 import { ExcelGuide, type GuideColumn } from '../thanh-phan/ExcelGuide';
 import { ChonMatHang } from '../thanh-phan/ChonMatHang';
+import { XuatVatO } from '@/components/XuatVatO';
 
 const COLS: GuideColumn[] = [
   { name: 'Mã hàng', required: true, aliases: 'Mã SP, SKU', example: '130181002', note: 'Mã trong danh mục mặt hàng (mã chưa có báo đỏ, không lấy)' },
@@ -36,7 +38,8 @@ const SPEC: ['sku' | 'pct' | 'amount' | 'unit' | 'minQty' | 'note' | 'apply' | '
 ];
 const n = (v: unknown) => { const t = String(v ?? '').replace(/\./g, '').replace(',', '.').replace('%', '').trim(); return t === '' ? undefined : Number(t) || undefined; };
 const clean = (i: ItemDiscount): ItemDiscount => ({ sku: i.sku.trim(), ...(i.pct ? { pct: i.pct } : {}), ...(i.amount ? { amount: i.amount } : {}), ...(i.unit?.trim() ? { unit: i.unit.trim() } : {}), ...(i.minQty ? { minQty: i.minQty } : {}), ...(i.note?.trim() ? { note: i.note.trim() } : {}),
-  ...(i.apply === 'exclusive' ? { apply: 'exclusive' as const } : {}), ...(i.priority != null && Number.isInteger(i.priority) ? { priority: i.priority } : {}) });
+  ...(i.apply === 'exclusive' ? { apply: 'exclusive' as const } : {}), ...(i.priority != null && Number.isInteger(i.priority) ? { priority: i.priority } : {}),
+  ...(i.xuatVat === false ? { xuatVat: false } : {}) }); // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: giữ ô Xuất VAT bỏ tích (đóng góp)
 /** Ô "Áp riêng" của Excel / dán: có, x, 1, true, áp riêng → áp riêng. */
 const yes = (v: unknown) => (/^(c[oó]|x|1|true|yes|a[pá]p ri[eê]ng)$/i.test(String(v ?? '').trim()) ? ('exclusive' as const) : undefined);
 /** Ô Thứ tự áp của dòng (1 = áp trước) → priority lưu (số lớn thắng); trống = theo chính sách. Trước đây biểu thức thiếu "\\d" nên không đọc được số nào. */
@@ -45,6 +48,7 @@ const PAGE = 200;
 
 // [2026-11-19 Nguyễn Văn Thủy] khoanh vùng theo hàng hoá của hợp đồng + nút điền nhanh các mã đã khai (đóng góp)
 export function BangChietKhauMa({ items, onChange: onChange0, prefer, brands, onlySkus, allExclusive }: { items: ItemDiscount[]; onChange: (items: ItemDiscount[]) => void; prefer?: { brandCode: string; skus: number }[]; brands?: string[]; /** Chỉ các mã này (hàng hoá của hợp đồng). */ onlySkus?: string[]; /** Chính sách tích Áp riêng: mọi dòng áp riêng, ô của dòng khoá. */ allExclusive?: boolean }) {
+  const { t } = useT();
   /** Hợp đồng ghi mã: mã ngoài hợp đồng (dán / nhập Excel) bị bỏ, báo lại. */
   const onChange = (list: ItemDiscount[]) => { if (!onlySkus?.length) return onChange0(list); const bad = [...new Set(list.filter((i) => i.sku && !onlySkus.includes(i.sku)).map((i) => i.sku))]; if (bad.length) window.alert(`Bỏ qua ${bad.length} mã không thuộc hàng hoá của hợp đồng: ${bad.slice(0, 10).join(', ')}`); onChange0(list.filter((i) => !i.sku || onlySkus.includes(i.sku))); };
   const thieuMa = (onlySkus ?? []).filter((s) => !items.some((i) => i.sku === s));
@@ -101,11 +105,13 @@ export function BangChietKhauMa({ items, onChange: onChange0, prefer, brands, on
         <table className="mh-mini ckma-table">
           <thead><tr><th style={{ width: 50 }}>STT</th><th style={{ width: 130 }}>Mã hàng</th><th>Tên hàng</th><th style={{ width: 90 }} className="num">% CK</th><th style={{ width: 120 }} className="num">Giảm tiền / ĐVT</th><th style={{ width: 90 }}>ĐVT</th><th style={{ width: 100 }} className="num">SL tối thiểu</th><th style={{ width: 160 }}>Ghi chú</th>
             <th style={{ width: 66 }} title="Mã nhận dòng này thì không nhận chương trình chiết khấu / khuyến mại nào khác (mã khác vẫn áp). Trống = theo ô Áp riêng của chính sách">Áp riêng</th>
-            <th style={{ width: 66 }} className="num" title="Chỉ dùng khi dòng áp riêng tranh với chương trình áp riêng khác ở cùng mã: 1 = áp trước. Trống = theo thứ tự áp của chính sách">Thứ tự áp</th><th style={{ width: 40 }} /></tr></thead>
+            <th style={{ width: 66 }} className="num" title="Chỉ dùng khi dòng áp riêng tranh với chương trình áp riêng khác ở cùng mã: 1 = áp trước. Trống = theo thứ tự áp của chính sách">Thứ tự áp</th>
+            {/* [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Xuất VAT của mã (mặc định tích) — đơn đặt / phiếu mua áp chính sách này kế thừa; bỏ tích thì được để trống % / giảm tiền (đóng góp) */}
+            <th style={{ width: 60 }} className="center" title={t('ketoan:vat.policy_item_tip')}>{t('ketoan:vat.export')}</th><th style={{ width: 40 }} /></tr></thead>
           <tbody>
             {rows.slice(0, limit).map(({ it, idx }, k) => {
               const nm = nameOf(it.sku);
-              const bad = !it.sku.trim() ? 'Chưa ghi mã' : names.data && !nm ? 'Mã chưa có trong danh mục' : !it.pct === !it.amount ? 'Ghi % HOẶC giảm tiền' : dups.has(dupKey(it)) ? 'Trùng dòng khác' : '';
+              const bad = !it.sku.trim() ? 'Chưa ghi mã' : names.data && !nm ? 'Mã chưa có trong danh mục' : !it.pct === !it.amount && !(it.xuatVat === false && !it.pct && !it.amount) ? 'Ghi % HOẶC giảm tiền' : dups.has(dupKey(it)) ? 'Trùng dòng khác' : '';
               return (
                 <tr key={idx} className={bad ? 'mh-row-bad' : ''} title={bad}>
                   <td>{k + 1}</td>
@@ -130,11 +136,12 @@ export function BangChietKhauMa({ items, onChange: onChange0, prefer, brands, on
                   <td><input className="input num" value={it.priority === undefined ? '' : thuTuOf(it.priority) ?? ''} disabled={!allExclusive && it.apply !== 'exclusive'} placeholder={allExclusive || it.apply === 'exclusive' ? 'theo CS' : ''}
                     title={allExclusive || it.apply === 'exclusive' ? 'Thứ tự áp của dòng khi tranh áp riêng (1 = áp trước). Trống = theo chính sách' : 'Tích Áp riêng ở dòng này mới đặt được thứ tự áp của dòng'}
                     onChange={(e) => set(idx, { priority: int(e.target.value) })} /></td>
+                  <td><XuatVatO value={it.xuatVat !== false} onChange={(c) => set(idx, { xuatVat: c ? undefined : false })} /></td>
                   <td><button type="button" className="btn btn-xs" title="Bỏ dòng" onClick={() => onChange(items.filter((_, j) => j !== idx))}>×</button></td>
                 </tr>
               );
             })}
-            {!rows.length && <tr><td colSpan={11} className="muted">
+            {!rows.length && <tr><td colSpan={12} className="muted">
               {find ? <>Bảng chưa có dòng nào khớp "{find}". <button type="button" className="btn btn-xs btn-primary" onClick={() => setPick(find)}>Tìm "{find}" trong danh mục mặt hàng để thêm →</button></>
                 : 'Chưa có mã nào — bấm "Thêm từ danh mục…" (tìm, lọc theo nhãn, chọn nhiều) hoặc "Nhập Excel…" (có file mẫu) để thêm hàng loạt.'}
             </td></tr>}

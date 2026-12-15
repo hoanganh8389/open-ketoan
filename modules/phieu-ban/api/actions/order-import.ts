@@ -12,7 +12,7 @@ export default defineAction({
   permission: 'phieu-ban:write', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED'],
   input: z.object({ orders: z.array(orderInput).min(1).max(500), onDuplicate: z.enum(['ask', 'keep', 'merge']).default('ask') }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/orders/import' }, mcp: false, ai: 'deny' },
   handler: async (ctx, i) => importOrders(ctx, i.orders, { onDuplicate: i.onDuplicate }),
 });

@@ -7,7 +7,7 @@
  * Cầu nối hệ thống bán hàng: qua KẾT NỐI CHÍNH (Định khoản tự động → Kết nối), cột Website / Tên website / Mã kho website
  * hiện website (blog_id) đang nối với từng chi nhánh — theo cấu hình phân cấp bên hệ thống bán hàng.
  */
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -15,14 +15,16 @@ import { NutQuyTac } from '@/components/QuyTacDanhMuc';
 import { PageHeader } from '@/components/PageHeader';
 import { CanhBao, ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { CatalogToolbar } from '@/components/CatalogToolbar';
-import { NutNhapExcel } from '@/components/NhapExcelWizard';
+import { NhapExcelWizard } from '@/components/NhapExcelWizard';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { ListPicker } from '@/components/pickers';
 import { useDimension } from '@/components/voucher/lookups';
 // [2026-11-03 10:39 AM Nguyễn Văn Thủy] SDTC — chi nhánh thuộc nút sơ đồ tổ chức: cột C1 / C2 / C3, ô chọn nút ở form
 import { indexOrg, invalidateOrg, useOrgTree } from '@/lib/orgUnits';
 import { CayDonVi, ChonSoDoToChuc } from '@/components/CayDonVi';
+import { NgayInput } from '@/components/NgayInput';
+// [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — ThanhDanhSach + cột tích chọn thay CatalogToolbar; cây sơ đồ tổ chức vào ngăn Bộ lọc (đóng góp)
+import { BangNho, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 
 interface SourceSite { blogId: number; name: string; url: string; siteCode: string; branchCode: string | null; isMain: boolean; active: boolean }
 interface BranchSites { connection: { code: string; name: string } | null; sites: SourceSite[]; error?: string }
@@ -41,11 +43,10 @@ export interface Branch {
 
 export function BranchesPage() {
   const { can } = useAuth();
-  const qc = useQueryClient();
   const canWrite = can('catalog:write');
   const [editing, setEditing] = useState<(Partial<Branch> & { isNew?: boolean }) | null>(null);
-  const [sel, setSel] = useState<Branch | null>(null);
-  const exportRef = useRef<(() => void) | null>(null);
+  const [nhapExcel, setNhapExcel] = useState(false);
+  const nb = useNutBang();
   const q = useQuery({ queryKey: ['branches'], queryFn: () => api.get<Branch[]>('/api/v1/branches') });
   const sites = useBranchSites();
   const byBranch = new Map<string, SourceSite[]>();
@@ -64,57 +65,62 @@ export function BranchesPage() {
   const shown = orgSel === null ? rows : orgSel === '' ? rows.filter((b) => !b.orgUnitCode) : rows.filter((b) => b.orgUnitCode && inNode!.has(b.orgUnitCode));
   const linked = (sites.data?.sites ?? []).filter((x) => x.branchCode);
   const unknown = linked.filter((x) => !(q.data ?? []).some((b) => b.code === x.branchCode));
-  const del = useMutation({ mutationFn: (code: string) => api.delete(`/api/v1/branches/${encodeURIComponent(code)}`), onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['branches'] }); } });
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Sửa thành việc trên dòng đã tích (chọn 1); lọc theo nút sơ đồ tổ chức qua Bộ lọc (đóng góp)
+  const ch = useChonDong(shown, (b) => b.code);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const bl = useBoLoc({ org: orgSel }, (v) => setOrgSel(v.org), { org: null as string | null });
 
   return (
     <>
       <PageHeader actions={<NutQuyTac entity="branch" logEntity="branches" ten="chi nhánh" />} title="Chi nhánh" code="DM02" subtitle="Cửa hàng, kho, văn phòng — mọi bút toán gắn một chi nhánh" helpKey="chi-nhanh" />
       <div className="card">
-        <CatalogToolbar
-          canWrite={canWrite}
-          hasSelection={Boolean(sel)}
-          busy={del.isPending}
-          onAdd={() => setEditing({ isNew: true, isActive: true, accountingUnitCode: sel?.accountingUnitCode ?? null })}
-          onEdit={() => sel && setEditing(sel)}
-          onDelete={() => { if (sel && window.confirm(`Bạn có chắc chắn muốn xoá chi nhánh ${sel.code} - ${sel.name}?`)) del.mutate(sel.code); }}
-          onRefresh={() => q.refetch()}
-          onExport={() => exportRef.current?.()}
-          extra={<NutNhapExcel loai={nhapLoai('chi-nhanh')!} disabled={!canWrite} />}
-        />
-        <div className="muted" style={{ fontSize: 12, padding: '4px 8px' }}>
-          {sites.isLoading ? 'Đang lấy danh sách website của hệ thống bán hàng…'
-            : sites.data?.connection
-              ? <>Kết nối chính: <b>{sites.data.connection.code}</b> — {sites.data.connection.name} · {sites.data.sites.length} website, {linked.length} đã nối chi nhánh
-                {unknown.length ? <span className="text-bad"> · {unknown.length} website nối chi nhánh chưa có ở danh mục: {unknown.map((x) => `${x.branchCode} (blog ${x.blogId})`).join(', ')}</span> : null}
-                {' '}<button type="button" className="btn btn-sm btn-ghost" onClick={() => void api.get('/api/v1/branches/sites', { refresh: '1' }).then(() => sites.refetch())}>Tải lại</button></>
-              : null}
-          {/* [2026-11-13 Nguyễn Văn Thủy] lỗi kết nối hệ thống bán hàng: dấu ! nhỏ, rê chuột xem chi tiết (đóng góp) */}
-          {sites.data?.error ? <> <CanhBao text={sites.data.error} /></> : null}
-        </div>
-        <ErrorBox error={q.error ? errorText(q.error) : del.error ? errorText(del.error) : null} />
-        {q.isLoading ? <Loading /> : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(220px, 280px) 1fr', gap: 10, padding: '0 8px 8px' }}>
-          <div style={{ minWidth: 0 }}>
+        {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (sơ đồ tổ chức, kết nối chính) · Cột · Hướng dẫn;
+            cảnh báo website nối chi nhánh chưa có / lỗi kết nối là chip động bên trái (đóng góp) */}
+        <ThanhDanhSach huongDan="chi-nhanh"
+          trai={unknown.length || sites.data?.error ? <span className="text-bad" style={{ fontSize: 12, alignSelf: 'center' }}>
+            {unknown.length ? <span title={unknown.map((x) => `${x.branchCode} (blog ${x.blogId})`).join(', ')}>{unknown.length} website nối chi nhánh chưa có ở danh mục</span> : null}
+            {/* [2026-11-13 Nguyễn Văn Thủy] lỗi kết nối hệ thống bán hàng: dấu ! nhỏ, rê chuột xem chi tiết (đóng góp) */}
+            {sites.data?.error ? <> <CanhBao text={sites.data.error} /></> : null}
+          </span> : undefined}
+          them={canWrite ? { chinh: { key: 'them', label: 'Thêm chi nhánh', onClick: () => setEditing({ isNew: true, isActive: true, accountingUnitCode: mot?.accountingUnitCode ?? null }) }, luaChon: [] } : undefined}
+          lamMoi={() => { void q.refetch(); void sites.refetch(); }}
+          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          bang={nb}
+          boLoc={bl.boLoc(<>
+            <div className="muted" style={{ fontSize: 12 }}>
+              {sites.isLoading ? 'Đang lấy danh sách website của hệ thống bán hàng…'
+                : sites.data?.connection
+                  ? <>Kết nối chính: <b>{sites.data.connection.code}</b> — {sites.data.connection.name} · {sites.data.sites.length} website, {linked.length} đã nối chi nhánh
+                    {unknown.length ? <span className="text-bad"> · {unknown.length} website nối chi nhánh chưa có ở danh mục: {unknown.map((x) => `${x.branchCode} (blog ${x.blogId})`).join(', ')}</span> : null}
+                    {' '}<button type="button" className="btn btn-sm btn-ghost" onClick={() => void api.get('/api/v1/branches/sites', { refresh: '1' }).then(() => sites.refetch())}>Tải lại</button></>
+                  : null}
+            </div>
             <div style={{ display: 'flex', gap: 4, margin: '2px 0 6px', alignItems: 'center' }}>
               <b style={{ flex: 1 }}>Sơ đồ tổ chức</b>
-              <button type="button" className={`btn btn-xs${orgSel === null ? ' btn-primary' : ''}`} onClick={() => setOrgSel(null)}>Tất cả</button>
-              <button type="button" className={`btn btn-xs${orgSel === '' ? ' btn-primary' : ''}`} title="Chi nhánh chưa gắn sơ đồ tổ chức" onClick={() => setOrgSel('')}>Chưa gắn ({rows.filter((b) => !b.orgUnitCode).length})</button>
+              <button type="button" className={`btn btn-xs${bl.nhap.org === null ? ' btn-primary' : ''}`} onClick={() => bl.dat('org', null)}>Tất cả</button>
+              <button type="button" className={`btn btn-xs${bl.nhap.org === '' ? ' btn-primary' : ''}`} title="Chi nhánh chưa gắn sơ đồ tổ chức" onClick={() => bl.dat('org', '')}>Chưa gắn ({rows.filter((b) => !b.orgUnitCode).length})</button>
             </div>
-            <CayDonVi tree={org.data} selected={orgSel || null} onSelect={(n) => setOrgSel(n.level === 0 ? null : n.code)} height="calc(100vh - 330px)" openLevel={2} />
-          </div>
-          <div style={{ minWidth: 0 }}>
+            <CayDonVi tree={org.data} selected={bl.nhap.org || null} onSelect={(n) => bl.dat('org', n.level === 0 ? null : n.code)} height="calc(100vh - 330px)" openLevel={2} />
+          </>)}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+          </> }} />
+        <ErrorBox error={q.error ? errorText(q.error) : null} />
+        {q.isLoading ? <Loading /> : (
           <DataGrid
+            gon
+            columnsRef={nb.cot}
             storageKey="dm02-v2"
             exportName="chi-nhanh"
             groupable
-            exportRef={exportRef}
+            exportRef={nb.xuat}
             rows={shown}
             rowKey={(b) => b.code}
-            onSelect={setSel}
             onRowDoubleClick={(b) => canWrite && setEditing(b)}
             rowClassName={(b) => (b.isActive ? '' : 'muted')}
             footerLabel={false}
             columns={[
+              ch.cot,
               { key: 'code', header: 'Mã chi nhánh', type: 'code', width: 130 },
               { key: 'name', header: 'Tên chi nhánh', width: 200 },
               { key: 'note', header: 'Ghi chú', width: 150 },
@@ -132,10 +138,9 @@ export function BranchesPage() {
               { key: 'siteCodes', header: 'Mã kho website', type: 'code', width: 110 },
             ] satisfies Column<BranchRow>[]}
           />
-          </div>
-          </div>
         )}
       </div>
+      {nhapExcel && <NhapExcelWizard loai={nhapLoai('chi-nhanh')!} onClose={() => setNhapExcel(false)} />}
       {editing && <BranchForm value={editing} onClose={() => setEditing(null)} />}
     </>
   );
@@ -181,7 +186,7 @@ export function BranchForm({ value, onClose, onSaved }: { value: Partial<Branch>
         {/* [2026-11-13 Nguyễn Văn Thủy] đổi cơ cấu: chọn ngày có hiệu lực; chứng từ trước ngày giữ cơ cấu cũ (đóng góp) */}
         {!value.isNew && (v.orgUnitCode ?? null) !== (value.orgUnitCode ?? null) && (
           <Field label="Cơ cấu mới áp dụng từ ngày" tip="Chứng từ từ ngày này tính vào nút cơ cấu mới; chứng từ trước ngày này giữ nút cũ">
-            <input className="input" type="date" value={v.validFrom ?? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10)} onChange={(e) => set({ validFrom: e.target.value })} />
+            <NgayInput className="input" value={v.validFrom ?? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10)} onChange={(e) => set({ validFrom: e.target.value })} />
           </Field>
         )}
         {!value.isNew && (
@@ -206,13 +211,15 @@ export function BranchForm({ value, onClose, onSaved }: { value: Partial<Branch>
               : sites.data?.error ? <CanhBao text={sites.data.error} />
               : mine.length === 0 ? <span className="muted">Chưa có website nào nối với chi nhánh này (nối ở Cấu hình phân cấp multisite bên hệ thống bán hàng).</span>
               : (
-                <table className="grid">
-                  <thead><tr><th>Blog id</th><th>Tên website</th><th>Mã kho website</th><th>Địa chỉ</th></tr></thead>
-                  <tbody>{mine.map((x) => (
-                    <tr key={x.blogId}><td className="mono">{x.blogId}{x.isMain ? ' (site tổng)' : ''}</td><td>{x.name}{x.active ? '' : ' (ngừng)'}</td><td className="mono">{x.siteCode}</td>
-                      <td><a href={x.url} target="_blank" rel="noreferrer">{x.url}</a></td></tr>
-                  ))}</tbody>
-                </table>
+                <>
+                {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+                <BangNho rows={mine} rowKey={(x) => String(x.blogId)} columns={[
+                  { key: 'blogId', header: 'Blog id', className: 'mono', value: (x) => `${x.blogId}${x.isMain ? ' (site tổng)' : ''}` },
+                  { key: 'name', header: 'Tên website', value: (x) => `${x.name}${x.active ? '' : ' (ngừng)'}` },
+                  { key: 'siteCode', header: 'Mã kho website', className: 'mono' },
+                  { key: 'url', header: 'Địa chỉ', render: (x) => <a href={x.url} target="_blank" rel="noreferrer">{x.url}</a> },
+                ]} />
+                </>
               )}
           </div>
         </fieldset>

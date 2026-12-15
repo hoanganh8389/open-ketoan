@@ -3,6 +3,7 @@
  * Chạy trong ctx.data.module (RLS lọc theo đơn vị). Không chạm bảng của Core.
  */
 // [2026-11-13 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-015: kho dữ liệu phiếu bán / trả nhập tay (đóng góp)
+import { daXuatHoaDon } from './domain/xuat-vat.js';
 import { Errors, roundMoney, sql, type ActionContext } from '@bizcity/module-sdk';
 import { DEFAULT_CHANNEL, formatNo, periodOf, type Body, type CatalogItem, type Kind } from './domain/doc.js';
 
@@ -25,6 +26,8 @@ export function toTradeDoc(r: DocRow) {
     // [2026-11-26 09:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-047: người lập (mã người dùng) cho cột Người lập ở danh sách — không ghi vào thân phiếu (giữ phiên bản sổ chứng từ) (đóng góp)
     ledgerStatus: r.ledger_status, createdAt: r.created_at.toISOString(), updatedAt: r.updated_at.toISOString(), createdBy: r.created_by,
     ...(r.approved_at ? { approvedAt: r.approved_at.toISOString(), approvedBy: r.approved_by } : {}),
+    // [2026-12-15 12:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: chứng từ đã xuất hoá đơn → màn khoá ô Xuất VAT (máy chủ vẫn kiểm) (đóng góp)
+    ...(daXuatHoaDon(r) ? { xuatVatKhoa: true } : {}),
   };
 }
 
@@ -130,10 +133,11 @@ export async function branchExists(tx: Tx, code: string): Promise<boolean> {
 export async function catalogFor(tx: Tx, skus: readonly string[]): Promise<Map<string, CatalogItem>> {
   const list = [...new Set(skus)];
   if (!list.length) return new Map();
-  const rows = (await sql<{ sku: string; name: string; unit: string | null; tax_out_code: string | null; item_id: string | null }>`
-    SELECT sku, name, unit, tax_out_code, item_id FROM bizcity_read.products
+  // [2026-12-15 12:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: kèm ô Khai thuế (declare_tax, NT-DM-026) — mặc định Xuất VAT của dòng mới (đóng góp)
+  const rows = (await sql<{ sku: string; name: string; unit: string | null; tax_out_code: string | null; item_id: string | null; declare_tax: boolean | null }>`
+    SELECT sku, name, unit, tax_out_code, item_id, declare_tax FROM bizcity_read.products
      WHERE sku IN (${sql.join(list)}) AND is_active IS NOT FALSE AND no_sale IS NOT TRUE`.execute(tx)).rows;
-  return new Map(rows.map((r) => [r.sku, { sku: r.sku, name: r.name, unit: r.unit ?? '', taxCode: r.tax_out_code, itemId: r.item_id }]));
+  return new Map(rows.map((r) => [r.sku, { sku: r.sku, name: r.name, unit: r.unit ?? '', taxCode: r.tax_out_code, itemId: r.item_id, declareTax: r.declare_tax !== false }]));
 }
 
 // [2026-11-21 Võ Hoàng] NGHIEM-THU — NT-BH-035 §3.3: mặt hàng dịch vụ (phân loại tại ngày, khung nhìn bizcity_read.item_kinds 0178) không ghi thẻ kho (đóng góp)
@@ -168,6 +172,19 @@ export async function lockedStock(tx: Tx, branchCode: string, warehouseCode: str
      WHERE branch_code = ${branchCode} AND sku IN (${sql.join(list)}) ${warehouseCode ? sql`AND warehouse_code = ${warehouseCode}` : sql``}
      GROUP BY sku`.execute(tx)).rows;
   return new Map(rows.map((r) => [r.sku, Number(r.qty)]));
+}
+
+// [2026-12-12 Nguyễn Văn Thủy] TACHZ — tồn theo loại hoá đơn (0235): dòng Z kiểm tồn không hoá đơn, dòng thường kiểm tồn có hoá đơn (đóng góp)
+/** Tồn có khoá như lockedStock, tách loại: `z` = tồn không hoá đơn, `hd` = tồn có hoá đơn (tổng − z). */
+export async function lockedStockTyped(tx: Tx, branchCode: string, warehouseCode: string | null, skus: readonly string[]): Promise<Map<string, { hd: number; z: number }>> {
+  const list = [...new Set(skus)].sort();
+  if (!list.length) return new Map();
+  for (const sku of list) await sql`SELECT pg_advisory_xact_lock(hashtext(${`pos:stock:${branchCode}:${sku}`}))`.execute(tx);
+  const rows = (await sql<{ sku: string; qty: string; z: string }>`
+    SELECT sku, SUM(qty)::text AS qty, SUM(qty_z)::text AS z FROM bizcity_read.stock_on_hand_z
+     WHERE branch_code = ${branchCode} AND sku IN (${sql.join(list)}) ${warehouseCode ? sql`AND warehouse_code = ${warehouseCode}` : sql``}
+     GROUP BY sku`.execute(tx)).rows;
+  return new Map(rows.map((r) => [r.sku, { hd: Number(r.qty) - Number(r.z), z: Number(r.z) }]));
 }
 
 /** Thuế suất các mã thuế đầu ra đang dùng. */

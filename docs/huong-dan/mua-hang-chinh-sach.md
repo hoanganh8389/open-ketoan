@@ -176,6 +176,14 @@ Bấm đúp một dòng để sửa; **+ Thêm chính sách** để tạo mới.
 | **Theo dõi lô / hạn dùng** | Phạm vi theo nhãn hoặc mã hàng. Bắt buộc nhập số lô + hạn dùng khi nhập; không có thì không duyệt được |
 | **Ngân sách quà tặng theo chương trình** | Mã chương trình + số tiền. Màn Quà tặng (MH09) theo dõi đã dùng / còn lại |
 
+<!-- [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124 (đóng góp) -->
+## Cột Xuất VAT của mã trong chính sách
+Bảng **Chiết khấu theo mã hàng** và bảng **Mua X tặng Y** có cột **Xuất VAT** cho từng mã (mặc định tích).
+- **Bỏ tích** = đơn đặt / phiếu mua áp chính sách này lập dòng mã đó **mặc định không xuất VAT** (không hoá đơn). Dòng bỏ tích ở bảng chiết khấu được để trống % / giảm tiền (chỉ khai Xuất VAT).
+- Trên phiếu vẫn đổi được ô Xuất VAT của dòng (cần quyền **Bỏ tích Xuất VAT**) — đổi trên phiếu không đổi chính sách.
+- Sửa ô ở chính sách là thêm bản mới: phiếu đã lưu giữ nguyên, phiếu lập sau (ngày chứng từ từ ngày áp bản mới) theo giá trị mới.
+- Thêm mã bỏ tích hoặc tích lại mã đang bỏ tích cần quyền **Bỏ tích Xuất VAT**.
+
 ## Xem từng dòng ưu đãi
 
 Muốn trải mỗi chính sách ra từng dòng ưu đãi (từng mã hàng, bậc, giai đoạn, chi nhánh) để thống kê, xuất Excel: dùng **Báo cáo chi tiết chính sách mua hàng (MH14)** — Báo cáo mua hàng → Chi tiết chính sách mua hàng, hoặc nút *Xem chi tiết từng dòng (MH14)* trên màn này.

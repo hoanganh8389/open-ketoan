@@ -16,7 +16,7 @@ export default defineAction({
   permission: 'pos:report', effect: 'read', idempotency: 'none',
   errors: ['VALIDATION_ERROR'],
   input: z.object({ ...range, ...page, q: z.string().max(100).optional(), status: z.enum(['completed', 'awaiting_payment', 'cancelled']).optional(), cashier: z.string().max(100).optional(), stockShort: z.coerce.number().int().min(0).max(1).optional().transform((v) => v === 1), saleSource: z.string().trim().max(100).optional(), delivery: z.enum(DELIVERY_FILTERS).optional() }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/admin/orders' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => {
     const { staleDays } = await deliverySettings(ctx);

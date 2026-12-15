@@ -1,0 +1,19 @@
+{
+  "$comment": "[2026-12-14 08:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: chính sách đo i18n (bizcity_i18n@1). CHỈ ĐO: chưa nối vào cổng chặn cho tới khi chữ SC-UI-5 (PHASE-047/110-SC-UI-5.md) được chốt. Công cụ: ../bizcity-platform/tools/i18n-check.mjs.",
+  "schema": "bizcity_i18n_policy@1",
+  "repo": "open-ketoan",
+  "policy_version": "2026-12-14.draft-2",
+  "source_locale": "vi",
+  "locales": ["vi", "en"],
+  "paths": ["apps/*/src", "modules", "packages/*/src"],
+  "exclude": ["**/node_modules/**", "**/test/**", "**/tests/**", "**/*.test.*", "**/*.spec.*", "**/dist/**", "**/*.d.ts"],
+  "catalogs": ["apps/web/src/i18n/ketoan.ts"],
+  "catalog_consts": [{ "path": "apps/web/src/i18n/ketoan.ts", "name": "CHU_KETOAN", "ns": "ketoan" }],
+  "advisory": ["I18N-TEXT-META", "I18N-TEXT-CODE"],
+  "debt": "tools/i18n/no.json",
+  "areas": [
+    { "id": "mua-hang", "name": "Mua hàng (baseline)", "role": "baseline", "paths": ["apps/web/src/phan-he/mua-hang", "modules/mua-hang"] },
+    { "id": "ban-hang", "name": "Bán hàng (conformance đầu tiên)", "role": "conformance", "paths": ["apps/web/src/phan-he/ban-hang", "modules/phieu-ban"] },
+    { "id": "ui-kit", "name": "ui-kit + thành phần dùng chung của app", "role": "other", "paths": ["packages/ui-kit/src", "apps/web/src/components", "apps/web/src/layout"] }
+  ]
+}

@@ -36,7 +36,7 @@ Nguyên tắc: **open-ketoan là chuẩn.** Erp-vn cho *cái gì* (nghiệp vụ
 
 | Mã | Câu hỏi | Ai trả lời |
 |---|---|---|
-| Q030-1 | Nhân sự – lương làm **một** module `nhan-su` (như PHASES 3.7 đã dự kiến) hay tách `nhan-su` / `luong` / `bao-hiem`? Erp-vn tách 5 addon (payroll, hr, hr_records, benefit, pit) nhưng `payroll` là gốc phụ thuộc | chủ dự án |
+| Q030-1 | Nhân sự – lương làm **một** module `nhan-su` (như PHASES 3.7 đã dự kiến) hay tách `nhan-su` / `luong` / `bao-hiem`? Erp-vn tách 5 addon (payroll, hr, hr_records, benefit, pit) nhưng `payroll` là gốc phụ thuộc | ✅ chủ dự án 2026-12-05: **một module `nhan-su`** (khanhtd chuyển lời; thiết kế ở [PHASE-044](../PHASE-044-NHAN-SU-LUONG/00-MASTER-PLAN.md)) <!-- [2026-12-05 08:34 AM khanhtd] PHASE-044 — Q030-1 đã trả (đóng góp) --> |
 | Q030-2 | Lô / hạn dùng đặt ở Kernel (`inventory_movements.lot_id`, FEFO trong `costing`) hay giữ ở module kho và Kernel chỉ nhận `lotRef` trong payload? Hiện mua hàng giữ lô ở `purchase_documents.data` | nhóm Lõi (đề xuất năng lực K-030-1) |
 | Q030-3 | Ngân sách: cảnh báo (như Erp-vn) hay **chặn / bắt duyệt** khi vượt (như spec NS03 của chính Erp-vn chưa làm)? Đề nghị: cấu hình `ngan_sach.vuot = canh_bao \| bat_duyet \| chan` | kế toán trưởng |
 | Q030-4 | Bán hàng: có cần "giao hàng" (delivery) là chứng từ riêng giữa đơn bán và hoá đơn không, hay xuất kho = hoá đơn như POS hiện nay? Erp-vn: đơn → picking OUT → hoá đơn | chủ dự án |

@@ -113,9 +113,10 @@ describe.skipIf(!HAS)('NT-BH-033 — chứng từ bán vào sổ chứng từ ch
       { to_ref: `pos.order:${ID(1)}`, role: 'source' },
     ]);
     // HT18: liên kết có tên dễ đọc, đơn gốc mở được.
-    const det = await call<{ data: { links: { role: string; label: string; openable: boolean }[] } }>(ctx, 'GET', `/api/v1/business-documents/detail?docRef=${ref}`);
+    // [2026-12-07 Nguyễn Văn Thủy] 0214: phiếu nhập kho hàng trả lại nối source VỀ phiếu trả → lấy liên kết đi ra của phiếu trả (đóng góp)
+    const det = await call<{ data: { links: { from: string; role: string; label: string; openable: boolean }[] } }>(ctx, 'GET', `/api/v1/business-documents/detail?docRef=${ref}`);
     expect(det.status).toBe(200);
-    expect(det.body.data.links.find((l) => l.role === 'source')).toMatchObject({ label: expect.stringMatching(/^Đơn bán máy POS /), openable: true });
+    expect(det.body.data.links.find((l) => l.role === 'source' && l.from === ref)).toMatchObject({ label: expect.stringMatching(/^Đơn bán máy POS /), openable: true });
   });
 
   let orderId = '';

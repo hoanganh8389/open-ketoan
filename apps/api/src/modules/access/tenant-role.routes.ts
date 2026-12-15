@@ -10,13 +10,18 @@
  *   POST /api/v1/roles/:id/rules                          core.role.rule-add (Cho đích danh / Cấm)
  *   POST /api/v1/roles/:id/rules/:ruleId/remove           core.role.rule-remove (lý do bắt buộc)
  * Quyền users:write, không cho AI / MCP. Gán vai trò cho người: core.user.role-assign (access.routes.ts).
+ * [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c): trỏ vai bằng MÃ ⇒ action lõi core.roles.* (mã vai riêng cũ của app vẫn trỏ được); trỏ bằng SỐ / thân khuôn cũ ⇒ bản của app
+ *   + Deprecation (một bản phát hành). Tạo vai mã r-<slug> ⇒ core.roles.create. Danh sách, ma trận: bản của app (lõi chưa có ma trận — open-silk #577).
  */
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { authOf, requirePermission } from '../../core/auth.js';
 import { ok, idParamSchema, idSchema } from '../../core/http.js';
-import { defineAction, type AnyActionDef } from '@bizcity/platform/core/actions';
+import { defineAction, registerActions, type AnyActionDef } from '@bizcity/platform/core/actions';
+// [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c)
+import { rolesArchiveAction, rolesCreateAction, rolesGetAction, rolesHistoryAction, rolesPermissionsAction, rolesUpdateAction, TENANT_ROLE_CODE_RE } from '@bizcity/platform/core/role-actions';
+import { markDeprecated, runCoreAction } from '../auth/core-auth.js';
 import { tenantRoleCreateSchema, tenantRoleUpdateSchema, tenantRuleAddSchema, tenantRuleRemoveSchema } from './access.schemas.js';
 import { tenantRoleService } from './tenant-role.service.js';
 
@@ -31,22 +36,52 @@ export async function tenantRoleReadRoutes(app: FastifyInstance): Promise<void> 
     preHandler: admin, schema: { tags, summary: 'Ma trận quyền × vai trò (Có / Cấm / —) cho Role Editor' },
     handler: async (req) => ok(await tenantRoleService.matrix(authOf(req))),
   });
+  // [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c): :id là số ⇒ chi tiết của app (ngừng dùng); là mã ⇒ core.roles.get
+  const laSo = (x: string) => /^\d+$/.test(x);
+  const thamSo = z.object({ id: z.string().min(1).max(60) });
   r.get('/api/v1/roles/:id', {
-    preHandler: admin, schema: { tags, summary: 'Một vai trò của đơn vị kèm luật (cả luật đã gỡ)', params: idParamSchema },
-    handler: async (req) => ok(await tenantRoleService.get(authOf(req), req.params.id)),
+    preHandler: admin, schema: { tags, summary: 'Một vai trò: :id là mã ⇒ core.roles.get; là số ⇒ khuôn cũ của app kèm luật (ngừng dùng)', params: thamSo },
+    handler: async (req, reply) => {
+      if (!laSo(req.params.id)) return runCoreAction(rolesGetAction, { key: req.params.id }, req, reply);
+      markDeprecated(reply);
+      return ok(await tenantRoleService.get(authOf(req), req.params.id));
+    },
   });
+  const thanTuDo = z.record(z.string(), z.unknown());
+  // @bizcity-route: phân luồng tạo vai — quyền users:write ở preHandler, action được chọn kiểm quyền + đầu vào lần nữa
+  r.post('/api/v1/roles', {
+    preHandler: admin, schema: { tags, summary: 'Tạo vai của đơn vị: mã r-<slug> ⇒ core.roles.create; mã khác ⇒ khuôn cũ (ngừng dùng)', body: thanTuDo },
+    handler: async (req, reply) => {
+      if (typeof req.body.code === 'string' && TENANT_ROLE_CODE_RE.test(req.body.code)) return runCoreAction(rolesCreateAction, req.body, req, reply);
+      markDeprecated(reply);
+      return runCoreAction(roleCreateLegacy, req.body, req, reply);
+    },
+  });
+  // @bizcity-route: phân luồng sửa vai — quyền users:write ở preHandler, action được chọn kiểm quyền + đầu vào lần nữa
+  r.patch('/api/v1/roles/:id', {
+    preHandler: admin, schema: { tags, summary: 'Sửa vai: :id là mã ⇒ core.roles.update (label, addRules, removeRules); là số hoặc có isActive ⇒ khuôn cũ (ngừng dùng)', params: thamSo, body: thanTuDo },
+    handler: async (req, reply) => {
+      if (!laSo(req.params.id) && req.body.isActive === undefined) return runCoreAction(rolesUpdateAction, { ...req.body, key: req.params.id }, req, reply);
+      markDeprecated(reply);
+      return runCoreAction(roleUpdateLegacy, { ...req.body, id: req.params.id }, req, reply);
+    },
+  });
+  registerActions([roleCreateLegacy, roleUpdateLegacy, rolesCreateAction, rolesUpdateAction, rolesGetAction]);
 }
 
-export const tenantRoleActions: AnyActionDef[] = [
-  defineAction({
+/** [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c): action lõi ở đường mới (không trùng đường của app). */
+export const coreRoleActions: AnyActionDef[] = [rolesPermissionsAction, rolesHistoryAction, rolesArchiveAction];
+
+// [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c): khuôn cũ tạo / sửa — gọi qua route phân luồng ở trên, gỡ ở bản phát hành sau
+const roleCreateLegacy: AnyActionDef = defineAction({
     id: 'core.role.create', title: 'Tạo vai trò của đơn vị', tags,
     permission: 'users:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
     input: tenantRoleCreateSchema, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/roles', status: 201 }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'tenant_role' },
     handler: (ctx, input) => tenantRoleService.createIn(ctx.data.tx, ctx.legacyAuth, input),
-  }),
-  defineAction({
+});
+const roleUpdateLegacy: AnyActionDef = defineAction({
     id: 'core.role.update', title: 'Sửa tên / bật tắt vai trò của đơn vị', tags,
     permission: 'users:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
     input: tenantRoleUpdateSchema.merge(idParamSchema), output: anyOut,
@@ -56,7 +91,10 @@ export const tenantRoleActions: AnyActionDef[] = [
       const { id, ...body } = input;
       return tenantRoleService.updateIn(ctx.data.tx, ctx.legacyAuth, id, body);
     },
-  }),
+});
+
+/** Mount qua mountActions: thêm / gỡ luật khuôn cũ (web chuyển sang PATCH addRules / removeRules ở 5d-2c-web). */
+export const tenantRoleActions: AnyActionDef[] = [
   defineAction({
     id: 'core.role.rule-add', title: 'Thêm luật Cho / Cấm cho vai trò của đơn vị', tags,
     permission: 'users:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',

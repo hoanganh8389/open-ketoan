@@ -12,7 +12,7 @@ export default defineAction({
   errors: ['VALIDATION_ERROR', 'NOT_FOUND'],
   // Không có mã thì trả null (hợp đồng module C-4: GET không tham số đường dẫn trả 200).
   input: z.object({ code: z.string().trim().max(64).default(''), branch: z.string().trim().max(32).optional() }),
-  output: z.record(z.unknown()).nullable(),
+  output: z.record(z.string(), z.unknown()).nullable(),
   expose: { http: { method: 'GET', path: '/orders/lookup' }, mcp: false, ai: 'read' },
   handler: async (ctx, { code, branch }) => (code
     ? ctx.data.module(async (tx) => (await (branch ? findOrderForReturn(tx, code, branch) : findOrder(tx, code))).snapshot)

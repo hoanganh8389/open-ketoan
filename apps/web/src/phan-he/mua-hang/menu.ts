@@ -13,9 +13,14 @@ export const muaHangMenu: MenuItem[] = [
     key: 'mua-hang-nghiep-vu',
     label: 'Hằng ngày',
     children: [
-      { key: 'mh-tong-hop', label: 'Chứng từ mua hàng', path: '/mua-hang/tong-hop', code: 'MH11' },
+      // [2026-12-07 Nguyễn Văn Thủy] tài liệu 43 bước F — theo trình tự việc như mẫu: hoá đơn đầu vào → chứng từ mua → nhận hoá đơn (hàng về trước) → công nợ (đóng góp)
       { key: 'mh-hoa-don-ncc', label: 'Hoá đơn đầu vào', path: '/mua-hang/hoa-don-ncc', code: 'MH22' },
-      { key: 'mh-doi-chieu-hoa-don', label: 'Đối chiếu hoá đơn', path: '/mua-hang/doi-chieu-hoa-don', code: 'MH31' },
+      // [2026-12-12 Nguyễn Văn Thủy] HDTT — hoá đơn thay thế / điều chỉnh: chuỗi HĐ gốc → phiếu → HĐ mới (đóng góp)
+      { key: 'mh-hoa-don-thay-the', label: 'Hoá đơn thay thế, điều chỉnh', path: '/mua-hang/hoa-don-thay-the', code: 'MH40' },
+      { key: 'mh-tong-hop', label: 'Chứng từ mua hàng', path: '/mua-hang/tong-hop', code: 'MH11' },
+      { key: 'mh-doi-chieu-hoa-don', label: 'Nhận hoá đơn', path: '/mua-hang/doi-chieu-hoa-don', code: 'MH31' },
+      // [2026-12-08 09:10 AM Nguyễn Văn Thủy] VD — lối 'Trả tiền nhà cung cấp': danh sách phiếu trả tiền NCC, lập mới / trả theo phiếu mua còn nợ (đóng góp)
+      { key: 'mh-tra-tien', label: 'Trả tiền nhà cung cấp', path: '/mua-hang/tong-hop?loai=payment', code: 'MH11' },
       { key: 'mh-han-muc', label: 'Công nợ phải trả nhà cung cấp', path: '/mua-hang/han-muc', code: 'MH05' },
     ],
   },
@@ -27,6 +32,8 @@ export const muaHangMenu: MenuItem[] = [
       { key: 'mh-ton-max', label: 'Định mức tồn kho tối đa', path: '/mua-hang/ton-max', code: 'MH16' },
       { key: 'mh-cong-thuc', label: 'Công thức đặt hàng', path: '/mua-hang/cong-thuc', code: 'MH18' },
       { key: 'mh-dat-hang', label: 'Phân tích đặt hàng', path: '/mua-hang/dat-hang', code: 'MH02' },
+      // [2026-12-11 08:30 PM Nguyễn Văn Thủy] BGM — Bảng giá mua (đóng góp)
+      { key: 'mh-bang-gia-mua', label: 'Bảng giá mua', path: '/mua-hang/bang-gia-mua', code: 'MH38' },
       { key: 'mh-chuyen-shop', label: 'Điều chuyển hàng về cửa hàng', path: '/mua-hang/chuyen-shop', code: 'MH19' },
     ],
   },
@@ -69,6 +76,8 @@ export const muaHangMenu: MenuItem[] = [
       // [2026-11-21 12:00 AM Nguyễn Văn Thủy] báo cáo theo hợp đồng / chính sách (đóng góp)
       { key: 'mh-thuc-hien-chinh-sach', label: 'Tình hình thực hiện chính sách mua hàng', path: '/mua-hang/thuc-hien-chinh-sach', code: 'MH32' },
       { key: 'mh-chinh-sach-hop-dong', label: 'Tổng hợp chính sách theo hợp đồng', path: '/mua-hang/chinh-sach-theo-hop-dong', code: 'MH33' },
+      // [2026-12-12 12:30 AM Nguyễn Văn Thủy] SSCS — MH39 so sánh chính sách mua / bán giữa các chi nhánh (đóng góp)
+      { key: 'mh-so-sanh-chinh-sach', label: 'So sánh chính sách giữa các chi nhánh', path: '/mua-hang/so-sanh-chinh-sach', code: 'MH39' },
       { key: 'mh-doi-chieu-gia-hop-dong', label: 'Đối chiếu giá mua theo hợp đồng', path: '/mua-hang/doi-chieu-gia-hop-dong', code: 'MH34' },
       { key: 'mh-thuc-hien-hop-dong', label: 'Tình hình thực hiện hợp đồng mua hàng', path: '/mua-hang/thuc-hien-hop-dong', code: 'MH35' },
       { key: 'mh-ra-soat-hop-dong', label: 'Rà soát chứng từ không đáp ứng điều kiện hợp đồng', path: '/mua-hang/ra-soat-hop-dong', code: 'MH36' },

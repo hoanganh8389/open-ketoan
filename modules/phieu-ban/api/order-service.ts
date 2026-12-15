@@ -1,6 +1,6 @@
 /**
  * Nghiệp vụ đơn đặt hàng (phiếu NT-BH-023, chốt 17/11/2026). Mọi action ghi chạy trong MỘT giao dịch của runtime: phần dữ liệu module
- * (ctx.data.module) và chứng từ giữ hàng nộp sổ (ctx.ledger.submit) cùng commit hoặc cùng huỷ.
+ * (ctx.data.module) và chứng từ giữ hàng nộp sổ (ctx.port(LEDGER).submit) cùng commit hoặc cùng huỷ.
  *
  *   Nháp (= báo giá có hạn, in được) ──Gửi──► kiểm hạn mức + nợ quá hạn ──vướng──► Chờ duyệt ──Duyệt (KTT / chủ, không tự duyệt)──┐
  *                                                    └──không vướng──► Đã gửi (open) ◄───────────────────────────────────────────┘
@@ -34,13 +34,14 @@ import {
   orderByNo, orderEvents, partnerByPhone, partnerTerms, shipmentByDoc, shipmentsOf, shippingOf, takeOrderNo, toOrder, toShipment, updateOrder, updateShipment,
   stockByWarehouse, warehousesOf, writeOf, type OrderFilter, type OrderRow, type ShipLog,
 } from './order-store.js';
-import { giftWarehouseOf, saveDraftIn, withChannel } from './service.js';
+import { chinhSachKhongVatOf, giftWarehouseOf, policyKeysOf, saveDraftIn, withChannel, xuatVatLines, type XuatVatOpts } from './service.js';
 // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067: kênh bán của đơn / phiếu cho khuyến mại theo kênh (đóng góp)
 import { channelInfo, checkPromoChannel } from './service.js';
 // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: Loại bán của đơn — loại đơn khi tính khuyến mại, quyền bán buôn, kế thừa khi giao / copy (đóng góp)
 import { checkWholesale, savedSaleType, wholesaleReason } from './service.js';
 import { WHOLESALE_REASON, orderTypeOf, saleTypeField, saleTypeOf, type OrderType } from './domain/ban-buon.js';
 import { activeMethods, branchExists, catalogFor, deleteDoc, getDoc, partnerByCode, saleByNo, serviceSkus, taxRates, type Tx } from './store.js';
+import { LEDGER } from '@ketoan/ledger-port';
 
 export const HOLD_WAREHOUSES = 'bizcity.phieu_ban.hold_warehouses';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-032: khoá cấu hình giao hàng (chọn ở BH17) (đóng góp)
@@ -63,7 +64,10 @@ const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00
 const NEED_PARTNER = 'Phiếu còn ghi nợ (thu chưa đủ) phải chọn khách hàng';
 
 /** Kiểm + tính đơn ở máy chủ (cùng bộ tính phiếu bán BH10): kho bán, giá theo cửa hàng khi dòng để trống, thuế, khuyến mại. */
-async function prepareOrder(tx: Tx, input: OrderInput) {
+// [2026-12-15 12:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: dòng đơn mang ô Xuất VAT — điền giá trị đáng lẽ (đã lưu / kế thừa chính sách BH18 / Khai
+// thuế), đổi khác thì cần quyền thue:bo-tich-xuat-vat (đóng góp)
+async function prepareOrder(tx: Tx, input: OrderInput, xv?: { ctx: ActionContext; truoc: readonly OrderLine[] | null; opts?: XuatVatOpts }) {
+  if (xv) input = { ...input, lines: await xuatVatLines(tx, xv.ctx, { lines: input.lines, truoc: xv.truoc, policyRefs: input.policyRefs, khoa: false, opts: xv.opts }) };
   if (!(await branchExists(tx, input.branchCode))) fail([`Cửa hàng ${input.branchCode} không có / ngừng dùng`]);
   const wh = await warehousesOf(tx, input.branchCode);
   const warehouseCode = input.warehouseCode || wh.def;
@@ -131,7 +135,7 @@ async function submitHolds(ctx: ActionContext, docs: readonly HoldDoc[]) {
   const out: { docKey: string; docNo: string; status: string }[] = [];
   for (const d of docs) {
     if (!d.lines.length) continue;
-    const r = await ctx.ledger.submit(d);
+    const r = await ctx.port(LEDGER).submit(d);
     out.push({ docKey: d.docKey, docNo: d.docNo, status: r.status });
   }
   if (out.length) ctx.meta('holdDocs', out);
@@ -214,8 +218,9 @@ export type DupMode = { onDuplicate: 'ask' | 'keep' | 'merge'; mergeInto?: strin
 export async function createOrder(ctx: ActionContext, input: OrderInput, dup: DupMode = { onDuplicate: 'ask' }) {
   // NT-BH-079 §2.5: lập đơn Bán buôn (lập tay, copy, nạp) cần quyền Lập phiếu bán buôn.
   checkWholesale(ctx, undefined, input.saleType);
+  const xvOpts: XuatVatOpts = { chinhSach: await chinhSachKhongVatOf(ctx, input.orderDate, policyKeysOf(input)), kiemQuyen: true };
   const r = await ctx.data.module(async (tx) => {
-    const p = await prepareOrder(tx, input);
+    const p = await prepareOrder(tx, input, { ctx, truoc: null, opts: xvOpts });
     if (input.source === 'livestream' && p.phone && dup.onDuplicate !== 'keep') {
       const d = duplicatesOf(await livestreamByPhone(tx, p.phone), p.lines.map((l) => l.sku), new Date());
       if (dup.onDuplicate === 'merge' && (dup.mergeInto || d[0])) return { kind: 'merge' as const, target: dup.mergeInto ?? d[0]!.orderId };
@@ -272,11 +277,12 @@ export async function updateOrderFlow(ctx: ActionContext, id: string, input: Ord
   // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C2): kênh bán kiểm ở danh mục; khuyến mại áp lại theo kênh của đơn (đóng góp)
   const oc = await orderChannel(ctx, input);
   input = oc.input;
-  if (st === 'draft' || st === 'pending') input = await withPromo(ctx, input, oc.chan);
+  if (st === 'draft' || st === 'pending') input = await withPromo(ctx, input, oc.chan, cur0.body.lines);
+  const xvOpts: XuatVatOpts = { chinhSach: await chinhSachKhongVatOf(ctx, input.orderDate, policyKeysOf(input)), kiemQuyen: action === 'update' };
   const plan = await ctx.data.module(async (tx) => {
     const cur = await getOrder(tx, id, true);
     if (!['draft', 'pending', 'open'].includes(cur.status)) throw stateError(cur, 'không sửa được');
-    const p = await prepareOrder(tx, { ...input, source: cur.source });
+    const p = await prepareOrder(tx, { ...input, source: cur.source }, { ctx, truoc: cur.body.lines, opts: xvOpts });
     if (cur.status === 'open') {
       const bad: string[] = [];
       if (input.branchCode !== cur.branch_code) bad.push('cửa hàng');
@@ -543,9 +549,12 @@ export async function saveSaleDraft(ctx: ActionContext, kind: Kind, input0: DocI
   // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (C3): khuyến mại theo kênh phải khớp kênh của phiếu khi Ghi (đóng góp)
   // NT-BH-079: và khớp Loại bán (chương trình "chỉ đơn bán sỉ" chỉ ở phiếu Bán buôn).
   if (kind === 'sale') await checkPromoChannel(ctx, input.docDate, input.saleChannel, input.lines, { source: 'doc', saleType: input.saleType });
+  // [2026-12-15 12:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT (thay cột Z): kế thừa chính sách bán, kiểm quyền / khoá khi đổi; bỏ ràng buộc
+  // BH17 "Bill Z nhận = chỉ quà 0đ" ở phiếu bán (cài đặt đó chỉ còn cho quà Z ở máy bán) (đóng góp)
+  const xuatVat = kind === 'sale' ? { chinhSach: await chinhSachKhongVatOf(ctx, input.docDate, policyKeysOf(input)), kiemQuyen: true } : undefined;
   // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-028: dòng quà của phiếu bán tự vào kho quà (KKM) của cửa hàng — hỏi module pos ngoài giao dịch (đóng góp)
   const giftWarehouse = await giftWarehouseOf(ctx, kind, input.branchCode, input.lines);
-  return ctx.data.module(async (tx) => saveDraftIn(tx, ctx, kind, input, id, { onLinkedEdit: (t, d) => syncLinkedEdit(t, ctx, d), giftWarehouse }));
+  return ctx.data.module(async (tx) => saveDraftIn(tx, ctx, kind, input, id, { onLinkedEdit: (t, d) => syncLinkedEdit(t, ctx, d), giftWarehouse, ...(xuatVat ? { xuatVat } : {}) }));
 }
 
 /** Xoá phiếu nháp. Phiếu sinh từ đơn → trả lại số đã giao: đơn còn mở / đã giao đủ → giữ lại hàng (đang ở KCB), đơn đóng tay → chuyển về kho bán. */
@@ -946,7 +955,10 @@ async function promoFor(ctx: ActionContext, branch: string, date: string, lines:
  * thắng), quà thành dòng G… 0đ, policyRefs chỉ giữ chương trình thật sự dùng. Core không trả lời → giữ nguyên đơn như người dùng gửi,
  * báo `promoSkipped` (không xoá khuyến mại cũ chỉ vì Core lỗi).
  */
-async function withPromo(ctx: ActionContext, input: OrderInput, chan?: { code: string; kind: 'online' | 'offline' | null }): Promise<OrderInput> {
+async function withPromo(ctx: ActionContext, input: OrderInput, chan?: { code: string; kind: 'online' | 'offline' | null }, saved?: readonly OrderLine[]): Promise<OrderInput> {
+  // NT-BH-124: dòng quà tính lại theo chương trình — giữ ô Xuất VAT người dùng đã đặt cho quà cùng chương trình + mã (của đơn gửi lên, không thì của đơn đã lưu).
+  const giftVat = new Map<string, boolean>();
+  for (const l of [...(saved ?? []), ...input.lines]) if (l.isGift && l.policyRef && l.xuatVat !== undefined && l.xuatVat !== null) giftVat.set(`${l.policyRef.key}|${l.sku}`, l.xuatVat);
   const base = input.lines.filter((l) => !(l.isGift && l.policyRef)).map((l) => {
     if (!l.policyRef) return l;
     const { policyRef: _ref, discount: _discount, ...rest } = l;
@@ -961,7 +973,8 @@ async function withPromo(ctx: ActionContext, input: OrderInput, chan?: { code: s
   let g = 0;
   for (const x of promo.gifts) {
     do g++; while (lines.some((l) => l.lineKey === `G${g}`));
-    lines.push({ lineKey: `G${g}`, sku: x.sku, qty: x.qty, isGift: true, policyRef: x.policyRef } as OrderInput['lines'][number]);
+    const xv = giftVat.get(`${x.policyRef.key}|${x.sku}`);
+    lines.push({ lineKey: `G${g}`, sku: x.sku, qty: x.qty, isGift: true, policyRef: x.policyRef, ...(xv !== undefined ? { xuatVat: xv } : {}) } as OrderInput['lines'][number]);
   }
   const used = new Set(lines.flatMap((l) => (l.policyRef ? [l.policyRef.key] : [])));
   const policyRefs = promo.policyRefs.filter((p) => used.has(p.key));

@@ -4,6 +4,7 @@
  */
 import { useState } from 'react';
 import { ChevronDown, ChevronRight, FileDown } from 'lucide-react';
+import { BangNho } from '@/components/khung';
 
 export interface GuideColumn { name: string; required?: boolean; aliases?: string; example: string | number; note: string }
 
@@ -36,10 +37,16 @@ export function ExcelGuide({ columns, file, sheet = 'Mau', defaultOpen = true, m
         <span className="muted" style={{ fontSize: 12 }}>Phần mềm nhận cột theo tên tiêu đề (không phân biệt hoa thường, có dấu / không dấu), thứ tự cột tuỳ ý, cột khác bỏ qua.</span>
       </div>
       {open && (
-        <table className="mh-mini" style={{ marginTop: 6 }}>
-          <thead><tr><th>Cột</th><th>Bắt buộc</th><th>Tên khác được nhận</th><th>Ví dụ</th><th>Ý nghĩa</th></tr></thead>
-          <tbody>{columns.map((c) => <tr key={c.name}><td><b>{c.name}</b></td><td>{c.required ? <span className="badge badge-bad">bắt buộc</span> : <span className="muted">không</span>}</td><td className="muted" style={{ fontSize: 12 }}>{c.aliases ?? ''}</td><td className="mono">{String(c.example)}</td><td style={{ fontSize: 12.5 }}>{c.note}</td></tr>)}</tbody>
-        </table>
+        <div style={{ marginTop: 6 }}>
+        {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={columns} rowKey={(c) => c.name} columns={[
+          { key: 'name', header: 'Cột', render: (c) => <b>{c.name}</b> },
+          { key: 'required', header: 'Bắt buộc', value: (c) => (c.required ? 'bắt buộc' : 'không'), render: (c) => (c.required ? <span className="badge badge-bad">bắt buộc</span> : <span className="muted">không</span>) },
+          { key: 'aliases', header: 'Tên khác được nhận', className: 'muted', render: (c) => <span style={{ fontSize: 12 }}>{c.aliases ?? ''}</span> },
+          { key: 'example', header: 'Ví dụ', className: 'mono', value: (c) => String(c.example), render: (c) => String(c.example) },
+          { key: 'note', header: 'Ý nghĩa', render: (c) => <span style={{ fontSize: 12.5 }}>{c.note}</span> },
+        ]} />
+        </div>
       )}
     </div>
   );

@@ -11,7 +11,7 @@ export default defineAction({
   id: 'hoa-don-dien-tu.cai-dat.export', title: 'Cài đặt hoá đơn điện tử theo chi nhánh (cho cầu nối)', tags: ['Hoá đơn điện tử'],
   permission: 'reports:read', effect: 'read', idempotency: 'none', errors: ['NOT_FOUND', 'FORBIDDEN'],
   input: z.object({ branchCode: z.string().trim().max(32).optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/cai-dat/export' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => exportFor(ctx, i.branchCode || undefined),
 });

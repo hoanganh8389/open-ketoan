@@ -9,6 +9,7 @@ import { Link } from 'react-router-dom';
 import { Loading } from '@/components/ui';
 import { api } from '@/lib/api';
 import { ScoreBar, SourceError } from './readiness';
+import { BangNho } from '@/components/khung';
 
 interface Milestone { task: string; title: string | null; phase: string | null; column: string; file: string | null; line: number | null }
 interface Engine {
@@ -79,15 +80,14 @@ export function EnginesBoard() {
                 {picked.plannedEmits?.length ? <div className="muted mono" style={{ fontSize: 11 }}>dự kiến: {picked.plannedEmits.join(' · ')}</div> : null}
               </dd>
             </dl>
-            <table className="grid" style={{ fontSize: 12 }}>
-              <thead><tr><th>Mốc</th><th>Việc</th><th>Trạng thái</th></tr></thead>
-              <tbody>
-                {picked.milestones.length ? picked.milestones.map((m) => (
-                  <tr key={m.task}><td className="mono">{m.task}</td><td>{m.title ?? <span className="muted">không thấy trong bảng việc</span>}<div className="muted">{m.phase}</div></td>
-                    <td><span className={`badge ${COLUMN_UI[m.column]?.cls ?? ''}`}>{COLUMN_UI[m.column]?.text ?? m.column}</span></td></tr>
-                )) : <tr><td colSpan={3} className="muted">Chưa có mốc trong kế hoạch phase nào — đây là khoảng trống, không phải "xong".</td></tr>}
-              </tbody>
-            </table>
+            <div style={{ fontSize: 12 }}>
+            {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={picked.milestones} rowKey={(m) => String(m.task)} emptyText={'Chưa có mốc trong kế hoạch phase nào — đây là khoảng trống, không phải "xong".'} columns={[
+              { key: 'task', header: 'Mốc', className: 'mono' },
+              { key: 'title', header: 'Việc', render: (m) => <>{m.title ?? <span className="muted">không thấy trong bảng việc</span>}<div className="muted">{m.phase}</div></> },
+              { key: 'column', header: 'Trạng thái', render: (m) => <><span className={`badge ${COLUMN_UI[m.column]?.cls ?? ''}`}>{COLUMN_UI[m.column]?.text ?? m.column}</span></> },
+            ]} />
+            </div>
           </div>
         )}
       </div>

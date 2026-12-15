@@ -246,6 +246,8 @@ export function deliveryLines(lines: readonly OrderLine[], delivered: readonly {
     return {
       lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: d.qty, unitPrice: l.unitPrice, discount, taxCode: l.taxCode,
       ...(l.isGift ? { isGift: true } : {}), ...(l.policyRef ? { policyRef: l.policyRef } : {}),
+      // [2026-12-15 12:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: phiếu bán của lần giao giữ đúng ô Xuất VAT của dòng đơn (tường minh) (đóng góp)
+      xuatVat: l.xuatVat !== false,
     };
   });
 }

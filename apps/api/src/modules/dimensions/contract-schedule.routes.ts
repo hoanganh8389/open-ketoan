@@ -17,6 +17,7 @@ import { ok } from '../../core/http.js';
 import { writeAudit } from '../../core/audit.js';
 import { defineSubscriber } from '../../core/events.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
+import { sql } from 'kysely';
 
 const tags = ['Danh mục: Hợp đồng'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
@@ -28,7 +29,17 @@ async function contractOf(tenantId: string, code: string) {
   return c;
 }
 
-const toDto = (s: { id: string; contract_code: string; seq: number; due_date: string; amount: string; tax_amount: string; description: string; status: string; paid_date: string | null; paid_ref: string; accepted_at?: Date | null; accepted_by?: string; acceptance_note?: string; recon?: unknown }) => ({
+/** [2026-12-14 08:30 PM Nguyễn Văn Thủy] CPTT — mốc sử dụng dịch vụ trong diễn giải kỳ (bản scan / OCR ghi "Kỳ 1: dd/mm/yyyy – dd/mm/yyyy") (đóng góp) */
+export function mocTuDienGiai(s: string): { from: string; to: string } | null {
+  const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})\s*(?:–|-|—|đến)\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s ?? '');
+  if (!m) return null;
+  const iso = (d: string, mo: string, y: string) => `${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`;
+  const from = iso(m[1]!, m[2]!, m[3]!), to = iso(m[4]!, m[5]!, m[6]!);
+  return to >= from ? { from, to } : null;
+}
+const toDto = (s: { id: string; contract_code: string; seq: number; due_date: string; amount: string; tax_amount: string; description: string; status: string; paid_date: string | null; paid_ref: string; accepted_at?: Date | null; accepted_by?: string; acceptance_note?: string; recon?: unknown; service_from?: string | null; service_to?: string | null }) => ({
+  // [2026-12-14 05:40 PM Nguyễn Văn Thủy] UXMH — 0244 mốc sử dụng dịch vụ của kỳ (đóng góp)
+  serviceFrom: s.service_from ?? mocTuDienGiai(s.description)?.from ?? null, serviceTo: s.service_to ?? mocTuDienGiai(s.description)?.to ?? null,
   id: s.id, contractCode: s.contract_code, seq: s.seq, dueDate: s.due_date, amount: toNumber(s.amount), taxAmount: toNumber(s.tax_amount),
   description: s.description, status: s.status, paidDate: s.paid_date, paidRef: s.paid_ref,
   // [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — GĐ9: nghiệm thu, đối soát của kỳ (đóng góp)
@@ -72,7 +83,18 @@ export async function contractScheduleRoutes(app: FastifyInstance): Promise<void
       const ids = rows.map((s) => s.id);
       const reqs = ids.length ? await db.selectFrom('payment_requests').select(['contract_schedule_id', 'request_no', 'status']).where('tenant_id', '=', auth.tenantId)
         .where('contract_schedule_id', 'in', ids).where('status', 'not in', ['rejected', 'cancelled']).execute() : [];
-      return ok(rows.map((s) => { const pr = reqs.find((r) => r.contract_schedule_id === s.id); return { ...toDto(s), paymentRequestNo: pr?.request_no ?? '', paymentRequestStatus: pr?.status ?? '' }; }));
+      // [2026-12-14 05:40 PM Nguyễn Văn Thủy] UXMH — thẻ chi phí chờ phân bổ đã lập từ từng kỳ (assets.contract_seq, 0244) (đóng góp)
+      const the = await db.selectFrom('assets').select(['code', 'contract_seq', 'status']).where('tenant_id', '=', auth.tenantId).where('contract_code', '=', req.params.code).where('contract_seq', 'is not', null).execute();
+      // [2026-12-14 08:00 PM Nguyễn Văn Thủy] CPTT — bước 2 luồng: chứng từ đã ghi sổ Nợ 242 của NCC hợp đồng chưa lập thẻ (nguồn ghi nhận); không có → kỳ "Chờ chứng từ" (đóng góp)
+      const ncc = String(((await db.selectFrom('dimensions').select('extra').where('tenant_id', '=', auth.tenantId).where('kind', '=', 'contract').where('code', '=', req.params.code).executeTakeFirst())?.extra as { partnerCode?: string } | undefined)?.partnerCode ?? '');
+      const nguon = ncc ? (await sql<{ doc_no: string; doc_date: string; debit: string }>`
+        SELECT e.doc_no, e.doc_date::text, l.debit::text FROM bizcity_read.ledger_lines l JOIN bizcity_read.ledger_entries e ON e.id = l.entry_id
+         WHERE e.tenant_id = ${auth.tenantId}::bigint AND e.status = 'posted' AND NOT e.is_reversal AND l.debit > 0 AND l.account_code LIKE '242%'
+           AND (SELECT p.id FROM partners p WHERE p.tenant_id = e.tenant_id AND p.code = ${ncc}) IN (e.partner_id, l.partner_id, (SELECT c2.partner_id FROM bizcity_read.ledger_lines c2 WHERE c2.entry_id = l.entry_id AND c2.pair_no = l.pair_no AND c2.credit > 0 LIMIT 1))
+           AND NOT EXISTS (SELECT 1 FROM assets a WHERE a.tenant_id = e.tenant_id AND a.source_event_id = e.event_id AND (a.source_line_no = l.line_no OR a.source_line_no IS NULL))
+         ORDER BY e.doc_date DESC LIMIT 20`.execute(db)).rows.map((r) => ({ docNo: r.doc_no, docDate: r.doc_date.slice(0, 10), amount: toNumber(r.debit) })) : [];
+      return ok(rows.map((s) => { const pr = reqs.find((r) => r.contract_schedule_id === s.id); return { ...toDto(s), paymentRequestNo: pr?.request_no ?? '', paymentRequestStatus: pr?.status ?? '',
+        cards: the.filter((a) => a.contract_seq === s.seq).map((a) => ({ code: a.code, status: a.status })), sources: nguon }; }));
     },
   });
 
@@ -139,6 +161,8 @@ export const contractScheduleWriteActions: AnyActionDef[] = [
           status: z.enum(STATUS).default('pending'),
           paidDate: day.nullish(),
           paidRef: z.string().trim().max(255).default(''),
+          serviceFrom: day.nullish(),
+          serviceTo: day.nullish(),
         })).max(600),
       })).merge(z.object({ code: z.string().min(1) })), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/contracts/:code/schedules' }, mcp: false, ai: 'deny' },
@@ -151,6 +175,12 @@ export const contractScheduleWriteActions: AnyActionDef[] = [
       await contractOf(auth.tenantId, code);
       const seqs = reqBody.schedules.map((s) => s.seq);
       if (new Set(seqs).size !== seqs.length) throw Errors.validation('Số kỳ bị trùng');
+      const saiMoc = reqBody.schedules.find((s) => s.serviceFrom && s.serviceTo && s.serviceTo < s.serviceFrom);
+      if (saiMoc) throw Errors.validation(`Kỳ ${saiMoc.seq}: ngày sử dụng đến trước ngày sử dụng từ`);
+      // [2026-12-14 05:40 PM Nguyễn Văn Thủy] UXMH — kỳ đã lập thẻ chi phí chờ phân bổ không được bỏ khỏi lịch (mất truy vết thẻ → kỳ) (đóng góp)
+      const coThe = await trx.selectFrom('assets').select(['code', 'contract_seq']).where('tenant_id', '=', auth.tenantId).where('contract_code', '=', code).where('contract_seq', 'is not', null).execute();
+      const mat = coThe.filter((a) => !seqs.includes(a.contract_seq!));
+      if (mat.length) throw Errors.validation(`Kỳ ${[...new Set(mat.map((a) => a.contract_seq))].join(', ')} đã lập thẻ chi phí chờ phân bổ (${mat.map((a) => a.code).join(', ')}) — không bỏ được kỳ này; ghi giảm / sửa thẻ trước`);
       await sameTx(trx, async (trx) => {
         // [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — GĐ9: giữ nghiệm thu / đối soát theo số kỳ khi lưu lại lịch (đóng góp)
         const cu = new Map((await trx.selectFrom('contract_schedules').select(['seq', 'accepted_at', 'accepted_by', 'acceptance_note', 'recon']).where('tenant_id', '=', auth.tenantId).where('contract_code', '=', code).execute()).map((r) => [r.seq, r]));
@@ -161,6 +191,7 @@ export const contractScheduleWriteActions: AnyActionDef[] = [
             description: s.description, status: s.status, paid_date: s.status === 'paid' ? s.paidDate ?? null : null, paid_ref: s.paidRef, updated_by: auth.actor,
             accepted_at: cu.get(s.seq)?.accepted_at ?? null, accepted_by: cu.get(s.seq)?.accepted_by ?? '', acceptance_note: cu.get(s.seq)?.acceptance_note ?? '',
             recon: cu.get(s.seq)?.recon ? JSON.stringify(cu.get(s.seq)!.recon) : null,
+            service_from: s.serviceFrom ?? mocTuDienGiai(s.description)?.from ?? null, service_to: s.serviceTo ?? mocTuDienGiai(s.description)?.to ?? null,
           }))).execute();
         }
         await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'contract_schedule.save', objectType: 'contract', objectId: code, after: { periods: reqBody.schedules.length } });
@@ -179,6 +210,12 @@ export const contractScheduleWriteActions: AnyActionDef[] = [
       const trx = ctx.data.tx;
       const auth = ctx.legacyAuth;
       const b = reqBody;
+      // [2026-12-14 08:00 PM Nguyễn Văn Thủy] CPTT — kỳ đã lập thẻ chi phí chờ phân bổ không huỷ được (mất truy vết thẻ → kỳ) (đóng góp)
+      if (b.status === 'cancelled') {
+        const ky = await trx.selectFrom('contract_schedules').select(['contract_code', 'seq']).where('tenant_id', '=', auth.tenantId).where('id', '=', input.id).executeTakeFirst();
+        const coThe = ky ? await trx.selectFrom('assets').select('code').where('tenant_id', '=', auth.tenantId).where('contract_code', '=', ky.contract_code).where('contract_seq', '=', ky.seq).execute() : [];
+        if (coThe.length) throw Errors.validation(`Kỳ ${ky!.seq} đã lập thẻ chi phí chờ phân bổ (${coThe.map((a) => a.code).join(', ')}) — không huỷ được kỳ; ghi giảm thẻ trước`);
+      }
       const res = await trx.updateTable('contract_schedules')
         .set({ status: b.status, paid_date: b.status === 'paid' ? b.paidDate ?? new Date().toISOString().slice(0, 10) : null, paid_ref: b.status === 'paid' ? b.paidRef : '', updated_by: auth.actor, updated_at: new Date() })
         .where('tenant_id', '=', auth.tenantId).where('id', '=', input.id)

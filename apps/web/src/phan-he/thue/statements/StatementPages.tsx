@@ -17,9 +17,11 @@ import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange } from '@/components/filters';
 import { Empty, ErrorBox, Loading, Modal, Money } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
+import { BangNho, BangO, DongO } from '@/components/khung';
 import { AccountPicker, PartnerPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
 import { LONG_TERM_TEMPLATES, NOTES_TEMPLATES, VAT_RETURN_TEMPLATES } from '../mauIn/baoCaoThue';
+import { NgayInput } from '@/components/NgayInput';
 
 /* ------------------------------------------------------------------ ACC66 tờ khai thuế GTGT */
 export const MANUAL = ['21', '22', '23a', '24a', '25', '32b', '34a', '37', '38', '39a', '40b', '42'] as const;
@@ -76,32 +78,33 @@ export const BKMV_GROUPS = [
 ];
 
 /** Bảng kê hoá đơn theo nhóm: tiêu đề nhóm, từng hoá đơn, "Tổng nhóm n"; cột Chi nhánh để xem theo từng kho. */
+// [2026-12-14 11:45 PM Võ Hoàng] PHASE-047 — S047-29: bảng thô → bảng chung: tiêu đề nhóm / Tổng nhóm thành dòng nhóm / dòng cộng, "Hoá đơn, chứng từ" là tiêu đề hai tầng (band); chữ từng ô giữ nguyên (R-VF-2, SC-UI-4) (đóng góp)
+type BkLine = { kind: 'g'; gi: number; label: string } | { kind: 'r'; gi: number; stt: number; r: BkRow } | { kind: 't'; gi: number; amount: number; tax: number };
 export function BangKe({ rows, groups, kind }: { rows: BkRow[]; groups: string[]; kind: 'ban' | 'mua' }) {
+  const lines: BkLine[] = groups.flatMap((g, gi) => {
+    const list = rows.filter((r) => r.group === gi + 1);
+    return [
+      { kind: 'g' as const, gi, label: `${gi + 1}. ${g}` },
+      ...list.map((r, i) => ({ kind: 'r' as const, gi, stt: i + 1, r })),
+      { kind: 't' as const, gi, amount: list.reduce((x, r) => x + r.amount, 0), tax: list.reduce((x, r) => x + r.tax, 0) },
+    ];
+  });
+  const band = kind === 'ban' ? 'Hoá đơn, chứng từ bán ra' : 'Hoá đơn, chứng từ, biên lai nộp thuế';
+  const amountOf = (x: BkLine) => (x.kind === 'r' ? x.r.amount : x.kind === 't' ? x.amount : null);
+  const taxOf = (x: BkLine) => (x.kind === 'r' ? x.r.tax : x.kind === 't' ? x.tax : null);
   return (
-    <div className="table-wrap" style={{ maxHeight: 'calc(100vh - 330px)', overflow: 'auto' }}>
-      <table className="grid vat-bk">
-        <thead>
-          <tr><th rowSpan={2} style={{ width: 50 }}>STT</th><th colSpan={2}>{kind === 'ban' ? 'Hóa đơn, chứng từ bán ra' : 'Hóa đơn, chứng từ, biên lai nộp thuế'}</th>
-            <th rowSpan={2}>{kind === 'ban' ? 'Tên người mua' : 'Tên người bán'}</th><th rowSpan={2} style={{ width: 130 }}>{kind === 'ban' ? 'Mã số thuế người mua' : 'MST người bán'}</th>
-            <th rowSpan={2} className="num" style={{ width: 150 }}>{kind === 'ban' ? 'Doanh thu chưa có thuế GTGT' : 'Giá trị HHDV mua vào chưa có thuế'}</th>
-            <th rowSpan={2} className="num" style={{ width: 130 }}>Thuế GTGT</th>
-            <th rowSpan={2} style={{ width: 90 }} title="Chi nhánh / kho lập hoá đơn: xem quản trị theo nhiều chi nhánh (không có trên bảng kê nộp cơ quan thuế)">Chi nhánh</th></tr>
-          <tr><th style={{ width: 100 }}>Số hóa đơn</th><th style={{ width: 110 }}>Ngày, tháng, năm lập hóa đơn</th></tr>
-        </thead>
-        <tbody>
-          {groups.map((g, gi) => {
-            const list = rows.filter((r) => r.group === gi + 1);
-            return [
-              <tr key={`h${gi}`} className="bold"><td colSpan={8}>{gi + 1}. {g}</td></tr>,
-              ...list.map((r, i) => (
-                <tr key={`${gi}-${i}`}><td className="num">{i + 1}</td><td className="mono">{r.invoiceNo}</td><td>{date(r.date)}</td><td>{r.name}</td><td className="mono">{r.taxCode}</td>
-                  <td className="num"><Money value={r.amount} blankZero={false} /></td><td className="num"><Money value={r.tax} blankZero={false} /></td><td className="mono">{r.branchCode}</td></tr>
-              )),
-              <tr key={`t${gi}`} className="bold"><td colSpan={5}>Tổng nhóm {gi + 1}</td><td className="num"><Money value={list.reduce((x, r) => x + r.amount, 0)} blankZero={false} /></td><td className="num"><Money value={list.reduce((x, r) => x + r.tax, 0)} blankZero={false} /></td><td /></tr>,
-            ];
-          })}
-        </tbody>
-      </table>
+    <div className="vat-bk">
+      <BangNho rows={lines} rowKey={(x, i) => `${x.kind}${x.gi}-${i}`} rowKind={(x) => (x.kind === 'g' ? 'group' : x.kind === 't' ? 'subtotal' : 'data')}
+        groupLabel={(x) => (x.kind === 'g' ? x.label : null)} columns={[
+        { key: 'stt', header: 'STT', width: 50, className: 'num', value: (x) => (x.kind === 'r' ? x.stt : '') },
+        { key: 'invoiceNo', header: 'Số hoá đơn', band, width: 100, className: 'mono', value: (x) => (x.kind === 'r' ? x.r.invoiceNo : x.kind === 't' ? `Tổng nhóm ${x.gi + 1}` : ''), render: (x) => (x.kind === 't' ? <b>Tổng nhóm {x.gi + 1}</b> : x.kind === 'r' ? x.r.invoiceNo : null) },
+        { key: 'date', header: 'Ngày, tháng, năm lập hoá đơn', band, width: 110, value: (x) => (x.kind === 'r' ? x.r.date : ''), render: (x) => (x.kind === 'r' ? date(x.r.date) : null) },
+        { key: 'name', header: kind === 'ban' ? 'Tên người mua' : 'Tên người bán', value: (x) => (x.kind === 'r' ? x.r.name : '') },
+        { key: 'taxCode', header: kind === 'ban' ? 'Mã số thuế người mua' : 'MST người bán', width: 130, className: 'mono', value: (x) => (x.kind === 'r' ? x.r.taxCode : '') },
+        { key: 'amount', header: kind === 'ban' ? 'Doanh thu chưa có thuế GTGT' : 'Giá trị HHDV mua vào chưa có thuế', width: 150, className: 'num', value: (x) => amountOf(x) ?? '', render: (x) => (amountOf(x) === null ? null : <Money value={amountOf(x)} blankZero={false} />) },
+        { key: 'tax', header: 'Thuế GTGT', width: 130, className: 'num', value: (x) => taxOf(x) ?? '', render: (x) => (taxOf(x) === null ? null : <Money value={taxOf(x)} blankZero={false} />) },
+        { key: 'branchCode', header: 'Chi nhánh', title: 'Chi nhánh / kho lập hoá đơn: xem quản trị theo nhiều chi nhánh (không có trên bảng kê nộp cơ quan thuế)', width: 90, className: 'mono', value: (x) => (x.kind === 'r' ? x.r.branchCode : '') },
+      ]} />
     </div>
   );
 }
@@ -113,24 +116,26 @@ function KhbsTable({ revision, khbs }: { revision: number; khbs: Khbs }) {
   return (
     <div style={{ margin: '8px 0 12px' }}>
       {revision > 0 && <div className="field-title">Bổ sung lần {revision}</div>}
-      <table className="grid" style={{ maxWidth: 980 }}>
-        <thead><tr><th>Chỉ tiêu điều chỉnh</th><th>Mã</th><th className="num">Số đã kê khai</th><th className="num">Số điều chỉnh</th><th className="num">Chênh lệch</th></tr></thead>
-        <tbody>
-          {khbs.rows.map((r) => (
-            <tr key={r.code}><td>{r.name}</td><td className="mono">[{r.code}]</td><td className="num"><Money value={r.declared} blankZero={false} /></td><td className="num"><Money value={r.adjusted} blankZero={false} /></td><td className="num"><Money value={r.diff} blankZero={false} bold /></td></tr>
-          ))}
-        </tbody>
-      </table>
-      <table className="grid" style={{ maxWidth: 980, marginTop: 6 }}>
-        <tbody>
-          <tr><td>Số thuế phải nộp tăng thêm</td><td className="num"><Money value={khbs.payableIncrease} blankZero={false} bold /></td></tr>
-          <tr><td>Số thuế phải nộp giảm</td><td className="num"><Money value={khbs.payableDecrease} blankZero={false} /></td></tr>
-          <tr><td>Thuế còn được khấu trừ chuyển kỳ sau [43] thay đổi</td><td className="num"><Money value={khbs.carriedDiff} blankZero={false} /></td></tr>
-          <tr><td>Hạn nộp tờ khai lần đầu / ngày nộp tiền dự kiến</td><td className="num">{date(khbs.deadline)} / {date(khbs.payDate)}</td></tr>
-          <tr><td>Số ngày chậm nộp (tỷ lệ {(khbs.lateRate * 100).toLocaleString('vi-VN')}%/ngày)</td><td className="num">{khbs.lateDays.toLocaleString('vi-VN')}</td></tr>
-          <tr className="bold"><td>Tiền chậm nộp</td><td className="num"><Money value={khbs.lateInterest} blankZero={false} bold /></td></tr>
-        </tbody>
-      </table>
+      {/* // [2026-12-14 11:45 PM Võ Hoàng] PHASE-047 — S047-29: bảng giải trình → bảng chung; phần tiền chậm nộp là cặp nhãn / giá trị → BangO (đóng góp) */}
+      <div style={{ maxWidth: 980 }}>
+        <BangNho rows={khbs.rows} rowKey={(r) => r.code} columns={[
+          { key: 'name', header: 'Chỉ tiêu điều chỉnh', value: (r) => r.name },
+          { key: 'code', header: 'Mã', className: 'mono', value: (r) => `[${r.code}]` },
+          { key: 'declared', header: 'Số đã kê khai', className: 'num', value: (r) => r.declared, render: (r) => <Money value={r.declared} blankZero={false} /> },
+          { key: 'adjusted', header: 'Số điều chỉnh', className: 'num', value: (r) => r.adjusted, render: (r) => <Money value={r.adjusted} blankZero={false} /> },
+          { key: 'diff', header: 'Chênh lệch', className: 'num', value: (r) => r.diff, render: (r) => <Money value={r.diff} blankZero={false} bold /> },
+        ]} />
+      </div>
+      <BangO className="khbs-tong">
+        <div style={{ maxWidth: 980, marginTop: 6 }}>
+          <DongO label="Số thuế phải nộp tăng thêm"><Money value={khbs.payableIncrease} blankZero={false} bold /></DongO>
+          <DongO label="Số thuế phải nộp giảm"><Money value={khbs.payableDecrease} blankZero={false} /></DongO>
+          <DongO label="Thuế còn được khấu trừ chuyển kỳ sau [43] thay đổi"><Money value={khbs.carriedDiff} blankZero={false} /></DongO>
+          <DongO label="Hạn nộp tờ khai lần đầu / ngày nộp tiền dự kiến">{date(khbs.deadline)} / {date(khbs.payDate)}</DongO>
+          <DongO label={`Số ngày chậm nộp (tỷ lệ ${(khbs.lateRate * 100).toLocaleString('vi-VN')}%/ngày)`}>{khbs.lateDays.toLocaleString('vi-VN')}</DongO>
+          <DongO label="Tiền chậm nộp"><Money value={khbs.lateInterest} blankZero={false} bold /></DongO>
+        </div>
+      </BangO>
     </div>
   );
 }
@@ -167,7 +172,7 @@ export function SupplementDialog({ f, manual, label, onClose, onSaved }: { f: { 
       </div>
       <div className="field">
         <label>Ngày dự kiến nộp tiền</label>
-        <input type="date" className="input" value={payDate} onChange={(e) => setPayDate(e.target.value || defaultTo())} />
+        <NgayInput className="input" value={payDate} onChange={(e) => setPayDate(e.target.value || defaultTo())} />
       </div>
       <div className="full">
         <ErrorBox error={preview.error ? errorText(preview.error) : save.error ? errorText(save.error) : null} />
@@ -179,7 +184,7 @@ export function SupplementDialog({ f, manual, label, onClose, onSaved }: { f: { 
 }
 
 /* ------------------------------------------------------------------ B09 thuyết minh */
-interface NoteTable { key: string; title: string; columns: { key: string; label: string }[]; rows: { label: string; code?: string; values: Record<string, number> }[]; note?: string }
+interface NoteTable { key: string; title: string; columns: { key: string; label: string }[]; rows: { label: string; code?: string; values: Record<string, number>; total?: true }[]; note?: string }
 interface NotesData { from: string; to: string; company: { name: string; taxCode: string | null; address: string | null }; general: { title: string; items: string[] }[]; tables: NoteTable[] }
 
 /** Lời văn thuyết minh theo chữ người dùng đã sửa trực tiếp trên màn (các mục đầu của .notes-b09, mỗi ý một <li>). */
@@ -243,17 +248,11 @@ export function NotesPage() {
                 <section key={t.key} style={{ marginBottom: 18 }}>
                   <h4>{t.title}</h4>
                   {t.rows.length <= 1 && t.rows.every((r) => Object.values(r.values).every((v) => !v)) ? <p className="muted">Không có số liệu.</p> : (
-                    <table className="grid">
-                      <thead><tr><th>Khoản mục</th><th style={{ width: 90 }}>Tài khoản</th>{t.columns.map((c) => <th key={c.key} className="num" style={{ width: 150 }}>{c.label}</th>)}</tr></thead>
-                      <tbody>
-                        {t.rows.map((r, i) => (
-                          <tr key={i} className={r.label === 'Cộng' ? 'bold' : ''}>
-                            <td>{r.label}</td><td className="mono">{r.code}</td>
-                            {t.columns.map((c) => <td key={c.key} className="num"><Money value={r.values[c.key] ?? 0} bold={r.label === 'Cộng'} /></td>)}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                    <BangNho rows={t.rows} rowKey={(_, i) => String(i)} rowClassName={(r) => (r.total ? 'bold' : '')} columns={[
+                      { key: 'label', header: 'Khoản mục', value: (r) => r.label },
+                      { key: 'code', header: 'Tài khoản', width: 90, className: 'mono', value: (r) => r.code },
+                      ...t.columns.map((c) => ({ key: c.key, header: c.label, width: 150, className: 'num', value: (r: (typeof t.rows)[number]) => r.values[c.key] ?? 0, render: (r: (typeof t.rows)[number]) => <Money value={r.values[c.key] ?? 0} bold={r.total} /> })),
+                    ]} />
                   )}
                   {t.note && <p className="muted" style={{ marginTop: 4 }}>{t.note}</p>}
                 </section>
@@ -298,7 +297,7 @@ export function LongTermPage() {
         </>} />
       <div className="card">
         <div className="filters">
-          <div className="field"><label>Ngày lập báo cáo</label><input type="date" className="input w-md" value={asOf} onChange={(e) => e.target.value && setAsOf(e.target.value)} /></div>
+          <div className="field"><label>Ngày lập báo cáo</label><NgayInput className="input w-md" value={asOf} onChange={(e) => e.target.value && setAsOf(e.target.value)} /></div>
           {q.data && q.data.savedDates.length > 0 && (
             <div className="field"><label>Ngày đã khai</label>
               <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>{q.data.savedDates.map((s) => <button key={s.asOf} className={`btn btn-sm ${s.asOf === asOf ? 'btn-primary' : ''}`} onClick={() => setAsOf(s.asOf)}>{date(s.asOf)} ({s.lines})</button>)}</div>
@@ -339,10 +338,15 @@ export function LongTermPage() {
             {rules.data && (
               <details style={{ marginTop: 16 }}>
                 <summary className="muted">Tài khoản khai được và chỉ tiêu B01 tương ứng</summary>
-                <table className="grid" style={{ marginTop: 8, maxWidth: 820 }}>
-                  <thead><tr><th>Đầu tài khoản</th><th>Nội dung</th><th>Dư Nợ: ngắn hạn → dài hạn</th><th>Dư Có: ngắn hạn → dài hạn</th></tr></thead>
-                  <tbody>{rules.data.map((r) => <tr key={r.prefix}><td className="mono">{r.prefix}</td><td>{r.label}</td><td className="mono">{r.asset ? `${r.asset[0]} → ${r.asset[1]}` : ''}</td><td className="mono">{r.liability ? `${r.liability[0]} → ${r.liability[1]}` : ''}</td></tr>)}</tbody>
-                </table>
+                {/* // [2026-12-14 11:45 PM Võ Hoàng] PHASE-047 — S047-29: bảng thô → bảng chung (đóng góp) */}
+                <div style={{ marginTop: 8, maxWidth: 820 }}>
+                  <BangNho rows={rules.data} rowKey={(r) => r.prefix} columns={[
+                    { key: 'prefix', header: 'Đầu tài khoản', className: 'mono', value: (r) => r.prefix },
+                    { key: 'label', header: 'Nội dung', value: (r) => r.label },
+                    { key: 'asset', header: 'Dư Nợ: ngắn hạn → dài hạn', className: 'mono', value: (r) => (r.asset ? `${r.asset[0]} → ${r.asset[1]}` : '') },
+                    { key: 'liability', header: 'Dư Có: ngắn hạn → dài hạn', className: 'mono', value: (r) => (r.liability ? `${r.liability[0]} → ${r.liability[1]}` : '') },
+                  ]} />
+                </div>
               </details>
             )}
           </div>

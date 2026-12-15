@@ -78,7 +78,7 @@ Học tư duy Business Partner nhưng gọn hơn:
 | # | Trụ cột | Chuẩn bắt buộc | Mức | Hiện trạng | Khoảng cách | Việc · chủ |
 |---|---|---|---|---|---|---|
 | 11 | **Cross-Module Lineage** | Truy vết **hai chiều** thực thể ↔ chứng từ ↔ sự kiện ↔ bút toán ↔ báo cáo, kể cả qua phiên bản | 🟡 | mặt hàng: Hành trình, Lịch sử, Tác động; sổ chi tiết TK mang `entryId` + `sourceDocumentId`; cổng lịch sử chứng từ (PHASE-029 W1) | đối tượng / tài khoản; báo cáo tài chính, cân đối phát sinh, tuổi nợ chưa đi thẳng tới bút toán; một công cụ "từ bất kỳ nút nào" | S029-2..8 · S026-13 · S029-27 |
-| 12 | **Validation & Conformance** | Thư viện kiểm chuẩn chung theo schema, quan hệ, quyền, nghiệp vụ, pháp lý, vòng đời; **mở rộng được** | 🟡 | `bizcity_findings@1` (Gate A ~17 mã, Gate B 33 `IN-*`); ~74 `SC-*`, ~41 `DG-*`; 6 gói luật pháp lý VN (nháp); `bizcity module check` | danh mục mã đóng — module không thêm được luật / chẩn đoán; SDK không xuất `registerDiagnostics`; manifest không có `rules` / `diagnostics`; Gate C (vòng đời) chưa có | **S029-21** · S025-9/10 |
+| 12 | **Validation & Conformance** | Thư viện kiểm chuẩn chung theo schema, quan hệ, quyền, nghiệp vụ, pháp lý, vòng đời; **mở rộng được** | 🟡 | `bizcity_findings@1` (Gate A ~17 mã, Gate B 33 `IN-*`); ~74 `SC-*`, ~41 `DG-*`; 6 gói luật pháp lý VN (nháp); `bizcity ketoan module check` | danh mục mã đóng — module không thêm được luật / chẩn đoán; SDK không xuất `registerDiagnostics`; manifest không có `rules` / `diagnostics`; Gate C (vòng đời) chưa có | **S029-21** · S025-9/10 |
 | 13 | **Reconciliation & Period Integrity** | Đối chiếu kho ↔ sổ cái, công nợ ↔ thanh toán, chứng từ liên đơn vị, trạng thái hoàn thành, điều kiện khoá kỳ | 🟡 | `DEBT_MATCH_LEDGER`, `INVENTORY_LEDGER_MISMATCH`, `LEDGER_BALANCES_DAILY`, `COGS_STALE`; khoá kỳ chạy L3, lỗi chặn trừ khi ghi lý do | `doi-chieu-ke-toan.sql` chạy tay; không sổ đăng ký đối chiếu; không đối chiếu liên đơn vị; không mã "chứng từ chưa hoàn thành" ngoài `EVENT_PENDING_AGE` | **S029-13** · S025-11/14 · S026-7 |
 | 14 | **Semantic Metrics & KPI** | Một định nghĩa chỉ tiêu có nguồn, công thức, phạm vi, phiên bản, cách điều chỉnh | ⬜ | báo cáo tài chính là mảng TypeScript; `metrics.ts` chỉ số đo vận hành | không có sổ chỉ tiêu; không phiên bản | **S029-16** |
 
@@ -128,3 +128,5 @@ Tiêu chí cũ giữ mã (MD-001, L-1…); S029-18 thêm trường `foundation` 
 
 - Trang này là **bản đồ**; luật ở [R-ECP](../rules/RULE-ENTERPRISE-CONTINUITY.md), việc ở [PHASE-029 · 40](../phases/PHASE-029-CHUAN-HOA-CHUNG-TU-GOC-TRUY-VET/40-MASTER-CHECKLIST.md) và phase sở hữu.
 - Mức đổi khi có tín hiệu mới (R-ECP-SCORE); sửa mức phải dẫn bằng chứng trong cùng PR.
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

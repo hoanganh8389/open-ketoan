@@ -117,6 +117,30 @@ export function catCay(tree: OrgTree | undefined, w: string): OrgTree | null {
   return { nodes: [goc], branches: [{ ...b, orgCode: w }], unassigned: 0 };
 }
 
+// [2026-12-07 05:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (12): cây chi nhánh theo PHẠM VI QUYỀN (GET /api/v1/quyen-chi-nhanh → user.branches) — giữ chi nhánh trong phạm vi và các nút cha của chúng (đóng góp)
+/** Cắt cây theo phạm vi quyền: `phamVi` null = không giới hạn (trả nguyên cây). Giữ chi nhánh trong phạm vi + mọi nút tổ tiên của chúng. */
+export function catTheoPhamVi(tree: OrgTree | undefined, phamVi: readonly string[] | null | undefined): OrgTree | undefined {
+  if (!tree || !phamVi) return tree;
+  const set = new Set(phamVi);
+  const branches = tree.branches.filter((b) => set.has(b.code));
+  const byCode = new Map(tree.nodes.map((n) => [n.code, n]));
+  const keep = new Set<string>();
+  for (const b of branches) for (let c = b.orgCode ?? null, i = 0; c && i < 50 && !keep.has(c); i++) { keep.add(c); c = byCode.get(c)?.parentCode ?? null; }
+  return { nodes: tree.nodes.filter((n) => keep.has(n.code)), branches, unassigned: 0 };
+}
+
+/** Nút cần mở sẵn để thấy các chi nhánh `codes` (đường từ gốc tới đơn vị của chi nhánh). */
+export function duongMo(tree: OrgTree | undefined, codes: readonly string[]): string[] {
+  if (!tree) return [];
+  const byCode = new Map(tree.nodes.map((n) => [n.code, n]));
+  const out = new Set<string>();
+  for (const code of codes) {
+    const b = tree.branches.find((x) => x.code === code);
+    for (let c = b?.orgCode ?? (byCode.has(code) ? code : null), i = 0; c && i < 50 && !out.has(c); i++) { out.add(c); c = byCode.get(c)?.parentCode ?? null; }
+  }
+  return [...out];
+}
+
 /** Cây cho bộ lọc theo chi nhánh đang làm việc: tree để vẽ, allowed = mã chi nhánh được chọn (null = mọi chi nhánh, không cắt). */
 export function useCayTheoLamViec(): { tree: OrgTree | undefined; allowed: string[] | null } {
   const q = useOrgTree();

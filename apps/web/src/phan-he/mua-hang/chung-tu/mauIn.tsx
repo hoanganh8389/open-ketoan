@@ -7,12 +7,12 @@
  *   Trả hàng NCC            rptMuahoantra.rpt (A4), rptMuahoantra_8cm.rpt (giấy cuộn 80mm)
  *   Đổi hàng NCC            không có mẫu HTsoft: hàng trả đi / hàng nhận về, chênh lệch
  *   Xuất quà tặng           Phiếu xuất kho 02-VT (TT200)
- *   Ứng trước / trả tiền    Phiếu chi 02-TT Phieuchi.rpt (A5 ngang); chuyển khoản thêm Ủy nhiệm chi rptUNC001.rpt
+ *   Ứng trước / trả tiền    Phiếu chi 02-TT Phieuchi.rpt (A5 ngang); chuyển khoản thêm Uỷ nhiệm chi rptUNC001.rpt
  *   Chi phí mua hàng        Phiếu chi chung Phieuchichung.rpt; bảng phân bổ chi phí vào mã hàng
  *   Thưởng / CK cuối kỳ     Biên bản xác nhận chiết khấu / thưởng (không có mẫu HTsoft)
  * Số liệu in lấy từ máy chủ (purchaseApi.get: phiếu đã ghi + bảng tính, bút toán) — in đúng bản đã ghi, không phải bản đang sửa.
  */
-import { COST_TYPES, TAX_RATE, amountTax, giftLineValue, termText, type DocCalc, type Entry, type LineCalc, type PDoc } from '@bizcity/mua-hang-domain';
+import { ngayCT, COST_TYPES, TAX_RATE, amountTax, giftLineValue, termText, type DocCalc, type Entry, type LineCalc, type PDoc } from '@bizcity/mua-hang-domain';
 import { date } from '@/lib/format';
 import { BillForm, CASH_SIGNS, CashForm, Dots, Fields, Foot, OrgHead, Signs, StockForm, Table, Title, UncForm, invoiceText, m, mb, opt, qty, sumQty, words, type BillData, type CashData, type Col, type PrintCtx, type PrintTemplate, type StockData, type UncData } from '@/components/print';
 import { GIFT_SOURCE, KIND_LABEL, purchaseApi, type StoredDoc, type useNames } from '../du-lieu';
@@ -167,7 +167,7 @@ const nhapKho = (p: PhieuIn, ctx: PrintCtx, o: { compact?: boolean; noPrice?: bo
   const d = p.doc;
   const lot = (l: LineCalc) => [l.lotNo && `Lô ${l.lotNo}`, l.expDate && `HSD ${date(l.expDate)}`].filter(Boolean).join(' · ');
   return {
-    dir: 'in', branchCode: d.branchCode, docNo: d.docNo, date: d.docDate, person: nccText(p), reason: theoText(p), warehouse: khoText(p, ctx), note: d.note,
+    dir: 'in', branchCode: d.branchCode, docNo: d.docNo, date: ngayCT(d), person: nccText(p), reason: theoText(p), warehouse: khoText(p, ctx), note: d.note,
     price: o.noPrice ? 'none' : 'value', compact: o.compact, attach: d.invoice?.no ? `Hoá đơn ${invoiceText(d.invoice)}` : '',
     totalNote: d.kind === 'receipt' && p.calc.tax ? <span className="pd-note"> — chưa gồm thuế GTGT {m(p.calc.tax)}</span> : undefined,
     lines: p.calc.lines.map((l) => ({ sku: l.sku, name: <>{l.name}{giftLine(l) ? <i> (hàng KM)</i> : null}</>, unit: l.unit, qty: l.qty, amount: giaTri(p, l), lot: lot(l) })),
@@ -207,7 +207,7 @@ const traHangBill = (p: PhieuIn): BillData => {
   const d = p.doc;
   const c = p.calc;
   return {
-    branchCode: d.branchCode, title: 'PHIẾU TRẢ HÀNG NCC', docNo: d.docNo, date: d.docDate, info: [`NCC: ${nccText(p)}`, ...(d.reason ? [`Lý do: ${d.reason}`] : [])],
+    branchCode: d.branchCode, title: 'PHIẾU TRẢ HÀNG NCC', docNo: d.docNo, date: ngayCT(d), info: [`NCC: ${nccText(p)}`, ...(d.reason ? [`Lý do: ${d.reason}`] : [])],
     lines: c.lines.map((l) => ({ name: `${l.name}${giftLine(l) ? ' (KM)' : ''}`, sub: `${qty(l.qty)} ${l.unit} × ${mb(l.price)}${l.lotNo ? ` · Lô ${l.lotNo}` : ''}`, amount: l.beforeTax + l.tax })),
     totals: [['Trước thuế', c.beforeTax], ['Thuế GTGT', c.tax], ['TỔNG GIÁ TRỊ TRẢ', c.beforeTax + c.tax, true]],
     footer: <><div className="pd-row" style={{ marginTop: 8 }}><span>Người giao</span><span>Người nhận (NCC)</span></div><div style={{ height: 40 }} /></>,
@@ -261,7 +261,7 @@ function DoiHangSheet({ p, ctx }: { p: PhieuIn; ctx: PrintCtx }) {
 const xuatQua = (p: PhieuIn, ctx: PrintCtx): StockData => {
   const d = p.doc;
   return {
-    dir: 'out', branchCode: d.branchCode, docNo: d.docNo, date: d.docDate, person: '', price: 'value', warehouse: khoText(p, ctx),
+    dir: 'out', branchCode: d.branchCode, docNo: d.docNo, date: ngayCT(d), person: '', price: 'value', warehouse: khoText(p, ctx),
     reason: `Xuất quà tặng${d.gift?.program ? ` — chương trình ${d.gift.program}` : ''}${d.note ? `; ${d.note}` : ''}`,
     totalNote: <span className="pd-note"> (giá trị tạm tính)</span>,
     lines: p.calc.lines.map((l) => ({ sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, price: l.price, amount: giftLineValue(l), lot: [l.lotNo && `Lô ${l.lotNo}`, l.expDate && `HSD ${date(l.expDate)}`].filter(Boolean).join(' · ') })),
@@ -276,9 +276,11 @@ function noCo(es: Entry[]) {
   const group = (k: 'debit' | 'credit') => { const mp = new Map<string, number>(); for (const e of es) mp.set(e[k], (mp.get(e[k]) ?? 0) + e.amount); return [...mp]; };
   return { debit: group('debit'), credit: group('credit') };
 }
+/** Nội dung phiếu Mua dịch vụ: tên các dòng dịch vụ; phiếu cũ (chưa có dòng) theo loại chi phí. */
+const noiDungDv = (d: PDoc) => (d.lines.some((l) => l.name) ? d.lines.map((l) => l.name).filter(Boolean).join(', ') : COST_TYPES[d.costType ?? 'khac']);
 const lyDoChi = (p: PhieuIn) => {
   const d = p.doc;
-  const head = d.kind === 'prepayment' ? `Ứng trước tiền hàng cho ${p.ncc.name}` : d.kind === 'cost' ? `Chi phí mua hàng: ${COST_TYPES[d.costType ?? 'khac']}` : `Trả tiền hàng cho ${p.ncc.name}`;
+  const head = d.kind === 'prepayment' ? `Ứng trước tiền hàng cho ${p.ncc.name}` : d.kind === 'cost' ? `${d.purchaseCost ? 'Chi phí mua hàng' : `Chi tiền mua dịch vụ của ${p.ncc.name}`}: ${noiDungDv(d)}` : `Trả tiền hàng cho ${p.ncc.name}`;
   return [head, p.lienQuan.length ? `theo phiếu ${p.lienQuan.join(', ')}` : '', d.note].filter(Boolean).join('; ');
 };
 
@@ -287,31 +289,35 @@ const lyDoChi = (p: PhieuIn) => {
 function phieuChi(p: PhieuIn, ctx: PrintCtx): CashData {
   const d = p.doc;
   const base = {
-    kind: 'payment' as const, branchCode: d.branchCode, docNo: d.docNo, date: d.docDate, person: p.ncc.contact, unit: nccText(p), address: p.ncc.address,
+    kind: 'payment' as const, branchCode: d.branchCode, docNo: d.docNo, date: ngayCT(d), person: p.ncc.contact, unit: nccText(p), address: p.ncc.address,
     reason: lyDoChi(p), ...noCo(p.chiTien), signs: CASH_SIGNS.payment, footText: ctx.branchName(d.branchCode),
   };
   if (d.kind !== 'cost') {
     return { ...base, amount: d.amount ?? 0, attach: p.lienQuan.length ? String(p.lienQuan.length) : '',
       extraRows: opt(d.ckttAmount, 'Chiết khấu thanh toán được hưởng', <>{m(d.ckttAmount)} đồng (trừ vào công nợ, không chi tiền)</>) };
   }
-  const tax = amountTax(d);
-  const rows = [{ text: lyDoChi(p), amount: d.amount ?? 0, tax }];
+  // Mua dịch vụ: mỗi dòng dịch vụ một dòng diễn giải, thuế suất theo dòng; phiếu cũ một dòng theo số tiền
+  const coDong = p.calc.lines.some((l) => l.name);
+  const rows = coDong
+    ? p.calc.lines.filter((l) => l.name).map((l) => ({ text: l.name, amount: l.beforeTax, tax: l.tax, rate: rate(l.taxCode) }))
+    : [{ text: lyDoChi(p), amount: d.amount ?? 0, tax: amountTax(d), rate: rate(d.taxCode) }];
+  const truoc = rows.reduce((t, r) => t + r.amount, 0), tax = rows.reduce((t, r) => t + r.tax, 0);
   return {
-    ...base, amount: (d.amount ?? 0) + tax, attach: d.invoice?.no ? `Hoá đơn ${invoiceText(d.invoice)}` : '', extraRows: opt(d.invoice?.no, 'Hoá đơn', invoiceText(d.invoice)),
+    ...base, amount: truoc + tax, attach: d.invoice?.no ? `Hoá đơn ${invoiceText(d.invoice)}` : '', extraRows: opt(d.invoice?.no, 'Hoá đơn', invoiceText(d.invoice)),
     table: <Table compact rows={rows} cols={[
       { h: 'STT', w: 28, center: true, v: (_, i) => i + 1 },
       { h: 'Diễn giải', v: (r) => r.text },
       { h: 'Tiền trước thuế', w: 100, num: true, v: (r) => m(r.amount) },
-      { h: 'Thuế suất', w: 56, center: true, v: () => rate(d.taxCode) },
+      { h: 'Thuế suất', w: 56, center: true, v: (r) => r.rate },
       { h: 'Tiền thuế', w: 86, num: true, v: (r) => mb(r.tax) },
       { h: 'Cộng', w: 100, num: true, v: (r) => m(r.amount + r.tax) },
-    ]} foot={<tr><td colSpan={2} className="c">Tổng cộng</td><td className="num">{m(d.amount)}</td><td /><td className="num">{mb(tax)}</td><td className="num"><b>{m((d.amount ?? 0) + tax)}</b></td></tr>} />,
+    ]} foot={<tr><td colSpan={2} className="c">Tổng cộng</td><td className="num">{m(truoc)}</td><td /><td className="num">{mb(tax)}</td><td className="num"><b>{m(truoc + tax)}</b></td></tr>} />,
   };
 }
 
-/** Ủy nhiệm chi (mẫu chung UncForm, rptUNC001): tài khoản bên trả để trống ghi tay, bên nhận lấy từ hồ sơ NCC. */
+/** Uỷ nhiệm chi (mẫu chung UncForm, rptUNC001): tài khoản bên trả để trống ghi tay, bên nhận lấy từ hồ sơ NCC. */
 const unc = (p: PhieuIn, ctx: PrintCtx): UncData => ({
-  no: p.doc.docNo, date: p.doc.docDate, amount: p.doc.amount ?? 0, description: lyDoChi(p),
+  no: p.doc.docNo, date: ngayCT(p.doc), amount: p.doc.amount ?? 0, description: lyDoChi(p),
   payer: { name: ctx.org.name }, payee: { name: p.ncc.name, accountNo: p.ncc.bankAccount, bankName: p.ncc.bankName, address: p.ncc.address },
 });
 
@@ -325,7 +331,7 @@ function PhanBoSheet({ p, ctx }: { p: PhieuIn; ctx: PrintCtx }) {
       <Title title={d.kind === 'cost' ? 'BẢNG PHÂN BỔ CHI PHÍ MUA HÀNG' : 'BẢNG PHÂN BỔ CHIẾT KHẤU / THƯỞNG'} date={d.docDate} no={d.docNo} />
       <Fields rows={[
         [d.kind === 'cost' ? 'Đơn vị cung cấp dịch vụ' : 'Nhà cung cấp', nccText(p)],
-        ['Nội dung', d.kind === 'cost' ? `${COST_TYPES[d.costType ?? 'khac']}${d.note ? `; ${d.note}` : ''}` : d.note ?? KIND_LABEL[d.kind]],
+        ['Nội dung', d.kind === 'cost' ? `${noiDungDv(d)}${d.note ? `; ${d.note}` : ''}` : d.note ?? KIND_LABEL[d.kind]],
         ['Số tiền phân bổ (trước thuế)', <b>{m(d.amount)}</b>],
         ['Tiêu thức phân bổ', d.basis === 'qty' ? 'Theo số lượng' : 'Theo giá trị hàng nhập'],
         ...opt(p.lienQuan.length, 'Các phiếu nhập', p.lienQuan.join(', ')),
@@ -388,7 +394,7 @@ const NHAP: T[] = [
   { id: 'pnk-sl', name: 'Phiếu nhập kho không giá (cho thủ kho)', paper: 'A4', source: 'rptPhieunhapkhoM3.rpt', render: (p, c) => <StockForm s={nhapKho(p, c, { noPrice: true })} ctx={c} /> },
 ];
 const CHI: T = { id: 'chi', name: 'Phiếu chi 02-TT', paper: 'A5L', source: 'Phieuchi.rpt', render: (p, c) => <CashForm c={phieuChi(p, c)} ctx={c} /> };
-const UNC: T = { id: 'unc', name: 'Ủy nhiệm chi', paper: 'A4', source: 'rptUNC001.rpt', render: (p, c) => <UncForm u={unc(p, c)} /> };
+const UNC: T = { id: 'unc', name: 'Uỷ nhiệm chi', paper: 'A4', source: 'rptUNC001.rpt', render: (p, c) => <UncForm u={unc(p, c)} /> };
 const PHAN_BO: T = { id: 'phan-bo', name: 'Bảng phân bổ vào mã hàng', paper: 'A4', render: (p, c) => <PhanBoSheet p={p} ctx={c} /> };
 
 export const MAU_IN: Record<PDoc['kind'], T[]> = {
@@ -410,7 +416,7 @@ export const MAU_IN: Record<PDoc['kind'], T[]> = {
   rebate: [{ id: 'bb-ck', name: 'Biên bản xác nhận chiết khấu / thưởng', paper: 'A4', render: (p, c) => <ChietKhauSheet p={p} ctx={c} /> }, PHAN_BO],
 };
 
-/** Mẫu in của một phiếu: ứng trước / trả tiền chuyển khoản thì Ủy nhiệm chi đứng đầu (mặc định), sau đó Phiếu chi. */
+/** Mẫu in của một phiếu: ứng trước / trả tiền chuyển khoản thì Uỷ nhiệm chi đứng đầu (mặc định), sau đó Phiếu chi. */
 export function mauInCua(d: Pick<PDoc, 'kind' | 'method'>): T[] {
   if ((d.kind === 'payment' || d.kind === 'prepayment') && d.method === 'bank') return [UNC, CHI];
   return MAU_IN[d.kind];

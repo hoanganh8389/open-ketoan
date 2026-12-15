@@ -19,9 +19,13 @@ import { KhoiGon } from './ReportPanel';
 import { useFilterPanel } from './filterPanel';
 import './cay-don-vi.css';
 
-export interface NhomHang { code: string; name: string; parentCode: string | null; isActive: boolean; products: number; skuCode?: string; fullName?: string; note?: string; createdBy?: string; createdAt?: string | null; updatedBy?: string; updatedAt?: string | null }
+export interface NhomHang { code: string; name: string; parentCode: string | null; isActive: boolean; products: number; skuCode?: string; /** 0222: mã linh động / cố định / vai trò cây / mục đích mua gợi ý. */ flexibleCode?: boolean; isFixed?: boolean; groupRole?: string | null; role?: string | null; purchasePurposeCode?: string | null; fullName?: string; note?: string; createdBy?: string; createdAt?: string | null; updatedBy?: string; updatedAt?: string | null }
 
-export const useNhomHang = () => useQuery({ queryKey: ['item-classes', 'group'], queryFn: () => api.get<NhomHang[]>('/api/v1/item-classes/group'), staleTime: 60_000 });
+/** Vai trò cây khai ở phân hệ Tài sản (CCDC, TSCĐ, chi phí trả trước): không hiện ở danh mục hàng hoá, mặt hàng tham chiếu phần mềm tự giữ. */
+export const VAI_TRO_TAI_SAN = new Set(['tool', 'prepaid', 'fixed_asset', 'intangible_asset']);
+// [2026-12-08 09:00 PM Nguyễn Văn Thủy] DM — cây nhóm hàng (DM11, ô chọn nhóm, bộ lọc) bỏ cây CCDC / TSCĐ / chi phí trả trước (tài liệu 48) (đóng góp)
+export const useNhomHang = () => useQuery({ queryKey: ['item-classes', 'group'], queryFn: () => api.get<NhomHang[]>('/api/v1/item-classes/group'), staleTime: 60_000,
+  select: (d) => d.filter((c) => !VAI_TRO_TAI_SAN.has(c.role ?? '')) });
 
 /** Độ dài mã ngắn (mã ghép vào mã hàng) theo cấp; cấp sâu hơn không ghép vào mã hàng. */
 export const MA_NGAN_DAI: Record<number, number> = { 1: 2, 2: 3, 3: 1 };
@@ -158,7 +162,7 @@ export function CayNhomHang({ list, selected, onSelect, checkable = false, picke
         <div className={`cdv-row cdv-node${selected === c.code ? ' sel' : ''}${c.isActive ? '' : ' off'}`} style={{ paddingLeft: depth * 16 + 4 }}
           onClick={() => (onSelect ? onSelect(c.code) : checkable ? toggle(c.code) : ks.length && flip(c.code))}
           title={`${ix.path(c.code)} — cấp ${ix.level(c.code)}${c.skuCode ? ` · mã ngắn ${c.skuCode}` : ''}${c.isActive ? '' : ' (ngừng dùng)'}`}>
-          <button type="button" className="cdv-tog" disabled={!ks.length} onClick={(e) => { e.stopPropagation(); flip(c.code); }}>{ks.length ? (o ? <ChevronDown size={13} /> : <ChevronRight size={13} />) : null}</button>
+          <button type="button" className="cdv-tog" disabled={!ks.length} title={ks.length ? undefined : 'Không có nhóm con'} onClick={(e) => { e.stopPropagation(); flip(c.code); }}>{ks.length ? (o ? <ChevronDown size={13} /> : <ChevronRight size={13} />) : null}</button>
           {checkable && <input type="checkbox" className="cdv-check" checked={st === 'on'} ref={(el) => { if (el) el.indeterminate = st === 'some'; }} onChange={() => toggle(c.code)} onClick={(e) => e.stopPropagation()} />}
           <Folder size={13} className="cdv-ic" />
           <span className="cdv-name">{c.name}</span>
@@ -253,3 +257,4 @@ export function useLocNhomHang(value: string) {
     return { loc, dangTai: Boolean(value) && q.isLoading, coLoc: Boolean(value) };
   }, [value, q.data, q.isLoading]);
 }
+// [2026-12-11 11:54 PM Johnny Chu - Chu Hoàng Anh] UI-1-THANH-PHAN — R-BLOCK-1: nút bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

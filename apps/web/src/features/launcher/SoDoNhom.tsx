@@ -5,9 +5,55 @@
  */
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import * as Icons from 'lucide-react';
 import type { SoDo, SoDoNhomBuoc, SoDoNode } from '../../layout/so-do-nhom';
 import { AN_DANG_PHAT_TRIEN, DANG_PHAT_TRIEN, type GonResolvedSection } from '../../layout/menu-gon';
+import { api } from '@/lib/api';
+import { useWorkBranch } from '@/lib/workBranch';
+
+// [2026-12-07 03:00 AM Nguyễn Văn Thủy] VD — bước 5 lộ trình: số việc dở dưới mỗi bước + khung Cần xử lý, đếm từ sổ chứng từ chung theo vòng đời (đóng góp)
+interface DemViec { counts: Record<string, Record<string, number>>; depreciation: { period: string; missing: { branchCode: string; branchName: string; assets: number }[] } | null }
+/** Trạng thái còn việc, theo thứ tự cần xử lý: [trạng thái, chữ, kiểu]. Chuyển tiền đang thực hiện = chờ bên nhận xác nhận. */
+const VIEC: [string, string, 'warn' | 'info' | 'ok'][] = [['pending', 'chờ duyệt', 'warn'], ['in_progress', 'đang thực hiện', 'warn'], ['approved', 'đã duyệt, chờ thực hiện', 'ok'], ['draft', 'nháp', 'info']];
+const chuTrangThai = (types: string[], st: string, text: string) => (st === 'in_progress' && types.every((t) => t === 'finance.transfer') ? 'chờ bên nhận xác nhận' : text);
+const goLoai = (types: string[]) => [...new Set(types.map((t) => t.split('@')[0]!))].join(',');
+/** Danh sách đã lọc ở Sổ chứng từ (HT18): đúng loại, đúng trạng thái. */
+const soChungTu = (types: string[], st: string) => `/he-thong/so-chung-tu?loai=${encodeURIComponent(goLoai(types))}&trang-thai=${st}&xem=danh-sach`;
+function demCua(data: DemViec | undefined, types: string[]) {
+  return VIEC.map(([st, text, kind]) => ({ st, kind, text: chuTrangThai(types, st, text), n: types.reduce((s, t) => s + (data?.counts[t]?.[st] ?? 0), 0) })).filter((x) => x.n > 0);
+}
+function useDemViec(soDo: SoDo) {
+  const types = [...new Set(soDo.rows.flat().flatMap((n) => n.dem ?? []))];
+  const branch = useWorkBranch();
+  return useQuery({
+    queryKey: ['business-documents', 'counts', types, branch, Boolean(soDo.khauHao)],
+    enabled: types.length > 0 || Boolean(soDo.khauHao),
+    queryFn: () => api.get<DemViec>('/api/v1/business-documents/counts', { docTypes: types.join(','), ...(branch ? { branchCode: branch } : {}), ...(soDo.khauHao ? { depreciation: '1' } : {}) }),
+    refetchOnWindowFocus: true,
+  });
+}
+/* Số chờ xử lý không hiện dưới ô (rối mắt) — chỉ ở khung "Cần xử lý" bên phải. */
+/**
+ * Thẻ Cần xử lý ở cột phải, dưới Báo cáo (kế toán muốn sơ đồ gọn, ít chữ): mỗi việc dở một dòng, bấm mở danh sách đã lọc.
+ * Không có việc thì không hiện gì. [2026-12-07 03:40 AM Nguyễn Văn Thủy] VD — dời khung khỏi sơ đồ theo góp ý (đóng góp)
+ */
+export function CanXuLyCard({ soDo }: { soDo: SoDo }) {
+  const q = useDemViec(soDo);
+  const nodes = soDo.rows.flat().filter((n) => n.dem?.length);
+  const items = nodes.flatMap((n) => demCua(q.data, n.dem!).map((x) => ({ ...x, key: `${n.label}-${x.st}`, label: n.label, path: soChungTu(n.dem!, x.st) })));
+  const thieu = q.data?.depreciation?.missing ?? [];
+  const ky = q.data?.depreciation?.period.split('-').reverse().join('/');
+  if (!items.length && !thieu.length) return null;
+  return (
+    <aside className="card sd-bc sd-cxl">
+      <b>Cần xử lý</b>
+      {items.map((x) => <Link key={x.key} to={x.path} className={x.kind} title={`Mở danh sách ${x.n} chứng từ`}><b>{x.n}</b> {x.label.toLowerCase()} {x.text}</Link>)}
+      {thieu.length > 0 && <Link to="/tai-san/khau-hao" className="warn" title={thieu.map((c) => `${c.branchCode} — ${c.branchName}: ${c.assets} tài sản`).join('\n')}>
+        <b>{thieu.length}</b> chi nhánh chưa tính kỳ {ky}</Link>}
+    </aside>
+  );
+}
 
 function Icon({ name, size = 16 }: { name: string; size?: number }) {
   const C = (Icons as unknown as Record<string, Icons.LucideIcon>)[name] ?? Icons.FileText;
@@ -116,6 +162,7 @@ export function SoDoNhom({ soDo, canOpen, extra, sections = [], them, dau }: { s
   const cols = Math.max(1, ...rows.map((r) => r.length));
   const links = soDo.links.filter((l) => canOpen(l.path));
   const two = rows.length > 1;
+  const demQ = useDemViec(soDo);
   return (
     <>
       <div className="card sd-card">

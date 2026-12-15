@@ -20,6 +20,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { FilterLayout } from '@/components/ReportPanel';
 import { DateRange } from '@/components/filters';
 import { today } from '@/lib/format';
+import { BangNho } from '@/components/khung';
 
 export type GroupBy = 'partner' | 'brand' | 'industry' | 'group' | 'sku' | 'branch';
 interface Row { key: string; label: string; name: string; baseUnit: string; invoiceUnit: string; invoiceQty: number | null; invoiceQtyText: string; buyQty: number; giftQty: number; returnQty: number; gross: number; discount: number; net: number; tax: number; returns: number; cost: number; rebate: number; value: number; unitCost: number | null; openDebt: number; documents: number; docList: { id: string; docNo: string; kind: string; docDate: string }[] }
@@ -54,7 +55,7 @@ export function TongHopTheoNhom({ from, to, gomBanDau = 'sku', anThe, chiThe }: 
     { key: 'value', header: 'Giá trị thuần', type: 'money', width: 130, sum: true, bold: true },
     ...(groupBy === 'sku' ? [{ key: 'unitCost', header: 'Giá vốn TT / ĐVT', type: 'price', width: 120 } as Column<Row>] : []),
     { key: 'openDebt', header: 'Còn nợ NCC', type: 'money', width: 120, sum: true },
-    { key: 'documents', header: 'Số phiếu', type: 'number', width: 70, render: (r) => <button type="button" className="btn btn-xs" title="Xem các phiếu của dòng này" onClick={() => setSel(r)}>{r.documents}</button> },
+    { key: 'documents', header: 'Số chứng từ', type: 'number', width: 70, render: (r) => <button type="button" className="btn btn-xs" title="Xem các phiếu của dòng này" onClick={() => setSel(r)}>{r.documents}</button> },
   ];
   return (
     <>
@@ -75,9 +76,14 @@ export function TongHopTheoNhom({ from, to, gomBanDau = 'sku', anThe, chiThe }: 
               <h4 style={{ margin: 0 }}>Phiếu của: {label(sel)} — {sel.docList.length} phiếu</h4>
               <button className="btn btn-sm" onClick={() => setSel(null)}>Đóng</button>
             </div>
-            <table className="mh-mini" style={{ marginTop: 6 }}><thead><tr><th>Ngày</th><th>Số phiếu</th><th>Loại</th></tr></thead><tbody>
-              {sel.docList.map((d) => <tr key={d.id}><td>{dmy(d.docDate)}</td><td className="mono"><Link to={`/mua-hang/chung-tu?mo=${encodeURIComponent(d.id)}`} title="Mở phiếu">{d.docNo}</Link></td><td>{KIND_LABEL[d.kind as keyof typeof KIND_LABEL] ?? d.kind}</td></tr>)}
-            </tbody></table>
+            <div style={{ marginTop: 6 }}>
+            {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={sel.docList} rowKey={(d) => d.id} columns={[
+              { key: 'docDate', header: 'Ngày', render: (d) => dmy(d.docDate) },
+              { key: 'docNo', header: 'Số chứng từ', className: 'mono', render: (d) => <Link to={`/mua-hang/chung-tu?mo=${encodeURIComponent(d.id)}`} title="Mở phiếu">{d.docNo}</Link> },
+              { key: 'kind', header: 'Loại', value: (d) => KIND_LABEL[d.kind as keyof typeof KIND_LABEL] ?? d.kind },
+            ]} />
+            </div>
           </div>
         )}
     </>

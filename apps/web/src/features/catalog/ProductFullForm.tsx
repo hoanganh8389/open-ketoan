@@ -6,12 +6,13 @@
  *   ĐVT & giá bán    đơn vị tính + tỉ lệ quy đổi (tỉ lệ 1 = đơn vị nhỏ nhất, chọn đơn vị bán chính) và giá theo từng đơn vị ở
  *                    bảng giá công ty + các bảng giá chi nhánh (thêm cột bảng giá cần khai; nút điền theo tỉ lệ)
  *   Trạng thái       hàng chính (chỉ bán theo giá công ty), sữa < 24 tháng, không được bán, BIT1, đang theo dõi
- *   Kế toán          thuế suất GTGT (tự đặt mã VAT ra / vào chuẩn; mã chi tiết gập lại), thuế TTĐB, nhóm hạch toán.
+ *   Kế toán          thuế suất GTGT (tự đặt mã VAT ra / vào chuẩn; mã chi tiết gập lại), thuế TTĐB (tài khoản theo ACC41, không khai trên mặt hàng).
  *                    Không chịu thuế (KCT) là một lựa chọn thuế suất — máy chủ suy cờ KCT từ mã VAT ra.
  * Lưu một lần: PUT /api/v1/catalog/products/:sku (đơn vị tính thay cả bộ; ô giá để trống = chưa khai giá).
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { CayNhomHang, indexNhom, useNhomHang } from '@/components/CayNhomHang';
+import { useT } from '@bizcity/web-shell/i18n';
+import { CayNhomHang, VAI_TRO_TAI_SAN, indexNhom, useNhomHang } from '@/components/CayNhomHang';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { ErrorBox, Field, Loading, Modal, NumInput, useViewAgain } from '@/components/ui';
@@ -34,9 +35,11 @@ import { flashSaved, savedNote, useCatalogWhy, useWarnAck } from '@/components/W
 import { KetQuaKiem } from '@/components/KetQuaKiem';
 import { boKiemForm, ghiLoiForm } from '@/lib/kiemForm';
 import type { CatalogWarnAck } from '@ketoan/contracts';
+import { NgayInput } from '@/components/NgayInput';
+import { useGoiYLai } from './GiaTheoTyLeLai';
 
 type ClassKind = 'brand' | 'industry' | 'group' | 'type';
-export interface ItemClassLite { code: string; name: string; parentCode: string | null; isActive: boolean; skuCode?: string }
+export interface ItemClassLite { code: string; name: string; parentCode: string | null; isActive: boolean; skuCode?: string; /** Loại hàng (0201): mặc định theo dõi lô cho mặt hàng mới. */ trackIdentifier?: boolean; nature?: string | null; purchasePurposeCode?: string | null; /** Nhóm mã linh động / cố định / vai trò cây (0222). */ flexibleCode?: boolean; isFixed?: boolean; role?: string | null }
 interface TaxCode { code: string; name: string; direction: string; isActive: boolean; rate?: number; isLegacy?: boolean; reportGroup: string }
 interface PriceList { code: string; name: string; isCompany: boolean; isActive: boolean; branchCodes: string[] }
 interface Unit { unit: string; ratio: number; isDefault: boolean; isPurchaseDefault?: boolean; weightKg: number | null; note: string }
@@ -44,7 +47,7 @@ interface Price { priceListCode: string; unit: string; price: number | null; isD
 interface FullProduct {
   sku: string; name: string; unit: string; note: string;
   groupCode: string | null; industryCode: string | null; brandCode: string | null; typeCode: string | null;
-  postingGroupCode: string | null; taxOutCode: string | null; taxInCode: string | null; exciseRate: number | null; isActive: boolean;
+  taxOutCode: string | null; taxInCode: string | null; exciseRate: number | null; isActive: boolean;
   barcode: string; imageUrl: string; description: string; weightKg: number | null; origin: string;
   isMain: boolean; isUnder24m: boolean; noSale: boolean; exportAdjust: boolean; isKct: boolean; trackIdentifier: boolean;
   /** Mã hàng cha (họ mã 1 cấp); null = không có. */
@@ -55,8 +58,12 @@ interface FullProduct {
   sendToTax?: boolean;
   /** Đã có nhập xuất: khoá ô Gửi lên thuế. [2026-11-10 09:00 AM Nguyễn Văn Thủy] PHASE-026 — khoá ô Gửi lên thuế khi mặt hàng đã có nhập xuất (đóng góp) */
   hasMovements?: boolean;
+  /** Khai thuế (0246): true = khai thuế, false = không khai thuế; mã đuôi Z luôn không. [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026 (đóng góp) */
+  declareTax?: boolean;
   /** Thời hạn sử dụng (0194); null = không khai. [2026-11-30 11:17 AM kiennt] NT-DM-020 (đóng góp) */
   shelfLife?: ShelfLife | null;
+  /** Tỷ lệ lãi yêu cầu (%) — bảng giá tự động; null = lấy nhóm / nhãn / ngành. [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN (0242) (đóng góp) */
+  saleMarkupPct?: number | null;
   units: Unit[]; prices: Price[];
   /** Nháp (PHASE-024): khai báo còn lỗi chặn, chưa dùng được trên chứng từ. */
   isDraft?: boolean; draftCodes?: string[];
@@ -65,9 +72,11 @@ interface SkuPreview { sku: string; prefix: string; segments: { level: number; c
 
 const EMPTY: FullProduct = {
   sku: '', name: '', unit: '', note: '', groupCode: null, industryCode: null, brandCode: null, typeCode: null,
-  postingGroupCode: null, taxOutCode: null, taxInCode: null, exciseRate: null, isActive: true,
+  taxOutCode: null, taxInCode: null, exciseRate: null, isActive: true,
   barcode: '', imageUrl: '', description: '', weightKg: null, origin: '', shelfLife: null,
-  isMain: false, isUnder24m: false, noSale: false, exportAdjust: false, isKct: false, trackIdentifier: false,
+  // [2026-12-11 10:00 PM Nguyễn Văn Thủy] GIABAN — mặt hàng mới mặc định Hàng chính (bán theo giá công ty); người khai bỏ tích nếu cần giá chi nhánh (đóng góp)
+  isMain: true, isUnder24m: false, noSale: false, exportAdjust: false, isKct: false, trackIdentifier: false,
+  declareTax: true, // [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: mặt hàng mới mặc định Khai thuế (đóng góp)
   units: [{ unit: '', ratio: 1, isDefault: true, weightKg: null, note: '' }], prices: [],
 };
 
@@ -92,8 +101,10 @@ const maLoiForm = (msg: string) => MA_FORM.find(([re]) => re.test(msg))?.[1] ?? 
 // [2026-11-27 03:55 PM Nguyễn Văn Thủy] MH22 — thêm nhanh mặt hàng từ dòng hoá đơn NCC: điền sẵn tên, ĐVT, thuế suất, giá mua theo NCC (đóng góp)
 /** Gợi ý khi thêm mới từ chứng từ (vd dòng hoá đơn NCC): thuế suất % (tìm loại thuế cùng mức) và dòng giá mua theo NCC. */
 export interface GoiYThemHang { taxRate?: number | null; ncc?: NccTam[] }
-export function ProductFullForm({ sku, initial, classes, groupPath, onClose, startTab, startEditing, onSaved, goiY }: {
+export function ProductFullForm({ sku, initial, classes, groupPath, onClose, startTab, startEditing, onSaved, goiY, khaiBanDau }: {
   sku: string | null; // null = thêm mới
+  /** [2026-12-08 09:30 AM Nguyễn Văn Thủy] DM — mở thẳng một kiểu khai báo (chọn ở mũi tên nút Thêm): 'HH' hàng hoá, mã nhóm linh động, 'BT' mã biến thể (đóng góp) */
+  khaiBanDau?: string;
   initial?: Partial<FullProduct>;
   classes: Record<ClassKind, ItemClassLite[]>;
   groupPath: (c: string | null) => string;
@@ -104,6 +115,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   onSaved?: (sku: string) => void;
   goiY?: GoiYThemHang;
 }) {
+  const { t } = useT();
   const qc = useQueryClient();
   const isNew = sku === null;
   const [tab, setTab] = useState<string>(startTab ?? 'info');
@@ -117,7 +129,6 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const extraTabs = PRODUCT_TABS.filter((t) => !enabled || enabled.has(t.module));
   const buyTab = extraTabs.find((t) => t.key === 'gia-mua');
   const [v, setV] = useState<FullProduct>({ ...EMPTY, ...initial });
-  const [shownLists, setShownLists] = useState<string[]>([]);
   const [skuHint, setSkuHint] = useState<SkuPreview | null>(null);
   const [skuErr, setSkuErr] = useState('');
   // Mã tự sinh theo nhóm (auto) hay người dùng gõ tay (không ghi đè mã gõ tay khi đổi nhóm).
@@ -126,6 +137,34 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const [errMsg, setErrMsg] = useState('');
   const [taxDetail, setTaxDetail] = useState(false);
   const set = (p: Partial<FullProduct>) => setV((x) => ({ ...x, ...p }));
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — DANH MỤC HÀNG HOÁ, DỊCH VỤ (0222), bỏ Loại hàng: thêm mới hỏi "Khai báo gì" — Hàng hoá (nhóm 3 cấp,
+  //   mã số theo nhóm, có giá bán) hoặc một nhóm MÃ LINH ĐỘNG cấp 1 (Dịch vụ, CCDC, Chi phí trả trước, TSCĐ, TSCĐ vô hình, nhóm tự tạo…):
+  //   chọn là điền sẵn nhóm, mã = ghép tiền tố + số thứ tự kế tiếp, không bắt khai giá bán (đóng góp)
+  const byNhom = useMemo(() => new Map(classes.group.map((c) => [c.code, c])), [classes.group]);
+  const duongLen = (code: string | null | undefined) => { const up: ItemClassLite[] = []; for (let x = code ? byNhom.get(code) : undefined, n = 0; x && n < 50; x = x.parentCode ? byNhom.get(x.parentCode) : undefined, n++) up.unshift(x); return up; };
+  const tienTo = (code: string | null | undefined) => duongLen(code).filter((x) => x.flexibleCode && x.skuCode).map((x) => x.skuCode).join('');
+  /** Nhóm linh động trên cùng của cây chứa nhóm này ('' = nhóm hàng hoá thường). */
+  const gocLinhDong = (code: string | null | undefined) => duongLen(code).find((x) => x.flexibleCode)?.code ?? '';
+  // [2026-12-08 09:00 PM Nguyễn Văn Thủy] DM — CCDC / TSCĐ / chi phí trả trước khai ở phân hệ Tài sản, không có ở đây (tài liệu 48) (đóng góp)
+  const nhomKhai = classes.group.filter((c) => c.flexibleCode && c.isActive && !tienTo(c.parentCode) && !VAI_TRO_TAI_SAN.has(c.role ?? '')).sort((a, b) => thuTuVaiTro(a.role) - thuTuVaiTro(b.role) || a.name.localeCompare(b.name, 'vi'));
+  const [khai, setKhai] = useState<string>(() => (isNew ? gocLinhDong(initial?.groupCode) || (initial?.groupCode ? 'HH' : '') : ''));
+  const ngoaiHH = isNew && kind !== 'variant' ? Boolean(khai && khai !== 'HH') : Boolean(tienTo(v.groupCode));
+  // [2026-12-11 11:30 PM Nguyễn Văn Thủy] DM10 — mã thuộc cây nhóm Dịch vụ: ĐVT không bắt buộc (không tồn kho) (đóng góp)
+  const laDV = [...duongLen(v.groupCode), ...(khai ? [byNhom.get(khai)] : [])].some((x) => x?.role === 'service');
+  const cayKhai = ngoaiHH ? classes.group.filter((c) => gocLinhDong(c.code) === (gocLinhDong(v.groupCode) || khai)) : classes.group.filter((c) => !gocLinhDong(c.code));
+  const chonKhai = (code: string) => {
+    setKhai(code); setKind('new');
+    if (code !== 'HH') { set({ groupCode: code, industryCode: null, brandCode: null, noSale: true }); void genSku(code, true); }
+  };
+  const chonBienThe = () => { setKhai(''); setKind('variant'); set({ sku: '', groupCode: null }); };
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] DM — thêm nhanh từ phiếu mua: khai sẵn theo mục đích ('HH' hàng hoá, 'DICH_VU' = nhóm vai trò dịch vụ), bỏ bước "Khai báo gì?"; muốn đổi bấm Đổi (đóng góp)
+  const daKhaiDau = useRef(false);
+  useEffect(() => {
+    if (!isNew || !khaiBanDau || daKhaiDau.current) return;
+    if (khaiBanDau === 'BT') { daKhaiDau.current = true; chonBienThe(); return; }
+    if (khaiBanDau === 'DICH_VU') { const dv = nhomKhai.find((c) => c.role === 'service'); if (!dv) return; daKhaiDau.current = true; chonKhai(dv.code); return; }
+    daKhaiDau.current = true; chonKhai(khaiBanDau);
+  }, [nhomKhai.length]); // eslint-disable-line react-hooks/exhaustive-deps
   // [2026-11-30 11:17 AM kiennt] NT-DM-020 — thời hạn sử dụng: tích ô Thời hạn sử dụng mới khai; chọn mốc tính (radio) (NSX / ngày nhập) rồi mới khai số + đơn vị; mốc / đơn vị tạm giữ khi chưa gõ số (đóng góp)
   const [batHsd, setBatHsd] = useState(false);
   const [mocTam, setMocTam] = useState<ShelfLife['basis']>('mfg');
@@ -135,30 +174,12 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const dvHsd = v.shelfLife?.unit ?? dvTam;
   const tichHsd = (on: boolean) => { setBatHsd(on); if (!on) set({ shelfLife: null }); };
   const tichMoc = (b: ShelfLife['basis']) => { setMocTam(b); if (v.shelfLife) set({ shelfLife: { ...v.shelfLife, basis: b } }); };
-  // [2026-11-19 Nguyễn Văn Thủy] tự lưu nháp (docs/nghiep-vu/25 §3.3): đang thêm mới thì mọi thay đổi giữ ở trình duyệt; thoát hỏi lưu nháp
-  // lên máy chủ (đủ mã + tên → mặt hàng Nháp, hiện ở DM10 cột Tình trạng); lần thêm sau còn bản dở thì mời mở lại (đóng góp)
-  const NHAP_KEY = 'ketoan:nhap-mat-hang';
-  const [banDo, setBanDo] = useState<{ v: FullProduct; at: string; kind: '' | 'new' | 'variant' } | null>(() => {
-    if (!isNew || initial?.sku) return null;
-    try { const x = localStorage.getItem(NHAP_KEY); return x ? JSON.parse(x) : null; } catch { return null; }
-  });
+  // [2026-12-05 02:20 AM Nguyễn Văn Thủy] DM10 — bỏ hẳn nhập dở / lưu nháp khi thêm mặt hàng: nháp giữ chỗ số mã, thêm mã mới bị nhảy số,
+  // dễ nhầm. Thêm mới chỉ ghi khi đủ thông tin; đóng giữa chừng thì hỏi bỏ phần đang nhập (đóng góp)
+  useEffect(() => { try { localStorage.removeItem('ketoan:nhap-mat-hang'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ → không có bản cũ để dọn */ } }, []);
   const daGo = isNew && Boolean(v.name.trim() || (v.sku.trim() && !skuAuto) || v.groupCode || v.units.some((u) => u.unit.trim()));
-  useEffect(() => {
-    if (!isNew || banDo || !daGo) return;
-    const t = setTimeout(() => { try { localStorage.setItem(NHAP_KEY, JSON.stringify({ v, at: new Date().toISOString(), kind })); } catch { /* trình duyệt chặn lưu */ } }, 600);
-    return () => clearTimeout(t);
-  }, [v, kind, daGo, banDo]); // eslint-disable-line react-hooks/exhaustive-deps
-  const boNhap = () => { try { localStorage.removeItem(NHAP_KEY); } catch { /* bỏ qua */ } };
-  const dong = async () => {
-    if (isNew && daGo && !banDo && v.sku.trim() && v.name.trim() && window.confirm('Mặt hàng chưa ghi xong. Lưu thành NHÁP để làm tiếp (hiện ở danh sách với cột Tình trạng "Thiếu…")?\nBấm Huỷ: giữ bản đang nhập trên máy này, lần Thêm sau mở lại được.')) {
-      try {
-        const units = v.units.filter((u) => u.unit.trim()).map((u) => ({ unit: u.unit.trim(), ratio: Number(u.ratio), isDefault: u.isDefault, isPurchaseDefault: Boolean(u.isPurchaseDefault) }));
-        const { sku: _s, unit: _u, units: _us, prices: _ps, variantCode: _vc, sendToTax: _st, ...rest } = v;
-        await api.put(`/api/v1/catalog/products/${encodeURIComponent(v.sku.trim())}?new=1`, { ...rest, ...(units.length ? { units } : {}) });
-        boNhap();
-        void qc.invalidateQueries({ queryKey: ['products'] });
-      } catch (e) { window.alert(`Chưa lưu nháp lên máy chủ được (bản đang nhập vẫn giữ trên máy này):\n${errorText(e)}`); }
-    }
+  const dong = () => {
+    if (isNew && daGo && !window.confirm('Bỏ mặt hàng đang nhập?')) return;
     onClose();
   };
 
@@ -167,7 +188,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const taxes = useQuery({ queryKey: ['tax-codes'], queryFn: () => api.get<TaxCode[]>('/api/v1/tax-codes'), staleTime: 60_000 }).data ?? [];
 
   // Mã mới chỉ gồm số (bỏ chữ cuối mã). Mã cũ có chữ vẫn sửa được, ô mã khoá.
-  const skuLetters = /[^0-9A-Z]/.test(v.sku); // [2026-11-12 Nguyễn Văn Thủy] mã gồm chữ số và chữ in hoa, không dấu cách / ký tự lạ (đóng góp)
+  const skuLetters = (ngoaiHH ? /[^0-9A-Z-]/ : /[^0-9A-Z]/).test(v.sku); // [2026-11-12 Nguyễn Văn Thủy] mã gồm chữ số và chữ in hoa, không dấu cách / ký tự lạ (đóng góp)
   // Tên trùng: chỉ kiểm khi thêm mới / đổi tên — dữ liệu cũ đã trùng vẫn sửa được các ô khác (máy chủ kiểm y hệt).
   const norm = (s?: string) => (s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
   const tenDai = v.name.trim().length > 50 && (isNew || norm(v.name) !== norm(loaded.data?.name));
@@ -201,34 +222,18 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
     if (p.parentSku || parentFromSku(p.sku)) { setParentErr(`${p.sku} là mã biến thể${p.parentSku ? ` của ${p.parentSku}` : ''} — chọn mã chính làm mã cha.`); return; }
     setParentErr('');
     setV((x) => ({ ...x, groupCode: p.groupCode, industryCode: p.industryCode, brandCode: p.brandCode, taxOutCode: p.taxOutCode, taxInCode: p.taxInCode, origin: x.origin || p.origin, shelfLife: x.shelfLife ?? p.shelfLife ?? null,
-      sku: parentFromSku(x.sku) === p.sku && x.sku.startsWith(p.sku) ? x.sku : `${p.sku}Z`, name: x.name.trim() ? x.name : `${p.name} Z` }));
+      sku: parentFromSku(x.sku) === p.sku && x.sku.startsWith(p.sku) ? x.sku : `${p.sku}${laMaLinhDong(p.sku) ? '-A' : 'Z'}`, name: x.name.trim() ? x.name : `${p.name} ${laMaLinhDong(p.sku) ? 'A' : 'Z'}` }));
     setSkuAuto(false);
   }, [parentData.data, kind]); // eslint-disable-line react-hooks/exhaustive-deps
   // Tên mã biến thể = tên mã cha + chữ thêm vào mã; sửa tay rồi thì thôi không đổi theo.
-  const tenBienThe = (code: string) => (parentData.data ? `${parentData.data.name} ${code.replace(parentData.data.sku, '')}`.trim() : '');
+  const tenBienThe = (code: string) => (parentData.data ? `${parentData.data.name} ${code.replace(parentData.data.sku, '').replace(/^-/, '')}`.trim() : '');
   const lockedGroup = isNew ? kind === 'variant' : Boolean(v.parentSku);
   const skuBad = !isNew || !v.sku ? ''
+    : ngoaiHH ? (/^[A-Z]{2,30}[0-9]{6}(-[A-Z0-9]{1,2})?$/.test(v.sku) ? '' : `Mã linh động = tiền tố ${tienTo(v.groupCode) || 'của nhóm'} + 6 số (bấm Sinh mã); biến thể thêm "-" + 1–2 ký tự.`)
     // [2026-11-21 kiennt] NT-DM-018 — mã biến thể chỉ thêm ở cuối mã cha (bỏ chữ đầu) (đóng góp)
     : kind === 'variant' ? (v.parentSku && v.sku === v.parentSku ? 'Nhập mã cuối (chữ hoặc số, tối đa 2 ký tự).' : '')
     : /[A-Z]$/.test(v.sku) || (/^[A-Z]/.test(v.sku) && !/^[A-Z][0-9]{8}$/.test(v.sku)) ? 'Mã mới không được có chữ ở đầu hoặc cuối. Muốn tạo mã biến thể: bấm Đổi → Mã biến thể.' : '';
 
-  // Cột giá hiện sẵn: bảng giá công ty + bảng giá đã có giá cho mặt hàng này.
-  const company = lists.find((l) => l.isCompany);
-  useEffect(() => {
-    // Lấy theo dữ liệu vừa tải (v chưa kịp cập nhật trong cùng lượt vẽ).
-    const has = new Set([...(loaded.data?.prices ?? []), ...v.prices].map((p) => p.priceListCode));
-    setShownLists((cur) => {
-      const want = [...(company ? [company.code] : []), ...lists.filter((l) => !l.isCompany && has.has(l.code)).map((l) => l.code)];
-      return [...new Set([...want, ...cur])];
-    });
-  }, [lists, company, loaded.data]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const priceOf = (list: string, unit: string) => v.prices.find((p) => p.priceListCode === list && p.unit === unit);
-  const setPrice = (list: string, unit: string, price: number | null) => setV((x) => {
-    const rest = x.prices.filter((p) => !(p.priceListCode === list && p.unit === unit));
-    const old = priceOf(list, unit);
-    return { ...x, prices: [...rest, { priceListCode: list, unit, price, isDefaultUnit: old?.isDefaultUnit ?? false, note: old?.note ?? '' }] };
-  });
   const setUnit = (i: number, p: Partial<Unit>) => setV((x) => {
     const units = x.units.map((u, j) => (j === i ? { ...u, ...p } : { ...u, ...(p.isDefault ? { isDefault: false } : {}), ...(p.isPurchaseDefault ? { isPurchaseDefault: false } : {}) }));
     // Đổi tên đơn vị: dời giá theo tên mới.
@@ -291,27 +296,27 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const viewAgain = useViewAgain();
   // Cổng danh mục (PHASE-024 S024-28): còn lỗi chặn → lưu NHÁP (chưa dùng được trên chứng từ); cảnh báo mềm → ghi lý do.
   const baseUnit = v.units.find((u) => Number(u.ratio) === 1 && u.unit.trim())?.unit.trim() ?? v.unit;
-  const why = useCatalogWhy('/api/v1/products/validate', { sku: v.sku.trim(), unit: baseUnit || null, postingGroupCode: v.postingGroupCode || null, taxOutCode: v.taxOutCode || null, barcode: v.barcode ?? '' }, Boolean(v.sku.trim()));
+  const why = useCatalogWhy('/api/v1/products/validate', { sku: v.sku.trim(), unit: baseUnit || null, groupCode: v.groupCode || null, taxOutCode: v.taxOutCode || null, barcode: v.barcode ?? '' }, Boolean(v.sku.trim()));
   const ack = useWarnAck(why.findings);
   const blockCount = why.findings.filter((f) => f.level === 'block').length;
   const save = useMutation({
     mutationFn: (warnAck?: CatalogWarnAck) => {
       const units = v.units.filter((u) => u.unit.trim()).map((u) => ({ unit: u.unit.trim(), ratio: Number(u.ratio), isDefault: u.isDefault, isPurchaseDefault: Boolean(u.isPurchaseDefault), weightKg: u.weightKg, note: u.note }));
-      const unitNames = new Set(units.map((u) => u.unit));
-      const prices = v.prices.filter((p) => unitNames.has(p.unit)).map((p) => ({ priceListCode: p.priceListCode, unit: p.unit, price: p.price, isDefaultUnit: p.isDefaultUnit, note: p.note }));
+      // [2026-12-14 07:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: form DM10 KHÔNG gửi giá khi lưu — giá khai ở DM14 (máy chủ chặn đường ghi giá qua lưu mặt hàng) (đóng góp)
       const { sku: _s, unit: _u, units: _us, prices: _ps, variantCode: _vc, sendToTax: _st, ...rest } = v;
       // [2026-11-12 Nguyễn Văn Thủy] bỏ nút Đổi mã / Gộp mã: sửa thẳng ô Mã hàng, lưu thì đổi mã ngầm (giữ định danh, lịch sử) rồi lưu (đóng góp)
       const newSku = v.sku.trim();
       return (async () => {
         if (!isNew && sku && newSku !== sku) await api.post('/api/v1/items/rename-code', { sku, newSku, reason: 'Sửa mã trên form mặt hàng' });
-        const saved = await api.put<FullProduct>(`/api/v1/catalog/products/${encodeURIComponent(newSku)}${isNew ? '?new=1' : ''}`, { ...rest, units, prices, warnAck });
+        const saved = await api.put<FullProduct>(`/api/v1/catalog/products/${encodeURIComponent(newSku)}${isNew ? '?new=1' : ''}`, { ...rest, units, warnAck });
         const ncc = isNew ? nccRows.filter((r) => r.partnerCode && r.unit) : [];
         if (ncc.length) await api.post('/api/v1/purchase/supplier-products', { rows: ncc.map((r) => ({ partnerCode: r.partnerCode, sku: newSku, unit: r.unit, price: r.price, priceIncludesVat: r.incVat, validFrom: r.validFrom || undefined, nccSku: r.nccSku, nccName: '', note: '', isActive: true, warnPct: 2, isDefaultUnit: false, ...(r.contractCode ? { contractCode: r.contractCode } : {}) })) });
+        // [2026-12-14 12:05 PM Võ Hoàng] NGHIEM-THU — NT-DM-024: giá mua NCC ghi sau mặt hàng → ghi lại giá của mã ở bảng giá tự động (mã chưa có giá vốn lấy giá mua) (đóng góp)
+        if (ncc.some((r) => r.price)) await api.post('/api/v1/catalog/price-lists/auto-refresh', { skus: [newSku] });
         return saved;
       })();
     },
     onSuccess: () => {
-      if (isNew) boNhap();
       flashSaved(savedNote(why.findings, { draft: blockCount > 0 }));
       void qc.invalidateQueries({ queryKey: ['products'] });
       void qc.invalidateQueries({ queryKey: ['catalog-product'] });
@@ -338,22 +343,26 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   }, [taxes.length, gyRate]); // eslint-disable-line react-hooks/exhaustive-deps
   const taxLabel = (t: TaxCode) => (t.isLegacy ? `${t.code} — ${t.name} (mã cũ)` : nhanLoai(t));
   const vatRate = (() => { const t = taxes.find((x) => x.code === v.taxOutCode); return t ? { label: taxLabel(t), rate: Number(t.rate ?? 0) || 0 } : v.taxOutCode ? { label: v.taxOutCode, rate: 0 } : undefined; })();
+  // [2026-12-11 08:30 PM Nguyễn Văn Thủy] GIABAN — gợi ý giá bán theo tỷ lệ lãi nhóm hàng ở bước Bán hàng & giá / thẻ Giá bán (đóng góp)
+  const lai = useGoiYLai({ sku: v.sku.trim(), isNew, ownPct: v.saleMarkupPct, groupCode: v.groupCode, brandCode: v.brandCode, industryCode: v.industryCode, taxRate: vatRate?.rate ?? 0,
+    units: v.units.map((u) => ({ unit: u.unit.trim(), ratio: Number(u.ratio) || 1 })), ncc: isNew ? nccRows : [], rateOf: (c) => Number(taxes.find((x) => x.code === c)?.rate ?? 0) || 0 });
   // [2026-11-12 Nguyễn Văn Thủy] Thêm mặt hàng theo từng bước, kiểm bắt buộc ở mỗi bước (đóng góp)
   const STEPS = [
     { k: 'info', t: 'Thông tin chung' },
     { k: 'units', t: 'Đơn vị tính' },
     ...(buyTab ? [{ k: 'mua', t: 'Khai báo giá mua' }] : []),
-    { k: 'status', t: 'Bán hàng & giá' },
+    // [2026-12-05 02:40 AM Nguyễn Văn Thủy] DM10 — vật phẩm theo thẻ (CCDC / TSCĐ / chờ phân bổ) không bán: bỏ bước giá bán (đóng góp)
+    ...(ngoaiHH ? [] : [{ k: 'status', t: 'Bán hàng & giá' }]),
     { k: 'review', t: 'Xem lại & ghi' },
   ];
   const stepIdx = Math.max(0, STEPS.findIndex((x) => x.k === tab));
   const stepErr = (k: string): string => {
-    if (k === 'info' && isNew && !kind) return 'Chọn tạo Mã mới hay Mã biến thể.';
+    if (k === 'info' && isNew && !kind) return 'Chọn khai báo gì (Hàng hoá, Dịch vụ, CCDC…) hoặc Mã biến thể.';
     if (k === 'info' && kind === 'variant' && (!v.parentSku || parentErr)) return parentErr || 'Chọn mã cha.';
     if (k === 'info' && skuBad) return skuBad;
-    if (k === 'info') return !v.groupCode ? 'Chọn nhóm hàng (tới nhóm cấp 3).' : kind !== 'variant' && (depth.get(v.groupCode) ?? 0) < 3 ? 'Nhóm hàng phải chọn tới cấp 3 (nhóm sản phẩm).' : !v.sku.trim() ? 'Chưa có mã hàng (chọn nhóm là tự sinh).' : skuLetters ? 'Mã hàng chỉ gồm chữ số và chữ cái, không dấu cách.'
+    if (k === 'info') return ngoaiHH ? (!v.groupCode ? 'Chọn nhóm.' : !v.sku.trim() ? 'Chưa có mã (bấm Sinh mã).' : skuLetters ? 'Mã chỉ gồm chữ in hoa, số và dấu -' : !v.name.trim() ? 'Chưa nhập tên.' : tenDai ? 'Tên hàng tối đa 50 ký tự.' : sameName ? `Tên trùng với mã ${sameName.sku}.` : '') : !v.groupCode ? 'Chọn nhóm hàng (tới nhóm cấp 3).' : kind !== 'variant' && (depth.get(v.groupCode) ?? 0) < 3 ? 'Nhóm hàng phải chọn tới cấp 3 (nhóm sản phẩm).' : !v.sku.trim() ? 'Chưa có mã hàng (chọn nhóm là tự sinh).' : skuLetters ? 'Mã hàng chỉ gồm chữ số và chữ cái, không dấu cách.'
       : !v.name.trim() ? 'Chưa nhập tên hàng.' : tenDai ? 'Tên hàng tối đa 50 ký tự.' : sameName ? `Tên hàng trùng với mã ${sameName.sku}.` : '';
-    if (k === 'units') return !baseUnit ? 'Chưa khai đơn vị tính nhỏ nhất (vd Hộp, Lon, Cái).' : v.units.filter((u) => u.unit.trim()).length > 10 ? 'Tối đa 10 đơn vị tính.' : '';
+    if (k === 'units') return !baseUnit && !laDV ? 'Chưa khai đơn vị tính nhỏ nhất (vd Hộp, Lon, Cái).' : v.units.filter((u) => u.unit.trim()).length > 10 ? 'Tối đa 10 đơn vị tính.' : '';
     if (k === 'mua') return nccRows.some((r) => !r.partnerCode) ? 'Còn dòng chưa chọn nhà cung cấp (chọn hoặc bỏ dòng đó).' : '';
     if (k === 'status') return giaThieu;
     return '';
@@ -381,7 +390,8 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const mainUnit = v.units.find((u) => u.isDefault)?.unit ?? baseUnit;
   const companyPrice = companyList ? v.prices.find((pr) => pr.priceListCode === companyList.code && pr.unit === mainUnit)?.price : undefined;
   // [2026-11-17 11:52 AM kiennt] DM10 — giá ĐVT bán chính ở bảng giá công ty là bắt buộc (trừ hàng Không bán) (đóng góp)
-  const giaThieu = companyList && mainUnit && !v.noSale && !(companyPrice && companyPrice > 0) ? `Chưa nhập giá bán ${mainUnit} (ĐVT bán chính) ở ${companyList.name} — bắt buộc.` : '';
+  // [2026-12-11 11:30 PM Nguyễn Văn Thủy] DM10 — giá bán KHÔNG bắt buộc khi khai mặt hàng: khai sau ở Bảng giá bán (DM14) được (đóng góp)
+  const giaThieu = '';
   const pick = (k: ClassKind) => classes[k].filter((c) => (c.isActive && (k !== 'group' || (depth.get(c.code) ?? 0) >= 3)) || c.code === v[`${k}Code` as const]).map((c) => ({ code: c.code, name: k === 'group' ? groupPath(c.code) : c.name }));
   const tabBtn = (k: typeof tab, label: string) => <button key={k} role="tab" className={`tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{label}</button>;
   const flag = (k: 'isMain' | 'isUnder24m' | 'noSale' | 'exportAdjust' | 'isActive', label: string, hint: string) => (
@@ -394,7 +404,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   if (!isNew && loaded.isLoading) return <Modal key="dang-tai" wide title="Mặt hàng" onClose={onClose} footer={null}><Loading /></Modal>;
 
   return (<>
-    <Modal key="form" viewAgain={viewAgain} viewFirst={!isNew && !startEditing} wide title={isNew ? 'Thêm mặt hàng' : `Mặt hàng ${v.sku} — ${v.name}`} helpKey="mat-hang" onClose={() => void dong()}
+    <Modal key="form" viewAgain={viewAgain} viewFirst={!isNew && !startEditing} wide title={isNew ? 'Thêm hàng hoá, dịch vụ' : `${v.sku} — ${v.name}`} helpKey="mat-hang" onClose={dong}
       footer={isNew ? (
         <>
           {errMsg ? <span className="neg" style={{ marginRight: 'auto', fontSize: 13, fontWeight: 600 }}>{errMsg} <span className="mono" style={{ fontWeight: 400, fontSize: 11.5 }}>({maLoiForm(errMsg)})</span></span>
@@ -404,16 +414,19 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
           {tab === 'review' && <button className="btn btn-primary" disabled={save.isPending} onClick={() => {
             const bad = ['info', 'units', 'mua', 'status'].find((k) => loiBuoc(k)); const e = bad ? stepErr(bad) : ''; setErrMsg(e);
             if (bad) { setTab(bad); return; }
+            // thêm mới: còn thiếu theo bộ quy tắc danh mục thì báo, không ghi thành nháp (nháp giữ chỗ số mã)
+            const chan = why.findings.filter((f) => f.level === 'block');
+            if (chan.length) { setErrMsg(`Còn thiếu: ${chan.map((f) => f.title).join('; ')}`); return; }
             ack.request((a) => save.mutate(a));
           }}>{save.isPending ? 'Đang ghi…' : 'Ghi mặt hàng'}</button>}
-          <button className="btn" onClick={() => void dong()}>Huỷ bỏ</button>
+          <button className="btn" onClick={dong}>Huỷ bỏ</button>
         </>
       ) : <>
         <button className="btn btn-primary" disabled={save.isPending}
           onClick={() => {
             // [2026-11-12 Nguyễn Văn Thủy] bấm Ghi luôn được; thiếu gì báo rõ ở đầu form (đóng góp)
             const loi = !v.sku.trim() ? 'Chưa nhập mã hàng.' : skuLetters ? 'Mã hàng chỉ gồm chữ số và chữ cái, không dấu cách.' : !v.name.trim() ? 'Chưa nhập tên hàng.' : tenDai ? 'Tên hàng tối đa 50 ký tự.' : v.units.filter((u) => u.unit.trim()).length > 10 ? 'Tối đa 10 đơn vị tính.'
-              : sameName ? `Tên hàng trùng với mã ${sameName.sku}.` : !baseUnit ? 'Chưa khai đơn vị tính: gõ tên ĐVT nhỏ nhất (vd Hộp, Lon, Cái) ở thẻ Đơn vị tính.' : giaThieu;
+              : sameName ? `Tên hàng trùng với mã ${sameName.sku}.` : !baseUnit && !laDV ? 'Chưa khai đơn vị tính: gõ tên ĐVT nhỏ nhất (vd Hộp, Lon, Cái) ở thẻ Đơn vị tính.' : giaThieu;
             if (loi) ghiLoiForm('catalog/products', [loi], { key: v.sku.trim(), code: maLoiForm(loi) });
             if (loi && boKiemForm()) { setErrMsg(''); ack.request((a) => save.mutate(a)); return; }
             setErrMsg(loi);
@@ -424,11 +437,6 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
       {errMsg && <div className="alert alert-bad full" style={{ marginBottom: 8 }}>{errMsg} <span className="mono" style={{ fontSize: 11.5 }}>({maLoiForm(errMsg)})</span></div>}
       {/* [2026-11-19 Nguyễn Văn Thủy] lỗi máy chủ theo bộ quy tắc: N chưa đạt, ✗ / ✓, mã tra cứu + Chép (docs/nghiep-vu/25) (đóng góp) */}
       <KetQuaKiem error={save.error} entity="item" />
-      {banDo && <div className="alert alert-info full" style={{ marginBottom: 8, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <span>Có mặt hàng đang nhập dở lúc {new Date(banDo.at).toLocaleString('vi-VN', { hour12: false })}{banDo.v.name ? <>: <b>{banDo.v.name}</b></> : null}{banDo.v.sku ? <span className="mono"> ({banDo.v.sku})</span> : null}.</span>
-        <button type="button" className="btn btn-sm btn-primary" onClick={() => { setV(banDo.v); setKind(banDo.kind || 'new'); setSkuAuto(false); setBanDo(null); }}>Mở lại</button>
-        <button type="button" className="btn btn-sm" onClick={() => { boNhap(); setBanDo(null); }}>Bỏ, nhập mới</button>
-      </div>}
       <i className="sp-form-mark" hidden />
       {isNew ? (
         <div className="full nx-steps them-mh-steps">
@@ -442,39 +450,43 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
 
       {tab === 'history' && !isNew && <LichSuMatHang sku={v.sku} />}
       {tab === 'info' && isNew && !kind && (
-        <div className="full kieu-ma">
-          <button type="button" onClick={() => setKind('new')}><b>Mã mới</b><span>Mặt hàng chính: chọn nhóm hàng, mã tự sinh theo nhóm.</span></button>
-          <button type="button" onClick={() => { setKind('variant'); set({ sku: '', groupCode: null }); }}><b>Mã biến thể</b><span>Đi theo một mã đã có: giữ nguyên mã cha, nhóm hàng theo mã cha.</span></button>
+        <div className="full">
+          <div className="muted" style={{ fontSize: 12.5, margin: '2px 0 6px' }}>Khai báo gì?</div>
+          <div className="kieu-ma chon-loai-hang">
+            <button type="button" onClick={() => chonKhai('HH')}><b>Hàng hoá</b><span>Chọn nhóm cấp 3, mã số theo nhóm, khai giá bán.</span></button>
+            {nhomKhai.map((g) => <button key={g.code} type="button" onClick={() => chonKhai(g.code)}><b>{g.name}</b><span>Mã {g.skuCode}000001… tự tăng{g.isFixed ? '' : ' · nhóm tự tạo'}.</span></button>)}
+            <button type="button" onClick={chonBienThe}><b>Mã biến thể</b><span>Theo một mã đã có: giữ mã cha, nhóm theo mã cha.</span></button>
+          </div>
         </div>
       )}
       {tab === 'info' && (!isNew || kind) && (
         <fieldset className="fgroup">
           <legend>Thông tin mặt hàng</legend>
-          {isNew && <div className="full kieu-ma-bar">Đang tạo: <b>{kind === 'variant' ? 'Mã biến thể' : 'Mã mới'}</b>
-            <button type="button" className="btn btn-xs" onClick={() => { setKind(''); setParentErr(''); set({ sku: '', groupCode: null, parentSku: null, name: '' }); setSkuHint(null); setErrMsg(''); }}>Đổi</button></div>}
+          {isNew && <div className="full kieu-ma-bar">Đang tạo: <b>{kind === 'variant' ? 'Mã biến thể' : ngoaiHH ? byNhom.get(khai)?.name ?? 'Mã linh động' : 'Hàng hoá'}</b>
+            <button type="button" className="btn btn-xs" onClick={() => { setKind(''); setKhai(''); setParentErr(''); set({ sku: '', groupCode: null, parentSku: null, name: '' }); setSkuHint(null); setErrMsg(''); }}>Đổi</button></div>}
           {kind === 'variant' && isNew && (
             <Field label="Mã cha (*)" full tip="Mã chính đã có; mã biến thể giữ nguyên mã này">
-              <ItemPicker only={(c) => /^[0-9]{9}$|^[A-Z][0-9]{8}$/.test(c)} value={v.parentSku ?? ''} onChange={(c) => { setParentErr(''); set({ parentSku: c || null }); }} placeholder="Gõ mã hoặc tên mặt hàng chính" />
+              <ItemPicker only={(c) => /^[0-9]{9}$|^[A-Z][0-9]{8}$|^[A-Z]{2,30}[0-9]{6}$/.test(c)} value={v.parentSku ?? ''} onChange={(c) => { setParentErr(''); set({ parentSku: c || null }); }} placeholder="Gõ mã hoặc tên mặt hàng chính" />
               {parentErr && <div className="alert alert-bad" style={{ marginTop: 6 }}>{parentErr}</div>}
             </Field>
           )}
-          {(kind !== 'variant' || v.groupCode) && <Field truong="groupCode" label={isNew ? 'Nhóm hàng (*)' : 'Nhóm hàng'} full tip={lockedGroup ? 'Theo mã cha, không đổi được' : 'Chọn nhóm là xong: mã hàng tự sinh theo nhóm'} hint={isNew && !v.groupCode ? 'Chọn nhóm hàng cấp 3 trước — mã hàng tự sinh theo nhóm, các ô khác hiện ra sau khi chọn' : undefined}>
+          {(kind !== 'variant' || v.groupCode) && <Field truong="groupCode" label={isNew ? 'Nhóm hàng (*)' : 'Nhóm hàng'} full tip={lockedGroup ? 'Theo mã cha, không đổi được' : ngoaiHH ? 'Chọn nhóm con (tuỳ chọn): nhóm con có mã linh động thì ghép thêm tiền tố' : 'Chọn nhóm là xong: mã hàng tự sinh theo nhóm'} hint={isNew && !v.groupCode ? 'Chọn nhóm hàng cấp 3 trước — mã hàng tự sinh theo nhóm, các ô khác hiện ra sau khi chọn' : undefined}>
             {lockedGroup
               ? <div className="input" style={{ background: 'var(--surface-2, #f4f6f9)' }} title="Mã biến thể luôn cùng nhóm với mã cha">{v.groupCode ? groupPath(v.groupCode) : <span className="muted">Theo mã cha</span>}</div>
-              : <ChonNhomCay classes={classes.group} value={v.groupCode} label={v.groupCode ? groupPath(v.groupCode) : ''} onChange={pickGroup} defaultOpen={isNew && !v.groupCode} />}
+              : <ChonNhomCay classes={cayKhai} anyLevel={ngoaiHH} value={v.groupCode} label={v.groupCode ? groupPath(v.groupCode) : ''} onChange={pickGroup} defaultOpen={isNew && !v.groupCode} />}
           </Field>}
           {/* [2026-11-12 Nguyễn Văn Thủy] thêm mới: chọn nhóm hàng trước, các ô khác hiện sau (đóng góp) */}
-          {(!isNew || v.groupCode) && <>
+          {(!isNew || v.groupCode || ngoaiHH) && <>
           {/* [2026-11-10 03:00 PM Nguyễn Văn Thủy] PHASE-026 — rà form mặt hàng (đóng góp): Nhóm → Mã → Tên lên đầu; thêm mới = mã cha toàn số, không chọn mã cha;
               tên không trùng (báo ngay); Biến thể không cho đổi sang Nội bộ khi đã có nhập xuất. */}
-          <Field truong="sku" label="Mã hàng (*)" hint={skuErr || (skuLetters ? 'Mã chỉ gồm chữ số và chữ cái, không dấu cách' : undefined)}>
+          <Field truong="sku" label="Mã hàng (*)" hint={skuErr || (skuLetters ? (ngoaiHH ? 'Mã chỉ gồm chữ in hoa, số và dấu -' : 'Mã chỉ gồm chữ số và chữ cái, không dấu cách') : ngoaiHH && isNew && kind === 'new' ? `Tiền tố ${tienTo(v.groupCode)} + số thứ tự kế tiếp` : undefined)}>
             <div className="row" style={{ gap: 4 }}>
-              {kind === 'variant' && isNew && v.parentSku ? <MaBienThe parent={v.parentSku} sku={v.sku} onChange={(x) => set({ sku: x, ...(!v.name.trim() || v.name === tenBienThe(v.sku) ? { name: tenBienThe(x) } : {}) })} /> : <input className="input mono" value={v.sku} placeholder={isNew ? (kind === 'variant' ? 'Mã cha + mã cuối' : 'Chọn nhóm hàng là tự sinh — gõ tay được') : ''} onChange={(e) => { set({ sku: e.target.value.trim().toUpperCase() }); setSkuAuto(false); }} style={{ flex: 1 }} />}
+              {kind === 'variant' && isNew && v.parentSku ? <MaBienThe parent={v.parentSku} sku={v.sku} onChange={(x) => set({ sku: x, ...(!v.name.trim() || v.name === tenBienThe(v.sku) ? { name: tenBienThe(x) } : {}) })} /> : <input className="input mono" value={v.sku} placeholder={isNew ? (kind === 'variant' ? 'Mã cha + mã cuối' : (ngoaiHH ? 'Bấm Sinh mã' : 'Chọn nhóm hàng là tự sinh — gõ tay được')) : ''} onChange={(e) => { set({ sku: e.target.value.trim().toUpperCase() }); setSkuAuto(false); }} style={{ flex: 1 }} />}
               {isNew && kind === 'new' && <button type="button" className="btn btn-sm" onClick={() => void genSku(v.groupCode, true)} title="Lấy mã kế tiếp theo nhóm hàng đã chọn (thay mã đang có)">Sinh mã</button>}
               <button type="button" className="btn btn-sm btn-help" onClick={() => setHelp(true)} title="Quy tắc mã hàng, sản phẩm con, cách kiểm tra">?</button>
             </div>
             {skuBad && <div className="neg" style={{ fontSize: 12.5, marginTop: 4, fontWeight: 600 }}>{skuBad}</div>}
-            {isNew && kind === 'new' && !skuLetters && <MaHangGiaiThich sku={v.sku} hint={skuHint} auto={skuAuto} isNew={isNew} />}
+            {isNew && kind === 'new' && !skuLetters && !ngoaiHH && <MaHangGiaiThich sku={v.sku} hint={skuHint} auto={skuAuto} isNew={isNew} />}
           </Field>
           <Field truong="name" label="Tên hàng (*)" full tip="Không được trùng tên mặt hàng khác. Mã con: ghi phần phân biệt">
             <input className="input" value={v.name} maxLength={255} placeholder={kind === 'variant' && parentData.data ? `Mã cha: ${parentData.data.name}` : undefined} onChange={(e) => set({ name: e.target.value })} />
@@ -492,6 +504,14 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
           <Field truong="taxOutCode" label="Thuế suất GTGT (%)">
             <ChonThue value={v.taxOutCode} trong onChange={(c) => pickTax(c)} title="Loại thuế GTGT theo quy định — dùng chung cho bán và mua" />
             {!v.taxOutCode && <span className="muted" style={{ fontSize: 12 }}>Chưa khai: máy bán POS không bán được mã này; phiếu bán / phiếu mua phải chọn thuế tay trên dòng.</span>}
+          </Field>
+          {/* [2026-12-14 10:53 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: ô Khai thuế — tích = khai thuế (mặc định), bỏ tích = không khai thuế; mã đuôi Z (Nội bộ) luôn không khai, khoá ô (đóng góp) */}
+          <Field truong="declareTax" label={t('ketoan:tax.declare')} tip={t('ketoan:tax.declare_tip')}>
+            <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', cursor: /Z$/i.test(v.sku.trim()) ? 'not-allowed' : 'pointer' }}>
+              <input type="checkbox" checked={!/Z$/i.test(v.sku.trim()) && v.declareTax !== false} disabled={/Z$/i.test(v.sku.trim())} title={/Z$/i.test(v.sku.trim()) ? t('ketoan:tax.declare_z_locked') : t('ketoan:tax.declare_box_tip')} onChange={(e) => set({ declareTax: e.target.checked })} />
+              {/Z$/i.test(v.sku.trim()) || v.declareTax === false ? t('ketoan:tax.no_declare') : t('ketoan:tax.declare')}
+            </label>
+            {/Z$/i.test(v.sku.trim()) && <span className="muted" style={{ fontSize: 12 }}>{t('ketoan:tax.declare_z_note')}</span>}
           </Field>
           <Field label="Trạng thái" tip="Mặt hàng tạo mới mặc định Đang hoạt động. Ngừng hoạt động: không dùng trên chứng từ mới, dữ liệu cũ giữ nguyên">
             {v.isDraft ? <input className="input" readOnly value="Chờ duyệt (còn thiếu thông tin — sửa rồi Ghi là hoạt động)" />
@@ -523,13 +543,14 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
         </fieldset>
       )}
 
-      {tab === 'units' && (
-        <DvtQuyDoi units={v.units} onUnit={setUnit}
+      {tab === 'units' && (<>
+        {laDV && <div className="full muted" style={{ fontSize: 12.5, margin: '2px 0 6px' }}>Dịch vụ: đơn vị tính không bắt buộc.</div>}
+        <DvtQuyDoi units={v.units} onUnit={setUnit} tuyChon={laDV}
           onAdd={(u) => set({ units: [...v.units, u] })}
           onRemove={(i) => setV((x) => ({ ...x, units: x.units.filter((_, j) => j !== i), prices: x.prices.filter((p) => p.unit !== x.units[i]!.unit) }))} />
-      )}
-      {isNew && tab === 'status' && <div className="full muted" style={{ fontSize: 12.5, margin: '2px 0 6px' }}>Tích các trạng thái cần. Giá bán ĐVT bán chính ở bảng giá công ty là bắt buộc (trừ hàng Không bán).</div>}
-      {(tab === 'prices' || (isNew && tab === 'status')) && <GiaBan units={v.units} prices={v.prices} lists={lists} shown={shownLists} setShown={setShownLists} setPrice={setPrice} onlyCompany={v.isMain} />}
+      </>)}
+      {isNew && tab === 'status' && <div className="full muted" style={{ fontSize: 12.5, margin: '2px 0 6px' }}>Tích các trạng thái cần. Giá bán khai ngay hoặc khai sau ở Bảng giá bán.</div>}
+      {(tab === 'prices' || (isNew && tab === 'status')) && <GiaBan sku={isNew ? undefined : v.sku.trim()} units={v.units} prices={v.prices} lists={lists} onlyCompany={v.isMain} lai={lai} tyLe={{ value: v.saleMarkupPct ?? null, set: (n) => set({ saleMarkupPct: n }) }} />}
 
       {isNew && tab === 'mua' && <NccTamBang rows={nccRows} setRows={setNccRows} units={v.units.map((u) => u.unit.trim()).filter(Boolean)} mainUnit={v.units.find((u) => u.isPurchaseDefault)?.unit ?? v.units.find((u) => u.isDefault)?.unit ?? baseUnit} taxCode={v.taxOutCode ?? ''} rateOf={(c) => Number(taxes.find((x) => x.code === c)?.rate ?? 0) || 0} />}
       {tab === 'review' && <XemLai v={v} groupLabel={v.groupCode ? groupPath(v.groupCode) : ''} vatLabel={vatRate?.label ?? v.taxOutCode ?? ''} baseUnit={baseUnit} companyPrice={companyPrice} companyName={companyList?.name} ncc={nccRows} />}
@@ -542,7 +563,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
             {flag('isMain', 'Hàng chính', 'Bán theo giá bảng giá công ty, không lấy giá chi nhánh. Bỏ tích: ưu tiên giá chi nhánh rồi tới giá công ty.')}
             {flag('isUnder24m', 'Sữa cho trẻ dưới 24 tháng (Luật thuế)', 'Nghiêm cấm mọi chương trình khuyến mại cho mặt hàng này.')}
             {flag('noSale', 'Không được bán (vật tư chỉ nhập)', 'Không hiện ở màn bán hàng; chỉ nhập kho / dùng nội bộ.')}
-            {flag('exportAdjust', 'Được xuất điều chỉnh dù vẫn bán (BIT1)', 'Cho phép lập phiếu xuất điều chỉnh với mặt hàng đang bán.')}
+            {/* [2026-12-11 10:00 PM Nguyễn Văn Thủy] GIABAN — bỏ ô "Được xuất điều chỉnh dù vẫn bán (BIT1)": xuất điều chỉnh lấy ở chương trình khuyến mại riêng; giá trị cũ giữ nguyên khi ghi (đóng góp) */}
           </div>
         </fieldset>
       )}
@@ -580,7 +601,7 @@ function MaHangGiaiThich({ sku, hint, auto, isNew }: { sku: string; hint: SkuPre
 }
 
 // [2026-11-12 Nguyễn Văn Thủy] ô chọn Nhóm hàng dạng cây cha – con có ô tìm; chỉ chọn nhóm cuối (đóng góp)
-function ChonNhomCay({ classes, value, label, onChange, defaultOpen }: { classes: ItemClassLite[]; value: string | null; label: string; onChange: (c: string) => void; defaultOpen?: boolean }) {
+function ChonNhomCay({ classes, value, label, onChange, defaultOpen, anyLevel }: { classes: ItemClassLite[]; value: string | null; label: string; onChange: (c: string) => void; defaultOpen?: boolean; /** Nhóm mã linh động: chọn nhóm cấp nào cũng được. */ anyLevel?: boolean }) {
   const [open, setOpen] = useState(Boolean(defaultOpen));
   const [msg, setMsg] = useState('');
   // [2026-11-25 Nguyễn Văn Thủy] thẻ "+ Thêm nhóm mới" ngay trong ô chọn: không phải mở màn DM11 (đóng góp)
@@ -631,11 +652,11 @@ function ChonNhomCay({ classes, value, label, onChange, defaultOpen }: { classes
               <div className="muted" style={{ fontSize: 12.5, marginBottom: 6 }}>Chọn Ngành → Nhãn → Nhóm như ở Danh mục nhóm hàng; chưa có thì bấm nút thêm ở cột tương ứng. Nhóm cấp 3 vừa thêm được chọn luôn cho mặt hàng.</div>
               <Suspense fallback={null}>
                 <BaCotLazy sel={cha} onSel={setCha} chieuCao={220}
-                  onDaThem={(code, cap) => { if (cap >= 3) { setMsg(''); onChange(code); setOpen(false); setThe('chon'); } }} />
+                  onDaThem={(code, cap) => { if (cap >= 3 || anyLevel) { setMsg(''); onChange(code); setOpen(false); setThe('chon'); } }} />
               </Suspense>
               <div className="row" style={{ gap: 6, marginTop: 6, justifyContent: 'flex-end', alignItems: 'center' }}>
                 <span className="muted" style={{ fontSize: 12.5 }}>{cha ? nix.path(cha) : 'Chưa chọn nhóm'}</span>
-                <button type="button" className="btn btn-sm btn-primary" disabled={!cha || capCha < 3} onClick={() => { if (cha) { setMsg(''); onChange(cha); setOpen(false); setThe('chon'); } }}
+                <button type="button" className="btn btn-sm btn-primary" disabled={!cha || (!anyLevel && capCha < 3)} onClick={() => { if (cha) { setMsg(''); onChange(cha); setOpen(false); setThe('chon'); } }}
                   title={!cha || capCha < 3 ? 'Chọn tới nhóm cấp 3 (nhóm sản phẩm)' : ''}>Dùng nhóm này cho mặt hàng</button>
               </div>
             </div>
@@ -643,9 +664,9 @@ function ChonNhomCay({ classes, value, label, onChange, defaultOpen }: { classes
           {msg && <div className="alert alert-bad cay-nhom-msg">{msg}</div>}
           <GroupTree classes={classes.filter((c) => c.isActive || c.code === value).map((c) => ({ ...c, products: (c as { products?: number }).products ?? 0 })) as never} value={value} onChange={(c) => {
             if (!c) return;
-            if ((lv.get(c) ?? 0) < 3) { setMsg(`"${classes.find((x) => x.code === c)?.name ?? c}" mới là nhóm cấp ${lv.get(c) ?? 0} — phải chọn tới nhóm cấp 3 (nhóm sản phẩm).`); return; }
+            if (!anyLevel && (lv.get(c) ?? 0) < 3) { setMsg(`"${classes.find((x) => x.code === c)?.name ?? c}" mới là nhóm cấp ${lv.get(c) ?? 0} — phải chọn tới nhóm cấp 3 (nhóm sản phẩm).`); return; }
             setMsg(''); onChange(c); setOpen(false);
-          }} leafOnly autoFocus />
+          }} leafOnly={!anyLevel} autoFocus />
           </>}
         </div>
       )}
@@ -656,12 +677,13 @@ const BaCotLazy = lazy(() => import('./NhomHangPage').then((m) => ({ default: m.
 
 // [2026-11-12 Nguyễn Văn Thủy] bước Xem lại khi thêm mặt hàng (đóng góp)
 function XemLai({ v, groupLabel, vatLabel, baseUnit, companyPrice, companyName, ncc }: { v: FullProduct; groupLabel: string; vatLabel: string; baseUnit: string; companyPrice?: number | null; companyName?: string; ncc: NccTam[] }) {
+  const { t } = useT();
   const units = v.units.filter((u) => u.unit.trim());
-  const flags = [v.isMain && 'Hàng chính', v.isUnder24m && 'Sữa trẻ dưới 24 tháng', v.noSale && 'Không được bán', v.exportAdjust && 'Được xuất điều chỉnh'].filter(Boolean) as string[];
+  const flags = [v.isMain && 'Hàng chính', v.isUnder24m && 'Sữa trẻ dưới 24 tháng', v.noSale && 'Không được bán'].filter(Boolean) as string[];
   const row = (k: string, val: React.ReactNode) => <div className="xl-row"><span>{k}</span><b>{val || <span className="muted" style={{ fontWeight: 400 }}>—</span>}</b></div>;
   return (
     <div className="full xem-lai">
-      <section><h4>Thông tin chung</h4>{row('Nhóm hàng', groupLabel)}{row('Mã hàng', <span className="mono">{v.sku}</span>)}{row('Tên hàng', v.name)}{row('Thuế suất GTGT', vatLabel)}{row('Barcode', v.barcode)}{row('Xuất xứ', v.origin)}{row('Thời hạn sử dụng', shelfLifeText(v.shelfLife))}{row('Trạng thái', v.isActive ? 'Đang hoạt động' : 'Ngừng hoạt động')}</section>
+      <section><h4>Thông tin chung</h4>{row('Nhóm hàng', groupLabel)}{row('Mã hàng', <span className="mono">{v.sku}</span>)}{row('Tên hàng', v.name)}{row('Thuế suất GTGT', vatLabel)}{row(t('ketoan:tax.declare'), /Z$/i.test(v.sku.trim()) || v.declareTax === false ? t('ketoan:tax.no_declare') : t('ketoan:tax.declare'))}{row('Barcode', v.barcode)}{row('Xuất xứ', v.origin)}{row('Thời hạn sử dụng', shelfLifeText(v.shelfLife))}{row('Trạng thái', v.isActive ? 'Đang hoạt động' : 'Ngừng hoạt động')}</section>
       <section><h4>Đơn vị tính</h4>{row('Nhỏ nhất', baseUnit)}{units.filter((u) => Number(u.ratio) !== 1).map((u) => <div key={u.unit} className="xl-row"><span>{u.unit}</span><b>= {u.ratio} {baseUnit}</b></div>)}{row('Bán chính', units.find((u) => u.isDefault)?.unit ?? baseUnit)}</section>
       <section><h4>Giá mua</h4>{ncc.filter((r) => r.partnerCode).length ? ncc.filter((r) => r.partnerCode).map((r, i) => <div key={i} className="xl-row"><span className="mono">{r.partnerCode}</span><b>{r.price !== null ? `${r.price.toLocaleString('vi-VN')} / ${r.unit} (${r.incVat ? 'gồm' : 'chưa'} thuế)` : `chưa khai giá · ${r.unit}`}</b></div>) : row('Nhà cung cấp', '')}</section>
       <section><h4>Bán hàng & giá</h4>{row('Trạng thái bán', flags.join(' · '))}{row(`Giá ${companyName ?? 'công ty'}`, companyPrice ? companyPrice.toLocaleString('vi-VN') : '')}</section>
@@ -716,7 +738,7 @@ function NccTamBang({ rows, setRows, units, mainUnit, taxCode, rateOf }: { rows:
               <td><ChonThue value={thue(r) || null} trong onChange={(c) => set(i, { taxCode: c })} title={thue(r) ? (r.taxCode === undefined ? 'Theo thuế suất ở bước 1 — đổi được' : 'Đã đổi riêng cho dòng này') : 'Chưa có thuế suất — chọn để tự tính ô còn lại'} /></td>
               <td><NumInput value={gross(r)} onChange={(n) => set(i, { price: n, incVat: true })} /></td>
               <td><HopDongNcc r={r} onChange={(c) => set(i, { contractCode: c })} /></td>
-              <td><input className="input" type="date" value={r.validFrom} onChange={(e) => set(i, { validFrom: e.target.value })} /></td>
+              <td><NgayInput className="input" value={r.validFrom} onChange={(e) => set(i, { validFrom: e.target.value })} /></td>
               <td><button type="button" className="btn btn-xs" title="Bỏ dòng" onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>✕</button></td>
             </tr>
           ))}</tbody>
@@ -728,8 +750,15 @@ function NccTamBang({ rows, setRows, units, mainUnit, taxCode, rateOf }: { rows:
 }
 
 // [2026-11-12 Nguyễn Văn Thủy] mã cha suy theo mã: bỏ chữ đầu / cuối quanh mã chính — trùng máy chủ (0115) (đóng góp)
+/** Thứ tự thẻ nhóm cố định: Dịch vụ, CCDC, Chi phí trả trước, TSCĐ, TSCĐ vô hình, rồi nhóm tự tạo. */
+export const VAI_TRO = ['service', 'tool', 'prepaid', 'fixed_asset', 'intangible_asset'];
+const thuTuVaiTro = (r?: string | null) => { const i = VAI_TRO.indexOf(r ?? ''); return i < 0 ? 99 : i; };
+const laMaLinhDong = (sku: string) => /^[A-Z]{2,30}[0-9]{6}$/.test(sku);
 function parentFromSku(sku: string): string | null {
   const t = sku.trim().toUpperCase();
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — mã linh động: tiền tố + 6 số + "-" + 1–2 ký tự → mã cha = phần trước "-" (0222) (đóng góp)
+  const ld = /^([A-Z]{2,30}[0-9]{6})-[A-Z0-9]{1,2}$/.exec(t);
+  if (ld) return ld[1]!;
   const m = /^([A-Z]{0,3})([0-9]{9})([A-Z]{0,3})$/.exec(t);
   if (m && (m[1] || m[3])) return m[2]!;
   // [2026-11-20 kiennt] NT-DM-013 — phần cuối có chữ số (không chữ đầu): mã cha = 9 số đầu — trùng máy chủ (0170) (đóng góp)
@@ -742,16 +771,18 @@ function parentFromSku(sku: string): string | null {
 // [2026-11-12 Nguyễn Văn Thủy] mã biến thể: phần mã cha khoá cứng, chỉ gõ chữ ở đầu / cuối, tổng tối đa 2 chữ (đóng góp)
 // [2026-11-21 kiennt] NT-DM-018 — bỏ ô chữ đầu: mã biến thể mới chỉ thêm ở CUỐI mã cha (tối đa 2 ký tự; mã cha 9 số nhận cả chữ số) (đóng góp)
 function MaBienThe({ parent, sku, onChange }: { parent: string; sku: string; onChange: (sku: string) => void }) {
-  const suf = sku.startsWith(parent) ? sku.slice(parent.length) : 'Z';
-  const soCuoi = /^[0-9]{9}$/.test(parent);
+  const ld = laMaLinhDong(parent);
+  const head = ld ? `${parent}-` : parent;
+  const suf = sku.startsWith(head) ? sku.slice(head.length) : ld ? 'A' : 'Z';
+  const soCuoi = ld || /^[0-9]{9}$/.test(parent);
   const put = (s: string) => {
     s = s.toUpperCase().replace(soCuoi ? /[^A-Z0-9]/g : /[^A-Z]/g, '');
     if (s.length > 2) return;
-    onChange(parent + s);
+    onChange(head + s);
   };
   return (
     <div className="row ma-bien-the" style={{ flex: 1, gap: 4, alignItems: 'center' }}>
-      <span className="input mono" style={{ background: 'var(--surface-2, #f4f6f9)', width: 'auto', padding: '0 10px', display: 'flex', alignItems: 'center' }} title="Mã cha — giữ nguyên">{parent}</span>
+      <span className="input mono" style={{ background: 'var(--surface-2, #f4f6f9)', width: 'auto', padding: '0 10px', display: 'flex', alignItems: 'center' }} title="Mã cha — giữ nguyên">{head}</span>
       <input className="input mono" style={{ width: 80 }} value={suf} placeholder="mã cuối" title={soCuoi ? 'Chữ hoặc số thêm ở cuối mã cha — tối đa 2 ký tự' : 'Chữ cái thêm ở cuối mã cha — tối đa 2 ký tự'} onChange={(e) => put(e.target.value)} />
       <span className="muted" style={{ fontSize: 12.5 }}>= <b className="mono">{sku}</b></span>
     </div>

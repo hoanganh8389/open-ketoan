@@ -58,6 +58,7 @@ async function load(trx: Db, tenantId: string) {
   const whOf = new Map<string, WRow[]>();
   for (const w of whs) (whOf.get(w.branch_id) ?? whOf.set(w.branch_id, []).get(w.branch_id)!).push(w);
   /** Đơn vị nhóm (hiện thành nút): có đơn vị con, hoặc chưa có phân kho mà mang tên gọi cấp nhóm (Công ty, Miền, Chi nhánh…). */
+  // i18n: miễn — level_label là tên cấp đơn vị lưu ở dữ liệu, không phải chữ màn
   const isNode = (u: URow) => !!kids.get(u.id)?.length || (!whOf.get(u.id)?.length && u.level_label !== '' && u.level_label !== 'Cửa hàng');
   /** Đơn vị hiện thành chi nhánh (có phân kho hoặc là lá). */
   const isBranch = (u: URow) => !!whOf.get(u.id)?.length || !kids.get(u.id)?.length;

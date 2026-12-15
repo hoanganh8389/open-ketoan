@@ -20,7 +20,7 @@ export default defineAction({
     ...range, ...page, q: z.string().max(100).optional(),
     orderBranches: z.string().max(4000).optional(), crossOnly: z.coerce.number().int().min(0).max(1).optional().transform((v) => v === 1),
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/admin/returns' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     const from = i.from ?? todayVn();

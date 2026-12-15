@@ -9,6 +9,8 @@
 #
 #   ./scripts/cap-nhat.sh          hỏi xác nhận trước khi lấy code mới
 #   ./scripts/cap-nhat.sh --yes    không hỏi (bắt buộc khi chạy không có bàn phím: cron, CI, ssh không tty)
+#   ./scripts/cap-nhat.sh --khong-sao-luu   bỏ bước sao lưu CSDL (máy dev / thử nghiệm). Đặt CAP_NHAT_SAO_LUU=0 trong .env để luôn bỏ.
+#     Bỏ sao lưu thì lỗi nâng cấp không có bản để lùi — sao lưu định kỳ bằng cron riêng (scripts/sao-luu.sh, docs/ops/SAO-LUU-KHOI-PHUC.md).
 #
 # Cơ sở dữ liệu nâng cấp bằng job db-migrate (chạy các file db/migrations chưa áp + seed) TRƯỚC khi API khởi động.
 # Job lỗi thì API không khởi động: script in đúng lệnh lùi về commit cũ và khôi phục bản sao lưu vừa tạo.
@@ -18,10 +20,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 YES=0
+# [2026-12-11 04:30 PM Nguyễn Văn Thủy] VD — máy dev dựng lại nhiều lần mỗi ngày: sao lưu mỗi lượt làm nặng máy, đầy đĩa → cho bỏ (cờ hoặc .env) (đóng góp)
+SAO_LUU=1
 for a in "$@"; do
   case "$a" in
     --yes|-y) YES=1 ;;
-    *) echo "Tham số lạ: $a (dùng: ./scripts/cap-nhat.sh [--yes])" >&2; exit 2 ;;
+    --khong-sao-luu) SAO_LUU=0 ;;
+    *) echo "Tham số lạ: $a (dùng: ./scripts/cap-nhat.sh [--yes] [--khong-sao-luu])" >&2; exit 2 ;;
   esac
 done
 
@@ -59,7 +64,12 @@ ctl_sql() { "${DC[@]}" exec -T db psql -U ketoan -d "$CTL_DB" -tAc "$1"; }
 
 echo "== 1. Sao lưu cơ sở dữ liệu"
 BACKUP_FILE=""
-if "${DC[@]}" ps --status running db 2>/dev/null | grep -q db; then
+[ "$(env_val CAP_NHAT_SAO_LUU)" = 0 ] && SAO_LUU=0
+DB_CHAY=0
+"${DC[@]}" ps --status running db 2>/dev/null | grep -q db && DB_CHAY=1
+if [ "$DB_CHAY" = 1 ] && [ "$SAO_LUU" = 0 ]; then
+  echo "   (bỏ sao lưu: --khong-sao-luu / CAP_NHAT_SAO_LUU=0 — lỗi nâng cấp sẽ không có bản để lùi)"
+elif [ "$DB_CHAY" = 1 ]; then
   ./scripts/sao-luu.sh
   BACKUP_FILE="$(ls -1t "${BACKUP_DIR:-./backups}"/ketoan-*.sql.gz 2>/dev/null | head -1 || true)"
   [ -n "$BACKUP_FILE" ] || { echo "LỖI: không tìm thấy bản sao lưu vừa tạo — DỪNG, chưa đổi gì." >&2; exit 1; }
@@ -72,7 +82,7 @@ else
   echo "   (cơ sở dữ liệu chưa chạy: lần cài đầu, bỏ qua sao lưu)"
 fi
 CTL_BACKUP=""
-if [ "$MULTI" = 1 ] && [ -n "$BACKUP_FILE" ]; then
+if [ "$MULTI" = 1 ] && [ "$DB_CHAY" = 1 ]; then
   # Database điều khiển (Site Registry): sao lưu riêng, kiểm có bảng sites. Database từng site: site migrate sao lưu trước khi nâng.
   mkdir -p "${BACKUP_DIR:-./backups}"
   CTL_BACKUP="${BACKUP_DIR:-./backups}/control-$CTL_DB-$(date +%Y%m%d-%H%M%S).dump"
@@ -139,7 +149,7 @@ else
   fi
 fi
 
-if [ "$MULTI" = 1 ] && [ -n "$BACKUP_FILE" ]; then
+if [ "$MULTI" = 1 ] && [ "$DB_CHAY" = 1 ]; then
   echo "   Site sẽ nâng lược đồ: $(ctl_sql "SELECT count(*) FROM sites WHERE status NOT IN ('deleted', 'provisioning')" | tr -d '[:space:]') — mỗi site sao lưu pg_dump trước khi nâng; từ lúc nâng tới lúc chuyển ảnh, site đó báo \"đang nâng cấp\" (503)"
 fi
 
@@ -154,24 +164,31 @@ if [ "$YES" != 1 ]; then
 fi
 
 OLD_COMMIT="$(git rev-parse HEAD)"
+# Lệnh lùi một site sau khi đã nâng lược đồ. "site.js restore" từ chối vì database đang chạy khác bản sao lưu và dòng lệnh không có cờ xác nhận
+# bỏ phần mới, nên gọi thẳng restoreSite({ discardNewer: true }) trong ảnh đang chạy (diễn tập 0.6.0 → 0.5.0, 2026-12-13).
+lenh_lui_site() {
+  echo "   ${DC[*]} run --rm --no-deps -T --entrypoint node db-migrate --input-type=module -e \"const m = await import('@bizcity/platform/db/site-backup'); const r = await m.restoreSite('$1', '$2', { discardNewer: true, log: console.log }); console.log('Đã khôi phục ' + r.slug + ' - database trước khi lùi: ' + r.previousDb); process.exit(0)\""
+}
+# [2026-12-13 08:34 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — lùi bằng sao-luu.sh --khoi-phuc (nạp đè làm nhân đôi dòng)
 # In đúng lệnh lùi về bản trước khi nâng cấp (commit cũ + bản sao lưu vừa tạo).
 in_lenh_lui() {
   echo "" >&2
   echo "== LỆNH LÙI về bản trước khi nâng cấp (chạy lần lượt từ $(pwd)):" >&2
   echo "   Gom log gửi người sửa (trước khi lùi): ./scripts/lay-log.sh  → logs/goi-bao-loi-<giờ>.tar.gz" >&2
-  echo "   git checkout $OLD_COMMIT" >&2
   if [ -n "$BACKUP_FILE" ]; then
     echo "   ${DC[*]} stop api" >&2
-    echo "   gunzip -c $BACKUP_FILE | ${DC[*]} exec -T db psql -U ketoan -d ketoan    # GHI ĐÈ CSDL bằng bản vừa sao lưu" >&2
+    echo "   ./scripts/sao-luu.sh --khoi-phuc $BACKUP_FILE    # thay CSDL bằng bản vừa sao lưu (CSDL hiện tại được giữ, đổi tên) — chạy TRƯỚC git checkout" >&2
   else
     echo "   (không có bản sao lưu: lần cài đầu)" >&2
   fi
+  echo "   git checkout $OLD_COMMIT" >&2
   echo "   ${DC[*]} up -d --build" >&2
   if [ "$MULTI" = 1 ]; then
     # Site đã nâng bằng lần này: khôi phục từ bản sao lưu site migrate vừa tạo (lý do migrate, sau lúc bắt đầu nâng cấp)
     echo "   Khôi phục từng site đã nâng (ảnh cũ, sau khi compose up ở trên):" >&2
+    echo "   Lệnh lùi site BỎ mọi dữ liệu ghi sau bản sao lưu; database trước khi lùi được giữ lại (kt_<site>_cu_<giờ>, dọn sau 7 ngày)." >&2
     ctl_sql "SELECT s.slug || ' ' || b.id FROM sites s JOIN LATERAL (SELECT id FROM site_backups WHERE site_id = s.id AND reason = 'migrate' AND created_at >= to_timestamp($STARTED_AT) ORDER BY created_at DESC LIMIT 1) b ON true ORDER BY s.slug" 2>/dev/null \
-      | while read -r slug bid; do [ -n "$slug" ] && echo "   ${DC[*]} run --rm --no-deps --entrypoint node db-migrate dist/cli/site.js restore --slug $slug --backup $bid --yes" >&2; done || true
+      | while read -r slug bid; do [ -n "$slug" ] && lenh_lui_site "$slug" "$bid" >&2; done || true
     [ -n "$CTL_BACKUP" ] && echo "   (database điều khiển trước nâng cấp: $CTL_BACKUP — chỉ khôi phục khi registry hỏng)" >&2
   fi
   echo "   Sau khi sửa xong: git checkout <nhánh> && ./scripts/cap-nhat.sh. Sổ tay: docs/ops/SAO-LUU-KHOI-PHUC.md" >&2
@@ -199,7 +216,7 @@ echo "== 4. Dựng lại, nâng cấp cơ sở dữ liệu (db-migrate), khởi 
 export BIZCITY_GIT_SHA="$(git rev-parse HEAD)"
 echo "   Commit: ${BIZCITY_GIT_SHA:0:12}"
 SITE_FAILED=""
-if [ "$MULTI" = 1 ] && [ -n "$BACKUP_FILE" ]; then
+if [ "$MULTI" = 1 ] && [ "$DB_CHAY" = 1 ]; then
   # R-SITE-8: dựng ảnh mới trong khi ảnh cũ vẫn phục vụ; nâng mẫu rồi từng site BẰNG ẢNH MỚI; xong mới chuyển ứng dụng.
   echo "   4a. Dựng ảnh mới (ứng dụng cũ vẫn chạy)"
   if ! "${DC[@]}" build api db-migrate; then
@@ -208,7 +225,8 @@ if [ "$MULTI" = 1 ] && [ -n "$BACKUP_FILE" ]; then
   echo "   4b. Nâng lược đồ: database mẫu, rồi từng site (sao lưu trước mỗi site)"
   MIG_LOG="$(mktemp)"
   set +e
-  "${DC[@]}" run --rm --no-deps --entrypoint node db-migrate dist/cli/site.js migrate --all --backup-dir /app/backups/sites 2>&1 | tee "$MIG_LOG"
+  # [2026-12-13 08:51 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-CN — Git Bash trên Windows đổi /app/... thành đường dẫn Windows: bản sao lưu site nằm trong container tạm rồi mất
+  MSYS_NO_PATHCONV=1 "${DC[@]}" run --rm --no-deps --entrypoint node db-migrate dist/cli/site.js migrate --all --backup-dir /app/backups/sites 2>&1 | tee "$MIG_LOG"
   MIG_RC=${PIPESTATUS[0]}
   set -e
   if [ "$MIG_RC" != 0 ] && grep -qE 'SITE_TEMPLATE_MIGRATION_FAILED|SITE_BACKUP_UNAVAILABLE|SITE_UNKNOWN' "$MIG_LOG"; then
@@ -246,10 +264,11 @@ for i in $(seq 1 40); do
       echo "== CÒN SITE NÂNG LỖI: $SITE_FAILED" >&2
       echo "   Lỗi từng site: ${DC[*]} run --rm --no-deps --entrypoint node db-migrate dist/cli/site.js list   (cột trạng thái) · sites.migration_error trong database điều khiển" >&2
       echo "   Sửa nguyên nhân rồi chạy lại: ./scripts/cap-nhat.sh  (site đã xong được bỏ qua, site lỗi chạy lại)" >&2
-      echo "   Hoặc lùi riêng site đó về bản sao lưu vừa tạo:" >&2
+      echo "   Hoặc lùi riêng site đó về bản sao lưu vừa tạo (lược đồ cũ: site còn bị chặn tới khi nâng được):" >&2
+      echo "   Lệnh lùi site BỎ mọi dữ liệu ghi sau bản sao lưu; database trước khi lùi được giữ lại (kt_<site>_cu_<giờ>, dọn sau 7 ngày)." >&2
       for slug in $SITE_FAILED; do
         bid="$(ctl_sql "SELECT b.id FROM site_backups b JOIN sites s ON s.id = b.site_id WHERE s.slug = '$slug' AND b.reason = 'migrate' ORDER BY b.created_at DESC LIMIT 1" | tr -d '[:space:]')"
-        echo "   ${DC[*]} run --rm --no-deps --entrypoint node db-migrate dist/cli/site.js restore --slug $slug --backup ${bid:-<mã>} --yes   (lược đồ cũ: còn bị chặn tới khi nâng được)" >&2
+        lenh_lui_site "$slug" "${bid:-<mã>}" >&2
       done
       exit 1
     fi

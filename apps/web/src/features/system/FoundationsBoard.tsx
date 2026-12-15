@@ -3,13 +3,14 @@
  * NỀN MÓNG (thẻ trong HT10). Nguồn: docs/standard/nen-mong.json (bizcity_foundations@1) qua GET /api/v1/system/foundations.
  * Chỉ đọc: mức đạt đi theo tín hiệu chạy được (check / chẩn đoán / test) — SC-CORE-1 chặn ghi "đạt" khi còn tín hiệu "chưa có".
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Loading } from '@/components/ui';
 import { api } from '@/lib/api';
 import { STATUS_UI, type PillarStatus } from './PillarsPage';
 // [2026-11-10 10:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-034 — B2 (S034-4): bản cài thiếu nen-mong.json thì nói cách sửa (R-REL-11), không đổ câu NOT_FOUND
 import { SourceError } from './readiness';
+import { BangNho } from '@/components/khung';
 
 type SignalState = 'co' | 'nhanh' | 'chua';
 interface Signal { kind: 'check' | 'diag' | 'test'; ref: string; state: SignalState }
@@ -36,6 +37,8 @@ function SignalBar({ sigs }: { sigs: Signal[] }) {
     </div>
   );
 }
+const giua = (v: ReactNode) => <div style={{ textAlign: 'center' }}>{v}</div>;
+type MatrixRow = { kind: 'g'; g: { id: string; title: string } } | { kind: 'p'; p: FPillar };
 const Status = ({ s }: { s: PillarStatus }) => <span className={`badge ${STATUS_UI[s].cls}`}>{STATUS_UI[s].text}</span>;
 
 export function FoundationsBoard() {
@@ -101,22 +104,23 @@ export function FoundationsBoard() {
               {b.groups.map((g) => <button key={g.id} type="button" className={`btn btn-sm ${group === g.id ? 'btn-primary' : ''}`} onClick={() => setGroup(g.id)} title={g.title}>{g.id}</button>)}
             </div>
             <div className="table-wrap">
-              <table className="grid">
-                <thead><tr><th>#</th><th>Trụ cột</th>{cols.map((c) => <th key={c} title={coreName(c)} style={{ textAlign: 'center' }}>{c}</th>)}<th>Mức</th><th>Tín hiệu</th><th>ECP</th></tr></thead>
-                <tbody>
-                  {b.groups.filter((g) => !group || g.id === group).flatMap((g) => [
-                    <tr key={`g-${g.id}`}><td colSpan={cols.length + 5} style={{ background: 'var(--surface-2, #f2f6fb)', fontWeight: 700 }}>{g.id} · {g.title}</td></tr>,
-                    ...b.pillars.filter((p) => p.group === g.id).map((p) => (
-                      <tr key={p.id} onClick={() => setSel(p.id)} style={{ cursor: 'pointer', background: sel === p.id ? 'var(--brand-50, #e3edfb)' : undefined }}>
-                        <td>{p.id}</td><td>{p.title}</td>
-                        {cols.map((c) => <td key={c} style={{ textAlign: 'center' }}>{p.core === c ? '●' : ''}</td>)}
-                        <td><Status s={p.status} /></td><td><SignalBar sigs={p.signals} /></td>
-                        <td className="mono" style={{ fontSize: 11 }}>{p.ecp.map((e) => e.slice(4)).join(' ')}</td>
-                      </tr>
-                    )),
-                  ])}
-                </tbody>
-              </table>
+              {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+              <BangNho<MatrixRow>
+                rows={b.groups.filter((g) => !group || g.id === group).flatMap((g): MatrixRow[] => [{ kind: 'g', g }, ...b.pillars.filter((p) => p.group === g.id).map((p): MatrixRow => ({ kind: 'p', p }))])}
+                rowKey={(r) => (r.kind === 'g' ? `g-${r.g.id}` : r.p.id)}
+                rowKind={(r) => (r.kind === 'g' ? 'group' : 'data')}
+                groupLabel={(r) => (r.kind === 'g' ? <b>{r.g.id} · {r.g.title}</b> : null)}
+                rowClassName={(r) => (r.kind === 'p' && sel === r.p.id ? 'selected' : '')}
+                onRowClick={(r) => { if (r.kind === 'p') setSel(r.p.id); }}
+                columns={[
+                  { key: 'id', header: '#', value: (r) => (r.kind === 'p' ? r.p.id : '') },
+                  { key: 'title', header: 'Trụ cột', value: (r) => (r.kind === 'p' ? r.p.title : '') },
+                  ...cols.map((c) => ({ key: `core-${c}`, header: <span title={coreName(c)}>{c}</span>, title: c, noSort: true, noFilter: true, render: (r: MatrixRow) => giua(r.kind === 'p' && r.p.core === c ? '●' : '') })),
+                  { key: 'status', header: 'Mức', render: (r) => (r.kind === 'p' ? <Status s={r.p.status} /> : null) },
+                  { key: 'signals', header: 'Tín hiệu', noSort: true, noFilter: true, render: (r) => (r.kind === 'p' ? <SignalBar sigs={r.p.signals} /> : null) },
+                  { key: 'ecp', header: 'ECP', className: 'mono', render: (r) => (r.kind === 'p' ? <span style={{ fontSize: 11 }}>{r.p.ecp.map((e) => e.slice(4)).join(' ')}</span> : null) },
+                ]}
+              />
             </div>
           </div>
           <div className="card" style={{ padding: '10px 12px' }}>
@@ -124,9 +128,14 @@ export function FoundationsBoard() {
               <>
                 <div className="row" style={{ gap: 6, alignItems: 'center', flexWrap: 'wrap' }}><b>{picked.id} · {picked.title}</b><Status s={picked.status} /></div>
                 <div className="muted" style={{ fontSize: 12, margin: '4px 0' }}>Năng lực lõi: {coreName(picked.core)} · việc kế tiếp <span className="mono">{picked.next}</span></div>
-                <table className="grid" style={{ fontSize: 12 }}><tbody>
-                  {picked.signals.map((s) => <tr key={s.kind + s.ref}><td><span className={`badge ${SIGNAL_UI[s.state].cls}`}>{SIGNAL_UI[s.state].text}</span></td><td className="muted">{s.kind}</td><td className="mono" style={{ overflowWrap: 'anywhere' }}>{s.ref}</td></tr>)}
-                </tbody></table>
+                {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+                <div style={{ fontSize: 12 }}>
+                  <BangNho rows={picked.signals} rowKey={(s) => s.kind + s.ref} columns={[
+                    { key: 'state', header: 'Trạng thái', render: (s) => <span className={`badge ${SIGNAL_UI[s.state].cls}`}>{SIGNAL_UI[s.state].text}</span> },
+                    { key: 'kind', header: 'Loại', className: 'muted' },
+                    { key: 'ref', header: 'Tham chiếu', className: 'mono', render: (s) => <span style={{ overflowWrap: 'anywhere' }}>{s.ref}</span> },
+                  ]} />
+                </div>
                 <div style={{ marginTop: 6, fontSize: 12.5 }}>{picked.ecp.map((e) => <div key={e}><b>{e}</b> {b.ecp.find((x) => x.id === e)?.text}</div>)}</div>
                 <div className="muted" style={{ fontSize: 11.5, marginTop: 6 }}>Mức chỉ lên "đạt" khi không còn tín hiệu "chưa có" (R-ECP-SCORE, SC-CORE-1).</div>
               </>
@@ -137,14 +146,12 @@ export function FoundationsBoard() {
 
       {view === 'ecp' && (
         <div className="table-wrap">
-          <table className="grid">
-            <thead><tr><th>ECP</th><th>Nguyên tắc</th>{b.pillars.map((p) => <th key={p.id} title={p.title} style={{ textAlign: 'center' }}>{p.id}</th>)}</tr></thead>
-            <tbody>
-              {b.ecp.map((e) => (
-                <tr key={e.id}><td><b>{e.id}</b></td><td>{e.text}</td>{b.pillars.map((p) => <td key={p.id} style={{ textAlign: 'center' }}>{p.ecp.includes(e.id) ? '●' : ''}</td>)}</tr>
-              ))}
-            </tbody>
-          </table>
+          {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={b.ecp} rowKey={(e) => e.id} columns={[
+            { key: 'id', header: 'ECP', render: (e) => <b>{e.id}</b> },
+            { key: 'text', header: 'Nguyên tắc' },
+            ...b.pillars.map((p) => ({ key: `p-${p.id}`, header: <span title={p.title}>{p.id}</span>, title: p.id, noSort: true, noFilter: true, render: (e: { id: string; text: string }) => giua(p.ecp.includes(e.id) ? '●' : '') })),
+          ]} />
         </div>
       )}
 
@@ -154,14 +161,16 @@ export function FoundationsBoard() {
             {([['', 'Tất cả'], ['co', 'Chạy được'], ['nhanh', 'Ở nhánh'], ['chua', 'Chưa có']] as const).map(([k, t]) => <button key={t} type="button" className={`btn btn-sm ${sigFilter === k ? 'btn-primary' : ''}`} onClick={() => setSigFilter(k)}>{t}</button>)}
           </div>
           <div className="table-wrap">
-            <table className="grid">
-              <thead><tr><th>Trạng thái</th><th>Loại</th><th>Tín hiệu</th><th>Trụ cột</th><th>Năng lực lõi</th></tr></thead>
-              <tbody>
-                {allSig.filter((s) => !sigFilter || s.state === sigFilter).map((s) => (
-                  <tr key={s.pillar.id + s.kind + s.ref}><td><span className={`badge ${SIGNAL_UI[s.state].cls}`}>{SIGNAL_UI[s.state].text}</span></td><td>{s.kind}</td><td className="mono" style={{ overflowWrap: 'anywhere' }}>{s.ref}</td><td>{s.pillar.id} · {s.pillar.title}</td><td>{coreName(s.pillar.core)}</td></tr>
-                ))}
-              </tbody>
-            </table>
+            <>
+            {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={allSig.filter((s) => !sigFilter || s.state === sigFilter)} rowKey={(s) => String(s.pillar.id + s.kind + s.ref)} columns={[
+              { key: 'state', header: 'Trạng thái', render: (s) => <><span className={`badge ${SIGNAL_UI[s.state].cls}`}>{SIGNAL_UI[s.state].text}</span></> },
+              { key: 'kind', header: 'Loại' },
+              { key: 'ref', header: 'Tín hiệu', className: 'mono', render: (s) => <span style={{ overflowWrap: 'anywhere' }}>{s.ref}</span> },
+              { key: 'pillar', header: 'Trụ cột', render: (s) => <>{s.pillar.id} · {s.pillar.title}</> },
+              { key: 'pillar2', header: 'Năng lực lõi', render: (s) => coreName(s.pillar.core) },
+            ]} />
+            </>
           </div>
         </>
       )}
@@ -169,16 +178,26 @@ export function FoundationsBoard() {
       {view === 'lean' && (
         <>
           <div className="table-wrap" style={{ marginBottom: 10 }}>
-            <table className="grid">
-              <thead><tr><th>Mã</th><th>Small Core, Strong Contracts</th><th>Nghĩa</th><th>Thi hành bằng</th></tr></thead>
-              <tbody>{b.lean.map((l) => <tr key={l.id}><td><b>{l.id}</b></td><td>{l.title}</td><td>{l.rule}</td><td className="muted" style={{ fontSize: 12 }}>{l.enforcedBy}</td></tr>)}</tbody>
-            </table>
+            <>
+            {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={b.lean} rowKey={(l) => String(l.id)} columns={[
+              { key: 'id', header: 'Mã', render: (l) => <><b>{l.id}</b></> },
+              { key: 'title', header: 'Small Core, Strong Contracts' },
+              { key: 'rule', header: 'Nghĩa' },
+              { key: 'enforcedBy', header: 'Thi hành bằng', className: 'muted', render: (l) => <span style={{ fontSize: 12 }}>{l.enforcedBy}</span> },
+            ]} />
+            </>
           </div>
           <div className="table-wrap">
-            <table className="grid">
-              <thead><tr><th>Năng lực lõi</th><th>Dev nhận sẵn, không tự xây lại</th><th>Gọi bằng</th><th>Mức</th></tr></thead>
-              <tbody>{b.cores.map((c) => <tr key={c.id}><td><b>{c.id}</b> {c.title}</td><td>{c.devGets}</td><td className="mono" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>{c.sdk}</td><td><Status s={c.status} /></td></tr>)}</tbody>
-            </table>
+            <>
+            {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={b.cores} rowKey={(c) => String(c.id)} columns={[
+              { key: 'id', header: 'Năng lực lõi', render: (c) => <><b>{c.id}</b> {c.title}</> },
+              { key: 'devGets', header: 'Dev nhận sẵn, không tự xây lại' },
+              { key: 'sdk', header: 'Gọi bằng', className: 'mono', render: (c) => <span style={{ fontSize: 12, overflowWrap: 'anywhere' }}>{c.sdk}</span> },
+              { key: 'status', header: 'Mức', render: (c) => <><Status s={c.status} /></> },
+            ]} />
+            </>
           </div>
           <p className="muted" style={{ fontSize: 12.5 }}>Continuity không phải một engine lưu trùng dữ liệu: là quy tắc và kiểm chứng chạy trên bảng sẵn có, chỉ lưu kết quả kiểm. Sáu năng lực lõi là thư viện, hợp đồng, capability trong Platform / Kernel — không phải sáu dịch vụ.</p>
         </>

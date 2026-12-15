@@ -1,16 +1,19 @@
 /**
- * Nghiệp vụ phiếu xuất điều chỉnh BH06 (NT-BH-044): lưu nháp / lưu = ghi sổ (nộp ctx.ledger.submit, trừ kho ngay), huỷ (ctx.ledger.cancel =
+ * Nghiệp vụ phiếu xuất điều chỉnh BH06 (NT-BH-044): lưu nháp / lưu = ghi sổ (nộp ctx.port(LEDGER).submit, trừ kho ngay), huỷ (ctx.port(LEDGER).cancel =
  * bút toán đảo), xoá nháp. Mọi action ghi chạy trong một giao dịch của runtime: lỗi ở bất kỳ bước nào → phiếu module và sổ cùng huỷ.
  * Lỗi nhập trả HẾT một lần qua details.findings (→ error.fields: Core tô đúng ô).
  */
 // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: lưu nháp / ghi sổ / huỷ / xoá nháp phiếu xuất điều chỉnh (đóng góp)
 import { randomUUID } from 'node:crypto';
 import { AppError, Errors, roundMoney, type ActionContext } from '@bizcity/module-sdk';
-import { computeLines, docKeyOf, excludedReason, overStock, purposeOf, toLedgerDoc, totalsOf, type Finding, type LineInput } from './domain/phieu.js';
+import {
+  computeLines, docKeyOf, excludedReason, includesUnassigned, overStock, purposeOf, saleWarehouse, toLedgerDoc, totalsOf, type Finding, type LineInput,
+} from './domain/phieu.js';
 import {
   branchActive, catalogFor, getPhieu, insertPhieu, markCancelled, markDeleted, markPosted, noTaken, partnerByCode, stockOf, takeNo, taxRates, toPhieu, unitCosts,
   updateDraft, warehousesOf, type SaveRow,
 } from './store.js';
+import { LEDGER } from '@ketoan/ledger-port';
 
 /** Hôm nay theo giờ Việt Nam (YYYY-MM-DD). */
 export const todayVN = (): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -82,7 +85,11 @@ export async function save(ctx: ActionContext, i: SaveInput) {
     findings.push(...lf);
     const partner = i.priced && i.partnerCode?.trim() ? await partnerByCode(tx, i.partnerCode.trim()) : null;
     if (i.priced && i.partnerCode?.trim() && !partner) findings.push({ field: 'partnerCode', title: `Người nhận ${i.partnerCode} không có trong danh mục khách hàng`, code: 'XDC_PARTNER' });
-    if (i.mode === 'post' && !findings.length) findings.push(...overStock(lines, await stockOf(tx, branch, i.warehouseCode, lines.map((l) => l.sku), true), i.warehouseCode));
+    // [2026-12-04 05:17 PM Võ Hoàng] NGHIEM-THU — NT-BH-093 T1/T2: kiểm vượt tồn như màn bán — kho bán (quy tắc pos) cộng dòng sổ không mã kho (đóng góp)
+    if (i.mode === 'post' && !findings.length) {
+      const withUnassigned = includesUnassigned(i.warehouseCode, saleWarehouse(whs));
+      findings.push(...overStock(lines, await stockOf(tx, branch, i.warehouseCode, withUnassigned, lines.map((l) => l.sku), true), i.warehouseCode));
+    }
     if (findings.length) invalid(findings);
     // C8: đơn giá dưới giá vốn bình quân → cảnh báo, vẫn lưu; ghi vào phiếu + bằng chứng của lần lưu.
     const costs = i.priced ? await unitCosts(tx, branch, i.docDate, lines.map((l) => l.sku)) : new Map<string, number>();
@@ -111,7 +118,7 @@ export async function save(ctx: ActionContext, i: SaveInput) {
   }
   const r = prepared.row;
   if (i.mode === 'post') {
-    const submitted = await ctx.ledger.submit(toLedgerDoc({
+    const submitted = await ctx.port(LEDGER).submit(toLedgerDoc({
       docId: r.docId, docNo: r.docNo, docDate: r.docDate, branchCode: r.branchCode, warehouseCode: r.warehouseCode, reasonCode: r.reasonCode, purposeCode: r.purposeCode,
       priced: r.priced, partner: r.partnerCode ? { code: r.partnerCode, name: r.partnerName ?? '' } : null, receiverName: r.receiverName, employeeName: r.employeeName,
       description: r.description, lines: r.lines,
@@ -121,7 +128,7 @@ export async function save(ctx: ActionContext, i: SaveInput) {
   return ctx.data.module(async (tx) => toPhieu(await getPhieu(tx, r.docId)));
 }
 
-/** Huỷ phiếu đã ghi sổ: bút toán đảo (ctx.ledger.cancel), lý do bắt buộc; kỳ khoá → PERIOD_LOCKED, phiếu giữ nguyên. */
+/** Huỷ phiếu đã ghi sổ: bút toán đảo (ctx.port(LEDGER).cancel), lý do bắt buộc; kỳ khoá → PERIOD_LOCKED, phiếu giữ nguyên. */
 export async function cancel(ctx: ActionContext, id: string, reason: string) {
   const why = (reason ?? '').trim();
   if (!why) invalid([{ field: 'cancelReason', title: 'Nhập lý do huỷ', code: 'XDC_CANCEL_REASON' }]);
@@ -130,7 +137,7 @@ export async function cancel(ctx: ActionContext, id: string, reason: string) {
     if (r.status !== 'posted') throw Errors.conflict(r.status === 'cancelled' ? `Phiếu ${r.doc_no} đã huỷ` : `Phiếu ${r.doc_no} chưa ghi sổ — nháp thì xoá, không huỷ`, { cause: 'not_posted' });
     return r;
   });
-  const res = await ctx.ledger.cancel(docKeyOf(id), why).catch((e: unknown) => periodLockedAt(e, 'docDate'));
+  const res = await ctx.port(LEDGER).cancel(docKeyOf(id), why).catch((e: unknown) => periodLockedAt(e, 'docDate'));
   await ctx.data.module((tx) => markCancelled(tx, id, res.cancelled ? 'cancelled' : res.requested ? 'cancel_requested' : (row.ledger_status ?? 'cancelled'), why, ctx.actor.id));
   return { ...(await ctx.data.module(async (tx) => toPhieu(await getPhieu(tx, id)))), reversed: res.reversed };
 }

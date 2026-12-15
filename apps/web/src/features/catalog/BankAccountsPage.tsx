@@ -6,17 +6,18 @@
  */
 import { useMaTrung } from '@/lib/maTrung';
 import { useNavigate } from 'react-router-dom';
-import { BookOpen } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { NutQuyTac } from '@/components/QuyTacDanhMuc';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
-import { CatalogToolbar } from '@/components/CatalogToolbar';
+// [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — ThanhDanhSach + cột tích chọn thay CatalogToolbar; Thùng rác vào Bộ lọc (đóng góp)
+import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 import { nhapLoai } from '@/lib/nhapExcel';
-import { NutNhapExcel } from '@/components/NhapExcelWizard';
+import { NhapExcelWizard } from '@/components/NhapExcelWizard';
+import { OXemThungRac, useThungRacDanhSach } from './thungRacDanhSach';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { AccountPicker } from '@/components/pickers';
 import { useBranches, BranchPicker } from '@/components/filters';
@@ -31,41 +32,46 @@ export const useBankAccounts = (enabled = true) =>
 
 export function BankAccountsPage() {
   const { can } = useAuth();
-  const qc = useQueryClient();
   const canWrite = can('catalog:write');
   const q = useBankAccounts();
   const [editing, setEditing] = useState<(Partial<BankAccount> & { isNew?: boolean }) | null>(null);
-  const [sel, setSel] = useState<BankAccount | null>(null);
-  const exportRef = useRef<(() => void) | null>(null);
+  const [nhapExcel, setNhapExcel] = useState(false);
+  const nb = useNutBang();
+  const rows = q.data ?? [];
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Sửa / Nhân bản / Sổ tiền gửi / Xoá thành việc trên dòng đã tích; Thùng rác = Bộ lọc "Đã xoá" (đóng góp)
+  const ch = useChonDong(rows, (b) => b.code);
+  const tr = useThungRacDanhSach('bank-accounts', 'Tài khoản ngân hàng');
+  const bl = useBoLoc({ xem: tr.xem }, (v) => { tr.setXem(v.xem); ch.boChon(); }, { xem: 'dung' as const });
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
   // [2026-11-26 11:20 AM Nguyễn Văn Thủy] DM — DM-007 danh mục ngân hàng liên kết tới báo cáo: chọn tài khoản → mở Sổ tiền gửi (ACC56) đúng TK hạch toán của nó (đóng góp)
   const nav = useNavigate();
   const moSo = (b: BankAccount | null) => b?.accountCode && nav(`/quy/so-tien-gui?account=${encodeURIComponent(b.accountCode)}`);
-  const del = useMutation({ mutationFn: (code: string) => api.delete(`/api/v1/bank-accounts/${encodeURIComponent(code)}`), onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['bank-accounts'] }); } });
   return (
     <>
       <PageHeader actions={<NutQuyTac entity="bank" logEntity="bank-accounts" ten="tài khoản ngân hàng" />} title="Ngân hàng" code="DM09" subtitle="Tài khoản ngân hàng; mỗi tài khoản gắn một tài khoản hạch toán 112 chi tiết" helpKey="hinh-thuc-thanh-toan" />
       <div className="card">
-        <CatalogToolbar
-          trash={{ catalog: 'bank-accounts', title: 'Tài khoản ngân hàng', sel: sel ? { key: sel.code } : null }}
-          phai
-          canWrite={canWrite}
-          hasSelection={Boolean(sel)}
-          busy={del.isPending}
-          onAdd={() => setEditing({ isNew: true, isActive: true, currency: 'VND' })}
-          // [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp)
-          onCopy={() => sel && setEditing({ ...sel, code: '', accountNo: '', accountCode: '', isNew: true, isActive: true })}
-          onEdit={() => sel && setEditing(sel)}
-          onDelete={() => { if (sel && window.confirm(`Bạn có chắc chắn muốn xoá ${sel.code} - ${sel.bankName}?`)) del.mutate(sel.code); }}
-          onRefresh={() => q.refetch()}
-          onExport={() => exportRef.current?.()}
+        {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
+        <ThanhDanhSach huongDan="hinh-thuc-thanh-toan"
+          them={canWrite ? { chinh: { key: 'them', label: 'Thêm tài khoản ngân hàng', onClick: () => setEditing({ isNew: true, isActive: true, currency: 'VND' }) }, luaChon: [] } : undefined}
+          lamMoi={() => { void q.refetch(); void tr.refetch(); }}
           // [2026-11-18 10:40 AM kiennt] NT-DM-005 — nút Nhập Excel (khứ hồi với tệp Xuất) (đóng góp)
-          extra={<>{canWrite && <NutNhapExcel loai={nhapLoai('tk-ngan-hang')!} />}<button className="btn btn-sm" disabled={!sel?.accountCode} onClick={() => moSo(sel)} title={sel ? `Mở Sổ tiền gửi ngân hàng (ACC56) của TK ${sel.accountCode} — ${sel.bankName}` : 'Chọn một tài khoản ngân hàng để xem sổ tiền gửi'}><BookOpen size={14} /> Sổ tiền gửi</button></>}
-        />
-        <ErrorBox error={q.error ? errorText(q.error) : del.error ? errorText(del.error) : null} />
-        {q.isLoading ? <Loading /> : (
-          <DataGrid storageKey="dm09-v2" exportName="ngan-hang" groupable exportRef={exportRef} rows={q.data ?? []} rowKey={(b) => b.code}
-            onSelect={setSel} onRowDoubleClick={(b) => canWrite && setEditing(b)} rowClassName={(b) => (b.isActive ? '' : 'muted')} footerLabel={false}
+          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          bang={nb}
+          boLoc={bl.boLoc(<OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />)}
+          chon={tr.dangXoa ? tr.chon : { so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn đúng một dòng để nhân bản'}
+              onClick={() => mot && setEditing({ ...mot, code: '', accountNo: '', accountCode: '', isNew: true, isActive: true })}>Nhân bản</button>}
+            <button type="button" className="btn btn-sm" disabled={!mot?.accountCode} onClick={() => moSo(mot)} title={mot ? `Mở Sổ tiền gửi ngân hàng (ACC56) của TK ${mot.accountCode} — ${mot.bankName}` : 'Chọn đúng một tài khoản ngân hàng để xem sổ tiền gửi'}>Sổ tiền gửi</button>
+            {tr.nutXoa(ch.daChon.map((b) => ({ key: b.code, label: b.bankName })), ch.so === rows.length, ch.boChon)}
+          </> }} />
+        <ErrorBox error={q.error ? errorText(q.error) : null} />
+        {tr.dangXoa ? tr.luoi(nb) : q.isLoading ? <Loading /> : (
+          <DataGrid gon columnsRef={nb.cot} storageKey="dm09-v2" exportName="ngan-hang" groupable exportRef={nb.xuat} rows={rows} rowKey={(b) => b.code}
+            onRowDoubleClick={(b) => canWrite && setEditing(b)} rowClassName={(b) => (b.isActive ? '' : 'muted')} footerLabel={false}
             columns={[
+              ch.cot,
               { key: 'code', header: 'Mã ngân hàng', type: 'code', width: 120 },
               { key: 'bankName', header: 'Tên ngân hàng', width: 260 },
               { key: 'bankAddress', header: 'Địa chỉ', width: 200, hidden: true },
@@ -84,12 +90,14 @@ export function BankAccountsPage() {
             ] satisfies Column<BankAccount>[]} />
         )}
       </div>
+      {nhapExcel && <NhapExcelWizard loai={nhapLoai('tk-ngan-hang')!} onClose={() => setNhapExcel(false)} />}
       {editing && <BankForm value={editing} onClose={() => setEditing(null)} />}
     </>
   );
 }
 
-function BankForm({ value, onClose }: { value: Partial<BankAccount> & { isNew?: boolean }; onClose: () => void }) {
+// [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — dùng để thêm nhanh tài khoản ngân hàng ngay ở ô Tài khoản chi / Nộp vào tài khoản của phiếu tiền gửi (đóng góp)
+export function BankForm({ value, onClose, onSaved }: { value: Partial<BankAccount> & { isNew?: boolean }; onClose: () => void; onSaved?: (code: string) => void }) {
   const qc = useQueryClient();
   const branches = useBranches().data ?? [];
   const [v, setV] = useState(value);
@@ -101,7 +109,7 @@ function BankForm({ value, onClose }: { value: Partial<BankAccount> & { isNew?: 
       branchCode: v.branchCode || undefined, currency: v.currency ?? 'VND', note: v.note ?? '', isActive: v.isActive ?? true,
       bankAddress: v.bankAddress ?? '', bankPhone: v.bankPhone ?? '', contact: v.contact ?? '',
     }),
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['bank-accounts'] }); void qc.invalidateQueries({ queryKey: ['payment-methods'] }); if (value.isNew) onClose(); else viewAgain[1](); },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['bank-accounts'] }); void qc.invalidateQueries({ queryKey: ['payment-methods'] }); onSaved?.(v.code ?? ''); if (value.isNew) onClose(); else viewAgain[1](); },
   });
   // [2026-11-17 07:29 PM kiennt] NT-DM-002 L01 — thêm mới trùng mã (cả mã trong thùng rác) thì báo, khoá Ghi; trước đây PUT ghi đè bản ghi cũ (đóng góp)
   const maTrung = useMaTrung({ isNew: value.isNew, code: v.code, list: useBankAccounts(Boolean(value.isNew)).data?.map((b) => ({ code: b.code, name: b.bankName })), catalog: 'bank-accounts' });

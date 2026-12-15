@@ -12,16 +12,16 @@ export interface LoaiPhieu { name: string; no?: string; co?: string; noFilter?: 
 
 export const LOAI_PHIEU: Record<Exclude<VoucherType, 'manual'>, LoaiPhieu[]> = {
   receipt: [
-    { name: 'Thu tiền khách hàng (không theo hóa đơn)', no: '111', co: '131' },
+    { name: 'Thu tiền khách hàng (không theo hoá đơn)', no: '111', co: '131' },
     { name: 'Thu hoàn ứng nhân viên', no: '111', co: '141' },
     { name: 'Rút tiền gửi về nhập quỹ', no: '111', co: '112' },
     { name: 'Thu hồi các khoản cho vay', no: '111', co: '1283' },
     { name: 'Thu khác', no: '111' },
   ],
   payment: [
-    { name: 'Trả tiền nhà cung cấp (không theo hóa đơn)', no: '331', co: '111' },
+    { name: 'Trả tiền nhà cung cấp (không theo hoá đơn)', no: '331', co: '111' },
     { name: 'Tạm ứng cho nhân viên', no: '141', co: '111' },
-    { name: 'Chi mua ngoài có hóa đơn', co: '111' },
+    { name: 'Chi mua ngoài có hoá đơn', co: '111' },
     { name: 'Trả lương nhân viên', no: '334', co: '111' },
     { name: 'Gửi tiền vào ngân hàng', no: '112', co: '111' },
     { name: 'Chuyển tiền cho chi nhánh khác', no: '1368', co: '111' },
@@ -30,7 +30,7 @@ export const LOAI_PHIEU: Record<Exclude<VoucherType, 'manual'>, LoaiPhieu[]> = {
     { name: 'Chi khác', co: '111' },
   ],
   bank_receipt: [
-    { name: 'Thu tiền khách hàng (không theo hóa đơn)', no: '112', co: '131' },
+    { name: 'Thu tiền khách hàng (không theo hoá đơn)', no: '112', co: '131' },
     { name: 'Thu hoàn ứng nhân viên', no: '112', co: '141' },
     { name: 'Thu lãi đầu tư tài chính', no: '112', co: '515' },
     { name: 'Thu tiền vay', no: '112', co: '3411' },
@@ -39,10 +39,10 @@ export const LOAI_PHIEU: Record<Exclude<VoucherType, 'manual'>, LoaiPhieu[]> = {
     { name: 'Thu khác', no: '112' },
   ],
   bank_payment: [
-    { name: 'Trả tiền nhà cung cấp (không theo hóa đơn)', no: '331', co: '112' },
+    { name: 'Trả tiền nhà cung cấp (không theo hoá đơn)', no: '331', co: '112' },
     { name: 'Trả các khoản vay', no: '3411', co: '112' },
     { name: 'Tạm ứng cho nhân viên', no: '141', co: '112' },
-    { name: 'Chi mua ngoài có hóa đơn', co: '112' },
+    { name: 'Chi mua ngoài có hoá đơn', co: '112' },
     { name: 'Trả lương nhân viên', no: '334', co: '112' },
     { name: 'Chuyển tiền cho chi nhánh khác', no: '1368', co: '112' },
     { name: 'Chi cho vay', no: '1283', co: '112' },

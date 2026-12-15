@@ -7,6 +7,9 @@
 //   0.8: open-ketoan mang tệp này về Kernel kế toán; lõi xoá (S004-W2-7).
 import type { ColumnType, Generated, Insertable, Selectable } from 'kysely';
 import type { DateOnly, Json, JsonDefault, JsonNullable, Numeric, Timestamp, TimestampDefault } from '@bizcity/platform/db/types';
+// [2026-12-08 10:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-12 A3 (nâng lõi 0.8.0-beta.12): bốn bảng hướng dẫn / mẫu in (0113, 0103, 0028) thuộc lõi từ lượt C (open-silk #516, migration lõi 0024, Q046-7).
+//   Kiểu ở lõi giống hệt bản ở đây (đối chiếu từng trường); hai nơi cùng `export *` qua apps/api/src/db/types.ts ⇒ TS2308 mơ hồ ⇒ bỏ bản app, dùng bản lõi.
+import type { HelpCardsTable, HelpPlacesTable, PrintProfilesTable, PrintTemplateSettingsTable } from '@bizcity/platform/db/types';
 
 
 /** Bể chờ đầu vào (0054, ADR-0014): chứng từ bị cửa nạp từ chối. */
@@ -442,6 +445,8 @@ export interface ProductsTable {
   weight_kg: string | null;
   origin: Generated<string>;
   is_main: Generated<boolean>;
+  /** [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — tỷ lệ lãi yêu cầu (%) của mặt hàng; NULL = lấy nhóm → nhãn → ngành (0240). */
+  sale_markup_pct: string | null;
   is_under_24m: Generated<boolean>;
   no_sale: Generated<boolean>;
   export_adjust: Generated<boolean>;
@@ -497,28 +502,6 @@ export interface UnitNamesTable {
 }
 
 
-// [2026-11-12 Nguyễn Văn Thủy] thẻ hướng dẫn (0113) (đóng góp)
-export interface HelpCardsTable {
-  id: Generated<string>;
-  tenant_id: string;
-  title: Generated<string>;
-  body: Generated<string>;
-  format: Generated<string>;
-  source_key: Generated<string>;
-  created_by: Generated<string>;
-  updated_by: Generated<string>;
-  created_at: TimestampDefault;
-  updated_at: TimestampDefault;
-}
-
-export interface HelpPlacesTable {
-  tenant_id: string;
-  place_key: string;
-  label: Generated<string>;
-  card_id: string | null;
-  updated_by: Generated<string>;
-  updated_at: TimestampDefault;
-}
 
 
 /** Hoá đơn đầu vào của NCC (0030). */
@@ -592,6 +575,36 @@ export interface SupplierItemAliasesTable {
   updated_at: TimestampDefault;
 }
 
+// [2026-12-04 07:40 PM Nguyễn Văn Thủy] HD — hàng NCC chưa ghép mã: định danh tạm, không có dòng DM10 (0204, docs/nghiep-vu/39) (đóng góp)
+export interface SupplierItemsTable {
+  id: Generated<string>;
+  tenant_id: string;
+  partner_code: string;
+  match_key: string;
+  ncc_sku: Generated<string>;
+  ncc_name: Generated<string>;
+  ncc_unit: Generated<string>;
+  code: string;
+  item_id: string;
+  status: Generated<'cho_ghep' | 'cho_duyet' | 'da_ghep'>;
+  target_sku: string | null;
+  target_unit: string | null;
+  ratio: string | null;
+  mapped_by: string | null;
+  mapped_at: Date | null;
+  // [2026-12-04 10:45 PM Nguyễn Văn Thủy] HD — phiếu ghép mã (0207) (đóng góp)
+  proposed_sku: string | null;
+  proposed_unit: string | null;
+  proposed_ratio: string | null;
+  proposed_by: string | null;
+  proposed_at: Date | null;
+  note: Generated<string>;
+  reclass_docs: Generated<unknown>;
+  created_by: Generated<string>;
+  created_at: TimestampDefault;
+  updated_at: TimestampDefault;
+}
+
 export interface SupplierProductsTable {
   id: Generated<string>;
   tenant_id: string;
@@ -640,29 +653,7 @@ export interface StockLevelsTable {
 }
 
 
-export interface PrintTemplateSettingsTable {
-  id: Generated<string>;
-  tenant_id: string;
-  template_code: string;
-  scope: string;
-  scope_ref: Generated<string>;
-  is_enabled: Generated<boolean>;
-  is_default: Generated<boolean>;
-  overrides: ColumnType<Record<string, unknown>, string | undefined, string>;
-  updated_by: Generated<string>;
-  updated_at: TimestampDefault;
-}
 
-
-// [2026-11-11 Nguyễn Văn Thủy] 0103 hồ sơ in (đóng góp)
-export interface PrintProfilesTable {
-  id: Generated<string>;
-  tenant_id: string;
-  branch_code: Generated<string>;
-  profile: ColumnType<Record<string, unknown>, string | undefined, string>;
-  updated_by: Generated<string>;
-  updated_at: TimestampDefault;
-}
 
 
 export interface StockSkuSettingsTable {
@@ -732,6 +723,8 @@ export interface PriceListsTable {
   name: Generated<string>;
   is_company: Generated<boolean>;
   is_active: Generated<boolean>;
+  /** [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — bảng giá tự động theo tỷ lệ lãi, phần mềm tự ghi (0240). */
+  is_auto: Generated<boolean>;
   note: Generated<string>;
   updated_at: TimestampDefault;
 }
@@ -777,6 +770,21 @@ export interface ItemClassesTable {
   full_name: Generated<string>;
   /** Ghi chú (0119). */
   note: Generated<string>;
+  /** Loại hàng: goods | service (0201). */
+  nature: string | null;
+  /** Loại hàng: mặt hàng mới mặc định theo dõi mã định danh (0201). */
+  track_identifier: Generated<boolean>;
+  /** Loại hàng: mục đích mua vào gợi ý (0201). */
+  purchase_purpose_code: string | null;
+  /** Loại hàng: mục đích xuất gợi ý (0201). */
+  issue_purpose_code: string | null;
+  /** Nhóm hàng MÃ LINH ĐỘNG: sku_code là tiền tố chữ, mã hàng = ghép tiền tố + 6 số (0222). */
+  flexible_code: Generated<boolean>;
+  /** Nhóm hàng CỐ ĐỊNH do hệ thống sinh — không đổi, không xoá (0222). */
+  is_fixed: Generated<boolean>;
+  group_role: string | null;
+  /** [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN — tỷ lệ lãi (%) trên giá vốn để đề xuất giá bán; NULL = chưa khai (0234). */
+  sale_markup_pct: string | null;
 }
 
 /** Lịch sử thêm / sửa nhóm hàng (0116). */
@@ -812,13 +820,24 @@ export interface StockPurposesTable {
   tenant_id: string;
   code: string;
   name: string;
-  /** increase | decrease | both */
+  /** increase | decrease | both | purchase (mua vào, 0201) */
   direction: Generated<string>;
-  account_code: string;
+  /** Trống chỉ khi mua vào có vào kho = tài khoản kho theo loại kho (0201). */
+  account_code: string | null;
   is_active: Generated<boolean>;
   sort_order: Generated<number>;
   updated_by: Generated<string>;
   updated_at: TimestampDefault;
+  /** Mua vào có nhập kho (0201). */
+  to_stock: Generated<boolean>;
+  /** none | tool | fixed_asset | prepaid — bước sau khi ghi sổ mua (0201). */
+  follow_up: Generated<string>;
+  /** Dòng mua phải có mã hàng (0201). */
+  require_item: Generated<boolean>;
+  /** Dòng mua phải chọn khoản mục chi phí (0201). */
+  require_cost: Generated<boolean>;
+  /** Mua vào nhập kho: đầu TK kho hợp lệ 156 / 152 / 153 — phân kho phải thuộc nhóm (0210). */
+  stock_account_group: string | null;
 }
 
 
@@ -987,6 +1006,10 @@ export interface AccountingEventsTable {
   posted_version: ColumnType<number | null, number | null | undefined, number | null>;
   cancel_requested_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
   cancel_reason: string | null;
+  /** Người duyệt (ghi sổ) chứng từ lập trong phần mềm (0211). */
+  approved_by: Generated<string>;
+  /** Phiếu chuyển tiền: kế toán xác nhận đã nhận tiền (0211, thay bảng cash_transfer_confirmations). */
+  receipt_confirmation: ColumnType<unknown, string | null | undefined, string | null>;
 }
 
 
@@ -1138,17 +1161,6 @@ export interface TaxInfoPatchesTable {
 }
 
 
-export interface CashTransferConfirmationsTable {
-  id: Generated<string>;
-  tenant_id: string;
-  event_id: string;
-  amount: Numeric;
-  to_branch_code: string;
-  to_bank_code: Generated<string>;
-  note: Generated<string>;
-  confirmed_by: Generated<string>;
-  confirmed_at: TimestampDefault;
-}
 
 
 export interface TaxInvoiceLinesTable {
@@ -1236,6 +1248,8 @@ export interface AssetCategoriesTable {
   depreciation_account: string;
   expense_account: string;
   useful_life_months: number | null;
+  /** Phương pháp phân bổ mặc định của loại: daily | monthly (0226). */
+  allocation_method: Generated<string | null>;
   parent_code: string | null;
   is_active: Generated<boolean>;
 }
@@ -1264,6 +1278,8 @@ export interface AssetsTable {
   cost_item_code: string | null;
   department_code: string | null;
   contract_code: ColumnType<string | null, string | null | undefined, string | null>;
+  /** [2026-12-14 05:40 PM Nguyễn Văn Thủy] UXMH — 0244 số kỳ thanh toán của hợp đồng mà thẻ chi phí chờ phân bổ lập từ đó (đóng góp) */
+  contract_seq: ColumnType<number | null, number | null | undefined, number | null>;
   specs: ColumnType<unknown, string | undefined, string>;
   photo: ColumnType<string | null, string | null | undefined, string | null>;
   tool_group_code: ColumnType<string | null, string | null | undefined, string | null>;
@@ -1271,6 +1287,21 @@ export interface AssetsTable {
   depreciable_amount: ColumnType<string | null, number | string | null | undefined, number | string | null>;
   tax_monthly_amount: ColumnType<string | null, number | string | null | undefined, number | string | null>;
   opening_remaining_months: ColumnType<number | null, number | null | undefined, number | null>;
+  // [2026-12-04 09:35 PM Nguyễn Văn Thủy] HD — thẻ nối chứng từ mua nguồn + mặt hàng (0205) (đóng góp)
+  source_event_id: string | null;
+  source_line_no: number | null;
+  source_doc_no: string | null;
+  sku: string | null;
+  item_id: string | null;
+  holder_employee_code: string | null;
+  holder_department_code: string | null;
+  holder_location: string | null;
+  /** Định danh đối tượng (ULID, 0223) — không đổi suốt vòng đời; code chỉ là nhãn in tem. */
+  seri_item_id: Generated<string>;
+  /** unit = một cái; quantity = theo số lượng (0223). */
+  track_mode: Generated<string>;
+  /** Phương pháp phân bổ / trích: daily = tháng đầu theo số ngày thực tế, monthly = đều theo tháng (0226). */
+  allocation_method: Generated<string>;
   status: Generated<string>;
   disposed_date: ColumnType<string | null, string | null | undefined, string | null>;
   note: Generated<string>;
@@ -1285,10 +1316,17 @@ export interface AssetDepreciationsTable {
   asset_id: string;
   year: number;
   month: number;
-  amount: Numeric;
+  amount: ColumnType<string | null, number | string | null, number | string | null>;
   covers_from: ColumnType<number | null, number | null | undefined, number | null>;
+  /** Định danh đối tượng của thẻ cha (0223, trigger tự điền). */
+  seri_item_id: Generated<string | null>;
   event_id: string | null;
   computed_at: TimestampDefault;
+  /** Số sửa tay của tháng (0212, thay bảng asset_depreciation_overrides); amount NULL = tháng chưa tính. */
+  override_amount: ColumnType<string | null, number | string | null | undefined, number | string | null>;
+  override_reason: Generated<string>;
+  override_by: Generated<string>;
+  override_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
 }
 
 
@@ -1302,6 +1340,8 @@ export interface AssetAllocationsTable {
   cost_item_code: string | null;
   department_code: string | null;
   contract_code: string | null;
+  /** Định danh đối tượng của thẻ cha (0223, trigger tự điền). */
+  seri_item_id: Generated<string | null>;
 }
 
 
@@ -1312,23 +1352,17 @@ export interface AssetEventsTable {
   kind: string;
   event_date: DateOnly;
   doc_no: Generated<string>;
+  /** Phiếu chứa dòng ở sổ chứng từ chung tai-san.<loại>:<số phiếu> — trigger tự điền (0212). */
+  doc_ref: ColumnType<string | null, string | null | undefined, string | null>;
   payload: ColumnType<Record<string, unknown>, string | undefined, string>;
+  /** Định danh đối tượng của thẻ cha (0223, trigger tự điền). */
+  seri_item_id: Generated<string | null>;
   note: Generated<string>;
   created_by: Generated<string>;
   created_at: TimestampDefault;
 }
 
 
-export interface AssetDepreciationOverridesTable {
-  id: Generated<string>;
-  asset_id: string;
-  year: number;
-  month: number;
-  amount: Numeric;
-  reason: string;
-  updated_by: Generated<string>;
-  updated_at: TimestampDefault;
-}
 
 
 export interface VatReturnsTable {
@@ -1452,6 +1486,9 @@ export interface ContractSchedulesTable {
   accepted_by: Generated<string>;
   acceptance_note: Generated<string>;
   recon: ColumnType<unknown, string | null | undefined, string | null>;
+  /** [2026-12-14 05:40 PM Nguyễn Văn Thủy] UXMH — 0244 mốc sử dụng dịch vụ của kỳ (đóng góp) */
+  service_from: ColumnType<string | null, string | null | undefined, string | null>;
+  service_to: ColumnType<string | null, string | null | undefined, string | null>;
   updated_by: Generated<string>;
   updated_at: TimestampDefault;
 }
@@ -1892,7 +1929,6 @@ export interface KetoanLegacyTables {
   price_list_branches: PriceListBranchesTable;
   product_prices: ProductPricesTable;
   tax_info_patches: TaxInfoPatchesTable;
-  cash_transfer_confirmations: CashTransferConfirmationsTable;
   tax_invoice_lines: TaxInvoiceLinesTable;
   sales_lines: SalesLinesTable;
   sales_payments: SalesPaymentsTable;
@@ -1903,7 +1939,6 @@ export interface KetoanLegacyTables {
   asset_depreciations: AssetDepreciationsTable;
   asset_allocations: AssetAllocationsTable;
   asset_events: AssetEventsTable;
-  asset_depreciation_overrides: AssetDepreciationOverridesTable;
   vat_returns: VatReturnsTable;
   cit_returns: CitReturnsTable;
   taxpayer_profiles: TaxpayerProfilesTable;
@@ -1922,6 +1957,7 @@ export interface KetoanLegacyTables {
   supplier_invoices: SupplierInvoicesTable;
   supplier_invoice_lines: SupplierInvoiceLinesTable;
   supplier_item_aliases: SupplierItemAliasesTable;
+  supplier_items: SupplierItemsTable;
   stock_levels: StockLevelsTable;
   stock_sku_settings: StockSkuSettingsTable;
   print_template_settings: PrintTemplateSettingsTable;

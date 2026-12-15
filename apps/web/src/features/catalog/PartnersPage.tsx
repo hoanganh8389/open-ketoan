@@ -26,9 +26,11 @@ import { sdkSlots } from '../../phan-he/sdk-modules';
 import { purchaseApi } from '../../phan-he/mua-hang/du-lieu';
 import { hopDongMoiPath, hopDongPath } from '../../phan-he/mua-hang/hop-dong/HopDongPage';
 import { useEnabledModules } from '../../layout/useAppMenu';
-import { CatalogToolbar } from '@/components/CatalogToolbar';
+// [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — TheDanhSach (Danh sách / Cây cha – con) + ThanhDanhSach + cột tích chọn thay CatalogToolbar; Thùng rác vào Bộ lọc (đóng góp)
+import { TheDanhSach, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+import { OXemThungRac, useThungRacDanhSach } from './thungRacDanhSach';
 import { KpiDoiTuong } from '@/components/KpiDanhMuc';
-import { NutNhapExcel } from '@/components/NhapExcelWizard';
+import { NhapExcelWizard } from '@/components/NhapExcelWizard';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { ListPicker } from '@/components/pickers';
 import { useBranches } from '@/components/filters';
@@ -38,6 +40,11 @@ import { TaxCodeField } from '@/components/TaxCodeField';
 import type { CatalogWarnAck } from '@ketoan/contracts';
 import { CayDoiTuong, DonViCon, LichSuDoiTuong, LichSuThuocTinh, ODonViCha } from './DoiTuongChaCon';
 import { ArrowLeft } from 'lucide-react';
+import { NgayInput } from '@/components/NgayInput';
+import { BangNho } from '@/components/khung';
+
+// [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: chức vụ điền sẵn khi lấy theo MST, lưu vào hồ sơ NCC nên giữ tiếng Việt ở mọi ngôn ngữ
+const CHUC_VU_DAI_DIEN = 'Người đại diện theo pháp luật';
 
 interface Partner {
   code: string; name: string; kind: string; taxCode: string | null; address: string | null; email: string | null; phone: string | null;
@@ -69,7 +76,6 @@ export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier
   const screen = fixedKind ? SCREENS[fixedKind] : undefined;
   const abbr = screen?.abbr ?? 'KH';
   const { can } = useAuth();
-  const qc = useQueryClient();
   const canWrite = can('catalog:write');
   const [editing, setEditingRaw] = useState<(Partial<Partner> & { isNew?: boolean }) | null>(null);
   /** Các hồ sơ đã đi qua khi mở đơn vị con / thêm con — nút Quay lại lùi về. */
@@ -80,7 +86,8 @@ export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier
   const [moMa, setMoMa] = useState(() => new URLSearchParams(window.location.search).get('ma') ?? '');
   // [2026-11-13 12:00 AM Nguyễn Văn Thủy] MH — kiểu xem: danh sách / cây cha – con (đóng góp)
   const [xem, setXem] = useState<'ds' | 'cay'>('ds');
-  const exportRef = useRef<(() => void) | null>(null);
+  const nb = useNutBang();
+  const [nhapExcel, setNhapExcel] = useState(false);
   const groups = useGroups();
   const employees = useEmployees();
   // ?them=1 (&loai=supplier): mở thẳng form thêm mới — nút Thêm nhanh, nút "+" chọn đối tượng ở trang quản trị.
@@ -92,13 +99,17 @@ export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier
   useEffect(() => { const p = moQ.data?.find((x) => x.code === moMa); if (p) { setEditing(p); setMoMa(''); } }, [moQ.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const groupName = (c: string | null) => (c ? groups.data?.find((g) => g.code === c)?.name ?? c : '');
   const empName = (c: string | null) => (c ? employees.data?.find((e) => e.code === c)?.name ?? c : '');
-  const del = useMutation({ mutationFn: (code: string) => api.delete(`/api/v1/partners/${encodeURIComponent(code)}`), onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['partners'] }); } });
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Sửa / Nhân bản / Xoá là việc trên dòng đã tích; Xoá hết = tích ô tiêu đề rồi Xoá; Thùng rác = Bộ lọc "Đã xoá" (đóng góp)
+  const rows = q.data?.data ?? [];
+  const ch = useChonDong(rows, (p) => p.code);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const tr = useThungRacDanhSach(fixedKind ? `partners.${fixedKind}` : 'partners', fixedKind === 'customer' ? 'Khách hàng' : fixedKind === 'supplier' ? 'Nhà cung cấp' : 'Đối tượng');
+  const bl = useBoLoc({ xem: tr.xem }, (v) => { tr.setXem(v.xem); ch.boChon(); }, { xem: 'dung' as const });
 
   // [2026-11-16 kiennt] mặc định chỉ hiện Mã, Tên, Thuộc đơn vị cha, Nhóm, Tên công ty, Người tạo (DM13 thêm MST, Giới hạn nợ, ẩn Tên công ty); cột khác bật ở nút Cột (đóng góp)
   const columns: Column<Partner>[] = [
-    // Mã NCC mở hồ sơ nhà cung cấp (hợp đồng, mặt hàng & giá mua, nhận hàng).
-    { key: 'code', header: `Mã ${abbr}`, type: 'code', width: 120, render: (p) => (p.kind === 'supplier' || p.alsoKinds?.includes('supplier')
-      ? <Link to={`/mua-hang/hop-dong`} onClick={(e) => e.stopPropagation()} title="Hợp đồng mua hàng của nhà cung cấp (giá mua, chính sách)">{p.code}</Link> : p.code) },
+    // [2026-12-11 06:10 PM Nguyễn Văn Thủy] BANG-LOI — bấm mã mở đúng hồ sơ của đối tượng đó (trước mở danh sách hợp đồng MH29); hợp đồng xem ở mục Hợp đồng trong hồ sơ (đóng góp)
+    { key: 'code', header: `Mã ${abbr}`, type: 'code', width: 120, render: (p) => <button type="button" className="mono" style={{ border: 0, background: 'none', padding: 0, color: 'var(--nav, #2457B3)', cursor: 'pointer', font: 'inherit' }} onClick={(e) => { e.stopPropagation(); setSel(p); setEditing(p); }} title={`Mở hồ sơ ${p.name}`}>{p.code}</button> },
     { key: 'name', header: `Tên ${abbr}`, width: 240 },
     // [2026-11-19 10:28 AM khanhtd] DM12/DM13 — đơn vị cha chưa có tên thì chỉ hiện mã, không thừa " - "
     { key: 'parentCode', header: 'Thuộc đơn vị cha', width: 200, title: 'Đơn vị mẹ của chi nhánh / đơn vị con; trống = đơn vị độc lập', value: (p) => [p.parentCode, p.parentName?.trim()].filter(Boolean).join(' - ') },
@@ -144,43 +155,41 @@ export function PartnersPage({ fixedKind }: { fixedKind?: 'customer' | 'supplier
       {/* [2026-11-17 10:00 AM kiennt] DANH-MUC — Khách hàng (DM12), Nhà cung cấp (DM13) bỏ thẻ chỉ số nợ; Đối tượng (DM03) giữ nguyên (đóng góp) */}
       {!fixedKind && <KpiDoiTuong />}
       <div className="card">
-        <CatalogToolbar
-          trash={{ catalog: fixedKind ? `partners.${fixedKind}` : 'partners', title: fixedKind === 'customer' ? 'Khách hàng' : fixedKind === 'supplier' ? 'Nhà cung cấp' : 'Đối tượng', sel: sel ? { key: sel.code, label: sel.name } : null }}
-          canWrite={canWrite}
-          hasSelection={Boolean(sel)}
-          busy={del.isPending}
-          onAdd={() => setEditing({ isNew: true, kind: fixedKind ?? sel?.kind ?? 'customer', isActive: true, groupCode: sel?.groupCode ?? null })}
-          // [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp)
-          onCopy={() => sel && setEditing({ ...sel, code: '', taxCode: '', isNew: true, isActive: true })}
-          onEdit={() => sel && setEditing(sel)}
-          onDelete={() => { if (sel && window.confirm(`Bạn có chắc chắn muốn xoá đối tượng ${sel.code} - ${sel.name}?`)) del.mutate(sel.code); }}
-          onRefresh={() => q.refetch()}
-          onExport={() => exportRef.current?.()}
-          left={
-            <span className="cc-xem">
-              <button type="button" className={`btn btn-sm${xem === 'ds' ? ' btn-primary' : ''}`} onClick={() => setXem('ds')}>Danh sách</button>
-              <button type="button" className={`btn btn-sm${xem === 'cay' ? ' btn-primary' : ''}`} title="Xem theo đơn vị mẹ → chi nhánh / đơn vị con" onClick={() => setXem('cay')}>Cây cha – con</button>
-            </span>
-          }
-          extra={<NutNhapExcel loai={nhapLoai(fixedKind === 'supplier' ? 'nha-cung-cap' : 'khach-hang')!} disabled={!canWrite} />}
-        />
-        <ErrorBox error={q.error ? errorText(q.error) : del.error ? errorText(del.error) : null} />
-        {q.isLoading ? <Loading /> : xem === 'cay' ? <CayDoiTuong rows={q.data?.data ?? []} selected={sel?.code} onSelect={setSel} onOpen={(p) => setEditing(p)} /> : (
+        {/* [2026-11-13 12:00 AM Nguyễn Văn Thủy] MH — kiểu xem: danh sách / cây cha – con (đóng góp) */}
+        <TheDanhSach ds={[['ds', 'Danh sách'], ['cay', 'Cây cha – con']] as const} chon={xem} onChon={(k) => { setXem(k); ch.boChon(); }} />
+        {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
+        <ThanhDanhSach huongDan="doi-tuong"
+          them={canWrite ? { chinh: { key: 'them', label: `Thêm ${(screen?.title ?? 'đối tượng').toLowerCase()}`, onClick: () => setEditing({ isNew: true, kind: fixedKind ?? mot?.kind ?? 'customer', isActive: true, groupCode: mot?.groupCode ?? null }) }, luaChon: [] } : undefined}
+          lamMoi={() => { void q.refetch(); void tr.refetch(); }}
+          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          bang={xem === 'ds' || tr.dangXoa ? nb : undefined}
+          boLoc={bl.boLoc(<OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />)}
+          chon={tr.dangXoa ? tr.chon : xem === 'cay' ? undefined : { so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở hồ sơ để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã, MST để trống)' : 'Chọn đúng một dòng để nhân bản'}
+              onClick={() => mot && setEditing({ ...mot, code: '', taxCode: '', isNew: true, isActive: true })}>Nhân bản</button>}
+            {tr.nutXoa(ch.daChon.map((p) => ({ key: p.code, label: p.name })), ch.so === rows.length, ch.boChon)}
+          </> }} />
+        <ErrorBox error={q.error ? errorText(q.error) : null} />
+        {tr.dangXoa ? tr.luoi(nb) : q.isLoading ? <Loading /> : xem === 'cay' ? <CayDoiTuong rows={rows} selected={sel?.code} onSelect={setSel} onOpen={(p) => setEditing(p)} /> : (
           <DataGrid
+            gon
+            columnsRef={nb.cot}
             storageKey={`${(screen?.code ?? 'DM03').toLowerCase()}-v3`}
             exportName={screen ? { customer: 'khach-hang', supplier: 'nha-cung-cap' }[fixedKind!] : 'doi-tuong'}
             groupable
-            exportRef={exportRef}
-            rows={q.data?.data ?? []}
+            exportRef={nb.xuat}
+            rows={rows}
             rowKey={(p) => p.code}
-            onSelect={setSel}
             onRowDoubleClick={(p) => canWrite && setEditing(p)}
             rowClassName={(p) => (p.isActive ? '' : 'muted')}
             footerLabel={false}
-            columns={columns}
+            columns={[ch.cot, ...columns]}
           />
         )}
       </div>
+      {nhapExcel && <NhapExcelWizard loai={nhapLoai(fixedKind === 'supplier' ? 'nha-cung-cap' : 'khach-hang')!} onClose={() => setNhapExcel(false)} />}
       {editing && <PartnerForm key={editing.code ?? `moi-${editing.parentCode ?? ''}`} value={editing} groups={groups.data ?? []} employees={employees.data ?? []} onClose={() => setEditing(null)}
         onSwitch={(v) => { setBack((b) => [...b, editing]); setEditingRaw(v); }} onBack={back.length ? () => { setEditingRaw(back[back.length - 1]!); setBack((b) => b.slice(0, -1)); } : undefined} />}
     </>
@@ -418,7 +427,7 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
       {/* [2026-11-26 12:55 AM Nguyễn Văn Thủy] PART-CHA — ô Thuộc đơn vị cha dời xuống ngay dưới Thuộc nhóm (oCha), không còn khoá chờ nhóm (đóng góp) */}
       {doiThuocTinh && <div className="alert full" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         <span>Đang đổi <b>{[(v.taxCode ?? '').trim() !== goc.taxCode && 'MST', (v.name ?? '').trim() !== goc.name && 'tên', (v.address ?? '').trim() !== goc.address && 'địa chỉ'].filter(Boolean).join(', ')}</b>. Hiệu lực từ ngày</span>
-        <input type="date" className="input" style={{ width: 160 }} value={validFrom} max={homNay()} onChange={(e) => setValidFrom(e.target.value)} title="Trống = từ hôm nay. Không chọn ngày sau hôm nay; phải sau ngày bắt đầu của phiên bản đang dùng" />
+        <NgayInput className="input" style={{ width: 160 }} value={validFrom} max={homNay()} onChange={(e) => setValidFrom(e.target.value)} title="Trống = từ hôm nay. Không chọn ngày sau hôm nay; phải sau ngày bắt đầu của phiên bản đang dùng" />
         <span className="muted" style={{ fontSize: 12 }}>Trống = từ hôm nay. Chứng từ đã lập không bị sửa; hoá đơn từ ngày này còn mang MST cũ được liệt kê để rà (mục Lịch sử MST, Bàn làm việc kế toán). Nhiều thay đổi ở các ngày khác nhau: ghi từng lần, ngày cũ trước.</span>
       </div>}
       {suggest && <div className="alert full" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
@@ -441,7 +450,9 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
         <LichSuThuocTinh code={v.code ?? ''} />
         <LichSuDoiTuong code={v.code ?? ''} />
       </>}
-      {kind !== 'supplier' && slotTabs.filter((s) => tab === `mod:${s.module}`).map((s) => <s.component key={s.module} code={v.code ?? ''} name={v.name ?? ''} />)}
+      {/* [2026-12-08 01:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: thẻ của module chiếm cả hàng lưới (full) và được co (minWidth 0) — bảng Lịch sử mua nhiều cột cuộn ngang
+          trong hộp, không đẩy một ô lưới rộng ra làm hộp DM12 kéo ngang (đóng góp) */}
+      {kind !== 'supplier' && slotTabs.filter((s) => tab === `mod:${s.module}`).map((s) => <div key={s.module} className="full" style={{ minWidth: 0 }}><s.component code={v.code ?? ''} name={v.name ?? ''} /></div>)}
       {kind !== 'supplier' && tab === 'general' && (
         <>
           <div style={{ ...half, display: 'grid', gap: 8 }}>
@@ -466,7 +477,7 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
             {/* [2026-11-16 kiennt] một ô Di động thay cho Mobile + Telephone: ghi vào cả hai trường để tra cứu, máy bán hàng dùng chung (đóng góp) */}
             {/* [2026-11-20 kiennt] NT-DM-016 — đổi nhãn "Di động" → "Điện thoại" (vẫn ghi cả hai trường) (đóng góp) */}
             <Field label="Điện thoại"><input className="input mono" value={v.mobile || v.phone || ''} onChange={(e) => set({ mobile: e.target.value, phone: e.target.value })} onBlur={(e) => void checkDuplicate('phone', e.target.value.trim(), 'Số di động')} /></Field>
-            <Field label="Ngày sinh"><input type="date" className="input" value={v.birthDate ?? ''} onChange={(e) => set({ birthDate: e.target.value || null })} /></Field>
+            <Field label="Ngày sinh"><NgayInput className="input" value={v.birthDate ?? ''} onChange={(e) => set({ birthDate: e.target.value || null })} /></Field>
             <Field label="Giới tính">
               <select className="select input" value={v.gender ?? ''} onChange={(e) => set({ gender: e.target.value })}><option value="">—</option><option value="male">Nam</option><option value="female">Nữ</option></select>
             </Field>
@@ -577,13 +588,13 @@ function NccFields({ oCha, v, set, txt, choices, isNew, codeHint, noun, changeGr
           ...(f.name && (overwrite || !v.name) ? { name: f.name } : {}),
           ...(f.address && (overwrite || !v.address) ? { address: f.address } : {}),
           ...(f.shortName && (overwrite || !v.shortName) ? { shortName: f.shortName } : {}),
-          ...(f.representative && !v.contactName ? { contactName: f.representative, position: v.position || 'Người đại diện theo pháp luật' } : {}),
+          ...(f.representative && !v.contactName ? { contactName: f.representative, position: v.position || CHUC_VU_DAI_DIEN } : {}),
         })}
         // [2026-11-19 10:43 AM khanhtd] DM13 — đổi MST: xoá thông tin đã điền theo MST cũ (ô đã sửa tay thì giữ)
         // [2026-11-19 11:05 AM khanhtd] DM13 — thêm mới: xoá hết tên / tên viết tắt / địa chỉ / người đại diện kể cả ô sửa tay; sửa NCC đã có: không xoá
         onClear={isNew ? () => set({
           name: '', address: '', shortName: '', contactName: '',
-          ...(v.position === 'Người đại diện theo pháp luật' ? { position: '' } : {}),
+          ...(v.position === CHUC_VU_DAI_DIEN ? { position: '' } : {}),
         }) : undefined} />
       <Field label="Tên nhà cung cấp (tên công ty trên hoá đơn) (*)" full><input className="input" value={v.name ?? ''} onChange={(e) => set({ name: e.target.value })} autoFocus={!isNew} /></Field>
       {txt('shortName', 'Tên viết tắt')}
@@ -613,8 +624,8 @@ export function PartnerGroupsPage() {
   const canWrite = can('catalog:write');
   const groups = useGroups();
   const [editing, setEditing] = useState<(Partial<Group> & { isNew?: boolean }) | null>(null);
-  const [sel, setSel] = useState<Group | null>(null);
-  const exportRef = useRef<(() => void) | null>(null);
+  const nb = useNutBang();
+  const [nhapExcel, setNhapExcel] = useState(false);
   const viewAgain = useViewAgain();
   const save = useMutation({
     mutationFn: (g: Partial<Group>) => api.put(`/api/v1/partner-groups/${encodeURIComponent(g.code ?? '')}`, { name: g.name ?? '', parentCode: g.parentCode || undefined, kind: g.kind ?? 'any', note: g.note ?? '', isActive: g.isActive ?? true }),
@@ -631,33 +642,38 @@ export function PartnerGroupsPage() {
     for (let them = true; them;) { them = false; for (const g of ds) if (g.parentCode && (g.parentCode === ma || s.has(g.parentCode)) && !s.has(g.code)) { s.add(g.code); them = true; } }
     return s;
   }, [groups.data, editing?.code, editing?.isNew]);
-  const del = useMutation({ mutationFn: (code: string) => api.delete(`/api/v1/partner-groups/${encodeURIComponent(code)}`), onSuccess: () => { setSel(null); void qc.invalidateQueries({ queryKey: ['partner-groups'] }); } });
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: DM08 cùng khuôn MH11 — Sửa / Nhân bản / Xoá là việc trên dòng đã tích; Thùng rác = Bộ lọc "Đã xoá" (đóng góp)
+  const dsNhom = groups.data ?? [];
+  const ch = useChonDong(dsNhom, (g) => g.code);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const tr = useThungRacDanhSach('partner-groups', 'Nhóm khách hàng, nhà cung cấp');
+  const bl = useBoLoc({ xem: tr.xem }, (v) => { tr.setXem(v.xem); ch.boChon(); }, { xem: 'dung' as const });
   const e = editing;
   return (
     <>
       <PageHeader actions={<NutQuyTac entity="partner" logEntity="partner-groups" ten="nhóm đối tượng" />} title="Nhóm đối tượng" code="DM08" subtitle="Nhóm khách hàng, nhà cung cấp dùng để lọc và gom báo cáo theo nhóm" helpKey="doi-tuong" />
       <div className="card">
-        <CatalogToolbar
-          trash={{ catalog: 'partner-groups', title: 'Nhóm khách hàng, nhà cung cấp', sel: sel ? { key: sel.code, label: sel.name } : null }}
-          phai
-          canWrite={canWrite}
-          hasSelection={Boolean(sel)}
-          busy={del.isPending}
-          onAdd={() => setEditing({ isNew: true, kind: 'any', isActive: true })}
-          // [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp)
-          onCopy={() => sel && setEditing({ ...sel, code: '', partners: 0, isNew: true, isActive: true })}
-          onEdit={() => sel && setEditing(sel)}
-          onDelete={() => { if (sel && window.confirm(`Bạn có chắc chắn muốn xoá nhóm ${sel.code} - ${sel.name}?`)) del.mutate(sel.code); }}
-          onRefresh={() => groups.refetch()}
-          onExport={() => exportRef.current?.()}
+        {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
+        <ThanhDanhSach huongDan="doi-tuong"
+          them={canWrite ? { chinh: { key: 'them', label: 'Thêm nhóm đối tượng', onClick: () => setEditing({ isNew: true, kind: 'any', isActive: true }) }, luaChon: [] } : undefined}
+          lamMoi={() => { void groups.refetch(); void tr.refetch(); }}
           // [2026-11-18 10:40 AM kiennt] NT-DM-005 — nút Nhập Excel (khứ hồi với tệp Xuất) (đóng góp)
-          extra={canWrite && <NutNhapExcel loai={nhapLoai('nhom-doi-tuong')!} />}
-        />
-        <ErrorBox error={groups.error ? errorText(groups.error) : del.error ? errorText(del.error) : null} />
-        {groups.isLoading ? <Loading /> : (
-          <DataGrid storageKey="dm08-v2" exportName="nhom-doi-tuong" groupable exportRef={exportRef} rows={groups.data ?? []} rowKey={(g) => g.code}
-            onSelect={setSel} onRowDoubleClick={(g) => canWrite && setEditing(g)} rowClassName={(g) => (g.isActive ? '' : 'muted')} footerLabel={false}
+          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          bang={nb}
+          boLoc={bl.boLoc(<OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />)}
+          chon={tr.dangXoa ? tr.chon : { so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn đúng một dòng để nhân bản'}
+              onClick={() => mot && setEditing({ ...mot, code: '', partners: 0, isNew: true, isActive: true })}>Nhân bản</button>}
+            {tr.nutXoa(ch.daChon.map((g) => ({ key: g.code, label: g.name })), ch.so === dsNhom.length, ch.boChon)}
+          </> }} />
+        <ErrorBox error={groups.error ? errorText(groups.error) : null} />
+        {tr.dangXoa ? tr.luoi(nb) : groups.isLoading ? <Loading /> : (
+          <DataGrid gon columnsRef={nb.cot} storageKey="dm08-v2" exportName="nhom-doi-tuong" groupable exportRef={nb.xuat} rows={dsNhom} rowKey={(g) => g.code}
+            onRowDoubleClick={(g) => canWrite && setEditing(g)} rowClassName={(g) => (g.isActive ? '' : 'muted')} footerLabel={false}
             columns={[
+              ch.cot,
               { key: 'code', header: 'Mã nhóm KH', type: 'code', width: 120 },
               { key: 'name', header: 'Tên nhóm KH', width: 300 },
               { key: 'note', header: 'Ghi chú', width: 260 },
@@ -668,6 +684,7 @@ export function PartnerGroupsPage() {
             ] satisfies Column<Group>[]} />
         )}
       </div>
+      {nhapExcel && <NhapExcelWizard loai={nhapLoai('nhom-doi-tuong')!} onClose={() => setNhapExcel(false)} />}
       {e && (
         <Modal viewAgain={viewAgain} viewFirst={!e.isNew} title="Nhóm khách hàng" onClose={() => setEditing(null)}
           footer={<><button className="btn btn-primary" disabled={save.isPending || !e.code || !e.name || Boolean(maTrung)} title={maTrung || undefined} onClick={() => save.mutate(e)}>Ghi</button><button className="btn" onClick={() => setEditing(null)}>Thoát</button></>}>
@@ -726,8 +743,12 @@ function HopDongCuaNcc({ code }: { code: string }) {
   return (
     <fieldset className="fgroup full" data-view-ok>
       <legend title="Hạn thanh toán, hạn mức công nợ, giá mua, chiết khấu của NCC khai ở hợp đồng">Hợp đồng của NCC ({ds.length})</legend>
-      {ds.length ? <table className="mh-mini" style={{ width: '100%' }}><tbody>{ds.map((h) => (
-        <tr key={h.code}><td className="mono" style={{ width: 160 }}><Link to={hopDongPath(h.code)}>{h.code}</Link></td><td>{h.name}</td><td style={{ width: 150 }}>{h.statusText}</td></tr>))}</tbody></table>
+      {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      {ds.length ? <BangNho rows={ds} rowKey={(h) => h.code} columns={[
+        { key: 'code', header: 'Số hợp đồng', width: 160, className: 'mono', render: (h) => <Link to={hopDongPath(h.code)}>{h.code}</Link> },
+        { key: 'name', header: 'Tên hợp đồng' },
+        { key: 'statusText', header: 'Trạng thái', width: 150 },
+      ]} />
         : <div className="muted" style={{ fontSize: 12.5 }}>Chưa có hợp đồng — phiếu mua của NCC chưa có hạn thanh toán, hạn mức, giá theo hợp đồng.</div>}
       <Link className="btn btn-sm" style={{ marginTop: 6 }} to={hopDongMoiPath(code)}>+ Lập hợp đồng với NCC này</Link>
     </fieldset>

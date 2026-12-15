@@ -1,0 +1,19 @@
+/* [2026-12-13 Nguyễn Văn Thủy] UXMH — ngăn trượt bên phải (NganTruot.tsx) (đóng góp) */
+.nt-mask { position: fixed; inset: 0; background: rgba(16, 20, 27, 0.32); }
+.nt {
+  position: fixed; top: 0; bottom: 0; right: 0; width: min(55vw, 1100px); min-width: min(640px, 100vw);
+  background: #fff; display: flex; flex-direction: column; box-shadow: -8px 0 24px rgba(16, 20, 27, 0.18);
+  transform: translateX(100%); transition: transform 0.22s ease, width 0.22s ease; font-size: 13px; color: #10141b;
+}
+.nt.nt-vao { transform: translateX(0); }
+.nt.nt-hep { width: min(40vw, 760px); }
+.nt.nt-toan { width: 100vw; min-width: 0; }
+.nt-dau { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 24px 10px; }
+.nt-dau h2 { font-size: 20px; font-weight: 700; line-height: 30px; margin: 0; }
+.nt-nut { display: flex; align-items: center; gap: 6px; }
+.nt-icon { width: 30px; height: 30px; display: grid; place-items: center; border: 0; background: transparent; border-radius: 6px; color: #6b707a; cursor: pointer; }
+.nt-icon:hover { background: #ecedef; color: #10141b; }
+.nt-hoi { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #6b707a; color: #6b707a; display: grid; place-items: center; font-size: 12px; font-weight: 700; cursor: help; }
+.nt-than { flex: 1; overflow: auto; padding: 4px 24px 16px; }
+.nt-chan { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 24px; border-top: 1px solid #e6e7ea; background: #fff; }
+@media (max-width: 760px) { .nt, .nt.nt-hep { width: 100vw; min-width: 0; } }

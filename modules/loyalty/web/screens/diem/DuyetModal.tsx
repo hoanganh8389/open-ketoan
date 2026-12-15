@@ -4,7 +4,7 @@
  * máy chủ chặn (FORBIDDEN), hộp hiện nguyên câu; nháp chính sách: người có quyền duyệt tự duyệt được (NT-BH-059). Nút khoá khi đang gửi (bấm hai lần chỉ một kết quả — Idempotency-Key). Từ chối bắt buộc lý do.
  */
 import { useState } from 'react';
-import { ErrorBox, Modal, errorText, useApi, useMutation } from '@bizcity/ui-kit';
+import { ErrorBox, Modal, errorText, useApi, useMutation } from '@ketoan/ui-kit';
 import { M, type Adjustment, type Draft } from './model';
 
 type Props =

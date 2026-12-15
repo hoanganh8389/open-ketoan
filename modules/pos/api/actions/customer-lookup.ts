@@ -8,7 +8,7 @@ export default defineAction({
   errors: ['VALIDATION_ERROR', 'NOT_FOUND'],
   // Không có SĐT thì trả null (hợp đồng module C-4); có SĐT mà không thấy khách → 404.
   input: z.object({ phone: z.string().trim().max(20).default('') }),
-  output: z.record(z.unknown()).nullable(),
+  output: z.record(z.string(), z.unknown()).nullable(),
   expose: { http: { method: 'GET', path: '/customers/lookup' }, mcp: false, ai: 'read' },
   handler: async (ctx, { phone }) => (!phone ? null : ctx.data.module(async (tx) => {
     const c = await customerByPhone(tx, phone);

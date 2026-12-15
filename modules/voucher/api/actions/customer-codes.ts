@@ -16,7 +16,7 @@ export default defineAction({
   id: 'voucher.customer.codes', title: 'Mã voucher theo khách (báo cáo khách hàng)', tags: ['Voucher'],
   permission: 'voucher:read', effect: 'read', idempotency: 'none', errors: ['VALIDATION_ERROR'],
   input: z.object({ partnerCodes: z.string().max(200_000).optional(), phones: z.string().max(200_000).optional(), to: day.optional() }),
-  output: z.object({ codes: z.array(z.record(z.unknown())) }),
+  output: z.object({ codes: z.array(z.record(z.string(), z.unknown())) }),
   expose: { http: { method: 'GET', path: '/reports/customer-codes' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     const phones = list(i.phones).map((p) => normalizePhone(p)).filter(Boolean);

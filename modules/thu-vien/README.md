@@ -22,4 +22,4 @@ Sau này: Căn cứ, Cấu hình, Đề xuất cập nhật (B3), số liệu s�
 | `web/screens/*.tsx` | `KhoThuVienPage` (ba thẻ), `OverviewTab`, `ListTab`, `DetailView` |
 | `web/lib/thu-vien.ts` | logic thuần: điều kiện đọc bằng lời, độ tươi, sức khoẻ, dựng input kiểm thử — test ở `test/` |
 
-Ô chọn `LibraryPicker` nằm ở `@bizcity/ui-kit` để mọi module dùng chung.
+Ô chọn `LibraryPicker` nằm ở `@ketoan/ui-kit` để mọi module dùng chung.

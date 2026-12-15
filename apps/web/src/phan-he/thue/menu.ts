@@ -20,9 +20,11 @@ export const thueMenu: MenuItem[] = [
       { key: 'hd-rui-ro', label: 'Cảnh báo hoá đơn rủi ro', path: '/thue/hoa-don-rui-ro', code: 'THUE02' },
       { key: 'nguoi-nop-thue', label: 'Thông tin người nộp thuế', path: '/thue/nguoi-nop-thue', code: 'TT01' },
       sec('thue-bao-cao', 'Báo cáo'),
-      { key: 'bang-ke-ban-ra', label: 'Bảng kê hóa đơn, chứng từ bán ra', path: '/thue/bang-ke-ban-ra', code: 'ACC65' },
-      { key: 'bang-ke-mua-vao', label: 'Bảng kê hóa đơn, chứng từ mua vào', path: '/thue/bang-ke-mua-vao', code: 'ACC64' },
+      { key: 'bang-ke-ban-ra', label: 'Bảng kê hoá đơn, chứng từ bán ra', path: '/thue/bang-ke-ban-ra', code: 'ACC65' },
+      { key: 'bang-ke-mua-vao', label: 'Bảng kê hoá đơn, chứng từ mua vào', path: '/thue/bang-ke-mua-vao', code: 'ACC64' },
       { key: 'th-thue', label: 'Bảng tổng hợp thuế GTGT', path: '/thue/tong-hop', code: 'ACC91' },
+      // [2026-12-15 12:03 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Báo cáo hàng không xuất VAT (đóng góp)
+      { key: 'hang-khong-xuat-vat', label: 'Báo cáo hàng không xuất VAT', path: '/thue/bao-cao-khong-xuat-vat', code: 'THUE05' },
     ],
   },
 ];

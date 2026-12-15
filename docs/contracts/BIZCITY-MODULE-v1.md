@@ -78,7 +78,7 @@ App là dịch vụ riêng (ngôn ngữ bất kỳ, máy khác) nói chuyện v�
 ## 5. Vòng đời
 
 ```
-khai báo ──► kiểm (bizcity module check) ──► cài (migration + GRANT + đăng ký quyền)
+khai báo ──► kiểm (bizcity ketoan module check) ──► cài (migration + GRANT + đăng ký quyền)
    ──► bật (theo đơn vị) ──► nâng cấp (migration mới + kiểm lại) ──► tắt ──► gỡ (giữ dữ liệu, tuỳ chọn xoá schema)
 ```
 
@@ -113,3 +113,5 @@ khai báo ──► kiểm (bizcity module check) ──► cài (migration + GR
 
 - **1.1.0-draft (2026-10-30):** thêm `ledger.submits[].reasons` (tuỳ chọn, tương thích): `kind`, `default`, `suggestedPacks` (PHASE-012 S012-4, năng lực `ledger.reasons.declare`).
 - **1.0.0-draft (2026-10-29):** Viết lại cho Standard v1: thêm `id`, `standard`, `requires`, `data`, `documents`, `actions`, `events`, `ledger`, `extensions`, `waivers`; bỏ `requiresCore` (module không khai phiên bản Kernel, xem VERSIONING), bỏ `emits` (thay bằng `ledger.submits` và `events.emits`).
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

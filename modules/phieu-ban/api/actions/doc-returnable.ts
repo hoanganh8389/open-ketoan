@@ -7,7 +7,7 @@ export default defineAction({
   id: 'phieu-ban.doc.returnable', title: 'Số còn trả được của phiếu bán nhập tay', tags: ['Phiếu bán nhập tay'],
   permission: 'phieu-ban:read', effect: 'read', idempotency: 'none', errors: ['NOT_FOUND', 'VALIDATION_ERROR'],
   input: z.object({ id: z.string().trim().min(1).max(64) }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/docs/:id/returnable' }, mcp: true, ai: 'read' },
   handler: async (ctx, { id }) => returnable(ctx, id),
 });

@@ -12,7 +12,7 @@ export default defineAction({
   permission: 'settings:write', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT'],
   input: draftContentSchema.extend({ submit: z.boolean().default(false) }),
-  output: z.object({ draft: z.record(z.unknown()), overlaps: z.array(z.record(z.unknown())) }),
+  output: z.object({ draft: z.record(z.string(), z.unknown()), overlaps: z.array(z.record(z.string(), z.unknown())) }),
   expose: { http: { method: 'POST', path: '/promo/drafts' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'pos.promo-draft', objectId: (input) => input.key },
   handler: async (ctx, { submit, ...c }) => {

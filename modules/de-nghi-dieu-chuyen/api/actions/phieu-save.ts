@@ -20,12 +20,12 @@ export default defineAction({
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
   input: z.object({
     id: z.string().trim().max(32).optional(), version: z.coerce.number().int().optional(),
-    branchCode: z.string().trim().min(1, 'Thiếu chi nhánh đề nghị').max(32), toBranchCode: z.string().trim().max(32).default(''),
+    branchCode: z.string().trim().min(1, 'Thiếu chi nhánh đề nghị').max(32), toBranchCode: z.string().trim().max(32).default(''), toWarehouseCode: z.string().trim().max(64).optional(), // [2026-12-10 kiennt] NT-KHO-013 — kho nhập (đóng góp)
     partnerCode: z.string().trim().max(64).optional(), partnerName: z.string().trim().max(255).optional(), reasonCode: z.string().trim().max(32).optional(),
     staffName: z.string().trim().max(255).optional(), note: z.string().trim().max(2000).optional(), source: z.enum(['ketoan', 'pos']).default('ketoan'),
     lines: z.array(line).max(500).default([]),
   }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/phieu' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'de-nghi-dieu-chuyen.phieu', objectId: (_i, o) => String((o as { id?: string }).id ?? '') || undefined },
   branchOf: async (ctx, i) => (i.id ? ctx.data.module((tx) => branchOfClaim(tx, i.id!, i.branchCode)) : i.branchCode),

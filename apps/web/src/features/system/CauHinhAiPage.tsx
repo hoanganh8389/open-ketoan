@@ -12,6 +12,8 @@ import { useThaoTac } from '@/lib/manHinh';
 import { LOAI_VAN_BAN, aiApi, type AiCauHinh, type DongLichSu, type GoiYMau, type MauHoc } from '@/lib/ai';
 import { ChiTietNhanDien } from '@/phan-he/mua-hang/hop-dong/ChiTietNhanDien';
 import '@/phan-he/mua-hang/mua-hang.css';
+import { NgayInput } from '@/components/NgayInput';
+import { BangNho } from '@/components/khung';
 
 type The = 'ket-noi' | 'mau-hoc' | 'lich-su';
 const MO_HINH: Record<AiCauHinh['nhaCungCap'], [string, string][]> = {
@@ -139,7 +141,12 @@ function SuaMauHoc({ m: dau, xem, coSua, dangLuu, loi, onSua, onLuu, onClose }: 
         </div>
       </fieldset>
       {m.suaLai.length > 0 && <div style={{ gridColumn: '1 / -1' }}><h4 className="mh-h4">Các lần sửa đã học ({m.suaLai.length})</h4>
-        <table className="mh-mini"><thead><tr><th>Trường</th><th>AI đọc</th><th>Đúng là</th></tr></thead><tbody>{m.suaLai.map((x, i) => <tr key={i}><td>{x.truong}</td><td className="muted">{x.aiDoc || '—'}</td><td><b>{x.dungLa || '—'}</b></td></tr>)}</tbody></table></div>}
+        {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={m.suaLai} rowKey={(_x, i) => String(i)} columns={[
+          { key: 'truong', header: 'Trường' },
+          { key: 'aiDoc', header: 'AI đọc', className: 'muted', value: (x) => x.aiDoc || '—' },
+          { key: 'dungLa', header: 'Đúng là', value: (x) => x.dungLa || '—', render: (x) => <b>{x.dungLa || '—'}</b> },
+        ]} /></div>}
       <div style={{ gridColumn: '1 / -1' }}><ErrorBox error={loi} /></div>
     </Modal>
   );
@@ -172,8 +179,8 @@ function LichSuTab() {
   return (
     <>
       <div className="row" style={{ gap: 8, marginBottom: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <label className="muted">Từ</label><input className="input" type="date" value={tu} onChange={(e) => setTu(e.target.value)} />
-        <label className="muted">Đến</label><input className="input" type="date" value={den} max={homNay} onChange={(e) => setDen(e.target.value)} />
+        <label className="muted">Từ</label><NgayInput className="input" value={tu} onChange={(e) => setTu(e.target.value)} />
+        <label className="muted">Đến</label><NgayInput className="input" value={den} max={homNay} onChange={(e) => setDen(e.target.value)} />
         <select className="select input" style={{ width: 150 }} value={trangThai} onChange={(e) => setTrangThai(e.target.value)}><option value="">Mọi kết quả</option><option value="xong">Đọc được</option><option value="loi">Lỗi</option></select>
       </div>
       <ErrorBox error={q.error ? errorText(q.error) : null} />
@@ -204,15 +211,14 @@ function GoiYTuLanSua({ ds, onMo }: { ds: MauHoc[]; onMo: (m: MauHoc) => void })
   return (
     <section className="nd-khoi" style={{ marginBottom: 10 }}>
       <h4 className="mh-h4">Gợi ý từ các lần sửa <span className="muted" style={{ fontWeight: 400 }}>({g.length})</span></h4>
-      <table className="table table-sm"><thead><tr><th>Đối tác</th><th>Loại văn bản</th><th>Ô đã sửa</th><th style={{ width: 70 }}>Số lần</th><th style={{ width: 150 }} /></tr></thead><tbody>
-        {g.map((x) => <tr key={`${x.mst}|${x.loaiVanBan}`}>
-          <td>{x.doiTac || '—'}{x.mst && <span className="muted mono"> · {x.mst}</span>}</td>
-          <td>{LOAI_VAN_BAN[x.loaiVanBan] ?? (x.loaiVanBan || '—')}</td>
-          <td title={x.suaLai.map((s) => `${s.truong}: ${s.aiDoc} → ${s.dungLa}`).join('\n')}>{x.suaLai.slice(0, 3).map((s) => s.truong).join(', ')}{x.suaLai.length > 3 ? ` +${x.suaLai.length - 3}` : ''}</td>
-          <td className="num">{x.lan}</td>
-          <td><button type="button" className="btn btn-xs" title={x.mauCo ? 'Đã có mẫu học cùng đối tác và loại văn bản — thêm các ô sửa này vào mẫu đó' : 'Mở mẫu học mới điền sẵn từ các lần sửa — xem rồi Ghi'} onClick={() => mo(x)}>{x.mauCo ? 'Cập nhật mẫu' : 'Tạo mẫu học'}</button></td>
-        </tr>)}
-      </tbody></table>
+      {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <BangNho rows={g} rowKey={(x) => `${x.mst}|${x.loaiVanBan}`} columns={[
+        { key: 'doiTac', header: 'Đối tác', value: (x) => `${x.doiTac || '—'} ${x.mst ?? ''}`, render: (x) => <>{x.doiTac || '—'}{x.mst && <span className="muted mono"> · {x.mst}</span>}</> },
+        { key: 'loaiVanBan', header: 'Loại văn bản', value: (x) => LOAI_VAN_BAN[x.loaiVanBan] ?? (x.loaiVanBan || '—') },
+        { key: 'suaLai', header: 'Ô đã sửa', value: (x) => x.suaLai.map((s) => s.truong).join(', '), render: (x) => <span title={x.suaLai.map((s) => `${s.truong}: ${s.aiDoc} → ${s.dungLa}`).join('\n')}>{x.suaLai.slice(0, 3).map((s) => s.truong).join(', ')}{x.suaLai.length > 3 ? ` +${x.suaLai.length - 3}` : ''}</span> },
+        { key: 'lan', header: 'Số lần', width: 70, className: 'num', render: (x) => x.lan },
+        { key: 'nut', header: '', width: 150, noFilter: true, noSort: true, noExport: true, render: (x) => <button type="button" className="btn btn-xs" title={x.mauCo ? 'Đã có mẫu học cùng đối tác và loại văn bản — thêm các ô sửa này vào mẫu đó' : 'Mở mẫu học mới điền sẵn từ các lần sửa — xem rồi Ghi'} onClick={() => mo(x)}>{x.mauCo ? 'Cập nhật mẫu' : 'Tạo mẫu học'}</button> },
+      ]} />
     </section>
   );
 }

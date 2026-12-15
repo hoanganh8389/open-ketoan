@@ -88,7 +88,8 @@ const STAGES: { node: Node; config: Node[]; side: Node[] }[] = [
       { label: 'Định khoản bán hàng', code: 'BH17', icon: 'Split', color: GRAY, path: '/app/pos/cai-dat', pos: true, hint: 'Tài khoản theo loại chứng từ bán, phiếu chênh lệch két' },
     ],
     side: [
-      { label: 'Tổng quan bán lẻ', code: 'BH16', icon: 'LayoutDashboard', color: '#d35400', path: '/app/pos/tong-quan', pos: true },
+      // [2026-12-14 09:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: BH16 Tổng quan bán lẻ thành thẻ "Bán lẻ tại quầy" của BH29 — bỏ mục menu riêng (đóng góp)
+      { label: 'Bán lẻ tại quầy', code: 'BH29', icon: 'LayoutDashboard', color: '#d35400', path: '/ban-hang/bieu-do?the=ban-le', pos: true },
       { label: 'Lãi gộp', code: 'BH04', icon: 'TrendingUp', color: '#d35400', path: '/ban-hang/lai-gop' },
       { label: 'Sổ nhật ký bán hàng', code: 'ACC84', icon: 'BookText', color: '#d35400', path: '/cong-no/nhat-ky-ban-hang' },
     ],

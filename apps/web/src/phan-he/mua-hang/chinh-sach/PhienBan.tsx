@@ -6,6 +6,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { dmy } from '../chung';
+import { BangNho } from '@/components/khung';
 
 interface Version { version: number; effectiveFrom: string | null; effectiveTo: string | null; hash: string; status: string; publishedBy: string; publishedAt: string | null; reason: string | null }
 
@@ -23,21 +24,17 @@ export function PhienBan({ id }: { id: string }) {
       <b style={{ fontSize: 13 }}>Phiên bản</b>
       <span className="muted" style={{ fontSize: 12, marginLeft: 6 }}>phiếu ngày nào tính bằng bản áp ngày đó; sửa chính sách không đổi số của phiếu cũ</span>
       {q.isLoading ? <div className="muted" style={{ fontSize: 12 }}>Đang tải…</div> : !rows.length ? <div className="muted" style={{ fontSize: 12 }}>Chưa có bản nào.</div> : (
-        <table className="table" style={{ fontSize: 12.5, marginTop: 4 }}>
-          <thead><tr><th>Bản</th><th>Áp cho chứng từ</th><th>Người ghi</th><th>Lúc</th><th>Lý do</th><th>Băm</th></tr></thead>
-          <tbody>
-            {rows.map((v, i) => (
-              <tr key={v.version} className={i === 0 ? '' : 'muted'}>
-                <td>{v.version}{i === 0 && <span className="badge badge-ok" style={{ marginLeft: 4 }}>hiện hành</span>}{v.status === 'retired' && <span className="badge badge-gray" style={{ marginLeft: 4 }}>ngừng</span>}</td>
-                <td>{range(v)}</td>
-                <td>{v.publishedBy || '—'}</td>
-                <td>{v.publishedAt ? new Date(v.publishedAt).toLocaleString('vi-VN', { hour12: false }) : '—'}</td>
-                <td>{v.reason ?? ''}</td>
-                <td className="mono" title={v.hash}>{v.hash.slice(0, 8)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div style={{ marginTop: 4 }}>
+          {/* // [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={rows} rowKey={(v) => String(v.version)} rowClassName={(v) => (v === rows[0] ? '' : 'muted')} columns={[
+            { key: 'version', header: 'Bản', render: (v) => <>{v.version}{v === rows[0] && <span className="badge badge-ok" style={{ marginLeft: 4 }}>hiện hành</span>}{v.status === 'retired' && <span className="badge badge-gray" style={{ marginLeft: 4 }}>ngừng</span>}</> },
+            { key: 'range', header: 'Áp cho chứng từ', value: (v) => range(v), render: (v) => range(v) },
+            { key: 'publishedBy', header: 'Người ghi', render: (v) => v.publishedBy || '—' },
+            { key: 'publishedAt', header: 'Lúc', render: (v) => (v.publishedAt ? new Date(v.publishedAt).toLocaleString('vi-VN', { hour12: false }) : '—') },
+            { key: 'reason', header: 'Lý do', render: (v) => v.reason ?? '' },
+            { key: 'hash', header: 'Băm', className: 'mono', render: (v) => <span title={v.hash}>{v.hash.slice(0, 8)}</span> },
+          ]} />
+        </div>
       )}
     </div>
   );

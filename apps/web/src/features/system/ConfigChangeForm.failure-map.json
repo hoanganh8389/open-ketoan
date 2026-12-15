@@ -1,0 +1,53 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "HT13",
+    "label": "HT13 — Cấu hình hệ thống: đổi giá trị một khoá cấu hình (nhập → xem tác động → lưu)",
+    "file": "apps/web/src/features/system/ConfigChangeForm.tsx",
+    "route": "/he-thong/cau-hinh",
+    "entities": [
+      "setting_versions"
+    ]
+  },
+  "actions": [
+    "sua"
+  ],
+  "questions": [
+    { "id": "Q-CHUNG-01", "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?", "answer": "settings:write cộng quyền riêng của khoá (nếu khoá khai). Không quyền: nút \"Đổi giá trị\" không hiện ở HT13; gọi thẳng API thì máy chủ trả 403 FORBIDDEN. Một người đổi, không có bước duyệt (D030-12 = B)." },
+    { "id": "Q-CHUNG-02", "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?", "answer": "Không sửa chứng từ: mỗi lần lưu là một phiên bản mới, phiên bản cũ giữ nguyên làm lịch sử (CSDL chặn sửa / xoá). Chứng từ đã lập giữ phiên bản cũ; giá trị mới chỉ áp cho nghiệp vụ từ ngày hiệu lực (R-MATRIX-6)." },
+    { "id": "Q-CHUNG-03", "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?", "answer": "Không chặn: người lưu sau tạo thêm một phiên bản; lịch sử của khoá ghi đủ cả hai lần (người, lúc, lý do). Giá trị hiện hành là phiên bản mới nhất có hiệu lực." },
+    { "id": "Q-CHUNG-04", "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?", "answer": "Báo trước ở bước \"Xem tác động\" (dòng \"Sẽ bị chặn\" kèm kỳ); chặn thật khi lưu: máy chủ trả PERIOD_LOCKED, không ghi gì. Khoá loại C (không ảnh hưởng sổ) không bị chặn theo kỳ (T030-CFG-2)." },
+    { "id": "Q-CHUNG-05", "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?", "answer": "Không: action core.settings.set bắt buộc Idempotency-Key; nút Lưu khoá khi đang gửi." },
+    { "id": "Q-CHUNG-06", "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?", "answer": "Giá trị mới, Ngày hiệu lực, Lý do (≥ 3 ký tự) — thiếu thì nút Lưu khoá (có chú thích lý do). Ô giá trị dựng theo valueType nên phần lớn không nhập sai được; giá trị ngoài khuôn thì máy chủ trả VALIDATION_ERROR kèm khuôn đúng. Căn cứ không bắt buộc, sai khuôn thì VALIDATION_ERROR." },
+    { "id": "Q-CHUNG-07", "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?", "answer": "Không có nháp: Huỷ là bỏ. Bị từ chối thì form giữ nguyên giá trị đã nhập, hiện lỗi dưới nút để sửa rồi lưu lại." },
+    { "id": "Q-CHUNG-08", "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?", "answer": "Danh sách chọn lấy từ valueType của registry (boolean, enum, enum[]); không thêm giá trị tại chỗ — giá trị mới của enum phải khai ở registry." }
+  ],
+  "rows": [
+    { "id": "HT13-01", "action": "sua", "code": "PERIOD_LOCKED", "level": "block", "when": "Ngày hiệu lực thuộc kỳ đã khoá và khoá thuộc loại ảnh hưởng sổ", "target": { "kind": "field", "path": "validFrom" },
+      "catchAt": [
+        "ui",
+        "kernel"
+      ],
+      "hint": "Chọn ngày hiệu lực trong kỳ đang mở, hoặc mở khoá kỳ trước rồi lưu lại",
+      "test": "apps/api/test/cau-hinh-doi-khoa-a.test.ts#PERIOD_LOCKED",
+      "basis": "T030-CFG-2, T030-CFG-IMP-2"
+    },
+    { "id": "HT13-02", "action": "sua", "code": "VALIDATION_ERROR", "level": "block", "when": "Thiếu lý do hoặc lý do dưới 3 ký tự (khoá loại A, hoặc hiệu lực lùi về trước hôm nay)", "target": { "kind": "field", "path": "reason" },
+      "catchAt": [
+        "ui",
+        "kernel"
+      ],
+      "hint": "Ghi lý do đổi, ít nhất 3 ký tự",
+      "test": "apps/api/test/cau-hinh-doi-khoa-a.test.ts#VALIDATION_ERROR",
+      "basis": "T030-CFG-3"
+    },
+    { "id": "HT13-03", "action": "sua", "code": "VALIDATION_ERROR", "level": "block", "when": "Căn cứ sai khuôn", "target": { "kind": "field", "path": "basisDoc" },
+      "catchAt": [
+        "kernel"
+      ],
+      "hint": "Sửa căn cứ theo câu báo dưới nút, hoặc để trống ô căn cứ",
+      "test": "apps/api/test/cau-hinh-can-cu.test.ts#VALIDATION_ERROR",
+      "basis": "T030-CFG-BASIS-4"
+    }
+  ]
+}

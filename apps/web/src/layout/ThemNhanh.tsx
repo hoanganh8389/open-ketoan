@@ -112,7 +112,7 @@ export function HayDungNav({ menu, collapsed }: { menu: MenuItem[]; collapsed: b
   const { pathname } = useLocation();
   const { isPinned, toggle } = usePins();
   const [open, setOpen] = useState(() => { try { return localStorage.getItem(OPEN_KEY) !== '0'; } catch { return true; } });
-  const flip = () => setOpen((v) => { try { localStorage.setItem(OPEN_KEY, v ? '0' : '1'); } catch { /* bỏ qua */ } return !v; });
+  const flip = () => setOpen((v) => { try { localStorage.setItem(OPEN_KEY, v ? '0' : '1'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } return !v; });
   const current = menu.flatMap((g) => g.children ?? []).find((m) => m.path?.split('?')[0] === pathname);
   if (collapsed) return null;
   return (

@@ -151,8 +151,9 @@ describe('NT-MH-002 — khoá gộp mã, MH26, lệch chuẩn', () => {
 describe('NT-MH-002 — NCC đổi tên, dùng lại mã', () => {
   const src = {
     aliases: [
-      { nccSku: 'A1', nccName: 'Sữa bột Mama Gold 900g', nccUnit: 'Hộp', sku: 'M1', unit: 'Hộp' },
-      { nccSku: 'A1', nccName: 'Mama Gold HT 900g', nccUnit: 'Hộp', sku: 'M1', unit: 'Hộp' },
+      // [2026-12-05 10:30 PM Johnny Chu - Chu Hoàng Anh] DON-LOI-804 — #804: 133d9df (MH22, góp ý kế toán 04/12) — mã đã dạy nhưng tên hoá đơn khác xa tên mặt hàng thì đưa về gợi ý "cần xác nhận"; mã đã được người dùng XÁC NHẬN (source 'xac_nhan') vẫn tự nhận khi NCC đổi tên (NT-MH-002)
+      { nccSku: 'A1', nccName: 'Sữa bột Mama Gold 900g', nccUnit: 'Hộp', sku: 'M1', unit: 'Hộp', source: 'xac_nhan' },
+      { nccSku: 'A1', nccName: 'Mama Gold HT 900g', nccUnit: 'Hộp', sku: 'M1', unit: 'Hộp', source: 'xac_nhan' },
     ],
     declared: [], products: [{ sku: 'M1', name: 'Mama Gold 900g' }], units: {},
   };
@@ -165,7 +166,7 @@ describe('NT-MH-002 — NCC đổi tên, dùng lại mã', () => {
 
   it('cùng mã, không ghi tên hoặc chưa học tên: vẫn tự nhận', () => {
     expect(matchLine({ nccSku: 'A1', nccName: '', nccUnit: 'Hộp' }, src)).toMatchObject({ sku: 'M1' });
-    const noName = { ...src, aliases: [{ nccSku: 'X1', nccName: '', nccUnit: 'Hộp', sku: 'M1', unit: 'Hộp' }] };
+    const noName = { ...src, aliases: [{ nccSku: 'X1', nccName: '', nccUnit: 'Hộp', sku: 'M1', unit: 'Hộp', source: 'xac_nhan' }] };
     expect(matchLine({ nccSku: 'X1', nccName: 'Gì cũng được', nccUnit: 'Hộp' }, noName)).toMatchObject({ sku: 'M1' });
   });
 

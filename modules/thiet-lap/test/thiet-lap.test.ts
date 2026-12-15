@@ -1,6 +1,6 @@
 /** Logic thuần của hộp thoại Thiết lập nhanh (TI15): chọn khối, hàng hiện ở bước Nạp gì, trạng thái từng khối, kết quả lần chạy, MST. */
 import { describe, expect, it } from 'vitest';
-import { stepState } from '@bizcity/ui-kit';
+import { stepState } from '@ketoan/ui-kit';
 import { activeRun, blocksParam, sampleCard, ownCompanyRows, runOutcome, stepLine, taxCodeError, tenantChanged, type SetupRun, type StepState } from '../web/lib/thiet-lap';
 
 const step = (x: Partial<StepState>): StepState => ({ key: 'branches', label: 'Chi nhánh', total: 3, written: 0, skipped: 0, failed: 0, status: 'waiting', firstError: null, ...x });

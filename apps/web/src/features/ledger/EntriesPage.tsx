@@ -19,6 +19,7 @@ import { FORM_DOC_TYPES } from '../documents/SaleDocumentForm';
 import { ACTION_TEXT, type LogRow } from '../documents/DocumentsPage';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { AccountPicker } from '@/components/pickers';
+import { BangNho } from '@/components/khung';
 
 interface EntryRow {
   id: string;
@@ -120,18 +121,16 @@ export function EntryDetail({ id, onClose }: { id: string; onClose: () => void }
           {(e.links.length > 0 || e.linkedBy.length > 0) && (
             <div className="card" style={{ marginTop: 12 }}>
               <div className="card-body" style={{ paddingBottom: 4 }}><b>Liên kết bút toán</b></div>
-              <table className="grid">
-                <thead><tr><th>Quan hệ</th><th>Số bút toán</th><th>Chứng từ</th><th>Ngày</th><th className="num">Tổng tiền</th><th>Ghi chú</th></tr></thead>
-                <tbody>
-                  {[...(e.links as EntryLink[]).map((l) => ({ l, label: LINK_LABEL[l.type]?.[0] ?? l.type })), ...(e.linkedBy as EntryLink[]).map((l) => ({ l, label: LINK_LABEL[l.type]?.[1] ?? l.type }))].map(({ l, label }) => (
-                    <tr key={`${label}-${l.entryId}`} className="clickable" onClick={() => setLinkedId(l.entryId)}>
-                      <td>{label}</td><td className="mono">{l.entryNo}</td>
-                      <td>{DOC_TYPE_LABELS[l.docType as DocType] ?? l.docType} <span className="mono">{l.docNo}</span></td>
-                      <td>{date(l.postingDate)}</td><td className="num"><Money value={l.total} blankZero={false} /></td><td className="muted">{l.reason}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+              <BangNho rows={[...(e.links as EntryLink[]).map((l) => ({ l, label: LINK_LABEL[l.type]?.[0] ?? l.type })), ...(e.linkedBy as EntryLink[]).map((l) => ({ l, label: LINK_LABEL[l.type]?.[1] ?? l.type }))]}
+                rowKey={({ l, label }) => `${label}-${l.entryId}`} onRowClick={({ l }) => setLinkedId(l.entryId)} columns={[
+                  { key: 'label', header: 'Quan hệ' },
+                  { key: 'entryNo', header: 'Số bút toán', className: 'mono', value: ({ l }) => l.entryNo },
+                  { key: 'doc', header: 'Chứng từ', value: ({ l }) => `${DOC_TYPE_LABELS[l.docType as DocType] ?? l.docType} ${l.docNo}`, render: ({ l }) => <>{DOC_TYPE_LABELS[l.docType as DocType] ?? l.docType} <span className="mono">{l.docNo}</span></> },
+                  { key: 'postingDate', header: 'Ngày', value: ({ l }) => l.postingDate, render: ({ l }) => date(l.postingDate) },
+                  { key: 'total', header: 'Tổng tiền', className: 'num', value: ({ l }) => l.total, render: ({ l }) => <Money value={l.total} blankZero={false} /> },
+                  { key: 'reason', header: 'Ghi chú', className: 'muted', value: ({ l }) => l.reason ?? '' },
+                ]} />
             </div>
           )}
         </>
@@ -144,37 +143,32 @@ export function EntryDetail({ id, onClose }: { id: string; onClose: () => void }
           </div>
           {(doc.isLoading || log.isLoading) && <Loading />}
           {doc.data && (
-            <table className="grid">
-              <thead><tr><th>Số bút toán</th><th>Phiên bản</th><th>Ngày ghi sổ</th><th>Trạng thái</th><th className="num">Tổng tiền</th><th>Diễn giải</th></tr></thead>
-              <tbody>
-                {doc.data.entries.map((x) => (
-                  <tr key={x.id} className="clickable" onClick={() => x.id !== id && setLinkedId(x.id)} style={x.id === id ? { background: 'var(--row-selected, #eaf3fb)' } : undefined}>
-                    <td className="mono">{x.entryNo}{x.id === id && <span className="muted"> (đang xem)</span>}</td>
-                    <td className="num">{x.sourceVersion}</td>
-                    <td>{date(x.postingDate)}</td>
-                    <td>{x.isReversal ? <span className="badge badge-warn">Ghi số âm</span> : x.status === 'posted' ? <span className="badge badge-ok">Đang hiệu lực</span> : <span className="badge badge-gray">Đã đảo</span>}</td>
-                    <td className="num"><Money value={x.total} blankZero={false} /></td>
-                    <td className="muted">{x.description}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <>
+            {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={doc.data.entries} rowKey={(x) => x.id} onRowClick={(x) => { if (x.id !== id) setLinkedId(x.id); }} rowClassName={(x) => (x.id === id ? 'selected' : '')} columns={[
+              { key: 'entryNo', header: 'Số bút toán', className: 'mono', render: (x) => <>{x.entryNo}{x.id === id && <span className="muted"> (đang xem)</span>}</> },
+              { key: 'sourceVersion', header: 'Phiên bản', className: 'num', render: (x) => x.sourceVersion },
+              { key: 'postingDate', header: 'Ngày ghi sổ', render: (x) => date(x.postingDate) },
+              { key: 'status', header: 'Trạng thái', value: (x) => (x.isReversal ? 'Ghi số âm' : x.status === 'posted' ? 'Đang hiệu lực' : 'Đã đảo'), render: (x) => (x.isReversal ? <span className="badge badge-warn">Ghi số âm</span> : x.status === 'posted' ? <span className="badge badge-ok">Đang hiệu lực</span> : <span className="badge badge-gray">Đã đảo</span>) },
+              { key: 'total', header: 'Tổng tiền', className: 'num', render: (x) => <Money value={x.total} blankZero={false} /> },
+              { key: 'description', header: 'Diễn giải', className: 'muted' },
+            ]} />
+            </>
           )}
           {log.data && log.data.length > 0 && (
             <>
               <div className="card-body" style={{ padding: '10px 12px 4px' }}><b>Nhật ký định khoản</b></div>
-              <table className="grid">
-                <thead><tr><th>Thời gian</th><th>Hành động</th><th className="num">Phiên bản</th><th>Bút toán ghi</th><th className="num">Đảo</th><th className="num">Tổng tiền</th><th>Người làm</th><th>Ghi chú</th></tr></thead>
-                <tbody>
-                  {log.data.map((x) => (
-                    <tr key={x.id}>
-                      <td>{dateTime(x.createdAt)}</td><td>{ACTION_TEXT[x.action] ?? x.action}</td><td className="num">{x.version}</td>
-                      <td className="mono">{x.entryNos.join(', ')}</td><td className="num">{x.reversed || ''}</td>
-                      <td className="num">{x.total !== null ? <Money value={x.total} /> : ''}</td><td>{x.actorName}</td><td className="muted">{x.message ?? ''}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+              <BangNho rows={log.data} rowKey={(x) => x.id} columns={[
+                { key: 'createdAt', header: 'Thời gian', render: (x) => dateTime(x.createdAt) },
+                { key: 'action', header: 'Hành động', value: (x) => ACTION_TEXT[x.action] ?? x.action },
+                { key: 'version', header: 'Phiên bản', className: 'num', render: (x) => x.version },
+                { key: 'entryNos', header: 'Bút toán ghi', className: 'mono', value: (x) => x.entryNos.join(', ') },
+                { key: 'reversed', header: 'Đảo', className: 'num', render: (x) => x.reversed || '' },
+                { key: 'total', header: 'Tổng tiền', className: 'num', render: (x) => (x.total !== null ? <Money value={x.total} /> : '') },
+                { key: 'actorName', header: 'Người làm' },
+                { key: 'message', header: 'Ghi chú', className: 'muted', value: (x) => x.message ?? '' },
+              ]} />
             </>
           )}
         </div>

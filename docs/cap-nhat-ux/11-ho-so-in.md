@@ -21,7 +21,7 @@ Nguyên tắc: thông tin in trên **mọi** báo cáo và chứng từ khai **m
 |---|---|
 | Khai báo trường, chức danh, giá trị mặc định, hàm gộp | `packages/contracts/src/print-profile.ts` (`printProfileSchema`, `SIGNER_ROLES` + `aliases`, `PRINT_PROFILE_DEFAULT`, `mergePrintProfile`, `signerRoleOf`) |
 | Bảng | `db/migrations/0103_ho_so_in.sql` `print_profiles(tenant_id, branch_code '' = cả đơn vị, profile jsonb)`; chỉ lưu phần khác mặc định |
-| API | `apps/api/src/modules/print-templates/print-profile.routes.ts`: GET / PUT / DELETE `/api/v1/print-profile`. Gộp theo thứ tự mặc định → cả đơn vị → chi nhánh cha → chi nhánh |
+| API | Lõi `@bizcity/platform/core/print` (`printProfileActions` + `mountPrintRoutes`), app gắn ở `apps/api/src/phan-he/loi.ts` (`KETOAN_PRINT`: lược đồ, hàm gộp, tra chi nhánh cha) <!-- [2026-12-09 09:49 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-14 lượt C: route hồ sơ in chuyển về lõi -->: GET / PUT / DELETE `/api/v1/print-profile`. Gộp theo thứ tự mặc định → cả đơn vị → chi nhánh cha → chi nhánh |
 | Giao diện | `components/print/profile.ts` (`usePrintProfile`, `PrintProfileCtx`, `signFromProfile`). `PrintCtx.profile`, `PrintCtx.org` lấy theo hồ sơ. Màn `features/system/PrintProfilePage.tsx` |
 | Kiểm thử | `apps/api/test/print-profile.test.ts` |
 

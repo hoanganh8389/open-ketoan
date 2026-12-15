@@ -1,6 +1,6 @@
 /**
  * Số liệu cảnh báo cửa hàng (phiếu NT-BH-076, BH26). Đọc bảng của module (đơn máy bán, phiếu trả, ca), khung nhìn Core đã khai
- * (`stock_on_hand`, `branches`, `products`, `branch_prices`, `item_groups`), sổ cái qua `ctx.ledger.query` (chi phí có ghi chi nhánh) và phiếu
+ * (`stock_on_hand`, `branches`, `products`, `branch_prices`, `item_groups`), sổ cái qua `ctx.port(LEDGER).query` (chi phí có ghi chi nhánh) và phiếu
  * BH10 / BH11 qua action ĐỌC `phieu-ban.customer.docs` — không đọc bảng của module khác. Module phiếu bán chưa bật / thiếu quyền → chưa gồm
  * BH10 (meta 'unavailable'); sổ không đọc được → ô chi phí 'na'. Tính ở domain/store-alerts.ts.
  */
@@ -14,6 +14,7 @@ import {
 } from './domain/store-alerts.js';
 import { todayVn } from './read.js';
 import { POS_SETTING_DEFAULTS, posSettings } from './settings.js';
+import { LEDGER } from '@ketoan/ledger-port';
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 export type Src = 'ok' | 'unavailable';
@@ -166,7 +167,7 @@ async function costRows(ctx: ActionContext, from: string, to: string, branches: 
   if (!accounts.length) return [];
   try {
     const q = { from, to, accounts: [...accounts], groupBy: ['branch', 'account', 'partner'] as ('branch' | 'account' | 'partner')[], ...(branches.length && branches.length <= 100 ? { branchCodes: [...branches] } : {}) };
-    const rows = await ctx.ledger.query(q);
+    const rows = await ctx.port(LEDGER).query(q);
     return rows.filter((r) => r.branchCode && (!branches.length || branches.includes(r.branchCode)))
       .map((r) => ({ branchCode: r.branchCode!, account: r.accountCode ?? '', partner: r.partnerCode ?? '', amount: roundMoney(r.debit - r.credit) }))
       .filter((r) => r.amount !== 0);

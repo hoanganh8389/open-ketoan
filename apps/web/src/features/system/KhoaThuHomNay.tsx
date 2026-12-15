@@ -18,6 +18,7 @@ import { RemedyView } from '@/components/RemedyView';
 import { api, ApiError, errorText } from '@/lib/api';
 import { dateTime } from '@/lib/format';
 import type { Advisory, AdvisoryReply } from './conformance';
+import { BangNho } from '@/components/khung';
 
 interface CheckItem { key: string; label: string; count: number; amount?: number; detail?: string; link?: string; remedy?: Remedy }
 interface Grid { branches: { code: string; name: string; isActive: boolean }[]; locks: { branch: string | null; docType: string }[] }
@@ -186,19 +187,16 @@ function PreviewTable({ q, noBranch }: { q: { data?: Preview[]; isLoading: boole
   return (
     <div className="rb-case">
       <div className="muted" style={{ marginBottom: 6 }}>Nếu kết chuyển ngay bây giờ (không ghi sổ):</div>
-      <div className="table-wrap"><table className="grid">
-        <thead><tr><th>Chi nhánh</th><th className="num">Lãi (+) / lỗ (−) tạm</th><th>Đã kết chuyển</th><th>Cần làm</th></tr></thead>
-        <tbody>{rows.map((p) => (
-          <tr key={p.branchCode}>
-            <td>{p.branchCode} · {p.branchName}</td>
-            <td className="num">{p.profit == null ? <span className="muted">—</span> : <Money value={p.profit} blankZero={false} />}</td>
-            <td>{p.alreadyClosed ? (p.staleReasons.length ? `Có, nhưng đã cũ (${p.staleReasons.map((r) => STALE[r] ?? r).join(', ')})` : 'Có') : 'Chưa'}</td>
-            <td>{p.blockers.length ? <span className="text-bad">Kết chuyển tháng {p.blockers.join(', ')} trước</span>
-              : p.residuals.length ? `Tài khoản còn số dư sau kết chuyển: ${p.residuals.map((r) => r.account).join(', ')}`
-                : !p.alreadyClosed && p.lines.length ? 'Kết chuyển ở màn Kết chuyển' : p.staleReasons.length ? 'Kết chuyển lại' : <span className="muted">—</span>}</td>
-          </tr>
-        ))}</tbody>
-      </table></div>
+      <div>
+      {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <BangNho rows={rows} rowKey={(p) => p.branchCode} columns={[
+        { key: 'branchCode', header: 'Chi nhánh', value: (p) => `${p.branchCode} · ${p.branchName}` },
+        { key: 'profit', header: 'Lãi (+) / lỗ (−) tạm', className: 'num', render: (p) => (p.profit == null ? <span className="muted">—</span> : <Money value={p.profit} blankZero={false} />) },
+        { key: 'alreadyClosed', header: 'Đã kết chuyển', value: (p) => (p.alreadyClosed ? (p.staleReasons.length ? `Có, nhưng đã cũ (${p.staleReasons.map((r) => STALE[r] ?? r).join(', ')})` : 'Có') : 'Chưa') },
+        { key: 'can', header: 'Cần làm', noSort: true, render: (p) => (p.blockers.length ? <span className="text-bad">Kết chuyển tháng {p.blockers.join(', ')} trước</span>
+          : p.residuals.length ? `Tài khoản còn số dư sau kết chuyển: ${p.residuals.map((r) => r.account).join(', ')}`
+            : !p.alreadyClosed && p.lines.length ? 'Kết chuyển ở màn Kết chuyển' : p.staleReasons.length ? 'Kết chuyển lại' : <span className="muted">—</span>) },
+      ]} /></div>
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading } from '@/components/ui';
 import { dateTimeShort } from '@/components/voucher/VoucherListPage';
 import { LessonDrawer } from './IntakeStation';
+import { BangNho } from '@/components/khung';
 
 interface Row { key: string; label?: string; sent: number; firstPass: number; firstPassRate: number | null; avgScore: number | null; topCode: string | null }
 interface Score {
@@ -61,13 +62,15 @@ export function IntakeScorePage() {
             <div className="card" style={{ padding: 10 }}>
               <div style={{ fontWeight: 600, marginBottom: 6 }}>Mười mã lỗi nhiều nhất</div>
               {!s.topCodes.length ? <div className="muted">Không có mục bể nào trong khung.</div> : (
-                <table className="grid full">
-                  <thead><tr><th>Mã</th><th>Tên</th><th style={{ textAlign: 'right' }}>Mục</th><th /></tr></thead>
-                  <tbody>{s.topCodes.map((c) => (
-                    <tr key={c.code}><td><code>{c.code}</code></td><td>{INTAKE_CATALOG[c.code as IntakeCode]?.title ?? ''}</td><td style={{ textAlign: 'right' }}>{c.n}</td>
-                      <td><button type="button" className="btn btn-xs" onClick={() => setLesson(c.code)}>Bài học</button></td></tr>
-                  ))}</tbody>
-                </table>
+                <div className="full">
+                {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+                <BangNho rows={s.topCodes} rowKey={(c) => c.code} columns={[
+                  { key: 'code', header: 'Mã', render: (c) => <code>{c.code}</code> },
+                  { key: 'title', header: 'Tên', value: (c) => INTAKE_CATALOG[c.code as IntakeCode]?.title ?? '' },
+                  { key: 'n', header: 'Mục', className: 'num', render: (c) => c.n },
+                  { key: 'nut', header: '', noFilter: true, noSort: true, noExport: true, render: (c) => <button type="button" className="btn btn-xs" onClick={() => setLesson(c.code)}>Bài học</button> },
+                ]} />
+                </div>
               )}
             </div>
           </div>
@@ -89,16 +92,16 @@ function GroupTable({ title, head, rows, label, onCode }: { title: string; head:
     <div className="card" style={{ padding: 10 }}>
       <div style={{ fontWeight: 600, marginBottom: 6 }}>{title}</div>
       {!rows.length ? <div className="muted">Chưa có chứng từ trong khung.</div> : (
-        <table className="grid full">
-          <thead><tr><th>{head}</th><th style={{ textAlign: 'right' }}>Gửi</th><th style={{ textAlign: 'right' }}>Đạt lần đầu</th><th style={{ textAlign: 'right' }}>Điểm TB</th><th>Hay gặp</th></tr></thead>
-          <tbody>{rows.map((r) => (
-            <tr key={r.key}>
-              <td>{label(r)}</td><td style={{ textAlign: 'right' }}>{r.sent.toLocaleString('vi-VN')}</td><td style={{ textAlign: 'right' }}>{pct(r.firstPassRate)}</td>
-              <td style={{ textAlign: 'right' }}>{r.avgScore ?? '—'}</td>
-              <td>{r.topCode ? <button type="button" className="btn btn-xs" onClick={() => onCode(r.topCode!)}>{r.topCode}</button> : '—'}</td>
-            </tr>
-          ))}</tbody>
-        </table>
+        <div className="full">
+        {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={rows} rowKey={(r) => r.key} columns={[
+          { key: 'label', header: head, value: (r) => String(label(r) ?? ''), render: (r) => label(r) },
+          { key: 'sent', header: 'Gửi', className: 'num', render: (r) => r.sent.toLocaleString('vi-VN') },
+          { key: 'firstPassRate', header: 'Đạt lần đầu', className: 'num', render: (r) => pct(r.firstPassRate) },
+          { key: 'avgScore', header: 'Điểm TB', className: 'num', render: (r) => r.avgScore ?? '—' },
+          { key: 'topCode', header: 'Hay gặp', value: (r) => r.topCode ?? '', render: (r) => (r.topCode ? <button type="button" className="btn btn-xs" onClick={() => onCode(r.topCode!)}>{r.topCode}</button> : '—') },
+        ]} />
+        </div>
       )}
     </div>
   );

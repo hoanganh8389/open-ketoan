@@ -6,6 +6,7 @@ import { api, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/PageHeader';
 import { Empty, ErrorBox, Loading } from '@/components/ui';
 import type { AddInManifestDto } from '@/layout/menu';
+import { BangNho } from '@/components/khung';
 
 export function AddInsPage() {
   const q = useQuery({ queryKey: ['addins'], queryFn: () => api.get<AddInManifestDto[]>('/api/v1/system/addins') });
@@ -16,14 +17,16 @@ export function AddInsPage() {
       <div className="card">
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : !q.data?.length ? <Empty text="Chưa bật add-in nào" /> : (
-          <table className="grid">
-            <thead><tr><th>Mã</th><th>Tên</th><th>Phiên bản</th><th>Mô tả</th><th>Đường dẫn API</th></tr></thead>
-            <tbody>
-              {q.data.map((a) => (
-                <tr key={a.id}><td className="mono">{a.id}</td><td>{a.name}</td><td>{a.version}</td><td>{a.description}</td><td className="mono">/api/v1/addins/{a.id}/…</td></tr>
-              ))}
-            </tbody>
-          </table>
+          <>
+          {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={q.data} rowKey={(a) => a.id} columns={[
+            { key: 'id', header: 'Mã', className: 'mono' },
+            { key: 'name', header: 'Tên' },
+            { key: 'version', header: 'Phiên bản' },
+            { key: 'description', header: 'Mô tả' },
+            { key: 'api', header: 'Đường dẫn API', className: 'mono', value: (a) => `/api/v1/addins/${a.id}/…` },
+          ]} />
+          </>
         )}
       </div>
     </>

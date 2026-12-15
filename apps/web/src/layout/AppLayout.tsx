@@ -9,6 +9,7 @@ import { useTenant } from '../features/system/TenantPage';
 import { CongTyMau } from '../features/launcher/CongTyMau';
 import { WindowDock } from './WindowDock';
 import { Link, useLocation } from 'react-router-dom';
+import { manThuGon } from './thuGonMenu';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { BarChart3, Menu, Settings } from 'lucide-react';
@@ -36,9 +37,15 @@ import { KhayMatKetNoi } from '@/components/KhayMatKetNoi'; // [2026-11-22 02:50
 // [2026-11-03 11:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — HT09: dòng nhắc sau khi lưu danh mục
 import { SavedFlash } from '@/components/WhyPanel';
 import { PhienBanLoi } from '@/components/PhienBanLoi';
+// [2026-12-09 08:54 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — bước 3: thanh Bàn soi của lõi (một thanh cho cả app; tự ẩn khi Bàn soi tắt / thiếu devtools:read)
+import { InspectorBar } from '@bizcity/web-shell/inspector-bar';
+import { banSoiCall } from '@/features/system/banSoiCall';
+import { ChuongThongBao } from './ThongBao';
+// [2026-12-09 10:09 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — ánh xạ biến chủ đề của Bàn soi sang chủ đề open-ketoan; ghim đáy cửa sổ
+const BAN_SOI_CSS = '.okt-ban-soi{position:fixed;left:0;right:var(--rail-w,0px);bottom:0;z-index:80;--card:var(--surface);--foreground:var(--ink-900);--border:var(--line);--border-strong:var(--ink-400);--muted:var(--line-soft);--muted-foreground:var(--ink-500);--primary:var(--brand-600);--primary-soft:var(--brand-50);--destructive:var(--bad);--destructive-soft:var(--bad-bg);--warning:var(--warn);--warning-soft:var(--warn-bg);--success:var(--ok);--success-soft:var(--ok-bg)}body.has-dock .okt-ban-soi{bottom:var(--dock-h)}@media print{.okt-ban-soi{display:none}}';
 
 export function AppLayout() {
-  const { user } = useAuth();
+  const { user, reload } = useAuth();
   const logo = useTenant().data?.logo ?? null; // [2026-11-11 Nguyễn Văn Thủy] logo cài ở HT03 hiện ở đầu trang (đóng góp)
   // Chi nhánh đang làm việc lưu theo đơn vị × người dùng.
   workBranch.setScope(user ? `${user.tenant.id}:${user.id}` : '');
@@ -46,7 +53,12 @@ export function AppLayout() {
   // Điện thoại / máy tính bảng dọc: menu trượt mở bằng nút ☰.
   const [mobileNav, setMobileNav] = useState(false);
   const [collapsed, setCollapsed] = useState(sideNavCollapsed.get());
-  const collapse = (v: boolean) => { sideNavCollapsed.set(v); setCollapsed(v); };
+  // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — màn khai ở thuGonMenu.ts (báo cáo biểu đồ) tự thu gọn menu khi đang xem; người dùng vẫn bấm mở rộng được (đóng góp)
+  const { pathname: duongXem } = useLocation();
+  const [moRongTai, setMoRongTai] = useState<string | null>(null);
+  const gonTam = manThuGon.co(duongXem) && moRongTai !== duongXem;
+  const navGon = collapsed || gonTam;
+  const collapse = (v: boolean) => { if (!v && gonTam) setMoRongTai(duongXem); sideNavCollapsed.set(v); setCollapsed(v); };
   // Ctrl + B: đóng / mở menu trái (như các phần mềm soạn thảo).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -69,14 +81,15 @@ export function AppLayout() {
     document.addEventListener('mouseup', up);
   };
   // Bề rộng menu trái cho thanh cửa sổ dưới đáy, để thanh nằm đúng trong vùng làm việc.
-  useEffect(() => { document.documentElement.style.setProperty('--nav-w', `${collapsed ? 48 : navWidth}px`); }, [collapsed, navWidth]);
+  useEffect(() => { document.documentElement.style.setProperty('--nav-w', `${navGon ? 48 : navWidth}px`); }, [navGon, navWidth]);
   const addins = useAddIns();
   const menu = useAppMenu();
   const gon = useGon(menu);
   useGhiHayDung(menu);
   useFitTables();
   // Bản cài sổ thuế (BOOK_MODE=tax): nhãn đỏ cạnh tên để không nhầm với sổ nội bộ.
-  const sysInfo = useQuery({ queryKey: ['book-mode'], queryFn: () => api.get<{ bookMode?: string; envLabel?: string }>('/api/v1/system/health'), staleTime: Infinity }).data;
+  // [2026-12-08 06:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-21: đọc /api/v1/system/info (có trên cả đường cũ lẫn UAR; health của lõi không mang các trường này)
+  const sysInfo = useQuery({ queryKey: ['book-mode'], queryFn: () => api.get<{ bookMode?: string; envLabel?: string }>('/api/v1/system/info'), staleTime: Infinity }).data;
   const bookMode = sysInfo?.bookMode;
   // Bản test (ENV_LABEL): dải màu trên đầu + tiền tố tiêu đề thẻ trình duyệt, để không nhầm nhập số thật vào.
   const envLabel = (sysInfo?.envLabel ?? '').trim();
@@ -152,12 +165,14 @@ export function AppLayout() {
           {/* [2026-11-11 Nguyễn Văn Thủy] nút bánh răng mở Thiết lập (đơn vị, người dùng, mẫu in, cấu hình) — không nằm ở menu trái (đóng góp) */}
           {/* [2026-11-16 Nguyễn Văn Thủy] bấm lại nút Thiết lập khi đang mở thì đóng thẻ Thiết lập (đóng góp) */}
           <NutThietLap />
+          {/* [2026-12-10 06:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 S046-5e-1 — Q046-16 = a: chuông thông báo của lõi (trước: mục Thông báo ở thanh mép phải) */}
+          <ChuongThongBao />
           <UserMenu onChangePassword={() => setChangingPassword(true)} />
         </div>
       </header>
       {/* Menu trái: nhóm theo việc, bấm mới bung danh sách màn. */}
-      <div className={`shell ${collapsed ? 'nav-collapsed' : ''}`} style={!collapsed ? { gridTemplateColumns: `${navWidth}px minmax(0, 1fr)` } : undefined}>
-      <SideNav menu={menu} groups={gon.groups} active={gon.active} onChoose={gon.choose} collapsed={collapsed} onCollapse={collapse} onResizeStart={startResize} />
+      <div className={`shell ${navGon ? 'nav-collapsed' : ''}`} style={!navGon ? { gridTemplateColumns: `${navWidth}px minmax(0, 1fr)` } : undefined}>
+      <SideNav menu={menu} groups={gon.groups} active={gon.active} onChoose={gon.choose} collapsed={navGon} onCollapse={collapse} onResizeStart={startResize} />
       <main className="page">
         <TabWorkspace menu={menu} strip={<TheNhom group={gon.active} />} />
         {/* Thanh dưới đáy: hộp thoại đang mở / đã thu nhỏ, ô "Màn chính". */}
@@ -170,12 +185,18 @@ export function AppLayout() {
         </div>
       </main>
       </div>
-      {/* Thanh mép phải: việc cần làm, trợ lý, thông báo. */}
+      {/* Thanh mép phải: việc cần làm, trợ lý (thông báo: chuông trên thanh trên cùng). */}
       <RightRail menu={menu} groups={gon.groups} active={gon.active} assistant={addins.some((a) => a.id === 'tro-ly')} />
       {mobileNav && <MobileNav menu={menu} groups={gon.groups} active={gon.active} onChoose={gon.choose} onClose={() => setMobileNav(false)} />}
       {changingPassword && <ChangePasswordModal onClose={() => setChangingPassword(false)} />}
+      {/* [2026-12-10 03:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b): mật khẩu tạm ⇒ hộp đổi mật khẩu bắt buộc, không đóng được */}
+      {user?.mustChangePassword && <ChangePasswordModal batBuoc onClose={() => void reload()} />}
       {/* Mã tra cứu của lỗi API gần nhất (PHASE-019 W1): người dùng chép gửi dev. */}
       <MaTraCuu />
+      {/* [2026-12-09 08:54 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — bước 3: auto = lượt lỗi thì thanh ẩn, không chồng khay Mã tra cứu; nút "Mở Bàn soi" mở thanh này (?soi=) */}
+      {/* [2026-12-09 10:09 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — thanh của lõi tô theo biến chủ đề của khung Open Silk (--card, --foreground…) và nằm trong luồng trang (chân trang của khung lõi); open-ketoan dùng biến riêng (--surface, --ink-*…) nên bọc: ánh xạ biến + ghim đáy cửa sổ, trên thanh cửa sổ, dưới hộp thoại (90) */}
+      <style>{BAN_SOI_CSS}</style>
+      <div className="okt-ban-soi"><InspectorBar call={banSoiCall} auto /></div>
       <KhayMatKetNoi />
       {/* [2026-12-01 09:08 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — K-10: lõi đang chạy: góc dưới phải vùng làm việc (trái thanh mép phải, trên thanh cửa sổ khi có) */}
       <PhienBanLoi className="o-trang" />

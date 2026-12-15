@@ -20,6 +20,7 @@ import { ViecHomNay } from './ViecHomNay';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { dateTime } from '@/lib/format';
+import { BangNho } from '@/components/khung';
 
 type Persona = 'chief_accountant' | 'auditor' | 'tax_inspector';
 type Status = 'ok' | 'warn' | 'error' | 'block_ok' | 'untested' | 'elsewhere';
@@ -76,7 +77,7 @@ function RaTheoVai() {
     <div>
       <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
         <span className="muted" style={{ flex: 1 }}>Checklist giả định lỗi theo vai — mọi cảnh báo kèm cách khắc phục cụ thể</span>
-        <><button type="button" className="btn" onClick={() => void q.refetch()} disabled={q.isFetching}>{q.isFetching ? 'Đang kiểm…' : 'Kiểm lại tất cả'}</button><button type="button" className="btn" onClick={() => window.print()} disabled={!b}>In biên bản</button></>
+        <><button type="button" className="btn" onClick={() => void q.refetch()} disabled={q.isFetching}>{q.isFetching ? 'Đang kiểm…' : 'Kiểm lại tất cả'}</button><button type="button" className="btn" onClick={() => window.print()} disabled={!b} title={b ? undefined : 'Chờ kiểm xong mới in được biên bản'}>In biên bản</button></>
       </div>
       <div className="card card-body rb-head">
         <div className="rb-personas" role="radiogroup" aria-label="Vai">
@@ -117,13 +118,20 @@ function RaTheoVai() {
           {persona === 'auditor' && b.acknowledgements.length > 0 && (
             <div className="card">
               <div className="card-body" style={{ paddingBottom: 0 }}><b>Các lần xác nhận cảnh báo gần đây</b> <span className="muted">(tiếp tục khi còn cảnh báo — bằng chứng)</span></div>
-              <div className="table-wrap"><table className="grid">
-                <thead><tr><th>Lúc</th><th>Người</th><th>Chứng từ / kỳ</th><th>Mã cảnh báo</th><th>Lý do</th></tr></thead>
-                <tbody>{b.acknowledgements.map((a, i) => <tr key={i}><td>{dateTime(a.at)}</td><td>{a.actor}</td><td><code>{a.context}</code></td><td>{a.codes.join(', ')}</td><td>{a.note ?? '—'}</td></tr>)}</tbody>
-              </table></div>
+              <div>
+              {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+              <BangNho rows={b.acknowledgements} rowKey={(a, i) => String(i)} columns={[
+                { key: 'at', header: 'Lúc', render: (a) => dateTime(a.at) },
+                { key: 'actor', header: 'Người' },
+                { key: 'context', header: 'Chứng từ / kỳ', render: (a) => <><code>{a.context}</code></> },
+                { key: 'codes', header: 'Mã cảnh báo', render: (a) => a.codes.join(', ') },
+                { key: 'note', header: 'Lý do', render: (a) => a.note ?? '—' },
+              ]} />
+              </div>
             </div>
           )}
 
+          {/* vf-ngoai-le: mẫu in biên bản rà soát (giấy A4) (đóng góp) */}
           <table className="rb-print-table">
             <thead><tr><th>STT</th><th>Mã ca</th><th>Nội dung</th><th>Trạng thái</th><th>Phương án</th></tr></thead>
             <tbody>{b.groups.flatMap((g) => g.cases).map((c, i) => (
@@ -176,3 +184,4 @@ function CaseRow({ c }: { c: BoardCase }) {
     </div>
   );
 }
+// [2026-12-11 11:19 PM Johnny Chu - Chu Hoàng Anh] UI-1-HE-THONG — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

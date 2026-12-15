@@ -26,7 +26,7 @@ import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
 import { db, type Db } from '../../db/client.js';
 import { appendRunLog, readRunLog } from '@bizcity/platform/core/run-log';
-import { usedDimensionCodes } from '@bizcity/kernel';
+import { usedDimensionCodes } from '@ketoan/kernel';
 import { sameTx, type ActionTx, defineAction, mountActions, type AnyActionDef } from '@bizcity/platform/core/actions';
 import { branchService } from '../branches/branch.service.js';
 import { orgTree, purchaseUnits, syncBranchLevels } from './cay-tuong-thich.js';

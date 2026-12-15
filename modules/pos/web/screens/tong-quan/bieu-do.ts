@@ -39,3 +39,18 @@ export function duGio(rows: readonly Gio[]): Gio[] {
 }
 
 export const gioText = (h: number) => `${String(h).padStart(2, '0')}:00`;
+
+// [2026-12-14 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: nút kỳ nhanh của thẻ Bán lẻ tại quầy (BH29) (đóng góp)
+// [2026-12-14 03:40 PM Võ Hoàng] NT-BH-123: thêm 'nam' = Năm nay (CSDL tự cộng, hết trần 92 ngày) (đóng góp)
+export type KyMa = 'hom-nay' | '7-ngay' | '28-ngay' | 'thang' | 'quy' | 'nam';
+const lui = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+/** Kỳ nhanh → từ / đến; `today` = hôm nay giờ Việt Nam (yyyy-mm-dd), đến = hôm nay; 7 / 28 ngày tính cả hôm nay. */
+export function kyNhanh(ma: KyMa, today: string): { from: string; to: string } {
+  if (ma === 'hom-nay') return { from: today, to: today };
+  if (ma === '7-ngay') return { from: lui(today, 6), to: today };
+  if (ma === '28-ngay') return { from: lui(today, 27), to: today };
+  if (ma === 'thang') return { from: `${today.slice(0, 8)}01`, to: today };
+  if (ma === 'nam') return { from: `${today.slice(0, 4)}-01-01`, to: today };
+  const q = Math.floor((Number(today.slice(5, 7)) - 1) / 3) * 3 + 1;
+  return { from: `${today.slice(0, 5)}${String(q).padStart(2, '0')}-01`, to: today };
+}

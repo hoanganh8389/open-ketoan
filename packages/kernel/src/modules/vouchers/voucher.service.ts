@@ -49,10 +49,12 @@ import { assertCanModify, type AuthContext } from '@bizcity/platform/core/auth';
 import { settleFromEvent } from '../debts/debt.service.js';
 import type { Account } from '@ketoan/legacy/db-types';
 import { accountRepository } from '../accounts/account.repository.js';
+import { tatChiTietDong, theoDoiChiTietBat } from '../accounts/account.repository.js';
 import { documentRepository } from '../documents/document.repository.js';
 import { eventStore } from '../documents/event-store.js';
 import { documentNumbers } from '../documents/numbering.js';
 import { logPosting } from '../documents/document.service.js';
+import { taxInvoiceRepository } from '../tax-invoices/tax-invoice.repository.js';
 import type { DraftLine } from '../ledger/ledger.types.js';
 import { applyTaxFlags } from '../tax-info/tax-patch.js';
 import { isProfitLossAccount } from '../closing/closing.service.js';
@@ -168,7 +170,9 @@ async function branchIdOf(trx: Db, tenantId: string, code: string): Promise<stri
 
 /** Nạp các danh mục cần để kiểm tra và dựng dòng. */
 async function loadContext(trx: Db, tenantId: string, doc: ManualDoc): Promise<BuildContext> {
-  const accounts = await accountRepository.mapByCode(trx, tenantId);
+  let accounts = await accountRepository.mapByCode(trx, tenantId);
+  // [2026-12-14 03:00 PM Nguyễn Văn Thủy] TDCT — công tắc theo dõi chi tiết tắt: không bắt chiều chi tiết khi ghi sổ (đối tượng công nợ giữ nguyên)
+  if (!(await theoDoiChiTietBat(trx, tenantId))) accounts = new Map([...accounts].map(([k, a]) => [k, tatChiTietDong(a)]));
   const partners = await resolvePartners(trx, tenantId, doc.partnerCodes);
   const dimRows = await trx.selectFrom('dimensions').select(['kind', 'code']).where('tenant_id', '=', tenantId).where('is_active', '=', true).execute();
   const taxRows = await trx.selectFrom('tax_codes').selectAll().where('tenant_id', '=', tenantId).where('is_active', '=', true).execute();
@@ -296,16 +300,37 @@ async function insertManual(trx: Db, auth: AuthContext, doc: ManualDoc): Promise
   return { id: created.id, docKey, docNo, branchId, version: 1 };
 }
 
+// [2026-12-15 12:20 AM Nguyễn Văn Thủy] QUY — chứng từ đích ghi sổ lại (bỏ ghi sổ → ghi sổ ở Mua / Bán) thì khoản công nợ đổi mã: phiếu tiền
+//   tìm lại khoản theo số chứng từ đã chọn trên dòng (settleDocNo) + tài khoản của dòng, khoản còn hiệu lực mới nhất (đóng góp)
+async function settleHienHanh(trx: Db, tenantId: string, eventId: string, doc: ManualDoc): Promise<{ debtItemId: string; amount: number }[]> {
+  const lines = ((doc.payload as { lines?: { settleItemId?: string; settleDocNo?: string; debitAccount?: string; creditAccount?: string }[] }).lines) ?? [];
+  const out: { debtItemId: string; amount: number }[] = [];
+  for (const st of doc.settle ?? []) {
+    const con = await trx.selectFrom('debt_items').select('id').where('tenant_id', '=', tenantId).where('id', '=', st.debtItemId).executeTakeFirst();
+    if (con) { out.push(st); continue; }
+    const dong = lines.find((l) => l.settleItemId === st.debtItemId);
+    if (!dong?.settleDocNo) throw Errors.validation('Chứng từ công nợ mà phiếu này trả / thu đã bị bỏ ghi sổ hoặc đã xoá, nên không còn khoản để trừ. Ghi sổ lại chứng từ đó, hoặc bấm Sửa → Tìm chứng từ để chọn lại khoản còn nợ.');
+    const tk = [dong.debitAccount, dong.creditAccount].filter((x): x is string => Boolean(x));
+    const moi = await trx.selectFrom('debt_items').select('id').where('tenant_id', '=', tenantId).where('doc_no', '=', dong.settleDocNo)
+      .where('event_id', '!=', eventId).$if(tk.length > 0, (q) => q.where('account_code', 'in', tk)).orderBy('updated_at', 'desc').executeTakeFirst();
+    if (!moi) throw Errors.validation(`Chứng từ ${dong.settleDocNo} mà phiếu này trả / thu đang chưa ghi sổ (hoặc đã xoá), nên không còn khoản công nợ để trừ. Ghi sổ lại ${dong.settleDocNo} trước, hoặc bấm Sửa → Tìm chứng từ để chọn khoản khác.`);
+    out.push({ debtItemId: moi.id, amount: st.amount });
+  }
+  return out;
+}
+
 /** Ghi sổ phiên bản đang lưu của chứng từ (lập mới hoặc duyệt nháp): bút toán, đối trừ công nợ, chứng từ nguồn, posted_version. */
 async function postManual(trx: Db, auth: AuthContext, ev: ManualEvent, doc: ManualDoc): Promise<string[]> {
   const entryIds = await postEntries(trx, auth, { docId: ev.id, version: ev.version, branchId: ev.branchId, docNo: ev.docNo, doc });
-  if (doc.settle?.length) await settleFromEvent(trx, auth.tenantId, ev.id, doc.settle, auth.actorName);
+  if (doc.settle?.length) await settleFromEvent(trx, auth.tenantId, ev.id, await settleHienHanh(trx, auth.tenantId, ev.id, doc), auth.actorName);
   const sourceDocKey = (doc.payload as { sourceDocKey?: string }).sourceDocKey;
   if (sourceDocKey) {
     const res = await trx.updateTable('reference_documents').set({ status: 'used', used_event_id: ev.id, updated_at: new Date() }).where('tenant_id', '=', auth.tenantId).where('doc_key', '=', sourceDocKey).executeTakeFirst();
     if (!Number(res.numUpdatedRows)) throw Errors.validation(`Chứng từ nguồn ${sourceDocKey} không tồn tại`);
   }
   await eventStore.markPosted(trx, auth, { id: ev.id, version: ev.version, docKey: ev.docKey, docType: doc.docType, docNo: ev.docNo, entryIds, total: doc.total, action: 'post' });
+  // [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — người duyệt (ghi sổ) vào sổ chứng từ chung qua cột approved_by (0211, docs/nghiep-vu/41) (đóng góp)
+  await trx.updateTable('accounting_events').set({ approved_by: auth.actorName || auth.actor }).where('tenant_id', '=', auth.tenantId).where('id', '=', ev.id).execute();
   return entryIds;
 }
 
@@ -397,11 +422,61 @@ async function updateManualIn(trx: Db, auth: AuthContext, id: string, doc: Manua
       received_at: new Date(),
     });
     const entryIds = await postEntries(trx, auth, { docId: row.id, version, branchId, docNo: row.doc_no, doc });
-    if (doc.settle) await settleFromEvent(trx, auth.tenantId, row.id, doc.settle, auth.actorName);
+    if (doc.settle) await settleFromEvent(trx, auth.tenantId, row.id, await settleHienHanh(trx, auth.tenantId, row.id, doc), auth.actorName);
     await eventStore.markPosted(trx, auth, { id: row.id, version, docKey: row.doc_key, docType: doc.docType, docNo: row.doc_no, entryIds, reversed, total: doc.total, action: 'repost' });
     await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: `${doc.docType}.update`, objectType: 'source_document', objectId: row.doc_key, after: { version, total: doc.total } });
     return { id: row.id, docKey: row.doc_key, docNo: row.doc_no, version, entryIds };
   }
+}
+
+// [2026-12-14 10:30 PM Nguyễn Văn Thủy] QUY — vòng đời phiếu tiền như chứng từ mua: Nháp ⇄ Ghi sổ ⇄ Bỏ ghi sổ ⇄ Xoá nháp (đóng góp)
+//   saveDraft: lập / sửa phiếu NHÁP (chưa bút toán; sửa nháp không ghi sổ — khác update là sửa phiếu đã ghi: đảo + ghi lại);
+//   unpost: Bỏ ghi sổ — đảo bút toán đang hiệu lực (công nợ đã đối trừ đi theo bút toán), gỡ sổ hoá đơn, trả chứng từ nguồn về "open",
+//   phiếu về nháp (pending, posted_version = null) để sửa rồi Ghi sổ lại (approve), hoặc Xoá (documents/cancel khi còn nháp).
+async function saveDraftIn(trx: Db, auth: AuthContext, id: string | undefined, input: VoucherInput) {
+  const doc = fromVoucher(input);
+  if (!id) return draftManualIn(trx, auth, doc);
+  const found = await documentRepository.findById(trx, auth.tenantId, id);
+  if (!found) throw Errors.notFound('phiếu');
+  const row = (await documentRepository.findByKeyForUpdate(trx, auth.tenantId, found.doc_key))!;
+  if (row.source_system !== 'manual' || !isVoucherType(row.doc_type)) throw Errors.conflict('Chỉ lưu nháp được phiếu thu, chi, báo có, báo nợ, phiếu kế toán lập trong phần mềm');
+  if (row.status === 'cancelled') throw Errors.conflict(`${row.doc_no}: phiếu đã xoá`);
+  if (row.posted_version !== null || row.status === 'posted') throw Errors.conflict(`${row.doc_no}: phiếu đã ghi sổ — Bỏ ghi sổ trước rồi mới sửa nháp`);
+  assertCanModify(auth, row, 'sửa');
+  if (row.doc_type !== doc.docType) throw Errors.validation('Không đổi được loại phiếu');
+  await assertNotFutureDate(trx, auth.tenantId, doc.docDate);
+  await assertDateRules(trx, auth, 'sửa', [row.doc_date, doc.docDate]);
+  doc.buildLines(await loadContext(trx, auth.tenantId, doc));
+  const branchId = await branchIdOf(trx, auth.tenantId, doc.branchCode);
+  const partners = await resolvePartners(trx, auth.tenantId, [doc.partnerCode ?? '']);
+  const version = row.version + 1;
+  await documentRepository.archiveVersion(trx, row.id, row.version, row.payload, row.received_at);
+  await documentRepository.update(trx, row.id, {
+    version, branch_id: branchId, doc_date: doc.docDate, partner_id: partners.get(doc.partnerCode ?? '') ?? null, total: doc.total,
+    payload: JSON.stringify({ ...doc.payload, docNo: row.doc_no }), received_at: new Date(), status: 'pending', error_message: null,
+  });
+  await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: `${doc.docType}.draft`, objectType: 'source_document', objectId: row.doc_key, after: { version, total: doc.total } });
+  return { id: row.id, docKey: row.doc_key, docNo: row.doc_no, version, status: 'pending' as const, entryIds: [] as string[] };
+}
+
+async function unpostVoucherIn(trx: Db, auth: AuthContext, id: string, reason: string) {
+  const found = await documentRepository.findById(trx, auth.tenantId, id);
+  if (!found) throw Errors.notFound('phiếu');
+  const row = (await documentRepository.findByKeyForUpdate(trx, auth.tenantId, found.doc_key))!;
+  if (row.source_system !== 'manual' || !isVoucherType(row.doc_type)) throw Errors.conflict('Chỉ bỏ ghi sổ được phiếu thu, chi, báo có, báo nợ, phiếu kế toán lập trong phần mềm');
+  if (row.status === 'cancelled') throw Errors.conflict(`${row.doc_no}: phiếu đã xoá`);
+  if (row.posted_version === null) return { id: row.id, docKey: row.doc_key, docNo: row.doc_no, version: row.version, reversed: 0 };
+  assertCanModify(auth, row, 'sửa');
+  await assertDateRules(trx, auth, 'sửa', [row.doc_date]);
+  const accounts = await accountRepository.mapByCode(trx, auth.tenantId);
+  const reversed = await eventStore.reverseActive(trx, auth, row.id, accounts, `Bỏ ghi sổ: ${reason}`);
+  await taxInvoiceRepository.removeForDocument(trx, row.id);
+  await trx.updateTable('reference_documents').set({ status: 'open', used_event_id: null, updated_at: new Date() }).where('tenant_id', '=', auth.tenantId).where('used_event_id', '=', row.id).execute();
+  await documentRepository.update(trx, row.id, { status: 'pending', posted_at: null, posted_version: null, error_message: `Bỏ ghi sổ: ${reason}` });
+  await trx.updateTable('accounting_events').set({ approved_by: '' }).where('tenant_id', '=', auth.tenantId).where('id', '=', row.id).execute();
+  await logPosting(trx, { tenantId: auth.tenantId, eventId: row.id, docType: row.doc_type, docNo: row.doc_no, version: row.version, action: 'unpost', reversed, message: reason, actor: auth.actor });
+  await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: `${row.doc_type}.unpost`, objectType: 'source_document', objectId: row.doc_key, after: { reason, reversed } });
+  return { id: row.id, docKey: row.doc_key, docNo: row.doc_no, version: row.version, reversed };
 }
 
 /** Tên gọi từng chiều phân tích trong thông báo lỗi và cờ tương ứng trên tài khoản. */
@@ -433,7 +508,8 @@ function fromVoucher(input: VoucherInput): ManualDoc {
     description: input.description,
     partnerCode: input.partnerCode,
     reasonCode: input.reasonCode || undefined,
-    total: fromCents(input.lines.reduce((s, l) => s + toCents(l.amount) + toCents(l.taxAmount ?? 0), 0)),
+    // Dòng chiết khấu thanh toán không phải tiền chi / thu: không cộng vào tổng phiếu.
+    total: fromCents(input.lines.reduce((s, l) => s + (l.paymentDiscount ? 0 : toCents(l.amount) + toCents(l.taxAmount ?? 0)), 0)),
     payload: input,
     settle: input.settle,
     partnerCodes: [input.partnerCode ?? '', ...input.lines.flatMap((l) => [l.partnerCode ?? '', l.creditPartnerCode ?? ''])],
@@ -445,7 +521,9 @@ function fromVoucher(input: VoucherInput): ManualDoc {
       input.lines.forEach((l, i) => {
         const row = `Dòng ${i + 1}`;
         if (l.debitAccount === l.creditAccount) problems.push(`${row}: tài khoản Nợ và Có trùng nhau`);
-        if (rule && !isMoneyAccountFor(input.docType, rule.side === 'debit' ? l.debitAccount : l.creditAccount)) problems.push(`${row}: ${rule.label}`);
+        // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — dòng chiết khấu thanh toán (gắn khoản công nợ) không qua TK tiền (đóng góp)
+        if (l.paymentDiscount && !l.settleItemId) problems.push(`${row}: dòng chiết khấu thanh toán phải gắn chứng từ công nợ được chiết khấu`);
+        if (rule && !l.paymentDiscount && !isMoneyAccountFor(input.docType, rule.side === 'debit' ? l.debitAccount : l.creditAccount)) problems.push(`${row}: ${rule.label}`);
 
         // Chiều phân tích: mã phải có trong danh mục; tài khoản bật theo dõi chiều nào thì chiều đó bắt buộc
         // (với điều kiện đơn vị đã khai danh mục của chiều đó).
@@ -487,7 +565,9 @@ function fromVoucher(input: VoucherInput): ManualDoc {
             if (tax.validFrom && input.docDate < tax.validFrom) problems.push(`${row}: loại thuế ${l.taxCode} chỉ có hiệu lực từ ngày ${vnDate(tax.validFrom)}`);
           }
           if (tax && taxAmount > 0) {
-            const t = taxOfLine(tax, l, taxDefaults);
+            // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — TK thuế kế toán chọn trên dòng thắng TK của loại thuế (đóng góp)
+            const t0 = taxOfLine(tax, l, taxDefaults);
+            const t = l.taxAccount ? { ...t0, account: l.taxAccount } : t0;
             if (!t.account) problems.push(`${row}: chưa đặt tài khoản thuế GTGT ${t.direction === 'input' ? 'đầu vào' : 'đầu ra'} ở Quy tắc hạch toán (ACC41)`);
             else {
               pairNo += 1;
@@ -609,6 +689,9 @@ export const voucherService = {
   /** Phiếu nháp chờ duyệt (PHASE-009 S009-2). */
   draftIn: (trx: Db, auth: AuthContext, input: VoucherInput, opts: { preview?: boolean } = {}) => draftManualIn(trx, auth, fromVoucher(input), opts),
   approveIn: approveDraftIn,
+  /** [2026-12-14 10:30 PM Nguyễn Văn Thủy] QUY — lưu / sửa nháp; bỏ ghi sổ về nháp (đóng góp) */
+  saveDraftIn,
+  unpostIn: unpostVoucherIn,
   approve: (auth: AuthContext, id: string) => db.transaction().execute((trx) => approveDraftIn(trx, auth, id)),
   createOpening: (auth: AuthContext, input: OpeningInput) => db.transaction().execute(async (trx) => { await damBaoTkTrungGian(trx, auth.tenantId, input); return createManualIn(trx, auth, fromOpening(input)); }),
   updateOpening: (auth: AuthContext, id: string, input: OpeningInput) => db.transaction().execute(async (trx) => { await damBaoTkTrungGian(trx, auth.tenantId, input); return updateManualIn(trx, auth, id, fromOpening(input)); }),

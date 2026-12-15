@@ -256,7 +256,8 @@ describe.skipIf(!HAS)('NT-BH-005 — hoàn hàng, đổi hàng, huỷ đơn từ
     expect(inst.statusCode, inst.body).toBe(201);
     // [2026-11-19 Võ Hoàng] NGHIEM-THU — app tgs-wp nhận thêm sự kiện phiếu bán / trả kế toán lập (NT-BH-017, 14/11): test cập nhật đủ 5 loại (đóng góp)
     // [2026-11-28 08:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-062: app tgs-wp nhận thêm sự kiện danh mục đổi (website kéo danh mục ngay) (đóng góp)
-    expect(inst.json().data).toMatchObject({ events: ['pos.order.recorded', 'pos.return.recorded', 'pos.order.cancelled', 'phieu-ban.doc.recorded', 'phieu-ban.doc.cancelled', 'bizcity.masterdata.catalog.changed'] });
+    // [2026-12-13 12:27 AM Johnny Chu - Chu Hoàng Anh] NGHIEM-THU — NT-BH-110: app tgs-wp nhận thêm pos.einvoice.requested (kế toán yêu cầu phát hành hoá đơn đơn POS)
+    expect(inst.json().data).toMatchObject({ events: ['pos.order.recorded', 'pos.return.recorded', 'pos.order.cancelled', 'pos.einvoice.requested', 'phieu-ban.doc.recorded', 'phieu-ban.doc.cancelled', 'bizcity.masterdata.catalog.changed'] });
     expect(inst.json().data.webhookSecret).toMatch(/^whsec_/);
     expect((await post('/orders', order(O10, { payment: { mode: 'cash', cashGiven: 900_000 } }))).statusCode).toBe(201);
     expect(await queued(O10)).toEqual([{ status: 'pending' }]);

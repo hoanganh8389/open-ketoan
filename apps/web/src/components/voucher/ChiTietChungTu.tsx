@@ -9,13 +9,14 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { api } from '@/lib/api';
 import { DataGrid } from '@/components/DataGrid';
 
-interface Line { debitAccount: string; creditAccount: string; amount: number; description?: string; partnerCode?: string; costItem?: string; department?: string; taxCode?: string; taxAmount?: number; invoiceNo?: string }
+interface Line { debitAccount: string; creditAccount: string; amount: number; description?: string; partnerCode?: string; costItem?: string; department?: string; taxCode?: string; taxAmount?: number; invoiceNo?: string;
+  /** Chứng từ bán / mua: dòng hàng. */ sku?: string; name?: string; unit?: string; qty?: number; unitPrice?: number; amountBeforeTax?: number; discount?: number; lotNo?: string }
 interface Doc { docNo: string; payload: { partnerCode?: string; lines: Line[] } }
 const KEY = 'ketoan.ct-duoi.gon';
 
 export function ChiTietChungTu({ id }: { id: string | null }) {
   const [gon, setGon] = useState(() => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } });
-  const flip = () => setGon((v) => { try { localStorage.setItem(KEY, v ? '0' : '1'); } catch { /* bỏ qua */ } return !v; });
+  const flip = () => setGon((v) => { try { localStorage.setItem(KEY, v ? '0' : '1'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } return !v; });
   const q = useQuery({ queryKey: ['document', id], queryFn: () => api.get<Doc>(`/api/v1/documents/${id}`), enabled: Boolean(id) && !gon, staleTime: 30_000 });
   const lines = (q.data?.payload.lines ?? []).map((l, i) => ({ ...l, i: i + 1, partnerCode: l.partnerCode || q.data?.payload.partnerCode || '' }));
   return (
@@ -25,7 +26,26 @@ export function ChiTietChungTu({ id }: { id: string | null }) {
         <span className="muted">{id ? 'bấm đúp phiếu ở trên để mở' : 'bấm một phiếu ở trên để xem dòng hạch toán'}</span>
         {gon ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
       </button>
-      {!gon && id && (
+      {/* [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — chứng từ bán / mua (dòng có mã hàng): hiện dòng hàng như mẫu, không phải dòng hạch toán (đóng góp) */}
+      {!gon && id && lines.some((l) => l.sku) && (
+        <DataGrid
+          storageKey="ct-duoi-hang-v1" rows={lines} rowKey={(l) => String(l.i)} maxHeight="260px" footerLabel="Cộng"
+          columns={[
+            { key: 'i', header: '#', type: 'number', width: 40 },
+            { key: 'sku', header: 'Mã hàng', type: 'code', width: 130 },
+            { key: 'name', header: 'Tên hàng', width: 280 },
+            { key: 'unit', header: 'ĐVT', width: 70 },
+            { key: 'qty', header: 'Số lượng', type: 'number', sum: true, width: 90 },
+            { key: 'unitPrice', header: 'Đơn giá', type: 'money', width: 110 },
+            { key: 'amountBeforeTax', header: 'Thành tiền', type: 'money', sum: true, width: 120 },
+            { key: 'discount', header: 'Chiết khấu', type: 'money', sum: true, width: 100 },
+            { key: 'taxCode', header: '% thuế GTGT', type: 'code', width: 90 },
+            { key: 'taxAmount', header: 'Tiền thuế GTGT', type: 'money', sum: true, width: 120 },
+            { key: 'lotNo', header: 'Số lô', type: 'code', width: 100 },
+          ]}
+        />
+      )}
+      {!gon && id && !lines.some((l) => l.sku) && (
         <DataGrid
           storageKey="ct-duoi-v1" rows={lines} rowKey={(l) => String(l.i)} maxHeight="210px" footerLabel="Cộng"
           emptyText={q.isLoading ? 'Đang tải…' : 'Phiếu không có dòng'}

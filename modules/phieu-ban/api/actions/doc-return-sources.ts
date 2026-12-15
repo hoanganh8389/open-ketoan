@@ -18,7 +18,7 @@ export default defineAction({
     from: day.optional(), to: day.optional(),
     open: z.union([z.boolean(), z.enum(['1', '0', 'true', 'false'])]).optional(),
   }),
-  output: z.object({ items: z.array(z.record(z.unknown())) }),
+  output: z.object({ items: z.array(z.record(z.string(), z.unknown())) }),
   expose: { http: { method: 'GET', path: '/return-sources' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => {
     // Phạm vi chi nhánh của người xem (như danh sách phiếu).

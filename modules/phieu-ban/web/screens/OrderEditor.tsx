@@ -13,7 +13,7 @@
 // [2026-11-22 Võ Hoàng] NGHIEM-THU — NT-BH-037: hộp Lập / sửa đơn dựng lại bằng DocSheet cùng mẫu phiếu mua (đóng góp)
 // [2026-11-25 Võ Hoàng] NGHIEM-THU — NT-BH-041: nút Lập chuyển kho + Giữ lại hàng ở khung Giữ hàng (đóng góp)
 import { useEffect, useState } from 'react';
-import { BranchPicker, DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, Modal, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { BranchPicker, DataGrid, DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, Modal, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, NgayInput, useT } from '@ketoan/ui-kit';
 import { ACTION, KHO01_PATH, KHO_STATUS, KHO_TRANSFERS, M, SELF_CARRIER, SHIP_NEXT, SHIP_STATUS, STATUS, fmt, printQuote, remaining, time, today, vnd, type HistoryEvent, type Order, type PolicyRef, type ShipStatus } from '../lib';
 import { LapChuyenKhoDialog } from './LapChuyenKhoDialog';
 
@@ -22,7 +22,11 @@ const CLOSE_REASON: Record<string, string> = { delivered: 'đã giao đủ', man
 
 // [2026-11-25 khanhtd] NGHIEM-THU — BH20: giữ căn cứ khuyến mại (policyRef dòng, policyRefs đơn) khi Ghi — trước đây form bỏ mất, đơn có
 //   khuyến mại (vd đơn Copy) Ghi lại là mất căn cứ chương trình; sửa tay chiết khấu / giá / mã / quà của dòng khuyến mại → thành dòng gõ tay
-type DraftLine = { lineKey: string; sku: string; qty: string; unitPrice: string; discount: string; isGift: boolean; policyRef?: PolicyRef };
+// [2026-12-15 01:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT trên dòng đơn — chưa đặt thì máy chủ điền (kế thừa chính sách BH18 / Khai thuế) (đóng góp)
+type DraftLine = { lineKey: string; sku: string; qty: string; unitPrice: string; discount: string; isGift: boolean; policyRef?: PolicyRef; xuatVat?: boolean };
+const XUAT_VAT_PERMISSION = 'thue:bo-tich-xuat-vat';
+const MSG_XUAT_VAT_KHONG_QUYEN = 'Bạn không có quyền thay đổi Xuất VAT. Vui lòng liên hệ quản trị hệ thống.';
+const TIP_XUAT_VAT = 'Xuất VAT — tích (mặc định): mặt hàng có hoá đơn, kê khai GTGT. Bỏ tích: không xuất hoá đơn (phiếu bán khi giao tách sang phiếu số + Z); vẫn ghi doanh thu, giá vốn, tồn kho. Dòng áp chương trình khuyến mại kế thừa ô của chương trình.';
 type Draft = {
   orderDate: string; validUntil: string; branchCode: string; warehouseCode: string; partnerCode: string; customerName: string; phone: string;
   source: 'manual' | 'livestream'; note: string; lines: DraftLine[]; policyRefs: NonNullable<Order['policyRefs']>;
@@ -38,7 +42,7 @@ const fromOrder = (o: Order): Draft => ({
   customerName: o.customer?.name ?? '', phone: o.customer?.phone ?? o.phone ?? '', source: o.source, note: o.note ?? '', policyRefs: o.policyRefs ?? [], saleChannel: o.saleChannel ?? '',
   saleType: o.saleType === 'wholesale' ? 'wholesale' : 'retail',
   lines: o.lines.map((l) => ({ lineKey: l.lineKey, sku: l.sku, qty: String(l.qty), unitPrice: String(l.unitPrice), discount: l.discount ? String(l.discount) : '', isGift: l.isGift,
-    ...(l.policyRef ? { policyRef: l.policyRef } : {}) })),
+    ...(l.policyRef ? { policyRef: l.policyRef } : {}), ...(l.xuatVat === false ? { xuatVat: false } : {}) })),
   receiver: o.shipping?.receiver ?? '', shipPhone: o.shipping?.phone ?? '', address: o.shipping?.address ?? '', fee: o.shipping?.fee ? String(o.shipping.fee) : '',
   carrier: o.shipping?.carrier ?? '', trackingNo: o.shipping?.trackingNo ?? '', cod: o.shipping?.cod ? String(o.shipping.cod) : '',
 });
@@ -67,6 +71,7 @@ function toInput(d: Draft) {
     lines: lines.map((l) => ({
       lineKey: l.lineKey, sku: l.sku, qty: n(l.qty) ?? 0, ...(n(l.unitPrice) !== undefined ? { unitPrice: n(l.unitPrice) } : {}),
       ...(n(l.discount) ? { discount: n(l.discount) } : {}), ...(l.isGift ? { isGift: true } : {}), ...(l.policyRef ? { policyRef: l.policyRef } : {}),
+      ...(l.xuatVat !== undefined ? { xuatVat: l.xuatVat } : {}),
     })),
   };
 }
@@ -74,6 +79,7 @@ function toInput(d: Draft) {
 type Dup = { orderId: string; orderNo: string; skus: string[] };
 
 export function OrderEditor({ order, onClose }: { order: Order | null; onClose: () => void }) {
+  const { t } = useT();
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
@@ -88,6 +94,7 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
   const write = can('phieu-ban:write');
   const approver = can('phieu-ban:order-approve');
   const canWholesale = can('phieu-ban:ban-buon');
+  const quyenXuatVat = can(XUAT_VAT_PERMISSION);
   const shipLap = can('phieu-ban:giao-hang-lap');
   const shipSua = can('phieu-ban:giao-hang-sua');
   // Danh sách không kèm chuyến giao — mở đơn thì đọc chi tiết (có chuyến giao).
@@ -146,7 +153,8 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
   const setLine = (i: number, patch: Partial<DraftLine>) => setD({ ...d, lines: d.lines.map((l, k) => {
     if (k !== i) return l;
     const manual = ['sku', 'unitPrice', 'discount', 'isGift'].some((f) => f in patch);
-    return manual ? { ...l, ...patch, policyRef: undefined } : { ...l, ...patch };
+    // NT-BH-124: dòng khuyến mại thành dòng gõ tay thì thôi kế thừa ô Xuất VAT của chương trình — máy chủ điền lại.
+    return manual ? { ...l, ...(l.policyRef ? { xuatVat: undefined } : {}), ...patch, policyRef: undefined } : { ...l, ...patch };
   }) });
   const addLine = () => {
     let k = d.lines.length + 1;
@@ -309,8 +317,8 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
       <div className="mh-head">
         <div className="span2"><Field label="Cửa hàng"><BranchPicker value={d.branchCode} onChange={(v) => setD({ ...d, branchCode: v })} disabled={!editable || lockedHead} /></Field></div>
         <Field label="Kho bán" hint="Trống = kho mặc định"><input className="input" value={d.warehouseCode} disabled={!editable || lockedHead} title={lockedHead ? 'Đơn đang giữ hàng — không đổi kho' : ''} onChange={on('warehouseCode')} /></Field>
-        <Field label="Ngày đơn"><input className="input" type="date" value={d.orderDate} disabled={!editable} onChange={on('orderDate')} /></Field>
-        <Field label="Hiệu lực đến" hint="Báo giá có hạn"><input className="input" type="date" value={d.validUntil} disabled={!editable} onChange={on('validUntil')} /></Field>
+        <Field label="Ngày đơn"><NgayInput className="input" value={d.orderDate} disabled={!editable} onChange={on('orderDate')} /></Field>
+        <Field label="Hiệu lực đến" hint="Báo giá có hạn"><NgayInput className="input" value={d.validUntil} disabled={!editable} onChange={on('validUntil')} /></Field>
         <Field label="Nguồn">
           <select className="input" value={d.source} disabled={Boolean(cur)} title={cur ? 'Nguồn chọn lúc lập đơn' : ''} onChange={(e) => setD({ ...d, source: e.target.value as Draft['source'] })}>
             <option value="manual">Lập tay</option><option value="livestream">Livestream</option>
@@ -351,10 +359,11 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
         )}
         <div className="kp-lines-box">
           {/* // [2026-11-24 Võ Hoàng] NGHIEM-THU — thử thật BH20 24/11: cột gọn lại + bảng có bề rộng tối thiểu (thiếu chỗ thì cuộn ngang) để cột Tên không bị ép, chữ không đè ô SL (đóng góp) */}
+          {/* vf-ngoai-le: lưới dòng chứng từ sửa tại chỗ (thêm / bỏ dòng, ItemPicker, ô SL / giá / CK) — bộ chung chưa có lưới dòng sửa được, chờ VFER-005 (PHASE-047); [2026-12-14 11:55 AM Võ Hoàng] PHASE-047 — S047-5 (đóng góp) */}
           <table className="grid" style={{ minWidth: status === 'open' ? 1040 : 950 }}>
             <thead><tr>
               <th style={{ width: 150 }}>Mã hàng</th><th style={{ minWidth: 120 }}>Tên</th><th style={{ width: 80 }}>SL</th><th style={{ width: 105 }}>Đơn giá</th><th style={{ width: 90 }}>Chiết khấu</th>
-              <th style={{ width: 46 }}>Quà</th><th style={{ width: 100 }}>Thành tiền</th><th style={{ width: 66 }}>Đã giao</th><th style={{ width: 70 }}>Đang giao</th><th style={{ width: 70 }}>Đang giữ</th>
+              <th style={{ width: 46 }}>Quà</th><th style={{ width: 62 }} title={TIP_XUAT_VAT}>{t('ketoan:vat.export')}</th><th style={{ width: 100 }}>Thành tiền</th><th style={{ width: 66 }}>Đã giao</th><th style={{ width: 70 }}>Đang giao</th><th style={{ width: 70 }}>Đang giữ</th>
               {status === 'open' && <th style={{ width: 90 }}>Giao lần này</th>}<th style={{ width: 52 }} />
             </tr></thead>
             <tbody>{d.lines.map((l, i) => {
@@ -367,6 +376,9 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
                   <td><input className="input" value={l.unitPrice} placeholder="giá cửa hàng" disabled={!editable || l.isGift} title={l.isGift ? 'Dòng quà: giá 0' : ''} onChange={(e) => setLine(i, { unitPrice: e.target.value })} /></td>
                   <td><input className="input" value={l.discount} disabled={!editable || l.isGift} title={l.isGift ? 'Dòng quà: không chiết khấu' : ''} onChange={(e) => setLine(i, { discount: e.target.value })} /></td>
                   <td style={{ textAlign: 'center' }}><input type="checkbox" checked={l.isGift} disabled={!editable} onChange={(e) => setLine(i, { isGift: e.target.checked })} /></td>
+                  <td style={{ textAlign: 'center' }}><input type="checkbox" aria-label={t('ketoan:vat.export')} checked={l.xuatVat !== false} disabled={!editable}
+                    title={quyenXuatVat ? TIP_XUAT_VAT : `${TIP_XUAT_VAT} ${MSG_XUAT_VAT_KHONG_QUYEN}`}
+                    onChange={(e) => { if (!quyenXuatVat) { e.preventDefault(); window.alert(MSG_XUAT_VAT_KHONG_QUYEN); return; } setLine(i, { xuatVat: e.target.checked }); }} /></td>
                   <td style={{ textAlign: 'right' }}>{s ? vnd(s.amountBeforeTax + s.taxAmount) : ''}</td>
                   <td style={{ textAlign: 'right' }}>{s ? vnd(s.delivered) : ''}</td>
                   <td style={{ textAlign: 'right' }}>{s?.shipping ? vnd(s.shipping) : ''}</td>
@@ -401,36 +413,45 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
         </div>
         <div style={{ marginTop: 10 }}><b>Chuyến giao</b> <span className="muted">— Đang giao: hàng ở kho KHG (chưa doanh thu); Đã giao: phiếu bán nháp xuất từ KHG</span></div>
         {shipments.length === 0 ? <div className="muted" style={{ marginTop: 4 }}>Chưa có chuyến giao{status === 'open' ? ' — nhập "Giao lần này" ở thẻ Hàng hoá rồi bấm Lập chuyến giao' : ''}.</div> : (
-          <table className="grid" style={{ marginTop: 4 }}>
-            <thead><tr><th>#</th><th>Trạng thái</th><th>Hàng</th><th>Hãng / mã vận đơn</th><th>Phí ship</th><th>COD</th><th>Phiếu bán</th><th>Nhật ký</th><th /></tr></thead>
-            <tbody>{shipments.map((x) => (
-              <tr key={x.id}>
-                <td>{x.seq}</td>
-                <td><span className={`badge badge-${SHIP_STATUS[x.status].tone}`}>{SHIP_STATUS[x.status].label}</span></td>
-                <td>{x.lines.map((y) => `${y.sku} × ${vnd(y.qty)}`).join(', ')}</td>
-                <td>{x.carrier === SELF_CARRIER ? 'Tự giao' : x.carrier}{x.trackingNo ? ` · ${x.trackingNo}` : ''}</td>
-                <td style={{ textAlign: 'right' }}>{vnd(x.fee)}</td>
-                <td style={{ textAlign: 'right' }}>{vnd(x.cod)}</td>
-                <td>{x.saleDocNo ?? ''}</td>
-                <td className="muted">{x.log.map((g) => `${time(g.at)} ${g.byName || g.by}: ${g.from ? `${SHIP_STATUS[g.from].label} → ` : ''}${SHIP_STATUS[g.to].label}${g.docNo ? ` (${g.docNo})` : ''}${g.note ? ` — ${g.note}` : ''}`).join(' | ')}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{SHIP_NEXT[x.status].map(([to, label, hint]) => (
+          /* // [2026-12-14 11:55 AM Võ Hoàng] PHASE-047 — S047-5: bảng chuyến giao → DataGrid (R-VF-2); nút chuyển trạng thái giữ nguyên (đóng góp) */
+          <div style={{ marginTop: 4 }}>
+            <DataGrid
+              rows={shipments}
+              rowKey={(x) => String(x.id)}
+              footerLabel={false}
+              columns={[
+                { key: 'seq', header: '#', type: 'number', width: 40, noFilter: true },
+                { key: 'status', header: 'Trạng thái', value: (x) => SHIP_STATUS[x.status].label, render: (x) => <span className={`badge badge-${SHIP_STATUS[x.status].tone}`}>{SHIP_STATUS[x.status].label}</span> },
+                { key: 'lines', header: 'Hàng', value: (x) => x.lines.map((y) => `${y.sku} × ${vnd(y.qty)}`).join(', ') },
+                { key: 'carrier', header: 'Hãng / mã vận đơn', value: (x) => `${x.carrier === SELF_CARRIER ? 'Tự giao' : x.carrier}${x.trackingNo ? ` · ${x.trackingNo}` : ''}` },
+                { key: 'fee', header: 'Phí ship', type: 'money' },
+                { key: 'cod', header: 'COD', type: 'money' },
+                { key: 'saleDocNo', header: 'Phiếu bán', type: 'code', value: (x) => x.saleDocNo ?? '' },
+                { key: 'log', header: 'Nhật ký', noFilter: true, value: (x) => x.log.map((g) => `${time(g.at)} ${g.byName || g.by}: ${g.from ? `${SHIP_STATUS[g.from].label} → ` : ''}${SHIP_STATUS[g.to].label}${g.docNo ? ` (${g.docNo})` : ''}${g.note ? ` — ${g.note}` : ''}`).join(' | '), render: (x) => <span className="muted">{x.log.map((g) => `${time(g.at)} ${g.byName || g.by}: ${g.from ? `${SHIP_STATUS[g.from].label} → ` : ''}${SHIP_STATUS[g.to].label}${g.docNo ? ` (${g.docNo})` : ''}${g.note ? ` — ${g.note}` : ''}`).join(' | ')}</span> },
+                { key: 'act', header: '', noFilter: true, noSort: true, render: (x) => <span style={{ whiteSpace: 'nowrap' }}>{SHIP_NEXT[x.status].map(([to, label, hint]) => (
                   <button key={to} className="btn btn-xs" data-view-ok disabled={!shipSua || run.isPending} title={noShipSua || hint} onClick={() => shipTo(x.id, to, label)}>{label}</button>
-                ))}</td>
-              </tr>
-            ))}</tbody>
-          </table>
+                ))}</span> },
+              ]}
+            />
+          </div>
         )}
       </>)}
 
       {tab === 'history' && cur && (
         history.isLoading ? <Loading /> : history.error ? <ErrorBox error={errorText(history.error)} /> : (
-          <table className="grid">
-            <thead><tr><th>Lúc</th><th>Người</th><th>Việc</th><th>Thay đổi (cũ → mới)</th><th>Ghi chú</th></tr></thead>
-            <tbody>{(history.data?.events ?? []).map((e) => (
-              <tr key={e.id}><td>{time(e.at)}</td><td>{e.actorName || e.actor}</td><td>{ACTION[e.action] ?? e.action}</td>
-                <td>{e.changes.map((c) => `${c.field}: ${fmt(c.from)} → ${fmt(c.to)}`).join('; ')}</td><td>{e.note}</td></tr>
-            ))}</tbody>
-          </table>
+          /* // [2026-12-14 11:55 AM Võ Hoàng] PHASE-047 — S047-5: bảng lịch sử → DataGrid (R-VF-2) (đóng góp) */
+          <DataGrid
+            rows={history.data?.events ?? []}
+            rowKey={(e) => String(e.id)}
+            footerLabel={false}
+            columns={[
+              { key: 'at', header: 'Lúc', value: (e) => e.at, render: (e) => time(e.at) },
+              { key: 'actor', header: 'Người', value: (e) => e.actorName || e.actor },
+              { key: 'action', header: 'Việc', value: (e) => ACTION[e.action] ?? e.action },
+              { key: 'changes', header: 'Thay đổi (cũ → mới)', value: (e) => e.changes.map((c) => `${c.field}: ${fmt(c.from)} → ${fmt(c.to)}`).join('; ') },
+              { key: 'note', header: 'Ghi chú', value: (e) => e.note ?? '' },
+            ]}
+          />
         )
       )}
           {hoi && <HoiGhiChu {...hoi} onClose={() => setHoi(null)} />}

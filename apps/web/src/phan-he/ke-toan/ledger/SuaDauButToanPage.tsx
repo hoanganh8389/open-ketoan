@@ -13,6 +13,8 @@ import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { Drawer, Empty, ErrorBox, Loading } from '@/components/ui';
 import { EntryOpen } from '@/features/ledger/EntriesPage';
+import { NgayInput } from '@/components/NgayInput';
+import { BangNho } from '@/components/khung';
 
 interface Change { column: string; before: unknown; after: unknown }
 interface EditRow {
@@ -84,8 +86,8 @@ export function SuaDauButToanPage() {
 
       <div className="card" style={{ margin: '0 12px 12px' }}>
         <div className="card-body" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
-          <label>Từ ngày<br /><input type="date" value={f.from} onChange={(e) => setF('from', e.target.value)} /></label>
-          <label>Đến ngày<br /><input type="date" value={f.to} onChange={(e) => setF('to', e.target.value)} /></label>
+          <label>Từ ngày<br /><NgayInput value={f.from} onChange={(e) => setF('from', e.target.value)} /></label>
+          <label>Đến ngày<br /><NgayInput value={f.to} onChange={(e) => setF('to', e.target.value)} /></label>
           <label>Nguồn<br /><select value={f.source} onChange={(e) => setF('nguon', e.target.value)}><option value="">Tất cả</option><option value="app">Ứng dụng</option><option value="db">Ngoài ứng dụng</option></select></label>
           <label>Cột<br /><select value={f.column} onChange={(e) => setF('cot', e.target.value)}><option value="">Tất cả</option>{COLUMNS.filter((c) => tech || !TECH.has(c)).map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
           <label>Số bút toán<br /><input value={f.entry} onChange={(e) => setF('butToan', e.target.value.trim())} placeholder="vd PT-2026-000187" /></label>
@@ -100,22 +102,16 @@ export function SuaDauButToanPage() {
       {data && data.items.length === 0 && <Empty text="Không có lần sửa đầu bút toán nào trong bộ lọc này. Thử bỏ bộ lọc hoặc chọn khoảng ngày khác." />}
       {data && data.items.length > 0 && (
         <div className="table-wrap" style={{ margin: '0 12px' }}>
-          <table className="grid">
-            <thead><tr><th>Giờ</th><th>Bút toán</th><th>Cột · trước → sau</th><th>Nguồn</th><th>Người / vai trò</th><th>Trạng thái</th></tr></thead>
-            <tbody>
-              {data.items.map((r) => (
-                <tr key={r.auditId} onClick={() => setOpen(r)} style={{ cursor: 'pointer' }}>
-                  <td>{dateTime(r.at)}</td>
-                  <td><a href="#" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setEntryOpen(r.entryId); }}>{r.entryNo}</a><br /><small>{date(r.postingDate)} · {r.docKey ?? r.docType}</small></td>
-                  <td>{r.changes.filter(visible).map((c) => <div key={c.column}><code>{c.column}</code>: <s>{show(c.before)}</s> → <b>{show(c.after)}</b></div>)}
-                    {r.changes.filter(visible).length === 0 && <small>chỉ cột kỹ thuật</small>}</td>
-                  <td>{r.source === 'app' ? <span className="badge badge-ok">Ứng dụng</span> : <span className="badge badge-bad">Ngoài ứng dụng</span>}</td>
-                  <td><code>{r.role ?? '—'}</code></td>
-                  <td>{r.source === 'app' ? <span className="badge badge-gray">Đã khai báo</span> : r.ack ? <span className="badge badge-ok">Đã xác nhận</span> : <span className="badge badge-warn">Chưa xác nhận</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {/* // [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={data.items} rowKey={(r) => String(r.auditId)} onRowClick={setOpen} columns={[
+            { key: 'at', header: 'Giờ', render: (r) => dateTime(r.at) },
+            { key: 'entryNo', header: 'Bút toán', render: (r) => <><a href="#" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setEntryOpen(r.entryId); }}>{r.entryNo}</a><br /><small>{date(r.postingDate)} · {r.docKey ?? r.docType}</small></> },
+            { key: 'changes', header: 'Cột · trước → sau', value: (r) => r.changes.filter(visible).map((c) => c.column).join(', '), render: (r) => <>{r.changes.filter(visible).map((c) => <div key={c.column}><code>{c.column}</code>: <s>{show(c.before)}</s> → <b>{show(c.after)}</b></div>)}
+              {r.changes.filter(visible).length === 0 && <small>chỉ cột kỹ thuật</small>}</> },
+            { key: 'source', header: 'Nguồn', value: (r) => (r.source === 'app' ? 'Ứng dụng' : 'Ngoài ứng dụng'), render: (r) => (r.source === 'app' ? <span className="badge badge-ok">Ứng dụng</span> : <span className="badge badge-bad">Ngoài ứng dụng</span>) },
+            { key: 'role', header: 'Người / vai trò', render: (r) => <code>{r.role ?? '—'}</code> },
+            { key: 'ack', header: 'Trạng thái', value: (r) => (r.source === 'app' ? 'Đã khai báo' : r.ack ? 'Đã xác nhận' : 'Chưa xác nhận'), render: (r) => (r.source === 'app' ? <span className="badge badge-gray">Đã khai báo</span> : r.ack ? <span className="badge badge-ok">Đã xác nhận</span> : <span className="badge badge-warn">Chưa xác nhận</span>) },
+          ]} />
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: 8 }}>
             <small>Hiện {data.items.length} / {total} dòng · mới nhất trước</small>
             <span><button type="button" className="btn" disabled={page <= 1} onClick={() => setPage(page - 1)}>Trước</button>{' '}

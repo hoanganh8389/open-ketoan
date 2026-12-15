@@ -13,11 +13,14 @@ Cảm ơn bạn muốn đóng góp. Đây là **phần mềm kế toán**: một
 > **Cộng đồng được tự do phát triển module, nhưng không được tự do thay đổi sự thật kế toán.** (Johnny Chu – Chu Hoàng Anh, [Bản công bố kiến trúc §0](docs/CONG-BO-KIEN-TRUC.md))
 
 <!-- [2026-11-03 11:45 PM Johnny Chu - Chu Hoàng Anh] ADR-0024 — yêu cầu kiến trúc cho người đóng góp -->
-> **Yêu cầu kiến trúc (chủ dự án Johnny Chu – Chu Hoàng Anh, [ADR-0024](docs/adr/ADR-0024-phan-he-nam-o-modules-phan-he-dong-bang.md)):** phân hệ nghiệp vụ nằm ở **`modules/<key>/`**; thư mục `apps/*/src/phan-he/` **đóng băng** (không thêm phân hệ mới, sửa lỗi tại chỗ) và được chuyển theo từng đợt. Tạo module mới bằng `npx bizcity module new`. Hướng dẫn, lộ trình và lời nhắn riêng cho người đang giữ phân hệ: [docs/standard/CHUYEN-PHAN-HE-SANG-MODULES.md](docs/standard/CHUYEN-PHAN-HE-SANG-MODULES.md).
+> **Yêu cầu kiến trúc (chủ dự án Johnny Chu – Chu Hoàng Anh, [ADR-0024](docs/adr/ADR-0024-phan-he-nam-o-modules-phan-he-dong-bang.md)):** phân hệ nghiệp vụ nằm ở **`modules/<key>/`**; thư mục `apps/*/src/phan-he/` **đóng băng** (không thêm phân hệ mới, sửa lỗi tại chỗ) và được chuyển theo từng đợt. Tạo module mới bằng `npx bizcity ketoan module new`. Hướng dẫn, lộ trình và lời nhắn riêng cho người đang giữ phân hệ: [docs/standard/CHUYEN-PHAN-HE-SANG-MODULES.md](docs/standard/CHUYEN-PHAN-HE-SANG-MODULES.md).
 
 > **Giấy phép:** đóng góp của bạn (code, tài liệu, gói định khoản, preset) được phát hành theo **GPL-2.0-or-later** như phần còn lại của repository ([LICENSE](LICENSE)). Mở PR nghĩa là bạn đồng ý điều đó và có quyền đóng góp nội dung ấy. Không đưa code chép từ nguồn có giấy phép không tương thích, không đưa dữ liệu thật của khách hàng. Đặt tên module: không dùng tiền tố `bizcity` cho tên sản phẩm của bạn ([TRADEMARK.md](TRADEMARK.md) §3).
 
 > Người mới: đọc [docs/00-CANON.md](docs/00-CANON.md) (luật), [docs/architecture/README.md](docs/architecture/README.md) (kiến trúc), [docs/phat-trien.md](docs/phat-trien.md) (chạy máy dev). Agent AI: [AGENTS.md](AGENTS.md).
+
+<!-- [2026-12-14 06:30 PM Johnny Chu - Chu Hoàng Anh] MAT-12 — tiếp nhận nghiệp vụ thành Silk trước khi code (thí điểm) -->
+> **Có tài liệu nghiệp vụ?** Kéo `main` mới nhất, mở trợ lý AI trong thư mục này, đưa tệp và nói "Triển khai nghiệp vụ này". Trợ lý tự tìm phần đã có, viết phiếu, hỏi bạn những điều chưa chốt rồi mới làm. Bạn không phải viết thêm tài liệu nào. Đừng commit tệp gốc của doanh nghiệp: repo này công khai.
 
 ## 1. Bốn câu không thương lượng
 
@@ -83,7 +86,7 @@ docker compose up -d db && npm test         # PostgreSQL thật, CSDL riêng ket
 - **Tiền:** `numeric(18,2)` ở CSDL, cộng trừ qua `toCents` / `fromCents`.
 - **Lỗi:** `Errors.*`, mã trong danh mục `bizcity_errors@1`, thông báo nói sai gì và làm gì tiếp (R-ERR-3).
 - **Migration:** tệp mới số kế tiếp; không sửa tệp đã chạy; có `COMMENT ON`; cập nhật `packages/platform/src/db/types.ts` (SC-DATA-7) và `schema-catalog.ts`.
-- **Ranh giới:** phân hệ không import phân hệ khác (R-BOUND-1); import đúng chiều lớp (SC-LAYER-2); ngoài Kernel chỉ dùng cổng `@bizcity/kernel` (gốc gói; đường cũ `apps/api/src/kernel/public.ts` chuyển tiếp) (SC-KERNEL-6 — thêm mục vào cổng cần nhóm Lõi duyệt).
+- **Ranh giới:** phân hệ không import phân hệ khác (R-BOUND-1); import đúng chiều lớp (SC-LAYER-2); ngoài Kernel chỉ dùng cổng `@ketoan/kernel` (gốc gói; đường cũ `apps/api/src/kernel/public.ts` chuyển tiếp) (SC-KERNEL-6 — thêm mục vào cổng cần nhóm Lõi duyệt).
 - **Thao tác ghi mới:** viết bằng `defineAction` (quyền, idempotency, bằng chứng do runtime lo), không route Fastify tay.
 - **Log và số đo:** không dữ liệu cá nhân, không bí mật (R-SEC-10); số đo không nhãn `tenant` (R-OBS-4).
 - **Đặt tên mới:** [04-DAT-TEN-BIZCITY](docs/framework/04-DAT-TEN-BIZCITY.md).
@@ -103,3 +106,5 @@ Cần ADR khi quyết định khó đảo ngược hoặc là ngoại lệ Tier 
 Khuôn và danh sách: [docs/adr/README.md](docs/adr/README.md). ADR chỉ thêm. Quyết định bị thay thì ghi "Thay bởi ADR-xxxx".
 
 Số ADR (và số migration) lấy bằng `node scripts/so-tiep-theo.mjs adr` (`migration`) — script xem cả các nhánh đang mở; trước khi merge chạy `node scripts/so-tiep-theo.mjs kiem`, lệch thì `--doi-so` ([RULE-REVIEW §6 W-13](docs/rules/RULE-REVIEW.md)). <!-- [2026-11-02 06:49 PM Johnny Chu - Chu Hoàng Anh] SO-DANG-KY — số ADR / migration lấy bằng script. -->
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

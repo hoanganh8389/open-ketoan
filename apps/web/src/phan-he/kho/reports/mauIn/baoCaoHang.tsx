@@ -22,7 +22,7 @@ const transferCols = (bySku: boolean): LedgerCol<TransferLine>[] => [
   { key: 'stt', h: 'STT', w: 30, center: true, v: (_, i) => i + 1 },
   { key: 'nx', h: 'Ngày xuất', w: 62, center: true, v: (r) => date(r.outDate) },
   ...(bySku
-    ? [{ key: 'so', h: 'Số phiếu', w: 100, v: (r: TransferLine) => r.docNo }]
+    ? [{ key: 'so', h: 'Số chứng từ', w: 100, v: (r: TransferLine) => r.docNo }]
     : [{ key: 'sku', h: 'Mã hàng', w: 90, v: (r: TransferLine) => r.sku }, { key: 'ten', h: 'Tên hàng', v: (r: TransferLine) => r.name }, { key: 'dvt', h: 'ĐVT', w: 40, center: true, v: (r: TransferLine) => r.unit }]),
   { key: 'tu', h: 'Từ chi nhánh', w: 64, center: true, v: (r) => r.fromBranch },
   { key: 'den', h: 'Đến chi nhánh', w: 64, center: true, v: (r) => r.toBranch },

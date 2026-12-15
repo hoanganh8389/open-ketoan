@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Empty, ErrorBox, Loading } from '@/components/ui';
 import { api, errorText } from '@/lib/api';
 import { shortHash, useRegistry, type ApplicationRow, type RegistryPolicy } from './api';
+import { BangNho } from '@/components/khung';
 
 const range = (a: string | null, b: string | null) => `${a ?? 'từ đầu'} → ${b ?? 'nay'}`;
 
@@ -20,21 +21,19 @@ function Applications({ policyId, version }: { policyId: string; version: number
   return (
     <div style={{ marginTop: 6 }}>
       {d.items.length === 0 ? <Empty text="Chưa chứng từ nào gửi tham chiếu tới bản này" /> : (
-        <table className="grid">
-          <thead><tr><th>Chứng từ</th><th>Ngày</th><th>Nguồn</th><th>Kết quả kiểm</th></tr></thead>
-          <tbody>
-            {d.items.map((r) => (
-              <tr key={r.eventId}>
-                <td className="mono">{r.docKey}</td><td>{r.docDate ?? '—'}</td><td>{r.sourceSystem}</td>
-                <td>{r.ok ? <span className="badge badge-ok">Đạt</span> : r.codes.map((c) => <span key={c} className="badge badge-warn" style={{ marginRight: 4 }}>{c}</span>)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <>
+        {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <BangNho rows={d.items} rowKey={(r) => String(r.eventId)} columns={[
+          { key: 'docKey', header: 'Chứng từ', className: 'mono' },
+          { key: 'docDate', header: 'Ngày', value: (r) => r.docDate ?? '—' },
+          { key: 'sourceSystem', header: 'Nguồn' },
+          { key: 'ok', header: 'Kết quả kiểm', value: (r) => (r.ok ? 'Đạt' : r.codes.join(', ')), render: (r) => (r.ok ? <span className="badge badge-ok">Đạt</span> : r.codes.map((c) => <span key={c} className="badge badge-warn" style={{ marginRight: 4 }}>{c}</span>)) },
+        ]} />
+        </>
       )}
       <div className="row" style={{ gap: 6, marginTop: 6 }}>
-        <button type="button" className="btn btn-sm" disabled={!cursor.length} onClick={() => setCursor(cursor.slice(0, -1))}>Trang trước</button>
-        <button type="button" className="btn btn-sm" disabled={d.next == null} onClick={() => setCursor([...cursor, d.next!])}>Trang sau</button>
+        <button type="button" className="btn btn-sm" disabled={!cursor.length} title={cursor.length ? undefined : 'Đang ở trang đầu'} onClick={() => setCursor(cursor.slice(0, -1))}>Trang trước</button>
+        <button type="button" className="btn btn-sm" disabled={d.next == null} title={d.next == null ? 'Đang ở trang cuối' : undefined} onClick={() => setCursor([...cursor, d.next!])}>Trang sau</button>
       </div>
     </div>
   );
@@ -51,20 +50,18 @@ function Detail({ p }: { p: RegistryPolicy }) {
         {p.gaps.length > 0 && <span className="badge badge-warn" title={p.gaps.map((g) => `${g.from} → ${g.to}`).join('; ')}>Khoảng trống {p.gaps.length}</span>}
         {p.expiresOn && <span className="badge badge-warn">Hết hạn {p.expiresOn}</span>}
       </div>
-      <table className="grid" style={{ marginTop: 6 }}>
-        <thead><tr><th style={{ width: 60 }}>Bản</th><th>Hiệu lực (theo ngày chứng từ)</th><th>Trạng thái</th><th>Băm</th><th className="num">Chứng từ đã áp</th><th>Người phát hành</th><th>Lý do</th></tr></thead>
-        <tbody>
-          {p.versions.map((v) => (
-            <tr key={v.version}>
-              <td><b>{v.version}</b></td><td>{range(v.effectiveFrom, v.effectiveTo)}</td>
-              <td><span className={`badge ${v.status === 'published' ? 'badge-ok' : ''}`}>{v.status === 'published' ? 'Đã phát hành' : 'Đã ngừng'}</span></td>
-              <td className="mono" title={v.contentHash}>{shortHash(v.contentHash)}</td>
-              <td className="num">{v.applied > 0 ? <button type="button" className="btn btn-sm" onClick={() => setOpen(open === v.version ? null : v.version)}>{v.applied}</button> : 0}</td>
-              <td className="muted">{v.publishedBy}</td><td className="muted">{v.reason ?? '—'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div style={{ marginTop: 6 }}>
+      {/* // [2026-12-14 06:20 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <BangNho rows={p.versions} rowKey={(v) => String(v.version)} columns={[
+        { key: 'version', header: 'Bản', width: 60, render: (v) => <b>{v.version}</b> },
+        { key: 'range', header: 'Hiệu lực (theo ngày chứng từ)', value: (v) => range(v.effectiveFrom, v.effectiveTo) },
+        { key: 'status', header: 'Trạng thái', value: (v) => (v.status === 'published' ? 'Đã phát hành' : 'Đã ngừng'), render: (v) => <span className={`badge ${v.status === 'published' ? 'badge-ok' : ''}`}>{v.status === 'published' ? 'Đã phát hành' : 'Đã ngừng'}</span> },
+        { key: 'contentHash', header: 'Băm', className: 'mono', render: (v) => <span title={v.contentHash}>{shortHash(v.contentHash)}</span> },
+        { key: 'applied', header: 'Chứng từ đã áp', className: 'num', render: (v) => (v.applied > 0 ? <button type="button" className="btn btn-sm" onClick={() => setOpen(open === v.version ? null : v.version)}>{v.applied}</button> : 0) },
+        { key: 'publishedBy', header: 'Người phát hành', className: 'muted' },
+        { key: 'reason', header: 'Lý do', className: 'muted', value: (v) => v.reason ?? '—' },
+      ]} />
+      </div>
       {open != null && <Applications policyId={p.policyId} version={open} />}
     </div>
   );
@@ -85,3 +82,4 @@ export function RegistryTab() {
     </div>
   );
 }
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] UI-1-TIEN-ICH — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

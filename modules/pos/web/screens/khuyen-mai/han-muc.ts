@@ -80,3 +80,91 @@ export function toProgramBody(f: ProgramForm, used: ReadonlyMap<string, number>)
   };
   return { body, problems };
 }
+
+// ── NT-BH-088: hạn mức số lượng quà / hàng được giảm + ngân sách của chương trình khuyến mại BH18 ─────────────────────────────────────────
+// [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: ô hạn mức số lượng / ngân sách ↔ thân API, màu % ngân sách, chọn cả chi nhánh (đóng góp)
+
+/** Mức một loại (cùng khuôn `limits` của API /promo/limits/save). */
+export type LimitPart = { total?: number; perShop?: number; shops?: Record<string, number> };
+export type Limits = { budget?: number; gift?: LimitPart; discountQty?: LimitPart };
+/** Ô của hộp Hạn mức SL / ngân sách (chuỗi như người gõ). */
+export interface LimitForm { budget: string; giftTotal: string; giftPerShop: string; giftShops: string; dqTotal: string; dqPerShop: string; dqShops: string }
+export const emptyLimitForm = (): LimitForm => ({ budget: '', giftTotal: '', giftPerShop: '', giftShops: '', dqTotal: '', dqPerShop: '', dqShops: '' });
+
+const s = (n: number | undefined) => (n === undefined ? '' : String(n).replace('.', ','));
+const shopsText = (m?: Record<string, number>) => Object.entries(m ?? {}).map(([b, n]) => `${b}=${s(n)}`).join(', ');
+
+export function limitFormOf(l: Limits | null | undefined): LimitForm {
+  return {
+    budget: s(l?.budget), giftTotal: s(l?.gift?.total), giftPerShop: s(l?.gift?.perShop), giftShops: shopsText(l?.gift?.shops),
+    dqTotal: s(l?.discountQty?.total), dqPerShop: s(l?.discountQty?.perShop), dqShops: shopsText(l?.discountQty?.shops),
+  };
+}
+
+/** Số gõ kiểu Việt (1.000.000 hoặc 1,5) → số; trống → undefined; sai → NaN. */
+export function parseNum(v: string): number | undefined {
+  const t = v.trim();
+  if (!t) return undefined;
+  const x = Number(/^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, '') : t.replace(/\./g, '').replace(',', '.'));
+  return Number.isFinite(x) ? x : NaN;
+}
+
+/** Ô → `limits` gửi API; lỗi rõ theo ô (số âm, sai dạng CN01=50). `withBudget` = người sửa được xem / đặt ngân sách. */
+export function toLimits(f: LimitForm, withBudget = true): { limits: Limits; problems: string[] } {
+  const problems: string[] = [];
+  const one = (v: string, label: string) => {
+    const n = parseNum(v);
+    if (n === undefined) return undefined;
+    if (Number.isNaN(n) || n < 0) { problems.push(`${label}: số ≥ 0 (để trống = không giới hạn)`); return undefined; }
+    return n;
+  };
+  const shops = (v: string, label: string) => {
+    const out: Record<string, number> = {};
+    for (const part of v.split(/[,;\n]+/).map((x) => x.trim()).filter(Boolean)) {
+      const m = /^([A-Za-z0-9._-]+)\s*[=:]\s*([\d.,]+)$/.exec(part);
+      const n = m ? parseNum(m[2]!) : NaN;
+      if (!m || n === undefined || Number.isNaN(n) || n < 0) { problems.push(`${label} "${part}": ghi dạng CN01=50`); continue; }
+      out[m[1]!.toUpperCase()] = n;
+    }
+    return Object.keys(out).length ? out : undefined;
+  };
+  const part = (total: string, per: string, sh: string, label: string): LimitPart | undefined => {
+    const p: LimitPart = {};
+    const t = one(total, `${label} — tổng`); if (t !== undefined) p.total = t;
+    const e = one(per, `${label} — mỗi cửa hàng`); if (e !== undefined) p.perShop = e;
+    const x = shops(sh, `${label} — riêng cửa hàng`); if (x) p.shops = x;
+    return Object.keys(p).length ? p : undefined;
+  };
+  const limits: Limits = {};
+  if (withBudget) { const b = one(f.budget, 'Ngân sách'); if (b !== undefined) limits.budget = Math.round(b); }
+  const gift = part(f.giftTotal, f.giftPerShop, f.giftShops, 'Tối đa SL quà tặng');
+  if (gift) limits.gift = gift;
+  const dq = part(f.dqTotal, f.dqPerShop, f.dqShops, 'Tối đa SL hàng được giảm');
+  if (dq) limits.discountQty = dq;
+  return { limits, problems };
+}
+
+/** Tóm tắt một dòng: "quà ≤ 1.000 tổng, 50 / cửa hàng · hàng giảm ≤ 200 tổng". */
+export function limitText(l: Limits | null | undefined): string {
+  const p = (x: LimitPart | undefined, label: string) => {
+    if (!x) return '';
+    const bits = [x.total !== undefined && `${x.total.toLocaleString('vi-VN')} tổng`, x.perShop !== undefined && `${x.perShop.toLocaleString('vi-VN')} / cửa hàng`,
+      x.shops && `riêng ${shopsText(x.shops)}`].filter(Boolean);
+    return bits.length ? `${label} ≤ ${bits.join(', ')}` : '';
+  };
+  return [p(l?.gift, 'quà'), p(l?.discountQty, 'hàng giảm'), l?.budget !== undefined ? `ngân sách ${l.budget.toLocaleString('vi-VN')}đ` : ''].filter(Boolean).join(' · ') || 'không giới hạn';
+}
+
+/** Màu cột % ngân sách: xanh < 80 %, vàng 80–100 %, đỏ > 100 % (NT-BH-088 D3). */
+export function budgetColor(level: 'near' | 'over' | null | undefined): string {
+  return level === 'over' ? '#b91c1c' : level === 'near' ? '#a16207' : '#15803d';
+}
+
+/** Nhóm cửa hàng theo chi nhánh (đơn vị cấp trên DM16) — từ GET /promo/limits/log. */
+export type BranchGroup = { code: string; name: string; shops: { code: string; name: string }[] };
+
+/** "Chọn cả chi nhánh" (D9): thêm mọi cửa hàng đang có của chi nhánh vào danh sách đang chọn — lưu danh sách cửa hàng (shop mở sau không tự vào). */
+export function pickBranchGroup(current: readonly string[], g: BranchGroup | undefined): string[] {
+  if (!g) return [...current];
+  return [...new Set([...current, ...g.shops.map((x) => x.code)])].sort();
+}

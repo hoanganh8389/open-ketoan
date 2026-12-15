@@ -36,6 +36,9 @@ export const lineInput = z.object({
   originalLineKey: z.string().trim().min(1).max(64).optional(),
   /** Ghi chú của dòng (in, xem lại). */
   note: z.string().trim().max(500).optional(),
+  // [2026-12-15 12:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT của dòng (thay cột Z của TACHZ): thiếu / true = có hoá đơn; false = không
+  // hoá đơn — Ghi / Duyệt tách sang phiếu số + "Z" cùng khách. Thiếu ô = máy chủ điền giá trị đáng lẽ (đã lưu / kế thừa chính sách / Khai thuế) (đóng góp)
+  xuatVat: z.boolean().nullable().optional(),
 }).passthrough();
 export const docInput = z.object({
   docNo: z.string().trim().max(32).optional(),
@@ -66,7 +69,9 @@ export const docInput = z.object({
 export type PolicyRef = { key: string; version: number; line: 'gift' | 'discount' };
 export type DocInput = z.infer<typeof docInput>;
 
-export type CatalogItem = { sku: string; name: string; unit: string; taxCode: string | null; itemId: string | null };
+export type CatalogItem = { sku: string; name: string; unit: string; taxCode: string | null; itemId: string | null;
+  /** NT-BH-124: ô Khai thuế của mặt hàng (NT-DM-026) — false thì dòng mới mặc định bỏ tích Xuất VAT. */
+  declareTax?: boolean };
 export type Line = {
   lineKey: string; sku: string; name: string; unit: string; qty: number; unitPrice: number; discount: number;
   amountBeforeTax: number; taxCode: string; taxAmount: number; isGift: boolean; policyRef?: PolicyRef;
@@ -76,7 +81,12 @@ export type Line = {
   originalLineKey?: string;
   /** NT-BH-047: ghi chú dòng. */
   note?: string;
+  /** NT-BH-124: false = dòng không xuất VAT (không hoá đơn, không kê khai GTGT); vắng = có. */
+  xuatVat?: false;
 };
+
+/** TACHZ / NT-BH-124: phiếu số đuôi Z — phiếu không hoá đơn, mọi dòng `xuatVat: false`. */
+export const laPhieuZ = (docNo: string | null | undefined) => Boolean(docNo && docNo.endsWith('Z'));
 export type Body = {
   warehouseCode?: string; partner?: { code: string; name: string; taxCode?: string }; invoice?: { no: string; serial?: string; date: string };
   originalDocNo?: string; dueDate?: string; lines: Line[]; payments: { methodCode: string; amount: number; reference?: string }[];
@@ -166,6 +176,7 @@ export function computeDoc(input: DocInput, ctx: {
       ...(policyRef ? { policyRef } : {}),
       ...(l.originalLineKey ? { originalLineKey: l.originalLineKey } : {}),
       ...(l.note ? { note: l.note } : {}),
+      ...(l.xuatVat === false ? { xuatVat: false as const } : {}),
     };
   });
   // Dòng mang chương trình phải có căn cứ: chương trình + bản ở dòng và ở policyRefs của phiếu (kèm băm) — như máy bán (NT-BH-003).

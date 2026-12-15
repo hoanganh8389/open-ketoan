@@ -11,6 +11,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { errorText } from '@/lib/api';
 import { useEvents, type EventsStatus } from '../api';
 import { Answer, DevBanner, DevGuard, Src, when } from '../ui';
+import { BangNho } from '@/components/khung';
 
 /** Chờ quá 5 phút là dồn (cảnh báo OutboxBacklog dùng ngưỡng cùng cỡ). */
 const STALE_MS = 5 * 60_000;
@@ -52,20 +53,18 @@ function Body({ s, xem }: { s: EventsStatus; xem: string }) {
       </Answer>
       <div className="card">
         {!rows.length ? <div className="empty">Không có nơi nhận nào khớp bộ lọc.</div> : (
-          <div className="table-wrap"><table className="grid">
-            <thead><tr><th>Nơi nhận</th><th>Module</th><th>Nghe</th><th style={{ textAlign: 'right' }}>Chờ</th><th style={{ textAlign: 'right' }}>Xong</th><th style={{ textAlign: 'right' }}>Chết</th><th>Chờ lâu nhất</th></tr></thead>
-            <tbody>{rows.map((c) => (
-              <tr key={c.consumer}>
-                <td><code>{c.consumer}</code></td>
-                <td>{moduleOf.get(c.consumer)?.module ?? <span className="muted">không đăng ký trong tiến trình này</span>}</td>
-                <td>{moduleOf.get(c.consumer)?.on.map((t) => <code key={t} className="dev-code-chip">{t}</code>)}</td>
-                <td style={{ textAlign: 'right' }}>{c.pending}</td>
-                <td style={{ textAlign: 'right' }}>{c.done}</td>
-                <td style={{ textAlign: 'right' }}>{c.dead ? <b className="text-bad">{c.dead}</b> : 0}</td>
-                <td>{c.oldestPendingAt ? when(c.oldestPendingAt) : '—'}</td>
-              </tr>
-            ))}</tbody>
-          </table></div>
+          <div>
+          {/* // [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={rows} rowKey={(c) => String(c.consumer)} columns={[
+            { key: 'consumer', header: 'Nơi nhận', render: (c) => <><code>{c.consumer}</code></> },
+            { key: 'consumer2', header: 'Module', render: (c) => moduleOf.get(c.consumer)?.module ?? <span className="muted">không đăng ký trong tiến trình này</span> },
+            { key: 'consumer22', header: 'Nghe', render: (c) => moduleOf.get(c.consumer)?.on.map((t) => <code key={t} className="dev-code-chip">{t}</code>) },
+            { key: 'pending', header: 'Chờ', className: 'num' },
+            { key: 'done', header: 'Xong', className: 'num' },
+            { key: 'dead', header: 'Chết', className: 'num', render: (c) => c.dead ? <b className="text-bad">{c.dead}</b> : 0 },
+            { key: 'oldestPendingAt', header: 'Chờ lâu nhất', render: (c) => c.oldestPendingAt ? when(c.oldestPendingAt) : '—' },
+          ]} />
+          </div>
         )}
         <Src>nguồn: GET /api/v1/system/events (core.events.status) — việc giao của đơn vị theo nơi nhận; phát lại: POST /api/v1/system/events/replay (settings:write, có bằng chứng)</Src>
       </div>

@@ -3,7 +3,7 @@
 // [2026-11-03 02:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-024 — ADR-0020: cột Căn cứ (R-GATE-11); bỏ ghi chú nháp chờ kế toán trưởng
 // [2026-11-02 11:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-024 — S024-27 (ADR-0019, R-GATE-5): sinh trang tra mã docs/huong-dan/ma-loi/README.md từ thư viện phát hiện bizcity_findings@1
 /**
- * Trang tra mã cho người đọc: mọi mã của hai cổng kiểm chuẩn, một bảng mỗi cổng, sinh từ packages/contracts (đọc `dist` — chạy
+ * Trang tra mã cho người đọc: mọi mã của hai cổng kiểm chuẩn, một bảng mỗi cổng, sinh từ packages/accounting-contracts (đọc `dist` — chạy
  * `npm run build -w @ketoan/contracts` trước). SC-FIND-1 báo khi trang thiếu / thừa mã so với danh mục nguồn.
  *
  *   node scripts/sinh-ma-loi.mjs           in khác biệt (không ghi)
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'docs/huong-dan/ma-loi/README.md');
-const { FINDINGS_LIBRARY } = await import(new URL('../packages/contracts/dist/findings.js', import.meta.url).href);
+const { FINDINGS_LIBRARY } = await import(new URL('../packages/accounting-contracts/dist/index.js', import.meta.url).href);
 
 const LEVEL = { block: '✘ chặn', warn: '⚠ cảnh báo', info: 'ℹ nhắc' };
 const cell = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
@@ -41,7 +41,7 @@ const table = (gate) => [
 ].join('\n');
 
 const text = `# Tra mã phát hiện — hai cổng kiểm chuẩn
-<!-- TỆP SINH TỰ ĐỘNG bởi scripts/sinh-ma-loi.mjs từ packages/contracts/src/{catalog-hint,intake-findings,library-findings}.ts và libraries/*/library.json — không sửa tay; SC-FIND-1 kiểm. -->
+<!-- TỆP SINH TỰ ĐỘNG bởi scripts/sinh-ma-loi.mjs từ danh mục phát hiện của \`@ketoan/contracts\` và libraries/*/library.json — không sửa tay; SC-FIND-1 kiểm. -->
 <!-- [2026-11-02 11:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-024 — trang tra mã bizcity_findings@1 (ADR-0019, R-GATE-5) -->
 
 > Gặp một mã trong thông báo, trong phản hồi API hay ở Trạm kiểm tra đầu vào: tìm mã ở đây. Máy đọc: \`GET /api/v1/findings/<mã>\`
@@ -83,3 +83,4 @@ if (process.argv.includes('--write')) {
   console.log(`Trang tra mã lệch thư viện (${FINDINGS_LIBRARY.length} mã). Chạy lại với --write.`);
   process.exit(1);
 }
+// [2026-12-13 01:44 PM Johnny Chu - Chu Hoàng Anh] DUONG-CONTRACTS — trỏ đúng thư mục packages/accounting-contracts (đã đổi tên)

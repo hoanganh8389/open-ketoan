@@ -21,7 +21,7 @@ export default defineAction({
   permission: 'loyalty:chinh-sach-lap', effect: 'write', sideEffects: ['masterdata'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
   input,
-  output: z.object({ items: z.array(z.record(z.unknown())), targets: z.array(z.string()), stopped: z.array(z.string()), published: z.boolean() }),
+  output: z.object({ items: z.array(z.record(z.string(), z.unknown())), targets: z.array(z.string()), stopped: z.array(z.string()), published: z.boolean() }),
   expose: { http: { method: 'POST', path: '/policies/save' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'loyalty.program-draft', objectId: (i) => (i.policy ? String(i.policy.code) : 'cai-dat') },
   branchOf: async (ctx, i) => (i.target.all ? ctx.data.module(async (tx) => (await activeBranches(tx)).map((b) => b.code)) : i.target.branchCodes),

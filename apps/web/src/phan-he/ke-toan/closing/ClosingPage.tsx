@@ -27,6 +27,7 @@ import { useBranches } from '@/components/filters';
 import { Empty, ErrorBox, Field, Loading, Modal, Money, Pager, useViewAgain } from '@/components/ui';
 import { DocumentDetail } from '../../../features/documents/DocumentDetail';
 import { AccountPicker } from '@/components/pickers';
+import { BangNho } from '@/components/khung';
 
 interface PreviewLine { debitAccount: string; creditAccount: string; amount: number; description: string }
 type StaleReason = 'data' | 'opening' | 'rules';
@@ -423,33 +424,32 @@ function SourcesModal({ run, onClose, onOpen }: { run: Run; onClose: () => void;
         Chốt số lúc {dateTime(s.asOf)} · {s.entryCount.toLocaleString('vi-VN')} bút toán nguồn · quy tắc {run.rulesVersion === 0 ? 'mặc định' : run.rulesVersion === null ? '—' : `v.${run.rulesVersion}`}
         {run.staleReasons.length > 0 && <> · <span className="neg">lỗi thời: {staleText(run.staleReasons)}</span></>}
       </div>
-      <table className="grid">
-        <thead><tr><th>Tài khoản</th><th className="num">Phát sinh Nợ</th><th className="num">Phát sinh Có</th></tr></thead>
-        <tbody>
-          {s.byAccount.map((a) => (
-            <tr key={a.account} className={`clickable ${account === a.account ? 'selected' : ''}`} onClick={() => { setAccount(a.account); setPage(1); }}>
-              <td className="mono">{a.account}</td><td className="num"><Money value={a.debit} /></td><td className="num"><Money value={a.credit} /></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <>
+      {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <BangNho rows={s.byAccount} rowKey={(a) => String(a.account)} onRowClick={(a) => { setAccount(a.account); setPage(1); }} rowClassName={(a) => `clickable ${account === a.account ? 'selected' : ''}`} columns={[
+        { key: 'account', header: 'Tài khoản', className: 'mono' },
+        { key: 'debit', header: 'Phát sinh Nợ', className: 'num', render: (a) => <><Money value={a.debit} /></> },
+        { key: 'credit', header: 'Phát sinh Có', className: 'num', render: (a) => <><Money value={a.credit} /></> },
+      ]} />
+      </>
       {account && (
         <>
           <h3 style={{ fontSize: 14, margin: '14px 0 8px' }}>Bút toán vào tài khoản {account}</h3>
           <ErrorBox error={q.error ? errorText(q.error) : null} />
           {q.isLoading ? <Loading /> : !q.data?.rows.length ? <Empty /> : (
             <>
-              <table className="grid">
-                <thead><tr><th>Ngày</th><th>Số bút toán</th><th>Số chứng từ</th><th>Loại</th><th>Diễn giải</th><th className="num">Nợ</th><th className="num">Có</th></tr></thead>
-                <tbody>
-                  {q.data.rows.map((r) => (
-                    <tr key={r.entryId} className={r.eventId ? 'clickable' : ''} onClick={() => r.eventId && onOpen(r.eventId)}>
-                      <td>{date(r.postingDate)}</td><td className="mono">{r.entryNo}</td><td className="mono">{r.docNo}</td><td>{r.docType}</td><td>{r.description}</td>
-                      <td className="num"><Money value={r.debit} /></td><td className="num"><Money value={r.credit} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <>
+              {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+              <BangNho rows={q.data.rows} rowKey={(r) => String(r.entryId)} onRowClick={(r) => r.eventId && onOpen(r.eventId)} rowClassName={(r) => r.eventId ? 'clickable' : ''} columns={[
+                { key: 'postingDate', header: 'Ngày', render: (r) => date(r.postingDate) },
+                { key: 'entryNo', header: 'Số bút toán', className: 'mono' },
+                { key: 'docNo', header: 'Số chứng từ', className: 'mono' },
+                { key: 'docType', header: 'Loại' },
+                { key: 'description', header: 'Diễn giải' },
+                { key: 'debit', header: 'Nợ', className: 'num', render: (r) => <><Money value={r.debit} /></> },
+                { key: 'credit', header: 'Có', className: 'num', render: (r) => <><Money value={r.credit} /></> },
+              ]} />
+              </>
               <Pager page={q.data.page} pageSize={q.data.pageSize} total={q.data.total} onPage={setPage} />
             </>
           )}
@@ -606,6 +606,7 @@ export function RuleHistory() {
   if (!q.data?.length) return <Empty text="Chưa có phiên bản nào: đơn vị đang dùng bộ mặc định" />;
   return (
     <div className="table-wrap" style={{ padding: '0 12px 12px' }}>
+      {/* vf-ngoai-le: lịch sử phiên bản có dòng mở rộng xem bước kết chuyển tại chỗ — bảng chung chưa có dòng mở rộng (đóng góp) */}
       <table className="grid">
         <thead><tr><th>Phiên bản</th><th>Lúc</th><th>Người sửa</th><th>Lý do</th><th className="num">Số bước</th></tr></thead>
         <tbody>
@@ -615,10 +616,18 @@ export function RuleHistory() {
             </tr>,
             open === v.version && (
               <tr key={`${v.version}-rules`}><td colSpan={5}>
-                <table className="grid">
-                  <thead><tr><th>Thứ tự</th><th>Từ TK</th><th>Sang TK</th><th>Cách kết chuyển</th><th>Diễn giải</th><th>Lấy số dư đầu</th><th>Áp dụng</th></tr></thead>
-                  <tbody>{v.rules.map((r, i) => <tr key={i}><td>{r.seq}</td><td className="mono">{r.fromAccount}</td><td className="mono">{r.toAccount}</td><td>{MODE_LABEL[r.mode]}</td><td>{r.description}</td><td>{r.includeOpening ? 'Có' : ''}</td><td>{r.isActive ? 'Có' : 'Không'}</td></tr>)}</tbody>
-                </table>
+                <>
+                {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+                <BangNho rows={v.rules} rowKey={(r, i) => String(i)} columns={[
+                  { key: 'seq', header: 'Thứ tự' },
+                  { key: 'fromAccount', header: 'Từ TK', className: 'mono' },
+                  { key: 'toAccount', header: 'Sang TK', className: 'mono' },
+                  { key: 'mode', header: 'Cách kết chuyển', render: (r) => MODE_LABEL[r.mode] },
+                  { key: 'description', header: 'Diễn giải' },
+                  { key: 'includeOpening', header: 'Lấy số dư đầu', render: (r) => r.includeOpening ? 'Có' : '' },
+                  { key: 'isActive', header: 'Áp dụng', render: (r) => r.isActive ? 'Có' : 'Không' },
+                ]} />
+                </>
               </td></tr>
             ),
           ])}
@@ -664,18 +673,14 @@ function YearEndTab() {
       {rows && !isPreview && <div className="alert alert-ok" style={{ margin: 12 }}>Đã ghi sổ {rows.filter((r) => r.status === 'posted').length} chi nhánh; {rows.filter((r) => r.status === 'empty').length} chi nhánh không có số dư để chuyển.</div>}
       {rows && (shown.length === 0 ? <Empty text={`Không chi nhánh nào còn số dư ${f.fromAccount} đến 31/12/${f.year - 1}`} /> : (
         <div className="table-wrap">
-          <table className="grid">
-            <thead><tr><th>Chi nhánh</th><th>Tài khoản</th><th className="num">Lãi chuyển sang (dư Có)</th><th className="num">Lỗ chuyển sang (dư Nợ)</th><th>Số chứng từ</th></tr></thead>
-            <tbody>
-              {shown.flatMap((r) => r.lines.map((l) => (
-                <tr key={`${r.branchCode}-${l.account}`}>
-                  <td>{r.branchCode}</td><td className="mono">{l.account}</td>
-                  <td className="num">{l.balance > 0 && <Money value={l.balance} />}</td><td className="num">{l.balance < 0 && <Money value={-l.balance} />}</td>
-                  <td className="mono">{r.docNo ?? (r.status === 'preview' ? '(chưa ghi)' : '')}</td>
-                </tr>
-              )))}
-            </tbody>
-          </table>
+          {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={shown.flatMap((r) => r.lines.map((l) => ({ r, l })))} rowKey={({ r, l }) => `${r.branchCode}-${l.account}`} columns={[
+            { key: 'branchCode', header: 'Chi nhánh', value: ({ r }) => r.branchCode },
+            { key: 'account', header: 'Tài khoản', className: 'mono', value: ({ l }) => l.account },
+            { key: 'lai', header: 'Lãi chuyển sang (dư Có)', className: 'num', value: ({ l }) => (l.balance > 0 ? l.balance : 0), render: ({ l }) => l.balance > 0 && <Money value={l.balance} /> },
+            { key: 'lo', header: 'Lỗ chuyển sang (dư Nợ)', className: 'num', value: ({ l }) => (l.balance < 0 ? -l.balance : 0), render: ({ l }) => l.balance < 0 && <Money value={-l.balance} /> },
+            { key: 'docNo', header: 'Số chứng từ', className: 'mono', value: ({ r }) => r.docNo ?? (r.status === 'preview' ? '(chưa ghi)' : '') },
+          ]} />
         </div>
       ))}
     </>

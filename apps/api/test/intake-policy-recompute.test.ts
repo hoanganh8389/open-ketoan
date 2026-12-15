@@ -12,7 +12,7 @@ import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
 import { registerPolicyVersion } from '@bizcity/platform/core/policies';
 import { withRequestContext } from '@bizcity/platform/core/request-context';
-import { giftDiff } from '@bizcity/kernel/modules/intake/policy-check';
+import { giftDiff } from '@ketoan/kernel/modules/intake/policy-check';
 import { preflight } from '../src/kernel/public.js';
 import type { AuthContext } from '../src/core/auth.js';
 import { call, saleDoc, setupTenant, type TestCtx } from './helpers.js';

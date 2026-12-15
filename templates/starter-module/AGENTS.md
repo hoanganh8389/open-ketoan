@@ -10,7 +10,7 @@ Bạn đang làm trong **một module** của Bizcity Core. Phạm vi sửa: **c
 2. [docs/standard/GOLDEN-CASE-HOP-DONG.md](../../docs/standard/GOLDEN-CASE-HOP-DONG.md) — một module mẫu đầy đủ: yêu cầu → quyết định → tệp.
 3. Hợp đồng cần cho việc đang làm: `docs/contracts/BIZCITY-{MODULE,DATA,DOCUMENT,ACTION,EVENT,EVIDENCE,EXTENSION}-v1.md`.
 4. Năng lực Core: [docs/standard/bizcity-standard.json](../../docs/standard/bizcity-standard.json) (`planned` = chưa dùng được). Năng lực dùng đến phải khai ở `requires.capabilities`.
-5. SDK: [packages/module-sdk/API.md](https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk). Giao diện: `@bizcity/ui-kit` (chú thích đầu `packages/ui-kit/src/index.tsx`).
+5. SDK: [packages/module-sdk/API.md](https://github.com/hoanganh8389/open-silk/tree/release/0.7/packages/module-sdk). Giao diện: `@ketoan/ui-kit` (chú thích đầu `packages/ui-kit/src/index.tsx`).
 
 ## Tệp của module
 
@@ -25,24 +25,26 @@ Bạn đang làm trong **một module** của Bizcity Core. Phạm vi sửa: **c
 | `api/subscribers/*.ts` | `defineSubscriber`: id `mau-module.<việc>`, `module: 'mau-module'`; lịch chạy = nghe `bizcity.clock.daily`, không `setInterval` |
 | `api/index.ts` | `export default defineModule({ manifest, actions, subscribers })` |
 | `web/index.tsx` | `export default defineWebModule({ key, label, menu, routes })` — đường dẫn dưới `/app/mau-module/`; mỗi mục menu / route khai `permission` (quyền `xem` của màn) |
-| `web/screens/*.tsx` | Màn — chỉ import `@bizcity/ui-kit`, `react`. Gọi API `/api/v1/m/mau-module/…` bằng `useApi()` |
+| `web/screens/*.tsx` | Màn — chỉ import `@ketoan/ui-kit`, `react`. Gọi API `/api/v1/m/mau-module/…` bằng `useApi()` |
 | `README.md` | Nghiệp vụ, luồng, sự kiện (STD-MOD-7) |
 
 ## Không làm
 
 - Không tạo bảng khách hàng / mặt hàng / chi nhánh: đọc danh mục chuẩn (`data.reads` + `bizcity_read.*`), tạo mới qua `ctx.actions.call('core.partner.upsert')`.
-- Không ghi bảng sổ / số tài khoản: tiền vào sổ là `ctx.ledger.submit({ docType, docKey: 'mau-module:…', … })` với docType có sẵn.
+- Không ghi bảng sổ / số tài khoản: tiền vào sổ là `ctx.port(LEDGER).submit({ docType, docKey: 'mau-module:…', … })` (`import { LEDGER } from '@ketoan/ledger-port'`) với docType có sẵn.
 - Không tự đếm số chứng từ (`ctx.documents.nextNumber`), không bảng đính kèm riêng (`ctx.documents.attach`), không ghi log ra tệp, không `writeAudit`.
 - Không viết số tài khoản, không tự điền giá vốn, không chạm bảng `ledger_*` / `inventory_*`: `npx bizcity module accounting-check mau-module` báo FAIL (trụ cột I, V trong `docs/standard/tru-cot.json` của open-ketoan).
-- Không import `apps/*`, `packages/*/src`, module khác. Chỉ `@bizcity/module-sdk`, `@bizcity/module-sdk/web`, `@bizcity/ui-kit`, `react`.
+- Không import `apps/*`, `packages/*/src`, module khác. Chỉ `@bizcity/module-sdk`, `@bizcity/module-sdk/web`, `@ketoan/ui-kit`, `react`.
 
 ## Lệnh
 
 ```bash
-npx bizcity module check mau-module     # manifest + luật (selfcheck --module) + kiểm kế toán tĩnh + typecheck + test hợp đồng module trên CSDL test — phải ĐẠT
+npx bizcity ketoan module check mau-module     # manifest + luật (selfcheck --module) + kiểm kế toán tĩnh + typecheck + test hợp đồng module trên CSDL test — phải ĐẠT
 npx bizcity module accounting-check mau-module   # riêng phần kế toán: không đụng bảng sổ, không số tài khoản, docType / docKey đúng hợp đồng; kèm BIZCITY_SERVER + BIZCITY_API_KEY thì chạy cả chứng từ mẫu examples/*.json
 npm run module -w @ketoan/api -- migrate mau-module   # chạy migration của module (vai trò mod_mau_module_owner)
 npm run build -w @bizcity-module/mau-module           # dựng api/ ra dist/ (API bản thật nạp dist)
 ```
 
-Xong việc khi `npx bizcity module check mau-module` **ĐẠT** và README mô tả đúng nghiệp vụ.
+Xong việc khi `npx bizcity ketoan module check mau-module` **ĐẠT** và README mô tả đúng nghiệp vụ.
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

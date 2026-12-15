@@ -32,12 +32,15 @@ export function useHopTha(rong: number) {
   return { mo, setMo, nut, hop, bat, giu };
 }
 
-export function ChonNhieuChiNhanh({ goc, value, onChange, disabled, placeholder = 'Chọn chi nhánh nhận', nutXanh, mot }: {
+export function ChonNhieuChiNhanh({ goc, value, onChange, disabled, placeholder = 'Chọn chi nhánh nhận', nutXanh, mot, chiGom = null }: {
   goc: string; value: string[]; /** (giữ cho tương thích, không dùng) */ khoa?: string[]; onChange: (codes: string[]) => void; disabled?: boolean; placeholder?: string;
   /** [2026-11-25 11:35 PM Nguyễn Văn Thủy] MH-NHAN — hiện thành nút chính (màu xanh của hệ thống) "+ …" (cạnh dãy tab chi nhánh nhận của đơn đặt) thay cho ô ghi mã (đóng góp) */
   nutXanh?: boolean;
   /** [2026-11-26 12:45 AM Nguyễn Văn Thủy] MH-NHAN — chọn MỘT đơn vị (chi nhánh lập chứng từ): bấm là chọn + đóng; goc rỗng = cả cây công ty, mọi cấp (đóng góp) */
   mot?: boolean;
+  /** [2026-12-10 kiennt] NT-MH-056 — chỉ cho chọn các đơn vị này (phạm vi áp dụng của hợp đồng): đơn vị khác ẩn, cấp trên của chúng hiện mờ không chọn được;
+   *  đơn vị đang chọn từ trước vẫn hiện để bỏ. null = không giới hạn (đóng góp) */
+  chiGom?: string[] | null;
 }) {
   const cay = useCayDonVi();
   const { can } = useAuth();
@@ -46,11 +49,20 @@ export function ChonNhieuChiNhanh({ goc, value, onChange, disabled, placeholder 
   const [dong, setDong] = useState<Set<string>>(new Set());
   const [them, setThem] = useState(false);
   const d0 = goc ? cay.index.get(goc)?.depth ?? 0 : 0;
-  const ds = useMemo(() => (goc ? [goc, ...cay.conCua(goc)] : cay.list.map((u) => u.code)).map((b) => { const u = cay.index.get(b); return { b, ten: u?.name ?? b, cap: u?.levelLabel ?? '', sau: Math.max(0, (u?.depth ?? d0) - d0), cha: u?.parentCode ?? null, con: Boolean(u?.hasKids), active: u?.isActive ?? true }; })
+  const ds0 = useMemo(() => (goc ? [goc, ...cay.conCua(goc)] : cay.list.map((u) => u.code)).map((b) => { const u = cay.index.get(b); return { b, ten: u?.name ?? b, cap: u?.levelLabel ?? '', sau: Math.max(0, (u?.depth ?? d0) - d0), cha: u?.parentCode ?? null, con: Boolean(u?.hasKids), active: u?.isActive ?? true }; })
     .filter((x) => x.active || value.includes(x.b))
     // [2026-11-26 12:00 AM Nguyễn Văn Thủy] MH-NHAN — đủ mọi cấp con đệ quy (chi nhánh → cửa hàng…), không chặn ở cấp chi nhánh; kho vẫn chọn ở dòng (đóng góp)
     // Chi nhánh đang tích nhưng ngoài cây của chi nhánh lập (phiếu cũ / đổi chi nhánh lập): hiện cuối, chữ đỏ để bỏ.
     .concat((goc ? value : []).filter((b) => b !== goc && !cay.conCua(goc).includes(b)).map((b) => ({ b, ten: cay.index.get(b)?.name ?? b, cap: 'ngoài chi nhánh lập', sau: 0, cha: null, con: false, active: true, ngoai: true }))), [goc, cay, d0, value]);
+  // NT-MH-056: giới hạn theo phạm vi — giữ đơn vị được chọn, đơn vị đang tích, và cấp trên của đơn vị được chọn (mờ)
+  const gom = useMemo(() => (chiGom ? new Set(chiGom) : null), [chiGom]);
+  const chaGom = useMemo(() => {
+    const out = new Set<string>();
+    if (gom) for (const c of gom) for (let p = cay.index.get(c)?.parentCode ?? null, n = 0; p && n < 30; p = cay.index.get(p)?.parentCode ?? null, n++) out.add(p);
+    return out;
+  }, [gom, cay]);
+  const ds = useMemo(() => (gom ? ds0.filter((x) => gom.has(x.b) || value.includes(x.b) || chaGom.has(x.b)) : ds0), [ds0, gom, chaGom, value]);
+  const moDong = (b: string) => Boolean(gom) && !gom!.has(b) && !value.includes(b);
   const coTrong = useMemo(() => new Set(ds.map((x) => x.b)), [ds]);
   const chaCua = (b: string) => { const out: string[] = []; for (let c = cay.index.get(b)?.parentCode ?? null, n = 0; c && coTrong.has(c) && n < 30; c = cay.index.get(c)?.parentCode ?? null, n++) out.push(c); return out; };
   // Mở hộp: thu gọn từ cấp 2 trở xuống, trừ đường tới chi nhánh đang tích.
@@ -86,8 +98,9 @@ export function ChonNhieuChiNhanh({ goc, value, onChange, disabled, placeholder 
                 <button type="button" className="btn-ghost" style={{ width: 16, border: 0, background: 'none', padding: 0, cursor: coConHien(x.b) ? 'pointer' : 'default', color: 'var(--muted)' }} disabled={!coConHien(x.b) || Boolean(khop)} onClick={() => togg(x.b)} tabIndex={-1}>
                   {coConHien(x.b) ? (o ? <ChevronDown size={13} /> : <ChevronRight size={13} />) : null}
                 </button>
-                <label style={{ display: 'flex', gap: 5, alignItems: 'center', cursor: 'pointer', minWidth: 0, flex: 1 }}>
-                  <input type={mot ? 'radio' : 'checkbox'} checked={value.includes(x.b)} onChange={() => doi(x.b)} />
+                <label style={{ display: 'flex', gap: 5, alignItems: 'center', cursor: moDong(x.b) ? 'default' : 'pointer', minWidth: 0, flex: 1, ...(moDong(x.b) ? { opacity: 0.5 } : {}) }}
+                  title={moDong(x.b) ? 'Ngoài phạm vi áp dụng của hợp đồng — hiện để thấy vị trí trong cây' : undefined}>
+                  <input type={mot ? 'radio' : 'checkbox'} checked={value.includes(x.b)} disabled={moDong(x.b)} title={moDong(x.b) ? 'Ngoài phạm vi áp dụng của hợp đồng — chọn đơn vị con trong phạm vi, hoặc mở rộng Phạm vi áp dụng ở hợp đồng' : undefined} onChange={() => doi(x.b)} />
                   <Ic size={13} style={{ color: 'var(--muted)', flex: 'none' }} />
                   <span className="mono">{x.b}</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: x.con ? 600 : undefined }}>{x.ten}</span>
                 </label>

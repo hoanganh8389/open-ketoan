@@ -2,7 +2,7 @@
 /**
  * KIỂM MỘT CHỨNG TỪ (skill validate-accounting-event). Mỗi lớp gọi nguồn thật, không viết lại luật:
  *
- *   L1  khuôn           ingestDocumentSchema (packages/contracts)               — không cần máy chủ, cần bản dựng
+ *   L1  khuôn           ingestDocumentSchema (packages/accounting-contracts)               — không cần máy chủ, cần bản dựng
  *   L2  số học          totalsProblems → intakeFinding (cùng hàm cửa nạp)        — không cần máy chủ, cần bản dựng
  *   L1–L4 tiền kiểm     POST /api/v1/intake/preflight (danh mục thật của đơn vị) — cần --server + --key
  *   L5  định khoản thử  POST /api/v1/documents/submit?dryRun=1 → bút toán thật rồi huỷ
@@ -178,3 +178,4 @@ export function formatCheck(r) {
   L.push('', `KẾT LUẬN: ${r.verdict}${r.verdict === 'SKIP' ? ' — chưa đủ bằng chứng; chạy lại với --server và --key để có L5' : ''}`);
   return L.join('\n');
 }
+// [2026-12-13 01:44 PM Johnny Chu - Chu Hoàng Anh] DUONG-CONTRACTS — trỏ đúng thư mục packages/accounting-contracts (đã đổi tên)

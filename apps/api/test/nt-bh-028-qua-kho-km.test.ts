@@ -123,7 +123,7 @@ describe.skipIf(!HAS)('NT-BH-028 — quà cùng mã, trừ tồn ở kho khuyế
     expect(Object.fromEntries(lines.map((l) => [l.lineId, l.warehouseCode]))).toEqual({ l1: KHO, g1: KM });
     // Tồn quà cho hộp chọn quà: theo kho quà, không cộng số đang bán cùng mã.
     const st = await req('GET', '/api/v1/m/pos/stock?skus=SUA330&branch=CN01&scope=gift');
-    expect(st.json().data).toEqual([{ sku: 'SUA330', available: 2, held: 0 }]);
+    expect(st.json().data).toEqual([{ sku: 'SUA330', available: 2, held: 0, total: 2, z: 0 }]);
     expect((await req('GET', '/api/v1/m/pos/stock?skus=SUA330&branch=CN01')).json().data[0].available).toBe(8);
   });
 

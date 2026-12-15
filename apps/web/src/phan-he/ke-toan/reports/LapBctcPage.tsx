@@ -22,6 +22,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { LedgerForm, PrintButton, type PrintTemplate, type Sign } from '@/components/print';
 import { usePrintProfile } from '@/components/print/profile';
 import { useWorkBranch } from '@/lib/workBranch';
+import { NgayInput } from '@/components/NgayInput';
 
 type Rep = 'B01-DN' | 'B02-DN' | 'B03-DN';
 const REPS: { code: Rep | 'B03-DN-GT'; name: string; soon?: boolean }[] = [
@@ -226,8 +227,8 @@ function ThamSo({ onClose, onOk }: { onClose: () => void; onOk: (s: Saved) => vo
       <div className="form-grid">
         <Field label="Kỳ báo cáo"><select className="select input" value={ky} onChange={(e) => setK(e.target.value)}>{KY.map((k) => <option key={k.k} value={k.k}>{k.label}</option>)}</select></Field>
         <Field label="Năm"><input className="input" type="number" min={2000} max={2100} value={year} onChange={(e) => { const y = Number(e.target.value) || y0; setYear(y); setK(ky, y); }} /></Field>
-        <Field label="Từ"><input className="input" type="date" value={range[0]} disabled={ky !== 'custom'} onChange={(e) => setRange([e.target.value, range[1]])} /></Field>
-        <Field label="Đến"><input className="input" type="date" value={range[1]} disabled={ky !== 'custom'} onChange={(e) => setRange([range[0], e.target.value])} /></Field>
+        <Field label="Từ"><NgayInput className="input" value={range[0]} disabled={ky !== 'custom'} onChange={(e) => setRange([e.target.value, range[1]])} /></Field>
+        <Field label="Đến"><NgayInput className="input" value={range[1]} disabled={ky !== 'custom'} onChange={(e) => setRange([range[0], e.target.value])} /></Field>
       </div>
       <div style={{ display: 'grid', gap: 6, margin: '12px 0' }}>
         <label><input type="radio" checked={going} onChange={() => setGoing(true)} /> Doanh nghiệp đáp ứng giả định hoạt động liên tục</label>
@@ -348,7 +349,7 @@ function BctcForm({ id, init, onClose, onSaved }: { id?: number; init?: Saved; o
       <div className="form-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', marginTop: 14 }}>
         <Field label="Người lập (*)"><input className="input" value={s.preparer} onChange={(e) => setS({ ...s, preparer: e.target.value })} /></Field>
         <Field label="Người đại diện theo pháp luật (*)"><input className="input" value={s.legalRep} onChange={(e) => setS({ ...s, legalRep: e.target.value })} /></Field>
-        <Field label="Ngày lập (*)"><input className="input" type="date" value={s.preparedDate} onChange={(e) => setS({ ...s, preparedDate: e.target.value })} /></Field>
+        <Field label="Ngày lập (*)"><NgayInput className="input" value={s.preparedDate} onChange={(e) => setS({ ...s, preparedDate: e.target.value })} /></Field>
       </div>
       </div>
     </Modal>

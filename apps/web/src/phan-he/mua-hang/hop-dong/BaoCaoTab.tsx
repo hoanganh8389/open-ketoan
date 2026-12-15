@@ -44,7 +44,7 @@ export function BaoCaoTab({ code, partnerCode, start }: { code: string; partnerC
     { key: 'usedPct', header: 'Tiến độ', width: 80, title: 'Đã nhận / phân bổ', value: (r) => (r.usedPct === null ? '' : `${r.usedPct.toLocaleString('vi-VN')}%`) },
     { key: 'paid', header: 'Đã trả', type: 'money', width: 120, sum: true },
     { key: 'debt', header: 'Công nợ', type: 'money', width: 120, sum: true },
-    { key: 'receipts', header: 'Số phiếu', type: 'number', width: 80, sum: true },
+    { key: 'receipts', header: 'Số chứng từ', type: 'number', width: 80, sum: true },
   ];
   return (
     <div className="bc-hd">

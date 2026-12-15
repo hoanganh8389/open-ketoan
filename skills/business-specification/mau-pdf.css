@@ -1,0 +1,26 @@
+/* [2026-12-14 06:30 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — trình bày PDF tài liệu nghiệp vụ: A4, nền trắng, chữ chọn được, số trang; đỏ = cần bổ sung */
+@page { size: A4; margin: 17mm 15mm 17mm; @bottom-right { content: counter(page) " / " counter(pages); font: 8pt Arial, sans-serif; color: #666 } }
+* { box-sizing: border-box }
+html { font: 10pt/1.5 "Inter", "Be Vietnam Pro", "Segoe UI", "Noto Sans", Arial, sans-serif; color: #1b1f24; background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact }
+body { margin: 0 }
+h1 { font-size: 20pt; line-height: 1.25; margin: 0 0 6pt }
+h2 { font-size: 13.5pt; margin: 18pt 0 6pt; padding-bottom: 3pt; border-bottom: 1px solid #c9d1d9 }
+h3 { font-size: 11pt; margin: 12pt 0 4pt }
+h1, h2, h3 { break-after: avoid }
+p { margin: 0 0 6pt; orphans: 3; widows: 3 }
+ul, ol { margin: 0 0 6pt; padding-left: 16pt }
+table { border-collapse: collapse; width: 100%; margin: 4pt 0 9pt; font-size: 8.8pt; line-height: 1.4 }
+thead { display: table-header-group }
+tr { break-inside: avoid }
+tbody tr:first-child { break-after: avoid }
+tbody tr:last-child { break-before: avoid }
+th, td { border: 1px solid #c9d1d9; padding: 3.5pt 5pt; vertical-align: top; text-align: left; overflow-wrap: break-word }
+th { background: #f3f5f7; font-weight: 600; overflow-wrap: normal }
+td[align=right], th[align=right] { text-align: right; white-space: nowrap }
+code { font: 8.6pt Consolas, "DejaVu Sans Mono", monospace; overflow-wrap: break-word }
+pre { background: #f6f8fa; border: 1px solid #d8dee4; padding: 7pt; white-space: pre-wrap; break-inside: auto }
+blockquote { margin: 0 0 8pt; padding: 4pt 10pt; border-left: 3px solid #8c959f; color: #444 }
+blockquote p:last-child { margin: 0 }
+figure { margin: 6pt 0 4pt; break-inside: avoid }
+figure svg { width: 100%; height: auto; display: block }
+a { color: #0b57a4; text-decoration: none }

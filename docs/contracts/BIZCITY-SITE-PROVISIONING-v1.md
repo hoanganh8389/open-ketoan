@@ -41,7 +41,7 @@
 | `DELETE` | `/sites/{siteId}/domains/{domain}` | Bỏ tên miền (không bỏ được tên miền chính) | `200 Site` |
 | `POST` | `/sites/{siteId}/backups` | Sao lưu ngay | `202 { jobId }` |
 | `GET` | `/sites/{siteId}/backups` | Danh sách bản sao lưu | `200 { items }` |
-| `POST` | `/sites/{siteId}/restore` | Khôi phục từ một bản — thân `{ "backupId": "…" }`; database cũ giữ 7 ngày | `202 { jobId }` |
+| `POST` | `/sites/{siteId}/restore` | Khôi phục từ một bản — thân `{ "backupId": "…", "discardNewer": false }`; database cũ giữ 7 ngày. Site đã đổi sau bản sao lưu ⇒ việc `failed` mã `SITE_RESTORE_FAILED`; người vận hành đồng ý bỏ phần mới thì gửi lệnh mới kèm `"discardNewer": true` (bản chủ 1.2.0) <!-- [2026-12-13 09:12 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-API --> | `202 { jobId }` |
 | `DELETE` | `/sites/{siteId}` | Xoá mềm (cần đang khoá + bản sao lưu ≤ 24 giờ đã kiểm) | `202 { jobId }` |
 | `POST` | `/sites/{siteId}/owner/reset-password` <!-- [2026-11-22 08:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-039 — B8 (S039-21/22): thêm, không đổi cái cũ --> | Mật khẩu ban đầu **mới** cho email chủ site, ở mọi đơn vị của site; thu mọi phiên đang mở. Site phải `active`. Mật khẩu trả một lần như lúc tạo (§4.3) | `202 { jobId }` |
 | `GET` | `/jobs/{jobId}` | Trạng thái việc | `200 Job` |

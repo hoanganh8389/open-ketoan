@@ -8,8 +8,9 @@
  *   - tệp Xuất chỉ có cột đang hiện: thiếu cột thì mục đã có giữ nguyên giá trị cũ.
  * ACC41 (tài khoản ngầm định) và ACC41A (tài khoản kết chuyển) là bộ cấu hình, không thêm / xoá dòng — có hàm run riêng.
  */
-import { api } from './api';
+import { api, newIdempotencyKey } from './api';
 import type { NhapCheDo, NhapDong, NhapKetQua, NhapLoai, NhapTruong } from './nhapExcel';
+import type { NhapLoaiChan } from './nhapExcelChan';
 
 type Dong = Record<string, string>;
 const chu = (v: string | undefined) => (v ?? '').trim();
@@ -744,10 +745,24 @@ function docDonGia(v: string | undefined): number | null | undefined {
 }
 const tienVN = (n: number | null | undefined) => (n === null || n === undefined ? '' : n.toLocaleString('vi-VN'));
 /** Loại nhập giá cho MỘT bảng giá — mở từ nút Nhập Excel của lưới giá (không có ở trang Nhập Excel chung vì cần chọn bảng giá). */
-export function nhapGiaBan(code: string, ten: string): NhapLoai {
+// [2026-12-14 07:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 (luồng khai giá DM14 14/12): nhập đơn giá NGUYÊN TỬ theo tệp — còn một dòng lỗi (mã chưa có ở DM10,
+// ĐVT chưa khai, trùng, giá sai) thì khoá nút ghi và ghi 0 dòng; tệp hợp lệ thì gửi trọn các ô đổi trong MỘT lệnh (máy chủ ghi một giao dịch), kèm giá lúc
+// kiểm tra (expected — ô bị sửa đồng thời thì máy chủ báo lệch, không ghi) và khoá chống gửi lặp của lần kiểm tra; trình nhập ghi rõ bảng đích (đóng góp)
+export function nhapGiaBan(code: string, ten: string): NhapLoaiChan {
+  let khoa = newIdempotencyKey();
   return {
-    id: `gia-ban-${code}`, nhom: 'Danh mục', title: `Giá bán — ${ten}`, desc: 'Mã hàng, ĐVT, đơn giá của bảng giá này — tệp Xuất Excel của lưới giá dùng thẳng', keyField: 'sku',
+    id: `gia-ban-${code}`, nhom: 'Danh mục', title: `Đơn giá — ${ten}`, desc: 'Mã hàng, ĐVT, đơn giá của bảng giá này — tệp Xuất Excel của lưới giá dùng thẳng', keyField: 'sku',
     listPath: '/danh-muc/bang-gia', invalidate: ['price-rows', 'price-lists', 'catalog-product'], modes: false,
+    chanKhiLoi: true, nutGhi: 'Ghi giá từ Excel', dich: `Bảng đích: ${ten} (${code}) — chỉ cập nhật đơn giá của bảng giá này`,
+    ghiChuNhap: 'Ô đơn giá trống: giữ giá cũ. Còn dòng lỗi thì không ghi dòng nào — sửa tệp rồi kiểm tra lại cả tệp.',
+    tongHopLoi: (rows) => {
+      const chuaCoMa = new Set<string>(); const chuaCoDvt = new Set<string>();
+      for (const r of rows) for (const e of r.errors) {
+        if (e.startsWith('Chưa có mã hàng ')) chuaCoMa.add(r.values.sku ?? '');
+        else if (e.startsWith('ĐVT ') && e.includes(' chưa khai cho mã ')) chuaCoDvt.add(`${r.values.sku ?? ''} / ${r.values.unit ?? ''}`);
+      }
+      return [{ nhan: 'Mã chưa có trong DM10 — khai ở DM10 rồi tải lại tệp', ma: [...chuaCoMa] }, { nhan: 'Mã đã có nhưng chưa khai ĐVT — bổ sung ĐVT ở DM10', ma: [...chuaCoDvt] }];
+    },
     fields: [
       { key: 'sku', header: 'Mã hàng', required: true, aliases: ['ma', 'ma vthh', 'ma san pham', 'sku'], example: '110011001', note: 'Mã hàng + ĐVT phải có trong lưới giá (mặt hàng đã khai ĐVT đó).' },
       { key: 'name', header: 'Tên hàng', aliases: ['ten', 'ten vthh'], note: 'Chỉ để đối chiếu, không ghi.' },
@@ -768,6 +783,7 @@ export function nhapGiaBan(code: string, ten: string): NhapLoai {
     run: async (rows, { dryRun }) => {
       const ds = (await api.get<{ rows: DongGia[] }>(`/api/v1/catalog/price-lists/${encodeURIComponent(code)}/rows`)).rows;
       const have = new Map(ds.map((r) => [`${r.sku}|${r.unit}`.toLowerCase(), r]));
+      const coMa = new Set(ds.map((r) => r.sku.toLowerCase()));
       const seen = new Map<string, number>();
       const pre = rows.map((r) => {
         const row = Number(r._row);
@@ -775,7 +791,7 @@ export function nhapGiaBan(code: string, ten: string): NhapLoai {
         const before = have.get(k);
         const errors: string[] = [];
         if (!sku) errors.push('Thiếu mã hàng'); if (!unit) errors.push('Thiếu ĐVT');
-        if (sku && unit && !before) errors.push(`${sku} / ${unit} không có trong bảng giá (mã hàng hoặc ĐVT chưa khai ở form mặt hàng)`);
+        if (sku && unit && !before) errors.push(coMa.has(sku.toLowerCase()) ? `ĐVT ${unit} chưa khai cho mã ${sku} — mở mặt hàng ở DM10 bổ sung ĐVT rồi kiểm tra lại` : `Chưa có mã hàng ${sku} trong DM10 — khai mã ở DM10 rồi tải lại tệp`);
         if (sku && unit && seen.has(k)) errors.push(`Trùng ${sku} / ${unit} với dòng ${seen.get(k)} trong tệp`); else if (sku && unit) seen.set(k, row);
         const gia = docDonGia(r.price);
         if (gia === null) errors.push(`Đơn giá "${r.price}" không hợp lệ (số ≥ 0)`);
@@ -786,10 +802,15 @@ export function nhapGiaBan(code: string, ten: string): NhapLoai {
       });
       const ghi = pre.filter((p) => p.doi);
       const loiGhi = new Map<number, string>();
-      if (!dryRun) for (let i = 0; i < ghi.length; i += 500) {
-        const lo = ghi.slice(i, i + 500);
-        try { await api.put(`/api/v1/catalog/price-lists/${encodeURIComponent(code)}/prices`, { rows: lo.map((p) => ({ sku: p.before!.sku, unit: p.before!.unit, price: p.gia })) }); }
-        catch (e) { for (const p of lo) loiGhi.set(p.row, loiCua(e)); }
+      if (dryRun) khoa = newIdempotencyKey();
+      else {
+        const soLoi = pre.filter((p) => p.errors.length).length;
+        if (soLoi) throw new Error(`Không thể nhập tệp: còn ${soLoi} dòng lỗi — đã ghi 0 dòng.`);
+        if (!ghi.length) throw new Error('Không có giá thay đổi.');
+        try {
+          await api.put(`/api/v1/catalog/price-lists/${encodeURIComponent(code)}/prices`, { source: 'excel',
+            rows: ghi.map((p) => ({ sku: p.before!.sku, unit: p.before!.unit, price: p.gia, expected: p.before!.price ?? null })) }, { idempotencyKey: khoa });
+        } catch (e) { for (const p of ghi) loiGhi.set(p.row, loiCua(e)); }
       }
       return ketQua(pre.map((p) => {
         const errors = loiGhi.has(p.row) ? [loiGhi.get(p.row)!] : p.errors;

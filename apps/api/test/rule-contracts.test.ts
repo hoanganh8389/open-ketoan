@@ -111,8 +111,9 @@ describe('T031-RC-2: kiểm nội dung và mô tả', () => {
     }
     expect([...doc].sort()).toEqual([...code].sort());
     // bắt buộc / tuỳ chọn trong mô tả đúng với zod
+    // [2026-12-15 01:15 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: noVatGifts / noVatItems là tham số tuỳ chọn (đóng góp)
     for (const f of saleBuyXGetY.describe().params) {
-      const optional = f.name === 'repeat' || /^(maxGiftQty|validFrom|validTo)$/.test(f.name) || /\.itemId$/.test(f.name);
+      const optional = f.name === 'repeat' || /^(maxGiftQty|validFrom|validTo|zGifts|noVatGifts|noVatItems)$/.test(f.name) || /\.itemId$/.test(f.name);
       expect(f.required, f.name).toBe(!optional);
     }
   });

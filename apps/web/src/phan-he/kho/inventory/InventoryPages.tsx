@@ -23,6 +23,8 @@ import { PrintButton } from '@/components/print';
 import { CayDonVi } from '@/components/CayDonVi';
 import { useOrgTree } from '@/lib/orgUnits';
 import { COST_TEMPLATES, ITEM_LEDGER_TEMPLATES, STOCK_TEMPLATES, type StockSheet } from './mauIn/khoHang';
+import { NgayInput } from '@/components/NgayInput';
+import { BangNho } from '@/components/khung';
 
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 
@@ -170,9 +172,9 @@ export function CostingPage() {
           <aside className="gv-ls">
             <div className="gv-ls-head"><b>Lịch sử tính</b></div>
             <div className="gv-ls-loc">
-              <input type="date" className="input" value={ngay.from} title="Ngày tính từ" onChange={(e) => setNgay((x) => ({ ...x, from: e.target.value }))} />
+              <NgayInput className="input" value={ngay.from} title="Ngày tính từ" onChange={(e) => setNgay((x) => ({ ...x, from: e.target.value }))} />
               <span>–</span>
-              <input type="date" className="input" value={ngay.to} title="Ngày tính đến" onChange={(e) => setNgay((x) => ({ ...x, to: e.target.value }))} />
+              <NgayInput className="input" value={ngay.to} title="Ngày tính đến" onChange={(e) => setNgay((x) => ({ ...x, to: e.target.value }))} />
             </div>
             <div className="gv-ls-list">
               {runs.isLoading ? <Loading /> : !runs.data?.length ? <div className="muted" style={{ padding: 12, fontSize: 12.5 }}>{cn ? 'Phạm vi này chưa có lần tính trong khoảng ngày — chọn tháng rồi bấm Tính giá vốn.' : 'Chưa có lần tính trong khoảng ngày.'}</div>
@@ -331,7 +333,7 @@ function CongThucPhanSo({ o }: { o: CtOptions }) {
       </div>
       <ul className="ct-ps-gc">
         <li><b>Giá nhập mua</b>: {GIA_NHAP[o.price][1]}</li>
-        <li><b>Trả NCC</b> trừ theo {TRA_NCC[o.purchaseReturn][0].replace(' (mặc định)', '').toLowerCase()}: {TRA_NCC[o.purchaseReturn][1]}</li>
+        <li><b>Trả lại hàng mua</b> trừ theo {TRA_NCC[o.purchaseReturn][0].replace(' (mặc định)', '').toLowerCase()}: {TRA_NCC[o.purchaseReturn][1]}</li>
         <li><b>Nhận từ chi nhánh khác</b> {NHAN_CN[o.transferIn][0].toLowerCase()}: {NHAN_CN[o.transferIn][1]}</li>
         {!o.costAlloc && <li>Không cộng chi phí mua phân bổ.</li>}
         {!o.rebateAlloc && <li>Không trừ thưởng, CK phân bổ.</li>}
@@ -415,9 +417,13 @@ function XemCongThuc({ ds, period, onClose }: { ds: Formula[]; period: string; o
       </>}
       {!doi && lichSu.length > 1 && (
         <div className="field full"><label>Các lần đổi công thức</label>
-          <table className="table" style={{ fontSize: 12.5 }}><tbody>
-            {lichSu.map((f) => <tr key={f.code} title={moTaCt(f.options)}><td style={{ width: 120 }}>Từ tháng {thangVn(f.applyFrom)}</td><td>{f.name}</td><td className="muted">{f.note}</td><td className="muted">{f.updatedBy !== 'system' ? f.updatedBy : ''}</td></tr>)}
-          </tbody></table></div>
+          {/* // [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={lichSu} rowKey={(f) => f.code} columns={[
+            { key: 'applyFrom', header: 'Áp dụng', width: 120, value: (f) => f.applyFrom, render: (f) => <span title={moTaCt(f.options)}>Từ tháng {thangVn(f.applyFrom)}</span> },
+            { key: 'name', header: 'Công thức', render: (f) => <span title={moTaCt(f.options)}>{f.name}</span> },
+            { key: 'note', header: 'Ghi chú', className: 'muted' },
+            { key: 'updatedBy', header: 'Người đổi', className: 'muted', value: (f) => (f.updatedBy !== 'system' ? f.updatedBy : '') },
+          ]} /></div>
       )}
     </Modal>
   );
@@ -436,7 +442,7 @@ interface GroupRow extends StockFigures { key: string; label: string; skuCount: 
 interface GroupData { rows: GroupRow[]; uncosted: number; purchaseOnly: boolean }
 const STOCK_VIEWS: [string, string][] = [
   // [2026-11-03 04:30 PM Nguyễn Văn Thủy] NHOM — xem theo nhóm hàng cấp 1 / 2 / 3: cộng dồn cả nhánh con trên cây nhóm hàng
-  ['item', 'Mặt hàng (chi tiết)'], ['itemGroup1', 'Nhóm hàng cấp 1'], ['itemGroup2', 'Nhóm hàng cấp 2'], ['itemGroup3', 'Nhóm hàng cấp 3'], ['itemGroup', 'Nhóm hàng gắn trên mặt hàng'], ['itemType', 'Loại hàng'], ['brand', 'Nhãn hiệu'], ['industry', 'Ngành hàng'], ['postingGroup', 'Nhóm hạch toán (hàng thường, khuyến mại…)'],
+  ['item', 'Mặt hàng (chi tiết)'], ['itemGroup1', 'Nhóm hàng cấp 1'], ['itemGroup2', 'Nhóm hàng cấp 2'], ['itemGroup3', 'Nhóm hàng cấp 3'], ['itemGroup', 'Nhóm hàng gắn trên mặt hàng'], ['itemType', 'Loại hàng'], ['brand', 'Nhãn hiệu'], ['industry', 'Ngành hàng'], 
   ['branch', 'Chi nhánh'], ['supplier', 'Nhà cung cấp (mua hàng)'], ['supplierGroup', 'Nhóm nhà cung cấp (mua hàng)'],
 ];
 /** Dòng Tổng cộng: cộng cột, trừ phần chuyển kho nội bộ trong phạm vi xem (đã có ở cả kho đi lẫn kho đến). */
@@ -551,7 +557,8 @@ export function StockMovementPage() {
               exportName={`tong-hop-ton-kho-${f.from}-${f.to}`} exportTitle={`Tổng hợp tồn kho — ${kyText(f.from, f.to)}`}
               columns={[
                 { key: 'sku', header: 'Mã hàng', type: 'code', width: 120 },
-                { key: 'name', header: 'Tên hàng', width: 280 },
+                // [2026-12-05 12:20 AM Nguyễn Văn Thủy] HD — mã tạm hàng NCC (~): tên theo NCC + nhãn chưa ghép mã (docs/nghiep-vu/39 GĐ2) (đóng góp)
+                { key: 'name', header: 'Tên hàng', width: 280, render: (r) => (r.sku?.startsWith('~') ? <>{r.name} <span className="badge badge-warn" style={{ fontSize: 10 }} title="Mã tạm hàng NCC — ghép vào mã mình ở MH22 › Thiết lập › Hàng NCC chưa ghép mã">chưa ghép mã</span></> : r.name) },
                 { key: 'unit', header: 'ĐVT', width: 70 },
                 ...(figureCols(true, false) as Column<ItemRow>[]),
                 // [2026-11-03 09:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-025 — W1: nút Truy vết → Hành trình mặt hàng đúng mã, đúng khoảng ngày của báo cáo

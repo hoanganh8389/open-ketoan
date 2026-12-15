@@ -160,8 +160,8 @@ function FlowTab() {
             </select>
           </label>
         )}
-        <button className="btn btn-primary" disabled={!branch || run.isPending} onClick={() => run.mutate()}><Play size={14} /> Xem luồng bút toán</button>
-        <button className="btn" disabled={!branch || all.isPending} onClick={() => { run.reset(); all.mutate(); }}><ListTree size={14} /> Tóm tắt mọi luồng</button>
+        <button className="btn btn-primary" disabled={!branch || run.isPending} title={branch ? undefined : 'Chọn chi nhánh trước để xem luồng bút toán'} onClick={() => run.mutate()}><Play size={14} /> Xem luồng bút toán</button>
+        <button className="btn" disabled={!branch || all.isPending} title={branch ? undefined : 'Chọn chi nhánh trước để tóm tắt mọi luồng'} onClick={() => { run.reset(); all.mutate(); }}><ListTree size={14} /> Tóm tắt mọi luồng</button>
         <div className="muted" style={{ fontSize: 12 }}>Chạy thử đúng bộ định khoản thật trên phiếu mẫu rồi huỷ — không ghi sổ, không đổi danh mục.</div>
       </div></div>
 
@@ -266,3 +266,4 @@ export function TroLyPage() {
     </>
   );
 }
+// [2026-12-12 01:22 AM Johnny Chu - Chu Hoàng Anh] UI-1-TIEN-ICH — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

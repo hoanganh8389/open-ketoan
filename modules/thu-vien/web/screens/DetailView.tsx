@@ -3,7 +3,7 @@
  * (gọi đúng bộ kiểm của máy chủ core.library.validate) · Căn cứ (B3a: căn cứ từng mục, đơn vị xác nhận) · Cấu hình, Đề xuất (B3b). Nơi dùng có ở B5.
  */
 import { useState } from 'react';
-import { Empty, ErrorBox, Field, LibraryPicker, Loading, errorText, useApi, useMutation, useQuery, type LibraryItemsResult } from '@bizcity/ui-kit';
+import { DataGrid, Empty, ErrorBox, Field, LibraryPicker, Loading, NgayInput, errorText, useApi, useMutation, useQuery, type LibraryItemsResult } from '@ketoan/ui-kit';
 import { LEVEL_LABEL, conditionText, parseTestInput, shortHash, showValue, type LibraryEnvelope } from '../lib/thu-vien';
 import { today, useLibraries } from './OverviewTab';
 import { CanCuPanel } from './CanCuPanel';
@@ -72,27 +72,21 @@ function ItemsPanel({ lib }: { lib: LibraryEnvelope }) {
     <div className="card"><div className="card-body">
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, marginBottom: 10 }}>
         <Field label="Ô chọn (LibraryPicker)" hint="Ô chọn mọi màn dùng chung; gõ không dấu cũng được."><LibraryPicker library={lib.id} value={picked} onChange={(v) => setPicked(v)} at={at} /></Field>
-        <Field label="Ngày đọc giá trị"><input className="input" type="date" value={at} onChange={(e) => setAt(e.target.value)} /></Field>
+        <Field label="Ngày đọc giá trị"><NgayInput className="input" value={at} onChange={(e) => setAt(e.target.value)} /></Field>
         <Field label="Lọc"><input className="input" value={q} placeholder="mã, tên…" onChange={(e) => setQ(e.target.value)} /></Field>
       </div>
       {items.isLoading ? <Loading /> : items.error ? <ErrorBox error={errorText(items.error)} /> : (
         <>
           <p className="muted">{items.data!.total} mục{lib.kind === 'param' ? ` có hiệu lực tại ${items.data!.at}` : ''} · hiện {items.data!.rows.length}</p>
-          <table className="grid">
-            <thead><tr><th>Mã</th><th>Tên</th><th>Nhóm</th>{lib.selector.showValueAt ? <th>Giá trị tại ngày</th> : null}<th>Duyệt</th><th>Ghi chú</th></tr></thead>
-            <tbody>
-              {items.data!.rows.map((r) => (
-                <tr key={String(r.value)}>
-                  <td><code>{String(r.value)}</code></td>
-                  <td>{String(r.item.name ?? r.label)}</td>
-                  <td>{r.group ?? '—'}</td>
-                  {lib.selector.showValueAt ? <td>{showValue(r.valueAt)}</td> : null}
-                  <td>{r.verified ? <span className="badge badge-ok">đã duyệt</span> : <span className="badge badge-gray">chưa duyệt</span>}</td>
-                  <td className="muted">{r.hint ?? ''}{r.deprecated ? ' · ngừng dùng' : ''}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {/* // [2026-12-14 07:25 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <DataGrid rows={items.data!.rows} rowKey={(r) => String(r.value)} footerLabel={false} maxHeight="none" columns={[
+            { key: 'value', header: 'Mã', value: (r) => String(r.value), render: (r) => <code>{String(r.value)}</code> },
+            { key: 'name', header: 'Tên', value: (r) => String(r.item.name ?? r.label) },
+            { key: 'group', header: 'Nhóm', value: (r) => r.group ?? '—' },
+            ...(lib.selector.showValueAt ? [{ key: 'valueAt', header: 'Giá trị tại ngày', value: (r: NonNullable<typeof items.data>['rows'][number]) => String(showValue(r.valueAt)), render: (r: NonNullable<typeof items.data>['rows'][number]) => showValue(r.valueAt) }] : []),
+            { key: 'verified', header: 'Duyệt', value: (r) => (r.verified ? 'đã duyệt' : 'chưa duyệt'), render: (r) => (r.verified ? <span className="badge badge-ok">đã duyệt</span> : <span className="badge badge-gray">chưa duyệt</span>) },
+            { key: 'hint', header: 'Ghi chú', value: (r) => `${r.hint ?? ''}${r.deprecated ? ' · ngừng dùng' : ''}`, render: (r) => <span className="muted">{r.hint ?? ''}{r.deprecated ? ' · ngừng dùng' : ''}</span> },
+          ]} />
         </>
       )}
     </div></div>
@@ -102,12 +96,13 @@ function ItemsPanel({ lib }: { lib: LibraryEnvelope }) {
 function VersionsPanel({ lib }: { lib: LibraryEnvelope }) {
   return (
     <div className="card"><div className="card-body">
-      <table className="grid">
-        <thead><tr><th>Bản</th><th>Ngày</th><th>Băm nội dung</th><th>Thay đổi</th></tr></thead>
-        <tbody>{lib.changelog.map((c) => (
-          <tr key={c.version}><td><span className="badge badge-info">{c.version}</span></td><td>{c.date}</td><td><code title={c.hash}>{shortHash(c.hash)}</code></td><td>{c.notes}</td></tr>
-        ))}</tbody>
-      </table>
+      {/* // [2026-12-14 07:25 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <DataGrid rows={lib.changelog} rowKey={(c) => c.version} footerLabel={false} maxHeight="none" columns={[
+        { key: 'version', header: 'Bản', render: (c) => <span className="badge badge-info">{c.version}</span> },
+        { key: 'date', header: 'Ngày' },
+        { key: 'hash', header: 'Băm nội dung', render: (c) => <code title={c.hash}>{shortHash(c.hash)}</code> },
+        { key: 'notes', header: 'Thay đổi' },
+      ]} />
       <p className="muted">Bản đã phát hành không sửa (băm cố định). Chứng từ ghi <code>{lib.id}:&lt;mã&gt;@{lib.version}</code> trong bằng chứng nên tính lại đúng giá trị cũ.</p>
     </div></div>
   );
@@ -119,18 +114,16 @@ function RulesPanel({ lib }: { lib: LibraryEnvelope }) {
     <div className="card"><div className="card-body">
       <p className="muted">Bảy kiểm chuẩn <code>LIB-*</code> chạy cho mọi thư viện (tra nghĩa ở trang Tra mã phát hiện, cổng L). Luật riêng của thư viện này:</p>
       {!rules.length ? <Empty text="Thư viện không có luật riêng." /> : (
-        <table className="grid">
-          <thead><tr><th>Mã</th><th>Mức</th><th>Khi nào</th><th>Vì sao</th><th>Cách sửa</th></tr></thead>
-          <tbody>{rules.map((r) => (
-            <tr key={r.code}>
-              <td><code>{r.code}</code><div>{r.title}</div></td>
-              <td><span className={`badge ${LEVEL_LABEL[r.level].badge}`}>{LEVEL_LABEL[r.level].text}</span></td>
-              <td>{conditionText(r.when)}</td>
-              <td>{r.why}</td>
-              <td>{r.fix ?? '—'}</td>
-            </tr>
-          ))}</tbody>
-        </table>
+        <>
+        {/* // [2026-12-14 07:25 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+        <DataGrid rows={rules} rowKey={(r) => r.code} footerLabel={false} maxHeight="none" columns={[
+          { key: 'code', header: 'Mã', value: (r) => `${r.code} ${r.title}`, render: (r) => <><code>{r.code}</code><div>{r.title}</div></> },
+          { key: 'level', header: 'Mức', value: (r) => LEVEL_LABEL[r.level].text, render: (r) => <span className={`badge ${LEVEL_LABEL[r.level].badge}`}>{LEVEL_LABEL[r.level].text}</span> },
+          { key: 'when', header: 'Khi nào', value: (r) => conditionText(r.when) },
+          { key: 'why', header: 'Vì sao' },
+          { key: 'fix', header: 'Cách sửa', value: (r) => r.fix ?? '—' },
+        ]} />
+        </>
       )}
     </div></div>
   );
@@ -152,7 +145,7 @@ function TestPanel({ lib }: { lib: LibraryEnvelope }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
         <Field label="Mã"><input className="input" value={code} onChange={(e) => setCode(e.target.value)} placeholder="vd LUONG_CO_SO" /></Field>
         <Field label="Giá trị (tuỳ chọn)" hint="số, chữ, hoặc {…} để kiểm khuôn dữ liệu"><input className="input" value={value} onChange={(e) => setValue(e.target.value)} /></Field>
-        <Field label="Ngày chứng từ"><input className="input" type="date" value={at} onChange={(e) => setAt(e.target.value)} /></Field>
+        <Field label="Ngày chứng từ"><NgayInput className="input" value={at} onChange={(e) => setAt(e.target.value)} /></Field>
         <Field label="Ghi đè"><label><input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} /> đơn vị ghi đè giá trị</label></Field>
       </div>
       <button type="button" className="btn btn-primary" disabled={!code.trim() || run.isPending} onClick={() => run.mutate()}>Kiểm</button>

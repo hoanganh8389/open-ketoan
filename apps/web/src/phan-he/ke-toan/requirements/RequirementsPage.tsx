@@ -14,6 +14,7 @@ import { HelpDrawer } from '@/components/HelpDrawer';
 import { CORE_MENU } from '@/layout/menu';
 import { listGuides } from '@/help/guides';
 import { FINANCE_REQUIREMENTS, REQ_GROUPS, requirementStatus, type FeatureStatus, type Requirement } from './finance-requirements';
+import { BangNho } from '@/components/khung';
 
 const GUIDE_TITLE = new Map(listGuides().map((g) => [g.key, g.title]));
 
@@ -110,6 +111,7 @@ export function RequirementsPage() {
           </div>
         </div>
         <div className="table-wrap">
+          {/* vf-ngoai-le: danh sách yêu cầu có dòng mở rộng (ReqRow) xem chi tiết tại chỗ — bảng chung chưa có dòng mở rộng (đóng góp) */}
           <table className="grid">
             <thead><tr><th style={{ width: 90 }}>Mục</th><th>Chức năng</th><th style={{ width: 130 }}>Trạng thái</th><th style={{ width: 90 }} className="num">Tính năng</th><th>Màn hình</th><th style={{ width: 120 }}>Phần còn lại</th></tr></thead>
             <tbody>
@@ -156,18 +158,14 @@ function ReqRow({ r, open, onToggle, screens, onOpenScreen, onGuide }: { r: Requ
         <tr>
           <td />
           <td colSpan={5} style={{ background: 'var(--surface)', paddingBottom: 14 }}>
-            <table className="grid" style={{ marginBottom: 10 }}>
-              <thead><tr><th>Tính năng yêu cầu</th><th style={{ width: 130 }}>Trạng thái</th><th>Ghi chú</th></tr></thead>
-              <tbody>
-                {r.features.map((x, i) => (
-                  <tr key={i}>
-                    <td>{x.text}</td>
-                    <td><span className={`badge ${STATUS[x.status].badge}`}>{STATUS[x.status].icon} {STATUS[x.status].label}</span></td>
-                    <td className="muted">{x.note ?? ''}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div style={{ marginBottom: 10 }}>
+            {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={r.features} rowKey={(x, i) => String(i)} columns={[
+              { key: 'text', header: 'Tính năng yêu cầu' },
+              { key: 'status', header: 'Trạng thái', width: 130, render: (x) => <><span className={`badge ${STATUS[x.status].badge}`}>{STATUS[x.status].icon} {STATUS[x.status].label}</span></> },
+              { key: 'note', header: 'Ghi chú', className: 'muted', render: (x) => x.note ?? '' },
+            ]} />
+            </div>
             <div style={{ marginBottom: 8 }}><b>Phần mềm đã đáp ứng:</b> {r.solution}</div>
             {r.guides.length > 0 && (
               <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>

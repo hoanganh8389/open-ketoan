@@ -1,5 +1,6 @@
 // @bizcity-layer P module-sdk
 // [2026-11-25 Nguyễn Văn Thủy] CÔNG CỤ & GIÁM SÁT — khai mật khẩu công cụ (xoá hết danh mục, nạp dữ liệu, đổi công thức giá vốn) và đường
+// [2026-12-11 08:26 PM Johnny Chu - Chu Hoàng Anh] SIG-1-KY — chữ ký kiến trúc (R-SIG-1, SC-SIG-1); tệp do người đóng góp viết, chủ dự án ký nhận vào framework 11/12
 // dẫn + tài khoản Grafana / Loki / Prometheus / Alertmanager ngay trên màn Cấu hình hệ thống (HT13), không phải đặt biến môi trường rồi
 // khởi động lại API. Lưu ở tenants.settings.cong_cu; mỗi lần ghi có nhật ký (audit). Giai đoạn chạy thử: hiện rõ mật khẩu (đóng góp)
 /**
@@ -25,6 +26,8 @@ const input = z.object({
   wipePassword: s(200), seedPassword: s(200), costingPassword: s(200),
   grafanaUrl: s(), grafanaUser: s(200), grafanaPassword: s(200),
   prometheusUrl: s(), alertmanagerUrl: s(), note: s(2000), lokiUrl: s(), tempoUrl: s(), ketNoiKey: z.string().trim().max(200).regex(/^[A-Za-z0-9_-]*$/, 'Khoá chỉ gồm chữ, số, - _').optional(),
+  // [2026-12-05 05:20 PM Nguyễn Văn Thủy] AN-TOAN — IP được dùng khoá kết nối, cách nhau dấu phẩy; trống = mọi IP (đóng góp)
+  ketNoiIps: z.string().trim().max(500).regex(/^[0-9a-fA-F.:,\s]*$/, 'Chỉ ghi địa chỉ IP, cách nhau dấu phẩy').optional(),
 });
 
 /** Nạp địa chỉ Loki / Tempo khai ở HT13 vào Bàn điều tra (đơn vị nào khai trước thì dùng — đây là địa chỉ hạ tầng chung của máy chủ). */

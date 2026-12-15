@@ -54,7 +54,7 @@ describe.skipIf(!HAS)('NT-BH-055 — báo cáo máy POS theo chi nhánh của t�
     oldSecret = env.WP_SSO_SECRET;
     (env as { WP_SSO_SECRET: string }).WP_SSO_SECRET = SECRET;
     app = await buildApp();
-    await sql`INSERT INTO branches (tenant_id, code, name) VALUES (${tenantId}, 'CN02', 'Cửa hàng 02'), (${tenantId}, 'CN03', 'Cửa hàng 03') ON CONFLICT DO NOTHING`.execute(db);
+    await sql`INSERT INTO branches (tenant_id, code, name) VALUES (${tenantId}, 'CN02', 'Cửa hàng 02'), (${tenantId}, 'CN03', 'Cửa hàng 03'), (${tenantId}, 'CN04', 'Cửa hàng 04') ON CONFLICT DO NOTHING`.execute(db);
   });
   afterAll(async () => {
     (env as { WP_SSO_SECRET: string }).WP_SSO_SECRET = oldSecret;
@@ -94,11 +94,25 @@ describe.skipIf(!HAS)('NT-BH-055 — báo cáo máy POS theo chi nhánh của t�
     expect(r.json().error.message).toContain('chưa thuộc chi nhánh nào');
   });
 
+  // [2026-12-14 10:35 AM Võ Hoàng] SUA-LOI — tester 08/12: Tổng quan / Đơn hàng / Phiếu trả của máy bán còn xem được shop khác (đóng góp)
+  it('ca 5: Tổng quan, Đơn hàng, Phiếu trả cũng theo phạm vi — shop mình 200, shop khác 403', async () => {
+    const t = await login('nv-tong-quan-055@example.test', ['pos:sell', 'pos:return']);
+    expect((await post('/shifts/open', { openingCash: 0, branchCode: 'CN04' }, t)).statusCode).toBe(201);
+    for (const u of [`/reports/dashboard?from=${TODAY}&to=${TODAY}`, `/reports/orders?from=${TODAY}&to=${TODAY}`, `/returns?from=${TODAY}&to=${TODAY}`]) {
+      const own = await get(`${u}&branch=CN04`, t);
+      expect(own.statusCode, `${u} CN04: ${own.body}`).toBe(200);
+      const other = await get(`${u}&branch=CN01`, t);
+      expect(other.statusCode, `${u} CN01: ${other.body}`).toBe(403);
+      expect(other.json().error.message).toContain('chỉ xem được số của chi nhánh CN04');
+    }
+  });
+
   it('ca 4: quản trị (pos:report) xem mọi chi nhánh, không cần ca', async () => {
     const t = await login('quan-tri-055@example.test', ['pos:sell', 'pos:report']);
     for (const b of ['CN01', 'CN02', 'CN03']) {
       const r = await get(`/reports/sales-summary?from=${TODAY}&to=${TODAY}&branch=${b}`, t);
       expect(r.statusCode, `${b}: ${r.body}`).toBe(200);
+      for (const u of ['/reports/dashboard', '/reports/orders']) expect((await get(`${u}?from=${TODAY}&to=${TODAY}&branch=${b}`, t)).statusCode, `${u} ${b}`).toBe(200);
     }
   });
 });

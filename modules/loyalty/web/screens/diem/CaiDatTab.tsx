@@ -5,7 +5,7 @@
  * phát hành ngay (tự lập tự duyệt — Hoàng 28/11).
  */
 import { useEffect, useState } from 'react';
-import { DataGrid, ErrorBox, errorText, useApi, useCan, useMutation, useQueryClient, type GridColumn } from '@bizcity/ui-kit';
+import { DataGrid, ErrorBox, errorText, useApi, useCan, useMutation, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { ApDungCho } from './ApDungCho';
 import { CaiDatHangForm } from './CaiDatHangForm';
 import { M, PERM, STATUS_LABEL, fieldErrorsOf, useLeaveGuard, type BranchConfig, type Content, type FieldErrors, type Overview, type SaveMode, type Settings, type Target, type Tier } from './model';

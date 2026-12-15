@@ -64,3 +64,17 @@ Dùng cho bán buôn, bán nợ, bán ngoài quầy — những phiếu kế to�
 ## Phiếu trả BH11 và lượt khuyến mại có hạn mức (NT-BH-030)
 <!-- [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030 Q4: BH11 trả cả phiếu bán gốc thì trả lượt khuyến mại (đóng góp) -->
 Phiếu trả hàng BH11 nối phiếu bán gốc (ô *Số phiếu bán gốc*) mà **trả hết hàng bán** của phiếu gốc (cộng cả các phiếu trả đã duyệt trước, không kể dòng quà) thì khi duyệt, lượt khuyến mại có hạn mức theo cửa hàng mà phiếu gốc đã dùng được **trả lại** — như máy bán trả cả đơn. Trả một phần thì không trả lượt. Bỏ duyệt phiếu trả đó thì lượt tính lại cho phiếu gốc. Xem lượt ở *Chương trình khuyến mại* (BH18) → *Báo cáo khuyến mại*: đơn đã trả lượt ghi lý do `return`.
+
+## Cột Xuất VAT — dòng không hoá đơn (từ 15/12/2026, phiếu NT-BH-124)
+<!-- [2026-12-12 Nguyễn Văn Thủy] TACHZ (đóng góp) -->
+<!-- [2026-12-15 01:14 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Z thành cột Xuất VAT (đóng góp) -->
+- Mỗi dòng có ô **Xuất VAT**, mặc định **có tích**: mặt hàng có hoá đơn, kê khai thuế GTGT đầu ra.
+- **Bỏ tích** = dòng **không hoá đơn**, không lên bảng kê thuế GTGT đầu ra. Doanh thu, giá vốn, tồn kho vẫn ghi như dòng thường.
+- Mặc định của dòng mới: dòng áp chương trình khuyến mại (BH18) theo ô Xuất VAT của chương trình; không có chương trình thì theo ô **Khai thuế** của mặt hàng (bỏ tích Khai thuế → dòng mặc định bỏ tích). Sửa chương trình sau đó không đổi phiếu đã lưu.
+- Đổi ô (bỏ tích hoặc tích lại) cần quyền **Bỏ tích Xuất VAT** (gán theo vai trò ở Phân quyền HT12, dùng chung Mua và Bán). Không có quyền: ô giữ nguyên, báo *"Bạn không có quyền thay đổi Xuất VAT. Vui lòng liên hệ quản trị hệ thống."*
+- Bấm **Ghi**: phần mềm hỏi *Tách hàng không xuất VAT (phiếu số + Z)?* → dòng bỏ tích sang phiếu mới số = số phiếu + **Z**, cùng khách, cùng ngày, không hoá đơn. Hoá đơn của phiếu chính chỉ còn dòng có Xuất VAT. Tiền khách trả giữ ở phiếu chính đủ tổng, phần dư sang phiếu Z.
+- Bấm **Duyệt** khi còn dòng bỏ tích: hỏi tách rồi duyệt cả hai. Chưa tách thì không duyệt được.
+- Mọi dòng bỏ tích: không nhập được số hoá đơn — báo *"Đơn hàng không có mặt hàng cần xuất hóa đơn."*
+- Phiếu đã xuất hoá đơn (có số hoá đơn và đã duyệt, kể cả bỏ duyệt mà còn số hoá đơn): ô Xuất VAT khoá — báo *"Không thể thay đổi Xuất VAT do chứng từ đã xuất hóa đơn/kê khai thuế."* Kỳ đã lưu tờ khai GTGT chưa xét (đợt sau).
+- Dưới ô SL: dòng bỏ tích so **tồn không hoá đơn**, dòng có tích so **tồn có hoá đơn** (tra ở KHO11).
+- Cài đặt BH17 *Bill Z nhận* chỉ còn áp cho quà Z ở máy bán; phiếu bán BH10 tách cả dòng có tiền.

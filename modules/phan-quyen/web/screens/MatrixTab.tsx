@@ -3,9 +3,9 @@
  * Máy chủ tính từng ô (GET /api/v1/roles/matrix bằng bộ tính quyền); màn chỉ vẽ và gửi luật qua API.
  */
 import { useState } from 'react';
-import { Empty, ErrorBox, Loading, Modal, errorText, useApi, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { Empty, ErrorBox, Loading, Modal, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
-  CELL_TEXT, cellOf, columnSummary, explainCell, groupPermissions, groupRulePlan, KIND_TEXT, roleDbId, roleLabel,
+  CELL_TEXT, cellOf, columnSummary, explainCell, fromCoreRole, groupPermissions, groupRulePlan, KIND_TEXT, roleLabel, rolePath, type CoreRoleDetail,
   type Cell, type CellReason, type MatrixData, type MatrixPermission, type MatrixRole, type RoleDetail, type RoleRule,
 } from '../lib/matrix';
 import { WriteDialog } from './WriteDialog';
@@ -36,7 +36,7 @@ type Pending =
 function CellPanel({ matrix, role, permission, onClose }: { matrix: MatrixData; role: MatrixRole; permission: MatrixPermission; onClose: () => void }) {
   const api = useApi();
   const qc = useQueryClient();
-  const detail = useQuery({ queryKey: ['phan-quyen', 'role', role.id], queryFn: () => api.get<RoleDetail>(`/api/v1/roles/${roleDbId(role.id)}`), enabled: !role.system });
+  const detail = useQuery({ queryKey: ['phan-quyen', 'role', role.id], queryFn: async () => fromCoreRole(await api.get<CoreRoleDetail>(rolePath(role.code))), enabled: !role.system }); // [2026-12-10 09:20 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c-web (DOT-2 §5d-2c)
   const [pending, setPending] = useState<Pending | null>(null);
   if (!role.system && detail.isLoading) return <Modal title="Đang tải…" onClose={onClose}><Loading /></Modal>;
   if (detail.error) return <Modal title="Lỗi" onClose={onClose}><ErrorBox error={errorText(detail.error)} /></Modal>;
@@ -80,7 +80,7 @@ function CellPanel({ matrix, role, permission, onClose }: { matrix: MatrixData; 
           needPassword={pending.effect === 'allow' && high}
           onClose={() => setPending(null)}
           onSubmit={async (v) => {
-            await api.post(`/api/v1/roles/${roleDbId(role.id)}/rules`, { permission: permission.key, effect: pending.effect, ...v });
+            await api.patch(rolePath(role.code), { addRules: [{ permission: permission.key, effect: pending.effect }], reason: v.reason });
             await refresh();
           }}
         >
@@ -94,7 +94,7 @@ function CellPanel({ matrix, role, permission, onClose }: { matrix: MatrixData; 
           confirmLabel={pending.effect === 'allow' ? `Cho ${pending.keys.length} quyền` : `Cấm ${pending.keys.length} mẫu`}
           onClose={() => setPending(null)}
           onSubmit={async (v) => {
-            for (const p of pending.keys) await api.post(`/api/v1/roles/${roleDbId(role.id)}/rules`, { permission: p, effect: pending.effect, ...v });
+            await api.patch(rolePath(role.code), { addRules: pending.keys.map((p) => ({ permission: p, effect: pending.effect })), reason: v.reason });
             await refresh();
           }}
         >
@@ -108,7 +108,7 @@ function CellPanel({ matrix, role, permission, onClose }: { matrix: MatrixData; 
           confirmLabel="Gỡ luật"
           onClose={() => setPending(null)}
           onSubmit={async (v) => {
-            await api.post(`/api/v1/roles/${roleDbId(role.id)}/rules/${pending.rule.id}/remove`, { reason: v.reason });
+            await api.patch(rolePath(role.code), { removeRules: [{ ruleId: pending.rule.id, reason: v.reason }], reason: v.reason });
             await refresh();
           }}
         >
@@ -142,6 +142,7 @@ export function MatrixTab() {
       </div>
       {!groups.length ? <Empty text="Không có quyền khớp." /> : (
         <div className="table-wrap">
+          {/* vf-ngoai-le: ma trận quyền × vai trò — dòng nhóm theo module, mỗi ô bấm để chọn mức, tiêu đề cột là vai trò kèm tóm tắt; bảng chung chưa có lưới ma trận sửa được (VFER-005) — [2026-12-14 07:25 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */}
           <table className="grid">
             <thead>
               <tr>

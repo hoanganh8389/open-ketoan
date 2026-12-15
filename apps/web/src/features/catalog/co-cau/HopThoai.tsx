@@ -8,6 +8,7 @@ import { ListPicker } from '@/components/pickers';
 import { TaxCodeField } from '@/components/TaxCodeField';
 import { LoaiKhoForm, useWarehouseTypes } from '../WarehouseTypesPage';
 import { type BoPhan, type CC, MST_OK, OIc, duongCua, duongTen, homNay, iconDonVi, ngung, useLamMoi } from './du-lieu';
+import { NgayInput } from '@/components/NgayInput';
 
 /* ------------------------------------------------------------------ hộp thoại đơn vị */
 
@@ -86,7 +87,7 @@ export function DonViModal({ cc, code, cha, onClose, onSaved }: { cc: CC; code: 
         ? <Field label="Tên bộ phận mặc định" tip="Tạo đơn vị là tự có một bộ phận (vd Kế toán). Trống = theo tên đơn vị"><input className="input" value={f.departmentName} placeholder={f.name || 'Theo tên đơn vị'} onChange={(e) => set({ departmentName: e.target.value })} /></Field>
         : <Field label="Bộ phận mặc định" tip="Chứng từ của đơn vị chưa chọn bộ phận thì tính vào bộ phận này"><ListPicker items={bpList} value={f.departmentCode} onChange={(c) => set({ departmentCode: c })} /></Field>}
       {(doiCha || doiMst) && (
-        <Field label="Áp dụng từ ngày" tip="Chứng từ từ ngày này theo nơi thuộc / MST mới; trước đó giữ như cũ"><input className="input" type="date" value={f.validFrom} onChange={(e) => set({ validFrom: e.target.value })} /></Field>
+        <Field label="Áp dụng từ ngày" tip="Chứng từ từ ngày này theo nơi thuộc / MST mới; trước đó giữ như cũ"><NgayInput className="input" value={f.validFrom} onChange={(e) => set({ validFrom: e.target.value })} /></Field>
       )}
       <Field label="Ghi chú" full><input className="input" value={f.note} onChange={(e) => set({ note: e.target.value })} /></Field>
       {luu.error && <div className="alert alert-bad full">{errorText(luu.error)}</div>}
@@ -128,7 +129,7 @@ export function PhanKhoModal({ cc, code, donVi, onClose, onSaved }: { cc: CC; co
       <Field label="Mã phân kho (*)" error={loi.code} tip="Tối đa 12 ký tự, không trùng mã khác"><input className="input mono" value={f.code} maxLength={12} disabled={!!w} autoFocus={!w} onChange={(e) => set({ code: e.target.value })} /></Field>
       <Field label="Tên phân kho (*)" error={loi.name}><input className="input" value={f.name} onChange={(e) => set({ name: e.target.value })} /></Field>
       <Field label="Thuộc đơn vị (*)" full error={loi.branchCode}><ListPicker items={items} value={f.branchCode} onChange={(c) => set({ branchCode: c })} placeholder="Tìm và chọn đơn vị" /></Field>
-      <Field label="Loại kho (*)" tip="Loại quyết định phân kho dùng cho nghiệp vụ nào (nhập mua, bán, trả lại…)">
+      <Field label="Loại kho" tip="Không phải đổi — để Kho hàng hoá. Chỉ đổi khi phân kho có công dụng riêng (khuyến mại, hàng lỗi, giữ hộ…). Loại kho không quyết định tài khoản: tài khoản theo mặt hàng và nghiệp vụ">
         <ListPicker items={types.map((t) => ({ code: t.code, name: t.name, hint: t.purpose }))} value={f.typeCode} onChange={(c) => set({ typeCode: c || 'KHH' })} onAdd={(t) => setThemLoai(t)} addLabel="Thêm loại kho" />
         {themLoai !== null && <LoaiKhoForm value={{ isNew: true, name: themLoai }} onClose={() => setThemLoai(null)} onSaved={(c) => set({ typeCode: c })} />}
       </Field>

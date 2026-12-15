@@ -10,6 +10,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { errorText } from '@/lib/api';
 import { useSummary, type DevSummary } from '../api';
 import { Answer, CopyCode, DevBanner, DevGuard, OutcomeTag, SourceOff, Src, when } from '../ui';
+import { BangNho } from '@/components/khung';
 
 export function TongQuanPage() {
   // [2026-11-02 10:42 AM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W4: khoảng trên địa chỉ (?window=24h) — Kịch bản TH-03, TH-08 mở 24 giờ
@@ -52,20 +53,18 @@ function Body({ s }: { s: DevSummary }) {
       <div className="card">
         <div className="card-body" style={{ paddingBottom: 0 }}><b>Trace có lỗi / bị từ chối gần đây</b></div>
         {s.recent.state !== 'up' ? <SourceOff name="Tempo" state={s.recent.state} /> : !s.recent.traces.length ? <div className="empty">Không có trace nào có kết quả khác ok trong {label} qua.</div> : (
-          <div className="table-wrap"><table className="grid">
-            <thead><tr><th>Lúc</th><th>Yêu cầu</th><th>Kết quả</th><th>Module</th><th>Mã</th><th style={{ textAlign: 'right' }}>ms</th><th>Trace</th></tr></thead>
-            <tbody>{s.recent.traces.map((t) => (
-              <tr key={t.traceId}>
-                <td>{when(t.startedAt)}</td>
-                <td><code>{t.rootName.replace(/^HTTP /, '')}</code></td>
-                <td><OutcomeTag outcome={String(t.attributes['bizcity.outcome'] ?? '')} /></td>
-                <td>{String(t.attributes['bizcity.module'] ?? '')}</td>
-                <td>{t.attributes['bizcity.error.code'] ? <code>{String(t.attributes['bizcity.error.code'])}</code> : null}</td>
-                <td style={{ textAlign: 'right' }}>{t.durationMs}</td>
-                <td><CopyCode value={t.traceId} short={8} to={`/dev/tra-ma?ma=${t.traceId}`} /></td>
-              </tr>
-            ))}</tbody>
-          </table></div>
+          <div>
+          {/* // [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={s.recent.traces} rowKey={(t) => String(t.traceId)} columns={[
+            { key: 'startedAt', header: 'Lúc', render: (t) => when(t.startedAt) },
+            { key: 'rootName', header: 'Yêu cầu', render: (t) => <><code>{t.rootName.replace(/^HTTP /, '')}</code></> },
+            { key: 'outcome', header: 'Kết quả', render: (t) => <><OutcomeTag outcome={String(t.attributes['bizcity.outcome'] ?? '')} /></> },
+            { key: 'module', header: 'Module', render: (t) => String(t.attributes['bizcity.module'] ?? '') },
+            { key: 'errorCode', header: 'Mã', render: (t) => t.attributes['bizcity.error.code'] ? <code>{String(t.attributes['bizcity.error.code'])}</code> : null },
+            { key: 'durationMs', header: 'ms', className: 'num' },
+            { key: 'traceId', header: 'Trace', render: (t) => <><CopyCode value={t.traceId} short={8} to={`/dev/tra-ma?ma=${t.traceId}`} /></> },
+          ]} />
+          </div>
         )}
         <Src>nguồn: core.devtools.summary — Loki (lỗi theo mã, yêu cầu chậm), Tempo (trace lỗi), CSDL (sự kiện, tự chẩn đoán); bộ lọc đơn vị do máy chủ gắn</Src>
       </div>

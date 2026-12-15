@@ -197,6 +197,15 @@
       "risk": "low"
     },
     {
+      "key": "mua-hang:han-muc-dieu-chinh",
+      "label": "Điều chỉnh hạn mức công nợ nhãn: phân bổ theo tuần, điều chuyển giữa chi nhánh",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "low"
+    },
+    {
       "key": "mua-hang:thuong-xem",
       "label": "Xem tính thưởng cuối kỳ",
       "roles": [
@@ -633,25 +642,32 @@
   ],
   "actions": [
     "mua-hang.purchase.document-upsert",
+    "mua-hang.purchase.ton-sau-ghi",
     "mua-hang.purchase.analyze",
     "mua-hang.purchase.documents-submit",
     "mua-hang.purchase.documents-approve",
     "mua-hang.purchase.documents-override",
     "mua-hang.purchase.documents-review-outside",
     "mua-hang.purchase.documents-cancel",
+    "mua-hang.purchase.documents-xoa",
     "mua-hang.purchase.products-lookup",
     "mua-hang.purchase.attachment-delete",
     "mua-hang.purchase.policy-delete",
     "mua-hang.purchase.supplier-products",
     "mua-hang.purchase.supplier-product-delete",
     "mua-hang.purchase.contract-save",
+    "mua-hang.purchase.contract-import",
+    "mua-hang.purchase.documents-split-z",
+    "mua-hang.policy.week-limit",
     "mua-hang.purchase.settings",
+    "mua-hang.purchase.settings.simple-receipt",
     "mua-hang.purchase.variants",
     "mua-hang.invoice.create",
     "mua-hang.invoice.update",
     "mua-hang.invoice.cancel",
     "mua-hang.invoice.prepare",
     "mua-hang.invoice.import",
+    "mua-hang.invoice.map-lines",
     "mua-hang.invoice-alias.delete",
     "mua-hang.purchase.document-create",
     "mua-hang.policy.transfer-limit",
@@ -676,10 +692,10 @@
     "mua-hang.purchase.documents-unapprove",
     "mua-hang.purchase.documents-adjust",
     "mua-hang.purchase.documents-adjust-cancel",
-    "mua-hang.invoice.scan",
     "mua-hang.invoice.bridge-heartbeat",
     "mua-hang.invoice.buyer-tax-codes-save",
     "mua-hang.purchase.documents-attach-invoice",
+    "mua-hang.purchase.documents-mark-invoice",
     "mua-hang.invoice.ingest-xml",
     "mua-hang.sku-info.lookup",
     "mua-hang.transfer-request.done",
@@ -715,7 +731,19 @@
     "mua-hang.purchase.contract-submit",
     "mua-hang.purchase.contract-approve",
     "mua-hang.purchase.contract-reject",
-    "mua-hang.purchase.contract-cancel"
+    "mua-hang.purchase.contract-cancel",
+    "mua-hang.provisional-item.propose",
+    "mua-hang.provisional-item.approve",
+    "mua-hang.provisional-item.reject",
+    "mua-hang.invoice.provisional-items",
+    "mua-hang.invoice.mark",
+    "mua-hang.invoice.posting-options",
+    "mua-hang.invoice.prepare-mst",
+    "mua-hang.invoice.import-mst",
+    "mua-hang.invoice.ai-doc",
+    "mua-hang.invoice.ai-ghi",
+    "mua-hang.invoice.ai-gan-tep",
+    "mua-hang.invoice.xu-ly-thay-the"
   ],
   "ui": {
     "icon": "Truck",
@@ -729,5 +757,13 @@
       "adr": "ADR-0005",
       "expires": "2027-03-31"
     }
-  ]
+  ],
+  "events": {
+    "emits": [
+      {
+        "type": "mua-hang.receipt.asset-cards-posted",
+        "version": 1
+      }
+    ]
+  }
 }

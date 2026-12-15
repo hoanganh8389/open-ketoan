@@ -81,7 +81,7 @@ function ChonKhoO({ branchCode, value, onChange, disabled, avoid, op, conCua }: 
     if ((pick?.code ?? '') !== value) onChange(pick?.code ?? '');
   }, [branchCode, all.length, avoid, allowed?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!branchCode) return <select className="select input" disabled><option>— chọn chi nhánh trước —</option></select>;
-  if (!list.length && !khoCon.length) return <select className="select input" disabled title="Khai kho cho chi nhánh ở Danh mục kho (DM12)"><option>chi nhánh chưa thiết lập kho</option></select>;
+  if (!list.length && !khoCon.length) return <select className="select input" disabled title="Chi nhánh chưa có phân kho: bấm + bên cạnh để khai (hoặc ở Danh mục kho DM12)"><option>chưa có phân kho — bấm + để khai</option></select>;
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — ô gõ tìm (mã kho, tên kho, mã / tên chi nhánh), kho xếp theo cây chi nhánh: chi nhánh đang chọn trước, chi nhánh con thụt vào (đóng góp)
   const items = [
     ...list.map((w) => ({ code: w.code, name: `${w.name}${allowed && w.typeCode ? ` (${w.typeCode})` : ''}`, hint: khoCon.length ? branchCode : (w.isDefault ? 'mặc định' : undefined), level: 1, strong: w.code === def?.code })),

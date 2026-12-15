@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- [2026-12-14 06:55 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — mockup / quy trình đề xuất, dữ liệu mẫu tự đặt -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 372" font-family="Inter, 'Segoe UI', 'Noto Sans', Arial, sans-serif" role="img" aria-label="Mockup M01: DM10 thẻ Giá bán"><rect width="900" height="372" fill="#fff"/><rect x="4" y="4" width="892" height="364" rx="8" fill="#fff" stroke="#c9d1d9" stroke-width="1"/>
+<text x="20" y="32" font-size="15" fill="#1b1f24" font-weight="600">Mặt hàng · SP-MAU-01 · Sữa bột mẫu 800 g</text>
+<text x="846" y="32" font-size="13" fill="#57606a">DM10</text>
+<text x="20" y="62" font-size="13" fill="#57606a">Thông tin chung</text>
+<text x="150" y="62" font-size="13" fill="#57606a">Đơn vị tính</text>
+<text x="252" y="62" font-size="13" fill="#0b57a4" font-weight="600">Giá bán</text>
+<line x1="250" y1="69" x2="302" y2="69" stroke="#0b57a4" stroke-width="2"/>
+<text x="20" y="100" font-size="13" fill="#57606a">Giá vốn / lon</text>
+<rect x="120" y="83" width="130" height="26" rx="4" fill="#f3f5f7" stroke="#c9d1d9" stroke-width="1"/>
+<text x="242" y="101" font-size="13" fill="#1b1f24" text-anchor="end">450.000</text>
+<text x="290" y="100" font-size="13" fill="#57606a">Tỷ lệ lãi (%)</text>
+<rect x="384" y="83" width="80" height="26" rx="4" fill="#fff" stroke="#c9d1d9" stroke-width="1"/>
+<text x="456" y="101" font-size="13" fill="#1b1f24" text-anchor="end">10</text>
+<text x="500" y="100" font-size="13" fill="#57606a">Thuế bán ra</text>
+<rect x="586" y="83" width="70" height="26" rx="4" fill="#f3f5f7" stroke="#c9d1d9" stroke-width="1"/>
+<text x="648" y="101" font-size="13" fill="#1b1f24" text-anchor="end">10%</text>
+<text x="20" y="142" font-size="13" fill="#1b1f24" font-weight="600">Giá tự tính theo tỷ lệ lãi</text>
+<rect x="20" y="154" width="850" height="108" rx="0" fill="#fff" stroke="#c9d1d9" stroke-width="1"/>
+<rect x="20" y="154" width="850" height="40" rx="0" fill="#f3f5f7" stroke="#c9d1d9" stroke-width="1"/>
+<text x="27" y="178" font-size="12" fill="#1b1f24" font-weight="600">Đơn vị tính</text>
+<text x="27" y="216" font-size="12.5" fill="#1b1f24">Lon</text>
+<text x="27" y="250" font-size="12.5" fill="#1b1f24">Thùng</text>
+<text x="213" y="178" font-size="12" fill="#1b1f24" font-weight="600" text-anchor="end">Hệ số</text>
+<text x="213" y="216" font-size="12.5" fill="#1b1f24" text-anchor="end">1</text>
+<text x="213" y="250" font-size="12.5" fill="#1b1f24" text-anchor="end">6</text>
+<line x1="140" y1="154" x2="140" y2="262" stroke="#c9d1d9"/>
+<text x="403" y="170" font-size="12" fill="#1b1f24" font-weight="600" text-anchor="end">TU-DONG (đang có)</text><text x="403" y="185" font-size="12" fill="#1b1f24" font-weight="600" text-anchor="end">gồm thuế, tròn lên 1.000</text>
+<text x="403" y="216" font-size="12.5" fill="#1b1f24" text-anchor="end">545.000</text>
+<text x="403" y="250" font-size="12.5" fill="#1b1f24" text-anchor="end">3.267.000</text>
+<line x1="220" y1="154" x2="220" y2="262" stroke="#c9d1d9"/>
+<text x="653" y="170" font-size="12" fill="#cf222e" font-weight="600" text-anchor="end">CO-DINH: giá bán cố định</text><text x="653" y="185" font-size="12" fill="#cf222e" font-weight="600" text-anchor="end">chưa thuế, tròn 500 gần nhất</text>
+<text x="653" y="216" font-size="12.5" fill="#cf222e" font-weight="600" text-anchor="end">495.000</text>
+<text x="653" y="250" font-size="12.5" fill="#cf222e" font-weight="600" text-anchor="end">2.970.000</text>
+<line x1="410" y1="154" x2="410" y2="262" stroke="#c9d1d9"/>
+<text x="863" y="170" font-size="12" fill="#cf222e" font-weight="600" text-anchor="end">Lãi trên giá vốn</text><text x="863" y="185" font-size="12" fill="#cf222e" font-weight="600" text-anchor="end">theo giá CO-DINH</text>
+<text x="863" y="216" font-size="12.5" fill="#cf222e" text-anchor="end">10,00%</text>
+<text x="863" y="250" font-size="12.5" fill="#cf222e" text-anchor="end">10,00%</text>
+<line x1="660" y1="154" x2="660" y2="262" stroke="#c9d1d9"/>
+<line x1="20" y1="194" x2="870" y2="194" stroke="#c9d1d9"/>
+<line x1="20" y1="228" x2="870" y2="228" stroke="#c9d1d9"/>
+<rect x="410" y="150" width="460" height="116" rx="6" fill="none" stroke="#cf222e" stroke-width="2.2"/>
+<circle cx="410" cy="150" r="11" fill="#cf222e"/><text x="410" y="154.5" font-size="13" fill="#fff" font-weight="600" text-anchor="middle">1</text>
+<rect x="20" y="284" width="850" height="66" rx="4" fill="#fff8f8" stroke="#cf222e" stroke-width="1"/>
+<text x="32" y="306" font-size="13" fill="#cf222e" font-weight="600">Giá CO-DINH là giá chưa thuế, chỉ để tham khảo. Máy bán chưa lấy giá này.</text>
+<text x="32" y="328" font-size="13" fill="#57606a">Tính lúc 14/12/2026 09:15 theo giá vốn kỳ 11/2026.</text>
+<text x="758" y="328" font-size="13" fill="#0b57a4">Xem lịch sử ›</text>
+<circle cx="20" cy="284" r="11" fill="#cf222e"/><text x="20" y="288.5" font-size="13" fill="#fff" font-weight="600" text-anchor="middle">2</text></svg>

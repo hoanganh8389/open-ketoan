@@ -18,9 +18,11 @@ import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, useViewAgain } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { CatalogToolbar } from '@/components/CatalogToolbar';
+// [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — ThanhDanhSach + cột tích chọn thay CatalogToolbar; ô tìm, Mở rộng / Thu gọn, Thùng rác vào Bộ lọc (đóng góp)
+import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 import { AccountPicker } from '@/components/pickers';
-import { NutNhapExcel } from '@/components/NhapExcelWizard';
+import { NhapExcelWizard } from '@/components/NhapExcelWizard';
+import { OXemThungRac, useThungRacDanhSach } from './thungRacDanhSach';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { flashSaved, savedNote, useCatalogWhy, useWarnAck, WarnAckBox, WhyPanel } from '@/components/WhyPanel';
 import { CHIEU_CHI_TIET, GIAI_THICH_MUC_RANG_BUOC, MUC_RANG_BUOC, NHAN_MUC_RANG_BUOC, chieuCuaTaiKhoan, type CatalogWarnAck, type ChieuChiTiet, type MucRangBuoc, type QuyTacChiTiet } from '@ketoan/contracts';
@@ -86,23 +88,48 @@ async function xuatExcel(rows: Account[]) {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
-export function AccountsPage() {
+// [2026-12-14 03:00 PM Nguyễn Văn Thủy] TDCT — công tắc "Theo dõi chi tiết theo tài khoản" (khoá bizcity.ketoan.track_detail): tắt = cả hệ thống
+// thôi bắt chọn khoản mục / bộ phận / hợp đồng… khi hạch toán, form tài khoản ẩn mục Theo dõi chi tiết theo; cờ đã khai giữ nguyên, bật lại dùng tiếp.
+export const KHOA_THEO_DOI_CHI_TIET = 'bizcity.ketoan.track_detail';
+export function useTheoDoiChiTiet() {
+  const q = useQuery({ queryKey: ['settings', KHOA_THEO_DOI_CHI_TIET], staleTime: 60_000,
+    queryFn: () => api.get<{ value: unknown }>(`/api/v1/settings/values/${KHOA_THEO_DOI_CHI_TIET}`).then((r) => r.value).catch(() => 'on') }); // nuot-loi: chưa đọc được thì coi như bật (hành vi cũ)
+  return { bat: q.data !== 'off', daDoc: q.isSuccess };
+}
+
+// [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: công tắc thành hook — bật / tắt ở mũi tên Thêm, trạng thái hiện trong ngăn Bộ lọc (thanh trái chỉ cho cảnh báo động, §3g) (đóng góp)
+function useCongTacTheoDoi() {
   const { can } = useAuth();
   const qc = useQueryClient();
+  const { bat, daDoc } = useTheoDoiChiTiet();
+  const doi = useMutation({
+    mutationFn: (moi: 'on' | 'off') => api.put(`/api/v1/settings/values/${KHOA_THEO_DOI_CHI_TIET}`, { value: moi, reason: moi === 'off' ? 'Tạm tắt theo dõi chi tiết theo tài khoản' : 'Bật lại theo dõi chi tiết theo tài khoản' }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['settings'] }); void qc.invalidateQueries({ queryKey: ['accounts'] }); },
+    onError: (e) => window.alert(errorText(e)),
+  });
+  const bam = () => {
+    const cau = bat ? 'Tắt theo dõi chi tiết theo tài khoản?\n\nCả hệ thống thôi bắt chọn khoản mục, bộ phận, hợp đồng, nhân viên… khi hạch toán. Các mục đã tích giữ nguyên, bật lại là dùng tiếp.'
+      : 'Bật lại theo dõi chi tiết theo tài khoản?\n\nHạch toán vào tài khoản đã tích sẽ lại phải chọn khoản mục, bộ phận, hợp đồng… như đã khai.';
+    if (window.confirm(cau)) doi.mutate(bat ? 'off' : 'on');
+  };
+  return { bat, daDoc, duocDoi: can('settings:write') && daDoc && !doi.isPending, bam };
+}
+
+export function AccountsPage() {
+  const { can } = useAuth();
   const canWrite = can('catalog:write');
   const [editing, setEditingState] = useState<Partial<Account> & { isNew?: boolean } | null>(null);
   // Mỗi lần mở form một lượt mới (Ghi và thêm mở form trống kế tiếp).
   const [lan, setLan] = useState(0);
   const setEditing = (x: Partial<Account> & { isNew?: boolean } | null) => { if (x) setLan((n) => n + 1); setEditingState(x); };
-  const [sel, setSel] = useState<Account | null>(null);
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<Set<string>>(new Set());
-  // Truyền exportRef để lưới không hiện nút Xuất riêng — Xuất ở thanh nút xuất đúng mẫu danh sách hệ thống tài khoản.
+  const [nhapExcel, setNhapExcel] = useState(false);
+  // Truyền exportRef riêng để lưới không hiện nút Xuất riêng — Xuất Excel của thanh xuất đúng mẫu danh sách hệ thống tài khoản.
   const exportRef = useRef<(() => void) | null>(null);
+  const nb = useNutBang();
+  const congTac = useCongTacTheoDoi();
   const q = useQuery({ queryKey: ['accounts', 'all'], queryFn: () => api.get<Account[]>('/api/v1/accounts', { includeInactive: true }) });
-  const refresh = () => void qc.invalidateQueries({ queryKey: ['accounts'] });
-  const del = useMutation({ mutationFn: (code: string) => api.delete(`/api/v1/accounts/${code}`), onSuccess: () => { setSel(null); refresh(); } });
-  const remove = () => { if (sel && window.confirm(`Bạn có chắc chắn muốn xoá tài khoản ${sel.code} - ${sel.name}?`)) del.mutate(sel.code); };
 
   const all = useMemo(() => [...(q.data ?? [])].sort((a, b) => a.code.localeCompare(b.code)), [q.data]);
   const filtering = Boolean(search.trim());
@@ -132,6 +159,14 @@ export function AccountsPage() {
     return { rows, path: new Set([...keep].filter((c) => !hit.has(c))) };
   }, [all, matched, children, open, moCay]);
   const toggle = (code: string) => setOpen((s) => { const n = new Set(s); if (n.has(code)) n.delete(code); else n.add(code); return n; });
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Sửa / Nhân bản / Xoá là việc trên dòng đã tích; Xoá hết = mở rộng cây, tích ô tiêu đề rồi Xoá; Thùng rác = Bộ lọc "Đã xoá" (đóng góp)
+  const ch = useChonDong(tree.rows, (a) => a.code);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const tr = useThungRacDanhSach('accounts', 'Hệ thống tài khoản');
+  const bl = useBoLoc({ xem: tr.xem, search, moRong: moHet },
+    (v) => { tr.setXem(v.xem); setSearch(v.search); if (v.moRong !== moHet) setOpen(v.moRong ? new Set(coCon) : new Set()); ch.boChon(); },
+    { xem: 'dung' as const, search: '', moRong: false });
+  nb.xuat.current = () => { if (tr.dangXoa) exportRef.current?.(); else void xuatExcel(all); };
 
   const columns: Column<Account>[] = [
     {
@@ -161,49 +196,49 @@ export function AccountsPage() {
     <>
       <PageHeader title="Hệ thống tài khoản" code="ACC1" subtitle="Theo Thông tư 99/2025; tài khoản tổng hợp (có tài khoản con) in đậm, chỉ tài khoản chi tiết được ghi sổ" helpKey="tai-khoan" />
       <div className="card">
-        <CatalogToolbar
-          trash={{ catalog: 'accounts', title: 'Hệ thống tài khoản', sel: sel ? { key: sel.code, label: sel.name } : null }}
-          // [2026-11-16 kiennt] bảng dạng cây: giữ ô tìm (lọc cột chỉ thấy dòng đang mở), bỏ chọn trạng thái — lọc ở cột (đóng góp)
-          left={
-            <span className="row" style={{ gap: 6, alignItems: 'center' }}>
-              <input className="input" style={{ width: 260, height: 28 }} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm theo số hoặc tên tài khoản" />
-              {!filtering && <button className="btn btn-sm btn-ghost" onClick={() => setOpen(moHet ? new Set() : new Set(coCon))} title={moHet ? 'Thu gọn về tài khoản cấp 1' : 'Mở toàn bộ cây tài khoản'}>{moHet ? 'Thu gọn' : 'Mở rộng'}</button>}
-              <span className="muted">{filtering ? `${matched.length} / ${all.length} tài khoản khớp` : `Tổng số: ${all.length}`}</span>
-            </span>
-          }
-          canWrite={canWrite}
-          hasSelection={Boolean(sel)}
-          busy={del.isPending}
-          onAdd={() => setEditing({ isNew: true, normalSide: 'debit', parentCode: sel?.isActive ? sel.code : undefined })}
-          // [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp)
-          onCopy={() => sel && setEditing({ ...sel, code: '', isNew: true, isActive: true })}
-          onEdit={() => sel && setEditing(sel)}
-          onDelete={remove}
-          onRefresh={() => q.refetch()}
-          onExport={() => void xuatExcel(all)}
-          extra={
-            <>
-              {canWrite && <NutNhapExcel loai={nhapLoai('tai-khoan')!} />}
-            </>
-          }
-        />
-        <ErrorBox error={q.error ? errorText(q.error) : del.error ? errorText(del.error) : null} />
-        {q.isLoading ? <Loading /> : (
+        {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm ▾ (bật / tắt theo dõi chi tiết) · Làm mới · Nhập Excel · Xuất Excel (đúng mẫu danh sách hệ thống tài khoản) · In · Bộ lọc · Cột · Hướng dẫn (đóng góp) */}
+        <ThanhDanhSach huongDan="tai-khoan"
+          them={canWrite || congTac.duocDoi ? {
+            chinh: canWrite ? { key: 'them', label: 'Thêm tài khoản', onClick: () => setEditing({ isNew: true, normalSide: 'debit', parentCode: mot?.isActive ? mot.code : undefined }) } : undefined,
+            luaChon: congTac.duocDoi ? [{ key: 'theo-doi', label: congTac.bat ? 'Tắt theo dõi chi tiết theo tài khoản…' : 'Bật theo dõi chi tiết theo tài khoản…', onClick: congTac.bam }] : [],
+          } : undefined}
+          lamMoi={() => { void q.refetch(); void tr.refetch(); }}
+          nhapExcel={canWrite ? () => setNhapExcel(true) : undefined}
+          bang={nb}
+          boLoc={bl.boLoc(<>
+            <OXemThungRac value={bl.nhap.xem} onChange={(v) => bl.dat('xem', v)} so={tr.so} />
+            {/* [2026-11-16 kiennt] bảng dạng cây: giữ ô tìm (lọc cột chỉ thấy dòng đang mở), bỏ chọn trạng thái — lọc ở cột (đóng góp) */}
+            <div className="field"><label>Tìm</label><input className="input" value={bl.nhap.search} onChange={(e) => bl.dat('search', e.target.value)} placeholder="Tìm theo số hoặc tên tài khoản" /></div>
+            <label className="checkbox" title="Mở toàn bộ cây tài khoản; bỏ tích để thu gọn về tài khoản cấp 1"><input type="checkbox" checked={bl.nhap.moRong} onChange={(e) => bl.dat('moRong', e.target.checked)} /> Mở rộng toàn bộ cây</label>
+            <div className="muted" style={{ fontSize: 12 }}>{filtering ? `${matched.length} / ${all.length} tài khoản khớp` : `Tổng số: ${all.length}`}
+              {congTac.daDoc ? ` · Theo dõi chi tiết theo tài khoản: ${congTac.bat ? 'đang bật' : 'đang tắt'}` : ''}</div>
+          </>)}
+          chon={tr.dangXoa ? tr.chon : { so: ch.so, boChon: ch.boChon, thaoTac: <>
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Mở để sửa' : 'Chọn đúng một dòng để sửa'} onClick={() => mot && setEditing(mot)}>Sửa</button>}
+            {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút Nhân bản (đóng góp) */}
+            {canWrite && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn đúng một dòng để nhân bản'}
+              onClick={() => mot && setEditing({ ...mot, code: '', isNew: true, isActive: true })}>Nhân bản</button>}
+            {tr.nutXoa(ch.daChon.map((a) => ({ key: a.code, label: a.name })), ch.so === all.length, ch.boChon)}
+          </> }} />
+        <ErrorBox error={q.error ? errorText(q.error) : null} />
+        {tr.dangXoa ? tr.luoi({ xuat: exportRef, cot: nb.cot }) : q.isLoading ? <Loading /> : (
           <DataGrid
+            gon
+            columnsRef={nb.cot}
             storageKey="acc1-v4"
             onFilterChange={setLocCot}
             exportRef={exportRef}
             rows={tree.rows}
             rowKey={(a) => a.code}
-            onSelect={setSel}
             onRowDoubleClick={(a) => canWrite && setEditing(a)}
             rowClassName={(a) => [a.isActive ? '' : 'muted', tree.path.has(a.code) ? 'acc-path' : ''].join(' ')}
             footerLabel={false}
             emptyText={all.length === 0 ? 'Chưa có dữ liệu tài khoản kế toán' : 'Không tìm thấy tài khoản phù hợp'}
-            columns={columns}
+            columns={[ch.cot, ...columns]}
           />
         )}
       </div>
+      {nhapExcel && <NhapExcelWizard loai={nhapLoai('tai-khoan')!} onClose={() => setNhapExcel(false)} />}
       {editing && <AccountForm key={lan} value={editing} codes={all.map((a) => a.code)} onClose={() => setEditing(null)} onAddNext={(p) => setEditing({ isNew: true, normalSide: 'debit', parentCode: p })} />}
     </>
   );
@@ -225,13 +260,16 @@ export function AccountForm({ value, codes, onClose, onAddNext, suaNgay }: { val
     : { mode: 'update', code: value.code ?? '', normalSide: v.normalSide, trackPartner: Boolean(v.trackPartner), isDebt: Boolean(v.trackPartner), isActive: v.isActive !== false }, Boolean(v.code && v.code.length >= 3));
   const ack = useWarnAck(why.findings);
   const themTiep = useRef(false);
+  const theoDoi = useTheoDoiChiTiet();
   const save = useMutation({
     mutationFn: (warnAck?: CatalogWarnAck) => {
       const body: Record<string, unknown> = { name: v.name?.trim(), description: v.description?.trim() ?? '', normalSide: v.normalSide, warnAck };
       if (doiTT) body.isActive = v.isActive !== false;
       for (const [k] of THEO_DOI) body[k] = Boolean(v[k]);
+      // công tắc tắt: không gửi cờ chiều chi tiết (máy chủ cũng bỏ qua) — giữ nguyên mục đã khai
+      if (!theoDoi.bat) for (const c of CHIEU_CHI_TIET) delete body[c.flag];
       // mức chỉ lưu cho chiều đang tích; mặc định (bắt buộc) không cần gửi
-      body.detailRule = Object.fromEntries(CHIEU_CHI_TIET.filter((c) => v[c.flag] && v.detailRule?.[c.key] && v.detailRule[c.key] !== 'bat_buoc').map((c) => [c.key, v.detailRule![c.key]]));
+      if (theoDoi.bat) body.detailRule = Object.fromEntries(CHIEU_CHI_TIET.filter((c) => v[c.flag] && v.detailRule?.[c.key] && v.detailRule[c.key] !== 'bat_buoc').map((c) => [c.key, v.detailRule![c.key]]));
       body.isDebt = Boolean(v.trackPartner);
       return isNew ? api.post('/api/v1/accounts', { ...body, code: v.code, parentCode: v.parentCode || undefined }) : api.patch(`/api/v1/accounts/${value.code}`, body);
     },
@@ -276,7 +314,7 @@ export function AccountForm({ value, codes, onClose, onAddNext, suaNgay }: { val
         )}
         <Field label="Diễn giải" full truong="description"><textarea className="input" rows={2} value={v.description ?? ''} onChange={(e) => set({ description: e.target.value })} placeholder="Ghi chú cách dùng tài khoản (không ảnh hưởng ghi sổ)" /></Field>
       </div>
-      <TheoDoiChiTiet v={v} set={set} />
+      {theoDoi.bat && <TheoDoiChiTiet v={v} set={set} />}
       {/* [2026-11-17 10:20 AM kiennt] NT-DM-001 — bỏ khung "Tên tài khoản theo ngôn ngữ" (D023-9) (đóng góp) */}
       <WhyPanel findings={why.findings} onFix={(p) => set(p as Partial<Account>)} />
       <WarnAckBox ack={ack} />

@@ -13,7 +13,7 @@ export default defineAction({
   permission: 'voucher:write', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND'],
   input: campaignInput.extend({ id: z.string().trim().min(1).max(64), status: z.enum(['active', 'stopped']).optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'PUT', path: '/campaigns/:id' }, mcp: false, ai: 'propose' },
   evidence: { objectType: 'voucher.campaign', objectId: (input) => input.code },
   handler: async (ctx, { id, status, ...input }) => ctx.data.module(async (tx) => campaignView(tx, await saveCampaign(tx, ctx, input, id, status), todayVn())),

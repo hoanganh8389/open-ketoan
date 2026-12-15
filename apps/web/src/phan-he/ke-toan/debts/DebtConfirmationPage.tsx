@@ -121,6 +121,7 @@ function ConfirmationPrint({ data, onDone }: { data: Result; onDone: () => void 
             <h1>BIÊN BẢN ĐỐI CHIẾU CÔNG NỢ</h1>
             <div className="ps-date">Từ {date(data.from)} đến {date(data.to)}</div>
             <p>Hôm nay, {vnDate(today())}, chúng tôi gồm:</p>
+            {/* vf-ngoai-le: mẫu in biên bản đối chiếu công nợ (khổ giấy, đúng mẫu) (đóng góp) */}
             <table className="ps-info">
               <tbody>
                 <tr><td><b>Bên A</b>:</td><td><b>{c.name}</b></td></tr>
@@ -134,6 +135,7 @@ function ConfirmationPrint({ data, onDone }: { data: Result; onDone: () => void 
               </tbody>
             </table>
             <p>Cùng nhau đối chiếu công nợ giữa hai bên như sau (đơn vị tính: đồng):</p>
+            {/* vf-ngoai-le: mẫu in biên bản đối chiếu công nợ (khổ giấy, đúng mẫu) (đóng góp) */}
             <table className="ps-lines">
               <thead><tr><th>Tài khoản</th><th>Dư đầu kỳ</th><th>Phát sinh Nợ</th><th>Phát sinh Có</th><th>Dư cuối kỳ</th></tr></thead>
               <tbody>
@@ -146,6 +148,7 @@ function ConfirmationPrint({ data, onDone }: { data: Result; onDone: () => void 
             {p.accounts.some((a) => a.lines?.length) && (
               <>
                 <p><b>Chi tiết phát sinh trong kỳ</b></p>
+                {/* vf-ngoai-le: mẫu in biên bản đối chiếu công nợ (khổ giấy, đúng mẫu) (đóng góp) */}
                 <table className="ps-lines">
                   <thead><tr><th>Ngày</th><th>Số chứng từ</th><th>Số hoá đơn</th><th>Diễn giải</th><th>TK</th><th>Phát sinh Nợ</th><th>Phát sinh Có</th></tr></thead>
                   <tbody>

@@ -46,7 +46,7 @@ export function MobileNav({ menu, groups, active, onChoose, onClose }: {
                           <span>{m.label}</span>{m.code && <small className="gon-fly-code">{m.code}</small>}
                         </button>
                       ))}
-                      {s.soon?.map((label) => <div key={label} className="mnav-item disabled"><span>{label}</span><small>{DANG_PHAT_TRIEN}</small></div>)}
+                      {s.soon?.map((label) => <div key={label} className="mnav-item disabled" title={`${label} — ${DANG_PHAT_TRIEN}, chưa dùng được`}><span>{label}</span><small>{DANG_PHAT_TRIEN}</small></div>)}
                     </div>
                   ))}
                   {g.reports.length > 0 && <button type="button" className="mnav-item" onClick={() => go(g.key, `${REPORT_PAGE}?nhom=${g.key}`)}><span>Báo cáo</span></button>}
@@ -61,3 +61,4 @@ export function MobileNav({ menu, groups, active, onChoose, onClose }: {
     </>
   );
 }
+// [2026-12-11 11:19 PM Johnny Chu - Chu Hoàng Anh] UI-1-HE-THONG — R-BLOCK-1: nút / ô bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

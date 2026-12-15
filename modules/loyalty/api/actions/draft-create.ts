@@ -17,7 +17,7 @@ export default defineAction({
     branchCodes: z.array(z.string().trim().min(1).max(32)).min(1, 'Chọn ít nhất một cửa hàng').max(200),
     program: draftContentSchema.optional(), submit: z.boolean().default(false),
   }),
-  output: z.object({ items: z.array(z.record(z.unknown())) }),
+  output: z.object({ items: z.array(z.record(z.string(), z.unknown())) }),
   expose: { http: { method: 'POST', path: '/program-drafts' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'loyalty.program-draft', objectId: (i) => i.branchCodes.join(',') },
   branchOf: async (_ctx, i) => i.branchCodes,

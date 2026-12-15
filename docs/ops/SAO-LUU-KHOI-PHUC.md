@@ -64,7 +64,12 @@ Muốn kiểm sâu (toàn bộ bộ chẩn đoán) thì dùng `scripts/kiem-khoi
 
 ## 6. Khôi phục thật (GHI ĐÈ toàn bộ dữ liệu)
 
-Bản sao lưu tạo bằng `--clean --if-exists`: nạp vào CSDL `ketoan` sẽ **xoá và tạo lại mọi bảng** — mọi thứ ghi sau giờ sao lưu mất hết.
+<!-- [2026-12-13 08:34 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — khôi phục / lùi bằng --khoi-phuc (diễn tập lùi 0.6.0 → 0.5.0) -->
+Dùng `./scripts/sao-luu.sh --khoi-phuc <tệp>`. Lệnh đổi tên CSDL đang chạy thành `ketoan_truoc_khoi_phuc_<giờ>` (không xoá), nạp bản sao lưu vào CSDL `ketoan` **trống** trong một giao dịch, lỗi ở đâu thì dừng và trả lại CSDL cũ, rồi gán lại chủ sở hữu bảng module và hàm đặc quyền. Mọi thứ ghi sau giờ sao lưu không còn trong CSDL mới. Cần đĩa trống ít nhất bằng cỡ CSDL.
+
+**Đừng nạp đè bằng `gunzip … | psql -d ketoan`** (cách ghi trong sổ tay cũ, và còn in ra bởi `cap-nhat.sh` của bản 0.5.0 trở về trước). Khi lùi phiên bản, bảng của bản mới chặn lệnh xoá, `psql` bỏ qua lỗi và vẫn báo thành công, dữ liệu bị **nhân đôi**.
+<!-- [2026-12-13 10:53 AM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — bản sao lưu tự chặn nạp đè -->
+Bản sao lưu tạo **từ 0.6.0** tự từ chối khi CSDL đích đã có sổ cái (`TU CHOI: CSDL dang co du lieu…`, chưa đổi gì), kể cả khi gõ lệnh cũ. Bản sao lưu tạo bằng 0.5.0 trở về trước **không** có đoạn chặn này. Lỡ nạp đè và bị nhân đôi thì chạy `--khoi-phuc` với đúng tệp đó: CSDL trở về đúng số dòng và đúng chủ sở hữu.
 
 Danh sách kiểm trước khi khôi phục:
 
@@ -78,13 +83,24 @@ Lệnh:
 
 ```bash
 docker compose stop api
-gunzip -c backups/ketoan-20261113-013000.sql.gz | docker compose exec -T db psql -U ketoan -d ketoan
+./scripts/sao-luu.sh --khoi-phuc backups/ketoan-20261113-013000.sql.gz
 docker compose start api
 # tệp dữ liệu của API (trợ lý, tệp đính kèm, bằng chứng niêm phong) — cùng giờ với bản CSDL:
 docker compose exec -T api sh -c 'tar xzf - -C /app/apps/api/data' < backups/tep-20261113-013000.tar.gz
 ```
 
 Sau khi khôi phục: chạy tự chẩn đoán sổ (GET /api/v1/system/diagnostics, `docs/ops/DIAGNOSTICS.md`), đăng nhập thử, xem bảng cân đối số phát sinh.
+
+### Lần cập nhật đầu tiên sau khi khôi phục <!-- [2026-12-11 07:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-14 B5-1 / B5-3: hai dòng báo mới của job db-migrate, viết cho người vận hành -->
+
+Cứ chạy `./scripts/cap-nhat.sh` như mọi lần. **Không cần làm gì thêm.** Trong log (`docker compose logs db-migrate`) có thể thấy hai loại dòng dưới đây. Cả hai đều bình thường:
+
+| Dòng trong log | Nghĩa là | Cần làm gì |
+|---|---|---|
+| `Module pos: đã tự sửa quyền sở hữu 20 mục về mod_pos_owner (thường gặp sau khi khôi phục bản sao lưu) — không cần làm gì thêm.` | Bản sao lưu không giữ "ai là chủ" của bảng module. Job tự trả lại đúng chủ trước khi nâng cấp module. Trước đây lần cập nhật này dừng với lỗi `permission denied`. | Không |
+| `Đơn vị: bỏ qua bước tạo đơn vị "demo" — CSDL đã có đơn vị (…); nâng cấp không tự tạo đơn vị mới.` | `.env` không có `SEED_TENANT_CODE`, hoặc ghi mã khác mã đơn vị đang dùng. Cập nhật không tạo thêm đơn vị nào. | Không. Muốn hết dòng này: sửa `SEED_TENANT_CODE` trong `.env` thành mã đơn vị đang dùng. Muốn thêm đơn vị: màn Quản trị › Đơn vị. |
+
+Job cũng **không tạo lại** tài khoản quản trị ban đầu (`SEED_ADMIN_EMAIL`) cho đơn vị đã có người dùng. Đã đổi email quản trị hay xoá tài khoản đó thì cập nhật không mở lại tài khoản cũ.
 
 ## 7. Những gì KHÔNG nằm trong bản sao lưu CSDL
 
@@ -112,13 +128,28 @@ Các bước:
 5. Lỗi ở bước dựng / khởi động / khoẻ: script in nhật ký và **lệnh lùi** đúng commit cũ và đúng tệp vừa sao lưu:
 
 ```bash
-git checkout <commit cũ>
 docker compose stop api
-gunzip -c backups/ketoan-<giờ vừa sao lưu>.sql.gz | docker compose exec -T db psql -U ketoan -d ketoan
+./scripts/sao-luu.sh --khoi-phuc backups/ketoan-<giờ vừa sao lưu>.sql.gz   # TRƯỚC khi đổi mã: bản cũ chưa có --khoi-phuc
+git checkout <commit cũ>
 docker compose up -d --build
 ```
 
 Sau khi lùi, bản cài ở trạng thái "HEAD tách" (detached); sửa xong nguyên nhân thì `git checkout main` rồi chạy lại `cap-nhat.sh`.
+
+### Nâng lên đúng một bản phát hành (`nang-len.sh`)
+<!-- [2026-12-13 07:49 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0 — nâng theo thẻ -->
+
+`cap-nhat.sh` chạy `git pull` nên lấy mã mới nhất của nhánh, có thể đi trước bản phát hành. Muốn lên đúng một bản:
+
+```bash
+git fetch --tags origin
+git show origin/main:scripts/nang-len.sh > /tmp/nang-len.sh
+bash /tmp/nang-len.sh v0.6.0
+```
+
+Script kiểm điều kiện (tệp sửa tay, `KETOAN_RUNTIME=cu`, `SEEDS_DIR`, bộ giám sát), sao lưu, dựng ảnh khi bản cũ còn chạy, dừng `api`, sao lưu lần nữa rồi bật bản mới. Dựng ảnh hỏng thì tự về mã cũ; lỗi sau đó thì in lệnh lùi.
+
+Bản cài nhiều site (`SITE_MODE=multi`)<!-- [2026-12-13 08:27 PM Johnny Chu - Chu Hoàng Anh] REL-0.6.0-NS — nâng và lùi nhiều site --> được hỗ trợ: script sao lưu thêm database điều khiển và database mẫu, nâng từng site (sao lưu từng site vào `./backups/sites`), và in thêm lệnh đưa database mẫu và từng site về bản trước. Đã diễn tập 0.5.0 → 0.6.0 với hai site, lùi rồi nâng lại (2026-12-13). Chạy đúng các dòng lệnh script in ra, theo thứ tự.
 
 ## 9. Rủi ro mất dữ liệu: "Quay về dữ liệu gốc" (TI08)
 
@@ -133,3 +164,12 @@ Nút *Quay về dữ liệu gốc* (màn TI08, nút ở đầu các màn danh m�
 ## 10. Xoá Công ty Mẫu <!-- [2026-11-17 09:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-7 B5b (ADR-0034) -->
 
 `./scripts/xoa-cong-ty-mau.sh [mã]` (mặc định `SAMPLE_TENANT_CODE` / `mau`) xoá **cả đơn vị** Công ty Mẫu — chỉ đơn vị `is_sample`; đơn vị thật bị từ chối, không xoá dòng nào. Script sao lưu trước (`sao-luu.sh`), hỏi câu xác nhận `XOA CONG TY MAU <mã>`, xoá trong một giao dịch (cơ chế E3 của RULE-LEDGER), ghi một dòng `backups/xoa-cong-ty-mau.log`. Lấy lại: khôi phục bản sao lưu vừa tạo (§6), hoặc bật `BIZCITY_SAMPLE_ON_DEMAND=1` rồi tạo lại ở Thiết lập nhanh (TI15).
+
+## Máy dev: không sao lưu mỗi lần cập nhật, sao lưu định kỳ, dọn đĩa
+
+<!-- [2026-12-11 04:30 PM Nguyễn Văn Thủy] VD — máy dev dựng lại nhiều lần mỗi ngày: tắt sao lưu theo lượt cập nhật, sao lưu bằng cron, công cụ dọn đĩa (đóng góp) -->
+
+- Tắt sao lưu khi cập nhật (chỉ máy dev / thử nghiệm): thêm `CAP_NHAT_SAO_LUU=0` vào `.env`. Từ đó `./scripts/cap-nhat.sh` (kể cả lượt dựng lại theo yêu cầu HT20) bỏ bước sao lưu. Chạy một lần mà vẫn muốn bỏ: `./scripts/cap-nhat.sh --khong-sao-luu`.
+- Sao lưu định kỳ (cron aaPanel, 01:30 hằng đêm, giữ 3 bản): `cd /www/wwwroot/<thu-muc> && BACKUP_KEEP=3 ./scripts/sao-luu.sh >> backups/sao-luu.log 2>&1`
+- Sao lưu tay khi cần: `BACKUP_KEEP=3 ./scripts/sao-luu.sh`
+- Dọn đĩa: `./scripts/loi/don-dung-luong.sh --xem` (chỉ xem) → `./scripts/loi/don-dung-luong.sh` (giữ 3 bản mới nhất mỗi loại, xoá đệm build / ảnh Docker treo, nhật ký dựng lại cũ). Bản sao lưu từng site (`backups/sites`) không xoá bằng công cụ này.

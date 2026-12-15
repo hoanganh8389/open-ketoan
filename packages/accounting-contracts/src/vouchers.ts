@@ -19,12 +19,13 @@ import { z } from 'zod';
 export const VOUCHER_TYPES = ['receipt', 'payment', 'bank_receipt', 'bank_payment', 'manual'] as const;
 export type VoucherType = (typeof VOUCHER_TYPES)[number];
 
-/** Tiền tố số phiếu tự cấp: PT26-000001, PC…, BC…, BN…, PK…; số dư đầu kỳ: SD…. */
+/** Tiền tố số phiếu tự cấp: PT26-000001, PC…, NTTK… (thu tiền gửi), UNC… (uỷ nhiệm chi), PK…; số dư đầu kỳ: SD….
+ * [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — tiền gửi đổi BC / BN thành NTTK / UNC theo mẫu (tài liệu 57); chứng từ đã lập giữ số cũ (đóng góp) */
 export const VOUCHER_PREFIX: Record<VoucherType | 'opening', string> = {
   receipt: 'PT',
   payment: 'PC',
-  bank_receipt: 'BC',
-  bank_payment: 'BN',
+  bank_receipt: 'NTTK',
+  bank_payment: 'UNC',
   manual: 'PK',
   opening: 'SD',
 };
@@ -78,6 +79,8 @@ export const voucherLineSchema = z.object({
   /** Mã loại thuế (V10, V08… cho thuế đầu vào; R10… cho thuế đầu ra). */
   taxCode: z.string().trim().max(16).optional(),
   taxAmount: z.number().finite().min(0).default(0),
+  /** [2026-12-09 09:00 AM Nguyễn Văn Thủy] HT — TK thuế GTGT kế toán chọn trên dòng (cột TK thuế GTGT của lưới chứng từ mua); trống = theo loại thuế / ACC41 (đóng góp) */
+  taxAccount: z.string().trim().regex(/^[0-9]{3,10}$/).optional(),
   invoiceNo: z.string().trim().max(32).optional(),
   invoiceSerial: z.string().trim().max(32).optional(),
   invoiceForm: z.string().trim().max(32).optional(),
@@ -94,6 +97,9 @@ export const voucherLineSchema = z.object({
   settleDocDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   settleTotal: z.number().finite().optional(),
   settleRemaining: z.number().finite().optional(),
+  /** [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — dòng chiết khấu thanh toán khi trả / thu theo hoá đơn: trả Nợ 331 / Có 515, thu Nợ 635 / Có 131;
+   *  không qua tài khoản tiền, phải gắn khoản công nợ (settleItemId) — trừ nợ cùng số trả, không cộng vào tổng tiền chi / thu (đóng góp) */
+  paymentDiscount: z.boolean().optional(),
 
   // --- Phiếu kế toán nhập theo kiểu "dòng chính + tài khoản đối ứng": các cặp cùng `group` thuộc một dòng chính;
   // `mainSide` là phía của tài khoản dòng chính (debit: dòng chính ghi Nợ, các tài khoản đối ứng ghi Có).
@@ -188,7 +194,7 @@ export const dimensionInputSchema = z.object({
   note: z.string().trim().max(500).default(''),
   isActive: z.boolean().default(true),
   /** Thông tin thêm của hợp đồng: type, signedDate, endDate, value, partnerCode, landlordTax. */
-  extra: z.record(z.unknown()).default({}),
+  extra: z.record(z.string(), z.unknown()).prefault({}),
 });
 export type DimensionInput = z.infer<typeof dimensionInputSchema>;
 
@@ -248,6 +254,8 @@ export const voucherInputSchema = z.object({
   partnerName: z.string().trim().max(255).optional(),
   phone: z.string().trim().max(64).optional(),
   address: z.string().trim().max(500).optional(),
+  /** [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — hình thức chi tiền gửi: uỷ nhiệm chi (mặc định), séc chuyển khoản, séc tiền mặt (đóng góp) */
+  paymentMethod: z.enum(['unc', 'sec_ck', 'sec_tm']).optional(),
   /** Mục đích của phiếu (xem VOUCHER_PURPOSES); để trống với phiếu thường. */
   purpose: z.enum(VOUCHER_PURPOSE_CODES).optional(),
   /** Hạn thanh toán của khoản công nợ phiếu này sinh ra; trống = ngày phiếu + hạn thanh toán của đối tượng. */

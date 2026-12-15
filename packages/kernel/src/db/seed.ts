@@ -89,7 +89,7 @@ const ASSET_CATEGORIES = [
   { code: 'TS-PM', name: 'Phần mềm', kind: 'fixed_asset', asset_account: '2135', depreciation_account: '2143', expense_account: '6424', useful_life_months: 36 },
   { code: 'CCDC', name: 'Công cụ dụng cụ phân bổ tới 12 tháng', kind: 'tool', asset_account: null, depreciation_account: '24218', expense_account: '64231', useful_life_months: 12 },
   { code: 'CCDC-DH', name: 'Công cụ dụng cụ phân bổ trên 12 tháng', kind: 'tool', asset_account: null, depreciation_account: '24228', expense_account: '64231', useful_life_months: 24 },
-  { code: 'TRUOC', name: 'Chi phí trả trước (thuê nhà, bảo hiểm…)', kind: 'prepaid', asset_account: null, depreciation_account: '24218', expense_account: '64278', useful_life_months: 12 },
+  { code: 'TRUOC', name: 'Chi phí chờ phân bổ (thuê nhà, bảo hiểm…)', kind: 'prepaid', asset_account: null, depreciation_account: '24218', expense_account: '64278', useful_life_months: 12 },
 ];
 
 /**
@@ -133,6 +133,7 @@ export async function seed(opts: SeedOptions = {}): Promise<SeedResult> {
   await db.transaction().execute(async (trx) => {
     // Đơn vị
     let tenant = await trx.selectFrom('tenants').select('id').where('code', '=', tenantCode).executeTakeFirst();
+    const tenantCreated = !tenant;
     if (!tenant) {
       tenant = await trx.insertInto('tenants').values({ code: tenantCode, name: tenantName, tax_code: null, address: null, phone: null }).returning('id').executeTakeFirstOrThrow();
       console.log(`+ Đơn vị ${tenantCode}`);
@@ -142,9 +143,14 @@ export async function seed(opts: SeedOptions = {}): Promise<SeedResult> {
     if (opts.isSample) await sql`UPDATE tenants SET is_sample = true WHERE id = ${tid}`.execute(trx);
 
     // Người dùng quản trị
+    // [2026-12-11 06:41 PM Johnny Chu - Chu Hoàng Anh] SEED-ADMIN — (PHASE-045 B5) chỉ tạo khi đơn vị vừa tạo ở lượt này hoặc chưa có người dùng nào. Trước đây job db-migrate chạy seed mỗi lần nâng cấp
+    //   ⇒ đơn vị đã đổi / xoá email quản trị ban đầu được tạo LẠI tài khoản owner SEED_ADMIN_EMAIL với mật khẩu trong .env (bản cài nhanh: mật khẩu công khai).
     const user = await trx.selectFrom('users').select('id').where('tenant_id', '=', tid).where('email', '=', adminEmail).executeTakeFirst();
-    if (!user) {
-      await trx.insertInto('users').values({ tenant_id: tid, email: adminEmail, full_name: 'Quản trị', password_hash: opts.adminPasswordHash ?? await hashPassword(admin.password), role: 'owner' }).execute();
+    const hasUsers = !tenantCreated && Boolean(await trx.selectFrom('users').select('id').where('tenant_id', '=', tid).executeTakeFirst());
+    if (!user && hasUsers) {
+      console.log(`· Đơn vị ${tenantCode} đã có người dùng — không tạo tài khoản quản trị ${adminEmail} (chỉ tạo khi đơn vị mới hoặc chưa có ai)`);
+    } else if (!user) {
+      await trx.insertInto('users').values({ tenant_id: tid, email: adminEmail, full_name: 'Quản trị', password_hash: opts.adminPasswordHash ?? await hashPassword(admin.password), password_set_at: new Date(), role: 'owner' }).execute(); // [2026-12-10 01:35 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a: đặt users.password_set_at khi ghi mật khẩu (lõi 0021: NULL = chưa có mật khẩu ⇒ core.auth.login từ chối)
       if (opts.quiet) console.log(`+ Người dùng ${adminEmail}`);
       else console.log(admin.generated
         ? `+ Người dùng ${adminEmail} — mật khẩu tự sinh (chỉ in lần này, lưu lại rồi đổi sau khi đăng nhập): ${admin.password}`

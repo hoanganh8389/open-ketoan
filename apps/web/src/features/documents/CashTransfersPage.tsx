@@ -1,5 +1,5 @@
 /**
- * Phiếu chuyển tiền (Q2, phân hệ Quỹ) — như màn Q2 "Phiếu chuyển tiền" / frmApproveChuyenTienShowroom của HTsoft.
+ * Chuyển tiền nội bộ (Q2, phân hệ Quỹ) — như màn Q2 "Chuyển tiền nội bộ" / frmApproveChuyenTienShowroom của HTsoft.
  * Phiếu lập ở hệ thống bán hàng (POS), tới đây ở trạng thái "đã chuyển": nơi chuyển đã ghi Nợ 11319 / Có tiền.
  * Nhân viên cửa hàng KHÔNG xác nhận: kế toán đối chiếu quỹ / sao kê nơi nhận rồi tích chọn, bấm "Xác nhận đã nhận tiền"
  * → ghi bút toán nơi nhận (Nợ tiền nơi nhận / Có 11319). Xác nhận nhầm thì mở phiếu, bấm "Bỏ xác nhận".
@@ -94,7 +94,7 @@ export function CashTransfersPage() {
       render: (r) => <input type="checkbox" checked={selected.has(r.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => setSelected((s) => { const n = new Set(s); if (e.target.checked) n.add(r.id); else n.delete(r.id); return n; })} />,
     },
     { key: 'docDate', header: 'Ngày chuyển', type: 'date' },
-    { key: 'docNo', header: 'Số phiếu', type: 'code', render: (r) => <>{r.docNo}{r.version > 1 ? <span className="muted"> (v{r.version})</span> : null}</> },
+    { key: 'docNo', header: 'Số chứng từ', type: 'code', render: (r) => <>{r.docNo}{r.version > 1 ? <span className="muted"> (v{r.version})</span> : null}</> },
     { key: 'from', header: 'Chuyển từ', value: (r) => `${r.fromBranchCode} ${r.fromBranchName}` },
     { key: 'fromBank', header: 'Rút từ', value: (r) => bank(r.fromBankCode, r.fromMethodCode) },
     { key: 'to', header: 'Chuyển đến', value: (r) => `${r.toBranchCode} ${r.toBranchName}` },
@@ -113,7 +113,7 @@ export function CashTransfersPage() {
   return (
     <>
       <PageHeader
-        title="Phiếu chuyển tiền" code="Q2" helpKey="phieu-chuyen-tien"
+        title="Chuyển tiền nội bộ" code="Q2" helpKey="phieu-chuyen-tien"
         subtitle="Chuyển tiền giữa chi nhánh lập ở hệ thống bán hàng; kế toán đối chiếu quỹ / sao kê rồi xác nhận nơi nhận đã nhận tiền"
       />
       <FilterLayout

@@ -69,6 +69,7 @@ export function MauMacDinh({ inv, lienQuan, tuXml }: { inv: SupplierInvoice; /**
           <div><span className="mmd-nhan">Mã số thuế</span>{inv.buyerTaxCode || '—'}</div>
           <div><span className="mmd-nhan">Đơn vị tiền tệ</span>{d.currency || 'VND'}</div>
         </div>
+        {/* vf-ngoai-le: mẫu hiển thị hoá đơn theo hình thức hoá đơn điện tử (dòng ghi chú gộp ô, như bản in) — [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
         <table className="mmd-bang">
           <thead><tr><th>STT</th><th>Tính chất</th><th>Tên hàng hoá, dịch vụ</th><th>ĐVT</th><th className="num">Số lượng</th><th className="num">Đơn giá</th><th className="num">Thành tiền</th><th>Thuế suất</th></tr></thead>
           <tbody>
@@ -81,6 +82,7 @@ export function MauMacDinh({ inv, lienQuan, tuXml }: { inv: SupplierInvoice; /**
             {!dong.length && !ck.length && <tr><td colSpan={8} className="c mmd-nho">Hoá đơn không có chi tiết dòng (hoá đơn không mã theo bảng tổng hợp)</td></tr>}
           </tbody>
         </table>
+        {/* vf-ngoai-le: mẫu hiển thị hoá đơn — khối tổng hợp thuế suất như bản in — [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
         <table className="mmd-bang mmd-tong">
           <thead><tr><th>Tổng hợp</th><th className="num">Thành tiền trước thuế</th><th className="num">Tiền thuế GTGT</th><th className="num">Cộng tiền thanh toán</th></tr></thead>
           <tbody>

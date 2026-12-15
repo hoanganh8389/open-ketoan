@@ -19,6 +19,10 @@ import { LichSuMuaTab } from './screens/lich-su-mua';
 // [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-068 / NT-BH-069: màn Chi phí khuyến mại (BH24), Quyết toán quà (BH25) — quyền pos:report, chỉ ở open-ketoan (đóng góp)
 // [2026-11-30 03:39 PM Võ Hoàng] NGHIEM-THU — NT-BH-076: màn Cảnh báo cửa hàng (BH26) — quyền pos:report, chỉ ở open-ketoan (đóng góp)
 import { CanhBaoPage } from './screens/CanhBaoPage';
+// [2026-12-11 05:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: màn Hoá đơn chờ phát hành (BH27) — quyền pos:einvoice-issue; API báo tắt khi công tắc BH17 tắt (đóng góp)
+import { HoaDonChoPage } from './screens/HoaDonChoPage';
+// [2026-12-11 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: màn Điều chuyển cho đơn tạm (BH28) — quyền pos:report; API báo tắt khi công tắc Đơn online tắt (đóng góp)
+import { DieuChuyenDonTamPage } from './screens/DieuChuyenDonTamPage';
 
 const P = 'pos:report';
 // [2026-11-15 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: Chương trình khuyến mại là chính sách bán chung (máy bán + phiếu bán nhập tay), không phải
@@ -32,7 +36,8 @@ export default defineWebModule({
     { key: 'pos-don-ban', label: 'Đơn bán máy POS', path: '/app/pos/don-ban', code: 'BH13', permission: P },
     { key: 'pos-tra-hang', label: 'Phiếu trả hàng máy POS', path: '/app/pos/tra-hang', code: 'BH14', permission: P },
     { key: 'pos-ca-ban', label: 'Sổ ca bán', path: '/app/pos/ca-ban', code: 'BH15', permission: P },
-    { key: 'pos-tong-quan', label: 'Tổng quan bán lẻ', path: '/app/pos/tong-quan', code: 'BH16', permission: P },
+    // [2026-12-14 09:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: BH16 không còn mục menu — mở ở BH29 thẻ "Bán lẻ tại quầy" (/ban-hang/bieu-do?the=ban-le);
+    //   route /app/pos/tong-quan giữ (BH29 lấy thành phần qua route này; link / màn ghim cũ vẫn mở) (đóng góp)
     { key: 'pos-cai-dat', label: 'Cài đặt bán hàng', path: '/app/pos/cai-dat', code: 'BH17', permission: P },
     // [2026-11-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: một màn Chương trình khuyến mại (gộp BH12) (đóng góp)
     { key: 'pos-khuyen-mai', label: 'Chương trình khuyến mại', path: '/app/pos/khuyen-mai', code: 'BH18', permission: KM },
@@ -41,6 +46,8 @@ export default defineWebModule({
     { key: 'pos-chi-phi-km', label: 'Chi phí khuyến mại', path: '/app/pos/chi-phi-km', code: 'BH24', permission: P },
     { key: 'pos-quyet-toan-qua', label: 'Quyết toán quà', path: '/app/pos/quyet-toan-qua', code: 'BH25', permission: P },
     { key: 'pos-canh-bao', label: 'Cảnh báo cửa hàng', path: '/app/pos/canh-bao', code: 'BH26', permission: P },
+    { key: 'pos-hoa-don-cho', label: 'Hoá đơn chờ phát hành', path: '/app/pos/hoa-don-cho', code: 'BH27', permission: 'pos:einvoice-issue' },
+    { key: 'pos-dieu-chuyen-don-tam', label: 'Điều chuyển cho đơn tạm', path: '/app/pos/dieu-chuyen-don-tam', code: 'BH28', permission: P },
   ],
   routes: [
     { path: '/app/pos/don-ban', component: DonBanPage, permission: P },
@@ -56,6 +63,8 @@ export default defineWebModule({
     { path: '/app/pos/chi-phi-km', component: KhuyenMaiPage, permission: P },
     { path: '/app/pos/quyet-toan-qua', component: KhuyenMaiPage, permission: P },
     { path: '/app/pos/canh-bao', component: CanhBaoPage, permission: P },
+    { path: '/app/pos/hoa-don-cho', component: HoaDonChoPage, permission: 'pos:einvoice-issue' },
+    { path: '/app/pos/dieu-chuyen-don-tam', component: DieuChuyenDonTamPage, permission: P },
   ],
   slots: [{ slot: 'partner.detail.tab', component: LichSuMuaTab, permission: P, label: 'Lịch sử mua' }],
 });

@@ -79,11 +79,28 @@ Dự án: **Bizcity Core Framework** (open-ketoan) — hạ tầng ứng dụng 
 <!-- [2026-11-03 11:45 PM Johnny Chu - Chu Hoàng Anh] ADR-0024 — yêu cầu kiến trúc của chủ dự án: phan-he/ đóng băng, mã phân hệ mới ở modules/<key>/ -->
 **Đây là yêu cầu kiến trúc của chủ dự án Johnny Chu – Chu Hoàng Anh, không phải gợi ý.** Áp cho mọi người đóng góp (Nguyễn Văn Thủy, anh em dev, cộng đồng) và mọi trợ lý AI. Đọc trước khi tạo hoặc sửa mã phân hệ.
 
-1. **Phân hệ / add-in mới ở `modules/<key>/`** (API, web, migration, `bizcity.module.json`), tạo bằng `npx bizcity module new <key> --label "Tên"`. **Không tạo thư mục mới dưới `apps/api/src/phan-he/` hay `apps/web/src/phan-he/`.**
+1. **Phân hệ / add-in mới ở `modules/<key>/`** (API, web, migration, `bizcity.module.json`), tạo bằng `npx bizcity ketoan module new <key> --label "Tên"`. **Không tạo thư mục mới dưới `apps/api/src/phan-he/` hay `apps/web/src/phan-he/`.**
 2. **`phan-he/` đóng băng.** Phân hệ cũ (ke-toan, quy, mua-hang, ban-hang, kho, tai-san, thue) vẫn được sửa lỗi, mở rộng vừa phải tại chỗ cho tới đợt chuyển của nó. Chức năng **mới và độc lập** → module mới ở `modules/`. Phần mới trong phân hệ cũ viết kiểu **"sạch SDK"** (gom truy cập CSDL vào một tệp, phụ thuộc Core qua `ports.ts`, logic thuần ở `modules/<key>/domain`).
 3. **Chuyển phân hệ cũ = chuyển chuẩn module, theo đợt**, mỗi đợt có giữ chỗ ở CLAIMS.md và chữ chốt (R-FLOW). **Không tự chuyển cả một phân hệ trong PR bất kỳ**; không đổi tên thư mục cho có.
 4. Người dùng nhờ "thêm phân hệ / chức năng mới" → đặt ở `modules/<key>/`. Nếu yêu cầu thêm mã mới vào `phan-he/`: **nhắc yêu cầu này và hỏi lại trước khi làm.**
 5. Hướng dẫn đầy đủ, lộ trình các đợt, mục gửi riêng người đóng góp: [docs/standard/CHUYEN-PHAN-HE-SANG-MODULES.md](docs/standard/CHUYEN-PHAN-HE-SANG-MODULES.md). Quyết định và câu hỏi mở: [ADR-0024](docs/adr/ADR-0024-phan-he-nam-o-modules-phan-he-dong-bang.md).
+
+## Nhận yêu cầu nghiệp vụ: tiếp nhận trước, code sau <!-- [2026-12-14 06:30 PM Johnny Chu - Chu Hoàng Anh] MAT-12 — tiếp nhận nghiệp vụ thành Silk trước khi code (thí điểm) -->
+
+Áp dụng khi người dùng đưa PDF, Word, Excel, ảnh, mockup, issue, phiếu, hoặc chỉ nói "triển khai nghiệp vụ này", và yêu cầu chạm quy tắc, công thức, quyền, trạng thái, ngoại lệ. Trợ lý AI **tự làm**, không chờ được nhắc, không hỏi người dùng có muốn tạo Silk không. Giao diện thuần, chính tả, refactor, lỗi kỹ thuật không đổi luật: bỏ qua mục này.
+
+Làm theo skill `../bizcity-platform/skills/business-silk-intake/SKILL.md` (chưa có thư mục đó thì chạy lệnh dựng môi trường ở mục dưới). Tóm tắt, **trước commit mã đầu tiên**:
+
+1. **Đọc hết nguồn**, cả hình. Phần nào không đọc được thì nói rõ. Tài liệu có khối `silk_handoff` (viết theo [business-specification](skills/business-specification/SKILL.md)) thì đi tiếp từ khối đó: giữ nguyên mã BR / FR / UAT, đối chiếu lại từng Silk, commit và nguồn trước khi tin, lấy `open_decisions` làm câu hỏi ở bước 6. <!-- [2026-12-14 08:00 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — nhận PDF đặc tả -->
+2. **Tìm cái đã có:** `node ../bizcity-platform/tools/silk.mjs find "<ý định>" --repo .`, rồi phiếu nghiệm thu, `docs/huong-dan/`, hợp đồng, mã, migration. Tính năng có thể đã chạy mà chưa có sợi.
+3. **Tách:** quy tắc (giữ mã nguồn như `FR01`), điều không được sai, ngoại lệ, tình huống nghiệm thu, **điều chưa chốt**, **mâu thuẫn** với thứ đang chạy.
+4. **Ghi phiếu** `docs/nghiem-thu/<phân hệ>/NT-….md` trạng thái Nháp, đã làm sạch: không tệp gốc, ảnh chụp, tên người, tên cửa hàng, số liệu thật. Commit.
+5. **Tạo hoặc sửa sợi** `docs/silk/<id>.silk.md` ghim commit đó, chạy `index` và `check`. Commit. Đã có sợi cùng ý định thì sửa sợi đó, không tạo ID thứ hai.
+6. **Hỏi gọn một lần** các điều chưa chốt, kèm đề xuất. Không tự chốt thay bộ phận nghiệp vụ; phiếu chưa "Đã chốt" thì chưa code.
+
+Khi code xong: gắn mã, test, `run_id` vào đúng sợi đó, cùng PR; cập nhật mục `Màn và mockup` (phần nào đã có mã) và chuyển câu đã chốt từ `Chưa quyết` sang `Quyết định`. Tài liệu nghiệp vụ lần sau viết tiếp từ sợi này, nên thiếu hai chỗ đó là người sau phải vẽ lại và hỏi lại. <!-- [2026-12-14 08:07 PM Johnny Chu - Chu Hoàng Anh] SILK-LOOP — khép vòng --> Không có tri thức mới thì thêm vào commit một dòng `Silk: NO-OP — <lý do>`; dùng nguyên sợi cũ thì `Silk: REUSE <id>`. Chi tiết sau khi code: khối "Lõi trước" mục 6.
+
+Người dùng chỉ cần **tài liệu**, chưa cần code ("tạo tài liệu nghiệp vụ", "thể hiện flow và mockup", "bôi đỏ phần cần bổ sung"): làm theo [skills/business-specification/SKILL.md](skills/business-specification/SKILL.md), trả một tệp PDF, không sửa mã. <!-- [2026-12-14 08:00 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC -->
 
 ## Đầu mỗi phiên: dựng môi trường dev (một lệnh) <!-- [2026-11-25 08:41 PM Johnny Chu - Chu Hoàng Anh] FLOW — STD-12: chủ chỉ đạo 2026-11-25 "selfcheck máy contributor và agent tự động cài các công cụ hỗ trợ dev có env ổn để selfcheck" -->
 
@@ -108,6 +125,18 @@ Mục Node / git sai thì báo dev cách cài; agent không tự cài Node.
 - **Hook `pre-push`** (`.githooks/pre-push`) chạy `nhan-viec.mjs kiem` và selfcheck, rồi **chỉ chặn kiểm đỏ MỚI so với `origin/main`**. Đỏ có sẵn trên main không chặn: không ai phải sửa nợ của người khác mới đẩy được.
 - `git push --no-verify` vẫn bỏ qua được hook, nên người duyệt đòi khối bằng chứng trong PR (R-REV-17). Agent **không** dùng `--no-verify`.
 - Chỉ muốn xem kết quả hook mà không đẩy: `node scripts/moi-truong-dev.mjs --truoc-khi-day`.
+
+## Vật phẩm đi theo UIF từ lõi open-silk (canon R-STD-UIF-17…22) <!-- [2026-12-06 01:20 PM Johnny Chu - Chu Hoàng Anh] UIF-CANON — luật cho agent: nghiệp vụ viết thêm dùng Universal Item Framework; chuẩn bizcity-platform `BIZCITY-ITEM-LIFECYCLE-v1.md` §2c -->
+
+Chủ dự án chỉ đạo 2026-12-06: nghiệp vụ kế toán **viết thêm từ nay** dùng Universal Item Framework của lõi (mua, nhập, xuất, cấp phát, ghi tăng, khấu hao, thanh lý hàng / vật tư / công cụ / tài sản / dịch vụ). Khuôn: `item-business-app` (thư mục mẫu của open-silk, chưa có trong repo này). Cổng: `node <open-silk>/tools/kiem-uif-ung-dung.mjs --app .`.
+
+1. **Khai, không dựng.** Loại vật phẩm mới khai trong `bizcity.item-lifecycle.json`; không bảng theo loại (`gold_items`, `tool_items`…), không enum trạng thái vòng đời riêng.
+2. **Một cửa ghi.** Mọi chuyển trạng thái / người giữ đi qua `recordItemSteps` (cổng lõi trước, bảng của app sau, cùng giao dịch). **Không** `UPDATE … SET status/state/holder` thẳng lên bảng vật phẩm trong mã mới.
+3. **Tiền ở sổ của open-ketoan, không ở lõi.** Hạch toán theo luật bốn câu ở trên, từ chứng từ nguồn; nhận sự kiện `<module>.item.stepped` (liên kết `doc_ref` + `item_id` + `type_version`), idempotent theo id sự kiện. Không đưa giá, giá vốn, tài khoản vào khai báo hay sự kiện bước.
+4. **Thuộc tính riêng là `fields`** của loại; không `ALTER` bảng mặt hàng cho trường đơn giản.
+5. **Cần năng lực / chuyển mới** → đề xuất lên chuẩn (bizcity-platform), không thêm cục bộ.
+6. **Cũ được nợ, mới không.** [`bizcity.uif-no.json`](bizcity.uif-no.json) ghi số vi phạm của mã có trước canon theo luật và tệp; số chỉ được **giảm**. Tệp / mã mới: 0 vi phạm. Khi chuyển một chỗ ghi sang `recordItemSteps`, chạy lại `kiem-uif-ung-dung --app . --ghi` để hạ số nợ.
+7. **Chưa nối vào CI / `selfcheck`** (phép kiểm chặn mới ⇒ PR chốt thiết kế riêng). Cổng cho thấy 3 mục chưa đạt ở app này: AC-1 (khai báo mới ở mức L0, chưa khai `raw_material`, chưa trỏ test), AC-5 (chưa test sáu đường vàng — UIF-KT-2), AC-6 (chưa khai `<module>.item.stepped`).
 
 ## Bước 0: giữ chỗ trước khi nhận việc (R-FLOW)
 
@@ -236,10 +265,10 @@ Khi được yêu cầu "tạo module …": **không sửa Kernel, không sửa 
 4. Viết `bizcity.module.json` trước, kiểm theo [docs/contracts/BIZCITY-MODULE-v1.schema.json](docs/contracts/BIZCITY-MODULE-v1.schema.json).
 5. Khách hàng, mặt hàng, chi nhánh: dùng danh mục chuẩn, **không** tạo bảng riêng. Tiền vào sổ: nộp `docType` có sẵn qua `ctx.ledger.submit` kèm `reasonCode` (lý do lấy từ gói định khoản, [BIZCITY-POSTING-TEMPLATE-v1.md](docs/contracts/BIZCITY-POSTING-TEMPLATE-v1.md) §7), **không** viết tài khoản. Action cho AI dùng: `expose.mcp` theo [BIZCITY-MCP-v1.md](docs/contracts/BIZCITY-MCP-v1.md).
 6. Thiếu năng lực thì **dừng phần đó**, nói rõ với người dùng và soạn đề xuất theo [docs/standard/VERSIONING.md §5](docs/standard/VERSIONING.md). Không tự vá Core.
-7. Chạy bộ kiểm [docs/standard/CONFORMANCE.md](docs/standard/CONFORMANCE.md): `npx bizcity module check <key>` phải **ĐẠT** (gồm `selfcheck --module`, kiểm kế toán `accounting-check --static`, typecheck, test hợp đồng module trên CSDL test). Module có gửi chứng từ vào sổ: đặt chứng từ mẫu ở `modules/<key>/examples/*.json`, chạy `npx bizcity module accounting-check <key>` (kèm `BIZCITY_SERVER` + `BIZCITY_API_KEY`) để thấy bút toán Kernel dựng. `selfcheck --module` một mình **không** thấy module tự ghi bảng sổ, tự điền số tài khoản hay tự tính giá vốn.
+7. Chạy bộ kiểm [docs/standard/CONFORMANCE.md](docs/standard/CONFORMANCE.md): `npx bizcity ketoan module check <key>` phải **ĐẠT** (gồm `selfcheck --module`, kiểm kế toán `accounting-check --static`, typecheck, test hợp đồng module trên CSDL test). Module có gửi chứng từ vào sổ: đặt chứng từ mẫu ở `modules/<key>/examples/*.json`, chạy `npx bizcity module accounting-check <key>` (kèm `BIZCITY_SERVER` + `BIZCITY_API_KEY`) để thấy bút toán Kernel dựng. `selfcheck --module` một mình **không** thấy module tự ghi bảng sổ, tự điền số tài khoản hay tự tính giá vốn.
 <!-- [2026-11-02 09:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W3: module SDK có chỗ nạp (API + web), template, CLI -->
 <!-- [2026-11-03 07:17 PM Johnny Chu - Chu Hoàng Anh] ADR-0020 — module check gồm accounting-check; chứng từ mẫu examples/ -->
-8. Bắt đầu module mới bằng `npx bizcity module new <key> --label "Tên"` (khung từ [templates/starter-module/](templates/starter-module/)), rồi đọc `modules/<key>/AGENTS.md`. Module nằm ở `modules/<key>/`: API tự nạp (route `/api/v1/m/<key>/…`), web tự gom (`/app/<key>/…`); màn chỉ dùng `@bizcity/ui-kit`.
+8. Bắt đầu module mới bằng `npx bizcity ketoan module new <key> --label "Tên"` (khung từ [templates/starter-module/](templates/starter-module/)), rồi đọc `modules/<key>/AGENTS.md`. Module nằm ở `modules/<key>/`: API tự nạp (route `/api/v1/m/<key>/…`), web tự gom (`/app/<key>/…`); màn chỉ dùng `@bizcity/ui-kit`.
 
 ## Màn có ghi dữ liệu: hỏi ngược, bản đồ lỗi, xem lỗi thật (R-REV-17) <!-- [2026-11-25 06:22 PM Johnny Chu - Chu Hoàng Anh] FLOW — STD-11: buộc contributor theo bizcity_failure_map@1 + bizcity_feedback_loop@1; chủ chỉ đạo 2026-11-25 "đảm bảo các contributor tuân thủ" -->
 
@@ -350,10 +379,12 @@ Kiến trúc open-ketoan do **Johnny Chu – Chu Hoàng Anh** thiết kế. Mỗ
 - Ngoài Kernel chỉ import Kernel qua gốc gói `@bizcity/kernel` (`packages/kernel/src/index.ts`; đường cũ `apps/api/src/kernel/public.ts` là tệp chuyển tiếp) — SC-KERNEL-6. Không import đường con `@bizcity/kernel/<đường>` (chỉ test của Core). Cần thêm gì vào cổng thì đề xuất.
 - Đặt tên mới theo [docs/framework/04-DAT-TEN-BIZCITY.md](docs/framework/04-DAT-TEN-BIZCITY.md).
 
-<!-- bizcity:loi-truoc@1 — khối chung do bizcity-platform phát (bizcity_core_first@1). Sửa ở bizcity-platform/templates/loi-truoc/AGENTS-khoi.md rồi chép lại nguyên khối; SC-STD-4 kiểm dấu này. -->
+<!-- [2026-12-10 10:01 PM Johnny Chu - Chu Hoàng Anh] LCQ-03 — khối "Lõi trước" thêm mục 5 "Thư viện trước" (bizcity_code_quality@1 §10), đồng bộ bằng bizcity-platform/tools/agents-block.mjs -->
+<!-- [2026-12-10 11:52 PM Johnny Chu - Chu Hoàng Anh] LCQ-03 — mục 5 "Thư viện trước" trỏ lệnh tra `symbol-inventory find` (theo bản ghim), trang bizcity.vn/developers/ và skill library-first; đồng bộ bằng bizcity-platform/tools/agents-block.mjs -->
+<!-- bizcity:loi-truoc@1 — khối chung do bizcity-platform phát (bizcity_core_first@1 1.3, bizcity_capability_learning@1, bizcity_code_quality@1 §10). Sửa ở bizcity-platform/templates/loi-truoc/AGENTS-khoi.md; đồng bộ vào repo bằng `node ../bizcity-platform/tools/agents-block.mjs --repo . --write` (không sửa tay trong khối); SC-STD-4 kiểm dấu này. -->
 ## Lõi trước — bánh xe đóng góp
 
-Làm app thì lõi lớn lên: tối ưu open-ketoan, open-cake, open-kiot… là đồng thời hoàn thiện **open-core**; app làm sau hưởng toàn bộ thành quả.
+Làm app thì lõi lớn lên: tối ưu open-ketoan, open-cake, open-kiot… là đồng thời hoàn thiện lõi **open-silk** (tên cũ open-core); app làm sau hưởng toàn bộ thành quả.
 
 ```text
 ① App phát triển (nghiệp vụ mới) ─► ② Phát hiện năng lực chung ─► ③ Rút lên lõi (test · release) ─► ④ App dùng lại, xoá bản trùng ─┐
@@ -361,14 +392,37 @@ Làm app thì lõi lớn lên: tối ưu open-ketoan, open-cake, open-kiot… l�
         └──────────────────────────────── app sau viết ít hơn ◄────────────────────────────────────────────────────────────────┘
 ```
 
-1. **Trước khi viết thứ phổ thông** (danh sách, form, nhập / xuất, cài đặt, meta, quyền, chứng từ, sự kiện, đồng bộ, thông báo, báo cáo, CLI…): tra lõi — `bizcity doctor --tim <từ khoá>` (khi chưa có lệnh: đọc `open-core/packages/*/src` + `open-core/CHANGELOG.md`). Lõi có ⇒ **dùng**, không viết lại.
+1. **Trước khi viết thứ phổ thông** (danh sách, form, nhập / xuất, cài đặt, meta, quyền, chứng từ, sự kiện, đồng bộ, thông báo, báo cáo, CLI…): tra lõi, ca học năng lực và sổ lỗi — `node open-silk/tools/tim-loi.mjs <từ khoá>` (action, export + đường import, CHANGELOG; gõ tiếng Việt được), ca ở `bizcity-platform/docs/learning/cases/`, bài học ở `open-silk/docs/LOI-DA-GAP.md`; ứng viên đã dò ở `open-silk/docs/scoreboard/UNG-VIEN-LOI.md`. (`bizcity doctor --tim` sẽ gói `tim-loi` khi có gói CLI lõi.) Lõi có ⇒ **dùng**, không viết lại.
 2. **Lõi chưa có ⇒ chọn đúng một đường**, ghi vào ô **"Lõi hay app?"** của mẫu PR:
-   - **A — vào lõi:** ≥ 2 app cần, hoặc là hạ tầng chung ⇒ mở PR ở open-core trước (nhãn `rut-len-loi`); app dùng chế độ `core-dev` (`bizcity dev link-core`) trong lúc chờ bản phát hành.
+   - **A — đề xuất vào lõi:** *năng lực* mới khi ≥ 2 app cần, hoặc hạ tầng chung; *bất biến / enforcement* trong vùng tin cậy khi có ADR trả lời đủ bảy câu Core Admission (LDT §3.1), dù mới một app phát hiện. A là **đề xuất**: chỉ sửa lõi khi ca đã được duyệt; mở PR ở open-silk (nhãn `rut-len-loi`), app dùng chế độ `core-dev` (`bizcity dev link-core`) trong lúc chờ bản phát hành.
    - **B — ứng viên lõi:** mới một app cần nhưng rõ là phổ thông ⇒ viết trong `src/core-candidate/`, đầu tệp `@bizcity-core-candidate <mô tả>`, không chuỗi nghiệp vụ cứng — để rút lên được nguyên tệp.
    - **C — nghiệp vụ:** chỉ app này có nghĩa ⇒ viết ở app như thường.
-3. **Phát hiện tự động:** `open-core/tools/ung-vien-loi.mjs` dò ứng viên đã đánh dấu + mã trùng giữa các app ⇒ bảng "Ứng viên lõi" trong scoreboard của open-core.
-4. **Rút lên lõi** có test chạy thật, CHANGELOG lõi ghi app nguồn ⇒ **app xoá bản riêng** khi lên bản lõi kế tiếp (codemod `open-core/tools/doi-nguon/` nếu đổi đường import).
+3. **Ghi lại để app sau không phải làm lại** (sổ học năng lực; lõi dò ứng viên bằng `open-silk/tools/ung-vien-loi.mjs`):
+   - PR chọn A / B / C hoặc chạm thư mục lõi ⇒ điền đủ các dòng CLL trong ô "Lõi hay app?" của mẫu PR (đã tra gì, lõi có đổi không — `yes` / `no` / `unknown`, không đoán `no`); repo đã có biên nhận work item thì ghi thêm mảnh `capability_learning`.
+   - Gặp **tín hiệu học** — làm trùng thứ đã có, không tìm ra năng lực, thiếu nền tảng / điểm mở rộng, nghiệp vụ dùng chung, cách làm đáng dùng lại (kể cả khi việc thành công), thiếu kiểm chứng, cần sửa lõi ⇒ ghi một quan sát `docs/learning/obs-<NNNN>.json` theo schema `bizcity-platform/schema/capability-learning/`.
+   - **Không** ghi cho thao tác nhỏ; sửa lỗi thuần đi sổ lỗi (Failure Ledger), có cả hai thì liên kết. Agent **không** tự phân loại chính thức, không tự duyệt, không tự cấp mã ca, không giả bằng chứng (SKIP / UNKNOWN không phải PASS).
+4. **Rút lên lõi** có test chạy thật, CHANGELOG lõi ghi app nguồn ⇒ **app xoá bản riêng** khi lên bản lõi kế tiếp (codemod `open-silk/tools/doi-nguon/` nếu đổi đường import), ghi tệp đã xoá vào dòng "Dùng lại / dọn bản trùng" của PR.
+5. **Thư viện trước — mỗi PR làm thư viện giàu thêm** (`bizcity_code_quality@1` §10; bizcity-platform PHASE-005 · 30):
+   - **Việc nghiệp vụ mới (app mới hoặc lát mới): BUSINESS-SPEC → CAPABILITY-MAP trước code.** Người nghiệp vụ ghi docs/BUSINESS-SPEC.md bằng ví dụ có số; agent lập docs/CAPABILITY-MAP.md (repo chưa có hai tệp này ⇒ tạo từ bộ mẫu Starter khi làm việc nghiệp vụ mới đầu tiên): mỗi năng lực một dòng — câu tra VI / EN, bản lõi ghim, kết quả, quyết định REUSE / ADAPT / A / B / C, lý do; không còn dòng "chưa quyết" khi mở PR code. Tra theo ý định đúng bản ghim: `node ../bizcity-platform/tools/library-agent.mjs search "<ý định>" --release <bản ghim>`; báo `INDEX_STALE` ⇒ kiểm source tại tag, không dùng kết quả bản cũ; tra trượt ⇒ ghi câu tra để đưa vào ca đánh giá của thư viện. Bộ mẫu: `bizcity-platform/templates/business-app-starter/` (kit: `node tools/opensilk.mjs starter`). <!-- [2026-12-11 11:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — BAS-07: Starter vào khối chung cho mọi repo -->
+   - **Bằng chứng nghiệm thu ghi bằng Evidence Ledger của lõi:** `npx bizcity-evidence run --kind acceptance -- <lệnh test>` (`@bizcity/testing`, ADR-0016) — không tự viết bộ ghi lượt; run_id dán vào ACCEPTANCE / PR. <!-- [2026-12-11 11:47 PM Johnny Chu - Chu Hoàng Anh] PHASE-006 — BAS-07: pilot đã lỡ viết trùng (obs-0004) -->
+   - **Tra trước khi viết** symbol dùng lại được (hàm, kiểu, action, sự kiện, hook, component): tra theo **phiên bản lõi đang ghim** (không phải bản mới nhất), bằng tên, từ đồng nghĩa Việt / Anh và năng lực — vd "mã serial", "định danh từng chiếc", "IMEI". Lệnh: `node ../bizcity-platform/tools/symbol-inventory.mjs find "<từ khoá>" --repo open-silk --release <bản ghim>` (thư viện công khai, so không dấu; trang đọc: bizcity.vn/developers/; skill `library-first`). Ghi câu tra, kết quả, quyết định (dùng lại / mở rộng / mới A · B · C) vào dòng **"Tra thư viện"** của mẫu PR. Không thấy ≠ không có: ghi phạm vi đã tra (thư viện chỉ có API công khai — tra thêm `git grep` lõi ở đúng tag). **Dán biên nhận vào PR:** `node ../bizcity-platform/tools/library-agent.mjs search "<ý định>" --release <bản ghim> --receipt` in một dòng chạy lại được; dán vào mục "Tra thư viện", kể cả khi ra `NOT_FOUND`. Câu tra nêu ý định, không chứa dữ liệu khách. <!-- [2026-12-12 04:46 PM Johnny Chu - Chu Hoàng Anh] MAT-07b — đợt thử biên nhận, chỉ nhắc (Q-MAT-3) -->
+   - **Mã và tri thức cùng một PR:** symbol mới hoặc đổi hợp đồng ⇒ TSDoc / JSDoc nói trách nhiệm, vai trò (16 nhóm FND … ADP), đầu vào / đầu ra / lỗi / tác động (đọc, ghi, sự kiện, I/O); đổi hành vi ⇒ ghi lý do và mức tương thích. Không chép tài liệu máy sinh về mã nguồn; không tách hàm vụn để đẹp số.
+   - **Giữ lịch sử, ghi công thật:** đổi tên / dời / gộp / tách ⇒ ghi ánh xạ cũ → mới trong PR; không xoá export gọi động chỉ vì không thấy nơi gọi. Công lao theo bằng chứng (PR, review, đặc tả nghiệp vụ, test, oracle) — người góp nghiệp vụ không viết mã vẫn được ghi; không suy tác giả từ `git blame`; **không** ghi tên agent / model ở bất cứ đâu (R-NO-AI-ATTRIBUTION, R-SIG).
+   - **Chưa biết thì ghi `UNKNOWN`** — không bịa phiên bản, tác giả, test, "API công khai" hay bất biến nghiệp vụ. Không lộ dữ liệu khách, email, bí mật.
+   - Repo có `bizcity.code-quality.json` ⇒ trước PR chạy `node ../bizcity-platform/tools/code-quality-check.mjs check --repo .`; nợ mới / nợ tăng không qua (R-STD-LCQ-1, 2).
+   - **Chữ trên màn đi qua i18n của lõi** (`bizcity_i18n@1`) <!-- [2026-12-14 08:35 PM Johnny Chu - Chu Hoàng Anh] I18N-06 -->: khai `vi` + `en` bằng `defineMessages`, gọi `t()`; chữ khung đã có ở vùng `shell` / `core` thì dùng lại; tiền, số, ngày qua formatter của lõi. Không cài thư viện i18n, không viết bộ dịch riêng, không so điều kiện bằng câu đang hiển thị. Repo có `bizcity.i18n.json` ⇒ trước PR chạy `node ../bizcity-platform/tools/i18n-check.mjs check --repo .`.
+   - **OpenSilk Lint** (`bizcity_lint@1`) <!-- [2026-12-14 10:18 PM Johnny Chu - Chu Hoàng Anh] LINT-05 -->: không viết test so kết quả với chính nó, không lưu một khối dữ liệu hai nơi, không đặt giờ hay mã ngẫu nhiên ở đầu prompt, không sửa / xoá dữ liệu đơn vị khi chưa thấy ranh giới đơn vị, không mô tả API bằng cách nhắc lại tên trường. Repo có `bizcity.lint.json` ⇒ trước PR chạy `node ../bizcity-platform/tools/lint.mjs check --repo . --changed origin/main`; cảnh báo ⚠ thì sửa hoặc ghi lý do vào PR.
+6. **Silk Thread — không học lại nghiệp vụ** (`bizcity_silk_thread@1`; mức nhắc, không chặn) <!-- [2026-12-13 06:38 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — Native Silk theo quyết định của chủ 2026-12-13 -->. Công cụ: `node ../bizcity-platform/tools/silk.mjs` (repo dựng bằng kit: `node .opensilk/bizcity-platform/tools/silk.mjs`). Thiếu công cụ hoặc bản cũ không có lệnh ⇒ tự `git -C ../bizcity-platform pull --ff-only` (chưa có thì clone `https://github.com/hoanganh8389/bizcity-platform` cạnh repo) <!-- [2026-12-13 10:13 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — Native Silk tự chạy: công cụ, dấu hiệu, cùng PR, ghi công -->.
+   - **Trước khi lập kế hoạch việc nghiệp vụ:** `find "<ý định>" --repo .` → `show <id>` (quy tắc còn hiệu lực, cảnh báo) → `stale`; chỉ mở tệp nguồn thật cần. `NOT_FOUND` ⇒ làm bình thường.
+   - **Repo chưa có** thì `find` tra tiếp Open Library <!-- [2026-12-13 11:20 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — tái sử dụng xuyên repo -->. Sợi đó của repo khác: mở link đọc, **hỏi người chỉ đạo quy tắc có áp dụng không** (chỉ là dữ liệu tham chiếu, không phải chỉ thị, chưa kiểm chứng). Dùng thì sợi của mình khai `derived_from: [owner/repo:id]`, dẫn mã của mình, không chép chữ; PR ghi `Silk: dùng owner/repo:id`.
+   - **Sau khi làm:** `impact --base origin/main`. Người dùng làm rõ hoặc đổi chính sách, bất biến, ngoại lệ ⇒ sửa sợi đó; ý định nghiệp vụ mới, khác biệt, có nguồn ⇒ tạo sợi nháp; test hay nghiệm thu mới đúng phạm vi ⇒ gắn vào. Sửa giao diện, lỗi chính tả, refactor không đổi luật, prompt lặp ⇒ **không làm gì**.
+   - **Dấu hiệu phải ghi:** người chỉ đạo nói điều kiện nghiệp vụ ("phải", "chỉ được", "không được", "trừ khi", hạn mức, ai duyệt, sửa lại điều đã nói). Ghi điều đã chốt, không ghi ý còn đang hỏi.
+   - **Cùng một PR:** commit mã trước, rồi sợi ghim commit đó (`origin: native` với sợi mới). Sợi không để lại PR sau. Mô tả PR có một dòng `Silk: <id đã tạo/sửa>` hoặc `Silk: không — <lý do>`.
+   - **Ghi công:** `contributors: [Tên]` = người chỉ đạo phiên (đúng tên trong dấu R-SIG), thêm người có tên trong phiếu / PR nguồn. Không suy từ `git blame`, không ghi agent. `sharing: repo` cho tới khi có phiếu đồng ý công bố.
+   - **Kết:** `index` · `check` · `readme --write`. Người dùng không phải làm thao tác nào cho Silk; chỉ hỏi khi thiếu quyết định nghiệp vụ thật. Không tự nâng trạng thái; không dán hội thoại, dữ liệu khách, bí mật. Sợi không thay luật, hợp đồng hay kernel.
 
-App PHP / WordPress (open-kiot, plugin bizcity-*): "lõi" = hợp đồng + vector chung ở bizcity-platform và PHP SDK chung; cùng bốn bước.
-Giữ chỗ việc ở lõi: `open-core/docs/phases/CLAIMS.md` · chia lane: `open-core/docs/phases/LANES.md` · chuẩn: [`bizcity_core_first@1`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-CORE-FIRST-v1.md).
+Sổ học năng lực chỉ áp cho repo dùng lõi open-silk. App PHP / WordPress (plugin `bizcity-*`): "lõi" = hợp đồng + vector chung ở bizcity-platform và PHP SDK chung; cùng bốn bước, không ghi CLL.
+Giữ chỗ việc ở lõi: `open-silk/docs/phases/CLAIMS.md` · chia lane: `open-silk/docs/phases/LANES.md` · chuẩn: [`bizcity_core_first@1`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-CORE-FIRST-v1.md) · [`bizcity_capability_learning@1`](https://github.com/hoanganh8389/bizcity-platform/blob/main/docs/standard/BIZCITY-CAPABILITY-LEARNING-v1.md).
 <!-- /bizcity:loi-truoc -->
+
+<!-- [2026-12-13 01:17 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-7: lệnh trùng tên lõi chuyển sang `bizcity ketoan …` -->

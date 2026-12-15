@@ -31,6 +31,10 @@ Tài liệu dùng để **thuyết trình và bảo vệ** phân hệ Mua hàng.
 4. **Bộ tính dùng chung, một nguồn sự thật** (`modules/mua-hang/domain/src/engine.ts`).
    - Hàm thuần, chạy cả ở máy chủ (khi lưu, duyệt) lẫn trình duyệt (tổng tiền hiện ngay khi gõ), nên hai phía ra đúng một con số.
    - Máy chủ **tính lại** mọi tổng tiền, không nhận số gửi lên.
+   - <!-- [2026-12-10 kiennt] NT-MH-055 — sửa tay thành tiền / thuế theo hoá đơn GTGT (đóng góp) --> Ngoại lệ duy nhất: **Thành tiền chưa thuế / Tiền thuế của dòng mua sửa tay cho khớp hoá đơn GTGT** (lệch làm tròn, NT-MH-055).
+     - Dòng ghi `invoiceFix` = số sửa + số phần mềm tính và thuế suất lúc sửa. Bộ tính chỉ áp khi hai giá trị này còn đúng; đổi SL / giá / CK / thuế suất thì tự bỏ.
+     - Chỉ sửa thành tiền thì thuế tính lại từ số mới (giá gồm thuế: tổng gồm thuế giữ nguyên).
+     - Lệch quá SL của dòng (ít nhất 1 đồng) thì màn hình tô vàng, không chặn. Bút toán, công nợ, giá vốn đọc số sau sửa.
 5. **Số liệu thật lấy từ sổ.**
    - Nợ NCC = công nợ theo chứng từ trên tài khoản 331.
    - Tồn lô = tồn kho thật chia theo FEFO.

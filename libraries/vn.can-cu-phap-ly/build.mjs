@@ -29,7 +29,10 @@ function legalBases(src) {
 //   @ketoan/contracts đã cài, đúng khuôn legalBases() đọc (một mục một dòng) — build() giữ nguyên, chỉ đổi nguồn đọc.
 /** Văn bản `export const LEGAL_BASES = { … }` dựng từ @ketoan/contracts của repo `root`; null nếu chưa cài gói. */
 export async function legalBasesText(root) {
-  const dir = path.join(root, 'node_modules', '@ketoan', 'contracts');
+  // [2026-12-07 01:45 AM Nguyễn Văn Thủy] FLOW — SO-CHUAN: @ketoan/contracts là gói workspace ⇒ đọc packages/accounting-contracts của chính `root`; bản main tạm
+  //   của hook trước khi đẩy không có node_modules nên đường cũ trả null ⇒ SC-LIB-1 báo lệch giả (đóng góp)
+  const own = path.join(root, 'packages', 'accounting-contracts');
+  const dir = fs.existsSync(path.join(own, 'package.json')) ? own : path.join(root, 'node_modules', '@ketoan', 'contracts');
   if (!fs.existsSync(path.join(dir, 'package.json'))) return null;
   const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
   const mod = await import(pathToFileURL(path.join(dir, pkg.exports?.['.']?.import ?? './dist/index.js')).href);

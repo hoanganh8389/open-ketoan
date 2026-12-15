@@ -18,8 +18,12 @@ export async function coreContracts(root) {
         // [2026-12-02 11:30 PM Nguyễn Văn Thủy] FLOW — HOOK-NEN: worktree tạm (hook so với dev / main) không có node_modules → đọc gói đã cài ở repo
         // chính (BIZCITY_CORE_NODE_MODULES, hook đặt). Trước đây trả null ⇒ kiểm dữ liệu lõi (SC-ERR-2…) coi nhánh gốc là đạt, đỏ của nhánh gốc
         // bị tính thành "đỏ mới" của mọi nhánh đẩy lên. Chỉ đọc, không tạo liên kết node_modules trong worktree (đóng góp)
+        // [2026-12-07 12:50 AM Nguyễn Văn Thủy] FLOW — SO-CHUAN: @ketoan/contracts là gói workspace (packages/accounting-contracts) ⇒ đọc gói của CHÍNH bản
+        //   đang kiểm. Đi qua node_modules của repo chính thì worktree tạm (bản main của hook) đọc nhầm danh mục của nhánh đang đẩy (đóng góp)
+        const own = path.join(root, 'packages', 'accounting-contracts');
+        const laGoiNay = (d) => { try { return JSON.parse(readFileSync(path.join(d, 'package.json'), 'utf8')).name === '@ketoan/contracts'; } catch { return false; } };
         const nm = existsSync(path.join(root, 'node_modules', '@ketoan', 'contracts')) ? path.join(root, 'node_modules') : (process.env.BIZCITY_CORE_NODE_MODULES || path.join(root, 'node_modules'));
-        const dir = path.join(nm, '@ketoan', 'contracts');
+        const dir = laGoiNay(own) ? own : path.join(nm, '@ketoan', 'contracts');
         const pkg = JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8'));
         const entry = pkg.exports?.['.']?.import ?? pkg.exports?.['.']?.default ?? pkg.module ?? pkg.main ?? './dist/index.js';
         return await import(pathToFileURL(path.join(dir, entry)).href);

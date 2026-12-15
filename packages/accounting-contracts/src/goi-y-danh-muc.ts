@@ -72,11 +72,12 @@ export const BASE_HINTS: Record<string, CatalogHintDef> = {
     fix: 'Chọn nhóm hạch toán đúng loại; nếu đúng là hàng hoá theo nhóm mặc định, ghi lý do khi lưu.',
   },
   // [2026-11-03 02:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-024 — ADR-0020 (R-GATE-9 / 10): nhắc mặt hàng tự thêm từ chứng từ — thông báo dựng từ mã này (notifyFinding), không câu chữ tự do
+  // [2026-12-04 11:40 AM Nguyễn Văn Thủy] DM10 — bỏ nhóm hạch toán khỏi câu nhắc: tài khoản theo ACC41 + loại kho; cần kiểm ĐVT và loại hàng (đóng góp)
   'ITEM-HINT-002': {
     id: 'ITEM-HINT-002', entity: 'item', level: 'info', status: 'approved', rule: 'R-GATE-9',
     title: 'Chứng từ {docNo} đã tự thêm {count} mặt hàng — cần kiểm.',
-    why: 'Mã hàng mới trên chứng từ được thêm vào danh mục và vào sổ ngay: {items}. Đơn vị tính và nhóm hạch toán đang theo khai báo tự động; sai thì kho, giá vốn và doanh thu ghi sai.',
-    fix: 'Mở từng mặt hàng ở Danh mục mặt hàng, kiểm đơn vị tính và nhóm hạch toán rồi lưu. Muốn kiểm trước khi vào sổ: tắt tự thêm mặt hàng ở Quy định dữ liệu danh mục.',
+    why: 'Mã hàng mới trên chứng từ được thêm vào danh mục và vào sổ ngay: {items}. Đơn vị tính và loại hàng đang theo khai báo tự động; sai đơn vị tính thì số lượng tồn kho và giá vốn sai.',
+    fix: 'Mở từng mặt hàng ở Danh mục mặt hàng, kiểm đơn vị tính, loại hàng rồi lưu. Muốn kiểm trước khi vào sổ: tắt tự thêm mặt hàng ở Quy định dữ liệu danh mục.',
   },
   // [2026-11-04 03:10 AM Johnny Chu - Chu Hoàng Anh] PHASE-026 — S026-3 (R-ITEM-3, D026-2): biến thể kinh tế khác = định danh mới — nhắc khi đổi ĐVT gốc của mặt hàng đã có nhập xuất
   'ITEM-HINT-003': {
@@ -290,7 +291,7 @@ export const CATALOG_HINT_EXAMPLES_VN: Record<string, Record<string, string>> = 
   'GRP-BLOCK-007': { sku: '130181002' }, 'GRP-BLOCK-008': { detail: 'cấp 2 phải đúng 3 ký tự (đang 2)' },
   'BR-BLOCK-001': { code: 'BH' }, 'BR-BLOCK-002': { code: 'CN01', detail: 'đã có chứng từ' }, 'BR-BLOCK-003': { code: 'CN01' }, 'BR-BLOCK-004': { code: 'MB', detail: 'đã ngừng dùng' },
   'ITEM-HINT-001': { sku: 'SUA01', group: 'HH' },
-  'ITEM-HINT-002': { docNo: 'HD0001', count: '2', items: 'SUA02 (thiếu đơn vị tính; ghi theo nhóm mặc định HH) · QUA05 (ghi theo nhóm mặc định HH)' },
+  'ITEM-HINT-002': { docNo: 'HD0001', count: '2', items: 'SUA02 (thiếu đơn vị tính) · QUA05' },
   'PART-HINT-002': { code: 'NCC-AN' },
   'PART-HINT-003': { other: 'KH001', name: 'Công ty TNHH An Bình' },
   'PART-HINT-004': { taxCode: '01234' },

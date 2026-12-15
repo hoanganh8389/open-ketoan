@@ -295,3 +295,21 @@ Từ một cảnh báo (`OutboxDeadLetter`) người vận hành đi:
 Sổ không phải đụng tới. Ranh giới đã có: một cửa vào sổ, mỗi action một giao dịch, outbox giao riêng từng subscriber. OpenTelemetry chỉ làm các ranh giới đó **nhìn thấy được**.
 
 Module muốn thấy bước riêng (vd "tính thuế") dùng `ctx.trace.step(name, fn)` của `@bizcity/module-sdk`. Module **không** import `@opentelemetry/*` trực tiếp (check SC-OBS-2), và mọi thuộc tính đi qua danh sách cho phép: không số tiền, MST, tên, payload (ADR-0010 §4).
+
+## Khuôn tài liệu của repo
+
+<!-- [2026-12-13 02:51 AM Johnny Chu - Chu Hoàng Anh] BAS-12 — bảng ánh xạ khuôn bizcity:skeleton@1 sang tệp đang có, không chép nội dung -->
+
+Repo giữ tên tệp sẵn có; bảng này nói ô nào của khuôn chung nằm ở tệp nào. Mỗi ô một nguồn, không tạo bản thứ hai.
+
+<!-- bizcity:skeleton@1 — ánh xạ -->
+| Ô khuôn | Tệp thật | Ghi chú |
+|---|---|---|
+| CANON | `docs/00-CANON.md` |  |
+| ARCHITECTURE | `docs/architecture/README.md` | tệp này |
+| DOMAIN-MODEL | `docs/nghiep-vu/03-luong-du-lieu-va-cau-truc-bang.md`, `docs/nghiep-vu/44-kien-truc-document-item-kho.md`, `docs/architecture/LOI-BAT-BIEN-NGHIEP-VU-LINH-HOAT.md` | luồng và bảng · chứng từ, hàng, kho · bất biến |
+| BUSINESS-SPEC | `docs/nghiep-vu/02-nguyen-tac-va-nghiep-vu-mau.md`, `docs/nghiep-vu/06-tinh-huong-ghi-so.md` | nguyên tắc và mẫu · tình huống ghi sổ |
+| CAPABILITY-MAP | `docs/CAPABILITY-MAP.md` | nền rút từ import |
+| ACCEPTANCE | `docs/nghiem-thu/README.md` |  |
+| CONTRIBUTING | `CONTRIBUTING.md` |  |
+<!-- /bizcity:skeleton -->

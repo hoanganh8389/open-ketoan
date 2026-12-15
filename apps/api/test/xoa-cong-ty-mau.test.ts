@@ -17,7 +17,7 @@ const sqlFor = (code: string) => SQL.split('\n').filter((l) => !l.startsWith('\\
 let ctx: TestCtx;
 let client: pg.Client;
 
-/** Số dòng của đơn vị ở mọi bảng có tenant_id + bốn bảng con (theo id cha đã ghi lại trước khi xoá). */
+/** Số dòng của đơn vị ở mọi bảng có tenant_id + ba bảng con (theo id cha đã ghi lại trước khi xoá). */
 async function rowsOf(tid: string, parents: { events: string[]; invoices: string[]; assets: string[] }): Promise<Record<string, number>> {
   const tables = (await client.query<{ s: string; t: string }>(`SELECT c.table_schema s, c.table_name t FROM information_schema.columns c
       JOIN information_schema.tables tb ON tb.table_schema = c.table_schema AND tb.table_name = c.table_name
@@ -31,7 +31,6 @@ async function rowsOf(tid: string, parents: { events: string[]; invoices: string
   await child('accounting_event_versions', 'SELECT count(*) n FROM accounting_event_versions WHERE event_id = ANY($1::bigint[])', parents.events);
   await child('tax_invoice_lines', 'SELECT count(*) n FROM tax_invoice_lines WHERE tax_invoice_id = ANY($1::bigint[])', parents.invoices);
   await child('asset_allocations', 'SELECT count(*) n FROM asset_allocations WHERE asset_id = ANY($1::bigint[])', parents.assets);
-  await child('asset_depreciation_overrides', 'SELECT count(*) n FROM asset_depreciation_overrides WHERE asset_id = ANY($1::bigint[])', parents.assets);
   const t = Number((await client.query('SELECT count(*) n FROM tenants WHERE id = $1', [tid])).rows[0].n);
   if (t) out.tenants = t;
   return out;
@@ -50,7 +49,7 @@ beforeAll(async () => {
 afterAll(async () => { await client.end(); await ctx.app.close(); });
 
 describe('scripts/xoa-cong-ty-mau.sql (ADR-0034)', () => {
-  it('đơn vị mẫu đã nạp gói → xoá sạch cả đơn vị, kể cả bốn bảng con', async () => {
+  it('đơn vị mẫu đã nạp gói → xoá sạch cả đơn vị, kể cả ba bảng con', async () => {
     const code = `mau${Date.now().toString(36)}x`;
     const r = await createSampleTenant({ presetId: 'thuong-mai-ban-le', code, adminPassword: 'Mau@Xoa12345' }, seed);
     expect(r.run?.status).toBe('done');

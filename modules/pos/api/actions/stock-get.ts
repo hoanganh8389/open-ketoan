@@ -6,6 +6,7 @@
  * → tồn kho bán như cũ.
  */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-028: tồn quà theo kho quà cho máy bán (đóng góp)
+// [2026-12-13 Võ Hoàng] NGHIEM-THU — NT-BH-122: trả thêm tồn tổng + phần Z; available thành tồn có hoá đơn (đóng góp)
 import { defineAction, z } from '@bizcity/module-sdk';
 import { stockAtWarehouse, stockOf, warehousesFor } from '../catalog.js';
 import { resolveBranch } from '../read.js';
@@ -16,7 +17,8 @@ export default defineAction({
   permission: 'pos:sell', effect: 'read', idempotency: 'none',
   errors: ['VALIDATION_ERROR'],
   input: z.object({ skus: z.string().max(4000).default(''), branch: z.string().trim().max(32).optional(), scope: z.enum(['sale', 'gift']).default('sale') }),
-  output: z.array(z.object({ sku: z.string(), available: z.number(), held: z.number() })),
+  // NT-BH-122: available = tồn có hoá đơn (bán được cho dòng hàng bán); total = tồn tổng; z = phần không hoá đơn (quà Z trừ tồn tổng).
+  output: z.array(z.object({ sku: z.string(), available: z.number(), held: z.number(), total: z.number(), z: z.number() })),
   expose: { http: { method: 'GET', path: '/stock' }, mcp: false, ai: 'read' },
   handler: async (ctx, { skus, branch, scope }) => {
     const giftMap = scope === 'gift' ? await giftWarehouses(ctx) : new Map<string, string>();

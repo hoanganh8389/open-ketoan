@@ -9,6 +9,7 @@ import { Download, Eye, Paperclip, Trash2, Upload } from 'lucide-react';
 import { errorText } from '@/lib/api';
 import { purchaseApi, type Attachment, type OwnerType } from '../du-lieu';
 import { XemTep, canPreview } from './XemTep';
+import { BangNho } from '@/components/khung';
 
 const size = (n: number) => (n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const toBase64 = (f: File) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] ?? ''); r.onerror = rej; r.readAsDataURL(f); });
@@ -44,21 +45,19 @@ export function TepDinhKem({ ownerType, ownerId, defaultKind = 'khac', compact, 
         <input ref={input} type="file" multiple hidden onChange={(e) => e.target.files && void upload(e.target.files)} />
       </div>
       {err && <div className="alert alert-bad" style={{ marginTop: 6 }}>{err}</div>}
-      <table className="mh-mini" style={{ marginTop: 6 }}>
-        {!compact && <thead><tr>{!simple && <th>Loại</th>}<th>Tệp</th><th className="num">Dung lượng</th><th>Người gửi</th><th>Thời gian</th><th /></tr></thead>}
-        <tbody>
-          {(q.data?.files ?? []).map((f) => (
-            <tr key={f.id}>
-              {!simple && <td><span className="badge badge-info">{f.kindLabel}</span></td>}
-              <td style={{ whiteSpace: 'nowrap' }}><button type="button" data-view-ok className="btn btn-xs btn-ghost" onClick={() => (canPreview(f) ? setPreview(f) : void purchaseApi.openAttachment(f))} title={canPreview(f) ? 'Xem nhanh trên web' : 'Tải về'}>{canPreview(f) ? <Eye size={12} /> : <Paperclip size={12} />} {f.fileName}</button>
-                <button type="button" data-view-ok className="btn btn-xs btn-ghost" title="Tải về" onClick={() => void purchaseApi.openAttachment(f)}><Download size={12} /></button></td>
-              {!compact && <><td className="num">{size(f.size)}</td><td>{f.uploadedBy}</td><td>{new Date(f.createdAt).toLocaleString('vi-VN', { hour12: false })}</td></>}
-              <td />
-            </tr>
-          ))}
-          {!q.isLoading && !(q.data?.files ?? []).length && <tr><td colSpan={6} className="muted">Chưa có tệp nào.</td></tr>}
-        </tbody>
-      </table>
+      <div style={{ marginTop: 6 }}>
+      {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+      <BangNho rows={q.data?.files ?? []} rowKey={(f) => String(f.id)} emptyText={!q.isLoading ? 'Chưa có tệp nào.' : ''} columns={[
+        ...(simple ? [] : [{ key: 'kindLabel', header: 'Loại', render: (f: Attachment) => <span className="badge badge-info">{f.kindLabel}</span> }]),
+        { key: 'fileName', header: 'Tệp', render: (f) => <span style={{ whiteSpace: 'nowrap' }}><button type="button" data-view-ok className="btn btn-xs btn-ghost" onClick={() => (canPreview(f) ? setPreview(f) : void purchaseApi.openAttachment(f))} title={canPreview(f) ? 'Xem nhanh trên web' : 'Tải về'}>{canPreview(f) ? <Eye size={12} /> : <Paperclip size={12} />} {f.fileName}</button>
+          <button type="button" data-view-ok className="btn btn-xs btn-ghost" title="Tải về" onClick={() => void purchaseApi.openAttachment(f)}><Download size={12} /></button></span> },
+        ...(compact ? [] : [
+          { key: 'size', header: 'Dung lượng', className: 'num', render: (f: Attachment) => size(f.size) },
+          { key: 'uploadedBy', header: 'Người gửi' },
+          { key: 'createdAt', header: 'Thời gian', value: (f: Attachment) => new Date(f.createdAt).toLocaleString('vi-VN', { hour12: false }) },
+        ]),
+      ]} />
+      </div>
       {preview && <XemTep file={preview} onClose={() => setPreview(null)} />}
     </div>
   );

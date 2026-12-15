@@ -17,6 +17,7 @@ import { dmy } from '../chung';
 import { invoiceApi } from './api';
 import { MauMacDinh } from './MauMacDinh';
 import './xu-ly-hoa-don.css';
+import { BangNho } from '@/components/khung';
 
 /** Bản thể hiện của hoá đơn (PDF trước, không có thì bản xem HTML của cổng thuế). */
 export function BanTheHienTheoId({ id, khiTrong, loai = 'pdf' }: { id: string; /** Hiện thay khi hoá đơn không có bản PDF / bản xem (vd mẫu dựng từ dữ liệu). */ khiTrong?: ReactNode; /** Bản muốn xem trước: PDF người bán hay bản xem cổng thuế; thiếu thì lấy bản còn lại. */ loai?: 'pdf' | 'html' }) {
@@ -89,15 +90,17 @@ export function KhungHoaDonGoc({ id, onClose }: { id: string; onClose: () => voi
       <div className="hdg-than">
         {the === 'ban' ? <BanTheHienTheoId id={id} khiTrong={inv ? <MauMacDinh inv={inv} /> : undefined} /> : q.isLoading ? <Loading /> : q.isError ? <div className="alert alert-bad">{errorText(q.error)}</div> : (
           <div style={{ overflow: 'auto', height: '100%' }}>
-            <table className="mh-mini">
-              <thead><tr><th>#</th><th>Tên hàng (hoá đơn)</th><th>ĐVT</th><th className="num">SL</th><th className="num">Đơn giá</th><th className="num">Thành tiền</th><th className="num">Thuế</th><th>Mã bên mình</th></tr></thead>
-              <tbody>{(inv?.lines ?? []).map((l) => (
-                <tr key={l.lineNo}><td>{l.lineNo}</td><td>{l.nccName}{l.isGift && <span className="badge badge-info" style={{ marginLeft: 4 }}>Tặng</span>}</td><td>{l.nccUnit}</td><td className="num">{so(l.qty)}</td>
-                  <td className="num">{l.isGift ? '0' : so(l.price)}</td><td className="num">{vnd(l.amount)}</td><td className="num">{nhanThue(l.taxRate, l.kkknt)}</td>
-                  <td className="mono">{l.sku ?? <span className="mh-bad">chưa có</span>}</td></tr>
-              ))}</tbody>
-              {inv && <tfoot><tr><td colSpan={5}><b>Cộng</b>{inv.totalDiscount ? <span className="muted"> · chiết khấu {vnd(inv.totalDiscount)}</span> : null}</td><td className="num"><b>{vnd(inv.totalBeforeTax)}</b></td><td className="num">{vnd(inv.totalTax)}</td><td /></tr></tfoot>}
-            </table>
+            {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+            <BangNho rows={inv?.lines ?? []} rowKey={(l) => String(l.lineNo)} footerLabel={false} columns={[
+              { key: 'lineNo', header: '#' },
+              { key: 'nccName', header: 'Tên hàng (hoá đơn)', render: (l) => <>{l.nccName}{l.isGift && <span className="badge badge-info" style={{ marginLeft: 4 }}>Tặng</span>}</>, footer: () => inv && <><b>Cộng</b>{inv.totalDiscount ? <span className="muted"> · chiết khấu {vnd(inv.totalDiscount)}</span> : null}</> },
+              { key: 'nccUnit', header: 'ĐVT' },
+              { key: 'qty', header: 'SL', className: 'num', render: (l) => so(l.qty) },
+              { key: 'price', header: 'Đơn giá', className: 'num', value: (l) => (l.isGift ? 0 : l.price), render: (l) => (l.isGift ? '0' : so(l.price)) },
+              { key: 'amount', header: 'Thành tiền', className: 'num', render: (l) => vnd(l.amount), footer: () => inv && <b>{vnd(inv.totalBeforeTax)}</b> },
+              { key: 'taxRate', header: 'Thuế', className: 'num', render: (l) => nhanThue(l.taxRate, l.kkknt), footer: () => inv && vnd(inv.totalTax) },
+              { key: 'sku', header: 'Mã bên mình', className: 'mono', render: (l) => l.sku ?? <span className="mh-bad">chưa có</span> },
+            ]} />
           </div>
         )}
       </div>

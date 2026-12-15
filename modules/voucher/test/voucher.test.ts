@@ -109,7 +109,13 @@ describe('NT-BH-050 — voucher như chính sách voucher cũ', () => {
     expect(campaignProblems(ok)).toEqual([]);
     const noFace = campaignInput.parse({ code: 'A', name: 'A', kind: 'cash', issuer: 'tgs', validFrom: '2026-11-18' });
     expect(campaignProblems(noFace).join()).toContain('mệnh giá');
-    expect(() => campaignInput.parse({ code: 'P', name: 'P', kind: 'cash', issuer: 'tgs', discountType: 'percent', discountPercent: 120, validFrom: '2026-11-18' })).toThrow();
+    // [2026-12-04 11:40 AM khanhtd] NGHIEM-THU — NT-BH-086: "> 100" kiểm ở campaignProblems (câu tiếng Việt), không ở khuôn kiểm (đóng góp)
+    const over = campaignInput.parse({ code: 'P', name: 'P', kind: 'cash', issuer: 'tgs', discountType: 'percent', discountPercent: 120, validFrom: '2026-11-18' });
+    expect(campaignProblems(over)).toEqual(['Phần trăm giảm tối đa 100 (vd 10 = giảm 10 %)']);
+    const zero = campaignInput.parse({ code: 'P', name: 'P', kind: 'cash', issuer: 'tgs', discountType: 'percent', discountPercent: 0, validFrom: '2026-11-18' });
+    expect(campaignProblems(zero).join()).toContain('phải nhập phần trăm giảm');
+    const full = campaignInput.parse({ code: 'P', name: 'P', kind: 'cash', issuer: 'tgs', discountType: 'percent', discountPercent: 100, validFrom: '2026-11-18' });
+    expect(campaignProblems(full)).toEqual([]);
   });
   it('V2 mã lô không gắn SĐT: khách nào cũng dùng; mỗi khách tối đa N mã của đợt', () => {
     const bearer = code({ phone: null });
@@ -121,6 +127,15 @@ describe('NT-BH-050 — voucher như chính sách voucher cũ', () => {
     expect((r as { problem: { message: string } }).problem.message).toContain('tối đa 1');
     // dùng lại ở chính đơn đó (gửi lại / duyệt lại) không bị tính quá lượt
     expect(checkCode('V1', { ...bearer, status: 'used', usedRefId: 'o1' }, limited, ctx({ customerUsed: 1 }))).toEqual({ applicableSkus: null });
+  });
+  // [2026-12-04 11:40 AM khanhtd] NGHIEM-THU — NT-BH-086: câu báo mỗi khách tối đa tách "đơn trước" / "đơn này" (đóng góp)
+  it('NT-BH-086: câu báo mỗi khách tối đa — đơn này đã có mã / đã dùng ở đơn trước / cả hai', () => {
+    const bearer = code({ phone: null });
+    const limited = camp({ name: 'Hè 50K', perCustomer: 1 });
+    const msg = (o: Partial<Parameters<typeof checkCode>[3]>) => (checkCode('HE2', bearer, limited, ctx(o)) as { problem: { reason: string; message: string } }).problem;
+    expect(msg({ customerUsed: 1, inOrder: 1 })).toEqual(expect.objectContaining({ reason: 'VOUCHER_USED', message: 'Đơn này đã có 1 mã của đợt Hè 50K — mỗi khách tối đa 1, bỏ bớt mã HE2' }));
+    expect(msg({ customerUsed: 1 }).message).toBe('Khách đã dùng 1 voucher của đợt Hè 50K — mỗi khách tối đa 1');
+    expect(msg({ customerUsed: 2, inOrder: 1 }).message).toBe('Khách đã dùng 1 voucher của đợt Hè 50K ở đơn trước, đơn này đã có 1 mã — mỗi khách tối đa 1, bỏ bớt mã HE2');
   });
   it('cửa hàng áp dụng: đúng cửa hàng được, khác cửa hàng → VOUCHER_NOT_APPLICABLE; không gửi cửa hàng thì không kiểm', () => {
     const shop = camp({ branchCodes: ['08004'] });

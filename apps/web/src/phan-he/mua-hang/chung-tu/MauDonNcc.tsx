@@ -82,12 +82,15 @@ export function XemMauNcc({ doc: doc0, info: info0, parts, onClose, onExport }: 
       {ds.length > 1 && <div className="tabs full" style={{ padding: 0, marginBottom: 6 }}>{ds.map((x, i) => <button key={x.key} type="button" className={`tab ${i === cur ? 'active' : ''}`} onClick={() => setCur(i)} title={`Mẫu gửi NCC cho nơi nhận ${x.label} — chỉ dòng hàng giao về đây, tiền tính trên các dòng đó`}>{x.label} ({x.doc.lines.filter((l) => l.lineType === 'buy').length})</button>)}</div>}
       <div className="full" style={{ overflow: 'auto', maxHeight: '70vh', background: '#fff', padding: 12, border: '1px solid var(--line)' }}>
         <div style={{ textAlign: 'center', fontFamily: '"Times New Roman", serif', fontSize: 24, fontWeight: 700, marginBottom: 10 }}>ĐƠN ĐẶT HÀNG</div>
+        {/* vf-ngoai-le: mẫu đơn đặt hàng gửi nhà cung cấp — hiện như bản in (Times New Roman, tiêu đề hai tầng, ô gộp) — [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
         <table style={{ borderCollapse: 'collapse', width: '100%', fontFamily: '"Times New Roman", serif', fontSize: 14, marginBottom: 8 }}><tbody>
+          {/* [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: dòng thứ hai của khối phải là ngày giao hàng, in đậm như bản Excel bên dưới */}
           {(() => { const k = khoiDau(doc, info); return Array.from({ length: Math.max(k.trai.length, k.phai.length) }, (_, i) => [...(k.trai[i] ?? ['', '']), ...(k.phai[i] ?? ['', ''])]); })().map(([a, b, c, d], i) => (
-            <tr key={i}><td style={{ fontWeight: 700, width: 130 }}>{a}</td><td style={{ background: a ? '#F3F4F6' : undefined, borderBottom: a ? '1px dotted #111' : 0 }}>{b}</td><td style={{ width: 20 }} /><td style={{ fontWeight: 700, width: 140 }}>{c}</td><td style={{ background: '#F3F4F6', borderBottom: c ? '1px dotted #111' : 0, fontWeight: c === 'Ngày Giao hàng' ? 700 : 400, width: 260 }}>{d}</td></tr>
+            <tr key={i}><td style={{ fontWeight: 700, width: 130 }}>{a}</td><td style={{ background: a ? '#F3F4F6' : undefined, borderBottom: a ? '1px dotted #111' : 0 }}>{b}</td><td style={{ width: 20 }} /><td style={{ fontWeight: 700, width: 140 }}>{c}</td><td style={{ background: '#F3F4F6', borderBottom: c ? '1px dotted #111' : 0, fontWeight: i === 1 ? 700 : 400, width: 260 }}>{d}</td></tr>
           ))}
         </tbody></table>
-        <div style={{ fontFamily: '"Times New Roman", serif', fontStyle: 'italic', fontWeight: 700, borderBottom: '1px solid #111', paddingBottom: 4, marginBottom: 6 }}>Bộ phận mua hàng đề nghị Quý Nhà phân phối xuất hàng và hóa đơn khi giao hàng :</div>
+        <div style={{ fontFamily: '"Times New Roman", serif', fontStyle: 'italic', fontWeight: 700, borderBottom: '1px solid #111', paddingBottom: 4, marginBottom: 6 }}>Bộ phận mua hàng đề nghị Quý Nhà phân phối xuất hàng và hoá đơn khi giao hàng :</div>
+        {/* vf-ngoai-le: mẫu đơn đặt hàng gửi nhà cung cấp — hiện như bản in (Times New Roman, tiêu đề hai tầng, ô gộp) — [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
         <table style={{ borderCollapse: 'collapse', minWidth: 1500 }}>
           <thead>
             <tr>{hd('STT', {}, { r: 2 })}{hd('Mã SP', {}, { r: 2 })}{hd('Mã vạch', {}, { r: 2 })}{hd('Tên sản phẩm', { minWidth: 280 }, { r: 2 })}{hd(<>Quy cách<br />ĐVT/thùng</>, {}, { r: 2 })}{hd('ĐVT', {}, { r: 2 })}{hd(<>Đơn giá chưa<br />VAT</>, {}, { r: 2 })}{hd('Số lượng', {}, { c: 2 })}
@@ -111,6 +114,7 @@ export function XemMauNcc({ doc: doc0, info: info0, parts, onClose, onExport }: 
         </table>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: 16, marginTop: 12, fontFamily: '"Times New Roman", serif' }}>
           <div style={{ border: '1px solid #111', padding: 6, minHeight: 70 }}><b>Ghi chú đơn đặt hàng</b><div style={{ whiteSpace: 'pre-wrap' }}>{doc.note}</div></div>
+          {/* vf-ngoai-le: mẫu đơn đặt hàng gửi nhà cung cấp — hiện như bản in (Times New Roman, tiêu đề hai tầng, ô gộp) — [2026-12-14 08:30 PM Võ Hoàng] PHASE-047 S047-16 (đóng góp) */}
           <table style={{ borderCollapse: 'collapse' }}><tbody>
             {[['Tổng tiền hàng chưa CK', t.before], ['Tổng chiết khấu', t.ck], ['Tổng sau CK', t.after], ['Tổng SL mua', t.qty]].map(([a, b]) => <tr key={a as string}><td style={cell}>{a}</td><td style={{ ...cell, textAlign: 'right', fontWeight: 700 }}>{fmt(b as number)}</td></tr>)}
             {doc.budget ? <tr><td style={cell}>Ngân sách mua · {doc.budget - t.after >= 0 ? 'còn' : 'vượt'}</td><td style={{ ...cell, textAlign: 'right', fontWeight: 700, color: doc.budget - t.after >= 0 ? '#16a34a' : '#dc2626' }}>{fmt(Math.abs(doc.budget - t.after))}</td></tr> : null}
@@ -174,7 +178,7 @@ function veSheet(wb: Workbook, doc: PDoc, info: MauNccInfo, sheetName: string): 
   const O = Math.max(0, Math.max(kd.trai.length, kd.phai.length) - 4);
   if (O) ws.views = [{ showGridLines: false, state: 'frozen', ySplit: 11 + O }];
   ws.getRow(7 + O).height = 22;
-  merge(7 + O, 1, 7 + O, 17, 'Bộ phận mua hàng đề nghị Quý Nhà phân phối xuất hàng và hóa đơn khi giao hàng :', { font: font({ bold: true, italic: true }), alignment: { vertical: 'middle', horizontal: 'left' }, border: { bottom: side } });
+  merge(7 + O, 1, 7 + O, 17, 'Bộ phận mua hàng đề nghị Quý Nhà phân phối xuất hàng và hoá đơn khi giao hàng :', { font: font({ bold: true, italic: true }), alignment: { vertical: 'middle', horizontal: 'left' }, border: { bottom: side } });
   ws.getRow(8 + O).height = 44; ws.getRow(9 + O).height = 24;
   const H: [number, string, string?][] = [[1, 'STT'], [2, 'Mã SP'], [3, 'Mã vạch'], [4, 'Tên sản phẩm'], [5, 'Quy cách\nĐVT/thùng'], [6, 'ĐVT'], [7, 'Đơn giá chưa\nVAT'], [10, 'Số lượng\ncần nhập\ntháng này', '#FFC000'], [11, 'Tồn kho', '#FFF200'], [12, 'SL mua\nchưa nhập kho'], [13, 'Phân tích\nthông minh'], [14, '% chiết\nkhấu'], [15, 'Thành\ntiền CK'], [16, 'Thành tiền sau\nCK'], [17, 'Ghi chú']];
   for (const [c, text, bg] of H) merge(8 + O, c, 9 + O, c, text, bg ? { ...head, fill: fill(bg) } : head);

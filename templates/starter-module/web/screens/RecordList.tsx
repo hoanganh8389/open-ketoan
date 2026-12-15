@@ -1,6 +1,6 @@
-/** Module mẫu — danh sách + lập mới. Chỉ dùng @bizcity/ui-kit (không import apps/web). API: /api/v1/m/mau-module/… */
+/** Module mẫu — danh sách + lập mới. Chỉ dùng @ketoan/ui-kit (không import apps/web). API: /api/v1/m/mau-module/… */
 import { useState } from 'react';
-import { Empty, ErrorBox, Field, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@bizcity/ui-kit';
+import { Empty, ErrorBox, Field, Loading, Modal, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
 
 interface Row { id: string; title: string; note: string | null; createdAt: string }
 const BASE = '/api/v1/m/mau-module';

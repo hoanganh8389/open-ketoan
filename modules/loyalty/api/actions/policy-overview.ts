@@ -11,7 +11,7 @@ export default defineAction({
   id: 'loyalty.policy.overview', title: 'Tổng hợp chương trình tích điểm theo mã', tags: ['Điểm thành viên'],
   permission: 'loyalty:read', effect: 'read', idempotency: 'none',
   input: z.object({}),
-  output: z.object({ branches: z.array(z.record(z.unknown())), policies: z.array(z.record(z.unknown())), settings: z.array(z.record(z.unknown())), pending: z.number() }),
+  output: z.object({ branches: z.array(z.record(z.string(), z.unknown())), policies: z.array(z.record(z.string(), z.unknown())), settings: z.array(z.record(z.string(), z.unknown())), pending: z.number() }),
   expose: { http: { method: 'GET', path: '/policies' }, mcp: false, ai: 'read' },
   handler: async (ctx) => ctx.data.module((tx) => overview(tx)),
 });

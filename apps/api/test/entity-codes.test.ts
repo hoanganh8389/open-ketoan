@@ -12,7 +12,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
-import { resolveEntities, resolveEntity } from '@bizcity/kernel/modules/masterdata/entity-resolver';
+import { resolveEntities, resolveEntity } from '@ketoan/kernel/modules/masterdata/entity-resolver';
 import { db } from '../src/db/client.js';
 import { setupTenant, type TestCtx } from './helpers.js';
 

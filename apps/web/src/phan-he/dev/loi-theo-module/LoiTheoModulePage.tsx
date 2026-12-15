@@ -11,6 +11,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { errorText } from '@/lib/api';
 import { useModuleErrors, type ModuleErrorsView } from '../api';
 import { Answer, CopyCode, DevBanner, DevGuard, OutcomeTag, SourceOff, Src, when } from '../ui';
+import { BangNho } from '@/components/khung';
 
 const KIND_LABEL = { step: 'bước', kernel: 'Kernel', action: 'action', request: 'yêu cầu' } as const;
 
@@ -51,20 +52,18 @@ function Body({ v }: { v: ModuleErrorsView }) {
           <div className="card-body dev-mod-head">
             <b>{m.module ?? '(không rõ module)'}</b> <span className="muted">{m.count} trace</span> <OutcomeTag outcome={v.outcome} />
           </div>
-          <div className="table-wrap"><table className="grid">
-            <thead><tr><th>Chỗ hỏng</th><th>Loại</th><th style={{ textAlign: 'right' }}>Trace</th><th>Mã lỗi</th><th>CSDL bên dưới</th><th>Gần nhất</th><th>Trace</th></tr></thead>
-            <tbody>{m.places.map((p) => (
-              <tr key={p.place}>
-                <td><code>{p.place}</code></td>
-                <td>{KIND_LABEL[p.kind]}</td>
-                <td style={{ textAlign: 'right' }}>{p.count}</td>
-                <td>{p.codes.map((c) => <span key={c.code} className="dev-code-chip"><code>{c.code}</code> {c.count}</span>)}</td>
-                <td>{p.via ? <code>{p.via}</code> : null}</td>
-                <td>{when(p.lastAt)}</td>
-                <td><CopyCode value={p.traceId} short={8} to={`/dev/tra-ma?ma=${p.traceId}`} /></td>
-              </tr>
-            ))}</tbody>
-          </table></div>
+          <div>
+          {/* // [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={m.places} rowKey={(p) => String(p.place)} columns={[
+            { key: 'place', header: 'Chỗ hỏng', render: (p) => <><code>{p.place}</code></> },
+            { key: 'kind', header: 'Loại', render: (p) => KIND_LABEL[p.kind] },
+            { key: 'count', header: 'Trace', className: 'num' },
+            { key: 'codes', header: 'Mã lỗi', render: (p) => p.codes.map((c) => <span key={c.code} className="dev-code-chip"><code>{c.code}</code> {c.count}</span>) },
+            { key: 'via', header: 'CSDL bên dưới', render: (p) => p.via ? <code>{p.via}</code> : null },
+            { key: 'lastAt', header: 'Gần nhất', render: (p) => when(p.lastAt) },
+            { key: 'traceId', header: 'Trace', render: (p) => <><CopyCode value={p.traceId} short={8} to={`/dev/tra-ma?ma=${p.traceId}`} /></> },
+          ]} />
+          </div>
         </div>
       ))}
       <Src>nguồn: core.devtools.module-errors — Tempo, span khác ok của trace đơn vị (kể cả bước không mang mã đơn vị); chỗ hỏng chọn theo bậc step → Kernel → action → yêu cầu</Src>

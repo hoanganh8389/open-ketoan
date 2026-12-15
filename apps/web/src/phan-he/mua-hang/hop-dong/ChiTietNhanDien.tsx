@@ -38,6 +38,7 @@ function GiaTri({ v }: { v: unknown }): ReactNode {
     if (v.every((x) => typeof x !== 'object' || x === null)) return v.map((x) => GIA_TRI[String(x)] ?? String(x)).join('; ');
     const cot = [...new Set(v.flatMap((x) => (x && typeof x === 'object' ? Object.keys(x) : [])))].filter((k) => v.some((x) => !rong(o(x)[k])));
     return (
+      // vf-ngoai-le: trình xem JSON nhận diện lồng đệ quy (bảng trong ô của bảng), không phải danh sách nghiệp vụ — [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp)
       <div className="hd-cuon-ngang"><table className="mh-mini nd-json-bang">
         <thead><tr>{cot.map((k) => <th key={k}>{nhan(k)}</th>)}</tr></thead>
         <tbody>{v.map((x, i) => <tr key={i}>{cot.map((k) => <td key={k}><GiaTri v={o(x)[k]} /></td>)}</tr>)}</tbody>

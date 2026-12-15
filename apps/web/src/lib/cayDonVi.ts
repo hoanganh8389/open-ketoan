@@ -71,6 +71,8 @@ export function useCayDonVi() {
     };
     /** Dòng cấp trên của đơn vị: [chính nó, cha, ông, …] — dùng chọn giá mua theo đơn vị (gần nhất trước). */
     const upOf = (branch: string) => { const out: string[] = []; let u = byCode.get(branch); let n = 0; while (u && n++ < 30) { out.push(u.code); u = u.parentCode ? byCode.get(u.parentCode) : undefined; } return out.length ? out : branch ? [branch] : []; };
-    return { list, index, ready: Boolean(q.data), upOf, deptOf, defaultDept, whOf, khoChu, conCua, khoMacDinh, khoTen, khoDiaChi, thongTinIn, departments: q.data?.departments ?? [] };
+    // [2026-12-10 kiennt] NT-MH-056 — phạm vi áp dụng của hợp đồng: đơn vị đã chọn + mọi đơn vị con; trống = null (mọi đơn vị) (đóng góp)
+    const phamVi = (codes: readonly string[] | null | undefined): string[] | null => (codes?.length ? [...new Set(codes.flatMap((c) => [c, ...conCua(c)]))] : null);
+    return { list, index, ready: Boolean(q.data), phamVi, upOf, deptOf, defaultDept, whOf, khoChu, conCua, khoMacDinh, khoTen, khoDiaChi, thongTinIn, departments: q.data?.departments ?? [] };
   }, [q.data]);
 }

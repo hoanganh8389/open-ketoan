@@ -9,37 +9,52 @@
  *   tuỳ ý. Để trống lô thì khi ghi phần mềm tự chọn đúng như gợi ý.
  *   Lưu = XUẤT (trừ tồn bên chuyển ngay). Khác chi nhánh: chờ thủ kho nhập xác nhận; cùng chi nhánh: nhận luôn (bỏ tích được).
  */
+// [2026-12-08 kiennt] NT-KHO-009 — khung phiếu chung: hộp toàn màn (xem trước, Sửa mới sửa), Thông tin phiếu · Hàng hoá (BangDong) · Đính kèm · Lịch sử;
+//   tiêu đề chỉ loại phiếu + số; hỏi / báo bằng hoiXacNhan / hoiNhap / thongBao (đóng góp)
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useT } from '@bizcity/web-shell/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { BranchPicker, useBranches } from '@/components/filters';
 import { ItemPicker } from '@/components/pickers';
-import { Modal, NumInput } from '@/components/ui';
+import { NumInput } from '@/components/ui';
 import { HelpDrawer } from '@/components/HelpDrawer';
 import { PrintButton } from '@/components/print';
 import { TRADE_TEMPLATES } from '@/components/phieu-hang/printTemplates';
 import { ChonKho, khoCodeOf, useKho } from '@/components/phieu-hang/ChonKho';
 import { DocumentGateBanner, useDocumentGate } from '@/components/PostingGate';
 import { TepChungTu, docRefOf } from '@/components/dinh-kem/TepChungTu';
-import { ckApi, newLineKey, qtyText, statusClass, statusText, toPrintDoc, viDate, type CkDoc, type CkInput, type CkLine } from './api';
+import { ckApi, newLineKey, qtyText, statusText, toPrintDoc, viDate, type CkDoc, type CkInput, type CkLine } from './api';
+import { NgayInput } from '@/components/NgayInput';
+import { FileUp, HelpCircle } from 'lucide-react';
+import { HopThoaiChung, NutBieuTuong } from '@/components/khung/HopThoaiChung';
+import { KhungThongTin, NhomThongTin, PhanPhieu, ThanhBang } from '@/components/khung/DauPhieu';
+import { BangDong } from '@/components/khung/BangDong';
+import { hoiNhap, hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
 
 interface ItemRow { sku: string; name: string; unit: string }
 
 const round4 = (n: number) => Math.round(n * 10000) / 10000;
 
-export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onReceive, onAction }: {
+export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onReceive, onAction, batDauSua, onMoPhieu }: {
   value: CkDoc; saving: boolean; error: unknown;
   onSave: (d: CkInput, close: boolean) => void; onClose: () => void; onReceive?: () => void;
   /** Thao tác trên phiếu đã ghi (duyệt xuất, điều chỉnh, xác nhận, phiếu điện tử). */
   onAction?: (fn: () => Promise<CkDoc>) => void;
+  /** [2026-12-10 kiennt] NT-KHO-013 — mở thẳng chế độ sửa (phiếu nháp lập từ đề nghị điều chuyển) (đóng góp) */
+  batDauSua?: boolean;
+  /** [2026-12-10 kiennt] NT-KHO-014 — mở phiếu trả / phiếu gốc (đóng góp) */
+  onMoPhieu?: (id: string) => void;
 }) {
+  const { t } = useT();
   const isNew = !value.id;
   // [2026-11-15 Nguyễn Văn Thủy] đã duyệt xuất / đã nhận: chỉ sửa khi đang điều chỉnh (đóng góp)
   const adj = value.adjust;
   const posted = value.status === 'shipped' || value.status === 'received';
   const readOnly = value.status === 'cancelled' || value.status === 'rejected' || (posted && !adj);
   const draftLike = isNew || value.status === 'draft';
-  const ask = (text: string, min = 5) => { const r = window.prompt(text, ''); if (r === null) return null; if (r.trim().length < min) { window.alert(`Ghi rõ lý do (ít nhất ${min} ký tự)`); return null; } return r.trim(); };
+  // [2026-12-08 kiennt] NT-KHO-009 — hỏi lý do bằng hộp chung (hoiNhap), không dùng hộp của trình duyệt (đóng góp)
+  const ask = (tieuDe: string, nhan = 'Lý do', min = 5) => hoiNhap({ tieuDe, nhan, toiThieu: min });
   const doAct = (fn: () => Promise<CkDoc>) => onAction?.(fn);
   const [v, setV] = useState<CkDoc>(value);
   const [receiveNow, setReceiveNow] = useState<boolean | null>(null);
@@ -52,6 +67,8 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
   const branches = useBranches().data ?? [];
   const bname = (c: string) => branches.find((b) => b.code === c)?.name ?? '';
   const set = (p: Partial<CkDoc>) => setV((x) => ({ ...x, ...p }));
+  const khongHd = useQuery({ queryKey: ['kho', 'nhap-chua-hd', v.fromBranchCode], enabled: Boolean(v.fromBranchCode),
+    queryFn: () => api.get<{ docNo: string; lines: { sku: string }[] }[]>('/api/v1/purchase/stock-receipts-pending', { branchCode: v.fromBranchCode }) });
   const sameBranch = Boolean(v.fromBranchCode) && v.fromBranchCode === v.toBranchCode;
   const receiving = receiveNow ?? sameBranch;
   const fromWh = khoCodeOf(khoAll, v.fromBranchCode, v.fromWarehouse);
@@ -66,14 +83,31 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
     queryFn: () => ckApi.stock({ branchCode: v.fromBranchCode, warehouse: fromWh, date: v.docDate, skus, exceptId: value.id || undefined }),
   });
   const stock = stockQ.data?.stock ?? {};
-  const usedBySku = useMemo(() => { const m = new Map<string, number>(); for (const l of v.lines) m.set(l.sku, round4((m.get(l.sku) ?? 0) + (l.qty || 0))); return m; }, [v.lines]);
-  const over = skus.filter((s) => stock[s] !== undefined && (usedBySku.get(s) ?? 0) > stock[s]!);
+  // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — tồn Z (chờ hoá đơn + không hoá đơn) theo cờ dòng sổ kho của phân kho xuất; tồn có HĐ = tồn − tồn Z (đóng góp)
+  const stockZ = (stockQ.data as { stockZ?: Record<string, number> } | undefined)?.stockZ ?? {};
+  const zNay = v.reasonCode === 'KHONG-HD';
+  const khongHdSkus = useMemo(() => { const cho = new Set((khongHd.data ?? []).flatMap((x) => x.lines.map((l) => l.sku))); return skus.filter((s) => cho.has(s)); }, [khongHd.data, skus]);
+  // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — số chứng từ dự kiến hiện ngay (đổi theo Chuyển kho Z) (đóng góp)
+  const laZCk = zNay || khongHdSkus.length > 0;
+  const doiDaiCk = /^CK[0-9]{7,}Z?$/.test(v.docNo) && v.docNo.endsWith('Z') !== laZCk && (value.reasonCode === 'KHONG-HD') !== laZCk;
+  const soDuKienQ = useQuery({ queryKey: ['kho', 'ck-so-du-kien', v.docDate, laZCk], enabled: Boolean(v.docDate) && (!v.docNo || doiDaiCk), staleTime: 10_000,
+    queryFn: () => api.get<{ docNo: string }>('/api/v1/kho/transfers/so-du-kien', { docDate: v.docDate, z: laZCk ? '1' : '0' }) });
+  const soDuKienCk = soDuKienQ.data?.docNo ?? '';
+  // [2026-12-12 03:30 PM Nguyễn Văn Thủy] TACHZ — tồn ĐÚNG LOẠI từng dòng: phiếu Z / dòng tích Z dùng tồn Z, dòng thường dùng tồn có hoá đơn; vượt tồn tính theo loại (đóng góp)
+  // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: dòng không hoá đơn = dòng bỏ tích Xuất VAT (thay cột Z) (đóng góp)
+  const loaiDong = (l: CkLine) => (zNay || khongHdSkus.includes(l.sku) || l.xuatVat === false ? 'z' : 'hd');
+  const tonLoai = (l: CkLine) => (stock[l.sku] === undefined ? undefined : loaiDong(l) === 'z' ? stockZ[l.sku] ?? 0 : (stock[l.sku] ?? 0) - (stockZ[l.sku] ?? 0));
+  const usedBySku = useMemo(() => { const m = new Map<string, number>(); for (const l of v.lines) { const k = `${l.sku}|${loaiDong(l)}`; m.set(k, round4((m.get(k) ?? 0) + (l.qty || 0))); } return m; }, [v.lines, zNay, khongHdSkus]); // eslint-disable-line react-hooks/exhaustive-deps
+  const overLines = v.lines.filter((l) => { const t = tonLoai(l); return t !== undefined && (usedBySku.get(`${l.sku}|${loaiDong(l)}`) ?? 0) > t; });
+  const over = [...new Set(overLines.map((l) => `${l.sku}|${loaiDong(l)}`))];
+  const overText = (k: string) => { const [sku, loai] = k.split('|'); const l = v.lines.find((x) => x.sku === sku && loaiDong(x) === loai)!; return `${sku} ${loai === 'z' ? '(Z)' : ''} cần ${qtyText(usedBySku.get(k))}, tồn ${loai === 'z' ? 'không hoá đơn' : 'có hoá đơn'} ${qtyText(tonLoai(l))}`; };
+  const soDongKhongXuat = zNay ? 0 : v.lines.filter((l) => l.xuatVat === false && l.sku).length;
   // [2026-11-27 kiennt] NT-KHO-003 — công tắc bizcity.kho.negative_stock (HT13): block = không duyệt xuất được khi vượt tồn (máy chủ cũng
   // chặn — KHO_STOCK_SHORT); allow_warn (mặc định) = hỏi lại như cũ. Lưu nháp không trừ tồn nên vẫn ghi được (đóng góp)
   const xuatAmQ = useQuery({ queryKey: ['setting', 'bizcity.kho.negative_stock', v.docDate], staleTime: 60_000,
     queryFn: () => api.get<{ value: unknown }>('/api/v1/settings/values/bizcity.kho.negative_stock', { date: v.docDate || undefined }) });
   const chanXuatAm = xuatAmQ.data?.value === 'block';
-  const vuotTon = over.map((s) => `${s} cần ${qtyText(usedBySku.get(s))}, tồn ${qtyText(stock[s])}`).join('; ');
+  const vuotTon = over.map(overText).join('; ');
   const chanMsg = chanXuatAm && over.length ? `Xuất quá số tồn ở kho xuất (đơn vị đang chặn xuất âm): ${vuotTon}` : '';
 
   /**
@@ -151,164 +185,155 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
     v.lines.some((l) => !l.sku || !(l.qty > 0)) && 'Có dòng thiếu mã hàng hoặc số lượng',
   ].filter(Boolean) as string[];
 
-  const save = (close: boolean, mode?: 'draft' | 'ship') => {
+  const save = async (close: boolean, mode?: 'draft' | 'ship') => {
     const duyetXuat = draftLike && (mode ?? 'ship') === 'ship';
-    if (chanMsg && duyetXuat) { window.alert(`${chanMsg}.\nSửa số lượng, hoặc Lưu nháp rồi nhập / chuyển hàng vào kho xuất trước.`); return; }
-    if (over.length && !chanXuatAm && !window.confirm(`Vượt tồn ở kho xuất: ${over.map((s) => `${s} (cần ${qtyText(usedBySku.get(s))}, tồn ${qtyText(stock[s])})`).join(', ')}.\nVẫn ghi phiếu?`)) return;
-    onSave({
+    if (chanMsg && duyetXuat) { await thongBao({ tieuDe: 'Chưa duyệt xuất được', noiDung: `${chanMsg}. Sửa số lượng, hoặc Lưu nháp rồi nhập / chuyển hàng vào kho xuất trước.` }); return; }
+    if (over.length && !chanXuatAm && !(await hoiXacNhan({ tieuDe: 'Vượt tồn ở kho xuất', noiDung: `${over.map(overText).join('; ')}. Vẫn ghi phiếu?`, dongY: 'Vẫn ghi' }))) return;
+    let tachHangKhongXuatVat = false;
+    if (draftLike && soDongKhongXuat > 0) {
+      tachHangKhongXuatVat = await hoiXacNhan({ tieuDe: 'Tách hàng không xuất VAT (phiếu số + Z)', noiDung: `${soDongKhongXuat} dòng bỏ tích Xuất VAT (không hoá đơn) sẽ tách sang phiếu chuyển kho Z — số = số phiếu này + "Z", cùng ngày, kho, theo dõi cùng phiếu này. Tách ngay?`, dongY: 'Tách hàng không xuất VAT', huy: 'Chưa tách' });
+      if (!tachHangKhongXuatVat && duyetXuat) { await thongBao({ tieuDe: 'Chưa duyệt xuất được', noiDung: 'Còn dòng bỏ tích Xuất VAT chưa tách — chọn Tách hàng không xuất VAT, hoặc Lưu nháp để tách sau.' }); return; }
+    }
+    onSave({ tachHangKhongXuatVat,
       docNo: v.docNo, docDate: v.docDate, fromBranchCode: v.fromBranchCode, fromWarehouse: v.fromWarehouse, toBranchCode: v.toBranchCode, toWarehouse: v.toWarehouse,
-      reasonCode: v.reasonCode, note: v.note, lines: v.lines, receiveNow: draftLike ? receiving : undefined, mode: draftLike ? mode ?? 'ship' : undefined,
+      reasonCode: khongHdSkus.length || v.reasonCode === 'KHONG-HD' ? 'KHONG-HD' : v.reasonCode, note: v.note, lines: v.lines, receiveNow: draftLike ? receiving : undefined, mode: draftLike ? mode ?? 'ship' : undefined,
     }, close);
   };
   const totalQty = round4(v.lines.reduce((s, l) => s + (l.qty || 0), 0));
   const totalRec = round4(v.lines.reduce((s, l) => s + (l.receivedQty ?? l.qty ?? 0), 0));
   const showRec = value.status === 'received';
-  const title = <>Phiếu chuyển kho {v.docNo || '(mới)'} {!isNew && <span className={`badge ${statusClass(value)}`} style={{ marginLeft: 8 }}>{statusText(value)}</span>}</>;
-
+  const coXem = !isNew && !adj && value.status !== 'cancelled' && value.status !== 'rejected' && !(batDauSua && value.status === 'draft');
+  const tomTatTrangThai = draftLike ? '' : value.status === 'shipped' ? `Đã xuất ${viDate(value.docDate)}, chờ nhận` : value.status === 'received' ? `Đã nhận ${viDate(value.receivedDate)}${value.receivedBy ? ` · ${value.receivedBy}` : ''}${value.receivedNote ? ` · ${value.receivedNote}` : ''}` : value.receivedNote || '';
+  const lapDieuChinh = async () => { const r = await ask(value.status === 'received' ? 'Đề nghị điều chỉnh hai đầu' : 'Lập điều chỉnh'); if (r) doAct(() => ckApi.adjust(value.id, r)); };
+  const duyetDieuChinh = async () => {
+    if (value.einvoice) { const no = await ask(`Phiếu XK-VCNB điện tử ${value.einvoice.no} đã phát hành`, 'Số phiếu thay thế / điều chỉnh', 1); if (!no) return; doAct(() => ckApi.adjustApprove(value.id, { no, serial: value.einvoice?.serial })); }
+    else doAct(() => ckApi.adjustApprove(value.id));
+  };
+  const huyDieuChinh = async () => { if (await hoiXacNhan({ tieuDe: 'Huỷ điều chỉnh', noiDung: 'Bỏ thay đổi, phiếu về bản đã duyệt?', dongY: 'Huỷ điều chỉnh', huy: 'Không' })) doAct(() => ckApi.adjustCancel(value.id)); };
+  const ghiSoDienTu = async () => { const no = await ask('Ghi số phiếu điện tử', 'Số phiếu XK-VCNB điện tử đã phát hành', 1); if (no) doAct(() => ckApi.einvoice(value.id, { no })); };
+  type Dg = CkLine;
   return (
-    <Modal wide voucher={{ total: totalQty, totalLabel: 'Tổng số lượng' }} viewFirst={!isNew && !adj && value.status !== 'cancelled' && value.status !== 'rejected'} title={title} onClose={onClose}
-      viewActions={!isNew && value.status === 'shipped' && !adj && onReceive ? <button className="btn btn-primary" data-view-ok onClick={onReceive} title="Thủ kho nhập xác nhận đã nhận hàng (cộng tồn bên nhận)">Nhận hàng</button> : undefined}
-      footer={<>
-        {!isNew && <span data-view-ok style={{ marginRight: 'auto' }}><PrintButton screen="KHO01" templates={TRADE_TEMPLATES.transfer!} title="In phiếu theo nội dung đã ghi (sửa xong bấm Ghi rồi mới in)" getDocs={() => [toPrintDoc(value)]} /></span>}
+    <HopThoaiChung toanMan onClose={onClose} title={<>Phiếu chuyển kho {v.docNo && <span className="mono">{v.docNo}</span>}</>}
+      xem={{ viewFirst: coXem, viewActions: !isNew && value.status === 'shipped' && !adj && onReceive ? <button className="btn btn-primary" data-view-ok onClick={onReceive} title="Thủ kho nhập xác nhận đã nhận hàng (cộng tồn bên nhận)">Nhận hàng</button> : undefined }}
+      chanTrai={<>
+        <NutBieuTuong ten="Hướng dẫn" xemDuoc onClick={() => setHelp(true)}><HelpCircle size={16} /></NutBieuTuong>
+        {!isNew && <span data-view-ok><PrintButton screen="KHO01" templates={TRADE_TEMPLATES.transfer!} title="In phiếu theo nội dung đã ghi (sửa xong bấm Ghi rồi mới in)" getDocs={() => [toPrintDoc(value)]} /></span>}
+        {posted && !adj && <>
+          <button className="btn" data-view-ok disabled={saving} title={saving ? 'Đang ghi…' : value.status === 'received' ? 'Phiếu đã nhận: sửa phiếu phải điều chỉnh cả hai đầu, bên nhận xác nhận rồi mới duyệt' : 'Phiếu đã duyệt xuất: lập điều chỉnh để sửa — đầu nhận bị khoá nhận tới khi duyệt'} onClick={() => void lapDieuChinh()}>{value.status === 'received' ? 'Đề nghị điều chỉnh hai đầu' : 'Lập điều chỉnh'}</button>
+          {value.status === 'received' && onReceive && <button className="btn" data-view-ok disabled={saving} title={saving ? 'Đang ghi…' : 'Lệch số nhận: ghi lại số thực nhận, bắt buộc lý do, lưu lịch sử'} onClick={onReceive}>Biên bản chênh lệch</button>}
+          {!value.einvoice && <button className="btn" data-view-ok disabled={saving} title={saving ? 'Đang ghi…' : 'Ghi số phiếu xuất kho kiêm vận chuyển nội bộ điện tử đã phát hành'} onClick={() => void ghiSoDienTu()}>Ghi số phiếu điện tử</button>}
+        </>}
+        {adj && <button className="btn" disabled={saving} title={saving ? 'Đang ghi…' : 'Bỏ thay đổi, phiếu về bản đã duyệt; sổ không đổi'} onClick={() => void huyDieuChinh()}>Huỷ điều chỉnh</button>}
+      </>}
+      chanPhai={<>
         {draftLike && !readOnly && <>
-          <button className="btn" disabled={saving || problems.length > 0} title={problems.join('; ') || 'Lưu nháp: chưa trừ tồn, chưa vào sổ, sửa thoải mái'} onClick={() => save(false, 'draft')}>Lưu nháp</button>
-          <button className="btn btn-primary" disabled={saving || problems.length > 0 || Boolean(chanMsg)} title={problems.join('; ') || chanMsg || 'Ghi và duyệt xuất: trừ tồn bên chuyển, ghi sổ đầu xuất (Ctrl+S)'} onClick={() => save(false, 'ship')}>Ghi và duyệt xuất</button>
+          <button className="btn" disabled={saving || problems.length > 0} title={saving ? 'Đang ghi…' : problems.join('; ') || 'Lưu nháp: chưa trừ tồn, chưa vào sổ, sửa thoải mái'} onClick={() => void save(false, 'draft')}>Lưu nháp</button>
+          <button className="btn btn-primary" disabled={saving || problems.length > 0 || Boolean(chanMsg)} title={saving ? 'Đang ghi…' : problems.join('; ') || chanMsg || 'Ghi và duyệt xuất: trừ tồn bên chuyển, ghi sổ đầu xuất (Ctrl+S)'} onClick={() => void save(false, 'ship')}>Ghi và duyệt xuất</button>
         </>}
         {adj && <>
-          <button className="btn" disabled={saving || problems.length > 0} title="Ghi nội dung điều chỉnh — sổ chưa đổi" onClick={() => save(false)}>Ghi</button>
-          {adj.both && !adj.confirmedBy && <button className="btn" disabled={saving} title="Bên nhận đồng ý điều chỉnh hai đầu (phiếu đã nhận)" onClick={() => doAct(() => ckApi.adjustConfirm(value.id))}>Bên nhận xác nhận</button>}
-          <button className="btn btn-primary" disabled={saving || problems.length > 0 || (adj.both && !adj.confirmedBy)} title={adj.both && !adj.confirmedBy ? 'Chờ bên nhận xác nhận' : 'Đảo bút toán bản đã duyệt, ghi bản điều chỉnh'} onClick={() => {
-            if (value.einvoice) { const no = window.prompt(`Phiếu XK-VCNB điện tử ${value.einvoice.no} đã phát hành — ghi số phiếu thay thế / điều chỉnh:`, ''); if (!no?.trim()) return; doAct(() => ckApi.adjustApprove(value.id, { no: no.trim(), serial: value.einvoice?.serial })); }
-            else doAct(() => ckApi.adjustApprove(value.id));
-          }}>Duyệt điều chỉnh (đảo bản cũ, ghi bản mới)</button>
-          <button className="btn" disabled={saving} title="Bỏ thay đổi, phiếu về bản đã duyệt; sổ không đổi" onClick={() => { if (window.confirm('Huỷ điều chỉnh: bỏ thay đổi, phiếu về bản đã duyệt?')) doAct(() => ckApi.adjustCancel(value.id)); }}>Huỷ điều chỉnh</button>
+          <button className="btn" disabled={saving || problems.length > 0} title={saving ? 'Đang ghi…' : problems.join('; ') || 'Ghi nội dung điều chỉnh — sổ chưa đổi'} onClick={() => void save(false)}>Ghi</button>
+          {adj.both && !adj.confirmedBy && <button className="btn" disabled={saving} title={saving ? 'Đang ghi…' : 'Bên nhận đồng ý điều chỉnh hai đầu (phiếu đã nhận)'} onClick={() => doAct(() => ckApi.adjustConfirm(value.id))}>Bên nhận xác nhận</button>}
+          <button className="btn btn-primary" disabled={saving || problems.length > 0 || (adj.both && !adj.confirmedBy)} title={saving ? 'Đang ghi…' : problems.join('; ') || (adj.both && !adj.confirmedBy ? 'Chờ bên nhận xác nhận' : 'Đảo bút toán bản đã duyệt, ghi bản điều chỉnh')} onClick={() => void duyetDieuChinh()}>Duyệt điều chỉnh</button>
         </>}
-        {posted && !adj && <>
-          <button className="btn" data-view-ok disabled={saving} title={value.status === 'received' ? 'Phiếu đã nhận: sửa phiếu phải điều chỉnh cả hai đầu, bên nhận xác nhận rồi mới duyệt' : 'Phiếu đã duyệt xuất: lập điều chỉnh để sửa — đầu nhận bị khoá nhận tới khi duyệt'} onClick={() => { const r = ask(value.status === 'received' ? 'Đề nghị điều chỉnh hai đầu — ghi lý do:' : 'Lập điều chỉnh — ghi lý do:'); if (r) doAct(() => ckApi.adjust(value.id, r)); }}>{value.status === 'received' ? 'Đề nghị điều chỉnh hai đầu' : 'Lập điều chỉnh'}</button>
-          {value.status === 'received' && onReceive && <button className="btn" data-view-ok disabled={saving} title="Lệch số nhận: ghi lại số thực nhận, bắt buộc lý do, lưu lịch sử" onClick={onReceive}>Biên bản chênh lệch</button>}
-          {!value.einvoice && <button className="btn" data-view-ok disabled={saving} title="Ghi số phiếu xuất kho kiêm vận chuyển nội bộ điện tử đã phát hành" onClick={() => { const no = window.prompt('Số phiếu XK-VCNB điện tử đã phát hành:', ''); if (no?.trim()) doAct(() => ckApi.einvoice(value.id, { no: no.trim() })); }}>Ghi số phiếu điện tử</button>}
-        </>}
-        <button className="btn" onClick={onClose}>Thoát</button>
+        <button className="btn" onClick={onClose}>Đóng</button>
       </>}>
-      <div className="full row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <span className="muted" style={{ fontSize: 12 }}>
-          {draftLike ? 'Lưu nháp: chưa trừ tồn. Ghi và duyệt xuất: tồn bên chuyển giảm ngay.' : value.status === 'shipped' ? `Đã xuất ${viDate(value.docDate)}, chờ thủ kho nhập xác nhận.` : value.status === 'received' ? `Đã nhận ${viDate(value.receivedDate)}${value.receivedBy ? ` · ${value.receivedBy}` : ''}${value.receivedNote ? ` · ${value.receivedNote}` : ''}.` : value.receivedNote || ''}
-        </span>
-        <button type="button" className="btn btn-sm btn-help" onClick={() => setHelp(true)}>? Hướng dẫn</button>
-      </div>
       {help && <HelpDrawer guideKey="kho-phieu-chuyen-kho" onClose={() => setHelp(false)} />}
       <DocumentGateBanner advisories={gate.advisories} />
-      {adj && <div className="full alert alert-warn" title="Bút toán bản đã duyệt vẫn nằm trong sổ cho tới khi duyệt điều chỉnh">
-        <b>{adj.both ? 'Đang điều chỉnh hai đầu (phiếu đã nhận)' : 'Đang điều chỉnh phiếu đã duyệt xuất'}</b> — sổ vẫn theo bản đã duyệt; đầu nhận bị khoá nhận. Lý do: {adj.reason} · {adj.by}, {new Date(adj.at).toLocaleString('vi-VN')}
+      {adj && <div className="alert alert-warn" title="Bút toán bản đã duyệt vẫn nằm trong sổ cho tới khi duyệt điều chỉnh">
+        <b>{adj.both ? 'Đang điều chỉnh hai đầu' : 'Đang điều chỉnh phiếu đã duyệt xuất'}</b> — sổ vẫn theo bản đã duyệt; đầu nhận bị khoá nhận. Lý do: {adj.reason} · {adj.by}, {new Date(adj.at).toLocaleString('vi-VN')}
         {adj.both && <> · {adj.confirmedBy ? `Bên nhận đã xác nhận: ${adj.confirmedBy}` : 'Chờ bên nhận xác nhận'}</>}
-        {value.einvoice && <> · Phiếu XK-VCNB điện tử {value.einvoice.no} đã phát hành: khi duyệt phải ghi số phiếu thay thế / điều chỉnh</>}
+        {value.einvoice && <> · Phiếu điện tử {value.einvoice.no} đã phát hành: khi duyệt phải ghi số phiếu thay thế / điều chỉnh</>}
       </div>}
-      {msg && <div className="full alert alert-ok ck-msg">{msg}</div>}
-
-      <div className="full ck-head">
-        <fieldset className="fgroup ck-box" disabled={readOnly}>
-          <legend>Thông tin chuyển kho</legend>
-          <div className="ck-grid">
-            <label title="Chi nhánh giao hàng — điền sẵn chi nhánh đang làm việc">Chi nhánh xuất</label>
-            <BranchPicker value={v.fromBranchCode} activeOnly onChange={(c) => set({ fromBranchCode: c, fromWarehouse: '' })} />
-            <label title="Chi nhánh nhận hàng. Chọn đúng chi nhánh xuất để chuyển giữa hai kho trong cùng chi nhánh">Chi nhánh nhập</label>
-            <BranchPicker value={v.toBranchCode} activeOnly onChange={(c) => set({ toBranchCode: c, toWarehouse: '' })} />
-            <label title="Phân kho xuất — chỉ các kho của chi nhánh xuất; mọi dòng xuất từ kho này">Kho xuất</label>
-            <ChonKho branchCode={v.fromBranchCode} value={v.fromWarehouse} disabled={readOnly} onChange={(c) => set({ fromWarehouse: c })} />
-            <label title="Phân kho nhập — chỉ các kho của chi nhánh nhập">Kho nhập</label>
-            <ChonKho branchCode={v.toBranchCode} value={v.toWarehouse} disabled={readOnly} avoid={sameBranch ? fromWh : undefined} onChange={(c) => set({ toWarehouse: c })} />
-            <label>Diễn giải</label>
-            <textarea className="input ck-note" rows={2} value={v.note} placeholder={v.toBranchCode ? `Chuyển hàng sang ${v.toBranchCode}${bname(v.toBranchCode) ? ` — ${bname(v.toBranchCode)}` : ''}` : ''} onChange={(e) => set({ note: e.target.value })} />
-          </div>
-        </fieldset>
-        <fieldset className="fgroup ck-box ck-side" disabled={readOnly}>
-          <legend>Phiếu</legend>
-          <div className="ck-grid2">
-            <label>Số phiếu</label><input className="input mono" value={v.docNo} placeholder="(tự sinh)" onChange={(e) => set({ docNo: e.target.value.trim() })} />
-            <label title="Ngày xuất kho">Ngày</label><input className="input" type="date" value={v.docDate} onChange={(e) => set({ docDate: e.target.value })} />
-            <label>Trạng thái</label><span className={isNew ? 'ck-new' : ''}>{isNew ? 'Mới' : statusText(value)}</span>
-            {value.einvoice && <><label title="Phiếu xuất kho kiêm vận chuyển nội bộ điện tử đã phát hành">Phiếu điện tử</label><span className="mono">{value.einvoice.serial ? `${value.einvoice.serial} · ` : ''}{value.einvoice.no}</span></>}
-            {draftLike && <>
-              <label />
-              <label className="row" style={{ gap: 6, fontWeight: 400 }} title="Bỏ tích: chờ thủ kho nhập xác nhận (hàng nằm ở hàng đang chuyển). Cùng chi nhánh thì mặc định nhận luôn">
-                <input type="checkbox" checked={receiving} onChange={(e) => setReceiveNow(e.target.checked)} /> Nhận luôn khi ghi
-              </label>
+      {msg && <div className="alert alert-ok ck-msg">{msg}</div>}
+      {Boolean(error) && <div className="alert alert-bad">{errorText(error)}</div>}
+      {/* [2026-12-10 kiennt] NT-KHO-014 — liên kết phiếu trả phần nhận thiếu ↔ phiếu gốc (đóng góp) */}
+      {value.returnOf && <div className="alert alert-info" role="status">Phiếu trả phần nhận thiếu của phiếu <b className="mono">{value.returnOf.docNo}</b>
+        {onMoPhieu && <> · <button type="button" className="btn btn-xs" data-view-ok onClick={() => onMoPhieu(value.returnOf!.id)}>Mở phiếu gốc</button></>}</div>}
+      {(value.returns?.length ?? 0) > 0 && <div className="alert alert-warn" role="status">Nhận thiếu — phần thiếu trả về {value.fromBranchCode} bằng phiếu
+        {value.returns!.map((x) => <span key={x.id}> <button type="button" className="btn btn-xs" data-view-ok title="Mở phiếu chuyển trả" disabled={!onMoPhieu} onClick={() => onMoPhieu?.(x.id)}>{x.docNo} · {x.status === 'draft' ? 'Nháp' : x.status === 'shipped' ? 'Đã xuất, chờ nhận' : 'Đã nhận'}</button></span>)}</div>}
+      {chanMsg && draftLike && !readOnly && <div className="alert alert-bad" style={{ fontSize: 12.5 }}>Chưa duyệt xuất được — {chanMsg}. Sửa số lượng, hoặc <b>Lưu nháp</b> rồi nhập / chuyển hàng vào kho xuất trước.</div>}
+      <div className="ph-the-gop">
+        <KhungThongTin khoa={readOnly} tomTat={[['Số', v.docNo || 'phiếu mới'], ['Ngày', viDate(v.docDate)], ['Xuất', [v.fromBranchCode, fromWh].filter(Boolean).join(' · ')], ['Nhập', [v.toBranchCode, toWh].filter(Boolean).join(' · ')], ['Trạng thái', isNew ? '' : statusText(value)], ['Diễn giải', v.note]]}>
+          <NhomThongTin ten="Chuyển kho" className="nhom-ncc">
+            {/* [2026-12-11 Nguyễn Văn Thủy] HOADONZ — chọn ngay đầu phiếu: chuyển hàng có hoá đơn hay hàng Z (không hoá đơn, số phiếu đuôi Z dải riêng — phiếu bill Z của chuyển kho);
+                hàng chưa có chứng từ mua thì phần mềm tự chọn Z (đóng góp) */}
+            <div className="field"><label title={'Hàng Z = không hoá đơn: số phiếu đuôi Z (dải riêng, đồng bộ thuế loại ra), dòng hàng hai đầu mang cờ không hoá đơn để tính tồn Z.'}>Hàng chuyển</label>
+              <select className="select input" disabled={readOnly || khongHdSkus.length > 0} title={khongHdSkus.length > 0 ? 'Hàng chưa có hoá đơn mua — phần mềm tự chọn hàng Z' : readOnly ? 'Phiếu đã duyệt: không đổi' : 'Chuyển hàng có hoá đơn hay hàng Z (không hoá đơn)'}
+                value={khongHdSkus.length > 0 || v.reasonCode === 'KHONG-HD' ? 'z' : 'hd'} onChange={(e) => set({ reasonCode: e.target.value === 'z' ? 'KHONG-HD' : undefined })}>
+                <option value="hd">Hàng có hoá đơn</option><option value="z">Hàng Z — không hoá đơn</option></select></div>
+            <div className="field"><label title="Chi nhánh giao hàng — điền sẵn chi nhánh đang làm việc">Chi nhánh xuất</label><BranchPicker value={v.fromBranchCode} activeOnly onChange={(c) => set({ fromBranchCode: c, fromWarehouse: '' })} /></div>
+            <div className="field"><label title="Chọn đúng chi nhánh xuất để chuyển giữa hai kho trong cùng chi nhánh">Chi nhánh nhập</label><BranchPicker value={v.toBranchCode} activeOnly onChange={(c) => set({ toBranchCode: c, toWarehouse: '' })} /></div>
+            <div className="field"><label title="Chỉ các kho của chi nhánh xuất; mọi dòng xuất từ kho này">Kho xuất</label><ChonKho branchCode={v.fromBranchCode} value={v.fromWarehouse} disabled={readOnly} onChange={(c) => set({ fromWarehouse: c })} /></div>
+            <div className="field"><label title="Chỉ các kho của chi nhánh nhập">Kho nhập</label><ChonKho branchCode={v.toBranchCode} value={v.toWarehouse} disabled={readOnly} avoid={sameBranch ? fromWh : undefined} onChange={(c) => set({ toWarehouse: c })} /></div>
+            <div className="field span4"><label>Diễn giải</label><input className="input" value={v.note} placeholder={v.toBranchCode ? `Chuyển hàng sang ${v.toBranchCode}${bname(v.toBranchCode) ? ` — ${bname(v.toBranchCode)}` : ''}` : ''} onChange={(e) => set({ note: e.target.value })} /></div>
+            {/* [2026-12-07 Nguyễn Văn Thủy] KHO — chuyển kho KHÔNG chọn lý do: hàng còn chờ hoá đơn mua (nhập trước) thì phần mềm tự đánh dấu
+                "Chuyển kho không hoá đơn" theo chứng từ thực tế, đầu nhận ghi "Nhận kho không hoá đơn", theo dõi ở KHO10 (đóng góp) */}
+            {khongHdSkus.length > 0 && <div className="field span4"><label title="Tự nhận ra theo phiếu nhập kho chưa có hoá đơn mua của chi nhánh xuất">Hàng chưa hoá đơn</label>
+              <small className="muted" title={khongHdSkus.join(', ')}>{khongHdSkus.length} mã chưa có hoá đơn mua — phiếu ghi "Chuyển kho Z (không hoá đơn)", theo dõi ở KHO10</small></div>}
+          </NhomThongTin>
+          <NhomThongTin ten="Chứng từ" className="nhom-ct">
+            <div className="field"><label title="Số kế tiếp của dãy (đuôi Z = chuyển kho Z, dải riêng). Số chính thức cấp lúc ghi">Số chứng từ{doiDaiCk && soDuKienCk ? <small className="muted"> → {soDuKienCk} khi ghi</small> : null}</label><input className="input mono" value={v.docNo} placeholder={soDuKienCk} onChange={(e) => set({ docNo: e.target.value.trim() })} /></div>
+            <div className="field"><label title="Ngày xuất kho">Ngày chứng từ</label><NgayInput className="input" value={v.docDate} onChange={(e) => set({ docDate: e.target.value })} /></div>
+            <div className="field"><label>Trạng thái</label><input className="input" readOnly title={tomTatTrangThai || undefined} value={isNew ? 'Mới' : statusText(value)} /></div>
+            {value.einvoice && <div className="field"><label title="Phiếu xuất kho kiêm vận chuyển nội bộ điện tử đã phát hành">Phiếu điện tử</label><input className="input mono" readOnly value={`${value.einvoice.serial ? `${value.einvoice.serial} · ` : ''}${value.einvoice.no}`} /></div>}
+            {draftLike && <div className="field"><label>&nbsp;</label><label className="row" style={{ gap: 6, fontWeight: 400 }} title="Bỏ tích: chờ thủ kho nhập xác nhận (hàng nằm ở hàng đang chuyển). Cùng chi nhánh thì mặc định nhận luôn">
+              <input type="checkbox" checked={receiving} onChange={(e) => setReceiveNow(e.target.checked)} /> Nhận luôn khi ghi</label></div>}
+          </NhomThongTin>
+        </KhungThongTin>
+        <PhanPhieu ten="Hàng hoá" so={v.lines.length} khongDau>
+          <ThanhBang
+            trai={!readOnly && <>
+              <div style={{ width: 300 }} title="Gõ mã / tên / mã vạch rồi Enter để thêm dòng; trùng mã thì cộng số lượng">
+                <ItemPicker key={pickKey} stockBranch={v.fromBranchCode ?? ''} stockWarehouse={fromWh} value="" onChange={(c) => void onPick(c)} placeholder="Thêm hàng: mã / tên / mã vạch" />
+              </div>
+              <button type="button" className="btn btn-sm" disabled={!v.lines.length || !v.fromBranchCode} title={!v.lines.length ? 'Chưa có dòng hàng' : !v.fromBranchCode ? 'Chọn chi nhánh xuất trước' : 'Điền lô hạn dùng sớm trước ở kho xuất cho các dòng chưa ghi lô tay'} onClick={async () => set({ lines: await suggest(v.lines.map((l) => (l.lotNo && !l.lotAuto ? l : { ...l, lotAuto: true }))) })}>Gợi ý lô</button>
             </>}
-          </div>
-        </fieldset>
-      </div>
-
-      <div className="full ck-lines-bar">
-        <b>Chi tiết phiếu</b>
-        {!readOnly && <>
-          <div style={{ width: 300 }} title="Gõ mã / tên / mã vạch rồi Enter để thêm dòng; trùng mã thì cộng số lượng">
-            <ItemPicker key={pickKey} value="" onChange={(c) => void onPick(c)} placeholder="Mã hàng: gõ mã / tên / mã vạch — Enter" />
-          </div>
-          <button type="button" className="btn btn-sm" onClick={() => setPaste('')} title="Dán nhiều dòng từ Excel: Mã hàng, Số lượng, Ghi chú">Dán từ Excel</button>
-          <button type="button" className="btn btn-sm" disabled={!v.lines.length || !v.fromBranchCode} title="Điền lô hạn dùng sớm trước ở kho xuất cho các dòng chưa ghi lô tay" onClick={async () => set({ lines: await suggest(v.lines.map((l) => (l.lotNo && !l.lotAuto ? l : { ...l, lotAuto: true }))) })}>Gợi ý lô</button>
-        </>}
-        <span className="muted" style={{ marginLeft: 'auto', fontSize: 12 }}>Tồn = tồn ở {v.fromBranchCode || 'chi nhánh xuất'}{fromWh ? ` · ${fromWh}` : ''} ngày {viDate(v.docDate)}. Lô để trống thì phần mềm tự chọn hạn sớm trước.</span>
-      </div>
-      <div className="full" style={{ overflowX: 'auto' }}>
-        <table className="grid-table ck-table">
-          <thead>
-            <tr>
-              <th style={{ width: 34 }}>#</th>
-              <th style={{ width: 90 }} title="Phân kho xuất (theo đầu phiếu)">Kho xuất</th>
-              <th style={{ width: 90 }} title="Phân kho nhập (theo đầu phiếu)">Kho nhập</th>
-              <th style={{ width: 120 }}>Mã hàng</th>
-              <th>Tên hàng</th>
-              <th style={{ width: 60 }}>ĐVT</th>
-              <th style={{ width: 80 }} title="Tồn ở chi nhánh + kho xuất tại ngày phiếu (không tính phiếu này). Đỏ = số chuyển của mã vượt tồn">Tồn</th>
-              <th style={{ width: 120 }} title="Số lô của NCC. Phần mềm gợi ý hạn sớm trước; sửa tay thì giữ đúng lô đã gõ">Số lô</th>
-              <th style={{ width: 130 }} title="Hạn dùng của lô">Hạn dùng</th>
-              <th style={{ width: 90 }} title="Số lượng xuất (đơn vị tính tồn kho)">Số lượng</th>
-              <th style={{ width: 90 }} title="Số thủ kho nhập xác nhận đã nhận; trống = chưa nhận">Số lượng nhập</th>
-              <th style={{ width: 160 }}>Ghi chú</th>
-              <th style={{ width: 30 }} />
-            </tr>
-          </thead>
-          <tbody>
-            {v.lines.map((l, i) => {
-              const bad = over.includes(l.sku);
-              return (
-                <tr key={l.lineKey}>
-                  <td style={{ textAlign: 'center' }}>{i + 1}</td>
-                  <td className="mono muted">{fromWh || 'mặc định'}</td>
-                  <td className="mono muted">{toWh || 'mặc định'}</td>
-                  <td className="mono">{l.sku}</td>
-                  <td>{l.name}</td>
-                  <td>{l.unit}</td>
-                  <td className={`num ${bad ? 'ck-over' : ''}`} title={bad ? `Cả phiếu chuyển ${qtyText(usedBySku.get(l.sku))}, tồn ${qtyText(stock[l.sku])}` : undefined}>{stockQ.isFetching && stock[l.sku] === undefined ? '…' : qtyText(stock[l.sku])}</td>
-                  <td><input className={`input mono ${l.lotAuto && l.lotNo ? 'ck-auto' : ''}`} value={l.lotNo ?? ''} disabled={readOnly} placeholder="tự chọn" title={l.lotAuto && l.lotNo ? 'Lô phần mềm gợi ý (hạn sớm trước) — sửa được' : undefined} onChange={(e) => setLine(i, { lotNo: e.target.value.trim() || undefined, lotAuto: false })} /></td>
-                  <td><input className="input" type="date" value={l.expDate ?? ''} disabled={readOnly} onChange={(e) => setLine(i, { expDate: e.target.value || undefined, lotAuto: false })} /></td>
-                  <td><NumInput value={l.qty} disabled={readOnly} onChange={(n) => setLine(i, { qty: n ?? 0 })} onBlur={() => void reSuggestLine(i)} /></td>
-                  <td className="num">{showRec ? qtyText(l.receivedQty ?? l.qty) : ''}</td>
-                  <td><input className="input" value={l.note ?? ''} disabled={readOnly} onChange={(e) => setLine(i, { note: e.target.value || undefined })} /></td>
-                  <td>{!readOnly && <button type="button" className="btn btn-xs" title="Bỏ dòng" onClick={() => set({ lines: v.lines.filter((_, j) => j !== i) })}>×</button>}</td>
-                </tr>
-              );
-            })}
-            {!v.lines.length && <tr><td colSpan={13} className="muted" style={{ textAlign: 'center', padding: 12 }}>Chưa có dòng hàng — gõ mã hàng ở ô trên rồi Enter, hoặc Dán từ Excel</td></tr>}
-          </tbody>
-          <tfoot>
-            <tr className="ck-total"><td style={{ textAlign: 'center' }}><b>{v.lines.length}</b></td><td colSpan={8} style={{ textAlign: 'right' }}><b>Tổng</b></td><td className="num"><b>{qtyText(totalQty)}</b></td><td className="num"><b>{showRec ? qtyText(totalRec) : ''}</b></td><td colSpan={2} /></tr>
-          </tfoot>
-        </table>
+            phai={!readOnly && <NutBieuTuong ten="Nhập từ Excel" onClick={() => setPaste('')}><FileUp size={16} /></NutBieuTuong>} />
+          <BangDong<Dg> rows={v.lines} rowKey={(l) => l.lineKey} khoa={readOnly && (value.status === 'cancelled' ? 'Phiếu đã huỷ — không sửa được' : 'Phiếu đã ghi — bấm Lập điều chỉnh để sửa')} dinhCotCuoi rongToiThieu={1150}
+            trong="Chưa có dòng hàng — gõ mã hàng ở ô Thêm hàng rồi Enter, hoặc Nhập từ Excel" cot={[
+            { key: 'stt', ten: '#', o: (_, i) => i + 1, cong: String(v.lines.length) },
+            { key: 'whOut', ten: 'Kho xuất', title: 'Phân kho xuất (theo đầu phiếu)', oClass: () => 'mono muted', o: () => fromWh || 'mặc định' },
+            { key: 'whIn', ten: 'Kho nhập', title: 'Phân kho nhập (theo đầu phiếu)', oClass: () => 'mono muted', o: () => toWh || 'mặc định' },
+            { key: 'sku', ten: 'Mã hàng', oClass: () => 'mono', o: (l) => l.sku },
+            { key: 'name', ten: 'Tên hàng', rong: 200, o: (l) => l.name },
+            { key: 'unit', ten: 'ĐVT', o: (l) => l.unit },
+            // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — dòng hàng quà hay hàng chính (sổ kho ghi is_gift) (đóng góp)
+            { key: 'qua', ten: 'Quà', title: 'Dòng là hàng quà (tặng) hay hàng chính — sổ kho đánh dấu hàng quà để thống kê', o: (l, i) => <input type="checkbox" checked={Boolean(l.isGift)} disabled={readOnly || !l.sku}
+              title={readOnly ? 'Phiếu đã duyệt: không đổi' : !l.sku ? 'Chọn mã hàng trước' : l.isGift ? 'Hàng quà' : 'Hàng chính'} onChange={(e) => setLine(i, { isGift: e.target.checked || undefined })} /> },
+            // [2026-12-12 03:30 PM Nguyễn Văn Thủy] TACHZ — cột dòng không hoá đơn, ghi xong tách sang phiếu chuyển kho Z (đóng góp)
+            // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Z đổi thành cột "Xuất VAT" như phân hệ Mua / Bán — tích (mặc định) = hàng có hoá đơn; bỏ tích = chuyển hàng không hoá đơn
+            //   (tồn Z), ghi xong tách sang phiếu số + "Z". Phiếu chuyển kho Z thì mọi dòng bỏ tích, khoá (đóng góp)
+            { key: 'xuatvat', ten: t('ketoan:vat.export'), title: zNay ? t('ketoan:vat.transfer_z_all') : t('ketoan:vat.transfer_col_tip'),
+              o: (l: Dg, i: number) => <input type="checkbox" checked={!(zNay || l.xuatVat === false || khongHdSkus.includes(l.sku))} disabled={zNay || readOnly || !draftLike || !l.sku || khongHdSkus.includes(l.sku)}
+                title={zNay ? t('ketoan:vat.transfer_z_fixed') : khongHdSkus.includes(l.sku) ? t('ketoan:vat.transfer_no_purchase_invoice') : !draftLike ? t('ketoan:vat.split_draft_only') : l.xuatVat === false ? t('ketoan:vat.line_no_vat_split') : t('ketoan:vat.line_with_invoice')} onChange={(e) => setLine(i, { xuatVat: e.target.checked ? undefined : false })} /> },
+            { key: 'ton', ten: 'Tồn', so: true, title: `Tồn ĐÚNG LOẠI của dòng ở ${v.fromBranchCode || 'chi nhánh xuất'}${fromWh ? ` · ${fromWh}` : ''} ngày ${viDate(v.docDate)} (không tính phiếu này): dòng thường = tồn có hoá đơn, dòng Z = tồn không hoá đơn. Đỏ = vượt tồn`,
+              oClass: (l) => (over.includes(`${l.sku}|${loaiDong(l)}`) ? 'ck-over' : undefined),
+              oTitle: (l) => (stock[l.sku] === undefined ? undefined : `${loaiDong(l) === 'z' ? 'Tồn không hoá đơn (Z)' : 'Tồn có hoá đơn'}: ${qtyText(tonLoai(l))} — tổng tồn ${qtyText(stock[l.sku])} = có HĐ ${qtyText((stock[l.sku] ?? 0) - (stockZ[l.sku] ?? 0))} + Z ${qtyText(stockZ[l.sku] ?? 0)}${over.includes(`${l.sku}|${loaiDong(l)}`) ? ` · cả phiếu chuyển ${qtyText(usedBySku.get(`${l.sku}|${loaiDong(l)}`))}` : ''}`),
+              o: (l) => (stockQ.isFetching && stock[l.sku] === undefined ? '…' : stock[l.sku] === undefined ? '' : qtyText(tonLoai(l))) },
+            { key: 'lot', ten: 'Số lô', title: 'Phần mềm gợi ý hạn sớm trước; trống thì khi ghi tự chọn', rong: 110, o: (l, i) => <input className={`input mono ${l.lotAuto && l.lotNo ? 'ck-auto' : ''}`} value={l.lotNo ?? ''} placeholder="tự chọn" title={l.lotAuto && l.lotNo ? 'Lô phần mềm gợi ý (hạn sớm trước) — sửa được' : undefined} onChange={(e) => setLine(i, { lotNo: e.target.value.trim() || undefined, lotAuto: false })} /> },
+            { key: 'exp', ten: 'Hạn dùng', rong: 120, o: (l, i) => <NgayInput className="input" value={l.expDate ?? ''} onChange={(e) => setLine(i, { expDate: e.target.value || undefined, lotAuto: false })} /> },
+            { key: 'qty', ten: 'Số lượng', so: true, title: 'Số lượng xuất (đơn vị tính tồn kho)', rong: 90, o: (l, i) => <NumInput value={l.qty} onChange={(n) => setLine(i, { qty: n ?? 0 })} onBlur={() => void reSuggestLine(i)} />, cong: qtyText(totalQty) },
+            { key: 'rec', ten: 'Số lượng nhập', so: true, title: 'Số thủ kho nhập xác nhận đã nhận; trống = chưa nhận', o: (l) => (showRec ? qtyText(l.receivedQty ?? l.qty) : ''), cong: showRec ? qtyText(totalRec) : '' },
+            { key: 'note', ten: 'Ghi chú', rong: 150, o: (l, i) => <input className="input" value={l.note ?? ''} onChange={(e) => setLine(i, { note: e.target.value || undefined })} /> },
+            { key: 'xoa', ten: '', an: readOnly, o: (_, i) => <button type="button" className="btn btn-xs" title="Bỏ dòng" onClick={() => set({ lines: v.lines.filter((_, j) => j !== i) })}>×</button> },
+          ]} />
+          {problems.length > 0 && !readOnly && <div className="muted" style={{ fontSize: 12 }}>Chưa ghi được: {problems.join(' · ')}</div>}
+        </PhanPhieu>
       </div>
       {/* [2026-11-12 kiennt] NT-QUY-001 — đính kèm chứng từ gốc (biên bản giao nhận, lệnh điều động…) theo chứng từ đầu xuất; phiếu mới: ghi trước */}
-      <div className="full"><TepChungTu docRef={docRefOf(value.outDocKey)} defaultKind="bien_ban" /></div>
-      {!!value.adjustments?.length && <div className="full">
-        <b>Lịch sử điều chỉnh / chênh lệch</b>
-        <table className="grid full" style={{ marginTop: 4 }}><thead><tr><th>Loại</th><th>Lập</th><th>Lý do</th><th>Xác nhận / duyệt</th><th>Thay đổi</th><th>Phiếu điện tử</th></tr></thead><tbody>
-          {value.adjustments.map((h, i) => <tr key={i}><td>{h.kind === 'chenh_lech' ? 'Biên bản chênh lệch' : h.both ? 'Điều chỉnh hai đầu' : 'Điều chỉnh đầu xuất'}</td><td>{h.by}<br /><small className="muted">{new Date(h.at).toLocaleString('vi-VN')}</small></td><td>{h.reason}</td><td>{[h.confirmedBy && `Nhận xác nhận: ${h.confirmedBy}`, h.approvedBy && `Duyệt: ${h.approvedBy}`].filter(Boolean).join(' · ') || '—'}</td><td>{h.changes.join('; ') || '—'}</td><td>{h.einvoiceOld?.no && h.einvoiceNew?.no && h.einvoiceOld.no !== h.einvoiceNew.no ? `${h.einvoiceOld.no} → ${h.einvoiceNew.no}` : h.einvoiceNew?.no ?? '—'}</td></tr>)}
-        </tbody></table>
-      </div>}
-      {problems.length > 0 && !readOnly && <div className="full muted" style={{ fontSize: 12 }}>Chưa ghi được: {problems.join(' · ')}</div>}
-      {chanMsg && draftLike && !readOnly && <div className="full alert alert-bad" style={{ fontSize: 12.5, margin: 0 }}>Chưa duyệt xuất được — {chanMsg}. Sửa số lượng, hoặc <b>Lưu nháp</b> rồi nhập / chuyển hàng vào kho xuất trước.</div>}
-      {Boolean(error) && <div className="alert alert-bad full">{errorText(error)}</div>}
+      <PhanPhieu ten="Tệp đính kèm" moSan={false}><TepChungTu docRef={docRefOf(value.outDocKey)} defaultKind="bien_ban" /></PhanPhieu>
+      {!!value.adjustments?.length && <PhanPhieu ten="Lịch sử điều chỉnh / chênh lệch" so={value.adjustments.length} moSan={false}>
+        <BangDong<NonNullable<CkDoc['adjustments']>[number]> rows={value.adjustments} rowKey={(_, i) => String(i)} cot={[
+          { key: 'kind', ten: 'Loại', o: (h) => (h.kind === 'chenh_lech' ? 'Biên bản chênh lệch' : h.both ? 'Điều chỉnh hai đầu' : 'Điều chỉnh đầu xuất') },
+          { key: 'by', ten: 'Người lập', o: (h) => <>{h.by}<br /><small className="muted">{new Date(h.at).toLocaleString('vi-VN')}</small></> },
+          { key: 'reason', ten: 'Lý do', o: (h) => h.reason },
+          { key: 'ok', ten: 'Xác nhận / duyệt', o: (h) => [h.confirmedBy && `Nhận xác nhận: ${h.confirmedBy}`, h.approvedBy && `Duyệt: ${h.approvedBy}`].filter(Boolean).join(' · ') || '—' },
+          { key: 'changes', ten: 'Thay đổi', o: (h) => h.changes.join('; ') || '—' },
+          { key: 'einv', ten: 'Phiếu điện tử', o: (h) => (h.einvoiceOld?.no && h.einvoiceNew?.no && h.einvoiceOld.no !== h.einvoiceNew.no ? `${h.einvoiceOld.no} → ${h.einvoiceNew.no}` : h.einvoiceNew?.no ?? '—') },
+        ]} />
+      </PhanPhieu>}
       {paste !== null && <DanExcel onCancel={() => setPaste(null)} onOk={(t) => void onPaste(t)} />}
-    </Modal>
+    </HopThoaiChung>
   );
 }
 
@@ -317,9 +342,9 @@ function DanExcel({ onOk, onCancel }: { onOk: (text: string) => void; onCancel: 
   const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (
-    <Modal title="Dán dòng hàng từ Excel" onClose={onCancel} footer={<><button className="btn btn-primary" disabled={!t.trim()} onClick={() => onOk(t)}>Thêm vào phiếu</button><button className="btn" onClick={onCancel}>Thoát</button></>}>
-      <div className="full muted" style={{ fontSize: 12 }}>Chép các cột <b>Mã hàng · Số lượng · Ghi chú</b> trong Excel rồi dán vào đây (dòng tiêu đề tự bỏ qua). Trùng mã thì cộng số lượng; lô tự gợi ý hạn sớm trước.</div>
-      <textarea ref={ref} className="input full mono" rows={12} value={t} onChange={(e) => setT(e.target.value)} placeholder={'100861009B\t12\n100021004\t6\tHàng trưng bày'} />
-    </Modal>
+    <HopThoaiChung hep title="Nhập dòng hàng từ Excel" onClose={onCancel} chanPhai={<><button className="btn btn-primary" disabled={!t.trim()} title={t.trim() ? undefined : 'Dán dữ liệu từ Excel trước'} onClick={() => onOk(t)}>Thêm vào phiếu</button><button className="btn" onClick={onCancel}>Huỷ</button></>}>
+      <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>Chép các cột <b>Mã hàng · Số lượng · Ghi chú</b> trong Excel rồi dán vào đây (dòng tiêu đề tự bỏ qua). Trùng mã thì cộng số lượng; lô tự gợi ý hạn sớm trước.</div>
+      <textarea ref={ref} className="input mono" style={{ width: '100%' }} rows={12} value={t} onChange={(e) => setT(e.target.value)} placeholder={'100861009B\t12\n100021004\t6\tHàng trưng bày'} />
+    </HopThoaiChung>
   );
 }

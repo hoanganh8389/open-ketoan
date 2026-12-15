@@ -28,7 +28,8 @@ export const campaignInput = z.object({
   /** NT-BH-050 V1: amount = mệnh giá tiền; percent = giảm % (tối đa `maxDiscount`). */
   discountType: z.enum(['amount', 'percent']).default('amount'),
   faceValue: z.number().int('Mệnh giá là số nguyên đồng').positive('Mệnh giá phải lớn hơn 0').nullish(),
-  discountPercent: z.number().positive('Phần trăm giảm phải lớn hơn 0').max(100, 'Phần trăm giảm tối đa 100').nullish(),
+  // [2026-12-04 11:35 AM khanhtd] NGHIEM-THU — NT-BH-086: khoảng (0, 100] kiểm ở campaignProblems — lõi dịch lỗi khuôn kiểm thành câu chung kèm tên trường, mất câu tiếng Việt (đóng góp)
+  discountPercent: z.number().nullish(),
   maxDiscount: z.number().int('Giảm tối đa là số nguyên đồng').positive('Giảm tối đa phải lớn hơn 0').nullish(),
   /** NT-BH-050 V2: mỗi khách dùng tối đa N mã của đợt (trống = không giới hạn). */
   perCustomer: z.number().int().positive('Mỗi khách tối đa phải lớn hơn 0').max(1000).nullish(),
@@ -51,6 +52,7 @@ export function campaignProblems(c: CampaignInput): string[] {
   const p: string[] = [];
   if (c.discountType === 'amount' && !(c.faceValue && c.faceValue > 0)) p.push('Chưa nhập mệnh giá (đồng)');
   if (c.discountType === 'percent' && !(c.discountPercent && c.discountPercent > 0)) p.push('Voucher giảm % phải nhập phần trăm giảm (lớn hơn 0, tối đa 100)');
+  else if (c.discountType === 'percent' && c.discountPercent! > 100) p.push('Phần trăm giảm tối đa 100 (vd 10 = giảm 10 %)');
   if (c.issuer === 'brand' && !c.issuerPartnerCode) p.push('Voucher hãng phải chọn hãng / NCC phát');
   if (c.issuer === 'brand' && !c.paymentMethodCode) p.push('Voucher hãng phải chọn hình thức thanh toán (kế toán khai tài khoản phải thu hãng ở hình thức)');
   if (c.kind === 'next_purchase' && !c.skus.length && !c.brandCodes.length) p.push('Voucher lần mua sau phải chọn sản phẩm hoặc nhãn áp dụng');
@@ -121,6 +123,8 @@ export function checkCode(code: string, row: CodeRow | null, c: Campaign | null,
   branch?: string;
   /** Số mã khác của đợt khách này đã dùng (đơn / phiếu khác) + đã chọn trước trong chính đơn này — kiểm giới hạn mỗi khách. */
   customerUsed?: number;
+  /** Trong `customerUsed`: số mã cùng đợt đã chọn trước trong chính đơn này — chỉ để chọn câu báo (NT-BH-086). */
+  inOrder?: number;
 }): { problem: Problem } | { applicableSkus: string[] | null } {
   const bad = (reason: string, message: string, extra: Partial<Problem> = {}) => ({ problem: { code, reason, message, ...extra } });
   if (!row || !c) return bad('VOUCHER_NOT_FOUND', `Không có voucher ${code}`);
@@ -139,7 +143,13 @@ export function checkCode(code: string, row: CodeRow | null, c: Campaign | null,
     return bad('VOUCHER_NOT_APPLICABLE', `Voucher ${code} (${c.name}) chỉ dùng ở cửa hàng ${c.branchCodes.join(', ')} — không dùng ở ${o.branch}`);
   }
   if (c.perCustomer && (o.customerUsed ?? 0) >= c.perCustomer && !(row.status === 'used' && row.usedRefId === o.refId)) {
-    return bad('VOUCHER_USED', `Khách đã dùng ${o.customerUsed} voucher của đợt ${c.name} — mỗi khách tối đa ${c.perCustomer}`);
+    // [2026-12-04 11:35 AM khanhtd] NGHIEM-THU — NT-BH-086: câu báo tách "đã dùng ở đơn trước" khỏi "đơn này đã có mã cùng đợt" (đóng góp)
+    const inOrder = Math.max(0, o.inOrder ?? 0);
+    const before = Math.max(0, (o.customerUsed ?? 0) - inOrder);
+    const cap = `mỗi khách tối đa ${c.perCustomer}`;
+    if (inOrder > 0 && before === 0) return bad('VOUCHER_USED', `Đơn này đã có ${inOrder} mã của đợt ${c.name} — ${cap}, bỏ bớt mã ${code}`);
+    if (inOrder > 0) return bad('VOUCHER_USED', `Khách đã dùng ${before} voucher của đợt ${c.name} ở đơn trước, đơn này đã có ${inOrder} mã — ${cap}, bỏ bớt mã ${code}`);
+    return bad('VOUCHER_USED', `Khách đã dùng ${before} voucher của đợt ${c.name} — ${cap}`);
   }
   if (c.minOrder > 0 && o.orderTotal < c.minOrder) return bad('VOUCHER_MIN_ORDER', `Voucher ${code} cần đơn tối thiểu ${vnd(c.minOrder)} (đơn ${vnd(o.orderTotal)})`);
   if (c.kind === 'cash') return { applicableSkus: null };

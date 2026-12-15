@@ -8,6 +8,7 @@ import { GDT_STATUS } from '@bizcity/mua-hang-domain';
 import { api, errorText } from '@/lib/api';
 import { Loading, Modal } from '@/components/ui';
 import { dmy } from '../chung';
+import { BangNho } from '@/components/khung';
 
 export interface Nut { id: string | null; label: string; date: string; total: number | null; tthai: number | null; status: string; choNut: string | null; quanHe: 'thay_the' | 'dieu_chinh' | null; thieu: boolean }
 
@@ -35,30 +36,18 @@ export function HoaDonLienQuan({ id, onOpen, onClose }: { id: string; onOpen: (i
           Chuỗi hoá đơn của cùng người bán, xếp theo ngày: hoá đơn gốc trước, rồi hoá đơn thay thế / điều chỉnh cho nó. Lấy theo thông tin hoá đơn liên quan ghi trong XML.
         </div>
         {q.isLoading ? <Loading /> : q.isError ? <div className="alert alert-bad">{errorText(q.error)}</div> : (
-          <table className="mh-mini">
-            <thead><tr>
-              <th>Hoá đơn</th><th>Ngày</th><th title="Tình trạng trên cổng thuế lúc nhận">Trên cổng thuế</th><th title="Hoá đơn này thay thế / điều chỉnh cho hoá đơn nào">Liên quan</th>
-              <th className="num">Tổng thanh toán</th><th />
-            </tr></thead>
-            <tbody>
-              {nodes.map((n) => {
-                const s = n.tthai != null ? GDT_STATUS[n.tthai] : undefined;
-                const dangXem = n.id === id;
-                return (
-                  <tr key={n.id ?? `thieu:${n.label}`} style={dangXem ? { background: 'var(--sel, #eef4ff)', fontWeight: 600 } : undefined}>
-                    <td className="mono">{n.id && !dangXem ? <button type="button" className="hd-so-link mono" data-view-ok title="Mở hoá đơn này" onClick={() => onOpen(n.id!)}>{n.label}</button> : n.label}{dangXem && <span className="muted"> · đang xem</span>}</td>
-                    <td>{n.date ? dmy(n.date) : ''}</td>
-                    <td>{n.thieu ? <span className="badge badge-bad" title="Hoá đơn gốc ghi trong XML nhưng chưa có trên phần mềm: kiểm tra tool tải hoá đơn / cầu nối">Chưa có trên phần mềm</span>
-                      : s ? <span className={`badge ${s.warn ? 'badge-warn' : 'badge-gray'}`}>{s.label}</span> : n.status === 'cancelled' ? <span className="badge badge-gray">Đã huỷ trên phần mềm</span> : ''}</td>
-                    <td>{n.choNut ? `${n.quanHe === 'dieu_chinh' ? 'Điều chỉnh cho' : 'Thay thế cho'} ${nhan(n.choNut)}` : <span className="muted">Hoá đơn gốc</span>}</td>
-                    <td className="num">{n.total != null ? n.total.toLocaleString('vi-VN') : ''}</td>
-                    <td>{n.id && !dangXem && <button type="button" className="btn btn-xs" data-view-ok onClick={() => onOpen(n.id!)}>Mở</button>}</td>
-                  </tr>
-                );
-              })}
-              {!nodes.length && <tr><td colSpan={6} className="muted">Không có hoá đơn liên quan.</td></tr>}
-            </tbody>
-          </table>
+          <>
+          {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+          <BangNho rows={nodes} rowKey={(n) => n.id ?? `thieu:${n.label}`} rowClassName={(n) => (n.id === id ? 'selected' : '')} emptyText="Không có hoá đơn liên quan." columns={[
+            { key: 'label', header: 'Hoá đơn', className: 'mono', render: (n) => { const dangXem = n.id === id; return <>{n.id && !dangXem ? <button type="button" className="hd-so-link mono" data-view-ok title="Mở hoá đơn này" onClick={() => onOpen(n.id!)}>{n.label}</button> : n.label}{dangXem && <span className="muted"> · đang xem</span>}</>; } },
+            { key: 'date', header: 'Ngày', value: (n) => (n.date ? dmy(n.date) : '') },
+            { key: 'tthai', header: <span title="Tình trạng trên cổng thuế lúc nhận">Trên cổng thuế</span>, title: 'Trên cổng thuế', noSort: true, render: (n) => { const s = n.tthai != null ? GDT_STATUS[n.tthai] : undefined; return n.thieu ? <span className="badge badge-bad" title="Hoá đơn gốc ghi trong XML nhưng chưa có trên phần mềm: kiểm tra tool tải hoá đơn / cầu nối">Chưa có trên phần mềm</span>
+              : s ? <span className={`badge ${s.warn ? 'badge-warn' : 'badge-gray'}`}>{s.label}</span> : n.status === 'cancelled' ? <span className="badge badge-gray">Đã huỷ trên phần mềm</span> : ''; } },
+            { key: 'choNut', header: <span title="Hoá đơn này thay thế / điều chỉnh cho hoá đơn nào">Liên quan</span>, title: 'Liên quan', value: (n) => (n.choNut ? `${n.quanHe === 'dieu_chinh' ? 'Điều chỉnh cho' : 'Thay thế cho'} ${nhan(n.choNut)}` : 'Hoá đơn gốc'), render: (n) => (n.choNut ? `${n.quanHe === 'dieu_chinh' ? 'Điều chỉnh cho' : 'Thay thế cho'} ${nhan(n.choNut)}` : <span className="muted">Hoá đơn gốc</span>) },
+            { key: 'total', header: 'Tổng thanh toán', className: 'num', value: (n) => n.total ?? 0, render: (n) => (n.total != null ? n.total.toLocaleString('vi-VN') : '') },
+            { key: 'nut', header: '', noFilter: true, noSort: true, noExport: true, render: (n) => n.id && n.id !== id && <button type="button" className="btn btn-xs" data-view-ok onClick={() => onOpen(n.id!)}>Mở</button> },
+          ]} />
+          </>
         )}
       </div>
     </Modal>

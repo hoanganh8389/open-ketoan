@@ -8,7 +8,7 @@
  * Nơi đặt (modules/system) là có chủ đích: tiền tố này đã có dòng ở bảng lớp, không phải sửa tests/conformance/lib/layers.mjs hay
  * packages/contracts/src/index.ts. W2b (IN-POL-004) KHÔNG dời xuống Platform: cửa nạp gọi qua `registerPolicyRecompute` ở platform (00 §14); nợ N031-1 đóng.
  */
-import type { ZodType, ZodTypeDef } from 'zod';
+import type { ZodType } from 'zod';
 
 /** Cách ghi nhận kế toán của một kết quả — chỉ chỉ `reasonCode`, không số tài khoản (D030-3). */
 export interface Treatment {
@@ -35,7 +35,7 @@ export interface RuleContract<P = unknown, I = unknown, O = unknown> {
   // [2026-11-21 05:10 PM Võ Hoàng] PHASE-031 — S031-7 (31-S031-7 §1 mục 1): thêm miền 'approval' (approval.levels@1, nội dung ở setting_values); không phát hành inline
   domain: 'sale' | 'purchase' | 'approval';
   title: string;
-  params: ZodType<P, ZodTypeDef, unknown>;
+  params: ZodType<P, unknown>; // [2026-12-04 11:13 AM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — zod 4: ZodType<đầu ra, đầu vào> (bỏ ZodTypeDef)
   /** Các sai sót chéo trường mà zod không nói được (vd maxGiftQty < get.qty). Rỗng = phát hành được. */
   publishChecks(p: P): PublishIssue[];
   /** Cửa sổ chiến dịch trong NỘI DUNG (khác hiệu lực của bản ở sổ đăng ký). */

@@ -1,7 +1,7 @@
 // @bizcity-layer K kernel/posting
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 // [2026-11-01 04:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — dời sang packages/kernel (@bizcity/kernel, D010-7 chặng 3)
-// [2026-11-15 Nguyễn Văn Thủy] Tài khoản chỉ lấy từ 5 nguồn của Quy tắc hạch toán; bỏ tài khoản trên lý do, theo mặt hàng, công tắc lý do (đóng góp)
+// [2026-11-15 12:00 AM Nguyễn Văn Thủy] HT — Tài khoản chỉ lấy từ 5 nguồn của Quy tắc hạch toán; bỏ tài khoản trên lý do, theo mặt hàng, công tắc lý do (đóng góp)
 /**
  * TRA TÀI KHOẢN cho bộ định khoản. Khung Nợ / Có của từng loại chứng từ nằm ở rules/*.rule.ts (bất biến); tài khoản của
  * từng chân lấy từ đúng MỘT trong năm nguồn (docs/nghiep-vu/24-quy-tac-hach-toan.md):
@@ -91,6 +91,13 @@ export class AccountResolver {
     return group.cogs_account;
   }
 
+  /** TK kế toán chọn trên chứng từ (ghi đè TK ngầm định): phải là TK chi tiết có trong hệ thống tài khoản; sai → lỗi gộp. */
+  chosenAccount(code: string, what: string): string {
+    const a = this.cfg.accounts.get(code);
+    if (!a || !a.is_posting) { this.missing.add(`${what} ${code} không phải tài khoản chi tiết đang dùng`); return ''; }
+    return code;
+  }
+
   /** Mục đích xuất theo mã (đang dùng); không có → lỗi gộp. */
   purposeAccount(code: string, increase: boolean): string {
     const p = this.cfg.purposes?.get(code);
@@ -98,10 +105,14 @@ export class AccountResolver {
       this.missing.add(`Mục đích xuất ${code} chưa khai báo (hoặc đã ngừng dùng)`);
       return '';
     }
+    if (p.direction === 'purchase') {
+      this.missing.add(`Mục đích ${code} là mục đích mua vào, không dùng cho phiếu ${increase ? 'tăng' : 'giảm'} kho`);
+      return '';
+    }
     if (p.direction !== 'both' && p.direction !== (increase ? 'increase' : 'decrease')) {
       this.missing.add(`Mục đích ${code} dùng cho phiếu ${p.direction === 'increase' ? 'tăng' : 'giảm'} kho, không dùng cho phiếu ${increase ? 'tăng' : 'giảm'}`);
     }
-    return p.accountCode;
+    return p.accountCode ?? '';
   }
 
   taxCode(code: string): TaxCodeConfig {
@@ -113,7 +124,7 @@ export class AccountResolver {
     return t;
   }
 
-  // [2026-11-19 kiennt] NT-DM-012 — loại thuế cố định (chiều 'both', không khai TK): TK theo Quy tắc hạch toán; mua TSCĐ → 1332;
+  // [2026-11-19 06:34 PM kiennt] NT-DM-012 — loại thuế cố định (chiều 'both', không khai TK): TK theo Quy tắc hạch toán; mua TSCĐ → 1332;
   // kiểm hiệu lực thuế suất theo ngày chứng từ (vd 8% đến hết 31/12/2026). Mã cũ (V…, R…) ghi sổ như trước (đóng góp)
   /** Loại thuế phải còn hiệu lực ở ngày chứng từ (không truyền ngày thì không kiểm). */
   private checkTaxDate(code: string, date?: string): void {

@@ -55,10 +55,12 @@ export async function contractTermsAt(trx: Db, tenantId: string, code: string, d
 }
 
 /** Vi phạm phạm vi (chi nhánh, đăng ký áp dụng) của phiếu theo hợp đồng — trả danh sách, không ném lỗi. */
-export async function contractScopeIssues(trx: Db, tenantId: string, doc: { contractCode?: string; docDate: string; branchCode: string; workBranchCode?: string; kind: string; refIds?: string[] }, terms: Record<string, unknown>, obligation: boolean) {
+export async function contractScopeIssues(trx: Db, tenantId: string, doc: { contractCode?: string; docDate: string; branchCode: string; workBranchCode?: string; deliveryBranch?: string; receiveBranches?: string[]; kind: string; refIds?: string[] }, terms: Record<string, unknown>, obligation: boolean) {
   const out: { rule: ControlRule; text: string }[] = [];
   if (!doc.contractCode) return out;
-  const cn = doc.workBranchCode || doc.branchCode;
+  // [2026-12-07 Nguyễn Văn Thủy] MH-NHAN — phạm vi hợp đồng xét theo CHI NHÁNH NHẬN HÀNG thật của phiếu (đơn: chi nhánh nhận ở đầu đơn; phiếu nhập: chi nhánh
+  // nhập kho), không theo chi nhánh đang làm việc của người lập (đóng góp)
+  const cn = (doc.kind === 'order' ? doc.deliveryBranch || doc.receiveBranches?.[0] : undefined) || doc.branchCode;
   const d = doc.docDate.slice(0, 10);
   const dsCn = Array.isArray(terms.branchCodes) ? (terms.branchCodes as string[]) : [];
   const cay = await branchTree(trx, tenantId);

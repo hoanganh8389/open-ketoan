@@ -14,6 +14,9 @@ import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Bug, ChevronLeft, ChevronRight, Copy, Search, X } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+// [2026-12-09 08:54 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — bước 4: nút Mở Bàn soi (cách A, chủ chốt 2026-12-08)
+import { openInspector } from '@bizcity/web-shell/inspector-bar';
+import { useBanSoiBat } from '@/features/system/banSoiCall';
 import { hienMaTraCuu } from '@/lib/hienMaTraCuu';
 import { khoMaTraCuu, loaiLoi, moTaLyDo, noiDungBaoLoi, noiDungChep, tomTatMa, type PhienBan } from '@/lib/maTraCuu';
 
@@ -21,7 +24,7 @@ import { khoMaTraCuu, loaiLoi, moTaLyDo, noiDungBaoLoi, noiDungChep, tomTatMa, t
 async function chep(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return true; }
-  } catch { /* rơi xuống cách cũ */ }
+  } catch { /* nuot-loi: không chép được qua clipboard API — rơi xuống cách cũ */ }
   const ta = document.createElement('textarea');
   ta.value = text;
   ta.setAttribute('readonly', '');
@@ -39,11 +42,13 @@ export function MaTraCuu() {
   const [an, setAn] = useState<string | null>(null);
   const [i, setI] = useState(0);
   const [daChep, setDaChep] = useState<'' | 'chep' | 'bao-loi' | 'loi'>('');
-  // Cùng khoá với AppLayout → dùng chung một lần gọi /system/health.
-  const pb = useQuery({ queryKey: ['book-mode'], queryFn: () => api.get<PhienBan & { bookMode?: string; envLabel?: string; bugReportUrl?: string | null }>('/api/v1/system/health'), staleTime: Infinity }).data;
+  // Cùng khoá với AppLayout → dùng chung một lần gọi /system/info.
+  // [2026-12-08 06:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-21: đọc /api/v1/system/info (có trên cả đường cũ lẫn UAR; health của lõi không mang các trường này)
+  const pb = useQuery({ queryKey: ['book-mode'], queryFn: () => api.get<PhienBan & { bookMode?: string; envLabel?: string; bugReportUrl?: string | null }>('/api/v1/system/info'), staleTime: Infinity }).data;
   // [2026-11-01 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W2: bản cài đặt BUG_REPORT_URL → Báo lỗi chép nội dung rồi mở trang báo lỗi (Q019-5)
   const bugUrl = pb?.bugReportUrl && /^https?:\/\//i.test(pb.bugReportUrl) ? pb.bugReportUrl : null;
   const { can } = useAuth();
+  const banSoiBat = useBanSoiBat(can('devtools:read')); // [2026-12-09 08:54 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — bước 4
   const navigate = useNavigate();
 
   // Lỗi mới về: quay lại lỗi mới nhất, hiện lại khay.
@@ -92,12 +97,18 @@ export function MaTraCuu() {
               <Search size={12} /> Bàn điều tra
             </button>
           )}
+          {/* [2026-12-09 08:54 PM Johnny Chu - Chu Hoàng Anh] BAN-SOI-OKT — bước 4: mở Bàn soi ở đúng lượt (thẻ Lỗi nếu lượt có lỗi); chỉ khi có traceId, devtools:read và Bàn soi đang bật */}
+          {banSoiBat && e.traceId && (
+            <button type="button" className="btn btn-xs" onClick={() => openInspector(e.traceId!)} title="Mở lượt này ở Bàn soi (SQL, action, sự kiện, cache)">
+              <Search size={12} /> Mở Bàn soi
+            </button>
+          )}
           {daChep === 'loi' && <span className="mtc-note">Trình duyệt chặn chép — rê chuột lên mã để xem đủ</span>}
           {ds.length > 1 && (
             <span className="mtc-nav">
-              <button type="button" className="btn btn-xs btn-ghost" disabled={i >= ds.length - 1} onClick={() => setI(i + 1)} aria-label="Lỗi trước"><ChevronLeft size={12} /></button>
+              <button type="button" className="btn btn-xs btn-ghost" disabled={i >= ds.length - 1} title={i >= ds.length - 1 ? 'Đây là lỗi cũ nhất trong khay' : undefined} onClick={() => setI(i + 1)} aria-label="Lỗi trước"><ChevronLeft size={12} /></button>
               {i + 1}/{ds.length}
-              <button type="button" className="btn btn-xs btn-ghost" disabled={i === 0} onClick={() => setI(i - 1)} aria-label="Lỗi sau"><ChevronRight size={12} /></button>
+              <button type="button" className="btn btn-xs btn-ghost" disabled={i === 0} title={i === 0 ? 'Đây là lỗi mới nhất trong khay' : undefined} onClick={() => setI(i - 1)} aria-label="Lỗi sau"><ChevronRight size={12} /></button>
             </span>
           )}
         </div>
@@ -106,3 +117,4 @@ export function MaTraCuu() {
     </div>
   );
 }
+// [2026-12-11 11:54 PM Johnny Chu - Chu Hoàng Anh] UI-1-THANH-PHAN — R-BLOCK-1: nút bị chặn nói vì sao và cách gỡ (title theo đúng điều kiện chặn)

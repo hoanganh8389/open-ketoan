@@ -28,6 +28,10 @@ export interface TradeLine {
   taxCode?: string;
   taxAmount?: number;
   isGift?: boolean;
+  // [2026-12-15 01:15 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT của dòng (thay cột Z của phiếu bán) (đóng góp)
+  /** Xuất VAT: false = dòng không hoá đơn, không kê khai GTGT (phiếu bán: Ghi / Duyệt tách sang phiếu số + "Z"); thiếu = máy chủ điền giá trị
+   *  đáng lẽ (đã lưu / kế thừa chính sách / ô Khai thuế của mặt hàng); true = có hoá đơn. */
+  xuatVat?: boolean | null;
   /** Chuyển kho: số lô, hạn dùng, số thực nhận (in phiếu). */
   lotNo?: string;
   expDate?: string;
@@ -68,6 +72,8 @@ export interface TradeDoc {
   note?: string;
   /** Bản chính sách đã áp — đúng mảng `policyRefs` của POST /api/v1/policies/evaluate. */
   policyRefs?: { key: string; version: number; hash: string }[];
+  /** NT-BH-124: chứng từ đã xuất hoá đơn — máy chủ khoá ô Xuất VAT (chỉ đọc). */
+  xuatVatKhoa?: boolean;
   createdAt?: string;
   updatedAt?: string;
   // [2026-11-26 08:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-047: người lập / người duyệt (mã người dùng), ngày duyệt cho danh sách BH10 / BH11 (đóng góp)
@@ -116,8 +122,9 @@ export function recompute(doc: TradeDoc): TradeDoc {
 export interface PromoResult {
   applied: { policyRef: { key: string; version: number; hash: string }; ruleContract: string; explain: string }[];
   skipped: { key: string; version?: number; reason: string }[];
-  gifts: { sku: string; qty: number; policyRef: { key: string; version: number; line: 'gift' } }[];
-  discounts: { lineKey: string; sku: string; qty: number; amount: number; policyRef: { key: string; version: number; line: 'discount' } }[];
+  /** NT-BH-124: `xuatVat: false` = dòng bỏ tích Xuất VAT ở chương trình — dòng trên phiếu kế thừa. */
+  gifts: { sku: string; qty: number; xuatVat?: false; policyRef: { key: string; version: number; line: 'gift' } }[];
+  discounts: { lineKey: string; sku: string; qty: number; amount: number; xuatVat?: false; policyRef: { key: string; version: number; line: 'discount' } }[];
 }
 export type PromoGiftInfo = { name: string; unit: string; taxCode?: string };
 
@@ -132,7 +139,8 @@ export function promoLines(doc: TradeDoc, ratioOf: (l: TradeLine) => number = ()
 
 /** Bỏ tác động khuyến mại đã áp: dòng quà theo chương trình bỏ, dòng được giảm trả chiết khấu về 0. */
 export function clearPromo(doc: TradeDoc): TradeDoc {
-  const lines = doc.lines.filter((l) => !(l.isGift && l.policyRef)).map((l) => (l.policyRef ? { ...l, discount: 0, policyRef: undefined } : l));
+  // NT-BH-124: dòng bỏ chương trình thôi kế thừa ô Xuất VAT — máy chủ điền lại theo Khai thuế.
+  const lines = doc.lines.filter((l) => !(l.isGift && l.policyRef)).map((l) => (l.policyRef ? { ...l, discount: 0, policyRef: undefined, xuatVat: undefined } : l));
   return recompute({ ...doc, lines, policyRefs: undefined });
 }
 
@@ -143,23 +151,24 @@ export function clearPromo(doc: TradeDoc): TradeDoc {
  */
 export function applyPromo(doc: TradeDoc, r: PromoResult, keys: ReadonlySet<string>, gift: (sku: string) => PromoGiftInfo, newKey: () => string): TradeDoc {
   const base = clearPromo(doc);
-  const disc = new Map<string, { amount: number; ref: PromoResult['discounts'][number]['policyRef'] }>();
+  const disc = new Map<string, { amount: number; ref: PromoResult['discounts'][number]['policyRef']; noVat: boolean }>();
   for (const d of r.discounts) {
     if (!keys.has(d.policyRef.key)) continue;
     const cur = disc.get(d.lineKey);
-    disc.set(d.lineKey, { amount: (cur?.amount ?? 0) + d.amount, ref: cur?.ref ?? d.policyRef });
+    disc.set(d.lineKey, { amount: (cur?.amount ?? 0) + d.amount, ref: cur?.ref ?? d.policyRef, noVat: cur ? cur.noVat : d.xuatVat === false });
   }
   const lines: TradeLine[] = base.lines.map((l) => {
     const d = disc.get(l.lineKey);
     if (!d || l.isGift) return l;
     const rate = TAX_RATES[l.taxCode ?? ''] ?? 0;
     const max = Math.round(l.qty * (l.unitPrice ?? 0));
-    return { ...l, discount: Math.min(max, Math.round(d.amount / (1 + rate / 100))), policyRef: { key: d.ref.key, version: d.ref.version, line: 'discount' } };
+    // NT-BH-124: dòng vừa áp chương trình kế thừa ô Xuất VAT của chương trình (bỏ tích → false; còn lại để máy chủ điền theo Khai thuế).
+    return { ...l, discount: Math.min(max, Math.round(d.amount / (1 + rate / 100))), policyRef: { key: d.ref.key, version: d.ref.version, line: 'discount' }, xuatVat: d.noVat ? false : undefined };
   });
   for (const g of r.gifts) {
     if (!keys.has(g.policyRef.key)) continue;
     const info = gift(g.sku);
-    lines.push({ lineKey: newKey(), sku: g.sku, name: info.name, unit: info.unit, qty: g.qty, unitPrice: 0, discount: 0, amountBeforeTax: 0, taxCode: info.taxCode, isGift: true, policyRef: { key: g.policyRef.key, version: g.policyRef.version, line: 'gift' } });
+    lines.push({ lineKey: newKey(), sku: g.sku, name: info.name, unit: info.unit, qty: g.qty, unitPrice: 0, discount: 0, amountBeforeTax: 0, taxCode: info.taxCode, isGift: true, policyRef: { key: g.policyRef.key, version: g.policyRef.version, line: 'gift' }, ...(g.xuatVat === false ? { xuatVat: false } : {}) });
   }
   const policyRefs = r.applied.map((a) => a.policyRef).filter((p) => keys.has(p.key)).map((p) => ({ key: p.key, version: p.version, hash: p.hash }));
   return recompute({ ...base, lines, ...(policyRefs.length ? { policyRefs } : {}) });

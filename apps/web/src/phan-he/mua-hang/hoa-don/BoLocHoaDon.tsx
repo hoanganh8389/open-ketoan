@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { PERIOD_PRESETS, presetOf } from '@/lib/format';
 import { SOURCE_LABEL, type InvoiceRow } from './api';
+import { NgayInput } from '@/components/NgayInput';
 
 /* ------------------------------------------------------------------ kỳ */
 
@@ -33,7 +34,8 @@ export function kyDaNho(): Ky | null {
     return v?.from && v.to ? { from: v.from, to: v.to } : null;
   } catch { return null; } // nuot-loi: không đọc được bộ nhớ trình duyệt → coi như chưa chọn, tự lấy tháng có hoá đơn mới nhất
 }
-function nhoKy(k: Ky) {
+// [2026-12-15 01:25 AM Võ Hoàng] PHASE-047 S047-32 — xuất nhoKy: MH22 dùng ô kỳ chung của ThanhDanhSach mà vẫn nhớ kỳ đã chọn (đóng góp)
+export function nhoKy(k: Ky) {
   const preset = presetOf(k.from, k.to);
   try { localStorage.setItem(KHOA_KY, JSON.stringify(preset ? { preset } : k)); } catch { /* nuot-loi: chế độ riêng tư — lần sau tự chọn lại */ }
 }
@@ -44,12 +46,13 @@ export function ChonKy({ ky, onChange }: { ky: Ky; onChange: (k: Ky) => void }) 
   return (
     <div className="hd-ky-nhom" title="Kỳ theo ngày hoá đơn">
       <select className="select input hd-ky" value={preset} onChange={(e) => { const p = PERIOD_PRESETS.find((x) => x.key === e.target.value); if (p) { const [from, to] = p.range(); doi({ from, to }); } }}>
-        <option value="">Tuỳ chọn</option>
+        {/* [2026-12-14 11:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: dấu để dòng tóm tắt bỏ qua ô này */}
+        <option value="" data-khong-tom-tat="">Tuỳ chọn</option>
         {PERIOD_PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
       </select>
-      <input className="input hd-ngay" type="date" value={ky.from} max={ky.to || undefined} onChange={(e) => e.target.value && doi({ ...ky, from: e.target.value })} title="Từ ngày hoá đơn" />
+      <NgayInput className="input hd-ngay" value={ky.from} max={ky.to || undefined} onChange={(e) => e.target.value && doi({ ...ky, from: e.target.value })} title="Từ ngày hoá đơn" />
       <span className="muted">–</span>
-      <input className="input hd-ngay" type="date" value={ky.to} min={ky.from || undefined} onChange={(e) => e.target.value && doi({ ...ky, to: e.target.value })} title="Đến ngày hoá đơn" />
+      <NgayInput className="input hd-ngay" value={ky.to} min={ky.from || undefined} onChange={(e) => e.target.value && doi({ ...ky, to: e.target.value })} title="Đến ngày hoá đơn" />
     </div>
   );
 }

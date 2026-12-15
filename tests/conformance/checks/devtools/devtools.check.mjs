@@ -47,7 +47,8 @@ export const checks = [
       const findings = [];
       const b = ctx.repo.json(FILE);
       if (!b) return { examined: 0, unitBy: 'key', findings };
-      const r = { read: (x) => ctx.repo.read(x), exists: (x) => ctx.repo.exists(x), files: (o) => ctx.repo.files(o) };
+      // [2026-12-08 10:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-12 A3: thêm coreText — đường API lõi app gắn (cùng bộ đọc với scripts/cong-cu-dev.mjs)
+      const r = { read: (x) => ctx.repo.read(x), exists: (x) => ctx.repo.exists(x), files: (o) => ctx.repo.files(o), coreText: (p) => ctx.repo.coreText(p) };
       for (const t of b.tools ?? []) {
         if (!ctx.repo.exists(t.page ?? '')) continue;
         const want = computeCriteria(r, t);

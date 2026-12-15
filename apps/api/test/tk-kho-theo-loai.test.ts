@@ -2,6 +2,8 @@
  * [2026-11-13 Nguyễn Văn Thủy] TK kho theo loại kho (đóng góp)
  * Dòng nhập / xuất ở kho thuộc loại có khai TK kho chi tiết → ghi vào TK đó, ưu tiên hơn Tài khoản ngầm định.
  * Loại khai TK tổng hợp (156) hoặc trống → như cũ (TK ngầm định). Khai mới / đổi TK kho phải là TK chi tiết.
+ * [2026-12-07 06:00 PM Nguyễn Văn Thủy] HT — ĐỔI (tài liệu 45, kế toán thống nhất 07/12): kho chỉ là nơi để hàng — loại kho KHÔNG còn quyết định TK kho;
+ * TK kho luôn theo Quy tắc hạch toán (ACC41), kế toán chọn lại trên phiếu khi cần. Các ca dưới kiểm điều đó (đóng góp)
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
@@ -35,7 +37,7 @@ async function invLines(docNo: string) {
   return r.rows.map((x) => ({ acc: x.account_code, debit: Number(x.debit), credit: Number(x.credit) }));
 }
 
-describe('TK kho theo loại kho', () => {
+describe('TK kho theo loại kho — đã bỏ: kho không quyết định TK', () => {
   it('khai TK kho: TK tổng hợp bị chặn, TK chi tiết được; danh sách báo TK tổng hợp cũ', async () => {
     // giữ nguyên giá trị cũ (156) thì lưu được; đổi sang TK không có / TK tổng hợp thì chặn
     expect((await call(ctx, 'PUT', '/api/v1/warehouse-types/KKM', { name: 'Kho khuyến mại', accountPrefix: '9999' })).status).toBe(400);
@@ -47,22 +49,25 @@ describe('TK kho theo loại kho', () => {
     if (khh.accountPrefix === '156') expect(khh.accountPosting).toBe(false); // giá trị gốc cũ: TK tổng hợp → báo, bút toán theo ngầm định
   });
 
-  it('nhập mua vào kho khuyến mại ghi Nợ 1562; kho hàng (TK tổng hợp / trống) theo ngầm định', async () => {
+  it('nhập mua vào kho khuyến mại (loại kho khai 1562) vẫn ghi TK kho của Quy tắc hạch toán', async () => {
     expect((await doc('purchase', 'NM-KM', 2, '07-KM')).status).toBe(200);
     expect((await doc('purchase', 'NM-HH', 3)).status).toBe(200);
-    expect(await invLines('NM-KM')).toEqual([{ acc: '1562', debit: 200000, credit: 0 }]);
     const hh = await invLines('NM-HH');
     expect(hh).toHaveLength(1);
-    expect(hh[0]!.acc).not.toBe('1562');
     expect(hh[0]!.debit).toBe(300000);
+    expect(await invLines('NM-KM')).toEqual([{ acc: hh[0]!.acc, debit: 200000, credit: 0 }]);
+    expect(hh[0]!.acc).not.toBe('1562');
   });
 
-  it('trả hàng NCC từ kho khuyến mại ghi Có 1562', async () => {
+  it('trả hàng NCC từ kho khuyến mại ghi Có TK kho của Quy tắc hạch toán', async () => {
     expect((await doc('purchase_return', 'TL-KM', 1, '07-KM')).status).toBe(200);
-    expect(await invLines('TL-KM')).toEqual([{ acc: '1562', debit: 0, credit: 100000 }]);
+    const r = await invLines('TL-KM');
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ debit: 0, credit: 100000 });
+    expect(r[0]!.acc).not.toBe('1562');
   });
 
-  it('giá vốn tháng: bán từ kho khuyến mại ghi Có 1562, bán ở kho hàng theo ngầm định', async () => {
+  it('giá vốn tháng: bán từ kho khuyến mại và kho hàng cùng ghi Có một TK kho (Quy tắc hạch toán)', async () => {
     const sale = (key: string, warehouseCode: string) => call(ctx, 'POST', '/api/v1/documents', saleDoc({
       docKey: key, docNo: key, branchCode: '07000', docDate: '2026-10-10', invoice: undefined,
       lines: [{ lineKey: 'l1', sku: 'SUA01', name: 'Sữa bột', unit: 'Hộp', qty: 1, amountBeforeTax: 185185, taxCode: 'R08', taxAmount: 14815, warehouseCode }],
@@ -75,12 +80,12 @@ describe('TK kho theo loại kho', () => {
       SELECT l.account_code, l.debit, l.credit FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id JOIN accounting_events d ON d.id = e.event_id
        WHERE d.tenant_id = ${tenantId} AND d.doc_key = 'cogs:07000:2026-10' AND e.status = 'posted' AND NOT e.is_reversal AND l.account_code LIKE '15%'`.execute(db);
     const credits = gv.rows.filter((x) => Number(x.credit) > 0).map((x) => x.account_code).sort();
-    expect(credits).toHaveLength(2);
-    expect(credits).toContain('1562');
-    expect(credits.filter((c) => c !== '1562')).toHaveLength(1);
+    expect(credits.length).toBeGreaterThan(0);
+    expect(new Set(credits).size).toBe(1);
+    expect(credits).not.toContain('1562');
   });
 
-  it('kho mặc định thuộc loại có TK kho: dòng không ghi mã kho cũng theo TK của loại', async () => {
+  it('kho mặc định thuộc loại có TK kho: dòng không ghi mã kho vẫn theo TK của Quy tắc hạch toán', async () => {
     await call(ctx, 'POST', '/api/v1/branches', { code: '06000', name: 'CN Lai Châu' });
     expect((await call(ctx, 'POST', '/api/v1/warehouses', { code: '06-CL', branchCode: '06000', name: 'Kho chờ lắp', isDefault: true, typeCode: 'KCL' })).status).toBe(201);
     expect((await call(ctx, 'PUT', '/api/v1/warehouse-types/KCL', { name: 'Kho chờ', accountPrefix: '1562' })).status).toBe(200);
@@ -90,6 +95,9 @@ describe('TK kho theo loại kho', () => {
       totals: { beforeTax: 100000, tax: 8000, total: 108000 },
     });
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(200);
-    expect(await invLines('NM-MD')).toEqual([{ acc: '1562', debit: 100000, credit: 0 }]);
+    const md = await invLines('NM-MD');
+    expect(md).toHaveLength(1);
+    expect(md[0]).toMatchObject({ debit: 100000, credit: 0 });
+    expect(md[0]!.acc).not.toBe('1562');
   });
 });

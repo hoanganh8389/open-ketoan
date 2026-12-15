@@ -3,7 +3,8 @@
  * `sale_return` nối đơn gốc (originalDocKey). Dùng chung cho POST /returns và phiếu trả của POST /exchanges.
  */
 import { Errors, sql, z, type ActionContext } from '@bizcity/module-sdk';
-import { loyaltyGiftIndex } from './domain/order.js';
+import { loyaltyGiftIndex, nhanVienLap } from './domain/order.js';
+import { isManualGift } from './domain/manual-promo.js';
 import {
   buyerTaxCodeOf, computeReturn, daysOf, giftPolicyKeys, isCrossShopOff, policyMainSkus, otherShopProblem, returnDeadline, returnDocKey, returnableLines, daysSince, taxInvoiceMessage, toSaleReturnDocument,
   type CrossShopPolicy, type PolicyListItem, type ReturnedSoFar, type SoldLine,
@@ -24,6 +25,7 @@ import { pointVoucherReturnJournal, returnedPointVoucherNet } from './domain/poi
 import { submitPointVoucherJournal } from './point-voucher.js';
 // [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073 (G2): đơn giao Không thành → trả hàng không tính hạn trả (đóng góp)
 import { deliveryStatusOf, returnDaysFor } from './delivery.js'; import { shipFeeRefundOf } from './domain/delivery.js'; // [2026-11-30 02:22 PM Võ Hoàng] NGHIEM-THU — NT-BH-074: tiền dòng phí ship của phiếu trả cho sổ điểm (đóng góp)
+import { LEDGER } from '@ketoan/ledger-port';
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
@@ -88,6 +90,9 @@ export async function soldLinesOf(tx: Tx, order: OrderRow): Promise<SoldLine[]> 
       ...(l.isGift === true && l.promotionId === undefined && typeof l.policyRef?.key === 'string' && l.policyRef.key ? { policyKey: l.policyRef.key } : {}),
       // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-024 Q2: quà đổi điểm (giftKey lp:…) không trả được (đóng góp)
       ...(loyaltyGiftIndex(l) !== null ? { loyaltyGift: true } : {}),
+      // [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C11: quà tay (giftKey tay:…) trả kèm khi trả hết hàng mua của đơn (đóng góp)
+      ...(isManualGift(l) ? { manualGift: true } : {}),
+      ...(l.isGift === true && l.giftKey ? { giftKey: l.giftKey } : {}),
     };
   });
 }
@@ -274,8 +279,9 @@ export async function createReturn(ctx: ActionContext, draft: ReturnDraft, opts:
   const doc = toSaleReturnDocument(computed, {
     id: draft.id, branchCode: branch.code, code, businessDate: today, reason: draft.reason, originalDocKey: order.doc_key,
     partner: customer.id ? { code: customer.id, name: customer.name, ...(customer.phone ? { phone: customer.phone } : {}) } : null,
+    ...(nhanVienLap(ctx.actor) ? { employee: nhanVienLap(ctx.actor) } : {}), // NT-BH-105
   });
-  const submitted = await ctx.ledger.submit(doc);
+  const submitted = await ctx.port(LEDGER).submit(doc);
   const snapshot = {
     id: draft.id, code, orderId: order.order_id, orderCode: order.code, createdAt: new Date().toISOString(), businessDate: today,
     // NT-BH-024: tình trạng + kho nhận của từng dòng (BH14 hiện cột Tình trạng / Kho nhận; nguyên vẹn = kho bán mặc định).

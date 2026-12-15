@@ -5,6 +5,7 @@
  * Duyệt như màn: module prepare → action Kho kho.transfer.create (POST /api/v1/kho/transfers, phiên người duyệt) → module record.
  */
 // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-056 (đóng góp)
+// [2026-12-10 kiennt] NT-KHO-013 — Duyệt tách khỏi lập phiếu: abort giữ Đã duyệt, KHO01 lập nháp (chưa trừ tồn), kho nhập của đề nghị (ca 5, 6, 8) (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -119,24 +120,25 @@ describe.skipIf(!HAS)('NT-BH-056 — KHO04 Đề nghị điều chuyển', () =>
     expect((await req(tn, 'POST', `${M}/phieu/${a.id}/reject`, { reason: 'Không cần chuyển' })).statusCode).toBe(403);
   });
 
-  it('ca 5: abort — chuẩn bị rồi bỏ: đề nghị về Chờ duyệt', async () => {
+  it('ca 5: Duyệt kiêm tạo phiếu (prepare từ Chờ duyệt) rồi bỏ: đề nghị vẫn Đã duyệt, chưa có phiếu', async () => {
     const p = ok<Prepared>(await req(ctx, 'POST', `${M}/phieu/${a.id}/approve`, { step: 'prepare' }));
     expect(p.phieu.status).toBe('approved');
     const b = ok<Phieu>(await req(ctx, 'POST', `${M}/phieu/${a.id}/approve`, { step: 'abort' }));
-    expect(b.status).toBe('pending');
+    expect(b).toMatchObject({ status: 'approved', transfer: null });
   });
 
-  it('ca 6: duyệt — KHO01 xuất luôn CH02-K1 → CN01-KT (chờ nhận), đề nghị Đã lập chuyển kho; ghi lại cùng phiếu không ghi hai lần', async () => {
+  it('ca 6: tạo phiếu chuyển kho — KHO01 NHÁP CH02-K1 → CN01-KT (chưa trừ tồn), đề nghị Đã lập chuyển kho; ghi lại cùng phiếu không ghi hai lần', async () => {
     const before = await stock('CH02-K1');
     const p = ok<Prepared>(await req(ctx, 'POST', `${M}/phieu/${a.id}/approve`, { step: 'prepare' }));
-    expect(p.payload).toMatchObject({ fromBranchCode: 'CH02', fromWarehouse: 'CH02-K1', toBranchCode: 'CN01', toWarehouse: 'CN01-KT', mode: 'ship' });
+    expect(p.payload).toMatchObject({ fromBranchCode: 'CH02', fromWarehouse: 'CH02-K1', toBranchCode: 'CN01', toWarehouse: 'CN01-KT', mode: 'draft' });
     expect(p.payload.lines).toEqual([expect.objectContaining({ sku: SKU, qty: 3 })]);
     const t = ok<{ id: string | number; docNo: string; status: string; note: string }>(await req(ctx, 'POST', CK, p.payload));
     expect(t.note).toContain(a.docNo);
+    expect(t.status).toBe('draft');
     const rec = { step: 'record', transfer: { id: String(t.id), docNo: t.docNo, status: t.status } };
     const done = ok<Phieu>(await req(ctx, 'POST', `${M}/phieu/${a.id}/approve`, rec));
     expect(done).toMatchObject({ status: 'converted', transfer: { id: String(t.id), docNo: t.docNo } });
-    expect(await stock('CH02-K1')).toBe(before - 3);
+    expect(await stock('CH02-K1')).toBe(before); // nháp: tồn chỉ trừ khi Duyệt xuất ở KHO01
     const again = ok<Phieu>(await req(ctx, 'POST', `${M}/phieu/${a.id}/approve`, rec));
     expect(again.version).toBe(done.version);
     // Đã lập chuyển kho: không sửa / huỷ / từ chối được nữa.
@@ -157,5 +159,21 @@ describe.skipIf(!HAS)('NT-BH-056 — KHO04 Đề nghị điều chuyển', () =>
     expect(ok<Phieu>(await req(tn, 'GET', `${M}/phieu/${c.id}?branchCode=CH02`)).status).toBe('pending');
     expect(ok<Phieu>(await req(tn, 'POST', `${M}/phieu/${c.id}/cancel`, { branchCode: 'CH02' })).status).toBe('cancelled');
     expect((await req(ctx, 'POST', `${M}/phieu/${c.id}/approve`, { step: 'prepare' })).statusCode).toBe(409);
+  });
+
+  it('ca 8 (NT-KHO-013): kho nhập — danh mục có kho của chi nhánh nhận, kho ngoài chi nhánh nhận bị chặn; Duyệt (chưa lập phiếu) rồi Từ chối được', async () => {
+    const d = ok<{ receiveWarehouses: { branchCode: string; code: string; isDefault: boolean }[] }>(await req(tn, 'GET', `${M}/danh-muc?branchCode=CH02`));
+    expect(d.receiveWarehouses).toEqual(expect.arrayContaining([expect.objectContaining({ branchCode: 'CN01', code: 'CN01-KT', isDefault: true })]));
+    expect(codes(await req(tn, 'POST', `${M}/phieu`, base({ toWarehouseCode: 'CH03-K1', lines: [{ sku: SKU, qty: 1 }] })))).toEqual(['DNDC_TO_WAREHOUSE']);
+    const e = ok<Phieu & { toWarehouseCode: string }>(await req(tn, 'POST', `${M}/phieu`, base({ toWarehouseCode: 'CN01-KT', lines: [{ sku: SKU, qty: 1 }] })));
+    expect(e.toWarehouseCode).toBe('CN01-KT');
+    expect((await req(tn, 'POST', `${M}/phieu/${e.id}/approve`, { step: 'approve' })).statusCode).toBe(403);
+    const ap = ok<Phieu>(await req(ctx, 'POST', `${M}/phieu/${e.id}/approve`, { step: 'approve' }));
+    expect(ap).toMatchObject({ status: 'approved', transfer: null });
+    expect(ok<Phieu>(await req(ctx, 'POST', `${M}/phieu/${e.id}/approve`, { step: 'approve' })).version).toBe(ap.version);
+    const p = ok<Prepared>(await req(ctx, 'POST', `${M}/phieu/${e.id}/approve`, { step: 'prepare' }));
+    expect(p.payload).toMatchObject({ toBranchCode: 'CN01', toWarehouse: 'CN01-KT', mode: 'draft' });
+    await req(ctx, 'POST', `${M}/phieu/${e.id}/approve`, { step: 'abort' });
+    expect(ok<Phieu>(await req(ctx, 'POST', `${M}/phieu/${e.id}/reject`, { reason: 'Đổi ý, không chuyển nữa' })).status).toBe('rejected');
   });
 });

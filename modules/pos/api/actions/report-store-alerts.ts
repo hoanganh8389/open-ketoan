@@ -24,7 +24,7 @@ export default defineAction({
     from: day.optional(), to: day.optional(), branchCodes: z.string().max(4000).optional(),
     view: z.enum(['summary', 'detail']).optional(), branch: z.string().trim().max(32).optional(), kind: z.enum(KINDS).optional(),
   }),
-  output: z.array(z.record(z.unknown())),
+  output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/reports/store-alerts' }, mcp: true, ai: 'read' },
   handler: async (ctx, i) => {
     const to = i.to ?? todayVn();

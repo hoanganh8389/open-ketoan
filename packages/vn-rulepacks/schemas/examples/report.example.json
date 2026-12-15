@@ -4,7 +4,7 @@
   "executed_at": "2026-11-01T23:00:00+07:00",
   "git_sha": "91b8c929dc36e620bd338a20357df4c1e71dcbae",
   "runtime": { "os": "linux", "node": "v22.12.0", "postgres": "16.4" },
-  "target": { "kind": "kernel", "package": "@bizcity/kernel", "version": "0.1.0" },
+  "target": { "kind": "kernel", "package": "@ketoan/kernel", "version": "0.1.0" },
   "tenant_profile": { "jurisdiction": "VN", "accounting_regime": "vn-tt99-2025", "fiscal_year_start": "01-01", "entity_type": "enterprise", "simulated": true },
   "scope": ["C01", "C02", "C08"],
   "rulepacks": [

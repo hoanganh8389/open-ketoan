@@ -18,7 +18,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S030-11 | Chuyển blueprint P0 về `docs/nghiep-vu/ban-hang/`, `docs/nghiep-vu/kho/`; cập nhật `docs/nghiep-vu/08-mua-hang.md` trỏ 50 | W2 | P0 | không | ☐ |
 | S030-12 | Kế toán trưởng trả Q030-3 (ngân sách), xác nhận công thức TS03 theo ngày, lương – BH – TNCN và giá trị tham số K-030-6 | W1 | P0 | không | ⛔ kế toán trưởng |
 | S030-13 | Nhóm Lõi trả Q030-2 (lô ở Kernel), xếp K-030-1..6 vào phase Kernel; `golden` vào `bizcity_module@1` (PR chốt thiết kế) | W1 | P0 | không | ⛔ nhóm Lõi |
-| S030-14 | Chủ dự án trả Q030-1 (nhân sự một hay ba module), Q030-4 (giao hàng tách) | W1 | P1 | không | ⛔ chủ dự án |
+| S030-14 | Chủ dự án trả Q030-1 (nhân sự một hay ba module), Q030-4 (giao hàng tách) | W1 | P1 | không | ⛔ chủ dự án (Q030-4 còn chờ; Q030-1 ✅ 2026-12-05: một module `nhan-su`, [PHASE-044](../PHASE-044-NHAN-SU-LUONG/README.md)) <!-- [2026-12-05 08:34 AM khanhtd] PHASE-044 — Q030-1 đã trả (đóng góp) --> |
 | S030-15 | Seed khoá tham số pháp lý VN vào `vn-rulepacks` (danh sách khoá + `legalRef` từ Erp-vn `data/legal_params.xml`, giá trị do kế toán trưởng xác nhận) — K-030-6 | W2 | P1 | có | ☐ sau S030-12, E2 merge |
 | S030-16 | Mở phase code từng module theo ADR-0024: `modules/ban-hang`, `modules/kho` (P0); `modules/tam-ung`, `modules/ngan-hang`, `modules/ke-toan-ky` (P1); `modules/nhan-su` (P2) — mỗi module một phase / dòng CLAIMS | W3 | — | có | ☐ ngoài phạm vi 030 |
 | S030-17 | 70-REFLECT sau module đầu tiên: khuôn thiếu mục nào; ca nào không viết được bằng bất biến sổ | W4 | P2 | không | ☐ |

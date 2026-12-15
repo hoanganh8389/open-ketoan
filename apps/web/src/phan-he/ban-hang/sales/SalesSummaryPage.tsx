@@ -22,7 +22,7 @@ import { MaThut, gopNhom, usePartnerFamilies, type GopRow } from '../../../featu
 type GroupBy = 'document' | 'day' | 'month' | 'branch' | 'warehouse' | 'product' | 'customer' | 'taxCode' | 'industry' | 'brand' | 'itemGroup' | 'itemGroup1' | 'itemGroup2' | 'itemGroup3' | 'itemType' | 'customerGroup' | 'department' | 'employee';
 /** Mỗi cách nhóm: nhãn thẻ, tiêu đề cột mã / tên / thông tin thêm (để trống = không hiện cột). */
 const GROUPS: { key: GroupBy; tab: string; keyHead: string; labelHead?: string; extraHead?: string }[] = [
-  { key: 'document', tab: 'Theo phiếu', keyHead: 'Số phiếu' },
+  { key: 'document', tab: 'Theo phiếu', keyHead: 'Số chứng từ' },
   { key: 'day', tab: 'Theo ngày', keyHead: 'Ngày' },
   { key: 'month', tab: 'Theo tháng', keyHead: 'Tháng' },
   { key: 'branch', tab: 'Theo chi nhánh', keyHead: 'Mã chi nhánh', labelHead: 'Tên chi nhánh' },
@@ -98,7 +98,7 @@ export function SalesSummaryPage() {
             <div className="card kpi"><div className="label">Doanh số bán ({d.totals.saleDocs.toLocaleString('vi-VN')} chứng từ)</div><div className="value"><Money value={d.totals.saleAmount} blankZero={false} /></div></div>
             <div className="card kpi"><div className="label">Hàng trả lại ({d.totals.returnDocs.toLocaleString('vi-VN')} chứng từ)</div><div className="value"><Money value={d.totals.returnAmount} blankZero={false} /></div></div>
             <div className="card kpi"><div className="label">Doanh thu thuần</div><div className="value"><Money value={d.totals.netAmount} blankZero={false} /></div></div>
-            <div className="card kpi"><div className="label">Tổng thanh toán (gồm thuế)</div><div className="value"><Money value={d.totals.total} blankZero={false} /></div></div>
+            <div className="card kpi"><div className="label">Tổng tiền thanh toán</div><div className="value"><Money value={d.totals.total} blankZero={false} /></div></div>
           </div>
         )}
         <div className="card">
@@ -149,8 +149,8 @@ function DocumentTable({ d, onOpen }: { d: Data; onOpen: (id: string) => void })
       rowKey={(r) => r.key}
       onRowClick={(r) => r.docId && onOpen(r.docId)}
       columns={[
-        { key: 'docDate', header: 'Ngày', type: 'date' },
-        { key: 'docNo', header: 'Số phiếu', type: 'code', value: (r) => r.docNo ?? r.label },
+        { key: 'docDate', header: 'Ngày chứng từ', type: 'date' },
+        { key: 'docNo', header: 'Số chứng từ', type: 'code', value: (r) => r.docNo ?? r.label },
         { key: 'isReturn', header: 'Loại', value: (r) => (r.isReturn ? 'Trả lại' : 'Bán'), render: (r) => (r.isReturn ? <span className="badge badge-warn">Trả lại</span> : 'Bán') },
         { key: 'invoiceSerial', header: 'Ký hiệu', type: 'code' },
         { key: 'invoiceNo', header: 'Số HĐ', type: 'code' },

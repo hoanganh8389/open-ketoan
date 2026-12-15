@@ -19,7 +19,7 @@ Phiếu nhập theo đơn **chưa duyệt** (nháp / chờ duyệt) luôn bị c
 
 Phiếu nhập **không theo đơn đặt nào** vẫn lập được (NCC giao bổ sung, mua gấp, hàng mẫu, nhập lại chứng từ cũ…) nhưng được **đánh dấu để xử lý riêng**:
 1. Ở ô *Theo đơn đặt hàng* chọn **— không theo đơn (nhập ngoài đơn) —** → hiện ô **Lý do nhập ngoài đơn (\*)** (gõ hoặc chọn lý do gợi ý). Chưa ghi lý do thì **không duyệt được**.
-2. Đầu phiếu có nhãn vàng **Nhập ngoài đơn**; có lý do thì cảnh báo vàng, duyệt được bình thường. Đơn vị bật *Phiếu nhập mua phải lập từ đơn đặt* (MH12) thì phải người có quyền bấm **Duyệt ngoại lệ** (ghi lý do).
+2. Đầu phiếu có nhãn vàng **Nhập ngoài đơn**; có lý do thì cảnh báo vàng, duyệt được bình thường. Đơn vị bật *Phiếu nhập mua phải lập từ đơn đặt* (MH12) thì phiếu báo lỗi; kế toán vẫn **Ghi sổ** được khi đã ghi lý do.
 3. Lúc duyệt phần mềm **đóng dấu** lý do + người duyệt + thời điểm lên phiếu (giữ mãi) và ghi **Nhật ký mua hàng (MH10)**.
 4. **Rà soát riêng:** trang *Quy trình mua hàng* có việc **"Phiếu nhập ngoài đơn chưa rà soát"**; danh sách có ô lọc **Chỉ phiếu nhập ngoài đơn / Ngoài đơn — chờ rà soát**, cột **Theo đơn / phiếu** ghi *Ngoài đơn*, cột *Cần xử lý* ghi *Nhập ngoài đơn — chờ rà soát*. Kế toán mở phiếu, kiểm (biên bản giao hàng, hoá đơn…) rồi bấm **Đã rà soát nhập ngoài đơn** (ghi chú tuỳ chọn) → nhãn thành *đã rà soát ✓*.
 
@@ -41,7 +41,7 @@ Một danh sách cho mọi chứng từ phía mua:
 
 - **Lọc**: thẻ loại, nhà cung cấp, trạng thái, ô tìm.
 - **Người tạo / Ngày giờ tạo / Người duyệt / Ngày giờ duyệt**: ghi "email đăng nhập (Họ tên)" và giờ phút giây (cột *Sửa lần cuối* bật ở nút Cột). Phiếu duyệt trước 28/10/2026 chỉ có tên người duyệt.
-- **Cột Cần xử lý** (phiếu chưa duyệt): ghi bằng chữ việc cần xử lý đầu tiên — đỏ **"Chặn duyệt: …"** (vượt hạn mức, trùng hoá đơn, thiếu số lô…, phải xử lý mới duyệt được), vàng **"Lưu ý: …"** (lệch giá, thiếu / thừa quà, cận date… — vẫn duyệt được), kèm "+N việc khác"; xanh **"Ổn"**. Rê chuột lên ô để xem đủ danh sách. Phiếu đã duyệt để trống (duyệt ngoại lệ thì ghi "Duyệt ngoại lệ").
+- **Cột Cần xử lý** (phiếu chưa duyệt): ghi bằng chữ việc cần xử lý đầu tiên — đỏ **"Chặn duyệt: …"** (vượt hạn mức, trùng hoá đơn, thiếu số lô…, phải xử lý mới duyệt được), vàng **"Lưu ý: …"** (lệch giá, thiếu / thừa quà, cận date… — vẫn duyệt được), kèm "+N việc khác"; xanh **"Ổn"**. Rê chuột lên ô để xem đủ danh sách. Phiếu đã ghi sổ để trống.
 - **Thêm / mở phiếu**: ô **+ Thêm chứng từ…** chọn loại; bấm đúp dòng để mở.
 
 ## Phiếu
@@ -135,21 +135,25 @@ Máy chủ kiểm tra lại sau mỗi lần sửa phiếu, bằng **số liệu 
 - **Bỏ / áp lại từng chương trình trên phiếu (cột Áp):** tự động nhưng linh hoạt — NCC hết quà, lần này NCC không cho CK… thì **bỏ tích** chương trình đó ở bảng khuyến mại (hoặc khung bên phải): CK / bậc / CKTT của nó về 0, quà tự thêm của nó tự gỡ; dòng chuyển sang nhóm **Đã bỏ trên phiếu** (gạch ngang). **Tích lại** là áp lại. Chỉ ảnh hưởng phiếu đang mở; lúc duyệt phần mềm chốt đúng như lựa chọn.
 - **CK trên đơn bằng số tiền cố định** (vd giảm 2 triệu / đơn) chỉ tự áp khi tiền hàng **lớn hơn** số CK, hoặc đủ mức **"Áp khi tổng đơn từ"** khai ở chính sách; chưa đủ thì không áp (không bao giờ làm số phải trả âm) mà hiện gợi ý "tổng đơn từ … mới được CK — mua thêm …". Mỗi khoản CK chỉ hiện **một dòng** (mã chính sách + số tiền), CK ghi tay hiện "ghi trên phiếu".
 2. **Giá mua** của dòng đang chọn: giá cố định (của NCC, không có thì giá chung; khai theo ĐVT khác thì quy đổi theo tỉ lệ) + 5 lần nhập gần nhất (* = giá chưa VAT). Cột **ĐVT** chọn trong ĐVT của mặt hàng; đổi ĐVT thì đơn giá quy đổi theo. Mặt hàng mới có một ĐVT thì bấm nút **+ĐVT** cạnh ô để khai thêm Lốc, Thùng… và tỉ lệ ngay trên phiếu, khỏi phải rời phiếu.
-   Phiếu đã ghi mở ở chế độ xem: bấm **Sửa** (hoặc **F2**, hoặc bấm đúp) để sửa. **Gửi duyệt** / **Duyệt** vẫn bấm được khi đang xem.
+   Phiếu đã ghi mở ở chế độ xem: bấm **Sửa** (hoặc **F2**, hoặc bấm đúp) để sửa. **Ghi sổ** / **Bỏ ghi sổ** bấm được khi đang xem.
 3. **Chính sách tự áp**.
 4. **Công nợ & hạn mức**: nợ đã ghi · đang chờ · phiếu này / hạn mức (NCC và nhãn tại chi nhánh).
 5. **Tổng tiền**, hạn thanh toán, CKTT dự kiến, tiền ứng trước được trừ.
 
 ## Nút
 
+<!-- [2026-12-12 Nguyễn Văn Thủy] luồng mới: Nháp ⇄ Ghi sổ / Bỏ ghi sổ; bỏ Gửi duyệt, Duyệt ngoại lệ, Rà soát, Lập điều chỉnh (đóng góp) -->
 | Nút | Việc |
 |---|---|
-| Ghi | Lưu nháp |
-| Gửi duyệt | Chuyển *Chờ duyệt*; ghi cảnh báo vào nhật ký. Phiếu chờ duyệt tính vào "đang chờ" của hạn mức |
-| Duyệt (ghi sổ) | Ghi bút toán, công nợ, kho. Khoá khi còn cảnh báo chặn. Xong thì tab Hạch toán hiện số chứng từ kế toán (xem ở ACC14) |
-| Duyệt ngoại lệ | Chỉ hiện khi chặn duy nhất vì **vượt hạn mức**; bắt buộc nhập lý do, lưu người / giờ / lý do (MH10) |
-| Bỏ duyệt | Huỷ các chứng từ kế toán của phiếu (đảo bút toán bằng số âm, gỡ kho, gỡ đối trừ), phiếu về nháp để sửa |
-| Huỷ phiếu | Phiếu chưa duyệt; không xoá |
+| Ghi / Ghi và đóng | Lưu nháp (sửa thoải mái) |
+| Sửa | Phiếu đang xem (đã ghi, hoặc vừa bỏ ghi sổ) bấm để mở ô sửa |
+| Ghi sổ | Ghi bút toán, công nợ, kho theo **ngày hạch toán** của phiếu. Cảnh báo (vượt hạn mức, lệch hoá đơn, ngoài đơn…) chỉ **báo**, kế toán quyết. Hàng nào sau khi ghi bị **âm kho** (các kho của chi nhánh) thì hiện bảng đỏ: *Vẫn ghi sổ* hoặc *Quay lại sửa* |
+| Bỏ ghi sổ | Đảo toàn bộ bút toán (số âm) và kho, phiếu về **nháp** — không có bản đã ghi sổ chạy song song. Phiếu khoá, bấm **Sửa** để sửa rồi Ghi sổ lại. Mỗi lần bỏ ghi sổ lưu ở tab Lịch sử (bản trước khi bỏ). Phiếu có phiếu con đã ghi sổ (trả tiền, trả lại, chi phí, Z…) phải bỏ ghi sổ phiếu con trước |
+| Huỷ phiếu | Phiếu nháp; không xoá |
+
+Cột **Tồn kho** trên dòng: tồn hiện tại → tồn sau khi ghi phiếu này (thấp nhất từ ngày hạch toán trở đi); đỏ là âm.
+
+Danh sách MH11 hiện cả phiếu **sửa trong kỳ đang xem** dù ngày hạch toán trước đó (nhãn *Sửa dd/mm*).
 
 ## Các trường hợp thường gặp
 
@@ -267,6 +271,22 @@ Kiểu này chỉ lọc theo kỳ (bộ lọc NCC, chi nhánh, trạng thái kh�
 
 Báo cáo mua hàng (MH23) — kiểu "Chi tiết dòng hàng" — cũng có Ký hiệu HĐ / Ngày HĐ và cột "Công nợ của phiếu" (tình trạng của cả phiếu chứa dòng, không chia theo dòng).
 
+<!-- [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124 (đóng góp) -->
+## Cột Xuất VAT trên dòng hàng (đơn đặt, phiếu mua)
+
+Mỗi dòng hàng của **đơn đặt** và **phiếu mua** có ô **Xuất VAT** (thay cột *Z* cũ).
+
+| Ô | Nghĩa |
+|---|---|
+| **Tích** (mặc định) | Hàng có hoá đơn, kê khai thuế GTGT đầu vào. |
+| **Bỏ tích** | Hàng **không hoá đơn**: không lên hoá đơn đầu vào, không vào bảng kê / tờ khai GTGT. Vẫn nhập kho, tính giá vốn, ghi công nợ như thường. |
+
+- **Giá trị mặc định** của dòng mới, theo thứ tự: dòng phiếu nhập lập từ đơn đặt lấy theo dòng của đơn → chính sách mua đang áp cho phiếu có khai mã đó (bảng *Chiết khấu theo mã hàng* hoặc *Mua X tặng Y*, cột **Xuất VAT**) → ô **Khai thuế** của mặt hàng (DM10) → có tích. Sửa chính sách sau đó không đổi phiếu đã lưu.
+- **Phiếu mua có dòng bỏ tích**: bấm **Ghi** phần mềm hỏi **Tách hàng không xuất VAT (phiếu số + Z)** — các dòng bỏ tích sang phiếu mới số = số phiếu + "Z", ô Hoá đơn = Z, cùng NCC và ngày, gắn phiếu chính làm chứng từ cha. Chưa tách thì chưa duyệt được (bấm Duyệt / Ghi sổ là phần mềm tách rồi xử lý cả hai phiếu). Mọi dòng đều bỏ tích → chính phiếu thành phiếu Z.
+- **Phiếu ô Hoá đơn = Z**: mọi dòng bỏ tích, khoá ô.
+- **Đổi ô Xuất VAT cần quyền "Bỏ tích Xuất VAT"** (HT12, quyền chung phân hệ Mua và Bán) — cả bỏ tích lẫn tích lại dòng đang bỏ tích. Không có quyền: ô giữ nguyên, báo *"Bạn không có quyền thay đổi Xuất VAT. Vui lòng liên hệ quản trị hệ thống."*; vẫn nhận giá trị kế thừa từ chính sách / đơn đặt.
+- **Khoá ô**: phiếu đã có hoá đơn và đã ghi sổ (đang điều chỉnh), hoặc ngày phiếu / ngày hoá đơn thuộc kỳ đã lưu **tờ khai GTGT chính thức** → báo *"Không thể thay đổi Xuất VAT do chứng từ đã xuất hóa đơn/kê khai thuế."*
+
 ## Đơn giao nhiều chi nhánh · phiếu nhập nhiều hoá đơn
 - **Giao tại kho** (đơn đặt): tích **nhiều kho** (của chi nhánh và chi nhánh con). Đây là danh sách tham chiếu: chọn **Chi nhánh nhận** ở dòng thì dòng tự lấy kho đã tích của chi nhánh đó (không tích thì kho mặc định của chi nhánh); đổi được trong kho của chi nhánh đó và chi nhánh con. Phân kho thật lưu ở từng dòng; kho dùng ở dòng tự hiện trong danh sách ở đầu đơn.
 - **Khoản mục**: chọn ở đầu phiếu, dòng ăn theo. Cột Khoản mục ở bảng hàng mặc định ẩn (nút **Cột** để hiện); đầu phiếu chưa chọn thì dòng không chọn được.
@@ -277,5 +297,5 @@ Báo cáo mua hàng (MH23) — kiểu "Chi tiết dòng hàng" — cũng có Ký
 - **Mẫu đơn gửi NCC**: đơn giao mấy chi nhánh thì mấy thẻ (Excel: mấy sheet) — mỗi mẫu chỉ có dòng của chi nhánh đó, kho giao của chi nhánh đó, tiền tính trên các dòng đó.
 - **Tiến độ giao** (thẻ của đơn đã ghi): theo từng chi nhánh nhận — đặt / đã nhận (đã duyệt) / chờ duyệt / còn, các phiếu nhập của chi nhánh (bấm mở) và hoá đơn của từng phiếu; nút **Lập phiếu nhập <chi nhánh>**. Trợ lý bên phải cũng chia theo chi nhánh.
 - **Mở lại đơn**: đơn đã có phiếu nhập (kể cả nháp) thì nút khoá — rê chuột xem phiếu nào; huỷ các phiếu nhập đó trước.
-- **Phiếu nhập theo đơn**: cột **Còn phải nhập (đơn)** = phần đơn của *chi nhánh phiếu* chưa nhập (trước phiếu này); cột **Theo HĐ** = SL cộng dồn các hoá đơn của phiếu (MH22). Lệch → tô đỏ, Trợ lý báo ở khung *Đối soát đơn · nhận · hoá đơn*; lệch SL với hoá đơn chặn duyệt, người có quyền **Duyệt ngoại lệ** (ghi lý do).
+- **Phiếu nhập theo đơn**: cột **Còn phải nhập (đơn)** = phần đơn của *chi nhánh phiếu* chưa nhập (trước phiếu này); cột **Theo HĐ** = SL cộng dồn các hoá đơn của phiếu (MH22). Lệch → tô đỏ, Trợ lý báo ở khung *Đối soát đơn · nhận · hoá đơn*; lệch SL với hoá đơn chỉ báo, kế toán quyết **Ghi sổ**.
 - Chuỗi chứng từ (hợp đồng → đơn → phiếu nhập → hoá đơn → thanh toán) nằm ở **Trợ lý mua hàng**, không còn thanh ngang trên đầu phiếu.

@@ -1,6 +1,6 @@
 /**
  * [2026-11-13 Nguyễn Văn Thủy] Loại kho (0128) (đóng góp)
- * 12 loại gốc + nghiệp vụ; luật khai báo (không sở hữu thì không bán, ngừng loại còn kho); kho mặc định KHH, isPromo → KKM;
+ * 14 loại gốc (12 + kho CCDC, kho vật tư 0210) + nghiệp vụ; luật khai báo (không sở hữu thì không bán, ngừng loại còn kho); kho mặc định KHH, isPromo → KKM;
  * tự chọn kho theo loại ưu tiên; tạo nhanh bộ kho; luật kho cho nghiệp vụ.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -19,9 +19,10 @@ beforeAll(async () => {
 afterAll(async () => { await ctx.app.close(); });
 
 describe('Loại kho', () => {
-  it('có 12 loại gốc và nghiệp vụ; luật khai báo', async () => {
+  it('có 14 loại gốc (0210 thêm kho CCDC, kho vật tư) và nghiệp vụ; luật khai báo', async () => {
     const d = (await call(ctx, 'GET', '/api/v1/warehouse-types')).body.data as { types: { code: string; canSell: boolean; owned: boolean }[]; ops: { op: string; typeCodes: string[] }[] };
-    expect(d.types.length).toBe(12);
+    expect(d.types.length).toBe(14); // [2026-12-05 02:50 PM Nguyễn Văn Thủy] HD — 0210: + KCCDC (1531), KVT (1532) (đóng góp)
+    expect(d.types.find((t) => t.code === 'KCCDC')).toMatchObject({ owned: true, canSell: false });
     expect(d.types.find((t) => t.code === 'KNB')).toMatchObject({ owned: false, canSell: false });
     expect(d.ops.find((o) => o.op === 'sale_out')?.typeCodes[0]).toBe('KHH');
     // không sở hữu mà được bán → chặn

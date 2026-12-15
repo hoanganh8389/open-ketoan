@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- [2026-12-14 06:55 PM Johnny Chu - Chu Hoàng Anh] BIZ-SPEC — mockup / quy trình đề xuất, dữ liệu mẫu tự đặt -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" font-family="Inter, 'Segoe UI', 'Noto Sans', Arial, sans-serif" role="img" aria-label="Quy trình chi phí thuê nhà theo hợp đồng"><rect width="900" height="400" fill="#fff"/><text x="10" y="22" font-size="13" fill="#1b1f24" font-weight="600">Đang chạy</text>
+<rect x="10" y="38" width="150" height="62" rx="4" fill="#fff" stroke="#c9d1d9" stroke-width="1"/>
+<text x="85" y="65.5" font-size="12.5" fill="#1b1f24" font-weight="600" text-anchor="middle">Hợp đồng thuê</text><text x="85" y="82.5" font-size="12.5" fill="#1b1f24" text-anchor="middle">MH29, đã duyệt</text>
+<line x1="160" y1="69" x2="188" y2="69" stroke="#57606a" stroke-width="1.5"/><polygon points="188,69 180.7964231811786,65.52027572711016 180.7964231811786,72.47972427288984" fill="#57606a"/>
+<rect x="190" y="38" width="150" height="62" rx="4" fill="#fff" stroke="#c9d1d9" stroke-width="1"/>
+<text x="265" y="65.5" font-size="12.5" fill="#1b1f24" font-weight="600" text-anchor="middle">Kỳ thanh toán</text><text x="265" y="82.5" font-size="12.5" fill="#1b1f24" text-anchor="middle">số tiền, từ – đến</text>
+<line x1="340" y1="69" x2="368" y2="69" stroke="#57606a" stroke-width="1.5"/><polygon points="368,69 360.79642318117857,65.52027572711016 360.79642318117857,72.47972427288984" fill="#57606a"/>
+<rect x="370" y="38" width="150" height="62" rx="4" fill="#fff" stroke="#c9d1d9" stroke-width="1"/>
+<text x="445" y="65.5" font-size="12.5" fill="#1b1f24" font-weight="600" text-anchor="middle">Chi tiền</text><text x="445" y="82.5" font-size="12.5" fill="#1b1f24" text-anchor="middle">ghi Nợ 242</text>
+<line x1="520" y1="69" x2="548" y2="69" stroke="#57606a" stroke-width="1.5"/><polygon points="548,69 540.7964231811786,65.52027572711016 540.7964231811786,72.47972427288984" fill="#57606a"/>
+<rect x="550" y="38" width="150" height="62" rx="4" fill="#fff" stroke="#c9d1d9" stroke-width="1"/>
+<text x="625" y="65.5" font-size="12.5" fill="#1b1f24" font-weight="600" text-anchor="middle">Thẻ chi phí</text><text x="625" y="82.5" font-size="12.5" fill="#1b1f24" text-anchor="middle">ACC23</text>
+<line x1="700" y1="69" x2="728" y2="69" stroke="#57606a" stroke-width="1.5"/><polygon points="728,69 720.7964231811786,65.52027572711016 720.7964231811786,72.47972427288984" fill="#57606a"/>
+<rect x="730" y="38" width="160" height="62" rx="4" fill="#fff" stroke="#c9d1d9" stroke-width="1"/>
+<text x="810" y="65.5" font-size="12.5" fill="#1b1f24" font-weight="600" text-anchor="middle">Ghi sổ từng tháng</text><text x="810" y="82.5" font-size="12.5" fill="#1b1f24" text-anchor="middle">ACC31</text>
+<line x1="625" y1="100" x2="625" y2="296" stroke="#57606a" stroke-width="1.5"/><polygon points="625,296 628.4797242728898,288.79642318117857 621.5202757271102,288.79642318117857" fill="#57606a"/>
+<text x="634" y="160" font-size="12" fill="#57606a">có thẻ</text>
+<text x="10" y="158" font-size="13" fill="#cf222e" font-weight="600">Cần bổ sung</text>
+<line x1="265" y1="100" x2="265" y2="178" stroke="#cf222e" stroke-width="1.5"/><polygon points="265,178 268.4797242728898,170.7964231811786 261.5202757271102,170.7964231811786" fill="#cf222e"/>
+<text x="274" y="140" font-size="12" fill="#cf222e">kỳ chưa có thẻ</text>
+<rect x="190" y="180" width="190" height="62" rx="4" fill="#fff" stroke="#cf222e" stroke-width="2"/>
+<text x="285" y="207.5" font-size="12.5" fill="#cf222e" font-weight="600" text-anchor="middle">Tạm tính theo kỳ</text><text x="285" y="224.5" font-size="12.5" fill="#cf222e" text-anchor="middle">không ghi sổ</text>
+<rect x="10" y="180" width="160" height="62" rx="4" fill="#fff" stroke="#cf222e" stroke-width="2"/>
+<text x="90" y="207.5" font-size="12.5" fill="#cf222e" font-weight="600" text-anchor="middle">Tháng không có kỳ</text><text x="90" y="224.5" font-size="12.5" fill="#cf222e" text-anchor="middle">báo thiếu, không ghi 0</text>
+<line x1="85" y1="100" x2="85" y2="178" stroke="#cf222e" stroke-width="1.5"/><polygon points="85,178 88.47972427288984,170.7964231811786 81.52027572711016,170.7964231811786" fill="#cf222e"/>
+<rect x="190" y="298" width="510" height="74" rx="4" fill="#fff" stroke="#cf222e" stroke-width="2"/>
+<text x="445" y="331.5" font-size="12.5" fill="#cf222e" font-weight="600" text-anchor="middle">ACC23 xem theo hợp đồng</text><text x="445" y="348.5" font-size="12.5" fill="#cf222e" text-anchor="middle">đã ghi + dự kiến có thẻ + tạm tính chưa có thẻ</text>
+<line x1="285" y1="242" x2="285" y2="296" stroke="#cf222e" stroke-width="1.5"/><polygon points="285,296 288.4797242728898,288.79642318117857 281.5202757271102,288.79642318117857" fill="#cf222e"/>
+<line x1="90" y1="242" x2="188" y2="320" stroke="#cf222e" stroke-width="1.5"/><polygon points="188,320 184.53073073135073,312.79138218924004 180.1967633276043,318.23662328625477" fill="#cf222e"/>
+<line x1="810" y1="100" x2="702" y2="320" stroke="#57606a" stroke-width="1.5"/><polygon points="702,320 708.298058954225,315.0670036074302 702.0507874073073,312.0001612116706" fill="#57606a"/>
+<text x="772" y="232" font-size="12" fill="#57606a">đã ghi sổ</text></svg>

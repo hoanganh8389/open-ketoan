@@ -201,7 +201,7 @@ async function mustSite(siteId: string): Promise<void> {
 
 /** Lệnh vòng đời của một site → việc chạy nền (khoá, mở, sao lưu, khôi phục, xoá mềm). */
 export async function startSiteJob(
-  keyId: string, idempotencyKey: string, kind: Exclude<JobKind, 'provision'>, siteId: string, body: { reason?: string; backupId?: string } = {},
+  keyId: string, idempotencyKey: string, kind: Exclude<JobKind, 'provision'>, siteId: string, body: { reason?: string; backupId?: string; discardNewer?: boolean } = {},
 ): Promise<{ created: boolean; jobId: string; siteId: string }> {
   await mustSite(siteId);
   if (kind === 'restore' && !body.backupId) throw new ProvisionHttpError(400, 'VALIDATION_FAILED', 'Thiếu backupId');
@@ -220,7 +220,7 @@ export async function startSiteJob(
     if (kind === 'suspend') await suspendSite(siteId, body.reason ?? '');
     else if (kind === 'resume') await resumeSite(siteId);
     else if (kind === 'backup') await backupSite(siteId, { ...(env.SITE_BACKUP_DIR ? { dir: env.SITE_BACKUP_DIR } : {}), reason: 'manual' });
-    else if (kind === 'restore') await restoreSite(siteId, body.backupId!, restoreDrainMs !== undefined ? { drainMs: restoreDrainMs } : {});
+    else if (kind === 'restore') await restoreSite(siteId, body.backupId!, { discardNewer: body.discardNewer === true, ...(restoreDrainMs !== undefined ? { drainMs: restoreDrainMs } : {}) });
     else await deleteSite(siteId);
     return undefined;
   });
@@ -247,7 +247,14 @@ export async function startOwnerReset(keyId: string, idempotencyKey: string, sit
     const c = new pg.Client({ connectionString: adminUrlFor(s.db_name), connectionTimeoutMillis: 5_000 });
     await c.connect();
     try {
-      const r = await c.query('UPDATE users SET password_hash = $1, session_version = session_version + 1 WHERE lower(email) = lower($2)', [hash, s.owner_email]);
+      // [2026-12-10 01:35 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a: đặt users.password_set_at khi ghi mật khẩu (lõi 0021: NULL = chưa có mật khẩu ⇒ core.auth.login từ chối); site chưa nâng tới lõi 0021 thì chưa có cột ⇒ chỉ đặt khi cột có
+      const hasSetAt = (await c.query("SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'users' AND column_name = 'password_set_at'")).rowCount;
+      const r = await c.query(
+        hasSetAt
+          ? 'UPDATE users SET password_hash = $1, session_version = session_version + 1, password_set_at = now() WHERE lower(email) = lower($2)'
+          : 'UPDATE users SET password_hash = $1, session_version = session_version + 1 WHERE lower(email) = lower($2)',
+        [hash, s.owner_email],
+      );
       if (!r.rowCount) throw new OwnerResetError('SITE_OWNER_NOT_FOUND', 'Không thấy tài khoản của email chủ site trong site này');
     } finally {
       await c.end().catch(() => undefined); // nuot-loi: đóng kết nối hỏng không đổi kết quả
@@ -381,7 +388,7 @@ async function dbSizes(names: string[]): Promise<Map<string, number>> {
   } catch {
     return new Map();
   } finally {
-    await c.end().catch(() => undefined);
+    await c.end().catch(() => undefined); // nuot-loi: đóng kết nối hỏng không đổi kết quả
   }
 }
 

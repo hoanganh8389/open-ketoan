@@ -68,7 +68,7 @@ export function LocKho({ value, onChange }: { value: KhoFilter; onChange: (v: Kh
                   <span className="mono">{w.code}</span> {w.name}{w.isDefault ? <span className="muted"> (mặc định)</span> : ''}{value.branches.length > 1 ? <span className="muted"> · {w.branch}</span> : ''}</label>
               ))}
             </div>}
-            {!!value.branches.length && !whs.length && <div className="muted">Chi nhánh đã tích chưa thiết lập kho (DM12) — chứng từ tính vào kho mặc định.</div>}
+            {!!value.branches.length && !whs.length && <div className="muted">Chi nhánh đã tích chưa có kho (DM12) — vẫn lọc theo chi nhánh, chứng từ chưa có kho vẫn hiện.</div>}
             {!!value.branches.length && !!whs.length && <div className="muted" style={{ fontSize: 11 }}>Không tích kho nào = mọi kho của chi nhánh đã tích.</div>}
           </div>
         </div>

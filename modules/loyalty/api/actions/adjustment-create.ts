@@ -11,7 +11,7 @@ export default defineAction({
   permission: 'loyalty:dieu-chinh-lap', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
   errors: ['VALIDATION_ERROR'],
   input: z.object({ customerCode: z.string().max(64), points: z.number().finite(), reason: z.string().max(500), branchCode: z.string().trim().max(32).optional() }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/adjustments' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'loyalty.adjustment', objectId: (i) => i.customerCode },
   handler: async (ctx, i) => ctx.data.module((tx) => createAdjustment(tx, ctx, i)),

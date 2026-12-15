@@ -12,8 +12,9 @@
 // [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-023: màn Đơn đặt hàng (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BranchPicker, DataGrid, ErrorBox, Field, Loading, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn,
-} from '@bizcity/ui-kit';
+  BranchPicker, DataGrid, ErrorBox, Field, Loading, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useMutation, useNutBang, useQuery, useQueryClient,
+  type GridColumn, type LuaChonThem,
+} from '@ketoan/ui-kit';
 import { HOLD_KEY, M, STATUS, WHOLESALE_KEY, groupPaste, parsePaste, today, vnd, type Order, type Status } from '../lib';
 import { OrderEditor } from './OrderEditor';
 
@@ -46,26 +47,49 @@ function ListTab() {
     mutationFn: () => api.post<Order>(`${M}/orders/copy`, { from: copy!.from, no: copy!.no.trim(), ...(copy!.branchCode ? { branchCode: copy!.branchCode } : {}) }),
     onSuccess: (o) => { setCopy(null); void qc.invalidateQueries({ queryKey: ['phieu-ban', 'orders'] }); setOpen(o); },
   });
-  const q = useQuery({ queryKey: ['phieu-ban', 'orders', status, source, saleType, search],
-    queryFn: () => api.getPage<Order[]>(`${M}/orders`, { status, source, saleType, search, pageSize: 500 }) });
+  // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit): Chi nhánh · Kỳ · Trạng thái · tìm bên trái; Nguồn / Loại bán vào ngăn Bộ lọc; Lập đơn vào nút Thêm (đóng góp)
+  const [branchCodes, setBranchCodes] = useState('');
+  // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 §3g — kỳ mặc định tháng hiện tại; Trạng thái + ô tìm vào ngăn Bộ lọc; Copy từ hoá đơn vào mũi tên Thêm; cột ô tích + thanh "Đã chọn N" (Mở đơn · Copy thành đơn mới khi chọn 1); bấm đúp dòng = mở (bỏ mở bằng một cú bấm) (đóng góp)
+  const [from, setFrom] = useState(() => `${today().slice(0, 8)}01`);
+  const [to, setTo] = useState(today);
+  const nb = useNutBang();
+  const bl = useBoLoc({ status, search, source, saleType }, (v) => { setStatus(v.status); setSearch(v.search.trim()); setSource(v.source); setSaleType(v.saleType); },
+    { status: '' as '' | Status, search: '', source: '', saleType: '' });
+  const ghi = can('phieu-ban:write');
+  const lapDon: LuaChonThem = { key: 'new', label: 'Lập đơn', onClick: () => setOpen('new') };
+  const copyHd: LuaChonThem = { key: 'copy', label: 'Copy từ hoá đơn (khách mua lại)', onClick: () => setCopy({ from: 'pos', no: '', branchCode: '' }) };
+  const q = useQuery({ queryKey: ['phieu-ban', 'orders', status, source, saleType, search, branchCodes, from, to],
+    queryFn: () => api.getPage<Order[]>(`${M}/orders`, { status, source, saleType, search, branchCodes, from, to, pageSize: 500 }) });
+  const ds = q.data?.data ?? [];
+  const ch = useChonDong(ds, (o) => o.id);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
   return (
     <>
-      <div className="row" style={{ gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
-        <select className="input" style={{ width: 150 }} value={status} onChange={(e) => setStatus(e.target.value as Status | '')}>
-          <option value="">Mọi trạng thái</option>
-          {(Object.keys(STATUS) as Status[]).map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}
-        </select>
-        <select className="input" style={{ width: 130 }} value={source} onChange={(e) => setSource(e.target.value)}>
-          <option value="">Mọi nguồn</option><option value="manual">Lập tay</option><option value="livestream">Livestream</option>
-        </select>
-        <select className="input" style={{ width: 130 }} value={saleType} title="Lọc theo Loại bán của đơn" onChange={(e) => setSaleType(e.target.value)}>
-          <option value="">Mọi loại bán</option><option value="retail">Bán lẻ</option><option value="wholesale">Bán buôn</option>
-        </select>
-        <input className="input" style={{ width: 240 }} placeholder="Số đơn, khách, SĐT, ghi chú" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <button className="btn btn-primary" disabled={!can('phieu-ban:write')} title={can('phieu-ban:write') ? 'Lập đơn nháp (báo giá)' : 'Cần quyền phieu-ban:write'} onClick={() => setOpen('new')}>+ Lập đơn</button>
-        <button className="btn" disabled={!can('phieu-ban:write')} title={can('phieu-ban:write') ? 'Khách mua lại: lập đơn mới từ hoá đơn máy bán / phiếu BH10 đã duyệt / đơn đặt hàng cũ' : 'Cần quyền phieu-ban:write'}
-          onClick={() => setCopy({ from: 'pos', no: '', branchCode: '' })}>Copy từ hoá đơn</button>
-      </div>
+      <ThanhDanhSach huongDan="don-dat-hang" lamMoi={() => void q.refetch()} bang={nb}
+        chiNhanh={{ value: branchCodes, onChange: setBranchCodes }}
+        ky={{ from, to, onChange: (a, b) => { setFrom(a); setTo(b); } }}
+        them={ghi ? { chinh: lapDon, luaChon: [copyHd] } : undefined}
+        boLoc={bl.boLoc(<>
+          <div className="field"><label>Trạng thái</label>
+            <select className="select input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value as Status | '')}>
+              <option value="">Tất cả</option>
+              {(Object.keys(STATUS) as Status[]).map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}
+            </select></div>
+          <div className="field"><label>Tìm</label>
+            <input className="input" placeholder="Số đơn, khách, SĐT, ghi chú" value={bl.nhap.search} onChange={(e) => bl.dat('search', e.target.value)} /></div>
+          <div className="field"><label>Nguồn</label>
+            <select className="select input" value={bl.nhap.source} onChange={(e) => bl.dat('source', e.target.value)}>
+              <option value="">Tất cả</option><option value="manual">Lập tay</option><option value="livestream">Livestream</option>
+            </select></div>
+          <div className="field"><label>Loại bán</label>
+            <select className="select input" value={bl.nhap.saleType} title="Lọc theo Loại bán của đơn" onChange={(e) => bl.dat('saleType', e.target.value)}>
+              <option value="">Tất cả</option><option value="retail">Bán lẻ</option><option value="wholesale">Bán buôn</option>
+            </select></div>
+        </>)}
+        chon={{ so: ch.so, boChon: ch.boChon, thaoTac: mot ? <>
+          <button type="button" className="btn btn-sm" title="Mở đơn: Gửi, Duyệt, Giao, Đóng, Huỷ, In báo giá, Lịch sử" onClick={() => setOpen(mot)}>Mở đơn</button>
+          {ghi && <button type="button" className="btn btn-sm" title="Khách mua lại: lập đơn nháp mới từ đơn đang chọn (giá + khuyến mại tính theo hôm nay)" onClick={() => setCopy({ from: 'order', no: mot.orderNo, branchCode: mot.branchCode })}>Copy thành đơn mới</button>}
+        </> : <span className="muted">Chọn một đơn để mở / copy</span> }} />
       {copy && (
         <div className="card card-body row" style={{ gap: 8, marginBottom: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <Field label="Nguồn">
@@ -81,7 +105,7 @@ function ListTab() {
         </div>
       )}
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
-        <DataGrid rows={q.data?.data ?? []} columns={cols} rowKey={(o) => o.id} storageKey="phieu-ban.don-dat-hang" onRowDoubleClick={setOpen} onRowClick={setOpen}
+        <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={ds} columns={[ch.cot, ...cols]} rowKey={(o) => o.id} storageKey="phieu-ban.don-dat-hang" onRowDoubleClick={setOpen}
           emptyText="Chưa có đơn đặt hàng" maxHeight="64vh" exportName="don-dat-hang" exportTitle="Đơn đặt hàng" />
       )}
       {open && <OrderEditor order={open === 'new' ? null : open} onClose={() => setOpen(null)} />}
@@ -168,20 +192,24 @@ function SettingsTab() {
         Chưa có kho KCB thì khai ở Danh mục kho (DM18), và tick KCB vào nghiệp vụ "Xuất bán" của Loại kho.
         Giao hàng (NT-BH-032): kho KHG "Kho hàng gửi bán", mã dịch vụ phí ship, hình thức thanh toán COD theo hãng chọn ở Cài đặt bán hàng (BH17).
       </div></div>
-      <table className="grid">
-        <thead><tr><th>Cửa hàng</th><th>Kho KCB giữ hàng</th></tr></thead>
-        <tbody>{branches.map(([code, name]) => {
-          const opts = (whs.data ?? []).filter((w) => w.branchCode === code && w.isActive && (w.typeCode === 'KCB' || w.code === map[code]));
-          return (
-            <tr key={code}><td>{code} — {name}</td><td>
+      {/* // [2026-12-14 11:55 AM Võ Hoàng] PHASE-047 — S047-5: bảng thô → DataGrid của bộ chung (R-VF-2, SC-UI-4); giữ nguyên ô chọn kho từng cửa hàng (đóng góp) */}
+      <DataGrid
+        rows={branches}
+        rowKey={([code]) => code}
+        footerLabel={false}
+        columns={[
+          { key: 'branch', header: 'Cửa hàng', value: ([code, name]) => `${code} — ${name}`, noFilter: true },
+          { key: 'kcb', header: 'Kho KCB giữ hàng', noFilter: true, noSort: true, value: ([code]) => map[code] ?? '', render: ([code]) => {
+            const opts = (whs.data ?? []).filter((w) => w.branchCode === code && w.isActive && (w.typeCode === 'KCB' || w.code === map[code]));
+            return (
               <select className="input" value={map[code] ?? ''} disabled={!writable} title={writable ? '' : 'Cần quyền settings:write'} onChange={(e) => setMap({ ...map, [code]: e.target.value })}>
                 <option value="">{opts.length ? '— chưa chọn —' : '— cửa hàng chưa có kho loại KCB —'}</option>
                 {opts.map((w) => <option key={w.code} value={w.code}>{w.code} — {w.name}{w.typeCode !== 'KCB' ? ` (loại ${w.typeCode})` : ''}</option>)}
               </select>
-            </td></tr>
-          );
-        })}</tbody>
-      </table>
+            );
+          } },
+        ] satisfies GridColumn<[string, string]>[]}
+      />
       {save.error && <ErrorBox error={errorText(save.error)} />}
       {save.isSuccess && <span className="badge badge-ok">Đã ghi</span>}
       <button className="btn btn-primary" style={{ width: 120 }} disabled={!writable || save.isPending} title={writable ? 'Ghi cấu hình (có lịch sử ai đổi, lúc nào)' : 'Cần quyền settings:write'} onClick={() => save.mutate()}>Ghi</button>
@@ -204,14 +232,19 @@ function SettingsTab() {
   );
 }
 
+// [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: ba thẻ → TheDanhSach trong thẻ card (như MH11); thẻ Nạp đơn / Cài đặt giữ nguyên nội dung (đóng góp)
+type Tab = 'list' | 'import' | 'settings';
+const TABS: readonly (readonly [Tab, string])[] = [['list', 'Đơn đặt hàng'], ['import', 'Nạp đơn livestream'], ['settings', 'Cài đặt']];
+
 export function DonDatHangPage() {
-  const [tab, setTab] = useState<'list' | 'import' | 'settings'>('list');
-  const T = (k: typeof tab, label: string) => <button className={`btn btn-xs${tab === k ? ' btn-primary' : ''}`} onClick={() => setTab(k)}>{label}</button>;
+  const [tab, setTab] = useState<Tab>('list');
   return (
     <div>
-      <PageHeader title="Đơn đặt hàng" code="BH20" subtitle="Báo giá có hạn → gửi (kiểm hạn mức, nợ quá hạn) → giữ hàng ở kho KCB → chuyến giao: Đang giao (kho KHG) → Đã giao (phiếu bán nháp BH10, phí ship, COD) | Hoàn." />
-      <div className="row" style={{ gap: 6, marginBottom: 8 }}>{T('list', 'Đơn đặt hàng')}{T('import', 'Nạp đơn livestream')}{T('settings', 'Cài đặt')}</div>
-      {tab === 'list' ? <ListTab /> : tab === 'import' ? <ImportTab /> : <SettingsTab />}
+      <PageHeader helpKey="don-dat-hang" title="Đơn đặt hàng" code="BH20" subtitle="Báo giá có hạn → gửi (kiểm hạn mức, nợ quá hạn) → giữ hàng ở kho KCB → chuyến giao: Đang giao (kho KHG) → Đã giao (phiếu bán nháp BH10, phí ship, COD) | Hoàn." />
+      <div className="card">
+        <TheDanhSach ds={TABS} chon={tab} onChon={setTab} />
+        {tab === 'list' ? <ListTab /> : <div className="card-body">{tab === 'import' ? <ImportTab /> : <SettingsTab />}</div>}
+      </div>
     </div>
   );
 }

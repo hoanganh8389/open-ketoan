@@ -19,7 +19,7 @@ export default defineAction({
     orderTotal: z.number().nonnegative(), items: z.array(z.object({ sku: z.string(), qty: z.number() })).max(500).default([]),
     redeem: z.array(z.string().max(120)).max(50).default([]), voucher: z.string().trim().max(64).optional(),
   }),
-  output: z.record(z.unknown()),
+  output: z.record(z.string(), z.unknown()),
   expose: { mcp: false, ai: 'deny' },
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
     const now = new Date().toISOString();

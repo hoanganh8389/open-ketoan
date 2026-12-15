@@ -3,7 +3,7 @@
 // [2026-11-02 02:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — S020-20: ca trong báo cáo mang title, rulepack, legal_basis (nguồn + điều khoản + trạng thái rà) cho màn Kiểm chuẩn.
 // [2026-11-02 05:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-020 — ADR-0016: duyệt tại bản cài (self-host) — packHash, approvals trong resolve/evaluate, nhãn "Đạt theo duyệt của đơn vị", approval_basis.
 /**
- * @bizcity/vn-rulepacks/engine — BỘ ĐÁNH GIÁ THUẦN (ADR-0012 T7: gói chứa dữ liệu luật + một bộ đánh giá không phụ thuộc gói ngoài).
+ * @ketoan/vn-rulepacks/engine — BỘ ĐÁNH GIÁ THUẦN (ADR-0012 T7: gói chứa dữ liệu luật + một bộ đánh giá không phụ thuộc gói ngoài).
  *
  *   loadKitFromDir(dir?)          đọc registry / catalog / rulepack / ca của gói (mặc định thư mục chứa tệp này) — chỉ đọc tệp của gói
  *   resolve(kit, profile)         bốn bước chọn rulepack (R-VNC-4)

@@ -25,11 +25,12 @@ Không khai thêm. Vé đăng nhập POS có `pos:sell` (thẻ kho) và `mua-han
 Mã TK01 (Hộp): CN01 nhập mua 50 (tháng trước); hôm nay bán 3, khách trả 1. CN02 nhập 20.
 
 ## 5. Kết quả mong đợi
-- **Thẻ kho** (`GET /api/v1/m/pos/reports/stock-card?sku&from&to&branch`, action `pos.report.stock-card`, khung nhìn đọc `bizcity_read.stock_moves` 0187):
+- **Thẻ kho** (`GET /api/v1/m/pos/reports/stock-card?sku&from&to&branch`, action `pos.report.stock-card`, khung nhìn đọc `bizcity_read.stock_moves` 0239 — <!-- [2026-12-12 05:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-053 làm lại trên lõi 0.8: 0187 đã có người dùng → 0239; thêm cờ hoá đơn của dòng (đóng góp) --> trước đây 0187):
   - kỳ hôm nay CN01: tồn đầu 50; Xuất bán 3 (tồn 47); Khách trả hàng 1 (tồn 48); tồn cuối 48;
   - kỳ gồm ngày nhập: tồn đầu 0, dòng Nhập mua 50 kèm tên nhà cung cấp;
   - tồn đầu / tồn cuối **bằng** MH24 cùng chi nhánh, cùng kỳ (mọi kho của chi nhánh);
   - không có cột tiền nào (đơn giá, thành tiền, giá vốn); khung nhìn không có cột tiền.
+  - dòng hàng Z (sổ kho cờ chờ / không hoá đơn — tài liệu 53 / 54, vd quà bill Z) ghi thêm "· Z (không hoá đơn)" ở diễn giải (bổ sung 12/12).
 - **Báo cáo tồn kho**: tồn = tồn cuối MH24 tới hôm nay của chi nhánh máy; giá bán = bảng giá đang áp của cửa hàng (danh mục bán máy POS)
   tính cho ĐVT nhỏ nhất; tồn max = max hiện tại MH17; SL cần nhập = max − tồn. "Kiểm đặc biệt" lấy mã có phát sinh trong khoảng ngày
   từ MH24.

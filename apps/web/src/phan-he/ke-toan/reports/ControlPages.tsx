@@ -18,6 +18,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { AccountPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
 import { CHECKS_TEMPLATES, EXPENSE_TEMPLATES, contractProfitTemplates } from './mauIn/kiemSoat';
+import { BangNho } from '@/components/khung';
 
 /* ------------------------------------------------------------------ ACC44 */
 type ExpenseCol = AnalysisDimField | 'account';
@@ -168,18 +169,16 @@ export function ChecksPage() {
   const [docId, setDocId] = useState<string | null>(null);
   const q = useQuery({ queryKey: ['document-checks', f], queryFn: () => api.get<Checks>('/api/v1/reports/document-checks', f) });
   const d = q.data;
+  // [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp)
   const docTable = (rows: DocItem[], noteHead: string) => (
-    <table className="grid">
-      <thead><tr><th>Ngày</th><th>Số chứng từ</th><th>Loại</th><th>Chi nhánh</th><th className="num">Số tiền</th><th>{noteHead}</th></tr></thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.id} className="clickable" onClick={() => setDocId(r.id)}>
-            <td>{date(r.docDate)}</td><td className="mono">{r.docNo}</td><td>{DOC_TYPE_LABELS[r.docType as DocType] ?? r.docType}</td><td>{r.branchCode}</td>
-            <td className="num"><Money value={r.total} blankZero={false} /></td><td>{r.note}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <BangNho rows={rows} rowKey={(r) => String(r.id)} onRowClick={(r) => setDocId(r.id)} columns={[
+      { key: 'docDate', header: 'Ngày', render: (r) => date(r.docDate) },
+      { key: 'docNo', header: 'Số chứng từ', className: 'mono' },
+      { key: 'docType', header: 'Loại', value: (r) => DOC_TYPE_LABELS[r.docType as DocType] ?? r.docType },
+      { key: 'branchCode', header: 'Chi nhánh' },
+      { key: 'total', header: 'Số tiền', className: 'num', render: (r) => <Money value={r.total} blankZero={false} /> },
+      { key: 'note', header: noteHead, title: noteHead },
+    ]} />
   );
   return (
     <>
@@ -203,22 +202,37 @@ export function ChecksPage() {
               {docTable(d.errors.rows, 'Lý do lỗi')}
             </Section>
             <Section title="2. Số hoá đơn trùng" count={d.duplicateInvoices.count} ok="Không có" hint="Cùng ký hiệu và số hoá đơn nằm trên nhiều chứng từ bán: doanh thu, thuế bị kê hai lần.">
-              <table className="grid">
-                <thead><tr><th>Ký hiệu</th><th>Số hoá đơn</th><th className="num">Số lần</th><th>Các chứng từ</th><th>Chi nhánh</th></tr></thead>
-                <tbody>{d.duplicateInvoices.rows.map((r) => <tr key={r.invoiceSerial + r.invoiceNo}><td className="mono">{r.invoiceSerial}</td><td className="mono">{r.invoiceNo}</td><td className="num">{r.times}</td><td className="mono">{r.docs}</td><td>{r.branchCodes}</td></tr>)}</tbody>
-              </table>
+              {/* // [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+              <BangNho rows={d.duplicateInvoices.rows} rowKey={(r) => r.invoiceSerial + r.invoiceNo} columns={[
+                { key: 'invoiceSerial', header: 'Ký hiệu', className: 'mono' },
+                { key: 'invoiceNo', header: 'Số hoá đơn', className: 'mono' },
+                { key: 'times', header: 'Số lần', className: 'num' },
+                { key: 'docs', header: 'Các chứng từ', className: 'mono' },
+                { key: 'branchCodes', header: 'Chi nhánh' },
+              ]} />
             </Section>
             <Section title="3. Số hoá đơn nhảy cóc" count={d.invoiceGaps.count} ok="Liền số" hint="Trong dải số đã nhận của một ký hiệu còn thiếu số: hoá đơn chưa gửi sang, hoặc phát hành ở kỳ / chi nhánh khác.">
-              <table className="grid">
-                <thead><tr><th>Ký hiệu</th><th>Từ số</th><th>Đến số</th><th className="num">Đã nhận</th><th className="num">Thiếu</th><th>Các số thiếu</th></tr></thead>
-                <tbody>{d.invoiceGaps.rows.map((r) => <tr key={r.invoiceSerial}><td className="mono">{r.invoiceSerial}</td><td className="mono">{r.firstNo}</td><td className="mono">{r.lastNo}</td><td className="num">{r.issued.toLocaleString('vi-VN')}</td><td className="num neg">{r.missing.toLocaleString('vi-VN')}</td><td className="mono">{r.sample}</td></tr>)}</tbody>
-              </table>
+              {/* // [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+              <BangNho rows={d.invoiceGaps.rows} rowKey={(r) => r.invoiceSerial} columns={[
+                { key: 'invoiceSerial', header: 'Ký hiệu', className: 'mono' },
+                { key: 'firstNo', header: 'Từ số', className: 'mono' },
+                { key: 'lastNo', header: 'Đến số', className: 'mono' },
+                { key: 'issued', header: 'Đã nhận', className: 'num', render: (r) => r.issued.toLocaleString('vi-VN') },
+                { key: 'missing', header: 'Thiếu', className: 'num neg', render: (r) => r.missing.toLocaleString('vi-VN') },
+                { key: 'sample', header: 'Các số thiếu', className: 'mono' },
+              ]} />
             </Section>
             <Section title="4. Hoá đơn bị thay thế, điều chỉnh, huỷ" count={d.abnormalInvoices.count} ok="Không có" hint="Cần xem hoá đơn thay thế / điều chỉnh tương ứng đã về chưa.">
-              <table className="grid">
-                <thead><tr><th>Ngày hoá đơn</th><th>Ký hiệu</th><th>Số hoá đơn</th><th>Trạng thái</th><th>Chứng từ</th><th>Chi nhánh</th><th className="num">Số tiền</th></tr></thead>
-                <tbody>{d.abnormalInvoices.rows.map((r) => <tr key={r.id} className="clickable" onClick={() => setDocId(r.id)}><td>{date(r.invoiceDate)}</td><td className="mono">{r.invoiceSerial}</td><td className="mono">{r.invoiceNo}</td><td>{INVOICE_STATUS[r.status] ?? r.status}</td><td className="mono">{r.docNo}</td><td>{r.branchCode}</td><td className="num"><Money value={r.amount} blankZero={false} /></td></tr>)}</tbody>
-              </table>
+              {/* // [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+              <BangNho rows={d.abnormalInvoices.rows} rowKey={(r) => String(r.id)} onRowClick={(r) => setDocId(r.id)} columns={[
+                { key: 'invoiceDate', header: 'Ngày hoá đơn', render: (r) => date(r.invoiceDate) },
+                { key: 'invoiceSerial', header: 'Ký hiệu', className: 'mono' },
+                { key: 'invoiceNo', header: 'Số hoá đơn', className: 'mono' },
+                { key: 'status', header: 'Trạng thái', value: (r) => INVOICE_STATUS[r.status] ?? r.status },
+                { key: 'docNo', header: 'Chứng từ', className: 'mono' },
+                { key: 'branchCode', header: 'Chi nhánh' },
+                { key: 'amount', header: 'Số tiền', className: 'num', render: (r) => <Money value={r.amount} blankZero={false} /> },
+              ]} />
             </Section>
             <Section title="5. Phiếu bán, trả lại không có hoá đơn" count={d.noInvoice.count} ok="Không có" hint={d.noInvoice.count ? `Tổng ${d.noInvoice.total.toLocaleString('vi-VN')} đ, không có trong sổ hoá đơn. Bình thường với phiếu nội bộ; bất thường nếu lẽ ra phải xuất hoá đơn.` : 'Mọi phiếu bán trong kỳ đều có hoá đơn.'}>
               {docTable(d.noInvoice.rows, 'Ghi chú')}
@@ -230,10 +244,16 @@ export function ChecksPage() {
               {docTable(d.entryMismatch.rows, 'Ghi chú')}
             </Section>
             <Section title="8. Sổ tổng hợp lệch sổ chi tiết" count={d.balanceMismatch.count} ok="Khớp" hint="Số phát sinh theo ngày (dùng cho bảng cân đối, tổng hợp công nợ) khác tổng các dòng bút toán. Bình thường không xảy ra; có thì báo người quản trị.">
-              <table className="grid">
-                <thead><tr><th>Ngày</th><th>Chi nhánh</th><th>Tài khoản</th><th className="num">Nợ (chi tiết)</th><th className="num">Nợ (tổng hợp)</th><th className="num">Có (chi tiết)</th><th className="num">Có (tổng hợp)</th></tr></thead>
-                <tbody>{d.balanceMismatch.rows.map((r) => <tr key={`${r.branchCode}-${r.accountCode}-${r.day}`}><td>{date(r.day)}</td><td>{r.branchCode}</td><td className="mono">{r.accountCode}</td><td className="num"><Money value={r.lineDebit} blankZero={false} /></td><td className="num"><Money value={r.balanceDebit} blankZero={false} /></td><td className="num"><Money value={r.lineCredit} blankZero={false} /></td><td className="num"><Money value={r.balanceCredit} blankZero={false} /></td></tr>)}</tbody>
-              </table>
+              {/* // [2026-12-14 07:05 PM Võ Hoàng] PHASE-047 — S047-15: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
+              <BangNho rows={d.balanceMismatch.rows} rowKey={(r) => `${r.branchCode}-${r.accountCode}-${r.day}`} columns={[
+                { key: 'day', header: 'Ngày', render: (r) => date(r.day) },
+                { key: 'branchCode', header: 'Chi nhánh' },
+                { key: 'accountCode', header: 'Tài khoản', className: 'mono' },
+                { key: 'lineDebit', header: 'Nợ (chi tiết)', className: 'num', render: (r) => <Money value={r.lineDebit} blankZero={false} /> },
+                { key: 'balanceDebit', header: 'Nợ (tổng hợp)', className: 'num', render: (r) => <Money value={r.balanceDebit} blankZero={false} /> },
+                { key: 'lineCredit', header: 'Có (chi tiết)', className: 'num', render: (r) => <Money value={r.lineCredit} blankZero={false} /> },
+                { key: 'balanceCredit', header: 'Có (tổng hợp)', className: 'num', render: (r) => <Money value={r.balanceCredit} blankZero={false} /> },
+              ]} />
             </Section>
           </>
         )}

@@ -1,10 +1,10 @@
 /**
- * Registry quyền theo module (PHASES 3.3, năng lực permissions.module) + ctx.ledger.cancel / get (PHASES 3.1):
+ * Registry quyền theo module (PHASES 3.3, năng lực permissions.module) + ctx.port(LEDGER).cancel / get (PHASES 3.1):
  *   - quyền module phải dạng `<key>:<việc>`, không trùng quyền Core / module khác;
  *   - vai trò nhận quyền module theo `roles`; chủ đơn vị nhận mọi quyền module; người xem không;
  *   - quyền risk high: người dùng làm được, trợ lý AI (call.via) bị FORBIDDEN;
  *   - GET /api/v1/system/permissions nhóm quyền theo module;
- *   - ctx.ledger.get / cancel chỉ trên chứng từ của chính module; cancel chỉ trong action ghi.
+ *   - ctx.port(LEDGER).get / cancel chỉ trên chứng từ của chính module; cancel chỉ trong action ghi.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { defineAction, z, type AnyActionDef } from '@bizcity/module-sdk';
@@ -14,6 +14,7 @@ import type { AuthContext } from '../src/core/auth.js';
 import { runAction } from '../src/core/actions.js';
 import { db } from '../src/db/client.js';
 import { saleDoc, setupTenant, type TestCtx } from './helpers.js';
+import { LEDGER } from '@ketoan/ledger-port';
 
 registerModulePermissions('thu-quyen', [
   { key: 'thu-quyen:duyet', label: 'Duyệt phiếu thử', roles: ['accountant', 'chief_accountant'], risk: 'low' },
@@ -38,18 +39,18 @@ const nopVaHuy = defineAction({
   output: z.object({ before: z.string().nullable(), after: z.string().nullable(), cancelRequested: z.boolean() }), expose: {},
   handler: async (c, { no, foreign }) => {
     const key = `thu-quyen:CN01:${no}`;
-    if (foreign) await c.ledger.get(`pos:CN01:${no}`);
-    await c.ledger.submit(saleDoc({ docKey: key, docNo: no }));
-    const before = await c.ledger.get(key);
-    await c.ledger.cancel(key, 'Khách huỷ đơn (thử)');
-    const after = await c.ledger.get(key);
+    if (foreign) await c.port(LEDGER).get(`pos:CN01:${no}`);
+    await c.port(LEDGER).submit(saleDoc({ docKey: key, docNo: no }));
+    const before = await c.port(LEDGER).get(key);
+    await c.port(LEDGER).cancel(key, 'Khách huỷ đơn (thử)');
+    const after = await c.port(LEDGER).get(key);
     return { before: before?.status ?? null, after: after?.status ?? null, cancelRequested: after?.cancelRequested ?? false };
   },
 });
 const huyTrongDoc = defineAction({
   id: 'thu-quyen.phieu.huy-doc', title: 'Huỷ trong action đọc', permission: 'documents:read', effect: 'read', idempotency: 'none',
   input: z.object({}), output: z.object({ ok: z.boolean() }), expose: {},
-  handler: async (c) => { await c.ledger.cancel('thu-quyen:CN01:X', 'không được'); return { ok: true }; },
+  handler: async (c) => { await c.port(LEDGER).cancel('thu-quyen:CN01:X', 'không được'); return { ok: true }; },
 });
 
 const DT = { code: 'KH-DT01', name: 'Khách đối trừ (thử)' };
@@ -58,12 +59,12 @@ const doiTru = defineAction({
   input: z.object({ from: z.string(), to: z.string(), amount: z.number(), seed: z.boolean().optional() }), output: z.object({ allocated: z.number() }), expose: {},
   handler: async (c, i) => {
     if (i.seed) {
-      await c.ledger.submit({ docType: 'sale', docKey: 'thu-quyen:CN01:BC1', branchCode: 'CN01', docNo: 'BC1', docDate: '2026-10-05', partner: DT,
+      await c.port(LEDGER).submit({ docType: 'sale', docKey: 'thu-quyen:CN01:BC1', branchCode: 'CN01', docNo: 'BC1', docDate: '2026-10-05', partner: DT,
         lines: [{ lineKey: 'l1', sku: 'SUA01', name: 'Sữa bột 900g', unit: 'Hộp', qty: 1, amountBeforeTax: 100000, taxCode: 'R08', taxAmount: 8000 }],
         payments: [], totals: { beforeTax: 100000, tax: 8000, total: 108000 } });
-      await c.ledger.submit({ docType: 'customer_payment', docKey: 'thu-quyen:CN01:PT1', branchCode: 'CN01', docNo: 'PT1', docDate: '2026-10-06', partner: DT, methodCode: 'TM', totals: { total: 50000 } });
+      await c.port(LEDGER).submit({ docType: 'customer_payment', docKey: 'thu-quyen:CN01:PT1', branchCode: 'CN01', docNo: 'PT1', docDate: '2026-10-06', partner: DT, methodCode: 'TM', totals: { total: 50000 } });
     }
-    return c.ledger.allocateDebt({ partnerCode: DT.code, from: i.from, to: i.to, amount: i.amount });
+    return c.port(LEDGER).allocateDebt({ partnerCode: DT.code, from: i.from, to: i.to, amount: i.amount });
   },
 });
 
@@ -104,7 +105,7 @@ describe('Registry quyền theo module', () => {
   });
 });
 
-describe('ctx.ledger.get / cancel (3.1)', () => {
+describe('ctx.port(LEDGER).get / cancel (3.1)', () => {
   it('nộp → get thấy posted → cancel → huỷ (hoặc chờ huỷ) chứng từ của chính module', async () => {
     const r = await run(nopVaHuy, { no: 'Q1' }, auth(['documents:write']));
     expect(r.data.before).toBe('posted');

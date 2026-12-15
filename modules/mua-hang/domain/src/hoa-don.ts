@@ -438,9 +438,9 @@ export function reconcileInvoice(inv: Pick<SupplierInvoice, 'lines' | 'totalBefo
 }
 
 /** Dòng phiếu nhập lập từ hoá đơn NCC (mọi dòng đã nhận diện mã): giá chưa thuế, thuế theo hoá đơn, hàng tặng → dòng quà. */
-export function linesFromInvoice(inv: Pick<SupplierInvoice, 'lines'>, names: Record<string, string> = {}): { sku: string; name: string; unit: string; qty: number; price: number; discountAmt?: number; taxCode: string; gift: boolean; nccSku: string; nccName: string }[] {
+export function linesFromInvoice(inv: Pick<SupplierInvoice, 'lines'>, names: Record<string, string> = {}): { sku: string; name: string; unit: string; qty: number; price: number; discountAmt?: number; taxCode: string; gift: boolean; nccSku: string; nccName: string; lineNo: number }[] {
   return inv.lines.filter((l) => l.sku).map((l) => ({
     sku: l.sku!, name: names[l.sku!] ?? l.nccName, unit: l.unit ?? l.nccUnit, qty: l.qty, price: l.isGift ? 0 : l.price,
-    ...(l.discountAmount && !l.isGift ? { discountAmt: l.discountAmount } : {}), taxCode: taxCodeOfRate(l.taxRate, l.kkknt), gift: l.isGift, nccSku: l.nccSku, nccName: l.nccName,
+    ...(l.discountAmount && !l.isGift ? { discountAmt: l.discountAmount } : {}), taxCode: taxCodeOfRate(l.taxRate, l.kkknt), gift: l.isGift, nccSku: l.nccSku, nccName: l.nccName, lineNo: l.lineNo,
   }));
 }

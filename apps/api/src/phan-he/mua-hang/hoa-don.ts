@@ -20,7 +20,18 @@ import { toNumber, type Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { logEvents } from './log.js';
 import { unitsOf } from './gia-mua.js';
+import { mucDichTheoNhom } from '../../modules/catalog/muc-dich-nhom.js';
 import type { StoredDoc } from './store.js';
+
+/** Các mã thuộc cây nhóm Dịch vụ (group_role service) trong danh sách cho trước. */
+async function maDichVuTrong(trx: Db, tenantId: string, skus: string[]): Promise<Set<string>> {
+  if (!skus.length) return new Set();
+  const r = await sql<{ sku: string }>`
+    WITH RECURSIVE cay AS (SELECT code FROM item_classes WHERE tenant_id = ${tenantId} AND kind = 'group' AND group_role = 'service'
+      UNION SELECT c.code FROM item_classes c JOIN cay ON c.parent_code = cay.code WHERE c.tenant_id = ${tenantId} AND c.kind = 'group')
+    SELECT sku FROM products WHERE tenant_id = ${tenantId} AND sku = ANY(${skus}::text[]) AND group_code IN (SELECT code FROM cay)`.execute(trx);
+  return new Set(r.rows.map((x) => x.sku));
+}
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const money = z.number().finite();
@@ -58,7 +69,7 @@ export const invoiceInputSchema = z.object({
   total: money.default(0),
   source: z.enum(['manual', 'excel', 'ai', 'api']).default('manual'),
   note: z.string().max(1000).default(''),
-  data: z.record(z.unknown()).default({}),
+  data: z.record(z.string(), z.unknown()).prefault({}),
   lines: z.array(invoiceLineSchema).min(1, 'Hoá đơn chưa có dòng hàng').max(2000),
 });
 export type InvoiceInput = z.infer<typeof invoiceInputSchema>;
@@ -66,7 +77,7 @@ export const parsedInvoiceSchema = z.object({
   form: z.string().optional(), series: z.string().optional(), no: z.coerce.string().min(1), date: z.string().optional(),
   sellerTaxCode: z.string().optional(), sellerName: z.string().optional(), buyerTaxCode: z.string().optional(), priceIncludesVat: z.boolean().optional(),
   totalBeforeTax: z.number().optional(), totalDiscount: z.number().optional(), totalTax: z.number().optional(), total: z.number().optional(),
-  data: z.record(z.unknown()).optional(),
+  data: z.record(z.string(), z.unknown()).optional(),
   lines: z.array(z.object({
     nccSku: z.coerce.string().optional(), nccName: z.coerce.string().default(''), nccUnit: z.coerce.string().optional(), qty: z.number(), price: z.number().optional(),
     discountAmount: z.number().optional(), amount: z.number().optional(), taxRate: z.number().nullable().optional(), taxAmount: z.number().optional(), isGift: z.boolean().optional(), kkknt: z.boolean().optional(),
@@ -166,6 +177,12 @@ const rateOfCode = (code: string): number | null => (['V13K', 'KCT', 'KKKN', 'R0
 export const receiptsOfInvoice = (inv: Pick<SupplierInvoice, 'partnerCode' | 'no' | 'series'>, docs: StoredDoc[]) =>
   docs.filter((d) => d.kind === 'receipt' && d.status !== 'cancelled' && d.partnerCode === inv.partnerCode && invoicesOf(d).some((x) => sameInvoice({ no: x.no, series: x.serial }, inv)));
 
+/** [2026-12-07 Nguyễn Văn Thủy] Mua dịch vụ (chưa huỷ, cả nháp) cùng NCC có dòng mang số / ký hiệu hoá đơn này — hoá đơn đã lập chứng từ (đóng góp) */
+export const dichVuOfInvoice = (inv: Pick<SupplierInvoice, 'partnerCode' | 'no' | 'series'>, docs: StoredDoc[]) =>
+  docs.filter((d) => d.kind === 'cost' && d.status !== 'cancelled' && d.partnerCode === inv.partnerCode && (d.lines.some((l) => l.invoice?.no && sameInvoice({ no: l.invoice.no, series: l.invoice.serial }, inv)) || invoicesOf(d).some((h) => sameInvoice({ no: h.no, series: h.serial }, inv))));
+/** Chứng từ kế toán do các phiếu mua sinh ra — không kể lại ở "chứng từ hạch toán" (đã hiện số phiếu mua). */
+const suKienCua = (ds: StoredDoc[]) => new Set(ds.flatMap((d) => d.links.map((l) => l.eventId)));
+
 /**
  * SL theo các hoá đơn của một phiếu nhập (hoá đơn đã lưu ở MH22, dòng đã nhận diện mã). missing = hoá đơn chưa có ở MH22 hoặc còn
  * dòng chưa nhận diện mã (không đối soát / không chia ghi sổ được); shared = hoá đơn dùng chung với phiếu nhập khác (giao nhiều lần).
@@ -251,6 +268,7 @@ export async function listInvoices(trx: Db, tenantId: string, docs: StoredDoc[],
     attOf.set(key, cur);
   }
   const ctu = await chungTuHachToan(trx, tenantId, list);
+  const dvMa = await maDichVuTrong(trx, tenantId, [...new Set(list.flatMap((x) => x.lines.filter((l) => l.sku).map((l) => l.sku!)))]);
   const ck = await nguCanhKiem(trx, tenantId);
   const nccRows = list.length ? await trx.selectFrom('partners').select(['code', 'name', 'tax_code']).where('tenant_id', '=', tenantId).where('code', 'in', [...new Set(list.map((x) => x.partnerCode))]).execute() : [];
   const nccOf = new Map(nccRows.map((p) => [p.code, { name: p.name, taxCode: p.tax_code }]));
@@ -273,10 +291,14 @@ export async function listInvoices(trx: Db, tenantId: string, docs: StoredDoc[],
     const { lines, ...head } = inv;
     const f = attOf.get(inv.id!);
     const kt = kiemTraHoaDon(inv, { ...ck, ncc: nccOf.get(inv.partnerCode) ?? null });
-    const chungTu = ctu.get(inv.id!) ?? [];
+    const dv = dichVuOfInvoice(inv, docs);
+    const daSinh = suKienCua(dv);
+    const chungTu = (ctu.get(inv.id!) ?? []).filter((c) => !daSinh.has(c.id));
     const hachToan = ((inv.data as Record<string, unknown>)?.hachToan ?? null) as InvoiceListRow['hachToan'];
-    out.push({ ...head, lineCount: lines.length, unmatched, receipts: recs.map((d) => ({ id: d.id, docNo: d.docNo, status: d.status, docDate: d.docDate })), state, issues, attachments: f?.n ?? 0, pdf: f?.pdf, xml: f?.xml, viewHtml: f?.viewHtml,
-      kiemTra: kt.trangThai, loiKiem: kt.loi, phanLoai: phanLoaiHoaDon(inv, recs.length > 0).phanLoai, chungTu, hachToan, daLap: recs.length > 0 || chungTu.length > 0 || Boolean(hachToan) });
+    // Hoá đơn dịch vụ đã lập Mua dịch vụ: không cần ghép mã hàng, không đối soát kho.
+    if (dv.length && !recs.length && state !== 'da_huy') { state = 'khop'; issues = []; }
+    out.push({ ...head, lineCount: lines.length, unmatched, receipts: [...recs, ...dv].map((d) => ({ id: d.id, docNo: d.docNo, status: d.status, docDate: d.docDate })), state, issues, attachments: f?.n ?? 0, pdf: f?.pdf, xml: f?.xml, viewHtml: f?.viewHtml,
+      kiemTra: kt.trangThai, loiKiem: kt.loi, phanLoai: phanLoaiHoaDon(inv, recs.length > 0, dvMa).phanLoai, chungTu, hachToan, daLap: recs.length > 0 || dv.length > 0 || chungTu.length > 0 || Boolean(hachToan) });
   }
   return out;
 }
@@ -290,11 +312,58 @@ export async function getInvoice(trx: Db, tenantId: string, id: string, docs: St
   const src = await matchSources(trx, tenantId, inv.partnerCode);
   inv.lines = await matchLines(trx, tenantId, src, inv.lines.map((l) => (l.sku ? { ...l, matchSource: l.matchSource === 'none' ? 'manual' : l.matchSource } : l)));
   const recs = receiptsOfInvoice(inv, docs);
+  const dv = dichVuOfInvoice(inv, docs);
   const reconcile = recs.length ? await reconcileWith(trx, tenantId, inv, recs, policies) : null;
   const ncc = await trx.selectFrom('partners').select(['name', 'tax_code']).where('tenant_id', '=', tenantId).where('code', '=', inv.partnerCode).executeTakeFirst();
   const kiemTra = kiemTraHoaDon(inv, { ...(await nguCanhKiem(trx, tenantId)), ncc: ncc ? { name: ncc.name, taxCode: ncc.tax_code } : null });
-  const chungTu = (await chungTuHachToan(trx, tenantId, [inv])).get(inv.id!) ?? [];
-  return { invoice: inv, receipts: recs.map((d) => ({ id: d.id, docNo: d.docNo, status: d.status, docDate: d.docDate, total: d.totals?.total ?? 0 })), reconcile, kiemTra, chungTu, phanLoai: phanLoaiHoaDon(inv, recs.length > 0) };
+  const daSinh = suKienCua(dv);
+  const chungTu = ((await chungTuHachToan(trx, tenantId, [inv])).get(inv.id!) ?? []).filter((c) => !daSinh.has(c.id));
+  // [2026-12-05 03:30 AM Nguyễn Văn Thủy] MH22 — chứng từ chi phí lập từ hoá đơn HỌC theo NCC (US-PBCP-06: mọi dòng mang khoản mục + TTCP ngay khi nhập, cuối kỳ không gắn lại):
+  //   chứng từ nghiệp vụ khác gần nhất của cùng NCC có ghi số hoá đơn, không huỷ → TK Nợ, khoản mục, bộ phận của dòng đầu (đóng góp)
+  const lt = await sql<{ l: { debitAccount?: string; costItem?: string; department?: string } | null; doc_no: string }>`
+    SELECT e.payload->'lines'->0 AS l, e.doc_no FROM accounting_events e JOIN partners p ON p.id = e.partner_id
+     WHERE e.tenant_id = ${tenantId} AND p.code = ${inv.partnerCode} AND e.doc_type = 'manual' AND e.status <> 'cancelled' AND jsonb_path_exists(e.payload, '$.lines[*].invoiceNo')
+     ORDER BY e.doc_date DESC, e.id DESC LIMIT 1`.execute(trx);
+  const l0 = lt.rows[0]?.l;
+  const lanTruoc = l0?.debitAccount ? { docNo: lt.rows[0]!.doc_no, debitAccount: l0.debitAccount, costItem: l0.costItem || null, department: l0.department || null } : null;
+  // [2026-12-05 09:20 AM Nguyễn Văn Thủy] MH22 — KHAI MỘT CHỖ: mục đích gợi ý theo LOẠI HÀNG của mặt hàng đã ghép (DM20 → mục đích mua vào);
+  //   mọi dòng đã ghép (không quà, không mã tạm) cùng một mục đích thì trả mục đích đó, lẫn nhiều mục đích thì null (đóng góp)
+  const skuGhep = [...new Set(inv.lines.filter((l) => !l.isGift && l.sku && !l.sku.startsWith('~')).map((l) => l.sku!))];
+  // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — mục đích gợi ý theo NHÓM HÀNG (danh mục hàng hoá, dịch vụ), bỏ dùng loại hàng (đóng góp)
+  const mdNhom = await mucDichTheoNhom(trx, tenantId, skuGhep);
+  const mdRows = [...mdNhom.values()];
+  const mdSet = new Set(mdRows.map((r) => r.md ?? ''));
+  const mucDichHang = mdRows.length === skuGhep.length && mdSet.size === 1 && !mdSet.has('') ? [...mdSet][0]! : null;
+  // [2026-12-07 Nguyễn Văn Thủy] VD — màn rà soát: GỢI Ý MỤC ĐÍCH TỪNG DÒNG (người dùng chọn lại được):
+  //   1. loại hàng của mã đã ghép → mục đích mua của loại (DM20); 2. lần trước NCC này bán mã này → mục đích phiếu lần đó;
+  //   3. dòng từ 30 triệu → TSCĐ; 4. hoá đơn dịch vụ → chi phí; còn lại → Hàng hoá, đánh dấu "chưa chắc" (đóng góp)
+  const mds = await trx.selectFrom('stock_purposes').select(['code', 'follow_up', 'to_stock']).where('tenant_id', '=', tenantId).where('direction', '=', 'purchase').where('is_active', '=', true).execute();
+  const coMd = (c: string | null | undefined) => (c && mds.some((m) => m.code === c) ? c : null);
+  const skus = [...new Set(inv.lines.filter((l) => l.sku && !l.sku.startsWith('~')).map((l) => l.sku!))];
+  const mdMa = await mucDichTheoNhom(trx, tenantId, skus);
+  const theoLoai = new Map((skus.length ? await trx.selectFrom('products as p').select(['p.sku', 'p.name', 'p.unit']).where('p.tenant_id', '=', tenantId).where('p.sku', 'in', skus).execute() : [])
+    .map((r) => [r.sku, { ...r, md: mdMa.get(r.sku)?.md ?? null, loai: mdMa.get(r.sku)?.nhom ?? null }]));
+  /** Tên / ĐVT gốc bên mình của các mã đã ghép — màn rà soát hiện cạnh mã. */
+  const tenMinh = Object.fromEntries([...theoLoai.values()].map((r) => [r.sku, { name: r.name, unit: r.unit, loai: r.loai ?? '' }]));
+  const lanTruocMa = new Map<string, string>();
+  for (const x of [...docs].filter((x) => x.partnerCode === inv.partnerCode && x.status === 'approved' && x.kind === 'receipt').sort((a, b) => a.docDate.localeCompare(b.docDate))) {
+    for (const l of x.lines) if (l.sku) lanTruocMa.set(l.sku, x.purposeCode || 'MUA-HH');
+  }
+  const tscd = mds.find((m) => m.follow_up === 'fixed_asset')?.code ?? null;
+  const dvMa = await maDichVuTrong(trx, tenantId, [...new Set(inv.lines.filter((l) => l.sku).map((l) => l.sku!))]);
+  const phanLoai = phanLoaiHoaDon(inv, recs.length > 0, dvMa);
+  const laDv = phanLoai.phanLoai === 'dich_vu';
+  const goiYDong = inv.lines.map((l) => {
+    const r = l.sku ? theoLoai.get(l.sku) : undefined;
+    const a = coMd(r?.md);
+    if (a) return { lineNo: l.lineNo, code: a, why: `Nhóm ${r?.loai ?? ''}`.trim() };
+    const b = l.sku ? coMd(lanTruocMa.get(l.sku)) : null;
+    if (b) return { lineNo: l.lineNo, code: b, why: 'Như lần mua trước' };
+    if (!l.isGift && Number(l.amount) >= 30_000_000 && tscd) return { lineNo: l.lineNo, code: tscd, why: 'Từ 30 triệu' };
+    if (laDv && (!l.sku || dvMa.has(l.sku))) { const c = coMd('MUA-DV-QL'); if (c) return { lineNo: l.lineNo, code: c, why: 'Hoá đơn dịch vụ' }; }
+    return { lineNo: l.lineNo, code: coMd('MUA-HH') ?? '', why: '', chuaChac: true };
+  });
+  return { lanTruoc, mucDichHang, goiYDong, tenMinh, invoice: inv, receipts: [...recs, ...dv].map((d) => ({ id: d.id, docNo: d.docNo, status: d.status, docDate: d.docDate, total: d.totals?.total ?? 0 })), reconcile, kiemTra, chungTu, phanLoai };
 }
 
 /* ------------------------------------------------------------------ ghi */
@@ -488,6 +557,9 @@ async function invoiceCheckOne(trx: Db, tenantId: string, doc: PDoc, docs: Store
   const rc = await reconcileWith(trx, tenantId, inv, [...others, doc], policies);
   const label = invoiceLabel(inv);
   if (rc.ok) return [{ level: 'info', code: 'inv_match', text: `Đối soát hoá đơn NCC ${label}: khớp từng dòng (SL, giá chưa thuế, thuế suất, tổng tiền)` }];
+  // [2026-12-09 09:00 AM Nguyễn Văn Thủy] HD — mục đích không qua kho (chi phí, CCDC, TSCĐ): dòng không quy về mã hàng bên mình → không đối soát từng mã,
+  //   bỏ cảnh báo "chưa nhận diện mã" (người dùng chốt 09/12: dịch vụ / chi phí không cần ghép mã) (đóng góp)
+  if ((await (await import('./muc-dich-dong.js')).mucDichPhieu(trx, tenantId, doc))?.khongQuaKho) return [];
   return [{ level: 'warn', code: 'inv_diff', text: `Lệch hoá đơn NCC ${label}: ${rc.issues.slice(0, 4).join('; ')}${rc.issues.length > 4 ? ` … (+${rc.issues.length - 4})` : ''}` }];
 }
 

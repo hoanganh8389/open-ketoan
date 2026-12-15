@@ -10,7 +10,7 @@ export const taiSanRoutes = (
   <>
     <Route path="tai-san/tscd" element={<AssetsPage key="tscd" kind="fixed_asset" />} />
     <Route path="tai-san/ghi-giam" element={<AssetsPage key="ghi-giam" kind="fixed_asset" decrease />} />
-    {/* [2026-11-26 01:55 PM Nguyễn Văn Thủy] TSCD — FA-002/003/004 (yeucauketoanlantruoc): ghi giảm / thanh lý có màn riêng cho CCDC và chi phí trả trước; điều chuyển, kiểm kê CCDC mở ACC33 / ACC35 (đã chọn được mọi loại thẻ) (đóng góp) */}
+    {/* [2026-11-26 01:55 PM Nguyễn Văn Thủy] TSCD — FA-002/003/004 (yeucauketoanlantruoc): ghi giảm / thanh lý có màn riêng cho CCDC và chi phí chờ phân bổ; điều chuyển, kiểm kê CCDC mở ACC33 / ACC35 (đã chọn được mọi loại thẻ) (đóng góp) */}
     <Route path="tai-san/ghi-giam-ccdc" element={<AssetsPage key="ghi-giam-ccdc" kind="tool" decrease />} />
     <Route path="tai-san/ghi-giam-tra-truoc" element={<AssetsPage key="ghi-giam-tra-truoc" kind="prepaid" decrease />} />
     <Route path="tai-san/cong-cu" element={<AssetsPage kind="tool" />} />
@@ -22,8 +22,8 @@ export const taiSanRoutes = (
     <Route path="tai-san/kiem-ke" element={<AssetEventsPage key="audit" kind="audit" />} />
     <Route path="danh-muc/loai-tai-san" element={<AssetCategoriesPage />} />
     <Route path="bao-cao/so-tai-san" element={<AssetRegisterPage key="acc29" preset={{ title: 'Sổ tài sản cố định', code: 'ACC29', subtitle: 'Nguyên giá, khấu hao luỹ kế đầu kỳ, trích trong kỳ, giá trị còn lại của từng tài sản', kind: 'fixed_asset' }} />} />
-    <Route path="bao-cao/phan-bo-chi-phi" element={<AssetRegisterPage key="acc27" preset={{ title: 'Báo cáo phân bổ chi phí', code: 'ACC27', subtitle: 'Công cụ dụng cụ, chi phí trả trước: đã phân bổ, phân bổ trong kỳ, còn lại', kind: 'tool' }} />} />
-    <Route path="bao-cao/tai-san" element={<AssetRegisterPage key="acc42" preset={{ title: 'Báo cáo tài sản', code: 'ACC42', subtitle: 'Toàn bộ tài sản cố định, công cụ dụng cụ, chi phí trả trước trong kỳ' }} />} />
+    <Route path="bao-cao/phan-bo-chi-phi" element={<AssetRegisterPage key="acc27" preset={{ title: 'Báo cáo phân bổ chi phí', code: 'ACC27', subtitle: 'Công cụ dụng cụ, chi phí chờ phân bổ: đã phân bổ, phân bổ trong kỳ, còn lại', kind: 'tool' }} />} />
+    <Route path="bao-cao/tai-san" element={<AssetRegisterPage key="acc42" preset={{ title: 'Báo cáo tài sản', code: 'ACC42', subtitle: 'Toàn bộ tài sản cố định, công cụ dụng cụ, chi phí chờ phân bổ trong kỳ' }} />} />
     <Route path="bao-cao/theo-doi-tscd-ccdc" element={<AssetRegisterPage key="acc85" preset={{ title: 'BC theo dõi TSCĐ và CCDC', code: 'ACC85', subtitle: 'Tăng, giảm, khấu hao, phân bổ của tài sản cố định và công cụ dụng cụ theo chi nhánh' }} />} />
   </>
 );

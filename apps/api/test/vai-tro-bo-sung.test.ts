@@ -93,7 +93,10 @@ describe('Gán / thu hồi vai trò bổ sung', () => {
     expect(res.status).toBe(200);
     const row = (await call(ctx, 'GET', `/api/v1/users/${viewerId}/roles`)).body.data.assignments.find((a: any) => a.id === assignmentId);
     expect(row).toMatchObject({ active: false, revokeReason: 'Xong việc điều tra' });
-    expect((await call(ctx, 'POST', `/api/v1/users/${viewerId}/roles/${assignmentId}/revoke`, { reason: 'Lần hai' })).status).toBe(409);
+    // [2026-12-10 09:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c-web (DOT-2 §5d-2c): thu hồi đi core.roles.revoke — lần hai không lỗi, trả lại dòng đã thu hồi kèm alreadyRevoked (trước: 409)
+    const lanHai = await call(ctx, 'POST', `/api/v1/users/${viewerId}/roles/${assignmentId}/revoke`, { reason: 'Lần hai' });
+    expect(lanHai.status).toBe(200);
+    expect(lanHai.body.data.alreadyRevoked).toBe(true);
     // Thu hồi có hiệu lực ngay trên vé cũ.
     expect(await perms()).not.toContain('devtools:read');
     expect((await asViewer('GET', DEVTOOLS)).statusCode).toBe(403);
