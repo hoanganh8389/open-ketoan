@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 10
+      "count": 11
     },
     {
       "key": "merging",
@@ -15,12 +15,12 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 38
+      "count": 36
     },
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 218
+      "count": 217
     },
     {
       "key": "partial",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 427
+      "count": 429
     }
   ],
   "items": [
@@ -11677,9 +11677,15 @@
       "phase": "PHASE-047",
       "title": "Chạy test web: script test cho apps/web (vitest đã có trong repo), đưa 6 tệp test hiện có vào lượt chạy; đề xuất cách đo ảnh / a11y",
       "priority": "P2",
-      "status": "blocked",
-      "column": "blocked",
-      "claim": null,
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "Võ Hoàng (phiên AI)",
+        "branch": "feat/s047-6-test-web",
+        "state": "đang làm",
+        "since": "2026-12-15",
+        "dot": "PHASE-047 · S047-6 — chạy test web: script test cho apps/web, test:web ở gốc (npm test gốc không đổ…"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -11729,8 +11735,8 @@
       "phase": "PHASE-047",
       "title": "Thêm dòng PHASE-047 vào docs/phases/README.md",
       "priority": "P3",
-      "status": "blocked",
-      "column": "blocked",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [],
       "facet": "F7",
@@ -11911,15 +11917,9 @@
       "phase": "PHASE-047",
       "title": "i18n: công cụ chuyển chữ ra danh mục ở bizcity-platform, thử ở Bán hàng (120 §6)",
       "priority": "P2",
-      "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "Johnny Chu - Chu Hoàng Anh",
-        "branch": "docs/s047-24-cong-cu-chuyen",
-        "state": "đang làm",
-        "since": "2026-12-15",
-        "dot": "PHASE-047 · S047-24 — ghi kết quả công cụ chuyển chữ (bizcity-platform tools/i18n-convert.mjs, #228…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F2",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -11931,8 +11931,14 @@
       "title": "i18n: thành phần chung (components, layout, ui-kit) hết chữ thẳng: 1 453 chỗ ở app",
       "priority": "P1",
       "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "Johnny Chu - Chu Hoàng Anh",
+        "branch": "feat/s047-25-thanh-phan-chung",
+        "state": "đang làm",
+        "since": "2026-12-15",
+        "dot": "PHASE-047 · S047-25 lát 1 — thành phần chung (components, layout): chữ trơn có khoá một nghĩa qua t…"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",

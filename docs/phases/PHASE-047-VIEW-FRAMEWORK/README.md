@@ -2,7 +2,7 @@
 <!-- [2026-12-14 11:21 AM Johnny Chu - Chu Hoàng Anh] PHASE-047 — chỉ đạo: mở phase View Framework, P0 kiểm toán + bảng điểm + VFER; Võ Hoàng soạn (R-SIG-7) -->
 <!-- [2026-12-14 11:15 AM Võ Hoàng] PHASE-047 — W0: mở phase View Framework; P0 kiểm toán nguồn, đối chiếu chuẩn v0.9, bảng điểm gốc, VFER, ma trận Mua / Bán (đóng góp) -->
 
-> **Việc lộ trình:** — (dòng ở [phases/README](../README.md) thêm sau khi dòng PHASE-044 nhả tệp đó)
+> **Việc lộ trình:** — (dòng ở [phases/README](../README.md)) <!-- [2026-12-15 02:01 PM Võ Hoàng] PHASE-047 — S047-10: đã có dòng ở phases/README (đóng góp) -->
 > **Checklist công bố:** —
 > **Phân hệ:** he-thong (giao diện) · mua-hang (mẫu) · ban-hang (tuân thủ đầu tiên)
 > **Phase:** 7 phase P0–P6 theo v0.9 §16 ([30 §3](30-BANG-DIEM.md)). <!-- [2026-12-14 05:43 PM Võ Hoàng] PHASE-047 — thống nhất 7 phase theo v0.9 §16 (người dùng chốt 14/12) (đóng góp) -->

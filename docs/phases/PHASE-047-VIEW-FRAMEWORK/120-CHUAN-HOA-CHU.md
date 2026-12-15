@@ -148,15 +148,36 @@ Luật 1 và 2 **chưa có máy giữ** cho tới khi SC-UI-5 được chốt. L
 
 Mỗi phân hệ là **hai PR**: PR một chỉ đưa chữ ra danh mục, màn `vi` không đổi một chữ; PR hai thêm bản `en` đã soát.
 
-**Công cụ chuyển được đổi gì** (chưa viết):
+**Công cụ chuyển** <!-- [2026-12-15 02:06 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-24: công cụ đã có, kết quả thử ở Bán hàng -->: `tools/i18n-convert.mjs` ở bizcity-platform (#228), cạnh `i18n-check`, dùng lại bộ quét; open-cake, open-kiot dùng chung. Chỉ dẫn: chuẩn `BIZCITY-I18N-v1.md` §9b. Máy đổi một chỗ khi đủ ba điều: chuỗi nguyên vẹn, cụm có một nghĩa trong `cong-cu/cum-tu.json` (hoặc người chốt trong `--map`), và chữ `vi` của khoá trùng từng ký tự với chữ gốc.
 
-| Máy đổi được | Người phải làm |
+| Máy đổi được | Người phải làm (công cụ liệt kê theo lớp) |
 |---|---|
-| chuỗi nguyên vẹn trong `title`, `label`, `placeholder`, nút, `<th>` | chữ cạnh biểu thức (khoảng 2 100) |
-| cụm có **đúng một nghĩa** trong từ điển | từ nhiều nghĩa (14 cụm có ≥ 2 khoá trong `cum-tu.json`) |
-| thay `toLocaleString` đơn giản bằng formatter | cột khai bằng hằng ở đầu tệp; mẫu in, Excel |
+| chuỗi nguyên vẹn trong `title`, `label`, `placeholder`, nút, `<th>` | mảnh câu cạnh biểu thức; chữ trong biểu thức điều kiện, thuộc tính khác |
+| cụm có **đúng một nghĩa** trong từ điển | từ nhiều nghĩa (14 cụm có ≥ 2 khoá trong `cum-tu.json`); cụm chưa có khoá |
+| thêm `const { t } = useT()` và dòng nhập `useT` vào component | chữ khác hoa / thường hoặc dấu câu với danh mục; chỗ ngoài component; vùng đã có tên `t` khác |
+| — (chưa làm) | `toLocaleString` sang formatter; cột khai bằng hằng ở đầu tệp; mẫu in, Excel |
 
-Công cụ đặt ở bizcity-platform cạnh `i18n-check` để open-cake, open-kiot dùng chung; nó tái dùng bộ quét đang có.
+**Thử ở Bán hàng** (`apps/web/src/phan-he/ban-hang`, `modules/phieu-ban`, main `997ab506`; không commit, màn chưa đổi):
+
+| Lớp | Chỗ |
+|---|---:|
+| máy đổi được | 68 (9 tệp, 44 khoá) |
+| chưa có khoá | 159 |
+| mảnh câu | 78 |
+| dạng khác (biểu thức điều kiện, thuộc tính khác) | 195 |
+| nhiều nghĩa · chữ lệch · trùng tên `t` | 3 · 3 · 1 |
+| **tổng JSX bộ quét đếm** | **507** |
+
+Kiểm sau khi đổi thử: `makeT` thật của lõi với danh mục `ketoan` ra đúng chữ gốc 68 / 68, khoá nào cũng có `en`; `vite build` đạt; không lỗi kiểu mới; test web không đỏ thêm. Máy chỉ làm được khoảng 13 %. Phần lớn còn lại là khai khoá mới cho Bán hàng (159) và viết lại câu (78 + 195), nên S047-20 vẫn là việc của người, công cụ chỉ bớt phần lặp.
+
+Lệnh (module của app truyền `--use-t-from @ketoan/ui-kit`, SC-MOD-1):
+
+```
+node ../bizcity-platform/tools/i18n-convert.mjs plan  --repo . --path <thư mục> --phrases docs/phases/PHASE-047-VIEW-FRAMEWORK/cong-cu/cum-tu.json [--list <lớp>]
+node ../bizcity-platform/tools/i18n-convert.mjs apply --repo . --path modules/<phân hệ> --phrases docs/phases/PHASE-047-VIEW-FRAMEWORK/cong-cu/cum-tu.json --use-t-from @ketoan/ui-kit
+```
+
+Sau `apply`: thêm dấu R-STAMP ở từng chỗ, chạy kiểu / build / test, `i18n-check debt --shrink`. Chỉ chạy trên tệp mình đang giữ chỗ.
 
 ## 7. Việc chưa nên dịch
 
