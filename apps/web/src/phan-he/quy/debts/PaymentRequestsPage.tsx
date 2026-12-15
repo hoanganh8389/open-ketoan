@@ -139,6 +139,8 @@ function RequestForm({ value, onClose, onOpenDoc }: { value: Partial<Req>; onClo
   const save = useMutation({ mutationFn: (submit: boolean) => (isNew ? api.post('/api/v1/payment-requests', body(submit), { idempotencyKey: createKey }) : api.put(`/api/v1/payment-requests/${value.id}`, body(submit))),
     onSuccess: (_r, submit) => { if (isNew || submit) done(); else { void qc.invalidateQueries({ queryKey: ['payment-requests'] }); void qc.invalidateQueries({ queryKey: ['debt-items'] }); viewAgain[1](); } } });
   const act = useMutation({ mutationFn: (a: { action: string; body?: unknown }) => api.post(`/api/v1/payment-requests/${value.id}/${a.action}`, a.body ?? {}, a.action === 'pay' ? { idempotencyKey: payKey } : undefined), onSuccess: done });
+  // [2026-12-15 11:30 AM kiennt] CN05 — Duyệt / Từ chối / Lập phiếu chi và các ô ngày chi, tài khoản tiền, bộ phận gắn data-view-ok:
+  //   mở yêu cầu ở chế độ xem là duyệt, chi được ngay, không phải bấm Sửa trước (đóng góp)
   const canApprove = (value.status === 'submitted' && can('payments:approve')) || (value.status === 'approved1' && can('payments:approve-final'));
   const error = save.error ?? act.error;
   return (
@@ -149,9 +151,9 @@ function RequestForm({ value, onClose, onOpenDoc }: { value: Partial<Req>; onClo
         <button className="btn" onClick={onClose}>Đóng</button>
         {editable && can('documents:write') && <button className="btn" disabled={save.isPending || !v.partnerCode || !(total > 0)} onClick={() => save.mutate(false)}>Lưu nháp</button>}
         {editable && can('documents:write') && <button className="btn btn-primary" disabled={save.isPending || !v.partnerCode || !(total > 0)} onClick={() => save.mutate(true)}>Gửi duyệt</button>}
-        {canApprove && <button className="btn" disabled={act.isPending} onClick={() => { const reason = window.prompt('Lý do từ chối:'); if (reason) act.mutate({ action: 'reject', body: { reason } }); }}>Từ chối</button>}
-        {canApprove && <button className="btn btn-primary" disabled={act.isPending} onClick={() => act.mutate({ action: 'approve' })}>Duyệt{value.status === 'approved1' ? ' cấp 2' : value.levelsRequired === 2 ? ' cấp 1' : ''}</button>}
-        {value.status === 'approved' && can('documents:write') && <button className="btn btn-primary" disabled={act.isPending || !pay.moneyAccount || (canBoPhan && !pay.department)} title={canBoPhan && !pay.department ? `Tài khoản ${value.debitAccount} theo dõi bộ phận — chọn Bộ phận` : undefined} onClick={() => act.mutate({ action: 'pay', body: { docDate: pay.docDate, moneyAccount: pay.moneyAccount, ...(pay.department ? { department: pay.department } : {}) } })}>{pay.moneyAccount.startsWith('112') ? 'Lập phiếu chi tiền gửi' : 'Lập phiếu chi'}</button>}
+        {canApprove && <button data-view-ok className="btn" disabled={act.isPending} onClick={() => { const reason = window.prompt('Lý do từ chối:'); if (reason) act.mutate({ action: 'reject', body: { reason } }); }}>Từ chối</button>}
+        {canApprove && <button data-view-ok className="btn btn-primary" disabled={act.isPending} onClick={() => act.mutate({ action: 'approve' })}>Duyệt{value.status === 'approved1' ? ' cấp 2' : value.levelsRequired === 2 ? ' cấp 1' : ''}</button>}
+        {value.status === 'approved' && can('documents:write') && <button data-view-ok className="btn btn-primary" disabled={act.isPending || !pay.moneyAccount || (canBoPhan && !pay.department)} title={canBoPhan && !pay.department ? `Tài khoản ${value.debitAccount} theo dõi bộ phận — chọn Bộ phận` : undefined} onClick={() => act.mutate({ action: 'pay', body: { docDate: pay.docDate, moneyAccount: pay.moneyAccount, ...(pay.department ? { department: pay.department } : {}) } })}>{pay.moneyAccount.startsWith('112') ? 'Lập phiếu chi tiền gửi' : 'Lập phiếu chi'}</button>}
       </>}>
       <Field label="Ngày yêu cầu"><NgayInput className="input" value={v.requestDate} disabled={!editable} onChange={(e) => set({ requestDate: e.target.value })} /></Field>
       <Field label="Chi nhánh">
@@ -210,15 +212,15 @@ function RequestForm({ value, onClose, onOpenDoc }: { value: Partial<Req>; onClo
       )}
       {value.status === 'approved' && can('documents:write') && (
         <>
-          <Field label="Ngày chi"><NgayInput className="input" value={pay.docDate} onChange={(e) => setPay((p) => ({ ...p, docDate: e.target.value }))} /></Field>
+          <Field label="Ngày chi"><div data-view-ok><NgayInput className="input" value={pay.docDate} onChange={(e) => setPay((p) => ({ ...p, docDate: e.target.value }))} /></div></Field>
           <Field label="Chi từ tài khoản tiền" hint="111… lập phiếu chi; 112… lập phiếu chi tiền gửi">
-            <select className="select input" value={pay.moneyAccount} onChange={(e) => setPay((p) => ({ ...p, moneyAccount: e.target.value }))}>
+            <select data-view-ok className="select input" value={pay.moneyAccount} onChange={(e) => setPay((p) => ({ ...p, moneyAccount: e.target.value }))}>
               <option value="">— Chọn tài khoản tiền —</option>
               {(moneyAccounts.data ?? []).filter((a) => a.code.startsWith(value.method === 'cash' ? '111' : '112')).map((a) => <option key={a.code} value={a.code}>{a.code} — {a.name}</option>)}
             </select>
           </Field>
           {canBoPhan && <Field label="Bộ phận (*)" hint={`Tài khoản ${value.debitAccount} theo dõi bộ phận`}>
-            <select className="select input" value={pay.department} onChange={(e) => setPay((p) => ({ ...p, department: e.target.value }))}>
+            <select data-view-ok className="select input" value={pay.department} onChange={(e) => setPay((p) => ({ ...p, department: e.target.value }))}>
               <option value="">— Chọn bộ phận —</option>
               {(boPhan ?? []).filter((d) => d.isActive !== false).map((d) => <option key={d.code} value={d.code}>{d.code} — {d.name}</option>)}
             </select>

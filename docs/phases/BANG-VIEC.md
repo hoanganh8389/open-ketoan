@@ -5,11 +5,11 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 3 |
+| Đang làm | 9 |
 | Chờ merge | 0 |
 | Bị chặn | 38 |
-| Chưa ai nhận | 226 |
-| Chờ đủ tín hiệu | 94 |
+| Chưa ai nhận | 219 |
+| Chờ đủ tín hiệu | 95 |
 | Hoãn | 3 |
 | Xong | 426 |
 | **Tổng** | **790** |
@@ -24,19 +24,25 @@
 | ban-hang | 65 | 6 | 0 | 40 | 111 |
 | quy | 0 | 0 | 0 | 1 | 1 |
 | chung-tu | 74 | 5 | 0 | 29 | 108 |
-| cong-no | 0 | 0 | 3 | 10 | 13 |
-| tong-hop | 54 | 18 | 3 | 48 | 123 |
+| cong-no | 0 | 1 | 9 | 3 | 13 |
+| tong-hop | 54 | 19 | 9 | 41 | 123 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 202 | 41 | 0 | 72 | 315 |
 | *(chưa gắn phân hệ)* | 45 | 4 | 0 | 9 | 58 |
 
-## Đang làm (3)
+## Đang làm (9)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
-| [S044-1](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L11) | PHASE-044 | tong-hop · cong-no | README, 00, checklist; khuôn payroll §4 vào bizcityledgerintake@1 dạng đề xuất; ghi Q030-1 đã chốt ở PHASE-030 | P2 | khanhtd (phiên Claude, nhan-su-luong) · `docs/phase-044-nhan-su-luong` |
-| [S044-3](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L13) | PHASE-044 | tong-hop · cong-no | B1 — npx bizcity module new nhan-su; hồ sơ nhân viên (mã ở Danh mục nhân viên DM04) , người phụ thuộc, hợp đồ… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
-| [S044-4](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L14) | PHASE-044 | tong-hop · cong-no | B2 — bộ tính lương thuần modules/nhan-su/api/domain/luong.ts (thu nhập theo công, làm thêm / làm đêm, BH theo… | P2 | khanhtd (phiên Claude, nhan-su-luong) · `feat/phase-044-b1-ho-so-nhan-su` |
+| [S044-5](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L15) | PHASE-044 | tong-hop · cong-no | B3 — Kernel: payroll vào khuôn cửa nạp (@ketoan/contracts), payroll.rule.ts, khoá payroll. của AccountResolve… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-6](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L16) | PHASE-044 | tong-hop · cong-no | B4 — trạng thái bảng lương draft → computed → approved → posted → paid; gửi ctx.ledger.submit; sửa bảng = tăn… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-7](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L17) | PHASE-044 | tong-hop · cong-no | B5 — lập phiếu chi lương (CNV01), nộp BH (CNV02), nộp TNCN từ bảng lương; đối chiếu số dư 334 theo nhân viên … | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-8](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L18) | PHASE-044 | tong-hop · cong-no | B6 — ca, lịch làm việc, mã công, đơn từ (nghỉ, quên chấm, OT, hỗ trợ cửa hàng khác), tổng hợp công, chốt công… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-9](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L19) | PHASE-044 | tong-hop · cong-no | B7 — quỹ phép năm (cộng dồn theo tháng, phép tồn, thanh toán phép chưa nghỉ) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-10](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L20) | PHASE-044 | tong-hop · cong-no | B8 — đợt thưởng, lương tháng 13, trích trước 335 và hoàn nhập | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-11](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L21) | PHASE-044 | tong-hop · cong-no | B9 — thuế TNCN: bảng kê, dữ liệu tờ khai tháng / quý, chứng từ khấu trừ, quyết toán năm; vãng lai 10%, không … | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-12](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L22) | PHASE-044 | tong-hop · cong-no | B10 — nghỉ việc: hồ sơ offboarding, bảng quyết toán (lương đến ngày nghỉ, phép, trợ cấp thôi việc), hạn 14 ng… | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-13](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L23) | PHASE-044 | tong-hop · cong-no | B11 — lương năng suất, hoa hồng: quỹ cửa hàng từ doanh số POS, chia theo hệ số × công | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 
 ## Chờ merge (0)
 
@@ -85,7 +91,7 @@
 | [S047-6](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L18) | PHASE-047 | — | Chạy test web: script test cho apps/web (vitest đã có trong repo), đưa 6 tệp test hiện có vào lượt chạy; đề x… | P2 | — |
 | [S047-10](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L22) | PHASE-047 | — | Thêm dòng PHASE-047 vào docs/phases/README.md | P3 | — |
 
-## Chưa ai nhận (226)
+## Chưa ai nhận (219)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -295,15 +301,8 @@
 | [S040-18](PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/40-MASTER-CHECKLIST.md#L27) | PHASE-040 | chung-tu | B8 — trạng thái kế toán suy ra trên HT18; chẩn đoán mồ côi nguồn, hoàn tất thiếu sổ, tệp đổi băm, docref ≠ do… | P1 | — |
 | [S040-19](PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/40-MASTER-CHECKLIST.md#L28) | PHASE-040 | he-thong | B9 — review R2 (quá hạn từ sau PHASE-034) dùng bộ chấm B2; biên bản docs/reviews/REVIEW-R2-.md | P0 | — |
 | [S040-21](PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/40-MASTER-CHECKLIST.md#L30) | PHASE-040 | kho · quy · ban-hang | Sau phase — đưa vào sổ các dòng ☐ "sau phase" ở 10 §2 | P1 | — |
-| [S044-5](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L15) | PHASE-044 | tong-hop · cong-no | B3 — Kernel: payroll vào khuôn cửa nạp (@ketoan/contracts), payroll.rule.ts, khoá payroll. của AccountResolve… | P2 | — |
-| [S044-6](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L16) | PHASE-044 | tong-hop · cong-no | B4 — trạng thái bảng lương draft → computed → approved → posted → paid; gửi ctx.ledger.submit; sửa bảng = tăn… | P2 | — |
-| [S044-7](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L17) | PHASE-044 | tong-hop · cong-no | B5 — lập phiếu chi lương (CNV01), nộp BH (CNV02), nộp TNCN từ bảng lương; đối chiếu số dư 334 theo nhân viên … | P2 | — |
-| [S044-8](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L18) | PHASE-044 | tong-hop · cong-no | B6 — ca, lịch làm việc, mã công, đơn từ (nghỉ, quên chấm, OT, hỗ trợ cửa hàng khác), tổng hợp công, chốt công… | P2 | — |
-| [S044-9](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L19) | PHASE-044 | tong-hop · cong-no | B7 — quỹ phép năm (cộng dồn theo tháng, phép tồn, thanh toán phép chưa nghỉ) | P3 | — |
-| [S044-10](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L20) | PHASE-044 | tong-hop · cong-no | B8 — đợt thưởng, lương tháng 13, trích trước 335 và hoàn nhập | P3 | — |
-| [S044-11](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L21) | PHASE-044 | tong-hop · cong-no | B9 — thuế TNCN: bảng kê, dữ liệu tờ khai tháng / quý, chứng từ khấu trừ, quyết toán năm; vãng lai 10%, không … | P2 | — |
-| [S044-12](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L22) | PHASE-044 | tong-hop · cong-no | B10 — nghỉ việc: hồ sơ offboarding, bảng quyết toán (lương đến ngày nghỉ, phép, trợ cấp thôi việc), hạn 14 ng… | P3 | — |
-| [S044-13](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L23) | PHASE-044 | tong-hop · cong-no | B11 — lương năng suất, hoa hồng: quỹ cửa hàng từ doanh số POS, chia theo hệ số × công | P3 | — |
+| [S044-3](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L13) | PHASE-044 | tong-hop · cong-no | B1 — npx bizcity module new nhan-su; hồ sơ nhân viên (mã ở Danh mục nhân viên DM04) , người phụ thuộc, hợp đồ… | P2 | — |
+| [S044-4](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L14) | PHASE-044 | tong-hop · cong-no | B2 — bộ tính lương thuần modules/nhan-su/api/domain/luong.ts (thu nhập theo công, làm thêm / làm đêm, BH theo… | P2 | — |
 | [S045-7](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L16) | PHASE-045 | he-thong · tong-hop | B1b: đợt B bước 2 (module đổi chữ sang cổng ledger); đổi tên gói @bizcity/kernel, @bizcity/mua-hang-domain và… | P0 | — |
 | [S045-23](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L32) | PHASE-045 | he-thong · tong-hop | Đăng nhập, người dùng, vai về lõi (việc B14 của open-silk thiết kế 50): gắn AUTHACTIONS / USERADMINACTIONS / … | P0 | — |
 | [S045-24](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L33) | PHASE-045 | he-thong · tong-hop | Vá tạm: Đăng xuất thu hồi phiên ở máy chủ — route POST /api/v1/auth/logout tăng sessionversion (cơ chế của lo… | P1 | — |
@@ -316,7 +315,7 @@
 | [S047-26](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L38) | PHASE-047 | — | i18n: khuôn templates/starter-module có danh mục chữ vi / en | P1 | — |
 | [S047-27](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L39) | PHASE-047 | — | i18n: các phân hệ còn lại, mỗi phân hệ hai PR (đưa ra danh mục, rồi bản en) | P3 | — |
 
-## Chờ đủ tín hiệu (94)
+## Chờ đủ tín hiệu (95)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -400,6 +399,7 @@
 | [S040-23](PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/40-MASTER-CHECKLIST.md#L32) | PHASE-040 | he-thong | B10b — tầng 0: SC-SEC-5 + SC-CON-7, SC-API-3, SC-KERNEL-7, SC-SEC-2, SC-AUTH-03 | P0 | — |
 | [S040-24](PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/40-MASTER-CHECKLIST.md#L33) | PHASE-040 | he-thong | B10c — ranh giới: SC-DOC-7, SC-MOD-2, SC-ACT-1, -2, SC-API-2, SC-EVD-1, SC-LAYER-1, -2, DG-POLICY-1 tự kiểm —… | P1 | — |
 | [S040-25](PHASE-040-DOCUMENT-CONTINUITY-TIEN-DO-TRU-COT/40-MASTER-CHECKLIST.md#L34) | PHASE-040 | he-thong | B10d — SC-DATA-3, SC-SIG-1, -2, SC-UI-1, SC-DOC-6, SC-DATA-1; đóng B10 khi main ĐẠT | P1 | — |
+| [S044-1](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L11) | PHASE-044 | tong-hop · cong-no | README, 00, checklist; khuôn payroll §4 vào bizcityledgerintake@1 dạng đề xuất; ghi Q030-1 đã chốt ở PHASE-030 | P2 | — |
 | [S045-1](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L10) | PHASE-045 | he-thong · tong-hop | W0: README, 00 Đặc tả, checklist; đối chiếu main ea7daad2 / dev db6b5218; giữ chỗ B0 | P0 | — |
 | [S045-4](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L13) | PHASE-045 | he-thong · tong-hop | B0: api-surface.json (route, action, MCP, quyền, sự kiện, job) và accounting-baseline.json (số dư theo tenant… | P0 | — |
 | [S045-11](PHASE-045-UAR-05B-TACH-RUNTIME/40-MASTER-CHECKLIST.md#L20) | PHASE-045 | he-thong · tong-hop | B3: entrypoint UAR thử song song, khối runner trong bizcity.app.json, bizcity.lock.json sinh ra; runtime cũ v… | P0 | — |
