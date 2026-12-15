@@ -1,0 +1,141 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU08",
+    "label": "NSU08 — Phép năm: phiếu điều chỉnh phép (lập, duyệt, huỷ)",
+    "file": "modules/nhan-su/web/screens/PhieuPhepForm.tsx",
+    "route": "/app/nhan-su/phep-nam",
+    "entities": [
+      "nhan-su/phep-nam",
+      "nhan-su/nhan-vien"
+    ]
+  },
+  "actions": [
+    "them",
+    "duyet",
+    "huy"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Xem: nhan-su:phep-nam-xem. Lập phiếu, huỷ phiếu chờ duyệt: :phep-nam-lap. Duyệt, huỷ phiếu đã duyệt: :phep-nam-duyet (kế toán trưởng, chủ). Người lập không tự duyệt (NS_PN_SOD). Không quyền → ẩn nút; máy chủ 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Phiếu không ghi sổ kế toán. Phiếu đã duyệt vào sổ phép; huỷ phiếu đã duyệt cần quyền duyệt và không được làm số dư âm. Không xoá — huỷ có lý do."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Khoá phiên bản phiếu: người quyết sau nhận CONFLICT, tải lại."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Năm đã chốt phép (đã chuyển phép tồn) thì không lập / duyệt / huỷ phiếu của năm đó (NS_PN_YEAR_CLOSED) — điều chỉnh vào năm sau hoặc mở lại chốt năm."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Idempotency-Key cho mọi lần gửi. Phiếu chỉ vào sổ khi được duyệt nên bấm hai lần chỉ sinh thêm một phiếu chờ duyệt, người duyệt huỷ được."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Nhân viên, năm, số ngày (khác 0, ≤ 60, bước 0,5, âm = trừ), lý do ≥ 5 ký tự (NS_PN_ADJUST) — báo trước khi bấm. Huỷ: lý do bắt buộc."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → form giữ số đang nhập. Không có nháp."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Nhân viên: đang dùng của chi nhánh đã chọn, trong phạm vi quyền. Không thêm nhân viên tại chỗ (NSU02)."
+    },
+    {
+      "id": "Q-NSU08-01",
+      "ask": "Có nhập tay số dư phép được không? Số dư đầu khi bắt đầu dùng phần mềm vào thế nào?",
+      "answer": "Không (§9 bản mô tả: phép không nhập tay). Số dư đầu lập phiếu điều chỉnh có lý do, người khác duyệt."
+    },
+    {
+      "id": "Q-NSU08-02",
+      "ask": "Phiếu trừ phép làm số dư âm thì sao?",
+      "answer": "Chặn khi duyệt (NS_PN_OVER_BALANCE): số dư còn lại trừ đơn phép chưa chốt công không được âm. Màn báo trước khi lập nếu thấy số dư."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU08-01",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Số ngày bằng 0 / quá 60 / không bước 0,5; lý do quá ngắn (NS_PN_ADJUST)",
+      "target": {
+        "kind": "field",
+        "path": "days"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Sửa số ngày / ghi rõ lý do",
+      "test": "apps/api/test/nhan-su-b7.test.ts#NS_PN_ADJUST",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU08-02",
+      "action": "duyet",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Người lập tự duyệt phiếu của mình (NS_PN_SOD)",
+      "target": {
+        "kind": "form"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Nhờ người khác có quyền duyệt phép",
+      "test": "apps/api/test/nhan-su-b7.test.ts#NS_PN_SOD",
+      "basis": "Q-CHUNG-01"
+    },
+    {
+      "id": "NSU08-03",
+      "action": "duyet",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Phiếu trừ / huỷ phiếu cộng làm số dư âm (NS_PN_OVER_BALANCE)",
+      "target": {
+        "kind": "field",
+        "path": "days"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Giảm số ngày trừ; nhân viên đã nghỉ phần phép này",
+      "test": "apps/api/test/nhan-su-b7.test.ts#NS_PN_OVER_BALANCE",
+      "basis": "Q-NSU08-02"
+    },
+    {
+      "id": "NSU08-04",
+      "action": "them",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Năm đã chốt phép (NS_PN_YEAR_CLOSED)",
+      "target": {
+        "kind": "field",
+        "path": "year"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Điều chỉnh vào năm sau, hoặc mở lại chốt năm",
+      "test": "apps/api/test/nhan-su-b7.test.ts#NS_PN_YEAR_CLOSED",
+      "basis": "Q-CHUNG-04"
+    }
+  ]
+}

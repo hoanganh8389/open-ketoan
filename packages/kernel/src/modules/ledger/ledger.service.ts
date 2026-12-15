@@ -215,6 +215,9 @@ export const ledgerService = {
         productName: l.product_name,
         description: l.description,
         sourceLineKey: l.source_line_key,
+        // [2026-12-11 03:05 PM khanhtd] PHASE-044 — B5: dòng đảo giữ chiều phân tích của dòng gốc (nhân viên, phòng ban…) — trước đây rơi mất,
+        // số dư theo chiều lệch sau mỗi lần huỷ chứng từ (đóng góp, chờ Nhóm Lõi duyệt)
+        dims: (l.dims as Record<string, unknown> | null) ?? {},
         costFill: l.cost_fill as DraftLine['costFill'],
       })),
     };

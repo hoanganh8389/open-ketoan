@@ -1,0 +1,114 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU09",
+    "label": "NSU09 — Cài đặt nhân sự – lương: số cấp duyệt, cơ quan nhận, lý do khoản trừ, lý do chi / nộp",
+    "file": "modules/nhan-su/web/screens/CaiDatForm.tsx",
+    "route": "/app/nhan-su/cai-dat",
+    "entities": [
+      "settings/bizcity.nhan_su"
+    ]
+  },
+  "actions": [
+    "sua"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Xem: nhan-su:bang-luong-xem. Ghi: settings:write (chủ đơn vị, kế toán trưởng) qua đường cấu hình chung; không quyền → ô khoá, báo chỉ xem; máy chủ vẫn 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Đổi cài đặt chỉ áp cho lần ghi sổ / phiếu sau; không đổi bút toán đã ghi (R-MATRIX-6). Mỗi lần lưu là một phiên bản mới, giữ lịch sử."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Mỗi khoá một phiên bản; người lưu sau ghi đè giá trị hiện hành (lịch sử giữ cả hai)."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Không áp. Hiệu lực từ hôm nay."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Không sinh chứng từ. Bấm hai lần chỉ ghi khoá có đổi; Idempotency-Key cho mỗi lần ghi."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Không ô nào bắt buộc ở màn; thiếu thì nơi dùng chặn (NS_SO_REASON_MISSING, NS_CHI_REASON_MISSING, NS_CHI_REMIT_MISSING). Mã sai khuôn báo trước ở ô; số cấp duyệt chỉ 1 / 2."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Khoá bị từ chối giữ số đang nhập, báo ở ô đó; khoá đã lưu trước đó giữ nguyên. Không có nháp."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Nhập mã: lý do loại journal (ACC18), mã đối tượng ở danh mục đối tượng. Không thêm tại chỗ; mã sai thì báo khi ghi sổ / lập phiếu (sổ từ chối, NS_CHI_REMIT_UNKNOWN)."
+    },
+    {
+      "id": "Q-NSU09-B7",
+      "ask": "Hạn dùng phép tồn nhập sai dạng thì sao?",
+      "answer": "Màn báo trước khi lưu (dạng MM-DD). Giá trị sai dạng / ngày không có (vd 02-30) đã lưu thì khi chốt phép năm máy dùng 03-31 (hết quý I, §9.1 bản mô tả)."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU09-01",
+      "action": "sua",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Người không có quyền settings:write bấm lưu",
+      "target": {
+        "kind": "form"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhờ chủ đơn vị / kế toán trưởng",
+      "test": "apps/api/test/authz-shadow.test.ts#settings/values",
+      "basis": "Q-CHUNG-01"
+    },
+    {
+      "id": "NSU09-02",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Số cấp duyệt ngoài 1..2",
+      "target": {
+        "kind": "field",
+        "path": "approvalLevels"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Chọn 1 hoặc 2",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#approval_levels",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU09-03",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "warn",
+      "when": "Chưa khai lý do / cơ quan — nơi dùng sẽ chặn khi ghi sổ / lập phiếu",
+      "target": {
+        "kind": "form"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Khai đủ trước kỳ ghi sổ đầu tiên",
+      "basis": "Q-CHUNG-06"
+    }
+  ]
+}

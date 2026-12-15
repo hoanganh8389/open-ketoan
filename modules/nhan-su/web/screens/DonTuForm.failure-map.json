@@ -1,0 +1,177 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU07",
+    "label": "NSU07 — Đơn từ: lập, duyệt, từ chối, huỷ",
+    "file": "modules/nhan-su/web/screens/DonTuForm.tsx",
+    "route": "/app/nhan-su/don-tu",
+    "entities": [
+      "nhan-su/don-tu",
+      "nhan-su/bang-cong",
+      "nhan-su/nhan-vien"
+    ]
+  },
+  "actions": [
+    "them",
+    "duyet",
+    "huy"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Xem: nhan-su:cham-cong-xem. Lập, huỷ đơn: :cham-cong-lap. Duyệt, từ chối: :cham-cong-duyet. Người lập không tự duyệt đơn của mình (NS_DT_SOD). Không quyền → ẩn nút; máy chủ 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Đơn không ghi sổ. Đã duyệt thì ghi vào bảng công đang mở; huỷ đơn đã duyệt thì gỡ khỏi ngày công. Kỳ đã chốt công: không duyệt / huỷ được (NS_DT_TIMESHEET_CLOSED) — mở lại công trước."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Khoá phiên bản đơn: người quyết sau nhận CONFLICT, tải lại."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Không chạm sổ. Kỳ đã chốt công coi như khoá với đơn (NS_DT_TIMESHEET_CLOSED)."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Đơn nghỉ trùng ngày với đơn chưa huỷ bị chặn (NS_DT_OVERLAP) nên bấm hai lần không sinh hai đơn nghỉ; Idempotency-Key cho mọi lần gửi."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Nhân viên, ngày bắt buộc; đến ngày ≥ từ ngày; làm thêm phải có giờ và giờ đêm ≤ giờ làm thêm; làm thêm, quên chấm, nghỉ nửa ngày chỉ một ngày (báo trước). Từ chối, huỷ: lý do bắt buộc."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → form giữ số đang nhập. Không có nháp."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Nhân viên: đang dùng của chi nhánh đã chọn, trong phạm vi quyền. Không thêm nhân viên tại chỗ (NSU02)."
+    },
+    {
+      "id": "Q-NSU07-01",
+      "ask": "Đơn nghỉ có trừ vào ngày nghỉ tuần / lễ không?",
+      "answer": "Không: đơn nghỉ chỉ ghi vào ngày thường của lịch bảng công. Đi làm ngày nghỉ lập đơn làm thêm."
+    },
+    {
+      "id": "Q-NSU07-02",
+      "ask": "Còn bao nhiêu ngày phép năm?",
+      "answer": "B7: đơn phép năm bị chặn khi số ngày xin (bỏ nghỉ tuần, lễ; nửa ngày 0,5) vượt số dư còn lại trừ đơn phép khác chưa chốt công (NS_PN_OVER_BALANCE) — kiểm cả lúc lập và lúc duyệt. Màn hiện số ngày còn xin được. Sổ phép ở NSU08."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU07-01",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Đơn nghỉ trùng ngày với đơn khác chưa huỷ (NS_DT_OVERLAP)",
+      "target": {
+        "kind": "field",
+        "path": "fromDate"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Huỷ đơn cũ hoặc đổi ngày",
+      "test": "apps/api/test/nhan-su-b6.test.ts#NS_DT_OVERLAP",
+      "basis": "Q-CHUNG-05"
+    },
+    {
+      "id": "NSU07-02",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Đơn làm thêm thiếu giờ / đơn nghỉ có giờ (NS_DT_HOURS)",
+      "target": {
+        "kind": "field",
+        "path": "hours"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhập giờ làm thêm (chỉ đơn làm thêm)",
+      "test": "modules/nhan-su/test/cham-cong.test.ts#NS_DT_HOURS",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU07-03",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Làm thêm / quên chấm / nửa ngày nhiều ngày (NS_DT_ONE_DAY)",
+      "target": {
+        "kind": "field",
+        "path": "toDate"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Chọn một ngày",
+      "test": "modules/nhan-su/test/cham-cong.test.ts#NS_DT_ONE_DAY",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU07-04",
+      "action": "duyet",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Người lập tự duyệt đơn của mình (NS_DT_SOD)",
+      "target": {
+        "kind": "form"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Nhờ người khác có quyền duyệt",
+      "test": "apps/api/test/nhan-su-b6.test.ts#NS_DT_SOD",
+      "basis": "Q-CHUNG-01"
+    },
+    {
+      "id": "NSU07-05",
+      "action": "duyet",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Duyệt / huỷ đơn chạm kỳ đã chốt công (NS_DT_TIMESHEET_CLOSED)",
+      "target": {
+        "kind": "field",
+        "path": "fromDate"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Mở lại công kỳ đó (NSU06) rồi duyệt",
+      "test": "apps/api/test/nhan-su-b6.test.ts#NS_DT_TIMESHEET_CLOSED",
+      "basis": "Q-CHUNG-02"
+    },
+    {
+      "id": "NSU07-06",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Đơn phép năm vượt số ngày còn xin được (NS_PN_OVER_BALANCE) — lập và duyệt",
+      "target": {
+        "kind": "field",
+        "path": "toDate"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Rút ngắn đơn, phần thiếu chuyển nghỉ không lương; hoặc lập phiếu điều chỉnh phép nếu số dư sai",
+      "test": "apps/api/test/nhan-su-b7.test.ts#NS_PN_OVER_BALANCE",
+      "basis": "Q-NSU07-02"
+    }
+  ]
+}

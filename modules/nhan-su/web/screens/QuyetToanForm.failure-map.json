@@ -1,0 +1,154 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU11",
+    "label": "NSU11 — Thuế TNCN: quyết toán thuế năm (lập, tính lại, ghi sổ, bỏ ghi sổ, huỷ)",
+    "file": "modules/nhan-su/web/screens/QuyetToanForm.tsx",
+    "route": "/app/nhan-su/thue-tncn",
+    "entities": [
+      "nhan-su/pit-settlement",
+      "ledger/manual_journal"
+    ]
+  },
+  "actions": [
+    "them",
+    "sua",
+    "ghi-so",
+    "bo-ghi-so",
+    "huy"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Xem: nhan-su:thue-tncn-xem. Lập / tính lại / huỷ nháp: :thue-tncn-lap. Ghi sổ / bỏ ghi sổ: :thue-tncn-duyet (kế toán trưởng, chủ). Quyết toán cho cả đơn vị: người có phạm vi chi nhánh bị 403. Không quyền → ẩn nút."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Đã ghi sổ thì không sửa: Bỏ ghi sổ (đảo từng phiếu, cần lý do) về nháp rồi tính lại. Bảng lương kỳ bù trừ đã chi lương / nộp thuế thì chặn bỏ ghi sổ (NS_QT_APPLIED)."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Khoá lạc quan theo phiên bản: người lưu sau nhận CONFLICT. Bảng lương / đợt thưởng trong năm hoặc uỷ quyền đổi sau lần tính → ghi sổ chặn NS_QT_STALE, bấm Tính lại."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Ngày chứng từ phải sau năm quyết toán (NS_QT_DATE, báo trước khi bấm); kỳ khoá sổ thì sổ từ chối (PERIOD_LOCKED)."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Idempotency-Key, nút khoá khi đang gửi; mỗi năm một bản chưa huỷ (NS_QT_EXISTS); phiếu trong sổ theo docKey + phiên bản."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Năm, kỳ lương bù trừ (tháng sau năm quyết toán — NS_QT_APPLY_PERIOD), ngày chứng từ — báo trước khi bấm. Thiếu lý do thu / hoàn thuế ở NSU09 → NS_QT_REASON_MISSING khi ghi sổ."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → form giữ số đang nhập, tô ô theo error.fields."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Không có danh sách chọn; kỳ / ngày nhập tay."
+    },
+    {
+      "id": "Q-NSU11-03",
+      "ask": "Tính thuế năm thế nào? Thiếu / thừa xử lý ra sao?",
+      "answer": "Bản mô tả §6.4 bước 8, ví dụ §10.3: thu nhập chịu thuế cả năm = Σ bảng đã ghi sổ có kỳ chi trong năm; giảm trừ bản thân 12 tháng, người phụ thuộc theo tháng, BH bắt buộc; bậc năm = bậc tháng × 12. Thiếu: Nợ 33411 / Có 3335 (§6.5 dòng 4), thu qua kỳ lương bù trừ; thừa: Nợ 3335 / Có 33411 (§6.5 dòng 5), hoàn qua kỳ lương đó."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU11-11",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Năm đã có bản quyết toán chưa huỷ (NS_QT_EXISTS)",
+      "target": {
+        "kind": "field",
+        "path": "year"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Mở bản đang có, hoặc huỷ bản nháp rồi lập lại",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b9.test.ts#NS_QT_EXISTS"
+    },
+    {
+      "id": "NSU11-12",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Kỳ bù trừ / ngày chứng từ không sau năm quyết toán (NS_QT_APPLY_PERIOD, NS_QT_DATE)",
+      "target": {
+        "kind": "field",
+        "path": "applyPeriod"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Chọn tháng và ngày của năm sau",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b9.test.ts#NS_QT_APPLY_PERIOD"
+    },
+    {
+      "id": "NSU11-13",
+      "action": "ghi-so",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Chưa khai lý do thu / hoàn thuế quyết toán (NS_QT_REASON_MISSING)",
+      "target": {
+        "kind": "field",
+        "path": "settings.reasonPitSettleRefund"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Khai ở NSU09 nhóm Quyết toán thuế TNCN năm",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b9.test.ts#NS_QT_REASON_MISSING"
+    },
+    {
+      "id": "NSU11-14",
+      "action": "ghi-so",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Bảng lương / đợt thưởng trong năm hoặc uỷ quyền đổi sau lần tính (NS_QT_STALE)",
+      "target": {
+        "kind": "field",
+        "path": "lines"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Bấm Tính lại rồi ghi sổ",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b9.test.ts#NS_QT_STALE"
+    },
+    {
+      "id": "NSU11-15",
+      "action": "bo-ghi-so",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Bảng lương kỳ bù trừ đã có phiếu chi lương / nộp thuế (NS_QT_APPLIED)",
+      "target": {
+        "kind": "field",
+        "path": "id"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Huỷ các phiếu đó ở NSU05 trước",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b9.test.ts#NS_QT_APPLIED"
+    }
+  ]
+}

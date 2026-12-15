@@ -522,6 +522,7 @@
         "IN-SUM-004",
         "IN-SUM-005",
         "IN-SUM-006",
+        "IN-SUM-007",
         "IN-VAT-001",
         "ITEM-BLOCK-001",
         "ITEM-BLOCK-002",
@@ -866,6 +867,9 @@
       ],
       "IN-SUM-006": [
         "apps/api/test/intake-preflight.test.ts"
+      ],
+      "IN-SUM-007": [
+        "apps/api/test/payroll-kernel.test.ts"
       ],
       "IN-VAT-001": [
         "apps/api/test/intake-tax.test.ts"

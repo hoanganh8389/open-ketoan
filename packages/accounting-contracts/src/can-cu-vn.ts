@@ -61,6 +61,7 @@ export const FINDING_BASIS: Record<string, readonly BasisKey[]> = {
   'IN-SUM-002': ['LKT'],
   'IN-SUM-005': ['ND123'],
   'IN-SUM-006': ['ND123', 'LGTGT'],
+  'IN-SUM-007': ['LKT'], // [2026-12-09 02:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: IN-SUM-007 thực lĩnh dòng bảng lương khác lương gộp − khấu trừ
   'IN-SUM-003': ['LGTGT'],
   'IN-SUM-004': ['ND123'],
   'IN-MD-001': ['NOI-BO'],

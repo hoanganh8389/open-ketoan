@@ -49,6 +49,7 @@
 | `IN-SUM-002` | L2 | block | door | 0 | Phân bổ thanh toán lớn hơn số tiền phiếu | [bài học](../huong-dan/loi-dau-vao/IN-SUM-002.md) |
 | `IN-SUM-005` | L2 | block | door | 0 | Tổng thanh toán khác tiền trước thuế + thuế | [bài học](../huong-dan/loi-dau-vao/IN-SUM-005.md) |
 | `IN-SUM-006` | L2 | block | door | 0 | Tổng thuế khác cộng thuế các dòng | [bài học](../huong-dan/loi-dau-vao/IN-SUM-006.md) |
+| `IN-SUM-007` | L2 | block | door | 0 | Thực lĩnh dòng bảng lương khác lương gộp trừ các khoản khấu trừ | [bài học](../huong-dan/loi-dau-vao/IN-SUM-007.md) <!-- [2026-12-09 02:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: IN-SUM-007 thực lĩnh dòng bảng lương khác lương gộp − khấu trừ --> |
 | `IN-SUM-003` | L2 | warn | advice | 15 | Thuế dòng khác tiền trước thuế × thuế suất | [bài học](../huong-dan/loi-dau-vao/IN-SUM-003.md) |
 | `IN-SUM-004` | L2 | warn | advice | 10 | Đơn giá × số lượng − chiết khấu khác thành tiền dòng | [bài học](../huong-dan/loi-dau-vao/IN-SUM-004.md) |
 | `IN-MD-001` | L3 | block | door | 0 | Chi nhánh (mã cửa hàng) chưa có | [bài học](../huong-dan/loi-dau-vao/IN-MD-001.md) |

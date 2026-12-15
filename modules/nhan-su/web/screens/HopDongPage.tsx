@@ -27,7 +27,7 @@ export function HopDongPage() {
     { key: 'kind', header: <span title="Loại hợp đồng">Loại</span>, width: 170, value: (r) => KIND[r.kind] },
     { key: 'startDate', header: <span title="Ngày bắt đầu">Từ ngày</span>, type: 'date', width: 100 },
     { key: 'endDate', header: <span title="Ngày kết thúc (trống = không thời hạn)">Đến ngày</span>, type: 'date', width: 100 },
-    { key: 'baseSalary', header: <span title="Lương cơ bản tháng">Lương cơ bản</span>, type: 'number', width: 130, value: (r) => money(r.baseSalary) },
+    { key: 'baseSalary', header: <span title="Lương cơ bản tháng">Lương cơ bản</span>, type: 'money', width: 130, value: (r) => r.baseSalary },
     { key: 'status', header: <span title="Trạng thái">Trạng thái</span>, width: 160, value: (r) => C_STATUS[r.status] + (r.expiringSoon ? ' · sắp hết hạn' : '') },
   ];
   return (

@@ -25,6 +25,17 @@ export const P = {
   nvXem: 'nhan-su:nhan-vien-xem', nvLap: 'nhan-su:nhan-vien-lap', nvSua: 'nhan-su:nhan-vien-sua',
   hdXem: 'nhan-su:hop-dong-xem', hdLap: 'nhan-su:hop-dong-lap', hdDuyet: 'nhan-su:hop-dong-duyet', hdHuy: 'nhan-su:hop-dong-huy',
   blXem: 'nhan-su:bang-luong-xem', blLap: 'nhan-su:bang-luong-lap', blHuy: 'nhan-su:bang-luong-huy',
+  // [2026-12-11 10:55 AM khanhtd] PHASE-044 — B4–B11: quyền duyệt / ghi sổ, lương bảo mật, chi lương, chấm công, phép, thưởng, thuế, nghỉ việc, năng suất (đóng góp)
+  blDuyet: 'nhan-su:bang-luong-duyet', blBoDuyet: 'nhan-su:bang-luong-bo-duyet', baoMat: 'nhan-su:luong-bao-mat-xem',
+  chiXem: 'nhan-su:chi-luong-xem', chiLap: 'nhan-su:chi-luong-lap', chiHuy: 'nhan-su:chi-luong-huy',
+  ccXem: 'nhan-su:cham-cong-xem', ccLap: 'nhan-su:cham-cong-lap', ccDuyet: 'nhan-su:cham-cong-duyet',
+  pnXem: 'nhan-su:phep-nam-xem', pnLap: 'nhan-su:phep-nam-lap', pnDuyet: 'nhan-su:phep-nam-duyet',
+  thXem: 'nhan-su:thuong-xem', thLap: 'nhan-su:thuong-lap', thDuyet: 'nhan-su:thuong-duyet',
+  // [2026-12-13 06:05 PM khanhtd] PHASE-044 — B9: quyền thuế TNCN — xem bảng kê / quyết toán, lập (cam kết, uỷ quyền, tính quyết toán), ghi sổ quyết toán (đóng góp)
+  tncnXem: 'nhan-su:thue-tncn-xem', tncnLap: 'nhan-su:thue-tncn-lap', tncnDuyet: 'nhan-su:thue-tncn-duyet',
+  nvViecXem: 'nhan-su:nghi-viec-xem', nvViecLap: 'nhan-su:nghi-viec-lap', nvViecDuyet: 'nhan-su:nghi-viec-duyet',
+  // [2026-12-14 05:35 PM khanhtd] PHASE-044 — B11: quyền duyệt / bỏ duyệt quỹ năng suất (đóng góp)
+  nsXem: 'nhan-su:nang-suat-xem', nsLap: 'nhan-su:nang-suat-lap', nsDuyet: 'nhan-su:nang-suat-duyet',
 } as const;
 
 // [2026-12-09 10:50 AM khanhtd] PHASE-044 — B2 (S044-4): đoàn viên, cư trú, phụ cấp tính BHXH; xuất hàm dùng chung cho bảng lương (đóng góp)
@@ -87,7 +98,10 @@ export async function danhMuc(ctx: ActionContext) {
       today: vnToday(),
       can: {
         nvLap: ctx.can(P.nvLap), nvSua: ctx.can(P.nvSua), hdLap: ctx.can(P.hdLap), hdDuyet: ctx.can(P.hdDuyet), hdHuy: ctx.can(P.hdHuy),
-        blLap: ctx.can(P.blLap), blHuy: ctx.can(P.blHuy),
+        blLap: ctx.can(P.blLap), blHuy: ctx.can(P.blHuy), blDuyet: ctx.can(P.blDuyet), blBoDuyet: ctx.can(P.blBoDuyet), baoMat: ctx.can(P.baoMat),
+        chiLap: ctx.can(P.chiLap), chiHuy: ctx.can(P.chiHuy), ccLap: ctx.can(P.ccLap), ccDuyet: ctx.can(P.ccDuyet), pnLap: ctx.can(P.pnLap),
+        thLap: ctx.can(P.thLap), thDuyet: ctx.can(P.thDuyet), tncnXem: ctx.can(P.tncnXem), tncnLap: ctx.can(P.tncnLap), tncnDuyet: ctx.can(P.tncnDuyet), allBranches: !ctx.branchScope, nvViecLap: ctx.can(P.nvViecLap), nvViecDuyet: ctx.can(P.nvViecDuyet),
+        nsLap: ctx.can(P.nsLap), nsDuyet: ctx.can(P.nsDuyet), settings: ctx.can('settings:write'),
         dm04Write: ctx.can('catalog:write'),
       },
     };
@@ -132,6 +146,8 @@ export async function luuNhanVien(ctx: ActionContext, i: SaveEmployeeInput) {
       idNumber: clean(i.idNumber), personalTaxCode: clean(i.personalTaxCode), socialInsuranceNo: clean(i.socialInsuranceNo),
       bankAccount: clean(i.bankAccount), bankName: clean(i.bankName), status: i.status, note: (i.note ?? '').trim(),
       unionMember: i.unionMember ?? false, taxResident: i.taxResident ?? true,
+      costGroup: i.costGroup ?? 'admin', orgUnitCode: clean(i.orgUnitCode), confidential: i.confidential ?? false, partnerCode: clean(i.partnerCode),
+      annualLeaveBase: i.annualLeaveBase ?? 12,
     };
     const allBranches = await branches(tx);
     if (!allBranches.some((b) => b.code === v.branchCode)) throw oneBlock('branchCode', 'NS_NV_BRANCH_UNKNOWN', `Không có chi nhánh ${v.branchCode} trong danh mục`);

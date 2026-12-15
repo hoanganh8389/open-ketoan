@@ -13,7 +13,8 @@
     { "$ref": "#/$defs/cash_transfer" },
     { "$ref": "#/$defs/customer_payment" },
     { "$ref": "#/$defs/supplier_payment" },
-    { "$ref": "#/$defs/manual_journal" }
+    { "$ref": "#/$defs/manual_journal" },
+    { "$ref": "#/$defs/payroll" }
   ],
   "$defs": {
     "money": { "type": "number" },
@@ -313,6 +314,38 @@
         "docType": { "const": "manual_journal" },
         "lines": { "type": "array", "minItems": 1, "maxItems": 500, "items": { "$ref": "#/$defs/journalLine" } },
         "totals": { "$ref": "#/$defs/positiveTotals" }
+      }
+    },
+    "payrollLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lineKey", "employeeCode", "costGroup", "gross", "employeeContrib", "employerContrib", "pit", "net"],
+      "properties": {
+        "lineKey": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "employeeCode": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Mã nhân viên đã có ở danh mục nhân viên (DM04); không tự tạo" },
+        "costGroup": { "enum": ["production", "production_overhead", "selling", "admin"], "description": "Nhóm chi phí → khoá payroll_expense_<nhóm> của gói định khoản" },
+        "orgUnitCode": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "gross": { "type": "number", "minimum": 0 },
+        "employeeContrib": { "type": "object", "additionalProperties": false, "required": ["bhxh", "bhyt", "bhtn"], "properties": { "bhxh": { "type": "number", "minimum": 0 }, "bhyt": { "type": "number", "minimum": 0 }, "bhtn": { "type": "number", "minimum": 0 } } },
+        "employerContrib": { "type": "object", "additionalProperties": false, "required": ["bhxh", "bhyt", "bhtn", "kpcd"], "properties": { "bhxh": { "type": "number", "minimum": 0 }, "bhyt": { "type": "number", "minimum": 0 }, "bhtn": { "type": "number", "minimum": 0 }, "kpcd": { "type": "number", "minimum": 0 } } },
+        "pit": { "type": "number", "minimum": 0 },
+        "advance": { "type": "number", "minimum": 0, "default": 0 },
+        "advancePartnerCode": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Đối tượng của tạm ứng (danh mục đối tượng), khi tài khoản tạm ứng theo dõi đối tượng" },
+        "otherDeductions": { "type": "array", "maxItems": 20, "default": [], "items": { "type": "object", "additionalProperties": false, "required": ["reasonCode", "amount"], "properties": { "reasonCode": { "$ref": "#/$defs/code32" }, "amount": { "type": "number", "exclusiveMinimum": 0 }, "partnerCode": { "type": "string", "minLength": 1, "maxLength": 64, "description": "1.8.0: đối tượng của dòng Có (có sẵn ở danh mục; tài khoản Có theo dõi đối tượng thì bắt buộc)" } } } },
+        "net": { "type": "number", "minimum": 0, "description": "Thực lĩnh = gross − Σ employeeContrib − pit − advance − Σ otherDeductions (IN-SUM-007)" }
+      }
+    },
+    "payroll": {
+      "description": "Bảng lương một chi nhánh × một kỳ (từ 1.7.0, PHASE-044). Không hoá đơn, không thanh toán, không đối tượng đầu phiếu; trường lạ bị từ chối. Kernel kiểm thực lĩnh, tổng, nhân viên, một bảng sống mỗi chi nhánh × kỳ; tài khoản theo khoá payroll_* của gói định khoản.",
+      "allOf": [{ "$ref": "#/$defs/base" }],
+      "required": ["period", "lines", "totals"],
+      "not": { "anyOf": [{ "required": ["invoice"] }, { "required": ["partner"] }, { "required": ["payments"] }] },
+      "properties": {
+        "docType": { "const": "payroll" },
+        "period": { "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$", "description": "YYYY-MM, cùng tháng với docDate" },
+        "remitTo": { "type": "object", "additionalProperties": false, "description": "Đối tượng nhận khoản phải nộp (danh mục đối tượng): Kernel gắn vào dòng Có BH, KPCĐ, TNCN", "properties": { "insurance": { "type": "string", "minLength": 1, "maxLength": 64 }, "union": { "type": "string", "minLength": 1, "maxLength": 64 }, "tax": { "type": "string", "minLength": 1, "maxLength": 64 } } },
+        "lines": { "type": "array", "minItems": 1, "maxItems": 2000, "items": { "$ref": "#/$defs/payrollLine" } },
+        "totals": { "type": "object", "additionalProperties": false, "required": ["gross", "employerContrib", "net", "total"], "properties": { "gross": { "type": "number", "minimum": 0 }, "employerContrib": { "type": "number", "minimum": 0 }, "net": { "type": "number", "minimum": 0 }, "total": { "type": "number", "minimum": 0, "description": "gross + employerContrib" } } }
       }
     }
   }

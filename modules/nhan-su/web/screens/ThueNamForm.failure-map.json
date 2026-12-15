@@ -1,0 +1,86 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU11",
+    "label": "NSU11 — Thuế TNCN: cam kết thu nhập dưới ngưỡng, uỷ quyền quyết toán theo năm",
+    "file": "modules/nhan-su/web/screens/ThueNamForm.tsx",
+    "route": "/app/nhan-su/thue-tncn",
+    "entities": [
+      "nhan-su/employee-tax-year"
+    ]
+  },
+  "actions": [
+    "sua"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Xem: nhan-su:thue-tncn-xem. Lưu cam kết / uỷ quyền: :thue-tncn-lap (bấm đúp dòng). Không quyền → không mở form; máy chủ 403. Nhân viên ngoài phạm vi chi nhánh → 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Không phải chứng từ, không ghi sổ. Đổi được bất cứ lúc nào; bảng lương / quyết toán đã tính trước đó phải Tính lại (quyết toán nháp chặn ghi sổ NS_QT_STALE)."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Khoá lạc quan theo phiên bản dòng: người lưu sau nhận CONFLICT, tải lại."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Không có ngày chứng từ."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Idempotency-Key; một dòng / nhân viên × năm (chỉ mục duy nhất)."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Không ô bắt buộc. Uỷ quyền chỉ cho người cư trú — màn khoá ô và máy chủ chặn NS_QT_AUTH_NON_RESIDENT."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → form giữ số đang nhập, tô ô theo error.fields."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Nhân viên có hợp đồng đã duyệt giao với năm, trong phạm vi chi nhánh."
+    },
+    {
+      "id": "Q-NSU11-01",
+      "ask": "Cam kết thu nhập dưới ngưỡng có tác dụng gì?",
+      "answer": "Bản mô tả §6.3: người HĐLĐ dưới 3 tháng / không HĐLĐ có bản cam kết hợp lệ của năm thì tạm không khấu trừ 10%. Ngưỡng mỗi lần chi đọc ở thư viện TNCN_NGUONG_KHAU_TRU_VANG_LAI."
+    },
+    {
+      "id": "Q-NSU11-02",
+      "ask": "Ai được uỷ quyền quyết toán?",
+      "answer": "Bản mô tả §6.4 bước 7: HĐLĐ từ 3 tháng, đang làm tại thời điểm uỷ quyền. Máy chặn người không cư trú; người có lần chi vãng lai / đã nghỉ thì quyết toán không làm thay (dòng ghi lý do)."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU11-01",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Uỷ quyền quyết toán cho người không cư trú (NS_QT_AUTH_NON_RESIDENT)",
+      "target": {
+        "kind": "field",
+        "path": "authorized"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Bỏ chọn uỷ quyền, hoặc sửa hồ sơ cư trú ở NSU02 nếu nhầm",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b9.test.ts#NS_QT_AUTH_NON_RESIDENT"
+    }
+  ]
+}

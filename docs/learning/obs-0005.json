@@ -1,0 +1,59 @@
+{
+  "schema": "bizcity_capability_learning@1",
+  "record_type": "observation",
+  "id": "open-ketoan:obs-0005",
+  "observed_at": "2026-12-14T16:25:00+07:00",
+  "source": {
+    "repo": "open-ketoan",
+    "ref": "c07853f67a94e6211969ebeb7467e4f07a1e4067",
+    "work_item": "PHASE-044",
+    "author": "khanhtd (phiên làm việc nhan-su-luong)"
+  },
+  "capability_key": "documents.workflow",
+  "trigger": "extension_gap",
+  "problem": "Duyệt bảng lương (D044-7) cần tách nhiệm ba vai: người tính lại lần cuối, người gửi duyệt và người duyệt cấp 1 đều không được duyệt tiếp. sod của Workflow lõi chỉ so người chuyển với một người lập (createdBy), nên module phải giữ hai kiểm thêm ở duyet-luong.ts.",
+  "context": "modules/nhan-su chuyển duyệt sang Workflow lõi (api/documents/*.workflow.yaml, api/quy-trinh.ts); lõi chặn người tính (createdBy = computed_by), mã NS_BL_SOD gắn lại ở adapter.",
+  "discovery": {
+    "searched": [
+      "node ../bizcity-platform/tools/library-agent.mjs search \"segregation of duties multi approver\" --release v0.8.0 → INDEX_STALE",
+      "open-silk git show v0.8.0:packages/platform/src/core/workflow.ts (decide: t.sod === true && self, dòng 230)"
+    ],
+    "existing_assets": [
+      "Workflow.plan sod: true | 'warn' (chỉ createdBy)",
+      "Workflow levels (số cấp, không ràng buộc người duyệt các cấp khác nhau)"
+    ],
+    "result": "not_found",
+    "why_not_reuse": "sod không nhận danh sách người cần khác (người gửi, người duyệt cấp trước); levels không chặn một người duyệt hai cấp."
+  },
+  "classification_proposed": null,
+  "core_first_route_proposed": "A",
+  "scope": {
+    "confirmed_apps": [
+      "open-ketoan"
+    ],
+    "potential_apps": [
+      "open-cake",
+      "open-kiot"
+    ]
+  },
+  "alternatives": [
+    "Giữ kiểm ở module (hiện tại)",
+    "Lõi thêm khai báo kiểu sodAgainst: [createdBy, submittedBy, approvedBy@level] trong WorkflowDoc / transition"
+  ],
+  "impact": {
+    "core_change": "unknown",
+    "new_tables": 0,
+    "new_dependencies": 0
+  },
+  "evidence_refs": [
+    {
+      "kind": "test",
+      "ref": "apps/api/test/nhan-su-b4-b5.test.ts — 'người tính lại không được duyệt; hai cấp phải là hai người khác nhau (NS_BL_SOD)'",
+      "result": "pass",
+      "note": "LOCAL_ONLY; đột biến sod: false làm ca này đỏ"
+    }
+  ],
+  "failure_refs": [],
+  "status": "observed",
+  "case_ref": null
+}

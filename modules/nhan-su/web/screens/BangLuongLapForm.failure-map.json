@@ -26,7 +26,7 @@
     { "id": "Q-CHUNG-08", "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
       "answer": "Chi nhánh: chi nhánh đang dùng trong phạm vi người dùng. Nhân viên vào bảng: hồ sơ đang dùng, có hợp đồng đã duyệt giao với kỳ. Không thêm tại chỗ — lập hồ sơ ở NSU02, hợp đồng ở NSU03." },
     { "id": "Q-NSU04-01", "ask": "Chính sách chưa có ở thư viện (đoàn phí, ngưỡng ngày không đóng BH, mức miễn tiền ăn ca, trần thu hồi) lấy ở đâu?",
-      "answer": "Người lập nhập khi lập bảng, màn gợi ý theo bản mô tả nghiệp vụ (đoàn phí 1%, trần 10% lương cơ sở, 14 ngày, trần thu hồi 30%; ăn ca để trống = không miễn) và ghi rõ là chính sách đơn vị, kế toán trưởng xác nhận. Lưu vào payroll_runs.policy (00 §8.3)." }
+      "answer": "Người lập nhập khi lập bảng, màn gợi ý theo bản mô tả nghiệp vụ (đoàn phí 1%, trần 10% lương cơ sở, 14 ngày, trần thu hồi 30%; ăn ca để trống = không miễn; trần làm thêm năm 200 hoặc 300 giờ). Kế toán trưởng xác nhận 2026-12-11: mốc 14 ngày áp hai chiều — đủ tháng thì nghỉ không lương từ 14 ngày không đóng BH, người vào / nghỉ giữa tháng đóng khi công hưởng lương ≥ 14 ngày; làm thêm chỉ miễn thuế phần trong giới hạn BLLĐ (ngày, tháng 40 giờ, năm 200/300 giờ) và ghi rõ là chính sách đơn vị, kế toán trưởng xác nhận. Lưu vào payroll_runs.policy (00 §8.3)." }
   ],
   "rows": [
     { "id": "NSU04L-01", "action": "lap", "code": "VALIDATION_ERROR", "level": "block",

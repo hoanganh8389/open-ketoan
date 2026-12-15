@@ -243,9 +243,9 @@ code,parent_code,name,normal_side,is_posting,track_partner,track_cost_item,track
 33381,3338,Thuế bảo vệ môi trường,credit,1,0,0,0,0,0,,0,0,0,0,0,0,0,1,0
 33382,3338,Các loại thuế khác,credit,1,0,0,0,0,0,,0,0,0,0,0,0,0,1,0
 3339,333,"Phí, lệ phí và các khoản phải nộp khác",credit,1,0,0,0,0,0,,0,0,0,0,0,0,0,1,0
-334,,Phải trả người lao động,credit,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0
-3341,334,Phải trả công nhân viên,credit,0,0,0,0,0,0,,0,0,0,0,0,0,0,1,0
-33411,3341,Phải trả công nhân viên,credit,1,0,0,0,0,0,,0,0,0,0,0,0,0,1,0
+334,,Phải trả người lao động,credit,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1,0
+3341,334,Phải trả công nhân viên,credit,0,0,0,0,0,1,,0,0,0,0,0,0,0,1,0
+33411,3341,Phải trả công nhân viên,credit,1,0,0,0,0,1,,0,0,0,0,0,0,0,1,0
 33412,3341,Phải trả công nhân viên - Chờ xử lý,credit,1,0,0,0,0,0,,0,0,0,0,0,0,0,1,0
 3348,334,Phải trả người lao động khác,credit,0,0,0,0,0,0,,0,0,0,0,0,0,0,1,0
 33481,3348,Phải trả người lao động khác,credit,1,0,0,0,0,0,,0,0,0,0,0,0,0,1,0

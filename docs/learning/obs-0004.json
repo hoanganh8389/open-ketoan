@@ -1,0 +1,59 @@
+{
+  "schema": "bizcity_capability_learning@1",
+  "record_type": "observation",
+  "id": "open-ketoan:obs-0004",
+  "observed_at": "2026-12-14T16:25:00+07:00",
+  "source": {
+    "repo": "open-ketoan",
+    "ref": "c07853f67a94e6211969ebeb7467e4f07a1e4067",
+    "work_item": "PHASE-044",
+    "author": "khanhtd (phiên làm việc nhan-su-luong)"
+  },
+  "capability_key": "documents.workflow",
+  "trigger": "duplicate",
+  "problem": "modules/nhan-su (PHASE-044 B4–B11) tự viết máy trạng thái duyệt cho bảng lương, đợt thưởng, quyết toán nghỉ việc, bảng công, đơn từ (danh sách trạng thái + if rải trong duyet-luong.ts, cham-cong.ts, bang-luong.ts) dù lõi có documents.workflow và CANON R-WF-15 cấm module tự viết logic duyệt. Còn hợp đồng lao động, phiếu phép, quỹ năng suất, hồ sơ nghỉ việc, trích trước, quyết toán thuế năm, huỷ phiếu chi lương viết tay — đợt sau.",
+  "context": "Toàn repo chỉ phân hệ cũ mua-hang và đề nghị thanh toán dùng *.workflow.yaml; không module nào ở modules/ dùng loadWorkflow — mẫu viết tay dễ lan. Khuôn module (templates/starter-module) có thể nên sinh sẵn documents/<loại>.workflow.yaml.",
+  "discovery": {
+    "searched": [
+      "node ../bizcity-platform/tools/library-agent.mjs search \"document approval workflow\" --release v0.8.0 → INDEX_STALE",
+      "open-silk git show v0.8.0:packages/platform/src/core/workflow.ts",
+      "docs/standard/GOLDEN-CASE-HOP-DONG.md §4",
+      "docs/standard/DANG-KY-QUYEN.md H10"
+    ],
+    "existing_assets": [
+      "loadWorkflow, Workflow.plan / editable / label — @bizcity/module-sdk 0.8.0"
+    ],
+    "result": "found",
+    "why_not_reuse": "Đã dùng lại (ADAPT) cho 5 luồng trong PR này."
+  },
+  "classification_proposed": null,
+  "core_first_route_proposed": "none",
+  "scope": {
+    "confirmed_apps": [
+      "open-ketoan"
+    ],
+    "potential_apps": [
+      "open-cake",
+      "open-kiot"
+    ]
+  },
+  "alternatives": [
+    "Giữ viết tay"
+  ],
+  "impact": {
+    "core_change": "no",
+    "new_tables": 0,
+    "new_dependencies": 0
+  },
+  "evidence_refs": [
+    {
+      "kind": "test",
+      "ref": "đối chứng trước / sau trên test/nhan-su- + test/payroll-kernel",
+      "result": "pass",
+      "note": "LOCAL_ONLY; danh sách ca đỏ giống hệt trước / sau (đều do obs-0003)"
+    }
+  ],
+  "failure_refs": [],
+  "status": "observed",
+  "case_ref": null
+}

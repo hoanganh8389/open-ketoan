@@ -271,7 +271,45 @@ export const SCHEME: SchemeBusiness[] = [
       ] },
     ],
   },
+  // [2026-12-09 02:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: khung Nợ / Có bảng lương (00-MASTER-PLAN §5); gợi ý TT99, đơn vị khai ở ACC41 (seed gói nền chờ S030-12)
+  {
+    code: 'payroll', name: 'Bảng lương', docType: 'payroll',
+    description: 'Phân hệ nhân sự gửi bảng lương đã tính theo từng nhân viên. Chi phí theo nhóm chi phí của nhân viên; phải trả người lao động theo từng người, sau bút toán bằng thực lĩnh.',
+    groups: [
+      { name: 'Lương phải trả', lines: [
+        { side: 'debit', role: 'Chi phí lương theo nhóm chi phí', amount: 'total', source: 'rule', key: 'payroll_expense_admin' },
+        { side: 'credit', role: 'Phải trả người lao động', amount: 'total', source: 'rule', key: 'payroll_payable' },
+      ] },
+      { name: 'Khấu trừ người lao động', lines: [
+        { side: 'debit', role: 'Phải trả người lao động', amount: 'total', source: 'rule', key: 'payroll_payable' },
+        { side: 'credit', role: 'BHXH / BHYT / BHTN phải nộp', amount: 'total', source: 'rule', key: 'payroll_ins_bhxh' },
+        { side: 'credit', role: 'Thuế TNCN phải nộp', amount: 'total', source: 'rule', key: 'payroll_pit' },
+        { side: 'credit', role: 'Tạm ứng', amount: 'total', source: 'rule', key: 'payroll_advance', when: 'Có tạm ứng trừ lương' },
+      ] },
+      { name: 'Doanh nghiệp đóng', lines: [
+        { side: 'debit', role: 'Chi phí theo nhóm chi phí', amount: 'total', source: 'rule', key: 'payroll_expense_admin' },
+        { side: 'credit', role: 'BHXH / BHYT / BHTN phải nộp', amount: 'total', source: 'rule', key: 'payroll_ins_bhxh' },
+        { side: 'credit', role: 'Kinh phí công đoàn', amount: 'total', source: 'rule', key: 'payroll_kpcd', when: 'Có KPCĐ' },
+      ] },
+    ],
+  },
 ];
+
+// [2026-12-09 02:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: khoá payroll.* của luật bảng lương (00-MASTER-PLAN §5); gợi ý TT99, đơn vị khai ở ACC41 (seed gói nền chờ S030-12).
+// Thêm vào RULE_KEYS ở đây (không chèn giữa khối) để không dời dòng các dấu cũ phía dưới — SC-SIG-2 đang lấy số dòng làm khoá nợ cũ.
+Object.assign(RULE_KEYS, {
+  'payroll_payable': { label: 'Phải trả người lao động', range: ['334'], suggest: '3341', help: 'Bảng lương: lương gộp ghi Có; BH người lao động, thuế TNCN, tạm ứng, khoản trừ ghi Nợ. Chiều nhân viên ở mọi dòng của tài khoản này.' },
+  'payroll_expense_production': { label: 'Chi phí nhân công trực tiếp', range: ['622'], suggest: '622', help: 'Lương và BH doanh nghiệp đóng của nhân viên nhóm chi phí "production".' },
+  'payroll_expense_production_overhead': { label: 'Chi phí nhân viên phân xưởng', range: ['627'], suggest: '6271', help: 'Lương và BH doanh nghiệp đóng của nhân viên nhóm chi phí "production_overhead".' },
+  'payroll_expense_selling': { label: 'Chi phí nhân viên bán hàng', range: ['641'], suggest: '6411', help: 'Lương và BH doanh nghiệp đóng của nhân viên nhóm chi phí "selling".' },
+  'payroll_expense_admin': { label: 'Chi phí nhân viên quản lý', range: ['642'], suggest: '6421', help: 'Lương và BH doanh nghiệp đóng của nhân viên nhóm chi phí "admin".' },
+  'payroll_ins_bhxh': { label: 'Bảo hiểm xã hội phải nộp', range: ['338'], suggest: '3383', help: 'BHXH người lao động và doanh nghiệp đóng.' },
+  'payroll_ins_bhyt': { label: 'Bảo hiểm y tế phải nộp', range: ['338'], suggest: '3384', help: 'BHYT người lao động và doanh nghiệp đóng.' },
+  'payroll_ins_bhtn': { label: 'Bảo hiểm thất nghiệp phải nộp', range: ['338'], suggest: '3386', help: 'BHTN người lao động và doanh nghiệp đóng.' },
+  'payroll_kpcd': { label: 'Kinh phí công đoàn', range: ['338'], suggest: '3382', help: 'Kinh phí công đoàn doanh nghiệp đóng (chỉ cần khi bảng lương có KPCĐ).' },
+  'payroll_pit': { label: 'Thuế TNCN phải nộp', range: ['3335'], suggest: '3335', help: 'Thuế TNCN khấu trừ trên bảng lương.' },
+  'payroll_advance': { label: 'Tạm ứng trừ lương', range: ['141'], suggest: '141', help: 'Tạm ứng trừ vào lương (chỉ cần khi bảng lương có tạm ứng). Chiều nhân viên ở cả hai phía.' },
+} satisfies Record<string, RuleKey>);
 
 // [2026-11-25 11:30 PM Võ Hoàng] NT-BH-042 — C3/C4: nguồn "reason" (tài khoản lấy từ lý do loại journal), nghiệp vụ Chênh lệch két máy bán, phạm vi đầu số của hai lý do (đóng góp)
 // Nguồn "reason" của SchemeLine: dòng phiếu kế toán (manual_journal) mang mã lý do; tài khoản là posting_reasons.debit_account / credit_account.

@@ -40,6 +40,11 @@ const PAIRS: Record<string, () => Record<string, unknown>> = {
   'IN-SUM-002': () => { k += 1; return { docType: 'customer_payment', docKey: `pf:CN01:${k}`, branchCode: 'CN01', docNo: `PT${k}`, docDate: '2026-10-05', partner: base.partner, methodCode: 'TM', lines: [{ lineKey: 'a1', amount: 90000 }], totals: { total: 50000 } }; },
   'IN-SUM-005': () => sale({ totals: { beforeTax: 185185, tax: 14815, total: 210000 } }),
   'IN-SUM-006': () => sale({ totals: { beforeTax: 185185, tax: 10000, total: 195185 } }),
+  // PHASE-044 B3: bảng lương — thực lĩnh dòng ≠ lương gộp − khấu trừ
+  'IN-SUM-007': () => { k += 1; return { docType: 'payroll', docKey: `pf:CN01:${k}`, version: 1, branchCode: 'CN01', docNo: `BL${k}`, docDate: '2026-10-31', period: '2026-10',
+    lines: [{ lineKey: 'l1', employeeCode: 'NV-PF', costGroup: 'admin', gross: 10_000_000, employeeContrib: { bhxh: 800_000, bhyt: 150_000, bhtn: 100_000 },
+      employerContrib: { bhxh: 1_750_000, bhyt: 300_000, bhtn: 100_000, kpcd: 200_000 }, pit: 0, net: 9_000_000 }],
+    totals: { gross: 10_000_000, employerContrib: 2_350_000, net: 9_000_000, total: 12_350_000 } }; },
   'IN-MD-001': () => sale({ branchCode: 'KHONG-CO-CN' }),
   // PHASE-024 S024-28: mặt hàng còn nháp (Gate A) → cửa nạp từ chối, tiền kiểm báo cùng mã
   'IN-ITEM-009': () => sale({ lines: [{ ...base.lines[0], sku: 'NHAP01' }, ...base.lines.slice(1)] }),

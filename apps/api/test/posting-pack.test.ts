@@ -89,7 +89,7 @@ describe('Gói định khoản', () => {
     expect(dup.body.error.code).toBe('VALIDATION_ERROR');
     expect(dup.body.error.message).toMatch(/sale → /);
     expect(await reason('XBA9')).toBeUndefined();
-    const cap = await call(ctx, 'POST', '/api/v1/posting/packs/install', { pack: mini({ requires: { docTypes: ['payroll'] } }) });
+    const cap = await call(ctx, 'POST', '/api/v1/posting/packs/install', { pack: mini({ requires: { docTypes: ['production_order'] } }) /* PHASE-044 B3: payroll đã là docType của Kernel — đổi sang loại chưa có */ });
     expect(cap.body.error.code).toBe('CAPABILITY_MISSING');
     const base = await call(ctx, 'POST', '/api/v1/posting/packs/install', { pack: mini({ extends: ['bizcity.vn-tt99.khong-co@^1'] }) });
     expect(base.body.error.code).toBe('CAPABILITY_MISSING');

@@ -2,12 +2,17 @@
  * Bộ tính lương một nhân viên trong một kỳ (PHASE-044 B2, 00 §8.2) — hàm thuần, không chạm CSDL, không viết số pháp lý cứng.
  * Mọi tỷ lệ, trần, mức giảm trừ, bậc thuế truyền vào qua `PayParams` (service đọc thư viện `vn.tham-so-phap-ly` theo ngày).
  * Tiền là số đồng nguyên: mỗi khoản làm tròn tới đồng ngay khi tính (Math.round), tổng cộng từ các khoản đã làm tròn.
- * Phạm vi B2: cá nhân cư trú, HĐLĐ từ 3 tháng, lương tháng. Part-time theo giờ, vãng lai 10%, không cư trú 20%, lương net → gross: B9.
+ * Phạm vi B2: cá nhân cư trú, HĐLĐ từ 3 tháng, lương tháng. B9: không cư trú (thuế suất toàn phần, không giảm trừ), HĐLĐ dưới 3 tháng
+ * (khấu trừ tỷ lệ vãng lai khi mỗi lần chi từ ngưỡng, có cam kết thì không khấu trừ) — bản mô tả §6.3. Part-time theo giờ, lương net → gross: chưa làm.
  */
 // [2026-12-09 10:40 AM khanhtd] PHASE-044 — B2 (S044-4): bộ tính lương thuần — thu nhập, bảo hiểm, đoàn phí, TNCN, thực lĩnh (đóng góp)
+// [2026-12-11 10:30 AM khanhtd] PHASE-044 — trả lời kế toán trưởng 2026-12-11: miễn thuế làm thêm chỉ phần giờ trong giới hạn BLLĐ; người vào / nghỉ giữa tháng đóng BH khi công hưởng lương ≥ ngưỡng (đóng góp)
+// [2026-12-13 04:00 PM khanhtd] PHASE-044 — B9 (S044-11): cách khấu trừ thuế theo người — lũy tiến, không cư trú, vãng lai (đóng góp)
 
 export type OtKind = 'weekday' | 'weekend' | 'holiday';
 export type TaxTreatment = 'taxable' | 'meal' | 'exempt';
+/** Cách khấu trừ TNCN (bản mô tả §6.2–6.3): progressive lũy tiến (cư trú, HĐLĐ từ 3 tháng) · non_resident không cư trú · casual HĐLĐ dưới 3 tháng / không HĐLĐ. */
+export type TaxMethod = 'progressive' | 'non_resident' | 'casual';
 
 /** Tham số pháp lý / chính sách của kỳ. Tỷ lệ tính bằng phần trăm (8 = 8%). */
 export type PayParams = {
@@ -16,6 +21,7 @@ export type PayParams = {
   nightPct: number;                          // LAM_DEM_THEM — phụ cấp làm đêm trên đơn giá giờ
   otNightPct: number;                        // LAM_THEM_DEM_THEM — làm thêm ban đêm cộng thêm trên đơn giá ngày
   otMonthCap: number;                        // GIOI_HAN_LAM_THEM_THANG
+  otYearCap: number;                         // giới hạn làm thêm năm 200 / 300 giờ (Điều 107 BLLĐ — chính sách đơn vị chọn)
   ins: {
     bhxhEmp: number; bhytEmp: number; bhtnEmp: number;           // BHXH_NLD, BHYT_NLD, BHTN_NLD
     bhxhCo: number; bhytCo: number; bhtnCo: number; kpcdCo: number; // Σ BHXH_DN_*, BHYT_DN, BHTN_DN, TY_LE_KPCD
@@ -24,7 +30,7 @@ export type PayParams = {
   capBhxhFactor: number;                     // HE_SO_TRAN_BHXH (× lương cơ sở, áp cho BHXH, BHYT)
   capBhtnFactor: number;                     // HE_SO_TRAN_BHTN (× lương tối thiểu vùng)
   minWage: number;                           // LUONG_TOI_THIEU_VUNG_<vùng của nhân viên>
-  noContribDays: number;                     // số ngày không làm, không hưởng lương thì không đóng BH tháng đó
+  noContribDays: number;                     // số ngày không làm, không hưởng lương thì không đóng BH tháng đó; tháng vào / nghỉ giữa chừng: công hưởng lương từ số này mới đóng
   unionFee: { pct: number; capPctOfBaseRef: number }; // quy chế công đoàn (đơn vị khai)
   pit: {
     brackets: { upTo: number | null; ratePct: number }[];       // TNCN_BAC_n_DEN / TNCN_THUE_SUAT_n, theo tháng
@@ -32,6 +38,9 @@ export type PayParams = {
     dependentDeduction: number;              // TNCN_GIAM_TRU_NPT
     otExemptFull: boolean;                   // TNCN_MIEN_LAM_THEM_BAN_DEM = 1: miễn toàn bộ; 0: chỉ phần trả cao hơn giờ thường (Q044-6)
     mealExemptMax: number | null;            // mức miễn tiền ăn giữa ca (kế toán thuế xác nhận); null = không miễn
+    nonResidentPct: number;                  // TNCN_THUE_SUAT_KHONG_CU_TRU — trên thu nhập chịu thuế, không giảm trừ
+    casualPct: number;                       // TNCN_TY_LE_VANG_LAI — trên thu nhập mỗi lần chi
+    casualThreshold: number;                 // TNCN_NGUONG_KHAU_TRU_VANG_LAI — mỗi lần chi từ mức này mới khấu trừ
   };
   recoveryMaxPct: number;                    // trần thu hồi bồi thường mỗi tháng (Điều 102 BLLĐ)
 };
@@ -44,6 +53,7 @@ export type PayInput = {
   standardDays: number;                      // công chuẩn
   paidDays: number;                          // công hưởng lương (làm việc + phép + lễ + việc riêng có lương)
   unpaidDays: number;                        // ngày làm việc không làm và không hưởng lương trong tháng
+  holidayDays?: number;                      // ngày lễ (mã L) trong công hưởng lương — trần công = công chuẩn + ngày lễ (bản mô tả §3.2 bước 3)
   otHours: Partial<Record<OtKind, number>>;
   nightHours: number;                        // giờ làm ban đêm (kể cả giờ làm thêm ban đêm)
   otNightHours: number;                      // phần giờ làm thêm rơi vào ban đêm
@@ -54,6 +64,11 @@ export type PayInput = {
   recovery: number;                          // thu hồi bồi thường theo quyết định đã ký
   otherDeductions: number;                   // khoản trừ khác có văn bản đồng ý
   insured?: boolean;                         // hợp đồng có đóng BHXH / BHYT / BHTN (mặc định có)
+  partialMonth?: boolean;                    // hợp đồng không phủ cả kỳ (vào / nghỉ giữa tháng): đóng BH khi công hưởng lương ≥ noContribDays (kế toán trưởng 2026-12-11)
+  otEligibleHours?: Partial<Record<OtKind, number>>; // giờ làm thêm trong giới hạn ngày (bảng công); không có = coi như trong giới hạn
+  otYearUsed?: number;                       // giờ làm thêm đã làm trong năm trước kỳ này (bảng lương các kỳ trước)
+  taxMethod?: TaxMethod;                     // mặc định progressive
+  casualCommitment?: boolean;                // vãng lai: có bản cam kết thu nhập dưới ngưỡng của năm → tạm không khấu trừ
 };
 
 export type PayFinding = { field?: string; code: string; title: string; level: 'block' | 'warn' };
@@ -68,11 +83,12 @@ export type PayResult = {
   employeeIns: { bhxh: number; bhyt: number; bhtn: number; total: number };
   employerIns: { bhxh: number; bhyt: number; bhtn: number; kpcd: number; total: number };
   unionFee: number;
-  exempt: { meal: number; ot: number };
+  exempt: { meal: number; ot: number; otHours: number };
   taxableIncome: number;
   deductions: { self: number; dependents: number; insurance: number };
   assessable: number;
   pit: number;
+  taxMethod: TaxMethod;
   recovery: number;
   otherDeductions: number;
   net: number;
@@ -83,6 +99,8 @@ export type PayResult = {
 };
 
 const r = Math.round;
+/** Làm tròn số giờ tới 2 chữ số thập phân (giờ công, không phải tiền). */
+const hours2 = (h: number): number => Math.round(h * 100) / 100;
 const pct = (amount: number, p: number) => r((amount * p) / 100);
 
 /** Thuế lũy tiến từng phần, tính trực tiếp từ bảng bậc (không dùng hằng số rút gọn — 00 §8.2 mục 4). */
@@ -109,8 +127,10 @@ const OT_LABEL: Record<OtKind, string> = { weekday: 'Làm thêm giờ ngày thư
 export function computePay(i: PayInput, p: PayParams): PayResult {
   const findings: PayFinding[] = [];
   if (!(i.standardDays > 0)) findings.push({ field: 'standardDays', code: 'NS_LUONG_STANDARD_DAYS', title: 'Công chuẩn phải lớn hơn 0', level: 'block' });
-  if (i.paidDays < 0 || i.paidDays > i.standardDays) {
-    findings.push({ field: 'paidDays', code: 'NS_LUONG_PAID_DAYS', title: `Công hưởng lương (${i.paidDays}) phải từ 0 đến công chuẩn (${i.standardDays})`, level: 'block' });
+  // [2026-12-12 04:10 PM khanhtd] PHASE-044 — B6: trần công hưởng lương = công chuẩn + ngày lễ (bản mô tả §3.2 bước 3) (đóng góp)
+  const cap = i.standardDays + (i.holidayDays ?? 0);
+  if (i.paidDays < 0 || i.paidDays > cap) {
+    findings.push({ field: 'paidDays', code: 'NS_LUONG_PAID_DAYS', title: `Công hưởng lương (${i.paidDays}) phải từ 0 đến công chuẩn${i.holidayDays ? ' + ngày lễ' : ''} (${cap})`, level: 'block' });
   }
   const std = i.standardDays > 0 ? i.standardDays : 1;
 
@@ -120,28 +140,40 @@ export function computePay(i: PayInput, p: PayParams): PayResult {
     { code: 'LUONG_CB', label: 'Lương cơ bản', amount: r((i.baseSalary * i.paidDays) / std), tax: 'taxable' },
   ];
   if (i.insAllowance) earnings.push({ code: 'PHU_CAP_BH', label: 'Phụ cấp tính đóng BHXH', amount: r((i.insAllowance * i.paidDays) / std), tax: 'taxable' });
-  let otPay = 0;
-  let otPremium = 0;
   let otTotalHours = 0;
   for (const k of ['weekday', 'weekend', 'holiday'] as OtKind[]) {
     const h = i.otHours[k] ?? 0;
     if (!h) continue;
     otTotalHours += h;
     const amount = r((hourRate * h * p.otRatePct[k]) / 100);
-    otPay += amount;
-    otPremium += r((hourRate * h * (p.otRatePct[k] - 100)) / 100);
     earnings.push({ code: `OT_${k.toUpperCase()}`, label: OT_LABEL[k], amount, tax: 'taxable' });
   }
-  const night = r((hourRate * i.nightHours * p.nightPct) / 100) + r((hourRate * i.otNightHours * p.otNightPct) / 100);
+  const nightBase = r((hourRate * i.nightHours * p.nightPct) / 100);
+  const otNight = r((hourRate * i.otNightHours * p.otNightPct) / 100);
+  const night = nightBase + otNight;
   if (night) earnings.push({ code: 'LAM_DEM', label: 'Phụ cấp làm đêm', amount: night, tax: 'taxable' });
+  // Miễn thuế làm thêm chỉ cho giờ trong giới hạn BLLĐ (kế toán trưởng 2026-12-11): ngày (bảng công), tháng, năm. Vượt thì vẫn trả, phần vượt chịu thuế.
   if (otTotalHours > p.otMonthCap) {
-    findings.push({ field: 'otHours', code: 'NS_LUONG_OT_CAP', title: `Làm thêm ${otTotalHours} giờ vượt trần ${p.otMonthCap} giờ / tháng`, level: 'block' });
+    findings.push({ field: 'otHours', code: 'NS_LUONG_OT_CAP', title: `Làm thêm ${otTotalHours} giờ vượt giới hạn ${p.otMonthCap} giờ / tháng của BLLĐ — phần vượt không được miễn thuế`, level: 'warn' });
+  }
+  const yearUsed = i.otYearUsed ?? 0;
+  if (otTotalHours && yearUsed + otTotalHours > p.otYearCap) {
+    findings.push({ field: 'otHours', code: 'NS_LUONG_OT_YEAR_CAP', title: `Làm thêm cả năm ${yearUsed + otTotalHours} giờ vượt giới hạn ${p.otYearCap} giờ / năm — phần vượt không được miễn thuế`, level: 'warn' });
+  }
+  const elig: Record<OtKind, number> = { weekday: 0, weekend: 0, holiday: 0 };
+  for (const k of ['weekday', 'weekend', 'holiday'] as OtKind[]) elig[k] = Math.max(0, Math.min(i.otHours[k] ?? 0, i.otEligibleHours?.[k] ?? Infinity));
+  const eligTotal = elig.weekday + elig.weekend + elig.holiday;
+  const room = Math.max(0, Math.min(p.otMonthCap, p.otYearCap - yearUsed));
+  const factor = eligTotal > 0 ? Math.min(1, room / eligTotal) : 0;
+  const otExemptHours = hours2(eligTotal * factor);
+  if (otExemptHours < otTotalHours && eligTotal < otTotalHours) {
+    findings.push({ field: 'otHours', code: 'NS_LUONG_OT_DAY_CAP', title: `${hours2(otTotalHours - eligTotal)} giờ làm thêm vượt giới hạn ngày của BLLĐ — không được miễn thuế`, level: 'warn' });
   }
   for (const it of i.items) if (it.amount) earnings.push({ code: it.code, label: it.label, amount: r(it.amount), tax: it.tax });
   const gross = earnings.reduce((s, l) => s + l.amount, 0);
 
   // 2. Bảo hiểm: lương đóng theo HĐLĐ (không theo công), có trần; tháng nghỉ không lương từ ngưỡng trở lên thì không đóng.
-  const contributes = (i.insured ?? true) && i.unpaidDays < p.noContribDays;
+  const contributes = (i.insured ?? true) && (i.partialMonth ? i.paidDays >= p.noContribDays : i.unpaidDays < p.noContribDays);
   const insBase = i.baseSalary + i.insAllowance;
   const bhxhSal = contributes ? Math.min(insBase, p.capBhxhFactor * p.baseRef) : 0;
   const bhtnSal = contributes ? Math.min(insBase, p.capBhtnFactor * p.minWage) : 0;
@@ -156,12 +188,27 @@ export function computePay(i: PayInput, p: PayParams): PayResult {
   // 4. TNCN
   const mealTotal = earnings.filter((l) => l.tax === 'meal').reduce((s, l) => s + l.amount, 0);
   const meal = p.pit.mealExemptMax === null ? 0 : Math.min(mealTotal, p.pit.mealExemptMax);
-  const otExempt = p.pit.otExemptFull ? otPay + night : otPremium + night;
+  let otExempt = nightBase;
+  for (const k of ['weekday', 'weekend', 'holiday'] as OtKind[]) {
+    if (elig[k]) otExempt += r((hourRate * elig[k] * factor * (p.pit.otExemptFull ? p.otRatePct[k] : p.otRatePct[k] - 100)) / 100);
+  }
+  otExempt += otTotalHours > 0 ? r(otNight * Math.min(1, otExemptHours / otTotalHours)) : otNight;
   const exemptOther = earnings.filter((l) => l.tax === 'exempt').reduce((s, l) => s + l.amount, 0);
   const taxableIncome = gross - meal - otExempt - exemptOther;
-  const deductions = { self: p.pit.selfDeduction, dependents: p.pit.dependentDeduction * i.dependents, insurance: employeeIns.total };
-  const assessable = Math.max(0, taxableIncome - deductions.self - deductions.dependents - deductions.insurance);
-  const pit = pitProgressive(assessable, p.pit.brackets);
+  const taxMethod: TaxMethod = i.taxMethod ?? 'progressive';
+  let deductions = { self: 0, dependents: 0, insurance: 0 };
+  let assessable = Math.max(0, taxableIncome);
+  let pit: number;
+  if (taxMethod === 'non_resident') {
+    pit = pct(assessable, p.pit.nonResidentPct);                       // không giảm trừ gia cảnh, không trừ BH (§6.3)
+  } else if (taxMethod === 'casual') {
+    // Mỗi lần chi (một bảng / đợt) từ ngưỡng trở lên thì khấu trừ tỷ lệ vãng lai trên thu nhập; có cam kết của năm thì tạm không khấu trừ
+    pit = i.casualCommitment || gross < p.pit.casualThreshold ? 0 : pct(assessable, p.pit.casualPct);
+  } else {
+    deductions = { self: p.pit.selfDeduction, dependents: p.pit.dependentDeduction * i.dependents, insurance: employeeIns.total };
+    assessable = Math.max(0, taxableIncome - deductions.self - deductions.dependents - deductions.insurance);
+    pit = pitProgressive(assessable, p.pit.brackets);
+  }
 
   // 5. Thực lĩnh
   const recoveryCap = pct(gross - employeeIns.total - pit, p.recoveryMaxPct);
@@ -180,7 +227,7 @@ export function computePay(i: PayInput, p: PayParams): PayResult {
     earnings, gross, hourRate: Math.round(hourRate * 100) / 100,
     insSalary: { bhxh: bhxhSal, bhtn: bhtnSal, contributes },
     employeeIns, employerIns, unionFee,
-    exempt: { meal, ot: otExempt }, taxableIncome, deductions, assessable, pit,
+    exempt: { meal, ot: otExempt, otHours: otExemptHours }, taxableIncome, deductions, assessable, pit, taxMethod,
     recovery: i.recovery, otherDeductions: i.otherDeductions, net, advance: i.advance, transfer,
     employerCost: gross + employerIns.total,
     findings,
@@ -199,6 +246,7 @@ export const PAY_PARAM_CODES = [
   'TNCN_BAC_1_DEN', 'TNCN_BAC_2_DEN', 'TNCN_BAC_3_DEN', 'TNCN_BAC_4_DEN',
   'TNCN_THUE_SUAT_1', 'TNCN_THUE_SUAT_2', 'TNCN_THUE_SUAT_3', 'TNCN_THUE_SUAT_4', 'TNCN_THUE_SUAT_5',
   'TNCN_GIAM_TRU_BAN_THAN', 'TNCN_GIAM_TRU_NPT', 'TNCN_MIEN_LAM_THEM_BAN_DEM',
+  'TNCN_THUE_SUAT_KHONG_CU_TRU', 'TNCN_TY_LE_VANG_LAI', 'TNCN_NGUONG_KHAU_TRU_VANG_LAI',
 ] as const;
 export type PayParamCode = (typeof PAY_PARAM_CODES)[number];
 
@@ -209,6 +257,7 @@ export type PayPolicy = {
   noContribDays: number;          // nghỉ không lương từ số ngày này trở lên thì không đóng BH tháng đó
   mealExemptMax: number | null;   // mức miễn thuế tiền ăn giữa ca; null = không miễn
   recoveryMaxPct: number;         // trần thu hồi bồi thường mỗi tháng (% lương thực trả)
+  otYearCap?: number;             // giới hạn làm thêm năm: 200 giờ, hoặc 300 giờ với ngành được phép (Điều 107 BLLĐ); trống = 200
 };
 
 const REGION_CODE: PayParamCode[] = ['LUONG_TOI_THIEU_VUNG_I', 'LUONG_TOI_THIEU_VUNG_II', 'LUONG_TOI_THIEU_VUNG_III', 'LUONG_TOI_THIEU_VUNG_IV'];
@@ -218,7 +267,7 @@ export function buildPayParams(v: Record<PayParamCode, number>, wageRegion: numb
   return {
     hoursPerDay: v.GIO_LAM_VIEC_NGAY,
     otRatePct: { weekday: v.LAM_THEM_NGAY_THUONG, weekend: v.LAM_THEM_NGHI_TUAN, holiday: v.LAM_THEM_LE_TET },
-    nightPct: v.LAM_DEM_THEM, otNightPct: v.LAM_THEM_DEM_THEM, otMonthCap: v.GIOI_HAN_LAM_THEM_THANG,
+    nightPct: v.LAM_DEM_THEM, otNightPct: v.LAM_THEM_DEM_THEM, otMonthCap: v.GIOI_HAN_LAM_THEM_THANG, otYearCap: policy.otYearCap ?? 200,
     ins: {
       bhxhEmp: v.BHXH_NLD, bhytEmp: v.BHYT_NLD, bhtnEmp: v.BHTN_NLD,
       bhxhCo: v.BHXH_DN_HUU_TRI_TU_TUAT + v.BHXH_DN_OM_DAU_THAI_SAN + v.BHXH_DN_TNLD_BNN, bhytCo: v.BHYT_DN, bhtnCo: v.BHTN_DN, kpcdCo: v.TY_LE_KPCD,
@@ -235,6 +284,7 @@ export function buildPayParams(v: Record<PayParamCode, number>, wageRegion: numb
       ],
       selfDeduction: v.TNCN_GIAM_TRU_BAN_THAN, dependentDeduction: v.TNCN_GIAM_TRU_NPT,
       otExemptFull: v.TNCN_MIEN_LAM_THEM_BAN_DEM === 1, mealExemptMax: policy.mealExemptMax,
+      nonResidentPct: v.TNCN_THUE_SUAT_KHONG_CU_TRU, casualPct: v.TNCN_TY_LE_VANG_LAI, casualThreshold: v.TNCN_NGUONG_KHAU_TRU_VANG_LAI,
     },
     recoveryMaxPct: policy.recoveryMaxPct,
   };
@@ -257,6 +307,7 @@ export function checkRunInput(r: { period: string; standardDays: number; policy:
   if (!pctOk(r.policy.unionFeeCapPctOfBaseRef)) f.push({ field: 'policy.unionFeeCapPctOfBaseRef', code: 'NS_BL_POLICY', title: 'Trần đoàn phí phải từ 0 đến 100% lương cơ sở', level: 'block' });
   if (!(r.policy.noContribDays >= 1 && r.policy.noContribDays <= 31)) f.push({ field: 'policy.noContribDays', code: 'NS_BL_POLICY', title: 'Số ngày nghỉ không lương thì không đóng bảo hiểm phải từ 1 đến 31', level: 'block' });
   if (r.policy.mealExemptMax !== null && !(r.policy.mealExemptMax >= 0)) f.push({ field: 'policy.mealExemptMax', code: 'NS_BL_POLICY', title: 'Mức miễn thuế tiền ăn ca phải là số không âm (để trống nếu không miễn)', level: 'block' });
+  if (r.policy.otYearCap !== undefined && r.policy.otYearCap !== 200 && r.policy.otYearCap !== 300) f.push({ field: 'policy.otYearCap', code: 'NS_BL_POLICY', title: 'Giới hạn làm thêm năm chỉ là 200 hoặc 300 giờ (Điều 107 BLLĐ)', level: 'block' });
   if (!pctOk(r.policy.recoveryMaxPct)) f.push({ field: 'policy.recoveryMaxPct', code: 'NS_BL_POLICY', title: 'Trần thu hồi bồi thường phải từ 0 đến 100%', level: 'block' });
   return f;
 }

@@ -23,6 +23,7 @@ Mọi file mẫu trong [`vi-du/`](vi-du/) được kiểm tự động mỗi l�
 | [12-tra-tien-ncc.md](12-tra-tien-ncc.md) | Trả tiền nhà cung cấp, trả hộ chi nhánh khác `supplier_payment` | `tra-tien-ncc.json` |
 | [15-phieu-ke-toan-module.md](15-phieu-ke-toan-module.md) | Phiếu kế toán do **module** lập `manual_journal` (phân bổ, trích trước, chi phí lương): dòng chỉ có lý do loại journal + số tiền | `vi-du-module/phieu-ke-toan-phan-bo.json` (kiểm theo khuôn, không gửi thật: cần lý do journal, mặc định chờ duyệt) |
 | [17-quy-tac-hach-toan.md](17-quy-tac-hach-toan.md) | **Đọc quy tắc hạch toán** (mỗi nghiệp vụ ghi Nợ gì, Có gì, tài khoản lấy từ đâu), mục đích xuất, **xem thử bút toán** một chứng từ trước khi gửi | |
+| [18-bang-luong.md](18-bang-luong.md) | **Bảng lương** `payroll` do module nhân sự gửi: một chi nhánh × một kỳ, Kernel kiểm thực lĩnh và chọn tài khoản theo khoá `payroll_*` | `vi-du-module/bang-luong.json` (kiểm theo khuôn; cần nhân viên DM04 và đối tượng nhận khoản phải nộp) |
 | [13-phieu-nhap-tay.md](13-phieu-nhap-tay.md) | **Đề xuất** — phiếu nhập tay trong phần mềm (bán, trả lại, mua, trả NCC, chuyển kho) `/api/v1/trade-documents` | `apps/web/src/phan-he/*/…/mau-*.json` |
 
 ## Năm điều phải nhớ

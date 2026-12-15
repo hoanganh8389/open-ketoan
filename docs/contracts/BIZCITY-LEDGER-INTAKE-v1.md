@@ -10,7 +10,9 @@
 <!-- [2026-11-02 11:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-021 — gộp main sau PHASE-011 (manual_journal lấy 1.3.0): error.intake lên 1.4.0 -->
 <!-- [2026-12-06 02:33 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — 1.6.0: lõi open-silk 0.8.0-beta.5 xoá ctx.ledger — module nộp / đọc sổ qua cổng ctx.port(LEDGER) (@ketoan/ledger-port); khuôn không đổi -->
 
-> **Phiên bản:** 1.6.0 · 2026-12-06 · **Trạng thái:** Ổn định (1.6.0: module gọi sổ qua `ctx.port(LEDGER)`, khuôn không đổi; 1.4.0: §2 lỗi cửa nạp thêm `error.intake`; 1.3.0: thêm `docType` `manual_journal`; khuôn các loại cũ không đổi)
+<!-- [2026-12-09 06:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: 1.7.0 — docType payroll có hiệu lực (khuôn đóng, remitTo / advancePartnerCode, khoá payroll_*) -->
+<!-- [2026-12-11 04:00 PM khanhtd] PHASE-044 — B4: 1.8.0 — payroll.otherDeductions[].partnerCode (tuỳ chọn) — đóng góp, chờ Nhóm Lõi duyệt -->
+> **Phiên bản:** 1.8.0 · 2026-12-11 · **Trạng thái:** Ổn định (1.8.0: `payroll` — khoản trừ khác mang đối tượng nhận; 1.7.0: thêm `docType` `payroll`; 1.6.0: module gọi sổ qua `ctx.port(LEDGER)`, khuôn không đổi; 1.4.0: §2 lỗi cửa nạp thêm `error.intake`; 1.3.0: thêm `docType` `manual_journal`; khuôn các loại cũ không đổi)
 > **Nguồn sự thật:** `packages/contracts/src/documents.ts` (`ingestDocumentSchema`) · **JSON Schema:** [BIZCITY-LEDGER-INTAKE-v1.schema.json](BIZCITY-LEDGER-INTAKE-v1.schema.json)
 > **Luật:** [R-EVENT](../rules/RULE-EVENT.md) · **Hướng dẫn chi tiết từng loại kèm JSON mẫu:** [../api/](../api/README.md)
 > **Đổi tên (2026-10-29, trước khi phát hành):** trước đây gọi là `bizcity_event@1`. Tên `bizcity_event` nay dành cho **sự kiện miền** của Standard v1 ([BIZCITY-EVENT-v1.md](BIZCITY-EVENT-v1.md)). Hợp đồng này là **cửa nạp của nhân sổ cái**: module trong tiến trình gọi qua cổng sổ `ctx.port(LEDGER).submit()` (`@ketoan/ledger-port`, từ 1.6.0; trước: `ctx.ledger.submit()`), không gọi thẳng.
@@ -39,7 +41,7 @@ Xác thực: `X-Api-Key` có phạm vi `documents:write`. Header tuỳ chọn `X
 
 | Trường | Kiểu | Bắt buộc | Nghĩa |
 |---|---|---|---|
-| `docType` | enum | ✓ | `sale` · `sale_return` · `purchase` · `purchase_return` · `transfer` · `stock_adjustment` · `cash_transfer` · `customer_payment` · `supplier_payment` |
+| `docType` | enum | ✓ | `sale` · `sale_return` · `purchase` · `purchase_return` · `transfer` · `stock_adjustment` · `cash_transfer` · `customer_payment` · `supplier_payment` · `manual_journal` (1.3.0) · `payroll` (1.7.0) |
 | `docKey` | chuỗi 3–160 | ✓ | Khoá **duy nhất, bất biến** của chứng từ ở nguồn. Mẫu: `<nguồn>:<chi nhánh/blog>:<loại>:<id>` |
 | `version` | số nguyên ≥ 1 | | Mặc định 1. Tăng khi nội dung đổi (khuyên: tăng theo băm nội dung) |
 | `branchCode` | chuỗi ≤ 32 | ✓ | Mã chi nhánh (hoặc `external_ref` / mã có đuôi chữ — xem `findBranch`) |
@@ -88,14 +90,15 @@ Dòng kho (`transfer`, `stock_adjustment`): **`lineKey`**, **`sku`**, `name`, `u
 
 **Phiếu kế toán module lập (`manual_journal`, [ADR-0015](../adr/ADR-0015-chot-sdk-v1-moi-thu-qua-be-su-kien.md) Q1, đặc tả [50-DAC-TA-MANUAL-JOURNAL](../phases/PHASE-011-MODULE-SDK/50-DAC-TA-MANUAL-JOURNAL.md)):** module (`ctx.ledger.submit`) nộp phân bổ trả trước, trích trước, kết chuyển doanh thu chưa thực hiện… Mỗi dòng ghi **Nợ** `debit_account` / **Có** `credit_account` của lý do loại `journal` (kế toán khai ở Lý do – tài khoản, ACC18, hoặc gói định khoản), cả phiếu một bút toán. Lý do lạ / khác loại `journal` → lỗi định khoản. `partnerCode` phải có sẵn (không tự thêm); không có thì dùng `partner` của phiếu; tài khoản theo dõi đối tượng mà thiếu → sổ chặn. Chế độ định khoản mặc định **chờ duyệt** như mọi loại. Lõi `ke-toan` tự chọn tài khoản bằng phiếu kế toán của mình (`/api/v1/vouchers`), không qua loại này.
 
-### 4.1 Bảng lương (`payroll`, đề xuất)
+### 4.1 Bảng lương (`payroll`, từ 1.7.0)
 <!-- [2026-12-05 08:34 AM khanhtd] PHASE-044 — W0 chữ chốt (S044-1, K-030-3): docType payroll đề xuất; có hiệu lực khi mã B3 merge (đóng góp) -->
 
-> **Trạng thái:** đề xuất ([PHASE-044 · 00 §4–§5](../phases/PHASE-044-NHAN-SU-LUONG/00-MASTER-PLAN.md)). Chưa thuộc enum `docType` ở §3. Có hiệu lực, kèm tăng phiên bản, khi mã B3 (S044-5) merge. Đến lúc đó cửa nạp vẫn từ chối `payroll` vì sai khuôn.
+<!-- [2026-12-09 06:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: hết trạng thái đề xuất; thêm remitTo, advancePartnerCode (Q044-9), khoá payroll_* -->
+> **Trạng thái:** có hiệu lực từ 1.7.0 ([PHASE-044 · 00 §4–§5](../phases/PHASE-044-NHAN-SU-LUONG/00-MASTER-PLAN.md), hướng dẫn kèm JSON mẫu: [api/18-bang-luong.md](../api/18-bang-luong.md)).
 
-Một sự việc cho một chi nhánh × một kỳ (`period` `YYYY-MM`, cùng tháng `docDate`). **`lines[]`** ≥ 1, mỗi dòng một nhân viên: **`lineKey`**, **`employeeCode`** (đối tượng `employee` đã có, không tự tạo), **`costGroup`** (`production` · `production_overhead` · `selling` · `admin`), `orgUnitCode`, **`gross`**, **`employeeContrib{bhxh, bhyt, bhtn}`**, **`employerContrib{bhxh, bhyt, bhtn, kpcd}`**, **`pit`**, `advance`, `otherDeductions[{reasonCode, amount}]`, **`net`**. **`totals{gross, employerContrib, net, total}`**, trong đó `total = gross + employerContrib`. Khuôn đóng: không có `invoice`, `payments`, số tài khoản.
+Một sự việc cho một chi nhánh × một kỳ (`period` `YYYY-MM`, cùng tháng `docDate`). **`lines[]`** ≥ 1, mỗi dòng một nhân viên: **`lineKey`**, **`employeeCode`** (đối tượng `employee` đã có, không tự tạo), **`costGroup`** (`production` · `production_overhead` · `selling` · `admin`), `orgUnitCode`, **`gross`**, **`employeeContrib{bhxh, bhyt, bhtn}`**, **`employerContrib{bhxh, bhyt, bhtn, kpcd}`**, **`pit`**, `advance`, `advancePartnerCode`, `otherDeductions[{reasonCode, amount, partnerCode}]` (`partnerCode` từ 1.8.0, tuỳ chọn: đối tượng của dòng Có — công đoàn nhận đoàn phí, nhân viên ở danh mục đối tượng khi thu hồi bồi thường; tài khoản Có theo dõi đối tượng mà thiếu thì sổ từ chối), **`net`**. Đầu phiếu có `remitTo{insurance, union, tax}` (tuỳ chọn): mã đối tượng nhận khoản phải nộp. **`totals{gross, employerContrib, net, total}`**, trong đó `total = gross + employerContrib`. Khuôn đóng: không có `invoice`, `payments`, số tài khoản.
 
-Cửa nạp kiểm `net` từng dòng và các tổng tới xu, và chặn hai `docKey` `payroll` cho cùng chi nhánh × kỳ. Kernel định khoản theo khoá tài khoản `payroll.*` của gói định khoản. Module chỉ gửi số tiền, không tính hộ Kernel và không gửi tài khoản.
+Cửa nạp kiểm `net` từng dòng và các tổng tới xu, và chặn hai `docKey` `payroll` cho cùng chi nhánh × kỳ. Kernel định khoản theo khoá tài khoản `payroll_*` của gói định khoản (gói nền `vn-tt99-nen` 1.2.0 có sẵn). Dòng Có BH mang đối tượng `remitTo.insurance`, KPCĐ `remitTo.union`, TNCN `remitTo.tax`, tạm ứng `advancePartnerCode`; tài khoản theo dõi đối tượng mà thiếu mã thì sổ chặn, mã chưa có trong danh mục thì từ chối (không tự thêm). Thực lĩnh dòng sai → `IN-SUM-007`. Module chỉ gửi số tiền, không tính hộ Kernel và không gửi tài khoản.
 
 ## 5. Kiểm ở cửa
 
@@ -142,6 +145,8 @@ Bảo đảm:
 
 ## 8. Changelog
 
+- **1.8.0 (2026-12-11):** <!-- [2026-12-11 04:00 PM khanhtd] PHASE-044 — B4 (đóng góp, chờ Nhóm Lõi duyệt) --> `payroll`: `lines[].otherDeductions[].partnerCode` (tuỳ chọn) — dòng Có của khoản trừ khác (3382 đoàn phí, 1388 thu hồi…) mang đối tượng nhận; trước đây dòng Có không có đối tượng nên tài khoản theo dõi đối tượng bị sổ từ chối. Không phá khuôn cũ.
+- **1.7.0 (2026-12-09):** <!-- [2026-12-09 06:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 --> thêm `docType` `payroll` (§4.1): bảng lương một chi nhánh × một kỳ, khuôn đóng, kiểm thực lĩnh (`IN-SUM-007`) và tổng (`IN-SUM-001`), một bảng sống mỗi chi nhánh × kỳ (`CONFLICT`). Loại cũ không đổi.
 - **1.6.0 (2026-12-06):** <!-- [2026-12-06 02:33 PM Johnny Chu - Chu Hoàng Anh] LOI-0.8 — đợt B bước 3 --> module nộp / đọc / huỷ chứng từ qua cổng sổ `ctx.port(LEDGER)` (`@ketoan/ledger-port`) — lõi open-silk 0.8.0-beta.5 xoá `ctx.ledger`. Kiểu `LedgerQuery`, `ledgerQuerySchema` nay ở `@ketoan/ledger-port`; `IngestResult` ở `@ketoan/contracts`. Khuôn chứng từ, kết quả và luật (`docKey` `<module>:…`, chỉ action ghi được nộp) không đổi.
 - **1.5.0 (2026-11-05):** <!-- [2026-11-05 04:45 PM Nguyễn Văn Thủy] PHASE-026 — S024-11, S026-14, S026-19..23: phủ kín định danh, đo tải (đóng góp) --> dòng hàng nhận thêm `itemId` (tuỳ chọn, không phá khuôn cũ); hỏi sổ theo `sku` lấy cả mã cũ, mã đã gộp của mặt hàng.
 - **1.4.0 (2026-11-02):** §2 lỗi cửa nạp thêm `error.intake` (bể chờ `intake_inbox`), dòng lỗi lô thêm `intakeId`; `POST /documents` kiểm khuôn trong cửa nạp (sai khuôn vẫn `VALIDATION_ERROR`, `details` là mảng câu như cũ). Tương thích: bên gọi cũ bỏ qua trường mới (PHASE-021 W2, ADR-0014 D2).

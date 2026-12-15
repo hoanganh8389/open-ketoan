@@ -1,0 +1,307 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU06",
+    "label": "NSU06 — Bảng công: lập, chấm ngày, chốt / mở lại / huỷ",
+    "file": "modules/nhan-su/web/screens/ChamCongForm.tsx",
+    "route": "/app/nhan-su/cham-cong",
+    "entities": [
+      "nhan-su/bang-cong",
+      "nhan-su/don-tu",
+      "nhan-su/bang-luong"
+    ]
+  },
+  "actions": [
+    "them",
+    "sua",
+    "duyet",
+    "huy"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Xem: nhan-su:cham-cong-xem. Lập bảng, sửa ngày công, cập nhật lịch / nhân viên: :cham-cong-lap (chủ đơn vị, kế toán trưởng, kế toán). Chốt, mở lại, huỷ: :cham-cong-duyet (chủ đơn vị, kế toán trưởng). Không quyền → ẩn nút; máy chủ vẫn 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Bảng công không ghi sổ. Đã chốt thì khoá: muốn sửa phải mở lại (lý do) — chỉ khi bảng lương kỳ đó còn nháp (NS_CC_RUN_LOCKED); bảng lương đã tính với lần chốt cũ phải Tính lại (NS_BL_TIMESHEET_STALE). Không xoá, chỉ huỷ bảng đang mở."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Khoá phiên bản bảng công: người lưu sau nhận CONFLICT 'vừa được người khác sửa — tải lại'; ngày công chưa lưu vẫn ở màn."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Bảng công không ghi sổ nên không chạm kỳ khoá sổ. Kỳ khoá sổ chặn ở bước ghi sổ bảng lương (NSU04)."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Lập bảng: Idempotency-Key + mỗi kỳ × chi nhánh một bảng chưa huỷ (NS_CC_EXISTS). Lưu ngày công ghi đè cùng ngày, bấm hai lần không nhân đôi."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Lập: kỳ, chi nhánh bắt buộc; công chuẩn trống = số ngày trong tháng trừ ngày nghỉ tuần; ngày lễ phải thuộc kỳ (báo trước). Ngày công: mã L chỉ ở ngày lễ, giờ làm thêm đêm ≤ giờ làm thêm và ≤ giờ đêm, ngày nghỉ tuần, lễ, thai sản, nửa ca (X/2) không chia nửa (báo trước ở ô của ngày); mã công theo bảng 2.3 bản mô tả nghiệp vụ (X, X/2, P, L, R, HT, RO, Ô, TS, V); làm thêm ngày vắng → NS_CC_OT_NO_WORK."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → không lưu ngày nào trong lần lưu, ô đổi màu vẫn giữ để sửa. Không có nháp ngoài chính bảng công đang mở."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Chi nhánh: trong phạm vi quyền. Nhân viên: tự lấy người có hợp đồng đã duyệt trong kỳ (không chọn tay). Ca: ca đang dùng (khai ở NSU06, quyền :cham-cong-lap)."
+    },
+    {
+      "id": "Q-NSU06-01",
+      "ask": "Công chuẩn tính thế nào? Ngày lễ trừ hay không?",
+      "answer": "Mặc định = số ngày trong tháng − ngày nghỉ hằng tuần; ngày lễ vẫn tính (hưởng lương, mã L). Người lập sửa được theo quy chế đơn vị (Q044-8 chờ kế toán trưởng: công chuẩn cố định 26 hay theo lịch)."
+    },
+    {
+      "id": "Q-NSU06-02",
+      "ask": "Làm thêm ngày nghỉ / lễ xếp loại nào?",
+      "answer": "Suy từ lịch của bảng công (ngày lễ > ngày nghỉ tuần > ngày thường), không theo mã người chấm gõ: đi làm ngày nghỉ ghi mã N / L kèm giờ làm thêm."
+    },
+    {
+      "id": "Q-NSU06-03",
+      "ask": "Chốt công cần điều kiện gì?",
+      "answer": "Không còn đơn chờ duyệt trong kỳ (NS_CC_REQUEST_PENDING), danh sách nhân viên khớp hợp đồng (NS_CC_STAFF_CHANGED), mọi ngày đúng luật, không ai có công hưởng lương vượt công chuẩn + ngày lễ (NS_CC_OVER_STANDARD)."
+    },
+    {
+      "id": "Q-NSU06-B7",
+      "ask": "Chốt công có đụng sổ phép năm không? Mở lại công thì sao?",
+      "answer": "Có (B7, §9.2 bước 3): chốt công cộng phép tháng đủ điều kiện (công hưởng lương + ốm + thai sản ≥ 50% công chuẩn) và trừ số công P; số dư sau kỳ âm thì không chốt (NS_PN_OVER_BALANCE). Mở lại công huỷ hai dòng đó; không mở lại được khi kỳ sau cùng năm đã chốt (NS_CC_LATER_CLOSED) hoặc năm đã chốt phép (NS_PN_YEAR_CLOSED)."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU06-01",
+      "action": "them",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Kỳ × chi nhánh đã có bảng công chưa huỷ (NS_CC_EXISTS)",
+      "target": {
+        "kind": "field",
+        "path": "period"
+      },
+      "catchAt": [
+        "module",
+        "db"
+      ],
+      "hint": "Bấm 'Mở bảng đã có', hoặc huỷ bảng cũ rồi lập lại",
+      "test": "apps/api/test/nhan-su-b6.test.ts#NS_CC_EXISTS",
+      "basis": "Q-CHUNG-05"
+    },
+    {
+      "id": "NSU06-02",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Giờ làm thêm ở ngày không đi làm (NS_CC_OT_NO_WORK)",
+      "target": {
+        "kind": "field",
+        "path": "days[k].otHours"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Đổi mã ngày thành X, hoặc bỏ giờ làm thêm",
+      "test": "apps/api/test/nhan-su-b6.test.ts#NS_CC_OT_NO_WORK",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU06-03",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Ngày ngoài thời gian hợp đồng / không thuộc bảng (NS_CC_DAY_OUT)",
+      "target": {
+        "kind": "field",
+        "path": "days[k].date"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Kiểm tra hợp đồng; bấm Cập nhật lịch, nhân viên",
+      "test": "apps/api/test/nhan-su-b6.test.ts#NS_CC_DAY_OUT",
+      "basis": "Q-CHUNG-08"
+    },
+    {
+      "id": "NSU06-04",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Mã L ở ngày không khai là ngày lễ (NS_CC_NOT_HOLIDAY)",
+      "target": {
+        "kind": "field",
+        "path": "days[k].code"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Thêm ngày lễ ở đầu bảng rồi Cập nhật lịch",
+      "test": "modules/nhan-su/test/cham-cong.test.ts#NS_CC_NOT_HOLIDAY",
+      "basis": "Q-NSU06-02"
+    },
+    {
+      "id": "NSU06-05",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Giờ làm thêm đêm vượt giờ làm thêm hoặc giờ đêm (NS_CC_OT_NIGHT)",
+      "target": {
+        "kind": "field",
+        "path": "days[k].otNightHours"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Sửa giờ làm thêm ban đêm không quá giờ làm thêm và giờ đêm",
+      "test": "modules/nhan-su/test/cham-cong.test.ts#NS_CC_OT_NIGHT",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU06-06",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Chia nửa ngày nghỉ tuần / lễ, hoặc nửa sau trùng mã (NS_CC_HALF)",
+      "target": {
+        "kind": "field",
+        "path": "days[k].halfCode"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Bỏ chia đôi ngày",
+      "test": "modules/nhan-su/test/cham-cong.test.ts#NS_CC_HALF",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU06-07",
+      "action": "duyet",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Chốt khi còn đơn chờ duyệt trong kỳ (NS_CC_REQUEST_PENDING)",
+      "target": {
+        "kind": "field",
+        "path": "pendingRequests"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Duyệt / từ chối đơn ở NSU07 rồi chốt",
+      "test": "apps/api/test/nhan-su-b6.test.ts#NS_CC_REQUEST_PENDING",
+      "basis": "Q-NSU06-03"
+    },
+    {
+      "id": "NSU06-08",
+      "action": "duyet",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Kế toán (không có :cham-cong-duyet) chốt công",
+      "target": {
+        "kind": "form"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhờ kế toán trưởng chốt",
+      "test": "apps/api/test/nhan-su-b6.test.ts#kế toán không chốt được",
+      "basis": "Q-CHUNG-01"
+    },
+    {
+      "id": "NSU06-09",
+      "action": "duyet",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Mở lại công khi bảng lương kỳ đó đã gửi duyệt / ghi sổ (NS_CC_RUN_LOCKED)",
+      "target": {
+        "kind": "field",
+        "path": "status"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Trả lại / bỏ ghi sổ bảng lương về nháp rồi mở lại công",
+      "test": "apps/api/test/nhan-su-b6.test.ts#NS_CC_RUN_LOCKED",
+      "basis": "Q-CHUNG-02"
+    },
+    {
+      "id": "NSU06-10",
+      "action": "sua",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Sửa ngày công của bảng đã chốt",
+      "target": {
+        "kind": "form"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Mở lại công (lý do) rồi sửa",
+      "test": "apps/api/test/nhan-su-b6.test.ts#tsAct(kt, 'ngay'",
+      "basis": "Q-CHUNG-02"
+    },
+    {
+      "id": "NSU06-11",
+      "action": "duyet",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Chốt công: nghỉ phép (P) vượt quỹ phép còn lại (NS_PN_OVER_BALANCE)",
+      "target": {
+        "kind": "field",
+        "path": "employees"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Đổi phần vượt sang RO / R, hoặc lập phiếu điều chỉnh phép (NSU08)",
+      "test": "apps/api/test/nhan-su-b7.test.ts#NS_PN_OVER_BALANCE",
+      "basis": "Q-NSU06-B7"
+    },
+    {
+      "id": "NSU06-12",
+      "action": "duyet",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Mở lại công khi kỳ sau cùng năm đã chốt (NS_CC_LATER_CLOSED)",
+      "target": {
+        "kind": "form"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Mở lại kỳ sau trước",
+      "test": "apps/api/test/nhan-su-b7.test.ts#NS_CC_LATER_CLOSED",
+      "basis": "Q-NSU06-B7"
+    },
+    {
+      "id": "NSU06-13",
+      "action": "duyet",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Mở lại công khi năm đã chốt phép (NS_PN_YEAR_CLOSED)",
+      "target": {
+        "kind": "form"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Mở lại chốt phép năm (NSU08) trước",
+      "test": "apps/api/test/nhan-su-b7.test.ts#NS_PN_YEAR_CLOSED",
+      "basis": "Q-NSU06-B7"
+    }
+  ]
+}

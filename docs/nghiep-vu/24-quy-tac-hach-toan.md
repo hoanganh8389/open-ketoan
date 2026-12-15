@@ -93,6 +93,11 @@ Phạm vi đầu số của từng khoá:
 | `stock_surplus` / `stock_shortage` | Thừa / thiếu chờ xử lý | 338, 711 / 138, 632, 811 |
 | `promotion_expense` | Chi phí hàng khuyến mại (màn mua hàng) | 641, 642 |
 | `payment_discount_income` | Chiết khấu thanh toán được hưởng khi trả NCC đúng hạn | 515 |
+| `payroll_payable` | Phải trả người lao động — bảng lương (PHASE-044), chiều nhân viên | 334 |
+| `payroll_expense_production` · `.production_overhead` · `.selling` · `.admin` | Chi phí lương và BH doanh nghiệp đóng theo nhóm chi phí của nhân viên | 622 · 627 · 641 · 642 |
+| `payroll_ins_bhxh` · `.bhyt` · `.bhtn` · `payroll_kpcd` | Bảo hiểm và kinh phí công đoàn trích theo lương | 3383 · 3384 · 3386 · 3382 |
+| `payroll_pit` | Thuế TNCN khấu trừ | 3335 |
+| `payroll_advance` | Tạm ứng trừ lương (chỉ cần khi bảng lương có tạm ứng) | 141 |
 
 Quà NCC tặng không hoá đơn ghi theo mục đích **NQUA** (mặc định 711…), xuất quà tặng khách theo **XQUA**: sửa tài khoản ở bảng mục đích xuất; phân hệ Mua hàng chỉ tạo hai mục đích này lần đầu, không ghi đè.
 

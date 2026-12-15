@@ -50,6 +50,8 @@ Vì vậy phương án này bị loại. `manual_journal` vẫn dùng cho các k
 | `lines[].employerContrib` | `{ bhxh, bhyt, bhtn, kpcd }` tiền ≥ 0 | ✓ | Phần doanh nghiệp đóng, tính vào chi phí |
 | `lines[].pit` | tiền ≥ 0 | ✓ | Thuế TNCN khấu trừ |
 | `lines[].advance` | tiền ≥ 0 | | Tạm ứng trừ vào lương |
+| `lines[].advancePartnerCode` | chuỗi ≤ 64 | | Đối tượng của tạm ứng (danh mục đối tượng) khi tài khoản tạm ứng bắt buộc đối tượng <!-- [2026-12-09 07:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 (Q044-9): đối tượng nhận khoản phải nộp, đối tượng tạm ứng --> |
+| `remitTo` | `{ insurance?, union?, tax? }` mã đối tượng | | Cơ quan BHXH, công đoàn, cơ quan thuế nhận khoản phải nộp; Kernel gắn vào dòng Có 338x / 3335 |
 | `lines[].otherDeductions[]` | `{ reasonCode, amount > 0 }` ≤ 20 | | Khoản trừ khác. Lý do loại `journal`, phía Nợ phải là tài khoản phải trả người lao động |
 | `lines[].net` | tiền ≥ 0 | ✓ | Thực lĩnh |
 | `totals` | `{ gross, employerContrib, net, total }` | ✓ | `total = gross + employerContrib` (tổng chi phí nhân công) |
@@ -98,13 +100,14 @@ Tài khoản lấy qua `AccountResolver` theo khoá của gói định khoản. 
 
 | Khoản | Nợ | Có | Khoá tài khoản | Mặc định TT99 | Đối tượng |
 |---|---|---|---|---|---|
-| Lương phải trả | chi phí theo `costGroup` | phải trả NLĐ | `payroll.expense.<costGroup>` / `payroll.payable` | 622 · 627 · 641 · 642 / 334 | nhân viên ở phía 334 |
-| BH người lao động đóng | phải trả NLĐ | phải trả BH theo quỹ | `payroll.payable` / `payroll.ins.<quỹ>` | 334 / 3383 · 3384 · 3386 | nhân viên ở phía 334 |
-| BH + KPCĐ doanh nghiệp đóng | chi phí theo `costGroup` | phải trả BH, KPCĐ | `payroll.expense.<costGroup>` / `payroll.ins.<quỹ>`, `payroll.kpcd` | 622 · 627 · 641 · 642 / 3383 · 3384 · 3386, 3382 | — |
-| Thuế TNCN khấu trừ | phải trả NLĐ | thuế TNCN phải nộp | `payroll.payable` / `payroll.pit` | 334 / 3335 | nhân viên ở phía 334 |
-| Tạm ứng trừ lương | phải trả NLĐ | tạm ứng | `payroll.payable` / `payroll.advance` | 334 / 141 | nhân viên ở cả hai phía |
-| Khoản trừ khác | phải trả NLĐ | tài khoản Có của lý do | `payroll.payable` / lý do | 334 / theo lý do | nhân viên ở phía 334 |
+| Lương phải trả | chi phí theo `costGroup` | phải trả NLĐ | `payroll_expense_<costGroup>` / `payroll_payable` | 622 · 627 · 641 · 642 / 334 | nhân viên ở phía 334 |
+| BH người lao động đóng | phải trả NLĐ | phải trả BH theo quỹ | `payroll_payable` / `payroll_ins_<quỹ>` | 334 / 3383 · 3384 · 3386 | nhân viên ở phía 334 |
+| BH + KPCĐ doanh nghiệp đóng | chi phí theo `costGroup` | phải trả BH, KPCĐ | `payroll_expense_<costGroup>` / `payroll_ins_<quỹ>`, `payroll_kpcd` | 622 · 627 · 641 · 642 / 3383 · 3384 · 3386, 3382 | — |
+| Thuế TNCN khấu trừ | phải trả NLĐ | thuế TNCN phải nộp | `payroll_payable` / `payroll_pit` | 334 / 3335 | nhân viên ở phía 334 |
+| Tạm ứng trừ lương | phải trả NLĐ | tạm ứng | `payroll_payable` / `payroll_advance` | 334 / 141 | nhân viên ở cả hai phía |
+| Khoản trừ khác | phải trả NLĐ | tài khoản Có của lý do | `payroll_payable` / lý do | 334 / theo lý do | nhân viên ở phía 334 |
 
+<!-- [2026-12-09 05:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: khoá tài khoản đổi sang gạch dưới (payroll_payable…) theo khuôn khoá postingDefaults của bizcity_posting_template@1 (^[a-z][a-z0-9_]*$) -->
 - Cả phiếu là một bút toán ở chi nhánh của chứng từ. Dòng chi phí mang chiều `org_unit` khi có `orgUnitCode`.
 - Khoá tài khoản thiếu giá trị thì báo lỗi định khoản và chứng từ nằm ở `error`. Kernel không đoán tài khoản.
 - "Nhân viên ở phía 334" là chiều `employee` (DM04) trên dòng sổ. Seed hiện tại chỉ bật `track_employee` cho 141; 334 / 3341 / 33411 chưa theo dõi nhân viên, nên B3 phải chốt Q044-5 trước. <!-- [2026-12-07 08:45 AM khanhtd] PHASE-044 — ghi chỗ hở: 334 chưa track_employee (đóng góp) -->
@@ -117,7 +120,7 @@ Tài khoản lấy qua `AccountResolver` theo khoá của gói định khoản. 
 | B0 | Chủ dự án và Nhóm Lõi đọc được thiết kế, duyệt hoặc sửa | S044-1, S044-2 | K0 | — |
 | B1 | Nhân sự lập hồ sơ nhân viên (mã ở DM04), người phụ thuộc, hợp đồng lao động; chặn thử việc > 60 ngày, lương < tối thiểu vùng | S044-3 | K0 | vùng lương mặc định I đến khi đơn vị khai |
 | B2 | Kế toán xem bảng lương **tính thử** một tháng: BH, TNCN, thực lĩnh từng người, đúng các ca mẫu T030-LUONG / NSU. Chưa ghi sổ | S044-4 | K0 | tham số đọc từ thư viện, ghi rõ "chưa được kế toán trưởng xác nhận" trên màn |
-| B3 | Kernel nhận `payroll`: chạy thử (`dryRun`) thấy bút toán, ghi sổ thật khi đơn vị bật | S044-5 | K2–K3 | chờ S030-12 mới seed tài khoản mặc định; trước đó đơn vị tự khai khoá `payroll.*` |
+| B3 | Kernel nhận `payroll`: chạy thử (`dryRun`) thấy bút toán, ghi sổ thật khi đơn vị bật | S044-5 | K2–K3 | gói nền `vn-tt99-nen` 1.2.0 có sẵn khoá `payroll_*`; đơn vị cũ nhận qua migration 0250 (đổi số từ 0228 — main đã có 0228) <!-- [2026-12-14 03:58 PM khanhtd] PHASE-044 — đổi số migration (đóng góp) --> <!-- [2026-12-09 07:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: seed khoá payroll_* ở B3, không chờ S030-12 --> |
 | B4 | Kế toán duyệt bảng lương rồi ghi sổ từ màn `nhan-su`; sửa bảng thì sổ tự đảo và ghi lại | S044-6 | K0 | — |
 | B5 | Kế toán lập phiếu chi lương, nộp BH, nộp TNCN từ bảng lương; số dư 334 về 0 | S044-7 | K0 | — |
 | B6 | Cửa hàng xếp ca, nhân viên chấm công / gửi đơn, HR chốt công; bảng lương lấy công đã chốt | S044-8 | K0 | công nhập tay ở B2 tới khi xong B6 |
@@ -134,7 +137,7 @@ Mỗi bước là một nhánh ngắn, một PR. B1–B2 không chạm Kernel n�
 | Q044-3 | Thêm khoá phân hệ `nhan-su` vào `docs/standard/modules.json` không? | Có, ở B1 (đổi `docs/standard/*` theo phiên bản) | chủ dự án |
 | Q044-4 | Tài khoản 334 hay 33411, 3382 có dùng không (đơn vị không có công đoàn) | Theo S030-12 | kế toán trưởng |
 | Q044-6..8 | Miễn thuế làm thêm giờ (bản mô tả ≠ thư viện), thuế tháng có nhiều đợt chi, công chuẩn | xem §8.4 <!-- [2026-12-09 10:07 AM khanhtd] PHASE-044 — câu hỏi mới (đóng góp) --> | kế toán trưởng · kế toán thuế |
-| Q044-5 | Bật `track_employee` cho 334 (và tài khoản con) ở gói nền để số dư 334 theo từng nhân viên? Hiện seed chỉ bật cho 141. <!-- [2026-12-07 08:45 AM khanhtd] PHASE-044 — câu hỏi mới từ B1 (đóng góp) --> | Có, ở B3 cùng seed khoá `payroll.*` | Nhóm Lõi + kế toán trưởng |
+| Q044-5 | Bật `track_employee` cho 334 (và tài khoản con) ở gói nền để số dư 334 theo từng nhân viên? Hiện seed chỉ bật cho 141. <!-- [2026-12-07 08:45 AM khanhtd] PHASE-044 — câu hỏi mới từ B1 (đóng góp) --> | Có, ở B3 cùng seed khoá `payroll_*`. **Đã làm:** hệ thống tài khoản mẫu bật cho 334 / 3341 / 33411 (đơn vị mới); đơn vị đang dùng tự bật ở Danh mục tài khoản (bật cờ làm phiếu tay ghi 334 phải chọn nhân viên) <!-- [2026-12-09 07:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: Q044-5 làm ở seed --> | Nhóm Lõi + kế toán trưởng |
 
 ## 8. Nghiệp vụ chi tiết: bản mô tả chuỗi bán lẻ → các bước
 <!-- [2026-12-09 10:07 AM khanhtd] PHASE-044 — đối chiếu bản mô tả nghiệp vụ nhân sự – chấm công – lương – TNCN (chuỗi bán lẻ, khanhtd gửi 2026-12-09) với module: chia bước B2–B11, chỗ thư viện còn thiếu, câu hỏi Q044-6..8 (đóng góp) -->
@@ -194,3 +197,4 @@ Còn thiếu (B2 nhận làm tham số đầu vào của kỳ lương, ghi rõ n
 | Q044-6 | **Bản mô tả và thư viện vênh nhau về miễn thuế làm thêm giờ.** §4.1 / §8.3 chỉ miễn phần trả cao hơn giờ thường (ví dụ: thuế 274.260). Thư viện có `TNCN_MIEN_LAM_THEM_BAN_DEM = 1` từ 2026-01-01 ("miễn toàn bộ tiền lương làm đêm, làm thêm giờ", Luật 109/2025/QH15) → cùng ví dụ ra thuế 236.260. | Bộ tính theo thư viện (có phiên bản, có căn cứ); test cả hai cách. Kế toán trưởng xác nhận cách nào đúng cho kỳ 2026. | kế toán trưởng · kế toán thuế |
 | Q044-7 | Tháng có thưởng / truy lĩnh: thuế tính trên tổng các lần chi trong tháng (§6.4 bước 3) — bảng lương và đợt thưởng chung một tháng thì đợt sau tính lại thuế của cả tháng? | Có: đợt sau tính trên tổng tháng, trừ số đã khấu trừ ở đợt trước | kế toán thuế |
 | Q044-8 | §3.3 ghi công chuẩn 23, §8 dùng công chuẩn 26 cho cùng người, cùng kỳ. | Theo §8 (26, nghỉ 1 ngày / tuần); công chuẩn lấy từ lịch làm việc ở B6 | HR – C&B |
+| Q044-9 | Hệ thống tài khoản mẫu bắt 3383 · 3384 · 3386 · 3382 · 3335 · 1411 chọn đối tượng, mà bảng lương không có đối tượng đầu phiếu. Mã đối tượng nhân viên (NVDT-…) khác mã DM04 (NV-…), Kernel không suy được. <!-- [2026-12-09 07:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 (Q044-9): đối tượng nhận khoản phải nộp, đối tượng tạm ứng --> | Bảng lương mang `remitTo{insurance, union, tax}` và `lines[].advancePartnerCode` (tuỳ chọn); thiếu mã trên tài khoản bắt buộc thì sổ chặn, không đoán. Module nhân sự giữ mã cơ quan mặc định ở cài đặt (B4) | chủ dự án + kế toán trưởng |

@@ -1,0 +1,96 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU06",
+    "label": "NSU06 — Ca làm việc",
+    "file": "modules/nhan-su/web/screens/CaForm.tsx",
+    "route": "/app/nhan-su/cham-cong",
+    "entities": [
+      "nhan-su/ca"
+    ]
+  },
+  "actions": [
+    "them",
+    "sua"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Xem: nhan-su:cham-cong-xem. Thêm / sửa / ngừng dùng ca: :cham-cong-lap. Không quyền → ẩn nút; máy chủ 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Ca không ghi sổ. Ca đã xếp vào ngày công không xoá — ngừng dùng; mã ca không đổi (lập ca mới)."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Khoá phiên bản: người lưu sau nhận CONFLICT, tải lại."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Không áp dụng — ca không có ngày chứng từ."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Mã ca duy nhất trong đơn vị (NS_CC_SHIFT_CODE): bấm hai lần lần sau bị chặn, không sinh hai ca."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Mã, tên bắt buộc; giờ vào / ra HH:MM; nghỉ giữa ca không dài hơn ca; giờ đêm ≤ giờ làm (báo trước, máy chủ kiểm lại)."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → form giữ số đang nhập. Không có nháp."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Không có danh sách chọn."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU06C-01",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Trùng mã ca đã có (NS_CC_SHIFT_CODE)",
+      "target": {
+        "kind": "field",
+        "path": "code"
+      },
+      "catchAt": [
+        "module",
+        "db"
+      ],
+      "hint": "Đặt mã khác hoặc sửa ca đã có",
+      "test": "apps/api/test/nhan-su-b6.test.ts#NS_CC_SHIFT_CODE",
+      "basis": "Q-CHUNG-05"
+    },
+    {
+      "id": "NSU06C-02",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Nghỉ giữa ca dài hơn ca / giờ đêm vượt giờ làm (NS_CC_SHIFT_HOURS)",
+      "target": {
+        "kind": "field",
+        "path": "breakMinutes"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Kiểm tra giờ vào / ra, nghỉ giữa ca",
+      "test": "modules/nhan-su/test/cham-cong.test.ts#shiftHours",
+      "basis": "Q-CHUNG-06"
+    }
+  ]
+}

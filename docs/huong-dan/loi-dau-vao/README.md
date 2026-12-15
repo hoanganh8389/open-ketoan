@@ -15,6 +15,7 @@ Mỗi phát hiện của Trạm tiền kiểm (ADR-0014) có một mã `IN-*` v�
 | [IN-SUM-002](IN-SUM-002.md) | Phân bổ thanh toán lớn hơn số tiền phiếu | block |
 | [IN-SUM-005](IN-SUM-005.md) | Tổng thanh toán khác tiền trước thuế + thuế | block |
 | [IN-SUM-006](IN-SUM-006.md) | Tổng thuế khác cộng thuế các dòng | block |
+| [IN-SUM-007](IN-SUM-007.md) | Thực lĩnh dòng bảng lương khác lương gộp trừ các khoản khấu trừ | block |
 | [IN-SUM-003](IN-SUM-003.md) | Thuế dòng khác tiền trước thuế × thuế suất | warn |
 | [IN-SUM-004](IN-SUM-004.md) | Đơn giá × số lượng − chiết khấu khác thành tiền dòng | warn |
 | [IN-MD-001](IN-MD-001.md) | Chi nhánh (mã cửa hàng) chưa có | block |

@@ -1,0 +1,138 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU08",
+    "label": "NSU08 — Phép năm: chốt / mở lại phép năm theo chi nhánh",
+    "file": "modules/nhan-su/web/screens/ChotNamPhepForm.tsx",
+    "route": "/app/nhan-su/phep-nam",
+    "entities": [
+      "nhan-su/phep-nam",
+      "nhan-su/bang-cong"
+    ]
+  },
+  "actions": [
+    "duyet"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Chốt / mở lại phép năm: nhan-su:phep-nam-duyet (kế toán trưởng, chủ). Không quyền → ẩn nút; máy chủ 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Không ghi sổ kế toán. Chốt năm sinh dòng phép tồn năm sau; mở lại (lý do) huỷ các dòng đó, chỉ khi phép tồn chưa được dùng (NS_PN_CARRY_USED)."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Chốt hai lần: lần sau nhận NS_PN_YEAR_CLOSED (CONFLICT)."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Cần bảng công tháng 12 của chi nhánh đã chốt (NS_PN_YEAR_OPEN) và không còn phiếu điều chỉnh chờ duyệt của năm (NS_PN_ADJUST_PENDING). Năm đã chốt thì không mở lại công các kỳ của năm đó (NS_PN_YEAR_CLOSED)."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Chốt lần hai bị chặn (NS_PN_YEAR_CLOSED) nên bấm hai lần không chuyển phép tồn hai lần; Idempotency-Key cho mọi lần gửi."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Năm, chi nhánh bắt buộc; lý do bắt buộc khi mở lại — báo trước khi bấm."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → form giữ năm, chi nhánh. Không có nháp."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Chi nhánh trong phạm vi quyền của người dùng."
+    },
+    {
+      "id": "Q-NSU08-03",
+      "ask": "Phép tồn chuyển sang năm sau dùng tới khi nào? Có gộp nhiều năm không?",
+      "answer": "Theo cài đặt bizcity.nhan_su.leave_carry_expiry (mặc định 03-31 — hết quý I, §9.1 bản mô tả). Nghỉ trong hạn trừ phép tồn trước; quá hạn chưa dùng thì mất. Gộp tối đa 3 năm theo thoả thuận: chưa làm (cần quyết của kế toán trưởng / nhân sự)."
+    },
+    {
+      "id": "Q-NSU08-04",
+      "ask": "Phép chưa nghỉ có được trả tiền khi chốt năm không?",
+      "answer": "Chưa làm ở B7: thanh toán phép chưa nghỉ (chịu thuế TNCN, không đóng BHXH — §9.3) đi bảng lương / quyết toán nghỉ việc ở B8, B10."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU08-11",
+      "action": "duyet",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Bảng công tháng 12 chưa chốt (NS_PN_YEAR_OPEN)",
+      "target": {
+        "kind": "field",
+        "path": "year"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Chốt công tháng 12 (NSU06) trước",
+      "test": "apps/api/test/nhan-su-b7.test.ts#NS_PN_YEAR_OPEN",
+      "basis": "Q-CHUNG-04"
+    },
+    {
+      "id": "NSU08-12",
+      "action": "duyet",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Năm đã chốt phép (NS_PN_YEAR_CLOSED)",
+      "target": {
+        "kind": "field",
+        "path": "year"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Đã chốt — mở lại chốt năm nếu cần sửa",
+      "test": "apps/api/test/nhan-su-b7.test.ts#NS_PN_YEAR_CLOSED",
+      "basis": "Q-CHUNG-03"
+    },
+    {
+      "id": "NSU08-13",
+      "action": "duyet",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Mở lại khi năm chưa chốt (NS_PN_YEAR_NOT_CLOSED)",
+      "target": {
+        "kind": "field",
+        "path": "year"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Kiểm tra năm / chi nhánh",
+      "test": "apps/api/test/nhan-su-b7.test.ts#NS_PN_YEAR_NOT_CLOSED",
+      "basis": "Q-CHUNG-02"
+    },
+    {
+      "id": "NSU08-14",
+      "action": "duyet",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Kế toán không có quyền chốt phép năm",
+      "target": {
+        "kind": "form"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhờ kế toán trưởng / chủ",
+      "test": "apps/api/test/nhan-su-b7.test.ts#chot-nam",
+      "basis": "Q-CHUNG-01"
+    }
+  ]
+}

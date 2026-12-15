@@ -1,0 +1,414 @@
+{
+  "contract": "bizcity_settings@1",
+  "note": "Khoá cấu hình của module nhan-su (PHASE-044 B4–B8). Gộp vào registry lúc nạp module; đọc ctx.settings.get, ghi PUT /api/v1/settings/values/:key (màn NSU09). Module không viết số tài khoản: tài khoản đi theo lý do do kế toán khai ở Lý do – tài khoản (ACC18).",
+  "settings": [
+    {
+      "key": "bizcity.nhan_su.approval_levels",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.approval_levels",
+      "schema": "số cấp duyệt bảng lương (00 §8.1 B4): 1 = một người duyệt; 2 = hai người duyệt khác nhau, khác người tính và người gửi",
+      "valueType": "integer[1..2]",
+      "default": "1",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (gửi duyệt, duyệt)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.remit_insurance",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.remit_insurance",
+      "schema": "mã đối tượng cơ quan BHXH (danh mục đối tượng) nhận BHXH / BHYT / BHTN phải nộp — gắn vào dòng Có 338x của bảng lương và phiếu nộp BH (Q044-9)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ bảng lương)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.remit_union",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.remit_union",
+      "schema": "mã đối tượng công đoàn nhận KPCĐ / đoàn phí — gắn vào dòng Có 3382 và phiếu nộp KPCĐ",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ bảng lương)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.remit_tax",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.remit_tax",
+      "schema": "mã đối tượng cơ quan thuế nhận thuế TNCN khấu trừ — gắn vào dòng Có 3335 và phiếu nộp thuế",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ bảng lương)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_union_fee",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_union_fee",
+      "schema": "lý do loại journal trừ đoàn phí vào lương (Nợ 334 / Có 3382 hoặc 3388); bảng có đoàn phí mà trống → NS_SO_REASON_MISSING",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ bảng lương)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_recovery",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_recovery",
+      "schema": "lý do loại journal thu hồi bồi thường trừ lương (Nợ 334 / Có 1388); trống mà có thu hồi → NS_SO_REASON_MISSING",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ bảng lương)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_other_deduction",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_other_deduction",
+      "schema": "lý do loại journal khoản trừ khác vào lương (Nợ 334 / Có …); trống mà có khoản trừ → NS_SO_REASON_MISSING",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ bảng lương)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_salary_payment",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_salary_payment",
+      "schema": "lý do mặc định của phiếu chi lương / tạm ứng lương (loại journal: Nợ phải trả người lao động / Có tiền mặt hoặc ngân hàng); người lập chọn lý do khác được; trống thì phải chọn lý do mỗi lần chi",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/chi-luong.ts (phiếu chi lương, nộp BH, nộp thuế)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_pay_bhxh",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_pay_bhxh",
+      "schema": "lý do chi nộp BHXH (loại journal: Nợ 3383x / Có tiền mặt hoặc ngân hàng); trống thì không lập được phiếu nộp BHXH",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/chi-luong.ts (phiếu chi lương, nộp BH, nộp thuế)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_pay_bhyt",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_pay_bhyt",
+      "schema": "lý do chi nộp BHYT (loại journal: Nợ 3384 / Có tiền mặt hoặc ngân hàng)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/chi-luong.ts (phiếu chi lương, nộp BH, nộp thuế)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_pay_bhtn",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_pay_bhtn",
+      "schema": "lý do chi nộp BHTN (loại journal: Nợ 3386 / Có tiền mặt hoặc ngân hàng)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/chi-luong.ts (phiếu chi lương, nộp BH, nộp thuế)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_pay_kpcd",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_pay_kpcd",
+      "schema": "lý do chi nộp KPCĐ (loại journal: Nợ 3382 / Có tiền mặt hoặc ngân hàng)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/chi-luong.ts (phiếu chi lương, nộp BH, nộp thuế)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_pay_pit",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_pay_pit",
+      "schema": "lý do chi nộp thuế TNCN khấu trừ (loại journal: Nợ 3335 / Có tiền mặt hoặc ngân hàng)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/chi-luong.ts (phiếu chi lương, nộp BH, nộp thuế)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_accrual_13",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_accrual_13",
+      "schema": "lý do loại journal trích trước lương tháng 13 / thưởng (Nợ chi phí lương / Có 335) — 00 §8.1 B8",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/thuong.ts (trích trước hằng tháng)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_release_13",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_release_13",
+      "schema": "lý do loại journal hoàn nhập khoản đã trích khi chi thưởng (Nợ 335 / Có chi phí lương) — 00 §8.1 B8",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/thuong.ts (chi đợt thưởng)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_bonus",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_bonus",
+      "schema": "lý do loại journal ghi nhận thưởng phải trả (Nợ chi phí lương / Có 33411) — chứng từ đợt thưởng, mỗi nhân viên một phiếu (B8)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ đợt thưởng)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_bonus_pit",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_bonus_pit",
+      "schema": "lý do loại journal khấu trừ thuế TNCN trên thưởng (Nợ 33411 / Có 3335), đối tượng = remit_tax (B8)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ đợt thưởng)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.accrual_partner",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.accrual_partner",
+      "schema": "mã đối tượng (danh mục đối tượng) ghi kèm dòng 335 của phiếu trích trước / hoàn nhập khi hệ thống tài khoản bắt buộc đối tượng cho 335; trống = không gửi (B8)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/thuong.ts, duyet-luong.ts (trích trước, hoàn nhập)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.leave_carry_expiry",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.leave_carry_expiry",
+      "schema": "hạn dùng phép tồn chuyển sang năm sau, dạng MM-DD (bản mô tả §9.1: chuyển sang quý I năm sau rồi hết hạn) — trống / sai dạng = 03-31",
+      "valueType": "string",
+      "default": "\"03-31\"",
+      "readBy": "modules/nhan-su/api/phep-nam.ts (chốt phép năm)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.nhan_su.reason_pit_settle_due",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_pit_settle_due",
+      "schema": "lý do loại journal thu thuế TNCN còn thiếu khi quyết toán năm (Nợ 33411 / Có 3335), đối tượng = remit_tax (B9)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/thue-tncn.ts (ghi sổ quyết toán thuế năm)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_pit_settle_refund",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_pit_settle_refund",
+      "schema": "lý do loại journal hoàn thuế TNCN nộp thừa khi quyết toán năm (Nợ 3335 / Có 33411), đối tượng = remit_tax (B9)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/thue-tncn.ts (ghi sổ quyết toán thuế năm)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_term_leave",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_term_leave",
+      "schema": "lý do loại journal tiền phép chưa nghỉ trả khi nghỉ việc (Nợ chi phí lương / Có 33411) (B10)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ bảng quyết toán nghỉ việc)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_severance",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_severance",
+      "schema": "lý do loại journal trợ cấp thôi việc (Nợ chi phí quản lý / bán hàng / Có 33411) (B10)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ bảng quyết toán nghỉ việc)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_term_comp",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_term_comp",
+      "schema": "lý do loại journal bồi thường nhân viên phải trả do nghỉ việc trái luật (Nợ 33411 / Có thu nhập khác) (B10)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ bảng quyết toán nghỉ việc)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    }
+  ]
+}

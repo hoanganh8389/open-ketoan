@@ -1,0 +1,175 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU05",
+    "label": "NSU05 — Phiếu tạm ứng lương, chi lương, nộp BH / KPCĐ / thuế TNCN",
+    "file": "modules/nhan-su/web/screens/ChiLuongForm.tsx",
+    "route": "/app/nhan-su/chi-luong",
+    "entities": [
+      "nhan-su/chi-luong",
+      "nhan-su/bang-luong",
+      "nhan-su/nhan-vien"
+    ]
+  },
+  "actions": [
+    "them",
+    "huy"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Xem, đối chiếu: nhan-su:chi-luong-xem. Tạm ứng, chi lương, nộp: :chi-luong-lap (chủ đơn vị, kế toán trưởng, kế toán). Huỷ phiếu: :chi-luong-huy (chủ đơn vị, kế toán trưởng). Không quyền → ẩn nút; máy chủ vẫn 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Phiếu ghi sổ ngay khi lập, không sửa. Sai thì huỷ phiếu (đảo bút toán, giữ bản ghi) rồi lập lại. Huỷ phiếu tạm ứng chỉ khi bảng kỳ đó còn nháp."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Chi lương / nộp khoá bảng lương khi lập phiếu; số còn phải chi / nộp tính lại ở máy chủ: người sau chi trùng → NS_CHI_NOTHING hoặc NS_CHI_OVERPAID."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Sổ từ chối khi ghi (PERIOD_LOCKED), không phiếu nào được lưu. Màn không biết trước kỳ khoá."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Không: Idempotency-Key, nút khoá khi đang gửi; chi lương chỉ chi phần còn phải chi."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Ngày chi bắt buộc; tạm ứng: nhân viên, kỳ, số tiền > 0; nộp: số tiền > 0 và không vượt số còn phải nộp (báo trước). Lý do trống = lý do mặc định ở NSU09; không có cả hai → NS_CHI_REASON_MISSING."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → không lưu phiếu nào (cả lần chi nhiều người), form giữ số đang nhập. Không có nháp."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Nhân viên tạm ứng: đang dùng của chi nhánh. Chi lương: chỉ người trong bảng còn phải chi. Lý do: mã lý do loại journal khai ở ACC18 (không thêm tại chỗ). Cơ quan nhận: cài đặt NSU09, phải có ở danh mục đối tượng."
+    },
+    {
+      "id": "Q-NSU05-01",
+      "ask": "Tạm ứng lương ghi vào tài khoản nào, trừ lương kỳ nào?",
+      "answer": "Nợ 334 của nhân viên (00 §8.1 B5, không dùng 141) / Có tiền theo lý do. Trừ vào bảng lương kỳ người lập chọn; bảng kỳ đó đã gửi duyệt / ghi sổ thì chặn (NS_CHI_RUN_LOCKED)."
+    },
+    {
+      "id": "Q-NSU05-02",
+      "ask": "Đoàn phí trừ lương nộp chung phiếu KPCĐ hay tách riêng?",
+      "answer": "Hiện gộp vào số phải nộp KPCĐ (cùng cơ quan remit_union, cùng tài khoản 3382). Q044-10 chờ kế toán trưởng: nếu đoàn phí giữ lại công đoàn cơ sở thì tách phiếu nộp riêng."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU05-01",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Tạm ứng khi bảng lương kỳ đó đã gửi duyệt / ghi sổ (NS_CHI_RUN_LOCKED)",
+      "target": {
+        "kind": "field",
+        "path": "period"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Chọn kỳ sau, hoặc nhờ người duyệt trả bảng về nháp",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_CHI_RUN_LOCKED",
+      "basis": "Q-NSU05-01"
+    },
+    {
+      "id": "NSU05-02",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Nộp vượt số còn phải nộp, hoặc chi vượt thực lĩnh (NS_CHI_OVERPAID)",
+      "target": {
+        "kind": "field",
+        "path": "amount"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Giảm số nộp về không quá số còn phải nộp",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_CHI_OVERPAID",
+      "basis": "Q-CHUNG-06"
+    },
+    {
+      "id": "NSU05-03",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Không còn ai phải chi lương / không còn số phải nộp (NS_CHI_NOTHING)",
+      "target": {
+        "kind": "form"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Tải lại — người khác có thể vừa chi",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_CHI_NOTHING",
+      "basis": "Q-CHUNG-03"
+    },
+    {
+      "id": "NSU05-04",
+      "action": "them",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Chi lương / nộp từ bảng chưa ghi sổ",
+      "target": {
+        "kind": "form"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Ghi sổ bảng lương ở NSU04 trước",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#ghi-so",
+      "basis": "Q-CHUNG-02"
+    },
+    {
+      "id": "NSU05-05",
+      "action": "them",
+      "code": "POSTING_FAILED",
+      "level": "block",
+      "when": "Lý do không có / không phải loại journal / kỳ khoá — sổ từ chối, không phiếu nào được lưu",
+      "target": {
+        "kind": "field",
+        "path": "reasonCode"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Chọn lý do loại journal đã khai ở Lý do – tài khoản (ACC18)",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#KHONG-CO",
+      "basis": "Q-CHUNG-07"
+    },
+    {
+      "id": "NSU05-06",
+      "action": "huy",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Kế toán (không có quyền nhan-su:chi-luong-huy) huỷ phiếu",
+      "target": {
+        "kind": "form"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhờ kế toán trưởng huỷ phiếu",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#huy",
+      "basis": "Q-CHUNG-01"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "docType": "payroll",
+  "docKey": "nhan-su:CN01:payroll:2026-11",
+  "version": 1,
+  "branchCode": "CN01",
+  "docNo": "BL-2026-11",
+  "docDate": "2026-11-30",
+  "period": "2026-11",
+  "description": "Bảng lương tháng 11/2026",
+  "remitTo": { "insurance": "BHXH-HN", "union": "CD-CS", "tax": "CQT-HN" },
+  "lines": [
+    {
+      "lineKey": "NV-001", "employeeCode": "NV-001", "costGroup": "admin", "orgUnitCode": "KT",
+      "gross": 20000000,
+      "employeeContrib": { "bhxh": 1600000, "bhyt": 300000, "bhtn": 200000 },
+      "employerContrib": { "bhxh": 3500000, "bhyt": 600000, "bhtn": 200000, "kpcd": 400000 },
+      "pit": 500000, "advance": 2000000, "advancePartnerCode": "NVDT-001",
+      "net": 15400000
+    },
+    {
+      "lineKey": "NV-002", "employeeCode": "NV-002", "costGroup": "selling",
+      "gross": 10000000,
+      "employeeContrib": { "bhxh": 800000, "bhyt": 150000, "bhtn": 100000 },
+      "employerContrib": { "bhxh": 1750000, "bhyt": 300000, "bhtn": 100000, "kpcd": 200000 },
+      "pit": 0,
+      "net": 8950000
+    }
+  ],
+  "totals": { "gross": 30000000, "employerContrib": 7050000, "net": 24350000, "total": 37050000 }
+}

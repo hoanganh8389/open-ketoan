@@ -78,6 +78,8 @@ export const INTAKE_CATALOG = {
   'IN-SUM-002': { layer: 'L2', severity: 'block', stage: 'door', weight: 0, title: 'Phân bổ thanh toán lớn hơn số tiền phiếu', why: 'Không thể trừ công nợ nhiều hơn số tiền thực thu / thực trả.', fix: 'Giảm số phân bổ cho các hoá đơn, hoặc kiểm lại số tiền phiếu.', ref: 'R-EVENT-5, assertTotals', acceptable: false },
   'IN-SUM-005': { layer: 'L2', severity: 'block', stage: 'door', weight: 0, title: 'Tổng thanh toán khác tiền trước thuế + thuế', why: 'Tổng tiền khách trả phải đúng bằng tiền hàng cộng thuế, nếu không doanh thu hoặc thuế phải nộp sẽ sai.', fix: 'Tính lại tổng = trước thuế + thuế ở hệ thống nguồn.', ref: 'R-EVENT-5, assertTotals', acceptable: false },
   'IN-SUM-006': { layer: 'L2', severity: 'block', stage: 'door', weight: 0, title: 'Tổng thuế khác cộng thuế các dòng', why: 'Thuế GTGT kê khai lấy theo dòng; tổng thuế lệch thì bảng kê bán ra / mua vào không khớp tờ khai.', fix: 'Tổng thuế phải bằng cộng thuế từng dòng tới đồng.', ref: 'R-EVENT-5, assertTotals', acceptable: false },
+  // [2026-12-09 02:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: IN-SUM-007 thực lĩnh dòng bảng lương khác lương gộp − khấu trừ
+  'IN-SUM-007': { layer: 'L2', severity: 'block', stage: 'door', weight: 0, title: 'Thực lĩnh dòng bảng lương khác lương gộp trừ các khoản khấu trừ', why: 'Phải trả người lao động (334) theo từng người phải bằng số thực lĩnh; lệch thì công nợ nhân viên và số chi lương không khớp bảng lương đã duyệt.', fix: 'Ở phân hệ nhân sự: thực lĩnh = lương gộp − BH người lao động − thuế TNCN − tạm ứng − khoản trừ khác, tính tới đồng.', ref: 'R-EVENT-5, assertTotals', acceptable: false },
   'IN-SUM-003': { layer: 'L2', severity: 'warn', stage: 'advice', weight: 15, title: 'Thuế dòng khác tiền trước thuế × thuế suất', why: 'Thuế dòng lệch thuế suất thì có thể sai mã thuế hoặc tính tay; cơ quan thuế đối chiếu theo thuế suất.', fix: 'Kiểm mã thuế suất của dòng và cách làm tròn thuế (làm tròn theo dòng hay theo hoá đơn).', ref: 'R-POST, danh mục loại thuế', acceptable: true },
   'IN-SUM-004': { layer: 'L2', severity: 'warn', stage: 'advice', weight: 10, title: 'Đơn giá × số lượng − chiết khấu khác thành tiền dòng', why: 'Thành tiền lệch đơn giá thì giá vốn, lãi gộp, đối chiếu với đơn hàng sẽ khó giải thích.', fix: 'Kiểm đơn giá, số lượng, chiết khấu của dòng ở hệ thống nguồn.', ref: 'R-EVENT-5', acceptable: true },
   'IN-MD-001': { layer: 'L3', severity: 'block', stage: 'door', weight: 0, title: 'Chi nhánh (mã cửa hàng) chưa có', why: 'Sổ, kho, báo cáo theo chi nhánh; mã lạ thì không biết ghi cho cửa hàng nào.', fix: 'Dùng mã chi nhánh đã khai ở Danh mục chi nhánh, hoặc nhờ kế toán thêm chi nhánh trước.', ref: 'R-MD, findBranch', acceptable: false },
@@ -170,6 +172,10 @@ export const INTAKE_REMEDIES: Record<IntakeCodeNeedingRemedy, Remedy> & Partial<
   'IN-SUM-006': {
     steps: [{ text: 'Tính lại tổng thuế bằng cộng thuế từng dòng tới đồng ở hệ thống nguồn' }, RESEND],
     owner: 'creator', verify: { code: 'IN-SUM-006' },
+  },
+  'IN-SUM-007': {
+    steps: [{ text: 'Tính lại thực lĩnh từng dòng = lương gộp − BH người lao động − thuế TNCN − tạm ứng − khoản trừ khác ở phân hệ nhân sự' }, RESEND],
+    owner: 'creator', verify: { code: 'IN-SUM-007' },
   },
   'IN-SUM-003': {
     steps: [

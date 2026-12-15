@@ -1,0 +1,182 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU10",
+    "label": "NSU10 — Thưởng, lương tháng 13: đợt thưởng (lập, tính thuế tháng, duyệt, ghi sổ, hoàn nhập 335)",
+    "file": "modules/nhan-su/web/screens/ThuongForm.tsx",
+    "route": "/app/nhan-su/thuong",
+    "entities": [
+      "nhan-su/thuong",
+      "nhan-su/nhan-vien",
+      "ledger/manual_journal"
+    ]
+  },
+  "actions": [
+    "them",
+    "sua",
+    "duyet",
+    "ghi-so",
+    "huy"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Xem: nhan-su:thuong-xem. Lập / tính / gửi duyệt / huỷ đợt nháp: :thuong-lap (kế toán). Duyệt, trả lại, ghi sổ, bỏ ghi sổ: :thuong-duyet (kế toán trưởng, chủ). Người tính / người gửi không tự duyệt (NS_BL_SOD). Không quyền → ẩn nút; máy chủ 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Đợt đã gửi duyệt bị khoá; trả lại về nháp để sửa. Đã ghi sổ: bỏ ghi sổ (đảo phiếu kế toán từng người và phiếu hoàn nhập 335) khi chưa có phiếu chi / nộp, và khi chưa có bảng nào cùng tháng tính thuế dựa trên đợt này (NS_BL_TAX_DEPENDENT). Không xoá — huỷ đợt nháp có lý do."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Khoá phiên bản: người lưu sau nhận CONFLICT, tải lại. Bảng khác cùng tháng gửi duyệt / trả lại sau lần tính thì gửi duyệt bị chặn NS_BL_TAX_STALE — bấm Tính lại."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Ngày chứng từ = ngày cuối kỳ chi. Kỳ đã khoá sổ thì sổ từ chối khi ghi sổ (PERIOD_LOCKED), không ghi gì."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Idempotency-Key cho mọi lần gửi, nút khoá khi đang gửi. Ghi sổ nhiều phiếu trong một giao dịch: sổ từ chối một phiếu thì không phiếu nào được ghi."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Lập: loại, kỳ chi, chi nhánh, tên đợt, căn cứ (NS_TH_BASIS), năm hưởng với lương 13 / thưởng Tết (NS_TH_ACCRUAL_YEAR) — báo trước khi bấm. Số thưởng không âm (NS_TH_AMOUNT), lỗi tô ô lines[k].amount."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → form giữ nguyên số đang nhập. Đợt nháp là bản lưu tạm."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Nhân viên của chi nhánh có hợp đồng đã duyệt trong khoảng hưởng (lương 13: từ đầu năm hưởng tới hết kỳ chi, kể cả người đã nghỉ việc); không thêm tại chỗ — lập hồ sơ ở NSU02. Loại miễn thuế: đúng năm loại kế toán trưởng xác nhận."
+    },
+    {
+      "id": "Q-NSU10-01",
+      "ask": "Thưởng chi sau khi đã tính lương tháng có tính thuế không, cách tính?",
+      "answer": "Kế toán trưởng 2026-12-11: vẫn tính thuế — cộng vào thu nhập của tháng chi; thuế đợt thưởng = thuế cả tháng − số đã khấu trừ ở bảng lương / đợt trước (golden §10.3: 1.594.260)."
+    },
+    {
+      "id": "Q-NSU10-02",
+      "ask": "Thưởng nào không tính thuế?",
+      "answer": "Kế toán trưởng 2026-12-11: kèm danh hiệu Nhà nước phong tặng; danh hiệu / hình thức khen thưởng theo Luật Thi đua, khen thưởng; giải thưởng quốc gia, quốc tế được Nhà nước thừa nhận; cải tiến kỹ thuật, sáng chế, phát minh được cơ quan nhà nước công nhận; phát hiện, khai báo vi phạm pháp luật. Chọn ở ô Không tính thuế TNCN."
+    },
+    {
+      "id": "Q-NSU10-03",
+      "ask": "Thưởng có đóng BHXH, trừ tạm ứng không? Ghi sổ thế nào?",
+      "answer": "Không đóng BHXH (§10.1), không trừ tạm ứng. Kernel chỉ nhận một chứng từ payroll / chi nhánh × kỳ (Q044-2) nên đợt thưởng ghi mỗi người một phiếu kế toán theo lý do: thưởng Nợ chi phí / Có 33411; thuế Nợ 33411 / Có 3335. Có trích trước thì hoàn nhập toàn bộ 335 của năm hưởng."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU10-01",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Thiếu căn cứ (NS_TH_BASIS) hoặc năm hưởng của lương 13 / thưởng Tết (NS_TH_ACCRUAL_YEAR)",
+      "target": {
+        "kind": "field",
+        "path": "basis"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Ghi quy chế / quyết định; chọn năm hưởng",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b8.test.ts#NS_TH_BASIS"
+    },
+    {
+      "id": "NSU10-02",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Bảng khác cùng tháng gửi duyệt / trả lại sau lần tính — thuế tháng đã đổi (NS_BL_TAX_STALE)",
+      "target": {
+        "kind": "field",
+        "path": "lines"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Bấm Tính lại rồi gửi duyệt",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b8.test.ts#NS_BL_TAX_STALE"
+    },
+    {
+      "id": "NSU10-03",
+      "action": "ghi-so",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Có trích trước mà chưa khai lý do hoàn nhập (NS_TH_RELEASE_REASON); thiếu lý do thưởng / thuế (NS_TH_REASON_MISSING)",
+      "target": {
+        "kind": "field",
+        "path": "settings.reasonRelease13"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Khai lý do ở NSU09 rồi ghi sổ lại",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b8.test.ts#NS_TH_RELEASE_REASON"
+    },
+    {
+      "id": "NSU10-04",
+      "action": "ghi-so",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Trả lại / bỏ ghi sổ đợt (hoặc bảng lương) mà bảng khác cùng tháng đã tính thuế cộng nó (NS_BL_TAX_DEPENDENT)",
+      "target": {
+        "kind": "form"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Trả lại / bỏ ghi sổ bảng phụ thuộc trước",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b8.test.ts#NS_BL_TAX_DEPENDENT"
+    },
+    {
+      "id": "NSU10-05",
+      "action": "duyet",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Kế toán không có quyền duyệt; người tính / gửi tự duyệt (NS_BL_SOD)",
+      "target": {
+        "kind": "form"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhờ kế toán trưởng / chủ đơn vị duyệt",
+      "basis": "Q-CHUNG-01",
+      "test": "apps/api/test/nhan-su-b8.test.ts#403"
+    },
+    {
+      "id": "NSU10-06",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "warn",
+      "when": "Thưởng thuộc loại không tính thuế: dòng thuế = 0 (nhắc trên màn, không chặn)",
+      "target": {
+        "kind": "field",
+        "path": "exemptCategory"
+      },
+      "catchAt": [
+        "ui"
+      ],
+      "hint": "Kiểm đúng loại theo quyết định khen thưởng",
+      "basis": "Q-NSU10-02",
+      "test": "modules/nhan-su/test/thuong.test.ts#NS_TH_EXEMPT"
+    }
+  ]
+}

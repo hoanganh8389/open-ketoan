@@ -108,7 +108,8 @@ function lenient(raw: unknown): IngestDocument | null {
 
 const MST_RE = /^\d{10}(-\d{3})?$/;
 /** Loại chứng từ không mang mặt hàng (như skusOf của cửa nạp). */
-const CASH_TYPES = new Set(['cash_transfer', 'customer_payment', 'supplier_payment', 'manual_journal']);
+// [2026-12-09 02:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: bảng lương không mang mặt hàng
+const CASH_TYPES = new Set(['cash_transfer', 'customer_payment', 'supplier_payment', 'manual_journal', 'payroll']);
 const DAY_MS = 86_400_000;
 
 /** Tiền kiểm một chứng từ thô (chưa parse). Đọc trong `trx` (RLS theo đơn vị của người gọi). */

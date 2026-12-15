@@ -24,7 +24,9 @@
     { "id": "Q-CHUNG-07", "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
       "answer": "Không có nháp. Máy chủ từ chối → form giữ nguyên dữ liệu, tô ô lỗi." },
     { "id": "Q-CHUNG-08", "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
-      "answer": "Chi nhánh: trong phạm vi chi nhánh của người dùng. Mã nhân viên phải có ở Danh mục nhân viên DM04; chưa có thì form thêm tại chỗ vào DM04 (PUT /api/v1/dimensions/employee/:code, cần catalog:write) trước khi lưu hồ sơ; không có quyền danh mục → báo NS_NV_DM04_MISSING ở ô mã." }
+      "answer": "Chi nhánh: trong phạm vi chi nhánh của người dùng. Mã nhân viên phải có ở Danh mục nhân viên DM04; chưa có thì form thêm tại chỗ vào DM04 (PUT /api/v1/dimensions/employee/:code, cần catalog:write) trước khi lưu hồ sơ; không có quyền danh mục → báo NS_NV_DM04_MISSING ở ô mã." },
+    { "id": "Q-NSU02-B7", "ask": "Phép năm cơ bản của nhân viên lấy ở đâu? Thâm niên tính thế nào?",
+      "answer": "Ô Phép năm cơ bản 12 / 14 / 16 ngày (Điều 113 BLLĐ), mặc định 12; máy chủ chỉ nhận ba giá trị này. Thâm niên đủ 5 năm +1 ngày (Điều 114) tính từ Ngày vào làm (B7)." }
   ],
   "rows": [
     { "id": "NSU02-01", "action": "lap", "code": "VALIDATION_ERROR", "level": "block",

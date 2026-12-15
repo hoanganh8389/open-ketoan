@@ -1,0 +1,100 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU10",
+    "label": "NSU10 — Thưởng, lương tháng 13: phiếu trích trước 335",
+    "file": "modules/nhan-su/web/screens/TrichTruocForm.tsx",
+    "route": "/app/nhan-su/thuong",
+    "entities": [
+      "nhan-su/trich-truoc",
+      "ledger/manual_journal"
+    ]
+  },
+  "actions": [
+    "them",
+    "huy"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Xem: nhan-su:thuong-xem. Lập phiếu (ghi sổ ngay): :thuong-lap. Huỷ phiếu (đảo bút toán): :thuong-duyet. Không quyền → ẩn nút; máy chủ 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Phiếu ghi sổ ngay; sửa = huỷ (đảo) rồi lập lại. Năm đã ghi sổ đợt thưởng hoàn nhập thì không huỷ, không trích thêm (NS_TH_ACCRUAL_RELEASED)."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Mỗi kỳ × chi nhánh × loại một phiếu còn hiệu lực (NS_TH_ACCRUAL_EXISTS, chỉ mục duy nhất là chốt cuối)."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Ngày chứng từ = ngày cuối kỳ trích; kỳ khoá sổ thì sổ từ chối (PERIOD_LOCKED)."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Idempotency-Key, nút khoá khi đang gửi; phiếu thứ hai cùng kỳ bị chặn NS_TH_ACCRUAL_EXISTS."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Kỳ, chi nhánh, số trích > 0 (NS_TH_AMOUNT) — báo trước khi bấm. Lý do trống = cài đặt reason_accrual_13; chưa khai → NS_TH_ACCRUAL_REASON. 335 bắt buộc đối tượng thì khai Đối tượng ghi kèm 335 ở NSU09."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → form giữ số đang nhập. Không có nháp."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Chi nhánh trong phạm vi người dùng. Lý do: mã lý do loại journal ở ACC18."
+    },
+    {
+      "id": "Q-NSU10-04",
+      "ask": "Trích trước bao nhiêu mỗi tháng?",
+      "answer": "Bản mô tả §10.2 bước 3: mức dự kiến / 12. Lương 13 gợi ý Σ lương cơ bản hợp đồng còn hiệu lực cuối kỳ / 12; thưởng Tết người lập nhập. Hoàn nhập toàn bộ khi ghi sổ đợt thưởng (§10.4 dòng 2)."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU10-11",
+      "action": "them",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Kỳ × chi nhánh × loại đã có phiếu trích trước (NS_TH_ACCRUAL_EXISTS)",
+      "target": {
+        "kind": "field",
+        "path": "period"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Huỷ phiếu cũ rồi lập lại",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b8.test.ts#NS_TH_ACCRUAL_EXISTS"
+    },
+    {
+      "id": "NSU10-12",
+      "action": "huy",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Năm đã ghi sổ đợt thưởng và hoàn nhập (NS_TH_ACCRUAL_RELEASED)",
+      "target": {
+        "kind": "field",
+        "path": "id"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Bỏ ghi sổ đợt thưởng trước, hoặc điều chỉnh bằng phiếu kế toán",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b8.test.ts#NS_TH_ACCRUAL_RELEASED"
+    }
+  ]
+}

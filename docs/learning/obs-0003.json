@@ -1,0 +1,60 @@
+{
+  "schema": "bizcity_capability_learning@1",
+  "record_type": "observation",
+  "id": "open-ketoan:obs-0003",
+  "observed_at": "2026-12-14T16:25:00+07:00",
+  "source": {
+    "repo": "open-ketoan",
+    "ref": "c07853f67a94e6211969ebeb7467e4f07a1e4067",
+    "work_item": "PHASE-044",
+    "author": "khanhtd (phiên làm việc nhan-su-luong)"
+  },
+  "capability_key": "ledger.intake.payroll",
+  "trigger": "core_change_request",
+  "problem": "Khuôn chứng từ docType 'payroll' mà Kernel open-ketoan nhận từ PHASE-044 B3 chỉ có ở nhánh cục bộ chưa đẩy của open-silk (feat/payroll-doctype: 3489379c, 5365c929, gốc 0.8.0-beta.11). Bản ghim hiện tại v0.8.0 không có khuôn này: mọi bước ghi sổ bảng lương, đợt thưởng, quyết toán bị cửa nạp từ chối IN-SHAPE-004. Chép tay khuôn sang 0.8.0 cũng chưa đủ (IN-SHAPE-002) — cần làm lại ở lõi.",
+  "context": "PHASE-044 B3 (K-030-3) chạy test bằng gói @bizcity/contracts dựng tay vào node_modules; sau khi gộp origin/main (lõi 0.8.0) thì 29 / 91 ca API nhân sự đỏ.",
+  "discovery": {
+    "searched": [
+      "node ../bizcity-platform/tools/library-agent.mjs search \"payroll ledger intake\" --release v0.8.0 → INDEX_STALE",
+      "open-silk git grep \"'payroll'\" v0.8.0 -- packages/contracts/src (không có)",
+      "open-silk git log --all -S\"'payroll'\" -- packages/contracts/src → chỉ nhánh cục bộ feat/payroll-doctype",
+      "git ls-remote origin feat/payroll-doctype (không có)"
+    ],
+    "existing_assets": [
+      "open-silk feat/payroll-doctype (cục bộ, chưa đẩy, chưa PR)"
+    ],
+    "result": "not_found",
+    "why_not_reuse": "Lõi đã phát hành chưa có docType payroll; app không được tự sửa lõi ngoài quy trình duyệt."
+  },
+  "classification_proposed": null,
+  "core_first_route_proposed": "A",
+  "scope": {
+    "confirmed_apps": [
+      "open-ketoan"
+    ],
+    "potential_apps": [
+      "open-cake",
+      "open-kiot"
+    ]
+  },
+  "alternatives": [
+    "Đưa khuôn payroll vào @bizcity/contracts qua PR open-silk (nhãn rut-len-loi) + bản phát hành",
+    "Ghi bảng lương bằng manual_journal (đã loại ở PHASE-044 00 §3)"
+  ],
+  "impact": {
+    "core_change": "yes",
+    "new_tables": 0,
+    "new_dependencies": 0
+  },
+  "evidence_refs": [
+    {
+      "kind": "test",
+      "ref": "cd apps/api && npx vitest run test/nhan-su- test/payroll-kernel",
+      "result": "fail",
+      "note": "LOCAL_ONLY; 29 / 91 đỏ ở IN-SHAPE-004 docType payroll trên lõi 0.8.0"
+    }
+  ],
+  "failure_refs": [],
+  "status": "observed",
+  "case_ref": null
+}

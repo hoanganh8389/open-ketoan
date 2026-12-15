@@ -31,6 +31,8 @@ import {
   ingestDocumentSchema,
   isTradeDocument,
   moneyEquals,
+  toCents,
+  fromCents,
   sumMoney,
   type IngestDocument,
   type IngestResult,
@@ -84,7 +86,7 @@ export const RETAIL_SUPPLIER = { code: 'NCC-LE', name: 'Nhà cung cấp lẻ' };
 /** Kiểm tổng tiền của chứng từ khớp tổng các dòng (tới xu). */
 // [2026-11-02 07:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-021 — W1 (R-INTAKE-4): luật tổng tiền tách thành totalsProblems (danh sách, có mã IN-SUM-*) — cửa nạp ném như cũ, bộ tiền kiểm gom; một chỗ luật
 /** Một vi phạm tổng tiền: mã IN-*, trường, câu (giữ nguyên câu cửa nạp trả từ trước). */
-export interface TotalsProblem { code: 'IN-SUM-001' | 'IN-SUM-002' | 'IN-SUM-005' | 'IN-SUM-006'; path: string; message: string }
+export interface TotalsProblem { code: 'IN-SUM-001' | 'IN-SUM-002' | 'IN-SUM-005' | 'IN-SUM-006' | 'IN-SUM-007'; path: string; message: string }
 
 /** Mọi vi phạm tổng tiền của chứng từ (không dừng ở lỗi đầu). */
 export function totalsProblems(doc: IngestDocument): TotalsProblem[] {
@@ -93,6 +95,7 @@ export function totalsProblems(doc: IngestDocument): TotalsProblem[] {
     const allocated = sumMoney(doc.lines.map((l) => l.amount));
     return allocated > doc.totals.total + 0.004 ? [{ code: 'IN-SUM-002', path: 'lines', message: `Tổng phân bổ ${allocated} lớn hơn tổng phiếu ${doc.totals.total}` }] : [];
   }
+  if (doc.docType === 'payroll') return payrollTotalsProblems(doc);
   if (!isTradeDocument(doc)) {
     const sum = sumMoney(doc.lines.map((l) => Math.abs(l.amount)));
     return moneyEquals(sum, Math.abs(doc.totals.total)) ? [] : [{ code: 'IN-SUM-001', path: 'totals.total', message: `Tổng giá trị ${doc.totals.total} ≠ tổng các dòng ${sum}` }];
@@ -103,6 +106,34 @@ export function totalsProblems(doc: IngestDocument): TotalsProblem[] {
   if (!moneyEquals(before, doc.totals.beforeTax)) problems.push({ code: 'IN-SUM-001', path: 'totals.beforeTax', message: `Tổng tiền trước thuế ${doc.totals.beforeTax} ≠ tổng các dòng ${before}` });
   if (!moneyEquals(tax, doc.totals.tax)) problems.push({ code: 'IN-SUM-006', path: 'totals.tax', message: `Tổng thuế ${doc.totals.tax} ≠ tổng các dòng ${tax}` });
   if (!moneyEquals(sumMoney([doc.totals.beforeTax, doc.totals.tax]), doc.totals.total)) problems.push({ code: 'IN-SUM-005', path: 'totals.total', message: 'Tổng thanh toán ≠ tiền trước thuế + thuế' });
+  return problems;
+}
+
+// [2026-12-09 02:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: kiểm tiền bảng lương (00-MASTER-PLAN §4.3) — thực lĩnh từng dòng (IN-SUM-007), tổng = cộng dòng (IN-SUM-001)
+/** Bảng lương: net dòng = gross − BH NLĐ − TNCN − tạm ứng − khoản trừ khác; totals khớp cộng dòng; total = gross + DN đóng. */
+function payrollTotalsProblems(doc: Extract<IngestDocument, { docType: 'payroll' }>): TotalsProblem[] {
+  const problems: TotalsProblem[] = [];
+  const c = toCents;
+  let gross = 0, employer = 0, net = 0;
+  doc.lines.forEach((l, i) => {
+    const ee = l.employeeContrib, er = l.employerContrib;
+    const deduct = c(ee.bhxh) + c(ee.bhyt) + c(ee.bhtn) + c(l.pit) + c(l.advance ?? 0) + (l.otherDeductions ?? []).reduce((s, d) => s + c(d.amount), 0);
+    if (c(l.gross) - deduct !== c(l.net)) {
+      problems.push({ code: 'IN-SUM-007', path: `lines[${i}].net`, message: `Dòng ${l.lineKey} (${l.employeeCode}): thực lĩnh ${l.net} ≠ lương gộp − khấu trừ ${fromCents(c(l.gross) - deduct)}` });
+    }
+    gross += c(l.gross);
+    employer += c(er.bhxh) + c(er.bhyt) + c(er.bhtn) + c(er.kpcd);
+    net += c(l.net);
+  });
+  const check = (path: string, label: string, got: number, want: number) => {
+    if (c(got) !== want) problems.push({ code: 'IN-SUM-001', path, message: `${label} ${got} ≠ tổng các dòng ${fromCents(want)}` });
+  };
+  check('totals.gross', 'Tổng lương gộp', doc.totals.gross, gross);
+  check('totals.employerContrib', 'Tổng doanh nghiệp đóng', doc.totals.employerContrib, employer);
+  check('totals.net', 'Tổng thực lĩnh', doc.totals.net, net);
+  if (c(doc.totals.total) !== c(doc.totals.gross) + c(doc.totals.employerContrib)) {
+    problems.push({ code: 'IN-SUM-001', path: 'totals.total', message: `Tổng chi phí ${doc.totals.total} ≠ lương gộp + doanh nghiệp đóng ${fromCents(c(doc.totals.gross) + c(doc.totals.employerContrib))}` });
+  }
   return problems;
 }
 
@@ -149,6 +180,8 @@ async function documentPartnerId(trx: Db, tenantId: string, doc: IngestDocument)
     return partnerRepository.upsert(trx, tenantId, doc.partner?.code ? doc.partner : RETAIL_SUPPLIER, 'supplier');
   }
   // [2026-11-02 08:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.15: phiếu kế toán module lập không mặc định Khách lẻ — đối tượng theo dòng hoặc partner của chứng từ
+  // [2026-12-09 02:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: bảng lương không có đối tượng đầu chứng từ (chiều nhân viên ở từng dòng sổ)
+  if (doc.docType === 'payroll') return null;
   if (isStockDocument(doc) || doc.docType === 'cash_transfer' || doc.docType === 'manual_journal') return doc.partner?.code ? partnerRepository.upsert(trx, tenantId, doc.partner) : null;
   return partnerRepository.upsert(trx, tenantId, doc.partner?.code ? doc.partner : RETAIL_PARTNER);
 }
@@ -196,6 +229,31 @@ async function costAtSalePrice(trx: Db, tenantId: string, doc: IngestDocument): 
 
 async function loadTaxCodes(trx: Db, tenantId: string) {
   return (await postingConfigRepository.loadPostingConfig(trx, tenantId)).taxCodes;
+}
+
+// [2026-12-09 02:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: kiểm bảng lương ở cửa (00-MASTER-PLAN §4.3, Q044-2) — kỳ cùng tháng ngày chứng từ, nhân viên có sẵn ở DM04 và không trùng, một bảng còn hiệu lực mỗi chi nhánh × kỳ
+/**
+ * Bảng lương không tự thêm nhân viên (khác ensureEmployee của chứng từ bán): mã phải có sẵn, đang dùng ở danh mục nhân viên.
+ * Chi nhánh × kỳ chỉ một docKey còn hiệu lực; khoá tư vấn theo (đơn vị, chi nhánh, kỳ) để hai lần nộp đồng thời không lọt.
+ */
+async function assertPayroll(trx: Db, tenantId: string, doc: Extract<IngestDocument, { docType: 'payroll' }>, branchId: string): Promise<void> {
+  if (doc.docDate.slice(0, 7) !== doc.period) {
+    throw Errors.validation(`Kỳ lương ${doc.period} khác tháng của ngày chứng từ ${doc.docDate.slice(0, 10)}`, { fields: { period: 'Kỳ lương phải cùng tháng với ngày chứng từ' } });
+  }
+  const seen = new Set<string>();
+  const dup = new Set<string>();
+  for (const l of doc.lines) (seen.has(l.employeeCode) ? dup : seen).add(l.employeeCode);
+  if (dup.size) throw Errors.validation(`Nhân viên lặp lại trong bảng lương: ${[...dup].join(', ')}`, [...dup]);
+  const codes = [...seen];
+  const have = new Set((await trx.selectFrom('dimensions').select('code').where('tenant_id', '=', tenantId).where('kind', '=', 'employee')
+    .where('is_active', '=', true).where('code', 'in', codes).execute()).map((r) => r.code));
+  const missing = codes.filter((c) => !have.has(c));
+  if (missing.length) throw Errors.validation(`Nhân viên chưa có hoặc đã ngừng dùng ở danh mục nhân viên: ${missing.slice(0, 10).join(', ')}${missing.length > 10 ? ` (và ${missing.length - 10} mã khác)` : ''}`, missing);
+  await sql`SELECT pg_advisory_xact_lock(hashtext(${`payroll:${tenantId}:${branchId}:${doc.period}`}))`.execute(trx);
+  const other = await trx.selectFrom('accounting_events').select(['doc_key', 'doc_no']).where('tenant_id', '=', tenantId).where('doc_type', '=', 'payroll')
+    .where('branch_id', '=', branchId).where('status', '<>', 'cancelled').where('cancel_requested_at', 'is', null).where('doc_key', '<>', doc.docKey)
+    .where(sql<boolean>`payload->>'period' = ${doc.period}`).executeTakeFirst();
+  if (other) throw Errors.conflict(`Chi nhánh đã có bảng lương kỳ ${doc.period} còn hiệu lực (${other.doc_no}) — huỷ bảng cũ trước khi nộp bảng mới`);
 }
 
 /** Thêm nhân viên vào danh mục nếu chưa có; đã có thì chỉ cập nhật tên khi tên gửi lên khác rỗng. */
@@ -408,6 +466,7 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
   const branchId = branch.id;
   const partnerId = await documentPartnerId(trx, auth.tenantId, doc);
   if (doc.employee?.code) await ensureEmployee(trx, auth.tenantId, doc.employee.code, doc.employee.name);
+  if (doc.docType === 'payroll') await assertPayroll(trx, auth.tenantId, doc, branchId);
   const stock = await stockContext(trx, auth.tenantId, doc, branch);
   const existing = await documentRepository.findByKeyForUpdate(trx, auth.tenantId, doc.docKey);
   // [2026-11-08 12:05 AM Johnny Chu - Chu Hoàng Anh] PHASE-031 — W2a (S031-9): kiểm THAM CHIẾU chính sách (policyRefs, IN-POL-001..003) — cảnh báo, cửa nạp vẫn nhận; kết quả lưu ở policy_check.

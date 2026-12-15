@@ -20,3 +20,14 @@
 {"key": "internal_cogs", "account_code": "6326", "name": "Giá vốn hàng bán nội bộ"}
 {"key": "inventory", "account_code": "1561", "name": "Kho hàng hoá"}
 {"key": "payment_discount_income", "account_code": "5152", "name": "Chiết khấu thanh toán được hưởng"}
+{"key": "payroll_payable", "account_code": "33411", "name": "Phải trả người lao động (bảng lương)"}
+{"key": "payroll_expense_production", "account_code": "622", "name": "Chi phí nhân công trực tiếp"}
+{"key": "payroll_expense_production_overhead", "account_code": "6271", "name": "Chi phí nhân viên phân xưởng"}
+{"key": "payroll_expense_selling", "account_code": "64111", "name": "Chi phí nhân viên bán hàng"}
+{"key": "payroll_expense_admin", "account_code": "64211", "name": "Chi phí nhân viên quản lý"}
+{"key": "payroll_ins_bhxh", "account_code": "33831", "name": "Bảo hiểm xã hội"}
+{"key": "payroll_ins_bhyt", "account_code": "3384", "name": "Bảo hiểm y tế"}
+{"key": "payroll_ins_bhtn", "account_code": "3386", "name": "Bảo hiểm thất nghiệp"}
+{"key": "payroll_kpcd", "account_code": "3382", "name": "Kinh phí công đoàn"}
+{"key": "payroll_pit", "account_code": "3335", "name": "Thuế thu nhập cá nhân"}
+{"key": "payroll_advance", "account_code": "1411", "name": "Tạm ứng trừ lương"}

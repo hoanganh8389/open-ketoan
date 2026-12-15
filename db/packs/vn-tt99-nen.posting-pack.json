@@ -52,7 +52,18 @@
     "cogs": "6321",
     "gift_cogs": "6321",
     "inventory": "1561",
-    "tax_input_fixed_asset": "1332"
+    "tax_input_fixed_asset": "1332",
+    "payroll_payable": "33411",
+    "payroll_expense_production": "622",
+    "payroll_expense_production_overhead": "6271",
+    "payroll_expense_selling": "64111",
+    "payroll_expense_admin": "64211",
+    "payroll_ins_bhxh": "33831",
+    "payroll_ins_bhyt": "3384",
+    "payroll_ins_bhtn": "3386",
+    "payroll_kpcd": "3382",
+    "payroll_pit": "3335",
+    "payroll_advance": "1411"
   },
   "reasons": [
     {

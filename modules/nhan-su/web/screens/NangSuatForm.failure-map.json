@@ -1,0 +1,209 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU13",
+    "label": "NSU13 — Lương năng suất cửa hàng: quỹ năng suất kỳ × cửa hàng (lập, sửa, duyệt, bỏ duyệt, huỷ); số chia vào bảng lương tháng",
+    "file": "modules/nhan-su/web/screens/NangSuatForm.tsx",
+    "route": "/app/nhan-su/nang-suat",
+    "entities": [
+      "nhan-su/productivity-fund",
+      "nhan-su/payroll-run"
+    ]
+  },
+  "actions": [
+    "them",
+    "sua",
+    "duyet",
+    "huy"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Xem: nhan-su:nang-suat-xem (doanh thu, số chia từng người — risk high). Lập / sửa / huỷ quỹ nháp: :nang-suat-lap. Duyệt / bỏ duyệt: :nang-suat-duyet (kế toán trưởng, chủ). Người lập / sửa cuối không tự duyệt (NS_NSU_SOD). Không quyền → ẩn nút, máy chủ trả 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Quỹ không vào sổ trực tiếp; số chia vào bảng lương tháng (khoản NANG_SUAT_CH) rồi ghi sổ cùng bảng lương. Quỹ đã duyệt: Bỏ duyệt (lý do) về nháp — chặn khi bảng lương tháng có người trong quỹ đã gửi duyệt trở đi (NS_NSU_RUN_LOCKED). Không xoá: huỷ nháp giữ lại."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Khoá lạc quan theo phiên bản: người lưu sau nhận CONFLICT, tải lại. Quỹ duyệt / bỏ duyệt sau lần tính bảng lương → gửi duyệt bảng lương chặn NS_BL_PROD_STALE, bấm Tính lại."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Quỹ không có ngày chứng từ riêng; kỳ khoá sổ chặn ở bước ghi sổ bảng lương tháng (PERIOD_LOCKED)."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Idempotency-Key, nút khoá khi đang gửi; mỗi kỳ × cửa hàng một quỹ chưa huỷ (NS_NSU_EXISTS, chỉ mục duy nhất)."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Kỳ, cửa hàng, doanh thu ≥ 0, chỉ tiêu > 0, tỷ lệ (0; 100], ngưỡng, trần ≥ 100, hệ số [0; 200], nguồn số liệu — báo trước khi bấm (NS_NSU_*). Dưới ngưỡng / vượt trần: cảnh báo, không chặn. Nhân viên cửa hàng khác chỉ nhập giờ hỗ trợ (NS_NSU_SUPPORT_DAYS). Có quỹ mà chưa ai có công: lưu nháp được, duyệt chặn NS_NSU_NO_WEIGHT."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → form giữ số đang nhập, tô ô theo error.fields. Quỹ là nháp tới khi duyệt."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Cửa hàng: chi nhánh trong phạm vi người dùng. Dòng gợi ý: nhân viên của cửa hàng có hợp đồng trong kỳ, công thực tế từ bảng công đã chốt (bảng công còn mở → NS_NSU_TIMESHEET_OPEN). Nhân viên hỗ trợ: mọi hồ sơ đang dùng (NS_NSU_EMP_UNKNOWN khi không có / ngừng dùng). Không thêm hồ sơ tại chỗ — lập ở NSU02."
+    },
+    {
+      "id": "Q-NSU13-01",
+      "ask": "Quỹ năng suất tính và chia thế nào?",
+      "answer": "Bản mô tả §4.3: quỹ = tỷ lệ % × doanh thu thuần POS (tính tối đa trần 150% chỉ tiêu) × hệ số hao hụt × hệ số khách hàng bí mật; chỉ có quỹ khi đạt từ 90% chỉ tiêu. Chia theo hệ số chức danh (CHT 2,0; phó 1,5; thu ngân / bán hàng 1,0; part-time 0,6) × công thực tế; hỗ trợ theo giờ / giờ làm việc ngày. Ví dụ §8: 27.000.000 × 48 / 144 = 9.000.000. Cách hiểu 'vượt chỉ tiêu' và trần chưa có trả lời của kế toán trưởng — ghi ở hướng dẫn mục Còn chờ."
+    },
+    {
+      "id": "Q-NSU13-02",
+      "ask": "Doanh thu lấy từ đâu?",
+      "answer": "§4.3 muốn lấy tự động từ POS và kho; Core chưa có cửa đọc doanh số theo cửa hàng / nhân viên cho module (đề xuất năng lực Core). Tạm thời người lập nhập theo báo cáo và bắt buộc ghi nguồn (NS_NSU_SOURCE); người duyệt đối chiếu trước khi duyệt."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU13-01",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Thiếu nguồn số liệu (NS_NSU_SOURCE)",
+      "target": {
+        "kind": "field",
+        "path": "source"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Ghi số báo cáo doanh thu POS / biên bản kiểm kê",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b11.test.ts#NS_NSU_SOURCE"
+    },
+    {
+      "id": "NSU13-02",
+      "action": "them",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Kỳ × cửa hàng đã có quỹ chưa huỷ (NS_NSU_EXISTS)",
+      "target": {
+        "kind": "field",
+        "path": "period"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Mở quỹ đang có, hoặc huỷ quỹ nháp rồi lập lại",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b11.test.ts#NS_NSU_EXISTS"
+    },
+    {
+      "id": "NSU13-03",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Nhân viên cửa hàng khác được nhập công (NS_NSU_SUPPORT_DAYS)",
+      "target": {
+        "kind": "field",
+        "path": "lines[].workDays"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Nhập giờ hỗ trợ tại cửa hàng này, để công = 0",
+      "basis": "Q-NSU13-01",
+      "test": "apps/api/test/nhan-su-b11.test.ts#NS_NSU_SUPPORT_DAYS"
+    },
+    {
+      "id": "NSU13-04",
+      "action": "duyet",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Có quỹ nhưng chưa ai có công / giờ hỗ trợ (NS_NSU_NO_WEIGHT)",
+      "target": {
+        "kind": "field",
+        "path": "lines"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Nhập công thực tế (hoặc chốt bảng công rồi lập lại quỹ), Lưu rồi duyệt",
+      "basis": "Q-NSU13-01",
+      "test": "apps/api/test/nhan-su-b11.test.ts#NS_NSU_NO_WEIGHT"
+    },
+    {
+      "id": "NSU13-05",
+      "action": "duyet",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Người lập / sửa cuối tự duyệt (NS_NSU_SOD)",
+      "target": {
+        "kind": "field",
+        "path": "id"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Nhờ người khác có quyền duyệt",
+      "basis": "Q-NSU13-01",
+      "test": "apps/api/test/nhan-su-b11.test.ts#NS_NSU_SOD"
+    },
+    {
+      "id": "NSU13-06",
+      "action": "duyet",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Bảng lương tháng có người trong quỹ đã gửi duyệt / ghi sổ (NS_NSU_RUN_LOCKED)",
+      "target": {
+        "kind": "field",
+        "path": "id"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Trả lại / bỏ ghi sổ bảng lương tháng về nháp rồi bỏ duyệt / duyệt quỹ",
+      "basis": "Q-NSU13-01",
+      "test": "apps/api/test/nhan-su-b11.test.ts#NS_NSU_RUN_LOCKED"
+    },
+    {
+      "id": "NSU13-07",
+      "action": "duyet",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Gửi duyệt bảng lương tháng khi quỹ năng suất của cửa hàng còn nháp (NS_BL_PROD_DRAFT)",
+      "target": {
+        "kind": "field",
+        "path": "prod"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Duyệt hoặc huỷ quỹ ở NSU13 rồi tính lại bảng lương",
+      "basis": "Q-NSU13-01",
+      "test": "apps/api/test/nhan-su-b11.test.ts#NS_BL_PROD_DRAFT"
+    },
+    {
+      "id": "NSU13-08",
+      "action": "duyet",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Quỹ vừa duyệt / bỏ duyệt sau lần tính bảng lương (NS_BL_PROD_STALE)",
+      "target": {
+        "kind": "field",
+        "path": "lines"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Bấm Tính lại ở bảng lương tháng (NSU04)",
+      "basis": "Q-NSU13-01",
+      "test": "apps/api/test/nhan-su-b11.test.ts#NS_BL_PROD_STALE"
+    }
+  ]
+}

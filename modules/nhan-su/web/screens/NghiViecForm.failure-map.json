@@ -1,0 +1,212 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU12",
+    "label": "NSU12 — Nghỉ việc: hồ sơ nghỉ việc (lập, sửa, duyệt, bàn giao, đóng, huỷ) và bảng quyết toán nghỉ việc (lập, tính lại, gửi duyệt, duyệt, ghi sổ, bỏ ghi sổ, huỷ)",
+    "file": "modules/nhan-su/web/screens/NghiViecForm.tsx",
+    "route": "/app/nhan-su/nghi-viec",
+    "entities": [
+      "nhan-su/termination",
+      "nhan-su/payroll-run",
+      "ledger/manual_journal"
+    ]
+  },
+  "actions": [
+    "them",
+    "sua",
+    "duyet",
+    "ghi-so",
+    "bo-ghi-so",
+    "huy"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Xem: nhan-su:nghi-viec-xem (có số tiền từng người — risk high). Lập / sửa / huỷ hồ sơ nháp, cập nhật bàn giao, lập / tính / gửi duyệt / huỷ bảng quyết toán nháp: :nghi-viec-lap. Duyệt / đóng hồ sơ, duyệt / trả lại / ghi sổ / bỏ ghi sổ bảng quyết toán: :nghi-viec-duyet (kế toán trưởng, chủ). Người lập hồ sơ không tự duyệt (NS_NV_SOD); người tính / gửi duyệt bảng không duyệt (NS_BL_SOD). Không quyền → ẩn nút, máy chủ trả 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Hồ sơ đã duyệt thì không sửa ngày / lý do (hợp đồng đã chấm dứt). Bảng quyết toán đã ghi sổ: Bỏ ghi sổ (đảo phiếu, cần lý do) về nháp — chặn khi đã có phiếu chi (NS_BL_HAS_PAYMENTS). Không xoá: huỷ nháp giữ lại."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Khoá lạc quan theo phiên bản ở cả hồ sơ và bảng: người lưu sau nhận CONFLICT, tải lại. Bảng lương tháng cùng kỳ gửi duyệt sau lần tính → gửi duyệt chặn NS_BL_TAX_STALE, bấm Tính lại."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Ngày phiếu = cuối tháng của ngày làm việc cuối; kỳ khoá sổ thì sổ từ chối khi ghi sổ (PERIOD_LOCKED)."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Idempotency-Key, nút khoá khi đang gửi; mỗi nhân viên × hợp đồng một hồ sơ chưa huỷ (NS_NV_EXISTS); mỗi hồ sơ một bảng quyết toán chưa huỷ (NS_NV_RUN_EXISTS); phiếu trong sổ theo docKey nhan-su:nghi-viec:<bảng>:<nhân viên> + phiên bản."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Nhân viên, lý do, ngày nộp đơn, ngày làm việc cuối, căn cứ — báo trước khi bấm (NS_NV_DATE, NS_NV_BASIS). Báo trước chưa đủ thời hạn (Điều 35) → cảnh báo NS_NV_NOTICE_SHORT kèm ngày nghỉ sớm nhất (không chặn). Khấu trừ thiếu hụt cần số biên bản (NS_NV_SHORTAGE_BASIS, báo trước khi bấm). Thiếu lý do ở NSU09 → NS_NV_REASON_MISSING khi ghi sổ."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → form giữ số đang nhập, tô ô theo error.fields. Hồ sơ là nháp tới khi duyệt; bàn giao lưu từng lần bấm Lưu bàn giao."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Nhân viên: hồ sơ đang dùng của chi nhánh chọn, phải có hợp đồng đang hiệu lực vào ngày làm việc cuối (NS_NV_NO_CONTRACT). Không thêm tại chỗ — nhân viên mới lập ở NSU02."
+    },
+    {
+      "id": "Q-NSU12-01",
+      "ask": "Quyết toán nghỉ việc gồm những khoản nào, hạch toán ra sao?",
+      "answer": "Bản mô tả §11.3–11.4: lương đến ngày nghỉ ở bảng lương tháng (BH theo quy tắc 14 ngày); bảng quyết toán: tiền phép chưa nghỉ = lương HĐ / công chuẩn × ngày phép còn (chịu thuế), trợ cấp thôi việc (Điều 46 — phần luật không thuế, phần vượt chịu thuế), bồi thường nghỉ trái luật (Có 711), thiếu hụt có biên bản (Có 1388); thuế gộp tháng. Phép, trợ cấp: Nợ 641/642 / Có 334; chi: Nợ 334 / Có 112 ở NSU05. Các điểm chưa có trả lời của kế toán trưởng ghi ở hướng dẫn mục Còn chờ."
+    },
+    {
+      "id": "Q-NSU12-02",
+      "ask": "Khi nào được đóng hồ sơ?",
+      "answer": "§11 nguyên tắc: bàn giao / thu hồi xong hết (NS_NV_CHECKLIST_OPEN), bảng lương tháng nghỉ đã ghi sổ (NS_NV_SALARY_OPEN), bảng quyết toán đã chi đủ (NS_NV_SETTLE_OPEN). Đóng xong hồ sơ nhân viên ngừng dùng."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU12-01",
+      "action": "them",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Nhân viên đã có hồ sơ nghỉ việc chưa huỷ (NS_NV_EXISTS)",
+      "target": {
+        "kind": "field",
+        "path": "employeeId"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Mở hồ sơ đang có, hoặc huỷ hồ sơ nháp rồi lập lại",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b10.test.ts#NS_NV_EXISTS"
+    },
+    {
+      "id": "NSU12-02",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "warn",
+      "when": "Nghỉ trước ngày đủ thời hạn báo trước theo loại hợp đồng (NS_NV_NOTICE_SHORT)",
+      "target": {
+        "kind": "field",
+        "path": "lastDay"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Chọn ngày nghỉ từ ngày gợi ý, hoặc đổi lý do sang thoả thuận / nghỉ không báo trước",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b10.test.ts#NS_NV_NOTICE_SHORT"
+    },
+    {
+      "id": "NSU12-03",
+      "action": "duyet",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Người lập hồ sơ tự duyệt (NS_NV_SOD)",
+      "target": {
+        "kind": "field",
+        "path": "id"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Nhờ người khác có quyền duyệt",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b10.test.ts#NS_NV_SOD"
+    },
+    {
+      "id": "NSU12-04",
+      "action": "ghi-so",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Chưa khai lý do tiền phép / trợ cấp / bồi thường / thuế khi ghi sổ quyết toán (NS_NV_REASON_MISSING)",
+      "target": {
+        "kind": "field",
+        "path": "settings.reasonTermLeave"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Khai ở NSU09 nhóm Quyết toán nghỉ việc",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b10.test.ts#NS_NV_REASON_MISSING"
+    },
+    {
+      "id": "NSU12-05",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Khấu trừ (bồi thường, thiếu hụt) lớn hơn số quyết toán (NS_NV_NET_NEGATIVE)",
+      "target": {
+        "kind": "field",
+        "path": "compensation"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Giảm khấu trừ về số được chi; phần còn lại thu bằng phiếu thu ở Quỹ",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b10.test.ts#NS_NV_NET_NEGATIVE"
+    },
+    {
+      "id": "NSU12-06",
+      "action": "duyet",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Đóng hồ sơ khi còn mục bàn giao chưa xong (NS_NV_CHECKLIST_OPEN)",
+      "target": {
+        "kind": "field",
+        "path": "checklist"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Đánh dấu các mục bàn giao đã xong rồi Lưu bàn giao",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b10.test.ts#NS_NV_CHECKLIST_OPEN"
+    },
+    {
+      "id": "NSU12-07",
+      "action": "duyet",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Đóng hồ sơ khi bảng lương tháng nghỉ chưa ghi sổ (NS_NV_SALARY_OPEN)",
+      "target": {
+        "kind": "field",
+        "path": "salary"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Lập / tính / ghi sổ bảng lương tháng ở NSU04",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b10.test.ts#NS_NV_SALARY_OPEN"
+    },
+    {
+      "id": "NSU12-08",
+      "action": "duyet",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Đóng hồ sơ khi bảng quyết toán chưa ghi sổ / chưa chi đủ (NS_NV_SETTLE_OPEN)",
+      "target": {
+        "kind": "field",
+        "path": "run"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Ghi sổ rồi chi ở NSU05",
+      "basis": "Q-CHUNG-06",
+      "test": "apps/api/test/nhan-su-b10.test.ts#NS_NV_SETTLE_OPEN"
+    }
+  ]
+}

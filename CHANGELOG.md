@@ -12,6 +12,20 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Nhân sự – lương theo Framework-First (PHASE-044) <!-- [2026-12-14 04:30 PM khanhtd] PHASE-044 — duyệt đi Workflow lõi, bản đồ năng lực (đóng góp) -->
+
+- **Đổi:** duyệt / trả lại / ghi sổ / bỏ ghi sổ / huỷ bảng lương, đợt thưởng, quyết toán nghỉ việc; chốt / mở lại / huỷ bảng công; duyệt / từ chối / huỷ đơn từ do Workflow của lõi quyết (`modules/nhan-su/api/documents/*.workflow.yaml`), bỏ máy trạng thái viết tay. Không đổi CSDL, không đổi mã lỗi (`NS_BL_SOD`, `NS_DT_SOD`). Câu báo sai trạng thái thống nhất: "<chủ thể> đang ở trạng thái "<nhãn>" — không <việc> được".
+- **Thêm:** mục nhân sự – bảo hiểm – lương ở `docs/CAPABILITY-MAP.md`; quan sát học `docs/learning/obs-0003…0005.json`.
+- **Đổi số:** migration `0228_khoa_tai_khoan_luong` → `0250` (main đã có `0228`).
+- **Chưa xong:** ghi sổ bảng lương trên lõi 0.8.0 bị chặn — khuôn `docType: payroll` chưa vào `@bizcity/contracts` (obs-0003). · **Thay đổi định khoản:** — · **Bảo mật:** —
+
+### Kernel nhận bảng lương `payroll` (PHASE-044 B3) <!-- [2026-12-09 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 -->
+
+- **Thêm:** `docType` `payroll` ở cửa nạp (`bizcity_ledger_intake@1` 1.7.0): bảng lương một chi nhánh × một kỳ, khuôn đóng; mã `IN-SUM-007` (thực lĩnh dòng sai); một bảng lương còn hiệu lực mỗi chi nhánh × kỳ (`CONFLICT`). Hướng dẫn `docs/api/18-bang-luong.md`.
+- **Thêm:** 11 khoá tài khoản `payroll_*` ở Quy tắc hạch toán (nghiệp vụ "Bảng lương"); gói nền `vn-tt99-nen` 1.2.0 có sẵn.
+- **Đổi:** hệ thống tài khoản mẫu bật theo dõi nhân viên cho 334 / 3341 / 33411 (đơn vị mới) — Q044-5.
+- **Thay đổi định khoản:** K2 — loại chứng từ mới, các loại cũ không đổi. Bút toán bảng lương: chi phí theo nhóm / 334 theo nhân viên; BH, KPCĐ, TNCN, tạm ứng theo khoá; dòng Có phải nộp mang đối tượng `remitTo`.
+- **Nâng cấp cần làm:** migration `0250` chép khoá `payroll_*` cho đơn vị đang có (chỉ khi có tài khoản, không ghi đè). Đơn vị đang có muốn số dư 334 theo nhân viên thì tự bật "theo dõi nhân viên" cho 334x ở Danh mục tài khoản. · **Bảo mật:** —
 <!-- [2026-12-11 08:00 AM kiennt] NT-DM-023 — hạng shop và trọng số phân bổ chi phí chung (đóng góp) -->
 - **Hạng shop (DM21, NT-DM-023):** màn mới Danh mục › Tổ chức › Hạng shop.
   - Tự khai hạng (không tạo sẵn) và **trọng số phân bổ chi phí chung**. Shop không chọn hạng có trọng số 1 (chia đều).

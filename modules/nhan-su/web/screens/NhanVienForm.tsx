@@ -5,9 +5,10 @@
  */
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): form hồ sơ nhân viên (đóng góp)
 // [2026-12-09 11:50 AM khanhtd] PHASE-044 — B2 (S044-4): ô đoàn viên, cá nhân cư trú cho bảng lương (đóng góp)
+// [2026-12-11 05:15 PM khanhtd] PHASE-044 — B4: nhóm chi phí, bộ phận, nhóm lương bảo mật, mã đối tượng của nhân viên (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
-import { EMP_STATUS, M, P, REGION, fieldErrors, focusFirst, type DanhMuc, type Dependent, type EmpStatus, type Employee, type Finding } from '../lib';
+import { COST_GROUP, EMP_STATUS, M, P, REGION, fieldErrors, focusFirst, type CostGroup, type DanhMuc, type Dependent, type EmpStatus, type Employee, type Finding } from '../lib';
 
 type Row = Dependent & { key: number };
 let seq = 0;
@@ -25,6 +26,8 @@ export function NhanVienForm({ employee, dm, onClose, onSaved }: { employee: Emp
     idNumber: employee?.idNumber ?? '', personalTaxCode: employee?.personalTaxCode ?? '', socialInsuranceNo: employee?.socialInsuranceNo ?? '',
     bankAccount: employee?.bankAccount ?? '', bankName: employee?.bankName ?? '', note: employee?.note ?? '',
     unionMember: employee?.unionMember ?? false, taxResident: employee?.taxResident ?? true,
+    costGroup: (employee?.costGroup ?? 'admin') as CostGroup, orgUnitCode: employee?.orgUnitCode ?? '', confidential: employee?.confidential ?? false,
+    partnerCode: employee?.partnerCode ?? '', annualLeaveBase: (employee?.annualLeaveBase ?? 12) as 12 | 14 | 16,
   });
   const [deps, setDeps] = useState<Row[]>((employee?.dependents ?? []).map((d) => ({ ...d, key: ++seq })));
   const [busy, setBusy] = useState(false);
@@ -52,6 +55,7 @@ export function NhanVienForm({ employee, dm, onClose, onSaved }: { employee: Emp
       }
       const r = await api.post<{ employee: Employee; warnings: Finding[] }>(`${M}/nhan-vien`, {
         ...(employee ? { id: employee.id, version: employee.version } : {}), ...v, code,
+        orgUnitCode: v.orgUnitCode.trim() || null, partnerCode: v.partnerCode.trim() || null,
         dependents: deps.map(({ key: _k, ...d }) => ({ ...d, toMonth: d.toMonth || null })),
       });
       await qc.invalidateQueries({ queryKey: ['nhan-su'] });
@@ -74,7 +78,7 @@ export function NhanVienForm({ employee, dm, onClose, onSaved }: { employee: Emp
     } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   }
 
-  const input = (k: 'fullName' | 'idNumber' | 'personalTaxCode' | 'socialInsuranceNo' | 'bankAccount' | 'bankName' | 'note', title: string) => (
+  const input = (k: 'fullName' | 'idNumber' | 'personalTaxCode' | 'socialInsuranceNo' | 'bankAccount' | 'bankName' | 'note' | 'orgUnitCode' | 'partnerCode', title: string) => (
     <input className={`input${bad(k)}`} name={k} value={v[k] ?? ''} disabled={!editable} onChange={(e) => set(k, e.target.value)} title={title} />
   );
   return (
@@ -122,6 +126,21 @@ export function NhanVienForm({ employee, dm, onClose, onSaved }: { employee: Emp
           </Field></div>
           <div><Field label="Cư trú (thuế TNCN)" hint="Không cư trú: thuế 20%, bảng lương chưa tính (B9)">
             <label><input type="checkbox" checked={v.taxResident} disabled={!editable} onChange={(e) => set('taxResident', e.target.checked)} /> Cá nhân cư trú</label>
+          </Field></div>
+          <div data-field="costGroup"><Field label="Nhóm chi phí lương" hint="Quyết tài khoản chi phí khi ghi sổ bảng lương (622 / 627 / 641 / 642 theo quy tắc của đơn vị)">
+            <select className="input" value={v.costGroup} disabled={!editable} onChange={(e) => set('costGroup', e.target.value as CostGroup)} title="Nhóm chi phí lương">
+              {(Object.keys(COST_GROUP) as CostGroup[]).map((g) => <option key={g} value={g}>{COST_GROUP[g]}</option>)}
+            </select>
+          </Field>{msg('costGroup')}</div>
+          <div data-field="orgUnitCode"><Field label="Bộ phận" hint="Mã bộ phận (chiều phòng ban trên sổ) — tuỳ chọn">{input('orgUnitCode', 'Mã bộ phận')}</Field>{msg('orgUnitCode')}</div>
+          <div data-field="partnerCode"><Field label="Mã đối tượng (công nợ)" hint="Mã ở danh mục đối tượng — cần khi trừ lương thu hồi bồi thường / khoản trừ khác (tài khoản 1388 theo dõi đối tượng)">{input('partnerCode', 'Mã đối tượng của nhân viên')}</Field>{msg('partnerCode')}</div>
+          <div data-field="annualLeaveBase"><Field label="Phép năm cơ bản" hint="Điều 113 BLLĐ: 12 ngày bình thường; 14 nặng nhọc, độc hại, chưa thành niên, khuyết tật; 16 đặc biệt nặng nhọc. Thâm niên (đủ 5 năm +1 ngày) máy tự cộng từ ngày vào làm">
+            <select className="input" value={v.annualLeaveBase} disabled={!editable} onChange={(e) => set('annualLeaveBase', Number(e.target.value) as 12 | 14 | 16)} title="Số ngày phép năm cơ bản">
+              <option value={12}>12 ngày</option><option value={14}>14 ngày</option><option value={16}>16 ngày</option>
+            </select>
+          </Field>{msg('annualLeaveBase')}</div>
+          <div><Field label="Nhóm lương bảo mật" hint="Bảng lương che số của người này với người không có quyền xem lương bảo mật">
+            <label><input type="checkbox" checked={v.confidential} disabled={!editable} onChange={(e) => set('confidential', e.target.checked)} /> Bảo mật lương</label>
           </Field></div>
         </div>
         <div data-field="dependents" style={{ minWidth: 0, overflowX: 'auto' }}>
