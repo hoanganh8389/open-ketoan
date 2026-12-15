@@ -1,25 +1,26 @@
 /**
  * Khung màn danh sách phiếu dùng chung (phiếu thu chi, phiếu kế toán, phiếu kho, hoá đơn bán, hàng bán trả lại…),
  * xếp như danh sách chứng từ của phần mềm kế toán để bàn:
- *   bảng lọc trái : Từ ngày, Đến ngày, Chi nhánh (tích chọn, nhớ theo màn, chọn nhanh), Tìm kiếm (+ nút riêng của màn);
- *   thanh nút     : Thêm (một hay nhiều loại), Sửa, Copy, Xóa, Nạp, Xuất (+ nút riêng); Sửa / Copy / Xóa theo các phiếu tích ô Chọn;
- *   lưới          : cột Chọn + cột của màn; bấm một dòng để mở phiếu.
- * useListFilter : điều kiện lọc (bản nháp đang sửa / bản đã bấm Tìm kiếm) và widen() nới khoảng ngày cho phiếu vừa ghi.
+ *   thanh chuẩn (S047-41, khuôn MH11 §3g): Kỳ · Chi nhánh ‖ Thêm ▾ · Làm mới · Nhập Excel · Xuất · In · Bộ lọc · Cột · Hướng dẫn;
+ *   thanh "Đã chọn N" : Sửa · Copy (một phiếu) + việc riêng của màn trên các phiếu đã tích;
+ *   lưới              : cột tích + cột của màn; bấm một dòng để mở phiếu.
+ * useListFilter : điều kiện lọc (kỳ, chi nhánh) và widen() nới khoảng ngày cho phiếu vừa ghi.
  */
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ChiTietChungTu } from './ChiTietChungTu';
 import { useThemTuDiaChi } from '@/lib/themNhanh';
 import { dongChungTu } from '@/lib/trangThai';
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
-import { Copy, Download, Pencil, RefreshCw, Search, X } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { dateTime, periodFrom, today } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
-import { BRANCH_NONE, BranchCheckList, KhoiGon, ReportSideLayout, SideField, SideKy, branchesPicked } from '@/components/ReportPanel';
-import { DangKyLoc } from '@/components/locChuan';
-import { Empty, ErrorBox, Loading, openNextInEdit } from '@/components/ui';
+import { ErrorBox, Loading, openNextInEdit } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
-import { NutTao } from '@/components/NutTao';
+// [2026-12-15 11:37 AM Võ Hoàng] PHASE-047 — S047-41: khuôn MH11 (§3g) — bỏ bảng lọc trái + thanh vf-toolbar; một ThanhDanhSach: Kỳ · Chi nhánh (áp ngay) ‖ Thêm ▾ (mọi loại phiếu + `themLuaChon`) · Làm mới · Nhập Excel · Xuất · In · Bộ lọc (`boLoc`) · Cột · Hướng dẫn;
+//   Sửa / Copy + `thaoTacDong` (Ghi sổ, In phiếu…) trên thanh "Đã chọn N" (useChonDong). Bỏ `extraToolbar` / `extraPanel` (đóng góp)
+import { ThanhDanhSach, useChonDong, useNutBang, type BoLocDanhSach } from '@/components/khung';
+import type { LuaChonThem } from '@/components/khung/NutMenu';
+import { useT } from '@bizcity/web-shell/i18n';
 import type { ToolButton } from './VoucherModal';
 import { useCaoBangKeo } from '@/components/BangXemNhanh';
 
@@ -40,7 +41,7 @@ export function useListFilter(from = periodFrom()) {
 }
 
 export function VoucherListPage<R extends { id: string; docKey: string }>({
-  title, code, subtitle, helpKey, filter, query, columns, storageKey, addButtons, canWrite, onOpen, onCopy, canDelete, extraToolbar, extraPanel, notice, setNotice, emptyText, children, chiTiet, kpi,
+  title, code, subtitle, helpKey, filter, query, columns, storageKey, addButtons, canWrite, onOpen, onCopy, canDelete, boLoc, nhapExcel, themLuaChon, thaoTacDong, notice, setNotice, emptyText, children, chiTiet, kpi,
 }: {
   /** Danh sách trên – dưới: bấm một phiếu → nửa dưới hiện dòng hạch toán của phiếu; bấm đúp mới mở phiếu. */
   chiTiet?: boolean;
@@ -57,8 +58,14 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
   onCopy?: (r: R) => Promise<void> | void;
   /** Lý do không xóa được phiếu (null = xóa được). */
   canDelete?: (r: R) => string | null;
-  extraToolbar?: (picked: R[], run: (fn: () => Promise<void>) => void) => ReactNode;
-  extraPanel?: (picked: R[], run: (fn: () => Promise<void>) => void) => ReactNode;
+  /** Ô lọc riêng của màn (ngăn Bộ lọc, từ `useBoLoc`). */
+  boLoc?: BoLocDanhSach;
+  /** Mở hộp nhập từ Excel. */
+  nhapExcel?: () => void;
+  /** Mục thêm ở mũi tên Thêm ▾ (vd Lập từ mẫu). */
+  themLuaChon?: LuaChonThem[];
+  /** Việc trên các phiếu đã tích (thanh "Đã chọn N"), sau Sửa / Copy. */
+  thaoTacDong?: (picked: R[], run: (fn: () => Promise<void>) => void) => ReactNode;
   notice: string | null;
   setNotice: (s: string | null) => void;
   emptyText?: string;
@@ -66,13 +73,14 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
   children?: ReactNode;
 }) {
   const qc = useQueryClient();
-  const { draft, setDraft, f, setF } = filter;
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const { t } = useT();
+  const { setDraft, f, setF } = filter;
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const exportRef = useRef<(() => void) | null>(null);
+  const nb = useNutBang();
   const rows = query.data ?? [];
-  const picked = rows.filter((r) => selected.has(r.id));
+  const ch = useChonDong(rows, (r) => r.id);
+  const picked = ch.daChon;
   const [dang, setDang] = useState<R | null>(null);
   // [2026-12-09 11:00 AM Nguyễn Văn Thủy] Phiếu thu / chi (Quỹ): bảng có xem nhanh thì kéo thanh giữa đổi chiều cao bảng, nhớ theo trình duyệt (như MH22, MH11) (đóng góp)
   const xemNhanh = useCaoBangKeo(`vl-${storageKey}`);
@@ -98,79 +106,61 @@ export function VoucherListPage<R extends { id: string; docKey: string }>({
     run(async () => {
       for (const r of picked) await api.post('/api/v1/documents/cancel', { docKey: r.docKey, reason });
       setNotice(`Đã xóa ${picked.length} phiếu.`);
-      setSelected(new Set());
+      ch.boChon();
       void qc.invalidateQueries({ queryKey: query.queryKey.slice(0, 1) });
     });
   };
-  const search = () => {
-    if (!branchesPicked(draft.branchCodes)) return;
-    setSelected(new Set());
-    setF(draft);
-    void qc.invalidateQueries({ queryKey: query.queryKey.slice(0, 2) });
-  };
-
-  const pickCol: Column<R> = {
-    key: 'pick', noFilter: true, noSort: true, width: 46,
-    header: <label className="checkbox" title="Chọn tất cả"><input type="checkbox" checked={rows.length > 0 && rows.every((r) => selected.has(r.id))} onChange={(e) => setSelected(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())} /> Chọn</label>,
-    value: () => '',
-    render: (r) => <input type="checkbox" checked={selected.has(r.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => setSelected((s) => { const n = new Set(s); if (e.target.checked) n.add(r.id); else n.delete(r.id); return n; })} />,
-  };
-
-  const panel = (
-    <>
-      {/* [2026-11-25 Nguyễn Văn Thủy] thanh lọc chuẩn ngoài màn: đọc kỳ / chi nhánh đang áp, đổi ở đó là áp ngay (cả bản nháp) (đóng góp) */}
-      <DangKyLoc
-        ky={{ from: f.from, to: f.to, onChange: (from, to) => { setDraft((x) => ({ ...x, from, to })); setF((x) => ({ ...x, from, to })); } }}
-        cn={{ value: f.branchCodes, onChange: (branchCodes) => { setDraft((x) => ({ ...x, branchCodes })); setF((x) => ({ ...x, branchCodes })); } }} />
-      <SideKy dangKy={false} from={draft.from} to={draft.to} onChange={(from, to) => setDraft((x) => ({ ...x, from, to }))} />
-      <KhoiGon nhan="Chi nhánh" tomTat={draft.branchCodes === BRANCH_NONE ? 'Chưa chọn chi nhánh' : draft.branchCodes ? `${draft.branchCodes.split(',').length} chi nhánh` : 'Tất cả chi nhánh'}>
-      <BranchCheckList value={draft.branchCodes} onChange={(branchCodes) => setDraft((x) => ({ ...x, branchCodes }))} onRestore={(branchCodes) => { setDraft((x) => ({ ...x, branchCodes })); setF((x) => ({ ...x, branchCodes })); }} />
-      </KhoiGon>
-      <div className="rp-actions">
-        <button type="button" className="btn btn-primary" onClick={search} disabled={query.isFetching}><Search size={14} /> Tìm kiếm</button>
-        {extraPanel?.(picked, run)}
-      </div>
-    </>
-  );
+  // Kỳ / chi nhánh ở thanh: đổi là áp ngay (cả bản nháp của useListFilter, để widen() vẫn đúng).
+  const datLoc = (x: Partial<ListFilter>) => { ch.boChon(); setDraft((d) => ({ ...d, ...x })); setF((d) => ({ ...d, ...x })); };
+  const nhan = (b: ToolButton) => (typeof b.label === 'string' ? b.label : b.key);
+  const moi = (fn: () => void) => () => { setNotice(null); fn(); };
+  const dsThem = canWrite ? addButtons.filter((b) => !b.disabled) : [];
+  const chinhThem = dsThem[0];
+  const luaChonThem: LuaChonThem[] = [
+    ...dsThem.flatMap((b, i) => [...(i > 0 && !b.menu ? [{ key: b.key, label: nhan(b), onClick: b.onClick }] : []), ...(b.menu ?? [])]),
+    ...(themLuaChon ?? []),
+  ].map((m) => ({ ...m, onClick: moi(m.onClick) }));
 
   return (
     <>
       <PageHeader title={title} code={code} subtitle={subtitle} helpKey={helpKey} />
       {kpi}
-      <ReportSideLayout panel={panel}>
-        <div className="card" style={{ padding: 0 }}>
-          <div className="vf-toolbar">
-            {/* [2026-12-07 Nguyễn Văn Thủy] VD — nút tạo dùng chung NutTao: cùng màu, mũi tên liền nút (đóng góp) */}
-            {addButtons.map((b) => (
-              <NutTao key={b.key} disabled={!canWrite || b.disabled} title={b.title} onClick={() => { setNotice(null); b.onClick(); }}
-                menu={b.menu?.map((m) => ({ key: m.key, label: m.label, disabled: !canWrite, onClick: () => { setNotice(null); m.onClick(); } }))}>{b.label}</NutTao>
-            ))}
-            <button disabled={busy} onClick={() => { const r = one(); if (r) run(async () => { openNextInEdit(); await onOpen(r); }); }}><Pencil size={15} /> Sửa</button>
-            {onCopy && <button disabled={!canWrite || busy} onClick={() => { const r = one(); if (r) run(async () => { setNotice(null); await onCopy(r); }); }}><Copy size={15} /> Copy</button>}
-            <button className="btn-nap" onClick={() => void query.refetch()}><RefreshCw size={15} /> Làm mới</button>
-            <button disabled={!rows.length} title={rows.length ? undefined : 'Không có dòng nào để xuất'} onClick={() => exportRef.current?.()}><Download size={15} /> Xuất</button>
-            {extraToolbar?.(picked, run)}
-          </div>
-          {notice && <div className="alert alert-ok" style={{ margin: 8 }}>{notice}</div>}
-          <ErrorBox error={query.error ? errorText(query.error) : problem} />
-          {query.isLoading ? <Loading /> : rows.length === 0 ? <Empty text={emptyText ?? `Chưa có ${title.toLowerCase()} nào trong khoảng này`} actions={canWrite && addButtons[0] ? <button type="button" className="btn btn-primary" onClick={() => { setNotice(null); addButtons[0]!.onClick(); }}>+ {addButtons[0].label}</button> : undefined} /> : (
-            <DataGrid
-              storageKey={storageKey}
-              rows={rows}
-              rowKey={(r) => r.id}
-              rowClassName={(r) => dongChungTu((r as { status?: string }).status)}
-              onRowClick={chiTiet ? (r) => setDang(r) : (r) => run(async () => { await onOpen(r); })}
-              onRowDoubleClick={chiTiet ? (r) => run(async () => { await onOpen(r); }) : undefined}
-              maxHeight={chiTiet ? xemNhanh.maxHeight : undefined}
-              exportRef={exportRef}
-              exportName={`${code}-${f.from}-${f.to}`}
-              columns={[pickCol, ...columns]}
-            />
-          )}
-        </div>
-        {chiTiet && rows.length > 0 && xemNhanh.vach}
-        {chiTiet && rows.length > 0 && <ChiTietChungTu id={dang && rows.some((r) => r.id === dang.id) ? dang.id : null} />}
-      </ReportSideLayout>
+      <div className="card" style={{ padding: 0 }}>
+        <ThanhDanhSach huongDan={helpKey}
+          ky={{ from: f.from, to: f.to, onChange: (from, to) => datLoc({ from, to }) }}
+          chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => datLoc({ branchCodes }) }}
+          them={chinhThem || luaChonThem.length ? { ...(chinhThem ? { chinh: { key: chinhThem.key, label: nhan(chinhThem), onClick: moi(chinhThem.onClick) } } : {}), luaChon: luaChonThem } : undefined}
+          lamMoi={() => void query.refetch()}
+          nhapExcel={nhapExcel}
+          bang={nb}
+          boLoc={boLoc}
+          chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            <button type="button" className="btn btn-sm" onClick={() => { const r = one(); if (r) run(async () => { openNextInEdit(); await onOpen(r); }); }}>{t('modal.edit')}</button>
+            {onCopy && canWrite && <button type="button" className="btn btn-sm" onClick={() => { const r = one(); if (r) run(async () => { setNotice(null); await onCopy(r); }); }}>{t('ketoan:action.duplicate')}</button>}
+            {thaoTacDong?.(picked, run)}
+          </> }} />
+        {notice && <div className="alert alert-ok" style={{ margin: 8 }}>{notice}</div>}
+        <ErrorBox error={query.error ? errorText(query.error) : problem} />
+        {query.isLoading ? <Loading /> : (
+          <DataGrid
+            gon
+            storageKey={storageKey}
+            rows={rows}
+            rowKey={(r) => r.id}
+            rowClassName={(r) => dongChungTu((r as { status?: string }).status)}
+            onRowClick={chiTiet ? (r) => setDang(r) : (r) => run(async () => { await onOpen(r); })}
+            onRowDoubleClick={chiTiet ? (r) => run(async () => { await onOpen(r); }) : undefined}
+            maxHeight={chiTiet ? xemNhanh.maxHeight : undefined}
+            exportRef={nb.xuat}
+            columnsRef={nb.cot}
+            exportName={`${code}-${f.from}-${f.to}`}
+            emptyText={emptyText ?? `Chưa có ${title.toLowerCase()} nào trong khoảng này`}
+            columns={[ch.cot, ...columns]}
+          />
+        )}
+      </div>
+      {chiTiet && rows.length > 0 && xemNhanh.vach}
+      {chiTiet && rows.length > 0 && <ChiTietChungTu id={dang && rows.some((r) => r.id === dang.id) ? dang.id : null} />}
       {children}
     </>
   );

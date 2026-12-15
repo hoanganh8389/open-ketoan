@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 425
+      "count": 426
     }
   ],
   "items": [
@@ -12096,13 +12096,26 @@
       "phase": "PHASE-047",
       "title": "Khuôn MH11 cho khung danh sách phiếu quỹ dùng chung (VoucherListPage: phiếu thu / chi đơn lẻ, Chứng từ quỹ) và thẻ Hạn dùng KHO05",
       "priority": "P1",
-      "status": "partial",
-      "column": "partial",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
       "line": 53
+    },
+    {
+      "id": "S047-42",
+      "phase": "PHASE-047",
+      "title": "Khuôn MH11 cho các màn còn thanh vf-toolbar / catalog-toolbar (chứng từ, chuyển tiền nội bộ, phiếu công nợ, đề nghị điều chuyển, cài đặt điểm, hoá đơn điện tử;…",
+      "priority": "P1",
+      "status": "partial",
+      "column": "partial",
+      "claim": null,
+      "modules": [],
+      "facet": "F2",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 54
     }
   ]
 }

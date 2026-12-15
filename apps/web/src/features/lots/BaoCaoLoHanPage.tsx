@@ -34,8 +34,8 @@ const num = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 4 
 export function HanDungLo() {
   const [f, setF] = useState({ branchCodes: '', warehouses: '', search: '', muc: '' as '' | Muc });
   const set = (p: Partial<typeof f>) => setF((o) => ({ ...o, ...p }));
-  const [search, setSearch] = useState('');
-  const bl = useBoLoc({ muc: f.muc }, (v) => set({ muc: v.muc }), { muc: '' as '' | Muc });
+  // [2026-12-15 11:38 AM Võ Hoàng] PHASE-047 — S047-41: §3g — ô Tìm từ `trai` vào ngăn Bộ lọc; bỏ thayDauTrang={false} để dòng tiêu đề ẩn như hai thẻ kia của KHO05 (đóng góp)
+  const bl = useBoLoc({ muc: f.muc, search: f.search }, (v) => set({ muc: v.muc, search: v.search.trim() }), { muc: '' as '' | Muc, search: '' });
   const nb = useNutBang();
   const params = {
     split: '1', stock: '1',
@@ -51,12 +51,11 @@ export function HanDungLo() {
   const dem = (m: Muc) => all.filter((l) => mucOf(l.daysLeft) === m);
   return (
       <>
-        <ThanhDanhSach huongDan="kho-ton-theo-lo" thayDauTrang={false} lamMoi={() => void q.refetch()} bang={nb} inDs={false}
+        <ThanhDanhSach huongDan="kho-ton-theo-lo" lamMoi={() => void q.refetch()} bang={nb} inDs={false}
           chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => set({ branchCodes }), kho: { value: f.warehouses, onChange: (warehouses) => set({ warehouses }) } }}
-          trai={<input className="input" type="search" placeholder="Mã, tên, số lô" value={search} style={{ width: 240 }} onChange={(e) => setSearch(e.target.value)} onBlur={() => set({ search: search.trim() })} onKeyDown={(e) => { if (e.key === 'Enter') set({ search: search.trim() }); }} />}
-          boLoc={bl.boLoc(<div className="field"><label>Tình trạng hạn</label><select className="select input" value={bl.nhap.muc} onChange={(e) => bl.dat('muc', e.target.value as '' | Muc)}>
+          boLoc={bl.boLoc(<><input className="input" type="search" placeholder="Mã, tên, số lô" value={bl.nhap.search} onChange={(e) => bl.dat('search', e.target.value)} /><div className="field"><label>Tình trạng hạn</label><select className="select input" value={bl.nhap.muc} onChange={(e) => bl.dat('muc', e.target.value as '' | Muc)}>
                 <option value="">Có hạn dùng</option>{(Object.keys(MUC) as Muc[]).map((m) => <option key={m} value={m}>{MUC[m].label}</option>)}
-              </select></div>)} />
+              </select></div></>)} />
         <div className="kpis">
           {(['expired', 'm7', 'm15', 'm30'] as Muc[]).map((m) => { const r = dem(m); return (
             <button key={m} type="button" className={`card kpi ${f.muc === m ? 'active' : ''}`} style={{ textAlign: 'left', cursor: 'pointer' }} title={`${MUC[m].title} — bấm để lọc`} onClick={() => set({ muc: f.muc === m ? '' : m })}>

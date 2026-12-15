@@ -7,7 +7,7 @@
  * Bấm một dòng để mở phiếu. Phiếu đã xóa (đã đảo bút toán) không hiện trong danh sách.
  * Thêm: "Lập từ mẫu…" điền sẵn từ bút toán mẫu; ký xác nhận hàng loạt các phiếu đã chọn.
  */
-import { NhapExcelWizard, NutNhapExcel } from '@/components/NhapExcelWizard';
+import { NhapExcelWizard } from '@/components/NhapExcelWizard';
 import { nhapPhieu } from '@/lib/nhapExcel';
 import { KpiTien } from '@/components/KpiDanhMuc';
 import { useEffect, useState } from 'react';
@@ -386,35 +386,23 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
         const lines = rest.lines.map(({ settleItemId: _a, settleDocNo: _b, settleDocDate: _c, settleTotal: _e, settleRemaining: _f, ...l }) => l);
         setForm({ initial: { ...rest, lines, name: '', isActive: true } as VoucherTemplateInput, seq: Date.now(), type: r.docType });
       }}
-      extraPanel={(picked) => <PrintButton screen={VOUCHER_SCREEN[type]} templates={VOUCHER_TEMPLATES[type]} label="In các phiếu đã chọn" getDocs={() => printPicked(picked)} />}
-      extraToolbar={(picked, run) => (
+      // [2026-12-15 11:40 AM Võ Hoàng] PHASE-047 — S047-41: khuôn MH11 (§3g) cho Chứng từ quỹ / phiếu đơn lẻ — Loại phiếu vào Bộ lọc; Nhập Excel lên thanh; Lập từ mẫu vào Thêm ▾; Ghi sổ, In các phiếu đã chọn trên thanh "Đã chọn N" (đóng góp)
+      boLoc={tatCa ? bl.boLoc(
+        <select className="select input" value={bl.nhap.loai} title="Loại phiếu" onChange={(e) => bl.dat('loai', e.target.value as CashType | '')}>
+          <option value="">Loại phiếu: Tất cả</option>
+          {types.map((t) => <option key={t} value={t}>{LOAI_QUY[t]}</option>)}
+        </select>) : undefined}
+      nhapExcel={canWrite && nhapPhieu(type) ? () => setNhapEx(true) : undefined}
+      themLuaChon={canWrite ? templates.map((t) => ({ key: `mau-${t.code}`, label: `${t.code} — ${t.name}`, onClick: () => setForm({ initial: t.voucher, seq: Date.now() }) })) : []}
+      thaoTacDong={(picked, run) => (
         <>
-          {tatCa && (
-            <select className="select input" style={{ height: 26, marginLeft: 8, width: 'auto' }} value={loai} title="Loại phiếu" onChange={(e) => setLoai(e.target.value as CashType | '')}>
-              <option value="">Loại phiếu: Tất cả</option>
-              {types.map((t) => <option key={t} value={t}>{LOAI_QUY[t]}</option>)}
-            </select>
-          )}
-          {pair && (
-            <select className="select input" style={{ height: 26, marginLeft: 8, width: 'auto' }} value={loai} title="Loại phiếu" onChange={(e) => setLoai(e.target.value as CashType | '')}>
-              <option value="">Loại phiếu: Tất cả</option>
-              <option value={type}>{VOUCHER_META[type].title}</option>
-              <option value={pair}>{VOUCHER_META[pair].title}</option>
-            </select>
-          )}
-          {canWrite && <button disabled={!picked.some((r) => r.status === 'pending')} title="Ghi sổ các phiếu chờ duyệt đã tích (phiếu nhập Excel…); phiếu lỗi báo riêng, phiếu khác vẫn ghi" onClick={() => run(() => ghiSo(picked.filter((r) => r.status === 'pending')))}><BookCheck size={15} /> Ghi sổ{picked.some((r) => r.status === 'pending') ? ` ${picked.filter((r) => r.status === 'pending').length}` : ''}</button>}
-          {canWrite && nhapPhieu(type) && <NutNhapExcel loai={nhapPhieu(type)!} />}
-          <PrintButton bare screen={VOUCHER_SCREEN[type]} templates={VOUCHER_TEMPLATES[type]} getDocs={() => printPicked(picked)} />
-          {canWrite && templates.length > 0 && (
-            <select className="select input" style={{ height: 26, marginLeft: 8, width: 'auto' }} value="" title="Lập phiếu điền sẵn từ bút toán mẫu" onChange={(e) => { const t = templates.find((x) => x.code === e.target.value); if (t) { setNotice(null); setForm({ initial: t.voucher, seq: Date.now() }); } }}>
-              <option value="">Lập từ mẫu…</option>
-              {templates.map((t) => <option key={t.code} value={t.code}>{t.code} — {t.name}</option>)}
-            </select>
-          )}
+          {canWrite && picked.some((r) => r.status === 'pending') && <button type="button" className="btn btn-sm" title="Ghi sổ các phiếu chờ duyệt đã tích (phiếu nhập Excel…); phiếu lỗi báo riêng, phiếu khác vẫn ghi" onClick={() => run(() => ghiSo(picked.filter((r) => r.status === 'pending')))}><BookCheck size={15} /> Ghi sổ {picked.filter((r) => r.status === 'pending').length}</button>}
+          <PrintButton screen={VOUCHER_SCREEN[type]} templates={VOUCHER_TEMPLATES[type]} label="In các phiếu đã chọn" getDocs={() => printPicked(picked)} />
         </>
       )}
     >
       {hopMo}
+      {nhapEx && nhapPhieu(type) && <NhapExcelWizard loai={nhapPhieu(type)!} onClose={() => setNhapEx(false)} />}
     </VoucherListPage>
   );
 }
