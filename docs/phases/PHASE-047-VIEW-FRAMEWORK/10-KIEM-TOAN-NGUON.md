@@ -146,3 +146,56 @@ CSS: `apps/web/src/styles/theme.css` (2 417 dòng), `giao-dien-xanh.css` (602), 
 ### 10.5 Đưa test web vào CI (bước chốt riêng)
 
 Thêm bước `npm run test:web` vào `ci.yml` là **phép kiểm mức chặn mới** ⇒ theo [RULE-FLOW §3](../../rules/RULE-FLOW.md) cần chữ chốt ở [RULE-QUALITY-GATE](../../rules/RULE-QUALITY-GATE.md) trước. Điều kiện đề xuất: `test:web` xanh trên `main` một tuần liền; khi đó mở PR tài liệu chốt, rồi PR sửa `ci.yml`.
+
+### 10.6 Đề xuất chốt thiết kế: test tương tác và job CI (chờ chữ chốt)
+<!-- [2026-12-16 11:49 AM Võ Hoàng] PHASE-047 — §10.6: đề xuất lớp A jsdom + testing-library (devDependencies apps/web), lớp B dùng lại chụp Edge headless của lõi, job test-web; Q047-T1..T3 chờ chủ dự án (đóng góp) -->
+
+**Trạng thái: Đề xuất — chờ chữ chốt.** Đây là phần chốt thiết kế theo RULE-FLOW §3 cho hai thứ dùng chung: phụ thuộc mới cho test web và phép kiểm chặn mới trong CI (nối tiếp §10.3–10.5). Chưa có mã.
+**Trạng thái: Đề xuất — chờ chữ chốt.** Tài liệu này là PR chốt thiết kế theo [RULE-FLOW §3](../../rules/RULE-FLOW.md) cho hai thứ dùng chung: phụ thuộc mới cho test web và một phép kiểm chặn mới trong CI. Chưa có mã nào theo đề xuất này.
+
+#### 10.6.1 Vì sao cần
+
+- Bảng chấm 18 tiêu chí Mua hàng ([30 §4.8–4.10](30-BANG-DIEM.md)) chỉ cho 5 điểm khi có **test tương tác đã chạy** (bấm, gõ, bàn phím, tiêu điểm, mở / đóng). Hiện đạt **0 / 18 PASS**.
+- Test web hiện có (`npm run test:web`, S047-6) chạy vitest **không có DOM**: chỉ hàm thuần và `renderToStaticMarkup`. Không bấm được nút, không kiểm được tiêu điểm hay trạng thái sau thao tác.
+- MH-18 (màn nhỏ) cần trình duyệt thật để đo bố cục; jsdom không tính bố cục.
+- `test:web` chưa có trong `.github/workflows/ci.yml`: test đỏ không chặn được PR.
+
+#### 10.6.2 Đề xuất
+
+| Lớp | Công cụ | Dùng cho | Đặt ở đâu |
+|---|---|---|---|
+| A. Tương tác thành phần | `jsdom` + `@testing-library/react` + `@testing-library/user-event` (devDependencies của `apps/web`) | bấm, gõ, Esc / Enter / Tab, tiêu điểm, chọn dòng, mở xem nhanh, trạng thái tải / trống / lỗi, ẩn nút theo quyền | tệp `*.ui.test.tsx` cạnh màn, đầu tệp `// @vitest-environment jsdom`; tệp khác giữ môi trường node như cũ |
+| B. Trình duyệt thật | dùng lại cách của lõi trước: Edge headless có sẵn trên máy, không thêm phụ thuộc (`open-silk/packages/web-shell/test/chup/*`, §10.4); Playwright chỉ khi lõi chọn Playwright | MH-18 bố cục ≤ 640px, luồng đủ MH11 → phiếu → ghi sổ, chụp màn so mockup (SC-UX-3 của `BIZCITY-UX-v1`) | PR chốt riêng; cần máy chủ API + CSDL test |
+| C. CI | job `test-web` trong `ci.yml`: `npm ci` → build `@ketoan/contracts`, `@bizcity/mua-hang-domain` → `npm run test:web` | chặn PR làm đỏ test web | bật chặn sau khi CI hết khoá billing |
+
+Luật cho lớp A:
+
+1. Không gọi mạng: thay `@/lib/api` bằng bản giả trong test; dữ liệu giả, không dữ liệu khách (R-SEC-10).
+2. Tìm phần tử theo vai và tên truy cập (`getByRole('button', { name })`) — test được luôn a11y tối thiểu.
+3. Không so ảnh / chuỗi HTML lớn; so hành vi (sau khi bấm thì thấy gì, gọi gì).
+4. Màn dùng thành phần lõi (`SavedViews`, `ScopeSelector`, `LineGrid`…): test hành vi của màn, không test lại lõi.
+
+#### 10.6.3 Phụ thuộc (R-KER-8)
+
+- Chỉ **devDependencies** của `apps/web`; không vào bản dựng chạy thật, không vào `packages/*`, Kernel, module.
+- jsdom, testing-library, user-event: giấy phép MIT. Phiên bản ghim khi làm, ghi vào PR mã.
+- Lõi open-silk hiện không có thư viện test DOM nào trong mã; nếu lõi chọn khác sau này thì app đổi theo lõi.
+
+#### 10.6.4 Mở khoá được gì (ước tính, người kiểm độc lập chấm)
+
+| Tiêu chí | Điểm hiện tại → có lớp A |
+|---|---|
+| MH-01, 03–09, 11, 13, 14, 16, 17 (13 tiêu chí) | tối đa 4 → 5 khi có test tương tác tương ứng |
+| MH-12 | 4 → 5 (test ẩn nút theo quyền trên màn thật) |
+| MH-18 | cần lớp B |
+| MH-02, 10, 15 | còn chờ lõi (lọc chi nhánh phía máy chủ, đổi thứ tự cột, phân trang) |
+
+#### 10.6.5 Câu hỏi cần chủ dự án quyết
+
+| Mã | Câu hỏi | Đề xuất |
+|---|---|---|
+| Q047-T1 | Duyệt lớp A (jsdom + testing-library + user-event, devDependencies của `apps/web`)? | Duyệt |
+| Q047-T2 | Job `test-web` thành kiểm bắt buộc của PR khi CI hết khoá? | Bắt buộc, như `typecheck` |
+| Q047-T3 | Lớp B làm ở PR chốt riêng, sau lớp A, dùng lại cách chụp Edge headless của lõi? | Sau lớp A; dùng cách của lõi, không thêm Playwright trừ khi lõi chọn |
+
+Sau khi có chữ chốt: một dòng giữ chỗ, một PR mã thêm phụ thuộc + `vitest` cho `*.ui.test.tsx` + 3 tệp test đầu tiên (MH11: lọc, chọn dòng mở xem nhanh, ẩn nút theo quyền), một PR thêm job CI.
