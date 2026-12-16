@@ -27,6 +27,7 @@ import {
   type KieuO,
 } from '@/lib/ngayNhap';
 import './ngay-input.css';
+import { useT } from '@bizcity/web-shell/i18n';
 
 /** Sự kiện đổi giá trị — cùng dạng phần ô gốc hay dùng (`e.target.value`). */
 export interface OThoiGianChangeEvent {
@@ -189,6 +190,8 @@ function LichThang({ neo, dangXem, setDangXem, chon, min, max, dangChon, xoaDuoc
   neo: HTMLInputElement; dangXem: string; setDangXem: (v: string) => void; chon: (iso: string) => void;
   min?: string | number; max?: string | number; dangChon: string; xoaDuoc: boolean;
 }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const [vt, setVt] = useState<CSSProperties>({ visibility: 'hidden' });
   const hop = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -237,7 +240,7 @@ function LichThang({ neo, dangXem, setDangXem, chon, min, max, dangChon, xoaDuoc
       </table>
       <div className="o-tg-chan">
         <button type="button" tabIndex={-1} disabled={!trongKhoang(homNay, min, max)} onClick={() => chon(homNay)}
-          title={trongKhoang(homNay, min, max) ? undefined : 'Hôm nay ngoài khoảng ngày cho phép của ô — chọn ngày khác trong lịch'}>Hôm nay</button>
+          title={trongKhoang(homNay, min, max) ? undefined : 'Hôm nay ngoài khoảng ngày cho phép của ô — chọn ngày khác trong lịch'}>{t('period.today')}</button>
         {xoaDuoc && <button type="button" tabIndex={-1} onClick={() => chon('')}>Xoá</button>}
       </div>
     </div>,

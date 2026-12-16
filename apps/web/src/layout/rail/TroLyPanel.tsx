@@ -13,6 +13,7 @@ import { fold, searchGuides, searchScreens } from '../../addins/tro-ly/knowledge
 import type { GonGroup } from '../menu-gon';
 import { ViecRow } from './ViecPanel';
 import { viecOf, type Viec } from './useViec';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Reply { screens: { label: string; path: string; code?: string; group: string }[]; guides: { key: string; title: string }[] }
 interface Msg { from: 'user' | 'bot'; text: string; reply?: Reply }
@@ -21,6 +22,8 @@ const STORE = 'ketoan.troly.gon';
 const load = (): Msg[] => { try { const v = JSON.parse(sessionStorage.getItem(STORE) ?? 'null'); return Array.isArray(v) ? v : []; } catch { return []; } };
 
 export function TroLyPanel({ menu, items, group, onShowViec, onGo }: { menu: MenuItem[]; items: Viec[]; group?: GonGroup; onShowViec: () => void; onGo: () => void }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const navigate = useNavigate();
   const [msgs, setMsgs] = useState<Msg[]>(load);
   const [text, setText] = useState('');
@@ -62,7 +65,7 @@ export function TroLyPanel({ menu, items, group, onShowViec, onGo }: { menu: Men
           </>
         )}
         {!msgs.length && !viec.length && <div className="rail-ai-hello"><Sparkles size={26} /><b>{group ? `Đang làm: ${group.label}` : 'Bạn cần gì?'}</b><span>Gõ tên màn hoặc điều cần làm</span></div>}
-        {msgs.length > 0 && <div className="rail-sec-head"><b>Hỏi đáp</b><button type="button" className="rail-link" onClick={() => setMsgs([])}>Làm mới</button></div>}
+        {msgs.length > 0 && <div className="rail-sec-head"><b>Hỏi đáp</b><button type="button" className="rail-link" onClick={() => setMsgs([])}>{t('ui.refresh')}</button></div>}
         <div className="rail-chat">
           {msgs.map((m, i) => (
             <div key={i} className={`troly-msg ${m.from}`}>
@@ -79,7 +82,7 @@ export function TroLyPanel({ menu, items, group, onShowViec, onGo }: { menu: Men
       </div>
       <form className="troly-input" onSubmit={(e) => { e.preventDefault(); ask(text); }}>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder={group ? `Tìm màn, hỏi về ${group.label}…` : 'Tìm màn, hỏi cách làm…'} />
-        <button type="submit" disabled={!text.trim()} title="Gửi"><Send size={16} /></button>
+        <button type="submit" disabled={!text.trim()} title={t('ketoan:action.send')}><Send size={16} /></button>
       </form>
       {guide && <HelpDrawer guideKey={guide} onClose={() => setGuide(null)} />}
     </>

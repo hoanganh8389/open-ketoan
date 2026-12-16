@@ -12,6 +12,7 @@ import { getGuide } from '@/help/guides';
 import { api, errorText } from '@/lib/api';
 import { Drawer } from './ui';
 import '@/features/help/huong-dan.css';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export interface HelpCard { id: string; title: string; format: 'md' | 'html'; body?: string; sourceKey: string; updatedBy: string; updatedAt: string; places?: { key: string; label: string }[] }
 export const HELP_PAGE = '/he-thong/huong-dan';
@@ -21,6 +22,8 @@ const titleOfMd = (md: string, key: string) => (md.match(/^#\s+(.+)$/m)?.[1] ?? 
 
 // [2026-11-16 kiennt] `extra`: phần riêng của màn hiện dưới thẻ hướng dẫn (vd bảng Nghiệp vụ dùng loại kho của DM18) (đóng góp)
 export function HelpDrawer({ guideKey, label, onClose, extra }: { guideKey: string; label?: string; onClose: () => void; extra?: ReactNode }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const qc = useQueryClient();
   const place = useQuery({ queryKey: ['help', 'place', guideKey], queryFn: () => api.get<{ key: string; label: string; card: HelpCard | null }>('/api/v1/help/place', { key: guideKey }), refetchOnWindowFocus: true });
   const cards = useQuery({ queryKey: ['help', 'cards'], queryFn: () => api.get<HelpCard[]>('/api/v1/help/cards'), staleTime: 30_000 });
@@ -67,7 +70,7 @@ export function HelpDrawer({ guideKey, label, onClose, extra }: { guideKey: stri
         <a className="btn btn-sm" href={HELP_PAGE} target="_blank" rel="noreferrer" title="Mở trang Thẻ hướng dẫn">Tất cả thẻ</a>
       </div>
       {err && <div className="alert alert-bad">{err}</div>}
-      {place.isLoading || busy ? <div className="muted">Đang tải…</div>
+      {place.isLoading || busy ? <div className="muted">{t('state.loading')}</div>
         : card ? <div className="doc help-doc" dangerouslySetInnerHTML={{ __html: html || '<p class="muted">Thẻ chưa có nội dung. Bấm Sửa thẻ để soạn.</p>' }} />
         : <div className="muted" style={{ padding: 8 }}>Màn này chưa có hướng dẫn. Chọn một thẻ có sẵn ở trên hoặc bấm <b>+ Thẻ mới</b>.</div>}
       {extra}

@@ -11,6 +11,7 @@ import { useLocation } from 'react-router-dom';
 import { Save, Star, Trash2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { PERIOD_PRESETS, presetOf } from '@/lib/format';
+import { useT } from '@bizcity/web-shell/i18n';
 
 type ThamSo = Record<string, unknown>;
 interface Bo { name: string; value: ThamSo; ky?: string; macDinh?: boolean }
@@ -40,6 +41,8 @@ function giaTri(cur: ThamSo, b: Bo): ThamSo {
 }
 
 export function BoThamSo({ value, onApply, id, bridge }: Partial<BoThamSoProps> & { bridge?: MutableRefObject<BranchBridge | null> }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const { user } = useAuth();
   const { pathname, search } = useLocation();
   const key = keyOf(user?.id ?? 'guest', id ?? pathname);
@@ -118,7 +121,7 @@ export function BoThamSo({ value, onApply, id, bridge }: Partial<BoThamSoProps> 
             <span className="muted bo-ts-ky">{presetOf(cur.from, cur.to) ? `Kỳ lưu theo "${kyLabel(presetOf(cur.from, cur.to))}" — tự đổi theo ngày mở` : 'Kỳ lưu đúng ngày đang chọn'}</span>
           )}
           <div className="row" style={{ gap: 6 }}>
-            <button type="submit" className="btn btn-sm btn-primary" disabled={!ten.trim()} title={ten.trim() ? undefined : 'Nhập tên bộ tham số để lưu'}>Lưu</button>
+            <button type="submit" className="btn btn-sm btn-primary" disabled={!ten.trim()} title={ten.trim() ? undefined : 'Nhập tên bộ tham số để lưu'}>{t('common.save')}</button>
             <button type="button" className="btn btn-sm" onClick={() => setTen(null)}>Huỷ</button>
           </div>
         </form>

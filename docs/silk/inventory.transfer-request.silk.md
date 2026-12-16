@@ -7,8 +7,8 @@ keywords: [điều chuyển, đề nghị, chi nhánh, KHO04, transfer request, 
 version: 0.1.1
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 7157f5ccff761243c959603024c56bf2a55a5860
-updated: 2026-12-13
+commit: b68e8fe6195c4e79a5525d6e4d1364886b03241d
+updated: 2026-12-15
 origin: retrospective
 spec: mixed
 implementation: implemented
@@ -23,6 +23,7 @@ related: [inventory.stock-transfer, catalog.item-identity]
 <!-- [2026-12-13 05:05 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — Silk nháp trích từ tài liệu và mã hiện hữu (Golden Case 1); chưa được người nghiệp vụ duyệt. -->
 <!-- [2026-12-13 07:44 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — thêm loại quy tắc để nạp dần -->
 <!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
+<!-- [2026-12-15 11:09 PM Johnny Chu - Chu Hoàng Anh] MAT-16d — ghim lại b68e8fe61: tệp nguồn đổi nhưng không chạm quy tắc nào (silk reconcile) -->
 
 # Silk — Đề nghị điều chuyển hàng hoá (KHO04)
 

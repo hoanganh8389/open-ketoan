@@ -11,6 +11,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { WARN_ACK_MIN_REASON, type CatalogFinding, type CatalogWarnAck } from '@ketoan/contracts';
 import { api } from '@/lib/api';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const ICON: Record<CatalogFinding['level'], string> = { info: 'ℹ', guide: '▶', warn: '⚠', block: '✘' };
 
@@ -34,11 +35,13 @@ export function useCatalogWhy(url: string, draft: Record<string, unknown>, enabl
 }
 
 export function WhyPanel({ findings, onFix }: { findings: readonly CatalogFinding[]; onFix?: (set: Record<string, unknown>) => void }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const [open, setOpen] = useState<Record<string, boolean>>({});
   if (!findings.length) return null;
   return (
     <div className="why full" role="status" aria-live="polite">
-      <div className="why-t">Vì sao</div>
+      <div className="why-t">{t('ketoan:field.reason_why')}</div>
       {findings.map((f) => {
         const expandable = f.level === 'guide';
         const shown = !expandable || open[f.code];
@@ -131,12 +134,13 @@ export function savedNote(findings: readonly CatalogFinding[], opts: { draft?: b
 
 /** Chỗ hiện dòng nhắc — gắn một lần ở khung ứng dụng. */
 export function SavedFlash() {
+  const { t } = useT();
   const text = useSyncExternalStore((cb) => { flashSubs.add(cb); return () => { flashSubs.delete(cb); }; }, () => flashText);
   if (!text) return null;
   return (
     <div className="why-flash" role="status" aria-live="polite">
       <span>{text}</span>
-      <button type="button" className="btn btn-xs" onClick={() => { flashText = null; notify(); }} aria-label="Đóng">×</button>
+      <button type="button" className="btn btn-xs" onClick={() => { flashText = null; notify(); }} aria-label={t('ui.close')}>×</button>
     </div>
   );
 }

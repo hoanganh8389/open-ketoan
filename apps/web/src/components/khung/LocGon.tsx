@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import './khung.css';
 import { CalendarRange, ChevronDown, ChevronLeft, ChevronRight, Filter, X } from 'lucide-react';
 import { PERIOD_PRESETS, presetOf } from '@/lib/format';
+import { useT } from '@bizcity/web-shell/i18n';
 
 /** Hộp nổi dưới một nút: bấm ra ngoài / Esc thì đóng (bỏ qua hộp chọn nổi của các ô bên trong). */
 function useHopNoi() {
@@ -124,16 +125,18 @@ export function useBoLoc<T extends Record<string, unknown>>(dangAp: T, apDung: (
 // [2026-12-02 11:40 AM kiennt] NT-MH-039 — Bộ lọc là ngăn bên phải: tiêu đề + nút đóng, ô xếp dọc, chân "Bộ lọc mặc định" và nút xanh "Lọc" (đóng góp)
 /** Nút phễu (số trên nút = số lọc đang bật) mở ngăn Bộ lọc bên phải. Ô trong ngăn là bản nháp: chỉ áp khi bấm Lọc. */
 export function NutLocGon({ soLoc, onMo, onLoc, onMacDinh, children }: { soLoc: number; onMo: () => void; onLoc: () => void; onMacDinh: () => void; children: ReactNode }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const h = useHopNoi();
   const mo = () => { if (!h.mo) onMo(); h.setMo((v) => !v); };
   return (
     <>
-      <button ref={h.nut} type="button" className={`btn btn-sm btn-icon ct-pheu${soLoc ? ' on' : ''}`} onClick={mo} aria-expanded={h.mo} data-tip={soLoc ? `Bộ lọc (đang bật ${soLoc})` : 'Bộ lọc'} aria-label="Bộ lọc">
+      <button ref={h.nut} type="button" className={`btn btn-sm btn-icon ct-pheu${soLoc ? ' on' : ''}`} onClick={mo} aria-expanded={h.mo} data-tip={soLoc ? `Bộ lọc (đang bật ${soLoc})` : 'Bộ lọc'} aria-label={t('filter.show')}>
         <Filter size={16} />{soLoc > 0 && <span className="ct-pheu-so">{soLoc}</span>}
       </button>
       {h.mo && createPortal(
-        <aside ref={h.hop as React.RefObject<HTMLElement>} className="ct-ngan-loc" aria-label="Bộ lọc">
-          <div className="ct-ngan-dau"><b>Bộ lọc</b><button type="button" onClick={() => h.setMo(false)} aria-label="Đóng"><X size={18} /></button></div>
+        <aside ref={h.hop as React.RefObject<HTMLElement>} className="ct-ngan-loc" aria-label={t('filter.show')}>
+          <div className="ct-ngan-dau"><b>{t('filter.show')}</b><button type="button" onClick={() => h.setMo(false)} aria-label={t('ui.close')}><X size={18} /></button></div>
           <div className="ct-ngan-than">{children}</div>
           <div className="ct-ngan-chan">
             <button type="button" className="btn" onClick={onMacDinh}>Bộ lọc mặc định</button>

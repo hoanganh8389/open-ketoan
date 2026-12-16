@@ -17,6 +17,7 @@ import { useOrgTree } from '@/lib/orgUnits';
 import { ChevronDown, ChevronRight, Building2, MapPin, Store, Warehouse } from 'lucide-react';
 import { branchOff, indexOrg, levelName, matchText, type OrgBranch, type OrgNode, type OrgTree } from '@/lib/orgUnits';
 import './cay-don-vi.css';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export interface CayDonViProps {
   tree: OrgTree | undefined;
@@ -51,6 +52,8 @@ export function CayDonVi({
   tree, showBranches = false, showWarehouses = false, checkable = false, picked = [], pickedWarehouses = [], onPick,
   selected, onSelect, onSelectBranch, nodeExtra, height = 420, openLevel = 1, hideActiveToggle = false, moSan, nhanChonTat = 'Chọn tất', chiGom = null,
 }: CayDonViProps) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const ix = useMemo(() => indexOrg(tree), [tree]);
   const [q, setQ] = useState('');
   const [onlyActive, setOnlyActive] = useState(true);
@@ -191,9 +194,9 @@ export function CayDonVi({
       {checkable && (
         <div className="cdv-tools">
           <button type="button" className="btn btn-sm" onClick={() => emit(new Set(allVisible.map((b) => b.code)), new Set())}>{nhanChonTat}</button>
-          <button type="button" className="btn btn-sm" onClick={() => emit(new Set(), new Set())}>Bỏ chọn</button>
-          <button type="button" className="btn btn-sm btn-ghost" onClick={() => setOpen(new Set((tree?.nodes ?? []).map((n) => n.code)))}>Mở hết</button>
-          <button type="button" className="btn btn-sm btn-ghost" onClick={() => setOpen(new Set(ix.roots.map((r) => r.code)))}>Thu gọn</button>
+          <button type="button" className="btn btn-sm" onClick={() => emit(new Set(), new Set())}>{t('ketoan:action.clear_selection')}</button>
+          <button type="button" className="btn btn-sm btn-ghost" onClick={() => setOpen(new Set((tree?.nodes ?? []).map((n) => n.code)))}>{t('grid.expand_all')}</button>
+          <button type="button" className="btn btn-sm btn-ghost" onClick={() => setOpen(new Set(ix.roots.map((r) => r.code)))}>{t('filter.collapse')}</button>
         </div>
       )}
       <div className="cdv-body" style={{ maxHeight: height }}>
@@ -215,6 +218,7 @@ export function CayDonVi({
  * Ô "Thuộc SĐTC" (như form chi nhánh quen dùng): hiện đường dẫn nút, bấm kính lúp mở cây sơ đồ tổ chức để chọn.
  */
 export function ChonSoDoToChuc({ value, onChange, disabled }: { value: string | null; onChange: (code: string | null) => void; disabled?: boolean }) {
+  const { t } = useT();
   const tree = useOrgTree();
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState<string | null>(value);
@@ -225,9 +229,9 @@ export function ChonSoDoToChuc({ value, onChange, disabled }: { value: string | 
       <button type="button" className="btn btn-sm" disabled={disabled} title="Chọn trên sơ đồ tổ chức" onClick={() => { setPick(value); setOpen(true); }}><Search size={14} /></button>
       {open && (
         <Modal title="Chọn sơ đồ tổ chức" onClose={() => setOpen(false)}
-          footer={<><button className="btn btn-primary" disabled={!pick} title={pick ? undefined : 'Chọn một sơ đồ trong cây trước'} onClick={() => { onChange(pick); setOpen(false); }}>Chọn</button>
+          footer={<><button className="btn btn-primary" disabled={!pick} title={pick ? undefined : 'Chọn một sơ đồ trong cây trước'} onClick={() => { onChange(pick); setOpen(false); }}>{t('ketoan:action.select')}</button>
             {value && <button className="btn" onClick={() => { onChange(null); setOpen(false); }}>Bỏ gắn</button>}
-            <button className="btn" onClick={() => setOpen(false)}>Thoát</button></>}>
+            <button className="btn" onClick={() => setOpen(false)}>{t('modal.exit')}</button></>}>
           <div className="full"><CayDonVi tree={tree.data} selected={pick} onSelect={(n) => setPick(n.code)} height={420} openLevel={2} /></div>
         </Modal>
       )}

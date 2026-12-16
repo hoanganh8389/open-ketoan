@@ -17,6 +17,7 @@ import { CayNhomHang, indexNhom, useNhomHang } from './CayNhomHang';
 import type { LocChuan } from './locChuan';
 import { useKhoLoc, WarehouseCheckList } from './ReportPanel';
 import { NgayInput } from '@/components/NgayInput';
+import { useT } from '@bizcity/web-shell/i18n';
 
 /** Giá trị "không chi nhánh nào" (trùng BRANCH_NONE của bảng tham số). */
 const CN_NONE = '-';
@@ -51,6 +52,8 @@ function O({ icon, nhan, tomTat, khongDung, children, rong = 420 }: { icon: Reac
 
 // [2026-12-02 11:31 AM kiennt] NT-MH-039 — xuất ra để MH11 (kiểu gọn) dùng đúng ô chi nhánh dạng cây này trên thanh nút (đóng góp)
 export function OChiNhanh({ nguon }: { nguon?: LocChuan['cn'] }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   // [2026-11-26 07:00 PM Nguyễn Văn Thủy] UX — cây / danh sách chỉ chi nhánh đang làm việc và con cháu (cấp cha không tích được) (đóng góp)
   const { data: raw = [] } = useBranches();
   const { tree: cay, allowed } = useCayTheoLamViec();
@@ -78,7 +81,7 @@ export function OChiNhanh({ nguon }: { nguon?: LocChuan['cn'] }) {
         <div className="tlc-cn">
           <div className="tabs" style={{ margin: 0 }}>
             <button type="button" className={`tab ${the === 'cay' ? 'active' : ''}`} onClick={() => setThe('cay')} title="Cây theo cơ cấu tổ chức: tích một nút = chọn mọi chi nhánh bên dưới">Cây</button>
-            <button type="button" className={`tab ${the === 'ds' ? 'active' : ''}`} onClick={() => setThe('ds')}>Danh sách</button>
+            <button type="button" className={`tab ${the === 'ds' ? 'active' : ''}`} onClick={() => setThe('ds')}>{t('ketoan:field.list')}</button>
             <button type="button" className={`tab ${the === 'kho' ? 'active' : ''}`} disabled={!nguon?.kho} onClick={() => setThe('kho')}
               title={nguon?.kho ? 'Chọn riêng từng kho (phân kho); tích kho thì chi nhánh của kho được chọn theo' : 'Màn này không lọc riêng từng kho — số liệu gồm mọi kho của chi nhánh đã chọn'}>Kho{!nguon?.kho && <Lock size={11} style={{ marginLeft: 3 }} />}</button>
           </div>
@@ -108,8 +111,8 @@ export function OChiNhanh({ nguon }: { nguon?: LocChuan['cn'] }) {
           <div className="row tlc-chan">
             <span className="muted">{tomTat}</span>
             <button type="button" className="btn btn-sm" onClick={() => { nguon?.onChange(CN_NONE); nguon?.kho?.onChange(''); }} title="Bỏ chọn mọi chi nhánh, kho rồi tích lại cái cần xem">Bỏ chọn tất cả</button>
-            <button type="button" className="btn btn-sm" onClick={() => { nguon?.onChange(''); nguon?.kho?.onChange(''); }}>Chọn tất cả</button>
-            <button type="button" className="btn btn-sm btn-primary" onClick={dong}>Xong</button>
+            <button type="button" className="btn btn-sm" onClick={() => { nguon?.onChange(''); nguon?.kho?.onChange(''); }}>{t('ketoan:action.select_all')}</button>
+            <button type="button" className="btn btn-sm btn-primary" onClick={dong}>{t('ketoan:action.done')}</button>
           </div>
         </div>
       )}
@@ -121,13 +124,14 @@ const dmy = (v: string) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v.slice(8, 10)}/$
 
 // [2026-12-15 10:23 AM Võ Hoàng] PHASE-047 — S047-39: xuất OKy cho thanh trên của báo cáo (khuôn MH11) (đóng góp)
 export function OKy({ nguon }: { nguon?: LocChuan['ky'] }) {
+  const { t } = useT();
   if (!nguon) return <O icon={<CalendarDays size={14} />} nhan="Kỳ" tomTat="Tất cả" khongDung />;
   const { from, to } = nguon;
   const doi = (a: string, b: string) => { rememberPeriod(a, b); nguon.onChange(a, b); };
   const p = presetOf(from, to);
   if (nguon.chiDen) return (
     <div className="tlc-o tlc-ky" title="Báo cáo số dư tại ngày">
-      <CalendarDays size={14} /><span>Đến ngày</span>
+      <CalendarDays size={14} /><span>{t('period.to')}</span>
       <NgayInput className="input" value={to} onChange={(e) => e.target.value && nguon.onChange('', e.target.value)} />
     </div>
   );
@@ -136,7 +140,7 @@ export function OKy({ nguon }: { nguon?: LocChuan['ky'] }) {
       <CalendarDays size={14} />
       <select className="select input chon-ky" value={p} title="Chọn nhanh kỳ xem" onChange={(e) => { const x = PERIOD_PRESETS.find((k) => k.key === e.target.value); if (x) doi(...x.range()); }}>
         {/* [2026-12-14 11:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: dấu để dòng tóm tắt bỏ qua ô này */}
-        <option value="" data-khong-tom-tat="">Tuỳ chọn</option>
+        <option value="" data-khong-tom-tat="">{t('period.custom')}</option>
         {PERIOD_PRESETS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
       </select>
       <NgayInput className="input" value={from} title={`Từ ngày ${dmy(from)}`} onChange={(e) => doi(e.target.value, to)} />
@@ -147,6 +151,7 @@ export function OKy({ nguon }: { nguon?: LocChuan['ky'] }) {
 }
 
 export function ONhom({ nguon }: { nguon?: LocChuan['nhom'] }) {
+  const { t } = useT();
   const q = useNhomHang();
   const ix = useMemo(() => indexNhom(q.data), [q.data]);
   const codes = nguon?.value ? nguon.value.split(',').filter(Boolean) : [];
@@ -158,8 +163,8 @@ export function ONhom({ nguon }: { nguon?: LocChuan['nhom'] }) {
           <CayNhomHang list={q.data} checkable picked={codes} onPick={(c) => nguon?.onChange(c.join(','))} height={320} hideInactive />
           <div className="row tlc-chan">
             <span className="muted">{tomTat}</span>
-            <button type="button" className="btn btn-sm" onClick={() => nguon?.onChange('')}>Tất cả</button>
-            <button type="button" className="btn btn-sm btn-primary" onClick={dong}>Xong</button>
+            <button type="button" className="btn btn-sm" onClick={() => nguon?.onChange('')}>{t('ketoan:choice.all')}</button>
+            <button type="button" className="btn btn-sm btn-primary" onClick={dong}>{t('ketoan:action.done')}</button>
           </div>
         </div>
       )}

@@ -13,6 +13,7 @@ import type { MenuItem } from '@ketoan/contracts';
 import { THEM_NHANH } from '@/lib/themNhanh';
 import { useHayDung } from './hay-dung';
 import { usePins } from './pins';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const allowedPaths = (menu: MenuItem[]) => new Set(menu.flatMap((g) => [g, ...(g.children ?? [])]).map((m) => m.path?.split('?')[0]).filter(Boolean) as string[]);
 
@@ -104,10 +105,13 @@ export function HayDungTop({ menu }: { menu: MenuItem[] }) {
 
 /** Menu trái chỉ còn nhãn "Phân hệ" (Thường dùng đã lên thanh trên). */
 export function NhanPhanHe({ collapsed }: { collapsed: boolean }) {
-  return collapsed ? null : <div className="gd-hay"><div className="gd-nav-label">Phân hệ</div></div>;
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
+  return collapsed ? null : <div className="gd-hay"><div className="gd-nav-label">{t('ketoan:field.module')}</div></div>;
 }
 
 export function HayDungNav({ menu, collapsed }: { menu: MenuItem[]; collapsed: boolean }) {
+  const { t } = useT();
   const list = useHayDung(menu).slice(0, 6);
   const { pathname } = useLocation();
   const { isPinned, toggle } = usePins();
@@ -133,7 +137,7 @@ export function HayDungNav({ menu, collapsed }: { menu: MenuItem[]; collapsed: b
           )}
         </>
       )}
-      <div className="gd-nav-label">Phân hệ</div>
+      <div className="gd-nav-label">{t('ketoan:field.module')}</div>
     </div>
   );
 }

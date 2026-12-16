@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Copy, ExternalLink } from 'lucide-react';
 import { api } from '@/lib/api';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export type DongLoi = {
   id: string; at: string;
@@ -48,6 +49,8 @@ export function useMoiQuyTac() {
 }
 
 export function ChiTietLoi({ r }: { r: DongLoi }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const ruleOf = useMoiQuyTac();
   const [daChep, setDaChep] = useState(false);
   const links = useLinksGiamSat();
@@ -67,7 +70,7 @@ export function ChiTietLoi({ r }: { r: DongLoi }) {
         {o('Mã tra cứu', d.requestId)}
       </dl>
       <table className="mh-mini" style={{ marginTop: 6 }}>
-        <thead><tr><th style={{ width: 130 }}>Mã lỗi</th><th>Báo</th><th>Vì sao</th><th>Cách sửa</th></tr></thead>
+        <thead><tr><th style={{ width: 130 }}>{t('ketoan:field.error_code')}</th><th>Báo</th><th>{t('ketoan:field.reason_why')}</th><th>{t('ketoan:field.fix')}</th></tr></thead>
         <tbody>{d.failed.map((f, i) => { const x = ruleOf(f.code); return (
           <tr key={i}><td className="mono" style={{ color: f.level === 'block' ? 'var(--bad)' : undefined }}>{f.code}</td><td>{f.title}</td>
             <td className="muted" style={{ fontSize: 12 }}>{x?.preview.why ?? (f.code.startsWith('FORM') || !x ? 'Chưa có mã chi tiết — cần khai quy tắc (docs/nghiep-vu/25 §6)' : '')}</td>

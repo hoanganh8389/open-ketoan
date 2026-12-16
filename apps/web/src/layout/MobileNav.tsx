@@ -11,10 +11,13 @@ import type { MenuItem } from '@ketoan/contracts';
 import { DANG_PHAT_TRIEN, DANG_PHAT_TRIEN_PAGE, matchHere, nhomHien, REPORT_PAGE, type GonGroup } from './menu-gon';
 import { GonIcon } from './SideNav';
 import { HayDungNav } from './ThemNhanh';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export function MobileNav({ menu, groups, active, onChoose, onClose }: {
   menu: MenuItem[]; groups: GonGroup[]; active?: GonGroup; onChoose: (key: string) => void; onClose: () => void;
 }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const [open, setOpen] = useState<string | null>(active?.key ?? null);
@@ -49,12 +52,12 @@ export function MobileNav({ menu, groups, active, onChoose, onClose }: {
                       {s.soon?.map((label) => <div key={label} className="mnav-item disabled" title={`${label} — ${DANG_PHAT_TRIEN}, chưa dùng được`}><span>{label}</span><small>{DANG_PHAT_TRIEN}</small></div>)}
                     </div>
                   ))}
-                  {g.reports.length > 0 && <button type="button" className="mnav-item" onClick={() => go(g.key, `${REPORT_PAGE}?nhom=${g.key}`)}><span>Báo cáo</span></button>}
+                  {g.reports.length > 0 && <button type="button" className="mnav-item" onClick={() => go(g.key, `${REPORT_PAGE}?nhom=${g.key}`)}><span>{t('ketoan:field.report')}</span></button>}
                 </>
               )}
             </div>
           ))}
-          <button type="button" className={`mnav-item top ${pathname === REPORT_PAGE ? 'active' : ''}`} onClick={() => go(null, REPORT_PAGE)}><BarChart3 size={16} /><span style={{ flex: 1 }}>Báo cáo</span></button>
+          <button type="button" className={`mnav-item top ${pathname === REPORT_PAGE ? 'active' : ''}`} onClick={() => go(null, REPORT_PAGE)}><BarChart3 size={16} /><span style={{ flex: 1 }}>{t('ketoan:field.report')}</span></button>
           <button type="button" className={`mnav-item top ${pathname === DANG_PHAT_TRIEN_PAGE ? 'active' : ''}`} onClick={() => go(null, DANG_PHAT_TRIEN_PAGE)}><BarChart3 size={16} /><span style={{ flex: 1 }}>Đang phát triển</span></button>
         </div>
       </nav>

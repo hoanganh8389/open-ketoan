@@ -12,6 +12,8 @@
  *                                                   #   + chặn commit mới mang dòng attribution AI (R-NO-AI-ATTRIBUTION, NO-AI-TRAILER)
  *                                                   #   + Silk CHỈ NHẮC: PR chạm nghiệp vụ đã có quyết định Silk chưa (bizcity_silk_thread@1 §5c)
  *                                                   #   + Lean Code CHỈ BÁO: nợ mới / tăng ở tệp đổi (bizcity_code_quality@1 §5a) — in ra, không chặn
+ *                                                   #   + OpenSilk Lint CHỈ BÁO: phát hiện mới ở tệp đổi (bizcity_lint@1, luật shadow) — in ra, không chặn
+ *   node scripts/moi-truong-dev.mjs --lint          # OpenSilk Lint quét CẢ repo (npm run lint:opensilk); thoát 1 khi KHÔNG ĐẠT / BỊ CHẶN / CHƯA ĐO
  *   node scripts/moi-truong-dev.mjs --bo-dong-ai    # xoá dòng attribution AI khỏi các commit chưa đẩy của nhánh hiện tại
  *
  * So với origin/main: chạy selfcheck trên một worktree tạm của origin/main (đệm theo SHA ở .git/bizcity/), so tập dấu vân tay `fp` của các phát hiện
@@ -121,6 +123,20 @@ export function tomTatLeanCode(out) {
   return { status: 'skip', message: `${j.verdict === 'BLOCKED' ? 'bị chặn' : 'chưa đo'} — ${lines[0] ?? 'không rõ lý do'}`, lines: lines.slice(1) };
 }
 
+// [2026-12-15 05:58 PM Johnny Chu - Chu Hoàng Anh] LINT-14 — OpenSilk Lint (bizcity_lint@1, bizcity-platform PHASE-010) tự chạy ở hook: CHỈ BÁO như Lean Code; luật đều shadow, đưa lên chặn cần fixture + bằng chứng PR + chữ chốt (RFC LINT §promotion).
+/** Tóm tắt `lint.mjs check --json` cho hook. Không bao giờ chặn: status 'pass' | 'warn' (phát hiện mới / không đạt) | 'skip' (bị chặn / chưa đo / đọc lỗi — không phải đạt). */
+export function tomTatLint(out) {
+  let j;
+  try { j = JSON.parse(String(out ?? '').slice(String(out ?? '').indexOf('{'))); } catch { return { status: 'skip', message: 'không đọc được kết quả lint.mjs', lines: [] }; }
+  const diags = j.diagnostics ?? [];
+  const lines = diags.slice(0, 10).map((d) => `${d.ruleId} ${d.file}${d.line ? `:${d.line}` : ''}  ${d.message}`);
+  if (diags.length > 10) lines.push(`… còn ${diags.length - 10}`);
+  const errs = (j.errors ?? []).map((e) => `${e.rule}: ${e.message}`);
+  if (j.verdict === 'PASS' && !j.new) return { status: 'pass', message: 'không có phát hiện mới ở tệp đổi (semantic chưa chạy)', lines: [] };
+  if (j.verdict === 'PASS' || j.verdict === 'FAIL') return { status: 'warn', message: `${j.new ?? diags.length} phát hiện mới ở tệp đổi — xem, sửa hoặc ghi lý do vào PR (luật shadow, không chặn)`, lines: [...errs.slice(0, 5), ...lines] };
+  return { status: 'skip', message: `${j.verdict === 'BLOCKED' ? 'bị chặn' : 'chưa đo'} — ${errs[0] ?? 'không rõ lý do'}`, lines: errs.slice(1, 6) };
+}
+
 // [2026-12-11 12:13 AM Johnny Chu - Chu Hoàng Anh] NO-AI-TRAILER-SKIP — máy nào --bo-dong-ai không tự sửa được: BO_QUA_KIEM_DONG_AI=1 git push
 // chỉ bỏ đúng kiểm dòng ghi công AI (vẫn in commit vi phạm thành cảnh báo), mọi kiểm khác vẫn chặn như cũ — khác git push --no-verify
 export const AI_SKIP_ENV = 'BO_QUA_KIEM_DONG_AI';
@@ -157,6 +173,15 @@ function kiemLeanCode(base) {
   if (!existsSync(path.join(ROOT, toolsDir, 'node_modules', 'eslint'))) return { status: 'skip', message: `chưa cài công cụ — npm ci --prefix ${toolsDir} (hoặc --sua)`, lines: [] };
   const r = run(process.execPath, [tool, 'check', '--repo', ROOT, '--changed', base, '--json'], { timeout: 180_000 });
   return tomTatLeanCode(r.out);
+}
+
+// [2026-12-15 05:58 PM Johnny Chu - Chu Hoàng Anh] LINT-14 — OpenSilk Lint ở hook: repo có bizcity.lint.json ⇒ quét tệp đổi so với `base`. Thiếu gì thì BỎ QUA (không phải đạt).
+function kiemLint(base) {
+  if (!existsSync(path.join(ROOT, 'bizcity.lint.json'))) return { status: 'skip', message: 'repo chưa có bizcity.lint.json', lines: [] };
+  const tool = path.join(platformDir(), 'tools', 'lint.mjs');
+  if (!existsSync(tool)) return { status: 'skip', message: `thiếu ${path.relative(ROOT, tool)} — node scripts/moi-truong-dev.mjs --sua`, lines: [] };
+  const r = run(process.execPath, [tool, 'check', '--repo', ROOT, '--changed', base, '--json'], { timeout: 180_000 });
+  return tomTatLint(r.out);
 }
 
 // [2026-12-14 07:45 PM Johnny Chu - Chu Hoàng Anh] MAT-12 — cổng Silk CHỈ NHẮC: thay đổi chạm nghiệp vụ đã có quyết định CREATE / EVOLVE / REUSE / NO-OP chưa.
@@ -408,12 +433,22 @@ function main() {
     const lcq = kiemLeanCode(choDev ? 'origin/dev' : 'origin/main');
     console.log(`${{ pass: '✔', warn: '!', skip: '·' }[lcq.status]} Lean Code (chỉ báo, không chặn): ${lcq.status === 'skip' ? 'BỎ QUA (không phải đạt) — ' : ''}${lcq.message}`);
     for (const l of lcq.lines) console.log(`      ${l.length > 150 ? `${l.slice(0, 149)}…` : l}`);
+    const lint = kiemLint(choDev ? 'origin/dev' : 'origin/main');
+    console.log(`${{ pass: '✔', warn: '!', skip: '·' }[lint.status]} OpenSilk Lint (chỉ báo, không chặn): ${lint.status === 'skip' ? 'BỎ QUA (không phải đạt) — ' : ''}${lint.message}`);
+    for (const l of lint.lines) console.log(`      ${l.length > 150 ? `${l.slice(0, 149)}…` : l}`);
     const silk = nhacSilk(choDev ? 'origin/dev' : 'origin/main');
     console.log(`${silk[0].slice(0, 1)} Silk (chỉ nhắc, không chặn): ${silk[0].slice(2)}`);
     for (const l of silk.slice(1)) console.log(`    ${l}`);
     const ok = k.ok && cmp.ok && ai.ok && !['fail', 'error'].includes(uif.status);
     console.log(ok ? 'ĐẠT — đẩy được. Dán khối bằng chứng vào PR: node scripts/cham-pr.mjs --mau-bang-chung' : 'CHẶN — sửa các mục ✘ rồi đẩy lại (R-FLOW-5, R-REV-17). Đỏ có sẵn trên main không tính.');
     process.exit(ok ? 0 : 1);
+  }
+  if (args.includes('--lint')) {
+    // [2026-12-15 05:58 PM Johnny Chu - Chu Hoàng Anh] LINT-14 — quét cả repo, in nguyên kết quả của lint.mjs; thiếu bizcity-platform ⇒ thoát 2 (không bao giờ coi là đạt)
+    const tool = path.join(platformDir(), 'tools', 'lint.mjs');
+    if (!existsSync(tool)) { console.log(`✘ thiếu ${path.relative(ROOT, tool)} — node scripts/moi-truong-dev.mjs --sua (hoặc đặt BIZCITY_PLATFORM_DIR)`); process.exit(2); }
+    const r = spawnSync(process.execPath, [tool, 'check', '--repo', ROOT, ...args.filter((a) => a !== '--lint')], { cwd: ROOT, stdio: 'inherit', timeout: 600_000 });
+    process.exit(r.status ?? 1);
   }
   const quick = args.includes('--nhanh');
   let list = checks({ quick });

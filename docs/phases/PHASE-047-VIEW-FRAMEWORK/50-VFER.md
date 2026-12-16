@@ -29,6 +29,7 @@ Người đề xuất · người nhận ở lõi · tiêu chí nghiệm thu
 ## 3. Sổ VFER
 <!-- [2026-12-14 12:04 PM Võ Hoàng] PHASE-047 — S047-2: gửi VFER-001, 002, 007 (đóng góp) -->
 <!-- [2026-12-14 09:13 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — VFER-001…008: lõi nhận (open-silk #712) và phát hành ở 0.8.2; app chưa đổi nguồn màn nào; VFER-009…012 còn chờ -->
+<!-- [2026-12-15 05:44 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — VFER-009…012 (open-silk #721) và VFER-013 (open-silk #719) phát hành ở 0.9.0; open-ketoan ghim 0.9.0 (#1863); app chưa đổi nguồn màn nào -->
 
 | Mã | Năng lực | Lõi đang có | Ca dùng ở open-ketoan | Trạng thái |
 |---|---|---|---|---|
@@ -40,11 +41,11 @@ Người đề xuất · người nhận ở lõi · tiêu chí nghiệm thu
 | VFER-006 | Registry bộ vẽ ô theo `ColType` / `rendererKey` (tiền, trạng thái, mã tham chiếu) | `ColType` cố định | `render` viết lại từng màn | đã phát hành (0.8.2) — [open-silk #705](https://github.com/hoanganh8389/open-silk/issues/705), [PR #712](https://github.com/hoanganh8389/open-silk/pull/712) (14/12) |
 | VFER-007 | Host hộp thoại: `confirm()` / `alert()` / `prompt()` mệnh lệnh trên host, máy trạng thái (bẩn → hỏi bỏ, gửi chống bấm đúp, lỗi giữ dữ liệu, **xung đột** phiên bản), trả tiêu điểm | `Sheet`, `Confirm`, `useSheetBehavior`, `dirtyOf` | `khung/HopXacNhan` (9 tệp), 11 tệp tự dựng hộp thoại | đã phát hành (0.8.2) — [open-silk #701](https://github.com/hoanganh8389/open-silk/issues/701), [PR #712](https://github.com/hoanganh8389/open-silk/pull/712) (14/12) |
 | VFER-008 | Khung chứng từ: đầu phiếu, nhóm trường, tóm tắt, đính kèm, thanh lệnh nghiệp vụ (lệnh do Document / Workflow cấp) | `VoucherFrame`, `DocumentDetail` | `khung/DauPhieu`, `FormBlocks`, `dinh-kem/**` | đã phát hành (0.8.2) — [open-silk #706](https://github.com/hoanganh8389/open-silk/issues/706), [PR #712](https://github.com/hoanganh8389/open-silk/pull/712) (14/12) |
-| VFER-009 | Dòng chi tiết mở rộng tại chỗ (`renderDetail`, `expandedKeys`), không tính vào tổng / lọc / xuất <!-- [2026-12-14 10:40 PM Võ Hoàng] PHASE-047 — VFER-009…012 từ khoảng trống gặp khi trả nợ SC-UI-4 S047-15/16 (đóng góp) --> | `groupRows` (gập nhóm), không có vùng chi tiết từng dòng | 5 bảng ghi `vf-ngoai-le`: `ConformancePage`, `KetQuaTuan`, `ClosingPage`, `RequirementsPage`, `NhatKyMuaPage` | đã gửi — [open-silk #708](https://github.com/hoanganh8389/open-silk/issues/708) (14/12) |
-| VFER-010 | Dòng cây cha / con nhiều cấp (`treegrid`, mở / đóng từng nút, lọc giữ đường tới dòng khớp) | `groupRows` một cấp theo giá trị cột | `DoiTuongChaCon`, `HanhTrinhChungTu` | đã gửi — [open-silk #709](https://github.com/hoanganh8389/open-silk/issues/709) (14/12) |
-| VFER-011 | Gộp ô dọc theo giá trị liền nhau (`mergeSame`) + nhiều dòng tổng | `band` chỉ gộp tiêu đề theo chiều ngang | `HanMucTab` (rowSpan), bảng hạch toán phiếu mua (S047-4), đối chiếu `ChiPhiKmPage` | đã gửi — [open-silk #710](https://github.com/hoanganh8389/open-silk/issues/710) (14/12) |
-| VFER-012 | Chọn dòng bằng bàn phím (`activeKey`, ↑ / ↓ / Enter, ô tìm giữ tiêu điểm) | `aria-selected` khi bấm chuột, chưa có phím | `ChonMatHang`, `ConfigCenterPage` | đã gửi — [open-silk #711](https://github.com/hoanganh8389/open-silk/issues/711) (14/12) |
-| VFER-013 | Đọc số theo ngôn ngữ, cùng quy ước với số đang hiện | `parseNum` chỉ hiểu kiểu Việt: `1,234` ra 1.234 | mọi ô tiền, ô lọc số; chặn việc hiện số kiểu Anh | nháp — **chưa gửi** |
+| VFER-009 | Dòng chi tiết mở rộng tại chỗ (`renderDetail`, `expandedKeys`), không tính vào tổng / lọc / xuất <!-- [2026-12-14 10:40 PM Võ Hoàng] PHASE-047 — VFER-009…012 từ khoảng trống gặp khi trả nợ SC-UI-4 S047-15/16 (đóng góp) --> | `groupRows` (gập nhóm), không có vùng chi tiết từng dòng | 5 bảng ghi `vf-ngoai-le`: `ConformancePage`, `KetQuaTuan`, `ClosingPage`, `RequirementsPage`, `NhatKyMuaPage` | đã phát hành (0.9.0) — [open-silk #708](https://github.com/hoanganh8389/open-silk/issues/708), [PR #721](https://github.com/hoanganh8389/open-silk/pull/721) (14/12) |
+| VFER-010 | Dòng cây cha / con nhiều cấp (`treegrid`, mở / đóng từng nút, lọc giữ đường tới dòng khớp) | `groupRows` một cấp theo giá trị cột | `DoiTuongChaCon`, `HanhTrinhChungTu` | đã phát hành (0.9.0) — [open-silk #709](https://github.com/hoanganh8389/open-silk/issues/709), [PR #721](https://github.com/hoanganh8389/open-silk/pull/721) (14/12) |
+| VFER-011 | Gộp ô dọc theo giá trị liền nhau (`mergeSame`) + nhiều dòng tổng | `band` chỉ gộp tiêu đề theo chiều ngang | `HanMucTab` (rowSpan), bảng hạch toán phiếu mua (S047-4), đối chiếu `ChiPhiKmPage` | đã phát hành (0.9.0) — [open-silk #710](https://github.com/hoanganh8389/open-silk/issues/710), [PR #721](https://github.com/hoanganh8389/open-silk/pull/721) (14/12) |
+| VFER-012 | Chọn dòng bằng bàn phím (`activeKey`, ↑ / ↓ / Enter, ô tìm giữ tiêu điểm) | `aria-selected` khi bấm chuột, chưa có phím | `ChonMatHang`, `ConfigCenterPage` | đã phát hành (0.9.0) — [open-silk #711](https://github.com/hoanganh8389/open-silk/issues/711), [PR #721](https://github.com/hoanganh8389/open-silk/pull/721) (14/12) |
+| VFER-013 | Đọc số theo ngôn ngữ, cùng quy ước với số đang hiện | `parseNum` chỉ hiểu kiểu Việt: `1,234` ra 1.234 | mọi ô tiền, ô lọc số; chặn việc hiện số kiểu Anh | đã phát hành (0.9.0) — [open-silk PR #719](https://github.com/hoanganh8389/open-silk/pull/719) (14/12) |
 | VFER-014 | Nhãn khai báo dịch được (`labelKey` cạnh `label`) | `label` một chuỗi | cột, menu, quy trình: 7 435 nhãn | nháp — **chưa gửi** |
 | VFER-015 | Đổi ngôn ngữ ngay trên màn, lưu theo người | đọc cài đặt lúc nạp | thanh trên cùng của app | nháp — **chưa gửi** |
 | VFER-016 | Danh mục công khai cho màn trước đăng nhập | `core.i18n.catalog` đòi `documents:read` | đăng nhập; người ít quyền | nháp — **chưa gửi** |
@@ -60,7 +61,7 @@ Người đề xuất · người nhận ở lõi · tiêu chí nghiệm thu
 | VFER-026 | `promptDialog` có số ký tự ít nhất | chỉ `required` | lý do huỷ / bỏ duyệt (`hoiNhap`) | ứng viên — chưa gửi; tên cũ ở 130 bản đầu: VFER-017  |
 
 <!-- [2026-12-14 08:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: VFER-013…021 là bản nháp i18n -->
-VFER-013…021 chưa gửi: chờ chủ trả lời Q-I18N-1…6 ở chuẩn `bizcity_i18n@1`. API đề xuất ở mục 5 của chuẩn đó. Gửi VFER-013 trước vì nó liên quan tới tiền.
+VFER-013 đã phát hành ở 0.9.0 (open-silk PR #719): `parseNum` / `numTyped` nhận `format` tuỳ chọn; không truyền thì đọc số kiểu Việt như cũ. VFER-014…021 chưa gửi: chờ chủ trả lời Q-I18N-1…6 ở chuẩn `bizcity_i18n@1`. API đề xuất ở mục 5 của chuẩn đó.
 
 Gửi VFER = mở issue / PR ở open-silk với nhãn `rut-len-loi`, ghi link vào cột Trạng thái. Agent **không** tự duyệt, không tự sửa lõi trước khi ca được nhận.
 

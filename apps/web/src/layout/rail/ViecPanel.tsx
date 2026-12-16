@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { money } from '@/lib/format';
 import type { GonGroup } from '../menu-gon';
 import { GROUPS_WITH_SOURCE, viecOf, type Viec, type ViecLevel } from './useViec';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const ICON: Record<ViecLevel, typeof Info> = { error: AlertCircle, warn: AlertTriangle, info: Info };
 
@@ -21,6 +22,8 @@ export function ViecRow({ v, onGo }: { v: Viec; onGo: () => void }) {
 }
 
 export function ViecPanel({ items, loading, group, groups, onRefresh, onGo }: { items: Viec[]; loading: boolean; group?: GonGroup; groups: GonGroup[]; onRefresh: () => void; onGo: () => void }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const mine = viecOf(items, group?.key);
   const others = group ? groups.filter((g) => g.key !== group.key).map((g) => ({ g, list: viecOf(items, g.key).filter((v) => !v.groups.includes(group.key)) })).filter((x) => x.list.length) : [];
   const shown = new Set<string>();
@@ -28,7 +31,7 @@ export function ViecPanel({ items, loading, group, groups, onRefresh, onGo }: { 
     <div className="rail-scroll">
       <div className="rail-sec-head">
         <b>{group ? group.label : 'Tất cả nhóm'}</b>
-        <button type="button" className="rail-mini" title="Tải lại" onClick={onRefresh}><RefreshCw size={14} /></button>
+        <button type="button" className="rail-mini" title={t('ketoan:action.reload')} onClick={onRefresh}><RefreshCw size={14} /></button>
       </div>
       {mine.map((v) => <ViecRow key={v.key} v={v} onGo={onGo} />)}
       {!mine.length && !loading && (

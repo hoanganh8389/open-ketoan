@@ -11,6 +11,7 @@ import { OKyGon } from './LocGon';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { khongDau } from '@/lib/danExcel';
 import './khung.css';
+import { useT } from '@bizcity/web-shell/i18n';
 
 
 export interface ChipFilter<T> { key: string; label: string; test: (row: T) => boolean; on?: boolean }
@@ -42,6 +43,8 @@ export interface ChonChungTuProps<T> {
 // [2026-12-02 03:55 PM kiennt] NT-MH-039 — hộp chọn chứng từ theo khung hộp thoại chung: thanh nút một hàng (ô tìm, kỳ, lọc nhanh ‖ Xuất Excel, Cột),
 //   bảng chung kiểu gọn (phễu + ô tìm theo cột, Tổng số), chân hộp nút phụ trái – Chọn / Đóng phải; bỏ câu giải thích, câu đếm, chữ giữ chỗ (đóng góp)
 export function ChonChungTu<T>({ title, rows, columns, rowKey, dateOf, searchOf, onPick, onClose, chips = [], noneLabel, onNone, storageKey, multi }: ChonChungTuProps<T>) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const [tick, setTick] = useState<Set<string>>(() => new Set(multi?.value ?? []));
   const doiTick = (k: string) => setTick((x) => { const n = new Set(x); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const daTick = rows.filter((r) => tick.has(rowKey(r)));
@@ -81,8 +84,8 @@ export function ChonChungTu<T>({ title, rows, columns, rowKey, dateOf, searchOf,
       </>}
       chanPhai={<>
         {multi ? <button className="btn btn-primary" onClick={() => { multi.onPickMany(daTick); onClose(); }}>Chọn ({daTick.length})</button>
-          : <button className="btn btn-primary" disabled={!sel} onClick={() => { if (sel) { onPick(sel); onClose(); } }}>Chọn</button>}
-        <button className="btn" onClick={onClose}>Đóng</button>
+          : <button className="btn btn-primary" disabled={!sel} onClick={() => { if (sel) { onPick(sel); onClose(); } }}>{t('ketoan:action.select')}</button>}
+        <button className="btn" onClick={onClose}>{t('ui.close')}</button>
       </>}>
       <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey={storageKey} rows={shown} rowKey={rowKey} maxHeight="55vh" onSelect={setSel}
         columns={multi ? [{ key: '__tick', header: '✓', width: 34, noExport: true, value: (r: T) => (tick.has(rowKey(r)) ? '1' : ''), render: (r: T) => <input type="checkbox" checked={tick.has(rowKey(r))} onChange={() => doiTick(rowKey(r))} onClick={(e) => e.stopPropagation()} /> } as Column<T>, ...columns] : columns}
@@ -94,6 +97,7 @@ export function ChonChungTu<T>({ title, rows, columns, rowKey, dateOf, searchOf,
 /** Ô hiển thị chứng từ đang chọn + nút mở hộp chọn + nút bỏ chọn. */
 // [2026-12-02 02:38 PM kiennt] NT-MH-039 — nutChon={false}: bỏ nút "Chọn… (n)" trùng việc với ô (bấm ô là chọn), số chứng từ có thể chọn hiện nhỏ ở cuối ô (đóng góp)
 export function OChonChungTu({ text, placeholder, onOpen, onClear, disabled, count, nutChon = true }: { text?: string; placeholder: string; onOpen: () => void; onClear?: () => void; disabled?: boolean; count?: number; nutChon?: boolean }) {
+  const { t } = useT();
   return (
     <div className="row" style={{ gap: 4, alignItems: 'center' }}>
       {/* [2026-12-04 kiennt] NT-MH-048 — nút bỏ chọn (×) nằm trong ô, cùng kiểu nút + của ô chọn (picker-add) (đóng góp) */}
@@ -103,7 +107,7 @@ export function OChonChungTu({ text, placeholder, onOpen, onClear, disabled, cou
         {text ? <span>{text}</span> : <span className="muted">{placeholder}</span>}
         {!nutChon && !text && count !== undefined && count > 0 && <span className="o-chon-so" title={`${count} chứng từ có thể chọn`}>{count}</span>}
       </button>
-      {!disabled && text && onClear && <button type="button" className="picker-add" title="Bỏ chọn" aria-label="Bỏ chọn" onClick={onClear}><X size={13} /></button>}
+      {!disabled && text && onClear && <button type="button" className="picker-add" title={t('ketoan:action.clear_selection')} aria-label={t('ketoan:action.clear_selection')} onClick={onClear}><X size={13} /></button>}
       </span>
       {!disabled && nutChon && <button type="button" className="btn btn-sm" onClick={onOpen}>Chọn…{count !== undefined ? ` (${count})` : ''}</button>}
     </div>

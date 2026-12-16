@@ -15,6 +15,7 @@ import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Modal } from '@/components/ui';
 import './dinh-kem.css';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export const MAX_TEP_BYTES = 15 * 1024 * 1024;
 
@@ -138,6 +139,8 @@ export function TepChungTu({ docRef, defaultKind = 'chung_tu_goc', title = 'Đí
 
 /** Xem nhanh PDF / ảnh ngay trên web (không phải tải về). */
 function XemNhanh({ file, onClose }: { file: TepDinhKem; onClose: () => void }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const [url, setUrl] = useState('');
   const [err, setErr] = useState('');
   const pdf = file.contentType.includes('pdf') || /\.pdf$/i.test(file.fileName);
@@ -148,9 +151,9 @@ function XemNhanh({ file, onClose }: { file: TepDinhKem; onClose: () => void }) 
   }, [file.id, pdf]);
   return (
     <Modal wide title={file.fileName} onClose={onClose}
-      footer={<><button type="button" className="btn" data-view-ok onClick={() => void dinhKemApi.download(file)}><Download size={14} /> Tải về</button><button type="button" className="btn" data-view-ok onClick={onClose}>Đóng</button></>}>
+      footer={<><button type="button" className="btn" data-view-ok onClick={() => void dinhKemApi.download(file)}><Download size={14} /> Tải về</button><button type="button" className="btn" data-view-ok onClick={onClose}>{t('ui.close')}</button></>}>
       {err && <div className="alert alert-bad full">{err}</div>}
-      {!err && !url && <div className="muted full">Đang tải…</div>}
+      {!err && !url && <div className="muted full">{t('state.loading')}</div>}
       {url && <div className="full">{pdf ? <iframe title={file.fileName} src={url} className="dk-pdf" /> : <img src={url} alt={file.fileName} className="dk-img" />}</div>}
     </Modal>
   );

@@ -11,6 +11,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useInRouterContext, useLocation, useNavigate } from 'react-router-dom';
 import { Minus, X, XCircle } from 'lucide-react';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Win { id: string; key?: string; label: string; tab: string; minimized: boolean; dirty: boolean; order: number; minimize: () => void; restore: () => void; close: () => void }
 
@@ -158,6 +159,8 @@ export function MinimizeButton({ onClick }: { onClick: () => void }) {
 /** Thanh dưới đáy — đặt một lần ở khung trang. */
 const subGiu = (f: () => void) => { giuSubs.add(f); return () => giuSubs.delete(f); };
 export function WindowDock() {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const list = useSyncExternalStore(subscribe, snapshot);
   const giu = useSyncExternalStore(subGiu, docGiu);
   const nav = useNavigateSafe(true);
@@ -195,7 +198,7 @@ export function WindowDock() {
         return (
           <span key={w.id} className={`win-chip${active ? ' on' : ''}${w.minimized ? ' min' : ''}`} title={`${w.label}${w.dirty ? ' — chưa lưu' : ''}\n${active ? 'Bấm để thu nhỏ' : 'Bấm để mở lại'}${w.tab.split('?')[0] !== cur ? ' (ở thẻ khác)' : ''}`}
             onClick={() => (active ? w.minimize() : w.restore())} onContextMenu={(e) => { e.stopPropagation(); ctx(e, w.id); }} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') (active ? w.minimize() : w.restore()); }}>
-            {w.dirty && <i className="win-dirty" aria-label="chưa lưu" />}
+            {w.dirty && <i className="win-dirty" aria-label={t('dock.unsaved')} />}
             <span className="win-label">{w.label}</span>
             <button type="button" className="win-close" title="Đóng hộp thoại này" onClick={(e) => { e.stopPropagation(); w.close(); }}><X size={12} /></button>
           </span>
@@ -206,7 +209,7 @@ export function WindowDock() {
           title={`${g.label}${g.dirty ? ' — chưa lưu' : ''}
 Đã giữ lại (thẻ chứa phiếu đã đóng / vừa tải lại trang) — bấm để mở lại`}
           onClick={() => moGhost(g)} onKeyDown={(e) => { if (e.key === 'Enter') moGhost(g); }}>
-          {g.dirty && <i className="win-dirty" aria-label="chưa lưu" />}
+          {g.dirty && <i className="win-dirty" aria-label={t('dock.unsaved')} />}
           <span className="win-label">{g.label}</span>
           <button type="button" className="win-close" title="Bỏ hẳn hộp thoại này" onClick={(e) => { e.stopPropagation(); closeMany([], [g]); }}><X size={12} /></button>
         </span>

@@ -14,10 +14,13 @@ import { useEffect, useRef, useState, type MouseEvent, type SyntheticEvent } fro
 import { boLoiO, ganLoiMayChu, kiemBatBuoc, laNutGhi, SU_KIEN_LOI, type LoiMayChu } from './kiemLoi';
 import { boKiemForm, ghiLoiForm } from '@/lib/kiemForm';
 import { NutSuaAcc41 } from '@/features/posting/QuyTacHachToanPage';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const KHUNG = '.modal-mask:not(.is-min), .mh-sheet:not(.is-min)';
 
 export function useKiemLoi(locked = false, opt: { lyDo?: () => string | null | undefined } = {}) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const body = useRef<HTMLDivElement>(null);
   const [bao, setBaoState] = useState<string | null>(null);
   const [daKiem, setDaKiem] = useState(false);
@@ -79,6 +82,6 @@ export function useKiemLoi(locked = false, opt: { lyDo?: () => string | null | u
     void navigator.clipboard?.writeText(text);
   };
   const banner = bao && !locked ? <span className="modal-loi" role="alert" title="Bấm để ẩn" onClick={() => setBao(null)}>{bao}</span>
-    : traCuu?.requestId && !locked ? <span className="modal-loi modal-tra-cuu" role="status" title={[traCuu.message, ...traCuu.details].join(' — ')}>{/* [2026-11-26 07:30 PM Nguyễn Văn Thủy] UX — hiện CẢ câu lỗi (vd TK 1561 là tài khoản tổng hợp), không chỉ mã; lỗi tài khoản ACC41 có nút sửa tại chỗ (đóng góp) */}<b>{traCuu.details.length ? `${traCuu.message}: ${traCuu.details.join('; ')}` : traCuu.message}</b><NutSuaAcc41 text={[traCuu.message, ...traCuu.details].join(' ')} /><SuaNhanhLoi text={[traCuu.message, ...traCuu.details].join(' ')} /> · <span className="muted">{traCuu.code} · mã tra cứu <span className="mono">{traCuu.requestId}</span></span> <button type="button" className="btn btn-xs" title="Chép mã lỗi, câu báo, mã tra cứu — dán vào báo lỗi" onClick={(e) => { e.stopPropagation(); chep(); }}>Chép</button> <button type="button" className="btn btn-xs btn-ghost" title="Ẩn" onClick={(e) => { e.stopPropagation(); setTraCuu(null); }}>×</button></span> : null;
+    : traCuu?.requestId && !locked ? <span className="modal-loi modal-tra-cuu" role="status" title={[traCuu.message, ...traCuu.details].join(' — ')}>{/* [2026-11-26 07:30 PM Nguyễn Văn Thủy] UX — hiện CẢ câu lỗi (vd TK 1561 là tài khoản tổng hợp), không chỉ mã; lỗi tài khoản ACC41 có nút sửa tại chỗ (đóng góp) */}<b>{traCuu.details.length ? `${traCuu.message}: ${traCuu.details.join('; ')}` : traCuu.message}</b><NutSuaAcc41 text={[traCuu.message, ...traCuu.details].join(' ')} /><SuaNhanhLoi text={[traCuu.message, ...traCuu.details].join(' ')} /> · <span className="muted">{traCuu.code} · mã tra cứu <span className="mono">{traCuu.requestId}</span></span> <button type="button" className="btn btn-xs" title="Chép mã lỗi, câu báo, mã tra cứu — dán vào báo lỗi" onClick={(e) => { e.stopPropagation(); chep(); }}>{t('ketoan:action.copy')}</button> <button type="button" className="btn btn-xs btn-ghost" title={t('ketoan:action.hide')} onClick={(e) => { e.stopPropagation(); setTraCuu(null); }}>×</button></span> : null;
   return { body, kiem, footProps, bodyProps, banner, daKiem: daKiem && !locked };
 }

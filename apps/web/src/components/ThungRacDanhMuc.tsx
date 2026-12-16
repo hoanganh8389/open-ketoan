@@ -12,6 +12,7 @@ import { ArchiveRestore, Trash2 } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { Loading, Modal } from '@/components/ui';
+import { useT } from '@bizcity/web-shell/i18n';
 
 type Res = { done: number; skipped: { key: string; reason: string }[]; keptItems?: number };
 type TrashRow = { id: string; key: string; label: string; deletedBy: string; deletedAt: string };
@@ -50,6 +51,8 @@ export function ThungRacDanhMuc({ catalog, sel, title, onDone }: { catalog: stri
 }
 
 function HopThungRac({ catalog, title, rows, loading, canWrite, canPurge, onDone, onClose }: { catalog: string; title: string; rows: TrashRow[]; loading: boolean; canWrite: boolean; canPurge: boolean; onDone: () => void; onClose: () => void }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const [loc, setLoc] = useState('');
   const restore = useMutation({ mutationFn: (b: { ids?: string[]; all?: boolean }) => api.post<Res>('/api/v1/catalog-trash/restore', { catalog, ...b }), onSuccess: (r) => { bao(r, 'Đã khôi phục'); onDone(); }, onError: (e) => window.alert(errorText(e)) });
   const purge = useMutation({ mutationFn: (b: { ids?: string[]; all?: boolean; password?: string }) => api.post<Res>('/api/v1/catalog-trash/purge', { catalog, ...b }), onSuccess: (r) => { bao(r, 'Đã xoá vĩnh viễn'); onDone(); }, onError: (e) => window.alert(errorText(e)) });
@@ -61,7 +64,7 @@ function HopThungRac({ catalog, title, rows, loading, canWrite, canPurge, onDone
       <button className="btn" disabled={!canWrite || busy || !rows.length} onClick={() => { if (window.confirm(`Khôi phục hết ${rows.length} dòng?`)) restore.mutate({ all: true }); }}>Khôi phục hết</button>
       <button className="btn" disabled={!canPurge || busy || !rows.length} title={canPurge ? 'Bỏ hẳn mọi dòng trong thùng rác (cần mật khẩu)' : 'Cần quyền quản trị'}
         onClick={() => { const pw = window.prompt(`Xoá HẾT VĨNH VIỄN ${rows.length} dòng trong thùng rác ${title}? Không khôi phục được.\nNhập mật khẩu:`); if (pw) purge.mutate({ all: true, password: pw }); }}>Xoá hết vĩnh viễn</button>
-      <button className="btn" onClick={onClose}>Đóng</button>
+      <button className="btn" onClick={onClose}>{t('ui.close')}</button>
     </>}>
       <div className="row full" style={{ gap: 8, alignItems: 'center' }}>
         <input className="input" style={{ maxWidth: 320 }} placeholder="Tìm mã, tên" value={loc} onChange={(e) => setLoc(e.target.value)} />
@@ -70,7 +73,7 @@ function HopThungRac({ catalog, title, rows, loading, canWrite, canPurge, onDone
       {loading ? <Loading /> : !rows.length ? <div className="muted full" style={{ padding: 16, textAlign: 'center' }}>Thùng rác trống.</div> : (
         <div className="full" style={{ maxHeight: '60vh', overflow: 'auto' }}>
           <table className="grid full">
-            <thead><tr><th style={{ width: 160 }}>Mã</th><th>Tên</th><th style={{ width: 150 }}>Xoá lúc</th><th style={{ width: 140 }}>Người xoá</th><th style={{ width: 210 }} /></tr></thead>
+            <thead><tr><th style={{ width: 160 }}>{t('pick.code')}</th><th>{t('pick.name')}</th><th style={{ width: 150 }}>Xoá lúc</th><th style={{ width: 140 }}>Người xoá</th><th style={{ width: 210 }} /></tr></thead>
             <tbody>{view.slice(0, 500).map((r) => (
               <tr key={r.id}>
                 <td>{r.key}</td><td>{r.label}</td><td>{new Date(r.deletedAt).toLocaleString('vi-VN')}</td><td>{r.deletedBy}</td>

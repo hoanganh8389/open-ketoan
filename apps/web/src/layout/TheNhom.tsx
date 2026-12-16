@@ -5,8 +5,11 @@
  */
 import { Link, useLocation } from 'react-router-dom';
 import { matchHere, matchLen, REPORT_PAGE, type GonGroup } from './menu-gon';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export function TheNhom({ group }: { group?: GonGroup }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const { pathname, search } = useLocation();
   if (!group?.the.length) return null;
   const links = [
@@ -19,7 +22,7 @@ export function TheNhom({ group }: { group?: GonGroup }) {
   return (
     <nav className="gon-the" aria-label={`Màn của nhóm ${group.label}`}>
       {links.map((l) => <Link key={l.key} to={l.path} title={l.title} className={best > 0 && matchHere(l.path, pathname, search) === best ? 'active' : ''}>{l.label}{'code' in l && l.code && <small className="gon-the-code">{l.code}</small>}</Link>)} {/* [2026-11-17 Nguyễn Văn Thủy] mã màn cạnh tên (đóng góp) */}
-      {reportPaths.length > 0 && <Link to={`${REPORT_PAGE}?nhom=${group.key}`} title={`Các báo cáo của nhóm ${group.label}`} className={onReport ? 'active' : ''}>Báo cáo</Link>}
+      {reportPaths.length > 0 && <Link to={`${REPORT_PAGE}?nhom=${group.key}`} title={`Các báo cáo của nhóm ${group.label}`} className={onReport ? 'active' : ''}>{t('ketoan:field.report')}</Link>}
     </nav>
   );
 }

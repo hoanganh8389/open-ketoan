@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Copy, FileSpreadsheet, Pencil, Plus, Printer, RefreshCw } from 'lucide-react';
 import { openNextInEdit } from '@/components/ui';
 import { ThungRacDanhMuc } from '@/components/ThungRacDanhMuc';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export function CatalogToolbar({ onAdd, addMenu, onCopy, onEdit, onDelete, onRefresh, onExport, canWrite, hasSelection, busy, extra, left, phai, trash }: {
   onAdd?: () => void;
@@ -34,6 +35,8 @@ export function CatalogToolbar({ onAdd, addMenu, onCopy, onEdit, onDelete, onRef
   /** [2026-11-17 Nguyễn Văn Thủy] Xoá / Thùng rác / Xoá hết chung (catalog-trash) (đóng góp) */
   trash?: { catalog: string; title: string; sel?: { key: string; label?: string } | null };
 }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const ref = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(false);
   const [loadedAt, setLoadedAt] = useState<string | null>(null);
@@ -67,7 +70,7 @@ export function CatalogToolbar({ onAdd, addMenu, onCopy, onEdit, onDelete, onRef
   return (
     <div className={`catalog-toolbar${danhMuc ? ' canh-phai' : ''}`} ref={ref}>
       {/* [2026-11-18 01:40 PM kiennt] NT-DM-006 — nút chức năng bên trái; `left` (kiểu xem / lọc) sang lề phải ở cuối thanh (đóng góp) */}
-      {onAdd && <NutTao disabled={!canWrite} onClick={onAdd} title="Thêm (Ctrl+N)" {...(addMenu?.length && canWrite ? { menu: addMenu } : {})}>Thêm</NutTao>}
+      {onAdd && <NutTao disabled={!canWrite} onClick={onAdd} title="Thêm (Ctrl+N)" {...(addMenu?.length && canWrite ? { menu: addMenu } : {})}>{t('ketoan:action.add')}</NutTao>}
       {onCopy && canWrite && <button className="btn btn-sm" disabled={!hasSelection} onClick={onCopy} title={hasSelection ? 'Nhân bản: thêm mục mới chép thông tin dòng đang chọn (mã để trống)' : 'Chọn một dòng trên bảng để nhân bản'}><Copy size={14} /> Nhân bản</button>}
       {/* [2026-11-17 kiennt] màn danh mục không có nút Sửa trên thanh: bấm đúp dòng → hộp thoại → Sửa (đóng góp) */}
       {onEdit && !danhMuc && <button className="btn btn-sm" disabled={!canWrite || !hasSelection} onClick={() => { openNextInEdit(); onEdit(); }} title="Sửa dòng đang chọn (Ctrl+E) — mở thẳng chế độ sửa; bấm đúp dòng để xem"><Pencil size={14} /> Sửa</button>}

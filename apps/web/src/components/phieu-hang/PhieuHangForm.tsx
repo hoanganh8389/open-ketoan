@@ -94,6 +94,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
 }) {
   // [2026-12-15 01:48 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: chữ màn qua t() (SC-UI-5) (đóng góp)
   const { t } = useT();
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
   const info = KIND_INFO[value.docType];
   const [v, setV] = useState<TradeDoc>(khoiPhuc?.v ?? value);
   const gate = useDocumentGate(readOnly ? undefined : v.docDate);
@@ -388,8 +389,8 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
         {printScreen && TRADE_TEMPLATES[v.docType] && value.id && <span data-view-ok><PrintButton screen={printScreen} templates={TRADE_TEMPLATES[v.docType]!} title="In phiếu theo nội dung đã ghi (sửa xong bấm Ghi rồi mới in)" getDocs={() => [value]} /></span>}
         {/* [2026-11-28 Võ Hoàng] NGHIEM-THU — NT-BH-045: chân phiếu như phiếu mua — Ghi nút phụ, Duyệt (ghi sổ) nút chính đậm; Sửa (đang xem) nút phụ
             khi có Duyệt bên cạnh để chỉ một nút chính (đóng góp) */}
-        {!ro && <button className={canApprove && onApprove ? 'btn' : 'btn btn-primary'} disabled={saving || problems.length > 0} title={problems.length ? `Chưa ghi được: ${problems.join('; ')}` : 'Lưu nháp (chưa ghi sổ)'} onClick={() => onSave(saleInput(v))}>Ghi</button>}
-        {viewing && !readOnly && <button className={canApprove && onApprove ? 'btn' : 'btn btn-primary'} autoFocus title="Phím tắt: F2 / Enter" onClick={() => setViewing(false)}>Sửa</button>}
+        {!ro && <button className={canApprove && onApprove ? 'btn' : 'btn btn-primary'} disabled={saving || problems.length > 0} title={problems.length ? `Chưa ghi được: ${problems.join('; ')}` : 'Lưu nháp (chưa ghi sổ)'} onClick={() => onSave(saleInput(v))}>{t('ketoan:action.save')}</button>}
+        {viewing && !readOnly && <button className={canApprove && onApprove ? 'btn' : 'btn btn-primary'} autoFocus title="Phím tắt: F2 / Enter" onClick={() => setViewing(false)}>{t('modal.edit')}</button>}
         {/* NT-BH-045: Duyệt / Bỏ duyệt trong phiếu như phiếu mua — phiếu mới / đang sửa chưa ghi thì trang Ghi trước rồi Duyệt. */}
         {canApprove && onApprove && !readOnly && v.status !== 'approved' && (
           <button className="btn btn-primary" disabled={saving || approving || problems.length > 0}
@@ -399,7 +400,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
         {canApprove && onUnapprove && readOnly && (
           <button className="btn" disabled={approving} title="Huỷ chứng từ trong sổ (bút toán đảo), phiếu về Nháp để sửa" onClick={onUnapprove}>{approving ? 'Đang bỏ duyệt…' : 'Bỏ duyệt'}</button>
         )}
-        <button className="btn" onClick={onClose}>Thoát</button>
+        <button className="btn" onClick={onClose}>{t('modal.exit')}</button>
       </>}
       side={<>
         <div className="mh-panel">
@@ -416,7 +417,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
                 ? <li className={v.originalDocNo && v.lines.length > 0 ? 'done' : ''}>Bấm <b>Chọn phiếu gốc</b>, tích dòng khách trả, gõ SL — giá, thuế theo phiếu gốc</li>
                 : <li className={v.lines.length > 0 && v.lines.every((l) => l.sku && l.qty > 0) ? 'done' : ''}>Thêm <b>dòng hàng</b>: mã, số lượng — tên, ĐVT, giá, thuế tự điền</li>}
               {usePromo && <li className={promo || (v.policyRefs ?? []).length ? 'done' : ''}>Bấm <b>Áp khuyến mại</b> (nếu có chương trình đang chạy)</li>}
-              <li><b>Ghi</b> để lưu nháp; <b>Duyệt (ghi sổ)</b> ở chân phiếu để ghi sổ (bút toán, công nợ, kho)</li>
+              <li><b>{t('ketoan:action.save')}</b> để lưu nháp; <b>Duyệt (ghi sổ)</b> ở chân phiếu để ghi sổ (bút toán, công nợ, kho)</li>
             </ol>
           )}
         </div>
@@ -439,7 +440,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
               {promoErr && <div className="alert alert-bad" style={{ marginTop: 6 }}>{promoErr}</div>}
               {promo && (
                 <table className="grid-table" style={{ width: '100%', marginTop: 6 }}>
-                  <thead><tr><th style={{ width: 30 }} title="Bỏ chọn = không áp chương trình này" /><th style={{ width: 110 }}>Chương trình</th><th>Kết quả</th></tr></thead>
+                  <thead><tr><th style={{ width: 30 }} title="Bỏ chọn = không áp chương trình này" /><th style={{ width: 110 }}>{t('ketoan:trade.program')}</th><th>{t('ketoan:field.result')}</th></tr></thead>
                   <tbody>
                     {promo.result.applied.map((a) => (
                       <tr key={a.policyRef.key}>
@@ -491,12 +492,12 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
 
         {!info.isTransfer && (
           <div className="mh-panel">
-            <h4>Tổng tiền</h4>
+            <h4>{t('ketoan:amount.total')}</h4>
             <div className="mh-kv">
-              <span>Tiền hàng</span><span>{money(gross) || 0}</span>
-              <span>Chiết khấu</span><span>{lineDiscount ? `− ${money(lineDiscount)}` : 0}</span>
+              <span>{t('ketoan:amount.goods')}</span><span>{money(gross) || 0}</span>
+              <span>{t('ketoan:amount.discount')}</span><span>{lineDiscount ? `− ${money(lineDiscount)}` : 0}</span>
               <span>Tiền trước thuế</span><span>{money(v.totals.beforeTax) || 0}</span>
-              <span>Thuế GTGT</span><span>{money(v.totals.tax) || 0}</span>
+              <span>{t('ketoan:tax.vat')}</span><span>{money(v.totals.tax) || 0}</span>
               <span className="total">{totalLabel}</span><span className="total">{money(v.totals.total) || 0}</span>
               {voucherDiscount > 0 && <><span title="Voucher trừ lúc duyệt">Giảm voucher (lúc duyệt)</span><span>− {money(voucherDiscount)}</span></>}
               {voucherPayment > 0 && <><span>Voucher hãng trả</span><span>{money(voucherPayment)}</span></>}
@@ -519,7 +520,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
       )}
       <fieldset disabled={ro} title={khoaTitle} style={{ border: 0, padding: 0, margin: 0, display: headOpen ? undefined : 'none' }}>
         <div className="mh-head">
-          <Field label="Số chứng từ" hint="Để trống: tự cấp khi ghi"><input className="input mono" value={v.docNo} placeholder="Tự cấp khi ghi" onChange={(e) => set({ docNo: e.target.value.trim() })} /></Field>
+          <Field label={t('ketoan:voucher.number')} hint="Để trống: tự cấp khi ghi"><input className="input mono" value={v.docNo} placeholder="Tự cấp khi ghi" onChange={(e) => set({ docNo: e.target.value.trim() })} /></Field>
           <Field label="Ngày (*)"><NgayInput className="input" value={v.docDate} onChange={(e) => set({ docDate: e.target.value })} /></Field>
           <div className="span2"><Field label={info.isTransfer ? 'Chi nhánh xuất (*)' : 'Chi nhánh lập chứng từ (*)'}><BranchPicker value={v.branchCode} onChange={(c) => set({ branchCode: c })} activeOnly /></Field></div>
           <div className="span2"><Field label={info.isTransfer ? 'Kho xuất (*)' : v.docType === 'sale' ? 'Kho xuất hàng (*)' : v.docType === 'sale_return' || v.docType === 'purchase' ? 'Kho nhận hàng (*)' : 'Kho (*)'} hint="Mọi dòng hàng đi theo kho này">
@@ -539,7 +540,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
             </Field></div>
           )}
           {isSale && (
-            <Field label="Kênh bán" hint="Trống = kênh mặc định (Gần shop). Danh mục ở Kênh bán hàng (máy bán POS)">
+            <Field label={t('ketoan:trade.channel')} hint="Trống = kênh mặc định (Gần shop). Danh mục ở Kênh bán hàng (máy bán POS)">
               <select className="input" value={sx.saleChannel ?? ''} onChange={(e) => {
                 const c = channels.find((x) => x.code === e.target.value);
                 set({ saleChannel: c?.code, saleChannelName: c?.name } as Partial<TradeDoc>);
@@ -570,19 +571,19 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
               </div>
             </Field></div>
           ) : <Field label="Phiếu gốc" hint="Số phiếu bán / mua gốc (tham khảo, không bắt buộc)"><input className="input mono" value={v.originalDocNo ?? ''} onChange={(e) => set({ originalDocNo: e.target.value.trim() || undefined })} /></Field>)}
-          {info.partner === 'supplier' && <Field label="Hạn thanh toán"><NgayInput className="input" value={v.dueDate ?? ''} onChange={(e) => set({ dueDate: e.target.value || undefined })} /></Field>}
+          {info.partner === 'supplier' && <Field label={t('ketoan:payment.due')}><NgayInput className="input" value={v.dueDate ?? ''} onChange={(e) => set({ dueDate: e.target.value || undefined })} /></Field>}
           {info.hasPayments && (
             <div className="span2"><Field label={isReturn ? 'Trả tiền' : 'Thu tiền'}>
               <div className="ct-pay" role="radiogroup" aria-label="Thanh toán">
                 <label className="checkbox"><input type="radio" disabled={ro} title={khoaTitle} checked={!thuNgay} onChange={() => setThuNgay(false)} /> {isReturn ? 'Chưa trả tiền (trừ công nợ)' : 'Chưa thu tiền (ghi công nợ)'}</label>
                 <label className="checkbox"><input type="radio" disabled={ro} title={khoaTitle} checked={thuNgay} onChange={() => setThuNgay(true)} /> {isReturn ? 'Trả tiền ngay' : 'Thu tiền ngay'}</label>
                 {thuNgay && (v.payments ?? []).length === 1 && (
-                  <span style={{ width: 180 }}><ListPicker disabled={ro} items={methodItems} value={v.payments![0]!.methodCode} onChange={(c) => set({ payments: [{ ...v.payments![0]!, methodCode: c }] })} placeholder="Hình thức" /></span>
+                  <span style={{ width: 180 }}><ListPicker disabled={ro} items={methodItems} value={v.payments![0]!.methodCode} onChange={(c) => set({ payments: [{ ...v.payments![0]!, methodCode: c }] })} placeholder={t('ketoan:field.form')} /></span>
                 )}
               </div>
             </Field></div>
           )}
-          <div className="span4"><Field label="Ghi chú" full><input className="input" value={v.note ?? ''} onChange={(e) => set({ note: e.target.value })} /></Field></div>
+          <div className="span4"><Field label={t('ketoan:field.notes')} full><input className="input" value={v.note ?? ''} onChange={(e) => set({ note: e.target.value })} /></Field></div>
         </div>
       </fieldset>
 
@@ -595,7 +596,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
         {/* [2026-11-26 08:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-047: bảng dòng như phiếu mua — ĐVT theo danh mục + quy cách, CK %, tiền gồm thuế,
             phân kho / lô / hạn dùng (phiếu đã duyệt), ghi chú dòng, nút Chọn cột; NT-BH-046: phiếu trả chỉ lấy dòng từ phiếu gốc (đóng góp) */}
         <div className="lines-bar" data-view-ok>
-          {!ro && !isRet && <button type="button" className="btn btn-sm btn-primary" onClick={addLine}>+ Thêm dòng</button>}
+          {!ro && !isRet && <button type="button" className="btn btn-sm btn-primary" onClick={addLine}>{t('ketoan:action.add_line_plus')}</button>}
           {!ro && isRet && (
             <button type="button" className="btn btn-sm btn-primary" disabled={!v.branchCode || (!v.partner?.code && !gocText.trim() && !v.originalDocNo)}
               title={!v.branchCode ? 'Chọn cửa hàng trước' : 'Chọn phiếu bán gốc, tích dòng khách trả — không gõ mã hàng tay'}
@@ -679,7 +680,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
               ...(hien('lo') ? [{ k: 'lo', th: 'Số lô', w: 120, title: 'Lô phần mềm cấp lúc ghi sổ (hạn gần trước) — chỉ xem; phiếu nháp để trống', td: (l: TradeLine, i: number) => { const x = lotOf(l, i); return <span className="mono" style={{ fontSize: 12 }} title={readOnly ? undefined : 'Lô cấp lúc duyệt (hạn gần trước)'}>{x.length === 1 ? x[0]!.lotNo : x.map((y) => `${y.lotNo} (${y.qty.toLocaleString('vi-VN')})`).join(', ')}</span>; } }] : []),
               ...(hien('hsd') ? [{ k: 'hsd', th: 'Hạn dùng', w: 90, title: 'Hạn dùng sớm nhất của các lô của dòng — chỉ xem', td: (l: TradeLine, i: number) => { const d = lotOf(l, i).map((x) => x.expDate).filter((x): x is string => Boolean(x)).sort()[0]; return <span style={{ fontSize: 12 }}>{d ? dmy(d) : ''}</span>; } }] : []),
               ...(hien('ghiChu') ? [{ k: 'ghiChu', th: 'Ghi chú', w: 150, title: 'Ghi chú của dòng', td: (l: TradeLine, i: number) => <input className="input" value={l.note ?? ''} disabled={ro} title={khoaTitle} onChange={(e) => setLine(i, { note: e.target.value || undefined })} /> }] : []),
-              { k: 'bo', th: '', w: 34, td: (_l: TradeLine, i: number) => (!ro ? <button type="button" className="btn btn-xs" title="Bỏ dòng" onClick={() => set({ lines: v.lines.filter((_, j) => j !== i) })}>×</button> : null) },
+              { k: 'bo', th: '', w: 34, td: (_l: TradeLine, i: number) => (!ro ? <button type="button" className="btn btn-xs" title={t('ketoan:action.remove_line')} onClick={() => set({ lines: v.lines.filter((_, j) => j !== i) })}>×</button> : null) },
             ];
             const minWidth = cots.reduce((s2, c) => s2 + (c.w ?? 220), 0);
             const firstFoot = cots.findIndex((c) => c.foot);
@@ -692,7 +693,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
                 </tbody>
                 {!info.isTransfer && firstFoot > 0 && (
                   <tfoot><tr>
-                    <td colSpan={firstFoot} style={{ textAlign: 'right' }}><b>Cộng</b></td>
+                    <td colSpan={firstFoot} style={{ textAlign: 'right' }}><b>{t('grid.sum')}</b></td>
                     {cots.slice(firstFoot).map((c) => <td key={c.k} className="num">{c.foot?.()}</td>)}
                   </tr></tfoot>
                 )}
@@ -708,7 +709,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
           <div className="full">
             {(v.payments ?? []).map((p, i) => (
               <div key={i} className="row" style={{ gap: 6, marginBottom: 4 }}>
-                <div style={{ width: 240 }}><ListPicker items={methodItems} value={p.methodCode} onChange={(c) => set({ payments: (v.payments ?? []).map((x, j) => (j === i ? { ...x, methodCode: c } : x)) })} placeholder="Hình thức" /></div>
+                <div style={{ width: 240 }}><ListPicker items={methodItems} value={p.methodCode} onChange={(c) => set({ payments: (v.payments ?? []).map((x, j) => (j === i ? { ...x, methodCode: c } : x)) })} placeholder={t('ketoan:field.form')} /></div>
                 <input className="input num" style={{ width: 160 }} value={money(p.amount)} onChange={(e) => { autoPay.current = false; set({ payments: (v.payments ?? []).map((x, j) => (j === i ? { ...x, amount: num(e.target.value) } : x)) }); }} />
                 <input className="input" style={{ flex: 1 }} placeholder="Mã giao dịch (nếu có)" value={p.reference ?? ''} onChange={(e) => set({ payments: (v.payments ?? []).map((x, j) => (j === i ? { ...x, reference: e.target.value || undefined } : x)) })} />
                 {!ro && <button type="button" className="btn btn-xs" onClick={() => set({ payments: (v.payments ?? []).filter((_, j) => j !== i) })}>×</button>}
@@ -725,9 +726,9 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
         <fieldset className="fgroup" disabled={ro} title={khoaTitle}>
           <legend>Hoá đơn (nếu có)</legend>
           {khongHangXuatHd && <div className="full mh-check warn">⚠ {MSG_KHONG_CO_HANG_XUAT_HD} {t('ketoan:vat.no_invoice_all_lines')}</div>}
-          <Field label="Số hoá đơn"><input className="input mono" value={v.invoice?.no ?? ''} disabled={khongHangXuatHd && !v.invoice?.no} title={khongHangXuatHd ? MSG_KHONG_CO_HANG_XUAT_HD : undefined} onChange={(e) => set({ invoice: e.target.value ? { no: e.target.value.trim(), serial: v.invoice?.serial, date: v.invoice?.date || v.docDate } : undefined })} /></Field>
-          <Field label="Ký hiệu"><input className="input mono" value={v.invoice?.serial ?? ''} disabled={!v.invoice} onChange={(e) => v.invoice && set({ invoice: { ...v.invoice, serial: e.target.value.trim() } })} /></Field>
-          <Field label="Ngày hoá đơn"><NgayInput className="input" value={v.invoice?.date ?? ''} disabled={!v.invoice} onChange={(e) => v.invoice && set({ invoice: { ...v.invoice, date: e.target.value } })} /></Field>
+          <Field label={t('ketoan:invoice.number')}><input className="input mono" value={v.invoice?.no ?? ''} disabled={khongHangXuatHd && !v.invoice?.no} title={khongHangXuatHd ? MSG_KHONG_CO_HANG_XUAT_HD : undefined} onChange={(e) => set({ invoice: e.target.value ? { no: e.target.value.trim(), serial: v.invoice?.serial, date: v.invoice?.date || v.docDate } : undefined })} /></Field>
+          <Field label={t('ketoan:invoice.series')}><input className="input mono" value={v.invoice?.serial ?? ''} disabled={!v.invoice} onChange={(e) => v.invoice && set({ invoice: { ...v.invoice, serial: e.target.value.trim() } })} /></Field>
+          <Field label={t('ketoan:invoice.date')}><NgayInput className="input" value={v.invoice?.date ?? ''} disabled={!v.invoice} onChange={(e) => v.invoice && set({ invoice: { ...v.invoice, date: e.target.value } })} /></Field>
         </fieldset>
       )}
       {chonGoc !== null && v.branchCode && (

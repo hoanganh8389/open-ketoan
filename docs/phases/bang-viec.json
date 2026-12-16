@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 10
+      "count": 9
     },
     {
       "key": "merging",
@@ -20,12 +20,12 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 217
+      "count": 227
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 94
+      "count": 95
     },
     {
       "key": "paused",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 430
+      "count": 431
     }
   ],
   "items": [
@@ -11925,14 +11925,8 @@
       "title": "i18n: thành phần chung (components, layout, ui-kit) hết chữ thẳng: 1 453 chỗ ở app",
       "priority": "P1",
       "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "Johnny Chu - Chu Hoàng Anh",
-        "branch": "feat/s047-25-thanh-phan-chung",
-        "state": "đang làm",
-        "since": "2026-12-15",
-        "dot": "PHASE-047 · S047-25 lát 1 — thành phần chung (components, layout): chữ trơn có khoá một nghĩa qua t…"
-      },
+      "column": "todo",
+      "claim": null,
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -12158,6 +12152,149 @@
       "facet": "F2",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
       "line": 54
+    },
+    {
+      "id": "S047-43",
+      "phase": "PHASE-047",
+      "title": "DataGrid sắp xếp theo cột: nút riêng ở tiêu đề (tăng → giảm → bỏ), noSort, aria-sort; test 7 ca của phụ lục kiểm toán (lọc + sắp, giữ dòng chọn, tổng không đổi)",
+      "priority": "P0",
+      "status": "done",
+      "column": "done",
+      "claim": null,
+      "modules": [],
+      "facet": "F5",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 55
+    },
+    {
+      "id": "S047-44",
+      "phase": "PHASE-047",
+      "title": "SUC-08a — Rào lệch bản chép (chỉ cảnh báo): đổi tệp app mà lõi đã chép (components/DataGrid.tsx, ui.tsx Modal / Field / NumInput, NgayInput.tsx, lib/format.ts,…",
+      "priority": "P0",
+      "status": "partial",
+      "column": "partial",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 56
+    },
+    {
+      "id": "S047-45",
+      "phase": "PHASE-047",
+      "title": "SUC-01 · = S046-9c — GRID: lõi thêm G1 vừa chiều cao không giật, G2 chỗ cắm khi trống + nhãn dòng tổng khi xuất (mỗi cái có test, phát hành bản vá); rồi @/comp…",
+      "priority": "P0",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 57
+    },
+    {
+      "id": "S047-46",
+      "phase": "PHASE-047",
+      "title": "SUC-02 · = S046-9e (phần danh sách) — LIST: ThanhDanhSach thành adapter của list-actions (ActionDef[]); lõi thêm G3 nút Thêm ▾ theo loại + chip trạng thái có s…",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 58
+    },
+    {
+      "id": "S047-47",
+      "phase": "PHASE-047",
+      "title": "SUC-03 · = S046-9e (phần lọc) — FILTER / SCOPE: khung lọc + kỳ + chi nhánh / kho qua filter-kit / scope-selector; lõi thêm G5 (đặt lại chỉ bản nháp, trạng thái…",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 59
+    },
+    {
+      "id": "S047-48",
+      "phase": "PHASE-047",
+      "title": "SUC-04 · = S046-9d — DIALOG + ô nhập: Modal / Field / NumInput / Money / NgayInput sang form-kit / filter-kit / dialog-host; sửa Modal đóng khi Esc lúc form cò…",
+      "priority": "P1",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 60
+    },
+    {
+      "id": "S047-49",
+      "phase": "PHASE-047",
+      "title": "SUC-05 — DOCUMENT: một phiếu thử (mua / bán / quỹ) sang document-kit + LineGrid; chuyển trạng thái chứng từ do nguồn lệnh quyết, giao diện không tự suy (C); lõ…",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 61
+    },
+    {
+      "id": "S047-50",
+      "phase": "PHASE-047",
+      "title": "SUC-06 · = S046-9b · 9f · 9g — SHELL: PageHeader, khung menu / thẻ / cửa sổ sang nav-kit / dock-kit; @ketoan/ui-kit + uiKitHost chỉ còn adapter; lõi xét G9 (gi…",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 62
+    },
+    {
+      "id": "S047-51",
+      "phase": "PHASE-047",
+      "title": "SUC-07 — Ghim bản lõi đã phát hành sau mỗi lát; open-cake dùng lại ≥ 1 năng lực rút lên (đầu tiên DataGrid cho 8 bảng thô); thử nâng cấp + lùi trên bản sao CSD…",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 63
+    },
+    {
+      "id": "S047-52",
+      "phase": "PHASE-047",
+      "title": "SUC-08 — Đo Framework Adoption (độ phủ dùng lại, bản trùng, độ lệch bản chép, độ nặng adapter) vào Evidence Ledger có sẵn; luật S047-44 lên nấc theo bizcitylin…",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F7",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 64
+    },
+    {
+      "id": "S047-53",
+      "phase": "PHASE-047",
+      "title": "SUC-09 — Gỡ bản trùng đã chứng minh, hồi quy đủ ma trận, phát hành, đóng phase theo PHASE-008 §5 (PHASE-008, 10)",
+      "priority": "P2",
+      "status": "todo",
+      "column": "todo",
+      "claim": null,
+      "modules": [],
+      "facet": "F1",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 65
     }
   ]
 }

@@ -4,11 +4,11 @@ id: accounting.posting-traceability
 title: Hạch toán một cửa và truy vết chứng từ
 intent: Mọi bút toán đi qua một cửa, không sửa xoá, lần ngược được về chứng từ gốc và chuỗi liên quan.
 keywords: [hạch toán, bút toán, truy vết, sổ cái, đảo, ledger, posting, lineage, chứng từ]
-version: 0.1.0
+version: 0.1.1
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 7157f5ccff761243c959603024c56bf2a55a5860
-updated: 2026-12-13
+commit: b68e8fe6195c4e79a5525d6e4d1364886b03241d
+updated: 2026-12-15
 origin: retrospective
 spec: decided
 implementation: partial
@@ -21,6 +21,7 @@ contributors: [gh:hoanganh8389, gh:Thuy2k, gh:H-Joyy]
 
 <!-- [2026-12-13 05:05 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — Silk nháp trích từ tài liệu và mã hiện hữu (Golden Case 1); chưa được người nghiệp vụ duyệt. -->
 <!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
+<!-- [2026-12-15 11:08 PM Johnny Chu - Chu Hoàng Anh] MAT-16d — silk reconcile báo quy tắc bị chạm; đọc diff, cập nhật quy tắc, ghim lại b68e8fe61 -->
 
 # Silk — Hạch toán một cửa và truy vết chứng từ
 
@@ -36,7 +37,7 @@ Lõi ghi sổ đã có; liên tục chứng từ và chuẩn nguồn gốc còn 
 
 | ID | Quy tắc | Nguồn |
 |---|---|---|
-| R01 | Sổ cái chỉ thêm; sửa = bút toán đảo số âm, tối đa một lần | `docs/rules/RULE-LEDGER.md` · `packages/kernel/src/modules/ledger/ledger.service.ts#reverse` |
+| R01 | Sổ cái chỉ thêm; sửa = bút toán đảo số âm, tối đa một lần; dòng đảo giữ chiều phân tích (nhân viên, phòng ban…) của dòng gốc | `docs/rules/RULE-LEDGER.md` · `packages/kernel/src/modules/ledger/ledger.service.ts#reverse` |
 | R02 | Một cửa ghi: chứng từ ngoài qua postDocumentIn, việc kernel tự lập qua eventStore | `docs/rules/RULE-LEDGER.md` · `packages/kernel/src/modules/documents/document.service.ts#postDocumentIn` |
 | R03 | Cân Nợ Có, mỗi dòng một bên; mỗi bút toán có sự việc nguồn; khoá kỳ thì từ chối | `packages/kernel/src/modules/ledger/ledger.service.ts#validateLines` |
 | R04 | Không viết số tài khoản trong code; thiếu cấu hình thì báo đủ danh sách | `packages/kernel/src/modules/posting/account-resolver.ts` |
@@ -63,9 +64,13 @@ README PHASE-025 ghi "chưa có code" trong khi mã lineage và test đã có; �
 
 Chỉ INVOKE / ADAPT qua cổng công khai của kernel. Không REGENERATE sổ cái hay hệ ghi nhận tài chính thứ hai.
 
+## Lịch sử
+
+- 15/12/2026: 0.1.1, R01 thêm "dòng đảo giữ chiều phân tích" (PHASE-044 B5, `d0e686f09`). Ghim lại `b68e8fe61` sau `silk reconcile`.
+
 ## Ghi công
 
-Theo tài liệu: Johnny Chu (sổ, luật, lineage); Nguyễn Văn Thủy (tra tài khoản); Võ Hoàng (ghi từ module); khanhtd (NT-QUY-002).
+Theo tài liệu: Johnny Chu (sổ, luật, lineage); Nguyễn Văn Thủy (tra tài khoản); Võ Hoàng (ghi từ module); khanhtd (NT-QUY-002; đảo bút toán giữ chiều phân tích, PHASE-044 B5).
 
 ## Nguồn
 

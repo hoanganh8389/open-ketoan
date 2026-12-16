@@ -33,6 +33,23 @@ You get one PDF: what already exists, what is missing, the flow, mockups with th
 
 Samples (Vietnamese): [fixed selling price from cost and markup](docs/dac-ta-nghiep-vu/gia-ban-co-dinh/gia-ban-co-dinh.pdf) · [prepaid rent by contract](docs/dac-ta-nghiep-vu/chi-phi-cho-phan-bo-hop-dong-thue/chi-phi-cho-phan-bo-hop-dong-thue.pdf). **AI assistants** read this first: [AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU/](https://github.com/hoanganh8389/open-ketoan/tree/main/AI-DOC-TRUOC-KHI-VIET-TAI-LIEU-NGHIEP-VU), then take the [20-section template](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/skills/business-specification/KHUON.md). Sources: [Silk index](https://raw.githubusercontent.com/hoanganh8389/open-ketoan/main/docs/silk/index.json) · [business documents](docs/nghiep-vu) · [screen guides](docs/huong-dan) · [requests](docs/nghiem-thu).
 
+<!-- opensilk:campaign:start -->
+<p align="center"><a href="https://github.com/hoanganh8389/awesome-kill-saas"><img src="https://raw.githubusercontent.com/hoanganh8389/opensilk-growth/main/brand/kill-saas-now.svg" alt="KILL SAAS NOW. 10 minutes. 90% done. If you want." width="720"></a></p>
+
+**KILL SAAS NOW. 10 minutes. 90% done. If you want.**
+
+**Kill one SaaS. Own your business.**
+
+- **Own your customers** — [Open Cake](https://github.com/hoanganh8389/open-cake).
+- **Own your sales** — [Open-Kiot](https://github.com/hoanganh8389/open-kiot) & [Open POS](https://github.com/hoanganh8389/open-pos).
+- **Own your numbers** — [Open-Kế toán](https://github.com/hoanganh8389/open-ketoan).
+- **Own your technology** — [OpenSilk](https://github.com/hoanganh8389/open-silk).
+
+**This repo: Kill Accounting SaaS. Own Your Numbers.**
+
+<sub>Kill means ending a subscription by choice, after you migrate, back up and accept the result. Keep your SaaS if it is the right choice.</sub>
+<!-- opensilk:campaign:end -->
+
 <!-- opensilk:value:start -->
 > **Agent Less. Build More.** Why pay AI to solve the same problem twice?
 >
@@ -44,7 +61,7 @@ Samples (Vietnamese): [fixed selling price from cost and markup](docs/dac-ta-ngh
 >
 > [Try AgentLess Skill](https://github.com/hoanganh8389/agentless-skill#quick-start) · [OpenSilk](https://github.com/hoanganh8389/open-silk) · [Open Library](https://bizcity.vn/open-library/) · [See the benchmarks](https://github.com/hoanganh8389/opensilk-benchmarks/blob/main/BENCHMARKS.md)
 >
-> An open-source foundation for building accounting-connected business software with AI. Correct books. Your own data.
+> **OpenSilk — The open-source Neuralese framework for AI-built, accounting-connected business software.** Open Neuralese, our open semantic standard for helping AI agents find and reuse business knowledge and capabilities, is a draft today. Correct books. Your own data.
 <!-- opensilk:value:end -->
 
 ## Dual Trust — the biggest difference
@@ -252,7 +269,7 @@ The ledger kernel, documents, postings and PostgreSQL invariants are built and t
 
 ### What is OpenSilk?
 
-OpenSilk is an open-source TypeScript foundation for building accounting-connected business software with AI. You reuse the foundation, existing capabilities and business knowledge, and verify the result within a stated scope.
+OpenSilk is an open-source TypeScript framework for AI-built, accounting-connected business software. You reuse the foundation, existing capabilities and business knowledge, which agents find through Open Neuralese (a draft standard), and verify the result within a stated scope.
 
 ### Is it an ERP or accounting software?
 
@@ -281,6 +298,10 @@ No Less Rebuilding, Less Rewriting or Less Rediscovery result is published yet. 
 ### What is a Business Silk?
 
 One business capability written down once: intent, rules, exceptions and links to the source and tests behind them. It is knowledge, not a runtime, and it is shared only with the owner’s consent.
+
+### What is Open Neuralese?
+
+Open Neuralese is our open semantic standard for helping AI agents discover, understand, reuse, verify and evolve business knowledge and capabilities. Today it is a draft (open_neuralese@1, 0.1.0-draft): a deterministic, versioned projection of Business Silks, functions and contracts into structured records that carry identity, provenance, version, trust status and a token budget. The other asset types are planned. It is not latent communication between models and not an established international standard.
 
 ### Does it handle Vietnamese accounting?
 
@@ -332,23 +353,24 @@ Part of the OpenSilk ecosystem: [OpenSilk](https://github.com/hoanganh8389/open-
 <!-- opensilk:footer:start -->
 ---
 
-## [Clone Everything](https://github.com/hoanganh8389/clone-everything)
+## [KILL SAAS NOW](https://github.com/hoanganh8389/awesome-kill-saas)
 
-**Start with 90% done** (design target).
+**10 minutes. 90% done. If you want.**
 
-One Business Document. One App. 10 Minutes (target).
+Kill one SaaS. Own your business.
 
-- 90% of the foundation ready (target).
-- Focus on your unique business logic.
-- Build with trust.
-- Connect applications by design.
-- Own your code. Own your data.
+- **Own your customers** — [Open Cake](https://github.com/hoanganh8389/open-cake).
+- **Own your sales** — [Open-Kiot](https://github.com/hoanganh8389/open-kiot) & [Open POS](https://github.com/hoanganh8389/open-pos).
+- **Own your numbers** — [Open-Kế toán](https://github.com/hoanganh8389/open-ketoan).
+- **Own your technology** — [OpenSilk](https://github.com/hoanganh8389/open-silk).
+
+Start with 90% done. Aim for up to 90% fewer AI tokens.
+
+Tools of the campaign: [Clone Everything](https://github.com/hoanganh8389/clone-everything) · [Excel to Anything](https://github.com/hoanganh8389/excel-to-anything) · [Screenshot to Anything](https://github.com/hoanganh8389/screenshot-to-anything) · [HTML to Anything](https://github.com/hoanganh8389/html-to-anything) · [AgentLess](https://github.com/hoanganh8389/agentless-skill).
 
 **[Powered by OpenSilk](https://github.com/hoanganh8389/open-silk).**
 
 ⭐ [Star OpenSilk on GitHub](https://github.com/hoanganh8389/open-silk) · [Report an issue](https://github.com/hoanganh8389/open-ketoan/issues) — Built in the open by the OpenSilk maintainers.
-
-<sub>90% is our design target for the reusable foundation.</sub>
 <!-- opensilk:footer:end -->
 
 <!-- opensilk:contact:start -->

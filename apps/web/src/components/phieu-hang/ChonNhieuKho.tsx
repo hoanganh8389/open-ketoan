@@ -10,6 +10,7 @@ import { ChevronDown, ChevronRight, MapPin, Store, Warehouse } from 'lucide-reac
 import { useAuth } from '@/lib/auth';
 import { useCayDonVi } from '@/lib/cayDonVi';
 import { POP_STYLE, useHopTha } from './ChonNhieuChiNhanh';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const boDau = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
@@ -17,6 +18,8 @@ const boDau = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(
 export function ChonNhieuKho({ branchCode, branchCodes, value, onChange, disabled, placeholder = 'Chọn kho giao' }: {
   branchCode: string; branchCodes?: string[]; value: string[]; /** (giữ cho tương thích, không dùng) */ khoa?: string[]; onChange: (codes: string[]) => void; disabled?: boolean; placeholder?: string;
 }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const cay = useCayDonVi();
   const { can } = useAuth();
   const { mo, setMo, nut, hop, bat, giu } = useHopTha(420);
@@ -91,9 +94,9 @@ export function ChonNhieuKho({ branchCode, branchCodes, value, onChange, disable
           <div style={{ borderTop: '1px solid var(--line)', marginTop: 4, paddingTop: 4, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <button type="button" className="btn btn-xs" disabled={!value.length} onClick={() => onChange([])}>Bỏ chọn hết</button>
             {can('catalog:write') && <button type="button" className="btn btn-xs" title={`Thêm phân kho cho chi nhánh ${goc[0]}`} onClick={() => { giu.current = true; setThem(true); }}>+ Thêm kho</button>}
-            <button type="button" className="btn btn-xs btn-ghost" onClick={() => setMoNhanh(new Set(nhom.map((g) => g.b)))}>Mở hết</button>
-            <button type="button" className="btn btn-xs btn-ghost" onClick={() => setMoNhanh(new Set(goc))}>Thu gọn</button>
-            <button type="button" className="btn btn-xs btn-primary" style={{ marginLeft: 'auto' }} onClick={() => setMo(null)}>Xong</button>
+            <button type="button" className="btn btn-xs btn-ghost" onClick={() => setMoNhanh(new Set(nhom.map((g) => g.b)))}>{t('grid.expand_all')}</button>
+            <button type="button" className="btn btn-xs btn-ghost" onClick={() => setMoNhanh(new Set(goc))}>{t('filter.collapse')}</button>
+            <button type="button" className="btn btn-xs btn-primary" style={{ marginLeft: 'auto' }} onClick={() => setMo(null)}>{t('ketoan:action.done')}</button>
           </div>
         </div>
       )}

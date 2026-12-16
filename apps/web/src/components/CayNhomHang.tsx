@@ -18,6 +18,7 @@ import { useDangKyLoc } from './locChuan';
 import { KhoiGon } from './ReportPanel';
 import { useFilterPanel } from './filterPanel';
 import './cay-don-vi.css';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export interface NhomHang { code: string; name: string; parentCode: string | null; isActive: boolean; products: number; skuCode?: string; /** 0222: mã linh động / cố định / vai trò cây / mục đích mua gợi ý. */ flexibleCode?: boolean; isFixed?: boolean; groupRole?: string | null; role?: string | null; purchasePurposeCode?: string | null; fullName?: string; note?: string; createdBy?: string; createdAt?: string | null; updatedBy?: string; updatedAt?: string | null }
 
@@ -91,6 +92,8 @@ export interface CayNhomHangProps {
 }
 
 export function CayNhomHang({ list, selected, onSelect, checkable = false, picked = [], onPick, height = 420, openLevel = 0, hideInactive = false }: CayNhomHangProps) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const ix = useMemo(() => indexNhom(list), [list]);
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -183,7 +186,7 @@ export function CayNhomHang({ list, selected, onSelect, checkable = false, picke
               {checkable && <input type="checkbox" className="cdv-check" checked={ix.roots.length > 0 && ix.roots.every((r) => pickedSet.has(r.code))}
                 ref={(el) => { if (el) el.indeterminate = picked.length > 0 && !ix.roots.every((r) => pickedSet.has(r.code)); }}
                 onChange={(e) => onPick?.(e.target.checked ? ix.roots.map((r) => r.code) : [])} onClick={(e) => e.stopPropagation()} />}
-              <FolderTree size={14} className="cdv-ic" /><span className="cdv-name">Nhóm hàng</span>
+              <FolderTree size={14} className="cdv-ic" /><span className="cdv-name">{t('ketoan:item.group')}</span>
             </div>
             {ix.roots.map((r) => row(r, 1))}
             {shown && !shown.size && <div className="muted cdv-empty">Không có nhóm nào khớp</div>}

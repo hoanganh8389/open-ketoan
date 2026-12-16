@@ -15,6 +15,7 @@ import { usePins } from './pins';
 import { DANG_PHAT_TRIEN, DANG_PHAT_TRIEN_PAGE, matchHere, nhomHien, REPORT_PAGE, type GonGroup } from './menu-gon';
 import type { MenuItem } from '@ketoan/contracts';
 import { NhanPhanHe, NutThemNhanh } from './ThemNhanh';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const COLLAPSED_KEY = 'ketoan.sidenav.collapsed';
 const read = <T,>(key: string, fallback: T): T => {
@@ -41,6 +42,8 @@ const columnsOf = (g: GonGroup) => {
 };
 
 export function SideNav({ menu, groups, active, onChoose, collapsed, onCollapse, onResizeStart }: { menu: MenuItem[]; groups: GonGroup[]; active?: GonGroup; onChoose: (key: string) => void; collapsed: boolean; onCollapse: (v: boolean) => void; onResizeStart?: (e: React.MouseEvent) => void }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const { isPinned, toggle: togglePin } = usePins();
@@ -104,7 +107,7 @@ export function SideNav({ menu, groups, active, onChoose, collapsed, onCollapse,
             </button>
           );
         })}
-        <NavLink to={REPORT_PAGE} end className={() => `gon-row${pathname === REPORT_PAGE && !new URLSearchParams(search).get('nhom') ? ' active' : ''}`} title="Tất cả báo cáo, sổ sách"><BarChart3 size={17} /><span>Báo cáo</span></NavLink>
+        <NavLink to={REPORT_PAGE} end className={() => `gon-row${pathname === REPORT_PAGE && !new URLSearchParams(search).get('nhom') ? ' active' : ''}`} title="Tất cả báo cáo, sổ sách"><BarChart3 size={17} /><span>{t('ketoan:field.report')}</span></NavLink>
         {/* [2026-11-25 Nguyễn Văn Thủy] một mục gom mọi việc đang phát triển (đóng góp) */}
         <NavLink to={DANG_PHAT_TRIEN_PAGE} className={() => `gon-row${pathname === DANG_PHAT_TRIEN_PAGE ? ' active' : ''}`} title="Các việc đang phát triển, xếp theo nhóm menu"><Hammer size={17} /><span>Đang phát triển</span></NavLink>
         {/* [2026-11-27 01:30 PM Nguyễn Văn Thủy] HT — Tra cứu xuống cuối menu trái (đóng góp) */}

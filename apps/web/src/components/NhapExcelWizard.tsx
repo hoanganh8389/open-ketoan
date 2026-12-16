@@ -18,6 +18,7 @@ import { ErrorBox, Modal } from './ui';
 import { errorText } from '@/lib/api';
 import type { NhapCheDo, NhapDong, NhapKetQua, NhapLoai } from '@/lib/nhapExcel';
 import type { NhapLoaiChan } from '@/lib/nhapExcelChan';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[()*:.]/g, ' ').replace(/\s+/g, ' ').trim();
 const STEPS = ['Chọn tệp nguồn', 'Ghép dữ liệu', 'Kiểm tra dữ liệu', 'Kết quả nhập'];
@@ -61,6 +62,8 @@ async function taiKetQua(loai: NhapLoai, headers: string[], aoa: Aoa, headRow: n
 }
 
 export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoaiChan; onClose: () => void }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const qc = useQueryClient();
   const mem = useMemo(() => readMem(loai.id), [loai.id]);
   const [step, setStep] = useState(0);
@@ -161,7 +164,7 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoaiChan; onClose
 
   const footer = (
     <>
-      {step > 0 && step < 3 && <button className="btn" disabled={busy} onClick={() => { setStep(step - 1); setOnly(''); }}>Quay lại</button>}
+      {step > 0 && step < 3 && <button className="btn" disabled={busy} onClick={() => { setStep(step - 1); setOnly(''); }}>{t('ketoan:action.back')}</button>}
       {step === 0 && <button className="btn btn-primary" disabled={!book || !rows.length} onClick={() => setStep(1)} title={!book ? 'Chọn tệp trước' : !rows.length ? 'Sheet không có dòng dữ liệu' : ''}>Tiếp tục</button>}
       {step === 1 && <button className="btn btn-primary" disabled={busy || thieuBatBuoc.length > 0} title={thieuBatBuoc.length ? `Chưa ghép cột bắt buộc: ${thieuBatBuoc.map((f) => f.header).join(', ')}` : ''} onClick={() => void kiemTra()}>{busy ? 'Đang kiểm tra…' : 'Kiểm tra dữ liệu'}</button>}
       {/* [2026-12-14 07:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-025: loại chanKhiLoi — còn dòng lỗi thì khoá nút ghi cả tệp (đóng góp) */}
@@ -225,7 +228,7 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoaiChan; onClose
           {thieuBatBuoc.length > 0 && <div className="alert alert-bad">Chưa ghép cột bắt buộc: {thieuBatBuoc.map((f) => f.header).join(', ')}.</div>}
           <div className="nx-table">
             <table className="grid">
-              <thead><tr><th style={{ width: 210 }}>Trường trên phần mềm</th><th style={{ width: 90 }}>Bắt buộc</th><th style={{ width: 240 }}>Cột trên tệp Excel</th><th>Giá trị dòng đầu</th><th style={{ width: 200 }}>Ngầm định</th><th>Diễn giải</th></tr></thead>
+              <thead><tr><th style={{ width: 210 }}>Trường trên phần mềm</th><th style={{ width: 90 }}>Bắt buộc</th><th style={{ width: 240 }}>Cột trên tệp Excel</th><th>Giá trị dòng đầu</th><th style={{ width: 200 }}>Ngầm định</th><th>{t('ketoan:voucher.description')}</th></tr></thead>
               <tbody>
                 {loai.fields.filter((f) => loc === 'all' || (loc === 'ghep') === (map[f.key] != null)).map((f) => {
                   const j = map[f.key];
@@ -264,7 +267,7 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoaiChan; onClose
           {step === 2 && check && loai.tongHopLoi?.(check.rows).filter((n) => n.ma.length).map((n) => (
             <div key={n.nhan} className="alert alert-warning nx-tong-hop" style={{ margin: '6px 0', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
               <span style={{ flex: 1 }}><b>{n.nhan} ({n.ma.length.toLocaleString('vi-VN')}):</b> {n.ma.join(', ')}</span>
-              <button type="button" className="btn btn-xs" title="Chép danh sách (mỗi mã một dòng) để dán khi đi khai" onClick={() => void navigator.clipboard?.writeText(n.ma.join('\n'))}>Chép danh sách</button>
+              <button type="button" className="btn btn-xs" title={t('ketoan:import.copy_list_tip')} onClick={() => void navigator.clipboard?.writeText(n.ma.join('\n'))}>{t('ketoan:import.copy_list')}</button>
             </div>
           ))}
           {step === 3 && done && (
@@ -281,7 +284,7 @@ export function NhapExcelWizard({ loai, onClose }: { loai: NhapLoaiChan; onClose
           </div>
           <div className="nx-table">
             <table className="grid">
-              <thead><tr><th style={{ width: 60 }}>Dòng</th><th style={{ width: 110 }}>Trạng thái</th>{cols.map((c) => <th key={c.key}>{c.header}</th>)}<th style={{ minWidth: 260 }}>Lỗi</th></tr></thead>
+              <thead><tr><th style={{ width: 60 }}>{t('ketoan:field.line')}</th><th style={{ width: 110 }}>{t('ketoan:status')}</th>{cols.map((c) => <th key={c.key}>{c.header}</th>)}<th style={{ minWidth: 260 }}>{t('ketoan:status.error')}</th></tr></thead>
               <tbody>{shown.slice(0, 2000).map((r) => (
                 <tr key={r.row} className={r.action === 'error' ? 'nx-loi' : undefined}>
                   <td className="num">{r.row}</td>

@@ -4,8 +4,11 @@
  * Xong thì hiện "Xong trong x giây · n dòng" để người dùng biết lần tìm vừa rồi tốn bao lâu.
  */
 import { useEffect, useRef, useState } from 'react';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export function TienDoTai({ dangTai, soDong, onHuy, chuaTim }: { dangTai: boolean; soDong?: number; onHuy?: () => void; chuaTim?: boolean }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const [giay, setGiay] = useState(0);
   const batDau = useRef<number | null>(null);
   const [xong, setXong] = useState<number | null>(null);
@@ -22,7 +25,7 @@ export function TienDoTai({ dangTai, soDong, onHuy, chuaTim }: { dangTai: boolea
     return () => clearInterval(t);
   }, [dangTai]);
 
-  if (chuaTim && !dangTai) return <div className="tdt tdt-hint">Chọn kỳ, chi nhánh, mã kho rồi bấm <b>Tìm kiếm</b> — báo cáo chỉ chạy khi bấm (dữ liệu nhiều chi nhánh có thể mất vài chục giây).</div>;
+  if (chuaTim && !dangTai) return <div className="tdt tdt-hint">Chọn kỳ, chi nhánh, mã kho rồi bấm <b>{t('filter.search')}</b> — báo cáo chỉ chạy khi bấm (dữ liệu nhiều chi nhánh có thể mất vài chục giây).</div>;
   if (dangTai) {
     return (
       <div className="tdt">

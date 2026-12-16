@@ -47,6 +47,13 @@ Phép kiểm SC-UI-4 chặn màn **mới** tự dựng hộp thoại hoặc vi�
 | Kỳ ngày · chi nhánh | `DateRange`, `BranchSelect` (`@/components/filters`) | `PeriodField`, `BranchPicker` | `filter-kit` · 9e; chi nhánh / kho: **VFER-002** ([#699](https://github.com/hoanganh8389/open-silk/issues/699)) |
 | Chọn mã (đối tượng, hàng, danh sách) | `PartnerPicker`, `ItemPicker`, `ListPicker` (`@/components/pickers`) | `ItemPicker` | `web-shell/picker-kit` · 9e; `AccountPicker` ở lại app |
 
+
+### 3b. Chọn chi nhánh / kho — kiểm kê trước S047-47 <!-- [2026-12-15 03:06 PM Võ Hoàng] PHASE-047 — kiểm kê 6 bộ chọn chi nhánh / kho; đích theo PHASE-008 SUC-03 = S047-47 (đóng góp) -->
+
+Sáu bản đang chạy: `BranchMultiSelect` (ô thả, cây + danh sách), `PanelBranchList` + `WarehouseCheckList` (ngăn lọc báo cáo, có nháp), `OChiNhanh` (thanh MH11, **ghi ngay mỗi lần tích**), `CayDonVi` chế độ tích, `ChonPhamVi` (lõi `ScopeSelector`, 1 màn), `BranchPicker` (chọn **một** chi nhánh trên form, thêm nhanh F9). Gọi: `BranchSelect` 33 tệp, `CayDonVi` 8, `OChiNhanh` 3, `ChonPhamVi` 1.
+
+Đích và luật: [S047-47](40-MASTER-CHECKLIST.md) (PHASE-008 SUC-03) — lọc đi `scope-selector` của lõi qua adapter của app, sau khi lõi có **G5** (đặt lại chỉ bản nháp; trạng thái "không chọn" tường minh trong `ScopeValue`). Vector phạm vi bắt buộc: chỉ Áp dụng mới đổi; `-` (không chọn) ≠ rỗng (tất cả); **không bao giờ tự nới phạm vi**; có ca từ chối khác đơn vị và ca phạm vi giữ nguyên. Giữ ở app (C): chi nhánh làm việc (`useGioiHanCn`, `tatCaCn`), thẻ Kho khoá khi màn không lọc kho. `BranchPicker` (nhập một chi nhánh) và `CayDonVi` chế độ chọn nút (DM16) không phải bộ lọc — giữ.
+
 ## 4. Form và chứng từ
 
 | Cần | App | Module | Đích lõi / lượt |

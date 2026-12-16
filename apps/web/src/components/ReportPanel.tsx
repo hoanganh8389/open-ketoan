@@ -119,6 +119,7 @@ export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTra
   const [mo, setMo] = useState(false);
   const [tt, setTt] = useState<string[]>([]);
   const [nut, setNut] = useState({ xuat: false, hd: false });
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
   const { t } = useT();
   // [2026-11-25 Nguyễn Văn Thủy] UX TOÀN HỆ THỐNG — ô lọc chuẩn (chi nhánh · kỳ · nhóm hàng) đăng ký về đây, hiện ở thanh ngoài (đóng góp)
   const [loc, setLoc] = useState<LocChuan>({});
@@ -202,7 +203,7 @@ export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTra
       <aside className={`rp-panel rp-keo-panel${mo ? ' mo' : ''}`} ref={panelRef} onClickCapture={onPanelClick} aria-hidden={!mo}>
         <div className="rp-keo-head">
           <b>{t('filter.title')}</b>
-          <button type="button" className="btn btn-sm btn-ghost" onClick={() => setMo(false)} aria-label="Đóng" title="Đóng (Esc)"><X size={16} /></button>
+          <button type="button" className="btn btn-sm btn-ghost" onClick={() => setMo(false)} aria-label={t('ui.close')} title="Đóng (Esc)"><X size={16} /></button>
         </div>
         {khoiBo}
         {panel}
@@ -232,17 +233,18 @@ export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTra
 
 /** Bảng lọc bên trái: ô Kỳ (chọn nhanh Hôm nay, Tháng này, Quý này…) + Từ ngày + Đến ngày. */
 export function SideKy({ from, to, onChange, dangKy = true }: { from: string; to: string; onChange: (from: string, to: string) => void; /** false: màn tự đăng ký (DangKyLoc) giá trị đang áp. */ dangKy?: boolean }) {
+  const { t } = useT();
   useDangKyLoc('ky', dangKy ? { from, to, onChange } : null, `${from}|${to}`);
   return (
     <>
-      <SideField label="Kỳ">
+      <SideField label={t('period.label')}>
         <select className="select input chon-ky" value={presetOf(from, to)} onChange={(e) => { const p = PERIOD_PRESETS.find((x) => x.key === e.target.value); if (p) onChange(...p.range()); }}>
-          <option value="" data-khong-tom-tat="">Tuỳ chọn</option>
+          <option value="" data-khong-tom-tat="">{t('period.custom')}</option>
           {PERIOD_PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
         </select>
       </SideField>
-      <SideField label="Từ ngày"><NgayInput className="input" value={from} onChange={(e) => onChange(e.target.value, to)} /></SideField>
-      <SideField label="Đến ngày"><NgayInput className="input" value={to} min={from} onChange={(e) => onChange(from, e.target.value)} /></SideField>
+      <SideField label={t('period.from')}><NgayInput className="input" value={from} onChange={(e) => onChange(e.target.value, to)} /></SideField>
+      <SideField label={t('period.to')}><NgayInput className="input" value={to} min={from} onChange={(e) => onChange(from, e.target.value)} /></SideField>
     </>
   );
 }
@@ -443,6 +445,7 @@ export function FilterLayout({ filters, children, onSearch, print, boThamSo, ghi
 
 /** Chi nhánh trong bảng lọc: tích chọn, giữ bản nháp, chỉ đổi điều kiện xem khi bấm Tìm kiếm. */
 export function PanelBranchList({ value, onChange, warehouses }: { value: string; onChange: (v: string) => void; warehouses?: { value: string; onChange: (v: string) => void } }) {
+  const { t } = useT();
   const panel = useFilterPanel();
   const [draft, setDraft] = useState(value);
   const draftRef = useRef(draft);
@@ -507,9 +510,9 @@ export function PanelBranchList({ value, onChange, warehouses }: { value: string
     <KhoiGon nhan="Chi nhánh" tomTat={tomTatCN}>
       <div className="rp-tabs" role="tablist">
         <button type="button" role="tab" className={tab === 'tree' ? 'on' : ''} onClick={() => pickTab('tree')} title="Cây theo sơ đồ tổ chức: Công ty → Miền → Chi nhánh → Tỉnh → điểm kinh doanh → kho">Cây</button>
-        <button type="button" role="tab" className={tab === 'list' ? 'on' : ''} onClick={() => pickTab('list')} title="Danh sách chi nhánh">Danh sách</button>
+        <button type="button" role="tab" className={tab === 'list' ? 'on' : ''} onClick={() => pickTab('list')} title="Danh sách chi nhánh">{t('ketoan:field.list')}</button>
         <button type="button" role="tab" className={tab === 'kho' ? 'on' : ''} disabled={!warehouses} onClick={() => pickTab('kho')}
-          title={warehouses ? 'Chọn riêng từng kho (phân kho); tích kho thì chi nhánh của kho được chọn theo' : 'Màn này không lọc riêng từng kho — số liệu gồm mọi kho của chi nhánh đã chọn'}>Kho</button>
+          title={warehouses ? 'Chọn riêng từng kho (phân kho); tích kho thì chi nhánh của kho được chọn theo' : 'Màn này không lọc riêng từng kho — số liệu gồm mọi kho của chi nhánh đã chọn'}>{t('ketoan:stock.warehouse')}</button>
       </div>
       {/* [2026-11-25 Nguyễn Văn Thủy] Cây · Danh sách · Kho là MỘT lựa chọn: tích ở thẻ nào các thẻ kia theo (đóng góp) */}
       {tab === 'tree' ? <PanelBranchTree value={draft} onChange={setDraft} warehouses={warehouses ? { value: whDraft, onChange: setWhDraft } : undefined} />
@@ -586,6 +589,7 @@ export function doiKho(allBranches: string[], kho: WarehouseOption[], branches: 
  * Cùng một lựa chọn với thẻ Cây và Danh sách — onChange trả cả chi nhánh lẫn mã kho.
  */
 export function WarehouseCheckList({ branches, value, onChange }: { branches: string; value: string; onChange: (branches: string, wh: string) => void }) {
+  const { t } = useT();
   const data = useKhoLoc();
   const { data: brs = [] } = useBranches();
   const allBr = brs.map((b) => b.code);
@@ -605,7 +609,7 @@ export function WarehouseCheckList({ branches, value, onChange }: { branches: st
       </div>
       <div className="row" style={{ gap: 4, margin: '4px 0' }}>
         <button type="button" className="btn btn-xs" onClick={() => onChange('', '')} title="Mọi chi nhánh, mọi kho">Chọn tất</button>
-        <button type="button" className="btn btn-xs" onClick={() => onChange(BRANCH_NONE, '')} title="Bỏ hết rồi tích riêng kho cần xem">Bỏ chọn</button>
+        <button type="button" className="btn btn-xs" onClick={() => onChange(BRANCH_NONE, '')} title="Bỏ hết rồi tích riêng kho cần xem">{t('ketoan:action.clear_selection')}</button>
       </div>
       <div className="rp-branches-list">
         {shown.map((k) => (

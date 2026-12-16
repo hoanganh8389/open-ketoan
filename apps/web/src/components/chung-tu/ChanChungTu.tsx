@@ -15,6 +15,7 @@
 import type { ReactNode } from 'react';
 import { NutMenu } from '@/components/NutMenu';
 import './chung-tu.css';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export type LopChungTu = 'kinh-te' | 'duyet';
 export type TrangThaiChungTu = 'moi' | 'nhap' | 'da-ghi' | 'da-huy';
@@ -66,6 +67,8 @@ export function ChanChungTu({
   /** Nút riêng của loại phiếu, đứng trước Thoát. */
   phai?: ReactNode;
 }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const ghiSo = lop === 'kinh-te' ? 'Ghi sổ' : 'Duyệt';
   const boGhiSo = lop === 'kinh-te' ? 'Bỏ ghi sổ' : 'Bỏ duyệt';
   const sua = tt === 'moi' || (tt === 'nhap' && !dangXem);
@@ -77,16 +80,16 @@ export function ChanChungTu({
       <span className="grow">{loi}</span>
       {inSlot && <span data-view-ok>{inSlot}</span>}
       {tienIch && tienIch.length > 0 && <span data-view-ok><NutMenu className="btn" label="⋯ Tiện ích" title="Xem nhật ký, hạch toán; nhân bản…" items={tienIch} /></span>}
-      {coSua && sua && onGhi && <button className="btn" disabled={ban || Boolean(chanGhi)} title={chanGhi ?? 'Lưu nháp (chưa ghi sổ) — Ctrl + S'} onClick={onGhi}>Ghi</button>}
+      {coSua && sua && onGhi && <button className="btn" disabled={ban || Boolean(chanGhi)} title={chanGhi ?? 'Lưu nháp (chưa ghi sổ) — Ctrl + S'} onClick={onGhi}>{t('ketoan:action.save')}</button>}
       {coSua && sua && onGhiDong && <button className="btn" disabled={ban || Boolean(chanGhi)} title={chanGhi ?? 'Lưu nháp rồi đóng phiếu'} onClick={onGhiDong}>Ghi và đóng</button>}
-      {coSua && tt === 'nhap' && dangXem && onSua && <button className="btn" onClick={onSua} title="Mở các ô để sửa">Sửa</button>}
+      {coSua && tt === 'nhap' && dangXem && onSua && <button className="btn" onClick={onSua} title="Mở các ô để sửa">{t('modal.edit')}</button>}
       {coSua && (tt === 'moi' || tt === 'nhap') && onGhiSo && <button className="btn btn-primary" disabled={ban || Boolean(chanGhi)}
         title={chanGhi ?? (lop === 'kinh-te' ? 'Ghi sổ: hạch toán theo ngày hạch toán của phiếu' : 'Duyệt chứng từ')} onClick={onGhiSo}>{ghiSo}</button>}
       {coSua && tt === 'da-ghi' && onBoGhiSo && <button className="btn" disabled={ban}
         title={lop === 'kinh-te' ? 'Đảo bút toán của phiếu, phiếu về Nháp để sửa' : 'Phiếu về Nháp để sửa'} onClick={onBoGhiSo}>{boGhiSo}</button>}
       {coSua && tt === 'nhap' && onXoa && <button className="btn" disabled={ban} title="Xoá phiếu nháp (phiếu đã ghi sổ: Bỏ ghi sổ trước)" onClick={onXoa}>Xoá</button>}
       {phai}
-      <button className="btn" onClick={onThoat}>Thoát</button>
+      <button className="btn" onClick={onThoat}>{t('modal.exit')}</button>
     </div>
   );
 }

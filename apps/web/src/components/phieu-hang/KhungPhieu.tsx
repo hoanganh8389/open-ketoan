@@ -21,6 +21,7 @@ import { useKiemLoi } from '@/components/useKiemLoi';
 import { HelpDrawer } from '@/components/HelpDrawer';
 import { modalHelpKey } from '@/components/ui';
 import './khung-phieu.css';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const TRO_LY_AN = 'ph.tro-ly.an';
 
@@ -56,6 +57,8 @@ export function KhungPhieu({ title, badges, totalLabel = 'Tổng tiền', total,
   lyDo?: () => string | null | undefined;
   children: ReactNode;
 }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const [help, setHelp] = useState(false);
   const [anTroLy, setAnTroLy] = useState(() => { try { return localStorage.getItem(TRO_LY_AN) === '1'; } catch { return false; } });
   const doiTroLy = (an: boolean) => { setAnTroLy(an); try { localStorage.setItem(TRO_LY_AN, an ? '1' : '0'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } };
@@ -88,9 +91,9 @@ export function KhungPhieu({ title, badges, totalLabel = 'Tổng tiền', total,
           <div className="mh-sheet-head" ref={(el) => { dock.headRef.current = el; }}>
             <h2>{title} {badges}{viewing && !readOnly && <span className="badge badge-info modal-viewing">Chế độ xem — bấm Sửa để chỉnh sửa</span>}</h2>
             {total !== undefined && <span className="ct-total" title={totalLabel}><small>{totalLabel}</small><b>{total.toLocaleString('vi-VN', { maximumFractionDigits: 0 })}</b></span>}
-            <button type="button" className="btn btn-sm btn-help" data-view-ok onClick={() => setHelp(true)} title="Hướng dẫn sử dụng phiếu">? Hướng dẫn</button>
+            <button type="button" className="btn btn-sm btn-help" data-view-ok onClick={() => setHelp(true)} title="Hướng dẫn sử dụng phiếu">{t('ketoan:action.help_icon')}</button>
             {dock.top && <MinimizeButton onClick={dock.minimize} />}
-            <button type="button" className="btn btn-sm btn-ghost" data-view-ok onClick={onClose} aria-label="Đóng" title="Đóng (Esc)">✕</button>
+            <button type="button" className="btn btn-sm btn-ghost" data-view-ok onClick={onClose} aria-label={t('ui.close')} title="Đóng (Esc)">✕</button>
           </div>
           <div className={`mh-sheet-body${locked ? ' view-plain' : ''}${!coTroLy ? ' kp-mot-cot' : anTroLy ? ' an-tro-ly' : ''}`}>
             <div className="mh-main" ref={kl.body} {...kl.bodyProps}>{children}</div>

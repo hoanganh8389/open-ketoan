@@ -24,8 +24,26 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "7157f5ccff761243c959603024c56bf2a55a5860",
-      "path": "docs/silk/accounting.debt-reconciliation.silk.md"
+      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
+      "path": "docs/silk/accounting.debt-reconciliation.silk.md",
+      "relations": {
+        "requires": [
+          "accounting.posting-traceability"
+        ],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
     },
     {
       "id": "accounting.posting-traceability",
@@ -42,15 +60,34 @@
         "lineage",
         "chứng từ"
       ],
-      "version": "0.1.0",
+      "version": "0.1.1",
       "spec": "decided",
       "implementation": "partial",
       "verification": "reported",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "7157f5ccff761243c959603024c56bf2a55a5860",
-      "path": "docs/silk/accounting.posting-traceability.silk.md"
+      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
+      "path": "docs/silk/accounting.posting-traceability.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [
+          "accounting.debt-reconciliation",
+          "inventory.stock-transfer"
+        ],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
     },
     {
       "id": "catalog.combo-identity",
@@ -72,8 +109,28 @@
         "catalog.item-identity"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "7157f5ccff761243c959603024c56bf2a55a5860",
-      "path": "docs/silk/catalog.combo-identity.silk.md"
+      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
+      "path": "docs/silk/catalog.combo-identity.silk.md",
+      "relations": {
+        "requires": [
+          "catalog.item-identity"
+        ],
+        "extends": [],
+        "related": [
+          "inventory.fifo-costing"
+        ],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
     },
     {
       "id": "catalog.item-identity",
@@ -88,15 +145,37 @@
         "item identity",
         "gộp mã"
       ],
-      "version": "0.1.1",
+      "version": "0.1.2",
       "spec": "decided",
       "implementation": "partial",
       "verification": "none",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "7157f5ccff761243c959603024c56bf2a55a5860",
-      "path": "docs/silk/catalog.item-identity.silk.md"
+      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
+      "path": "docs/silk/catalog.item-identity.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [
+          "catalog.combo-identity",
+          "inventory.stock-transfer"
+        ],
+        "extended_by": [],
+        "related_by": [
+          "inventory.transfer-request",
+          "pricing.fixed-selling-price"
+        ],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
     },
     {
       "id": "inventory.fefo-picking",
@@ -109,15 +188,35 @@
         "xuất lô",
         "expiry"
       ],
-      "version": "0.2.0",
+      "version": "0.3.0",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "none",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "b066c75ea1a472fa6cccaee21238dfeaea79918e",
-      "path": "docs/silk/inventory.fefo-picking.silk.md"
+      "commit": "6c989f417ec7cd7d7e6929bb2c55b0606d96b2fb",
+      "path": "docs/silk/inventory.fefo-picking.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [
+          "inventory.fifo-picking"
+        ],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [
+          "inventory.fifo-picking"
+        ],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
     },
     {
       "id": "inventory.fifo-costing",
@@ -137,8 +236,30 @@
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "b7dc4a392ae2634b507cd06c23b002ef04f4609f",
-      "path": "docs/silk/inventory.fifo-costing.silk.md"
+      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
+      "path": "docs/silk/inventory.fifo-costing.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [
+          "inventory.fifo-picking"
+        ],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [
+          "catalog.combo-identity",
+          "inventory.fifo-picking",
+          "pricing.fixed-selling-price"
+        ],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
     },
     {
       "id": "inventory.fifo-picking",
@@ -151,15 +272,37 @@
         "picking",
         "lot"
       ],
-      "version": "0.1.1",
+      "version": "0.2.0",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "none",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "7157f5ccff761243c959603024c56bf2a55a5860",
-      "path": "docs/silk/inventory.fifo-picking.silk.md"
+      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
+      "path": "docs/silk/inventory.fifo-picking.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [
+          "inventory.fefo-picking",
+          "inventory.fifo-costing"
+        ],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [
+          "inventory.fefo-picking",
+          "inventory.fifo-costing"
+        ],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
     },
     {
       "id": "inventory.short-receipt-return",
@@ -181,8 +324,28 @@
         "inventory.stock-transfer"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "7157f5ccff761243c959603024c56bf2a55a5860",
-      "path": "docs/silk/inventory.short-receipt-return.silk.md"
+      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
+      "path": "docs/silk/inventory.short-receipt-return.silk.md",
+      "relations": {
+        "requires": [
+          "inventory.stock-transfer"
+        ],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [
+          "inventory.stock-transfer"
+        ],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
     },
     {
       "id": "inventory.stock-transfer",
@@ -195,7 +358,7 @@
         "stock transfer",
         "nhận hàng"
       ],
-      "version": "0.1.1",
+      "version": "0.2.0",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "reported",
@@ -205,8 +368,34 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "7157f5ccff761243c959603024c56bf2a55a5860",
-      "path": "docs/silk/inventory.stock-transfer.silk.md"
+      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
+      "path": "docs/silk/inventory.stock-transfer.silk.md",
+      "relations": {
+        "requires": [
+          "catalog.item-identity",
+          "accounting.posting-traceability"
+        ],
+        "extends": [],
+        "related": [
+          "inventory.transfer-request",
+          "inventory.short-receipt-return"
+        ],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [
+          "inventory.short-receipt-return"
+        ],
+        "extended_by": [],
+        "related_by": [
+          "inventory.transfer-request"
+        ],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
     },
     {
       "id": "inventory.transfer-request",
@@ -227,13 +416,34 @@
       "acceptance": "mixed",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "7157f5ccff761243c959603024c56bf2a55a5860",
-      "path": "docs/silk/inventory.transfer-request.silk.md"
+      "commit": "b68e8fe6195c4e79a5525d6e4d1364886b03241d",
+      "path": "docs/silk/inventory.transfer-request.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [
+          "inventory.stock-transfer",
+          "catalog.item-identity"
+        ],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [
+          "inventory.stock-transfer"
+        ],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
     },
     {
       "id": "pricing.fixed-selling-price",
-      "title": "Giá bán cố định theo giá vốn và tỷ lệ lãi (CO-DINH)",
-      "intent": "Khai tỷ lệ lãi ở mặt hàng, phần mềm tự tính giá bán cố định theo từng đơn vị tính và đưa sang bảng giá riêng.",
+      "title": "Giá bán cố định theo giá mua NCC hoặc giá vốn và tỷ lệ lãi (TU-DONG)",
+      "intent": "Khai tỷ lệ lãi ở mặt hàng, phần mềm tự tính giá bán cố định gồm thuế cho từng đơn vị tính từ giá mua NCC cao nhất (chưa có thì giá vốn) và ghi vào bảng giá tự động.",
       "keywords": [
         "giá bán",
         "giá bán cố định",
@@ -247,17 +457,80 @@
         "DM14",
         "selling price",
         "markup",
-        "price list"
+        "price list",
+        "giá mua NCC",
+        "MH38"
       ],
-      "version": "0.1.1",
-      "spec": "proposed",
-      "implementation": "spec-only",
+      "version": "0.2.1",
+      "spec": "decided",
+      "implementation": "partial",
+      "verification": "none",
+      "acceptance": "pending",
+      "requires": [],
+      "repo": "hoanganh8389/open-ketoan",
+      "commit": "6c989f417ec7cd7d7e6929bb2c55b0606d96b2fb",
+      "path": "docs/silk/pricing.fixed-selling-price.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [
+          "catalog.item-identity",
+          "inventory.fifo-costing"
+        ],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "purchasing.purchase-policy",
+      "title": "Chính sách mua hàng có và ngoài hợp đồng (MH04)",
+      "intent": "Khai chiết khấu, khuyến mại, CKTT, thưởng của nhà cung cấp một lần ở MH04; phần mềm tự áp lên đơn đặt và phiếu nhập đúng thứ tự, chỉ khi chính sách đã duyệt.",
+      "keywords": [
+        "chính sách mua",
+        "chiết khấu thương mại",
+        "khuyến mại NCC",
+        "CKTT",
+        "thưởng doanh số",
+        "hợp đồng mua",
+        "ngoài hợp đồng",
+        "MH04",
+        "purchase policy",
+        "supplier discount"
+      ],
+      "version": "0.1.0",
+      "spec": "decided",
+      "implementation": "implemented",
       "verification": "none",
       "acceptance": "not-recorded",
       "requires": [],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "f92a8966af66814165e25e0701e4394f4fbcb47d",
-      "path": "docs/silk/pricing.fixed-selling-price.silk.md"
+      "commit": "6c989f417ec7cd7d7e6929bb2c55b0606d96b2fb",
+      "path": "docs/silk/purchasing.purchase-policy.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
     }
   ]
 }

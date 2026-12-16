@@ -1,7 +1,7 @@
 // [2026-11-25 08:41 PM Johnny Chu - Chu Hoàng Anh] FLOW — STD-12: thử phần thuần của moi-truong-dev — so đỏ mới với main, phiên bản Node, gói cũ
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AI_SKIP_ENV, aiAttributionLines, aiSkipRequested, cungBanCi, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution, tomTatLeanCode } from './moi-truong-dev.mjs';
+import { AI_SKIP_ENV, aiAttributionLines, aiSkipRequested, cungBanCi, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution, tomTatLeanCode, tomTatLint } from './moi-truong-dev.mjs';
 
 const sc = (...rs) => ({ results: rs });
 const r = (id, status, fps) => ({ id, title: id, status, findings: fps.map((fp) => ({ fp, file: fp.split('|')[1], message: fp })) });
@@ -99,4 +99,27 @@ test('bỏ qua kiểm dòng AI: chỉ BO_QUA_KIEM_DONG_AI=1', () => {
   for (const v of [undefined, '', '0', 'true', 'yes', '11']) assert.equal(aiSkipRequested({ BO_QUA_KIEM_DONG_AI: v }), false, String(v));
   assert.equal(aiSkipRequested({}), false);
   assert.equal(aiSkipRequested(undefined), false);
+});
+
+// [2026-12-15 05:58 PM Johnny Chu - Chu Hoàng Anh] LINT-14 — OpenSilk Lint ở hook chỉ báo: đạt / cảnh báo / bỏ qua, không bao giờ chặn
+test('tóm tắt OpenSilk Lint cho hook', () => {
+  const j = (verdict, diagnostics = [], errors = []) => JSON.stringify({ verdict, commit: 'abc', errors, new: diagnostics.length, semantic: 'NOT_RUN', diagnostics });
+  const p = tomTatLint(j('PASS'));
+  assert.equal(p.status, 'pass');
+  assert.match(p.message, /semantic chưa chạy/);
+  const d = { ruleId: 'LINT-004', file: 'apps/api/src/a.ts', line: 12, message: 'DELETE không thấy tenant_id' };
+  const w = tomTatLint(j('PASS', [d]));
+  assert.equal(w.status, 'warn');
+  assert.match(w.message, /^1 phát hiện mới/);
+  assert.deepEqual(w.lines, ['LINT-004 apps/api/src/a.ts:12  DELETE không thấy tenant_id']);
+  assert.equal(tomTatLint(j('FAIL', [d], [{ rule: 'LINT-004', level: 'error', message: 'mới' }])).status, 'warn');
+  const b = tomTatLint(j('BLOCKED', [], [{ rule: 'LINT-GATE', level: 'blocked', message: 'chưa có sổ nợ' }]));
+  assert.equal(b.status, 'skip');
+  assert.match(b.message, /bị chặn — LINT-GATE: chưa có sổ nợ/);
+  assert.match(tomTatLint(j('NOT_MEASURED')).message, /^chưa đo/);
+  assert.equal(tomTatLint('thiếu TypeScript').status, 'skip');
+  assert.equal(tomTatLint('dòng trước\n' + j('PASS')).status, 'pass');
+  const many = tomTatLint(j('PASS', Array.from({ length: 12 }, () => d)));
+  assert.equal(many.lines.length, 11);
+  assert.equal(many.lines.at(-1), '… còn 2');
 });

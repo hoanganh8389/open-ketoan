@@ -12,6 +12,7 @@ import { api, errorText } from '@/lib/api';
 import { boKiemForm, datBoKiemForm } from '@/lib/kiemForm';
 import { ChiTietLoi, type DongLoi } from './ChiTietLoi';
 import { NgayInput } from '@/components/NgayInput';
+import { useT } from '@bizcity/web-shell/i18n';
 
 type Rule = {
   code: string; level: 'block' | 'warn' | 'info' | 'guide'; effectiveLevel: string; okText: string | null; field: string | null; canLower: boolean; status: string;
@@ -47,11 +48,13 @@ export function useMaLoi({ entity, logEntity, ten }: { entity: string; logEntity
 }
 
 function QuyTacModal({ entity, logEntity, ten, onClose }: { entity: string; logEntity: string; ten: string; onClose: () => void }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const [the, setThe] = useState<'ma' | 'cai-dat' | 'lich-su'>('ma');
   const rules = useQuery({ queryKey: ['catalog-rules', 'full', entity], queryFn: async () => (await api.get<{ items: Rule[] }>('/api/v1/catalog-rules', { entity })).items });
   const list = rules.data ?? [];
   return (
-    <Modal wide title={`Mã lỗi — ${ten}`} onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}>
+    <Modal wide title={`Mã lỗi — ${ten}`} onClose={onClose} footer={<button className="btn" onClick={onClose}>{t('ui.close')}</button>}>
       <div className="tabs full" style={{ marginBottom: 8 }}>
         <button type="button" className={`tab ${the === 'ma' ? 'active' : ''}`} onClick={() => setThe('ma')}>Mã lỗi ({list.length})</button>
         <button type="button" className={`tab ${the === 'cai-dat' ? 'active' : ''}`} onClick={() => setThe('cai-dat')}>Cài đặt</button>
@@ -93,6 +96,7 @@ function MaLoi({ list }: { list: Rule[] }) {
 }
 
 function CaiDat({ list }: { list: Rule[]; entity: string }) {
+  const { t } = useT();
   const qc = useQueryClient();
   const [lyDo, setLyDo] = useState<Record<string, string>>({});
   const [loi, setLoi] = useState('');
@@ -114,7 +118,7 @@ function CaiDat({ list }: { list: Rule[]; entity: string }) {
       </label>
       <h4 className="mh-h4">Cảnh báo — bật thì khi lưu phải ghi lý do, tắt thì chỉ nhắc</h4>
       <table className="mh-mini" style={{ marginBottom: 12 }}>
-        <thead><tr><th style={{ width: 130 }}>Mã lỗi</th><th>Báo khi</th><th style={{ width: 110 }}>Bắt ghi lý do</th><th style={{ width: 260 }} /></tr></thead>
+        <thead><tr><th style={{ width: 130 }}>{t('ketoan:field.error_code')}</th><th>Báo khi</th><th style={{ width: 110 }}>Bắt ghi lý do</th><th style={{ width: 260 }} /></tr></thead>
         <tbody>
           {warns.map((r) => { const bat = r.effectiveLevel === 'warn'; return (
             <tr key={r.code}>
@@ -134,6 +138,7 @@ function CaiDat({ list }: { list: Rule[]; entity: string }) {
 }
 
 function LichSuLoi({ logEntity }: { logEntity: string }) {
+  const { t } = useT();
   const [tu, setTu] = useState(ngayTru(30));
   const [chiLoi, setChiLoi] = useState(true);
   const [daChep, setDaChep] = useState('');
@@ -163,7 +168,7 @@ function LichSuLoi({ logEntity }: { logEntity: string }) {
       </div>}
       <div className="scroll-box" style={{ maxHeight: 400 }}>
         <table className="mh-mini">
-          <thead><tr><th style={{ width: 140 }}>Lúc</th><th style={{ width: 70 }}>Nguồn</th><th style={{ width: 110 }}>Bản ghi</th><th style={{ width: 60 }}>Việc</th><th style={{ width: 90 }}>Kết quả</th><th>Lỗi</th><th style={{ width: 110 }}>Người làm</th><th style={{ width: 120 }} /></tr></thead>
+          <thead><tr><th style={{ width: 140 }}>{t('ketoan:time.at')}</th><th style={{ width: 70 }}>{t('ketoan:field.source')}</th><th style={{ width: 110 }}>Bản ghi</th><th style={{ width: 60 }}>{t('ketoan:field.task')}</th><th style={{ width: 90 }}>{t('ketoan:field.result')}</th><th>{t('ketoan:status.error')}</th><th style={{ width: 110 }}>{t('ketoan:person.actor')}</th><th style={{ width: 120 }} /></tr></thead>
           <tbody>
             {rows.map((r) => (<Fragment key={r.id}>
               <tr>

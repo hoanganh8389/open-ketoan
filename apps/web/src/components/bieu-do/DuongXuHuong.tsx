@@ -2,6 +2,7 @@
 //   đường đứt mục tiêu, nhãn cuối đường, ghi chú điểm cao nhất và lần đầu vượt mục tiêu; tự co theo bề rộng; rê chuột xem số từng mốc (đóng góp)
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { so } from './dinh-dang';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export type Diem = { nhan: string; nay: number; truoc: number };
 const CAO = 280, TREN = 20, DUOI = 260;
@@ -17,6 +18,8 @@ function mocTruc(min: number, max: number): number[] {
 }
 
 export function DuongXuHuong({ diem, mucTieu, donVi = 'SP' }: { diem: Diem[]; mucTieu: number | null; donVi?: string }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const hop = useRef<HTMLDivElement>(null);
   const [rong, setRong] = useState(860);
   const [tro, setTro] = useState<number | null>(null);
@@ -122,7 +125,7 @@ export function DuongXuHuong({ diem, mucTieu, donVi = 'SP' }: { diem: Diem[]; mu
       {d && tro !== null && (
         <div className="xh-tip" style={{ left: `min(calc(${(x(tro) / W) * 100}% + 12px), calc(100% - 170px))`, top: 8 }}>
           <div className="t">{d.nhan}</div>
-          <div className="d"><span>Kỳ này</span><b className="mono">{so(d.nay)} {donVi}</b></div>
+          <div className="d"><span>{t('ketoan:time.this_period')}</span><b className="mono">{so(d.nay)} {donVi}</b></div>
           <div className="d muted"><span>Kỳ trước</span><span className="mono">{so(d.truoc)}</span></div>
           {mucTieu !== null && <div className="d muted"><span>Mục tiêu</span><span className="mono">{so(mucTieu)}</span></div>}
         </div>

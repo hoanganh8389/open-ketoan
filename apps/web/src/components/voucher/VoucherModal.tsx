@@ -20,6 +20,7 @@ import { Download, Printer, Save, X } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { useDocumentGate } from '@/components/PostingGate';
 import type { Advisory } from '@/features/system/conformance';
+import { useT } from '@bizcity/web-shell/i18n';
 
 /** Phần chung của phiếu đã lưu (GET /api/v1/documents/:id). */
 export interface SavedVoucher {
@@ -68,6 +69,8 @@ export function VoucherModal({ title, titleExtra, existing, readOnly, saving, on
   advisories?: Advisory[];
   children: ReactNode;
 }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const cancelled = existing?.status === 'cancelled';
   const dock = useDockWindow(onClose, giu?.dirty ?? false, giu?.key, giu && { kind: giu.kind, draft: giu.draft });
   // Ctrl + S = Ghi (chỉ hộp thoại trên cùng).
@@ -95,9 +98,9 @@ export function VoucherModal({ title, titleExtra, existing, readOnly, saving, on
           <h2>{title} {existing ? existing.docNo : '(mới)'}{chip}</h2>
           {titleExtra}
           <span className="cx-gian" />
-          {total !== undefined && <div className="uxc-tong kct-tong"><small>Tổng tiền</small><b>{total.toLocaleString('vi-VN', { maximumFractionDigits: 0 })}</b></div>}
+          {total !== undefined && <div className="uxc-tong kct-tong"><small>{t('ketoan:amount.total')}</small><b>{total.toLocaleString('vi-VN', { maximumFractionDigits: 0 })}</b></div>}
           {dock.top && <MinimizeButton onClick={dock.minimize} />}
-          <button className="btn btn-sm btn-ghost" title="Đóng (Esc)" aria-label="Đóng" onClick={onClose}><X size={16} /></button>
+          <button className="btn btn-sm btn-ghost" title="Đóng (Esc)" aria-label={t('ui.close')} onClick={onClose}><X size={16} /></button>
         </div>
         <div className="kct-body" ref={kl.body} {...kl.bodyProps}>
           <div className="kct-the">{children}</div>
@@ -117,9 +120,9 @@ export function VoucherModal({ title, titleExtra, existing, readOnly, saving, on
         <div className="modal-head vf-head" ref={(el) => { dock.headRef.current = el; }}>
           <span>{title}{existing ? ` ${existing.docNo}` : ''}{cancelled ? ' (đã huỷ)' : ''}{chip}</span>
           {titleExtra}
-          {total !== undefined && <span className="ct-total"><small>Tổng tiền</small><b>{total.toLocaleString('vi-VN', { maximumFractionDigits: 0 })}</b></span>}
+          {total !== undefined && <span className="ct-total"><small>{t('ketoan:amount.total')}</small><b>{total.toLocaleString('vi-VN', { maximumFractionDigits: 0 })}</b></span>}
           {dock.top && <MinimizeButton onClick={dock.minimize} />}
-          <button className="btn btn-sm btn-ghost" title="Đóng" onClick={onClose}><X size={16} /></button>
+          <button className="btn btn-sm btn-ghost" title={t('ui.close')} onClick={onClose}><X size={16} /></button>
         </div>
         <div className="vf-toolbar">
           {printSlot ?? (onPrint && <button disabled={!existing} title={existing ? undefined : 'Ghi chứng từ trước rồi mới in'} onClick={onPrint}><Printer size={15} /> In</button>)}

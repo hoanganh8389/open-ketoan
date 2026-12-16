@@ -45,6 +45,7 @@ const NUT_SUA = { ten: 'Sửa', title: 'Sửa dòng đang chọn — mở thẳn
 export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtitle }: { kind: TradeKind; code: string; seed: TradeDoc[]; helpKey?: string; subtitle?: string }) {
   // [2026-12-15 01:48 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: chữ màn qua t() (SC-UI-5) (đóng góp)
   const { t } = useT();
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
   const info = KIND_INFO[kind];
   const tenNguoi = useTenNguoi();
   const tt = useThaoTac(kind === 'sale_return' ? 'ban-hang.tra-lai' : 'ban-hang.phieu-ban');
@@ -202,16 +203,16 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
           /* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Trạng thái / Tìm → Bộ lọc; Sửa (chọn 1) / In phiếu (các dòng đã chọn) → thanh Đã chọn; bỏ nutRieng (đóng góp) */
           them={tt.them ? { chinh: { key: kind, label: info.label, onClick: () => { save.reset(); setStartEdit(false); setEditing(emptyDoc(kind, workBranch.get() || (f.branchCodes.split(',')[0] ?? ''))); setFormKey((x) => x + 1); } }, luaChon: [] } : undefined}
           boLoc={bl.boLoc(<>
-            <div className="field"><label>Trạng thái</label>
-              <select className="select input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value)}><option value="">Mọi trạng thái</option>{Object.entries(STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
-            <div className="field"><label>Tìm</label>
+            <div className="field"><label>{t('ketoan:status')}</label>
+              <select className="select input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value)}><option value="">{t('ketoan:choice.any_status')}</option>{Object.entries(STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+            <div className="field"><label>{t('ketoan:action.search')}</label>
               <input className="input" value={bl.nhap.search} onChange={(e) => bl.dat('search', e.target.value)} placeholder="Tìm: số phiếu, đối tượng, hoá đơn" title="Tìm theo số phiếu, tên / mã đối tượng, số hoá đơn, ghi chú" /></div>
           </>)}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
             {tt.sua && <button type="button" className="btn btn-sm" disabled={ch.so !== 1} onClick={() => { const r = ch.daChon[0]; if (!r) return; setStartEdit(r.status !== 'approved'); void open(r); }} title={ch.so === 1 ? NUT_SUA.title : t('ketoan:hint.select_row')}><Pencil size={14} /> {NUT_SUA.ten}</button>}
             {/* NT-BH-099 B8 (16): "In phiếu" in các phiếu đã chọn theo mẫu in của màn; ▾ cạnh nút = chọn mẫu in khác (danh sách mẫu ở HT05, nhớ mặc định).
                 In cả danh sách / màn đang xem là nút In chung của thanh. */}
-            {TRADE_TEMPLATES[kind] && <PrintButton small screen={code} label="In phiếu" templates={TRADE_TEMPLATES[kind]!} getDocs={() => Promise.all(ch.daChon.map((r) => svc.get(r.id)))} />}
+            {TRADE_TEMPLATES[kind] && <PrintButton small screen={code} label={t('ketoan:action.print_voucher')} templates={TRADE_TEMPLATES[kind]!} getDocs={() => Promise.all(ch.daChon.map((r) => svc.get(r.id)))} />}
           </>}}
         />
         <ErrorBox error={q.error ? errorText(q.error) : null} />
@@ -222,7 +223,7 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
         )}
       </div>
       {keToan && <ChungTuTheoKhoa docKey={`phieu-ban:${keToan.id}`} title={`${info.label} ${keToan.docNo}`} onClose={() => setKeToan(null)}
-        actions={<button type="button" className="btn btn-sm btn-primary" title="Mở form phiếu: xem đủ dòng hàng, in, bỏ duyệt" onClick={() => { const r = keToan; setKeToan(null); void open(r); }}>Mở phiếu</button>} />}
+        actions={<button type="button" className="btn btn-sm btn-primary" title="Mở form phiếu: xem đủ dòng hàng, in, bỏ duyệt" onClick={() => { const r = keToan; setKeToan(null); void open(r); }}>{t('ketoan:action.open_voucher')}</button>} />}
       {editing && <PhieuHangForm key={formKey} khoiPhuc={khoiPhuc} giuKey={`hang:${kind}:${editing.id || 'moi'}`} printScreen={code} helpKey={helpKey} startEdit={startEdit} value={editing} readOnly={editing.status === 'approved'} saving={save.isPending}
         error={save.error ?? status.error} onSave={(d) => save.mutate(d)} onClose={() => { setEditing(null); setKhoiPhuc(undefined); save.reset(); status.reset(); }}
         canApprove={tt.duyet && svc.source === 'api'} approving={status.isPending} onApprove={duyet} onUnapprove={boDuyet} />}

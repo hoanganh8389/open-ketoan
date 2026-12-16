@@ -4,11 +4,11 @@ id: inventory.fifo-picking
 title: Chọn lô nhập trước (FIFO)
 intent: Dòng xuất không ghi lô thì tự lấy lô, nhập trước chỉ dùng cho lô không hạn hoặc cùng hạn.
 keywords: [FIFO, xuất lô, chọn lô, picking, lot]
-version: 0.1.1
+version: 0.2.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 7157f5ccff761243c959603024c56bf2a55a5860
-updated: 2026-12-13
+commit: b68e8fe6195c4e79a5525d6e4d1364886b03241d
+updated: 2026-12-15
 origin: retrospective
 spec: mixed
 implementation: partial
@@ -23,6 +23,7 @@ related: [inventory.fefo-picking, inventory.fifo-costing]
 <!-- [2026-12-13 05:05 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — Silk nháp trích từ tài liệu và mã hiện hữu (Golden Case 1); chưa được người nghiệp vụ duyệt. -->
 <!-- [2026-12-13 07:44 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — thêm loại quy tắc và cảnh báo lô hết hạn -->
 <!-- [2026-12-13 10:01 PM Johnny Chu - Chu Hoàng Anh] MAT-11 — chia sẻ vào Open Library theo docs/silk/CONSENT.md -->
+<!-- [2026-12-15 11:08 PM Johnny Chu - Chu Hoàng Anh] MAT-16d — silk reconcile báo quy tắc bị chạm; đọc diff, cập nhật quy tắc, ghim lại b68e8fe61 -->
 
 # Silk — Chọn lô nhập trước (FIFO)
 
@@ -41,7 +42,8 @@ Việc chọn lô (vật lý), khác với giá vốn (R-INV-5). Chưa có tuỳ
 | R01 | exception | Lô ghi trên dòng chứng từ được ưu tiên | `docs/nghiep-vu/16-lo-hang.md` · `packages/kernel/src/modules/inventory/lot.service.ts#allocateLots` |
 | R02 | policy | Không ghi lô: xếp theo hạn dùng, rồi ngày nhập đầu, rồi id | `packages/kernel/src/modules/inventory/lot.service.ts#availableLots` · `apps/api/src/modules/lots/lots.service.ts#suggestLots` |
 | R03 | invariant | Phạm vi là chi nhánh và kho của dòng | `packages/kernel/src/modules/inventory/lot.service.ts#availableLots` |
-| R04 | exception | Thiếu lô thì vào lô không số | `packages/kernel/src/modules/inventory/lot.service.ts#allocateLots` |
+| R04 | exception | Thiếu lô thì vào lô không số; với hàng bán, chỉ còn lô quá hạn cũng đi nhánh này (R06) | `packages/kernel/src/modules/inventory/lot.service.ts#allocateLots` |
+| R06 | policy | Hàng bán bỏ lô có hạn dùng trước ngày chứng từ; chuyển kho, điều chỉnh, huỷ vẫn lấy (xem `inventory.fefo-picking` R05) | `packages/kernel/src/modules/inventory/lot.service.ts#availableLots` · `docs/nghiem-thu/ban-hang/NT-BH-125-phieu-z-doanh-thu-lam-tron-lo-het-han.md` |
 | R05 | policy | Tuỳ chọn luật FIFO qua `core.inventory.lot_picking@1` — chưa có mã | `docs/phases/PHASE-032-INVENTORY-ENGINE-GIA-VON-KHO/30-FIFO-FEFO-VAN-HANH-KHO.md` |
 
 ## Bản đồ hiện thực
@@ -62,9 +64,13 @@ Việc chọn lô (vật lý), khác với giá vốn (R-INV-5). Chưa có tuỳ
 
 Nhãn lưu là `how='fifo'` trong khi thứ tự thực tế là hạn trước.
 
+## Lịch sử
+
+- 15/12/2026: 0.2.0, thêm R06 (bán bỏ lô quá hạn, NT-BH-125); R04 nói rõ nhánh chỉ còn lô quá hạn. R01–R03 không đổi. Ghim lại `b68e8fe61` sau `silk reconcile`.
+
 ## Ghi công
 
-Theo tài liệu: Nguyễn Văn Thủy (engine lô).
+Theo tài liệu: Nguyễn Văn Thủy (engine lô); Võ Hoàng (NT-BH-125: bán bỏ lô quá hạn).
 
 ## Nguồn
 

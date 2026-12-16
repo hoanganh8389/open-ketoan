@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { Modal, NumInput } from '@/components/ui';
 import { DataGrid } from '@/components/DataGrid';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export interface ReturnSourceLine {
   lineKey: string; sku: string; name: string; unit: string; qty: number; unitPrice: number; discount: number; taxCode: string;
@@ -33,6 +34,8 @@ export function returnSources(p: { branch: string; partnerCode?: string; search?
 export function ChonPhieuGoc({ branchCode, partnerCode, search: search0, onPick, onClose }: {
   branchCode: string; partnerCode?: string; search?: string; onPick: (p: PickedReturn) => void; onClose: () => void;
 }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const [search, setSearch] = useState(search0 ?? '');
   const [term, setTerm] = useState(search0 ?? '');
   const byPartner = Boolean(partnerCode) && !term;
@@ -60,7 +63,7 @@ export function ChonPhieuGoc({ branchCode, partnerCode, search: search0, onPick,
       footer={<>
         <button className="btn btn-primary" disabled={Boolean(why)} title={why || 'Đưa các dòng đã tích vào phiếu trả'}
           onClick={() => doc && onPick({ source: doc, lines: picked.map((l) => ({ line: l, qty: qty[l.lineKey] ?? 0 })) })}>Đưa vào phiếu</button>
-        <button className="btn" onClick={onClose}>Thoát</button>
+        <button className="btn" onClick={onClose}>{t('modal.exit')}</button>
       </>}>
       {/* [2026-11-28 Võ Hoàng] NGHIEM-THU — NT-BH-046: hộp chọn phiếu gốc làm lại bằng thành phần chung — thân hộp thoại là lưới 4 cột nên mọi khối
           phải chiếm cả hàng (.full); hai bảng dùng DataGrid; chọn phiếu là tích sẵn mọi dòng còn trả với SL = còn trả → "Đưa vào phiếu" bấm được ngay (đóng góp) */}
@@ -72,7 +75,7 @@ export function ChonPhieuGoc({ branchCode, partnerCode, search: search0, onPick,
         <span style={{ flex: 1 }} />
         <input className="input mono" style={{ width: 240, height: 28 }} value={search} placeholder="Số phiếu, vd BH2611000001" title="Gõ số phiếu bán gốc (một phần số cũng được) rồi bấm Tìm — dùng cho khách lẻ"
           onChange={(e) => setSearch(e.target.value.toUpperCase())} />
-        <button className="btn btn-sm" type="submit" title="Tìm phiếu bán đã duyệt theo số phiếu">Tìm</button>
+        <button className="btn btn-sm" type="submit" title="Tìm phiếu bán đã duyệt theo số phiếu">{t('ketoan:action.search')}</button>
         {term && partnerCode && <button className="btn btn-sm" type="button" onClick={() => { setSearch(''); setTerm(''); setDoc(null); }} title="Quay lại danh sách phiếu của khách">Phiếu của khách</button>}
       </form>
       {q.error && <div className="full alert alert-bad">{errorText(q.error)}</div>}

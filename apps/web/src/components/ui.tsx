@@ -24,6 +24,7 @@ export function modalHelpKey(title: ReactNode): { key: string; label: string } {
   return { key: `modal:${window.location.pathname}#${label || 'hop-thoai'}`, label: label || 'Hộp thoại' };
 }
 import { money, parseNum, price as priceText } from '@/lib/format';
+import { useT } from '@bizcity/web-shell/i18n';
 
 /** Ô số tiền: căn phải, số âm màu đỏ, 0 để trống (mặc định). */
 export function Money({ value, blankZero = true, bold }: { value: number | null | undefined; blankZero?: boolean; bold?: boolean }) {
@@ -105,6 +106,8 @@ export function Empty({ text = 'Không tìm thấy bản ghi nào thỏa mãn đ
  * phóng toàn màn, chồng nhiều ngăn. `Drawer` đóng khi bấm nền / Esc — giữ nguyên cho 6 màn đang dùng, không thêm nơi dùng mới (PHASE-047 · 80).
  */
 export function Drawer({ title, onClose, children, narrow, actions }: { title: ReactNode; onClose: () => void; children: ReactNode; narrow?: boolean; actions?: ReactNode }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -118,7 +121,7 @@ export function Drawer({ title, onClose, children, narrow, actions }: { title: R
           <h2>{title}</h2>
           <div className="row">
             {actions}
-            <button className="btn btn-ghost" onClick={onClose} aria-label="Đóng"><X size={18} /></button>
+            <button className="btn btn-ghost" onClick={onClose} aria-label={t('ui.close')}><X size={18} /></button>
           </div>
         </div>
         <div className="drawer-body">{children}</div>
@@ -141,6 +144,7 @@ export function Drawer({ title, onClose, children, narrow, actions }: { title: R
  */
 export interface VoucherFrame { total?: number | null; totalLabel?: string; keys?: string }
 export function Modal({ title, onClose, children, footer, wide, small, viewFirst, viewActions, onEdit, viewAgain, voucher, helpKey }: { title: ReactNode; onClose: () => void; children: ReactNode; footer: ReactNode; wide?: boolean; /** [2026-12-04 Nguyễn Văn Thủy] HD — hộp nhỏ ~680px, cao theo nội dung (khai báo vài ô) (đóng góp) */ small?: boolean; viewFirst?: boolean; viewActions?: ReactNode; onEdit?: () => void; viewAgain?: ViewAgain; voucher?: VoucherFrame; /** Định danh hướng dẫn riêng; bỏ trống = tự sinh theo màn + tiêu đề. */ helpKey?: string }) {
+  const { t } = useT();
   const [help, setHelp] = useState(false);
   const [locked, setLocked] = useState(() => Boolean(viewFirst) && !takeEditIntent());
   // [2026-11-17 kiennt] bấm vào ô đang khoá (chế độ xem): nhắc "bấm Sửa", nháy nút Sửa — trước đây bấm không thấy gì xảy ra (đóng góp)
@@ -195,8 +199,8 @@ export function Modal({ title, onClose, children, footer, wide, small, viewFirst
       <div className={`modal ${wide || voucher ? 'wide' : small ? 'small' : ''} ${voucher ? 'chung-tu' : ''} ${locked ? 'is-locked' : ''}`} role="dialog" aria-modal="true">
         <div className="modal-head" ref={(el) => { dock.headRef.current = el; }}>{title}{locked && <span className="badge badge-info modal-viewing">Chế độ xem</span>}
           {voucher && voucher.total !== undefined && <span className="ct-total" title={voucher.totalLabel ?? 'Tổng tiền thanh toán'}><small>{voucher.totalLabel ?? 'Tổng tiền thanh toán'}</small><b>{(voucher.total ?? 0).toLocaleString('vi-VN', { maximumFractionDigits: 0 })}</b></span>}
-          <button type="button" className="modal-help" data-view-ok onClick={() => setHelp(true)} title="Hướng dẫn sử dụng của hộp thoại này">? Hướng dẫn</button>
-          {dock.top && <MinimizeButton onClick={dock.minimize} />}<button type="button" className="modal-x" data-view-ok onClick={onClose} aria-label="Đóng" title="Đóng (Esc)">✕</button></div>
+          <button type="button" className="modal-help" data-view-ok onClick={() => setHelp(true)} title="Hướng dẫn sử dụng của hộp thoại này">{t('ketoan:action.help_icon')}</button>
+          {dock.top && <MinimizeButton onClick={dock.minimize} />}<button type="button" className="modal-x" data-view-ok onClick={onClose} aria-label={t('ui.close')} title="Đóng (Esc)">✕</button></div>
         <div className="modal-body" ref={kl.body} {...kl.bodyProps} onClickCapture={guard} onMouseDownCapture={guard} onKeyDownCapture={guard} onPasteCapture={guard} onDropCapture={guard} onCutCapture={guard}>
           {children}
         </div>
@@ -205,9 +209,9 @@ export function Modal({ title, onClose, children, footer, wide, small, viewFirst
           {kl.banner}
           {locked ? <>
             {viewActions}{keepInView(footer)}
-            {nhacSua > 0 && <span className="modal-nhac-sua">Chế độ xem — bấm <b>Sửa</b> (hoặc F2) để chỉnh sửa</span>}
-            <button key={nhacSua} className={`btn btn-primary${nhacSua ? ' nhay' : ''}`} onClick={edit} autoFocus title="Phím tắt: Enter / F2">Sửa</button>
-            <button className="btn" onClick={onClose}>Thoát</button>
+            {nhacSua > 0 && <span className="modal-nhac-sua">Chế độ xem — bấm <b>{t('modal.edit')}</b> (hoặc F2) để chỉnh sửa</span>}
+            <button key={nhacSua} className={`btn btn-primary${nhacSua ? ' nhay' : ''}`} onClick={edit} autoFocus title="Phím tắt: Enter / F2">{t('modal.edit')}</button>
+            <button className="btn" onClick={onClose}>{t('modal.exit')}</button>
           </> : <>
             {viewFirst && viewAgain && <button type="button" className="btn btn-primary ghi-thoat" title="Ghi rồi đóng hộp thoại" onClick={ghiVaThoat}>Ghi và thoát</button>}
             {footer}
@@ -254,11 +258,12 @@ function keepInView(node: ReactNode): ReactNode[] {
 /** Ô nhập có nhãn. */
 // [2026-11-09 07:00 PM Nguyễn Văn Thủy] PHASE-026 — Field.tip: giải thích để ở chú thích rê chuột, màn gọn chữ (đóng góp)
 export function Field({ label, children, full, hint, tip, error, truong }: { label: string; children: ReactNode; full?: boolean; hint?: string; tip?: string; /** Lỗi của ô (viền đỏ + chữ đỏ dưới ô). */ error?: string | null; /** Tên trường gửi lên máy chủ (vd "name"): lỗi máy chủ của trường đó tô đỏ đúng ô này. */ truong?: string }) {
+  const { t } = useT();
   return (
     <div className={`field ${full ? 'full' : ''}${error ? ' o-loi' : ''}`} title={tip ?? hint} data-truong={truong}>
       {/* [2026-11-13 Nguyễn Văn Thủy] giải thích (hint / tip) thành dấu ? nhỏ cạnh nhãn, rê chuột mới hiện — màn gọn chữ (đóng góp) */}
       {/* [2026-12-03 09:00 AM Nguyễn Văn Thủy] HD — nhãn bắt buộc "(*)" hiện thành dấu sao đỏ (đóng góp) */}
-      <label>{/\s*\(\*\)$/.test(label) ? <>{label.replace(/\s*\(\*\)$/, '')}<span className="nhan-buoc" aria-label="bắt buộc">*</span></> : label}{(tip ?? hint) && label.trim() ? <Hoi text={(tip ?? hint)!} /> : null}</label>
+      <label>{/\s*\(\*\)$/.test(label) ? <>{label.replace(/\s*\(\*\)$/, '')}<span className="nhan-buoc" aria-label={t('form.required_mark')}>*</span></> : label}{(tip ?? hint) && label.trim() ? <Hoi text={(tip ?? hint)!} /> : null}</label>
       {children}
       {error ? <span className="o-loi-chu">{error}</span> : null}
     </div>

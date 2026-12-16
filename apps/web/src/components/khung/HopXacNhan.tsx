@@ -13,6 +13,7 @@ import './khung.css';
 // [2026-12-14 11:45 PM Võ Hoàng] PHASE-047 S047-30 — hoiXacNhan / thongBao vẽ bằng hộp thoại lõi (DialogHost gắn ở App.tsx qua KhungLoiGoc): giữ tiêu điểm trong hộp, trả tiêu điểm về nút đã bấm, xếp chồng đúng thứ tự.
 //   Giữ nguyên chữ ký và câu mặc định; hoiNhap vẫn dùng hộp riêng dưới đây vì cần `toiThieu` (promptDialog của lõi chỉ có `required`) (đóng góp)
 import { alertDialog, confirmDialog } from '@bizcity/web-shell/dialog-host';
+import { useT } from '@bizcity/web-shell/i18n';
 
 type Hoi = { tieuDe: string; noiDung?: ReactNode; dongY?: string; huy?: string | false; nguyHiem?: boolean; nhap?: { nhan: string; toiThieu?: number } };
 
@@ -27,6 +28,8 @@ function mo<T>(hoi: Hoi, ket: (dongY: boolean, chu: string) => T): Promise<T> {
 }
 
 function HopXacNhan({ hoi, xong }: { hoi: Hoi; xong: (dongY: boolean, chu?: string) => void }) {
+  // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
+  const { t } = useT();
   const [chu, setChu] = useState('');
   const [loi, setLoi] = useState('');
   const nutChinh = useRef<HTMLButtonElement>(null);
@@ -47,7 +50,7 @@ function HopXacNhan({ hoi, xong }: { hoi: Hoi; xong: (dongY: boolean, chu?: stri
   return (
     <div className="modal-mask hop-xn-mask" onMouseDown={(e) => e.target === e.currentTarget && xong(false)}>
       <div className="modal hop-xn" role="alertdialog" aria-modal="true" aria-label={hoi.tieuDe}>
-        <div className="modal-head">{hoi.tieuDe}<button type="button" className="modal-x" onClick={() => xong(false)} aria-label="Đóng">✕</button></div>
+        <div className="modal-head">{hoi.tieuDe}<button type="button" className="modal-x" onClick={() => xong(false)} aria-label={t('ui.close')}>✕</button></div>
         <div className="hop-xn-than">
           {hoi.noiDung && <div className="hop-xn-chu">{hoi.noiDung}</div>}
           {hoi.nhap && <label className="field">
