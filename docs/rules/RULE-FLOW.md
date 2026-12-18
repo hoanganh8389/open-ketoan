@@ -30,6 +30,7 @@
 | **R-FLOW-8** | **Một bảng việc, sinh từ `main`.** <!-- [2026-11-03 11:40 PM Johnny Chu - Chu Hoàng Anh] FLOW — R-FLOW-8 bảng việc sinh từ main (chủ dự án chọn phương án D: trạng thái việc chỉ ở main; không bảng ngoài) --> Trạng thái việc chỉ nằm ở ba chỗ trên `main`: [CLAIMS.md](../phases/CLAIMS.md) (ai giữ việc nào, phạm vi nào), `docs/phases/PHASE-xxx/40-MASTER-CHECKLIST.md` (từng việc con và bằng chứng), bảng sinh tự động `docs/phases/BANG-VIEC.md` + `bang-viec.json`. Không dùng bảng ngoài repo (Trello, GitHub Projects, artifact) làm nơi giữ trạng thái; một màn xem kiểu kanban được phép khi nó **chỉ đọc** `bang-viec.json` từ `main`. Đổi trạng thái = PR sửa checklist / CLAIMS, rồi chạy `node scripts/bang-viec.mjs --write`. Khuôn ở §4 | SC-FLOW-1 (mở rộng), SC-FLOW-3, SC-FLOW-4 |
 | **R-FLOW-9** | <!-- [2026-11-09 10:30 PM Johnny Chu - Chu Hoàng Anh] CANON — §0.10 chia nhỏ để chốt: lõi chặt chẽ, cách dùng dễ (chủ dự án 2026-11-09); LEAN-8; R-FLOW-9 --> **Chia nhỏ để chốt** (CANON §0.10, chủ dự án 2026-11-09). Master plan (`00-MASTER-PLAN.md`) của mỗi phase có bảng **Bước thắng nhỏ**, mỗi dòng gồm: bước · người dùng dùng được gì sau bước · việc `S###-n` · mức K · câu hỏi cần trả hoặc mặc định tạm. Mỗi bước một nhánh ngắn, một PR (R-FLOW-4). Bước chỉ xong khi có bằng chứng người dùng dùng được: ảnh chụp trong `evidence/`, hoặc ví dụ chạy được với dev. Câu hỏi còn mở không chặn bước khi đã có mặc định tạm ghi rõ trên màn. Bước nhỏ **không nới lõi**: chữ chốt (R-FLOW-2), K3 và danh sách chặn đã chốt giữ nguyên. Phase đang mở bổ sung bảng trước khi giữ chỗ đợt kế tiếp; phase đã đóng không phải viết lại. | duyệt PR (người duyệt hỏi "sau PR này ai dùng được gì?"); chưa có phép kiểm tự động, dự kiến thêm vào SC-PHASE |
 | **R-FLOW-10** | <!-- [2026-11-11 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-035 — B1: dòng Phân hệ (R-FLOW-10) cho HT11 --> **Mỗi việc thuộc một phân hệ** (PHASE-035, chủ dự án 2026-11-11). README phase có dòng `> **Phân hệ:** kho · mua-hang` (khoá theo `docs/standard/modules.json`): là phân hệ mặc định của mọi việc trong phase. Dòng việc thuộc phân hệ khác thì ghi đè bằng `{kho, ban-hang}` ở cuối ô Việc. `bang-viec.mjs` phát `modules[]` và mặt `facet` (F1..F8, theo từ khoá tiêu đề) cho từng việc; HT11 *Modules & mức đạt* suy mức từng phân hệ từ đó, không ai tích tay (R-CONT-7). Phase mới **phải** có dòng Phân hệ; phase ≤ 034 đã được bổ sung một lần | SC-FLOW-3 (bảng sinh khớp nguồn); SC-MODS-2 (việc thiếu phân hệ: cảnh báo với phase ≤ 034, chặn với phase mới — S035-6) |
+| **R-FLOW-11** | <!-- [2026-12-18 11:07 PM Johnny Chu - Chu Hoàng Anh] FLOW — R-FLOW-11: mỗi phase có scoreboard (chủ dự án 2026-12-18: "đây là chuẩn chung cho mỗi phase việc đều phải có scoreboard để cập nhật tiến độ") --> **Mỗi phase có scoreboard** (chủ dự án 2026-12-18). Thư mục phase có `50-SCOREBOARD.md` **sinh tự động** chấm điểm và theo dõi tiến độ: bước lấy từ `40-MASTER-CHECKLIST.md`, ca nghiệm thu lấy kết quả **thật** từ báo cáo test / Evidence Ledger, kèm bảng phương án khi phase có lựa chọn và lịch sử điểm. Scoreboard là **bản xem sinh ra**, không phải nơi giữ trạng thái thứ tư (R-FLOW-8 giữ nguyên): không ô nào gõ tay. `CHƯA CHẠY`, `SKIP`, "đã build" không bao giờ tính là đạt. Phase mới có scoreboard từ PR đầu; phase đang mở bổ sung trước khi giữ chỗ đợt kế; phase đã đóng không phải viết lại. Khuôn ở §5 | duyệt PR; SC-FLOW-5 (dự kiến, chưa có phép kiểm tự động) |
 
 ## §3. Thứ dùng chung (R-FLOW-2)
 
@@ -84,6 +85,29 @@ Không cần chữ chốt riêng: làm thêm theo **khuôn đã chốt** (vd chu
 **Ảnh hưởng.** PR đổi trạng thái một việc (checklist hoặc CLAIMS) phải chạy lại `bang-viec.mjs --write` trong cùng PR (SC-FLOW-3 bắt khi quên, như `tru-cot-md.mjs`). Dòng CLAIMS cũ thêm cột Việc trong PR code đầu tiên. PR giữ chỗ **không** tự merge (chủ dự án quyết 2026-11-03, giữ mức chặt của R-FLOW): người duyệt merge tay sau khi SC-FLOW-1 xanh.
 
 **Kiểm bằng.** SC-FLOW-1 mở rộng (cột Việc: mã có thật, không hai dòng cùng giữ); SC-FLOW-3 (bảng sinh khớp nguồn); SC-FLOW-4 (dòng checklist đúng khuôn, ô trạng thái bắt đầu bằng ký hiệu). Chi tiết ở [RULE-QUALITY-GATE](RULE-QUALITY-GATE.md).
+
+## §5. Scoreboard của phase (R-FLOW-11)
+<!-- [2026-12-18 11:07 PM Johnny Chu - Chu Hoàng Anh] FLOW — R-FLOW-11: mỗi phase có scoreboard (chủ dự án 2026-12-18: "đây là chuẩn chung cho mỗi phase việc đều phải có scoreboard để cập nhật tiến độ") -->
+
+**Vấn đề.** `BANG-VIEC.md` cho biết **việc nào** đang ở cột nào, nhưng không cho biết phase **đạt tới đâu**: việc ✅ mà ca nghiệm thu chưa chạy, hoặc lỗ đã chứng minh (test đỏ) chưa vá, không hiện ở đâu. Điểm chấm phương án nằm trong tài liệu nghiên cứu, viết một lần rồi cũ. Chủ dự án hỏi "có scoreboard chấm điểm và theo dõi tiến độ chưa?" và chốt: mỗi phase việc phải có.
+
+**Lựa chọn (chủ dự án 2026-12-18).** Một scoreboard **sinh ra** cho mỗi phase, từ nguồn đã có trên `main` + kết quả test thật. Đã loại: bảng điểm gõ tay trong README phase (thành nguồn thứ hai, lệch checklist — R-FLOW-7, R-FLOW-8); bảng ngoài repo.
+
+**Hình dạng.**
+
+1. Tệp trong thư mục phase:
+   - `scoreboard.json` — **chỉ ánh xạ**, không trạng thái: `{ contract: "bizcity_phase_scoreboard@1", phase, ca: [{ id, ten, nhom, viec?: "S###-n", test?: { file, ten }, bang_chung?: "<đường dẫn evidence>" }], phuong_an?: { chon, tieu_chi: [{ ten, ts, <mã PA>: 1..5 }], kich_ban: [{ ten, doi_trong_so }] } }`;
+   - `50-SCOREBOARD.md` — sinh bằng lệnh, **không sửa tay**;
+   - `scoreboard-lich-su.jsonl` — mỗi dòng một lần số đổi `{ luc, lan_chay_test, diem, ca: { dat, do, chua } }`; không ghi khi số không đổi.
+2. **Bước** lấy từ ký hiệu ô trạng thái của `40-MASTER-CHECKLIST.md` (R-FLOW-8): ✅ = 1 · 🟡 = 0,5 · ☐ / ⛔ = 0 · ⏸ không tính vào mẫu số.
+3. **Ca nghiệm thu**: kết quả lấy từ báo cáo `vitest --reporter=json` hoặc run của Evidence Ledger (`npx bizcity-evidence run --kind acceptance`), ghi `ĐẠT` · `ĐỎ` · `CHƯA CHẠY` kèm bằng chứng và **giờ chạy**. Ca không có test thì bằng chứng là tệp trong `evidence/` có giờ. Không có kết quả = `CHƯA CHẠY`.
+4. **Điểm phase** = 40% bước + 60% nghiệm thu (`CHƯA CHẠY` tính 0). Phase `hoàn tất` chỉ khi mọi bước ✅ **và** mọi ca `ĐẠT`.
+5. `50-SCOREBOARD.md` gồm: tổng quan (điểm, đạt / đỏ / chưa chạy, lỗ đã chứng minh chưa vá, ca nền có hồi quy không) · bước theo checklist kèm **việc tiếp** · bảng ca nghiệm thu · bảng phương án (điểm theo tiêu chí, đổi trọng số theo quy mô, ca đạt được khi làm xong từng phương án) nếu phase có lựa chọn · lịch sử 10 lần gần nhất.
+6. Lệnh: `node scripts/scoreboard-phase.mjs --phase PHASE-xxx [--report <báo cáo test>] [--write | --check]` — viết ở PR code sau PR này (R-FLOW-2). Bản mẫu đã chạy ngoài repo trên đợt khảo sát phân quyền chuỗi (18/12/2026): sinh từ dữ liệu + log vitest, đổi đúng khi log đổi, `--check` thoát 1 khi bảng cũ hơn dữ liệu.
+
+**Ảnh hưởng.** PR đổi checklist của phase hoặc chạy lại ca nghiệm thu thì chạy lại `scoreboard-phase.mjs --write` trong cùng PR (như `bang-viec.mjs`, R-FLOW-8). `50-SCOREBOARD.md` và `scoreboard-lich-su.jsonl` vào bảng "Sổ dùng chung" khi có lệnh.
+
+**Kiểm bằng.** Duyệt PR (người duyệt hỏi "scoreboard của phase đã sinh lại chưa, ca nào còn đỏ?"). SC-FLOW-5 (dự kiến): `scoreboard-phase.mjs --check` cho mọi phase có `scoreboard.json`; phase mới thiếu `scoreboard.json` thì chặn.
 
 ## Sổ dùng chung (không tính là ngoài phạm vi)
 <!-- [2026-11-04 12:04 AM Johnny Chu - Chu Hoàng Anh] FLOW — sổ đăng ký dùng chung của bộ kiểm; khuôn mã việc có hậu tố chữ cái (gặp khi làm FLOW-2) -->
