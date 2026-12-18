@@ -1,0 +1,53 @@
+{
+  "schema": "bizcity_capability_learning@1",
+  "record_type": "observation",
+  "id": "open-ketoan:obs-0008",
+  "observed_at": "2026-12-18T08:25:00+07:00",
+  "source": {
+    "repo": "open-ketoan",
+    "ref": "7b005e9d3",
+    "work_item": "PHASE-044 G10 (NT-NS-007)",
+    "author": "khanhtd (phiên làm việc nhan-su-luong)"
+  },
+  "capability_key": "period.close.module-diagnostics",
+  "trigger": "extension_gap",
+  "problem": "Tài liệu nghiệp vụ lương (§6.4 bước 9) yêu cầu chênh lệch 3335 (thuế TNCN khấu trừ trên bảng lương ↔ tờ khai 05/KK ↔ số đã nộp ↔ sổ) chặn khoá sổ tháng. Điều kiện khoá sổ (PC-011 Thuế và hoá đơn) và phép tự chẩn đoán chỉ đăng ký được từ Platform / Kernel (registerDiagnostics, registerCloseConditions trong apps/api/src/app.ts); module SDK không có điểm đăng ký phép kiểm có closeRef, nên module nhân sự không nối được phép kiểm vào bước khoá kỳ.",
+  "context": "modules/nhan-su: G10 chỉ làm báo cáo đối chiếu 3335 theo quý (xem, không chặn) và mở khai bổ sung. Chặn khoá sổ để chờ lõi.",
+  "discovery": {
+    "searched": [
+      "grep registerDiagnostics / registerCloseConditions (chỉ apps/api/src/app.ts và partners)",
+      "packages/kernel/src/modules/periods/close-conditions.ts (PC-001…PC-0xx, Kernel khai)",
+      "packages/module-sdk/src (không có diagnostics / close condition)"
+    ],
+    "existing_assets": [
+      "Sổ điều kiện khoá sổ PC-011 Thuế và hoá đơn",
+      "Khung tự chẩn đoán của Platform (registerDiagnostics, closeRef)"
+    ],
+    "result": "not_found",
+    "why_not_reuse": "Khung có, nhưng không mở cho module qua defineModule / SDK."
+  },
+  "classification_proposed": null,
+  "core_first_route_proposed": "A",
+  "scope": {
+    "confirmed_apps": [
+      "open-ketoan"
+    ],
+    "potential_apps": [
+      "open-kiot",
+      "open-cake"
+    ]
+  },
+  "alternatives": [
+    "Báo cáo đối chiếu 3335 trong module, không chặn (hiện tại)",
+    "Module SDK thêm khai báo diagnostics trong defineModule (mã, closeRef PC-xxx, hàm kiểm chạy trong vai trò CSDL của module, chỉ đọc) để phép kiểm module nuôi điều kiện khoá sổ — dùng chung cho đối chiếu 334 / 338x / 3335 và các module khác"
+  ],
+  "impact": {
+    "core_change": "unknown",
+    "new_tables": 0,
+    "new_dependencies": 0
+  },
+  "evidence_refs": [],
+  "failure_refs": [],
+  "status": "observed",
+  "case_ref": null
+}
