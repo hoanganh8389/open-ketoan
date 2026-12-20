@@ -303,6 +303,47 @@
       }
     },
     {
+      "id": "cash.one-collection-one-entry",
+      "title": "Một lần thu chỉ ghi tiền một lần",
+      "intent": "Cùng một khoản khách trả đến từ hai chứng từ (phiếu bán và phiếu thu) thì quỹ và ngân hàng chỉ tăng một lần; hai lần trả thật vẫn ghi đủ.",
+      "keywords": [
+        "thu trùng",
+        "ghi đôi",
+        "phiếu thu",
+        "phiếu bán",
+        "mã lần thu",
+        "collectionId",
+        "idempotency",
+        "hai cửa",
+        "duplicate payment"
+      ],
+      "version": "0.1.0",
+      "spec": "decided",
+      "implementation": "implemented",
+      "verification": "reported",
+      "acceptance": "pending",
+      "requires": [],
+      "repo": "hoanganh8389/open-ketoan",
+      "commit": "20800639f2d21c388dec4f3992c84122d27d3bd3",
+      "path": "docs/silk/cash.one-collection-one-entry.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
       "id": "catalog.combo-identity",
       "title": "Định danh combo và quà tặng",
       "intent": "Định danh combo và quà theo phiên bản, giữ nguồn quà mà không tạo thêm mặt hàng.",
