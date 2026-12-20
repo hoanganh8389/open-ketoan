@@ -12,7 +12,7 @@
 
 <!-- [2026-12-09 06:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3: 1.7.0 — docType payroll có hiệu lực (khuôn đóng, remitTo / advancePartnerCode, khoá payroll_*) -->
 <!-- [2026-12-11 04:00 PM khanhtd] PHASE-044 — B4: 1.8.0 — payroll.otherDeductions[].partnerCode (tuỳ chọn) — đóng góp, chờ Nhóm Lõi duyệt -->
-> **Phiên bản:** 1.8.0 · 2026-12-11 · **Trạng thái:** Ổn định (1.8.0: `payroll` — khoản trừ khác mang đối tượng nhận; 1.7.0: thêm `docType` `payroll`; 1.6.0: module gọi sổ qua `ctx.port(LEDGER)`, khuôn không đổi; 1.4.0: §2 lỗi cửa nạp thêm `error.intake`; 1.3.0: thêm `docType` `manual_journal`; khuôn các loại cũ không đổi)
+> **Phiên bản:** 1.9.0 · 2026-12-20 · **Trạng thái:** Ổn định (1.9.0: `collectionId` — mã lần thu, §4.2; 1.8.0: `payroll` — khoản trừ khác mang đối tượng nhận; 1.7.0: thêm `docType` `payroll`; 1.6.0: module gọi sổ qua `ctx.port(LEDGER)`, khuôn không đổi; 1.4.0: §2 lỗi cửa nạp thêm `error.intake`; 1.3.0: thêm `docType` `manual_journal`; khuôn các loại cũ không đổi)
 > **Nguồn sự thật:** `packages/contracts/src/documents.ts` (`ingestDocumentSchema`) · **JSON Schema:** [BIZCITY-LEDGER-INTAKE-v1.schema.json](BIZCITY-LEDGER-INTAKE-v1.schema.json)
 > **Luật:** [R-EVENT](../rules/RULE-EVENT.md) · **Hướng dẫn chi tiết từng loại kèm JSON mẫu:** [../api/](../api/README.md)
 > **Đổi tên (2026-10-29, trước khi phát hành):** trước đây gọi là `bizcity_event@1`. Tên `bizcity_event` nay dành cho **sự kiện miền** của Standard v1 ([BIZCITY-EVENT-v1.md](BIZCITY-EVENT-v1.md)). Hợp đồng này là **cửa nạp của nhân sổ cái**: module trong tiến trình gọi qua cổng sổ `ctx.port(LEDGER).submit()` (`@ketoan/ledger-port`, từ 1.6.0; trước: `ctx.ledger.submit()`), không gọi thẳng.
@@ -100,6 +100,21 @@ Một sự việc cho một chi nhánh × một kỳ (`period` `YYYY-MM`, cùng 
 
 Cửa nạp kiểm `net` từng dòng và các tổng tới xu, và chặn hai `docKey` `payroll` cho cùng chi nhánh × kỳ. Kernel định khoản theo khoá tài khoản `payroll_*` của gói định khoản (gói nền `vn-tt99-nen` 1.2.0 có sẵn). Dòng Có BH mang đối tượng `remitTo.insurance`, KPCĐ `remitTo.union`, TNCN `remitTo.tax`, tạm ứng `advancePartnerCode`; tài khoản theo dõi đối tượng mà thiếu mã thì sổ chặn, mã chưa có trong danh mục thì từ chối (không tự thêm). Thực lĩnh dòng sai → `IN-SUM-007`. Module chỉ gửi số tiền, không tính hộ Kernel và không gửi tài khoản.
 
+### 4.2 Mã lần thu (`collectionId`, từ 1.9.0)
+<!-- [2026-12-20 11:47 PM Johnny Chu - Chu Hoàng Anh] BL-03 -->
+
+Tuỳ chọn, 1–64 ký tự, do **bên nhận tiền** cấp lúc nhận (hoặc hoàn): `payments[].collectionId` của `sale` / `sale_return`, và `collectionId` đầu phiếu `customer_payment`. Hai chứng từ nói về cùng một khoản tiền mang cùng mã. Duy nhất theo (đơn vị, mã, chiều thu / hoàn). `reference` không thay được mã này.
+
+| Tình huống | Sổ |
+|---|---|
+| Phiếu thu đến sau chứng từ đã ghi tiền | Giữ chờ (`IN-BIZ-008`), kết quả `pending` kèm `error` |
+| Phiếu bán / trả hàng đến sau phiếu thu của nó | Ghi phần hàng, không ghi tiền lần nữa |
+| Cùng mã nhưng khác số tiền, hình thức, chi nhánh hoặc bill; hai phiếu bán cùng mã | Giữ chờ (`IN-BIZ-009`) |
+| Chứng từ đang giữ mã bị huỷ / bỏ định khoản | Mã được nhả; cửa kia **định khoản lại** thì ghi được |
+| Thiếu mã; cùng bill, hình thức, số tiền | Vẫn ghi, nhắc `IN-BIZ-010`; đơn vị đặt `bizcity.intake.collection_check` = `strict` thì chờ duyệt |
+
+Chứng từ đang chờ định khoản chưa giữ mã. Chưa kiểm "số hoàn không vượt số đã thu" theo mã lần thu.
+
 ## 5. Kiểm ở cửa
 
 1. Khuôn zod (sai → `VALIDATION_ERROR`, `details` liệt kê trường).
@@ -145,6 +160,7 @@ Bảo đảm:
 
 ## 8. Changelog
 
+- **1.9.0 (2026-12-20):** <!-- [2026-12-20 11:47 PM Johnny Chu - Chu Hoàng Anh] BL-03 --> `payments[].collectionId`, `customer_payment.collectionId` (tuỳ chọn) — một lần thu chỉ ghi tiền một lần (§4.2). Chứng từ không có mã không đổi cách ghi.
 - **1.9.0 (2026-12-20):** <!-- [2026-12-20 08:44 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-8, D048-10 = A --> `sourceRef.version` (số nguyên ≥ 1, tuỳ chọn; gói lõi `@bizcity/contracts` 0.9.8). Phiếu chuyển kho và chứng từ mua hàng đã gửi; nguồn không gửi vẫn hợp lệ.
 - **1.8.0 (2026-12-11):** <!-- [2026-12-11 04:00 PM khanhtd] PHASE-044 — B4 (đóng góp, chờ Nhóm Lõi duyệt) --> `payroll`: `lines[].otherDeductions[].partnerCode` (tuỳ chọn) — dòng Có của khoản trừ khác (3382 đoàn phí, 1388 thu hồi…) mang đối tượng nhận; trước đây dòng Có không có đối tượng nên tài khoản theo dõi đối tượng bị sổ từ chối. Không phá khuôn cũ.
 - **1.7.0 (2026-12-09):** <!-- [2026-12-09 06:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 --> thêm `docType` `payroll` (§4.1): bảng lương một chi nhánh × một kỳ, khuôn đóng, kiểm thực lĩnh (`IN-SUM-007`) và tổng (`IN-SUM-001`), một bảng sống mỗi chi nhánh × kỳ (`CONFLICT`). Loại cũ không đổi.
