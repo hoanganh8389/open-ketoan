@@ -68,6 +68,8 @@ import { applyReceiptConfirmation, confirmationMatches, loadReceiptConfirmation,
 import { policyFindings, policyHold } from '../intake/policy-check.js';
 // [2026-11-09 08:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-51b (26 §4.2, K1): cửa nạp đếm lượt dùng thư viện theo kênh (không từ chối, không hold)
 import { countLibraryUsage } from '../intake/library-check.js';
+// [2026-12-20 11:32 PM Johnny Chu - Chu Hoàng Anh] BL-03
+import { claimCollections, collectionCheckStrict, suspectedDuplicates } from '../intake/collection.js';
 import { sql } from 'kysely';
 
 // [2026-11-01 03:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — cửa nạp không import adapter kết nối: adapter đăng ký bộ chuẩn hoá chứng từ đẩy vào (registerIncomingPreparer ở app.ts)
@@ -527,10 +529,15 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
   const log = (action: 'receive' | 'post' | 'repost', extra: { entryIds?: string[]; reversed?: number; message?: string; policyVersion?: number | null } = {}) =>
     logPosting(trx, { tenantId: auth.tenantId, eventId: docId, docType: doc.docType, docNo: doc.docNo, version: doc.version, action, total: doc.totals.total, actor: auth.actor, ...extra });
 
+  // [2026-12-20 11:32 PM Johnny Chu - Chu Hoàng Anh] BL-03 — phiếu bán / thu cùng bill, cùng số tiền mà thiếu mã lần thu: nhắc; đơn vị bật nghiêm thì chờ duyệt
+  const suspects = await suspectedDuplicates(trx, auth.tenantId, doc);
+  const suspectNote = suspects.length ? `Cần xác minh: có thể trùng lần thu đã ghi ở ${suspects.join(', ')} (IN-BIZ-010)` : undefined;
+  const suspectOnHold = Boolean(suspectNote) && !opts.post && (await collectionCheckStrict(trx, auth.tenantId));
+
   // Chưa định khoản: chờ ở trạm ACC14.
   // hold: chứng từ kéo về từ hệ thống kết nối luôn chờ, không theo chế độ định khoản của loại chứng từ.
-  if (!opts.post && (opts.hold || policyOnHold || (await needsApproval(trx, auth.tenantId, doc.docType)))) {
-    await documentRepository.update(trx, docId, { status: 'pending', error_code: null, error_message: null });
+  if (!opts.post && (opts.hold || policyOnHold || suspectOnHold || (await needsApproval(trx, auth.tenantId, doc.docType)))) {
+    await documentRepository.update(trx, docId, { status: 'pending', error_code: suspectOnHold ? 'IN-BIZ-010' : null, error_message: suspectOnHold ? suspectNote! : null });
     if (newVersion) await log('receive', existing?.posted_version ? { message: `Phiên bản mới; sổ đang theo phiên bản ${existing.posted_version}` } : {});
     return { docKey: doc.docKey, version: doc.version, status: 'pending' as const };
   }
@@ -549,9 +556,24 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
   // Trùng phần số liệu, chỉ khác thông tin đầu (vừa có số hoá đơn, đổi diễn giải…): cập nhật tại chỗ, không đảo (0062).
   const reuseBody = new Map<string, string[]>();
   for (const e of active) if (e.body_hash) reuseBody.set(e.body_hash, [...(reuseBody.get(e.body_hash) ?? []), String(e.id)]);
+  // [2026-12-20 11:32 PM Johnny Chu - Chu Hoàng Anh] BL-03 — giữ mã lần thu trước khi ghi: cùng mã đã ghi ở chứng từ khác thì không ghi tiền lần nữa, hoặc giữ chờ
+  const collections = await claimCollections(trx, auth.tenantId, docId, branchId, doc);
+  if (collections.hold) {
+    const { code, collectionId, holderDocNo } = collections.hold;
+    const message = code === 'IN-BIZ-008'
+      ? `Lần thu ${collectionId} đã ghi tiền ở chứng từ ${holderDocNo} (${code})`
+      : `Mã lần thu ${collectionId} đang ở chứng từ ${holderDocNo} với số tiền, hình thức, chi nhánh hoặc bill khác (${code})`;
+    await documentRepository.update(trx, docId, { status: 'pending', error_code: code, error_message: message });
+    await log('receive', { message });
+    return { docKey: doc.docKey, version: doc.version, status: 'pending' as const, error: { code, message } };
+  }
+  const collectionNotes = [...collections.recorded].map(([id, docNo]) => `Lần thu ${id} đã ghi ở ${docNo}, không ghi tiền lần nữa`);
+  if (suspectNote) collectionNotes.push(suspectNote);
+
   const kept: string[] = [];
   const updated: string[] = [];
   const postCtx: PostContext = {
+    recordedCollections: new Set(collections.recorded.keys()),
     tenantId: auth.tenantId,
     actor: auth.actor,
     sourceDocumentId: docId,
@@ -593,7 +615,7 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
     docKey: doc.docKey, docType: doc.docType, docNo: doc.docNo, version: doc.version, entryIds, reversed, kept: kept.length, total: doc.totals.total,
   });
   const repost = Boolean(active.length);
-  await log(repost ? 'repost' : 'post', { entryIds, reversed, policyVersion: postCtx.policyVersion ?? null, message: repost ? (kept.length ? `Giữ ${kept.length} bút toán${updated.length ? ` (cập nhật thông tin đầu ${updated.length}: số hoá đơn, diễn giải…)` : ' không đổi'}${entryIds.length ? `; đảo ${reversed}, ghi ${entryIds.length} bút toán mới` : '; không có gì thay đổi'}` : `Đảo ${reversed}, ghi ${entryIds.length} bút toán mới`) : undefined });
+  await log(repost ? 'repost' : 'post', { entryIds, reversed, policyVersion: postCtx.policyVersion ?? null, message: [repost ? (kept.length ? `Giữ ${kept.length} bút toán${updated.length ? ` (cập nhật thông tin đầu ${updated.length}: số hoá đơn, diễn giải…)` : ' không đổi'}${entryIds.length ? `; đảo ${reversed}, ghi ${entryIds.length} bút toán mới` : '; không có gì thay đổi'}` : `Đảo ${reversed}, ghi ${entryIds.length} bút toán mới`) : undefined, ...collectionNotes].filter(Boolean).join('; ') || undefined });
   return { docKey: doc.docKey, version: doc.version, status: 'posted' as const, entryIds, kept: kept.length, updated: updated.length, reversed };
 }
 

@@ -90,6 +90,9 @@ export interface PostContext {
   branchId: string;
   partnerId: string | null;
   stock?: StockContext;
+  // [2026-12-20 11:33 PM Johnny Chu - Chu Hoàng Anh] BL-03
+  /** Mã lần thu đã ghi tiền ở chứng từ khác — luật định khoản bỏ dòng tiền. */
+  recordedCollections?: ReadonlySet<string>;
   /**
    * Định khoản lại: bút toán đang có hiệu lực của chứng từ theo dấu vân tay (mã băm → id). Bút toán dựng lại trùng dấu
    * vân tay thì không ghi, id được đưa vào `kept` và bỏ khỏi `reuse`; phần còn lại trong `reuse` là bút toán phải đảo.
@@ -141,7 +144,7 @@ export const postingService = {
     const partners = doc.docType === 'manual_journal' ? await linePartners(trx, ctx.tenantId, doc.lines) : doc.docType === 'payroll' ? await linePartners(trx, ctx.tenantId, payrollPartnerRefs(doc)) : undefined; // [2026-12-09 06:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 (Q044-9): bảng lương tra mã đối tượng remitTo / advancePartnerCode
     // [2026-11-15 Nguyễn Văn Thủy] tài khoản do bộ định khoản tra theo Quy tắc hạch toán; không còn bảng quy tắc đè (đóng góp)
     // ledgerService.post bên dưới vẫn kiểm Nợ = Có, tài khoản chi tiết, đối tượng, kỳ khoá.
-    const parts = rule(doc, { resolver, partnerId: ctx.partnerId, stock: ctx.stock, partners, holders: await loadMoneyHolders(trx, ctx.tenantId, doc, ctx.branchId, cfg) }).filter((p) => p.lines.length).map((p) => ({ ...p, lines: stripPairTags(p.lines) }));
+    const parts = rule(doc, { resolver, partnerId: ctx.partnerId, stock: ctx.stock, partners, recordedCollections: ctx.recordedCollections, holders: await loadMoneyHolders(trx, ctx.tenantId, doc, ctx.branchId, cfg) }).filter((p) => p.lines.length).map((p) => ({ ...p, lines: stripPairTags(p.lines) }));
     if (!parts.length) return []; // chứng từ 0 đồng: không có gì để ghi
     // Ghi mã lý do đã dùng (kể cả lý do mặc định) để sổ, bảng tổng hợp chứng từ tách được theo lý do.
     // Phiếu kế toán module lập không có lý do mặc định: chứng từ không ghi lý do thì lấy lý do của dòng đầu.
