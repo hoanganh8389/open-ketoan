@@ -27,7 +27,7 @@
 
 **Hạch toán thủ công** — chọn thẳng tài khoản (mã lý do không đổi được tài khoản ở lõi), tích **Hạch toán thủ công** (tham số `accounts`):
 - **TK giảm giá (Nợ)**: doanh thu ghi theo giá **trước giảm**, phần giảm của chương trình ghi Nợ TK này; tiền khách trả không đổi.
-- **TK giá vốn quà (Nợ)**: giá vốn quà của chương trình (phiếu giá vốn cuối tháng) ghi Nợ TK này / Có kho.
+- **TK giá vốn quà (Nợ)**: giá vốn quà của chương trình (bút toán giá vốn trên từng phiếu, cả lúc ghi sổ lẫn khi tính giá vốn tháng) ghi Nợ TK này / Có kho.
 - Chỉ nhận **TK chi tiết đang dùng**; để trống ô nào thì ô đó theo mặc định.
 - Áp cho đơn máy bán và phiếu bán BH10 lập sau khi phát hành; chứng từ đã ghi sổ không đổi.
 - Màn hiện **ⓘ Lưu ý** (rê chuột): mặc định tiền giảm trừ thẳng vào doanh thu 511; giá vốn quà vào TK giá vốn hàng tặng ở ACC41.
@@ -43,7 +43,7 @@ Test tự động: `apps/api/test/nt-bh-133-pool-chi-mot-cach.test.ts`, `apps/ap
 | 3 | Chương trình tích *Bắt buộc nhập thông tin khách hàng* (SĐT); máy bán để Khách lẻ → Thanh toán | Chặn thanh toán, con trỏ về ô khách, báo thiếu SĐT; nhập SĐT thì thanh toán được |
 | 4 | BH10: phiếu có dòng thuộc chương trình, đối tác chưa có SĐT → Ghi / Duyệt | Chặn, lỗi ở ô đối tác nêu trường thiếu |
 | 5 | Chương trình tích *Hạch toán thủ công*, TK giảm giá 52111; bán đơn được giảm | Có 511 theo giá trước giảm; Nợ 52111 = tiền giảm của chương trình; phải thu / tiền thu không đổi |
-| 6 | TK giá vốn quà 64184; đơn có quà; tính giá vốn cuối tháng | Giá vốn dòng quà ghi Nợ 64184 / Có kho |
+| 6 | TK giá vốn quà 64184; đơn có quà; xem giá vốn của phiếu (và sau khi tính giá vốn tháng) | Giá vốn dòng quà ghi Nợ 64184 / Có kho |
 | 7 | Nhập TK tổng hợp (vd 5211) | Màn báo "Không phải TK chi tiết đang dùng"; để vậy thì ghi sổ bị chặn |
 | 8 | Chương trình không tích các mục mới | Tính và hạch toán như trước |
 

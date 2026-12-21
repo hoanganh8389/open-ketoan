@@ -1,5 +1,5 @@
 // [2026-12-18 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-133: hạch toán thủ công của chương trình khuyến mại — TK chọn trên dòng phiếu bán (extra.lineAccounts):
-//   phần giảm ghi Nợ TK giảm giá / Có doanh thu (doanh thu theo giá trước giảm), quà ghi giá vốn vào TK đã chọn ở phiếu giá vốn cuối tháng (đóng góp)
+//   phần giảm ghi Nợ TK giảm giá / Có doanh thu (doanh thu theo giá trước giảm), quà ghi giá vốn vào TK đã chọn ở bút toán giá vốn trên từng phiếu (đóng góp)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
@@ -74,13 +74,14 @@ describe('NT-BH-133 — hạch toán thủ công trên phiếu bán', () => {
     expect(r.body.data.status).toBe('error');
     expect(r.body.data.error.message).toContain('5211 không phải tài khoản chi tiết');
   });
-  it('phiếu giá vốn tháng: quà dòng có TK chọn ghi Nợ 64184, quà phiếu không chọn ghi TK giá vốn hàng tặng của quy tắc', async () => {
+  it('giá vốn trên từng phiếu (sau tính giá vốn tháng): quà dòng có TK chọn ghi Nợ 64184, quà phiếu không chọn ghi TK giá vốn hàng tặng của quy tắc', async () => {
     const res = await call(ctx, 'POST', '/api/v1/inventory/costing', { period: '2026-09' });
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     const gv = await sql<{ account: string; debit: string }>`
       SELECT l.account_code AS account, SUM(l.debit) AS debit
         FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id JOIN accounting_events d ON d.id = e.event_id
-       WHERE d.tenant_id = ${tenantId} AND d.doc_key = 'cogs:CN01:2026-09' AND e.status = 'posted' AND NOT e.is_reversal AND l.product_sku = 'QUA133' AND l.debit > 0
+       WHERE d.tenant_id = ${tenantId} AND e.doc_type = 'cogs' AND e.posting_date BETWEEN '2026-09-01' AND '2026-09-30'
+         AND e.status = 'posted' AND NOT e.is_reversal AND e.reverses_entry_id IS NULL AND l.product_sku = 'QUA133' AND l.debit > 0
        GROUP BY l.account_code ORDER BY l.account_code`.execute(db);
     const by = Object.fromEntries(gv.rows.map((x) => [x.account, Number(x.debit)]));
     // 3 phiếu bán, mỗi phiếu 1 quà × 5.000: một phiếu chọn 64184, hai phiếu theo quy tắc.
