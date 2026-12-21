@@ -40,10 +40,7 @@ export interface RuleContext {
   stock?: StockContext;
   // [2026-11-02 08:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.15: đối tượng theo dòng của manual_journal
   /** Phiếu kế toán module lập (manual_journal): mã đối tượng của dòng → id (postingService tra trước). */
-  partners?: Map<string, string>;
-  // [2026-12-20 11:33 PM Johnny Chu - Chu Hoàng Anh] BL-03 — mã lần thu đã ghi tiền ở chứng từ khác
-  /** Lần thu / hoàn (collectionId) đã ghi tiền ở chứng từ khác: không sinh dòng tiền. */
-  recordedCollections?: ReadonlySet<string>;
+  partners?: Map<string, string>; recordedCollections?: ReadonlySet<string>; // [2026-12-21 11:45 AM Johnny Chu - Chu Hoàng Anh] BL-03 — lần thu / hoàn đã ghi tiền ở chứng từ khác: không sinh dòng tiền
 }
 
 export interface BranchRef {

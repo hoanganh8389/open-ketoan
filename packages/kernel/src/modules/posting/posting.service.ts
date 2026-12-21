@@ -90,9 +90,6 @@ export interface PostContext {
   branchId: string;
   partnerId: string | null;
   stock?: StockContext;
-  // [2026-12-20 11:33 PM Johnny Chu - Chu Hoàng Anh] BL-03 — mã lần thu đã ghi ở chứng từ khác
-  /** Mã lần thu đã ghi tiền ở chứng từ khác — luật định khoản bỏ dòng tiền. */
-  recordedCollections?: ReadonlySet<string>;
   /**
    * Định khoản lại: bút toán đang có hiệu lực của chứng từ theo dấu vân tay (mã băm → id). Bút toán dựng lại trùng dấu
    * vân tay thì không ghi, id được đưa vào `kept` và bỏ khỏi `reuse`; phần còn lại trong `reuse` là bút toán phải đảo.
@@ -107,7 +104,7 @@ export interface PostContext {
   /** Bút toán được giữ nhưng cập nhật thông tin đầu tại chỗ (đếm là có thay đổi). */
   updated?: string[];
   /** Ra: phiên bản chính sách kế toán đã dùng (ADR-0009) — ghi vào posting_log. */
-  policyVersion?: number | null;
+  policyVersion?: number | null; recordedCollections?: ReadonlySet<string>; // [2026-12-21 11:45 AM Johnny Chu - Chu Hoàng Anh] BL-03 — mã lần thu đã ghi ở chứng từ khác: luật định khoản bỏ dòng tiền
 }
 
 /** Đối tượng theo dòng của phiếu kế toán module lập: mã → id. Chỉ tra đối tượng có sẵn (không tự thêm); mã lạ → lỗi khuôn. */
