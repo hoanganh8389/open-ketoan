@@ -58,7 +58,9 @@ Người đề xuất · người nhận ở lõi · tiêu chí nghiệm thu
 | VFER-023 | Chọn dòng đủ: chọn tất cả ở tiêu đề, chọn dải bằng Shift, bỏ ô tích ở dòng nhóm | `selection` chỉ tích từng dòng | thao tác hàng loạt MH11, danh mục | ứng viên — chưa gửi; tên cũ ở 130 bản đầu: VFER-014  |
 | VFER-024 | Hạ tầng kiểm của gói: test thao tác DOM, kiểm trợ năng tự động, so ảnh, chủ từng thành phần, web-shell vào ảnh bề mặt công khai | test vẽ tĩnh | DoD §16.2 mọi thành phần | ứng viên — chưa gửi; tên cũ ở 130 bản đầu: VFER-015  |
 | VFER-025 | Hộp bật của `ScopeSelector` vẽ ra ngoài khung cha (portal / fixed theo nút) hoặc chế độ nằm sẵn trong bảng lọc | định vị tuyệt đối, bị `overflow: hidden` cắt | bảng lọc trái (`.rp-panel`) của ~25 màn Kho / Quỹ / Báo cáo | ứng viên — chưa gửi; tên cũ ở 130 bản đầu: VFER-016  |
-| VFER-026 | `promptDialog` có số ký tự ít nhất | chỉ `required` | lý do huỷ / bỏ duyệt (`hoiNhap`) | ứng viên — chưa gửi; tên cũ ở 130 bản đầu: VFER-017  |
+| VFER-026 | `promptDialog` có số ký tự ít nhất (+ `danger` như `confirmDialog`) | chỉ `required` | lý do huỷ / bỏ duyệt (`hoiNhap`) | **đã gửi** [open-silk #882](https://github.com/hoanganh8389/open-silk/issues/882); tên cũ ở 130 bản đầu: VFER-017 <!-- [2026-12-21 05:16 PM Võ Hoàng] PHASE-047 — S047-48 đợt 1: gửi VFER-026 (open-silk #882), ghi và gửi VFER-027 (#883), VFER-028 (#884) — khoảng trống của Modal lõi 0.9.7 so với Modal app (đóng góp) --> |
+| VFER-027 | `Modal` dùng `closeDecision`: form đang sửa dở thì Esc / bấm nền không đóng (câu nhắc ở chân), ✕ / Thoát hỏi bỏ thay đổi; nhận `dirty` hoặc tự dò ô nhập (bỏ ô tìm / ô lọc / hộp con) | `closeDecision` có ở `dialog-model` nhưng `Modal` không gọi, Esc / nền gọi thẳng `onClose()` | Q008-7: app đã sửa ở `components/ui.tsx` (S047-48 đợt 1) bằng chính `closeDecision` của lõi | **đã gửi** [open-silk #883](https://github.com/hoanganh8389/open-silk/issues/883) |
+| VFER-028 | Chỗ gắn cho app khi chuyển `Modal` sang lõi: `bodyProps` / `bodyRef`, `footProps`; `buttonClass` cho nút Sửa / Thoát / Ghi và thoát; `className` / `maskClassName` giữ lớp cũ; tiêu đề không cắt một dòng; một hàm "hộp trên cùng" dùng chung cho hộp của app và lõi | chỉ `footBanner`, `onBlockedSave`, `primarySelector`; lớp `bz-modal*` / `bz-btn` cố định; ngăn xếp dò `.bz-modal-mask` | `Modal` app 118 chỗ dùng, `useKiemLoi` (báo lỗi tại ô), 13 tệp CSS bám `.modal*`, `ProductFullForm` / `KhungPhieu` / `RightRail` dò `.modal-mask` | **đã gửi** [open-silk #884](https://github.com/hoanganh8389/open-silk/issues/884) |
 
 <!-- [2026-12-14 08:42 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-17: VFER-013…021 là bản nháp i18n -->
 VFER-013 đã phát hành ở 0.9.0 (open-silk PR #719): `parseNum` / `numTyped` nhận `format` tuỳ chọn; không truyền thì đọc số kiểu Việt như cũ. VFER-014…021 chưa gửi: chờ chủ trả lời Q-I18N-1…6 ở chuẩn `bizcity_i18n@1`. API đề xuất ở mục 5 của chuẩn đó.
@@ -76,7 +78,7 @@ VFER-013 đã phát hành ở 0.9.0 (open-silk PR #719): `parseNum` / `numTyped`
 
 Thứ tự làm: VFER-017 → 014 → 019 → 018 → 015, song song VFER-024. Năm mục i18n P0 đã gửi và merge vào open-silk (#817, #818, #819, #820, #821); open-ketoan dùng khi nâng bản lõi kế tiếp. VFER-024 cần thêm phụ thuộc kiểm vào lõi ⇒ chốt thiết kế trước khi viết mã (R-KER-8). <!-- [2026-12-19 02:36 AM Võ Hoàng] PHASE-047 — VFER-019 / 018 / 015 đã gửi open-silk #819 / #820 / #821 (đóng góp) --> Rút gọn chữ trên màn làm **sau** khi chuẩn ngôn ngữ xong, để không phải sửa hai lần.
 
-Gửi VFER = mở issue / PR ở open-silk với nhãn `rut-len-loi`, ghi link vào cột Trạng thái. Agent **không** tự duyệt, không tự sửa lõi trước khi ca được nhận.
+Gửi VFER = mở issue / PR ở open-silk với nhãn `rut-len-loi`, ghi link vào cột Trạng thái. (21/12: open-silk chưa có nhãn `rut-len-loi` — VFER-026…028 gửi không nhãn.) Agent **không** tự duyệt, không tự sửa lõi trước khi ca được nhận.
 
 ## 4. Sổ component (danh mục chuẩn)
 

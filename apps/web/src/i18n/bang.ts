@@ -238,6 +238,8 @@ export const CHU_BANG = {
     'ghe.doi_va_mo': 'Đổi sang ghế {ghe} và mở',
     'ghe.dong_the': 'Đóng thẻ',
     'ghe.dang_xet': 'Đang xét quyền của thẻ theo ghế đang ngồi…',
+    // [2026-12-21 05:16 PM Võ Hoàng] PHASE-047 — S047-48 đợt 1 (Q008-7): nhắc khi Esc / bấm nền không đóng form đang sửa dở (đóng góp)
+    'modal.sua_do': 'Đang sửa dở — Esc không đóng để khỏi mất dữ liệu. Bấm Ghi để lưu, hoặc Thoát / ✕ để bỏ thay đổi',
   },
   en: {
     'chon': 'Select {ten}',
@@ -470,5 +472,6 @@ export const CHU_BANG = {
     'ghe.doi_va_mo': 'Switch to seat {ghe} and open',
     'ghe.dong_the': 'Close tab',
     'ghe.dang_xet': 'Checking tab permissions for your current seat…',
+    'modal.sua_do': 'Unsaved changes — Esc does not close, so nothing is lost. Press Save to keep them, or Exit / ✕ to discard',
   },
 } as const;
