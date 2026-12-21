@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS money_collections (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS money_collections_lan_thu_uq ON money_collections (tenant_id, collection_id, direction);
 CREATE INDEX IF NOT EXISTS money_collections_chung_tu_idx ON money_collections (tenant_id, event_id);
-COMMENT ON TABLE  money_collections IS 'Chứng từ đang giữ một lần thu / hoàn tiền theo mã lần thu (0263, BL-03)';
+COMMENT ON TABLE  money_collections IS 'Chứng từ đang giữ một lần thu / hoàn tiền theo mã lần thu (0264, BL-03)';
 COMMENT ON COLUMN money_collections.id            IS 'Khoá dòng';
 COMMENT ON COLUMN money_collections.tenant_id     IS 'Đơn vị';
 COMMENT ON COLUMN money_collections.collection_id IS 'Mã lần thu do bên nhận tiền cấp';

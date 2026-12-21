@@ -30,7 +30,7 @@ Một lần khách trả là một sự việc, dù hệ thống nguồn kể l�
 
 | ID | Loại | Quy tắc | Nguồn |
 |---|---|---|---|
-| R01 | invariant | Định danh của một lần thu / hoàn là `collectionId` do bên nhận tiền cấp; duy nhất theo (đơn vị, mã, chiều), giữ bằng chỉ mục duy nhất trong cùng giao dịch định khoản | `db/migrations/0263_bl_03_lan_thu.sql` |
+| R01 | invariant | Định danh của một lần thu / hoàn là `collectionId` do bên nhận tiền cấp; duy nhất theo (đơn vị, mã, chiều), giữ bằng chỉ mục duy nhất trong cùng giao dịch định khoản | `db/migrations/0264_bl_03_lan_thu.sql` |
 | R02 | invariant | Phiếu thu đến sau chứng từ đã ghi tiền thì giữ chờ; phiếu bán đến sau phiếu thu của nó thì ghi phần hàng và không sinh dòng tiền lẫn phần công ty | `packages/kernel/src/modules/intake/collection.ts#claimCollections` |
 | R03 | invariant | Cùng mã nhưng khác số tiền, hình thức, chi nhánh hoặc bill thì giữ chờ, không chọn bên | `packages/kernel/src/modules/intake/collection.ts#claimCollections` |
 | R04 | policy | Mã bill + số tiền + hình thức không phải định danh: thiếu mã thì nhắc, đơn vị bật nghiêm thì chờ | `packages/kernel/src/modules/intake/collection.ts#suspectedDuplicates` |
