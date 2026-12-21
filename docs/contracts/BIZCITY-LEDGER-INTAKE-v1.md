@@ -101,7 +101,7 @@ Một sự việc cho một chi nhánh × một kỳ (`period` `YYYY-MM`, cùng 
 Cửa nạp kiểm `net` từng dòng và các tổng tới xu, và chặn hai `docKey` `payroll` cho cùng chi nhánh × kỳ. Kernel định khoản theo khoá tài khoản `payroll_*` của gói định khoản (gói nền `vn-tt99-nen` 1.2.0 có sẵn). Dòng Có BH mang đối tượng `remitTo.insurance`, KPCĐ `remitTo.union`, TNCN `remitTo.tax`, tạm ứng `advancePartnerCode`; tài khoản theo dõi đối tượng mà thiếu mã thì sổ chặn, mã chưa có trong danh mục thì từ chối (không tự thêm). Thực lĩnh dòng sai → `IN-SUM-007`. Module chỉ gửi số tiền, không tính hộ Kernel và không gửi tài khoản.
 
 ### 4.2 Mã lần thu (`collectionId`, từ 1.9.0)
-<!-- [2026-12-20 11:47 PM Johnny Chu - Chu Hoàng Anh] BL-03 -->
+<!-- [2026-12-20 11:47 PM Johnny Chu - Chu Hoàng Anh] BL-03 — mã lần thu collectionId (đề xuất BL-03 đã chốt 20/12) -->
 
 Tuỳ chọn, 1–64 ký tự, do **bên nhận tiền** cấp lúc nhận (hoặc hoàn): `payments[].collectionId` của `sale` / `sale_return`, và `collectionId` đầu phiếu `customer_payment`. Hai chứng từ nói về cùng một khoản tiền mang cùng mã. Duy nhất theo (đơn vị, mã, chiều thu / hoàn). `reference` không thay được mã này.
 
@@ -160,7 +160,7 @@ Bảo đảm:
 
 ## 8. Changelog
 
-- **1.9.0 (2026-12-20):** <!-- [2026-12-20 11:47 PM Johnny Chu - Chu Hoàng Anh] BL-03 --> `payments[].collectionId`, `customer_payment.collectionId` (tuỳ chọn) — một lần thu chỉ ghi tiền một lần (§4.2). Chứng từ không có mã không đổi cách ghi.
+- **1.9.0 (2026-12-20):** <!-- [2026-12-20 11:47 PM Johnny Chu - Chu Hoàng Anh] BL-03 — mã lần thu --> `payments[].collectionId`, `customer_payment.collectionId` (tuỳ chọn) — một lần thu chỉ ghi tiền một lần (§4.2). Chứng từ không có mã không đổi cách ghi.
 - **1.9.0 (2026-12-20):** <!-- [2026-12-20 08:44 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-8, D048-10 = A --> `sourceRef.version` (số nguyên ≥ 1, tuỳ chọn; gói lõi `@bizcity/contracts` 0.9.8). Phiếu chuyển kho và chứng từ mua hàng đã gửi; nguồn không gửi vẫn hợp lệ.
 - **1.8.0 (2026-12-11):** <!-- [2026-12-11 04:00 PM khanhtd] PHASE-044 — B4 (đóng góp, chờ Nhóm Lõi duyệt) --> `payroll`: `lines[].otherDeductions[].partnerCode` (tuỳ chọn) — dòng Có của khoản trừ khác (3382 đoàn phí, 1388 thu hồi…) mang đối tượng nhận; trước đây dòng Có không có đối tượng nên tài khoản theo dõi đối tượng bị sổ từ chối. Không phá khuôn cũ.
 - **1.7.0 (2026-12-09):** <!-- [2026-12-09 06:50 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 --> thêm `docType` `payroll` (§4.1): bảng lương một chi nhánh × một kỳ, khuôn đóng, kiểm thực lĩnh (`IN-SUM-007`) và tổng (`IN-SUM-001`), một bảng sống mỗi chi nhánh × kỳ (`CONFLICT`). Loại cũ không đổi.

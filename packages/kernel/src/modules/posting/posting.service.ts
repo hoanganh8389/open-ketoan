@@ -90,7 +90,7 @@ export interface PostContext {
   branchId: string;
   partnerId: string | null;
   stock?: StockContext;
-  // [2026-12-20 11:33 PM Johnny Chu - Chu Hoàng Anh] BL-03
+  // [2026-12-20 11:33 PM Johnny Chu - Chu Hoàng Anh] BL-03 — mã lần thu đã ghi ở chứng từ khác
   /** Mã lần thu đã ghi tiền ở chứng từ khác — luật định khoản bỏ dòng tiền. */
   recordedCollections?: ReadonlySet<string>;
   /**

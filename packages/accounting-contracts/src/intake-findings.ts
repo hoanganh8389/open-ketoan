@@ -347,7 +347,7 @@ export const INTAKE_REMEDIES: Record<IntakeCodeNeedingRemedy, Remedy> & Partial<
     owner: 'creator', verify: { code: 'IN-BIZ-005' },
     forbid: ['Không gửi lại nội dung đã sửa với cùng version — cửa nạp coi là không đổi, phần sửa không vào sổ'],
   },
-  // [2026-12-20 11:33 PM Johnny Chu - Chu Hoàng Anh] BL-03
+  // [2026-12-20 11:33 PM Johnny Chu - Chu Hoàng Anh] BL-03 — cách khắc phục ba mã lần thu
   'IN-BIZ-008': {
     steps: [{ text: 'Mở chứng từ đang giữ lần thu (số chứng từ ghi trong phát hiện); một lần trả thì huỷ phiếu thu trùng ở hệ thống nguồn' }, RESEND],
     owner: 'creator', verify: { code: 'IN-BIZ-008' },

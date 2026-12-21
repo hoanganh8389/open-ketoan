@@ -68,7 +68,7 @@ import { applyReceiptConfirmation, confirmationMatches, loadReceiptConfirmation,
 import { policyFindings, policyHold } from '../intake/policy-check.js';
 // [2026-11-09 08:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-51b (26 §4.2, K1): cửa nạp đếm lượt dùng thư viện theo kênh (không từ chối, không hold)
 import { countLibraryUsage } from '../intake/library-check.js';
-// [2026-12-20 11:32 PM Johnny Chu - Chu Hoàng Anh] BL-03
+// [2026-12-20 11:32 PM Johnny Chu - Chu Hoàng Anh] BL-03 — một lần thu chỉ ghi tiền một lần
 import { claimCollections, collectionCheckStrict, suspectedDuplicates } from '../intake/collection.js';
 import { sql } from 'kysely';
 
