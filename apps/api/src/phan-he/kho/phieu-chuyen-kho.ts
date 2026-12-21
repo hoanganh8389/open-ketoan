@@ -1067,6 +1067,24 @@ export async function hanhTrinhTransfer(trx: Db, tenantId: string, id: string): 
       for (const b of moc) if (thangCua(b.ngay) === thangCua(g.doc_date) && (b.loai === 'xuat' ? g.code === r.from_branch_code : g.code === r.to_branch_code))
         noi.push({ tu: b.key, den: g.doc_key, quanHe: 'cung_giao_dich', viSao: 'Giá xuất / nhận lấy từ lần tính giá vốn tháng này; tính lại giá không sinh ra phiếu mới' });
     }
+    // [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — giá vốn trên từng phiếu: lần tính lấy từ vết ghi đè (cogs_fill_trace) trên chính phiếu xuất / nhận / điều chỉnh;
+    // một bước mỗi (chi nhánh, tháng), số lần = số lượt tính đã ghi lên các phiếu đó (đóng góp)
+    const keys = moc.map((b) => b.docKey).filter((k): k is string => Boolean(k));
+    const vet = keys.length ? (await sql<{ doc_key: string; code: string; ym: string; runs: string; last_id: string; last_at: string }>`
+      SELECT a.doc_key, b.code, to_char(make_date(r.year, r.month, 1), 'YYYY-MM') AS ym, count(DISTINCT r.id)::text AS runs, max(r.id)::text AS last_id, max(r.run_at)::date::text AS last_at
+        FROM cogs_fill_trace t JOIN costing_runs r ON r.id = t.run_id JOIN accounting_events a ON a.id = t.event_id JOIN branches b ON b.id = t.branch_id
+       WHERE t.tenant_id = ${tenantId} AND a.doc_key = ANY(${keys}::text[])
+       GROUP BY 1, 2, 3`.execute(trx)).rows : [];
+    const daCo = new Set(gv.map((g) => `${g.code}:${thangCua(g.doc_date)}`));
+    for (const v of vet) {
+      const key = `cogs-run:${v.code}:${v.ym}`;
+      if (!daCo.has(`${v.code}:${v.ym}`) && !buoc.some((b) => b.key === key)) {
+        buoc.push({ key, loai: 'gia_von', soCt: `Lần tính #${v.last_id}`, ngay: v.last_at, ghiChu: `Tính giá vốn ${v.ym} · ${v.code}${Number(v.runs) > 1 ? ` · lần ${v.runs}` : ''}` });
+      }
+      const tu = moc.find((b) => b.docKey === v.doc_key);
+      if (tu && !daCo.has(`${v.code}:${v.ym}`) && !noi.some((n) => n.tu === tu.key && n.den === key))
+        noi.push({ tu: tu.key, den: key, quanHe: 'cung_giao_dich', viSao: 'Giá vốn trên phiếu ghi đè theo lần tính giá vốn tháng này; tính lại giá không sinh ra phiếu mới' });
+    }
   }
   // Nét đứt 2: chứng từ khác cùng mã nhóm chuyển (phiếu một đầu của hệ thống nguồn) mà không do phiếu này ghi.
   const nhom = (await sql<{ doc_key: string; doc_no: string; doc_date: string }>`

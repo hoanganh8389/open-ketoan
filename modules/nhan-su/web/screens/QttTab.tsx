@@ -23,6 +23,7 @@ export function QttTab({ today, onNotice, onError }: { today: string; onNotice: 
   const [year, setYear] = useState(lastYear);
   const [nop, setNop] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [daNop, setDaNop] = useState<string | null>(null);
   const nb = useNutBang();
   const nbLs = useNutBang();
   const q = useQuery({ queryKey: ['nhan-su', 'to-khai-qtt', year], queryFn: () => api.get<QttView>(`${M}/thue-tncn/quyet-toan-qtt`, { year }) });
@@ -30,7 +31,7 @@ export function QttTab({ today, onNotice, onError }: { today: string; onNotice: 
   const history = v?.history ?? [];
   const ch = useChonDong(history, (d) => d.id);
   const pick = ch.so === 1 ? ch.daChon[0]! : null;
-  const bl = useBoLoc({ year }, (x) => { setYear(x.year); ch.boChon(); }, { year: lastYear });
+  const bl = useBoLoc({ year }, (x) => { setYear(x.year); setDaNop(null); ch.boChon(); }, { year: lastYear });
   const latest = history.find((d) => d.status === 'submitted') ?? null;
   const refresh = () => qc.invalidateQueries({ queryKey: ['nhan-su'] });
 
@@ -125,10 +126,12 @@ export function QttTab({ today, onNotice, onError }: { today: string; onNotice: 
             { key: 'now', header: 'Số nay', type: 'money', width: 150 },
           ]} />
       </div>}
-      {v && <QttPhuLuc year={year} />}
+      {v && <QttPhuLuc year={year} declarationId={daNop} onBack={() => setDaNop(null)} />}
       {history.length > 0 && <>
         <ThanhDanhSach lamMoi={() => void q.refetch()} bang={nbLs}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            <button type="button" className="btn btn-sm" disabled={!pick?.hasAnnexes} onClick={() => pick && setDaNop(pick.id)}
+              title={pick && !pick.hasAnnexes ? 'Lần ghi nhận này có trước khi phần mềm lưu kèm phụ lục' : 'Mở ba phụ lục như lúc ghi nhận nộp'}>Phụ lục đã nộp</button>
             {can(P.tncnDuyet) && <button type="button" className="btn btn-sm" disabled={busy || !pick || pick.status !== 'submitted' || pick.id !== latest?.id}
               title={pick && pick.id !== latest?.id ? 'Chỉ huỷ được lần nộp mới nhất' : 'Huỷ ghi nhận nộp nhầm (giữ bản ghi, kèm lý do)'} onClick={() => pick && void huy(pick)}>Huỷ ghi nhận</button>}
           </> }} />

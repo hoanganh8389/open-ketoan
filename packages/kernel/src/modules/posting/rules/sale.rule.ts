@@ -179,7 +179,8 @@ function buildSaleGoods(doc: SaleDocument, ctx: RuleContext, reason: ReturnType<
         tags: wh ? { ...tags, whCredit: true } : tags,
         part: 'cogs',
         productSku: line.sku,
-        debitAccount: atSalePrice ? resolver.defaultAccount('internal_cogs', 'tài khoản giá vốn hàng bán nội bộ') : resolver.cogsAccount(reason, group, line.isGift),
+        // NT-BH-133: giá vốn gửi sẵn trên phiếu cũng theo TK giá vốn quà chọn ở chương trình (như phiếu giá vốn tháng)
+        debitAccount: atSalePrice ? resolver.defaultAccount('internal_cogs', 'tài khoản giá vốn hàng bán nội bộ') : la.cogs ? resolver.chosenAccount(la.cogs, 'TK giá vốn quà của chương trình khuyến mại') : resolver.cogsAccount(reason, group, line.isGift),
         creditAccount: wh ?? group.inventory_account,
         amount: cost,
         description: atSalePrice ? 'Giá vốn hàng bán nội bộ (theo giá bán)' : line.isGift ? 'Giá vốn hàng khuyến mãi' : 'Giá vốn hàng bán',

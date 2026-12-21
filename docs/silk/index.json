@@ -480,7 +480,7 @@
         "05-1/PBT-KK-TNCN",
         "statutory form"
       ],
-      "version": "0.4.0",
+      "version": "0.4.1",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "run",
@@ -489,7 +489,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "f709887ad0c72cdffc4f7805f6e2ac85f4682a46",
+      "commit": "93fa218672648577f2288fefb760c66c574d8cd9",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [

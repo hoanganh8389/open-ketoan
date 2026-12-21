@@ -18,7 +18,7 @@ import { X } from 'lucide-react';
 import type { MenuItem } from '@ketoan/contracts';
 import { pageRoutes } from '../pages';
 import { LoiManHinh } from '../components/LoiManHinh'; // [2026-11-22 05:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B4b: khung lỗi theo màn
-import { inFrame } from '@/lib/auth';
+import { inFrame, khoaTheoNguoi } from '@/lib/auth';
 import { CORE_MENU, MODULES } from './menu';
 import { baoDongThe } from './WindowDock';
 import { GON_DEFS, groupHome, OLD_HOME_ALIASES } from './menu-gon';
@@ -49,16 +49,26 @@ function boLenhMo(search: string) {
   const r = q.toString();
   return r ? `?${r}` : '';
 }
-function loadTabs(): Tab[] {
+export function loadTabs(): Tab[] {
   // Nhúng trong trang quản trị: mỗi khung một màn, không khôi phục thẻ (các khung dùng chung bộ nhớ phiên).
   if (inFrame) return [];
   try {
     // [2026-11-26 06:10 PM Nguyễn Văn Thủy] DOCK — thẻ nhớ cả ở bộ nhớ máy (localStorage): mất điện / đóng trình duyệt mở lại vẫn còn thẻ và phiếu dở (đóng góp)
-    const v = JSON.parse(sessionStorage.getItem(STORE_KEY) ?? localStorage.getItem(STORE_KEY) ?? '[]') as { pathname: string; search: string }[];
+    // [2026-12-21 11:48 AM Võ Hoàng] BL-20 — thẻ nhớ theo bộ sổ và người dùng (`ketoan.tabs:<id đơn vị>:<id người dùng>`); chưa đăng nhập thì không có thẻ nhớ (UAT81) (đóng góp)
+    const k = khoaTheoNguoi(STORE_KEY);
+    if (!k) return [];
+    const v = JSON.parse(sessionStorage.getItem(k) ?? localStorage.getItem(k) ?? '[]') as { pathname: string; search: string }[];
     return Array.isArray(v) ? v.filter((t) => typeof t.pathname === 'string').map((t) => ({ pathname: ALIASES[t.pathname] ?? t.pathname, search: boLenhMo(t.search ?? ''), key: ++seq })).filter((t, i, a) => coMan(t.pathname) && a.findIndex((x) => x.pathname === t.pathname) === i) : [];
   } catch {
     return [];
   }
+}
+
+/** Nhớ danh sách thẻ (đường dẫn + tham số) để tải lại trang vẫn còn. */
+export function luuThe(tabs: { pathname: string; search: string }[]) {
+  const k = khoaTheoNguoi(STORE_KEY);
+  if (!k) return; // chưa đăng nhập: không nhớ thẻ không chủ
+  try { const j = JSON.stringify(tabs.map(({ pathname, search }) => ({ pathname, search }))); sessionStorage.setItem(k, j); localStorage.setItem(k, j); } catch { /* nuot-loi: chế độ riêng tư chặn bộ nhớ — thẻ vẫn chạy, chỉ không nhớ */ }
 }
 
 export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactNode }) {
@@ -127,7 +137,7 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
 
   useEffect(() => {
     if (inFrame) return;
-    try { const j = JSON.stringify(tabs.map(({ pathname, search }) => ({ pathname, search }))); sessionStorage.setItem(STORE_KEY, j); localStorage.setItem(STORE_KEY, j); } catch { /* nuot-loi: chế độ riêng tư chặn bộ nhớ — thẻ vẫn chạy, chỉ không nhớ */ }
+    luuThe(tabs);
   }, [tabs]);
 
   // Cuộn thẻ đang xem vào tầm nhìn.

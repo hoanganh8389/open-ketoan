@@ -145,6 +145,26 @@ describe.skipIf(!HAS)('PHASE-044 G18 — tờ khai quyết toán năm 05/QTT-TNC
     expect(findings(await nopQtt('2027-12-31'))).toEqual(['NS_TK_DATE']);
     const d = ok(await nopQtt('2028-02-10'));
     expect([d.period, d.seq, d.status, d.figures.c33]).toEqual(['2027', 0, 'submitted', pitOf('jan') + pitOf('apr')]);
+    expect(d.hasAnnexes).toBe(true);
+    expect(d.annexes).toBeUndefined(); // nội dung phụ lục không đi kèm danh sách lần nộp
+
+    // [2026-12-21 11:09 AM khanhtd] PHASE-044 — G18 / NT-NS-012: phụ lục lưu lúc nộp không đổi theo hồ sơ sửa sau (đóng góp)
+    const annex = (who: TestCtx, more = '') => req(who, 'GET', `${M}/thue-tncn/quyet-toan-qtt/phu-luc?year=${Y}${more}`);
+    const before = ok(await annex(ctx));
+    for (const [code, change] of [['NV181', { dependents: [{ fullName: 'Con đổi tên', relation: 'Con', fromMonth: '2026-06' }] }], ['NV182', { confidential: true }]] as const) {
+      const cur = ok(await req(ctx, 'GET', `${M}/nhan-vien/${ok(await req(ctx, 'GET', `${M}/nhan-vien?q=${code}`)).items[0].id}`));
+      ok(await req(ctx, 'POST', `${M}/nhan-vien`, { ...cur, ...change }));
+    }
+    const filed = ok(await annex(ctx, `&declarationId=${d.id}`));
+    expect(ok(await annex(ctx)).a3.map((x: any) => x.c09)).toEqual(['Con đổi tên']);
+    expect([filed.a3, filed.a1, filed.checks]).toEqual([before.a3, before.a1, before.checks]);
+    expect(filed.filed).toEqual({ id: d.id, seq: 0, submittedDate: '2028-02-10', status: 'submitted' });
+    // NV182 mới vào nhóm bảo mật sau khi nộp: bản đã lưu cũng che
+    expect(ok(await annex(kt, `&declarationId=${d.id}`)).a1.map((x: any) => [x.code, x.masked ?? false, x.c12])).toEqual([['NV181', true, null], ['NV182', true, null]]);
+    expect((await annex(ctx, '&declarationId=999999999')).statusCode).toBe(404);
+    const quarter = ok(await req(ctx, 'GET', `${M}/thue-tncn/to-khai?period=${Q}`)).history[0];
+    expect([quarter.hasAnnexes, (await annex(ctx, `&declarationId=${quarter.id}`)).statusCode]).toEqual([false, 404]);
+
     const r = await unpost('apr');
     expect(findings(r)).toEqual(['NS_TK_DA_NOP']);
     expect(r.json().error?.message ?? '').not.toBe('');

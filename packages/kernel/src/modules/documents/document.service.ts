@@ -81,6 +81,12 @@ export function registerIncomingPreparer(fn: IncomingPreparer): void {
   prepareIncoming = fn;
 }
 
+// [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — giá vốn trên từng phiếu: ghi sổ phiếu có kho xuất / nhập chưa định giá thì ghi (hoặc ghi đè) bút toán giá vốn
+// ước tính của phiếu theo đơn giá lần tính gần nhất. Tính giá vốn ở modules/inventory đăng ký (tránh vòng import) (đóng góp)
+export type StockPostedHook = (trx: Db, auth: AuthContext, eventId: string) => Promise<void>;
+let stockPosted: StockPostedHook | undefined;
+export function registerStockPostedHook(fn: StockPostedHook | undefined): void { stockPosted = fn; }
+
 export const RETAIL_PARTNER = { code: 'KHACH-LE', name: 'Khách lẻ' };
 export const RETAIL_SUPPLIER = { code: 'NCC-LE', name: 'Nhà cung cấp lẻ' };
 
@@ -566,7 +572,8 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
   };
   const entryIds = await postingService.post(trx, eff, postCtx);
   const keptSet = new Set(kept);
-  const reversed = await reverseEntries(trx, auth.tenantId, auth.actor, active.map((e) => String(e.id)).filter((x) => !keptSet.has(x)), `Định khoản lại theo phiên bản ${doc.version}`);
+  // Bút toán giá vốn của phiếu (doc_type 'cogs') không đảo ở đây: hook giá vốn ghi đè số tiền, hoặc đảo khi dòng hàng đổi.
+  const reversed = await reverseEntries(trx, auth.tenantId, auth.actor, active.filter((e) => e.doc_type !== 'cogs').map((e) => String(e.id)).filter((x) => !keptSet.has(x)), `Định khoản lại theo phiên bản ${doc.version}`);
   await linkReturnToOriginal(trx, auth, doc, entryIds);
   await ensureProducts(trx, auth.tenantId, doc);
 
@@ -589,6 +596,7 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
   // [2026-12-19 10:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: lưu căn cứ cùng / khác đơn vị công nợ của lần ghi sổ này (accounting_events.unit_decision, 0260)
   if (stock?.unitDecision) await sql`UPDATE accounting_events SET unit_decision = ${JSON.stringify(stock.unitDecision)}::jsonb WHERE id = ${docId}`.execute(trx);
   await documentRepository.update(trx, docId, { status: 'posted', posted_at: new Date(), posted_version: doc.version, error_code: null, error_message: null });
+  if (stockPosted) await stockPosted(trx, auth, docId);
   await emitKernelEvent(trx, auth, 'bizcity.ledger.entry.posted', doc.docKey, {
     docKey: doc.docKey, docType: doc.docType, docNo: doc.docNo, version: doc.version, entryIds, reversed, kept: kept.length, total: doc.totals.total,
   });

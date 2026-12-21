@@ -19,11 +19,17 @@ const TRANSIT_STALE_KEY = 'bizcity.kho.transit_stale_days';
 const branchCond = (s: DiagScope, t: string) => (s.branchId ? sql`AND ${sql.ref(`${t}.branch_id`)} = ${s.branchId}` : sql``);
 const ymRange = (s: DiagScope, col: string) => sql`${s.from ? sql`AND ${sql.ref(col)} >= to_char(${s.from}::date, 'YYYY-MM')` : sql``} ${s.to ? sql`AND ${sql.ref(col)} <= to_char(${s.to}::date, 'YYYY-MM')` : sql``}`;
 
-/** Phiếu giá vốn tháng đã ghi theo (chi nhánh, tháng) và lúc ghi bút toán mới nhất. */
+// [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — giá vốn trên từng phiếu: lần tính lấy theo vết ghi đè của lượt tính (cogs_fill_trace + costing_runs), vẫn nhận phiếu giá vốn tháng cũ (đóng góp)
+/** Lần tính giá vốn theo (chi nhánh, tháng): lúc mới nhất — lượt tính ghi giá vốn lên phiếu của chi nhánh, hoặc bút toán phiếu giá vốn tháng (cách cũ). */
 const cogsRuns = (s: DiagScope) => sql`
-  SELECT a.branch_id, right(a.doc_key, 7) AS ym, max(e.created_at) AS at
-    FROM accounting_events a JOIN ledger_entries e ON e.event_id = a.id AND e.status = 'posted' AND NOT e.is_reversal
-   WHERE a.tenant_id = ${s.tenantId} AND a.doc_type = 'cogs' AND a.status = 'posted' ${branchCond(s, 'a')}
+  SELECT branch_id, ym, max(at) AS at FROM (
+    SELECT a.branch_id, right(a.doc_key, 7) AS ym, e.created_at AS at
+      FROM accounting_events a JOIN ledger_entries e ON e.event_id = a.id AND e.status = 'posted' AND NOT e.is_reversal
+     WHERE a.tenant_id = ${s.tenantId} AND a.doc_type = 'cogs' AND a.status = 'posted' ${branchCond(s, 'a')}
+    UNION ALL
+    SELECT t.branch_id, to_char(make_date(r.year, r.month, 1), 'YYYY-MM'), t.created_at
+      FROM cogs_fill_trace t JOIN costing_runs r ON r.id = t.run_id
+     WHERE t.tenant_id = ${s.tenantId} ${branchCond(s, 't')}) x
    GROUP BY 1, 2`;
 
 // [2026-11-03 07:17 PM Johnny Chu - Chu Hoàng Anh] ADR-0020 — trụ cột 7: INVENTORY_LEDGER_MISMATCH (DG-STK-3, F22-STK-11): sổ chi tiết kho ↔ số dư TK hàng tồn kho theo (chi nhánh, mặt hàng)
@@ -287,7 +293,7 @@ export const INVENTORY_DIAGNOSTICS: DiagCheck[] = [
                 AND COALESCE(e2.payload ->> 'leg', '') <> 'in'), a.doc_date) AS d
           FROM accounting_events a
          WHERE a.tenant_id = ${s.tenantId} AND a.status = 'posted' AND a.unit_decision IS NOT NULL AND a.doc_type IN ('transfer', 'cash_transfer')
-           AND EXISTS (SELECT 1 FROM ledger_entries le WHERE le.event_id = a.id AND le.status = 'posted' AND NOT le.is_reversal)
+           AND EXISTS (SELECT 1 FROM ledger_entries le WHERE le.event_id = a.id AND le.status = 'posted' AND NOT le.is_reversal AND le.doc_type <> 'cogs') -- bút toán giá vốn trên phiếu tính theo quyết định lúc tính giá, không trôi (21/12)
            ${s.branchId ? sql`AND a.branch_id = ${s.branchId}` : sql``} ${s.from ? sql`AND a.doc_date >= ${s.from}` : sql``} ${s.to ? sql`AND a.doc_date <= ${s.to}` : sql``}`;
       return sqlCounts(trx,
         sql`SELECT count(*)::int AS n FROM (${rows}) x WHERE x.d >= ${pol.validFrom}::date`,

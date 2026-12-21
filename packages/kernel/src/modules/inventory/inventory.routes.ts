@@ -15,7 +15,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { authOf, requirePermission } from '@bizcity/platform/core/auth';
 import { idParamSchema, ok } from '@bizcity/platform/core/http';
-import { checkCostImport, costingFormulas, costingRuns, costingService, formulaOf } from './costing.service.js';
+import { checkCostImport, costingFormulas, costingRuns, costingService, documentCogs, formulaOf } from './costing.service.js';
 import { sql } from 'kysely';
 import { db } from '@bizcity/platform/db/client';
 import { env } from '@bizcity/platform/config/env';
@@ -66,6 +66,24 @@ export async function inventoryRoutes(app: FastifyInstance): Promise<void> {
     preHandler: requirePermission('reports:read'),
     schema: { tags, summary: 'Bảng đơn giá các mã hàng của một lần tính giá vốn', params: z.object({ id: z.string().regex(/^[1-9][0-9]*$/) }) },
     handler: async (req) => ok(await costingRuns.lines(authOf(req), req.params.id)),
+  });
+  // [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — giá vốn của một phiếu (dòng + lịch sử) và ước tính giá vốn cho phiếu đang lập (đóng góp)
+  r.get('/api/v1/inventory/document-cogs/:eventId', {
+    preHandler: requirePermission('reports:read'),
+    schema: { tags, summary: 'Giá vốn trên một phiếu: từng cặp dòng, lịch sử lần tính / sửa tay', params: z.object({ eventId: z.string().regex(/^[1-9][0-9]*$/) }) },
+    handler: async (req) => ok(await documentCogs.get(authOf(req), req.params.eventId)),
+  });
+  // @bizcity-route: chỉ đọc — ước tính giá vốn theo đơn giá lần tính gần nhất, không ghi; quyền reports:read
+  r.post('/api/v1/inventory/cogs-estimate', {
+    preHandler: requirePermission('reports:read'),
+    schema: { tags, summary: 'Ước tính giá vốn cho phiếu đang lập (không ghi)', body: z.object({ branchCode: z.string().min(1).max(60), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), lines: z.array(z.object({ sku: z.string().max(200), qty: z.number().finite() })).max(2000) }) },
+    handler: async (req) => ok(await documentCogs.estimate(authOf(req), req.body)),
+  });
+  // [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — chứng từ liên quan của một mã hàng trong lần tính (modal ACC49) (đóng góp)
+  r.get('/api/v1/inventory/costing-runs/:id/documents', {
+    preHandler: requirePermission('reports:read'),
+    schema: { tags, summary: 'Chứng từ có mã hàng trong kỳ, phạm vi của lần tính; giá vốn đang ghi trên phiếu và lần tính cuối', params: z.object({ id: z.string().regex(/^[1-9][0-9]*$/) }), querystring: z.object({ sku: z.string().min(1).max(200) }) },
+    handler: async (req) => ok(await costingRuns.documents(authOf(req), req.params.id, req.query.sku)),
   });
   // [2026-11-05 09:30 PM Nguyễn Văn Thủy] PHASE-026 — màn Công thức giá vốn ACC49A (đóng góp)
   r.get('/api/v1/inventory/costing/formula', {
@@ -126,5 +144,18 @@ export const inventoryWriteActions: AnyActionDef[] = [
     expose: { http: { method: 'POST', path: '/api/v1/inventory/costing' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'inventory' },
     handler: (ctx, input) => costingService.runIn(ctx.data.tx, ctx.legacyAuth, input),
+  }),
+  // [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — sửa tay giá vốn trên phiếu: ghi đè số tiền bút toán giá vốn của phiếu, không đảo; vết 'manual' (đóng góp)
+  defineAction({
+    id: 'core.inventory.document-cogs-edit', title: 'Sửa giá vốn trên phiếu (ghi đè số tiền bút toán giá vốn, không đảo)', tags,
+    permission: 'periods:lock', effect: 'write', sideEffects: ['ledger'], idempotency: 'natural',
+    input: z.object({
+      eventId: z.string().regex(/^[1-9][0-9]*$/),
+      lines: z.array(z.object({ entryId: z.string().regex(/^[1-9][0-9]*$/), pairNo: z.number().int().min(1), amount: z.number().finite().min(0) })).min(1).max(2000),
+      note: z.string().trim().max(500).optional(),
+    }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/inventory/document-cogs' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'accounting_event', objectId: (i) => i.eventId },
+    handler: (ctx, input) => documentCogs.edit(ctx.data.tx as never, ctx.legacyAuth, input.eventId, input),
   }),
 ];

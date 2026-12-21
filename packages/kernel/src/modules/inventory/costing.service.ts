@@ -73,6 +73,7 @@ import { checkConfigPassword } from '@bizcity/platform/core/security/tool-passwo
 import { writeAudit } from '@bizcity/platform/core/audit';
 import type { AuthContext } from '@bizcity/platform/core/auth';
 import { eventStore } from '../documents/event-store.js';
+import { registerStockPostedHook } from '../documents/document.service.js';
 import { partnerRepository } from '@ketoan/legacy/masterdata/partner.repository';
 import { postingConfigRepository } from '../posting-config/posting-config.repository.js';
 import { AccountResolver } from '../posting/account-resolver.js';
@@ -555,7 +556,7 @@ interface CogsMovement {
   lineCogs?: string | null;
 }
 
-async function unvaluedMovements(trx: Db, tenantId: string, p: Period, sep: string[] = []): Promise<CogsMovement[]> {
+async function unvaluedMovements(trx: Db, tenantId: string, p: Period | null, sep: string[] = [], eventId?: string): Promise<CogsMovement[]> {
   const res = await sql<{ event_id: string; branch_id: string; code: string; name: string; grp: string; kind: string; sku: string; ikey: string; reason_code: string | null; is_gift: boolean; counter_branch_id: string | null; ccode: string | null; cname: string | null; cgrp: string | null; qty: string; wh: string; purpose: string | null; cacc: string | null; unresolved: boolean; other: string | null; ref_date: string | null; lcogs: string | null }>`
     SELECT m.event_id::text, m.branch_id, b.code, b.name, ${GRP} AS grp, m.kind, m.sku, COALESCE(m.item_id, m.sku) AS ikey, m.reason_code, m.is_gift, COALESCE(m.warehouse_code, '') AS wh,
            cb.id AS counter_branch_id, cb.code AS ccode, cb.name AS cname,
@@ -575,7 +576,7 @@ async function unvaluedMovements(trx: Db, tenantId: string, p: Period, sep: stri
       ${counterWhJoin(sep)}
      WHERE m.tenant_id = ${tenantId} AND m.amount IS NULL
        AND m.kind IN ('sale', 'sale_return', 'transfer_out', 'transfer_in', 'adjust_out', 'adjust_in')
-       AND m.doc_date BETWEEN ${firstDay(p)}::date AND ${lastDay(p)}::date
+       AND ${p ? sql`m.doc_date BETWEEN ${firstDay(p)}::date AND ${lastDay(p)}::date` : sql`TRUE`} ${eventId ? sql`AND m.event_id = ${eventId}::bigint` : sql``}
      GROUP BY m.event_id, m.branch_id, b.code, b.name, 5, m.kind, m.sku, 8, m.reason_code, m.is_gift, 11, cb.id, cb.code, cb.name, 15, 17, 18, 19, 20, 21, 22
      HAVING SUM(m.qty) <> 0`.execute(trx);
   return res.rows.map((r) => ({ eventId: r.event_id, branchId: r.branch_id, branchCode: r.code, branchName: r.name, group: r.grp, kind: r.kind, sku: r.sku, ikey: r.ikey, reasonCode: r.reason_code, isGift: r.is_gift, counterBranchId: r.counter_branch_id, counterCode: r.ccode, counterName: r.cname, counterGroup: r.cgrp, qty: Number(r.qty), warehouseCode: r.wh, purposeCode: r.purpose, counterAccount: r.cacc, unresolved: r.unresolved, otherCode: r.other, refDate: r.ref_date, lineCogs: r.lcogs }));
@@ -794,12 +795,13 @@ export const costingService = {
       for (const id of [...byBranch.keys()]) if (!keep.has(String(id))) byBranch.delete(id);
     }
     const branches: CostingResult['branches'] = [];
+    const trace: CogsTrace[] = [];
     for (const [branchId, list] of byBranch) {
       const info = branchInfo.get(branchId)!;
-      branches.push(await sameTx(trx, (trx) => postBranch(trx, auth, { period: p, from, to, branchId, branchCode: info.code, units, giftCovered, returnUnits, movements: list, returnDiffs: diffsByBranch.get(branchId) ?? [] })));
+      branches.push(await sameTx(trx, (trx) => postBranch(trx, auth, { period: p, from, to, branchId, branchCode: info.code, units, giftCovered, returnUnits, movements: list, returnDiffs: diffsByBranch.get(branchId) ?? [], trace })));
     }
     branches.sort((a, b) => a.branchCode.localeCompare(b.branchCode));
-    const runIds = await recordRuns(trx, auth, { p, from, to, costCenter: input.costCenter, branches, imported: imported?.count ?? 0, formula: formulaInfo, separateTypes: sepChon }); // lịch sử ghi đúng lựa chọn của người dùng; loại kho giữ hộ luôn tính riêng ngầm (NT-KHO-004)
+    const runIds = await recordRuns(trx, auth, { p, from, to, costCenter: input.costCenter, branches, imported: imported?.count ?? 0, formula: formulaInfo, separateTypes: sepChon, trace }); // lịch sử ghi đúng lựa chọn của người dùng; loại kho giữ hộ luôn tính riêng ngầm (NT-KHO-004)
     const autoPrice = await chayAfterCosting(trx, auth);
     return { runIds, period: label(p), monthsComputed: months, items, branches, total: fromCents(branches.reduce((s, b) => s + toCents(b.total) + toCents(b.filledTotal), 0)), imported, ...(autoPrice ? { autoPrice } : {}), unresolvedTransfers, ...(unresolvedUnits.length ? { unresolvedUnits } : {}) };
   },
@@ -843,7 +845,7 @@ export const costingService = {
 
 // [2026-11-17 12:00 AM Nguyễn Văn Thủy] HT — lưu LẦN TÍNH GIÁ VỐN theo chi nhánh (0150): mốc cơ cấu (id + uid của nút), kỳ, khoảng ngày, tổng, phiếu,
 // bảng đơn giá các mã của chi nhánh tại lần tính (đóng góp)
-async function recordRuns(trx: Db, auth: AuthContext, a: { p: Period; from: string; to: string; costCenter?: string; branches: CostingResult['branches']; imported: number; formula: { code: string; name: string; formula: CostFormula }; separateTypes: string[] }): Promise<string[]> {
+async function recordRuns(trx: Db, auth: AuthContext, a: { p: Period; from: string; to: string; costCenter?: string; branches: CostingResult['branches']; imported: number; formula: { code: string; name: string; formula: CostFormula }; separateTypes: string[]; trace?: CogsTrace[] }): Promise<string[]> {
   // Điểm tính giá vốn = đơn vị (branches) gắn với đơn vị hạch toán (0174).
   const centers = (await sql<{ id: string; code: string; name: string; org_uid: string | null }>`
     SELECT u.id::text, u.code, u.name, sb.uid AS org_uid FROM accounting_units u LEFT JOIN branches sb ON sb.id = u.branch_id
@@ -868,6 +870,16 @@ async function recordRuns(trx: Db, auth: AuthContext, a: { p: Period; from: stri
     await sql`INSERT INTO costing_run_lines (tenant_id, run_id, sku, item_id, opening_qty, opening_value, in_qty, in_value, unit_cost, out_qty, closing_qty, closing_value, gift_qty, cost_source, detail, wh_type)
       SELECT tenant_id, ${runId}::bigint, sku, item_id, opening_qty, opening_value, in_qty, in_value, unit_cost, out_qty, closing_qty, closing_value, COALESCE(gift_qty, 0), cost_source, detail, wh_type
         FROM inventory_costs WHERE tenant_id = ${auth.tenantId} AND cost_group = ${ct.id} AND year = ${a.p.year} AND month = ${a.p.month}`.execute(trx);
+    // [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — vết phiếu đã ghi / ghi đè giá vốn ở lần tính này (lần tính cuối của phiếu = lần lớn nhất) (đóng góp)
+    const codes = new Set(mine.map((b) => b.branchCode));
+    const tr = (a.trace ?? []).filter((t) => codes.has(t.branchCode));
+    for (let i = 0; i < tr.length; i += 2000) {
+      const part = tr.slice(i, i + 2000);
+      await sql`INSERT INTO cogs_fill_trace (tenant_id, run_id, branch_id, event_id, entry_id, mode, amount_before, amount_after, actor)
+        SELECT ${auth.tenantId}::bigint, ${runId}::bigint, x.b::bigint, x.e::bigint, x.n::bigint, x.m, x.f::numeric, x.t::numeric, ${auth.actorName || auth.actor}
+          FROM unnest(${part.map((t) => t.branchId)}::text[], ${part.map((t) => t.eventId)}::text[], ${part.map((t) => t.entryId)}::text[], ${part.map((t) => t.mode)}::text[],
+                      ${part.map((t) => String(t.before))}::text[], ${part.map((t) => String(t.after))}::text[]) AS x(b, e, n, m, f, t)`.execute(trx);
+    }
     ids.push(runId);
   }
   return ids;
@@ -912,6 +924,44 @@ export const costingRuns = {
     return rows.rows.map((r) => ({ id: r.id, orgUid: r.org_uid, centerCode: r.center_code, centerName: r.center_name, period: `${r.year}-${String(r.month).padStart(2, '0')}`,
       from: r.date_from, to: r.date_to, items: r.items, total: Number(r.total), imported: r.imported, vouchers: r.vouchers, runBy: r.run_by, runAt: new Date(r.run_at).toISOString(), formulaCode: r.formula_code, formulaName: r.formula_name, formula: formulaOf(r.formula), separateTypes: r.separate_types ?? [] }));
   },
+  // [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — ACC49 bấm một mã hàng: mọi chứng từ có mã đó trong kỳ và phạm vi của lần tính, kèm giá vốn đang ghi trên phiếu
+  // (bút toán giá vốn của phiếu, dòng cost_fill) và lần tính cuối đã ghi / ghi đè phiếu đó (cogs_fill_trace) (đóng góp)
+  /** Chứng từ của một mã hàng trong kỳ, phạm vi của lần tính. */
+  async documents(auth: AuthContext, id: string, sku: string) {
+    const run = (await sql<{ center_code: string; year: number; month: number }>`SELECT center_code, year, month FROM costing_runs WHERE tenant_id = ${auth.tenantId} AND id = ${id}::bigint`.execute(db)).rows[0];
+    if (!run) throw Errors.notFound('Lần tính giá vốn');
+    const p: Period = { year: run.year, month: run.month };
+    const rows = await sql<{ event_id: string; doc_type: string; doc_no: string; doc_date: string; status: string; branch_code: string; branch_name: string; kind: string; qty: string; amount: string | null; cogs: string | null; cogs_entry: string | null; last_run: string | null; last_mode: string | null; last_at: Date | null }>`
+      WITH scope AS (
+        SELECT b.id FROM branches b LEFT JOIN accounting_units u ON u.id = b.accounting_unit_id
+         WHERE b.tenant_id = ${auth.tenantId} AND ${run.center_code ? sql`u.code = ${run.center_code}` : sql`b.accounting_unit_id IS NULL`}
+      ), mv AS (
+        SELECT m.event_id, m.branch_id, m.kind, SUM(m.qty) AS qty, SUM(m.amount) AS amount
+          FROM inventory_movements m
+         WHERE m.tenant_id = ${auth.tenantId} AND m.branch_id IN (SELECT id FROM scope)
+           AND (m.sku = ${sku} OR m.item_id = bizcity_item_at(${auth.tenantId}, ${sku}, ${lastDay(p)}::date))
+           AND m.doc_date BETWEEN ${firstDay(p)}::date AND ${lastDay(p)}::date
+         GROUP BY 1, 2, 3
+      )
+      SELECT mv.event_id::text, ev.doc_type, ev.doc_no, ev.doc_date::text, ev.status, b.code AS branch_code, b.name AS branch_name, mv.kind, mv.qty, mv.amount,
+             c.cogs, c.entry_id AS cogs_entry, t.run_id::text AS last_run, t.mode AS last_mode, t.created_at AS last_at
+        FROM mv JOIN accounting_events ev ON ev.id = mv.event_id JOIN branches b ON b.id = mv.branch_id
+        LEFT JOIN LATERAL (
+          SELECT SUM(l.debit) AS cogs, MAX(e.id)::text AS entry_id FROM ledger_entries e JOIN ledger_lines l ON l.entry_id = e.id
+           WHERE e.tenant_id = ${auth.tenantId} AND e.event_id = mv.event_id AND e.branch_id = mv.branch_id AND e.doc_type = 'cogs'
+             AND e.status = 'posted' AND NOT e.is_reversal AND l.cost_fill = 'debit' AND (l.product_sku = ${sku} OR l.item_id = bizcity_item_at(${auth.tenantId}, ${sku}, ${lastDay(p)}::date))
+        ) c ON true
+        LEFT JOIN LATERAL (
+          SELECT x.run_id, x.mode, x.created_at FROM cogs_fill_trace x
+           WHERE x.tenant_id = ${auth.tenantId} AND x.event_id = mv.event_id AND x.branch_id = mv.branch_id ORDER BY x.run_id DESC, x.id DESC LIMIT 1
+        ) t ON true
+       ORDER BY ev.doc_date, ev.doc_no, b.code`.execute(db);
+    return rows.rows.map((r) => ({
+      eventId: r.event_id, docType: r.doc_type, docNo: r.doc_no, docDate: r.doc_date, status: r.status, branchCode: r.branch_code, branchName: r.branch_name,
+      kind: r.kind, qty: Number(r.qty), amount: r.amount === null ? null : Number(r.amount), cogs: r.cogs === null ? null : Number(r.cogs),
+      lastRunId: r.last_run, lastMode: r.last_mode, lastAt: r.last_at ? new Date(r.last_at).toISOString() : null,
+    }));
+  },
   /** Bảng đơn giá các mã hàng của một lần tính. */
   async lines(auth: AuthContext, id: string) {
     const rows = await sql<{ sku: string; item_id: string | null; name: string | null; opening_qty: string; opening_value: string; in_qty: string; in_value: string; unit_cost: string; out_qty: string; closing_qty: string; closing_value: string; gift_qty: string; cost_source: string; detail: Record<string, number>; wh_type: string }>`
@@ -923,35 +973,43 @@ export const costingRuns = {
   },
 };
 
+// [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — giá vốn nằm trên từng phiếu (thay phiếu giá vốn tháng 22/10): mỗi phiếu có kho xuất / nhập chưa định giá
+// có MỘT bút toán giá vốn gắn vào chính sự việc của phiếu (event_id = phiếu, doc_type 'cogs', các dòng cost_fill). Tính lại: cùng cấu trúc cặp
+// (tài khoản, đối tượng, mã) thì GHI ĐÈ số tiền qua ledger_fill_cost_lines (0091), không đảo; khác cấu trúc thì đảo riêng bút toán đó rồi ghi mới.
+// Phiếu lập điều chỉnh / huỷ: lõi đảo mọi bút toán còn hiệu lực của phiếu, gồm cả bút toán giá vốn. Mỗi lần tính ghi vết cogs_fill_trace (0263) (đóng góp)
+/** Vết một phiếu trong một lần tính (ghi vào cogs_fill_trace sau khi có mã lần tính). */
+export interface CogsTrace { branchId: string; branchCode: string; eventId: string; entryId: string; mode: 'fill' | 'post' | 'repost'; before: number; after: number }
+
+type EventHead = { id: string; version: number; doc_no: string; doc_date: string; doc_type: string };
+
 async function postBranch(
   trx: Db,
   auth: AuthContext,
-  a: { period: Period; from: string; to: string; branchId: string; branchCode: string; units: Map<string, number>; giftCovered: Map<string, number>; returnUnits: Map<string, number>; movements: CogsMovement[]; returnDiffs: ReturnDiffLine[] },
+  a: { period: Period; from: string; to: string; branchId: string; branchCode: string; units: Map<string, number>; giftCovered: Map<string, number>; returnUnits: Map<string, number>; movements: CogsMovement[]; returnDiffs: ReturnDiffLine[]; trace: CogsTrace[]; docsOnly?: boolean },
 ): Promise<CostingResult['branches'][number]> {
-  // Khoá cũ là cogs:<internal|tax>:<chi nhánh>:<kỳ>; nay một sổ kế toán: cogs:<chi nhánh>:<kỳ>.
-  const docKey = `cogs:${a.branchCode}:${label(a.period)}`;
-  const existing = await eventStore.lock(trx, auth.tenantId, docKey);
-  const cfg = await postingConfigRepository.loadPostingConfig(trx, auth.tenantId, [...new Set([...a.movements.map((m) => m.sku), ...a.returnDiffs.map((d) => d.sku)])], { asOf: lastDay(a.period), actor: auth.actor });
-  const reversed = existing ? await eventStore.reverseActive(trx, auth, existing.id, cfg.accounts, 'Tính lại giá vốn') : 0;
-  // Chứng từ giá vốn khoá cũ còn hiệu lực: đảo bút toán và huỷ, để không ghi trùng với chứng từ khoá mới.
-  for (const legacyKey of ['internal', 'tax'].map((x) => `cogs:${x}:${a.branchCode}:${label(a.period)}`)) {
+  const p = a.period;
+  const docKey = `cogs:${a.branchCode}:${label(p)}`;
+  // docsOnly: ghi sổ một phiếu (giá vốn ước tính) — không đụng phiếu tháng, dòng chờ cũ, không ghi audit lần tính.
+  const existing = a.docsOnly ? undefined : await eventStore.lock(trx, auth.tenantId, docKey);
+  const cfg = await postingConfigRepository.loadPostingConfig(trx, auth.tenantId, [...new Set([...a.movements.map((m) => m.sku), ...a.returnDiffs.map((d) => d.sku)])], { asOf: lastDay(p), actor: auth.actor });
+  // Phiếu giá vốn tháng cũ (cách 22/10) hoặc phiếu chênh lệch lần trước: đảo; lần này ghi lại nếu còn chênh lệch trả NCC.
+  const reversed = existing && existing.status !== 'cancelled' ? await eventStore.reverseActive(trx, auth, existing.id, cfg.accounts, 'Tính lại giá vốn') : 0;
+  for (const legacyKey of a.docsOnly ? [] : ['internal', 'tax'].map((x) => `cogs:${x}:${a.branchCode}:${label(p)}`)) {
     const legacy = await eventStore.lock(trx, auth.tenantId, legacyKey);
     if (!legacy || legacy.status === 'cancelled') continue;
     const n = await eventStore.reverseActive(trx, auth, legacy.id, cfg.accounts, 'Tính lại giá vốn');
-    await eventStore.cancel(trx, auth, legacy, { message: 'Thay bằng chứng từ giá vốn khoá mới', reversed: n });
+    await eventStore.cancel(trx, auth, legacy, { message: 'Thay bằng giá vốn trên từng phiếu', reversed: n });
   }
 
-  // Dòng chờ giá vốn còn sót trên phiếu định khoản trước 22/10/2026 (bút toán còn hiệu lực, có số tiền): đưa về 0 —
-  // giá vốn nay nằm hết trong phiếu giá vốn tháng, để nguyên là tính trùng.
+  // Dòng chờ giá vốn còn sót trên bút toán CHÍNH của phiếu (định khoản trước 22/10, có số tiền): đưa về 0 — giá vốn nay ở bút toán giá vốn riêng của phiếu.
   const slotRows = await sql<{ entry_id: string; pair_no: number }>`
     SELECT l.entry_id::text, l.pair_no
       FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id
-     WHERE l.tenant_id = ${auth.tenantId} AND l.branch_id = ${a.branchId} AND l.cost_fill = 'debit' AND l.debit <> 0
-       AND l.posting_date BETWEEN ${firstDay(a.period)}::date AND ${lastDay(a.period)}::date
+     WHERE ${a.docsOnly ? sql`FALSE` : sql`TRUE`} AND l.tenant_id = ${auth.tenantId} AND l.branch_id = ${a.branchId} AND l.cost_fill = 'debit' AND l.debit <> 0 AND e.doc_type <> 'cogs'
+       AND l.posting_date BETWEEN ${firstDay(p)}::date AND ${lastDay(p)}::date
        AND e.status = 'posted' AND NOT e.is_reversal`.execute(trx);
 
   const resolver = new AccountResolver(cfg);
-  const b = new EntryBuilder();
   const partnerCache = new Map<string, string>();
   const branchPartner = async (code: string, name: string) => {
     if (!partnerCache.has(code)) partnerCache.set(code, await partnerRepository.upsert(trx, auth.tenantId, { code: `CN-${code}`, name: name || `Chi nhánh ${code}` }, 'internal'));
@@ -960,23 +1018,22 @@ async function postBranch(
   const reasonFor = (code: string | null, fallbackKey: string) => (code && cfg.reasons.has(code) ? cfg.reasons.get(code)! : resolver.reason(undefined, fallbackKey));
   const own = await branchPartner(a.branchCode, '');
 
-  for (const m of a.movements) {
+  const addMovement = async (b: EntryBuilder, m: CogsMovement) => {
     // Chuyển đến: định giá theo nhóm GỬI để tài khoản hàng đang chuyển của hai bên triệt tiêu nhau.
     const unitGroup = m.kind === 'transfer_in' && m.counterGroup !== null ? m.counterGroup : m.group;
     // Khách trả hàng khác tháng bán gốc: đơn giá hoàn đã tính ở computeMonth (PHASE-032 B3).
     const unit = (m.kind === 'sale_return' ? a.returnUnits.get(`${m.eventId}|${m.ikey}`) : undefined) ?? a.units.get(key(unitGroup, m.ikey)) ?? 0;
     // Hàng tặng khách lấy từ phần quà KM người tiêu dùng: giá vốn 0 cho phần đó.
     const fromGift = m.kind === 'sale' && m.isGift && m.qty < 0 ? Math.min(Math.abs(m.qty), a.giftCovered.get(`${m.eventId}|${m.ikey}`) ?? 0) : 0;
+    // Số 0 vẫn giữ cặp (costKey): chưa có giá thì ghi 0, lần tính sau ghi đè.
     const amount = Math.round((Math.abs(m.qty) - fromGift) * unit);
-    if (!amount) continue;
-    // Mỗi dòng mang mã hàng → phiếu giá vốn liệt kê từng mã (EntryBuilder gộp theo mã × cặp tài khoản). Mã = mã TẠI NGÀY của
-    // dòng kho (ảnh chụp); dòng sổ cái gắn item_id theo mã đó (0066) nên vẫn về đúng định danh.
     const productSku = m.sku;
     const group = resolver.groupForSku(m.sku);
     // [2026-11-13 12:00 AM Nguyễn Văn Thủy] HT — TK kho theo loại kho của kho xuất / nhập (ưu tiên hơn TK kho của quy tắc) (đóng góp)
     const wh = resolver.warehouseAccount(m.warehouseCode, a.branchCode);
     const inventory = wh ?? group.inventory_account;
     const out = m.qty < 0;
+    const costKey = `cost:${m.kind}${m.isGift ? ':gift' : ''}`;
     const lockInv = (debitIsInventory: boolean) => (wh ? (debitIsInventory ? { whDebit: true } : { whCredit: true }) : {});
     switch (m.kind) {
       case 'sale':
@@ -985,8 +1042,8 @@ async function postBranch(
         // NT-BH-133: quà của chương trình hạch toán thủ công → TK giá vốn chọn trên dòng.
         const cogs = m.lineCogs ? resolver.chosenAccount(m.lineCogs, 'TK giá vốn quà của chương trình khuyến mại') : resolver.cogsAccount(reason, group, m.isGift);
         const tags = { biz: m.kind, reason: m.reasonCode, gift: m.isGift, ...lockInv(!out) };
-        if (out) b.add({ tags, part: 'cogs', productSku, debitAccount: cogs, creditAccount: inventory, amount, description: m.isGift ? 'Giá vốn hàng khuyến mãi' : 'Giá vốn hàng bán' });
-        else b.add({ tags, part: 'cogs', productSku, debitAccount: inventory, creditAccount: cogs, amount, description: 'Nhập lại kho hàng khách trả' });
+        if (out) b.add({ tags, costKey, part: 'cogs', productSku, debitAccount: cogs, creditAccount: inventory, amount, description: m.isGift ? 'Giá vốn hàng khuyến mãi' : 'Giá vốn hàng bán' });
+        else b.add({ tags, costKey, part: 'cogs', productSku, debitAccount: inventory, creditAccount: cogs, amount, description: 'Nhập lại kho hàng khách trả' });
         break;
       }
       case 'transfer_out':
@@ -999,8 +1056,8 @@ async function postBranch(
           : resolver.counterOr(undefined, 'internal_receivable_goods', 'tài khoản phải thu nội bộ hàng', 'internal_receivable');
         const other = m.counterCode ? await branchPartner(m.counterCode, m.counterName ?? '') : own;
         const tags = { biz: 'transfer', reason: m.reasonCode, leg: m.kind === 'transfer_out' ? 'out' as const : 'in' as const, sameUnit: same, ...lockInv(m.kind === 'transfer_in') };
-        if (m.kind === 'transfer_out') b.add({ tags, part: 'goods', productSku, debitAccount: transit, creditAccount: inventory, amount, debitPartnerId: other, description: 'Xuất chuyển kho (theo giá vốn)' });
-        else b.add({ tags, part: 'goods', productSku, debitAccount: inventory, creditAccount: receivingCounterAccount(resolver, m.unitDecision, transit), amount, creditPartnerId: other, description: 'Nhập chuyển kho (theo giá vốn)' });
+        if (m.kind === 'transfer_out') b.add({ tags, costKey, part: 'goods', productSku, debitAccount: transit, creditAccount: inventory, amount, debitPartnerId: other, description: 'Xuất chuyển kho (theo giá vốn)' });
+        else b.add({ tags, costKey, part: 'goods', productSku, debitAccount: inventory, creditAccount: receivingCounterAccount(resolver, m.unitDecision, transit), amount, creditPartnerId: other, description: 'Nhập chuyển kho (theo giá vốn)' });
         break;
       }
       case 'adjust_out':
@@ -1011,54 +1068,252 @@ async function postBranch(
         const counter = m.counterAccount ? resolver.chosenAccount(m.counterAccount, 'TK đối ứng trên phiếu kho') : m.purposeCode ? resolver.purposeAccount(m.purposeCode, increase)
           : increase ? resolver.counterOr(undefined, 'stock_surplus', 'tài khoản hàng thừa chờ xử lý') : resolver.counterOr(undefined, 'stock_shortage', 'tài khoản hàng thiếu chờ xử lý');
         const tags = { biz: increase ? 'stock_increase' : 'stock_decrease', reason: m.reasonCode, ...lockInv(increase) };
-        if (increase) b.add({ tags, part: 'goods', productSku, debitAccount: inventory, creditAccount: counter, amount, creditPartnerId: own, description: 'Điều chỉnh tăng kho (theo giá vốn)' });
-        else b.add({ tags, part: 'goods', productSku, debitAccount: counter, creditAccount: inventory, amount, debitPartnerId: own, description: 'Điều chỉnh giảm kho (theo giá vốn)' });
+        if (increase) b.add({ tags, costKey, part: 'goods', productSku, debitAccount: inventory, creditAccount: counter, amount, creditPartnerId: own, description: 'Điều chỉnh tăng kho (theo giá vốn)' });
+        else b.add({ tags, costKey, part: 'goods', productSku, debitAccount: counter, creditAccount: inventory, amount, debitPartnerId: own, description: 'Điều chỉnh giảm kho (theo giá vốn)' });
         break;
       }
     }
+  };
+  // Đối tượng chỉ giữ ở phía tài khoản theo dõi đối tượng.
+  const finish = (b: EntryBuilder) => {
+    const lines = stripPairTags(b.toLines());
+    for (const l of lines) {
+      const acc = cfg.accounts.get(l.accountCode);
+      if (!acc || !(acc.track_partner || acc.is_debt || acc.normal_side === 'both')) l.partnerId = null;
+    }
+    return lines;
+  };
+
+  // Từng phiếu: dựng các cặp giá vốn.
+  const byEvent = new Map<string, CogsMovement[]>();
+  // Kho giữ hộ (NT-KHO-004) chỉ theo dõi số lượng: không có dòng giá vốn trên phiếu.
+  const giuHo = new Set((await loaiKhoGiuHo(trx, auth.tenantId)).map((x) => x.toUpperCase()));
+  const laGiuHo = (g: string) => { const t = g.split('~')[1]; return t !== undefined && giuHo.has(t.toUpperCase()); };
+  for (const m of a.movements) if (!laGiuHo(m.group)) byEvent.set(m.eventId, [...(byEvent.get(m.eventId) ?? []), m]);
+  const planned: { eventId: string; lines: ReturnType<typeof finish> }[] = [];
+  for (const [eventId, list] of byEvent) {
+    const b = new EntryBuilder();
+    for (const m of list) await addMovement(b, m);
+    planned.push({ eventId, lines: finish(b) });
   }
-  // [2026-11-17 12:00 AM Nguyễn Văn Thủy] HT — chênh lệch hàng trả NCC: tồn kho trên sổ đã giảm theo tiền trên phiếu trả, đưa về đúng giá trị trừ khỏi công thức (đóng góp)
+  // Chênh lệch trả NCC (không gắn một phiếu): vẫn ở phiếu tháng của chi nhánh.
+  const diff = new EntryBuilder();
   for (const d of a.returnDiffs) {
     const acc = resolver.counterOr(undefined, 'purchase_return_diff', 'tài khoản chênh lệch hàng trả nhà cung cấp');
     const inventory = resolver.groupForSku(d.sku).inventory_account;
     const tags = { biz: 'purchase_return_diff', reason: null };
-    if (d.amount > 0) b.add({ tags, part: 'goods', productSku: d.sku, debitAccount: inventory, creditAccount: acc, amount: d.amount, description: 'Chênh lệch hàng trả nhà cung cấp (giá trả lớn hơn giá trị tính giá vốn)' });
-    else b.add({ tags, part: 'goods', productSku: d.sku, debitAccount: acc, creditAccount: inventory, amount: -d.amount, description: 'Chênh lệch hàng trả nhà cung cấp (giá trả nhỏ hơn giá trị tính giá vốn)' });
+    if (d.amount > 0) diff.add({ tags, part: 'goods', productSku: d.sku, debitAccount: inventory, creditAccount: acc, amount: d.amount, description: 'Chênh lệch hàng trả nhà cung cấp (giá trả lớn hơn giá trị tính giá vốn)' });
+    else diff.add({ tags, part: 'goods', productSku: d.sku, debitAccount: acc, creditAccount: inventory, amount: -d.amount, description: 'Chênh lệch hàng trả nhà cung cấp (giá trả nhỏ hơn giá trị tính giá vốn)' });
   }
   resolver.assertComplete();
 
-  // Dòng chờ cũ về 0 (giá vốn đã nằm trong phiếu giá vốn tháng).
-  const overwrite = slotRows.rows.map((r) => ({ entryId: r.entry_id, pairNo: Number(r.pair_no), amount: 0 }));
-  const filled = overwrite.length ? await eventStore.overwriteCostPairs(trx, auth.tenantId, overwrite, cfg.accounts) : 0;
-  const filledTotal = 0;
-  if (filled) await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'costing.clear_slots', objectType: 'branch', objectId: `${a.branchCode}:${label(a.period)}`, after: { pairs: filled } });
+  // Dòng chờ cũ trên bút toán chính về 0.
+  const clear = slotRows.rows.map((r) => ({ entryId: r.entry_id, pairNo: Number(r.pair_no), amount: 0 }));
+  const cleared = clear.length ? await eventStore.overwriteCostPairs(trx, auth.tenantId, clear, cfg.accounts) : 0;
+  if (cleared) await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'costing.clear_slots', objectType: 'branch', objectId: `${a.branchCode}:${label(p)}`, after: { pairs: cleared } });
 
-  const lines = stripPairTags(b.toLines());
-  // Đối tượng chỉ giữ ở phía tài khoản theo dõi đối tượng.
-  for (const l of lines) {
-    const acc = cfg.accounts.get(l.accountCode);
-    if (!acc || !(acc.track_partner || acc.is_debt || acc.normal_side === 'both')) l.partnerId = null;
+  // Bút toán giá vốn đang có của các phiếu.
+  const ids = planned.map((x) => x.eventId);
+  const heads = new Map<string, EventHead>();
+  const cur = new Map<string, { entryId: string; lines: { pair_no: number; account_code: string; partner_id: string | null; product_sku: string | null; cost_fill: string; debit: string; credit: string }[] }[]>();
+  for (let i = 0; i < ids.length; i += 5000) {
+    const part = ids.slice(i, i + 5000);
+    for (const h of (await sql<EventHead>`SELECT id::text, version, doc_no, doc_date::text, doc_type FROM accounting_events WHERE id = ANY(${part}::bigint[]) AND status = 'posted'`.execute(trx)).rows) heads.set(h.id, h);
+    const rows = (await sql<{ event_id: string; entry_id: string; pair_no: number; account_code: string; partner_id: string | null; product_sku: string | null; cost_fill: string; debit: string; credit: string }>`
+      SELECT e.event_id::text, e.id::text AS entry_id, l.pair_no, l.account_code, l.partner_id::text, l.product_sku, l.cost_fill, l.debit, l.credit
+        FROM ledger_entries e JOIN ledger_lines l ON l.entry_id = e.id
+       WHERE e.tenant_id = ${auth.tenantId} AND e.branch_id = ${a.branchId} AND e.event_id = ANY(${part}::bigint[]) AND e.doc_type = 'cogs'
+         AND e.status = 'posted' AND e.reverses_entry_id IS NULL AND NOT e.is_reversal
+       ORDER BY e.id, l.pair_no, l.cost_fill DESC`.execute(trx)).rows;
+    for (const r of rows) {
+      const list = cur.get(r.event_id) ?? [];
+      let en = list.find((x) => x.entryId === r.entry_id);
+      if (!en) { en = { entryId: r.entry_id, lines: [] }; list.push(en); }
+      en.lines.push(r);
+      cur.set(r.event_id, list);
+    }
   }
+  const sig = (acc: string, partner: string | null, sku: string | null, side: string) => `${side}|${acc}|${partner ?? ''}|${sku ?? ''}`;
+  const pairSig = (ls: { pairNo: number; side: string; acc: string; partner: string | null; sku: string | null }[]) => {
+    const m = new Map<number, string[]>();
+    for (const l of ls) m.set(l.pairNo, [...(m.get(l.pairNo) ?? []), sig(l.acc, l.partner, l.sku, l.side)]);
+    return new Map([...m].map(([n, s]) => [n, s.sort().join('#')]));
+  };
 
-  const p = a.period;
-  if (!lines.length) {
-    if (existing) await eventStore.cancel(trx, auth, existing, { message: 'Tính lại giá vốn: không còn hàng xuất cần định giá', reversed });
-    return { branchCode: a.branchCode, status: 'empty', total: 0, filled, filledTotal };
+  let total = 0;
+  let filled = 0;
+  let filledTotal = 0;
+  let changed = 0; // cặp giá vốn đổi số khi ghi đè (kết chuyển đã chạy thì thành lỗi thời: nhật ký costing.fill)
+  let posted = 0;
+  const fills: { entryId: string; pairNo: number; amount: number }[] = [];
+  for (const { eventId, lines } of planned) {
+    const head = heads.get(eventId);
+    if (!head || !lines.length) continue;
+    const amount = fromCents(lines.reduce((s, l) => s + toCents(l.debit), 0));
+    const have = cur.get(eventId) ?? [];
+    const want = pairSig(lines.map((l) => ({ pairNo: l.pairNo, side: l.costFill ?? '', acc: l.accountCode, partner: l.partnerId ?? null, sku: l.productSku ?? null })));
+    const one = have.length === 1 ? have[0]! : undefined;
+    const got = one ? pairSig(one.lines.map((l) => ({ pairNo: l.pair_no, side: l.cost_fill, acc: l.account_code, partner: l.partner_id, sku: l.product_sku }))) : undefined;
+    // Cùng cấu trúc: ghép cặp theo chữ ký, ghi đè số tiền.
+    if (one && got && got.size === want.size) {
+      const byKey = new Map([...got].map(([n, s]) => [s, n]));
+      const map = [...want].map(([n, s]) => ({ n, to: byKey.get(s) }));
+      if (map.every((x) => x.to !== undefined) && new Set(map.map((x) => x.to)).size === map.length) {
+        const before = fromCents(one.lines.reduce((s, l) => s + toCents(Number(l.debit)), 0));
+        for (const x of map) {
+          const dl = lines.find((l) => l.pairNo === x.n && l.costFill === 'debit')!;
+          fills.push({ entryId: one.entryId, pairNo: x.to!, amount: dl.debit });
+        }
+        a.trace.push({ branchId: a.branchId, branchCode: a.branchCode, eventId, entryId: one.entryId, mode: 'fill', before, after: amount });
+        if (before !== amount) changed++;
+        filled += 1;
+        filledTotal += amount;
+        continue;
+      }
+    }
+    // Khác cấu trúc (đổi tài khoản, thêm / bớt mã) hoặc chưa có: đảo bút toán giá vốn cũ của phiếu, ghi mới.
+    const before = have.reduce((s, h) => s + fromCents(h.lines.reduce((x, l) => x + toCents(Number(l.debit)), 0)), 0);
+    for (const h of have) await eventStore.reverseEntry(trx, auth, h.entryId, cfg.accounts, 'Tính lại giá vốn (đổi cấu trúc dòng)');
+    const entry = await eventStore.post(trx, auth, { id: head.id, version: head.version }, {
+      branchId: a.branchId, docType: 'cogs', docNo: head.doc_no, docDate: head.doc_date, postingDate: head.doc_date,
+      description: `Giá vốn ${head.doc_no}`, lines, policyVersion: cfg.policyVersion,
+    }, cfg.accounts);
+    a.trace.push({ branchId: a.branchId, branchCode: a.branchCode, eventId, entryId: entry.id, mode: have.length ? 'repost' : 'post', before, after: amount });
+    posted += 1;
+    total += amount;
   }
-  const total = fromCents(lines.reduce((s, l) => s + toCents(l.debit), 0));
-  const docNo = `GV ${String(p.month).padStart(2, '0')}/${p.year} ${a.branchCode}`;
-  const description = `Giá vốn hàng xuất tháng ${String(p.month).padStart(2, '0')}/${p.year}`;
-  const ev = await eventStore.saveVersion(trx, auth, existing, {
-    docKey, docType: 'cogs', docNo,
-    fields: { branch_id: a.branchId, doc_date: lastDay(p), total, payload: JSON.stringify({ period: label(p), branchCode: a.branchCode, description, method: 'binh-quan-thang' }) },
-  });
-  const version = ev.version;
-  // [2026-12-19 11:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: phiếu giá vốn gộp nhiều phiếu chuyển — lưu ngày quyết định theo từng chi nhánh bên kia (dòng khác đơn vị), để đối soát không tra theo ngày cuối tháng
-  const counterDates: Record<string, string> = {};
-  for (const m of a.movements) if (m.unitDecision?.state === 'different' && m.counterBranchId && (counterDates[m.counterBranchId] ?? '') < m.unitDecision.date) counterDates[m.counterBranchId] = m.unitDecision.date;
-  await sql`UPDATE accounting_events SET unit_decision = ${Object.keys(counterDates).length ? JSON.stringify({ policy: 'mapping', counterDates }) : null}::jsonb WHERE id = ${ev.id}`.execute(trx);
-  const entry = await eventStore.post(trx, auth, ev, { branchId: a.branchId, docType: 'cogs', docNo, docDate: lastDay(p), postingDate: lastDay(p), description, lines, policyVersion: cfg.policyVersion }, cfg.accounts);
-  await eventStore.markPosted(trx, auth, { ...ev, docKey, docType: 'cogs', docNo, entryIds: [entry.id], reversed, total, policyVersion: cfg.policyVersion });
-  await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'costing.run', objectType: 'source_document', objectId: docKey, after: { version, total } });
-  return { branchCode: a.branchCode, status: 'posted', docNo, total, filled, filledTotal };
+  if (fills.length) await eventStore.overwriteCostPairs(trx, auth.tenantId, fills, cfg.accounts);
+
+  if (changed) await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'costing.fill', objectType: 'branch', objectId: `${a.branchCode}:${label(p)}`, after: { entries: changed } });
+  if (a.docsOnly) return { branchCode: a.branchCode, status: posted + filled ? 'posted' : 'empty', total, filled, filledTotal };
+  // Phiếu tháng: chỉ còn chênh lệch trả NCC.
+  const diffLines = finish(diff);
+  let docNo: string | undefined;
+  if (diffLines.length) {
+    const diffTotal = fromCents(diffLines.reduce((s, l) => s + toCents(l.debit), 0));
+    docNo = `GV ${String(p.month).padStart(2, '0')}/${p.year} ${a.branchCode}`;
+    const description = `Chênh lệch hàng trả nhà cung cấp tháng ${String(p.month).padStart(2, '0')}/${p.year}`;
+    const ev = await eventStore.saveVersion(trx, auth, existing, {
+      docKey, docType: 'cogs', docNo,
+      fields: { branch_id: a.branchId, doc_date: lastDay(p), total: diffTotal, payload: JSON.stringify({ period: label(p), branchCode: a.branchCode, description, method: 'binh-quan-thang' }) },
+    });
+    const entry = await eventStore.post(trx, auth, ev, { branchId: a.branchId, docType: 'cogs', docNo, docDate: lastDay(p), postingDate: lastDay(p), description, lines: diffLines, policyVersion: cfg.policyVersion }, cfg.accounts);
+    await eventStore.markPosted(trx, auth, { ...ev, docKey, docType: 'cogs', docNo, entryIds: [entry.id], reversed, total: diffTotal, policyVersion: cfg.policyVersion });
+    total += diffTotal;
+  } else if (existing && existing.status !== 'cancelled') {
+    await eventStore.cancel(trx, auth, existing, { message: 'Giá vốn nay nằm trên từng phiếu', reversed });
+  }
+  await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'costing.run', objectType: 'branch', objectId: `${a.branchCode}:${label(p)}`, after: { posted, filled, total: fromCents(toCents(total) + toCents(filledTotal)) } });
+  const docs = posted + filled;
+  return { branchCode: a.branchCode, status: docs || docNo ? 'posted' : 'empty', docNo: docs ? `${docs} phiếu` + (docNo ? ` + ${docNo}` : '') : docNo, total, filled, filledTotal };
 }
+
+// [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — ghi sổ phiếu: bút toán giá vốn ƯỚC TÍNH ngay trên phiếu theo đơn giá của lần tính gần nhất (tháng của phiếu trở về trước);
+// chưa có giá thì ghi 0. Tính giá vốn tháng sẽ ghi đè. Phiếu không còn dòng kho chưa định giá ở chi nhánh nào thì đảo bút toán giá vốn còn lại ở đó (đóng góp)
+export async function estimateDocumentCogs(trx: Db, auth: AuthContext, eventId: string): Promise<void> {
+  const sep = (await loaiKhoGiuHo(trx, auth.tenantId)).map((x) => x.toUpperCase()).sort();
+  const all = (await unvaluedMovements(trx, auth.tenantId, null, sep, eventId)).filter((m) => !m.unresolved);
+  const transfers = all.filter((m) => m.counterBranchId && m.refDate);
+  if (transfers.length) {
+    const decisions = await classifyInternalPairs(trx, auth.tenantId, transfers.map((m, i) => ({ key: String(i), fromBranchId: m.branchId, toBranchId: m.counterBranchId, date: m.refDate! })));
+    transfers.forEach((m, i) => { const d = decisions.get(String(i)); if (d?.policy === 'mapping') m.unitDecision = d; });
+  }
+  const movements = all.filter((m) => m.unitDecision?.state !== 'unresolved');
+  const ev = (await sql<{ doc_date: string }>`SELECT doc_date::text FROM accounting_events WHERE id = ${eventId}::bigint`.execute(trx)).rows[0];
+  const branchIds = new Set(movements.map((m) => m.branchId));
+  // Bút toán giá vốn còn ở chi nhánh không còn dòng kho chưa định giá: đảo.
+  const stale = (await sql<{ id: string; branch_id: string }>`
+    SELECT id::text, branch_id::text FROM ledger_entries WHERE tenant_id = ${auth.tenantId} AND event_id = ${eventId}::bigint AND doc_type = 'cogs'
+       AND status = 'posted' AND reverses_entry_id IS NULL AND NOT is_reversal`.execute(trx)).rows.filter((r) => !branchIds.has(r.branch_id));
+  if (!movements.length && !stale.length) return;
+  if (!ev) return;
+  const p = parsePeriod(ev.doc_date.slice(0, 7));
+  if (stale.length) {
+    const cfg = await postingConfigRepository.loadPostingConfig(trx, auth.tenantId, [], { asOf: lastDay(p), actor: auth.actor });
+    for (const r of stale) await eventStore.reverseEntry(trx, auth, r.id, cfg.accounts, 'Phiếu không còn hàng cần giá vốn');
+  }
+  if (!movements.length) return;
+  // Đơn giá lần tính gần nhất của (nhóm, mặt hàng), tháng của phiếu trở về trước; loại kho tính riêng thì theo loại kho đó.
+  const keys = [...new Set(movements.flatMap((m) => [m.group, m.counterGroup ?? m.group]))];
+  const ikeys = [...new Set(movements.map((m) => m.ikey))];
+  const units = new Map<string, number>();
+  const rows = (await sql<{ grp: string; k: string; unit_cost: string }>`
+    SELECT DISTINCT ON (1, 2) ${STORED_GRP} AS grp, COALESCE(item_id, sku) AS k, unit_cost FROM inventory_costs
+     WHERE tenant_id = ${auth.tenantId} AND (year * 12 + month) <= ${p.year * 12 + p.month} AND COALESCE(item_id, sku) = ANY(${ikeys}::text[])
+     ORDER BY 1, 2, year DESC, month DESC`.execute(trx)).rows;
+  for (const r of rows) if (keys.includes(r.grp)) units.set(key(r.grp, r.k), Number(r.unit_cost));
+  const byBranch = new Map<string, CogsMovement[]>();
+  for (const m of movements) byBranch.set(m.branchId, [...(byBranch.get(m.branchId) ?? []), m]);
+  for (const [branchId, list] of byBranch) {
+    await postBranch(trx, auth, { period: p, from: firstDay(p), to: lastDay(p), branchId, branchCode: list[0]!.branchCode, units, giftCovered: new Map(), returnUnits: new Map(), movements: list, returnDiffs: [], trace: [], docsOnly: true });
+  }
+}
+registerStockPostedHook(estimateDocumentCogs);
+
+// [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — giá vốn của một phiếu: từng cặp dòng (mã, Nợ / Có, số tiền), lịch sử lần tính / sửa tay; sửa tay ghi đè không đảo;
+// ước tính giá vốn cho phiếu đang lập (đơn giá lần tính gần nhất) (đóng góp)
+export const documentCogs = {
+  async get(auth: AuthContext, eventId: string) {
+    const lines = (await sql<{ entry_id: string; pair_no: number; branch_code: string; sku: string | null; name: string | null; debit_account: string; credit_account: string; amount: string; qty: string | null; posting_date: string }>`
+      SELECT e.id::text AS entry_id, d.pair_no, b.code AS branch_code, d.product_sku AS sku, d.product_name AS name, d.account_code AS debit_account, c.account_code AS credit_account, d.debit AS amount,
+             (SELECT ABS(SUM(m.qty)) FROM inventory_movements m WHERE m.event_id = e.event_id AND m.branch_id = e.branch_id AND m.sku = d.product_sku AND m.amount IS NULL) AS qty,
+             e.posting_date::text
+        FROM ledger_entries e JOIN branches b ON b.id = e.branch_id
+        JOIN ledger_lines d ON d.entry_id = e.id AND d.cost_fill = 'debit'
+        JOIN ledger_lines c ON c.entry_id = e.id AND c.pair_no = d.pair_no AND c.cost_fill = 'credit'
+       WHERE e.tenant_id = ${auth.tenantId} AND e.event_id = ${eventId}::bigint AND e.doc_type = 'cogs'
+         AND e.status = 'posted' AND NOT e.is_reversal AND e.reverses_entry_id IS NULL
+       ORDER BY b.code, d.product_sku, d.pair_no`.execute(db)).rows;
+    const history = (await sql<{ run_id: string | null; mode: string; amount_before: string; amount_after: string; actor: string; note: string; created_at: Date; branch_code: string }>`
+      SELECT t.run_id::text, t.mode, t.amount_before, t.amount_after, t.actor, t.note, t.created_at, b.code AS branch_code
+        FROM cogs_fill_trace t JOIN branches b ON b.id = t.branch_id
+       WHERE t.tenant_id = ${auth.tenantId} AND t.event_id = ${eventId}::bigint ORDER BY t.id DESC LIMIT 200`.execute(db)).rows;
+    return {
+      lines: lines.map((r) => ({ entryId: r.entry_id, pairNo: r.pair_no, branchCode: r.branch_code, sku: r.sku, name: r.name ?? '', debitAccount: r.debit_account, creditAccount: r.credit_account,
+        amount: Number(r.amount), qty: r.qty === null ? null : Number(r.qty), unitCost: r.qty && Number(r.qty) ? Math.round((Number(r.amount) / Number(r.qty)) * 100) / 100 : null, postingDate: r.posting_date })),
+      history: history.map((h) => ({ runId: h.run_id, mode: h.mode, before: Number(h.amount_before), after: Number(h.amount_after), actor: h.actor, note: h.note, at: new Date(h.created_at).toISOString(), branchCode: h.branch_code })),
+    };
+  },
+
+  /** Sửa tay giá vốn trên phiếu: ghi đè số tiền từng cặp (không đảo), ghi vết 'manual'. Lần tính giá vốn sau vẫn ghi đè. */
+  async edit(trx: Db, auth: AuthContext, eventId: string, input: { lines: { entryId: string; pairNo: number; amount: number }[]; note?: string }) {
+    if (!input.lines.length) throw Errors.validation('Chưa có dòng giá vốn nào để sửa');
+    if (input.lines.some((l) => !Number.isFinite(l.amount) || l.amount < 0)) throw Errors.validation('Giá vốn phải là số không âm');
+    const own = (await sql<{ id: string; branch_id: string; total: string; cost_key: string }>`
+      SELECT id::text, branch_id::text, total, (SELECT code FROM branches b WHERE b.id = ledger_entries.branch_id) || ':' || to_char(posting_date, 'YYYY-MM') AS cost_key FROM ledger_entries WHERE tenant_id = ${auth.tenantId} AND event_id = ${eventId}::bigint AND doc_type = 'cogs'
+         AND status = 'posted' AND NOT is_reversal AND reverses_entry_id IS NULL`.execute(trx)).rows;
+    const ids = new Set(own.map((e) => e.id));
+    if (input.lines.some((l) => !ids.has(l.entryId))) throw Errors.validation('Dòng giá vốn không thuộc phiếu này');
+    const cfg = await postingConfigRepository.loadPostingConfig(trx, auth.tenantId, [], { actor: auth.actor });
+    const n = await eventStore.overwriteCostPairs(trx, auth.tenantId, input.lines, cfg.accounts);
+    const after = new Map((await sql<{ id: string; total: string }>`SELECT id::text, total FROM ledger_entries WHERE id = ANY(${[...ids]}::bigint[])`.execute(trx)).rows.map((r) => [r.id, Number(r.total)]));
+    for (const e of own) {
+      if (!input.lines.some((l) => l.entryId === e.id)) continue;
+      await sql`INSERT INTO cogs_fill_trace (tenant_id, run_id, branch_id, event_id, entry_id, mode, amount_before, amount_after, actor, note)
+        VALUES (${auth.tenantId}::bigint, NULL, ${e.branch_id}::bigint, ${eventId}::bigint, ${e.id}::bigint, 'manual', ${Number(e.total)}, ${after.get(e.id) ?? 0}, ${auth.actorName || auth.actor}, ${input.note ?? ''})`.execute(trx);
+      if (Number(e.total) !== (after.get(e.id) ?? 0)) await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'costing.fill', objectType: 'branch', objectId: e.cost_key, after: { manual: e.id } });
+    }
+    await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'costing.manual_edit', objectType: 'accounting_event', objectId: eventId, after: { pairs: n, note: input.note ?? '' } });
+    return { changed: n };
+  },
+
+  /** Ước tính giá vốn cho phiếu đang lập: đơn giá lần tính gần nhất (tháng của ngày phiếu trở về trước) của nhóm tính giá chi nhánh. */
+  async estimate(auth: AuthContext, input: { branchCode: string; date: string; lines: { sku: string; qty: number }[] }) {
+    const p = parsePeriod(input.date.slice(0, 7));
+    const br = (await sql<{ grp: string }>`SELECT COALESCE(accounting_unit_id, 0)::text AS grp FROM branches WHERE tenant_id = ${auth.tenantId} AND code = ${input.branchCode}`.execute(db)).rows[0];
+    if (!br) throw Errors.validation(`Không có chi nhánh ${input.branchCode}`);
+    const skus = [...new Set(input.lines.map((l) => l.sku).filter(Boolean))];
+    const rows = skus.length ? (await sql<{ sku: string; unit_cost: string; ym: number }>`
+      SELECT DISTINCT ON (s.sku) s.sku, c.unit_cost, (c.year * 12 + c.month) AS ym
+        FROM unnest(${skus}::text[]) AS s(sku)
+        JOIN inventory_costs c ON c.tenant_id = ${auth.tenantId} AND c.cost_group::text = ${br.grp} AND c.wh_type = ''
+             AND COALESCE(c.item_id, c.sku) = COALESCE(bizcity_item_at(${auth.tenantId}, s.sku, ${input.date}::date), s.sku)
+             AND (c.year * 12 + c.month) <= ${p.year * 12 + p.month}
+       ORDER BY s.sku, c.year DESC, c.month DESC`.execute(db)).rows : [];
+    const unit = new Map(rows.map((r) => [r.sku, { unit: Number(r.unit_cost), period: `${Math.floor((r.ym - 1) / 12)}-${String(((r.ym - 1) % 12) + 1).padStart(2, '0')}` }]));
+    return input.lines.map((l) => {
+      const u = unit.get(l.sku);
+      return { sku: l.sku, qty: l.qty, unitCost: u?.unit ?? 0, amount: Math.round(Math.abs(l.qty) * (u?.unit ?? 0)), fromPeriod: u?.period ?? null };
+    });
+  },
+};

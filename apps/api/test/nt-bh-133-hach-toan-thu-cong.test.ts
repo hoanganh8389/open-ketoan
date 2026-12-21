@@ -87,4 +87,13 @@ describe('NT-BH-133 — hạch toán thủ công trên phiếu bán', () => {
     expect(by['64184']).toBe(5000);
     expect(Object.entries(by).filter(([a]) => a !== '64184').reduce((t, [, v]) => t + v, 0)).toBe(10000);
   });
+  // [2026-12-21 02:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-133: giá vốn gửi sẵn trên phiếu bán cũng theo TK giá vốn quà đã chọn (đóng góp)
+  it('giá vốn gửi sẵn trên phiếu: quà có TK chọn ghi Nợ 64184 ngay trên phiếu bán', async () => {
+    const d = sale('BAN-133-GV', { g1: { cogs: '64184' } });
+    const doc = { ...d, docDate: '2026-10-10', lines: d.lines.map((l) => (l.lineKey === 'g1' ? { ...l, cost: 5000 } : l)) };
+    const r = await post(doc);
+    expect(r.body.data.status, JSON.stringify(r.body)).toBe('posted');
+    const l = await lines('BAN-133-GV');
+    expect(l['64184']).toBe(5000);
+  });
 });

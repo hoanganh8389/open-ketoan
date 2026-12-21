@@ -1,14 +1,17 @@
 /**
  * NSU11 thẻ "Tờ khai 05/QTT", phần phụ lục (PHASE-044 G18, NT-NS-012): 05-1/BK-QTT (cư trú có HĐLĐ từ 3 tháng, kèm bảng thu nhập được miễn),
  * 05-2/BK-QTT (vãng lai, không cư trú), 05-3/BK-QTT (người phụ thuộc). Cột đánh số theo mẫu Thông tư 89/2026/TT-BTC; xuất Excel từng bảng.
- * Chỉ xem: số tính lại từ bảng đã ghi sổ như tờ khai chính. Dòng lương bảo mật không hiện số khi người xem không có quyền.
+ * Chỉ xem: số tính lại từ bảng đã ghi sổ như tờ khai chính; có `declarationId` thì là bản lưu lúc ghi nhận nộp. Dòng lương bảo mật không hiện số khi người xem không có quyền.
  */
 // [2026-12-21 10:34 AM khanhtd] PHASE-044 — G18 / NT-NS-012: phụ lục 05-1, 05-2, 05-3/BK-QTT-TNCN (đóng góp)
+// [2026-12-21 11:09 AM khanhtd] PHASE-044 — G18 / NT-NS-012: xem phụ lục lưu cùng lần đã nộp (đóng góp)
 import { useState } from 'react';
 import { DataGrid, TheDanhSach, ThanhDanhSach, errorText, useApi, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { M, money, type Annex1Row, type Annex2Row, type Annex3Row, type ExemptRow, type QttAnnexes } from '../lib';
 
 type Tab = 'a1' | 'mien' | 'a2' | 'a3';
+const lanKhai = (seq: number) => (seq ? `bổ sung lần ${seq}` : 'lần đầu');
+const ngay = (d: string) => d.split('-').reverse().join('/');
 const dau = (b: boolean) => (b ? 'x' : '');
 const ten = (r: { c07: string; masked?: boolean }) => (r.masked ? `${r.c07} (bảo mật)` : r.c07);
 const HEAD = [
@@ -56,11 +59,12 @@ const A3: GridColumn<Annex3Row>[] = [
   { key: 'c16', header: '[16] Đến tháng', width: 90 },
 ];
 
-export function QttPhuLuc({ year }: { year: number }) {
+export function QttPhuLuc({ year, declarationId, onBack }: { year: number; declarationId?: string | null; onBack: () => void }) {
   const api = useApi();
   const [tab, setTab] = useState<Tab>('a1');
   const nb = useNutBang();
-  const q = useQuery({ queryKey: ['nhan-su', 'to-khai-qtt', 'phu-luc', year], queryFn: () => api.get<QttAnnexes>(`${M}/thue-tncn/quyet-toan-qtt/phu-luc`, { year }) });
+  const q = useQuery({ queryKey: ['nhan-su', 'to-khai-qtt', 'phu-luc', year, declarationId ?? ''],
+    queryFn: () => api.get<QttAnnexes>(`${M}/thue-tncn/quyet-toan-qtt/phu-luc`, { year, ...(declarationId ? { declarationId } : {}) }) });
   const v = q.data;
   const chung = { gon: true, maxHeight: 'none' as const, exportRef: nb.xuat, columnsRef: nb.cot };
   const hidden = [...(v?.a1 ?? []), ...(v?.a2 ?? []), ...(v?.exempt ?? [])].some((r) => r.masked);
@@ -68,6 +72,10 @@ export function QttPhuLuc({ year }: { year: number }) {
     <div className="card-body" style={{ display: 'grid', gap: 6 }}>
       <b>Phụ lục kèm tờ khai</b>
       {q.error && <div className="alert alert-bad" role="alert">{errorText(q.error)}</div>}
+      {declarationId && <div className="alert alert-warn" role="status">
+        {v?.filed && <>Đang xem phụ lục <b>lưu lúc ghi nhận nộp {lanKhai(v.filed.seq)}</b> (ngày nộp {ngay(v.filed.submittedDate)}{v.filed.status === 'cancelled' ? ', đã huỷ ghi nhận' : ''}), không đổi theo hồ sơ. </>}
+        <button type="button" className="btn btn-sm" onClick={onBack}>Xem số hiện nay</button>
+      </div>}
       <TheDanhSach<Tab> chon={tab} onChon={setTab} ds={[
         ['a1', <span title="Cá nhân cư trú có HĐLĐ từ 3 tháng trở lên">05-1/BK-QTT</span>],
         ['mien', <span title="Bảng 3 của phụ lục 05-1: thu nhập được miễn thuế">05-1, thu nhập được miễn</span>],

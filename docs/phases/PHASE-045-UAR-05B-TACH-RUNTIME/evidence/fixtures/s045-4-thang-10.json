@@ -256,8 +256,8 @@
       "docKey": "cogs:CN01:2026-10",
       "net_6321": 292000
     },
-    "posted_documents": 8,
-    "outbox_ledger_entry_posted": 8,
+    "posted_documents": 7,
+    "outbox_ledger_entry_posted": 7,
     "audit": "không đo: ghi chứng từ thường không ghi audit_logs (chỉ huỷ / bỏ ghi / xác nhận chuyển tiền — document.service.ts); để cho kịch bản có huỷ ở bản sau"
   },
   "digest_rule": "đối tượng {balances, by_partner, stock, vat, cogs, posted_documents, outbox} đo từ CSDL; số tiền số nguyên đồng; khoá sắp theo chữ; sha256 của JSON gọn. Bỏ id, thời điểm, trace. Hai đường chạy (cũ, UAR) phải cho cùng digest và bằng expected.",
@@ -275,19 +275,20 @@
       "event_outbox",
       "posting_log"
     ],
-    "digest": "f4e6875c0de00d7d6c52e41adbc4103995cfa8160edcba691de233fcf962e85a",
+    "digest": "8fdaa4df4b7d6c994f76745f2aeff8fe44b1f53c9762316213918d1a90821d0d",
     "by_table": {
-      "accounting_events": "8 dòng 011c6dceb203",
-      "ledger_entries": "9 dòng 3f1f46b6fb67",
-      "ledger_lines": "30 dòng 534b8d128759",
-      "ledger_balances_daily": "22 dòng c7fac528381a",
+      "accounting_events": "7 dòng 24498bcc108f",
+      "ledger_entries": "11 dòng 5742e7e2868e",
+      "ledger_lines": "32 dòng 7eb7f46ca959",
+      "ledger_balances_daily": "26 dòng 9f92b160738f",
       "inventory_movements": "5 dòng 46c606e33586",
       "inventory_costs": "1 dòng 42f7a82d431b",
       "debt_items": "6 dòng f4a8a4b3aef8",
       "tax_invoices": "2 dòng 54608efbeb27",
-      "event_outbox": "8 dòng d3212847d0ec",
-      "posting_log": "8 dòng bf4e0e928b42"
+      "event_outbox": "7 dòng 1a394fb0c4cb",
+      "posting_log": "7 dòng d3ee1ba4acc3"
     },
+    "recorded_2026_12_21": "[2026-12-21 Nguyễn Văn Thủy] ghi lại sau thay đổi giá vốn trên từng phiếu (nhánh feat/gia-von-tren-phieu, CHỜ DUYỆT): không còn phiếu giá vốn tháng cogs:CN01:2026-10 (bớt 1 chứng từ, 1 sự kiện ghi sổ); giá vốn nằm ở bút toán giá vốn của từng phiếu (bút toán 9 → 11). Số dư mọi tài khoản, đối tượng, tồn, thuế, giá vốn 6321 = 292.000 KHÔNG đổi. Digest cũ f4e6875c…",
     "recorded": "[2026-12-11 06:17 PM Johnny Chu - Chu Hoàng Anh] ghi lại từ đường cũ sau migration 0231 (cột hoa_don); đường UAR cho cùng digest; số dòng mọi bảng không đổi",
     "history": [
       {

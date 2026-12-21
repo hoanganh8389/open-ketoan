@@ -127,6 +127,7 @@ describe.skipIf(!HAS)('PHASE-044 G12 — trợ cấp BHXH trả thay lương', (
     run = ok(await act(kt, 'gui-duyet'));
     run = ok(await act(ktt, 'duyet'));
     expect(run.status).toBe('approved');
+    expect(run.benefits.map((b: any) => b.amount)).toEqual([18_000_000]); // chưa ghi sổ: dòng còn hiệu lực của kỳ trả
     const noReason = await act(ktt, 'ghi-so');
     expect(noReason.statusCode).toBe(400);
     expect(findings(noReason)).toEqual(['NS_BHXH_TT_REASON']);
@@ -153,6 +154,14 @@ describe.skipIf(!HAS)('PHASE-044 G12 — trợ cấp BHXH trả thay lương', (
     const d301 = due.salary.find((s: any) => s.employeeCode === 'NV301');
     expect([d301.benefit, d301.due]).toEqual([18_000_000, net + 18_000_000]);
     expect((await listOf()).find((b) => b.employeeCode === 'NV301').posted).toBe(true);
+    // [2026-12-21 11:09 AM khanhtd] PHASE-044 — G12: bảng lương trả kèm trợ cấp để in phiếu lương; người bảo mật thì ẩn khi thiếu quyền (đóng góp)
+    const slip = { employeeId: ids.NV301, kind: 'maternity', decisionNo: 'QĐ-THU-01', amount: 18_000_000 };
+    expect((await reload()).benefits).toEqual([slip]);
+    const cur = ok(await req(ctx, 'GET', `${M}/nhan-vien/${ids.NV301}`));
+    const secret = ok(await req(ctx, 'POST', `${M}/nhan-vien`, { ...cur, confidential: true })).employee;
+    expect(ok(await req(kt, 'GET', `${M}/bang-luong/${run.id}`)).benefits).toEqual([]);
+    expect((await reload()).benefits).toEqual([slip]);
+    ok(await req(ctx, 'POST', `${M}/nhan-vien`, { ...secret, confidential: false }));
   });
 
   it('bảng đã ghi sổ: không thêm / sửa / huỷ trợ cấp của kỳ (NS_BHXH_TT_RUN_POSTED)', async () => {

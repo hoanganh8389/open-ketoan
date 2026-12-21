@@ -28,8 +28,8 @@ Bàn làm việc theo vai (BL-25) và khung chứng từ chung (BL-27) do lane 3
 
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
-| BL-20 | Thẻ và phiếu dở tách theo bộ sổ và người dùng; đăng xuất thì dọn khỏi máy | — | UAT81 | 🟡 |
-| BL-21 | Quá 20 thẻ thì hỏi, không tự đóng thẻ có phiếu dở | — | UAT72 | ☐ |
+| BL-20 | Thẻ và phiếu dở tách theo bộ sổ và người dùng; đăng xuất thì dọn khỏi máy | — | UAT81 | ✅ |
+| BL-21 | Quá 20 thẻ thì hỏi, không tự đóng thẻ có phiếu dở | — | UAT72 | 🟡 |
 | BL-22 | Thẻ, mục ghim, bộ lọc của tôi lưu trên máy chủ | L1-12 | L2-C02 | ☐ |
 | BL-23 | Dải ghế đang ngồi, đổi ghế, xem trước ảnh hưởng | — | UAT66, UAT67 | ☐ |
 | L2-01 | Ghế uỷ quyền hết giờ thì tự rời, có thông báo | L1-02, BL-23 | UAT63 | ☐ |

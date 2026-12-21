@@ -78,7 +78,7 @@ describe('TK kho theo loại kho — đã bỏ: kho không quyết định TK', 
     expect(run.status, JSON.stringify(run.body).slice(0, 400)).toBe(200);
     const gv = await sql<{ account_code: string; debit: string; credit: string }>`
       SELECT l.account_code, l.debit, l.credit FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id JOIN accounting_events d ON d.id = e.event_id
-       WHERE d.tenant_id = ${tenantId} AND d.doc_key = 'cogs:07000:2026-10' AND e.status = 'posted' AND NOT e.is_reversal AND l.account_code LIKE '15%'`.execute(db);
+       WHERE d.tenant_id = ${tenantId} AND e.doc_type = 'cogs' AND e.branch_id IN (SELECT id FROM branches WHERE tenant_id = ${tenantId} AND code = '07000') AND e.status = 'posted' AND NOT e.is_reversal AND l.account_code LIKE '15%'`.execute(db);
     const credits = gv.rows.filter((x) => Number(x.credit) > 0).map((x) => x.account_code).sort();
     expect(credits.length).toBeGreaterThan(0);
     expect(new Set(credits).size).toBe(1);

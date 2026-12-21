@@ -3,22 +3,25 @@
  */
 // [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (S044-21): kho dữ liệu tờ khai 05/KK-TNCN (đóng góp)
 import { sql } from '@bizcity/module-sdk';
+import type { AnnexCheck, Annexes } from './domain/phu-luc-qtt.js';
 import type { AllocationRow, BranchTaxInfo, Figures } from './domain/to-khai.js';
 import type { Tx } from './store.js';
 
 export type DeclRowDb = {
   id: string; period: string; seq: number; figures: Record<string, number>; allocation: AllocationRow[]; submitted_date: string; note: string; status: 'submitted' | 'cancelled';
   cancelled_reason: string | null; created_by: string; created_at: Date; updated_by: string; updated_at: Date; row_version: number;
+  has_annexes: boolean;
 };
-const COLS = sql`id::text, period, seq, figures, allocation, submitted_date::text, note, status, cancelled_reason, created_by, created_at, updated_by, updated_at, row_version`;
+// Phụ lục 05/QTT có số giấy tờ và lương bảo mật: danh sách lần nộp chỉ trả cờ có / không, nội dung đọc bằng annexesOf.
+const COLS = sql`id::text, period, seq, figures, allocation, (annexes IS NOT NULL) AS has_annexes, submitted_date::text, note, status, cancelled_reason, created_by, created_at, updated_by, updated_at, row_version`;
 
 export const toDeclaration = (r: DeclRowDb) => ({
   id: r.id, period: r.period, seq: r.seq, figures: r.figures, allocation: r.allocation ?? [], submittedDate: r.submitted_date, note: r.note, status: r.status,
-  cancelledReason: r.cancelled_reason, createdBy: r.created_by, createdAt: new Date(r.created_at).toISOString(), updatedBy: r.updated_by, rowVersion: r.row_version,
+  cancelledReason: r.cancelled_reason, createdBy: r.created_by, createdAt: new Date(r.created_at).toISOString(), updatedBy: r.updated_by, rowVersion: r.row_version, hasAnnexes: r.has_annexes,
 });
 
 export async function listDeclarations(tx: Tx, period: string): Promise<DeclRowDb[]> {
-  return (await sql<DeclRowDb>`SELECT ${COLS} FROM mod_nhan_su.pit_declarations WHERE period = ${period} ORDER BY seq DESC, id DESC`.execute(tx)).rows;
+  return (await sql<DeclRowDb>`SELECT ${COLS} FROM mod_nhan_su.pit_declarations WHERE period = ${period} ORDER BY seq DESC, pit_declarations.id DESC`.execute(tx)).rows;
 }
 
 export async function getDeclaration(tx: Tx, id: string, lock = false): Promise<DeclRowDb | null> {
@@ -32,11 +35,22 @@ export async function lastSubmitted(tx: Tx, period: string, lock = false): Promi
      ORDER BY seq DESC LIMIT 1 ${lock ? sql`FOR UPDATE` : sql``}`.execute(tx)).rows[0] ?? null;
 }
 
-export async function insertDeclaration(tx: Tx, tenantId: string, v: { period: string; seq: number; figures: Figures | Record<string, number>; allocation: AllocationRow[]; submittedDate: string; note: string }, actor: string): Promise<string> {
+// [2026-12-21 11:09 AM khanhtd] PHASE-044 — G18 / NT-NS-012: phụ lục 05/QTT lưu cùng lần nộp (đóng góp)
+export type StoredAnnexes = Annexes & { checks: AnnexCheck[] };
+
+export async function insertDeclaration(tx: Tx, tenantId: string, v: {
+  period: string; seq: number; figures: Figures | Record<string, number>; allocation: AllocationRow[]; submittedDate: string; note: string; annexes?: StoredAnnexes;
+}, actor: string): Promise<string> {
   return (await sql<{ id: string }>`
-    INSERT INTO mod_nhan_su.pit_declarations (tenant_id, period, seq, figures, allocation, submitted_date, note, created_by, updated_by)
-    VALUES (${tenantId}, ${v.period}, ${v.seq}, ${JSON.stringify(v.figures)}::jsonb, ${JSON.stringify(v.allocation)}::jsonb, ${v.submittedDate}::date, ${v.note}, ${actor}, ${actor})
+    INSERT INTO mod_nhan_su.pit_declarations (tenant_id, period, seq, figures, allocation, annexes, submitted_date, note, created_by, updated_by)
+    VALUES (${tenantId}, ${v.period}, ${v.seq}, ${JSON.stringify(v.figures)}::jsonb, ${JSON.stringify(v.allocation)}::jsonb,
+      ${v.annexes ? JSON.stringify(v.annexes) : null}::jsonb, ${v.submittedDate}::date, ${v.note}, ${actor}, ${actor})
     RETURNING id::text`.execute(tx)).rows[0]!.id;
+}
+
+/** Phụ lục lưu lúc nộp của một lần khai năm; null = bản ghi không có phụ lục. */
+export async function annexesOf(tx: Tx, id: string): Promise<StoredAnnexes | null> {
+  return (await sql<{ annexes: StoredAnnexes | null }>`SELECT annexes FROM mod_nhan_su.pit_declarations WHERE id = ${id}::bigint`.execute(tx)).rows[0]?.annexes ?? null;
 }
 
 export async function cancelDeclaration(tx: Tx, id: string, version: number, reason: string, actor: string): Promise<boolean> {
@@ -80,7 +94,7 @@ export async function openingFor(tx: Tx, period: string, lock = false): Promise<
 }
 
 export async function listOpenings(tx: Tx, period: string): Promise<OpeningRow[]> {
-  return (await sql<OpeningRow>`SELECT ${OPEN_COLS} FROM mod_nhan_su.pit_declaration_openings WHERE period = ${period} ORDER BY id DESC`.execute(tx)).rows;
+  return (await sql<OpeningRow>`SELECT ${OPEN_COLS} FROM mod_nhan_su.pit_declaration_openings WHERE period = ${period} ORDER BY pit_declaration_openings.id DESC`.execute(tx)).rows;
 }
 
 export async function insertOpening(tx: Tx, tenantId: string, v: { period: string; declarationId: string; reason: string }, actor: string): Promise<void> {

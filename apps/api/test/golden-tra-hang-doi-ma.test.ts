@@ -59,10 +59,10 @@ describe('T026-G4 — trả hàng sau khi đổi mã', () => {
     expect(Number(costs[0]!.unit_cost)).toBe(100000);
     expect(Number(costs[0]!.closing_qty)).toBe(7);
 
-    // Phiếu giá vốn: bán 4 → Nợ 632 400.000; khách trả 1 → Có 632 100.000 (đúng đơn giá lần bán gốc), mã tại ngày chứng từ.
+    // Giá vốn trên từng phiếu: bán 4 → Nợ 632 400.000; khách trả 1 → Có 632 100.000 (đúng đơn giá lần bán gốc), mã tại ngày chứng từ.
     const cogs = (await sql<{ product_sku: string; debit: string; credit: string }>`
       SELECT l.product_sku, l.debit, l.credit FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id JOIN accounting_events ev ON ev.id = e.event_id
-       WHERE ev.tenant_id = ${tenantId} AND ev.doc_type = 'cogs' AND e.status = 'posted' AND NOT e.is_reversal AND l.account_code LIKE '632%' AND l.item_id = ${l.item.itemId}
+       WHERE ev.tenant_id = ${tenantId} AND e.doc_type = 'cogs' AND e.status = 'posted' AND NOT e.is_reversal AND l.account_code LIKE '632%' AND l.item_id = ${l.item.itemId}
        ORDER BY l.debit DESC, l.credit DESC`.execute(db)).rows.map((r) => [r.product_sku, Number(r.debit), Number(r.credit)]);
     expect(cogs).toEqual([['G4-OLD', 400000, 0], ['G4-NEW', 0, 100000]]);
     expect(cogs.reduce((s, [, d, c]) => s + (d as number) - (c as number), 0)).toBe(300000);   // giá vốn thuần = 3 hàng thực bán

@@ -6,7 +6,7 @@
  */
 // [2026-12-16 04:07 PM khanhtd] PHASE-044 — G06 (S044-19): in 02-LĐTL có ký nhận + phiếu lương từng người (đóng góp)
 // [2026-12-18 08:46 AM khanhtd] PHASE-044 — G16 / NT-NS-008: dùng chung esc / tien / moIn cho bản in chứng từ khấu trừ (in-ctkt.ts) (đóng góp)
-import type { PayLine, PayResult, Run } from './lib';
+import { BENEFIT_KIND, type PayLine, type PayResult, type Run } from './lib';
 
 export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 export const tien = (n: number) => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(Math.round(n));
@@ -74,6 +74,9 @@ export function phieuLuong(run: Run, l: PayLine, donVi: string): string {
   const r = l.result as PayResult | null;
   if (!x || !r) return '';
   const earn = r.earnings.map((e) => dong(e.label, e.amount)).join('');
+  // [2026-12-21 11:09 AM khanhtd] PHASE-044 — G12 / NT-NS-006: khoản BHXH trả thay ghi riêng, ngoài thu nhập và thực lĩnh (đóng góp)
+  const bhxh = (run.benefits ?? []).filter((b) => b.employeeId === l.employeeId);
+  const troCap = bhxh.map((b) => dong(`Trợ cấp BHXH trả thay: ${BENEFIT_KIND[b.kind]} (quyết định ${b.decisionNo})`, b.amount)).join('');
   return `<section class="page phieu">
     <div class="hd"><div><b>${esc(donVi)}</b><br>Chi nhánh ${esc(run.branchCode)}</div><div class="r">Kỳ lương ${esc(thang(run.period))}</div></div>
     <h2>PHIẾU LƯƠNG</h2>
@@ -85,6 +88,7 @@ export function phieuLuong(run: Run, l: PayLine, donVi: string): string {
       ${dong('BHXH (người lao động)', x.bhxh)}${dong('BHYT (người lao động)', x.bhyt)}${dong('BHTN (người lao động)', x.bhtn)}
       ${x.union ? dong('Đoàn phí', x.union) : ''}${dong('Thuế TNCN', x.pit)}${x.other ? dong('Thu hồi / khoản trừ khác', x.other) : ''}
       ${dong('Cộng khấu trừ', x.deduct, true)}${dong('Thực lĩnh', x.net, true)}${x.advance ? dong('Đã tạm ứng', x.advance) : ''}${dong('Còn được nhận', x.transfer, true)}
+      ${troCap ? `${troCap}${dong('Tổng được nhận, gồm trợ cấp BHXH', x.transfer + bhxh.reduce((a, b) => a + b.amount, 0), true)}` : ''}
     </tbody></table>
     <p><i>Phiếu lương chỉ gửi riêng cho nhân viên có tên trên phiếu.</i></p>
   </section>`;

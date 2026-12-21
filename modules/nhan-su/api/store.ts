@@ -273,7 +273,7 @@ export async function listRuns(tx: Tx, f: { period?: string; branches: readonly 
        AND ${f.period ? sql`period = ${f.period}` : sql`true`}
        AND ${f.status ? sql`status = ${f.status}` : sql`true`}
        AND ${f.kind === 'all' ? sql`true` : sql`kind = ${f.kind ?? 'salary'}`}
-     ORDER BY period DESC, branch_code, id DESC LIMIT 500`.execute(tx)).rows;
+     ORDER BY period DESC, branch_code, payroll_runs.id DESC LIMIT 500`.execute(tx)).rows;
 }
 
 export async function getRun(tx: Tx, id: string, lock = false): Promise<RunRow | null> {

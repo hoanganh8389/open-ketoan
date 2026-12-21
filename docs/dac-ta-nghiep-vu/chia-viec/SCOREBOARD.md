@@ -9,7 +9,7 @@
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **36,3** | 11 / 19 | 2 | 0 / 0 / 17 | BL-03, L1-12, L1-15, L1-16 | Ghi xong nhưng ca chưa đạt: L1-02, L1-03, L1-04, L1-05, L1-06, L1-07, L1-08, L1-09, L1-11, L1-14 |
-| [2 · H-Joyy](lane-2-h-joyy.md) | **3,1** | 0 / 13 | 2 | 0 / 0 / 12 | BL-21, BL-23 | Đang chạy |
+| [2 · H-Joyy](lane-2-h-joyy.md) | **11,2** | 1 / 13 | 2 | 1 / 0 / 11 | BL-23 | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **22** | 3 / 12 | 1 | 5 / 1 / 23 | BL-13 | Ghi xong nhưng ca chưa đạt: BL-18 |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **20,1** | 3 / 11 | 0 | 4 / 1 / 21 | BL-05, BL-14, BL-15, BL-04, BL-16, BL-11 | Có ca đỏ: L4-C01 |
 
@@ -67,7 +67,7 @@ Làm trước những việc ở đầu bảng.
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
 | A. VFER, UIF/View | chưa giao | 10 | 0 / 5 | 0 / 0 |
-| B. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 2,5 | 0 / 8 | 0 / 12 |
+| B. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 12,5 | 1 / 8 | 1 / 12 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -75,13 +75,13 @@ Làm trước những việc ở đầu bảng.
 | S047-46 | ☐ | S047-45 | — |
 | S047-48 | ☐ | S047-45 | — |
 | S047-49 | ☐ | S047-48 | — |
-| S047-50 | ☐ | BL-20, BL-21 | — |
-| BL-20 | 🟡 | — | UAT81 chưa chạy |
-| BL-21 | ☐ | — | UAT72 chưa chạy |
+| S047-50 | ☐ | BL-21 | — |
+| BL-20 | ✅ | — | UAT81 đạt |
+| BL-21 | 🟡 | — | UAT72 chưa chạy |
 | BL-22 | ☐ | **L1-12** (lane 1) | L2-C02 chưa chạy |
 | BL-23 | ☐ | — | UAT66 chưa chạy, UAT67 chưa chạy |
 | L2-01 | ☐ | BL-23 | UAT63 chưa chạy |
-| BL-24 | ☐ | BL-20, **L1-12** (lane 1) | UAT68 chưa chạy, UAT70 chưa chạy, UAT71 chưa chạy, UAT82 chưa chạy |
+| BL-24 | ☐ | **L1-12** (lane 1) | UAT68 chưa chạy, UAT70 chưa chạy, UAT71 chưa chạy, UAT82 chưa chạy |
 | BL-26 | ☐ | BL-23 | UAT69 chưa chạy |
 | BL-28 | ☐ | BL-22 | UAT80 chưa chạy |
 
@@ -147,13 +147,12 @@ Làm trước những việc ở đầu bảng.
 | UAT33 | ĐẠT | bl-17-viec-dung-ghe.test.ts | 2026-12-21 09:48 AM |
 | UAT21 | ĐẠT | bl-08-do-du-du-lieu.test.ts | 2026-12-21 10:14 AM |
 | UAT34 | ĐẠT | bl-01-nguon-viec.test.ts | 2026-12-21 11:43 AM |
+| UAT81 | ĐẠT | bl-20-tach-phieu-do.test.ts | 2026-12-21 12:10 PM |
 
 ## Lịch sử
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-20 11:20 PM | 15,3 | 1,5 | 22 | 0 |
-| 2026-12-21 09:03 AM | 22,5 | 1,5 | 22 | 0 |
 | 2026-12-21 09:18 AM | 22,5 | 1,5 | 22 | 1,8 |
 | 2026-12-21 09:50 AM | 22,5 | 1,5 | 22 | 8,3 |
 | 2026-12-21 10:03 AM | 22,5 | 1,5 | 22 | 10,1 |
@@ -162,3 +161,5 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-21 11:42 AM | 36,3 | 1,5 | 22 | 16 |
 | 2026-12-21 11:45 AM | 36,3 | 3,1 | 22 | 16 |
 | 2026-12-21 11:49 AM | 36,3 | 3,1 | 22 | 20,1 |
+| 2026-12-21 12:11 PM | 36,3 | 9,6 | 22 | 20,1 |
+| 2026-12-21 01:42 PM | 36,3 | 11,2 | 22 | 20,1 |

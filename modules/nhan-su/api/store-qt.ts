@@ -120,7 +120,7 @@ export const toSettlement = (r: SettlementRow) => ({
 
 export async function listSettlements(tx: Tx, all: boolean): Promise<SettlementRow[]> {
   return (await sql<SettlementRow>`
-    SELECT ${SET_COLS} FROM mod_nhan_su.pit_settlements WHERE ${all ? sql`true` : sql`status <> 'cancelled'`} ORDER BY year DESC, id DESC`.execute(tx)).rows;
+    SELECT ${SET_COLS} FROM mod_nhan_su.pit_settlements WHERE ${all ? sql`true` : sql`status <> 'cancelled'`} ORDER BY year DESC, pit_settlements.id DESC`.execute(tx)).rows;
 }
 
 export async function getSettlement(tx: Tx, id: string, lock = false): Promise<SettlementRow | null> {

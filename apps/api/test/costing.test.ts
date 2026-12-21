@@ -60,26 +60,29 @@ describe('Tính giá vốn bình quân tháng', () => {
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     const r = res.body.data;
     expect(r.monthsComputed).toEqual(['2026-09', '2026-10']);
-    // Mỗi chi nhánh MỘT phiếu giá vốn tháng (phiếu bán / chuyển / điều chỉnh không mang giá vốn).
+    // [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — giá vốn trên từng phiếu: mỗi phiếu một bút toán giá vốn gắn vào phiếu, không còn phiếu giá vốn tháng (đóng góp)
     expect(r.branches).toEqual([
-      { branchCode: 'CN01', status: 'posted', docNo: 'GV 10/2026 CN01', total: 146000 + 365000, filled: 0, filledTotal: 0 },
-      { branchCode: 'CN02', status: 'posted', docNo: 'GV 10/2026 CN02', total: 365000 + 219000 + 73000, filled: 0, filledTotal: 0 },
+      // Ghi sổ phiếu đã có bút toán giá vốn ước tính (chưa có giá: 0); tính giá vốn ghi đè số tiền, không ghi bút toán mới.
+      { branchCode: 'CN01', status: 'posted', docNo: '2 phiếu', total: 0, filled: 2, filledTotal: 146000 + 365000 },
+      { branchCode: 'CN02', status: 'posted', docNo: '3 phiếu', total: 0, filled: 3, filledTotal: 365000 + 219000 + 73000 },
     ]);
-    // Phiếu giá vốn liệt kê từng mã hàng: CN01 bán 2 (6321 / 1561) + chuyển đi 5 (1579 / 1561), dòng nào cũng mang mã.
+    // CN01: bút toán giá vốn của phiếu bán 2 (6321 / 1561) và của chân xuất chuyển kho 5 (1579 / 1561), dòng nào cũng mang mã, đánh dấu cost_fill.
     const gv = await sql<{ account: string; debit: string; credit: string; sku: string | null }>`
       SELECT l.account_code AS account, l.debit, l.credit, l.product_sku AS sku
-        FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id JOIN accounting_events d ON d.id = e.event_id
-       WHERE d.tenant_id = ${tenantId} AND d.doc_key = 'cogs:CN01:2026-10' AND e.status = 'posted' AND NOT e.is_reversal
+        FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id JOIN branches b ON b.id = e.branch_id
+       WHERE e.tenant_id = ${tenantId} AND b.code = 'CN01' AND e.doc_type = 'cogs' AND e.status = 'posted' AND NOT e.is_reversal AND l.cost_fill IS NOT NULL
        ORDER BY l.line_no`.execute(db);
     expect(gv.rows.map((x) => [x.account, Number(x.debit), Number(x.credit), x.sku])).toHaveLength(4);
     expect(gv.rows.map((x) => [x.account, Number(x.debit), Number(x.credit), x.sku])).toEqual(expect.arrayContaining([
       ['6321', 146000, 0, 'SUA01'], ['1561', 0, 146000, 'SUA01'], ['1579', 365000, 0, 'SUA01'], ['1561', 0, 365000, 'SUA01'],
     ]));
-    // Phiếu bán không còn dòng giá vốn.
-    const sold = await sql<{ n: string }>`
-      SELECT COUNT(*) AS n FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id JOIN accounting_events d ON d.id = e.event_id
-       WHERE d.tenant_id = ${tenantId} AND d.doc_key = 'BAN-CN01' AND l.part = 'cogs'`.execute(db);
-    expect(Number(sold.rows[0]!.n)).toBe(0);
+    // Bút toán giá vốn nằm dưới chính phiếu bán (event_id = phiếu); không còn phiếu giá vốn tháng.
+    const sold = await sql<{ v: string }>`
+      SELECT SUM(l.debit) AS v FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id JOIN accounting_events d ON d.id = e.event_id
+       WHERE d.tenant_id = ${tenantId} AND d.doc_key = 'BAN-CN01' AND e.doc_type = 'cogs' AND l.account_code = '6321'`.execute(db);
+    expect(Number(sold.rows[0]!.v)).toBe(146000);
+    const month = await sql`SELECT 1 FROM accounting_events WHERE tenant_id = ${tenantId} AND doc_key LIKE 'cogs:%' AND status = 'posted'`.execute(db);
+    expect(month.rows).toHaveLength(0);
 
     const costs = await call(ctx, 'GET', '/api/v1/inventory/costs?period=2026-10');
     expect(costs.body.data).toEqual([expect.objectContaining({ sku: 'SUA01', openingQty: 10, openingValue: 700000, inQty: 10, inValue: 760000, unitCost: 73000, outQty: 6, closingQty: 14, closingValue: 1022000 })]);
@@ -93,18 +96,22 @@ describe('Tính giá vốn bình quân tháng', () => {
     expect(await balance('1561')).toBe(1022000);
   });
 
-  it('tính lại: đảo bút toán phiếu giá vốn cũ, ghi phiếu mới (phiên bản 2), số dư không đổi', async () => {
+  it('tính lại: ghi đè số tiền bút toán giá vốn của từng phiếu, không đảo; vết ghi lần tính', async () => {
+    const entries = async () => Number((await sql<{ n: string }>`SELECT COUNT(*) AS n FROM ledger_entries WHERE tenant_id = ${tenantId} AND doc_type = 'cogs'`.execute(db)).rows[0]!.n);
+    const before = await entries();
     const res = await call(ctx, 'POST', '/api/v1/inventory/costing', { period: '2026-10' });
     expect(res.body.data.monthsComputed).toEqual(['2026-10']);
     expect(res.body.data.branches.map((b: any) => b.status)).toEqual(['posted', 'posted']);
     expect(await balance('1561')).toBe(1022000);
     expect(await balance('6321')).toBe(365000);
-    const v = await sql<{ version: number }>`SELECT version FROM accounting_events WHERE tenant_id = ${tenantId} AND doc_key = 'cogs:CN01:2026-10'`.execute(db);
-    expect(Number(v.rows[0]!.version)).toBe(2);
+    expect(res.body.data.branches.map((b: any) => [b.filled, b.total])).toEqual([[2, 0], [3, 0]]);
+    expect(await entries()).toBe(before); // không sinh bút toán đảo
+    const tr = await sql<{ mode: string; n: string }>`SELECT mode, COUNT(*) AS n FROM cogs_fill_trace WHERE tenant_id = ${tenantId} GROUP BY mode ORDER BY mode`.execute(db);
+    expect(tr.rows.map((x) => [x.mode, Number(x.n)])).toEqual([['fill', 10]]); // hai lần tính × 5 phiếu (theo chi nhánh)
   });
 
-  it('không còn dòng chờ giá vốn trên phiếu; dòng sổ vẫn không sửa tay được', async () => {
-    const slots = await sql<{ n: string }>`SELECT COUNT(*) AS n FROM ledger_lines WHERE tenant_id = ${tenantId} AND cost_fill IS NOT NULL`.execute(db);
+  it('dòng chờ giá vốn chỉ ở bút toán giá vốn của phiếu; dòng sổ vẫn không sửa tay được', async () => {
+    const slots = await sql<{ n: string }>`SELECT COUNT(*) AS n FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id WHERE l.tenant_id = ${tenantId} AND l.cost_fill IS NOT NULL AND e.doc_type <> 'cogs'`.execute(db);
     expect(Number(slots.rows[0]!.n)).toBe(0);
     const plain = await sql<{ id: string }>`SELECT id FROM ledger_lines WHERE tenant_id = ${tenantId} AND cost_fill IS NULL LIMIT 1`.execute(db);
     await expect(db.transaction().execute(async (trx) => {

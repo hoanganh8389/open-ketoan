@@ -329,7 +329,7 @@ Thiếu lý do khoản trừ ở NSU09 thì máy chặn trước, không ghi gì
 Mở bảng lương, bấm:
 
 - **In 02-LĐTL**: Bảng thanh toán tiền lương theo mẫu 02-LĐTL — ngày công, tổng thu nhập, tạm ứng kỳ I, các khoản khấu trừ (BHXH, BHYT, BHTN, đoàn phí, thuế TNCN, khác), kỳ II được lĩnh và cột **Ký nhận** cho người nhận tiền mặt ký. Cuối bảng có chỗ ký của người lập biểu, kế toán trưởng, giám đốc.
-- **In phiếu lương**: mỗi nhân viên một trang (các khoản thu nhập, khấu trừ, thực lĩnh, đã tạm ứng, còn được nhận). Trong hộp in chọn **Lưu dưới dạng PDF** rồi nhân sự gửi riêng từng người, sau khi ngân hàng xác nhận đã chuyển.
+- **In phiếu lương**: mỗi nhân viên một trang (các khoản thu nhập, khấu trừ, thực lĩnh, đã tạm ứng, còn được nhận). Người có trợ cấp BHXH trả kèm kỳ này có thêm dòng trợ cấp và **Tổng được nhận, gồm trợ cấp BHXH**. <!-- [2026-12-21 11:15 AM khanhtd] G12: trợ cấp trên phiếu lương (đóng góp) --> Trong hộp in chọn **Lưu dưới dạng PDF** rồi nhân sự gửi riêng từng người, sau khi ngân hàng xác nhận đã chuyển.
 
 In theo số **đã lưu**: đang sửa thì bấm Tính lại trước. Bảng chưa duyệt in kèm dòng **BẢN TÍNH THỬ**, không dùng để ký nhận tiền. Dòng thuộc nhóm lương bảo mật mà người in không có quyền xem thì không in, bảng ghi số dòng đã ẩn.
 
@@ -367,6 +367,7 @@ Tờ khai chính theo mẫu TT 89/2026; ánh xạ chỉ tiêu theo phiếu NT-NS
    - **05-1/BK-QTT**: người có lần chi tính thuế lũy tiến. Người uỷ quyền có x ở [10] và số [22]–[24] theo bảng quyết toán năm. Dòng vàng = còn phải nộp từ 50.000 đ trở xuống, kế toán tự xem xét ở [25]. Thẻ **05-1, thu nhập được miễn** liệt kê tiền làm thêm / làm đêm được miễn.
    - **05-2/BK-QTT**: lần chi vãng lai 10% và không cư trú 20%.
    - **05-3/BK-QTT**: người phụ thuộc có tháng giảm trừ trong năm. Ngày sinh, MST, số giấy tờ lấy ở hồ sơ NSU02.
+   - Khi **Ghi nhận đã nộp**, phần mềm lưu luôn ba phụ lục. Muốn xem lại đúng bản đã nộp: tích lần khai ở bảng dưới cùng, bấm **Phụ lục đã nộp**; bấm **Xem số hiện nay** để quay về. <!-- [2026-12-21 11:15 AM khanhtd] G18: phụ lục lưu lúc nộp (đóng góp) -->
    - Dưới bảng có bốn phép đối chiếu với tờ khai chính (✗ = lệch, xem lại trước khi khai) và cảnh báo người thiếu giấy tờ. Người nhóm lương bảo mật không hiện số nếu bạn không có quyền xem lương bảo mật.
 
 ### Bước 6: Nộp BH theo đơn vị BHXH (NSU17) <!-- [2026-12-16 03:45 PM khanhtd] PHASE-044 — G04 / G05 (S044-17, S044-18): nộp BH theo mã đơn vị BHXH × tháng, D02-LT (đóng góp) -->

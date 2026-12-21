@@ -37,6 +37,7 @@
     { "route": "POST /api/v1/purchase/demo/seed", "class": "quyen" },
     { "route": "POST /api/v1/purchase/demo/warehouses", "class": "quyen" },
     { "route": "POST /api/v1/purchase/demo/clear", "class": "quyen" },
+    { "route": "POST /api/v1/inventory/cogs-estimate", "class": "quyen", "$comment": "[2026-12-21 02:30 PM Nguyễn Văn Thủy] HT — ước tính giá vốn cho phiếu đang lập, chỉ đọc (thân là danh sách dòng nên POST), preHandler reports:read; cùng lớp với costing/import-check (đóng góp)" },
     { "route": "POST /api/v1/inventory/costing/import-check", "class": "quyen", "$comment": "[2026-11-23 01:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10c-lõi (SC-ACT-1)" },
     { "route": "POST /api/v1/posting/scheme/preview", "class": "quyen", "$comment": "[2026-11-23 01:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10c-lõi (SC-ACT-1)" },
     { "route": "POST /api/v1/posting/goi-y-tai-khoan", "class": "quyen", "$comment": "[2026-12-07 06:00 PM Nguyễn Văn Thủy] HT — chỉ đọc: gợi ý TK Nợ / Có từng dòng phiếu kho, không lưu (tài liệu 45)" },

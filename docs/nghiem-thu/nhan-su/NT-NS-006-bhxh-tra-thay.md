@@ -25,6 +25,8 @@ Người lao động nghỉ ốm, thai sản, dưỡng sức sau ốm / sinh đ�
 7. **Tiền BHXH chuyển về**: kế toán lập phiếu thu ở Quỹ (Nợ 1121 / Có 3383, đối tượng cơ quan BHXH) như thường; module không ghi khoản thu này.
 8. Một người không có hai dòng còn hiệu lực cùng loại, cùng số quyết định (`NS_BHXH_TT_DUP`) *(đề xuất — chống nhập trùng)*.
 
+9. **Phiếu lương** in riêng khoản trợ cấp (loại, số quyết định) sau dòng "Còn được nhận", rồi tới tổng được nhận. Không cộng vào thu nhập, thực lĩnh. Mẫu 02-LĐTL không đổi. <!-- [2026-12-21 11:15 AM khanhtd] G12: trợ cấp BHXH trên phiếu lương (đóng góp) -->
+
 ## 3. Không được sai
 
 - Không phát sinh chi phí lương từ khoản trợ cấp; bút toán chỉ Nợ 3383 / Có 334.
@@ -43,10 +45,10 @@ Người lao động nghỉ ốm, thai sản, dưỡng sức sau ốm / sinh đ�
 | 6 | Số tiền 0 / âm, kỳ sai dạng, nhân viên ngoài phạm vi chi nhánh | Chặn đúng ô / 403 |
 | 7 | Kế toán (không quyền lập chi lương) thêm dòng | 403 |
 | 8 | Thêm dòng thứ hai cùng NV01, cùng loại, cùng số quyết định | Chặn `NS_BHXH_TT_DUP` |
+| 9 | In phiếu lương sau tình huống 1 | Còn được nhận 2.000.000; trợ cấp thai sản 18.000.000; tổng được nhận 20.000.000 |
 
 ## 5. Chưa chốt
 
 - Quy tắc 6 (trợ cấp không vào thu nhập chịu thuế / BH) và 8 (chặn trùng số quyết định) là đề xuất.
-- Hiện khoản trợ cấp trên phiếu lương gửi người lao động: để sau.
 - Nhập file danh sách duyệt (C70a-HD) từ cổng BHXH: để sau, cần mẫu file thật đã làm sạch.
-- Đối chiếu tiền BHXH đã chuyển về (phiếu thu Có 3383) với tổng trợ cấp đã trả: để sau (báo cáo).
+- Đối chiếu tiền BHXH đã chuyển về (phiếu thu Có 3383) với tổng trợ cấp đã trả: **BLOCKED, chờ lõi**. Bên Có 3383 còn có phần trích của bảng lương, mà cổng đọc sổ (`LEDGER.query`) chỉ lọc theo tài khoản, đối tượng, chi nhánh, chiều; không lọc được theo tài khoản đối ứng hay loại chứng từ nên không tách được tiền chuyển về. <!-- [2026-12-21 11:15 AM khanhtd] G12: lý do chưa làm được đối chiếu (đóng góp) -->

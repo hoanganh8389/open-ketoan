@@ -53,5 +53,17 @@ describe('phiếu lương', () => {
     expect(h).toContain('Còn được nhận');
     expect(h).toContain('&lt;Đơn vị&gt;');
     expect(phieuLuong(r, line('NV3', 0, 0, true), 'X')).toBe('');
+    expect(h).not.toContain('Trợ cấp BHXH');
+  });
+  // [2026-12-21 11:09 AM khanhtd] PHASE-044 — G12 / NT-NS-006: trợ cấp BHXH trên phiếu lương (đóng góp)
+  it('trợ cấp BHXH: ghi riêng sau "Còn được nhận" 8.640.000, tổng 26.640.000; thu nhập, thực lĩnh không đổi; chỉ của người đó', () => {
+    const r = { ...run('paid', []), benefits: [
+      { employeeId: 'e-NV1', kind: 'maternity', decisionNo: 'QĐ<1>', amount: 18_000_000 }, { employeeId: 'e-NV2', kind: 'sickness', decisionNo: 'QĐ2', amount: 500_000 },
+    ] } as Run;
+    const n = (x: number) => new Intl.NumberFormat('vi-VN').format(x);
+    const h = phieuLuong(r, line('NV1', 12_000_000, 2_000_000), 'X');
+    expect(h).toContain('Trợ cấp BHXH trả thay: Thai sản (quyết định QĐ&lt;1&gt;)');
+    for (const x of [12_000_000, 10_640_000, 8_640_000, 18_000_000, 26_640_000]) expect(h).toContain(n(x));
+    expect(h).not.toContain('QĐ2');
   });
 });
