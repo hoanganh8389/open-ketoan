@@ -123,7 +123,8 @@ export function KhoiSo({ label, value, tone = 'blue', active, onClick, hint }: {
 // [2026-11-25 kiennt] NT-MH-009 — ô số gõ tay: giữ nguyên chữ đang gõ (gõ được "1,5" / "1.5" — trước mỗi phím đọc lại số nên dấu bị nuốt,
 // "1.5" thành 15); đọc như nhập Excel: "1.500" / "1,500" = nghìn, "1.5" / "1,5" = 1,5; chữ / số âm → viền đỏ, không đổi giá trị (đóng góp)
 /** Ô nhập số lượng (max, min, max đề nghị…). Rời ô thì hiện lại số đã nhận (thập phân dấu phẩy); value trống (undefined / null) = ô trống. Xoá hết chữ = 0. */
-export function OSo({ value, onChange, className, style, ...rest }: { value: number | undefined | null; onChange: (v: number) => void } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+// [2026-12-04 kiennt] NT-MH-049 — onTrong: xoá trắng ô thì báo "không nhập" thay cho số 0 (min đề nghị trống = giữ min cũ) (đóng góp)
+export function OSo({ value, onChange, onTrong, className, style, ...rest }: { value: number | undefined | null; onChange: (v: number) => void; onTrong?: () => void } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
   const [text, setText] = useState<string | null>(null);
   const read = (t: string) => (t.trim() ? docSo(t.trim().replace(/[.,]$/, '')) : 0);
   const bad = text !== null && !(read(text) >= 0);
@@ -131,7 +132,7 @@ export function OSo({ value, onChange, className, style, ...rest }: { value: num
   return (
     <input {...rest} className={className} inputMode="decimal" value={shown} title={bad ? 'Không phải số ≥ 0 — giá trị chưa đổi' : rest.title}
       style={bad ? { ...style, borderColor: '#d92d20', background: '#fff1f0' } : style}
-      onChange={(e) => { const t = e.target.value; setText(t); const v = read(t); if (v >= 0) onChange(v); }}
+      onChange={(e) => { const t = e.target.value; setText(t); if (onTrong && !t.trim()) { onTrong(); return; } const v = read(t); if (v >= 0) onChange(v); }}
       onBlur={(e) => { setText(null); rest.onBlur?.(e); }} />
   );
 }
