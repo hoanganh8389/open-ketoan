@@ -117,6 +117,9 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   '0028_platform_lan_gan_theo_gio.sql': 'chạy — hạn lần gán vai theo giờ phút (user_role_assignments.valid_from_at / valid_until, chỉ thêm cột); áp sau migration app vì bảng do 0073 tạo (L1-02)',
   // [2026-12-21 07:44 PM Johnny Chu - Chu Hoàng Anh] L1-02 / PHÁT-HÀNH-0.9.9 — lõi 0029 thêm cột hạn mức amount_max vào user_role_assignments (cùng bảng do app tạo) ⇒ "chạy" ⇒ runLast, theo số tệp nên sau 0028.
   '0029_platform_han_muc_lan_gan.sql': 'chạy — hạn mức theo lần gán vai (user_role_assignments.amount_max, chỉ thêm cột); áp sau migration app vì bảng do 0073 tạo, sau lõi 0028 (L1-02)',
+  // [2026-12-21 08:09 PM Johnny Chu - Chu Hoàng Anh] L1-02 / PHÁT-HÀNH-0.9.9 — lõi 0030 + 0031 chỉ thêm cột vào entity_tasks (bảng của lõi 0010); 0010 đang "chờ" nên bảng chưa có trên CSDL kế toán ⇒ hai tệp này chờ cùng 0010.
+  '0030_platform_viec_cho_ngoi.sql': 'chờ open-ketoan lên lõi (R-FLOW) — đi cùng 0010 (entity_tasks chưa có trên CSDL kế toán)',
+  '0031_platform_viec_leo_thang.sql': 'chờ open-ketoan lên lõi (R-FLOW) — đi cùng 0010 (entity_tasks chưa có trên CSDL kế toán)',
 };
 
 /** [2026-12-10 03:58 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K2: migration app cần bảng của tệp lõi "chạy" (áp sau dãy app) ⇒ áp sau cùng, sau tệp lõi đó. */
