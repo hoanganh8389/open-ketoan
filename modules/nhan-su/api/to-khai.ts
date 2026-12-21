@@ -16,7 +16,7 @@ import { Errors, roundMoney, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
 import { remindDays, settingText } from './cai-dat.js';
 import { deadlineState, lastDayOf } from './domain/bao-hiem.js';
-import { FIGURE_LABELS, allocate05KK, changedFigures, check05KK, declare05KK, quarterDeadline, quarterOf, type Figures } from './domain/to-khai.js';
+import { FIGURE_LABELS, allocate05KK, changedFigures, check05KK, declare05KK, pbtForm, quarterDeadline, quarterOf, type Figures } from './domain/to-khai.js';
 import { periodRange } from './domain/thue-tncn.js';
 import { oneBlock, throwIfBlocked, vnToday } from './service.js';
 import { taxRows } from './store-qt.js';
@@ -58,8 +58,10 @@ async function compute(tx: Tx, period: string, hq: string | null = null) {
   const figures = declare05KK(rows);
   const paid = await pitPaid(tx, range.from, range.to);
   // [2026-12-18 08:38 PM khanhtd] PHASE-044 — G09 / NT-NS-015: phụ lục 05-1/PBT theo chi nhánh của bảng, chặn / cảnh báo đi chung kiểm trước khi nộp (đóng góp)
-  const allocation = hq === null ? null : allocate05KK(rows, await branchTaxInfo(tx), hq);
-  return { range, figures, paid, allocation, findings: [...check05KK(figures, paid), ...(allocation?.findings ?? [])] };
+  const info = hq === null ? null : await branchTaxInfo(tx);
+  const allocation = info && allocate05KK(rows, info, hq!);
+  const pbt = (taxCode: string) => (info && allocation?.c14 ? pbtForm(rows, info, { province: hq!, taxCode }) : []);
+  return { range, figures, paid, allocation, pbt, findings: [...check05KK(figures, paid), ...(allocation?.findings ?? [])] };
 }
 
 export async function xemToKhai(ctx: ActionContext, i: { period?: string }) {
@@ -67,8 +69,9 @@ export async function xemToKhai(ctx: ActionContext, i: { period?: string }) {
   const period = i.period || currentQuarter();
   const within = await remindDays(ctx);
   const hq = (await settingText(ctx, 'taxHqProvince')) ?? '';
+  const payerTaxCode = (await settingText(ctx, 'payerTaxCode')) ?? '';
   return ctx.data.module(async (tx) => {
-    const { range, figures, paid, findings, allocation } = await compute(tx, period, hq);
+    const { range, figures, paid, findings, allocation, pbt } = await compute(tx, period, hq);
     const history = (await listDeclarations(tx, period)).map(toDeclaration);
     const last = history.find((d) => d.status === 'submitted') ?? null;
     // [2026-12-18 08:22 AM khanhtd] PHASE-044 — G10 / NT-NS-007: lần mở khai bổ sung, bảng 01/KHBS (đóng góp)
@@ -76,7 +79,7 @@ export async function xemToKhai(ctx: ActionContext, i: { period?: string }) {
     const deadline = quarterDeadline(period);
     const due = deadlineState(deadline.slice(0, 7), vnToday(), last ? 0 : 1, within); // [2026-12-17 11:12 AM khanhtd] PHASE-044 — G14: số ngày nhắc theo cài đặt (đóng góp)
     return {
-      period, ...range, figures, paid, findings, hqProvince: hq, allocation: { rows: allocation!.rows, hqPit: allocation!.hqPit, c14: allocation!.c14 }, deadline, daysLeft: due.daysLeft, state: due.state, history,
+      period, ...range, figures, paid, findings, hqProvince: hq, allocation: { rows: allocation!.rows, hqPit: allocation!.hqPit, c14: allocation!.c14, form: pbt(payerTaxCode) }, deadline, daysLeft: due.daysLeft, state: due.state, history,
       next: last ? { seq: last.seq + 1, kind: 'bo-sung' as const } : { seq: 0, kind: 'lan-dau' as const },
       changed: changedFigures(figures, last?.figures ?? null),
       opening: openings.find((o) => o.status === 'open') ?? null, openings, khbs: khbsRows(figures, last?.figures ?? null),

@@ -12,6 +12,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
 import { useInRouterContext, useLocation, useNavigate } from 'react-router-dom';
 import { Minus, X, XCircle } from 'lucide-react';
 import { useT } from '@bizcity/web-shell/i18n';
+import { chuMay, khoaTheoNguoi, theoDoiChuMay } from '@/lib/auth';
 
 interface Win { id: string; key?: string; label: string; tab: string; minimized: boolean; dirty: boolean; order: number; minimize: () => void; restore: () => void; close: () => void }
 
@@ -28,24 +29,42 @@ const here = () => `${window.location.pathname}`;
 // đóng hẳn (✕ / Thoát / Đóng tất cả) hoặc ghi xong đóng. Đóng THẺ chứa hộp thoại không mất: ô ở thanh dưới vẫn còn (mờ),
 // bấm vào thì mở lại thẻ và phiếu (đóng góp)
 export interface GiuHopThoai { key: string; kind: string; tab: string; label: string; dirty: boolean; minimized: boolean; draft: unknown; at: number }
+// [2026-12-21 11:48 AM Võ Hoàng] BL-20 — bản giữ theo bộ sổ và người dùng: khoá `ketoan.hop-thoai.v1:<id đơn vị>:<id người dùng>`; chưa đăng nhập thì không đọc,
+// không ghi; đổi người (đăng nhập / đăng xuất / phiên hết hạn) thì đọc lại từ khoá của người mới (UAT81) (đóng góp)
 const GIU_KEY = 'ketoan.hop-thoai.v1';
 const giuSubs = new Set<() => void>();
+const KHONG_CO: GiuHopThoai[] = [];
 let giuCache: GiuHopThoai[] | null = null;
+let giuCacheChu: string | null = null;
 function docGiu(): GiuHopThoai[] {
-  if (giuCache) return giuCache;
-  try { const v = JSON.parse(localStorage.getItem(GIU_KEY) ?? '[]') as GiuHopThoai[]; giuCache = Array.isArray(v) ? v.filter((x) => x && typeof x.key === 'string') : []; } catch { giuCache = []; }
+  const chu = chuMay();
+  if (!chu) return KHONG_CO;
+  if (giuCache && giuCacheChu === chu) return giuCache;
+  giuCacheChu = chu;
+  try { const v = JSON.parse(localStorage.getItem(`${GIU_KEY}:${chu}`) ?? '[]') as GiuHopThoai[]; giuCache = Array.isArray(v) ? v.filter((x) => x && typeof x.key === 'string') : []; } catch { giuCache = []; }
   return giuCache;
 }
 function ghiGiu(list: GiuHopThoai[]) {
+  const k = khoaTheoNguoi(GIU_KEY);
+  if (!k) return; // chưa đăng nhập / vừa đăng xuất: không ghi phiếu dở không chủ
   giuCache = list;
-  try { localStorage.setItem(GIU_KEY, JSON.stringify(list)); } catch { /* nuot-loi: đầy bộ nhớ / chế độ riêng tư: vẫn chạy, chỉ không giữ được */ }
+  giuCacheChu = chuMay();
+  try { localStorage.setItem(k, JSON.stringify(list)); } catch { /* nuot-loi: đầy bộ nhớ / chế độ riêng tư: vẫn chạy, chỉ không giữ được */ }
   giuSubs.forEach((f) => f());
 }
-function datGiu(r: GiuHopThoai) { ghiGiu([...docGiu().filter((x) => x.key !== r.key), r]); }
+theoDoiChuMay(() => { giuCache = null; giuCacheChu = null; choGhi.clear(); giuSubs.forEach((f) => f()); });
+/** Ghi bản giữ của một hộp thoại. */
+export function datGiu(r: GiuHopThoai) { ghiGiu([...docGiu().filter((x) => x.key !== r.key), r]); }
 /** Bỏ bản giữ (đóng hẳn hộp thoại). */
 export function boGiu(key: string) { if (docGiu().some((x) => x.key === key)) ghiGiu(docGiu().filter((x) => x.key !== key)); }
 /** Các hộp thoại đã giữ của một loại, thuộc một màn (đường dẫn) — màn chủ gọi lúc dựng để mở lại. */
 export function layGiu(kind: string, pathname: string): GiuHopThoai[] { return docGiu().filter((x) => x.kind === kind && x.tab.split('?')[0] === pathname); }
+// [2026-12-21 01:45 PM Võ Hoàng] BL-21 — hộp hỏi khi đủ 20 thẻ đánh dấu thẻ đang có phiếu dở (UAT72) (đóng góp)
+/** Màn (đường dẫn) có phiếu dở: bản giữ của người đang đăng nhập, hoặc hộp thoại đang mở có thay đổi chưa lưu. */
+export function coPhieuDo(pathname: string): boolean {
+  const cung = (tab: string) => tab.split('?')[0] === pathname;
+  return docGiu().some((x) => cung(x.tab)) || wins.some((w) => w.dirty && cung(w.tab));
+}
 /** Thẻ đang đóng (TabWorkspace báo trước khi gỡ): hộp thoại trong thẻ đó gỡ ra nhưng KHÔNG mất bản giữ. */
 const dongThe = new Set<string>();
 export function baoDongThe(pathnames: string[]) { pathnames.forEach((p) => dongThe.add(p)); setTimeout(() => pathnames.forEach((p) => dongThe.delete(p)), 1500); }

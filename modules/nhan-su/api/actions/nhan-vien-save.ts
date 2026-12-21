@@ -14,6 +14,7 @@ const dependent = z.object({
   fromMonth: month, toMonth: month.nullish(),
   // [2026-12-18 09:39 AM khanhtd] PHASE-044 — G22 / NT-NS-009: trạng thái đăng ký NPT, ngày nộp (đóng góp)
   regStatus: z.enum(['none', 'submitted', 'registered']).default('none'), regSubmittedOn: z.string().trim().max(10).nullish(),
+  birthDate: z.string().trim().max(10).nullish(),
 });
 
 export default defineAction({
@@ -33,6 +34,8 @@ export default defineAction({
     costGroup: z.enum(['production', 'production_overhead', 'selling', 'admin']).default('admin'), orgUnitCode: opt(32), confidential: z.boolean().default(false), partnerCode: opt(64),
     // [2026-12-12 05:15 PM khanhtd] PHASE-044 — B7: phép năm cơ bản 12 / 14 / 16 (Điều 113 BLLĐ) (đóng góp)
     annualLeaveBase: z.union([z.literal(12), z.literal(14), z.literal(16)]).default(12),
+    // [2026-12-21 10:30 AM khanhtd] PHASE-044 — G04 / G18: ngày sinh, chức danh (không gửi = giữ) (đóng góp)
+    birthDate: z.string().trim().max(10).nullish(), jobTitle: opt(255),
     dependents: z.array(dependent).max(20).default([]),
   }),
   output: z.record(z.string(), z.unknown()),

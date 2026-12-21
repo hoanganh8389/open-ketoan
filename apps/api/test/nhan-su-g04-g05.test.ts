@@ -234,6 +234,8 @@ describe.skipIf(!HAS)('PHASE-044 G04 / G05 — nộp BH theo đơn vị BHXH, D0
     const d = ok(await req(kt, 'GET', `${M}/nop-bh/d02?unitId=${units.B!.id}&period=${PERIOD}`));
     expect(d.items.map((x: any) => [x.employeeCode, x.kind, x.from, x.newWage])).toEqual([['NV504', 'tang', '2027-01-12', 6_000_000]]);
     expect(d.summary).toEqual({ tang: 1, giam: 0, dieuChinh: 0 });
+    // [2026-12-21 10:34 AM khanhtd] PHASE-044 — G04: cùng dòng theo cột mẫu D02-LT (đóng góp)
+    expect(d.form.map((r: any) => [r.stt, r.name, r.wage, r.allowance, r.indefinite, r.effectiveOn, r.fromMonth, r.toMonth])).toEqual([[1, d.items[0].employeeName, 6_000_000, 0, true, '2027-01-12', '01/2027', '']]);
     const prev = ok(await req(kt, 'GET', `${M}/nop-bh/d02?unitId=${units.A!.id}&period=2026-01`));
     expect(prev.items.map((x: any) => [x.employeeCode, x.kind])).toEqual([['NV501', 'tang'], ['NV502', 'tang']]);
   });

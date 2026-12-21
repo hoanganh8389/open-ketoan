@@ -329,7 +329,7 @@ Thiếu lý do khoản trừ ở NSU09 thì máy chặn trước, không ghi gì
 Mở bảng lương, bấm:
 
 - **In 02-LĐTL**: Bảng thanh toán tiền lương theo mẫu 02-LĐTL — ngày công, tổng thu nhập, tạm ứng kỳ I, các khoản khấu trừ (BHXH, BHYT, BHTN, đoàn phí, thuế TNCN, khác), kỳ II được lĩnh và cột **Ký nhận** cho người nhận tiền mặt ký. Cuối bảng có chỗ ký của người lập biểu, kế toán trưởng, giám đốc.
-- **In phiếu lương**: mỗi nhân viên một trang (các khoản thu nhập, khấu trừ, thực lĩnh, đã tạm ứng, còn được nhận). Trong hộp in chọn **Lưu dưới dạng PDF** rồi nhân sự gửi riêng từng người, sau khi ngân hàng xác nhận đã chuyển.
+- **In phiếu lương**: mỗi nhân viên một trang (các khoản thu nhập, khấu trừ, thực lĩnh, đã tạm ứng, còn được nhận). Người có trợ cấp BHXH trả kèm kỳ này có thêm dòng trợ cấp và **Tổng được nhận, gồm trợ cấp BHXH**. <!-- [2026-12-21 11:15 AM khanhtd] G12: trợ cấp trên phiếu lương (đóng góp) --> Trong hộp in chọn **Lưu dưới dạng PDF** rồi nhân sự gửi riêng từng người, sau khi ngân hàng xác nhận đã chuyển.
 
 In theo số **đã lưu**: đang sửa thì bấm Tính lại trước. Bảng chưa duyệt in kèm dòng **BẢN TÍNH THỬ**, không dùng để ký nhận tiền. Dòng thuộc nhóm lương bảo mật mà người in không có quyền xem thì không in, bảng ghi số dòng đã ẩn.
 
@@ -353,7 +353,7 @@ Lương không chi thẳng nữa: kế toán lập **lệnh chi**, hai người 
 
 ### Tờ khai quyết toán năm 05/QTT-TNCN (kế toán thuế) <!-- [2026-12-18 09:18 PM khanhtd] PHASE-044 — G18 / NT-NS-012: tờ khai quyết toán năm 05/QTT-TNCN (đóng góp) -->
 
-Tờ khai chính theo mẫu TT 89/2026; ánh xạ chỉ tiêu theo phiếu NT-NS-012, **chờ kế toán xác nhận**. Phụ lục 05-1, 05-2, 05-3 và tệp XML chưa có (chờ mẫu). Lập cho cả đơn vị.
+Tờ khai chính theo mẫu TT 89/2026; ánh xạ chỉ tiêu theo phiếu NT-NS-012, **chờ kế toán xác nhận**. Phụ lục 05-1, 05-2, 05-3 ở cuối thẻ (mục 6). Tệp XML chưa có (chờ mẫu). Lập cho cả đơn vị.
 
 1. Ghi sổ đủ bảng lương, đợt thưởng, quyết toán nghỉ việc, bảng chi cộng tác viên của năm, và bảng quyết toán năm thay người uỷ quyền (NSU11, thẻ Quyết toán năm).
 2. NSU11, thẻ **Tờ khai 05/QTT**, chọn năm ở Bộ lọc (mặc định năm trước).
@@ -363,6 +363,12 @@ Tờ khai chính theo mẫu TT 89/2026; ánh xạ chỉ tiêu theo phiếu NT-NS
 3. **Kiểm tra trước khi nộp**: [16] ≤ [15], [30] ≤ [22] — sai thì không ghi nhận được. Bảng **Đối chiếu [42] bốn quý**: quý chưa ghi nhận nộp 05/KK hoặc [42] đã khai khác số nay thì cảnh báo (khai bổ sung quý trước). Có người uỷ quyền mà chưa có bảng quyết toán đã ghi sổ cũng cảnh báo.
 4. Hạn nộp ngày cuối tháng 3 năm sau. Khai trên cổng thuế rồi bấm **Ghi nhận đã nộp** (ngày nộp phải sau khi hết năm). Từ đó bảng của năm **không bỏ ghi sổ được** (NS_TK_DA_NOP).
 5. Cần sửa: **Thêm ▾ → Mở khai bổ sung** (lý do) — bảng của năm bỏ ghi sổ được; sửa xong ghi nhận **bổ sung lần n**, năm tự khoá lại. Không cần sửa: **Đóng khai bổ sung — không khai** (chỉ khi số không đổi, NS_TK_OPEN_CHANGED). Ghi nhận nhầm: chọn lần nộp mới nhất, **Huỷ ghi nhận**.
+6. **Phụ lục kèm tờ khai** <!-- [2026-12-21 10:39 AM khanhtd] G18 / NT-NS-012: phụ lục 05-1, 05-2, 05-3 (đóng góp) --> (cột đánh số theo mẫu; cách điền chờ kế toán xác nhận). Bấm **Xuất** ở từng bảng để lấy Excel:
+   - **05-1/BK-QTT**: người có lần chi tính thuế lũy tiến. Người uỷ quyền có x ở [10] và số [22]–[24] theo bảng quyết toán năm. Dòng vàng = còn phải nộp từ 50.000 đ trở xuống, kế toán tự xem xét ở [25]. Thẻ **05-1, thu nhập được miễn** liệt kê tiền làm thêm / làm đêm được miễn.
+   - **05-2/BK-QTT**: lần chi vãng lai 10% và không cư trú 20%.
+   - **05-3/BK-QTT**: người phụ thuộc có tháng giảm trừ trong năm. Ngày sinh, MST, số giấy tờ lấy ở hồ sơ NSU02.
+   - Khi **Ghi nhận đã nộp**, phần mềm lưu luôn ba phụ lục. Muốn xem lại đúng bản đã nộp: tích lần khai ở bảng dưới cùng, bấm **Phụ lục đã nộp**; bấm **Xem số hiện nay** để quay về. <!-- [2026-12-21 11:15 AM khanhtd] G18: phụ lục lưu lúc nộp (đóng góp) -->
+   - Dưới bảng có bốn phép đối chiếu với tờ khai chính (✗ = lệch, xem lại trước khi khai) và cảnh báo người thiếu giấy tờ. Người nhóm lương bảo mật không hiện số nếu bạn không có quyền xem lương bảo mật.
 
 ### Bước 6: Nộp BH theo đơn vị BHXH (NSU17) <!-- [2026-12-16 03:45 PM khanhtd] PHASE-044 — G04 / G05 (S044-17, S044-18): nộp BH theo mã đơn vị BHXH × tháng, D02-LT (đóng góp) -->
 
@@ -377,9 +383,10 @@ Mỗi tỉnh một mã đơn vị BHXH; các chi nhánh cùng tỉnh nộp chung
    - Ô **Số dư sổ — tài khoản** (vd `33831,3384,3386`) → **Xem số dư**: số dư Có tới cuối kỳ của các chi nhánh trong đơn vị, đặt cạnh số *Còn phải nộp cuối kỳ* trên C12 để tham khảo; không chặn.
 4. **Nộp:** tích một đơn vị, bấm **Nộp BH**, chọn ngày nộp. Một phiếu gộp cả ba quỹ cho cả đơn vị; số nộp đúng bằng số còn phải nộp. Sổ ghi mỗi chi nhánh một chứng từ (Nợ 3383 / 3384 / 3386 theo lý do nộp ở NSU09, đối tượng = cơ quan của đơn vị, Có tiền).
 5. **Huỷ (thẻ Phiếu nộp, kế toán trưởng):** tích phiếu, bấm **Huỷ phiếu**, nhập lý do: mọi chứng từ của phiếu được đảo, số phải nộp trở lại như trước. Không huỷ lẻ một dòng ở NSU05.
-6. **D02-LT (thẻ D02-LT):** chọn đơn vị và kỳ ở Bộ lọc. Danh sách **tăng** (hợp đồng có đóng BH bắt đầu trong tháng mà tháng trước chưa đóng), **giảm** (nghỉ việc; hết hợp đồng không nối tiếp; nghỉ không lương / ốm / thai sản từ 14 ngày trong tháng), **điều chỉnh** (mức đóng = lương hợp đồng + phụ cấp tính BH đổi). Bấm **Xuất** để lấy Excel (cột chung). Tệp đúng mẫu D02-LT của BHXH (QĐ 366) làm khi có mẫu.
+6. **D02-LT (thẻ D02-LT):** chọn đơn vị và kỳ ở Bộ lọc. Danh sách **tăng** (hợp đồng có đóng BH bắt đầu trong tháng mà tháng trước chưa đóng), **giảm** (nghỉ việc; hết hợp đồng không nối tiếp; nghỉ không lương / ốm / thai sản từ 14 ngày trong tháng), **điều chỉnh** (mức đóng = lương hợp đồng + phụ cấp tính BH đổi). Bấm **Xuất** để lấy Excel (cột chung).
+   - Thẻ **Mẫu D02-LT** <!-- [2026-12-21 10:39 AM khanhtd] G04: mẫu D02-LT QĐ 366 (đóng góp) -->: cùng các dòng đó theo đúng cột (A)–(19) của mẫu QĐ 366/QĐ-BHXH ngày 29/4/2026. Trước khi xuất, khai **Ngày sinh** và **Chức danh** ở hồ sơ NSU02 (nhập Excel hồ sơ cũng có hai cột này). Điền tay: (5)–(8) chỉ dùng cho lương theo hệ số nhà nước, (16) nơi khám chữa bệnh, (17) hình thức nhận kết quả. Cách điền chờ kế toán xác nhận.
 
-7. **Trợ cấp BHXH trả thay lương (thẻ Trả thay lương)** <!-- [2026-12-17 03:13 PM khanhtd] PHASE-044 — G12 / NT-NS-006: trợ cấp BHXH trả thay lương (đóng góp) -->: cơ quan BHXH duyệt trợ cấp ốm đau, thai sản, dưỡng sức cho người lao động và chuyển tiền về doanh nghiệp; doanh nghiệp trả lại cùng lương. Bấm **Thêm trợ cấp**, chọn người, loại, số và ngày quyết định, số tiền, **kỳ trả** (tháng của bảng lương sẽ trả kèm).
+7. **Trợ cấp BHXH trả thay lương (thẻ Trả thay lương)** <!-- [2026-12-17 03:13 PM khanhtd] PHASE-044 — G12 / NT-NS-006: trợ cấp BHXH trả thay lương (đóng góp) -->: cơ quan BHXH duyệt trợ cấp ốm đau, thai sản, dưỡng sức cho người lao động và chuyển tiền về doanh nghiệp; doanh nghiệp trả lại cùng lương. Bấm **Thêm trợ cấp**, chọn người, loại, số và ngày quyết định, số tiền, **kỳ trả** (tháng của bảng lương sẽ trả kèm). Cuối thẻ có khối **Đối chiếu tiền BHXH chuyển về**: chọn khoảng tháng, nhập tài khoản ghi Có trên phiếu thu (thường `3383`), bấm **Đối chiếu**. Bảng so từng tháng tiền BHXH chuyển về với trợ cấp đã ghi sổ trả, cộng dồn chênh lệch (âm là doanh nghiệp đang ứng trước), kèm danh sách phiếu thu đã tính. Phiếu thu không phải của cơ quan BHXH thì nhìn cột **Đối tượng** để loại. <!-- [2026-12-21 01:51 PM khanhtd] G12: đối chiếu tiền BHXH chuyển về (đóng góp) -->
    - Ghi sổ bảng lương tháng của kỳ trả thì máy gửi kèm phiếu Nợ 3383 / Có 334 cho từng dòng (bước 4), số còn phải chi của người đó cộng thêm — lệnh chi (bước 5) trả luôn. Khoản này không vào chi phí, không tính thuế TNCN, không tính BH.
    - Bảng của kỳ trả đã ghi sổ thì không thêm / sửa / huỷ được dòng của kỳ đó: bỏ ghi sổ bảng lương trước, hoặc chọn kỳ trả sau.
    - Tiền BHXH chuyển về tài khoản doanh nghiệp: lập **phiếu thu ở Quỹ** như thường (Nợ 1121 / Có 3383, đối tượng cơ quan BHXH). Module không ghi khoản thu này.
@@ -541,6 +548,7 @@ Mẫu TT 89/2026, tờ khai đầu tiên là quý 1/2027. Tờ khai lập cho c�
 - Khai **tỉnh trụ sở** ở NSU09 Cài đặt, nhóm *Tờ khai 05/KK-TNCN — chi nhánh khác tỉnh*. Tỉnh của từng chi nhánh lấy từ **đơn vị BHXH** chi nhánh đang thuộc (NSU09, khối Đơn vị BHXH); khai thêm *Cơ quan thuế quản lý của tỉnh* ở đơn vị đó. Mã số thuế chi nhánh lấy từ danh mục chi nhánh. So tỉnh không phân biệt hoa thường, dấu, chữ "Tỉnh / Thành phố / TP.".
 - Số thuế của một chi nhánh = thuế đã khấu trừ trên bảng lương, đợt thưởng, bảng chi cộng tác viên **của chi nhánh đó** (chi nhánh của bảng, không phải của hồ sơ nhân viên) đã ghi sổ trong quý. Chi nhánh khác tỉnh trụ sở có một dòng ở bảng **Phụ lục 05-1/PBT**; phần còn lại là của trụ sở; cộng hai phần = [42]. Có ít nhất một dòng thì [14] = có.
 - Chặn ghi nhận nộp: chưa khai tỉnh trụ sở mà chi nhánh có thuế thuộc từ hai tỉnh trở lên (NS_TK_PBT_HQ); đã khai tỉnh trụ sở mà chi nhánh có thuế chưa gắn đơn vị BHXH (NS_TK_PBT_PROVINCE). Chi nhánh khác tỉnh chưa có mã số thuế, hoặc tỉnh chưa khai cơ quan thuế quản lý: chỉ cảnh báo, điền tay khi nộp.
+- Bảng phụ lục có đủ cột [06]–[14] của mẫu, dòng đầu là **Trụ sở chính**; bấm **Xuất** để lấy Excel, [08a] xã / phường điền tay. <!-- [2026-12-21 10:39 AM khanhtd] G09: 05-1/PBT đủ cột (đóng góp) -->
 - Bản ghi nhận đã nộp lưu kèm phụ lục. Phần mềm chưa xuất XML phụ lục (chờ mẫu / XSD).
 
 9. **Đối chiếu 3335** (cuối tab Tờ khai 05/KK): nhập tài khoản thuế TNCN phải nộp của đơn vị (thường `3335`), bấm **Xem sổ**. Bốn dòng so: thuế đã khấu trừ trên bảng lương ↔ chỉ tiêu [42] lần nộp gần nhất; ↔ số đã nộp (phiếu nộp thuế TNCN của quý); ↔ phát sinh Có của tài khoản trong quý; phát sinh Nợ ↔ số đã nộp. Lệch thì xem lại trước khi khoá sổ tháng cuối quý — phần mềm **chưa tự chặn khoá sổ** khi lệch (đề xuất lõi obs-0008).

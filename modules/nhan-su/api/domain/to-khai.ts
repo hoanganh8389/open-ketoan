@@ -136,6 +136,41 @@ export function normProvince(s: string | null | undefined): string {
   return t.replace(/^(tinh|thanh pho|tp\.?)\s*/, '').replace(/\s+/g, ' ').trim();
 }
 
+// [2026-12-21 10:34 AM khanhtd] PHASE-044 — G09 / NT-NS-015: bảng in 05-1/PBT-KK-TNCN đủ cột [07]–[14], dòng đầu là trụ sở chính (đóng góp)
+export type PbtRow = {
+  stt: number; hq: boolean; branchCode: string; name: string; taxCode: string; province: string; taxAuthority: string;
+  c10: number; c11: number; c12: number; c13: number; c14: number;
+};
+
+/**
+ * Phụ lục 05-1/PBT-KK-TNCN theo mẫu TT 89/2026, chỉ lập khi [14] = có. Dòng 1 = trụ sở chính (gồm mọi chi nhánh cùng tỉnh trụ sở, chi nhánh chưa
+ * biết tỉnh), rồi mỗi chi nhánh khác tỉnh có chi thu nhập trong quý một dòng (kể cả chưa phát sinh thuế).
+ * [10] thu nhập chịu thuế, [11] phần của người có thuế khấu trừ trong quý (xét trên cả đơn vị nên Σ [10] = [20], Σ [11] = [29], Σ [14] = [42]),
+ * [12] / [13] số người theo từng nơi — người nhận thu nhập ở hai nơi đếm ở cả hai.
+ */
+export function pbtForm(rows: (DeclRow & { runBranch: string })[], info: Map<string, BranchTaxInfo>, hq: { province: string; taxCode: string }): PbtRow[] {
+  const home = normProvince(hq.province);
+  const at = (code: string) => { const p = normProvince(info.get(code)?.province); return p && p !== home ? code : ''; };
+  const who = (r: DeclRow) => `${r.employeeId}|${r.taxMethod === 'non_resident'}`;
+  const pit = new Map<string, number>();
+  for (const r of rows) pit.set(who(r), (pit.get(who(r)) ?? 0) + r.pit);
+  const withheld = (r: DeclRow) => roundMoney(pit.get(who(r)) ?? 0) > 0;
+  const people = (xs: DeclRow[]) => new Set(xs.map((r) => r.employeeId)).size;
+  const sum = (xs: DeclRow[], v: (r: DeclRow) => number) => roundMoney(xs.reduce((s, r) => s + v(r), 0));
+  const codes = ['', ...[...new Set(rows.map((r) => at(r.runBranch)))].filter(Boolean).sort((a, b) => a.localeCompare(b))];
+  const hqAuthority = [...info.values()].find((b) => normProvince(b.province) === home && b.taxAuthority.trim())?.taxAuthority ?? '';
+  return codes.map((code, i) => {
+    const mine = rows.filter((r) => at(r.runBranch) === code);
+    const taxed = mine.filter(withheld);
+    const b = info.get(code);
+    return {
+      stt: i + 1, hq: !code, branchCode: code, name: code ? b!.name : 'Trụ sở chính', taxCode: code ? b!.taxCode : hq.taxCode,
+      province: code ? b!.province! : hq.province, taxAuthority: code ? b!.taxAuthority : hqAuthority,
+      c10: sum(mine, (r) => r.taxableIncome), c11: sum(taxed, (r) => r.taxableIncome), c12: people(mine), c13: people(taxed), c14: sum(mine, (r) => r.pit),
+    };
+  });
+}
+
 /**
  * Thuế đã khấu trừ theo chi nhánh của bảng (quy tắc 2) → mỗi chi nhánh khác tỉnh trụ sở một dòng; phần còn lại thuộc trụ sở
  * (Σ dòng + trụ sở = tổng thuế). Chặn / cảnh báo theo quy tắc 5, 6 (đề xuất, chờ kế toán xác nhận).

@@ -90,7 +90,7 @@ describe('PHASE-048 W4b — biên bản chênh lệch', () => {
     const no = (await sql<{ v: string | null }>`
       SELECT sum(l.debit - l.credit)::text AS v FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id JOIN accounting_events a ON a.id = e.event_id
         JOIN branches b ON b.id = l.branch_id
-       WHERE a.tenant_id = ${tid}::bigint AND a.doc_type = 'cogs' AND a.status = 'posted' AND e.status = 'posted' AND NOT e.is_reversal
+       WHERE a.tenant_id = ${tid}::bigint AND e.doc_type = 'cogs' AND e.status = 'posted' AND NOT e.is_reversal
          AND b.code = 'SW4B' AND l.account_code = ${purposeAcc}`.execute(db)).rows[0]?.v;
     expect(purposeAcc).not.toBe('');
     expect(Number(no ?? 0)).toBe(200_000);

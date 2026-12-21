@@ -2,13 +2,14 @@
  * NSU11 thẻ "Tờ khai 05/QTT" (PHASE-044 G18, NT-NS-012): tờ khai quyết toán thuế TNCN năm theo mẫu TT 89/2026 — tờ khai chính, ánh xạ chỉ tiêu
  * đề xuất chờ kế toán xác nhận. Mục I từ bảng đã ghi sổ của năm, mục II từ bảng quyết toán năm đã ghi sổ; đối chiếu [42] bốn quý đã khai;
  * [41] chỉ báo. Ghi nhận đã nộp (lần đầu / bổ sung), huỷ ghi nhận, mở / đóng khai bổ sung năm dùng chung action của 05/KK (kỳ YYYY).
- * Phụ lục 05-1/2/3 và XML chờ mẫu — chưa có nút.
+ * Phụ lục 05-1/2/3 ở QttPhuLuc.tsx; tệp XML chờ mẫu của cơ quan thuế.
  */
 // [2026-12-18 09:04 PM khanhtd] PHASE-044 — G18 / NT-NS-012: thẻ tờ khai 05/QTT-TNCN ở NSU11 (đóng góp)
 // [2026-12-21 09:21 AM khanhtd] PHASE-044 — dòng cần chú ý dùng lớp chung của khung: ct-loi (sai, lệch) / ct-cho (sắp hạn, chờ); lớp cũ không có kiểu nên không hiện màu (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { DEADLINE, M, P, QTT_ROWS, money, type PitDeclaration, type QttView } from '../lib';
+import { QttPhuLuc } from './QttPhuLuc';
 import { ToKhaiNopForm } from './ToKhaiNopForm';
 
 const so = (n: number, count?: boolean) => (count ? String(n) : money(n));
@@ -22,6 +23,7 @@ export function QttTab({ today, onNotice, onError }: { today: string; onNotice: 
   const [year, setYear] = useState(lastYear);
   const [nop, setNop] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [daNop, setDaNop] = useState<string | null>(null);
   const nb = useNutBang();
   const nbLs = useNutBang();
   const q = useQuery({ queryKey: ['nhan-su', 'to-khai-qtt', year], queryFn: () => api.get<QttView>(`${M}/thue-tncn/quyet-toan-qtt`, { year }) });
@@ -29,7 +31,7 @@ export function QttTab({ today, onNotice, onError }: { today: string; onNotice: 
   const history = v?.history ?? [];
   const ch = useChonDong(history, (d) => d.id);
   const pick = ch.so === 1 ? ch.daChon[0]! : null;
-  const bl = useBoLoc({ year }, (x) => { setYear(x.year); ch.boChon(); }, { year: lastYear });
+  const bl = useBoLoc({ year }, (x) => { setYear(x.year); setDaNop(null); ch.boChon(); }, { year: lastYear });
   const latest = history.find((d) => d.status === 'submitted') ?? null;
   const refresh = () => qc.invalidateQueries({ queryKey: ['nhan-su'] });
 
@@ -112,7 +114,7 @@ export function QttTab({ today, onNotice, onError }: { today: string; onNotice: 
         {v.next.kind === 'bo-sung' && (v.changed.length
           ? <div style={{ color: '#5C3B00' }}>⚠ Số liệu đổi so với lần đã nộp (dòng có ●) — cần khai bổ sung lần {v.next.seq}</div>
           : <div className="muted">Số liệu khớp lần đã nộp.</div>)}
-        <div className="muted">Nguồn: bảng lương / đợt thưởng / quyết toán nghỉ việc / bảng chi cộng tác viên đã ghi sổ có kỳ chi {v.from} → {v.to}; mục II từ bảng quyết toán năm đã ghi sổ. Phụ lục 05-1, 05-2, 05-3 và tệp XML chờ mẫu.</div>
+        <div className="muted">Nguồn: bảng lương / đợt thưởng / quyết toán nghỉ việc / bảng chi cộng tác viên đã ghi sổ có kỳ chi {v.from} → {v.to}; mục II từ bảng quyết toán năm đã ghi sổ. Tệp XML chờ mẫu của cơ quan thuế.</div>
       </div>}
       {v && <div className="card-body" style={{ display: 'grid', gap: 6 }}>
         <b>Đối chiếu [42] bốn quý</b>
@@ -124,9 +126,12 @@ export function QttTab({ today, onNotice, onError }: { today: string; onNotice: 
             { key: 'now', header: 'Số nay', type: 'money', width: 150 },
           ]} />
       </div>}
+      {v && <QttPhuLuc year={year} declarationId={daNop} onBack={() => setDaNop(null)} />}
       {history.length > 0 && <>
         <ThanhDanhSach lamMoi={() => void q.refetch()} bang={nbLs}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
+            <button type="button" className="btn btn-sm" disabled={!pick?.hasAnnexes} onClick={() => pick && setDaNop(pick.id)}
+              title={pick && !pick.hasAnnexes ? 'Lần ghi nhận này có trước khi phần mềm lưu kèm phụ lục' : 'Mở ba phụ lục như lúc ghi nhận nộp'}>Phụ lục đã nộp</button>
             {can(P.tncnDuyet) && <button type="button" className="btn btn-sm" disabled={busy || !pick || pick.status !== 'submitted' || pick.id !== latest?.id}
               title={pick && pick.id !== latest?.id ? 'Chỉ huỷ được lần nộp mới nhất' : 'Huỷ ghi nhận nộp nhầm (giữ bản ghi, kèm lý do)'} onClick={() => pick && void huy(pick)}>Huỷ ghi nhận</button>}
           </> }} />

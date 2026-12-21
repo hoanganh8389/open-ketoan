@@ -3,6 +3,7 @@
  */
 // [2026-12-16 03:19 PM khanhtd] PHASE-044 — G04 / G05 (S044-17, S044-18): kho dữ liệu đơn vị BHXH, phiếu nộp BH gộp, dữ liệu D02-LT (đóng góp)
 import { sql } from '@bizcity/module-sdk';
+import type { ContractKind } from './domain/rules.js';
 import type { Tx } from './store.js';
 import type { PayMethod } from './store-chi.js';
 
@@ -164,6 +165,8 @@ export async function remitOfPayment(tx: Tx, paymentId: string): Promise<string 
 export type InsuredContract = {
   employee_id: string; employee_code: string; full_name: string; social_insurance_no: string | null; branch_code: string;
   contract_no: string; start_date: string; cover_end: string | null; base_salary: string; ins_allowance: string;
+  // [2026-12-21 10:34 AM khanhtd] PHASE-044 — G04: loại HĐ, ngày sinh, chức danh cho mẫu D02-LT (đóng góp)
+  kind: ContractKind; birth_date: string | null; job_title: string | null;
 };
 
 /**
@@ -173,7 +176,7 @@ export type InsuredContract = {
 export async function insuredContracts(tx: Tx, branches: readonly string[], from: string, to: string): Promise<InsuredContract[]> {
   if (!branches.length) return [];
   return (await sql<InsuredContract>`
-    SELECT c.employee_id::text, e.code AS employee_code, e.full_name, e.social_insurance_no, e.branch_code, c.contract_no, c.start_date::text,
+    SELECT c.employee_id::text, e.code AS employee_code, e.full_name, e.social_insurance_no, e.branch_code, c.contract_no, c.start_date::text, c.kind, e.birth_date::text, e.job_title,
            -- [2026-12-18 03:20 PM khanhtd] PHASE-044 — G20: hợp đồng lương net báo BH theo lương đóng BH (đóng góp)
            COALESCE(c.ended_on, c.end_date)::text AS cover_end,
            (CASE WHEN c.salary_type = 'net' THEN c.ins_salary ELSE c.base_salary END)::text AS base_salary,

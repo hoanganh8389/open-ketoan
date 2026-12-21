@@ -32,6 +32,7 @@ import { commitmentsOf } from './store-qt.js';
 import { approvedProdPay } from './store-ns.js';
 import { costSplitNotes } from './chia-luong.js';
 import { runSplits } from './store-chia.js';
+import { activeBenefits, benefitsOfRun } from './store-tt.js';
 import { PROD_ITEM } from './domain/nang-suat.js';
 import { RUN_FLOW, planStep, runDoc, runSubject } from './quy-trinh.js';
 import { otExemptMode, type OtExemptMode } from './cai-dat.js';
@@ -216,7 +217,12 @@ async function detail(ctx: ActionContext, tx: Tx, id: string) {
     employeeCode: c.employee_code, employeeName: c.employee_name, toBranch: c.to_branch, hours: Number(c.hours), totalHours: Number(c.total_hours), cost: Number(c.cost), amount: Number(c.amount),
   }));
   const costSplitWarnings = await costSplitNotes(tx, run, (await postingLines(tx, id)).filter((l) => !hidden.has(l.employee_id)));
-  return { ...toRun(run), lines, costSplits, costSplitWarnings };
+  // [2026-12-21 11:09 AM khanhtd] PHASE-044 — G12 / NT-NS-006: trợ cấp BHXH trả kèm bảng, in trên phiếu lương (đóng góp)
+  // Bảng đã ghi sổ: đúng các dòng đã gửi sổ cùng bảng; chưa ghi sổ: các dòng còn hiệu lực của kỳ trả. Dòng của người bảo mật ẩn như dòng lương.
+  const paid = run.status === 'posted' || run.status === 'paid';
+  const benefits = run.kind !== 'salary' || run.status === 'cancelled' ? [] : (paid ? await benefitsOfRun(tx, id) : await activeBenefits(tx, run.period, run.branch_code))
+    .filter((b) => !hidden.has(b.employee_id)).map((b) => ({ employeeId: b.employee_id, kind: b.kind, decisionNo: b.decision_no, amount: Number(b.amount) }));
+  return { ...toRun(run), lines, costSplits, costSplitWarnings, benefits };
 }
 
 // ── Action ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

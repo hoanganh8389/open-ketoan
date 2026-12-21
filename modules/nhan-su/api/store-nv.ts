@@ -57,7 +57,7 @@ export async function branchOfTermination(tx: Tx, id: string): Promise<string | 
 export async function openTermination(tx: Tx, employeeId: string, exceptId: string | null): Promise<{ id: string; status: TermStatus } | null> {
   return (await sql<{ id: string; status: TermStatus }>`
     SELECT id::text, status FROM mod_nhan_su.terminations WHERE employee_id = ${employeeId}::bigint AND status <> 'cancelled'
-       AND ${exceptId ? sql`id <> ${exceptId}::bigint` : sql`true`} ORDER BY id DESC LIMIT 1`.execute(tx)).rows[0] ?? null;
+       AND ${exceptId ? sql`id <> ${exceptId}::bigint` : sql`true`} ORDER BY terminations.id DESC LIMIT 1`.execute(tx)).rows[0] ?? null;
 }
 
 export type TermValues = {
@@ -104,7 +104,7 @@ export async function runningContract(tx: Tx, employeeId: string, date: string) 
   return (await sql<{ id: string; contract_no: string; kind: ContractKind; start_date: string; end_date: string | null; base_salary: string; ins_allowance: string; insured: boolean; row_version: number }>`
     SELECT id::text, contract_no, kind, start_date::text, end_date::text, base_salary::text, ins_allowance::text, insured, row_version FROM mod_nhan_su.contracts
      WHERE employee_id = ${employeeId}::bigint AND status = 'running' AND start_date <= ${date}::date
-     ORDER BY start_date DESC, id DESC LIMIT 1`.execute(tx)).rows[0] ?? null;
+     ORDER BY contracts.start_date DESC, contracts.id DESC LIMIT 1`.execute(tx)).rows[0] ?? null;
 }
 
 /** Mọi hợp đồng đã duyệt của nhân viên (tính thời gian làm việc, thời gian đóng BHTN, lương 6 tháng liền kề). */

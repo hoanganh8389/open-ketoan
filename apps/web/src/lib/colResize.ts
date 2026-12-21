@@ -6,7 +6,7 @@
  *   - hẹp nhất 32px (~1 cm): chữ dài tự ẩn "…" để xem được nhiều cột không phải cuộn ngang;
  *   - bấm đúp vào mép = trả bảng về độ rộng tự động.
  * Cột gắn data-minw="72" (vd cột nút nhân đôi / xoá dòng) không bao giờ hẹp hơn số đó, kể cả độ rộng đã nhớ từ trước.
- * Bảng lưới DataGrid có bộ kéo riêng (dgrid-table của lưới app, bz-grid-table của lưới lõi) nên bỏ qua; bảng nào không muốn kéo thì gắn data-no-resize.
+ * Bảng lưới DataGrid có bộ kéo riêng (bz-grid-table của lưới lõi) nên bỏ qua; bảng nào không muốn kéo thì gắn data-no-resize.
  */
 const EDGE = 6;
 const MIN = 32; // ~1 cm
@@ -51,8 +51,9 @@ function colFor(table: HTMLTableElement, th: HTMLTableCellElement): HTMLTableCol
   return gap < 12 ? best : undefined;
 }
 // [2026-12-19 09:28 AM Võ Hoàng] PHASE-047 — S047-45 đợt 3: lưới lõi (`bz-grid-table`, mặc định từ đợt 3) có bộ kéo riêng như lưới app — bỏ qua cả hai, tránh hai bộ kéo trên một cột (đóng góp)
-/** Bảng là lưới DataGrid (app hoặc lõi) — lưới có bộ kéo riêng, bộ kéo chung bỏ qua. */
-export const laBangLuoi = (t: Pick<HTMLTableElement, 'classList'>): boolean => t.classList.contains('dgrid-table') || t.classList.contains('bz-grid-table');
+// [2026-12-21 04:49 PM Võ Hoàng] PHASE-047 — S047-45 đợt 4: lưới app (`dgrid-table`) đã gỡ — chỉ còn lưới lõi (đóng góp)
+/** Bảng là lưới DataGrid (lưới lõi) — lưới có bộ kéo riêng, bộ kéo chung bỏ qua. */
+export const laBangLuoi = (t: Pick<HTMLTableElement, 'classList'>): boolean => t.classList.contains('bz-grid-table');
 function targetTable(el: EventTarget | null): Target | null {
   const th = (el as HTMLElement | null)?.closest?.('th') as HTMLTableCellElement | null;
   if (!th || th.colSpan > 1) return null;

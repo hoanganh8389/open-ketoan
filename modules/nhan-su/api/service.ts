@@ -127,7 +127,7 @@ export async function dsNhanVien(ctx: ActionContext, i: { q?: string; branchCode
   return ctx.data.module(async (tx) => {
     const rows = await listEmployees(tx, { q: i.q, branches: scopeOf(ctx, asked), active: i.active === 'all' ? undefined : i.active !== 'false' });
     // Danh sách không trả CCCD / MST / tài khoản ngân hàng: chỉ màn chi tiết (một hồ sơ) mới có.
-    const items = rows.map((r) => { const e = toEmployee(r); return { ...e, idNumber: null, personalTaxCode: null, socialInsuranceNo: null, bankAccount: null }; });
+    const items = rows.map((r) => { const e = toEmployee(r); return { ...e, idNumber: null, personalTaxCode: null, socialInsuranceNo: null, bankAccount: null, birthDate: null }; });
     return { items, count: items.length };
   });
 }
@@ -165,7 +165,7 @@ export async function luuNhanVienTx(ctx: ActionContext, tx: Tx, i: SaveEmployeeI
       bankAccount: clean(i.bankAccount), bankName: clean(i.bankName), status: i.status, note: (i.note ?? '').trim(),
       unionMember: i.unionMember ?? false, taxResident: i.taxResident ?? true, kind: i.kind ?? 'staff',
       costGroup: i.costGroup ?? 'admin', orgUnitCode: clean(i.orgUnitCode), confidential: i.confidential ?? false, partnerCode: clean(i.partnerCode),
-      annualLeaveBase: i.annualLeaveBase ?? 12,
+      annualLeaveBase: i.annualLeaveBase ?? 12, birthDate: clean(i.birthDate), jobTitle: clean(i.jobTitle),
     };
     const allBranches = await branches(tx);
     if (!allBranches.some((b) => b.code === v.branchCode)) throw oneBlock('branchCode', 'NS_NV_BRANCH_UNKNOWN', `Không có chi nhánh ${v.branchCode} trong danh mục`);
@@ -176,6 +176,8 @@ export async function luuNhanVienTx(ctx: ActionContext, tx: Tx, i: SaveEmployeeI
       cur = await getEmployee(tx, id, true);
       if (!cur) throw Errors.notFound(`hồ sơ nhân viên ${id}`);
       assertBranch(ctx, cur.branch_code);
+      if (i.birthDate === undefined) v.birthDate = cur.birth_date;
+      if (i.jobTitle === undefined) v.jobTitle = cur.job_title;
       if (cur.code !== v.code) throw oneBlock('code', 'NS_NV_CODE_IMMUTABLE', `Không đổi mã nhân viên ${cur.code} — mã đã dùng trên sổ và Danh mục nhân viên`);
       if (i.version !== cur.row_version) throw Errors.conflict(`Hồ sơ ${cur.code} vừa được người khác sửa — tải lại rồi sửa tiếp`, { cause: 'version' });
       // [2026-12-18 12:04 PM khanhtd] PHASE-044 — G21 / NT-NS-011: hồ sơ đã có hợp đồng lao động không đổi sang cộng tác viên (đóng góp)

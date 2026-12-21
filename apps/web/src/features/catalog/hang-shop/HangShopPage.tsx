@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { PageHeader } from '@/components/PageHeader';
-import { DataGrid, type Column } from '@/components/DataGrid';
+import { DataGrid, type Column, type RowKind } from '@/components/DataGrid';
 import { ErrorBox, Field, Loading, Modal } from '@/components/ui';
 import { ThanhDanhSach, TheDanhSach } from '@/components/khung/ThanhDanhSach';
 import { useNutBang } from '@/components/khung/HopThoaiChung';
@@ -39,14 +39,15 @@ const THE: readonly (readonly [The, string])[] = [['hang', 'Hạng và trọng s
 export function HangShopPage() {
   const { can } = useAuth();
   const [the, setThe] = useState<The>('hang');
+  const [locShop, setLocShop] = useState('');
   if (!can(Q_XEM)) return <div className="page"><PageHeader title="Hạng shop" code="DM21" /><div className="alert alert-bad">Chỉ kế toán trưởng được xem màn này.</div></div>;
   return (
     <div className="page">
       <PageHeader title="Hạng shop" code="DM21" helpKey="hang-shop" subtitle="Hạng shop và trọng số phân bổ chi phí chung. Shop không chọn hạng có trọng số 1." />
       <div className="card">
         <TheDanhSach ds={THE} chon={the} onChon={setThe} />
-        {the === 'hang' && <TheHang sua={can(Q_SUA)} />}
-        {the === 'shop' && <TheShop sua={can(Q_SUA)} />}
+        {the === 'hang' && <TheHang sua={can(Q_SUA)} onKhaiHang={() => { setLocShop(KHONG_HANG); setThe('shop'); }} />}
+        {the === 'shop' && <TheShop sua={can(Q_SUA)} locDau={locShop} />}
         {the === 'bao-cao' && <TheBaoCao />}
         {the === 'nhat-ky' && <TheNhatKy />}
       </div>
@@ -56,25 +57,38 @@ export function HangShopPage() {
 
 /* ------------------------------------------------------------------ hạng và trọng số */
 
-function TheHang({ sua }: { sua: boolean }) {
+// [2026-12-21 kiennt] NT-DM-023 — dòng "Không hạng" cuối bảng: không lưu CSDL, chỉ đếm cửa hàng đang hoạt động chưa khai hạng (trọng số 1);
+//   không có mã, không tính vào Tổng số; nút Khai hạng mở thẻ Hạng của shop lọc sẵn Không hạng để chọn shop và Đổi hạng (đóng góp)
+type DongHang = HangShop & { ao?: boolean };
+
+function TheHang({ sua, onKhaiHang }: { sua: boolean; onKhaiHang: () => void }) {
   const q = useHangShop();
+  const cc = useCoCau();
+  const soKhongHang = useMemo(() => cc.units.filter((u) => laCuaHang(u.levelLabel) && !ngung(u) && !u.shopTierCode).length, [cc.units]);
+  const rows = useMemo<DongHang[]>(() => {
+    const ds: DongHang[] = q.data ?? [];
+    if (!ds.length && !soKhongHang) return ds;
+    return [...ds, { ao: true, code: '', name: 'Không hạng', weight: 1, sortOrder: Number.MAX_SAFE_INTEGER, isActive: true, note: '', soShop: soKhongHang, updatedBy: '', updatedAt: null }];
+  }, [q.data, soKhongHang]);
   const nb = useNutBang();
   const lamMoi = useLamMoiHang();
   const [mo, setMo] = useState<HangShop | 'moi' | null>(null);
   const [loi, setLoi] = useState<unknown>(null);
   const xoa = useMutation({ mutationFn: (code: string) => api.post('/api/v1/hang-shop/xoa', { code }), onSuccess: lamMoi, onError: setLoi });
-  const cols: Column<HangShop>[] = [
+  const cols: Column<DongHang>[] = [
     { key: 'code', header: 'Mã hạng', type: 'code', width: 110 },
-    { key: 'name', header: 'Tên hạng', width: 200 },
+    { key: 'name', header: 'Tên hạng', width: 200, render: (x) => (x.ao ? <i>{x.name}</i> : x.name) },
     { key: 'weight', header: 'Trọng số', title: 'Trọng số phân bổ chi phí chung (shop không hạng = 1)', type: 'number', width: 90, value: (x) => x.weight, render: (x) => soTs(x.weight) },
     { key: 'soShop', header: 'Số shop', title: 'Số đơn vị đang mang hạng này', type: 'number', width: 80 },
     { key: 'sortOrder', header: 'Thứ tự', type: 'number', width: 70, hidden: true },
-    { key: 'isActive', header: 'Ngừng dùng', type: 'check', width: 90, value: (x) => !x.isActive },
+    { key: 'isActive', header: 'Ngừng dùng', type: 'check', width: 90, value: (x) => (x.ao ? null : !x.isActive) },
     { key: 'note', header: 'Ghi chú', width: 220 },
     { key: 'updatedBy', header: 'Người sửa', width: 130, hidden: true },
     { key: 'updatedAt', header: 'Ngày sửa', width: 130, hidden: true, value: (x) => x.updatedAt ?? '', render: (x) => luc(x.updatedAt) },
     ...(sua ? [{ key: 'action', header: 'Chức năng', width: 90, ghim: 'phai', noFilter: true, noSort: true, noExport: true, value: () => '',
-      render: (x: HangShop) => <ChucNangDong chinh="Sửa" onChinh={() => setMo(x)} phu={<button type="button" className="ct-dong-muc" disabled={x.soShop > 0} title={x.soShop > 0 ? `Đang có ${x.soShop} shop mang hạng này` : undefined} onClick={() => { setLoi(null); xoa.mutate(x.code); }}>Xoá</button>} /> } as Column<HangShop>] : []),
+      render: (x: DongHang) => x.ao
+        ? <ChucNangDong chinh="Khai hạng" onChinh={x.soShop ? onKhaiHang : undefined} />
+        : <ChucNangDong chinh="Sửa" onChinh={() => setMo(x)} phu={<button type="button" className="ct-dong-muc" disabled={x.soShop > 0} title={x.soShop > 0 ? `Đang có ${x.soShop} shop mang hạng này` : undefined} onClick={() => { setLoi(null); xoa.mutate(x.code); }}>Xoá</button>} /> } as Column<DongHang>] : []),
   ];
   return (
     <>
@@ -82,8 +96,9 @@ function TheHang({ sua }: { sua: boolean }) {
         them={sua ? { chinh: { key: 'moi', label: 'Hạng shop', onClick: () => setMo('moi') }, luaChon: [] } : undefined} />
       <ErrorBox error={q.error ? errorText(q.error) : loi ? errorText(loi) : null} />
       {q.isLoading ? <Loading /> : (
-        <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="dm21-hang-shop" exportName="hang-shop" rows={q.data ?? []} rowKey={(x) => x.code}
-          onRowDoubleClick={sua ? (x) => setMo(x) : undefined} columns={cols}
+        <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="dm21-hang-shop" exportName="hang-shop" rows={rows} rowKey={(x) => (x.ao ? '__khong-hang' : x.code)}
+          rowKind={(x): RowKind => (x.ao ? 'subtotal' : 'data')}
+          onRowDoubleClick={sua ? (x) => (x.ao ? onKhaiHang() : setMo(x)) : undefined} columns={cols}
           emptyText="Chưa khai hạng nào — mọi shop có trọng số 1 (chia đều). Công ty có xếp hạng shop thì bấm Thêm." />
       )}
       {mo && <HangForm value={mo === 'moi' ? null : mo} onClose={() => setMo(null)} onSaved={() => { lamMoi(); setMo(null); }} />}
@@ -133,11 +148,11 @@ function HangForm({ value, onClose, onSaved }: { value: HangShop | null; onClose
 
 const KHONG_HANG = '__khong';
 
-function TheShop({ sua }: { sua: boolean }) {
+function TheShop({ sua, locDau = '' }: { sua: boolean; locDau?: string }) {
   const cc = useCoCau();
   const hang = useHangShop();
   const nb = useNutBang();
-  const [loc, setLoc] = useState('');
+  const [loc, setLoc] = useState(locDau);
   const [chon, setChon] = useState<Set<string>>(new Set());
   const [doi, setDoi] = useState(false);
   const xem = useRef<DonVi[]>([]);

@@ -72,6 +72,7 @@ export function CostingPage() {
   const [moLoaiKho, setMoLoaiKho] = useState(false);
   const tenLoai = (c: string) => loaiKho.data?.types.find((t) => t.code === c)?.name ?? c;
   const [search, setSearch] = useState('');
+  const [maXem, setMaXem] = useState<{ sku: string; name: string } | null>(null);
   // Khoảng ngày chứng từ được cập nhật giá vốn (trong tháng đang tính), đổi tháng thì về cả tháng.
   const monthEnd = (m: string) => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).toISOString().slice(0, 10);
   const [range, setRange] = useState({ from: `${thisMonth()}-01`, to: monthEnd(thisMonth()) });
@@ -213,6 +214,7 @@ export function CostingPage() {
                 storageKey="acc49-v4"
                 rows={lineRows}
                 rowKey={(x) => `${x.sku}|${x.whType ?? ''}`}
+                onRowClick={(x) => setMaXem({ sku: x.sku, name: x.name })}
                 columns={[
                   // [2026-11-17 Nguyễn Văn Thủy] đủ cột theo dòng chảy trong kỳ; rê chuột lên tiêu đề để xem giải thích (đóng góp)
                   // [2026-11-17 Nguyễn Văn Thủy] đủ thành phần cộng ra Giá vốn bình quân cuối kỳ: Tồn đầu + Nhập mua + Chi phí phân bổ − Thưởng, CK + Nhập khác;
@@ -253,6 +255,7 @@ export function CostingPage() {
             {!curRun && !runs.isLoading && <div className="muted" style={{ padding: 24 }}>Chọn một lần tính bên trái để xem bảng giá vốn.</div>}
           </div>
         </div>
+        {maXem && curRun && <ChungTuMaHang run={curRun} sku={maXem.sku} name={maXem.name} onClose={() => setMaXem(null)} />}
         {xemCt && <XemCongThuc ds={formulas.data ?? []} period={period} onClose={() => setXemCt(false)} />}
         {moCay && (
           <Modal title="Chọn phạm vi tính giá vốn" onClose={() => setMoCay(false)} footer={<button className="btn" onClick={() => setMoCay(false)}>Thoát</button>}>
@@ -428,6 +431,62 @@ function XemCongThuc({ ds, period, onClose }: { ds: Formula[]; period: string; o
             { key: 'updatedBy', header: 'Người đổi', className: 'muted', value: (f) => (f.updatedBy !== 'system' ? f.updatedBy : '') },
           ]} /></div>
       )}
+    </Modal>
+  );
+}
+
+// [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — ACC49 bấm dòng mã hàng: mọi chứng từ của mã trong kỳ, phạm vi của lần tính; giá vốn đang ghi trên từng phiếu
+// và lần tính cuối đã ghi / ghi đè phiếu; tổng theo loại để thống kê (đóng góp)
+interface DocOfItem { eventId: string; docType: string; docNo: string; docDate: string; status: string; branchCode: string; branchName: string; kind: string; qty: number; amount: number | null; cogs: number | null; lastRunId: string | null; lastMode: string | null; lastAt: string | null }
+const KIND_GV: Record<string, string> = { purchase: 'Nhập mua', purchase_return: 'Trả NCC', sale: 'Xuất bán', sale_return: 'Khách trả', transfer_out: 'Xuất chuyển kho', transfer_in: 'Nhập chuyển kho', adjust_in: 'Điều chỉnh tăng', adjust_out: 'Điều chỉnh giảm' };
+const MODE_GV: Record<string, string> = { post: 'Ghi lần đầu', fill: 'Ghi đè', repost: 'Ghi lại (đổi dòng)' };
+function ChungTuMaHang({ run, sku, name, onClose }: { run: CostRun; sku: string; name: string; onClose: () => void }) {
+  const [docId, setDocId] = useState<string | null>(null);
+  const q = useQuery({ queryKey: ['inventory-costing-run-docs', run.id, sku], queryFn: () => api.get<DocOfItem[]>(`/api/v1/inventory/costing-runs/${run.id}/documents`, { sku }) });
+  const rows = q.data ?? [];
+  const byKind = [...rows.reduce((m, r) => {
+    const k = m.get(r.kind) ?? { kind: r.kind, docs: 0, qty: 0, cogs: 0 };
+    k.docs += 1; k.qty += r.qty; k.cogs += r.cogs ?? 0;
+    return m.set(r.kind, k);
+  }, new Map<string, { kind: string; docs: number; qty: number; cogs: number }>()).values()];
+  return (
+    <Modal wide title={`Chứng từ của ${sku} · ${name} · tháng ${run.period.slice(5)}/${run.period.slice(0, 4)} · ${run.centerCode || 'Chưa gắn cơ cấu'}`} onClose={onClose}
+      footer={<button className="btn" onClick={onClose}>Đóng</button>}>
+      <div className="full"><ErrorBox error={q.error ? errorText(q.error) : null} /></div>
+      {q.isLoading ? <div className="full"><Loading /></div> : (
+        <div className="full" style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
+          <div style={{ maxWidth: 640 }}><BangNho rows={byKind} rowKey={(x) => x.kind} columns={[
+            { key: 'kind', header: 'Loại chứng từ', render: (x) => KIND_GV[x.kind] ?? x.kind },
+            { key: 'docs', header: 'Số phiếu', type: 'qty' },
+            { key: 'qty', header: 'Số lượng', type: 'qty', title: 'Nhập dương, xuất âm' },
+            { key: 'cogs', header: 'Giá vốn trên phiếu', type: 'money', title: 'Tổng giá vốn đang ghi trên bút toán giá vốn của các phiếu (dòng 632 / 156, 1579…)' },
+          ]} /></div>
+          <div style={{ width: '100%', minWidth: 0 }}>
+          <DataGrid
+            storageKey="acc49-chung-tu"
+            maxHeight="52vh"
+            rows={rows}
+            rowKey={(r) => `${r.eventId}|${r.branchCode}|${r.kind}`}
+            onRowClick={(r) => setDocId(r.eventId)}
+            footerLabel="Cộng"
+            emptyText="Không có chứng từ của mã này trong kỳ"
+            exportName={`chung-tu-${sku}-${run.period}`} exportTitle={`Chứng từ của ${sku} tháng ${run.period}`}
+            columns={[
+              { key: 'docDate', header: 'Ngày', type: 'date', width: 100 },
+              { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 140 },
+              { key: 'kind', header: 'Loại', width: 140, value: (r) => KIND_GV[r.kind] ?? r.kind },
+              { key: 'branchCode', header: 'Chi nhánh', type: 'code', width: 90, title: 'Chi nhánh của dòng kho' },
+              { key: 'qty', header: 'Số lượng', type: 'qty', sum: true, title: 'Nhập dương, xuất âm' },
+              { key: 'amount', header: 'Giá trị nhập', type: 'money', sum: true, title: 'Giá trị ghi sẵn trên phiếu (nhập mua, trả NCC). Phiếu xuất định giá theo giá vốn thì trống' },
+              { key: 'cogs', header: 'Giá vốn trên phiếu', type: 'money', sum: true, title: 'Giá vốn đang ghi trên bút toán giá vốn của phiếu. Tính lại giá vốn thì ghi đè số này, không đảo bút toán' },
+              { key: 'lastRunId', header: 'Lần tính cuối', width: 170, value: (r) => (r.lastRunId ? `#${r.lastRunId} · ${MODE_GV[r.lastMode ?? ''] ?? r.lastMode}` : ''), title: 'Lần tính giá vốn gần nhất đã ghi hoặc ghi đè giá vốn của phiếu này' },
+              { key: 'lastAt', header: 'Lúc', width: 140, value: (r) => (r.lastAt ? new Date(r.lastAt).toLocaleString('vi-VN') : '') },
+            ]}
+          />
+          </div>
+        </div>
+      )}
+      {docId && <DocumentDetail id={docId} onClose={() => setDocId(null)} />}
     </Modal>
   );
 }

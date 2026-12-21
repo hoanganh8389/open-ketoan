@@ -68,13 +68,14 @@ function trungKhoa(rows: NhapRow[], keyOf: (r: NhapRow) => string): Map<number, 
 }
 
 /** Hồ sơ đang có → đầu vào của hàm lưu (không gồm người phụ thuộc). */
+// [2026-12-21 10:34 AM khanhtd] PHASE-044 — giữ loại hồ sơ khi nhập cập nhật: thiếu ô này thì hồ sơ cộng tác viên bị đổi thành nhân viên (đóng góp)
 function hoSoCu(r: NonNullable<Awaited<ReturnType<typeof getEmployee>>>): Omit<EmployeeIn, 'dependents'> {
   const e = toEmployee(r);
   return {
     code: e.code, fullName: e.fullName, branchCode: e.branchCode, hireDate: e.hireDate, wageRegion: e.wageRegion, idNumber: e.idNumber,
     personalTaxCode: e.personalTaxCode, socialInsuranceNo: e.socialInsuranceNo, bankAccount: e.bankAccount, bankName: e.bankName, status: e.status,
     note: e.note, unionMember: e.unionMember, taxResident: e.taxResident, costGroup: e.costGroup, orgUnitCode: e.orgUnitCode, confidential: e.confidential,
-    partnerCode: e.partnerCode, annualLeaveBase: e.annualLeaveBase,
+    kind: e.kind, partnerCode: e.partnerCode, annualLeaveBase: e.annualLeaveBase, birthDate: e.birthDate, jobTitle: e.jobTitle,
   } as Omit<EmployeeIn, 'dependents'>;
 }
 

@@ -58,7 +58,7 @@
       "bonus_accruals", "employee_tax_years", "pit_settlements", "pit_settlement_lines", "terminations",
       "productivity_funds", "productivity_fund_lines", "employee_bank_changes", "payroll_orders", "payroll_order_lines",
       "insurance_units", "insurance_unit_branches", "insurance_remits", "pit_declarations", "wage_zones", "pay_rounds"],
-    "reads": ["bizcity_read.branches", "bizcity_read.dimensions", "bizcity_read.partners"]
+    "reads": ["bizcity_read.branches", "bizcity_read.dimensions", "bizcity_read.partners", "bizcity_read.ledger_entries", "bizcity_read.ledger_lines"]
   },
   "libraries": [
     { "id": "vn.tham-so-phap-ly", "at": "docDate", "required": true }
@@ -209,6 +209,7 @@
     "nhan-su.thuong.tinh",
     "nhan-su.thuong.tra-lai",
     "nhan-su.to-khai-qtt.nop",
+    "nhan-su.to-khai-qtt.phu-luc",
     "nhan-su.to-khai-qtt.xem",
     "nhan-su.to-khai-tncn.doi-chieu",
     "nhan-su.to-khai-tncn.dong-bo-sung",
@@ -216,6 +217,7 @@
     "nhan-su.to-khai-tncn.mo-bo-sung",
     "nhan-su.to-khai-tncn.nop",
     "nhan-su.to-khai-tncn.xem",
+    "nhan-su.tra-thay.doi-chieu",
     "nhan-su.tra-thay.huy",
     "nhan-su.tra-thay.list",
     "nhan-su.tra-thay.luu",

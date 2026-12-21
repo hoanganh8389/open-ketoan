@@ -33,13 +33,13 @@
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
 | L1-07 | Δ4 `entity_tasks` giao cho vai trò ở một phạm vi, có hạn | L1-02 | L1-C06, L1-C07 | ✅ |
-| L1-08 | Quá hạn thì chuyển lên cấp trên theo cây đơn vị | L1-07 | L1-C08 | ☐ |
+| L1-08 | Quá hạn thì chuyển lên cấp trên theo cây đơn vị | L1-07 | L1-C08 | ✅ |
 
 ## C. Vòng đời xử lý ngoại lệ · 2%
 
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
-| L1-09 | So workflow lõi với các bước của hồ sơ ngoại lệ (BL-05); chỉ bổ sung phần thiếu: bằng chứng bắt buộc, người khác kiểm lại, điều kiện đóng | L1-07 | L1-C09 | ☐ |
+| L1-09 | So workflow lõi với các bước của hồ sơ ngoại lệ (BL-05); chỉ bổ sung phần thiếu: bằng chứng bắt buộc, người khác kiểm lại, điều kiện đóng | L1-07 | L1-C09 | ✅ |
 
 ## D. Hợp đồng, migration, tương thích · 2%
 
@@ -55,7 +55,7 @@
 
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
-| L1-14 | Bổ sung ca vào Trust Silk về quyền: từ chối nêu đúng bước, uỷ quyền hết giờ, quyền lúc ký | L1-02, L1-05 | L1-C15 | ☐ |
+| L1-14 | Bổ sung ca vào Trust Silk về quyền: từ chối nêu đúng bước, uỷ quyền hết giờ, quyền lúc ký | L1-02, L1-05 | L1-C15 | ✅ |
 
 ## F. Nâng cấp OpenSilk dùng chung · chưa có tỷ trọng
 

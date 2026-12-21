@@ -21,6 +21,7 @@ import { FORM_DOC_TYPES, SaleDocumentForm, type FormDocType } from './SaleDocume
 import { FormTabs } from '@/components/FormBlocks';
 import { TepChungTu, docRefOf } from '@/components/dinh-kem/TepChungTu';
 import { BangNho } from '@/components/khung';
+import { GiaVonChungTu } from './GiaVonChungTu';
 
 export { timChungTuTheoKhoa, type DocDetail };
 
@@ -30,7 +31,7 @@ export function DocumentDetail({ id, onClose, actions }: { id: string; onClose: 
   const qc = useQueryClient();
   // Chứng từ liên quan đang mở chồng lên (hoá đơn ↔ phiếu thanh toán ↔ đối trừ).
   const [subId, setSubId] = useState<string | null>(null);
-  const [tab, setTab] = useState<'doc' | 'entries' | 'log'>('doc');
+  const [tab, setTab] = useState<'doc' | 'entries' | 'cogs' | 'log'>('doc');
   const canPost = useAuth().can('documents:write');
   // Chuyển tiền nội bộ: kế toán xác nhận / bỏ xác nhận nơi nhận đã nhận tiền (định khoản ngay phía nơi nhận).
   const receipt = useMutation({
@@ -62,7 +63,7 @@ export function DocumentDetail({ id, onClose, actions }: { id: string; onClose: 
         <>
           {/* Trạng thái định khoản + nút định khoản riêng chứng từ này */}
           <TrangThaiDinhKhoan d={d} actions={actions} />
-          <FormTabs tabs={[['doc', 'Chứng từ'], ['entries', `Bút toán (${d.entries.length})`], ['log', 'Nhật ký định khoản']]} value={tab} onChange={setTab} />
+          <FormTabs tabs={[['doc', 'Chứng từ'], ['entries', `Bút toán (${d.entries.length})`], ...(isVoucher ? [] : [['cogs', 'Giá vốn'] as ['cogs', string]]), ['log', 'Nhật ký định khoản']]} value={tab} onChange={setTab} />
           <div style={{ marginTop: 6 }}>
           {tab === 'doc' && <>
           {d.status === 'cancelled' && <div className="alert alert-warn" style={{ marginBottom: 12 }}>Chứng từ đã huỷ.</div>}
@@ -149,6 +150,8 @@ export function DocumentDetail({ id, onClose, actions }: { id: string; onClose: 
           </>}
 
           {tab === 'entries' && <DanhSachButToan d={d} />}
+
+          {tab === 'cogs' && <GiaVonChungTu eventId={id} />}
 
           {tab === 'log' && <NhatKyDinhKhoan id={id} />}
           </div>

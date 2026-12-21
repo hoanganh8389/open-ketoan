@@ -16,7 +16,8 @@ const shopSchema = z.object({
 });
 
 export default defineAction({
-  id: 'pos.data-completeness', title: 'Độ đủ dữ liệu từng cửa hàng theo ngày', tags: ['Quản trị bán lẻ'],
+  // [2026-12-21 10:47 AM Võ Hoàng] sửa mã action: lõi đòi <module>.<thực thể>.<động từ> (≥ 3 phần) — mã 2 phần làm API không khởi động; đường dẫn HTTP giữ nguyên
+  id: 'pos.report.data-completeness', title: 'Độ đủ dữ liệu từng cửa hàng theo ngày', tags: ['Quản trị bán lẻ'],
   description: 'Cửa hàng phải gửi = đơn vị còn hoạt động có mở ca POS trong 30 ngày tới ngày D; đã gửi = có ca đã chốt mở trong ngày D (giờ Việt Nam). '
     + 'Trả số phải gửi, số đã gửi, danh sách chưa gửi, doanh thu của phần đã gửi (chưa gồm cửa hàng chưa gửi) và từng cửa hàng; cửa hàng chưa gửi có doanh thu null (Chưa nhận).',
   permission: 'pos:report', effect: 'read', idempotency: 'none',

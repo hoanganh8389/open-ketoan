@@ -2201,49 +2201,40 @@
           "message": "<PartnerPicker disabled={lockPartner}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx|busy || !dirty.length#1",
           "file": "apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx",
           "message": "<button disabled={busy || !dirty.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx|r.fromHistory#1",
           "file": "apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx",
           "message": "<input disabled={r.fromHistory}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx|r.fromHistory#2",
           "file": "apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx",
           "message": "<input disabled={r.fromHistory}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx|r.fromHistory#3",
           "file": "apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx",
           "message": "<NgayInput disabled={r.fromHistory}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx|r.fromHistory#4",
           "file": "apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx",
           "message": "<NgayInput disabled={r.fromHistory}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx|r.fromHistory#5",
           "file": "apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx",
           "message": "<select disabled={r.fromHistory}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx|r.fromHistory#6",
           "file": "apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx",
           "message": "<input disabled={r.fromHistory}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)",
           "why": "nợ tích luỹ tới dev 2026-12-03, chủ dự án chốt nhận vào baseline trước phát hành 0.2.0 (#807, docs/ops/PHAT-HANH-0.2.0.md §2 đợt 3)",
           "ref": "#807 · trả trước 0.3.0"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx|!p.ok.length#1",
           "file": "apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx",
           "message": "<button disabled={!p.ok.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
         {
-          "fp": "SC-UI-1|apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx|!p.ok.length#2",
           "file": "apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx",
           "message": "<button disabled={!p.ok.length}> bị chặn mà không nói vì sao / cách gỡ — bọc <BlockedHint blocked={{ why, fix }}> hoặc ghi title (R-BLOCK-1)"
         },
@@ -2585,7 +2576,6 @@
           "message": "19 thẻ <table> thô (dòng 132, 1990, 2329, 2720, 2728) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
         },
         {
-          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/gia-mua/GiaNccTheoMa.tsx|table",
           "file": "apps/web/src/phan-he/mua-hang/gia-mua/GiaNccTheoMa.tsx",
           "message": "2 thẻ <table> thô (dòng 84, 103) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
         },
@@ -2595,7 +2585,6 @@
           "message": "2 thẻ <table> thô (dòng 66, 132) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
         },
         {
-          "fp": "SC-UI-4|apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx|table",
           "file": "apps/web/src/phan-he/mua-hang/thanh-phan/BangGiaMua.tsx",
           "message": "2 thẻ <table> thô (dòng 266, 323) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
         },

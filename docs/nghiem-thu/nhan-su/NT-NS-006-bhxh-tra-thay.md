@@ -25,6 +25,9 @@ Người lao động nghỉ ốm, thai sản, dưỡng sức sau ốm / sinh đ�
 7. **Tiền BHXH chuyển về**: kế toán lập phiếu thu ở Quỹ (Nợ 1121 / Có 3383, đối tượng cơ quan BHXH) như thường; module không ghi khoản thu này.
 8. Một người không có hai dòng còn hiệu lực cùng loại, cùng số quyết định (`NS_BHXH_TT_DUP`) *(đề xuất — chống nhập trùng)*.
 
+9. **Phiếu lương** in riêng khoản trợ cấp (loại, số quyết định) sau dòng "Còn được nhận", rồi tới tổng được nhận. Không cộng vào thu nhập, thực lĩnh. Mẫu 02-LĐTL không đổi. <!-- [2026-12-21 11:15 AM khanhtd] G12: trợ cấp BHXH trên phiếu lương (đóng góp) -->
+10. **Đối chiếu tiền BHXH chuyển về** (chỉ xem, cần quyền mọi chi nhánh): người xem nhập khoảng tháng và tài khoản ghi Có khi nhận tiền (tính cả tài khoản con). Mỗi tháng: tổng phiếu thu còn hiệu lực ghi Có tài khoản đó theo ngày ghi sổ, trừ trợ cấp đã ghi sổ theo kỳ trả; chênh lệch cộng dồn từ tháng đầu. Phần trích BHXH của bảng lương cùng bên Có 3383 không tính vào. Trợ cấp chờ ghi sổ báo riêng. Module không viết số tài khoản. <!-- [2026-12-21 01:51 PM khanhtd] G12: đối chiếu tiền BHXH chuyển về (đóng góp) -->
+
 ## 3. Không được sai
 
 - Không phát sinh chi phí lương từ khoản trợ cấp; bút toán chỉ Nợ 3383 / Có 334.
@@ -43,10 +46,11 @@ Người lao động nghỉ ốm, thai sản, dưỡng sức sau ốm / sinh đ�
 | 6 | Số tiền 0 / âm, kỳ sai dạng, nhân viên ngoài phạm vi chi nhánh | Chặn đúng ô / 403 |
 | 7 | Kế toán (không quyền lập chi lương) thêm dòng | 403 |
 | 8 | Thêm dòng thứ hai cùng NV01, cùng loại, cùng số quyết định | Chặn `NS_BHXH_TT_DUP` |
+| 9 | In phiếu lương sau tình huống 1 | Còn được nhận 2.000.000; trợ cấp thai sản 18.000.000; tổng được nhận 20.000.000 |
+| 10 | Trợ cấp đã ghi sổ kỳ 11/2026: 20.000.000; phiếu thu Có 33831 ngày 20/11 15.000.000 và 05/12 6.000.000; đối chiếu 10–12/2026, tài khoản 3383 | Chênh lệch cộng dồn: tháng 10 = 0, tháng 11 = −5.000.000, tháng 12 = 1.000.000; huỷ phiếu 05/12 thì tiền chuyển về còn 15.000.000 |
 
 ## 5. Chưa chốt
 
 - Quy tắc 6 (trợ cấp không vào thu nhập chịu thuế / BH) và 8 (chặn trùng số quyết định) là đề xuất.
-- Hiện khoản trợ cấp trên phiếu lương gửi người lao động: để sau.
 - Nhập file danh sách duyệt (C70a-HD) từ cổng BHXH: để sau, cần mẫu file thật đã làm sạch.
-- Đối chiếu tiền BHXH đã chuyển về (phiếu thu Có 3383) với tổng trợ cấp đã trả: để sau (báo cáo).
+- Đối chiếu (quy tắc 10): chỉ tính phiếu thu; tiền BHXH ghi bằng phiếu kế toán thì chưa tính. Cách tính theo tháng ghi sổ và kỳ trả là đề xuất, chờ kế toán xác nhận. <!-- [2026-12-21 01:51 PM khanhtd] G12: đối chiếu tiền BHXH chuyển về (đóng góp) -->

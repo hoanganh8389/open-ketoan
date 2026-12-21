@@ -17,11 +17,12 @@ export type EmployeeRow = {
   status: 'probation' | 'official' | 'left'; is_active: boolean; note: string; row_version: number; updated_at: Date;
   union_member: boolean; tax_resident: boolean; kind: EmployeeKind; cost_group: CostGroup; org_unit_code: string | null; confidential: boolean; partner_code: string | null;
   annual_leave_base: number; bank_changed_on: string | null; wage_zone_id: string | null; wage_zone_code: string | null;
+  birth_date: string | null; job_title: string | null; // [2026-12-21 10:30 AM khanhtd] PHASE-044 — G04 / G18: ngày sinh, chức danh cho D02-LT (đóng góp)
 };
 // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: ngày áp số tài khoản mới (đóng góp)
 const EMP_COLS = sql`id::text, code, full_name, branch_code, hire_date::text, wage_region, id_number, personal_tax_code, social_insurance_no, bank_account,
   bank_name, status, is_active, note, row_version, updated_at, union_member, tax_resident, kind, cost_group, org_unit_code, confidential, partner_code,
-  annual_leave_base, bank_changed_on::text, wage_zone_id::text,
+  annual_leave_base, bank_changed_on::text, wage_zone_id::text, birth_date::text, job_title,
   (SELECT z.code FROM mod_nhan_su.wage_zones z WHERE z.id = wage_zone_id) AS wage_zone_code`; // [2026-12-17 11:50 AM khanhtd] PHASE-044 — G14 / NT-NS-002: mục vùng lương của hồ sơ (đóng góp)
 
 export type ContractRow = {
@@ -43,6 +44,7 @@ export const toEmployee = (r: EmployeeRow) => ({
   bankName: r.bank_name, status: r.status, isActive: r.is_active, note: r.note, version: r.row_version, updatedAt: iso(r.updated_at),
   unionMember: r.union_member, taxResident: r.tax_resident, kind: r.kind, costGroup: r.cost_group, orgUnitCode: r.org_unit_code, confidential: r.confidential, partnerCode: r.partner_code,
   annualLeaveBase: r.annual_leave_base, bankChangedOn: r.bank_changed_on, wageZoneCode: r.wage_zone_code,
+  birthDate: r.birth_date, jobTitle: r.job_title,
 });
 export const toContract = (r: ContractRow) => ({
   id: r.id, employeeId: r.employee_id, employeeCode: r.employee_code, employeeName: r.employee_name, branchCode: r.branch_code,
@@ -96,15 +98,15 @@ export type EmployeeValues = {
   code: string; fullName: string; branchCode: string; hireDate: string; wageRegion: number; idNumber: string | null; personalTaxCode: string | null;
   socialInsuranceNo: string | null; bankAccount: string | null; bankName: string | null; status: 'probation' | 'official' | 'left'; note: string;
   unionMember: boolean; taxResident: boolean; kind: EmployeeKind; costGroup: CostGroup; orgUnitCode: string | null; confidential: boolean; partnerCode: string | null;
-  annualLeaveBase: number;
+  annualLeaveBase: number; birthDate: string | null; jobTitle: string | null;
 };
 
 export async function insertEmployee(tx: Tx, tenantId: string, v: EmployeeValues, actor: string): Promise<string> {
   return (await sql<{ id: string }>`
     INSERT INTO mod_nhan_su.employees (tenant_id, code, full_name, branch_code, hire_date, wage_region, id_number, personal_tax_code,
-      social_insurance_no, bank_account, bank_name, status, note, union_member, tax_resident, kind, cost_group, org_unit_code, confidential, partner_code, annual_leave_base, created_by, updated_by)
+      social_insurance_no, bank_account, bank_name, status, note, union_member, tax_resident, kind, cost_group, org_unit_code, confidential, partner_code, annual_leave_base, birth_date, job_title, created_by, updated_by)
     VALUES (${tenantId}, ${v.code}, ${v.fullName}, ${v.branchCode}, ${v.hireDate}::date, ${v.wageRegion}, ${v.idNumber}, ${v.personalTaxCode},
-      ${v.socialInsuranceNo}, ${v.bankAccount}, ${v.bankName}, ${v.status}, ${v.note}, ${v.unionMember}, ${v.taxResident}, ${v.kind}, ${v.costGroup}, ${v.orgUnitCode}, ${v.confidential}, ${v.partnerCode}, ${v.annualLeaveBase}, ${actor}, ${actor})
+      ${v.socialInsuranceNo}, ${v.bankAccount}, ${v.bankName}, ${v.status}, ${v.note}, ${v.unionMember}, ${v.taxResident}, ${v.kind}, ${v.costGroup}, ${v.orgUnitCode}, ${v.confidential}, ${v.partnerCode}, ${v.annualLeaveBase}, ${v.birthDate}::date, ${v.jobTitle}, ${actor}, ${actor})
     RETURNING id::text`.execute(tx)).rows[0]!.id;
 }
 
@@ -116,6 +118,7 @@ export async function updateEmployee(tx: Tx, id: string, version: number, v: Emp
       bank_account = ${v.bankAccount}, bank_name = ${v.bankName}, status = ${v.status}, note = ${v.note},
       union_member = ${v.unionMember}, tax_resident = ${v.taxResident}, kind = ${v.kind}, cost_group = ${v.costGroup}, org_unit_code = ${v.orgUnitCode},
       confidential = ${v.confidential}, partner_code = ${v.partnerCode}, annual_leave_base = ${v.annualLeaveBase},
+      birth_date = ${v.birthDate}::date, job_title = ${v.jobTitle},
       row_version = row_version + 1, updated_by = ${actor}, updated_at = now()
      WHERE id = ${id}::bigint AND row_version = ${version}`.execute(tx);
   return Number(r.numAffectedRows ?? 0);
@@ -129,11 +132,11 @@ export async function setActive(tx: Tx, id: string, version: number, active: boo
 }
 
 export async function dependentsOf(tx: Tx, employeeId: string) {
-  return (await sql<{ full_name: string; relation: string; id_number: string | null; tax_code: string | null; from_month: string; to_month: string | null; reg_status: DependentRegStatus; reg_submitted_on: string | null }>`
-    SELECT full_name, relation, id_number, tax_code, from_month, to_month, reg_status, reg_submitted_on::text FROM mod_nhan_su.dependents
+  return (await sql<{ full_name: string; relation: string; id_number: string | null; tax_code: string | null; from_month: string; to_month: string | null; reg_status: DependentRegStatus; reg_submitted_on: string | null; birth_date: string | null }>`
+    SELECT full_name, relation, id_number, tax_code, from_month, to_month, reg_status, reg_submitted_on::text, birth_date::text FROM mod_nhan_su.dependents
      WHERE employee_id = ${employeeId}::bigint ORDER BY from_month, id`.execute(tx)).rows
     .map((d) => ({ fullName: d.full_name, relation: d.relation, idNumber: d.id_number, taxCode: d.tax_code, fromMonth: d.from_month, toMonth: d.to_month,
-      regStatus: d.reg_status, regSubmittedOn: d.reg_submitted_on }));
+      regStatus: d.reg_status, regSubmittedOn: d.reg_submitted_on, birthDate: d.birth_date }));
 }
 
 /** Lưu người phụ thuộc theo bộ: thay cả danh sách của hồ sơ (người phụ thuộc không có chứng từ trỏ tới). */
@@ -141,9 +144,9 @@ export async function replaceDependents(tx: Tx, tenantId: string, employeeId: st
   await sql`DELETE FROM mod_nhan_su.dependents WHERE employee_id = ${employeeId}::bigint`.execute(tx);
   for (const d of list) {
     await sql`
-      INSERT INTO mod_nhan_su.dependents (tenant_id, employee_id, full_name, relation, id_number, tax_code, from_month, to_month, reg_status, reg_submitted_on, created_by)
+      INSERT INTO mod_nhan_su.dependents (tenant_id, employee_id, full_name, relation, id_number, tax_code, from_month, to_month, reg_status, reg_submitted_on, birth_date, created_by)
       VALUES (${tenantId}, ${employeeId}::bigint, ${d.fullName.trim()}, ${d.relation.trim()}, ${d.idNumber?.trim() || null}, ${d.taxCode?.trim() || null},
-        ${d.fromMonth}, ${d.toMonth || null}, ${d.regStatus ?? 'none'}, ${d.regSubmittedOn?.trim() || null}::date, ${actor})`.execute(tx);
+        ${d.fromMonth}, ${d.toMonth || null}, ${d.regStatus ?? 'none'}, ${d.regSubmittedOn?.trim() || null}::date, ${d.birthDate?.trim() || null}::date, ${actor})`.execute(tx);
   }
 }
 
@@ -270,7 +273,7 @@ export async function listRuns(tx: Tx, f: { period?: string; branches: readonly 
        AND ${f.period ? sql`period = ${f.period}` : sql`true`}
        AND ${f.status ? sql`status = ${f.status}` : sql`true`}
        AND ${f.kind === 'all' ? sql`true` : sql`kind = ${f.kind ?? 'salary'}`}
-     ORDER BY period DESC, branch_code, id DESC LIMIT 500`.execute(tx)).rows;
+     ORDER BY period DESC, branch_code, payroll_runs.id DESC LIMIT 500`.execute(tx)).rows;
 }
 
 export async function getRun(tx: Tx, id: string, lock = false): Promise<RunRow | null> {

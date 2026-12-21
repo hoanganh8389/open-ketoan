@@ -67,6 +67,7 @@ export async function backInsD02(tx: Tx, period: string, branches: readonly stri
   return (await backInsLines(tx, period, branches)).flatMap((l) => l.back_ins.map((b) => ({
     employeeId: l.employee_id, employeeCode: l.employee_code, employeeName: l.full_name, socialInsuranceNo: l.social_insurance_no, branchCode: l.branch_code,
     kind: 'dieu-chinh' as const, reason: `Truy đóng tăng lương đóng BH kỳ ${b.period.slice(5, 7)}/${b.period.slice(0, 4)}`, from: `${b.period}-01`,
-    oldWage: Number(b.oldWage), newWage: Number(b.newWage), contractNo: l.contract_no,
+    oldWage: Number(b.oldWage), newWage: Number(b.newWage), contractNo: l.contract_no, back: true as const,
+    person: { birthDate: l.birth_date, jobTitle: l.job_title, contracts: [{ contractNo: l.contract_no, kind: l.contract_kind, startDate: l.contract_start, base: 0, allowance: 0 }] },
   })));
 }

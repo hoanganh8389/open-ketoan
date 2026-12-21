@@ -77,9 +77,9 @@ describe('Hành trình một mặt hàng', () => {
     expect(d.summary).toMatchObject({ events: 7, operationalEvents: 2, accountingEvents: 5, inQty: 25, outQty: 11 });
   });
 
-  it('bút toán mang mã hàng: có dòng giá vốn 6321 / 1561 của phiếu giá vốn tháng, nối về chứng từ cogs', async () => {
+  it('bút toán mang mã hàng: có dòng giá vốn 6321 / 1561 trên phiếu bán (bút toán giá vốn của phiếu)', async () => {
     const d = (await call(ctx, 'GET', '/api/v1/lineage/items/SUA01')).body.data;
-    const cogs = d.entries.filter((l: { docKey: string }) => l.docKey === 'cogs:CN01:2026-10');
+    const cogs = d.entries.filter((l: { docKey: string }) => (l as { docType?: string }).docType === 'cogs' && l.docKey === 'BAN-CN01');
     expect(cogs.map((l: { account: string; debit: number; credit: number }) => [l.account, l.debit, l.credit])).toEqual(expect.arrayContaining([['6321', 146000, 0], ['1561', 0, 146000]]));
     expect(cogs.every((l: { status: string }) => l.status === 'posted')).toBe(true);
   });

@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 34
+      "count": 33
     },
     {
       "key": "merging",
@@ -20,12 +20,12 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 223
+      "count": 222
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 99
+      "count": 100
     },
     {
       "key": "paused",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 466
+      "count": 467
     }
   ],
   "items": [
@@ -11185,7 +11185,7 @@
     {
       "id": "S044-17",
       "phase": "PHASE-044",
-      "title": "G04 — dữ liệu D02-LT báo tăng / giảm / điều chỉnh mức đóng (xuất tệp chờ mẫu QĐ 366 ⛔)",
+      "title": "G04 — dữ liệu D02-LT báo tăng / giảm / điều chỉnh mức đóng (kèm mẫu D02-LT QĐ 366)",
       "priority": "P1",
       "status": "partial",
       "column": "doing",
@@ -12892,15 +12892,9 @@
       "phase": "PHASE-047",
       "title": "SUC-01 · = S046-9c — GRID: lõi thêm G1 vừa chiều cao không giật, G2 chỗ cắm khi trống + nhãn dòng tổng khi xuất (mỗi cái có test, phát hành bản vá); rồi @/comp…",
       "priority": "P0",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "H-Joyy (phiên Claude, s047-45-luoi)",
-        "branch": "feat/s047-45-luoi-loi",
-        "state": "đang làm",
-        "since": "2026-12-17",
-        "dot": "PHASE-047 · SUC-01b — GRID: @/components/DataGrid vẽ bằng @bizcity/web-shell/data-grid 0.9.4 qua ad…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -12937,8 +12931,8 @@
       "phase": "PHASE-047",
       "title": "SUC-04 · = S046-9d — DIALOG + ô nhập: Modal / Field / NumInput / Money / NgayInput sang form-kit / filter-kit / dialog-host; sửa Modal đóng khi Esc lúc form cò…",
       "priority": "P1",
-      "status": "todo",
-      "column": "todo",
+      "status": "partial",
+      "column": "partial",
       "claim": null,
       "modules": [],
       "facet": "F1",

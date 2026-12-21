@@ -73,7 +73,7 @@ describe('PHASE-048 W3c — phiếu chuyển một đầu chưa xác định chi
     const lines = await db.selectFrom('ledger_lines as l').innerJoin('ledger_entries as e', 'e.id', 'l.entry_id')
       .innerJoin('accounting_events as a', 'a.id', 'e.event_id').leftJoin('partners as p', 'p.id', 'l.partner_id')
       .select(['l.account_code', 'l.debit', 'p.code as partner'])
-      .where('a.tenant_id', '=', tenantId).where('a.doc_type', '=', 'cogs').where('a.status', '=', 'posted')
+      .where('a.tenant_id', '=', tenantId).where('e.doc_type', '=', 'cogs')
       .where('e.status', '=', 'posted').where('e.is_reversal', '=', false).where('l.debit', '>', 0 as never).execute();
     expect(lines.map((x) => ({ debit: Number(x.debit), partner: x.partner }))).toContainEqual({ debit: 140000, partner: 'CN-KHO-MB' });
 

@@ -42,6 +42,7 @@
 - Quy tắc 5, 6: **chốt 18/12/2026 giữ như đang làm** — chặn khi thiếu tỉnh trụ sở / chi nhánh chưa gắn đơn vị BHXH, chỉ cảnh báo khi thiếu MST chi nhánh / cơ quan thuế quản lý. <!-- [2026-12-18 10:19 PM khanhtd] PHASE-044 — G09: chốt quy tắc 5, 6 (đóng góp) -->
 - Đổi phụ lục mà [42] không đổi (chi nhánh đổi đơn vị BHXH sau khi nộp): chưa coi là khai bổ sung.
 - Tệp XML phụ lục: chờ mẫu / XSD như tờ khai.
+- **Bảng in đủ cột** theo [bản chụp TT 89/2026](https://amis.misa.vn/wp-content/uploads/2026/07/89_15072026_180604.pdf) trang 310–311 (đề xuất, chờ kế toán xác nhận) <!-- [2026-12-21 10:39 AM khanhtd] G09: 05-1/PBT đủ cột [06]–[14] (đóng góp) -->: dòng 1 là Trụ sở chính (gộp mọi chi nhánh cùng tỉnh); chi nhánh khác tỉnh có chi thu nhập nhưng chưa phát sinh thuế vẫn có dòng; [11] = thu nhập của người có thuế khấu trừ trong quý, xét trên cả đơn vị (Σ [10] = [20], Σ [11] = [29], Σ [14] = [42] của tờ khai); [12], [13] đếm theo từng nơi; [08a] xã / phường điền tay. Quy tắc chặn 5, 6 và cách đánh dấu [14] không đổi; bản ghi nhận nộp vẫn lưu số thuế từng chi nhánh như trước.
 
 <!-- [2026-12-18 08:55 PM khanhtd] PHASE-044 — G09 / NT-NS-015: phân bổ thuế chi nhánh khác tỉnh (đóng góp) -->
 **Đã làm:**

@@ -78,6 +78,18 @@ describe.skipIf(!HAS)('PHASE-044 — nhập Excel nhân sự', () => {
     expect(c.rows[0]!.errors[0]).toContain('Đã có hồ sơ');
   });
 
+  // [2026-12-21 10:36 AM khanhtd] PHASE-044 — G04 / G21: cột ngày sinh, chức danh; cập nhật từ Excel giữ loại hồ sơ cộng tác viên (đóng góp)
+  it('hồ sơ — ngày sinh, chức danh từ tệp; cập nhật hồ sơ cộng tác viên không đổi thành nhân viên', async () => {
+    await dm04('NVX03');
+    ok(await req('POST', `${M}/nhan-vien`, { code: 'NVX03', fullName: 'Cộng tác viên X03', branchCode: 'CN01', hireDate: '2026-11-01', wageRegion: 1, status: 'official', kind: 'contractor', dependents: [] }));
+    const o = await nhap('/nhap/nhan-vien', { dryRun: false, mode: 'update', rows: [{ row: 2, code: 'NVX03', birthDate: '15/08/1995', jobTitle: 'Giao hàng' }] });
+    expect(tomTat(o)).toEqual([[2, 'update']]);
+    const e = ok(await req('GET', `${M}/nhan-vien/${(await hoSo('NVX03')).id}`));
+    expect([e.kind, e.birthDate, e.jobTitle]).toEqual(['contractor', '1995-08-15', 'Giao hàng']);
+    const bad = await nhap('/nhap/nhan-vien', { dryRun: true, mode: 'update', rows: [{ row: 2, code: 'NVX03', birthDate: '45/08/1995' }] });
+    expect(bad.rows[0]!.errors[0]).toContain('Ngày sinh');
+  });
+
   it('người phụ thuộc — thêm, trùng CCCD thì thay; nhân viên chưa có hồ sơ bị chặn; trùng người trong tệp bị chặn', async () => {
     const o = await nhap('/nhap/nguoi-phu-thuoc', { dryRun: false, rows: [
       { row: 2, employeeCode: 'NVX01', fullName: 'Con A', relation: 'Con', idNumber: '001200000201', fromMonth: '01/2026' },

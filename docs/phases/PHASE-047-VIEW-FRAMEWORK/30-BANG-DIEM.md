@@ -357,3 +357,30 @@ Trong lúc chờ open-silk #789 (tuỳ chọn `sortTrigger="button"`, mục 1 �
 | Kiểm (LOCAL_ONLY) | web vitest 199/201 (2 đỏ có sẵn trên `dev`: `o-ngay-goc`, `i18n/chu`) · `xuatBang.test.tsx` 10/10 · `colResize.test.ts` 2/2 (mới) · `DataGrid.test.tsx` kiểm cả hai lưới · NT-BH-098 13/13 · web tsc · vite build · `kiem-chuan.sh` ĐẠT · i18n mới = `dev` · lint 0 |
 
 **Còn lại của S047-45:** gỡ lưới app (`LuoiApp`, `buocSapXep` / `locSapXep` của S047-43, quyết định §4.6) sau một thời gian chạy lưới lõi mặc định không có báo lỗi; khi gỡ, bí danh CSS chuyển thành CSS viết thẳng cho `bz-grid-*` và bỏ cờ `?luoi=app`.
+
+### 4.14 S047-45 đợt 4 — gỡ lưới app, CSS lưới lõi tĩnh (21/12)
+<!-- [2026-12-21 05:00 PM Võ Hoàng] PHASE-047 — S047-45 đợt 4: gỡ lưới app (4a) + CSS tĩnh thay bộ dịch (4b), so trước / sau 8 màn (đóng góp) -->
+
+| Mục | Đợt 4 (#2341, vào `dev`; mã chưa lên `main`) |
+|---|---|
+| Đo trước khi gỡ | `loi.mjs --since 3d`: 0 lần ghi bị từ chối do lưới, 32 lỗi kỹ thuật đều ngoài lưới (khởi động `NOT_READY` 19/12, CSDL `ECONNREFUSED` 20/12). Bản cài không build lại nên tín hiệu yếu; chủ chỉ đạo làm luôn cả 4a + 4b |
+| 4a gỡ lưới app | `DataGrid.tsx` chỉ còn cổng sang lưới lõi: bỏ `LuoiApp`, `buocSapXep` / `locSapXep` (S047-43, quyết định §4.6 đã tới điểm gỡ), prop `loi`, cờ máy `?luoi=app`. Giữ `Column` / `DataGridProps` (0 màn đổi), `matcher` (RaSoatLapChungTu), `ValuePicker` (khung/LocCot), `laCotChucNang`. Bỏ nhánh `dgrid-*` ở `BangXemNhanh`, `colResize.laBangLuoi`, CSS ACC41 |
+| 4b CSS tĩnh | `components/bang-luoi/luoi-loi.css` sinh một lần từ bộ dịch, luật và thứ tự giống hệt thẻ style lúc chạy; vẫn gắn cuối `<body>` (giữ thứ tự ưu tiên với style của lõi). Xoá bộ dịch và test của nó. Bỏ 128 luật / nhánh chọn `dgrid-*` chết ở 8 tệp CSS; giữ `tr.dgrid-filter`, `.dgrid-funnel`, `.dgrid-picker*` (bảng thô, hộp lọc nhanh) |
+| Test | 7 ca S047-43 kiểm trên lưới lõi (`nextSort` / `applyView` của `@bizcity/web-shell` + bảng vẽ thật). Test chặn mới: `luoi-loi.css` không còn `dgrid`; CSS của app không thêm lại lớp của lưới app. Nợ: `xu-ly-hoa-don.css` (dòng CHUNG-TU · DIEUCHINH giữ) còn 3 lớp, chỉ được bớt |
+| So trước / sau (LOCAL_ONLY) | 8 màn (MH11, Hợp đồng, Chính sách, Tồn max, Kho, DM mặt hàng, DM NCC, ACC41): dấu vân computed style 18 phần tử lưới mỗi màn **giống hệt**; ảnh vùng nội dung **giống từng điểm ảnh** (chỉ khác "N online" ở thanh trên, số đo Bàn soi). Mở `?luoi=app`: vẫn lưới lõi, thẻ style là bản tĩnh |
+| Kiểm (LOCAL_ONLY) | web vitest 253/256 (3 đỏ có sẵn trên `dev`: `o-ngay-goc`, `i18n/chu` cogs.*, `khung.test` S047-31 hết giờ) · `DataGrid.test` + `bang-luoi` + `colResize` 20/20 · web tsc · vite build · `kiem-chuan.sh` ĐẠT · selfcheck 0 đỏ mới · i18n mới 3543 → 3542 so với `dev` · hook pre-push ĐẠT |
+
+S047-45 xong cả bốn đợt. Việc lấy ý từ đây: sửa giao diện lưới thì sửa thẳng `luoi-loi.css` theo lớp `bz-grid-*`; luật cho `table.grid` ở CSS của màn không còn tự áp sang lưới lõi.
+
+### 4.15 S047-48 đợt 1 — Modal: Q008-7 ở app, đề xuất lõi (21/12)
+<!-- [2026-12-21 05:26 PM Võ Hoàng] PHASE-047 — S047-48 đợt 1: so Modal lõi với Modal app, sửa Q008-7, gửi VFER (đóng góp) -->
+
+| Mục | Đợt 1 (#2348, vào `dev`; mã chưa lên `main`) |
+|---|---|
+| So Modal lõi 0.9.7 với Modal app | lõi có Ctrl + S, xem trước rồi Sửa, "Ghi và thoát", nhắc bấm Sửa, chỗ cắm thu nhỏ / Hướng dẫn / `onBlockedSave`. Thiếu: (1) `Modal` không gọi `closeDecision` — Esc / nền đóng cả form sửa dở; (2) không gắn được thuộc tính vào thân / chân cho báo lỗi tại ô (`useKiemLoi`); (3) lớp `bz-modal*` / `bz-btn` cố định, tiêu đề cắt một dòng — 13 tệp CSS app bám `.modal*`; (4) ngăn xếp hộp dò `.bz-modal-mask`, mã app dò `.modal-mask` ⇒ trộn hai loại thì Esc ở hộp con có thể đóng form cha |
+| Quyết định | người dùng chọn đề xuất lõi trước, không vá DOM của lõi. Gửi [VFER-026](https://github.com/hoanganh8389/open-silk/issues/882), [VFER-027](https://github.com/hoanganh8389/open-silk/issues/883), [VFER-028](https://github.com/hoanganh8389/open-silk/issues/884) |
+| Q008-7 ở app | `Modal` dò "sửa dở" (ô nhập của chính hộp; bỏ ô tìm, ô lọc bảng, phễu, `data-khong-sua-do`, hộp con); Esc / bấm nền xin đóng qua `closeDecision` của lõi — sửa dở thì không đóng, nhắc ở chân; ✕ / Thoát đóng như cũ |
+| Thử thật (LOCAL_ONLY) | DM nhà cung cấp → Thêm: chưa gõ Esc đóng; đã gõ Esc / bấm nền **không đóng** + câu nhắc; ✕ đóng; chỉ gõ ô tìm Esc đóng. Đối chứng mã cũ: đã gõ Esc / bấm nền đều đóng mất form |
+| Kiểm (LOCAL_ONLY) | `ui-modal.test.tsx` 7/7 · web vitest 260/263 (3 đỏ có sẵn trên `dev`) · web tsc · vite build · `kiem-chuan.sh` ĐẠT · i18n mới = `dev` · hook pre-push ĐẠT |
+
+Còn của S047-48: đợt 2 chuyển `Modal` sang lõi (sau khi lõi phát hành VFER-027/028), `Field` / `NumInput` / `Money` / `NgayInput` (lõi đã có `form-kit`, `DateInput`), `hoiNhap(toiThieu)` khi có VFER-026.

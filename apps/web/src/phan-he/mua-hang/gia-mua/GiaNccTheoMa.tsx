@@ -18,6 +18,9 @@ import { errorText } from '@/lib/api';
 import { price as donGia, roundPrice } from '@/lib/format';
 import { purchaseApi, today, useNames } from '../du-lieu';
 import { ChonThue, nhanLoai, useLoaiThue, type LoaiThue } from '@/lib/thueGtgt';
+import { BangDong } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
+// [2026-12-21 10:43 AM Võ Hoàng] PHASE-047 — SC-UI-4 đợt I: bảng đợt giá và bảng lịch sử của từng NCC sang BangDong chung (dòng ngừng / hết hạn = off, bấm dòng để sửa); tiêu đề qua t() (đóng góp)
 import { NgayInput } from '@/components/NgayInput';
 
 const dmy = (iso?: string | null) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
@@ -25,6 +28,7 @@ const SHOW = 3;
 type Form = Partial<SupplierProduct> & { partnerCode: string | null; unit: string };
 
 export function GiaNccTheoMa({ sku, name, onChanged }: { sku: string; name: string; onChanged?: () => void }) {
+  const { t } = useT(); // [2026-12-21 10:44 AM Võ Hoàng] PHASE-047 — đợt I: tiêu đề qua t() (đóng góp)
   const qc = useQueryClient();
   const names = useNames();
   const q = useQuery({ queryKey: ['mua-hang', 'supplier-products', 'by-ncc', sku], queryFn: () => purchaseApi.supplierProducts({ sku, all: true }) });
@@ -81,32 +85,25 @@ export function GiaNccTheoMa({ sku, name, onChanged }: { sku: string; name: stri
               <button type="button" className="btn btn-xs" data-view-ok onClick={() => setShowLog((m) => ({ ...m, [pc]: !m[pc] }))} title="Các lần thêm / sửa / xoá giá của nhà cung cấp này">{showLog[pc] ? 'Ẩn lịch sử' : `Lịch sử (${logOf.get(pc)?.length ?? 0})`}</button>
               <button type="button" className="btn btn-xs" onClick={() => setOpen(newFor(pc || null, list[0]))} title="Thêm đợt giá mới cho nhà cung cấp này (giữ các đợt cũ)"><Plus size={12} /> Giá mới</button>
             </div>
-            <table className="mh-mini">
-              <thead><tr><th title="Đơn vị tính của giá">ĐVT</th><th title="Thuế suất của đợt giá (trống = theo mặt hàng)">Thuế</th><th className="num" title="Giá mua theo ĐVT, chưa thuế GTGT">Giá chưa thuế</th><th className="num" title="Giá mua theo ĐVT, gồm thuế GTGT">Giá gồm thuế</th><th title="Giá thuộc hợp đồng mua nào của NCC (trống = giá ngoài hợp đồng)">Hợp đồng</th><th title="Khoảng ngày áp dụng giá">Hiệu lực</th><th title="Mã / tên hàng nhà cung cấp ghi trên hoá đơn">Bên NCC</th><th>Ghi chú</th><th title="Người sửa, lúc sửa">Sửa lần cuối</th></tr></thead>
-              <tbody>
-                {shown.map((r) => (
-                  <tr key={r.id} className={`row-click${live(r) ? '' : ' muted'}`} onClick={() => setOpen({ ...r, partnerCode: r.partnerCode ?? null })} title="Bấm để sửa / xoá">
-                    <td>{r.unit}</td>
-                    <td style={{ fontSize: 12 }}>{(() => { const t = loaiThue.find((x) => x.code === (r.taxCode || thueMh)); return t ? nhanLoai(t) : <span className="mh-warn">Chưa chọn</span>; })()}</td>
-                    <td className="num">{asPrice(r, false) !== null ? donGia(asPrice(r, false)!) : <span className="muted">chưa thiết lập</span>}</td>
-                    <td className="num">{asPrice(r, true) !== null ? donGia(asPrice(r, true)!) : ''}</td>
-                    <td className="mono" style={{ whiteSpace: 'nowrap' }}>{r.contractCode || <span className="muted" style={{ fontFamily: 'inherit' }}>không theo HĐ</span>}</td>
-                    <td style={{ whiteSpace: 'nowrap' }}>{r.validFrom || r.validTo ? `${dmy(r.validFrom) || '…'} → ${dmy(r.validTo) || 'nay'}` : 'mọi ngày'}{live(r) ? <span className="badge badge-ok" style={{ marginLeft: 6, fontSize: 10.5 }}>đang áp</span> : !r.isActive ? <span className="badge badge-gray" style={{ marginLeft: 6, fontSize: 10.5 }}>ngừng</span> : null}</td>
-                    <td style={{ fontSize: 12 }}>{[r.nccSku, r.nccName].filter(Boolean).join(' · ')}</td>
-                    <td style={{ fontSize: 12 }}>{r.note}</td>
-                    <td className="muted" style={{ fontSize: 11 }}>{r.updatedBy ? `${r.updatedBy} · ${new Date(r.updatedAt!).toLocaleString('vi-VN', { hour12: false })}` : ''}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <BangDong rows={shown} rowKey={(r) => r.id!} rowClass={(r) => (live(r) ? undefined : 'off')} rowTitle={() => 'Bấm để sửa / xoá'} onRowClick={(r) => setOpen({ ...r, partnerCode: r.partnerCode ?? null })}
+              cot={[
+                { key: 'dvt', ten: t('bang:gia_mua.unit'), title: 'Đơn vị tính của giá', rong: 90, o: (r) => r.unit },
+                { key: 'thue', ten: t('bang:gia_mua.tax'), title: 'Thuế suất của đợt giá (trống = theo mặt hàng)', rong: 130, o: (r) => { const lt = loaiThue.find((x) => x.code === (r.taxCode || thueMh)); return <span style={{ fontSize: 12 }}>{lt ? nhanLoai(lt) : <span className="mh-warn">Chưa chọn</span>}</span>; } },
+                { key: 'giaChua', ten: t('bang:gia_mua.price_ex'), title: 'Giá mua theo ĐVT, chưa thuế GTGT', so: true, rong: 130, o: (r) => (asPrice(r, false) !== null ? donGia(asPrice(r, false)!) : <span className="muted">chưa thiết lập</span>) },
+                { key: 'giaGom', ten: t('bang:gia_mua.price_inc_plain'), title: 'Giá mua theo ĐVT, gồm thuế GTGT', so: true, rong: 130, o: (r) => (asPrice(r, true) !== null ? donGia(asPrice(r, true)!) : '') },
+                { key: 'hd', ten: t('bang:gia_mua.contract_short'), title: 'Giá thuộc hợp đồng mua nào của NCC (trống = giá ngoài hợp đồng)', o: (r) => (r.contractCode ? <span className="mono">{r.contractCode}</span> : <span className="muted">không theo HĐ</span>) },
+                { key: 'hl', ten: t('bang:gia_mua.validity'), title: 'Khoảng ngày áp dụng giá', o: (r) => <>{r.validFrom || r.validTo ? `${dmy(r.validFrom) || '…'} → ${dmy(r.validTo) || 'nay'}` : 'mọi ngày'}{live(r) ? <span className="badge badge-ok" style={{ marginLeft: 6, fontSize: 10.5 }}>đang áp</span> : !r.isActive ? <span className="badge badge-gray" style={{ marginLeft: 6, fontSize: 10.5 }}>ngừng</span> : null}</> },
+                { key: 'ncc', ten: t('bang:gia_mua.ncc_side'), title: 'Mã / tên hàng nhà cung cấp ghi trên hoá đơn', rong: 210, o: (r) => <span style={{ fontSize: 12 }}>{[r.nccSku, r.nccName].filter(Boolean).join(' · ')}</span> },
+                { key: 'note', ten: t('ketoan:field.notes'), o: (r) => <span style={{ fontSize: 12 }}>{r.note}</span> },
+                { key: 'sua', ten: t('bang:gia_mua.updated'), title: 'Người sửa, lúc sửa', o: (r) => <span className="muted" style={{ fontSize: 11 }}>{r.updatedBy ? `${r.updatedBy} · ${new Date(r.updatedAt!).toLocaleString('vi-VN', { hour12: false })}` : ''}</span> },
+              ]} />
             {showLog[pc] && (
-              <table className="mh-mini ncc-log" style={{ marginTop: 6 }}>
-                <thead><tr><th>Lúc</th><th>Người</th><th>Thay đổi</th></tr></thead>
-                <tbody>
-                  {(logOf.get(pc) ?? []).map((x, i) => <tr key={i}><td>{new Date(x.ts).toLocaleString('vi-VN', { hour12: false })}</td><td>{x.user}</td><td style={{ fontSize: 12, whiteSpace: 'normal' }}>{x.text}</td></tr>)}
-                  {!(logOf.get(pc) ?? []).length && <tr><td colSpan={3} className="muted">Chưa có thay đổi.</td></tr>}
-                </tbody>
-              </table>
+              <BangDong style={{ marginTop: 6 }} rows={logOf.get(pc) ?? []} rowKey={(_x, i) => String(i)} trong={t('bang:gia_mua.no_changes')}
+                cot={[
+                  { key: 'luc', ten: t('bang:gia_mua.at'), rong: 160, o: (x) => new Date(x.ts).toLocaleString('vi-VN', { hour12: false }) },
+                  { key: 'nguoi', ten: t('bang:gia_mua.user'), rong: 140, o: (x) => x.user },
+                  { key: 'doi', ten: t('ketoan:field.changes'), o: (x) => <span style={{ fontSize: 12, whiteSpace: 'normal' }}>{x.text}</span> },
+                ]} />
             )}
             {list.length > SHOW && <button type="button" className="link" data-view-ok style={{ fontSize: 12, marginTop: 4 }} onClick={() => setMore((m) => ({ ...m, [pc]: !m[pc] }))}>{more[pc] ? 'Thu gọn' : `Xem thêm ${list.length - SHOW} đợt giá cũ`}</button>}
           </div>

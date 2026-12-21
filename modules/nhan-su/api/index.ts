@@ -75,6 +75,7 @@ import c12ChapNhan from './actions/c12-chap-nhan.js';
 import traThayList from './actions/tra-thay-list.js';
 import traThayLuu from './actions/tra-thay-luu.js';
 import traThayHuy from './actions/tra-thay-huy.js';
+import traThayDoiChieu from './actions/tra-thay-doi-chieu.js';
 import lenhChiDaChuyen from './actions/lenh-chi-da-chuyen.js';
 import donTuDuyet from './actions/don-tu-duyet.js';
 import donTuHuy from './actions/don-tu-huy.js';
@@ -146,6 +147,7 @@ import toKhaiTncnDoiChieu from './actions/to-khai-tncn-doi-chieu.js';
 // [2026-12-18 09:06 PM khanhtd] PHASE-044 — G18 / NT-NS-012: tờ khai quyết toán năm 05/QTT-TNCN (đóng góp)
 import toKhaiQttXem from './actions/to-khai-qtt-xem.js';
 import toKhaiQttNop from './actions/to-khai-qtt-nop.js';
+import toKhaiQttPhuLuc from './actions/to-khai-qtt-phu-luc.js';
 // [2026-12-18 08:45 AM khanhtd] PHASE-044 — G16 / NT-NS-008: chứng từ khấu trừ thuế TNCN (đóng góp)
 import chungTuKtList from './actions/chung-tu-kt-list.js';
 import chungTuKtLap from './actions/chung-tu-kt-lap.js';
@@ -222,7 +224,7 @@ export default defineModule({
     chiLuongTamUngNhieu, soTaiKhoanDuyet, soTaiKhoanHuy, soTaiKhoanList, soTaiKhoanTuChoi,
     donViBhxhList, donViBhxhSave, nopBhPhaiNop, nopBhNop, nopBhList, nopBhXem, nopBhHuy, nopBhD02,
     lenhChiGoiY, lenhChiLap, lenhChiSua, lenhChiList, lenhChiXem, lenhChiGuiDuyet, lenhChiDuyet, lenhChiTraLai, lenhChiHuy, lenhChiDaChuyen, lenhChiTraVe, luongTreoList,
-    c12Xem, c12Luu, c12ChapNhan, traThayList, traThayLuu, traThayHuy,
+    c12Xem, c12Luu, c12ChapNhan, traThayList, traThayLuu, traThayHuy, traThayDoiChieu,
     donTuDuyet,
     donTuHuy,
     donTuLap,
@@ -282,7 +284,7 @@ export default defineModule({
     toKhaiTncnNop,
     toKhaiTncnHuy,
     toKhaiTncnMoBoSung, toKhaiTncnDongBoSung, toKhaiTncnDoiChieu,
-    toKhaiQttXem, toKhaiQttNop,
+    toKhaiQttXem, toKhaiQttNop, toKhaiQttPhuLuc,
     chungTuKtList, chungTuKtLap, chungTuKtHuy,
     chiCtvBoGhiSo,
     chiCtvDuyet,

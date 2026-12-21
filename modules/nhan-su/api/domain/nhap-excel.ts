@@ -112,11 +112,14 @@ export function docNhanVien(c: Cells): Doc<EmployeeCells> {
   const v: EmployeeCells = {
     code: t(c.code), fullName: opt(c.fullName), branchCode: opt(c.branchCode), idNumber: opt(c.idNumber), personalTaxCode: opt(c.personalTaxCode),
     socialInsuranceNo: opt(c.socialInsuranceNo), bankAccount: opt(c.bankAccount), bankName: opt(c.bankName), orgUnitCode: opt(c.orgUnitCode),
-    partnerCode: opt(c.partnerCode), note: opt(c.note),
+    partnerCode: opt(c.partnerCode), note: opt(c.note), jobTitle: opt(c.jobTitle),
     wageZoneCode: opt(c.wageZoneCode), // [2026-12-17 12:00 PM khanhtd] PHASE-044 — G14 / NT-NS-002: mã mục danh mục vùng lương (đóng góp)
   };
   const hire = oNgay(c.hireDate);
   if (hire === null) e.push(`Ngày vào làm "${t(c.hireDate)}" không đọc được — ghi dd/mm/yyyy`); else if (hire) v.hireDate = hire;
+  // [2026-12-21 10:30 AM khanhtd] PHASE-044 — G04 / G18: cột ngày sinh, chức danh (đóng góp)
+  const birth = oNgay(c.birthDate);
+  if (birth === null) e.push(`Ngày sinh "${t(c.birthDate)}" không đọc được — ghi dd/mm/yyyy`); else if (birth) v.birthDate = birth;
   const region = oVung(c.wageRegion);
   if (region === null) e.push(`Vùng lương "${t(c.wageRegion)}" phải là I, II, III, IV (hoặc 1–4)`); else if (region) v.wageRegion = region;
   const st = oNhan(c.status, NV_STATUS);
@@ -140,6 +143,7 @@ export function hoSoMoi(v: EmployeeCells): Omit<EmployeeIn, 'dependents'> {
     bankName: v.bankName ?? null, status: v.status ?? 'probation', note: v.note ?? '', unionMember: v.unionMember ?? false, taxResident: v.taxResident ?? true,
     costGroup: v.costGroup ?? 'admin', orgUnitCode: v.orgUnitCode ?? null, confidential: v.confidential ?? false, partnerCode: v.partnerCode ?? null,
     annualLeaveBase: v.annualLeaveBase ?? 12, wageZoneCode: v.wageZoneCode ?? null,
+    birthDate: v.birthDate ?? null, jobTitle: v.jobTitle ?? null,
   };
 }
 
@@ -157,11 +161,13 @@ export function docNguoiPhuThuoc(c: Cells): Doc<{ employeeCode: string } & Depen
   const from = oThang(c.fromMonth);
   const to = oThang(c.toMonth);
   if (from === null) e.push(`Từ tháng "${t(c.fromMonth)}" không đọc được — ghi mm/yyyy`);
+  const birth = oNgay(c.birthDate);
+  if (birth === null) e.push(`Ngày sinh "${t(c.birthDate)}" không đọc được — ghi dd/mm/yyyy hoặc để trống`);
   if (to === null) e.push(`Đến tháng "${t(c.toMonth)}" không đọc được — ghi mm/yyyy hoặc để trống`);
   return {
     value: {
       employeeCode: t(c.employeeCode), fullName: t(c.fullName), relation: t(c.relation), idNumber: opt(c.idNumber) ?? null, taxCode: opt(c.taxCode) ?? null,
-      fromMonth: from ?? '', toMonth: to || null,
+      fromMonth: from ?? '', toMonth: to || null, ...(birth ? { birthDate: birth } : {}),
     },
     errors: e,
   };
@@ -180,7 +186,10 @@ export function gopNguoiPhuThuoc(list: DependentIn[], d: DependentIn): { list: D
   if (k < 0) return { list: [...list, d], action: 'create' };
   // [2026-12-18 09:39 AM khanhtd] PHASE-044 — G22 / NT-NS-009: dòng nhập không mang trạng thái đăng ký → giữ trạng thái, ngày nộp đang có (đóng góp)
   const cur = list[k]!;
-  const merged: DependentIn = d.regStatus ? d : { ...d, regStatus: cur.regStatus, regSubmittedOn: cur.regSubmittedOn };
+  const merged: DependentIn = {
+    ...d, birthDate: d.birthDate ?? cur.birthDate,
+    ...(d.regStatus ? {} : { regStatus: cur.regStatus, regSubmittedOn: cur.regSubmittedOn }),
+  };
   return { list: list.map((x, i) => (i === k ? merged : x)), action: 'update' };
 }
 

@@ -34,11 +34,12 @@ const giveBack = (key: string, date: string, sku: string, qty: number, amount: n
 async function itemId(sku: string) {
   return (await db.selectFrom('item_codes').select('item_id').where('tenant_id', '=', tenantId).where('kind', '=', 'sku').where('code', '=', sku).executeTakeFirstOrThrow()).item_id;
 }
-/** Dòng giá vốn 632 của phiếu khách trả (Có 632) trong phiếu giá vốn tháng này. */
+// [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — giá vốn nay ở bút toán giá vốn của chính phiếu hoàn (doc_type bút toán 'cogs') (đóng góp)
+/** Dòng giá vốn 632 của phiếu khách trả (Có 632) trên bút toán giá vốn của phiếu, tháng này. */
 async function returnCredit632(item: string) {
   const r = await sql<{ credit: string }>`
     SELECT COALESCE(SUM(l.credit), 0) AS credit FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id JOIN accounting_events ev ON ev.id = e.event_id
-     WHERE ev.tenant_id = ${tenantId} AND ev.doc_type = 'cogs' AND e.status = 'posted' AND NOT e.is_reversal AND l.account_code LIKE '632%' AND l.item_id = ${item}
+     WHERE ev.tenant_id = ${tenantId} AND e.doc_type = 'cogs' AND e.status = 'posted' AND NOT e.is_reversal AND l.account_code LIKE '632%' AND l.item_id = ${item}
        AND e.posting_date >= ${`${ym}-01`}::date`.execute(db);
   return Number(r.rows[0]!.credit);
 }

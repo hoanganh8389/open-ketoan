@@ -11,16 +11,44 @@
 // [2026-12-17 02:45 PM khanhtd] PHASE-044 — G11 / NT-NS-005: cột C12-TS ở Phải nộp, nút Đối chiếu C12 (đóng góp)
 // [2026-12-17 03:07 PM khanhtd] PHASE-044 — G12 / NT-NS-006: thẻ Trả thay lương — thêm / sửa / huỷ trợ cấp BHXH trả thay (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient } from '@ketoan/ui-kit';
-import { BENEFIT_KIND, C12_STATUS, D02_KIND, DEADLINE, M, P, money, type Benefit, type D02Row, type InsRemit, type InsUnit, type UnitDue } from '../lib';
+import { DataGrid, ErrorBox, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { BENEFIT_KIND, C12_STATUS, D02_KIND, DEADLINE, M, P, money, type Benefit, type D02FormRow, type D02Row, type InsRemit, type InsUnit, type UnitDue } from '../lib';
 import { C12Form } from './C12Form';
 import { NopBhForm } from './NopBhForm';
+import { TraThayDoiChieu } from './TraThayDoiChieu';
 import { TraThayForm } from './TraThayForm';
 import { ViecCanLam } from './ViecCanLam';
 
-type Tab = 'phai-nop' | 'phieu' | 'd02' | 'tra-thay';
+type Tab = 'phai-nop' | 'phieu' | 'd02' | 'mau-d02' | 'tra-thay';
 const thisMonth = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit' }).format(new Date());
 const fund = (u: UnitDue, k: string) => u.funds.find((f) => f.kind === k)?.due ?? 0;
+
+const dau = (b: boolean) => (b ? 'x' : '');
+/** Cột mẫu D02-LT (QĐ 366/QĐ-BHXH): A, B, 1–19. */
+// [2026-12-21 10:34 AM khanhtd] PHASE-044 — G04 / NT-NS-001: thẻ Mẫu D02-LT (đóng góp)
+const MAU_D02: GridColumn<D02FormRow>[] = [
+  { key: 'stt', header: '(A) STT', width: 60, value: (r) => String(r.stt) },
+  { key: 'name', header: '(B) Họ và tên', width: 180 },
+  { key: 'insNo', header: '(1) Mã số BHXH', type: 'code', width: 120 },
+  { key: 'birthDate', header: '(2) Ngày sinh', type: 'date', width: 110, value: (r) => r.birthDate ?? '' },
+  { key: 'jobTitle', header: '(3) Chức vụ, chức danh nghề, nơi làm việc', width: 200 },
+  { key: 'wage', header: '(4) Tiền lương', type: 'money', width: 120, value: (r) => r.wage ?? '' },
+  { key: 'c5', header: '(5) Hệ số chênh lệch bảo lưu', width: 110, value: () => '' },
+  { key: 'c6', header: '(6) Phụ cấp chức vụ', width: 100, value: () => '' },
+  { key: 'c7', header: '(7) Thâm niên VK (%)', width: 100, value: () => '' },
+  { key: 'c8', header: '(8) Thâm niên nghề (%)', width: 100, value: () => '' },
+  { key: 'allowance', header: '(9) Phụ cấp lương, thu nhập bổ sung', type: 'money', width: 140, value: (r) => r.allowance ?? '' },
+  { key: 'indefinite', header: '(10) HĐ không xác định thời hạn', width: 120, value: (r) => dau(r.indefinite) },
+  { key: 'fixedTerm', header: '(11) HĐ xác định thời hạn', width: 110, value: (r) => dau(r.fixedTerm) },
+  { key: 'otherContract', header: '(12) HĐ, thoả thuận khác', width: 110, value: (r) => dau(r.otherContract) },
+  { key: 'effectiveOn', header: '(13) Ngày HĐ có hiệu lực', type: 'date', width: 120, value: (r) => r.effectiveOn ?? '' },
+  { key: 'fromMonth', header: '(14) Từ tháng, năm', width: 100 },
+  { key: 'toMonth', header: '(15) Đến tháng, năm', width: 100 },
+  { key: 'c16', header: '(16) Nơi đăng ký KCB ban đầu', width: 130, value: () => '' },
+  { key: 'c17', header: '(17) Hình thức nhận kết quả', width: 120, value: () => '' },
+  { key: 'kind', header: '(18) Loại tăng, giảm, điều chỉnh', width: 160, value: (r) => D02_KIND[r.kind] },
+  { key: 'note', header: '(19) Ghi chú', width: 280 },
+];
 
 export function NopBhPage() {
   const api = useApi();
@@ -43,9 +71,10 @@ export function NopBhPage() {
     queryFn: () => api.get<{ items: UnitDue[]; unassigned: { branchCode: string; due: number }[]; deadline: string }>(`${M}/nop-bh/phai-nop`, { period }) });
   const remits = useQuery({ queryKey: ['nhan-su', 'nop-bh', 'list', period], enabled: tab === 'phieu',
     queryFn: () => api.get<{ items: InsRemit[] }>(`${M}/nop-bh`, { period, all: true }) });
+  const laD02 = tab === 'd02' || tab === 'mau-d02';
   const d02Unit = unitId || units.data?.items[0]?.id || '';
-  const d02 = useQuery({ queryKey: ['nhan-su', 'nop-bh', 'd02', d02Unit, period], enabled: tab === 'd02' && !!d02Unit && can(P.blXem),
-    queryFn: () => api.get<{ items: D02Row[]; summary: { tang: number; giam: number; dieuChinh: number } }>(`${M}/nop-bh/d02`, { unitId: d02Unit, period }) });
+  const d02 = useQuery({ queryKey: ['nhan-su', 'nop-bh', 'd02', d02Unit, period], enabled: laD02 && !!d02Unit && can(P.blXem),
+    queryFn: () => api.get<{ items: D02Row[]; form: D02FormRow[]; summary: { tang: number; giam: number; dieuChinh: number } }>(`${M}/nop-bh/d02`, { unitId: d02Unit, period }) });
   const benefits = useQuery({ queryKey: ['nhan-su', 'nop-bh', 'tra-thay', period], enabled: tab === 'tra-thay',
     queryFn: () => api.get<{ items: Benefit[]; total: number }>(`${M}/tra-thay`, { period, all: true }) });
   const remit = useQuery({ queryKey: ['nhan-su', 'nop-bh', 'xem', open], enabled: !!open, queryFn: () => api.get<InsRemit>(`${M}/nop-bh/${open}`) });
@@ -100,13 +129,14 @@ export function NopBhPage() {
           ['phai-nop', <span title="Số còn phải nộp, hạn nộp theo đơn vị">Phải nộp</span>],
           ['phieu', <span title="Phiếu nộp BH gộp đã lập">Phiếu nộp</span>],
           ['d02', <span title="Tăng / giảm / điều chỉnh mức đóng">D02-LT</span>],
+          ['mau-d02', <span title="Các dòng D02-LT theo đúng cột mẫu QĐ 366/QĐ-BHXH, xuất Excel để in hoặc nộp">Mẫu D02-LT</span>],
           ['tra-thay', <span title="Trợ cấp ốm đau, thai sản BHXH duyệt, trả cùng bảng lương tháng của kỳ trả">Trả thay lương</span>],
         ]} />
         <ThanhDanhSach lamMoi={() => void qc.invalidateQueries({ queryKey: ['nhan-su', 'nop-bh'] })} bang={nb}
           them={tab === 'tra-thay' && can(P.chiLap) ? { chinh: { key: 'tra-thay', label: 'Thêm trợ cấp', onClick: () => { setNotice(null); setBenefit('new'); } }, luaChon: [] } : undefined}
           boLoc={bl.boLoc(<>
             <label>Kỳ <input className="input" type="month" value={bl.nhap.period} onChange={(e) => bl.dat('period', e.target.value)} title="Kỳ lương" /></label>
-            {tab === 'd02' && <label>Đơn vị BHXH <select className="input" value={bl.nhap.unitId} onChange={(e) => bl.dat('unitId', e.target.value)} title="Đơn vị lập D02-LT">
+            {laD02 && <label>Đơn vị BHXH <select className="input" value={bl.nhap.unitId} onChange={(e) => bl.dat('unitId', e.target.value)} title="Đơn vị lập D02-LT">
               <option value="">{units.data?.items[0] ? `${units.data.items[0].code} (đầu danh sách)` : '— chưa khai —'}</option>
               {(units.data?.items ?? []).map((u) => <option key={u.id} value={u.id}>{u.code} · {u.name}</option>)}
             </select></label>}
@@ -173,6 +203,11 @@ export function NopBhPage() {
                 { key: 'newWage', header: 'Mức đóng mới', type: 'money', width: 130, value: (r) => r.newWage ?? '' },
                 { key: 'reason', header: 'Lý do', width: 280 },
               ]} />)}
+        {tab === 'mau-d02' && (!can(P.blXem)
+          ? <div className="card-body muted">D02-LT có mức lương từng người — cần quyền xem bảng lương.</div>
+          : <DataGrid<D02FormRow> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={d02.data?.form ?? []} rowKey={(r) => String(r.stt)} storageKey="nhan-su-nop-bh-mau-d02"
+              exportName={`Mau-D02-LT-${period}`} exportTitle={`Mẫu D02-LT — Tổng hợp danh sách lao động tham gia BHXH, BHYT, BHTN — kỳ ${period.slice(5, 7)}/${period.slice(0, 4)}`}
+              emptyText="Không có biến động trong kỳ." columns={MAU_D02} />)}
         {tab === 'tra-thay' && <DataGrid<Benefit> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={benefitRows} rowKey={(r) => r.id} storageKey="nhan-su-nop-bh-tra-thay"
           exportName={`tro-cap-bhxh-${period}`} emptyText="Chưa có trợ cấp BHXH trả thay kỳ này."
           rowClassName={(r) => (r.status === 'cancelled' ? 'muted' : '')}
@@ -193,8 +228,12 @@ export function NopBhPage() {
       {tab === 'tra-thay' && <div className="muted" style={{ marginTop: 8 }}>
         Trợ cấp trả cùng bảng lương tháng của kỳ trả: ghi sổ bảng thì mỗi dòng một phiếu Nợ 3383 / Có 334 (lý do khai ở NSU09), số còn phải chi của người đó cộng thêm. Tiền BHXH chuyển về lập phiếu thu ở Quỹ như thường.
       </div>}
+      {tab === 'tra-thay' && <TraThayDoiChieu key={period} period={period} />}
       {tab === 'phai-nop' && (due.data?.unassigned.length ?? 0) > 0 && <div className="alert alert-warn" role="note" style={{ marginTop: 12 }}>
         Chi nhánh chưa thuộc đơn vị BHXH nào nhưng còn BH phải nộp: {due.data!.unassigned.map((u) => `${u.branchCode} (${money(u.due)} đ)`).join(', ')} — khai vào đơn vị ở NSU09, hoặc nộp lẻ theo bảng ở NSU05.
+      </div>}
+      {tab === 'mau-d02' && d02.data && <div className="muted" style={{ marginTop: 8 }}>
+        Cột theo mẫu D02-LT (QĐ 366/QĐ-BHXH ngày 29/4/2026), cách điền là đề xuất, chờ kế toán xác nhận. Điền tay: (5)–(8) chỉ dùng cho lương theo hệ số nhà nước, (16) nơi khám chữa bệnh, (17) hình thức nhận kết quả. Ngày sinh, chức danh khai ở NSU02. Hợp đồng thử việc có đóng BH đánh dấu ở (12).
       </div>}
       {tab === 'd02' && d02.data && <div className="muted" style={{ marginTop: 8 }}>
         Tăng {d02.data.summary.tang} · Giảm {d02.data.summary.giam} · Điều chỉnh {d02.data.summary.dieuChinh}. Tăng = hợp đồng có đóng BH bắt đầu trong tháng mà tháng trước chưa đóng; giảm = nghỉ việc, hết hợp đồng không nối tiếp, hoặc nghỉ không lương / ốm / thai sản từ 14 ngày; điều chỉnh = mức đóng (lương HĐ + phụ cấp tính BH) đổi.

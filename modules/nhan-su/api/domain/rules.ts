@@ -69,6 +69,8 @@ export type EmployeeIn = {
   // [2026-12-11 09:20 AM khanhtd] PHASE-044 — B4 (S044-6): nhóm chi phí, bộ phận khi ghi sổ; nhóm lương bảo mật (đóng góp)
   costGroup?: 'production' | 'production_overhead' | 'selling' | 'admin'; orgUnitCode?: string | null; confidential?: boolean; partnerCode?: string | null;
   annualLeaveBase?: 12 | 14 | 16; // B7: phép năm cơ bản (Điều 113 BLLĐ)
+  // [2026-12-21 10:30 AM khanhtd] PHASE-044 — G04 / G18: ngày sinh, chức danh in ở D02-LT; không gửi = giữ giá trị đang có, trống = xoá (đóng góp)
+  birthDate?: string | null; jobTitle?: string | null;
   dependents: DependentIn[];
 };
 // [2026-12-18 09:39 AM khanhtd] PHASE-044 — G22 / NT-NS-009: trạng thái đăng ký NPT với cơ quan thuế + ngày nộp (đóng góp)
@@ -77,9 +79,18 @@ export type DependentIn = {
   fullName: string; relation: string; idNumber?: string | null; taxCode?: string | null; fromMonth: string; toMonth?: string | null;
   /** Không gửi = 'none'. Chỉ theo dõi, không đổi giảm trừ. */
   regStatus?: DependentRegStatus; regSubmittedOn?: string | null;
+  /** Ngày sinh — in ở phụ lục 05-3/BK-QTT; không bắt buộc. */
+  birthDate?: string | null;
 };
 
 const blank = (s: string | null | undefined) => !s || !s.trim();
+/** Ngày sinh không bắt buộc; có thì đúng dạng và không sau hôm nay. */
+function birthFinding(field: string, who: string, day: string | null | undefined, today?: string): Finding[] {
+  if (blank(day)) return [];
+  const d = day!.trim();
+  if (!isDay(d)) return [{ field, code: 'NS_NV_BIRTH_DATE', title: `${who}: ngày sinh không đúng dạng YYYY-MM-DD`, level: 'block' }];
+  return today && d > today ? [{ field, code: 'NS_NV_BIRTH_DATE', title: `${who}: ngày sinh sau hôm nay`, level: 'block' }] : [];
+}
 
 /** Kiểm khuôn hồ sơ + người phụ thuộc (không cần CSDL). Thiếu CCCD / MST / số BHXH không chặn — nhắc vì B2 tính lương cần. */
 /** `today` (YYYY-MM-DD) dùng kiểm ngày nộp đăng ký NPT không sau hôm nay; bỏ trống thì không kiểm. */
@@ -94,8 +105,10 @@ export function checkEmployee(e: EmployeeIn, today?: string): Finding[] {
   if (!blank(e.personalTaxCode) && !PERSONAL_TAX_CODE.test(e.personalTaxCode!.trim())) f.push({ field: 'personalTaxCode', code: 'NS_NV_TAX_FORMAT', title: 'MST cá nhân phải có 10 hoặc 12 chữ số', level: 'block' });
   if (blank(e.idNumber)) f.push({ field: 'idNumber', code: 'NS_NV_ID_MISSING', title: 'Chưa có số CCCD — cần khi tính lương, khai bảo hiểm', level: 'warn' });
   if (blank(e.personalTaxCode)) f.push({ field: 'personalTaxCode', code: 'NS_NV_TAX_MISSING', title: 'Chưa có MST cá nhân — cần khi khấu trừ, quyết toán thuế TNCN', level: 'warn' });
+  f.push(...birthFinding('birthDate', 'Nhân viên', e.birthDate, today));
   e.dependents.forEach((d, i) => {
     const at = `dependents[${i}]`;
+    f.push(...birthFinding(`${at}.birthDate`, `Người phụ thuộc dòng ${i + 1}`, d.birthDate, today));
     if (blank(d.fullName)) f.push({ field: `${at}.fullName`, code: 'NS_NPT_NAME_REQUIRED', title: `Người phụ thuộc dòng ${i + 1}: chưa nhập họ tên`, level: 'block' });
     if (blank(d.relation)) f.push({ field: `${at}.relation`, code: 'NS_NPT_RELATION_REQUIRED', title: `Người phụ thuộc dòng ${i + 1}: chưa nhập quan hệ`, level: 'block' });
     if (!MONTH.test(d.fromMonth)) f.push({ field: `${at}.fromMonth`, code: 'NS_NPT_MONTH', title: `Người phụ thuộc dòng ${i + 1}: tháng bắt đầu không đúng dạng YYYY-MM`, level: 'block' });

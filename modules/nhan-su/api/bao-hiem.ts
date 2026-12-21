@@ -18,6 +18,7 @@ import { c, dueOf, isDay, post, reasonOf, type Pending } from './chi-luong.js';
 import { backInsD02 } from './truy-linh.js';
 // [2026-12-17 02:41 PM khanhtd] PHASE-044 — G11 / NT-NS-005: nộp BH chặn khi C12-TS lệch chưa chấp nhận; phải nộp kèm trạng thái C12 (đóng góp)
 import { assertC12, c12Of } from './c12.js';
+import { d02Form, type D02Person, type D02Source } from './domain/mau-d02.js';
 import { FUNDS, buildRemitDoc, d02Changes, deadlineState, firstDayOf, lastDayOf, shiftPeriod, type Coverage, type FundKind } from './domain/bao-hiem.js';
 import { DEFAULT_REMIND_DAYS } from './domain/nhac-han.js';
 import { REMIT_LABEL } from './domain/so-sach.js';
@@ -275,7 +276,7 @@ export async function d02(ctx: ActionContext, input: { unitId?: string; period?:
   return ctx.data.module(async (tx) => {
     // Không chọn đơn vị → đơn vị đang dùng đầu danh sách; chưa khai đơn vị nào → danh sách rỗng.
     const unitId = i.unitId ?? (await listUnits(tx, false))[0]?.id;
-    if (!unitId) return { unit: null, period: i.period, items: [], count: 0, summary: { tang: 0, giam: 0, dieuChinh: 0 } };
+    if (!unitId) return { unit: null, period: i.period, items: [], form: [], count: 0, summary: { tang: 0, giam: 0, dieuChinh: 0 } };
     const u = await getUnit(tx, unitId);
     if (!u) throw Errors.notFound(`đơn vị BHXH ${unitId}`);
     const bs = u.branches ?? [];
@@ -287,7 +288,7 @@ export async function d02(ctx: ActionContext, input: { unitId?: string; period?:
     const leave = await unpaidLeaveDays(tx, i.period, bs);
     const byEmp = new Map<string, typeof contracts>();
     for (const k of contracts) byEmp.set(k.employee_id, [...(byEmp.get(k.employee_id) ?? []), k]);
-    const items = [];
+    const items: (D02Source & { branchCode: string })[] = [];
     for (const [emp, list] of byEmp) {
       const cov: Coverage[] = list.map((k) => ({ start: k.start_date, end: k.cover_end, base: Number(k.base_salary), allowance: Number(k.ins_allowance), contractNo: k.contract_no }));
       const head = list[0]!;
@@ -299,11 +300,20 @@ export async function d02(ctx: ActionContext, input: { unitId?: string; period?:
       }
     }
     // [2026-12-17 11:14 AM khanhtd] PHASE-044 — G17 (NT-NS-003): truy đóng BH trong bảng lương kỳ này → dòng điều chỉnh từ kỳ gốc (đóng góp)
-    items.push(...(await backInsD02(tx, i.period, bs)).map((r) => ({ ...r, oldWage: roundMoney(r.oldWage), newWage: roundMoney(r.newWage) })));
+    const back = await backInsD02(tx, i.period, bs);
+    items.push(...back.map(({ person: _p, ...r }) => ({ ...r, oldWage: roundMoney(r.oldWage), newWage: roundMoney(r.newWage) })));
     const order = { tang: 0, giam: 1, 'dieu-chinh': 2 } as const;
     items.sort((a, b) => order[a.kind] - order[b.kind] || a.employeeCode.localeCompare(b.employeeCode));
+    // [2026-12-21 10:34 AM khanhtd] PHASE-044 — G04 / NT-NS-001: cùng các dòng đó theo đúng cột mẫu D02-LT (đóng góp)
+    const people = new Map<string, D02Person>(back.map((r) => [r.employeeId, r.person]));
+    for (const [emp, list] of byEmp) {
+      people.set(emp, {
+        birthDate: list[0]!.birth_date, jobTitle: list[0]!.job_title,
+        contracts: list.map((k) => ({ contractNo: k.contract_no, kind: k.kind, startDate: k.start_date, base: Number(k.base_salary), allowance: Number(k.ins_allowance) })),
+      });
+    }
     return {
-      unit: toUnit(u), period: i.period, items, count: items.length,
+      unit: toUnit(u), period: i.period, items, form: d02Form(items, people), count: items.length,
       summary: { tang: items.filter((x) => x.kind === 'tang').length, giam: items.filter((x) => x.kind === 'giam').length, dieuChinh: items.filter((x) => x.kind === 'dieu-chinh').length },
     };
   });

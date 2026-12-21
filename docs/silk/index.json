@@ -471,9 +471,16 @@
         "thuê ngoài",
         "hợp đồng dịch vụ",
         "khấu trừ 10%",
-        "contractor payment"
+        "contractor payment",
+        "D02-LT",
+        "QĐ 366",
+        "05-1/BK-QTT",
+        "05-2/BK-QTT",
+        "05-3/BK-QTT",
+        "05-1/PBT-KK-TNCN",
+        "statutory form"
       ],
-      "version": "0.3.0",
+      "version": "0.4.2",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "run",
@@ -482,7 +489,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "e67ad85fba9336aec87d3032f881b0b10615543f",
+      "commit": "edc2718f9900873e61da7b796af080de703a7410",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [

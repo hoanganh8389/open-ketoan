@@ -5,13 +5,13 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 34 |
+| Đang làm | 33 |
 | Chờ merge | 0 |
 | Bị chặn | 36 |
-| Chưa ai nhận | 223 |
-| Chờ đủ tín hiệu | 99 |
+| Chưa ai nhận | 222 |
+| Chờ đủ tín hiệu | 100 |
 | Hoãn | 5 |
-| Xong | 466 |
+| Xong | 467 |
 | **Tổng** | **863** |
 
 ## Theo phân hệ (R-FLOW-10)
@@ -28,9 +28,9 @@
 | tong-hop | 59 | 21 | 33 | 39 | 152 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 214 | 42 | 0 | 71 | 327 |
-| *(chưa gắn phân hệ)* | 51 | 4 | 1 | 13 | 69 |
+| *(chưa gắn phân hệ)* | 52 | 5 | 0 | 12 | 69 |
 
-## Đang làm (34)
+## Đang làm (33)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -46,7 +46,7 @@
 | [S044-14](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L24) | PHASE-044 | tong-hop · cong-no | G01 — một ủy nhiệm chi gộp cho cả bảng lương, kèm bảng kê từng người (Q4); giữ chiều nhân viên trên 33411 từn… | P1 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-15](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L25) | PHASE-044 | tong-hop · cong-no | G02 — duyệt lệnh chi lương hai người, người lập không duyệt (Workflow lõi) | P1 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-16](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L26) | PHASE-044 | tong-hop · cong-no | G03 — kiểm số tài khoản: thiếu STK chặn chi chuyển khoản; đổi STK phải được duyệt, chặn chi 3 ngày sau khi đổi | P1 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
-| [S044-17](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L27) | PHASE-044 | tong-hop · cong-no | G04 — dữ liệu D02-LT báo tăng / giảm / điều chỉnh mức đóng (xuất tệp chờ mẫu QĐ 366 ⛔) | P1 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-17](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L27) | PHASE-044 | tong-hop · cong-no | G04 — dữ liệu D02-LT báo tăng / giảm / điều chỉnh mức đóng (kèm mẫu D02-LT QĐ 366) | P1 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-18](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L28) | PHASE-044 | tong-hop · cong-no | G05 — số phải nộp BH theo mã đơn vị BHXH từng tỉnh × tháng (Q2: chi nhánh cùng tỉnh nộp chung) | P1 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-19](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L29) | PHASE-044 | tong-hop · cong-no | G06 — in 02-LĐTL có cột ký nhận, phiếu lương từng người (in / PDF, HR gửi) | P1 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-20](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L30) | PHASE-044 | tong-hop · cong-no | G07 — tạm ứng nhiều người một lần; chặn vượt công đã làm × lương ngày, chặn người có quyết định nghỉ việc | P1 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
@@ -67,7 +67,6 @@
 | [S044-35](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L45) | PHASE-044 | tong-hop · cong-no | G22 — tệp đăng ký MST, NPT thay nhân viên; trạng thái đăng ký NPT (mẫu tệp ⛔) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-36](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L46) | PHASE-044 | tong-hop · cong-no | G23 — tệp chi lương theo mẫu ngân hàng (Q3: chọn ngân hàng sau ⛔) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-37](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L47) | PHASE-044 | tong-hop · cong-no | G24 — chi phí nhân sự / doanh thu; tách phiếu nộp đoàn phí (Q044-10); chỉ tiêu [23], [36], [45] | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
-| [S047-45](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L57) | PHASE-047 | — | SUC-01 · = S046-9c — GRID: lõi thêm G1 vừa chiều cao không giật, G2 chỗ cắm khi trống + nhãn dòng tổng khi xu… | P0 | H-Joyy (phiên Claude, s047-45-luoi) · `feat/s047-45-luoi-loi` |
 
 ## Chờ merge (0)
 
@@ -114,7 +113,7 @@
 | [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
 | [S048-20](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L33) | PHASE-048 | chung-tu · kho | Trả nợ nội bộ ở phiếu chuyển tiền: bên trả Nợ 33681 / Có tiền, bên nhận Nợ tiền / Có 13681; sửa chú thích cũ … | P1 | — |
 
-## Chưa ai nhận (223)
+## Chưa ai nhận (222)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -335,14 +334,13 @@
 | [S047-26](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L38) | PHASE-047 | — | i18n: khuôn templates/starter-module có danh mục chữ vi / en | P1 | — |
 | [S047-27](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L39) | PHASE-047 | — | i18n: các phân hệ còn lại, mỗi phân hệ hai PR (đưa ra danh mục, rồi bản en) | P3 | — |
 | [S047-46](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L58) | PHASE-047 | — | SUC-02 · = S046-9e (phần danh sách) — LIST: ThanhDanhSach thành adapter của list-actions (ActionDef[]); lõi t… | P1 | — |
-| [S047-48](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L60) | PHASE-047 | — | SUC-04 · = S046-9d — DIALOG + ô nhập: Modal / Field / NumInput / Money / NgayInput sang form-kit / filter-kit… | P1 | — |
 | [S047-49](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L61) | PHASE-047 | — | SUC-05 — DOCUMENT: một phiếu thử (mua / bán / quỹ) sang document-kit + LineGrid; chuyển trạng thái chứng từ d… | P2 | — |
 | [S047-50](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L62) | PHASE-047 | — | SUC-06 · = S046-9b · 9f · 9g — SHELL: PageHeader, khung menu / thẻ / cửa sổ sang nav-kit / dock-kit; @ketoan/… | P2 | — |
 | [S047-51](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L63) | PHASE-047 | — | SUC-07 — Ghim bản lõi đã phát hành sau mỗi lát; open-cake dùng lại ≥ 1 năng lực rút lên (đầu tiên DataGrid ch… | P2 | — |
 | [S047-52](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L64) | PHASE-047 | — | SUC-08 — Đo Framework Adoption (độ phủ dùng lại, bản trùng, độ lệch bản chép, độ nặng adapter) vào Evidence L… | P2 | — |
 | [S047-53](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L65) | PHASE-047 | — | SUC-09 — Gỡ bản trùng đã chứng minh, hồi quy đủ ma trận, phát hành, đóng phase theo PHASE-008 §5 (PHASE-008, … | P2 | — |
 
-## Chờ đủ tín hiệu (99)
+## Chờ đủ tín hiệu (100)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -444,6 +442,7 @@
 | [S047-19](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L31) | PHASE-047 | — | i18n: 52 chỗ so bằng chữ hiển thị đổi sang mã, đọc được giá trị cũ; mỗi chỗ có test trước / sau (100 §5) | P1 | — |
 | [S047-23](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L35) | PHASE-047 | — | i18n: từ điển chung ketoan, bắt đầu từ 461 cụm lặp ≥ 5 lần, khoá theo nghĩa (120 §3) | P1 | — |
 | [S047-44](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L56) | PHASE-047 | — | SUC-08a — Rào lệch bản chép (chỉ cảnh báo): đổi tệp app mà lõi đã chép (components/DataGrid.tsx, ui.tsx Modal… | P0 | — |
+| [S047-48](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L60) | PHASE-047 | — | SUC-04 · = S046-9d — DIALOG + ô nhập: Modal / Field / NumInput / Money / NgayInput sang form-kit / filter-kit… | P1 | — |
 | [S048-8](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L18) | PHASE-048 | chung-tu · kho | Sự việc chỉ đúng phiên bản phiếu: sourceRef.version ở khuôn nạp (D048-7, D048-10 = A, 21) | P1 | — |
 
 ## Hoãn (5)
@@ -456,6 +455,6 @@
 | [S048-16](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L29) | PHASE-048 | chung-tu · kho | Đề xuất bậc 4 lên open-silk: originalLineRef cấp dòng ở khuôn nạp | P1 | — |
 | [S048-17](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L30) | PHASE-048 | chung-tu · kho | Giá trị theo từng phiếu chuyển: đề xuất cho Inventory Engine (PHASE-032) ghi giá vốn vào inventorymovements.a… | P1 | — |
 
-## Xong (466)
+## Xong (467)
 
 Chỉ đếm; xem từng việc ở checklist của phase.

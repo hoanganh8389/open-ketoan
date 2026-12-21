@@ -14,6 +14,8 @@
  *   documents[]) → không có thì chi nhánh của phiếu theo mã (Kho) → không có thì chi nhánh đang làm việc (header X-Chi-Nhanh).
  *   Ngoài phạm vi → 403 BRANCH_OUT_OF_SCOPE. Trong phạm vi → cộng quyền tại chi nhánh đó vào phiên (rồi action / route kiểm như thường).
  * - GET /api/v1/quyen-chi-nhanh: phạm vi + quyền thêm theo từng chi nhánh — giao diện tính nút / menu theo chi nhánh đang làm việc.
+ * - GET /api/v1/quyen-chi-nhanh/ghe-cua-toi: các GHẾ của chính người gọi (vai trò chính + từng lần gán: vai trò, phạm vi, từ / đến ngày,
+ *   trạng thái hieu-luc | chua-toi | het-han | thu-hoi | vai-tro-ngung, lý do thu hồi) — dải ghế và hộp Đổi nơi làm việc (BL-23).
  *
  * [2026-11-17 02:25 PM khanhtd] NT-HT-003 — vá lỗ rà soát 17/11 (docs/audits/REVIEW-2026-11-17-phan-quyen-chi-nhanh.md):
  * - CHI NHÁNH TỪ BẢN GHI (AUTHZ-11): lệnh chạm chứng từ đã có (docKey trong thân / tham số, /vouchers/:id, phiếu kho theo mã, và mọi
@@ -393,6 +395,63 @@ async function raSoat(tenantId: string) {
   return [...by.values()].map((o) => ({ ...o, branches: o.role === 'owner' || !o.branches.length ? null : o.branches.sort() }));
 }
 
+// [2026-12-21 02:53 PM Võ Hoàng] BL-23 — ghế của chính người gọi, chỉ đọc (UAT66; thiết kế docs/dac-ta-nghiep-vu/khong-gian-lam-viec/bl-23-thiet-ke.md §3) (đóng góp)
+export type TrangThaiGhe = 'hieu-luc' | 'chua-toi' | 'het-han' | 'thu-hoi' | 'vai-tro-ngung';
+export interface GheDto {
+  /** 'chinh' = vai trò chính (users.role); còn lại = id dòng user_role_assignments. */
+  id: string; vaiTro: string | null; vaiTroDonVi: string | null; ten: string | null; loai: 'vai-tro' | 'han-che';
+  /** Phạm vi; chiNhanh = mã các chi nhánh ghế áp dụng (null = mọi chi nhánh). */
+  phamVi: { kieu: string; ma: string | null; ten: string | null; chiNhanh: string[] | null };
+  tuNgay: string | null; denNgay: string | null; trangThai: TrangThaiGhe; lyDo: string | null;
+}
+/** Ghế đã hết hạn / thu hồi / vai trò ngừng chỉ trả trong ngần này ngày gần nhất (danh sách không dài theo lịch sử). */
+const GHE_CU_NGAY = 30;
+/** Ghế của chính người gọi: vai trò chính trước, rồi từng lần gán (cũ trước). Trạng thái tính theo ngày Việt Nam như lõi tính quyền. */
+async function gheCuaToi(tenantId: string, userId: string): Promise<{ homNay: string; ghe: GheDto[] }> {
+  const homNay = (await sql<{ d: string }>`SELECT ${TODAY_VN}::text AS d`.execute(db)).rows[0]!.d;
+  const chinh = (await sql<{ role: string }>`SELECT role FROM users WHERE tenant_id = ${tenantId} AND id = ${userId}`.execute(db)).rows[0];
+  const { rows } = await sql<{
+    id: string; role: string | null; tenant_role_id: string | null; label: string | null; kind: string | null; role_active: boolean | null;
+    scope_type: string; scope_id: string | null; valid_from: string; valid_to: string | null; revoked: boolean; revoke_reason: string | null;
+    ma: string | null; ten: string | null; kho_cn: string | null;
+  }>`
+    SELECT a.id::text, a.role, a.tenant_role_id::text, r.label, r.kind, r.is_active AS role_active, a.scope_type, a.scope_id::text,
+           a.valid_from::text, a.valid_to::text, a.revoked_at IS NOT NULL AS revoked, a.revoke_reason,
+           coalesce(b.code, w.code) AS ma, coalesce(b.name, w.name) AS ten, wb.code AS kho_cn
+      FROM user_role_assignments a
+      LEFT JOIN tenant_roles r ON r.id = a.tenant_role_id AND r.tenant_id = a.tenant_id
+      LEFT JOIN branches b ON a.scope_type IN ('branch', 'org_unit') AND b.tenant_id = a.tenant_id AND b.id = a.scope_id
+      LEFT JOIN warehouses w ON a.scope_type = 'warehouse' AND w.tenant_id = a.tenant_id AND w.id = a.scope_id
+      LEFT JOIN branches wb ON wb.tenant_id = w.tenant_id AND wb.id = w.branch_id
+     WHERE a.tenant_id = ${tenantId} AND a.user_id = ${userId}
+       AND (a.revoked_at IS NULL OR a.revoked_at >= now() - make_interval(days => ${GHE_CU_NGAY}))
+       AND (a.valid_to IS NULL OR a.valid_to >= ${TODAY_VN} - ${GHE_CU_NGAY}::int)
+     ORDER BY a.valid_from, a.id`.execute(db);
+  // Vùng (org_unit): các chi nhánh lá trong cây con của nút, như lõi khai triển lần gán theo vùng.
+  const nut = [...new Set(rows.filter((x) => x.scope_type === 'org_unit' && x.scope_id).map((x) => x.scope_id!))];
+  const la = new Map<string, string[]>();
+  if (nut.length) {
+    const { rows: ds } = await sql<{ nut: string; code: string }>`
+      SELECT n.id::text AS nut, b.code FROM branches n JOIN branches b ON b.tenant_id = n.tenant_id AND left(b.unit_path, length(n.unit_path) + 1) = n.unit_path || '/'
+       WHERE n.tenant_id = ${tenantId} AND n.id = ANY(${nut}::bigint[])
+         AND NOT EXISTS (SELECT 1 FROM branches c WHERE c.tenant_id = b.tenant_id AND c.unit_parent_id = b.id)
+       ORDER BY b.code`.execute(db);
+    for (const d of ds) (la.get(d.nut) ?? la.set(d.nut, []).get(d.nut)!).push(d.code);
+  }
+  const trangThai = (x: (typeof rows)[number]): TrangThaiGhe =>
+    x.revoked ? 'thu-hoi' : x.role_active === false ? 'vai-tro-ngung' : x.valid_from > homNay ? 'chua-toi' : x.valid_to !== null && x.valid_to < homNay ? 'het-han' : 'hieu-luc';
+  const ghe: GheDto[] = rows.map((x) => ({
+    id: x.id, vaiTro: x.role, vaiTroDonVi: x.tenant_role_id, ten: x.label, loai: x.kind === 'restriction' ? 'han-che' : 'vai-tro',
+    phamVi: {
+      kieu: x.scope_type, ma: x.ma, ten: x.ten,
+      chiNhanh: x.scope_type === 'tenant' ? null : x.scope_type === 'branch' ? (x.ma ? [x.ma] : []) : x.scope_type === 'warehouse' ? (x.kho_cn ? [x.kho_cn] : []) : (la.get(x.scope_id ?? '') ?? []),
+    },
+    tuNgay: x.valid_from, denNgay: x.valid_to, trangThai: trangThai(x), lyDo: x.revoked ? x.revoke_reason : null,
+  }));
+  const gheChinh: GheDto[] = chinh ? [{ id: 'chinh', vaiTro: chinh.role, vaiTroDonVi: null, ten: null, loai: 'vai-tro', phamVi: { kieu: 'tenant', ma: null, ten: null, chiNhanh: null }, tuNgay: null, denNgay: null, trangThai: 'hieu-luc', lyDo: null }] : [];
+  return { homNay, ghe: [...gheChinh, ...ghe] };
+}
+
 /** userId → tên các vai trò gán thêm TOÀN ĐƠN VỊ còn hiệu lực (vai trò hệ thống theo mã, vai trò của đơn vị theo tên). */
 async function vaiTroThem(tenantId: string): Promise<Record<string, { ma: string | null; ten: string }[]>> {
   const { rows } = await sql<{ user_id: string; role: string | null; label: string | null }>`
@@ -432,6 +491,15 @@ export const quyenChiNhanh = fp(async (app: FastifyInstance) => {
     preHandler: requirePermission('users:write'),
     schema: { tags: ['Phân quyền'], summary: 'Bảng rà trước khi bật giới hạn theo chi nhánh: người có lần gán tại chi nhánh / kho và phạm vi sẽ thành' },
     handler: async (req) => ok({ batGioiHan: await batGioiHan(req.auth!.tenantId), nguoi: await raSoat(req.auth!.tenantId) }),
+  });
+  app.get('/api/v1/quyen-chi-nhanh/ghe-cua-toi', {
+    preHandler: requirePermission('catalog:read'), // như route chị em: chỉ trả ghế của chính người gọi
+    schema: { tags: ['Phân quyền'], summary: 'Ghế của tôi: vai trò chính và từng lần gán (phạm vi, từ / đến ngày, trạng thái, lý do thu hồi) — BL-23' },
+    handler: async (req) => {
+      const uid = req.auth ? userIdOf(req.auth) : null;
+      if (!req.auth || !uid) throw Errors.unauthorized();
+      return ok(await gheCuaToi(req.auth.tenantId, uid));
+    },
   });
   app.get('/api/v1/quyen-chi-nhanh', {
     preHandler: requirePermission('catalog:read'), // mọi vai trò có catalog:read; API chỉ trả phạm vi của chính người gọi

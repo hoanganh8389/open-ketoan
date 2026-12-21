@@ -87,7 +87,7 @@ html table.bang-dong tbody td > .input { min-width: 100%; box-sizing: border-box
 .ct-ngan-loc .ct-ngan-chan .btn.ct-nut-loc:hover { border-color: var(--brand-700); background: var(--brand-700); }
 @media (max-width: 900px) { .ct-ngan-loc { right: 0; } }
 /* [2026-12-02 11:46 AM kiennt] NT-MH-039 — In danh sách: chỉ in bảng (ẩn thanh nút, cột Chức năng) (đóng góp) */
-@media print { .ct-toolbar, .ct-chuc-nang, .dgrid-chan .btn { display: none !important; } }
+@media print { .ct-toolbar, .ct-chuc-nang { display: none !important; } }
 /* [2026-12-02 11:53 AM kiennt] NT-MH-039 — cột Chức năng: chữ Xem / Sửa + mũi tên, danh sách thao tác phụ (đóng góp) */
 .ct-chuc-nang { display: inline-flex; align-items: center; justify-content: flex-end; gap: 2px; width: 100%; }
 .ct-xem-mui { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--brand-600); cursor: pointer; }
@@ -138,7 +138,6 @@ html .bang-dong-khung table.bang-dong .o-tim-cot:empty::before { content: attr(d
 .hop-chan-trai { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; }
 .hop-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; white-space: nowrap; }
 .hop-tom-tat { font-size: 12.5px; color: var(--ink-700, #445); }
-.hop-than .dgrid { margin: 0; }
 
 /* [2026-12-02 04:22 PM kiennt] NT-MH-039 — hộp nhỏ của khung hộp thoại chung (hep) và hộp xác nhận chung: rộng vừa chữ, không chiều cao tối thiểu, nổi trên mọi hộp thoại (đóng góp) */
 .modal:has(> .modal-body > .hop-nho) { width: min(560px, 100%); }
@@ -153,8 +152,6 @@ html .bang-dong-khung table.bang-dong .o-tim-cot:empty::before { content: attr(d
 .hop-xn-loi { color: var(--danger, #c0392b); }
 /* [2026-12-02 04:36 PM kiennt] NT-MH-039 — nút bật / đang chọn trên thanh nút và chân hộp thoại chung (nơi nhận, Các cột, Lịch sử) (đóng góp) */
 html .hop-thanh .btn.is-on, html .modal-foot .btn.is-on { background: var(--brand-50, #eef3fc); border-color: var(--brand-600, #1d4ed8); color: var(--brand-700, #1e40af); font-weight: 600; }
-/* [2026-12-02 04:36 PM kiennt] NT-MH-039 — dòng lỗi trong bảng chung (xem trước Nhập Excel) tô nền đỏ nhạt (đóng góp) */
-html .dgrid tr.dong-loi > td { background: #fff1f0; }
 /* [2026-12-02 04:59 PM kiennt] NT-MH-039 — phiếu ở chế độ xem: ô nhập / ô chọn trong bảng hàng hiện như chữ của bảng thường (không viền, không nền, không mũi tên, ẩn nút +),
    vì không nhập được (người dùng: "hiện thị như bảng thông thường không để input nữa") (đóng góp) */
 html :is(fieldset:disabled, .modal.is-locked) table.bang-dong tbody td :is(input, select, textarea, .input) {
@@ -522,14 +519,7 @@ html .ngan-phan-bo .bang-dong-khung table.bang-dong > tbody > tr > td { height: 
 /* [2026-12-05 kiennt] NT-MH-048 — dòng nhóm của BangDong (vd chi nhánh nhận trong tiến độ giao) (đóng góp) */
 html .bang-dong-khung table.bang-dong > tbody > tr.dong-nhom > td { background: var(--n-100, #f3f6fb); font-size: 11.5px; }
 html .bang-dong-khung table.bang-dong > tbody > tr.off > td { color: var(--ink-400, #94a3b8); } /* [2026-12-05 kiennt] NT-MH-048 — dòng tắt (vd thành phần công thức không dùng) chữ mờ (đóng góp) */
-
-/* [2026-12-08 kiennt] NT-KHO-009 — đưa khung sang nhánh Kho không kèm theme chung: bảng gọn của DataGrid (`gon`) và màu bảng dòng (table.bang-dong)
-   khai ở đây thay cho theme.css / giao-dien-xanh.css (đóng góp) */
-.dgrid.gon { position: relative; }
-.dgrid-chooser-gon { position: absolute; top: 0; right: 0; z-index: 30; }
-.dgrid-chooser-gon .dgrid-chooser-drop { top: 0; right: 4px; }
-.dgrid-chan { display: flex; align-items: center; gap: 12px; min-height: 34px; padding: 4px 12px; font-size: 13px; }
-th:last-child > .dgrid-resize { right: 0; width: 4px; }
+/* [2026-12-21 04:49 PM Võ Hoàng] PHASE-047 — S047-45 đợt 4b: bỏ luật .dgrid / .dgrid-chooser-gon / .dgrid-chan / .dgrid-sort của lưới app đã gỡ; bản cho lưới lõi ở components/bang-luoi/luoi-loi.css (đóng góp) */
 html.gd-xanh table.bang-dong th { background: var(--gd-head); color: var(--ink-900); font-weight: 600; border-bottom: 1px solid var(--gd-head-line); border-right: 1px solid var(--gd-head-line); }
 html.gd-xanh table.bang-dong td { border-bottom: 1px solid var(--line-soft); border-right: 1px solid var(--line-soft); }
 html.gd-xanh table.bang-dong tbody tr:nth-child(even) td { background: #fff; }
@@ -552,13 +542,7 @@ html .bang-dong-khung.o-co-dan table.bang-dong thead th { white-space: nowrap; }
 /* [2026-12-15 01:00 AM Nguyễn Văn Thủy] KHO — phiếu kho toàn màn cùng nền với phiếu mua (--c-page), bảng hàng giữ nền trắng (đóng góp) */
 html .modal-body:has(> .hop-toan) { background: var(--c-page, #ecedef) !important; }
 html .hop-toan section.ph-phan.ph-the { background: transparent !important; border-color: transparent !important; }
-html .hop-toan :is(table, .bang-dong-khung, .dgrid, .vf-grid-wrap) { background: #fff; }
 
-/* [2026-12-15 02:48 PM Võ Hoàng] PHASE-047 — S047-43: nút sắp xếp ở tiêu đề cột DataGrid, cùng cỡ với phễu lọc; đang sắp thì tô màu (đóng góp) */
-.dgrid-sort { display: inline-flex; margin-left: 4px; padding: 2px; border: 0; border-radius: 3px; background: none; color: #b5c0cb; cursor: pointer; vertical-align: -1px; }
-.dgrid-sort:hover { background: var(--brand-100); color: var(--brand-700); }
-.dgrid-sort.on { color: var(--brand-700); }
-@media print { .dgrid-sort { display: none !important; } }
 
 /* [2026-12-16 10:20 AM Võ Hoàng] PHASE-047 MH-18 — màn nhỏ (≤ 640px, cùng mốc với CSS lõi @bizcity/web-shell): thanh nút danh sách, ngăn Bộ lọc,
    hộp chọn kỳ, mũi tên Chức năng, thanh "Đã chọn N" của bộ khung chung. Ô bấm ≥ 40px; hộp bật chiếm bề ngang màn.

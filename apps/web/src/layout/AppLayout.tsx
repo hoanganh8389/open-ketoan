@@ -30,6 +30,7 @@ import { MobileNav } from './MobileNav';
 import { RightRail } from './rail/RightRail';
 import { useAddIns, useAppMenu } from './useAppMenu';
 import { NutChiNhanh } from '@/components/ChiNhanhLamViec';
+import { DaiGhe, HopDoiNoiLamViec } from './DaiGhe'; // [2026-12-21 02:59 PM Võ Hoàng] BL-23 — dải ghế + hộp Đổi nơi làm việc (đóng góp)
 import { DangOnline } from './DangOnline';
 import { workBranch } from '@/lib/workBranch';
 import { MaTraCuu } from '@/components/MaTraCuu';
@@ -52,6 +53,7 @@ export function AppLayout() {
   const [changingPassword, setChangingPassword] = useState(false);
   // Điện thoại / máy tính bảng dọc: menu trượt mở bằng nút ☰.
   const [mobileNav, setMobileNav] = useState(false);
+  const [doiGhe, setDoiGhe] = useState(false); // BL-23: hộp Đổi nơi làm việc
   const [collapsed, setCollapsed] = useState(sideNavCollapsed.get());
   // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — màn khai ở thuGonMenu.ts (báo cáo biểu đồ) tự thu gọn menu khi đang xem; người dùng vẫn bấm mở rộng được (đóng góp)
   const { pathname: duongXem } = useLocation();
@@ -155,7 +157,7 @@ export function AppLayout() {
         <div className="topbar-right">
           <SavedFlash />
           <DangOnline menu={menu} />
-          <NutChiNhanh />
+          <NutChiNhanh moHop={() => setDoiGhe(true)} />
           <MenuSearch items={menu} />
           {/* [2026-11-11 Nguyễn Văn Thủy] nút bánh răng mở Thiết lập (đơn vị, người dùng, mẫu in, cấu hình) — không nằm ở menu trái (đóng góp) */}
           {/* [2026-11-16 Nguyễn Văn Thủy] bấm lại nút Thiết lập khi đang mở thì đóng thẻ Thiết lập (đóng góp) */}
@@ -169,7 +171,8 @@ export function AppLayout() {
       <div className={`shell ${navGon ? 'nav-collapsed' : ''}`} style={!navGon ? { gridTemplateColumns: `${navWidth}px minmax(0, 1fr)` } : undefined}>
       <SideNav menu={menu} groups={gon.groups} active={gon.active} onChoose={gon.choose} collapsed={navGon} onCollapse={collapse} onResizeStart={startResize} />
       <main className="page">
-        <TabWorkspace menu={menu} strip={<TheNhom group={gon.active} />} />
+        <TabWorkspace menu={menu} strip={<><TheNhom group={gon.active} /><DaiGhe onDoi={() => setDoiGhe(true)} /></>} />
+        {doiGhe && <HopDoiNoiLamViec onClose={() => setDoiGhe(false)} />}
         {/* Thanh dưới đáy: hộp thoại đang mở / đã thu nhỏ, ô "Màn chính". */}
         <WindowDock />
         {/* Chỉ hiện khi in sổ, báo cáo: các ô chữ ký cuối trang. */}

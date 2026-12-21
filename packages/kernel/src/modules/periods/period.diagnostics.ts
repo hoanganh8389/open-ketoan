@@ -64,9 +64,12 @@ const closeState = (s: DiagScope, month?: string) => sql`
     EXISTS (SELECT 1 FROM inventory_movements mv
              WHERE mv.tenant_id = u.tenant_id AND mv.branch_id = u.branch_id AND mv.amount IS NULL AND mv.qty <> 0
                AND mv.kind IN (${COSTED}) AND mv.doc_date >= u.m AND mv.doc_date < (u.m + interval '1 month')::date) AS need_cogs,
-    (SELECT max(e.created_at) FROM accounting_events a JOIN ledger_entries e ON e.event_id = a.id AND e.status = 'posted' AND NOT e.is_reversal
+    -- [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — lần tính giá vốn: phiếu giá vốn tháng (cách cũ) hoặc vết lượt tính ghi giá vốn trên từng phiếu (đóng góp)
+    GREATEST((SELECT max(e.created_at) FROM accounting_events a JOIN ledger_entries e ON e.event_id = a.id AND e.status = 'posted' AND NOT e.is_reversal
       WHERE a.tenant_id = u.tenant_id AND a.branch_id = u.branch_id AND a.doc_type = 'cogs' AND a.status = 'posted'
-        AND a.doc_key LIKE 'cogs:%:' || to_char(u.m, 'YYYY-MM')) AS cogs_at,
+        AND a.doc_key LIKE 'cogs:%:' || to_char(u.m, 'YYYY-MM')),
+    (SELECT max(t.created_at) FROM cogs_fill_trace t JOIN costing_runs r ON r.id = t.run_id
+      WHERE t.tenant_id = u.tenant_id AND t.branch_id = u.branch_id AND make_date(r.year, r.month, 1) = u.m)) AS cogs_at,
     EXISTS (SELECT 1 FROM ledger_lines l2 JOIN ledger_entries e2 ON e2.id = l2.entry_id
              WHERE l2.tenant_id = u.tenant_id AND l2.branch_id = u.branch_id AND e2.doc_type <> 'closing'
                AND l2.posting_date >= u.m AND l2.posting_date < (u.m + interval '1 month')::date

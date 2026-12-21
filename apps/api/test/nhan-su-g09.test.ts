@@ -111,7 +111,7 @@ describe.skipIf(!HAS)('PHASE-044 G09 — phân bổ thuế chi nhánh khác tỉ
     expect(pitOf('cn01')).toBeGreaterThan(0);
     expect(pitOf('cn02')).toBeGreaterThan(0);
     const v = await view();
-    expect(v.allocation).toEqual({ rows: [], hqPit: pitOf('cn01') + pitOf('cn02'), c14: false });
+    expect(v.allocation).toEqual({ rows: [], hqPit: pitOf('cn01') + pitOf('cn02'), c14: false, form: [] });
     expect(blocks(v)).toEqual([]);
   });
 
@@ -129,6 +129,10 @@ describe.skipIf(!HAS)('PHASE-044 G09 — phân bổ thuế chi nhánh khác tỉ
     expect(v.allocation.hqPit).toBe(pitOf('cn01'));
     expect(v.allocation.hqPit + v.allocation.rows[0].pit).toBe(v.figures.c42);
     expect(v.allocation.c14).toBe(true);
+    // [2026-12-21 10:34 AM khanhtd] PHASE-044 — G09: bảng in đủ cột, dòng 1 là trụ sở chính (đóng góp)
+    const form = v.allocation.form as any[];
+    expect(form.map((r) => [r.stt, r.hq, r.branchCode, r.c12, r.c13, r.c14])).toEqual([[1, true, '', 1, 1, pitOf('cn01')], [2, false, 'CN02', 1, 1, pitOf('cn02')]]);
+    expect([form[0].c10 + form[1].c10, form[0].c11 + form[1].c11]).toEqual([v.figures.c20, v.figures.c29]);
     expect(v.findings.filter((x: Finding) => x.code.startsWith('NS_TK_PBT'))).toEqual([]);
   });
 

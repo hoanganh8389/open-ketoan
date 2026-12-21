@@ -9,6 +9,7 @@
 // [2026-12-08 kiennt] NT-KHO-009 — giao diện khung chung như mua hàng: thanh nút một hàng (ThanhDanhSach), chip Trạng thái, bảng gọn có cột Chức năng;
 //   chi tiết phiếu thành hộp xem toàn màn (Thông tin phiếu · Hàng hoá · Hành trình); form lập theo khung phiếu, bảng dòng BangDong; huỷ hỏi lý do bằng hoiNhap (đóng góp)
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { GiaVonUocTinh } from '@/components/GiaVonUocTinh';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -470,6 +471,7 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
                 phu={<button type="button" className="ct-dong-muc" title="Mọi chứng từ của mặt hàng này ở Sổ chứng từ" onClick={() => nav(`/he-thong/so-chung-tu?mat-hang=${encodeURIComponent(l.sku)}&xem=hanh-trinh`)}>Chứng từ mặt hàng</button>} /> },
             ]} />
           )}
+          {!xem && !nhap && <GiaVonUocTinh branchCode={v.branchCode} date={v.docDate} lines={lines.map((l) => ({ sku: l.sku.trim(), qty: l.qty }))} />}
         </PhanPhieu>
       </div>
       {phieu?.direct && !dc && <PhanPhieu ten="Lịch sử điều chỉnh" moSan={Boolean(phieu.adjustedBy || dcTruoc)}>

@@ -39,6 +39,44 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null);
 
+// [2026-12-21 11:48 AM Võ Hoàng] BL-20 — thẻ và phiếu dở tách theo bộ sổ và người dùng; đăng xuất dọn khỏi máy (UAT81, FR81) (đóng góp)
+/**
+ * CHỦ CỦA BỘ NHỚ MÁY: thẻ đang mở và phiếu dở lưu trên trình duyệt có khoá `<gốc>:<id đơn vị>:<id người dùng>`, nên người sau
+ * dùng chung máy không đọc được của người trước. Chưa đăng nhập thì không có chủ: không đọc, không ghi.
+ * Kết phiên (đăng xuất) dọn sạch thẻ và phiếu dở của người đó. Phiên hết hạn thì chỉ bỏ chủ, KHÔNG dọn: chính người đó vào lại còn phiếu dở.
+ */
+let chuMayHienTai: string | null = null;
+const chuMaySubs = new Set<() => void>();
+/** Khoá gốc của bộ nhớ máy theo người — kết phiên dọn các khoá này. */
+const KHOA_THEO_NGUOI = ['ketoan.tabs', 'ketoan.hop-thoai.v1'] as const;
+/** Chủ của bộ nhớ máy cho một phiên. */
+export const chuCua = (u: Pick<SessionUser, 'id' | 'tenant'>): string => `${u.tenant.id}:${u.id}`;
+/** Chủ hiện tại (`<id đơn vị>:<id người dùng>`), null = chưa đăng nhập. */
+export function chuMay(): string | null { return chuMayHienTai; }
+/** Báo khi đổi chủ (đăng nhập, đăng xuất, phiên hết hạn). */
+export function theoDoiChuMay(f: () => void): () => void { chuMaySubs.add(f); return () => { chuMaySubs.delete(f); }; }
+/** Đặt chủ của bộ nhớ máy. */
+export function datChuMay(chu: string | null): void {
+  if (chu === chuMayHienTai) return;
+  chuMayHienTai = chu;
+  chuMaySubs.forEach((f) => f());
+}
+/** Khoá lưu của người đang đăng nhập; null khi chưa có ai (không đọc, không ghi). */
+export function khoaTheoNguoi(goc: string): string | null { return chuMayHienTai ? `${goc}:${chuMayHienTai}` : null; }
+function xoaKhoa(k: string) {
+  try { localStorage.removeItem(k); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ — không có gì để dọn */ }
+  try { sessionStorage.removeItem(k); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ — không có gì để dọn */ }
+}
+/** Kết phiên trên máy: dọn thẻ và phiếu dở của người đang đăng nhập rồi bỏ chủ. */
+export function ketPhienMay(): void {
+  const chu = chuMayHienTai;
+  datChuMay(null);
+  if (chu) for (const g of KHOA_THEO_NGUOI) xoaKhoa(`${g}:${chu}`);
+}
+/** Khoá cũ không chủ (trước BL-20): không biết của ai nên không hiện cho ai — xoá khi mở trang. */
+export function donKhoaKhongChu(): void { for (const g of KHOA_THEO_NGUOI) xoaKhoa(g); }
+donKhoaKhongChu();
+
 /** Đang mở trong khung của trang quản trị. */
 export const inFrame = (() => { try { return window.parent !== window; } catch { return true; } })();
 
@@ -80,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
     if (!tokenStore.get()) {
+      datChuMay(null);
       setUser(null);
       setLoading(false);
       return;
@@ -90,12 +129,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // [2026-12-10 03:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b): còn mật khẩu tạm ⇒ cổng lõi chặn mọi đường khác, không hỏi quyền theo chi nhánh
       // nuot-loi: quyền theo chi nhánh là phần thêm; lỗi ⇒ coi như không có (như trước)
       const q = me.mustChangePassword ? null : await api.get<{ branches: string[] | null; theoChiNhanh: Record<string, string[]>; camTheoChiNhanh?: Record<string, string[]> }>('/api/v1/quyen-chi-nhanh').catch(() => null);
+      datChuMay(chuCua(me)); // trước setUser: màn dựng sau đó đọc đúng thẻ, phiếu dở của người này
       setUser({ ...me, branches: q?.branches ?? null, theoChiNhanh: q?.theoChiNhanh ?? {}, camTheoChiNhanh: q?.camTheoChiNhanh ?? {} });
     } catch (e) {
       // [2026-12-14 11:00 PM Nguyễn Văn Thủy] UXMH — chỉ đăng xuất khi phiên hết thật (401 sau khi đã thử làm mới); máy chủ đang dựng lại / mất mạng
       //   thì giữ phiên, thử lại sau vài giây (trước đây lỗi gì cũng xoá phiên ⇒ build dở tải lại là bị đăng xuất) (đóng góp)
       const status = (e as { status?: number })?.status;
-      if (status === 401 || status === 403) { tokenStore.clear(); setUser(null); }
+      if (status === 401 || status === 403) { tokenStore.clear(); datChuMay(null); setUser(null); }
       else { thuLai = true; setTimeout(() => void loadMe(), 3000); }
     } finally {
       if (!thuLai) setLoading(false);
@@ -104,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void loadMe();
-    const onLogout = () => { setUser(null); askParentLogin(); };
+    const onLogout = () => { datChuMay(null); setUser(null); askParentLogin(); }; // phiên hết hạn: bỏ chủ, không dọn
     window.addEventListener('ketoan:logout', onLogout);
     return () => window.removeEventListener('ketoan:logout', onLogout);
   }, [loadMe]);
@@ -114,7 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const res = await api.post<{ accessToken?: string; token?: string }>('/api/v1/auth/login', { tenantCode, email, password, ...theoPhienLoi() });
     const ve = veTu(res);
     if (ve) tokenStore.set(ve);
-    try { localStorage.setItem('ketoan.tenant', tenantCode); } catch { /* bỏ qua */ }
+    try { localStorage.setItem('ketoan.tenant', tenantCode); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ — chỉ mất phần điền sẵn mã đơn vị lần sau */ }
     await loadMe();
   }, [loadMe]);
 
@@ -123,6 +163,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // nuot-loi: thu hồi phiên ở máy chủ là phần thêm; mạng lỗi vẫn đăng xuất ở máy (vé truy cập tự hết hạn sau 30 phút)
     if (dungPhienLoi() && tokenStore.get()) void api.post('/api/v1/auth/logout').catch(() => undefined);
     tokenStore.clear();
+    ketPhienMay(); // BL-20: người sau dùng chung máy không thấy thẻ, phiếu dở của người này
     setUser(null);
   }, []);
 

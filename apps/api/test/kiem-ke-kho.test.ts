@@ -25,7 +25,7 @@ async function entries(key: string) {
      WHERE d.tenant_id = ${tenantId} AND d.doc_key = ${key} AND e.status = 'posted' AND NOT e.is_reversal ORDER BY l.account_code, l.debit DESC`.execute(db);
   return res.rows.map((r) => `${r.account}${r.partner ? `[${r.partner}]` : ''} ${Number(r.debit) ? `Nợ ${Number(r.debit)}` : `Có ${Number(r.credit)}`}`).sort();
 }
-/** Số dư (Nợ − Có) của tài khoản trên các chứng từ (giá trị chênh lệch kiểm kê lõi ghi ở phiếu giá vốn tháng: cogs:<chi nhánh>:<kỳ>). */
+/** Số dư (Nợ − Có) của tài khoản trên các chứng từ (giá trị chênh lệch kiểm kê lõi ghi ở bút toán giá vốn trên chính phiếu điều chỉnh). */
 async function balance(account: string, docKeys: string[]) {
   const r = await sql<{ v: string | null }>`
     SELECT sum(l.debit - l.credit)::text AS v FROM accounting_events d JOIN ledger_entries e ON e.event_id = d.id JOIN ledger_lines l ON l.entry_id = e.id
@@ -109,7 +109,7 @@ describe('NT-KHO-002 — kiểm kê kho', () => {
     expect(await stock('KA-1', 'HANG02')).toBe(53);
     expect(await stock('KA-1', 'HANG03')).toBe(10);
     expect(await stock('KA-CL', 'HANG01', 'L01')).toBe(2);
-    expect(await entries(c.transferDocKey)).toEqual([]); // chuyển kho cùng chi nhánh: không bút toán
+    expect((await entries(c.transferDocKey)).filter((x) => !x.endsWith(' 0'))).toEqual([]); // chuyển kho cùng chi nhánh: chỉ dòng giá vốn chờ tính (0)
   });
 
   it('Sửa biên bản đã ghi nhận bị chặn; quyết định trước xác minh bị chặn', async () => {
@@ -117,11 +117,11 @@ describe('NT-KHO-002 — kiểm kê kho', () => {
     expect((await call(ctx, 'POST', `/api/v1/kho/kiem-ke/${c.id}/quyet-dinh`, { decisionNo: 'QĐ-X', decisionDate: '2026-12-05' })).status).toBe(409);
   });
 
-  it('Tính giá vốn tháng 11: bút toán bước 1 (phiếu giá vốn tháng) — Nợ 1381[CN-CN01] 20.000 / Có 156; Nợ 156 / Có 3381[CN-CN01] 15.000', async () => {
+  it('Tính giá vốn tháng 11: bút toán bước 1 (giá vốn trên phiếu điều chỉnh) — Nợ 1381[CN-CN01] 20.000 / Có 156; Nợ 156 / Có 3381[CN-CN01] 15.000', async () => {
     ok(await call(ctx, 'POST', '/api/v1/inventory/costing', { period: '2026-11' }));
-    expect(await entries('cogs:CN01:2026-11')).toEqual(expect.arrayContaining(['1381[CN-CN01] Nợ 20000', '3381[CN-CN01] Có 15000']));
-    expect(await balance('1381', ['cogs:CN01:2026-11'])).toBe(20000);
-    expect(await balance('3381', ['cogs:CN01:2026-11'])).toBe(-15000);
+    expect(await entries(c.adjustDocKey!)).toEqual(expect.arrayContaining(['1381[CN-CN01] Nợ 20000', '3381[CN-CN01] Có 15000']));
+    expect(await balance('1381', [c.adjustDocKey!])).toBe(20000);
+    expect(await balance('3381', [c.adjustDocKey!])).toBe(-15000);
   });
 
   it('Xác minh: tổng nguyên nhân ≠ chênh lệch bị chặn; nguyên nhân sai hướng bị chặn; đúng thì Đã xác minh', async () => {
@@ -143,8 +143,8 @@ describe('NT-KHO-002 — kiểm kê kho', () => {
     expect(c.status).toBe('settled');
     expect(c.journalDocKey).toBe(`erp:kk:${c.id}:qd`);
     expect(await entries(c.journalDocKey)).toEqual(['13888[NV-A] Nợ 10000', '1381[NV-A] Có 10000', '1381[CN-CN01] Có 10000', '3381[CN-CN01] Nợ 15000', '6328[CN-CN01] Nợ 10000', '7118[CN-CN01] Có 15000'].sort());
-    expect(await balance('1381', ['cogs:CN01:2026-11', c.journalDocKey])).toBe(0);
-    expect(await balance('3381', ['cogs:CN01:2026-11', c.journalDocKey])).toBe(0);
+    expect(await balance('1381', [c.adjustDocKey!, c.journalDocKey])).toBe(0);
+    expect(await balance('3381', [c.adjustDocKey!, c.journalDocKey])).toBe(0);
   });
 
   it('Bỏ ghi nhận khi đã có quyết định bị chặn; huỷ quyết định rồi bỏ ghi nhận → chứng từ đảo, tồn trở lại', async () => {

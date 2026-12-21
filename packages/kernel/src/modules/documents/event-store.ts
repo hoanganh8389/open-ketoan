@@ -51,6 +51,12 @@ export const eventStore = {
     return active.length;
   },
 
+  // [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — đảo MỘT bút toán (bút toán giá vốn của phiếu khi tính lại đổi cấu trúc dòng); bút toán chính của phiếu giữ nguyên (đóng góp)
+  /** Đảo một bút toán còn hiệu lực. */
+  async reverseEntry(trx: Db, auth: AuthContext, entryId: string, accounts: Accounts, reason: string): Promise<void> {
+    await ledgerService.reverse(trx, auth.tenantId, auth.actor, entryId, accounts, reason);
+  },
+
   /**
    * Lưu phiên bản mới: sự việc đã có thì cất phiên bản cũ (accounting_event_versions) rồi ghi đè, phiên bản + 1;
    * chưa có thì thêm, phiên bản 1. Không đụng sổ.

@@ -132,15 +132,9 @@ html.gd-xanh table.grid th { background: var(--gd-head); color: var(--ink-900); 
 html.gd-xanh table.grid td { border-bottom: 1px solid var(--line-soft); }
 html.gd-xanh table.grid tbody tr:hover td { background: var(--gd-hover); }
 html.gd-xanh table.grid tfoot td { background: var(--n-100); border-top: 1px solid var(--gd-head-line); font-weight: 600; }
-html.gd-xanh table.dgrid-table thead th { border-right: 1px solid var(--gd-head-line); }
-html.gd-xanh table.dgrid-table th.sortable:hover { background: var(--brand-100); }
-html.gd-xanh table.dgrid-table td { border-right: 1px solid var(--line-soft); }
-html.gd-xanh table.dgrid-table tbody tr:nth-child(even) td { background: #fff; }
-html.gd-xanh table.dgrid-table tbody tr:hover td { background: var(--gd-hover); }
-html.gd-xanh table.dgrid-table tbody tr.selected td { background: var(--gd-sel) !important; }
+/* [2026-12-21 04:49 PM Võ Hoàng] PHASE-047 — S047-45 đợt 4b: bỏ luật table.dgrid-table / .dgrid-row / .dgrid-groupby của lưới app đã gỡ; bản cho lưới lõi ở components/bang-luoi/luoi-loi.css (đóng góp) */
 html.gd-xanh tr.dgrid-filter th { background: var(--n-50); }
 html.gd-xanh tr.dgrid-filter input { border-color: var(--line); background: #fff; border-radius: 4px; }
-html.gd-xanh .dgrid-groupby { background: var(--n-100); }
 
 /* Trạng thái chứng từ: chưa ghi sổ chữ cam, sai / quá hạn đỏ (dùng chung: thêm lớp vào <tr>). */
 html.gd-xanh tr.ct-cho td, html.gd-xanh tr.ct-cho td a { color: var(--gd-wait); }
@@ -389,10 +383,6 @@ tr.nx-loi td { background: #fff5f5; }
 }
 @media print { .rp-ct { display: none !important; } }
 
-/* Bảng bấm dòng để mở chứng từ: ô số chứng từ hiện như liên kết (biết là bấm được). */
-tr.dgrid-row.clickable td:is([data-col="docNo"], [data-col="entryNo"], [data-col="soPhieu"]) { color: var(--brand-700); cursor: pointer; }
-tr.dgrid-row.clickable:hover td:is([data-col="docNo"], [data-col="entryNo"], [data-col="soPhieu"]) { text-decoration: underline; }
-tr.ct-cho.dgrid-row.clickable td:is([data-col="docNo"], [data-col="entryNo"], [data-col="soPhieu"]) { color: #d4670a; }
 
 /* Danh sách trên – dưới: phần chi tiết phiếu đang chọn. */
 .card.ct-duoi { margin-top: 8px; padding: 0; }
@@ -444,7 +434,6 @@ html.gd-xanh .tq-cal button.sel { background: var(--brand-600); }
 .rp-tieu-de { padding: 14px 12px 8px; text-align: center; }
 .rp-tieu-de h2 { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink-900); }
 .rp-tieu-de i { display: block; margin-top: 4px; font-size: 12.5px; color: var(--ink-700); }
-html.gd-xanh table.dgrid-table tr.group-row td { background: var(--n-100); font-weight: 600; color: var(--ink-900); }
 
 /* Nút bánh răng Thiết lập ở thanh trên */
 .nut-thiet-lap { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--ink-600, #475569); }

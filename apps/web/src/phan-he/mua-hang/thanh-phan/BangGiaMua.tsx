@@ -24,6 +24,9 @@ import { ProductEditor } from '../../../features/catalog/ProductsPage';
 import { NccInfo } from './NccInfo';
 import { ChonThue, nhanLoai, useLoaiThue } from '@/lib/thueGtgt';
 import { NgayInput } from '@/components/NgayInput';
+import { BangDong } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
+// [2026-12-21 10:39 AM Võ Hoàng] PHASE-047 — SC-UI-4 / SC-UI-1 đợt I: bảng giá mua và bảng xem trước sang BangDong chung (dòng mờ = off, dòng đang sửa = mh-row-pick); ô / nút bị khoá nói lý do qua t() (đóng góp)
 
 type Row = SupplierProduct & { key: string; dirty?: boolean; fromHistory?: boolean; lastText?: string };
 const dmy = (iso?: string) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '');
@@ -51,6 +54,7 @@ const isoOf = (s: string) => { const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/.
 export function BangGiaMua({ partnerCode, sku, skuName, data, onChanged, contractCode, brands, skus: maHd, gomThue, batDauSua, moExcel, timSan, donVi, tenDv, chiGom = null }: { /** Đơn vị đang khai giá (hợp đồng): '' = Công ty. */ donVi?: string;
   /** [2026-12-10 kiennt] NT-MH-056 — đơn vị trong phạm vi áp dụng của hợp đồng (gồm đơn vị con); ô Đơn vị khai chỉ cho chọn các đơn vị này, cấp trên hiện mờ. null = mọi đơn vị (đóng góp) */
   chiGom?: string[] | null; tenDv?: (code: string) => string; /** Mở sẵn chế độ sửa / hộp nhập Excel; ô tìm điền sẵn (hộp thoại sửa giá từ bảng gọn). */ batDauSua?: boolean; moExcel?: boolean; timSan?: string; /** Hợp đồng ghi giá gồm thuế: Excel không có cột Gồm thuế thì hiểu là gồm thuế; lưu vẫn quy về chưa thuế. */ gomThue?: boolean; partnerCode?: string; sku?: string; skuName?: string; data: MhData; onChanged?: () => void; contractCode?: string; /** Chỉ thêm mã thuộc các nhãn này (hợp đồng có ghi nhãn). */ brands?: string[]; /** Chỉ thêm các mã này (hàng hoá của hợp đồng). */ skus?: string[] }) {
+  const { t } = useT(); // [2026-12-21 10:41 AM Võ Hoàng] PHASE-047 — đợt I: tiêu đề / lý do khoá qua t() (đóng góp)
   const theoHd = contractCode !== undefined;
   const byPartner = Boolean(partnerCode);
   const names = useNames();
@@ -257,50 +261,47 @@ Trong khoảng chồng, đơn / phiếu lấy dòng có "Hiệu lực từ" mu�
           {lastFill.length > 0 && <button className="btn btn-sm" title="Mã chưa thiết lập giá: lấy đơn giá lần mua gần nhất của NCC này (sửa lại được trước khi Lưu)" onClick={fillLast}>Điền giá lần mua gần nhất ({lastFill.length} mã)</button>}
           {rows.some((r) => r.fromHistory) && <button className="btn btn-sm" title="Các mã đã từng mua của NCC nhưng chưa thiết lập giá (dòng mờ): đưa hết vào bảng để gõ giá" onClick={() => setRows((rs) => rs.map((r) => (r.fromHistory ? { ...r, fromHistory: false, dirty: true } : r)))}>Khai giá {rows.filter((r) => r.fromHistory).length} mã đã mua</button>}
         </> : <button className="btn btn-sm" onClick={() => setRows((rs) => [{ key: k(), partnerCode: null, sku: sku!, unit: defaultUnitFor(units[sku!] ?? [], [], '', sku!), price: null, priceIncludesVat: false, warnPct: 2, isActive: true, dirty: true }, ...rs])}><Plus size={13} /> Thêm nhà cung cấp</button>}
-        {edit && <button className="btn btn-sm btn-primary" disabled={busy || !dirty.length} onClick={() => void save()}>Lưu thay đổi ({dirty.length})</button>}
+        {edit && <button className="btn btn-sm btn-primary" disabled={busy || !dirty.length} title={busy ? t("bang:busy") : !dirty.length ? t("bang:khoa.no_changes_save") : undefined} onClick={() => void save()}>Lưu thay đổi ({dirty.length})</button>}
         {edit && <button className="btn btn-sm" onClick={() => { setEdit(false); setMsg(null); setReset((x) => x + 1); }}>Huỷ sửa</button>}
         <span className="hoi-dau" style={{ cursor: 'help', fontSize: 12 }} title={`ĐVT chọn trong ĐVT của mặt hàng (×tỉ lệ về ĐVT nhỏ nhất). ${byPartner ? 'Lập đơn / phiếu với NCC này dùng đúng ĐVT ghi trên dòng (NCC bán theo Thùng thì khai dòng ĐVT Thùng). Mã chưa thiết lập ở đây thì dùng "Mua mặc định" của mặt hàng.' : 'Giá riêng từng NCC — NCC chưa thiết lập giá thì phiếu nhập so với giá mua riêng của sản phẩm.'}`}>ⓘ Cách dùng</span>
       </div>
       {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'}`} style={{ marginBottom: 8 }}>{msg.text}</div>}
       <fieldset disabled={!edit} className={edit ? '' : 'view-plain'} title={edit ? undefined : 'Bấm đúp hoặc nút "Sửa bảng" để sửa'} onDoubleClick={() => !edit && setEdit(true)} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}><div className="scroll-box" style={{ maxHeight: 480 }}>
-        <table className="mh-mini" style={{ minWidth: 1050 }}>
-          <thead><tr><th>STT</th>{byPartner ? <><th>Mã</th><th>Tên hàng</th></> : <th>Nhà cung cấp</th>}<th>ĐVT</th><th>Mã bên NCC</th><th title="Tên NCC ghi trên báo giá / hoá đơn — dùng nhận diện hoá đơn đầu vào">Tên hàng bên NCC</th><th title="Thuế suất GTGT của dòng giá: mặc định theo mặt hàng (Danh mục mặt hàng), đổi được; mặt hàng chưa khai thuế thì phải chọn">Thuế</th><th className="num" title="Giá mua theo ĐVT của dòng, chưa thuế GTGT">Giá chưa thuế</th><th className="num" title="Quy đổi phụ: giá chưa thuế × (1 + thuế suất). Gõ vào đây thì phần mềm quy ra giá chưa thuế để lưu — giá lưu luôn là chưa thuế">Giá gồm thuế (quy đổi)</th><th>Hiệu lực từ</th><th>Đến</th>{theoHd && donVi !== undefined && <th title="Đơn vị đã khai dòng giá. Công ty = áp mọi đơn vị; giá đơn vị được ưu tiên khi đơn vị đó (hoặc đơn vị cấp dưới) lập phiếu">Đơn vị khai</th>}{byPartner && !theoHd && <th title="Giá ghi trong hợp đồng mua nào (đơn theo hợp đồng lấy giá này trước). Trống = giá chung của NCC">Thuộc hợp đồng</th>}{byPartner && <th>Lần mua gần nhất</th>}<th title="Ghi chú mặt hàng của NCC — tự điền vào ghi chú dòng khi lập đơn đặt">Ghi chú</th><th title="Người tạo dòng giá · thời gian tạo">Người tạo</th><th>Sửa lần cuối</th><th /></tr></thead>
-          <tbody>
-            {visible.slice(0, gioiHan).map((r, i) => (
-              <tr key={r.key} className={r.dirty ? 'mh-row-pick' : r.fromHistory || !r.isActive || dvKhac(r) ? 'muted' : ''}>
-                <td>{i + 1}</td>
-                {byPartner ? <><td className="mono">{r.sku}</td><td style={{ minWidth: 200 }}>{cat.data?.find((c) => c.sku === r.sku)?.name ?? ''}</td></>
-                  : <td style={{ minWidth: 220 }}>{r.id ? (r.partnerCode ? <NccInfo code={r.partnerCode} /> : <b>Giá chung mọi NCC</b>) : <PartnerPicker kind="supplier" value={r.partnerCode ?? ''} onChange={(c) => set(r.key, { partnerCode: c || null })} placeholder="Chọn nhà cung cấp" />}</td>}
-                <td>{r.fromHistory ? r.unit : unitSel(r)}</td>
-                
-                <td><input className="input mono" style={{ width: 110 }} value={r.nccSku ?? ''} disabled={r.fromHistory} onChange={(e) => set(r.key, { nccSku: e.target.value })} /></td>
-                <td><input className="input" style={{ width: 180 }} value={r.nccName ?? ''} placeholder="tên theo NCC" disabled={r.fromHistory} onChange={(e) => set(r.key, { nccName: e.target.value })} /></td>
-                <td>{edit && !r.fromHistory && !dvKhac(r) ? <ChonThue value={thueDong(r) || null} trong={!thueDong(r)} style={{ width: 120, ...(thueDong(r) ? {} : { borderColor: 'var(--bad, #c0392b)' }) }} onChange={(c) => set(r.key, { taxCode: c })} title={thueDong(r) ? (r.taxCode ? 'Thuế của dòng giá — đổi được' : 'Theo thuế của mặt hàng — đổi được') : 'Mặt hàng chưa khai thuế: chọn thuế suất cho dòng giá này'} />
-                  : <span style={{ fontSize: 12 }} className={thueDong(r) ? 'muted' : 'mh-warn'}>{loaiCuaDong(r) ? nhanLoai(loaiCuaDong(r)!) : thueDong(r) || (cat.data ? 'Chưa chọn' : '')}</span>}</td>
-                {[false, true].map((inc) => { const v = priceAs(r, inc); const d = derivedAs(r, inc); return (
-                  <td key={String(inc)}><NumInput style={{ width: 110, fontWeight: r.price !== null && r.price !== undefined && Boolean(r.priceIncludesVat) === inc ? 600 : undefined }}
-                    title={r.price !== null && r.price !== undefined && Boolean(r.priceIncludesVat) !== inc ? (loaiCuaDong(r) ? `Tự quy đổi từ giá ${inc ? 'chưa' : 'gồm'} thuế (thuế ${nhanLoai(loaiCuaDong(r)!)})` : 'Chưa có thuế suất — chọn ở cột Thuế để quy đổi') : d ? `Chưa khai giá theo ${r.unit} cho NCC này: lập đơn tự lấy ≈ ${donGia(d.value)} (${d.label}). NCC báo giá riêng thì gõ thẳng vào đây` : undefined}
-                    value={v} blankZero={false} placeholder="chưa thiết lập" disabled={r.fromHistory} onChange={(n) => set(r.key, { price: n, priceIncludesVat: inc })} />
-                    {v === null && d && <div className="muted" style={{ fontSize: 11, marginTop: 2, whiteSpace: 'nowrap' }} title={`Giá tham khảo — lập đơn tự lấy số này (${d.label}). Chưa phải giá đã khai cho NCC`}>≈ {donGia(d.value)} <i>({d.label})</i></div>}</td>); })}
-                <td><NgayInput className="input" style={{ width: 128 }} value={r.validFrom ?? ''} disabled={r.fromHistory} onChange={(e) => set(r.key, { validFrom: e.target.value || undefined })} /></td>
-                <td><NgayInput className="input" style={{ width: 128 }} value={r.validTo ?? ''} disabled={r.fromHistory} onChange={(e) => set(r.key, { validTo: e.target.value || undefined })} /></td>
-                {theoHd && donVi !== undefined && <td style={{ whiteSpace: 'nowrap', fontSize: 12 }}>{!edit || r.fromHistory ? (dvKhac(r) ? <span className="muted">{tenKhai(r.branchCode)}</span> : <b>{tenKhai(r.branchCode)}</b>)
-                  : <select className="select input" style={{ width: 230 }} value={r.branchCode ?? ''} title="Đơn vị khai dòng giá: Công ty = áp mọi đơn vị; chọn chi nhánh = giá riêng của chi nhánh (chi nhánh thấy và dùng ngay ở màn của mình)" onChange={(e) => set(r.key, { branchCode: e.target.value || undefined })}>
-                    <option value="">Công ty (áp mọi đơn vị)</option>
-                    {cayDv.list.filter((u) => u.parentCode && (u.isActive || u.code === r.branchCode) && (!gomDv || gomDv.has(u.code) || chaGomDv.has(u.code) || u.code === r.branchCode)).map((u) => <option key={u.code} value={u.code} disabled={Boolean(gomDv) && !gomDv!.has(u.code) && u.code !== r.branchCode} title={gomDv && !gomDv.has(u.code) && u.code !== r.branchCode ? 'Ngoài phạm vi áp dụng của hợp đồng — chọn đơn vị con trong phạm vi, hoặc mở rộng Phạm vi áp dụng' : undefined}>{'  '.repeat(Math.max(0, u.depth - 1))}{u.code} — {u.name}</option>)}
-                  </select>}</td>}
-                {byPartner && !theoHd && <td><select className="select input" style={{ width: 150 }} value={r.contractCode ?? ''} disabled={r.fromHistory} onChange={(e) => set(r.key, { contractCode: e.target.value })}><option value="">—</option>{hds.filter((c) => c.status !== 'liquidated' || c.code === r.contractCode).map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}{r.contractCode && !hds.some((c) => c.code === r.contractCode) && <option value={r.contractCode}>{r.contractCode}</option>}</select></td>}
-                {byPartner && <td style={{ fontSize: 11.5 }}>{r.lastText || <span className="muted">chưa mua</span>}</td>}
-                <td><input className="input" style={{ width: 160 }} value={r.note ?? ''} placeholder="vd giao thứ 3" disabled={r.fromHistory} onChange={(e) => set(r.key, { note: e.target.value })} /></td>
-                <td style={{ fontSize: 11 }}>{r.createdBy ? `${r.createdBy} · ${new Date(r.createdAt!).toLocaleString('vi-VN', { hour12: false })}` : ''}</td>
-                <td style={{ fontSize: 11 }}>{r.updatedBy ? `${r.updatedBy} · ${new Date(r.updatedAt!).toLocaleString('vi-VN', { hour12: false })}` : r.dirty ? <span className="mh-warn">chưa lưu</span> : ''}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{!edit ? (r.isActive ? null : <span className="muted" style={{ fontSize: 11 }}>ngừng áp</span>) : r.fromHistory ? <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}><span className="muted" style={{ fontSize: 11 }}>đã mua, chưa thiết lập giá</span><button className="btn btn-xs btn-primary" title="Mã này NCC đã bán (có phiếu) nhưng chưa có dòng giá: bấm để mở ô giá, gõ giá rồi Lưu" onClick={() => set(r.key, { fromHistory: false })}>Khai giá</button></span> : <span style={{ display: 'inline-flex', gap: 4 }}>{theoHd && <button className="btn btn-xs" title="Thêm một dòng giá nữa cho mã này (đợt giá mới, ĐVT khác hoặc đơn vị khai khác) — nhập hiệu lực từ / đến" onClick={() => setRows((rs) => { const i = rs.findIndex((x) => x.key === r.key); const moi: Row = { key: k(), partnerCode: r.partnerCode, sku: r.sku, unit: r.unit, price: null, priceIncludesVat: false, warnPct: r.warnPct, nccSku: r.nccSku, nccName: r.nccName, validFrom: today(), note: '', isActive: true, dirty: true, contractCode: r.contractCode, ...(r.branchCode ? { branchCode: r.branchCode } : {}) }; return [...rs.slice(0, i + 1), moi, ...rs.slice(i + 1)]; })}>+ Dòng giá</button>}{r.id ? null : <button className="btn btn-xs" title="Bỏ dòng chưa lưu này" onClick={() => void removeRow(r)}>Bỏ</button>}</span>}</td>
-              </tr>
-            ))}
-            {visible.length > gioiHan && <tr><td colSpan={19}><button type="button" className="btn btn-sm" onClick={() => setGioiHan((n) => n + 500)}>Hiện thêm ({(visible.length - gioiHan).toLocaleString('vi-VN')} dòng)</button> <span className="muted" style={{ fontSize: 12 }}>hoặc gõ tìm / lọc nhãn</span></td></tr>}
-            {!visible.length && <tr><td colSpan={19} className="muted">{q.isLoading ? 'Đang tải…' : byPartner ? 'NCC chưa có mặt hàng — thêm mã, dán nhiều mã hoặc nhập Excel.' : `Chưa NCC nào khai bán ${skuName ?? 'mã này'} — bấm "+ Thêm NCC / giá".`}</td></tr>}
-          </tbody>
-        </table>
+        <BangDong className="bang-gia-mua" rongToiThieu={1050} rows={visible.slice(0, gioiHan)} rowKey={(r) => r.key}
+          rowClass={(r) => (r.dirty ? 'mh-row-pick' : r.fromHistory || !r.isActive || dvKhac(r) ? 'off' : undefined)}
+          trong={q.isLoading ? t('bang:gia_mua.loading') : byPartner ? t('bang:gia_mua.empty_partner') : t('bang:gia_mua.empty_item', { name: skuName ?? t('bang:gia_mua.this_item') })}
+          dongThem={visible.length > gioiHan ? <tr><td colSpan={19}><button type="button" className="btn btn-sm" onClick={() => setGioiHan((n) => n + 500)}>{t('bang:gia_mua.show_more', { n: (visible.length - gioiHan).toLocaleString('vi-VN') })}</button> <span className="muted" style={{ fontSize: 12 }}>{t('bang:gia_mua.or_filter')}</span></td></tr> : undefined}
+          cot={[
+            { key: 'stt', ten: t('ketoan:field.index'), o: (_r, i) => i + 1 },
+            { key: 'sku', ten: t('bang:gia_mua.sku'), an: !byPartner, o: (r) => <span className="mono">{r.sku}</span> },
+            { key: 'ten', ten: t('bang:gia_mua.item_name'), an: !byPartner, rong: 200, o: (r) => cat.data?.find((c) => c.sku === r.sku)?.name ?? '' },
+            { key: 'ncc', ten: t('bang:gia_mua.supplier'), an: byPartner, rong: 220, o: (r) => (r.id ? (r.partnerCode ? <NccInfo code={r.partnerCode} /> : <b>{t('bang:gia_mua.all_suppliers')}</b>) : <PartnerPicker kind="supplier" value={r.partnerCode ?? ''} onChange={(c) => set(r.key, { partnerCode: c || null })} placeholder={t('bang:gia_mua.pick_supplier')} />) },
+            { key: 'dvt', ten: t('bang:gia_mua.unit'), o: (r) => (r.fromHistory ? r.unit : unitSel(r)) },
+            { key: 'nccSku', ten: t('bang:gia_mua.ncc_sku'), o: (r) => <input className="input mono" style={{ width: 110 }} value={r.nccSku ?? ''} disabled={r.fromHistory} title={r.fromHistory ? t('bang:khoa.from_history') : undefined} onChange={(e) => set(r.key, { nccSku: e.target.value })} /> },
+            { key: 'nccName', ten: t('bang:gia_mua.ncc_name'), title: 'Tên NCC ghi trên báo giá / hoá đơn — dùng nhận diện hoá đơn đầu vào', o: (r) => <input className="input" style={{ width: 180 }} value={r.nccName ?? ''} placeholder="tên theo NCC" disabled={r.fromHistory} title={r.fromHistory ? t('bang:khoa.from_history') : undefined} onChange={(e) => set(r.key, { nccName: e.target.value })} /> },
+            { key: 'thue', ten: t('bang:gia_mua.tax'), title: 'Thuế suất GTGT của dòng giá: mặc định theo mặt hàng (Danh mục mặt hàng), đổi được; mặt hàng chưa khai thuế thì phải chọn', o: (r) => (edit && !r.fromHistory && !dvKhac(r) ? <ChonThue value={thueDong(r) || null} trong={!thueDong(r)} style={{ width: 120, ...(thueDong(r) ? {} : { borderColor: 'var(--bad, #c0392b)' }) }} onChange={(c) => set(r.key, { taxCode: c })} title={thueDong(r) ? (r.taxCode ? 'Thuế của dòng giá — đổi được' : 'Theo thuế của mặt hàng — đổi được') : 'Mặt hàng chưa khai thuế: chọn thuế suất cho dòng giá này'} />
+              : <span style={{ fontSize: 12 }} className={thueDong(r) ? 'muted' : 'mh-warn'}>{loaiCuaDong(r) ? nhanLoai(loaiCuaDong(r)!) : thueDong(r) || (cat.data ? 'Chưa chọn' : '')}</span>) },
+            ...[false, true].map((inc) => ({ key: inc ? 'giaGom' : 'giaChua', ten: inc ? t('bang:gia_mua.price_inc') : t('bang:gia_mua.price_ex'), so: true,
+              title: inc ? 'Quy đổi phụ: giá chưa thuế × (1 + thuế suất). Gõ vào đây thì phần mềm quy ra giá chưa thuế để lưu — giá lưu luôn là chưa thuế' : 'Giá mua theo ĐVT của dòng, chưa thuế GTGT',
+              o: (r: Row) => { const v = priceAs(r, inc); const d = derivedAs(r, inc); return (<>
+                <NumInput style={{ width: 110, fontWeight: r.price !== null && r.price !== undefined && Boolean(r.priceIncludesVat) === inc ? 600 : undefined }}
+                  title={r.price !== null && r.price !== undefined && Boolean(r.priceIncludesVat) !== inc ? (loaiCuaDong(r) ? `Tự quy đổi từ giá ${inc ? 'chưa' : 'gồm'} thuế (thuế ${nhanLoai(loaiCuaDong(r)!)})` : 'Chưa có thuế suất — chọn ở cột Thuế để quy đổi') : d ? `Chưa khai giá theo ${r.unit} cho NCC này: lập đơn tự lấy ≈ ${donGia(d.value)} (${d.label}). NCC báo giá riêng thì gõ thẳng vào đây` : undefined}
+                  value={v} blankZero={false} placeholder="chưa thiết lập" disabled={r.fromHistory} onChange={(n) => set(r.key, { price: n, priceIncludesVat: inc })} />
+                {v === null && d && <div className="muted" style={{ fontSize: 11, marginTop: 2, whiteSpace: 'nowrap' }} title={`Giá tham khảo — lập đơn tự lấy số này (${d.label}). Chưa phải giá đã khai cho NCC`}>≈ {donGia(d.value)} <i>({d.label})</i></div>}</>); } })),
+            { key: 'tu', ten: t('bang:gia_mua.valid_from'), o: (r) => <NgayInput className="input" style={{ width: 128 }} value={r.validFrom ?? ''} disabled={r.fromHistory} title={r.fromHistory ? t('bang:khoa.from_history') : undefined} onChange={(e) => set(r.key, { validFrom: e.target.value || undefined })} /> },
+            { key: 'den', ten: t('bang:gia_mua.valid_to'), o: (r) => <NgayInput className="input" style={{ width: 128 }} value={r.validTo ?? ''} disabled={r.fromHistory} title={r.fromHistory ? t('bang:khoa.from_history') : undefined} onChange={(e) => set(r.key, { validTo: e.target.value || undefined })} /> },
+            { key: 'dv', ten: t('bang:gia_mua.branch'), an: !(theoHd && donVi !== undefined), title: 'Đơn vị đã khai dòng giá. Công ty = áp mọi đơn vị; giá đơn vị được ưu tiên khi đơn vị đó (hoặc đơn vị cấp dưới) lập phiếu', o: (r) => (!edit || r.fromHistory ? <span style={{ fontSize: 12 }}>{dvKhac(r) ? <span className="muted">{tenKhai(r.branchCode)}</span> : <b>{tenKhai(r.branchCode)}</b>}</span>
+              : <select className="select input" style={{ width: 230 }} value={r.branchCode ?? ''} title="Đơn vị khai dòng giá: Công ty = áp mọi đơn vị; chọn chi nhánh = giá riêng của chi nhánh (chi nhánh thấy và dùng ngay ở màn của mình)" onChange={(e) => set(r.key, { branchCode: e.target.value || undefined })}>
+                <option value="">Công ty (áp mọi đơn vị)</option>
+                {cayDv.list.filter((u) => u.parentCode && (u.isActive || u.code === r.branchCode) && (!gomDv || gomDv.has(u.code) || chaGomDv.has(u.code) || u.code === r.branchCode)).map((u) => <option key={u.code} value={u.code} disabled={Boolean(gomDv) && !gomDv!.has(u.code) && u.code !== r.branchCode} title={gomDv && !gomDv.has(u.code) && u.code !== r.branchCode ? 'Ngoài phạm vi áp dụng của hợp đồng — chọn đơn vị con trong phạm vi, hoặc mở rộng Phạm vi áp dụng' : undefined}>{'  '.repeat(Math.max(0, u.depth - 1))}{u.code} — {u.name}</option>)}
+              </select>) },
+            { key: 'hd', ten: t('bang:gia_mua.contract'), an: !(byPartner && !theoHd), title: 'Giá ghi trong hợp đồng mua nào (đơn theo hợp đồng lấy giá này trước). Trống = giá chung của NCC', o: (r) => <select className="select input" style={{ width: 150 }} value={r.contractCode ?? ''} disabled={r.fromHistory} title={r.fromHistory ? t('bang:khoa.from_history') : undefined} onChange={(e) => set(r.key, { contractCode: e.target.value })}><option value="">—</option>{hds.filter((c) => c.status !== 'liquidated' || c.code === r.contractCode).map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}{r.contractCode && !hds.some((c) => c.code === r.contractCode) && <option value={r.contractCode}>{r.contractCode}</option>}</select> },
+            { key: 'lanMua', ten: t('bang:gia_mua.last_buy'), an: !byPartner, o: (r) => <span style={{ fontSize: 11.5 }}>{r.lastText || <span className="muted">chưa mua</span>}</span> },
+            { key: 'note', ten: t('ketoan:field.notes'), title: 'Ghi chú mặt hàng của NCC — tự điền vào ghi chú dòng khi lập đơn đặt', o: (r) => <input className="input" style={{ width: 160 }} value={r.note ?? ''} placeholder="vd giao thứ 3" disabled={r.fromHistory} title={r.fromHistory ? t('bang:khoa.from_history') : undefined} onChange={(e) => set(r.key, { note: e.target.value })} /> },
+            { key: 'tao', ten: t('bang:gia_mua.created'), title: 'Người tạo dòng giá · thời gian tạo', o: (r) => <span style={{ fontSize: 11 }}>{r.createdBy ? `${r.createdBy} · ${new Date(r.createdAt!).toLocaleString('vi-VN', { hour12: false })}` : ''}</span> },
+            { key: 'sua', ten: t('bang:gia_mua.updated'), o: (r) => <span style={{ fontSize: 11 }}>{r.updatedBy ? `${r.updatedBy} · ${new Date(r.updatedAt!).toLocaleString('vi-VN', { hour12: false })}` : r.dirty ? <span className="mh-warn">chưa lưu</span> : ''}</span> },
+            { key: 'cn', ten: '', o: (r) => (!edit ? (r.isActive ? null : <span className="muted" style={{ fontSize: 11 }}>ngừng áp</span>) : r.fromHistory ? <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}><span className="muted" style={{ fontSize: 11 }}>đã mua, chưa thiết lập giá</span><button className="btn btn-xs btn-primary" title="Mã này NCC đã bán (có phiếu) nhưng chưa có dòng giá: bấm để mở ô giá, gõ giá rồi Lưu" onClick={() => set(r.key, { fromHistory: false })}>Khai giá</button></span> : <span style={{ display: 'inline-flex', gap: 4 }}>{theoHd && <button className="btn btn-xs" title="Thêm một dòng giá nữa cho mã này (đợt giá mới, ĐVT khác hoặc đơn vị khai khác) — nhập hiệu lực từ / đến" onClick={() => setRows((rs) => { const i = rs.findIndex((x) => x.key === r.key); const moi: Row = { key: k(), partnerCode: r.partnerCode, sku: r.sku, unit: r.unit, price: null, priceIncludesVat: false, warnPct: r.warnPct, nccSku: r.nccSku, nccName: r.nccName, validFrom: today(), note: '', isActive: true, dirty: true, contractCode: r.contractCode, ...(r.branchCode ? { branchCode: r.branchCode } : {}) }; return [...rs.slice(0, i + 1), moi, ...rs.slice(i + 1)]; })}>+ Dòng giá</button>}{r.id ? null : <button className="btn btn-xs" title="Bỏ dòng chưa lưu này" onClick={() => void removeRow(r)}>Bỏ</button>}</span>) },
+          ]} />
       </div></fieldset>
       {productSku && <ProductEditor sku={productSku} startTab="units" startEditing onClose={() => void closeProduct()} />}
       {paste && <DanMa onClose={() => setPaste(false)} onAdd={(list) => { setPaste(false); void addRows(list); }} />}
@@ -318,26 +319,34 @@ function usePreview(list: { sku: string; unit?: string }[]) {
   return { ready: Boolean(q.data), check, ok: list.filter((r, i) => q.data && !check(r) && list.findIndex((x) => x.sku === r.sku && (x.unit ?? '') === (r.unit ?? '')) === i) };
 }
 function PreviewTable({ list, check }: { list: { sku: string; unit?: string; price?: number | null; row?: number }[]; check: (r: { sku: string; unit?: string }) => string }) {
+  const { t } = useT(); // [2026-12-21 10:41 AM Võ Hoàng] PHASE-047 — đợt I: tiêu đề / lý do khoá qua t() (đóng góp)
   return (
     <div className="full" style={{ maxHeight: 320, overflow: 'auto' }}>
-      <table className="mh-mini"><thead><tr><th>Dòng</th><th>Mã</th><th>ĐVT</th><th className="num">Giá mua</th><th>Kiểm tra</th></tr></thead>
-        <tbody>{list.map((r, i) => { const c = check(r); return <tr key={i} className={c && c !== '…' ? 'mh-row-bad' : ''}><td>{r.row ?? i + 1}</td><td className="mono">{r.sku}</td><td>{r.unit || <span className="muted">mua mặc định</span>}</td><td className="num">{r.price ? donGia(r.price) : ''}</td><td>{c ? <span className="mh-bad">{c}</span> : '✓'}</td></tr>; })}</tbody>
-      </table>
+      <BangDong rows={list} rowKey={(_r, i) => String(i)} rowClass={(r) => { const c = check(r); return c && c !== '…' ? 'mh-row-bad' : undefined; }}
+        cot={[
+          { key: 'dong', ten: t('ketoan:field.line'), o: (r, i) => r.row ?? i + 1 },
+          { key: 'sku', ten: t('bang:gia_mua.sku'), o: (r) => <span className="mono">{r.sku}</span> },
+          { key: 'dvt', ten: t('bang:gia_mua.unit'), o: (r) => r.unit || <span className="muted">mua mặc định</span> },
+          { key: 'gia', ten: t('bang:gia_mua.price'), so: true, o: (r) => (r.price ? donGia(r.price) : '') },
+          { key: 'kiem', ten: t('ketoan:action.check'), o: (r) => { const c = check(r); return c ? <span className="mh-bad">{c}</span> : '✓'; } },
+        ]} />
     </div>
   );
 }
 function DanMa({ onClose, onAdd }: { onClose: () => void; onAdd: (l: { sku: string }[]) => void }) {
+  const { t } = useT(); // [2026-12-21 10:41 AM Võ Hoàng] PHASE-047 — đợt I: tiêu đề / lý do khoá qua t() (đóng góp)
   const [text, setText] = useState('');
   const list = text.split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean).map((sku) => ({ sku }));
   const p = usePreview(list);
   return (
-    <Modal wide title="Thêm nhiều mã vào mặt hàng của NCC" onClose={onClose} footer={<><button className="btn btn-primary" disabled={!p.ok.length} onClick={() => onAdd(p.ok)}>Thêm {p.ok.length} mã hợp lệ vào bảng</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+    <Modal wide title="Thêm nhiều mã vào mặt hàng của NCC" onClose={onClose} footer={<><button className="btn btn-primary" disabled={!p.ok.length} title={p.ok.length ? undefined : t("bang:khoa.no_valid_rows")} onClick={() => onAdd(p.ok)}>Thêm {p.ok.length} mã hợp lệ vào bảng</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <div className="full"><textarea className="input" rows={5} style={{ width: '100%' }} placeholder="Dán danh sách mã — mỗi dòng một mã, hoặc cách nhau bằng dấu phẩy / khoảng trắng (copy cột mã từ Excel được)" value={text} onChange={(e) => setText(e.target.value)} /></div>
       {list.length > 0 && <><div className="full muted" style={{ fontSize: 12, margin: '6px 0' }}>Xem trước {list.length} mã — ĐVT lấy ĐVT mua mặc định của mặt hàng, sửa trên bảng rồi Lưu.</div><PreviewTable list={list} check={p.check} /></>}
     </Modal>
   );
 }
 function NhapExcel({ partnerName, onClose, onAdd, gomThue }: { gomThue?: boolean; partnerName: string; onClose: () => void; onAdd: (l: { sku: string; unit?: string; price?: number | null; priceIncludesVat?: boolean; nccSku?: string; nccName?: string; validFrom?: string; note?: string }[]) => void }) {
+  const { t } = useT(); // [2026-12-21 10:41 AM Võ Hoàng] PHASE-047 — đợt I: tiêu đề / lý do khoá qua t() (đóng góp)
   const [list, setList] = useState<{ sku: string; unit?: string; price?: number | null; priceIncludesVat?: boolean; nccSku?: string; nccName?: string; validFrom?: string; note?: string; row: number }[]>([]);
   const [file, setFile] = useState('');
   const [err, setErr] = useState('');
@@ -356,7 +365,7 @@ function NhapExcel({ partnerName, onClose, onAdd, gomThue }: { gomThue?: boolean
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setList([]); }
   };
   return (
-    <Modal wide title={`Nhập mặt hàng & giá mua của NCC ${partnerName} từ Excel`} onClose={onClose} footer={<><button className="btn btn-primary" disabled={!p.ok.length} onClick={() => onAdd(p.ok)}>Đưa {p.ok.length} dòng hợp lệ vào bảng</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+    <Modal wide title={`Nhập mặt hàng & giá mua của NCC ${partnerName} từ Excel`} onClose={onClose} footer={<><button className="btn btn-primary" disabled={!p.ok.length} title={p.ok.length ? undefined : t("bang:khoa.no_valid_rows")} onClick={() => onAdd(p.ok)}>Đưa {p.ok.length} dòng hợp lệ vào bảng</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <div className="full"><ExcelGuide columns={COLS} file="mau-mat-hang-gia-mua-ncc.xlsx" defaultOpen={!list.length} /></div>
       <div className="full mh-drop" style={{ marginTop: 8 }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) void pick(f); }}>
         <FileUp size={18} /> <span>{file ? `Tệp: ${file}` : 'Kéo thả tệp Excel vào đây hoặc'}</span>

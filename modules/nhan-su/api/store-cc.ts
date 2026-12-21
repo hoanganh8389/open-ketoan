@@ -74,7 +74,7 @@ export async function listTimesheets(tx: Tx, f: { period?: string; branches: rea
      WHERE ${f.branches ? sql`branch_code = ANY(${[...f.branches]})` : sql`true`}
        AND ${f.period ? sql`period = ${f.period}` : sql`true`}
        AND ${f.status ? sql`status = ${f.status}` : sql`true`}
-     ORDER BY period DESC, branch_code, id DESC LIMIT 500`.execute(tx)).rows;
+     ORDER BY period DESC, branch_code, timesheets.id DESC LIMIT 500`.execute(tx)).rows;
 }
 
 export async function getTimesheet(tx: Tx, id: string, lock = false): Promise<TimesheetRow | null> {

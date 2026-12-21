@@ -40,7 +40,7 @@
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
 | BL-08 | Độ đủ dữ liệu của từng cửa hàng | — | UAT21 | ✅ <!-- [2026-12-21 06:30 PM kiennt] BL-08 — xong: feat/bl-08-do-du-du-lieu đã vào dev (UAT21 đạt) (đóng góp) --> |
-| BL-01 | Phân biệt hết việc, thiếu quyền, thiếu dữ liệu. Dùng `State` có sẵn của lõi | BL-08 | UAT34 | ☐ |
+| BL-01 | Phân biệt hết việc, thiếu quyền, thiếu dữ liệu. Dùng `State` có sẵn của lõi | BL-08 | UAT34 | ✅ <!-- [2026-12-21 09:00 PM kiennt] BL-01 — xong: #2304 (UAT34 đạt) (đóng góp) --> |
 | BL-29 | Nhật ký ghế, máy, phiếu dở gốc | L1-05, BL-24 | UAT83 | ☐ |
 
 ## Ca nghiệm thu riêng của lane

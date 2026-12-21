@@ -114,3 +114,25 @@ Tiếp đợt G, trả hết nợ SC-UI-1 ở các tệp không có dòng giữ 
 - **Không làm:** `AnhMatHang.tsx` chỉ chuyển tiếp `disabled` của màn cha, không có lý do riêng; để lại cho màn cha khi màn đó được trả nợ.
 - **Thử:** typecheck, build, kiem-chuan ĐẠT; vitest web chỉ đỏ hai ca có sẵn trên dev (`o-ngay-goc`, `VungChuan` quá giờ 5 s, đỏ y hệt trên dev sạch). Chụp 27 màn trên bản chạy thật: không màn vỡ, lý do mới hiện đúng.
 - **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-1 92,6 → 98,4 (213 → 119 mục nợ; còn lại nằm trong các dòng giữ chỗ khác). SC-UI-5: 0 mục nợ mới. Baseline chỉ bớt, chỉ ở tệp trong phạm vi giữ chỗ.
+
+## 12. SC-UI-4 / SC-UI-1 đợt I — bảng giá mua và giá NCC theo mã
+<!-- [2026-12-21 11:09 AM Võ Hoàng] PHASE-047 — đợt I: BangGiaMua (bảng giá + xem trước nhập) và GiaNccTheoMa (đợt giá + lịch sử) sang BangDong; 9 ô / nút khoá có lý do; nhận tệp từ NT-MH-032 đã trả (đóng góp) -->
+
+Hai tệp vừa được trả từ dòng NT-MH-032 (kiennt bận, người dùng nhận làm thay; mã của phiếu đã vào main qua #814).
+
+- **`BangGiaMua.tsx`** (giá mua trong hợp đồng và ngoài hợp đồng): bảng giá sửa trực tiếp và bảng xem trước khi dán / nhập Excel đổi sang `BangDong`.
+  - Cột ẩn / hiện theo chế độ (theo NCC, theo mã, theo hợp đồng) dùng `an`; dòng "Hiện thêm" dùng `dongThem`; chữ khi trống dùng `trong`.
+  - Giữ nguyên lớp `fieldset` bên ngoài (nhấp đúp để sửa, kiểu chỉ xem) và khung cuộn cao 480 px.
+  - Dòng mờ (mã đã mua chưa khai giá, ngừng áp, giá đơn vị khác) dùng lớp chuẩn `off`. Dòng đang sửa giữ màu `mh-row-pick`, nhờ quy tắc thêm ở `mua-hang.css`.
+- **`GiaNccTheoMa.tsx`** (thẻ Mua hàng của mặt hàng): bảng đợt giá và bảng lịch sử của từng NCC đổi sang `BangDong`; bấm dòng để sửa qua `onRowClick`. Bỏ các quy tắc bề rộng cột, rê chuột, bấm dòng tự viết cho `table.mh-mini` / `ncc-log`. Ngày hiệu lực không còn bị cắt "…", nhãn "đang áp" hiện đủ.
+- **Lý do khoá:**
+  - ô của dòng "đã mua, chưa thiết lập giá" (`khoa.from_history`);
+  - nút Lưu thay đổi (`busy` / `khoa.no_changes_save`);
+  - nút thêm mã ở hộp dán / nhập Excel (`khoa.no_valid_rows`).
+- **Tiêu đề cột qua `t()`:** nhóm `bang:gia_mua.*` (vi + en), giữ đúng chữ cũ.
+- **Thử trên bản chạy thật** (giả phản hồi `supplier-products` trong trình duyệt): thẻ Mua hàng của mặt hàng và Chính sách → Giá mua ngoài hợp đồng (chế độ xem và Sửa bảng); không màn nào vỡ. Màn chi tiết hợp đồng ở giao diện dev đứng "Đang tải…" khi chạy trên API của bản cài cũ; bản dev sạch cũng vậy, không do đợt này.
+- **Kết quả đo (LOCAL_ONLY):**
+  - SC-UI-1: 110 mục nợ (bớt 9).
+  - SC-UI-4: 97,5 → 97,9 (15 → 13 tệp).
+  - i18n: nợ tính 24876 → 24828, 0 mục mới.
+  - Baseline chỉ bớt 11 mục trong hai tệp giữ chỗ. Hai mục SC-UI-4 của `modules/nhan-su` đã hết nợ nhưng nằm ngoài phạm vi, để chủ dòng đó bớt.

@@ -9,12 +9,27 @@
 // [2026-12-21 09:21 AM khanhtd] PHASE-044 — dòng cần chú ý dùng lớp chung của khung: ct-loi (sai, lệch) / ct-cho (sắp hạn, chờ); lớp cũ không có kiểu nên không hiện màu (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
-import { DEADLINE, M, P, PIT_ROWS, money, type Pit3335, type Pit3335Check, type PitDeclView, type PitDeclaration } from '../lib';
+import { DEADLINE, M, P, PIT_ROWS, money, type PbtRow, type Pit3335, type Pit3335Check, type PitDeclView, type PitDeclaration } from '../lib';
 import { ToKhaiNopForm } from './ToKhaiNopForm';
 
 const quarterOf = (d: string) => `${d.slice(0, 4)}-Q${Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1}`;
 const so = (n: number, count?: boolean) => (count ? String(n) : money(n));
 type Line = (typeof PIT_ROWS)[number];
+
+/** Cột phụ lục 05-1/PBT-KK-TNCN (Thông tư 89/2026/TT-BTC). */
+const PBT_COLS: GridColumn<PbtRow>[] = [
+  { key: 'stt', header: '[06] STT', width: 70, value: (r) => String(r.stt) },
+  { key: 'name', header: '[07] Trụ sở chính / đơn vị phụ thuộc, địa điểm kinh doanh', width: 230, value: (r) => (r.hq ? r.name : `${r.branchCode} — ${r.name}`) },
+  { key: 'taxCode', header: '[08] MST / mã địa điểm', type: 'code', width: 150, value: (r) => r.taxCode || '— chưa có' },
+  { key: 'ward', header: '[08a] Xã / phường', width: 120, value: () => '' },
+  { key: 'province', header: '[08b] Tỉnh / thành phố', width: 140 },
+  { key: 'taxAuthority', header: '[09] Cơ quan thuế quản lý', width: 200, value: (r) => r.taxAuthority || '— chưa khai' },
+  { key: 'c10', header: '[10] TNCT trả cho cá nhân', type: 'money', sum: true, width: 150 },
+  { key: 'c11', header: '[11] TNCT thuộc diện khấu trừ', type: 'money', sum: true, width: 150 },
+  { key: 'c12', header: '[12] Số cá nhân nhận thu nhập', type: 'number', sum: true, width: 120 },
+  { key: 'c13', header: '[13] Số cá nhân phát sinh khấu trừ', type: 'number', sum: true, width: 130 },
+  { key: 'c14', header: '[14] Thuế đã khấu trừ', type: 'money', sum: true, bold: true, width: 140 },
+];
 
 export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotice: (m: string) => void; onError: (m: string | null) => void }) {
   const api = useApi();
@@ -25,6 +40,7 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
   const [busy, setBusy] = useState(false);
   const nb = useNutBang();
   const nbLs = useNutBang();
+  const nbPbt = useNutBang();
   const [account, setAccount] = useState('');
   const [shown, setShown] = useState('');
   const rec = useQuery({ queryKey: ['nhan-su', 'to-khai-tncn', '3335', period, shown], queryFn: () => api.get<Pit3335>(`${M}/thue-tncn/to-khai/doi-chieu-3335`, { period, account: shown || undefined }) });
@@ -120,16 +136,11 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
       {/* [2026-12-18 08:39 PM khanhtd] PHASE-044 — G09 / NT-NS-015: phụ lục 05-1/PBT, thuế theo chi nhánh của bảng (đóng góp) */}
       {v?.allocation?.c14 && <div className="card-body" style={{ display: 'grid', gap: 6 }}>
         <b>Phụ lục 05-1/PBT-KK-TNCN — thuế đã khấu trừ của chi nhánh khác tỉnh</b>
-        <DataGrid gon maxHeight="none" rows={v.allocation.rows} rowKey={(r) => r.branchCode} storageKey="nhan-su-to-khai-pbt" exportName={`05-1-PBT-${period}`}
-          columns={[
-            { key: 'branchCode', header: 'Chi nhánh', type: 'code', width: 100 },
-            { key: 'name', header: 'Tên chi nhánh', width: 220 },
-            { key: 'taxCode', header: 'Mã số thuế', type: 'code', width: 140, value: (r) => r.taxCode || '— chưa có' },
-            { key: 'province', header: 'Tỉnh', width: 140 },
-            { key: 'taxAuthority', header: 'Cơ quan thuế quản lý', width: 220, value: (r) => r.taxAuthority || '— chưa khai' },
-            { key: 'pit', header: 'Số thuế', type: 'money', bold: true, width: 140 },
-          ]} />
-        <div className="muted">Trụ sở: {money(v.allocation.hqPit)} đ · cộng phụ lục + trụ sở = [42]. Tỉnh của chi nhánh lấy từ đơn vị BHXH (NSU17); tỉnh trụ sở khai ở NSU09.</div>
+        {/* [2026-12-21 10:34 AM khanhtd] PHASE-044 — G09 / NT-NS-015: đủ cột [06]–[14] của mẫu TT 89/2026, dòng trụ sở chính, có nút xuất (đóng góp) */}
+        <ThanhDanhSach lamMoi={() => void q.refetch()} bang={nbPbt} />
+        <DataGrid<PbtRow> gon maxHeight="none" exportRef={nbPbt.xuat} columnsRef={nbPbt.cot} rows={v.allocation.form ?? []} rowKey={(r) => r.branchCode || 'tru-so'} storageKey="nhan-su-to-khai-pbt-tt89"
+          exportName={`05-1-PBT-KK-TNCN-${period}`} exportTitle={`Phụ lục 05-1/PBT-KK-TNCN — quý ${period}`} columns={PBT_COLS} />
+        <div className="muted">Trụ sở chính gồm mọi chi nhánh cùng tỉnh trụ sở. Σ [10] = [20], Σ [11] = [29], Σ [14] = [42] của tờ khai; người nhận thu nhập ở hai nơi đếm ở cả hai nên Σ [12] có thể lớn hơn [15]. Tỉnh của chi nhánh lấy từ đơn vị BHXH (NSU17), tỉnh và mã số thuế trụ sở khai ở NSU09; [08a] xã / phường chưa có dữ liệu, điền tay.</div>
       </div>}
       {(v?.khbs?.length ?? 0) > 0 && <div className="card-body" style={{ display: 'grid', gap: 6 }}>
         <b>Chênh lệch cho tờ khai bổ sung 01/KHBS (so lần nộp {latest?.seq ? `bổ sung lần ${latest.seq}` : 'đầu'})</b>

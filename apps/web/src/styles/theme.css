@@ -446,21 +446,7 @@ table.grid tfoot td { position: sticky; bottom: 0; background: #f1f5f9; font-wei
 .ws-menu button:hover { background: var(--brand-50); }
 @media print { .ws-tabs, .ws-menu, .ws-close-others { display: none !important; } }
 
-/* ---------------- Bảng lưới dùng chung (DataGrid) ---------------- */
-.dgrid-tools { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--line-soft); font-size: 12.5px; }
-.dgrid-wrap { max-height: calc(100vh - 300px); min-height: 120px; }
-table.dgrid-table { width: max-content; min-width: 100%; table-layout: auto; }
-table.dgrid-table thead { position: sticky; top: 0; z-index: 3; }
-table.dgrid-table thead th { position: relative; top: auto; border-right: 1px solid var(--line-soft); }
-table.dgrid-table th.sortable { cursor: pointer; user-select: none; }
-table.dgrid-table th.sortable:hover { background: #eef3f8; }
-table.dgrid-table th .sort-ico { margin-left: 4px; vertical-align: -1px; color: var(--brand-700); }
-table.dgrid-table th.band { text-align: center; background: #eef3f8; border-bottom: 1px solid var(--line); }
-table.dgrid-table th.band.empty { background: #f7f9fb; }
-.dgrid-resize { position: absolute; top: 0; right: -3px; width: 7px; height: 100%; cursor: col-resize; z-index: 2; }
-.dgrid-resize:hover { background: var(--brand-100); }
-/* [2026-12-05 01:45 AM Nguyễn Văn Thủy] MH22 — tay kéo của cột ghim phải nằm mép trái (đóng góp) */
-.dgrid-resize.dgrid-resize-trai { right: auto; left: -3px; }
+/* [2026-12-21 04:49 PM Võ Hoàng] PHASE-047 — S047-45 đợt 4b: bỏ luật dgrid-* của lưới app đã gỡ (DataGrid vẽ bằng lưới lõi); giao diện lưới lõi ở components/bang-luoi/luoi-loi.css. Giữ tr.dgrid-filter, .dgrid-funnel, .dgrid-picker* (LocCot, ValuePicker còn dùng) (đóng góp) */
 tr.dgrid-filter th { padding: 3px 4px; background: #fbfcfd; }
 tr.dgrid-filter input {
   width: 100%; min-width: 40px; height: 24px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px;
@@ -468,20 +454,8 @@ tr.dgrid-filter input {
 }
 tr.dgrid-filter input:focus { outline: 0; border-color: var(--brand-500, #3b82c4); box-shadow: 0 0 0 2px var(--brand-100); }
 tr.dgrid-filter input::placeholder { color: #b5c0cb; }
-table.dgrid-table td { vertical-align: middle; white-space: nowrap; max-width: 460px; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid #f1f4f7; }
-table.dgrid-table tbody tr.selected td { background: #dcebf9 !important; }
-table.dgrid-table tbody tr:nth-child(even) td { background: #fcfdfe; }
-.dgrid-chooser { position: relative; }
-.dgrid-chooser-drop {
-  position: absolute; right: 0; top: 30px; z-index: 30; min-width: 240px; max-height: 360px; overflow: auto;
-  display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; background: var(--surface); border-radius: 8px; box-shadow: var(--shadow-pop);
-}
-.dgrid-chooser-reset { position: sticky; top: -8px; z-index: 1; flex: none; align-self: stretch; margin: -8px -10px 4px; border-width: 0 0 1px; border-radius: 8px 8px 0 0; background: var(--surface); }
 @media print {
-  .dgrid-tools, tr.dgrid-filter, .dgrid-resize { display: none !important; }
-  table.dgrid-table { width: 100%; }
-  table.dgrid-table td { white-space: normal; max-width: none; }
-  table.dgrid-table thead { position: static; }
+  tr.dgrid-filter { display: none !important; }
 }
 
 /* Lọc nhanh theo giá trị (phễu ở tiêu đề cột) */
@@ -500,16 +474,7 @@ table.dgrid-table tbody tr:nth-child(even) td { background: #fcfdfe; }
 .dgrid-picker-list .v { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dgrid-picker-list .n { font-size: 11px; }
 .dgrid-picker-foot { display: flex; gap: 6px; align-items: center; border-top: 1px solid var(--line-soft); padding-top: 6px; }
-@media print { .dgrid-funnel, .dgrid-groupby { display: none !important; } }
-.dgrid-groupby { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 10px; border-bottom: 1px solid var(--line-soft); background: #f7f9fb; font-size: 12.5px; }
-.dgrid-groupby.over { background: var(--brand-50); outline: 1px dashed var(--brand-500, #3b82c4); outline-offset: -3px; }
-.dgrid-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 8px; border: 1px solid var(--line); border-radius: 3px; background: #fff; }
-.dgrid-chip button { display: inline-flex; border: 0; background: none; padding: 1px; cursor: pointer; color: #8a96a3; }
-.dgrid-chip button:hover { color: var(--bad, #c0392b); }
-table.dgrid-table tr.dgrid-grouprow td { background: #eef3f8 !important; cursor: pointer; font-size: 12.5px; }
-table.dgrid-table th[draggable="true"] { cursor: grab; }
-table.dgrid-table td.center, table.dgrid-table th.center { text-align: center; }
-.dgrid-check { margin: 0; pointer-events: none; vertical-align: middle; }
+@media print { .dgrid-funnel { display: none !important; } }
 
 /* Kiến trúc & Nghiệp vụ (TI10) */
 .kt .kt-lead { color: var(--ink-700); line-height: 1.6; margin: 0 0 12px; }
@@ -655,7 +620,6 @@ td .picker > .input, .modal-body .picker > .input { width: 100%; }
 .cell-view.changed { color: var(--brand-700); font-weight: 600; }
 .cell-edit { width: 100%; height: 24px; padding: 0 4px; border: 1px solid var(--brand-500, #3b82c4); border-radius: 3px; font: inherit; }
 .cell-edit.num { text-align: right; }
-table.dgrid-table tbody tr.row-changed td { background: #fff8e1; }
 @media (max-width: 900px) { .acc17 { grid-template-columns: 1fr; } }
 /* [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8: khung cột trái của báo cáo (cotTrai) theo .acc17 — màn hẹp bỏ khung cố định, in chỉ in bảng (đóng góp) */
 @media (max-width: 900px) { .acc17.rp-cot { grid-template-columns: 1fr !important; } .acc17.rp-cot .rp-cot-trai { position: static !important; max-height: none !important; } }
@@ -673,7 +637,6 @@ table.dgrid-table tbody tr.row-changed td { background: #fff8e1; }
   .ws-tabs { flex: none; }
   .ws-panel { flex: 1; min-height: 0; overflow: auto; padding-bottom: 14px; }
 }
-table.dgrid-table tr.dgrid-spacer td { padding: 0; border: 0; background: transparent !important; }
 
 /* Nhúng trong trang quản trị (menu ở trang quản trị): không thanh trên, không dải thẻ — màn hình chiếm hết khung. */
 .shell.embed { display: block; }
@@ -682,23 +645,9 @@ table.dgrid-table tr.dgrid-spacer td { padding: 0; border: 0; background: transp
   .shell.embed > .page { height: calc(100vh - var(--env-h)); }
 }
 
-/* ---------------- Bảng gọn (nhìn được nhiều dòng như phần mềm cũ) ---------------- */
-table.dgrid-table { font-size: 12.5px; }
-table.dgrid-table thead th { padding: 5px 8px; }
-table.dgrid-table td { padding: 3px 8px; line-height: 18px; vertical-align: middle; }
-table.dgrid-table tfoot td { padding: 4px 8px; }
 tr.dgrid-filter th { padding: 2px 3px; }
 tr.dgrid-filter input { height: 22px; font-size: 12px; }
-.dgrid-tools { padding: 3px 10px; min-height: 30px; }
-.dgrid-groupby { min-height: 26px; padding: 2px 10px; }
-table.dgrid-table td .badge { padding: 0 6px; line-height: 16px; }
-table.dgrid-table td .btn-sm { padding: 0 6px; height: 20px; }
 .catalog-toolbar { padding: 4px 10px; }
-/* Lưới trong form chi tiết (compact): chữ nhỏ, dòng thấp như lưới phần mềm cũ. */
-.dgrid.compact table.dgrid-table { font-size: 12px; }
-.dgrid.compact table.dgrid-table thead th { padding: 3px 6px; font-size: 12px; }
-.dgrid.compact table.dgrid-table td { padding: 1px 6px; line-height: 18px; }
-.dgrid.compact table.dgrid-table tfoot td { padding: 2px 6px; }
 
 /* ---- Form chi tiết (components/FormBlocks.tsx): cỡ chữ, mật độ như form phần mềm cũ ---- */
 .fb-group { border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px 8px; margin: 0; min-width: 0; background: var(--surface); }
@@ -1040,16 +989,8 @@ table.grid th { background: linear-gradient(180deg, #f5f8fc, #e2ebf6); color: #1
 table.grid td { padding: 3px 8px; border-bottom: 1px solid #e4eaf2; }
 table.grid tbody tr:hover td { background: #e8f1fc; }
 table.grid tfoot td { background: #e3ecf7; border-top: 1px solid #99bbe8; }
-table.dgrid-table thead th { border-right: 1px solid #ccd9ea; }
-table.dgrid-table th.sortable:hover { background: #e6effa; }
-table.dgrid-table td { border-right: 1px solid #edf1f6; }
-table.dgrid-table tbody tr:nth-child(even) td { background: #f7faff; }
-table.dgrid-table tbody tr:hover td { background: #e8f1fc; }
-table.dgrid-table tbody tr.selected td { background: #c7dcf5 !important; }
 tr.dgrid-filter th { background: #fffbe8; }
 tr.dgrid-filter input { height: 22px; border-color: #e3d9a8; border-radius: 2px; background: #fffef6; }
-.dgrid-tools { padding: 4px 8px; }
-.dgrid-groupby { background: #eef3fa; min-height: 28px; }
 .tabs .tab { padding: 7px 10px; }
 
 /* =============================================================================
@@ -1113,7 +1054,7 @@ tr.dgrid-filter input { height: 22px; border-color: #e3d9a8; border-radius: 2px;
 @media (max-width: 480px) {
   .fb-grid { grid-template-columns: 1fr !important; }
   .fb-field { grid-template-columns: 96px minmax(0, 1fr) !important; }
-  table.dgrid-table, table.grid { font-size: 12.5px; }
+  table.grid { font-size: 12.5px; }
 }
 
 /* Kéo thả sắp xếp thẻ làm việc: thẻ đang kéo mờ đi, vạch xanh ở mép trái / phải thẻ đích báo chỗ thả. */
@@ -1273,8 +1214,6 @@ table[data-resized] td :is(.input, .select, select, input) { max-width: 100%; }
   content: ''; position: absolute; top: 3px; bottom: 3px; right: -2px; width: 4px; border-radius: 2px; background: transparent; z-index: 1; }
 :is(.mh-mini, .mh-lines, .grid-table, .voucher-lines, .dvt-units, .dvt-price, table.grid:not(.dgrid-table)) > thead > tr > th:hover::after { background: #8fb3dd; }
 body.col-resizing th::after { background: var(--brand-500) !important; }
-table.dgrid-table thead th { border-right: 1px solid var(--tbl-line); }
-table.dgrid-table tbody td { border-right: 1px solid var(--tbl-line-soft); }
 
 /* Form chia khối */
 .modal-body { background: var(--form-bg); }
@@ -1756,11 +1695,6 @@ table.grid > tbody > tr.dev-row-on > td, table.grid > tbody > tr.dev-row-on:nth-
 table.grid { font-size: 12px; }
 table.grid th { padding: 5px 8px; }
 table.grid td { padding: 4px 8px; }
-table.dgrid-table { font-size: 12px; }
-table.dgrid-table td { padding: 2px 6px; line-height: 17px; }
-table.dgrid-table thead th { padding-top: 4px; padding-bottom: 4px; }
-.dgrid-tools { min-height: 26px; padding: 2px 8px; }
-.dgrid-groupby { min-height: 26px; padding: 2px 8px; font-size: 11.5px; }
 
 /* Menu trái */
 .sidenav-title { padding: 6px 10px 4px; font-size: 13px; }
@@ -2380,13 +2314,6 @@ body.has-dock .phien-ban-loi.o-trang { bottom: calc(var(--dock-h) + 6px); }
 .sua-nhanh-loi { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 8px; vertical-align: middle; }
 .sua-nhanh-loi .btn { display: inline-flex; align-items: center; gap: 4px; background: #fff; }
 
-/* [2026-12-04 05:00 PM Nguyễn Văn Thủy] Bảng dùng chung — GHIM CỘT (Column.ghim): cột dính mép phải / trái khi cuộn ngang, có bóng ngăn cách (đóng góp) */
-table.dgrid-table .dgrid-ghim { position: sticky; z-index: 2; }
-table.dgrid-table thead th.dgrid-ghim { position: sticky; z-index: 4; background: var(--tbl-head, #eef3f8); }
-table.dgrid-table tr.dgrid-filter th.dgrid-ghim { background: #fbfcfd; }
-table.dgrid-table tbody td.dgrid-ghim, table.dgrid-table tfoot td.dgrid-ghim { background: var(--surface, #fff); }
-table.dgrid-table .dgrid-ghim-phai.dgrid-ghim-bien { box-shadow: -6px 0 8px -6px rgba(14, 42, 69, .22); border-left: 1px solid var(--line-soft); }
-table.dgrid-table .dgrid-ghim-trai.dgrid-ghim-bien { box-shadow: 6px 0 8px -6px rgba(14, 42, 69, .22); border-right: 1px solid var(--line-soft); }
 
 /* [2026-12-07 Nguyễn Văn Thủy] VD — nút tạo liền mũi tên chọn loại khác: một màu, một cỡ, mọi màn (đóng góp) */
 .nut-tao-nhom { display: inline-flex; position: relative; align-items: stretch; }
@@ -2436,3 +2363,30 @@ html .page-header > .ct-toolbar.dau-trang-thanh { flex: 1 1 auto; padding: 0 0 8
 @media screen { .page-header > .page-title-khoi { display: none; } }
 /* Nút Hướng dẫn trên thanh đầu trang trông như mọi nút biểu tượng của thanh MH11 (không nền xanh riêng). */
 html .page-header .dau-trang-thanh .btn.btn-help { color: inherit; border-color: var(--line-strong, var(--line)); background: var(--surface, #fff); }
+
+/* [2026-12-21 03:01 PM Võ Hoàng] BL-23 — dải ghế dưới thanh thẻ + hộp Đổi nơi làm việc (ghế bên trái, tình trạng thẻ bên phải; mockup W02) (đóng góp) */
+.dai-ghe { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 3px 12px; font-size: 12px; border-bottom: 1px solid var(--line); background: var(--bg-soft, #f8fafc); }
+.dai-ghe .btn-xs { margin-left: auto; }
+.doi-ghe { display: grid; grid-template-columns: minmax(280px, 2fr) minmax(320px, 3fr); gap: 16px; align-items: start; }
+.doi-ghe h4 { margin: 0 0 8px; font-size: 13px; }
+.doi-ghe-ds { display: flex; flex-direction: column; gap: 6px; max-height: 45vh; overflow: auto; }
+.doi-ghe-the { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-size: 13px; }
+.doi-ghe-the.on { border-color: #16a34a; box-shadow: inset 3px 0 0 #16a34a; }
+.doi-ghe-the.mo { opacity: .55; cursor: not-allowed; }
+.doi-ghe-the .doi-ghe-ngay, .doi-ghe-the .doi-ghe-lydo { grid-column: 2 / 4; font-size: 12px; }
+.doi-ghe-the .doi-ghe-lydo { color: #92400e; }
+.doi-ghe-the .badge { grid-column: 3; grid-row: 1; }
+.doi-ghe-cn { margin-top: 10px; }
+.doi-ghe-dem { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.doi-ghe-bang { width: 100%; font-size: 13px; }
+.doi-ghe-chu { font-size: 12px; margin: 8px 0 0; }
+@media (max-width: 900px) { .doi-ghe { grid-template-columns: 1fr; } }
+.doi-ghe-bang th { text-align: left; }
+
+/* [2026-12-21 04:03 PM Võ Hoàng] BL-26 — thẻ khoá theo ghế: nhãn trên thẻ, khung thay nội dung (không dựng màn) (đóng góp) */
+.ws-tab .ws-tab-khoa { margin-left: 4px; font-size: 10.5px; padding: 0 5px; }
+.the-khoa { max-width: 720px; margin: 24px auto; padding: 18px 20px; border: 1px solid #fecaca; border-radius: 10px; background: #fff7f7; font-size: 13px; }
+.the-khoa h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 15px; color: #b91c1c; }
+.the-khoa p { margin: 4px 0; }
+.the-khoa-nut { display: flex; gap: 8px; margin-top: 12px; }
+.the-khoa.muted { border-color: var(--line); background: transparent; }

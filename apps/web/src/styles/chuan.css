@@ -37,16 +37,14 @@
 .uxc .tabs .tab.active, .uxc .tab.active { color: var(--base); border-bottom-color: var(--base); font-weight: 600; background: transparent; }
 
 /* bảng dữ liệu */
-.uxc table.dgrid-table, .uxc table.grid { font-size: 13px; }
-.uxc table.dgrid-table thead th, .uxc table.grid th, .uxc .mh-grid th {
+/* [2026-12-21 04:49 PM Võ Hoàng] PHASE-047 — S047-45 đợt 4b: bỏ nhánh table.dgrid-table / .dgrid của lưới app đã gỡ; bản cho lưới lõi ở components/bang-luoi/luoi-loi.css (đóng góp) */
+.uxc table.grid { font-size: 13px; }
+.uxc table.grid th, .uxc .mh-grid th {
   background: var(--c-head) !important; color: var(--c-ink); font-weight: 700; height: 32px; padding: 0 4px;
   border-bottom: 1px solid var(--c-head-line) !important; border-right: 1px solid color-mix(in srgb, var(--c-head-line) 60%, #fff);
 }
-.uxc table.dgrid-table td, .uxc table.grid td { padding: 0 4px; height: 32px; border-bottom: 1px solid var(--c-line); border-right: 0; background: var(--c-row); color: var(--c-ink); }
-.uxc table.dgrid-table tbody tr:nth-child(even) td { background: var(--c-row); }
-.uxc table.dgrid-table tbody tr:hover td { background: var(--c-hover); }
-.uxc table.dgrid-table tbody tr.selected td, .uxc table.dgrid-table tbody tr.uxc-chon td { background: var(--c-sel) !important; }
-.uxc table.dgrid-table tfoot td, .uxc table.grid tfoot td { background: var(--c-foot); font-weight: 700; border-top: 1px solid var(--c-line); }
+.uxc table.grid td { padding: 0 4px; height: 32px; border-bottom: 1px solid var(--c-line); border-right: 0; background: var(--c-row); color: var(--c-ink); }
+.uxc table.grid tfoot td { background: var(--c-foot); font-weight: 700; border-top: 1px solid var(--c-line); }
 .uxc tr.dgrid-filter th { background: #fff !important; border-bottom: 1px solid var(--c-line) !important; height: 30px; }
 .uxc tr.dgrid-filter input { height: 24px; border: 1px solid var(--c-line); border-radius: 4px; }
 .uxc td[data-col="action"] { border-left: 1px dotted var(--c-line); padding: 0 8px 0 12px; }
@@ -312,7 +310,7 @@
 
 /* [2026-12-13 Nguyễn Văn Thủy] UXMH — danh sách chứng từ như mẫu: chỉ hai màu chữ — đen (thường) và cam (phiếu chưa ghi sổ); nhãn trạng thái
    (TT nhận hoá đơn, TT thanh toán, cảnh báo…) hiện chữ thường, không nền màu (đóng góp) */
-.card.uxc td .badge, .uxc .dgrid td .badge, .uxc table td .badge { background: transparent !important; border: 0 !important; color: inherit !important; padding: 0 !important; font-weight: 420 !important; box-shadow: none !important; }
+.card.uxc td .badge, .uxc table td .badge { background: transparent !important; border: 0 !important; color: inherit !important; padding: 0 !important; font-weight: 420 !important; box-shadow: none !important; }
 .card.uxc td .muted { color: inherit; }
 /* [2026-12-13 Nguyễn Văn Thủy] UXMH — khung Trợ lý (mép phải) dừng trên chân phiếu đang mở: không che nút Ghi / Ghi sổ / Bỏ ghi sổ (đóng góp) */
 body:has(.mh-sheet-foot) .rail-panel { bottom: 58px; }

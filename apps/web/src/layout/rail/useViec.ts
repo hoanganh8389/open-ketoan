@@ -1,14 +1,16 @@
 // [2026-11-06 01:30 AM Nguyễn Văn Thủy] MENU — gom việc cần làm từ các phân hệ, gắn theo nhóm để đổi ưu tiên khi đổi nhóm (đóng góp)
+// [2026-12-21 08:10 PM kiennt] BL-01 — trạng thái từng nguồn việc (nguon) và nguồn ca bán (BL-08); không có quyền đọc chứng từ thì coQuyen = false, không phải hết việc (đóng góp)
 // [2026-12-21 10:30 AM kiennt] BL-17 — đọc thêm việc theo ghế (tasks / counts) của /queue/mine; nhóm Tiền gửi / Tiền mặt có nguồn (phiếu chuyển tiền) (đóng góp)
 // [2026-11-06 08:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-31: thêm nguồn hàng việc /api/v1/queue/mine (nháp, bị trả lại, chờ duyệt, bể chờ, chứng từ lỗi); bỏ dòng so:loi vì trùng ý với chứng từ lỗi của hàng việc (PHASE-030 · 23 §3)
 /**
  * VIỆC CẦN LÀM dùng chung cho thanh mép phải. Mỗi nguồn trả về các việc và nhóm liên quan; một việc có thể thuộc nhiều nhóm
  * (lô sắp hết hạn hiện ở Mua hàng lẫn Kho). Thêm nguồn: thêm một useQuery rồi gộp vào `items`, khai nhóm vào GROUPS_WITH_SOURCE.
- * Nguồn lỗi hoặc không có quyền thì bỏ qua, không làm hỏng các nguồn khác.
+ * Nguồn lỗi hoặc không có quyền thì bỏ qua, không làm hỏng các nguồn khác — nhưng ghi trạng thái vào `nguon` (BL-01) để màn không báo hết việc.
  */
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { homQuaVn, nguonCaBan, trangThaiNguon, type DoDuCaBan, type NguonViec } from './nguonViec';
 
 export type ViecLevel = 'error' | 'warn' | 'info';
 export interface Viec { key: string; level: ViecLevel; text: string; count: number; amount?: number; path: string; groups: string[]; /** Không hiện ở trang Tổng quan vì trùng ý với việc khác. */ homeHidden?: boolean }
@@ -71,7 +73,19 @@ export function useViec() {
     ...(mua.data?.items ?? []).map((v) => ({ ...v, key: `mua:${v.key}`, groups: MUA_GROUPS[v.key] ?? ['mua-hang'] })),
     ...(hv.data?.viec ?? []),
   ].sort((a, b) => RANK[a.level] - RANK[b.level]);
-  return { items, loading: mua.isLoading || cn.isLoading || hv.isLoading, refresh: () => { void mua.refetch(); void cn.refetch(); void hv.refetch(); } };
+  const ca = useQuery({ ...opts, queryKey: ['rail', 'ca-ban', homQuaVn()], queryFn: () => api.getQuiet<DoDuCaBan>('/api/v1/m/pos/data-completeness', { date: homQuaVn() }).then((r) => r.data) });
+  const st = (q: { isLoading: boolean; error: unknown }) => trangThaiNguon({ enabled, isLoading: q.isLoading, error: q.error });
+  const nguon: NguonViec[] = [
+    { key: 'hang-viec', label: 'Hàng việc chứng từ', state: st(hv) },
+    { key: 'mua', label: 'Mua hàng', state: st(mua) },
+    { key: 'cong-no', label: 'Công nợ', state: st(cn) },
+    nguonCaBan({ enabled, isLoading: ca.isLoading, error: ca.error, data: ca.data }),
+  ];
+  return {
+    items, nguon, coQuyen: enabled,
+    loading: mua.isLoading || cn.isLoading || hv.isLoading,
+    refresh: () => { void mua.refetch(); void cn.refetch(); void hv.refetch(); void ca.refetch(); },
+  };
 }
 
 /** Việc của một nhóm; không có nhóm (trang Tổng quan) thì lấy tất cả. */

@@ -25,6 +25,7 @@ import { ChonKho, khoCodeOf, useKho } from '@/components/phieu-hang/ChonKho';
 import { DocumentGateBanner, useDocumentGate } from '@/components/PostingGate';
 import { TepChungTu, docRefOf } from '@/components/dinh-kem/TepChungTu';
 import { ckApi, newLineKey, qtyText, statusText, toPrintDoc, viDate, type CkDoc, type CkInput, type CkLine } from './api';
+import { GiaVonUocTinh } from '@/components/GiaVonUocTinh';
 import { NgayInput } from '@/components/NgayInput';
 import { FileUp, HelpCircle } from 'lucide-react';
 import { HopThoaiChung, NutBieuTuong } from '@/components/khung/HopThoaiChung';
@@ -320,6 +321,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
             { key: 'xoa', ten: '', an: readOnly, o: (_, i) => <button type="button" className="btn btn-xs" title="Bỏ dòng" onClick={() => set({ lines: v.lines.filter((_, j) => j !== i) })}>×</button> },
           ]} />
           {problems.length > 0 && !readOnly && <div className="muted" style={{ fontSize: 12 }}>Chưa ghi được: {problems.join(' · ')}</div>}
+          {!readOnly && <GiaVonUocTinh branchCode={v.fromBranchCode} date={v.docDate} lines={v.lines.map((l) => ({ sku: l.sku, qty: l.qty }))} />}
         </PhanPhieu>
       </div>
       {/* [2026-11-12 kiennt] NT-QUY-001 — đính kèm chứng từ gốc (biên bản giao nhận, lệnh điều động…) theo chứng từ đầu xuất; phiếu mới: ghi trước */}

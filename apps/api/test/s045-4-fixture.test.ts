@@ -46,10 +46,11 @@ async function doSoLieu() {
     SELECT sku, SUM(closing_qty) AS qty, SUM(closing_value) AS value, MAX(unit_cost) AS unit_cost
       FROM inventory_costs WHERE tenant_id = ${tenantId} AND year = ${nam} AND month = ${thang} GROUP BY sku ORDER BY sku`.execute(db)).rows;
   const stock = Object.fromEntries(ton.map((r) => [r.sku, { qty: Number(r.qty), value: Number(r.value), unit_cost: Number(r.unit_cost) }]));
+  // [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — giá vốn trên từng phiếu: đo cả bút toán giá vốn của từng phiếu (doc_type cogs), phiếu tháng cũ nếu có (đóng góp)
   const cogsKey = fx.expected.cogs.docKey as string;
   const cogs = (await sql<{ v: string | null }>`
     SELECT SUM(l.debit - l.credit) AS v FROM ledger_lines l JOIN ledger_entries e ON e.id = l.entry_id JOIN accounting_events a ON a.id = e.event_id
-     WHERE a.tenant_id = ${tenantId} AND a.doc_key = ${cogsKey} AND l.account_code = '6321'`.execute(db)).rows[0]?.v;
+     WHERE a.tenant_id = ${tenantId} AND (a.doc_key = ${cogsKey} OR e.doc_type = 'cogs') AND l.account_code = '6321'`.execute(db)).rows[0]?.v;
   const dem = (await sql<{ docs: string; outbox: string }>`
     SELECT (SELECT count(*) FROM accounting_events WHERE tenant_id = ${tenantId} AND status = 'posted') AS docs,
            (SELECT count(*) FROM event_outbox WHERE tenant_id = ${tenantId} AND type = 'bizcity.ledger.entry.posted') AS outbox`.execute(db)).rows[0]!;

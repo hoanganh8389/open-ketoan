@@ -5,6 +5,7 @@
 // [2026-12-13 05:00 PM khanhtd] PHASE-044 — B9 (S044-11): SQL dữ liệu thuế năm, bảng kê, quyết toán (đóng góp)
 import { sql } from '@bizcity/module-sdk';
 import type { TaxMethod } from './domain/luong.js';
+import type { AnnexDependent, AnnexPerson } from './domain/phu-luc-qtt.js';
 import type { ListRow, SettleLine } from './domain/thue-tncn.js';
 import type { Tx } from './store.js';
 
@@ -119,7 +120,7 @@ export const toSettlement = (r: SettlementRow) => ({
 
 export async function listSettlements(tx: Tx, all: boolean): Promise<SettlementRow[]> {
   return (await sql<SettlementRow>`
-    SELECT ${SET_COLS} FROM mod_nhan_su.pit_settlements WHERE ${all ? sql`true` : sql`status <> 'cancelled'`} ORDER BY year DESC, id DESC`.execute(tx)).rows;
+    SELECT ${SET_COLS} FROM mod_nhan_su.pit_settlements WHERE ${all ? sql`true` : sql`status <> 'cancelled'`} ORDER BY year DESC, pit_settlements.id DESC`.execute(tx)).rows;
 }
 
 export async function getSettlement(tx: Tx, id: string, lock = false): Promise<SettlementRow | null> {
@@ -213,11 +214,31 @@ export async function paymentsOnApplyPeriod(tx: Tx, period: string, branchCodes:
 }
 
 // [2026-12-18 09:01 PM khanhtd] PHASE-044 — G18 / NT-NS-012: dòng đủ điều kiện của bảng quyết toán năm đã ghi sổ — mục II tờ khai 05/QTT (đóng góp)
-export async function settledLines(tx: Tx, year: number): Promise<{ employeeId: string; withheld: number; annualTax: number; diff: number }[]> {
-  const rows = (await sql<{ employee_id: string; withheld: string; annual_tax: string; diff: string }>`
-    SELECT l.employee_id::text, l.withheld::text, l.annual_tax::text, l.diff::text
+// [2026-12-21 10:34 AM khanhtd] PHASE-044 — G18: thêm giảm trừ, thu nhập tính thuế của dòng cho phụ lục 05-1 (đóng góp)
+export async function settledLines(tx: Tx, year: number) {
+  const rows = (await sql<{ employee_id: string; withheld: string; annual_tax: string; diff: string; self_deduction: string; dependent_deduction: string; insurance: string; assessable: string }>`
+    SELECT l.employee_id::text, l.withheld::text, l.annual_tax::text, l.diff::text, l.self_deduction::text, l.dependent_deduction::text, l.insurance::text, l.assessable::text
       FROM mod_nhan_su.pit_settlement_lines l JOIN mod_nhan_su.pit_settlements s ON s.id = l.settlement_id
      WHERE s.status = 'posted' AND s.year = ${year} AND l.eligible
      ORDER BY l.employee_id`.execute(tx)).rows;
-  return rows.map((r) => ({ employeeId: r.employee_id, withheld: Number(r.withheld), annualTax: Number(r.annual_tax), diff: Number(r.diff) }));
+  return rows.map((r) => ({
+    employeeId: r.employee_id, withheld: Number(r.withheld), annualTax: Number(r.annual_tax), diff: Number(r.diff), selfDeduction: Number(r.self_deduction),
+    dependentDeduction: Number(r.dependent_deduction), insurance: Number(r.insurance), assessable: Number(r.assessable),
+  }));
+}
+
+// [2026-12-21 10:34 AM khanhtd] PHASE-044 — G18 / NT-NS-012: hồ sơ và người phụ thuộc cho phụ lục 05-1, 05-2, 05-3 (đóng góp)
+export async function annexPeople(tx: Tx, ids: string[]): Promise<AnnexPerson[]> {
+  if (!ids.length) return [];
+  return (await sql<AnnexPerson>`
+    SELECT id::text AS "employeeId", code, full_name AS name, personal_tax_code AS "taxCode", id_number AS "idNumber", confidential
+      FROM mod_nhan_su.employees WHERE id = ANY(${ids}::bigint[]) ORDER BY code`.execute(tx)).rows;
+}
+
+export async function annexDependents(tx: Tx, ids: string[]): Promise<AnnexDependent[]> {
+  if (!ids.length) return [];
+  return (await sql<AnnexDependent>`
+    SELECT employee_id::text AS "employeeId", full_name AS "fullName", relation, birth_date::text AS "birthDate", tax_code AS "taxCode", id_number AS "idNumber",
+           from_month AS "fromMonth", to_month AS "toMonth"
+      FROM mod_nhan_su.dependents WHERE employee_id = ANY(${ids}::bigint[]) ORDER BY employee_id, from_month, id`.execute(tx)).rows;
 }

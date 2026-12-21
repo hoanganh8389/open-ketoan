@@ -69,6 +69,15 @@ const GT = {
     'Số sổ / mã số BHXH của nhân viên. Không bắt buộc, máy không kiểm dạng.',
     'In ở danh sách báo tăng, giảm, điều chỉnh D02-LT khi nộp BH theo đơn vị BHXH (NSU17).',
   ),
+  // [2026-12-21 10:30 AM khanhtd] PHASE-044 — G04 / G18: ngày sinh, chức danh (đóng góp)
+  birthDate: dong(
+    'Ngày sinh của nhân viên. Không bắt buộc.',
+    'In ở cột (2) mẫu D02-LT khi báo tăng, giảm, điều chỉnh BHXH (NSU17); trống thì ô trên mẫu để trống, điền tay.',
+  ),
+  jobTitle: dong(
+    'Chức vụ, chức danh nghề, nghề nghiệp, nơi làm việc — ghi như trên hợp đồng.',
+    'Không bắt buộc. In ở cột (3) mẫu D02-LT (NSU17). Không ảnh hưởng tính lương.',
+  ),
   bankAccount: dong(
     'Lệnh chi lương chuyển khoản (NSU16) lấy số tài khoản và ngân hàng ở hồ sơ này.',
     'Thêm hồ sơ: số nhập vào dùng ngay. Hồ sơ đã có: sửa số thành yêu cầu đổi ở NSU14, hồ sơ giữ số cũ tới khi người có quyền duyệt (người gửi không tự duyệt).',
@@ -122,7 +131,7 @@ const GT = {
 
 type Row = Dependent & { key: number };
 let seq = 0;
-const blankDep = (): Row => ({ key: ++seq, fullName: '', relation: '', idNumber: '', taxCode: '', fromMonth: '', toMonth: '', regStatus: 'none', regSubmittedOn: '' });
+const blankDep = (): Row => ({ key: ++seq, fullName: '', relation: '', idNumber: '', taxCode: '', fromMonth: '', toMonth: '', regStatus: 'none', regSubmittedOn: '', birthDate: '' });
 
 export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
   employee: Employee | null; preset?: { code: string; fullName: string }; dm: DanhMuc | undefined; onClose: () => void; onSaved: (e: Employee, msg: string) => void;
@@ -140,6 +149,7 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
     unionMember: employee?.unionMember ?? false, taxResident: employee?.taxResident ?? true, kind: (employee?.kind ?? 'staff') as EmpKind,
     costGroup: (employee?.costGroup ?? 'admin') as CostGroup, orgUnitCode: employee?.orgUnitCode ?? '', confidential: employee?.confidential ?? false,
     partnerCode: employee?.partnerCode ?? '', annualLeaveBase: (employee?.annualLeaveBase ?? 12) as 12 | 14 | 16,
+    birthDate: employee?.birthDate ?? '', jobTitle: employee?.jobTitle ?? '',
   });
   const [deps, setDeps] = useState<Row[]>((employee?.dependents ?? []).map((d) => ({ ...d, key: ++seq })));
   const [busy, setBusy] = useState(false);
@@ -199,7 +209,7 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
       const r = await api.post<{ employee: Employee; warnings: Finding[] }>(`${M}/nhan-vien`, {
         ...(employee ? { id: employee.id, version: employee.version } : {}), ...v, code,
         orgUnitCode: v.orgUnitCode.trim() || null, partnerCode: v.partnerCode.trim() || null,
-        dependents: deps.map(({ key: _k, ...d }) => ({ ...d, toMonth: d.toMonth || null, regStatus: d.regStatus ?? 'none', regSubmittedOn: d.regSubmittedOn || null })),
+        dependents: deps.map(({ key: _k, ...d }) => ({ ...d, toMonth: d.toMonth || null, regStatus: d.regStatus ?? 'none', regSubmittedOn: d.regSubmittedOn || null, birthDate: d.birthDate || null })),
       });
       const sync = isNew && !inDm04 ? '' : await syncDm04(code, r.employee.fullName, r.employee.isActive);
       await qc.invalidateQueries({ queryKey: ['nhan-su'] });
@@ -223,7 +233,7 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
     } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
   }
 
-  const input = (k: 'fullName' | 'idNumber' | 'personalTaxCode' | 'socialInsuranceNo' | 'bankAccount' | 'bankName' | 'note' | 'orgUnitCode' | 'partnerCode', title: string) => (
+  const input = (k: 'fullName' | 'idNumber' | 'personalTaxCode' | 'socialInsuranceNo' | 'bankAccount' | 'bankName' | 'note' | 'orgUnitCode' | 'partnerCode' | 'jobTitle', title: string) => (
     <input className={`input${bad(k)}`} name={k} value={v[k] ?? ''} disabled={!editable} onChange={(e) => set(k, e.target.value)} title={title} />
   );
   /** Ô bảng người phụ thuộc: câu lỗi xuống dòng trong ô, không làm giãn cột. */
@@ -272,6 +282,10 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
           <div data-field="idNumber"><Field label="Số CCCD" hint={GT.idNumber}>{input('idNumber', 'Số căn cước công dân')}</Field>{msg('idNumber')}</div>
           <div data-field="personalTaxCode"><Field label="MST cá nhân" hint={GT.personalTaxCode}>{input('personalTaxCode', 'Mã số thuế cá nhân')}</Field>{msg('personalTaxCode')}</div>
           <div><Field label="Số sổ BHXH" hint={GT.socialInsuranceNo}>{input('socialInsuranceNo', 'Số sổ bảo hiểm xã hội')}</Field></div>
+          <div data-field="birthDate"><Field label="Ngày sinh" hint={GT.birthDate}>
+            <input className={`input${bad('birthDate')}`} type="date" name="birthDate" value={v.birthDate} max={dm?.today} disabled={!editable} onChange={(e) => set('birthDate', e.target.value)} title="Ngày sinh" />
+          </Field>{msg('birthDate')}</div>
+          <div data-field="jobTitle"><Field label="Chức danh" hint={GT.jobTitle}>{input('jobTitle', 'Chức vụ, chức danh nghề, nơi làm việc')}</Field>{msg('jobTitle')}</div>
           {/* [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: hồ sơ đã có — đổi số tài khoản thành yêu cầu chờ người khác duyệt (đóng góp) */}
           <div data-field="bankAccount"><Field label="Số tài khoản nhận lương" hint={isNew ? GT.bankAccount : `Sửa số = gửi yêu cầu, người khác duyệt mới đổi${employee?.bankChangedOn ? ` · đổi gần nhất ${employee.bankChangedOn}` : ''}\n${GT.bankAccount}`}>{input('bankAccount', 'Số tài khoản ngân hàng')}</Field>{msg('bankAccount')}</div>
           <div><Field label="Ngân hàng" hint={GT.bankName}>{input('bankName', 'Tên ngân hàng')}</Field></div>
@@ -306,10 +320,11 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
         </div>
         <div data-field="dependents" style={{ minWidth: 0 }}>
           <b title="Người phụ thuộc được giảm trừ gia cảnh khi tính thuế TNCN">Người phụ thuộc</b>
-          <div style={{ overflowX: 'auto' }}><div style={{ width: 'max-content', minWidth: '100%' }}><BangDong<(typeof deps)[number]> rows={deps} rowKey={(d) => String(d.key)} rongToiThieu={1080} cot={[
+          <div style={{ overflowX: 'auto' }}><div style={{ width: 'max-content', minWidth: '100%' }}><BangDong<(typeof deps)[number]> rows={deps} rowKey={(d) => String(d.key)} rongToiThieu={1200} cot={[
             { key: 'stt', ten: '#', rong: 36, o: (_d, i) => <span className="muted">{i + 1}</span> },
             { key: 'fullName', ten: 'Họ tên', o: (d, i) => <div data-field={`dependents[${i}].fullName`} style={oDep}><input className={`input${bad(`dependents[${i}].fullName`)}`} value={d.fullName} disabled={!editable} onChange={(e) => setDep(d.key, { fullName: e.target.value })} title="Họ tên người phụ thuộc" />{msg(`dependents[${i}].fullName`)}</div> },
             { key: 'relation', ten: 'Quan hệ', o: (d, i) => <div data-field={`dependents[${i}].relation`} style={oDep}><input className={`input${bad(`dependents[${i}].relation`)}`} value={d.relation} disabled={!editable} onChange={(e) => setDep(d.key, { relation: e.target.value })} placeholder="Con, vợ / chồng…" title="Quan hệ" />{msg(`dependents[${i}].relation`)}</div> },
+            { key: 'birthDate', ten: 'Ngày sinh', title: 'In ở phụ lục 05-3/BK-QTT-TNCN; không bắt buộc', o: (d, i) => <div data-field={`dependents[${i}].birthDate`} style={oDep}><input className={`input${bad(`dependents[${i}].birthDate`)}`} type="date" value={d.birthDate ?? ''} max={dm?.today} disabled={!editable} onChange={(e) => setDep(d.key, { birthDate: e.target.value })} title="Ngày sinh người phụ thuộc" />{msg(`dependents[${i}].birthDate`)}</div> },
             { key: 'idNumber', ten: 'CCCD / giấy khai sinh', o: (d) => <input className="input" value={d.idNumber ?? ''} disabled={!editable} onChange={(e) => setDep(d.key, { idNumber: e.target.value })} title="Số CCCD / giấy khai sinh" /> },
             { key: 'taxCode', ten: 'MST', o: (d, i) => <div data-field={`dependents[${i}].taxCode`} style={oDep}><input className={`input${bad(`dependents[${i}].taxCode`)}`} value={d.taxCode ?? ''} disabled={!editable} onChange={(e) => setDep(d.key, { taxCode: e.target.value })} title="MST người phụ thuộc" />{msg(`dependents[${i}].taxCode`)}</div> },
             { key: 'fromMonth', ten: 'Từ tháng', title: 'Tháng bắt đầu giảm trừ', o: (d, i) => <div data-field={`dependents[${i}].fromMonth`} style={oDep}><input className={`input${bad(`dependents[${i}].fromMonth`)}`} type="month" value={d.fromMonth} disabled={!editable} onChange={(e) => setDep(d.key, { fromMonth: e.target.value })} title="Tháng bắt đầu giảm trừ" />{msg(`dependents[${i}].fromMonth`)}</div> },

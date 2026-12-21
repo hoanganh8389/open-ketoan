@@ -137,6 +137,9 @@ export async function periodRoutes(app: FastifyInstance): Promise<void> {
          WHERE d.tenant_id = ${tenantId} AND d.status = 'posted' AND d.doc_type IN ('sale', 'sale_return') AND d.doc_date BETWEEN ${from}::date AND ${toDate}::date
            AND NOT EXISTS (SELECT 1 FROM accounting_events c WHERE c.tenant_id = ${tenantId} AND c.status = 'posted'
                             AND c.doc_key IN ('cogs:' || br.code || ':' || ${label}, 'cogs:internal:' || br.code || ':' || ${label}, 'cogs:tax:' || br.code || ':' || ${label}))
+           -- [2026-12-21 10:00 AM Nguyễn Văn Thủy] HT — giá vốn trên từng phiếu: lượt tính của kỳ đã ghi vết ở chi nhánh (đóng góp)
+           AND NOT EXISTS (SELECT 1 FROM cogs_fill_trace t JOIN costing_runs r ON r.id = t.run_id
+                            WHERE t.tenant_id = ${tenantId} AND t.branch_id = br.id AND make_date(r.year, r.month, 1) = ${from}::date)
          ORDER BY 1`.execute(db);
       const list = (rows: { code: string }[]) => rows.map((r) => r.code).join(', ');
       const closing = await closingService.periodChecks(tenantId, label);

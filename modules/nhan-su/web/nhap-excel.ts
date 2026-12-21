@@ -33,6 +33,9 @@ const COT_NV: ImportField[] = [
   { key: 'socialInsuranceNo', header: 'Số sổ BHXH', aliases: ['so bhxh', 'ma so bhxh', 'so so bao hiem'] },
   { key: 'bankAccount', header: 'Số tài khoản', aliases: ['stk', 'tai khoan ngan hang', 'so tai khoan nhan luong'], note: 'Hồ sơ đã có: số mới thành yêu cầu đổi chờ người khác duyệt (NSU14), hồ sơ giữ số cũ tới khi duyệt.' },
   { key: 'bankName', header: 'Ngân hàng', aliases: ['ten ngan hang'] },
+  // [2026-12-21 10:30 AM khanhtd] PHASE-044 — G04 / G18: cột ngày sinh, chức danh cho D02-LT (đóng góp)
+  { key: 'birthDate', header: 'Ngày sinh', aliases: ['ngay thang nam sinh', 'sinh ngay'], example: '15/08/1995', note: 'dd/mm/yyyy. In ở mẫu D02-LT.' },
+  { key: 'jobTitle', header: 'Chức danh', aliases: ['chuc vu', 'chuc danh nghe', 'nghe nghiep', 'vi tri'], example: 'Nhân viên bán hàng', note: 'Chức vụ, chức danh nghề, nơi làm việc. In ở mẫu D02-LT.' },
   { key: 'costGroup', header: 'Nhóm chi phí', aliases: ['nhom', 'bo phan chi phi'], example: 'Bán hàng', note: `${nhan(COST_GROUP)}. Hồ sơ mới để trống = Quản lý doanh nghiệp.` },
   { key: 'orgUnitCode', header: 'Bộ phận', aliases: ['ma bo phan', 'phong ban'] },
   { key: 'partnerCode', header: 'Mã đối tượng', aliases: ['ma doi tuong', 'doi tuong cong no'], note: 'Mã đối tượng công nợ của nhân viên (tạm ứng, chi lương).' },
@@ -86,6 +89,7 @@ export function nhapNguoiPhuThuoc(api: UiKitApi, listPath: string): ImportKind {
       { key: 'relation', header: 'Quan hệ', required: true, aliases: ['moi quan he', 'quan he voi nhan vien'], example: 'Con' },
       { key: 'idNumber', header: 'Số CCCD', aliases: ['cccd', 'can cuoc', 'so dinh danh'], note: 'Trẻ chưa có CCCD: để trống, ghi MST nếu có.' },
       { key: 'taxCode', header: 'MST người phụ thuộc', aliases: ['mst', 'ma so thue'] },
+      { key: 'birthDate', header: 'Ngày sinh', aliases: ['ngay thang nam sinh', 'sinh ngay'], example: '20/05/2018', note: 'dd/mm/yyyy. In ở phụ lục 05-3/BK-QTT; trống = giữ ngày sinh đã khai.' },
       { key: 'fromMonth', header: 'Từ tháng', required: true, aliases: ['thang bat dau', 'giam tru tu thang'], example: '01/2026', note: 'mm/yyyy — tháng bắt đầu tính giảm trừ.' },
       { key: 'toMonth', header: 'Đến tháng', aliases: ['thang ket thuc', 'giam tru den thang'], note: 'mm/yyyy; trống = chưa kết thúc.' },
     ],
