@@ -16,7 +16,7 @@ import { OverlapList, approveAndPublish, type Draft, type Overlap } from './Draf
 import { ChonCaChiNhanh, HanMucSoLuong } from './HanMucForm';
 import {
   OLD_TYPES, OLD_TYPE, PASTE_COLS, HSD_MODES, coTheDung, formDung, emptyCk, emptyFixed, emptyOld, emptyQty, emptyUnit, oldToParams, parsePaste, reasonOf,
-  MSG_XUAT_VAT_KHONG_QUYEN, TIP_XUAT_VAT_CS, XUAT_VAT_PERMISSION,
+  MSG_XUAT_VAT_KHONG_QUYEN, TIP_XUAT_VAT_CS, XUAT_VAT_PERMISSION, KHACH_FIELDS, KHACH_FIELD_LABEL,
   type CkRow, type FixedRow, type OldForm, type OldType, type QtyRow, type UnitRow,
 } from './old-types';
 
@@ -68,6 +68,9 @@ function BangDong<R extends { sku: string }>({ rows, cols, an, onAdd, onDel, add
   );
 }
 
+/** NT-BH-133: rê chuột "ⓘ Lưu ý" ở khung Hạch toán — mặc định (không tích) đang hạch toán vào đâu. */
+const TIP_HACH_TOAN_MAC_DINH = 'Mặc định (không tích): tiền giảm trừ thẳng vào doanh thu 511; giá vốn quà vào TK giá vốn hàng tặng ở ACC41 Quy tắc hạch toán.';
+
 export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { initial: OldForm; editing: boolean; draftId?: string; onClose: () => void; onDone: (msg: string, act?: 'draft' | 'submit' | 'approve') => void }) {
   const { t } = useT();
   const api = useApi();
@@ -106,6 +109,11 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
   // [2026-11-29 01:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-065: danh sách kênh bán (Kênh bán hàng) cho ô "Chọn kênh" (đóng góp)
   const channelList = useQuery({ queryKey: ['pos-kenh-ban'], staleTime: 300_000,
     queryFn: () => api.get<{ items: { code: string; name: string; kind: 'online' | 'offline'; active: boolean }[] }>(`${M}/channels`) });
+  // NT-BH-133: hệ thống tài khoản cho ô Hạch toán thủ công (chỉ TK chi tiết, không TK ngoài bảng); không đọc được thì vẫn gõ số TK.
+  const accounts = useQuery({ queryKey: ['km', 'accounts'], enabled: f.tkOn, retry: false, staleTime: 300_000,
+    queryFn: () => api.get<{ code: string; name: string; isPosting: boolean; isActive?: boolean }[]>('/api/v1/accounts', {}) });
+  const accList = (accounts.data ?? []).filter((a) => a.isPosting && a.isActive !== false && !a.code.startsWith('0'));
+  const accName = (c: string) => accList.find((a) => a.code === c.trim())?.name;
   const groups = useQuery({ queryKey: ['km', 'item-classes', 'group'], queryFn: () => api.get<ItemClass[]>('/api/v1/item-classes/group'), staleTime: 300_000 });
   const tiers = useQuery({ queryKey: ['km', 'hang'], retry: false, staleTime: 300_000,
     queryFn: () => api.get<{ tiers?: { key: string; name: string }[]; content?: { tiers?: { key: string; name: string }[] } }>('/api/v1/m/loyalty/program') });
@@ -369,6 +377,38 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
             </div>
           </Panel>
 
+          {/* [2026-12-18 10:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-133: bắt buộc đơn áp chương trình có đủ thông tin khách — máy bán chặn thanh toán, máy chủ kiểm lại (đóng góp) */}
+          <Panel title="Thông tin khách hàng">
+            <MucTuyChon label="Bắt buộc nhập thông tin khách hàng" checked={f.khachOn} onChange={(v) => set({ khachOn: v, ...(v && !f.khachFields.length ? { khachFields: ['phone'] } : {}) })}
+              hint="Không bắt buộc — Khách lẻ vẫn được áp chương trình.">
+              <div className="row" role="group" aria-label="Trường khách bắt buộc" style={{ gap: 14, flexWrap: 'wrap' }}>
+                {KHACH_FIELDS.map((k) => (
+                  <Check key={k} label={KHACH_FIELD_LABEL[k]} checked={f.khachFields.includes(k)} disabled={!f.khachOn}
+                    onChange={(v) => set({ khachFields: v ? [...f.khachFields, k] : f.khachFields.filter((x) => x !== k) })} />
+                ))}
+              </div>
+              <span className="muted" style={{ fontSize: 12 }}>Đơn máy bán được áp chương trình này mà khách thiếu trường đã chọn (hoặc là Khách lẻ) thì không thanh toán được tới khi chọn / bổ sung khách.</span>
+            </MucTuyChon>
+          </Panel>
+
+          {/* [2026-12-18 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-133: hạch toán thủ công của chương trình — TK giảm giá / TK giá vốn quà; bỏ tích = theo Quy tắc hạch toán (đóng góp) */}
+          <Panel title="Hạch toán">
+            <MucTuyChon label="Hạch toán thủ công" checked={f.tkOn} onChange={(v) => set({ tkOn: v })}>
+              <datalist id="km-tk">{accList.map((a) => <option key={a.code} value={a.code}>{a.name}</option>)}</datalist>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12 }}>
+                <Lbl label="TK giảm giá (Nợ)" hint="Phần giảm của chương trình ghi Nợ TK này, doanh thu ghi theo giá trước giảm — vd 5211, 6418">
+                  <input className="input" list="km-tk" disabled={!f.tkOn} value={f.tkDiscount} placeholder="vd 5211" onChange={(e) => set({ tkDiscount: e.target.value })} />
+                  <span className="muted" style={{ fontSize: 12 }}>{f.tkDiscount.trim() ? (accName(f.tkDiscount) ?? (accounts.isSuccess ? 'Không phải TK chi tiết đang dùng' : '')) : 'Trống = trừ thẳng vào doanh thu'}</span>
+                </Lbl>
+                <Lbl label="TK giá vốn quà (Nợ)" hint="Giá vốn quà của chương trình (phiếu giá vốn cuối tháng) ghi Nợ TK này / Có kho — vd 6418, 6421">
+                  <input className="input" list="km-tk" disabled={!f.tkOn} value={f.tkGiftCogs} placeholder="vd 6418" onChange={(e) => set({ tkGiftCogs: e.target.value })} />
+                  <span className="muted" style={{ fontSize: 12 }}>{f.tkGiftCogs.trim() ? (accName(f.tkGiftCogs) ?? (accounts.isSuccess ? 'Không phải TK chi tiết đang dùng' : '')) : 'Trống = TK giá vốn hàng tặng của Quy tắc hạch toán'}</span>
+                </Lbl>
+              </div>
+            </MucTuyChon>
+            <GoiY nhan="Lưu ý" text={TIP_HACH_TOAN_MAC_DINH} />
+          </Panel>
+
           <details>
             <summary className="muted" style={{ cursor: 'pointer' }}>Thêm: ưu tiên, trần NĐ81, tối đa mỗi khách</summary>
             <div className="row" style={{ gap: 14, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
@@ -512,20 +552,37 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
             )}
             {f.type === 'pool' && (
               <div style={{ display: 'grid', gap: 10 }}>
-                <GoiY nhan="Cách tính" text="Giảm giá theo combo: mua đủ X sản phẩm khác nhau trong pool → giảm % trên toàn bộ SP trong pool. Nếu chưa đủ combo, áp mức giảm theo số lượng từng SP." />
+                <GoiY nhan="Cách tính" text={f.poolOnly === 'qty' ? 'Chỉ theo số lượng: từng mã đạt bậc số lượng thì giảm % các dòng của mã đó; không xét combo.'
+                  : f.poolOnly === 'combo' ? 'Chỉ theo combo: mua đủ X sản phẩm khác nhau trong pool → giảm % trên toàn bộ SP trong pool; chưa đủ combo thì không giảm.'
+                  : 'Giảm giá theo combo: mua đủ X sản phẩm khác nhau trong pool → giảm % trên toàn bộ SP trong pool. Nếu chưa đủ combo, áp mức giảm theo số lượng từng SP.'} />
                 <b style={{ fontSize: 13 }}>Pool sản phẩm</b>
                 <BangDong<UnitRow> an={hidden} pasteCols={PASTE_COLS[f.type]} onPaste={moPaste} rows={f.poolRows} pasteTarget="poolRows" addLabel="Thêm SKU vào pool" onAdd={() => add('poolRows', emptyUnit)} onDel={(i) => del('poolRows', i)} cols={[skuCol('poolRows'), nameCol()]} />
-                <b style={{ fontSize: 13 }}>Mức giảm theo số lượng (mua cùng SKU)</b>
+                {/* [2026-12-18 10:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-133: ô tích chỉ áp MỘT trong hai cách tính — mục không chọn xám, không gửi (đóng góp) */}
+                <div className="row" style={{ gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <Check label="Chỉ áp một cách tính" checked={f.poolOnly !== ''} onChange={(v) => set({ poolOnly: v ? 'qty' : '' })}
+                    title="Bỏ tích = như cũ: đủ combo thì giảm combo, chưa đủ thì giảm theo số lượng. Tích = chỉ chạy cách đã chọn" />
+                  {(['qty', 'combo'] as const).map((v) => (
+                    <label key={v} style={{ display: 'inline-flex', gap: 6, alignItems: 'center', opacity: f.poolOnly ? 1 : 0.6 }}>
+                      <input type="radio" name="km-pool-only" disabled={!f.poolOnly} checked={f.poolOnly === v} onChange={() => set({ poolOnly: v })} />
+                      {v === 'qty' ? 'Theo số lượng (mua cùng SKU)' : 'Theo combo (mua khác nhau)'}
+                    </label>
+                  ))}
+                </div>
+                <div style={{ display: 'grid', gap: 10, ...(f.poolOnly === 'combo' ? { opacity: 0.5, pointerEvents: 'none' } : {}) }} aria-disabled={f.poolOnly === 'combo'}>
+                <b style={{ fontSize: 13 }}>Mức giảm theo số lượng (mua cùng SKU){f.poolOnly === 'combo' ? ' — không áp' : ''}</b>
                 {/* vf-ngoai-le: lưới nhập mức giảm (thêm / xoá dòng) — chờ lưới sửa tại chỗ VFER-005 (open-silk #704) — [2026-12-14 06:10 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */}
                 <table className="grid" style={{ maxWidth: 420 }}>
                   <thead><tr><th>Từ SL</th><th>% giảm</th><th style={{ width: 36 }} /></tr></thead>
                   <tbody>{f.poolTiers.map((t, i) => <tr key={i}><td>{inp(t.minQty, (v) => upd('poolTiers', i, { minQty: v }), { right: true })}</td><td>{inp(t.pct, (v) => upd('poolTiers', i, { pct: v }), { right: true })}</td><td>{f.poolTiers.length > 1 && delBtn(() => del('poolTiers', i))}</td></tr>)}</tbody>
                 </table>
                 <div><button type="button" className="btn btn-sm" onClick={() => add('poolTiers', () => ({ minQty: '', pct: '' }))}>+ Thêm mức</button></div>
-                <b style={{ fontSize: 13 }}>Quy tắc combo (mua khác nhau)</b>
+                </div>
+                <div style={{ display: 'grid', gap: 10, ...(f.poolOnly === 'qty' ? { opacity: 0.5, pointerEvents: 'none' } : {}) }} aria-disabled={f.poolOnly === 'qty'}>
+                <b style={{ fontSize: 13 }}>Quy tắc combo (mua khác nhau){f.poolOnly === 'qty' ? ' — không áp' : ''}</b>
                 <div className="row" style={{ gap: 12 }}>
                   <Lbl label="Số SP khác nhau tối thiểu">{inp(f.poolMinDistinct, (v) => set({ poolMinDistinct: v }), { w: 120, right: true })}</Lbl>
                   <Lbl label="% Giảm combo">{inp(f.poolPct, (v) => set({ poolPct: v }), { w: 120, right: true })}</Lbl>
+                </div>
                 </div>
               </div>
             )}
@@ -574,7 +631,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
       sectionTitle="Các bước" sections={[{ ten: 'Khai báo chương trình', khaiBao: true, phan: [
         phan('thong-tin', 'Thông tin chung', out.problems.some((x) => /Mã chương trình|tên chương trình/i.test(x)), b0),
         phan('thoi-gian', 'Thời gian & điều kiện', out.problems.some((x) => /ngày|giờ|Tổng giá trị|đơn hàng được áp|kênh/i.test(x)), b1), // NT-BH-065: ô Kênh bán ở bước 2
-        phan('doi-tuong', 'Đối tượng áp dụng', out.problems.some((x) => /cửa hàng|mỗi khách|hạng/i.test(x)), b2),
+        phan('doi-tuong', 'Đối tượng áp dụng', out.problems.some((x) => /cửa hàng|mỗi khách|hạng|thông tin khách|Hạch toán|TK /i.test(x)), b2),
         phan('hang-qua', 'Hàng & quà', out.problems.some((x) => /SKU|mã|quà|Pool|giá|chiết khấu|Hàng mua|Combo/i.test(x)), b3),
       ] }]} />
   );
@@ -583,7 +640,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
 /** Đổi loại giữ lại phần "Thông tin chương trình" đã nhập. */
 function pickInfo(f: OldForm): Partial<OldForm> {
   const { key, name, description, allowStack, dateOn, validFrom, validTo, timeOn, timeFrom, timeTo, weekdaysOn, weekdays, retail, wholesale, so, minOrderTotal, maxUsage,
-    memberLevels, birthday, branchCodes, effectiveFrom, priority, legalCapPct, noCap, perCustomer, channelMode, channels } = f;
+    memberLevels, birthday, branchCodes, effectiveFrom, priority, legalCapPct, noCap, perCustomer, channelMode, channels, khachOn, khachFields, tkOn, tkDiscount, tkGiftCogs } = f;
   return { key, name, description, allowStack, dateOn, validFrom, validTo, timeOn, timeFrom, timeTo, weekdaysOn, weekdays, retail, wholesale, so, minOrderTotal, maxUsage,
-    memberLevels, birthday, branchCodes, effectiveFrom, priority, legalCapPct, noCap, perCustomer, channelMode, channels };
+    memberLevels, birthday, branchCodes, effectiveFrom, priority, legalCapPct, noCap, perCustomer, channelMode, channels, khachOn, khachFields, tkOn, tkDiscount, tkGiftCogs };
 }

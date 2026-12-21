@@ -10,6 +10,7 @@ import { saleTypeField, saleTypeInput } from './ban-buon.js';
 // [2026-12-16 08:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P1: người mua hoá đơn, nhân viên bán, ship thu hộ trên phiếu (đóng góp)
 import { gonNguoiMua, nguoiMuaInput, type NguoiMua } from './nguoi-mua.js';
 import type { ShipThuHo } from '../ship-thu-ho.js';
+import { lineAccountsOf, type PolicyAccounts } from './khach-bat-buoc.js';
 import type { DiemPhieu } from '../diem.js';
 
 export type Kind = 'sale' | 'sale_return';
@@ -390,8 +391,11 @@ export const docKeyOf = (docId: string) => `phieu-ban:${docId}`;
 /** Chứng từ nộp sổ (bizcity_ledger_intake@1) từ phiếu đã tính. Phiếu trả mang originalDocKey của phiếu bán gốc khi có. */
 export function toLedgerDoc(d: { docId: string; kind: Kind; branchCode: string; docNo: string; docDate: string; body: Body; version: number; originalDocId?: string | null; catalog: Map<string, CatalogItem>;
   /** NT-BH-079: lý do xuất của chứng từ (phiếu bán Bán buôn — mã lý do đã khai ở cài đặt); vắng = lý do mặc định của loại chứng từ. */
-  reasonCode?: string | null }) {
+  reasonCode?: string | null;
+  /** NT-BH-133: TK hạch toán thủ công theo chương trình (BH18 `accounts`) → extra.lineAccounts. */
+  policyAccounts?: PolicyAccounts }) {
   const b = d.body;
+  const lineAccounts = d.kind === 'sale' ? lineAccountsOf(b.lines, d.policyAccounts) : {};
   return {
     docType: d.kind,
     docKey: docKeyOf(d.docId),
@@ -425,6 +429,7 @@ export function toLedgerDoc(d: { docId: string; kind: Kind; branchCode: string; 
     // Dòng thanh toán voucher hãng (NT-BH-026) mang số mã ở `reference`; trường riêng của module không gửi vào sổ.
     payments: b.payments.map(({ voucherCode: _v, ...p }: Body['payments'][number] & { voucherCode?: string }) => p),
     totals: b.totals,
+    ...(Object.keys(lineAccounts).length ? { extra: { lineAccounts } } : {}),
   };
 }
 

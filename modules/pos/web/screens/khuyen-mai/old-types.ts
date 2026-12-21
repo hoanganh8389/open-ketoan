@@ -10,6 +10,11 @@
 // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (S-CD-14, S-CD-16, S-CD-17): form chính sách như plugin cũ — 7 loại cũ, bảng nhiều dòng mọi loại (đóng góp)
 import { list, num } from './model';
 
+// [2026-12-18 10:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-133: trường khách chương trình được bắt buộc (cùng danh sách khuôn Core `requireCustomer`; chưa có CCCD) (đóng góp)
+export const KHACH_FIELDS = ['phone', 'name', 'address', 'taxCode', 'email', 'birthday'] as const;
+export type KhachField = (typeof KHACH_FIELDS)[number];
+export const KHACH_FIELD_LABEL: Record<KhachField, string> = { phone: 'Số điện thoại', name: 'Tên khách', address: 'Địa chỉ', taxCode: 'Mã số thuế', email: 'Email', birthday: 'Ngày sinh' };
+
 /** Loại chương trình theo plugin cũ (mã số = selling_policy_type cũ). */
 export type OldType = 'ck' | 'bxgy' | 'fixed' | 'batch' | 'voucher' | 'pool' | 'order_gift' | 'lowest';
 export const OLD_TYPES: { id: OldType; oldId: number; label: string; contract: string; hint: string }[] = [
@@ -81,6 +86,13 @@ export type OldForm = {
   orderHsd: HsdCols;
   vcCodes: string; vcType: 'percent' | 'fixed'; vcValue: string; vcMax: string; vcMinOrder: string; vcPerCustomer: string;
   poolRows: UnitRow[]; poolTiers: PoolTier[]; poolMinDistinct: string; poolPct: string;
+  // [2026-12-18 10:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-133: combo bộ sản phẩm chỉ áp một cách tính; thông tin khách bắt buộc của chương trình (đóng góp)
+  /** Chỉ áp một cách tính (ô tích): '' = như cũ (combo trước, chưa đủ thì bậc SL); qty = chỉ bậc SL; combo = chỉ quy tắc combo. */
+  poolOnly: '' | 'qty' | 'combo';
+  /** Bắt buộc nhập thông tin khách (ô tích) + các trường bắt buộc. */
+  khachOn: boolean; khachFields: KhachField[];
+  /** Hạch toán thủ công (ô tích): TK giảm giá / TK giá vốn quà; bỏ tích = theo Quy tắc hạch toán. */
+  tkOn: boolean; tkDiscount: string; tkGiftCogs: string;
   lowRequired: string; lowGift: string; lowRows: UnitRow[];
   /** Ngày áp (bản phát hành); Core cần. */
   effectiveFrom: string;
@@ -129,7 +141,7 @@ export function emptyOld(type: OldType, today: string): OldForm {
     scopeMode: 'all', groupCodes: [],
     ckRows: rows5(emptyCk), fixedRows: rows5(emptyFixed), buyRows: [emptyQty()], giftRows: [emptyQty()], moreCombos: [], orderHsd: { hsdMode: '', hsdValue: '' },
     vcCodes: '', vcType: 'percent', vcValue: '', vcMax: '', vcMinOrder: '', vcPerCustomer: '1',
-    poolRows: [emptyUnit()], poolTiers: [{ minQty: '2', pct: '' }], poolMinDistinct: '2', poolPct: '',
+    poolRows: [emptyUnit()], poolTiers: [{ minQty: '2', pct: '' }], poolMinDistinct: '2', poolPct: '', poolOnly: '', khachOn: false, khachFields: [], tkOn: false, tkDiscount: '', tkGiftCogs: '',
     lowRequired: '4', lowGift: '1', lowRows: [emptyUnit()],
     effectiveFrom: today, priority: 0, legalCapPct: '', noCap: false, perCustomer: '',
   };
@@ -263,13 +275,18 @@ export function oldToParams(f: OldForm): { contract: string; params: Params; quo
       const rows = used(f.poolRows);
       if (!rows.length) problems.push('Pool chưa có mã SKU');
       dupSku(rows, 'Pool');
-      const tiers = f.poolTiers.filter((t) => t.minQty.trim() || t.pct.trim()).map((t, i) => ({ min: need(num(t.minQty), `Mức ${i + 1}: SL`, { gt0: true }), pct: need(num(t.pct), `Mức ${i + 1}: % giảm`, { gt0: true }) }));
-      const pct = opt(f.poolPct);
+      // NT-BH-133: chỉ áp một cách tính → mục kia không gửi, không kiểm (như ô tuỳ chọn bỏ tích).
+      const useQty = f.poolOnly !== 'combo', useCombo = f.poolOnly !== 'qty';
+      const tiers = !useQty ? [] : f.poolTiers.filter((t) => t.minQty.trim() || t.pct.trim()).map((t, i) => ({ min: need(num(t.minQty), `Mức ${i + 1}: SL`, { gt0: true }), pct: need(num(t.pct), `Mức ${i + 1}: % giảm`, { gt0: true }) }));
+      const pct = useCombo ? opt(f.poolPct) : undefined;
       own = {
         skus: rows.map((r) => r.sku.trim()), qtyTiers: tiers,
         ...(pct ? { combo: { minDistinct: need(num(f.poolMinDistinct), 'Số SP khác nhau tối thiểu', { int: true, min: 1 }), pct } } : {}),
+        ...(f.poolOnly ? { only: f.poolOnly } : {}),
       };
-      if (!pct && !tiers.length) problems.push('Khai % giảm combo hoặc ít nhất một mức giảm theo số lượng');
+      if (f.poolOnly === 'qty' && !tiers.length) problems.push('Chỉ theo số lượng: khai ít nhất một mức giảm theo số lượng');
+      else if (f.poolOnly === 'combo' && !pct) problems.push('Chỉ theo combo: khai % giảm combo');
+      else if (!pct && !tiers.length) problems.push('Khai % giảm combo hoặc ít nhất một mức giảm theo số lượng');
       break;
     }
     case 'order_gift': {
@@ -297,6 +314,19 @@ export function oldToParams(f: OldForm): { contract: string; params: Params; quo
     }
   }
   if (Object.keys(c).length) common.conditions = c;
+  // NT-BH-133: thông tin khách bắt buộc (ô tích) → requireCustomer.
+  if (f.khachOn) {
+    const fs = KHACH_FIELDS.filter((x) => f.khachFields.includes(x));
+    if (!fs.length) problems.push('Đã tích "Bắt buộc nhập thông tin khách hàng" nhưng chưa chọn trường nào');
+    else common.requireCustomer = fs;
+  }
+  // NT-BH-133: hạch toán thủ công → accounts (TK giảm giá / TK giá vốn quà).
+  if (f.tkOn) {
+    const tk = (v: string, label: string) => { const x = v.trim(); if (x && !/^[0-9A-Za-z]{3,20}$/.test(x)) problems.push(`${label}: số tài khoản 3–20 ký tự chữ số`); return x; };
+    const d = tk(f.tkDiscount, 'TK giảm giá'), g = tk(f.tkGiftCogs, 'TK giá vốn quà');
+    if (!d && !g) problems.push('Đã tích "Hạch toán thủ công" nhưng chưa chọn tài khoản nào');
+    else common.accounts = { ...(d ? { discount: d } : {}), ...(g ? { giftCogs: g } : {}) };
+  }
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{1,63}$/.test(f.key.trim())) problems.push('Mã chương trình: 2–64 ký tự chữ, số, dấu chấm, gạch (vd TGS_1126_01)');
   if (!f.name.trim()) problems.push('Chưa nhập tên chương trình');
   if (!f.effectiveFrom) problems.push('Chưa có ngày bắt đầu áp');
@@ -415,6 +445,7 @@ export function oldFromParams(contract: string, p: Params, meta: { key: string; 
     f.poolTiers = pad(((p.qtyTiers ?? []) as { min: number; pct: number }[]).map((t) => ({ minQty: s(t.min), pct: s(t.pct) })), () => ({ minQty: '', pct: '' }));
     const cb = p.combo as { minDistinct?: number; pct?: number } | undefined;
     f.poolMinDistinct = s(cb?.minDistinct ?? 2); f.poolPct = s(cb?.pct);
+    f.poolOnly = p.only === 'qty' || p.only === 'combo' ? p.only : '';
   }
   if (type === 'order_gift') {
     const t = ((p.tiers ?? []) as { minOrder: number; gifts: { sku: string; qty: number }[] }[])[0]!;
@@ -422,6 +453,11 @@ export function oldFromParams(contract: string, p: Params, meta: { key: string; 
     f.orderHsd = hsdOf(p.lotFilter as Record<string, unknown> | undefined);
     f.giftRows = pad(t.gifts.map((x) => ({ ...emptyUnit(), sku: x.sku, qty: s(x.qty) })), emptyQty);
   }
+  // NT-BH-133: thông tin khách bắt buộc.
+  const rc = Array.isArray(p.requireCustomer) ? KHACH_FIELDS.filter((x) => (p.requireCustomer as unknown[]).includes(x)) : [];
+  if (rc.length) { f.khachOn = true; f.khachFields = rc; }
+  const acc = (p.accounts ?? null) as { discount?: string; giftCogs?: string } | null;
+  if (acc && (acc.discount || acc.giftCogs)) { f.tkOn = true; f.tkDiscount = acc.discount ?? ''; f.tkGiftCogs = acc.giftCogs ?? ''; }
   // NT-BH-124: ô Xuất VAT bỏ tích theo noVatGifts (+ zGifts cũ) / noVatItems của chương trình.
   const list = (x: unknown) => new Set(Array.isArray(x) ? x.map(String) : []);
   const ng = new Set([...list(p.zGifts), ...list(p.noVatGifts)]);
