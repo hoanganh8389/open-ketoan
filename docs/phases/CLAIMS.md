@@ -38,6 +38,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 | Từ ngày | `YYYY-MM-DD`; quá 3 ngày không có commit thì coi là nhả (R-FLOW-6) |
 
 ## Đang có
+<!-- [2026-12-21 09:01 AM Võ Hoàng] PHASE-047 — trả chỗ SC-UI-4 lượt E (feat/s047-bang-dong-e): #2245 vào dev (7746e52af); giữ chỗ #2242 (đóng góp) -->
 <!-- [2026-12-20 11:55 PM Nguyễn Văn Thủy] BL-19 — trả chỗ BL-19 (feat/bl-19-hanh-trinh-chuyen-kho): xong trong PR mã này; giữ chỗ #2235; UAT49 còn lỗ gửi trùng mã ở cửa nạp lõi, chuyển lane 1 (đóng góp) -->
 <!-- [2026-12-20 10:00 PM Nguyễn Văn Thủy] BL-06 — trả chỗ BL-06 (feat/bl-06-hang-treo-theo-lo): xong trong PR mã này; giữ chỗ docs/lane3-bl06-giu-cho (đóng góp) -->
 <!-- [2026-12-20 08:01 PM Nguyễn Văn Thủy] BL-02 — trả chỗ BL-02 phần đọc (feat/bl-02-cong-no-noi-bo): xong trong PR mã này; giữ chỗ #2206; trả lại report.routes.ts (đóng góp) -->

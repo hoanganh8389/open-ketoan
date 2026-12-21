@@ -21,14 +21,6 @@
 .dvt-pill.on { background: #1f66a3; border-color: #1f66a3; color: #fff; font-weight: 600; }
 .dvt-add { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 14px 12px; }
 .dvt-chip { border-style: dashed !important; }
-.dvt-price { width: 100%; border-collapse: collapse; }
-.dvt-price th { font-size: 12px; font-weight: 600; color: var(--ink-700); text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.dvt-price th.num { text-align: right; }
-.dvt-price th small { color: var(--ink-500); font-weight: 400; }
-.dvt-price td { padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.dvt-price td .input { width: 100%; min-width: 110px; }
-.dvt-price td .input::placeholder { color: #2f855a; font-style: italic; opacity: .75; }
-.dvt-price tr.is-company td { background: #f6fbf7; }
 .dvt-list b { display: block; }
 .dvt-list small { color: var(--ink-500); }
 .dvt-tag { display: inline-block; font-size: 11px; font-weight: 700; color: #2f855a; background: #d9f0e1; border-radius: 10px; padding: 1px 8px; margin-top: 2px; }
@@ -52,20 +44,6 @@
 .dvt-row > span { min-width: 0; }
 .dvt-row .input { width: 100%; min-width: 0; box-sizing: border-box; }
 .dvt-row .dvt-qty, .dvt-row .dvt-ref { flex: none; }
-.dvt-price td:not(.dvt-list):not(.dvt-act) { width: 190px; }
-.dvt-price td .input { max-width: 180px; }
-.dvt-price th:first-child, .dvt-price td.dvt-list { width: 220px; }
-
-/* Bảng ĐVT (thay lưới div — kéo giãn cột được) */
-.dvt-units { width: 100%; border-collapse: separate; border-spacing: 0; }
-.dvt-units th { font-size: 11.5px; font-weight: 600; color: var(--ink-500); text-transform: uppercase; letter-spacing: .02em; text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
-.dvt-units td { padding: 6px 8px; border-bottom: 1px dashed var(--line); vertical-align: middle; }
-.dvt-units tr:last-child td { border-bottom: 0; }
-.dvt-units tr.is-base td { background: #fff8ec; }
-.dvt-units tr.is-bad td { background: #fdf0f0; }
-.dvt-units td.c, .dvt-units th:nth-child(4), .dvt-units th:nth-child(5) { text-align: center; }
-.dvt-units .input { width: 100%; min-width: 0; box-sizing: border-box; }
-.dvt-units .dvt-qty, .dvt-units .dvt-ref { flex: none; }
 
 /* Giải thích mã hàng dưới ô mã: từng đoạn ngành / nhãn / nhóm / số / đuôi */
 .sku-explain { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; font-size: 12px; }
@@ -84,3 +62,11 @@
 .duoi-letter { font-size: 20px; line-height: 1; color: var(--brand-600, #2563eb); }
 .duoi-label { font-size: 12.5px; }
 .duoi-code { font-size: 11.5px; color: #5b6b82; }
+
+/* [2026-12-20 10:52 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt D: hai bảng ĐVT / giá bán là BangDong của khung (kẻ ô, chiều cao dòng theo khuôn chung); ở đây chỉ giữ màu dòng và ô nhập (đóng góp) */
+html .bang-dong-khung.dvt-bang table.bang-dong > tbody > tr.is-base > td { background: #fff8ec; }
+html .bang-dong-khung.dvt-bang table.bang-dong > tbody > tr.is-bad > td { background: #fdf0f0; }
+html .bang-dong-khung.dvt-bang table.bang-dong > tbody > tr.is-company > td { background: #f6fbf7; }
+.dvt-bang td.c { text-align: center; }
+.dvt-bang .dvt-conv .input { min-width: 0; box-sizing: border-box; }
+.dvt-bang .dvt-qty, .dvt-bang .dvt-ref { flex: none; }

@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import type { Column } from '@/components/DataGrid';
-import { BangNho, BangO, ChipTrangThai, DongNhom, DongO, KhungThongTin, NhomThongTin, NutBieuTuong, NutO, OTimNho, PhanPhieu, ThanhBang, TheDem, TieuDePhan } from './index';
+import { BangDong, BangNho, BangO, ChipTrangThai, DongNhom, DongO, KhungThongTin, NhomThongTin, NutBieuTuong, NutO, OTimNho, PhanPhieu, ThanhBang, TheDem, TieuDePhan } from './index';
 
 const ve = (n: ReactNode) => renderToStaticMarkup(<QueryClientProvider client={new QueryClient()}>{n}</QueryClientProvider>);
 const khong = () => undefined;
@@ -258,5 +258,22 @@ describe('S047-37 — một khuôn MH11 (§3g)', () => {
     const mien = /(VoucherModal|ManualVoucherForm)\.tsx$|[\\/]modules[\\/]nhan-su[\\/]/;
     const sai = tep.flatMap((p) => { const s = fs.readFileSync(p, 'utf8'); return [/<CatalogToolbar\b/, /\bnutRieng=/, /\bnutChinh=/, ...(mien.test(p) ? [] : [/className="(vf-toolbar|catalog-toolbar)/])].filter((re) => re.test(s)).map((re) => `${path.relative(goc, p)} ${re.source}`); });
     expect(sai).toEqual([]);
+  });
+});
+
+// [2026-12-20 10:49 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt D: BangDong — dòng phụ dưới dòng dữ liệu và data-dong theo vị trí dòng (đóng góp)
+describe('BangDong — dòng phụ, data-dong', () => {
+  type D = { ma: string; phu?: string };
+  const rows: D[] = [{ ma: 'A', phu: 'Thuế 10%' }, { ma: 'B' }];
+  const cot = [{ key: 'ma', ten: 'Mã', o: (d: D) => d.ma }, { key: 'x', ten: 'X', o: () => 'x' }];
+  it('dòng phụ vẽ ngay dưới dòng của nó, một ô trải hết bảng; null thì không vẽ', () => {
+    const h = ve(<BangDong rows={rows} cot={cot} rowKey={(d) => d.ma} dongPhu={(d) => (d.phu ? <span>{d.phu}</span> : null)} />);
+    expect(h.match(/class="dong-phu"/g)?.length).toBe(1);
+    expect(h).toMatch(/data-dong="0"[^]*?>A<[^]*?class="dong-phu"><td colSpan="2"[^>]*><span>Thuế 10%<\/span>[^]*?data-dong="1"/);
+  });
+  it('không khai dongPhu: không có dòng phụ, data-dong vẫn đúng vị trí', () => {
+    const h = ve(<BangDong rows={rows} cot={cot} rowKey={(d) => d.ma} />);
+    expect(h).not.toContain('dong-phu');
+    expect(h).toContain('data-dong="1"');
   });
 });

@@ -61,3 +61,13 @@
 - **Đa ngôn ngữ:** chữ riêng của module ở `modules/<key>/web/messages.ts`, khoá `tbl.*`, vùng = khoá module. Chữ chung lấy ở vùng `ketoan` (`item.*`, `stock.*`, `amount.*`, `action.*`). Nợ SC-UI-5 mới: 0; đã trả 22 mục ở các bảng này.
 - **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-4 95,1 → 96,1 (27 → 22 mục nợ). SC-UI-1 giữ 288. Baseline chỉ bớt.
 - **Còn lại:** `modules/nhan-su/**`, `modules/thiet-lap/**` và `ChuongTrinhModal` (loyalty) đang có người giữ chỗ: người giữ chỗ đổi sang `BangDong` của ui-kit khi chạm tới.
+
+## 7. Trả nợ — lượt D (`VoucherForm`, `DvtGiaBan`, `BangDong` có dòng phụ)
+<!-- [2026-12-20 10:59 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt D: BangDong thêm dongPhu + data-dong, đổi bảng dòng VoucherForm và hai bảng DvtGiaBan (đóng góp) -->
+
+- **`BangDong` thêm `dongPhu`** (cộng thêm, không đổi hành vi cũ): hàm `(dong, i) => ReactNode | null` vẽ một dòng phụ `tr.dong-phu` ngay dưới dòng dữ liệu, một ô trải hết bề ngang (`colSpan` = số cột đang hiện), cho phép xuống dòng và cao tự do. Trả `null` / `undefined` = không có dòng phụ. Mỗi dòng dữ liệu mang `data-dong={i}` (chỉ số trong `rows`), để dán Excel / cuộn tới dòng không phải đếm `tr`. Test: `khung.test.tsx` (dòng phụ, `colSpan`, `data-dong`).
+- **`VoucherForm`** (phiếu điều chỉnh, phiếu thu / chi, bút toán mẫu, chứng từ công nợ): bảng dòng `voucher-lines` sang `BangDong`. Dòng phụ chiều phân tích / thuế GTGT, hoá đơn / đối tượng Có giữ nguyên ô nhập, chỉ chuyển vào `dongPhu`. Nút "Thêm dòng", gợi ý dán Excel, tổng tiền nằm ở dòng Cộng (`cong`). Dán Excel vẫn bắt ở khối bọc bảng; không đổi dữ liệu gửi đi.
+- **`DvtGiaBan`:** bảng ĐVT & quy đổi và bảng giá bán sang `BangDong`, lớp `dvt-bang`. Màu dòng ĐVT nhỏ nhất / dòng lỗi quy đổi / bảng giá công ty dùng `rowClass` + ba quy tắc ở `dvt-gia-ban.css` (bỏ 21 dòng CSS bảng cũ không còn dùng). Ô nhiều tầng (tên bảng giá + nhãn + dòng giải thích) để `white-space: normal` trong ô.
+- **Đa ngôn ngữ:** tiêu đề cột mới qua `t()` vùng `bang` (`voucher.amount_pre_tax`, `dvt.*`). Nợ SC-UI-5 mới: 0; đã trả 4 mục.
+- **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-4 96,1 → 96,5 (22 → 20 mục nợ). SC-UI-1 giữ 288. Baseline chỉ bớt.
+- **Còn lại (20 mục):** đều nằm trong tệp đang có người giữ chỗ (`CashVoucherForm`, `ManualVoucherForm`, `PhieuMuaForm`, `ChiPhiMuaHang`, `BienBanKiemKe`, `NhapExcel`, `GiaNccTheoMa`, `BangGiaMua`, `DangKyMaxPage`, `PaymentRequestsPage`, `AssetPages`, `PhuLucHopDong`, `modules/nhan-su/**`, `modules/thiet-lap/**`, `ChuongTrinhModal`). Người giữ chỗ đổi sang `BangDong` (có `dongPhu` cho dòng phụ) khi chạm tới.

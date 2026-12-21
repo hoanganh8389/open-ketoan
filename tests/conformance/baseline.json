@@ -622,12 +622,6 @@
           "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
         },
         {
-          "fp": "SC-LOG-2|apps/web/src/features/catalog/DvtGiaBan.tsx|nuot:const all = await api.get<{ code: string; name: string; note?: string }[]>('/api/v1/catalog/price-lists').catch(() => []);",
-          "file": "apps/web/src/features/catalog/DvtGiaBan.tsx",
-          "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): const all = await api.get<{ code: string; name: string; note?: string }[]>('/api/v1/catalog/price-li",
-          "why": "Có trước luật R-LOG (2026-11-21). Gồm: tệp đang thuộc phạm vi giữ chỗ khác, mã PHASE-039 (site-*), giao diện web (localStorage / clipboard / ảnh — phần lớn đúng là bỏ qua có chủ ý, cần thêm chú thích lý do) và module đóng góp. Sửa dần khi chạm tệp: ghi log.warn hoặc chú thích \"nuot-loi: <lý do>\"."
-        },
-        {
           "fp": "SC-LOG-2|apps/web/src/features/catalog/PartnersPage.tsx|nuot:} catch { /* không lấy được thì để người dùng tự gõ */ }",
           "file": "apps/web/src/features/catalog/PartnersPage.tsx",
           "message": "nuốt lỗi im lặng (một dòng) — ghi log.warn({ err }, '…') hoặc chú thích \"// nuot-loi: <lý do>\" (R-LOG-2): } catch { /* không lấy được thì để người dùng tự gõ */ }",
@@ -3058,11 +3052,6 @@
       "title": "Màn dùng bộ giao diện chung: không tự dựng hộp thoại, không <table> thô (ngoại lệ ghi vf-ngoai-le:) — R-VF-1, R-VF-2",
       "debts": [
         {
-          "fp": "SC-UI-4|apps/web/src/features/catalog/DvtGiaBan.tsx|table",
-          "file": "apps/web/src/features/catalog/DvtGiaBan.tsx",
-          "message": "2 thẻ <table> thô (dòng 61, 173) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
           "fp": "SC-UI-4|apps/web/src/features/vouchers/CashVoucherForm.tsx|modal",
           "file": "apps/web/src/features/vouchers/CashVoucherForm.tsx",
           "message": "2 chỗ tự dựng hộp thoại (dòng 575, 576) — dùng Modal (ui), NganTruot (ngăn trượt), hoiXacNhan / thongBao (@/components/khung); module: Modal của @ketoan/ui-kit; ngoại lệ ghi \"vf-ngoai-le: <lý do>\" (R-VF-1)"
@@ -3076,11 +3065,6 @@
           "fp": "SC-UI-4|apps/web/src/features/vouchers/ManualVoucherForm.tsx|table",
           "file": "apps/web/src/features/vouchers/ManualVoucherForm.tsx",
           "message": "2 thẻ <table> thô (dòng 410, 468) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
-        },
-        {
-          "fp": "SC-UI-4|apps/web/src/features/vouchers/VoucherForm.tsx|table",
-          "file": "apps/web/src/features/vouchers/VoucherForm.tsx",
-          "message": "2 thẻ <table> thô (dòng 334, 423) — dùng DataGrid, bảng nhỏ trong phiếu dùng BangNho (@/components/khung); module: DataGrid của @ketoan/ui-kit; bảng in / mẫu nhà nước ghi \"vf-ngoai-le: <lý do>\" (R-VF-2)"
         },
         {
           "fp": "SC-UI-4|apps/web/src/phan-he/kho/kiem-ke/BienBanKiemKe.tsx|table",
