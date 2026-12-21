@@ -30,6 +30,7 @@ import { NO_PRIOR, applyMonthTax, type PriorTax } from './domain/thuong.js';
 import { taxMethodOf } from './domain/thue-tncn.js';
 import { commitmentsOf } from './store-qt.js';
 import { approvedProdPay } from './store-ns.js';
+import { costSplitNotes } from './chia-luong.js';
 import { runSplits } from './store-chia.js';
 import { PROD_ITEM } from './domain/nang-suat.js';
 import { RUN_FLOW, planStep, runDoc, runSubject } from './quy-trinh.js';
@@ -38,7 +39,7 @@ import { prepareAdjustments, withAdjustmentItems } from './truy-linh.js';
 import type { Adjustment, BackIns } from './domain/truy-linh.js';
 import {
   branches, cancelRun, confidentialIds, deleteLinesExcept, dependentCounts, getRun, insertRun, listRuns, openRun, otHoursYtd, payrollStaff, priorTaxOf, runLines, setRunTimesheet, toRun,
-  updateRun, upsertLine, type RunKind, type RunStatus, type Tx,
+  updateRun, upsertLine, type RunKind, type RunStatus, type Tx, postingLines
 } from './store.js';
 
 /** Đầu vào kỳ của một nhân viên (màn nhập; mặc định đủ công, không làm thêm, không khoản khác). */
@@ -214,7 +215,8 @@ async function detail(ctx: ActionContext, tx: Tx, id: string) {
   const costSplits = (await runSplits(tx, id)).filter((c) => !hidden.has(c.employee_id)).map((c) => ({
     employeeCode: c.employee_code, employeeName: c.employee_name, toBranch: c.to_branch, hours: Number(c.hours), totalHours: Number(c.total_hours), cost: Number(c.cost), amount: Number(c.amount),
   }));
-  return { ...toRun(run), lines, costSplits };
+  const costSplitWarnings = await costSplitNotes(tx, run, (await postingLines(tx, id)).filter((l) => !hidden.has(l.employee_id)));
+  return { ...toRun(run), lines, costSplits, costSplitWarnings };
 }
 
 // ── Action ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

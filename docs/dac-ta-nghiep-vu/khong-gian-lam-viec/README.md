@@ -13,6 +13,7 @@ Sáu màn về ghế đang ngồi, thẻ, phiếu làm dở, khung chứng từ,
 | Xem màn sạch | [man-hinh-ban-sach.pdf](man-hinh-ban-sach.pdf), khổ A3 |
 | Biết phần mềm đang có gì, hai lỗi cần sửa trước | [HIEN-TRANG.md](HIEN-TRANG.md) |
 | Nhận việc | [BACKLOG chung](../van-hanh-chuoi/BACKLOG.md), BL-20 tới BL-29; người làm ở [phân lane](../chia-viec/README.md) |
+| Phiếu dở khi vắng, mất mạng, khung chứng từ (KT-01, KT-02, KT-09) | [bổ sung kiểm soát](../van-hanh-chuoi/BO-SUNG-KIEM-SOAT.md) <!-- [2026-12-21 12:08 AM Nguyễn Văn Thủy] BIZ-SPEC — trỏ sang bổ sung kiểm soát, trưởng thành ERP (đóng góp) --> |
 
 ## Đi thử một vòng, khoảng 7 phút
 

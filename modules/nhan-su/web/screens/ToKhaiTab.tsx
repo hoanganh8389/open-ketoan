@@ -6,6 +6,7 @@
  */
 // [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (S044-21): thẻ tờ khai 05/KK-TNCN ở NSU11 (đóng góp)
 // [2026-12-18 08:24 AM khanhtd] PHASE-044 — G10 / NT-NS-007: mở / đóng khai bổ sung, 01/KHBS, đối chiếu 3335 (đóng góp)
+// [2026-12-21 09:21 AM khanhtd] PHASE-044 — dòng cần chú ý dùng lớp chung của khung: ct-loi (sai, lệch) / ct-cho (sắp hạn, chờ); lớp cũ không có kiểu nên không hiện màu (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { DEADLINE, M, P, PIT_ROWS, money, type Pit3335, type Pit3335Check, type PitDeclView, type PitDeclaration } from '../lib';
@@ -71,7 +72,8 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
   const hCols: GridColumn<PitDeclaration>[] = [
     ch.cot,
     { key: 'seq', header: 'Lần khai', width: 110, value: (d) => (d.seq ? `Bổ sung lần ${d.seq}` : 'Lần đầu') },
-    { key: 'submittedDate', header: 'Ngày nộp', type: 'code', width: 100 },
+    // [2026-12-21 09:09 AM khanhtd] PHASE-044 — cột ngày dùng kiểu date của lưới (dd/mm/yyyy, lọc theo ngày) như các màn khác (đóng góp)
+    { key: 'submittedDate', header: 'Ngày nộp', type: 'date', width: 100 },
     { key: 'c42', header: 'Thuế đã khấu trừ [42]', type: 'money', width: 150, value: (d) => d.figures.c42 },
     { key: 'c15', header: 'Số người [15]', width: 90, value: (d) => String(d.figures.c15) },
     { key: 'status', header: 'Trạng thái', width: 110, value: (d) => (d.status === 'submitted' ? 'Đã nộp' : 'Đã huỷ') },
@@ -91,7 +93,7 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
         boLoc={bl.boLoc(
           <label>Quý <input className="input" value={bl.nhap.period} onChange={(e) => bl.dat('period', e.target.value.trim())} placeholder="YYYY-Q1" title="Quý YYYY-Q1…Q4" style={{ width: 100 }} /></label>,
         )} />
-      {q.error && <div className="alert alert-error" role="alert">{errorText(q.error)}</div>}
+      {q.error && <div className="alert alert-bad" role="alert">{errorText(q.error)}</div>}
       {v && <div className="card-body" style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
         <div>[01] Kỳ tính thuế: <b>quý {v.period.slice(6)} năm {v.period.slice(0, 4)}</b></div>
         <div>[02] / [03]: <b>{latest ? `đã nộp ${latest.seq ? `bổ sung lần ${latest.seq}` : 'lần đầu'}` : 'chưa nộp'}</b> · lần tới: {lan}</div>
@@ -150,7 +152,7 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
           <div className="muted">Thuế khấu trừ trên bảng {money(rec.data.withheld)} đ · [42] đã khai {rec.data.declared === null ? 'chưa nộp' : `${money(rec.data.declared)} đ`} · đã nộp {money(rec.data.paid)} đ
             {rec.data.ledger && <> · sổ {rec.data.ledger.account}: phát sinh Có {money(rec.data.ledger.credit)} đ, Nợ {money(rec.data.ledger.debit)} đ, dư Có cuối quý {money(rec.data.ledger.closing)} đ</>}</div>
           <DataGrid<Pit3335Check> gon maxHeight="none" rows={rec.data.checks} rowKey={(r) => r.key} storageKey="nhan-su-to-khai-3335" exportName={`doi-chieu-3335-${period}`}
-            rowClassName={(r) => (r.state === 'mismatch' ? 'row-warn' : '')}
+            rowClassName={(r) => (r.state === 'mismatch' ? 'ct-loi' : '')}
             columns={[
               { key: 'label', header: 'So sánh', width: 320 },
               { key: 'left', header: 'Số thứ nhất', type: 'money', width: 140 },

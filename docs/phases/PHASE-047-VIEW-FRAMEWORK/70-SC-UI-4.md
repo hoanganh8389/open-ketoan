@@ -61,3 +61,56 @@
 - **Đa ngôn ngữ:** chữ riêng của module ở `modules/<key>/web/messages.ts`, khoá `tbl.*`, vùng = khoá module. Chữ chung lấy ở vùng `ketoan` (`item.*`, `stock.*`, `amount.*`, `action.*`). Nợ SC-UI-5 mới: 0; đã trả 22 mục ở các bảng này.
 - **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-4 95,1 → 96,1 (27 → 22 mục nợ). SC-UI-1 giữ 288. Baseline chỉ bớt.
 - **Còn lại:** `modules/nhan-su/**`, `modules/thiet-lap/**` và `ChuongTrinhModal` (loyalty) đang có người giữ chỗ: người giữ chỗ đổi sang `BangDong` của ui-kit khi chạm tới.
+
+## 7. Trả nợ — lượt D (`VoucherForm`, `DvtGiaBan`, `BangDong` có dòng phụ)
+<!-- [2026-12-20 10:59 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt D: BangDong thêm dongPhu + data-dong, đổi bảng dòng VoucherForm và hai bảng DvtGiaBan (đóng góp) -->
+
+- **`BangDong` thêm `dongPhu`** (cộng thêm, không đổi hành vi cũ): hàm `(dong, i) => ReactNode | null` vẽ một dòng phụ `tr.dong-phu` ngay dưới dòng dữ liệu, một ô trải hết bề ngang (`colSpan` = số cột đang hiện), cho phép xuống dòng và cao tự do. Trả `null` / `undefined` = không có dòng phụ. Mỗi dòng dữ liệu mang `data-dong={i}` (chỉ số trong `rows`), để dán Excel / cuộn tới dòng không phải đếm `tr`. Test: `khung.test.tsx` (dòng phụ, `colSpan`, `data-dong`).
+- **`VoucherForm`** (phiếu điều chỉnh, phiếu thu / chi, bút toán mẫu, chứng từ công nợ): bảng dòng `voucher-lines` sang `BangDong`. Dòng phụ chiều phân tích / thuế GTGT, hoá đơn / đối tượng Có giữ nguyên ô nhập, chỉ chuyển vào `dongPhu`. Nút "Thêm dòng", gợi ý dán Excel, tổng tiền nằm ở dòng Cộng (`cong`). Dán Excel vẫn bắt ở khối bọc bảng; không đổi dữ liệu gửi đi.
+- **`DvtGiaBan`:** bảng ĐVT & quy đổi và bảng giá bán sang `BangDong`, lớp `dvt-bang`. Màu dòng ĐVT nhỏ nhất / dòng lỗi quy đổi / bảng giá công ty dùng `rowClass` + ba quy tắc ở `dvt-gia-ban.css` (bỏ 21 dòng CSS bảng cũ không còn dùng). Ô nhiều tầng (tên bảng giá + nhãn + dòng giải thích) để `white-space: normal` trong ô.
+- **Đa ngôn ngữ:** tiêu đề cột mới qua `t()` vùng `bang` (`voucher.amount_pre_tax`, `dvt.*`). Nợ SC-UI-5 mới: 0; đã trả 4 mục.
+- **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-4 96,1 → 96,5 (22 → 20 mục nợ). SC-UI-1 giữ 288. Baseline chỉ bớt.
+- **Còn lại (20 mục):** đều nằm trong tệp đang có người giữ chỗ (`CashVoucherForm`, `ManualVoucherForm`, `PhieuMuaForm`, `ChiPhiMuaHang`, `BienBanKiemKe`, `NhapExcel`, `GiaNccTheoMa`, `BangGiaMua`, `DangKyMaxPage`, `PaymentRequestsPage`, `AssetPages`, `PhuLucHopDong`, `modules/nhan-su/**`, `modules/thiet-lap/**`, `ChuongTrinhModal`). Người giữ chỗ đổi sang `BangDong` (có `dongPhu` cho dòng phụ) khi chạm tới.
+
+## 8. Trả nợ — lượt E (Thiết lập nhanh, khối tổng chứng từ mua)
+<!-- [2026-12-21 08:57 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt E: hai bảng TI15 sang BangDong của ui-kit; khối tổng DuoiBang sang <dl> (đóng góp) -->
+
+- **Thiết lập nhanh (TI15, `modules/thiet-lap`):** bảng "Nạp gì" và bảng "Đang nạp" sang `BangDong` của `@ketoan/ui-kit` (§3i). Dòng "Danh mục chuẩn" (luôn có, không chọn được) đặt ở `dongThem`. Bảng tiến độ có thêm dòng tiêu đề cột (Bước · Trạng thái · Lỗi); câu lỗi dài có `title` để đọc đủ. Tiêu đề cột qua `t()`, khoá `thiet-lap:tbl.*`. Đơn vị đã có dữ liệu thì màn không vào bước 2–3, nên đã thử bằng phản hồi API giả **chỉ trong trình duyệt** (không ghi dữ liệu), so ảnh với bản cũ.
+- **Khối tổng dưới bảng hàng của chứng từ mua (`DuoiBang`):** đây là các cặp nhãn – số (tiền hàng, chiết khấu, thuế, thanh toán…), không phải bảng dữ liệu, nên dùng danh sách mô tả `<dl>` (`dt` / `dd`) thay `<table>`, không dùng `BangDong`. Cỡ chữ, khoảng cách, dòng đậm giữ như cũ; ảnh trước / sau trùng khớp. Quy tắc `.uxc .db-tong th/td` ở `chuan.css` không còn phần tử nào dùng, dọn khi chạm tệp đó (đang thuộc dòng giữ chỗ s047-45).
+- **Không ghi `vf-ngoai-le`** cho chỗ nào trong lượt này.
+- **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-4 96,5 → 96,9 (20 → 18 mục nợ). SC-UI-1 giữ 288. SC-UI-5: 0 mục nợ mới, trả 5. Baseline chỉ bớt.
+- **Còn lại (18 mục):** `DongDichVu` (lưới dòng `mh-lines` cùng kiểu lưới phiếu nhập — chờ `LineGrid` của lõi); các tệp khác đều đang có người giữ chỗ. Hai dòng NT-DM-021 và NT-MH-032 (kiennt) đã có commit trả chỗ trên nhánh `docs/tra-cho-nt-*` nhưng chưa vào `main`: vào rồi thì `NhapExcel`, `GiaNccTheoMa`, `BangGiaMua` trống chỗ.
+
+## 9. Trả nợ — lượt F (xem trước nhập Excel của mua hàng)
+<!-- [2026-12-21 09:20 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt F: bảng xem trước NhapExcel (mua hàng) sang BangDong; màu dòng lỗi / mã chưa có cho BangDong ở mua-hang.css (đóng góp) -->
+
+- **Nhập đơn đặt / phiếu nhập từ Excel** (`phan-he/mua-hang/chung-tu/NhapExcel.tsx`, mở từ MH11): bảng xem trước các dòng đọc từ tệp sang `BangDong`. Tệp này trống chỗ sau khi NT-DM-021 trả chỗ (#2244).
+- **Tiêu đề cột dùng lại khoá có sẵn** của vùng `ketoan` (`field.line`, `partner.supplier_code`, `item.*`, `amount.*`, `invoice.number_short`, `stock.*`, `org.branch`, `action.check`), không thêm khoá mới. "CK %" thành "Chiết khấu %"; "Tên (theo danh mục)" thành "Tên hàng".
+- **Màu dòng:** dòng lỗi (đỏ nhạt) và dòng mã chưa có trong danh mục (vàng nhạt) giữ lớp `mh-row-bad` / `mh-row-warn`, thêm quy tắc cho `BangDong` ở `mua-hang.css`. Bản trước, nền dòng của khung đè mất hai màu này; nay hiện đúng.
+- **Thử:** thả một tệp CSV giả (3 dòng: dòng đúng, mã chưa có, số lượng sai) vào hộp nhập, chỉ xem trước, không bấm Tạo. So ảnh với bản cũ.
+- **Nút Tạo … nháp bị khoá nói lý do** (đang xử lý, thiếu NCC, thiếu chi nhánh, không có dòng hợp lệ) qua khoá có sẵn của vùng `bang`.
+- **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-4 96,9 → 97,1 (18 → 17 mục nợ). SC-UI-1 288 → 287. SC-UI-5: 0 mục nợ mới. Baseline chỉ bớt.
+- **Lưu ý khi lấy giao baseline:** `output/latest/selfcheck.json` nay ghi `"fp": "…"` (có dấu cách sau dấu hai chấm); biểu thức đọc mã phải chấp nhận khoảng trắng, và dừng lại nếu đọc được quá ít mã, kẻo xoá nhầm cả mục nợ của người khác.
+
+## 10. SC-UI-1 đợt G — ô / nút bị khoá nói lý do
+<!-- [2026-12-21 09:38 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: Picker nhận title; 74 ô / nút bị khoá ở 11 màn có lý do qua t(); bộ câu khoa.* trong vùng bang (đóng góp) -->
+
+Ghi ở tài liệu này vì cùng chương trình trả nợ view (SC-UI-1 là kiểm bạn đồng hành của SC-UI-4: bảng chung, ô khoá nói lý do).
+
+- **Picker nhận `title`:** `BaseProps` của `components/pickers.tsx` thêm `title?`; `AccountPicker`, `PartnerPicker`, `ListPicker`, `ProductPicker` đều `{...p}` xuống `CodePicker` nên nhận luôn; `BranchPicker` (`components/filters.tsx`) thêm prop và chuyển xuống. Không truyền `title` thì như cũ (mã — tên đang chọn). Mở đường trả các nợ "ô chọn bị khoá" ở màn khác.
+- **Bộ câu lý do dùng chung** `bang:khoa.*` (vi + en): chỉ xem / không có quyền, ô chỉ hiển thị, mã đã lưu không đổi, chưa có số liệu, chưa có dòng, chưa có thay đổi, lý do tối thiểu {n} ký tự, giải trình cảnh báo trước khi khoá kỳ, chọn kỳ / chi nhánh, tờ khai đã chốt, chỉ tiêu tự tính, công thức giá vốn, khởi đầu mua hàng (chọn tệp, phân tích, không có dòng mới, chọn kho)… Đang xử lý dùng `bang:busy` có sẵn. Màn khác cần lý do giống vậy thì dùng lại, không viết câu mới.
+- **11 màn:** phiếu kế toán chung (VoucherForm), bổ sung thông tin thuế, tờ khai GTGT, thuyết minh / phân loại dài hạn / tờ khai bổ sung, công thức giá vốn và báo cáo kho, kỳ kế toán, kết chuyển cuối kỳ, kế hoạch / định mức, đối tượng / nhóm đối tượng, lịch thanh toán hợp đồng, khởi đầu mua hàng. Lý do viết theo đúng điều kiện khoá (nhiều điều kiện thì nói điều kiện đang chặn); không đổi điều kiện khoá, không đổi nghiệp vụ.
+- **Cách làm:** `t` lấy bằng `useT()` ở đầu component bao quanh (đã kiểm từng hàm là component dùng dạng `<Tên />`, không gọi như hàm thường). Thử hiển thị 14 màn trên bản chạy thật: không màn nào vỡ, lý do hiện khi rê chuột.
+- **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-1 91,3 → 92,6 (287 → 213 mục nợ). SC-UI-5: 0 mục nợ mới. Baseline chỉ bớt, và chỉ ở tệp trong phạm vi giữ chỗ (bộ lọc dừng nếu bớt ngoài phạm vi).
+
+## 11. SC-UI-1 đợt H — lý do khoá ở các tệp còn lại
+<!-- [2026-12-21 10:07 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: 93 ô / nút bị khoá ở 57 tệp có lý do qua t(); ChonKho nhận title; thêm 35 câu khoa.* (đóng góp) -->
+
+Tiếp đợt G, trả hết nợ SC-UI-1 ở các tệp không có dòng giữ chỗ khác.
+
+- **57 tệp:** báo cáo kế toán, công nợ, quỹ, kho, bán hàng (nút In / Xuất khoá khi chưa có số liệu); danh mục kho, ngân hàng, đơn vị tính, nhóm hàng, đơn vị cha – con, phương thức thanh toán; khoá API, đổi mật khẩu, người dùng; cài đặt mua hàng, chính sách, thưởng, hạn mức, tồn max, công thức, biến thể, đối chiếu hoá đơn, nạp dữ liệu; thuế (người nộp thuế, hoá đơn cơ quan thuế, quyết toán TNDN, hoá đơn rủi ro); sửa đầu bút toán; bộ chọn kho / nhiều kho / nhiều chi nhánh.
+- **ChonKho nhận `title`** và chuyển xuống `ListPicker`; màn cha truyền lý do khi khoá ô (phiếu chuyển kho: `khoa.view_only`). Ô chưa chọn chi nhánh nói "Chọn chi nhánh trước".
+- **35 câu `bang:khoa.*` mới** (vi + en): cây mở sẵn khi tìm, không có đơn vị con, chưa chọn mục nào, không có dòng / ngày hợp lệ, đổi mật khẩu (mật khẩu hiện tại, ít nhất 8 ký tự, nhập lại chưa khớp), nhập mã và tên, mẫu và tháng bắt đầu, tài khoản theo ngân hàng, tên đơn vị đã dùng, nhóm cha tạo vòng, trang đầu / trang cuối, tích "Tất cả" / So sánh / ô bật điều kiện, chưa có thay đổi để lưu, ngày nghỉ đã có, chọn nhà cung cấp, số tiền ngoài khoảng phân bổ, nhà cung cấp theo phiếu, đã thêm hết mã, phiếu thưởng kỳ này đã có, chưa có hoá đơn nhập từ cổng, MST ít nhất 10 số, đang tải. Có sẵn câu riêng của màn thì dùng lại (`bad` của đơn vị tính, `why` của ô cộng dồn chính sách).
+- **Không làm:** `AnhMatHang.tsx` chỉ chuyển tiếp `disabled` của màn cha, không có lý do riêng; để lại cho màn cha khi màn đó được trả nợ.
+- **Thử:** typecheck, build, kiem-chuan ĐẠT; vitest web chỉ đỏ hai ca có sẵn trên dev (`o-ngay-goc`, `VungChuan` quá giờ 5 s, đỏ y hệt trên dev sạch). Chụp 27 màn trên bản chạy thật: không màn vỡ, lý do mới hiện đúng.
+- **Kết quả đo (LOCAL_ONLY, CI đang khoá):** SC-UI-1 92,6 → 98,4 (213 → 119 mục nợ; còn lại nằm trong các dòng giữ chỗ khác). SC-UI-5: 0 mục nợ mới. Baseline chỉ bớt, chỉ ở tệp trong phạm vi giữ chỗ.

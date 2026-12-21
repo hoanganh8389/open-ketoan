@@ -80,7 +80,7 @@ export function DienMatHang({ doc, data, onClose, onAdd, theoHopDong }: { doc: P
   };
   return (
     <Modal wide title={theoHopDong ? `Lấy mặt hàng từ hợp đồng ${theoHopDong.code}` : `Điền mặt hàng của NCC vào ${doc.kind === 'order' ? 'đơn đặt hàng' : 'phiếu'}`} onClose={onClose}
-      footer={<><button className="btn btn-primary" disabled={!chosen.length} onClick={add}>Thêm {chosen.length} dòng vào phiếu</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+      footer={<><button className="btn btn-primary" disabled={!chosen.length} title={!chosen.length ? t("bang:khoa.none_selected") : undefined} onClick={add}>Thêm {chosen.length} dòng vào phiếu</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       {!items.length ? (
         <div className="full empty">{theoHopDong ? `Hợp đồng ${theoHopDong.code} chưa ghi mặt hàng và chưa có giá mua — mở hợp đồng › bước 2 / bước 4. ` : ''}NCC này chưa có danh mục mặt hàng và chưa mua lần nào. Thiết lập giá mua tại <Link to="/mua-hang/hop-dong">Hợp đồng mua hàng</Link> (thẻ Giá và chính sách), hoặc nhập tay từng dòng / Nhập Excel.</div>
       ) : <>

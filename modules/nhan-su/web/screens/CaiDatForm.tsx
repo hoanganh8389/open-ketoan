@@ -7,6 +7,7 @@
 // [2026-12-12 07:10 PM khanhtd] PHASE-044 — B7: ô hạn dùng phép tồn (MM-DD) (đóng góp)
 // [2026-12-16 03:28 PM khanhtd] PHASE-044 — G05: khối Đơn vị BHXH (mã đơn vị, cơ quan nhận, chi nhánh nộp chung) (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useEffect, useState } from 'react';
 import { ErrorBox, Field, PageHeader, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, SETTING_GROUPS, type Settings } from '../lib';
@@ -183,20 +184,20 @@ export function CaiDatForm() {
               <div key={it.name} data-field={it.name}>
                 <Field label={it.label} hint={hintOf(it)}>
                   {it.kind === 'levels'
-                    ? <select className={`input${errs[it.name] ? ' is-invalid' : ''}`} value={vals[it.name] || '1'} disabled={!writable}
+                    ? <select className={`input${errs[it.name] ? ' o-loi' : ''}`} value={vals[it.name] || '1'} disabled={!writable}
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint}>
                         <option value="1">1 cấp</option><option value="2">2 cấp</option>
                       </select>
                     : it.kind === 'otExempt'
-                    ? <select className={`input${errs[it.name] ? ' is-invalid' : ''}`} value={vals[it.name] || 'premium'} disabled={!writable}
+                    ? <select className={`input${errs[it.name] ? ' o-loi' : ''}`} value={vals[it.name] || 'premium'} disabled={!writable}
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint}>
                         <option value="premium">Chỉ phần trả cao hơn giờ thường</option><option value="library">Theo thư viện tham số pháp lý</option>
                       </select>
-                    : <input className={`input${errs[it.name] ? ' is-invalid' : ''}`} value={vals[it.name] ?? ''} disabled={!writable} placeholder={it.kind === 'text' ? '' : it.kind === 'reason' ? 'Mã lý do' : it.kind === 'mmdd' ? '03-31' : it.kind === 'days' ? (it.name === 'remindDays' ? '5' : '3') : 'Mã đối tượng'}
+                    : <input className={`input${errs[it.name] ? ' o-loi' : ''}`} value={vals[it.name] ?? ''} disabled={!writable} placeholder={it.kind === 'text' ? '' : it.kind === 'reason' ? 'Mã lý do' : it.kind === 'mmdd' ? '03-31' : it.kind === 'days' ? (it.name === 'remindDays' ? '5' : '3') : 'Mã đối tượng'}
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint} />}
                 </Field>
                 <div className="muted">{it.hint}</div>
-                {errs[it.name] && <div className="field-error" role="alert">{errs[it.name]}</div>}
+                {errs[it.name] && <div className="o-loi-chu" role="alert">{errs[it.name]}</div>}
               </div>
             ))}
           </div>

@@ -17,6 +17,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { AccountPicker, ListPicker, PartnerPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
 import { DEBT_EMPLOYEE_TEMPLATES, DEBT_ITEM_TEMPLATES, type EmpDebtSheet, type ItemDebtSheet } from './mauIn/congNoNhanVienMatHang';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Amounts { openingDebit: number; openingCredit: number; debit: number; credit: number; closingDebit: number; closingCredit: number }
 interface EmpRow extends Amounts { employeeCode: string; employeeName: string; partnerCode: string; partnerName: string }
@@ -35,6 +36,7 @@ function useOpenLedger() {
 }
 
 export function DebtByEmployeePage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const openLedger = useOpenLedger();
   const [f, setF] = useState({ account: '131', from: periodFrom(), to: defaultTo(), branchCodes: '', employee: '*' });
   const [byPartner, setByPartner] = useState(true);
@@ -62,7 +64,7 @@ export function DebtByEmployeePage() {
     <>
       <PageHeader title="Báo cáo công nợ theo nhân viên" code="ACC48" subtitle="Số dư và phát sinh công nợ theo nhân viên phụ trách, chi tiết từng đối tượng" helpKey="cong-no-theo-nhan-vien" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="ACC48" templates={DEBT_EMPLOYEE_TEMPLATES} disabled={!d || !d.rows.length}
+        print={<PrintButton screen="ACC48" templates={DEBT_EMPLOYEE_TEMPLATES} disabled={!d || !d.rows.length} title={!d ? t("bang:khoa.no_data") : !d.rows.length ? t("bang:khoa.no_rows") : undefined}
           getDocs={(): EmpDebtSheet[] => (d ? [{ from: f.from, to: f.to, account: f.account, branchCodes: f.branchCodes, byPartner,
             employee: f.employee === '*' ? '' : pick.find((p) => p.code === f.employee)?.name ?? f.employee, rows: rows.filter((r) => r.kind === 'data') }] : [])} />}
         filters={
@@ -123,6 +125,7 @@ interface ItemData { side: 'debit' | 'credit'; rows: ItemRow[]; totals: { openin
 type ItemGrid = ItemRow & { kind: 'data' | 'group' };
 
 export function DebtByItemPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const openLedger = useOpenLedger();
   const [f, setF] = useState({ account: '131', from: periodFrom(), to: defaultTo(), branchCodes: '', partnerCode: '' });
   const [view, setView] = useState<'partner' | 'item'>('partner');
@@ -164,7 +167,7 @@ export function DebtByItemPage() {
     <>
       <PageHeader title="Báo cáo công nợ theo mặt hàng" code="ACC68" subtitle="Phần còn nợ của từng đối tượng chia theo mặt hàng đã bán (mua) chịu" helpKey="cong-no-theo-mat-hang" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="ACC68" templates={DEBT_ITEM_TEMPLATES} disabled={!d || !rows.length}
+        print={<PrintButton screen="ACC68" templates={DEBT_ITEM_TEMPLATES} disabled={!d || !rows.length} title={!d ? t("bang:khoa.no_data") : !rows.length ? t("bang:khoa.no_rows") : undefined}
           getDocs={(): ItemDebtSheet[] => (d ? [{ from: f.from, to: f.to, account: f.account, branchCodes: f.branchCodes, view,
             partnerName: f.partnerCode ? d.rows.find((r) => r.partnerCode === f.partnerCode)?.partnerName ?? f.partnerCode : undefined, rows: rows.filter((r) => r.kind === 'data') }] : [])} />}
         filters={

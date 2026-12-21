@@ -22,6 +22,7 @@ import { AccountPicker, PartnerPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
 import { LONG_TERM_TEMPLATES, NOTES_TEMPLATES, VAT_RETURN_TEMPLATES } from '../mauIn/baoCaoThue';
 import { NgayInput } from '@/components/NgayInput';
+import { useT } from '@bizcity/web-shell/i18n';
 
 /* ------------------------------------------------------------------ ACC66 tờ khai thuế GTGT */
 export const MANUAL = ['21', '22', '23a', '24a', '25', '32b', '34a', '37', '38', '39a', '40b', '42'] as const;
@@ -142,6 +143,7 @@ function KhbsTable({ revision, khbs }: { revision: number; khbs: Khbs }) {
 
 /** Lập tờ khai bổ sung: xem trước giải trình 01/KHBS và tiền chậm nộp theo ngày nộp dự kiến, rồi lưu. */
 export function SupplementDialog({ f, manual, label, onClose, onSaved }: { f: { periodKind: 'month' | 'quarter'; year: number; period: number; branchCodes: string }; manual: Manual; label: string; onClose: () => void; onSaved: () => void }) {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const [payDate, setPayDate] = useState(defaultTo());
   const body = { periodKind: f.periodKind, year: f.year, period: f.period, branchCodes: f.branchCodes ? f.branchCodes.split(',') : undefined, manual, payDate };
   const preview = useQuery({ queryKey: ['vat-supplement', body], queryFn: () => api.put<{ revision: number; supplement: Khbs }>('/api/v1/vat-returns/supplement', { ...body, dryRun: true }) });
@@ -162,9 +164,9 @@ export function SupplementDialog({ f, manual, label, onClose, onSaved }: { f: { 
   return (
     <Modal wide title={`Lập tờ khai bổ sung — kỳ ${label}${p ? `, lần ${p.revision}` : ''}`} onClose={onClose}
       footer={<>
-        <button className="btn" style={{ marginRight: 'auto' }} disabled={!p} onClick={() => void exportExcel()}><Download size={16} /> Xuất Excel 01/KHBS</button>
+        <button className="btn" style={{ marginRight: 'auto' }} disabled={!p} title={p ? undefined : t("bang:khoa.supplement_none")} onClick={() => void exportExcel()}><Download size={16} /> Xuất Excel 01/KHBS</button>
         <button className="btn" onClick={onClose}>Đóng</button>
-        <button className="btn btn-primary" disabled={!p || !p.supplement.rows.length || save.isPending} onClick={() => save.mutate()}>Lưu tờ khai bổ sung</button>
+        <button className="btn btn-primary" disabled={!p || !p.supplement.rows.length || save.isPending} title={!p ? t("bang:khoa.supplement_none") : !p.supplement.rows.length ? t("bang:khoa.supplement_empty") : save.isPending ? t("bang:busy") : undefined} onClick={() => save.mutate()}>Lưu tờ khai bổ sung</button>
       </>}>
       <div className="full muted">
         Số điều chỉnh là tờ khai tính lại theo sổ hoá đơn hiện tại (kèm các ô nhập tay đang có trên màn). Tờ khai lần đầu và các lần bổ sung trước vẫn được giữ nguyên.
@@ -197,6 +199,7 @@ function editedGeneral(general: NotesData['general']): NotesData['general'] {
 }
 
 export function NotesPage() {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const [f, setF] = useState({ from: `${new Date().getFullYear()}-01-01`, to: defaultTo() });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const q = useQuery({ queryKey: ['notes', f], queryFn: () => api.get<NotesData>('/api/v1/reports/notes', f) });
@@ -224,7 +227,7 @@ export function NotesPage() {
       {/* [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: Xuất Excel vào bảng lọc ⇒ biểu tượng Xuất trên thanh MH11 (đóng góp) */}
       <FilterLayout
         xuat={{ disabled: !d, onClick: () => void exportAll() }}
-        print={<PrintButton screen="B09" templates={NOTES_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ from: d.from, to: d.to, general: editedGeneral(d.general), tables: d.tables }] : [])} />}
+        print={<PrintButton screen="B09" templates={NOTES_TEMPLATES} disabled={!d} title={d ? undefined : t("bang:khoa.no_data")} getDocs={() => (d ? [{ from: d.from, to: d.to, general: editedGeneral(d.general), tables: d.tables }] : [])} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />
@@ -271,6 +274,7 @@ interface Rule { prefix: string; label: string; asset: [string, string] | null; 
 interface Draft { accountCode: string; partnerCode: string; amount: string; note: string }
 
 export function LongTermPage() {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const { can } = useAuth();
   const [asOf, setAsOf] = useState(defaultTo());
@@ -318,11 +322,11 @@ export function LongTermPage() {
         {q.isLoading ? <Loading /> : (
           <div className="card-body">
             <BangDong<(typeof lines)[number]> rows={lines} rowKey={(_, i) => String(i)} dinhCotCuoi trong={<span style={{ padding: 4, display: 'block' }}>Chưa khai phần dài hạn nào cho ngày này — mọi số dư đang trình bày ngắn hạn.</span>} cot={[
-              { key: 'acc', ten: 'Tài khoản', rong: 200, o: (l, i) => <AccountPicker postingOnly value={l.accountCode} disabled={readOnly} onChange={(accountCode) => setLine(i, { accountCode })} /> },
-              { key: 'partner', ten: 'Đối tượng (trống = cả tài khoản)', rong: 240, o: (l, i) => <PartnerPicker value={l.partnerCode} disabled={readOnly} onChange={(partnerCode) => setLine(i, { partnerCode })} placeholder="Tất cả" /> },
-              { key: 'amount', ten: 'Phần dài hạn', so: true, rong: 170, o: (l, i) => <input className="input num" inputMode="numeric" value={l.amount} disabled={readOnly} onChange={(e) => setLine(i, { amount: e.target.value })} onBlur={() => setLine(i, { amount: l.amount ? money(Number(l.amount.replace(/[^\d]/g, ''))) : '' })} /> },
+              { key: 'acc', ten: 'Tài khoản', rong: 200, o: (l, i) => <AccountPicker postingOnly value={l.accountCode} disabled={readOnly} title={readOnly ? t("bang:khoa.view_only") : undefined} onChange={(accountCode) => setLine(i, { accountCode })} /> },
+              { key: 'partner', ten: 'Đối tượng (trống = cả tài khoản)', rong: 240, o: (l, i) => <PartnerPicker value={l.partnerCode} disabled={readOnly} title={readOnly ? t("bang:khoa.view_only") : undefined} onChange={(partnerCode) => setLine(i, { partnerCode })} placeholder="Tất cả" /> },
+              { key: 'amount', ten: 'Phần dài hạn', so: true, rong: 170, o: (l, i) => <input className="input num" inputMode="numeric" value={l.amount} disabled={readOnly} title={readOnly ? t("bang:khoa.view_only") : undefined} onChange={(e) => setLine(i, { amount: e.target.value })} onBlur={() => setLine(i, { amount: l.amount ? money(Number(l.amount.replace(/[^\d]/g, ''))) : '' })} /> },
               { key: 'bal', ten: 'Số dư thực tế', so: true, rong: 170, o: (l) => { const r = info(l); return r ? <>{money(r.balance, { blankZero: false })} <span className="muted">dư {r.balanceSide}</span>{r.amount > r.balance && <div className="text-bad" style={{ fontSize: 12 }}>vượt số dư</div>}</> : <span className="muted">ghi để xem</span>; } },
-              { key: 'note', ten: 'Ghi chú', o: (l, i) => <input className="input" value={l.note} disabled={readOnly} onChange={(e) => setLine(i, { note: e.target.value })} placeholder="Ví dụ: hợp đồng vay số…, trả gốc từ…" /> },
+              { key: 'note', ten: 'Ghi chú', o: (l, i) => <input className="input" value={l.note} disabled={readOnly} title={readOnly ? t("bang:khoa.view_only") : undefined} onChange={(e) => setLine(i, { note: e.target.value })} placeholder="Ví dụ: hợp đồng vay số…, trả gốc từ…" /> },
               { key: 'bo', ten: '', rong: 36, o: (_, i) => !readOnly && <button className="btn btn-sm btn-ghost" title="Xoá dòng" onClick={() => setLines((xs) => xs.filter((_, j) => j !== i))}><Trash2 size={15} /></button> },
             ]} />
             {!readOnly && <button className="btn btn-sm" style={{ marginTop: 8 }} onClick={() => setLines((xs) => [...xs, { accountCode: '', partnerCode: '', amount: '', note: '' }])}><Plus size={14} /> Thêm dòng</button>}

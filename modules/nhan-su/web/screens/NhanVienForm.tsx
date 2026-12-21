@@ -12,8 +12,10 @@
 // [2026-12-16 09:15 PM khanhtd] PHASE-044 — đồng bộ DM04: hồ sơ là gốc, lưu / ngừng dùng đẩy tên + trạng thái sang Danh mục nhân viên (đóng góp)
 // [2026-12-17 08:40 AM khanhtd] PHASE-044 — dấu ? Vùng lương tối thiểu: giải thích vùng, cách chọn, nơi lấy mức (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
-import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+// [2026-12-21 09:04 AM khanhtd] PHASE-044 — SC-UI-4: bảng người phụ thuộc dùng BangDong của ui-kit (BIZCITY-EXTENSION §3i) thay bảng HTML tự viết (đóng góp)
+import { BangDong, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { dm04Body, type Dm04Row } from '../dm04';
 import { COST_GROUP, DEP_REG, EMP_KIND, EMP_STATUS, GIAI_THICH_VUNG, M, P, REGION, fieldErrors, focusFirst, type CostGroup, type DanhMuc, type Dependent, type DependentRegStatus, type EmpKind, type EmpStatus, type Employee, type Finding, type WageZone } from '../lib';
 
@@ -167,8 +169,8 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
 
   const set = <K extends keyof typeof v>(k: K, val: (typeof v)[K]) => setV((s) => ({ ...s, [k]: val }));
   const setDep = (key: number, p: Partial<Row>) => setDeps((ds) => ds.map((d) => (d.key === key ? { ...d, ...p } : d)));
-  const msg = (f: string) => (errs[f] ? <div className="field-error" role="alert">{errs[f]}</div> : null);
-  const bad = (f: string) => (errs[f] ? ' is-invalid' : '');
+  const msg = (f: string) => (errs[f] ? <div className="o-loi-chu" role="alert">{errs[f]}</div> : null);
+  const bad = (f: string) => (errs[f] ? ' o-loi' : '');
 
   async function save() {
     setBusy(true); setError(null); setErrs({}); setWarnings([]);
@@ -224,6 +226,8 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
   const input = (k: 'fullName' | 'idNumber' | 'personalTaxCode' | 'socialInsuranceNo' | 'bankAccount' | 'bankName' | 'note' | 'orgUnitCode' | 'partnerCode', title: string) => (
     <input className={`input${bad(k)}`} name={k} value={v[k] ?? ''} disabled={!editable} onChange={(e) => set(k, e.target.value)} title={title} />
   );
+  /** Ô bảng người phụ thuộc: câu lỗi xuống dòng trong ô, không làm giãn cột. */
+  const oDep = { maxWidth: 200, whiteSpace: 'normal' } as const;
   return (
     <Modal wide title={isNew ? 'Thêm hồ sơ nhân viên' : `Hồ sơ ${employee.code} — ${employee.fullName}${employee.isActive ? '' : ' (ngừng dùng)'}`} onClose={onClose} footer={<>
       {editable && <button type="button" className="btn btn-primary" disabled={busy} onClick={save} title="Lưu hồ sơ và danh sách người phụ thuộc">Lưu</button>}
@@ -274,7 +278,7 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
           <div><Field label="Ghi chú" hint={GT.note}>{input('note', 'Ghi chú')}</Field></div>
           {/* [2026-12-18 12:11 PM khanhtd] PHASE-044 — G21 / NT-NS-011: loại hồ sơ (đóng góp) */}
           <div data-field="kind"><Field label="Loại hồ sơ" hint={GT.kind}>
-            <select className={`input${errs.kind ? ' is-invalid' : ''}`} value={v.kind} disabled={!editable} onChange={(e) => set('kind', e.target.value as EmpKind)} title="Loại hồ sơ">
+            <select className={`input${errs.kind ? ' o-loi' : ''}`} value={v.kind} disabled={!editable} onChange={(e) => set('kind', e.target.value as EmpKind)} title="Loại hồ sơ">
               {(Object.keys(EMP_KIND) as EmpKind[]).map((k) => <option key={k} value={k}>{EMP_KIND[k]}</option>)}
             </select>
           </Field>{msg('kind')}</div>
@@ -300,35 +304,23 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
             <label><input type="checkbox" checked={v.confidential} disabled={!editable} onChange={(e) => set('confidential', e.target.checked)} /> Bảo mật lương</label>
           </Field></div>
         </div>
-        <div data-field="dependents" style={{ minWidth: 0, overflowX: 'auto' }}>
+        <div data-field="dependents" style={{ minWidth: 0 }}>
           <b title="Người phụ thuộc được giảm trừ gia cảnh khi tính thuế TNCN">Người phụ thuộc</b>
-          <table className="grid full">
-            <thead><tr>
-              <th style={{ width: 36 }}>#</th><th>Họ tên</th><th>Quan hệ</th><th>CCCD / giấy khai sinh</th><th>MST</th>
-              <th title="Tháng bắt đầu giảm trừ">Từ tháng</th><th title="Trống = còn hiệu lực">Đến tháng</th>
-              <th title="Kế toán đăng ký người phụ thuộc với cơ quan thuế thay nhân viên. Chỉ để theo dõi — không đổi số giảm trừ">Đăng ký thuế</th>
-              <th title="Ngày nộp hồ sơ đăng ký (bắt buộc khi Đã nộp / Đã đăng ký)">Ngày nộp</th>{editable && <th />}
-            </tr></thead>
-            <tbody>{deps.map((d, i) => (
-              <tr key={d.key}>
-                <td className="muted">{i + 1}</td>
-                <td data-field={`dependents[${i}].fullName`}><input className={`input${bad(`dependents[${i}].fullName`)}`} value={d.fullName} disabled={!editable} onChange={(e) => setDep(d.key, { fullName: e.target.value })} title="Họ tên người phụ thuộc" />{msg(`dependents[${i}].fullName`)}</td>
-                <td data-field={`dependents[${i}].relation`}><input className={`input${bad(`dependents[${i}].relation`)}`} value={d.relation} disabled={!editable} onChange={(e) => setDep(d.key, { relation: e.target.value })} placeholder="Con, vợ / chồng…" title="Quan hệ" />{msg(`dependents[${i}].relation`)}</td>
-                <td><input className="input" value={d.idNumber ?? ''} disabled={!editable} onChange={(e) => setDep(d.key, { idNumber: e.target.value })} title="Số CCCD / giấy khai sinh" /></td>
-                <td data-field={`dependents[${i}].taxCode`}><input className={`input${bad(`dependents[${i}].taxCode`)}`} value={d.taxCode ?? ''} disabled={!editable} onChange={(e) => setDep(d.key, { taxCode: e.target.value })} title="MST người phụ thuộc" />{msg(`dependents[${i}].taxCode`)}</td>
-                <td data-field={`dependents[${i}].fromMonth`}><input className={`input${bad(`dependents[${i}].fromMonth`)}`} type="month" value={d.fromMonth} disabled={!editable} onChange={(e) => setDep(d.key, { fromMonth: e.target.value })} title="Tháng bắt đầu giảm trừ" />{msg(`dependents[${i}].fromMonth`)}</td>
-                <td data-field={`dependents[${i}].toMonth`}><input className={`input${bad(`dependents[${i}].toMonth`)}`} type="month" value={d.toMonth ?? ''} disabled={!editable} onChange={(e) => setDep(d.key, { toMonth: e.target.value })} title="Tháng kết thúc (trống = còn hiệu lực)" />{msg(`dependents[${i}].toMonth`)}</td>
-                <td data-field={`dependents[${i}].regStatus`}>
-                  <select className="input" value={d.regStatus ?? 'none'} disabled={!editable} onChange={(e) => setDep(d.key, { regStatus: e.target.value as DependentRegStatus })} title="Trạng thái đăng ký với cơ quan thuế">
+          <div style={{ overflowX: 'auto' }}><div style={{ width: 'max-content', minWidth: '100%' }}><BangDong<(typeof deps)[number]> rows={deps} rowKey={(d) => String(d.key)} rongToiThieu={1080} cot={[
+            { key: 'stt', ten: '#', rong: 36, o: (_d, i) => <span className="muted">{i + 1}</span> },
+            { key: 'fullName', ten: 'Họ tên', o: (d, i) => <div data-field={`dependents[${i}].fullName`} style={oDep}><input className={`input${bad(`dependents[${i}].fullName`)}`} value={d.fullName} disabled={!editable} onChange={(e) => setDep(d.key, { fullName: e.target.value })} title="Họ tên người phụ thuộc" />{msg(`dependents[${i}].fullName`)}</div> },
+            { key: 'relation', ten: 'Quan hệ', o: (d, i) => <div data-field={`dependents[${i}].relation`} style={oDep}><input className={`input${bad(`dependents[${i}].relation`)}`} value={d.relation} disabled={!editable} onChange={(e) => setDep(d.key, { relation: e.target.value })} placeholder="Con, vợ / chồng…" title="Quan hệ" />{msg(`dependents[${i}].relation`)}</div> },
+            { key: 'idNumber', ten: 'CCCD / giấy khai sinh', o: (d) => <input className="input" value={d.idNumber ?? ''} disabled={!editable} onChange={(e) => setDep(d.key, { idNumber: e.target.value })} title="Số CCCD / giấy khai sinh" /> },
+            { key: 'taxCode', ten: 'MST', o: (d, i) => <div data-field={`dependents[${i}].taxCode`} style={oDep}><input className={`input${bad(`dependents[${i}].taxCode`)}`} value={d.taxCode ?? ''} disabled={!editable} onChange={(e) => setDep(d.key, { taxCode: e.target.value })} title="MST người phụ thuộc" />{msg(`dependents[${i}].taxCode`)}</div> },
+            { key: 'fromMonth', ten: 'Từ tháng', title: 'Tháng bắt đầu giảm trừ', o: (d, i) => <div data-field={`dependents[${i}].fromMonth`} style={oDep}><input className={`input${bad(`dependents[${i}].fromMonth`)}`} type="month" value={d.fromMonth} disabled={!editable} onChange={(e) => setDep(d.key, { fromMonth: e.target.value })} title="Tháng bắt đầu giảm trừ" />{msg(`dependents[${i}].fromMonth`)}</div> },
+            { key: 'toMonth', ten: 'Đến tháng', title: 'Trống = còn hiệu lực', o: (d, i) => <div data-field={`dependents[${i}].toMonth`} style={oDep}><input className={`input${bad(`dependents[${i}].toMonth`)}`} type="month" value={d.toMonth ?? ''} disabled={!editable} onChange={(e) => setDep(d.key, { toMonth: e.target.value })} title="Tháng kết thúc (trống = còn hiệu lực)" />{msg(`dependents[${i}].toMonth`)}</div> },
+            { key: 'regStatus', ten: 'Đăng ký thuế', title: 'Kế toán đăng ký người phụ thuộc với cơ quan thuế thay nhân viên. Chỉ để theo dõi — không đổi số giảm trừ', o: (d, i) => <div data-field={`dependents[${i}].regStatus`} style={oDep}><select className="input" value={d.regStatus ?? 'none'} disabled={!editable} onChange={(e) => setDep(d.key, { regStatus: e.target.value as DependentRegStatus })} title="Trạng thái đăng ký với cơ quan thuế">
                     {(Object.keys(DEP_REG) as DependentRegStatus[]).map((k) => <option key={k} value={k}>{DEP_REG[k]}</option>)}
-                  </select>
-                </td>
-                <td data-field={`dependents[${i}].regSubmittedOn`}><input className={`input${bad(`dependents[${i}].regSubmittedOn`)}`} type="date" value={d.regSubmittedOn ?? ''} max={dm?.today} disabled={!editable || (d.regStatus ?? 'none') === 'none'}
-                  onChange={(e) => setDep(d.key, { regSubmittedOn: e.target.value })} title="Ngày nộp hồ sơ đăng ký" />{msg(`dependents[${i}].regSubmittedOn`)}</td>
-                {editable && <td><button type="button" className="btn btn-xs" title="Bỏ dòng" onClick={() => setDeps((ds) => ds.filter((x) => x.key !== d.key))}>×</button></td>}
-              </tr>
-            ))}</tbody>
-          </table>
+                  </select></div> },
+            { key: 'regSubmittedOn', ten: 'Ngày nộp', title: 'Ngày nộp hồ sơ đăng ký (bắt buộc khi Đã nộp / Đã đăng ký)', o: (d, i) => <div data-field={`dependents[${i}].regSubmittedOn`} style={oDep}><input className={`input${bad(`dependents[${i}].regSubmittedOn`)}`} type="date" value={d.regSubmittedOn ?? ''} max={dm?.today} disabled={!editable || (d.regStatus ?? 'none') === 'none'}
+                  onChange={(e) => setDep(d.key, { regSubmittedOn: e.target.value })} title="Ngày nộp hồ sơ đăng ký" />{msg(`dependents[${i}].regSubmittedOn`)}</div> },
+            { key: 'xoa', ten: '', title: 'Bỏ dòng', an: !editable, o: (d) => <button type="button" className="btn btn-xs" title="Bỏ dòng" onClick={() => setDeps((ds) => ds.filter((x) => x.key !== d.key))}>×</button> },
+          ]} /></div></div>
           {editable && <button type="button" className="btn btn-sm" style={{ marginTop: 6 }} onClick={() => setDeps((ds) => [...ds, blankDep()])} title="Thêm người phụ thuộc">+ Thêm người phụ thuộc</button>}
         </div>
       </div>

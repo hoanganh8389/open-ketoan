@@ -5,6 +5,7 @@
  */
 // [2026-12-14 06:40 PM khanhtd] PHASE-044 — B11 (S044-13): form quỹ năng suất (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useEffect, useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
@@ -87,8 +88,8 @@ const headBody = (v: Head) => ({
 });
 
 function HeadFields({ v, set, errs, disabled }: { v: Head; set: (k: keyof Head, val: string) => void; errs: Record<string, string>; disabled?: boolean }) {
-  const msg = (f: string) => (errs[f] ? <div className="field-error" role="alert">{errs[f]}</div> : null);
-  const bad = (f: string) => (errs[f] ? ' is-invalid' : '');
+  const msg = (f: string) => (errs[f] ? <div className="o-loi-chu" role="alert">{errs[f]}</div> : null);
+  const bad = (f: string) => (errs[f] ? ' o-loi' : '');
   const n = (k: keyof Head, label: string, hint: string) => (
     <div data-field={k}><Field label={label} hint={hint}>
       <input className={`input${bad(k)}`} inputMode="decimal" disabled={disabled} value={v[k]} onChange={(e) => set(k, clean(e.target.value))} title={label} />
@@ -145,13 +146,13 @@ export function NangSuatLapForm({ dm, onClose, onCreated }: { dm: DanhMuc | unde
         <ErrorBox error={error} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>
           <div data-field="period"><Field label="Kỳ (bắt buộc)" hint={H.period}>
-            <input className={`input${errs.period ? ' is-invalid' : ''}`} type="month" value={period} onChange={(e) => setPeriod(e.target.value)} title="Kỳ lương" />
-          </Field>{errs.period && <div className="field-error" role="alert">{errs.period}</div>}</div>
+            <input className={`input${errs.period ? ' o-loi' : ''}`} type="month" value={period} onChange={(e) => setPeriod(e.target.value)} title="Kỳ lương" />
+          </Field>{errs.period && <div className="o-loi-chu" role="alert">{errs.period}</div>}</div>
           <div data-field="branchCode" style={{ gridColumn: 'span 2' }}><Field label="Cửa hàng (bắt buộc)" hint={H.branch}>
-            <select className={`input${errs.branchCode ? ' is-invalid' : ''}`} value={branch} onChange={(e) => setBranch(e.target.value)} title="Cửa hàng của quỹ">
+            <select className={`input${errs.branchCode ? ' o-loi' : ''}`} value={branch} onChange={(e) => setBranch(e.target.value)} title="Cửa hàng của quỹ">
               {(dm?.branches ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
             </select>
-          </Field>{errs.branchCode && <div className="field-error" role="alert">{errs.branchCode}</div>}</div>
+          </Field>{errs.branchCode && <div className="o-loi-chu" role="alert">{errs.branchCode}</div>}</div>
           <HeadFields v={v} set={(k, val) => setV((s) => ({ ...s, [k]: val }))} errs={errs} />
         </div>
       </div>
@@ -195,8 +196,8 @@ export function NangSuatForm({ id, onClose, onChanged }: { id: string; onClose: 
     setErrs({}); setError(null);
   }, [f]);
 
-  const bad = (k: string) => (errs[k] ? ' is-invalid' : '');
-  const msg = (k: string) => (errs[k] ? <div className="field-error" role="alert">{errs[k]}</div> : null);
+  const bad = (k: string) => (errs[k] ? ' o-loi' : '');
+  const msg = (k: string) => (errs[k] ? <div className="o-loi-chu" role="alert">{errs[k]}</div> : null);
   const setL = (k: number, patch: Partial<Line>) => setLines((s) => s.map((x, j) => (j === k ? { ...x, ...patch } : x)));
 
   async function act(path: string, body: Record<string, unknown>, done: string, opts: { ask?: string; close?: boolean } = {}) {

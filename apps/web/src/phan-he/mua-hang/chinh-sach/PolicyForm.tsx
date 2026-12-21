@@ -31,6 +31,7 @@ import './chinh-sach.css';
 import { ChonTim } from './ChonTim';
 import { OTien } from './OTien';
 import { num } from '@/lib/format';
+import { useT } from '@bizcity/web-shell/i18n';
 
 /** Loại chính sách lập được ở màn Chính sách (tồn min–max đã chuyển sang màn Tồn max MH16 — bảng stock_levels). */
 export const ALL_KINDS: PolicyKind[] = Object.keys(POLICY_LABEL) as PolicyKind[];
@@ -321,6 +322,7 @@ const partiesOf = (r: Policy['rule']) => Object.fromEntries((['family', 'payer',
  * Ví dụ: ký với công ty mẹ, cộng hàng mua của mọi chi nhánh của họ, chi nhánh Hà Nội của họ trả, chi nhánh Phú Thọ bên mình nhận.
  */
 function CacBenThuong({ p, onChange }: { p: Policy; onChange: (rule: Policy['rule']) => void }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const names = useNames();
   const r = p.rule;
   const ncc = p.scope.partnerCode;
@@ -333,7 +335,7 @@ function CacBenThuong({ p, onChange }: { p: Policy; onChange: (rule: Policy['rul
         <label>Tính doanh số trên</label>
         <div className="row" style={{ gap: 16, flexWrap: 'wrap' }}>
           <label className="checkbox"><input type="radio" checked={!r.family} onChange={() => set('family', false)} /> Chỉ hàng mua của {ncc ? <b>{ncc}</b> : 'NCC đã chọn'}</label>
-          <label className="checkbox"><input type="radio" disabled={!ncc} checked={Boolean(r.family)} onChange={() => set('family', true)} /> {ncc ? <b>{ncc}</b> : 'NCC'} và <b>mọi đơn vị con</b> (chi nhánh) của họ</label>
+          <label className="checkbox"><input type="radio" disabled={!ncc} title={!ncc ? t("bang:khoa.need_supplier") : undefined} checked={Boolean(r.family)} onChange={() => set('family', true)} /> {ncc ? <b>{ncc}</b> : 'NCC'} và <b>mọi đơn vị con</b> (chi nhánh) của họ</label>
         </div>
       </div>
       <Field label="Bên trả thưởng (trống = bên ký)"><PartnerPicker value={String(r.payer ?? '')} onChange={(c) => set('payer', c)} placeholder={ncc ? `${ncc} - ${nccName}` : 'Bên ký'} /></Field>
@@ -367,7 +369,7 @@ function CachAp({ p, onChange }: { p: Policy; onChange: (rule: Policy['rule']) =
           <span className="muted"> Bỏ tích = áp đồng thời, cộng với các chương trình khác. Ví dụ: CK 7% riêng mã A tích "Áp riêng" + CK 2% chung → mã A chỉ 7%, mã B được 2%. Hai chương trình áp riêng cùng khớp một mã: lấy chương trình có thứ tự áp nhỏ hơn (áp trước), cùng thứ tự lấy cái lợi hơn.</span></span>
       </label>
       <label className={`mh-tick ${repeatable ? '' : 'muted'}`} title={repeatable ? '' : why}>
-        <input type="checkbox" disabled={!repeatable} checked={repeatable && isRepeat(p)} onChange={(e) => onChange({ ...r, repeat: e.target.checked })} />
+        <input type="checkbox" disabled={!repeatable} title={!repeatable ? why : undefined} checked={repeatable && isRepeat(p)} onChange={(e) => onChange({ ...r, repeat: e.target.checked })} />
         <span><b>Cộng dồn</b> — đủ điều kiện mấy lần thì hưởng mấy lần.
           <span className="muted"> {p.kind === 'promo_gift' ? `Ví dụ mua ${Number(r.buy) || 2} tặng ${Number(r.get) || 1}: tích → mua ${(Number(r.buy) || 2) * 2} được tặng ${(Number(r.get) || 1) * 2}; bỏ tích → mua bao nhiêu cũng chỉ tặng ${Number(r.get) || 1} lần.`
             : repeatable ? `Ví dụ giảm ${num(Number(r.amount || 0))}đ khi đơn từ ${num(Number(r.minOrder || 0))}đ: tích → đơn ${num(Number(r.minOrder || 0) * 2)}đ giảm ${num(Number(r.amount || 0) * 2)}đ; bỏ tích → chỉ giảm một lần.`
@@ -420,6 +422,7 @@ function ChongApRieng({ p, all, onPriority }: { p: Policy; all: Policy[]; onPrio
 
 // [2026-11-21 Nguyễn Văn Thủy] ĐIỀU KIỆN KÍCH HOẠT (không bắt buộc): đạt mới áp chương trình — doanh số mua, giá trị phiếu, nợ quá hạn, hạn mức (docs/nghiep-vu/29) (đóng góp)
 function DieuKienKichHoat({ p, onChange }: { p: Policy; onChange: (a: Activation | undefined) => void }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const a = (p.rule.activation as Activation | undefined) ?? {};
   // Giữ đúng ô người dùng đã tích (kể cả chưa nhập số); bỏ hết tích thì xoá điều kiện. Số tiền 0 lúc tính không xét.
   const set = (x: Partial<Activation>) => { const nx = { ...a, ...x }; onChange(Object.values(nx).some((v) => v !== undefined && v !== false) ? nx : undefined); };
@@ -440,7 +443,7 @@ function DieuKienKichHoat({ p, onChange }: { p: Policy; onChange: (a: Activation
         </label>
         <label className="row" style={{ gap: 6, alignItems: 'center' }}>
           <input type="checkbox" checked={Boolean(a.minDocValue)} onChange={(e) => set({ minDocValue: e.target.checked ? (a.minDocValue || 1) : undefined })} />
-          Giá trị đơn / phiếu (trước thuế, trước chiết khấu) tối thiểu <NumInput value={a.minDocValue ?? 0} disabled={!a.minDocValue} onChange={(v) => set({ minDocValue: v || 1 })} />
+          Giá trị đơn / phiếu (trước thuế, trước chiết khấu) tối thiểu <NumInput value={a.minDocValue ?? 0} disabled={!a.minDocValue} title={!a.minDocValue ? t("bang:khoa.tick_first") : undefined} onChange={(v) => set({ minDocValue: v || 1 })} />
         </label>
         <label className="row" style={{ gap: 6, alignItems: 'center' }}><input type="checkbox" checked={Boolean(a.noOverdue)} onChange={(e) => set({ noOverdue: e.target.checked || undefined })} /> Không có nợ quá hạn tại thời điểm lên đơn / phiếu</label>
         <label className="row" style={{ gap: 6, alignItems: 'center' }}><input type="checkbox" checked={Boolean(a.withinCreditLimit)} onChange={(e) => set({ withinCreditLimit: e.target.checked || undefined })} /> Tổng dư nợ sau đơn / phiếu không vượt hạn mức công nợ</label>
@@ -448,7 +451,7 @@ function DieuKienKichHoat({ p, onChange }: { p: Policy; onChange: (a: Activation
         <label className="row" style={{ gap: 6, alignItems: 'center', flexWrap: 'wrap' }} title="So với hạn thanh toán của đơn / phiếu (ô Hạn TT trên phiếu; trống thì theo điều khoản thanh toán của hợp đồng / NCC). Phiếu chọn hạn dài hơn thì không áp chương trình này">
           <input type="checkbox" checked={a.maxPayDays !== undefined} onChange={(e) => set({ maxPayDays: e.target.checked ? 0 : undefined })} />
           Điều kiện thanh toán riêng: phiếu thanh toán trong tối đa
-          <input className="input num" style={{ width: 64 }} disabled={a.maxPayDays === undefined} inputMode="numeric" value={a.maxPayDays ?? 0}
+          <input className="input num" style={{ width: 64 }} disabled={a.maxPayDays === undefined} title={a.maxPayDays === undefined ? t("bang:khoa.tick_first") : undefined} inputMode="numeric" value={a.maxPayDays ?? 0}
             onChange={(e) => set({ maxPayDays: Math.max(0, Math.min(365, Number(e.target.value.replace(/\D/g, '')) || 0)) })} />
           ngày <span className="muted">(0 = trả ngay; khác điều khoản thanh toán chung của hợp đồng)</span>
         </label>

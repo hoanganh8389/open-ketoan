@@ -12,6 +12,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { P } from '../du-lieu';
 import '../mua-hang.css';
 import { num } from '@/lib/format';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface SuffixRow { suffix: string; label: string; count: number; samples: { sku: string; name: string; parentSku: string }[]; separate: boolean }
 interface VariantKind { code: string; name: string; legacySuffix: string; taxFlow: string; taxSku: string; note: string; products: number }
@@ -43,6 +44,7 @@ function BangBienThe() {
 }
 
 export function BienTheMatHangPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const q = useQuery({ queryKey: ['mua-hang', 'variants'], queryFn: () => api.get<{ separate: string[]; suffixes: SuffixRow[] }>(`${P}/variants`) });
   const [sep, setSep] = useState<string[] | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -66,7 +68,7 @@ export function BienTheMatHangPage() {
         subtitle="Mã con = mã gốc + đuôi (Q, Z, K, M, T…). Chọn đuôi nào khi phân tích đặt hàng được tách riêng để đặt riêng, đuôi nào gộp vào mã gốc."
         actions={<>
           {dirty && <button className="btn" disabled={busy} onClick={() => setSep(q.data!.separate)}>Bỏ thay đổi</button>}
-          <button className="btn btn-primary" disabled={!dirty || busy} onClick={() => void save()}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
+          <button className="btn btn-primary" disabled={!dirty || busy} title={busy ? t("bang:busy") : !dirty ? t("bang:khoa.no_changes_save") : undefined} onClick={() => void save()}>{busy ? 'Đang lưu…' : 'Lưu cấu hình'}</button>
         </>} />
       <ErrorBox error={q.error ? errorText(q.error) : null} />
       {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'}`} style={{ margin: '0 0 8px' }}>{msg.text}</div>}

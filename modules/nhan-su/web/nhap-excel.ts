@@ -97,7 +97,7 @@ export function nhapNguoiPhuThuoc(api: UiKitApi, listPath: string): ImportKind {
 export function nhapHopDong(api: UiKitApi, listPath: string): ImportKind {
   return {
     id: 'nhan-su-hop-dong', title: 'Hợp đồng lao động', keyField: 'contractNo', listPath, invalidate: ['nhan-su'], modes: false,
-    desc: 'Số hợp đồng, mã nhân viên, loại, mức công việc thử việc, từ ngày – đến ngày, lương cơ bản, phụ cấp tính BHXH, đóng bảo hiểm.',
+    desc: 'Số hợp đồng, mã nhân viên, loại, mức công việc thử việc, từ ngày – đến ngày, kiểu lương (gross / net), lương cơ bản, phụ cấp tính BHXH, lương đóng BH, đóng bảo hiểm.',
     ghiChuNhap: 'Mỗi dòng lập một hợp đồng ở trạng thái Nháp (số hợp đồng không được trùng). Kiểm như lập tay: lương tối thiểu vùng, thời hạn thử việc, hợp đồng xác định thời hạn, chồng thời gian. Duyệt từng hợp đồng ở màn này.',
     fields: [
       { key: 'contractNo', header: 'Số hợp đồng', required: true, aliases: ['so hd', 'so hop dong', 'ma hop dong'], example: 'HĐLĐ-001' },
@@ -106,8 +106,10 @@ export function nhapHopDong(api: UiKitApi, listPath: string): ImportKind {
       { key: 'probationLevel', header: 'Mức công việc thử việc', aliases: ['muc cong viec', 'trinh do'], note: `Chỉ hợp đồng thử việc: ${nhan(LEVEL)}.` },
       { key: 'startDate', header: 'Từ ngày', required: true, aliases: ['ngay bat dau', 'ngay hieu luc'], example: '01/03/2026', note: 'dd/mm/yyyy.' },
       { key: 'endDate', header: 'Đến ngày', aliases: ['ngay ket thuc', 'ngay het han'], example: '28/02/2027', note: 'dd/mm/yyyy; không xác định thời hạn để trống.' },
-      { key: 'baseSalary', header: 'Lương cơ bản', required: true, aliases: ['luong', 'muc luong', 'luong co ban thang'], example: '8.000.000' },
-      { key: 'insAllowance', header: 'Phụ cấp tính BHXH', aliases: ['phu cap', 'phu cap bhxh'], example: '0' },
+      { key: 'baseSalary', header: 'Lương cơ bản', required: true, aliases: ['luong', 'muc luong', 'luong co ban thang', 'luong net'], example: '8.000.000', note: 'Hợp đồng Net: ghi lương net thoả thuận / tháng.' },
+      { key: 'insAllowance', header: 'Phụ cấp tính BHXH', aliases: ['phu cap', 'phu cap bhxh'], example: '0', note: 'Hợp đồng Net để trống (gộp vào lương net).' },
+      { key: 'salaryType', header: 'Kiểu lương', aliases: ['loai luong', 'gross net'], example: 'Gross', note: 'Gross / Net; trống = Gross.' },
+      { key: 'insSalary', header: 'Lương đóng BH', aliases: ['muc dong bh', 'luong dong bhxh', 'muc dong bhxh'], note: 'Chỉ hợp đồng Net có đóng bảo hiểm: bắt buộc. Hợp đồng Gross để trống.' },
       { key: 'insured', header: 'Đóng bảo hiểm', aliases: ['bao hiem', 'dong bhxh'], example: 'Có', note: 'Có / Không; trống = Có.' },
       { key: 'note', header: 'Ghi chú', aliases: ['dien giai'] },
     ],

@@ -18,6 +18,7 @@ import { useNutBang } from '@/components/khung';
 import { KindSelect, ScopeSelect } from '../../../components/salesFilters';
 import { PrintButton } from '@/components/print';
 import { PNL_TEMPLATES, PROFIT_TEMPLATES, TRANSFER_TEMPLATES } from './mauIn/baoCaoHang';
+import { useT } from '@bizcity/web-shell/i18n';
 
 /* ------------------------------------------------------------------ BH04 lãi gộp */
 type GroupBy = 'product' | 'itemGroup1' | 'itemGroup2' | 'itemGroup3' | 'itemType' | 'branch' | 'department' | 'customer' | 'customerGroup' | 'month';
@@ -38,6 +39,7 @@ interface ProfitRow { key: string; label: string; extra: string; qty: number; re
 interface ProfitData { rows: ProfitRow[]; totals: Omit<ProfitRow, 'key' | 'label' | 'extra' | 'uncosted'>; uncosted: number }
 
 export function GrossProfitPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const nb = useNutBang(); // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A (đóng góp)
   const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), branchCodes: '', warehouseCodes: '', groups: '', kind: 'all', scope: 'all', groupBy: 'product' as GroupBy });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
@@ -60,7 +62,7 @@ export function GrossProfitPage() {
     <>
       <PageHeader title="Lãi gộp" code="BH04" subtitle="Doanh thu thuần (sau chiết khấu, trừ hàng trả lại) trừ giá vốn, theo mặt hàng, nhóm hàng, cửa hàng, khách hàng" helpKey="lai-gop" />
       <FilterLayout bang={nb} boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="BH04" templates={PROFIT_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ from: f.from, to: f.to, branchCodes: f.branchCodes, groupBy: f.groupBy, tab: g.tab, keyHead: g.keyHead, labelHead: g.labelHead, extraHead: g.extraHead, rows: d.rows, totals: d.totals }] : [])} />}
+        print={<PrintButton screen="BH04" templates={PROFIT_TEMPLATES} disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined} getDocs={() => (d ? [{ from: f.from, to: f.to, branchCodes: f.branchCodes, groupBy: f.groupBy, tab: g.tab, keyHead: g.keyHead, labelHead: g.labelHead, extraHead: g.extraHead, rows: d.rows, totals: d.totals }] : [])} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />
@@ -101,6 +103,7 @@ interface TransferTotals { outValue: number; pendingLines: number; pendingValue:
 const STATUS: Record<string, string> = { received: 'Đã nhận', partial: 'Nhận một phần', pending: 'Đang trên đường' };
 
 export function StockTransfersPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [f, setF] = useState({ from: defaultFrom(), to: defaultTo(), branchCodes: '', status: 'all' });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const q = useQuery({ queryKey: ['stock-transfers', f], queryFn: () => api.get<{ rows: TransferRow[]; totals: TransferTotals; uncosted: number }>('/api/v1/reports/stock-transfers', f) });
@@ -115,7 +118,7 @@ export function StockTransfersPage() {
     <>
       <PageHeader title="Bảng kê chuyển kho" code="HH01" subtitle="Hàng chuyển giữa các chi nhánh theo phiếu và mặt hàng: đã nhận, còn trên đường (số dư hàng đang chuyển)" helpKey="bang-ke-chuyen-kho" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="HH01" templates={TRANSFER_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ ...f, rows: d.rows }] : [])} />}
+        print={<PrintButton screen="HH01" templates={TRANSFER_TEMPLATES} disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined} getDocs={() => (d ? [{ ...f, rows: d.rows }] : [])} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />
@@ -165,6 +168,7 @@ export function StockTransfersPage() {
 interface PnlRow { key: string; name: string; revenue: number; deductions: number; netRevenue: number; cogs: number; gross: number; margin: number | null; finIncome: number; finExpense: number; selling: number; admin: number; operating: number; otherIncome: number; otherExpense: number; other: number; profit: number }
 
 export function ProfitByDepartmentPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), by: 'department', branchCodes: '' });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const q = useQuery({ queryKey: ['profit-by-department', f], queryFn: () => api.get<{ rows: PnlRow[]; totals: PnlRow }>('/api/v1/reports/profit-by-department', f) });
@@ -174,7 +178,7 @@ export function ProfitByDepartmentPage() {
     <>
       <PageHeader title="Kết quả kinh doanh theo cửa hàng" code="KQ01" subtitle="Doanh thu, giá vốn, lãi gộp, chi phí và lợi nhuận của từng cửa hàng (bộ phận) hoặc chi nhánh, lấy từ sổ cái" helpKey="ket-qua-theo-cua-hang" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="KQ01" templates={PNL_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ ...f, rows: d.rows, totals: d.totals }] : [])} />}
+        print={<PrintButton screen="KQ01" templates={PNL_TEMPLATES} disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined} getDocs={() => (d ? [{ ...f, rows: d.rows, totals: d.totals }] : [])} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />

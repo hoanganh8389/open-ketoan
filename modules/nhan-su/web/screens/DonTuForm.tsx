@@ -6,6 +6,7 @@
 // [2026-12-12 02:30 PM khanhtd] PHASE-044 — B6 (S044-8): form lập, duyệt, từ chối, huỷ đơn từ (đóng góp)
 // [2026-12-12 06:55 PM khanhtd] PHASE-044 — B7: hiện số ngày phép năm còn xin được (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { LEAVE_KIND, M, P, REQ_STATUS, fieldErrors, focusFirst, type DanhMuc, type Employee, type LeaveDetail, type LeaveKind, type LeaveRequest } from '../lib';
@@ -120,7 +121,7 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
       setError(errorText(e)); setErrs(fe); focusFirst(fe);
     } finally { setBusy(false); }
   }
-  const box = (f: string) => errs[f] && <div className="field-error" role="alert">{errs[f]}</div>;
+  const box = (f: string) => errs[f] && <div className="o-loi-chu" role="alert">{errs[f]}</div>;
 
   if (req) {
     const pending = req.status === 'submitted';
@@ -140,7 +141,7 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
           {balLine}{box('toDate')}
           <div className="muted">Lập bởi {req.createdBy}{req.decidedBy ? ` · ${REQ_STATUS[req.status]} bởi ${req.decidedBy}${req.decidedNote ? `: ${req.decidedNote}` : ''}` : ''}</div>
           {live && (can(P.ccDuyet) || can(P.ccLap)) && <div data-field="note"><Field label="Ghi chú / lý do (bắt buộc khi từ chối, huỷ)" hint={H.note}>
-            <input className={`input${errs.note ? ' is-invalid' : ''}`} value={note} onChange={(e) => setNote(e.target.value)} title="Ghi chú của người quyết" />
+            <input className={`input${errs.note ? ' o-loi' : ''}`} value={note} onChange={(e) => setNote(e.target.value)} title="Ghi chú của người quyết" />
           </Field>{box('note')}</div>}
         </div>
       </Modal>
@@ -157,7 +158,7 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
           {(dm?.branches ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
         </select></Field>
         <div data-field="employeeId"><Field label="Nhân viên (bắt buộc)" hint={H.employeeId}>
-          <select className={`input${errs.employeeId ? ' is-invalid' : ''}`} value={v.employeeId} onChange={(e) => set('employeeId', e.target.value)} title="Nhân viên đang dùng của chi nhánh">
+          <select className={`input${errs.employeeId ? ' o-loi' : ''}`} value={v.employeeId} onChange={(e) => set('employeeId', e.target.value)} title="Nhân viên đang dùng của chi nhánh">
             <option value="">— chọn —</option>
             {(emps.data?.items ?? []).filter((x) => x.isActive).map((x) => <option key={x.id} value={x.id}>{x.code} — {x.fullName}</option>)}
           </select>
@@ -169,24 +170,24 @@ export function DonTuForm({ req, dm, onClose, onDone }: { req: LeaveRequest | nu
         </Field></div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px 16px' }}>
           <div data-field="fromDate"><Field label={oneDay ? 'Ngày' : 'Từ ngày'} hint={H.fromDate}>
-            <input className={`input${errs.fromDate ? ' is-invalid' : ''}`} type="date" value={v.fromDate} onChange={(e) => set('fromDate', e.target.value)} title="Ngày bắt đầu" />
+            <input className={`input${errs.fromDate ? ' o-loi' : ''}`} type="date" value={v.fromDate} onChange={(e) => set('fromDate', e.target.value)} title="Ngày bắt đầu" />
           </Field>{box('fromDate')}</div>
           {!oneDay && <div data-field="toDate"><Field label="Đến ngày" hint={H.toDate}>
-            <input className={`input${errs.toDate ? ' is-invalid' : ''}`} type="date" value={v.toDate} onChange={(e) => set('toDate', e.target.value)} title="Ngày kết thúc (gồm cả ngày này)" />
+            <input className={`input${errs.toDate ? ' o-loi' : ''}`} type="date" value={v.toDate} onChange={(e) => set('toDate', e.target.value)} title="Ngày kết thúc (gồm cả ngày này)" />
           </Field>{box('toDate')}</div>}
           {v.kind === 'ot' && <>
             <div data-field="hours"><Field label="Giờ làm thêm" hint={H.hours}>
-              <input className={`input${errs.hours ? ' is-invalid' : ''}`} inputMode="decimal" value={v.hours} onChange={(e) => set('hours', e.target.value.replace(/[^\d.]/g, ''))} title="Số giờ làm thêm trong ngày" />
+              <input className={`input${errs.hours ? ' o-loi' : ''}`} inputMode="decimal" value={v.hours} onChange={(e) => set('hours', e.target.value.replace(/[^\d.]/g, ''))} title="Số giờ làm thêm trong ngày" />
             </Field>{box('hours')}</div>
             <div data-field="nightHours"><Field label="Trong đó ban đêm" hint={H.nightHours}>
-              <input className={`input${errs.nightHours ? ' is-invalid' : ''}`} inputMode="decimal" value={v.nightHours} onChange={(e) => set('nightHours', e.target.value.replace(/[^\d.]/g, ''))} title="Phần giờ làm thêm rơi vào ban đêm (22h–6h)" />
+              <input className={`input${errs.nightHours ? ' o-loi' : ''}`} inputMode="decimal" value={v.nightHours} onChange={(e) => set('nightHours', e.target.value.replace(/[^\d.]/g, ''))} title="Phần giờ làm thêm rơi vào ban đêm (22h–6h)" />
             </Field>{box('nightHours')}</div>
           </>}
         </div>
         {v.kind !== 'ot' && v.kind !== 'forgot_punch' && v.kind !== 'maternity' && <label data-field="halfDay" title="Nghỉ nửa ngày (đơn một ngày): nửa còn lại là làm việc">
           <input type="checkbox" checked={v.halfDay} onChange={(e) => set('halfDay', e.target.checked)} /> Nghỉ nửa ngày</label>}
         {v.kind === 'support' && <div data-field="supportBranch"><Field label="Cửa hàng được hỗ trợ" hint={H.supportBranch}>
-          <select className={`input${errs.supportBranch ? ' is-invalid' : ''}`} value={v.supportBranch} onChange={(e) => set('supportBranch', e.target.value)} title="Cửa hàng nhận chi phí lương theo giờ hỗ trợ">
+          <select className={`input${errs.supportBranch ? ' o-loi' : ''}`} value={v.supportBranch} onChange={(e) => set('supportBranch', e.target.value)} title="Cửa hàng nhận chi phí lương theo giờ hỗ trợ">
             <option value="">— cửa hàng nhà —</option>
             {(dm?.branches ?? []).filter((b) => b.code !== branch).map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
           </select>

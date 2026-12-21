@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/auth';
 import { useThaoTac } from '@/lib/manHinh';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading, Money } from '@/components/ui';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const MANUAL = ['B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B9', 'B10', 'B11', 'B14', 'C2', 'C3a', 'C3b', 'C5', 'rate', 'C11', 'C12', 'C13', 'C14', 'D2', 'E'] as const;
 type Manual = Partial<Record<(typeof MANUAL)[number], number>>;
@@ -49,6 +50,7 @@ interface CitData {
 }
 
 export function CitReturnPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const { can: canGoc } = useAuth();
   const tt = useThaoTac('thue.quyet-toan-tndn');
@@ -86,9 +88,9 @@ export function CitReturnPage() {
     <>
       <PageHeader title="Quyết toán thuế TNDN" code="TNDN03" subtitle="Mẫu 03/TNDN — lợi nhuận lấy từ báo cáo kết quả kinh doanh; điều chỉnh, ưu đãi, tạm nộp do kế toán nhập" helpKey="quyet-toan-tndn"
         actions={<>
-          <button className="btn" disabled={!d} onClick={() => void exportExcel()}><Download size={16} /> Xuất Excel</button>
-          {can('documents:write') && !final && <button className="btn" disabled={!d || save.isPending} onClick={() => save.mutate('draft')}>Lưu nháp</button>}
-          {can('documents:write') && !final && <button className="btn btn-primary" disabled={!d || save.isPending} onClick={() => save.mutate('final')}>Lưu chính thức</button>}
+          <button className="btn" disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined} onClick={() => void exportExcel()}><Download size={16} /> Xuất Excel</button>
+          {can('documents:write') && !final && <button className="btn" disabled={!d || save.isPending} title={!d ? t("bang:khoa.no_data") : save.isPending ? t("bang:busy") : undefined} onClick={() => save.mutate('draft')}>Lưu nháp</button>}
+          {can('documents:write') && !final && <button className="btn btn-primary" disabled={!d || save.isPending} title={!d ? t("bang:khoa.no_data") : save.isPending ? t("bang:busy") : undefined} onClick={() => save.mutate('final')}>Lưu chính thức</button>}
           {can('documents:write') && final && <button className="btn" disabled={save.isPending} onClick={() => window.confirm('Mở lại tờ khai quyết toán đã lưu chính thức để sửa?') && save.mutate('draft')}>Mở lại để sửa</button>}
         </>} />
       <div className="card">

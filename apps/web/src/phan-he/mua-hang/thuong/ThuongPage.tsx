@@ -17,6 +17,7 @@ import { ruleText } from '../chinh-sach/quyTac';
 import '../mua-hang.css';
 import { BangNho } from '@/components/khung';
 import { num, parseNum } from '@/lib/format';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Overview { policy: string; name: string; kind: string; brandCode?: string; partnerCode?: string; period: string; base: number; target: number | null; completion: number | null; rate: number; amount: number; doc: { id: string; docNo: string; status: string; amount: number; diff: number } | null; dangDieuChinh?: DangDC[] }
 /** Phiếu đang điều chỉnh thuộc kỳ / phạm vi: bản đã duyệt còn trên sổ, bản sửa chưa duyệt — chưa tính vào doanh số thưởng. */
@@ -26,6 +27,7 @@ interface Preview { dangDieuChinh?: DangDC[]; policy: string; period: string; fr
 const periodOf = (kind: string, d = today()) => (kind === 'year' ? d.slice(0, 4) : kind === 'quarter' ? `${d.slice(0, 4)}-Q${Math.floor((Number(d.slice(5, 7)) - 1) / 3) + 1}` : d.slice(0, 7));
 
 export function ThuongPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const { data, isLoading, refresh } = useMuaHang();
   const names = useNames();
   const rebates = (data?.policies ?? []).filter((p) => ['period_rebate', 'target_rebate', 'stage_rebate'].includes(p.kind) && p.isActive);
@@ -164,7 +166,7 @@ Nên duyệt hoặc huỷ điều chỉnh trước rồi mới lập phiếu th�
                   { key: 'unit', header: 'Giảm / ĐVT', className: 'num', value: (a) => (a.qty ? a.amount / a.qty : null), render: (a) => (a.qty ? vnd(a.amount / a.qty) : '') },
                 ]} />
                 <div className="row" style={{ gap: 8, marginTop: 8, alignItems: 'center' }}>
-                  <button className="btn btn-primary btn-sm" disabled={!r.amount || !r.allocation.length || Boolean(r.existing) || !partnerCode} onClick={() => void create()}>Tạo phiếu thưởng</button>
+                  <button className="btn btn-primary btn-sm" disabled={!r.amount || !r.allocation.length || Boolean(r.existing) || !partnerCode} title={r.existing ? t("bang:khoa.bonus_exists") : !partnerCode ? t("bang:khoa.need_supplier") : !r.amount || !r.allocation.length ? t("bang:khoa.bonus_zero") : undefined} onClick={() => void create()}>Tạo phiếu thưởng</button>
                   {r.existing ? <span className="mh-warn">Kỳ này đã có phiếu {r.existing.docNo} — chặn tính trùng (huỷ / bỏ duyệt phiếu cũ để tính lại khi có hàng trả, HĐ điều chỉnh)</span> : <span className="muted" style={{ fontSize: 12 }}>Khi duyệt: Nợ TK phải trả NCC / Có TK kho theo từng mã — tài khoản lấy ở Tài khoản ngầm định (ACC41), dòng Trả hàng NCC – Thưởng / CK cuối kỳ; giá vốn bình quân tháng tự chia cho hàng còn tồn và hàng đã bán (632).</span>}
                 </div>
                 {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'}`} style={{ marginTop: 6 }}>{msg.text}</div>}

@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, ThanhDanhSach, errorText, useApi, useCan, useChonDong, useMutation, useNutBang, type GridColumn } from '@ketoan/ui-kit';
 import { M, kyThang, time, useLocThanh, usePage, useRange, vnd } from '../lib';
+import { DoDuDuLieu } from './DoDuDuLieu'; // [2026-12-21 05:40 PM kiennt] BL-08 — dải vàng cửa hàng chưa gửi dữ liệu (đóng góp)
 
 type Row = {
   id: string; branchCode: string; status: string; openedAt: string; closedAt: string | null; cashier: string; openingCash: number; orderCount: number;
@@ -105,6 +106,8 @@ export function SoCaPage() {
             <input type="checkbox" checked={t.bl.nhap.diffOnly === 'true'} onChange={(e) => t.bl.dat('diffOnly', e.target.checked ? 'true' : 'false')} />
           </label>,
         )} />
+        {/* [2026-12-21 05:40 PM kiennt] BL-08 — độ đủ dữ liệu ngày cuối kỳ: cửa hàng nào chưa gửi ca đã chốt (đóng góp) */}
+        <DoDuDuLieu date={r.applied.to} branches={r.applied.branches} />
         <KpiCards items={[
           { key: 'n', label: 'Số ca', value: rows.length },
           { key: 'open', label: 'Đang mở', value: rows.filter((x) => x.status === 'open').length, tone: 'info' },

@@ -24,3 +24,11 @@ Menu trái → **Phần riêng** → **Bán lẻ máy POS**. Cần quyền *Xem 
   - *Chưa lập — xem lý do*: lúc chốt chưa khai lý do thiếu / thừa. Khai ở BH17, rồi chọn ca, bấm **Lập lại phiếu kế toán** (cần quyền ghi chứng từ).
 - Ca chốt khi đang tắt "lập phiếu" hoặc trước khi có tính năng này: không lập; cần thì chọn ca, bấm **Lập lại phiếu kế toán**.
 - Bấm một ca: nửa dưới hiện tiền theo từng hình thức thanh toán.
+
+## Cửa hàng chưa gửi dữ liệu (dải vàng)
+Phía trên các ô số, màn báo dữ liệu của **ngày cuối kỳ** đang xem đã về đủ chưa:
+- **Cửa hàng phải gửi**: chi nhánh còn hoạt động, có mở ca bán trong 30 ngày tính tới ngày đó. Kho không bán và cửa hàng đã đóng không tính.
+- **Đã gửi**: cửa hàng có ít nhất một ca **đã chốt** mở trong ngày đó (giờ Việt Nam). Ca còn đang mở chưa tính là đã gửi.
+- Còn nơi chưa gửi: dải vàng "*N cửa hàng chưa gửi dữ liệu ngày …; số tổng chưa gồm các nơi này*", kèm số đã nhận / phải gửi và doanh thu của phần đã nhận. Bấm **Xem cửa hàng** để thấy từng nơi; nơi chưa gửi ghi *Chưa nhận*, không ghi 0.
+- Khi cửa hàng gửi bù (chốt ca muộn), bấm làm mới: số đã gửi tăng thêm 1, doanh thu tăng đúng bằng doanh thu của ca đó.
+- Đủ cả thì chỉ còn dòng nhỏ "Đã nhận đủ N/N cửa hàng". Người bị giới hạn chi nhánh chỉ thấy các chi nhánh của mình.

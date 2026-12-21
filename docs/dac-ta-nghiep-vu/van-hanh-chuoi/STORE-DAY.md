@@ -25,7 +25,7 @@ Bốn việc khác nhau, không gộp: **kết ca** (tiền của một ca) · *
 |---|---|---|---|
 | Đủ nguồn theo quầy, ca, hình thức | BL-08, BL-07 | M01, M07 | Chưa làm; BL-07 chờ L1-13 |
 | Một lần thu một lần ghi | BL-03 (lane 1) | M08 | [Đề xuất](BL-03-DE-XUAT.md), lỗi đang mở |
-| Tiền QR đã về chưa | S048-21 (xong), S048-23 (đang giữ chỗ), BL-18 | M08 | S048-23 đối soát theo người chọn bill, chưa theo sao kê |
+| Tiền QR đã về chưa | S048-21 (xong), S048-23 (xong, #2229), BL-18 | M08 | S048-23 đối soát theo người chọn bill, chưa theo sao kê |
 | Công nợ nội bộ từng chiều | BL-02 (đọc, xong); L3-01 (ghi) | M10 | D7, D8 xanh |
 | Hàng treo, truy vết kho | BL-06, BL-19 | M09 | BL-06 đang làm |
 | Một hồ sơ nhiều phát hiện, giao và kiểm lại | BL-05 | M05 | Chờ L1-07, L1-09 |

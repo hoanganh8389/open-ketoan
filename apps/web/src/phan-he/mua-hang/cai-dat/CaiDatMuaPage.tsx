@@ -18,6 +18,7 @@ import { NhapExcelChung, docNgay, xuatExcel } from '../thanh-phan/NhapExcelChung
 import '../mua-hang.css';
 import { NgayInput } from '@/components/NgayInput';
 import { num as soTheoNgonNgu } from '@/lib/format';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Settings { holidays: string[]; warnDays: number; priceWarnPct?: number; requireOrder?: boolean; blockOverOrder?: boolean; requireContract?: boolean; invoiceLater?: boolean; invoiceList?: boolean; transferEInvoice?: boolean; contractOwnerApproveFrom?: number; controls?: Record<string, string>; controlRules?: Record<string, string>; controlLevels?: Record<string, string>; brandOpening: Record<string, Record<string, number>>; resolvedAccounts: Record<string, string> }
 const ACC_LABEL: Record<string, string> = { stock: 'Hàng hoá (kho)', vatIn: 'Thuế GTGT đầu vào', payable: 'Phải trả nhà cung cấp', bank: 'Tiền gửi ngân hàng (trả chuyển khoản)', cash: 'Tiền mặt', giftIncome: 'Thu nhập từ quà tặng không hoá đơn', giftExpense: 'Chi phí xuất quà tặng khách', finIncome: 'Chiết khấu thanh toán được hưởng', otherIncome: 'Hỗ trợ NCC không gắn hàng (thu nhập khác)' };
@@ -26,6 +27,7 @@ const LE_CO_DINH: [string, string][] = [['01-01', 'Tết Dương lịch'], ['04-
 const num = (s: string) => Number(String(s).replace(/\./g, '').replace(/,/g, '').trim()) || 0;
 
 export function CaiDatMuaPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const q = useQuery({ queryKey: ['mua-hang', 'settings'], queryFn: () => api.get<Settings>(`${P}/settings`) });
   const brands = useBrands();
   const names = useNames();
@@ -76,11 +78,11 @@ export function CaiDatMuaPage() {
               </div>
               <div className="row" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
                 <NgayInput className="input" value={day} onChange={(e) => setDay(e.target.value)} />
-                <button className="btn btn-sm" disabled={!day || s.holidays.includes(day)} onClick={() => { addDays([day]); setYear(day.slice(0, 4)); setDay(''); }}><Plus size={13} /> Thêm ngày</button>
+                <button className="btn btn-sm" disabled={!day || s.holidays.includes(day)} title={!day || s.holidays.includes(day) ? t("bang:khoa.holiday_add") : undefined} onClick={() => { addDays([day]); setYear(day.slice(0, 4)); setDay(''); }}><Plus size={13} /> Thêm ngày</button>
                 <button className="btn btn-sm" title={LE_CO_DINH.map(([d, n]) => `${d.split('-').reverse().join('/')} ${n}`).join('\n')} onClick={() => addDays(LE_CO_DINH.map(([d]) => `${year}-${d}`))}>+ Lễ cố định năm {year}</button>
                 <button className="btn btn-sm" onClick={() => setPasteDays(true)}>Dán nhiều ngày…</button>
                 <button className="btn btn-sm" onClick={() => setImp('days')}><FileUp size={13} /> Nhập Excel</button>
-                <button className="btn btn-sm" disabled={!s.holidays.length} onClick={() => void xuatExcel('ngay-nghi-le.xlsx', 'Ngay nghi', s.holidays.map((h) => ({ 'Ngày': dmy(h), 'Thứ': THU[new Date(h).getDay()] })))}><Download size={13} /> Xuất Excel</button>
+                <button className="btn btn-sm" disabled={!s.holidays.length} title={!s.holidays.length ? t("bang:khoa.no_rows") : undefined} onClick={() => void xuatExcel('ngay-nghi-le.xlsx', 'Ngay nghi', s.holidays.map((h) => ({ 'Ngày': dmy(h), 'Thứ': THU[new Date(h).getDay()] })))}><Download size={13} /> Xuất Excel</button>
               </div>
               <div className="scroll-box" style={{ maxHeight: 260 }}>
                 <BangDong<string> rows={days} rowKey={(h) => h} dinhCotCuoi trong={`Năm ${year} chưa thiết lập ngày nghỉ — bấm "+ Lễ cố định năm ${year}" rồi thêm Tết âm lịch.`} cot={[
@@ -150,7 +152,7 @@ export function CaiDatMuaPage() {
         </div>
       </div>
       <div className="mh-savebar">
-        <button className="btn btn-primary" disabled={!dirty} onClick={() => void save()}>Lưu cài đặt</button>
+        <button className="btn btn-primary" disabled={!dirty} title={!dirty ? t("bang:khoa.no_changes_save") : undefined} onClick={() => void save()}>Lưu cài đặt</button>
         {dirty && <span className="mh-warn">Có thay đổi chưa lưu</span>}
         {msg && <span className={msg.ok ? 'mh-ok' : 'mh-bad'}>{msg.text}</span>}
       </div>
@@ -175,11 +177,12 @@ export function CaiDatMuaPage() {
 }
 
 function DanNgay({ onClose, onAdd }: { onClose: () => void; onAdd: (l: string[]) => void }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [text, setText] = useState('');
   const list = text.split(/[\s,;]+/).map((t) => t.trim()).filter(Boolean).map((t) => ({ t, d: docNgay(t) }));
   const ok = [...new Set(list.filter((x) => x.d).map((x) => x.d!))];
   return (
-    <Modal title="Dán nhiều ngày nghỉ" onClose={onClose} footer={<><button className="btn btn-primary" disabled={!ok.length} onClick={() => onAdd(ok)}>Thêm {ok.length} ngày</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+    <Modal title="Dán nhiều ngày nghỉ" onClose={onClose} footer={<><button className="btn btn-primary" disabled={!ok.length} title={!ok.length ? t("bang:khoa.no_valid_dates") : undefined} onClick={() => onAdd(ok)}>Thêm {ok.length} ngày</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <div className="full muted" style={{ fontSize: 12 }}>Mỗi ngày một dòng hoặc cách nhau bằng dấu phẩy, dạng dd/mm/yyyy (copy cột ngày từ Excel được).</div>
       <div className="full"><textarea className="input" rows={6} style={{ width: '100%' }} placeholder={'16/02/2026\n17/02/2026\n18/02/2026'} value={text} onChange={(e) => setText(e.target.value)} /></div>
       {list.some((x) => !x.d) && <div className="full mh-bad" style={{ fontSize: 12 }}>Không đọc được: {list.filter((x) => !x.d).map((x) => x.t).join(', ')}</div>}

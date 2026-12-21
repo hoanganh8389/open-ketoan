@@ -15,6 +15,7 @@ import { ErrorBox, Loading, Money } from '@/components/ui';
 import { PrintButton } from '@/components/print';
 import { BALANCE_SHEET_TEMPLATES } from './mauIn/baoCaoTaiChinh';
 import { BangNho } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Row { code: string; name: string; level: number; accounts: string; section: 'assets' | 'sources'; closing: number; opening: number }
 interface Data {
@@ -27,6 +28,7 @@ interface Data {
 interface TermMove { account: string; from: string; to: string; amount: number; requested: number; source: 'manual' | 'schedule'; note: string }
 
 export function BalanceSheetPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const navigate = useNavigate();
   const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), branchCodes: '' });
   const [hideEmpty, setHideEmpty] = useState(true);
@@ -61,7 +63,7 @@ export function BalanceSheetPage() {
       {/* [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: Xuất Excel vào bảng lọc ⇒ biểu tượng Xuất trên thanh MH11, đầu trang không còn nút chữ (đóng góp) */}
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
         xuat={{ disabled: !d, onClick: () => void api.download('/api/v1/addins/excel-export/balance-sheet.csv', f, `can-doi-ke-toan-${f.to}.csv`) }}
-        print={<PrintButton screen="ACC8" templates={BALANCE_SHEET_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ ...f, asOf: d.asOf, openingAsOf: d.openingAsOf, rows: shown }] : [])} />}
+        print={<PrintButton screen="ACC8" templates={BALANCE_SHEET_TEMPLATES} disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined} getDocs={() => (d ? [{ ...f, asOf: d.asOf, openingAsOf: d.openingAsOf, rows: shown }] : [])} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />

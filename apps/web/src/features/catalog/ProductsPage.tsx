@@ -32,6 +32,7 @@ import { PRODUCT_LABEL_TEMPLATES, loadLabelItems, type LabelItem } from './produ
 // [2026-11-03 11:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — D024-3: dải báo cáo mặt hàng tự thêm, kích hoạt hàng loạt mặt hàng nháp
 import { AutoCreatedBanner } from './autoCreate';
 import { num } from '@/lib/format';
+import { useT } from '@bizcity/web-shell/i18n';
 // [2026-11-03 09:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-025 — W1: nút Hành trình (truy vết vòng đời) cho mặt hàng đang chọn
 
 export type ClassKind = 'brand' | 'industry' | 'group' | 'type';
@@ -256,6 +257,7 @@ function NutInTem({ chon, viewCount, scope, setScope, copies, setCopies, getDocs
   chon: Product[]; viewCount: () => number; scope: 'sel' | 'view'; setScope: (s: 'sel' | 'view') => void;
   copies: number; setCopies: (n: number) => void; getDocs: () => Promise<LabelItem[]>;
 }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
   // Mẫu tem chọn ngay trong bảng (ô chọn), không mở thêm danh sách mẫu thứ hai; mẫu tắt ở HT05 không hiện.
@@ -289,7 +291,7 @@ function NutInTem({ chon, viewCount, scope, setScope, copies, setCopies, getDocs
         </label>
         <div className="in-tem-foot">
           <span className="muted">{n ? `${num(n * copies)} tem` : 'Chưa có mã để in'}</span>
-          <PrintButton screen="DM10" label="In tem" small templateId={mauId} templates={PRODUCT_LABEL_TEMPLATES} disabled={!n} getDocs={getDocs} />
+          <PrintButton screen="DM10" label="In tem" small templateId={mauId} templates={PRODUCT_LABEL_TEMPLATES} disabled={!n} title={!n ? t("bang:khoa.none_selected") : undefined} getDocs={getDocs} />
         </div>
       </div>
     </span>

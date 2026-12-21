@@ -6,6 +6,7 @@
 // [2026-12-14 04:00 PM khanhtd] PHASE-044 — B10: nhãn bảng quyết toán nghỉ việc trong danh sách bảng đã ghi sổ (đóng góp)
 // [2026-12-16 02:19 PM khanhtd] PHASE-044 — khuôn MH11 (BIZCITY-EXTENSION §3g): ThanhDanhSach thay FilterLayout + catalog-toolbar; Kỳ vào Bộ lọc, + Tạm ứng vào nút Thêm,
 //   Nạp thành Làm mới; chi tiết theo dòng tích (useChonDong) hoặc bấm đúp; bảng phiếu có thanh riêng, Huỷ phiếu vào "Đã chọn N" (đóng góp)
+// [2026-12-21 09:21 AM khanhtd] PHASE-044 — dòng cần chú ý dùng lớp chung của khung: ct-loi (sai, lệch) / ct-cho (sắp hạn, chờ); lớp cũ không có kiểu nên không hiện màu (đóng góp)
 import { useEffect, useState } from 'react';
 import { DataGrid, ErrorBox, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { M, P, PAY_KIND, RUN_STATUS, money, type Due, type Order, type Payment, type RemitKind, type Run } from '../lib';
@@ -122,7 +123,7 @@ export function ChiLuongPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)', gap: 16 }}>
           {/* [2026-12-15 10:10 AM khanhtd] PHASE-044 — SC-UI-4 (R-VF-2): bảng còn phải chi / phải nộp dùng DataGrid của ui-kit thay bảng HTML thô (đóng góp) */}
           <DataGrid<Due['salary'][number]> rows={d.salary} rowKey={(s) => s.employeeId} storageKey="nhan-su-chi-luong-con-phai-chi" exportName="con-phai-chi-luong" gon
-            rowClassName={(s) => (recon?.ledger && Math.round((recon.ledger[s.employeeCode] ?? 0) * 100) !== Math.round(s.due * 100) ? 'row-warn' : '')}
+            rowClassName={(s) => (recon?.ledger && Math.round((recon.ledger[s.employeeCode] ?? 0) * 100) !== Math.round(s.due * 100) ? 'ct-loi' : '')}
             columns={[
               { key: 'employeeCode', header: 'Mã NV', type: 'code' },
               { key: 'net', header: 'Thực lĩnh', type: 'money', sum: true },
@@ -145,7 +146,7 @@ export function ChiLuongPage() {
           <label>Đối chiếu với sổ, tài khoản <input className="input" style={{ width: 110 }} value={account} onChange={(e) => setAccount(e.target.value.replace(/\D/g, ''))}
             placeholder="33411" title="Tài khoản phải trả người lao động của đơn vị" /></label>
           <button type="button" className="btn btn-sm" onClick={doiChieu} title="So số còn phải chi từng người với số dư sổ theo chiều nhân viên">Đối chiếu 334</button>
-          {recon && <span className={recon.matched ? 'muted' : 'field-error'}>{recon.matched ? 'Khớp sổ' : 'Lệch sổ — xem dòng tô màu (tạm ứng nhập tay không đi qua module cũng làm lệch)'}</span>}
+          {recon && <span className={recon.matched ? 'muted' : 'o-loi-chu'}>{recon.matched ? 'Khớp sổ' : 'Lệch sổ — xem dòng tô màu (tạm ứng nhập tay không đi qua module cũng làm lệch)'}</span>}
         </div>
         <ThanhDanhSach thayDauTrang={false} inDs={false} bang={nbPay}
           chon={{ so: chPay.so, boChon: chPay.boChon, thaoTac: <>

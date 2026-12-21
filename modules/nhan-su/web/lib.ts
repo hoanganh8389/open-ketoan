@@ -144,6 +144,8 @@ export type Run = {
   timesheetId?: string | null; timesheetClosedAt?: string | null;
   /** G19: phần chi phí lương chuyển sang cửa hàng được hỗ trợ (bảng lương tháng đã ghi sổ). */
   costSplits?: { employeeCode: string; employeeName: string; toBranch: string; hours: number; totalHours: number; cost: number; amount: number }[];
+  /** G19: nhân viên có giờ hỗ trợ cửa hàng khác nhưng không chia chi phí (câu của máy chủ). */
+  costSplitWarnings?: string[];
   kind?: 'salary' | 'bonus' | 'termination' | 'contractor'; terminationId?: string | null; bonusKind?: BonusKind | null; title?: string | null; basis?: string | null; exemptCategory?: ExemptCategory | null;
   accrualYear?: number | null; releaseAmount?: number; releaseDocKey?: string | null;
   params: { library?: string; libraryVersion?: string; at?: string; params?: Record<string, number>; otExempt?: 'premium' | 'library' };

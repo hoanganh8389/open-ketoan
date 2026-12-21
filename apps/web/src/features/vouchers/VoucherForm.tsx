@@ -14,7 +14,7 @@
  */
 import { bangDan, khongDau, soDan } from '@/lib/danExcel';
 import { workBranch } from '@/lib/workBranch';
-import { Fragment, useMemo, useState, type ClipboardEvent } from 'react';
+import { useMemo, useState, type ClipboardEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { useBankAccounts } from '../catalog/BankAccountsPage';
@@ -128,7 +128,7 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
   const setLine = (i: number, patch: Partial<LineDraft>) => setLines((xs) => xs.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   // [2026-11-11 Nguyễn Văn Thủy] dán từ Excel (Ctrl + V) như Excel: bắt đầu từ ô đang đứng, ghi sang phải và xuống dưới, thiếu dòng tự thêm (đóng góp)
   const danCot: (keyof LineDraft)[] = cash ? [counterSide, 'amount', 'description'] : ['debit', 'credit', 'amount', 'description'];
-  const onDan = (e: ClipboardEvent<HTMLTableSectionElement>) => {
+  const onDan = (e: ClipboardEvent<HTMLElement>) => {
     if (readOnly) return;
     const bang = bangDan(e.clipboardData.getData('text/plain'));
     const tr = (e.target as HTMLElement).closest('tr[data-dong]');
@@ -265,6 +265,7 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
     : !readOnly && branchCode && h.description.trim() && filled.length > 0 && subtotal > 0 && (!cash || h.moneyAccount);
   // [2026-12-20 02:06 AM Võ Hoàng] PHASE-047 — SC-UI-1: lý do khoá ô / nút Ghi của phiếu (đóng góp)
   const xem = readOnly ? t('bang:voucher.view_only') : undefined;
+  // [2026-12-21 09:34 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: ô chọn chi nhánh / đối tượng / tài khoản bị khoá khi chỉ xem nói lý do qua title={xem} (Picker nhận title) (đóng góp)
   const lyDoGhi = save.isPending ? t('bang:busy') : canSave ? undefined
     : template && !(tpl.code.trim() && tpl.name.trim()) ? t('bang:need.template_name')
     : !template && !branchCode ? t('bang:need.branch')
@@ -273,11 +274,10 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
     : cash && !h.moneyAccount ? t('bang:need.money_account')
     : t('bang:need.amount');
   const accName = (code: string) => (code ? accountMap.get(code)?.name ?? 'Chưa có trong danh mục tài khoản chi tiết' : '');
-  const cols = (cash ? 1 : 2) + 3;
   const dimInput = (i: number, l: LineDraft, field: 'costItem' | 'department' | 'contract' | 'employee' | 'case' | 'project' | 'capitalSource', label: string, list: Dimension[], listId: string, required: boolean) => (
     <label className="sub-field">
       <span>{label}{required ? ' *' : ''}</span>
-      <ListPicker items={list.filter((d) => d.isActive || d.code === l[field])} value={l[field]} disabled={readOnly} onChange={(v) => setLine(i, { [field]: v })} placeholder={list.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} />
+      <ListPicker items={list.filter((d) => d.isActive || d.code === l[field])} value={l[field]} disabled={readOnly} title={xem} onChange={(v) => setLine(i, { [field]: v })} placeholder={list.length ? 'Bấm để chọn' : 'Chưa khai danh mục'} />
     </label>
   );
 
@@ -308,7 +308,7 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
         </>
       )}
       <Field label="Chi nhánh lập chứng từ">
-        <BranchPicker activeOnly value={template ? h.branchCode : branchCode} disabled={readOnly} onChange={(c) => set({ branchCode: c })} placeholder={template ? '(Chọn khi lập phiếu)' : 'Gõ mã hoặc tên chi nhánh'} />
+        <BranchPicker activeOnly value={template ? h.branchCode : branchCode} disabled={readOnly} title={xem} onChange={(c) => set({ branchCode: c })} placeholder={template ? '(Chọn khi lập phiếu)' : 'Gõ mã hoặc tên chi nhánh'} />
       </Field>
       {!template && <Field label="Ngày phiếu"><NgayInput className="input" value={h.docDate} disabled={readOnly} title={xem} onChange={(e) => set({ docDate: e.target.value })} /></Field>}
       <Field label={meta.party}><input className="input" value={h.counterparty} disabled={readOnly} title={xem} onChange={(e) => set({ counterparty: e.target.value })} /></Field>
@@ -319,7 +319,7 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
         <input className="input" value={h.description} disabled={readOnly} title={xem} onChange={(e) => set({ description: e.target.value })} placeholder="Nội dung thu / chi / hạch toán" />
       </div>
       <Field label={`Đối tượng công nợ${needsPartner ? ' (bắt buộc)' : ''}`} hint={partnerName ?? (h.partnerCode ? 'Gõ mã hoặc tên rồi chọn trong danh sách' : undefined)}>
-        <PartnerPicker activeOnly={!existing} addKind="customer" value={h.partnerCode} disabled={readOnly} onChange={(partnerCode) => set({ partnerCode })} placeholder="Gõ mã, tên hoặc mã số thuế" />
+        <PartnerPicker activeOnly={!existing} addKind="customer" value={h.partnerCode} disabled={readOnly} title={xem} onChange={(partnerCode) => set({ partnerCode })} placeholder="Gõ mã, tên hoặc mã số thuế" />
       </Field>
       {!template && (needsPartner || dueDate) && <Field label="Hạn thanh toán" hint="Trống = ngày phiếu + hạn của đối tượng"><NgayInput className="input" value={dueDate} disabled={readOnly} title={xem} onChange={(e) => setDueDate(e.target.value)} /></Field>}
 
@@ -342,36 +342,33 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
       </div>
 
       <div className="full">
-        <div style={{ maxHeight: '44vh', overflow: 'auto' }}>
-          <table className="voucher-lines">
-            <thead>
-              <tr>
-                {cash ? <th style={{ width: 190 }}>{meta.counterLabel}</th> : <><th style={{ width: 170 }}>TK Nợ</th><th style={{ width: 170 }}>TK Có</th></>}
-                <th style={{ width: 170 }} className="num">{showTax ? 'Tiền chưa thuế' : 'Số tiền'}</th><th>Diễn giải dòng</th><th style={{ width: 36 }} />
-              </tr>
-            </thead>
-            <tbody onPaste={onDan}>
-              {lines.map((l, i) => (
-                <Fragment key={i}>
-                  <tr data-dong={i}>
-                    {(cash ? [counterSide] : (['debit', 'credit'] as const)).map((side) => (
-                      <td key={side}>
-                        <AccountPicker postingOnly hideName className="input mono" value={l[side]} disabled={readOnly} onChange={(v) => setLine(i, { [side]: v })} placeholder="Bấm để chọn" />
-                        <div className="acc-name">{accName(l[side])}</div>
-                      </td>
-                    ))}
-                    <td><input className="input num" inputMode="numeric" value={l.amount} disabled={readOnly} title={xem} onChange={(e) => setLine(i, { amount: e.target.value })} onBlur={() => setLine(i, { amount: showAmount(l.amount) })} placeholder="0" /></td>
-                    <td><input className="input" value={l.description} disabled={readOnly} title={xem} onChange={(e) => setLine(i, { description: e.target.value })} placeholder="Để trống = diễn giải chung" /></td>
-                    <td>{!readOnly && lines.length > 1 && <button className="btn btn-sm btn-ghost" title="Xoá dòng" onClick={() => setLines((xs) => xs.filter((_, j) => j !== i))}><Trash2 size={15} /></button>}</td>
-                  </tr>
-                  {(dimsVisible || showTax || l.creditPartner) && (
-                    <tr className="sub-row">
-                      <td colSpan={cols}>
+        {/* [2026-12-20 10:49 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt D: bảng dòng phiếu dùng BangDong của khung; dòng phụ (khoản mục / thuế / đối tượng bên Có) qua dongPhu; dán từ Excel tìm dòng qua tr[data-dong] (đóng góp) */}
+        <div style={{ maxHeight: '44vh', overflow: 'auto' }} onPaste={onDan}>
+          <BangDong<LineDraft>
+            className="voucher-lines"
+            rows={lines}
+            rowKey={(_l, i) => String(i)}
+            cot={[
+              ...(cash ? [counterSide] : (['debit', 'credit'] as const)).map((side, k) => ({
+                key: side, ten: cash ? meta.counterLabel : t(side === 'debit' ? 'ketoan:account.debit' : 'ketoan:account.credit'), rong: cash ? 190 : 170,
+                o: (l: LineDraft, i: number) => (
+                  <>
+                    <AccountPicker postingOnly hideName className="input mono" value={l[side]} disabled={readOnly} title={xem} onChange={(v) => setLine(i, { [side]: v })} placeholder="Bấm để chọn" />
+                    <div className="acc-name">{accName(l[side])}</div>
+                  </>
+                ),
+                cong: k === 0 ? <>{!readOnly && <button className="btn btn-sm" onClick={() => setLines((xs) => [...xs, blankLine()])}><Plus size={14} /> Thêm dòng</button>}{!readOnly && <span className="muted" style={{ marginLeft: 10, fontSize: 12 }} title={`Chép các cột ${cash ? `${meta.counterLabel}, Số tiền, Diễn giải` : 'TK Nợ, TK Có, Số tiền, Diễn giải'} ở Excel, bấm vào ô bắt đầu rồi Ctrl + V: ghi sang phải và xuống dưới, thiếu dòng tự thêm`}>Ctrl + V dán từ Excel</span>}</> : null,
+              })),
+              { key: 'amount', ten: showTax ? t('bang:voucher.amount_pre_tax') : t('ketoan:amount'), so: true, rong: 170, o: (l, i) => <input className="input num" inputMode="numeric" value={l.amount} disabled={readOnly} title={xem} onChange={(e) => setLine(i, { amount: e.target.value })} onBlur={() => setLine(i, { amount: showAmount(l.amount) })} placeholder="0" />, cong: money(subtotal, { blankZero: false }) },
+              { key: 'description', ten: t('bang:line.description'), o: (l, i) => <input className="input" value={l.description} disabled={readOnly} title={xem} onChange={(e) => setLine(i, { description: e.target.value })} placeholder="Để trống = diễn giải chung" />, cong: <span className="muted" style={{ fontWeight: 400 }}>{taxTotal > 0 ? <>Tiền chưa thuế · Thuế <b>{money(taxTotal)}</b> · Tổng thanh toán <b style={{ color: 'var(--ink-900)' }}>{money(total)}</b></> : 'Tổng số tiền'}</span> },
+              { key: 'xoa', ten: '', title: t('ketoan:action.delete_line'), rong: 36, o: (_l, i) => <>{!readOnly && lines.length > 1 && <button className="btn btn-sm btn-ghost" title="Xoá dòng" onClick={() => setLines((xs) => xs.filter((_, j) => j !== i))}><Trash2 size={15} /></button>}</> },
+            ]}
+            dongPhu={(l, i) => (dimsVisible || showTax || l.creditPartner ? (
                         <div className="sub-fields">
                           {l.creditPartner && (
                             <label className="sub-field wide" title="Đối tượng riêng của bên Có (cấn trừ, chuyển nợ giữa hai đối tượng)">
                               <span>Đối tượng bên Có</span>
-                              <PartnerPicker value={l.creditPartner} disabled={readOnly} onChange={(v) => setLine(i, { creditPartner: v })} placeholder="Gõ mã, tên" />
+                              <PartnerPicker value={l.creditPartner} disabled={readOnly} title={xem} onChange={(v) => setLine(i, { creditPartner: v })} placeholder="Gõ mã, tên" />
                             </label>
                           )}
                           {dimsVisible && (
@@ -409,22 +406,8 @@ export function VoucherForm({ type, existing, initial, template, onClose, onSave
                             </>
                           )}
                         </div>
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan={cash ? 1 : 2}>{!readOnly && <button className="btn btn-sm" onClick={() => setLines((xs) => [...xs, blankLine()])}><Plus size={14} /> Thêm dòng</button>}{!readOnly && <span className="muted" style={{ marginLeft: 10, fontSize: 12 }} title={`Chép các cột ${cash ? `${meta.counterLabel}, Số tiền, Diễn giải` : 'TK Nợ, TK Có, Số tiền, Diễn giải'} ở Excel, bấm vào ô bắt đầu rồi Ctrl + V: ghi sang phải và xuống dưới, thiếu dòng tự thêm`}>Ctrl + V dán từ Excel</span>}</td>
-                <td className="num">{money(subtotal, { blankZero: false })}</td>
-                <td colSpan={2} className="muted" style={{ fontWeight: 400 }}>
-                  {taxTotal > 0 ? <>Tiền chưa thuế · Thuế <b>{money(taxTotal)}</b> · Tổng thanh toán <b style={{ color: 'var(--ink-900)' }}>{money(total)}</b></> : 'Tổng số tiền'}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
+            ) : null)}
+          />
         </div>
       </div>
       {cash && !template && showSettle && (

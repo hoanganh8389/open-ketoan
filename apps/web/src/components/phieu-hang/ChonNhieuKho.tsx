@@ -72,7 +72,7 @@ export function ChonNhieuKho({ branchCode, branchCodes, value, onChange, disable
               <div key={g.b}>
                 <div style={{ display: 'flex', gap: 5, alignItems: 'center', padding: '2px 4px', paddingLeft: 4 + g.sau * 16, fontSize: 12.5, whiteSpace: 'nowrap' }} className={g.ngoaiPham ? 'mh-bad' : undefined}
                   title={g.ngoaiPham ? 'Chi nhánh này không thuộc chi nhánh nhận đã chọn — bỏ tích kho hoặc thêm chi nhánh nhận' : `${g.b} · ${g.ten}`}>
-                  <button type="button" style={{ width: 16, border: 0, background: 'none', padding: 0, cursor: 'pointer', color: 'var(--muted)' }} disabled={Boolean(khopNhanh)} onClick={() => togg(g.b)} tabIndex={-1}>
+                  <button type="button" style={{ width: 16, border: 0, background: 'none', padding: 0, cursor: 'pointer', color: 'var(--muted)' }} disabled={Boolean(khopNhanh)} title={khopNhanh ? t("bang:khoa.tree_search") : undefined} onClick={() => togg(g.b)} tabIndex={-1}>
                     {o ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                   </button>
                   {ws.length > 0 ? <input type="checkbox" title="Tích / bỏ mọi kho của chi nhánh này" checked={n === ws.length} ref={(el) => { if (el) el.indeterminate = n > 0 && n < ws.length; }} onChange={() => tichNhanh(ws)} /> : <span style={{ width: 13 }} />}
@@ -92,7 +92,7 @@ export function ChonNhieuKho({ branchCode, branchCodes, value, onChange, disable
             );
           })}
           <div style={{ borderTop: '1px solid var(--line)', marginTop: 4, paddingTop: 4, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <button type="button" className="btn btn-xs" disabled={!value.length} onClick={() => onChange([])}>Bỏ chọn hết</button>
+            <button type="button" className="btn btn-xs" disabled={!value.length} title={!value.length ? t("bang:khoa.none_selected") : undefined} onClick={() => onChange([])}>Bỏ chọn hết</button>
             {can('catalog:write') && <button type="button" className="btn btn-xs" title={`Thêm phân kho cho chi nhánh ${goc[0]}`} onClick={() => { giu.current = true; setThem(true); }}>+ Thêm kho</button>}
             <button type="button" className="btn btn-xs btn-ghost" onClick={() => setMoNhanh(new Set(nhom.map((g) => g.b)))}>{t('grid.expand_all')}</button>
             <button type="button" className="btn btn-xs btn-ghost" onClick={() => setMoNhanh(new Set(goc))}>{t('filter.collapse')}</button>

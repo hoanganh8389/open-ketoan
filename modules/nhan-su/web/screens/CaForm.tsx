@@ -4,6 +4,7 @@
  */
 // [2026-12-12 02:10 PM khanhtd] PHASE-044 — B6 (S044-8): form thêm / sửa ca làm việc (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@ketoan/ui-kit';
 import { M, fieldErrors, focusFirst, type Shift } from '../lib';
@@ -81,10 +82,10 @@ export function CaForm({ shift, onClose, onDone }: { shift: Shift | null; onClos
       setError(errorText(e)); setErrs(fe); focusFirst(fe);
     } finally { setBusy(false); }
   }
-  const box = (f: string) => errs[f] && <div className="field-error" role="alert">{errs[f]}</div>;
+  const box = (f: string) => errs[f] && <div className="o-loi-chu" role="alert">{errs[f]}</div>;
   const inp = (k: 'code' | 'name' | 'startTime' | 'endTime' | 'breakMinutes' | 'nightHours', label: string, hint: string, title: string, type = 'text') => (
     <div data-field={k}><Field label={label} hint={hint}>
-      <input className={`input${errs[k] ? ' is-invalid' : ''}`} type={type} value={v[k]} disabled={k === 'code' && !!shift} title={title}
+      <input className={`input${errs[k] ? ' o-loi' : ''}`} type={type} value={v[k]} disabled={k === 'code' && !!shift} title={title}
         onChange={(e) => set(k, k === 'breakMinutes' || k === 'nightHours' ? e.target.value.replace(/[^\d.]/g, '') : e.target.value)} />
     </Field>{box(k)}</div>
   );

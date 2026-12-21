@@ -41,6 +41,12 @@ describe('nhập Excel — dựng đầu vào', () => {
     expect([docHopDong({ kind: 'không thời hạn' }).value.kind, docHopDong({ kind: 'XĐTH' }).value.kind, docHopDong({ probationLevel: 'đại học' }).value.probationLevel])
       .toEqual(['indefinite', 'fixed_term', 'cao_dang']);
   });
+  it('hợp đồng: kiểu lương trống = gross; Net kèm lương đóng BH; Gross mà ghi lương đóng BH, kiểu lương lạ → lỗi', () => {
+    const base = { contractNo: 'HD1', employeeCode: 'NV1', kind: 'Không xác định thời hạn', startDate: '01/11/2026', baseSalary: '20.000.000' };
+    const doc = (x: Record<string, string>) => { const d = docHopDong({ ...base, ...x }); return [d.value.salaryType, d.value.insSalary, d.errors.length]; };
+    expect([doc({}), doc({ salaryType: 'NET', insSalary: '10.000.000' }), doc({ salaryType: 'gross', insSalary: '1' })]).toEqual([['gross', null, 0], ['net', 10000000, 0], ['gross', 1, 1]]);
+    expect(docHopDong({ ...base, salaryType: 'khoán', insSalary: 'abc' }).errors).toEqual([expect.stringContaining('Kiểu lương'), expect.stringContaining('Lương đóng BH')]);
+  });
   it('người phụ thuộc: trùng CCCD thì thay; không giấy tờ thì so họ tên', () => {
     const a = docNguoiPhuThuoc({ employeeCode: 'NV1', fullName: 'Con A', relation: 'Con', idNumber: '001', fromMonth: '01/2026' }).value;
     const { employeeCode: _c, ...dep } = a;

@@ -49,7 +49,7 @@ Bộ tính chỉ đi xuôi: lương HĐLĐ (gross) → BH người lao động �
 **Còn mở (làm theo hiện trạng, chờ xác nhận):**
 - Trợ cấp thôi việc, tiền phép quyết toán, bồi thường của hợp đồng net tính trên **lương net** ghi ở hợp đồng (như lương cơ bản), rồi quy đổi gross khi chi. Nếu luật cần tính trên lương đóng BH thì sửa sau.
 - Trần tạm ứng của người lương net tính trên lương net (thấp hơn gross — an toàn).
-- Nhập hợp đồng từ Excel chưa có cột kiểu lương: chỉ lập hợp đồng gross.
+- Nhập hợp đồng từ Excel: đã có cột Kiểu lương và Lương đóng BH; kiểm như lập tay, lập ở trạng thái Nháp. <!-- [2026-12-21 08:43 AM khanhtd] PHASE-044 — G20: nhập hợp đồng net từ Excel (đóng góp) -->
 
 ## 6. Tình huống nghiệm thu (tính tay sau khi chốt, theo tham số thư viện của kỳ)
 

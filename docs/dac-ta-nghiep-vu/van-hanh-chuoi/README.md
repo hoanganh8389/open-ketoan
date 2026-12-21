@@ -16,6 +16,8 @@ Phần bao quanh các màn này (ghế đang ngồi, thẻ, phiếu làm dở, b
 | Biết phần mềm đang có gì, thiếu gì | [MA-TRAN-HIEN-TRANG.md](MA-TRAN-HIEN-TRANG.md) |
 | Xem điểm phần mềm hiện tại | [SCOREBOARD.md](SCOREBOARD.md) |
 | Nhận việc | [BACKLOG.md](BACKLOG.md), [phân lane](../chia-viec/README.md) |
+| Ca kiểm soát bổ sung KT-01 tới KT-10 | [BO-SUNG-KIEM-SOAT.md](BO-SUNG-KIEM-SOAT.md) |
+| Trưởng thành ERP, điều kiện sẵn sàng, sổ sự cố | [TRUONG-THANH-ERP.md](TRUONG-THANH-ERP.md) <!-- [2026-12-21 12:08 AM Nguyễn Văn Thủy] BIZ-SPEC — trỏ sang bổ sung kiểm soát, trưởng thành ERP (đóng góp) --> |
 
 ## Đi thử một vòng, khoảng 10 phút
 

@@ -350,7 +350,7 @@ Vùng khoanh đỏ có số là phần đề xuất bổ sung. Phần không kho
 
 ### M08. Ghép QR với sao kê
 
-**Màn mới trong Tiền gửi.** Xuất phát: Đúng phạm vi S048-23; chưa có bảng, API, màn sao kê. Mã việc hiện có: PHASE-048 · S048-23 (P2, chưa ai giữ).
+**Màn mới trong Tiền gửi.** Xuất phát: Mở rộng QUY20 của S048-23 (#2229: ghép bill với lần tiền về); chưa có bảng, API sao kê. Mã việc hiện có: PHASE-048 · S048-23 (xong #2229, không gồm sao kê); BL-18, BL-03.
 
 > Là kế toán nội bộ, tôi ghép nhiều bill QR với một dòng báo có đã trừ phí, để biết bill nào tiền đã về và HO còn phải trả cửa hàng bao nhiêu.
 
@@ -371,8 +371,8 @@ Vùng khoanh đỏ có số là phần đề xuất bổ sung. Phần không kho
 | Khi thiếu dữ liệu | Dòng sao kê chưa ghép nằm nguyên trong danh sách chờ |
 | Ngoại lệ | Trùng mã thanh toán, nhận một phần, hoàn sau khoá kỳ, bỏ ghép |
 | Đường truy vết | Bill, dòng ghép, sao kê, bút toán |
-| API đã có | Định khoản tiền HO nhận hộ khi bật mapping (company-receipt.ts, S048-21); xác nhận đã thu bằng tay ở ACC14 (receipt-confirmation.ts) |
-| API còn thiếu | Nhập sao kê, ghép, bỏ ghép, chặn trùng mã thanh toán giữa hai cửa gửi |
+| API đã có | Định khoản tiền HO nhận hộ khi bật mapping (company-receipt.ts, S048-21); xác nhận đã thu bằng tay ở ACC14 (receipt-confirmation.ts); QUY20 ghép nhiều bill với một lần tiền về, bỏ lần tiền về thì đảo (modules/doi-soat-qr, S048-23) |
+| API còn thiếu | Nhập sao kê, ghép theo dòng báo có trừ phí, bỏ ghép có lý do, chặn trùng mã thanh toán giữa hai cửa gửi |
 | Phụ thuộc open-silk | Chỉ chạy khi bật mapping |
 | Silk | accounting.internal-unit-boundary, cash.internal-transfer |
 

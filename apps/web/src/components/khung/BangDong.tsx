@@ -39,6 +39,9 @@ export interface BangDongProps<T> {
   onRowDoubleClick?: (dong: T, i: number) => void;
   /** Dòng nhóm: trả về nội dung thì dòng đó vẽ một ô trải hết bảng (tiêu đề nhóm), không vẽ các cột. */
   dongNhom?: (dong: T) => ReactNode | null | undefined;
+  /** [2026-12-20 10:48 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt D: dòng phụ dưới mỗi dòng dữ liệu (vd khoản mục / thuế của dòng phiếu), cộng thêm (đóng góp)
+   *  Trả về nội dung thì vẽ thêm một dòng `dong-phu` ngay dưới dòng đó, một ô trải hết bảng, chữ được xuống dòng; null = không vẽ. */
+  dongPhu?: (dong: T, i: number) => ReactNode | null | undefined;
   /** Chữ khi chưa có dòng (không khai = không vẽ dòng trống). */
   trong?: ReactNode;
   /** Nhãn ô đầu dòng Cộng khi cột đầu không có `cong` (mặc định "Cộng"). */
@@ -65,7 +68,7 @@ const tieuDe = (ten: ReactNode) => {
   return <span className="th-chu">{d2 ? <>{d1} </> : null}<span className="th-dong-cuoi">{d2 || d1}</span></span>;
 };
 
-export function BangDong<T>({ rows, cot, rowKey, rowClass, rowTitle, onRowClick, onRowDoubleClick, dongNhom, trong, nhanCong = 'Cộng', dongThem, khoa, dinhCotCuoi, day = true, rongToiThieu, loc, className = '', style }: BangDongProps<T>) {
+export function BangDong<T>({ rows, cot, rowKey, rowClass, rowTitle, onRowClick, onRowDoubleClick, dongNhom, dongPhu, trong, nhanCong = 'Cộng', dongThem, khoa, dinhCotCuoi, day = true, rongToiThieu, loc, className = '', style }: BangDongProps<T>) {
   const ds = cot.filter((c) => !c.an);
   const coCong = ds.some((c) => c.cong !== undefined);
   const bang = (
@@ -78,10 +81,16 @@ export function BangDong<T>({ rows, cot, rowKey, rowClass, rowTitle, onRowClick,
         {loc?.hangTim(ds.map((c) => [c.key, 1]))}
       </thead>
       <tbody>
-        {rows.map((r, i) => { const nhom = dongNhom?.(r); return nhom != null ? <tr key={rowKey(r, i)} className="dong-nhom"><td colSpan={ds.length}>{nhom}</td></tr> : (
-          <tr key={rowKey(r, i)} className={rowClass?.(r, i)} title={rowTitle?.(r)} onClick={onRowClick ? () => onRowClick(r, i) : undefined} onDoubleClick={onRowDoubleClick ? () => onRowDoubleClick(r, i) : undefined} style={onRowClick || onRowDoubleClick ? { cursor: 'pointer' } : undefined}>
+        {/* [2026-12-20 10:48 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt D: data-dong = vị trí dòng trong rows (dán từ Excel tìm dòng bắt đầu); dòng phụ ngay dưới dòng (đóng góp) */}
+        {rows.map((r, i) => { const nhom = dongNhom?.(r); if (nhom != null) return <tr key={rowKey(r, i)} className="dong-nhom"><td colSpan={ds.length}>{nhom}</td></tr>;
+          const phu = dongPhu?.(r, i);
+          return (
+          <Fragment key={rowKey(r, i)}>
+          <tr data-dong={i} className={rowClass?.(r, i)} title={rowTitle?.(r)} onClick={onRowClick ? () => onRowClick(r, i) : undefined} onDoubleClick={onRowDoubleClick ? () => onRowDoubleClick(r, i) : undefined} style={onRowClick || onRowDoubleClick ? { cursor: 'pointer' } : undefined}>
             {ds.map((c) => <td key={c.key} className={[c.so ? 'num' : '', c.oClass?.(r) ?? ''].filter(Boolean).join(' ') || undefined} title={c.oTitle?.(r)}>{c.o(r, i)}</td>)}
           </tr>
+          {phu != null && <tr className="dong-phu"><td colSpan={ds.length} style={{ whiteSpace: 'normal', height: 'auto' }}>{phu}</td></tr>}
+          </Fragment>
         ); })}
         {!rows.length && trong !== undefined && <tr><td colSpan={ds.length} className="muted">{trong}</td></tr>}
         {dongThem}

@@ -21,6 +21,7 @@ import { NgayInput } from '@/components/NgayInput';
 //   · Bộ lọc (BT01: Tìm, Loại phiếu; BT02: Đến ngày) · Cột · Hướng dẫn; BT02 hai khối thành hai thẻ (Kỳ đến hạn · Lịch lặp), bảng thô kỳ đến hạn → DataGrid,
 //   "Sinh phiếu đã chọn" thành việc trên dòng đã tích (useChonDong; dòng có ghi chú lỗi không tích được) (đóng góp)
 import { TheDanhSach, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export interface Template { code: string; name: string; docType: VoucherType; isActive: boolean; voucher: VoucherTemplateInput; lineCount: number; total: number }
 interface Recurrence {
@@ -168,6 +169,7 @@ export function VoucherRecurrencesPage() {
 }
 
 function RecurrenceForm({ value, onClose }: { value: Partial<Recurrence>; onClose: () => void }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const [v, setV] = useState(value);
   const set = (p: Partial<Recurrence>) => setV((x) => ({ ...x, ...p }));
@@ -182,7 +184,7 @@ function RecurrenceForm({ value, onClose }: { value: Partial<Recurrence>; onClos
     <Modal viewAgain={viewAgain} viewFirst={Boolean(value.id)} title={v.id ? `Sửa lịch lặp ${v.name}` : 'Thêm lịch lặp'} onClose={onClose}
       footer={<>
         <button className="btn" onClick={onClose}>Đóng</button>
-        <button className="btn btn-primary" disabled={save.isPending || !v.templateCode || !v.startMonth} onClick={() => save.mutate()}>Ghi</button>
+        <button className="btn btn-primary" disabled={save.isPending || !v.templateCode || !v.startMonth} title={save.isPending ? t("bang:busy") : !v.templateCode || !v.startMonth ? t("bang:khoa.need_template_month") : undefined} onClick={() => save.mutate()}>Ghi</button>
       </>}>
       <Field label="Bút toán mẫu" full>
         <ListPicker items={templates.filter((t) => t.isActive || t.code === v.templateCode).map((t) => ({ code: t.code, name: `${t.name} (${VOUCHER_META[t.docType].title.toLowerCase()})` }))} value={v.templateCode ?? ''} onChange={(templateCode) => set({ templateCode })} placeholder="Bấm để chọn" />

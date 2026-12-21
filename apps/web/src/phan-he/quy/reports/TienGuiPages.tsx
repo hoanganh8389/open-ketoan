@@ -19,6 +19,7 @@ import { Empty, ErrorBox, Loading } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { LedgerForm, m, mb, screenTemplate, PrintButton, type PrintTemplate, type Sign } from '@/components/print';
 import { useBankAccounts, type BankAccount } from '../../../features/catalog/BankAccountsPage';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const SIGNS: Sign[] = [{ title: 'Người lập biểu' }, { title: 'Kế toán trưởng' }, { title: 'Giám đốc', note: '(Ký, họ tên, đóng dấu)' }];
 /** Tài khoản ngân hàng theo tài khoản kế toán (mã gắn trên danh mục tài khoản ngân hàng). */
@@ -53,6 +54,7 @@ const BANK_TEMPLATES: PrintTemplate<BankSheet>[] = [
 ];
 
 export function BankBalancesPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const { data: branchList = [] } = useBranches();
   const multi = branchList.length > 1;
   const banks = useBankAccounts().data ?? [];
@@ -79,7 +81,7 @@ export function BankBalancesPage() {
     <>
       <PageHeader title="Bảng kê số dư ngân hàng" code="ACC96" subtitle="Số dư đầu kỳ, phát sinh, số dư cuối kỳ của từng tài khoản ngân hàng" helpKey="so-du-tien" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="ACC96" templates={BANK_TEMPLATES} disabled={!rows.length} getDocs={() => [{ from: f.from, to: f.to, rows, multi }]} />}
+        print={<PrintButton screen="ACC96" templates={BANK_TEMPLATES} disabled={!rows.length} title={!rows.length ? t("bang:khoa.no_rows") : undefined} getDocs={() => [{ from: f.from, to: f.to, rows, multi }]} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />
@@ -132,6 +134,7 @@ const TRANSFER_TEMPLATES: PrintTemplate<TransferSheet>[] = [
 ];
 
 export function InternalTransferPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const { data: branchList = [] } = useBranches();
   const multi = branchList.length > 1;
   const banks = useBankAccounts().data ?? [];
@@ -163,7 +166,7 @@ export function InternalTransferPage() {
     <>
       <PageHeader title="Sổ chi tiết chuyển tiền nội bộ" code="ACC97" subtitle="Các lần chuyển tiền giữa quỹ và tài khoản ngân hàng của công ty trong kỳ" helpKey="so-du-tien" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="ACC97" templates={TRANSFER_TEMPLATES} disabled={!rows.length} getDocs={() => [{ from: f.from, to: f.to, rows }]} />}
+        print={<PrintButton screen="ACC97" templates={TRANSFER_TEMPLATES} disabled={!rows.length} title={!rows.length ? t("bang:khoa.no_rows") : undefined} getDocs={() => [{ from: f.from, to: f.to, rows }]} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />

@@ -17,8 +17,10 @@ import { errorText } from '@/lib/api';
 import { num, qtyFmt, stockApi, useHierarchy } from './api';
 import { ChonChiNhanhCha, ChuaPhanCap } from './chung';
 import { useOrgTree } from '@/lib/orgUnits';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export function CongThucPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const h = useHierarchy();
   const [parent, setParent] = useState('');
@@ -82,7 +84,7 @@ export function CongThucPage() {
           {/* [2026-11-25 kiennt] NT-MH-013 — nút "Về công thức chuẩn" đổi tên "Về công thức gợi ý" (đóng góp) */}
           <button className="btn btn-sm" onClick={() => setCfg({ ...DEFAULT_FORMULA, stockWarehouses: cfg?.stockWarehouses ?? [], maxWarehouses: cfg?.maxWarehouses ?? [], minWarehouses: cfg?.minWarehouses ?? [], shopWarehouses: cfg?.shopWarehouses ?? {} })}>Về công thức gợi ý</button>
           {dirty && <button className="btn btn-sm" onClick={() => setCfg(f.data!.config)}>Bỏ thay đổi</button>}
-          <button className="btn btn-primary" disabled={!dirty} onClick={() => void save()}>Lưu công thức</button>
+          <button className="btn btn-primary" disabled={!dirty} title={!dirty ? t("bang:khoa.no_changes_save") : undefined} onClick={() => void save()}>Lưu công thức</button>
         </div>
         {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'}`} style={{ margin: '0 12px 8px' }}>{msg.text}</div>}
         <ErrorBox error={f.error ? errorText(f.error) : null} />

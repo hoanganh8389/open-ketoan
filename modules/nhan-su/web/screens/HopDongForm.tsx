@@ -6,6 +6,7 @@
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): form hợp đồng lao động (đóng góp)
 // [2026-12-09 11:50 AM khanhtd] PHASE-044 — B2 (S044-4): ô phụ cấp tính đóng BHXH (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { C_STATUS, KIND, LEVEL, M, P, fieldErrors, focusFirst, money, type Contract, type DanhMuc, type Employee, type Finding, type Kind } from '../lib';
@@ -103,8 +104,8 @@ export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Cont
     queryFn: () => api.get<{ items: Employee[] }>(`${M}/nhan-vien`, { active: 'true' }) });
 
   const set = <K extends keyof typeof v>(k: K, val: (typeof v)[K]) => setV((s) => ({ ...s, [k]: val }));
-  const msg = (f: string) => (errs[f] ? <div className="field-error" role="alert">{errs[f]}</div> : null);
-  const bad = (f: string) => (errs[f] ? ' is-invalid' : '');
+  const msg = (f: string) => (errs[f] ? <div className="o-loi-chu" role="alert">{errs[f]}</div> : null);
+  const bad = (f: string) => (errs[f] ? ' o-loi' : '');
   const fail = (e: unknown) => { const fe = fieldErrors(e); setError(errorText(e)); setErrs(fe); focusFirst(fe); };
 
   /** Báo trước khi bấm: những gì biết chắc mà không cần tham số pháp lý. */

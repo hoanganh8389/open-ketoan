@@ -6,6 +6,7 @@
 // [2026-12-12 02:45 PM khanhtd] PHASE-044 — B6: gợi ý công chuẩn lấy từ bảng công đã chốt (đóng góp)
 // [2026-12-11 11:40 AM khanhtd] PHASE-044 — trả lời kế toán trưởng 2026-12-11: trần làm thêm năm 200/300 giờ; BH người vào giữa tháng (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
 // [2026-12-12 09:16 PM Nguyễn Văn Thủy] UIKIT-NHAN-SU — đổi gói chuyển tiếp @ketoan/ui-kit sang @ketoan/ui-kit: Dockerfile web không chép packages/ui-kit-chuyen-tiep nên build web hỏng (đóng góp)
 import { ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@ketoan/ui-kit';
@@ -73,8 +74,8 @@ export function BangLuongLapForm({ dm, onClose, onCreated, onOpenExisting }: { d
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [existing, setExisting] = useState<string | null>(null);
   const set = (k: keyof typeof v, val: string) => setV((s) => ({ ...s, [k]: val }));
-  const msg = (f: string) => (errs[f] ? <div className="field-error" role="alert">{errs[f]}</div> : null);
-  const bad = (f: string) => (errs[f] ? ' is-invalid' : '');
+  const msg = (f: string) => (errs[f] ? <div className="o-loi-chu" role="alert">{errs[f]}</div> : null);
+  const bad = (f: string) => (errs[f] ? ' o-loi' : '');
 
   function precheck() {
     const e: Record<string, string> = {};

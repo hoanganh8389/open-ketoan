@@ -4,6 +4,7 @@
  */
 // [2026-12-11 04:20 PM khanhtd] PHASE-044 — B8 (S044-10): form lập phiếu trích trước (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@ketoan/ui-kit';
 import { BONUS_KIND, M, fieldErrors, focusFirst, money, type Accrual, type DanhMuc } from '../lib';
@@ -46,8 +47,8 @@ export function TrichTruocForm({ dm, onClose, onDone }: { dm: DanhMuc | undefine
   const [error, setError] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const set = (k: keyof typeof v, val: string) => setV((s) => ({ ...s, [k]: val }));
-  const msg = (f: string) => (errs[f] ? <div className="field-error" role="alert">{errs[f]}</div> : null);
-  const bad = (f: string) => (errs[f] ? ' is-invalid' : '');
+  const msg = (f: string) => (errs[f] ? <div className="o-loi-chu" role="alert">{errs[f]}</div> : null);
+  const bad = (f: string) => (errs[f] ? ' o-loi' : '');
 
   async function suggest() {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(v.period) || !v.branchCode) { const e = { period: 'Chọn kỳ và chi nhánh trước' }; setErrs(e); focusFirst(e); return; }

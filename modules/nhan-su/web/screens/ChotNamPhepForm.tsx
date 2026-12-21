@@ -4,6 +4,7 @@
  */
 // [2026-12-12 06:45 PM khanhtd] PHASE-044 — B7: form chốt / mở lại phép năm (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@ketoan/ui-kit';
 import { M, fieldErrors, focusFirst, type DanhMuc } from '../lib';
@@ -58,7 +59,7 @@ export function ChotNamPhepForm({ year, dm, onClose, onDone }: { year: number; d
       setError(errorText(err)); setErrs(fe); focusFirst(fe);
     } finally { setBusy(false); }
   }
-  const box = (f: string) => errs[f] && <div className="field-error" role="alert">{errs[f]}</div>;
+  const box = (f: string) => errs[f] && <div className="o-loi-chu" role="alert">{errs[f]}</div>;
   return (
     <Modal title="Chốt phép năm" onClose={onClose} footer={<>
       {!result && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => go('chot-nam')} title="Chuyển số dư cuối năm thành phép tồn năm sau (cần bảng công tháng 12 đã chốt, không còn phiếu chờ duyệt)">Chốt năm</button>}
@@ -69,16 +70,16 @@ export function ChotNamPhepForm({ year, dm, onClose, onDone }: { year: number; d
         <ErrorBox error={error} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px 16px' }}>
           <div data-field="year"><Field label="Năm phép" hint={GT.year}>
-            <input className={`input${errs.year ? ' is-invalid' : ''}`} inputMode="numeric" value={v.year} disabled={!!result} onChange={(e) => set('year', e.target.value.replace(/\D/g, '').slice(0, 4))} title="Năm cần chốt" />
+            <input className={`input${errs.year ? ' o-loi' : ''}`} inputMode="numeric" value={v.year} disabled={!!result} onChange={(e) => set('year', e.target.value.replace(/\D/g, '').slice(0, 4))} title="Năm cần chốt" />
           </Field>{box('year')}</div>
           <div data-field="branchCode"><Field label="Chi nhánh" hint={GT.branchCode}>
-            <select className={`input${errs.branchCode ? ' is-invalid' : ''}`} value={v.branchCode} disabled={!!result} onChange={(e) => set('branchCode', e.target.value)} title="Chi nhánh cần chốt">
+            <select className={`input${errs.branchCode ? ' o-loi' : ''}`} value={v.branchCode} disabled={!!result} onChange={(e) => set('branchCode', e.target.value)} title="Chi nhánh cần chốt">
               {(dm?.branches ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
             </select>
           </Field>{box('branchCode')}</div>
         </div>
         {!result && <div data-field="reason"><Field label="Lý do (khi mở lại)" hint={GT.reason}>
-          <input className={`input${errs.reason ? ' is-invalid' : ''}`} value={v.reason} onChange={(e) => set('reason', e.target.value)} title="Bắt buộc khi mở lại chốt năm" />
+          <input className={`input${errs.reason ? ' o-loi' : ''}`} value={v.reason} onChange={(e) => set('reason', e.target.value)} title="Bắt buộc khi mở lại chốt năm" />
         </Field>{box('reason')}</div>}
         {/* [2026-12-15 10:10 AM khanhtd] PHASE-044 — SC-UI-4 (R-VF-2): DataGrid của ui-kit thay bảng HTML thô (đóng góp) */}
         {result && <DataGrid<Carried> rows={result} rowKey={(x) => x.employeeCode} storageKey="nhan-su-chot-nam-phep" exportName="chot-nam-phep" footerLabel={false}
@@ -87,7 +88,8 @@ export function ChotNamPhepForm({ year, dm, onClose, onDone }: { year: number; d
             { key: 'employeeName', header: 'Họ tên' },
             { key: 'remaining', header: 'Số dư cuối năm', type: 'qty' },
             { key: 'carried', header: 'Chuyển sang năm sau', type: 'qty' },
-            { key: 'expiresOn', header: 'Hết hạn', value: (x) => (x.carried ? x.expiresOn : '') },
+            // [2026-12-21 09:09 AM khanhtd] PHASE-044 — cột ngày dùng kiểu date của lưới (dd/mm/yyyy, lọc theo ngày) như các màn khác (đóng góp)
+            { key: 'expiresOn', header: 'Hết hạn', type: 'date', value: (x) => (x.carried ? x.expiresOn : '') },
           ]} />}
         <div className="muted">Phép tồn dùng trước khi nghỉ trong hạn; quá hạn chưa dùng thì mất. Tiền phép chưa nghỉ khi nghỉ việc tính ở quyết toán nghỉ việc (NSU12); thanh toán phép chưa nghỉ cuối năm chưa có.</div>
       </div>

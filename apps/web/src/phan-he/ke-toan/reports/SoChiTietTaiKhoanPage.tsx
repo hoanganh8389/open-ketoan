@@ -22,6 +22,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { BOOK_SIGNS, LedgerForm, mb, screenTemplate, PrintButton, type PrintTemplate } from '@/components/print';
 import { EntryOpen } from '../../../features/ledger/EntriesPage';
 import { gopMacDinh, nhoGop } from './gopNho';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Line { entryId: string; postingDate: string; docDate: string; docNo: string; description: string; counterAccounts: string; branchCode: string; debit: number; credit: number; balanceDebit: number; balanceCredit: number; lineCount?: number }
 interface Data { account: { code: string; name: string }; opening: { debit: number; credit: number }; closing: { debit: number; credit: number }; totals: { debit: number; credit: number }; rows: Line[] }
@@ -115,6 +116,7 @@ const SO_CAI_TEMPLATES: PrintTemplate<Sheet>[] = [
 ];
 
 export function SoChiTietTaiKhoanPage({ soCai = false }: { soCai?: boolean } = {}) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [params] = useSearchParams();
   const multi = (useBranches().data?.length ?? 0) > 1;
   const [f, setF] = useState({ from: params.get('from') ?? periodFrom(), to: params.get('to') ?? defaultTo(), accounts: params.get('account') ?? '111', branchCodes: '', gop: gopMacDinh(soCai ? 'ACC88' : 'ACC12', soCai) });
@@ -167,7 +169,7 @@ export function SoChiTietTaiKhoanPage({ soCai = false }: { soCai?: boolean } = {
     <>
       <PageHeader title={title} code={code} subtitle={soCai ? 'Mẫu S03b-DN (hình thức Nhật ký chung): số dư đầu kỳ, phát sinh, số dư cuối kỳ từng tài khoản' : 'Phát sinh và số dư của từng tài khoản trong kỳ; chọn được nhiều tài khoản'} helpKey={soCai ? 'so-cai' : 'so-chi-tiet'} />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen={code} templates={soCai ? SO_CAI_TEMPLATES : TEMPLATES} disabled={!rows.length} getDocs={() => [{ from: f.from, to: f.to, rows }]} />}
+        print={<PrintButton screen={code} templates={soCai ? SO_CAI_TEMPLATES : TEMPLATES} disabled={!rows.length} title={!rows.length ? t("bang:khoa.no_rows") : undefined} getDocs={() => [{ from: f.from, to: f.to, rows }]} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />

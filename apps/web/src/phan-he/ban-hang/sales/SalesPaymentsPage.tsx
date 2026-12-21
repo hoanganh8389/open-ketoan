@@ -13,6 +13,7 @@ import { Empty, ErrorBox, Loading, Money } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { PrintButton } from '@/components/print';
 import { PAYMENTS_TEMPLATES } from './mauIn/baoCaoBanHang';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Cells { cells: Record<string, number>; received: number; refunded: number; net: number }
 interface Data {
@@ -22,6 +23,7 @@ interface Data {
 }
 
 export function SalesPaymentsPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [f, setF] = useState({ from: defaultFrom(), to: defaultTo(), branchCodes: '', groupBy: 'day' });
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
   const q = useQuery({ queryKey: ['sales-payments', f], queryFn: () => api.get<Data>('/api/v1/reports/sales-payments', f) });
@@ -37,7 +39,7 @@ export function SalesPaymentsPage() {
         helpKey="thu-tien-ban-hang"
       />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="BH03" templates={PAYMENTS_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ ...f, methods: d.methods, rows: d.rows }] : [])} />}
+        print={<PrintButton screen="BH03" templates={PAYMENTS_TEMPLATES} disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined} getDocs={() => (d ? [{ ...f, methods: d.methods, rows: d.rows }] : [])} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />

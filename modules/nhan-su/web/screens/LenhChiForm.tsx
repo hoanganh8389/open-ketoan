@@ -6,6 +6,8 @@
  */
 // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02 (S044-15): form lập / sửa lệnh chi lương theo mockup (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
+// [2026-12-21 09:21 AM khanhtd] PHASE-044 — dòng cần chú ý dùng lớp chung của khung: ct-loi (sai, lệch) / ct-cho (sắp hạn, chờ); lớp cũ không có kiểu nên không hiện màu (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, fieldErrors, focusFirst, money, type Order, type OrderSuggest, type PayMethod } from '../lib';
@@ -125,7 +127,7 @@ export function LenhChiForm({ runId, order, onClose, onDone }: { runId: string; 
     const k = sent.indexOf(id);
     return k < 0 ? undefined : errs[`lines[${k}].method`] ?? errs[`lines[${k}].amount`] ?? errs[`lines[${k}].cashNote`] ?? errs[`lines[${k}].employeeId`];
   };
-  const box = (f: string) => errs[f] && <div className="field-error" role="alert">{errs[f]}</div>;
+  const box = (f: string) => errs[f] && <div className="o-loi-chu" role="alert">{errs[f]}</div>;
   const s = sug.data;
   const title = order ? `Sửa lệnh chi ${order.docNo}` : `Lập lệnh chi lương${s ? ` kỳ ${s.period} — ${s.branchCode}` : ''}`;
   return (
@@ -141,13 +143,13 @@ export function LenhChiForm({ runId, order, onClose, onDone }: { runId: string; 
         {!order && s?.openOrder && <div className="alert alert-warn" role="note">Bảng này đang có lệnh chi {s.openOrder.docNo} ({s.openOrder.stateLabel.toLowerCase()}) — mở lệnh đó ở màn Duyệt lệnh chi lương để sửa / huỷ.</div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
           <div data-field="payDate"><Field label="Ngày chi *" hint={hint('payDate')}>
-            <input className={`input${errs.payDate ? ' is-invalid' : ''}`} type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} title="Ngày chi dự kiến; kiểm số tài khoản vừa đổi theo ngày này" />
+            <input className={`input${errs.payDate ? ' o-loi' : ''}`} type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} title="Ngày chi dự kiến; kiểm số tài khoản vừa đổi theo ngày này" />
           </Field>{box('payDate')}</div>
           <div data-field="reasonCode"><Field label="Lý do chi chuyển khoản (trống = mặc định NSU09)" hint={hint('reasonCode')}>
-            <input className={`input${errs.reasonCode ? ' is-invalid' : ''}`} value={reasonCode} onChange={(e) => setReasonCode(e.target.value)} title="Mã lý do loại journal: Nợ phải trả người lao động / Có tiền gửi" />
+            <input className={`input${errs.reasonCode ? ' o-loi' : ''}`} value={reasonCode} onChange={(e) => setReasonCode(e.target.value)} title="Mã lý do loại journal: Nợ phải trả người lao động / Có tiền gửi" />
           </Field>{box('reasonCode')}</div>
           {hasCash && <div data-field="cashReasonCode"><Field label="Lý do chi tiền mặt *" hint={hint('cashReasonCode')}>
-            <input className={`input${errs.cashReasonCode ? ' is-invalid' : ''}`} value={cashReasonCode} onChange={(e) => setCashReasonCode(e.target.value)} title="Mã lý do loại journal: Nợ phải trả người lao động / Có tiền mặt" />
+            <input className={`input${errs.cashReasonCode ? ' o-loi' : ''}`} value={cashReasonCode} onChange={(e) => setCashReasonCode(e.target.value)} title="Mã lý do loại journal: Nợ phải trả người lao động / Có tiền mặt" />
           </Field>{box('cashReasonCode')}</div>}
           <Field label="Ngân hàng / mẫu file" hint={hint('bank')}><input className="input" disabled value="Chưa thiết lập — làm sau (Q3)" title="Chuyển khoản làm tay theo bảng kê cho tới khi chọn ngân hàng" /></Field>
         </div>
@@ -161,7 +163,7 @@ export function LenhChiForm({ runId, order, onClose, onDone }: { runId: string; 
         <div data-field="lines">
           <DataGrid<Row> rows={rows} rowKey={(r) => r.employeeId} storageKey="nhan-su-lenh-chi-lap" exportName="bang-ke-lenh-chi" gon
             emptyText={sug.isLoading ? 'Đang tải…' : 'Không còn ai phải chi.'}
-            rowClassName={(r) => (rowErr(r.employeeId) ? 'row-warn' : '')}
+            rowClassName={(r) => (rowErr(r.employeeId) ? 'ct-loi' : '')}
             columns={[
               { key: 'on', header: 'Chọn', type: 'check', noFilter: true, noSort: true, width: 50, value: (r) => !!picks[r.employeeId]?.on,
                 render: (r) => <input type="checkbox" checked={!!picks[r.employeeId]?.on} disabled={!!r.bankCheck && picks[r.employeeId]?.method === 'bank'}
@@ -187,7 +189,7 @@ export function LenhChiForm({ runId, order, onClose, onDone }: { runId: string; 
               { key: 'check', header: 'Kiểm tra', noFilter: true, noSort: true, width: 200,
                 value: (r) => rowErr(r.employeeId) ?? (r.bankCheck && picks[r.employeeId]?.method === 'bank' ? r.bankCheck.title : 'Hợp lệ'),
                 render: (r) => { const e = rowErr(r.employeeId) ?? (r.bankCheck && picks[r.employeeId]?.method === 'bank' ? r.bankCheck.title : null);
-                  return e ? <span className="field-error">⚠ {e}</span> : <span style={{ color: 'var(--ok, #1E7B46)' }}>✓ Hợp lệ</span>; } },
+                  return e ? <span className="o-loi-chu">⚠ {e}</span> : <span style={{ color: 'var(--ok, #1E7B46)' }}>✓ Hợp lệ</span>; } },
             ]} />
           {box('lines')}
         </div>

@@ -5,6 +5,7 @@
  */
 // [2026-12-11 04:10 PM khanhtd] PHASE-044 — B8 (S044-10): form đợt thưởng, lương tháng 13 (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useEffect, useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
@@ -70,8 +71,8 @@ export function ThuongLapForm({ dm, onClose, onCreated }: { dm: DanhMuc | undefi
   const [error, setError] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const set = (k: keyof typeof v, val: string) => setV((s) => ({ ...s, [k]: val }));
-  const msg = (f: string) => (errs[f] ? <div className="field-error" role="alert">{errs[f]}</div> : null);
-  const bad = (f: string) => (errs[f] ? ' is-invalid' : '');
+  const msg = (f: string) => (errs[f] ? <div className="o-loi-chu" role="alert">{errs[f]}</div> : null);
+  const bad = (f: string) => (errs[f] ? ' o-loi' : '');
 
   function precheck() {
     const e: Record<string, string> = {};
@@ -226,7 +227,7 @@ export function ThuongForm({ id, onClose, onChanged }: { id: string; onClose: ()
     } finally { setBusy(false); }
   }
   const needReasonBox = (draft && can(P.thLap)) || ((st === 'submitted' || st === 'approved' || st === 'posted') && canDuyet);
-  const bad = (f: string) => (errs[f] ? ' is-invalid' : '');
+  const bad = (f: string) => (errs[f] ? ' o-loi' : '');
   const title = run ? `${BONUS_KIND[run.bonusKind ?? 'other']}: ${run.title} — ${run.period} · ${run.branchCode} · ${RUN_STATUS[run.status]}` : 'Đợt thưởng';
 
   return (
@@ -285,7 +286,7 @@ export function ThuongForm({ id, onClose, onChanged }: { id: string; onClose: ()
                     {r.masked ? <span className="muted" title="Nhóm lương bảo mật">—</span>
                       : <input className={`input${bad(f)}`} inputMode="decimal" style={{ width: 130 }} disabled={!editable} value={r.amount} title="Số thưởng (đồng)"
                         onChange={(e) => setRows((s) => s.map((y, j) => (j === k ? { ...y, amount: e.target.value.replace(/[^\d.]/g, '') } : y)))} />}
-                    {errs[f] && <div className="field-error" role="alert">{errs[f]}</div>}
+                    {errs[f] && <div className="o-loi-chu" role="alert">{errs[f]}</div>}
                     {l?.warnings?.length ? <div className="muted">{l.warnings.map((w) => w.title).join('; ')}</div> : null}
                   </div>;
                 } },
@@ -298,7 +299,7 @@ export function ThuongForm({ id, onClose, onChanged }: { id: string; onClose: ()
         </div>}
         {needReasonBox && <div data-field="reason"><Field label="Lý do (trả lại, bỏ ghi sổ, huỷ)" hint={H_LY_DO}>
           <input className={`input${bad('reason')}`} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do" />
-        </Field>{errs.reason && <div className="field-error" role="alert">{errs.reason}</div>}</div>}
+        </Field>{errs.reason && <div className="o-loi-chu" role="alert">{errs.reason}</div>}</div>}
       </div>
     </Modal>
   );

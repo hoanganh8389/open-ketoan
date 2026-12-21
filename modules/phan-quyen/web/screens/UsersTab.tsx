@@ -7,6 +7,7 @@ import { DataGrid, Empty, ErrorBox, Field, Loading, errorText, useApi, useQuery,
 import { FS, groupPermissions, ROLE_TEXT, type MatrixData } from '../lib/matrix';
 import { WriteDialog } from './WriteDialog';
 import { GioiHanChiNhanh } from './GioiHanChiNhanh'; // [2026-11-14 11:00 PM kiennt] NT-HT-003 — công tắc + bảng rà (đóng góp)
+import { ViecKhongAiLam } from './ViecKhongAiLam'; // [2026-12-21 10:30 AM kiennt] BL-17 — việc đang mở không ai làm được (đóng góp)
 
 interface UserRow { id: string; email: string; fullName: string; role: string; isActive: boolean }
 interface Effective { userId: string; isActive: boolean; primaryRole: string; roles: string[]; baseRoles: string[]; allow: string[]; deny: string[]; permissions: string[] }
@@ -73,6 +74,7 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
   return (
     <>
     <GioiHanChiNhanh />
+    <ViecKhongAiLam />
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px, 340px) 1fr', gap: 16, alignItems: 'start' }}>
       <div className="card card-body">
         <input className="input" style={{ width: '100%', fontSize: FS.body }} placeholder="Tìm người dùng" value={q} onChange={(e) => setQ(e.target.value)} />

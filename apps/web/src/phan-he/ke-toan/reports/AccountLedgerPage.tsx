@@ -22,6 +22,7 @@ import { AccountPicker, ItemPicker, ListPicker, PartnerPicker } from '@/componen
 import { useBankAccounts } from '../../../features/catalog/BankAccountsPage';
 import { PrintButton } from '@/components/print';
 import { ledgerTemplates, type LedgerSheet } from './mauIn/soTaiKhoan';
+import { useT } from '@bizcity/web-shell/i18n';
 
 type Kind = 'detail' | 'ledger' | 'partner' | 'cash';
 interface Line {
@@ -49,6 +50,7 @@ const CASH_DOC_TYPES: [string, string][] = [
 ];
 
 export function AccountLedgerPage({ preset }: { preset?: LedgerPreset }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const kind: Kind = preset?.kind ?? 'detail';
   const banks = useBankAccounts(preset?.code === 'ACC56').data ?? [];
   const [params] = useSearchParams();
@@ -121,7 +123,7 @@ export function AccountLedgerPage({ preset }: { preset?: LedgerPreset }) {
         </>
       )}
       <SideActions onSearch={() => branchesPicked(df.branchCodes) && setF(df)} onExport={d && d.rows.length ? () => exportRef.current?.() : undefined} busy={q.isFetching}
-        print={<PrintButton screen={preset?.code ?? 'ACC12'} templates={ledgerTemplates(kind, preset?.code ?? 'ACC12')} disabled={!d}
+        print={<PrintButton screen={preset?.code ?? 'ACC12'} templates={ledgerTemplates(kind, preset?.code ?? 'ACC12')} disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined}
           getDocs={(): LedgerSheet[] => (d ? [{ ...d, kind, code: preset?.code ?? 'ACC12', title: preset?.title ?? 'Sổ chi tiết tài khoản', from: f.from, to: f.to, branchCodes: f.branchCodes, partnerCode: f.partnerCode }] : [])} />} />
     </>
   );

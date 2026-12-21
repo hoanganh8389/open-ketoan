@@ -14,6 +14,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { DocumentDetail } from '../../../features/documents/DocumentDetail';
 import { PrintButton } from '@/components/print';
 import { RECEIPTS_TEMPLATES } from './mauIn/baoCaoBanHang';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Row {
   id: string; payId: string; payNo: string; payDate: string; invNo: string; invDate: string; invTotal: number; paid: number;
@@ -22,6 +23,7 @@ interface Row {
 interface Data { rows: Row[]; totals: { paid: number } }
 
 export function SalesReceiptsPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [f, setF] = useState({ from: defaultFrom(), to: defaultTo(), branchCodes: '' });
   const [docId, setDocId] = useState<string | null>(null);
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
@@ -32,7 +34,7 @@ export function SalesReceiptsPage() {
     <>
       <PageHeader title="Báo cáo thu tiền bán hàng" code="BH05" subtitle="Từng phiếu thu tiền khách hàng và phiếu bán được thanh toán" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="BH05" templates={RECEIPTS_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ ...f, rows: d.rows }] : [])} />}
+        print={<PrintButton screen="BH05" templates={RECEIPTS_TEMPLATES} disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined} getDocs={() => (d ? [{ ...f, rows: d.rows }] : [])} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />

@@ -25,6 +25,7 @@ import { CayDonVi, ChonSoDoToChuc } from '@/components/CayDonVi';
 import { NgayInput } from '@/components/NgayInput';
 // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — ThanhDanhSach + cột tích chọn thay CatalogToolbar; cây sơ đồ tổ chức vào ngăn Bộ lọc (đóng góp)
 import { BangNho, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface SourceSite { blogId: number; name: string; url: string; siteCode: string; branchCode: string | null; isMain: boolean; active: boolean }
 interface BranchSites { connection: { code: string; name: string } | null; sites: SourceSite[]; error?: string }
@@ -151,6 +152,7 @@ export function BranchesPage() {
 
 // [2026-11-11 Nguyễn Văn Thủy] export + onSaved: thêm nhanh chi nhánh từ ô chọn chi nhánh trên phiếu (đóng góp)
 export function BranchForm({ value, onClose, onSaved }: { value: Partial<Branch> & { isNew?: boolean }; onClose: () => void; /** Ghi xong (thêm mới): mã chi nhánh vừa thêm. */ onSaved?: (code: string) => void }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const [v, setV] = useState(value);
   const set = (p: Partial<Branch>) => setV((x) => ({ ...x, ...p }));
@@ -174,7 +176,7 @@ export function BranchForm({ value, onClose, onSaved }: { value: Partial<Branch>
   const deps = useDimension('department').filter((d) => d.isActive !== false || d.code === v.departmentCode).map((d) => ({ code: d.code, name: d.name }));
   return (
     <Modal viewAgain={viewAgain} viewFirst={!value.isNew} wide title="Thông tin chi nhánh" onClose={onClose}
-      footer={<><button className="btn btn-primary" disabled={save.isPending || !v.code?.trim() || !v.name?.trim()} onClick={() => save.mutate()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+      footer={<><button className="btn btn-primary" disabled={save.isPending || !v.code?.trim() || !v.name?.trim()} title={save.isPending ? t("bang:busy") : !v.code?.trim() || !v.name?.trim() ? t("bang:khoa.need_code_name") : undefined} onClick={() => save.mutate()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <fieldset className="fgroup">
         <legend>Thông tin cơ bản</legend>
         <Field label="Mã chi nhánh (*)" hint={value.isNew ? 'Mã chi nhánh, khớp mã cửa hàng của hệ thống bán hàng' : 'Đổi mã khi shop lên Plus / Premium hoặc đóng (_OFF): chứng từ, sổ sách, kho giữ nguyên'}><input className="input mono" value={v.code ?? ''} onChange={(e) => set({ code: e.target.value })} autoFocus /></Field>

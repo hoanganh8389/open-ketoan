@@ -14,7 +14,7 @@ Viết cho BA và dev. Đọc mã ở `117f490b9`; chạy thử ở `1249699f3` 
 | M05 | Có, ảnh 06, 12, 16 | Không | Không | Không có gì để chạy | Chưa | Vẽ mới, đặt trong TC02 |
 | M06 | Không | Có: MH11, MH21, MH31 | Có | Ảnh màn; chưa chạy ca 100/98/100 | Chưa | Giữ; bổ sung cột |
 | M07 | Không | Có: BH15, Q2 | Một phần | Ảnh màn; test K08 của repo | Chưa | Sửa BH15 |
-| M08 | Không | Không | Không có sao kê | Có: D10 | Chưa | Vẽ mới, trong phạm vi S048-23 |
+| M08 | Không | Một phần: QUY20 ghép bill với lần tiền về (S048-23, #2229) | Một phần: chưa có sao kê | Có: D10 | Chưa | Bổ sung sao kê vào QUY20 (BL-18) |
 | M09 | Có, ảnh 04–15 | Có: KHO01, HT18, HH01, ACC3 | Một phần | Có: D1, D2, D4 | Chưa | Giữ; bổ sung |
 | M10 | Có, ảnh 14, BCTC M01 | Một phần: TC02 thẻ B | Một phần | Có: D5, D6, D7, D8 | Chưa | Sửa thẻ B, không tạo ACC61D |
 | M11 | Không | Có: Q2, ACC11, ACC33 | Một phần | Ảnh màn | Chưa | Sửa; gộp một màn |
@@ -76,6 +76,6 @@ Theo bảng giữ chỗ và bảng việc trên `main` ngày 20/12/2026.
 - S048-21 (bút toán QR phía công ty): đã đóng, #2185, #2186.
 - K08 (xác nhận tiền theo chi nhánh nhận): đã vào `main`, #2188.
 - S028-32 (đăng ký chi nhánh của bản ghi cho lệnh theo mã): đã giữ chỗ, #2187.
-- S048-23 (ghép bill với tiền về): đã giao Thuy2k theo [phân lane](../chia-viec/README.md), chưa giữ chỗ ở CLAIMS.
+- S048-23 (ghép bill với tiền về, không đọc sao kê) đã lên `main` ở #2229; phần sao kê còn ở BL-18, lane 3. Ai đang giữ chỗ xem [CLAIMS](../../phases/CLAIMS.md), không chép ở đây. <!-- [2026-12-21 12:02 AM Nguyễn Văn Thủy] BIZ-SPEC — đồng bộ S048-23 (đóng góp) -->
 - S048-8, S048-20: chờ open-silk #843, #849.
 - H4 (tự duyệt ở KHO01): còn mở, xếp ở P4 của PHASE-028 · 82.

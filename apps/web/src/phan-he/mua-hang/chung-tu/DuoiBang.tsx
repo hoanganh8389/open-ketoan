@@ -50,9 +50,16 @@ export function DuoiBang({ tep, readOnly, onThemDong, onThemGhiChu, onXoaHet, nu
         </div>
       </div>
       <div className="db-phai">
-        <table className="db-tong">
-          <tbody>{tong.filter((t) => !t.an).map((t) => <tr key={t.nhan} className={t.dam ? 'dam' : ''} title={t.title}><th>{t.nhan}</th><td>{vnd(t.so)}</td></tr>)}</tbody>
-        </table>
+        {/* [2026-12-21 08:47 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt E: khối tổng là cặp nhãn – số, không phải bảng dữ liệu → danh sách mô tả <dl>; giữ cỡ chữ, khoảng cách, dòng đậm như .db-tong (đóng góp) */}
+        <dl className="db-tong" style={{ display: 'grid', gridTemplateColumns: '1fr auto', columnGap: 12, margin: 0 }}>
+          {tong.filter((t) => !t.an).map((t) => {
+            const st = { padding: '5px 0', margin: 0, fontWeight: t.dam ? 700 : 420 } as const;
+            return <div key={t.nhan} className={t.dam ? 'dam' : undefined} title={t.title} style={{ display: 'contents' }}>
+              <dt style={{ ...st, color: 'var(--c-ink)' }}>{t.nhan}</dt>
+              <dd style={{ ...st, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{vnd(t.so)}</dd>
+            </div>;
+          })}
+        </dl>
         {phu && phu.length > 0 && <div className="db-phu">{phu.map((x) => <span key={x}>{x}</span>)}</div>}
       </div>
     </div>

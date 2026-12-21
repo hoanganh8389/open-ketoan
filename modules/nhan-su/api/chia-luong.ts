@@ -17,13 +17,22 @@ const hoursPerDayOf = (run: RunRow) => Number((run.params as { params?: Record<s
 /** Chi phí lương của một dòng = tổng thu nhập + BHXH, BHYT, BHTN, KPCĐ doanh nghiệp đóng (quyết định 18/12). */
 export const lineCost = (r: LineResult) => r.gross + r.employerIns.bhxh + r.employerIns.bhyt + r.employerIns.bhtn + r.employerIns.kpcd;
 
-export async function costSplitDocs(tx: Tx, run: RunRow, lines: PostingRow[], s: SplitSettings, docDate: string) {
-  const none = { rows: [] as SplitRow[], docs: [] as ReturnType<typeof buildSplitDocs>, versions: new Map<string, number>() };
-  if (run.kind !== 'salary' || !run.timesheet_id) return none;
+/** Ngày công + chi phí của các dòng có trong bảng công, tính phần chia theo cửa hàng. */
+async function splitOf(tx: Tx, run: RunRow, lines: PostingRow[]) {
+  if (run.kind !== 'salary' || !run.timesheet_id) return { rows: [] as SplitRow[], findings: [] as ReturnType<typeof splitCosts>['findings'] };
   const days = await splitDaysOf(tx, run.timesheet_id);
-  const { rows } = splitCosts(lines.filter((l) => days.has(l.employee_id)).map((l) => ({
+  return splitCosts(lines.filter((l) => days.has(l.employee_id)).map((l) => ({
     employeeId: l.employee_id, employeeCode: l.employee_code, costGroup: l.cost_group, cost: lineCost(l.result as unknown as LineResult), days: days.get(l.employee_id)!,
   })), run.branch_code, hoursPerDayOf(run));
+}
+
+/** Nhân viên có giờ hỗ trợ cửa hàng khác mà chi phí không được chia (ngoài nhóm bán hàng) — báo ở chi tiết bảng lương, không chặn. */
+// [2026-12-21 08:41 AM khanhtd] PHASE-044 — G19 / NT-NS-013: báo trên màn trường hợp có giờ HT nhưng không chia (đóng góp)
+export const costSplitNotes = async (tx: Tx, run: RunRow, lines: PostingRow[]) => (await splitOf(tx, run, lines)).findings.map((f) => f.title);
+
+export async function costSplitDocs(tx: Tx, run: RunRow, lines: PostingRow[], s: SplitSettings, docDate: string) {
+  const none = { rows: [] as SplitRow[], docs: [] as ReturnType<typeof buildSplitDocs>, versions: new Map<string, number>() };
+  const { rows } = await splitOf(tx, run, lines);
   if (!rows.length) return none;
   const partners = await activePartners(tx, [...new Set([run.branch_code, ...rows.map((r) => r.toBranch)])].map(branchPartnerCode));
   throwIfBlocked('Chưa ghi sổ được phần chi phí nhân viên hỗ trợ cửa hàng khác — xem các mục được đánh dấu', checkSplitPosting(rows, run.branch_code, s, partners));

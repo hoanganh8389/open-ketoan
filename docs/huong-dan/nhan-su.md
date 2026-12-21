@@ -115,7 +115,7 @@ Chỉ nhân viên có **hợp đồng đã duyệt** trong kỳ mới vào bản
 - Ô lương là **lương net thoả thuận / tháng**; nhập thêm **Lương đóng BH** (số trước thuế theo thang bảng lương, không thấp hơn lương tối thiểu vùng). Hợp đồng net không có ô phụ cấp tính đóng BHXH: gộp phụ cấp vào lương net.
 - Mỗi kỳ bảng lương tính các khoản như thường (lương theo công, làm thêm, khoản cộng — đều là số net), rồi cộng dòng **"Thuế TNCN, BH người lao động DN chịu thay"** sao cho thực lĩnh (trước đoàn phí, khoản trừ khác, tạm ứng) đúng bằng phần net của kỳ. Thuế tính bằng chính bảng bậc của thư viện, thực lĩnh có thể lệch 1 đồng do làm tròn.
 - Đợt thưởng, quyết toán nghỉ việc của người lương net cũng quy đổi như vậy. Sổ, bảng kê, tờ khai 05/KK, chứng từ khấu trừ dùng gross đã quy đổi; báo tăng / giảm BH (D02-LT) dùng lương đóng BH.
-- Nhập hợp đồng từ Excel chỉ lập hợp đồng gross; hợp đồng net lập tay.
+- Nhập từ Excel: cột **Kiểu lương** ghi *Net* (trống = Gross), cột **Lương cơ bản** ghi lương net, cột **Lương đóng BH** bắt buộc khi có đóng bảo hiểm, cột phụ cấp để trống. Hợp đồng Gross mà ghi Lương đóng BH thì dòng đó báo lỗi. <!-- [2026-12-21 08:43 AM khanhtd] PHASE-044 — G20: nhập hợp đồng net từ Excel (đóng góp) -->
 
 **Nhập hợp đồng từ Excel** <!-- [2026-12-16 11:02 PM khanhtd] PHASE-044 — nhập Excel (đóng góp) -->: nút **Nhập từ Excel** trên thanh danh sách. Mỗi dòng lập một hợp đồng **Nháp** (số hợp đồng không trùng), kiểm đủ luật như lập tay; kế toán trưởng vẫn duyệt từng hợp đồng.
 
@@ -316,7 +316,7 @@ Kỳ có **trợ cấp ốm đau / thai sản BHXH trả thay** (NSU17, thẻ *T
 | Cửa hàng được hỗ trợ | chi phí lương (641…) | 33681 (đối tượng `CN-<chi nhánh nhà>`) | cùng số |
 
 - Phần chuyển của một người = (tổng thu nhập + BH, KPCĐ doanh nghiệp đóng) × giờ làm ở cửa hàng đó / tổng giờ làm trong kỳ, làm tròn đồng. Giờ một ngày = giờ của ca xếp ngày đó (không xếp ca: giờ làm mỗi ngày của thư viện tham số); nửa ngày tính một nửa; giờ làm thêm của ngày HT tính cho cửa hàng được hỗ trợ. Phép, lễ, ốm không có giờ làm nên không đổi tỉ lệ.
-- Chỉ chia nhân viên nhóm chi phí **bán hàng**. Nhóm khác có ngày HT thì không chia.
+- Chỉ chia nhân viên nhóm chi phí **bán hàng**. Nhóm khác có ngày HT thì không chia; chi tiết bảng lương có dòng ⚠ nêu mã nhân viên đó. <!-- [2026-12-21 08:43 AM khanhtd] PHASE-044 — G19: báo trường hợp không chia (đóng góp) -->
 - Trước lần đầu: khai hai lý do loại journal ở ACC18 (ví dụ *Chuyển chi phí lương sang cửa hàng khác* Nợ 13681 / Có 64111, *Nhận chi phí lương từ cửa hàng khác* Nợ 64111 / Có 33681), chọn ở NSU09 nhóm *Chia chi phí nhân viên luân chuyển*; danh mục đối tượng phải có đối tượng nội bộ `CN-<mã chi nhánh>` của cả hai chi nhánh. Thiếu thì máy chặn ghi sổ và nói thiếu gì.
 - Chi tiết bảng lương có bảng *Chi phí chuyển sang cửa hàng được hỗ trợ*. **Bỏ ghi sổ** bảng huỷ luôn các cặp phiếu này; ghi sổ lại thì gửi phiên bản mới.
 

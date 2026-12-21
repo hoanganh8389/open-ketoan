@@ -15,6 +15,7 @@ import { Drawer, Empty, ErrorBox, Loading } from '@/components/ui';
 import { EntryOpen } from '@/features/ledger/EntriesPage';
 import { NgayInput } from '@/components/NgayInput';
 import { BangNho } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Change { column: string; before: unknown; after: unknown }
 interface EditRow {
@@ -31,6 +32,7 @@ const show = (v: unknown) => (v === null || v === undefined || v === '' ? '(tr�
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function SuaDauButToanPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const { can } = useAuth();
   const [params, setParams] = useSearchParams();
   const [page, setPage] = useState(1);
@@ -114,8 +116,8 @@ export function SuaDauButToanPage() {
           ]} />
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: 8 }}>
             <small>Hiện {data.items.length} / {total} dòng · mới nhất trước</small>
-            <span><button type="button" className="btn" disabled={page <= 1} onClick={() => setPage(page - 1)}>Trước</button>{' '}
-              <button type="button" className="btn" disabled={page * PAGE_SIZE >= total} onClick={() => setPage(page + 1)}>Sau</button></span>
+            <span><button type="button" className="btn" disabled={page <= 1} title={page <= 1 ? t("bang:khoa.first_page") : undefined} onClick={() => setPage(page - 1)}>Trước</button>{' '}
+              <button type="button" className="btn" disabled={page * PAGE_SIZE >= total} title={page * PAGE_SIZE >= total ? t("bang:khoa.last_page") : undefined} onClick={() => setPage(page + 1)}>Sau</button></span>
           </div>
         </div>
       )}
@@ -127,6 +129,7 @@ export function SuaDauButToanPage() {
 }
 
 function EditDetail({ row, canAck, tech, onClose }: { row: EditRow; canAck: boolean; tech: boolean; onClose: () => void }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const [reason, setReason] = useState('');
   const ack = useMutation({
@@ -152,7 +155,7 @@ function EditDetail({ row, canAck, tech, onClose }: { row: EditRow; canAck: bool
           <label>Lý do xác nhận (ít nhất 10 ký tự)<br />
             <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} style={{ width: '100%' }} placeholder="vd: đã hỏi người sửa, đúng yêu cầu của kế toán trưởng" /></label>
           <ErrorBox error={ack.error ? errorText(ack.error) : null} />
-          <button type="button" className="btn btn-primary" disabled={reason.trim().length < 10 || ack.isPending} onClick={() => ack.mutate()}>Xác nhận đã xem</button>
+          <button type="button" className="btn btn-primary" disabled={reason.trim().length < 10 || ack.isPending} title={ack.isPending ? t("bang:busy") : reason.trim().length < 10 ? t("bang:khoa.reason_min", { n: 10 }) : undefined} onClick={() => ack.mutate()}>Xác nhận đã xem</button>
           <div><small>Xác nhận chỉ thêm một bản ghi mới, không sửa hay xoá dấu vết cũ.</small></div>
         </div>
       )}

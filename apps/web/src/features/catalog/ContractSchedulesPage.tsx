@@ -18,6 +18,7 @@ import { NgayInput } from '@/components/NgayInput';
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: bố cục chung khuôn MH11 (ThanhDanhSach + DataGrid gọn) — màn lịch / báo cáo có lọc ngày, không phải danh mục (đóng góp)
 // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — Đến hạn tới ngày + Trạng thái vào Bộ lọc; Đánh dấu đã trả / Lập yêu cầu TT thành việc trên dòng đã tích (đóng góp)
 import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Row {
   id: string; contractCode: string; contractName: string; contractType: string; partnerCode: string; partnerName: string;
@@ -125,6 +126,7 @@ export function ContractSchedulesPage() {
 // [2026-11-29 09:00 PM Nguyễn Văn Thủy] HD — GĐ9: dùng lại ở bước Kỳ thanh toán của hợp đồng (đóng góp)
 export type ScheduleRequestRow = Pick<Row, 'id' | 'contractCode' | 'partnerCode' | 'partnerName' | 'seq' | 'dueDate' | 'amount' | 'taxAmount' | 'description'> & { serviceFrom?: string | null; serviceTo?: string | null };
 export function RequestDialog({ row, onClose }: { row: ScheduleRequestRow; onClose: () => void }) {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const { data: branches } = useBranches();
   const [v, setV] = useState({
@@ -151,13 +153,13 @@ export function RequestDialog({ row, onClose }: { row: ScheduleRequestRow; onClo
     <Modal title={`Lập yêu cầu thanh toán — ${row.contractCode} kỳ ${row.seq}`} onClose={onClose}
       footer={<>
         <button className="btn" onClick={onClose}>Đóng</button>
-        <button className="btn" disabled={!ready} onClick={() => save.mutate(false)}>Lưu nháp</button>
-        <button className="btn btn-primary" disabled={!ready} onClick={() => save.mutate(true)}>Gửi duyệt</button>
+        <button className="btn" disabled={!ready} title={ready ? undefined : save.isPending ? t("bang:busy") : t("bang:khoa.request_need")} onClick={() => save.mutate(false)}>Lưu nháp</button>
+        <button className="btn btn-primary" disabled={!ready} title={ready ? undefined : save.isPending ? t("bang:busy") : t("bang:khoa.request_need")} onClick={() => save.mutate(true)}>Gửi duyệt</button>
       </>}>
-      <Field label="Đối tượng nhận tiền"><input className="input" disabled value={`${row.partnerCode} — ${row.partnerName}`} /></Field>
-      <Field label="Số tiền" hint={row.taxAmount ? `Gồm thuế nộp thay ${money(row.taxAmount)}` : undefined}><input className="input num" disabled value={money(amount)} /></Field>
+      <Field label="Đối tượng nhận tiền"><input className="input" disabled title={t("bang:khoa.display")} value={`${row.partnerCode} — ${row.partnerName}`} /></Field>
+      <Field label="Số tiền" hint={row.taxAmount ? `Gồm thuế nộp thay ${money(row.taxAmount)}` : undefined}><input className="input num" disabled title={t("bang:khoa.display")} value={money(amount)} /></Field>
       <Field label="Ngày yêu cầu"><NgayInput className="input" value={v.requestDate} onChange={(e) => setV({ ...v, requestDate: e.target.value })} /></Field>
-      <Field label="Hạn chi"><input className="input" disabled value={date(row.dueDate)} /></Field>
+      <Field label="Hạn chi"><input className="input" disabled title={t("bang:khoa.display")} value={date(row.dueDate)} /></Field>
       <Field label="Chi nhánh">
         <BranchPicker activeOnly value={branchCode} onChange={(c) => setV({ ...v, branchCode: c })} />
       </Field>

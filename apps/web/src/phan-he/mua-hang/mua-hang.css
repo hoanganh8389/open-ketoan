@@ -103,6 +103,9 @@
 .mh-bars small { font-size: 10px; color: var(--ink-500); margin-top: 2px; }
 .mh-row-warn td { background: #fff8ec; }
 .mh-row-bad td { background: #fdecec; }
+/* [2026-12-21 09:11 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt F: cùng màu dòng cảnh báo / lỗi trong BangDong (đè nền dòng của khung) (đóng góp) */
+html .bang-dong-khung table.bang-dong > tbody > tr.mh-row-warn > td { background: #fff8ec; }
+html .bang-dong-khung table.bang-dong > tbody > tr.mh-row-bad > td { background: #fdecec; }
 .mh-share { display: flex; gap: 3px; align-items: center; font-size: 11px; color: var(--ink-600, #44515f); margin-top: 2px; white-space: nowrap; }
 /* Xem nhanh NCC, lịch sử, hướng dẫn Excel */
 .mh-ncc-chip { position: relative; display: inline-flex; align-items: center; gap: 4px; }

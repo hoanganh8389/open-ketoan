@@ -75,7 +75,8 @@ export function ThueTncnPage() {
   const qtCols: GridColumn<Settlement>[] = [
     { key: 'year', header: 'Năm', type: 'code', width: 70, value: (s) => String(s.year) },
     { key: 'applyPeriod', header: 'Kỳ bù trừ', type: 'code', width: 90 },
-    { key: 'settleDate', header: 'Ngày chứng từ', type: 'code', width: 110 },
+    // [2026-12-21 09:09 AM khanhtd] PHASE-044 — cột ngày dùng kiểu date của lưới (dd/mm/yyyy, lọc theo ngày) như các màn khác (đóng góp)
+    { key: 'settleDate', header: 'Ngày chứng từ', type: 'date', width: 110 },
     { key: 'status', header: 'Trạng thái', width: 110, value: (s) => SETTLE_STATUS[s.status] },
     { key: 'note', header: 'Ghi chú', width: 240, value: (s) => s.note || (s.cancelledReason ?? '') },
   ];

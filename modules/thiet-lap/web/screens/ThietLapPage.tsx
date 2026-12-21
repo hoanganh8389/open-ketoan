@@ -5,7 +5,7 @@
  * Không nạp chứng từ mẫu vào đơn vị đang dùng (Q036-1).
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { ErrorBox, Field, Loading, PageHeader, Steps, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { BangDong, ErrorBox, Field, Loading, PageHeader, Steps, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 import {
   COMING_INDUSTRIES, STEPS, sampleCard, activeRun, blocksParam, ownCompanyRows, runOutcome, stepLine, taxCodeError, tenantChanged,
   type PresetInfo, type SetupPlan, type SetupRun, type SetupStatus, type TenantInfo,
@@ -19,6 +19,7 @@ const NEXT_LINKS = [
 ];
 
 export function ThietLapPage() {
+  const { t } = useT();
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
@@ -163,25 +164,26 @@ export function ThietLapPage() {
         {step === 2 && (
           <div className="card-body">
             {fullPlan.isLoading ? <Loading /> : fullPlan.error ? <ErrorBox error={errorText(fullPlan.error)} /> : (
-              <table className="grid">
-                <thead><tr><th style={{ width: 32 }} /><th>Khối</th><th className="num">Tổng</th><th className="num">Đã có</th><th className="num">Sẽ thêm</th></tr></thead>
-                <tbody>
-                  {ownCompanyRows(fullPlan.data!.blocks).map((b) => (
-                    <tr key={b.key}>
-                      <td><input type="checkbox" checked={b.locked || picked.includes(b.key)} disabled={b.locked}
-                        title={b.locked ? 'Cấu hình luôn nạp (chỉ ở lần đầu, khi đơn vị còn trắng)' : undefined}
-                        onChange={(e) => setPicked(e.target.checked ? [...picked, b.key] : picked.filter((x) => x !== b.key))} /></td>
-                      <td>{b.locked ? b.label : `Danh mục mẫu · ${b.label}`}{!b.locked && <span className="muted"> (hư cấu)</span>}</td>
-                      <td className="num">{b.total}</td><td className="num">{b.existing}</td><td className="num">{b.toAdd}</td>
-                    </tr>
-                  ))}
+              // [2026-12-21 08:47 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt E: bảng khối nạp sang BangDong của ui-kit; dòng danh mục chuẩn ở dongThem (đóng góp)
+              <BangDong
+                rows={ownCompanyRows(fullPlan.data!.blocks)}
+                rowKey={(b) => b.key}
+                cot={[
+                  { key: 'pick', ten: '', title: t('thiet-lap:tbl.pick'), rong: 32, o: (b) => (
+                    <input type="checkbox" checked={b.locked || picked.includes(b.key)} disabled={b.locked}
+                      title={b.locked ? 'Cấu hình luôn nạp (chỉ ở lần đầu, khi đơn vị còn trắng)' : undefined}
+                      onChange={(e) => setPicked(e.target.checked ? [...picked, b.key] : picked.filter((x) => x !== b.key))} />) },
+                  { key: 'block', ten: t('thiet-lap:tbl.block'), o: (b) => <>{b.locked ? b.label : `Danh mục mẫu · ${b.label}`}{!b.locked && <span className="muted"> (hư cấu)</span>}</> },
+                  { key: 'total', ten: t('thiet-lap:tbl.total'), so: true, rong: 80, o: (b) => b.total },
+                  { key: 'existing', ten: t('thiet-lap:tbl.existing'), so: true, rong: 80, o: (b) => b.existing },
+                  { key: 'toAdd', ten: t('thiet-lap:tbl.to_add'), so: true, rong: 80, o: (b) => b.toAdd },
+                ]}
+                dongThem={(
                   <tr>
                     <td><input type="checkbox" checked disabled title="Đã nạp lúc tạo đơn vị" /></td>
-                    <td>Danh mục chuẩn (hệ thống tài khoản, loại thuế…) <span className="muted">— đã có từ lúc tạo đơn vị, xem ở <a href="/tien-ich/du-lieu-goc">TI08</a></span></td>
-                    <td colSpan={3} />
+                    <td colSpan={4} style={{ whiteSpace: 'normal' }}>Danh mục chuẩn (hệ thống tài khoản, loại thuế…) <span className="muted">— đã có từ lúc tạo đơn vị, xem ở <a href="/tien-ich/du-lieu-goc">TI08</a></span></td>
                   </tr>
-                </tbody>
-              </table>
+                )} />
             )}
             <p className="muted">Danh mục mẫu mặc định tắt: chỉ tick khi muốn thử với mặt hàng, đối tượng hư cấu. Đã có mã thì bỏ qua, không sửa bản ghi của bạn.</p>
             {chosenPlan.data && !chosenPlan.data.allowed && <ErrorBox error={chosenPlan.data.reason} />}
@@ -199,20 +201,17 @@ export function ThietLapPage() {
           <div className="card-body">
             {!run.data ? <Loading text="Đang bắt đầu…" /> : (
               <>
-                <table className="grid">
-                  <tbody>
-                    {run.data.steps.map((s) => {
-                      const l = stepLine(s);
-                      return (
-                        <tr key={s.key}>
-                          <td>{s.label}</td>
-                          <td><span className={`badge ${l.badge}`}>{l.text}</span></td>
-                          <td className="muted">{s.firstError ? `${s.firstError.code}: ${s.firstError.message} (mã tra ${s.firstError.requestId})` : ''}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                {/* [2026-12-21 08:47 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt E: tiến độ nạp sang BangDong của ui-kit, thêm tiêu đề cột (đóng góp) */}
+                <BangDong
+                  rows={run.data.steps}
+                  rowKey={(s) => s.key}
+                  cot={[
+                    { key: 'step', ten: t('thiet-lap:tbl.step'), o: (s) => s.label },
+                    { key: 'status', ten: t('thiet-lap:tbl.status'), o: (s) => { const l = stepLine(s); return <span className={`badge ${l.badge}`}>{l.text}</span>; } },
+                    { key: 'error', ten: t('thiet-lap:tbl.error'), oClass: () => 'muted',
+                      o: (s) => (s.firstError ? `${s.firstError.code}: ${s.firstError.message} (mã tra ${s.firstError.requestId})` : ''),
+                      oTitle: (s) => (s.firstError ? `${s.firstError.code}: ${s.firstError.message} (mã tra ${s.firstError.requestId})` : undefined) },
+                  ]} />
                 {run.data.error && <ErrorBox error={run.data.error} />}
                 {outcome === 'retry' && <p className="muted">Phần đã nạp giữ nguyên. <b>Thử lại</b> nạp tiếp phần còn thiếu, không nhân đôi.</p>}
                 {outcome === 'ok' && (

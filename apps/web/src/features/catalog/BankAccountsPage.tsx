@@ -21,6 +21,7 @@ import { OXemThungRac, useThungRacDanhSach } from './thungRacDanhSach';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { AccountPicker } from '@/components/pickers';
 import { useBranches, BranchPicker } from '@/components/filters';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export interface BankAccount {
   code: string; bankName: string; bankBranch: string; accountNo: string; holder: string; accountCode: string; accountName: string; bankAddress: string; bankPhone: string; contact: string;
@@ -101,6 +102,7 @@ export function BankAccountsPage() {
 
 // [2026-12-15 01:00 AM Nguyễn Văn Thủy] TIEN — dùng để thêm nhanh tài khoản ngân hàng ngay ở ô Tài khoản chi / Nộp vào tài khoản của phiếu tiền gửi (đóng góp)
 export function BankForm({ value, onClose, onSaved }: { value: Partial<BankAccount> & { isNew?: boolean }; onClose: () => void; onSaved?: (code: string) => void }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const branches = useBranches().data ?? [];
   const [v, setV] = useState(value);
@@ -119,7 +121,7 @@ export function BankForm({ value, onClose, onSaved }: { value: Partial<BankAccou
   return (
     <Modal viewAgain={viewAgain} viewFirst={!value.isNew} title={value.isNew ? 'Thêm tài khoản ngân hàng' : `Tài khoản ngân hàng ${value.code ?? ''}`} onClose={onClose}
       footer={<><button className="btn btn-primary" disabled={save.isPending || !v.code || !v.bankName || !v.accountNo || !v.accountCode || Boolean(maTrung)} title={maTrung || undefined} onClick={() => save.mutate()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
-      <Field label="Mã ngân hàng (*)" error={maTrung || null}><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} onChange={(e) => set({ code: e.target.value.trim() })} placeholder="VCB-HN" autoFocus /></Field>
+      <Field label="Mã ngân hàng (*)" error={maTrung || null}><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} title={!value.isNew ? t("bang:khoa.code_locked") : undefined} onChange={(e) => set({ code: e.target.value.trim() })} placeholder="VCB-HN" autoFocus /></Field>
       <Field label="Điện thoại"><input className="input" value={v.bankPhone ?? ''} onChange={(e) => set({ bankPhone: e.target.value })} /></Field>
       <Field label="Tên ngân hàng (*)" full><input className="input" value={v.bankName ?? ''} onChange={(e) => set({ bankName: e.target.value })} placeholder="Vietcombank - CN Thành Công" /></Field>
       <Field label="Địa chỉ" full><input className="input" value={v.bankAddress ?? ''} onChange={(e) => set({ bankAddress: e.target.value })} /></Field>

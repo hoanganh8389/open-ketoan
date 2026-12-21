@@ -8,6 +8,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { useCayDonVi } from '@/lib/cayDonVi';
 import { ListPicker } from '@/components/pickers';
+import { useT } from '@bizcity/web-shell/i18n';
 
 // [2026-11-11 12:00 AM Nguyễn Văn Thủy] MH — nút + cạnh ô kho: thêm kho cho chi nhánh ngay trên phiếu (đóng góp)
 // [2026-11-26 12:40 AM Nguyễn Văn Thủy] MH-NHAN — nút + thêm phân kho bằng hộp Phân kho của sơ đồ tổ chức, gắn sẵn đơn vị (đóng góp)
@@ -41,7 +42,7 @@ export const khoFullLabel = (all: KhoOption[], branchCode?: string, code?: strin
   return c ? `${c}${w ? ` · ${w.name}` : ''}` : 'mặc định (chưa thiết lập kho)';
 };
 
-export function ChonKho(props: { branchCode: string; value: string; onChange: (code: string, ownerBranch?: string) => void; disabled?: boolean; avoid?: string; /** Nghiệp vụ: chỉ hiện kho thuộc loại dùng được, tự chọn theo loại ưu tiên. */ op?: string; /** [2026-11-21 Nguyễn Văn Thủy] gồm cả kho của mọi chi nhánh con (đệ quy), nhóm theo chi nhánh; onChange trả thêm chi nhánh sở hữu kho (đóng góp) */ conCua?: boolean }) {
+export function ChonKho(props: { branchCode: string; value: string; onChange: (code: string, ownerBranch?: string) => void; disabled?: boolean; /** Lý do khoá ô (R-BLOCK), màn cha truyền khi `disabled`. */ title?: string; avoid?: string; /** Nghiệp vụ: chỉ hiện kho thuộc loại dùng được, tự chọn theo loại ưu tiên. */ op?: string; /** [2026-11-21 Nguyễn Văn Thủy] gồm cả kho của mọi chi nhánh con (đệ quy), nhóm theo chi nhánh; onChange trả thêm chi nhánh sở hữu kho (đóng góp) */ conCua?: boolean }) {
   const [adding, setAdding] = useState(false);
   const { can } = useAuth();
   const canAdd = !props.disabled && Boolean(props.branchCode) && can('catalog:write');
@@ -59,7 +60,9 @@ export function ChonKho(props: { branchCode: string; value: string; onChange: (c
   );
 }
 
-function ChonKhoO({ branchCode, value, onChange, disabled, avoid, op, conCua }: { branchCode: string; value: string; onChange: (code: string, ownerBranch?: string) => void; disabled?: boolean; avoid?: string; op?: string; conCua?: boolean }) {
+// [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: nhận `title` (lý do khoá) từ màn cha, chuyển xuống ListPicker; ô chưa chọn chi nhánh nói lý do qua t() (đóng góp)
+function ChonKhoO({ branchCode, value, onChange, disabled, title, avoid, op, conCua }: { branchCode: string; value: string; onChange: (code: string, ownerBranch?: string) => void; disabled?: boolean; title?: string; avoid?: string; op?: string; conCua?: boolean }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const all = useKho();
   const cay = useCayDonVi();
   // Chi nhánh con (đệ quy) theo cây cơ cấu, xếp theo cây — kho của chúng nhóm dưới tên chi nhánh.
@@ -80,7 +83,7 @@ function ChonKhoO({ branchCode, value, onChange, disabled, avoid, op, conCua }: 
     const pick = avoid && def?.code === avoid ? list.find((w) => w.code !== avoid) : def;
     if ((pick?.code ?? '') !== value) onChange(pick?.code ?? '');
   }, [branchCode, all.length, avoid, allowed?.join()]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!branchCode) return <select className="select input" disabled><option>— chọn chi nhánh trước —</option></select>;
+  if (!branchCode) return <select className="select input" disabled title={t("bang:khoa.need_branch")}><option>— chọn chi nhánh trước —</option></select>;
   if (!list.length && !khoCon.length) return <select className="select input" disabled title="Chi nhánh chưa có phân kho: bấm + bên cạnh để khai (hoặc ở Danh mục kho DM12)"><option>chưa có phân kho — bấm + để khai</option></select>;
   // [2026-11-21 12:00 AM Nguyễn Văn Thủy] MH — ô gõ tìm (mã kho, tên kho, mã / tên chi nhánh), kho xếp theo cây chi nhánh: chi nhánh đang chọn trước, chi nhánh con thụt vào (đóng góp)
   const items = [
@@ -88,7 +91,7 @@ function ChonKhoO({ branchCode, value, onChange, disabled, avoid, op, conCua }: 
     ...khoCon.flatMap(({ u, ws }) => ws.map((w) => ({ code: w.code, name: `${w.name}${allowed && w.typeCode ? ` (${w.typeCode})` : ''}`, hint: u.code, level: 2 }))),
   ];
   return (
-    <ListPicker items={items} value={value} disabled={disabled} nameOnly style={{ width: '100%' }}
+    <ListPicker items={items} value={value} disabled={disabled} title={title} nameOnly style={{ width: '100%' }}
       placeholder={def ? `${def.code} · ${def.name}` : khoCon.length ? `${branchCode} chưa có kho riêng — chọn kho chi nhánh con` : 'chọn kho'}
       emptyText="Không có kho khớp" onChange={(c) => onChange(c, all.find((w) => w.code === c)?.branchCode)} />
   );

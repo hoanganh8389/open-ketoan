@@ -20,6 +20,7 @@ import { STATE_LABEL, invoiceApi, type InvoiceRow } from '../hoa-don/api';
 import '../mua-hang.css';
 // [2026-12-15 02:00 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: thanh ThanhDanhSach (Chi nhánh · Kỳ · Tình trạng | Làm mới · Xuất Excel · Bộ lọc NCC · Cột), bảng gọn; ô tình trạng thành ChipTrangThai (tổng tiền ở chú thích), chi nhánh chọn nhiều (đóng góp)
 import { ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 // [2026-12-15 11:17 AM Võ Hoàng] PHASE-047 — S047-40: §3g — chip Tình trạng (trai) → ô chọn trong ngăn Bộ lọc; trai chỉ còn cảnh báo động "Quá hạn HĐ (N)"; kỳ mặc định tháng hiện tại (trước: 90 ngày) (đóng góp)
 
 type Trang = 'qua-han' | 'thieu' | 'cho' | 'lech' | 'co' | 'khong' | 'hd-le';
@@ -39,6 +40,7 @@ const congNgay = (d: string, n: number) => { const x = new Date(`${d}T00:00:00Z`
 interface Dong { doc: StoredDoc; trang: Exclude<Trang, 'hd-le'>; han: string; plan?: InvoicePlan; hds: { key: string; row?: InvoiceRow }[]; goiY: InvoiceRow[]; don?: StoredDoc; lechText?: string }
 
 export function DoiChieuHoaDonPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const names = useNames();
   const mh = useMuaHang();
   const [from, setFrom] = useState(`${today().slice(0, 7)}-01`);
@@ -145,7 +147,7 @@ export function DoiChieuHoaDonPage() {
           <select className="select input" style={{ width: 220 }} value={id} onChange={(e) => setChon((c) => ({ ...c, [`hd-${r.id}`]: e.target.value }))}>
             {ps.map((x) => <option key={x.doc.id} value={x.doc.id}>{x.doc.docNo} · {dmy(x.doc.receivedDate ?? x.doc.docDate)} · {vnd(x.doc.totals.total)}{khop(r.total, x.doc.totals.total) ? ' ✓' : ''}</option>)}
           </select>
-          <button type="button" className="btn btn-xs btn-primary" disabled={busy === p.doc.id} onClick={() => void gan(p.doc.id, r.id!, p.doc.docNo, label(r), p.doc.status === 'approved')}>{busy === p.doc.id ? '…' : 'Gắn'}</button>
+          <button type="button" className="btn btn-xs btn-primary" disabled={busy === p.doc.id} title={busy === p.doc.id ? t("bang:busy") : undefined} onClick={() => void gan(p.doc.id, r.id!, p.doc.docNo, label(r), p.doc.status === 'approved')}>{busy === p.doc.id ? '…' : 'Gắn'}</button>
         </span>;
       } },
   ];

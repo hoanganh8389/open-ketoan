@@ -22,6 +22,13 @@ Chỉ người có quyền **Quản trị người dùng** (`users:write`, thư�
 - **Cấp quyền của một module** cho một nhóm người: tạo vai trò đơn vị, Cho quyền module đó, rồi gán vai trò cho những người cần.
 - Mọi thay đổi được ghi nhật ký kèm lý do; lịch sử gán và luật không bị xoá, chỉ thu hồi.
 
+## Việc đang mở không ai làm được
+<!-- [2026-12-21 10:30 AM kiennt] BL-17 — thẻ việc không ai làm được ở thẻ Người dùng (đóng góp) -->
+
+Ở đầu thẻ **Người dùng** có ô **Việc đang mở không ai làm được**: các việc của chứng từ đang mở (duyệt xuất hoặc nhận hàng của phiếu chuyển kho, xác nhận đã nhận tiền của phiếu chuyển tiền, duyệt đề nghị thanh toán…) mà **không người dùng nào còn hiệu lực** có quyền làm **tại chi nhánh phải làm**. Chi nhánh phải làm tính theo phía của chứng từ: duyệt xuất ở bên xuất, nhận hàng và nhận tiền ở bên nhận. Chủ đơn vị không được tính — chủ đơn vị làm được mọi việc, nếu tính thì ô này luôn trống. Người lập phiếu không được tính là người duyệt phiếu của chính mình.
+
+Thấy một việc ở đây: gán vai trò có quyền đó **tại chi nhánh** ghi ở cột *Chi nhánh phải làm* cho người sẽ làm (vd thêm thủ kho tại kho tổng). Từ lần tải sau việc rời ô này và hiện trong **Việc cần làm** của người vừa gán. Chỉ người có quyền Quản trị người dùng thấy ô này. Xem thêm [Hàng việc](hang-viec.md).
+
 ## Với kế toán
 
 Một người làm hai việc (vừa nhập liệu vừa duyệt) thì gán thêm vai trò bổ sung có thời hạn, rồi thu hồi khi xong. Muốn chặn một người xem sổ cái mà vẫn giữ nguyên các quyền khác: tạo vai trò *Hạn chế*, Cấm `ledger:*`, gán cho người đó.

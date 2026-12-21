@@ -17,6 +17,7 @@ import { docNgay } from '../thanh-phan/NhapExcelChung';
 import { BangDongHoaDon } from './BangDongHoaDon';
 import { invoiceApi, type InvoiceInput, type Prepared, type PreparedMst } from './api';
 import { NgayInput } from '@/components/NgayInput';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const COLS: GuideColumn[] = [
   { name: 'Ký hiệu mẫu hoá đơn', aliases: 'Mẫu số', example: '1', note: 'Tuỳ chọn' },
@@ -96,6 +97,7 @@ function fromRows(rows: Record<K, string>[]): { invoices: ParsedInvoice[]; error
 }
 
 export function NhapHoaDon({ mode, partnerCode = '', lockPartner, onClose, onDone }: { mode: 'excel'; partnerCode?: string; lockPartner?: boolean; onClose: () => void; onDone: () => void }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const names = useNames();
   const [partner, setPartner] = useState(partnerCode);
   const [file, setFile] = useState('');
@@ -151,7 +153,7 @@ export function NhapHoaDon({ mode, partnerCode = '', lockPartner, onClose, onDon
       <div className="full">
       <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <span style={{ fontSize: 13 }}>Nhà cung cấp</span>
-        <div style={{ width: 280 }}><PartnerPicker kind="supplier" value={partner} onChange={(v) => { setPartner(v); setList([]); }} disabled={lockPartner} placeholder="Tự tìm theo MST người bán trong tệp" /></div>
+        <div style={{ width: 280 }}><PartnerPicker kind="supplier" value={partner} onChange={(v) => { setPartner(v); setList([]); }} disabled={lockPartner} title={lockPartner ? t("bang:khoa.partner_locked") : undefined} placeholder="Tự tìm theo MST người bán trong tệp" /></div>
         <button className="btn" disabled={busy} onClick={() => input.current?.click()}><FileUp size={14} /> {busy ? 'Đang đọc…' : 'Chọn tệp Excel…'}</button>
         <input ref={input} type="file" hidden accept={mode === 'excel' ? '.xlsx,.xls,.csv' : 'image/*,application/pdf'} onChange={(e) => e.target.files?.[0] && void pick(e.target.files[0])} />
         {file && <span className="muted" style={{ fontSize: 12 }}>{file}</span>}

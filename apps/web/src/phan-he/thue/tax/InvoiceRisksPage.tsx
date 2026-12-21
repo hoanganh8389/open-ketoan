@@ -21,6 +21,7 @@ import { NgayInput } from '@/components/NgayInput';
 // [2026-12-15 11:17 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) cho THUE02 — hai thẻ thành TheDanhSach; mỗi thẻ một ThanhDanhSach: Hoá đơn rủi ro = ô kỳ
 //   (mặc định tháng này, trước: từ đầu năm) · Làm mới · Xuất · In · Bộ lọc (Loại cảnh báo) · Cột · Hướng dẫn; Người nộp thuế rủi ro = Thêm · Làm mới · Nhập Excel · Xuất · In · Cột · Hướng dẫn (đóng góp)
 import { TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface RiskRow { key: string; serial: string; no: string; date: string; taxCode: string; name: string; beforeTax: number; tax: number; inBooks: boolean; docNo: string; eventId: string | null; branchCode: string; reasons: { code: string; text: string }[] }
 interface Risky { id: string; taxCode: string; name: string; risk: RiskKind; effectiveDate: string | null; source: string; note: string; updatedBy: string; updatedAt: string }
@@ -127,6 +128,7 @@ async function readRiskyExcel(file: File): Promise<{ items: RiskyTaxpayerInput[]
 }
 
 function RiskyListTab() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const { can } = useAuth();
   const qc = useQueryClient();
   const tt = useThaoTac('thue.hoa-don-rui-ro');
@@ -177,7 +179,7 @@ function RiskyListTab() {
       )}
       {editing && (
         <Modal viewAgain={viewAgain} viewFirst={Boolean(editing.name || editing.source)} title="Người nộp thuế rủi ro" onClose={() => setEditing(null)}
-          footer={<><button className="btn" onClick={() => setEditing(null)}>Huỷ</button><button className="btn btn-primary" disabled={save.isPending || editing.taxCode.trim().length < 10} onClick={() => save.mutate([editing])}>Ghi</button></>}>
+          footer={<><button className="btn" onClick={() => setEditing(null)}>Huỷ</button><button className="btn btn-primary" disabled={save.isPending || editing.taxCode.trim().length < 10} title={save.isPending ? t("bang:busy") : editing.taxCode.trim().length < 10 ? t("bang:khoa.taxcode_min") : undefined} onClick={() => save.mutate([editing])}>Ghi</button></>}>
           <Field label="Mã số thuế (*)" hint={taxCodeProblem(editing.taxCode) ?? undefined}><input className="input mono" value={editing.taxCode} onChange={(e) => setEditing({ ...editing, taxCode: e.target.value.trim() })} /></Field>
           <Field label="Tên"><input className="input" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></Field>
           <Field label="Loại rủi ro"><select className="select input" value={editing.risk} onChange={(e) => setEditing({ ...editing, risk: e.target.value as RiskKind })}>{(Object.keys(RISK_KINDS) as RiskKind[]).map((k) => <option key={k} value={k}>{RISK_KINDS[k]}</option>)}</select></Field>

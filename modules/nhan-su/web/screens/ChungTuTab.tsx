@@ -40,7 +40,8 @@ export function ChungTuTab({ today, onNotice, onError }: { today: string; onNoti
     ch.cot,
     { key: 'symbol', header: 'Ký hiệu', type: 'code', width: 90 },
     { key: 'no', header: 'Số', type: 'code', width: 90 },
-    { key: 'issueDate', header: 'Ngày lập', type: 'code', width: 100 },
+    // [2026-12-21 09:09 AM khanhtd] PHASE-044 — cột ngày dùng kiểu date của lưới (dd/mm/yyyy, lọc theo ngày) như các màn khác (đóng góp)
+    { key: 'issueDate', header: 'Ngày lập', type: 'date', width: 100 },
     { key: 'employee', header: 'Nhân viên', width: 200, value: (c) => `${c.snapshot.employee.code} — ${c.snapshot.employee.name}` },
     { key: 'months', header: 'Tháng', width: 80, value: (c) => (c.fromMonth === c.toMonth ? String(c.fromMonth) : `${c.fromMonth}–${c.toMonth}`) },
     { key: 'taxable', header: 'Thu nhập chịu thuế', type: 'money', width: 130, value: (c) => c.snapshot.figures.taxable },

@@ -70,6 +70,7 @@ export function ApiKeysPage() {
 }
 
 function KeyForm({ onClose, onCreated }: { onClose: () => void; onCreated: (key: string) => void }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const [name, setName] = useState('');
   const [scopes, setScopes] = useState<string[]>(['documents:write', 'reports:read']);
@@ -80,7 +81,7 @@ function KeyForm({ onClose, onCreated }: { onClose: () => void; onCreated: (key:
   const toggle = (s: string) => setScopes((x) => (x.includes(s) ? x.filter((y) => y !== s) : [...x, s]));
   return (
     <Modal title="Tạo khoá API" onClose={onClose}
-      footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={save.isPending || !name || !scopes.length} onClick={() => save.mutate()}>Tạo</button></>}>
+      footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={save.isPending || !name || !scopes.length} title={save.isPending ? t("bang:busy") : !name ? t("bang:khoa.need_name") : !scopes.length ? t("bang:khoa.need_scope") : undefined} onClick={() => save.mutate()}>Tạo</button></>}>
       <Field label="Tên (để nhận biết)" full><input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: Hệ thống bán hàng" /></Field>
       <Field label="Phạm vi" full>
         {SCOPES.map(([s, l]) => <label key={s} className="checkbox"><input type="checkbox" checked={scopes.includes(s)} onChange={() => toggle(s)} /> {l}</label>)}

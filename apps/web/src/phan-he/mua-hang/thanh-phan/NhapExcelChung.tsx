@@ -10,6 +10,7 @@ import { Modal } from '@/components/ui';
 import { ExcelGuide, type GuideColumn } from './ExcelGuide';
 import { BangNho } from '@/components/khung';
 import { num } from '@/lib/format';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export interface ExcelImportSpec<K extends string, T> {
   title: string;
@@ -30,6 +31,7 @@ export interface ExcelImportSpec<K extends string, T> {
 }
 
 export function NhapExcelChung<K extends string, T>({ s, onClose, onAdd }: { s: ExcelImportSpec<K, T>; onClose: () => void; onAdd: (list: T[]) => void }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [rows, setRows] = useState<{ row: number; value?: T; error?: string }[]>([]);
   const [file, setFile] = useState('');
   const [err, setErr] = useState('');
@@ -61,7 +63,7 @@ export function NhapExcelChung<K extends string, T>({ s, onClose, onAdd }: { s: 
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setRows([]); }
   };
   return (
-    <Modal wide title={s.title} onClose={onClose} footer={<><button className="btn btn-primary" disabled={!ok.length} onClick={() => onAdd(ok)}>Đưa {num(ok.length)} dòng hợp lệ vào</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+    <Modal wide title={s.title} onClose={onClose} footer={<><button className="btn btn-primary" disabled={!ok.length} title={!ok.length ? t("bang:khoa.no_valid_rows") : undefined} onClick={() => onAdd(ok)}>Đưa {num(ok.length)} dòng hợp lệ vào</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <div className="full"><ExcelGuide columns={s.columns} file={s.file} defaultOpen={!rows.length} mau={s.mau} /></div>
       <div className="full mh-drop" style={{ marginTop: 8 }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) void pick(f); }}>
         <FileUp size={18} /> <span>{file ? `Tệp: ${file}` : 'Kéo thả tệp Excel vào đây hoặc'}</span>

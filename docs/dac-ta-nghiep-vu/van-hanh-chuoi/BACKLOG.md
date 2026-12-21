@@ -10,15 +10,15 @@ Cỡ: **nhỏ** là một chỗ, ít tệp; **vừa** là một API và một m�
 | Mã | Việc | Nơi sửa | Xong khi | Cỡ | Chờ |
 |---|---|---|---|---|---|
 | BL-01 | Màn việc và bảng điều khiển phân biệt thiếu quyền, lỗi, hết việc | `apps/web/src/layout/rail/useViec.ts`, `ViecPanel.tsx` | UAT34. Nguồn trả 403 thì không hiện "Không có việc", không hiện số 0 | Nhỏ | Không |
-| BL-02 | API chi tiết cặp nội bộ theo từng chiều, đọc đúng chính sách đang áp; nâng TC02 thẻ B | `apps/api/src/phan-he/ke-toan/reports/debt-reports.ts`, `KiemSoatNoiBoPage.tsx` | UAT50, UAT51. D5, D7, D8 đổi kết quả đúng. UAT52 (trả nợ, bù trừ) làm sau, chờ S048-20 | Vừa | Không, cho phần đọc |
-| BL-03 | Nhận ra cùng một lần thanh toán đến từ phiếu bán và phiếu thu | Cửa nạp. **Chạm hợp đồng dùng chung**, cần chữ chốt | Phần bill trùng của UAT43. D10: lần hai bị từ chối hoặc giữ chờ, tiền ghi một lần | Vừa | Chữ chốt thiết kế |
-| BL-04 | Người lập không tự duyệt phiếu chuyển kho (H4) | PHASE-028 · 82, P4 | H4 đổi từ `it.fails` sang đạt; UAT31 | Vừa | open-silk Δ2 |
+| BL-02 | API chi tiết cặp nội bộ theo từng chiều, đọc đúng chính sách đang áp; nâng TC02 thẻ B | `apps/api/src/phan-he/ke-toan/reports/debt-reports.ts`, `KiemSoatNoiBoPage.tsx` | UAT50, UAT51. D5, D7, D8 đổi kết quả đúng. UAT52 (trả nợ, bù trừ) tách sang việc L3-01, chờ S048-20 | Vừa | Không, cho phần đọc |
+| BL-03 | Nhận ra cùng một lần thanh toán đến từ phiếu bán và phiếu thu | Cửa nạp. **Chạm hợp đồng dùng chung**. Hai bước: (1) chữ chốt thiết kế, không chờ ai; (2) triển khai, chờ chữ chốt được duyệt <!-- [2026-12-20 11:59 PM Nguyễn Văn Thủy] BIZ-SPEC — đồng bộ backlog theo Prompt 02 §4 (đóng góp) --> | Phần bill trùng của UAT43. D10: lần hai bị từ chối hoặc giữ chờ, tiền ghi một lần | Vừa | Bước 2 chờ bước 1 |
+| BL-04 | Người lập không tự duyệt phiếu chuyển kho (H4) | PHASE-028 · 82, P4 | H4 đổi từ `it.fails` sang đạt (ca L4-C01). UAT31 (uỷ quyền hết giờ) là ca của BL-16, không phải của việc này | Vừa | open-silk Δ2 |
 
 ## Đợt 2: nối liền vòng xử lý
 
 | Mã | Việc | Nơi sửa | Xong khi | Cỡ | Chờ |
 |---|---|---|---|---|---|
-| BL-05 | Hồ sơ ngoại lệ: giao, nhận, giải trình, kiểm lại, đóng, mở lại | Trong `modules/tra-cuu`, dùng `entity_tasks` | UAT35, UAT36, UAT37 | Lớn | open-silk Δ4; Q-01 |
+| BL-05 | Hồ sơ ngoại lệ: giao, nhận, giải trình, kiểm lại, đóng, mở lại | Trong `modules/tra-cuu`, dùng `entity_tasks` | UAT35, UAT36, UAT37 | Lớn | open-silk Δ4. Q-01 chỉ chặn chính sách chuyển cấp khi ghế trống, không chặn hồ sơ |
 | BL-06 | Treo đầu kỳ, theo lô; tách nhận và mất trên HH01 | `apps/api/src/phan-he/kho/stock-transfers.ts` | UAT46, UAT48. D2, D4 đổi kết quả đúng | Vừa | Không |
 | BL-13 | Mức quyền "thấy lượng, không thấy giá" | Báo cáo kho, HT18, tệp xuất | Phần che giá của UAT40. D3: thủ kho thấy lượng, API không trả giá | Vừa | Không (Q-07 đã chốt) |
 | BL-17 | Việc đúng ghế, đúng phía; thêm nguồn chuyển kho, nộp tiền | `apps/api/src/modules/system/queue.routes.ts` | UAT30, UAT33. Số đếm bằng số dòng với mọi vai | Vừa | S028-32; bổ sung hạn sau Δ4 |
@@ -30,7 +30,7 @@ Cỡ: **nhỏ** là một chỗ, ít tệp; **vừa** là một API và một m�
 | Mã | Việc | Nơi sửa | Xong khi | Cỡ | Chờ |
 |---|---|---|---|---|---|
 | BL-07 | Nối ca bán với phiếu nộp, ghi số thực nhận | `modules/pos`, Q2 | UAT41, UAT42 | Vừa | open-pos gửi mã ca |
-| BL-18 | Sao kê, ghép và bỏ ghép bill QR. **Chính là S048-23** | Theo PHASE-048 · 26 §3 | UAT43, UAT44, UAT45 | Lớn | BL-03 và hợp đồng sao kê (L1-13). Lane 3 (Thuy2k) phụ trách |
+| BL-18 | Sao kê, ghép và bỏ ghép bill QR. S048-23 (ghép bill với lần tiền về, không đọc sao kê) đã lên `main` ở #2229; phần còn lại là sao kê, ghép theo dòng báo có, bỏ ghép có lý do | Theo PHASE-048 · 26 §3 và 27 | UAT43, UAT44, UAT45 | Lớn | BL-03 và hợp đồng sao kê (L1-13). Lane 3 (Thuy2k) phụ trách |
 | BL-10 | Mục đích chuyển tiền; bảng vốn, giá vốn, chi phí, nghĩa vụ | Q2, ACC11, TC02 | UAT53, UAT54, UAT55 | Vừa | S048-20 |
 | BL-11 | Ma trận sẵn sàng khoá kỳ theo đơn vị | ACC2 | UAT56 | Vừa | BL-02, BL-08 |
 | BL-12 | Loại trừ ngoài sổ, kiểm, duyệt, trả lại, số lần lập | ACC99 | UAT57 tới UAT62. Số dòng sổ cái không đổi trước và sau khi lập | Lớn | BL-02, BL-11; Q-10 cho E04 |
@@ -62,6 +62,11 @@ Nghiệp vụ và điều kiện nghiệm thu: [không gian làm việc](../khon
 | BL-27 | Khung chứng từ chung: bước tiếp theo, ai làm được, trao đổi | Theo View Framework §8.2 (PHASE-047) | UAT73, UAT74, UAT75, UAT76 | Lớn | BL-19; người giữ PHASE-047 |
 | BL-28 | Bộ lọc dùng chung theo vai | `BoLocCuaToi.tsx`, phần lõi bộ lọc chung | UAT80 | Vừa | BL-22 |
 | BL-29 | Nhật ký ghế, máy, phiếu dở gốc | Nhật ký thao tác | UAT83 | Vừa | Δ3 |
+
+## Bổ sung kiểm soát và độ trưởng thành
+<!-- [2026-12-20 11:59 PM Nguyễn Văn Thủy] BIZ-SPEC — đồng bộ backlog theo Prompt 02 §4 (đóng góp) -->
+
+Mười nhóm KT-01 tới KT-10 (phiếu dở khi vắng, mất mạng, đồng thời, nhiều phát hiện, độ đủ dữ liệu, tái cấu trúc, gian lận, khoá kỳ liên đơn vị, khung chứng từ, điều tra) gắn vào BL đã có, không mở BL mới: [bổ sung kiểm soát](BO-SUNG-KIEM-SOAT.md). Bảng trưởng thành ERP, điều kiện chặn sẵn sàng và sổ sự cố: [trưởng thành ERP](TRUONG-THANH-ERP.md). Ca `KTxx-Cn` là đề xuất; người giữ việc chuyển vào lane khi chủ dự án duyệt.
 
 ## Không làm trong đợt này
 

@@ -5,6 +5,7 @@
  * chấp nhận lại. Số dư sổ theo tài khoản người xem nhập (vd 33831, 3384, 3386) chỉ để tham khảo cạnh số còn phải nộp cuối kỳ trên C12.
  */
 // [2026-12-17 02:45 PM khanhtd] PHASE-044 — G11 / NT-NS-005: form nhập C12-TS, đối chiếu từng quỹ, chấp nhận lệch (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useEffect, useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { C12_STATUS, M, P, fieldErrors, focusFirst, money, type C12Fund, type C12View } from '../lib';
@@ -77,11 +78,11 @@ export function C12Form({ unitId, unitCode, period, onClose, onDone }: { unitId:
     void run(() => api.post<C12View>(`${M}/c12/chap-nhan`, { unitId, period, reason: reason.trim(), rowVersion: d!.notice!.rowVersion }),
       () => `Đã chấp nhận lệch C12-TS đơn vị ${unitCode} kỳ ${period} — nộp BH theo số trên bảng lương`);
   }
-  const box = (f: string) => errs[f] && <div className="field-error" role="alert">{errs[f]}</div>;
+  const box = (f: string) => errs[f] && <div className="o-loi-chu" role="alert">{errs[f]}</div>;
   const writable = can(P.chiLap);
   const input = (k: Key, label: string) => (
     <div data-field={k}><Field label={label} hint={hint(k)}>
-      <input className={`input${errs[k] ? ' is-invalid' : ''}`} inputMode="decimal" value={v[k]} disabled={!writable} title={label}
+      <input className={`input${errs[k] ? ' o-loi' : ''}`} inputMode="decimal" value={v[k]} disabled={!writable} title={label}
         onChange={(e) => setV((x) => ({ ...x, [k]: e.target.value.replace(/[^\d.]/g, '') }))} />
     </Field>{box(k)}</div>
   );
@@ -109,7 +110,7 @@ export function C12Form({ unitId, unitCode, period, onClose, onDone }: { unitId:
         </div>
         {d?.status === 'mismatch' && can(P.chiHuy) && <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }} data-field="reason">
           <div style={{ flex: 1 }}><Field label="Lý do chấp nhận lệch" hint={hint('reason')}>
-            <input className={`input${errs.reason ? ' is-invalid' : ''}`} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do chấp nhận lệch" />
+            <input className={`input${errs.reason ? ' o-loi' : ''}`} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do chấp nhận lệch" />
           </Field>{box('reason')}</div>
           <button type="button" className="btn" disabled={busy} onClick={accept} title="Cho nộp BH theo số trên bảng lương dù C12-TS lệch">Chấp nhận lệch</button>
         </div>}

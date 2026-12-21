@@ -22,11 +22,13 @@ import { useThaoTac } from '@/lib/manHinh';
 // [2026-11-26 kiennt] NT-MH-022 — bảng tham số + thanh lọc chuẩn (Chi nhánh · Nhóm hàng) như MH11 / MH17 (đóng góp)
 // [2026-12-15 01:15 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: một thẻ, thanh ThanhDanhSach (Chi nhánh · Shop · Phân kho | Lưu · Thêm mã · Gợi ý · Nhập / Xuất Excel · Bộ lọc Nhóm hàng · Cột), bảng gọn; bỏ FilterLayout + dải nút riêng (đóng góp)
 import { ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 type Draft = { max?: number; min?: number; mode?: TransferMode };
 const k = (r: { branchCode: string; warehouseCode: string; sku: string }) => `${r.branchCode}|${r.warehouseCode}|${r.sku}`;
 
 export function TonMaxPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const tt = useThaoTac('mua-hang.ton-max'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút ghi tồn max theo thao tác "sua" của màn MH16 (đóng góp)
   const h = useHierarchy();
@@ -141,7 +143,7 @@ export function TonMaxPage() {
             { key: 'goi-y-trong', label: 'Gợi ý cho mã chưa có max', onClick: () => applySuggest(true) },
             { key: 'goi-y-tat-ca', label: 'Áp gợi ý cho dòng đang lọc', onClick: () => applySuggest(false) },
           ] } : undefined}
-          chon={tt.sua ? { so: dirty, boChon: () => { setDrafts({}); setExtra([]); }, thaoTac: <button className="btn btn-sm btn-primary" disabled={!dirty || busy} onClick={() => void save()}>Lưu{dirty ? ` (${dirty})` : ''}</button> } : undefined}
+          chon={tt.sua ? { so: dirty, boChon: () => { setDrafts({}); setExtra([]); }, thaoTac: <button className="btn btn-sm btn-primary" disabled={!dirty || busy} title={busy ? t("bang:busy") : !dirty ? t("bang:khoa.no_changes_save") : undefined} onClick={() => void save()}>Lưu{dirty ? ` (${dirty})` : ''}</button> } : undefined}
           nhapExcel={tt.sua ? () => setImp(true) : undefined}
           boLoc={bl.boLoc(<>
             <ChonShop parent={parent} value={bl.nhap.target} onChange={(v) => { bl.dat('target', v); bl.dat('wh', ''); }} />

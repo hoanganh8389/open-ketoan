@@ -7,6 +7,7 @@
 // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 / G07: cách chi (chuyển khoản / tiền mặt); tạm ứng nhiều người một lần, lỗi hiện theo dòng (đóng góp)
 // [2026-12-16 02:00 PM khanhtd] PHASE-044 — G02: bỏ chế độ chi lương trực tiếp; lương chỉ chi qua lệnh chi (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, PAY_KIND, fieldErrors, focusFirst, money, type Due, type Employee, type RemitKind } from '../lib';
@@ -108,7 +109,7 @@ export function ChiLuongForm({ mode, onClose, onDone }: { mode: ChiMode; onClose
   const title = mode.kind === 'advance' ? 'Tạm ứng lương' : `${PAY_KIND[mode.remit]} kỳ ${mode.due.period} — ${mode.due.branchCode}`;
   /** Lỗi máy chủ theo dòng tạm ứng: items[k].* ứng với người thứ k của lần gửi. */
   const rowErr = (id: string) => { const k = sent.indexOf(id); return k < 0 ? undefined : errs[`items[${k}].employeeId`] ?? errs[`items[${k}].amount`]; };
-  const box = (f: string) => errs[f] && <div className="field-error" role="alert">{errs[f]}</div>;
+  const box = (f: string) => errs[f] && <div className="o-loi-chu" role="alert">{errs[f]}</div>;
   return (
     <Modal title={title} onClose={onClose} footer={<>
       <button type="button" className="btn btn-primary" disabled={busy} onClick={submit} title="Lập phiếu và ghi sổ ngay">Lập phiếu</button>
@@ -124,14 +125,14 @@ export function ChiLuongForm({ mode, onClose, onDone }: { mode: ChiMode; onClose
                 { key: 'code', header: 'Mã NV', type: 'code' },
                 { key: 'fullName', header: 'Họ tên' },
                 { key: 'amount', header: 'Số tạm ứng', type: 'money', noFilter: true, value: (x) => Number(amounts[x.id] ?? 0),
-                  render: (x) => <input className={`input${rowErr(x.id) ? ' is-invalid' : ''}`} inputMode="numeric" value={amounts[x.id] ?? ''} title="Số tạm ứng (đồng); trống = không tạm ứng"
+                  render: (x) => <input className={`input${rowErr(x.id) ? ' o-loi' : ''}`} inputMode="numeric" value={amounts[x.id] ?? ''} title="Số tạm ứng (đồng); trống = không tạm ứng"
                     onChange={(e) => setAmounts((a) => ({ ...a, [x.id]: e.target.value.replace(/[^\d.]/g, '') }))} /> },
-                { key: 'err', header: 'Lỗi', noFilter: true, noSort: true, value: (x) => rowErr(x.id) ?? '', render: (x) => rowErr(x.id) && <span className="field-error">{rowErr(x.id)}</span> },
+                { key: 'err', header: 'Lỗi', noFilter: true, noSort: true, value: (x) => rowErr(x.id) ?? '', render: (x) => rowErr(x.id) && <span className="o-loi-chu">{rowErr(x.id)}</span> },
               ]} />
             {box('items')}
           </div>
           <div data-field="period"><Field label="Kỳ lương trừ tạm ứng" hint={hint('period')}>
-            <input className={`input${errs.period ? ' is-invalid' : ''}`} type="month" value={period} onChange={(e) => setPeriod(e.target.value)} title="Kỳ lương sẽ trừ khoản tạm ứng này" />
+            <input className={`input${errs.period ? ' o-loi' : ''}`} type="month" value={period} onChange={(e) => setPeriod(e.target.value)} title="Kỳ lương sẽ trừ khoản tạm ứng này" />
           </Field>{box('period')}</div>
         </>}
         {mode.kind !== 'remit' && <div data-field="method"><Field label="Cách chi" hint={hint('method')}>
@@ -141,13 +142,13 @@ export function ChiLuongForm({ mode, onClose, onDone }: { mode: ChiMode; onClose
           </select>
         </Field>{box('method')}</div>}
         {mode.kind === 'remit' && <div data-field="amount"><Field label={`Số nộp (còn phải nộp ${money(remitRow?.due ?? 0)})`} hint={hint('amount')}>
-          <input className={`input${errs.amount ? ' is-invalid' : ''}`} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} title="Số tiền (đồng)" />
+          <input className={`input${errs.amount ? ' o-loi' : ''}`} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} title="Số tiền (đồng)" />
         </Field>{box('amount')}</div>}
         <div data-field="payDate"><Field label="Ngày chi" hint={hint('payDate')}>
-          <input className={`input${errs.payDate ? ' is-invalid' : ''}`} type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} title="Ngày chứng từ chi" />
+          <input className={`input${errs.payDate ? ' o-loi' : ''}`} type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} title="Ngày chứng từ chi" />
         </Field>{box('payDate')}</div>
         <div data-field="reasonCode"><Field label="Lý do chi (trống = mặc định ở NSU09)" hint={hint('reasonCode')}>
-          <input className={`input${errs.reasonCode ? ' is-invalid' : ''}`} value={reasonCode} onChange={(e) => setReasonCode(e.target.value)} title="Mã lý do loại journal: chọn lý do tiền mặt hoặc chuyển khoản" />
+          <input className={`input${errs.reasonCode ? ' o-loi' : ''}`} value={reasonCode} onChange={(e) => setReasonCode(e.target.value)} title="Mã lý do loại journal: chọn lý do tiền mặt hoặc chuyển khoản" />
         </Field>{box('reasonCode')}</div>
         <Field label="Ghi chú" hint={hint('note')}><input className="input" value={note} onChange={(e) => setNote(e.target.value)} title="Ghi chú phiếu" /></Field>
       </div>

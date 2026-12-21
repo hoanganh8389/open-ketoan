@@ -18,6 +18,7 @@ import { ChonNhomHang } from '@/components/CayNhomHang';
 import { PrintButton } from '@/components/print';
 import { summaryTemplates } from './mauIn/baoCaoBanHang';
 import { MaThut, gopNhom, usePartnerFamilies, type GopRow } from '../../../features/catalog/nhomChaCon';
+import { useT } from '@bizcity/web-shell/i18n';
 
 type GroupBy = 'document' | 'day' | 'month' | 'branch' | 'warehouse' | 'product' | 'customer' | 'taxCode' | 'industry' | 'brand' | 'itemGroup' | 'itemGroup1' | 'itemGroup2' | 'itemGroup3' | 'itemType' | 'customerGroup' | 'department' | 'employee';
 /** Mỗi cách nhóm: nhãn thẻ, tiêu đề cột mã / tên / thông tin thêm (để trống = không hiện cột). */
@@ -55,6 +56,7 @@ interface Row extends Measures {
 interface Data { rows: Row[]; totals: Measures & { paid: number; onCredit: number } }
 
 export function SalesSummaryPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [f, setF] = useState({ from: defaultFrom(), to: defaultTo(), branchCodes: '', warehouseCodes: '', groups: '', kind: 'all', scope: 'all', groupBy: 'document' as GroupBy });
   const [docId, setDocId] = useState<string | null>(null);
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
@@ -81,7 +83,7 @@ export function SalesSummaryPage() {
         helpKey="tong-hop-ban-hang"
       />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="BH02" templates={summaryTemplates(f.groupBy)} disabled={!d}
+        print={<PrintButton screen="BH02" templates={summaryTemplates(f.groupBy)} disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined}
           getDocs={() => (d ? [{ ...f, tab: g.tab, keyHead: g.keyHead, labelHead: g.labelHead, extraHead: g.extraHead, rows: d.rows }] : [])} />}
         filters={
           <>

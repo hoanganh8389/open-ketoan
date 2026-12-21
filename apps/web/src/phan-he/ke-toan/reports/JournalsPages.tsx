@@ -21,6 +21,7 @@ import { useNutBang } from '@/components/khung';
 import { AccountPicker, PartnerPicker, ItemPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
 import { CASH_FLOW_TEMPLATES, CASH_JOURNAL_TEMPLATES, LISTING_TEMPLATES, PURCHASE_JOURNAL_TEMPLATES, SALES_JOURNAL_TEMPLATES } from './mauIn/nhatKyBangKe';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const TYPES: DocType[] = DOC_TYPE_LIST;
 const typeLabel = (t: string) => DOC_TYPE_LABELS[t as DocType] ?? t;
@@ -35,6 +36,7 @@ interface CashJournalData { direction: 'in' | 'out'; columns: string[]; rows: Ca
  * Nhiều chi nhánh (lớp gắn thêm): chọn chi nhánh, cột Chi nhánh.
  */
 export function CashJournalPage({ direction }: { direction: 'in' | 'out' }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const thu = direction === 'in';
   const multi = (useBranches().data?.length ?? 0) > 1;
   const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), branchCodes: '', account: '111', direction });
@@ -49,7 +51,7 @@ export function CashJournalPage({ direction }: { direction: 'in' | 'out' }) {
       <PageHeader title={thu ? 'Sổ nhật ký thu tiền' : 'Sổ nhật ký chi tiền'} code={thu ? 'ACC72' : 'ACC73'}
         subtitle={thu ? 'Mẫu S03a1-DN: mỗi chứng từ thu một dòng, chia cột theo tài khoản ghi Có' : 'Mẫu S03a2-DN: mỗi chứng từ chi một dòng, chia cột theo tài khoản ghi Nợ'} helpKey="nhat-ky-thu-chi" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen={thu ? 'ACC72' : 'ACC73'} templates={CASH_JOURNAL_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ ...f, direction: d.direction, columns: d.columns, rows: d.rows }] : [])} />}
+        print={<PrintButton screen={thu ? 'ACC72' : 'ACC73'} templates={CASH_JOURNAL_TEMPLATES} disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined} getDocs={() => (d ? [{ ...f, direction: d.direction, columns: d.columns, rows: d.rows }] : [])} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />
@@ -253,6 +255,7 @@ export function PurchaseJournalPage() {
 interface ListingRow { entryId: string; postingDate: string; docNo: string; docType: string; invoiceNo: string | null; description: string; debitAccount: string; creditAccount: string; amount: number; debitPartner: string; creditPartner: string; costItem: string; department: string; contract: string; branchCode: string; reasonCode: string }
 
 export function VoucherListingPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [f, setF] = useState({ from: defaultFrom(), to: defaultTo(), branchCodes: '', account: '', docType: '', page: 1 });
   const [account, setAccount] = useState('');
   const [entryId, setEntryId] = useState<string | null>(null);
@@ -263,7 +266,7 @@ export function VoucherListingPage() {
     <>
       <PageHeader title="Bảng kê chi tiết chứng từ" code="ACC60" subtitle="Mỗi cặp Nợ / Có một dòng: tài khoản, số tiền, đối tượng từng bên, khoản mục, bộ phận" helpKey="bang-ke-chung-tu" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="ACC60" templates={LISTING_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ ...f, rows: d.rows }] : [])} />}
+        print={<PrintButton screen="ACC60" templates={LISTING_TEMPLATES} disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined} getDocs={() => (d ? [{ ...f, rows: d.rows }] : [])} />}
         filters={
           <>
             <form className="rp-form" onSubmit={(e) => { e.preventDefault(); set({ account: account.trim() }); }}>
@@ -321,6 +324,7 @@ export function VoucherListingPage() {
 interface CashFlowData { rows: { code: string; name: string; bold: boolean; value: number | null }[]; check: { closing: number; actualClosing: number; difference: number }; guessedAmount: number }
 
 export function CashFlowPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), branchCodes: '' });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const q = useQuery({ queryKey: ['cash-flow', f], queryFn: () => api.get<CashFlowData>('/api/v1/reports/cash-flow', f) });
@@ -335,7 +339,7 @@ export function CashFlowPage() {
     <>
       <PageHeader title="Báo cáo lưu chuyển tiền tệ" code="ACC13" subtitle="Mẫu B03-DN, phương pháp trực tiếp — tiền và tương đương tiền (TK 111, 112, 113)" helpKey="luu-chuyen-tien-te" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="ACC13" templates={CASH_FLOW_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ ...f, rows: d.rows }] : [])} />}
+        print={<PrintButton screen="ACC13" templates={CASH_FLOW_TEMPLATES} disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined} getDocs={() => (d ? [{ ...f, rows: d.rows }] : [])} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />

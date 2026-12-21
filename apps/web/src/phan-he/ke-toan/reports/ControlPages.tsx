@@ -19,6 +19,7 @@ import { AccountPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
 import { CHECKS_TEMPLATES, EXPENSE_TEMPLATES, contractProfitTemplates } from './mauIn/kiemSoat';
 import { BangNho } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 /* ------------------------------------------------------------------ ACC44 */
 type ExpenseCol = AnalysisDimField | 'account';
@@ -95,6 +96,7 @@ const CONTRACT_TYPE_NAME: Record<string, string> = Object.fromEntries(CONTRACT_T
 
 /** Lãi lỗ theo hợp đồng: doanh thu, thu nhập trừ giá vốn, chi phí của các dòng sổ có gắn hợp đồng. */
 export function ContractProfitPage({ detail }: { detail: boolean }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), branchCodes: '' });
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
   const q = useQuery({ queryKey: ['profit-by-contract', detail, f], queryFn: () => api.get<{ rows: ContractProfitRow[] }>('/api/v1/reports/profit-by-contract', { ...f, detail }) });
@@ -103,7 +105,7 @@ export function ContractProfitPage({ detail }: { detail: boolean }) {
     <>
       <PageHeader title={detail ? 'Chi tiết lãi lỗ theo hợp đồng' : 'Tổng hợp lãi lỗ theo hợp đồng'} code={detail ? 'ACC71' : 'ACC70'} subtitle="Doanh thu, thu nhập trừ giá vốn, chi phí của các dòng phiếu có chọn hợp đồng; không tính bút toán kết chuyển" helpKey="hop-dong" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen={detail ? 'ACC71' : 'ACC70'} templates={contractProfitTemplates(detail)} disabled={!q.data} getDocs={() => (q.data ? [{ ...f, detail, typeName: CONTRACT_TYPE_NAME, rows }] : [])} />}
+        print={<PrintButton screen={detail ? 'ACC71' : 'ACC70'} templates={contractProfitTemplates(detail)} disabled={!q.data} title={!q.data ? t("bang:khoa.no_data") : undefined} getDocs={() => (q.data ? [{ ...f, detail, typeName: CONTRACT_TYPE_NAME, rows }] : [])} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />
@@ -165,6 +167,7 @@ function Section({ title, count, ok, hint, children }: { title: string; count: n
 }
 
 export function ChecksPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [f, setF] = useState({ from: defaultFrom(), to: defaultTo(), branchCodes: '' });
   const [docId, setDocId] = useState<string | null>(null);
   const q = useQuery({ queryKey: ['document-checks', f], queryFn: () => api.get<Checks>('/api/v1/reports/document-checks', f) });
@@ -184,7 +187,7 @@ export function ChecksPage() {
     <>
       <PageHeader title="Kiểm tra chứng từ, hoá đơn" code="ACC93" subtitle="Các trường hợp dễ làm số liệu lệch khi đối chiếu với bên phát hành hoá đơn và hệ thống bán hàng" helpKey="kiem-tra-chung-tu" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="ACC93" templates={CHECKS_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ ...f, checks: d }] : [])} />}
+        print={<PrintButton screen="ACC93" templates={CHECKS_TEMPLATES} disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined} getDocs={() => (d ? [{ ...f, checks: d }] : [])} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => setF((x) => ({ ...x, from, to }))} />

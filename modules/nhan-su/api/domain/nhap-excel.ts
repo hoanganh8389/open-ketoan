@@ -96,6 +96,8 @@ const COST_EXTRA: Record<string, keyof typeof COST_GROUP> = { 'san xuat': 'produ
 export const HD_KIND: Record<ContractKind, string> = { probation: 'Thử việc', fixed_term: 'Xác định thời hạn', indefinite: 'Không xác định thời hạn' };
 const KIND_EXTRA: Record<string, ContractKind> = { 'co thoi han': 'fixed_term', 'khong thoi han': 'indefinite', xdth: 'fixed_term', kxdth: 'indefinite' };
 export const HD_LEVEL: Record<ProbationLevel, string> = { quan_ly: 'Quản lý doanh nghiệp', cao_dang: 'Cao đẳng trở lên', trung_cap: 'Trung cấp, công nhân kỹ thuật', khac: 'Công việc khác' };
+// [2026-12-21 08:41 AM khanhtd] PHASE-044 — G20 / NT-NS-014: cột kiểu lương, lương đóng BH ở tệp nhập hợp đồng (đóng góp)
+export const HD_SALARY: Record<'gross' | 'net', string> = { gross: 'Gross', net: 'Net' };
 const LEVEL_EXTRA: Record<string, ProbationLevel> = { 'quan ly': 'quan_ly', 'cao dang': 'cao_dang', 'dai hoc': 'cao_dang', 'trung cap': 'trung_cap', 'cong nhan ky thuat': 'trung_cap', khac: 'khac' };
 
 const opt = (s: string | undefined) => (t(s) ? t(s) : undefined);
@@ -187,6 +189,7 @@ export function gopNguoiPhuThuoc(list: DependentIn[], d: DependentIn): { list: D
 export type ContractCells = {
   employeeCode: string; contractNo: string; kind: ContractKind; probationLevel: ProbationLevel | null; startDate: string; endDate: string | null;
   baseSalary: number; insAllowance: number; insured: boolean; note?: string;
+  salaryType: 'gross' | 'net'; insSalary: number | null;
 };
 
 export function docHopDong(c: Cells): Doc<ContractCells> {
@@ -203,12 +206,18 @@ export function docHopDong(c: Cells): Doc<ContractCells> {
   if (salary === undefined || Number.isNaN(salary)) e.push(salary === undefined ? 'Thiếu lương cơ bản' : `Lương cơ bản "${t(c.baseSalary)}" không phải số`);
   const ins = oSo(c.insAllowance);
   if (Number.isNaN(ins)) e.push(`Phụ cấp tính BHXH "${t(c.insAllowance)}" không phải số`);
+  const salaryType = oNhan(c.salaryType, HD_SALARY);
+  if (salaryType === null) e.push(`Kiểu lương "${t(c.salaryType)}" phải là Gross hoặc Net`);
+  const insSalary = oSo(c.insSalary);
+  if (Number.isNaN(insSalary)) e.push(`Lương đóng BH "${t(c.insSalary)}" không phải số`);
+  else if (insSalary && salaryType !== null && salaryType !== 'net') e.push('Lương đóng BH chỉ ghi cho hợp đồng lương Net — hợp đồng Gross đóng theo lương cơ bản + phụ cấp tính BHXH');
   const insured = oCo(c.insured);
   if (insured === null) e.push(`Đóng bảo hiểm "${t(c.insured)}" phải là Có hoặc Không`);
   return {
     value: {
       employeeCode: t(c.employeeCode), contractNo: t(c.contractNo), kind: kind ?? 'probation', probationLevel: level ?? null, startDate: start ?? '',
       endDate: end || null, baseSalary: salary ?? 0, insAllowance: ins !== undefined && !Number.isNaN(ins) ? ins : 0, insured: insured ?? true, note: opt(c.note),
+      salaryType: salaryType ?? 'gross', insSalary: insSalary !== undefined && !Number.isNaN(insSalary) ? insSalary : null,
     },
     errors: e,
   };

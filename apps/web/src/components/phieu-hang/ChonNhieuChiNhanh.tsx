@@ -98,7 +98,7 @@ export function ChonNhieuChiNhanh({ goc, value, onChange, disabled, placeholder 
             const o = khop ? true : !dong.has(x.b);
             return (
               <div key={x.b} className={'ngoai' in x ? 'mh-bad' : undefined} style={{ display: 'flex', gap: 5, alignItems: 'center', padding: '2px 4px', paddingLeft: 4 + x.sau * 16, fontSize: 12.5, whiteSpace: 'nowrap' }} title={`${x.b} · ${x.ten}${x.cap ? ` (${x.cap})` : ''}`}>
-                <button type="button" className="btn-ghost" style={{ width: 16, border: 0, background: 'none', padding: 0, cursor: coConHien(x.b) ? 'pointer' : 'default', color: 'var(--muted)' }} disabled={!coConHien(x.b) || Boolean(khop)} onClick={() => togg(x.b)} tabIndex={-1}>
+                <button type="button" className="btn-ghost" style={{ width: 16, border: 0, background: 'none', padding: 0, cursor: coConHien(x.b) ? 'pointer' : 'default', color: 'var(--muted)' }} disabled={!coConHien(x.b) || Boolean(khop)} title={!coConHien(x.b) || Boolean(khop) ? t("bang:khoa.tree_toggle") : undefined} onClick={() => togg(x.b)} tabIndex={-1}>
                   {coConHien(x.b) ? (o ? <ChevronDown size={13} /> : <ChevronRight size={13} />) : null}
                 </button>
                 <label style={{ display: 'flex', gap: 5, alignItems: 'center', cursor: moDong(x.b) ? 'default' : 'pointer', minWidth: 0, flex: 1, ...(moDong(x.b) ? { opacity: 0.5 } : {}) }}

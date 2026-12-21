@@ -5,6 +5,7 @@
  */
 // [2026-12-12 06:40 PM khanhtd] PHASE-044 — B7: form lập, duyệt, huỷ phiếu điều chỉnh phép (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { ENTRY_STATUS, M, P, fieldErrors, focusFirst, type DanhMuc, type Employee, type LeaveDetail, type LeaveEntry } from '../lib';
@@ -95,7 +96,7 @@ export function PhieuPhepForm({ entry, year, dm, onClose, onDone }: {
       setError(errorText(e)); setErrs(fe); focusFirst(fe);
     } finally { setBusy(false); }
   }
-  const box = (f: string) => errs[f] && <div className="field-error" role="alert">{errs[f]}</div>;
+  const box = (f: string) => errs[f] && <div className="o-loi-chu" role="alert">{errs[f]}</div>;
   const balLine = bal.data && <div className="muted">Sổ phép {bal.data.year}: còn lại {bal.data.remaining}, đơn chưa chốt công {bal.data.pending}, còn xin được {bal.data.available}.</div>;
 
   if (entry) {
@@ -114,7 +115,7 @@ export function PhieuPhepForm({ entry, year, dm, onClose, onDone }: {
           <div className="muted">Lập bởi {entry.createdBy}{entry.approvedBy ? ` · duyệt bởi ${entry.approvedBy}` : ''}{entry.cancelledNote ? ` · huỷ: ${entry.cancelledNote}` : ''}</div>
           {balLine}
           {canCancel && <div data-field="note"><Field label="Lý do huỷ" hint={GT.note}>
-            <input className={`input${errs.note ? ' is-invalid' : ''}`} value={note} onChange={(e) => setNote(e.target.value)} title="Bắt buộc khi huỷ phiếu" />
+            <input className={`input${errs.note ? ' o-loi' : ''}`} value={note} onChange={(e) => setNote(e.target.value)} title="Bắt buộc khi huỷ phiếu" />
           </Field>{box('note')}</div>}
         </div>
       </Modal>
@@ -131,21 +132,21 @@ export function PhieuPhepForm({ entry, year, dm, onClose, onDone }: {
           {(dm?.branches ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
         </select></Field>
         <div data-field="employeeId"><Field label="Nhân viên (bắt buộc)" hint={GT.employeeId}>
-          <select className={`input${errs.employeeId ? ' is-invalid' : ''}`} value={v.employeeId} onChange={(e) => set('employeeId', e.target.value)} title="Nhân viên đang dùng của chi nhánh">
+          <select className={`input${errs.employeeId ? ' o-loi' : ''}`} value={v.employeeId} onChange={(e) => set('employeeId', e.target.value)} title="Nhân viên đang dùng của chi nhánh">
             <option value="">— chọn —</option>
             {(emps.data?.items ?? []).filter((x) => x.isActive).map((x) => <option key={x.id} value={x.id}>{x.code} — {x.fullName}</option>)}
           </select>
         </Field>{box('employeeId')}</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px 16px' }}>
           <div data-field="year"><Field label="Năm phép" hint={GT.year}>
-            <input className={`input${errs.year ? ' is-invalid' : ''}`} inputMode="numeric" value={v.year} onChange={(e) => set('year', e.target.value.replace(/\D/g, '').slice(0, 4))} title="Năm của sổ phép được điều chỉnh" />
+            <input className={`input${errs.year ? ' o-loi' : ''}`} inputMode="numeric" value={v.year} onChange={(e) => set('year', e.target.value.replace(/\D/g, '').slice(0, 4))} title="Năm của sổ phép được điều chỉnh" />
           </Field>{box('year')}</div>
           <div data-field="days"><Field label="Số ngày (âm = trừ)" hint={GT.days}>
-            <input className={`input${errs.days ? ' is-invalid' : ''}`} inputMode="decimal" value={v.days} onChange={(e) => set('days', e.target.value.replace(/[^\d.-]/g, ''))} title="Bước 0,5 ngày; âm = trừ bớt" />
+            <input className={`input${errs.days ? ' o-loi' : ''}`} inputMode="decimal" value={v.days} onChange={(e) => set('days', e.target.value.replace(/[^\d.-]/g, ''))} title="Bước 0,5 ngày; âm = trừ bớt" />
           </Field>{box('days')}</div>
         </div>
         <div data-field="reason"><Field label="Lý do (bắt buộc)" hint={GT.reason}>
-          <input className={`input${errs.reason ? ' is-invalid' : ''}`} value={v.reason} onChange={(e) => set('reason', e.target.value)} title="Ví dụ: số dư đầu khi bắt đầu dùng phần mềm; sửa sai chấm công kỳ trước" />
+          <input className={`input${errs.reason ? ' o-loi' : ''}`} value={v.reason} onChange={(e) => set('reason', e.target.value)} title="Ví dụ: số dư đầu khi bắt đầu dùng phần mềm; sửa sai chấm công kỳ trước" />
         </Field>{box('reason')}</div>
         {balLine}
         <div className="muted">Phiếu chờ người khác duyệt mới vào sổ. Năm đã chốt phép thì điều chỉnh vào năm sau.</div>

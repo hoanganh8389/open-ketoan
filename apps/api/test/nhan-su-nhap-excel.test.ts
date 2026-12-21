@@ -113,6 +113,21 @@ describe.skipIf(!HAS)('PHASE-044 — nhập Excel nhân sự', () => {
     ok(await req('POST', `${M}/hop-dong/${list[0].id}/duyet`, { version: list[0].version }));
   });
 
+  it('hợp đồng Net từ Excel (G20): lưu kiểu lương, lương đóng BH; thiếu lương đóng BH hoặc có phụ cấp thì chặn dòng', async () => {
+    await dm04('NVX02');
+    await nhap('/nhap/nhan-vien', { dryRun: false, mode: 'create', rows: [nv(2, 'NVX02')] });
+    const net = { employeeCode: 'NVX02', kind: 'Không xác định thời hạn', startDate: '01/11/2026', baseSalary: '20.000.000', salaryType: 'Net' };
+    const thu = await nhap('/nhap/hop-dong', { dryRun: true, rows: [
+      { row: 2, ...net, contractNo: 'HDN-01' }, { row: 3, ...net, contractNo: 'HDN-02', insSalary: '10.000.000', insAllowance: '500.000' },
+    ] });
+    expect(tomTat(thu)).toEqual([[2, 'error'], [3, 'error']]);
+    expect(thu.rows.map((r: any) => r.errors.join(' '))).toEqual([expect.stringContaining('phải nhập lương đóng BH'), expect.stringContaining('gộp phụ cấp vào lương net')]);
+    const that = await nhap('/nhap/hop-dong', { dryRun: false, rows: [{ row: 2, ...net, contractNo: 'HDN-03', insSalary: '10.000.000' }] });
+    expect(tomTat(that)).toEqual([[2, 'create']]);
+    const c = (ok(await req('GET', `${M}/hop-dong?q=HDN-03`)).items as any[])[0];
+    expect([c.status, c.salaryType, c.baseSalary, c.insSalary, c.insAllowance]).toEqual(['draft', 'net', 20000000, 10000000, 0]);
+  });
+
   it('ngày công — ghi đè ngày của bảng công đang mở; ký hiệu sai, ngày ngoài bảng, trùng dòng bị chặn, dòng đúng vẫn ghi', async () => {
     const ts = ok(await req('POST', `${M}/bang-cong`, { period: '2026-12', branchCode: 'CN01' }));
     const o = await nhap(`/bang-cong/${ts.id}/nhap`, { dryRun: false, rows: [

@@ -18,12 +18,14 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { AccountPicker, ListPicker, PartnerPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
 import { AGING_TEMPLATES, type AgingSheet } from './mauIn/tuoiNo';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Row { partnerCode: string; partnerName: string; groupCode: string; total: number; noTerm: number; before: number[]; beforeTotal: number; over: number[]; overTotal: number }
 interface Data { asOf: string; step: number; side: 'debit' | 'credit'; ranges: string[]; rows: Row[] }
 export interface AgingDuePreset { code: string; title: string; subtitle: string; kind: 1 | 2 | 3 }
 
 export function AgingDuePage({ preset }: { preset: AgingDuePreset }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const navigate = useNavigate();
   const [f, setF] = useState({ account: '131', groupCode: '', partnerCode: '', asOf: today(), step: 30, branchCodes: '' });
   const [stepText, setStepText] = useState('30');
@@ -51,7 +53,7 @@ export function AgingDuePage({ preset }: { preset: AgingDuePreset }) {
     <>
       <PageHeader title={preset.title} code={preset.code} subtitle={preset.subtitle} helpKey="tuoi-no" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen={preset.code} templates={AGING_TEMPLATES} disabled={!d || !rows.length}
+        print={<PrintButton screen={preset.code} templates={AGING_TEMPLATES} disabled={!d || !rows.length} title={!d ? t("bang:khoa.no_data") : !rows.length ? t("bang:khoa.no_rows") : undefined}
           getDocs={(): AgingSheet[] => (d ? [{ code: preset.code, title: preset.title, kind: k, asOf: f.asOf, step: d.step, account: f.account || '131', branchCodes: f.branchCodes, ranges: d.ranges, rows }] : [])} />}
         filters={
           <>

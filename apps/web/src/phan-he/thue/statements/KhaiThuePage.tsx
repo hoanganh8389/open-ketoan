@@ -195,6 +195,7 @@ function ChonKy({ defaults, onClose, onOk }: { defaults: { year: number; month: 
 
 /* ------------------------------------------------------------------ hộp tờ khai */
 function ToKhai({ o, existing, onClose, onSaved }: { o: Open; existing?: Saved; onClose: () => void; onSaved: () => void }) {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const { can } = useAuth();
   const tt = useThaoTac('thue.to-khai-gtgt');
@@ -233,7 +234,7 @@ function ToKhai({ o, existing, onClose, onSaved }: { o: Open; existing?: Saved; 
   const editable = (k?: string) => Boolean(k && (MANUAL as readonly string[]).includes(k)) && can('documents:write') && Boolean(tt.luu) && !final;
   const cell = (k?: string): ReactNode => {
     if (!k) return null;
-    if (k === '21') return <input type="checkbox" checked={Boolean(manual['21'])} disabled={!editable(k)} onChange={(e) => setManual((m) => ({ ...m, '21': e.target.checked ? 1 : 0 }))} />;
+    if (k === '21') return <input type="checkbox" checked={Boolean(manual['21'])} disabled={!editable(k)} title={editable(k) ? undefined : t("bang:khoa.tax_manual")} onChange={(e) => setManual((m) => ({ ...m, '21': e.target.checked ? 1 : 0 }))} />;
     if (editable(k)) {
       const val = manual[k as keyof Manual];
       return <input className="input num" inputMode="numeric" value={val === undefined ? '' : money(val, { blankZero: false })} placeholder={k === '25' ? money(d?.auto['25'] ?? values['24'] ?? 0, { blankZero: false }) : '0'}
@@ -267,7 +268,7 @@ function ToKhai({ o, existing, onClose, onSaved }: { o: Open; existing?: Saved; 
           <div className="muted" style={{ textAlign: 'center' }}>(Áp dụng đối với người nộp thuế tính thuế theo phương pháp khấu trừ có hoạt động sản xuất kinh doanh)</div>
           <div className="vat-info">
             <span>[01a] Tên hoạt động sản xuất kinh doanh</span>
-            <select className="select input" style={{ maxWidth: 420 }} disabled={final} value={info.activity ?? NGANH[0]} onChange={(e) => setInfo({ ...info, activity: e.target.value })}>{NGANH.map((n) => <option key={n}>{n}</option>)}</select>
+            <select className="select input" style={{ maxWidth: 420 }} disabled={final} title={final ? t("bang:khoa.tax_final") : undefined} value={info.activity ?? NGANH[0]} onChange={(e) => setInfo({ ...info, activity: e.target.value })}>{NGANH.map((n) => <option key={n}>{n}</option>)}</select>
             <span>[01b] Kỳ tính thuế:</span><span>{kyText(o.kind, o.year, o.period)}</span>
             <span>[02] Lần đầu: <input type="checkbox" checked={!d.saved?.revision} readOnly /></span><span>[03] Bổ sung lần thứ: {d.saved?.revision || ''}</span>
             <span>[04] Tên người nộp thuế:</span><b>{taxpayer.data?.name ?? ''}</b>
@@ -292,10 +293,10 @@ function ToKhai({ o, existing, onClose, onSaved }: { o: Open; existing?: Saved; 
           </table>
           <div className="kt-sign">
             <div><b>NHÂN VIÊN ĐẠI LÝ THUẾ</b></div><div />
-            <Field label="Họ và tên"><input className="input" disabled={final} value={info.agentStaff ?? ''} onChange={(e) => setInfo({ ...info, agentStaff: e.target.value })} /></Field>
-            <Field label="Người ký (*)"><input className="input" disabled={final} value={info.signer ?? ''} onChange={(e) => setInfo({ ...info, signer: e.target.value })} /></Field>
-            <Field label="Chứng chỉ hành nghề số"><input className="input" disabled={final} value={info.agentCert ?? ''} onChange={(e) => setInfo({ ...info, agentCert: e.target.value })} /></Field>
-            <Field label="Ngày ký (*)"><NgayInput className="input" disabled={final} value={info.signDate ?? ''} onChange={(e) => setInfo({ ...info, signDate: e.target.value })} /></Field>
+            <Field label="Họ và tên"><input className="input" disabled={final} title={final ? t("bang:khoa.tax_final") : undefined} value={info.agentStaff ?? ''} onChange={(e) => setInfo({ ...info, agentStaff: e.target.value })} /></Field>
+            <Field label="Người ký (*)"><input className="input" disabled={final} title={final ? t("bang:khoa.tax_final") : undefined} value={info.signer ?? ''} onChange={(e) => setInfo({ ...info, signer: e.target.value })} /></Field>
+            <Field label="Chứng chỉ hành nghề số"><input className="input" disabled={final} title={final ? t("bang:khoa.tax_final") : undefined} value={info.agentCert ?? ''} onChange={(e) => setInfo({ ...info, agentCert: e.target.value })} /></Field>
+            <Field label="Ngày ký (*)"><NgayInput className="input" disabled={final} title={final ? t("bang:khoa.tax_final") : undefined} value={info.signDate ?? ''} onChange={(e) => setInfo({ ...info, signDate: e.target.value })} /></Field>
           </div>
         </div>
       )}
@@ -308,12 +309,12 @@ function ToKhai({ o, existing, onClose, onSaved }: { o: Open; existing?: Saved; 
   return (
     <>
       <Modal wide title="Tờ khai thuế GTGT khấu trừ (01/GTGT)" onClose={onClose} viewFirst={moXem}
-        viewActions={<><span className="kt-in"><PrintButton screen="ACC66" templates={VAT_RETURN_TEMPLATES} disabled={!d} getDocs={docs} /></span><TienIch onPick={setTienIch} onExcel={exportExcel} /></>}
-        footer={final ? <><span className="kt-in"><PrintButton screen="ACC66" templates={VAT_RETURN_TEMPLATES} disabled={!d} getDocs={docs} /></span><TienIch onPick={setTienIch} onExcel={exportExcel} /><button className="btn" onClick={onClose}>Đóng</button></> : <>
-          <span className="kt-in" style={{ display: 'none' }}><PrintButton screen="ACC66" templates={VAT_RETURN_TEMPLATES} disabled={!d} getDocs={docs} /></span>
+        viewActions={<><span className="kt-in"><PrintButton screen="ACC66" templates={VAT_RETURN_TEMPLATES} disabled={!d} title={d ? undefined : t("bang:khoa.no_data")} getDocs={docs} /></span><TienIch onPick={setTienIch} onExcel={exportExcel} /></>}
+        footer={final ? <><span className="kt-in"><PrintButton screen="ACC66" templates={VAT_RETURN_TEMPLATES} disabled={!d} title={d ? undefined : t("bang:khoa.no_data")} getDocs={docs} /></span><TienIch onPick={setTienIch} onExcel={exportExcel} /><button className="btn" onClick={onClose}>Đóng</button></> : <>
+          <span className="kt-in" style={{ display: 'none' }}><PrintButton screen="ACC66" templates={VAT_RETURN_TEMPLATES} disabled={!d} title={d ? undefined : t("bang:khoa.no_data")} getDocs={docs} /></span>
           <button className="btn" onClick={onClose}>Hủy</button>
-          {tt.luu && <button className="btn" disabled={!d || save.isPending} onClick={() => ghi(false)}>Ghi</button>}
-          {tt.luu && <button className="btn btn-primary" disabled={!d || save.isPending} onClick={() => ghi(true)}>Ghi và In</button>}
+          {tt.luu && <button className="btn" disabled={!d || save.isPending} title={!d ? t("bang:khoa.no_data") : save.isPending ? t("bang:busy") : undefined} onClick={() => ghi(false)}>Ghi</button>}
+          {tt.luu && <button className="btn btn-primary" disabled={!d || save.isPending} title={!d ? t("bang:khoa.no_data") : save.isPending ? t("bang:busy") : undefined} onClick={() => ghi(true)}>Ghi và In</button>}
         </>}>
         {body}
         {ctOpen && d && <ChonCt rows={[...d.salesList, ...d.excludedList]} chosen={excluded ?? d.excludedList.map((r) => r.id)} onClose={() => setCtOpen(false)} onOk={(ids) => { setCtOpen(false); setExcluded(ids); }} />}

@@ -6,6 +6,7 @@
  */
 // [2026-12-14 03:40 PM khanhtd] PHASE-044 — B10 (S044-12): form hồ sơ nghỉ việc, bàn giao, bảng quyết toán (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useEffect, useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
@@ -100,8 +101,8 @@ function precheckHead(v: Head & { employeeId?: string }, needEmployee: boolean) 
 }
 
 function HeadFields({ v, set, errs, disabled }: { v: Head; set: (k: keyof Head, val: string) => void; errs: Record<string, string>; disabled?: boolean }) {
-  const msg = (f: string) => (errs[f] ? <div className="field-error" role="alert">{errs[f]}</div> : null);
-  const bad = (f: string) => (errs[f] ? ' is-invalid' : '');
+  const msg = (f: string) => (errs[f] ? <div className="o-loi-chu" role="alert">{errs[f]}</div> : null);
+  const bad = (f: string) => (errs[f] ? ' o-loi' : '');
   return <>
     <div data-field="reason" style={{ gridColumn: 'span 2' }}><Field label="Lý do chấm dứt (bắt buộc)" hint={GT.reason}>
       <select className={`input${bad('reason')}`} disabled={disabled} value={v.reason} onChange={(e) => set('reason', e.target.value)} title="Lý do chấm dứt hợp đồng">
@@ -163,11 +164,11 @@ export function NghiViecLapForm({ dm, onClose, onCreated }: { dm: DanhMuc | unde
             </select>
           </Field></div>
           <div data-field="employeeId" style={{ gridColumn: 'span 2' }}><Field label="Nhân viên (bắt buộc)" hint={GT.employeeId}>
-            <select className={`input${errs.employeeId ? ' is-invalid' : ''}`} value={v.employeeId} onChange={(e) => set('employeeId', e.target.value)} title="Nhân viên nghỉ việc">
+            <select className={`input${errs.employeeId ? ' o-loi' : ''}`} value={v.employeeId} onChange={(e) => set('employeeId', e.target.value)} title="Nhân viên nghỉ việc">
               <option value="">— Chọn nhân viên —</option>
               {(emps.data?.items ?? []).map((x) => <option key={x.id} value={x.id}>{x.code} — {x.fullName}</option>)}
             </select>
-          </Field>{errs.employeeId && <div className="field-error" role="alert">{errs.employeeId}</div>}</div>
+          </Field>{errs.employeeId && <div className="o-loi-chu" role="alert">{errs.employeeId}</div>}</div>
           <HeadFields v={v} set={(k, val) => set(k, val)} errs={errs} />
         </div>
       </div>
@@ -216,8 +217,8 @@ export function NghiViecForm({ id, onClose, onChanged }: { id: string; onClose: 
   const canDuyet = can(P.nvViecDuyet);
   const line = run?.lines[0];
   const x = line?.result;
-  const bad = (f: string) => (errs[f] ? ' is-invalid' : '');
-  const msg = (f: string) => (errs[f] ? <div className="field-error" role="alert">{errs[f]}</div> : null);
+  const bad = (f: string) => (errs[f] ? ' o-loi' : '');
+  const msg = (f: string) => (errs[f] ? <div className="o-loi-chu" role="alert">{errs[f]}</div> : null);
 
   async function act(path: string, body: Record<string, unknown>, done: string, opts: { ask?: string; close?: boolean } = {}) {
     if (opts.ask && !window.confirm(opts.ask)) return;

@@ -17,6 +17,7 @@ import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/k
 import { NhapExcelWizard } from '@/components/NhapExcelWizard';
 import { OXemThungRac, useThungRacDanhSach } from './thungRacDanhSach';
 import { nhapLoai } from '@/lib/nhapExcel';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export interface UnitName { id: string; name: string; note: string; source: 'seed' | 'auto' | 'manual'; isActive: boolean; products: number; createdBy: string; updatedBy: string; createdAt: string; updatedAt: string }
 const SOURCE: Record<UnitName['source'], string> = { seed: 'Khởi tạo', auto: 'Tự thêm khi khai mặt hàng', manual: 'Thêm tay' };
@@ -100,6 +101,7 @@ export function UnitNamesPage() {
 }
 
 function UnitNameForm({ value, canWrite, onClose }: { value: Partial<UnitName> & { isNew?: boolean }; canWrite: boolean; onClose: () => void }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const [v, setV] = useState(value);
   const set = (p: Partial<UnitName>) => setV((x) => ({ ...x, ...p }));
@@ -116,9 +118,9 @@ function UnitNameForm({ value, canWrite, onClose }: { value: Partial<UnitName> &
   });
   return (
     <Modal viewAgain={viewAgain} viewFirst={!value.isNew} title={value.isNew ? 'Thêm đơn vị tính' : `Đơn vị tính ${value.name}`} onClose={onClose}
-      footer={<><button className="btn btn-primary" disabled={save.isPending || Boolean(bad) || !canWrite} onClick={() => save.mutate()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+      footer={<><button className="btn btn-primary" disabled={save.isPending || Boolean(bad) || !canWrite} title={save.isPending ? t("bang:busy") : !canWrite ? t("bang:khoa.view_only") : bad ? bad : undefined} onClick={() => save.mutate()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <Field label="Tên đơn vị tính (*)" hint={used ? `Đang dùng ở ${value.products} mặt hàng — không đổi tên được (phiếu đã ghi theo tên này)` : bad || 'Ví dụ: Hộp, Lốc, Lốc_4, Thùng_24 — chỉ là tên, tỉ lệ khai ở mặt hàng'}>
-        <input className="input" value={v.name ?? ''} maxLength={40} disabled={used} onChange={(e) => set({ name: e.target.value })} autoFocus={value.isNew} />
+        <input className="input" value={v.name ?? ''} maxLength={40} disabled={used} title={used ? t("bang:khoa.unit_in_use") : undefined} onChange={(e) => set({ name: e.target.value })} autoFocus={value.isNew} />
       </Field>
       <Field label="Trạng thái">
         <label className="checkbox" style={{ height: 34 }}><input type="checkbox" checked={v.isActive !== false} onChange={(e) => set({ isActive: e.target.checked })} /> Đang dùng (hiện trong gợi ý khi khai mặt hàng)</label>

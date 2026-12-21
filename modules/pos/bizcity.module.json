@@ -235,6 +235,7 @@
     "pos.admin.dashboard",
     "pos.admin.settings",
     "pos.admin.shift-journal",
+    "pos.data-completeness",
     "pos.order.qr-confirm",
     "pos.order.qr-renew",
     "pos.order.invoice-buyer",

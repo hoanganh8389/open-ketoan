@@ -1,4 +1,5 @@
 // [2026-11-06 01:30 AM Nguyễn Văn Thủy] MENU — gom việc cần làm từ các phân hệ, gắn theo nhóm để đổi ưu tiên khi đổi nhóm (đóng góp)
+// [2026-12-21 10:30 AM kiennt] BL-17 — đọc thêm việc theo ghế (tasks / counts) của /queue/mine; nhóm Tiền gửi / Tiền mặt có nguồn (phiếu chuyển tiền) (đóng góp)
 // [2026-11-06 08:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-31: thêm nguồn hàng việc /api/v1/queue/mine (nháp, bị trả lại, chờ duyệt, bể chờ, chứng từ lỗi); bỏ dòng so:loi vì trùng ý với chứng từ lỗi của hàng việc (PHASE-030 · 23 §3)
 /**
  * VIỆC CẦN LÀM dùng chung cho thanh mép phải. Mỗi nguồn trả về các việc và nhóm liên quan; một việc có thể thuộc nhiều nhóm
@@ -13,7 +14,15 @@ export type ViecLevel = 'error' | 'warn' | 'info';
 export interface Viec { key: string; level: ViecLevel; text: string; count: number; amount?: number; path: string; groups: string[]; /** Không hiện ở trang Tổng quan vì trùng ý với việc khác. */ homeHidden?: boolean }
 
 /** Nhóm đã có nguồn nhắc việc: nhóm khác hiện "chưa có nhắc việc" thay vì để người dùng tưởng là không có việc. */
-export const GROUPS_WITH_SOURCE = new Set(['mua-hang', 'ban-hang', 'cong-no', 'kho', 'tong-hop']);
+export const GROUPS_WITH_SOURCE = new Set(['mua-hang', 'ban-hang', 'cong-no', 'kho', 'tong-hop', 'tien-gui', 'tien-mat']);
+
+/** Việc theo ghế (BL-17): một dòng là một chứng từ cần đúng người ở đúng chi nhánh làm. */
+export interface GheTask { key: string; source: string; docNo: string; action: string; branchCode: string; path: string; dueAt: string | null; createdBy: string | null }
+export const GHE_GROUPS = [
+  { key: 'todo', label: 'Cần làm' }, { key: 'approve', label: 'Chờ duyệt' }, { key: 'waiting', label: 'Chờ người khác' }, { key: 'returned', label: 'Bị trả lại' }, { key: 'overdue', label: 'Quá hạn' },
+] as const;
+export type GheGroup = (typeof GHE_GROUPS)[number]['key'];
+export interface Ghe { tasks: Record<GheGroup, GheTask[]>; counts: Record<GheGroup | 'total', number> }
 
 const RANK: Record<ViecLevel, number> = { error: 0, warn: 1, info: 2 };
 /** Việc mua hàng cũng thuộc nhóm khác. */
@@ -39,6 +48,16 @@ function fromAlerts(a: Alerts): Viec[] {
   return out;
 }
 
+const QUEUE_MINE_KEY = ['rail', 'queue-mine'] as const;
+const queueMine = () => api.getQuiet<{ viec: Viec[] } & Partial<Ghe>>('/api/v1/queue/mine').then((r) => r.data);
+
+/** Việc theo ghế của người đang đăng nhập — cùng khoá truy vấn với useViec nên không gọi API thêm lần nào. */
+export function useGhe(): Ghe | null {
+  const { can } = useAuth();
+  const q = useQuery({ enabled: can('documents:read'), retry: false, staleTime: 60_000, refetchInterval: 120_000, queryKey: QUEUE_MINE_KEY, queryFn: queueMine });
+  return q.data?.tasks && q.data.counts ? { tasks: q.data.tasks, counts: q.data.counts } : null;
+}
+
 // [2026-11-16 Nguyễn Văn Thủy] việc cần làm là số liệu phụ: thiếu quyền một nguồn thì bỏ qua, không bật hộp lỗi (đóng góp)
 export function useViec() {
   const { can } = useAuth();
@@ -46,7 +65,7 @@ export function useViec() {
   const opts = { enabled, retry: false, staleTime: 60_000, refetchInterval: 120_000 } as const;
   const mua = useQuery({ ...opts, queryKey: ['rail', 'purchase-todo'], queryFn: () => api.getQuiet<{ items: { key: string; level: ViecLevel; text: string; count: number; amount?: number; path: string }[] }>('/api/v1/purchase/todo').then((r) => r.data) });
   const cn = useQuery({ ...opts, queryKey: ['rail', 'alerts'], queryFn: () => api.getQuiet<Alerts>('/api/v1/alerts').then((r) => r.data) });
-  const hv = useQuery({ ...opts, queryKey: ['rail', 'queue-mine'], queryFn: () => api.getQuiet<{ viec: Viec[] }>('/api/v1/queue/mine').then((r) => r.data) });
+  const hv = useQuery({ ...opts, queryKey: QUEUE_MINE_KEY, queryFn: queueMine });
   const items: Viec[] = [
     ...(cn.data ? fromAlerts(cn.data) : []),
     ...(mua.data?.items ?? []).map((v) => ({ ...v, key: `mua:${v.key}`, groups: MUA_GROUPS[v.key] ?? ['mua-hang'] })),

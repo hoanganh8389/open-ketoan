@@ -29,6 +29,7 @@ import { CayNhomHang, indexNhom, MA_NGAN_DAI, useNhomHang, type NhomHang, type N
 import './lich-su.css';
 import './nhom-hang.css';
 import { num } from '@/lib/format';
+import { useT } from '@bizcity/web-shell/i18n';
 
 // [2026-11-12 Nguyễn Văn Thủy] ba ô như danh mục cũ: Mã nhóm hàng (tên ngắn trên cây), Mã ngắn (ghép mã hàng), Tên nhóm hàng (đầy đủ) (đóng góp)
 const QUY_TAC: Record<number, string> = { 1: '2 chữ số, không bắt đầu bằng 0', 2: '3 ký tự (chữ hoặc số)', 3: '1 ký tự (chữ hoặc số)' };
@@ -402,12 +403,13 @@ function LichSuNhom({ code }: { code: string }) {
 
 /** Chọn nhóm cha mới (không chọn được chính nó và nhánh con của nó). */
 function ChuyenNhom({ list, self, current, onClose, onPick }: { list: NhomHang[]; self: string; current: string | null; onClose: () => void; onPick: (code: string | null) => void }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const ix = useMemo(() => indexNhom(list), [list]);
   const banned = useMemo(() => ix.subtree(self), [ix, self]);
   const [pick, setPick] = useState<string | null>(current);
   return (
     <Modal title="Chuyển sang nhóm" onClose={onClose}
-      footer={<><button className="btn btn-primary" disabled={pick !== null && banned.has(pick)} onClick={() => onPick(pick)}>Chọn</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+      footer={<><button className="btn btn-primary" disabled={pick !== null && banned.has(pick)} title={pick !== null && banned.has(pick) ? t("bang:khoa.group_cycle") : undefined} onClick={() => onPick(pick)}>Chọn</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <div className="full">
         <CayNhomHang list={list.filter((c) => !banned.has(c.code))} selected={pick} onSelect={setPick} height={420} />
         <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Chọn "Nhóm hàng" (gốc) để thành nhóm cấp 1. Đổi cấp thì mã nhóm điền lại theo cấp mới; mã hàng đã có không đổi.</div>

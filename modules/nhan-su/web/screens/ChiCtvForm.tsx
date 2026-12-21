@@ -4,6 +4,7 @@
  * Màn báo trước điều biết chắc (thiếu tên, căn cứ, số âm); lỗi máy chủ tô đúng ô theo `lines[k].amount`.
  */
 // [2026-12-18 12:12 PM khanhtd] PHASE-044 — G21 / NT-NS-011: form bảng chi cộng tác viên theo khuôn đợt thưởng (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useEffect, useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, P, RUN_STATUS, TAX_METHOD, fieldErrors, focusFirst, money, type CtvRun, type DanhMuc, type TaxMethod } from '../lib';
@@ -34,8 +35,8 @@ export function ChiCtvLapForm({ dm, onClose, onCreated }: { dm: DanhMuc | undefi
   const [error, setError] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const set = (k: keyof typeof v, val: string) => setV((s) => ({ ...s, [k]: val }));
-  const msg = (f: string) => (errs[f] ? <div className="field-error" role="alert">{errs[f]}</div> : null);
-  const bad = (f: string) => (errs[f] ? ' is-invalid' : '');
+  const msg = (f: string) => (errs[f] ? <div className="o-loi-chu" role="alert">{errs[f]}</div> : null);
+  const bad = (f: string) => (errs[f] ? ' o-loi' : '');
 
   async function save() {
     const e: Record<string, string> = {};
@@ -163,7 +164,7 @@ export function ChiCtvForm({ id, onClose, onChanged }: { id: string; onClose: ()
     } finally { setBusy(false); }
   }
   const needReasonBox = (draft && can(P.blLap)) || ((st === 'submitted' || st === 'approved') && canDuyet) || (st === 'posted' && can(P.blBoDuyet));
-  const bad = (f: string) => (errs[f] ? ' is-invalid' : '');
+  const bad = (f: string) => (errs[f] ? ' o-loi' : '');
   const title = run ? `Chi cộng tác viên: ${run.title} — ${run.period} · ${run.branchCode} · ${RUN_STATUS[run.status]}` : 'Bảng chi cộng tác viên';
 
   return (
@@ -211,7 +212,7 @@ export function ChiCtvForm({ id, onClose, onChanged }: { id: string; onClose: ()
                     {r.masked ? <span className="muted" title="Nhóm lương bảo mật">—</span>
                       : <input className={`input${bad(f)}`} inputMode="decimal" style={{ width: 130 }} disabled={!editable} value={r.amount} title="Số chi trước thuế (đồng)"
                         onChange={(e) => setRows((s) => s.map((y, j) => (j === k ? { ...y, amount: e.target.value.replace(/[^\d.]/g, '') } : y)))} />}
-                    {errs[f] && <div className="field-error" role="alert">{errs[f]}</div>}
+                    {errs[f] && <div className="o-loi-chu" role="alert">{errs[f]}</div>}
                     {l?.warnings?.length ? <div className="muted">{l.warnings.map((w) => w.title).join('; ')}</div> : null}
                   </div>;
                 } },
@@ -225,7 +226,7 @@ export function ChiCtvForm({ id, onClose, onChanged }: { id: string; onClose: ()
         </div>}
         {needReasonBox && <div data-field="reason"><Field label="Lý do (trả lại, bỏ ghi sổ, huỷ)" hint={H_LY_DO}>
           <input className={`input${bad('reason')}`} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do" />
-        </Field>{errs.reason && <div className="field-error" role="alert">{errs.reason}</div>}</div>}
+        </Field>{errs.reason && <div className="o-loi-chu" role="alert">{errs.reason}</div>}</div>}
       </div>
     </Modal>
   );

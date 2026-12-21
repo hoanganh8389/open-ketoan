@@ -7,6 +7,7 @@ import adminReturns from './actions/admin-returns.js';
 import adminSettings from './actions/admin-settings.js';
 import adminShiftJournal from './actions/admin-shift-journal.js';
 import adminShifts from './actions/admin-shifts.js';
+import dataCompleteness from './data-completeness.js'; // [2026-12-21 05:40 PM kiennt] BL-08 — độ đủ dữ liệu từng cửa hàng (đóng góp)
 import bootstrapGet from './actions/bootstrap-get.js';
 import catalogBarcode from './actions/catalog-barcode.js';
 import catalogSearch from './actions/catalog-search.js';
@@ -137,7 +138,7 @@ export default defineModule({
     returnCreate, returnList, exchangeCreate, customerSearch, customerLookup, customerOrders,
     catalogSnapshot, catalogSearch, catalogBarcode, stockGet,
     shiftCurrent, shiftOpen, shiftClose, reportOrders, reportDashboard,
-    adminOrders, adminReturns, adminShifts, adminDashboard, adminSettings, adminShiftJournal,
+    adminOrders, adminReturns, adminShifts, adminDashboard, adminSettings, adminShiftJournal, dataCompleteness,
     orderQrConfirm, orderQrRenew, customerDebt, customerDebtCollect, orderInvoiceBuyer, orderMoveToZ, stockAll, stockOthers,
     deliveryList, deliveryUpdate,
     promoDraftList, promoDraftGet, promoDraftCreate, promoDraftUpdate, promoDraftOverlaps, promoDraftApprove, promoDraftPublished, promoDraftReject, promoDraftImport, promoStopLog, promoQuota, promoReport, promoReportOrders,

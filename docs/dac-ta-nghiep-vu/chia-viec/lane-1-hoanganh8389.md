@@ -25,14 +25,14 @@
 | L1-02 | Δ1 uỷ quyền hết đúng giờ phút; hiện mới làm tròn theo ngày | L1-01 | L1-C01 | ✅ |
 | L1-03 | Δ2 điều kiện "người duyệt khác người lập" ở bộ tính quyền | L1-01 | L1-C02 | ✅ |
 | L1-04 | Hạn mức duyệt theo từng phân công (Q-02 đã chốt) | L1-01 | L1-C03 | ✅ |
-| L1-05 | Δ3 ghi bằng chứng thẩm quyền lúc ký; API trả lời vì sao được, vì sao không | L1-01 | L1-C04 | ☐ |
+| L1-05 | Δ3 ghi bằng chứng thẩm quyền lúc ký; API trả lời vì sao được, vì sao không | L1-01 | L1-C04 | ✅ |
 | L1-06 | Che trường ở máy chủ (`maskFields`), dùng chung cho màn, báo cáo, tệp xuất | — | L1-C05 | ✅ |
 
 ## B. Giao việc theo vai trò và phạm vi · 3%
 
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
-| L1-07 | Δ4 `entity_tasks` giao cho vai trò ở một phạm vi, có hạn | L1-02 | L1-C06, L1-C07 | ☐ |
+| L1-07 | Δ4 `entity_tasks` giao cho vai trò ở một phạm vi, có hạn | L1-02 | L1-C06, L1-C07 | ✅ |
 | L1-08 | Quá hạn thì chuyển lên cấp trên theo cây đơn vị | L1-07 | L1-C08 | ☐ |
 
 ## C. Vòng đời xử lý ngoại lệ · 2%

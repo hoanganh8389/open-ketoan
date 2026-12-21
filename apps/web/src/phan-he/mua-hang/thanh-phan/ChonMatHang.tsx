@@ -13,6 +13,7 @@ import { Modal } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useBrands } from '../du-lieu';
 import { BrandInput } from '../chung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export type CatalogItem = { sku: string; name: string; unit: string; brandCode: string | null; taxInCode?: string | null };
 
@@ -37,6 +38,7 @@ export function ChonMatHang({ title = 'Thêm mặt hàng — bấm vào dòng đ
   prefer?: { brandCode: string; skus: number }[];
   onClose: () => void;
 }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const all = useBrands();
   const onlyKey = (only ?? []).filter(Boolean).join(',');
   const skuKey = (skus ?? []).filter(Boolean).join(',');
@@ -71,7 +73,7 @@ export function ChonMatHang({ title = 'Thêm mặt hàng — bấm vào dòng đ
       footer={<>
         {footer ?? <span style={{ marginRight: 'auto' }} />}
         {added > 0 && <span className="mh-ok">Đã thêm {added} lần</span>}
-        {onPickAll && <button className="btn" disabled={!fresh.length} onClick={() => { onPickAll(fresh); setAdded((x) => x + fresh.length); }}>Thêm tất cả {fresh.length} mã đang hiện</button>}
+        {onPickAll && <button className="btn" disabled={!fresh.length} title={!fresh.length ? t("bang:khoa.nothing_to_add") : undefined} onClick={() => { onPickAll(fresh); setAdded((x) => x + fresh.length); }}>Thêm tất cả {fresh.length} mã đang hiện</button>}
         <button className="btn btn-primary" onClick={onClose}>Xong</button></>}>
       <div className="full row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <input className="input" type="search" autoComplete="off" data-lpignore="true" style={{ width: 340 }} autoFocus placeholder="Gõ / quét mã, hoặc tên không dấu (vd: sua tuoi 110)" value={text}

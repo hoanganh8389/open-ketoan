@@ -56,7 +56,7 @@ Nhân viên luân chuyển làm ở nhiều cửa hàng trong tháng. Chi phí l
 **Còn mở (làm theo hiện trạng, chờ xác nhận):**
 - Phiếu chuyển ghi Có / Nợ **một** tài khoản chi phí theo lý do (ví dụ 64111), kể cả phần BH doanh nghiệp đóng; bảng lương ghi BH doanh nghiệp đóng vào tài khoản chi phí theo nhóm. Muốn tách 64111 / 64112 thì cần thêm lý do thứ hai.
 - Đối tượng nội bộ `CN-<mã>` do sổ tự lập khi có phiếu chuyển tiền giữa hai chi nhánh; module không có cổng lõi để lập, nên chặn và nhờ kế toán thêm ở danh mục đối tượng (khoảng trống lõi, ghi ở Capability Map).
-- Nhóm chi phí khác bán hàng có giờ HT: không chia, chưa báo trên màn.
+- Nhóm chi phí khác bán hàng có giờ HT: không chia; chi tiết bảng lương báo mã nhân viên, không chặn ghi sổ. <!-- [2026-12-21 08:43 AM khanhtd] PHASE-044 — G19: đã báo trên màn (đóng góp) -->
 
 ## 6. Tình huống nghiệm thu (dữ liệu giả, theo đề xuất)
 

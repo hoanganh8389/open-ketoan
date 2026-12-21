@@ -12,6 +12,7 @@ import { ErrorBox, Hoi, Loading } from '@/components/ui';
 import { PartnerPicker } from '@/components/pickers';
 import './co-cau.css';
 import { BangNho } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export interface PartnerNode {
   code: string; name: string; kind: string; taxCode: string | null; isActive: boolean; alsoKinds?: string[];
@@ -23,6 +24,7 @@ const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(
 
 /** Bảng cây cha – con: bấm dòng mở / đóng, bấm đúp mở hồ sơ. Mặc định chỉ hiện đơn vị có cha – con, tích để hiện tất cả. */
 export function CayDoiTuong<T extends PartnerNode>({ rows, selected, onSelect, onOpen }: { rows: T[]; selected?: string; onSelect: (p: T) => void; onOpen: (p: T) => void }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [onlyFamily, setOnlyFamily] = useState(true);
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -60,7 +62,7 @@ export function CayDoiTuong<T extends PartnerNode>({ rows, selected, onSelect, o
         <tr key={r.code} className={`cc-tr${selected === r.code ? ' on' : ''}${r.isActive ? '' : ' muted'}`} onClick={() => { onSelect(r); if (ks.length && !hit) toggle(r.code); }} onDoubleClick={() => onOpen(r)} title="Bấm: mở / đóng · bấm đúp: xem / sửa">
           <td>
             <div className="cc-cell" style={{ paddingLeft: depth * 20 }}>
-              <button type="button" className="cc-tog" disabled={!ks.length} onClick={(e) => { e.stopPropagation(); toggle(r.code); }}>{ks.length ? (o ? <ChevronDown size={13} /> : <ChevronRight size={13} />) : null}</button>
+              <button type="button" className="cc-tog" disabled={!ks.length} title={!ks.length ? t("bang:khoa.no_children") : undefined} onClick={(e) => { e.stopPropagation(); toggle(r.code); }}>{ks.length ? (o ? <ChevronDown size={13} /> : <ChevronRight size={13} />) : null}</button>
               <span className="mono">{r.code}</span>
             </div>
           </td>
@@ -105,6 +107,7 @@ export function CayDoiTuong<T extends PartnerNode>({ rows, selected, onSelect, o
 export function ODonViCha({ value, onChange, self, isNew, disabled, groupCode, kind }: { value: string | null | undefined; onChange: (code: string | null) => void; self?: string; isNew: boolean; disabled?: boolean;
   /** Nhóm để tìm đơn vị cha (form truyền nhóm cha của nhóm đang chọn); trống thì khoá ô. */ groupCode?: string | null;
   /** Chỉ đối tượng có vai trò này; trống = mọi vai trò (tích cả khách hàng và nhà cung cấp). */ kind?: 'customer' | 'supplier' }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   // [2026-11-26 12:55 AM Nguyễn Văn Thủy] PART-CHA — không khoá chờ nhóm; groupCode (nếu truyền) chỉ là lọc thêm (đóng góp)
   const chuaNhom = false;
   return (
@@ -113,7 +116,7 @@ export function ODonViCha({ value, onChange, self, isNew, disabled, groupCode, k
         + 'Phiếu, hoá đơn vẫn ghi vào đúng đơn vị này; đơn vị cha dùng để cộng gộp doanh số, công nợ và tính thưởng cho cả nhóm.'
         + (isNew ? ' Chọn cha thì mã tự thành "mã cha-001", "-002"…' : '')} /></label>
       <div className="row" style={{ gap: 6 }}>
-        <div style={{ flex: 1 }}><PartnerPicker groupCode={groupCode ?? undefined} kind={kind} value={value ?? ''} onChange={(c) => onChange(c && c !== self ? c : null)} disabled={disabled || chuaNhom} placeholder={chuaNhom ? 'Chọn "Thuộc nhóm" trước — đơn vị cha chọn trong nhóm cha của nhóm đó' : 'Không có — là đơn vị độc lập / đơn vị mẹ'} /></div>
+        <div style={{ flex: 1 }}><PartnerPicker groupCode={groupCode ?? undefined} kind={kind} value={value ?? ''} onChange={(c) => onChange(c && c !== self ? c : null)} disabled={disabled || chuaNhom} title={chuaNhom ? t("bang:khoa.need_group") : undefined} placeholder={chuaNhom ? 'Chọn "Thuộc nhóm" trước — đơn vị cha chọn trong nhóm cha của nhóm đó' : 'Không có — là đơn vị độc lập / đơn vị mẹ'} /></div>
         {value && !disabled && <button type="button" className="btn btn-sm" title="Bỏ đơn vị cha" onClick={() => onChange(null)}>Bỏ</button>}
       </div>
     </div>

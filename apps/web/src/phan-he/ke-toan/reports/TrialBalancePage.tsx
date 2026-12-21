@@ -20,6 +20,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { AccountPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
 import { TRIAL_BALANCE_TEMPLATES, type TbRow } from './mauIn/baoCaoTaiChinh';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface ApiRow { code: string; name: string; level: number; isPosting: boolean; openingDebit: number; openingCredit: number; debit: number; credit: number; closingDebit: number; closingCredit: number }
 interface Data { rows: ApiRow[] }
@@ -29,6 +30,7 @@ const net = (d: number, c: number): [number, number] => (d >= c ? [Math.round((d
 const MONEY_KEYS = ['openingDebit', 'openingCredit', 'debit', 'credit', 'cumDebit', 'cumCredit', 'closingDebit', 'closingCredit'] as const;
 
 export function TrialBalancePage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const nav = useNavigate();
   const multi = (useBranches().data?.length ?? 0) > 1;
   const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), branchCodes: '', account: '', level: '', haiBen: false });
@@ -53,7 +55,7 @@ export function TrialBalancePage() {
     <>
       <PageHeader title="Bảng cân đối tài khoản" code="ACC10" subtitle="Số dư đầu kỳ, phát sinh trong kỳ và lũy kế, số dư cuối kỳ theo tài khoản; tài khoản tổng hợp in đậm" helpKey="can-doi-phat-sinh" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="ACC10" templates={TRIAL_BALANCE_TEMPLATES} disabled={!rows.length} getDocs={() => [{ from: f.from, to: f.to, branchCodes: f.branchCodes, account: f.account, rows }]} />}
+        print={<PrintButton screen="ACC10" templates={TRIAL_BALANCE_TEMPLATES} disabled={!rows.length} title={!rows.length ? t("bang:khoa.no_rows") : undefined} getDocs={() => [{ from: f.from, to: f.to, branchCodes: f.branchCodes, account: f.account, rows }]} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />

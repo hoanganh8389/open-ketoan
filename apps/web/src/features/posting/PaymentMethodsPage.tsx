@@ -89,6 +89,7 @@ export function PaymentMethodsPage() {
 }
 
 function MethodForm({ value, onClose }: { value: Partial<Method> & { isNew?: boolean }; onClose: () => void }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const [v, setV] = useState(value);
   const set = (p: Partial<Method>) => setV((x) => ({ ...x, ...p }));
@@ -104,7 +105,7 @@ function MethodForm({ value, onClose }: { value: Partial<Method> & { isNew?: boo
   return (
     <Modal viewAgain={viewAgain} viewFirst={!value.isNew} title="Thông tin hình thức thanh toán" onClose={onClose}
       footer={<><button className="btn btn-primary" disabled={save.isPending || !v.code || !v.name || Boolean(maTrung)} title={maTrung || undefined} onClick={() => save.mutate()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
-      <Field label="Mã (*)" error={maTrung || null}><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} onChange={(e) => set({ code: e.target.value.trim() })} autoFocus /></Field>
+      <Field label="Mã (*)" error={maTrung || null}><input className="input mono" value={v.code ?? ''} disabled={!value.isNew} title={!value.isNew ? t("bang:khoa.code_locked") : undefined} onChange={(e) => set({ code: e.target.value.trim() })} autoFocus /></Field>
       <Field label="Tên (*)"><input className="input" value={v.name ?? ''} onChange={(e) => set({ name: e.target.value })} /></Field>
       <Field label="Thứ tự"><input className="input num" value={v.sortOrder ?? ''} onChange={(e) => set({ sortOrder: e.target.value === '' ? null : Number(e.target.value.replace(/\D/g, '')) })} /></Field>
       <Field label="Ngân hàng" hint="Chuyển khoản, QR, quẹt thẻ: chọn tài khoản ngân hàng nhận tiền, tài khoản kế toán tự lấy theo">
@@ -120,7 +121,7 @@ function MethodForm({ value, onClose }: { value: Partial<Method> & { isNew?: boo
         {/* [2026-11-17 07:29 PM kiennt] NT-DM-002 L07 — chỉ gợi ý đối tượng đang dùng (giá trị đang chọn vẫn hiện tên) (đóng góp) */}
         <PartnerPicker activeOnly value={v.partnerCode ?? ''} onChange={(partnerCode) => set({ partnerCode: partnerCode || null })} placeholder="Không (tiền về chính đơn vị)" />
       </Field>
-      <Field label="Tài khoản hạch toán"><AccountPicker postingOnly value={v.accountCode ?? ''} disabled={Boolean(v.bankAccountCode) && !v.partnerCode && !transit} onChange={(accountCode) => set({ accountCode })} /></Field>
+      <Field label="Tài khoản hạch toán"><AccountPicker postingOnly value={v.accountCode ?? ''} disabled={Boolean(v.bankAccountCode) && !v.partnerCode && !transit} title={Boolean(v.bankAccountCode) && !v.partnerCode && !transit ? t("bang:khoa.auto_bank_account") : undefined} onChange={(accountCode) => set({ accountCode })} /></Field>
       <Field label="Tuỳ chọn">
         <label className="checkbox"><input type="checkbox" checked={Boolean(v.isReceivable)} onChange={(e) => set({ isReceivable: e.target.checked })} /> Ghi công nợ (không thu tiền)</label>
         <label className="checkbox"><input type="checkbox" checked={v.isActive !== false} onChange={(e) => set({ isActive: e.target.checked })} /> Đang sử dụng</label>

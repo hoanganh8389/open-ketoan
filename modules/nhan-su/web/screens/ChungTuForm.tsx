@@ -3,6 +3,7 @@
  * thưởng đã ghi sổ, cấp số ngay khi lập. Lập thay thế (chứng từ đã huỷ) thì giữ người, năm, tháng của chứng từ cũ. Chưa ký số.
  */
 // [2026-12-18 08:47 AM khanhtd] PHASE-044 — G16 / NT-NS-008: form lập chứng từ khấu trừ (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, fieldErrors, focusFirst, money, type Employee, type PitCert } from '../lib';
@@ -43,8 +44,8 @@ export function ChungTuForm({ year, replaces, existing, onClose, onDone }: { yea
   const [error, setError] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const set = <K extends keyof V>(k: K, val: V[K]) => setV((s) => ({ ...s, [k]: val }));
-  const box = (f: string) => errs[f] && <div className="field-error" role="alert">{errs[f]}</div>;
-  const bad = (f: string) => (errs[f] ? ' is-invalid' : '');
+  const box = (f: string) => errs[f] && <div className="o-loi-chu" role="alert">{errs[f]}</div>;
+  const bad = (f: string) => (errs[f] ? ' o-loi' : '');
 
   async function save() {
     const pre = checkChungTuForm(v, existing);

@@ -17,6 +17,7 @@ import { BranchSelect, DateRange } from '@/components/filters';
 import { Empty, ErrorBox, Field, Loading, Modal } from '@/components/ui';
 import { NgayInput } from '@/components/NgayInput';
 import { DataGrid, type Column } from '@/components/DataGrid';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Patch { invoice: Record<string, string>; declareMonth: string; deductible: boolean; paymentRef: string; note: string; updatedBy: string; updatedAt: string }
 interface Row {
@@ -119,6 +120,7 @@ export function TaxInfoPage() {
 }
 
 function TaxInfoDialog({ row, onClose }: { row: Row; onClose: () => void }) {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const { can } = useAuth();
   const tt = useThaoTac('thue.bo-sung-thong-tin');
@@ -144,7 +146,7 @@ function TaxInfoDialog({ row, onClose }: { row: Row; onClose: () => void }) {
         ? <NgayInput className={`input ${opts.mono ? 'mono' : ''}`} value={inv[k] ?? ''} disabled={!canInvoice}
           title={canInvoice ? undefined : 'Chứng từ không phải mua bán có hoá đơn, chứng từ nhập tay hoặc đang chỉ xem — không sửa thông tin hoá đơn ở đây'}
           onChange={(e) => setInv((x) => ({ ...x, [k]: e.target.value }))} placeholder={canInvoice ? 'Để trống = giữ như hiện tại' : ''} />
-        : <input type={opts.type ?? 'text'} className={`input ${opts.mono ? 'mono' : ''}`} value={inv[k] ?? ''} disabled={!canInvoice}
+        : <input type={opts.type ?? 'text'} className={`input ${opts.mono ? 'mono' : ''}`} value={inv[k] ?? ''} disabled={!canInvoice} title={t("bang:khoa.invoice_only")}
           onChange={(e) => setInv((x) => ({ ...x, [k]: e.target.value }))} placeholder={canInvoice ? 'Để trống = giữ như hiện tại' : ''} />}
     </Field>
   );
@@ -174,19 +176,19 @@ function TaxInfoDialog({ row, onClose }: { row: Row; onClose: () => void }) {
       {invField('buyerAddress', `Địa chỉ ${who}`, row.address, { full: true })}
       <div className="full field-title">Kê khai</div>
       <Field label="Kỳ kê khai" hint="Trống = theo tháng của ngày hoá đơn. Hoá đơn mua vào về muộn được kê khai vào kỳ phát hiện.">
-        <input type="month" className="input" value={declareMonth} disabled={readOnly} onChange={(e) => setDeclareMonth(e.target.value)} />
+        <input type="month" className="input" value={declareMonth} disabled={readOnly} title={readOnly ? t("bang:khoa.view_only") : undefined} onChange={(e) => setDeclareMonth(e.target.value)} />
       </Field>
       {input && (
         <Field label="Khấu trừ thuế" hint="Bỏ chọn nếu hoá đơn không đủ điều kiện khấu trừ: thuế không đưa vào chỉ tiêu [25]">
-          <label className="checkbox"><input type="checkbox" checked={deductible} disabled={readOnly} onChange={(e) => setDeductible(e.target.checked)} /> Được khấu trừ</label>
+          <label className="checkbox"><input type="checkbox" checked={deductible} disabled={readOnly} title={readOnly ? t("bang:khoa.view_only") : undefined} onChange={(e) => setDeductible(e.target.checked)} /> Được khấu trừ</label>
         </Field>
       )}
       {input && (
         <Field label="Chứng từ thanh toán không dùng tiền mặt" full hint={big ? 'Hoá đơn từ 5 triệu đồng: cần chứng từ thanh toán qua ngân hàng mới được khấu trừ' : 'Số, ngày uỷ nhiệm chi / giấy báo nợ'}>
-          <input className="input" value={paymentRef} disabled={readOnly} onChange={(e) => setPaymentRef(e.target.value)} placeholder="Ví dụ: UNC 125 ngày 05/10/2026 – Vietcombank" />
+          <input className="input" value={paymentRef} disabled={readOnly} title={readOnly ? t("bang:khoa.view_only") : undefined} onChange={(e) => setPaymentRef(e.target.value)} placeholder="Ví dụ: UNC 125 ngày 05/10/2026 – Vietcombank" />
         </Field>
       )}
-      <Field label="Ghi chú" full><input className="input" value={note} disabled={readOnly} onChange={(e) => setNote(e.target.value)} /></Field>
+      <Field label="Ghi chú" full><input className="input" value={note} disabled={readOnly} title={readOnly ? t("bang:khoa.view_only") : undefined} onChange={(e) => setNote(e.target.value)} /></Field>
       {p && <div className="full muted">Bổ sung lần cuối bởi {p.updatedBy} lúc {new Date(p.updatedAt).toLocaleString('vi-VN')}.</div>}
       <div className="full"><ErrorBox error={save.error ? errorText(save.error) : remove.error ? errorText(remove.error) : null} /></div>
     </Modal>

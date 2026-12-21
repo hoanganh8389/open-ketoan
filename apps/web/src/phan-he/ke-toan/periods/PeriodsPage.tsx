@@ -28,6 +28,7 @@ import { BranchSelect } from '@/components/filters';
 import { Empty, ErrorBox, Field, Loading, Modal, Money } from '@/components/ui';
 import { PeriodGateBox, usePeriodGate } from '@/components/PostingGate';
 import { NgayInput } from '@/components/NgayInput';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface LockRow { id: string; branch: string | null; docType: string; lockedBy: string; lockedAt: string }
 interface Period { id: string; year: number; month: number; startDate: string; endDate: string; locks: LockRow[] }
@@ -77,6 +78,7 @@ export function PeriodsPage() {
 /* ----------------------------------------------------------------------------------------------- */
 
 function GridTab({ year, month }: { year: number; month: number }) {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const { can } = useAuth();
   const tt = useThaoTac('ke-toan.ky-ke-toan');
   const qc = useQueryClient();
@@ -152,7 +154,7 @@ function GridTab({ year, month }: { year: number; month: number }) {
               <button className="btn" onClick={closeAll} title="Tick mọi ô của các chi nhánh đang hiện, rồi bấm Ghi">
                 <Lock size={16} /> Đóng kỳ
               </button>
-              <button className="btn" disabled={!changes.length} onClick={() => setDraft(new Map())}>Bỏ thay đổi</button>
+              <button className="btn" disabled={!changes.length} title={changes.length ? undefined : t("bang:khoa.no_changes")} onClick={() => setDraft(new Map())}>Bỏ thay đổi</button>
               <button className="btn btn-primary" disabled={!changes.length || save.isPending || (locking && !gate.ready)} title={locking && !gate.ready ? 'Còn cảnh báo kiểm chuẩn: ghi lý do ở khối cảnh báo' : undefined}
                 onClick={() => (unlocks ? setAsking(true) : save.mutate({ reason: '' }))}>Ghi{changes.length ? ` (${changes.length} ô)` : ''}</button>
             </div>
@@ -219,10 +221,11 @@ function GridTab({ year, month }: { year: number; month: number }) {
 }
 
 function ReasonDialog({ count, pending, error, onClose, onOk }: { count: number; pending: boolean; error: string | null; onClose: () => void; onOk: (reason: string) => void }) {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const [reason, setReason] = useState('');
   return (
     <Modal title="Lý do mở khoá" onClose={onClose}
-      footer={<><button className="btn" onClick={onClose}>Huỷ</button><button className="btn btn-primary" disabled={pending || reason.trim().length < 3} onClick={() => onOk(reason.trim())}>Mở khoá</button></>}>
+      footer={<><button className="btn" onClick={onClose}>Huỷ</button><button className="btn btn-primary" disabled={pending || reason.trim().length < 3} title={pending ? t("bang:busy") : reason.trim().length < 3 ? t("bang:khoa.reason_min", { n: 3 }) : undefined} onClick={() => onOk(reason.trim())}>Mở khoá</button></>}>
       <Field label={`Mở khoá ${count} ô. Lý do (*)`} full hint="Ghi vào nhật ký khoá / mở, ví dụ: sửa hoá đơn ngày 12 theo yêu cầu kế toán trưởng">
         <textarea className="input" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
       </Field>
@@ -290,6 +293,7 @@ const isDiagBlock = (e: unknown): e is ApiError => e instanceof ApiError && !!(e
 
 /** Khối hiện lỗi toàn vẹn sổ + ô lý do chấp nhận: ghi lý do (≥ 10 ký tự) rồi khoá lại; lý do vào nhật ký khoá kèm số lượt chẩn đoán. */
 function AcceptDiagnostics({ error, pending, onAccept }: { error: unknown; pending: boolean; onAccept: (reason: string) => void }) {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const [reason, setReason] = useState('');
   if (!isDiagBlock(error)) return null;
   const d = (error.details as DiagBlock).diagnostics;
@@ -304,13 +308,14 @@ function AcceptDiagnostics({ error, pending, onAccept }: { error: unknown; pendi
           <label>Lý do chấp nhận (ít nhất 10 ký tự, ghi vào nhật ký khoá, lượt chẩn đoán #{d.runId})</label>
           <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} />
         </div>
-        <button className="btn" disabled={pending || reason.trim().length < 10} onClick={() => onAccept(reason.trim())}>Vẫn khoá, chấp nhận lỗi</button>
+        <button className="btn" disabled={pending || reason.trim().length < 10} title={pending ? t("bang:busy") : reason.trim().length < 10 ? t("bang:khoa.reason_min", { n: 10 }) : undefined} onClick={() => onAccept(reason.trim())}>Vẫn khoá, chấp nhận lỗi</button>
       </div>
     </div>
   );
 }
 
 function LockForm({ initial, onClose, onDone }: { initial: { year: number; month: number }; onClose: () => void; onDone: () => void }) {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const [v, setV] = useState({ ...initial, branchCode: '', docType: '*' });
   const gate = usePeriodGate(v.year, v.month, v.branchCode || undefined);
   const save = useMutation({
@@ -322,7 +327,7 @@ function LockForm({ initial, onClose, onDone }: { initial: { year: number; month
   });
   return (
     <Modal title="Khoá chung" onClose={onClose}
-      footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={save.isPending || !gate.ready} onClick={() => save.mutate(undefined)}>Khoá</button></>}>
+      footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={save.isPending || !gate.ready} title={save.isPending ? t("bang:busy") : !gate.ready ? t("bang:khoa.gate_note") : undefined} onClick={() => save.mutate(undefined)}>Khoá</button></>}>
       <div className="full muted">Khoá chung áp cho mọi chi nhánh và/hoặc mọi loại chứng từ, kể cả chi nhánh mở sau này.</div>
       <Field label="Tháng"><input className="input" type="number" min={1} max={12} value={v.month} onChange={(e) => setV({ ...v, month: Number(e.target.value) })} /></Field>
       <Field label="Năm"><input className="input" type="number" value={v.year} onChange={(e) => setV({ ...v, year: Number(e.target.value) })} /></Field>
@@ -362,6 +367,7 @@ function LogTab({ year, month }: { year: number; month: number }) {
 interface DataLock { lockUntil: string | null; editWithinDays: number; todayOnly: boolean; noCancelForAccountant: boolean; today: string; bypass: boolean }
 
 function DateLockTab() {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const { can } = useAuth();
   const qc = useQueryClient();
   const editable = can('settings:write');
@@ -383,16 +389,16 @@ function DateLockTab() {
       {!v ? <Loading /> : (
         <div className="form-grid">
           <Field label="Khoá dữ liệu đến ngày" hint="Chứng từ có ngày đến hết ngày này thì không lập, sửa, huỷ được. Bỏ trống = không khoá">
-            <NgayInput className="input" value={v.lockUntil ?? ''} disabled={!editable} onChange={(e) => set({ lockUntil: e.target.value || null })} />
+            <NgayInput className="input" value={v.lockUntil ?? ''} disabled={!editable} title={editable ? undefined : t("bang:khoa.view_only")} onChange={(e) => set({ lockUntil: e.target.value || null })} />
           </Field>
           <Field label="Chỉ sửa chứng từ trong (ngày)" hint="Chỉ lập, sửa, huỷ chứng từ có ngày trong số ngày gần nhất này. 0 = không giới hạn">
-            <input className="input num" inputMode="numeric" value={v.editWithinDays} disabled={!editable} onChange={(e) => set({ editWithinDays: Math.max(0, Number(e.target.value.replace(/\D/g, '')) || 0) })} />
+            <input className="input num" inputMode="numeric" value={v.editWithinDays} disabled={!editable} title={editable ? undefined : t("bang:khoa.view_only")} onChange={(e) => set({ editWithinDays: Math.max(0, Number(e.target.value.replace(/\D/g, '')) || 0) })} />
           </Field>
           <Field label="Ngày chứng từ" full>
-            <label className="checkbox"><input type="checkbox" checked={v.todayOnly} disabled={!editable} onChange={(e) => set({ todayOnly: e.target.checked })} /> Kế toán viên chỉ được lập, sửa phiếu đúng ngày hôm nay (không lập phiếu ngày quá khứ hay tương lai)</label>
+            <label className="checkbox"><input type="checkbox" checked={v.todayOnly} disabled={!editable} title={editable ? undefined : t("bang:khoa.view_only")} onChange={(e) => set({ todayOnly: e.target.checked })} /> Kế toán viên chỉ được lập, sửa phiếu đúng ngày hôm nay (không lập phiếu ngày quá khứ hay tương lai)</label>
           </Field>
           <Field label="Huỷ phiếu" full>
-            <label className="checkbox"><input type="checkbox" checked={v.noCancelForAccountant} disabled={!editable} onChange={(e) => set({ noCancelForAccountant: e.target.checked })} /> Kế toán viên không được huỷ phiếu (vẫn sửa được); huỷ phiếu cần kế toán trưởng</label>
+            <label className="checkbox"><input type="checkbox" checked={v.noCancelForAccountant} disabled={!editable} title={editable ? undefined : t("bang:khoa.view_only")} onChange={(e) => set({ noCancelForAccountant: e.target.checked })} /> Kế toán viên không được huỷ phiếu (vẫn sửa được); huỷ phiếu cần kế toán trưởng</label>
           </Field>
           {editable && (
             <div className="full row" style={{ gap: 10 }}>

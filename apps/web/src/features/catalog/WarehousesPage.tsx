@@ -20,6 +20,7 @@ import { useWarehouseTypes } from './WarehouseTypesPage';
 import { NgayInput } from '@/components/NgayInput';
 // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: khuôn MH11 (§3g) — ThanhDanhSach (ô Chi nhánh dạng cây bên trái) + cột tích chọn thay CatalogToolbar (đóng góp)
 import { BangNho, ThanhDanhSach, useChonDong, useNutBang } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export interface Warehouse {
   code: string; branchCode: string; branchName: string; name: string; address: string;
@@ -111,6 +112,7 @@ export function WarehousesPage() {
 
 /** Form kho; mở được từ ô chọn kho trên chứng từ (nút +), ghi xong báo mã kho mới qua onSaved. */
 export function WarehouseForm({ value, onClose, onSaved }: { value: Partial<Warehouse> & { isNew?: boolean }; onClose: () => void; onSaved?: (code: string) => void }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const [v, setV] = useState(value);
   const set = (p: Partial<Warehouse>) => setV((x) => ({ ...x, ...p }));
@@ -131,10 +133,10 @@ export function WarehouseForm({ value, onClose, onSaved }: { value: Partial<Ware
   const check = (k: 'isActive' | 'isDefault', label: string, tip?: string) => <label className="checkbox"><input type="checkbox" checked={k === 'isActive' ? v.isActive !== false : Boolean(v[k])} onChange={(e) => set({ [k]: e.target.checked })} /> {label}{tip && <Hoi text={tip} />}</label>;
   return (
     <Modal viewAgain={viewAgain} viewFirst={!value.isNew} wide title="Thông tin kho" onClose={onClose}
-      footer={<><button className="btn btn-primary" disabled={save.isPending || !v.code?.trim() || !v.branchCode || !v.name?.trim()} onClick={() => save.mutate()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+      footer={<><button className="btn btn-primary" disabled={save.isPending || !v.code?.trim() || !v.branchCode || !v.name?.trim()} title={save.isPending ? t("bang:busy") : !v.branchCode ? t("bang:khoa.need_branch") : !v.code?.trim() || !v.name?.trim() ? t("bang:khoa.need_code_name") : undefined} onClick={() => save.mutate()}>Ghi</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <fieldset className="fgroup">
         <legend>Thông tin kho</legend>
-        <Field label="Mã kho (*)" hint="Mã kho ghi trên phiếu nhập, xuất"><input className="input mono" maxLength={12} value={v.code ?? ''} disabled={!value.isNew} onChange={(e) => set({ code: e.target.value })} autoFocus /></Field>
+        <Field label="Mã kho (*)" hint="Mã kho ghi trên phiếu nhập, xuất"><input className="input mono" maxLength={12} value={v.code ?? ''} disabled={!value.isNew} title={!value.isNew ? t("bang:khoa.code_locked") : undefined} onChange={(e) => set({ code: e.target.value })} autoFocus /></Field>
         <Field label="Chi nhánh (*)"><BranchPicker value={v.branchCode ?? ''} onChange={(branchCode) => set({ branchCode })} activeOnly /></Field>
         {txt('name', 'Tên kho (*)')}
         <Field label="Loại kho (*)" tip="Loại quyết định kho được dùng cho nghiệp vụ nào (nhập mua, bán, trả lại…). Khai loại ở Danh mục → Loại kho">
@@ -173,6 +175,7 @@ export function WarehouseForm({ value, onClose, onSaved }: { value: Partial<Ware
 
 /** Tạo nhanh bộ kho cho một chi nhánh: tích các loại cần, máy chủ đặt mã (5 ký tự đầu mã chi nhánh + loại) và tên; loại đã có kho thì bỏ qua. */
 export function TaoNhanhBoKho({ branchCode, onClose }: { branchCode: string; onClose: () => void }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const types = (useWarehouseTypes().data?.types ?? []).filter((t) => t.isActive);
   const [branch, setBranch] = useState(branchCode);
@@ -183,7 +186,7 @@ export function TaoNhanhBoKho({ branchCode, onClose }: { branchCode: string; onC
   });
   return (
     <Modal title="Tạo nhanh bộ kho" onClose={onClose}
-      footer={<><button className="btn btn-primary" disabled={run.isPending || !branch || !pick.length} onClick={() => run.mutate()}>Tạo</button><button className="btn" onClick={onClose}>Thoát</button></>}>
+      footer={<><button className="btn btn-primary" disabled={run.isPending || !branch || !pick.length} title={run.isPending ? t("bang:busy") : !branch ? t("bang:khoa.need_branch") : !pick.length ? t("bang:khoa.none_selected") : undefined} onClick={() => run.mutate()}>Tạo</button><button className="btn" onClick={onClose}>Thoát</button></>}>
       <Field label="Chi nhánh (*)" full><BranchPicker value={branch} onChange={setBranch} activeOnly /></Field>
       <Field label="Loại kho cần tạo" full tip="Chi nhánh đã có kho thuộc loại nào thì bỏ qua loại đó">
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2px 16px' }}>

@@ -146,6 +146,8 @@ describe.skipIf(!HAS)('PHASE-044 G19 — chia chi phí lương nhân viên luân
     const amount = Math.round((cost * 40) / 200);
     expect(run.costSplits).toEqual([{ employeeCode: 'NV401', employeeName: 'Nhân viên NV401', toBranch: 'CN02', hours: 40, totalHours: 200, cost, amount }]);
     expect([await balance('13681'), await balance('33681')]).toEqual([amount, -amount]);
+    // NV402 có giờ HT mà không chia: chi tiết bảng lương báo, không chặn
+    expect(run.costSplitWarnings).toEqual([expect.stringContaining('NV402 có giờ hỗ trợ cửa hàng khác')]);
   });
 
   it('bỏ ghi sổ: huỷ cặp phiếu chuyển chi phí (13681, 33681 về 0), chi tiết bảng không còn dòng chia', async () => {

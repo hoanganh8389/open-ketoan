@@ -5,6 +5,8 @@
  */
 // [2026-12-12 02:00 PM khanhtd] PHASE-044 — B6 (S044-8): form lập, chấm, chốt / mở lại / huỷ bảng công (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
+// [2026-12-21 09:21 AM khanhtd] PHASE-044 — dòng cần chú ý dùng lớp chung của khung: ct-loi (sai, lệch) / ct-cho (sắp hạn, chờ); lớp cũ không có kiểu nên không hiện màu (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, type GridColumn, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import {
@@ -225,7 +227,7 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
     setReason('');
   }
 
-  const box = (f: string) => errs[f] && <div className="field-error" role="alert">{errs[f]}</div>;
+  const box = (f: string) => errs[f] && <div className="o-loi-chu" role="alert">{errs[f]}</div>;
   const errAt = (e: string, d: string) => {
     const k = dirtyList.findIndex((x) => x.employeeId === e && x.date === d);
     return k >= 0 ? Object.entries(errs).filter(([f]) => f.startsWith(`days[${k}].`)).map(([, m]) => m) : [];
@@ -234,10 +236,10 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '10px 16px' }}>
       {mode.kind === 'new' && <>
         <div data-field="period"><Field label="Kỳ công (bắt buộc)" hint={H.period}>
-          <input className={`input${errs.period ? ' is-invalid' : ''}`} type="month" value={period} onChange={(e) => setPeriod(e.target.value)} title="Kỳ công trùng kỳ lương" />
+          <input className={`input${errs.period ? ' o-loi' : ''}`} type="month" value={period} onChange={(e) => setPeriod(e.target.value)} title="Kỳ công trùng kỳ lương" />
         </Field>{box('period')}</div>
         <div data-field="branchCode"><Field label="Chi nhánh (bắt buộc)" hint={H.branchCode}>
-          <select className={`input${errs.branchCode ? ' is-invalid' : ''}`} value={branchCode} onChange={(e) => setBranchCode(e.target.value)} title="Bảng công gồm nhân viên có hợp đồng đã duyệt của chi nhánh">
+          <select className={`input${errs.branchCode ? ' o-loi' : ''}`} value={branchCode} onChange={(e) => setBranchCode(e.target.value)} title="Bảng công gồm nhân viên có hợp đồng đã duyệt của chi nhánh">
             <option value="">— Chọn chi nhánh —</option>
             {(dm?.branches ?? []).map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
           </select>
@@ -250,11 +252,11 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
         ))}</div>
       </Field>{box('weeklyOff')}</div>
       <div data-field="holidays"><Field label="Ngày lễ trong kỳ" hint={H.holidays}>
-        <input className={`input${errs.holidays ? ' is-invalid' : ''}`} value={holidays} disabled={mode.kind === 'open' && !canEdit} onChange={(e) => setHolidays(e.target.value.replace(/[^\d,; ]/g, ''))}
+        <input className={`input${errs.holidays ? ' o-loi' : ''}`} value={holidays} disabled={mode.kind === 'open' && !canEdit} onChange={(e) => setHolidays(e.target.value.replace(/[^\d,; ]/g, ''))}
           title="Ngày lễ, tết hưởng lương (mã L); làm việc ngày này là làm thêm ngày lễ" />
       </Field>{box('holidays')}</div>
       <div data-field="standardDays"><Field label="Công chuẩn (ngày)" hint={`Theo lịch: ${autoStd || '—'}\n${H.standardDays}`}>
-        <input className={`input${errs.standardDays ? ' is-invalid' : ''}`} inputMode="decimal" value={std} placeholder={String(autoStd || '')} disabled={mode.kind === 'open' && !canEdit}
+        <input className={`input${errs.standardDays ? ' o-loi' : ''}`} inputMode="decimal" value={std} placeholder={String(autoStd || '')} disabled={mode.kind === 'open' && !canEdit}
           onChange={(e) => setStd(e.target.value.replace(/[^\d.]/g, ''))} title="Trống = số ngày trong tháng trừ ngày nghỉ hằng tuần (Q044-8: đơn vị có thể quy định khác)" />
       </Field>{box('standardDays')}</div>
       <div><Field label="Ghi chú" hint={H.note}><input className="input" value={note} disabled={mode.kind === 'open' && !canEdit} onChange={(e) => setNote(e.target.value)} title="Ghi chú bảng công" /></Field></div>
@@ -308,7 +310,7 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
             rows={ts.employees ?? []}
             rowKey={(e) => e.employeeId}
             storageKey="nhan-su.cham-cong.luoi"
-            rowClassName={(e) => (!e.inStaff ? 'row-warn' : '')}
+            rowClassName={(e) => (!e.inStaff ? 'ct-cho' : '')}
             footerLabel={false}
             exportName={`bang-cong-${ts.period}`}
             columns={[
@@ -373,7 +375,7 @@ export function ChamCongForm({ mode, dm, onClose, onChanged, onOpen }: {
           </select></Field>}
         </div>}
         {ts && canDuyet && ts.status !== 'cancelled' && <div data-field="reason" style={{ maxWidth: 480 }}><Field label={open ? 'Lý do huỷ' : 'Lý do mở lại'} hint={open ? H.reasonCancel : H.reasonReopen}>
-          <input className={`input${errs.reason ? ' is-invalid' : ''}`} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do (bắt buộc khi mở lại / huỷ)" />
+          <input className={`input${errs.reason ? ' o-loi' : ''}`} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do (bắt buộc khi mở lại / huỷ)" />
         </Field>{box('reason')}</div>}
       </div>
     </Modal>

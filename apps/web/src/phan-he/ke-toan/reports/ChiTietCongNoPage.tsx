@@ -22,6 +22,7 @@ import { LedgerForm, mb, screenTemplate, PrintButton, type PrintTemplate } from 
 import { EntryOpen } from '../../../features/ledger/EntriesPage';
 import { REPORT_SIGNS } from './mauIn/congNoChung';
 import { usePartnerFamilies } from '../../../features/catalog/nhomChaCon';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Line { unit?: string; entryId: string; postingDate: string; docDate: string; docNo: string; description: string; accountCode: string; counterAccounts: string; partnerCode: string | null; partnerName: string | null; branchCode: string; debit: number; credit: number }
 interface Balance { partnerCode: string; partnerName: string; openingDebit: number; openingCredit: number }
@@ -116,6 +117,7 @@ export const CHI_TIET_CONG_NO_TEMPLATES: PrintTemplate<Sheet>[] = [
 export interface ChiTietCongNoPreset { account: string; title: string; code: string; who: string }
 
 export function ChiTietCongNoPage({ preset }: { preset: ChiTietCongNoPreset }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [params] = useSearchParams();
   const multi = (useBranches().data?.length ?? 0) > 1;
   const [f, setF] = useState({
@@ -169,7 +171,7 @@ export function ChiTietCongNoPage({ preset }: { preset: ChiTietCongNoPreset }) {
     <>
       <PageHeader title={preset.title} code={preset.code} subtitle={`Phát sinh và số dư công nợ của từng ${preset.who} trong kỳ`} helpKey="so-chi-tiet-cong-no" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen={preset.code} templates={CHI_TIET_CONG_NO_TEMPLATES} disabled={!rows.length} getDocs={() => [{ title: preset.title, account: f.account, from: f.from, to: f.to, rows }]} />}
+        print={<PrintButton screen={preset.code} templates={CHI_TIET_CONG_NO_TEMPLATES} disabled={!rows.length} title={!rows.length ? t("bang:khoa.no_rows") : undefined} getDocs={() => [{ title: preset.title, account: f.account, from: f.from, to: f.to, rows }]} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />

@@ -95,8 +95,9 @@ export function BranchSelect({ value, onChange, label = 'Chi nhánh', multiple =
  * Chọn chi nhánh. `addable` (mặc định bật khi activeOnly — ô trên form chứng từ / danh mục): nút + / F9 thêm nhanh chi nhánh,
  * ghi xong ô tự chọn chi nhánh mới (người có quyền sửa danh mục).
  */
-export function BranchPicker({ value, onChange, placeholder = 'Gõ mã hoặc tên chi nhánh', activeOnly = false, disabled, className, style, addable }: {
-  value: string; onChange: (v: string) => void; placeholder?: string; activeOnly?: boolean; disabled?: boolean; className?: string; style?: React.CSSProperties; addable?: boolean;
+// [2026-12-21 09:28 AM Võ Hoàng] PHASE-047 — SC-UI-1: BranchPicker nhận `title` (ô bị khoá nói lý do), chuyển xuống ListPicker (đóng góp)
+export function BranchPicker({ value, onChange, placeholder = 'Gõ mã hoặc tên chi nhánh', activeOnly = false, disabled, className, style, addable, title }: {
+  value: string; onChange: (v: string) => void; placeholder?: string; activeOnly?: boolean; disabled?: boolean; className?: string; style?: React.CSSProperties; addable?: boolean; title?: string;
 }) {
   const { data = [] } = useBranches();
   const cay = useCayDonVi();
@@ -114,7 +115,7 @@ export function BranchPicker({ value, onChange, placeholder = 'Gõ mã hoặc t�
   const canAdd = (addable ?? activeOnly) && !disabled && can('catalog:write');
   return (
     <>
-      <ListPicker items={items} value={value} onChange={onChange} placeholder={placeholder} disabled={disabled} className={className} style={style} emptyText="Không thấy chi nhánh nào"
+      <ListPicker items={items} value={value} onChange={onChange} placeholder={placeholder} disabled={disabled} title={title} className={className} style={style} emptyText="Không thấy chi nhánh nào"
         onAdd={canAdd ? (t) => setAdding(t) : undefined} addLabel="Thêm chi nhánh" />
       {adding !== null && (
         <Suspense fallback={null}>

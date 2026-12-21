@@ -14,11 +14,13 @@ import { BranchSelect, DateRange } from '@/components/filters';
 import { ErrorBox, Loading, Money } from '@/components/ui';
 import { PrintButton } from '@/components/print';
 import { INCOME_STATEMENT_TEMPLATES } from './mauIn/baoCaoTaiChinh';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Row { code: string; name: string; note: string; bold: boolean; accounts: string; current: number; previous: number }
 interface Data { period: { from: string; to: string }; previous: { from: string; to: string }; rows: Row[] }
 
 export function IncomeStatementPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const navigate = useNavigate();
   const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), branchCodes: '' });
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
@@ -41,7 +43,7 @@ export function IncomeStatementPage() {
       {/* [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: Xuất Excel vào bảng lọc ⇒ biểu tượng Xuất trên thanh MH11 (đóng góp) */}
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
         xuat={{ disabled: !d, onClick: () => void api.download('/api/v1/addins/excel-export/income-statement.csv', f, `ket-qua-kinh-doanh-${f.from}-${f.to}.csv`) }}
-        print={<PrintButton screen="ACC9" templates={INCOME_STATEMENT_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ branchCodes: f.branchCodes, period: d.period, previous: d.previous, rows: d.rows }] : [])} />}
+        print={<PrintButton screen="ACC9" templates={INCOME_STATEMENT_TEMPLATES} disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined} getDocs={() => (d ? [{ branchCodes: f.branchCodes, period: d.period, previous: d.previous, rows: d.rows }] : [])} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />

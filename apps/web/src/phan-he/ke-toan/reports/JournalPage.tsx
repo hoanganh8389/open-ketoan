@@ -21,6 +21,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { PrintButton } from '@/components/print';
 import { NKC_TEMPLATES } from './mauIn/soNhatKyChung';
 import { gopMacDinh, nhoGop } from './gopNho';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Row {
   id: string; entryId: string; postingDate: string; docDate: string; entryNo: string; docNo: string; docType: DocType; invoiceNo: string | null;
@@ -32,6 +33,7 @@ interface Row {
 interface Data { rows: Row[]; totals: { lines: number; entries: number; debit: number; credit: number } }
 
 export function JournalPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [params] = useSearchParams();
   const multi = (useBranches().data?.length ?? 0) > 1;
   // draft: ô đang sửa; f: điều kiện đã bấm "Tìm kiếm".
@@ -56,7 +58,7 @@ export function JournalPage() {
         </>
       )}
       <SideActions onSearch={() => branchesPicked(draft.branchCodes) && setF(draft)} onExport={d && d.rows.length ? () => exportRef.current?.() : undefined} busy={q.isFetching}
-        print={<PrintButton screen="ACC89" templates={NKC_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ ...f, rows: d.rows }] : [])} />} />
+        print={<PrintButton screen="ACC89" templates={NKC_TEMPLATES} disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined} getDocs={() => (d ? [{ ...f, rows: d.rows }] : [])} />} />
     </>
   );
 

@@ -20,6 +20,7 @@ import { ErrorBox, Loading, Modal } from '@/components/ui';
 import { useBranches, BranchPicker, DateRange } from '@/components/filters';
 import { useTenant } from '../../../features/system/TenantPage';
 import { readAuthorityExcel, readAuthorityXml } from './authorityImport';
+import { useT } from '@bizcity/web-shell/i18n';
 
 type Kind = 'matched' | 'amount_mismatch' | 'status_mismatch' | 'missing_in_books' | 'missing_on_portal';
 interface Side { serial: string; no: string; date: string; taxCode: string; name: string; beforeTax: number; tax: number; status: string }
@@ -43,6 +44,7 @@ const monthStart = () => `${today().slice(0, 7)}-01`;
 interface Pending { direction: 'input' | 'output'; source: 'excel' | 'xml'; fileName: string; invoices: AuthorityInvoiceInput[]; problems: string[]; unknownColumns: string[] }
 
 export function AuthorityInvoicesPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const { can } = useAuth();
   const qc = useQueryClient();
   const { data: tenant } = useTenant();
@@ -155,7 +157,7 @@ export function AuthorityInvoicesPage() {
                   <FileCode2 size={16} /> Nhập XML hoá đơn
                   <input type="file" accept=".xml" multiple style={{ display: 'none' }} onChange={(e) => { void onXml(e.target.files); e.target.value = ''; }} />
                 </label></>}
-                {tt.xoa && <button className="btn" disabled={del.isPending || !s?.portal} onClick={() => window.confirm(`Xoá ${s?.portal} hoá đơn ${direction === 'input' ? 'mua vào' : 'bán ra'} đã nhập từ cổng trong khoảng ngày này? (Không ảnh hưởng sổ.)`) && del.mutate()}>
+                {tt.xoa && <button className="btn" disabled={del.isPending || !s?.portal} title={del.isPending ? t("bang:busy") : !s?.portal ? t("bang:khoa.portal_empty") : undefined} onClick={() => window.confirm(`Xoá ${s?.portal} hoá đơn ${direction === 'input' ? 'mua vào' : 'bán ra'} đã nhập từ cổng trong khoảng ngày này? (Không ảnh hưởng sổ.)`) && del.mutate()}>
                   <Trash2 size={16} /> Xoá dữ liệu cổng
                 </button>}
               </div>
@@ -198,12 +200,13 @@ export function AuthorityInvoicesPage() {
 }
 
 function PreviewDialog({ list, pending, error, onClose, onOk }: { list: Pending[]; pending: boolean; error: string | null; onClose: () => void; onOk: () => void }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const total = list.reduce((s, p) => s + p.invoices.length, 0);
   const problems = list.flatMap((p) => p.problems);
   const unknown = [...new Set(list.flatMap((p) => p.unknownColumns))];
   return (
     <Modal title={`Nhập hoá đơn từ ${list[0]!.fileName}`} onClose={onClose} wide
-      footer={<><button className="btn" onClick={onClose}>Huỷ</button><button className="btn btn-primary" disabled={pending || !total} onClick={onOk}>Nhập {total} hoá đơn</button></>}>
+      footer={<><button className="btn" onClick={onClose}>Huỷ</button><button className="btn btn-primary" disabled={pending || !total} title={pending ? t("bang:busy") : !total ? t("bang:khoa.no_rows") : undefined} onClick={onOk}>Nhập {total} hoá đơn</button></>}>
       <div className="full">
         {list.filter((p) => p.invoices.length).map((p) => (
           <div key={p.direction} style={{ marginBottom: 8 }}>

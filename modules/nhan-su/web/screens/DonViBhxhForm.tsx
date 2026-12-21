@@ -5,6 +5,7 @@
  */
 // [2026-12-16 03:28 PM khanhtd] PHASE-044 — G05 (S044-18): danh sách + form đơn vị BHXH ở NSU09 (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, P, fieldErrors, focusFirst, type InsUnit } from '../lib';
@@ -75,10 +76,10 @@ export function DonViBhxhForm({ unit, list, onClose, onDone }: { unit: InsUnit |
       setError(errorText(e)); setErrs(fe); focusFirst(fe);
     } finally { setBusy(false); }
   }
-  const box = (f: string) => errs[f] && <div className="field-error" role="alert">{errs[f]}</div>;
+  const box = (f: string) => errs[f] && <div className="o-loi-chu" role="alert">{errs[f]}</div>;
   const inp = (k: 'code' | 'name' | 'province' | 'partnerCode' | 'note' | 'taxAuthority', label: string, title: string) => (
     <div data-field={k}><Field label={label} hint={GIAI_THICH[k].join('\n')}>
-      <input className={`input${errs[k] ? ' is-invalid' : ''}`} value={v[k]} disabled={k === 'code' && !!unit} title={title} onChange={(e) => set(k, e.target.value)} />
+      <input className={`input${errs[k] ? ' o-loi' : ''}`} value={v[k]} disabled={k === 'code' && !!unit} title={title} onChange={(e) => set(k, e.target.value)} />
     </Field>{box(k)}</div>
   );
   return (

@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { useThaoTac } from '@/lib/manHinh';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading } from '@/components/ui';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const FIELDS: [string, string, boolean?][] = [
   ['name', 'Tên người nộp thuế', true], ['taxCode', 'Mã số thuế'], ['phone', 'Điện thoại'],
@@ -17,6 +18,7 @@ const FIELDS: [string, string, boolean?][] = [
 ];
 
 export function TaxpayerPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const { can } = useAuth();
   const q = useQuery({ queryKey: ['taxpayer'], queryFn: () => api.get<Record<string, string> & { updatedBy?: string; updatedAt?: string }>('/api/v1/taxpayer') });
@@ -31,13 +33,13 @@ export function TaxpayerPage() {
   return (
     <>
       <PageHeader title="Thông tin người nộp thuế" code="TT01" subtitle="In ở phần đầu tờ khai thuế GTGT, quyết toán thuế TNDN" helpKey="quyet-toan-tndn"
-        actions={!readOnly && <button className="btn btn-primary" disabled={save.isPending || !q.data} onClick={() => save.mutate()}>Ghi</button>} />
+        actions={!readOnly && <button className="btn btn-primary" disabled={save.isPending || !q.data} title={save.isPending ? t("bang:busy") : !q.data ? t("bang:khoa.loading") : undefined} onClick={() => save.mutate()}>Ghi</button>} />
       <div className="card">
         {q.isLoading ? <Loading /> : (
           <div className="form-grid card-body">
             {FIELDS.map(([k, label, full]) => (
               <Field key={k} label={label} full={full}>
-                <input className={`input ${k.toLowerCase().includes('taxcode') ? 'mono' : ''}`} value={v[k] ?? ''} disabled={readOnly} onChange={(e) => setV((x) => ({ ...x, [k]: e.target.value }))} />
+                <input className={`input ${k.toLowerCase().includes('taxcode') ? 'mono' : ''}`} value={v[k] ?? ''} disabled={readOnly} title={readOnly ? t("bang:khoa.view_only") : undefined} onChange={(e) => setV((x) => ({ ...x, [k]: e.target.value }))} />
               </Field>
             ))}
             <div className="full">

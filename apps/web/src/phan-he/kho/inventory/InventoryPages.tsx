@@ -25,6 +25,7 @@ import { useOrgTree } from '@/lib/orgUnits';
 import { COST_TEMPLATES, ITEM_LEDGER_TEMPLATES, STOCK_TEMPLATES, type StockSheet } from './mauIn/khoHang';
 import { NgayInput } from '@/components/NgayInput';
 import { BangNho, useNutBang } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const thisMonth = () => new Date().toISOString().slice(0, 7);
 
@@ -49,6 +50,7 @@ function parseCost(v: string | number | undefined): number | null {
 }
 
 export function CostingPage() {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const [nhom, setNhom] = useState('');
   const ln = useLocNhomHang(nhom);
   // [2026-11-17 Nguyễn Văn Thủy] chọn chi nhánh (điểm tính giá vốn trên cơ cấu tổ chức) để xem; tính thì tính cả các chi nhánh một lượt (đóng góp)
@@ -204,7 +206,7 @@ export function CostingPage() {
               <b style={{ marginBottom: 6 }}>Bảng giá vốn · {curRun.centerCode} · tháng {curRun.period.slice(5)}/{curRun.period.slice(0, 4)} · tính lúc {new Date(curRun.runAt).toLocaleString('vi-VN')} · <span title={moTaCt(curRun.formula)} style={{ borderBottom: '1px dotted', cursor: 'help' }}>{curRun.formulaName || 'Mặc định'}</span></b>
               <div className="field" style={{ margin: 0 }}><label>Mã hàng</label><input className="input w-md" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Lọc theo mã, tên hàng" /></div>
               <ChonNhomHang value={nhom} onChange={setNhom} />
-              <PrintButton small screen="ACC49" templates={COST_TEMPLATES} disabled={!lineRows.length} getDocs={() => (lineRows.length ? [{ period: curRun?.period ?? period, rows: lineRows }] : [])} />
+              <PrintButton small screen="ACC49" templates={COST_TEMPLATES} disabled={!lineRows.length} title={lineRows.length ? undefined : t("bang:khoa.no_rows")} getDocs={() => (lineRows.length ? [{ period: curRun?.period ?? period, rows: lineRows }] : [])} />
             </div>
             {lines.isLoading ? <Loading /> : (
               <DataGrid
@@ -358,6 +360,7 @@ function CongThucPhanSo({ o }: { o: CtOptions }) {
  * và mật khẩu — tháng trước giữ công thức cũ để lãi lỗ, kết chuyển, khoá sổ nhất quán (đóng góp)
  */
 function XemCongThuc({ ds, period, onClose }: { ds: Formula[]; period: string; onClose: () => void }) {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const hienTai = ctCuaThang(ds, period);
   const [doi, setDoi] = useState(false);
@@ -373,7 +376,7 @@ function XemCongThuc({ ds, period, onClose }: { ds: Formula[]; period: string; o
     <div className="field full"><label>{label} <Hoi text={tip} /></label>
       <div className="row" style={{ gap: 14, flexWrap: 'wrap' }}>
         {Object.entries(m).map(([val, [ten, giai]]) => (
-          <label key={val} className="checkbox" title={giai}><input type="radio" disabled={ro} checked={o[k] === val} onChange={() => set({ [k]: val } as Partial<CtOptions>)} /> {ten}</label>
+          <label key={val} className="checkbox" title={giai}><input type="radio" disabled={ro} title={ro ? t("bang:khoa.costing_view") : undefined} checked={o[k] === val} onChange={() => set({ [k]: val } as Partial<CtOptions>)} /> {ten}</label>
         ))}
       </div></div>
   );
@@ -381,7 +384,7 @@ function XemCongThuc({ ds, period, onClose }: { ds: Formula[]; period: string; o
   return (
     <Modal wide title={doi ? 'Đổi công thức giá vốn' : `Công thức giá vốn tháng ${thangVn(period)}`} onClose={onClose}
       footer={doi ? <>
-        <button className="btn btn-primary" disabled={!v.name.trim() || !v.applyFrom || !v.password || save.isPending} onClick={() => save.mutate()}>Ghi</button>
+        <button className="btn btn-primary" disabled={!v.name.trim() || !v.applyFrom || !v.password || save.isPending} title={save.isPending ? t("bang:busy") : !v.name.trim() || !v.applyFrom || !v.password ? t("bang:khoa.costing_need") : undefined} onClick={() => save.mutate()}>Ghi</button>
         <button className="btn" onClick={() => { setDoi(false); save.reset(); }}>Huỷ đổi</button>
       </> : <>
         <button className="btn" title="Đổi công thức từ một tháng trở đi (tháng chưa khoá sổ), cần mật khẩu" onClick={() => setDoi(true)}>Đổi công thức…</button>
@@ -401,14 +404,14 @@ function XemCongThuc({ ds, period, onClose }: { ds: Formula[]; period: string; o
       {chon('price', GIA_NHAP, 'Giá nhập lấy theo', 'Giá trị hàng nhập mua đưa vào công thức bình quân')}
       <div className="field full"><label>Phân bổ <Hoi text="Các khoản phân bổ vào giá vốn" /></label>
         <div className="row" style={{ gap: 14, flexWrap: 'wrap' }}>
-          <label className="checkbox" title="Chi phí mua hàng (vận chuyển, bốc xếp…) phân bổ vào mã — làm TĂNG giá vốn"><input type="checkbox" disabled={ro} checked={o.costAlloc} onChange={(e) => set({ costAlloc: e.target.checked })} /> Cộng chi phí phân bổ (+)</label>
-          <label className="checkbox" title="Thưởng doanh số / chiết khấu nhãn hàng phân bổ theo mã — làm GIẢM giá vốn"><input type="checkbox" disabled={ro} checked={o.rebateAlloc} onChange={(e) => set({ rebateAlloc: e.target.checked })} /> Trừ thưởng, CK phân bổ (−)</label>
+          <label className="checkbox" title="Chi phí mua hàng (vận chuyển, bốc xếp…) phân bổ vào mã — làm TĂNG giá vốn"><input type="checkbox" disabled={ro} title={ro ? t("bang:khoa.costing_view") : undefined} checked={o.costAlloc} onChange={(e) => set({ costAlloc: e.target.checked })} /> Cộng chi phí phân bổ (+)</label>
+          <label className="checkbox" title="Thưởng doanh số / chiết khấu nhãn hàng phân bổ theo mã — làm GIẢM giá vốn"><input type="checkbox" disabled={ro} title={ro ? t("bang:khoa.costing_view") : undefined} checked={o.rebateAlloc} onChange={(e) => set({ rebateAlloc: e.target.checked })} /> Trừ thưởng, CK phân bổ (−)</label>
         </div></div>
       {chon('purchaseReturn', TRA_NCC, 'Hàng trả nhà cung cấp trừ khỏi giá vốn theo', 'Khi trả hàng cho nhà cung cấp, số tiền trừ khỏi giá vốn lấy theo giá nào. Rê chuột lên từng lựa chọn xem ví dụ')}
       <div className="field full"><label>Hàng nhập điều chỉnh kho (kiểm kê thừa…) <Hoi text="Hàng nhập thêm do điều chỉnh kho có được cộng vào khi tính giá vốn bình quân hay không" /></label>
         <div className="row" style={{ gap: 14, flexWrap: 'wrap' }}>
-          <label className="checkbox" title="Cộng số lượng và giá trị hàng nhập điều chỉnh vào công thức bình quân"><input type="radio" disabled={ro} checked={o.adjustIn} onChange={() => set({ adjustIn: true })} /> Tính vào giá vốn</label>
-          <label className="checkbox" title="Bỏ hàng nhập điều chỉnh ra khỏi công thức, giá vốn chỉ tính từ hàng mua"><input type="radio" disabled={ro} checked={!o.adjustIn} onChange={() => set({ adjustIn: false })} /> Không tính</label>
+          <label className="checkbox" title="Cộng số lượng và giá trị hàng nhập điều chỉnh vào công thức bình quân"><input type="radio" disabled={ro} title={ro ? t("bang:khoa.costing_view") : undefined} checked={o.adjustIn} onChange={() => set({ adjustIn: true })} /> Tính vào giá vốn</label>
+          <label className="checkbox" title="Bỏ hàng nhập điều chỉnh ra khỏi công thức, giá vốn chỉ tính từ hàng mua"><input type="radio" disabled={ro} title={ro ? t("bang:khoa.costing_view") : undefined} checked={!o.adjustIn} onChange={() => set({ adjustIn: false })} /> Không tính</label>
         </div></div>
       {chon('transferIn', NHAN_CN, 'Nhận từ chi nhánh khác', 'Giá trị hàng nhận chuyển kho từ phạm vi khác')}
       <div className="full"><CongThucPhanSo o={o} /></div>
@@ -507,6 +510,7 @@ function buildItemRows(rows: StockRow[], merge: boolean): ItemRow[] {
 }
 
 export function StockMovementPage() {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const nb = useNutBang(); // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A (đóng góp)
   const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), branchCodes: '', warehouseCodes: '', search: '', groups: '' });
   const [view, setView] = useState('item');
@@ -528,7 +532,7 @@ export function StockMovementPage() {
     <>
       <PageHeader title="Tổng hợp tồn kho" code="ACC83" subtitle="Tồn đầu, nhập, xuất, tồn cuối, mua hàng, giá vốn theo mặt hàng hoặc gom theo nhóm, loại, nhãn hiệu, ngành hàng, chi nhánh, nhà cung cấp" helpKey="nhap-xuat-ton" />
       <FilterLayout bang={nb} boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="ACC83" templates={STOCK_TEMPLATES} disabled={!d} getDocs={sheet} />}
+        print={<PrintButton screen="ACC83" templates={STOCK_TEMPLATES} disabled={!d} title={d ? undefined : t("bang:khoa.no_data")} getDocs={sheet} />}
         filters={
           <>
             <form className="rp-form" onSubmit={(e) => { e.preventDefault(); set({ search: search.trim() }); }}>
@@ -595,6 +599,7 @@ const qtyText = (n: number) => num(n);
 
 /** theKho: Thẻ kho (KHO06) — chỉ số lượng, cột ký xác nhận của kế toán; in mặc định mẫu S12-DN. */
 export function ItemLedgerPage({ theKho = false }: { theKho?: boolean } = {}) {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   // [2026-11-03 09:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-025 — W1: nhận mã hàng / khoảng ngày từ URL (từ Hành trình mặt hàng, danh mục mặt hàng)
   const [sp] = useSearchParams();
   const [f, setF] = useState({ from: sp.get('from') || defaultFrom(), to: sp.get('to') || defaultTo(), branchCodes: '', warehouseCodes: '', sku: sp.get('sku') ?? '' });
@@ -608,7 +613,7 @@ export function ItemLedgerPage({ theKho = false }: { theKho?: boolean } = {}) {
       {theKho ? <PageHeader title="Thẻ kho" code="KHO06" subtitle="Mẫu S12-DN: số lượng nhập, xuất, tồn của một mặt hàng tại kho — cho thủ kho, cửa hàng" helpKey="so-chi-tiet-hang-hoa" />
         : <PageHeader title="Sổ chi tiết vật tư hàng hóa" code="ACC82" subtitle="Từng lần nhập, xuất của một mặt hàng: số tồn đầu kỳ, nhập, xuất, tồn sau mỗi lần, số tồn cuối kỳ" helpKey="so-chi-tiet-hang-hoa" />}
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen={theKho ? 'KHO06' : 'ACC82'} templates={theKho ? [...ITEM_LEDGER_TEMPLATES].sort((a) => (a.id === 's12' ? -1 : 0)) : ITEM_LEDGER_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ ...d, from: f.from, to: f.to, branchCodes: f.branchCodes, warehouseCodes: f.warehouseCodes }] : [])} />}
+        print={<PrintButton screen={theKho ? 'KHO06' : 'ACC82'} templates={theKho ? [...ITEM_LEDGER_TEMPLATES].sort((a) => (a.id === 's12' ? -1 : 0)) : ITEM_LEDGER_TEMPLATES} disabled={!d} title={d ? undefined : t("bang:khoa.no_data")} getDocs={() => (d ? [{ ...d, from: f.from, to: f.to, branchCodes: f.branchCodes, warehouseCodes: f.warehouseCodes }] : [])} />}
         filters={
           <>
             <form className="rp-form" onSubmit={(e) => { e.preventDefault(); set({ sku: sku.trim() }); }}>

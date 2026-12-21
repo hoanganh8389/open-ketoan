@@ -4,6 +4,7 @@
  */
 // [2026-12-13 06:50 PM khanhtd] PHASE-044 — B9 (S044-11): form lập / tính / ghi sổ quyết toán thuế năm (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { M, P, SETTLE_STATUS, fieldErrors, focusFirst, money, type DanhMuc, type SettleLine, type Settlement } from '../lib';
@@ -55,8 +56,8 @@ export function QuyetToanLapForm({ dm, onClose, onCreated }: { dm: DanhMuc | und
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
-  const msg = (f: string) => (errs[f] ? <div className="field-error" role="alert">{errs[f]}</div> : null);
-  const bad = (f: string) => (errs[f] ? ' is-invalid' : '');
+  const msg = (f: string) => (errs[f] ? <div className="o-loi-chu" role="alert">{errs[f]}</div> : null);
+  const bad = (f: string) => (errs[f] ? ' o-loi' : '');
   async function save() {
     const e = checkHead(v);
     setErrs(e); setError(null);
@@ -103,8 +104,8 @@ export function QuyetToanForm({ id, onClose, onChanged }: { id: string; onClose:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
-  const msg = (f: string) => (errs[f] ? <div className="field-error" role="alert">{errs[f]}</div> : null);
-  const bad = (f: string) => (errs[f] ? ' is-invalid' : '');
+  const msg = (f: string) => (errs[f] ? <div className="o-loi-chu" role="alert">{errs[f]}</div> : null);
+  const bad = (f: string) => (errs[f] ? ' o-loi' : '');
   const h = head ?? (s ? { applyPeriod: s.applyPeriod, settleDate: s.settleDate } : { applyPeriod: '', settleDate: '' });
   const draft = s?.status === 'draft';
   const posted = s?.status === 'posted';

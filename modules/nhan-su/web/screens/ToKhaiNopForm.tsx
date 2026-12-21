@@ -4,6 +4,7 @@
  */
 // [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08 (S044-21): form ghi nhận nộp tờ khai 05/KK-TNCN (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@ketoan/ui-kit';
 import { M, fieldErrors, focusFirst, money, type Finding, type PitDeclaration } from '../lib';
@@ -64,7 +65,7 @@ export function ToKhaiNopForm({ view, onClose, onDone }: { view: NopView; onClos
       setError(errorText(e)); setErrs(fe); focusFirst(fe);
     } finally { setBusy(false); }
   }
-  const box = (f: string) => errs[f] && <div className="field-error" role="alert">{errs[f]}</div>;
+  const box = (f: string) => errs[f] && <div className="o-loi-chu" role="alert">{errs[f]}</div>;
   return (
     <Modal title={`Ghi nhận đã nộp tờ khai ${mau} — ${ky}, ${lan}`} onClose={onClose} footer={<>
       <button type="button" className="btn btn-primary" disabled={busy} onClick={save} title={`Lưu bản chụp số chỉ tiêu và khoá bỏ ghi sổ bảng trong ${nam ? 'năm' : 'quý'}`}>Ghi nhận đã nộp</button>
@@ -76,7 +77,7 @@ export function ToKhaiNopForm({ view, onClose, onDone }: { view: NopView; onClos
         {warns.map((w) => <div key={w.code} className="alert alert-warn" role="note">{w.title}</div>)}
         {view.next.kind === 'bo-sung' && view.changed.length > 0 && <div className="muted">Chỉ tiêu đổi so với lần nộp gần nhất: {view.changed.map((c) => `[${c.slice(1)}]`).join(', ')}.</div>}
         <div data-field="submittedDate"><Field label="Ngày nộp cho cơ quan thuế" hint={H_NGAY_NOP}>
-          <input className={`input${errs.submittedDate ? ' is-invalid' : ''}`} type="date" value={submittedDate} onChange={(e) => setDate(e.target.value)} title="Ngày đã nộp tờ khai trên cổng thuế" />
+          <input className={`input${errs.submittedDate ? ' o-loi' : ''}`} type="date" value={submittedDate} onChange={(e) => setDate(e.target.value)} title="Ngày đã nộp tờ khai trên cổng thuế" />
         </Field>{box('submittedDate')}</div>
         <div data-field="note"><Field label="Ghi chú" hint={H_GHI_CHU}><input className="input" value={note} onChange={(e) => setNote(e.target.value)} title="Vd mã giao dịch trên cổng thuế" /></Field></div>
         <div className="muted">Phần mềm chưa xuất tệp XML (chờ mẫu / XSD của cơ quan thuế): khai trên cổng thuế theo số ở màn này rồi ghi nhận tại đây.</div>

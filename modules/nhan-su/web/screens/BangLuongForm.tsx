@@ -8,9 +8,12 @@
 // [2026-12-12 01:30 PM khanhtd] PHASE-044 — B6: công lấy từ bảng công đã chốt thì khoá ô công / làm thêm / giờ đêm và công chuẩn (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 // [2026-12-17 11:14 AM khanhtd] PHASE-044 — G17 (NT-NS-003): khối Truy lĩnh / truy thu (kỳ gốc, số tiền, lý do, lương đóng BH), tô đúng ô theo lines[k].adjustments.{j} (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
+// [2026-12-21 09:21 AM khanhtd] PHASE-044 — dòng cần chú ý dùng lớp chung của khung: ct-loi (sai, lệch) / ct-cho (sắp hạn, chờ); lớp cũ không có kiểu nên không hiện màu (đóng góp)
 import { useEffect, useState } from 'react';
 // [2026-12-12 09:16 PM Nguyễn Văn Thủy] UIKIT-NHAN-SU — đổi gói chuyển tiếp @ketoan/ui-kit sang @ketoan/ui-kit: Dockerfile web không chép packages/ui-kit-chuyen-tiep nên build web hỏng (đóng góp)
-import { ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+// [2026-12-21 09:04 AM khanhtd] PHASE-044 — SC-UI-4: bảng nhân viên, chi phí chuyển, truy lĩnh / truy thu dùng BangDong của ui-kit (BIZCITY-EXTENSION §3i) thay bảng HTML tự viết (đóng góp)
+import { BangDong, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient, type CotDong } from '@ketoan/ui-kit';
 import { ADJUST_CODES, M, P, QUICK_ITEMS, RUN_STATUS, fieldErrors, focusFirst, money, type DanhMuc, type LineInput, type PayItem, type Policy, type Run } from '../lib';
 // [2026-12-16 04:07 PM khanhtd] PHASE-044 — G06 (S044-19): nút In 02-LĐTL (có ký nhận) và In phiếu lương (in / lưu PDF để nhân sự gửi) (đóng góp)
 import { inBangLuong, inPhieuLuong } from '../in-luong';
@@ -122,7 +125,7 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
   const lockedQ = useQuery({ queryKey: ['nhan-su', 'bang-luong', 'da-khoa'], enabled: hasAdj, queryFn: () => api.get<{ items: Run[] }>(`${M}/bang-luong?kind=salary`) });
   const lockedPeriods = new Set((lockedQ.data?.items ?? []).filter((x) => x.status === 'posted' || x.status === 'paid').map((x) => x.period));
   const setAdj = (k: number, j: number, patch: Partial<AdjEdit>) => setRows((rs) => rs.map((r, i) => (i === k && r ? { ...r, adj: r.adj.map((a, x) => (x === j ? { ...a, ...patch } : a)) } : r)));
-  const dropAdj = (k: number, j: number) => setRows((rs) => rs.map((r, i) => (i === k && r ? { ...r, adj: r.adj.filter((_, x) => x !== j) } : r)));
+  const dropAdj = (k: number, j: number) => { setErrs({}); setRows((rs) => rs.map((r, i) => (i === k && r ? { ...r, adj: r.adj.filter((_, x) => x !== j) } : r))); };
   function addAdj() {
     const k = rows.findIndex((r) => r?.employeeId === adjWho);
     if (k < 0) return;
@@ -150,7 +153,7 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
   async function recompute() {
     if (!run || !policy) return;
     const pre = precheck();
-    setErrs(pre); setError(null);
+    setErrs(pre); setError(Object.keys(pre).length ? [...new Set(Object.values(pre))].join(' · ') : null);
     if (Object.keys(pre).length) { focusFirst(pre); return; }
     setBusy(true);
     try {
@@ -200,6 +203,62 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
   // [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 kế toán trưởng chốt 2026-12-16: chỉ miễn thuế phần tiền làm thêm trả cao hơn giờ thường; bảng tính trước khi có cài đặt (không có params.otExempt) đã theo thư viện (đóng góp)
   const otFull = (lib?.otExempt ?? 'library') === 'library' && lib?.params?.TNCN_MIEN_LAM_THEM_BAN_DEM === 1;
   const tot = (run?.totals ?? {}) as Record<string, number>;
+  type Line = NonNullable<Run['lines']>[number];
+  /** Dòng nhóm lương bảo mật (người xem không có quyền) — không có số, không có ô nhập. */
+  const hidden = (l: Line, k: number) => l.masked || !rows[k] || !l.result;
+  const lineErrs = (k: number) => Object.entries(errs).filter(([f]) => f.startsWith(`lines[${k}].`)).map(([, m]) => m);
+  const kq = (key: string, ten: string, titleTh: string, of: (r: NonNullable<Line['result']>) => number, cong: number): CotDong<Line> => ({
+    key, ten, title: titleTh, so: true, cong: money(cong),
+    o: (l, k) => (hidden(l, k) ? '' : key === 'net' ? <span data-field={`lines[${k}].net`}>{money(of(l.result!))}</span> : money(of(l.result!))),
+  });
+  const cotLuong: CotDong<Line>[] = [
+    { key: 'code', ten: 'Mã NV', title: 'Mã nhân viên', o: (l) => l.employeeCode, cong: 'Cộng' },
+    { key: 'name', ten: 'Họ tên', o: (l, k) => (hidden(l, k) ? <>{l.employeeName} <span className="muted">· Nhóm lương bảo mật — không hiện số</span></> : l.employeeName), cong: `${tot.count ?? 0} người` },
+    ...COLS.map((c): CotDong<Line> => ({
+      key: c.key, ten: c.label, title: c.title,
+      o: (l, k) => (hidden(l, k) ? '' : <div data-field={`lines[${k}].${c.key === 'otWeekday' || c.key === 'otWeekend' || c.key === 'otHoliday' ? 'otHours' : c.key}`}>
+        <input className={`input${cellErr(k, c.key) || (c.key.startsWith('ot') && c.key !== 'otNightHours' && cellErr(k, 'otHours')) ? ' o-loi' : ''}`} style={{ width: 64 }}
+          inputMode="decimal" value={rows[k]![c.key]} disabled={!editable || fromTs} onChange={(e) => setCell(k, c.key, e.target.value)} title={fromTs ? `${c.title} — lấy từ bảng công đã chốt` : c.title} />
+      </div>),
+    })),
+    ...QUICK_ITEMS.map((qi): CotDong<Line> => ({
+      key: qi.code, ten: qi.label, title: `${qi.label} (đồng)`,
+      o: (l, k) => (hidden(l, k) ? '' : <input className="input" style={{ width: 100 }} inputMode="numeric" value={rows[k]!.quick[qi.code] ?? ''} disabled={!editable}
+        onChange={(e) => setQuick(k, qi.code, e.target.value)} title={qi.label} />),
+    })),
+    ...DEDUCT.map((c): CotDong<Line> => ({
+      key: c.key, ten: c.label, title: c.title,
+      o: (l, k) => (hidden(l, k) ? '' : <div data-field={`lines[${k}].${c.key}`}><input className={`input${cellErr(k, c.key) ? ' o-loi' : ''}`} style={{ width: 100 }} inputMode="numeric"
+        value={rows[k]![c.key]} disabled={!editable} onChange={(e) => setCell(k, c.key, e.target.value)} title={c.title} /></div>),
+    })),
+    kq('gross', 'Tổng TN', 'Tổng thu nhập', (r) => r.gross, tot.gross ?? 0),
+    kq('employeeIns', 'BH NLĐ', 'BHXH + BHYT + BHTN người lao động', (r) => r.employeeIns.total, tot.employeeIns ?? 0),
+    kq('unionFee', 'Đoàn phí', 'Đoàn phí', (r) => r.unionFee, tot.unionFee ?? 0),
+    kq('pit', 'Thuế', 'Thuế TNCN khấu trừ', (r) => r.pit, tot.pit ?? 0),
+    kq('net', 'Thực lĩnh', 'Thực lĩnh', (r) => r.net, tot.net ?? 0),
+    kq('transfer', 'Chuyển khoản', 'Chuyển khoản = thực lĩnh − tạm ứng', (r) => r.transfer, tot.transfer ?? 0),
+  ];
+  /** Dòng truy lĩnh / truy thu: k = vị trí nhân viên, j = vị trí dòng của nhân viên (khớp lines[k].adjustments.{j} của máy chủ). */
+  type AdjRow = { l: Line; k: number; j: number; a: AdjEdit };
+  const adjRows: AdjRow[] = (run?.lines ?? []).flatMap((l, k) => (rows[k]?.adj ?? []).map((a, j) => ({ l, k, j, a })));
+  const at = (x: AdjRow, f: string) => `lines[${x.k}].adjustments.${x.j}.${f}`;
+  const cotTruyLinh: CotDong<AdjRow>[] = [
+    { key: 'who', ten: 'Nhân viên', o: (x) => `${x.l.employeeCode} ${x.l.employeeName}` },
+    { key: 'originPeriod', ten: 'Kỳ gốc', title: 'Tháng của bảng lương sai (đã ghi sổ / đã chi)', o: (x) => <div data-field={at(x, 'originPeriod')}><input type="month" className={`input${errs[at(x, 'originPeriod')] ? ' o-loi' : ''}`} value={x.a.originPeriod} disabled={!editable}
+      max={run?.period} onChange={(e) => setAdj(x.k, x.j, { originPeriod: e.target.value })} title={errs[at(x, 'originPeriod')] ?? 'Kỳ gốc (tháng của bảng lương đã khoá)'} /></div> },
+    { key: 'amount', ten: 'Số tiền', title: 'Dương = truy lĩnh, âm = truy thu (đồng)', o: (x) => <div data-field={at(x, 'amount')}><input className={`input${errs[at(x, 'amount')] ? ' o-loi' : ''}`} style={{ width: 120 }} inputMode="numeric" value={x.a.amount} disabled={!editable}
+      onChange={(e) => setAdj(x.k, x.j, { amount: e.target.value.replace(/[^\d-]/g, '').replace(/(?!^)-/g, '') })} title={errs[at(x, 'amount')] ?? 'Dương = truy lĩnh, âm = truy thu'} /></div> },
+    { key: 'reason', ten: 'Lý do', rong: 220, o: (x) => <div data-field={at(x, 'reason')}><input className={`input${errs[at(x, 'reason')] ? ' o-loi' : ''}`} value={x.a.reason} maxLength={200} disabled={!editable}
+      onChange={(e) => setAdj(x.k, x.j, { reason: e.target.value })} title={errs[at(x, 'reason')] ?? 'Lý do (in trên bảng lương, phiếu lương)'} /></div> },
+    { key: 'insBase', ten: 'Lương đóng BH', title: 'Phần lương đóng BH tăng — truy đóng BH theo bảng gốc', o: (x) => <div data-field={at(x, 'insBase')} style={{ textAlign: 'center' }}><input type="checkbox" checked={x.a.insBase} disabled={!editable}
+      onChange={(e) => setAdj(x.k, x.j, { insBase: e.target.checked })} title={errs[at(x, 'insBase')] ?? 'Thuộc lương đóng BH: truy đóng theo bảng gốc'} />
+      {errs[at(x, 'insBase')] && <div className="o-loi-chu" role="alert">{errs[at(x, 'insBase')]}</div>}</div> },
+    { key: 'back', ten: 'Truy đóng NLĐ', title: 'BH người lao động truy đóng (theo bảng gốc), đã gồm trong cột BH NLĐ', so: true, o: (x) => {
+      const b = x.l.result?.backIns?.find((y) => y.period === x.a.originPeriod);
+      return b ? money(b.employee.bhxh + b.employee.bhyt + b.employee.bhtn) : '';
+    } },
+    { key: 'xoa', ten: '', title: 'Bỏ dòng', an: !editable, o: (x) => <button type="button" className="btn btn-xs" onClick={() => dropAdj(x.k, x.j)} title="Bỏ dòng này (bấm Tính lại để lưu)">×</button> },
+  ];
   const title = run ? `Bảng lương ${run.period} — ${run.branchCode} · ${RUN_STATUS[run.status]}` : 'Bảng lương';
   return (
     <Modal wide title={title} onClose={onClose} footer={<>
@@ -238,109 +297,40 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
         {draft && run?.returnedReason && <div className="alert" role="note">Bị trả lại / bỏ ghi sổ: {run.returnedReason}</div>}
         {run && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '10px 16px' }}>
           <div data-field="standardDays"><Field label="Công chuẩn (ngày)" hint={H.standardDays}>
-            <input className={`input${errs.standardDays ? ' is-invalid' : ''}`} inputMode="decimal" value={std} disabled={!editable || fromTs} onChange={(e) => setStd(e.target.value.replace(/[^\d.]/g, ''))} title="Công chuẩn của kỳ" />
-          </Field>{errs.standardDays && <div className="field-error" role="alert">{errs.standardDays}</div>}</div>
+            <input className={`input${errs.standardDays ? ' o-loi' : ''}`} inputMode="decimal" value={std} disabled={!editable || fromTs} onChange={(e) => setStd(e.target.value.replace(/[^\d.]/g, ''))} title="Công chuẩn của kỳ" />
+          </Field>{errs.standardDays && <div className="o-loi-chu" role="alert">{errs.standardDays}</div>}</div>
           {policy && <div className="muted" style={{ gridColumn: 'span 3' }} title="Chính sách đơn vị nhập khi lập bảng">
             Chính sách đơn vị: đoàn phí {policy.unionFeePct}% (trần {policy.unionFeeCapPctOfBaseRef}% lương cơ sở) · mốc BH {policy.noContribDays} ngày ·
             miễn ăn ca {policy.mealExemptMax === null ? 'không' : `${money(policy.mealExemptMax)} đ`} · thu hồi tối đa {policy.recoveryMaxPct}% · trần làm thêm năm {policy.otYearCap ?? 200} giờ
           </div>}
         </div>}
-        {run && <div style={{ minWidth: 0, overflowX: 'auto' }}>
-          <table className="grid full">
-            <thead><tr>
-              <th title="Mã nhân viên">Mã NV</th><th>Họ tên</th>
-              {COLS.map((c) => <th key={c.key} title={c.title}>{c.label}</th>)}
-              {QUICK_ITEMS.map((qi) => <th key={qi.code} title={`${qi.label} (đồng)`}>{qi.label}</th>)}
-              {DEDUCT.map((c) => <th key={c.key} title={c.title}>{c.label}</th>)}
-              <th title="Tổng thu nhập">Tổng TN</th><th title="BHXH + BHYT + BHTN người lao động">BH NLĐ</th><th title="Đoàn phí">Đoàn phí</th>
-              <th title="Thuế TNCN khấu trừ">Thuế</th><th title="Thực lĩnh">Thực lĩnh</th><th title="Chuyển khoản = thực lĩnh − tạm ứng">Chuyển khoản</th>
-            </tr></thead>
-            <tbody>
-              {(run.lines ?? []).map((l, k) => {
-                const r = rows[k];
-                if (l.masked || !r || !l.result) {
-                  return (
-                    <tr key={l.id} title="Nhóm lương bảo mật — cần quyền xem lương bảo mật">
-                      <td>{l.employeeCode}</td><td>{l.employeeName}</td>
-                      <td colSpan={COLS.length + QUICK_ITEMS.length + DEDUCT.length + 6} className="muted">Nhóm lương bảo mật — không hiện số</td>
-                    </tr>
-                  );
-                }
-                const lineErr = Object.entries(errs).filter(([f]) => f.startsWith(`lines[${k}].`)).map(([, m]) => m);
-                return (
-                  <tr key={l.id} className={lineErr.length ? 'row-warn' : ''} title={[...lineErr, ...l.warnings.map((w) => w.title)].join('\n') || undefined}>
-                    <td>{l.employeeCode}</td><td>{l.employeeName}</td>
-                    {[...COLS].map((c) => (
-                      <td key={c.key} data-field={`lines[${k}].${c.key === 'otWeekday' || c.key === 'otWeekend' || c.key === 'otHoliday' ? 'otHours' : c.key}`}>
-                        <input className={`input${cellErr(k, c.key) || (c.key.startsWith('ot') && c.key !== 'otNightHours' && cellErr(k, 'otHours')) ? ' is-invalid' : ''}`} style={{ width: 64 }}
-                          inputMode="decimal" value={r[c.key]} disabled={!editable || fromTs} onChange={(e) => setCell(k, c.key, e.target.value)} title={fromTs ? `${c.title} — lấy từ bảng công đã chốt` : c.title} />
-                      </td>
-                    ))}
-                    {QUICK_ITEMS.map((qi) => (
-                      <td key={qi.code}><input className="input" style={{ width: 100 }} inputMode="numeric" value={r.quick[qi.code] ?? ''} disabled={!editable}
-                        onChange={(e) => setQuick(k, qi.code, e.target.value)} title={qi.label} /></td>
-                    ))}
-                    {DEDUCT.map((c) => (
-                      <td key={c.key} data-field={`lines[${k}].${c.key}`}><input className={`input${cellErr(k, c.key) ? ' is-invalid' : ''}`} style={{ width: 100 }} inputMode="numeric"
-                        value={r[c.key]} disabled={!editable} onChange={(e) => setCell(k, c.key, e.target.value)} title={c.title} /></td>
-                    ))}
-                    <td className="num">{money(l.result.gross)}</td><td className="num">{money(l.result.employeeIns.total)}</td><td className="num">{money(l.result.unionFee)}</td>
-                    <td className="num">{money(l.result.pit)}</td><td className="num" data-field={`lines[${k}].net`}>{money(l.result.net)}</td><td className="num">{money(l.result.transfer)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-            <tfoot><tr>
-              <td colSpan={2 + COLS.length + QUICK_ITEMS.length + DEDUCT.length}><b>Cộng {tot.count ?? 0} người</b> · chi phí doanh nghiệp {money(tot.employerCost ?? 0)} (gồm phần doanh nghiệp đóng {money(tot.employerIns ?? 0)})</td>
-              <td className="num">{money(tot.gross ?? 0)}</td><td className="num">{money(tot.employeeIns ?? 0)}</td><td className="num">{money(tot.unionFee ?? 0)}</td>
-              <td className="num">{money(tot.pit ?? 0)}</td><td className="num">{money(tot.net ?? 0)}</td><td className="num">{money(tot.transfer ?? 0)}</td>
-            </tr></tfoot>
-          </table>
+        {run && <div style={{ minWidth: 0 }}>
+          <div style={{ overflowX: 'auto' }}><div style={{ width: 'max-content', minWidth: '100%' }}><BangDong<Line> rows={run.lines ?? []} rowKey={(l) => String(l.id)} cot={cotLuong} trong="Chưa có nhân viên"
+            rowClass={(l, k) => (!hidden(l, k) && lineErrs(k).length ? 'ct-loi' : undefined)}
+            rowTitle={(l) => {
+              const k = (run.lines ?? []).indexOf(l);
+              return hidden(l, k) ? 'Nhóm lương bảo mật — cần quyền xem lương bảo mật' : [...lineErrs(k), ...l.warnings.map((w) => w.title)].join('\n') || undefined;
+            }} /></div></div>
+          <div className="muted" style={{ marginTop: 4 }}>Chi phí doanh nghiệp {money(tot.employerCost ?? 0)} (gồm phần doanh nghiệp đóng {money(tot.employerIns ?? 0)})</div>
           {(run.costSplits ?? []).length > 0 && <div style={{ marginTop: 12 }}>
             <h3 style={{ margin: 0 }} title="Ghi sổ bảng lương tháng gửi kèm cặp phiếu: tại chi nhánh này chuyển chi phí đi, tại cửa hàng được hỗ trợ nhận chi phí về (theo giờ làm ngày HT)">Chi phí chuyển sang cửa hàng được hỗ trợ</h3>
-            <table className="grid full">
-              <thead><tr><th>Mã NV</th><th>Họ tên</th><th>Cửa hàng nhận</th><th title="Giờ làm ở cửa hàng nhận / tổng giờ làm trong kỳ">Giờ hỗ trợ / tổng giờ</th><th title="Tổng thu nhập + BH, KPCĐ doanh nghiệp đóng">Chi phí lương</th><th>Số chuyển</th></tr></thead>
-              <tbody>{run.costSplits!.map((c) => <tr key={`${c.employeeCode}-${c.toBranch}`}><td>{c.employeeCode}</td><td>{c.employeeName}</td><td>{c.toBranch}</td>
-                <td className="num">{c.hours} / {c.totalHours}</td><td className="num">{money(c.cost)}</td><td className="num">{money(c.amount)}</td></tr>)}</tbody>
-              <tfoot><tr><td colSpan={5}><b>Cộng (các dòng nhìn thấy)</b></td><td className="num">{money(run.costSplits!.reduce((a, c) => a + c.amount, 0))}</td></tr></tfoot>
-            </table>
+            <BangDong<NonNullable<Run['costSplits']>[number]> rows={run.costSplits!} rowKey={(c) => `${c.employeeCode}-${c.toBranch}`} nhanCong="Cộng (các dòng nhìn thấy)" cot={[
+              { key: 'code', ten: 'Mã NV', o: (c) => c.employeeCode },
+              { key: 'name', ten: 'Họ tên', o: (c) => c.employeeName },
+              { key: 'to', ten: 'Cửa hàng nhận', o: (c) => c.toBranch },
+              { key: 'hours', ten: 'Giờ hỗ trợ / tổng giờ', title: 'Giờ làm ở cửa hàng nhận / tổng giờ làm trong kỳ', so: true, o: (c) => `${c.hours} / ${c.totalHours}` },
+              { key: 'cost', ten: 'Chi phí lương', title: 'Tổng thu nhập + BH, KPCĐ doanh nghiệp đóng', so: true, o: (c) => money(c.cost) },
+              { key: 'amount', ten: 'Số chuyển', so: true, o: (c) => money(c.amount), cong: money(run.costSplits!.reduce((a, c) => a + c.amount, 0)) },
+            ]} />
           </div>}
+          {(run.costSplitWarnings ?? []).map((w) => <div key={w} className="muted">⚠ {w}</div>)}
           {editable && <div className="muted">Đổi số rồi bấm <b>Tính lại</b>: máy chủ tính lại cả bảng. Lương, phụ cấp, đóng bảo hiểm lấy từ hợp đồng; đoàn viên, cư trú, người phụ thuộc lấy từ hồ sơ.</div>}
         </div>}
         {run && (editable || rows.some((r) => r?.adj.length)) && <div data-field="adjustments" style={{ display: 'grid', gap: 6, minWidth: 0 }}>
           <h3 style={{ margin: 0 }}>Truy lĩnh / truy thu cho bảng lương đã khoá <span className="muted" style={{ cursor: 'help' }} title={H.adjustments}>?</span></h3>
-          {rows.some((r) => r?.adj.length) && <div style={{ minWidth: 0, overflowX: 'auto' }}><table className="grid full">
-            <thead><tr>
-              <th>Nhân viên</th><th title="Tháng của bảng lương sai (đã ghi sổ / đã chi)">Kỳ gốc</th><th title="Dương = truy lĩnh, âm = truy thu (đồng)">Số tiền</th>
-              <th>Lý do</th><th title="Phần lương đóng BH tăng — truy đóng BH theo bảng gốc">Lương đóng BH</th><th title="BH người lao động truy đóng (theo bảng gốc), đã gồm trong cột BH NLĐ">Truy đóng NLĐ</th>{editable && <th />}
-            </tr></thead>
-            <tbody>
-              {(run.lines ?? []).flatMap((l, k) => {
-                const r = rows[k];
-                if (!r) return [];
-                return r.adj.map((a, j) => {
-                  const at = (f: string) => `lines[${k}].adjustments.${j}.${f}`;
-                  const b = l.result?.backIns?.find((x) => x.period === a.originPeriod);
-                  return (
-                    <tr key={`${l.id}-${j}`}>
-                      <td>{l.employeeCode} {l.employeeName}</td>
-                      <td data-field={at('originPeriod')}><input type="month" className={`input${errs[at('originPeriod')] ? ' is-invalid' : ''}`} value={a.originPeriod} disabled={!editable}
-                        max={run.period} onChange={(e) => setAdj(k, j, { originPeriod: e.target.value })} title={errs[at('originPeriod')] ?? 'Kỳ gốc (tháng của bảng lương đã khoá)'} /></td>
-                      <td data-field={at('amount')}><input className={`input${errs[at('amount')] ? ' is-invalid' : ''}`} style={{ width: 120 }} inputMode="numeric" value={a.amount} disabled={!editable}
-                        onChange={(e) => setAdj(k, j, { amount: e.target.value.replace(/[^\d-]/g, '').replace(/(?!^)-/g, '') })} title={errs[at('amount')] ?? 'Dương = truy lĩnh, âm = truy thu'} /></td>
-                      <td data-field={at('reason')}><input className={`input${errs[at('reason')] ? ' is-invalid' : ''}`} value={a.reason} maxLength={200} disabled={!editable}
-                        onChange={(e) => setAdj(k, j, { reason: e.target.value })} title={errs[at('reason')] ?? 'Lý do (in trên bảng lương, phiếu lương)'} /></td>
-                      <td data-field={at('insBase')} style={{ textAlign: 'center' }}><input type="checkbox" checked={a.insBase} disabled={!editable}
-                        onChange={(e) => setAdj(k, j, { insBase: e.target.checked })} title={errs[at('insBase')] ?? 'Thuộc lương đóng BH: truy đóng theo bảng gốc'} />
-                        {errs[at('insBase')] && <div className="field-error" role="alert">{errs[at('insBase')]}</div>}</td>
-                      <td className="num">{b ? money(b.employee.bhxh + b.employee.bhyt + b.employee.bhtn) : ''}</td>
-                      {editable && <td><button type="button" className="btn" onClick={() => dropAdj(k, j)} title="Bỏ dòng này (bấm Tính lại để lưu)">×</button></td>}
-                    </tr>
-                  );
-                });
-              })}
-            </tbody>
-          </table></div>}
+          {adjRows.length > 0 && <div style={{ minWidth: 0, overflowX: 'auto' }}>
+            <BangDong<AdjRow> rows={adjRows} rowKey={(x) => `${x.l.id}-${x.j}`} cot={cotTruyLinh} rongToiThieu={760} />
+          </div>}
           {editable && <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <select className="input" style={{ maxWidth: 320 }} value={adjWho} onChange={(e) => setAdjWho(e.target.value)} title="Nhân viên cần truy lĩnh / truy thu">
               <option value="">— Chọn nhân viên —</option>
@@ -351,8 +341,8 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
           </div>}
         </div>}
         {needReasonBox && <div data-field="reason" style={{ maxWidth: 480 }}><Field label={draft ? 'Lý do huỷ bảng' : st === 'posted' ? 'Lý do bỏ ghi sổ' : 'Lý do trả lại'} hint={draft ? H.reasonCancel : st === 'posted' ? H.reasonUnpost : H.reasonReturn}>
-          <input className={`input${errs.reason ? ' is-invalid' : ''}`} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do (bắt buộc khi huỷ, trả lại, bỏ ghi sổ)" />
-        </Field>{errs.reason && <div className="field-error" role="alert">{errs.reason}</div>}</div>}
+          <input className={`input${errs.reason ? ' o-loi' : ''}`} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do (bắt buộc khi huỷ, trả lại, bỏ ghi sổ)" />
+        </Field>{errs.reason && <div className="o-loi-chu" role="alert">{errs.reason}</div>}</div>}
       </div>
     </Modal>
   );

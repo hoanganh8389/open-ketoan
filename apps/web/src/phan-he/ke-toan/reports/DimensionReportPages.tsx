@@ -18,6 +18,7 @@ import { AccountPicker, ListPicker } from '@/components/pickers';
 import { DocumentDetail } from '../../../features/documents/DocumentDetail';
 import { PrintButton } from '@/components/print';
 import { CASH_ITEM_TEMPLATES, DIMENSION_SUM_TEMPLATES, EXPENSE_DETAIL_TEMPLATES, ITEM_BRANCH_TEMPLATES } from './mauIn/khoanMuc';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Dim { code: string; name: string; isActive: boolean }
 const useDim = (kind: string) => useQuery({ queryKey: ['dimensions', kind], queryFn: () => api.get<Dim[]>(`/api/v1/dimensions/${kind}`), staleTime: 60_000 });
@@ -27,6 +28,7 @@ const initial = () => ({ from: periodFrom(), to: defaultTo(), branchCodes: '' })
 interface DetailRow { date: string; docNo: string; invoiceNo: string; eventId: string | null; accountCode: string; counterAccounts: string; description: string; debit: number; credit: number; branchCode: string; costItemCode: string; costItemName: string; departmentCode: string; departmentName: string; employeeCode: string; employeeName: string; contractCode: string }
 
 export function ExpenseDetailPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [f, setF] = useState({ ...initial(), account: '64', costItems: '', departments: '' });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const [doc, setDoc] = useState<string | null>(null);
@@ -53,7 +55,7 @@ export function ExpenseDetailPage() {
     <>
       <PageHeader title="Chi tiết chi phí theo khoản mục, bộ phận" code="ACC47" subtitle="Từng dòng phát sinh của tài khoản chi phí, lọc theo khoản mục, bộ phận, chi nhánh" helpKey="chi-phi-khoan-muc" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="ACC47" templates={EXPENSE_DETAIL_TEMPLATES} disabled={!q.data} getDocs={() => (q.data ? [{ ...f, rows: q.data }] : [])} />}
+        print={<PrintButton screen="ACC47" templates={EXPENSE_DETAIL_TEMPLATES} disabled={!q.data} title={!q.data ? t("bang:khoa.no_data") : undefined} getDocs={() => (q.data ? [{ ...f, rows: q.data }] : [])} />}
         filters={
           <>
             <div className="field"><label>Tài khoản chi phí</label><AccountPicker className="input w-md" value={f.account} onChange={(account) => set({ account })} placeholder="64" /></div>
@@ -81,6 +83,7 @@ interface SumRow { code: string; name: string; accountCode: string; accountName:
 const DIMS = [{ key: 'department', label: 'Bộ phận' }, { key: 'employee', label: 'Nhân viên' }, { key: 'contract', label: 'Hợp đồng' }, { key: 'costItem', label: 'Khoản mục' }];
 
 export function DimensionSummaryPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [f, setF] = useState({ ...initial(), dimension: 'department', account: '' });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const q = useQuery({ queryKey: ['dimension-summary', f], queryFn: () => api.get<SumRow[]>('/api/v1/reports/dimension-summary', f) });
@@ -98,7 +101,7 @@ export function DimensionSummaryPage() {
     <>
       <PageHeader title="Tổng hợp theo nhân viên, hợp đồng, bộ phận" code="ACC69" subtitle="Phát sinh Nợ, Có của từng tài khoản theo nhân viên, hợp đồng, bộ phận hoặc khoản mục ghi trên dòng phiếu" helpKey="chi-phi-khoan-muc" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="ACC69" templates={DIMENSION_SUM_TEMPLATES} disabled={!q.data} getDocs={() => (q.data ? [{ ...f, label, rows: q.data }] : [])} />}
+        print={<PrintButton screen="ACC69" templates={DIMENSION_SUM_TEMPLATES} disabled={!q.data} title={!q.data ? t("bang:khoa.no_data") : undefined} getDocs={() => (q.data ? [{ ...f, label, rows: q.data }] : [])} />}
         filters={
           <>
             <div className="field"><label>Tài khoản (trống = mọi TK)</label><AccountPicker className="input w-md" value={f.account} onChange={(account) => set({ account })} placeholder="Ví dụ 64, 131" /></div>
@@ -125,6 +128,7 @@ export function DimensionSummaryPage() {
 interface CashRow { entryId: string; date: string; docNo: string; eventId: string | null; branchCode: string; partnerName: string; description: string; cashAccount: string; total: number; byItem: Record<string, number>; other: number; otherAccounts: string }
 
 export function CashByItemPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [f, setF] = useState({ ...initial(), account: '' });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const [doc, setDoc] = useState<string | null>(null);
@@ -145,7 +149,7 @@ export function CashByItemPage() {
     <>
       <PageHeader title="Sổ nhật ký chi tiền theo khoản mục" code="ACC75" subtitle="Mỗi lần chi tiền (tiền mặt, ngân hàng) một dòng, chia số tiền theo khoản mục gốc của dòng chi phí; không tính chuyển tiền nội bộ" helpKey="chi-phi-khoan-muc" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="ACC75" templates={CASH_ITEM_TEMPLATES} disabled={!q.data} getDocs={() => (q.data ? [{ ...f, items: q.data.columns, rows: q.data.rows }] : [])} />}
+        print={<PrintButton screen="ACC75" templates={CASH_ITEM_TEMPLATES} disabled={!q.data} title={!q.data ? t("bang:khoa.no_data") : undefined} getDocs={() => (q.data ? [{ ...f, items: q.data.columns, rows: q.data.rows }] : [])} />}
         filters={
           <>
             <div className="field"><label>Tài khoản tiền (trống = 111, 112, 113)</label><AccountPicker className="input w-md" value={f.account} onChange={(account) => set({ account })} placeholder="111, 1121…" /></div>
@@ -170,6 +174,7 @@ export function CashByItemPage() {
 interface ItemBranchRow { accountCode: string; accountName: string; costItemCode: string; costItemName: string; departmentCode: string; departmentName: string; byBranch: Record<string, number>; total: number }
 
 export function ExpenseItemBranchPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [f, setF] = useState({ ...initial(), account: '64', byDepartment: 'false' });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const q = useQuery({ queryKey: ['expense-item-branch', f], queryFn: () => api.get<{ branches: string[]; rows: ItemBranchRow[] }>('/api/v1/reports/expense-item-branch', f), enabled: Boolean(f.account) });
@@ -186,7 +191,7 @@ export function ExpenseItemBranchPage() {
     <>
       <PageHeader title="Tài khoản chi phí và khoản mục" code="ACC90" subtitle="Chi phí theo tài khoản × khoản mục (tuỳ chọn thêm bộ phận), mỗi chi nhánh một cột" helpKey="chi-phi-khoan-muc" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="ACC90" templates={ITEM_BRANCH_TEMPLATES} disabled={!q.data} getDocs={() => (q.data ? [{ ...f, branches: q.data.branches, rows: q.data.rows }] : [])} />}
+        print={<PrintButton screen="ACC90" templates={ITEM_BRANCH_TEMPLATES} disabled={!q.data} title={!q.data ? t("bang:khoa.no_data") : undefined} getDocs={() => (q.data ? [{ ...f, branches: q.data.branches, rows: q.data.rows }] : [])} />}
         filters={
           <>
             <div className="field"><label>Tài khoản chi phí</label><AccountPicker className="input w-md" value={f.account} onChange={(account) => set({ account })} placeholder="64" /></div>

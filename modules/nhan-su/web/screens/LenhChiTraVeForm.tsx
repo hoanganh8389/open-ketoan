@@ -4,6 +4,7 @@
  * Ngày trả về không trước ngày chi của lệnh (NS_LC_BOUNCE_DATE, báo trước khi bấm); lý do bắt buộc. Quyền nhan-su:chi-luong-huy.
  */
 // [2026-12-17 02:07 PM khanhtd] PHASE-044 — G13 / NT-NS-004: hộp ghi ngân hàng trả về, huỷ cả lệnh chi (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
 import { ErrorBox, Field, Modal, NgayInput, errorText, useApi, useQueryClient } from '@ketoan/ui-kit';
 import { M, fieldErrors, money, type Order } from '../lib';
@@ -52,12 +53,12 @@ export function LenhChiTraVeForm({ order, onClose, onDone }: { order: Order; onC
       <ErrorBox error={error} />
       <div className="form-grid">
         <Field label="Ngày ngân hàng trả về" hint={`Từ ngày chi ${order.payDate.split('-').reverse().join('/')} trở đi; dùng làm ngày bắt đầu treo`}>
-          <NgayInput className={`input${errs.bouncedOn ? ' is-invalid' : ''}`} value={bouncedOn} min={order.payDate} onValueChange={setBouncedOn} title="Ngày ngân hàng báo trả về" />
-          {errs.bouncedOn && <div className="field-error" role="alert">{errs.bouncedOn}</div>}
+          <NgayInput className={`input${errs.bouncedOn ? ' o-loi' : ''}`} value={bouncedOn} min={order.payDate} onValueChange={setBouncedOn} title="Ngày ngân hàng báo trả về" />
+          {errs.bouncedOn && <div className="o-loi-chu" role="alert">{errs.bouncedOn}</div>}
         </Field>
         <Field label="Lý do" full hint="Ghi vào lý do đảo bút toán của từng phiếu chi">
-          <textarea className={`input${errs.reason ? ' is-invalid' : ''}`} rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do ngân hàng trả về" />
-          {errs.reason && <div className="field-error" role="alert">{errs.reason}</div>}
+          <textarea className={`input${errs.reason ? ' o-loi' : ''}`} rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} title="Lý do ngân hàng trả về" />
+          {errs.reason && <div className="o-loi-chu" role="alert">{errs.reason}</div>}
         </Field>
       </div>
     </Modal>

@@ -16,6 +16,7 @@ import { DateRange } from '@/components/filters';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading } from '@/components/ui';
 import { useTenant } from '../../../features/system/TenantPage';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Line { date: string; docNo: string; invoiceNo: string; description: string; debit: number; credit: number }
 interface Part { accountCode: string; accountName: string; opening: number; debit: number; credit: number; closing: number; lines?: Line[] }
@@ -23,6 +24,7 @@ interface PartnerDC { partner: { code: string; name: string; taxCode: string; ad
 interface Result { company: { name: string; taxCode: string; address: string; phone: string }; from: string; to: string; partners: PartnerDC[] }
 
 export function DebtConfirmationPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [f, setF] = useState({ from: firstDayOfMonth(), to: today(), account: '*' });
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [withDetail, setWithDetail] = useState(true);
@@ -83,7 +85,7 @@ export function DebtConfirmationPage() {
             <div className="row" style={{ gap: 10, marginBottom: 10, alignItems: 'center' }}>
               <span>Đã chọn <b>{selected.size}</b> đối tác</span>
               <label className="checkbox"><input type="checkbox" checked={withDetail} onChange={(e) => setWithDetail(e.target.checked)} /> Kèm chi tiết chứng từ trong kỳ</label>
-              <button className="btn btn-primary" disabled={!selected.size || busy} onClick={() => void print()}><Printer size={16} /> In biên bản</button>
+              <button className="btn btn-primary" disabled={!selected.size || busy} title={!selected.size ? t("bang:khoa.none_selected") : busy ? t("bang:busy") : undefined} onClick={() => void print()}><Printer size={16} /> In biên bản</button>
             </div>
             <div className="muted" style={{ marginBottom: 6 }}>Dư dương: đối tác nợ đơn vị; dư âm: đơn vị nợ đối tác. Đối tác vừa mua vừa bán thì biên bản ghi từng tài khoản và số còn nợ sau bù trừ.</div>
             <ErrorBox error={q.error ? errorText(q.error) : err} />

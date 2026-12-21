@@ -53,6 +53,8 @@ interface BaseProps {
   className?: string;
   style?: CSSProperties;
   disabled?: boolean;
+  /** [2026-12-21 09:28 AM Võ Hoàng] PHASE-047 — SC-UI-1: chú thích khi rê chuột; ô bị khoá thì ghi lý do và cách gỡ (R-BLOCK). Trống = mã — tên đang chọn (đóng góp) */
+  title?: string;
   multiple?: boolean;
   autoFocus?: boolean;
   /** Không hiện tên mờ trong ô (màn đã hiện tên ở chỗ khác). */

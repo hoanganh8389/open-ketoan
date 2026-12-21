@@ -19,6 +19,7 @@ import { num, qtyFmt } from '../ton-max/api';
 import '../ton-max/ton-max.css';
 import { NgayInput } from '@/components/NgayInput';
 import { num as soTheoNgonNgu } from '@/lib/format';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const S = '/api/v1/stock/init';
 /** Số dòng tối đa mỗi lần gửi (tệp hàng trăm nghìn dòng vượt giới hạn một lần gửi của máy chủ). */
@@ -144,6 +145,7 @@ const xnum = (v: unknown): number | null => {
 const xdate = (v: unknown) => { const n = typeof v === 'number' ? v : /^\d{5}(\.\d+)?$/.test(String(v ?? '').trim()) ? Number(v) : NaN; if (n > 20000 && n < 80000) { v = n; const d = new Date(Math.round(((v as number) - 25569) * 86400000)); return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`; } return String(v ?? '').trim(); };
 
 function GiaMua() {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [info, setInfo] = useState('');
@@ -190,8 +192,8 @@ function GiaMua() {
       <div className="tm-bar">
         <span className="muted" style={{ fontSize: 12 }}>{info}</span><span className="grow" />
         {prog && <span className="mh-warn">{prog}</span>}
-        <button className="btn btn-sm" disabled={!rows.length || busy} onClick={() => void run(false)}>Phân tích</button>
-        <button className="btn btn-primary" disabled={!pv || busy || !pv.rows.some((r) => r.status === 'new' || r.status === 'update')} onClick={() => void run(true)}>Ghi giá mua ({(pv?.rows ?? []).filter((r) => r.status === 'new' || r.status === 'update').length})</button>
+        <button className="btn btn-sm" disabled={!rows.length || busy} title={busy ? t("bang:busy") : !rows.length ? t("bang:khoa.need_file") : undefined} onClick={() => void run(false)}>Phân tích</button>
+        <button className="btn btn-primary" disabled={!pv || busy || !pv.rows.some((r) => r.status === 'new' || r.status === 'update')} title={busy ? t("bang:busy") : !pv ? t("bang:khoa.need_analyse") : !pv.rows.some((r) => r.status === 'new' || r.status === 'update') ? t("bang:khoa.nothing_new") : undefined} onClick={() => void run(true)}>Ghi giá mua ({(pv?.rows ?? []).filter((r) => r.status === 'new' || r.status === 'update').length})</button>
       </div>
       {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'}`} style={{ margin: '0 12px 8px' }}>{msg.text}</div>}
       {pv && <>
@@ -223,6 +225,7 @@ interface ReconWh { branchCode: string; branchName: string; warehouseCode: strin
 interface ReconPv { rows: ReconRow[]; warehouses: ReconWh[]; unknownKho: string[] }
 
 function CanTon() {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [info, setInfo] = useState('');
@@ -297,8 +300,8 @@ function CanTon() {
         <input className="input" style={{ width: 260 }} placeholder="Ghi chú phiếu (tuỳ chọn)" value={note} onChange={(e) => setNote(e.target.value)} />
         <span className="grow" />
         {prog && <span className="mh-warn">{prog}</span>}
-        <button className="btn btn-sm" disabled={!rows.length || busy} onClick={() => void analyse()}>Phân tích</button>
-        <button className="btn btn-primary" disabled={!pv || !chosen.length || busy} onClick={() => void apply()}>Tạo phiếu điều chỉnh ({chosen.length} kho)</button>
+        <button className="btn btn-sm" disabled={!rows.length || busy} title={busy ? t("bang:busy") : !rows.length ? t("bang:khoa.need_file") : undefined} onClick={() => void analyse()}>Phân tích</button>
+        <button className="btn btn-primary" disabled={!pv || !chosen.length || busy} title={busy ? t("bang:busy") : !pv ? t("bang:khoa.need_analyse") : !chosen.length ? t("bang:khoa.need_store") : undefined} onClick={() => void apply()}>Tạo phiếu điều chỉnh ({chosen.length} kho)</button>
       </div>
       <div className="muted" style={{ padding: '0 12px 6px', fontSize: 12 }}>{info}</div>
       {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'}`} style={{ margin: '0 12px 8px' }}>{msg.text}</div>}
@@ -334,6 +337,7 @@ interface MaxRow { kho: string; branchCode: string; warehouseCode: string; sku: 
 interface MaxPv { rows: MaxRow[]; new: number; update: number; same: number; errors: number }
 
 function TonMax() {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [info, setInfo] = useState('');
@@ -375,8 +379,8 @@ function TonMax() {
       <div className="tm-bar">
         <span className="muted" style={{ fontSize: 12 }}>{info}</span><span className="grow" />
         {prog && <span className="mh-warn">{prog}</span>}
-        <button className="btn btn-sm" disabled={!rows.length || busy} onClick={() => void run(false)}>Phân tích</button>
-        <button className="btn btn-primary" disabled={!pv || busy || !(pv.new + pv.update)} onClick={() => void run(true)}>Ghi tồn max ({pv ? pv.new + pv.update : 0})</button>
+        <button className="btn btn-sm" disabled={!rows.length || busy} title={busy ? t("bang:busy") : !rows.length ? t("bang:khoa.need_file") : undefined} onClick={() => void run(false)}>Phân tích</button>
+        <button className="btn btn-primary" disabled={!pv || busy || !(pv.new + pv.update)} title={busy ? t("bang:busy") : !pv ? t("bang:khoa.need_analyse") : !(pv.new + pv.update) ? t("bang:khoa.nothing_new") : undefined} onClick={() => void run(true)}>Ghi tồn max ({pv ? pv.new + pv.update : 0})</button>
       </div>
       {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'}`} style={{ margin: '0 12px 8px' }}>{msg.text}</div>}
       {pv && <>

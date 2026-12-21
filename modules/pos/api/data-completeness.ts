@@ -1,0 +1,48 @@
+// [2026-12-21 05:40 PM kiennt] BL-08 — action đọc độ đủ dữ liệu từng cửa hàng ngày D (FR21, UAT21) (đóng góp)
+/**
+ * GET /api/v1/m/pos/data-completeness?date&branches — BL-08. Bao nhiêu cửa hàng đã gửi dữ liệu ngày D, cửa hàng nào chưa, doanh thu
+ * của phần đã gửi. Đọc bảng của module (mod_pos.shifts) và khung nhìn Core đã khai (bizcity_read.branches); tính ở domain/data-completeness.ts.
+ * Tham số `branches` (mã, cách nhau dấu phẩy) là tham số lọc chi nhánh chuẩn: người bị giới hạn chi nhánh được máy chủ ép về phạm vi của họ.
+ */
+import { defineAction, sql, z } from '@bizcity/module-sdk';
+import { branchList } from './admin.js';
+import { dataCompleteness, minusDays, WINDOW_DAYS, type CompletenessShift, type CompletenessStore } from './domain/data-completeness.js';
+import { todayVn } from './read.js';
+
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const shopSchema = z.object({
+  code: z.string(), name: z.string(), status: z.enum(['sent', 'missing']), closedShifts: z.number(), openShifts: z.number(),
+  revenue: z.number().nullable(), lastReceivedAt: z.string().nullable(),
+});
+
+export default defineAction({
+  id: 'pos.data-completeness', title: 'Độ đủ dữ liệu từng cửa hàng theo ngày', tags: ['Quản trị bán lẻ'],
+  description: 'Cửa hàng phải gửi = đơn vị còn hoạt động có mở ca POS trong 30 ngày tới ngày D; đã gửi = có ca đã chốt mở trong ngày D (giờ Việt Nam). '
+    + 'Trả số phải gửi, số đã gửi, danh sách chưa gửi, doanh thu của phần đã gửi (chưa gồm cửa hàng chưa gửi) và từng cửa hàng; cửa hàng chưa gửi có doanh thu null (Chưa nhận).',
+  permission: 'pos:report', effect: 'read', idempotency: 'none',
+  errors: ['VALIDATION_ERROR'],
+  input: z.object({ date: day.optional(), branches: z.string().max(4000).optional() }),
+  output: z.object({
+    date: z.string(), windowFrom: z.string(), expected: z.number(), sent: z.number(), missingCount: z.number(),
+    missing: z.array(z.object({ code: z.string(), name: z.string() })), revenue: z.number(), stores: z.array(shopSchema),
+  }),
+  expose: { http: { method: 'GET', path: '/data-completeness' }, mcp: true, ai: 'read' },
+  handler: async (ctx, i) => ctx.data.module(async (tx) => {
+    const date = i.date ?? todayVn();
+    const from = minusDays(date, WINDOW_DAYS - 1);
+    const branches = branchList(i.branches);
+    const only = (col: string) => (branches.length ? sql`AND ${sql.ref(col)} IN (${sql.join(branches)})` : sql``);
+    const stores: CompletenessStore[] = (await sql<{ code: string; name: string | null; is_active: boolean | null }>`
+      SELECT code, name, is_active FROM bizcity_read.branches WHERE true ${only('code')}`.execute(tx)).rows
+      .map((b) => ({ code: b.code, name: b.name ?? '', isActive: b.is_active !== false }));
+    const shifts: CompletenessShift[] = (await sql<{ shift_id: string; branch_code: string; status: 'open' | 'closed'; opened_at: Date; closed_at: Date | null; total: string | null }>`
+      SELECT shift_id, branch_code, status, opened_at, closed_at, report->>'total' AS total
+        FROM mod_pos.shifts
+       WHERE (opened_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date BETWEEN ${from} AND ${date} ${only('branch_code')}`.execute(tx)).rows
+      .map((s) => ({
+        shiftId: s.shift_id, branchCode: s.branch_code, status: s.status, openedAt: s.opened_at.toISOString(), closedAt: s.closed_at?.toISOString() ?? null,
+        total: s.status === 'closed' ? Number(s.total ?? 0) : null,
+      }));
+    return dataCompleteness({ date, stores, shifts });
+  }),
+});

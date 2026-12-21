@@ -21,6 +21,7 @@ import { DocumentDetail } from '../../../features/documents/DocumentDetail';
 import { findDocByNo } from '@/lib/sourceDoc';
 import { PrintButton } from '@/components/print';
 import { DEBT_TERM_TEMPLATES, type DebtTermSheet } from './mauIn/congNoTheoHan';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Row {
   kind: 'partner' | 'doc' | 'pay'; partnerCode: string; partnerName: string; docDate: string; docNo: string; description: string; termDays: number | null; dueDate: string;
@@ -29,6 +30,7 @@ interface Row {
 interface Data { side: 'debit' | 'credit'; rows: Row[]; totals: { opening: number; debit: number; credit: number; closing: number; payAmount: number } }
 
 export function DebtByTermPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), account: '131', groupCode: '', partnerCode: '', branchCodes: '' });
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
   const groups = useQuery({ queryKey: ['partner-groups'], queryFn: () => api.get<{ code: string; name: string }[]>('/api/v1/partner-groups'), staleTime: 60_000 }).data ?? [];
@@ -71,7 +73,7 @@ export function DebtByTermPage() {
     <>
       <PageHeader title="Sổ công nợ theo hạn thanh toán" code="ACC39" subtitle="Từng chứng từ nợ của đối tượng: hạn thanh toán, ngày phải thanh toán và các phiếu đã thanh toán cho chứng từ đó" helpKey="tuoi-no" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="ACC39" templates={DEBT_TERM_TEMPLATES} disabled={!d || !d.rows.length}
+        print={<PrintButton screen="ACC39" templates={DEBT_TERM_TEMPLATES} disabled={!d || !d.rows.length} title={!d ? t("bang:khoa.no_data") : !d.rows.length ? t("bang:khoa.no_rows") : undefined}
           getDocs={(): DebtTermSheet[] => (d ? [{ from: f.from, to: f.to, account: f.account || '131', branchCodes: f.branchCodes,
             partnerName: f.partnerCode ? d.rows.find((r) => r.partnerCode === f.partnerCode)?.partnerName ?? f.partnerCode : undefined, rows: d.rows, totals: d.totals }] : [])} />}
         filters={

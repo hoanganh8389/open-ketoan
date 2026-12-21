@@ -22,6 +22,7 @@ import { BangNho } from '@/components/khung';
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: thẻ Đến hạn theo bố cục chung như MH11 (ThanhDanhSach · ô Tình trạng tuổi nợ · ngăn Bộ lọc · bảng gọn) (đóng góp)
 import { ThanhDanhSach, useBoLoc, useNutBang, type MucTrangThai } from '@/components/khung';
 import { num, parseNum } from '@/lib/format';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Credit {
   asOf: string;
@@ -97,6 +98,7 @@ function Limits({ asOf }: { asOf: string }) {
 }
 
 function BrandLimit({ b, onChanged }: { b: Credit['brands'][number]; onChanged: () => void }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const names = useNames();
   const tt = useThaoTac('mua-hang.han-muc');
   const [from, setFrom] = useState('');
@@ -122,7 +124,7 @@ function BrandLimit({ b, onChanged }: { b: Credit['brands'][number]; onChanged: 
         <span>→</span>
         <select className="select input" value={to} onChange={(e) => setTo(e.target.value)}>{b.branches.map((x) => <option key={x.branchCode} value={x.branchCode}>{names.branchName(x.branchCode)}</option>)}</select>
         <input className="input num" style={{ width: 130 }} value={num(amount)} onChange={(e) => setAmount(parseNum(e.target.value) ?? 0)} />
-        <button className="btn btn-sm btn-primary" disabled={amount <= 0 || amount > max} onClick={() => void transfer()}>Chuyển</button>
+        <button className="btn btn-sm btn-primary" disabled={amount <= 0 || amount > max} title={amount <= 0 || amount > max ? t("bang:khoa.amount_range") : undefined} onClick={() => void transfer()}>Chuyển</button>
         <span className="muted" style={{ fontSize: 11 }}>Tối đa {vnd(max)}{from ? ' (phần còn trống = hạn mức − nợ đã ghi − đang chờ)' : ''}</span>
         <span className="muted" style={{ fontSize: 11 }}>{b.weekSource === 'mac-dinh' ? 'Sửa phân bổ mặc định' : 'Sửa phân bổ tuần này'}; ghi nhật ký trước / sau (MH10)</span>
       </div>}

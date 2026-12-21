@@ -16,6 +16,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { ChonNhomHang } from '@/components/CayNhomHang';
 import { PrintButton } from '@/components/print';
 import { SALES_DETAIL_TEMPLATES } from './mauIn/baoCaoBanHang';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Row {
   id: string; docDate: string; sourceDocumentId: string; docNo: string; invoiceNo: string | null; invoiceSerial: string; taxRate: number | null; isReturn: boolean; hasInvoice: boolean;
@@ -27,6 +28,7 @@ interface Row {
 interface Data { rows: Row[]; totals: { lines: number; documents: number; qty: number; amount: number; discount: number; tax: number; total: number } }
 
 export function SalesDetailPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   // [2026-11-03 04:30 PM Nguyễn Văn Thủy] NHOM — lọc theo nhóm hàng (groups, tích nhóm cha = cả nhánh con)
   const [f, setF] = useState({ from: defaultFrom(), to: defaultTo(), branchCodes: '', warehouseCodes: '', groups: '', kind: 'all', scope: 'all', search: '', page: 1 });
   const [searchText, setSearchText] = useState('');
@@ -50,7 +52,7 @@ export function SalesDetailPage() {
         helpKey="bao-cao-ban-hang"
       />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="BH01" templates={SALES_DETAIL_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ ...f, rows: d.rows }] : [])} />}
+        print={<PrintButton screen="BH01" templates={SALES_DETAIL_TEMPLATES} disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined} getDocs={() => (d ? [{ ...f, rows: d.rows }] : [])} />}
         filters={
           <>
             <form className="rp-form" onSubmit={(e) => { e.preventDefault(); set({ search: searchText.trim() }); }}>

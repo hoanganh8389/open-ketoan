@@ -18,11 +18,13 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { AccountPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
 import { CASH_BALANCE_TEMPLATES, POSTING_TEMPLATES, TAX_SUMMARY_TEMPLATES, type CashBalanceLine } from './mauIn/baoCaoTongHop';
+import { useT } from '@bizcity/web-shell/i18n';
 
 /* ------------------------------------------------------------------ ACC91 */
 interface TaxRow { branchCode: string; branchName: string; month: string; invoices: number; carried: number; inputTax: number; revenue: number; outputTax: number; payable: number }
 
 export function TaxSummaryPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), branchCodes: '' });
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
   const q = useQuery({ queryKey: ['tax-summary', f], queryFn: () => api.get<{ rows: TaxRow[]; totals: Omit<TaxRow, 'branchCode' | 'branchName' | 'month'> }>('/api/v1/reports/tax-summary', f) });
@@ -31,7 +33,7 @@ export function TaxSummaryPage() {
     <>
       <PageHeader title="Bảng tổng hợp thuế GTGT" code="ACC91" subtitle="Doanh thu, thuế ra, thuế vào, khấu trừ và thuế nộp cuối kỳ của từng chi nhánh, từng tháng" helpKey="tong-hop-thue" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="ACC91" templates={TAX_SUMMARY_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ ...f, rows: d.rows }] : [])} />}
+        print={<PrintButton screen="ACC91" templates={TAX_SUMMARY_TEMPLATES} disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined} getDocs={() => (d ? [{ ...f, rows: d.rows }] : [])} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />
@@ -117,6 +119,7 @@ function buildCashLines(perDay: CashRow[][], multi: boolean): CashBalanceLine[] 
  * Nhiều chi nhánh (lớp gắn thêm): chọn chi nhánh, thêm dòng Tổng cộng.
  */
 export function CashBalancesPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const navigate = useNavigate();
   const { data: branchList = [] } = useBranches();
   const multi = branchList.length > 1;
@@ -162,7 +165,7 @@ export function CashBalancesPage() {
     <>
       <PageHeader title="Bảng kê số dư tiền theo ngày" code="ACC80" subtitle="Số dư tiền mặt, tiền gửi từng tài khoản tại cuối ngày, so sánh được với các ngày trước" helpKey="so-du-tien" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="ACC80" templates={CASH_BALANCE_TEMPLATES} disabled={!lines.length || theoKy} getDocs={() => [{ to: f.to, days, branchText, lines }]} />}
+        print={<PrintButton screen="ACC80" templates={CASH_BALANCE_TEMPLATES} disabled={!lines.length || theoKy} title={!lines.length || theoKy ? t("bang:khoa.print_by_day") : undefined} getDocs={() => [{ to: f.to, days, branchText, lines }]} />}
         filters={
           <>
             <div className="field"><label title="Theo ngày: số dư cuối từng ngày. Theo kỳ: số dư đầu kỳ, phát sinh, số dư cuối kỳ — mỗi cột Nợ, Có">Kiểu xem</label>
@@ -173,7 +176,7 @@ export function CashBalancesPage() {
             <DenNgay value={f.to} onChange={(v) => set({ to: v })} />
             <label className="checkbox"><input type="checkbox" checked={f.compare} onChange={(e) => set({ compare: e.target.checked })} /> So sánh với ngày trước</label>
             <div className="field"><label>Số ngày trước</label>
-              <select className="select input" value={f.days} disabled={!f.compare} onChange={(e) => set({ days: Number(e.target.value) })}>
+              <select className="select input" value={f.days} disabled={!f.compare} title={!f.compare ? t("bang:khoa.need_compare") : undefined} onChange={(e) => set({ days: Number(e.target.value) })}>
                 {[1, 2, 3, 4, 5, 6, 7].map((k) => <option key={k} value={k}>{k} ngày trước</option>)}
               </select>
             </div></>}
@@ -206,6 +209,7 @@ const TYPES: DocType[] = DOC_TYPE_LIST.filter((t) => t !== 'opening');
 const POSTING_GROUPS = [['branch', 'Chi nhánh'], ['month', 'Tháng'], ['docType', 'Loại chứng từ'], ['costItem', 'Khoản mục'], ['reason', 'Lý do']] as const;
 
 export function PostingSummaryPage() {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const [f, setF] = useState({ from: defaultFrom(), to: defaultTo(), branchCodes: '', docType: '', groups: 'branch,month,costItem,reason' });
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
   const q = useQuery({ queryKey: ['posting-summary', f], queryFn: () => api.get<{ rows: PostingRow[]; total: number }>('/api/v1/reports/posting-summary', f) });
@@ -219,7 +223,7 @@ export function PostingSummaryPage() {
     <>
       <PageHeader title="Bảng tổng hợp chứng từ" code="ACC63" subtitle="Tổng số tiền theo từng cặp tài khoản Nợ / Có, theo chi nhánh, tháng, khoản mục, lý do" helpKey="tong-hop-chung-tu" />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen="ACC63" templates={POSTING_TEMPLATES} disabled={!d} getDocs={() => (d ? [{ ...f, rows: d.rows }] : [])} />}
+        print={<PrintButton screen="ACC63" templates={POSTING_TEMPLATES} disabled={!d} title={!d ? t("bang:khoa.no_data") : undefined} getDocs={() => (d ? [{ ...f, rows: d.rows }] : [])} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />

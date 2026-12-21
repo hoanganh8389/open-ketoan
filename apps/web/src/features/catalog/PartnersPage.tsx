@@ -42,6 +42,7 @@ import { CayDoiTuong, DonViCon, LichSuDoiTuong, LichSuThuocTinh, ODonViCha } fro
 import { ArrowLeft } from 'lucide-react';
 import { NgayInput } from '@/components/NgayInput';
 import { BangNho } from '@/components/khung';
+import { useT } from '@bizcity/web-shell/i18n';
 
 // [2026-12-14 11:17 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-19: chức vụ điền sẵn khi lấy theo MST, lưu vào hồ sơ NCC nên giữ tiếng Việt ở mọi ngôn ngữ
 const CHUC_VU_DAI_DIEN = 'Người đại diện theo pháp luật';
@@ -239,6 +240,7 @@ const todayText = () => new Date().toLocaleDateString('vi-VN', { day: '2-digit',
  *   - tạo mới gửi POST (mã trùng → báo lỗi, không ghi đè), sửa gửi PUT.
  */
 function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onBack }: { value: Partial<Partner> & { isNew?: boolean }; groups: Group[]; employees: Dim[]; onClose: () => void; onSaved?: (code: string) => void; onSwitch?: (v: Partial<Partner> & { isNew?: boolean }) => void; onBack?: () => void }) {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const branches = useBranches().data ?? [];
   // Nhà cung cấp là doanh nghiệp: MỘT bộ tên / địa chỉ chính thức (đúng trên hoá đơn) — mở form lấy khối công ty trước.
@@ -397,7 +399,7 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
         {onBack && <button type="button" className="btn" data-view-ok title="Lùi về hồ sơ vừa xem" onClick={onBack}><ArrowLeft size={14} /> Quay lại</button>}
         <label className="checkbox chk-explain"><input type="checkbox" checked={v.isActive ?? true} onChange={(e) => set({ isActive: e.target.checked })} /> <span><b>{kind === 'supplier' ? 'Đang giao dịch' : 'Theo dõi'}</b><small>{(v.isActive ?? true) ? 'Đang dùng — hiện trong ô chọn khi lập phiếu' : 'Ngừng — không hiện khi lập phiếu mới, số liệu cũ giữ nguyên'}</small></span></label>
         <span className="muted" data-view-ok style={{ marginRight: 'auto', fontSize: 12 }}>{isNew ? 'Tạo mới' : `Tạo bởi ${v.createdBy || '—'}${v.createdTime ? ` lúc ${new Date(v.createdTime).toLocaleString('vi-VN', { hour12: false })}` : v.createdAt ? ` ngày ${new Date(v.createdAt).toLocaleDateString('vi-VN')}` : ''}`}</span>
-        <button className="btn btn-primary" disabled={save.isPending || why.blocked} onClick={submit}>{ack.label}</button><button className="btn" onClick={onClose}>Thoát</button>
+        <button className="btn btn-primary" disabled={save.isPending || why.blocked} title={save.isPending ? t("bang:busy") : why.blocked ? t("bang:khoa.catalog_blocked") : undefined} onClick={submit}>{ack.label}</button><button className="btn" onClick={onClose}>Thoát</button>
       </>}>
       <div className="full row" style={{ gap: 10, alignItems: 'center', flexWrap: 'wrap', background: 'var(--surface-2, #eef1f5)', padding: '6px 10px', borderRadius: 6 }}>
         {(() => {
@@ -459,7 +461,7 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
       {kind !== 'supplier' && tab === 'general' && (
         <>
           <div style={{ ...half, display: 'grid', gap: 8 }}>
-            <Field label="Ngày tạo KH"><input className="input" value={v.createdAt ? new Date(v.createdAt).toLocaleDateString('vi-VN') : todayText()} disabled /></Field>
+            <Field label="Ngày tạo KH"><input className="input" value={v.createdAt ? new Date(v.createdAt).toLocaleDateString('vi-VN') : todayText()} disabled title={t("bang:khoa.display")} /></Field>
             <Field label="Thuộc nhóm (*)"><ChonNhomDoiTuong kind={kind} choices={choices} value={v.groupCode ?? ''} onChange={changeGroup} noun={noun} /></Field>
             {oCha}
             <Field label={`Mã ${noun} (*)`} hint={isNew ? codeHint : undefined}>
@@ -549,8 +551,8 @@ function PartnerForm({ value, groups, employees, onClose, onSaved, onSwitch, onB
           </fieldset>
           <fieldset className="fgroup">
             <legend>Tạo và sửa thông tin khách hàng</legend>
-            <Field label="User tạo"><input className="input" value={v.createdBy ?? ''} disabled /></Field>
-            <Field label="Ngày tạo"><input className="input" value={v.createdAt ?? ''} disabled /></Field>
+            <Field label="User tạo"><input className="input" value={v.createdBy ?? ''} disabled title={t("bang:khoa.display")} /></Field>
+            <Field label="Ngày tạo"><input className="input" value={v.createdAt ?? ''} disabled title={t("bang:khoa.display")} /></Field>
           </fieldset>
         </>
       )}
@@ -573,6 +575,7 @@ function NccFields({ oCha, v, set, txt, choices, isNew, codeHint, noun, changeGr
   checkDuplicate: (field: 'phone' | 'taxCode', val: string, label: string) => Promise<void>;
   checkBranchMst?: (val: string) => Promise<void>;
 }) {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   return <>
     <fieldset className="fgroup full">
       <legend>Thông tin nhà cung cấp (đúng như trên hoá đơn)</legend>
@@ -580,7 +583,7 @@ function NccFields({ oCha, v, set, txt, choices, isNew, codeHint, noun, changeGr
       {oCha}
       <Field label={`Mã ${noun} (*)`} hint={isNew ? codeHint : undefined}>
         <div className="row" style={{ gap: 6 }}>
-          <input className="input mono" style={{ flex: 1 }} value={v.code ?? ''} disabled={!isNew} onChange={(e) => setCode(e.target.value)} />
+          <input className="input mono" style={{ flex: 1 }} value={v.code ?? ''} disabled={!isNew} title={isNew ? undefined : t("bang:khoa.code_locked")} onChange={(e) => setCode(e.target.value)} />
           {isNew && <button type="button" className="btn btn-sm" title="Lấy mã kế tiếp theo dãy mã của nhóm" onClick={fetchCode}>↻ Lấy mã mới</button>}
         </div>
       </Field>
@@ -622,6 +625,7 @@ function NccFields({ oCha, v, set, txt, choices, isNew, codeHint, noun, changeGr
 
 /** Danh mục nhóm đối tượng (DM08): Mã nhóm KH · Tên nhóm KH · Ghi chú. */
 export function PartnerGroupsPage() {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   // [2026-12-15 10:21 AM Võ Hoàng] PHASE-047 — S047-38: nút "Mã lỗi" rời dòng tiêu đề (bị ẩn theo §3g) thành mục "Mã lỗi…" của Thêm ▾ (useMaLoi); người chỉ xem vẫn mở được (đóng góp)
   const maLoi = useMaLoi({ entity: 'partner', logEntity: 'partner-groups', ten: 'nhóm đối tượng' });
   const { can } = useAuth();
@@ -694,7 +698,7 @@ export function PartnerGroupsPage() {
       {e && (
         <Modal viewAgain={viewAgain} viewFirst={!e.isNew} title="Nhóm khách hàng" onClose={() => setEditing(null)}
           footer={<><button className="btn btn-primary" disabled={save.isPending || !e.code || !e.name || Boolean(maTrung)} title={maTrung || undefined} onClick={() => save.mutate(e)}>Ghi</button><button className="btn" onClick={() => setEditing(null)}>Thoát</button></>}>
-          <Field label="Mã nhóm (*)" error={maTrung || null}><input className="input mono" value={e.code ?? ''} disabled={!e.isNew} onChange={(ev) => setEditing({ ...e, code: ev.target.value.trim() })} autoFocus /></Field>
+          <Field label="Mã nhóm (*)" error={maTrung || null}><input className="input mono" value={e.code ?? ''} disabled={!e.isNew} title={e.isNew ? undefined : t("bang:khoa.code_locked")} onChange={(ev) => setEditing({ ...e, code: ev.target.value.trim() })} autoFocus /></Field>
           <Field label="Nhóm khách hàng (*)"><input className="input" value={e.name ?? ''} onChange={(ev) => setEditing({ ...e, name: ev.target.value })} /></Field>
           <Field label="Mô tả" full><input className="input" value={e.note ?? ''} onChange={(ev) => setEditing({ ...e, note: ev.target.value })} /></Field>
           <Field label="Dùng cho">

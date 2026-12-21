@@ -23,6 +23,7 @@ import { AccountPicker, ListPicker, PartnerPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
 import { PARTNER_BALANCE_TEMPLATES, type PartnerBalanceRow } from './mauIn/congNoTongHop';
 import { MaThut, gopNhom, usePartnerFamilies, type GopRow } from '../../../features/catalog/nhomChaCon';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 /** Số dư bù trừ một bên (Nợ hoặc Có) — dùng khi cộng cả nhóm mẹ – chi nhánh. */
@@ -35,6 +36,7 @@ export interface PartnerBalancesPreset { account: string; title: string; code: s
 const GENERIC: PartnerBalancesPreset = { account: '131', title: 'Tổng hợp công nợ theo đối tượng', code: 'ACC38', subtitle: 'Số dư đầu kỳ, phát sinh, số dư cuối kỳ của từng đối tượng theo tài khoản công nợ' };
 
 export function PartnerBalancesPage({ preset }: { preset?: PartnerBalancesPreset }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const nb = useNutBang(); // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A (đóng góp)
   const p = preset ?? GENERIC;
   const who = p.who ?? 'đối tượng';
@@ -72,13 +74,13 @@ export function PartnerBalancesPage({ preset }: { preset?: PartnerBalancesPreset
     <>
       <PageHeader title={p.title} code={p.code} subtitle={p.subtitle} helpKey="tong-hop-cong-no" />
       <FilterLayout bang={nb} boThamSo={{ value: f, onApply: setF }}
-        print={<PrintButton screen={p.code} templates={PARTNER_BALANCE_TEMPLATES} disabled={!rows.length}
+        print={<PrintButton screen={p.code} templates={PARTNER_BALANCE_TEMPLATES} disabled={!rows.length} title={!rows.length ? t("bang:khoa.no_rows") : undefined}
           getDocs={() => [{ title: p.title, who, from: f.from, to: f.to, branchCodes: f.branchCodes, account: f.account, byBranch: f.byBranch, rows }]} />}
         filters={
           <>
             <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />
             <div className="field"><label>Tài khoản</label>
-              <AccountPicker className="input w-md" value={all ? '' : f.account} disabled={all} onChange={(account) => set({ account })} placeholder={all ? 'Tất cả' : p.account} />
+              <AccountPicker className="input w-md" value={all ? '' : f.account} disabled={all} title={all ? t("bang:khoa.all_accounts") : undefined} onChange={(account) => set({ account })} placeholder={all ? 'Tất cả' : p.account} />
             </div>
             {!preset && <label className="checkbox"><input type="checkbox" checked={all} onChange={(e) => set({ account: e.target.checked ? '*' : p.account })} /> Tất cả TK công nợ</label>}
             <div className="field"><label>Nhóm {who}</label><ListPicker items={groups} value={f.groupCode} onChange={(groupCode) => set({ groupCode })} placeholder="Tất cả" /></div>

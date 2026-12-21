@@ -4,6 +4,7 @@
  * một lần; số thứ tự đợt không trùng (NS_DT_SEQ_DUP), ngày 1–31 (NS_DT_DAY).
  */
 // [2026-12-17 12:15 PM khanhtd] PHASE-044 — G14 / NT-NS-002: bảng sửa đợt trả lương ở NSU09 (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useEffect, useState } from 'react';
 import { ErrorBox, Field, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M, P, fieldErrors, type PayRound } from '../lib';
@@ -59,7 +60,7 @@ export function DotTraLuongPanel() {
       setError(errorText(e)); setErrs(fieldErrors(e));
     } finally { setBusy(false); }
   }
-  const box = (f: string) => errs[f] && <div className="field-error" role="alert">{errs[f]}</div>;
+  const box = (f: string) => errs[f] && <div className="o-loi-chu" role="alert">{errs[f]}</div>;
   return (
     <div className="card card-body" style={{ marginBottom: 12 }}>
       <h3 style={{ marginTop: 0 }}>Đợt trả lương</h3>
@@ -73,10 +74,10 @@ export function DotTraLuongPanel() {
         <div key={k} style={{ display: 'grid', gridTemplateColumns: '60px minmax(0, 2fr) 110px 150px 200px auto', gap: '6px 12px', alignItems: 'end', marginBottom: 6 }}>
           <div className="muted">Đợt {k + 1}</div>
           <div data-field={`rounds.${k}.label`}><Field label="Tên đợt" hint={GIAI_THICH.label.join('\n')}>
-            <input className={`input${errs[`rounds.${k}.label`] ? ' is-invalid' : ''}`} value={r.label} disabled={!writable} title="Tên đợt" onChange={(e) => set(k, { label: e.target.value })} />
+            <input className={`input${errs[`rounds.${k}.label`] ? ' o-loi' : ''}`} value={r.label} disabled={!writable} title="Tên đợt" onChange={(e) => set(k, { label: e.target.value })} />
           </Field>{box(`rounds.${k}.label`)}</div>
           <div data-field={`rounds.${k}.payDay`}><Field label="Ngày trả" hint={GIAI_THICH.payDay.join('\n')}>
-            <input className={`input${errs[`rounds.${k}.payDay`] ? ' is-invalid' : ''}`} type="number" min={1} max={31} value={r.payDay} disabled={!writable} title="Ngày 1–31"
+            <input className={`input${errs[`rounds.${k}.payDay`] ? ' o-loi' : ''}`} type="number" min={1} max={31} value={r.payDay} disabled={!writable} title="Ngày 1–31"
               onChange={(e) => set(k, { payDay: Number(e.target.value) })} />
           </Field>{box(`rounds.${k}.payDay`)}</div>
           <Field label="Tháng trả" hint={GIAI_THICH.monthOffset.join('\n')}>

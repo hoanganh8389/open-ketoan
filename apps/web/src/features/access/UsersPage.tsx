@@ -140,6 +140,7 @@ function UserFormLoi({ value, onClose }: { value: Draft; onClose: () => void }) 
 
 /** Khuôn cũ (http qua LAN): quản trị đặt mật khẩu — còn một bản phát hành. */
 function UserFormCu({ value, onClose }: { value: Draft; onClose: () => void }) {
+  const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const [v, setV] = useState<Draft>(value);
   const set = (p: Draft) => setV((x) => ({ ...x, ...p }));
@@ -154,7 +155,7 @@ function UserFormCu({ value, onClose }: { value: Draft; onClose: () => void }) {
   return (
     <Modal viewAgain={viewAgain} viewFirst={!value.isNew} title={value.isNew ? 'Thêm người dùng' : `Sửa ${value.email}`} onClose={onClose}
       footer={<><button className="btn" onClick={onClose}>Đóng</button><button className="btn btn-primary" disabled={save.isPending} onClick={() => save.mutate()}>Ghi</button></>}>
-      <Field label="Email"><input className="input" type="email" value={v.email ?? ''} disabled={!value.isNew} onChange={(e) => set({ email: e.target.value.trim() })} /></Field>
+      <Field label="Email"><input className="input" type="email" value={v.email ?? ''} disabled={!value.isNew} title={!value.isNew ? t("bang:khoa.code_locked") : undefined} onChange={(e) => set({ email: e.target.value.trim() })} /></Field>
       <Field label="Họ tên"><input className="input" value={v.fullName ?? ''} onChange={(e) => set({ fullName: e.target.value })} /></Field>
       <Field label="Vai trò">
         <select className="select input" value={v.role} onChange={(e) => set({ role: e.target.value as Role })}>

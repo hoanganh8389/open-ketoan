@@ -3,6 +3,7 @@
 // [2026-12-16 02:18 PM khanhtd] PHASE-044 — khuôn MH11 (BIZCITY-EXTENSION §3g): ThanhDanhSach thay FilterLayout + catalog-toolbar; Tìm / Trạng thái vào Bộ lọc,
 //   + Thêm vào nút Thêm, Xem / Xử lý vào thanh "Đã chọn N" (useChonDong); bảng gọn (đóng góp)
 // [2026-12-16 10:58 PM khanhtd] PHASE-044 — nhập Excel: nút Nhập Excel mở trình nhập 4 bước của ui-kit (§3h) (đóng góp)
+// [2026-12-21 09:21 AM khanhtd] PHASE-044 — dòng cần chú ý dùng lớp chung của khung: ct-loi (sai, lệch) / ct-cho (sắp hạn, chờ); lớp cũ không có kiểu nên không hiện màu (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, NhapExcel, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, type GridColumn, type ImportKind } from '@ketoan/ui-kit';
 import { C_STATUS, KIND, M, P, money, type CStatus, type Contract, type DanhMuc } from '../lib';
@@ -62,7 +63,7 @@ export function HopDongPage() {
           </> }} />
         <DataGrid<Contract> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={columns} rowKey={(r) => r.id} storageKey="nhan-su-hop-dong" exportName="hop-dong-lao-dong"
           emptyText="Chưa có hợp đồng lao động." onRowDoubleClick={(r) => setOpen({ contract: r })}
-          rowClassName={(r) => (r.expiringSoon ? 'row-warn' : '')} />
+          rowClassName={(r) => (r.expiringSoon ? 'ct-cho' : '')} />
       </div>
       {open && <HopDongForm contract={open.contract} dm={dm.data} onClose={() => setOpen(null)}
         onSaved={(c, m) => { setNotice(m); setOpen(c.status === 'draft' ? { contract: c } : null); }} />}

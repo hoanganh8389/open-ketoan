@@ -6,6 +6,7 @@
 // [2026-12-16 03:28 PM khanhtd] PHASE-044 — G05 (S044-18): form nộp BH gộp theo đơn vị (đóng góp)
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 // [2026-12-17 02:45 PM khanhtd] PHASE-044 — G11 / NT-NS-005: C12-TS còn lệch chưa chấp nhận → báo trước, không gửi (NS_C12_MISMATCH) (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@ketoan/ui-kit';
 import { DEADLINE, M, fieldErrors, focusFirst, money, type InsRemit, type UnitDue } from '../lib';
@@ -56,7 +57,7 @@ export function NopBhForm({ due, onClose, onDone }: { due: UnitDue; onClose: () 
       setError(errorText(e)); setErrs(fe); focusFirst(fe);
     } finally { setBusy(false); }
   }
-  const box = (f: string) => errs[f] && <div className="field-error" role="alert">{errs[f]}</div>;
+  const box = (f: string) => errs[f] && <div className="o-loi-chu" role="alert">{errs[f]}</div>;
   return (
     <Modal title={`Nộp BH — đơn vị ${due.unit.code}, kỳ ${due.period}`} onClose={onClose} footer={<>
       <button type="button" className="btn btn-primary" disabled={busy || !(due.due > 0)} onClick={save} title="Lập phiếu nộp gộp và ghi sổ">Nộp {money(due.due)} đ</button>
@@ -78,7 +79,7 @@ export function NopBhForm({ due, onClose, onDone }: { due: UnitDue; onClose: () 
           ]} />
         <div>
           <div data-field="payDate"><Field label="Ngày nộp" hint={hint('payDate')}>
-            <input className={`input${errs.payDate ? ' is-invalid' : ''}`} type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} title="Ngày chứng từ nộp" />
+            <input className={`input${errs.payDate ? ' o-loi' : ''}`} type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} title="Ngày chứng từ nộp" />
           </Field>{box('payDate')}</div>
         </div>
         <div data-field="note"><Field label="Ghi chú" hint={hint('note')}><input className="input" value={note} onChange={(e) => setNote(e.target.value)} title="Ghi chú phiếu nộp" /></Field></div>

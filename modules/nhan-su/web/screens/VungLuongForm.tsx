@@ -5,6 +5,7 @@
  * ngừng dùng thay cho xoá.
  */
 // [2026-12-17 12:10 PM khanhtd] PHASE-044 — G14 / NT-NS-002: danh sách + form danh mục vùng lương ở NSU09 (đóng góp)
+// [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { GIAI_THICH_VUNG, M, P, fieldErrors, focusFirst, type WageZone } from '../lib';
@@ -59,7 +60,7 @@ export function VungLuongForm({ zone, list, onClose, onDone }: { zone: WageZone 
       setError(errorText(e)); setErrs(fe); focusFirst(fe);
     } finally { setBusy(false); }
   }
-  const box = (f: string) => errs[f] && <div className="field-error" role="alert">{errs[f]}</div>;
+  const box = (f: string) => errs[f] && <div className="o-loi-chu" role="alert">{errs[f]}</div>;
   return (
     <Modal title={zone ? `Sửa vùng lương ${zone.code}` : 'Thêm vùng lương'} onClose={onClose} footer={<>
       <button type="button" className="btn btn-primary" disabled={busy} onClick={save} title="Lưu vùng lương">Lưu</button>
@@ -69,13 +70,13 @@ export function VungLuongForm({ zone, list, onClose, onDone }: { zone: WageZone 
         <ErrorBox error={error} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px 16px' }}>
           <div data-field="code"><Field label="Mã vùng (bắt buộc, không đổi sau khi lập)" hint={GIAI_THICH.code.join('\n')}>
-            <input className={`input${errs.code ? ' is-invalid' : ''}`} value={v.code} disabled={!!zone} title="Mã vùng doanh nghiệp tự đặt" onChange={(e) => set('code', e.target.value)} />
+            <input className={`input${errs.code ? ' o-loi' : ''}`} value={v.code} disabled={!!zone} title="Mã vùng doanh nghiệp tự đặt" onChange={(e) => set('code', e.target.value)} />
           </Field>{box('code')}</div>
           <div data-field="name"><Field label="Tên (bắt buộc)" hint={GIAI_THICH.name.join('\n')}>
-            <input className={`input${errs.name ? ' is-invalid' : ''}`} value={v.name} title="Ví dụ: Nội thành Hà Nội" onChange={(e) => set('name', e.target.value)} />
+            <input className={`input${errs.name ? ' o-loi' : ''}`} value={v.name} title="Ví dụ: Nội thành Hà Nội" onChange={(e) => set('name', e.target.value)} />
           </Field>{box('name')}</div>
           <div data-field="legalRegion"><Field label="Vùng pháp lý" hint={GIAI_THICH.legalRegion.join('\n')}>
-            <select className={`input${errs.legalRegion ? ' is-invalid' : ''}`} value={v.legalRegion} title="Vùng lương tối thiểu theo nghị định" onChange={(e) => set('legalRegion', Number(e.target.value))}>
+            <select className={`input${errs.legalRegion ? ' o-loi' : ''}`} value={v.legalRegion} title="Vùng lương tối thiểu theo nghị định" onChange={(e) => set('legalRegion', Number(e.target.value))}>
               {VUNG.map((x, k) => <option key={x} value={k + 1}>Vùng {x}</option>)}
             </select>
           </Field>{box('legalRegion')}</div>

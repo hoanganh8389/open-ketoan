@@ -341,6 +341,7 @@ interface FiscalPeriod { id: string; year: number; month: number; startDate: str
 
 /** Xem phiếu kết chuyển (frmViewClosingEntry "Thông tin bút toán kết chuyển"). */
 function ClosingViewForm({ run, onClose, onRerun }: { run: Run; onClose: () => void; onRerun: (r: Run) => void }) {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const { can } = useAuth();
   const tt = useThaoTac('ke-toan.ket-chuyen');
   const [sources, setSources] = useState(false);
@@ -369,14 +370,14 @@ function ClosingViewForm({ run, onClose, onRerun }: { run: Run; onClose: () => v
         <button className="btn" onClick={() => setDetail(run.id)}>Xem chứng từ</button>
         {run.status === 'posted' && run.kind !== 'year-end' && can('periods:lock') && tt.chay && <button className="btn" onClick={() => onRerun(run)}>Kết chuyển lại</button>}
         <span className="spacer" />
-        <button className="btn" onClick={() => exportRef.current?.()} disabled={!lines.length}><FileSpreadsheet size={14} /> Xuất Excel</button>
+        <button className="btn" onClick={() => exportRef.current?.()} disabled={!lines.length} title={lines.length ? undefined : t("bang:khoa.no_rows")}><FileSpreadsheet size={14} /> Xuất Excel</button>
         <button className="btn" onClick={onClose}>Đóng</button>
       </>
     }>
-      <Field label="Kỳ kế toán"><input className="input" value={run.kind === 'year-end' ? `Lợi nhuận năm ${Number(run.period.slice(0, 4)) - 1}` : `Tháng ${monthText(run.period)}`} disabled /></Field>
-      <Field label="Chi nhánh"><input className="input" value={`${run.branchCode} — ${run.branchName}`} disabled /></Field>
-      <Field label="UserID"><input className="input" value={run.createdBy} disabled /></Field>
-      <Field label="Ngày lập phiếu"><input className="input" value={dateTime(run.postedAt)} disabled /></Field>
+      <Field label="Kỳ kế toán"><input className="input" value={run.kind === 'year-end' ? `Lợi nhuận năm ${Number(run.period.slice(0, 4)) - 1}` : `Tháng ${monthText(run.period)}`} disabled title={t("bang:khoa.display")} /></Field>
+      <Field label="Chi nhánh"><input className="input" value={`${run.branchCode} — ${run.branchName}`} disabled title={t("bang:khoa.display")} /></Field>
+      <Field label="UserID"><input className="input" value={run.createdBy} disabled title={t("bang:khoa.display")} /></Field>
+      <Field label="Ngày lập phiếu"><input className="input" value={dateTime(run.postedAt)} disabled title={t("bang:khoa.display")} /></Field>
       <div className="full">
         <div className="row" style={{ marginBottom: 6 }}>
           <span className="muted">Số phiếu <b className="mono">{run.docNo}</b> · ngày ghi sổ {date(run.docDate)} · lần {run.version} · {STATUS_TEXT[run.status] ?? run.status}</span>
@@ -643,6 +644,7 @@ interface YearEndResult { branchCode: string; status: 'posted' | 'empty' | 'prev
 
 /** Đầu năm mới: chuyển số dư lợi nhuận năm nay (4212) đến 31/12 năm trước sang lợi nhuận năm trước (4211), ghi ngày 01/01. */
 function YearEndTab() {
+  const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const { can } = useAuth();
   const tt = useThaoTac('ke-toan.ket-chuyen');
@@ -662,7 +664,7 @@ function YearEndTab() {
         <div className="field"><label>Năm mới</label><input type="number" className="input" style={{ width: 100 }} value={f.year} onChange={(e) => change({ year: Number(e.target.value) })} /></div>
         <div className="field"><label>TK lợi nhuận năm nay</label><AccountPicker className="input mono" value={f.fromAccount} onChange={(fromAccount) => change({ fromAccount })} /></div>
         <div className="field"><label>TK lợi nhuận năm trước</label><AccountPicker postingOnly className="input mono" value={f.toAccount} onChange={(toAccount) => change({ toAccount })} /></div>
-        <button className="btn" disabled={!branchCodes.length || preview.isPending} onClick={() => preview.mutate()}>Xem trước</button>
+        <button className="btn" disabled={!branchCodes.length || preview.isPending} title={!branchCodes.length ? t("bang:khoa.need_branch") : preview.isPending ? t("bang:busy") : undefined} onClick={() => preview.mutate()}>Xem trước</button>
         {can('periods:lock') && tt.namTruoc && (
           <button className="btn btn-primary" disabled={!isPreview || run.isPending} title={isPreview ? '' : 'Bấm Xem trước để kiểm tra trước khi ghi sổ'}
             onClick={() => window.confirm(`Chuyển số dư ${f.fromAccount} đến 31/12/${f.year - 1} sang ${f.toAccount}, ghi ngày 01/01/${f.year}?`) && run.mutate()}>Kết chuyển</button>
