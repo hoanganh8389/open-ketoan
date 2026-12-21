@@ -115,6 +115,8 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   // [2026-12-21 07:23 PM Johnny Chu - Chu Hoàng Anh] L1-02 / PHÁT-HÀNH-0.9.9 — lõi 0028 thêm hai cột giờ phút vào user_role_assignments (L1-02, ADR-0021 D1). Bảng này do migration app 0073 tạo,
   //   nên chạy theo số thì hỏng (cổng L-203 đo: relation "user_role_assignments" does not exist) ⇒ "chạy" ⇒ runLast, áp sau dãy app.
   '0028_platform_lan_gan_theo_gio.sql': 'chạy — hạn lần gán vai theo giờ phút (user_role_assignments.valid_from_at / valid_until, chỉ thêm cột); áp sau migration app vì bảng do 0073 tạo (L1-02)',
+  // [2026-12-21 07:44 PM Johnny Chu - Chu Hoàng Anh] L1-02 / PHÁT-HÀNH-0.9.9 — lõi 0029 thêm cột hạn mức amount_max vào user_role_assignments (cùng bảng do app tạo) ⇒ "chạy" ⇒ runLast, theo số tệp nên sau 0028.
+  '0029_platform_han_muc_lan_gan.sql': 'chạy — hạn mức theo lần gán vai (user_role_assignments.amount_max, chỉ thêm cột); áp sau migration app vì bảng do 0073 tạo, sau lõi 0028 (L1-02)',
 };
 
 /** [2026-12-10 03:58 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K2: migration app cần bảng của tệp lõi "chạy" (áp sau dãy app) ⇒ áp sau cùng, sau tệp lõi đó. */
