@@ -42,7 +42,7 @@ async function collectionsOf(trx: Db, tenantId: string, doc: IngestDocument): Pr
 
 async function holderOf(trx: Db, tenantId: string, c: Collection, lock: boolean): Promise<Holder | undefined> {
   const r = await sql<Holder>`
-    SELECT m.id, m.event_id, m.branch_id, m.method_code, m.amount, ev.doc_type, ev.doc_no,
+    SELECT m.id, m.event_id, ev.branch_id, m.method_code, m.amount, ev.doc_type, ev.doc_no,
            ARRAY(SELECT l->>'invoiceDocKey' FROM jsonb_array_elements(COALESCE(ev.payload->'lines', '[]'::jsonb)) l WHERE l->>'invoiceDocKey' IS NOT NULL) AS invoice_keys
       FROM money_collections m JOIN accounting_events ev ON ev.id = m.event_id
      WHERE m.tenant_id = ${tenantId} AND m.collection_id = ${c.id} AND m.direction = ${c.direction}
@@ -79,13 +79,13 @@ export async function claimCollections(trx: Db, tenantId: string, eventId: strin
   for (const c of [...list].sort((a, b) => `${a.direction}${a.id}`.localeCompare(`${b.direction}${b.id}`))) {
     // Bên kia đang giữ mã mà chưa commit: lệnh này chờ, rồi đọc thấy chủ mã.
     const taken = await sql<{ id: string }>`
-      INSERT INTO money_collections (tenant_id, collection_id, direction, event_id, branch_id, method_code, amount)
-      VALUES (${tenantId}, ${c.id}, ${c.direction}, ${eventId}, ${branchId}, ${c.methodCode}, ${String(c.amount)})
+      INSERT INTO money_collections (tenant_id, collection_id, direction, event_id, method_code, amount)
+      VALUES (${tenantId}, ${c.id}, ${c.direction}, ${eventId}, ${c.methodCode}, ${String(c.amount)})
       ON CONFLICT (tenant_id, collection_id, direction) DO NOTHING RETURNING id`.execute(trx);
     if (taken.rows.length) continue;
     const h = (await holderOf(trx, tenantId, c, true))!;
     if (!(await isLive(trx, tenantId, h))) {
-      await sql`UPDATE money_collections SET event_id = ${eventId}, branch_id = ${branchId}, method_code = ${c.methodCode}, amount = ${String(c.amount)}, created_at = now() WHERE id = ${h.id}`.execute(trx);
+      await sql`UPDATE money_collections SET event_id = ${eventId}, method_code = ${c.methodCode}, amount = ${String(c.amount)}, created_at = now() WHERE id = ${h.id}`.execute(trx);
       continue;
     }
     const verdict = judge(doc, branchId, c, h);

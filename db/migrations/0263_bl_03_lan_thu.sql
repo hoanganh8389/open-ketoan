@@ -2,6 +2,7 @@
 -- Đề xuất đã chốt 20/12: docs/dac-ta-nghiep-vu/van-hanh-chuoi/BL-03-DE-XUAT.md.
 --   money_collections: chứng từ nào đang giữ một lần thu / hoàn tiền (mã do bên nhận tiền cấp). Chỉ mục duy nhất quyết định khi hai cửa gửi đồng thời.
 --   Đây là sổ giữ mã, không phải sổ cái: dòng được thay khi chứng từ giữ mã không còn bút toán hiệu lực (huỷ, bỏ định khoản).
+--   Chi nhánh của lần thu lấy từ chứng từ giữ mã (accounting_events.branch_id), không lưu lại ở đây.
 --   Chỉ thêm bảng; không đổi dữ liệu cũ. Đường lui: DROP TABLE money_collections.
 
 CREATE TABLE IF NOT EXISTS money_collections (
@@ -10,7 +11,6 @@ CREATE TABLE IF NOT EXISTS money_collections (
   collection_id text   NOT NULL,
   direction     text   NOT NULL CHECK (direction IN ('in', 'out')),
   event_id      bigint NOT NULL REFERENCES accounting_events(id) ON DELETE CASCADE,
-  branch_id     bigint NOT NULL,
   method_code   text   NOT NULL,
   amount        numeric(20,2) NOT NULL,
   created_at    timestamptz NOT NULL DEFAULT now()
@@ -23,7 +23,6 @@ COMMENT ON COLUMN money_collections.tenant_id     IS 'Đơn vị';
 COMMENT ON COLUMN money_collections.collection_id IS 'Mã lần thu do bên nhận tiền cấp';
 COMMENT ON COLUMN money_collections.direction     IS 'in thu vào · out hoàn ra';
 COMMENT ON COLUMN money_collections.event_id      IS 'Chứng từ đã ghi tiền của lần thu này';
-COMMENT ON COLUMN money_collections.branch_id     IS 'Chi nhánh của chứng từ giữ mã';
 COMMENT ON COLUMN money_collections.method_code   IS 'Hình thức thanh toán';
 COMMENT ON COLUMN money_collections.amount        IS 'Số tiền của lần thu';
 COMMENT ON COLUMN money_collections.created_at    IS 'Lúc giữ mã';
