@@ -95,7 +95,8 @@ export async function documentPeople(auth: AuthContext, docRef: string, accessOf
   for (const a of audits.rows) steps.push({ at: a.created_at, actor: a.actor, name: '', action: a.action, label: actionLabel(a.action), source: 'audit' });
   if (d.approved_by && d.approved_at) steps.push({ at: d.approved_at, actor: d.approved_by, name: '', action: 'approve', label: 'Duyệt', source: 'document' });
   const names = await tenNguoi(t, steps.map((s) => s.actor));
-  for (const s of steps) s.name ||= names.get(s.actor) ?? s.actor;
+  // Mốc giờ Postgres dạng chữ ("2026-12-17 08:20:36.1+07") → ISO để màn đọc được.
+  for (const s of steps) { s.name ||= names.get(s.actor) ?? s.actor; s.at = s.at.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00'); }
   // Một việc thấy ở hai nguồn (đầu phiếu + nhật ký) trong cùng phút: giữ một dòng.
   const seen = new Set<string>();
   const people = steps.sort((a, b) => a.at.localeCompare(b.at)).filter((s) => {

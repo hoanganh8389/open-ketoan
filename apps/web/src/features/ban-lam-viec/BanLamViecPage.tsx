@@ -24,6 +24,8 @@ import { groupHome } from '../../layout/menu-gon';
 import { quyenTai } from '@/lib/ghe';
 import { AREAS, SCREENS, viewPermission, type Screen } from '@/screens';
 import { LY_DO_BAN, useBanLamViec, type MucViec as Muc, type Viec as ViecDto } from './useBanLamViec';
+// [2026-12-23 04:20 AM Nguyễn Văn Thủy] BL-25 — dải "Bạn phụ trách trong luồng ERP": các bước của Sơ đồ ERP thuộc quyền tôi ở chi nhánh đang làm (đóng góp)
+import { LuongCuaToi } from '../so-do-erp/LuongCuaToi';
 
 interface PhanHeDto { key: string; ten: string; icon: string; moTa: string; chucNang: (Screen & { chinh: boolean })[] }
 interface DangLamDto { docRef: string; docType: string; docNo: string; date: string | null; title: string; status: string; total: number; branch: string; openAt: string | null }
@@ -74,6 +76,7 @@ export function BanLamViecPage() {
       {ban.loading ? <Loading /> : ban.error ? <ErrorBox error={ban.error} /> : (
         <div className="blv-luoi">
           <div className="blv-chinh">
+            <LuongCuaToi />
             {ban.state && ban.state !== 'ok'
               ? <section className="blv-khoi"><h3>Việc cần làm</h3><div className="muted blv-trong">{LY_DO_BAN[ban.state]}</div></section>
               : <ViecCanLam viec={ban.viec} phanHe={phanHe} />}

@@ -11,6 +11,7 @@
  *   GET /api/v1/permissions/access           quyền của TÔI: mã quyền + chi nhánh làm việc (HT12, khai triển theo cây) + vai trò / quyền tại từng chi nhánh
  *   GET /api/v1/permissions/access/:userId   như trên cho một người dùng khác (cần users:write) — POS / phân hệ khác hỏi "nhân viên này được gì, ở shop nào"
  *   GET /api/v1/documents/my-drafts?branch=  phiếu nháp / chờ duyệt do chính tôi lập (khối `my-drafts` của bàn làm việc)
+ *   GET /api/v1/documents/flow?from=&to=     luồng chứng từ thật (loại nào sinh loại nào, bao nhiêu) cho Sơ đồ ERP — document-flow.ts
  *   GET /api/v1/documents/people?docRef=     người tham gia chứng từ (lập / sửa / ký / duyệt / huỷ) + đang chờ ai — document-people.ts
  * Bàn làm việc (việc cần làm theo ghế) là của lõi: GET /api/v1/workspace…; nguồn + bàn theo vai khai ở desks.ts.
  * ============================================================================================================================
@@ -27,6 +28,7 @@ import { permissionFiles } from './permissions.js';
 import { allWorkflows } from './workflows.js';
 import './desks.js';
 import { documentPeople, type AccessFn } from './document-people.js';
+import { documentFlow } from './document-flow.js';
 
 /** Loại chứng từ → nơi mở phiếu dở. */
 const OPEN_DOC: Record<string, string> = {
@@ -122,6 +124,17 @@ export async function permissionRoutes(app: FastifyInstance): Promise<void> {
     preHandler: requirePermission('catalog:read'),
     schema: { tags: ['Phân quyền'], summary: 'Vòng đời chứng từ: trạng thái, bước chuyển, mã quyền gác từng bước' },
     handler: async () => ok(allWorkflows()),
+  });
+
+  // [2026-12-23 03:10 AM Nguyễn Văn Thủy] BL-25 — số liệu Sơ đồ ERP: luồng chứng từ trong phạm vi chi nhánh làm việc (đóng góp)
+  app.get('/api/v1/documents/flow', {
+    preHandler: requirePermission('documents:read'),
+    schema: { tags: ['Phân quyền'], summary: 'Luồng chứng từ cho Sơ đồ ERP: số chứng từ theo loại × trạng thái, cạnh cha → con theo loại (gộp liên kết chứng từ), số đã lên sổ cái' },
+    handler: async (req) => {
+      const q = (req.query ?? {}) as { from?: unknown; to?: unknown; branch?: unknown };
+      const str = (v: unknown, re: RegExp) => (typeof v === 'string' && re.test(v) ? v : undefined);
+      return ok(await documentFlow(req.auth!, { from: str(q.from, /^\d{4}-\d{2}-\d{2}$/), to: str(q.to, /^\d{4}-\d{2}-\d{2}$/), branch: str(q.branch, /^[\w.-]{1,60}$/) }));
+    },
   });
 
   // [2026-12-23 02:10 AM Nguyễn Văn Thủy] BL-25 — vết nhân sự trên chứng từ: truy trách nhiệm, đang chờ ai (đóng góp)
