@@ -4,7 +4,7 @@
  * MÀN CỦA GIAO DIỆN (SCREENS) — gom các tệp screens/<nhóm menu>.ts
  * ----------------------------------------------------------------------------------------------------------------------------
  * Thêm màn: khai vào tệp nhóm menu (path, code, chỗ menu, actions → mã quyền); mã quyền phải có ở modules/phan-quyen/permissions.
- * Trang dùng: useScreenActions('<id màn>') → { create: true, approve: false, … } theo quyền của người đăng nhập (lib/manHinh.ts).
+ * Trang dùng: useScreenActions('<id màn>') → { create: true, approve: false, … } theo quyền của người đăng nhập (lib/screenActions.ts).
  * Hàm thuần, import tĩnh (vite.config.ts dùng chung để xuất /erp-menu.json).
  * ============================================================================================================================
  */

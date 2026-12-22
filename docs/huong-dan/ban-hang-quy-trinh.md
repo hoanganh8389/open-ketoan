@@ -54,6 +54,27 @@ Hộp phiếu bán và phiếu trả bán dùng cùng mẫu với phiếu *Nhậ
 - **Chân**: bên trái dòng *Chưa ghi được: …*; bên phải *In* (phiếu đã ghi), *Ghi*, *Thoát*. Duyệt / bỏ duyệt vẫn ở thanh nút của danh sách.
 - Phiếu đã ghi mở ở chế độ **xem** (nhãn *Đang xem*): bấm *Sửa*, F2, Enter hoặc bấm đúp thân phiếu để sửa; nút *Sửa* ở danh sách mở thẳng chế độ sửa. Phiếu đã duyệt chỉ xem. Phím tắt: F9 thêm nhanh (ở ô chọn), Ctrl + S ghi, Esc thoát.
 
+<!-- [2026-12-22 08:10 PM Võ Hoàng] S047-49 — NT-BH-136: BH10 / BH11 theo khung chứng từ chung (bố cục MH11); thay mục NT-BH-036 ở trên (đóng góp) -->
+## Phiếu bán BH10 / trả bán BH11 theo khung chứng từ chung (NT-BH-136)
+
+Từ S047-49, phiếu bán và phiếu trả bán dùng **khung chứng từ chung** cùng bố cục phiếu mua MH11. Mục NT-BH-036 ở trên là bố cục cũ. Dữ liệu ghi, nút và quyền không đổi.
+
+- **Hàng tuỳ chọn** dưới tiêu đề: *Chưa thu tiền* / *Thu tiền ngay* và hình thức thu (BH11: *Chưa trả tiền* / *Trả tiền ngay*). *Kiêm phiếu xuất kho* luôn tích và không bỏ được, vì phiếu bán luôn xuất kho. *Lập kèm hoá đơn* mở thẻ *Hoá đơn*. Phiếu đã có số hoá đơn thì ô này khoá.
+- **Nút chi nhánh** trên tiêu đề: bấm để mở thẻ *Chi nhánh, kho*.
+- **Thẻ trên**: *Phiếu bán hàng* (BH11: *Hàng bán trả lại*), *Thu tiền* khi thu ngay, *Hoá đơn* khi lập kèm hoá đơn, *Chi nhánh, kho*. Thẻ *Chi nhánh, kho* gồm chi nhánh lập chứng từ, kho, kênh bán, loại bán và phiếu gốc tham khảo.
+- **Đầu phiếu ba cột**:
+  - cột trái: khách hàng (F9 thêm nhanh), nhân viên bán;
+  - cột giữa: tên khách, diễn giải; BH11 thêm phiếu gốc + *Chọn phiếu gốc*;
+  - cột phải: ngày, số chứng từ;
+  - bên phải cùng: trạng thái hoá đơn điện tử và **Tổng tiền thanh toán** chữ lớn (BH11: *Phải trả khách*).
+- **Thẻ dưới**:
+  - *Hàng tiền*: bảng hàng như MH11. Dưới bảng có *+ Thêm dòng* (BH11: *Thêm dòng từ phiếu gốc*) và *Xoá hết dòng*. Bên trái là *Khuyến mại & voucher*, bên phải là bảng tổng: tiền hàng, chiết khấu, trước thuế, thuế GTGT, tổng thanh toán, voucher, đã thu, còn công nợ.
+  - *Giao hàng – ship* và *Điểm thành viên*: như cũ.
+  - Nút robot góc phải mở **Trợ lý** ở cột phải màn hình, gồm *Kiểm tra* và *Điều chỉnh*.
+- **Cột TK Nợ / TK Có** trên dòng hàng: bật / tắt bằng *Hiển thị tài khoản* ở chân phiếu. Cột này **chỉ để xem**: số tài khoản lấy từ bút toán Kernel đã ghi. Phiếu chưa ghi sổ hiện "—". Không sửa tay được.
+- **Chân phiếu**: *Hiển thị tài khoản*, *In* (phiếu đã ghi), *Ghi*, *Duyệt (ghi sổ)* khi có quyền, *Lập điều chỉnh* / *Huỷ* (phiếu đã ghi sổ), *Thoát*. Không có *Bỏ ghi sổ*: phiếu đã ghi sổ thì sửa bằng *Lập điều chỉnh*.
+- **Chưa hiện**, chờ kế toán trưởng chốt (NT-BH-136): ngày chứng từ tách khỏi ngày hạch toán, *Nộp vào TK*, chiết khấu thương mại trên dòng, dòng ghi chú, đính kèm, sàn TMĐT / tên shop, hoá đơn máy tính tiền, hoá đơn thay thế, thẻ *Giá vốn*.
+
 <!-- [2026-11-22 Võ Hoàng] NGHIEM-THU — NT-BH-037: đơn đặt hàng, form khuyến mại, đợt voucher cùng mẫu phiếu mua (đóng góp) -->
 ## Đơn đặt hàng BH20, form khuyến mại BH18, đợt voucher cùng mẫu phiếu (NT-BH-037)
 

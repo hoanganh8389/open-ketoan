@@ -43,7 +43,8 @@ const dmy = (v: string) => (v ? `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0,
 const THU = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
 /** Lịch một tháng: bấm lần 1 = từ ngày, lần 2 = đến ngày (bấm ngày trước từ ngày thì đổi chỗ). Rê chuột xem trước khoảng. */
-function LichKhoang({ from, to, onPick }: { from: string; to: string; onPick: (from: string, to: string) => void }) {
+// [2026-12-22 09:05 PM Võ Hoàng] S047-54 — `motNgay`: báo cáo số dư tại ngày (MH25, ACC38…) chọn một ngày, bấm một lần là xong (đóng góp)
+function LichKhoang({ from, to, onPick, motNgay }: { from: string; to: string; onPick: (from: string, to: string) => void; motNgay?: boolean }) {
   const [dau, setDau] = useState<string | null>(null);
   const [re, setRe] = useState<string | null>(null);
   const goc = new Date(`${(to || from || iso(new Date())).slice(0, 7)}-01T00:00:00`);
@@ -55,6 +56,7 @@ function LichKhoang({ from, to, onPick }: { from: string; to: string; onPick: (f
   const a = dau ?? from, b = dau ? (re ?? dau) : to;
   const [lo, hi] = a && b && a > b ? [b, a] : [a, b];
   const bam = (d: string) => {
+    if (motNgay) { onPick('', d); return; }
     if (!dau) { setDau(d); return; }
     onPick(d < dau ? d : dau, d < dau ? dau : d);
     setDau(null); setRe(null);
@@ -75,14 +77,29 @@ function LichKhoang({ from, to, onPick }: { from: string; to: string; onPick: (f
           return <button key={v} type="button" className={cls} onClick={() => bam(v)} onMouseEnter={() => dau && setRe(v)}>{d.getDate()}</button>;
         })}
       </div>
-      <div className="ct-lich-chan muted">{dau ? `Từ ${dmy(dau)} — bấm ngày kết thúc` : 'Bấm ngày bắt đầu rồi ngày kết thúc'}</div>
+      {!motNgay && <div className="ct-lich-chan muted">{dau ? `Từ ${dmy(dau)} — bấm ngày kết thúc` : 'Bấm ngày bắt đầu rồi ngày kết thúc'}</div>}
     </div>
   );
 }
 
 /** Nút kỳ gọn: "01/12/2026 – 02/12/2026 ▾"; mở hộp kỳ nhanh (trái) + lịch chọn khoảng (phải). */
-export function OKyGon({ from, to, onChange }: { from: string; to: string; onChange: (from: string, to: string) => void }) {
+// [2026-12-22 09:05 PM Võ Hoàng] S047-54 — `chiDen`: một ngày "Đến dd/mm/yyyy" cho báo cáo số dư tại ngày; cùng nút ct-ky-nut như MH11 (đóng góp)
+export function OKyGon({ from, to, onChange, chiDen }: { from: string; to: string; onChange: (from: string, to: string) => void; /** Báo cáo tại một ngày: chỉ chọn "đến ngày". */ chiDen?: boolean }) {
   const h = useHopNoi();
+  const { t } = useT();
+  if (chiDen) return (
+    <>
+      <button ref={h.nut} type="button" className="ct-ky-nut" onClick={() => h.bat()} aria-expanded={h.mo} data-tip={t('period.to')} aria-label={t('period.to')}>
+        <CalendarRange size={15} /><span>{t('period.to')} {dmy(to)}</span><ChevronDown size={14} />
+      </button>
+      {h.mo && createPortal(
+        <div ref={h.hop} className="ct-hop ct-hop-ky" style={h.at}>
+          <LichKhoang from={to} to={to} motNgay onPick={(_a, b) => { onChange('', b); h.setMo(false); }} />
+        </div>,
+        document.body,
+      )}
+    </>
+  );
   const p = PERIOD_PRESETS.find((x) => x.key === presetOf(from, to));
   const nhan = from || to ? `${dmy(from)} – ${dmy(to)}` : 'Mọi ngày';
   return (

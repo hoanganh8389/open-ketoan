@@ -23,7 +23,13 @@
 | S047-46 | Thanh danh sách dùng bộ thao tác của lõi | S047-45 | — | theo PHASE-047 |
 | S047-48 | Hộp thoại và ô nhập dùng bộ của lõi | S047-45 | — | theo PHASE-047 |
 | S047-49 | Một phiếu thử dùng khung chứng từ của lõi | S047-48 | — | theo PHASE-047 |
+<!-- [2026-12-22 07:33 PM Võ Hoàng] S047-49 — nhận việc (feat/s047-49-khung-chung-tu): H-Joyy chốt 22/12 làm trước S047-48 phần ở app — lát 0–2 khung chứng từ chung theo bố cục MH11 + BH10 / BH11 (chỉ giao diện), phiếu NT-BH-136; lát 5 thay ruột sang document-kit vẫn chờ S047-48. BL-27 của lane 3 dùng khung này (đóng góp) -->
+<!-- [2026-12-22 08:17 PM Võ Hoàng] S047-49 — lát 0–2 xong: #2469 vào dev (mã chưa lên main). Khung `KhungChungTu` ở `apps/web/src/components/chung-tu/` dùng được cho BL-27; lát 3–5 còn lại (đóng góp) -->
 | S047-50 | Khung menu, thẻ, cửa sổ dùng bộ của lõi | BL-20, BL-21 | — | theo PHASE-047 |
+| S047-54 | Thanh trên màn báo cáo giống hệt thanh MH11 | — | — | theo PHASE-047 |
+<!-- [2026-12-22 08:33 PM Võ Hoàng] S047-54 — nhận việc (feat/s047-54-thanh-bao-cao): H-Joyy chốt 22/12 — ~90 màn báo cáo dùng thanh MH11, Nhóm hàng vào ngăn Bộ lọc, Xem báo cáo, Chọn mặt hàng, Xuất / Cột khoá kèm lý do (đóng góp) -->
+<!-- [2026-12-22 09:31 PM Võ Hoàng] S047-54 — thanh báo cáo = thanh MH11 vào dev (#2473, mã chưa lên main); còn tên thẻ ACC82 / ACC83 chờ `man.ts` (HT12-CHUAN) (đóng góp) -->
+<!-- [2026-12-22 11:17 PM Võ Hoàng] S047-54 — xong (#2473 + #2486 vào dev, mã chưa lên main): Esc một lần đóng ngăn Bộ lọc khi Chọn mặt hàng, nút ★ Bộ lọc ▾ như MH11; tên thẻ ACC82 / ACC83 giữ nguyên (đóng góp) -->
 
 ## B. Không gian làm việc: khung thẻ, ghế, phiếu dở
 
@@ -48,6 +54,8 @@ Bàn làm việc theo vai (BL-25) và khung chứng từ chung (BL-27) do lane 3
 | BL-28 | Bộ lọc dùng chung theo vai | BL-22 | UAT80 | ⛔ |
 <!-- [2026-12-22 08:45 AM Võ Hoàng] BL-28 — nhận việc (feat/bl-28-bo-loc-theo-vai); phần lọc theo vai ở lõi open-silk (#894 giữ chỗ) (đóng góp) -->
 <!-- [2026-12-22 09:14 AM Võ Hoàng] BL-28 — chặn, chờ lõi phát hành bản có open-silk #895 (lọc theo vai). Đã xong: lõi #895 đã gộp; app #2405 vào dev (bộ lọc dùng chung qua máy chủ, ca theo vai viết sẵn, bỏ qua tới khi lên bản; chạy thử với lõi mới 4/4). Còn: lên bản lõi, ô chọn vai (`SharedRolesProvider`), nạp báo cáo UAT80. Mã chưa lên main; trả chỗ (đóng góp) -->
+| L2-02 | Phía POS của vai mẫu **Cửa hàng trưởng** (`store-lead`): vai mang quyền duyệt chốt Store Day cuối ngày cho các cửa hàng mình quản lý (giữ theo chi nhánh); POS và màn phân quyền hiện đúng vai, đúng phạm vi. Làm sau BA-G3-1 | — | — | ☐ |
+<!-- [2026-12-22 10:59 PM Johnny Chu - Chu Hoàng Anh] BA-G3-1 — chủ chốt 22/12: khai vai mẫu store-lead; lane 2 (H-Joyy) nắm và bổ sung phía POS. Lõi: nghĩa vụ `pos.close-day` (tắt mặc định), quyền ký `pos:close-day`, quyền mở lại `pos:close-day-reopen` là của kế toán trưởng, không thuộc vai này. Thiết kế: ../van-hanh-chuoi/BA-G3-1-DONG-NGAY-BAN-LAM-VIEC.md -->
 
 ## Ca nghiệm thu riêng của lane
 

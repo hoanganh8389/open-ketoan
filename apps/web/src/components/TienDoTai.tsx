@@ -26,7 +26,8 @@ export function TienDoTai({ dangTai, soDong, onHuy, chuaTim }: { dangTai: boolea
     return () => clearInterval(t);
   }, [dangTai]);
 
-  if (chuaTim && !dangTai) return <div className="tdt tdt-hint">Chọn kỳ, chi nhánh, mã kho rồi bấm <b>{t('filter.search')}</b> — báo cáo chỉ chạy khi bấm (dữ liệu nhiều chi nhánh có thể mất vài chục giây).</div>;
+  // [2026-12-22 09:05 PM Võ Hoàng] S047-54 — lời nhắc khớp thanh trên: báo cáo chạy khi bấm nút "Xem báo cáo" (không còn nút Tìm kiếm trong ngăn); chữ qua t() (đóng góp)
+  if (chuaTim && !dangTai) return <div className="tdt tdt-hint">{t('khung:bao_cao.chua_chay', { nut: `"${t('khung:bao_cao.xem')}"` })}</div>;
   if (dangTai) {
     return (
       <div className="tdt">
