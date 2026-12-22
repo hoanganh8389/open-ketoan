@@ -25,6 +25,22 @@ const ProductEditor = lazy(() => import('@/features/catalog/ProductsPage').then(
 /** Chữ gõ trong ô chọn là mã số thuế (10 hoặc 13 số, có thể có gạch) → điền vào ô MST; còn lại điền vào tên. */
 const looksTaxCode = (t: string) => /^\d{10}(-?\d{3})?$/.test(t.trim());
 
+// [2026-12-22 11:04 PM Võ Hoàng] S047-54 — đưa con trỏ tới ô chọn bằng mã mà không bung gợi ý: "Chọn mặt hàng" mở ngăn Bộ lọc, Esc một lần đóng ngăn như MH11 (đóng góp)
+/**
+ * Đưa con trỏ tới một ô bằng mã (vd nút "Chọn mặt hàng" mở ngăn Bộ lọc của ACC82 / KHO06) mà không bung danh sách gợi ý của ô chọn.
+ * Ô chọn bung gợi ý khi được focus, và gợi ý đang mở thì Esc đầu chỉ đóng gợi ý — nên nếu bung sẵn, Esc đầu không tới được ngăn / hộp thoại chứa ô
+ * (MH11 mở ngăn không bung ô nào: Esc một lần là đóng). Gõ chữ, ↓ hay bấm vào ô thì vẫn bung như thường. Ô không phải ô chọn: chỉ focus.
+ */
+export function focusKhongBungGoiY(el: HTMLElement | null | undefined): void {
+  if (!el) return;
+  el.dataset.khongBungGoiY = '1';
+  try { el.focus(); } finally { delete el.dataset.khongBungGoiY; }
+}
+/** onFocus của ô chọn: có bung danh sách gợi ý không (false khi con trỏ được đưa tới bằng `focusKhongBungGoiY`). */
+export function bungGoiYKhiFocus(el: { dataset: DOMStringMap }): boolean {
+  return el.dataset.khongBungGoiY !== '1';
+}
+
 export interface PickOption {
   code: string;
   name: string;
@@ -158,7 +174,7 @@ function MultiCodePicker({ value, onChange, options, nameOf, onSearch, loading, 
         spellCheck={false}
         role="combobox"
         aria-expanded={open}
-        onFocus={() => setOpen(true)}
+        onFocus={(e) => { if (bungGoiYKhiFocus(e.currentTarget)) setOpen(true); }}
         onClick={() => setOpen(true)}
         onChange={(e) => { setQ(e.target.value); setOpen(true); }}
         onBlur={() => { themGo(); setOpen(false); setQ(''); }}
@@ -288,7 +304,7 @@ function SingleCodePicker({ value, onChange, options, nameOf, onSearch, loading,
         role="combobox"
         aria-expanded={open}
         // Bấm vào ô đã có giá trị: bôi đen sẵn để gõ là thay (không nối chữ mới vào sau mã cũ rồi tìm không ra).
-        onFocus={() => { focused.current = true; setHasFocus(true); setOpen(true); if (!multiple) requestAnimationFrame(() => input.current?.select()); }}
+        onFocus={(e) => { focused.current = true; setHasFocus(true); if (bungGoiYKhiFocus(e.currentTarget)) setOpen(true); if (!multiple) requestAnimationFrame(() => input.current?.select()); }}
         onClick={() => setOpen(true)}
         onChange={(e) => { setText(e.target.value); setOpen(true); }}
         onBlur={() => { focused.current = false; setHasFocus(false); setOpen(false); commit(textRef.current); }}
