@@ -1,0 +1,74 @@
+{
+  "contract": "bizcity_settings@1",
+  "note": "[2026-12-23 08:20 PM Nguyễn Văn Thủy] HT12-CHUAN — khoá cấu hình của module phân quyền (HT12): Toàn đơn vị, quyền nhạy cảm, bắt nhập mật khẩu (TẠM). Gộp vào registry lúc nạp module (registerModuleSettings); ghi PUT /api/v1/settings/values/:key (đóng góp)",
+  "settings": [
+    {
+      "key": "bizcity.phan_quyen.gioi_han_chat",
+      "class": "B",
+      "owner": "phan-quyen",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.phan_quyen.gioi_han_chat",
+      "valueType": "enum(on|off)",
+      "default": "\"off\"",
+      "readBy": "cheDoGioiHan() (apps/api/src/modules/access/quyen-chi-nhanh.ts)",
+      "writeBy": "core.settings.set (PUT /api/v1/settings/values/:key)",
+      "permission": "settings:write",
+      "audit": "settings.set",
+      "affectsPosting": false,
+      "note": "HT12-CHUAN P0-8 (Nguyễn Văn Thủy, đóng góp): on khi bizcity.authz.branch_scope = on ⇒ mức Chặt: người KHÔNG có lần gán tại chi nhánh / kho / vùng không thấy số liệu nào (chưa giao nơi làm việc), trừ Chủ đơn vị và người có trong bizcity.phan_quyen.toan_don_vi."
+    },
+    {
+      "key": "bizcity.phan_quyen.toan_don_vi",
+      "class": "B",
+      "owner": "phan-quyen",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.phan_quyen.toan_don_vi",
+      "valueType": "string[]",
+      "default": "[]",
+      "readBy": "quyenTheoChiNhanh() (apps/api/src/modules/access/quyen-chi-nhanh.ts) — khi bizcity.authz.branch_scope = chat",
+      "writeBy": "core.settings.set (PUT /api/v1/settings/values/:key) — HT12 › Tài khoản › Phân công (ô Toàn đơn vị)",
+      "permission": "settings:write",
+      "audit": "settings.set",
+      "affectsPosting": false,
+      "note": "HT12-CHUAN 22/12 (Nguyễn Văn Thủy, đóng góp): mã người dùng (users.id) được xem / làm mọi chi nhánh khi giới hạn chi nhánh ở mức chat (kế toán trưởng, kiểm soát…). Chủ đơn vị luôn mọi chi nhánh, không cần khai."
+    },
+    {
+      "key": "bizcity.phan_quyen.bat_mat_khau",
+      "class": "B",
+      "owner": "phan-quyen",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.phan_quyen.bat_mat_khau",
+      "valueType": "enum(on|off)",
+      "default": "\"off\"",
+      "readBy": "batMatKhau() (apps/api/src/modules/access/quyen-chi-nhanh.ts) — gán vai / thêm quyền rủi ro cao",
+      "writeBy": "core.settings.set (PUT /api/v1/settings/values/:key) — HT12 › Danh sách vai trò (ô Bắt nhập mật khẩu)",
+      "permission": "settings:write",
+      "audit": "settings.set",
+      "affectsPosting": false,
+      "note": "HT12-CHUAN 23/12 (Nguyễn Văn Thủy, đóng góp) — TẠM: off (mặc định) = cấp / gán quyền rủi ro cao không hỏi lại mật khẩu (ứng dụng đánh dấu phiên đã xác nhận trước khi gọi core.roles.assign); on = như lõi (R-USER-29). Chờ lõi có công tắc riêng thì gỡ."
+    },
+    {
+      "key": "bizcity.phan_quyen.quyen_nhay_cam",
+      "class": "B",
+      "owner": "phan-quyen",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.phan_quyen.quyen_nhay_cam",
+      "valueType": "string[]",
+      "default": "[]",
+      "readBy": "dsNhayCam() (apps/api/src/modules/access/quyen-chi-nhanh.ts) — gán vai; HT12 Sửa vai trò (hỏi xác nhận khi tick)",
+      "writeBy": "core.settings.set (PUT /api/v1/settings/values/:key) — HT12 › Danh sách vai trò › Quyền nhạy cảm",
+      "permission": "settings:write",
+      "audit": "settings.set",
+      "affectsPosting": false,
+      "note": "HT12-CHUAN 23/12 (Nguyễn Văn Thủy, đóng góp): khoá quyền đơn vị đánh dấu nhạy cảm — tick quyền này trên màn hiện hỏi xác nhận; khi bizcity.phan_quyen.bat_mat_khau = on, giao vai có quyền này phải nhập lại mật khẩu. Trống = theo quyền rủi ro cao của lõi."
+    }
+  ]
+}

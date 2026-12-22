@@ -357,6 +357,729 @@
         "owner"
       ],
       "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-cau-hinh-quy-tac-hach-toan-xem",
+      "label": "Tài khoản ngầm định — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer",
+        "staff"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-danh-muc-loai-thue-xem",
+      "label": "Biểu thuế — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer",
+        "staff"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-cau-hinh-hinh-thuc-thanh-toan-xem",
+      "label": "Hình thức thanh toán — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer",
+        "staff"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-danh-muc-nha-cung-cap-xem",
+      "label": "Nhà cung cấp — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer",
+        "staff"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-danh-muc-so-do-to-chuc-xem",
+      "label": "Cơ cấu tổ chức — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer",
+        "staff"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-danh-muc-nhan-vien-xem",
+      "label": "Nhân viên — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer",
+        "staff"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-danh-muc-hop-dong-xem",
+      "label": "Hợp đồng — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer",
+        "staff"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-danh-muc-loai-hop-dong-xem",
+      "label": "Loại hợp đồng — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer",
+        "staff"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-danh-muc-khoan-muc-xem",
+      "label": "Khoản mục chi phí — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer",
+        "staff"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-danh-muc-muc-thu-chi-xem",
+      "label": "Mục thu/chi — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer",
+        "staff"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-danh-muc-vu-viec-xem",
+      "label": "Vụ việc — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer",
+        "staff"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-danh-muc-du-an-xem",
+      "label": "Công trình, dự án — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer",
+        "staff"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-danh-muc-nhom-ccdc-xem",
+      "label": "Loại công cụ dụng cụ — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer",
+        "staff"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-danh-muc-nguon-von-xem",
+      "label": "Nguồn vốn — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer",
+        "staff"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-danh-muc-muc-dich-su-dung-xem",
+      "label": "Mục đích sử dụng — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer",
+        "staff"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-tich-hop-thu-api-xem",
+      "label": "Thử API — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-tich-hop-nguon-du-lieu-xem",
+      "label": "Nguồn dữ liệu màn hình — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-cau-hinh-mau-in-xem",
+      "label": "Mẫu in — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer",
+        "staff"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-cau-hinh-bao-cao-chung-tu-xem",
+      "label": "Báo cáo, chứng từ — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-cau-hinh-bao-cao-chung-tu-in",
+      "label": "Báo cáo, chứng từ — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-cau-hinh-bao-cao-chung-tu-xuat",
+      "label": "Báo cáo, chứng từ — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-loi-xem",
+      "label": "Lỗi hệ thống — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-tru-cot-xem",
+      "label": "Trụ cột & mức đạt — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-cau-hinh-xem",
+      "label": "Cấu hình hệ thống — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "he-thong:cn-huong-dan-xem",
+      "label": "Thẻ hướng dẫn — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
     }
-  ]
+  ],
+  "extensions": {
+    "screens": [
+      {
+        "key": "he-thong.cn-cau-hinh-quy-tac-hach-toan",
+        "code": "ACC41",
+        "group": "Hệ thống",
+        "label": "Tài khoản ngầm định",
+        "path": "/cau-hinh/quy-tac-hach-toan",
+        "kind": "danh-muc",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-cau-hinh-quy-tac-hach-toan-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-danh-muc-loai-thue",
+        "code": "ACC43",
+        "group": "Hệ thống",
+        "label": "Biểu thuế",
+        "path": "/danh-muc/loai-thue",
+        "kind": "danh-muc",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-danh-muc-loai-thue-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-cau-hinh-hinh-thuc-thanh-toan",
+        "code": "DM05",
+        "group": "Hệ thống",
+        "label": "Hình thức thanh toán",
+        "path": "/cau-hinh/hinh-thuc-thanh-toan",
+        "kind": "danh-muc",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-cau-hinh-hinh-thuc-thanh-toan-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-danh-muc-nha-cung-cap",
+        "code": "DM13",
+        "group": "Hệ thống",
+        "label": "Nhà cung cấp",
+        "path": "/danh-muc/nha-cung-cap",
+        "kind": "danh-muc",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-danh-muc-nha-cung-cap-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-danh-muc-so-do-to-chuc",
+        "code": "DM16",
+        "group": "Hệ thống",
+        "label": "Cơ cấu tổ chức",
+        "path": "/danh-muc/so-do-to-chuc",
+        "kind": "danh-muc",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-danh-muc-so-do-to-chuc-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-danh-muc-nhan-vien",
+        "code": "DM04",
+        "group": "Hệ thống",
+        "label": "Nhân viên",
+        "path": "/danh-muc/nhan-vien",
+        "kind": "danh-muc",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-danh-muc-nhan-vien-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-danh-muc-hop-dong",
+        "code": "ACC25",
+        "group": "Hệ thống",
+        "label": "Hợp đồng",
+        "path": "/danh-muc/hop-dong",
+        "kind": "danh-muc",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-danh-muc-hop-dong-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-danh-muc-loai-hop-dong",
+        "code": "DM19",
+        "group": "Hệ thống",
+        "label": "Loại hợp đồng",
+        "path": "/danh-muc/loai-hop-dong",
+        "kind": "danh-muc",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-danh-muc-loai-hop-dong-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-danh-muc-khoan-muc",
+        "code": "ACC24",
+        "group": "Hệ thống",
+        "label": "Khoản mục chi phí",
+        "path": "/danh-muc/khoan-muc",
+        "kind": "danh-muc",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-danh-muc-khoan-muc-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-danh-muc-muc-thu-chi",
+        "code": "DM17",
+        "group": "Hệ thống",
+        "label": "Mục thu/chi",
+        "path": "/danh-muc/muc-thu-chi",
+        "kind": "danh-muc",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-danh-muc-muc-thu-chi-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-danh-muc-vu-viec",
+        "code": "DM06",
+        "group": "Hệ thống",
+        "label": "Vụ việc",
+        "path": "/danh-muc/vu-viec",
+        "kind": "danh-muc",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-danh-muc-vu-viec-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-danh-muc-du-an",
+        "code": "DM07",
+        "group": "Hệ thống",
+        "label": "Công trình, dự án",
+        "path": "/danh-muc/du-an",
+        "kind": "danh-muc",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-danh-muc-du-an-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-danh-muc-nhom-ccdc",
+        "code": "ACC19",
+        "group": "Hệ thống",
+        "label": "Loại công cụ dụng cụ",
+        "path": "/danh-muc/nhom-ccdc",
+        "kind": "danh-muc",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-danh-muc-nhom-ccdc-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-danh-muc-nguon-von",
+        "code": "ACC20",
+        "group": "Hệ thống",
+        "label": "Nguồn vốn",
+        "path": "/danh-muc/nguon-von",
+        "kind": "danh-muc",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-danh-muc-nguon-von-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-danh-muc-muc-dich-su-dung",
+        "code": "ACC21",
+        "group": "Hệ thống",
+        "label": "Mục đích sử dụng",
+        "path": "/danh-muc/muc-dich-su-dung",
+        "kind": "danh-muc",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-danh-muc-muc-dich-su-dung-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-tich-hop-thu-api",
+        "code": "API01",
+        "group": "Hệ thống",
+        "label": "Thử API",
+        "path": "/tich-hop/thu-api",
+        "kind": "tien-ich",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-tich-hop-thu-api-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-tich-hop-nguon-du-lieu",
+        "code": "API03",
+        "group": "Hệ thống",
+        "label": "Nguồn dữ liệu màn hình",
+        "path": "/tich-hop/nguon-du-lieu",
+        "kind": "tien-ich",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-tich-hop-nguon-du-lieu-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-cau-hinh-mau-in",
+        "code": "HT05",
+        "group": "Hệ thống",
+        "label": "Mẫu in",
+        "path": "/cau-hinh/mau-in",
+        "kind": "danh-muc",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-cau-hinh-mau-in-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-cau-hinh-bao-cao-chung-tu",
+        "code": "HT16",
+        "group": "Hệ thống",
+        "label": "Báo cáo, chứng từ",
+        "path": "/cau-hinh/bao-cao-chung-tu",
+        "kind": "bao-cao",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-cau-hinh-bao-cao-chung-tu-xem",
+            "label": "Xem",
+            "kind": "xuat"
+          },
+          "in": {
+            "permission": "he-thong:cn-cau-hinh-bao-cao-chung-tu-in",
+            "label": "In",
+            "kind": "xuat"
+          },
+          "xuat": {
+            "permission": "he-thong:cn-cau-hinh-bao-cao-chung-tu-xuat",
+            "label": "Xuất Excel",
+            "kind": "xuat"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-loi",
+        "code": "HT20",
+        "group": "Hệ thống",
+        "label": "Lỗi hệ thống",
+        "path": "/he-thong/loi",
+        "kind": "thiet-lap",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-loi-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-tru-cot",
+        "code": "HT10",
+        "group": "Hệ thống",
+        "label": "Trụ cột & mức đạt",
+        "path": "/he-thong/tru-cot",
+        "kind": "thiet-lap",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-tru-cot-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-cau-hinh",
+        "code": "HT13",
+        "group": "Hệ thống",
+        "label": "Cấu hình hệ thống",
+        "path": "/he-thong/cau-hinh",
+        "kind": "thiet-lap",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-cau-hinh-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "he-thong.cn-huong-dan",
+        "code": "HT17",
+        "group": "Hệ thống",
+        "label": "Thẻ hướng dẫn",
+        "path": "/he-thong/huong-dan",
+        "kind": "thiet-lap",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "he-thong:cn-huong-dan-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      }
+    ]
+  }
 }

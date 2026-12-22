@@ -17,8 +17,9 @@
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030 Q3: hạn trả riêng từng cửa hàng; quá hạn → yêu cầu trả quá hạn duyệt ở BH14 (đóng góp)
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027 (18/11 anh chốt): bỏ mục "Số bill theo dạng shop" — dạng shop mặc định, website tự báo số cuối (đóng góp)
 // [2026-11-25 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-042: khối ③ bỏ ô Nợ / Có + gọi ghi lý do; dòng chỉ đọc + nút "Khai ở Quy tắc hạch toán" (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { DataGrid, ErrorBox, Field, Loading, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { useT, DataGrid, ErrorBox, Field, Loading, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M } from '../lib';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-032: khối ⑤ Giao hàng đơn đặt hàng (đóng góp)
 import { GiaoHangCaiDat } from './GiaoHangCaiDat';
@@ -102,6 +103,7 @@ function Block({ title, hint, children }: { title: string; hint: string; childre
 }
 
 export function CaiDatPage() {
+  const { t } = useT();
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
@@ -377,7 +379,7 @@ export function CaiDatPage() {
       {save.error && <ErrorBox error={errorText(save.error)} />}
       {writable ? (
         <div className="row" style={{ gap: 8 }}>
-          <button type="button" className="btn btn-primary" disabled={!changed || !!err.returnDays || save.isPending} onClick={() => save.mutate()}>Ghi</button>
+          <button type="button" className="btn btn-primary" disabled={!changed || !!err.returnDays || save.isPending} onClick={() => save.mutate()}>{t('ketoan:action.save')}</button>
           <button type="button" className="btn" disabled={!changed} onClick={reset}>Bỏ sửa</button>
           {save.isSuccess && !changed && <span className="muted">Đã ghi.</span>}
         </div>

@@ -258,11 +258,538 @@
         "chief_accountant"
       ],
       "risk": "high"
+    },
+    {
+      "key": "kho:cn-ton-theo-lo-xem",
+      "label": "Tổng hợp tồn kho theo lô, hạn dùng — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-ton-theo-lo-in",
+      "label": "Tổng hợp tồn kho theo lô, hạn dùng — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-ton-theo-lo-xuat",
+      "label": "Tổng hợp tồn kho theo lô, hạn dùng — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-phieu-nhap-xem",
+      "label": "Phiếu nhập kho — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-phieu-xuat-xem",
+      "label": "Phiếu xuất kho — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-phan-tich-chuyen-kho-xem",
+      "label": "Phân tích chuyển kho — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-phan-tich-chuyen-kho-in",
+      "label": "Phân tích chuyển kho — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-phan-tich-chuyen-kho-xuat",
+      "label": "Phân tích chuyển kho — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-ton-theo-hoa-don-xem",
+      "label": "Tồn có hoá đơn / không hoá đơn — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-ton-theo-hoa-don-in",
+      "label": "Tồn có hoá đơn / không hoá đơn — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-ton-theo-hoa-don-xuat",
+      "label": "Tồn có hoá đơn / không hoá đơn — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-cho-nhap-xuat-xem",
+      "label": "Chờ nhập / chờ xuất — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-cho-nhap-xuat-in",
+      "label": "Chờ nhập / chờ xuất — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-cho-nhap-xuat-xuat",
+      "label": "Chờ nhập / chờ xuất — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-kiem-soat-noi-bo-xem",
+      "label": "Kiểm soát nội bộ — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-kiem-soat-noi-bo-in",
+      "label": "Kiểm soát nội bộ — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-kiem-soat-noi-bo-xuat",
+      "label": "Kiểm soát nội bộ — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-the-kho-xem",
+      "label": "Thẻ kho — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-the-kho-in",
+      "label": "Thẻ kho — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-the-kho-xuat",
+      "label": "Thẻ kho — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-doi-chieu-so-cai-xem",
+      "label": "Đối chiếu kho và sổ cái — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-doi-chieu-so-cai-in",
+      "label": "Đối chiếu kho và sổ cái — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "kho:cn-doi-chieu-so-cai-xuat",
+      "label": "Đối chiếu kho và sổ cái — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
     }
   ],
   "ui": {
     "icon": "Warehouse",
     "color": "#7b1fa2",
     "order": 50
+  },
+  "extensions": {
+    "screens": [
+      {
+        "key": "kho.cn-ton-theo-lo",
+        "code": "KHO05",
+        "group": "Kho",
+        "label": "Tổng hợp tồn kho theo lô, hạn dùng",
+        "path": "/kho/ton-theo-lo",
+        "kind": "bao-cao",
+        "inherit": true,
+        "parent": "Báo cáo mua hàng",
+        "operations": {
+          "xem": {
+            "permission": "kho:cn-ton-theo-lo-xem",
+            "label": "Xem",
+            "kind": "xuat"
+          },
+          "in": {
+            "permission": "kho:cn-ton-theo-lo-in",
+            "label": "In",
+            "kind": "xuat"
+          },
+          "xuat": {
+            "permission": "kho:cn-ton-theo-lo-xuat",
+            "label": "Xuất Excel",
+            "kind": "xuat"
+          }
+        }
+      },
+      {
+        "key": "kho.cn-phieu-nhap",
+        "code": "KHO08",
+        "group": "Kho",
+        "label": "Phiếu nhập kho",
+        "path": "/kho/phieu-nhap",
+        "kind": "chung-tu",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "kho:cn-phieu-nhap-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "kho.cn-phieu-xuat",
+        "code": "KHO09",
+        "group": "Kho",
+        "label": "Phiếu xuất kho",
+        "path": "/kho/phieu-xuat",
+        "kind": "chung-tu",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "kho:cn-phieu-xuat-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "kho.cn-phan-tich-chuyen-kho",
+        "code": "KHO13",
+        "group": "Kho",
+        "label": "Phân tích chuyển kho",
+        "path": "/kho/phan-tich-chuyen-kho",
+        "kind": "bao-cao",
+        "inherit": true,
+        "parent": "Báo cáo kho",
+        "operations": {
+          "xem": {
+            "permission": "kho:cn-phan-tich-chuyen-kho-xem",
+            "label": "Xem",
+            "kind": "xuat"
+          },
+          "in": {
+            "permission": "kho:cn-phan-tich-chuyen-kho-in",
+            "label": "In",
+            "kind": "xuat"
+          },
+          "xuat": {
+            "permission": "kho:cn-phan-tich-chuyen-kho-xuat",
+            "label": "Xuất Excel",
+            "kind": "xuat"
+          }
+        }
+      },
+      {
+        "key": "kho.cn-ton-theo-hoa-don",
+        "code": "KHO11",
+        "group": "Kho",
+        "label": "Tồn có hoá đơn / không hoá đơn",
+        "path": "/kho/ton-theo-hoa-don",
+        "kind": "bao-cao",
+        "inherit": true,
+        "parent": "Báo cáo kho",
+        "operations": {
+          "xem": {
+            "permission": "kho:cn-ton-theo-hoa-don-xem",
+            "label": "Xem",
+            "kind": "xuat",
+            "routes": [
+              "GET /api/v1/kho/ton-theo-hoa-don"
+            ]
+          },
+          "in": {
+            "permission": "kho:cn-ton-theo-hoa-don-in",
+            "label": "In",
+            "kind": "xuat"
+          },
+          "xuat": {
+            "permission": "kho:cn-ton-theo-hoa-don-xuat",
+            "label": "Xuất Excel",
+            "kind": "xuat"
+          }
+        }
+      },
+      {
+        "key": "kho.cn-cho-nhap-xuat",
+        "code": "KHO10",
+        "group": "Kho",
+        "label": "Chờ nhập / chờ xuất",
+        "path": "/kho/cho-nhap-xuat",
+        "kind": "bao-cao",
+        "inherit": true,
+        "parent": "Báo cáo kho",
+        "operations": {
+          "xem": {
+            "permission": "kho:cn-cho-nhap-xuat-xem",
+            "label": "Xem",
+            "kind": "xuat"
+          },
+          "in": {
+            "permission": "kho:cn-cho-nhap-xuat-in",
+            "label": "In",
+            "kind": "xuat"
+          },
+          "xuat": {
+            "permission": "kho:cn-cho-nhap-xuat-xuat",
+            "label": "Xuất Excel",
+            "kind": "xuat"
+          }
+        }
+      },
+      {
+        "key": "kho.cn-kiem-soat-noi-bo",
+        "code": "KHO12",
+        "group": "Kho",
+        "label": "Kiểm soát nội bộ",
+        "path": "/kho/kiem-soat-noi-bo",
+        "kind": "bao-cao",
+        "inherit": true,
+        "parent": "Báo cáo kho",
+        "operations": {
+          "xem": {
+            "permission": "kho:cn-kiem-soat-noi-bo-xem",
+            "label": "Xem",
+            "kind": "xuat"
+          },
+          "in": {
+            "permission": "kho:cn-kiem-soat-noi-bo-in",
+            "label": "In",
+            "kind": "xuat"
+          },
+          "xuat": {
+            "permission": "kho:cn-kiem-soat-noi-bo-xuat",
+            "label": "Xuất Excel",
+            "kind": "xuat"
+          }
+        }
+      },
+      {
+        "key": "kho.cn-the-kho",
+        "code": "KHO06",
+        "group": "Kho",
+        "label": "Thẻ kho",
+        "path": "/kho/the-kho",
+        "kind": "bao-cao",
+        "inherit": true,
+        "parent": "Báo cáo kho",
+        "operations": {
+          "xem": {
+            "permission": "kho:cn-the-kho-xem",
+            "label": "Xem",
+            "kind": "xuat"
+          },
+          "in": {
+            "permission": "kho:cn-the-kho-in",
+            "label": "In",
+            "kind": "xuat"
+          },
+          "xuat": {
+            "permission": "kho:cn-the-kho-xuat",
+            "label": "Xuất Excel",
+            "kind": "xuat"
+          }
+        }
+      },
+      {
+        "key": "kho.cn-doi-chieu-so-cai",
+        "code": "KHO07",
+        "group": "Kho",
+        "label": "Đối chiếu kho và sổ cái",
+        "path": "/kho/doi-chieu-so-cai",
+        "kind": "bao-cao",
+        "inherit": true,
+        "parent": "Báo cáo kho",
+        "operations": {
+          "xem": {
+            "permission": "kho:cn-doi-chieu-so-cai-xem",
+            "label": "Xem",
+            "kind": "xuat"
+          },
+          "in": {
+            "permission": "kho:cn-doi-chieu-so-cai-in",
+            "label": "In",
+            "kind": "xuat"
+          },
+          "xuat": {
+            "permission": "kho:cn-doi-chieu-so-cai-xuat",
+            "label": "Xuất Excel",
+            "kind": "xuat"
+          }
+        }
+      }
+    ]
   }
 }

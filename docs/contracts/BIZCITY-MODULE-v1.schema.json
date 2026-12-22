@@ -141,6 +141,9 @@
               "group": { "type": "string" },
               "label": { "type": "string", "minLength": 1 },
               "path": { "type": "string" },
+              "kind": { "description": "HT12-CHUAN (2026-12-21 Nguyễn Văn Thủy, đóng góp): loại chức năng — quyết định cột HT12", "enum": ["chung-tu", "bao-cao", "danh-muc", "tien-ich", "thiet-lap", "bieu-do"] },
+              "parent": { "description": "Đường cây cha (phân cách /) — vd cây báo cáo", "type": "string" },
+              "inherit": { "description": "true: quyền Core của loại thao tác kéo theo (khai bổ sung chức năng đang chạy, không ai mất quyền)", "type": "boolean" },
               "operations": {
                 "type": "object",
                 "required": ["xem"],
@@ -150,7 +153,8 @@
                   "properties": {
                     "permission": { "type": "string", "pattern": "^[a-z][a-z0-9-]*:[a-z][a-z0-9-]*$" },
                     "label": { "type": "string", "minLength": 1 },
-                    "kind": { "enum": ["xem", "ghi", "huy", "xuat"] }
+                    "kind": { "enum": ["xem", "ghi", "huy", "xuat"] },
+                    "routes": { "description": "HT12-CHUAN P0-10: lệnh API riêng của thao tác (\"GET /api/v1/...\") — bị Cấm thao tác thì máy chủ trả 403 ở lệnh này. Chỉ khai lệnh dùng riêng cho chức năng.", "type": "array", "items": { "type": "string", "pattern": "^(GET|POST|PUT|PATCH|DELETE) /api/" } }
                   },
                   "additionalProperties": false
                 }

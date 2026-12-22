@@ -606,6 +606,344 @@
         "accountant"
       ],
       "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-dat-hang-xem",
+      "label": "Phân tích đặt hàng — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-dat-hang-in",
+      "label": "Phân tích đặt hàng — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-dat-hang-xuat",
+      "label": "Phân tích đặt hàng — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-phan-bo-xem",
+      "label": "Phân bổ & giá vốn thực tế — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-bao-cao-xem",
+      "label": "Sổ chi tiết mua hàng — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-bao-cao-in",
+      "label": "Sổ chi tiết mua hàng — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-bao-cao-xuat",
+      "label": "Sổ chi tiết mua hàng — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-tong-hop-mat-hang-xem",
+      "label": "Tổng hợp mua hàng theo mặt hàng — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-tong-hop-mat-hang-in",
+      "label": "Tổng hợp mua hàng theo mặt hàng — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-tong-hop-mat-hang-xuat",
+      "label": "Tổng hợp mua hàng theo mặt hàng — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-tong-hop-chi-nhanh-xem",
+      "label": "Tổng hợp mua hàng theo chi nhánh — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-tong-hop-chi-nhanh-in",
+      "label": "Tổng hợp mua hàng theo chi nhánh — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-tong-hop-chi-nhanh-xuat",
+      "label": "Tổng hợp mua hàng theo chi nhánh — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-tong-hop-nhom-hang-xem",
+      "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-tong-hop-nhom-hang-in",
+      "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-tong-hop-nhom-hang-xuat",
+      "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-nhat-ky-xem",
+      "label": "Nhật ký thao tác mua hàng — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-nhat-ky-in",
+      "label": "Nhật ký thao tác mua hàng — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-nhat-ky-xuat",
+      "label": "Nhật ký thao tác mua hàng — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-chi-tiet-chinh-sach-xem",
+      "label": "Chi tiết chính sách mua hàng — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-chi-tiet-chinh-sach-in",
+      "label": "Chi tiết chính sách mua hàng — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-chi-tiet-chinh-sach-xuat",
+      "label": "Chi tiết chính sách mua hàng — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-hieu-nghiep-vu-xem",
+      "label": "Phân tích hàng hoá và giá vốn — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-hieu-nghiep-vu-in",
+      "label": "Phân tích hàng hoá và giá vốn — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-hieu-nghiep-vu-xuat",
+      "label": "Phân tích hàng hoá và giá vốn — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:cn-tong-quan-xem",
+      "label": "Tổng quan và dữ liệu mẫu — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
     }
   ],
   "data": {
@@ -773,6 +1111,257 @@
       {
         "type": "mua-hang.receipt.asset-cards-posted",
         "version": 1
+      }
+    ]
+  },
+  "extensions": {
+    "screens": [
+      {
+        "key": "mua-hang.cn-dat-hang",
+        "code": "MH02",
+        "group": "Mua hàng",
+        "label": "Phân tích đặt hàng",
+        "path": "/mua-hang/dat-hang",
+        "kind": "bao-cao",
+        "inherit": true,
+        "parent": "Báo cáo mua hàng",
+        "operations": {
+          "xem": {
+            "permission": "mua-hang:cn-dat-hang-xem",
+            "label": "Xem",
+            "kind": "xuat"
+          },
+          "in": {
+            "permission": "mua-hang:cn-dat-hang-in",
+            "label": "In",
+            "kind": "xuat"
+          },
+          "xuat": {
+            "permission": "mua-hang:cn-dat-hang-xuat",
+            "label": "Xuất Excel",
+            "kind": "xuat"
+          }
+        }
+      },
+      {
+        "key": "mua-hang.cn-phan-bo",
+        "code": "MH07",
+        "group": "Mua hàng",
+        "label": "Phân bổ & giá vốn thực tế",
+        "path": "/mua-hang/phan-bo",
+        "kind": "chung-tu",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "mua-hang:cn-phan-bo-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "mua-hang.cn-bao-cao",
+        "code": "MH23",
+        "group": "Mua hàng",
+        "label": "Sổ chi tiết mua hàng",
+        "path": "/mua-hang/bao-cao",
+        "kind": "bao-cao",
+        "inherit": true,
+        "parent": "Báo cáo mua hàng",
+        "operations": {
+          "xem": {
+            "permission": "mua-hang:cn-bao-cao-xem",
+            "label": "Xem",
+            "kind": "xuat"
+          },
+          "in": {
+            "permission": "mua-hang:cn-bao-cao-in",
+            "label": "In",
+            "kind": "xuat"
+          },
+          "xuat": {
+            "permission": "mua-hang:cn-bao-cao-xuat",
+            "label": "Xuất Excel",
+            "kind": "xuat"
+          }
+        }
+      },
+      {
+        "key": "mua-hang.cn-tong-hop-mat-hang",
+        "code": "MH23A",
+        "group": "Mua hàng",
+        "label": "Tổng hợp mua hàng theo mặt hàng",
+        "path": "/mua-hang/tong-hop-mat-hang",
+        "kind": "bao-cao",
+        "inherit": true,
+        "parent": "Báo cáo mua hàng",
+        "operations": {
+          "xem": {
+            "permission": "mua-hang:cn-tong-hop-mat-hang-xem",
+            "label": "Xem",
+            "kind": "xuat"
+          },
+          "in": {
+            "permission": "mua-hang:cn-tong-hop-mat-hang-in",
+            "label": "In",
+            "kind": "xuat"
+          },
+          "xuat": {
+            "permission": "mua-hang:cn-tong-hop-mat-hang-xuat",
+            "label": "Xuất Excel",
+            "kind": "xuat"
+          }
+        }
+      },
+      {
+        "key": "mua-hang.cn-tong-hop-chi-nhanh",
+        "code": "MH23B",
+        "group": "Mua hàng",
+        "label": "Tổng hợp mua hàng theo chi nhánh",
+        "path": "/mua-hang/tong-hop-chi-nhanh",
+        "kind": "bao-cao",
+        "inherit": true,
+        "parent": "Báo cáo mua hàng",
+        "operations": {
+          "xem": {
+            "permission": "mua-hang:cn-tong-hop-chi-nhanh-xem",
+            "label": "Xem",
+            "kind": "xuat"
+          },
+          "in": {
+            "permission": "mua-hang:cn-tong-hop-chi-nhanh-in",
+            "label": "In",
+            "kind": "xuat"
+          },
+          "xuat": {
+            "permission": "mua-hang:cn-tong-hop-chi-nhanh-xuat",
+            "label": "Xuất Excel",
+            "kind": "xuat"
+          }
+        }
+      },
+      {
+        "key": "mua-hang.cn-tong-hop-nhom-hang",
+        "code": "MH23C",
+        "group": "Mua hàng",
+        "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng",
+        "path": "/mua-hang/tong-hop-nhom-hang",
+        "kind": "bao-cao",
+        "inherit": true,
+        "parent": "Báo cáo mua hàng",
+        "operations": {
+          "xem": {
+            "permission": "mua-hang:cn-tong-hop-nhom-hang-xem",
+            "label": "Xem",
+            "kind": "xuat"
+          },
+          "in": {
+            "permission": "mua-hang:cn-tong-hop-nhom-hang-in",
+            "label": "In",
+            "kind": "xuat"
+          },
+          "xuat": {
+            "permission": "mua-hang:cn-tong-hop-nhom-hang-xuat",
+            "label": "Xuất Excel",
+            "kind": "xuat"
+          }
+        }
+      },
+      {
+        "key": "mua-hang.cn-nhat-ky",
+        "code": "MH10",
+        "group": "Mua hàng",
+        "label": "Nhật ký thao tác mua hàng",
+        "path": "/mua-hang/nhat-ky",
+        "kind": "bao-cao",
+        "inherit": true,
+        "parent": "Báo cáo mua hàng",
+        "operations": {
+          "xem": {
+            "permission": "mua-hang:cn-nhat-ky-xem",
+            "label": "Xem",
+            "kind": "xuat"
+          },
+          "in": {
+            "permission": "mua-hang:cn-nhat-ky-in",
+            "label": "In",
+            "kind": "xuat"
+          },
+          "xuat": {
+            "permission": "mua-hang:cn-nhat-ky-xuat",
+            "label": "Xuất Excel",
+            "kind": "xuat"
+          }
+        }
+      },
+      {
+        "key": "mua-hang.cn-chi-tiet-chinh-sach",
+        "code": "MH14",
+        "group": "Mua hàng",
+        "label": "Chi tiết chính sách mua hàng",
+        "path": "/mua-hang/chi-tiet-chinh-sach",
+        "kind": "bao-cao",
+        "inherit": true,
+        "parent": "Báo cáo mua hàng",
+        "operations": {
+          "xem": {
+            "permission": "mua-hang:cn-chi-tiet-chinh-sach-xem",
+            "label": "Xem",
+            "kind": "xuat"
+          },
+          "in": {
+            "permission": "mua-hang:cn-chi-tiet-chinh-sach-in",
+            "label": "In",
+            "kind": "xuat"
+          },
+          "xuat": {
+            "permission": "mua-hang:cn-chi-tiet-chinh-sach-xuat",
+            "label": "Xuất Excel",
+            "kind": "xuat"
+          }
+        }
+      },
+      {
+        "key": "mua-hang.cn-hieu-nghiep-vu",
+        "code": "MH28",
+        "group": "Mua hàng",
+        "label": "Phân tích hàng hoá và giá vốn",
+        "path": "/mua-hang/hieu-nghiep-vu",
+        "kind": "bao-cao",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "mua-hang:cn-hieu-nghiep-vu-xem",
+            "label": "Xem",
+            "kind": "xuat"
+          },
+          "in": {
+            "permission": "mua-hang:cn-hieu-nghiep-vu-in",
+            "label": "In",
+            "kind": "xuat"
+          },
+          "xuat": {
+            "permission": "mua-hang:cn-hieu-nghiep-vu-xuat",
+            "label": "Xuất Excel",
+            "kind": "xuat"
+          }
+        }
+      },
+      {
+        "key": "mua-hang.cn-tong-quan",
+        "code": "MH00",
+        "group": "Mua hàng",
+        "label": "Tổng quan và dữ liệu mẫu",
+        "path": "/mua-hang/tong-quan",
+        "kind": "tien-ich",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "mua-hang:cn-tong-quan-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
       }
     ]
   }

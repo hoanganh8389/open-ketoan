@@ -2365,8 +2365,6 @@ html .page-header > .ct-toolbar.dau-trang-thanh { flex: 1 1 auto; padding: 0 0 8
 html .page-header .dau-trang-thanh .btn.btn-help { color: inherit; border-color: var(--line-strong, var(--line)); background: var(--surface, #fff); }
 
 /* [2026-12-21 03:01 PM Võ Hoàng] BL-23 — dải ghế dưới thanh thẻ + hộp Đổi nơi làm việc (ghế bên trái, tình trạng thẻ bên phải; mockup W02) (đóng góp) */
-.dai-ghe { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 3px 12px; font-size: 12px; border-bottom: 1px solid var(--line); background: var(--bg-soft, #f8fafc); }
-.dai-ghe .btn-xs { margin-left: auto; }
 .doi-ghe { display: grid; grid-template-columns: minmax(280px, 2fr) minmax(320px, 3fr); gap: 16px; align-items: start; }
 .doi-ghe h4 { margin: 0 0 8px; font-size: 13px; }
 .doi-ghe-ds { display: flex; flex-direction: column; gap: 6px; max-height: 45vh; overflow: auto; }

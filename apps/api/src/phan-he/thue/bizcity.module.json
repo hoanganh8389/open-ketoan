@@ -262,6 +262,123 @@
         "accountant"
       ],
       "risk": "low"
+    },
+    {
+      "key": "thue:cn-bang-ke-ban-ra-xem",
+      "label": "Bảng kê hoá đơn, chứng từ bán ra — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "thue:cn-bang-ke-ban-ra-in",
+      "label": "Bảng kê hoá đơn, chứng từ bán ra — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "thue:cn-bang-ke-ban-ra-xuat",
+      "label": "Bảng kê hoá đơn, chứng từ bán ra — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "thue:cn-bang-ke-mua-vao-xem",
+      "label": "Bảng kê hoá đơn, chứng từ mua vào — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "thue:cn-bang-ke-mua-vao-in",
+      "label": "Bảng kê hoá đơn, chứng từ mua vào — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "thue:cn-bang-ke-mua-vao-xuat",
+      "label": "Bảng kê hoá đơn, chứng từ mua vào — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "thue:cn-tong-hop-xem",
+      "label": "Bảng tổng hợp quyết toán thuế GTGT năm — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "thue:cn-tong-hop-in",
+      "label": "Bảng tổng hợp quyết toán thuế GTGT năm — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "thue:cn-tong-hop-xuat",
+      "label": "Bảng tổng hợp quyết toán thuế GTGT năm — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
     }
   ],
   "data": {
@@ -305,5 +422,90 @@
       "adr": "ADR-0005",
       "expires": "2027-03-31"
     }
-  ]
+  ],
+  "extensions": {
+    "screens": [
+      {
+        "key": "thue.cn-bang-ke-ban-ra",
+        "code": "ACC65",
+        "group": "Thuế",
+        "label": "Bảng kê hoá đơn, chứng từ bán ra",
+        "path": "/thue/bang-ke-ban-ra",
+        "kind": "bao-cao",
+        "inherit": true,
+        "parent": "Báo cáo thuế",
+        "operations": {
+          "xem": {
+            "permission": "thue:cn-bang-ke-ban-ra-xem",
+            "label": "Xem",
+            "kind": "xuat"
+          },
+          "in": {
+            "permission": "thue:cn-bang-ke-ban-ra-in",
+            "label": "In",
+            "kind": "xuat"
+          },
+          "xuat": {
+            "permission": "thue:cn-bang-ke-ban-ra-xuat",
+            "label": "Xuất Excel",
+            "kind": "xuat"
+          }
+        }
+      },
+      {
+        "key": "thue.cn-bang-ke-mua-vao",
+        "code": "ACC64",
+        "group": "Thuế",
+        "label": "Bảng kê hoá đơn, chứng từ mua vào",
+        "path": "/thue/bang-ke-mua-vao",
+        "kind": "bao-cao",
+        "inherit": true,
+        "parent": "Báo cáo thuế",
+        "operations": {
+          "xem": {
+            "permission": "thue:cn-bang-ke-mua-vao-xem",
+            "label": "Xem",
+            "kind": "xuat"
+          },
+          "in": {
+            "permission": "thue:cn-bang-ke-mua-vao-in",
+            "label": "In",
+            "kind": "xuat"
+          },
+          "xuat": {
+            "permission": "thue:cn-bang-ke-mua-vao-xuat",
+            "label": "Xuất Excel",
+            "kind": "xuat"
+          }
+        }
+      },
+      {
+        "key": "thue.cn-tong-hop",
+        "code": "ACC91",
+        "group": "Thuế",
+        "label": "Bảng tổng hợp quyết toán thuế GTGT năm",
+        "path": "/thue/tong-hop",
+        "kind": "bao-cao",
+        "inherit": true,
+        "parent": "Báo cáo thuế",
+        "operations": {
+          "xem": {
+            "permission": "thue:cn-tong-hop-xem",
+            "label": "Xem",
+            "kind": "xuat"
+          },
+          "in": {
+            "permission": "thue:cn-tong-hop-in",
+            "label": "In",
+            "kind": "xuat"
+          },
+          "xuat": {
+            "permission": "thue:cn-tong-hop-xuat",
+            "label": "Xuất Excel",
+            "kind": "xuat"
+          }
+        }
+      }
+    ]
+  }
 }

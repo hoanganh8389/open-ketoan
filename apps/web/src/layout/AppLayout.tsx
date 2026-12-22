@@ -171,7 +171,7 @@ export function AppLayout() {
       <div className={`shell ${navGon ? 'nav-collapsed' : ''}`} style={!navGon ? { gridTemplateColumns: `${navWidth}px minmax(0, 1fr)` } : undefined}>
       <SideNav menu={menu} groups={gon.groups} active={gon.active} onChoose={gon.choose} collapsed={navGon} onCollapse={collapse} onResizeStart={startResize} />
       <main className="page">
-        <TabWorkspace menu={menu} strip={<><TheNhom group={gon.active} /><DaiGhe onDoi={() => setDoiGhe(true)} /></>} />
+        <TabWorkspace menu={menu} strip={<><TheNhom group={gon.active} /><DaiGhe /></>} /* [2026-12-22 02:30 PM Nguyễn Văn Thủy] HT12-CHUAN — bỏ dải ghế thường trực; DaiGhe chỉ còn báo khi ghế hết giờ (đóng góp) */ />
         {doiGhe && <HopDoiNoiLamViec onClose={() => setDoiGhe(false)} />}
         {/* Thanh dưới đáy: hộp thoại đang mở / đã thu nhỏ, ô "Màn chính". */}
         <WindowDock />

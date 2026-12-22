@@ -1,0 +1,142 @@
+// [2026-12-21 10:35 PM Nguyễn Văn Thủy] HT12-CHUAN — P0-5: bảng phân quyền kiểu Taxnet / ảnh 02 dựng từ khai báo chức năng (đóng góp)
+/**
+ * BẢNG PHÂN QUYỀN của một nhóm quyền — hàm thuần, màn chỉ vẽ.
+ *
+ *  - Khối = phân hệ (Kho, Quỹ, Mua hàng, Nhân sự…); riêng **Báo cáo** gom mọi báo cáo thành một cây: phân hệ → nhóm cha → báo cáo.
+ *  - Dòng = chức năng đã khai báo (sổ màn `GET /api/v1/man-hinh`). Cột = thao tác chuẩn (COT_CHUAN); khối chỉ hiện cột có dùng.
+ *  - Ô chức năng không có thao tác đó để trống (không phải ô trống chưa cấp).
+ *  - Thao tác ngoài cột chuẩn = **quyền riêng**, hiện ngay dưới dòng (Gửi yêu cầu, Duyệt xuất, Xác nhận nhận…).
+ *  - Quyền có trong sổ nhưng chưa gắn chức năng nào → khối "Quyền khác" (mỗi quyền một quyền riêng) — để không mất quyền khi xem.
+ */
+import type { MatrixPermission } from './matrix';
+import type { ManHinhDef } from './man-hinh-grid';
+
+export interface Cot { key: string; label: string; ops: string[] }
+/** Thứ tự cột chuẩn của MỌI bảng quyền (HT12, ma trận so sánh, tài liệu chuẩn). */
+export const COT_CHUAN: Cot[] = [
+  { key: 'xem', label: 'Xem', ops: ['xem'] },
+  { key: 'them', label: 'Thêm', ops: ['them', 'lap'] },
+  { key: 'sua', label: 'Sửa', ops: ['sua'] },
+  { key: 'xoa', label: 'Xoá / Huỷ', ops: ['xoa', 'huy'] },
+  { key: 'duyet', label: 'Duyệt', ops: ['duyet'] },
+  { key: 'in', label: 'In', ops: ['in'] },
+  { key: 'nhap', label: 'Nhập', ops: ['nhap', 'nhapExcel'] },
+  { key: 'xuat', label: 'Xuất', ops: ['xuat', 'xuatExcel'] },
+];
+const OP_COT = new Map(COT_CHUAN.flatMap((c) => c.ops.map((o) => [o, c.key] as const)));
+
+export interface QuyenRieng { p: MatrixPermission; nhan: string }
+export interface Dong {
+  key: string; ma: string; nhan: string; cap: number;
+  /** Dòng tiêu đề nhóm (cây báo cáo): không có ô. */
+  laNhom?: boolean;
+  o: Record<string, MatrixPermission>;
+  rieng: QuyenRieng[];
+}
+export interface Khoi { key: string; nhan: string; cot: Cot[]; dong: Dong[] }
+
+export const KHOI_BAO_CAO = 'Báo cáo';
+export const KHOI_KHAC = 'Quyền khác';
+/** Thứ tự khối theo menu; khối lạ (module mới: Nhân sự, Lương…) xếp sau theo tên, Báo cáo / Quyền khác cuối. */
+const THU_TU = ['Danh mục', 'Kho', 'Tiền mặt', 'Tiền gửi', 'Mua hàng', 'Bán hàng', 'Kế toán', 'Tài sản', 'Thuế', 'Hệ thống'];
+const rank = (s: string): number => (s === KHOI_BAO_CAO ? 900 : s === KHOI_KHAC ? 999 : THU_TU.includes(s) ? THU_TU.indexOf(s) : 100);
+
+// [2026-12-23 04:00 PM Nguyễn Văn Thủy] HT12-CHUAN — khối Quỹ tách Tiền mặt / Tiền gửi đúng như menu trái (đóng góp)
+/** Phân hệ Quỹ đã tách hai menu Tiền mặt / Tiền gửi: màn ngân hàng (báo có, báo nợ, tiền gửi, chuyển tiền nội bộ, QR, tiền vay) về Tiền gửi, còn lại Tiền mặt. */
+export const nhomMenu = (s: { nhom: string; nhan: string; duongDan?: string }): string => {
+  if (s.nhom !== 'Quỹ') return s.nhom;
+  return /bao-co|bao-no|tien-gui|chuyen-tien|ngan-hang|tien-vay|qr/i.test(s.duongDan ?? '') || /tiền gửi|ngân hàng|chuyển tiền|QR/i.test(s.nhan) ? 'Tiền gửi' : 'Tiền mặt';
+};
+
+/** Bỏ dấu tiếng Việt, chữ thường — tìm "chuyen kho" ra "Chuyển kho". */
+export const boDau = (s: string): string => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+
+/** Chức năng là báo cáo: khai `loai: 'bao-cao'`, hoặc (khai cũ) chỉ có Xem / In / Xuất và có Xuất. */
+export function laBaoCao(s: ManHinhDef & { loai?: string }): boolean {
+  if (s.loai) return s.loai === 'bao-cao';
+  const ks = Object.keys(s.thaoTac);
+  return ks.includes('xuat') && ks.every((k) => ['xem', 'in', 'xuat'].includes(k));
+}
+
+export interface TuyChon {
+  q?: string;
+  /** Chỉ giữ dòng có ít nhất một quyền đang có (lọc "Chỉ hiện quyền đã cấp"). */
+  chiCo?: (key: string) => boolean;
+}
+
+export function dungBangQuyen(screens: readonly (ManHinhDef & { loai?: string; cha?: string })[], perms: readonly MatrixPermission[], opt: TuyChon = {}): Khoi[] {
+  const byKey = new Map(perms.map((p) => [p.key, p]));
+  const used = new Set<string>();
+  const khoi = new Map<string, { dong: Dong[]; nhanh: Map<string, Dong[]> }>();
+  const lay = (k: string) => khoi.get(k) ?? khoi.set(k, { dong: [], nhanh: new Map() }).get(k)!;
+
+  for (const s of screens) {
+    const d: Dong = { key: s.key, ma: s.ma, nhan: s.nhan, cap: 0, o: {}, rieng: [] };
+    for (const [tt, t] of Object.entries(s.thaoTac)) {
+      const p = byKey.get(t.quyen);
+      if (!p || used.has(p.key)) continue;
+      used.add(p.key);
+      const c = OP_COT.get(tt);
+      if (c && !d.o[c]) d.o[c] = p; else d.rieng.push({ p, nhan: t.nhan });
+    }
+    if (!Object.keys(d.o).length && !d.rieng.length) continue;
+    if (laBaoCao(s)) {
+      // Cây báo cáo: phân hệ → nhóm cha → báo cáo
+      const nhanh = `${nhomMenu(s)}${s.cha ? `/${s.cha}` : ''}`;
+      const k = lay(KHOI_BAO_CAO);
+      k.nhanh.set(nhanh, [...(k.nhanh.get(nhanh) ?? []), d]);
+    } else lay(nhomMenu(s)).dong.push(d);
+  }
+  // Quyền chưa gắn chức năng
+  for (const p of perms) {
+    if (used.has(p.key)) continue;
+    lay(KHOI_KHAC).dong.push({ key: `p:${p.key}`, ma: '', nhan: p.label, cap: 0, o: {}, rieng: [{ p, nhan: '' }] });
+  }
+
+  const q = boDau(opt.q?.trim() ?? '');
+  const khop = (d: Dong): boolean => {
+    const keys = [...Object.values(d.o), ...d.rieng.map((r) => r.p)];
+    if (opt.chiCo && !keys.some((p) => opt.chiCo!(p.key))) return false;
+    if (!q) return true;
+    return boDau(`${d.ma} ${d.nhan}`).includes(q) || d.rieng.some((r) => boDau(r.nhan).includes(q)) || keys.some((p) => p.key.includes(q));
+  };
+
+  const out: Khoi[] = [];
+  for (const [nhan, k] of khoi) {
+    let dong = k.dong.filter(khop);
+    if (nhan === KHOI_BAO_CAO) {
+      // dựng cây: dòng nhóm theo từng cấp của đường nhánh
+      dong = [];
+      const daCo = new Set<string>();
+      for (const [nhanh, ds] of [...k.nhanh].sort(([a], [b]) => rank(a.split('/')[0]!) - rank(b.split('/')[0]!) || a.localeCompare(b))) {
+        const con = ds.filter(khop);
+        if (!con.length) continue;
+        const cap = nhanh.split('/');
+        cap.forEach((ten, i) => {
+          const path = cap.slice(0, i + 1).join('/');
+          if (daCo.has(path)) return;
+          daCo.add(path);
+          dong.push({ key: `nhom:${path}`, ma: '', nhan: ten, cap: i, laNhom: true, o: {}, rieng: [] });
+        });
+        dong.push(...con.map((d) => ({ ...d, cap: cap.length })));
+      }
+    }
+    if (!dong.some((d) => !d.laNhom)) continue;
+    const cot = COT_CHUAN.filter((c) => dong.some((d) => d.o[c.key]));
+    out.push({ key: nhan, nhan, cot, dong });
+  }
+  return out.sort((a, b) => rank(a.nhan) - rank(b.nhan) || a.nhan.localeCompare(b.nhan));
+}
+
+// [2026-12-22 11:45 PM Nguyễn Văn Thủy] HT12-CHUAN — làm đơn giản: không phân quyền nhạy cảm trên màn, chọn nhanh tick đủ mọi quyền (đóng góp)
+/** Mọi khoá quyền của một dòng / khối / cột (chọn nhanh tick đủ). */
+export const khoaDong = (d: Dong): string[] => [...Object.values(d.o), ...d.rieng.map((r) => r.p)].map((p) => p.key);
+export const khoaKhoi = (k: Khoi): string[] => k.dong.flatMap((d) => khoaDong(d));
+export const khoaCot = (k: Khoi, cot: string): string[] => k.dong.flatMap((d) => (d.o[cot] ? [d.o[cot]!.key] : []));
+
+/** Trạng thái chọn của một nhóm khoá: 'het' / 'mot-phan' / 'khong'. */
+export function trangThai(keys: readonly string[], on: (k: string) => boolean): 'het' | 'mot-phan' | 'khong' {
+  if (!keys.length) return 'khong';
+  const n = keys.filter(on).length;
+  return n === 0 ? 'khong' : n === keys.length ? 'het' : 'mot-phan';
+}

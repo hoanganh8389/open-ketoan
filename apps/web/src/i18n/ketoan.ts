@@ -30,6 +30,9 @@ export const CHU_KETOAN = {
     'action.change': 'Đổi',
     'action.check': 'Kiểm tra',
     'action.clear_selection': 'Bỏ chọn',
+    // [2026-12-23 07:00 PM Nguyễn Văn Thủy] HT12-CHUAN — nút chi nhánh khi tài khoản chưa giao nơi làm việc (mức Chặt) (đóng góp)
+    'cnlv.chua_giao': 'Chưa giao nơi làm việc',
+    'cnlv.chua_giao_title': 'Đơn vị đang giới hạn theo chi nhánh mức Chặt — tài khoản này chưa được giao chi nhánh / vùng nên không thấy số liệu. Nhờ quản trị phân công ở HT12 › Tài khoản.',
     'action.click_to_select': 'Bấm để chọn',
     'action.copy': 'Chép',
     /** xoá bản ghi; xoá trắng ô ngày thì dùng `date.clear` của lõi */
@@ -701,6 +704,8 @@ export const CHU_KETOAN = {
     'action.change': 'Change',
     'action.check': 'Check',
     'action.clear_selection': 'Clear selection',
+    'cnlv.chua_giao': 'No workplace assigned',
+    'cnlv.chua_giao_title': 'Your organisation limits data by branch (strict) — this account has no branch / region assigned, so no figures are shown. Ask an administrator to assign one in HT12 › Accounts.',
     'action.click_to_select': 'Click to select',
     'action.copy': 'Copy',
     'action.delete': 'Delete',

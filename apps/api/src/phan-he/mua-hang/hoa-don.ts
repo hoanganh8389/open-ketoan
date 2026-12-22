@@ -368,22 +368,26 @@ export async function getInvoice(trx: Db, tenantId: string, id: string, docs: St
 
 /* ------------------------------------------------------------------ ghi */
 
+// [2026-12-22 04:20 PM Võ Hoàng] S047-19 — lát B: mỗi câu cảnh báo kèm mã (`warningCodes`, cùng thứ tự với `warnings`) để màn bỏ cảnh báo theo mã, không so câu (đóng góp)
+/** Mã cảnh báo khi xem trước hoá đơn, cùng thứ tự với `warnings`. */
+export type InvoiceWarningCode = 'thieu-so' | 'thieu-ngay' | 'lech-tien-hang' | 'lech-thue' | 'trung';
 /** Chuẩn hoá + nhận diện mã + báo trùng (chưa lưu) — xem trước khi nhập Excel / quét AI. */
 export async function prepareInvoices(trx: Db, tenantId: string, partnerCode: string, parsed: ParsedInvoice[]) {
   const src = await matchSources(trx, tenantId, partnerCode);
-  const out: (Omit<SupplierInvoice, 'source' | 'status' | 'note'> & { duplicateOf?: string; warnings: string[] })[] = [];
+  const out: (Omit<SupplierInvoice, 'source' | 'status' | 'note'> & { duplicateOf?: string; warnings: string[]; warningCodes: InvoiceWarningCode[] })[] = [];
   for (const p of parsed) {
     const n = normalizeParsed(p);
     const lines = await matchLines(trx, tenantId, src, n.lines);
     const dup = n.no && partnerCode ? await findDuplicate(trx, tenantId, partnerCode, n.series, n.no) : undefined;
-    const warnings: string[] = [];
-    if (!n.no) warnings.push('Thiếu số hoá đơn');
-    if (!n.date) warnings.push('Thiếu ngày hoá đơn');
+    const warnings: string[] = []; const warningCodes: InvoiceWarningCode[] = [];
+    const bao = (ma: InvoiceWarningCode, cau: string) => { warningCodes.push(ma); warnings.push(cau); };
+    if (!n.no) bao('thieu-so', 'Thiếu số hoá đơn');
+    if (!n.date) bao('thieu-ngay', 'Thiếu ngày hoá đơn');
     const sumBefore = r2(lines.reduce((s, l) => s + l.amount, 0)), sumTax = r2(lines.reduce((s, l) => s + l.taxAmount, 0));
-    if (Math.abs(sumBefore - n.totalBeforeTax) > 10) warnings.push(`Cộng dòng ${sumBefore.toLocaleString('vi-VN')} khác tổng tiền hàng ghi trên HĐ ${n.totalBeforeTax.toLocaleString('vi-VN')}`);
-    if (Math.abs(sumTax - n.totalTax) > 10) warnings.push(`Cộng tiền thuế các dòng ${sumTax.toLocaleString('vi-VN')} khác tiền thuế trên HĐ ${n.totalTax.toLocaleString('vi-VN')}`);
-    if (dup) warnings.push(`Đã có hoá đơn ${invoiceLabel({ series: dup.invoice_series, no: dup.invoice_no })} của NCC này — ghi sẽ bị bỏ qua`);
-    out.push({ ...n, partnerCode, lines, ...(dup ? { duplicateOf: String(dup.id) } : {}), warnings });
+    if (Math.abs(sumBefore - n.totalBeforeTax) > 10) bao('lech-tien-hang', `Cộng dòng ${sumBefore.toLocaleString('vi-VN')} khác tổng tiền hàng ghi trên HĐ ${n.totalBeforeTax.toLocaleString('vi-VN')}`);
+    if (Math.abs(sumTax - n.totalTax) > 10) bao('lech-thue', `Cộng tiền thuế các dòng ${sumTax.toLocaleString('vi-VN')} khác tiền thuế trên HĐ ${n.totalTax.toLocaleString('vi-VN')}`);
+    if (dup) bao('trung', `Đã có hoá đơn ${invoiceLabel({ series: dup.invoice_series, no: dup.invoice_no })} của NCC này — ghi sẽ bị bỏ qua`);
+    out.push({ ...n, partnerCode, lines, ...(dup ? { duplicateOf: String(dup.id) } : {}), warnings, warningCodes });
   }
   return out;
 }

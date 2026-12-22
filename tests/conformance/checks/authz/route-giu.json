@@ -37,6 +37,7 @@
     { "route": "POST /api/v1/purchase/demo/seed", "class": "quyen" },
     { "route": "POST /api/v1/purchase/demo/warehouses", "class": "quyen" },
     { "route": "POST /api/v1/purchase/demo/clear", "class": "quyen" },
+    { "route": "POST /api/v1/roles/xac-nhan-mat-khau", "class": "tu-phuc-vu", "$comment": "[2026-12-23 07:40 PM Nguyễn Văn Thủy] HT12-CHUAN — người đăng nhập tự xác nhận mật khẩu của chính mình trước khi cấp quyền nhạy cảm (cài đặt đơn vị, TẠM chờ lõi có công tắc); chỉ đánh dấu phiên vừa xác nhận, không ghi dữ liệu nghiệp vụ (đóng góp)" },
     { "route": "POST /api/v1/inventory/cogs-estimate", "class": "quyen", "$comment": "[2026-12-21 02:30 PM Nguyễn Văn Thủy] HT — ước tính giá vốn cho phiếu đang lập, chỉ đọc (thân là danh sách dòng nên POST), preHandler reports:read; cùng lớp với costing/import-check (đóng góp)" },
     { "route": "POST /api/v1/inventory/costing/import-check", "class": "quyen", "$comment": "[2026-11-23 01:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10c-lõi (SC-ACT-1)" },
     { "route": "POST /api/v1/posting/scheme/preview", "class": "quyen", "$comment": "[2026-11-23 01:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10c-lõi (SC-ACT-1)" },

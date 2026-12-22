@@ -6,6 +6,7 @@
  */
 // [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M3): bỏ nhắc KmForm — PolicyForm là giao diện duy nhất (đóng góp)
 // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (S-CD-15…17): form chính sách như plugin cũ (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useMemo, useState, type ReactNode } from 'react';
 // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: ô chọn cửa hàng + mục tuỳ chọn dùng chung từ ui-kit (đóng góp)
 import { ChonCuaHang, FormPage, GioInput, ItemPicker, Modal, MucTuyChon, NgayInput, errorText, useApi, useCan, useMutation, useQuery, useT } from '@ketoan/ui-kit';
@@ -49,14 +50,15 @@ function BangDong<R extends { sku: string }>({ rows, cols, an, onAdd, onDel, add
   rows: R[]; cols: Col<R>[]; /** Cột tuỳ chọn đang ẩn. */ an: string[]; onAdd: () => void; onDel: (i: number) => void; addLabel?: string;
   pasteTarget?: string; pasteCols: string; onPaste: (target: string) => void;
 }) {
+  const { t } = useT();
   const vis = cols.filter((c) => !c.opt || !an.includes(c.k));
   return (
     <div style={{ display: 'grid', gap: 6 }}>
       <div style={{ maxHeight: 420, overflow: 'auto', border: '1px solid var(--line, #dde3ea)', borderRadius: 6 }}>
         {/* vf-ngoai-le: lưới dòng nhập (thêm / xoá dòng, dán từ Excel) — chờ lưới sửa tại chỗ VFER-005 (open-silk #704) — [2026-12-14 06:10 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */}
         <table className="grid full" style={{ margin: 0 }}>
-          <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}><tr><th style={{ width: 48 }} title="Số thứ tự">STT</th>{vis.map((c) => <th key={c.k} style={{ width: c.w }} title={c.h}>{c.h}</th>)}<th style={{ width: 36 }} /></tr></thead>
-          <tbody>{rows.map((r, i) => <tr key={i}><td className="muted" style={{ textAlign: 'center' }}>{i + 1}</td>{vis.map((c) => <td key={c.k}>{c.cell(r, i)}</td>)}<td>{rows.length > 1 && <button type="button" className="btn btn-xs" title="Xoá dòng" aria-label="Xoá dòng" onClick={() => onDel(i)}>×</button>}</td></tr>)}</tbody>
+          <thead style={{ position: 'sticky', top: 0, zIndex: 1 }}><tr><th style={{ width: 48 }} title="Số thứ tự">{t('ketoan:field.index')}</th>{vis.map((c) => <th key={c.k} style={{ width: c.w }} title={c.h}>{c.h}</th>)}<th style={{ width: 36 }} /></tr></thead>
+          <tbody>{rows.map((r, i) => <tr key={i}><td className="muted" style={{ textAlign: 'center' }}>{i + 1}</td>{vis.map((c) => <td key={c.k}>{c.cell(r, i)}</td>)}<td>{rows.length > 1 && <button type="button" className="btn btn-xs" title={t('ketoan:action.delete_line')} aria-label={t('ketoan:action.delete_line')} onClick={() => onDel(i)}>×</button>}</td></tr>)}</tbody>
         </table>
       </div>
       <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
@@ -168,7 +170,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
   const showCol = (k: string) => !hidden.includes(k);
   // nuot-loi: localStorage có thể bị trình duyệt chặn (chế độ riêng tư) — cột vẫn ẩn / hiện trong phiên, chỉ không nhớ lại
   const toggleCol = (k: string) => { const n = hidden.includes(k) ? hidden.filter((x) => x !== k) : [...hidden, k]; setHidden(n); try { localStorage.setItem('pos.km.cot-an', JSON.stringify(n)); } catch { /* bỏ qua */ } };
-  const delBtn = (onDel: () => void) => <button type="button" className="btn btn-xs" title="Xoá dòng" aria-label="Xoá dòng" onClick={onDel}>×</button>;
+  const delBtn = (onDel: () => void) => <button type="button" className="btn btn-xs" title={t('ketoan:action.delete_line')} aria-label={t('ketoan:action.delete_line')} onClick={onDel}>×</button>;
   const moPaste = (target: string) => setPaste({ target, text: '' });
   const upd = <K extends keyof OldForm>(k: K, i: number, p: object) => set({ [k]: (f[k] as unknown as object[]).map((x, j) => (j === i ? { ...x, ...p } : x)) } as Partial<OldForm>);
   const add = <K extends keyof OldForm>(k: K, mk: () => object) => set({ [k]: [...(f[k] as unknown as object[]), mk()] } as Partial<OldForm>);
@@ -259,10 +261,10 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
           </div>
           <span style={{ marginTop: -6 }}><GoiY nhan="Loại này" text={`${typeInfo.hint}.`} /></span>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 12 }}>
-            <Panel title="Thông tin chung">
+            <Panel title={t('ketoan:field.general_info')}>
               <Lbl label="Mã chương trình *">{inp(f.key, (v) => set({ key: v }), { ph: 'VD: TGS_1126_01' })}</Lbl>
               <Lbl label="Tên chương trình *">{inp(f.name, (v) => set({ name: v }), { ph: 'VD: Mua 2 lon Dielac tặng 1 lon' })}</Lbl>
-              <Lbl label="Mô tả"><textarea className="input" rows={3} value={f.description} placeholder="Mô tả ngắn về chương trình" onChange={(e) => set({ description: e.target.value })} /></Lbl>
+              <Lbl label={t('ketoan:field.description')}><textarea className="input" rows={3} value={f.description} placeholder="Mô tả ngắn về chương trình" onChange={(e) => set({ description: e.target.value })} /></Lbl>
               <div className="row" style={{ gap: 14, flexWrap: 'wrap' }}>
                 <Check label="Tích lũy thống kê cuối kỳ" checked={false} disabled onChange={() => {}} title="Chưa có ở kế toán — báo cáo khuyến mại (thẻ Báo cáo khuyến mại) đã cộng theo kỳ" />
                 <Check label="Áp dụng đồng thời cùng các Chương trình khác" checked={f.allowStack} onChange={(v) => set({ allowStack: v })} title="Bỏ tích = áp riêng: dòng đã được chương trình này giảm thì chương trình sau không áp" />
@@ -285,8 +287,8 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
             <Panel title="Chọn thời gian khuyến mãi">
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <MucTuyChon label="Chỉ áp dụng trong khoảng thời gian" checked={f.dateOn} onChange={(v) => set({ dateOn: v })} hint={`Không giới hạn ngày — áp từ ngày duyệt (${f.effectiveFrom}).`}>
-                  <Lbl label="Từ ngày">{inp(f.validFrom, (v) => set({ validFrom: v }), { type: 'date' })}</Lbl>
-                  <Lbl label="Đến ngày">{inp(f.validTo, (v) => set({ validTo: v }), { type: 'date' })}</Lbl>
+                  <Lbl label={t('period.from')}>{inp(f.validFrom, (v) => set({ validFrom: v }), { type: 'date' })}</Lbl>
+                  <Lbl label={t('period.to')}>{inp(f.validTo, (v) => set({ validTo: v }), { type: 'date' })}</Lbl>
                 </MucTuyChon>
                 <MucTuyChon label="Chỉ áp dụng trong khung giờ" checked={f.timeOn} onChange={(v) => set({ timeOn: v })} hint="Cả ngày.">
                   <Lbl label="Từ giờ">{inp(f.timeFrom, (v) => set({ timeFrom: v }), { type: 'time' })}</Lbl>
@@ -318,12 +320,12 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
               </div>
             )}
             <div className="row" style={{ gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
-              <b>Áp dụng cho</b>
+              <b>{t('ketoan:field.applies_to')}</b>
               <Check label="Hóa đơn bán lẻ" checked={f.retail} onChange={(v) => set({ retail: v })} title="Máy bán POS, phiếu bán lẻ" />
               <Check label="Hóa đơn bán buôn" checked={f.wholesale} onChange={(v) => set({ wholesale: v })} />
               <Check label="Đơn đặt hàng (SO)" checked={f.so} onChange={(v) => set({ so: v })} />
-              <b title="Loại kênh theo màn Kênh bán hàng (online / offline); đơn không xác định được kênh thì chương trình có điều kiện kênh không áp">Kênh bán</b>
-              <select className="input" style={{ width: 170 }} aria-label="Kênh bán" value={f.channelMode}
+              <b title="Loại kênh theo màn Kênh bán hàng (online / offline); đơn không xác định được kênh thì chương trình có điều kiện kênh không áp">{t('ketoan:trade.channel')}</b>
+              <select className="input" style={{ width: 170 }} aria-label={t('ketoan:trade.channel')} value={f.channelMode}
                 onChange={(e) => set({ channelMode: e.target.value as OldForm['channelMode'] })}>
                 <option value="all">Tất cả kênh</option>
                 <option value="offline">Chỉ offline (tại cửa hàng)</option>
@@ -398,7 +400,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
                   </select>
                 </Lbl>
                 {f.scopeMode === 'group' && (
-                  <Lbl label="Nhóm hàng">
+                  <Lbl label={t('ketoan:item.group')}>
                     <select className="input" style={{ width: 300 }} value={f.groupCodes[0] ?? ''} onChange={(e) => set({ groupCodes: e.target.value ? [e.target.value] : [] })}>
                       <option value="">Chọn nhóm hàng…</option>
                       {(groups.data ?? []).filter((g) => g.isActive || f.groupCodes.includes(g.code)).map((g) => <option key={g.code} value={g.code}>{g.code} · {g.name}</option>)}
@@ -503,7 +505,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
                   <Lbl label="Mã giảm giá (khách đọc một mã)" hint="Nhiều mã cách nhau dấu phẩy">{inp(f.vcCodes, (v) => set({ vcCodes: v }), { ph: 'KM50K, TET26' })}</Lbl>
                   <Lbl label="Tối đa / KH (lần)">{inp(f.vcPerCustomer, (v) => set({ vcPerCustomer: v }), { right: true })}</Lbl>
                   <Lbl label="Loại giảm"><select className="input" value={f.vcType} onChange={(e) => set({ vcType: e.target.value as OldForm['vcType'] })}><option value="percent">%</option><option value="fixed">Cố định</option></select></Lbl>
-                  <Lbl label="Giá trị">{inp(f.vcValue, (v) => set({ vcValue: v }), { right: true })}</Lbl>
+                  <Lbl label={t('ketoan:field.value')}>{inp(f.vcValue, (v) => set({ vcValue: v }), { right: true })}</Lbl>
                   <Lbl label="Tối đa (đ)">{inp(f.vcMax, (v) => set({ vcMax: v }), { right: true, ph: 'không trần' })}</Lbl>
                   <Lbl label="Đơn tối thiểu">{inp(f.vcMinOrder, (v) => set({ vcMinOrder: v }), { right: true, ph: '0' })}</Lbl>
                 </div>
@@ -550,7 +552,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
             <textarea className="input" rows={6} value={paste.text} onChange={(e) => setPaste({ ...paste, text: e.target.value })} placeholder={'A001\t1\t10\nA002\t2\t5'} />
             <div className="row" style={{ gap: 6 }}>
               <button type="button" className="btn btn-sm btn-primary" disabled={!parsePaste(paste.text).length} onClick={applyPaste}>Thêm {parsePaste(paste.text).length} dòng</button>
-              <button type="button" className="btn btn-sm" onClick={() => setPaste(null)}>Bỏ</button>
+              <button type="button" className="btn btn-sm" onClick={() => setPaste(null)}>{t('ketoan:action.remove')}</button>
             </div>
           </div>
         )}
@@ -562,14 +564,14 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
     // [2026-11-29 04:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-066: form trong trang (FormPage dùng chung — như MH29), bỏ hộp thoại; nút ở đầu trang, câu báo dưới đầu trang (đóng góp)
     // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082 (C1): cột trái các bước, cột phải các phần nối liền (khung MH29 qua FormPage sections) (đóng góp)
     <FormPage title={<span>{editing ? 'Sửa chương trình' : 'Tạo chương trình mới'}{f.key.trim() ? ` ${f.key.trim()}` : ''} <span className="badge badge-info">{typeInfo.label}</span></span>} onBack={close}
-      actions={<><button type="button" className="btn" disabled={out.problems.length > 0 || save.isPending} title={out.problems.join('; ') || 'Ghi bản nháp — chưa áp ở máy bán'} onClick={() => save.mutate('draft')}>Ghi</button>
+      actions={<><button type="button" className="btn" disabled={out.problems.length > 0 || save.isPending} title={out.problems.join('; ') || 'Ghi bản nháp — chưa áp ở máy bán'} onClick={() => save.mutate('draft')}>{t('ketoan:action.save')}</button>
         <button type="button" className="btn" disabled={out.problems.length > 0 || save.isPending} title={out.problems.join('; ') || 'Ghi và gửi người có quyền Duyệt khuyến mại'} onClick={() => save.mutate('submit')}>Gửi duyệt</button>
         {approver && <button type="button" className="btn btn-primary" disabled={out.problems.length > 0 || save.isPending} title={out.problems.join('; ') || 'Ghi, duyệt và phát hành ngay — máy bán áp từ ngày áp dụng'}
           onClick={() => save.mutate('approve')}>Duyệt (phát hành)</button>}
         {/* NT-BH-099 B8 (6): Dừng thay ô tích "Hủy/dừng chương trình" — kết thúc hôm qua; người duyệt dừng ngay, người khác gửi duyệt bản dừng */}
         {coTheDung(initial, editing, today()) && <button type="button" className="btn btn-danger" style={KIEU_NUT_DUNG} disabled={save.isPending} title={approver ? 'Dừng chương trình: kết thúc hôm qua, phát hành ngay' : 'Dừng chương trình: gửi duyệt bản kết thúc hôm qua'}
           onClick={() => { if (window.confirm(`Dừng chương trình ${f.key.trim()}? Chương trình kết thúc ${yesterday()}${approver ? ' — máy bán thôi áp ngay' : ' sau khi được duyệt'}.`)) save.mutate({ act: approver ? 'approve' : 'submit', dung: true }); }}>Dừng</button>}
-        <button type="button" className="btn" onClick={close}>Thoát</button></>}
+        <button type="button" className="btn" onClick={close}>{t('modal.exit')}</button></>}
       note={<span className="muted" style={{ fontSize: 12.5 }}>{save.error ? <span className="mh-bad">{errorText(save.error)}</span> : out.problems.length ? `Chưa lưu được: ${out.problems.slice(0, 3).join(' · ')}${out.problems.length > 3 ? ` (+${out.problems.length - 3})` : ''}` : (approver ? 'Ghi = nháp · Gửi duyệt = chờ người duyệt · Duyệt = phát hành ngay.' : 'Ghi = nháp · Gửi duyệt = chờ người có quyền Duyệt khuyến mại.')}</span>}
       sectionTitle="Các bước" sections={[{ ten: 'Khai báo chương trình', khaiBao: true, phan: [
         phan('thong-tin', 'Thông tin chung', out.problems.some((x) => /Mã chương trình|tên chương trình/i.test(x)), b0),

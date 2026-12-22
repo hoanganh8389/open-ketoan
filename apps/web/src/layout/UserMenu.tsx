@@ -1,6 +1,7 @@
 // [2026-11-06 03:40 AM Nguyễn Văn Thủy] MENU — gom tên, đổi mật khẩu, đăng xuất vào một avatar trên thanh trên cùng (đóng góp)
 import { useEffect, useRef, useState } from 'react';
-import { Bug, FileStack, KeyRound, Languages, LogOut, Palette } from 'lucide-react';
+import { Bug, FileStack, KeyRound, Languages, LogOut, Palette, ShieldCheck } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { giaoDien, MAU_GOC } from '@/lib/giaoDien';
 import { hienMaTraCuu, type CheDoMaTraCuu } from '@/lib/hienMaTraCuu';
 import { ROLE_LABELS, type Role } from '@ketoan/contracts';
@@ -25,6 +26,7 @@ export function UserMenu({ onChangePassword }: { onChangePassword: () => void })
   const [mau, setMau] = useState(() => giaoDien.get().id);
   const [cheDo, setCheDo] = useState<CheDoMaTraCuu>(() => hienMaTraCuu.get());
   const box = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
@@ -44,6 +46,8 @@ export function UserMenu({ onChangePassword }: { onChangePassword: () => void })
             <span className="tk-avatar big">{initialsOf(name)}</span>
             <div><b>{name}</b><small>{user?.email}</small><small>{role}</small></div>
           </div>
+          {/* [2026-12-22 09:30 PM Nguyễn Văn Thủy] HT12-CHUAN — xem nhanh quyền của chính mình (phân hệ Phân quyền, chỉ đọc) (đóng góp) */}
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); navigate('/app/phan-quyen/cua-toi'); }}><ShieldCheck size={16} /> Quyền của tôi</button>
           <button type="button" role="menuitem" onClick={() => { setOpen(false); onChangePassword(); }}><KeyRound size={16} /> Đổi mật khẩu</button>
           {/* [2026-11-11 Nguyễn Văn Thủy] chọn màu gốc của giao diện (lib/giaoDien.ts MAU_GOC), nhớ trên máy (đóng góp) */}
           <div className="tk-mau" title="Màu giao diện, nhớ trên máy này">

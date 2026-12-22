@@ -17,7 +17,6 @@ export const heThongMenu: MenuItem[] = [
       // [2026-11-11 Nguyễn Văn Thủy] HT16 hồ sơ in: thông tin đơn vị trên bản in, người ký, ngày ký (đóng góp)
       { key: 'bao-cao-chung-tu', label: 'Báo cáo, chứng từ', path: '/cau-hinh/bao-cao-chung-tu', code: 'HT16' },
       { key: 'khoi-anh', label: 'Khối ảnh', path: '/cau-hinh/khoi-anh', code: 'HT11', permission: 'settings:write' },
-      { key: 'nguoi-dung', label: 'Người dùng', path: '/cau-hinh/nguoi-dung', code: 'HT01', permission: 'users:write' },
       { key: 'khoa-api', label: 'Khoá API', path: '/cau-hinh/khoa-api', code: 'HT02', permission: 'users:write' },
       { key: 'kiem-chuan', label: 'Kiểm chuẩn', path: '/he-thong/kiem-chuan', code: 'HT06', permission: 'conformance:read' },
       { key: 'ho-so-ke-toan', label: 'Hồ sơ kế toán', path: '/he-thong/ho-so-ke-toan', code: 'HT07', permission: 'ledger:read' },

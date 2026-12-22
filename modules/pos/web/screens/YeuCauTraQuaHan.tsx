@@ -3,8 +3,9 @@
  * (pos:return-approve — mặc định kế toán trưởng, chủ đơn vị) duyệt / từ chối kèm lý do; người gửi không tự duyệt. Dưới: dòng xin trả + nhật ký.
  */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030: màn duyệt yêu cầu trả quá hạn (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, Field, Loading, Modal, ThanhDanhSach, errorText, useApi, useCan, useChonDong, useMutation, useNutBang, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { useT, DataGrid, ErrorBox, Field, Loading, Modal, ThanhDanhSach, errorText, useApi, useCan, useChonDong, useMutation, useNutBang, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { Badge, M, kyThang, useLocThanh, usePage, useRange } from '../lib';
 
 type Status = 'pending' | 'approved' | 'rejected' | 'used';
@@ -117,6 +118,7 @@ export function YeuCauTraQuaHan() {
 }
 
 function DecideDialog({ row, kind, onClose, onDone, api }: { row: Row; kind: 'approve' | 'reject'; onClose: () => void; onDone: (m: string) => void; api: ReturnType<typeof useApi> }) {
+  const { t } = useT();
   const what = row.kind === 'cross_shop' ? 'trả / đổi khác shop' : 'trả quá hạn';
   const [text, setText] = useState('');
   const go = useMutation({
@@ -126,7 +128,7 @@ function DecideDialog({ row, kind, onClose, onDone, api }: { row: Row; kind: 'ap
   return (
     <Modal title={`${kind === 'approve' ? 'Duyệt' : 'Từ chối'} ${what} đơn ${row.orderCode}`} onClose={onClose} footer={<div className="row" style={{ gap: 8 }}>
       <button type="button" className="btn btn-primary" disabled={go.isPending || (kind === 'reject' && !text.trim())} onClick={() => go.mutate()}>{kind === 'approve' ? 'Duyệt' : 'Từ chối'}</button>
-      <button type="button" className="btn" onClick={onClose}>Đóng</button></div>}>
+      <button type="button" className="btn" onClick={onClose}>{t('ui.close')}</button></div>}>
       <div style={{ gridColumn: '1 / -1', display: 'grid', gap: 8 }}>
         <div>Bán {row.orderDate} ở {row.orderBranchCode}, hạn trả {row.deadline} · trả ở {row.branchCode} · {row.lines.length} dòng, hoàn {new Intl.NumberFormat('vi-VN').format(row.refundTotal)} đ · lý do: {row.reason} · người gửi {row.requestedByName || row.requestedBy}</div>
         <Field label={kind === 'approve' ? 'Ghi chú duyệt' : 'Lý do từ chối (*)'} hint={kind === 'reject' ? 'Thu ngân thấy lý do trên máy bán' : 'Máy bán lập phiếu trả đúng các dòng đã duyệt'}>

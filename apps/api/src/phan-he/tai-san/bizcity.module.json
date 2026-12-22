@@ -172,6 +172,110 @@
         "accountant"
       ],
       "risk": "low"
+    },
+    {
+      "key": "tai-san:cn-cong-cu-xem",
+      "label": "Quản lý công cụ dụng cụ — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "tai-san:cn-chi-phi-tra-truoc-xem",
+      "label": "Chi phí chờ phân bổ — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "tai-san:cn-ghi-giam-xem",
+      "label": "Ghi giảm tài sản cố định — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "tai-san:cn-ghi-giam-ccdc-xem",
+      "label": "Ghi giảm công cụ dụng cụ — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "tai-san:cn-ghi-giam-tra-truoc-xem",
+      "label": "Ghi giảm chi phí chờ phân bổ — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "tai-san:cn-ke-hoach-khau-hao-xem",
+      "label": "Kế hoạch khấu hao, phân bổ — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "tai-san:cn-dieu-chuyen-xem",
+      "label": "Điều chuyển tài sản — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "tai-san:cn-kiem-ke-xem",
+      "label": "Kiểm kê tài sản — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
     }
   ],
   "data": {
@@ -194,6 +298,138 @@
       {
         "type": "mua-hang.receipt.asset-cards-posted",
         "version": 1
+      }
+    ]
+  },
+  "extensions": {
+    "screens": [
+      {
+        "key": "tai-san.cn-cong-cu",
+        "code": "ACC22",
+        "group": "Tài sản",
+        "label": "Quản lý công cụ dụng cụ",
+        "path": "/tai-san/cong-cu",
+        "kind": "chung-tu",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "tai-san:cn-cong-cu-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "tai-san.cn-chi-phi-tra-truoc",
+        "code": "ACC23",
+        "group": "Tài sản",
+        "label": "Chi phí chờ phân bổ",
+        "path": "/tai-san/chi-phi-tra-truoc",
+        "kind": "chung-tu",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "tai-san:cn-chi-phi-tra-truoc-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "tai-san.cn-ghi-giam",
+        "code": "ACC30",
+        "group": "Tài sản",
+        "label": "Ghi giảm tài sản cố định",
+        "path": "/tai-san/ghi-giam",
+        "kind": "chung-tu",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "tai-san:cn-ghi-giam-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "tai-san.cn-ghi-giam-ccdc",
+        "code": "ACC30",
+        "group": "Tài sản",
+        "label": "Ghi giảm công cụ dụng cụ",
+        "path": "/tai-san/ghi-giam-ccdc",
+        "kind": "chung-tu",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "tai-san:cn-ghi-giam-ccdc-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "tai-san.cn-ghi-giam-tra-truoc",
+        "code": "ACC30",
+        "group": "Tài sản",
+        "label": "Ghi giảm chi phí chờ phân bổ",
+        "path": "/tai-san/ghi-giam-tra-truoc",
+        "kind": "chung-tu",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "tai-san:cn-ghi-giam-tra-truoc-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "tai-san.cn-ke-hoach-khau-hao",
+        "code": "TS01",
+        "group": "Tài sản",
+        "label": "Kế hoạch khấu hao, phân bổ",
+        "path": "/tai-san/ke-hoach-khau-hao",
+        "kind": "chung-tu",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "tai-san:cn-ke-hoach-khau-hao-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "tai-san.cn-dieu-chuyen",
+        "code": "ACC33",
+        "group": "Tài sản",
+        "label": "Điều chuyển tài sản",
+        "path": "/tai-san/dieu-chuyen",
+        "kind": "chung-tu",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "tai-san:cn-dieu-chuyen-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
+      },
+      {
+        "key": "tai-san.cn-kiem-ke",
+        "code": "ACC35",
+        "group": "Tài sản",
+        "label": "Kiểm kê tài sản",
+        "path": "/tai-san/kiem-ke",
+        "kind": "chung-tu",
+        "inherit": true,
+        "operations": {
+          "xem": {
+            "permission": "tai-san:cn-kiem-ke-xem",
+            "label": "Xem",
+            "kind": "xem"
+          }
+        }
       }
     ]
   }

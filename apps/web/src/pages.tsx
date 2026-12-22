@@ -64,7 +64,6 @@ import { HangShopPage } from './features/catalog/hang-shop/HangShopPage'; // [20
 import { PhanBoChiPhiPage } from './phan-he/ke-toan/phan-bo-chi-phi/PhanBoChiPhiPage'; // [2026-12-15 06:00 PM kiennt] NT-KT-001 — ACC11 Phân bổ chi phí chung (đóng góp)
 import { LoaiHopDongPage } from './features/catalog/hop-dong/LoaiHopDongPage';
 import { HopDongChiTietPage, HopDongMuaPage } from './phan-he/mua-hang/hop-dong/HopDongPage';
-import { UsersPage } from './features/access/UsersPage';
 import { ApiKeysPage } from './features/access/ApiKeysPage';
 import { AddInsPage } from './features/system/AddInsPage';
 import { GuidesPage } from './features/system/GuidesPage';
@@ -182,7 +181,6 @@ export const pageRoutes = (
     <Route path="cau-hinh/tai-khoan-ngam-dinh" element={<Navigate to="/cau-hinh/quy-tac-hach-toan" replace />} />
     <Route path="cau-hinh/hinh-thuc-thanh-toan" element={<PaymentMethodsPage />} />
     <Route path="cau-hinh/quy-tac-hach-toan" element={<QuyTacHachToanPage />} />
-    <Route path="cau-hinh/nguoi-dung" element={<UsersPage />} />
     <Route path="cau-hinh/khoa-api" element={<ApiKeysPage />} />
     <Route path="tien-ich/add-in" element={<AddInsPage />} />
     <Route path="tien-ich/ung-dung" element={<UngDungPage />} />

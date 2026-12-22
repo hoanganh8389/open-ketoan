@@ -4,6 +4,7 @@
  * để xem nguồn, sửa số lượng rồi lập: nguồn cửa hàng → đề nghị KHO04 (Chờ duyệt) như lập tay; nguồn kho tổng → mở KHO01 (KHO04 không đi xuống cấp dưới).
  */
 // [2026-12-11 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: màn Điều chuyển cho đơn tạm (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useMemo, useState } from 'react';
 // [2026-12-20 10:25 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt C: bảng nguồn điều chuyển dùng BangDong của @ketoan/ui-kit (§3i), chữ qua t() (đóng góp)
 import { BangDong, DataGrid, ErrorBox, Loading, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useChonDong, useMutation, useNutBang, useQuery, useT, type GridColumn } from '@ketoan/ui-kit';
@@ -23,6 +24,7 @@ const n = (v: number) => vnd(v);
 const nguon = (r: Row) => r.sources.filter((s) => s.suggest > 0).map((s) => `${s.isHub ? 'Kho tổng ' : ''}${s.branch} ${n(s.suggest)}`).join(' · ');
 
 export function DieuChuyenDonTamPage() {
+  const { t } = useT();
   const api = useApi();
   const [hours, setHours] = useState(5);
   // [2026-12-11 02:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-116: số ngày dự trữ mặc định lấy cài đặt BH17 (máy chủ trả coverDays); sửa trên màn chỉ cho lần xem này (đóng góp)
@@ -80,7 +82,7 @@ export function DieuChuyenDonTamPage() {
           <label className="rp-field" title="Cửa hàng thiếu hàng; trống = mọi cửa hàng">
             <span>Cửa hàng</span>
             <select className="input" value={bl.nhap.branch} onChange={(e) => bl.dat('branch', e.target.value)}>
-              <option value="">Tất cả</option>
+              <option value="">{t('ketoan:choice.all')}</option>
               {[...new Set([...shops, branch, bl.nhap.branch].filter(Boolean))].map((b) => <option key={b} value={b}>{b}</option>)}
             </select>
           </label>

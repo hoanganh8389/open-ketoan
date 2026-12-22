@@ -113,7 +113,9 @@ export interface ContractRow {
   deposit: number | null; branchCreditMax: number | null; txLimit: number | null; autoRenew: boolean; renewNoticeDays: number | null; custom: Record<string, string>;
   planMode: '' | 'month' | 'quarter'; planValues: Record<string, number>;
   code: string; name: string; partnerCode: string; partnerName: string; signedDate: string | null; startDate: string | null; endDate: string | null;
-  status: (typeof CONTRACT_STATUS)[number]; statusText: string; branchCodes: string[]; brandCodes: string[]; skus: string[];
+  status: (typeof CONTRACT_STATUS)[number]; statusText: string;
+  /** Mã tình trạng tại ngày xem (S047-19): màn so mã này, `statusText` chỉ để hiện. */
+  statusKey: ContractStatusKey; branchCodes: string[]; brandCodes: string[]; skus: string[];
   value: number | null; paymentTermDays: number | null; note: string; createdBy: string;
   pricesIncludeVat: boolean; vatRate: number | null;
   /** Thời gian tạo / sửa lần cuối, người sửa lần cuối (ghi trong extra của hợp đồng; nhật ký đầy đủ ở JSONL mua hàng). */
@@ -127,13 +129,17 @@ export interface ContractRow {
 
 const iso = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : null);
 const arr = (v: unknown) => (Array.isArray(v) ? v.map(String).filter(Boolean) : []);
+// [2026-12-22 04:05 PM Võ Hoàng] S047-19 — lát B: tình trạng hợp đồng có mã (`statusKey`) để màn so mã; `statusText` giữ nguyên chữ và cách tính (đóng góp)
+export type ContractStatusKey = 'draft' | 'pending' | 'cancelled' | 'liquidated' | 'expired' | 'active';
+const TEN_TINH_TRANG: Record<ContractStatusKey, string> = { draft: 'Nháp', pending: 'Chờ duyệt', cancelled: 'Đã huỷ', liquidated: 'Đã thanh lý', expired: 'Hết hiệu lực', active: 'Đang hiệu lực' };
+/** Mã tình trạng hợp đồng tại ngày `asOf`: trạng thái duyệt / huỷ / thanh lý trước, rồi hết hạn theo ngày kết thúc. */
+export function statusKey(status: string, endDate: string | null, asOf: string): ContractStatusKey {
+  if (status === 'draft' || status === 'pending' || status === 'cancelled' || status === 'liquidated') return status;
+  if (endDate && endDate < asOf) return 'expired';
+  return 'active';
+}
 export function statusText(status: string, endDate: string | null, asOf: string): string {
-  if (status === 'draft') return 'Nháp';
-  if (status === 'pending') return 'Chờ duyệt';
-  if (status === 'cancelled') return 'Đã huỷ';
-  if (status === 'liquidated') return 'Đã thanh lý';
-  if (endDate && endDate < asOf) return 'Hết hiệu lực';
-  return 'Đang hiệu lực';
+  return TEN_TINH_TRANG[statusKey(status, endDate, asOf)];
 }
 
 /** Hợp đồng mua (loại goods_supplier) — tuỳ chọn lọc NCC / một mã; kèm số giá, chính sách, chứng từ, nợ còn lại, đã mua. */
@@ -179,7 +185,7 @@ export async function listContracts(trx: Db, tenantId: string, f: { partnerCode?
       custom: x.custom && typeof x.custom === 'object' && !Array.isArray(x.custom) ? (x.custom as Record<string, string>) : {},
       planMode: x.planMode === 'month' || x.planMode === 'quarter' ? x.planMode : '', planValues: x.planValues && typeof x.planValues === 'object' ? (x.planValues as Record<string, number>) : {},
       code: r.code, name: r.name, partnerCode: String(x.partnerCode ?? ''), partnerName: pName.get(String(x.partnerCode ?? '')) ?? '',
-      signedDate: iso(x.signedDate), startDate: iso(x.startDate), endDate, status, statusText: statusText(status, endDate, f.asOf),
+      signedDate: iso(x.signedDate), startDate: iso(x.startDate), endDate, status, statusText: statusText(status, endDate, f.asOf), statusKey: statusKey(status, endDate, f.asOf),
       branchCodes: arr(x.branchCodes), brandCodes: arr(x.brandCodes), skus: arr(x.skus),
       value: typeof x.value === 'number' ? x.value : null, pricesIncludeVat: x.pricesIncludeVat === true, vatRate: typeof x.vatRate === 'number' ? x.vatRate : null, paymentTermDays: typeof x.paymentTermDays === 'number' ? x.paymentTermDays : null,
       note: r.note ?? '', createdBy: String(x.createdBy ?? ''), createdAt: typeof x.createdAt === 'string' ? x.createdAt : null, updatedAt: typeof x.updatedAt === 'string' ? x.updatedAt : null, updatedBy: String(x.updatedBy ?? x.createdBy ?? ''),

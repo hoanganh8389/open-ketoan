@@ -40,7 +40,7 @@ import { ItemPicker, PartnerPicker } from '@/components/pickers';
 import { BranchMultiSelect, useBranches } from '@/components/filters';
 import { api, errorText } from '@/lib/api';
 import { useThaoTac } from '@/lib/manHinh';
-import { CONTRACT_STATUS_LABEL, KIND_LABEL, P, STATUS_LABEL, purchaseApi, today, useBrands, useMuaHang, useNames, useSupplierBrands, vnd, type ContractInput, type ContractRow, type ContractStatus, type StoredDoc } from '../du-lieu';
+import { CONTRACT_STATUS_LABEL, KIND_LABEL, P, STATUS_LABEL, lopBadgeHd, purchaseApi, tinhTrangHd, today, useBrands, useMuaHang, useNames, useSupplierBrands, vnd, type ContractInput, type ContractRow, type ContractStatus, type StoredDoc } from '../du-lieu';
 import { BrandInput, dmy, statusBadge } from '../chung';
 import { useHoiLyDo } from '@/components/HopLyDo';
 import { TepDinhKem } from '../dinh-kem/TepDinhKem';
@@ -62,7 +62,8 @@ import { ThanhDanhSach, useBoLoc, useChonDong, useNutBang, type MucTrangThai, Ba
 import { useT } from '@bizcity/web-shell/i18n';
 import { num } from '@/lib/format';
 
-const badge = (c: ContractRow) => <span className={`badge ${c.statusText === 'Đang hiệu lực' ? 'badge-ok' : c.statusText === 'Hết hiệu lực' || c.status === 'pending' ? 'badge-warn' : c.status === 'cancelled' ? 'badge-bad' : 'badge-gray'}`}>{c.statusText}</span>;
+// [2026-12-22 04:10 PM Võ Hoàng] S047-19 — lát B: màu nhãn và dòng hết hiệu lực theo mã tình trạng (tinhTrangHd), không so chữ statusText (đóng góp)
+const badge = (c: ContractRow) => <span className={`badge ${lopBadgeHd(tinhTrangHd(c))}`}>{c.statusText}</span>;
 
 // [2026-11-19 12:00 AM Nguyễn Văn Thủy] embedded: danh sách hợp đồng là một thẻ của MH11 Chứng từ mua hàng (không ghi sổ) (đóng góp)
 export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boolean; partner?: string; /** Danh mục › Hợp đồng: mọi loại hợp đồng. */ allTypes?: boolean } = {}) {
@@ -178,7 +179,7 @@ export function HopDongMuaPage({ embedded, partner, allTypes }: { embedded?: boo
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading || (theoDv && qDv.isLoading) ? <Loading /> : (
           <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey={allTypes ? 'dm-hop-dong-chung-3' : 'mh-hop-dong-3'} rows={rows} rowKey={(r) => r.code} columns={[ch.cot, ...columns]} exportName="hop-dong-mua-hang" exportTitle="HỢP ĐỒNG MUA HÀNG"
-            onSelect={setSel} onRowDoubleClick={(r) => navigate(hopDongPath(r.code, undefined, base))} footerLabel="Cộng" rowClassName={(r) => (r.statusText === 'Hết hiệu lực' ? 'mh-row-warn' : r.status !== 'active' ? 'muted' : '')}
+            onSelect={setSel} onRowDoubleClick={(r) => navigate(hopDongPath(r.code, undefined, base))} footerLabel="Cộng" rowClassName={(r) => (tinhTrangHd(r) === 'expired' ? 'mh-row-warn' : r.status !== 'active' ? 'muted' : '')}
             emptyText={all.length ? 'Không có hợp đồng khớp bộ lọc' : allTypes ? 'Chưa có hợp đồng — bấm "Thêm hợp đồng"' : 'Chưa có hợp đồng mua — bấm "Thêm hợp đồng"'} />
         )}
       </div>
@@ -602,6 +603,7 @@ function XemThongTin({ c, v, laMua, coDoiTra }: { c: ContractRow; v: ContractInp
   const doiTra = c.returnPct || rieng.length || c.returnQtyPct || c.returnDays || c.returnDateMin || c.returnDateMax ? [c.returnPct ? `tối đa ${c.returnPct}% giá trị` : '', rieng.length ? rieng.map(([b, p]) => `${tenNhanXem(b)} ${p}%`).join(', ') : '', c.returnQtyPct ? `số lượng tối đa ${c.returnQtyPct}% từng mã` : '', c.returnDays ? `trong ${c.returnDays} ngày` : '', c.returnDateMin || c.returnDateMax ? `date còn ${c.returnDateMin && c.returnDateMax ? `${c.returnDateMin}–${c.returnDateMax}` : c.returnDateMin ? `≥ ${c.returnDateMin}` : `≤ ${c.returnDateMax}`} ngày` : ''].filter(Boolean).join(', ') : null;
   const dieuKhoan: DongXem[] = [
     ['Thời hạn thanh toán', tt ? ruleText(tt) : null], ['Hạn mức công nợ', hm ? `${vnd(Number((hm.rule as { limit?: number }).limit ?? 0))} đ` : null],
+    // i18n: miễn — t.title là tiêu đề điều khoản đã lưu trong dữ liệu hợp đồng (mẫu điều khoản chuẩn DK_CHUAN), so giá trị dữ liệu, không phải chữ đang hiện
     ...chuan.map((t) => [t.title === 'Địa điểm giao hàng' ? 'Điều kiện giao nhận' : t.title, t.content] as DongXem),
     ...(coDoiTra ? [['Điều kiện đổi trả', doiTra] as DongXem] : []),
     ['Tiền đặt cọc', c.deposit ? `${vnd(c.deposit)} đ` : null], ['Hạn mức mỗi giao dịch', c.txLimit ? `${vnd(c.txLimit)} đ` : null],

@@ -4,8 +4,9 @@
  * kế toán trưởng). Điều chỉnh nếu cần lập bằng chứng từ khác (phiếu trả / phiếu kế toán), không sửa đơn.
  */
 // [2026-12-01 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-077: thẻ đơn mất mạng chờ duyệt ở BH13 (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, Field, Loading, Modal, ThanhDanhSach, errorText, useApi, useCan, useChonDong, useMutation, useNutBang, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { useT, DataGrid, ErrorBox, Field, Loading, Modal, ThanhDanhSach, errorText, useApi, useCan, useChonDong, useMutation, useNutBang, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { Badge, M, kyThang, useLocThanh, usePage, useRange, vnd } from '../lib';
 
 type Status = 'pending_approval' | 'approved';
@@ -97,6 +98,7 @@ export function DonMatMangChoDuyet() {
 }
 
 function ApproveDialog({ row, api, onClose, onDone }: { row: Row; api: ReturnType<typeof useApi>; onClose: () => void; onDone: (m: string) => void }) {
+  const { t } = useT();
   const [note, setNote] = useState('');
   const go = useMutation({
     mutationFn: () => api.post(`${M}/admin/offline-reviews/${row.orderId}/approve`, note.trim() ? { note: note.trim() } : {}),
@@ -104,8 +106,8 @@ function ApproveDialog({ row, api, onClose, onDone }: { row: Row; api: ReturnTyp
   });
   return (
     <Modal title={`Duyệt đơn mất mạng ${row.orderCode}`} onClose={onClose} footer={<div className="row" style={{ gap: 8 }}>
-      <button type="button" className="btn btn-primary" disabled={go.isPending} onClick={() => go.mutate()}>Duyệt</button>
-      <button type="button" className="btn" onClick={onClose}>Đóng</button></div>}>
+      <button type="button" className="btn btn-primary" disabled={go.isPending} onClick={() => go.mutate()}>{t('ketoan:action.approve')}</button>
+      <button type="button" className="btn" onClick={onClose}>{t('ui.close')}</button></div>}>
       <div style={{ gridColumn: '1 / -1', display: 'grid', gap: 8 }}>
         <div>Bán {row.businessDate} ở {row.branchCode}, thu ngân {row.cashierName || '—'}, đã thu {vnd(row.clientTotal)}. Đơn đã ghi sổ theo tiền đã thu — duyệt là xác nhận đã xem lý do.</div>
         <ul style={{ margin: 0, paddingLeft: 18 }}>{row.reasons.map((x) => <li key={x.reason}>{x.message}</li>)}</ul>

@@ -42,7 +42,18 @@ export interface LenhGac { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; 
 // [2026-12-20 07:09 PM Johnny Chu - Chu Hoàng Anh] ATR-05b — khongKeoTheo ở MỘT thao tác: quyền rủi ro cao (risk high) không được tự có từ quyền Core (R-USER-13); chỉ theo vai khai ở manifest / Cho quyền chi tiết
 export interface ThaoTac { quyen: string; nhan: string; loai: LoaiThaoTac; lenh?: LenhGac[]; goc?: Permission; khongKeoTheo?: boolean }
 // [2026-11-17 05:30 PM khanhtd] NT-HT-003 — GĐ4: khongKeoTheo — màn của module mới (modules/<key>) không mượn kéo theo từ quyền Core (giữ mặc định cấm của quyền module, ADR-0027 D-AUTH-03)
-export interface ManHinh { key: string; ma: string; nhom: string; nhan: string; duongDan: string; thaoTac: Record<string, ThaoTac>; khongKeoTheo?: boolean }
+// [2026-12-21 09:40 PM Nguyễn Văn Thủy] HT12-CHUAN — K2: loại chức năng + cây cha + module sở hữu, để HT12 / ma trận / kiểm kê đọc từ một khai báo (đóng góp)
+/** Loại chức năng — quyết định cột thao tác hiện ở HT12 (báo cáo: Xem · In · Xuất; chứng từ: đủ cột) và nhóm trong kiểm kê. */
+export type LoaiChucNang = 'chung-tu' | 'bao-cao' | 'danh-muc' | 'tien-ich' | 'thiet-lap' | 'bieu-do';
+export interface ManHinh {
+  key: string; ma: string; nhom: string; nhan: string; duongDan: string; thaoTac: Record<string, ThaoTac>; khongKeoTheo?: boolean;
+  /** Loại chức năng; bỏ trống = suy từ thao tác (chỉ xem / xuất → báo cáo, có ghi → chứng từ). */
+  loai?: LoaiChucNang;
+  /** Đường cây cha của báo cáo / chức năng, phân cách "/" (vd "Báo cáo công nợ/Phải thu"). */
+  cha?: string;
+  /** Module / phân hệ sở hữu khai báo (mã manifest). */
+  module?: string;
+}
 
 const OP: Record<LoaiThaoTac, DocumentOp> = { xem: 'read', ghi: 'create', huy: 'cancel', xuat: 'export' };
 const soDangKy = new Map<string, ManHinh>();

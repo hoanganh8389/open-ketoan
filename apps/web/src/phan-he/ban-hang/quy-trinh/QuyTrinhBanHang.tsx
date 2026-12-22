@@ -6,9 +6,11 @@
  *   tiền QR, ca chưa chốt từ hôm trước). Module pos tắt / không có quyền xem → ẩn ô máy POS, không đếm.
  */
 // [2026-11-13 09:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-014: ô Định khoản bán hàng mở khối tài khoản của Cài đặt bán hàng BH17 (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { LuongChiTiet, type LuongNode, type LuongStage, type ViecCanLam } from '@/components/quy-trinh/LuongChiTiet';
+import { useT } from '@bizcity/web-shell/i18n';
 
 interface Node extends LuongNode { kinds?: ('sale' | 'sale_return')[]; todo?: string[]; pos?: boolean }
 interface CoreTodo { byKind: Record<string, { pending: number; error: number }>; items: ViecCanLam[] }
@@ -97,6 +99,7 @@ const STAGES: { node: Node; config: Node[]; side: Node[] }[] = [
 ];
 
 export function QuyTrinhBanHang() {
+  const { t } = useT();
   const core = useQuery({ queryKey: ['ban-hang', 'viec-can-lam'], queryFn: () => api.get<CoreTodo>('/api/v1/ban-hang/viec-can-lam'), refetchOnWindowFocus: true });
   // Module pos: đơn chờ tiền QR (30 ngày gần đây), ca còn mở từ hôm trước (7 ngày). Lỗi (module tắt / không có quyền) → coi như không có máy POS.
   const qr = useQuery({ queryKey: ['ban-hang', 'pos-qr'], retry: false,
@@ -128,7 +131,7 @@ export function QuyTrinhBanHang() {
       badge={badge}
       extra={(n) => <>{extra(n)}</>}
       todo={{ items, loading: core.isLoading, fetching: core.isFetching, error: core.isError, retry: () => void core.refetch() }}
-      loop={<>Bán ra làm tồn giảm → <b>Mua hàng</b> đặt hàng lần kế; chương trình hết hạn mức → kinh doanh phân bổ lại ở <b>BH18</b> (thẻ Có hạn mức).</>}
+      loop={<>Bán ra làm tồn giảm → <b>{t('ketoan:trade.buy')}</b> đặt hàng lần kế; chương trình hết hạn mức → kinh doanh phân bổ lại ở <b>BH18</b> (thẻ Có hạn mức).</>}
     />
   );
 }

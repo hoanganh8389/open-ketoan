@@ -4,8 +4,9 @@
  * Đọc `GET /api/v1/m/pos/reports/promo-changes` và `GET /api/v1/policy-registry/:policyId/applications?version=` (dữ liệu có sẵn, chỉ đọc).
  */
 // [2026-12-07 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-100 (D4): báo cáo nhật ký thay đổi chương trình khuyến mại (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, Loading, Modal, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { useT, DataGrid, ErrorBox, Loading, Modal, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { M, RangeLayout, SideStats, ngay, useRange } from '../../lib';
 
 type FieldChange = { field: string; label: string; from: string; to: string };
@@ -69,6 +70,7 @@ export function NhatKyCtkm({ today }: { today: string }) {
 }
 
 function ChungTuBanCu({ row, onClose }: { row: ChangeRow; onClose: () => void }) {
+  const { t } = useT();
   const api = useApi();
   const q = useQuery({
     queryKey: ['km', 'policy-applications', row.policyId, row.fromVersion],
@@ -81,7 +83,7 @@ function ChungTuBanCu({ row, onClose }: { row: ChangeRow; onClose: () => void })
     { key: 'status', header: 'Trạng thái', width: 110 },
   ];
   return (
-    <Modal wide title={`${row.key}: chứng từ chạy theo bản ${row.fromVersion}`} onClose={onClose} footer={<button className="btn" onClick={onClose}>Đóng</button>}>
+    <Modal wide title={`${row.key}: chứng từ chạy theo bản ${row.fromVersion}`} onClose={onClose} footer={<button className="btn" onClick={onClose}>{t('ui.close')}</button>}>
       {q.error && <ErrorBox error={errorText(q.error)} />}
       {q.isLoading ? <Loading /> : <DataGrid storageKey="pos-nhat-ky-ctkm-ct-v1" exportName={`chung-tu-${row.key}-ban-${row.fromVersion}`} rows={q.data?.items ?? []} rowKey={(x) => String(x.eventId)} columns={cols} emptyText="Chưa có chứng từ" />}
     </Modal>

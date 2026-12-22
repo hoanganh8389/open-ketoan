@@ -1,5 +1,6 @@
 // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — BH29 Biểu đồ bán hàng: "Tốc độ bán hàng toàn hệ thống" theo bản thiết kế, số lấy từ API /api/v1/bieu-do/ban-hang;
 //   bộ lọc theo cây cơ cấu (DM16) + nhãn + nhóm hàng (DM11); mở màn tự thu gọn menu trái (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useMemo, useState } from 'react';
 import '@/components/bieu-do/bieu-do.css';
 import { HelpDrawer } from '@/components/HelpDrawer';
@@ -14,6 +15,7 @@ import { tien, so, ngayVN, ngayTon } from '@/components/bieu-do/dinh-dang';
 import { ChipSoSanh, NhanMau, PhanDoan, TheSo } from '@/components/bieu-do/nho';
 import { NgayInput } from '@/components/NgayInput';
 import { TheCuaHang, TheHoanThanh, TheKenhBan, TheLuanChuyen, TheNhanHang, TheTomTat, TheVung } from './the';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const KHOI_CHINH: (keyof KhoiBanHang)[] = ['kpi', 'xuHuong', 'tomTat', 'nhanHang', 'kenhBan', 'hoanThanh', 'vung'];
 const KHOA = 'ketoan.bieu-do.ban-hang';
@@ -21,6 +23,7 @@ const KHOA = 'ketoan.bieu-do.ban-hang';
 // [2026-12-16 Nguyễn Văn Thủy] BIEU-DO — bỏ tự thu gọn menu trái khi mở màn (người dùng muốn giữ menu mở) (đóng góp)
 
 export function BieuDoBanHangPage() {
+  const { t } = useT();
   const [ky, setKy] = useState<KyMa>(() => (sessionStorage.getItem(`${KHOA}.ky`) as KyMa | null) ?? '28-ngay');
   // [2026-12-15 11:40 AM Nguyễn Văn Thủy] BIEU-DO — bộ lọc khoảng thời gian: kỳ 'Khoảng ngày' + hai ô từ ngày / đến ngày (mặc định 30 ngày gần nhất)
   const [khoang, setKhoang] = useState(() => { const den = new Date(Date.now() + 7 * 3_600_000); const tu = new Date(den); tu.setUTCDate(tu.getUTCDate() - 29); return { tu: tu.toISOString().slice(0, 10), den: den.toISOString().slice(0, 10) }; });
@@ -57,15 +60,15 @@ export function BieuDoBanHangPage() {
       <div className="dau">
         <div>
           {/* [2026-12-14 11:30 AM Võ Hoàng] NT-BH-123: tên + mã BH29 lên tiêu đề chung của màn (BieuDoBanHangTabs); ở đây còn tên thẻ + Hướng dẫn (đóng góp) */}
-          <h2>Tốc độ bán hàng toàn hệ thống<button type="button" className="hd" onClick={() => setHuongDan(true)}>? Hướng dẫn</button></h2>
+          <h2>Tốc độ bán hàng toàn hệ thống<button type="button" className="hd" onClick={() => setHuongDan(true)}>{t('ketoan:action.help_icon')}</button></h2>
         </div>
         <div className="dau-phai">
           <PhanDoan ds={KY} chon={ky} onChon={doiKy} />
           {ky === 'khoang' && (
             <span className="khoang-ngay">
-              <NgayInput value={khoang.tu} max={khoang.den || undefined} onValueChange={(v) => setKhoang((k) => ({ ...k, tu: v }))} title="Từ ngày" aria-label="Từ ngày" />
+              <NgayInput value={khoang.tu} max={khoang.den || undefined} onValueChange={(v) => setKhoang((k) => ({ ...k, tu: v }))} title={t('period.from')} aria-label={t('period.from')} />
               <span>–</span>
-              <NgayInput value={khoang.den} min={khoang.tu || undefined} onValueChange={(v) => setKhoang((k) => ({ ...k, den: v }))} title="Đến ngày" aria-label="Đến ngày" />
+              <NgayInput value={khoang.den} min={khoang.tu || undefined} onValueChange={(v) => setKhoang((k) => ({ ...k, den: v }))} title={t('period.to')} aria-label={t('period.to')} />
             </span>
           )}
           <button type="button" className={`btn${hienLoc ? ' on' : ''}`} onClick={() => setHienLoc((v) => !v)} aria-expanded={hienLoc}>Bộ lọc{phamVi.length ? ` (${phamVi.length})` : ''}</button>
@@ -101,12 +104,12 @@ export function BieuDoBanHangPage() {
           <div className="the-dau" style={{ alignItems: 'flex-start', marginBottom: 16 }}>
             <div className="tieu-de-the">Xu hướng tốc độ bán · {kyNhan}{k?.xuHuong.theo === 'tuan' ? ' (theo tuần)' : k?.xuHuong.theo === 'gio' ? ' (theo giờ)' : ''}</div>
             <div className="xh-chu">
-              <div><span style={{ width: 10, height: 10, background: '#0F766E', borderRadius: 2 }} /><span>Kỳ này</span></div>
+              <div><span style={{ width: 10, height: 10, background: '#0F766E', borderRadius: 2 }} /><span>{t('ketoan:time.this_period')}</span></div>
               <div><span style={{ width: 10, height: 2, background: '#94A3B8' }} /><span>Kỳ trước</span></div>
               <div><span style={{ width: 10, height: 0, borderTop: '1px dashed #DC2626' }} /><span>Mục tiêu</span><NhanMau ly="Mục tiêu tạm = trung bình kỳ trước × 1,08 — chưa có màn khai kế hoạch bán" /></div>
             </div>
           </div>
-          {k ? <DuongXuHuong diem={k.xuHuong.diem} mucTieu={k.xuHuong.mucTieu.giaTri} /> : <div className="trong" style={{ height: 280 }}>Đang tải…</div>}
+          {k ? <DuongXuHuong diem={k.xuHuong.diem} mucTieu={k.xuHuong.mucTieu.giaTri} /> : <div className="trong" style={{ height: 280 }}>{t('state.loading')}</div>}
         </div>
         <TheTomTat t={k?.tomTat} kyNhan={kyNhan} />
       </div>

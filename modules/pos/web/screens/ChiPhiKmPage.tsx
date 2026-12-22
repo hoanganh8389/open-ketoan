@@ -5,8 +5,9 @@
  * Chỉ ở open-ketoan (quyền pos:report) — máy bán không có màn này vì có giá vốn.
  */
 // [2026-11-29 01:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-068: màn Chi phí khuyến mại (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn, NgayInput } from '@ketoan/ui-kit';
+import { useT, DataGrid, ErrorBox, Loading, PageHeader, errorText, useApi, useQuery, type GridColumn, NgayInput } from '@ketoan/ui-kit';
 // [2026-12-07 11:58 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 H5 (P10): kỳ trong tiêu đề Excel dd/mm/yyyy (đóng góp)
 import { GoiY, M, RangeLayout, SideStats, ky, useRange, vnd } from '../lib';
 
@@ -111,13 +112,14 @@ function useReport<T>(name: string, query: Record<string, string>, enabled = tru
 }
 
 function RecTable({ title, rec, label }: { title: string; rec: Rec; label: string }) {
+  const { t } = useT();
   return (
     <div style={{ flex: '1 1 360px' }}>
       <b>{title}</b> <span className="muted">({rec.accounts.join(', ')})</span>
       {rec.error ? <ErrorBox error={rec.error} /> : (
         /* vf-ngoai-le: đối chiếu sổ ↔ báo cáo — dòng cộng sổ và hai dòng so sánh gộp ô (đóng góp) */
         <table className="table" style={{ marginTop: 4 }}>
-          <thead><tr><th>TK</th><th className="num" title="Phát sinh Nợ trong kỳ">PS Nợ</th><th className="num" title="Phát sinh Có trong kỳ">PS Có</th><th className="num" title="Nợ − Có">Nợ − Có</th></tr></thead>
+          <thead><tr><th>{t('ketoan:account.short')}</th><th className="num" title="Phát sinh Nợ trong kỳ">{t('ketoan:ledger.debit_movement_short')}</th><th className="num" title="Phát sinh Có trong kỳ">{t('ketoan:ledger.credit_movement_short')}</th><th className="num" title="Nợ − Có">Nợ − Có</th></tr></thead>
           <tbody>
             {rec.rows.map((r) => <tr key={r.account}><td className="mono">{r.account}</td><td className="num">{vnd(r.debit)}</td><td className="num">{vnd(r.credit)}</td><td className="num">{vnd(r.net)}</td></tr>)}
             <tr><td><b>Cộng sổ</b></td><td className="num">{vnd(rec.debit)}</td><td className="num">{vnd(rec.credit)}</td><td className="num"><b>{vnd(rec.net)}</b></td></tr>

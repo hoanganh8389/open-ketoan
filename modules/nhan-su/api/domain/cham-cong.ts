@@ -103,6 +103,7 @@ const add = (a: Attendance, code: DayCode, units: number) => {
   a.paidDays += (PAID_UNITS[code] ?? 0) * units;
   if (UNPAID.has(code)) a.unpaidDays += units;
   if (code === 'P') a.annualDays += units;
+  // i18n: miễn — 'Ô' là ký hiệu công ốm trong dữ liệu chấm công (DayCode lưu ở bảng công), so mã dữ liệu, không phải chữ đang hiện
   if (code === 'Ô') a.sickDays += units;
   if (code === 'TS') a.maternityDays += units;
   if (code === 'L') a.holidayDays += units;
