@@ -1,6 +1,6 @@
 /**
  * POST /api/v1/m/phieu-ban/orders/:id/transfers — "Lập chuyển kho" cho đơn Đã gửi thiếu hàng (NT-BH-041), ba bước:
- *   prepare: kiểm (đơn Đã gửi; quyền kho:chuyen-kho-lap → thiếu thì FORBIDDEN; kho xuất là kho ứng viên; mã đang thiếu; SL ≤ tồn kho
+ *   prepare: kiểm (đơn Đã gửi; quyền kho:transfer-create → thiếu thì FORBIDDEN; kho xuất là kho ứng viên; mã đang thiếu; SL ≤ tồn kho
  *            xuất → VALIDATION_ERROR, error.fields lines[i].qty), giữ chỗ "đang lập" (người khác cùng lúc → CONFLICT PHIEU_BAN_ORDER_STATE cause transfer_busy),
  *            trả `payload` = phiếu KHO01 về kho bán của đơn, xuất luôn — màn gửi payload tới POST /api/v1/kho/transfers bằng phiên người bấm;
  *   record:  nối phiếu KHO01 vừa lập vào đơn (body.transfers + lịch sử); gửi lại cùng phiếu không ghi hai lần;

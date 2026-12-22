@@ -2,7 +2,7 @@
 /**
  * NT-BH-031 — kênh bán hàng (chốt 18/11/2026): danh mục kênh ở module pos (nạp sẵn 14 nguồn của POS cũ), máy bán lấy kênh đang dùng ở
  * khởi động, đơn mang mã kênh (mã lạ / đã ngừng → POS_SALE_SOURCE), phiếu bán BH10 chọn kênh (module phieu-ban hỏi pos qua action đọc),
- * báo cáo "Bán hàng theo kênh" gộp đơn máy bán + phiếu BH10, quyền pos:kenh-ban-lap / -sua / -xoa.
+ * báo cáo "Bán hàng theo kênh" gộp đơn máy bán + phiếu BH10, quyền pos:sales-channel-create / -sua / -xoa.
  * Gọi HTTP như máy bán / màn kế toán. Số theo docs/nghiem-thu/ban-hang/NT-BH-031-kenh-ban-hang.md §3.
  */
 import { existsSync } from 'node:fs';
@@ -203,7 +203,7 @@ describe.skipIf(!HAS)('NT-BH-031 — kênh bán hàng', () => {
     expect(cn02.every((x) => x.branchCode === 'CN02')).toBe(true);
   });
 
-  it('§3 dòng 7: người không có pos:kenh-ban-lap thêm kênh → 403; kế toán viên không ngừng dùng được (pos:kenh-ban-xoa)', async () => {
+  it('§3 dòng 7: người không có pos:sales-channel-create thêm kênh → 403; kế toán viên không ngừng dùng được (pos:sales-channel-delete)', async () => {
     const r = await req(xem, 'POST', `${M}/channels`, { code: 'THU_403', name: 'Thử 403', kind: 'online' });
     expect(r.statusCode, r.body).toBe(403);
     expect((await req(xem, 'PUT', `${M}/channels/ZALO`, { name: 'Zalo 2', kind: 'online' })).statusCode).toBe(403);

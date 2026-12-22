@@ -18,7 +18,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Ghi ngân hàng trả về: nhan-su:chi-luong-huy (kế toán trưởng, chủ đơn vị). Không quyền → ẩn nút; máy chủ vẫn 403."
+      "answer": "Ghi ngân hàng trả về: nhan-su:salary-payment-cancel (kế toán trưởng, chủ đơn vị). Không quyền → ẩn nút; máy chủ vẫn 403."
     },
     {
       "id": "Q-CHUNG-02",
@@ -120,7 +120,7 @@
       "action": "huy",
       "code": "FORBIDDEN",
       "level": "block",
-      "when": "Người không có quyền nhan-su:chi-luong-huy ghi trả về",
+      "when": "Người không có quyền nhan-su:salary-payment-cancel ghi trả về",
       "target": {
         "kind": "state"
       },

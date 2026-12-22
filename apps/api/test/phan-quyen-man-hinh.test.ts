@@ -1,12 +1,12 @@
 // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: phân quyền theo màn × thao tác do phân hệ đăng ký (Kho: KHO01, KHO02) (đóng góp)
 /**
- * Phân hệ Kho tự đăng ký màn + thao tác (apps/api/src/phan-he/man-hinh.ts). Kiểm:
- * - GET /api/v1/man-hinh trả màn, thao tác, quyền gác;
+ * Quyền Kho khai ở modules/phan-quyen/permissions/kho.json, route gác bằng perm(...). Kiểm:
+ * - danh mục quyền (GET /api/v1/permissions) có quyền gác từng thao tác;
  * - không ai mất quyền: Kế toán (documents:write) vẫn làm mọi thao tác; Người xem (documents:read) chỉ xem;
  * - vai trò của đơn vị chỉ Cho quyền chi tiết → chỉ làm đúng thao tác đó; Cấm quyền chi tiết → thao tác đó bị chặn.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, permissionCatalog } from './helpers.js';
 
 let ctx: TestCtx;
 const ids: Record<string, string> = {};
@@ -35,34 +35,31 @@ beforeAll(async () => {
   await addUser('lapkk', 'viewer');
   await addUser('kthan', 'accountant');
   // Người xem + vai trò "Lập biên bản kiểm kê": chỉ Cho thêm / sửa nháp, không Cho ghi nhận
-  const lap = await role('lap_kiem_ke', 'job', [{ permission: 'kho:kiem-ke-lap', effect: 'allow' }, { permission: 'kho:kiem-ke-sua', effect: 'allow' }], 'viewer');
+  const lap = await role('lap_kiem_ke', 'job', [{ permission: 'kho:stock-count-create', effect: 'allow' }, { permission: 'kho:stock-count-update', effect: 'allow' }], 'viewer');
   ok(await call(ctx, 'POST', `/api/v1/users/${ids.lapkk}/roles`, { tenantRoleId: lap, reason: 'Gán thử' }));
   // Kế toán + vai trò hạn chế: Cấm quyết định xử lý kiểm kê, Cấm huỷ phiếu chuyển kho
-  const han = await role('han_che_kho', 'restriction', [{ permission: 'kho:kiem-ke-quyet-dinh', effect: 'deny' }, { permission: 'kho:chuyen-kho-huy', effect: 'deny' }]);
+  const han = await role('han_che_kho', 'restriction', [{ permission: 'kho:stock-count-decide', effect: 'deny' }, { permission: 'kho:transfer-cancel', effect: 'deny' }]);
   ok(await call(ctx, 'POST', `/api/v1/users/${ids.kthan}/roles`, { tenantRoleId: han, reason: 'Gán thử' }));
 });
 
 describe('Sổ đăng ký màn hình', () => {
-  it('GET /api/v1/man-hinh trả màn Kho đã đăng ký kèm quyền gác từng thao tác', async () => {
-    const ds = ok(await call<{ data: { key: string; ma: string; thaoTac: Record<string, { quyen: string }> }[] }>(ctx, 'GET', '/api/v1/man-hinh'));
-    const ck = ds.find((m) => m.key === 'kho.chuyen-kho')!;
-    expect(ck.ma).toBe('KHO01');
-    expect(ck.thaoTac.sua!.quyen).toBe('kho:chuyen-kho-sua');
-    expect(ck.thaoTac.nhan!.quyen).toBe('kho:chuyen-kho-nhan');
-    expect(ds.find((m) => m.key === 'kho.kiem-ke')!.thaoTac.quyetDinh!.quyen).toBe('kho:kiem-ke-quyet-dinh');
+  it('danh mục quyền có quyền Kho gác từng thao tác', async () => {
+    const ds = await permissionCatalog(ctx);
+    expect(['kho:transfer-update','kho:transfer-receive','kho:stock-count-decide'].filter((k) => !ds.has(k))).toEqual([]);
   });
+
 
   // [2026-12-09 kiennt] NT-KHO-011 — KHO02 thôi kéo theo: quyết định / huỷ quyết định / bỏ ghi nhận kiểm kê chỉ Kế toán trưởng (theo `roles` của manifest) (đóng góp)
   it('quyền hiệu lực ở /auth/me: Kế toán có quyền chi tiết theo manifest (không tự có quyết định xử lý kiểm kê), Người xem chỉ quyền xem', async () => {
     const kt = (ok(await as('ketoan', 'GET', '/api/v1/auth/me')) as { permissions: string[] }).permissions;
-    expect(kt).toEqual(expect.arrayContaining(['kho:chuyen-kho-sua', 'kho:chuyen-kho-nhan', 'kho:kiem-ke-ghi-nhan', 'kho:kiem-ke-xac-minh']));
-    expect(kt).not.toContain('kho:kiem-ke-quyet-dinh');
-    expect(kt).not.toContain('kho:kiem-ke-huy-quyet-dinh');
-    expect(kt).not.toContain('kho:kiem-ke-bo-ghi-nhan');
+    expect(kt).toEqual(expect.arrayContaining(['kho:transfer-update', 'kho:transfer-receive', 'kho:stock-count-record', 'kho:stock-count-verify']));
+    expect(kt).not.toContain('kho:stock-count-decide');
+    expect(kt).not.toContain('kho:stock-count-decide-cancel');
+    expect(kt).not.toContain('kho:stock-count-unrecord');
     const xem = (ok(await as('xem', 'GET', '/api/v1/auth/me')) as { permissions: string[] }).permissions;
-    expect(xem).toEqual(expect.arrayContaining(['kho:chuyen-kho-xem', 'kho:kiem-ke-xem']));
-    expect(xem).not.toContain('kho:kiem-ke-lap');
-    expect(xem).not.toContain('kho:chuyen-kho-sua');
+    expect(xem).toEqual(expect.arrayContaining(['kho:transfer-read', 'kho:stock-count-read']));
+    expect(xem).not.toContain('kho:stock-count-create');
+    expect(xem).not.toContain('kho:transfer-update');
   });
 });
 
@@ -89,7 +86,7 @@ describe('Máy chủ gác từng thao tác', () => {
     expect((await as('kthan', 'POST', `/api/v1/kho/kiem-ke/${d.id}/quyet-dinh`, { decisionNo: 'QD1', decisionDate: '2026-11-30', signer: 'A', reasons: {} })).status).toBe(403);
     expect((await as('kthan', 'POST', '/api/v1/kho/transfers/1/cancel', { reason: 'Thử huỷ phiếu' })).status).toBe(403);
     const me = (ok(await as('kthan', 'GET', '/api/v1/auth/me')) as { permissions: string[] }).permissions;
-    expect(me).not.toContain('kho:kiem-ke-quyet-dinh');
-    expect(me).toContain('kho:kiem-ke-ghi-nhan');
+    expect(me).not.toContain('kho:stock-count-decide');
+    expect(me).toContain('kho:stock-count-record');
   });
 });

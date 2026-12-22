@@ -4,11 +4,11 @@ import { csvSoSanh, dungSoSanh, nguonNhanVien, oNhanVien, oNhom, type CotSoSanh 
 import type { MatrixPermission } from '../web/lib/matrix';
 
 const p = (key: string, label: string): MatrixPermission => ({ key, label, module: key.split(':')[0]!, risk: 'low', resource: null, operation: null });
-const perms = [p('kho:chuyen-kho-xem', 'Xem'), p('kho:chuyen-kho-lap', 'Lập'), p('kho:chuyen-kho-nhan', 'Nhận hàng')];
+const perms = [p('kho:transfer-read', 'Xem'), p('kho:transfer-create', 'Lập'), p('kho:transfer-receive', 'Nhận hàng')];
 const screens = [{ key: 'kho.chuyen-kho', ma: 'KHO01', nhom: 'Kho', nhan: 'Phiếu chuyển kho', duongDan: '/kho/chuyen-kho', thaoTac: {
-  xem: { quyen: 'kho:chuyen-kho-xem', nhan: 'Xem', loai: 'xem' as const }, them: { quyen: 'kho:chuyen-kho-lap', nhan: 'Thêm', loai: 'ghi' as const },
-  nhan: { quyen: 'kho:chuyen-kho-nhan', nhan: 'Nhận hàng', loai: 'ghi' as const } } }];
-const m = { cells: { 'system:accountant': { allow: ['kho:chuyen-kho-xem', 'kho:chuyen-kho-lap'], deny: [] }, 'tenant:9': { allow: ['kho:chuyen-kho-xem'], deny: ['kho:chuyen-kho-nhan'] } } };
+  read: { quyen: 'kho:transfer-read', nhan: 'Xem', loai: 'xem' as const }, create: { quyen: 'kho:transfer-create', nhan: 'Thêm', loai: 'ghi' as const },
+  receive: { quyen: 'kho:transfer-receive', nhan: 'Nhận hàng', loai: 'ghi' as const } } }];
+const m = { cells: { 'system:accountant': { allow: ['kho:transfer-read', 'kho:transfer-create'], deny: [] }, 'tenant:9': { allow: ['kho:transfer-read'], deny: ['kho:transfer-receive'] } } };
 const cot: CotSoSanh[] = [
   { id: 'system:accountant', nhan: 'Kế toán', tuCach: 'Mặc định', o: oNhom(m, 'system:accountant') },
   { id: 'tenant:9', nhan: 'Thu ngân', tuCach: 'Công việc', o: oNhom(m, 'tenant:9') },
@@ -24,12 +24,12 @@ describe('so sánh quyền', () => {
     expect(dungSoSanh(screens, perms, cot, { chiKhac: true })[0]!.dong.map((d) => d.nhan)).toEqual(['Thêm', 'Nhận hàng']);
   });
   it('ô nhân viên: Có theo quyền hiệu lực (kể cả mẫu *), Cấm theo luật Cấm', () => {
-    const o = oNhanVien({ userId: '1', primaryRole: 'viewer', roles: [], allow: [], deny: ['kho:chuyen-kho-nhan'], permissions: ['kho:chuyen-kho-xem', 'pos:*'] });
-    expect([o('kho:chuyen-kho-xem'), o('kho:chuyen-kho-nhan'), o('kho:chuyen-kho-lap'), o('pos:ca-mo')]).toEqual(['allow', 'deny', 'none', 'allow']);
+    const o = oNhanVien({ userId: '1', primaryRole: 'viewer', roles: [], allow: [], deny: ['kho:transfer-receive'], permissions: ['kho:transfer-read', 'pos:*'] });
+    expect([o('kho:transfer-read'), o('kho:transfer-receive'), o('kho:transfer-create'), o('pos:ca-mo')]).toEqual(['allow', 'deny', 'none', 'allow']);
   });
   it('nguồn quyền: nhóm nào Cho, nhóm nào Cấm', () => {
-    expect(nguonNhanVien('kho:chuyen-kho-nhan', cot)).toEqual({ cho: [], cam: ['Thu ngân'] });
-    expect(nguonNhanVien('kho:chuyen-kho-lap', cot)).toEqual({ cho: ['Kế toán'], cam: [] });
+    expect(nguonNhanVien('kho:transfer-receive', cot)).toEqual({ cho: [], cam: ['Thu ngân'] });
+    expect(nguonNhanVien('kho:transfer-create', cot)).toEqual({ cho: ['Kế toán'], cam: [] });
   });
   it('CSV có BOM, dòng Tư cách và Có / Cấm / —', () => {
     const s = csvSoSanh(dungSoSanh(screens, perms, cot), cot);

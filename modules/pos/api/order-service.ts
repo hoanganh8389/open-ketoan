@@ -48,7 +48,7 @@ import { ganKhongVatHang, giftOverMessage, khongVatCuaChinhSach, retagZ, type Ch
 import { checkGifts, type GiftCheck } from './gift-check.js';
 import { checkLinesOfDraft, giftCheckAlerts } from './domain/gift-check-pos.js';
 import { vnClock } from './domain/offline-review.js';
-import { LEDGER } from '@ketoan/ledger-port';
+import { soPos } from './ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
 import { submitShipCollect } from './ship-collect.js';
 import { draftBuyer, insertHold } from './einvoice-holds.js';
 import { isPlaceholderBuyerName } from './domain/invoice-buyer.js';
@@ -402,7 +402,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
   const { computed, work, branch, code, loyalty, stockShort, priceOffline, quotaShort, limitShort, issuedVouchers, warehouses, saleSource, channelShort, offlineReasons, giftCheck } = prepared;
   const employee = nhanVienLap(ctx.actor); // NT-BH-105
   const doc = toSaleDocument(computed, { draft: work, branchCode: branch.code, code, ...(warehouses ? { warehouses } : {}), ...(employee ? { employee } : {}) });
-  const submitted = await ctx.port(LEDGER).submit(doc);
+  const submitted = await soPos(ctx).submit(doc, { ngay: computed.debt > 0 }); // KHUNG-ERP: đơn ghi nợ ghi sổ ngay (công nợ 131 đúng tức thời)
   const order = toOrderSnapshot(computed, { draft: work, code, branch, createdAt: new Date().toISOString(), ...(loyalty?.snapshot ? { loyalty: loyalty.snapshot } : {}), ...(loyalty?.input.voucher ? { usedVouchers: [loyalty.input.voucher.code] } : {}), issuedVouchers, ...(warehouses ? { warehouses } : {}), saleSource });
   if (stockShort.length) Object.assign(order, { stockShortOffline: stockShort });
   if (priceOffline.length) Object.assign(order, { priceChangedOffline: priceOffline });

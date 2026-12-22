@@ -82,7 +82,7 @@ beforeEach(() => {
   datChuMay(null);
   kho.local.m.clear();
   kho.session.m.clear();
-  mc = mayChuGia({ '22': ['kho:chuyen-kho-nhan'], '23': [] });
+  mc = mayChuGia({ '22': ['kho:transfer-receive'], '23': [] });
   datCuaPhieuDo(mc.cua);
 });
 
@@ -214,7 +214,7 @@ describe('BL-24 — bàn giao cho người đủ quyền (UAT82, FR82)', () => {
     datChuMay(BINH);
     datGiu(phieu('Phiếu dở kho 106'));
     const loi = await banGiaoPhieuDo('ck-nhan:Phiếu dở kho 106', '23').then(() => null, (e: unknown) => e);
-    expect(lyDoBanGiao(loi, quyenBanGiao('ck-nhan'))).toEqual({ ma: 'khong_du_quyen', quyen: 'kho:chuyen-kho-nhan' });
+    expect(lyDoBanGiao(loi, quyenBanGiao('ck-nhan'))).toEqual({ ma: 'khong_du_quyen', quyen: 'kho:transfer-receive' });
     expect(layGiu('ck-nhan', MAN)[0]?.may?.choNhan ?? null).toBeNull();
     datChuMay(EM);
     await dongBoPhieuDo();

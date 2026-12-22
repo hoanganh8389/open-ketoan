@@ -4,7 +4,7 @@
  *  - US-HANG0-01 AC1 (mặc định có tích), AC3 (dòng bỏ tích không lên hoá đơn / bảng kê đầu vào), AC6 (khoá khi đã có hoá đơn + ghi sổ / kỳ đã
  *    kê khai GTGT), AC7 (vẫn nhập kho, công nợ như thường);
  *  - US-HANG0-03 AC5 (đơn mua kế thừa chính sách mua), AC6 (sửa chính sách không đổi đơn đã lưu, đơn mới theo bản mới);
- *  - US-HANG0-04 (quyền thue:bo-tich-xuat-vat: có quyền đổi được; không quyền → 403 câu của đặc tả; không quyền vẫn nhận kế thừa);
+ *  - US-HANG0-04 (quyền thue:vat-flag-clear: có quyền đổi được; không quyền → 403 câu của đặc tả; không quyền vẫn nhận kế thừa);
  *  - mặc định theo ô Khai thuế của mặt hàng; phiếu nhập lập từ đơn kế thừa dòng đơn;
  *  - chuyển kho: cột Z → Xuất VAT (bỏ tích = tách sang phiếu chuyển kho Z), phiếu chuyển kho Z mọi dòng false;
  *  - migration 0247: dữ liệu cũ `z: true` → `xuatVat: false`, chứng từ không hoá đơn mọi dòng false.
@@ -22,7 +22,7 @@ const MSG_QUYEN = 'Bạn không có quyền thay đổi Xuất VAT. Vui lòng li
 const MSG_KHOA = 'Không thể thay đổi Xuất VAT do chứng từ đã xuất hóa đơn/kê khai thuế.';
 
 let t: TestCtx;
-let kt: TestCtx; // kế toán bị Cấm quyền thue:bo-tich-xuat-vat
+let kt: TestCtx; // kế toán bị Cấm quyền thue:vat-flag-clear
 let tid = '';
 const NCC = 'NCC-XV124';
 const A = '912400001', B = '912400002', C = '912400003', K = '912400004', Z = '912400005Z'; // K: mặt hàng Không khai thuế; Z: mã đuôi Z (không gửi thuế)
@@ -55,7 +55,7 @@ beforeAll(async () => {
   expect(u.status, JSON.stringify(u.body)).toBe(201);
   const role = await call(t, 'POST', '/api/v1/roles', { code: 'cam_xuat_vat', label: 'Cấm bỏ tích Xuất VAT', kind: 'restriction', reason: 'Phép thử NT-BH-124' });
   expect(role.status, JSON.stringify(role.body)).toBeLessThan(300);
-  const rule = await call(t, 'POST', `/api/v1/roles/${role.body.data.id}/rules`, { permission: 'thue:bo-tich-xuat-vat', effect: 'deny', reason: 'Phép thử NT-BH-124' });
+  const rule = await call(t, 'POST', `/api/v1/roles/${role.body.data.id}/rules`, { permission: 'thue:vat-flag-clear', effect: 'deny', reason: 'Phép thử NT-BH-124' });
   expect(rule.status, JSON.stringify(rule.body)).toBeLessThan(300);
   expect((await call(t, 'POST', `/api/v1/users/${u.body.data.id}/roles`, { tenantRoleId: role.body.data.id, reason: 'Gán thử' })).status).toBeLessThan(300);
   const login = await t.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: t.tenantCode, email, password: 'Xv124@12345' } });

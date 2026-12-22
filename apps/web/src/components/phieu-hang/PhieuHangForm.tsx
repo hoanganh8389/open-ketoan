@@ -69,7 +69,7 @@ interface SaleChannel { code: string; name: string; active: boolean; kind?: 'onl
 interface AppliedVoucher { code: string; campaignName: string; issuer: 'tgs' | 'brand'; kind: 'discount' | 'payment'; amount: number }
 interface VoucherCheck { vouchers: AppliedVoucher[]; before: { total: number }; after: { total: number }; discount: number; payment: number }
 /** Phần riêng của phiếu bán module phieu-ban: kênh (NT-BH-031), mã voucher của nháp + voucher đã áp lúc duyệt (NT-BH-026). */
-// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: Loại bán (Bán lẻ / Bán buôn) — gửi loại đơn khi Áp khuyến mại; chọn Bán buôn cần quyền phieu-ban:ban-buon (đóng góp)
+// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: Loại bán (Bán lẻ / Bán buôn) — gửi loại đơn khi Áp khuyến mại; chọn Bán buôn cần quyền phieu-ban:wholesale (đóng góp)
 type SaleExtra = { saleChannel?: string; saleChannelName?: string; voucherCodes?: string[]; vouchers?: AppliedVoucher[] | string[]; saleType?: 'wholesale' };
 const voucherCodesOf = (s: string) => [...new Set(s.split(/[\s,;]+/).map((x) => x.trim().toUpperCase()).filter(Boolean))];
 
@@ -237,7 +237,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
   const isSale = v.docType === 'sale';
   const sx = v as TradeDoc & SaleExtra;
   const auth = useAuth();
-  const canWholesale = auth.can('phieu-ban:ban-buon');
+  const canWholesale = auth.can('phieu-ban:wholesale');
   // NT-BH-130 P5: phiếu bán mới — Nhân viên bán điền sẵn tài khoản đang đăng nhập (đổi được); máy chủ cũng mặc định người lập.
   useEffect(() => {
     if (!isSale || value.id || readOnly || (v as TradeDoc & BanThem).employee || !auth.user) return;
@@ -601,7 +601,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
           {isSale && (
             <Field label="Loại bán" hint={sx.saleType === 'wholesale' ? 'Khuyến mại "chỉ đơn bán sỉ"; ghi sổ mang Lý do xuất bán buôn (BH20 › Cài đặt)' : 'Bán lẻ: khuyến mại theo loại đơn "bán lẻ"'}>
               <select className="input" value={sx.saleType ?? 'retail'} disabled={ro || !canWholesale}
-                title={ro ? khoaTitle : !canWholesale ? 'Cần quyền Lập phiếu bán buôn (phieu-ban:ban-buon) — nhờ quản trị gán ở HT12' : 'Bán lẻ / Bán buôn: khuyến mại theo loại đơn, lý do xuất bán buôn, ký hiệu hoá đơn bán buôn'}
+                title={ro ? khoaTitle : !canWholesale ? 'Cần quyền Lập phiếu bán buôn (phieu-ban:wholesale) — nhờ quản trị gán ở HT12' : 'Bán lẻ / Bán buôn: khuyến mại theo loại đơn, lý do xuất bán buôn, ký hiệu hoá đơn bán buôn'}
                 onChange={(e) => set({ saleType: e.target.value === 'wholesale' ? 'wholesale' : undefined } as Partial<TradeDoc>)}>
                 <option value="retail">Bán lẻ</option><option value="wholesale">Bán buôn</option>
               </select>

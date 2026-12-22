@@ -76,7 +76,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
   const can = useCan();
   const [f, setF] = useState<OldForm>(initial);
   // [2026-12-15 01:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Mã Z (NT-BH-121) thống nhất thành ô Xuất VAT trên dòng quà / dòng mặt hàng — luôn hiện
-  // (đặc tả BR-01); đổi ô cần quyền thue:bo-tich-xuat-vat (BR-06). Máy bán vẫn theo công tắc BH17 "Tách quà Z theo chương trình" cho quà (đóng góp)
+  // (đặc tả BR-01); đổi ô cần quyền thue:vat-flag-clear (BR-06). Máy bán vẫn theo công tắc BH17 "Tách quà Z theo chương trình" cho quà (đóng góp)
   const quyenXuatVat = can(XUAT_VAT_PERMISSION);
   // [2026-11-29 01:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-063: 4 bước ngang thay 2 thẻ; ngày bắt đầu áp lấy từ "Từ ngày" (bỏ ô ngày phát hành) (đóng góp)
   // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: bỏ trạng thái bước đang mở — 4 phần hiện liền như MH29, bấm bước ở menu thì cuộn tới (đóng góp)

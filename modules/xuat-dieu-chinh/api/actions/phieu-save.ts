@@ -15,7 +15,7 @@ const line = z.object({
 export default defineAction({
   id: 'xuat-dieu-chinh.phieu.save', title: 'Lưu phiếu xuất điều chỉnh (nháp / ghi sổ)', tags: ['Phiếu xuất điều chỉnh'],
   description: 'Lưu nháp hoặc Lưu = ghi sổ: phiếu 0 đ → stock_adjustment giảm kho (purposeCode theo lý do), phiếu có giá → sale nội bộ, không hoá đơn điện tử, công nợ người nhận. Chặn xuất quá tồn của kho.',
-  permission: 'xuat-dieu-chinh:phieu-lap', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
+  permission: 'xuat-dieu-chinh:voucher-create', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN', 'PERIOD_LOCKED', 'POSTING_FAILED'],
   input: z.object({
     id: z.string().trim().max(64).optional(), version: z.coerce.number().int().optional(), mode: z.enum(['draft', 'post']).default('post'),

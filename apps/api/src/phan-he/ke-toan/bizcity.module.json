@@ -22,22 +22,22 @@
   },
   "permissions": [
     {
-      "key": "ke-toan:but-toan-xem",
+      "key": "ke-toan:journal-entry-read",
       "label": "Xem bút toán tổng hợp",
       "risk": "low"
     },
     {
-      "key": "ke-toan:but-toan-lap",
+      "key": "ke-toan:journal-entry-create",
       "label": "Lập / sửa bút toán tổng hợp (cửa nạp chứng từ)",
       "risk": "low"
     },
     {
-      "key": "ke-toan:but-toan-huy",
+      "key": "ke-toan:journal-entry-cancel",
       "label": "Huỷ bút toán tổng hợp",
       "risk": "low"
     },
     {
-      "key": "ke-toan:phieu-ke-toan-xem",
+      "key": "ke-toan:journal-voucher-read",
       "label": "Phiếu kế toán: Xem",
       "roles": [
         "owner",
@@ -49,7 +49,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:phieu-ke-toan-lap",
+      "key": "ke-toan:journal-voucher-create",
       "label": "Phiếu kế toán: Thêm",
       "roles": [
         "owner",
@@ -59,7 +59,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:phieu-ke-toan-sua",
+      "key": "ke-toan:journal-voucher-update",
       "label": "Phiếu kế toán: Sửa",
       "roles": [
         "owner",
@@ -69,7 +69,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:phieu-ke-toan-huy",
+      "key": "ke-toan:journal-voucher-cancel",
       "label": "Phiếu kế toán: Huỷ",
       "roles": [
         "owner",
@@ -79,7 +79,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:phieu-ke-toan-duyet",
+      "key": "ke-toan:journal-voucher-approve",
       "label": "Phiếu kế toán: Duyệt / ghi sổ",
       "roles": [
         "owner",
@@ -88,7 +88,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:so-du-dau-ky-xem",
+      "key": "ke-toan:opening-balance-read",
       "label": "Số dư tài khoản đầu kỳ: Xem",
       "roles": [
         "owner",
@@ -100,7 +100,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:so-du-dau-ky-lap",
+      "key": "ke-toan:opening-balance-create",
       "label": "Số dư tài khoản đầu kỳ: Nhập số dư",
       "roles": [
         "owner",
@@ -110,7 +110,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:so-du-dau-ky-sua",
+      "key": "ke-toan:opening-balance-update",
       "label": "Số dư tài khoản đầu kỳ: Sửa",
       "roles": [
         "owner",
@@ -120,7 +120,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:so-du-dau-ky-huy",
+      "key": "ke-toan:opening-balance-cancel",
       "label": "Số dư tài khoản đầu kỳ: Huỷ",
       "roles": [
         "owner",
@@ -130,7 +130,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:gia-von-xem",
+      "key": "ke-toan:cogs-read",
       "label": "Tính giá vốn: Xem",
       "roles": [
         "owner",
@@ -142,7 +142,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:gia-von-tinh",
+      "key": "ke-toan:cogs-calculate",
       "label": "Tính giá vốn: Tính giá vốn",
       "roles": [
         "owner",
@@ -151,7 +151,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:ket-chuyen-xem",
+      "key": "ke-toan:closing-read",
       "label": "Kết chuyển lãi / lỗ: Xem",
       "roles": [
         "owner",
@@ -163,7 +163,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:ket-chuyen-chay",
+      "key": "ke-toan:closing-run",
       "label": "Kết chuyển lãi / lỗ: Kết chuyển",
       "roles": [
         "owner",
@@ -172,7 +172,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:ket-chuyen-nam-truoc",
+      "key": "ke-toan:closing-prior-year",
       "label": "Kết chuyển lãi / lỗ: Chuyển lợi nhuận năm trước",
       "roles": [
         "owner",
@@ -181,7 +181,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:ket-chuyen-huy",
+      "key": "ke-toan:closing-cancel",
       "label": "Kết chuyển lãi / lỗ: Huỷ kết chuyển",
       "roles": [
         "owner",
@@ -190,7 +190,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:ket-chuyen-cau-hinh",
+      "key": "ke-toan:closing-config-update",
       "label": "Kết chuyển lãi / lỗ: Sửa thứ tự / quy tắc kết chuyển",
       "roles": [
         "owner",
@@ -199,7 +199,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:ky-ke-toan-xem",
+      "key": "ke-toan:period-read",
       "label": "Đóng / mở kỳ kế toán: Xem",
       "roles": [
         "owner",
@@ -211,7 +211,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:ky-ke-toan-khai",
+      "key": "ke-toan:period-define",
       "label": "Đóng / mở kỳ kế toán: Khai kỳ (năm)",
       "roles": [
         "owner",
@@ -220,7 +220,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:hang-shop-xem",
+      "key": "ke-toan:store-tier-read",
       "label": "Hạng shop (DM21): Xem hạng, trọng số, báo cáo shop theo hạng",
       "roles": [
         "owner",
@@ -229,7 +229,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:hang-shop-sua",
+      "key": "ke-toan:store-tier-update",
       "label": "Hạng shop (DM21): Thêm / sửa / xoá hạng, đổi hạng của shop",
       "roles": [
         "owner",
@@ -238,7 +238,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:phan-bo-chay",
+      "key": "ke-toan:allocation-run",
       "label": "Phân bổ chi phí chung (ACC11): Chạy thử, giải trình, gửi duyệt, huỷ (đảo) lần chạy",
       "roles": [
         "owner",
@@ -248,7 +248,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:phan-bo-duyet",
+      "key": "ke-toan:allocation-approve",
       "label": "Phân bổ chi phí chung (ACC11): Duyệt / trả lại, ghi sổ; chấp nhận chi phí sai khoản mục; ngưỡng biến động",
       "roles": [
         "owner",
@@ -257,7 +257,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:phan-bo-xem",
+      "key": "ke-toan:allocation-read",
       "label": "Phân bổ chi phí chung (ACC11): Xem lần chạy, bảng kê, chi phí chưa gắn đơn vị, P&L shop",
       "roles": [
         "owner",
@@ -269,7 +269,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:ky-ke-toan-khoa",
+      "key": "ke-toan:period-lock",
       "label": "Đóng / mở kỳ kế toán: Khoá kỳ",
       "roles": [
         "owner",
@@ -278,7 +278,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:ky-ke-toan-mo-khoa",
+      "key": "ke-toan:period-unlock",
       "label": "Đóng / mở kỳ kế toán: Mở khoá kỳ",
       "roles": [
         "owner",
@@ -287,7 +287,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:doi-tru-xem",
+      "key": "ke-toan:debt-matching-read",
       "label": "Khoản công nợ và đối trừ: Xem",
       "roles": [
         "owner",
@@ -299,7 +299,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:doi-tru-lap",
+      "key": "ke-toan:debt-matching-create",
       "label": "Khoản công nợ và đối trừ: Đối trừ / tự đối trừ",
       "roles": [
         "owner",
@@ -309,7 +309,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:doi-tru-go",
+      "key": "ke-toan:debt-matching-undo",
       "label": "Khoản công nợ và đối trừ: Gỡ đối trừ",
       "roles": [
         "owner",
@@ -319,7 +319,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:lap-bctc-xem",
+      "key": "ke-toan:financial-statement-read",
       "label": "Lập báo cáo tài chính: Xem",
       "roles": [
         "owner",
@@ -331,7 +331,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:lap-bctc-luu",
+      "key": "ke-toan:financial-statement-save",
       "label": "Lập báo cáo tài chính: Lưu bộ báo cáo",
       "roles": [
         "owner",
@@ -341,7 +341,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:lap-bctc-xoa",
+      "key": "ke-toan:financial-statement-delete",
       "label": "Lập báo cáo tài chính: Xoá bộ báo cáo",
       "roles": [
         "owner",
@@ -351,7 +351,26 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:ke-hoach-thu-chi-xem",
+      "key": "ke-toan:financial-statement-consolidate",
+      "label": "Lập báo cáo tài chính: Lập / gửi bộ tổng hợp",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "ke-toan:financial-statement-consolidate-approve",
+      "label": "Lập báo cáo tài chính: Duyệt / trả lại bộ tổng hợp",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "high"
+    },
+    {
+      "key": "ke-toan:cash-plan-read",
       "label": "Kế hoạch thu chi: Xem",
       "roles": [
         "owner",
@@ -363,7 +382,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:ke-hoach-thu-chi-lap",
+      "key": "ke-toan:cash-plan-create",
       "label": "Kế hoạch thu chi: Thêm / điền tự động",
       "roles": [
         "owner",
@@ -373,7 +392,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:ke-hoach-thu-chi-sua",
+      "key": "ke-toan:cash-plan-update",
       "label": "Kế hoạch thu chi: Sửa",
       "roles": [
         "owner",
@@ -383,7 +402,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:ke-hoach-thu-chi-xoa",
+      "key": "ke-toan:cash-plan-delete",
       "label": "Kế hoạch thu chi: Xoá",
       "roles": [
         "owner",
@@ -393,7 +412,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:dinh-muc-xem",
+      "key": "ke-toan:cost-norm-read",
       "label": "Định mức chi phí: Xem",
       "roles": [
         "owner",
@@ -405,7 +424,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:dinh-muc-sua",
+      "key": "ke-toan:cost-norm-update",
       "label": "Định mức chi phí: Sửa / sao chép định mức",
       "roles": [
         "owner",
@@ -415,7 +434,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-chung-tu-xem",
+      "key": "ke-toan:pending-document-read",
       "label": "Chứng từ chờ vào sổ — xem",
       "roles": [
         "owner",
@@ -428,7 +447,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-chung-tu-bang-diem-xem",
+      "key": "ke-toan:input-scoreboard-read",
       "label": "Bảng điểm đầu vào — xem",
       "roles": [
         "owner",
@@ -441,7 +460,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-so-cai-but-toan-xem",
+      "key": "ke-toan:ledger-entry-read",
       "label": "Bút toán sổ cái — xem",
       "roles": [
         "owner",
@@ -454,7 +473,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-nghiep-vu-but-toan-mau-xem",
+      "key": "ke-toan:entry-template-read",
       "label": "Bút toán mẫu — xem",
       "roles": [
         "owner",
@@ -467,7 +486,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-nghiep-vu-but-toan-lap-xem",
+      "key": "ke-toan:recurring-entry-read",
       "label": "Bút toán lặp — xem",
       "roles": [
         "owner",
@@ -480,7 +499,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-nghiep-vu-cong-thuc-gia-von-xem",
+      "key": "ke-toan:cogs-formula-read",
       "label": "Công thức giá vốn — xem",
       "roles": [
         "owner",
@@ -493,7 +512,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-can-doi-ke-toan-xem",
+      "key": "ke-toan:report-balance-sheet-read",
       "label": "Báo cáo tình hình tài chính — xem",
       "roles": [
         "owner",
@@ -506,7 +525,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-can-doi-ke-toan-in",
+      "key": "ke-toan:report-balance-sheet-print",
       "label": "Báo cáo tình hình tài chính — in",
       "roles": [
         "owner",
@@ -519,7 +538,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-can-doi-ke-toan-xuat",
+      "key": "ke-toan:report-balance-sheet-export",
       "label": "Báo cáo tình hình tài chính — xuất excel",
       "roles": [
         "owner",
@@ -532,7 +551,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-ket-qua-kinh-doanh-xem",
+      "key": "ke-toan:report-income-statement-read",
       "label": "Báo cáo kết quả hoạt động KD — xem",
       "roles": [
         "owner",
@@ -545,7 +564,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-ket-qua-kinh-doanh-in",
+      "key": "ke-toan:report-income-statement-print",
       "label": "Báo cáo kết quả hoạt động KD — in",
       "roles": [
         "owner",
@@ -558,7 +577,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-ket-qua-kinh-doanh-xuat",
+      "key": "ke-toan:report-income-statement-export",
       "label": "Báo cáo kết quả hoạt động KD — xuất excel",
       "roles": [
         "owner",
@@ -571,7 +590,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-luu-chuyen-tien-te-xem",
+      "key": "ke-toan:report-cash-flow-read",
       "label": "Báo cáo lưu chuyển tiền tệ — xem",
       "roles": [
         "owner",
@@ -584,7 +603,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-luu-chuyen-tien-te-in",
+      "key": "ke-toan:report-cash-flow-print",
       "label": "Báo cáo lưu chuyển tiền tệ — in",
       "roles": [
         "owner",
@@ -597,7 +616,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-luu-chuyen-tien-te-xuat",
+      "key": "ke-toan:report-cash-flow-export",
       "label": "Báo cáo lưu chuyển tiền tệ — xuất excel",
       "roles": [
         "owner",
@@ -610,7 +629,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-thuyet-minh-xem",
+      "key": "ke-toan:report-financial-notes-read",
       "label": "Thuyết minh báo cáo tài chính — xem",
       "roles": [
         "owner",
@@ -623,7 +642,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-thuyet-minh-in",
+      "key": "ke-toan:report-financial-notes-print",
       "label": "Thuyết minh báo cáo tài chính — in",
       "roles": [
         "owner",
@@ -636,7 +655,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-thuyet-minh-xuat",
+      "key": "ke-toan:report-financial-notes-export",
       "label": "Thuyết minh báo cáo tài chính — xuất excel",
       "roles": [
         "owner",
@@ -649,7 +668,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-ket-qua-nhieu-chi-nhanh-xem",
+      "key": "ke-toan:report-income-by-branch-read",
       "label": "Kết quả hoạt động kinh doanh theo nhiều chi nhánh — xem",
       "roles": [
         "owner",
@@ -662,7 +681,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-ket-qua-nhieu-chi-nhanh-in",
+      "key": "ke-toan:report-income-by-branch-print",
       "label": "Kết quả hoạt động kinh doanh theo nhiều chi nhánh — in",
       "roles": [
         "owner",
@@ -675,7 +694,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-ket-qua-nhieu-chi-nhanh-xuat",
+      "key": "ke-toan:report-income-by-branch-export",
       "label": "Kết quả hoạt động kinh doanh theo nhiều chi nhánh — xuất excel",
       "roles": [
         "owner",
@@ -688,7 +707,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-can-doi-tk-nhieu-chi-nhanh-xem",
+      "key": "ke-toan:report-trial-balance-by-branch-read",
       "label": "Bảng cân đối tài khoản theo nhiều chi nhánh — xem",
       "roles": [
         "owner",
@@ -701,7 +720,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-can-doi-tk-nhieu-chi-nhanh-in",
+      "key": "ke-toan:report-trial-balance-by-branch-print",
       "label": "Bảng cân đối tài khoản theo nhiều chi nhánh — in",
       "roles": [
         "owner",
@@ -714,7 +733,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-can-doi-tk-nhieu-chi-nhanh-xuat",
+      "key": "ke-toan:report-trial-balance-by-branch-export",
       "label": "Bảng cân đối tài khoản theo nhiều chi nhánh — xuất excel",
       "roles": [
         "owner",
@@ -727,7 +746,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-ton-nhieu-kho-xem",
+      "key": "ke-toan:report-stock-multi-warehouse-read",
       "label": "Tổng hợp tồn trên nhiều kho — xem",
       "roles": [
         "owner",
@@ -740,7 +759,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-ton-nhieu-kho-in",
+      "key": "ke-toan:report-stock-multi-warehouse-print",
       "label": "Tổng hợp tồn trên nhiều kho — in",
       "roles": [
         "owner",
@@ -753,7 +772,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-ton-nhieu-kho-xuat",
+      "key": "ke-toan:report-stock-multi-warehouse-export",
       "label": "Tổng hợp tồn trên nhiều kho — xuất excel",
       "roles": [
         "owner",
@@ -766,7 +785,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-can-doi-phat-sinh-xem",
+      "key": "ke-toan:report-trial-balance-read",
       "label": "Bảng cân đối tài khoản — xem",
       "roles": [
         "owner",
@@ -779,7 +798,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-can-doi-phat-sinh-in",
+      "key": "ke-toan:report-trial-balance-print",
       "label": "Bảng cân đối tài khoản — in",
       "roles": [
         "owner",
@@ -792,7 +811,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-can-doi-phat-sinh-xuat",
+      "key": "ke-toan:report-trial-balance-export",
       "label": "Bảng cân đối tài khoản — xuất excel",
       "roles": [
         "owner",
@@ -805,7 +824,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-ket-qua-theo-cua-hang-xem",
+      "key": "ke-toan:report-income-by-store-read",
       "label": "Kết quả kinh doanh theo cửa hàng — xem",
       "roles": [
         "owner",
@@ -818,7 +837,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-ket-qua-theo-cua-hang-in",
+      "key": "ke-toan:report-income-by-store-print",
       "label": "Kết quả kinh doanh theo cửa hàng — in",
       "roles": [
         "owner",
@@ -831,7 +850,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-ket-qua-theo-cua-hang-xuat",
+      "key": "ke-toan:report-income-by-store-export",
       "label": "Kết quả kinh doanh theo cửa hàng — xuất excel",
       "roles": [
         "owner",
@@ -844,7 +863,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-nhat-ky-chung-xem",
+      "key": "ke-toan:report-general-journal-read",
       "label": "Sổ nhật ký chung — xem",
       "roles": [
         "owner",
@@ -857,7 +876,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-nhat-ky-chung-in",
+      "key": "ke-toan:report-general-journal-print",
       "label": "Sổ nhật ký chung — in",
       "roles": [
         "owner",
@@ -870,7 +889,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-nhat-ky-chung-xuat",
+      "key": "ke-toan:report-general-journal-export",
       "label": "Sổ nhật ký chung — xuất excel",
       "roles": [
         "owner",
@@ -883,7 +902,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-so-cai-xem",
+      "key": "ke-toan:report-general-ledger-read",
       "label": "Sổ cái — xem",
       "roles": [
         "owner",
@@ -896,7 +915,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-so-cai-in",
+      "key": "ke-toan:report-general-ledger-print",
       "label": "Sổ cái — in",
       "roles": [
         "owner",
@@ -909,7 +928,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-so-cai-xuat",
+      "key": "ke-toan:report-general-ledger-export",
       "label": "Sổ cái — xuất excel",
       "roles": [
         "owner",
@@ -922,7 +941,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-so-chi-tiet-xem",
+      "key": "ke-toan:report-account-ledger-read",
       "label": "Sổ chi tiết các tài khoản — xem",
       "roles": [
         "owner",
@@ -935,7 +954,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-so-chi-tiet-in",
+      "key": "ke-toan:report-account-ledger-print",
       "label": "Sổ chi tiết các tài khoản — in",
       "roles": [
         "owner",
@@ -948,7 +967,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-so-chi-tiet-xuat",
+      "key": "ke-toan:report-account-ledger-export",
       "label": "Sổ chi tiết các tài khoản — xuất excel",
       "roles": [
         "owner",
@@ -961,7 +980,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-bang-ke-chung-tu-xem",
+      "key": "ke-toan:report-document-listing-read",
       "label": "Bảng kê chi tiết chứng từ — xem",
       "roles": [
         "owner",
@@ -974,7 +993,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-bang-ke-chung-tu-in",
+      "key": "ke-toan:report-document-listing-print",
       "label": "Bảng kê chi tiết chứng từ — in",
       "roles": [
         "owner",
@@ -987,7 +1006,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-bang-ke-chung-tu-xuat",
+      "key": "ke-toan:report-document-listing-export",
       "label": "Bảng kê chi tiết chứng từ — xuất excel",
       "roles": [
         "owner",
@@ -1000,7 +1019,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tong-hop-chung-tu-xem",
+      "key": "ke-toan:report-document-summary-read",
       "label": "Bảng tổng hợp chứng từ — xem",
       "roles": [
         "owner",
@@ -1013,7 +1032,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tong-hop-chung-tu-in",
+      "key": "ke-toan:report-document-summary-print",
       "label": "Bảng tổng hợp chứng từ — in",
       "roles": [
         "owner",
@@ -1026,7 +1045,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tong-hop-chung-tu-xuat",
+      "key": "ke-toan:report-document-summary-export",
       "label": "Bảng tổng hợp chứng từ — xuất excel",
       "roles": [
         "owner",
@@ -1039,7 +1058,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-kiem-tra-chung-tu-xem",
+      "key": "ke-toan:report-document-check-read",
       "label": "BC kiểm tra chứng từ, hoá đơn — xem",
       "roles": [
         "owner",
@@ -1052,7 +1071,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-kiem-tra-chung-tu-in",
+      "key": "ke-toan:report-document-check-print",
       "label": "BC kiểm tra chứng từ, hoá đơn — in",
       "roles": [
         "owner",
@@ -1065,7 +1084,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-kiem-tra-chung-tu-xuat",
+      "key": "ke-toan:report-document-check-export",
       "label": "BC kiểm tra chứng từ, hoá đơn — xuất excel",
       "roles": [
         "owner",
@@ -1078,7 +1097,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-chi-phi-khoan-muc-xem",
+      "key": "ke-toan:report-cost-by-item-read",
       "label": "Tổng hợp chi phí theo khoản mục, đơn vị — xem",
       "roles": [
         "owner",
@@ -1091,7 +1110,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-chi-phi-khoan-muc-in",
+      "key": "ke-toan:report-cost-by-item-print",
       "label": "Tổng hợp chi phí theo khoản mục, đơn vị — in",
       "roles": [
         "owner",
@@ -1104,7 +1123,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-chi-phi-khoan-muc-xuat",
+      "key": "ke-toan:report-cost-by-item-export",
       "label": "Tổng hợp chi phí theo khoản mục, đơn vị — xuất excel",
       "roles": [
         "owner",
@@ -1117,7 +1136,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-chi-tiet-chi-phi-khoan-muc-xem",
+      "key": "ke-toan:report-cost-by-item-detail-read",
       "label": "Chi tiết chi phí theo khoản mục, đơn vị — xem",
       "roles": [
         "owner",
@@ -1130,7 +1149,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-chi-tiet-chi-phi-khoan-muc-in",
+      "key": "ke-toan:report-cost-by-item-detail-print",
       "label": "Chi tiết chi phí theo khoản mục, đơn vị — in",
       "roles": [
         "owner",
@@ -1143,7 +1162,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-chi-tiet-chi-phi-khoan-muc-xuat",
+      "key": "ke-toan:report-cost-by-item-detail-export",
       "label": "Chi tiết chi phí theo khoản mục, đơn vị — xuất excel",
       "roles": [
         "owner",
@@ -1156,7 +1175,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tk-chi-phi-khoan-muc-xem",
+      "key": "ke-toan:report-account-by-cost-item-read",
       "label": "Chi tiết phát sinh tài khoản theo khoản mục — xem",
       "roles": [
         "owner",
@@ -1169,7 +1188,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tk-chi-phi-khoan-muc-in",
+      "key": "ke-toan:report-account-by-cost-item-print",
       "label": "Chi tiết phát sinh tài khoản theo khoản mục — in",
       "roles": [
         "owner",
@@ -1182,7 +1201,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tk-chi-phi-khoan-muc-xuat",
+      "key": "ke-toan:report-account-by-cost-item-export",
       "label": "Chi tiết phát sinh tài khoản theo khoản mục — xuất excel",
       "roles": [
         "owner",
@@ -1195,7 +1214,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tong-hop-nv-hd-pb-xem",
+      "key": "ke-toan:report-employee-contract-unit-read",
       "label": "Tổng hợp theo nhân viên, hợp đồng, đơn vị — xem",
       "roles": [
         "owner",
@@ -1208,7 +1227,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tong-hop-nv-hd-pb-in",
+      "key": "ke-toan:report-employee-contract-unit-print",
       "label": "Tổng hợp theo nhân viên, hợp đồng, đơn vị — in",
       "roles": [
         "owner",
@@ -1221,7 +1240,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tong-hop-nv-hd-pb-xuat",
+      "key": "ke-toan:report-employee-contract-unit-export",
       "label": "Tổng hợp theo nhân viên, hợp đồng, đơn vị — xuất excel",
       "roles": [
         "owner",
@@ -1234,7 +1253,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-lai-lo-hop-dong-xem",
+      "key": "ke-toan:report-contract-profit-read",
       "label": "Tổng hợp lãi lỗ theo hợp đồng — xem",
       "roles": [
         "owner",
@@ -1247,7 +1266,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-lai-lo-hop-dong-in",
+      "key": "ke-toan:report-contract-profit-print",
       "label": "Tổng hợp lãi lỗ theo hợp đồng — in",
       "roles": [
         "owner",
@@ -1260,7 +1279,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-lai-lo-hop-dong-xuat",
+      "key": "ke-toan:report-contract-profit-export",
       "label": "Tổng hợp lãi lỗ theo hợp đồng — xuất excel",
       "roles": [
         "owner",
@@ -1273,7 +1292,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-lai-lo-hop-dong-chi-tiet-xem",
+      "key": "ke-toan:report-contract-profit-detail-read",
       "label": "Chi tiết lãi lỗ theo hợp đồng — xem",
       "roles": [
         "owner",
@@ -1286,7 +1305,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-lai-lo-hop-dong-chi-tiet-in",
+      "key": "ke-toan:report-contract-profit-detail-print",
       "label": "Chi tiết lãi lỗ theo hợp đồng — in",
       "roles": [
         "owner",
@@ -1299,7 +1318,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-lai-lo-hop-dong-chi-tiet-xuat",
+      "key": "ke-toan:report-contract-profit-detail-export",
       "label": "Chi tiết lãi lỗ theo hợp đồng — xuất excel",
       "roles": [
         "owner",
@@ -1312,7 +1331,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-nhap-xuat-ton-xem",
+      "key": "ke-toan:report-inventory-summary-read",
       "label": "Tổng hợp tồn kho — xem",
       "roles": [
         "owner",
@@ -1325,7 +1344,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-nhap-xuat-ton-in",
+      "key": "ke-toan:report-inventory-summary-print",
       "label": "Tổng hợp tồn kho — in",
       "roles": [
         "owner",
@@ -1338,7 +1357,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-nhap-xuat-ton-xuat",
+      "key": "ke-toan:report-inventory-summary-export",
       "label": "Tổng hợp tồn kho — xuất excel",
       "roles": [
         "owner",
@@ -1351,7 +1370,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-so-chi-tiet-hang-hoa-xem",
+      "key": "ke-toan:report-item-ledger-read",
       "label": "Sổ chi tiết vật tư hàng hóa — xem",
       "roles": [
         "owner",
@@ -1364,7 +1383,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-so-chi-tiet-hang-hoa-in",
+      "key": "ke-toan:report-item-ledger-print",
       "label": "Sổ chi tiết vật tư hàng hóa — in",
       "roles": [
         "owner",
@@ -1377,7 +1396,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-so-chi-tiet-hang-hoa-xuat",
+      "key": "ke-toan:report-item-ledger-export",
       "label": "Sổ chi tiết vật tư hàng hóa — xuất excel",
       "roles": [
         "owner",
@@ -1390,7 +1409,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-chuyen-kho-xem",
+      "key": "ke-toan:report-stock-transfer-read",
       "label": "Sổ chuyển kho nội bộ — xem",
       "roles": [
         "owner",
@@ -1403,7 +1422,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-chuyen-kho-in",
+      "key": "ke-toan:report-stock-transfer-print",
       "label": "Sổ chuyển kho nội bộ — in",
       "roles": [
         "owner",
@@ -1416,7 +1435,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-chuyen-kho-xuat",
+      "key": "ke-toan:report-stock-transfer-export",
       "label": "Sổ chuyển kho nội bộ — xuất excel",
       "roles": [
         "owner",
@@ -1429,7 +1448,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-nhat-ky-mua-hang-xem",
+      "key": "ke-toan:report-purchase-journal-read",
       "label": "Sổ nhật ký mua hàng — xem",
       "roles": [
         "owner",
@@ -1442,7 +1461,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-nhat-ky-mua-hang-in",
+      "key": "ke-toan:report-purchase-journal-print",
       "label": "Sổ nhật ký mua hàng — in",
       "roles": [
         "owner",
@@ -1455,7 +1474,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-nhat-ky-mua-hang-xuat",
+      "key": "ke-toan:report-purchase-journal-export",
       "label": "Sổ nhật ký mua hàng — xuất excel",
       "roles": [
         "owner",
@@ -1468,7 +1487,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-cong-no-phai-thu-xem",
+      "key": "ke-toan:receivable-adjustment-read",
       "label": "Ghi tăng, giảm công nợ phải thu — xem",
       "roles": [
         "owner",
@@ -1481,7 +1500,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-cong-no-phai-tra-xem",
+      "key": "ke-toan:payable-adjustment-read",
       "label": "Ghi tăng, giảm công nợ phải trả — xem",
       "roles": [
         "owner",
@@ -1494,7 +1513,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-nghiep-vu-can-tru-cong-no-xem",
+      "key": "ke-toan:debt-offset-read",
       "label": "Cấn trừ công nợ — xem",
       "roles": [
         "owner",
@@ -1507,7 +1526,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-cong-no-dat-coc-xem",
+      "key": "ke-toan:debt-deposit-read",
       "label": "Đặt cọc, trả trước — xem",
       "roles": [
         "owner",
@@ -1520,7 +1539,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-cong-no-yeu-cau-thanh-toan-xem",
+      "key": "ke-toan:payment-request-read",
       "label": "Yêu cầu thanh toán — xem",
       "roles": [
         "owner",
@@ -1533,7 +1552,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-cong-no-chung-tu-nguon-xem",
+      "key": "ke-toan:debt-source-document-read",
       "label": "Chứng từ nguồn — xem",
       "roles": [
         "owner",
@@ -1546,7 +1565,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-cong-no-doi-chieu-xem",
+      "key": "ke-toan:debt-confirmation-read",
       "label": "Biên bản đối chiếu công nợ — xem",
       "roles": [
         "owner",
@@ -1559,7 +1578,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-xem",
+      "key": "ke-toan:report-debt-by-partner-read",
       "label": "Tổng hợp công nợ theo đối tượng — xem",
       "roles": [
         "owner",
@@ -1572,7 +1591,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-in",
+      "key": "ke-toan:report-debt-by-partner-print",
       "label": "Tổng hợp công nợ theo đối tượng — in",
       "roles": [
         "owner",
@@ -1585,7 +1604,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-xuat",
+      "key": "ke-toan:report-debt-by-partner-export",
       "label": "Tổng hợp công nợ theo đối tượng — xuất excel",
       "roles": [
         "owner",
@@ -1598,7 +1617,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-so-chi-tiet-cong-no-xem",
+      "key": "ke-toan:report-debt-ledger-read",
       "label": "Chi tiết công nợ theo đối tượng — xem",
       "roles": [
         "owner",
@@ -1611,7 +1630,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-so-chi-tiet-cong-no-in",
+      "key": "ke-toan:report-debt-ledger-print",
       "label": "Chi tiết công nợ theo đối tượng — in",
       "roles": [
         "owner",
@@ -1624,7 +1643,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-so-chi-tiet-cong-no-xuat",
+      "key": "ke-toan:report-debt-ledger-export",
       "label": "Chi tiết công nợ theo đối tượng — xuất excel",
       "roles": [
         "owner",
@@ -1637,7 +1656,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-phai-thu-xem",
+      "key": "ke-toan:report-receivable-read",
       "label": "Tổng hợp công nợ phải thu khách hàng — xem",
       "roles": [
         "owner",
@@ -1650,7 +1669,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-phai-thu-in",
+      "key": "ke-toan:report-receivable-print",
       "label": "Tổng hợp công nợ phải thu khách hàng — in",
       "roles": [
         "owner",
@@ -1663,7 +1682,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-phai-thu-xuat",
+      "key": "ke-toan:report-receivable-export",
       "label": "Tổng hợp công nợ phải thu khách hàng — xuất excel",
       "roles": [
         "owner",
@@ -1676,7 +1695,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-chi-tiet-cong-no-phai-thu-xem",
+      "key": "ke-toan:report-receivable-detail-read",
       "label": "Chi tiết công nợ phải thu khách hàng — xem",
       "roles": [
         "owner",
@@ -1689,7 +1708,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-chi-tiet-cong-no-phai-thu-in",
+      "key": "ke-toan:report-receivable-detail-print",
       "label": "Chi tiết công nợ phải thu khách hàng — in",
       "roles": [
         "owner",
@@ -1702,7 +1721,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-chi-tiet-cong-no-phai-thu-xuat",
+      "key": "ke-toan:report-receivable-detail-export",
       "label": "Chi tiết công nợ phải thu khách hàng — xuất excel",
       "roles": [
         "owner",
@@ -1715,7 +1734,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-phai-tra-xem",
+      "key": "ke-toan:report-payable-read",
       "label": "Tổng hợp công nợ phải trả nhà cung cấp — xem",
       "roles": [
         "owner",
@@ -1728,7 +1747,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-phai-tra-in",
+      "key": "ke-toan:report-payable-print",
       "label": "Tổng hợp công nợ phải trả nhà cung cấp — in",
       "roles": [
         "owner",
@@ -1741,7 +1760,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-phai-tra-xuat",
+      "key": "ke-toan:report-payable-export",
       "label": "Tổng hợp công nợ phải trả nhà cung cấp — xuất excel",
       "roles": [
         "owner",
@@ -1754,7 +1773,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-chi-tiet-thanh-toan-xem",
+      "key": "ke-toan:report-payable-detail-read",
       "label": "Chi tiết công nợ phải trả nhà cung cấp — xem",
       "roles": [
         "owner",
@@ -1767,7 +1786,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-chi-tiet-thanh-toan-in",
+      "key": "ke-toan:report-payable-detail-print",
       "label": "Chi tiết công nợ phải trả nhà cung cấp — in",
       "roles": [
         "owner",
@@ -1780,7 +1799,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-chi-tiet-thanh-toan-xuat",
+      "key": "ke-toan:report-payable-detail-export",
       "label": "Chi tiết công nợ phải trả nhà cung cấp — xuất excel",
       "roles": [
         "owner",
@@ -1793,7 +1812,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-cong-no-nhat-ky-ban-hang-xem",
+      "key": "ke-toan:report-sales-journal-read",
       "label": "Sổ nhật ký bán hàng — xem",
       "roles": [
         "owner",
@@ -1806,7 +1825,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-cong-no-nhat-ky-ban-hang-in",
+      "key": "ke-toan:report-sales-journal-print",
       "label": "Sổ nhật ký bán hàng — in",
       "roles": [
         "owner",
@@ -1819,7 +1838,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-cong-no-nhat-ky-ban-hang-xuat",
+      "key": "ke-toan:report-sales-journal-export",
       "label": "Sổ nhật ký bán hàng — xuất excel",
       "roles": [
         "owner",
@@ -1832,7 +1851,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-theo-han-xem",
+      "key": "ke-toan:report-debt-by-due-date-read",
       "label": "Sổ công nợ theo hạn thanh toán — xem",
       "roles": [
         "owner",
@@ -1845,7 +1864,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-theo-han-in",
+      "key": "ke-toan:report-debt-by-due-date-print",
       "label": "Sổ công nợ theo hạn thanh toán — in",
       "roles": [
         "owner",
@@ -1858,7 +1877,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-theo-han-xuat",
+      "key": "ke-toan:report-debt-by-due-date-export",
       "label": "Sổ công nợ theo hạn thanh toán — xuất excel",
       "roles": [
         "owner",
@@ -1871,7 +1890,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-lich-thanh-toan-hop-dong-xem",
+      "key": "ke-toan:report-contract-payment-schedule-read",
       "label": "Lịch thanh toán hợp đồng — xem",
       "roles": [
         "owner",
@@ -1884,7 +1903,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-lich-thanh-toan-hop-dong-in",
+      "key": "ke-toan:report-contract-payment-schedule-print",
       "label": "Lịch thanh toán hợp đồng — in",
       "roles": [
         "owner",
@@ -1897,7 +1916,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-lich-thanh-toan-hop-dong-xuat",
+      "key": "ke-toan:report-contract-payment-schedule-export",
       "label": "Lịch thanh toán hợp đồng — xuất excel",
       "roles": [
         "owner",
@@ -1910,7 +1929,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tien-vay-xem",
+      "key": "ke-toan:report-loan-ledger-read",
       "label": "Sổ chi tiết tiền vay — xem",
       "roles": [
         "owner",
@@ -1923,7 +1942,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tien-vay-in",
+      "key": "ke-toan:report-loan-ledger-print",
       "label": "Sổ chi tiết tiền vay — in",
       "roles": [
         "owner",
@@ -1936,7 +1955,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tien-vay-xuat",
+      "key": "ke-toan:report-loan-ledger-export",
       "label": "Sổ chi tiết tiền vay — xuất excel",
       "roles": [
         "owner",
@@ -1949,7 +1968,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tuoi-no-xem",
+      "key": "ke-toan:report-debt-aging-read",
       "label": "Phân tích công nợ theo tuổi nợ — xem",
       "roles": [
         "owner",
@@ -1962,7 +1981,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tuoi-no-in",
+      "key": "ke-toan:report-debt-aging-print",
       "label": "Phân tích công nợ theo tuổi nợ — in",
       "roles": [
         "owner",
@@ -1975,7 +1994,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tuoi-no-xuat",
+      "key": "ke-toan:report-debt-aging-export",
       "label": "Phân tích công nợ theo tuổi nợ — xuất excel",
       "roles": [
         "owner",
@@ -1988,7 +2007,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tuoi-no-trong-han-xem",
+      "key": "ke-toan:report-debt-aging-current-read",
       "label": "Công nợ theo tuổi nợ trong hạn — xem",
       "roles": [
         "owner",
@@ -2001,7 +2020,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tuoi-no-trong-han-in",
+      "key": "ke-toan:report-debt-aging-current-print",
       "label": "Công nợ theo tuổi nợ trong hạn — in",
       "roles": [
         "owner",
@@ -2014,7 +2033,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tuoi-no-trong-han-xuat",
+      "key": "ke-toan:report-debt-aging-current-export",
       "label": "Công nợ theo tuổi nợ trong hạn — xuất excel",
       "roles": [
         "owner",
@@ -2027,7 +2046,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tuoi-no-qua-han-xem",
+      "key": "ke-toan:report-debt-aging-overdue-read",
       "label": "Công nợ theo tuổi nợ quá hạn — xem",
       "roles": [
         "owner",
@@ -2040,7 +2059,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tuoi-no-qua-han-in",
+      "key": "ke-toan:report-debt-aging-overdue-print",
       "label": "Công nợ theo tuổi nợ quá hạn — in",
       "roles": [
         "owner",
@@ -2053,7 +2072,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tuoi-no-qua-han-xuat",
+      "key": "ke-toan:report-debt-aging-overdue-export",
       "label": "Công nợ theo tuổi nợ quá hạn — xuất excel",
       "roles": [
         "owner",
@@ -2066,7 +2085,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-theo-nhan-vien-xem",
+      "key": "ke-toan:report-debt-by-employee-read",
       "label": "Tổng hợp công nợ nhân viên — xem",
       "roles": [
         "owner",
@@ -2079,7 +2098,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-theo-nhan-vien-in",
+      "key": "ke-toan:report-debt-by-employee-print",
       "label": "Tổng hợp công nợ nhân viên — in",
       "roles": [
         "owner",
@@ -2092,7 +2111,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-theo-nhan-vien-xuat",
+      "key": "ke-toan:report-debt-by-employee-export",
       "label": "Tổng hợp công nợ nhân viên — xuất excel",
       "roles": [
         "owner",
@@ -2105,7 +2124,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-theo-mat-hang-xem",
+      "key": "ke-toan:report-debt-by-item-read",
       "label": "Công nợ theo mặt hàng — xem",
       "roles": [
         "owner",
@@ -2118,7 +2137,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-theo-mat-hang-in",
+      "key": "ke-toan:report-debt-by-item-print",
       "label": "Công nợ theo mặt hàng — in",
       "roles": [
         "owner",
@@ -2131,7 +2150,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-theo-mat-hang-xuat",
+      "key": "ke-toan:report-debt-by-item-export",
       "label": "Công nợ theo mặt hàng — xuất excel",
       "roles": [
         "owner",
@@ -2144,7 +2163,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-noi-bo-xem",
+      "key": "ke-toan:report-internal-debt-read",
       "label": "Tổng hợp công nợ nội bộ — xem",
       "roles": [
         "owner",
@@ -2157,7 +2176,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-noi-bo-in",
+      "key": "ke-toan:report-internal-debt-print",
       "label": "Tổng hợp công nợ nội bộ — in",
       "roles": [
         "owner",
@@ -2170,7 +2189,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-noi-bo-xuat",
+      "key": "ke-toan:report-internal-debt-export",
       "label": "Tổng hợp công nợ nội bộ — xuất excel",
       "roles": [
         "owner",
@@ -2183,7 +2202,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-noi-bo-chi-tiet-xem",
+      "key": "ke-toan:report-internal-debt-detail-read",
       "label": "Chi tiết công nợ nội bộ — xem",
       "roles": [
         "owner",
@@ -2196,7 +2215,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-noi-bo-chi-tiet-in",
+      "key": "ke-toan:report-internal-debt-detail-print",
       "label": "Chi tiết công nợ nội bộ — in",
       "roles": [
         "owner",
@@ -2209,7 +2228,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-cong-no-noi-bo-chi-tiet-xuat",
+      "key": "ke-toan:report-internal-debt-detail-export",
       "label": "Chi tiết công nợ nội bộ — xuất excel",
       "roles": [
         "owner",
@@ -2222,7 +2241,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-phan-bo-chi-phi-xem",
+      "key": "ke-toan:report-prepaid-allocation-read",
       "label": "Bảng tính phân bổ chi phí chờ phân bổ — xem",
       "roles": [
         "owner",
@@ -2235,7 +2254,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-phan-bo-chi-phi-in",
+      "key": "ke-toan:report-prepaid-allocation-print",
       "label": "Bảng tính phân bổ chi phí chờ phân bổ — in",
       "roles": [
         "owner",
@@ -2248,7 +2267,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-phan-bo-chi-phi-xuat",
+      "key": "ke-toan:report-prepaid-allocation-export",
       "label": "Bảng tính phân bổ chi phí chờ phân bổ — xuất excel",
       "roles": [
         "owner",
@@ -2261,7 +2280,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-so-tai-san-xem",
+      "key": "ke-toan:report-fixed-asset-register-read",
       "label": "Sổ tài sản cố định — xem",
       "roles": [
         "owner",
@@ -2274,7 +2293,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-so-tai-san-in",
+      "key": "ke-toan:report-fixed-asset-register-print",
       "label": "Sổ tài sản cố định — in",
       "roles": [
         "owner",
@@ -2287,7 +2306,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-so-tai-san-xuat",
+      "key": "ke-toan:report-fixed-asset-register-export",
       "label": "Sổ tài sản cố định — xuất excel",
       "roles": [
         "owner",
@@ -2300,7 +2319,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tai-san-xem",
+      "key": "ke-toan:report-fixed-asset-summary-read",
       "label": "Tổng hợp tài sản cố định — xem",
       "roles": [
         "owner",
@@ -2313,7 +2332,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tai-san-in",
+      "key": "ke-toan:report-fixed-asset-summary-print",
       "label": "Tổng hợp tài sản cố định — in",
       "roles": [
         "owner",
@@ -2326,7 +2345,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-tai-san-xuat",
+      "key": "ke-toan:report-fixed-asset-summary-export",
       "label": "Tổng hợp tài sản cố định — xuất excel",
       "roles": [
         "owner",
@@ -2339,7 +2358,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-theo-doi-tscd-ccdc-xem",
+      "key": "ke-toan:report-asset-tool-tracking-read",
       "label": "Sổ theo dõi tài sản, công cụ dụng cụ — xem",
       "roles": [
         "owner",
@@ -2352,7 +2371,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-theo-doi-tscd-ccdc-in",
+      "key": "ke-toan:report-asset-tool-tracking-print",
       "label": "Sổ theo dõi tài sản, công cụ dụng cụ — in",
       "roles": [
         "owner",
@@ -2365,7 +2384,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-theo-doi-tscd-ccdc-xuat",
+      "key": "ke-toan:report-asset-tool-tracking-export",
       "label": "Sổ theo dõi tài sản, công cụ dụng cụ — xuất excel",
       "roles": [
         "owner",
@@ -2378,7 +2397,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-nguon-von-xem",
+      "key": "ke-toan:report-equity-detail-read",
       "label": "Sổ theo dõi chi tiết nguồn vốn chủ sở hữu — xem",
       "roles": [
         "owner",
@@ -2391,7 +2410,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-nguon-von-in",
+      "key": "ke-toan:report-equity-detail-print",
       "label": "Sổ theo dõi chi tiết nguồn vốn chủ sở hữu — in",
       "roles": [
         "owner",
@@ -2404,7 +2423,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-bao-cao-nguon-von-xuat",
+      "key": "ke-toan:report-equity-detail-export",
       "label": "Sổ theo dõi chi tiết nguồn vốn chủ sở hữu — xuất excel",
       "roles": [
         "owner",
@@ -2417,7 +2436,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-yeu-cau-tai-chinh-ke-toan-xem",
+      "key": "ke-toan:finance-requirement-read",
       "label": "Yêu cầu nghiệp vụ Tài chính – Kế toán — xem",
       "roles": [
         "owner",
@@ -2430,7 +2449,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-tien-ich-add-in-xem",
+      "key": "ke-toan:addin-read",
       "label": "Add-in đang bật — xem",
       "roles": [
         "owner",
@@ -2443,7 +2462,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-tien-ich-du-lieu-goc-xem",
+      "key": "ke-toan:source-data-read",
       "label": "Dữ liệu gốc — xem",
       "roles": [
         "owner",
@@ -2456,7 +2475,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-tien-ich-ct-mat-lien-ket-xem",
+      "key": "ke-toan:check-entry-orphan-read",
       "label": "CT kế toán bị mất liên kết phiếu gốc — xem",
       "roles": [
         "owner",
@@ -2469,7 +2488,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-tien-ich-ct-lech-than-chi-tiet-xem",
+      "key": "ke-toan:check-entry-line-mismatch-read",
       "label": "CT kế toán lệch giữa thân và chi tiết — xem",
       "roles": [
         "owner",
@@ -2482,7 +2501,7 @@
       "risk": "low"
     },
     {
-      "key": "ke-toan:cn-tien-ich-ct-lech-phieu-goc-xem",
+      "key": "ke-toan:check-entry-source-mismatch-read",
       "label": "CT kế toán lệch so với phiếu gốc — xem",
       "roles": [
         "owner",
@@ -2560,1593 +2579,5 @@
       }
     ]
   },
-  "extensions": {
-    "screens": [
-      {
-        "key": "ke-toan.cn-chung-tu",
-        "code": "ACC14",
-        "group": "Kế toán",
-        "label": "Chứng từ chờ vào sổ",
-        "path": "/chung-tu",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-chung-tu-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-chung-tu-bang-diem",
-        "code": "ACC94",
-        "group": "Kế toán",
-        "label": "Bảng điểm đầu vào",
-        "path": "/chung-tu/bang-diem",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-chung-tu-bang-diem-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-so-cai-but-toan",
-        "code": "SC01",
-        "group": "Kế toán",
-        "label": "Bút toán sổ cái",
-        "path": "/so-cai/but-toan",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-so-cai-but-toan-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-nghiep-vu-but-toan-mau",
-        "code": "BT01",
-        "group": "Kế toán",
-        "label": "Bút toán mẫu",
-        "path": "/nghiep-vu/but-toan-mau",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-nghiep-vu-but-toan-mau-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-nghiep-vu-but-toan-lap",
-        "code": "BT02",
-        "group": "Kế toán",
-        "label": "Bút toán lặp",
-        "path": "/nghiep-vu/but-toan-lap",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-nghiep-vu-but-toan-lap-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-nghiep-vu-cong-thuc-gia-von",
-        "code": "ACC49A",
-        "group": "Kế toán",
-        "label": "Công thức giá vốn",
-        "path": "/nghiep-vu/cong-thuc-gia-von",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-nghiep-vu-cong-thuc-gia-von-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-can-doi-ke-toan",
-        "code": "ACC8",
-        "group": "Kế toán",
-        "label": "Báo cáo tình hình tài chính",
-        "path": "/bao-cao/can-doi-ke-toan",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-can-doi-ke-toan-xem",
-            "label": "Xem",
-            "kind": "xuat",
-            "routes": [
-              "GET /api/v1/reports/balance-sheet"
-            ]
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-can-doi-ke-toan-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-can-doi-ke-toan-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-ket-qua-kinh-doanh",
-        "code": "ACC9",
-        "group": "Kế toán",
-        "label": "Báo cáo kết quả hoạt động KD",
-        "path": "/bao-cao/ket-qua-kinh-doanh",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-ket-qua-kinh-doanh-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-ket-qua-kinh-doanh-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-ket-qua-kinh-doanh-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-luu-chuyen-tien-te",
-        "code": "ACC13",
-        "group": "Kế toán",
-        "label": "Báo cáo lưu chuyển tiền tệ",
-        "path": "/bao-cao/luu-chuyen-tien-te",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-luu-chuyen-tien-te-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-luu-chuyen-tien-te-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-luu-chuyen-tien-te-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-thuyet-minh",
-        "code": "B09",
-        "group": "Kế toán",
-        "label": "Thuyết minh báo cáo tài chính",
-        "path": "/bao-cao/thuyet-minh",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-thuyet-minh-xem",
-            "label": "Xem",
-            "kind": "xuat",
-            "routes": [
-              "GET /api/v1/reports/notes"
-            ]
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-thuyet-minh-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-thuyet-minh-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-ket-qua-nhieu-chi-nhanh",
-        "code": "ACC9N",
-        "group": "Kế toán",
-        "label": "Kết quả hoạt động kinh doanh theo nhiều chi nhánh",
-        "path": "/bao-cao/ket-qua-nhieu-chi-nhanh",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-ket-qua-nhieu-chi-nhanh-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-ket-qua-nhieu-chi-nhanh-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-ket-qua-nhieu-chi-nhanh-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-can-doi-tk-nhieu-chi-nhanh",
-        "code": "ACC10N",
-        "group": "Kế toán",
-        "label": "Bảng cân đối tài khoản theo nhiều chi nhánh",
-        "path": "/bao-cao/can-doi-tk-nhieu-chi-nhanh",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-can-doi-tk-nhieu-chi-nhanh-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-can-doi-tk-nhieu-chi-nhanh-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-can-doi-tk-nhieu-chi-nhanh-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-ton-nhieu-kho",
-        "code": "ACC83N",
-        "group": "Kế toán",
-        "label": "Tổng hợp tồn trên nhiều kho",
-        "path": "/bao-cao/ton-nhieu-kho",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-ton-nhieu-kho-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-ton-nhieu-kho-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-ton-nhieu-kho-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-can-doi-phat-sinh",
-        "code": "ACC10",
-        "group": "Kế toán",
-        "label": "Bảng cân đối tài khoản",
-        "path": "/bao-cao/can-doi-phat-sinh",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-can-doi-phat-sinh-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-can-doi-phat-sinh-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-can-doi-phat-sinh-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-ket-qua-theo-cua-hang",
-        "code": "KQ01",
-        "group": "Kế toán",
-        "label": "Kết quả kinh doanh theo cửa hàng",
-        "path": "/bao-cao/ket-qua-theo-cua-hang",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-ket-qua-theo-cua-hang-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-ket-qua-theo-cua-hang-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-ket-qua-theo-cua-hang-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-nhat-ky-chung",
-        "code": "ACC89",
-        "group": "Kế toán",
-        "label": "Sổ nhật ký chung",
-        "path": "/bao-cao/nhat-ky-chung",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-nhat-ky-chung-xem",
-            "label": "Xem",
-            "kind": "xuat",
-            "routes": [
-              "GET /api/v1/reports/journal"
-            ]
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-nhat-ky-chung-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-nhat-ky-chung-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-so-cai",
-        "code": "ACC88",
-        "group": "Kế toán",
-        "label": "Sổ cái",
-        "path": "/bao-cao/so-cai",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-so-cai-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-so-cai-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-so-cai-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-so-chi-tiet",
-        "code": "ACC12",
-        "group": "Kế toán",
-        "label": "Sổ chi tiết các tài khoản",
-        "path": "/bao-cao/so-chi-tiet",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-so-chi-tiet-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-so-chi-tiet-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-so-chi-tiet-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-bang-ke-chung-tu",
-        "code": "ACC60",
-        "group": "Kế toán",
-        "label": "Bảng kê chi tiết chứng từ",
-        "path": "/bao-cao/bang-ke-chung-tu",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-bang-ke-chung-tu-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-bang-ke-chung-tu-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-bang-ke-chung-tu-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-tong-hop-chung-tu",
-        "code": "ACC63",
-        "group": "Kế toán",
-        "label": "Bảng tổng hợp chứng từ",
-        "path": "/bao-cao/tong-hop-chung-tu",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-tong-hop-chung-tu-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-tong-hop-chung-tu-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-tong-hop-chung-tu-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-kiem-tra-chung-tu",
-        "code": "ACC93",
-        "group": "Kế toán",
-        "label": "BC kiểm tra chứng từ, hoá đơn",
-        "path": "/bao-cao/kiem-tra-chung-tu",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-kiem-tra-chung-tu-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-kiem-tra-chung-tu-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-kiem-tra-chung-tu-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-chi-phi-khoan-muc",
-        "code": "ACC44",
-        "group": "Kế toán",
-        "label": "Tổng hợp chi phí theo khoản mục, đơn vị",
-        "path": "/bao-cao/chi-phi-khoan-muc",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-chi-phi-khoan-muc-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-chi-phi-khoan-muc-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-chi-phi-khoan-muc-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-chi-tiet-chi-phi-khoan-muc",
-        "code": "ACC47",
-        "group": "Kế toán",
-        "label": "Chi tiết chi phí theo khoản mục, đơn vị",
-        "path": "/bao-cao/chi-tiet-chi-phi-khoan-muc",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-chi-tiet-chi-phi-khoan-muc-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-chi-tiet-chi-phi-khoan-muc-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-chi-tiet-chi-phi-khoan-muc-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-tk-chi-phi-khoan-muc",
-        "code": "ACC90",
-        "group": "Kế toán",
-        "label": "Chi tiết phát sinh tài khoản theo khoản mục",
-        "path": "/bao-cao/tk-chi-phi-khoan-muc",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-tk-chi-phi-khoan-muc-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-tk-chi-phi-khoan-muc-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-tk-chi-phi-khoan-muc-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-tong-hop-nv-hd-pb",
-        "code": "ACC69",
-        "group": "Kế toán",
-        "label": "Tổng hợp theo nhân viên, hợp đồng, đơn vị",
-        "path": "/bao-cao/tong-hop-nv-hd-pb",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-tong-hop-nv-hd-pb-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-tong-hop-nv-hd-pb-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-tong-hop-nv-hd-pb-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-lai-lo-hop-dong",
-        "code": "ACC70",
-        "group": "Kế toán",
-        "label": "Tổng hợp lãi lỗ theo hợp đồng",
-        "path": "/bao-cao/lai-lo-hop-dong",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-lai-lo-hop-dong-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-lai-lo-hop-dong-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-lai-lo-hop-dong-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-lai-lo-hop-dong-chi-tiet",
-        "code": "ACC71",
-        "group": "Kế toán",
-        "label": "Chi tiết lãi lỗ theo hợp đồng",
-        "path": "/bao-cao/lai-lo-hop-dong-chi-tiet",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-lai-lo-hop-dong-chi-tiet-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-lai-lo-hop-dong-chi-tiet-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-lai-lo-hop-dong-chi-tiet-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-nhap-xuat-ton",
-        "code": "ACC83",
-        "group": "Kế toán",
-        "label": "Tổng hợp tồn kho",
-        "path": "/bao-cao/nhap-xuat-ton",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-nhap-xuat-ton-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-nhap-xuat-ton-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-nhap-xuat-ton-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-so-chi-tiet-hang-hoa",
-        "code": "ACC82",
-        "group": "Kế toán",
-        "label": "Sổ chi tiết vật tư hàng hóa",
-        "path": "/bao-cao/so-chi-tiet-hang-hoa",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-so-chi-tiet-hang-hoa-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-so-chi-tiet-hang-hoa-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-so-chi-tiet-hang-hoa-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-chuyen-kho",
-        "code": "HH01",
-        "group": "Kế toán",
-        "label": "Sổ chuyển kho nội bộ",
-        "path": "/bao-cao/chuyen-kho",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-chuyen-kho-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-chuyen-kho-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-chuyen-kho-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-nhat-ky-mua-hang",
-        "code": "ACC77",
-        "group": "Kế toán",
-        "label": "Sổ nhật ký mua hàng",
-        "path": "/bao-cao/nhat-ky-mua-hang",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tổng hợp",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-nhat-ky-mua-hang-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-nhat-ky-mua-hang-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-nhat-ky-mua-hang-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-cong-no-phai-thu",
-        "code": "CN02",
-        "group": "Kế toán",
-        "label": "Ghi tăng, giảm công nợ phải thu",
-        "path": "/cong-no/phai-thu",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-cong-no-phai-thu-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-cong-no-phai-tra",
-        "code": "CN03",
-        "group": "Kế toán",
-        "label": "Ghi tăng, giảm công nợ phải trả",
-        "path": "/cong-no/phai-tra",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-cong-no-phai-tra-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-nghiep-vu-can-tru-cong-no",
-        "code": "BT03",
-        "group": "Kế toán",
-        "label": "Cấn trừ công nợ",
-        "path": "/nghiep-vu/can-tru-cong-no",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-nghiep-vu-can-tru-cong-no-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-cong-no-dat-coc",
-        "code": "CN04",
-        "group": "Kế toán",
-        "label": "Đặt cọc, trả trước",
-        "path": "/cong-no/dat-coc",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-cong-no-dat-coc-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-cong-no-yeu-cau-thanh-toan",
-        "code": "CN05",
-        "group": "Kế toán",
-        "label": "Yêu cầu thanh toán",
-        "path": "/cong-no/yeu-cau-thanh-toan",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-cong-no-yeu-cau-thanh-toan-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-cong-no-chung-tu-nguon",
-        "code": "CN06",
-        "group": "Kế toán",
-        "label": "Chứng từ nguồn",
-        "path": "/cong-no/chung-tu-nguon",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-cong-no-chung-tu-nguon-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-cong-no-doi-chieu",
-        "code": "CN07",
-        "group": "Kế toán",
-        "label": "Biên bản đối chiếu công nợ",
-        "path": "/cong-no/doi-chieu",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-cong-no-doi-chieu-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-cong-no",
-        "code": "ACC38",
-        "group": "Kế toán",
-        "label": "Tổng hợp công nợ theo đối tượng",
-        "path": "/bao-cao/cong-no",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo công nợ",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-so-chi-tiet-cong-no",
-        "code": "ACC40",
-        "group": "Kế toán",
-        "label": "Chi tiết công nợ theo đối tượng",
-        "path": "/bao-cao/so-chi-tiet-cong-no",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo công nợ",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-so-chi-tiet-cong-no-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-so-chi-tiet-cong-no-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-so-chi-tiet-cong-no-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-cong-no-phai-thu",
-        "code": "ACC38A",
-        "group": "Kế toán",
-        "label": "Tổng hợp công nợ phải thu khách hàng",
-        "path": "/bao-cao/cong-no-phai-thu",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo công nợ",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-phai-thu-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-phai-thu-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-phai-thu-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-chi-tiet-cong-no-phai-thu",
-        "code": "ACC40A",
-        "group": "Kế toán",
-        "label": "Chi tiết công nợ phải thu khách hàng",
-        "path": "/bao-cao/chi-tiet-cong-no-phai-thu",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo công nợ",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-chi-tiet-cong-no-phai-thu-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-chi-tiet-cong-no-phai-thu-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-chi-tiet-cong-no-phai-thu-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-cong-no-phai-tra",
-        "code": "ACC38B",
-        "group": "Kế toán",
-        "label": "Tổng hợp công nợ phải trả nhà cung cấp",
-        "path": "/bao-cao/cong-no-phai-tra",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo công nợ",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-phai-tra-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-phai-tra-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-phai-tra-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-chi-tiet-thanh-toan",
-        "code": "ACC81",
-        "group": "Kế toán",
-        "label": "Chi tiết công nợ phải trả nhà cung cấp",
-        "path": "/bao-cao/chi-tiet-thanh-toan",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo công nợ",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-chi-tiet-thanh-toan-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-chi-tiet-thanh-toan-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-chi-tiet-thanh-toan-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-cong-no-nhat-ky-ban-hang",
-        "code": "ACC84",
-        "group": "Kế toán",
-        "label": "Sổ nhật ký bán hàng",
-        "path": "/cong-no/nhat-ky-ban-hang",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo công nợ",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-cong-no-nhat-ky-ban-hang-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-cong-no-nhat-ky-ban-hang-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-cong-no-nhat-ky-ban-hang-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-cong-no-theo-han",
-        "code": "ACC39",
-        "group": "Kế toán",
-        "label": "Sổ công nợ theo hạn thanh toán",
-        "path": "/bao-cao/cong-no-theo-han",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo công nợ",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-theo-han-xem",
-            "label": "Xem",
-            "kind": "xuat",
-            "routes": [
-              "GET /api/v1/reports/debt-by-term"
-            ]
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-theo-han-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-theo-han-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-lich-thanh-toan-hop-dong",
-        "code": "HD01",
-        "group": "Kế toán",
-        "label": "Lịch thanh toán hợp đồng",
-        "path": "/bao-cao/lich-thanh-toan-hop-dong",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo công nợ",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-lich-thanh-toan-hop-dong-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-lich-thanh-toan-hop-dong-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-lich-thanh-toan-hop-dong-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-tien-vay",
-        "code": "ACC87",
-        "group": "Kế toán",
-        "label": "Sổ chi tiết tiền vay",
-        "path": "/bao-cao/tien-vay",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo công nợ",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-tien-vay-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-tien-vay-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-tien-vay-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-tuoi-no",
-        "code": "ACC67",
-        "group": "Kế toán",
-        "label": "Phân tích công nợ theo tuổi nợ",
-        "path": "/bao-cao/tuoi-no",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo công nợ",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-tuoi-no-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-tuoi-no-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-tuoi-no-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-tuoi-no-trong-han",
-        "code": "ACC67A",
-        "group": "Kế toán",
-        "label": "Công nợ theo tuổi nợ trong hạn",
-        "path": "/bao-cao/tuoi-no-trong-han",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo công nợ",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-tuoi-no-trong-han-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-tuoi-no-trong-han-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-tuoi-no-trong-han-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-tuoi-no-qua-han",
-        "code": "ACC67B",
-        "group": "Kế toán",
-        "label": "Công nợ theo tuổi nợ quá hạn",
-        "path": "/bao-cao/tuoi-no-qua-han",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo công nợ",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-tuoi-no-qua-han-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-tuoi-no-qua-han-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-tuoi-no-qua-han-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-cong-no-theo-nhan-vien",
-        "code": "ACC48",
-        "group": "Kế toán",
-        "label": "Tổng hợp công nợ nhân viên",
-        "path": "/bao-cao/cong-no-theo-nhan-vien",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo công nợ",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-theo-nhan-vien-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-theo-nhan-vien-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-theo-nhan-vien-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-cong-no-theo-mat-hang",
-        "code": "ACC68",
-        "group": "Kế toán",
-        "label": "Công nợ theo mặt hàng",
-        "path": "/bao-cao/cong-no-theo-mat-hang",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo công nợ",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-theo-mat-hang-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-theo-mat-hang-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-theo-mat-hang-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-cong-no-noi-bo",
-        "code": "ACC61",
-        "group": "Kế toán",
-        "label": "Tổng hợp công nợ nội bộ",
-        "path": "/bao-cao/cong-no-noi-bo",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo công nợ",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-noi-bo-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-noi-bo-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-noi-bo-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-cong-no-noi-bo-chi-tiet",
-        "code": "ACC62",
-        "group": "Kế toán",
-        "label": "Chi tiết công nợ nội bộ",
-        "path": "/bao-cao/cong-no-noi-bo-chi-tiet",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo công nợ",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-noi-bo-chi-tiet-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-noi-bo-chi-tiet-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-cong-no-noi-bo-chi-tiet-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-phan-bo-chi-phi",
-        "code": "ACC27",
-        "group": "Kế toán",
-        "label": "Bảng tính phân bổ chi phí chờ phân bổ",
-        "path": "/bao-cao/phan-bo-chi-phi",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tài sản",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-phan-bo-chi-phi-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-phan-bo-chi-phi-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-phan-bo-chi-phi-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-so-tai-san",
-        "code": "ACC29",
-        "group": "Kế toán",
-        "label": "Sổ tài sản cố định",
-        "path": "/bao-cao/so-tai-san",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tài sản",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-so-tai-san-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-so-tai-san-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-so-tai-san-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-tai-san",
-        "code": "ACC42",
-        "group": "Kế toán",
-        "label": "Tổng hợp tài sản cố định",
-        "path": "/bao-cao/tai-san",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tài sản",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-tai-san-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-tai-san-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-tai-san-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-theo-doi-tscd-ccdc",
-        "code": "ACC85",
-        "group": "Kế toán",
-        "label": "Sổ theo dõi tài sản, công cụ dụng cụ",
-        "path": "/bao-cao/theo-doi-tscd-ccdc",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tài sản",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-theo-doi-tscd-ccdc-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-theo-doi-tscd-ccdc-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-theo-doi-tscd-ccdc-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-bao-cao-nguon-von",
-        "code": "ACC86",
-        "group": "Kế toán",
-        "label": "Sổ theo dõi chi tiết nguồn vốn chủ sở hữu",
-        "path": "/bao-cao/nguon-von",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo tài sản",
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-bao-cao-nguon-von-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "ke-toan:cn-bao-cao-nguon-von-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "ke-toan:cn-bao-cao-nguon-von-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-yeu-cau-tai-chinh-ke-toan",
-        "code": "YC01",
-        "group": "Kế toán",
-        "label": "Yêu cầu nghiệp vụ Tài chính – Kế toán",
-        "path": "/yeu-cau/tai-chinh-ke-toan",
-        "kind": "tien-ich",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-yeu-cau-tai-chinh-ke-toan-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-tien-ich-add-in",
-        "code": "TI00",
-        "group": "Kế toán",
-        "label": "Add-in đang bật",
-        "path": "/tien-ich/add-in",
-        "kind": "tien-ich",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-tien-ich-add-in-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-tien-ich-du-lieu-goc",
-        "code": "TI08",
-        "group": "Kế toán",
-        "label": "Dữ liệu gốc",
-        "path": "/tien-ich/du-lieu-goc",
-        "kind": "tien-ich",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-tien-ich-du-lieu-goc-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-tien-ich-ct-mat-lien-ket",
-        "code": "ACC3A",
-        "group": "Kế toán",
-        "label": "CT kế toán bị mất liên kết phiếu gốc",
-        "path": "/tien-ich/ct-mat-lien-ket",
-        "kind": "tien-ich",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-tien-ich-ct-mat-lien-ket-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-tien-ich-ct-lech-than-chi-tiet",
-        "code": "ACC3B",
-        "group": "Kế toán",
-        "label": "CT kế toán lệch giữa thân và chi tiết",
-        "path": "/tien-ich/ct-lech-than-chi-tiet",
-        "kind": "tien-ich",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-tien-ich-ct-lech-than-chi-tiet-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "ke-toan.cn-tien-ich-ct-lech-phieu-goc",
-        "code": "ACC3C",
-        "group": "Kế toán",
-        "label": "CT kế toán lệch so với phiếu gốc",
-        "path": "/tien-ich/ct-lech-phieu-goc",
-        "kind": "tien-ich",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "ke-toan:cn-tien-ich-ct-lech-phieu-goc-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      }
-    ]
-  }
+  "extensions": {}
 }

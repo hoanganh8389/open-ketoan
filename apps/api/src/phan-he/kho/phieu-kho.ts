@@ -12,7 +12,7 @@
  *   GET  /api/v1/kho/truy-vet?movementId=                                    truy vết một dòng hàng theo lô: mọi lần lô vào / ra kho
  *   GET  /api/v1/kho/phieu/ly-do?huong=nhap|xuat                             lý do nhập / xuất = danh mục Mục đích nhập xuất (stock_purposes)
  *   POST /api/v1/kho/phieu-nhap                                              lập / sửa (sua: true) phiếu nhập kho khác — CHỜ DUYỆT (NT-KHO-010)
- *   POST /api/v1/kho/phieu-nhap/duyet {docKey}                               duyệt: ghi sổ (bút toán + tồn); quyền kho:dieu-chinh-duyet
+ *   POST /api/v1/kho/phieu-nhap/duyet {docKey}                               duyệt: ghi sổ (bút toán + tồn); quyền kho:adjustment-approve
  *   POST /api/v1/kho/phieu-nhap {…, adjustOf: {docKey, reason}}              lập phiếu điều chỉnh (số mới) cho phiếu đã ghi sổ — ghi sổ phiếu mới thì đảo phiếu trước
  *   POST /api/v1/kho/phieu-nhap/huy {docKey, reason}                         huỷ phiếu: nháp → huỷ; đã ghi sổ → đảo bút toán + sổ kho (không còn bỏ ghi sổ)
  *   GET  /api/v1/kho/phieu/lich-su-dieu-chinh?docKey=                        chuỗi phiếu gốc → các lần điều chỉnh
@@ -448,7 +448,7 @@ async function chungTuMuaCua(trx: Db, tenantId: string, docKey: string) {
      WHERE l.tenant_id = ${tenantId} AND l.from_ref = ${`kho.nhap:${docKey}`} AND l.role = 'source' AND p.doc_ref LIKE 'mua-hang.%' AND p.status NOT IN ('cancelled', 'draft')`.execute(trx)).rows[0];
 }
 
-/** Duyệt: ghi sổ phiếu đang chờ (bút toán + sổ kho) theo đúng nội dung đã lưu (quyền kho:dieu-chinh-duyet chặn ở action); phiếu xuất kiểm tồn lại. */
+/** Duyệt: ghi sổ phiếu đang chờ (bút toán + sổ kho) theo đúng nội dung đã lưu (quyền kho:adjustment-approve chặn ở action); phiếu xuất kiểm tồn lại. */
 export async function duyetPhieu(trx: Db, auth: AuthContext, docKey: string) {
   const huong = laPhieuKho(docKey);
   const e = await suViec(trx, auth.tenantId, docKey);
@@ -727,7 +727,7 @@ export async function tonTheoHoaDon(trx: Db, tenantId: string, q: { date?: strin
 export async function phieuKhoRoutes(app: FastifyInstance) {
   const r = app.withTypeProvider<ZodTypeProvider>();
   // [2026-12-09 kiennt] NT-KHO-011 — xem KHO08 / KHO09 theo quyền chi tiết (documents:read kéo theo) để vai Nhân viên (thủ kho) xem được (đóng góp)
-  const read = requirePermission('kho:dieu-chinh-xem');
+  const read = requirePermission('kho:adjustment-read');
   const huong = z.enum(['nhap', 'xuat']);
   r.get('/api/v1/kho/phieu', {
     preHandler: read,
@@ -778,7 +778,7 @@ const duyetBody = z.object({ docKey: z.string().min(3).max(160) });
 export const phieuKhoActions: AnyActionDef[] = [
   defineAction({
     id: 'kho.stock-receipt.create', title: 'Lập / sửa phiếu nhập kho khác (không qua mua hàng) — chờ duyệt; gửi lại cùng khoá không ghi lần hai', tags,
-    permission: 'kho:dieu-chinh-lap', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    permission: 'kho:adjustment-create', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     errors: ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN', 'VALIDATION_ERROR', 'PERIOD_LOCKED', 'POSTING_FAILED'],
     input: phieuNhapSchema, output: z.any(),
     expose: { http: { method: 'POST', path: '/api/v1/kho/phieu-nhap' }, mcp: false, ai: 'deny' },
@@ -787,7 +787,7 @@ export const phieuKhoActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'kho.stock-receipt.cancel', title: 'Huỷ phiếu nhập kho lập ở Kho — nháp: huỷ; đã ghi sổ: đảo bút toán và sổ kho', tags,
-    permission: 'kho:dieu-chinh-huy', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    permission: 'kho:adjustment-cancel', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     errors: ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN', 'VALIDATION_ERROR', 'PERIOD_LOCKED', 'POSTING_FAILED'],
     input: huyBody, output: z.any(),
     expose: { http: { method: 'POST', path: '/api/v1/kho/phieu-nhap/huy' }, mcp: false, ai: 'deny' },
@@ -796,7 +796,7 @@ export const phieuKhoActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'kho.stock-issue.create', title: 'Lập / sửa phiếu xuất kho khác ngay tại Kho — chờ duyệt, kiểm tồn; gửi lại cùng khoá không ghi lần hai', tags,
-    permission: 'kho:dieu-chinh-lap', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    permission: 'kho:adjustment-create', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     errors: ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN', 'VALIDATION_ERROR', 'PERIOD_LOCKED', 'POSTING_FAILED'],
     input: phieuXuatSchema, output: z.any(),
     expose: { http: { method: 'POST', path: '/api/v1/kho/phieu-xuat' }, mcp: false, ai: 'deny' },
@@ -805,17 +805,17 @@ export const phieuKhoActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'kho.stock-issue.cancel', title: 'Huỷ phiếu xuất kho lập ở Kho — nháp: huỷ; đã ghi sổ: đảo bút toán và sổ kho', tags,
-    permission: 'kho:dieu-chinh-huy', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    permission: 'kho:adjustment-cancel', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     errors: ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN', 'VALIDATION_ERROR', 'PERIOD_LOCKED', 'POSTING_FAILED'],
     input: huyBody, output: z.any(),
     expose: { http: { method: 'POST', path: '/api/v1/kho/phieu-xuat/huy' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_issue', objectId: (i) => i.docKey },
     handler: (ctx, i) => huyPhieuXuat(ctx.data.tx, ctx.legacyAuth, i.docKey, i.reason),
   }),
-  // [2026-12-08 kiennt] NT-KHO-010 — duyệt / bỏ duyệt phiếu nhập kho lập ở Kho (quyền riêng kho:dieu-chinh-duyet) (đóng góp)
+  // [2026-12-08 kiennt] NT-KHO-010 — duyệt / bỏ duyệt phiếu nhập kho lập ở Kho (quyền riêng kho:adjustment-approve) (đóng góp)
   defineAction({
     id: 'kho.stock-receipt.approve', title: 'Duyệt phiếu nhập kho lập ở Kho — ghi sổ (bút toán + tồn kho); chỉ người được cấp quyền duyệt', tags,
-    permission: 'kho:dieu-chinh-duyet', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    permission: 'kho:adjustment-approve', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     errors: ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN', 'VALIDATION_ERROR', 'PERIOD_LOCKED', 'POSTING_FAILED'],
     input: duyetBody, output: z.any(),
     expose: { http: { method: 'POST', path: '/api/v1/kho/phieu-nhap/duyet' }, mcp: false, ai: 'deny' },
@@ -824,17 +824,17 @@ export const phieuKhoActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'kho.stock-receipt.unapprove', title: '(Đã bỏ) Bỏ duyệt phiếu nhập kho — luôn từ chối: dùng Lập điều chỉnh hoặc Huỷ', tags,
-    permission: 'kho:dieu-chinh-duyet', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    permission: 'kho:adjustment-approve', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     errors: ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN', 'VALIDATION_ERROR', 'PERIOD_LOCKED', 'POSTING_FAILED'],
     input: huyBody, output: z.any(),
     expose: { http: { method: 'POST', path: '/api/v1/kho/phieu-nhap/bo-duyet' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'stock_receipt', objectId: (i) => i.docKey },
     handler: (ctx, i) => boDuyetPhieu(ctx.data.tx, ctx.legacyAuth, i.docKey, i.reason),
   }),
-  // [2026-12-08 kiennt] NT-KHO-010 — duyệt / bỏ duyệt phiếu xuất kho lập ở Kho (quyền riêng kho:dieu-chinh-duyet) (đóng góp)
+  // [2026-12-08 kiennt] NT-KHO-010 — duyệt / bỏ duyệt phiếu xuất kho lập ở Kho (quyền riêng kho:adjustment-approve) (đóng góp)
   defineAction({
     id: 'kho.stock-issue.approve', title: 'Duyệt phiếu xuất kho lập ở Kho — ghi sổ (bút toán + tồn kho); chỉ người được cấp quyền duyệt', tags,
-    permission: 'kho:dieu-chinh-duyet', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    permission: 'kho:adjustment-approve', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     errors: ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN', 'VALIDATION_ERROR', 'PERIOD_LOCKED', 'POSTING_FAILED'],
     input: duyetBody, output: z.any(),
     expose: { http: { method: 'POST', path: '/api/v1/kho/phieu-xuat/duyet' }, mcp: false, ai: 'deny' },
@@ -843,7 +843,7 @@ export const phieuKhoActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'kho.stock-issue.unapprove', title: '(Đã bỏ) Bỏ duyệt phiếu xuất kho — luôn từ chối: dùng Lập điều chỉnh hoặc Huỷ', tags,
-    permission: 'kho:dieu-chinh-duyet', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
+    permission: 'kho:adjustment-approve', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'natural',
     errors: ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN', 'VALIDATION_ERROR', 'PERIOD_LOCKED', 'POSTING_FAILED'],
     input: huyBody, output: z.any(),
     expose: { http: { method: 'POST', path: '/api/v1/kho/phieu-xuat/bo-duyet' }, mcp: false, ai: 'deny' },

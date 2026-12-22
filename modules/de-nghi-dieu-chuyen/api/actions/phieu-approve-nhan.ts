@@ -1,7 +1,7 @@
 /**
  * POST /api/v1/m/de-nghi-dieu-chuyen/phieu/:id/duyet-nhan — shop NHẬN duyệt đề nghị chuyển về mình (máy bán), cùng ba bước prepare / record /
- * abort như `phieu.approve`. Khác: quyền `de-nghi-dieu-chuyen:duyet-nhan` và branchOf = chi nhánh NHẬN (nhân viên chỉ duyệt được đề nghị
- * chuyển về shop của mình). Phiếu KHO01 vẫn do màn gọi `POST /api/v1/kho/transfers` bằng phiên người duyệt (cần kho:chuyen-kho-lap tại shop
+ * abort như `phieu.approve`. Khác: quyền `de-nghi-dieu-chuyen:request-receiver-approve` và branchOf = chi nhánh NHẬN (nhân viên chỉ duyệt được đề nghị
+ * chuyển về shop của mình). Phiếu KHO01 vẫn do màn gọi `POST /api/v1/kho/transfers` bằng phiên người duyệt (cần kho:transfer-create tại shop
  * nhận); khuôn phiếu mang `deNghiId` — lớp phân quyền chi nhánh kiểm đề nghị rồi tính yêu cầu ở shop nhận.
  */
 // [2026-12-09 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-107: shop nhận duyệt đề nghị điều chuyển trên máy bán (đóng góp)

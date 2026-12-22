@@ -16,7 +16,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { P, purchaseApi, today, useNames, vnd } from '../du-lieu';
 import { UsageBar, dmy } from '../chung';
 import { NgayInput } from '@/components/NgayInput';
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { PhanBoTuan, type NhanHanMuc } from './PhanBoTuan'; // [2026-12-11 04:00 PM Nguyễn Văn Thủy] HMTUAN — phân bổ hạn mức nhãn theo tuần (đóng góp)
 import { BangNho } from '@/components/khung';
 // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: thẻ Đến hạn theo bố cục chung như MH11 (ThanhDanhSach · ô Tình trạng tuổi nợ · ngăn Bộ lọc · bảng gọn) (đóng góp)
@@ -100,7 +100,7 @@ function Limits({ asOf }: { asOf: string }) {
 function BrandLimit({ b, onChanged }: { b: Credit['brands'][number]; onChanged: () => void }) {
   const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const names = useNames();
-  const tt = useThaoTac('mua-hang.han-muc');
+  const tt = useScreenActions('mua-hang.han-muc');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState(b.branches[0]?.branchCode ?? '');
   const [amount, setAmount] = useState(50_000_000);
@@ -117,8 +117,8 @@ function BrandLimit({ b, onChanged }: { b: Credit['brands'][number]; onChanged: 
     <div className="mh-panel" style={{ marginTop: 10 }}>
       <h4>Hạn mức toàn nhãn {b.brandCode}: {vnd(b.limit)} <span className="badge badge-info">đã phân bổ {vnd(b.allocated)} · chưa phân bổ {vnd(b.unallocated)}</span></h4>
       <div className="mh-grid2">{b.branches.map((s) => <UsageBar key={s.branchCode} s={{ ...s, scope: names.branchName(s.branchCode) }} />)}</div>
-      <PhanBoTuan b={b} coQuyen={Boolean(tt.dieuChinh)} onChanged={onChanged} />
-      {tt.dieuChinh && <div className="row" style={{ gap: 6, alignItems: 'flex-end', marginTop: 6, flexWrap: 'wrap' }}>
+      <PhanBoTuan b={b} coQuyen={Boolean(tt.adjust)} onChanged={onChanged} />
+      {tt.adjust && <div className="row" style={{ gap: 6, alignItems: 'flex-end', marginTop: 6, flexWrap: 'wrap' }}>
         <b style={{ fontSize: 12 }}>Điều chuyển hạn mức:</b>
         <select className="select input" value={from} onChange={(e) => setFrom(e.target.value)}><option value="">Phần chưa phân bổ</option>{b.branches.map((x) => <option key={x.branchCode} value={x.branchCode}>{names.branchName(x.branchCode)}</option>)}</select>
         <span>→</span>

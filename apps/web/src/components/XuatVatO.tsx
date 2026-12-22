@@ -1,10 +1,10 @@
 // [2026-12-14 11:58 PM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô "Xuất VAT" trên dòng mặt hàng — dùng chung cho đơn mua, chính sách mua, đơn bán,
 // chính sách bán (BR-01). Tích (mặc định) = có hoá đơn, kê khai GTGT; bỏ tích = không hoá đơn (BR-02, BR-03). Đổi ô cần quyền
-// thue:bo-tich-xuat-vat (BR-06); chứng từ đã xuất hoá đơn / kê khai thì khoá (BR-07). Máy chủ kiểm lại cả hai (đóng góp)
+// thue:vat-flag-clear (BR-06); chứng từ đã xuất hoá đơn / kê khai thì khoá (BR-07). Máy chủ kiểm lại cả hai (đóng góp)
 import { useT } from '@bizcity/web-shell/i18n';
 import { useAuth } from '@/lib/auth';
 
-export const XUAT_VAT_PERMISSION = 'thue:bo-tich-xuat-vat';
+export const XUAT_VAT_PERMISSION = 'thue:vat-flag-clear';
 export const MSG_XUAT_VAT_KHONG_QUYEN = 'Bạn không có quyền thay đổi Xuất VAT. Vui lòng liên hệ quản trị hệ thống.';
 export const MSG_XUAT_VAT_DA_KHOA = 'Không thể thay đổi Xuất VAT do chứng từ đã xuất hóa đơn/kê khai thuế.';
 export const TIP_XUAT_VAT = 'Xuất VAT — tích (mặc định): mặt hàng có hoá đơn, kê khai thuế GTGT. Bỏ tích: không xuất hoá đơn, không kê khai GTGT; vẫn ghi doanh thu, giá vốn, tồn kho.';

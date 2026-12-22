@@ -13,7 +13,7 @@ import { useState, type ReactNode } from 'react';
 import { DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useCan, useChonDong, useMutation, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 
 const M = '/api/v1/m/hoa-don-dien-tu';
-const P_SUA = 'hoa-don-dien-tu:cai-dat-sua';
+const P_SUA = 'hoa-don-dien-tu:setting-update';
 
 type SecretInfo = { set: boolean; updatedAt: string | null; updatedBy: string | null };
 type So = {

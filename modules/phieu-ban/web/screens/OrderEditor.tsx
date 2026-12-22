@@ -25,7 +25,7 @@ const CLOSE_REASON: Record<string, string> = { delivered: 'đã giao đủ', man
 //   khuyến mại (vd đơn Copy) Ghi lại là mất căn cứ chương trình; sửa tay chiết khấu / giá / mã / quà của dòng khuyến mại → thành dòng gõ tay
 // [2026-12-15 01:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT trên dòng đơn — chưa đặt thì máy chủ điền (kế thừa chính sách BH18 / Khai thuế) (đóng góp)
 type DraftLine = { lineKey: string; sku: string; qty: string; unitPrice: string; discount: string; isGift: boolean; policyRef?: PolicyRef; xuatVat?: boolean };
-const XUAT_VAT_PERMISSION = 'thue:bo-tich-xuat-vat';
+const XUAT_VAT_PERMISSION = 'thue:vat-flag-clear';
 const MSG_XUAT_VAT_KHONG_QUYEN = 'Bạn không có quyền thay đổi Xuất VAT. Vui lòng liên hệ quản trị hệ thống.';
 const TIP_XUAT_VAT = 'Xuất VAT — tích (mặc định): mặt hàng có hoá đơn, kê khai GTGT. Bỏ tích: không xuất hoá đơn (phiếu bán khi giao tách sang phiếu số + Z); vẫn ghi doanh thu, giá vốn, tồn kho. Dòng áp chương trình khuyến mại kế thừa ô của chương trình.';
 type Draft = {
@@ -94,10 +94,10 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
   const editable = !cur || ['draft', 'pending', 'open'].includes(status);
   const write = can('phieu-ban:write');
   const approver = can('phieu-ban:order-approve');
-  const canWholesale = can('phieu-ban:ban-buon');
+  const canWholesale = can('phieu-ban:wholesale');
   const quyenXuatVat = can(XUAT_VAT_PERMISSION);
-  const shipLap = can('phieu-ban:giao-hang-lap');
-  const shipSua = can('phieu-ban:giao-hang-sua');
+  const shipLap = can('phieu-ban:delivery-create');
+  const shipSua = can('phieu-ban:delivery-update');
   // Danh sách không kèm chuyến giao — mở đơn thì đọc chi tiết (có chuyến giao).
   const detail = useQuery({ queryKey: ['phieu-ban', 'order', order?.id], enabled: Boolean(order), queryFn: () => api.get<Order>(`${M}/orders/${order!.id}`) });
   useEffect(() => { if (detail.data) setCur(detail.data); }, [detail.data]);
@@ -168,19 +168,19 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
   const shipTo = (sid: string, to: ShipStatus, label: string) =>
     setHoi({ title: label, noteLabel: `Ghi chú${to === 'returned' ? ' / lý do hoàn' : ''} (tuỳ chọn)`, required: false, tracking: to === 'shipping',
       ok: (note, tracking) => act(`shipments/${sid}/status`, { status: to, ...(note ? { note } : {}), ...(tracking ? { trackingNo: tracking } : {}) }) });
-  const noShipLap = shipLap ? '' : 'Cần quyền phieu-ban:giao-hang-lap';
-  const noShipSua = shipSua ? '' : 'Cần quyền phieu-ban:giao-hang-sua (cập nhật chuyến giao)';
+  const noShipLap = shipLap ? '' : 'Cần quyền phieu-ban:delivery-create';
+  const noShipSua = shipSua ? '' : 'Cần quyền phieu-ban:delivery-update (cập nhật chuyến giao)';
   const lockedHead = status === 'open';
   const noWrite = write ? '' : 'Cần quyền phieu-ban:write (kế toán, kế toán trưởng, chủ đơn vị)';
   const noApprove = approver ? '' : 'Chỉ kế toán trưởng / chủ đơn vị duyệt (quyền phieu-ban:order-approve)';
   // NT-BH-041 Q7: không có quyền KHO01 → nút mờ kèm câu nói quyền thiếu (máy chủ vẫn chặn 403).
-  const khoLap = can('kho:chuyen-kho-lap');
+  const khoLap = can('kho:transfer-create');
   const noKhoLap = !write ? noWrite : khoLap ? '' : 'Cần quyền Lập phiếu chuyển kho (KHO01)';
   const [lapCk, setLapCk] = useState(false);
   const transfers = cur?.transfers ?? [];
   // Trạng thái hiện tại của các phiếu chuyển (KHO01); không có quyền xem KHO01 / lỗi → dùng trạng thái lúc lập.
   const live = useQuery({
-    queryKey: ['phieu-ban', 'order-transfers', cur?.id, transfers.map((t) => t.id).join(',')], enabled: transfers.length > 0 && can('kho:chuyen-kho-xem'), retry: false,
+    queryKey: ['phieu-ban', 'order-transfers', cur?.id, transfers.map((t) => t.id).join(',')], enabled: transfers.length > 0 && can('kho:transfer-read'), retry: false,
     queryFn: async () => Object.fromEntries(await Promise.all(transfers.map(async (t) => [t.id, (await api.get<{ status: string }>(`${KHO_TRANSFERS}/${t.id}`)).status] as const))) as Record<string, string>,
   });
 
@@ -333,10 +333,10 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
             {d.saleChannel && !channels.some((c) => c.code === d.saleChannel) && <option value={d.saleChannel}>{cur?.saleChannelName ?? d.saleChannel}</option>}
           </select>
         </Field>
-        {/* NT-BH-079 §2.1, §2.5: Loại bán — chọn Bán buôn cần quyền phieu-ban:ban-buon; đơn Đã gửi (đang giữ hàng) không đổi */}
+        {/* NT-BH-079 §2.1, §2.5: Loại bán — chọn Bán buôn cần quyền phieu-ban:wholesale; đơn Đã gửi (đang giữ hàng) không đổi */}
         <Field label="Loại bán" hint={d.saleType === 'wholesale' ? 'Khuyến mại tính theo loại đơn "bán sỉ"; phiếu bán khi giao là Bán buôn' : 'Khuyến mại tính theo loại đơn "đặt hàng"'}>
           <select className="input" value={d.saleType} disabled={!editable || lockedHead || !canWholesale}
-            title={lockedHead ? 'Đơn đang giữ hàng — không đổi loại bán; đóng đơn rồi lập đơn mới' : !canWholesale ? 'Cần quyền Lập phiếu bán buôn (phieu-ban:ban-buon) — nhờ quản trị gán ở HT12' : 'Bán lẻ / Bán buôn: khuyến mại "chỉ đơn bán sỉ", lý do xuất bán buôn, ký hiệu hoá đơn bán buôn'}
+            title={lockedHead ? 'Đơn đang giữ hàng — không đổi loại bán; đóng đơn rồi lập đơn mới' : !canWholesale ? 'Cần quyền Lập phiếu bán buôn (phieu-ban:wholesale) — nhờ quản trị gán ở HT12' : 'Bán lẻ / Bán buôn: khuyến mại "chỉ đơn bán sỉ", lý do xuất bán buôn, ký hiệu hoá đơn bán buôn'}
             onChange={(e) => setD({ ...d, saleType: e.target.value as Draft['saleType'] })}>
             <option value="retail">Bán lẻ</option><option value="wholesale">Bán buôn</option>
           </select>

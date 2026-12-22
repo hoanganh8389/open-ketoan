@@ -19,7 +19,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Lập, sửa, gửi duyệt, huỷ nháp, ghi đã chuyển: nhan-su:chi-luong-lap. Duyệt cấp 1, trả lại: nhan-su:lenh-chi-duyet (kế toán trưởng, chủ đơn vị). Duyệt cấp 2: nhan-su:lenh-chi-duyet-2 (chủ đơn vị). Người lập không duyệt, một người không duyệt cả hai cấp (NS_LC_SOD). Không quyền → ẩn nút; máy chủ vẫn 403."
+      "answer": "Lập, sửa, gửi duyệt, huỷ nháp, ghi đã chuyển: nhan-su:salary-payment-create. Duyệt cấp 1, trả lại: nhan-su:payment-order-approve (kế toán trưởng, chủ đơn vị). Duyệt cấp 2: nhan-su:payment-order-approve-final (chủ đơn vị). Người lập không duyệt, một người không duyệt cả hai cấp (NS_LC_SOD). Không quyền → ẩn nút; máy chủ vẫn 403."
     },
     {
       "id": "Q-CHUNG-02",

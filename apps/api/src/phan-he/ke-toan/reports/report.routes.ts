@@ -44,8 +44,7 @@ import { internalPairDetail, internalPairs } from './internal-pairs.js';
 import { BCTC_REPORTS, bctcSaveSchema, lapBctcService } from './lap-bctc.js';
 import { bctcTongHopService } from './bctc-tong-hop.js'; // [2026-12-22 08:50 AM kiennt] BL-12 — bộ báo cáo tổng hợp có loại trừ (đóng góp)
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Lập BCTC gác theo thao tác màn ACC99 (lưu / xoá) (đóng góp)
-import { quyenThaoTac } from '../../../modules/access/man-hinh.js';
-import '../man-hinh-ke-toan.js'; // đăng ký màn Kế toán trước khi lệnh đọc quyền
+import { perm } from '../../../modules/access/permissions.js';
 import { defineAction, mountActions, registerActions, type AnyActionDef } from '../../../core/actions.js';
 import { reportActions } from './report.actions.js';
 import { EXPENSE_GROUPS, type ExpenseGroup } from './control-reports.js';
@@ -69,7 +68,7 @@ const postingGroups = z
 const bctcWriteActions = [
   defineAction({
     id: 'ke-toan.financial-statement.save', title: 'Ghi bộ báo cáo tài chính đã lập', tags,
-    get permission() { return quyenThaoTac('ke-toan.lap-bctc', 'luu'); }, // [2026-11-13 08:00 PM kiennt] NT-HT-003 — thao tác luu của màn ACC99 (đóng góp)
+    get permission() { return perm('ke-toan:financial-statement-save'); }, // [2026-11-13 08:00 PM kiennt] NT-HT-003 — thao tác luu của màn ACC99 (đóng góp)
     effect: 'write', sideEffects: ['documents'], idempotency: 'required',
     input: bctcSaveSchema, output: z.any(),
     expose: { http: { method: 'PUT', path: '/api/v1/financial-statements' }, mcp: false, ai: 'deny' },
@@ -78,7 +77,7 @@ const bctcWriteActions = [
   }),
   defineAction({
     id: 'ke-toan.financial-statement.delete', title: 'Xoá bộ báo cáo tài chính đã lập', tags,
-    get permission() { return quyenThaoTac('ke-toan.lap-bctc', 'xoa'); }, // [2026-11-13 08:00 PM kiennt] NT-HT-003 — thao tác xoa của màn ACC99 (đóng góp)
+    get permission() { return perm('ke-toan:financial-statement-delete'); }, // [2026-11-13 08:00 PM kiennt] NT-HT-003 — thao tác xoa của màn ACC99 (đóng góp)
     effect: 'write', sideEffects: ['documents'], idempotency: 'required',
     input: z.object({ id: z.coerce.number().int().positive() }), output: z.any(),
     expose: { http: { method: 'DELETE', path: '/api/v1/financial-statements/:id' }, mcp: false, ai: 'deny' },
@@ -122,7 +121,7 @@ const idTongHop = z.object({ id: z.coerce.number().int().positive() });
 const tongHopActions = [
   defineAction({
     id: 'ke-toan.combined-report.prepare', title: 'Lập bộ báo cáo tài chính tổng hợp (loại trừ ngoài sổ)', tags,
-    get permission() { return quyenThaoTac('ke-toan.lap-bctc', 'lapTongHop'); },
+    get permission() { return perm('ke-toan:financial-statement-consolidate'); },
     effect: 'write', sideEffects: ['documents'], idempotency: 'required',
     input: kyTongHop, output: z.any(),
     expose: { http: { method: 'POST', path: '/api/v1/combined-reports' }, mcp: false, ai: 'deny' },
@@ -131,7 +130,7 @@ const tongHopActions = [
   }),
   defineAction({
     id: 'ke-toan.combined-report.submit', title: 'Gửi duyệt bộ báo cáo tổng hợp', tags,
-    get permission() { return quyenThaoTac('ke-toan.lap-bctc', 'lapTongHop'); },
+    get permission() { return perm('ke-toan:financial-statement-consolidate'); },
     effect: 'write', sideEffects: ['documents'], idempotency: 'required',
     input: idTongHop, output: z.any(),
     expose: { http: { method: 'POST', path: '/api/v1/combined-reports/:id/submit' }, mcp: false, ai: 'deny' },
@@ -428,12 +427,12 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // [2026-12-21 09:45 PM kiennt] BL-14 — trung tâm kiểm soát chuỗi (M01): tám chỉ số từ sổ, cây đơn vị cộng dồn; danh sách chứng từ của một chỉ số (đóng góp)
-  //   Giá trị hàng (giá vốn) chỉ trả cho người có quyền xem giá vốn (ke-toan:gia-von-xem); thiếu quyền nhận null, không phải 0.
+  //   Giá trị hàng (giá vốn) chỉ trả cho người có quyền xem giá vốn (ke-toan:cogs-read); thiếu quyền nhận null, không phải 0.
   const chainQuery = z.object({ from: date, to: date, branchCodes, unit: z.string().trim().min(1).max(64).optional().describe('Mã đơn vị: chỉ lấy đơn vị đó và các cấp con') });
   const chainArgs = async (req: Parameters<typeof authOf>[0], q: { from: string; to: string; branchCodes?: string[]; unit?: string }) => {
     const auth = authOf(req);
     const { branchIds } = await resolveScope(auth, q.branchCodes);
-    return { tenantId: auth.tenantId, from: q.from, to: q.to, branchIds, unit: q.unit, canSeeCost: auth.permissions.has('ke-toan:gia-von-xem' as never) };
+    return { tenantId: auth.tenantId, from: q.from, to: q.to, branchIds, unit: q.unit, canSeeCost: auth.permissions.has('ke-toan:cogs-read' as never) };
   };
   r.get('/api/v1/reports/chain-control', {
     preHandler: pre,

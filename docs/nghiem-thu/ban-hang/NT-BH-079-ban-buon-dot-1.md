@@ -65,7 +65,7 @@
 
 ### 2.5. Quyền (dòng 43)
 
-- Quyền mới **`phieu-ban:ban-buon`** "Lập / sửa phiếu bán và đơn đặt hàng **Bán buôn**" (mặc định: chủ đơn vị, kế toán trưởng, kế toán — Hoàng chốt 02/12; bỏ / gán ở HT12).
+- Quyền mới **`phieu-ban:wholesale`** "Lập / sửa phiếu bán và đơn đặt hàng **Bán buôn**" (mặc định: chủ đơn vị, kế toán trưởng, kế toán — Hoàng chốt 02/12; bỏ / gán ở HT12).
 - Máy chủ kiểm: Ghi phiếu / đơn có Loại bán = Bán buôn, hoặc đổi phiếu / đơn đang Bán buôn về Bán lẻ, mà không có quyền → 403 "Cần quyền Lập phiếu bán buôn". Màn khoá lựa chọn Bán buôn khi không có quyền (rê chuột thấy lý do).
 - Phiếu sinh tự động từ đơn Bán buôn (Giao / chuyến Đã giao) không kiểm lại quyền (người lập đơn đã có quyền lúc lập).
 
@@ -107,7 +107,7 @@ Cửa hàng CN01. SUA79 Hộp, thuế R08, giá cửa hàng 100.000 (trước th
 | Duyệt phiếu Bán lẻ | Không `reasonCode`; bút toán `reason_code = XBA`; Có 51111 = 200.000 | như trên |
 | Duyệt phiếu Bán buôn khi chưa khai lý do | Duyệt được, không `reasonCode` (lý do mặc định) | như trên |
 | Người dùng vai trò `accountant` ghi phiếu / đơn Bán buôn | Được (mặc định có quyền, chốt 02/12) | như trên |
-| Người dùng thiếu `phieu-ban:ban-buon` lập / sửa / đổi khỏi Bán buôn | 403 FORBIDDEN "Cần quyền Lập phiếu bán buôn"; Bán lẻ qua | `modules/phieu-ban/test/ban-buon.test.ts` (`checkWholesale`) (đề xuất — tệp ở nhánh code) |
+| Người dùng thiếu `phieu-ban:wholesale` lập / sửa / đổi khỏi Bán buôn | 403 FORBIDDEN "Cần quyền Lập phiếu bán buôn"; Bán lẻ qua | `modules/phieu-ban/test/ban-buon.test.ts` (`checkWholesale`) (đề xuất — tệp ở nhánh code) |
 | THUE03 sổ ký hiệu bán buôn C26TBB, CN05 riêng C26TBN, CN01 không khai | Xuất: CN01 `invoiceSeriesWholesale = C26TBB` (`so`), CN05 `C26TBN` (`chi-nhanh`); sổ trống → bằng ký hiệu chung (`chung`) | `apps/api/test/nt-bh-079-ban-buon-dot-1.test.ts` (đề xuất — tệp ở nhánh code) + `modules/hoa-don-dien-tu` (hàm `effectiveFor`) |
 | Hàm: loại đơn gửi Core theo chứng từ × loại bán; kiểm điều kiện loại đơn của chương trình trên phiếu | | `modules/phieu-ban/test/ban-buon.test.ts` (đề xuất — tệp ở nhánh code) |
 
@@ -116,7 +116,7 @@ Cửa hàng CN01. SUA79 Hộp, thuế R08, giá cửa hàng 100.000 (trước th
 | Mã | Chọn tạm | Phương án khác | Lý do |
 |---|---|---|---|
 | S1 | BH20 Bán lẻ gửi loại đơn `so` (đơn đặt hàng); BH20 Bán buôn gửi `wholesale` | (b) BH20 Bán lẻ vẫn gửi `retail` | BH18 ghi "bán lẻ (máy bán)" / "đơn đặt hàng" — chương trình "chỉ đơn đặt hàng" mới áp được cho BH20. Hệ quả: chương trình chỉ tick "bán lẻ" thôi không áp cho BH20 (trước đây áp nhầm) |
-| S2 | ~~Quyền `phieu-ban:ban-buon` mặc định chủ đơn vị + kế toán trưởng~~ → chốt §9: thêm kế toán | (b) thêm kế toán | Bán buôn có giá / chiết khấu riêng, giao quyền có chủ đích ở HT12 |
+| S2 | ~~Quyền `phieu-ban:wholesale` mặc định chủ đơn vị + kế toán trưởng~~ → chốt §9: thêm kế toán | (b) thêm kế toán | Bán buôn có giá / chiết khấu riêng, giao quyền có chủ đích ở HT12 |
 | S3 | Chưa khai Lý do xuất bán buôn → vẫn duyệt, dùng lý do mặc định | (b) chặn duyệt tới khi khai | "Mặc định cho phép, nhắc khi sai" (R-GATE-9); Đợt 0 kế toán khai lý do trước khi dùng |
 | S4 | Quyền "Bán dưới giá bảng giá" để **đợt 3** | Làm ngay | Đợt 1 giá tự điền vẫn là giá lẻ của cửa hàng (bảng giá sỉ theo nhóm khách là đợt 2, Core) → mọi phiếu bán buôn đều "dưới giá"; kiểm bây giờ chặn nhầm |
 | S5 | Chưa tự chọn Bán buôn theo nhóm khách | Tự chọn khi khách thuộc nhóm có bảng giá sỉ | Bảng giá gán nhóm khách là đợt 2 (Core) |
@@ -169,5 +169,5 @@ Nhánh repo khác (chỉ commit, chưa đẩy): `open-ketoan-bridge` `feat/nt-bh
 | # | Câu hỏi | Chốt | Cách làm |
 |---|---|---|---|
 | S1 | BH20 Bán lẻ gửi loại đơn gì | Giữ **"đơn đặt hàng" (`so`)** — chương trình chỉ tick "Hóa đơn bán lẻ" không áp cho BH20 | Không đổi code |
-| S2 | Quyền `phieu-ban:ban-buon` mặc định | **Thêm vai trò Kế toán** (chủ đơn vị, kế toán trưởng, kế toán) | Manifest `modules/phieu-ban/bizcity.module.json` + `bizcity.authz.json`; test API ca §2.5 đổi thành "Kế toán được"; ca 403 khoá ở `modules/phieu-ban/test/ban-buon.test.ts` (đề xuất — tệp ở nhánh code) |
+| S2 | Quyền `phieu-ban:wholesale` mặc định | **Thêm vai trò Kế toán** (chủ đơn vị, kế toán trưởng, kế toán) | Manifest `modules/phieu-ban/bizcity.module.json` + `bizcity.authz.json`; test API ca §2.5 đổi thành "Kế toán được"; ca 403 khoá ở `modules/phieu-ban/test/ban-buon.test.ts` (đề xuất — tệp ở nhánh code) |
 | Giữ chỗ | `PhieuHangForm.tsx`, `modules/phieu-ban/api/order-service.ts` (dòng NT-DM-021) | kiennt đồng ý nhường, Hoàng xác nhận 02/12 | Ghi ở nhánh giữ chỗ docs/claim-nt-bh-079 (nhánh, chưa đẩy) |

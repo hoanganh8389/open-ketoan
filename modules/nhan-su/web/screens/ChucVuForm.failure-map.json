@@ -18,7 +18,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Đồng bộ: nhan-su:cai-dat-sua và quyền phân quyền users:write (danh sách vai trò chỉ người đó đọc được), có quyền mọi chi nhánh. Sửa cấp / cách chọn: nhan-su:cai-dat-sua, mọi chi nhánh. Không quyền → ẩn nút, máy chủ 403."
+      "answer": "Đồng bộ: nhan-su:setting-update và quyền phân quyền users:write (danh sách vai trò chỉ người đó đọc được), có quyền mọi chi nhánh. Sửa cấp / cách chọn: nhan-su:setting-update, mọi chi nhánh. Không quyền → ẩn nút, máy chủ 403."
     },
     {
       "id": "Q-CHUNG-02",

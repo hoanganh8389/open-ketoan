@@ -14,7 +14,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { errorText } from '@/lib/api';
 import { firstDayOfMonth, today } from '@/lib/format';
 import { dongChungTu } from '@/lib/trangThai';
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ThanhDanhSach } from '@/components/khung/ThanhDanhSach';
@@ -32,7 +32,7 @@ import { DeNghiForm } from './DeNghiForm';
 const lopDong = (s: DnStatus) => dongChungTu(s === 'converted' ? 'done' : s);
 
 export function DeNghiPage() {
-  const tt = useThaoTac('de-nghi-dieu-chuyen.phieu');
+  const tt = useScreenActions('de-nghi-dieu-chuyen.phieu');
   const nav = useNavigate();
   const qc = useQueryClient();
   const nb = useNutBang();
@@ -105,13 +105,13 @@ export function DeNghiPage() {
       const cho = r.status === 'pending';
       const muc: ReactNode[] = [];
       const daDuyet = r.status === 'approved' && !r.transfer;
-      if (cho && tt.duyet) muc.push(<button key="duyet" type="button" className="ct-dong-muc" disabled={act.isPending} title="Duyệt đề nghị — chưa lập phiếu chuyển kho" onClick={() => void duyet(r)}>Duyệt</button>);
+      if (cho && tt.approve) muc.push(<button key="duyet" type="button" className="ct-dong-muc" disabled={act.isPending} title="Duyệt đề nghị — chưa lập phiếu chuyển kho" onClick={() => void duyet(r)}>Duyệt</button>);
       // Quyền Lập phiếu chuyển kho (KHO01) máy chủ kiểm khi bấm; thiếu thì báo lỗi rõ.
-      if ((cho || daDuyet) && tt.duyet) muc.push(<button key="tao" type="button" className="ct-dong-muc" disabled={act.isPending} title="Lập phiếu chuyển kho KHO01 nháp, mở ở Chuyển kho để sửa rồi Duyệt xuất" onClick={() => void taoPhieu(r)}>{cho ? 'Duyệt kiêm tạo phiếu chuyển kho' : 'Tạo phiếu chuyển kho'}</button>);
-      if ((cho || daDuyet) && tt.duyet) muc.push(<button key="tc" type="button" className="ct-dong-muc" disabled={act.isPending} title="Từ chối đề nghị (lý do bắt buộc)" onClick={() => void tuChoi(r)}>Từ chối</button>);
-      if (cho && tt.them) muc.push(<button key="huy" type="button" className="ct-dong-muc" disabled={act.isPending} title="Huỷ đề nghị đang chờ duyệt" onClick={() => void huy(r)}>Huỷ đề nghị</button>);
+      if ((cho || daDuyet) && tt.approve) muc.push(<button key="tao" type="button" className="ct-dong-muc" disabled={act.isPending} title="Lập phiếu chuyển kho KHO01 nháp, mở ở Chuyển kho để sửa rồi Duyệt xuất" onClick={() => void taoPhieu(r)}>{cho ? 'Duyệt kiêm tạo phiếu chuyển kho' : 'Tạo phiếu chuyển kho'}</button>);
+      if ((cho || daDuyet) && tt.approve) muc.push(<button key="tc" type="button" className="ct-dong-muc" disabled={act.isPending} title="Từ chối đề nghị (lý do bắt buộc)" onClick={() => void tuChoi(r)}>Từ chối</button>);
+      if (cho && tt.create) muc.push(<button key="huy" type="button" className="ct-dong-muc" disabled={act.isPending} title="Huỷ đề nghị đang chờ duyệt" onClick={() => void huy(r)}>Huỷ đề nghị</button>);
       if (r.transfer) muc.push(<button key="ck" type="button" className="ct-dong-muc" title={`Mở phiếu chuyển kho ${r.transfer.docNo} ở KHO01 — nháp thì sửa / Duyệt xuất, đã xuất thì theo dõi nhận hàng`} onClick={() => nav(chuyenKhoUrl(r.transfer!.id))}>Mở phiếu chuyển kho</button>);
-      return <ChucNangDong chinh={cho && tt.them ? 'Sửa' : 'Xem'} onChinh={() => moPhieu(r)} phu={muc.length ? <>{muc}</> : undefined} />;
+      return <ChucNangDong chinh={cho && tt.create ? 'Sửa' : 'Xem'} onChinh={() => moPhieu(r)} phu={muc.length ? <>{muc}</> : undefined} />;
     } },
   ];
 
@@ -123,19 +123,19 @@ export function DeNghiPage() {
           chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => setF((o) => ({ ...o, branchCodes })) }}
           ky={{ from: f.from, to: f.to, onChange: (from, to) => setF((o) => ({ ...o, from, to })) }}
           /* [2026-12-15 07:58 AM Võ Hoàng] PHASE-047 — S047-37: chip Trạng thái → Bộ lọc; việc của cột Chức năng có thêm ở thanh Đã chọn (chọn một dòng) (đóng góp) */
-          them={tt.them ? { chinh: { key: 'moi', label: 'Đề nghị điều chuyển', onClick: () => moPhieu(null) }, luaChon: [] } : undefined}
+          them={tt.create ? { chinh: { key: 'moi', label: 'Đề nghị điều chuyển', onClick: () => moPhieu(null) }, luaChon: [] } : undefined}
           boLoc={bl.boLoc(<div className="field"><label>Trạng thái</label>
             <select className="select input" value={bl.nhap.trangThai} onChange={(e) => bl.dat('trangThai', e.target.value as DnStatus | '')}>
               <option value="">Tất cả ({all.length})</option>
               {(Object.keys(DN_STATUS) as DnStatus[]).map((k) => <option key={k} value={k}>{DN_STATUS[k]} ({all.filter((r) => r.status === k).length})</option>)}
             </select></div>)}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
-            <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? undefined : 'Chọn đúng một dòng'} onClick={() => mot && moPhieu(mot)}>{motCho && tt.them ? 'Sửa' : 'Xem'}</button>
-            {tt.duyet && <button type="button" className="btn btn-sm" disabled={act.isPending || !motCho} title="Duyệt đề nghị — chưa lập phiếu chuyển kho (chọn một đề nghị chờ duyệt)" onClick={() => mot && void duyet(mot)}>Duyệt</button>}
+            <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? undefined : 'Chọn đúng một dòng'} onClick={() => mot && moPhieu(mot)}>{motCho && tt.create ? 'Sửa' : 'Xem'}</button>
+            {tt.approve && <button type="button" className="btn btn-sm" disabled={act.isPending || !motCho} title="Duyệt đề nghị — chưa lập phiếu chuyển kho (chọn một đề nghị chờ duyệt)" onClick={() => mot && void duyet(mot)}>Duyệt</button>}
             {/* Quyền Lập phiếu chuyển kho (KHO01) máy chủ kiểm khi bấm; thiếu thì báo lỗi rõ. */}
-            {tt.duyet && <button type="button" className="btn btn-sm" disabled={act.isPending || !(motCho || motDaDuyet)} title="Lập phiếu chuyển kho KHO01 nháp, mở ở Chuyển kho để sửa rồi Duyệt xuất" onClick={() => mot && void taoPhieu(mot)}>{motCho ? 'Duyệt kiêm tạo phiếu chuyển kho' : 'Tạo phiếu chuyển kho'}</button>}
-            {tt.duyet && <button type="button" className="btn btn-sm" disabled={act.isPending || !(motCho || motDaDuyet)} title="Từ chối đề nghị (lý do bắt buộc)" onClick={() => mot && void tuChoi(mot)}>Từ chối</button>}
-            {tt.them && <button type="button" className="btn btn-sm" disabled={act.isPending || !motCho} style={{ color: '#d92d20' }} title="Huỷ đề nghị đang chờ duyệt" onClick={() => mot && void huy(mot)}>Huỷ đề nghị</button>}
+            {tt.approve && <button type="button" className="btn btn-sm" disabled={act.isPending || !(motCho || motDaDuyet)} title="Lập phiếu chuyển kho KHO01 nháp, mở ở Chuyển kho để sửa rồi Duyệt xuất" onClick={() => mot && void taoPhieu(mot)}>{motCho ? 'Duyệt kiêm tạo phiếu chuyển kho' : 'Tạo phiếu chuyển kho'}</button>}
+            {tt.approve && <button type="button" className="btn btn-sm" disabled={act.isPending || !(motCho || motDaDuyet)} title="Từ chối đề nghị (lý do bắt buộc)" onClick={() => mot && void tuChoi(mot)}>Từ chối</button>}
+            {tt.create && <button type="button" className="btn btn-sm" disabled={act.isPending || !motCho} style={{ color: '#d92d20' }} title="Huỷ đề nghị đang chờ duyệt" onClick={() => mot && void huy(mot)}>Huỷ đề nghị</button>}
             {mot?.transfer && <button type="button" className="btn btn-sm" title={`Mở phiếu chuyển kho ${mot.transfer.docNo} ở KHO01 — nháp thì sửa / Duyệt xuất, đã xuất thì theo dõi nhận hàng`} onClick={() => nav(chuyenKhoUrl(mot.transfer!.id))}>Mở phiếu chuyển kho</button>}
           </>}} />
         {bao && <div className="alert alert-ok" role="status" style={{ margin: '6px 0' }}>{bao}</div>}

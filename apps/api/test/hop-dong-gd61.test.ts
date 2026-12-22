@@ -42,7 +42,7 @@ describe('GĐ6.1 — rà soát kiến trúc hợp đồng', () => {
 
   it('người không có quyền duyệt bấm Mua lẻ → hồ sơ Chờ duyệt, không bỏ qua duyệt', async () => {
     const me = await as(kt, 'GET', '/api/v1/auth/me');
-    const coDuyet = JSON.stringify(me.body).includes('mua-hang:hop-dong-duyet');
+    const coDuyet = JSON.stringify(me.body).includes('mua-hang:contract-approve');
     const r = await as(kt, 'POST', '/api/v1/purchase/contracts/retail', { partnerCode: NCC, docDate: '2026-11-10' });
     expect(r.status, JSON.stringify(r.body)).toBeLessThan(300);
     const c = (await call(t, 'GET', `/api/v1/purchase/contracts/detail?code=${r.body.data.code}`)).body.data.contract;

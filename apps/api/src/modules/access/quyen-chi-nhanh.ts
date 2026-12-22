@@ -3,7 +3,7 @@
 // [2026-11-14 09:30 PM kiennt] NT-HT-003 — chuyển từ phan-he/ sang modules/access (lớp P, chốt mục 8 câu 3) (đóng góp)
 // [2026-11-13 06:30 PM kiennt] PHAN-QUYEN — bản thử: quyền THEO CHI NHÁNH — vai trò gán tại chi nhánh chỉ có hiệu lực ở chi nhánh đó; người có lần gán theo chi nhánh chỉ làm việc ở các chi nhánh đó (đóng góp)
 /**
- * QUYỀN THEO CHI NHÁNH (bản thử, kết hợp sổ đăng ký màn hình man-hinh.ts):
+ * QUYỀN THEO CHI NHÁNH (bản thử, kết hợp bảng gác lệnh route-guards.ts):
  * - Lần gán vai trò "tại chi nhánh B" (HT12, user_role_assignments.scope_type = 'branch'; gán 'warehouse' chỉ mở chi nhánh của kho vào phạm vi) còn hiệu
  *   lực hôm nay → quyền của vai trò đó CHỈ có ở B (vai trò hệ thống, hoặc vai trò của đơn vị: nền + Cho − Cấm; Cấm toàn đơn vị vẫn trừ).
  * - Phạm vi làm việc: người có ít nhất một lần gán theo chi nhánh / kho → chỉ các chi nhánh đó; không có → mọi chi nhánh.
@@ -42,7 +42,8 @@ import { db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import { ok } from '../../core/http.js';
 import { getSetting } from '@bizcity/platform/core/settings';
-import { kiemLenhManHinh, manHinhRoutes } from './man-hinh.js';
+import { checkRouteGuards } from './route-guards.js';
+import { permissionRoutes } from './permission-routes.js';
 
 const TODAY_VN = sql`(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`;
 // [2026-11-17 04:40 PM khanhtd] NT-HT-003 — GĐ5: khai triển lần gán (chi nhánh / kho / nút sơ đồ tổ chức) lấy từ Core — một nơi tính phạm vi
@@ -119,6 +120,17 @@ export async function quyenTheoChiNhanh(auth: AuthContext): Promise<QuyenChiNhan
   const toan = che === 'chat' && (await dsToanDonVi(auth.tenantId)).includes(uid);
   const gan = await lanGanCuaNguoi(auth.tenantId, uid);
   if (!gan.length) return che === 'chat' && !toan ? RONG_Q : KHONG;
+  const { theoChiNhanh, camTheoChiNhanh } = await quyenTaiTungChiNhanh(auth, uid, gan);
+  const branches = Object.keys(theoChiNhanh).sort();
+  if (toan) return { branches: null, theoChiNhanh, camTheoChiNhanh };
+  if (!branches.length && che === 'chat') return { ...RONG_Q, camTheoChiNhanh };
+  return { branches: branches.length ? branches : null, theoChiNhanh, camTheoChiNhanh };
+}
+
+// [2026-12-23 12:30 AM Nguyễn Văn Thủy] BL-25 — tách khỏi công tắc: quyền cộng thêm / bị Cấm tại từng chi nhánh làm việc (lần gán HT12, vùng khai triển theo cây) — API quyền dùng chung (đóng góp)
+/** Quyền CỘNG THÊM (ngoài quyền cả đơn vị `auth.permissions`) và quyền bị Cấm tại từng chi nhánh làm việc của người dùng. */
+export async function quyenTaiTungChiNhanh(auth: AuthContext, uid: string, gan?: Gan[]): Promise<Pick<QuyenChiNhanh, 'theoChiNhanh' | 'camTheoChiNhanh'>> {
+  gan ??= await lanGanCuaNguoi(auth.tenantId, uid);
   const tenant = await extraAuthz(uid);
   const ids = [...new Set(gan.map((g) => g.tenant_role_id).filter((x): x is string => !!x))];
   const rules = ids.length
@@ -144,10 +156,7 @@ export async function quyenTheoChiNhanh(auth: AuthContext): Promise<QuyenChiNhan
     });
     theoChiNhanh[code] = [...p].filter((x) => !auth.permissions.has(x)).sort();
   }
-  const branches = Object.keys(theoChiNhanh).sort();
-  if (toan) return { branches: null, theoChiNhanh, camTheoChiNhanh };
-  if (!branches.length && che === 'chat') return { ...RONG_Q, camTheoChiNhanh };
-  return { branches: branches.length ? branches : null, theoChiNhanh, camTheoChiNhanh };
+  return { theoChiNhanh, camTheoChiNhanh };
 }
 
 /** Quyền bị luật Cấm `cam` chặn: khớp chính quyền đó hoặc quyền gốc kéo theo nó (Cấm documents:write chặn cả quyền chi tiết của phiếu). */
@@ -271,7 +280,7 @@ type Nguon = 'ban-ghi' | 'than' | 'dang-lam' | 'khong';
 // [2026-12-10 12:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-107: shop NHẬN duyệt đề nghị điều chuyển KHO04 trên máy bán → lập phiếu chuyển kho KHO01
 // xuất từ shop gửi. Chỉ lệnh POST /api/v1/kho/transfers có `deNghiId`: đề nghị phải đang "Đang lập chuyển kho" do CHÍNH người gọi giữ chỗ
 // (bước prepare, còn hạn 2 phút), đúng chi nhánh gửi / nhận và đúng dòng hàng (mã + số lượng) → yêu cầu tính ở chi nhánh NHẬN (quyền
-// kho:chuyen-kho-lap tại shop nhận). Sai bất kỳ điều nào → 403, không rơi về cách cũ. Không có `deNghiId` → giữ nguyên luật cũ (đóng góp)
+// kho:transfer-create tại shop nhận). Sai bất kỳ điều nào → 403, không rơi về cách cũ. Không có `deNghiId` → giữ nguyên luật cũ (đóng góp)
 const DE_NGHI_TTL_MS = 120_000;
 type DeNghiRow = { branch_code: string; to_branch_code: string; status: string; intent: { by?: string; at?: string } | null; lines: { sku: string; qty: number }[] };
 async function chiNhanhTheoDeNghi(req: FastifyRequest, auth: AuthContext): Promise<string | null> {
@@ -374,7 +383,7 @@ async function moc(req: FastifyRequest): Promise<void> {
   const auth = req.auth;
   if (!auth || auth.kind !== 'user' || laChuDonVi(auth)) return;
   const cam = await apChiNhanh(req, auth);
-  await kiemLenhManHinh(req, auth, cam); // [2026-11-13 07:30 PM kiennt] PHAN-QUYEN — gác lệnh theo thao tác màn (sau khi áp quyền chi nhánh) (đóng góp)
+  await checkRouteGuards(req, auth, cam); // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — gác lệnh dùng chung bằng quyền module (route-guards.ts), sau khi áp quyền chi nhánh (đóng góp)
 }
 
 /** Áp quyền theo chi nhánh của yêu cầu; trả luật Cấm của chi nhánh đó (để gác lệnh màn trừ tiếp). */
@@ -484,7 +493,7 @@ const isoMs = (ms: number | null): string | null => (ms === null ? null : new Da
 /** Ghế đã hết hạn / thu hồi / vai trò ngừng chỉ trả trong ngần này ngày gần nhất (danh sách không dài theo lịch sử). */
 const GHE_CU_NGAY = 30;
 /** Ghế của chính người gọi: vai trò chính trước, rồi từng lần gán (cũ trước). Trạng thái tính theo ngày Việt Nam như lõi tính quyền. */
-async function gheCuaToi(tenantId: string, userId: string): Promise<{ homNay: string; bayGio: string; ghe: GheDto[] }> {
+export async function gheCuaToi(tenantId: string, userId: string): Promise<{ homNay: string; bayGio: string; ghe: GheDto[] }> {
   // [2026-12-22 11:25 AM Võ Hoàng] L2-01 — giờ bây giờ của máy chủ: trình duyệt hẹn giờ rời ghế theo giờ này, không theo đồng hồ máy (đóng góp)
   const nay = (await sql<{ d: string; ms: number }>`SELECT ${TODAY_VN}::text AS d, (extract(epoch FROM now()) * 1000)::float8 AS ms`.execute(db)).rows[0]!;
   const homNay = nay.d;
@@ -573,7 +582,7 @@ async function phanCongHienTai(tenantId: string): Promise<Record<string, PhanCon
 
 export const quyenChiNhanh = fp(async (app: FastifyInstance) => {
   app.addHook('preHandler', moc);
-  await manHinhRoutes(app);
+  await permissionRoutes(app); // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — danh mục quyền, vòng đời, phiếu dở của tôi; bàn làm việc là của lõi (đóng góp)
   app.get('/api/v1/quyen-chi-nhanh/phan-cong', {
     preHandler: requirePermission('users:write'),
     schema: { tags: ['Phân quyền'], summary: 'Phân công còn hiệu lực của mọi người dùng: nhóm quyền gán thêm + nơi (cả đơn vị / chi nhánh / kho / vùng) — bảng Tài khoản HT12' },

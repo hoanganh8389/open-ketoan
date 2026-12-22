@@ -29,13 +29,13 @@ Bảng lý do → mục đích (`api/domain/phieu.ts`, `PURPOSE_OF_REASON`) ché
 
 | Action | HTTP (`/api/v1/m/xuat-dieu-chinh`) | Quyền |
 |---|---|---|
-| `xuat-dieu-chinh.phieu.list` | `GET /phieu` | `xuat-dieu-chinh:phieu-xem` |
-| `xuat-dieu-chinh.phieu.get` | `GET /phieu/:id` | `xuat-dieu-chinh:phieu-xem` |
-| `xuat-dieu-chinh.phieu.save` | `POST /phieu` (mode `draft` / `post`) | `xuat-dieu-chinh:phieu-lap` |
-| `xuat-dieu-chinh.phieu.delete` | `DELETE /phieu/:id` | `xuat-dieu-chinh:phieu-lap` |
-| `xuat-dieu-chinh.phieu.cancel` | `POST /phieu/:id/cancel` | `xuat-dieu-chinh:phieu-huy` |
-| `xuat-dieu-chinh.danh-muc.get` | `GET /danh-muc` | `xuat-dieu-chinh:phieu-xem` |
-| `xuat-dieu-chinh.hang.get` | `GET /hang` | `xuat-dieu-chinh:phieu-xem` |
+| `xuat-dieu-chinh.phieu.list` | `GET /phieu` | `xuat-dieu-chinh:voucher-read` |
+| `xuat-dieu-chinh.phieu.get` | `GET /phieu/:id` | `xuat-dieu-chinh:voucher-read` |
+| `xuat-dieu-chinh.phieu.save` | `POST /phieu` (mode `draft` / `post`) | `xuat-dieu-chinh:voucher-create` |
+| `xuat-dieu-chinh.phieu.delete` | `DELETE /phieu/:id` | `xuat-dieu-chinh:voucher-create` |
+| `xuat-dieu-chinh.phieu.cancel` | `POST /phieu/:id/cancel` | `xuat-dieu-chinh:voucher-cancel` |
+| `xuat-dieu-chinh.danh-muc.get` | `GET /danh-muc` | `xuat-dieu-chinh:voucher-read` |
+| `xuat-dieu-chinh.hang.get` | `GET /hang` | `xuat-dieu-chinh:voucher-read` |
 
 Action theo mã phiếu khai `branchOf` (chi nhánh đọc ở bảng module); lưu khai cả chi nhánh đích. Danh sách lọc theo `ctx.branchScope`.
 

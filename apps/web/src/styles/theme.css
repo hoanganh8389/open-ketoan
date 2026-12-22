@@ -2364,23 +2364,6 @@ html .page-header > .ct-toolbar.dau-trang-thanh { flex: 1 1 auto; padding: 0 0 8
 /* Nút Hướng dẫn trên thanh đầu trang trông như mọi nút biểu tượng của thanh MH11 (không nền xanh riêng). */
 html .page-header .dau-trang-thanh .btn.btn-help { color: inherit; border-color: var(--line-strong, var(--line)); background: var(--surface, #fff); }
 
-/* [2026-12-21 03:01 PM Võ Hoàng] BL-23 — dải ghế dưới thanh thẻ + hộp Đổi nơi làm việc (ghế bên trái, tình trạng thẻ bên phải; mockup W02) (đóng góp) */
-.doi-ghe { display: grid; grid-template-columns: minmax(280px, 2fr) minmax(320px, 3fr); gap: 16px; align-items: start; }
-.doi-ghe h4 { margin: 0 0 8px; font-size: 13px; }
-.doi-ghe-ds { display: flex; flex-direction: column; gap: 6px; max-height: 45vh; overflow: auto; }
-.doi-ghe-the { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-size: 13px; }
-.doi-ghe-the.on { border-color: #16a34a; box-shadow: inset 3px 0 0 #16a34a; }
-.doi-ghe-the.mo { opacity: .55; cursor: not-allowed; }
-.doi-ghe-the .doi-ghe-ngay, .doi-ghe-the .doi-ghe-lydo { grid-column: 2 / 4; font-size: 12px; }
-.doi-ghe-the .doi-ghe-lydo { color: #92400e; }
-.doi-ghe-the .badge { grid-column: 3; grid-row: 1; }
-.doi-ghe-cn { margin-top: 10px; }
-.doi-ghe-dem { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-.doi-ghe-bang { width: 100%; font-size: 13px; }
-.doi-ghe-chu { font-size: 12px; margin: 8px 0 0; }
-@media (max-width: 900px) { .doi-ghe { grid-template-columns: 1fr; } }
-.doi-ghe-bang th { text-align: left; }
-
 /* [2026-12-21 04:03 PM Võ Hoàng] BL-26 — thẻ khoá theo ghế: nhãn trên thẻ, khung thay nội dung (không dựng màn) (đóng góp) */
 .ws-tab .ws-tab-khoa { margin-left: 4px; font-size: 10.5px; padding: 0 5px; }
 .the-khoa { max-width: 720px; margin: 24px auto; padding: 18px 20px; border: 1px solid #fecaca; border-radius: 10px; background: #fff7f7; font-size: 13px; }
@@ -2395,3 +2378,47 @@ html .page-header .dau-trang-thanh .btn.btn-help { color: inherit; border-color:
 .dai-roi-ghe-dong { display: inline-flex; padding: 2px; border: 0; border-radius: 4px; background: transparent; color: inherit; cursor: pointer; }
 .dai-roi-ghe-dong:hover { background: #fde68a; }
 .ws-tab .ws-tab-chi-xem { background: #e0ecff; color: #1d4ed8; }
+
+/* [2026-12-22 11:50 PM Nguyễn Văn Thủy] KHUNG-ERP — Bàn làm việc: việc cần làm trước, phân hệ của tôi bên phải; dày dữ liệu, không thẻ số liệu (đóng góp) */
+.blv { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+.blv-dau { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.blv-dau h1 { margin: 0; font-size: 19px; }
+.blv-noi { background: var(--base-soft, #eef4fb); border: 1px solid var(--line); border-radius: 6px; padding: 2px 10px; font-size: 13px; }
+.blv-luoi { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; align-items: start; }
+@media (max-width: 1100px) { .blv-luoi { grid-template-columns: 1fr; } }
+.blv-chinh { display: flex; flex-direction: column; gap: 12px; }
+.blv-khoi, .blv-phu { border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 10px 12px; }
+.blv-khoi h3, .blv-phu h3 { margin: 0 0 8px; font-size: 14.5px; display: flex; align-items: center; gap: 8px; }
+.blv-dem { background: #dc2626; color: #fff; border-radius: 10px; padding: 0 7px; font-size: 11.5px; font-weight: 600; line-height: 18px; }
+.blv-trong { padding: 6px 0; }
+.blv-nhom + .blv-nhom { margin-top: 8px; }
+.blv-nhom-ten { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; color: var(--muted, #475569); padding: 2px 0 4px; border-bottom: 1px solid var(--line); margin-bottom: 2px; }
+.blv-viec, .blv-dong { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px dashed var(--line); padding: 6px 4px; cursor: pointer; font-size: 13.5px; color: inherit; }
+.blv-viec:hover, .blv-dong:hover:not(:disabled) { background: var(--base-soft, #f1f6fc); }
+.blv-dong:disabled { cursor: default; }
+.blv-viec-ten { flex: 1; }
+.blv-cham { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; flex: none; }
+.blv-viec.muc-loi .blv-cham { background: #dc2626; } .blv-viec.muc-canh-bao .blv-cham { background: #f59e0b; } .blv-viec.muc-thong-tin .blv-cham { background: #3b82f6; }
+.blv-viec.muc-loi .blv-viec-ten { color: #b91c1c; }
+.blv-so { min-width: 34px; text-align: right; font-weight: 700; }
+.blv-dong > :nth-child(2) { flex: 1; }
+.blv-the { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.blv-the button { border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 2px 10px; font-size: 12.5px; cursor: pointer; }
+.blv-the button.on { background: var(--base, #1d4ed8); border-color: var(--base, #1d4ed8); color: #fff; }
+.blv-ph { padding: 7px 0; border-bottom: 1px solid var(--line); }
+.blv-ph:last-child { border-bottom: 0; }
+.blv-ph-ten { display: flex; align-items: center; gap: 7px; font-weight: 600; color: inherit; text-decoration: none; }
+.blv-ph-ten:hover { color: var(--base, #1d4ed8); }
+.blv-ph-ds { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 4px 0 0 23px; font-size: 12.5px; }
+.blv-ph-ds a, .blv-ph-bc { color: var(--base, #1d4ed8); text-decoration: none; }
+.blv-ph-bc { display: inline-block; margin: 3px 0 0 23px; font-size: 12px; }
+/* [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — trang phân hệ: chức năng theo loại, dựng từ src/screens (đóng góp) */
+.cnph { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; align-items: start; margin-bottom: 10px; }
+.cnph-cot { margin: 0; padding: 0 0 6px; }
+.cnph-cot > header { padding: 9px 12px; font-weight: 700; border-left: 4px solid; border-bottom: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; }
+.cnph-dong { display: grid; grid-template-columns: 58px 1fr auto; gap: 6px; align-items: center; padding: 5px 12px; color: var(--ink-900); font-size: 13px; }
+.cnph-dong:hover { background: var(--brand-50); text-decoration: none; }
+.cnph-dong small { font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--ink-400); }
+.cnph-dem { border-radius: 10px; padding: 0 7px; font-size: 11.5px; line-height: 18px; color: #fff; background: #2563eb; }
+.cnph-dem.loi { background: #dc2626; }
+.cnph-dem.canh-bao { background: #ea580c; }

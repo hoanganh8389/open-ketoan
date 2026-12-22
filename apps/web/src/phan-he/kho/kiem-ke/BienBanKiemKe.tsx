@@ -20,7 +20,7 @@ import { NumInput } from '@/components/ui';
 import { HelpDrawer } from '@/components/HelpDrawer';
 import { ChonKho, khoCodeOf, useKho } from '@/components/phieu-hang/ChonKho';
 import { TepChungTu } from '@/components/dinh-kem/TepChungTu';
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { CAUSE_TEXT, causesFor, diffOf, kkApi, qty, viDate, type CauseKind, type KkCause, type KkDoc, type KkHang, type KkInput, type KkLine, type KkMember } from './api';
 import { BlockedHint } from '@/components/BlockedHint';
 import { OQuetMa } from './OQuetMa';
@@ -34,7 +34,7 @@ import { hoiNhap, hoiXacNhan } from '@/components/khung/HopXacNhan';
 const lotKey = (l: Pick<KkLine, 'sku' | 'lotNo'>) => `${l.sku}|${l.lotNo}`;
 
 export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onClose: () => void; onChanged: (d: KkDoc) => void }) {
-  const tt = useThaoTac('kho.kiem-ke'); // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: nút theo thao tác đã đăng ký của màn KHO02 (đóng góp)
+  const tt = useScreenActions('kho.kiem-ke'); // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: nút theo thao tác đã đăng ký của màn KHO02 (đóng góp)
   const [v, setV] = useState<KkDoc>(value);
   // [2026-12-07 09:40 PM Võ Hoàng] Sửa BH10 (chốt Hoàng) — ô chọn mã hàng hiện tồn của kho đang kiểm (trống = kho mặc định của chi nhánh) (đóng góp)
   const khoKiem = khoCodeOf(useKho(), v.branchCode, v.warehouseCode);
@@ -160,19 +160,19 @@ export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onC
     const r = await hoiNhap({ tieuDe: `Huỷ quyết định ${v.decisionNo}`, noiDung: 'Phiếu kế toán tất toán sẽ bị huỷ (bút toán đảo), biên bản về Đã xác minh.', nhan: 'Lý do', dongY: 'Huỷ quyết định', nguyHiem: true });
     if (r !== null) void run(() => kkApi.undecide(v.id, r), 'Đã huỷ quyết định.');
   };
-  const coGhi = (v.id ? tt.sua : tt.them);
+  const coGhi = (v.id ? tt.update : tt.create);
   const lechSo = (d: number) => `${d > 0 ? '+' : ''}${qty(d)}`;
   return (
     <HopThoaiChung toanMan onClose={onClose} title={<>Biên bản kiểm kê {v.docNo && <span className="mono">{v.docNo}</span>}</>}
       chanTrai={<>
         <NutBieuTuong ten="Hướng dẫn" xemDuoc onClick={() => setHelp(true)}><HelpCircle size={16} /></NutBieuTuong>
-        {tt.boGhiNhan && !draft && !(v.status === 'settled' && v.journalDocKey) && <button className="btn" disabled={busy} title={busy ? 'Đang ghi…' : 'Huỷ chứng từ điều chỉnh / chuyển kho đã sinh (bút toán đảo), biên bản về nháp'} onClick={() => void boGhiNhan()}>Bỏ ghi nhận</button>}
-        {tt.huyQuyetDinh && v.status === 'settled' && v.decisionNo && <button className="btn" disabled={busy} title={busy ? 'Đang ghi…' : 'Huỷ phiếu kế toán tất toán (bút toán đảo), biên bản về Đã xác minh'} onClick={() => void huyQd()}>Huỷ quyết định</button>}
+        {tt.unrecord && !draft && !(v.status === 'settled' && v.journalDocKey) && <button className="btn" disabled={busy} title={busy ? 'Đang ghi…' : 'Huỷ chứng từ điều chỉnh / chuyển kho đã sinh (bút toán đảo), biên bản về nháp'} onClick={() => void boGhiNhan()}>Bỏ ghi nhận</button>}
+        {tt.decideCancel && v.status === 'settled' && v.decisionNo && <button className="btn" disabled={busy} title={busy ? 'Đang ghi…' : 'Huỷ phiếu kế toán tất toán (bút toán đảo), biên bản về Đã xác minh'} onClick={() => void huyQd()}>Huỷ quyết định</button>}
       </>}
       chanPhai={<>
         {draft && coGhi && <>
           <button className="btn" disabled={busy || !v.branchCode} onClick={() => void save()} title={busy ? 'Đang ghi…' : !v.branchCode ? 'Chọn chi nhánh trước' : 'Lưu nháp — chưa đụng sổ'}>Ghi</button>
-          {tt.ghiNhan && <button className="btn btn-primary" disabled={busy || !v.lines.length} title={busy ? 'Đang ghi…' : !v.lines.length ? 'Chưa có dòng — bấm Lấy số tồn' : 'Lưu rồi sinh chứng từ điều chỉnh tồn + chuyển hàng không đủ chất lượng sang kho cách ly'} onClick={() => void ghiNhan()}>Ghi nhận chênh lệch</button>}
+          {tt.record && <button className="btn btn-primary" disabled={busy || !v.lines.length} title={busy ? 'Đang ghi…' : !v.lines.length ? 'Chưa có dòng — bấm Lấy số tồn' : 'Lưu rồi sinh chứng từ điều chỉnh tồn + chuyển hàng không đủ chất lượng sang kho cách ly'} onClick={() => void ghiNhan()}>Ghi nhận chênh lệch</button>}
         </>}
         <button className="btn" onClick={onClose}>Đóng</button>
       </>}>
@@ -252,7 +252,7 @@ function XacMinh({ v, busy, onSave }: { v: KkDoc; busy: boolean; onSave: (b: { c
   const lines = v.lines.filter((l) => diffOf(l) !== 0);
   const [causes, setCauses] = useState<KkCause[]>(() => (v.causes.length ? v.causes : lines.map((l) => ({ lineKey: l.lineKey, cause: 'unknown' as CauseKind, qty: Math.abs(diffOf(l)) }))));
   const [note, setNote] = useState(v.verifyNote);
-  const coQuyen = useThaoTac('kho.kiem-ke').xacMinh; // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: không có quyền xác minh → chỉ xem (đóng góp)
+  const coQuyen = useScreenActions('kho.kiem-ke').verify; // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: không có quyền xác minh → chỉ xem (đóng góp)
   const open = (v.status === 'recorded' || v.status === 'verified') && coQuyen;
   if (v.status === 'draft') return <div className="full muted">Ghi nhận chênh lệch trước khi xác minh.</div>;
   if (!lines.length) return <div className="full muted">Biên bản không có chênh lệch số lượng.</div>;
@@ -299,7 +299,7 @@ function QuyetDinh({ v, busy, onSave }: { v: KkDoc; busy: boolean; onSave: (b: {
   const [rs, setRs] = useState<KkDoc['decisionReasons']>(v.decisionReasons);
   const pick = (k: 'compensate' | 'expense' | 'owned', fallback: string) => rs[k] ?? (has(fallback) ? fallback : '');
   const need = new Set(v.causes.map((c) => c.cause));
-  const coQuyen = useThaoTac('kho.kiem-ke').quyetDinh; // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: không có quyền quyết định → chỉ xem (đóng góp)
+  const coQuyen = useScreenActions('kho.kiem-ke').decide; // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: không có quyền quyết định → chỉ xem (đóng góp)
   const open = v.status === 'verified' && coQuyen;
   if (v.status === 'draft' || v.status === 'recorded') return <div className="full muted">Ghi biên bản xác minh trước khi ghi quyết định xử lý.</div>;
   const sel = (k: 'compensate' | 'expense' | 'owned', label: string, fallback: string, hint: string) => need.has(k) && (

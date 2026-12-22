@@ -23,37 +23,37 @@
   },
   "permissions": [
     {
-      "key": "mua-hang:phieu-mua-xem",
+      "key": "mua-hang:purchase-voucher-read",
       "label": "Xem phiếu mua hàng",
       "risk": "low"
     },
     {
-      "key": "mua-hang:phieu-mua-lap",
+      "key": "mua-hang:purchase-voucher-create",
       "label": "Lập / sửa phiếu mua hàng (cửa nạp chứng từ)",
       "risk": "low"
     },
     {
-      "key": "mua-hang:phieu-mua-huy",
+      "key": "mua-hang:purchase-voucher-cancel",
       "label": "Huỷ phiếu mua hàng",
       "risk": "low"
     },
     {
-      "key": "mua-hang:tra-ncc-xem",
+      "key": "mua-hang:supplier-return-read",
       "label": "Xem phiếu trả hàng nhà cung cấp",
       "risk": "low"
     },
     {
-      "key": "mua-hang:tra-ncc-lap",
+      "key": "mua-hang:supplier-return-create",
       "label": "Lập / sửa phiếu trả hàng nhà cung cấp (cửa nạp chứng từ)",
       "risk": "low"
     },
     {
-      "key": "mua-hang:tra-ncc-huy",
+      "key": "mua-hang:supplier-return-cancel",
       "label": "Huỷ phiếu trả hàng nhà cung cấp",
       "risk": "low"
     },
     {
-      "key": "mua-hang:chung-tu-xem",
+      "key": "mua-hang:document-read",
       "label": "Xem chứng từ mua hàng",
       "roles": [
         "owner",
@@ -65,7 +65,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:hoa-don-ncc-xem",
+      "key": "mua-hang:supplier-invoice-read",
       "label": "Xem hoá đơn đầu vào của NCC",
       "roles": [
         "owner",
@@ -77,7 +77,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:ton-max-xem",
+      "key": "mua-hang:max-stock-read",
       "label": "Xem tồn max",
       "roles": [
         "owner",
@@ -89,7 +89,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:dang-ky-max-xem",
+      "key": "mua-hang:max-stock-request-read",
       "label": "Xem phiếu đăng ký tồn max",
       "roles": [
         "owner",
@@ -101,7 +101,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:chuyen-shop-xem",
+      "key": "mua-hang:store-transfer-read",
       "label": "Xem đề nghị chuyển hàng xuống shop",
       "roles": [
         "owner",
@@ -113,7 +113,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cong-thuc-xem",
+      "key": "mua-hang:order-formula-read",
       "label": "Xem công thức đặt hàng",
       "roles": [
         "owner",
@@ -125,19 +125,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:nha-cung-cap-xem",
-      "label": "Xem nhà cung cấp mua hàng",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor"
-      ],
-      "risk": "low"
-    },
-    {
-      "key": "mua-hang:chinh-sach-xem",
+      "key": "mua-hang:policy-read",
       "label": "Xem chính sách mua hàng",
       "roles": [
         "owner",
@@ -149,7 +137,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cai-dat-xem",
+      "key": "mua-hang:setting-read",
       "label": "Xem cài đặt mua hàng",
       "roles": [
         "owner",
@@ -161,7 +149,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:bien-the-xem",
+      "key": "mua-hang:variant-read",
       "label": "Xem biến thể mặt hàng",
       "roles": [
         "owner",
@@ -173,7 +161,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:khoi-dau-xem",
+      "key": "mua-hang:opening-data-read",
       "label": "Xem màn nhập dữ liệu khởi đầu",
       "roles": [
         "owner",
@@ -185,7 +173,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:han-muc-xem",
+      "key": "mua-hang:credit-limit-read",
       "label": "Xem hạn mức & công nợ đến hạn NCC",
       "roles": [
         "owner",
@@ -197,7 +185,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:han-muc-dieu-chinh",
+      "key": "mua-hang:credit-limit-adjust",
       "label": "Điều chỉnh hạn mức công nợ nhãn: phân bổ theo tuần, điều chuyển giữa chi nhánh",
       "roles": [
         "owner",
@@ -206,7 +194,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:thuong-xem",
+      "key": "mua-hang:rebate-read",
       "label": "Xem tính thưởng cuối kỳ",
       "roles": [
         "owner",
@@ -218,7 +206,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:lo-han-xem",
+      "key": "mua-hang:lot-expiry-read",
       "label": "Xem lô & hạn dùng",
       "roles": [
         "owner",
@@ -230,7 +218,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:qua-tang-xem",
+      "key": "mua-hang:gift-read",
       "label": "Xem quà tặng",
       "roles": [
         "owner",
@@ -242,7 +230,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:doi-chieu-xem",
+      "key": "mua-hang:order-match-read",
       "label": "Xem đối chiếu đơn đặt ↔ phiếu nhập",
       "roles": [
         "owner",
@@ -254,7 +242,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:doi-chieu-hoa-don-xem",
+      "key": "mua-hang:invoice-match-read",
       "label": "Xem đối chiếu hoá đơn (MH31): phiếu nhập theo tình trạng hoá đơn NCC",
       "roles": [
         "owner",
@@ -266,7 +254,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:so-kho-xem",
+      "key": "mua-hang:stock-ledger-read",
       "label": "Xem sổ kho theo mặt hàng",
       "roles": [
         "owner",
@@ -278,7 +266,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:ton-kho-xem",
+      "key": "mua-hang:stock-read",
       "label": "Xem tồn kho theo mặt hàng",
       "roles": [
         "owner",
@@ -290,7 +278,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:chung-tu-lap",
+      "key": "mua-hang:document-create",
       "label": "Thêm chứng từ mua hàng (đơn mua, phiếu nhập, trả lại, giảm giá…)",
       "roles": [
         "owner",
@@ -300,7 +288,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:chung-tu-sua",
+      "key": "mua-hang:document-update",
       "label": "Sửa chứng từ mua hàng nháp / chờ duyệt",
       "roles": [
         "owner",
@@ -310,7 +298,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:chung-tu-gui-duyet",
+      "key": "mua-hang:document-submit",
       "label": "Gửi duyệt chứng từ mua hàng",
       "roles": [
         "owner",
@@ -320,7 +308,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:chung-tu-duyet",
+      "key": "mua-hang:document-approve",
       "label": "Duyệt (ghi sổ) chứng từ mua hàng",
       "roles": [
         "owner",
@@ -329,7 +317,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:chung-tu-bo-duyet",
+      "key": "mua-hang:document-unapprove",
       "label": "Bỏ duyệt chứng từ mua hàng (huỷ chứng từ kế toán đã sinh)",
       "roles": [
         "owner",
@@ -338,7 +326,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:chung-tu-huy",
+      "key": "mua-hang:document-cancel",
       "label": "Huỷ chứng từ mua hàng chưa duyệt",
       "roles": [
         "owner",
@@ -347,7 +335,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:chung-tu-duyet-ngoai-le",
+      "key": "mua-hang:document-approve-exception",
       "label": "Duyệt ngoại lệ vượt hạn mức / rà soát nhập ngoài đơn (còn cần quyền duyệt chi)",
       "roles": [
         "owner",
@@ -356,7 +344,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:hoa-don-ncc-lap",
+      "key": "mua-hang:supplier-invoice-create",
       "label": "Thêm / nhập / đọc hoá đơn đầu vào của NCC",
       "roles": [
         "owner",
@@ -366,7 +354,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:hoa-don-ncc-sua",
+      "key": "mua-hang:supplier-invoice-update",
       "label": "Sửa hoá đơn đầu vào của NCC, xoá cách ghi mã đã học",
       "roles": [
         "owner",
@@ -376,7 +364,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:hoa-don-ncc-huy",
+      "key": "mua-hang:supplier-invoice-cancel",
       "label": "Huỷ hoá đơn đầu vào của NCC",
       "roles": [
         "owner",
@@ -385,7 +373,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:ton-max-sua",
+      "key": "mua-hang:max-stock-update",
       "label": "Ghi tồn max / min, cài riêng từng mã",
       "roles": [
         "owner",
@@ -395,7 +383,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:dang-ky-max-lap",
+      "key": "mua-hang:max-stock-request-create",
       "label": "Lập phiếu đăng ký tồn max",
       "roles": [
         "owner",
@@ -405,7 +393,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:dang-ky-max-sua",
+      "key": "mua-hang:max-stock-request-update",
       "label": "Sửa phiếu đăng ký tồn max",
       "roles": [
         "owner",
@@ -415,7 +403,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:dang-ky-max-duyet",
+      "key": "mua-hang:max-stock-request-approve",
       "label": "Duyệt phiếu đăng ký tồn max (ghi tồn max)",
       "roles": [
         "owner",
@@ -424,7 +412,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:dang-ky-max-huy",
+      "key": "mua-hang:max-stock-request-cancel",
       "label": "Huỷ phiếu đăng ký tồn max",
       "roles": [
         "owner",
@@ -433,7 +421,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:chuyen-shop-lap",
+      "key": "mua-hang:store-transfer-create",
       "label": "Chốt đề nghị chuyển hàng xuống shop",
       "roles": [
         "owner",
@@ -443,7 +431,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:chuyen-shop-xong",
+      "key": "mua-hang:store-transfer-complete",
       "label": "Đánh dấu đề nghị chuyển đã lên phiếu / mở lại",
       "roles": [
         "owner",
@@ -453,7 +441,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:chuyen-shop-huy",
+      "key": "mua-hang:store-transfer-cancel",
       "label": "Huỷ đề nghị chuyển hàng xuống shop",
       "roles": [
         "owner",
@@ -462,7 +450,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cong-thuc-sua",
+      "key": "mua-hang:order-formula-update",
       "label": "Lưu công thức đặt hàng (còn cần quyền cấu hình)",
       "roles": [
         "owner",
@@ -471,7 +459,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:gia-mua-sua",
+      "key": "mua-hang:purchase-price-update",
       "label": "Thêm / sửa / xoá mặt hàng & giá mua NCC (còn cần quyền danh mục)",
       "roles": [
         "owner",
@@ -481,7 +469,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:chinh-sach-lap",
+      "key": "mua-hang:policy-create",
       "label": "Thêm chính sách mua hàng (còn cần quyền danh mục)",
       "roles": [
         "owner",
@@ -491,7 +479,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:chinh-sach-duyet",
+      "key": "mua-hang:policy-approve",
       "label": "Duyệt / bỏ duyệt, ngừng / áp lại chính sách mua hàng",
       "roles": [
         "owner",
@@ -501,7 +489,7 @@
       "risk": "high"
     },
     {
-      "key": "mua-hang:chinh-sach-sua",
+      "key": "mua-hang:policy-update",
       "label": "Sửa chính sách mua hàng, điều chuyển hạn mức (còn cần quyền danh mục)",
       "roles": [
         "owner",
@@ -511,7 +499,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:chinh-sach-xoa",
+      "key": "mua-hang:policy-delete",
       "label": "Xoá chính sách mua hàng chưa áp (còn cần quyền danh mục)",
       "roles": [
         "owner",
@@ -520,7 +508,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:hop-dong-xem",
+      "key": "mua-hang:contract-read",
       "label": "Xem hợp đồng mua hàng và công nợ theo hợp đồng",
       "roles": [
         "owner",
@@ -532,7 +520,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:hop-dong-sua",
+      "key": "mua-hang:contract-update",
       "label": "Thêm / sửa / thanh lý hợp đồng mua hàng",
       "roles": [
         "owner",
@@ -542,7 +530,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:hop-dong-duyet",
+      "key": "mua-hang:contract-approve",
       "label": "Duyệt / từ chối hợp đồng",
       "roles": [
         "owner",
@@ -551,7 +539,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cai-dat-sua",
+      "key": "mua-hang:setting-update",
       "label": "Lưu cài đặt mua hàng (còn cần quyền cấu hình)",
       "roles": [
         "owner",
@@ -560,7 +548,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:bien-the-sua",
+      "key": "mua-hang:variant-update",
       "label": "Lưu biến thể mặt hàng (còn cần quyền cấu hình)",
       "roles": [
         "owner",
@@ -569,7 +557,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:khoi-dau-nhap",
+      "key": "mua-hang:opening-data-import",
       "label": "Ghi dữ liệu khởi đầu: giá mua, cân tồn, tồn max (còn cần quyền danh mục)",
       "roles": [
         "owner",
@@ -579,7 +567,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:ai-xem",
+      "key": "mua-hang:ai-read",
       "label": "Xem cấu hình AI, lịch sử nhận diện, mẫu học (HT21)",
       "roles": [
         "owner",
@@ -589,7 +577,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:ai-cau-hinh",
+      "key": "mua-hang:ai-config-update",
       "label": "Sửa cấu hình AI, đặt khoá API, mẫu học (HT21)",
       "roles": [
         "owner",
@@ -598,7 +586,7 @@
       "risk": "high"
     },
     {
-      "key": "mua-hang:ai-nhan-dien",
+      "key": "mua-hang:ai-recognize",
       "label": "Nhận diện văn bản (hợp đồng…) từ bản scan bằng AI",
       "roles": [
         "owner",
@@ -608,7 +596,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-dat-hang-xem",
+      "key": "mua-hang:report-order-analysis-read",
       "label": "Phân tích đặt hàng — xem",
       "roles": [
         "owner",
@@ -621,7 +609,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-dat-hang-in",
+      "key": "mua-hang:report-order-analysis-print",
       "label": "Phân tích đặt hàng — in",
       "roles": [
         "owner",
@@ -634,7 +622,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-dat-hang-xuat",
+      "key": "mua-hang:report-order-analysis-export",
       "label": "Phân tích đặt hàng — xuất excel",
       "roles": [
         "owner",
@@ -647,7 +635,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-phan-bo-xem",
+      "key": "mua-hang:cost-allocation-read",
       "label": "Phân bổ & giá vốn thực tế — xem",
       "roles": [
         "owner",
@@ -660,7 +648,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-bao-cao-xem",
+      "key": "mua-hang:report-purchase-detail-read",
       "label": "Sổ chi tiết mua hàng — xem",
       "roles": [
         "owner",
@@ -673,7 +661,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-bao-cao-in",
+      "key": "mua-hang:report-purchase-detail-print",
       "label": "Sổ chi tiết mua hàng — in",
       "roles": [
         "owner",
@@ -686,7 +674,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-bao-cao-xuat",
+      "key": "mua-hang:report-purchase-detail-export",
       "label": "Sổ chi tiết mua hàng — xuất excel",
       "roles": [
         "owner",
@@ -699,7 +687,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-tong-hop-mat-hang-xem",
+      "key": "mua-hang:report-summary-by-item-read",
       "label": "Tổng hợp mua hàng theo mặt hàng — xem",
       "roles": [
         "owner",
@@ -712,7 +700,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-tong-hop-mat-hang-in",
+      "key": "mua-hang:report-summary-by-item-print",
       "label": "Tổng hợp mua hàng theo mặt hàng — in",
       "roles": [
         "owner",
@@ -725,7 +713,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-tong-hop-mat-hang-xuat",
+      "key": "mua-hang:report-summary-by-item-export",
       "label": "Tổng hợp mua hàng theo mặt hàng — xuất excel",
       "roles": [
         "owner",
@@ -738,7 +726,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-tong-hop-chi-nhanh-xem",
+      "key": "mua-hang:report-summary-by-branch-read",
       "label": "Tổng hợp mua hàng theo chi nhánh — xem",
       "roles": [
         "owner",
@@ -751,7 +739,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-tong-hop-chi-nhanh-in",
+      "key": "mua-hang:report-summary-by-branch-print",
       "label": "Tổng hợp mua hàng theo chi nhánh — in",
       "roles": [
         "owner",
@@ -764,7 +752,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-tong-hop-chi-nhanh-xuat",
+      "key": "mua-hang:report-summary-by-branch-export",
       "label": "Tổng hợp mua hàng theo chi nhánh — xuất excel",
       "roles": [
         "owner",
@@ -777,7 +765,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-tong-hop-nhom-hang-xem",
+      "key": "mua-hang:report-summary-by-group-read",
       "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng — xem",
       "roles": [
         "owner",
@@ -790,7 +778,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-tong-hop-nhom-hang-in",
+      "key": "mua-hang:report-summary-by-group-print",
       "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng — in",
       "roles": [
         "owner",
@@ -803,7 +791,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-tong-hop-nhom-hang-xuat",
+      "key": "mua-hang:report-summary-by-group-export",
       "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng — xuất excel",
       "roles": [
         "owner",
@@ -816,7 +804,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-nhat-ky-xem",
+      "key": "mua-hang:report-activity-log-read",
       "label": "Nhật ký thao tác mua hàng — xem",
       "roles": [
         "owner",
@@ -829,7 +817,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-nhat-ky-in",
+      "key": "mua-hang:report-activity-log-print",
       "label": "Nhật ký thao tác mua hàng — in",
       "roles": [
         "owner",
@@ -842,7 +830,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-nhat-ky-xuat",
+      "key": "mua-hang:report-activity-log-export",
       "label": "Nhật ký thao tác mua hàng — xuất excel",
       "roles": [
         "owner",
@@ -855,7 +843,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-chi-tiet-chinh-sach-xem",
+      "key": "mua-hang:report-policy-detail-read",
       "label": "Chi tiết chính sách mua hàng — xem",
       "roles": [
         "owner",
@@ -868,7 +856,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-chi-tiet-chinh-sach-in",
+      "key": "mua-hang:report-policy-detail-print",
       "label": "Chi tiết chính sách mua hàng — in",
       "roles": [
         "owner",
@@ -881,7 +869,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-chi-tiet-chinh-sach-xuat",
+      "key": "mua-hang:report-policy-detail-export",
       "label": "Chi tiết chính sách mua hàng — xuất excel",
       "roles": [
         "owner",
@@ -894,7 +882,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-hieu-nghiep-vu-xem",
+      "key": "mua-hang:report-item-cost-analysis-read",
       "label": "Phân tích hàng hoá và giá vốn — xem",
       "roles": [
         "owner",
@@ -907,7 +895,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-hieu-nghiep-vu-in",
+      "key": "mua-hang:report-item-cost-analysis-print",
       "label": "Phân tích hàng hoá và giá vốn — in",
       "roles": [
         "owner",
@@ -920,7 +908,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-hieu-nghiep-vu-xuat",
+      "key": "mua-hang:report-item-cost-analysis-export",
       "label": "Phân tích hàng hoá và giá vốn — xuất excel",
       "roles": [
         "owner",
@@ -933,7 +921,7 @@
       "risk": "low"
     },
     {
-      "key": "mua-hang:cn-tong-quan-xem",
+      "key": "mua-hang:overview-read",
       "label": "Tổng quan và dữ liệu mẫu — xem",
       "roles": [
         "owner",
@@ -965,8 +953,7 @@
   "documents": [
     {
       "type": "mua-hang.purchase-document",
-      "label": "Phiếu mua hàng",
-      "workflow": "apps/api/src/phan-he/mua-hang/purchase-document.workflow.yaml"
+      "label": "Phiếu mua hàng"
     }
   ],
   "ledger": {
@@ -1114,255 +1101,5 @@
       }
     ]
   },
-  "extensions": {
-    "screens": [
-      {
-        "key": "mua-hang.cn-dat-hang",
-        "code": "MH02",
-        "group": "Mua hàng",
-        "label": "Phân tích đặt hàng",
-        "path": "/mua-hang/dat-hang",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo mua hàng",
-        "operations": {
-          "xem": {
-            "permission": "mua-hang:cn-dat-hang-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "mua-hang:cn-dat-hang-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "mua-hang:cn-dat-hang-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "mua-hang.cn-phan-bo",
-        "code": "MH07",
-        "group": "Mua hàng",
-        "label": "Phân bổ & giá vốn thực tế",
-        "path": "/mua-hang/phan-bo",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "mua-hang:cn-phan-bo-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "mua-hang.cn-bao-cao",
-        "code": "MH23",
-        "group": "Mua hàng",
-        "label": "Sổ chi tiết mua hàng",
-        "path": "/mua-hang/bao-cao",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo mua hàng",
-        "operations": {
-          "xem": {
-            "permission": "mua-hang:cn-bao-cao-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "mua-hang:cn-bao-cao-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "mua-hang:cn-bao-cao-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "mua-hang.cn-tong-hop-mat-hang",
-        "code": "MH23A",
-        "group": "Mua hàng",
-        "label": "Tổng hợp mua hàng theo mặt hàng",
-        "path": "/mua-hang/tong-hop-mat-hang",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo mua hàng",
-        "operations": {
-          "xem": {
-            "permission": "mua-hang:cn-tong-hop-mat-hang-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "mua-hang:cn-tong-hop-mat-hang-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "mua-hang:cn-tong-hop-mat-hang-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "mua-hang.cn-tong-hop-chi-nhanh",
-        "code": "MH23B",
-        "group": "Mua hàng",
-        "label": "Tổng hợp mua hàng theo chi nhánh",
-        "path": "/mua-hang/tong-hop-chi-nhanh",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo mua hàng",
-        "operations": {
-          "xem": {
-            "permission": "mua-hang:cn-tong-hop-chi-nhanh-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "mua-hang:cn-tong-hop-chi-nhanh-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "mua-hang:cn-tong-hop-chi-nhanh-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "mua-hang.cn-tong-hop-nhom-hang",
-        "code": "MH23C",
-        "group": "Mua hàng",
-        "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng",
-        "path": "/mua-hang/tong-hop-nhom-hang",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo mua hàng",
-        "operations": {
-          "xem": {
-            "permission": "mua-hang:cn-tong-hop-nhom-hang-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "mua-hang:cn-tong-hop-nhom-hang-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "mua-hang:cn-tong-hop-nhom-hang-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "mua-hang.cn-nhat-ky",
-        "code": "MH10",
-        "group": "Mua hàng",
-        "label": "Nhật ký thao tác mua hàng",
-        "path": "/mua-hang/nhat-ky",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo mua hàng",
-        "operations": {
-          "xem": {
-            "permission": "mua-hang:cn-nhat-ky-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "mua-hang:cn-nhat-ky-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "mua-hang:cn-nhat-ky-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "mua-hang.cn-chi-tiet-chinh-sach",
-        "code": "MH14",
-        "group": "Mua hàng",
-        "label": "Chi tiết chính sách mua hàng",
-        "path": "/mua-hang/chi-tiet-chinh-sach",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo mua hàng",
-        "operations": {
-          "xem": {
-            "permission": "mua-hang:cn-chi-tiet-chinh-sach-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "mua-hang:cn-chi-tiet-chinh-sach-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "mua-hang:cn-chi-tiet-chinh-sach-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "mua-hang.cn-hieu-nghiep-vu",
-        "code": "MH28",
-        "group": "Mua hàng",
-        "label": "Phân tích hàng hoá và giá vốn",
-        "path": "/mua-hang/hieu-nghiep-vu",
-        "kind": "bao-cao",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "mua-hang:cn-hieu-nghiep-vu-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "mua-hang:cn-hieu-nghiep-vu-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "mua-hang:cn-hieu-nghiep-vu-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "mua-hang.cn-tong-quan",
-        "code": "MH00",
-        "group": "Mua hàng",
-        "label": "Tổng quan và dữ liệu mẫu",
-        "path": "/mua-hang/tong-quan",
-        "kind": "tien-ich",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "mua-hang:cn-tong-quan-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      }
-    ]
-  }
+  "extensions": {}
 }

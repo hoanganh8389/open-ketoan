@@ -10,7 +10,7 @@ import { Copy, Plus, Trash2 } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút kế hoạch thu chi (KH01) / định mức chi phí (KH02) theo thao tác màn đã đăng ký (đóng góp)
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { date, money, today } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -45,7 +45,7 @@ const SOURCE: Record<string, string> = { manual: 'Nhập tay', debt: 'Khoản c�
 export function CashPlanPage() {
   const { can } = useAuth();
   const qc = useQueryClient();
-  const tt = useThaoTac('ke-toan.ke-hoach-thu-chi');
+  const tt = useScreenActions('ke-toan.ke-hoach-thu-chi');
   const editable = can('documents:write');
   const [tab, setTab] = useState<'plan' | 'compare'>('plan');
   const [from, setFrom] = useState(thisMonth());
@@ -101,7 +101,7 @@ export function CashPlanPage() {
         <TheDanhSach ds={[['plan', 'Kế hoạch'], ['compare', 'So với thực hiện']] as const} chon={tab} onChon={setTab} />
         <ThanhDanhSach huongDan="ke-hoach-tai-chinh" bang={nb} lamMoi={refresh}
           ky={{ from: dauThang(from), to: cuoiThang(to), onChange: (f, t) => { setFrom(f.slice(0, 7)); setTo(t.slice(0, 7)); } }}
-          them={tab === 'plan' && editable && tt.them ? {
+          them={tab === 'plan' && editable && tt.create ? {
             chinh: { key: 'them-dong', label: 'Thêm dòng', onClick: () => setEditing({ period: from, direction: 'out', amount: 0 }) },
             luaChon: [{ key: 'dien', label: 'Điền từ công nợ, hợp đồng', onClick: () => { if (!fill.isPending) fill.mutate(); } }],
           } : undefined} />
@@ -111,7 +111,7 @@ export function CashPlanPage() {
             q.isLoading ? <Loading /> : (
               <>
                 <div className="muted" style={{ marginBottom: 6 }}>Dự kiến thu <b>{money(sum('in'))}</b> · dự kiến chi <b>{money(sum('out'))}</b> · chênh <b>{money(sum('in') - sum('out'))}</b>. Bấm một dòng để sửa.</div>
-                <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="kh01" rows={rows} rowKey={(r) => r.id} columns={columns} onRowClick={editable && tt.sua ? (r) => setEditing(r) : undefined} exportName={`ke-hoach-thu-chi-${from}-${to}`} />
+                <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="kh01" rows={rows} rowKey={(r) => r.id} columns={columns} onRowClick={editable && tt.update ? (r) => setEditing(r) : undefined} exportName={`ke-hoach-thu-chi-${from}-${to}`} />
               </>
             )
           ) : vs.isLoading ? <Loading /> : (
@@ -169,8 +169,8 @@ export function CostNormPage() {
   const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const { can } = useAuth();
   const qc = useQueryClient();
-  const tt = useThaoTac('ke-toan.dinh-muc');
-  const editable = can('catalog:write') && Boolean(tt.sua);
+  const tt = useScreenActions('ke-toan.dinh-muc');
+  const editable = can('catalog:write') && Boolean(tt.update);
   const { data: branches = [] } = useBranches();
   // [2026-11-21 Nguyễn Văn Thủy] bộ phận chỉ trong chi nhánh của dòng; khoản mục xếp cây cha – con (đóng góp)
   const km = useKhoanMucCay();

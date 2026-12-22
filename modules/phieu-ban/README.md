@@ -67,7 +67,7 @@ Nháp (báo giá, hạn hiệu lực) ──Gửi──► hạn mức / nợ qu
 - Khoá: `bizcity.phieu_ban.ship_warehouses` (`["CN01=KHO-KHG"]`), `bizcity.phieu_ban.ship_fee_sku`, `bizcity.phieu_ban.cod_methods` (`["GHN=COD-GHN"]`) — khai ở BH17 (module pos, khối ⑤). Thiếu → `PHIEU_BAN_NO_SHIP_WAREHOUSE` / `PHIEU_BAN_NO_SHIP_FEE_ITEM` / `PHIEU_BAN_NO_COD_METHOD`.
 - Đóng / huỷ đơn còn chuyến chưa xong → chặn (`PHIEU_BAN_ORDER_STATE`, `cause: shipping`). Phiếu bán của chuyến không đổi số lượng hàng (`PHIEU_BAN_SHIPMENT_STATE`); xoá phiếu nháp → chuyến về Đang giao.
 - Copy: `POST /orders/copy` (`from` = `order` / `sale` / `pos`). Đơn máy bán đọc qua action `pos.order.lines` của module pos (`ctx.actions.call`). Giá cửa hàng hôm nay; khuyến mại `core.policy.evaluate` (không gọi được → không áp, `meta.promoSkipped`).
-- Quyền `phieu-ban:giao-hang-lap` (lập chuyến), `phieu-ban:giao-hang-sua` (đổi trạng thái chuyến); copy dùng `phieu-ban:write`.
+- Quyền `phieu-ban:delivery-create` (lập chuyến), `phieu-ban:delivery-update` (đổi trạng thái chuyến); copy dùng `phieu-ban:write`.
 - API: `POST /orders/:id/shipments`, `POST /orders/:id/shipments/:shipmentId/status`, `POST /orders/copy`; `GET /order-settings` kèm `ship`.
 
 ## Chuyển kho cho đơn thiếu hàng (NT-BH-041) <!-- [2026-11-25 Võ Hoàng] NGHIEM-THU — NT-BH-041: Lập chuyển kho + Giữ lại hàng (đóng góp) -->
@@ -80,7 +80,7 @@ Nháp (báo giá, hạn hiệu lực) ──Gửi──► hạn mức / nợ qu
 ```
 
 - Kho ứng viên: kho đang dùng cùng cửa hàng (trừ kho bán, KCB, KHG theo cài đặt) → chi nhánh cha (`bizcity_read.branches.parent_code`) → cửa hàng cùng cha; có tồn > 0 ít nhất một mã thiếu (`bizcity_read.stock_on_hand`).
-- Module không tự lập phiếu KHO01: `ctx.actions.call` chỉ gọi action đọc. Màn gọi action Kho trực tiếp; module kiểm trước (quyền `kho:chuyen-kho-lap`, SL ≤ tồn → findings `PHIEU_BAN_TRANSFER_OVER_STOCK` tại `lines[i].qty`, kho lạ → `PHIEU_BAN_TRANSFER_SOURCE`, người khác đang lập → `PHIEU_BAN_ORDER_STATE` `cause: transfer_busy`).
+- Module không tự lập phiếu KHO01: `ctx.actions.call` chỉ gọi action đọc. Màn gọi action Kho trực tiếp; module kiểm trước (quyền `kho:transfer-create`, SL ≤ tồn → findings `PHIEU_BAN_TRANSFER_OVER_STOCK` tại `lines[i].qty`, kho lạ → `PHIEU_BAN_TRANSFER_SOURCE`, người khác đang lập → `PHIEU_BAN_ORDER_STATE` `cause: transfer_busy`).
 - API: `GET /orders/:id/transfer-sources`, `POST /orders/:id/transfers` (`step` = `prepare` / `record` / `abort`), `POST /orders/:id/hold`. `GET /orders/:id` kèm `holdShort` (mã còn thiếu, bỏ dịch vụ).
 
 ## Chưa làm (đợt sau)

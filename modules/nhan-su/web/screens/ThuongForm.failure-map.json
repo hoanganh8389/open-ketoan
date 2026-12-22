@@ -22,7 +22,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Xem: nhan-su:thuong-xem. Lập / tính / gửi duyệt / huỷ đợt nháp: :thuong-lap (kế toán). Duyệt, trả lại, ghi sổ, bỏ ghi sổ: :thuong-duyet (kế toán trưởng, chủ). Người tính / người gửi không tự duyệt (NS_BL_SOD). Không quyền → ẩn nút; máy chủ 403."
+      "answer": "Xem: nhan-su:bonus-read. Lập / tính / gửi duyệt / huỷ đợt nháp: :thuong-lap (kế toán). Duyệt, trả lại, ghi sổ, bỏ ghi sổ: :thuong-duyet (kế toán trưởng, chủ). Người tính / người gửi không tự duyệt (NS_BL_SOD). Không quyền → ẩn nút; máy chủ 403."
     },
     {
       "id": "Q-CHUNG-02",

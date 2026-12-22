@@ -74,7 +74,7 @@ describe.skipIf(!HAS)('NT-BH-059 — chương trình tích điểm theo luồng,
     const u = await callCtx(owner, 'POST', '/api/v1/users', { email: 'ketoan059@ketoan.local', fullName: 'Kế toán 059', role: 'accountant', password: 'Pass@12345' });
     expect(u.status).toBe(201);
     const role = await callCtx(owner, 'POST', '/api/v1/roles', { code: 'lap_diem_059', label: 'Lập chính sách điểm', kind: 'privilege', reason: 'NT-BH-059' });
-    for (const permission of ['loyalty:chinh-sach-lap', 'loyalty:chinh-sach-sua']) {
+    for (const permission of ['loyalty:policy-create', 'loyalty:policy-update']) {
       expect((await callCtx(owner, 'POST', `/api/v1/roles/${role.body.data.id}/rules`, { permission, effect: 'allow', reason: 'NT-BH-059' })).status).toBe(201);
     }
     expect((await callCtx(owner, 'POST', `/api/v1/users/${u.body.data.id}/roles`, { tenantRoleId: role.body.data.id, reason: 'NT-BH-059' })).status).toBe(201);

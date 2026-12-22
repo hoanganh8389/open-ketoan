@@ -1,63 +1,28 @@
+// [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — menu lõi dựng từ màn của giao diện (src/screens), bỏ menu.ts của từng phân hệ (đóng góp)
 /**
- * Menu lõi (nhóm → chức năng) hiển thị ở thanh bên trái.
- *
- * Phân hệ Kế toán gom thành các nhóm đánh số (1. Chứng từ và định khoản … 9. Tiện ích), mỗi nhóm chia mục con
- * (sec(): "Nghiệp vụ", "Báo cáo"…) để nghiệp vụ và báo cáo của cùng một mảng nằm chung một chỗ. Tên, mã chức năng
- * (ACC65, ACC88…) giữ như bảng điều khiển kế toán quen dùng để gọi nhanh (Ctrl + K, gõ "65"); khoá mục giữ nguyên
- * (màn đã ghim không mất). Chức năng chưa làm vẫn hiện (không có path); bấm vào không mở gì.
- * Vị trí hiển thị trên menu trái, thẻ đầu trang, trang Báo cáo xếp ở menu-gon.ts; tệp này vẫn là nguồn tên, mã, quyền của màn.
- *
- * Add-in gắn thêm mục qua manifest.menu + menuParent (key nhóm bên dưới, mặc định "tien-ich").
+ * MENU LÕI = MÀN CỦA GIAO DIỆN (src/screens/<nhóm menu>.ts): tên, mã, đường dẫn, quyền Xem của mọi màn,
+ * không khai ở src/phan-he/<key>/menu.ts nữa. Nhóm = phân hệ máy chủ (ẩn theo phân hệ đang bật); bố trí menu trái ở menu-gon.ts.
+ * Add-in gắn thêm mục qua manifest.menu + menuParent (mặc định nhóm Hệ thống → mục "Khác" của menu trái).
  */
 import { WEB_MODULES, type WebModule } from '../phan-he';
 import type { MenuItem } from '@ketoan/contracts';
-import { keToanMenu } from '../phan-he/ke-toan/menu';
-import { quyMenu } from '../phan-he/quy/menu';
-import { muaHangMenu } from '../phan-he/mua-hang/menu';
-import { banHangMenu } from '../phan-he/ban-hang/menu';
-import { khoMenu } from '../phan-he/kho/menu';
-import { taiSanMenu } from '../phan-he/tai-san/menu';
-import { thueMenu } from '../phan-he/thue/menu';
-import { heThongMenu } from '../phan-he/he-thong/menu';
-import { apiMenu } from '../phan-he/api/menu';
-// [2026-11-01 11:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-019 — W3: nhóm menu Bàn điều tra (nha-phat-trien)
-import { devMenu } from '../phan-he/dev/menu';
-// [2026-11-02 09:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W2: nhóm menu của module SDK (mod-<key>)
-import { SDK_WEB } from '../phan-he/sdk-modules';
-import { tenMan } from './ten-man';
+import { buildMenu, moduleGroupKey } from '../screens';
 
 export { SECTION_PREFIX, isSection } from './menu-helpers';
 
-/** Thứ tự nhóm trong menu chung (giữ như trước để ô tìm chức năng, tên thẻ không đổi). Nhóm mới không có ở đây thì đứng cuối. */
-const GROUP_ORDER = ['tong-quan', 'nghiep-vu', 'bao-cao-chung', 'cong-no', 'quy', 'thue', 'nghiep-vu-tscd', 'ke-hoach-tai-chinh', 'danh-muc', 'tien-ich', 'ban-hang-nghiep-vu', 'ban-hang', 'ban-hang-danh-muc', 'mua-hang-nghiep-vu', 'mua-hang-dat-hang', 'mua-hang-dinh-ky', 'mua-hang-danh-muc', 'mua-hang-bao-cao', 'kho-nghiep-vu', 'kho-bao-cao', 'kho-danh-muc', 'quy-nghiep-vu', 'quy-bao-cao', 'tich-hop', 'nha-phat-trien', 'he-thong'];
-/** Tên, mã hiển thị lấy ở ten-man.ts (một nơi đặt tên). */
-const dat = (m: MenuItem): MenuItem => {
-  const t = tenMan(m.path);
-  return { ...m, ...(t && { label: t.label, ...(t.code && { code: t.code }) }), ...(m.children && { children: m.children.map(dat) }) };
-};
-const ALL_GROUPS: MenuItem[] = [...keToanMenu, ...quyMenu, ...muaHangMenu, ...banHangMenu, ...khoMenu, ...taiSanMenu, ...thueMenu, ...apiMenu, ...devMenu, ...heThongMenu, ...SDK_WEB.map((p) => p.group as MenuItem)].map(dat);
+/** Tên nhóm = tên phân hệ giao diện cùng mã, không có thì giữ mã. */
+export const tenNhom = (key: string) => WEB_MODULES.find((m) => m.key === key)?.label ?? key;
 
-/** Menu chung: nhóm của mọi phân hệ (mỗi phân hệ khai ở src/phan-he/<key>/menu.ts). */
-export const CORE_MENU: MenuItem[] = [...ALL_GROUPS].sort((a, b) => {
-  const ia = GROUP_ORDER.indexOf(a.key), ib = GROUP_ORDER.indexOf(b.key);
-  return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
-});
+/** Menu chung: mỗi phân hệ máy chủ một nhóm, mục theo thứ tự khai ở src/screens. */
+export const CORE_MENU: MenuItem[] = buildMenu(tenNhom);
 
-/**
- * Phân hệ: khai báo ở src/modules (mỗi phân hệ một tệp manifest: tên, mô tả, biểu tượng, màu, các nhóm menu).
- * Một chức năng được nằm ở nhiều phân hệ (ví dụ nhập xuất tồn ở cả Kế toán và Kho) — mỗi chỗ một key riêng.
- * Nhóm của add-in không thuộc phân hệ nào thì hiện ở Kế toán.
- */
+/** Phân hệ phía giao diện (trang Tổng quan, menu điện thoại): khai ở src/phan-he/<key>/manifest.ts. */
 export type AppModule = WebModule;
 export const MODULES: AppModule[] = WEB_MODULES;
 
-/** Các nhóm menu của một phân hệ (theo thứ tự khai báo của phân hệ). */
+/** Nhóm menu của một phân hệ máy chủ (key nhóm = mod-<`module` của màn>). */
 export function moduleMenu(menu: MenuItem[], moduleKey: string): MenuItem[] {
-  const mod = MODULES.find((m) => m.key === moduleKey);
-  if (!mod) return [];
-  const known = new Set(MODULES.flatMap((m) => m.groups));
-  const own = mod.groups.map((g) => menu.find((m) => m.key === g)).filter((m): m is MenuItem => Boolean(m));
-  return mod.key === 'ke-toan' ? [...own, ...menu.filter((m) => !known.has(m.key))] : own;
+  return menu.filter((g) => g.key === moduleGroupKey(moduleKey));
 }
 
 /** Phân hệ chứa đường dẫn; phân hệ đang chọn được ưu tiên nếu nó cũng chứa đường dẫn đó. */
@@ -85,13 +50,13 @@ export function filterMenu(menu: MenuItem[], can: (permission: string) => boolea
     .filter((m) => !m.children || m.children.length > 0);
 }
 
-/** Gộp mục menu của add-in vào nhóm cha tương ứng (mặc định nhóm "Tiện ích"). */
+/** Gộp mục menu của add-in vào nhóm cha (mặc định Hệ thống). */
 export function mergeAddInMenu(core: MenuItem[], addins: AddInManifestDto[]): MenuItem[] {
   const menu = core.map((m) => ({ ...m, children: m.children ? [...m.children] : undefined }));
   for (const a of addins) {
     if (!a.menu?.length) continue;
-    const parent = menu.find((m) => m.key === (a.menuParent ?? 'tien-ich')) ?? menu.find((m) => m.key === 'tien-ich');
-    parent?.children?.splice(parent.children.length - 1, 0, ...a.menu);
+    const parent = menu.find((m) => m.key === moduleGroupKey(a.menuParent ?? 'he-thong')) ?? menu.find((m) => m.key === moduleGroupKey('he-thong'));
+    parent?.children?.push(...a.menu);
   }
   return menu;
 }

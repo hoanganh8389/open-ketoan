@@ -29,11 +29,11 @@ Menu trái → **Phần riêng** → **Điểm thành viên**. Cần quyền *Xe
 | Quyền | Mặc định có | Làm gì |
 |---|---|---|
 | `loyalty:read` | chủ đơn vị, kế toán trưởng, kế toán, người xem | xem mọi thẻ |
-| `loyalty:chinh-sach-lap` | chủ đơn vị, kế toán trưởng | + Thêm, Sửa, Nhân bản; Ghi, Gửi duyệt (chương trình, đổi điểm, cài đặt + hạng) |
-| `loyalty:chinh-sach-sua` | chủ đơn vị, kế toán trưởng | sửa nháp đang mở (đường cũ theo từng cửa hàng) |
-| `loyalty:chinh-sach-duyet` | chủ đơn vị, kế toán trưởng | nút **Duyệt (phát hành)** trong hộp, Duyệt chờ (n), Từ chối |
-| `loyalty:dieu-chinh-lap` | chủ đơn vị, kế toán trưởng | Lập điều chỉnh điểm |
-| `loyalty:dieu-chinh-duyet` | chủ đơn vị, kế toán trưởng | Duyệt / từ chối điều chỉnh |
+| `loyalty:policy-create` | chủ đơn vị, kế toán trưởng | + Thêm, Sửa, Nhân bản; Ghi, Gửi duyệt (chương trình, đổi điểm, cài đặt + hạng) |
+| `loyalty:policy-update` | chủ đơn vị, kế toán trưởng | sửa nháp đang mở (đường cũ theo từng cửa hàng) |
+| `loyalty:policy-approve` | chủ đơn vị, kế toán trưởng | nút **Duyệt (phát hành)** trong hộp, Duyệt chờ (n), Từ chối |
+| `loyalty:adjustment-create` | chủ đơn vị, kế toán trưởng | Lập điều chỉnh điểm |
+| `loyalty:adjustment-approve` | chủ đơn vị, kế toán trưởng | Duyệt / từ chối điều chỉnh |
 
 Không có quyền thì nút **ẩn**. Chương trình, danh mục đổi, cài đặt + hạng: người có quyền duyệt **tự lập tự duyệt** được (NT-BH-059, 28/11). Điều chỉnh điểm tay: **người lập không tự duyệt** (kể cả chủ đơn vị). Người khác (vd kế toán) **không có sẵn** quyền lập / sửa: quản trị vào *Hệ thống → Phân quyền* (HT12), nhóm **Bán hàng**, màn **BH19 Điểm thành viên** — thao tác *Lập nháp chính sách*, *Sửa / gửi duyệt chính sách*, *Duyệt chính sách*, *Lập điều chỉnh điểm*, *Duyệt điều chỉnh điểm* — Cho quyền cho vai trò cần (vd lập vai trò "Kế toán điểm" Cho lập / sửa rồi gán cho người dùng).
 

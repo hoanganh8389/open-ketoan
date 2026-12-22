@@ -13,7 +13,7 @@ export type SaleType = (typeof SALE_TYPES)[number];
 export const saleTypeInput = z.enum(SALE_TYPES).optional().or(z.literal('').transform(() => undefined));
 
 /** Quyền Lập / sửa phiếu bán và đơn đặt hàng Bán buôn (HT12). */
-export const BAN_BUON_PERMISSION = 'phieu-ban:ban-buon';
+export const BAN_BUON_PERMISSION = 'phieu-ban:wholesale';
 /** Cài đặt: mã lý do xuất (DM18) của phiếu bán Bán buôn — trống = lý do mặc định của phiếu bán. */
 export const WHOLESALE_REASON = 'bizcity.phieu_ban.wholesale_reason';
 

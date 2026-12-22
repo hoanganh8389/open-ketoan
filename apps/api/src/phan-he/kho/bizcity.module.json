@@ -50,7 +50,7 @@
   ],
   "permissions": [
     {
-      "key": "kho:chuyen-kho-xem",
+      "key": "kho:transfer-read",
       "label": "Xem phiếu chuyển kho",
       "roles": [
         "owner",
@@ -64,7 +64,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:chuyen-kho-lap",
+      "key": "kho:transfer-create",
       "label": "Lập / sửa phiếu chuyển kho (cửa nạp chứng từ)",
       "roles": [
         "owner",
@@ -75,12 +75,12 @@
       "risk": "low"
     },
     {
-      "key": "kho:chuyen-kho-huy",
+      "key": "kho:transfer-cancel",
       "label": "Huỷ phiếu chuyển kho",
       "risk": "low"
     },
     {
-      "key": "kho:dieu-chinh-xem",
+      "key": "kho:adjustment-read",
       "label": "Xem phiếu điều chỉnh kho",
       "roles": [
         "owner",
@@ -94,7 +94,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:dieu-chinh-lap",
+      "key": "kho:adjustment-create",
       "label": "Lập / sửa phiếu điều chỉnh kho (cửa nạp chứng từ)",
       "roles": [
         "owner",
@@ -105,12 +105,12 @@
       "risk": "low"
     },
     {
-      "key": "kho:dieu-chinh-huy",
+      "key": "kho:adjustment-cancel",
       "label": "Huỷ phiếu điều chỉnh kho",
       "risk": "low"
     },
     {
-      "key": "kho:dieu-chinh-duyet",
+      "key": "kho:adjustment-approve",
       "label": "Duyệt / bỏ duyệt phiếu nhập, xuất kho lập ở Kho",
       "roles": [
         "owner",
@@ -120,7 +120,7 @@
       "risk": "high"
     },
     {
-      "key": "kho:chuyen-kho-sua",
+      "key": "kho:transfer-update",
       "label": "Sửa phiếu chuyển kho đã ghi",
       "roles": [
         "owner",
@@ -130,7 +130,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:chuyen-kho-duyet-xuat",
+      "key": "kho:transfer-approve-issue",
       "label": "Duyệt xuất phiếu chuyển kho (trừ tồn, ghi sổ đầu xuất)",
       "roles": [
         "owner",
@@ -141,7 +141,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:chuyen-kho-dieu-chinh",
+      "key": "kho:transfer-adjust",
       "label": "Mở / huỷ điều chỉnh phiếu chuyển kho đã duyệt xuất",
       "roles": [
         "owner",
@@ -151,7 +151,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:chuyen-kho-duyet-dieu-chinh",
+      "key": "kho:transfer-adjust-approve",
       "label": "Duyệt điều chỉnh phiếu chuyển kho (đảo và ghi lại sổ)",
       "roles": [
         "owner",
@@ -161,12 +161,12 @@
       "risk": "low"
     },
     {
-      "key": "kho:chuyen-kho-tu-choi",
+      "key": "kho:transfer-reject",
       "label": "Từ chối nhận phiếu chuyển kho (bên nhận)",
       "risk": "low"
     },
     {
-      "key": "kho:chuyen-kho-nhan",
+      "key": "kho:transfer-receive",
       "label": "Nhận hàng / bỏ nhận phiếu chuyển kho (thủ kho bên nhận)",
       "roles": [
         "owner",
@@ -177,7 +177,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:kiem-ke-xem",
+      "key": "kho:stock-count-read",
       "label": "Xem biên bản kiểm kê kho",
       "roles": [
         "owner",
@@ -191,7 +191,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:kiem-ke-lap",
+      "key": "kho:stock-count-create",
       "label": "Lập biên bản kiểm kê (nháp)",
       "roles": [
         "owner",
@@ -202,7 +202,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:kiem-ke-sua",
+      "key": "kho:stock-count-update",
       "label": "Sửa biên bản kiểm kê nháp",
       "roles": [
         "owner",
@@ -213,7 +213,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:kiem-ke-ghi-nhan",
+      "key": "kho:stock-count-record",
       "label": "Ghi nhận chênh lệch kiểm kê (sinh chứng từ điều chỉnh, chuyển kho cách ly)",
       "roles": [
         "owner",
@@ -223,7 +223,7 @@
       "risk": "high"
     },
     {
-      "key": "kho:kiem-ke-bo-ghi-nhan",
+      "key": "kho:stock-count-unrecord",
       "label": "Bỏ ghi nhận chênh lệch kiểm kê",
       "roles": [
         "owner",
@@ -232,7 +232,7 @@
       "risk": "high"
     },
     {
-      "key": "kho:kiem-ke-xac-minh",
+      "key": "kho:stock-count-verify",
       "label": "Biên bản xác minh chênh lệch",
       "roles": [
         "owner",
@@ -242,7 +242,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:kiem-ke-quyet-dinh",
+      "key": "kho:stock-count-decide",
       "label": "Quyết định xử lý chênh lệch (phiếu kế toán tất toán)",
       "roles": [
         "owner",
@@ -251,7 +251,7 @@
       "risk": "high"
     },
     {
-      "key": "kho:kiem-ke-huy-quyet-dinh",
+      "key": "kho:stock-count-decide-cancel",
       "label": "Huỷ quyết định xử lý chênh lệch",
       "roles": [
         "owner",
@@ -260,7 +260,7 @@
       "risk": "high"
     },
     {
-      "key": "kho:cn-ton-theo-lo-xem",
+      "key": "kho:report-stock-by-lot-read",
       "label": "Tổng hợp tồn kho theo lô, hạn dùng — xem",
       "roles": [
         "owner",
@@ -273,7 +273,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-ton-theo-lo-in",
+      "key": "kho:report-stock-by-lot-print",
       "label": "Tổng hợp tồn kho theo lô, hạn dùng — in",
       "roles": [
         "owner",
@@ -286,7 +286,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-ton-theo-lo-xuat",
+      "key": "kho:report-stock-by-lot-export",
       "label": "Tổng hợp tồn kho theo lô, hạn dùng — xuất excel",
       "roles": [
         "owner",
@@ -299,7 +299,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-phieu-nhap-xem",
+      "key": "kho:receipt-read",
       "label": "Phiếu nhập kho — xem",
       "roles": [
         "owner",
@@ -312,7 +312,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-phieu-xuat-xem",
+      "key": "kho:issue-read",
       "label": "Phiếu xuất kho — xem",
       "roles": [
         "owner",
@@ -325,7 +325,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-phan-tich-chuyen-kho-xem",
+      "key": "kho:report-transfer-analysis-read",
       "label": "Phân tích chuyển kho — xem",
       "roles": [
         "owner",
@@ -338,7 +338,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-phan-tich-chuyen-kho-in",
+      "key": "kho:report-transfer-analysis-print",
       "label": "Phân tích chuyển kho — in",
       "roles": [
         "owner",
@@ -351,7 +351,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-phan-tich-chuyen-kho-xuat",
+      "key": "kho:report-transfer-analysis-export",
       "label": "Phân tích chuyển kho — xuất excel",
       "roles": [
         "owner",
@@ -364,7 +364,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-ton-theo-hoa-don-xem",
+      "key": "kho:report-stock-by-invoice-read",
       "label": "Tồn có hoá đơn / không hoá đơn — xem",
       "roles": [
         "owner",
@@ -377,7 +377,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-ton-theo-hoa-don-in",
+      "key": "kho:report-stock-by-invoice-print",
       "label": "Tồn có hoá đơn / không hoá đơn — in",
       "roles": [
         "owner",
@@ -390,7 +390,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-ton-theo-hoa-don-xuat",
+      "key": "kho:report-stock-by-invoice-export",
       "label": "Tồn có hoá đơn / không hoá đơn — xuất excel",
       "roles": [
         "owner",
@@ -403,7 +403,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-cho-nhap-xuat-xem",
+      "key": "kho:report-pending-stock-move-read",
       "label": "Chờ nhập / chờ xuất — xem",
       "roles": [
         "owner",
@@ -416,7 +416,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-cho-nhap-xuat-in",
+      "key": "kho:report-pending-stock-move-print",
       "label": "Chờ nhập / chờ xuất — in",
       "roles": [
         "owner",
@@ -429,7 +429,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-cho-nhap-xuat-xuat",
+      "key": "kho:report-pending-stock-move-export",
       "label": "Chờ nhập / chờ xuất — xuất excel",
       "roles": [
         "owner",
@@ -442,7 +442,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-kiem-soat-noi-bo-xem",
+      "key": "kho:report-internal-control-read",
       "label": "Kiểm soát nội bộ — xem",
       "roles": [
         "owner",
@@ -455,7 +455,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-kiem-soat-noi-bo-in",
+      "key": "kho:report-internal-control-print",
       "label": "Kiểm soát nội bộ — in",
       "roles": [
         "owner",
@@ -468,7 +468,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-kiem-soat-noi-bo-xuat",
+      "key": "kho:report-internal-control-export",
       "label": "Kiểm soát nội bộ — xuất excel",
       "roles": [
         "owner",
@@ -481,7 +481,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-the-kho-xem",
+      "key": "kho:report-stock-card-read",
       "label": "Thẻ kho — xem",
       "roles": [
         "owner",
@@ -494,7 +494,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-the-kho-in",
+      "key": "kho:report-stock-card-print",
       "label": "Thẻ kho — in",
       "roles": [
         "owner",
@@ -507,7 +507,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-the-kho-xuat",
+      "key": "kho:report-stock-card-export",
       "label": "Thẻ kho — xuất excel",
       "roles": [
         "owner",
@@ -520,7 +520,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-doi-chieu-so-cai-xem",
+      "key": "kho:report-ledger-reconcile-read",
       "label": "Đối chiếu kho và sổ cái — xem",
       "roles": [
         "owner",
@@ -533,7 +533,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-doi-chieu-so-cai-in",
+      "key": "kho:report-ledger-reconcile-print",
       "label": "Đối chiếu kho và sổ cái — in",
       "roles": [
         "owner",
@@ -546,7 +546,7 @@
       "risk": "low"
     },
     {
-      "key": "kho:cn-doi-chieu-so-cai-xuat",
+      "key": "kho:report-ledger-reconcile-export",
       "label": "Đối chiếu kho và sổ cái — xuất excel",
       "roles": [
         "owner",
@@ -564,232 +564,5 @@
     "color": "#7b1fa2",
     "order": 50
   },
-  "extensions": {
-    "screens": [
-      {
-        "key": "kho.cn-ton-theo-lo",
-        "code": "KHO05",
-        "group": "Kho",
-        "label": "Tổng hợp tồn kho theo lô, hạn dùng",
-        "path": "/kho/ton-theo-lo",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo mua hàng",
-        "operations": {
-          "xem": {
-            "permission": "kho:cn-ton-theo-lo-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "kho:cn-ton-theo-lo-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "kho:cn-ton-theo-lo-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "kho.cn-phieu-nhap",
-        "code": "KHO08",
-        "group": "Kho",
-        "label": "Phiếu nhập kho",
-        "path": "/kho/phieu-nhap",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "kho:cn-phieu-nhap-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "kho.cn-phieu-xuat",
-        "code": "KHO09",
-        "group": "Kho",
-        "label": "Phiếu xuất kho",
-        "path": "/kho/phieu-xuat",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "kho:cn-phieu-xuat-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "kho.cn-phan-tich-chuyen-kho",
-        "code": "KHO13",
-        "group": "Kho",
-        "label": "Phân tích chuyển kho",
-        "path": "/kho/phan-tich-chuyen-kho",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo kho",
-        "operations": {
-          "xem": {
-            "permission": "kho:cn-phan-tich-chuyen-kho-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "kho:cn-phan-tich-chuyen-kho-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "kho:cn-phan-tich-chuyen-kho-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "kho.cn-ton-theo-hoa-don",
-        "code": "KHO11",
-        "group": "Kho",
-        "label": "Tồn có hoá đơn / không hoá đơn",
-        "path": "/kho/ton-theo-hoa-don",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo kho",
-        "operations": {
-          "xem": {
-            "permission": "kho:cn-ton-theo-hoa-don-xem",
-            "label": "Xem",
-            "kind": "xuat",
-            "routes": [
-              "GET /api/v1/kho/ton-theo-hoa-don"
-            ]
-          },
-          "in": {
-            "permission": "kho:cn-ton-theo-hoa-don-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "kho:cn-ton-theo-hoa-don-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "kho.cn-cho-nhap-xuat",
-        "code": "KHO10",
-        "group": "Kho",
-        "label": "Chờ nhập / chờ xuất",
-        "path": "/kho/cho-nhap-xuat",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo kho",
-        "operations": {
-          "xem": {
-            "permission": "kho:cn-cho-nhap-xuat-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "kho:cn-cho-nhap-xuat-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "kho:cn-cho-nhap-xuat-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "kho.cn-kiem-soat-noi-bo",
-        "code": "KHO12",
-        "group": "Kho",
-        "label": "Kiểm soát nội bộ",
-        "path": "/kho/kiem-soat-noi-bo",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo kho",
-        "operations": {
-          "xem": {
-            "permission": "kho:cn-kiem-soat-noi-bo-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "kho:cn-kiem-soat-noi-bo-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "kho:cn-kiem-soat-noi-bo-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "kho.cn-the-kho",
-        "code": "KHO06",
-        "group": "Kho",
-        "label": "Thẻ kho",
-        "path": "/kho/the-kho",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo kho",
-        "operations": {
-          "xem": {
-            "permission": "kho:cn-the-kho-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "kho:cn-the-kho-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "kho:cn-the-kho-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      },
-      {
-        "key": "kho.cn-doi-chieu-so-cai",
-        "code": "KHO07",
-        "group": "Kho",
-        "label": "Đối chiếu kho và sổ cái",
-        "path": "/kho/doi-chieu-so-cai",
-        "kind": "bao-cao",
-        "inherit": true,
-        "parent": "Báo cáo kho",
-        "operations": {
-          "xem": {
-            "permission": "kho:cn-doi-chieu-so-cai-xem",
-            "label": "Xem",
-            "kind": "xuat"
-          },
-          "in": {
-            "permission": "kho:cn-doi-chieu-so-cai-in",
-            "label": "In",
-            "kind": "xuat"
-          },
-          "xuat": {
-            "permission": "kho:cn-doi-chieu-so-cai-xuat",
-            "label": "Xuất Excel",
-            "kind": "xuat"
-          }
-        }
-      }
-    ]
-  }
+  "extensions": {}
 }

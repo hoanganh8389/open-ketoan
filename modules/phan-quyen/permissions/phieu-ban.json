@@ -1,0 +1,102 @@
+{
+  "$schema": "./_schema.json",
+  "module": "phieu-ban",
+  "label": "Phiếu bán nhập tay",
+  "groups": [
+    {
+      "key": "delivery",
+      "label": "Đơn đặt hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "phieu-ban:read",
+          "action": "read",
+          "label": "Xem phiếu bán / trả hàng nhập tay",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer"
+          ]
+        },
+        {
+          "key": "phieu-ban:write",
+          "action": "write",
+          "label": "Lập, sửa, duyệt, bỏ duyệt phiếu bán / trả hàng nhập tay",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "phieu-ban:wholesale",
+          "action": "wholesale",
+          "label": "Lập / sửa phiếu bán và đơn đặt hàng Loại bán = Bán buôn (NT-BH-079)",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "phieu-ban:order-approve",
+          "action": "order-approve",
+          "label": "Duyệt / từ chối đơn đặt hàng chờ duyệt (vượt hạn mức nợ, nợ quá hạn)",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        },
+        {
+          "key": "phieu-ban:delivery-create",
+          "action": "create",
+          "label": "Giao hàng đơn đặt hàng — lập chuyến giao (Chờ lấy hàng) (NT-BH-032)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "phieu-ban:delivery-update",
+          "action": "update",
+          "label": "Giao hàng đơn đặt hàng — cập nhật trạng thái chuyến: Đang giao (chuyển kho sang KHG), Đã giao (sinh phiếu bán nháp), Hoàn (NT-BH-032)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "shared",
+      "label": "Dùng chung, cửa nạp, khoá máy ngoài",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "phieu-ban:einvoice-result",
+          "action": "einvoice-result",
+          "label": "Website báo kết quả phát hành hoá đơn phiếu bán (NT-BH-130 P3) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
+          "risk": "low",
+          "note": "Khoá cài đặt website báo kết quả phát hành hoá đơn — không gán cho người dùng."
+        }
+      ]
+    }
+  ]
+}

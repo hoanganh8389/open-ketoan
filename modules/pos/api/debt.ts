@@ -14,6 +14,7 @@
 // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-108: công nợ khách ở máy bán — xem nợ, thu nợ tại quầy (đóng góp)
 import { Errors, roundMoney, sql, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
+import { soPos } from './ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
 import { paymentKind } from './domain/order.js';
 import { lockKey } from './order-service.js';
 import { activePaymentMethods, todayVn } from './read.js';
@@ -151,7 +152,7 @@ export async function collectDebt(ctx: ActionContext, i: CollectInput) {
     ],
     totals: { total: i.amount },
   };
-  await ctx.port(LEDGER).submit(doc);
+  await soPos(ctx).submit(doc, { ngay: true }); // KHUNG-ERP: thu nợ luôn ghi sổ ngay
   await ctx.data.module(async (tx) => {
     await lockKey(tx, `pos:debt:${i.id}`);
     await sql`

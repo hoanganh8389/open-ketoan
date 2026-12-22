@@ -16,7 +16,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Xem: nhan-su:bang-luong-xem. Ghi: settings:write (chủ đơn vị, kế toán trưởng) qua đường cấu hình chung; không quyền → ô khoá, báo chỉ xem; máy chủ vẫn 403."
+      "answer": "Xem: nhan-su:payroll-read. Ghi: settings:write (chủ đơn vị, kế toán trưởng) qua đường cấu hình chung; không quyền → ô khoá, báo chỉ xem; máy chủ vẫn 403."
     },
     {
       "id": "Q-CHUNG-02",

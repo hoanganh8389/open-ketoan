@@ -19,7 +19,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Xem: nhan-su:chi-luong-xem. Nộp: :chi-luong-lap. Huỷ phiếu: :chi-luong-huy (chủ đơn vị, kế toán trưởng). D02-LT: :bang-luong-xem. Không quyền → ẩn nút, máy chủ 403."
+      "answer": "Xem: nhan-su:salary-payment-read. Nộp: :chi-luong-lap. Huỷ phiếu: :chi-luong-huy (chủ đơn vị, kế toán trưởng). D02-LT: :bang-luong-xem. Không quyền → ẩn nút, máy chủ 403."
     },
     {
       "id": "Q-CHUNG-02",
@@ -115,7 +115,7 @@
       "action": "huy",
       "code": "FORBIDDEN",
       "level": "block",
-      "when": "Kế toán (không có nhan-su:chi-luong-huy) huỷ phiếu nộp",
+      "when": "Kế toán (không có nhan-su:salary-payment-cancel) huỷ phiếu nộp",
       "target": {
         "kind": "state"
       },

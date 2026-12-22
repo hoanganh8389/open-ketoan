@@ -19,7 +19,7 @@ import { ChonMatHang, type CatalogItem } from '../thanh-phan/ChonMatHang';
 import { NhapExcelChung } from '../thanh-phan/NhapExcelChung';
 import { docSo, fold, num, qtyFmt, stockApi, useHierarchy, type BranchNode, type MaxRequest } from './api';
 import { ChonChiNhanhCha, ChuaPhanCap, CN_NONE, OSo, useMotChiNhanh } from './chung'; // [2026-11-25 kiennt] NT-MH-009 — ô số gõ tay (đóng góp)
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 // [2026-11-26 kiennt] NT-MH-022 — bảng tham số + thanh lọc chuẩn (Chi nhánh · Kỳ) dùng chung như MH11 (đóng góp)
 // [2026-12-15 01:40 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: một thẻ, thanh ThanhDanhSach (Chi nhánh · Kỳ | Thêm ▾ phiếu shop / hàng mới · Mở / sửa · Làm mới · Xuất Excel · Cột), bảng gọn; bỏ FilterLayout + hàng nút riêng (đóng góp)
 import { ThanhDanhSach, useChonDong, useNutBang } from '@/components/khung';
@@ -29,7 +29,7 @@ const TONE: Record<MaxRequestStatus, string> = { draft: 'info', submitted: 'warn
 type MoPhieu = { id?: string; kind: MaxRequestKind; branchCode?: string; parent: string };
 
 export function DangKyMaxPage() {
-  const tt = useThaoTac('mua-hang.dang-ky-max'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút lập phiếu theo thao tác "them" của màn MH17 (đóng góp)
+  const tt = useScreenActions('mua-hang.dang-ky-max'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút lập phiếu theo thao tác "them" của màn MH17 (đóng góp)
   const h = useHierarchy();
   // [2026-11-26 kiennt] NT-MH-022 — ô Chi nhánh chung, MỘT chi nhánh một lúc (useMotChiNhanh); lọc phía trình duyệt (shop hoặc chi nhánh cha của phiếu), API không đổi (đóng góp)
   const cn = useMotChiNhanh();
@@ -80,7 +80,7 @@ export function DangKyMaxPage() {
           <ThanhDanhSach huongDan="mua-hang-dang-ky-max" lamMoi={() => void q.refetch()} bang={nb} inDs={false}
             chiNhanh={{ value: cn.value, onChange: cn.onChange }}
             ky={{ from, to, onChange: (a, b) => { setFrom(a); setTo(b); } }}
-            them={tt.them ? { chinh: lapShop, luaChon: [lapShop, lapMoi] } : undefined}
+            them={tt.create ? { chinh: lapShop, luaChon: [lapShop, lapMoi] } : undefined}
             chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <button type="button" className="btn btn-sm" disabled={!sel} title={sel ? `Mở phiếu ${sel.code}` : 'Bấm chọn một phiếu trong lưới'} onClick={() => sel && moPhieu(sel)}>{sel?.status === 'approved' || sel?.status === 'cancelled' ? 'Xem' : 'Mở / sửa'}</button> }} />
           {/* [2026-11-25 kiennt] NT-MH-006 — bỏ dải ô đếm Tất cả / Chờ duyệt / Nháp / Đã duyệt / Hàng mới chờ gắn mã; lọc trạng thái ở cột Trạng thái của lưới (đóng góp) */}
           <ErrorBox error={q.error ? errorText(q.error) : null} />
@@ -102,8 +102,8 @@ export function DangKyMaxPage() {
 
 function PhieuDangKy({ parent, init, branches, onClose }: { parent: string; init: { id?: string; kind: MaxRequestKind; branchCode?: string }; branches: BranchNode[]; onClose: () => void }) {
   const qc = useQueryClient();
-  const tt = useThaoTac('mua-hang.dang-ky-max'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Lưu / Gửi duyệt / Duyệt / Huỷ theo thao tác màn MH17 (đóng góp)
-  const luu = init.id ? tt.sua : tt.them;
+  const tt = useScreenActions('mua-hang.dang-ky-max'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Lưu / Gửi duyệt / Duyệt / Huỷ theo thao tác màn MH17 (đóng góp)
+  const luu = init.id ? tt.update : tt.create;
   const shops = branches.filter((b) => b.level === 'shop' && b.parentCode === parent);
   const cur = useQuery({ queryKey: ['ton-max', 'max-request', init.id], enabled: Boolean(init.id), queryFn: () => stockApi.maxRequest(init.id!) });
   const [branch, setBranch] = useState(init.branchCode ?? '');
@@ -178,14 +178,14 @@ function PhieuDangKy({ parent, init, branches, onClose }: { parent: string; init
     // [2026-11-25 kiennt] NT-MH-007 — phiếu hàng mới: chi nhánh + số shop lên tiêu đề cửa sổ, bỏ nhãn vàng trong phiếu (đóng góp)
     <Modal wide title={`${req ? `${req.code} · ` : ''}${kind === 'new_item' ? `Phiếu đăng ký max hàng mới — ${branches.find((b) => b.code === parent)?.name ?? parent} (${parent}) · ${shops.length} shop` : 'Phiếu shop đăng ký tồn max'}${req ? ` — ${MAX_REQUEST_STATUS[req.status]}` : ''}`} onClose={onClose}
       footer={<>
-        {req && req.status !== 'cancelled' && !(req.status === 'approved' && kind === 'existing') && tt.huy && <button className="btn btn-danger" style={{ marginRight: 'auto' }} onClick={() => void cancel()}>Huỷ phiếu</button>}
+        {req && req.status !== 'cancelled' && !(req.status === 'approved' && kind === 'existing') && tt.cancel && <button className="btn btn-danger" style={{ marginRight: 'auto' }} onClick={() => void cancel()}>Huỷ phiếu</button>}
         {!locked && <>
           {(!req || req.status === 'draft') && luu && <button className="btn" disabled={busy} onClick={() => void save({})}>Lưu nháp</button>}
           {(!req || req.status === 'draft') && luu && <button className="btn" disabled={busy} onClick={() => void save({ submit: true })}>Gửi duyệt</button>}
-          {req?.status === 'approved' && kind === 'new_item' && tt.sua && <button className="btn btn-primary" disabled={busy} onClick={() => void save({})}>Lưu (gắn mã → ghi max)</button>}
-          {req?.status === 'submitted' && tt.sua && <button className="btn" disabled={busy} onClick={() => void save({ submit: true })}>Lưu sửa</button>}
-          {req?.status === 'submitted' ? tt.duyet && <button className="btn btn-primary" disabled={busy} onClick={() => void approve()}>Duyệt (ghi max)</button>
-            : req?.status !== 'approved' && luu && tt.duyet && <button className="btn btn-primary" disabled={busy} onClick={() => void save({ approve: true })}>Lưu & duyệt</button>}
+          {req?.status === 'approved' && kind === 'new_item' && tt.update && <button className="btn btn-primary" disabled={busy} onClick={() => void save({})}>Lưu (gắn mã → ghi max)</button>}
+          {req?.status === 'submitted' && tt.update && <button className="btn" disabled={busy} onClick={() => void save({ submit: true })}>Lưu sửa</button>}
+          {req?.status === 'submitted' ? tt.approve && <button className="btn btn-primary" disabled={busy} onClick={() => void approve()}>Duyệt (ghi max)</button>
+            : req?.status !== 'approved' && luu && tt.approve && <button className="btn btn-primary" disabled={busy} onClick={() => void save({ approve: true })}>Lưu & duyệt</button>}
         </>}
         <button className="btn" onClick={onClose}>Đóng</button>
       </>}>

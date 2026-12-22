@@ -1,0 +1,141 @@
+// @bizcity-layer P permissions
+// [2026-12-23 12:40 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt tệp khung phân quyền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+// [2026-12-22 06:50 PM Nguyễn Văn Thủy] KHUNG-ERP — API danh mục quyền + vòng đời + phiếu dở của tôi, thay so-chuc-nang.ts (đóng góp)
+// [2026-12-23 12:30 AM Nguyễn Văn Thủy] BL-25 — bỏ GET /api/v1/workspace tự viết: đường này của lõi (createServer({ workspace: true })); việc cần làm khai ở desks.ts (đóng góp)
+/**
+ * ============================================================================================================================
+ * DANH MỤC QUYỀN + PHIẾU DỞ CỦA TÔI (API)
+ * ----------------------------------------------------------------------------------------------------------------------------
+ *   GET /api/v1/permissions                  danh mục quyền khai ở modules/phan-quyen/permissions (HT12 dựng bảng phân quyền)
+ *   GET /api/v1/permissions/workflows        vòng đời chứng từ: trạng thái, bước, mã quyền từng bước
+ *   GET /api/v1/permissions/access           quyền của TÔI: mã quyền + chi nhánh làm việc (HT12, khai triển theo cây) + vai trò / quyền tại từng chi nhánh
+ *   GET /api/v1/permissions/access/:userId   như trên cho một người dùng khác (cần users:write) — POS / phân hệ khác hỏi "nhân viên này được gì, ở shop nào"
+ *   GET /api/v1/documents/my-drafts?branch=  phiếu nháp / chờ duyệt do chính tôi lập (khối `my-drafts` của bàn làm việc)
+ * Bàn làm việc (việc cần làm theo ghế) là của lõi: GET /api/v1/workspace…; nguồn + bàn theo vai khai ở desks.ts.
+ * ============================================================================================================================
+ */
+import type { FastifyInstance } from 'fastify';
+import { sql } from 'kysely';
+import { requirePermission, type AuthContext } from '@bizcity/platform/core/auth';
+import { ok } from '../../core/http.js';
+import { Errors } from '../../core/errors.js';
+import { db } from '../../db/client.js';
+import { gheCuaToi, quyenTaiTungChiNhanh, quyenTheoChiNhanh } from './quyen-chi-nhanh.js';
+import { roleAssignmentService } from './role-assignment.service.js';
+import { permissionFiles } from './permissions.js';
+import { allWorkflows } from './workflows.js';
+import './desks.js';
+
+/** Loại chứng từ → nơi mở phiếu dở. */
+const OPEN_DOC: Record<string, string> = {
+  'purchase.order': '/mua-hang/tong-hop?loai=order', 'inventory.receipt': '/mua-hang/tong-hop?loai=receipt', 'purchase.cost': '/mua-hang/tong-hop?loai=cost',
+  'inventory.issue': '/mua-hang/tong-hop?loai=issue', 'inventory.exchange': '/mua-hang/tong-hop?loai=exchange', 'finance.payment': '/mua-hang/tong-hop?loai=payment',
+  'purchase.rebate': '/mua-hang/thuong', 'inventory.transfer': '/kho/chuyen-kho', 'accounting.journal': '/nghiep-vu/phieu-ke-toan',
+  'sales.invoice': '/app/phieu-ban/don-dat-hang', 'purchase.contract': '/mua-hang/hop-dong', 'pricing.policy': '/mua-hang/chinh-sach',
+};
+
+// ─── Quyền của một người: vai trò + chi nhánh làm việc như HT12 khai (Toàn đơn vị / chọn trên cây) ─────────────────────────
+// Tích một nút cha trên cây đơn vị = làm việc ở mọi chi nhánh con của nút đó (vùng khai triển theo cây).
+/** Một lần gán vai trò ở HT12, còn hiệu lực hôm nay. */
+export interface Assignment {
+  /** 'primary' = vai trò chính; còn lại = id lần gán. */
+  id: string; role: string | null; tenantRoleId: string | null; label: string | null; kind: 'role' | 'restriction';
+  /** Nơi gán: tenant (Toàn đơn vị) / org_unit (nút cha trên cây) / branch / warehouse; branchCodes = chi nhánh áp dụng, null = mọi chi nhánh. */
+  scope: { type: string; code: string | null; name: string | null; branchCodes: string[] | null };
+  validFrom: string | null; validTo: string | null;
+}
+/** Một chi nhánh làm việc: vai trò được gán ở đó, quyền CỘNG THÊM tại đó (ngoài `permissions`), quyền bị Cấm tại đó. */
+export interface WorkingBranch { code: string; name: string; roles: string[]; extra: string[]; denied: string[] }
+export interface UserAccess {
+  userId: string; primaryRole: string; roles: string[];
+  /** Mã quyền dùng được ở MỌI nơi người đó làm việc (vai trò chính + vai trò gán Toàn đơn vị). */
+  permissions: string[];
+  /** Tích Toàn đơn vị (hoặc chủ đơn vị): làm việc ở mọi chi nhánh. */
+  wholeTenant: boolean;
+  /** Chi nhánh làm việc (đã khai triển theo cây), kèm vai trò và quyền tại đó. */
+  branches: WorkingBranch[];
+  /** Các lần gán gốc, đúng như HT12 lưu. */
+  assignments: Assignment[];
+}
+async function accessOf(auth: AuthContext, permissions: readonly string[], primaryRole: string, roles: readonly string[]): Promise<UserAccess> {
+  const uid = auth.actor.slice(5);
+  const [ghe, tai] = await Promise.all([gheCuaToi(auth.tenantId, uid), quyenTaiTungChiNhanh(auth, uid)]);
+  const assignments: Assignment[] = ghe.ghe.filter((g) => g.trangThai === 'hieu-luc').map((g) => ({
+    id: g.id === 'chinh' ? 'primary' : g.id, role: g.vaiTro, tenantRoleId: g.vaiTroDonVi, label: g.ten, kind: g.loai === 'han-che' ? 'restriction' : 'role',
+    scope: { type: g.phamVi.kieu, code: g.phamVi.ma, name: g.phamVi.ten, branchCodes: g.phamVi.chiNhanh }, validFrom: g.tuNgay, validTo: g.denNgay }));
+  const placed = assignments.filter((a) => a.id !== 'primary');
+  const wholeTenant = ADMIN.has(primaryRole) || placed.some((a) => a.kind === 'role' && a.scope.type === 'tenant');
+  const codes = [...new Set(placed.flatMap((a) => a.scope.branchCodes ?? []))].sort();
+  const names = codes.length ? new Map((await sql<{ code: string; name: string }>`SELECT code, name FROM branches WHERE tenant_id = ${auth.tenantId} AND code = ANY(${codes}::text[])`.execute(db)).rows.map((r) => [r.code, r.name])) : new Map<string, string>();
+  return {
+    userId: uid, primaryRole, roles: [...roles], permissions: [...permissions].sort(), wholeTenant,
+    branches: codes.map((code) => ({
+      code, name: names.get(code) ?? '',
+      roles: [...new Set(placed.filter((a) => a.kind === 'role' && a.scope.branchCodes?.includes(code)).map((a) => a.label ?? a.role ?? ''))],
+      extra: [...(tai.theoChiNhanh[code] ?? [])].sort(), denied: [...(tai.camTheoChiNhanh[code] ?? [])].sort(),
+    })),
+    assignments,
+  };
+}
+const ADMIN = new Set(['owner']);
+
+export async function permissionRoutes(app: FastifyInstance): Promise<void> {
+  app.get('/api/v1/permissions/access', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags: ['Phân quyền'], summary: 'Quyền của tôi: mã quyền hiệu lực, chi nhánh (shop) được làm, quyền thêm / bị cấm ở từng chi nhánh' },
+    handler: async (req) => {
+      const auth = req.auth;
+      if (!auth || auth.kind !== 'user') throw Errors.unauthorized();
+      return ok(await accessOf(auth, [...auth.permissions], auth.role ?? '', auth.roles ?? [auth.role ?? '']));
+    },
+  });
+
+  app.get('/api/v1/permissions/access/:userId', {
+    preHandler: requirePermission('users:write'),
+    schema: { tags: ['Phân quyền'], summary: 'Quyền của một người dùng: mã quyền hiệu lực, chi nhánh (shop) được làm, quyền thêm / bị cấm ở từng chi nhánh' },
+    handler: async (req) => {
+      const auth = req.auth!;
+      const { userId } = req.params as { userId: string };
+      if (!/^\d{1,18}$/.test(userId)) throw Errors.validation('userId không hợp lệ');
+      const e = await roleAssignmentService.effective(auth, userId);
+      const target = { ...auth, kind: 'user', actor: `user:${e.userId}`, role: e.primaryRole, roles: e.roles, permissions: new Set(e.permissions) } as AuthContext;
+      return ok(await accessOf(target, e.permissions, e.primaryRole, e.roles));
+    },
+  });
+
+  app.get('/api/v1/permissions', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags: ['Phân quyền'], summary: 'Danh mục quyền: module → nhóm → quyền (mã, nhãn, rủi ro, vai trò mặc định, quyền lõi kéo theo) + vòng đời của nhóm' },
+    handler: async () => ok(permissionFiles()),
+  });
+
+  app.get('/api/v1/permissions/workflows', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags: ['Phân quyền'], summary: 'Vòng đời chứng từ: trạng thái, bước chuyển, mã quyền gác từng bước' },
+    handler: async () => ok(allWorkflows()),
+  });
+
+  app.get('/api/v1/documents/my-drafts', {
+    preHandler: requirePermission('documents:read'),
+    schema: { tags: ['Phân quyền'], summary: 'Phiếu nháp / chờ duyệt do chính tôi lập, trong phạm vi chi nhánh đang làm' },
+    handler: async (req) => {
+      const auth = req.auth;
+      if (!auth || auth.kind !== 'user') throw Errors.unauthorized();
+      const q0 = (req.query ?? {}) as { branch?: unknown };
+      const branch = typeof q0.branch === 'string' && /^[\w.-]{1,60}$/.test(q0.branch) ? q0.branch : '';
+      const q = await quyenTheoChiNhanh(auth);
+      // null = cả đơn vị; đang làm ở một chi nhánh thì chỉ phiếu của chi nhánh đó.
+      const scope = q.rong ? [] : branch ? [branch] : q.branches;
+      if (scope !== null && !scope.length) return ok([]);
+      const uid = auth.actor.startsWith('user:') ? auth.actor.slice(5) : '';
+      // Người lập ghi mã user:<id> hoặc tên hiển thị — dữ liệu cũ lẫn hai kiểu.
+      const name = uid ? (await sql<{ full_name: string }>`SELECT full_name FROM users WHERE id = ${uid}::bigint`.execute(db)).rows[0]?.full_name ?? '' : '';
+      const rows = (await sql<{ doc_ref: string; doc_type: string; doc_no: string; doc_date: string | null; title: string; status: string; total: string; branch_code: string }>`
+        SELECT doc_ref, doc_type, doc_no, doc_date::text, title, status, total::text, branch_code FROM business_documents
+         WHERE tenant_id = ${auth.tenantId} AND status IN ('draft', 'pending') AND created_by = ANY(${[`user:${uid}`, name].filter((x) => x && x !== 'user:')}::text[])
+           ${scope === null ? sql`` : sql`AND branch_code = ANY(${scope}::text[])`}
+         ORDER BY updated_at DESC LIMIT 15`.execute(db)).rows;
+      return ok(rows.map((r) => ({ docRef: r.doc_ref, docType: r.doc_type, docNo: r.doc_no, date: r.doc_date, title: r.title, status: r.status, total: Number(r.total), branch: r.branch_code, openAt: OPEN_DOC[r.doc_type] ?? null })));
+    },
+  });
+}

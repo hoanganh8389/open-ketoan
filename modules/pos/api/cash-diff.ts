@@ -11,7 +11,7 @@ import { AppError, sql, type ActionContext } from '@bizcity/module-sdk';
 import { cashDiffJournal } from './domain/shifts.js';
 import { partnerByCode } from './read.js';
 import type { PosSettings } from './settings.js';
-import { LEDGER } from '@ketoan/ledger-port';
+import { soPos } from './ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
 
 export type JournalState = { docKey: string; docNo: string; reasonCode: string; amount: number; status: string; error?: string };
 /** Trạng thái đã có phiếu trong sổ / trạm chứng từ — không lập lại. */
@@ -27,7 +27,7 @@ export async function submitCashDiff(ctx: ActionContext, s: ShiftFacts, settings
   let journal: JournalState;
   await ctx.data.module((tx) => sql`SAVEPOINT pos_cash_diff`.execute(tx));
   try {
-    const r = await ctx.port(LEDGER).submit(doc);
+    const r = await soPos(ctx).submit(doc);
     await ctx.data.module((tx) => sql`RELEASE SAVEPOINT pos_cash_diff`.execute(tx));
     journal = { ...head, status: r.status, ...('error' in r && r.error ? { error: r.error.message } : {}) };
   } catch (err) {

@@ -22,7 +22,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Dùng quyền bảng lương (NT-NS-011 quy tắc 8, đề xuất): xem nhan-su:bang-luong-xem; lập / tính / gửi duyệt :bang-luong-lap; huỷ nháp :bang-luong-huy; duyệt, trả lại, ghi sổ :bang-luong-duyet; bỏ ghi sổ :bang-luong-bo-duyet. Người tính / người gửi không tự duyệt (NS_BL_SOD). Không quyền → ẩn nút; máy chủ 403."
+      "answer": "Dùng quyền bảng lương (NT-NS-011 quy tắc 8, đề xuất): xem nhan-su:payroll-read; lập / tính / gửi duyệt :bang-luong-lap; huỷ nháp :bang-luong-huy; duyệt, trả lại, ghi sổ :bang-luong-duyet; bỏ ghi sổ :bang-luong-bo-duyet. Người tính / người gửi không tự duyệt (NS_BL_SOD). Không quyền → ẩn nút; máy chủ 403."
     },
     {
       "id": "Q-CHUNG-02",

@@ -3,7 +3,7 @@
  * BẢNG PHÂN QUYỀN của một nhóm quyền — hàm thuần, màn chỉ vẽ.
  *
  *  - Khối = phân hệ (Kho, Quỹ, Mua hàng, Nhân sự…); riêng **Báo cáo** gom mọi báo cáo thành một cây: phân hệ → nhóm cha → báo cáo.
- *  - Dòng = chức năng đã khai báo (sổ màn `GET /api/v1/man-hinh`). Cột = thao tác chuẩn (COT_CHUAN); khối chỉ hiện cột có dùng.
+ *  - Dòng = nhóm quyền khai ở modules/phan-quyen/permissions (`GET /api/v1/permissions`, lib/permission-rows.tsx). Cột = hành động chuẩn (COT_CHUAN); khối chỉ hiện cột có dùng.
  *  - Ô chức năng không có thao tác đó để trống (không phải ô trống chưa cấp).
  *  - Thao tác ngoài cột chuẩn = **quyền riêng**, hiện ngay dưới dòng (Gửi yêu cầu, Duyệt xuất, Xác nhận nhận…).
  *  - Quyền có trong sổ nhưng chưa gắn chức năng nào → khối "Quyền khác" (mỗi quyền một quyền riêng) — để không mất quyền khi xem.
@@ -14,14 +14,14 @@ import type { ManHinhDef } from './man-hinh-grid';
 export interface Cot { key: string; label: string; ops: string[] }
 /** Thứ tự cột chuẩn của MỌI bảng quyền (HT12, ma trận so sánh, tài liệu chuẩn). */
 export const COT_CHUAN: Cot[] = [
-  { key: 'xem', label: 'Xem', ops: ['xem'] },
-  { key: 'them', label: 'Thêm', ops: ['them', 'lap'] },
-  { key: 'sua', label: 'Sửa', ops: ['sua'] },
-  { key: 'xoa', label: 'Xoá / Huỷ', ops: ['xoa', 'huy'] },
-  { key: 'duyet', label: 'Duyệt', ops: ['duyet'] },
-  { key: 'in', label: 'In', ops: ['in'] },
-  { key: 'nhap', label: 'Nhập', ops: ['nhap', 'nhapExcel'] },
-  { key: 'xuat', label: 'Xuất', ops: ['xuat', 'xuatExcel'] },
+  { key: 'read', label: 'Xem', ops: ['read'] },
+  { key: 'create', label: 'Thêm', ops: ['create'] },
+  { key: 'update', label: 'Sửa', ops: ['update'] },
+  { key: 'delete', label: 'Xoá / Huỷ', ops: ['delete', 'cancel'] },
+  { key: 'approve', label: 'Duyệt', ops: ['approve'] },
+  { key: 'print', label: 'In', ops: ['print'] },
+  { key: 'import', label: 'Nhập', ops: ['import'] },
+  { key: 'export', label: 'Xuất', ops: ['export'] },
 ];
 const OP_COT = new Map(COT_CHUAN.flatMap((c) => c.ops.map((o) => [o, c.key] as const)));
 
@@ -37,9 +37,9 @@ export interface Khoi { key: string; nhan: string; cot: Cot[]; dong: Dong[] }
 
 export const KHOI_BAO_CAO = 'Báo cáo';
 export const KHOI_KHAC = 'Quyền khác';
-/** Thứ tự khối theo menu; khối lạ (module mới: Nhân sự, Lương…) xếp sau theo tên, Báo cáo / Quyền khác cuối. */
+/** Thứ tự khối mặc định (khi không truyền thứ tự phân hệ của sổ); khối lạ xếp sau theo tên, Báo cáo / Quyền khác cuối. */
 const THU_TU = ['Danh mục', 'Kho', 'Tiền mặt', 'Tiền gửi', 'Mua hàng', 'Bán hàng', 'Kế toán', 'Tài sản', 'Thuế', 'Hệ thống'];
-const rank = (s: string): number => (s === KHOI_BAO_CAO ? 900 : s === KHOI_KHAC ? 999 : THU_TU.includes(s) ? THU_TU.indexOf(s) : 100);
+const xepHang = (thuTu: readonly string[]) => (s: string): number => (s === KHOI_BAO_CAO ? 900 : s === KHOI_KHAC ? 999 : thuTu.includes(s) ? thuTu.indexOf(s) : 100);
 
 // [2026-12-23 04:00 PM Nguyễn Văn Thủy] HT12-CHUAN — khối Quỹ tách Tiền mặt / Tiền gửi đúng như menu trái (đóng góp)
 /** Phân hệ Quỹ đã tách hai menu Tiền mặt / Tiền gửi: màn ngân hàng (báo có, báo nợ, tiền gửi, chuyển tiền nội bộ, QR, tiền vay) về Tiền gửi, còn lại Tiền mặt. */
@@ -55,16 +55,19 @@ export const boDau = (s: string): string => s.normalize('NFD').replace(/[\u0300-
 export function laBaoCao(s: ManHinhDef & { loai?: string }): boolean {
   if (s.loai) return s.loai === 'bao-cao';
   const ks = Object.keys(s.thaoTac);
-  return ks.includes('xuat') && ks.every((k) => ['xem', 'in', 'xuat'].includes(k));
+  return ks.includes('export') && ks.every((k) => ['read', 'print', 'export'].includes(k));
 }
 
 export interface TuyChon {
   q?: string;
   /** Chỉ giữ dòng có ít nhất một quyền đang có (lọc "Chỉ hiện quyền đã cấp"). */
   chiCo?: (key: string) => boolean;
+  /** Thứ tự khối = thứ tự module của danh mục quyền. */
+  thuTu?: readonly string[];
 }
 
 export function dungBangQuyen(screens: readonly (ManHinhDef & { loai?: string; cha?: string })[], perms: readonly MatrixPermission[], opt: TuyChon = {}): Khoi[] {
+  const rank = xepHang(opt.thuTu ?? THU_TU);
   const byKey = new Map(perms.map((p) => [p.key, p]));
   const used = new Set<string>();
   const khoi = new Map<string, { dong: Dong[]; nhanh: Map<string, Dong[]> }>();

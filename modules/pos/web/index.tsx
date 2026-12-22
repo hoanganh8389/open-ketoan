@@ -8,6 +8,7 @@ import { DonBanPage } from './screens/DonBanPage';
 // [2026-11-14 01:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-016: màn Khuyến mại BH18 (đóng góp)
 import { KhuyenMaiPage } from './screens/KhuyenMaiPage';
 import { SoCaPage } from './screens/SoCaPage';
+import { ChotNgayPage } from './screens/ChotNgayPage'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — BH31 chốt ngày (đóng góp)
 import { TongQuanPage } from './screens/TongQuanPage';
 import { TraHangPage } from './screens/TraHangPage';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: màn Kênh bán hàng (danh mục kênh — xem bằng catalog:read; báo cáo bán theo kênh trong màn theo pos:report) (đóng góp)
@@ -39,6 +40,7 @@ export default defineWebModule({
     { key: 'pos-don-ban', label: 'Đơn bán máy POS', labelKey: 'pos:menu.don_ban', path: '/app/pos/don-ban', code: 'BH13', permission: P },
     { key: 'pos-tra-hang', label: 'Phiếu trả hàng máy POS', labelKey: 'pos:menu.tra_hang', path: '/app/pos/tra-hang', code: 'BH14', permission: P },
     { key: 'pos-ca-ban', label: 'Sổ ca bán', labelKey: 'pos:menu.ca_ban', path: '/app/pos/ca-ban', code: 'BH15', permission: P },
+    { key: 'pos-chot-ngay', label: 'Chốt ngày', path: '/app/pos/chot-ngay', code: 'BH31', permission: P },
     // [2026-12-14 09:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-123: BH16 không còn mục menu — mở ở BH29 thẻ "Bán lẻ tại quầy" (/ban-hang/bieu-do?the=ban-le);
     //   route /app/pos/tong-quan giữ (BH29 lấy thành phần qua route này; link / màn ghim cũ vẫn mở) (đóng góp)
     { key: 'pos-cai-dat', label: 'Cài đặt bán hàng', labelKey: 'pos:menu.cai_dat', path: '/app/pos/cai-dat', code: 'BH17', permission: P },
@@ -57,6 +59,7 @@ export default defineWebModule({
     { path: '/app/pos/don-ban', component: DonBanPage, permission: P },
     { path: '/app/pos/tra-hang', component: TraHangPage, permission: P },
     { path: '/app/pos/ca-ban', component: SoCaPage, permission: P },
+    { path: '/app/pos/chot-ngay', component: ChotNgayPage, permission: P },
     { path: '/app/pos/tong-quan', component: TongQuanPage, permission: P },
     { path: '/app/pos/cai-dat', component: CaiDatPage, permission: P },
     { path: '/app/pos/khuyen-mai', component: KhuyenMaiPage, permission: KM },

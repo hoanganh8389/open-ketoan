@@ -1,7 +1,7 @@
 // [2026-12-16 09:05 AM Võ Hoàng] PHASE-047 MH-12 — thao tác dòng / hàng loạt của MH11 theo đúng quyền máy chủ đang chặn (đóng góp)
 /**
  * Nút nào của một dòng chứng từ mua được hiện, theo trạng thái phiếu và quyền người dùng.
- * Quyền lấy từ `useThaoTac('mua-hang.chung-tu')` (màn MH11, `man-hinh-mua-hang.ts`) và màn Quỹ (trả tiền):
+ * Quyền lấy từ `useScreenActions('mua-hang.chung-tu')` (màn MH11, `man-hinh-mua-hang.ts`) và màn Quỹ (trả tiền):
  * them → Lập phiếu nhập, Nhân bản; sua → Sửa, Lập điều chỉnh; duyet → Ghi sổ / Duyệt đơn; huy → Huỷ;
  * [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — không còn Bỏ ghi sổ / Xoá: phiếu đã ghi sổ chỉ Lập điều chỉnh hoặc Huỷ (đảo bút toán) (đóng góp)
  * traTien → Trả tiền (phiếu chi hoặc báo nợ, `quy.phieu-chi` / `quy.bao-no` thao tác them).

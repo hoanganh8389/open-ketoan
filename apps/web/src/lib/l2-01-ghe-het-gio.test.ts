@@ -1,6 +1,6 @@
 // [2026-12-22 11:25 AM Võ Hoàng] L2-01 — test UAT63 + EX10: ghế uỷ quyền hết giờ thì tự rời về ghế kế toán chi nhánh, có thông báo; thẻ còn xem được thành "Chỉ xem" (đóng góp)
 import { describe, expect, it, vi } from 'vitest';
-import type { ManHinhDto } from './manHinh';
+import { tuMan, type ManThu as ManHinhDto } from './ghe.fixture';
 import { apGioHet, coGheVuaHet, denLucCoGio, gheDangNgoi, gioHetGanNhat, gioHetGhe, gioMayChu, henGioHet, NGAY_MS, roiGhe, thongBaoRoiGhe, xetTheTheoGhe, type GheDto, type NguoiQuyen } from './ghe';
 
 const ghe = (p: Partial<GheDto> & Pick<GheDto, 'id'>): GheDto => ({
@@ -119,16 +119,16 @@ describe('L2-01 — tự rời ghế, thông báo, nút duyệt (UAT63, EX10)', 
 
   it('EX10 thẻ duyệt mở từ ghế uỷ quyền: còn quyền xem ⇒ "Chỉ xem", mất quyền xem ⇒ khoá', () => {
     const MAN: ManHinhDto[] = [
-      { key: 'kho.chuyen-kho', ma: 'KH09', nhom: 'kho', nhan: 'Chuyển kho', duongDan: '/kho/chuyen-kho', thaoTac: { xem: { quyen: 'kho:chuyen-kho-xem', nhan: 'Xem', loai: 'xem' }, duyet: { quyen: 'kho:chuyen-kho-duyet', nhan: 'Duyệt', loai: 'ghi' } } },
+      { key: 'kho.chuyen-kho', ma: 'KH09', nhom: 'kho', nhan: 'Chuyển kho', duongDan: '/kho/chuyen-kho', thaoTac: { xem: { quyen: 'kho:transfer-read', nhan: 'Xem', loai: 'xem' }, duyet: { quyen: 'kho:chuyen-kho-duyet', nhan: 'Duyệt', loai: 'ghi' } } },
       { key: 'cong-no.noi-bo', ma: 'M10', nhom: 'cn', nhan: 'Công nợ nội bộ', duongDan: '/cong-no/noi-bo', thaoTac: { xem: { quyen: 'cong-no:noi-bo-xem', nhan: 'Xem', loai: 'xem' } } },
     ];
     // Sau khi nạp lại quyền: ghế kế toán chi nhánh chỉ xem được Chuyển kho, không duyệt; không xem được Công nợ nội bộ.
-    const nguoi: NguoiQuyen = { permissions: ['catalog:read'], theoChiNhanh: { CNPT: ['kho:chuyen-kho-xem'] } };
+    const nguoi: NguoiQuyen = { permissions: ['catalog:read'], theoChiNhanh: { CNPT: ['kho:transfer-read'] } };
     const moTu = { ghe: '12', nhan: 'Quản lý chi nhánh @ CN Phú Thọ', chiNhanh: 'CNPT' };
     const sauGio = apGioHet(DS, NUA_DEM_20);
     const [duyet, congNo] = xetTheTheoGhe({
       the: [{ pathname: '/kho/chuyen-kho', label: 'Duyệt CK2600142', moTu }, { pathname: '/cong-no/noi-bo', label: 'Công nợ nội bộ', moTu }],
-      manHinh: MAN, nguoi, gheNgoi: KE_TOAN_CN, nhanGheNgoi: nhan(KE_TOAN_CN), chiNhanh: 'CNPT',
+      screens: MAN.map(tuMan), nguoi, gheNgoi: KE_TOAN_CN, nhanGheNgoi: nhan(KE_TOAN_CN), chiNhanh: 'CNPT',
       gheKhac: sauGio.filter((g) => g.id !== '11').map((g) => ({ ghe: g, nhan: nhan(g) })),
     });
     expect(duyet!.tinhTrang).toBe('chi-xem');

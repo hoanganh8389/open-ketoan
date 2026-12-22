@@ -7,6 +7,7 @@ import { sql, type ActionContext } from '@bizcity/module-sdk';
 import { VN_FROM, VN_TO, fold } from './customers.js';
 import { catalogVersion, toProducts, type CatalogRow, type PosProduct } from './domain/catalog.js';
 import { typedStock } from './domain/stock.js';
+import { luongCho } from './ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — tồn bán hàng trừ chứng từ đang chờ chốt ngày (đóng góp)
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
@@ -81,10 +82,12 @@ export const saleWarehouseFilter = (wh: string) => (wh ? sql`AND coalesce(wareho
  */
 export type StockRow = { sku: string; available: number; held: number; total: number; z: number };
 
-const typedRows = (list: readonly string[], rows: readonly { sku: string; qty: string; z: string }[]): StockRow[] => {
-  const got = new Map(rows.map((x) => [x.sku, typedStock(Number(x.qty), Number(x.z))]));
+const typedRows = (list: readonly string[], rows: readonly { sku: string; qty: string; z: string }[], cho: ReadonlyMap<string, { qty: number; z: number }> = new Map()): StockRow[] => {
+  const got = new Map(rows.map((x) => [x.sku, x]));
   return list.map((sku) => {
-    const t = got.get(sku) ?? { total: 0, z: 0, invoiced: 0 };
+    const x = got.get(sku);
+    const c = cho.get(sku);
+    const t = typedStock(Number(x?.qty ?? 0) + (c?.qty ?? 0), Number(x?.z ?? 0) + (c?.z ?? 0));
     return { sku, available: t.invoiced, held: 0, total: t.total, z: t.z };
   });
 };
@@ -97,7 +100,7 @@ export async function stockOf(tx: Tx, branch: string, skus: readonly string[]): 
   const r = await sql<{ sku: string; qty: string; z: string }>`
     SELECT sku, SUM(qty) AS qty, SUM(qty_z) AS z FROM bizcity_read.stock_on_hand_z
      WHERE branch_code = ${branch} AND sku IN (${sql.join(list)}) ${saleWarehouseFilter(wh)} GROUP BY sku`.execute(tx);
-  return typedRows(list, r.rows);
+  return typedRows(list, r.rows, await luongCho(tx, branch, list, wh ? sql`AND coalesce(l->>'warehouseCode', '') IN (${wh}, '')` : sql``));
 }
 
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-028: tồn theo mặt hàng × kho — quà ở kho quà KKM, hàng bán ở kho bán, không cộng chung (đóng góp)
@@ -108,7 +111,7 @@ export async function stockAtWarehouse(tx: Tx, branch: string, warehouse: string
   const r = await sql<{ sku: string; qty: string; z: string }>`
     SELECT sku, SUM(qty) AS qty, SUM(qty_z) AS z FROM bizcity_read.stock_on_hand_z
      WHERE branch_code = ${branch} AND sku IN (${sql.join(list)}) AND warehouse_code = ${warehouse} GROUP BY sku`.execute(tx);
-  return typedRows(list, r.rows);
+  return typedRows(list, r.rows, await luongCho(tx, branch, list, sql`AND l->>'warehouseCode' = ${warehouse}`));
 }
 
 /**

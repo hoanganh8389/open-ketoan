@@ -33,7 +33,11 @@
     {
       "key": "pos:einvoice-issue",
       "label": "Hoá đơn POS chờ phát hành (BH27, NT-BH-110 — công tắc BH17): xem, sửa đơn chờ (sổ sửa theo, phiếu thu thêm / chi trả lại phần chênh), bấm phát hành sang website",
-      "roles": ["owner", "chief_accountant", "accountant"],
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
       "risk": "high"
     },
     {
@@ -129,7 +133,7 @@
       "risk": "low"
     },
     {
-      "key": "pos:kenh-ban-lap",
+      "key": "pos:sales-channel-create",
       "label": "Kênh bán hàng — thêm kênh (NT-BH-031)",
       "roles": [
         "owner",
@@ -139,7 +143,7 @@
       "risk": "low"
     },
     {
-      "key": "pos:kenh-ban-sua",
+      "key": "pos:sales-channel-update",
       "label": "Kênh bán hàng — sửa tên / loại online-offline / thứ tự, dùng lại kênh đã ngừng (NT-BH-031)",
       "roles": [
         "owner",
@@ -149,13 +153,32 @@
       "risk": "low"
     },
     {
-      "key": "pos:kenh-ban-xoa",
+      "key": "pos:sales-channel-delete",
       "label": "Kênh bán hàng — ngừng dùng kênh (thay cho xoá: kênh đã dùng không xoá, ECP-13; NT-BH-031)",
       "roles": [
         "owner",
         "chief_accountant"
       ],
       "risk": "low"
+    },
+    {
+      "key": "pos:close-day",
+      "label": "Chốt ngày cửa hàng (BH31): kiểm soát cuối ngày rồi nộp sổ chứng từ máy bán đang chờ của cửa hàng × ngày",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "high"
+    },
+    {
+      "key": "pos:close-day-reopen",
+      "label": "Mở lại ngày cửa hàng đã chốt (kế toán trưởng): mở lại báo cáo kiểm soát cuối ngày để kiểm và ghi sổ lại",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "high"
     }
   ],
   "data": {
@@ -182,7 +205,9 @@
       "promo_limits",
       "promo_limit_log",
       "promo_alerts",
-      "promo_alert_log"
+      "promo_alert_log",
+      "cho_ghi_so",
+      "chot_ngay"
     ],
     "reads": [
       "bizcity_read.branches",
@@ -336,7 +361,11 @@
     "pos.promo-alert.update",
     "pos.promo-alert.log",
     "pos.promo.gift-check",
-    "pos.report.promo-changes"
+    "pos.report.promo-changes",
+    "pos.chot-ngay.list",
+    "pos.chot-ngay.detail",
+    "pos.chot-ngay.close",
+    "pos.chot-ngay.viec"
   ],
   "ledger": {
     "submits": [
@@ -351,7 +380,13 @@
       {
         "docType": "manual_journal",
         "contract": "bizcity_ledger_intake@1",
-        "reasonCodes": ["POS-THIEU-KET", "POS-THUA-KET", "POS-VOUCHER-DIEM", "POS-VOUCHER-DIEM-TRA", "POS-SHIP-THU-HO"]
+        "reasonCodes": [
+          "POS-THIEU-KET",
+          "POS-THUA-KET",
+          "POS-VOUCHER-DIEM",
+          "POS-VOUCHER-DIEM-TRA",
+          "POS-SHIP-THU-HO"
+        ]
       },
       {
         "docType": "customer_payment",
@@ -381,7 +416,11 @@
       {
         "type": "pos.online.updated",
         "version": 1
-      }, { "type": "pos.einvoice.requested", "version": 1 }
+      },
+      {
+        "type": "pos.einvoice.requested",
+        "version": 1
+      }
     ],
     "subscribes": [
       {
@@ -408,7 +447,9 @@
     "bizcity.pos.delivery_stale_days",
     "bizcity.pos.return_days_by_shop",
     "bizcity.pos.return_cross_shop",
-    "bizcity.pos.return_cross_shop_off_shops", "bizcity.pos.receipt_logo_url", "bizcity.pos.receipt_website",
+    "bizcity.pos.return_cross_shop_off_shops",
+    "bizcity.pos.receipt_logo_url",
+    "bizcity.pos.receipt_website",
     "bizcity.pos.alert_thresholds",
     "bizcity.pos.promo_expiry_days",
     "bizcity.pos.alert_cost_accounts",
@@ -421,6 +462,8 @@
     "bizcity.pos.feature_ship_collect",
     "bizcity.pos.expiry_push_pct",
     "bizcity.pos.transfer_reserve_days",
-    "bizcity.pos.bill_z_mode"
+    "bizcity.pos.bill_z_mode",
+    "bizcity.pos.posting_mode",
+    "bizcity.pos.posting_now_shops"
   ]
 }
