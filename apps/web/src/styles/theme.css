@@ -2364,23 +2364,6 @@ html .page-header > .ct-toolbar.dau-trang-thanh { flex: 1 1 auto; padding: 0 0 8
 /* Nút Hướng dẫn trên thanh đầu trang trông như mọi nút biểu tượng của thanh MH11 (không nền xanh riêng). */
 html .page-header .dau-trang-thanh .btn.btn-help { color: inherit; border-color: var(--line-strong, var(--line)); background: var(--surface, #fff); }
 
-/* [2026-12-21 03:01 PM Võ Hoàng] BL-23 — dải ghế dưới thanh thẻ + hộp Đổi nơi làm việc (ghế bên trái, tình trạng thẻ bên phải; mockup W02) (đóng góp) */
-.doi-ghe { display: grid; grid-template-columns: minmax(280px, 2fr) minmax(320px, 3fr); gap: 16px; align-items: start; }
-.doi-ghe h4 { margin: 0 0 8px; font-size: 13px; }
-.doi-ghe-ds { display: flex; flex-direction: column; gap: 6px; max-height: 45vh; overflow: auto; }
-.doi-ghe-the { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-size: 13px; }
-.doi-ghe-the.on { border-color: #16a34a; box-shadow: inset 3px 0 0 #16a34a; }
-.doi-ghe-the.mo { opacity: .55; cursor: not-allowed; }
-.doi-ghe-the .doi-ghe-ngay, .doi-ghe-the .doi-ghe-lydo { grid-column: 2 / 4; font-size: 12px; }
-.doi-ghe-the .doi-ghe-lydo { color: #92400e; }
-.doi-ghe-the .badge { grid-column: 3; grid-row: 1; }
-.doi-ghe-cn { margin-top: 10px; }
-.doi-ghe-dem { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-.doi-ghe-bang { width: 100%; font-size: 13px; }
-.doi-ghe-chu { font-size: 12px; margin: 8px 0 0; }
-@media (max-width: 900px) { .doi-ghe { grid-template-columns: 1fr; } }
-.doi-ghe-bang th { text-align: left; }
-
 /* [2026-12-21 04:03 PM Võ Hoàng] BL-26 — thẻ khoá theo ghế: nhãn trên thẻ, khung thay nội dung (không dựng màn) (đóng góp) */
 .ws-tab .ws-tab-khoa { margin-left: 4px; font-size: 10.5px; padding: 0 5px; }
 .the-khoa { max-width: 720px; margin: 24px auto; padding: 18px 20px; border: 1px solid #fecaca; border-radius: 10px; background: #fff7f7; font-size: 13px; }
