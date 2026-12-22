@@ -31,6 +31,15 @@ export const CHU_KHUNG = {
     'cua_so.thu_nho_tat_ca': 'Thu nhỏ tất cả',
     'cua_so.dong_tat_ca_n': 'Đóng tất cả ({n})',
     'cua_so.hoi_dong': '{n} hộp thoại có thay đổi CHƯA LƯU:\n{ds}\n\nĐóng sẽ mất các thay đổi đó. Vẫn đóng {tong} hộp thoại?',
+    // [2026-12-22 08:36 PM Võ Hoàng] S047-54 — chữ của thanh trên màn báo cáo (khuôn MH11) (đóng góp)
+    'bao_cao.xem': 'Xem báo cáo',
+    'bao_cao.xem_tip': 'Chạy báo cáo theo chi nhánh, kỳ và bộ lọc đang chọn',
+    'bao_cao.chua_chay': 'Chọn chi nhánh, kỳ (bộ lọc khác ở nút phễu) rồi bấm {nut} — báo cáo chỉ chạy khi bấm (dữ liệu nhiều chi nhánh có thể mất vài chục giây).',
+    'bao_cao.loc': 'Lọc',
+    'bao_cao.chua_chon_hang': 'Chưa chọn mặt hàng — sổ này xem từng mặt hàng một.',
+    'bao_cao.chon_hang': 'Chọn mặt hàng',
+    'bao_cao.dong_esc': 'Đóng (Esc)',
+    'bao_cao.thiet_lap_cot': 'Thiết lập cột',
   },
   en: {
     'tim.goi_y': 'Find a function (Ctrl+K)',
@@ -62,5 +71,14 @@ export const CHU_KHUNG = {
     'cua_so.thu_nho_tat_ca': 'Minimize all',
     'cua_so.dong_tat_ca_n': 'Close all ({n})',
     'cua_so.hoi_dong': '{n} dialogs have changes NOT SAVED:\n{ds}\n\nClosing loses those changes. Close {tong} dialogs anyway?',
+    // [2026-12-22 08:36 PM Võ Hoàng] S047-54 — report top bar (MH11 layout) (đóng góp)
+    'bao_cao.xem': 'View report',
+    'bao_cao.xem_tip': 'Run the report for the selected branch, period and filters',
+    'bao_cao.chua_chay': 'Choose the branch and period (other filters under the funnel button), then click {nut} — the report only runs when you click (many branches can take a few tens of seconds).',
+    'bao_cao.loc': 'Filter',
+    'bao_cao.chua_chon_hang': 'No item chosen yet — this ledger shows one item at a time.',
+    'bao_cao.chon_hang': 'Choose item',
+    'bao_cao.dong_esc': 'Close (Esc)',
+    'bao_cao.thiet_lap_cot': 'Column settings',
   },
 } as const satisfies { vi: Record<string, string>; en: Record<string, string> };

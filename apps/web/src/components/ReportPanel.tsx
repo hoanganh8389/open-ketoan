@@ -12,12 +12,12 @@
  *   - (S047-39) Không còn ghim bên trái: thanh trên theo khuôn MH11, bảng lọc là ngăn Bộ lọc.
  *   Bảng tham số luôn được dựng (chỉ ẩn), nên đóng / mở không mất các ô đang chọn.
  */
-import { PERIOD_PRESETS, presetOf } from '@/lib/format';
-import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { PERIOD_PRESETS, presetOf, rememberPeriod } from '@/lib/format';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useLocation } from 'react-router-dom';
-import { FileSpreadsheet, HelpCircle, Printer, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react';
+import { FileSpreadsheet, Filter, HelpCircle, Printer, RefreshCw, Search, Settings, X } from 'lucide-react';
 import { NutBang, NutBieuTuong, type useNutBang } from './khung/HopThoaiChung';
 import { useBangCuaThanh, useBangRieng } from './khung/BangChinh';
 import { useT } from '@bizcity/web-shell/i18n';
@@ -30,7 +30,9 @@ import { useAuth } from '@/lib/auth';
 import { useWorkBranch } from '@/lib/workBranch';
 import { BoThamSo, BranchBridgeCtx, type BoThamSoProps, type BranchBridge } from './BoThamSo';
 import { LocChuanCtx, useDangKyLoc, type LocChuan, type LocChuanContext } from './locChuan';
-import { OChiNhanh, OKy, ONhom } from './ThanhLocChuan';
+import { OChiNhanh } from './ThanhLocChuan';
+import { OKyGon } from './khung/LocGon';
+import { ThanhTren, type OThanhTren } from './khung/ThanhTren';
 import { NgayInput } from '@/components/NgayInput';
 
 const MIN_W = 160;
@@ -112,10 +114,16 @@ function tomTat(panel: HTMLElement | null, bo: { ky?: boolean; cn?: boolean } = 
 //   thanh trên = ct-toolbar: trái chi nhánh · kỳ · nhóm hàng (+ tóm tắt bộ lọc khác), phải Làm mới (= Tìm kiếm) · Xuất · In · Bộ lọc · Hướng dẫn;
 //   mọi ô lọc (kể cả `locTrai`) trong ngăn Bộ lọc, luôn dựng; `cotTrai` chỉ còn nội dung của màn; `ghim` giữ để màn cũ không vỡ, không còn tác dụng (đóng góp)
 // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A: `bang` (useNutBang) ⇒ thanh hiện Xuất Excel + Thiết lập cột của lưới gọn như ThanhDanhSach (đóng góp)
-export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTrai = 'Chọn xem', locTrai, bang }: { panel: ReactNode; children: ReactNode; /** Nút Xuất / Cột của lưới `gon` (`useNutBang`, nối `exportRef` / `columnsRef`); có thì thanh không dò nút Xuất của bảng lọc. */ bang?: ReturnType<typeof useNutBang>; /** Bộ tham số đã lưu (đầu bảng tham số). */ boThamSo?: BoThamSoProps; /** @deprecated S047-39: báo cáo theo khuôn MH11, không còn ghim bảng lọc bên trái — bỏ qua. */ ghim?: boolean;
+// [2026-12-22 09:05 PM Võ Hoàng] S047-54 — thanh trên vẽ bằng ThanhTren của khung (đúng thanh MH11): trái Chi nhánh · Kỳ (OKyGon); Nhóm hàng không lên thanh (ô ở ngăn Bộ lọc);
+//   phải theo thứ tự MH11: Xem báo cáo (màn chạy khi bấm) · Làm mới · Xuất · In · ★ Bộ lọc của tôi (bộ tham số) · phễu · Cột · Hướng dẫn; Xuất / Cột luôn hiện, khoá kèm lý do;
+//   Tìm / Xuất gọi thẳng qua tham số hoặc SideActions đăng ký qua context — không bấm hộ nút trong ngăn qua DOM nữa; ngăn Bộ lọc có chân "Lọc" như MH11 (đóng góp)
+export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTrai = 'Chọn xem', locTrai, bang, tim, xuat, xemBaoCao }: { panel: ReactNode; children: ReactNode; /** Nút Xuất / Cột của lưới `gon` (`useNutBang`, nối `exportRef` / `columnsRef`); có thì thanh không dùng nút Xuất riêng của báo cáo. */ bang?: ReturnType<typeof useNutBang>; /** Bộ tham số đã lưu (★ Bộ lọc của tôi). */ boThamSo?: BoThamSoProps; /** @deprecated S047-39: báo cáo theo khuôn MH11, không còn ghim bảng lọc bên trái — bỏ qua. */ ghim?: boolean;
   /** Cột trái cố định của màn (ô chọn, số tổng…): chỉ nội dung, bộ lọc ở thanh trên + ngăn Bộ lọc. */ cotTrai?: ReactNode;
   /** Tên đầu thẻ cột trái (nút thu gọn / mở lại dùng tên này). */ tenCotTrai?: string;
-  /** Ô lọc chính của màn có `cotTrai`: đặt đầu ngăn Bộ lọc. */ locTrai?: ReactNode }) {
+  /** Ô lọc chính của màn có `cotTrai`: đặt đầu ngăn Bộ lọc. */ locTrai?: ReactNode;
+  /** Áp ô lọc + lấy số liệu mới (Làm mới, Lọc, Xem báo cáo). Không truyền thì dùng việc SideActions trong ngăn đăng ký; không có nữa thì chỉ tải lại số liệu. */ tim?: () => void;
+  /** Xuất Excel riêng của báo cáo (mẫu có đầu trang); `disabled` = chưa có số liệu (nút khoá, nói lý do). */ xuat?: XuatBaoCao;
+  /** Báo cáo nặng chỉ chạy khi bấm: thêm nút chữ "Xem báo cáo" đầu nhóm phải. */ xemBaoCao?: boolean }) {
   const cot = useCotTrai();
   const coCot = cotTrai !== undefined && cotTrai !== null;
   // [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: báo cáo không khai `bang` ⇒ lưới chính của báo cáo tự gọn, Xuất / Cột lên thanh này (khung/BangChinh) (đóng góp)
@@ -124,9 +132,10 @@ export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTra
   const nb = bang ?? bangKhung;
   const [mo, setMo] = useState(false);
   const [tt, setTt] = useState<string[]>([]);
-  const [nut, setNut] = useState({ xuat: false, hd: false });
+  const [coHd, setCoHd] = useState(false);
   // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
   const { t } = useT();
+  const qc = useQueryClient();
   // [2026-11-25 Nguyễn Văn Thủy] UX TOÀN HỆ THỐNG — ô lọc chuẩn (chi nhánh · kỳ · nhóm hàng) đăng ký về đây, hiện ở thanh ngoài (đóng góp)
   const [loc, setLoc] = useState<LocChuan>({});
   const locCtx = useMemo<LocChuanContext>(() => ({ dat: (k, n) => setLoc((cur) => ({ ...cur, [k]: n ?? undefined })) }), []);
@@ -140,11 +149,17 @@ export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTra
   const [coCN, setCoCN] = useState(false);
   const reg = useCallback((b: BranchBridge | null) => { bridge.current = b; setCoCN(Boolean(b)); }, []);
   const khoiBo = boThamSo || coCN ? <BoThamSo {...(boThamSo ?? {})} bridge={bridge} /> : null;
+  // Việc do SideActions trong ngăn đăng ký (màn tự dựng ngăn: Sổ nhật ký chung, Sổ chi tiết tài khoản).
+  const viec = useRef<ViecNgan>({});
+  const [xuatNgan, setXuatNgan] = useState<XuatBaoCao | undefined>();
+  const datViec = useCallback((v: ViecNgan) => { viec.current = v; setXuatNgan((cur) => (cur?.disabled === v.xuat?.disabled && !!cur === !!v.xuat ? cur : v.xuat)); }, []);
+  const xuatDung = xuat ?? xuatNgan;
+  const lamMoiSo = () => { void qc.invalidateQueries({ type: 'active' }); };
+  const timDung = () => { const f = tim ?? viec.current.tim; if (f) f(); else lamMoiSo(); setTimeout(() => setTt(doc()), 50); };
   panel = <BranchBridgeCtx.Provider value={reg}>{coCot && locTrai ? <div className="rp-filters">{locTrai}</div> : null}{panel}</BranchBridgeCtx.Provider>;
-  /** Nút Xuất của bảng lọc (SideActions) và nút Hướng dẫn của đầu trang (đã ẩn): có thì thanh trên có nút tương ứng. */
-  const timXuat = () => [...(panelRef.current?.querySelectorAll<HTMLButtonElement>('.rp-actions .btn:not(.btn-primary)') ?? [])].find((b) => !b.disabled && /^Xuất/.test((b.textContent ?? '').trim()));
+  /** Nút Hướng dẫn của đầu trang (đã ẩn): có thì thanh trên có nút tương ứng. */
   const timHd = () => panelRef.current?.closest('.ws-panel, .page')?.querySelector<HTMLButtonElement>('.page-header .btn-help') ?? null;
-  const docNut = () => { const n = { xuat: Boolean(timXuat()), hd: Boolean(timHd()) }; setNut((cur) => (cur.xuat === n.xuat && cur.hd === n.hd ? cur : n)); };
+  const docNut = () => { const h = Boolean(timHd()); setCoHd((cur) => (cur === h ? cur : h)); };
   // Tóm tắt tham số: đọc lại sau khi vẽ và khi đóng ngăn kéo.
   useEffect(() => { const t = setTimeout(() => { setTt(doc()); docNut(); }, 300); return () => clearTimeout(t); }, [mo, bo.ky, bo.cn]);
   // [2026-11-11 Nguyễn Văn Thủy] màn đổi tham số bằng mã (bấm tờ khai đã lưu, mở từ danh sách…): đọc lại tóm tắt khi bảng tham số vẽ lại (đóng góp)
@@ -152,7 +167,7 @@ export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTra
     const t = setTimeout(() => { const next = doc(); setTt((cur) => (cur.join('|') === next.join('|') ? cur : next)); docNut(); }, 150);
     return () => clearTimeout(t);
   }, [panel]);
-  // Bấm nút chính (Tìm kiếm / Xem) trong ngăn kéo: đóng ngăn, báo cáo hiện trọn bề ngang.
+  // Màn tự dựng nút chính (Tìm) trong ngăn: bấm thì đóng ngăn, báo cáo hiện trọn bề ngang.
   const onPanelClick = (e: React.MouseEvent) => {
     const b = (e.target as HTMLElement).closest('button');
     if (b && b.classList.contains('btn-primary') && b.closest('.rp-actions')) setTimeout(() => { setMo(false); setTt(doc()); }, 50);
@@ -163,6 +178,12 @@ export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTra
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [mo]);
+  /** Mở ngăn Bộ lọc, đưa con trỏ tới ô `tapTrung` (vd ô Mã hàng của ACC82). */
+  const moBoLoc = useCallback((tapTrung?: string) => {
+    setMo(true);
+    if (tapTrung) setTimeout(() => panelRef.current?.querySelector<HTMLElement>(tapTrung)?.focus(), 220);
+  }, []);
+  const moCtx = useMemo(() => ({ moBoLoc }), [moBoLoc]);
   // Chiều cao cột trái = từ mép trên của nó tới đáy cửa sổ (đo theo khung hai cột và vùng cuộn, không đo chính cột — tránh lặp vô hạn).
   const [maxH, setMaxH] = useState<number | undefined>();
   const cotRef = useRef<HTMLElement>(null);
@@ -184,37 +205,41 @@ export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTra
     return () => { window.removeEventListener('resize', fit); window.removeEventListener('scroll', fit, true); };
   }, []);
 
-  // Làm mới = nút Tìm kiếm của bảng lọc (áp ô đang chọn + lấy số liệu mới nhất); In = nút In của bảng lọc (nút phụ cuối cùng), không có thì in trang.
-  const timNgoai = () => { const b = panelRef.current?.querySelector<HTMLButtonElement>('.rp-actions .btn-primary'); if (b) { b.click(); setTimeout(() => setTt(doc()), 50); } };
+  // In = nút In có chọn mẫu của báo cáo (PrintButton, để ẩn trong ngăn), không có thì in trang.
   const inNgoai = () => { const ds = panelRef.current?.querySelectorAll<HTMLButtonElement>('.rp-actions .btn:not(.btn-primary)'); const b = ds?.[ds.length - 1]; if (b) b.click(); else window.print(); };
+  const chuaCoSo = t('bang:khoa.no_data');
   return (
     <LocChuanCtx.Provider value={locCtx}>
+    <MoBoLocCtx.Provider value={moCtx}>
+    <DatViecCtx.Provider value={datViec}>
     <div className="rp-layout rp-keo">
-      <div className="ct-toolbar rp-ct" role="toolbar">
-        {loc.cn && <span className="ct-chi-nhanh"><OChiNhanh nguon={loc.cn} /></span>}
-        {loc.ky && <OKy nguon={loc.ky} />}
-        {loc.nhom && <ONhom nguon={loc.nhom} />}
-        {ttLoc.length > 0 && <div className="rp-tt" title="Bộ lọc khác đang áp — sửa ở Tất cả bộ lọc">{ttLoc.map((x) => <span key={x}>{x}</span>)}</div>}
-        <span className="ct-toolbar-phai">
-          <NutBieuTuong ten={t('ui.refresh')} className="btn-nap rp-tim-ngoai" onClick={timNgoai}><RefreshCw size={16} /></NutBieuTuong>
-          {/* Bảng lọc có nút Xuất riêng (mẫu báo cáo có đầu trang, chữ ký) thì giữ nút đó; không thì Xuất của lưới. */}
-          {bang ? <NutBang b={bang} cot={false} /> : nut.xuat ? <NutBieuTuong ten="Xuất" onClick={() => timXuat()?.click()}><FileSpreadsheet size={16} /></NutBieuTuong> : nb && <NutBang b={nb} cot={false} />}
-          <NutBieuTuong ten={t('ui.print')} className="nut-in-thanh" onClick={inNgoai}><Printer size={16} /></NutBieuTuong>
-          <button type="button" className={`btn btn-sm btn-icon ct-pheu rp-mo-loc${ttLoc.length ? ' on' : ''}`} onClick={() => setMo(true)} aria-expanded={mo} aria-label={t('filter.title')}
-            data-tip={[t('filter.title'), ...(tt.length ? ['', 'Đang chọn:', ...tt] : [])].join('\n')}>
-            <SlidersHorizontal size={16} />{ttLoc.length > 0 && <span className="ct-pheu-so">{ttLoc.length}</span>}</button>
-          {nb && <NutBang b={nb} xuat={false} />}
-          {nut.hd && <NutBieuTuong ten={t('ui.help')} onClick={() => timHd()?.click()}><HelpCircle size={16} /></NutBieuTuong>}
-        </span>
-      </div>
+      <ThanhTren lop="rp-ct" role="toolbar" o={{
+        ...oTraiBaoCao(loc),
+        dau: xemBaoCao && <button type="button" className="btn btn-sm btn-primary rp-xem" title={t('khung:bao_cao.xem_tip')} onClick={timDung}>{t('khung:bao_cao.xem')}</button>,
+        lamMoi: <NutBieuTuong ten={t('ui.refresh')} className="btn-nap rp-tim-ngoai" onClick={timDung}><RefreshCw size={16} /></NutBieuTuong>,
+        // Bảng lọc có nút Xuất riêng (mẫu báo cáo có đầu trang, chữ ký) thì dùng nút đó; không thì Xuất của lưới. Chưa có số liệu: nút khoá, nói vì sao.
+        xuat: bang ? <NutBang b={bang} cot={false} />
+          : xuatDung ? <NutBieuTuong ten={t('grid.export')} disabled={xuatDung.disabled} title={chuaCoSo} onClick={xuatDung.onClick}><FileSpreadsheet size={16} /></NutBieuTuong>
+          : nb ? <NutBang b={nb} cot={false} />
+          : <NutBieuTuong ten={t('grid.export')} disabled title={chuaCoSo} onClick={() => undefined}><FileSpreadsheet size={16} /></NutBieuTuong>,
+        inDs: <NutBieuTuong ten={t('ui.print')} className="nut-in-thanh" onClick={inNgoai}><Printer size={16} /></NutBieuTuong>,
+        boLocCuaToi: khoiBo && <NutBoThamSo nhan={t('views.button')}>{khoiBo}</NutBoThamSo>,
+        boLoc: <button type="button" className={`btn btn-sm btn-icon ct-pheu rp-mo-loc${ttLoc.length ? ' on' : ''}`} onClick={() => setMo(true)} aria-expanded={mo} aria-label={t('filter.show')}
+          data-tip={[t('filter.show'), ...(tt.length ? ['', ...tt] : [])].join('\n')}>
+          <Filter size={16} />{ttLoc.length > 0 && <span className="ct-pheu-so">{ttLoc.length}</span>}</button>,
+        cot: nb ? <NutBang b={nb} xuat={false} /> : <NutBieuTuong ten={t('khung:bao_cao.thiet_lap_cot')} cot disabled title={chuaCoSo} onClick={() => undefined}><Settings size={16} /></NutBieuTuong>,
+        huongDan: coHd && <NutBieuTuong ten={t('ui.help')} onClick={() => timHd()?.click()}><HelpCircle size={16} /></NutBieuTuong>,
+      }} />
       {mo && <div className="rp-keo-mask" onMouseDown={() => setMo(false)} />}
-      <aside className={`rp-panel rp-keo-panel${mo ? ' mo' : ''}`} ref={panelRef} onClickCapture={onPanelClick} aria-hidden={!mo}>
-        <div className="rp-keo-head">
-          <b>{t('filter.title')}</b>
-          <button type="button" className="btn btn-sm btn-ghost" onClick={() => setMo(false)} aria-label={t('ui.close')} title="Đóng (Esc)"><X size={16} /></button>
+      <aside className={`rp-panel rp-keo-panel rp-ngan-loc${mo ? ' mo' : ''}`} ref={panelRef} onClickCapture={onPanelClick} aria-hidden={!mo} aria-label={t('filter.show')}>
+        <div className="ct-ngan-dau rp-keo-head">
+          <b>{t('filter.show')}</b>
+          <button type="button" onClick={() => setMo(false)} aria-label={t('ui.close')} title={t('khung:bao_cao.dong_esc')}><X size={18} /></button>
         </div>
-        {khoiBo}
-        {panel}
+        <div className="rp-ngan-than">{panel}</div>
+        <div className="ct-ngan-chan rp-ngan-chan">
+          <button type="button" className="btn ct-nut-loc" onClick={() => { timDung(); setMo(false); }}>{t('khung:bao_cao.loc')}</button>
+        </div>
       </aside>
       {coCot ? (
         // NT-BH-099 B8: hai thẻ như DM10 (khung Nhóm hàng | bảng) — CSS chung .acc17; thu gọn chỉ ẩn (ô chọn, chi nhánh, kỳ không mất giá trị)
@@ -235,7 +260,47 @@ export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTra
         </div>
       ) : <div className="rp-main">{children}</div>}
     </div>
+    </DatViecCtx.Provider>
+    </MoBoLocCtx.Provider>
     </LocChuanCtx.Provider>
+  );
+}
+
+/** Ô bên trái thanh báo cáo, như MH11: Chi nhánh · Kỳ (`OKyGon`). Nhóm hàng và ô lọc phụ không lên thanh — chúng nằm trong ngăn Bộ lọc. */
+export function oTraiBaoCao(loc: LocChuan): Pick<OThanhTren, 'chiNhanh' | 'ky'> {
+  const ky = loc.ky;
+  return {
+    chiNhanh: loc.cn && <OChiNhanh nguon={loc.cn} />,
+    ky: ky && <OKyGon from={ky.from} to={ky.to} chiDen={ky.chiDen} onChange={(a, b) => { rememberPeriod(a, b); ky.onChange(a, b); }} />,
+  };
+}
+
+/** Xuất Excel riêng của báo cáo. */
+export interface XuatBaoCao { onClick: () => void; disabled?: boolean }
+/** Việc nút trong ngăn (SideActions) giao cho thanh trên. */
+interface ViecNgan { tim?: () => void; xuat?: XuatBaoCao }
+const DatViecCtx = createContext<((v: ViecNgan) => void) | null>(null);
+const MoBoLocCtx = createContext<{ moBoLoc: (tapTrung?: string) => void } | null>(null);
+/** Trong thân báo cáo (`FilterLayout` / `ReportSideLayout`): mở ngăn Bộ lọc, tuỳ chọn đưa con trỏ tới một ô (bộ chọn CSS). Ngoài khung báo cáo ⇒ null. */
+export function useMoBoLoc() { return useContext(MoBoLocCtx)?.moBoLoc ?? null; }
+
+/** "★ Bộ lọc của tôi" của báo cáo: hộp nổi chứa Bộ tham số. Bộ tham số luôn dựng (chỉ ẩn) — mở báo cáo là áp bộ mặc định. */
+function NutBoThamSo({ nhan, children }: { nhan: string; children: ReactNode }) {
+  const [mo, setMo] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!mo) return;
+    const ngoai = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setMo(false); };
+    const phim = (e: KeyboardEvent) => { if (e.key === 'Escape') setMo(false); };
+    document.addEventListener('mousedown', ngoai);
+    document.addEventListener('keydown', phim);
+    return () => { document.removeEventListener('mousedown', ngoai); document.removeEventListener('keydown', phim); };
+  }, [mo]);
+  return (
+    <span className="rp-bo-ts" ref={box}>
+      <button type="button" className="btn btn-sm rp-bo-ts-nut" aria-expanded={mo} onClick={() => setMo((x) => !x)}>{nhan}</button>
+      <div className="rp-bo-ts-hop" hidden={!mo}>{children}</div>
+    </span>
   );
 }
 
@@ -391,16 +456,23 @@ export function CayChiNhanhLoc({ value, onChange }: { value: string; onChange: (
 }
 
 /** print: nút In có chọn mẫu (PrintButton) của màn; không truyền thì In là in nguyên màn hình. */
+// [2026-12-22 09:05 PM Võ Hoàng] S047-54 — trong khung báo cáo: Tìm / Xuất giao cho thanh trên (Làm mới, Lọc, biểu tượng Xuất) qua context; trong ngăn chỉ giữ nút In có chọn mẫu (ẩn) (đóng góp)
 export function SideActions({ onSearch, onExport, busy, print }: { onSearch: () => void; onExport?: () => void; busy?: boolean; print?: ReactNode }) {
   const qc = useQueryClient();
+  const dat = useContext(DatViecCtx);
   // Tìm kiếm luôn lấy số liệu MỚI từ máy chủ (chứng từ đẩy vào tức thời), kể cả khi điều kiện lọc không đổi.
   const search = () => { onSearch(); void qc.invalidateQueries({ type: 'active' }); };
+  const goi = useRef({ search, onExport });
+  goi.current = { search, onExport };
+  useEffect(() => { dat?.({ tim: () => goi.current.search(), xuat: { onClick: () => goi.current.onExport?.(), disabled: !onExport || busy } }); }, [dat, Boolean(onExport), busy]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nutIn = print ?? <button type="button" className="btn nut-in-thanh" onClick={() => window.print()}><Printer size={14} /> In</button>;
+  if (dat) return <div className="rp-actions rp-actions-an">{nutIn}</div>;
   return (
     <div className="rp-actions">
       <button type="button" className="btn btn-primary" onClick={search} disabled={busy}><Search size={14} /> Tìm kiếm</button>
       <div className="rp-actions-row">
         <button type="button" className="btn" onClick={onExport} disabled={!onExport} title={onExport ? undefined : 'Báo cáo này chưa có xuất Excel'}><FileSpreadsheet size={14} /> Xuất</button>
-        {print ?? <button type="button" className="btn nut-in-thanh" onClick={() => window.print()}><Printer size={14} /> In</button>}
+        {nutIn}
       </div>
     </div>
   );
@@ -416,7 +488,8 @@ export function SideActions({ onSearch, onExport, busy, print }: { onSearch: () 
 // [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8: `tenCotTrai` = tên đầu thẻ cột trái (đóng góp)
 // [2026-12-19 12:47 AM Võ Hoàng] PHASE-047 — rà soát MH11 nhóm A: `bang` chuyển tiếp xuống ReportSideLayout (đóng góp)
 // [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: `xuat` = nút Xuất Excel riêng của báo cáo (mẫu có đầu trang) đặt trong bảng lọc ⇒ thanh MH11 hiện biểu tượng Xuất, đầu trang không còn nút chữ (ACC8, ACC9, B09) (đóng góp)
-export function FilterLayout({ filters, children, onSearch, print, xuat, boThamSo, ghim, side, cotTrai, tenCotTrai, locTrai, bang }: { filters: ReactNode; children: ReactNode; onSearch?: () => void; print?: ReactNode; /** Xuất Excel riêng của báo cáo (thanh trên hiện biểu tượng Xuất gọi nút này); `disabled` = chưa có số liệu, nút không hiện. */ xuat?: { onClick: () => void; disabled?: boolean }; boThamSo?: BoThamSoProps; ghim?: boolean; side?: ReactNode; cotTrai?: ReactNode; tenCotTrai?: string; locTrai?: ReactNode; bang?: ReturnType<typeof useNutBang> }) {
+// [2026-12-22 09:05 PM Võ Hoàng] S047-54 — `xemBaoCao`: báo cáo nặng chỉ chạy khi bấm ⇒ nút "Xem báo cáo" trên thanh; Tìm / Xuất đưa thẳng cho thanh trên, trong ngăn chỉ còn ô lọc + nút In có chọn mẫu (ẩn) (đóng góp)
+export function FilterLayout({ filters, children, onSearch, print, xuat, boThamSo, ghim, side, cotTrai, tenCotTrai, locTrai, bang, xemBaoCao }: { filters: ReactNode; children: ReactNode; onSearch?: () => void; print?: ReactNode; /** Báo cáo chỉ chạy khi bấm: thanh trên có nút "Xem báo cáo". */ xemBaoCao?: boolean; /** Xuất Excel riêng của báo cáo (thanh trên hiện biểu tượng Xuất gọi nút này); `disabled` = chưa có số liệu: nút khoá, nói lý do (S047-54). */ xuat?: { onClick: () => void; disabled?: boolean }; boThamSo?: BoThamSoProps; ghim?: boolean; side?: ReactNode; cotTrai?: ReactNode; tenCotTrai?: string; locTrai?: ReactNode; bang?: ReturnType<typeof useNutBang> }) {
   const appliers = useRef(new Set<() => boolean | void>());
   const box = useRef<HTMLDivElement>(null);
   const qc = useQueryClient();
@@ -436,13 +509,14 @@ export function FilterLayout({ filters, children, onSearch, print, xuat, boThamS
         {...(tenCotTrai ? { tenCotTrai } : {})}
         locTrai={locTrai}
         bang={bang}
+        tim={search}
+        xuat={xuat}
+        xemBaoCao={xemBaoCao}
         panel={
           <>
             <div className="rp-filters" ref={box}>{filters}</div>
-            <div className="rp-actions">
-              <button type="button" className="btn btn-primary" onClick={search}><Search size={14} /> Tìm kiếm</button>
-              {/* Chưa có số liệu thì không vẽ nút (thanh trên chỉ nhận nút Xuất bấm được). */}
-              {xuat && !xuat.disabled && <button type="button" className="btn" onClick={xuat.onClick}><FileSpreadsheet size={14} /> Xuất Excel</button>}
+            {/* Nút In có chọn mẫu của báo cáo: thanh trên (biểu tượng In) bấm nút này. */}
+            <div className="rp-actions rp-actions-an">
               {print ?? <button type="button" className="btn nut-in-thanh" onClick={() => window.print()}><Printer size={14} /> In</button>}
             </div>
             {/* 2026-12-15 10:23 AM S047-39: không còn ghim — `side` vẫn nhận để màn cũ không vỡ */}

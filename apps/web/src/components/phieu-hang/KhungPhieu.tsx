@@ -15,20 +15,11 @@
  * NT-BH-037: cũng là bản thật của `DocSheet` (@ketoan/ui-kit, BIZCITY-EXTENSION §3c) cho form chứng từ của module — không có `total`
  * thì không hiện tổng; không có `side` thì thân một cột; bỏ trống `helpKey` = tự sinh theo màn + tiêu đề như Modal.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { DockScope, MinimizeButton, useDockWindow } from '@/layout/WindowDock';
-import { useKiemLoi } from '@/components/useKiemLoi';
-import { HelpDrawer } from '@/components/HelpDrawer';
-import { modalHelpKey } from '@/components/ui';
-import './khung-phieu.css';
-import { useT } from '@bizcity/web-shell/i18n';
-import { num } from '@/lib/format';
+// [2026-12-22 07:42 PM Võ Hoàng] S047-49 — KhungPhieu thành lớp chuyển: vẽ bằng KhungChungTu (khung chứng từ chung), chữ ký và DOM giữ nguyên cho DocSheet của module (đóng góp)
+import type { ReactNode } from 'react';
+import { KhungChungTu } from '@/components/chung-tu/KhungChungTu';
 
-const TRO_LY_AN = 'ph.tro-ly.an';
-
-const khongLam = () => undefined;
-
-export function KhungPhieu({ title, badges, totalLabel = 'Tổng tiền', total, helpKey, viewing = false, readOnly = false, onEdit = khongLam, onClose, sideTitle = 'Trợ lý', side, footNote, footer, keys, lyDo, children, giu }: {
+export function KhungPhieu({ title, badges, totalLabel = 'Tổng tiền', total, helpKey, viewing = false, readOnly = false, onEdit, onClose, sideTitle, side, footNote, footer, keys, lyDo, children, giu }: {
   /** Giữ phiếu đang mở qua tải lại trang / mất điện (bản nháp ở máy — xem WindowDock). */
   giu?: { key: string; kind: string; draft: () => unknown };
   /** Tên phiếu + số phiếu (chữ của tiêu đề, cũng là tên ô ở thanh thu nhỏ). */
@@ -59,63 +50,11 @@ export function KhungPhieu({ title, badges, totalLabel = 'Tổng tiền', total,
   children: ReactNode;
 }) {
   // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
-  const { t } = useT();
-  const [help, setHelp] = useState(false);
-  const [anTroLy, setAnTroLy] = useState(() => { try { return localStorage.getItem(TRO_LY_AN) === '1'; } catch { return false; } });
-  const doiTroLy = (an: boolean) => { setAnTroLy(an); try { localStorage.setItem(TRO_LY_AN, an ? '1' : '0'); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư / đầy) — chỉ mất phần ghi nhớ giao diện */ } };
-  const locked = viewing || readOnly;
-  const coTroLy = side !== undefined && side !== null && side !== false;
-  const kl = useKiemLoi(locked, { lyDo });
-  const dock = useDockWindow(onClose, false, giu?.key, giu && { kind: giu.kind, draft: giu.draft });
-  const sheet = useRef<HTMLDivElement>(null);
-
-  // Phím tắt như khung hộp thoại chung: chỉ khung đang ở trên cùng (không thu nhỏ, không bị hộp thoại khác che) nhận phím.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (help || sheet.current !== [...document.querySelectorAll('.modal-mask:not(.is-min), .mh-sheet:not(.is-min)')].pop()) return;
-      if (e.key === 'Escape') onClose();
-      else if (!locked && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-        const btn = sheet.current?.querySelector<HTMLButtonElement>('.mh-sheet-foot .btn-primary:not(:disabled)');
-        const khoa = sheet.current?.querySelector<HTMLButtonElement>('.mh-sheet-foot .btn-primary:disabled');
-        if (btn) { e.preventDefault(); btn.click(); } else if (khoa) { e.preventDefault(); kl.kiem(khoa); }
-      } else if (viewing && !readOnly && (e.key === 'F2' || (e.key === 'Enter' && !(e.target as HTMLElement).closest?.('button, a, textarea')))) { e.preventDefault(); onEdit(); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, onEdit, locked, viewing, readOnly, help]); // eslint-disable-line react-hooks/exhaustive-deps
-
   return (
-    <DockScope>
-      <div className={`mh-sheet kp-sheet toan-trang${dock.minimized ? ' is-min' : ''}`} ref={sheet} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-        <div className="mh-sheet-box uxc" role="dialog" aria-modal="true"
-          onDoubleClick={viewing && !readOnly ? (e) => { if (!(e.target as HTMLElement).closest('button, a, .tab, .tabs, .mh-sheet-head, .mh-sheet-foot')) onEdit(); } : undefined}>
-          <div className="mh-sheet-head" ref={(el) => { dock.headRef.current = el; }}>
-            <h2>{title} {badges}{viewing && !readOnly && <span className="badge badge-info modal-viewing">Chế độ xem — bấm Sửa để chỉnh sửa</span>}</h2>
-            {total !== undefined && <span className="ct-total" title={totalLabel}><small>{totalLabel}</small><b>{num(total, 0)}</b></span>}
-            <button type="button" className="btn btn-sm btn-help" data-view-ok onClick={() => setHelp(true)} title="Hướng dẫn sử dụng phiếu">{t('ketoan:action.help_icon')}</button>
-            {dock.top && <MinimizeButton onClick={dock.minimize} />}
-            <button type="button" className="btn btn-sm btn-ghost" data-view-ok onClick={onClose} aria-label={t('ui.close')} title="Đóng (Esc)">✕</button>
-          </div>
-          <div className={`mh-sheet-body${locked ? ' view-plain' : ''}${!coTroLy ? ' kp-mot-cot' : anTroLy ? ' an-tro-ly' : ''}`}>
-            <div className="mh-main" ref={kl.body} {...kl.bodyProps}>{children}</div>
-            {coTroLy && anTroLy && <button type="button" className="mh-side-mo" data-view-ok onClick={() => doiTroLy(false)} title={`Mở khung ${sideTitle}`}><span>‹ Trợ lý</span></button>}
-            {coTroLy && <aside className="mh-side" hidden={anTroLy}>
-              <div className="row" style={{ marginBottom: 6, alignItems: 'center', gap: 6 }}>
-                <b style={{ fontSize: 14 }}>{sideTitle}</b>
-                <button type="button" className="btn btn-xs" data-view-ok style={{ marginLeft: 'auto' }} onClick={() => doiTroLy(true)} title="Thu gọn khung trợ lý — bảng hàng rộng hết màn">Thu gọn ›</button>
-              </div>
-              {side}
-            </aside>}
-          </div>
-          {keys && <div className="ct-keys">{keys}</div>}
-          <div className="mh-sheet-foot" {...kl.footProps}>
-            <span className="grow">{kl.banner ?? footNote}</span>
-            {footer}
-          </div>
-        </div>
-      </div>
-      {help && (() => { const h = modalHelpKey(title); return <HelpDrawer guideKey={helpKey ?? h.key} {...(helpKey ? {} : { label: h.label })} onClose={() => setHelp(false)} />; })()}
-    </DockScope>
+    <KhungChungTu giu={giu} title={title} badges={badges} totalLabel={totalLabel} total={total} helpKey={helpKey} viewing={viewing} readOnly={readOnly}
+      onEdit={onEdit} onClose={onClose} sideTitle={sideTitle} side={side} footNote={footNote} footer={footer} keys={keys} lyDo={lyDo}>
+      {children}
+    </KhungChungTu>
   );
 }
 

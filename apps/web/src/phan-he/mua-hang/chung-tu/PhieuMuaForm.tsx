@@ -36,7 +36,7 @@ import { ChonPhieuNhapCho, dongTuPhieuNhap } from './NhapTruoc';
 import { ThemBoPhanNhanh, ThemDanhMucNhanh, ThemKhoNhanh } from '@/components/phieu-hang/ThemDanhMucNhanh';
 import { useKiemLoi } from '@/components/useKiemLoi';
 import { bangDan, soDan } from '@/lib/danExcel';
-import { readTable, phieuNhapZ, REBATE_AS_TEXT, khongGanHang, type RebateAs } from '@bizcity/mua-hang-domain';
+import { readTable, phieuNhapZ, REBATE_AS_TEXT, khongGanHang, laCkTrenPhieu, type RebateAs } from '@bizcity/mua-hang-domain';
 import { XuatVatO, useQuyenXuatVat, MSG_XUAT_VAT_KHONG_QUYEN } from '@/components/XuatVatO';
 import { Link } from 'react-router-dom';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -3208,7 +3208,8 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                     {v.kind === 'receipt' && dong('hd', 'Hợp đồng', !v.contractCode ? 'không chọn (không bắt buộc)' : lechHd.length ? `${v.contractCode} · chênh ${tongChenh > 0 ? '+' : '−'}${fmt0(Math.abs(tongChenh))} đ` : ds.some((l) => chenhHd(l)) ? `${v.contractCode} · đúng giá` : `${v.contractCode} · hợp đồng chưa khai giá các mã này`, lechHd.length > 0 || !ds.some((l) => chenhHd(l)))}
                     {/* [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — Trợ lý chỉ đối chiếu: phiếu đang hưởng chính sách nào, của hợp đồng hay NGOÀI hợp đồng; chính sách nháp của NCC chưa áp (đóng góp) */}
                     {(() => {
-                      const ma = [...new Set(calc.trace.map((x) => x.policy).filter((c) => c && c !== 'Trên phiếu'))];
+                      // [2026-12-22 04:08 PM Võ Hoàng] S047-19 — lát C: bỏ CK ghi tay qua laCkTrenPhieu, không so chữ (đóng góp)
+                      const ma = [...new Set(calc.trace.map((x) => x.policy).filter((c) => c && !laCkTrenPhieu({ policy: c })))];
                       const csAp = ma.map((c) => data.policies.find((p) => p.code === c)).filter((p): p is Policy => Boolean(p));
                       const ngoai = csAp.filter((p) => !p.scope.contractCode);
                       const nhap = data.policies.filter((p) => (String(p.docStatus) === 'draft' || String(p.docStatus) === 'pending') && (!p.scope.partnerCode || p.scope.partnerCode === v.partnerCode) && (!p.scope.contractCode || p.scope.contractCode === v.contractCode));

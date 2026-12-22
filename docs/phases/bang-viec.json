@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 102
+      "count": 101
     },
     {
       "key": "paused",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 468
+      "count": 469
     }
   ],
   "items": [
@@ -13009,8 +13009,8 @@
       "phase": "PHASE-047",
       "title": "Thanh trên của ~90 màn báo cáo (FilterLayout / ReportSideLayout: MH24, MH25, ACC82, ACC83, KHO06, ACC38, BH01–05…) dùng đúng thanh của MH11: một thành phần tha…",
       "priority": "P1",
-      "status": "partial",
-      "column": "partial",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [],
       "facet": "F4",
