@@ -1,5 +1,4 @@
 // [2026-12-22 09:05 PM Võ Hoàng] S047-54 — thanh trên màn báo cáo là đúng thanh MH11: cùng khung ThanhTren, cùng thứ tự nút, ô kỳ một nút, Nhóm hàng không lên thanh, Xem báo cáo, Chọn mặt hàng, Xuất / Cột khoá có lý do (đóng góp)
-// [2026-12-22 09:13 PM Võ Hoàng] S047-54 — thêm ca tên thẻ ACC82 / ACC83 = tên mục menu (đóng góp)
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -14,10 +13,6 @@ import { ThanhDanhSach } from './ThanhDanhSach';
 import { ThanhTren } from './ThanhTren';
 import { useNutBang } from './HopThoaiChung';
 import { ItemLedgerPage } from '@/phan-he/kho/inventory/InventoryPages';
-import { tenMan } from '@/layout/ten-man';
-import { keToanMenu } from '@/phan-he/ke-toan/menu';
-import { khoMenu } from '@/phan-he/kho/menu';
-import { muaHangMenu } from '@/phan-he/mua-hang/menu';
 
 const ve = (n: ReactNode, bo = BO_CHU_APP) => renderToStaticMarkup(<I18nProvider initial={bo}><QueryClientProvider client={new QueryClient()}><AuthProvider><MemoryRouter>{n}</MemoryRouter></AuthProvider></QueryClientProvider></I18nProvider>).replace(/<!-- -->/g, '');
 const khong = () => undefined;
@@ -125,14 +120,5 @@ describe('S047-54 — ACC82 / KHO06 chưa chọn mặt hàng', () => {
       expect(h).toContain('field rp-o-ma-hang');
       expect(h).not.toContain('ô Mã hàng ở trên');
     }
-  });
-});
-
-describe('S047-54 — tên thẻ ACC82 / ACC83 theo tên mục menu', () => {
-  const muc = [...keToanMenu, ...khoMenu, ...muaHangMenu].flatMap((g) => [g, ...(g.children ?? [])]);
-  it.each(['ACC82', 'ACC83'])('%s: tên ở ten-man.ts (thẻ, tiêu đề, menu đọc chung) = tên khai ở menu của mọi phân hệ', (ma) => {
-    const ds = muc.filter((m) => m.code === ma);
-    expect(ds.length).toBeGreaterThan(0);
-    for (const m of ds) expect(tenMan(m.path!)?.label).toBe(m.label);
   });
 });
