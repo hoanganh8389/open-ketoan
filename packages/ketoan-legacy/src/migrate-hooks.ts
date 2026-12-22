@@ -128,6 +128,8 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   '0032_platform_phieu_lam_do.sql': 'chạy — phiếu làm dở trên máy chủ (document_drafts, chỉ thêm bảng); áp sau migration app vì RLS cần bizcity_tenant_visible của 0041',
   // [2026-12-21 09:32 PM Johnny Chu - Chu Hoàng Anh] L1-17 — lõi 0.9.9 có thêm Workspace Framework (ADR-0024): 0033 thêm cột vào entity_tasks của 0010
   '0033_platform_ban_lam_viec.sql': 'chờ lõi 0010 (entity_tasks) — bàn làm việc, nghĩa vụ, chốt ngày của lõi; nhận cùng 0010, 0030, 0031 khi kế toán dùng việc có hạn của lõi',
+  // [2026-12-22 11:05 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.11 — lõi 0034 thêm cột chuyển tiếp vào entity_tasks của 0010; lõi 0.9.11 tự hoãn nó theo 0010 (`after`, MIG-AFTER), khai rõ ở đây cho đủ một quyết định mỗi tệp
+  '0034_platform_chuyen_tiep.sql': 'chờ lõi 0010 (entity_tasks) — chuyển tiếp phần còn lại của nghĩa vụ; nhận cùng 0010, 0030, 0031, 0033',
 };
 
 /** [2026-12-10 03:58 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K2: migration app cần bảng của tệp lõi "chạy" (áp sau dãy app) ⇒ áp sau cùng, sau tệp lõi đó. */
