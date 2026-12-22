@@ -3,7 +3,7 @@
  * BẢNG PHÂN QUYỀN của một nhóm quyền — hàm thuần, màn chỉ vẽ.
  *
  *  - Khối = phân hệ (Kho, Quỹ, Mua hàng, Nhân sự…); riêng **Báo cáo** gom mọi báo cáo thành một cây: phân hệ → nhóm cha → báo cáo.
- *  - Dòng = chức năng khai trong Sổ chức năng (`GET /api/v1/so-chuc-nang/bo-cuc`, lib/so-chuc-nang.ts). Cột = thao tác chuẩn (COT_CHUAN); khối chỉ hiện cột có dùng.
+ *  - Dòng = nhóm quyền khai ở modules/phan-quyen/permissions (`GET /api/v1/permissions`, lib/permission-rows.tsx). Cột = hành động chuẩn (COT_CHUAN); khối chỉ hiện cột có dùng.
  *  - Ô chức năng không có thao tác đó để trống (không phải ô trống chưa cấp).
  *  - Thao tác ngoài cột chuẩn = **quyền riêng**, hiện ngay dưới dòng (Gửi yêu cầu, Duyệt xuất, Xác nhận nhận…).
  *  - Quyền có trong sổ nhưng chưa gắn chức năng nào → khối "Quyền khác" (mỗi quyền một quyền riêng) — để không mất quyền khi xem.
@@ -14,14 +14,14 @@ import type { ManHinhDef } from './man-hinh-grid';
 export interface Cot { key: string; label: string; ops: string[] }
 /** Thứ tự cột chuẩn của MỌI bảng quyền (HT12, ma trận so sánh, tài liệu chuẩn). */
 export const COT_CHUAN: Cot[] = [
-  { key: 'xem', label: 'Xem', ops: ['xem'] },
-  { key: 'them', label: 'Thêm', ops: ['them', 'lap'] },
-  { key: 'sua', label: 'Sửa', ops: ['sua'] },
-  { key: 'xoa', label: 'Xoá / Huỷ', ops: ['xoa', 'huy'] },
-  { key: 'duyet', label: 'Duyệt', ops: ['duyet'] },
-  { key: 'in', label: 'In', ops: ['in'] },
-  { key: 'nhap', label: 'Nhập', ops: ['nhap', 'nhapExcel'] },
-  { key: 'xuat', label: 'Xuất', ops: ['xuat', 'xuatExcel'] },
+  { key: 'read', label: 'Xem', ops: ['read'] },
+  { key: 'create', label: 'Thêm', ops: ['create'] },
+  { key: 'update', label: 'Sửa', ops: ['update'] },
+  { key: 'delete', label: 'Xoá / Huỷ', ops: ['delete', 'cancel'] },
+  { key: 'approve', label: 'Duyệt', ops: ['approve'] },
+  { key: 'print', label: 'In', ops: ['print'] },
+  { key: 'import', label: 'Nhập', ops: ['import'] },
+  { key: 'export', label: 'Xuất', ops: ['export'] },
 ];
 const OP_COT = new Map(COT_CHUAN.flatMap((c) => c.ops.map((o) => [o, c.key] as const)));
 
@@ -55,14 +55,14 @@ export const boDau = (s: string): string => s.normalize('NFD').replace(/[\u0300-
 export function laBaoCao(s: ManHinhDef & { loai?: string }): boolean {
   if (s.loai) return s.loai === 'bao-cao';
   const ks = Object.keys(s.thaoTac);
-  return ks.includes('xuat') && ks.every((k) => ['xem', 'in', 'xuat'].includes(k));
+  return ks.includes('export') && ks.every((k) => ['read', 'print', 'export'].includes(k));
 }
 
 export interface TuyChon {
   q?: string;
   /** Chỉ giữ dòng có ít nhất một quyền đang có (lọc "Chỉ hiện quyền đã cấp"). */
   chiCo?: (key: string) => boolean;
-  /** Thứ tự khối = thứ tự phân hệ của Sổ chức năng (menu trái). */
+  /** Thứ tự khối = thứ tự module của danh mục quyền. */
   thuTu?: readonly string[];
 }
 

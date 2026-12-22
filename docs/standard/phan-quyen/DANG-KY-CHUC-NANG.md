@@ -1,121 +1,139 @@
-# Đăng ký chức năng và quyền
-<!-- [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — hướng dẫn ngắn: Sổ chức năng là nơi khai duy nhất, cổng quyền chặn khi đẩy (đóng góp) -->
+# Đăng ký quyền
+<!-- [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — hướng dẫn ngắn: tệp quyền là nơi khai duy nhất, route gắn mã quyền, cổng quét chặn khi đẩy (đóng góp) -->
 
-> Phân quyền là trái tim của hệ thống. **Chức năng, nút, khoá quyền, vòng đời chứng từ — khai ở MỘT chỗ: Sổ chức năng.** Menu, tên màn, HT12, Bàn làm việc, máy chủ chặn quyền, duyệt chứng từ đều đọc từ đó.
-> Làm tính năng mới: **khai sổ trước, code sau, chạy cổng trước khi đẩy.** Khai sai thì người khai sửa; git giữ vết, cả team cùng thấy.
+> Phân quyền là trái tim của hệ thống. **Quyền khai ở MỘT nơi (JSON). Route và màn ghi thẳng mã quyền. Cổng quét chặn mọi chỗ lệch.**
+> Làm tính năng mới: **khai quyền trước, code sau, chạy cổng trước khi đẩy.** Khai sai thì người khai sửa; git giữ vết, cả team cùng thấy.
 
-## 1. Khai ở đâu
+## 1. Ba lớp, mỗi lớp một việc
 
-| Tệp | Nội dung |
-|---|---|
-| `modules/phan-quyen/so-chuc-nang/<phân-hệ>.json` | Một phân hệ = một nhóm menu trái: `phanHe`, `chucNang[]`, `viec[]` |
-| `modules/phan-quyen/so-chuc-nang/_danh-muc-quyen.json` | Ảnh chụp mọi khoá quyền có trong mã. **Không sửa tay**, sinh lại (mục 3) |
-| `modules/phan-quyen/so-chuc-nang/_quyen-nen.json` | Khoá dùng chung, không thuộc màn nào (khoá máy ngoài, cửa nạp API…). Mỗi khoá có `lyDo` |
-| `permissions[]` của `bizcity.module.json` | **Bản sinh** từ sổ (`npm run sinh:quyen`). Không sửa tay — cổng Q11 chặn |
+| Lớp | Ở đâu | Việc |
+|---|---|---|
+| **Khai quyền** | `modules/phan-quyen/permissions/<module>.json` | Mã quyền, nhãn, rủi ro, vai trò có sẵn; vòng đời chứng từ. **Không** có màn, đường dẫn, menu |
+| **Dùng quyền (API)** | Route của phân hệ / module | `requirePermission(perm('kho:transfer-approve'))`, action `permission: perm('kho:transfer-approve')` |
+| **Dùng quyền (giao diện)** | `apps/web/src/screens/<nhóm menu>.ts` | Màn: đường dẫn, mã màn, chỗ menu, `actions` → mã quyền gác nút |
 
-Không còn chỗ khai nào khác. Cấm: tệp `*.workflow.yaml`, `dangKyManHinh(...)` trong mã, `extensions.screens` trong manifest, `menu.ts` của phân hệ, bảng tên màn riêng. Menu `menu:` trong `modules/<key>/web/index.tsx` vẫn có (SDK bắt buộc) nhưng phải khớp sổ.
+Quyền của từng người lấy từ **CSDL** (vai trò → luật Cho / Cấm, theo chi nhánh), trả ở `GET /api/v1/auth/me`.
+`permissions[]` trong `bizcity.module.json` là **bản sinh** — không sửa tay (`npm run sinh:quyen`).
 
-## 2. Một chức năng
+## 2. Quy tắc đặt mã (bắt buộc tiếng Anh)
+
+- Mã: `<module>:<resource>-<action>` — chữ thường, gạch nối, **tiếng Anh**. Ví dụ `kho:transfer-approve`, `ke-toan:report-general-ledger-export`.
+  `<module>` là khoá module (giữ nguyên như `kho`, `mua-hang`).
+- Hành động thường dùng: `read` · `create` · `update` · `delete` · `cancel` · `approve` · `unapprove` · `submit` · `reject` · `post` · `print` · `export` · `import`.
+- Nhãn (`label`) **tiếng Việt**, đủ nghĩa khi đứng một mình ở HT12 ("Duyệt xuất phiếu chuyển kho").
+- Chú thích khối trong code viết tiếng Việt được.
+
+## 3. Một tệp quyền
 
 ```json
 {
-  "id": "kho.chuyen-kho",            // <module>.<tên-ngắn>, không đổi về sau (pin, phân quyền bám theo)
-  "ma": "KHO01",                     // mã màn, không trùng; gõ Ctrl+K để mở
-  "maCu": [],                        // mã cũ nếu đổi mã
-  "ten": "Chuyển kho",
-  "loai": "chung-tu",                // chung-tu | bao-cao | danh-muc | tien-ich | thiet-lap | bieu-do
-  "phanHe": "kho", "nhom": "Nghiệp vụ", "thuTu": 100,   // chỗ trên menu trái (khu: "bao-cao" = trang Báo cáo)
-  "module": "kho",                   // phân hệ máy chủ: tắt phân hệ thì màn ẩn
-  "duongDan": "/kho/chuyen-kho",
-  "thaoTac": {                       // mỗi nút làm thay đổi dữ liệu là một thao tác
-    "xem":  { "quyen": "kho:chuyen-kho-xem",  "nhan": "Xem",  "loai": "xem",
-              "moTa": "Xem phiếu chuyển kho", "ruiRo": "low", "vaiTro": ["owner", "accountant"] },  // khai khoá (một lần)
-    "lap":  { "quyen": "kho:chuyen-kho-lap",  "nhan": "Lập",  "loai": "ghi", "moTa": "Lập phiếu chuyển kho", "ruiRo": "low",
-              "lenh": ["POST /api/v1/kho/chuyen-kho"] },
-    "duyet":{ "quyen": "kho:chuyen-kho-duyet","nhan": "Duyệt","loai": "ghi", "moTa": "Duyệt chuyển kho", "ruiRo": "high" }
-  },
-  "vongDoi": { ... },               // chứng từ có vòng đời: mục 2b
-  "phamVi": "chi-nhanh",             // chi-nhanh: dữ liệu theo chi nhánh của người dùng trên cây tổ chức | toan-don-vi
-  "phuTrach": { "nghiepVu": "Tên kế toán", "kyThuat": "Tên lập trình viên" },
-  "trangThai": "dang-dung",          // dang-dung | khong-tren-menu | ngoai-le | chua-khai-quyen | ngung
-  "taiLieu": "docs/nghiep-vu/xx.md"
+  "module": "kho",
+  "label": "Kho",
+  "groups": [
+    {
+      "key": "transfer",                       // nhóm = một đối tượng nghiệp vụ (tiếng Anh)
+      "label": "Chuyển kho",
+      "scope": "branch",                       // branch: dữ liệu theo chi nhánh trên cây tổ chức | tenant: toàn đơn vị
+      "owner": { "business": "Tên kế toán", "technical": "Tên lập trình viên" },
+      "doc": "docs/nghiep-vu/xx.md",
+      "permissions": [
+        { "key": "kho:transfer-read",    "action": "read",    "label": "Xem phiếu chuyển kho", "risk": "low",
+          "roles": ["owner", "chief_accountant", "accountant", "staff"], "impliedBy": "documents:read" },
+        { "key": "kho:transfer-approve", "action": "approve", "label": "Duyệt phiếu chuyển kho", "risk": "high",
+          "roles": ["owner", "chief_accountant"] }
+      ],
+      "workflow": { ... }                      // chứng từ có vòng đời: mục 4
+    }
+  ]
 }
 ```
 
-**Khoá quyền khai ngay ở thao tác**: `moTa` (tên quyền hiện ở HT12), `ruiRo` (low | medium | high), `vaiTro` (vai trò được cấp sẵn). Mỗi khoá khai **đúng một lần** — ở thao tác đầu tiên dùng nó; thao tác khác dùng lại chỉ ghi `quyen`. Khoá không thuộc màn nào khai ở `_quyen-nen.json` (kèm `lyDo`). Quyền Core (`documents:*`, `catalog:*`…) không khai lại.
+| Trường | Nghĩa |
+|---|---|
+| `roles` | Vai trò hệ thống có sẵn quyền. Không khai = chỉ chủ đơn vị |
+| `risk` | `low` / `medium` / `high`. Xoá, duyệt, huỷ, chi tiền: `high` |
+| `impliedBy` | Quyền lõi kéo theo (`documents:read` / `documents:write` / `reports:read`) để người đang có quyền lõi không mất quyền. **Cấm** với quyền `high` |
+| `requires` | Quyền lõi rủi ro cao lệnh vẫn đòi kèm (HT12 nhắc "cần kèm") |
 
-Tuỳ chọn: `hienO` (hiện thêm ở phân hệ khác), `duongDanMenu` / `tenMenu` (mục menu có tham số), `anMenu` (mở từ màn khác), `khoaMenu` (khoá cũ để giữ ghim, bản dịch), `lenh` (lệnh lõi dùng chung mà thao tác gác), `goc` (quyền lõi rủi ro cao vẫn bắt buộc), `moiNguoiXem: true` (cố ý không khai `xem`).
+## 4. Chứng từ có vòng đời (Nháp → Duyệt → Điều chỉnh → Huỷ…)
 
-## 2b. Chứng từ có vòng đời (Nháp → Duyệt → Điều chỉnh → Huỷ…)
-
-Vòng đời khai **ngay trong chức năng** (`"vongDoi"`), theo khuôn workflow của lõi. Mỗi loại chứng từ tự chọn bước của mình — linh hoạt mà vẫn một khuôn, cạnh thao tác + khoá quyền gác từng bước.
+Khai `workflow` ở nhóm, theo khuôn workflow của lõi. Mỗi loại chứng từ tự chọn bước của mình.
 
 ```json
-"vongDoi": {
-  "type": "kho.chuyen-kho", "label": "Phiếu chuyển kho",
-  "ghiChu": ["Tuỳ chọn: ghi chú cho người đọc"],
+"workflow": {
+  "type": "kho.transfer", "label": "Phiếu chuyển kho",
   "states": {                                   // group: draft | pending | approved | in_progress | done | cancelled
-    "nhap":     { "group": "draft",     "label": "Nháp" },
-    "cho_duyet":{ "group": "pending",   "label": "Chờ duyệt" },
-    "ghi_so":   { "group": "approved",  "label": "Ghi sổ" },
-    "huy":      { "group": "cancelled", "label": "Đã huỷ" }
+    "draft":   { "group": "draft",     "label": "Nháp" },
+    "pending": { "group": "pending",   "label": "Chờ duyệt" },
+    "posted":  { "group": "approved",  "label": "Ghi sổ" },
+    "void":    { "group": "cancelled", "label": "Đã huỷ" }
   },
-  "transitions": {                              // permission = khoá của một thao tác ở trên
-    "gui-duyet": { "title": "Gửi duyệt", "from": ["nhap"], "to": "cho_duyet", "permission": "kho:chuyen-kho-lap" },
-    "duyet":     { "title": "Duyệt", "from": ["cho_duyet"], "to": "ghi_so", "permission": "kho:chuyen-kho-duyet", "ledger": true, "sod": true },
-    "tra-lai":   { "title": "Trả lại", "from": ["cho_duyet"], "to": "nhap", "permission": "kho:chuyen-kho-duyet", "requires": ["reason"] },
-    "huy":       { "title": "Huỷ", "from": ["ghi_so"], "to": "huy", "permission": "kho:chuyen-kho-duyet", "ledger": true, "requires": ["reason"] }
+  "transitions": {                              // permission = mã quyền đã khai ở trên
+    "submit":  { "title": "Gửi duyệt", "from": ["draft"],   "to": "pending", "permission": "kho:transfer-create" },
+    "approve": { "title": "Duyệt",     "from": ["pending"], "to": "posted",  "permission": "kho:transfer-approve", "ledger": true, "sod": true },
+    "return":  { "title": "Trả lại",   "from": ["pending"], "to": "draft",   "permission": "kho:transfer-approve", "requires": ["reason"] },
+    "cancel":  { "title": "Huỷ",       "from": ["posted"],  "to": "void",    "permission": "kho:transfer-cancel", "ledger": true, "requires": ["reason"] }
   }
 }
 ```
 
-| Tuỳ chọn của bước | Nghĩa |
-|---|---|
-| `requires: [reason]` | Bắt nhập lý do |
-| `ledger: true` | Bước chạm sổ (ghi sổ / đảo bút toán) |
-| `sod: true` / `warn` | Người lập không được tự duyệt / chỉ ghi dấu |
-| `levels: [...]` | Duyệt nhiều cấp, mỗi cấp một khoá quyền |
-| `blocked` | Câu báo khi bấm sai trạng thái |
+Tuỳ chọn bước: `requires: ["reason"]` bắt lý do · `ledger: true` chạm sổ · `sod: true | "warn"` người lập không tự duyệt · `levels: [...]` duyệt nhiều cấp · `blocked` câu báo khi sai trạng thái.
+Luật đã chốt: **sửa sau ghi sổ = lập điều chỉnh**, **huỷ = đảo bút toán**, không xoá phiếu đã ghi sổ.
+Máy chủ: `workflowOf('kho.transfer').plan(verb, phieu, nguoi)`; giao diện hỏi `.allowed(...)` để chỉ hiện nút bấm được.
 
-Luật đã chốt: **sửa sau ghi sổ = lập điều chỉnh** (phiếu mới tham chiếu phiếu gốc), **huỷ = đảo bút toán**, không xoá phiếu đã ghi sổ.
-Máy chủ nạp bằng `vongDoiTuSo("<type>")` (apps/api/src/modules/access/vong-doi.ts) rồi chạy `.plan(verb, phieu, nguoi)`; giao diện hỏi `.allowed(...)` để chỉ hiện nút người đó bấm được. Xem toàn bộ vòng đời dạng JSON: `GET /api/v1/so-chuc-nang/vong-doi`, HT12 › Sổ chức năng cột **Vòng đời**.
+## 5. Gắn quyền vào route
 
-## 3. Bốn bước khi làm tính năng
+**API** — route ghi thẳng mã:
+```ts
+const read = requirePermission(perm('kho:transfer-read'));
+defineAction({ id: 'kho.transfer.approve', get permission() { return perm('kho:transfer-approve'); }, ... });
+```
+Lệnh dùng chung của lõi (`POST /api/v1/documents`, `PUT /api/v1/tenant`…) không sửa được tại chỗ → thêm dòng vào `apps/api/src/modules/access/route-guards.ts`.
 
-1. **Tài liệu**: ghi nghiệp vụ ở `docs/nghiep-vu/` (đủ để người khác hiểu).
-2. **Khai sổ**: thêm chức năng + thao tác (khoá mới thì kèm `moTa`, `ruiRo`, `vaiTro`) + `vongDoi` nếu là chứng từ → sinh manifest và danh mục:
-   `npm run sinh:quyen` rồi `cd apps/api && GHI_DANH_MUC=1 node ../../node_modules/vitest/vitest.mjs run test/cong-quyen.test.ts`
-3. **Code**: máy chủ gác `requirePermission(quyenThaoTac('<id>', '<thao tác>'))`; giao diện ẩn / hiện nút bằng `useThaoTac('<id>')`. Không viết cứng tên quyền ở giao diện.
+**Giao diện** — khai màn ở `apps/web/src/screens/<nhóm menu>.ts`:
+```ts
+{ id: 'kho.chuyen-kho', code: 'KHO01', name: 'Chuyển kho', kind: 'document', area: 'kho', section: '', order: 104, module: 'kho',
+  path: '/kho/chuyen-kho', status: 'active',
+  actions: {
+    read:    { permission: 'kho:transfer-read',    label: 'Xem',   kind: 'read' },
+    approve: { permission: 'kho:transfer-approve', label: 'Duyệt', kind: 'write' },
+  } },
+```
+Trang: `const can = useScreenActions('kho.chuyen-kho'); {can.approve && <button>Duyệt</button>}`. Không viết cứng mã quyền trong trang.
+
+## 6. Bốn bước khi làm tính năng
+
+1. **Tài liệu** nghiệp vụ ở `docs/nghiep-vu/`.
+2. **Khai quyền** vào `modules/phan-quyen/permissions/<module>.json` (+ `workflow` nếu là chứng từ) → `npm run sinh:quyen`.
+3. **Code**: route API gắn `perm('<mã>')`; màn giao diện khai `actions` ở `src/screens`.
 4. **Chạy cổng**: `npm run kiem:quyen` (hook trước khi đẩy cũng chạy, đỏ là chặn).
 
-## 4. Cổng quyền chặn gì (`scripts/cong-quyen.mjs`)
+## 7. Cổng quyền chặn gì (`scripts/cong-quyen.mjs`)
 
 | Luật | Đỏ khi |
 |---|---|
-| Q1 | Sai khuôn: thiếu trường, loại / trạng thái lạ, màn đang dùng không có `xem` |
-| Q2 | Trùng id, mã, đường dẫn |
-| Q3 | Thao tác dùng khoá không có trong danh mục |
-| Q4 | Khoá trong danh mục không thuộc thao tác nào và không ở quyền nền (quyền mồ côi) |
-| Q5 | `hienO`, thẻ, việc trỏ tới thứ không có |
-| Q6 | Khai màn ở chỗ khác (`dangKyManHinh`, `extensions.screens`) |
-| Q7 | Menu module SDK lệch sổ (đường dẫn, mã) |
-| Q8 | Chức năng thêm / sửa không ghi `phuTrach.kyThuat` |
-| Q9 | Đang bật ký duyệt mà chức năng thêm / sửa chưa có `duyet` |
-| Q10 | Vòng đời sai khuôn / trùng type / còn tệp `*.workflow.yaml`; bước gác bằng khoá không thuộc thao tác của chức năng (quyền chung chỉ nhắc) |
-| Q11 | Khoá module chưa khai / khai hai nơi / thiếu `moTa`, `ruiRo`; khai lại quyền Core; manifest `permissions[]` lệch sổ (sửa tay) |
+| P1 | Sai khuôn; mã / nhóm / hành động không phải tiếng Anh; thiếu nhãn; quyền `high` có `impliedBy` |
+| P2 | Một mã khai hai nơi; nhóm hoặc vòng đời trùng |
+| P3 | Vòng đời sai khuôn; bước gác bằng mã chưa khai; còn tệp `*.workflow.yaml` |
+| P4 | `permissions[]` của manifest bị sửa tay (lệch bản sinh) |
+| P5 | Route API dùng mã quyền chưa khai |
+| P6 | Màn giao diện / menu module dùng mã chưa khai |
+| P7 | Quyền khai mà không route / màn / vòng đời nào dùng (quyền mồ côi) |
+| P8 | Nhóm thêm / sửa thiếu `owner.technical`; đang bật ký duyệt mà thiếu `approval` |
 
-Cổng in **vết**: chức năng thêm / sửa / bỏ so với `origin/main`, kèm người phụ trách.
+Route không gác quyền: kiểm chuẩn SC-ACT (R-API-6) chặn. Cổng in **vết**: nhóm thêm / sửa / bỏ so với `origin/main`, kèm người phụ trách.
 
-## 5. Ký duyệt (sau này)
+## 8. Ký duyệt (sau này)
 
-Bật trong `modules/phan-quyen/so-chuc-nang/_cau-hinh.json`: `{ "kyDuyet": true }`. Khi đó mỗi chức năng thêm / sửa phải có `"duyet": { "nguoi": "...", "ngay": "YYYY-MM-DD" }`, chưa có người duyệt thì không đẩy được. Hiện tắt.
+Tạo `modules/phan-quyen/permissions/_config.json`: `{ "requireApproval": true }`. Khi đó nhóm thêm / sửa phải có `"approval": { "by": "...", "date": "YYYY-MM-DD" }`. Hiện tắt.
 
-## 6. Lấy quyền ở đâu (JSON)
+## 9. Lấy quyền ở đâu (JSON)
 
 | API | Trả |
 |---|---|
-| `GET /api/v1/auth/me` | Người đang đăng nhập: khoá quyền, chi nhánh được làm |
-| `GET /api/v1/man-hinh` | Sổ màn × thao tác × khoá quyền (từ sổ) |
-| `GET /api/v1/so-chuc-nang/bo-cuc` | Bố cục: phân hệ → nhóm → chức năng |
-| `GET /api/v1/khong-gian` | Không gian của tôi: chức năng được dùng, việc cần làm |
-| `GET /api/v1/so-chuc-nang/vong-doi` | Vòng đời mọi loại chứng từ: trạng thái, bước, khoá quyền từng bước |
+| `GET /api/v1/auth/me` | Người đang đăng nhập: mã quyền, quyền theo chi nhánh |
+| `GET /api/v1/permissions` | Danh mục quyền: module → nhóm → quyền (+ vòng đời) |
+| `GET /api/v1/permissions/workflows` | Vòng đời mọi loại chứng từ: trạng thái, bước, mã quyền từng bước |
+| `GET /api/v1/workspace?branch=` | Bàn làm việc: việc cần làm, phiếu dở của tôi |
+
+Đổi mã cũ (tiếng Việt) → mã mới: `modules/phan-quyen/permissions/_renames.json`, dữ liệu đổi bằng migration `0264`.

@@ -12,8 +12,8 @@ import { dangKyChiNhanhBanGhi, theoBang } from '../../modules/access/quyen-chi-n
 // [2026-11-09 04:50 PM kiennt] PHASE-028 — giai đoạn 3.2 (80 D-AUTH-19): phân hệ đăng ký quyền lập / sửa cho loại chứng từ của mình ở cửa nạp (khai ở permissions[] của manifest; documents:write kéo theo)
 import { registerDocumentType } from '@bizcity/platform/core/auth';
 // [2026-11-09 05:55 PM kiennt] PHASE-028 — giai đoạn 3.2b: đủ bộ thao tác xem / lập / huỷ (/ xuất) cho từng loại chứng từ của phân hệ
-registerDocumentType('purchase', { read: 'mua-hang:phieu-mua-xem', create: 'mua-hang:phieu-mua-lap', cancel: 'mua-hang:phieu-mua-huy' });
-registerDocumentType('purchase_return', { read: 'mua-hang:tra-ncc-xem', create: 'mua-hang:tra-ncc-lap', cancel: 'mua-hang:tra-ncc-huy' });
+registerDocumentType('purchase', { read: 'mua-hang:purchase-voucher-read', create: 'mua-hang:purchase-voucher-create', cancel: 'mua-hang:purchase-voucher-cancel' });
+registerDocumentType('purchase_return', { read: 'mua-hang:supplier-return-read', create: 'mua-hang:supplier-return-create', cancel: 'mua-hang:supplier-return-cancel' });
 // [2026-11-17 04:10 PM khanhtd] NT-HT-003 — GĐ3 (H7): lệnh theo mã phiếu mua / phiếu đăng ký tồn max tra chi nhánh của bản ghi (người bị giới hạn chi nhánh không chạm phiếu chi nhánh khác)
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/purchase\/(documents|real-cost)\/:id(\/.*)?$/, tra: theoBang('purchase_documents') });
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/stock\/max-requests\/:id(\/.*)?$/, tra: theoBang('stock_max_requests') });

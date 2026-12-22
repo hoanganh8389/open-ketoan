@@ -1,6 +1,6 @@
 /**
  * Cầu nối module nhan-su ↔ Workflow của lõi (năng lực documents.workflow, bizcity_document@1 §5; CANON R-WF-15 — module không tự viết
- * logic duyệt). Luồng khai ở Sổ chức năng (chức năng nhan-su.* · vongDoi); lõi (`Workflow.plan`) quyết định chuyển có hợp lệ không: trạng thái nguồn,
+ * logic duyệt). Luồng khai ở modules/phan-quyen/permissions/nhan-su.json (groups[].workflow); lõi (`Workflow.plan`) quyết định chuyển có hợp lệ không: trạng thái nguồn,
  * quyền, cấp duyệt, tách nhiệm người lập, bắt lý do. Action của module vẫn ghi trạng thái, khoá phiên bản, kiểm nghiệp vụ và nộp sổ.
  *
  * Phần ADAPT (tối thiểu) ở đây:
@@ -10,24 +10,23 @@
  * - Duyệt hai cấp: bảng lương lưu cấp 1 bằng status = submitted + approved1_by → `runDoc` suy ra trạng thái `approved1` (không đổi CSDL).
  */
 // [2026-12-14 03:55 PM khanhtd] PHASE-044 — Framework-First: duyệt / chốt / huỷ của bảng lương, đợt thưởng, quyết toán nghỉ việc, bảng công, đơn từ đi Workflow lõi (đóng góp)
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { AppError, Errors, parseWorkflow, type ActionContext, type Workflow, type WorkflowDoc, type WorkflowStep } from '@bizcity/module-sdk';
 import type { RunKind, RunRow } from './store.js';
 
-// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — vòng đời khai ở Sổ chức năng (modules/phan-quyen/so-chuc-nang, chức năng nhan-su.* · vongDoi), không còn tệp YAML (đóng góp)
-/** Sổ chức năng: modules/phan-quyen/so-chuc-nang — từ api/ (chạy mã nguồn) hoặc dist/api/ (bản dựng). */
-const SO = ['../../phan-quyen/so-chuc-nang/', '../../../phan-quyen/so-chuc-nang/'].map((p) => new URL(p, import.meta.url)).find((u) => existsSync(u));
-if (!SO) throw new Error('nhan-su: không thấy Sổ chức năng (modules/phan-quyen/so-chuc-nang)');
-const VONG_DOI = new Map<string, Record<string, unknown>>(
-  readdirSync(SO).filter((f) => f.endsWith('.json') && !f.startsWith('_'))
-    .flatMap((f) => (JSON.parse(readFileSync(new URL(f, SO), 'utf8')).chucNang ?? []) as { vongDoi?: { type: string; ghiChu?: unknown } }[])
-    .flatMap((c) => (c.vongDoi ? [[c.vongDoi.type, c.vongDoi] as const] : []))
-    .map(([type, { ghiChu: _g, ...v }]) => [type, v]),
+// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — vòng đời khai cùng nhóm quyền ở modules/phan-quyen/permissions/nhan-su.json (groups[].workflow), không còn tệp YAML (đóng góp)
+/** Tệp khai báo quyền của nhân sự — từ api/ (chạy mã nguồn) hoặc dist/api/ (bản dựng). */
+const FILE = ['../../phan-quyen/permissions/nhan-su.json', '../../../phan-quyen/permissions/nhan-su.json'].map((p) => new URL(p, import.meta.url)).find((u) => existsSync(u));
+if (!FILE) throw new Error('nhan-su: không thấy modules/phan-quyen/permissions/nhan-su.json');
+const WORKFLOWS = new Map<string, Record<string, unknown>>(
+  ((JSON.parse(readFileSync(FILE, 'utf8')) as { groups: { workflow?: { type: string; note?: unknown } }[] }).groups)
+    .flatMap((g) => (g.workflow ? [[g.workflow.type, g.workflow] as const] : []))
+    .map(([type, { note: _n, ...w }]) => [type, w]),
 );
 const load = (type: string) => {
-  const v = VONG_DOI.get(type);
-  if (!v) throw new Error(`Sổ chức năng chưa khai vòng đời "${type}"`);
-  return parseWorkflow(JSON.stringify(v), `Sổ chức năng · ${type}`);
+  const w = WORKFLOWS.get(type);
+  if (!w) throw new Error(`Chưa khai vòng đời "${type}" ở modules/phan-quyen/permissions/nhan-su.json`);
+  return parseWorkflow(JSON.stringify(w), `permissions/nhan-su.json · ${type}`);
 };
 
 /** Luồng bảng lương theo loại bảng (mỗi loại một bộ quyền). */

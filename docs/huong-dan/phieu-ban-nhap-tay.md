@@ -25,7 +25,7 @@ Dùng cho bán buôn, bán nợ, bán ngoài quầy — những phiếu kế to�
 
 ## Loại bán: Bán lẻ / Bán buôn (NT-BH-079)
 <!-- [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: ô Loại bán trên phiếu bán (đóng góp) -->
-- Ô **Loại bán** cạnh ô Kênh bán: *Bán lẻ* (mặc định) / *Bán buôn*. Chọn *Bán buôn* cần quyền **Lập phiếu bán buôn** (`phieu-ban:ban-buon`); không có quyền thì ô khoá, gửi API Bán buôn bị từ chối (403).
+- Ô **Loại bán** cạnh ô Kênh bán: *Bán lẻ* (mặc định) / *Bán buôn*. Chọn *Bán buôn* cần quyền **Lập phiếu bán buôn** (`phieu-ban:wholesale`); không có quyền thì ô khoá, gửi API Bán buôn bị từ chối (403).
 - Nút **Áp khuyến mại** gửi loại đơn theo Loại bán (*bán lẻ* / *bán sỉ*): chương trình BH18 tick "chỉ bán sỉ" chỉ áp cho phiếu Bán buôn. Đổi Loại bán sau khi áp → nhắc áp lại.
 - Ghi / Duyệt: phiếu mang dòng khuyến mại của chương trình có điều kiện Loại đơn không khớp → báo ở ô Loại bán (`field: saleType`), không ghi.
 - Duyệt phiếu Bán buôn: chứng từ ghi sổ mang **Lý do xuất bán buôn** khai ở BH20 › Cài đặt (trống = lý do mặc định). Danh sách có cột **Loại bán**; API lọc `saleType=wholesale`.

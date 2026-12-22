@@ -20,7 +20,7 @@ import { settingsToday } from '@bizcity/platform/core/settings';
 import { db, type Db } from '../../db/client.js';
 import { authOf, requirePermission } from '../../core/auth.js';
 import { ok } from '../../core/http.js';
-import { quyenThaoTac } from '../../modules/access/man-hinh.js';
+import { perm } from '../../modules/access/permissions.js';
 import { listTransfers } from './phieu-chuyen-kho.js';
 
 const tags = ['Kho — vận hành'];
@@ -116,7 +116,7 @@ export async function lechDieuChuyen(trx: Db, tenantId: string, q: { from: strin
 
 export async function vanHanhKhoRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
-  const read = requirePermission(quyenThaoTac('kho.chuyen-kho', 'xem'));
+  const read = requirePermission(perm('kho:transfer-read'));
   const loc = { branchCodes: z.string().max(20000).optional(), warehouses: z.string().max(20000).optional() };
   r.get('/api/v1/kho/van-hanh/dieu-chuyen', {
     preHandler: read,

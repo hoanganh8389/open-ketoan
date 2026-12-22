@@ -1416,7 +1416,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const coKhoDong = !isOrder && showKho;
   // [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — cột dòng không hoá đơn, ghi xong tách sang phiếu Z (số + "Z") (đóng góp)
   // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Z đổi thành cột "Xuất VAT" (mặc định tích) ở đơn đặt và phiếu mua — bỏ tích = không hoá đơn (phiếu mua: ghi xong tách sang
-  //   phiếu số + "Z"; đơn đặt: phiếu nhập lập từ đơn kế thừa). Phiếu Z (ô Hoá đơn = Z) mọi dòng bỏ tích, khoá. Đổi ô cần quyền thue:bo-tich-xuat-vat (đóng góp)
+  //   phiếu số + "Z"; đơn đặt: phiếu nhập lập từ đơn kế thừa). Phiếu Z (ô Hoá đơn = Z) mọi dòng bỏ tích, khoá. Đổi ô cần quyền thue:vat-flag-clear (đóng góp)
   const coCotXuatVat = v.kind === 'receipt' || v.kind === 'order';
   const phieuZ = v.kind === 'receipt' && (v.invoicePlan?.mode ?? 'with_goods') === 'none';
   const quyenXuatVat = useQuyenXuatVat();

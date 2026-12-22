@@ -67,7 +67,7 @@ Rồi ghi vào cột "repo đã có gì":
 | Tìm thấy | Viết |
 |---|---|
 | Đủ đáp án | Không hỏi nữa. Chuyển thành quy tắc BR, dẫn nguồn |
-| Một phần | Nêu phần đã có, dẫn nguồn; chỉ hỏi phần còn lại. Ví dụ: "Đã có quyền `ke-toan:gia-von-xem`. Dùng lại quyền này cho cột giá trị không?" |
+| Một phần | Nêu phần đã có, dẫn nguồn; chỉ hỏi phần còn lại. Ví dụ: "Đã có quyền `ke-toan:cogs-read`. Dùng lại quyền này cho cột giá trị không?" |
 | Không thấy | Ghi `NOT_FOUND` và đã tìm ở đâu, rồi mới hỏi |
 | Không mở được nguồn | Nói rõ chưa tra được. Không viết như thể repo chưa có |
 

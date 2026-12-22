@@ -24,8 +24,8 @@ Kế toán thuế đăng ký MST cá nhân và người phụ thuộc (NPT) vớ
 6. **Danh sách cần đăng ký** (thẻ Người phụ thuộc, NSU18): NPT đang giảm trừ hoặc sắp hết hạn mà chưa `Đã đăng ký`; lọc riêng `Chưa đăng ký` / `Đã nộp`.
 7. **Nhân viên chưa có MST** (thẻ mới, NSU18) *(đề xuất)*: nhân viên đang làm, chưa có MST cá nhân; hiện kèm có / chưa có số định danh để kế toán biết đủ hồ sơ đăng ký chưa. Xuất Excel theo lưới.
 8. **Chưa làm (BLOCKED)**: xuất file theo đúng mẫu của cổng thuế (đăng ký MST, NPT qua tổ chức chi trả) — chờ kế toán gửi mẫu file. Tạm thời dùng Xuất Excel của lưới.
-   - 22/12/2026 <!-- [2026-12-22 09:25 AM khanhtd] PHASE-044 — G11 / G12 / G22: nhập Excel C12-TS, C70a-HD; bảng kê 20-ĐKT-TH (đóng góp) -->: thay cho tệp của cổng, NSU18 có thẻ **Mẫu 20-ĐKT-TH**: người phụ thuộc Chưa đăng ký chia mục 3.1 (chưa MST) / 3.2 (có MST) theo cột của mẫu 20-ĐKT-TH (TT 90/2026), nêu ô còn thiếu, xuất Excel để chép vào bảng kê của cổng. Gác bằng `nhan-su:thue-tncn-lap`. Tệp nộp cổng vẫn chờ bảng kê mẫu của cổng (kế toán gửi).
-9. **Quyền**: sửa trạng thái = quyền lưu hồ sơ nhân viên (`nhan-su:nhan-vien-lap`); xem danh sách = quyền xem báo cáo người phụ thuộc đang có.
+   - 22/12/2026 <!-- [2026-12-22 09:25 AM khanhtd] PHASE-044 — G11 / G12 / G22: nhập Excel C12-TS, C70a-HD; bảng kê 20-ĐKT-TH (đóng góp) -->: thay cho tệp của cổng, NSU18 có thẻ **Mẫu 20-ĐKT-TH**: người phụ thuộc Chưa đăng ký chia mục 3.1 (chưa MST) / 3.2 (có MST) theo cột của mẫu 20-ĐKT-TH (TT 90/2026), nêu ô còn thiếu, xuất Excel để chép vào bảng kê của cổng. Gác bằng `nhan-su:personal-income-tax-create`. Tệp nộp cổng vẫn chờ bảng kê mẫu của cổng (kế toán gửi).
+9. **Quyền**: sửa trạng thái = quyền lưu hồ sơ nhân viên (`nhan-su:employee-create`); xem danh sách = quyền xem báo cáo người phụ thuộc đang có.
 
 ## 3. Không được sai
 

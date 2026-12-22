@@ -7,7 +7,7 @@
  * 4. Phiếu bán: Sửa (gửi lại cùng docKey) tách khỏi Thêm.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { call, saleDoc, setupTenant, type TestCtx } from './helpers.js';
+import { call, saleDoc, setupTenant, type TestCtx, permissionCatalog } from './helpers.js';
 
 let ctx: TestCtx;
 const tokens: Record<string, string> = {};
@@ -39,16 +39,16 @@ beforeAll(async () => {
 
   // 1. Người xem + Cho riêng: lập phiếu thu, thêm ĐVT, thêm người dùng (quyền rủi ro cao — không mượn)
   await gan(await user('chorieng', 'viewer'), await role('cho_rieng', 'job',
-    [['quy:phieu-thu-lap', 'allow'], ['he-thong:don-vi-tinh-them', 'allow'], ['he-thong:nguoi-dung-them', 'allow']], 'viewer'));
+    [['quy:receipt-voucher-create', 'allow'], ['he-thong:unit-create', 'allow'], ['he-thong:user-create', 'allow']], 'viewer'));
   // 1b. Kế toán + Cho phiếu thu nhưng Cấm documents:write → Cấm quyền gốc thắng
   await gan(await user('camgoc', 'accountant'), await role('cam_goc', 'restriction', [['documents:write', 'deny']]));
   // 2. Kế toán + Hạn chế "Cấm lập phiếu chi" TẠI CN02
-  await gan(await user('hanchecn', 'accountant'), await role('cam_chi_cn02', 'restriction', [['quy:phieu-chi-lap', 'deny']]), 'CN02');
+  await gan(await user('hanchecn', 'accountant'), await role('cam_chi_cn02', 'restriction', [['quy:payment-voucher-create', 'deny']]), 'CN02');
   ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn theo chi nhánh (test)' }));
   // 3. Kế toán + Cấm Xem màn Kết chuyển lãi / lỗ
-  await gan(await user('anxem', 'accountant'), await role('an_ket_chuyen', 'restriction', [['ke-toan:ket-chuyen-xem', 'deny']]));
+  await gan(await user('anxem', 'accountant'), await role('an_ket_chuyen', 'restriction', [['ke-toan:closing-read', 'deny']]));
   // 4. Kế toán + Cấm Sửa phiếu bán
-  await gan(await user('khongsua', 'accountant'), await role('khong_sua_ban', 'restriction', [['ban-hang:hoa-don-sua', 'deny']]));
+  await gan(await user('khongsua', 'accountant'), await role('khong_sua_ban', 'restriction', [['ban-hang:invoice-update', 'deny']]));
 });
 
 describe('1. Cho riêng quyền chi tiết có hiệu lực ở lệnh của lõi', () => {
@@ -62,8 +62,7 @@ describe('1. Cho riêng quyền chi tiết có hiệu lực ở lệnh của lõ
   });
   it('không mượn quyền rủi ro cao: Cho "thêm người dùng" chưa đủ (cần kèm users:write)', async () => {
     expect((await as('chorieng', 'POST', '/api/v1/users', { email: 'x@pqsl.local', fullName: 'x', role: 'viewer', password: 'Pqsl@123456' })).status).toBe(403);
-    const ds = ok(await call<{ data: { key: string; thaoTac: Record<string, { goc?: string }> }[] }>(ctx, 'GET', '/api/v1/man-hinh'));
-    expect(ds.find((m) => m.key === 'he-thong.nguoi-dung')!.thaoTac.them!.goc).toBe('users:write');
+    expect((await permissionCatalog(ctx)).get('he-thong:user-create')!.requires).toBe('users:write');
   });
   it('Cấm quyền gốc documents:write thắng: không lập phiếu thu', async () => {
     expect((await as('camgoc', 'POST', '/api/v1/vouchers', thu())).status).toBe(403);
@@ -74,12 +73,12 @@ describe('2. Vai trò Hạn chế gán tại chi nhánh', () => {
   it('không thu hẹp phạm vi; Cấm ghi nhận ở CN02', async () => {
     const q = ok(await as('hanchecn', 'GET', '/api/v1/quyen-chi-nhanh')) as { branches: string[] | null; camTheoChiNhanh: Record<string, string[]> };
     expect(q.branches).toBeNull();
-    expect(q.camTheoChiNhanh).toEqual({ CN02: ['quy:phieu-chi-lap'] });
+    expect(q.camTheoChiNhanh).toEqual({ CN02: ['quy:payment-voucher-create'] });
   });
   it('lập phiếu chi ở CN02 bị chặn kèm tên màn; ở CN01 được; phiếu thu ở CN02 được', async () => {
     const r = await as('hanchecn', 'POST', '/api/v1/vouchers', chi('CN02'));
     expect(r.status).toBe(403);
-    expect(JSON.stringify(r.body)).toContain('Chi tiền'); // tên màn lấy ở Sổ chức năng
+    expect(JSON.stringify(r.body)).toContain('quy:payment-voucher-create'); // câu báo nêu tên quyền + mã quyền bị thiếu
     ok(await as('hanchecn', 'POST', '/api/v1/vouchers', chi('CN01')));
     ok(await as('hanchecn', 'POST', '/api/v1/vouchers', thu('CN02')));
   });
@@ -100,6 +99,6 @@ describe('4. Phiếu bán: Sửa tách khỏi Thêm', () => {
     ok(await as('khongsua', 'POST', '/api/v1/documents', doc));
     const r = await as('khongsua', 'POST', '/api/v1/documents', { ...doc, version: 2 });
     expect(r.status).toBe(403);
-    expect(JSON.stringify(r.body)).toContain('màn Bán hàng'); // tên màn lấy ở Sổ chức năng
+    expect(JSON.stringify(r.body)).toContain('ban-hang:invoice-update');
   });
 });

@@ -20,7 +20,7 @@ import { DOC_TYPE_GROUPS, DOC_TYPE_LABELS, type DocType } from '@ketoan/contract
 import { api, ApiError, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút khai kỳ / khoá / mở khoá theo thao tác màn ACC2 (đóng góp)
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { date, dateTime } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -81,9 +81,9 @@ export function PeriodsPage() {
 function GridTab({ year, month }: { year: number; month: number }) {
   const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const { can } = useAuth();
-  const tt = useThaoTac('ke-toan.ky-ke-toan');
+  const tt = useScreenActions('ke-toan.ky-ke-toan');
   const qc = useQueryClient();
-  const editable = can('periods:lock') && Boolean(tt.khoa && tt.moKhoa); // lưới vừa khoá vừa mở
+  const editable = can('periods:lock') && Boolean(tt.lock && tt.unlock); // lưới vừa khoá vừa mở
   const [search, setSearch] = useState('');
   const [draft, setDraft] = useState<Map<string, boolean>>(new Map());
   const [asking, setAsking] = useState(false);
@@ -164,7 +164,7 @@ function GridTab({ year, month }: { year: number; month: number }) {
       </div>
 
       {/* [2026-12-22 11:20 AM kiennt] BL-11 — đơn vị nào khoá được kỳ, khoá từng đơn vị (UAT56) (đóng góp) */}
-      <SanSangKhoaKy year={year} month={month} coQuyen={can('periods:lock') && Boolean(tt.khoa)} gate={gate} laLoiChanDoan={isDiagBlock}
+      <SanSangKhoaKy year={year} month={month} coQuyen={can('periods:lock') && Boolean(tt.lock)} gate={gate} laLoiChanDoan={isDiagBlock}
         acceptSlot={(error, pending, onAccept) => <AcceptDiagnostics error={error} pending={pending} onAccept={onAccept} />} />
 
       <div style={{ border: '1px solid var(--line)', borderRadius: 6, padding: '8px 12px', marginBottom: 10 }}>
@@ -186,7 +186,7 @@ function GridTab({ year, month }: { year: number; month: number }) {
       </div>
 
       {/* [2026-12-22 12:40 PM kiennt] BL-11 — ô ghi lý do hiện cả khi khoá từ khối đơn vị (không tick lưới) (đóng góp) */}
-      <PeriodGateBox gate={gate} locking={(editable && locking) || (can('periods:lock') && Boolean(tt.khoa))} year={year} month={month} />
+      <PeriodGateBox gate={gate} locking={(editable && locking) || (can('periods:lock') && Boolean(tt.lock))} year={year} month={month} />
 
       {general.length > 0 && (
         <div className="alert" style={{ marginBottom: 10 }}>
@@ -244,7 +244,7 @@ function ReasonDialog({ count, pending, error, onClose, onOk }: { count: number;
 
 function ListTab({ year }: { year: number }) {
   const { can } = useAuth();
-  const tt = useThaoTac('ke-toan.ky-ke-toan');
+  const tt = useScreenActions('ke-toan.ky-ke-toan');
   const qc = useQueryClient();
   const [locking, setLocking] = useState(false);
   const q = useQuery({ queryKey: ['periods', year], queryFn: () => api.get<Period[]>('/api/v1/periods', { year }) });
@@ -258,10 +258,10 @@ function ListTab({ year }: { year: number }) {
   };
   return (
     <div style={{ padding: '0 16px 16px' }}>
-      {can('periods:lock') && (tt.khaiKy || tt.khoa) && (
+      {can('periods:lock') && (tt.define || tt.lock) && (
         <div className="row" style={{ gap: 8, marginBottom: 10 }}>
-          {tt.khaiKy && <button className="btn" disabled={create.isPending} onClick={() => window.confirm(`Khai đủ 12 kỳ kế toán của năm ${year}?`) && create.mutate()}><CalendarPlus size={16} /> Khai kỳ năm {year}</button>}
-          {tt.khoa && <button className="btn" onClick={() => setLocking(true)}><Lock size={16} /> Khoá chung</button>}
+          {tt.define && <button className="btn" disabled={create.isPending} onClick={() => window.confirm(`Khai đủ 12 kỳ kế toán của năm ${year}?`) && create.mutate()}><CalendarPlus size={16} /> Khai kỳ năm {year}</button>}
+          {tt.lock && <button className="btn" onClick={() => setLocking(true)}><Lock size={16} /> Khoá chung</button>}
         </div>
       )}
       <ErrorBox error={q.error ? errorText(q.error) : unlock.error ? errorText(unlock.error) : create.error ? errorText(create.error) : null} />
@@ -281,7 +281,7 @@ function ListTab({ year }: { year: number }) {
                   <span className="badge badge-warn">Khoá chung</span>
                   <span>{l.branch ?? 'mọi chi nhánh'} · {typeLabel(l.docType)}</span>
                   <span className="muted">{l.lockedBy} · {dateTime(l.lockedAt)}</span>
-                  {can('periods:lock') && tt.moKhoa && <button className="btn btn-sm" onClick={() => askUnlock(l.id)}><Unlock size={14} /> Mở khoá</button>}
+                  {can('periods:lock') && tt.unlock && <button className="btn btn-sm" onClick={() => askUnlock(l.id)}><Unlock size={14} /> Mở khoá</button>}
                 </div>
               ))}
             </>;

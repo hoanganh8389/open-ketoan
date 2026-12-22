@@ -2,9 +2,9 @@
 // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: kiểu và tiện ích màn BH06 (đóng góp)
 
 export const M = '/api/v1/m/xuat-dieu-chinh';
-export const P_XEM = 'xuat-dieu-chinh:phieu-xem';
-export const P_LAP = 'xuat-dieu-chinh:phieu-lap';
-export const P_HUY = 'xuat-dieu-chinh:phieu-huy';
+export const P_XEM = 'xuat-dieu-chinh:voucher-read';
+export const P_LAP = 'xuat-dieu-chinh:voucher-create';
+export const P_HUY = 'xuat-dieu-chinh:voucher-cancel';
 
 export type Line = {
   lineKey: string; sku: string; name: string; unit: string; unitRatio: number; unitQty: number; qty: number; baseUnit: string;

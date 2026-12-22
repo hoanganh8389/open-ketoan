@@ -1,14 +1,14 @@
 // [2026-11-05 11:50 PM Nguyễn Văn Thủy] MENU — bố trí gọn: nhóm theo việc, thẻ đầu trang, báo cáo gom một trang (đóng góp)
 // [2026-11-11 12:00 AM Nguyễn Văn Thủy] MENU — xếp lại theo phân hệ kế toán chuẩn (Tiền mặt … Số dư ban đầu), việc chưa có ghi "đang phát triển", nhóm Phần riêng gắn thêm, Thiết lập ra khỏi menu trái (đóng góp)
-// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — bỏ bảng bố trí viết tay GON_DEFS: nhóm menu, mục bung, thẻ, báo cáo dựng từ Sổ chức năng (đóng góp)
+// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — bỏ bảng bố trí viết tay GON_DEFS: nhóm menu, mục bung, thẻ, báo cáo dựng từ màn khai báo (đóng góp)
 /**
- * MENU GỌN dựng từ SỔ CHỨC NĂNG (layout/so-chuc-nang.ts): phân hệ của sổ = nhóm menu trái; chức năng xếp theo nhom → thuTu;
- * khu "bao-cao" = mục báo cáo của nhóm (trang /bao-cao); `the` của phân hệ = thẻ đầu trang; `an` = không hiện ở menu trái (Hệ thống mở bằng bánh răng).
- * Tên, mã, quyền của từng màn cũng ở sổ (menu.ts dựng từ sổ, đã lọc theo quyền). Mục add-in chưa có trong sổ vào mục "Khác" của Hệ thống.
+ * MENU GỌN dựng từ MÀN của giao diện (src/screens): nhóm menu trái = tệp screens/<nhóm>.ts; màn xếp theo section → order;
+ * zone "reports" = mục báo cáo của nhóm (trang /bao-cao); `tabs` của nhóm = thẻ đầu trang; `hidden` = không hiện ở menu trái (Hệ thống mở bằng bánh răng).
+ * Tên, mã, quyền Xem của từng màn cũng ở đó (menu.ts dựng, đã lọc theo quyền). Mục add-in chưa có màn khai vào mục "Khác" của Hệ thống.
  */
 import type { MenuItem } from '@ketoan/contracts';
 import { isSection } from './menu-helpers';
-import { viTriCua, type BoCuc } from './so-chuc-nang';
+import { AREAS, SCREENS, placementsOf } from '../screens';
 
 export interface GonResolvedSection { label?: string; items: MenuItem[]; soon?: string[] }
 export interface GonGroup {
@@ -39,9 +39,9 @@ export const AN_DANG_PHAT_TRIEN = true;
 export const DANG_PHAT_TRIEN_PAGE = '/dang-phat-trien';
 
 /** Màn mở được nhưng không liệt kê ở menu (anMenu: lập phiếu mở từ danh sách) mà người dùng có quyền — sơ đồ quy trình vẫn hiện nút. */
-export const moDuocNgoaiMenu = (menu: MenuItem[], so: BoCuc | undefined): string[] => {
+export const moDuocNgoaiMenu = (menu: MenuItem[]): string[] => {
   const flat = flatten(menu);
-  return (so?.chucNang ?? []).filter((c) => c.anMenu && flat.has(c.duongDan)).map((c) => c.duongDan);
+  return SCREENS.filter((s) => s.hidden && flat.has(s.path)).map((s) => s.path);
 };
 
 /** Mọi màn người dùng được thấy, theo đường dẫn (một màn khai ở nhiều phân hệ thì lấy lần đầu). */
@@ -56,27 +56,26 @@ function flatten(menu: MenuItem[]): Map<string, MenuItem> {
  * Ghép sổ với menu người dùng được thấy: bỏ màn không có quyền, màn sổ chưa xếp vào mục Khác của Hệ thống.
  * Nhóm không có màn nào người dùng mở được thì bỏ. `phanRieng` = false: bỏ nhóm Phần riêng (đơn vị không dùng lớp gắn thêm).
  */
-export function buildGon(menu: MenuItem[], so: BoCuc | undefined, phanRieng = true): GonGroup[] {
-  if (!so) return [];
+export function buildGon(menu: MenuItem[], phanRieng = true): GonGroup[] {
   const flat = flatten(menu);
-  const placed = new Set<string>(so.chucNang.map((c) => c.duongDan)); // đường dẫn chính của mọi chức năng đã có chỗ (bản có tham số hiện ở menu)
-  const viTri = so.chucNang.filter((c) => !c.anMenu).flatMap(viTriCua);
-  const groups: GonGroup[] = so.phanHe.map((p) => {
-    const cua = viTri.filter((v) => v.phanHe === p.key).sort((a, b) => a.thuTu - b.thuTu);
-    for (const v of cua) placed.add(v.duongDan);
+  const placed = new Set<string>(SCREENS.map((s) => s.path)); // đường dẫn chính của mọi màn đã có chỗ (bản có tham số hiện ở menu)
+  const viTri = SCREENS.filter((s) => !s.hidden).flatMap(placementsOf);
+  const groups: GonGroup[] = AREAS.map((p) => {
+    const cua = viTri.filter((v) => v.area === p.key).sort((a, b) => a.order - b.order);
+    for (const v of cua) placed.add(v.path);
     const khu = (baoCao: boolean): GonResolvedSection[] => {
       const nhom = new Map<string, MenuItem[]>();
-      for (const v of cua.filter((x) => (x.khu === 'bao-cao') === baoCao)) {
-        const it = flat.get(v.duongDan);
-        if (!nhom.has(v.nhom)) nhom.set(v.nhom, []);
-        if (it) nhom.get(v.nhom)!.push(it);
+      for (const v of cua.filter((x) => (x.zone === 'reports') === baoCao)) {
+        const it = flat.get(v.path);
+        if (!nhom.has(v.section)) nhom.set(v.section, []);
+        if (it) nhom.get(v.section)!.push(it);
       }
       return [...nhom].map(([label, items]) => ({ label: label || undefined, items })).filter((s) => s.items.length);
     };
     return {
-      key: p.key, label: p.ten, icon: p.icon, description: p.moTa, color: p.mau, module: p.module, homeLabel: p.homeLabel, rieng: p.rieng, an: p.an,
+      key: p.key, label: p.name, icon: p.icon, description: p.description, color: p.color, module: p.module, homeLabel: p.homeLabel, rieng: p.private, an: p.hidden,
       home: groupHome(p.key),
-      the: (p.the ?? []).flatMap((x) => { const it = flat.get(x); return it ? [it] : []; }),
+      the: (p.tabs ?? []).flatMap((x) => { const it = flat.get(x); return it ? [it] : []; }),
       sections: khu(false),
       reports: khu(true),
     };

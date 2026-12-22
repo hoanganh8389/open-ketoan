@@ -1,7 +1,7 @@
 /**
  * NT-BH-056 — KHO04 Đề nghị điều chuyển (module de-nghi-dieu-chuyen, chốt 28/11/2026).
  * Dữ liệu: CN01 chi nhánh cha (kho tổng CN01-KT), cửa hàng CH02 (kho bán CH02-K1) và CH03 (CH03-K1) cùng cha CN01; HN01 chi nhánh gốc khác.
- * Tồn SUA01 ở CH02-K1: 10. Thu ngân CH02 (vai trò gán tại CH02: de-nghi-dieu-chuyen:xem / lap) lập đề nghị; chủ đơn vị duyệt → KHO01.
+ * Tồn SUA01 ở CH02-K1: 10. Thu ngân CH02 (vai trò gán tại CH02: de-nghi-dieu-chuyen:request-read / lap) lập đề nghị; chủ đơn vị duyệt → KHO01.
  * Duyệt như màn: module prepare → action Kho kho.transfer.create (POST /api/v1/kho/transfers, phiên người duyệt) → module record.
  */
 // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-056 (đóng góp)
@@ -70,7 +70,7 @@ describe.skipIf(!HAS)('NT-BH-056 — KHO04 Đề nghị điều chuyển', () =>
     const u = await call(ctx, 'POST', '/api/v1/users', { email: 'tn056@ketoan.local', fullName: 'Thu ngân 056', role: 'viewer', password: 'Pass@12345' });
     expect(u.status).toBe(201);
     const role = (await call(ctx, 'POST', '/api/v1/roles', { code: 'tn_056', label: 'tn_056', kind: 'job', baseRole: 'viewer', reason: 'NT-BH-056' })).body.data.id;
-    for (const permission of ['de-nghi-dieu-chuyen:xem', 'de-nghi-dieu-chuyen:lap']) {
+    for (const permission of ['de-nghi-dieu-chuyen:request-read', 'de-nghi-dieu-chuyen:request-create']) {
       expect((await call(ctx, 'POST', `/api/v1/roles/${role}/rules`, { permission, effect: 'allow', reason: 'NT-BH-056' })).status).toBe(201);
     }
     const ch02 = (await sql<{ id: string }>`SELECT id::text FROM branches WHERE tenant_id = ${tenantId} AND code = 'CH02'`.execute(db)).rows[0]!.id;

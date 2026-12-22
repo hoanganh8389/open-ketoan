@@ -120,9 +120,9 @@ describe.skipIf(!HAS)('PHASE-044 G14 — nhắc hạn, đợt trả lương, dan
     ]));
     expect(got.some((x) => x.startsWith('luong:2:2027-01'))).toBe(false); // ngày trả 15/02/2027 còn xa
     const tax = rows.find((r) => r.dedupe_key.endsWith('thue:2026-Q4:sap-han'))!;
-    expect([tax.audience_permission, tax.link]).toEqual(['nhan-su:thue-tncn-xem', '/app/nhan-su/thue-tncn']);
+    expect([tax.audience_permission, tax.link]).toEqual(['nhan-su:personal-income-tax-read', '/app/nhan-su/thue-tncn']);
     const r1 = rows.find((r) => r.dedupe_key.endsWith('luong:1:2027-01:sap-han'))!;
-    expect([r1.audience_permission, r1.link, r1.body]).toEqual(['nhan-su:chi-luong-xem', '/app/nhan-su/tam-ung', 'Ngày trả 30/01/2027, còn 4 ngày; 2 người chưa tạm ứng (CN01)']);
+    expect([r1.audience_permission, r1.link, r1.body]).toEqual(['nhan-su:salary-payment-read', '/app/nhan-su/tam-ung', 'Ngày trả 30/01/2027, còn 4 ngày; 2 người chưa tạm ứng (CN01)']);
     const r2 = rows.find((r) => r.dedupe_key.endsWith('luong:2:2026-12:qua-han'))!;
     expect(r2.body).toBe('Ngày trả 15/01/2027, quá hạn 11 ngày; 1 chi nhánh chưa chi xong: CN01 (đã ghi sổ, còn phải chi)');
     expect(rows.every((r) => !/\d{1,3}(\.\d{3})+/.test(`${r.title} ${r.body}`))).toBe(true); // không số tiền

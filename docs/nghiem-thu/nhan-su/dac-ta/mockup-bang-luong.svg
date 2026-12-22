@@ -37,7 +37,7 @@
   <text x="560" y="416" class="m">Cách chọn chờ kế toán trưởng chốt (Q044-11).</text>
 
   <!-- C. Không đủ quyền -->
-  <text x="10" y="465" class="h" font-size="14">C. Không đủ quyền — Kế toán lương (không có nhan-su:luong-bao-mat-xem, nhan-su:bang-luong-duyet) · CN01</text>
+  <text x="10" y="465" class="h" font-size="14">C. Không đủ quyền — Kế toán lương (không có nhan-su:confidential-salary-read, nhan-su:payroll-approve) · CN01</text>
   <rect x="10" y="475" width="980" height="40" fill="#f5f7fa" stroke="#d0d7de"/>
   <rect x="20" y="483" width="90" height="24" rx="4" fill="#1f6feb"/><text x="65" y="499" text-anchor="middle" fill="#fff">Tính lại</text>
   <rect x="120" y="483" width="90" height="24" rx="4" fill="#1f6feb"/><text x="165" y="499" text-anchor="middle" fill="#fff">Gửi duyệt</text>

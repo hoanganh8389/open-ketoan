@@ -123,9 +123,9 @@ describe.skipIf(!HAS)('NT-BH-044 — BH06 Phiếu xuất điều chỉnh lập �
     const tn = await user('thungan', 'staff');
     await gan(tn, { tenantRoleId: await role('thu_ngan_044', ['pos:sell'], 'staff'), scopeType: 'branch', scopeId: bid.CH02 });
     const ql = await user('quanly', 'viewer');
-    await gan(ql, { tenantRoleId: await role('quan_ly_044', ['xuat-dieu-chinh:phieu-xem', 'xuat-dieu-chinh:phieu-lap'], 'viewer'), scopeType: 'branch', scopeId: bid.CH02 });
+    await gan(ql, { tenantRoleId: await role('quan_ly_044', ['xuat-dieu-chinh:voucher-read', 'xuat-dieu-chinh:voucher-create'], 'viewer'), scopeType: 'branch', scopeId: bid.CH02 });
     const xem = await user('chixem', 'viewer');
-    await gan(xem, { tenantRoleId: await role('chi_xem_044', ['xuat-dieu-chinh:phieu-xem'], 'viewer') });
+    await gan(xem, { tenantRoleId: await role('chi_xem_044', ['xuat-dieu-chinh:voucher-read'], 'viewer') });
     ok(await req(null, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'NT-BH-044 ca 13' }));
   });
   afterAll(async () => {

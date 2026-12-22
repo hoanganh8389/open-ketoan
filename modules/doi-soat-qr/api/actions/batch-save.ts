@@ -5,7 +5,7 @@ import { pendingBills } from '../store.js';
 
 export default defineAction({
   id: 'doi-soat-qr.batch.save', title: 'Lập lần tiền về của bill QR', tags: ['Đối soát bill QR'],
-  permission: 'doi-soat-qr:lap', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
+  permission: 'doi-soat-qr:reconcile-create', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'FORBIDDEN', 'PERIOD_LOCKED', 'POSTING_FAILED'],
   input: z.object({
     branchCode: z.string().trim().min(1).max(32),

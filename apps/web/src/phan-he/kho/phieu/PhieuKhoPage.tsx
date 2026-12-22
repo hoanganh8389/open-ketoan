@@ -91,7 +91,7 @@ export function PhieuKhoPage({ huong }: { huong: Huong }) {
   const nav = useNavigate();
   const qc = useQueryClient();
   const { can } = useAuth();
-  const coLap = can('kho:dieu-chinh-lap');
+  const coLap = can('kho:adjustment-create');
   const [f, setF] = useState({ from: monthStart(), to: today(), branchCodes: '' });
   const [tt, setTt] = useState('');
   const [sel, setSel] = useState<Phieu | null>(null);
@@ -231,7 +231,7 @@ interface GoiYTk { counter: { code: string; name: string; source: string }; line
 //   cùng hộp toàn màn, cùng các ô đầu phiếu, cùng bảng dòng; `phieu` có giá trị = chế độ xem (ô khoá, dòng đọc từ sổ kho,
 //   thêm Truy vết lô, Hành trình chứng từ, Huỷ phiếu / Lập chứng từ mua) (đóng góp)
 // [2026-12-08 kiennt] NT-KHO-010 — phiếu lập ở Kho: Ghi = chờ duyệt; chờ duyệt thì Sửa (cùng form, cùng khoá phiếu) / Huỷ / Duyệt
-//   (chỉ người được cấp quyền kho:dieu-chinh-duyet; chủ sở hữu toàn quyền); đã ghi sổ thì Bỏ duyệt rồi mới sửa / huỷ (đóng góp)
+//   (chỉ người được cấp quyền kho:adjustment-approve; chủ sở hữu toàn quyền); đã ghi sổ thì Bỏ duyệt rồi mới sửa / huỷ (đóng góp)
 type DongHang = DongPhieu & { goc?: Dong; amount?: number | null };
 
 function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** Có = xem phiếu đã ghi. */ phieu?: Phieu; onClose: () => void; onSaved: () => void }) {
@@ -327,12 +327,12 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
   // Xem: phiếu lập ở Kho — chờ duyệt: Sửa / Huỷ / Duyệt; đã ghi sổ: Bỏ duyệt.
   const choDuyet = Boolean(phieu?.direct) && phieu?.status === 'pending';
   const daGhi = Boolean(phieu?.direct) && phieu?.status === 'done';
-  const coHuy = choDuyet && can('kho:dieu-chinh-huy');
-  const coSua = choDuyet && can('kho:dieu-chinh-lap') && Boolean(nd);
-  const coDc = daGhi && !phieu?.adjustedBy && can('kho:dieu-chinh-lap') && Boolean(nd);
-  const coHuyGhi = daGhi && can('kho:dieu-chinh-huy') && !(phieu?.adjustedBy && !phieu.adjustedBy.posted);
+  const coHuy = choDuyet && can('kho:adjustment-cancel');
+  const coSua = choDuyet && can('kho:adjustment-create') && Boolean(nd);
+  const coDc = daGhi && !phieu?.adjustedBy && can('kho:adjustment-create') && Boolean(nd);
+  const coHuyGhi = daGhi && can('kho:adjustment-cancel') && !(phieu?.adjustedBy && !phieu.adjustedBy.posted);
   const dcTruoc = ct.data?.adjustOf ?? null;
-  const coQuyenDuyet = can('kho:dieu-chinh-duyet');
+  const coQuyenDuyet = can('kho:adjustment-approve');
   const lamVoi = async (duongDan: string, body: Record<string, unknown>, loiTieuDe: string) => {
     setBusy(true);
     try { await api.post(duongDan, body); onSaved(); }
@@ -378,15 +378,15 @@ function PhieuKhoForm({ huong, phieu, onClose, onSaved }: { huong: Huong; /** C�
     <HopThoaiChung toanMan onClose={onClose} title={dc ? <>{tieuDe} điều chỉnh cho <span className="mono">{dc.docNo}</span></> : phieu ? <>{tieuDe} <span className="mono">{phieu.docNo}</span></> : tieuDe}
       chanTrai={phieu && !dangSua && <>
         {choDuyet && <button className="btn btn-primary" disabled={!coQuyenDuyet || busy}
-          title={busy ? 'Đang xử lý…' : !coQuyenDuyet ? 'Chưa có quyền duyệt phiếu kho (kho:dieu-chinh-duyet)' : `Ghi sổ: ${nhap ? 'tăng' : 'giảm'} tồn kho, hạch toán theo lý do`}
+          title={busy ? 'Đang xử lý…' : !coQuyenDuyet ? 'Chưa có quyền duyệt phiếu kho (kho:adjustment-approve)' : `Ghi sổ: ${nhap ? 'tăng' : 'giảm'} tồn kho, hạch toán theo lý do`}
           onClick={() => void duyet()}>Ghi sổ</button>}
-        {choDuyet && <button className="btn" disabled={!coSua || busy} title={!can('kho:dieu-chinh-lap') ? 'Chưa có quyền lập phiếu điều chỉnh kho (kho:dieu-chinh-lap)' : 'Sửa phiếu nháp (giữ số phiếu)'} onClick={batSua}>Sửa</button>}
-        {choDuyet && <button className="btn btn-danger" disabled={!coHuy || busy} title={busy ? 'Đang huỷ…' : !coHuy ? 'Chưa có quyền huỷ phiếu kho (kho:dieu-chinh-huy)' : 'Huỷ phiếu nháp (chưa vào sổ)'} onClick={() => void huy()}>Huỷ</button>}
+        {choDuyet && <button className="btn" disabled={!coSua || busy} title={!can('kho:adjustment-create') ? 'Chưa có quyền lập phiếu điều chỉnh kho (kho:adjustment-create)' : 'Sửa phiếu nháp (giữ số phiếu)'} onClick={batSua}>Sửa</button>}
+        {choDuyet && <button className="btn btn-danger" disabled={!coHuy || busy} title={busy ? 'Đang huỷ…' : !coHuy ? 'Chưa có quyền huỷ phiếu kho (kho:adjustment-cancel)' : 'Huỷ phiếu nháp (chưa vào sổ)'} onClick={() => void huy()}>Huỷ</button>}
         {daGhi && <button className="btn" disabled={!coDc || busy}
-          title={phieu.adjustedBy ? `Đã có phiếu điều chỉnh ${phieu.adjustedBy.docNo}` : !can('kho:dieu-chinh-lap') ? 'Chưa có quyền lập phiếu kho (kho:dieu-chinh-lap)' : !nd ? 'Đang tải nội dung phiếu…' : 'Lập phiếu điều chỉnh (số mới, tham chiếu phiếu này) — ghi sổ phiếu mới thì phiếu này bị đảo'}
+          title={phieu.adjustedBy ? `Đã có phiếu điều chỉnh ${phieu.adjustedBy.docNo}` : !can('kho:adjustment-create') ? 'Chưa có quyền lập phiếu kho (kho:adjustment-create)' : !nd ? 'Đang tải nội dung phiếu…' : 'Lập phiếu điều chỉnh (số mới, tham chiếu phiếu này) — ghi sổ phiếu mới thì phiếu này bị đảo'}
           onClick={lapDieuChinh}>Lập điều chỉnh</button>}
         {daGhi && <button className="btn btn-danger" disabled={!coHuyGhi || busy}
-          title={phieu.adjustedBy && !phieu.adjustedBy.posted ? `Đang có phiếu điều chỉnh nháp ${phieu.adjustedBy.docNo} — huỷ phiếu đó trước` : !can('kho:dieu-chinh-huy') ? 'Chưa có quyền huỷ phiếu kho (kho:dieu-chinh-huy)' : 'Huỷ: đảo bút toán và tồn kho của phiếu'}
+          title={phieu.adjustedBy && !phieu.adjustedBy.posted ? `Đang có phiếu điều chỉnh nháp ${phieu.adjustedBy.docNo} — huỷ phiếu đó trước` : !can('kho:adjustment-cancel') ? 'Chưa có quyền huỷ phiếu kho (kho:adjustment-cancel)' : 'Huỷ: đảo bút toán và tồn kho của phiếu'}
           onClick={() => void huy()}>Huỷ</button>}
         {choMua && (daCoMua
           ? <span className="hop-tom-tat" title="Đã có chứng từ mua hoàn thiện phiếu (giá thực, hoá đơn, công nợ)">Đã có chứng từ mua</span>

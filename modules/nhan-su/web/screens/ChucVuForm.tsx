@@ -1,7 +1,7 @@
 /**
  * NSU09 — khối Chức vụ (NT-NS-017): chức vụ là vai trò loại vị trí công việc ở màn phân quyền, đồng bộ về nhân sự; nhân sự khai thêm cấp cơ cấu
  * được chọn làm nơi làm việc (lấy đúng tên cấp đang có ở Cơ cấu tổ chức) và cách chọn (một / nhiều / cả cây con).
- * Đồng bộ đọc GET /api/v1/roles bằng phiên người dùng (cần users:write) rồi gửi về module. Sửa chức vụ cần nhan-su:cai-dat-sua.
+ * Đồng bộ đọc GET /api/v1/roles bằng phiên người dùng (cần users:write) rồi gửi về module. Sửa chức vụ cần nhan-su:setting-update.
  */
 // [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: khối Chức vụ ở NSU09 — đồng bộ từ vai trò, cấp cơ cấu, cách chọn nơi làm việc (đóng góp)
 import { useState } from 'react';

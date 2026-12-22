@@ -59,11 +59,11 @@ describe('NT-BH-079 — bán buôn đợt 1 (hàm thuần)', () => {
   });
 });
 
-// [2026-12-02 01:54 PM Võ Hoàng] NGHIEM-THU — NT-BH-079 §2.5: người dùng thiếu quyền phieu-ban:ban-buon → 403 khi lập / sửa chứng từ Bán buôn (đóng góp)
+// [2026-12-02 01:54 PM Võ Hoàng] NGHIEM-THU — NT-BH-079 §2.5: người dùng thiếu quyền phieu-ban:wholesale → 403 khi lập / sửa chứng từ Bán buôn (đóng góp)
 describe('NT-BH-079 — kiểm quyền Lập phiếu bán buôn ở máy chủ', () => {
   it('thiếu quyền: Bán buôn → FORBIDDEN, đổi Bán buôn → Bán lẻ → FORBIDDEN; Bán lẻ → qua; có quyền → qua', async () => {
     const { checkWholesale } = await import('../api/service.js');
-    const ctx = (ok: boolean) => ({ can: (p: string) => ok && p === 'phieu-ban:ban-buon' }) as unknown as Parameters<typeof checkWholesale>[0];
+    const ctx = (ok: boolean) => ({ can: (p: string) => ok && p === 'phieu-ban:wholesale' }) as unknown as Parameters<typeof checkWholesale>[0];
     const err = (f: () => void) => { try { f(); return null; } catch (e) { return e as { code?: string; message?: string }; } };
     expect(err(() => checkWholesale(ctx(false), undefined, 'wholesale'))).toMatchObject({ code: 'FORBIDDEN' });
     expect(err(() => checkWholesale(ctx(false), undefined, 'wholesale'))?.message).toContain('Lập phiếu bán buôn');

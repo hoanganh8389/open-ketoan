@@ -18,7 +18,7 @@ import { api, errorText } from '@/lib/api';
 import { date, money, today } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút khai thuế GTGT theo thao tác màn ACC66 (luu / boSung / chapNhan) (đóng góp)
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { PageHeader } from '@/components/PageHeader';
 import { Empty, ErrorBox, Field, Loading, Modal, Money } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -67,8 +67,8 @@ export function KhaiThuePage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const { can } = useAuth();
-  const tt = useThaoTac('thue.to-khai-gtgt');
-  const write = can('documents:write') && Boolean(tt.luu);
+  const tt = useScreenActions('thue.to-khai-gtgt');
+  const write = can('documents:write') && Boolean(tt.save);
   const list = useQuery({ queryKey: ['vat-returns'], queryFn: () => api.get<Saved[]>('/api/v1/vat-returns') });
   const [chon, setChon] = useState(false);
   const [open, setOpen] = useState<Open | null>(null);
@@ -127,8 +127,8 @@ export function KhaiThuePage() {
             }}
             chon={{ so: ch.so, boChon: ch.boChon, thaoTac: mot && <>
               <button type="button" className="btn btn-sm" onClick={() => { xem(mot); ch.boChon(); }}>{t('ketoan:action.view')}</button>
-              {can('documents:write') && tt.chapNhan && mot.status !== 'final' && <button type="button" className="btn btn-sm" onClick={() => { if (confirm(`Đánh dấu cơ quan thuế đã chấp nhận tờ khai ${kyText(mot.periodKind, mot.year, mot.period)}? Sau đó muốn sửa số phải lập tờ khai bổ sung.`)) { act.mutate({ s: mot, kind: 'accept' }); ch.boChon(); } }}>Đánh dấu TCT chấp nhận</button>}
-              {tt.boSung && write && mot.status === 'final' && <button type="button" className="btn btn-sm" title="Lập tờ khai bổ sung cho kỳ đã được cơ quan thuế chấp nhận" onClick={() => { setBs(mot); ch.boChon(); }}>Khai bổ sung</button>}
+              {can('documents:write') && tt.accept && mot.status !== 'final' && <button type="button" className="btn btn-sm" onClick={() => { if (confirm(`Đánh dấu cơ quan thuế đã chấp nhận tờ khai ${kyText(mot.periodKind, mot.year, mot.period)}? Sau đó muốn sửa số phải lập tờ khai bổ sung.`)) { act.mutate({ s: mot, kind: 'accept' }); ch.boChon(); } }}>Đánh dấu TCT chấp nhận</button>}
+              {tt.supplement && write && mot.status === 'final' && <button type="button" className="btn btn-sm" title="Lập tờ khai bổ sung cho kỳ đã được cơ quan thuế chấp nhận" onClick={() => { setBs(mot); ch.boChon(); }}>Khai bổ sung</button>}
             </> }} />
           {list.isLoading ? <Loading /> : (
             <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="acc66-to-khai" rows={rows} rowKey={keyOf} columns={cols} defaultGroups={['periodKind']}
@@ -198,7 +198,7 @@ function ToKhai({ o, existing, onClose, onSaved }: { o: Open; existing?: Saved; 
   const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const { can } = useAuth();
-  const tt = useThaoTac('thue.to-khai-gtgt');
+  const tt = useScreenActions('thue.to-khai-gtgt');
   const [appx, setAppx] = useState<Appx[]>(o.appendices);
   const [tab, setTab] = useState<'TK' | Appx>('TK');
   const [excluded, setExcluded] = useState<string[] | undefined>(undefined);
@@ -231,7 +231,7 @@ function ToKhai({ o, existing, onClose, onSaved }: { o: Open; existing?: Saved; 
     mutationFn: () => api.put('/api/v1/vat-returns', { periodKind: o.kind, year: o.year, period: o.period, status: 'draft', manual, info: { ...info, appendices: appx, excluded: excluded ?? info.excluded ?? [] } }),
     onSuccess: () => { onSaved(); void qc.invalidateQueries({ queryKey: ['vat-return'] }); },
   });
-  const editable = (k?: string) => Boolean(k && (MANUAL as readonly string[]).includes(k)) && can('documents:write') && Boolean(tt.luu) && !final;
+  const editable = (k?: string) => Boolean(k && (MANUAL as readonly string[]).includes(k)) && can('documents:write') && Boolean(tt.save) && !final;
   const cell = (k?: string): ReactNode => {
     if (!k) return null;
     if (k === '21') return <input type="checkbox" checked={Boolean(manual['21'])} disabled={!editable(k)} title={editable(k) ? undefined : t("bang:khoa.tax_manual")} onChange={(e) => setManual((m) => ({ ...m, '21': e.target.checked ? 1 : 0 }))} />;
@@ -313,8 +313,8 @@ function ToKhai({ o, existing, onClose, onSaved }: { o: Open; existing?: Saved; 
         footer={final ? <><span className="kt-in"><PrintButton screen="ACC66" templates={VAT_RETURN_TEMPLATES} disabled={!d} title={d ? undefined : t("bang:khoa.no_data")} getDocs={docs} /></span><TienIch onPick={setTienIch} onExcel={exportExcel} /><button className="btn" onClick={onClose}>Đóng</button></> : <>
           <span className="kt-in" style={{ display: 'none' }}><PrintButton screen="ACC66" templates={VAT_RETURN_TEMPLATES} disabled={!d} title={d ? undefined : t("bang:khoa.no_data")} getDocs={docs} /></span>
           <button className="btn" onClick={onClose}>Hủy</button>
-          {tt.luu && <button className="btn" disabled={!d || save.isPending} title={!d ? t("bang:khoa.no_data") : save.isPending ? t("bang:busy") : undefined} onClick={() => ghi(false)}>Ghi</button>}
-          {tt.luu && <button className="btn btn-primary" disabled={!d || save.isPending} title={!d ? t("bang:khoa.no_data") : save.isPending ? t("bang:busy") : undefined} onClick={() => ghi(true)}>Ghi và In</button>}
+          {tt.save && <button className="btn" disabled={!d || save.isPending} title={!d ? t("bang:khoa.no_data") : save.isPending ? t("bang:busy") : undefined} onClick={() => ghi(false)}>Ghi</button>}
+          {tt.save && <button className="btn btn-primary" disabled={!d || save.isPending} title={!d ? t("bang:khoa.no_data") : save.isPending ? t("bang:busy") : undefined} onClick={() => ghi(true)}>Ghi và In</button>}
         </>}>
         {body}
         {ctOpen && d && <ChonCt rows={[...d.salesList, ...d.excludedList]} chosen={excluded ?? d.excludedList.map((r) => r.id)} onClose={() => setCtOpen(false)} onOk={(ids) => { setCtOpen(false); setExcluded(ids); }} />}

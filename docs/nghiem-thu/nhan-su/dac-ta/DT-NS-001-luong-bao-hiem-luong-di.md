@@ -158,7 +158,7 @@ Tiền ra 115.232.500 = chuyển khoản lương 81.522.500 + tạm ứng 2.000.
 |---|---|
 | Bình thường | Hình A, số khớp mục 10 |
 | Thiếu dữ liệu | Hình B: NV004 "Chưa chọn", dòng tổng "còn thiếu 1 / 2 dòng", thực lĩnh và chuyển khoản "Chưa đủ" |
-| Không đủ quyền | Hình C: kế toán không có `nhan-su:luong-bao-mat-xem` thấy dòng NV001 "Nhóm lương bảo mật — không hiện số"; không có `nhan-su:bang-luong-duyet` thì không có nút Duyệt, Ghi sổ (đã có) |
+| Không đủ quyền | Hình C: kế toán không có `nhan-su:confidential-salary-read` thấy dòng NV001 "Nhóm lương bảo mật — không hiện số"; không có `nhan-su:payroll-approve` thì không có nút Duyệt, Ghi sổ (đã có) |
 
 ## 9. Quy tắc nghiệp vụ
 
@@ -251,14 +251,14 @@ Chứng từ khác: tạm ứng (Nợ 33411 / Có 11210005, 2.000.000, 15/11), c
 
 | Thao tác | Mã quyền đã có | Chủ đơn vị | KTT | Kế toán |
 |---|---|---|---|---|
-| Lập, sửa hợp đồng (chọn cách thử việc FR01) | `nhan-su:hop-dong-lap` | Có | Có | Có |
-| Duyệt hợp đồng | `nhan-su:hop-dong-duyet` | Có | Có | Không |
-| Lập, tính bảng lương | `nhan-su:bang-luong-lap` | Có | Có | Có |
-| Duyệt, ghi sổ bảng lương | `nhan-su:bang-luong-duyet` | Có | Có | Không |
-| Xem lương nhóm bảo mật | `nhan-su:luong-bao-mat-xem` | Có | Không | Không |
-| Lập lệnh chi, nộp | `nhan-su:chi-luong-lap` | Có | Có | Có |
-| Duyệt lệnh chi cấp 1, cấp 2 | `nhan-su:lenh-chi-duyet`, `nhan-su:lenh-chi-duyet-2` | Có | Cấp 1 | Không |
-| Duyệt nghỉ việc | `nhan-su:nghi-viec-duyet` | Có | Có | Không |
+| Lập, sửa hợp đồng (chọn cách thử việc FR01) | `nhan-su:labor-contract-create` | Có | Có | Có |
+| Duyệt hợp đồng | `nhan-su:labor-contract-approve` | Có | Có | Không |
+| Lập, tính bảng lương | `nhan-su:payroll-create` | Có | Có | Có |
+| Duyệt, ghi sổ bảng lương | `nhan-su:payroll-approve` | Có | Có | Không |
+| Xem lương nhóm bảo mật | `nhan-su:confidential-salary-read` | Có | Không | Không |
+| Lập lệnh chi, nộp | `nhan-su:salary-payment-create` | Có | Có | Có |
+| Duyệt lệnh chi cấp 1, cấp 2 | `nhan-su:payment-order-approve`, `nhan-su:payment-order-approve-final` | Có | Cấp 1 | Không |
+| Duyệt nghỉ việc | `nhan-su:termination-approve` | Có | Có | Không |
 | Khoá tài khoản | `users:write` (lõi) | Có | Không | Không |
 | Đặt vai tài khoản (FR02) | quyền cài đặt định khoản của Kernel | theo Kernel | theo Kernel | Không |
 

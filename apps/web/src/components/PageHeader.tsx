@@ -13,7 +13,7 @@ import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { useAppMenu } from '@/layout/useAppMenu';
 import { useAuth } from '@/lib/auth';
-import { chucNangCua } from '@/layout/so-chuc-nang';
+import { screenByPath } from '@/screens';
 import { HelpDrawer } from './HelpDrawer';
 import { taiLaiNeuCoBanMoi } from '@/lib/banMoi';
 import { DEFAULT_DATA_SCREENS, RestoreDefaultsButton } from '@/features/flow/DefaultDataPages';
@@ -27,10 +27,10 @@ export function PageHeader({ title, code, subtitle, note, actions, helpKey, help
   const qc = useQueryClient();
   const dangNap = useIsFetching() > 0;
   const { user } = useAuth();
-  // Tên, mã của màn khai ở Sổ chức năng (một nơi): khớp đúng đường dẫn đang mở thì dùng.
+  // Tên, mã của màn khai ở src/screens: khớp đúng đường dẫn đang mở thì dùng.
   const pathname = useLocation().pathname;
-  const cn = chucNangCua(pathname);
-  const t = cn && { label: cn.ten, code: cn.ma };
+  const sc = screenByPath(pathname);
+  const t = sc && { label: sc.name, code: sc.code };
   // [2026-11-17 kiennt] tiêu đề, mã đồng nhất với menu: màn có trong menu thì lấy tên + mã ở menu (đóng góp)
   const menu = useAppMenu();
   const { t: chu, locale } = useT();

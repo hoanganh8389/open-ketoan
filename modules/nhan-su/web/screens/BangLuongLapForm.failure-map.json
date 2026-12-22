@@ -10,7 +10,7 @@
   "actions": ["them"],
   "questions": [
     { "id": "Q-CHUNG-01", "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Lập bảng: nhan-su:bang-luong-lap (chủ đơn vị, kế toán trưởng, kế toán). Không quyền → ẩn nút + Lập bảng lương; máy chủ vẫn 403 FORBIDDEN. Chi nhánh ngoài phạm vi người dùng → FORBIDDEN." },
+      "answer": "Lập bảng: nhan-su:payroll-create (chủ đơn vị, kế toán trưởng, kế toán). Không quyền → ẩn nút + Lập bảng lương; máy chủ vẫn 403 FORBIDDEN. Chi nhánh ngoài phạm vi người dùng → FORBIDDEN." },
     { "id": "Q-CHUNG-02", "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
       "answer": "B2 là tính thử: bảng chưa ghi sổ, chưa duyệt. Không xoá — huỷ bảng nháp rồi lập lại. Duyệt, khoá, ghi sổ qua chứng từ payroll là B3–B4." },
     { "id": "Q-CHUNG-03", "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
@@ -45,7 +45,7 @@
       "hint": "Bấm Mở bảng đã có để tính lại, hoặc huỷ bảng đó rồi lập lại",
       "test": "apps/api/test/nhan-su-b2.test.ts#NS_BL_EXISTS", "basis": "Q-CHUNG-03, Q-CHUNG-05" },
     { "id": "NSU04L-04", "action": "them", "code": "FORBIDDEN", "level": "block",
-      "when": "Người không có quyền nhan-su:bang-luong-lap, hoặc chi nhánh ngoài phạm vi",
+      "when": "Người không có quyền nhan-su:payroll-create, hoặc chi nhánh ngoài phạm vi",
       "target": { "kind": "state" }, "catchAt": ["ui", "module"],
       "hint": "Nhờ người có quyền lập bảng lương của chi nhánh",
       "test": "apps/api/test/nhan-su-b2.test.ts#FORBIDDEN", "basis": "Q-CHUNG-01" }

@@ -2,7 +2,7 @@
  * Đổi số tài khoản nhận lương (PHASE-044 G03, tài liệu nghiệp vụ lương §5.1 bước 2; phiếu NT-NS-001).
  *
  * - Sửa số tài khoản / ngân hàng ở hồ sơ đã có không ghi thẳng: tạo yêu cầu chờ duyệt, hồ sơ giữ số cũ (chi lương vẫn vào số cũ đã kiểm).
- * - Duyệt / từ chối / huỷ đi Workflow lõi (`vòng đời nhan-su.doi-stk ở Sổ chức năng`): lõi chặn sai trạng thái, thiếu quyền, người gửi tự duyệt (NS_STK_SOD).
+ * - Duyệt / từ chối / huỷ đi Workflow lõi (`vòng đời nhan-su.doi-stk ở modules/phan-quyen/permissions/nhan-su.json`): lõi chặn sai trạng thái, thiếu quyền, người gửi tự duyệt (NS_STK_SOD).
  * - Duyệt xong mới ghi số mới vào hồ sơ và đặt `bank_changed_on` = ngày duyệt (giờ Việt Nam); chi chuyển khoản bị chặn trong số ngày cài đặt.
  * - Mỗi nhân viên một yêu cầu chờ duyệt (NS_STK_PENDING); không xoá yêu cầu (ECP-13) — bảng là lịch sử đổi số tài khoản.
  */

@@ -1,7 +1,7 @@
 # Đăng ký quyền cho màn và nghiệp vụ (Xem · Thêm · Sửa · Xoá · Duyệt · Xuất)
 <!-- [2026-11-23 09:01 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10f (R-SIG-1, R-SIG-7): chữ ký kiến trúc — chủ dự án duyệt tệp framework do người đóng góp tạo -->
 <!-- [2026-12-22 12:00 PM Nguyễn Văn Thủy] HT12-CHUAN — trỏ sang chuẩn mới (đóng góp) -->
-> **Từ 22/12/2026 (bản mới): khai ở Sổ chức năng theo [phan-quyen/DANG-KY-CHUC-NANG.md](phan-quyen/DANG-KY-CHUC-NANG.md); `dangKyManHinh` / `extensions.screens` đã bỏ, cổng quyền chặn.**
+> **Từ 22/12/2026 (bản mới): quyền khai ở `modules/phan-quyen/permissions/<module>.json` (mã tiếng Anh) theo [phan-quyen/DANG-KY-CHUC-NANG.md](phan-quyen/DANG-KY-CHUC-NANG.md); màn khai ở `apps/web/src/screens`; `dangKyManHinh` / `extensions.screens` / `quyenThaoTac` / `useThaoTac` đã bỏ, cổng quyền chặn.**
 > Trước đó: chuẩn khai báo chức năng là [CHUAN-KHAI-BAO-CHUC-NANG.md](../dac-ta-nghiep-vu/khong-gian-lam-viec/CHUAN-KHAI-BAO-CHUC-NANG.md)** (một định dạng JSON cho mọi phân hệ, HT12 / ma trận / kiểm kê đọc từ đó). Tệp này giữ bảng hook H1–H14 và luật phạm vi chi nhánh; chỗ nào khác nhau thì theo chuẩn mới.
 <!-- [2026-11-17 02:25 PM khanhtd] NT-HT-003 — chuẩn hoá đăng ký quyền theo màn × thao tác (bảng hook, luật CRUD, phạm vi chi nhánh, bộ kiểm) theo chỉ đạo "chuẩn hoá theo hướng register từng màn, có bảng danh sách hooks để AI code menu mới tự register" -->
 <!-- [2026-11-17 03:30 PM khanhtd] NT-HT-003 — GĐ4 (H13, H14 module mới), GĐ5 (gán tại nút sơ đồ tổ chức): đề xuất, chờ chốt mục 16 -->
@@ -14,7 +14,7 @@ Người hay AI thêm **một màn, một menu, một nút, hay một nghiệp v
 
 1. **Màn mới = đăng ký màn + thao tác.** Mỗi màn có thao tác `xem`, và một thao tác cho mỗi nút làm thay đổi dữ liệu (Thêm, Sửa, Xoá / Huỷ, Duyệt, Bỏ duyệt, Xuất, nút riêng). Màn danh mục / hệ thống xem bằng `catalog:read` thì được miễn `xem`.
 2. **Mỗi lệnh ghi** (POST / PUT / PATCH / DELETE) gác bằng quyền chi tiết của đúng thao tác: `requirePermission(quyenThaoTac(màn, thao tác))`, hoặc `lenh` trong thao tác nếu đó là lệnh của lõi dùng chung. Không route nào bỏ trống quyền (R-API-6).
-3. **Quyền khai ở thao tác của Sổ chức năng** (`quyen`, `moTa`, `vaiTro` = vai trò mặc định có quyền, `ruiRo`); `permissions[]` của manifest là bản sinh (`npm run sinh:quyen`) — xem [phan-quyen/DANG-KY-CHUC-NANG.md](phan-quyen/DANG-KY-CHUC-NANG.md). Không khai `vaiTro` thì chỉ chủ đơn vị có (mặc định cấm, ADR-0027 D-AUTH-03). Xoá, duyệt, huỷ, chi tiền: `risk: "high"` khi lộ ra là mất tiền / mất dữ liệu.
+3. **Quyền khai ở tệp quyền** `modules/phan-quyen/permissions/<module>.json` (`key`, `label`, `roles` = vai trò mặc định có quyền, `risk`); `permissions[]` của manifest là bản sinh (`npm run sinh:quyen`) — xem [phan-quyen/DANG-KY-CHUC-NANG.md](phan-quyen/DANG-KY-CHUC-NANG.md).
 4. **Tên quyền** `<module>:<chức-năng>-<việc>`, việc ∈ `xem · lap · sua · xoa · huy · duyet · bo-duyet · xuat` hoặc động từ riêng (`nhan`, `ghi-nhan`, `quyet-dinh`…). Lưới HT12 xếp theo đuôi này.
 5. **Bản ghi có chi nhánh / kho**: lệnh theo mã (`/…/:id`) đăng ký cách tra chi nhánh bằng `dangKyChiNhanhBanGhi`. Lệnh danh sách / báo cáo nhận tham số lọc tên `branchCodes` (nhiều mã, cách nhau dấu phẩy). Không tin chi nhánh từ thân yêu cầu hay header (AUTHZ-11).
 6. **Không viết cứng quyền ở giao diện**: nút / menu ẩn hiện theo `useThaoTac(màn)` (phân hệ cũ) hoặc `permission` của mục menu / route (module mới). Ẩn nút **không phải** là chặn: máy chủ chặn ở luật 2.
@@ -24,7 +24,7 @@ Người hay AI thêm **một màn, một menu, một nút, hay một nghiệp v
 
 | # | Hook / chỗ khai | Ở đâu | Dùng khi | Bắt buộc |
 |---|---|---|---|---|
-| H1 | Thao tác trong Sổ chức năng → `permissions[]` sinh ra trong `bizcity.module.json` | `modules/phan-quyen/so-chuc-nang/`; `npm run sinh:quyen`; Core tự gọi `registerModulePermissions` lúc khởi động | Mọi quyền mới | Luôn |
+| H1 | Tệp quyền → `permissions[]` sinh ra trong `bizcity.module.json` | `modules/phan-quyen/permissions/`; `npm run sinh:quyen`; Core tự gọi `registerModulePermissions` lúc khởi động | Mọi quyền mới | Luôn |
 | H2 | `dangKyManHinh({ key, ma, nhom, nhan, duongDan, thaoTac })` | `apps/api/src/modules/access/man-hinh.ts`; phân hệ gọi trong `phan-he/<key>/man-hinh-<key>.ts`, import ở `index.ts` | Màn / menu của phân hệ cũ (`phan-he/`) | Mỗi màn |
 | H3 | `requirePermission(quyenThaoTac('<màn>', '<thao tác>'))` | `preHandler` của route trong phân hệ | Route của chính phân hệ | Mỗi route |
 | H4 | `lenh: [{ method, url, docType?, capNhat? }]` trong thao tác | cùng chỗ H2 | Lệnh của lõi dùng chung (`/api/v1/vouchers`, `/api/v1/documents`, danh mục) mà phân hệ không sửa quyền tại chỗ | Khi dùng lệnh lõi |
@@ -33,7 +33,7 @@ Người hay AI thêm **một màn, một menu, một nút, hay một nghiệp v
 | H7 | `dangKyChiNhanhBanGhi({ url, tra })` | `apps/api/src/modules/access/quyen-chi-nhanh.ts`; phân hệ gọi trong `index.ts` | Lệnh `/…/:id` đọc / sửa / huỷ / duyệt bản ghi có chi nhánh | Mỗi bản ghi có chi nhánh |
 | H8 | Tham số `branchCodes` (`THAM_SO_CHI_NHANH`) | `querystring` của route GET | Danh sách, báo cáo, xuất Excel trả dữ liệu nhiều chi nhánh | Mỗi danh sách / báo cáo |
 | H9 | `defineAction({ permission, effect })` | `modules/<key>/api/actions/*.ts` | Nghiệp vụ của module mới | Mỗi action |
-| H10 | Quyền trong `"vongDoi"` của chức năng | Sổ chức năng | Bước duyệt / bỏ duyệt của chứng từ module; `sod` tách người lập – người duyệt | Khi có duyệt |
+| H10 | Quyền trong `workflow` của nhóm quyền | `modules/phan-quyen/permissions/` | Bước duyệt / bỏ duyệt của chứng từ; `sod` tách người lập – người duyệt | Khi có duyệt |
 | H11 | `useThaoTac(key)`, `ganQuyenXem` | `apps/web/src/lib/manHinh.ts` | Ẩn nút / menu của phân hệ cũ theo quyền | Mỗi màn có nút |
 | H12 | `permission` của `WebMenuItem` / `WebRoute` | `modules/<key>/web/index.tsx` (`defineWebModule`) | Ẩn menu / màn của module mới | Mỗi mục menu |
 | H13 | `extensions.screens[]` trong manifest (GĐ4, bizcity_module@1 1.6.0) | `modules/<key>/bizcity.module.json` — Core gọi H2 thay module lúc nạp | Màn / menu của module mới, đủ thao tác Xem · Thêm · Sửa · Xoá · Duyệt | Mỗi màn (GĐ4) |
@@ -106,7 +106,7 @@ dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/kho\/de-nghi-xuat\/:id(\/.*)?$/,
 
 Module mới không import `apps/*`, nên **không gọi** `dangKyManHinh` / `dangKyChiNhanhBanGhi`. Thay vào đó (GĐ4, NT-HT-003 §14):
 
-- Khai quyền ở thao tác của Sổ chức năng rồi `npm run sinh:quyen` (H1), tên đúng luật 4.
+- Khai quyền ở tệp quyền rồi `npm run sinh:quyen` (H1), mã tiếng Anh đúng luật 4.
 - **Khai màn ở manifest `extensions.screens[]` (H13)**: mỗi màn có `xem` và một thao tác cho mỗi nút Thêm / Sửa / Xoá / Duyệt / Xuất. `defineModule` dừng nạp khi khai sai (quyền chưa khai, sai tiền tố, thiếu `xem`, đường dẫn ngoài `/app/<key>`). Core đăng ký màn vào sổ màn: HT12 có dòng phân quyền, danh sách màn có màn đó. Quyền màn module **không** được quyền Core kéo theo — chỉ vai trò khai trong `roles` hoặc được Cho mới có (mặc định cấm, ADR-0027).
 - Mỗi action khai `permission` đúng thao tác (H9); action ghi `idempotency: 'required'`. Action ghi không thuộc thao tác màn nào → cảnh báo lúc nạp module.
 - **Action theo mã bản ghi có chi nhánh khai `branchOf` (H14)**: đọc chi nhánh của bản ghi ở bảng module; runtime so với phạm vi người gọi trước handler.

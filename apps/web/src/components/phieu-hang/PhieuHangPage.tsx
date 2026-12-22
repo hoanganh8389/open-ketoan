@@ -33,7 +33,7 @@ import { PrintButton } from '@/components/print';
 import { hoiXacNhan, thongBao } from '@/components/khung/HopXacNhan';
 import { advisoryText, useDocumentGate } from '@/components/PostingGate';
 // [2026-11-26 09:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-045: nút theo quyền thao tác của màn (như KHO01), Duyệt trong phiếu; NT-BH-047: cột người lập / duyệt, phiếu gốc, đã thu (đóng góp)
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { useAuth } from '@/lib/auth';
 // [2026-12-07 05:30 PM Võ Hoàng] NGHIEM-THU — phiếu bán kế toán lập hiện ở Đơn hàng máy bán: cột Nguồn = nguồn thật của phiếu (đóng góp)
 import { nguonPhieuBan, type KenhBan } from '@/lib/nguonChungTu';
@@ -49,7 +49,7 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
   // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
   const info = KIND_INFO[kind];
   const tenNguoi = useTenNguoi();
-  const tt = useThaoTac(kind === 'sale_return' ? 'ban-hang.tra-lai' : 'ban-hang.phieu-ban');
+  const tt = useScreenActions(kind === 'sale_return' ? 'ban-hang.tra-lai' : 'ban-hang.phieu-ban');
   const khoAll = useKho();
   const qc = useQueryClient();
   const svc = useMemo(() => tradeApi(kind, seed), [kind, seed]);
@@ -211,11 +211,11 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
             phím tắt Ctrl+N / Ctrl+E / F5 / Ctrl+F8), nằm sát bảng; In + ô Tìm ở phần mở rộng. Không truyền onDelete / trash: chứng từ không xoá (§7) (đóng góp) */}
         {/* [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-34: thanh ThanhDanhSach khuôn MH11 — Chi nhánh · Kỳ · Trạng thái · Tìm | Thêm · Sửa · In phiếu · Làm mới · Xuất Excel · In · Cột · Hướng dẫn;
             chi nhánh / kỳ / trạng thái áp ngay khi đổi. Vẫn không có Xoá: chứng từ không xoá (§7) (đóng góp) */}
-        <ThanhDanhSach huongDan={helpKey} lamMoi={() => void q.refetch()} bang={tt.xuat ? nb : undefined}
+        <ThanhDanhSach huongDan={helpKey} lamMoi={() => void q.refetch()} bang={tt.export ? nb : undefined}
           chiNhanh={{ value: f.branchCodes, onChange: (v) => setF((x) => ({ ...x, branchCodes: v })) }}
           ky={{ from: f.from, to: f.to, onChange: (from, to) => setF((x) => ({ ...x, from, to })) }}
           /* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Trạng thái / Tìm → Bộ lọc; Sửa (chọn 1) / In phiếu (các dòng đã chọn) → thanh Đã chọn; bỏ nutRieng (đóng góp) */
-          them={tt.them ? { chinh: { key: kind, label: info.label, onClick: () => { save.reset(); setStartEdit(false); setEditing(emptyDoc(kind, workBranch.get() || (f.branchCodes.split(',')[0] ?? ''))); setFormKey((x) => x + 1); } }, luaChon: [] } : undefined}
+          them={tt.create ? { chinh: { key: kind, label: info.label, onClick: () => { save.reset(); setStartEdit(false); setEditing(emptyDoc(kind, workBranch.get() || (f.branchCodes.split(',')[0] ?? ''))); setFormKey((x) => x + 1); } }, luaChon: [] } : undefined}
           boLoc={bl.boLoc(<>
             <div className="field"><label>{t('ketoan:status')}</label>
               <select className="select input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value)}><option value="">{t('ketoan:choice.any_status')}</option>{Object.entries(STATUS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
@@ -223,7 +223,7 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
               <input className="input" value={bl.nhap.search} onChange={(e) => bl.dat('search', e.target.value)} placeholder="Tìm: số phiếu, đối tượng, hoá đơn" title="Tìm theo số phiếu, tên / mã đối tượng, số hoá đơn, ghi chú" /></div>
           </>)}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
-            {tt.sua && <button type="button" className="btn btn-sm" disabled={ch.so !== 1} onClick={() => { const r = ch.daChon[0]; if (!r) return; setStartEdit(r.status !== 'approved'); void open(r); }} title={ch.so === 1 ? NUT_SUA.title : t('ketoan:hint.select_row')}><Pencil size={14} /> {NUT_SUA.ten}</button>}
+            {tt.update && <button type="button" className="btn btn-sm" disabled={ch.so !== 1} onClick={() => { const r = ch.daChon[0]; if (!r) return; setStartEdit(r.status !== 'approved'); void open(r); }} title={ch.so === 1 ? NUT_SUA.title : t('ketoan:hint.select_row')}><Pencil size={14} /> {NUT_SUA.ten}</button>}
             {/* NT-BH-099 B8 (16): "In phiếu" in các phiếu đã chọn theo mẫu in của màn; ▾ cạnh nút = chọn mẫu in khác (danh sách mẫu ở HT05, nhớ mặc định).
                 In cả danh sách / màn đang xem là nút In chung của thanh. */}
             {TRADE_TEMPLATES[kind] && <PrintButton small screen={code} label={t('ketoan:action.print_voucher')} templates={TRADE_TEMPLATES[kind]!} getDocs={() => Promise.all(ch.daChon.map((r) => svc.get(r.id)))} />}
@@ -238,7 +238,7 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
       </div>
       {editing && <PhieuHangForm key={formKey} khoiPhuc={khoiPhuc} giuKey={`hang:${kind}:${editing.id || 'moi'}`} printScreen={code} helpKey={helpKey} startEdit={startEdit} value={editing} readOnly={editing.status !== 'draft'} saving={save.isPending}
         error={save.error ?? status.error ?? huy.error} onSave={(d) => save.mutate(d)} onClose={() => { setEditing(null); setKhoiPhuc(undefined); save.reset(); status.reset(); }}
-        canApprove={tt.duyet && svc.source === 'api'} approving={status.isPending} onApprove={duyet} onUnapprove={dcBan ? undefined : boDuyet}
+        canApprove={tt.approve && svc.source === 'api'} approving={status.isPending} onApprove={duyet} onUnapprove={dcBan ? undefined : boDuyet}
         {...(dcBan ? { onLapDieuChinh: lapDieuChinh, onHuy: () => huy.mutate(editing), onMoPhieu: (id: string) => { void svc.get(id).then((d) => { setStartEdit(false); setEditing(d); setFormKey((x) => x + 1); }); } } : {})}
         {...(svc.source === 'api' && editing.id ? { dinhKhoanKey: `phieu-ban:${editing.id}` } : {})} />}
     </>

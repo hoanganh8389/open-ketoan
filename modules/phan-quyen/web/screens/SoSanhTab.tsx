@@ -11,7 +11,7 @@ import { KIND_TEXT, ROLE_TEXT, roleLabel, type Cell, type MatrixData, type Matri
 import type { ManHinhDef } from '../lib/man-hinh-grid';
 import { csvSoSanh, dungSoSanh, nguonNhanVien, oNhanVien, oNhom, type CotSoSanh, type HieuLuc } from '../lib/so-sanh';
 import { taiTep } from './RoleEditor';
-import { LoiSo, useDongSo } from '../lib/so-chuc-nang';
+import { LoiSo, useDongSo } from '../lib/permission-rows';
 
 interface UserRow { id: string; email: string; fullName: string; role: string; isActive: boolean }
 type CheDo = 'nhom' | 'nhan-vien';

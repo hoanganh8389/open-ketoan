@@ -1,6 +1,6 @@
 // [2026-11-13 09:30 PM kiennt] NT-HT-003 — màn Danh mục / Hệ thống — gác lệnh của lõi chỉ thu hẹp bằng Cấm, không ai mất quyền (đóng góp)
 import { beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, permissionCatalog } from './helpers.js';
 
 let ctx: TestCtx;
 const tokens: Record<string, string> = {};
@@ -28,14 +28,15 @@ beforeAll(async () => {
   const kx = await user('khongxoa', 'accountant');
   // Vai trò chỉ có catalog:write (KHÔNG documents:write) — quyền chi tiết không được kéo theo, nhưng không được mất quyền
   ok(await call(ctx, 'POST', `/api/v1/users/${dm}/roles`, { tenantRoleId: await role('chi_danh_muc', 'job', [['catalog:write', 'allow']], 'viewer'), reason: 'Gán thử' }));
-  ok(await call(ctx, 'POST', `/api/v1/users/${kx}/roles`, { tenantRoleId: await role('khong_xoa_dvt', 'restriction', [['he-thong:don-vi-tinh-xoa', 'deny']]), reason: 'Gán thử' }));
+  ok(await call(ctx, 'POST', `/api/v1/users/${kx}/roles`, { tenantRoleId: await role('khong_xoa_dvt', 'restriction', [['he-thong:unit-delete', 'deny']]), reason: 'Gán thử' }));
 });
 
 describe('Danh mục — gác lệnh của lõi, chỉ thu hẹp bằng Cấm', () => {
-  it('GET /man-hinh có các màn Danh mục / Hệ thống', async () => {
-    const ds = ok(await call<{ data: { key: string }[] }>(ctx, 'GET', '/api/v1/man-hinh'));
-    expect(ds.map((m) => m.key)).toEqual(expect.arrayContaining(['he-thong.mat-hang', 'he-thong.don-vi-tinh', 'he-thong.doi-tuong', 'he-thong.nguoi-dung']));
+  it('danh mục quyền có quyền Danh mục / Hệ thống', async () => {
+    const ds = await permissionCatalog(ctx);
+    expect(['he-thong:item-update','he-thong:unit-create','he-thong:partner-create','he-thong:user-create'].filter((k) => !ds.has(k))).toEqual([]);
   });
+
 
   it('Kế toán: thêm, sửa, xoá đơn vị tính như cũ', async () => {
     const u = ok(await as('ketoan', 'POST', '/api/v1/unit-names', dvt('KT'))) as { id: string };

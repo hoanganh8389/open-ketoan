@@ -6,7 +6,7 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export default defineAction({
   id: 'doi-soat-qr.bill.pending', title: 'Bill QR còn chờ tiền về', tags: ['Đối soát bill QR'],
-  permission: 'doi-soat-qr:xem', effect: 'read', idempotency: 'none',
+  permission: 'doi-soat-qr:reconcile-read', effect: 'read', idempotency: 'none',
   input: z.object({ branchCode: z.string().trim().max(32).optional(), from: day.optional(), to: day.optional() }),
   output: z.object({ items: z.array(z.record(z.string(), z.unknown())), count: z.number() }),
   expose: { http: { method: 'GET', path: '/bill' }, mcp: true, ai: 'read' },

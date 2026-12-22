@@ -1,19 +1,15 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
-import fs from 'node:fs';
-import { MODULES, tenNhom } from './src/layout/menu';
-import { dungMenu, gopSo, type TepSo } from './src/layout/so-menu';
+import { CORE_MENU, MODULES } from './src/layout/menu';
 
 /**
  * Xuất menu ra /erp-menu.json (tĩnh): trang quản trị đọc để dựng menu kế toán của mình (giao diện nhúng không có menu).
  * Mục add-in không có ở đây — trang quản trị lấy thêm qua /api/v1/system/addins.
  */
 function erpMenuJson() {
-  // Ở Node không có import.meta.glob: đọc thẳng Sổ chức năng (cùng nguồn với menu trong trình duyệt).
-  const thuMuc = path.resolve(__dirname, '../../modules/phan-quyen/so-chuc-nang');
-  const so = () => gopSo(fs.readdirSync(thuMuc).filter((f) => f.endsWith('.json') && !f.startsWith('_')).map((f) => JSON.parse(fs.readFileSync(path.join(thuMuc, f), 'utf8')) as TepSo));
-  const json = () => JSON.stringify({ version: 1, modules: MODULES, menu: dungMenu(so(), tenNhom) });
+  // Cùng nguồn với menu trong trình duyệt (src/screens, nhập tĩnh).
+  const json = () => JSON.stringify({ version: 1, modules: MODULES, menu: CORE_MENU });
   return {
     name: 'erp-menu-json',
     generateBundle(this: { emitFile: (f: { type: 'asset'; fileName: string; source: string }) => void }) {

@@ -20,7 +20,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Xem: nhan-su:cham-cong-xem. Lập, huỷ đơn: :cham-cong-lap. Duyệt, từ chối: :cham-cong-duyet. Người lập không tự duyệt đơn của mình (NS_DT_SOD). Không quyền → ẩn nút; máy chủ 403."
+      "answer": "Xem: nhan-su:timesheet-read. Lập, huỷ đơn: :cham-cong-lap. Duyệt, từ chối: :cham-cong-duyet. Người lập không tự duyệt đơn của mình (NS_DT_SOD). Không quyền → ẩn nút; máy chủ 403."
     },
     {
       "id": "Q-CHUNG-02",

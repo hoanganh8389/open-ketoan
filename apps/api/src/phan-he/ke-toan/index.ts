@@ -10,7 +10,7 @@ import { planningRoutes } from './planning/planning.routes.js';
 // [2026-11-09 04:50 PM kiennt] PHASE-028 — giai đoạn 3.2 (80 D-AUTH-19): phân hệ đăng ký quyền lập / sửa cho loại chứng từ của mình ở cửa nạp (khai ở permissions[] của manifest; documents:write kéo theo)
 import { registerDocumentType } from '@bizcity/platform/core/auth';
 // [2026-11-09 05:55 PM kiennt] PHASE-028 — giai đoạn 3.2b: đủ bộ thao tác xem / lập / huỷ (/ xuất) cho từng loại chứng từ của phân hệ
-registerDocumentType('manual_journal', { read: 'ke-toan:but-toan-xem', create: 'ke-toan:but-toan-lap', cancel: 'ke-toan:but-toan-huy' });
+registerDocumentType('manual_journal', { read: 'ke-toan:journal-entry-read', create: 'ke-toan:journal-entry-create', cancel: 'ke-toan:journal-entry-cancel' });
 
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — màn hình + thao tác phân hệ Kế toán (đóng góp)
 // [2026-12-11 08:00 AM kiennt] NT-DM-023 — hạng shop và trọng số phân bổ chi phí chung (màn DM21) (đóng góp)

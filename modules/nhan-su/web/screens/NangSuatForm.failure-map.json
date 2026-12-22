@@ -20,7 +20,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Xem: nhan-su:nang-suat-xem (doanh thu, số chia từng người — risk high). Lập / sửa / huỷ quỹ nháp: :nang-suat-lap. Duyệt / bỏ duyệt: :nang-suat-duyet (kế toán trưởng, chủ). Người lập / sửa cuối không tự duyệt (NS_NSU_SOD). Không quyền → ẩn nút, máy chủ trả 403."
+      "answer": "Xem: nhan-su:productivity-pay-read (doanh thu, số chia từng người — risk high). Lập / sửa / huỷ quỹ nháp: :nang-suat-lap. Duyệt / bỏ duyệt: :nang-suat-duyet (kế toán trưởng, chủ). Người lập / sửa cuối không tự duyệt (NS_NSU_SOD). Không quyền → ẩn nút, máy chủ trả 403."
     },
     {
       "id": "Q-CHUNG-02",

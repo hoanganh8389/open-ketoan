@@ -24,13 +24,12 @@ import { inFrame, khoaTheoNguoi, useAuth } from '@/lib/auth';
 import { docMotLan, gopThe, KHOA_THE, mayChu, nhoDaGhi, vuaTran } from '@/lib/tuy-chon-may-chu';
 // [2026-12-21 04:03 PM Võ Hoàng] BL-26 — thẻ nhớ mở từ ghế nào, xét lại quyền theo ghế đang ngồi; thẻ khoá không dựng màn, nêu lý do (UAT69) (đóng góp)
 import { gheDangNgoi, nhanGhe, nhoGheDaChon, theBiKhoa, useGheCuaToi, useGheDaChon, xetTheTheoGhe, type DongTinhTrang, type MoTuGhe } from '@/lib/ghe';
-import { useManHinh } from '@/lib/manHinh';
 import { useWorkBranch, workBranch } from '@/lib/workBranch';
 import { CORE_MENU, MODULES } from './menu';
 import { baoDongThe, coPhieuDo, DockScope } from './WindowDock';
 import { HopThoaiChung } from '@/components/khung/HopThoaiChung';
 import { groupHome, OLD_HOME_ALIASES } from './menu-gon';
-import { useBoCuc } from './so-chuc-nang';
+import { AREAS, SCREENS } from '../screens';
 import { useT } from '@bizcity/web-shell/i18n';
 import { dichMenu, tenMucDich } from './dichMenu';
 // [2026-12-22 02:17 PM Võ Hoàng] S047-50 — hàm thuần của thẻ (xếp, đóng, bỏ lệnh mở, tên thẻ) dùng của lõi dock-kit; chữ của thẻ qua t() (vùng khung); thẻ hiện trạng thái và lý do từ máy chủ (đóng góp)
@@ -179,20 +178,18 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
   // [2026-12-20 12:42 AM Võ Hoàng] PHASE-047 — I18N đợt 3: tên thẻ theo ngôn ngữ — menu gốc dự phòng và trang chủ module cũng dịch (layout/dichMenu.ts) (đóng góp)
   const { t, locale } = useT();
   const dich = t; // trong các vòng map, `t` là thẻ
-  const so = useBoCuc();
   const titles = useMemo(() => {
     const tenModule = (x: (typeof MODULES)[number]) => (locale === 'vi' ? undefined : tenMucDich({ key: `mod-${x.key}`, label: x.label }, t)) ?? x.label;
-    const m = new Map<string, { label: string; code?: string }>([['/', { label: 'Bàn làm việc' }], ['/tong-quan', { label: 'Tổng quan' }], ['/bao-cao', { label: 'Báo cáo' }], ['/dang-phat-trien', { label: 'Đang phát triển' }], ...(so?.phanHe ?? []).map((g) => [groupHome(g.key), { label: g.ten }] as [string, { label: string }]), ...MODULES.map((x) => [`/app/${x.key}`, { label: tenModule(x) }] as [string, { label: string }])]);
+    const m = new Map<string, { label: string; code?: string }>([['/', { label: 'Bàn làm việc' }], ['/tong-quan', { label: 'Tổng quan' }], ['/bao-cao', { label: 'Báo cáo' }], ['/dang-phat-trien', { label: 'Đang phát triển' }], ...AREAS.map((g) => [groupHome(g.key), { label: g.name }] as [string, { label: string }]), ...MODULES.map((x) => [`/app/${x.key}`, { label: tenModule(x) }] as [string, { label: string }])]);
     for (const g of menu) for (const c of [g, ...(g.children ?? [])]) if (c.path && !m.has(c.path)) m.set(c.path, { label: c.label, code: c.code });
     // [2026-12-16 10:00 AM kiennt] NT-KT-001 — thẻ còn nhớ của màn người đang đăng nhập không có quyền (vd đổi tài khoản cùng máy): vẫn lấy tên từ menu gốc, không hiện đường dẫn (đóng góp)
     for (const g of dichMenu(CORE_MENU, t, locale)) for (const c of [g, ...(g.children ?? [])]) if (c.path && !m.has(c.path)) m.set(c.path, { label: c.label, code: c.code });
     return m;
-  }, [menu, t, locale, so]);
+  }, [menu, t, locale]);
 
   // BL-26: ghế đang ngồi → thẻ mới nhớ "mở từ ghế"; mỗi lần đổi ghế / chi nhánh, xét lại mọi thẻ. Thẻ khoá: thân không dựng màn.
   const { user } = useAuth();
   const gq = useGheCuaToi();
-  const mh = useManHinh();
   const cnLam = useWorkBranch();
   const daChon = useGheDaChon();
   const dsGhe = gq.data?.ghe;
@@ -201,18 +198,18 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
   moTuRef.current = gheNgoi ? { ghe: gheNgoi.id, nhan: nhanGhe(gheNgoi, t), chiNhanh: cnLam } : undefined;
   // [2026-12-22 11:26 AM Võ Hoàng] L2-01 — giữ cả kết quả xét để thẻ còn xem mà mất mọi quyền ghi hiện nhãn "Chỉ xem" (ghế uỷ quyền hết giờ, mockup W01) (đóng góp)
   const xet = useMemo(() => {
-    if (!user || !dsGhe || !gheNgoi || !mh.data) return [] as DongTinhTrang[];
+    if (!user || !dsGhe || !gheNgoi) return [] as DongTinhTrang[];
     return xetTheTheoGhe({
-      the: tabs.map((x) => ({ pathname: x.pathname, label: x.pathname, moTu: x.moTu })), manHinh: mh.data,
+      the: tabs.map((x) => ({ pathname: x.pathname, label: x.pathname, moTu: x.moTu })), screens: SCREENS,
       nguoi: { permissions: user.permissions, theoChiNhanh: user.theoChiNhanh, camTheoChiNhanh: user.camTheoChiNhanh },
       gheNgoi, nhanGheNgoi: nhanGhe(gheNgoi, t), chiNhanh: cnLam,
       gheKhac: dsGhe.filter((g) => g.id !== gheNgoi.id).map((g) => ({ ghe: g, nhan: nhanGhe(g, t) })),
     });
-  }, [user, dsGhe, gheNgoi, mh.data, tabs, cnLam, t]);
+  }, [user, dsGhe, gheNgoi, tabs, cnLam, t]);
   const khoa = useMemo(() => new Map(xet.filter(theBiKhoa).map((d) => [d.pathname, d])), [xet]);
   const chiXem = useMemo(() => new Map(xet.filter((d) => d.tinhTrang === 'chi-xem').map((d) => [d.pathname, d])), [xet]);
   // Chưa có ghế / danh mục màn (lần đầu tải): thẻ nhớ ghế chưa dựng màn, chờ xét xong; lỗi tải thì không khoá (máy chủ vẫn chặn).
-  const chuaXet = Boolean(user) && (gq.isLoading || mh.isLoading);
+  const chuaXet = Boolean(user) && gq.isLoading;
   // Thẻ vừa bị khoá: báo thanh dưới như đóng thẻ — phiếu dở trong thẻ gỡ ra nhưng vẫn giữ.
   const khoaTruoc = useRef(new Set<string>());
   const moiKhoa = [...khoa.keys()].filter((p) => !khoaTruoc.current.has(p));

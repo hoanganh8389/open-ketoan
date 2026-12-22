@@ -23,7 +23,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Xem: nhan-su:nghi-viec-xem (có số tiền từng người — risk high). Lập / sửa / huỷ hồ sơ nháp, cập nhật bàn giao, lập / tính / gửi duyệt / huỷ bảng quyết toán nháp: :nghi-viec-lap. Duyệt / đóng hồ sơ, duyệt / trả lại / ghi sổ / bỏ ghi sổ bảng quyết toán: :nghi-viec-duyet (kế toán trưởng, chủ). Người lập hồ sơ không tự duyệt (NS_NV_SOD); người tính / gửi duyệt bảng không duyệt (NS_BL_SOD). Không quyền → ẩn nút, máy chủ trả 403."
+      "answer": "Xem: nhan-su:termination-read (có số tiền từng người — risk high). Lập / sửa / huỷ hồ sơ nháp, cập nhật bàn giao, lập / tính / gửi duyệt / huỷ bảng quyết toán nháp: :nghi-viec-lap. Duyệt / đóng hồ sơ, duyệt / trả lại / ghi sổ / bỏ ghi sổ bảng quyết toán: :nghi-viec-duyet (kế toán trưởng, chủ). Người lập hồ sơ không tự duyệt (NS_NV_SOD); người tính / gửi duyệt bảng không duyệt (NS_BL_SOD). Không quyền → ẩn nút, máy chủ trả 403."
     },
     {
       "id": "Q-CHUNG-02",

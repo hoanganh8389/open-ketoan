@@ -44,7 +44,7 @@ type LedgerDoc = ReturnType<typeof buildPayrollDoc> | ReturnType<typeof buildBon
 export const KIND_WORD: Record<RunKind, string> = { salary: 'bảng lương', bonus: 'đợt thưởng', termination: 'bảng quyết toán nghỉ việc', contractor: 'bảng chi cộng tác viên' };
 
 /**
- * Đọc + khoá bảng, kiểm chi nhánh; lõi (Workflow, vòng đời ở Sổ chức năng) quyết định chuyển `verb` có được không; rồi kiểm phiên bản.
+ * Đọc + khoá bảng, kiểm chi nhánh; lõi (Workflow, vòng đời ở modules/phan-quyen/permissions/nhan-su.json) quyết định chuyển `verb` có được không; rồi kiểm phiên bản.
  * Trả bước của lõi (đích, cấp vừa duyệt).
  */
 // [2026-12-14 03:55 PM khanhtd] PHASE-044 — Framework-First: trạng thái / quyền / cấp duyệt / lý do do Workflow lõi quyết, bỏ danh sách trạng thái viết tay (đóng góp)

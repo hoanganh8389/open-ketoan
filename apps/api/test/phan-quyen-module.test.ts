@@ -5,8 +5,7 @@ import { defineModule, screenErrors, type ModuleManifestLike } from '@bizcity/mo
 import { defineAction, runAction } from '@bizcity/platform/core/actions';
 import type { AuthContext } from '@bizcity/platform/core/auth';
 import { db } from '../src/db/client.js';
-import { danhSachManHinh, quyenThaoTac } from '../src/modules/access/man-hinh.js';
-import { kiemActionModule } from '../src/modules/access/man-hinh-module.js';
+import { checkModuleActions } from '../src/modules/access/permissions.js';
 import { setupTenant, type TestCtx } from './helpers.js';
 
 const QUYEN = [
@@ -37,7 +36,7 @@ describe('H13 — manifest extensions.screens[]', () => {
       { ...MAN, key: 'khac.don' },
       { ...MAN, key: 'thu-man.thieu-xem', operations: { them: MAN.operations.them } },
       { ...MAN, key: 'thu-man.quyen-la', operations: { ...MAN.operations, duyet: { permission: 'thu-man:don-duyet', label: 'Duyệt', kind: 'ghi' } } },
-      { ...MAN, key: 'thu-man.sai-tien-to', operations: { xem: { permission: 'kho:chuyen-kho-xem', label: 'Xem', kind: 'xem' } } },
+      { ...MAN, key: 'thu-man.sai-tien-to', operations: { xem: { permission: 'kho:transfer-read', label: 'Xem', kind: 'xem' } } },
       { ...MAN, key: 'thu-man.sai-duong', path: '/kho/chuyen-kho' },
     ]);
     const loi = screenErrors(sai).join(' | ');
@@ -49,16 +48,14 @@ describe('H13 — manifest extensions.screens[]', () => {
     expect(() => defineModule({ manifest: sai })).toThrow(/chưa khai ở permissions/);
   });
 
-  // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — màn module khai ở Sổ chức năng (không ở manifest): action ghi mà quyền không thuộc thao tác nào → cảnh báo (đóng góp)
-  it('action ghi của module phải thuộc một thao tác trong Sổ chức năng', () => {
-    const canhBao = kiemActionModule('pos', [
+  // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — quyền khai ở modules/phan-quyen/permissions: action ghi dùng quyền module chưa khai → cảnh báo (đóng góp)
+  it('action ghi của module dùng quyền chưa khai ở tệp quyền → cảnh báo', () => {
+    const canhBao = checkModuleActions('pos', [
       { id: 'pos.ban', permission: 'pos:sell', effect: 'write' },
       { id: 'pos.xem', permission: 'pos:report', effect: 'read' },
-      { id: 'pos.la', permission: 'pos:khong-co', effect: 'write' },
+      { id: 'pos.la', permission: 'pos:not-declared', effect: 'write' },
     ]);
     expect(canhBao).toEqual([expect.stringContaining('pos.la')]);
-    expect(danhSachManHinh().find((m) => m.key === 'pos.don-ban')).toMatchObject({ ma: 'BH13', duongDan: '/app/pos/don-ban' });
-    expect(quyenThaoTac('pos.don-ban', 'ban')).toBe('pos:sell');
   });
 });
 

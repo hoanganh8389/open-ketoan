@@ -19,7 +19,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Xem: nhan-su:phep-nam-xem. Lập phiếu, huỷ phiếu chờ duyệt: :phep-nam-lap. Duyệt, huỷ phiếu đã duyệt: :phep-nam-duyet (kế toán trưởng, chủ). Người lập không tự duyệt (NS_PN_SOD). Không quyền → ẩn nút; máy chủ 403."
+      "answer": "Xem: nhan-su:annual-leave-read. Lập phiếu, huỷ phiếu chờ duyệt: :phep-nam-lap. Duyệt, huỷ phiếu đã duyệt: :phep-nam-duyet (kế toán trưởng, chủ). Người lập không tự duyệt (NS_PN_SOD). Không quyền → ẩn nút; máy chủ 403."
     },
     {
       "id": "Q-CHUNG-02",

@@ -37,7 +37,7 @@ beforeAll(async () => {
   for (const b of ok(await call<{ data: { id: string; code: string }[] }>(ctx, 'GET', '/api/v1/branches'))) bid[b.code] = String(b.id);
   ok(await call(ctx, 'POST', '/api/v1/warehouses', { code: 'KB-1', branchCode: 'CN02', name: 'Kho CN02', isDefault: true }));
   const vt = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'ke_toan_cn', label: 'Kế toán chi nhánh', kind: 'job', baseRole: 'viewer', reason: 'Vai trò thử' })) as { id: string };
-  for (const p of ['kho:kiem-ke-lap', 'kho:kiem-ke-sua']) ok(await call(ctx, 'POST', `/api/v1/roles/${vt.id}/rules`, { permission: p, effect: 'allow', reason: 'Luật thử' }));
+  for (const p of ['kho:stock-count-create', 'kho:stock-count-update']) ok(await call(ctx, 'POST', `/api/v1/roles/${vt.id}/rules`, { permission: p, effect: 'allow', reason: 'Luật thử' }));
   for (const [ai, denNgay] of [['ha1', ngay(0)], ['ha2', ngay(-1)]] as const) {
     const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: `${ai}@l201.local`, fullName: ai, role: 'viewer', password: 'L201@12345' })) as { id: string };
     uid[ai] = String(u.id);
@@ -83,7 +83,7 @@ describe('L2-01 — EX10 quá hạn uỷ quyền thì gọi thẳng lệnh duy�
 
   it('EX10 quá hạn uỷ quyền: vẫn lập được bằng ghế kế toán chi nhánh, gọi thẳng lệnh ghi nhận (duyệt) bị từ chối', async () => {
     const q = ok(await as('ha2', 'GET', '/api/v1/quyen-chi-nhanh')) as { theoChiNhanh: Record<string, string[]> };
-    expect(q.theoChiNhanh.CN02).not.toContain('kho:kiem-ke-ghi-nhan');
+    expect(q.theoChiNhanh.CN02).not.toContain('kho:stock-count-record');
     const d = ok(await as('ha2', 'POST', '/api/v1/kho/kiem-ke', draft)) as { id: string };
     expect((await as('ha2', 'POST', `/api/v1/kho/kiem-ke/${d.id}/ghi-nhan`, {})).status).toBe(403);
   });

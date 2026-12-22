@@ -17,7 +17,7 @@ import { planGrid } from '../lib/grid';
 import { deniedByRole, planRestriction, sourceOf, type ManHinhDef } from '../lib/man-hinh-grid';
 import { dungBangQuyen, khoaCot, khoaDong, khoaKhoi, trangThai, type Dong, type Khoi } from '../lib/bang-quyen';
 import { suaNhom, taoNhom } from '../lib/luu-quyen';
-import { LoiSo, useDongSo } from '../lib/so-chuc-nang';
+import { LoiSo, useDongSo } from '../lib/permission-rows';
 
 const BORDER = '1px solid rgba(100,116,139,.2)';
 const HEAD_BG = '#e6f4f1';

@@ -10,7 +10,7 @@ import { setShipmentStatus } from '../order-service.js';
 
 export default defineAction({
   id: 'phieu-ban.shipment.status', title: 'Cập nhật trạng thái chuyến giao', tags: ['Đơn đặt hàng'],
-  permission: 'phieu-ban:giao-hang-sua', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
+  permission: 'phieu-ban:delivery-update', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED'],
   input: z.object({
     id: z.string().trim().min(1).max(64), shipmentId: z.string().trim().min(1).max(64),

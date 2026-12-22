@@ -12,9 +12,9 @@ import { ErrorBox, Field, Loading, Modal } from '@/components/ui';
 import { ThanhDanhSach, TheDanhSach, useChonDong, useNutBang } from '@/components/khung';
 import { EntryOpen } from '@/features/ledger/EntriesPage';
 
-export const Q_XEM = 'ke-toan:phan-bo-xem';
-export const Q_CHAY = 'ke-toan:phan-bo-chay';
-export const Q_DUYET = 'ke-toan:phan-bo-duyet';
+export const Q_XEM = 'ke-toan:allocation-read';
+export const Q_CHAY = 'ke-toan:allocation-run';
+export const Q_DUYET = 'ke-toan:allocation-approve';
 const P = '/api/v1/ke-toan/phan-bo-chi-phi';
 const V = '/api/v1/ke-toan/chi-phi-chua-gan-don-vi';
 // [2026-12-16 10:00 AM kiennt] NT-KT-001 — lỗi ghi 4xx đã hiện ở chân hộp thoại kèm mã tra cứu (useKiemLoi): không hiện lặp trong thân; chỉ còn lỗi chân không bắt (403, 5xx, mất kết nối) (đóng góp)

@@ -6,7 +6,7 @@ import { channelInput } from '../domain/channels.js';
 
 export default defineAction({
   id: 'pos.channel.update', title: 'Sửa kênh bán hàng', tags: ['Kênh bán hàng'],
-  permission: 'pos:kenh-ban-sua', effect: 'write', sideEffects: ['masterdata'], idempotency: 'required',
+  permission: 'pos:sales-channel-update', effect: 'write', sideEffects: ['masterdata'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND'],
   input: channelInput.extend({ code: z.string().trim().min(1).max(32) }),
   output: z.record(z.string(), z.unknown()),

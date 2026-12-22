@@ -5,28 +5,28 @@
 // [2026-12-12 01:30 PM khanhtd] PHASE-044 — B6: quyền chấm công, kiểu bảng công, ngày công, ca, đơn từ (đóng góp)
 export const M = '/api/v1/m/nhan-su';
 export const P = {
-  nvXem: 'nhan-su:nhan-vien-xem', nvLap: 'nhan-su:nhan-vien-lap', nvSua: 'nhan-su:nhan-vien-sua',
+  nvXem: 'nhan-su:employee-read', nvLap: 'nhan-su:employee-create', nvSua: 'nhan-su:employee-update',
   // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: duyệt đổi số tài khoản (đóng góp)
-  stkDuyet: 'nhan-su:so-tai-khoan-duyet',
+  stkDuyet: 'nhan-su:bank-account-approve',
   // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: duyệt lệnh chi cấp 1 (kế toán trưởng), cấp 2 (chủ đơn vị) (đóng góp)
-  lcDuyet: 'nhan-su:lenh-chi-duyet', lcDuyet2: 'nhan-su:lenh-chi-duyet-2',
+  lcDuyet: 'nhan-su:payment-order-approve', lcDuyet2: 'nhan-su:payment-order-approve-final',
   // [2026-12-16 03:28 PM khanhtd] PHASE-044 — G05: khai đơn vị BHXH (đóng góp)
-  dvBhSua: 'nhan-su:don-vi-bhxh-sua',
+  dvBhSua: 'nhan-su:insurance-unit-update',
   // [2026-12-17 12:05 PM khanhtd] PHASE-044 — G14 / NT-NS-002: khai danh mục vùng lương, đợt trả lương (đóng góp)
-  cdSua: 'nhan-su:cai-dat-sua',
-  hdXem: 'nhan-su:hop-dong-xem', hdLap: 'nhan-su:hop-dong-lap', hdDuyet: 'nhan-su:hop-dong-duyet', hdHuy: 'nhan-su:hop-dong-huy',
-  blXem: 'nhan-su:bang-luong-xem', blLap: 'nhan-su:bang-luong-lap', blHuy: 'nhan-su:bang-luong-huy',
-  blDuyet: 'nhan-su:bang-luong-duyet', blBoDuyet: 'nhan-su:bang-luong-bo-duyet', baoMat: 'nhan-su:luong-bao-mat-xem',
-  chiXem: 'nhan-su:chi-luong-xem', chiLap: 'nhan-su:chi-luong-lap', chiHuy: 'nhan-su:chi-luong-huy',
-  ccXem: 'nhan-su:cham-cong-xem', ccLap: 'nhan-su:cham-cong-lap', ccDuyet: 'nhan-su:cham-cong-duyet',
-  pnXem: 'nhan-su:phep-nam-xem', pnLap: 'nhan-su:phep-nam-lap', pnDuyet: 'nhan-su:phep-nam-duyet',
-  thXem: 'nhan-su:thuong-xem', thLap: 'nhan-su:thuong-lap', thDuyet: 'nhan-su:thuong-duyet',
+  cdSua: 'nhan-su:setting-update',
+  hdXem: 'nhan-su:labor-contract-read', hdLap: 'nhan-su:labor-contract-create', hdDuyet: 'nhan-su:labor-contract-approve', hdHuy: 'nhan-su:labor-contract-cancel',
+  blXem: 'nhan-su:payroll-read', blLap: 'nhan-su:payroll-create', blHuy: 'nhan-su:payroll-cancel',
+  blDuyet: 'nhan-su:payroll-approve', blBoDuyet: 'nhan-su:payroll-unapprove', baoMat: 'nhan-su:confidential-salary-read',
+  chiXem: 'nhan-su:salary-payment-read', chiLap: 'nhan-su:salary-payment-create', chiHuy: 'nhan-su:salary-payment-cancel',
+  ccXem: 'nhan-su:timesheet-read', ccLap: 'nhan-su:timesheet-create', ccDuyet: 'nhan-su:timesheet-approve',
+  pnXem: 'nhan-su:annual-leave-read', pnLap: 'nhan-su:annual-leave-create', pnDuyet: 'nhan-su:annual-leave-approve',
+  thXem: 'nhan-su:bonus-read', thLap: 'nhan-su:bonus-create', thDuyet: 'nhan-su:bonus-approve',
   // [2026-12-13 06:40 PM khanhtd] PHASE-044 — B9: quyền thuế TNCN (đóng góp)
-  tncnXem: 'nhan-su:thue-tncn-xem', tncnLap: 'nhan-su:thue-tncn-lap', tncnDuyet: 'nhan-su:thue-tncn-duyet',
+  tncnXem: 'nhan-su:personal-income-tax-read', tncnLap: 'nhan-su:personal-income-tax-create', tncnDuyet: 'nhan-su:personal-income-tax-approve',
   // [2026-12-14 03:00 PM khanhtd] PHASE-044 — B10: quyền nghỉ việc (đóng góp)
-  nvViecXem: 'nhan-su:nghi-viec-xem', nvViecLap: 'nhan-su:nghi-viec-lap', nvViecDuyet: 'nhan-su:nghi-viec-duyet',
+  nvViecXem: 'nhan-su:termination-read', nvViecLap: 'nhan-su:termination-create', nvViecDuyet: 'nhan-su:termination-approve',
   // [2026-12-14 06:20 PM khanhtd] PHASE-044 — B11: quyền lương năng suất (đóng góp)
-  nsXem: 'nhan-su:nang-suat-xem', nsLap: 'nhan-su:nang-suat-lap', nsDuyet: 'nhan-su:nang-suat-duyet',
+  nsXem: 'nhan-su:productivity-pay-read', nsLap: 'nhan-su:productivity-pay-create', nsDuyet: 'nhan-su:productivity-pay-approve',
 } as const;
 
 // [2026-12-18 09:40 AM khanhtd] PHASE-044 — G22 / NT-NS-009: trạng thái đăng ký NPT với cơ quan thuế, ngày nộp (đóng góp)

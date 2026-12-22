@@ -19,7 +19,7 @@
   },
   "permissions": [
     {
-      "key": "thue:bo-tich-xuat-vat",
+      "key": "thue:vat-flag-clear",
       "label": "Bỏ tích Xuất VAT: đổi ô Xuất VAT trên dòng đơn mua, chính sách mua, đơn bán, chính sách bán (cả Mua và Bán)",
       "roles": [
         "owner",
@@ -29,7 +29,7 @@
       "risk": "high"
     },
     {
-      "key": "thue:bao-cao-khong-xuat-vat-xem",
+      "key": "thue:report-non-vat-sales-read",
       "label": "Báo cáo hàng không xuất VAT: Xem",
       "roles": [
         "owner",
@@ -41,7 +41,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:to-khai-gtgt-xem",
+      "key": "thue:vat-return-read",
       "label": "Khai thuế GTGT: Xem",
       "roles": [
         "owner",
@@ -53,7 +53,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:to-khai-gtgt-luu",
+      "key": "thue:vat-return-save",
       "label": "Khai thuế GTGT: Lưu tờ khai",
       "roles": [
         "owner",
@@ -63,7 +63,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:to-khai-gtgt-bo-sung",
+      "key": "thue:vat-return-supplement",
       "label": "Khai thuế GTGT: Lập tờ khai bổ sung",
       "roles": [
         "owner",
@@ -73,7 +73,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:to-khai-gtgt-chap-nhan",
+      "key": "thue:vat-return-accept",
       "label": "Khai thuế GTGT: Đánh dấu cơ quan thuế chấp nhận",
       "roles": [
         "owner",
@@ -82,7 +82,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:to-khai-gtgt-xoa",
+      "key": "thue:vat-return-delete",
       "label": "Khai thuế GTGT: Xoá lần khai chưa chấp nhận",
       "roles": [
         "owner",
@@ -92,7 +92,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:quyet-toan-tndn-xem",
+      "key": "thue:cit-finalization-read",
       "label": "Quyết toán thuế TNDN: Xem",
       "roles": [
         "owner",
@@ -104,7 +104,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:quyet-toan-tndn-luu",
+      "key": "thue:cit-finalization-save",
       "label": "Quyết toán thuế TNDN: Lưu tờ khai",
       "roles": [
         "owner",
@@ -114,7 +114,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:hoa-don-cqt-xem",
+      "key": "thue:authority-invoice-read",
       "label": "Hoá đơn từ cơ quan thuế: Xem",
       "roles": [
         "owner",
@@ -126,7 +126,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:hoa-don-cqt-nhap",
+      "key": "thue:authority-invoice-import",
       "label": "Hoá đơn từ cơ quan thuế: Nhập hoá đơn từ cổng",
       "roles": [
         "owner",
@@ -136,7 +136,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:hoa-don-cqt-tham-chieu",
+      "key": "thue:authority-invoice-reference",
       "label": "Hoá đơn từ cơ quan thuế: Chuyển thành chứng từ tham chiếu",
       "roles": [
         "owner",
@@ -146,7 +146,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:hoa-don-cqt-xoa",
+      "key": "thue:authority-invoice-delete",
       "label": "Hoá đơn từ cơ quan thuế: Xoá hoá đơn đã nhập",
       "roles": [
         "owner",
@@ -156,7 +156,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:hoa-don-rui-ro-xem",
+      "key": "thue:risky-invoice-read",
       "label": "Cảnh báo hoá đơn rủi ro: Xem",
       "roles": [
         "owner",
@@ -168,7 +168,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:hoa-don-rui-ro-sua",
+      "key": "thue:risky-invoice-update",
       "label": "Cảnh báo hoá đơn rủi ro: Thêm / sửa người nộp thuế rủi ro",
       "roles": [
         "owner",
@@ -178,7 +178,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:hoa-don-rui-ro-xoa",
+      "key": "thue:risky-invoice-delete",
       "label": "Cảnh báo hoá đơn rủi ro: Xoá người nộp thuế rủi ro",
       "roles": [
         "owner",
@@ -188,7 +188,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:nguoi-nop-thue-xem",
+      "key": "thue:taxpayer-read",
       "label": "Thông tin người nộp thuế: Xem",
       "roles": [
         "owner",
@@ -200,7 +200,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:nguoi-nop-thue-sua",
+      "key": "thue:taxpayer-update",
       "label": "Thông tin người nộp thuế: Sửa",
       "roles": [
         "owner",
@@ -210,7 +210,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:bo-sung-thong-tin-xem",
+      "key": "thue:tax-info-read",
       "label": "Bổ sung thông tin thuế: Xem",
       "roles": [
         "owner",
@@ -222,7 +222,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:bo-sung-thong-tin-sua",
+      "key": "thue:tax-info-update",
       "label": "Bổ sung thông tin thuế: Ghi thông tin thuế",
       "roles": [
         "owner",
@@ -232,7 +232,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:bo-sung-thong-tin-xoa",
+      "key": "thue:tax-info-delete",
       "label": "Bổ sung thông tin thuế: Xoá thông tin thuế",
       "roles": [
         "owner",
@@ -242,7 +242,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:phan-loai-dai-han-xem",
+      "key": "thue:long-term-classification-read",
       "label": "Phân loại dài hạn (B01): Xem",
       "roles": [
         "owner",
@@ -254,7 +254,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:phan-loai-dai-han-luu",
+      "key": "thue:long-term-classification-save",
       "label": "Phân loại dài hạn (B01): Lưu phần dài hạn",
       "roles": [
         "owner",
@@ -264,7 +264,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:cn-bang-ke-ban-ra-xem",
+      "key": "thue:report-output-invoices-read",
       "label": "Bảng kê hoá đơn, chứng từ bán ra — xem",
       "roles": [
         "owner",
@@ -277,7 +277,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:cn-bang-ke-ban-ra-in",
+      "key": "thue:report-output-invoices-print",
       "label": "Bảng kê hoá đơn, chứng từ bán ra — in",
       "roles": [
         "owner",
@@ -290,7 +290,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:cn-bang-ke-ban-ra-xuat",
+      "key": "thue:report-output-invoices-export",
       "label": "Bảng kê hoá đơn, chứng từ bán ra — xuất excel",
       "roles": [
         "owner",
@@ -303,7 +303,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:cn-bang-ke-mua-vao-xem",
+      "key": "thue:report-input-invoices-read",
       "label": "Bảng kê hoá đơn, chứng từ mua vào — xem",
       "roles": [
         "owner",
@@ -316,7 +316,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:cn-bang-ke-mua-vao-in",
+      "key": "thue:report-input-invoices-print",
       "label": "Bảng kê hoá đơn, chứng từ mua vào — in",
       "roles": [
         "owner",
@@ -329,7 +329,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:cn-bang-ke-mua-vao-xuat",
+      "key": "thue:report-input-invoices-export",
       "label": "Bảng kê hoá đơn, chứng từ mua vào — xuất excel",
       "roles": [
         "owner",
@@ -342,7 +342,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:cn-tong-hop-xem",
+      "key": "thue:report-vat-annual-summary-read",
       "label": "Bảng tổng hợp quyết toán thuế GTGT năm — xem",
       "roles": [
         "owner",
@@ -355,7 +355,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:cn-tong-hop-in",
+      "key": "thue:report-vat-annual-summary-print",
       "label": "Bảng tổng hợp quyết toán thuế GTGT năm — in",
       "roles": [
         "owner",
@@ -368,7 +368,7 @@
       "risk": "low"
     },
     {
-      "key": "thue:cn-tong-hop-xuat",
+      "key": "thue:report-vat-annual-summary-export",
       "label": "Bảng tổng hợp quyết toán thuế GTGT năm — xuất excel",
       "roles": [
         "owner",

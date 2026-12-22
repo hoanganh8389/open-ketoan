@@ -34,11 +34,23 @@ Viết bằng tiếng Việt, dùng thuật ngữ kế toán / quản trị chu�
 3. **Chứng từ bán hàng trong ngày không ghi sổ ngay.** Cần **chốt sổ theo ngày**: hết ngày (hoặc hết ca) mới đưa vào sổ kế toán, để giảm sai sót và tránh đảo đi đảo lại. Trước khi chốt phải **kiểm tra (validate) chứng từ lỗi**, giao lỗi cho đúng người xử lý, quy trách nhiệm, dần dần làm sạch dữ liệu.
 4. **Truy vết xuyên suốt**: từ chứng từ, xem được ai lập, ai sửa, ai duyệt, ai chốt, ai ghi sổ, ở chi nhánh nào, lúc nào; nhân sự tham gia xuyên suốt hệ thống.
 5. **Báo cáo theo phân hệ.** Mỗi phân hệ phải có báo cáo nghiệp vụ của mình (như HTsoft: mỗi tab có nút Báo cáo riêng). Không dồn hết vào phân hệ kế toán.
-6. **Phân quyền là trung tâm khai báo.** Có một nơi (component) khai báo: phân hệ → màn hình → tính năng / chức năng → thao tác → quyền → người phụ trách. Màn mới nào cũng phải khai ở đây trước, theo quy tắc. Sửa hay xoá một chức năng cũng phải làm ở phân quyền trước rồi mới lan ra các phân hệ.
-7. **Khai báo thủ công theo quy tắc, không tự động quét lung tung.** Mỗi khi làm tính năng: viết tệp MD mô tả → khai vào phân hệ phân quyền (có rà soát) → mới code. Nạp sẵn toàn bộ chức năng đang có vào sổ khai báo một lần, để không phụ thuộc phân hệ tự khai.
+6. **Phân quyền là trung tâm khai báo — ĐÃ CHỐT 22/12 (mục 2b).** Quyền khai ở MỘT nơi, bằng JSON, mã tiếng Anh, nhãn tiếng Việt: module → nhóm → quyền (+ vòng đời chứng từ của nhóm). Màn, đường dẫn, menu là code của module (route API, route / màn giao diện), không nằm trong tệp quyền.
+7. **Khai trước, code sau, cổng quét chặn.** Mỗi tính năng: viết MD mô tả → khai quyền vào tệp quyền → code route gắn đúng mã quyền. Cổng quét toàn bộ route mỗi lần đẩy: dùng mã chưa khai, khai mà không dùng, mã tiếng Việt → chặn. Khai sai thì người làm tính năng sửa; git giữ vết, cả team cùng thấy.
 8. **Các module khác lấy quyền qua API người dùng** của phân quyền (quyền + phạm vi chi nhánh / kho), từ đó dựng **không gian làm việc** của từng người: làm ở chi nhánh nào, thấy màn nào, việc gì.
 9. Giao diện gọn, ít chữ, ít cảnh báo; giống thói quen phần mềm cũ để người dùng không sợ.
 10. Học HTsoft cách chia phân hệ và chia nhân sự theo vai, đồng thời bổ sung tính năng còn thiếu so với HTsoft.
+
+## 2b. Kiến trúc phân quyền đã chốt (22/12/2026) — mọi đề xuất phải giữ
+
+| Lớp | Ở đâu | Chứa gì |
+|---|---|---|
+| Khai báo quyền | `modules/phan-quyen/permissions/<module>.json` | module → groups[] → permissions[] { key `<module>:<resource>-<action>` tiếng Anh, action, label tiếng Việt, risk, roles, impliedBy } + `workflow` của nhóm (vòng đời chứng từ: states, transitions gác bằng mã quyền) |
+| Route API | code phân hệ / module | `requirePermission(perm('kho:transfer-approve'))`, action `permission: '…'`; lệnh dùng chung của lõi gác ở `route-guards.ts` |
+| Màn giao diện | `apps/web/src/screens/<nhóm menu>.ts` | đường dẫn, mã màn, chỗ trên menu, `actions` → mã quyền gác nút; trang gọi `useScreenActions(id)` |
+| Quyền của người dùng | CSDL | vai trò (hệ thống / của đơn vị) → luật Cho / Cấm theo mã quyền, theo chi nhánh; `GET /api/v1/auth/me` |
+| Cổng | `npm run kiem:quyen` (hook pre-push) | P1 khuôn + tiếng Anh · P2 trùng · P3 vòng đời · P4 manifest là bản sinh · P5/P6 route, màn dùng mã chưa khai · P7 quyền mồ côi · P8 người phụ trách, ký duyệt |
+
+Hướng dẫn đầy đủ: `docs/standard/phan-quyen/DANG-KY-CHUC-NANG.md`.
 
 ---
 
@@ -239,9 +251,10 @@ Trả lời lần lượt, mỗi mục có bảng / sơ đồ chữ (mermaid đ�
 
 | Nội dung | Tệp |
 |---|---|
-| Sổ đăng ký màn × thao tác | `apps/api/src/modules/access/man-hinh.ts`, `man-hinh-module.ts`, `apps/api/src/phan-he/*/man-hinh-*.ts` |
-| Bố trí menu | `apps/web/src/layout/menu-gon.ts`, `apps/web/src/phan-he/*/menu.ts`, `ten-man.ts` |
-| Kiểm kê quyền | `docs/standard/phan-quyen/kiem-ke.json`, `tgs-ma-chuc-nang.json`, `tgs-nhom.json` |
+| Khai báo quyền + vòng đời | `modules/phan-quyen/permissions/<module>.json`; đọc lúc chạy: `apps/api/src/modules/access/permissions.ts`, `workflows.ts`, `route-guards.ts`, `workspace.ts` |
+| Màn, menu giao diện | `apps/web/src/screens/*.ts`, `apps/web/src/layout/menu-gon.ts`, `apps/web/src/lib/screenActions.ts` |
+| Cổng quyền | `scripts/cong-quyen.mjs`, `scripts/sinh-quyen.mjs`; bảng đổi mã cũ → mới `modules/phan-quyen/permissions/_renames.json` (migration 0264) |
+| Kiểm kê quyền cũ (tham khảo) | `docs/standard/phan-quyen/tgs-ma-chuc-nang.json`, `tgs-nhom.json` |
 | Chuẩn khai báo chức năng | `docs/dac-ta-nghiep-vu/khong-gian-lam-viec/CHUAN-KHAI-BAO-CHUC-NANG.md` |
 | Sổ chứng từ chung | `db/migrations/0158_so_chung_tu_chung.sql`, `0166_chuan_loai_va_vong_doi_chung_tu.sql` |
 | POS ghi sổ ngay | `modules/pos/api/actions/order-create.ts`, `modules/pos/api/debt.ts` |

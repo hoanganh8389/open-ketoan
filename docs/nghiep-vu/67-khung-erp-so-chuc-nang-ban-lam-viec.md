@@ -1,5 +1,12 @@
 # 67 — Khung ERP: Sổ chức năng + Bàn làm việc
 
+> **Cập nhật 22/12 (tối) — đã đổi kiến trúc, mục 2–7 dưới đây là lịch sử.** "Sổ chức năng" (một JSON gộp cả màn, menu, quyền, vòng đời) đã bỏ vì trộn hai việc. Nay:
+> - **Quyền** khai ở `modules/phan-quyen/permissions/<module>.json` — chỉ quyền + vòng đời, mã tiếng Anh `<module>:<resource>-<action>`, nhãn tiếng Việt (601 mã cũ đã đổi, migration 0264, bảng `_renames.json`).
+> - **Màn, menu** là code giao diện: `apps/web/src/screens/<nhóm menu>.ts` (`actions` → mã quyền); **route API** ghi thẳng `perm('<mã>')`; lệnh lõi dùng chung ở `route-guards.ts`.
+> - **Cổng** `npm run kiem:quyen` quét route + màn: mã chưa khai, quyền mồ côi, mã tiếng Việt → chặn.
+> - API: `/api/v1/permissions`, `/api/v1/permissions/workflows`, `/api/v1/workspace`. HT12 thẻ **Danh mục quyền**.
+> Hướng dẫn: [DANG-KY-CHUC-NANG.md](../standard/phan-quyen/DANG-KY-CHUC-NANG.md).
+
 > Nhánh `feat/erp-khung-viec` (local, chưa đẩy). Ngày 22/12/2026.
 
 ## 1. Hướng đi

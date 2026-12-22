@@ -18,7 +18,6 @@ import { useAppMenu } from '../../layout/useAppMenu';
 import { ModuleIcon } from '../../phan-he/icons';
 import { GonIcon } from '../../layout/SideNav';
 import { useGonGroups } from '../../layout/useGon';
-import { useBoCuc } from '../../layout/so-chuc-nang';
 import { ChucNangPhanHe } from './ChucNangPhanHe';
 import { Loading } from '@ketoan/ui-kit';
 import { GROUP_FLOWS, MODULE_FLOWS } from '../../phan-he/flows';
@@ -86,11 +85,9 @@ export function GroupHomePage() {
   const [sp, setSp] = useSearchParams();
   const [help, setHelp] = useState(false);
   const groups = useGonGroups(menu);
-  const so = useBoCuc();
   const g = groups.find((x) => x.key === key);
-  if (!so) return <Loading />;
   if (!g) return <div className="card card-body">Không có nhóm "{key}" hoặc bạn chưa được cấp chức năng nào trong nhóm này. <Link to="/">Về trang Tổng quan</Link></div>;
-  const seen = new Set([...groups.flatMap((x) => [...x.sections, ...x.reports].flatMap((s) => s.items.map((i) => i.path!.split('?')[0]))), ...moDuocNgoaiMenu(menu, so)]);
+  const seen = new Set([...groups.flatMap((x) => [...x.sections, ...x.reports].flatMap((s) => s.items.map((i) => i.path!.split('?')[0]))), ...moDuocNgoaiMenu(menu)]);
   // [2026-11-13 02:55 PM Võ Hoàng] UX-14 — luồng chi tiết khoá theo nhóm menu (chữ chốt cap-nhat-ux/14) (đóng góp)
   const Flow = GROUP_FLOWS[g.key];
   // [2026-11-15 Nguyễn Văn Thủy] Mua hàng / Bán hàng: vào là mở Luồng chi tiết; sơ đồ rút gọn là nút phụ (?xem=rut-gon) (đóng góp)
@@ -127,7 +124,7 @@ export function GroupHomePage() {
   }
   return (
     <>
-      {xem === 'chuc-nang' ? <>{veSoDo}<ChucNangPhanHe g={g} so={so} /></>
+      {xem === 'chuc-nang' ? <>{veSoDo}<ChucNangPhanHe g={g} /></>
         : xem === 'tru-cot' && g.module ? <>{veSoDo}<PillarMatrix module={g.module} compact /></>
         : xem === 'chi-tiet' && Flow ? <>{flowFirst ? thanhLuong : veSoDo}<Flow /></>
         : soDo ? (
@@ -153,7 +150,7 @@ export function GroupHomePage() {
         )
         : (
           <>
-            <ChucNangPhanHe g={g} so={so} />
+            <ChucNangPhanHe g={g} />
             <div className="card sd-links"><div>{nutPhu}</div></div>
           </>
         )}

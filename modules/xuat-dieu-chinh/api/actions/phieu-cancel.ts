@@ -6,7 +6,7 @@ import { branchOfPhieu } from '../store.js';
 
 export default defineAction({
   id: 'xuat-dieu-chinh.phieu.cancel', title: 'Huỷ phiếu xuất điều chỉnh (bút toán đảo)', tags: ['Phiếu xuất điều chỉnh'],
-  permission: 'xuat-dieu-chinh:phieu-huy', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
+  permission: 'xuat-dieu-chinh:voucher-cancel', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN', 'PERIOD_LOCKED'],
   input: z.object({ id: z.string().trim().min(1).max(64), reason: z.string().trim().max(500).default('') }),
   output: z.record(z.string(), z.unknown()),

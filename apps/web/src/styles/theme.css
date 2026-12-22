@@ -2412,7 +2412,7 @@ html .page-header .dau-trang-thanh .btn.btn-help { color: inherit; border-color:
 .blv-ph-ds { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 4px 0 0 23px; font-size: 12.5px; }
 .blv-ph-ds a, .blv-ph-bc { color: var(--base, #1d4ed8); text-decoration: none; }
 .blv-ph-bc { display: inline-block; margin: 3px 0 0 23px; font-size: 12px; }
-/* [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — trang phân hệ: chức năng theo loại, dựng từ Sổ chức năng (đóng góp) */
+/* [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — trang phân hệ: chức năng theo loại, dựng từ src/screens (đóng góp) */
 .cnph { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; align-items: start; margin-bottom: 10px; }
 .cnph-cot { margin: 0; padding: 0 0 6px; }
 .cnph-cot > header { padding: 9px 12px; font-weight: 700; border-left: 4px solid; border-bottom: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; }

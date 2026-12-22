@@ -1,29 +1,28 @@
-// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — menu lõi dựng từ Sổ chức năng, bỏ menu.ts của từng phân hệ (đóng góp)
+// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — menu lõi dựng từ màn của giao diện (src/screens), bỏ menu.ts của từng phân hệ (đóng góp)
 /**
- * MENU LÕI = SỔ CHỨC NĂNG (modules/phan-quyen/so-chuc-nang/*.json): tên, mã, đường dẫn, quyền Xem của mọi màn khai ở sổ,
+ * MENU LÕI = MÀN CỦA GIAO DIỆN (src/screens/<nhóm menu>.ts): tên, mã, đường dẫn, quyền Xem của mọi màn,
  * không khai ở src/phan-he/<key>/menu.ts nữa. Nhóm = phân hệ máy chủ (ẩn theo phân hệ đang bật); bố trí menu trái ở menu-gon.ts.
  * Add-in gắn thêm mục qua manifest.menu + menuParent (mặc định nhóm Hệ thống → mục "Khác" của menu trái).
  */
 import { WEB_MODULES, type WebModule } from '../phan-he';
 import type { MenuItem } from '@ketoan/contracts';
-import { dungMenu, khoaNhom } from './so-menu';
-import { SO } from './so-chuc-nang';
+import { buildMenu, moduleGroupKey } from '../screens';
 
 export { SECTION_PREFIX, isSection } from './menu-helpers';
 
 /** Tên nhóm = tên phân hệ giao diện cùng mã, không có thì giữ mã. */
 export const tenNhom = (key: string) => WEB_MODULES.find((m) => m.key === key)?.label ?? key;
 
-/** Menu chung: mỗi phân hệ máy chủ một nhóm, mục theo thứ tự của sổ. */
-export const CORE_MENU: MenuItem[] = dungMenu(SO, tenNhom);
+/** Menu chung: mỗi phân hệ máy chủ một nhóm, mục theo thứ tự khai ở src/screens. */
+export const CORE_MENU: MenuItem[] = buildMenu(tenNhom);
 
 /** Phân hệ phía giao diện (trang Tổng quan, menu điện thoại): khai ở src/phan-he/<key>/manifest.ts. */
 export type AppModule = WebModule;
 export const MODULES: AppModule[] = WEB_MODULES;
 
-/** Nhóm menu của một phân hệ máy chủ (key nhóm = mod-<`module` của chức năng trong sổ>). */
+/** Nhóm menu của một phân hệ máy chủ (key nhóm = mod-<`module` của màn>). */
 export function moduleMenu(menu: MenuItem[], moduleKey: string): MenuItem[] {
-  return menu.filter((g) => g.key === khoaNhom(moduleKey));
+  return menu.filter((g) => g.key === moduleGroupKey(moduleKey));
 }
 
 /** Phân hệ chứa đường dẫn; phân hệ đang chọn được ưu tiên nếu nó cũng chứa đường dẫn đó. */
@@ -56,7 +55,7 @@ export function mergeAddInMenu(core: MenuItem[], addins: AddInManifestDto[]): Me
   const menu = core.map((m) => ({ ...m, children: m.children ? [...m.children] : undefined }));
   for (const a of addins) {
     if (!a.menu?.length) continue;
-    const parent = menu.find((m) => m.key === khoaNhom(a.menuParent ?? 'he-thong')) ?? menu.find((m) => m.key === khoaNhom('he-thong'));
+    const parent = menu.find((m) => m.key === moduleGroupKey(a.menuParent ?? 'he-thong')) ?? menu.find((m) => m.key === moduleGroupKey('he-thong'));
     parent?.children?.push(...a.menu);
   }
   return menu;

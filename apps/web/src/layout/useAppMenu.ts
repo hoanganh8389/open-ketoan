@@ -1,5 +1,5 @@
 /**
- * Menu chức năng của người dùng hiện tại: menu lõi (Sổ chức năng, quyền Xem khai ở sổ) + mục add-in, bỏ mục không có quyền.
+ * Menu chức năng của người dùng hiện tại: menu lõi (src/screens, quyền Xem khai ở màn) + mục add-in, bỏ mục không có quyền.
  * Dùng chung cho khung trang, trang Tổng quan, trang chủ phân hệ (react-query giữ đệm, gọi nhiều chỗ không tốn thêm).
  */
 import { useQuery } from '@tanstack/react-query';

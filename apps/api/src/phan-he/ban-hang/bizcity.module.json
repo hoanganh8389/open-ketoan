@@ -19,47 +19,47 @@
   },
   "permissions": [
     {
-      "key": "ban-hang:hoa-don-xem",
+      "key": "ban-hang:invoice-read",
       "label": "Xem hoá đơn bán hàng",
       "risk": "low"
     },
     {
-      "key": "ban-hang:hoa-don-lap",
+      "key": "ban-hang:invoice-create",
       "label": "Lập / sửa hoá đơn bán hàng (cửa nạp chứng từ)",
       "risk": "low"
     },
     {
-      "key": "ban-hang:hoa-don-huy",
+      "key": "ban-hang:invoice-cancel",
       "label": "Huỷ hoá đơn bán hàng",
       "risk": "low"
     },
     {
-      "key": "ban-hang:hoa-don-xuat",
+      "key": "ban-hang:invoice-export",
       "label": "Xuất Excel hoá đơn bán hàng (bảng kê bán hàng)",
       "risk": "low"
     },
     {
-      "key": "ban-hang:tra-hang-xem",
+      "key": "ban-hang:return-read",
       "label": "Xem phiếu hàng bán trả lại",
       "risk": "low"
     },
     {
-      "key": "ban-hang:tra-hang-lap",
+      "key": "ban-hang:return-create",
       "label": "Lập / sửa phiếu hàng bán trả lại (cửa nạp chứng từ)",
       "risk": "low"
     },
     {
-      "key": "ban-hang:tra-hang-huy",
+      "key": "ban-hang:return-cancel",
       "label": "Huỷ phiếu hàng bán trả lại",
       "risk": "low"
     },
     {
-      "key": "ban-hang:tra-hang-xuat",
+      "key": "ban-hang:return-export",
       "label": "Xuất Excel phiếu hàng bán trả lại (bảng kê bán hàng)",
       "risk": "low"
     },
     {
-      "key": "ban-hang:hoa-don-sua",
+      "key": "ban-hang:invoice-update",
       "label": "Sửa hoá đơn bán hàng",
       "roles": [
         "owner",
@@ -69,7 +69,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:hoa-don-duyet",
+      "key": "ban-hang:invoice-approve",
       "label": "Duyệt / bỏ duyệt hoá đơn bán hàng",
       "roles": [
         "owner",
@@ -78,7 +78,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:tra-hang-sua",
+      "key": "ban-hang:return-update",
       "label": "Sửa phiếu hàng bán trả lại",
       "roles": [
         "owner",
@@ -88,7 +88,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:tra-hang-duyet",
+      "key": "ban-hang:return-approve",
       "label": "Duyệt / bỏ duyệt phiếu hàng bán trả lại",
       "roles": [
         "owner",
@@ -97,7 +97,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:chuong-trinh-xem",
+      "key": "ban-hang:sales-program-read",
       "label": "Xem chương trình bán",
       "roles": [
         "owner",
@@ -109,7 +109,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:chuong-trinh-lap",
+      "key": "ban-hang:sales-program-create",
       "label": "Thêm chương trình bán",
       "roles": [
         "owner",
@@ -119,7 +119,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:chuong-trinh-sua",
+      "key": "ban-hang:sales-program-update",
       "label": "Sửa / ngừng chương trình bán",
       "roles": [
         "owner",
@@ -129,7 +129,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:chuong-trinh-han-muc",
+      "key": "ban-hang:sales-program-limit-update",
       "label": "Đổi hạn mức chương trình bán theo cửa hàng",
       "roles": [
         "owner",
@@ -139,7 +139,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:cn-bieu-do-xem",
+      "key": "ban-hang:sales-chart-read",
       "label": "Biểu đồ bán hàng — sử dụng",
       "roles": [
         "owner",
@@ -152,7 +152,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:cn-bao-cao-xem",
+      "key": "ban-hang:report-sales-detail-read",
       "label": "Sổ chi tiết bán hàng — xem",
       "roles": [
         "owner",
@@ -165,7 +165,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:cn-bao-cao-in",
+      "key": "ban-hang:report-sales-detail-print",
       "label": "Sổ chi tiết bán hàng — in",
       "roles": [
         "owner",
@@ -178,7 +178,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:cn-bao-cao-xuat",
+      "key": "ban-hang:report-sales-detail-export",
       "label": "Sổ chi tiết bán hàng — xuất excel",
       "roles": [
         "owner",
@@ -191,7 +191,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:cn-tong-hop-xem",
+      "key": "ban-hang:report-sales-summary-read",
       "label": "Tổng hợp bán hàng — xem",
       "roles": [
         "owner",
@@ -204,7 +204,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:cn-tong-hop-in",
+      "key": "ban-hang:report-sales-summary-print",
       "label": "Tổng hợp bán hàng — in",
       "roles": [
         "owner",
@@ -217,7 +217,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:cn-tong-hop-xuat",
+      "key": "ban-hang:report-sales-summary-export",
       "label": "Tổng hợp bán hàng — xuất excel",
       "roles": [
         "owner",
@@ -230,7 +230,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:cn-thu-tien-xem",
+      "key": "ban-hang:report-collection-by-method-read",
       "label": "Thu tiền theo hình thức thanh toán — xem",
       "roles": [
         "owner",
@@ -243,7 +243,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:cn-thu-tien-in",
+      "key": "ban-hang:report-collection-by-method-print",
       "label": "Thu tiền theo hình thức thanh toán — in",
       "roles": [
         "owner",
@@ -256,7 +256,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:cn-thu-tien-xuat",
+      "key": "ban-hang:report-collection-by-method-export",
       "label": "Thu tiền theo hình thức thanh toán — xuất excel",
       "roles": [
         "owner",
@@ -269,7 +269,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:cn-thu-tien-ban-hang-xem",
+      "key": "ban-hang:report-sales-collection-reconcile-read",
       "label": "Đối chiếu chứng từ bán hàng và thu tiền — xem",
       "roles": [
         "owner",
@@ -282,7 +282,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:cn-thu-tien-ban-hang-in",
+      "key": "ban-hang:report-sales-collection-reconcile-print",
       "label": "Đối chiếu chứng từ bán hàng và thu tiền — in",
       "roles": [
         "owner",
@@ -295,7 +295,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:cn-thu-tien-ban-hang-xuat",
+      "key": "ban-hang:report-sales-collection-reconcile-export",
       "label": "Đối chiếu chứng từ bán hàng và thu tiền — xuất excel",
       "roles": [
         "owner",
@@ -308,7 +308,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:cn-lai-gop-xem",
+      "key": "ban-hang:report-gross-profit-read",
       "label": "Lãi gộp theo mặt hàng — xem",
       "roles": [
         "owner",
@@ -321,7 +321,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:cn-lai-gop-in",
+      "key": "ban-hang:report-gross-profit-print",
       "label": "Lãi gộp theo mặt hàng — in",
       "roles": [
         "owner",
@@ -334,7 +334,7 @@
       "risk": "low"
     },
     {
-      "key": "ban-hang:cn-lai-gop-xuat",
+      "key": "ban-hang:report-gross-profit-export",
       "label": "Lãi gộp theo mặt hàng — xuất excel",
       "roles": [
         "owner",

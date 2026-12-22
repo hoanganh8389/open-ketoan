@@ -129,7 +129,7 @@
       "risk": "low"
     },
     {
-      "key": "pos:kenh-ban-lap",
+      "key": "pos:sales-channel-create",
       "label": "Kênh bán hàng — thêm kênh (NT-BH-031)",
       "roles": [
         "owner",
@@ -139,7 +139,7 @@
       "risk": "low"
     },
     {
-      "key": "pos:kenh-ban-sua",
+      "key": "pos:sales-channel-update",
       "label": "Kênh bán hàng — sửa tên / loại online-offline / thứ tự, dùng lại kênh đã ngừng (NT-BH-031)",
       "roles": [
         "owner",
@@ -149,7 +149,7 @@
       "risk": "low"
     },
     {
-      "key": "pos:kenh-ban-xoa",
+      "key": "pos:sales-channel-delete",
       "label": "Kênh bán hàng — ngừng dùng kênh (thay cho xoá: kênh đã dùng không xoá, ECP-13; NT-BH-031)",
       "roles": [
         "owner",

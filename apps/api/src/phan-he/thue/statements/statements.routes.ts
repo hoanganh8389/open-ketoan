@@ -25,7 +25,7 @@ import { MANUAL_KEYS, vatReturnService } from './vat-return.service.js';
 import { CIT_MANUAL_KEYS, TAXPAYER_FIELDS, citReturnService, taxpayerService } from './cit-return.service.js';
 import { defineAction, mountActions, type AnyActionDef } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — lệnh tờ khai / phần dài hạn gác theo thao tác màn Thuế đã đăng ký (đóng góp)
-import { quyenThaoTac } from '../../../modules/access/man-hinh.js';
+import { perm } from '../../../modules/access/permissions.js';
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
 const branchCodes = z
@@ -97,7 +97,7 @@ export const statementsWriteActions: AnyActionDef[] = [
   //   cùng đường, cùng dịch vụ; thêm bằng chứng + Idempotency-Key. DELETE lấy đầu vào từ query (như route cũ).
   defineAction({
     id: 'thue.vat-return.delete', title: 'Xoá một lần khai tờ khai thuế GTGT chưa được chấp nhận', tags: ['Thuế'],
-    get permission() { return quyenThaoTac('thue.to-khai-gtgt', 'xoa'); }, // [2026-11-13 08:00 PM kiennt] NT-HT-003 — xoá lần khai theo thao tác màn ACC66 (đóng góp)
+    get permission() { return perm('thue:vat-return-delete'); }, // [2026-11-13 08:00 PM kiennt] NT-HT-003 — xoá lần khai theo thao tác màn ACC66 (đóng góp)
     effect: 'write', sideEffects: ['documents'], idempotency: 'required',
     input: oneReturn, output: anyOut,
     expose: { http: { method: 'DELETE', path: '/api/v1/vat-returns' }, mcp: false, ai: 'deny' },
@@ -106,7 +106,7 @@ export const statementsWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'thue.vat-return.accept', title: 'Đánh dấu cơ quan thuế chấp nhận tờ khai thuế GTGT', tags: ['Thuế'],
-    get permission() { return quyenThaoTac('thue.to-khai-gtgt', 'chapNhan'); }, // [2026-11-13 08:00 PM kiennt] NT-HT-003 — đánh dấu chấp nhận theo thao tác màn ACC66 (đóng góp)
+    get permission() { return perm('thue:vat-return-accept'); }, // [2026-11-13 08:00 PM kiennt] NT-HT-003 — đánh dấu chấp nhận theo thao tác màn ACC66 (đóng góp)
     effect: 'write', sideEffects: ['documents'], idempotency: 'required',
     input: oneReturn, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/vat-returns/accept' }, mcp: false, ai: 'deny' },
@@ -115,7 +115,7 @@ export const statementsWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'thue.long-term-balance.update', title: 'Lưu phần dài hạn của một ngày (thay toàn bộ)', tags: ['Báo cáo tài chính'],
-    get permission() { return quyenThaoTac('thue.phan-loai-dai-han', 'luu'); }, /* [2026-11-13 08:00 PM kiennt] NT-HT-003 — gác theo thao tác màn đã đăng ký (đóng góp) */ effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('thue:long-term-classification-save'); }, /* [2026-11-13 08:00 PM kiennt] NT-HT-003 — gác theo thao tác màn đã đăng ký (đóng góp) */ effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: z.object({ asOf: date, lines: z.array(z.object({ accountCode: z.string().trim().min(1), partnerCode: z.string().trim().nullish(), amount: z.coerce.number(), note: z.string().optional() })) }), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/long-term-balances' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'long_term_balance' },
@@ -138,7 +138,7 @@ export const statementsWriteActions: AnyActionDef[] = [
 export const statementsMoreWriteActions: AnyActionDef[] = [
   defineAction({
     id: 'thue.vat-return.save', title: 'Lưu tờ khai thuế GTGT (nháp hoặc chính thức)', tags: ['Thuế'],
-    get permission() { return quyenThaoTac('thue.to-khai-gtgt', 'luu'); }, /* [2026-11-13 08:00 PM kiennt] NT-HT-003 — gác theo thao tác màn đã đăng ký (đóng góp) */ effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('thue:vat-return-save'); }, /* [2026-11-13 08:00 PM kiennt] NT-HT-003 — gác theo thao tác màn đã đăng ký (đóng góp) */ effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: z.object({
         ...periodQuery,
         branchCodes: z.array(z.string()).optional(),
@@ -160,7 +160,7 @@ export const statementsMoreWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'thue.vat-return.supplement', title: 'Lập tờ khai bổ sung (kèm giải trình 01/KHBS, tiền chậm nộp); dryRun = chỉ tính', tags: ['Thuế'],
-    get permission() { return quyenThaoTac('thue.to-khai-gtgt', 'boSung'); }, /* [2026-11-13 08:00 PM kiennt] NT-HT-003 — gác theo thao tác màn đã đăng ký (đóng góp) */ effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('thue:vat-return-supplement'); }, /* [2026-11-13 08:00 PM kiennt] NT-HT-003 — gác theo thao tác màn đã đăng ký (đóng góp) */ effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: z.object({
         ...periodQuery,
         branchCodes: z.array(z.string()).optional(),
@@ -178,7 +178,7 @@ export const statementsMoreWriteActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'thue.cit-return.save', title: 'Lưu tờ khai quyết toán thuế TNDN (nháp hoặc chính thức)', tags: ['Thuế'],
-    get permission() { return quyenThaoTac('thue.quyet-toan-tndn', 'luu'); }, /* [2026-11-13 08:00 PM kiennt] NT-HT-003 — gác theo thao tác màn đã đăng ký (đóng góp) */ effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('thue:cit-finalization-save'); }, /* [2026-11-13 08:00 PM kiennt] NT-HT-003 — gác theo thao tác màn đã đăng ký (đóng góp) */ effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: z.object({
         year: z.number().int().min(2000).max(2100),
         status: z.enum(['draft', 'final']).default('draft'),

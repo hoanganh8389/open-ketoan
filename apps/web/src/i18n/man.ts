@@ -2,7 +2,7 @@
 /**
  * Vùng `man`: tên mục menu và tên màn của app. Khoá = `key` của mục menu, `-` → `_`, `:` → `.`
  * (vd `kho-ton` → `kho_ton`). Hai mục trùng key khác tên: mục sau thêm `.<mã màn viết thường>`.
- * `vi` phải đúng tên đang hiện (tên ở Sổ chức năng) — man.test.ts so từng mục. Bản `en` là nháp, người làm kế toán CHƯA soát.
+ * `vi` phải đúng tên đang hiện (tên ở src/screens) — man.test.ts so từng mục. Bản `en` là nháp, người làm kế toán CHƯA soát.
  * Dịch menu: layout/dichMenu.ts. Thiết kế: docs/phases/PHASE-047-VIEW-FRAMEWORK/100-I18N.md mục "I18N đợt 3".
  */
 export const CHU_MAN = {

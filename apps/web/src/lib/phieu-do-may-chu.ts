@@ -68,7 +68,7 @@ export function loaiChungTu(kind: string): string {
 }
 
 /** Quyền người nhận phải có để làm tiếp phiếu dở theo loại (máy chủ kiểm ở nơi của phiếu). Loại chưa khai: quyền ghi chứng từ. */
-const QUYEN_THEO_LOAI: Record<string, string> = { 'ck-nhan': 'kho:chuyen-kho-nhan' };
+const QUYEN_THEO_LOAI: Record<string, string> = { 'ck-nhan': 'kho:transfer-receive' };
 export const quyenBanGiao = (kind: string): string => QUYEN_THEO_LOAI[kind] ?? 'documents:write';
 
 const so = (v: string | undefined) => (v && /^\d{1,18}$/.test(v) ? v : undefined);

@@ -205,7 +205,7 @@ async function writeLines(tx: Tx, tenantId: string, runId: string, rows: Compute
 }
 
 /**
- * Bảng lương kèm dòng. Nhóm lương bảo mật (hồ sơ confidential, 00 §8.1 B4): người không có quyền nhan-su:luong-bao-mat-xem chỉ thấy tên,
+ * Bảng lương kèm dòng. Nhóm lương bảo mật (hồ sơ confidential, 00 §8.1 B4): người không có quyền nhan-su:confidential-salary-read chỉ thấy tên,
  * không thấy đầu vào / kết quả (tổng của bảng vẫn gồm các dòng đó).
  */
 // [2026-12-11 10:50 AM khanhtd] PHASE-044 — B4 (S044-6): che dòng nhóm lương bảo mật (đóng góp)

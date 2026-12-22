@@ -6,7 +6,7 @@ import { branchOfPhieu, getPhieu, hideCost, toPhieu } from '../store.js';
 
 export default defineAction({
   id: 'xuat-dieu-chinh.phieu.get', title: 'Xem phiếu xuất điều chỉnh', tags: ['Phiếu xuất điều chỉnh'],
-  permission: 'xuat-dieu-chinh:phieu-xem', effect: 'read', idempotency: 'none', errors: ['NOT_FOUND', 'FORBIDDEN'],
+  permission: 'xuat-dieu-chinh:voucher-read', effect: 'read', idempotency: 'none', errors: ['NOT_FOUND', 'FORBIDDEN'],
   input: z.object({ id: z.string().trim().min(1).max(64) }),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'GET', path: '/phieu/:id' }, mcp: true, ai: 'read' },

@@ -1,117 +1,53 @@
 #!/usr/bin/env node
-// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — cổng gác quyền: Sổ chức năng là nơi khai duy nhất, mọi lần đẩy đều quét (đóng góp)
+// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — cổng gác quyền: tệp quyền là nơi khai duy nhất, mọi lần đẩy đều quét (đóng góp)
+// [2026-12-22 08:10 PM Nguyễn Văn Thủy] KHUNG-ERP — quét route API + màn giao diện: mã quyền dùng phải được khai, quyền khai phải có chỗ dùng (đóng góp)
 /**
- * CỔNG QUYỀN — quét Sổ chức năng (modules/phan-quyen/so-chuc-nang/*.json) trước mỗi lần đẩy. Đỏ = chặn.
- *
+ * ============================================================================================================================
+ * CỔNG QUYỀN — chạy trước mỗi lần đẩy (hook pre-push). Đỏ = chặn.
+ * ----------------------------------------------------------------------------------------------------------------------------
  *   node scripts/cong-quyen.mjs            quét, in vết thay đổi so với origin/main
- *   node scripts/cong-quyen.mjs --base X   so với ref X (mặc định origin/main)
- *   node scripts/cong-quyen.mjs --json     in kết quả JSON (máy đọc)
+ *   node scripts/cong-quyen.mjs --base X   so với ref X
+ *   node scripts/cong-quyen.mjs --json     kết quả JSON
+ *
+ * NƠI KHAI: modules/phan-quyen/permissions/<module>.json — module → groups[] → permissions[] (+ workflow của nhóm).
+ * NƠI DÙNG: route API (requirePermission(perm('…')), permission: '…' của action, route-guards.ts, việc Bàn làm việc),
+ *           màn giao diện (apps/web/src/screens: actions → permission), vòng đời (transitions.permission).
  *
  * Luật (hướng dẫn: docs/standard/phan-quyen/DANG-KY-CHUC-NANG.md):
- *   Q1 tệp đúng khuôn: phân hệ, chức năng có đủ trường, loại / trạng thái / loại thao tác hợp lệ;
- *   Q2 id, mã chức năng, đường dẫn không trùng;
- *   Q3 mọi khoá quyền của thao tác có trong danh mục quyền (_danh-muc-quyen.json);
- *   Q4 mọi khoá trong danh mục thuộc ít nhất một thao tác hoặc ở _quyen-nen.json (có lý do) — không có quyền "mồ côi";
- *   Q5 hienO / thẻ / việc trỏ tới phân hệ, đường dẫn, chức năng:thao tác có thật;
- *   Q6 không khai ở chỗ khác: cấm dangKyManHinh( ngoài man-hinh.ts, cấm extensions.screens trong manifest;
- *   Q7 menu của module SDK (modules/<key>/web/index.tsx) phải khớp sổ: đường dẫn có trong sổ, mã trùng mã sổ;
- *   Q8 chức năng thêm / sửa so với base phải ghi người phụ trách kỹ thuật (phuTrach.kyThuat);
- *   Q9 bật ký duyệt (_cau-hinh.json "kyDuyet": true) → chức năng thêm / sửa phải có duyet { nguoi, ngay };
- *   Q10 vòng đời ("vongDoi" ngay ở chức năng): đúng khuôn workflow của lõi, type không trùng, không còn tệp *.workflow.yaml; mỗi bước gác bằng
- *       khoá của một thao tác của chức năng đó (quyền nền dùng chung chỉ nhắc: HT12 không tách riêng được bước đó);
- *   Q11 khoá quyền module khai đúng MỘT nơi trong sổ (moTa + ruiRo + vaiTro ở một thao tác, hoặc mục _quyen-nen.json); permissions[] của
- *       manifest phải khớp bản sinh (npm run sinh:quyen) — không sửa tay manifest.
+ *   P1 khuôn: tệp đúng module có manifest; nhóm / mã / hành động là tiếng Anh chữ thường gạch nối; nhãn tiếng Việt; rủi ro hợp lệ;
+ *      quyền rủi ro cao không được quyền lõi kéo theo (impliedBy);
+ *   P2 không trùng: một mã khai đúng một lần; nhóm không trùng trong module; vòng đời không trùng type;
+ *   P3 vòng đời: đúng khuôn workflow của lõi; mỗi bước gác bằng mã đã khai (quyền lõi dùng chung chỉ nhắc);
+ *   P4 manifest: permissions[] của bizcity.module.json khớp bản sinh (npm run sinh:quyen) — không sửa tay;
+ *   P5 route API dùng mã quyền module chưa khai → đỏ;
+ *   P6 màn giao diện (src/screens) / menu module dùng mã chưa khai → đỏ;
+ *   P7 quyền khai mà không route / màn / vòng đời nào dùng → đỏ (quyền mồ côi: gắn vào route hoặc bỏ khai);
+ *   P8 nhóm sửa / thêm so với base phải ghi owner.technical (người chịu trách nhiệm); bật ký duyệt (_config.json
+ *      "requireApproval") thì phải có approval { by, date }.
+ * Route không gác quyền: kiểm chuẩn SC-ACT (R-API-6) đã chặn.
+ * ============================================================================================================================
  */
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SO = 'modules/phan-quyen/so-chuc-nang';
+const DIR = 'modules/phan-quyen/permissions';
 const argv = process.argv.slice(2);
 const BASE = argv.includes('--base') ? argv[argv.indexOf('--base') + 1] : 'origin/main';
 const JSON_OUT = argv.includes('--json');
 
-const LOAI_CN = new Set(['chung-tu', 'bao-cao', 'danh-muc', 'tien-ich', 'thiet-lap', 'bieu-do']);
-const LOAI_TT = new Set(['xem', 'ghi', 'huy', 'xuat']);
-const TRANG_THAI = new Set(['dang-dung', 'khong-tren-menu', 'ngoai-le', 'chua-khai-quyen', 'ngung']);
-const docJson = (p) => JSON.parse(readFileSync(path.join(ROOT, p), 'utf8'));
+const RISK = new Set(['low', 'medium', 'high']);
+const IMPLIED = new Set(['documents:read', 'documents:write', 'reports:read']);
+const KEBAB = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+// Âm tiết tiếng Việt hay gặp trong mã cũ — chặn để mã luôn tiếng Anh.
+const VIET = new Set(['xem', 'lap', 'sua', 'xoa', 'huy', 'duyet', 'xuat', 'nhap', 'phieu', 'chung', 'tu', 'bao', 'cao', 'hang', 'tien', 'thu', 'chi', 'cong', 'no',
+  'so', 'ke', 'toan', 'ban', 'mua', 'don', 'gia', 'hoa', 'thue', 'tai', 'san', 'nhan', 'vien', 'luong', 'cn', 'danh', 'muc', 'tong', 'hop', 'chuyen', 'kiem', 'ton', 'dieu', 'chinh']);
+const viet = (s) => s.split(/[-:]/).find((w) => VIET.has(w));
+const rd = (p) => JSON.parse(readFileSync(path.join(ROOT, p), 'utf8'));
+const rel = (p) => path.relative(ROOT, p).replace(/\\/g, '/');
 const git = (...a) => spawnSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 });
-
-const loi = [];
-const canh = [];
-const do_ = (luat, chu, noi = '') => loi.push({ luat, chu, noi });
-
-// ---- nạp sổ
-const tepSo = readdirSync(path.join(ROOT, SO)).filter((f) => f.endsWith('.json') && !f.startsWith('_')).sort();
-const so = tepSo.map((f) => ({ f, j: docJson(`${SO}/${f}`) }));
-const danhMuc = new Map(docJson(`${SO}/_danh-muc-quyen.json`).quyen.map((q) => [q.key, q]));
-const nen = existsSync(path.join(ROOT, SO, '_quyen-nen.json')) ? docJson(`${SO}/_quyen-nen.json`).quyen : [];
-const cauHinh = existsSync(path.join(ROOT, SO, '_cau-hinh.json')) ? docJson(`${SO}/_cau-hinh.json`) : {};
-const phanHe = new Set(so.map((x) => x.j.phanHe?.key));
-const cn = so.flatMap(({ f, j }) => (j.chucNang ?? []).map((c) => ({ ...c, _f: f })));
-const theoId = new Map(cn.map((c) => [c.id, c]));
-
-// ---- Q1 khuôn
-for (const { f, j } of so) {
-  const p = j.phanHe;
-  if (!p?.key || !p.ten || typeof p.thuTu !== 'number') do_('Q1', 'phân hệ thiếu key / ten / thuTu', f);
-  if (p?.key && f !== `${p.key}.json`) do_('Q1', `tên tệp phải là ${p.key}.json`, f);
-  if (!Array.isArray(j.chucNang)) do_('Q1', 'thiếu mảng chucNang', f);
-}
-for (const c of cn) {
-  const noi = `${c._f} · ${c.id ?? '?'}`;
-  for (const k of ['id', 'ma', 'ten', 'module', 'duongDan', 'nhom']) if (typeof c[k] !== 'string' || (k !== 'nhom' && !c[k])) do_('Q1', `thiếu ${k}`, noi);
-  if (c.id && !/^[a-z0-9-]+\.[a-z0-9-]+$/.test(c.id)) do_('Q1', 'id phải dạng <module>.<ten-ngan> (chữ thường, gạch nối)', noi);
-  if (!LOAI_CN.has(c.loai)) do_('Q1', `loai "${c.loai}" không hợp lệ`, noi);
-  if (!TRANG_THAI.has(c.trangThai)) do_('Q1', `trangThai "${c.trangThai}" không hợp lệ`, noi);
-  if (c.phanHe !== c._f.replace(/\.json$/, '')) do_('Q1', `phanHe "${c.phanHe}" khác tệp`, noi);
-  if (typeof c.thuTu !== 'number') do_('Q1', 'thiếu thuTu', noi);
-  if (c.duongDan && !c.duongDan.startsWith('/')) do_('Q1', 'duongDan phải bắt đầu bằng /', noi);
-  if (!c.thaoTac || typeof c.thaoTac !== 'object') { do_('Q1', 'thiếu thaoTac', noi); continue; }
-  for (const [op, t] of Object.entries(c.thaoTac)) {
-    if (!t?.quyen || !t.nhan || !LOAI_TT.has(t.loai)) do_('Q1', `thao tác ${op}: cần quyen, nhan, loai (xem|ghi|huy|xuat)`, noi);
-  }
-  if (c.trangThai === 'dang-dung' && !c.thaoTac.xem && !c.moiNguoiXem && c.loai !== 'danh-muc') do_('Q1', 'chưa khai thao tác xem (ai đăng nhập cũng thấy) — khai xem, hoặc "moiNguoiXem": true nếu cố ý', noi);
-}
-
-// ---- Q2 trùng
-const trung = (ten, lay) => {
-  const m = new Map();
-  for (const c of cn.filter((x) => x.trangThai !== 'ngung')) for (const v of [lay(c)].flat().filter(Boolean)) m.set(v, [...(m.get(v) ?? []), c.id]);
-  for (const [v, ids] of m) if (ids.length > 1) do_('Q2', `${ten} "${v}" trùng`, ids.join(', '));
-};
-trung('id', (c) => c.id);
-trung('mã', (c) => c.ma);
-trung('đường dẫn', (c) => c.duongDan);
-
-// ---- Q3, Q4 quyền
-const dung = new Map();
-for (const c of cn) for (const [op, t] of Object.entries(c.thaoTac ?? {})) if (t?.quyen) dung.set(t.quyen, [...(dung.get(t.quyen) ?? []), `${c.id}:${op}`]);
-for (const [q, ai] of dung) if (!danhMuc.has(q)) do_('Q3', `khoá "${q}" không có trong danh mục quyền (khai ở permissions[] của manifest / lõi, rồi sinh lại danh mục)`, ai[0]);
-const nenKey = new Set();
-for (const x of nen) {
-  if (!x.lyDo) do_('Q4', 'quyền nền thiếu lyDo', x.key);
-  if (!danhMuc.has(x.key)) do_('Q4', 'quyền nền không có trong danh mục', x.key);
-  if (dung.has(x.key)) canh.push({ luat: 'Q4', chu: 'đã gắn vào thao tác, bỏ khỏi _quyen-nen.json', noi: x.key });
-  nenKey.add(x.key);
-}
-for (const [k, q] of danhMuc) if (!dung.has(k) && !nenKey.has(k)) do_('Q4', `quyền mồ côi "${k}" (${q.label}) — gắn vào thao tác của chức năng, hoặc ghi vào _quyen-nen.json kèm lý do`, q.module ?? '');
-
-// ---- Q5 tham chiếu
-const duong = new Set(cn.flatMap((c) => [c.duongDan, c.duongDanMenu, ...(c.hienO ?? []).map((h) => h.duongDan)]).filter(Boolean));
-for (const c of cn) for (const h of c.hienO ?? []) if (!phanHe.has(h.phanHe)) do_('Q5', `hienO trỏ phân hệ "${h.phanHe}" không có`, c.id);
-for (const { f, j } of so) {
-  for (const t of j.phanHe?.the ?? []) if (!duong.has(t)) do_('Q5', `thẻ "${t}" không có trong sổ`, f);
-  for (const v of j.viec ?? []) {
-    const [id, op] = String(v.can ?? '').split(':');
-    if (!theoId.get(id)?.thaoTac?.[op]) do_('Q5', `việc ${v.key}: can "${v.can}" không trỏ tới chức năng:thao tác có thật`, f);
-    if (v.moTai && !duong.has(v.moTai.split('?')[0]) && !duong.has(v.moTai)) do_('Q5', `việc ${v.key}: moTai "${v.moTai}" không có trong sổ`, f);
-  }
-}
-
-// ---- Q6 không khai ở chỗ khác
 function walk(dir, out = []) {
   if (!existsSync(dir)) return out;
   for (const f of readdirSync(dir)) {
@@ -121,115 +57,145 @@ function walk(dir, out = []) {
   }
   return out;
 }
-const rel = (p) => path.relative(ROOT, p).replace(/\\/g, '/');
-for (const p of [...walk(path.join(ROOT, 'apps/api/src')), ...walk(path.join(ROOT, 'modules'))].filter((p) => /\.(ts|tsx|mts)$/.test(p) && !/\.test\./.test(p))) {
-  if (p.endsWith(path.join('access', 'man-hinh.ts'))) continue;
-  if (/\bdangKyManHinh(Module)?\(/.test(readFileSync(p, 'utf8'))) do_('Q6', 'khai màn trong mã (dangKyManHinh) — khai ở Sổ chức năng', rel(p));
-}
-const manifests = [
-  ...readdirSync(path.join(ROOT, 'apps/api/src/phan-he')).map((d) => `apps/api/src/phan-he/${d}/bizcity.module.json`),
-  ...readdirSync(path.join(ROOT, 'modules')).map((d) => `modules/${d}/bizcity.module.json`),
-].filter((p) => existsSync(path.join(ROOT, p)));
-for (const p of manifests) if (docJson(p).extensions?.screens) do_('Q6', 'extensions.screens trong manifest — khai ở Sổ chức năng', p);
 
-// ---- Q7 menu module SDK khớp sổ
-const theoDuong = new Map();
-for (const c of cn) for (const d of [c.duongDan, c.duongDanMenu, ...(c.hienO ?? []).map((h) => h.duongDan)]) if (d && !theoDuong.has(d)) theoDuong.set(d, c);
-for (const d of readdirSync(path.join(ROOT, 'modules'))) {
-  const f = `modules/${d}/web/index.tsx`;
-  if (!existsSync(path.join(ROOT, f))) continue;
-  const s = readFileSync(path.join(ROOT, f), 'utf8');
-  const khoi = s.slice(s.indexOf('menu:'), s.indexOf(']', s.indexOf('menu:')) + 1);
-  for (const m of khoi.matchAll(/\{[^{}]*\bpath: '([^']+)'[^{}]*\}/g)) {
-    const c = theoDuong.get(m[1]);
-    const ma = /\bcode: '([^']+)'/.exec(m[0])?.[1];
-    if (!c) do_('Q7', `menu module có "${m[1]}" mà sổ không có`, f);
-    else if (ma && ma !== c.ma) do_('Q7', `mã "${ma}" khác mã sổ "${c.ma}" (${m[1]})`, f);
-  }
-}
+const loi = [];
+const canh = [];
+const red = (luat, chu, noi = '') => loi.push({ luat, chu, noi });
 
-// ---- Q10 vòng đời chứng từ (workflow của lõi) — khai ngay ở chức năng ("vongDoi": { type, label, states, transitions })
-const { parseWorkflow } = await import(new URL('../node_modules/@bizcity/platform/dist/core/workflow.js', import.meta.url).href);
-for (const p of [...walk(path.join(ROOT, 'apps/api/src')), ...walk(path.join(ROOT, 'modules'))].filter((p) => p.endsWith('.workflow.yaml'))) {
-  do_('Q10', 'tệp *.workflow.yaml không còn dùng — khai "vongDoi" ngay ở chức năng trong Sổ chức năng', rel(p));
-}
-const vongDoi = new Map();
-for (const c of cn.filter((x) => x.vongDoi)) {
-  const noi = `${c._f} · ${c.id}`;
-  if (typeof c.vongDoi !== 'object') { do_('Q10', 'vongDoi phải là đặc tả { type, label, states, transitions } khai ngay ở chức năng', noi); continue; }
-  let w;
-  try { const { ghiChu: _g, ...v } = c.vongDoi; w = parseWorkflow(JSON.stringify(v), noi); } catch (e) { do_('Q10', `vòng đời sai khuôn: ${String(e.message ?? e).split('\n')[0]}`, noi); continue; }
-  if (vongDoi.has(w.type)) do_('Q10', `vòng đời "${w.type}" khai hai nơi`, `${vongDoi.get(w.type)}, ${noi}`);
-  vongDoi.set(w.type, noi);
-  const cua = new Set(Object.values(c.thaoTac ?? {}).map((t) => t.quyen));
-  for (const [verb, t] of Object.entries(w.spec.transitions)) {
-    const ds = [t.permission, ...(t.levels ?? []).map((l) => l.permission)].flatMap((x) => (x && typeof x === 'object' ? Object.values(x) : x ? [x] : []));
-    for (const q of new Set(ds)) {
-      if (!danhMuc.has(q)) do_('Q10', `bước "${verb}" gác bằng "${q}" không có trong danh mục quyền`, noi);
-      else if (cua.has(q)) continue;
-      else if (nenKey.has(q)) canh.push({ luat: 'Q10', chu: `bước "${verb}" gác bằng quyền chung "${q}" — nên gắn khoá của thao tác để HT12 tách riêng được`, noi: c.id });
-      else do_('Q10', `bước "${verb}" gác bằng "${q}" không thuộc thao tác nào của chức năng — thêm thao tác cho bước này`, noi);
+// ---- nạp tệp quyền + lõi
+const { PERMISSIONS: CORE } = await import(pathToFileURL(path.join(ROOT, 'node_modules/@bizcity/platform/dist/core/auth.js')).href);
+// Quyền lõi = của nền tảng + bộ quyền kế toán dùng chung (packages/ketoan-legacy/src/authz-ke-toan.ts: catalog, ledger, payments, periods).
+const core = new Set([...CORE, ...[...readFileSync(path.join(ROOT, 'packages/ketoan-legacy/src/authz-ke-toan.ts'), 'utf8').matchAll(/key: '([a-z-]+:[a-z-]+)'/g)].map((m) => m[1])]);
+const { manifestsByModule, outOfSync } = await import(new URL('./sinh-quyen.mjs', import.meta.url).href);
+const modules = manifestsByModule();
+const files = readdirSync(path.join(ROOT, DIR)).filter((f) => f.endsWith('.json') && !f.startsWith('_')).sort();
+const config = existsSync(path.join(ROOT, DIR, '_config.json')) ? rd(`${DIR}/_config.json`) : {};
+const decl = new Map(); // key → { file, group, p }
+const groups = [];
+const workflows = new Map();
+
+// ---- P1, P2 khuôn + trùng
+for (const f of files) {
+  const j = rd(`${DIR}/${f}`);
+  const where = (x) => `${f}${x ? ` · ${x}` : ''}`;
+  if (j.module !== f.replace(/\.json$/, '')) red('P1', `"module" phải là "${f.replace(/\.json$/, '')}"`, where());
+  if (!modules.has(j.module)) red('P1', `module "${j.module}" không có bizcity.module.json`, where());
+  if (!j.label) red('P1', 'thiếu label (tên module tiếng Việt)', where());
+  const gk = new Set();
+  for (const g of j.groups ?? []) {
+    groups.push({ ...g, module: j.module, file: f });
+    if (!KEBAB.test(g.key ?? '') || viet(g.key)) red('P1', `nhóm "${g.key}": tiếng Anh, chữ thường, gạch nối`, where(g.key));
+    if (gk.has(g.key)) red('P2', `nhóm "${g.key}" trùng`, where(g.key));
+    gk.add(g.key);
+    if (!g.label) red('P1', 'nhóm thiếu label', where(g.key));
+    if (!['branch', 'tenant'].includes(g.scope)) red('P1', 'scope phải là branch | tenant', where(g.key));
+    if (!g.permissions?.length && !g.workflow) red('P1', 'nhóm không có quyền cũng không có vòng đời', where(g.key));
+    for (const p of g.permissions ?? []) {
+      const at = where(`${g.key} · ${p.key}`);
+      const [m, a] = String(p.key).split(':');
+      if (m !== j.module || !KEBAB.test(a ?? '')) red('P1', `mã phải dạng "${j.module}:<resource>-<action>" tiếng Anh, chữ thường, gạch nối`, at);
+      else if (viet(a)) red('P1', `mã "${p.key}" còn chữ tiếng Việt ("${viet(a)}") — dùng tiếng Anh`, at);
+      if (!KEBAB.test(p.action ?? '') || viet(p.action)) red('P1', 'action: tiếng Anh (read, create, update, delete, cancel, approve, print, export…)', at);
+      if (!p.label) red('P1', 'thiếu label (tên quyền tiếng Việt hiện ở HT12)', at);
+      if (!RISK.has(p.risk)) red('P1', 'risk phải là low | medium | high', at);
+      if (p.roles !== undefined && !(Array.isArray(p.roles) && p.roles.every((r) => typeof r === 'string'))) red('P1', 'roles phải là mảng mã vai trò', at);
+      if (p.impliedBy !== undefined && !IMPLIED.has(p.impliedBy)) red('P1', 'impliedBy phải là documents:read | documents:write | reports:read', at);
+      if (p.impliedBy && p.risk === 'high') red('P1', 'quyền rủi ro cao không được quyền lõi kéo theo (bỏ impliedBy)', at);
+      if (p.requires !== undefined && !core.has(p.requires)) red('P1', `requires "${p.requires}" không phải quyền lõi`, at);
+      if (decl.has(p.key)) red('P2', `mã "${p.key}" khai hai nơi`, `${decl.get(p.key).where}, ${at}`);
+      else decl.set(p.key, { where: at, module: j.module, group: g.key, p });
     }
   }
 }
 
-// ---- Q11 khoá quyền khai một nơi (sổ); permissions[] của manifest là bản sinh (npm run sinh:quyen)
-const { khaiTrongSo, lech, manifestTheoModule } = await import(new URL('./sinh-quyen.mjs', import.meta.url).href);
-const coModule = new Set(manifestTheoModule().keys());
-const khai = new Map();
-for (const k of khaiTrongSo()) {
-  if (!coModule.has(k.key.split(':')[0])) { do_('Q11', `"${k.key}" là quyền Core — không khai moTa / ruiRo / vaiTro ở sổ`, k.noi); continue; }
-  if (khai.has(k.key)) { do_('Q11', `khoá "${k.key}" khai hai nơi — chỗ khác chỉ ghi "quyen"`, `${khai.get(k.key)}, ${k.noi}`); continue; }
-  khai.set(k.key, k.noi);
-  if (!k.label) do_('Q11', `khoá "${k.key}" thiếu moTa (tên quyền hiện ở HT12)`, k.noi);
-  if (!['low', 'medium', 'high'].includes(k.risk)) do_('Q11', `khoá "${k.key}": ruiRo phải là low | medium | high`, k.noi);
-  if (k.roles !== undefined && !(Array.isArray(k.roles) && k.roles.every((r) => typeof r === 'string'))) do_('Q11', `khoá "${k.key}": vaiTro phải là mảng mã vai trò`, k.noi);
+// ---- P3 vòng đời
+const { parseWorkflow } = await import(pathToFileURL(path.join(ROOT, 'node_modules/@bizcity/platform/dist/core/workflow.js')).href);
+const usedBy = new Map(); // key → Set(nơi dùng)
+const use = (k, noi) => (usedBy.get(k) ?? usedBy.set(k, new Set()).get(k)).add(noi);
+for (const g of groups.filter((x) => x.workflow)) {
+  const at = `${g.file} · ${g.key}`;
+  let w;
+  try { const { note: _n, ...spec } = g.workflow; w = parseWorkflow(JSON.stringify(spec), at); } catch (e) { red('P3', `vòng đời sai khuôn: ${String(e.message ?? e).split('\n')[0]}`, at); continue; }
+  if (workflows.has(w.type)) red('P3', `vòng đời "${w.type}" khai hai nơi`, `${workflows.get(w.type)}, ${at}`);
+  workflows.set(w.type, at);
+  for (const [step, t] of Object.entries(w.spec.transitions)) {
+    for (const q of new Set([t.permission, t.owner, ...(t.levels ?? []).map((l) => l.permission)].flatMap((x) => (x && typeof x === 'object' ? Object.values(x) : x ? [x] : [])))) {
+      if (decl.has(q)) use(q, `vòng đời ${w.type}`);
+      else if (core.has(q)) canh.push({ luat: 'P3', chu: `bước "${step}" gác bằng quyền lõi "${q}" — nên khai quyền riêng để HT12 tách được`, noi: at });
+      else red('P3', `bước "${step}" gác bằng "${q}" chưa khai`, at);
+    }
+  }
 }
-const chuaKhai = new Map();
-for (const c of cn) for (const t of Object.values(c.thaoTac ?? {})) if (t?.quyen && coModule.has(t.quyen.split(':')[0]) && !khai.has(t.quyen)) chuaKhai.set(t.quyen, `${c._f} · ${c.id}`);
-for (const q of nen) if (coModule.has(q.key.split(':')[0]) && !khai.has(q.key)) chuaKhai.set(q.key, '_quyen-nen.json');
-for (const [q, noi] of chuaKhai) do_('Q11', `khoá "${q}" chưa khai — thêm moTa + ruiRo (+ vaiTro) ở MỘT thao tác dùng khoá`, noi);
-for (const x of lech()) do_('Q11', 'permissions[] lệch Sổ chức năng — không sửa tay, sửa ở sổ rồi chạy npm run sinh:quyen', x.tep);
+for (const p of walk(path.join(ROOT, 'apps/api/src')).concat(walk(path.join(ROOT, 'modules'))).filter((x) => x.endsWith('.workflow.yaml'))) {
+  red('P3', 'tệp *.workflow.yaml không còn dùng — khai "workflow" ở nhóm quyền', rel(p));
+}
 
-// ---- Q8, Q9 vết thay đổi so với base
+// ---- P4 manifest
+for (const x of outOfSync()) red('P4', 'permissions[] lệch tệp quyền — không sửa tay manifest, chạy npm run sinh:quyen', x.tep);
+
+// ---- P5, P6 quét nơi dùng
+const MOD_RE = [...modules.keys()].sort((a, b) => b.length - a.length).map((m) => m.replace(/-/g, '\\-')).join('|');
+// Ngữ cảnh dùng quyền trên dòng: requirePermission / perm / can / .has / permission(s): / actions: { … permission … }.
+const CTX = /requirePermission|registerDocumentType|\bperm\(|\bcan\(|\.has\(|permission|Permission|PERMISSION/;
+const LIT = new RegExp(`['"\`]((?:${MOD_RE}):[a-z][a-z0-9-]*)['"\`]`, 'g');
+const scan = (luat, list, label) => {
+  for (const f of list) {
+    const text = readFileSync(f, 'utf8');
+    for (const [i, line] of text.split('\n').entries()) {
+      if (/^\s*(\/\/|\*|\/\*)/.test(line)) continue; // chú thích
+      if (!CTX.test(line)) continue; // chỉ dòng dùng quyền (không bắt khoá dải số chứng từ 'kho:transfer'…)
+      for (const m of line.matchAll(LIT)) {
+        const k = m[1];
+        if (decl.has(k)) use(k, `${label} ${rel(f)}`);
+        else if (!/\*/.test(k)) red(luat, `dùng mã quyền "${k}" chưa khai ở ${DIR}/${k.split(':')[0]}.json`, `${rel(f)}:${i + 1}`);
+      }
+    }
+  }
+};
+const code = (dir) => walk(path.join(ROOT, dir)).filter((p) => /\.(ts|tsx|mts)$/.test(p) && !/\.test\.|\.fixture\.|[\\/]test[\\/]/.test(p));
+scan('P5', [...code('apps/api/src'), ...readdirSync(path.join(ROOT, 'modules')).flatMap((m) => code(`modules/${m}/api`))], 'API');
+scan('P6', [...code('apps/web/src'), ...readdirSync(path.join(ROOT, 'modules')).flatMap((m) => code(`modules/${m}/web`))], 'Web');
+
+// ---- P7 quyền mồ côi
+for (const [k, d] of decl) if (!usedBy.has(k)) red('P7', `quyền "${k}" khai mà không route / màn / vòng đời nào dùng — gắn vào route hoặc bỏ khai`, d.where);
+
+// ---- P8 vết so với base
 const vet = { base: BASE, them: [], sua: [], bo: [] };
 const coBase = git('rev-parse', '--verify', '--quiet', BASE).status === 0;
-const cuTheoId = new Map();
-let baseCoSo = false;
+const cu = new Map();
+let baseCo = false;
 if (coBase) {
-  const ls = git('ls-tree', '--name-only', `${BASE}:${SO}`);
-  baseCoSo = ls.status === 0;
-  for (const f of baseCoSo ? ls.stdout.split('\n').filter((x) => x.endsWith('.json') && !x.startsWith('_')) : []) {
-    const r = git('show', `${BASE}:${SO}/${f}`);
-    if (r.status === 0) for (const c of JSON.parse(r.stdout).chucNang ?? []) cuTheoId.set(c.id, c);
+  const ls = git('ls-tree', '--name-only', `${BASE}:${DIR}`);
+  baseCo = ls.status === 0;
+  for (const f of baseCo ? ls.stdout.split('\n').filter((x) => x.endsWith('.json') && !x.startsWith('_')) : []) {
+    const r = git('show', `${BASE}:${DIR}/${f}`);
+    if (r.status === 0) for (const g of JSON.parse(r.stdout).groups ?? []) cu.set(`${f.replace(/\.json$/, '')}/${g.key}`, JSON.stringify(g));
   }
 }
-const goc = (c) => { const { _f, ...x } = c; return JSON.stringify(x); };
-if (baseCoSo) {
-  for (const c of cn) {
-    const cu = cuTheoId.get(c.id);
-    if (!cu) vet.them.push(c); else if (goc(cu) !== goc({ ...c, _f: undefined })) vet.sua.push(c);
+if (baseCo) {
+  const now = new Map(groups.map((g) => { const { module, file: _f, ...x } = g; return [`${module}/${g.key}`, { g, s: JSON.stringify(x) }]; }));
+  for (const [k, { g, s }] of now) { if (!cu.has(k)) vet.them.push(g); else if (cu.get(k) !== s) vet.sua.push(g); }
+  for (const k of cu.keys()) if (!now.has(k)) vet.bo.push({ key: k });
+  for (const g of [...vet.them, ...vet.sua]) {
+    if (!g.owner?.technical) red('P8', 'nhóm thêm / sửa phải ghi owner.technical (người chịu trách nhiệm)', `${g.file} · ${g.key}`);
+    if (config.requireApproval && !(g.approval?.by && g.approval?.date)) red('P8', 'đang bật ký duyệt: cần approval { by, date }', `${g.file} · ${g.key}`);
   }
-  for (const id of cuTheoId.keys()) if (!theoId.has(id)) vet.bo.push(cuTheoId.get(id));
-  for (const c of [...vet.them, ...vet.sua]) {
-    if (!c.phuTrach?.kyThuat) do_('Q8', 'chức năng thêm / sửa phải ghi phuTrach.kyThuat (người chịu trách nhiệm)', c.id);
-    if (cauHinh.kyDuyet && !(c.duyet?.nguoi && c.duyet?.ngay)) do_('Q9', 'đang bật ký duyệt: cần duyet { nguoi, ngay }', c.id);
-  }
-} else canh.push({ luat: 'Q8', chu: coBase ? `${BASE} chưa có Sổ chức năng — lần đầu, bỏ qua vết` : `không có ref ${BASE} — bỏ qua vết (git fetch)`, noi: '' });
+} else canh.push({ luat: 'P8', chu: coBase ? `${BASE} chưa có ${DIR} — lần đầu, bỏ qua vết` : `không có ref ${BASE} — bỏ qua vết (git fetch)`, noi: '' });
 
 // ---- in
-const nguoiSua = (f) => git('log', '-1', '--format=%an', '--', `${SO}/${f}`).stdout.trim() || '(chưa commit)';
+const tong = { modules: files.length, groups: groups.length, permissions: decl.size, workflows: workflows.size };
 if (JSON_OUT) {
-  console.log(JSON.stringify({ dat: !loi.length, loi, canh, vet: { base: BASE, them: vet.them.map((c) => c.id), sua: vet.sua.map((c) => c.id), bo: vet.bo.map((c) => c.id) }, tongSo: { phanHe: phanHe.size, chucNang: cn.length, quyen: danhMuc.size, nen: nen.length, vongDoi: vongDoi.size } }, null, 2));
+  console.log(JSON.stringify({ ok: !loi.length, errors: loi, warnings: canh, changes: { base: BASE, added: vet.them.map((g) => `${g.module}/${g.key}`), changed: vet.sua.map((g) => `${g.module}/${g.key}`), removed: vet.bo.map((g) => g.key) }, totals: tong }, null, 2));
 } else {
-  console.log(`== Cổng quyền == ${phanHe.size} phân hệ · ${cn.length} chức năng · ${danhMuc.size} khoá quyền (${nen.length} quyền nền) · ${vongDoi.size} vòng đời chứng từ`);
-  if (baseCoSo) {
+  console.log(`== Cổng quyền == ${tong.modules} module · ${tong.groups} nhóm · ${tong.permissions} quyền · ${tong.workflows} vòng đời`);
+  if (baseCo) {
     console.log(`vết so với ${BASE}: thêm ${vet.them.length} · sửa ${vet.sua.length} · bỏ ${vet.bo.length}`);
-    for (const [dau, ds] of [['+', vet.them], ['~', vet.sua], ['-', vet.bo]]) for (const c of ds.slice(0, 30)) console.log(`  ${dau} ${c.id} ${c.ma} ${c.ten} · ${c.phuTrach?.kyThuat || nguoiSua(`${c.phanHe}.json`)}`);
+    for (const [dau, ds] of [['+', vet.them], ['~', vet.sua]]) for (const g of ds.slice(0, 30)) console.log(`  ${dau} ${g.module}/${g.key} ${g.label} · ${g.owner?.technical || '(chưa ghi người phụ trách)'}`);
+    for (const g of vet.bo.slice(0, 30)) console.log(`  - ${g.key}`);
   }
   for (const x of canh) console.log(`  ! ${x.luat} ${x.chu}${x.noi ? ` — ${x.noi}` : ''}`);
   for (const x of loi.slice(0, 80)) console.log(`  ✘ ${x.luat} ${x.chu}${x.noi ? ` — ${x.noi}` : ''}`);
   if (loi.length > 80) console.log(`  … còn ${loi.length - 80}`);
-  console.log(loi.length ? `✘ cổng quyền: ${loi.length} lỗi — sửa ở ${SO}/ (hướng dẫn docs/standard/phan-quyen/DANG-KY-CHUC-NANG.md)` : '✔ cổng quyền: đạt');
+  console.log(loi.length ? `✘ cổng quyền: ${loi.length} lỗi — sửa ở ${DIR}/ (hướng dẫn docs/standard/phan-quyen/DANG-KY-CHUC-NANG.md)` : '✔ cổng quyền: đạt');
 }
 process.exit(loi.length ? 1 : 0);

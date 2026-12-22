@@ -17,7 +17,7 @@ type Bank = { code: string; bankName: string; accountNo: string; isActive: boole
 export function DoiSoatPage() {
   const api = useApi();
   const can = useCan();
-  const lap = can('doi-soat-qr:lap');
+  const lap = can('doi-soat-qr:reconcile-create');
   const [branch, setBranch] = useState('');
   const [open, setOpen] = useState(false);
   const [bo, setBo] = useState<Lan | null>(null);

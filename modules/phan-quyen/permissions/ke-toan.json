@@ -1,0 +1,3882 @@
+{
+  "$schema": "./_schema.json",
+  "module": "ke-toan",
+  "label": "Kế toán",
+  "groups": [
+    {
+      "key": "payment-request",
+      "label": "Yêu cầu thanh toán",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:payment-request-read",
+          "action": "read",
+          "label": "Yêu cầu thanh toán — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ],
+      "workflow": {
+        "note": [
+          "Luồng yêu cầu thanh toán (bizcity_document@1 §5, năng lực documents.workflow, R-WF-1…7).",
+          "Đề nghị chi → duyệt một hoặc hai cấp (số cấp theo ngưỡng payment_request_settings.second_level_from, R-WF-6) → lập phiếu chi / báo nợ.",
+          "Runtime: apps/api/src/core/workflow.ts. Action thực thi từng chuyển: payment-request.routes.ts (quy.payment-request.<chuyển>)."
+        ],
+        "type": "quy.payment-request",
+        "label": "Yêu cầu thanh toán",
+        "states": {
+          "draft": {
+            "group": "draft",
+            "label": "Nháp"
+          },
+          "submitted": {
+            "group": "pending",
+            "label": "Chờ duyệt"
+          },
+          "approved1": {
+            "group": "pending",
+            "label": "Đã duyệt cấp 1"
+          },
+          "approved": {
+            "group": "approved",
+            "label": "Đã duyệt"
+          },
+          "rejected": {
+            "group": "draft",
+            "label": "Bị từ chối"
+          },
+          "paid": {
+            "group": "done",
+            "label": "Đã chi"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "submit": {
+            "title": "Gửi duyệt",
+            "from": [
+              "draft",
+              "rejected"
+            ],
+            "to": "submitted",
+            "permission": "documents:write",
+            "blocked": {
+              "*": "Yêu cầu đã được gửi duyệt"
+            }
+          },
+          "approve": {
+            "title": "Duyệt",
+            "levels": [
+              {
+                "from": "submitted",
+                "to": "approved1",
+                "permission": "payments:approve",
+                "denied": "Bạn không có quyền duyệt yêu cầu thanh toán"
+              },
+              {
+                "from": "approved1",
+                "to": "approved",
+                "permission": "payments:approve-final",
+                "denied": "Yêu cầu vượt ngưỡng: cần người có quyền duyệt cấp 2"
+              }
+            ],
+            "blocked": {
+              "*": "Yêu cầu không ở trạng thái chờ duyệt"
+            }
+          },
+          "reject": {
+            "title": "Từ chối",
+            "from": [
+              "submitted",
+              "approved1"
+            ],
+            "to": "rejected",
+            "permission": {
+              "submitted": "payments:approve",
+              "approved1": "payments:approve-final"
+            },
+            "requires": [
+              "reason"
+            ],
+            "denied": "Bạn không có quyền duyệt yêu cầu thanh toán",
+            "blocked": {
+              "*": "Yêu cầu không ở trạng thái chờ duyệt"
+            }
+          },
+          "cancel": {
+            "title": "Huỷ",
+            "from": [
+              "draft",
+              "submitted",
+              "approved1",
+              "approved",
+              "rejected"
+            ],
+            "to": "cancelled",
+            "permission": "documents:write",
+            "owner": "documents:edit-all",
+            "blocked": {
+              "paid": "Yêu cầu đã chi; muốn huỷ thì huỷ phiếu chi trước",
+              "cancelled": "Yêu cầu đã huỷ"
+            }
+          },
+          "pay": {
+            "title": "Lập phiếu chi",
+            "from": [
+              "approved"
+            ],
+            "to": "paid",
+            "permission": "documents:write",
+            "ledger": true,
+            "blocked": {
+              "*": "Yêu cầu chưa được duyệt xong, chưa lập phiếu chi được"
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "report-loan-ledger",
+      "label": "Sổ chi tiết tiền vay",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-loan-ledger-read",
+          "action": "read",
+          "label": "Sổ chi tiết tiền vay — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-loan-ledger-print",
+          "action": "print",
+          "label": "Sổ chi tiết tiền vay — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-loan-ledger-export",
+          "action": "export",
+          "label": "Sổ chi tiết tiền vay — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "payable-adjustment",
+      "label": "Ghi tăng, giảm công nợ phải trả",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:payable-adjustment-read",
+          "action": "read",
+          "label": "Ghi tăng, giảm công nợ phải trả — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "debt-deposit",
+      "label": "Đặt cọc, trả trước",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:debt-deposit-read",
+          "action": "read",
+          "label": "Đặt cọc, trả trước — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "debt-offset",
+      "label": "Cấn trừ công nợ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:debt-offset-read",
+          "action": "read",
+          "label": "Cấn trừ công nợ — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "report-purchase-journal",
+      "label": "Sổ nhật ký mua hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-purchase-journal-read",
+          "action": "read",
+          "label": "Sổ nhật ký mua hàng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-purchase-journal-print",
+          "action": "print",
+          "label": "Sổ nhật ký mua hàng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-purchase-journal-export",
+          "action": "export",
+          "label": "Sổ nhật ký mua hàng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-payable",
+      "label": "Tổng hợp công nợ phải trả nhà cung cấp",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-payable-read",
+          "action": "read",
+          "label": "Tổng hợp công nợ phải trả nhà cung cấp — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-payable-print",
+          "action": "print",
+          "label": "Tổng hợp công nợ phải trả nhà cung cấp — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-payable-export",
+          "action": "export",
+          "label": "Tổng hợp công nợ phải trả nhà cung cấp — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-payable-detail",
+      "label": "Chi tiết công nợ phải trả nhà cung cấp",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-payable-detail-read",
+          "action": "read",
+          "label": "Chi tiết công nợ phải trả nhà cung cấp — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-payable-detail-print",
+          "action": "print",
+          "label": "Chi tiết công nợ phải trả nhà cung cấp — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-payable-detail-export",
+          "action": "export",
+          "label": "Chi tiết công nợ phải trả nhà cung cấp — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "debt-confirmation",
+      "label": "Biên bản đối chiếu công nợ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:debt-confirmation-read",
+          "action": "read",
+          "label": "Biên bản đối chiếu công nợ — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "report-debt-aging",
+      "label": "Phân tích công nợ theo tuổi nợ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-debt-aging-read",
+          "action": "read",
+          "label": "Phân tích công nợ theo tuổi nợ — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-debt-aging-print",
+          "action": "print",
+          "label": "Phân tích công nợ theo tuổi nợ — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-debt-aging-export",
+          "action": "export",
+          "label": "Phân tích công nợ theo tuổi nợ — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "debt-matching",
+      "label": "Khoản công nợ và đối trừ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:debt-matching-read",
+          "action": "read",
+          "label": "Khoản công nợ và đối trừ: Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "ke-toan:debt-matching-create",
+          "action": "create",
+          "label": "Khoản công nợ và đối trừ: Đối trừ / tự đối trừ",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ke-toan:debt-matching-undo",
+          "action": "undo",
+          "label": "Khoản công nợ và đối trừ: Gỡ đối trừ",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "receivable-adjustment",
+      "label": "Ghi tăng, giảm công nợ phải thu",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:receivable-adjustment-read",
+          "action": "read",
+          "label": "Ghi tăng, giảm công nợ phải thu — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "report-sales-journal",
+      "label": "Sổ nhật ký bán hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-sales-journal-read",
+          "action": "read",
+          "label": "Sổ nhật ký bán hàng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-sales-journal-print",
+          "action": "print",
+          "label": "Sổ nhật ký bán hàng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-sales-journal-export",
+          "action": "export",
+          "label": "Sổ nhật ký bán hàng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-receivable",
+      "label": "Tổng hợp công nợ phải thu khách hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-receivable-read",
+          "action": "read",
+          "label": "Tổng hợp công nợ phải thu khách hàng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-receivable-print",
+          "action": "print",
+          "label": "Tổng hợp công nợ phải thu khách hàng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-receivable-export",
+          "action": "export",
+          "label": "Tổng hợp công nợ phải thu khách hàng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-receivable-detail",
+      "label": "Chi tiết công nợ phải thu khách hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-receivable-detail-read",
+          "action": "read",
+          "label": "Chi tiết công nợ phải thu khách hàng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-receivable-detail-print",
+          "action": "print",
+          "label": "Chi tiết công nợ phải thu khách hàng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-receivable-detail-export",
+          "action": "export",
+          "label": "Chi tiết công nợ phải thu khách hàng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-debt-by-due-date",
+      "label": "Sổ công nợ theo hạn thanh toán",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-debt-by-due-date-read",
+          "action": "read",
+          "label": "Sổ công nợ theo hạn thanh toán — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-debt-by-due-date-print",
+          "action": "print",
+          "label": "Sổ công nợ theo hạn thanh toán — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-debt-by-due-date-export",
+          "action": "export",
+          "label": "Sổ công nợ theo hạn thanh toán — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-debt-aging-current",
+      "label": "Công nợ theo tuổi nợ trong hạn",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-debt-aging-current-read",
+          "action": "read",
+          "label": "Công nợ theo tuổi nợ trong hạn — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-debt-aging-current-print",
+          "action": "print",
+          "label": "Công nợ theo tuổi nợ trong hạn — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-debt-aging-current-export",
+          "action": "export",
+          "label": "Công nợ theo tuổi nợ trong hạn — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-debt-aging-overdue",
+      "label": "Công nợ theo tuổi nợ quá hạn",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-debt-aging-overdue-read",
+          "action": "read",
+          "label": "Công nợ theo tuổi nợ quá hạn — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-debt-aging-overdue-print",
+          "action": "print",
+          "label": "Công nợ theo tuổi nợ quá hạn — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-debt-aging-overdue-export",
+          "action": "export",
+          "label": "Công nợ theo tuổi nợ quá hạn — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-debt-by-item",
+      "label": "Công nợ theo mặt hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-debt-by-item-read",
+          "action": "read",
+          "label": "Công nợ theo mặt hàng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-debt-by-item-print",
+          "action": "print",
+          "label": "Công nợ theo mặt hàng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-debt-by-item-export",
+          "action": "export",
+          "label": "Công nợ theo mặt hàng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "cogs",
+      "label": "Tính giá vốn",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:cogs-read",
+          "action": "read",
+          "label": "Tính giá vốn: Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "ke-toan:cogs-calculate",
+          "action": "calculate",
+          "label": "Tính giá vốn: Tính giá vốn",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "report-item-ledger",
+      "label": "Sổ chi tiết vật tư hàng hóa",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-item-ledger-read",
+          "action": "read",
+          "label": "Sổ chi tiết vật tư hàng hóa — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-item-ledger-print",
+          "action": "print",
+          "label": "Sổ chi tiết vật tư hàng hóa — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-item-ledger-export",
+          "action": "export",
+          "label": "Sổ chi tiết vật tư hàng hóa — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-inventory-summary",
+      "label": "Tổng hợp tồn kho",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-inventory-summary-read",
+          "action": "read",
+          "label": "Tổng hợp tồn kho — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-inventory-summary-print",
+          "action": "print",
+          "label": "Tổng hợp tồn kho — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-inventory-summary-export",
+          "action": "export",
+          "label": "Tổng hợp tồn kho — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-stock-multi-warehouse",
+      "label": "Tổng hợp tồn trên nhiều kho",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-stock-multi-warehouse-read",
+          "action": "read",
+          "label": "Tổng hợp tồn trên nhiều kho — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-stock-multi-warehouse-print",
+          "action": "print",
+          "label": "Tổng hợp tồn trên nhiều kho — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-stock-multi-warehouse-export",
+          "action": "export",
+          "label": "Tổng hợp tồn trên nhiều kho — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-stock-transfer",
+      "label": "Sổ chuyển kho nội bộ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-stock-transfer-read",
+          "action": "read",
+          "label": "Sổ chuyển kho nội bộ — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-stock-transfer-print",
+          "action": "print",
+          "label": "Sổ chuyển kho nội bộ — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-stock-transfer-export",
+          "action": "export",
+          "label": "Sổ chuyển kho nội bộ — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-prepaid-allocation",
+      "label": "Bảng tính phân bổ chi phí chờ phân bổ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-prepaid-allocation-read",
+          "action": "read",
+          "label": "Bảng tính phân bổ chi phí chờ phân bổ — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-prepaid-allocation-print",
+          "action": "print",
+          "label": "Bảng tính phân bổ chi phí chờ phân bổ — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-prepaid-allocation-export",
+          "action": "export",
+          "label": "Bảng tính phân bổ chi phí chờ phân bổ — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-asset-tool-tracking",
+      "label": "Sổ theo dõi tài sản, công cụ dụng cụ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-asset-tool-tracking-read",
+          "action": "read",
+          "label": "Sổ theo dõi tài sản, công cụ dụng cụ — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-asset-tool-tracking-print",
+          "action": "print",
+          "label": "Sổ theo dõi tài sản, công cụ dụng cụ — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-asset-tool-tracking-export",
+          "action": "export",
+          "label": "Sổ theo dõi tài sản, công cụ dụng cụ — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-fixed-asset-register",
+      "label": "Sổ tài sản cố định",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-fixed-asset-register-read",
+          "action": "read",
+          "label": "Sổ tài sản cố định — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-fixed-asset-register-print",
+          "action": "print",
+          "label": "Sổ tài sản cố định — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-fixed-asset-register-export",
+          "action": "export",
+          "label": "Sổ tài sản cố định — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-fixed-asset-summary",
+      "label": "Tổng hợp tài sản cố định",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-fixed-asset-summary-read",
+          "action": "read",
+          "label": "Tổng hợp tài sản cố định — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-fixed-asset-summary-print",
+          "action": "print",
+          "label": "Tổng hợp tài sản cố định — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-fixed-asset-summary-export",
+          "action": "export",
+          "label": "Tổng hợp tài sản cố định — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "pending-document",
+      "label": "Chứng từ chờ vào sổ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:pending-document-read",
+          "action": "read",
+          "label": "Chứng từ chờ vào sổ — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "journal-voucher",
+      "label": "Phiếu điều chỉnh kế toán",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:journal-voucher-read",
+          "action": "read",
+          "label": "Phiếu kế toán: Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "ke-toan:journal-voucher-create",
+          "action": "create",
+          "label": "Phiếu kế toán: Thêm",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ke-toan:journal-voucher-update",
+          "action": "update",
+          "label": "Phiếu kế toán: Sửa",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ke-toan:journal-voucher-cancel",
+          "action": "cancel",
+          "label": "Phiếu kế toán: Huỷ",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ke-toan:journal-voucher-approve",
+          "action": "approve",
+          "label": "Phiếu kế toán: Duyệt / ghi sổ",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "allocation",
+      "label": "Phân bổ chi phí chung",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:allocation-read",
+          "action": "read",
+          "label": "Phân bổ chi phí chung (ACC11): Xem lần chạy, bảng kê, chi phí chưa gắn đơn vị, P&L shop",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ]
+        },
+        {
+          "key": "ke-toan:allocation-run",
+          "action": "run",
+          "label": "Phân bổ chi phí chung (ACC11): Chạy thử, giải trình, gửi duyệt, huỷ (đảo) lần chạy",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "ke-toan:allocation-approve",
+          "action": "approve",
+          "label": "Phân bổ chi phí chung (ACC11): Duyệt / trả lại, ghi sổ; chấp nhận chi phí sai khoản mục; ngưỡng biến động",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "closing",
+      "label": "Kết chuyển lãi lỗ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:closing-run",
+          "action": "run",
+          "label": "Kết chuyển lãi / lỗ: Kết chuyển",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write",
+          "requires": "periods:lock"
+        },
+        {
+          "key": "ke-toan:closing-prior-year",
+          "action": "prior-year",
+          "label": "Kết chuyển lãi / lỗ: Chuyển lợi nhuận năm trước",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write",
+          "requires": "periods:lock"
+        },
+        {
+          "key": "ke-toan:closing-cancel",
+          "action": "cancel",
+          "label": "Kết chuyển lãi / lỗ: Huỷ kết chuyển",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ke-toan:closing-config-update",
+          "action": "config-update",
+          "label": "Kết chuyển lãi / lỗ: Sửa thứ tự / quy tắc kết chuyển",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write",
+          "requires": "settings:write"
+        },
+        {
+          "key": "ke-toan:closing-read",
+          "action": "read",
+          "label": "Kết chuyển lãi / lỗ: Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "financial-statement",
+      "label": "Lập báo cáo tài chính",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:financial-statement-read",
+          "action": "read",
+          "label": "Lập báo cáo tài chính: Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "ke-toan:financial-statement-save",
+          "action": "save",
+          "label": "Lập báo cáo tài chính: Lưu bộ báo cáo",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ke-toan:financial-statement-delete",
+          "action": "delete",
+          "label": "Lập báo cáo tài chính: Xoá bộ báo cáo",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ke-toan:financial-statement-consolidate",
+          "action": "consolidate",
+          "label": "Lập báo cáo tài chính: Lập / gửi bộ tổng hợp",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ke-toan:financial-statement-consolidate-approve",
+          "action": "consolidate-approve",
+          "label": "Lập báo cáo tài chính: Duyệt / trả lại bộ tổng hợp",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "requires": "periods:lock"
+        }
+      ]
+    },
+    {
+      "key": "period",
+      "label": "Khóa sổ kỳ kế toán",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:period-read",
+          "action": "read",
+          "label": "Đóng / mở kỳ kế toán: Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "ke-toan:period-define",
+          "action": "define",
+          "label": "Đóng / mở kỳ kế toán: Khai kỳ (năm)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write",
+          "requires": "periods:lock"
+        },
+        {
+          "key": "ke-toan:period-lock",
+          "action": "lock",
+          "label": "Đóng / mở kỳ kế toán: Khoá kỳ",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write",
+          "requires": "periods:lock"
+        },
+        {
+          "key": "ke-toan:period-unlock",
+          "action": "unlock",
+          "label": "Đóng / mở kỳ kế toán: Mở khoá kỳ",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write",
+          "requires": "periods:lock"
+        }
+      ]
+    },
+    {
+      "key": "debt-source-document",
+      "label": "Chứng từ nguồn",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:debt-source-document-read",
+          "action": "read",
+          "label": "Chứng từ nguồn — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "report-account-ledger",
+      "label": "Sổ chi tiết các tài khoản",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-account-ledger-read",
+          "action": "read",
+          "label": "Sổ chi tiết các tài khoản — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-account-ledger-print",
+          "action": "print",
+          "label": "Sổ chi tiết các tài khoản — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-account-ledger-export",
+          "action": "export",
+          "label": "Sổ chi tiết các tài khoản — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-general-journal",
+      "label": "Sổ nhật ký chung",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-general-journal-read",
+          "action": "read",
+          "label": "Sổ nhật ký chung — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-general-journal-print",
+          "action": "print",
+          "label": "Sổ nhật ký chung — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-general-journal-export",
+          "action": "export",
+          "label": "Sổ nhật ký chung — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-general-ledger",
+      "label": "Sổ cái",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-general-ledger-read",
+          "action": "read",
+          "label": "Sổ cái — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-general-ledger-print",
+          "action": "print",
+          "label": "Sổ cái — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-general-ledger-export",
+          "action": "export",
+          "label": "Sổ cái — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-document-listing",
+      "label": "Bảng kê chi tiết chứng từ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-document-listing-read",
+          "action": "read",
+          "label": "Bảng kê chi tiết chứng từ — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-document-listing-print",
+          "action": "print",
+          "label": "Bảng kê chi tiết chứng từ — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-document-listing-export",
+          "action": "export",
+          "label": "Bảng kê chi tiết chứng từ — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-document-summary",
+      "label": "Bảng tổng hợp chứng từ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-document-summary-read",
+          "action": "read",
+          "label": "Bảng tổng hợp chứng từ — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-document-summary-print",
+          "action": "print",
+          "label": "Bảng tổng hợp chứng từ — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-document-summary-export",
+          "action": "export",
+          "label": "Bảng tổng hợp chứng từ — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-balance-sheet",
+      "label": "Báo cáo tình hình tài chính",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-balance-sheet-read",
+          "action": "read",
+          "label": "Báo cáo tình hình tài chính — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-balance-sheet-print",
+          "action": "print",
+          "label": "Báo cáo tình hình tài chính — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-balance-sheet-export",
+          "action": "export",
+          "label": "Báo cáo tình hình tài chính — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-income-statement",
+      "label": "Báo cáo kết quả hoạt động KD",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-income-statement-read",
+          "action": "read",
+          "label": "Báo cáo kết quả hoạt động KD — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-income-statement-print",
+          "action": "print",
+          "label": "Báo cáo kết quả hoạt động KD — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-income-statement-export",
+          "action": "export",
+          "label": "Báo cáo kết quả hoạt động KD — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-cash-flow",
+      "label": "Báo cáo lưu chuyển tiền tệ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-cash-flow-read",
+          "action": "read",
+          "label": "Báo cáo lưu chuyển tiền tệ — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-cash-flow-print",
+          "action": "print",
+          "label": "Báo cáo lưu chuyển tiền tệ — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-cash-flow-export",
+          "action": "export",
+          "label": "Báo cáo lưu chuyển tiền tệ — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-financial-notes",
+      "label": "Thuyết minh báo cáo tài chính",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-financial-notes-read",
+          "action": "read",
+          "label": "Thuyết minh báo cáo tài chính — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-financial-notes-print",
+          "action": "print",
+          "label": "Thuyết minh báo cáo tài chính — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-financial-notes-export",
+          "action": "export",
+          "label": "Thuyết minh báo cáo tài chính — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-trial-balance",
+      "label": "Bảng cân đối tài khoản",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-trial-balance-read",
+          "action": "read",
+          "label": "Bảng cân đối tài khoản — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-trial-balance-print",
+          "action": "print",
+          "label": "Bảng cân đối tài khoản — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-trial-balance-export",
+          "action": "export",
+          "label": "Bảng cân đối tài khoản — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-debt-by-employee",
+      "label": "Tổng hợp công nợ nhân viên",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-debt-by-employee-read",
+          "action": "read",
+          "label": "Tổng hợp công nợ nhân viên — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-debt-by-employee-print",
+          "action": "print",
+          "label": "Tổng hợp công nợ nhân viên — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-debt-by-employee-export",
+          "action": "export",
+          "label": "Tổng hợp công nợ nhân viên — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-debt-by-partner",
+      "label": "Tổng hợp công nợ theo đối tượng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-debt-by-partner-read",
+          "action": "read",
+          "label": "Tổng hợp công nợ theo đối tượng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-debt-by-partner-print",
+          "action": "print",
+          "label": "Tổng hợp công nợ theo đối tượng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-debt-by-partner-export",
+          "action": "export",
+          "label": "Tổng hợp công nợ theo đối tượng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-debt-ledger",
+      "label": "Chi tiết công nợ theo đối tượng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-debt-ledger-read",
+          "action": "read",
+          "label": "Chi tiết công nợ theo đối tượng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-debt-ledger-print",
+          "action": "print",
+          "label": "Chi tiết công nợ theo đối tượng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-debt-ledger-export",
+          "action": "export",
+          "label": "Chi tiết công nợ theo đối tượng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-contract-payment-schedule",
+      "label": "Lịch thanh toán hợp đồng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-contract-payment-schedule-read",
+          "action": "read",
+          "label": "Lịch thanh toán hợp đồng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-contract-payment-schedule-print",
+          "action": "print",
+          "label": "Lịch thanh toán hợp đồng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-contract-payment-schedule-export",
+          "action": "export",
+          "label": "Lịch thanh toán hợp đồng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-cost-by-item",
+      "label": "Tổng hợp chi phí theo khoản mục, đơn vị",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-cost-by-item-read",
+          "action": "read",
+          "label": "Tổng hợp chi phí theo khoản mục, đơn vị — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-cost-by-item-print",
+          "action": "print",
+          "label": "Tổng hợp chi phí theo khoản mục, đơn vị — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-cost-by-item-export",
+          "action": "export",
+          "label": "Tổng hợp chi phí theo khoản mục, đơn vị — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-cost-by-item-detail",
+      "label": "Chi tiết chi phí theo khoản mục, đơn vị",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-cost-by-item-detail-read",
+          "action": "read",
+          "label": "Chi tiết chi phí theo khoản mục, đơn vị — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-cost-by-item-detail-print",
+          "action": "print",
+          "label": "Chi tiết chi phí theo khoản mục, đơn vị — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-cost-by-item-detail-export",
+          "action": "export",
+          "label": "Chi tiết chi phí theo khoản mục, đơn vị — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-account-by-cost-item",
+      "label": "Chi tiết phát sinh tài khoản theo khoản mục",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-account-by-cost-item-read",
+          "action": "read",
+          "label": "Chi tiết phát sinh tài khoản theo khoản mục — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-account-by-cost-item-print",
+          "action": "print",
+          "label": "Chi tiết phát sinh tài khoản theo khoản mục — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-account-by-cost-item-export",
+          "action": "export",
+          "label": "Chi tiết phát sinh tài khoản theo khoản mục — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-employee-contract-unit",
+      "label": "Tổng hợp theo nhân viên, hợp đồng, đơn vị",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-employee-contract-unit-read",
+          "action": "read",
+          "label": "Tổng hợp theo nhân viên, hợp đồng, đơn vị — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-employee-contract-unit-print",
+          "action": "print",
+          "label": "Tổng hợp theo nhân viên, hợp đồng, đơn vị — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-employee-contract-unit-export",
+          "action": "export",
+          "label": "Tổng hợp theo nhân viên, hợp đồng, đơn vị — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-contract-profit",
+      "label": "Tổng hợp lãi lỗ theo hợp đồng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-contract-profit-read",
+          "action": "read",
+          "label": "Tổng hợp lãi lỗ theo hợp đồng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-contract-profit-print",
+          "action": "print",
+          "label": "Tổng hợp lãi lỗ theo hợp đồng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-contract-profit-export",
+          "action": "export",
+          "label": "Tổng hợp lãi lỗ theo hợp đồng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-contract-profit-detail",
+      "label": "Chi tiết lãi lỗ theo hợp đồng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-contract-profit-detail-read",
+          "action": "read",
+          "label": "Chi tiết lãi lỗ theo hợp đồng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-contract-profit-detail-print",
+          "action": "print",
+          "label": "Chi tiết lãi lỗ theo hợp đồng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-contract-profit-detail-export",
+          "action": "export",
+          "label": "Chi tiết lãi lỗ theo hợp đồng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-equity-detail",
+      "label": "Sổ theo dõi chi tiết nguồn vốn chủ sở hữu",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-equity-detail-read",
+          "action": "read",
+          "label": "Sổ theo dõi chi tiết nguồn vốn chủ sở hữu — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-equity-detail-print",
+          "action": "print",
+          "label": "Sổ theo dõi chi tiết nguồn vốn chủ sở hữu — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-equity-detail-export",
+          "action": "export",
+          "label": "Sổ theo dõi chi tiết nguồn vốn chủ sở hữu — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "cash-plan",
+      "label": "Kế hoạch ngân sách",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:cash-plan-read",
+          "action": "read",
+          "label": "Kế hoạch thu chi: Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "ke-toan:cash-plan-create",
+          "action": "create",
+          "label": "Kế hoạch thu chi: Thêm / điền tự động",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ke-toan:cash-plan-update",
+          "action": "update",
+          "label": "Kế hoạch thu chi: Sửa",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ke-toan:cash-plan-delete",
+          "action": "delete",
+          "label": "Kế hoạch thu chi: Xoá",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "cost-norm",
+      "label": "Định mức chi phí",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:cost-norm-read",
+          "action": "read",
+          "label": "Định mức chi phí: Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "ke-toan:cost-norm-update",
+          "action": "update",
+          "label": "Định mức chi phí: Sửa / sao chép định mức",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "report-income-by-branch",
+      "label": "Kết quả hoạt động kinh doanh theo nhiều chi nhánh",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-income-by-branch-read",
+          "action": "read",
+          "label": "Kết quả hoạt động kinh doanh theo nhiều chi nhánh — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-income-by-branch-print",
+          "action": "print",
+          "label": "Kết quả hoạt động kinh doanh theo nhiều chi nhánh — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-income-by-branch-export",
+          "action": "export",
+          "label": "Kết quả hoạt động kinh doanh theo nhiều chi nhánh — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-trial-balance-by-branch",
+      "label": "Bảng cân đối tài khoản theo nhiều chi nhánh",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-trial-balance-by-branch-read",
+          "action": "read",
+          "label": "Bảng cân đối tài khoản theo nhiều chi nhánh — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-trial-balance-by-branch-print",
+          "action": "print",
+          "label": "Bảng cân đối tài khoản theo nhiều chi nhánh — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-trial-balance-by-branch-export",
+          "action": "export",
+          "label": "Bảng cân đối tài khoản theo nhiều chi nhánh — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-income-by-store",
+      "label": "Kết quả kinh doanh theo cửa hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-income-by-store-read",
+          "action": "read",
+          "label": "Kết quả kinh doanh theo cửa hàng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-income-by-store-print",
+          "action": "print",
+          "label": "Kết quả kinh doanh theo cửa hàng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-income-by-store-export",
+          "action": "export",
+          "label": "Kết quả kinh doanh theo cửa hàng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "store-tier",
+      "label": "Hạng shop",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:store-tier-read",
+          "action": "read",
+          "label": "Hạng shop (DM21): Xem hạng, trọng số, báo cáo shop theo hạng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        },
+        {
+          "key": "ke-toan:store-tier-update",
+          "action": "update",
+          "label": "Hạng shop (DM21): Thêm / sửa / xoá hạng, đổi hạng của shop",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "opening-balance",
+      "label": "Số dư tài khoản",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:opening-balance-read",
+          "action": "read",
+          "label": "Số dư tài khoản đầu kỳ: Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "ke-toan:opening-balance-create",
+          "action": "create",
+          "label": "Số dư tài khoản đầu kỳ: Nhập số dư",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ke-toan:opening-balance-update",
+          "action": "update",
+          "label": "Số dư tài khoản đầu kỳ: Sửa",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ke-toan:opening-balance-cancel",
+          "action": "cancel",
+          "label": "Số dư tài khoản đầu kỳ: Huỷ",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "input-scoreboard",
+      "label": "Bảng điểm đầu vào",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:input-scoreboard-read",
+          "action": "read",
+          "label": "Bảng điểm đầu vào — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "cogs-formula",
+      "label": "Công thức giá vốn",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:cogs-formula-read",
+          "action": "read",
+          "label": "Công thức giá vốn — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "report-internal-debt",
+      "label": "Tổng hợp công nợ nội bộ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-internal-debt-read",
+          "action": "read",
+          "label": "Tổng hợp công nợ nội bộ — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-internal-debt-print",
+          "action": "print",
+          "label": "Tổng hợp công nợ nội bộ — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-internal-debt-export",
+          "action": "export",
+          "label": "Tổng hợp công nợ nội bộ — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-internal-debt-detail",
+      "label": "Chi tiết công nợ nội bộ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-internal-debt-detail-read",
+          "action": "read",
+          "label": "Chi tiết công nợ nội bộ — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-internal-debt-detail-print",
+          "action": "print",
+          "label": "Chi tiết công nợ nội bộ — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-internal-debt-detail-export",
+          "action": "export",
+          "label": "Chi tiết công nợ nội bộ — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "source-data",
+      "label": "Dữ liệu gốc",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:source-data-read",
+          "action": "read",
+          "label": "Dữ liệu gốc — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "addin",
+      "label": "Add-in đang bật",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:addin-read",
+          "action": "read",
+          "label": "Add-in đang bật — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "report-document-check",
+      "label": "BC kiểm tra chứng từ, hoá đơn",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:report-document-check-read",
+          "action": "read",
+          "label": "BC kiểm tra chứng từ, hoá đơn — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-document-check-print",
+          "action": "print",
+          "label": "BC kiểm tra chứng từ, hoá đơn — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:report-document-check-export",
+          "action": "export",
+          "label": "BC kiểm tra chứng từ, hoá đơn — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "check-entry-orphan",
+      "label": "CT kế toán bị mất liên kết phiếu gốc",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:check-entry-orphan-read",
+          "action": "read",
+          "label": "CT kế toán bị mất liên kết phiếu gốc — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "check-entry-line-mismatch",
+      "label": "CT kế toán lệch giữa thân và chi tiết",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:check-entry-line-mismatch-read",
+          "action": "read",
+          "label": "CT kế toán lệch giữa thân và chi tiết — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "check-entry-source-mismatch",
+      "label": "CT kế toán lệch so với phiếu gốc",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:check-entry-source-mismatch-read",
+          "action": "read",
+          "label": "CT kế toán lệch so với phiếu gốc — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "ledger-entry",
+      "label": "Bút toán sổ cái",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:ledger-entry-read",
+          "action": "read",
+          "label": "Bút toán sổ cái — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "entry-template",
+      "label": "Bút toán mẫu",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:entry-template-read",
+          "action": "read",
+          "label": "Bút toán mẫu — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "recurring-entry",
+      "label": "Bút toán lặp",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:recurring-entry-read",
+          "action": "read",
+          "label": "Bút toán lặp — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "finance-requirement",
+      "label": "Yêu cầu nghiệp vụ Tài chính – Kế toán",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:finance-requirement-read",
+          "action": "read",
+          "label": "Yêu cầu nghiệp vụ Tài chính – Kế toán — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "shared",
+      "label": "Dùng chung, cửa nạp, khoá máy ngoài",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ke-toan:journal-entry-read",
+          "action": "journal-entry-read",
+          "label": "Xem bút toán tổng hợp",
+          "risk": "low",
+          "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+        },
+        {
+          "key": "ke-toan:journal-entry-create",
+          "action": "journal-entry-create",
+          "label": "Lập / sửa bút toán tổng hợp (cửa nạp chứng từ)",
+          "risk": "low",
+          "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+        },
+        {
+          "key": "ke-toan:journal-entry-cancel",
+          "action": "journal-entry-cancel",
+          "label": "Huỷ bút toán tổng hợp",
+          "risk": "low",
+          "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+        }
+      ]
+    }
+  ]
+}
