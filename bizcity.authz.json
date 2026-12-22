@@ -2958,7 +2958,13 @@
     },
     {
       "key": "pos:close-day",
-      "label": "Chốt ngày cửa hàng (BH31): kiểm rồi nộp sổ chứng từ máy bán đang chờ của cửa hàng × ngày",
+      "label": "Chốt ngày cửa hàng (BH31): kiểm soát cuối ngày rồi nộp sổ chứng từ máy bán đang chờ của cửa hàng × ngày",
+      "risk": "high",
+      "module": "pos"
+    },
+    {
+      "key": "pos:close-day-reopen",
+      "label": "Mở lại ngày cửa hàng đã chốt (kế toán trưởng): mở lại báo cáo kiểm soát cuối ngày để kiểm và ghi sổ lại",
       "risk": "high",
       "module": "pos"
     },
@@ -5255,6 +5261,7 @@
         "phieu-ban:wholesale",
         "phieu-ban:write",
         "pos:close-day",
+        "pos:close-day-reopen",
         "pos:einvoice-issue",
         "pos:manual-promo-grant",
         "pos:offline-approve",
