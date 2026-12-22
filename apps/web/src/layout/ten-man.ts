@@ -49,8 +49,9 @@ export const TEN_MAN: Record<string, TenMan> = {
   // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-056: KHO04 (đóng góp)
   '/app/de-nghi-dieu-chuyen': { label: 'Đề nghị điều chuyển' },
   '/nghiep-vu/tinh-gia-von': { label: 'Tính giá vốn' },
-  '/bao-cao/nhap-xuat-ton': { label: 'Tổng hợp tồn kho' },
-  '/bao-cao/so-chi-tiet-hang-hoa': { label: 'Sổ chi tiết vật tư hàng hóa' },
+  // [2026-12-22 09:12 PM Võ Hoàng] S047-54 — ACC83 / ACC82: tên thẻ, tiêu đề theo đúng tên mục menu của phân hệ (Kế toán, Kho, Mua hàng) — H-Joyy chốt 22/12 (đóng góp)
+  '/bao-cao/nhap-xuat-ton': { label: 'Báo cáo nhập – xuất – tồn hàng hoá' },
+  '/bao-cao/so-chi-tiet-hang-hoa': { label: 'Sổ chi tiết hàng hoá' },
   '/bao-cao/chuyen-kho': { label: 'Sổ chuyển kho nội bộ' },
   '/kho/ton-theo-lo': { label: 'Tổng hợp tồn kho theo lô, hạn dùng' },
   '/kho/ton-theo-hoa-don': { label: 'Tồn có hoá đơn / không hoá đơn' },
