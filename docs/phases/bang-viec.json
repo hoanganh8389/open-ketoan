@@ -13013,10 +13013,10 @@
       "column": "doing",
       "claim": {
         "who": "H-Joyy (s047-54)",
-        "branch": "feat/s047-54-thanh-bao-cao",
+        "branch": "feat/s047-54b-esc-bo-loc",
         "state": "đang làm",
         "since": "2026-12-22",
-        "dot": "Lane 2 · S047-54 — thanh trên màn báo cáo theo đúng thanh MH11 (thành phần thanh chung components/k…"
+        "dot": "Lane 2 · S047-54 (lượt 2) — hai chỗ còn lệch MH11 trên thanh / ngăn báo cáo: (1) \"Chọn mặt hàng\" (A…"
       },
       "modules": [],
       "facet": "F4",

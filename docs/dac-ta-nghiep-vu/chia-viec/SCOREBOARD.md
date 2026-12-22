@@ -8,7 +8,7 @@
 
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
-| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **37,5** | 14 / 19 | 2 | 0 / 0 / 26 | BL-03, L1-15 | Ghi xong nhưng ca chưa đạt: L1-02, L1-03, L1-04, L1-05, L1-06, L1-07, L1-08, L1-09, L1-11, L1-12, L1-14, L1-16, L1-17 |
+| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **92** | 14 / 19 | 2 | 12 / 0 / 14 | BL-03, L1-15 | Ghi xong nhưng ca chưa đạt: L1-16, L1-17 |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **51,4** | 6 / 14 | 3 | 6 / 0 / 6 | — | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **22** | 3 / 12 | 1 | 5 / 1 / 23 | BL-13, BL-25 | Ghi xong nhưng ca chưa đạt: BL-18 |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **54,1** | 6 / 11 | 0 | 14 / 1 / 11 | BL-05, BL-15, BL-04, BL-16 | Có ca đỏ: L4-C01 |
@@ -26,34 +26,34 @@ Làm trước những việc ở đầu bảng.
 
 ## Lane 1 · hoanganh8389: nền dùng chung
 
-Điểm lane tính theo tỷ trọng đã giao (13% dự án); đóng góp hiện tại 4,9% dự án. Nhóm chưa có tỷ trọng không vào điểm.
+Điểm lane tính theo tỷ trọng đã giao (13% dự án); đóng góp hiện tại 12% dự án. Nhóm chưa có tỷ trọng không vào điểm.
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
-| A. Phân quyền nâng cao, SoD, uỷ quyền | 5% | 40 | 6 / 6 | 0 / 5 |
-| B. Giao việc theo vai trò và phạm vi | 3% | 40 | 2 / 2 | 0 / 3 |
-| C. Vòng đời xử lý ngoại lệ | 2% | 40 | 1 / 1 | 0 / 1 |
-| D. Hợp đồng, migration, tương thích | 2% | 24 | 2 / 5 | 0 / 5 |
-| E. Trust Framework bổ sung | 1% | 40 | 1 / 1 | 0 / 1 |
+| A. Phân quyền nâng cao, SoD, uỷ quyền | 5% | 100 | 6 / 6 | 5 / 5 |
+| B. Giao việc theo vai trò và phạm vi | 3% | 100 | 2 / 2 | 3 / 3 |
+| C. Vòng đời xử lý ngoại lệ | 2% | 100 | 1 / 1 | 1 / 1 |
+| D. Hợp đồng, migration, tương thích | 2% | 48 | 2 / 5 | 2 / 5 |
+| E. Trust Framework bổ sung | 1% | 100 | 1 / 1 | 1 / 1 |
 | F. Nâng cấp OpenSilk dùng chung | chưa có tỷ trọng | 20 | 2 / 4 | 0 / 11 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
 | L1-01 | ✅ | — | — |
-| L1-02 | ✅ | — | L1-C01 chưa chạy |
-| L1-03 | ✅ | — | L1-C02 chưa chạy |
-| L1-04 | ✅ | — | L1-C03 chưa chạy |
-| L1-05 | ✅ | — | L1-C04 chưa chạy |
-| L1-06 | ✅ | — | L1-C05 chưa chạy |
-| L1-07 | ✅ | — | L1-C06 chưa chạy, L1-C07 chưa chạy |
-| L1-08 | ✅ | — | L1-C08 chưa chạy |
-| L1-09 | ✅ | — | L1-C09 chưa chạy |
+| L1-02 | ✅ | — | L1-C01 đạt |
+| L1-03 | ✅ | — | L1-C02 đạt |
+| L1-04 | ✅ | — | L1-C03 đạt |
+| L1-05 | ✅ | — | L1-C04 đạt |
+| L1-06 | ✅ | — | L1-C05 đạt |
+| L1-07 | ✅ | — | L1-C06 đạt, L1-C07 đạt |
+| L1-08 | ✅ | — | L1-C08 đạt |
+| L1-09 | ✅ | — | L1-C09 đạt |
 | L1-10 | 🟡 | — | L1-C10 chưa chạy |
-| L1-11 | ✅ | — | L1-C11 chưa chạy |
+| L1-11 | ✅ | — | L1-C11 đạt |
 | BL-03 | ☐ | — | L1-C12 chưa chạy |
-| L1-12 | ✅ | — | L1-C13 chưa chạy |
+| L1-12 | ✅ | — | L1-C13 đạt |
 | L1-13 | 🟡 | — | L1-C14 chưa chạy |
-| L1-14 | ✅ | — | L1-C15 chưa chạy |
+| L1-14 | ✅ | — | L1-C15 đạt |
 | BL-30 | ☐ | BL-03 | L1-C18 chưa chạy, L1-C19 chưa chạy, L1-C20 chưa chạy, L1-C21 chưa chạy, L1-C22 chưa chạy, L1-C23 chưa chạy, L1-C24 chưa chạy, L1-C25 chưa chạy, L1-C26 chưa chạy |
 | L1-15 | ☐ | — | — |
 | L1-16 | ✅ | — | L1-C16 chưa chạy |
@@ -161,13 +161,23 @@ Làm trước những việc ở đầu bảng.
 | UAT60 | ĐẠT | bl-12-bctc-tong-hop.test.ts | 2026-12-22 09:03 AM |
 | UAT61 | ĐẠT | bl-12-bctc-tong-hop.test.ts | 2026-12-22 09:03 AM |
 | UAT62 | ĐẠT | bl-12-bctc-tong-hop.test.ts, bl-12-bo-tong-hop.test.ts | 2026-12-22 09:03 AM |
+| L1-C11 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
+| L1-C13 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
+| L1-C01 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
+| L1-C02 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
+| L1-C03 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
+| L1-C04 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
+| L1-C05 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
+| L1-C06 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
+| L1-C07 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
+| L1-C08 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
+| L1-C09 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
+| L1-C15 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
 
 ## Lịch sử
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-22 11:16 AM | 37,5 | 51,5 | 22 | 54,1 |
-| 2026-12-22 11:19 AM | 37,5 | 53,1 | 22 | 54,1 |
 | 2026-12-22 11:21 AM | 37,5 | 54,6 | 22 | 54,1 |
 | 2026-12-22 11:55 AM | 37,5 | 53,1 | 22 | 54,1 |
 | 2026-12-22 12:07 PM | 37,5 | 51,5 | 22 | 54,1 |
@@ -176,3 +186,5 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-22 02:38 PM | 37,5 | 50 | 22 | 54,1 |
 | 2026-12-22 07:34 PM | 37,5 | 51,5 | 22 | 54,1 |
 | 2026-12-22 08:33 PM | 37,5 | 51,4 | 22 | 54,1 |
+| 2026-12-22 09:55 PM | 41,2 | 51,4 | 22 | 54,1 |
+| 2026-12-22 10:05 PM | 92 | 51,4 | 22 | 54,1 |

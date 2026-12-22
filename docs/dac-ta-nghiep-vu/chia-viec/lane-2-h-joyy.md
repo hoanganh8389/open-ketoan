@@ -28,6 +28,7 @@
 | S047-50 | Khung menu, thẻ, cửa sổ dùng bộ của lõi | BL-20, BL-21 | — | theo PHASE-047 |
 | S047-54 | Thanh trên màn báo cáo giống hệt thanh MH11 | — | — | theo PHASE-047 |
 <!-- [2026-12-22 08:33 PM Võ Hoàng] S047-54 — nhận việc (feat/s047-54-thanh-bao-cao): H-Joyy chốt 22/12 — ~90 màn báo cáo dùng thanh MH11, Nhóm hàng vào ngăn Bộ lọc, Xem báo cáo, Chọn mặt hàng, Xuất / Cột khoá kèm lý do (đóng góp) -->
+<!-- [2026-12-22 09:31 PM Võ Hoàng] S047-54 — thanh báo cáo = thanh MH11 vào dev (#2473, mã chưa lên main); còn tên thẻ ACC82 / ACC83 chờ `man.ts` (HT12-CHUAN) (đóng góp) -->
 
 ## B. Không gian làm việc: khung thẻ, ghế, phiếu dở
 
