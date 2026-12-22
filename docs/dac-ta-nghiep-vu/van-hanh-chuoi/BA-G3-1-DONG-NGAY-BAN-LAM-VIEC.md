@@ -15,7 +15,7 @@ Khai một nghĩa vụ **đóng ngày cửa hàng** để cửa hàng trưởng 
 
 | Điểm | Chốt |
 |---|---|
-| Nơi khai | Module POS, tệp mới `modules/pos/api/dong-ngay.ts`, nạp từ `modules/pos/api/index.ts` (một dòng import). Phép kiểm phải đọc `mod_pos.shifts` bằng vai của module (`ctx.module`), nên nghĩa vụ mang tên `pos.close-day` |
+| Nơi khai | Module POS, tệp mới (đề xuất, chưa tách) `modules/pos/api/dong-ngay.ts`, nạp từ `modules/pos/api/index.ts` (một dòng import). Phép kiểm phải đọc `mod_pos.shifts` bằng vai của module (`ctx.module`), nên nghĩa vụ mang tên `pos.close-day` |
 | Không đụng | `apps/api/src/phan-he/ke-toan/dong-ngay/**` của lane 1 (BL-30). Module chỉ được import SDK, nên không import `store-day.ts`. Phép kiểm theo cùng quy tắc, và test chạy lại các vector U30-01…U30-04 để hai bên không lệch |
 | Bật / tắt | Khoá mới `bizcity.pos.close_day_enabled` (boolean, mặc định `false`, phạm vi đơn vị) trong `modules/pos/settings.registry.json`. Tắt ⇒ `expected` trả `null`, lõi báo "chưa đo", không phải "0 cửa hàng" |
 | Tập dự kiến | Bật ⇒ cùng luật với BL-08 (`pos.report.data-completeness`): cửa hàng còn hoạt động đã từng mở ca, kể cả nơi im lặng lâu. Mỗi cửa hàng một nghĩa vụ, nơi = chi nhánh |
