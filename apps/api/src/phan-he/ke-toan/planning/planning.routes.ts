@@ -34,7 +34,6 @@ import { quyenThaoTac } from '../../../modules/access/man-hinh.js';
 import { dangKyChiNhanhBanGhi, motMa, soId } from '../../../modules/access/quyen-chi-nhanh.js';
 dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/cash-plans\/:id$/, tra: async (t, p) => { const id = soId(p.id); return id ? motMa((await sql<{ c: string }>`
   SELECT b.code AS c FROM cash_plans x JOIN branches b ON b.id = x.branch_id WHERE x.tenant_id = ${t} AND x.id = ${id}`.execute(db)).rows) : []; } });
-import '../man-hinh-ke-toan.js'; // đăng ký màn Kế toán trước khi lệnh đọc quyền
 
 const tags = ['Kế hoạch tài chính'];
 const month = z.string().regex(/^\d{4}-\d{2}$/, 'Tháng dạng YYYY-MM');

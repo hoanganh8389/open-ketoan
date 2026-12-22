@@ -26,7 +26,6 @@ import { maxImport, maxPreview, maxRowsSchema, priceImport, pricePreview, priceR
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — tồn max (MH16), đăng ký max (MH17), chuyển shop (MH19) gác theo thao tác màn; documents:read / write kéo theo (đóng góp)
 import { quyenThaoTac } from '../../modules/access/man-hinh.js';
-import './man-hinh-mua-hang.js'; // đăng ký màn Mua hàng trước khi lệnh đọc quyền
 
 const tags = ['Mua hàng: Tồn max & đặt hàng'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);

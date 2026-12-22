@@ -10,13 +10,13 @@
 
 ## 2. Sổ chức năng (đã làm)
 
-- Nơi khai: `apps/api/src/modules/access/so-chuc-nang/<phân-hệ>.json`, mỗi phân hệ một tệp. **Phân hệ của sổ = nhóm trên menu trái** (17 nhóm, đúng thứ tự menu): Tra cứu, Tiền mặt, Tiền gửi, Mua hàng, Bán hàng, Kho, Công cụ dụng cụ, Tài sản cố định, Nhân sự, Thuế, Tổng hợp, Ngân sách, Phân tích tài chính, Danh mục, Số dư ban đầu, Phần riêng, Hệ thống.
+- Nơi khai: `modules/phan-quyen/so-chuc-nang/<phân-hệ>.json`, mỗi phân hệ một tệp. **Phân hệ của sổ = nhóm trên menu trái** (17 nhóm, đúng thứ tự menu): Tra cứu, Tiền mặt, Tiền gửi, Mua hàng, Bán hàng, Kho, Công cụ dụng cụ, Tài sản cố định, Nhân sự, Thuế, Tổng hợp, Ngân sách, Phân tích tài chính, Danh mục, Số dư ban đầu, Phần riêng, Hệ thống.
 - **Một nguồn cho cả giao diện** (từ 22/12, đã bỏ bảng bố trí viết tay `GON_DEFS`):
   - menu trái và mục bung ra;
   - trang chủ phân hệ `/nhom/<phân hệ>`, nút **Chức năng** xếp theo loại, có số việc chờ;
   - bảng sửa nhóm quyền HT12 (khối = phân hệ, dòng = chức năng), tab So sánh;
   - trang Đang phát triển (`sapCo`).
-  Giao diện đọc `GET /api/v1/so-chuc-nang/bo-cuc` (ai đăng nhập cũng đọc được). Màn hiện với ai vẫn do quyền.
+  Giao diện nhập thẳng tệp sổ lúc dựng (cùng nguồn với máy chủ); máy chủ trả bố cục ở `GET /api/v1/so-chuc-nang/bo-cuc`. Màn hiện với ai vẫn do quyền.
 - Lần nạp đầu lấy 286 chức năng có sẵn từ menu và kiểm kê quyền. Từ nay **sửa tay**, không sinh lại.
 - Mỗi chức năng khai các trường sau:
   - mã;
@@ -71,7 +71,8 @@
 ## 5. Đã chốt (22/12/2026)
 
 1. POS ghi sổ **sau khi chốt ngày**, có cài đặt ở BH17 (tài liệu 68).
-2. Sổ chức năng **thay hẳn** `kiem-ke.json`. Tệp cũ đã xoá. `kiem-ke-quyen.mjs --kiem` nay đối chiếu menu với sổ: thiếu là đỏ.
+2. Sổ chức năng **thay hẳn** `kiem-ke.json`. Tệp cũ đã xoá.
+4. **Sổ là nơi khai duy nhất** (22/12): bỏ `dangKyManHinh` trong mã, `extensions.screens` trong manifest, `menu.ts` của từng phân hệ, `ten-man.ts`. Máy chủ nạp sổ đăng ký màn từ sổ; giao diện dựng menu, tên màn, quyền Xem từ sổ. Cổng quyền `npm run kiem:quyen` (hook trước khi đẩy chặn khi đỏ). Hướng dẫn: [DANG-KY-CHUC-NANG.md](../standard/phan-quyen/DANG-KY-CHUC-NANG.md).
 3. Phân hệ của sổ lấy đúng 17 nhóm menu đang dùng; đổi tên / thứ tự nhóm: sửa `phanHe` trong tệp sổ.
 
 ## 6. Thêm báo cáo theo phân hệ (kiểu HTsoft)
@@ -86,6 +87,6 @@ Mỗi phân hệ có một nhóm báo cáo riêng: Bán hàng, Mua hàng, Kho, Q
    - `taiLieu`: trỏ về MD ở bước 1.
    - Báo cáo cần hiện cả ở phân hệ khác thì ghi thêm `hienO`.
 3. Code màn, đọc số từ `business_documents` (chứng từ) hoặc sổ. Phạm vi chi nhánh lấy từ phiên người dùng.
-4. Chạy `node modules/phan-quyen/test/kiem-ke-quyen.mjs --kiem` và bài kiểm `test/so-chuc-nang.test.ts`.
+4. Chạy `npm run kiem:quyen` (cổng quyền) và bài kiểm `test/cong-quyen.test.ts`.
 
 Menu trái, trang /bao-cao, trang phân hệ (nút Chức năng), HT12 và Bàn làm việc tự thấy báo cáo mới, theo quyền của từng người.

@@ -22,7 +22,6 @@ import { authOf, requirePermission } from '../../core/auth.js';
 import { ok } from '../../core/http.js';
 import { quyenThaoTac } from '../../modules/access/man-hinh.js';
 import { listTransfers } from './phieu-chuyen-kho.js';
-import './man-hinh-kho.js'; // đăng ký màn KHO01 trước khi đọc quyền
 
 const tags = ['Kho — vận hành'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');

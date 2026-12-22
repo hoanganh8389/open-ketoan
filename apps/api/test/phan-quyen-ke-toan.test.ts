@@ -66,7 +66,7 @@ describe('Kế toán / Tài sản / Thuế — màn × thao tác', () => {
   it('Cấm "lập phiếu kế toán": lập phiếu kế toán 403 (đúng thông báo màn); phiếu thu vẫn lập được; sửa phiếu kế toán vẫn được', async () => {
     const r = await as('han', 'POST', '/api/v1/vouchers', pkt(2));
     expect(r.status).toBe(403);
-    expect(JSON.stringify(r.body)).toContain('Phiếu kế toán');
+    expect(JSON.stringify(r.body)).toContain('Phiếu điều chỉnh kế toán'); // tên màn lấy ở Sổ chức năng
     ok(await as('han', 'POST', '/api/v1/vouchers', thu()));
     const v = ok(await as('ketoan', 'POST', '/api/v1/vouchers', pkt(3))) as { id: string };
     // Không bị gác bởi thao tác "Sửa" (có thể vẫn 403 vì luật chỉ người lập được sửa phiếu nhập tay — luật cũ, không phải màn)

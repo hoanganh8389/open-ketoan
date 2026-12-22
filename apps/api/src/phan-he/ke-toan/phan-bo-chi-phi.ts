@@ -31,7 +31,7 @@ import { authOf, requirePermission, type AuthContext } from '../../core/auth.js'
 import { ok } from '../../core/http.js';
 import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
-import { dangKyManHinh, quyenThaoTac } from '../../modules/access/man-hinh.js';
+import { quyenThaoTac } from '../../modules/access/man-hinh.js';
 import { accountRepository, eventStore } from '../../kernel/public.js';
 import type { DraftLine } from '../../kernel/public.js';
 import type { DocType } from '@ketoan/contracts';
@@ -40,15 +40,7 @@ import { shopVaTrongSo } from './hang-shop.js';
 import { bienDongVuotNguong, tinhPhanBo, tongTheoShop, type DonViChup, type NguonChiPhi } from './phan-bo-tinh.js';
 
 const MAN = 'ke-toan.phan-bo-chi-phi';
-dangKyManHinh({
-  key: MAN, ma: 'ACC11', nhom: 'Kế toán', nhan: 'Phân bổ chi phí chung', duongDan: '/nghiep-vu/phan-bo-chi-phi-chung',
-  khongKeoTheo: true,
-  thaoTac: {
-    xem: { quyen: 'ke-toan:phan-bo-xem', nhan: 'Xem lần chạy, bảng kê, chi phí chưa gắn đơn vị, báo cáo P&L shop', loai: 'xem' },
-    chay: { quyen: 'ke-toan:phan-bo-chay', nhan: 'Chạy thử, giải trình, gửi duyệt, huỷ (đảo) lần chạy', loai: 'ghi' },
-    duyet: { quyen: 'ke-toan:phan-bo-duyet', nhan: 'Duyệt / trả lại, ghi sổ lần chạy; chấp nhận dòng chi phí sai quy tắc; ngưỡng biến động', loai: 'ghi' },
-  },
-});
+// Chức năng + thao tác + khoá quyền: khai ở Sổ chức năng (modules/phan-quyen/so-chuc-nang/*.json).
 const Q = (tt: 'xem' | 'chay' | 'duyet') => quyenThaoTac(MAN, tt);
 const tags = ['Kế toán: Phân bổ chi phí chung'];
 /**

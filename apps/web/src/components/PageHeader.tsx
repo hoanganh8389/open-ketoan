@@ -13,7 +13,7 @@ import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { useAppMenu } from '@/layout/useAppMenu';
 import { useAuth } from '@/lib/auth';
-import { tenMan } from '@/layout/ten-man';
+import { chucNangCua } from '@/layout/so-chuc-nang';
 import { HelpDrawer } from './HelpDrawer';
 import { taiLaiNeuCoBanMoi } from '@/lib/banMoi';
 import { DEFAULT_DATA_SCREENS, RestoreDefaultsButton } from '@/features/flow/DefaultDataPages';
@@ -27,13 +27,14 @@ export function PageHeader({ title, code, subtitle, note, actions, helpKey, help
   const qc = useQueryClient();
   const dangNap = useIsFetching() > 0;
   const { user } = useAuth();
-  // Tên, mã của màn đặt ở một nơi (layout/ten-man.ts): khớp đúng đường dẫn đang mở thì dùng.
+  // Tên, mã của màn khai ở Sổ chức năng (một nơi): khớp đúng đường dẫn đang mở thì dùng.
   const pathname = useLocation().pathname;
-  const t = tenMan(pathname);
+  const cn = chucNangCua(pathname);
+  const t = cn && { label: cn.ten, code: cn.ma };
   // [2026-11-17 kiennt] tiêu đề, mã đồng nhất với menu: màn có trong menu thì lấy tên + mã ở menu (đóng góp)
   const menu = useAppMenu();
   const { t: chu, locale } = useT();
-  // [2026-12-20 12:42 AM Võ Hoàng] PHASE-047 — I18N đợt 3: ngoài tiếng Việt, tên màn lấy ở mục menu đã dịch cùng đường dẫn (useAppMenu); tiếng Việt giữ ten-man.ts (đóng góp)
+  // [2026-12-20 12:42 AM Võ Hoàng] PHASE-047 — I18N đợt 3: ngoài tiếng Việt, tên màn lấy ở mục menu đã dịch cùng đường dẫn (useAppMenu); tiếng Việt giữ tên ở sổ (đóng góp)
   const m = t && locale === 'vi' ? undefined : menu.flatMap((g) => [g, ...(g.children ?? [])]).find((x) => x.path === pathname);
   if (t) { title = m?.label ?? t.label; code = t.code ?? code; } else if (m) { title = m.label; code = code ?? m.code; } // mã của màn giữ nguyên (dùng tra nút Khôi phục dữ liệu chuẩn)
   // Lưới chính duy nhất của màn (khung/BangChinh): Xuất / Cột nằm trên thanh này khi màn không có thanh nút riêng.

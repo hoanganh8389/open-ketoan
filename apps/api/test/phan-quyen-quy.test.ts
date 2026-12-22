@@ -50,7 +50,7 @@ describe('Quỹ — gác lệnh của lõi theo loại phiếu', () => {
     ok(await as('thuquy', 'POST', '/api/v1/vouchers', thu()));
     const r = await as('thuquy', 'POST', '/api/v1/vouchers', chi());
     expect(r.status).toBe(403);
-    expect(JSON.stringify(r.body)).toContain('Phiếu chi');
+    expect(JSON.stringify(r.body)).toContain('Chi tiền'); // tên màn lấy ở Sổ chức năng
   });
 
   it('Cấm "lập phiếu chi" + "huỷ phiếu thu": lập chi 403; sửa / huỷ phiếu thu theo mã tra đúng loại phiếu', async () => {

@@ -153,47 +153,5 @@
     "color": "#b45309",
     "order": 31
   },
-  "extensions": {
-    "screens": [
-      {
-        "key": "loyalty.diem",
-        "code": "BH19",
-        "group": "Bán hàng",
-        "label": "Điểm thành viên",
-        "path": "/app/loyalty/diem",
-        "operations": {
-          "xem": {
-            "permission": "loyalty:read",
-            "label": "Xem",
-            "kind": "xem"
-          },
-          "lapChinhSach": {
-            "permission": "loyalty:chinh-sach-lap",
-            "label": "Lập nháp chính sách",
-            "kind": "ghi"
-          },
-          "suaChinhSach": {
-            "permission": "loyalty:chinh-sach-sua",
-            "label": "Sửa / gửi duyệt chính sách",
-            "kind": "ghi"
-          },
-          "duyetChinhSach": {
-            "permission": "loyalty:chinh-sach-duyet",
-            "label": "Duyệt chính sách",
-            "kind": "ghi"
-          },
-          "lapDieuChinh": {
-            "permission": "loyalty:dieu-chinh-lap",
-            "label": "Lập điều chỉnh điểm",
-            "kind": "ghi"
-          },
-          "duyetDieuChinh": {
-            "permission": "loyalty:dieu-chinh-duyet",
-            "label": "Duyệt điều chỉnh điểm",
-            "kind": "ghi"
-          }
-        }
-      }
-    ]
-  }
+  "extensions": {}
 }

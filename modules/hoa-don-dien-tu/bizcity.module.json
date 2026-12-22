@@ -30,13 +30,6 @@
     "hoa-don-dien-tu.nhat-ky.list",
     "hoa-don-dien-tu.secrets.read"
   ],
-  "extensions": {
-    "screens": [
-      { "key": "hoa-don-dien-tu.cai-dat", "code": "THUE03", "group": "Thuế", "label": "Hoá đơn điện tử", "path": "/app/hoa-don-dien-tu",
-        "operations": {
-          "xem": { "permission": "hoa-don-dien-tu:cai-dat-xem", "label": "Xem cài đặt, nhật ký", "kind": "xem" },
-          "sua": { "permission": "hoa-don-dien-tu:cai-dat-sua", "label": "Sửa cài đặt, đặt mật khẩu, thử kết nối", "kind": "ghi" } } }
-    ]
-  },
+  "extensions": {},
   "ui": { "icon": "ReceiptText", "color": "#5d4037", "order": 71 }
 }

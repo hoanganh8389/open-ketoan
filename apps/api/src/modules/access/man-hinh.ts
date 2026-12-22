@@ -26,6 +26,7 @@ import type { FastifyRequest } from 'fastify';
 import { db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
 import type { AuthContext } from '@bizcity/platform/core/auth';
+import { docSo, type ChucNang, type LenhSo } from './so-doc.js';
 
 /** Loại thao tác — quyết định quyền Core kéo theo (để người đang dùng không mất quyền). */
 export type LoaiThaoTac = 'xem' | 'ghi' | 'huy' | 'xuat';
@@ -60,7 +61,7 @@ const soDangKy = new Map<string, ManHinh>();
 /** Khoá giả trong sổ loại chứng từ của lõi — chỉ để mượn cơ chế kéo theo, không phải loại chứng từ thật. */
 const khoaGia = (man: string, tt: string) => `man-hinh:${man}:${tt}`;
 
-export function dangKyManHinh(def: ManHinh): void {
+function dangKyManHinh(def: ManHinh): void {
   const cur = soDangKy.get(def.key);
   if (cur && cur.ma !== def.ma) throw new Error(`Màn ${def.key} đã đăng ký với mã ${cur.ma}`);
   for (const [tt, t] of Object.entries(def.thaoTac)) {
@@ -71,6 +72,31 @@ export function dangKyManHinh(def: ManHinh): void {
     }
   }
   soDangKy.set(def.key, def);
+}
+
+// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — sổ đăng ký màn nạp từ SỔ CHỨC NĂNG (JSON), không phân hệ nào tự gọi đăng ký nữa (đóng góp)
+const lenhCua = (l: LenhSo): LenhGac => {
+  if (typeof l !== 'string') return l;
+  const [method, url] = l.split(' ') as [LenhGac['method'], string];
+  return { method, url };
+};
+const manCua = (c: ChucNang, tenPhanHe: string): ManHinh => ({
+  key: c.id, ma: c.ma || c.id, nhom: tenPhanHe, nhan: c.ten, duongDan: c.duongDan, khongKeoTheo: !c.keoTheo, loai: c.loai, module: c.module,
+  ...(c.nhom ? { cha: c.nhom } : {}),
+  thaoTac: Object.fromEntries(Object.entries(c.thaoTac).map(([k, t]) => [k, {
+    quyen: t.quyen, nhan: t.nhan, loai: t.loai,
+    ...(t.lenh?.length ? { lenh: t.lenh.map(lenhCua) } : {}),
+    ...(t.goc ? { goc: t.goc as Permission } : {}),
+    // Kéo theo chỉ dành cho quyền riêng của module; thao tác gác bằng quyền lõi (catalog:read, users:write…) dùng đúng quyền đó.
+    ...(t.keoTheo === false || !t.quyen.startsWith(`${c.module}:`) ? { khongKeoTheo: true } : {}),
+  }])),
+});
+let daNap = false;
+/** Nạp mọi chức năng của sổ vào sổ đăng ký màn (một lần; gọi trước mọi tra cứu, không phụ thuộc thứ tự import). */
+export function napTuSo(): void {
+  if (daNap) return;
+  daNap = true;
+  for (const t of docSo()) for (const c of t.chucNang) if (c.trangThai !== 'ngung') dangKyManHinh(manCua(c, t.phanHe.ten));
 }
 
 // [2026-11-13 07:30 PM kiennt] PHAN-QUYEN — bản thử: gác LỆNH (kể cả lệnh của lõi) theo thao tác màn đã đăng ký — móc toàn app gọi kiemLenhManHinh (đóng góp)
@@ -117,6 +143,7 @@ const MUON: Record<LoaiThaoTac, Permission[]> = {
  *   - không có quyền chi tiết, không bị Cấm (vd vai trò chỉ có catalog:write / periods:lock) → để lệnh tự kiểm quyền gốc như hôm nay.
  */
 export async function kiemLenhManHinh(req: FastifyRequest, auth: AuthContext, camThem: readonly string[] = []): Promise<void> {
+  napTuSo();
   const ds = soLenh.get(`${req.method} ${req.routeOptions?.url ?? ''}`);
   if (!ds?.length) return;
   const loai = ds.some((d) => d.docType) ? await loaiPhieu(req, auth.tenantId) : null;
@@ -143,13 +170,14 @@ export async function kiemLenhManHinh(req: FastifyRequest, auth: AuthContext, ca
 
 /** Quyền gác thao tác `tt` của màn `man`: quyền chi tiết nếu đã đăng ký và phân hệ đang bật, không thì quyền Core của loại thao tác. */
 export function quyenThaoTac(man: string, tt: string): Permission {
+  napTuSo();
   const t = soDangKy.get(man)?.thaoTac[tt];
   if (!t) throw new Error(`Màn ${man} chưa đăng ký thao tác ${tt}`);
   if (soDangKy.get(man)!.khongKeoTheo || t.khongKeoTheo) return t.quyen as Permission; // màn module mới: đúng quyền module, không rơi về quyền Core
   return documentPermissionOf(khoaGia(man, tt), OP[t.loai]);
 }
 
-export const danhSachManHinh = (): ManHinh[] => [...soDangKy.values()];
+export const danhSachManHinh = (): ManHinh[] => { napTuSo(); return [...soDangKy.values()]; };
 
 /** GET /api/v1/man-hinh — giao diện dựng menu / nút theo quyền (quyền hiệu lực của người dùng lấy ở /auth/me). */
 export async function manHinhRoutes(app: FastifyInstance): Promise<void> {

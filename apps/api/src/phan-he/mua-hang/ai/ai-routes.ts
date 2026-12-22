@@ -30,7 +30,6 @@ import { chiTiet, daDungThang, ganVaoHopDong, ghiApDung, goiYMauHoc, lichSu, nha
 import { dsMauHoc, luuMauHoc, mauHocObject } from './mau-hoc.js';
 import { Errors } from '../../../core/errors.js';
 import { docTienDo, voiTienDo } from './tien-do.js';
-import './man-hinh-ai.js';
 
 const tags = ['AI nhận diện'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);

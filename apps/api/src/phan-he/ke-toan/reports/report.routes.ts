@@ -45,7 +45,6 @@ import { BCTC_REPORTS, bctcSaveSchema, lapBctcService } from './lap-bctc.js';
 import { bctcTongHopService } from './bctc-tong-hop.js'; // [2026-12-22 08:50 AM kiennt] BL-12 — bộ báo cáo tổng hợp có loại trừ (đóng góp)
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Lập BCTC gác theo thao tác màn ACC99 (lưu / xoá) (đóng góp)
 import { quyenThaoTac } from '../../../modules/access/man-hinh.js';
-import '../man-hinh-ke-toan.js'; // đăng ký màn Kế toán trước khi lệnh đọc quyền
 import { defineAction, mountActions, registerActions, type AnyActionDef } from '../../../core/actions.js';
 import { reportActions } from './report.actions.js';
 import { EXPENSE_GROUPS, type ExpenseGroup } from './control-reports.js';

@@ -1,35 +1,26 @@
-// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — giao diện đọc bố cục từ Sổ chức năng (menu trái, trang phân hệ, thẻ, Đang phát triển) (đóng góp)
+// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — giao diện đọc Sổ chức năng (menu trái, tên màn, trang phân hệ, thẻ, Đang phát triển) (đóng góp)
 /**
- * BỐ CỤC TỪ SỔ CHỨC NĂNG — `GET /api/v1/so-chuc-nang/bo-cuc`, đọc một lần sau đăng nhập.
- * Sổ ở apps/api/src/modules/access/so-chuc-nang/<phân hệ>.json: khai một chức năng ở đó là menu trái, trang phân hệ, HT12 cùng có.
- * Màn có hiện với người dùng hay không vẫn do quyền (menu của phân hệ đã lọc theo quyền ở /auth/me).
+ * SỔ CHỨC NĂNG — modules/phan-quyen/so-chuc-nang/<phân hệ>.json, NƠI KHAI DUY NHẤT của chức năng × thao tác × khoá quyền.
+ * Giao diện nhập thẳng các tệp lúc dựng (cùng nguồn với máy chủ, không chờ mạng): menu, tên màn, mã màn, quyền Xem đều lấy ở đây.
+ * Người dùng thấy gì vẫn do QUYỀN của chính họ (/api/v1/auth/me). Hướng dẫn: docs/standard/phan-quyen/DANG-KY-CHUC-NANG.md.
  */
-import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { gopSo, type BoCuc, type SoChucNang, type TepSo } from './so-menu';
 
-export type LoaiCN = 'chung-tu' | 'bao-cao' | 'danh-muc' | 'tien-ich' | 'thiet-lap' | 'bieu-do';
-export interface ViTri { phanHe: string; nhom: string; thuTu: number; khu?: 'bao-cao'; duongDan?: string }
-export interface SoPhanHe {
-  key: string; ten: string; icon: string; thuTu: number; moTa: string; mau: string;
-  module?: string; homeLabel?: string; the?: string[]; rieng?: boolean; an?: boolean;
-  sapCo?: { nhom: string; ten: string[] }[];
-}
-export interface SoChucNang extends Omit<ViTri, 'duongDan'> {
-  id: string; ma: string; ten: string; loai: LoaiCN; duongDan: string; duongDanMenu?: string; anMenu?: boolean; hienO?: ViTri[];
-  /** Thao tác → khoá quyền thật (đã tính kéo theo) + nhãn nếu màn có đăng ký. */
-  thaoTac: Record<string, { quyen: string; nhan: string | null }>;
-}
-export interface BoCuc { phanHe: SoPhanHe[]; chucNang: SoChucNang[] }
+export { quyenXem, viTriCua } from './so-menu';
+export type { BoCuc, LoaiCN, SoChucNang, SoPhanHe, ThaoTacSo, ViTri } from './so-menu';
 
-export const SO_KEY = ['so-chuc-nang', 'bo-cuc'] as const;
+// vite.config.ts (Node) không có import.meta.glob: ở đó sổ rỗng, menu xuất ra đọc thẳng tệp (xem vite.config.ts).
+const TEP = typeof window !== 'undefined'
+  ? import.meta.glob<TepSo>('../../../../modules/phan-quyen/so-chuc-nang/[!_]*.json', { eager: true, import: 'default' })
+  : {};
 
-/** Bố cục của sổ; undefined khi chưa tải xong. */
-export function useBoCuc(): BoCuc | undefined {
-  return useQuery({ queryKey: SO_KEY, queryFn: () => api.get<BoCuc>('/api/v1/so-chuc-nang/bo-cuc'), staleTime: Infinity, retry: 5, refetchInterval: (q) => (q.state.error ? 10_000 : false) }).data;
-}
+/** Sổ đã nạp: phân hệ theo thứ tự menu, chức năng đang dùng. */
+export const SO: BoCuc = gopSo(Object.values(TEP));
 
-/** Mọi chỗ hiện của một chức năng (chỗ chính trước), kèm đường dẫn mục menu. */
-export const viTriCua = (c: SoChucNang): (ViTri & { duongDan: string })[] => [
-  { phanHe: c.phanHe, nhom: c.nhom, thuTu: c.thuTu, khu: c.khu, duongDan: c.duongDanMenu ?? c.duongDan },
-  ...(c.hienO ?? []).map((h) => ({ ...h, duongDan: h.duongDan ?? c.duongDan })),
-];
+/** Giữ dạng hook cho các màn đang gọi; sổ có sẵn từ lúc dựng nên luôn trả ngay. */
+export const useBoCuc = (): BoCuc => SO;
+
+const theoDuong = new Map<string, SoChucNang>();
+for (const c of SO.chucNang) for (const p of [c.duongDan, c.duongDanMenu]) if (p && !theoDuong.has(p)) theoDuong.set(p, c);
+/** Chức năng của một đường dẫn (khớp đúng, kể cả tham số). */
+export const chucNangCua = (path: string): SoChucNang | undefined => theoDuong.get(path);

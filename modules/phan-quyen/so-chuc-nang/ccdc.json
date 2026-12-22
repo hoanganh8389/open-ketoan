@@ -1,0 +1,349 @@
+{
+  "phanHe": {
+    "key": "ccdc",
+    "ten": "Công cụ dụng cụ",
+    "icon": "Hammer",
+    "thuTu": 70,
+    "moTa": "Ghi tăng, phân bổ công cụ dụng cụ, chi phí chờ phân bổ",
+    "mau": "#00838f",
+    "module": "tai-san",
+    "homeLabel": "Quy trình",
+    "the": [
+      "/tai-san/cong-cu",
+      "/tai-san/chi-phi-tra-truoc",
+      "/tai-san/khau-hao",
+      "/tai-san/dieu-chuyen",
+      "/tai-san/ghi-giam-ccdc"
+    ]
+  },
+  "viec": [],
+  "chucNang": [
+    {
+      "id": "tai-san.cn-cong-cu",
+      "ma": "ACC22",
+      "maCu": [],
+      "ten": "Quản lý công cụ dụng cụ",
+      "khoaMenu": "ccdc",
+      "loai": "chung-tu",
+      "phanHe": "ccdc",
+      "nhom": "",
+      "thuTu": 100,
+      "module": "tai-san",
+      "duongDan": "/tai-san/cong-cu",
+      "thaoTac": {
+        "xem": {
+          "quyen": "tai-san:cn-cong-cu-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "tai-san.cn-chi-phi-tra-truoc",
+      "ma": "ACC23",
+      "maCu": [],
+      "ten": "Chi phí chờ phân bổ",
+      "khoaMenu": "phan-bo",
+      "loai": "chung-tu",
+      "phanHe": "ccdc",
+      "nhom": "",
+      "thuTu": 101,
+      "module": "tai-san",
+      "duongDan": "/tai-san/chi-phi-tra-truoc",
+      "thaoTac": {
+        "xem": {
+          "quyen": "tai-san:cn-chi-phi-tra-truoc-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "tai-san.khau-hao",
+      "ma": "ACC31",
+      "maCu": [],
+      "ten": "Tính khấu hao",
+      "khoaMenu": "khau-hao",
+      "loai": "chung-tu",
+      "phanHe": "ccdc",
+      "nhom": "",
+      "thuTu": 102,
+      "hienO": [
+        {
+          "phanHe": "tscd",
+          "nhom": "",
+          "thuTu": 101
+        }
+      ],
+      "module": "tai-san",
+      "duongDan": "/tai-san/khau-hao",
+      "thaoTac": {
+        "xem": {
+          "quyen": "tai-san:khau-hao-xem",
+          "nhan": "Xem",
+          "loai": "xem",
+          "lenh": [
+            "GET /api/v1/assets/register"
+          ]
+        },
+        "tinh": {
+          "quyen": "tai-san:khau-hao-tinh",
+          "nhan": "Tính khấu hao và ghi sổ",
+          "loai": "ghi",
+          "lenh": [
+            "POST /api/v1/assets/depreciation"
+          ]
+        },
+        "suaTay": {
+          "quyen": "tai-san:khau-hao-sua-tay",
+          "nhan": "Sửa tay số trích",
+          "loai": "ghi",
+          "lenh": [
+            "PUT /api/v1/assets/:code/override"
+          ],
+          "goc": "periods:lock"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "tai-san.cn-dieu-chuyen",
+      "ma": "ACC33",
+      "maCu": [],
+      "ten": "Điều chuyển tài sản",
+      "khoaMenu": "dieu-chuyen-ts",
+      "loai": "chung-tu",
+      "phanHe": "ccdc",
+      "nhom": "",
+      "thuTu": 103,
+      "hienO": [
+        {
+          "phanHe": "tscd",
+          "nhom": "",
+          "thuTu": 103
+        }
+      ],
+      "module": "tai-san",
+      "duongDan": "/tai-san/dieu-chuyen",
+      "thaoTac": {
+        "xem": {
+          "quyen": "tai-san:cn-dieu-chuyen-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "tai-san.cn-ghi-giam-ccdc",
+      "ma": "ACC30C",
+      "maCu": [
+        "ACC30"
+      ],
+      "ten": "Ghi giảm công cụ dụng cụ",
+      "khoaMenu": "ghi-giam-ccdc",
+      "loai": "chung-tu",
+      "phanHe": "ccdc",
+      "nhom": "",
+      "thuTu": 104,
+      "module": "tai-san",
+      "duongDan": "/tai-san/ghi-giam-ccdc",
+      "thaoTac": {
+        "xem": {
+          "quyen": "tai-san:cn-ghi-giam-ccdc-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "tai-san.cn-ghi-giam-tra-truoc",
+      "ma": "ACC30T",
+      "maCu": [
+        "ACC30"
+      ],
+      "ten": "Ghi giảm chi phí chờ phân bổ",
+      "khoaMenu": "ghi-giam-tra-truoc",
+      "loai": "chung-tu",
+      "phanHe": "ccdc",
+      "nhom": "",
+      "thuTu": 105,
+      "module": "tai-san",
+      "duongDan": "/tai-san/ghi-giam-tra-truoc",
+      "thaoTac": {
+        "xem": {
+          "quyen": "tai-san:cn-ghi-giam-tra-truoc-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "tai-san.cn-kiem-ke",
+      "ma": "ACC35",
+      "maCu": [],
+      "ten": "Kiểm kê tài sản",
+      "khoaMenu": "kiem-ke-ts",
+      "loai": "chung-tu",
+      "phanHe": "ccdc",
+      "nhom": "",
+      "thuTu": 106,
+      "hienO": [
+        {
+          "phanHe": "tscd",
+          "nhom": "",
+          "thuTu": 105
+        }
+      ],
+      "module": "tai-san",
+      "duongDan": "/tai-san/kiem-ke",
+      "thaoTac": {
+        "xem": {
+          "quyen": "tai-san:cn-kiem-ke-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-phan-bo-chi-phi",
+      "ma": "ACC27",
+      "maCu": [],
+      "ten": "Bảng tính phân bổ chi phí chờ phân bổ",
+      "khoaMenu": "bc-phan-bo",
+      "loai": "bao-cao",
+      "phanHe": "ccdc",
+      "nhom": "Công cụ dụng cụ",
+      "thuTu": 5100,
+      "khu": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/phan-bo-chi-phi",
+      "thaoTac": {
+        "xem": {
+          "quyen": "ke-toan:cn-bao-cao-phan-bo-chi-phi-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "ke-toan:cn-bao-cao-phan-bo-chi-phi-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "ke-toan:cn-bao-cao-phan-bo-chi-phi-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-theo-doi-tscd-ccdc",
+      "ma": "ACC85",
+      "maCu": [],
+      "ten": "Sổ theo dõi tài sản, công cụ dụng cụ",
+      "khoaMenu": "theo-doi-ts",
+      "loai": "bao-cao",
+      "phanHe": "ccdc",
+      "nhom": "Công cụ dụng cụ",
+      "thuTu": 5101,
+      "khu": "bao-cao",
+      "hienO": [
+        {
+          "phanHe": "tscd",
+          "nhom": "Tài sản cố định",
+          "thuTu": 5102,
+          "khu": "bao-cao"
+        }
+      ],
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/theo-doi-tscd-ccdc",
+      "thaoTac": {
+        "xem": {
+          "quyen": "ke-toan:cn-bao-cao-theo-doi-tscd-ccdc-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "ke-toan:cn-bao-cao-theo-doi-tscd-ccdc-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "ke-toan:cn-bao-cao-theo-doi-tscd-ccdc-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    }
+  ]
+}

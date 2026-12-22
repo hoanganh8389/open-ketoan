@@ -32,7 +32,6 @@ import { ensureReferenceDocument } from '../../../modules/reference-documents/re
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — lệnh hoá đơn cơ quan thuế gác theo thao tác màn THUE01; người nộp thuế rủi ro (catalog:write) gác thêm qua lenh ở man-hinh-thue.ts (đóng góp)
 import { quyenThaoTac } from '../../../modules/access/man-hinh.js';
-import '../man-hinh-thue.js'; // đăng ký màn Thuế trước khi lệnh đọc quyền
 
 const tags = ['Hoá đơn cơ quan thuế'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);

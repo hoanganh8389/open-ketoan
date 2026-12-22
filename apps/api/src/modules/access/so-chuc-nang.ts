@@ -12,55 +12,22 @@
  *   GET /api/v1/khong-gian?cn=     không gian của người đăng nhập: phân hệ / chức năng được dùng ở chi nhánh cn, việc cần làm, phiếu dở của tôi
  *   registerWorkSource(...)        phân hệ đăng ký thêm nguồn việc tính riêng (vd Mua hàng: lệch giá, nợ đến hạn)
  */
-import { readdirSync, readFileSync } from 'node:fs';
 import type { FastifyInstance } from 'fastify';
 import { sql } from 'kysely';
 import { requireAuthenticated, requirePermission, type AuthContext } from '@bizcity/platform/core/auth';
 import { ok } from '../../core/http.js';
 import { Errors } from '../../core/errors.js';
 import { db } from '../../db/client.js';
-import { danhSachManHinh, quyenThaoTac } from './man-hinh.js';
+import { quyenThaoTac } from './man-hinh.js';
+import { docSo, tatCaChucNang, type ChucNang, type ViTri } from './so-doc.js';
 import { biCam, quyenTheoChiNhanh } from './quyen-chi-nhanh.js';
 
-export type LoaiCN = 'chung-tu' | 'bao-cao' | 'danh-muc' | 'tien-ich' | 'thiet-lap' | 'bieu-do';
-/** Một chỗ hiện của chức năng trên menu: phân hệ → nhóm, thứ tự; khu "bao-cao" = mục báo cáo của phân hệ; duongDan = mục menu có tham số riêng. */
-export interface ViTri { phanHe: string; nhom: string; thuTu: number; khu?: 'bao-cao'; duongDan?: string }
-export interface ChucNang {
-  id: string; ma: string; maCu: string[]; ten: string; phanHe: string; nhom: string; thuTu: number; khu?: 'bao-cao'; duongDanMenu?: string;
-  /** Mở được nhưng không liệt kê ở menu (màn lập phiếu mở từ danh sách). */
-  anMenu?: boolean;
-  loai: LoaiCN; module: string; duongDan: string;
-  thaoTac: Record<string, string>; hienO?: ViTri[]; phamVi: 'chi-nhanh' | 'toan-don-vi'; phuTrach: { nghiepVu: string; kyThuat: string };
-  trangThai: string; taiLieu: string;
-}
-/**
- * Luật việc cần làm. Đếm từ sổ chứng từ chung (chungTu × trangThai), hoặc hỏi module qua `nguon` — đường GET của module, gọi bằng phiên của
- * người dùng (quyền + phạm vi chi nhánh do module tự thi hành), trả { so, cuNhat?, muc? }.
- */
-export interface LuatViec { key: string; ten: string; chungTu: string[]; trangThai: string[]; nguon?: string; can: string; muc: 'loi' | 'canh-bao' | 'thong-tin'; moTai: string }
-/** Phân hệ = một nhóm trên menu trái. the = các mục hiện thành thẻ đầu trang; rieng = lớp Phần riêng; an = không hiện ở menu trái. */
-export interface PhanHe {
-  key: string; ten: string; icon: string; thuTu: number; moTa: string; mau: string; module?: string; homeLabel?: string; the?: string[]; rieng?: boolean; an?: boolean;
-  /** Việc chưa có màn, theo nhóm (trang Đang phát triển). */
-  sapCo?: { nhom: string; ten: string[] }[];
-}
-interface TepSo { phanHe: PhanHe; viec: LuatViec[]; chucNang: ChucNang[] }
+export type { ChucNang, LoaiCN, LuatViec, PhanHe, ViTri } from './so-doc.js';
+export { docSo, tatCaChucNang };
 
-const THU_MUC = new URL('./so-chuc-nang/', import.meta.url);
-let so: TepSo[] | null = null;
-/** Đọc sổ (một lần mỗi tiến trình). */
-export function docSo(): TepSo[] {
-  so ??= readdirSync(THU_MUC).filter((f) => f.endsWith('.json'))
-    .map((f) => JSON.parse(readFileSync(new URL(f, THU_MUC), 'utf8')) as TepSo)
-    .sort((a, b) => a.phanHe.thuTu - b.phanHe.thuTu);
-  return so;
-}
-export const tatCaChucNang = (): ChucNang[] => docSo().flatMap((t) => t.chucNang);
-
-/** Khoá quyền thật của một thao tác: màn đã đăng ký ở man-hinh.ts → quyenThaoTac (kéo theo quyền Core); không thì khoá khai trong sổ. */
+/** Khoá quyền thật của một thao tác (tính kéo theo quyền Core nếu chức năng khai keoTheo). */
 function quyenCua(cn: ChucNang, tt: string): string {
-  const dk = danhSachManHinh().find((m) => m.key === cn.id);
-  return dk?.thaoTac[tt] ? quyenThaoTac(cn.id, tt) : cn.thaoTac[tt]!;
+  return quyenThaoTac(cn.id, tt);
 }
 /** Quyền tối thiểu để thấy chức năng: thao tác Xem; chưa khai Xem thì danh mục cần catalog:read, còn lại cần một thao tác bất kỳ. */
 function quyenXem(cn: ChucNang): string[] {
@@ -86,7 +53,6 @@ export function kiemSo(): string[] {
   const keys = new Set(docSo().map((t) => t.phanHe.key));
   for (const c of all) for (const h of [c, ...(c.hienO ?? [])]) if (!keys.has(h.phanHe)) loi.push(`Chức năng ${c.id}: không có phân hệ ${h.phanHe}`);
   for (const t of docSo()) for (const c of t.chucNang) if (c.phanHe !== t.phanHe.key) loi.push(`Chức năng ${c.id} khai phanHe ${c.phanHe} nhưng nằm ở tệp ${t.phanHe.key}`);
-  for (const m of danhSachManHinh()) if (!all.some((c) => c.id === m.key)) loi.push(`Màn ${m.key} (${m.ma}) đã đăng ký nhưng chưa có trong sổ chức năng`);
   return loi;
 }
 
@@ -135,7 +101,7 @@ export async function soChucNangRoutes(app: FastifyInstance): Promise<void> {
         id: c.id, ma: c.ma, ten: c.ten, loai: c.loai, phanHe: c.phanHe, nhom: c.nhom, thuTu: c.thuTu, khu: c.khu, duongDan: c.duongDan,
         duongDanMenu: c.duongDanMenu, anMenu: c.anMenu, hienO: c.hienO,
         // Thao tác → khoá quyền thật + nhãn (nhãn của màn đã đăng ký ở man-hinh.ts nếu có): HT12 dựng bảng phân quyền từ đây.
-        thaoTac: Object.fromEntries(Object.keys(c.thaoTac).map((k) => [k, { quyen: quyenCua(c, k), nhan: danhSachManHinh().find((m) => m.key === c.id)?.thaoTac[k]?.nhan ?? null }])),
+        thaoTac: Object.fromEntries(Object.entries(c.thaoTac).map(([k, t]) => [k, { quyen: quyenCua(c, k), nhan: t.nhan }])),
       })),
     }),
   });

@@ -36,14 +36,6 @@
       { "docType": "sale", "contract": "bizcity_ledger_intake@1" }
     ]
   },
-  "extensions": {
-    "screens": [
-      { "key": "xuat-dieu-chinh.phieu", "code": "BH06", "group": "Bán hàng", "label": "Phiếu xuất điều chỉnh", "path": "/app/xuat-dieu-chinh",
-        "operations": {
-          "xem": { "permission": "xuat-dieu-chinh:phieu-xem", "label": "Xem, in", "kind": "xem" },
-          "them": { "permission": "xuat-dieu-chinh:phieu-lap", "label": "Thêm, lưu nháp, ghi sổ", "kind": "ghi" },
-          "huy": { "permission": "xuat-dieu-chinh:phieu-huy", "label": "Huỷ phiếu", "kind": "huy" } } }
-    ]
-  },
+  "extensions": {},
   "ui": { "icon": "PackageMinus", "color": "#b45309", "order": 32 }
 }

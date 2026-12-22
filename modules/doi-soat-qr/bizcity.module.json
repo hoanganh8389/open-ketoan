@@ -15,13 +15,6 @@
   ],
   "data": { "schema": "mod_doi_soat_qr", "tables": ["batches", "batch_lines"], "reads": ["bizcity_read.money_in_transit", "bizcity_read.branches"] },
   "actions": ["doi-soat-qr.bill.pending", "doi-soat-qr.batch.list", "doi-soat-qr.batch.save", "doi-soat-qr.batch.cancel"],
-  "extensions": {
-    "screens": [
-      { "key": "doi-soat-qr.batch", "code": "QUY20", "group": "Quỹ", "label": "Đối soát bill QR", "path": "/app/doi-soat-qr",
-        "operations": {
-          "xem": { "permission": "doi-soat-qr:xem", "label": "Xem", "kind": "xem" },
-          "them": { "permission": "doi-soat-qr:lap", "label": "Lập, bỏ lần tiền về", "kind": "ghi" } } }
-    ]
-  },
+  "extensions": {},
   "ui": { "icon": "QrCode", "color": "#00695c", "order": 41 }
 }

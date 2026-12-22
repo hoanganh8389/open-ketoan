@@ -1,0 +1,718 @@
+{
+  "phanHe": {
+    "key": "nhan-su",
+    "ten": "Nhân sự",
+    "icon": "Users",
+    "thuTu": 90,
+    "moTa": "Hồ sơ nhân viên, hợp đồng, bảng công, bảng lương, tạm ứng, chi lương, thuế TNCN",
+    "mau": "#6a1b9a",
+    "the": [
+      "/app/nhan-su/nhan-vien",
+      "/app/nhan-su/cham-cong",
+      "/app/nhan-su/bang-luong",
+      "/app/nhan-su/chi-luong"
+    ]
+  },
+  "viec": [],
+  "chucNang": [
+    {
+      "id": "nhan-su.nhan-vien",
+      "ma": "NSU02",
+      "maCu": [],
+      "ten": "Hồ sơ nhân viên",
+      "khoaDich": "nhan-su:menu.nhan_vien",
+      "loai": "chung-tu",
+      "phanHe": "nhan-su",
+      "nhom": "Nhân viên",
+      "thuTu": 100,
+      "module": "nhan-su",
+      "duongDan": "/app/nhan-su/nhan-vien",
+      "thaoTac": {
+        "xem": {
+          "quyen": "nhan-su:nhan-vien-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "them": {
+          "quyen": "nhan-su:nhan-vien-lap",
+          "nhan": "Thêm",
+          "loai": "ghi"
+        },
+        "sua": {
+          "quyen": "nhan-su:nhan-vien-sua",
+          "nhan": "Sửa, ngừng dùng, gửi đổi số tài khoản; chọn chức vụ, nơi làm việc, email đăng nhập (tạo tài khoản, gán vai cần thêm quyền phân quyền users:write)",
+          "loai": "ghi"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "nhan-su.so-tai-khoan",
+      "ma": "NSU14",
+      "maCu": [],
+      "ten": "Đổi số tài khoản nhận lương",
+      "khoaDich": "nhan-su:menu.so_tai_khoan",
+      "loai": "chung-tu",
+      "phanHe": "nhan-su",
+      "nhom": "Nhân viên",
+      "thuTu": 101,
+      "module": "nhan-su",
+      "duongDan": "/app/nhan-su/so-tai-khoan",
+      "thaoTac": {
+        "xem": {
+          "quyen": "nhan-su:nhan-vien-xem",
+          "nhan": "Xem, lịch sử đổi",
+          "loai": "xem"
+        },
+        "duyet": {
+          "quyen": "nhan-su:so-tai-khoan-duyet",
+          "nhan": "Duyệt, từ chối",
+          "loai": "ghi"
+        },
+        "huy": {
+          "quyen": "nhan-su:nhan-vien-sua",
+          "nhan": "Huỷ yêu cầu",
+          "loai": "huy"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "nhan-su.hop-dong",
+      "ma": "NSU03",
+      "maCu": [],
+      "ten": "Hợp đồng lao động",
+      "khoaDich": "nhan-su:menu.hop_dong",
+      "loai": "chung-tu",
+      "phanHe": "nhan-su",
+      "nhom": "Nhân viên",
+      "thuTu": 102,
+      "module": "nhan-su",
+      "duongDan": "/app/nhan-su/hop-dong",
+      "thaoTac": {
+        "xem": {
+          "quyen": "nhan-su:hop-dong-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "them": {
+          "quyen": "nhan-su:hop-dong-lap",
+          "nhan": "Thêm, sửa bản nháp",
+          "loai": "ghi"
+        },
+        "duyet": {
+          "quyen": "nhan-su:hop-dong-duyet",
+          "nhan": "Duyệt",
+          "loai": "ghi"
+        },
+        "huy": {
+          "quyen": "nhan-su:hop-dong-huy",
+          "nhan": "Huỷ, chấm dứt",
+          "loai": "huy"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "nhan-su.nghi-viec",
+      "ma": "NSU12",
+      "maCu": [],
+      "ten": "Nghỉ việc, quyết toán nghỉ việc",
+      "khoaDich": "nhan-su:menu.nghi_viec",
+      "loai": "chung-tu",
+      "phanHe": "nhan-su",
+      "nhom": "Nhân viên",
+      "thuTu": 103,
+      "module": "nhan-su",
+      "duongDan": "/app/nhan-su/nghi-viec",
+      "thaoTac": {
+        "xem": {
+          "quyen": "nhan-su:nghi-viec-xem",
+          "nhan": "Xem hồ sơ nghỉ việc, hạn thanh toán, bảng quyết toán",
+          "loai": "xem"
+        },
+        "them": {
+          "quyen": "nhan-su:nghi-viec-lap",
+          "nhan": "Lập / sửa hồ sơ, cập nhật bàn giao, lập / tính / gửi duyệt bảng quyết toán",
+          "loai": "ghi"
+        },
+        "duyet": {
+          "quyen": "nhan-su:nghi-viec-duyet",
+          "nhan": "Duyệt / đóng hồ sơ; duyệt, ghi sổ, bỏ ghi sổ bảng quyết toán",
+          "loai": "ghi"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "nhan-su.cham-cong",
+      "ma": "NSU06",
+      "maCu": [],
+      "ten": "Bảng công, ca làm việc",
+      "khoaDich": "nhan-su:menu.cham_cong",
+      "loai": "chung-tu",
+      "phanHe": "nhan-su",
+      "nhom": "Chấm công",
+      "thuTu": 200,
+      "module": "nhan-su",
+      "duongDan": "/app/nhan-su/cham-cong",
+      "thaoTac": {
+        "xem": {
+          "quyen": "nhan-su:cham-cong-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "them": {
+          "quyen": "nhan-su:cham-cong-lap",
+          "nhan": "Lập bảng công, sửa ngày công, khai ca",
+          "loai": "ghi"
+        },
+        "duyet": {
+          "quyen": "nhan-su:cham-cong-duyet",
+          "nhan": "Chốt, mở lại công",
+          "loai": "ghi"
+        },
+        "huy": {
+          "quyen": "nhan-su:cham-cong-duyet",
+          "nhan": "Huỷ bảng công",
+          "loai": "huy"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "nhan-su.don-tu",
+      "ma": "NSU07",
+      "maCu": [],
+      "ten": "Đơn từ (nghỉ, làm thêm)",
+      "khoaDich": "nhan-su:menu.don_tu",
+      "loai": "chung-tu",
+      "phanHe": "nhan-su",
+      "nhom": "Chấm công",
+      "thuTu": 201,
+      "module": "nhan-su",
+      "duongDan": "/app/nhan-su/don-tu",
+      "thaoTac": {
+        "xem": {
+          "quyen": "nhan-su:cham-cong-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "them": {
+          "quyen": "nhan-su:cham-cong-lap",
+          "nhan": "Lập đơn, huỷ đơn",
+          "loai": "ghi"
+        },
+        "duyet": {
+          "quyen": "nhan-su:cham-cong-duyet",
+          "nhan": "Duyệt, từ chối đơn",
+          "loai": "ghi"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "nhan-su.phep-nam",
+      "ma": "NSU08",
+      "maCu": [],
+      "ten": "Phép năm",
+      "khoaDich": "nhan-su:menu.phep_nam",
+      "loai": "chung-tu",
+      "phanHe": "nhan-su",
+      "nhom": "Chấm công",
+      "thuTu": 202,
+      "module": "nhan-su",
+      "duongDan": "/app/nhan-su/phep-nam",
+      "thaoTac": {
+        "xem": {
+          "quyen": "nhan-su:phep-nam-xem",
+          "nhan": "Xem sổ phép",
+          "loai": "xem"
+        },
+        "them": {
+          "quyen": "nhan-su:phep-nam-lap",
+          "nhan": "Lập phiếu điều chỉnh phép",
+          "loai": "ghi"
+        },
+        "duyet": {
+          "quyen": "nhan-su:phep-nam-duyet",
+          "nhan": "Duyệt phiếu, chốt / mở lại phép năm",
+          "loai": "ghi"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "nhan-su.bang-luong",
+      "ma": "NSU04",
+      "maCu": [],
+      "ten": "Bảng lương",
+      "khoaDich": "nhan-su:menu.bang_luong",
+      "loai": "chung-tu",
+      "phanHe": "nhan-su",
+      "nhom": "Lương",
+      "thuTu": 300,
+      "module": "nhan-su",
+      "duongDan": "/app/nhan-su/bang-luong",
+      "thaoTac": {
+        "xem": {
+          "quyen": "nhan-su:bang-luong-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "them": {
+          "quyen": "nhan-su:bang-luong-lap",
+          "nhan": "Lập, nhập công, tính lại, gửi duyệt",
+          "loai": "ghi"
+        },
+        "duyet": {
+          "quyen": "nhan-su:bang-luong-duyet",
+          "nhan": "Duyệt, trả lại, ghi sổ",
+          "loai": "ghi"
+        },
+        "bo-duyet": {
+          "quyen": "nhan-su:bang-luong-bo-duyet",
+          "nhan": "Bỏ ghi sổ",
+          "loai": "huy"
+        },
+        "bao-mat": {
+          "quyen": "nhan-su:luong-bao-mat-xem",
+          "nhan": "Xem lương nhóm bảo mật",
+          "loai": "xem"
+        },
+        "huy": {
+          "quyen": "nhan-su:bang-luong-huy",
+          "nhan": "Huỷ bảng nháp",
+          "loai": "huy"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "nhan-su.nang-suat",
+      "ma": "NSU13",
+      "maCu": [],
+      "ten": "Lương năng suất cửa hàng",
+      "khoaDich": "nhan-su:menu.nang_suat",
+      "loai": "chung-tu",
+      "phanHe": "nhan-su",
+      "nhom": "Lương",
+      "thuTu": 301,
+      "module": "nhan-su",
+      "duongDan": "/app/nhan-su/nang-suat",
+      "thaoTac": {
+        "xem": {
+          "quyen": "nhan-su:nang-suat-xem",
+          "nhan": "Xem quỹ năng suất, % đạt chỉ tiêu, số chia từng người",
+          "loai": "xem"
+        },
+        "them": {
+          "quyen": "nhan-su:nang-suat-lap",
+          "nhan": "Lập / sửa / huỷ quỹ nháp",
+          "loai": "ghi"
+        },
+        "duyet": {
+          "quyen": "nhan-su:nang-suat-duyet",
+          "nhan": "Duyệt / bỏ duyệt quỹ",
+          "loai": "ghi"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "nhan-su.thuong",
+      "ma": "NSU10",
+      "maCu": [],
+      "ten": "Thưởng, lương tháng 13",
+      "khoaDich": "nhan-su:menu.thuong",
+      "loai": "chung-tu",
+      "phanHe": "nhan-su",
+      "nhom": "Lương",
+      "thuTu": 302,
+      "module": "nhan-su",
+      "duongDan": "/app/nhan-su/thuong",
+      "thaoTac": {
+        "xem": {
+          "quyen": "nhan-su:thuong-xem",
+          "nhan": "Xem đợt thưởng, trích trước",
+          "loai": "xem"
+        },
+        "them": {
+          "quyen": "nhan-su:thuong-lap",
+          "nhan": "Lập / tính / gửi duyệt đợt thưởng, lập phiếu trích trước",
+          "loai": "ghi"
+        },
+        "duyet": {
+          "quyen": "nhan-su:thuong-duyet",
+          "nhan": "Duyệt, ghi sổ, bỏ ghi sổ đợt thưởng; huỷ trích trước",
+          "loai": "ghi"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "nhan-su.tam-ung",
+      "ma": "NSU15",
+      "maCu": [],
+      "ten": "Tạm ứng lương",
+      "khoaDich": "nhan-su:menu.tam_ung",
+      "loai": "chung-tu",
+      "phanHe": "nhan-su",
+      "nhom": "Lương",
+      "thuTu": 303,
+      "module": "nhan-su",
+      "duongDan": "/app/nhan-su/tam-ung",
+      "thaoTac": {
+        "xem": {
+          "quyen": "nhan-su:chi-luong-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "them": {
+          "quyen": "nhan-su:chi-luong-lap",
+          "nhan": "Tạm ứng nhiều người",
+          "loai": "ghi"
+        },
+        "huy": {
+          "quyen": "nhan-su:chi-luong-huy",
+          "nhan": "Huỷ phiếu",
+          "loai": "huy"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "nhan-su.chi-luong",
+      "ma": "NSU05",
+      "maCu": [],
+      "ten": "Chi lương, nộp BH / thuế",
+      "khoaDich": "nhan-su:menu.chi_luong",
+      "loai": "chung-tu",
+      "phanHe": "nhan-su",
+      "nhom": "Lương",
+      "thuTu": 304,
+      "module": "nhan-su",
+      "duongDan": "/app/nhan-su/chi-luong",
+      "thaoTac": {
+        "xem": {
+          "quyen": "nhan-su:chi-luong-xem",
+          "nhan": "Xem, đối chiếu",
+          "loai": "xem"
+        },
+        "them": {
+          "quyen": "nhan-su:chi-luong-lap",
+          "nhan": "Lập lệnh chi, ghi đã chuyển, nộp",
+          "loai": "ghi"
+        },
+        "huy": {
+          "quyen": "nhan-su:chi-luong-huy",
+          "nhan": "Huỷ phiếu",
+          "loai": "huy"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "nhan-su.lenh-chi",
+      "ma": "NSU16",
+      "maCu": [],
+      "ten": "Duyệt lệnh chi lương",
+      "khoaDich": "nhan-su:menu.lenh_chi",
+      "loai": "chung-tu",
+      "phanHe": "nhan-su",
+      "nhom": "Lương",
+      "thuTu": 305,
+      "module": "nhan-su",
+      "duongDan": "/app/nhan-su/lenh-chi",
+      "thaoTac": {
+        "xem": {
+          "quyen": "nhan-su:chi-luong-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "duyet": {
+          "quyen": "nhan-su:lenh-chi-duyet",
+          "nhan": "Duyệt cấp 1, trả lại",
+          "loai": "ghi"
+        },
+        "duyet-2": {
+          "quyen": "nhan-su:lenh-chi-duyet-2",
+          "nhan": "Duyệt cấp 2",
+          "loai": "ghi"
+        },
+        "chuyen": {
+          "quyen": "nhan-su:chi-luong-lap",
+          "nhan": "Gửi duyệt, ghi đã chuyển, huỷ lệnh nháp",
+          "loai": "ghi"
+        },
+        "tra-ve": {
+          "quyen": "nhan-su:chi-luong-huy",
+          "nhan": "Ghi ngân hàng trả về (huỷ cả lệnh)",
+          "loai": "huy"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "nhan-su.nop-bh",
+      "ma": "NSU17",
+      "maCu": [],
+      "ten": "Nộp BH theo đơn vị BHXH, D02-LT",
+      "khoaDich": "nhan-su:menu.nop_bh",
+      "loai": "chung-tu",
+      "phanHe": "nhan-su",
+      "nhom": "Lương",
+      "thuTu": 306,
+      "module": "nhan-su",
+      "duongDan": "/app/nhan-su/nop-bh",
+      "thaoTac": {
+        "xem": {
+          "quyen": "nhan-su:chi-luong-xem",
+          "nhan": "Xem số phải nộp, hạn nộp, phiếu nộp",
+          "loai": "xem"
+        },
+        "them": {
+          "quyen": "nhan-su:chi-luong-lap",
+          "nhan": "Nộp BH gộp theo đơn vị",
+          "loai": "ghi"
+        },
+        "huy": {
+          "quyen": "nhan-su:chi-luong-huy",
+          "nhan": "Huỷ phiếu nộp",
+          "loai": "huy"
+        },
+        "c12": {
+          "quyen": "nhan-su:chi-luong-lap",
+          "nhan": "Nhập số C12-TS của cơ quan BHXH (G11), nhập Excel số C12-TS và trợ cấp C70a-HD",
+          "loai": "ghi"
+        },
+        "c12-chap-nhan": {
+          "quyen": "nhan-su:chi-luong-huy",
+          "nhan": "Chấp nhận lệch C12-TS để nộp BH",
+          "loai": "ghi"
+        },
+        "tra-thay": {
+          "quyen": "nhan-su:chi-luong-lap",
+          "nhan": "Nhập / huỷ trợ cấp BHXH trả thay lương (G12)",
+          "loai": "ghi"
+        },
+        "d02": {
+          "quyen": "nhan-su:bang-luong-xem",
+          "nhan": "Xem, xuất D02-LT",
+          "loai": "xem"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "nhan-su.thue-tncn",
+      "ma": "NSU11",
+      "maCu": [],
+      "ten": "Thuế TNCN, tờ khai, quyết toán năm",
+      "khoaDich": "nhan-su:menu.thue_tncn",
+      "loai": "chung-tu",
+      "phanHe": "nhan-su",
+      "nhom": "Lương",
+      "thuTu": 307,
+      "module": "nhan-su",
+      "duongDan": "/app/nhan-su/thue-tncn",
+      "thaoTac": {
+        "xem": {
+          "quyen": "nhan-su:thue-tncn-xem",
+          "nhan": "Xem bảng kê đã khấu trừ, tờ khai 05/KK-TNCN, cam kết / uỷ quyền, quyết toán năm",
+          "loai": "xem"
+        },
+        "them": {
+          "quyen": "nhan-su:thue-tncn-lap",
+          "nhan": "Lưu cam kết / uỷ quyền, lập / tính lại / huỷ quyết toán nháp",
+          "loai": "ghi"
+        },
+        "duyet": {
+          "quyen": "nhan-su:thue-tncn-duyet",
+          "nhan": "Ghi sổ, bỏ ghi sổ quyết toán năm; ghi nhận / huỷ lần nộp tờ khai 05/KK-TNCN",
+          "loai": "ghi"
+        },
+        "mo-bo-sung": {
+          "quyen": "nhan-su:thue-tncn-duyet",
+          "nhan": "Mở / đóng khai bổ sung tờ khai 05/KK-TNCN (G10)",
+          "loai": "ghi"
+        },
+        "chung-tu": {
+          "quyen": "nhan-su:thue-tncn-lap",
+          "nhan": "Lập / huỷ chứng từ khấu trừ thuế TNCN (G16)",
+          "loai": "ghi"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "nhan-su.bao-cao",
+      "ma": "NSU18",
+      "maCu": [],
+      "ten": "Báo cáo nhân sự – lương",
+      "khoaDich": "nhan-su:menu.bao_cao",
+      "loai": "chung-tu",
+      "phanHe": "nhan-su",
+      "nhom": "Lương",
+      "thuTu": 308,
+      "module": "nhan-su",
+      "duongDan": "/app/nhan-su/bao-cao",
+      "thaoTac": {
+        "xem": {
+          "quyen": "nhan-su:bang-luong-xem",
+          "nhan": "Xem bảng trích bảo hiểm",
+          "loai": "xem"
+        },
+        "bao-mat": {
+          "quyen": "nhan-su:luong-bao-mat-xem",
+          "nhan": "Xem số của nhóm lương bảo mật",
+          "loai": "xem"
+        },
+        "npt": {
+          "quyen": "nhan-su:thue-tncn-xem",
+          "nhan": "Xem danh sách người phụ thuộc",
+          "loai": "xem"
+        },
+        "mau-20": {
+          "quyen": "nhan-su:thue-tncn-lap",
+          "nhan": "Bảng kê người phụ thuộc mẫu 20-ĐKT-TH (có số định danh)",
+          "loai": "xem"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "nhan-su.cai-dat",
+      "ma": "NSU09",
+      "maCu": [],
+      "ten": "Cài đặt nhân sự – lương",
+      "khoaDich": "nhan-su:menu.cai_dat",
+      "loai": "thiet-lap",
+      "phanHe": "nhan-su",
+      "nhom": "Cài đặt",
+      "thuTu": 400,
+      "module": "nhan-su",
+      "duongDan": "/app/nhan-su/cai-dat",
+      "thaoTac": {
+        "xem": {
+          "quyen": "nhan-su:bang-luong-xem",
+          "nhan": "Xem cài đặt (ghi cần settings:write)",
+          "loai": "xem"
+        },
+        "don-vi-bhxh": {
+          "quyen": "nhan-su:don-vi-bhxh-sua",
+          "nhan": "Thêm / sửa đơn vị BHXH",
+          "loai": "ghi"
+        },
+        "cai-dat-sua": {
+          "quyen": "nhan-su:cai-dat-sua",
+          "nhan": "Khai danh mục vùng lương, đợt trả lương; cấp cơ cấu và cách chọn nơi làm việc của chức vụ (đồng bộ chức vụ từ vai trò cần thêm users:write)",
+          "loai": "ghi"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    }
+  ]
+}

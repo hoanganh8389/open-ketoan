@@ -1,0 +1,166 @@
+{
+  "phanHe": {
+    "key": "phan-tich",
+    "ten": "Phân tích tài chính",
+    "icon": "ChartLine",
+    "thuTu": 130,
+    "moTa": "Doanh thu, chi phí, lợi nhuận, chỉ số tài chính",
+    "mau": "#283593"
+  },
+  "viec": [],
+  "chucNang": [
+    {
+      "id": "ke-toan.bang-dieu-khien",
+      "ma": "PT01",
+      "maCu": [],
+      "ten": "Phân tích tài chính",
+      "khoaMenu": "tong-quan",
+      "loai": "bieu-do",
+      "phanHe": "phan-tich",
+      "nhom": "",
+      "thuTu": 5000,
+      "module": "ke-toan",
+      "duongDan": "/bang-dieu-khien",
+      "thaoTac": {
+        "xem": {
+          "quyen": "reports:read",
+          "nhan": "Xem",
+          "loai": "xem",
+          "keoTheo": false
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-ket-qua-nhieu-chi-nhanh",
+      "ma": "ACC9N",
+      "maCu": [],
+      "ten": "Kết quả hoạt động kinh doanh theo nhiều chi nhánh",
+      "khoaMenu": "kq-nhieu-cn",
+      "loai": "bao-cao",
+      "phanHe": "phan-tich",
+      "nhom": "Theo nhiều chi nhánh",
+      "thuTu": 5100,
+      "khu": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/ket-qua-nhieu-chi-nhanh",
+      "thaoTac": {
+        "xem": {
+          "quyen": "ke-toan:cn-bao-cao-ket-qua-nhieu-chi-nhanh-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "ke-toan:cn-bao-cao-ket-qua-nhieu-chi-nhanh-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "ke-toan:cn-bao-cao-ket-qua-nhieu-chi-nhanh-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-can-doi-tk-nhieu-chi-nhanh",
+      "ma": "ACC10N",
+      "maCu": [],
+      "ten": "Bảng cân đối tài khoản theo nhiều chi nhánh",
+      "khoaMenu": "cd-nhieu-cn",
+      "loai": "bao-cao",
+      "phanHe": "phan-tich",
+      "nhom": "Theo nhiều chi nhánh",
+      "thuTu": 5101,
+      "khu": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/can-doi-tk-nhieu-chi-nhanh",
+      "thaoTac": {
+        "xem": {
+          "quyen": "ke-toan:cn-bao-cao-can-doi-tk-nhieu-chi-nhanh-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "ke-toan:cn-bao-cao-can-doi-tk-nhieu-chi-nhanh-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "ke-toan:cn-bao-cao-can-doi-tk-nhieu-chi-nhanh-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-ket-qua-theo-cua-hang",
+      "ma": "KQ01",
+      "maCu": [],
+      "ten": "Kết quả kinh doanh theo cửa hàng",
+      "khoaMenu": "kq-cua-hang",
+      "loai": "bao-cao",
+      "phanHe": "phan-tich",
+      "nhom": "Theo nhiều chi nhánh",
+      "thuTu": 5103,
+      "khu": "bao-cao",
+      "hienO": [
+        {
+          "phanHe": "phan-rieng",
+          "nhom": "Phần riêng",
+          "thuTu": 5101,
+          "khu": "bao-cao"
+        }
+      ],
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/ket-qua-theo-cua-hang",
+      "thaoTac": {
+        "xem": {
+          "quyen": "ke-toan:cn-bao-cao-ket-qua-theo-cua-hang-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "ke-toan:cn-bao-cao-ket-qua-theo-cua-hang-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "ke-toan:cn-bao-cao-ket-qua-theo-cua-hang-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    }
+  ]
+}

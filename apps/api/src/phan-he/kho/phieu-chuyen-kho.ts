@@ -58,7 +58,6 @@ import { documentLots } from '../../modules/lots/lots.service.js';
 import { quyenThaoTac } from '../../modules/access/man-hinh.js';
 import { writeAudit } from '../../core/audit.js';
 import { getSetting } from '@bizcity/platform/core/settings';
-import './man-hinh-kho.js'; // đăng ký màn KHO01 / KHO02 trước khi lệnh đọc quyền
 
 const tags = ['Kho — phiếu chuyển kho'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');

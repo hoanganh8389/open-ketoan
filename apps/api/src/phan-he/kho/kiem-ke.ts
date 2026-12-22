@@ -35,7 +35,6 @@ import { idParamSchema, ok } from '../../core/http.js';
 import { defineAction, mountActions, type AnyActionDef } from '../../core/actions.js';
 import { documentNumbers, documentService, documentStatusIn, postDocumentIn } from '../../kernel/public.js';
 import { quyenThaoTac } from '../../modules/access/man-hinh.js';
-import './man-hinh-kho.js'; // đăng ký màn KHO01 / KHO02 trước khi lệnh đọc quyền
 
 const tags = ['Kho — kiểm kê'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');

@@ -54,7 +54,6 @@ import { traChinhSachTheoMa } from './tra-chinh-sach.js';
 import { CONTROL_LEVELS, CONTROL_RULES, contractAudit, controlsOf, internalPartners, type ControlRule } from './kiem-soat-hop-dong.js';
 import type { PurchaseSettings } from './analysis.js';
 import { registerWorkSource } from '../../modules/access/so-chuc-nang.js';
-import './man-hinh-mua-hang.js'; // đăng ký màn Mua hàng trước khi lệnh đọc quyền
 
 const tags = ['Mua hàng'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);

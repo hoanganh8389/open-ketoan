@@ -9,7 +9,6 @@
  */
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { isKnownPermission, listModulePermissions } from '@bizcity/platform/core/auth';
 import { buildApp } from '../src/app.js';
 import { danhSachManHinh } from '../src/modules/access/man-hinh.js';
 
@@ -17,35 +16,10 @@ let app: FastifyInstance;
 beforeAll(async () => { app = await buildApp(); await app.ready(); });
 afterAll(async () => { await app?.close(); });
 
-const TEN_QUYEN = /^([a-z][a-z0-9-]*):([a-z][a-z0-9-]*)$/;
-
 describe('Đăng ký quyền theo màn × thao tác', () => {
   it('có màn đã đăng ký', () => { expect(danhSachManHinh().length).toBeGreaterThan(10); });
 
-  // Màn danh mục / hệ thống xem bằng catalog:read (không kéo theo từ documents:read) nên không đăng ký "xem" — xem man-hinh-he-thong.ts.
-  const MIEN_XEM = new Set(['Danh mục', 'Hệ thống']);
-  it('mỗi màn nghiệp vụ có thao tác "xem"; khoá màn dạng <module>.<màn>', () => {
-    const loi = danhSachManHinh()
-      .filter((m) => (!m.thaoTac.xem && !MIEN_XEM.has(m.nhom)) || !/^[a-z][a-z0-9-]*\.[a-z0-9.-]+$/.test(m.key))
-      .map((m) => `${m.key} (${m.nhom})`);
-    expect(loi, 'màn thiếu thao tác xem hoặc khoá sai dạng').toEqual([]);
-  });
-
-  it('mỗi quyền gác thao tác đã khai ở permissions[] của manifest, tiền tố = module của màn', () => {
-    const daKhai = new Set(listModulePermissions().map((p) => p.key));
-    const loi: string[] = [];
-    for (const m of danhSachManHinh()) {
-      const mod = m.key.split('.')[0]!;
-      for (const [tt, t] of Object.entries(m.thaoTac)) {
-        const x = TEN_QUYEN.exec(t.quyen);
-        if (!x) loi.push(`${m.key}.${tt}: "${t.quyen}" sai dạng <module>:<việc>`);
-        else if (x[1] !== mod) loi.push(`${m.key}.${tt}: "${t.quyen}" không cùng module ${mod}`);
-        else if (!daKhai.has(t.quyen) || !isKnownPermission(t.quyen)) loi.push(`${m.key}.${tt}: "${t.quyen}" chưa khai ở manifest ${mod}`);
-      }
-    }
-    expect(loi).toEqual([]);
-  });
-
+  // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — khuôn màn / thao tác / quyền nay kiểm ở cổng quyền (scripts/cong-quyen.mjs, test/cong-quyen.test.ts); ở đây giữ phần cần app chạy: lệnh gác là route thật (đóng góp)
   it('mỗi lệnh gác là route có thật', () => {
     const loi: string[] = [];
     for (const m of danhSachManHinh()) {

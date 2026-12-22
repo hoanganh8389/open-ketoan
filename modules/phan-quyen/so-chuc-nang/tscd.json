@@ -1,0 +1,236 @@
+{
+  "phanHe": {
+    "key": "tscd",
+    "ten": "Tài sản cố định",
+    "icon": "Building2",
+    "thuTu": 80,
+    "moTa": "Ghi tăng, khấu hao, đánh giá lại, điều chuyển, ghi giảm, kiểm kê",
+    "mau": "#00695c",
+    "module": "tai-san",
+    "homeLabel": "Quy trình",
+    "the": [
+      "/tai-san/tscd",
+      "/tai-san/khau-hao",
+      "/tai-san/danh-gia-lai",
+      "/tai-san/dieu-chuyen",
+      "/tai-san/ghi-giam",
+      "/tai-san/kiem-ke"
+    ]
+  },
+  "viec": [],
+  "chucNang": [
+    {
+      "id": "tai-san.the-tai-san",
+      "ma": "ACC28",
+      "maCu": [],
+      "ten": "Ghi tăng tài sản cố định",
+      "khoaMenu": "tang-ts",
+      "loai": "chung-tu",
+      "phanHe": "tscd",
+      "nhom": "",
+      "thuTu": 100,
+      "module": "tai-san",
+      "duongDan": "/tai-san/tscd",
+      "thaoTac": {
+        "xem": {
+          "quyen": "tai-san:the-tai-san-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "them": {
+          "quyen": "tai-san:the-tai-san-lap",
+          "nhan": "Thêm / nhập Excel",
+          "loai": "ghi",
+          "lenh": [
+            "POST /api/v1/assets",
+            "POST /api/v1/assets/import"
+          ]
+        },
+        "sua": {
+          "quyen": "tai-san:the-tai-san-sua",
+          "nhan": "Sửa (cả ghi giảm, tạm ngừng, ảnh)",
+          "loai": "ghi",
+          "lenh": [
+            "PUT /api/v1/assets/:code",
+            "PUT /api/v1/assets/:code/photo"
+          ]
+        },
+        "xoa": {
+          "quyen": "tai-san:the-tai-san-xoa",
+          "nhan": "Xoá thẻ chưa trích",
+          "loai": "huy",
+          "lenh": [
+            "DELETE /api/v1/assets/:code"
+          ]
+        },
+        "ghiSo": {
+          "quyen": "tai-san:the-tai-san-ghi-so",
+          "nhan": "Lập chứng từ ghi tăng / điều chuyển",
+          "loai": "ghi",
+          "lenh": [
+            "POST /api/v1/assets/:code/postings",
+            "POST /api/v1/asset-events/:id/transfer-posting"
+          ]
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "tai-san.bien-dong",
+      "ma": "ACC32",
+      "maCu": [],
+      "ten": "Đánh giá lại tài sản",
+      "khoaMenu": "danh-gia-ts",
+      "loai": "chung-tu",
+      "phanHe": "tscd",
+      "nhom": "",
+      "thuTu": 102,
+      "module": "tai-san",
+      "duongDan": "/tai-san/danh-gia-lai",
+      "thaoTac": {
+        "xem": {
+          "quyen": "tai-san:bien-dong-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "them": {
+          "quyen": "tai-san:bien-dong-lap",
+          "nhan": "Thêm sự kiện",
+          "loai": "ghi",
+          "lenh": [
+            "POST /api/v1/assets/:code/events"
+          ]
+        },
+        "xoa": {
+          "quyen": "tai-san:bien-dong-xoa",
+          "nhan": "Xoá sự kiện",
+          "loai": "huy",
+          "lenh": [
+            "DELETE /api/v1/asset-events/:id"
+          ]
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "tai-san.cn-ghi-giam",
+      "ma": "ACC30",
+      "maCu": [],
+      "ten": "Ghi giảm tài sản cố định",
+      "khoaMenu": "giam-ts",
+      "loai": "chung-tu",
+      "phanHe": "tscd",
+      "nhom": "",
+      "thuTu": 104,
+      "module": "tai-san",
+      "duongDan": "/tai-san/ghi-giam",
+      "thaoTac": {
+        "xem": {
+          "quyen": "tai-san:cn-ghi-giam-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-so-tai-san",
+      "ma": "ACC29",
+      "maCu": [],
+      "ten": "Sổ tài sản cố định",
+      "khoaMenu": "so-ts",
+      "loai": "bao-cao",
+      "phanHe": "tscd",
+      "nhom": "Tài sản cố định",
+      "thuTu": 5100,
+      "khu": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/so-tai-san",
+      "thaoTac": {
+        "xem": {
+          "quyen": "ke-toan:cn-bao-cao-so-tai-san-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "ke-toan:cn-bao-cao-so-tai-san-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "ke-toan:cn-bao-cao-so-tai-san-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-tai-san",
+      "ma": "ACC42",
+      "maCu": [],
+      "ten": "Tổng hợp tài sản cố định",
+      "khoaMenu": "bc-ts",
+      "loai": "bao-cao",
+      "phanHe": "tscd",
+      "nhom": "Tài sản cố định",
+      "thuTu": 5101,
+      "khu": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/tai-san",
+      "thaoTac": {
+        "xem": {
+          "quyen": "ke-toan:cn-bao-cao-tai-san-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "ke-toan:cn-bao-cao-tai-san-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "ke-toan:cn-bao-cao-tai-san-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    }
+  ]
+}

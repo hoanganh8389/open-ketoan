@@ -1,0 +1,69 @@
+{
+  "phanHe": {
+    "key": "tra-cuu",
+    "ten": "Tra cứu",
+    "icon": "Search",
+    "thuTu": 10,
+    "moTa": "Tra nhanh: chính sách mua nào áp cho một mã hàng; hàng chuyển kho còn chờ, công nợ nội bộ chưa khớp",
+    "mau": "#1a73e8",
+    "the": [
+      "/app/tra-cuu/chinh-sach",
+      "/app/tra-cuu/kiem-soat-noi-bo"
+    ]
+  },
+  "viec": [],
+  "chucNang": [
+    {
+      "id": "tra-cuu.chinh-sach",
+      "ma": "TC01",
+      "maCu": [],
+      "ten": "Tra chính sách theo mã hàng",
+      "loai": "tien-ich",
+      "phanHe": "tra-cuu",
+      "nhom": "",
+      "thuTu": 100,
+      "module": "tra-cuu",
+      "duongDan": "/app/tra-cuu/chinh-sach",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:chinh-sach-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "tra-cuu.kiem-soat-noi-bo",
+      "ma": "TC02",
+      "maCu": [],
+      "ten": "Trung tâm kiểm soát nội bộ",
+      "loai": "chung-tu",
+      "phanHe": "tra-cuu",
+      "nhom": "",
+      "thuTu": 101,
+      "module": "tra-cuu",
+      "duongDan": "/app/tra-cuu/kiem-soat-noi-bo",
+      "thaoTac": {
+        "xem": {
+          "quyen": "reports:read",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    }
+  ]
+}

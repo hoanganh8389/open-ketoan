@@ -26,7 +26,6 @@ import { CIT_MANUAL_KEYS, TAXPAYER_FIELDS, citReturnService, taxpayerService } f
 import { defineAction, mountActions, type AnyActionDef } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — lệnh tờ khai / phần dài hạn gác theo thao tác màn Thuế đã đăng ký (đóng góp)
 import { quyenThaoTac } from '../../../modules/access/man-hinh.js';
-import '../man-hinh-thue.js'; // đăng ký màn Thuế trước khi lệnh đọc quyền
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
 const branchCodes = z

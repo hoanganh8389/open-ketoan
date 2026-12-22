@@ -3,10 +3,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { defineModule, screenErrors, type ModuleManifestLike } from '@bizcity/module-sdk';
 import { defineAction, runAction } from '@bizcity/platform/core/actions';
-import { impliedBy, registerModulePermissions, rolePermissions, type AuthContext } from '@bizcity/platform/core/auth';
+import type { AuthContext } from '@bizcity/platform/core/auth';
 import { db } from '../src/db/client.js';
 import { danhSachManHinh, quyenThaoTac } from '../src/modules/access/man-hinh.js';
-import { dangKyManHinhModule } from '../src/modules/access/man-hinh-module.js';
+import { kiemActionModule } from '../src/modules/access/man-hinh-module.js';
 import { setupTenant, type TestCtx } from './helpers.js';
 
 const QUYEN = [
@@ -49,20 +49,16 @@ describe('H13 — manifest extensions.screens[]', () => {
     expect(() => defineModule({ manifest: sai })).toThrow(/chưa khai ở permissions/);
   });
 
-  it('Core đăng ký màn module: có trong sổ màn, gác bằng ĐÚNG quyền module; quyền Core KHÔNG kéo theo (mặc định cấm)', () => {
-    registerModulePermissions('thu-man', QUYEN);
-    const canhBao = dangKyManHinhModule('thu-man', 'Thử màn', manifest([MAN]), [
-      { id: 'thu-man.don.tao', permission: 'thu-man:don-lap', effect: 'write' },
-      { id: 'thu-man.don.xem', permission: 'thu-man:don-xem', effect: 'read' },
-      { id: 'thu-man.don.dong-bo', permission: 'thu-man:dong-bo', effect: 'write' },
+  // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — màn module khai ở Sổ chức năng (không ở manifest): action ghi mà quyền không thuộc thao tác nào → cảnh báo (đóng góp)
+  it('action ghi của module phải thuộc một thao tác trong Sổ chức năng', () => {
+    const canhBao = kiemActionModule('pos', [
+      { id: 'pos.ban', permission: 'pos:sell', effect: 'write' },
+      { id: 'pos.xem', permission: 'pos:report', effect: 'read' },
+      { id: 'pos.la', permission: 'pos:khong-co', effect: 'write' },
     ]);
-    expect(danhSachManHinh().find((m) => m.key === 'thu-man.don')).toMatchObject({ ma: 'TM01', nhom: 'Thử màn', duongDan: '/app/thu-man/don' });
-    expect(quyenThaoTac('thu-man.don', 'them')).toBe('thu-man:don-lap');
-    expect(quyenThaoTac('thu-man.don', 'xoa')).toBe('thu-man:don-xoa');
-    expect(impliedBy('documents:write')).not.toContain('thu-man:don-lap');
-    expect(impliedBy('documents:read')).not.toContain('thu-man:don-xem');
-    expect([...rolePermissions('accountant')]).not.toContain('thu-man:don-lap');
-    expect(canhBao).toEqual([expect.stringContaining('thu-man.don.dong-bo')]);
+    expect(canhBao).toEqual([expect.stringContaining('pos.la')]);
+    expect(danhSachManHinh().find((m) => m.key === 'pos.don-ban')).toMatchObject({ ma: 'BH13', duongDan: '/app/pos/don-ban' });
+    expect(quyenThaoTac('pos.don-ban', 'ban')).toBe('pos:sell');
   });
 });
 

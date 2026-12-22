@@ -1,0 +1,137 @@
+{
+  "ghiChu": "Quyền NỀN: khoá có trong danh mục nhưng không thuộc một chức năng (màn) nào — dùng chung nhiều màn, khoá cài đặt máy ngoài, cửa nạp chứng từ qua API. Mỗi khoá phải có lý do. Cổng gác: scripts/cong-quyen.mjs.",
+  "quyen": [
+    {
+      "key": "documents:write",
+      "lyDo": "Lõi chứng từ: mọi phiếu dùng chung (lập/sửa, sửa phiếu người khác, vượt khoá ngày)."
+    },
+    {
+      "key": "documents:edit-all",
+      "lyDo": "Lõi chứng từ: mọi phiếu dùng chung (lập/sửa, sửa phiếu người khác, vượt khoá ngày)."
+    },
+    {
+      "key": "documents:bypass-date-lock",
+      "lyDo": "Lõi chứng từ: mọi phiếu dùng chung (lập/sửa, sửa phiếu người khác, vượt khoá ngày)."
+    },
+    {
+      "key": "payments:approve",
+      "lyDo": "Duyệt yêu cầu thanh toán 2 cấp: dùng ở mọi phiếu chi/UNC có luồng duyệt."
+    },
+    {
+      "key": "payments:approve-final",
+      "lyDo": "Duyệt yêu cầu thanh toán 2 cấp: dùng ở mọi phiếu chi/UNC có luồng duyệt."
+    },
+    {
+      "key": "conformance:run",
+      "lyDo": "Kiểm chuẩn (rulepack): công cụ vận hành, không có màn menu riêng."
+    },
+    {
+      "key": "conformance:approve",
+      "lyDo": "Kiểm chuẩn (rulepack): công cụ vận hành, không có màn menu riêng."
+    },
+    {
+      "key": "thue:bo-tich-xuat-vat",
+      "lyDo": "Ô Xuất VAT trên dòng đơn mua, chính sách mua, đơn bán, chính sách bán (cả Mua và Bán)."
+    },
+    {
+      "key": "pos:einvoice-result",
+      "lyDo": "Khoá cài đặt website báo kết quả phát hành hoá đơn — không gán cho người dùng."
+    },
+    {
+      "key": "phieu-ban:einvoice-result",
+      "lyDo": "Khoá cài đặt website báo kết quả phát hành hoá đơn — không gán cho người dùng."
+    },
+    {
+      "key": "ke-toan:but-toan-xem",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "ke-toan:but-toan-lap",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "ke-toan:but-toan-huy",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "kho:dieu-chinh-xem",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "kho:dieu-chinh-lap",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "kho:dieu-chinh-huy",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "kho:dieu-chinh-duyet",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "mua-hang:phieu-mua-xem",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "mua-hang:phieu-mua-lap",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "mua-hang:phieu-mua-huy",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "mua-hang:tra-ncc-xem",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "mua-hang:tra-ncc-lap",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "mua-hang:tra-ncc-huy",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "mua-hang:nha-cung-cap-xem",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "quy:chi-tien-xem",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "quy:chi-tien-lap",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "quy:chi-tien-huy",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "quy:chuyen-tien-xem",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "quy:chuyen-tien-lap",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "quy:chuyen-tien-huy",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "quy:thu-tien-xem",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "quy:thu-tien-lap",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    },
+    {
+      "key": "quy:thu-tien-huy",
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+    }
+  ]
+}

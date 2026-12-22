@@ -79,7 +79,7 @@ describe('2. Vai trò Hạn chế gán tại chi nhánh', () => {
   it('lập phiếu chi ở CN02 bị chặn kèm tên màn; ở CN01 được; phiếu thu ở CN02 được', async () => {
     const r = await as('hanchecn', 'POST', '/api/v1/vouchers', chi('CN02'));
     expect(r.status).toBe(403);
-    expect(JSON.stringify(r.body)).toContain('Phiếu chi');
+    expect(JSON.stringify(r.body)).toContain('Chi tiền'); // tên màn lấy ở Sổ chức năng
     ok(await as('hanchecn', 'POST', '/api/v1/vouchers', chi('CN01')));
     ok(await as('hanchecn', 'POST', '/api/v1/vouchers', thu('CN02')));
   });
@@ -100,6 +100,6 @@ describe('4. Phiếu bán: Sửa tách khỏi Thêm', () => {
     ok(await as('khongsua', 'POST', '/api/v1/documents', doc));
     const r = await as('khongsua', 'POST', '/api/v1/documents', { ...doc, version: 2 });
     expect(r.status).toBe(403);
-    expect(JSON.stringify(r.body)).toContain('Phiếu bán hàng');
+    expect(JSON.stringify(r.body)).toContain('màn Bán hàng'); // tên màn lấy ở Sổ chức năng
   });
 });

@@ -23,22 +23,14 @@ import { authOf, requirePermission, type AuthContext } from '../../core/auth.js'
 import { ok } from '../../core/http.js';
 import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
-import { dangKyManHinh, quyenThaoTac } from '../../modules/access/man-hinh.js';
+import { quyenThaoTac } from '../../modules/access/man-hinh.js';
 import { diffText } from '../../modules/co-cau/co-cau-history.js';
 // Ghi hạng vào đơn vị (bảng lõi branches) đi qua service cơ cấu tổ chức (A-17).
 import { ganHang, ganInput, laCuaHang } from '../../modules/co-cau/hang-shop-don-vi.js';
 export { laCuaHang };
 
 const MAN = 'ke-toan.hang-shop';
-dangKyManHinh({
-  key: MAN, ma: 'DM21', nhom: 'Kế toán', nhan: 'Hạng shop', duongDan: '/danh-muc/hang-shop',
-  // Quyền chỉ theo vai trò khai ở manifest (chủ đơn vị, kế toán trưởng) — không kéo theo từ catalog / documents (NT-DM-023 mục 0.5).
-  khongKeoTheo: true,
-  thaoTac: {
-    xem: { quyen: 'ke-toan:hang-shop-xem', nhan: 'Xem hạng, trọng số, báo cáo shop theo hạng', loai: 'xem' },
-    sua: { quyen: 'ke-toan:hang-shop-sua', nhan: 'Thêm / sửa / xoá hạng, đổi hạng của shop', loai: 'ghi' },
-  },
-});
+// Chức năng + thao tác + khoá quyền: khai ở Sổ chức năng (modules/phan-quyen/so-chuc-nang/*.json).
 const Q = (tt: 'xem' | 'sua') => quyenThaoTac(MAN, tt);
 const tags = ['Danh mục: Hạng shop'];
 

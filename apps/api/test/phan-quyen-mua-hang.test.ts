@@ -86,7 +86,7 @@ describe('Mua hàng — phân quyền theo màn × thao tác', () => {
     const p = ok(await as('kthan', 'POST', '/api/v1/purchase/policies', policy('PQ-HAN'))) as { id: string };
     const xoa = await as('kthan', 'DELETE', `/api/v1/purchase/policies/${p.id}`);
     expect(xoa.status).toBe(403);
-    expect(JSON.stringify(xoa.body)).toContain('Chính sách thương mại nhà cung cấp'); // tên màn từ 16/12
+    expect(JSON.stringify(xoa.body)).toContain('chính sách thương mại nhà cung cấp'); // tên màn lấy ở Sổ chức năng
     expect((await as('kthan', 'POST', '/api/v1/stock/max-requests', dangKyMax)).status).not.toBe(403);
   });
 

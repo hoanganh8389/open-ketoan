@@ -1,0 +1,1482 @@
+{
+  "phanHe": {
+    "key": "mua-hang",
+    "ten": "Mua hàng",
+    "icon": "ShoppingBag",
+    "thuTu": 40,
+    "moTa": "Đơn đặt, nhập hàng, hoá đơn NCC, trả hàng, công nợ và thanh toán NCC",
+    "mau": "#e8710a",
+    "module": "mua-hang",
+    "homeLabel": "Bàn làm việc",
+    "the": [
+      "/mua-hang/tong-hop",
+      "/mua-hang/hoa-don-ncc",
+      "/mua-hang/dat-hang",
+      "/mua-hang/han-muc"
+    ]
+  },
+  "viec": [
+    {
+      "key": "mua-hang.don-cho-duyet",
+      "ten": "Đơn mua chờ duyệt",
+      "chungTu": [
+        "purchase.order"
+      ],
+      "trangThai": [
+        "pending"
+      ],
+      "can": "mua-hang.chung-tu:duyet",
+      "muc": "canh-bao",
+      "moTai": "/mua-hang/tong-hop?loai=order&trang-thai=pending_approval"
+    },
+    {
+      "key": "mua-hang.don-chua-nhan-du",
+      "ten": "Đơn mua chưa nhận đủ hàng",
+      "chungTu": [
+        "purchase.order"
+      ],
+      "trangThai": [
+        "approved",
+        "in_progress"
+      ],
+      "can": "mua-hang.chung-tu:them",
+      "muc": "thong-tin",
+      "moTai": "/mua-hang/tong-hop?loai=order"
+    },
+    {
+      "key": "mua-hang.phieu-nhap-cho-duyet",
+      "ten": "Phiếu nhập mua chờ duyệt",
+      "chungTu": [
+        "inventory.receipt"
+      ],
+      "trangThai": [
+        "pending"
+      ],
+      "can": "mua-hang.chung-tu:duyet",
+      "muc": "canh-bao",
+      "moTai": "/mua-hang/tong-hop?loai=receipt&trang-thai=pending_approval"
+    },
+    {
+      "key": "mua-hang.ghep-ma-cho-duyet",
+      "ten": "Ghép mã hàng nhà cung cấp chờ duyệt",
+      "chungTu": [
+        "inventory.item_mapping"
+      ],
+      "trangThai": [
+        "pending"
+      ],
+      "can": "mua-hang.hoa-don-ncc:sua",
+      "muc": "canh-bao",
+      "moTai": "/mua-hang/hoa-don-ncc"
+    },
+    {
+      "key": "mua-hang.chiet-khau-chua-chot",
+      "ten": "Chiết khấu, thưởng NCC chưa chốt",
+      "chungTu": [
+        "purchase.rebate"
+      ],
+      "trangThai": [
+        "draft",
+        "pending"
+      ],
+      "can": "mua-hang.chung-tu:sua",
+      "muc": "thong-tin",
+      "moTai": "/mua-hang/thuong"
+    }
+  ],
+  "chucNang": [
+    {
+      "id": "mua-hang.chung-tu",
+      "ma": "MH11",
+      "maCu": [],
+      "ten": "Chứng từ mua hàng",
+      "khoaMenu": "mh-tong-hop",
+      "loai": "chung-tu",
+      "phanHe": "mua-hang",
+      "nhom": "Hằng ngày",
+      "thuTu": 100,
+      "hienO": [
+        {
+          "phanHe": "mua-hang",
+          "nhom": "Hằng ngày",
+          "thuTu": 104,
+          "duongDan": "/mua-hang/tong-hop?loai=payment",
+          "ten": "Trả tiền nhà cung cấp",
+          "khoaMenu": "mh-tra-tien"
+        }
+      ],
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/tong-hop",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:chung-tu-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "them": {
+          "quyen": "mua-hang:chung-tu-lap",
+          "nhan": "Thêm",
+          "loai": "ghi"
+        },
+        "sua": {
+          "quyen": "mua-hang:chung-tu-sua",
+          "nhan": "Sửa nháp / chờ duyệt",
+          "loai": "ghi"
+        },
+        "guiDuyet": {
+          "quyen": "mua-hang:chung-tu-gui-duyet",
+          "nhan": "Gửi duyệt",
+          "loai": "ghi"
+        },
+        "duyet": {
+          "quyen": "mua-hang:chung-tu-duyet",
+          "nhan": "Duyệt / ghi sổ",
+          "loai": "ghi"
+        },
+        "boDuyet": {
+          "quyen": "mua-hang:chung-tu-bo-duyet",
+          "nhan": "Bỏ duyệt",
+          "loai": "huy"
+        },
+        "huy": {
+          "quyen": "mua-hang:chung-tu-huy",
+          "nhan": "Huỷ",
+          "loai": "huy"
+        },
+        "duyetNgoaiLe": {
+          "quyen": "mua-hang:chung-tu-duyet-ngoai-le",
+          "nhan": "Duyệt ngoại lệ / rà soát nhập ngoài đơn",
+          "loai": "ghi",
+          "lenh": [
+            "POST /api/v1/purchase/documents/:id/override",
+            "POST /api/v1/purchase/documents/:id/review-outside"
+          ],
+          "goc": "payments:approve"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.hoa-don-ncc",
+      "ma": "MH22",
+      "maCu": [],
+      "ten": "Xử lý hoá đơn đầu vào",
+      "khoaMenu": "mh-hoa-don-ncc",
+      "loai": "chung-tu",
+      "phanHe": "mua-hang",
+      "nhom": "Hằng ngày",
+      "thuTu": 101,
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/hoa-don-ncc",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:hoa-don-ncc-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "them": {
+          "quyen": "mua-hang:hoa-don-ncc-lap",
+          "nhan": "Thêm / nhập / đọc hoá đơn",
+          "loai": "ghi"
+        },
+        "sua": {
+          "quyen": "mua-hang:hoa-don-ncc-sua",
+          "nhan": "Sửa",
+          "loai": "ghi"
+        },
+        "huy": {
+          "quyen": "mua-hang:hoa-don-ncc-huy",
+          "nhan": "Huỷ",
+          "loai": "huy"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.doi-chieu-hoa-don",
+      "ma": "MH31",
+      "maCu": [],
+      "ten": "Nhận hoá đơn",
+      "khoaMenu": "mh-doi-chieu-hoa-don",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Hằng ngày",
+      "thuTu": 102,
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/doi-chieu-hoa-don",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:doi-chieu-hoa-don-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.han-muc",
+      "ma": "MH05",
+      "maCu": [],
+      "ten": "Công nợ phải trả nhà cung cấp",
+      "khoaMenu": "mh-han-muc",
+      "loai": "chung-tu",
+      "phanHe": "mua-hang",
+      "nhom": "Hằng ngày",
+      "thuTu": 103,
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/han-muc",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:han-muc-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "dieuChinh": {
+          "quyen": "mua-hang:han-muc-dieu-chinh",
+          "nhan": "Điều chỉnh hạn mức (phân bổ tuần, điều chuyển)",
+          "loai": "ghi",
+          "lenh": [
+            "PUT /api/v1/purchase/policies/:id/week-limit",
+            "POST /api/v1/purchase/policies/:id/transfer-limit"
+          ]
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.dang-ky-max",
+      "ma": "MH17",
+      "maCu": [],
+      "ten": "Phiếu đăng ký định mức tồn kho tối đa",
+      "khoaMenu": "mh-dang-ky-max",
+      "loai": "chung-tu",
+      "phanHe": "mua-hang",
+      "nhom": "Đặt hàng",
+      "thuTu": 200,
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/dang-ky-max",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:dang-ky-max-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "them": {
+          "quyen": "mua-hang:dang-ky-max-lap",
+          "nhan": "Thêm",
+          "loai": "ghi"
+        },
+        "sua": {
+          "quyen": "mua-hang:dang-ky-max-sua",
+          "nhan": "Sửa",
+          "loai": "ghi"
+        },
+        "duyet": {
+          "quyen": "mua-hang:dang-ky-max-duyet",
+          "nhan": "Duyệt (ghi tồn max)",
+          "loai": "ghi"
+        },
+        "huy": {
+          "quyen": "mua-hang:dang-ky-max-huy",
+          "nhan": "Huỷ",
+          "loai": "huy"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.ton-max",
+      "ma": "MH16",
+      "maCu": [],
+      "ten": "Định mức tồn kho tối đa",
+      "khoaMenu": "mh-ton-max",
+      "loai": "chung-tu",
+      "phanHe": "mua-hang",
+      "nhom": "Đặt hàng",
+      "thuTu": 201,
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/ton-max",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:ton-max-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "sua": {
+          "quyen": "mua-hang:ton-max-sua",
+          "nhan": "Ghi tồn max / cài riêng từng mã",
+          "loai": "ghi"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.cong-thuc",
+      "ma": "MH18",
+      "maCu": [],
+      "ten": "Công thức đặt hàng",
+      "khoaMenu": "mh-cong-thuc",
+      "loai": "chung-tu",
+      "phanHe": "mua-hang",
+      "nhom": "Đặt hàng",
+      "thuTu": 202,
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/cong-thuc",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:cong-thuc-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "sua": {
+          "quyen": "mua-hang:cong-thuc-sua",
+          "nhan": "Lưu công thức",
+          "loai": "ghi",
+          "lenh": [
+            "PUT /api/v1/stock/formulas/:branchCode"
+          ]
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.cn-dat-hang",
+      "ma": "MH02",
+      "maCu": [],
+      "ten": "Phân tích đặt hàng",
+      "khoaMenu": "mh-dat-hang",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Đặt hàng",
+      "thuTu": 203,
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/dat-hang",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:cn-dat-hang-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "mua-hang:cn-dat-hang-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "mua-hang:cn-dat-hang-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.bang-gia-mua",
+      "ma": "MH38",
+      "maCu": [],
+      "ten": "Bảng giá mua",
+      "khoaMenu": "mh-bang-gia-mua",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Đặt hàng",
+      "thuTu": 204,
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/bang-gia-mua",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:hop-dong-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.chuyen-shop",
+      "ma": "MH19",
+      "maCu": [],
+      "ten": "Điều chuyển hàng về cửa hàng",
+      "khoaMenu": "mh-chuyen-shop",
+      "loai": "chung-tu",
+      "phanHe": "mua-hang",
+      "nhom": "Đặt hàng",
+      "thuTu": 205,
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/chuyen-shop",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:chuyen-shop-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "them": {
+          "quyen": "mua-hang:chuyen-shop-lap",
+          "nhan": "Chốt đề nghị chuyển",
+          "loai": "ghi"
+        },
+        "xong": {
+          "quyen": "mua-hang:chuyen-shop-xong",
+          "nhan": "Đánh dấu đã lên phiếu / mở lại",
+          "loai": "ghi"
+        },
+        "huy": {
+          "quyen": "mua-hang:chuyen-shop-huy",
+          "nhan": "Huỷ đề nghị",
+          "loai": "huy"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.thuong",
+      "ma": "MH06",
+      "maCu": [],
+      "ten": "Tính chiết khấu, thưởng cuối kỳ",
+      "khoaMenu": "mh-thuong",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Định kỳ",
+      "thuTu": 300,
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/thuong",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:thuong-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.cn-phan-bo",
+      "ma": "MH07",
+      "maCu": [],
+      "ten": "Phân bổ & giá vốn thực tế",
+      "khoaMenu": "mh-phan-bo",
+      "loai": "chung-tu",
+      "phanHe": "mua-hang",
+      "nhom": "Định kỳ",
+      "thuTu": 301,
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/phan-bo",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:cn-phan-bo-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.lo-han",
+      "ma": "MH08",
+      "maCu": [],
+      "ten": "Lô và hạn sử dụng",
+      "khoaMenu": "mh-lo-han",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Định kỳ",
+      "thuTu": 302,
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/lo-han",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:lo-han-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.qua-tang",
+      "ma": "MH09",
+      "maCu": [],
+      "ten": "Quà tặng",
+      "khoaMenu": "mh-qua-tang",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Định kỳ",
+      "thuTu": 303,
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/qua-tang",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:qua-tang-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-cong-no-phai-tra",
+      "ma": "CN03",
+      "maCu": [],
+      "ten": "Ghi tăng, giảm công nợ phải trả",
+      "khoaMenu": "cn-phai-tra",
+      "loai": "chung-tu",
+      "phanHe": "mua-hang",
+      "nhom": "Công nợ phải trả",
+      "thuTu": 400,
+      "hienO": [
+        {
+          "phanHe": "tong-hop",
+          "nhom": "Công nợ",
+          "thuTu": 202
+        },
+        {
+          "phanHe": "phan-rieng",
+          "nhom": "Công nợ",
+          "thuTu": 402
+        }
+      ],
+      "module": "ke-toan",
+      "duongDan": "/cong-no/phai-tra",
+      "thaoTac": {
+        "xem": {
+          "quyen": "ke-toan:cn-cong-no-phai-tra-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-cong-no-dat-coc",
+      "ma": "CN04",
+      "maCu": [],
+      "ten": "Đặt cọc, trả trước",
+      "khoaMenu": "cn-dat-coc",
+      "loai": "chung-tu",
+      "phanHe": "mua-hang",
+      "nhom": "Công nợ phải trả",
+      "thuTu": 401,
+      "hienO": [
+        {
+          "phanHe": "ban-hang",
+          "nhom": "Công nợ phải thu",
+          "thuTu": 402
+        },
+        {
+          "phanHe": "tong-hop",
+          "nhom": "Công nợ",
+          "thuTu": 203
+        },
+        {
+          "phanHe": "phan-rieng",
+          "nhom": "Công nợ",
+          "thuTu": 404
+        }
+      ],
+      "module": "ke-toan",
+      "duongDan": "/cong-no/dat-coc",
+      "thaoTac": {
+        "xem": {
+          "quyen": "ke-toan:cn-cong-no-dat-coc-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-nghiep-vu-can-tru-cong-no",
+      "ma": "BT03",
+      "maCu": [],
+      "ten": "Cấn trừ công nợ",
+      "khoaMenu": "can-tru-cong-no",
+      "loai": "chung-tu",
+      "phanHe": "mua-hang",
+      "nhom": "Công nợ phải trả",
+      "thuTu": 403,
+      "hienO": [
+        {
+          "phanHe": "ban-hang",
+          "nhom": "Công nợ phải thu",
+          "thuTu": 403
+        },
+        {
+          "phanHe": "tong-hop",
+          "nhom": "Công nợ",
+          "thuTu": 205
+        },
+        {
+          "phanHe": "phan-rieng",
+          "nhom": "Công nợ",
+          "thuTu": 403
+        }
+      ],
+      "module": "ke-toan",
+      "duongDan": "/nghiep-vu/can-tru-cong-no",
+      "thaoTac": {
+        "xem": {
+          "quyen": "ke-toan:cn-nghiep-vu-can-tru-cong-no-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.cn-bao-cao",
+      "ma": "MH23",
+      "maCu": [],
+      "ten": "Sổ chi tiết mua hàng",
+      "khoaMenu": "mh-bao-cao",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Mua hàng",
+      "thuTu": 5100,
+      "khu": "bao-cao",
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/bao-cao",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:cn-bao-cao-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "mua-hang:cn-bao-cao-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "mua-hang:cn-bao-cao-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.cn-tong-hop-mat-hang",
+      "ma": "MH23A",
+      "maCu": [],
+      "ten": "Tổng hợp mua hàng theo mặt hàng",
+      "khoaMenu": "mh-th-mat-hang",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Mua hàng",
+      "thuTu": 5101,
+      "khu": "bao-cao",
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/tong-hop-mat-hang",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:cn-tong-hop-mat-hang-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "mua-hang:cn-tong-hop-mat-hang-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "mua-hang:cn-tong-hop-mat-hang-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.cn-tong-hop-chi-nhanh",
+      "ma": "MH23B",
+      "maCu": [],
+      "ten": "Tổng hợp mua hàng theo chi nhánh",
+      "khoaMenu": "mh-th-chi-nhanh",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Mua hàng",
+      "thuTu": 5102,
+      "khu": "bao-cao",
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/tong-hop-chi-nhanh",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:cn-tong-hop-chi-nhanh-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "mua-hang:cn-tong-hop-chi-nhanh-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "mua-hang:cn-tong-hop-chi-nhanh-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.cn-tong-hop-nhom-hang",
+      "ma": "MH23C",
+      "maCu": [],
+      "ten": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng",
+      "khoaMenu": "mh-th-nhom-hang",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Mua hàng",
+      "thuTu": 5103,
+      "khu": "bao-cao",
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/tong-hop-nhom-hang",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:cn-tong-hop-nhom-hang-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "mua-hang:cn-tong-hop-nhom-hang-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "mua-hang:cn-tong-hop-nhom-hang-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "kho.cn-ton-theo-lo",
+      "ma": "KHO05",
+      "maCu": [],
+      "ten": "Tổng hợp tồn kho theo lô, hạn dùng",
+      "khoaMenu": "mh-bao-cao-lo-han",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Mua hàng",
+      "thuTu": 5104,
+      "khu": "bao-cao",
+      "hienO": [
+        {
+          "phanHe": "kho",
+          "nhom": "Kho",
+          "thuTu": 5106,
+          "khu": "bao-cao"
+        }
+      ],
+      "module": "kho",
+      "duongDan": "/kho/ton-theo-lo",
+      "thaoTac": {
+        "xem": {
+          "quyen": "kho:cn-ton-theo-lo-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "kho:cn-ton-theo-lo-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "kho:cn-ton-theo-lo-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.doi-chieu",
+      "ma": "MH21",
+      "maCu": [],
+      "ten": "Tình hình thực hiện đơn mua hàng",
+      "khoaMenu": "mh-doi-chieu",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Mua hàng",
+      "thuTu": 5105,
+      "khu": "bao-cao",
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/doi-chieu",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:doi-chieu-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-nhat-ky-mua-hang",
+      "ma": "ACC77",
+      "maCu": [],
+      "ten": "Sổ nhật ký mua hàng",
+      "khoaMenu": "nk-mua-hang",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Mua hàng",
+      "thuTu": 5106,
+      "khu": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/nhat-ky-mua-hang",
+      "thaoTac": {
+        "xem": {
+          "quyen": "ke-toan:cn-bao-cao-nhat-ky-mua-hang-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "ke-toan:cn-bao-cao-nhat-ky-mua-hang-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "ke-toan:cn-bao-cao-nhat-ky-mua-hang-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.cn-nhat-ky",
+      "ma": "MH10",
+      "maCu": [],
+      "ten": "Nhật ký thao tác mua hàng",
+      "khoaMenu": "mh-nhat-ky",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Mua hàng",
+      "thuTu": 5107,
+      "khu": "bao-cao",
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/nhat-ky",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:cn-nhat-ky-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "mua-hang:cn-nhat-ky-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "mua-hang:cn-nhat-ky-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.thuc-hien-chinh-sach",
+      "ma": "MH32",
+      "maCu": [],
+      "ten": "Tình hình thực hiện chính sách mua hàng",
+      "khoaMenu": "mh-thuc-hien-chinh-sach",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Hợp đồng & chính sách",
+      "thuTu": 5200,
+      "khu": "bao-cao",
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/thuc-hien-chinh-sach",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:hop-dong-xem",
+          "nhan": "Xem",
+          "loai": "xem",
+          "lenh": [
+            "GET /api/v1/purchase/policy-execution"
+          ]
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.thuc-hien-hop-dong",
+      "ma": "MH35",
+      "maCu": [],
+      "ten": "Tình hình thực hiện hợp đồng mua hàng",
+      "khoaMenu": "mh-thuc-hien-hop-dong",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Hợp đồng & chính sách",
+      "thuTu": 5201,
+      "khu": "bao-cao",
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/thuc-hien-hop-dong",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:hop-dong-xem",
+          "nhan": "Xem",
+          "loai": "xem",
+          "lenh": [
+            "GET /api/v1/purchase/contract-execution",
+            "GET /api/v1/purchase/contract-execution-units",
+            "GET /api/v1/purchase/contract-progress",
+            "GET /api/v1/purchase/contract-pending"
+          ]
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.ra-soat-hop-dong",
+      "ma": "MH36",
+      "maCu": [],
+      "ten": "Rà soát chứng từ không đáp ứng điều kiện hợp đồng",
+      "khoaMenu": "mh-ra-soat-hop-dong",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Hợp đồng & chính sách",
+      "thuTu": 5202,
+      "khu": "bao-cao",
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/ra-soat-hop-dong",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:hop-dong-xem",
+          "nhan": "Xem",
+          "loai": "xem",
+          "lenh": [
+            "GET /api/v1/purchase/contract-audit"
+          ]
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.chinh-sach-hop-dong",
+      "ma": "MH33",
+      "maCu": [],
+      "ten": "Tổng hợp chính sách theo hợp đồng",
+      "khoaMenu": "mh-chinh-sach-hop-dong",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Hợp đồng & chính sách",
+      "thuTu": 5203,
+      "khu": "bao-cao",
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/chinh-sach-theo-hop-dong",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:hop-dong-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.cn-chi-tiet-chinh-sach",
+      "ma": "MH14",
+      "maCu": [],
+      "ten": "Chi tiết chính sách mua hàng",
+      "khoaMenu": "mh-bc-chinh-sach",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Hợp đồng & chính sách",
+      "thuTu": 5204,
+      "khu": "bao-cao",
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/chi-tiet-chinh-sach",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:cn-chi-tiet-chinh-sach-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "mua-hang:cn-chi-tiet-chinh-sach-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "mua-hang:cn-chi-tiet-chinh-sach-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.doi-chieu-gia-hop-dong",
+      "ma": "MH34",
+      "maCu": [],
+      "ten": "Đối chiếu giá mua theo hợp đồng",
+      "khoaMenu": "mh-doi-chieu-gia-hop-dong",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Hợp đồng & chính sách",
+      "thuTu": 5205,
+      "khu": "bao-cao",
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/doi-chieu-gia-hop-dong",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:hop-dong-xem",
+          "nhan": "Xem",
+          "loai": "xem",
+          "lenh": [
+            "GET /api/v1/purchase/contract-prices"
+          ]
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.so-sanh-chinh-sach",
+      "ma": "MH39",
+      "maCu": [],
+      "ten": "So sánh chính sách giữa các chi nhánh",
+      "khoaMenu": "mh-so-sanh-chinh-sach",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Hợp đồng & chính sách",
+      "thuTu": 5206,
+      "khu": "bao-cao",
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/so-sanh-chinh-sach",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:chinh-sach-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-cong-no-phai-tra",
+      "ma": "ACC38B",
+      "maCu": [],
+      "ten": "Tổng hợp công nợ phải trả nhà cung cấp",
+      "khoaMenu": "th-phai-tra",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Công nợ phải trả",
+      "thuTu": 5300,
+      "khu": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/cong-no-phai-tra",
+      "thaoTac": {
+        "xem": {
+          "quyen": "ke-toan:cn-bao-cao-cong-no-phai-tra-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "ke-toan:cn-bao-cao-cong-no-phai-tra-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "ke-toan:cn-bao-cao-cong-no-phai-tra-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-chi-tiet-thanh-toan",
+      "ma": "ACC81",
+      "maCu": [],
+      "ten": "Chi tiết công nợ phải trả nhà cung cấp",
+      "khoaMenu": "ct-thanh-toan",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Công nợ phải trả",
+      "thuTu": 5301,
+      "khu": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/chi-tiet-thanh-toan",
+      "thaoTac": {
+        "xem": {
+          "quyen": "ke-toan:cn-bao-cao-chi-tiet-thanh-toan-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "ke-toan:cn-bao-cao-chi-tiet-thanh-toan-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "ke-toan:cn-bao-cao-chi-tiet-thanh-toan-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.cong-no-hop-dong",
+      "ma": "MH30",
+      "maCu": [],
+      "ten": "Công nợ phải trả theo hợp đồng",
+      "khoaMenu": "mh-cong-no-hop-dong",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Công nợ phải trả",
+      "thuTu": 5302,
+      "khu": "bao-cao",
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/cong-no-hop-dong",
+      "thaoTac": {
+        "xem": {
+          "quyen": "mua-hang:hop-dong-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-cong-no-doi-chieu",
+      "ma": "CN07",
+      "maCu": [],
+      "ten": "Biên bản đối chiếu công nợ",
+      "khoaMenu": "cn-doi-chieu",
+      "loai": "chung-tu",
+      "phanHe": "mua-hang",
+      "nhom": "Công nợ phải trả",
+      "thuTu": 5303,
+      "khu": "bao-cao",
+      "hienO": [
+        {
+          "phanHe": "ban-hang",
+          "nhom": "Công nợ phải thu",
+          "thuTu": 5207,
+          "khu": "bao-cao"
+        },
+        {
+          "phanHe": "tong-hop",
+          "nhom": "Công nợ",
+          "thuTu": 207
+        },
+        {
+          "phanHe": "phan-rieng",
+          "nhom": "Công nợ",
+          "thuTu": 407
+        }
+      ],
+      "module": "ke-toan",
+      "duongDan": "/cong-no/doi-chieu",
+      "thaoTac": {
+        "xem": {
+          "quyen": "ke-toan:cn-cong-no-doi-chieu-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-tuoi-no",
+      "ma": "ACC67",
+      "maCu": [],
+      "ten": "Phân tích công nợ theo tuổi nợ",
+      "khoaMenu": "tuoi-no",
+      "loai": "bao-cao",
+      "phanHe": "mua-hang",
+      "nhom": "Công nợ phải trả",
+      "thuTu": 5304,
+      "khu": "bao-cao",
+      "hienO": [
+        {
+          "phanHe": "ban-hang",
+          "nhom": "Công nợ phải thu",
+          "thuTu": 5203,
+          "khu": "bao-cao"
+        }
+      ],
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/tuoi-no",
+      "thaoTac": {
+        "xem": {
+          "quyen": "ke-toan:cn-bao-cao-tuoi-no-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "ke-toan:cn-bao-cao-tuoi-no-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "ke-toan:cn-bao-cao-tuoi-no-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    }
+  ]
+}

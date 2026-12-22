@@ -37,6 +37,7 @@
     "db:seed": "npm run db:seed -w @ketoan/api",
     "test": "npm run test -w @ketoan/api",
     "kiem:hoi-quy": "node scripts/moi-truong-dev.mjs --hoi-quy",
+    "kiem:quyen": "node scripts/cong-quyen.mjs",
     "kiem:migration": "bizcity migrate meta --dir db/migrations,db/control-migrations,modules/de-nghi-dieu-chuyen/migrations,modules/hoa-don-dien-tu/migrations,modules/loyalty/migrations,modules/phieu-ban/migrations,modules/pos/migrations",
     "test:web": "npm run test -w @ketoan/web",
     "typecheck": "npm run typecheck --workspaces --if-present",

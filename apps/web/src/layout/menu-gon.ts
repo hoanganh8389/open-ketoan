@@ -4,8 +4,7 @@
 /**
  * MENU GỌN dựng từ SỔ CHỨC NĂNG (layout/so-chuc-nang.ts): phân hệ của sổ = nhóm menu trái; chức năng xếp theo nhom → thuTu;
  * khu "bao-cao" = mục báo cáo của nhóm (trang /bao-cao); `the` của phân hệ = thẻ đầu trang; `an` = không hiện ở menu trái (Hệ thống mở bằng bánh răng).
- * Tên, mã, quyền của từng màn vẫn lấy từ menu.ts của phân hệ (đã lọc theo quyền). Màn có trong menu.ts mà sổ chưa xếp chỗ thì vào mục "Khác"
- * của Hệ thống, nên không bao giờ mất lối vào — kiểm kê quyền (modules/phan-quyen/test/kiem-ke-quyen.mjs) báo để khai vào sổ.
+ * Tên, mã, quyền của từng màn cũng ở sổ (menu.ts dựng từ sổ, đã lọc theo quyền). Mục add-in chưa có trong sổ vào mục "Khác" của Hệ thống.
  */
 import type { MenuItem } from '@ketoan/contracts';
 import { isSection } from './menu-helpers';
@@ -60,7 +59,7 @@ function flatten(menu: MenuItem[]): Map<string, MenuItem> {
 export function buildGon(menu: MenuItem[], so: BoCuc | undefined, phanRieng = true): GonGroup[] {
   if (!so) return [];
   const flat = flatten(menu);
-  const placed = new Set<string>(so.chucNang.filter((c) => c.anMenu).map((c) => c.duongDan));
+  const placed = new Set<string>(so.chucNang.map((c) => c.duongDan)); // đường dẫn chính của mọi chức năng đã có chỗ (bản có tham số hiện ở menu)
   const viTri = so.chucNang.filter((c) => !c.anMenu).flatMap(viTriCua);
   const groups: GonGroup[] = so.phanHe.map((p) => {
     const cua = viTri.filter((v) => v.phanHe === p.key).sort((a, b) => a.thuTu - b.thuTu);

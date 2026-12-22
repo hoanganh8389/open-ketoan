@@ -1,7 +1,8 @@
 # Đăng ký quyền cho màn và nghiệp vụ (Xem · Thêm · Sửa · Xoá · Duyệt · Xuất)
 <!-- [2026-11-23 09:01 AM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B10f (R-SIG-1, R-SIG-7): chữ ký kiến trúc — chủ dự án duyệt tệp framework do người đóng góp tạo -->
 <!-- [2026-12-22 12:00 PM Nguyễn Văn Thủy] HT12-CHUAN — trỏ sang chuẩn mới (đóng góp) -->
-> **Từ 22/12/2026: chuẩn khai báo chức năng là [CHUAN-KHAI-BAO-CHUC-NANG.md](../dac-ta-nghiep-vu/khong-gian-lam-viec/CHUAN-KHAI-BAO-CHUC-NANG.md)** (một định dạng JSON cho mọi phân hệ, HT12 / ma trận / kiểm kê đọc từ đó). Tệp này giữ bảng hook H1–H14 và luật phạm vi chi nhánh; chỗ nào khác nhau thì theo chuẩn mới.
+> **Từ 22/12/2026 (bản mới): khai ở Sổ chức năng theo [phan-quyen/DANG-KY-CHUC-NANG.md](phan-quyen/DANG-KY-CHUC-NANG.md); `dangKyManHinh` / `extensions.screens` đã bỏ, cổng quyền chặn.**
+> Trước đó: chuẩn khai báo chức năng là [CHUAN-KHAI-BAO-CHUC-NANG.md](../dac-ta-nghiep-vu/khong-gian-lam-viec/CHUAN-KHAI-BAO-CHUC-NANG.md)** (một định dạng JSON cho mọi phân hệ, HT12 / ma trận / kiểm kê đọc từ đó). Tệp này giữ bảng hook H1–H14 và luật phạm vi chi nhánh; chỗ nào khác nhau thì theo chuẩn mới.
 <!-- [2026-11-17 02:25 PM khanhtd] NT-HT-003 — chuẩn hoá đăng ký quyền theo màn × thao tác (bảng hook, luật CRUD, phạm vi chi nhánh, bộ kiểm) theo chỉ đạo "chuẩn hoá theo hướng register từng màn, có bảng danh sách hooks để AI code menu mới tự register" -->
 <!-- [2026-11-17 03:30 PM khanhtd] NT-HT-003 — GĐ4 (H13, H14 module mới), GĐ5 (gán tại nút sơ đồ tổ chức): đề xuất, chờ chốt mục 16 -->
 

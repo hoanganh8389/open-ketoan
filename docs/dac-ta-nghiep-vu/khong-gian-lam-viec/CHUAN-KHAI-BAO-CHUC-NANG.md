@@ -2,6 +2,8 @@
 
 <!-- [2026-12-21 11:45 PM Nguyễn Văn Thủy] HT12-CHUAN — P0-7: một tệp chuẩn cho đội: khai một lần, dùng chung menu, HT12, ma trận, nút, máy chủ, xuất JSON (đóng góp) -->
 
+> **⚠ Từ 22/12/2026 tệp này đã được thay bằng [DANG-KY-CHUC-NANG.md](../../standard/phan-quyen/DANG-KY-CHUC-NANG.md) (ngắn, đúng mã hiện tại).** `extensions.screens[]`, `dangKyManHinh`, `menu.ts` phân hệ, `kiem-ke-quyen.mjs` đã bỏ; khai ở Sổ chức năng, chạy `npm run kiem:quyen`. Phần dưới giữ để tra lịch sử.
+>
 > **Đọc tệp này trước khi thêm bất kỳ màn, báo cáo, nút, nghiệp vụ nào** — ở Kế toán, Kho, Mua hàng, Bán hàng, Quỹ, Nhân sự, Lương hay phân hệ mới.
 > Đưa nguyên tệp này cho trợ lý AI kèm yêu cầu, AI tự khai đúng chuẩn.
 > Tài liệu chi tiết cũ (bảng hook H1–H14): [DANG-KY-QUYEN.md](../../standard/DANG-KY-QUYEN.md). Bảng theo dõi: [HT12-TIEN-DO.md](HT12-TIEN-DO.md).
@@ -10,7 +12,7 @@
 
 <!-- [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — Sổ chức năng thay kiem-ke.json (đóng góp) -->
 
-Mọi chức năng của ERP (chứng từ, báo cáo, danh mục, tiện ích, thiết lập) **khai trước ở Sổ chức năng**: `apps/api/src/modules/access/so-chuc-nang/<phân-hệ>.json`, một tệp một phân hệ. Thứ tự: **MD nghiệp vụ → khai sổ → khai quyền (mục dưới) → code**. Người làm tự đặt mã `<phân-hệ>.<tên>`, dùng lại khoá quyền có sẵn nếu hợp. Luật "việc cần làm" (`viec`) khai cùng tệp. Menu, Bàn làm việc, HT12 › Sổ chức năng đều đọc từ đây (API `/api/v1/so-chuc-nang`, `/api/v1/khong-gian`). Tệp `kiem-ke.json` cũ đã bỏ.
+Mọi chức năng của ERP (chứng từ, báo cáo, danh mục, tiện ích, thiết lập) **khai trước ở Sổ chức năng**: `modules/phan-quyen/so-chuc-nang/<phân-hệ>.json`, một tệp một phân hệ. Thứ tự: **MD nghiệp vụ → khai sổ → khai quyền (mục dưới) → code**. Người làm tự đặt mã `<phân-hệ>.<tên>`, dùng lại khoá quyền có sẵn nếu hợp. Luật "việc cần làm" (`viec`) khai cùng tệp. Menu, Bàn làm việc, HT12 › Sổ chức năng đều đọc từ đây (API `/api/v1/so-chuc-nang`, `/api/v1/khong-gian`). Tệp `kiem-ke.json` cũ đã bỏ.
 
 ## 1. Một câu
 

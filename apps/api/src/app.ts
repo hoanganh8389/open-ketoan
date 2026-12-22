@@ -73,7 +73,8 @@ import { APP_MANIFESTS } from './ung-dung/index.js';
 import { registerDocumentNumberer } from './core/documents.js';
 import { registerCollector } from './core/metrics.js';
 import { quyenChiNhanh } from './modules/access/quyen-chi-nhanh.js';
-import { dangKyManHinhModule } from './modules/access/man-hinh-module.js'; // [2026-11-17 05:30 PM khanhtd] NT-HT-003 — GĐ4: màn của module mới
+import { kiemActionModule } from './modules/access/man-hinh-module.js';
+import { napTuSo } from './modules/access/man-hinh.js'; // [2026-11-17 05:30 PM khanhtd] NT-HT-003 — GĐ4: màn của module mới
 
 
 
@@ -209,7 +210,8 @@ export async function assembleApp(app: FastifyInstance, opts: AssembleAppOptions
   // [2026-11-02 05:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.3: quyền module khai trong manifest permissions[] vào registry quyền (trước khi gắn route)
   for (const m of loaded) registerModulePermissions(m.key, MODULE_MANIFESTS.get(m.key)?.permissions ?? []);
   // [2026-12-21 09:50 PM Nguyễn Văn Thủy] HT12-CHUAN — K2: phân hệ cũ khai chức năng bổ sung bằng extensions.screens[] trong manifest của nó (cùng định dạng module mới) (đóng góp)
-  for (const m of loaded) dangKyManHinhModule(m.key, m.label, MODULE_MANIFESTS.get(m.key) ?? {}, []);
+  // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — chức năng × thao tác × quyền nạp từ Sổ chức năng (một nơi khai) trước khi gắn route (đóng góp)
+  napTuSo();
   app.decorate('enabledModules', [...new Set([...loaded.map((m) => m.key), 'he-thong'])]);
   // Lõi: không cổng. Route của phân hệ: cổng theo đơn vị — route dùng chung chỉ bị chặn khi mọi phân hệ sở hữu đều tắt.
   const owners = new Map<Routes, string[]>();
@@ -245,7 +247,7 @@ export async function assembleApp(app: FastifyInstance, opts: AssembleAppOptions
     const def = await importSdkModule(m);
     registerModulePermissions(m.key, m.manifest.permissions ?? []);
     // [2026-11-17 05:30 PM khanhtd] NT-HT-003 — GĐ4 (H13): màn × thao tác khai ở manifest → sổ màn (HT12, GET /api/v1/man-hinh); action ghi ngoài màn → cảnh báo
-    for (const w of dangKyManHinhModule(m.key, String(m.manifest.label ?? m.key), m.manifest, def.actions)) app.log.warn({ module: m.key }, w);
+    for (const w of kiemActionModule(m.key, def.actions)) app.log.warn({ module: m.key }, w);
     // [2026-11-02 10:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W4 (G2): khoá cấu hình của module (ctx.settings.get)
     registerModuleSettings(m.key, sdkModuleSettings(m), (m.manifest.settings as string[] | undefined) ?? []);
     await app.register(async (scope) => {

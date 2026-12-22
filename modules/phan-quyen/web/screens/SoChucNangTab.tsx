@@ -1,6 +1,6 @@
 // [2026-12-22 11:55 PM Nguyễn Văn Thủy] KHUNG-ERP — thẻ Sổ chức năng: tra mọi chức năng của hệ thống, khoá quyền, trạng thái khai báo, kết quả kiểm khớp (đóng góp)
 /**
- * SỔ CHỨC NĂNG (HT12): đọc GET /api/v1/so-chuc-nang. Sổ khai ở apps/api/src/modules/access/so-chuc-nang/<phân hệ>.json —
+ * SỔ CHỨC NĂNG (HT12): đọc GET /api/v1/so-chuc-nang. Sổ khai ở modules/phan-quyen/so-chuc-nang/<phân hệ>.json —
  * sửa tay theo quy tắc (MD mô tả → khai sổ → code), màn này chỉ để tra và soát.
  */
 import { useMemo, useState } from 'react';

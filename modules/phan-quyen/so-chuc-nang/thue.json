@@ -1,0 +1,462 @@
+{
+  "phanHe": {
+    "key": "thue",
+    "ten": "Thuế",
+    "icon": "Percent",
+    "thuTu": 100,
+    "moTa": "Khai thuế GTGT, quyết toán TNDN, bảng kê hoá đơn",
+    "mau": "#5d4037",
+    "module": "thue",
+    "the": [
+      "/thue/to-khai-gtgt",
+      "/thue/quyet-toan-tndn",
+      "/thue/hoa-don-rui-ro"
+    ],
+    "sapCo": [
+      {
+        "nhom": "Khai thuế",
+        "ten": [
+          "Giấy nộp tiền vào ngân sách"
+        ]
+      }
+    ]
+  },
+  "viec": [],
+  "chucNang": [
+    {
+      "id": "thue.to-khai-gtgt",
+      "ma": "ACC66",
+      "maCu": [],
+      "ten": "Khai thuế",
+      "khoaMenu": "to-khai",
+      "loai": "chung-tu",
+      "phanHe": "thue",
+      "nhom": "Khai thuế",
+      "thuTu": 100,
+      "module": "thue",
+      "duongDan": "/thue/to-khai-gtgt",
+      "thaoTac": {
+        "xem": {
+          "quyen": "thue:to-khai-gtgt-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "luu": {
+          "quyen": "thue:to-khai-gtgt-luu",
+          "nhan": "Lưu tờ khai",
+          "loai": "ghi"
+        },
+        "boSung": {
+          "quyen": "thue:to-khai-gtgt-bo-sung",
+          "nhan": "Lập tờ khai bổ sung",
+          "loai": "ghi"
+        },
+        "chapNhan": {
+          "quyen": "thue:to-khai-gtgt-chap-nhan",
+          "nhan": "Đánh dấu cơ quan thuế chấp nhận",
+          "loai": "ghi"
+        },
+        "xoa": {
+          "quyen": "thue:to-khai-gtgt-xoa",
+          "nhan": "Xoá lần khai chưa chấp nhận",
+          "loai": "huy"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "thue.quyet-toan-tndn",
+      "ma": "TNDN03",
+      "maCu": [],
+      "ten": "Quyết toán thuế TNDN",
+      "khoaMenu": "quyet-toan-tndn",
+      "loai": "chung-tu",
+      "phanHe": "thue",
+      "nhom": "Khai thuế",
+      "thuTu": 101,
+      "module": "thue",
+      "duongDan": "/thue/quyet-toan-tndn",
+      "thaoTac": {
+        "xem": {
+          "quyen": "thue:quyet-toan-tndn-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "luu": {
+          "quyen": "thue:quyet-toan-tndn-luu",
+          "nhan": "Lưu tờ khai",
+          "loai": "ghi"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "thue.bo-sung-thong-tin",
+      "ma": "ACC78",
+      "maCu": [],
+      "ten": "Bổ sung thông tin thuế",
+      "khoaMenu": "bo-sung-thue",
+      "loai": "chung-tu",
+      "phanHe": "thue",
+      "nhom": "Khai thuế",
+      "thuTu": 102,
+      "module": "thue",
+      "duongDan": "/thue/bo-sung-thong-tin",
+      "thaoTac": {
+        "xem": {
+          "quyen": "thue:bo-sung-thong-tin-xem",
+          "nhan": "Xem",
+          "loai": "xem",
+          "lenh": [
+            "GET /api/v1/tax-info"
+          ]
+        },
+        "sua": {
+          "quyen": "thue:bo-sung-thong-tin-sua",
+          "nhan": "Ghi thông tin thuế",
+          "loai": "ghi",
+          "lenh": [
+            "PUT /api/v1/tax-info/:eventId"
+          ]
+        },
+        "xoa": {
+          "quyen": "thue:bo-sung-thong-tin-xoa",
+          "nhan": "Xoá thông tin thuế",
+          "loai": "huy",
+          "lenh": [
+            "DELETE /api/v1/tax-info/:eventId"
+          ]
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "thue.nguoi-nop-thue",
+      "ma": "TT01",
+      "maCu": [],
+      "ten": "Thông tin người nộp thuế",
+      "khoaMenu": "nguoi-nop-thue",
+      "loai": "chung-tu",
+      "phanHe": "thue",
+      "nhom": "Khai thuế",
+      "thuTu": 103,
+      "module": "thue",
+      "duongDan": "/thue/nguoi-nop-thue",
+      "thaoTac": {
+        "xem": {
+          "quyen": "thue:nguoi-nop-thue-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "sua": {
+          "quyen": "thue:nguoi-nop-thue-sua",
+          "nhan": "Sửa",
+          "loai": "ghi",
+          "lenh": [
+            "PUT /api/v1/taxpayer"
+          ]
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "thue.hoa-don-co-quan-thue",
+      "ma": "THUE01",
+      "maCu": [],
+      "ten": "Hoá đơn từ cơ quan thuế",
+      "loai": "chung-tu",
+      "phanHe": "thue",
+      "nhom": "Hoá đơn",
+      "thuTu": 200,
+      "module": "thue",
+      "duongDan": "/thue/hoa-don-co-quan-thue",
+      "thaoTac": {
+        "xem": {
+          "quyen": "thue:hoa-don-cqt-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        },
+        "nhap": {
+          "quyen": "thue:hoa-don-cqt-nhap",
+          "nhan": "Nhập hoá đơn từ cổng",
+          "loai": "ghi"
+        },
+        "thamChieu": {
+          "quyen": "thue:hoa-don-cqt-tham-chieu",
+          "nhan": "Chuyển thành chứng từ tham chiếu",
+          "loai": "ghi"
+        },
+        "xoa": {
+          "quyen": "thue:hoa-don-cqt-xoa",
+          "nhan": "Xoá hoá đơn đã nhập",
+          "loai": "huy"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "khong-tren-menu",
+      "taiLieu": ""
+    },
+    {
+      "id": "thue.hoa-don-rui-ro",
+      "ma": "THUE02",
+      "maCu": [],
+      "ten": "Danh sách hoá đơn, NCC có rủi ro",
+      "khoaMenu": "hd-rui-ro",
+      "loai": "chung-tu",
+      "phanHe": "thue",
+      "nhom": "Hoá đơn",
+      "thuTu": 201,
+      "module": "thue",
+      "duongDan": "/thue/hoa-don-rui-ro",
+      "thaoTac": {
+        "xem": {
+          "quyen": "thue:hoa-don-rui-ro-xem",
+          "nhan": "Xem",
+          "loai": "xem",
+          "lenh": [
+            "GET /api/v1/risky-taxpayers"
+          ]
+        },
+        "sua": {
+          "quyen": "thue:hoa-don-rui-ro-sua",
+          "nhan": "Thêm / sửa người nộp thuế rủi ro",
+          "loai": "ghi",
+          "lenh": [
+            "PUT /api/v1/risky-taxpayers"
+          ]
+        },
+        "xoa": {
+          "quyen": "thue:hoa-don-rui-ro-xoa",
+          "nhan": "Xoá người nộp thuế rủi ro",
+          "loai": "huy",
+          "lenh": [
+            "DELETE /api/v1/risky-taxpayers/:id"
+          ]
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "hoa-don-dien-tu.cai-dat",
+      "ma": "THUE03",
+      "maCu": [],
+      "ten": "Hoá đơn điện tử",
+      "khoaDich": "hoa-don-dien-tu:menu.cai_dat",
+      "loai": "chung-tu",
+      "phanHe": "thue",
+      "nhom": "Hoá đơn",
+      "thuTu": 202,
+      "module": "hoa-don-dien-tu",
+      "duongDan": "/app/hoa-don-dien-tu",
+      "thaoTac": {
+        "xem": {
+          "quyen": "hoa-don-dien-tu:cai-dat-xem",
+          "nhan": "Xem cài đặt, nhật ký",
+          "loai": "xem"
+        },
+        "sua": {
+          "quyen": "hoa-don-dien-tu:cai-dat-sua",
+          "nhan": "Sửa cài đặt, đặt mật khẩu, thử kết nối",
+          "loai": "ghi"
+        }
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "thue.cn-bang-ke-ban-ra",
+      "ma": "ACC65",
+      "maCu": [],
+      "ten": "Bảng kê hoá đơn, chứng từ bán ra",
+      "khoaMenu": "bang-ke-ban-ra",
+      "loai": "bao-cao",
+      "phanHe": "thue",
+      "nhom": "Thuế",
+      "thuTu": 5100,
+      "khu": "bao-cao",
+      "module": "thue",
+      "duongDan": "/thue/bang-ke-ban-ra",
+      "thaoTac": {
+        "xem": {
+          "quyen": "thue:cn-bang-ke-ban-ra-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "thue:cn-bang-ke-ban-ra-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "thue:cn-bang-ke-ban-ra-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "thue.cn-bang-ke-mua-vao",
+      "ma": "ACC64",
+      "maCu": [],
+      "ten": "Bảng kê hoá đơn, chứng từ mua vào",
+      "khoaMenu": "bang-ke-mua-vao",
+      "loai": "bao-cao",
+      "phanHe": "thue",
+      "nhom": "Thuế",
+      "thuTu": 5101,
+      "khu": "bao-cao",
+      "module": "thue",
+      "duongDan": "/thue/bang-ke-mua-vao",
+      "thaoTac": {
+        "xem": {
+          "quyen": "thue:cn-bang-ke-mua-vao-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "thue:cn-bang-ke-mua-vao-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "thue:cn-bang-ke-mua-vao-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "thue.cn-tong-hop",
+      "ma": "ACC91",
+      "maCu": [],
+      "ten": "Bảng tổng hợp quyết toán thuế GTGT năm",
+      "khoaMenu": "th-thue",
+      "loai": "bao-cao",
+      "phanHe": "thue",
+      "nhom": "Thuế",
+      "thuTu": 5102,
+      "khu": "bao-cao",
+      "module": "thue",
+      "duongDan": "/thue/tong-hop",
+      "thaoTac": {
+        "xem": {
+          "quyen": "thue:cn-tong-hop-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "thue:cn-tong-hop-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "thue:cn-tong-hop-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "thue.bao-cao-khong-xuat-vat",
+      "ma": "THUE05",
+      "maCu": [],
+      "ten": "Báo cáo hàng không xuất VAT",
+      "khoaMenu": "hang-khong-xuat-vat",
+      "loai": "bao-cao",
+      "phanHe": "thue",
+      "nhom": "Thuế",
+      "thuTu": 5103,
+      "khu": "bao-cao",
+      "module": "thue",
+      "duongDan": "/thue/bao-cao-khong-xuat-vat",
+      "thaoTac": {
+        "xem": {
+          "quyen": "thue:bao-cao-khong-xuat-vat-xem",
+          "nhan": "Xem",
+          "loai": "xem",
+          "lenh": [
+            "GET /api/v1/reports/khong-xuat-vat",
+            "GET /api/v1/reports/khong-xuat-vat/chi-tiet"
+          ]
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    }
+  ]
+}

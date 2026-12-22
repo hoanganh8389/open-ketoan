@@ -1,6 +1,6 @@
 // [2026-11-25 Nguyễn Văn Thủy] trang "Đang phát triển": gom mọi việc chưa có màn theo nhóm menu, menu chính không còn mục mờ (đóng góp)
 /**
- * Các việc khai `sapCo` ở phân hệ trong Sổ chức năng (apps/api/src/modules/access/so-chuc-nang/<phân hệ>.json) — không hiện ở menu —
+ * Các việc khai `sapCo` ở phân hệ trong Sổ chức năng (modules/phan-quyen/so-chuc-nang/<phân hệ>.json) — không hiện ở menu —
  * được liệt kê ở đây theo nhóm để nhóm phát triển xem lại. Thêm / bớt việc: sửa `sapCo` trong sổ.
  */
 import { PageHeader } from '@/components/PageHeader';

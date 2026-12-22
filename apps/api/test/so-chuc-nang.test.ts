@@ -1,20 +1,24 @@
 /**
  * [2026-12-22 11:59 PM Nguyễn Văn Thủy] KHUNG-ERP — sổ chức năng phải khớp (đóng góp)
  *
- * Sổ chức năng (src/modules/access/so-chuc-nang/*.json) là nơi khai duy nhất. Kiểm:
+ * Sổ chức năng (modules/phan-quyen/so-chuc-nang/*.json) là nơi khai duy nhất. Kiểm:
  *  1. mỗi tệp đúng khuôn (phân hệ, chức năng có id / tên / loại / đường dẫn, luật việc đủ trường);
  *  2. không trùng chức năng; luật việc trỏ đúng chức năng + thao tác có thật;
- *  3. mọi màn đã đăng ký ở man-hinh.ts đều có trong sổ — thêm màn mà quên khai sổ → đỏ ở đây.
+ *  3. sổ đăng ký màn (man-hinh.ts) nạp từ sổ: mọi chức năng đang dùng đều có, gác bằng đúng khoá quyền của sổ.
  * Không tự sửa sổ: sai thì người làm tính năng sửa tay theo quy tắc.
  */
-import { readdirSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { describe, expect, it } from 'vitest';
-import { docSo, kiemSo } from '../src/modules/access/so-chuc-nang.js';
+import type { FastifyInstance } from 'fastify';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildApp } from '../src/app.js';
+import { docSo, kiemSo, tatCaChucNang } from '../src/modules/access/so-chuc-nang.js';
+import { danhSachManHinh, quyenThaoTac } from '../src/modules/access/man-hinh.js';
 
-const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src');
 const LOAI = ['chung-tu', 'bao-cao', 'danh-muc', 'tien-ich', 'thiet-lap', 'bieu-do'];
+
+// Khoá quyền module chỉ có sau khi app nạp manifest (kéo theo cần biết khoá).
+let app: FastifyInstance;
+beforeAll(async () => { app = await buildApp(); await app.ready(); });
+afterAll(async () => { await app?.close(); });
 
 describe('Sổ chức năng', () => {
   it('đúng khuôn từng tệp', () => {
@@ -35,14 +39,11 @@ describe('Sổ chức năng', () => {
     expect(loi).toEqual([]);
   });
 
-  it('khớp với các màn đã đăng ký và không trùng', async () => {
-    let nap = 0;
-    for (const f of readdirSync(SRC, { recursive: true, encoding: 'utf8' })) {
-      if (!/man-hinh-[a-z-]+\.ts$/.test(f) && !/(phan-bo-chi-phi|hang-shop)\.ts$/.test(f)) continue;
-      await import(/* @vite-ignore */ pathToFileURL(path.join(SRC, f)).href);
-      nap++;
-    }
-    expect(nap).toBeGreaterThan(5);
+  it('sổ đăng ký màn nạp từ sổ, khoá quyền đúng như sổ, không trùng', () => {
     expect(kiemSo()).toEqual([]);
+    const dung = tatCaChucNang().filter((c) => c.trangThai !== 'ngung');
+    expect(danhSachManHinh().length).toBe(dung.length);
+    const lech = dung.flatMap((c) => Object.entries(c.thaoTac).filter(([op, t]) => quyenThaoTac(c.id, op) !== t.quyen).map(([op]) => `${c.id}:${op}`));
+    expect(lech).toEqual([]);
   });
 });

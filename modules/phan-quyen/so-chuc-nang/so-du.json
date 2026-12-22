@@ -1,0 +1,80 @@
+{
+  "phanHe": {
+    "key": "so-du",
+    "ten": "Số dư ban đầu",
+    "icon": "ListEnd",
+    "thuTu": 150,
+    "moTa": "Số dư tài khoản, công nợ, tồn kho, tài sản đầu kỳ",
+    "mau": "#6d4c41"
+  },
+  "viec": [],
+  "chucNang": [
+    {
+      "id": "ke-toan.so-du-dau-ky",
+      "ma": "ACC15",
+      "maCu": [],
+      "ten": "Số dư tài khoản",
+      "khoaMenu": "so-du",
+      "loai": "chung-tu",
+      "phanHe": "so-du",
+      "nhom": "",
+      "thuTu": 100,
+      "module": "ke-toan",
+      "duongDan": "/nghiep-vu/so-du-tai-khoan",
+      "thaoTac": {
+        "xem": {
+          "quyen": "ke-toan:so-du-dau-ky-xem",
+          "nhan": "Xem",
+          "loai": "xem",
+          "lenh": [
+            {
+              "method": "GET",
+              "url": "/api/v1/documents",
+              "docType": [
+                "opening"
+              ]
+            }
+          ]
+        },
+        "them": {
+          "quyen": "ke-toan:so-du-dau-ky-lap",
+          "nhan": "Nhập số dư",
+          "loai": "ghi",
+          "lenh": [
+            "POST /api/v1/opening-balances"
+          ]
+        },
+        "sua": {
+          "quyen": "ke-toan:so-du-dau-ky-sua",
+          "nhan": "Sửa",
+          "loai": "ghi",
+          "lenh": [
+            "PUT /api/v1/opening-balances/:id"
+          ]
+        },
+        "huy": {
+          "quyen": "ke-toan:so-du-dau-ky-huy",
+          "nhan": "Huỷ",
+          "loai": "huy",
+          "lenh": [
+            {
+              "method": "POST",
+              "url": "/api/v1/documents/cancel",
+              "docType": [
+                "opening"
+              ]
+            }
+          ]
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    }
+  ]
+}

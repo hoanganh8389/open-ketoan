@@ -1,0 +1,344 @@
+{
+  "phanHe": {
+    "key": "tien-mat",
+    "ten": "Tiền mặt",
+    "icon": "Banknote",
+    "thuTu": 20,
+    "moTa": "Thu, chi tiền mặt, đề nghị chi, kiểm kê quỹ, sổ quỹ",
+    "mau": "#0f9d58",
+    "module": "quy",
+    "homeLabel": "Quy trình",
+    "the": [
+      "/quy/thu-chi",
+      "/cong-no/yeu-cau-thanh-toan"
+    ],
+    "sapCo": [
+      {
+        "nhom": "",
+        "ten": [
+          "Kiểm kê quỹ"
+        ]
+      }
+    ]
+  },
+  "viec": [],
+  "chucNang": [
+    {
+      "id": "quy.cn-thu-chi",
+      "ma": "ACC50",
+      "maCu": [
+        "ACC51"
+      ],
+      "ten": "Thu, chi tiền",
+      "khoaMenu": "q-thu-chi",
+      "loai": "chung-tu",
+      "phanHe": "tien-mat",
+      "nhom": "",
+      "thuTu": 100,
+      "module": "quy",
+      "duongDan": "/quy/thu-chi",
+      "thaoTac": {
+        "xem": {
+          "quyen": "quy:cn-thu-chi-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-cong-no-yeu-cau-thanh-toan",
+      "ma": "CN05",
+      "maCu": [],
+      "ten": "Yêu cầu thanh toán",
+      "khoaMenu": "cn-yeu-cau-tt",
+      "loai": "chung-tu",
+      "phanHe": "tien-mat",
+      "nhom": "",
+      "thuTu": 101,
+      "hienO": [
+        {
+          "phanHe": "tien-gui",
+          "nhom": "",
+          "thuTu": 102
+        },
+        {
+          "phanHe": "mua-hang",
+          "nhom": "Công nợ phải trả",
+          "thuTu": 402
+        },
+        {
+          "phanHe": "tong-hop",
+          "nhom": "Công nợ",
+          "thuTu": 204
+        },
+        {
+          "phanHe": "phan-rieng",
+          "nhom": "Công nợ",
+          "thuTu": 405
+        }
+      ],
+      "module": "ke-toan",
+      "duongDan": "/cong-no/yeu-cau-thanh-toan",
+      "thaoTac": {
+        "xem": {
+          "quyen": "ke-toan:cn-cong-no-yeu-cau-thanh-toan-xem",
+          "nhan": "Xem",
+          "loai": "xem"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "quy.cn-so-quy-tien-mat",
+      "ma": "ACC55",
+      "maCu": [],
+      "ten": "Sổ quỹ tiền mặt",
+      "khoaMenu": "so-quy",
+      "loai": "bao-cao",
+      "phanHe": "tien-mat",
+      "nhom": "Tiền mặt",
+      "thuTu": 5100,
+      "khu": "bao-cao",
+      "module": "quy",
+      "duongDan": "/quy/so-quy-tien-mat",
+      "thaoTac": {
+        "xem": {
+          "quyen": "quy:cn-so-quy-tien-mat-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "quy:cn-so-quy-tien-mat-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "quy:cn-so-quy-tien-mat-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "quy.cn-so-chi-tiet-quy",
+      "ma": "ACC76",
+      "maCu": [],
+      "ten": "Sổ kế toán chi tiết quỹ tiền mặt",
+      "khoaMenu": "ct-quy",
+      "loai": "bao-cao",
+      "phanHe": "tien-mat",
+      "nhom": "Tiền mặt",
+      "thuTu": 5101,
+      "khu": "bao-cao",
+      "module": "quy",
+      "duongDan": "/quy/so-chi-tiet-quy",
+      "thaoTac": {
+        "xem": {
+          "quyen": "quy:cn-so-chi-tiet-quy-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "quy:cn-so-chi-tiet-quy-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "quy:cn-so-chi-tiet-quy-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "quy.cn-nhat-ky-thu-tien",
+      "ma": "ACC72",
+      "maCu": [],
+      "ten": "Sổ nhật ký thu tiền",
+      "khoaMenu": "nk-thu-tien",
+      "loai": "bao-cao",
+      "phanHe": "tien-mat",
+      "nhom": "Tiền mặt",
+      "thuTu": 5102,
+      "khu": "bao-cao",
+      "module": "quy",
+      "duongDan": "/quy/nhat-ky-thu-tien",
+      "thaoTac": {
+        "xem": {
+          "quyen": "quy:cn-nhat-ky-thu-tien-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "quy:cn-nhat-ky-thu-tien-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "quy:cn-nhat-ky-thu-tien-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "quy.cn-nhat-ky-chi-tien",
+      "ma": "ACC73",
+      "maCu": [],
+      "ten": "Sổ nhật ký chi tiền",
+      "khoaMenu": "nk-chi-tien",
+      "loai": "bao-cao",
+      "phanHe": "tien-mat",
+      "nhom": "Tiền mặt",
+      "thuTu": 5103,
+      "khu": "bao-cao",
+      "module": "quy",
+      "duongDan": "/quy/nhat-ky-chi-tien",
+      "thaoTac": {
+        "xem": {
+          "quyen": "quy:cn-nhat-ky-chi-tien-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "quy:cn-nhat-ky-chi-tien-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "quy:cn-nhat-ky-chi-tien-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "quy.cn-so-du-tien",
+      "ma": "ACC80",
+      "maCu": [],
+      "ten": "Bảng kê số dư tiền theo ngày",
+      "khoaMenu": "so-du-tien",
+      "loai": "bao-cao",
+      "phanHe": "tien-mat",
+      "nhom": "Tiền mặt",
+      "thuTu": 5104,
+      "khu": "bao-cao",
+      "module": "quy",
+      "duongDan": "/quy/so-du-tien",
+      "thaoTac": {
+        "xem": {
+          "quyen": "quy:cn-so-du-tien-xem",
+          "nhan": "Xem",
+          "loai": "xuat"
+        },
+        "in": {
+          "quyen": "quy:cn-so-du-tien-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "quy:cn-so-du-tien-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "quy.cn-dong-tien",
+      "ma": "ACC98",
+      "maCu": [],
+      "ten": "Dòng tiền",
+      "khoaMenu": "q-dong-tien",
+      "loai": "bao-cao",
+      "phanHe": "tien-mat",
+      "nhom": "Tiền mặt",
+      "thuTu": 5105,
+      "khu": "bao-cao",
+      "module": "quy",
+      "duongDan": "/quy/dong-tien",
+      "thaoTac": {
+        "xem": {
+          "quyen": "quy:cn-dong-tien-xem",
+          "nhan": "Xem",
+          "loai": "xuat",
+          "lenh": [
+            "GET /api/v1/reports/cash-items"
+          ]
+        },
+        "in": {
+          "quyen": "quy:cn-dong-tien-in",
+          "nhan": "In",
+          "loai": "xuat"
+        },
+        "xuat": {
+          "quyen": "quy:cn-dong-tien-xuat",
+          "nhan": "Xuất Excel",
+          "loai": "xuat"
+        }
+      },
+      "keoTheo": true,
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    }
+  ]
+}
