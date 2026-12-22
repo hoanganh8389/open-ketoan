@@ -7,6 +7,7 @@
  *  4. Phiếu dở của tôi: chỉ phiếu nháp do chính người đó lập.
  *  5. Khối không có ở bàn của ghế ⇒ báo lỗi rõ, không trả rỗng.
  *  6. API quyền (GET /api/v1/permissions/access[/:userId]): vai trò + chi nhánh làm việc như HT12 + quyền tại từng chi nhánh.
+ *  7. Người tham gia chứng từ (GET /api/v1/documents/people): ai lập, đang chờ ai — chỉ người có quyền tại chi nhánh của chứng từ.
  */
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -82,6 +83,23 @@ describe('BL-25 — bàn làm việc theo vai trên khung lõi', () => {
     expect(r.status).toBe(200);
     expect(r.body.data).toHaveLength(1);
     expect(r.body.data[0]).toMatchObject({ docType: 'inventory.transfer', status: 'draft', openAt: '/kho/chuyen-kho' });
+  });
+
+  it('người tham gia chứng từ: ai lập, đang chờ ai duyệt tại đúng chi nhánh', async () => {
+    const { db } = await import('../src/db/client.js');
+    const ref = async (branch: string) => (await sql<{ doc_ref: string }>`SELECT doc_ref FROM business_documents WHERE tenant_id = ${tenantId}::bigint AND branch_code = ${branch} AND status = 'pending' LIMIT 1`.execute(db)).rows[0]!.doc_ref;
+    const ownerName = (await sql<{ full_name: string }>`SELECT full_name FROM users WHERE id = ${ownerId}::bigint`.execute(db)).rows[0]!.full_name;
+    await sql`UPDATE business_documents SET created_by = ${`user:${ownerId}`} WHERE tenant_id = ${tenantId}::bigint AND status = 'pending'`.execute(db);
+    const a = await call(ctx, 'GET', `/api/v1/documents/people?docRef=${encodeURIComponent(await ref('CN01'))}`);
+    expect(a.status, JSON.stringify(a.body)).toBe(200);
+    expect(a.body.data.people[0]).toMatchObject({ label: 'Lập', name: ownerName, source: 'document' });
+    expect(a.body.data.waiting).toMatchObject({ permission: 'kho:transfer-approve-issue', branch: 'CN01' });
+    const at01 = a.body.data.waiting.users.map((u: { via: string }) => u.via);
+    expect(at01).toEqual(expect.arrayContaining([expect.stringContaining('toàn đơn vị'), 'accountant']));
+    // Kế toán chỉ được gán ở CN01 ⇒ không nằm trong danh sách chờ của chứng từ CN02.
+    const b = await call(ctx, 'GET', `/api/v1/documents/people?docRef=${encodeURIComponent(await ref('CN02'))}`);
+    expect(b.body.data.waiting.users.map((u: { via: string }) => u.via)).not.toContain('accountant');
+    expect((await call(ctx, 'GET', '/api/v1/documents/people?docRef=kho.transfer:khong-co')).status).toBe(404);
   });
 
   it('khối không có ở bàn ⇒ lỗi rõ', async () => {

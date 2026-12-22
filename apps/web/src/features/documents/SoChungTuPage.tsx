@@ -22,6 +22,8 @@ import { CayChungTu, HanhTrinhChungTu, tenLoai, type Journey } from './HanhTrinh
 import { BangNho } from '@/components/khung';
 // [2026-12-19 11:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-14: thẻ Bút toán trong chi tiết chứng từ, phiên bản đã ghim, lọc nơi nhận
 import { DanhSachButToan, useChungTu } from './DinhKhoanChungTu';
+// [2026-12-23 02:20 AM Nguyễn Văn Thủy] BL-25 — người tham gia chứng từ + đang chờ ai (đóng góp)
+import { NguoiThamGia } from './NguoiThamGia';
 
 type Status = 'draft' | 'pending' | 'approved' | 'in_progress' | 'done' | 'cancelled';
 type Tab = Status | 'all';
@@ -139,6 +141,8 @@ export function ChiTiet({ docRef, onClose, onOpen }: { docRef: string; onClose: 
             <div title="Người duyệt cấp cuối, thời điểm duyệt">Duyệt: <b>{d.approvedBy || '—'}</b>{d.approvedAt ? ` lúc ${dateTime(d.approvedAt)}` : ''}</div>
             {Object.entries(d.meta).map(([k, v]) => <div key={k} title="Thông tin thêm của chứng từ">{META_TEXT[k] ?? k}: <b>{metaText(v)}</b></div>)}
           </div>
+
+          <NguoiThamGia docRef={d.docRef} />
 
           <section>
             <h3 style={{ margin: '0 0 6px', fontSize: 14 }} title="Cả họ chứng từ: phiếu nguồn ở trên, phiếu lập tiếp thụt vào dưới; bấm dòng để mở">Chứng từ liên quan</h3>
