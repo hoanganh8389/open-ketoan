@@ -154,6 +154,7 @@
           "goc": "payments:approve"
         }
       },
+      "vongDoi": "mua-hang.purchase-document",
       "keoTheo": true,
       "phamVi": "chi-nhanh",
       "phuTrach": {

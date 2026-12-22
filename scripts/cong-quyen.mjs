@@ -16,7 +16,9 @@
  *   Q6 không khai ở chỗ khác: cấm dangKyManHinh( ngoài man-hinh.ts, cấm extensions.screens trong manifest;
  *   Q7 menu của module SDK (modules/<key>/web/index.tsx) phải khớp sổ: đường dẫn có trong sổ, mã trùng mã sổ;
  *   Q8 chức năng thêm / sửa so với base phải ghi người phụ trách kỹ thuật (phuTrach.kyThuat);
- *   Q9 bật ký duyệt (_cau-hinh.json "kyDuyet": true) → chức năng thêm / sửa phải có duyet { nguoi, ngay }.
+ *   Q9 bật ký duyệt (_cau-hinh.json "kyDuyet": true) → chức năng thêm / sửa phải có duyet { nguoi, ngay };
+ *   Q10 vòng đời (*.workflow.yaml): đọc được, type không trùng, có chức năng trỏ tới ("vongDoi"); mỗi bước gác bằng khoá của một thao tác
+ *       của chức năng đó (quyền nền dùng chung chỉ nhắc: HT12 không tách riêng được bước đó).
  */
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -144,6 +146,35 @@ for (const d of readdirSync(path.join(ROOT, 'modules'))) {
   }
 }
 
+// ---- Q10 vòng đời chứng từ (workflow của lõi)
+const { parseWorkflow } = await import(new URL('../node_modules/@bizcity/platform/dist/core/workflow.js', import.meta.url).href);
+const tepVongDoi = [...walk(path.join(ROOT, 'apps/api/src/phan-he')), ...walk(path.join(ROOT, 'modules'))].filter((p) => p.endsWith('.workflow.yaml'));
+const vongDoi = new Map();
+for (const p of tepVongDoi) {
+  try {
+    const w = parseWorkflow(readFileSync(p, 'utf8'), rel(p));
+    if (vongDoi.has(w.type)) do_('Q10', `vòng đời "${w.type}" khai ở hai tệp`, `${vongDoi.get(w.type).tep}, ${rel(p)}`);
+    vongDoi.set(w.type, { w, tep: rel(p) });
+  } catch (e) { do_('Q10', `vòng đời đọc lỗi: ${String(e.message ?? e).split('\n')[0]}`, rel(p)); }
+}
+const dungVongDoi = new Set();
+for (const c of cn.filter((x) => x.vongDoi)) {
+  const v = vongDoi.get(c.vongDoi);
+  if (!v) { do_('Q10', `vongDoi "${c.vongDoi}" không có tệp *.workflow.yaml nào`, c.id); continue; }
+  dungVongDoi.add(c.vongDoi);
+  const cua = new Set(Object.values(c.thaoTac ?? {}).map((t) => t.quyen));
+  for (const [verb, t] of Object.entries(v.w.spec.transitions)) {
+    const ds = [t.permission, ...(t.levels ?? []).map((l) => l.permission)].flatMap((x) => (x && typeof x === 'object' ? Object.values(x) : x ? [x] : []));
+    for (const q of new Set(ds)) {
+      if (!danhMuc.has(q)) do_('Q10', `bước "${verb}" gác bằng "${q}" không có trong danh mục quyền`, `${c.id} · ${v.tep}`);
+      else if (cua.has(q)) continue;
+      else if (nenKey.has(q)) canh.push({ luat: 'Q10', chu: `bước "${verb}" gác bằng quyền chung "${q}" — nên gắn khoá của thao tác để HT12 tách riêng được`, noi: c.id });
+      else do_('Q10', `bước "${verb}" gác bằng "${q}" không thuộc thao tác nào của chức năng — thêm thao tác cho bước này`, `${c.id} · ${v.tep}`);
+    }
+  }
+}
+for (const [type, v] of vongDoi) if (!dungVongDoi.has(type)) do_('Q10', `vòng đời "${type}" chưa có chức năng nào trỏ tới (thêm "vongDoi": "${type}" vào chức năng)`, v.tep);
+
 // ---- Q8, Q9 vết thay đổi so với base
 const vet = { base: BASE, them: [], sua: [], bo: [] };
 const coBase = git('rev-parse', '--verify', '--quiet', BASE).status === 0;
@@ -173,9 +204,9 @@ if (baseCoSo) {
 // ---- in
 const nguoiSua = (f) => git('log', '-1', '--format=%an', '--', `${SO}/${f}`).stdout.trim() || '(chưa commit)';
 if (JSON_OUT) {
-  console.log(JSON.stringify({ dat: !loi.length, loi, canh, vet: { base: BASE, them: vet.them.map((c) => c.id), sua: vet.sua.map((c) => c.id), bo: vet.bo.map((c) => c.id) }, tongSo: { phanHe: phanHe.size, chucNang: cn.length, quyen: danhMuc.size, nen: nen.length } }, null, 2));
+  console.log(JSON.stringify({ dat: !loi.length, loi, canh, vet: { base: BASE, them: vet.them.map((c) => c.id), sua: vet.sua.map((c) => c.id), bo: vet.bo.map((c) => c.id) }, tongSo: { phanHe: phanHe.size, chucNang: cn.length, quyen: danhMuc.size, nen: nen.length, vongDoi: vongDoi.size } }, null, 2));
 } else {
-  console.log(`== Cổng quyền == ${phanHe.size} phân hệ · ${cn.length} chức năng · ${danhMuc.size} khoá quyền (${nen.length} quyền nền)`);
+  console.log(`== Cổng quyền == ${phanHe.size} phân hệ · ${cn.length} chức năng · ${danhMuc.size} khoá quyền (${nen.length} quyền nền) · ${vongDoi.size} vòng đời chứng từ`);
   if (baseCoSo) {
     console.log(`vết so với ${BASE}: thêm ${vet.them.length} · sửa ${vet.sua.length} · bỏ ${vet.bo.length}`);
     for (const [dau, ds] of [['+', vet.them], ['~', vet.sua], ['-', vet.bo]]) for (const c of ds.slice(0, 30)) console.log(`  ${dau} ${c.id} ${c.ma} ${c.ten} · ${c.phuTrach?.kyThuat || nguoiSua(`${c.phanHe}.json`)}`);

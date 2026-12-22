@@ -21,6 +21,7 @@ import { db } from '../../db/client.js';
 import { quyenThaoTac } from './man-hinh.js';
 import { docSo, tatCaChucNang, type ChucNang, type ViTri } from './so-doc.js';
 import { biCam, quyenTheoChiNhanh } from './quyen-chi-nhanh.js';
+import { tatCaVongDoi, vongDoiCua } from './vong-doi.js';
 
 export type { ChucNang, LoaiCN, LuatViec, PhanHe, ViTri } from './so-doc.js';
 export { docSo, tatCaChucNang };
@@ -76,7 +77,7 @@ async function quyenNguoi(auth: AuthContext, cn: string) {
 const DOI_MO: Record<string, string> = {
   'purchase.order': '/mua-hang/tong-hop?loai=order', 'inventory.receipt': '/mua-hang/tong-hop?loai=receipt', 'purchase.cost': '/mua-hang/tong-hop?loai=cost',
   'inventory.issue': '/mua-hang/tong-hop?loai=issue', 'inventory.exchange': '/mua-hang/tong-hop?loai=exchange', 'finance.payment': '/mua-hang/tong-hop?loai=payment',
-  'purchase.rebate': '/mua-hang/chiet-khau', 'inventory.transfer': '/kho/chuyen-kho', 'accounting.journal': '/nghiep-vu/phieu-ke-toan',
+  'purchase.rebate': '/mua-hang/thuong', 'inventory.transfer': '/kho/chuyen-kho', 'accounting.journal': '/nghiep-vu/phieu-ke-toan',
   'sales.invoice': '/app/phieu-ban/don-dat-hang', 'purchase.contract': '/mua-hang/hop-dong', 'pricing.policy': '/mua-hang/chinh-sach',
 };
 
@@ -86,9 +87,16 @@ export async function soChucNangRoutes(app: FastifyInstance): Promise<void> {
     schema: { tags: ['Phân quyền'], summary: 'Sổ chức năng toàn hệ thống: phân hệ, chức năng, thao tác, khoá quyền, luật việc + kết quả kiểm khớp' },
     handler: async () => ok({
       phanHe: docSo().map((t) => ({ ...t.phanHe, soChucNang: t.chucNang.length, viec: t.viec })),
-      chucNang: tatCaChucNang().map((c) => ({ ...c, quyen: Object.fromEntries(Object.keys(c.thaoTac).map((k) => [k, quyenCua(c, k)])) })),
+      chucNang: tatCaChucNang().map((c) => ({ ...c, quyen: Object.fromEntries(Object.keys(c.thaoTac).map((k) => [k, quyenCua(c, k)])), vongDoi: vongDoiCua(c.vongDoi) ?? null })),
       kiem: kiemSo(),
     }),
+  });
+
+  // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — vòng đời chứng từ dạng JSON: trạng thái, bước, khoá quyền từng bước, chức năng dùng (đóng góp)
+  app.get('/api/v1/so-chuc-nang/vong-doi', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags: ['Phân quyền'], summary: 'Vòng đời chứng từ (workflow): trạng thái, bước chuyển, khoá quyền từng bước, chức năng trong sổ dùng vòng đời đó' },
+    handler: async () => ok([...tatCaVongDoi().values()].map((v) => ({ ...v, chucNang: tatCaChucNang().filter((c) => c.vongDoi === v.type).map((c) => c.id) }))),
   });
 
   // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — bố cục menu dựng từ sổ: ai đăng nhập cũng đọc được (không lộ dữ liệu, chỉ chỗ đặt màn); màn có hiện hay không vẫn do quyền của menu (đóng góp)

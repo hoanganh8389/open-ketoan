@@ -81,6 +81,7 @@
           "loai": "huy"
         }
       },
+      "vongDoi": "nhan-su.doi-stk",
       "phamVi": "chi-nhanh",
       "phuTrach": {
         "nghiepVu": "",
@@ -160,6 +161,7 @@
           "loai": "ghi"
         }
       },
+      "vongDoi": "nhan-su.quyet-toan-nghi-viec",
       "phamVi": "chi-nhanh",
       "phuTrach": {
         "nghiepVu": "",
@@ -202,6 +204,7 @@
           "loai": "huy"
         }
       },
+      "vongDoi": "nhan-su.bang-cong",
       "phamVi": "chi-nhanh",
       "phuTrach": {
         "nghiepVu": "",
@@ -239,6 +242,7 @@
           "loai": "ghi"
         }
       },
+      "vongDoi": "nhan-su.don-tu",
       "phamVi": "chi-nhanh",
       "phuTrach": {
         "nghiepVu": "",
@@ -328,6 +332,7 @@
           "loai": "huy"
         }
       },
+      "vongDoi": "nhan-su.bang-luong",
       "phamVi": "chi-nhanh",
       "phuTrach": {
         "nghiepVu": "",
@@ -402,6 +407,7 @@
           "loai": "ghi"
         }
       },
+      "vongDoi": "nhan-su.dot-thuong",
       "phamVi": "chi-nhanh",
       "phuTrach": {
         "nghiepVu": "",
@@ -523,6 +529,7 @@
           "loai": "huy"
         }
       },
+      "vongDoi": "nhan-su.lenh-chi",
       "phamVi": "chi-nhanh",
       "phuTrach": {
         "nghiepVu": "",

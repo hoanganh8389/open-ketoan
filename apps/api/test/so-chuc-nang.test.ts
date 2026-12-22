@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { docSo, kiemSo, tatCaChucNang } from '../src/modules/access/so-chuc-nang.js';
 import { danhSachManHinh, quyenThaoTac } from '../src/modules/access/man-hinh.js';
+import { tatCaVongDoi } from '../src/modules/access/vong-doi.js';
 
 const LOAI = ['chung-tu', 'bao-cao', 'danh-muc', 'tien-ich', 'thiet-lap', 'bieu-do'];
 
@@ -45,5 +46,12 @@ describe('Sổ chức năng', () => {
     expect(danhSachManHinh().length).toBe(dung.length);
     const lech = dung.flatMap((c) => Object.entries(c.thaoTac).filter(([op, t]) => quyenThaoTac(c.id, op) !== t.quyen).map(([op]) => `${c.id}:${op}`));
     expect(lech).toEqual([]);
+  });
+
+  it('vòng đời chứng từ mà sổ trỏ tới đều nạp được lúc chạy (cả module mới)', () => {
+    const co = tatCaVongDoi();
+    const thieu = tatCaChucNang().filter((c) => c.vongDoi && !co.has(c.vongDoi)).map((c) => `${c.id} → ${c.vongDoi}`);
+    expect(thieu).toEqual([]);
+    expect(co.get('mua-hang.purchase-document')?.buoc.map((b) => b.ma)).toContain('approve');
   });
 });

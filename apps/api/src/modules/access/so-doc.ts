@@ -31,6 +31,8 @@ export interface ChucNang {
   keoTheo?: boolean;
   hienO?: ViTri[]; phamVi: 'chi-nhanh' | 'toan-don-vi'; phuTrach: { nghiepVu: string; kyThuat: string };
   trangThai: string; taiLieu: string;
+  /** Chứng từ có vòng đời: type của workflow (`<tên>.workflow.yaml`, vd "mua-hang.purchase-document"). Mỗi bước gác bằng khoá của một thao tác. */
+  vongDoi?: string;
   /** Khoá bản dịch tên (module SDK: `<module>:menu.<mục>`). */
   khoaDich?: string;
   /** Cố ý không khai thao tác xem: ai đăng nhập cũng thấy. */

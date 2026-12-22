@@ -94,6 +94,7 @@
           "loai": "xem"
         }
       },
+      "vongDoi": "quy.payment-request",
       "keoTheo": true,
       "phamVi": "chi-nhanh",
       "phuTrach": {
