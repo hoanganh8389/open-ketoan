@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 34
+      "count": 33
     },
     {
       "key": "merging",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 468
+      "count": 469
     }
   ],
   "items": [
@@ -13009,15 +13009,9 @@
       "phase": "PHASE-047",
       "title": "Thanh trên của ~90 màn báo cáo (FilterLayout / ReportSideLayout: MH24, MH25, ACC82, ACC83, KHO06, ACC38, BH01–05…) dùng đúng thanh của MH11: một thành phần tha…",
       "priority": "P1",
-      "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "H-Joyy (s047-54)",
-        "branch": "feat/s047-54b-esc-bo-loc",
-        "state": "đang làm",
-        "since": "2026-12-22",
-        "dot": "Lane 2 · S047-54 (lượt 2) — hai chỗ còn lệch MH11 trên thanh / ngăn báo cáo: (1) \"Chọn mặt hàng\" (A…"
-      },
+      "status": "done",
+      "column": "done",
+      "claim": null,
       "modules": [],
       "facet": "F4",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
