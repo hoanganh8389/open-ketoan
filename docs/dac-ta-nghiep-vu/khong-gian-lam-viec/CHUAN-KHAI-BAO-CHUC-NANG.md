@@ -6,6 +6,12 @@
 > Đưa nguyên tệp này cho trợ lý AI kèm yêu cầu, AI tự khai đúng chuẩn.
 > Tài liệu chi tiết cũ (bảng hook H1–H14): [DANG-KY-QUYEN.md](../../standard/DANG-KY-QUYEN.md). Bảng theo dõi: [HT12-TIEN-DO.md](HT12-TIEN-DO.md).
 
+## 0. Sổ chức năng — nơi khai gốc (từ 22/12/2026)
+
+<!-- [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — Sổ chức năng thay kiem-ke.json (đóng góp) -->
+
+Mọi chức năng của ERP (chứng từ, báo cáo, danh mục, tiện ích, thiết lập) **khai trước ở Sổ chức năng**: `apps/api/src/modules/access/so-chuc-nang/<phân-hệ>.json`, một tệp một phân hệ. Thứ tự: **MD nghiệp vụ → khai sổ → khai quyền (mục dưới) → code**. Người làm tự đặt mã `<phân-hệ>.<tên>`, dùng lại khoá quyền có sẵn nếu hợp. Luật "việc cần làm" (`viec`) khai cùng tệp. Menu, Bàn làm việc, HT12 › Sổ chức năng đều đọc từ đây (API `/api/v1/so-chuc-nang`, `/api/v1/khong-gian`). Tệp `kiem-ke.json` cũ đã bỏ.
+
 ## 1. Một câu
 
 **Mỗi chức năng khai MỘT lần trong `bizcity.module.json` của phân hệ sở hữu nó** (mục `extensions.screens[]` + `permissions[]`). Từ khai báo đó hệ thống tự có: mục menu ẩn / hiện theo quyền, dòng trong bảng phân quyền HT12, cột trong ma trận so sánh, nút ẩn / hiện, máy chủ chặn khi bị Cấm, xuất / nhập JSON, kiểm kê. Không khai thì CI đỏ.
@@ -105,8 +111,8 @@ Báo cáo (chỉ Xem · In · Xuất, nằm trong cây "Báo cáo" của HT12):
 2. Nối máy chủ, phạm vi, giao diện §5.
 3. Chạy:
    ```bash
-   node modules/phan-quyen/test/kiem-ke-quyen.mjs                       # bảng đối chiếu menu × khai báo, phải 0 "thiếu"
-   cd apps/api && npx vitest run test/phan-quyen-khai-bao-chuc-nang.test.ts test/phan-quyen-dang-ky.test.ts
+   node modules/phan-quyen/test/kiem-ke-quyen.mjs                       # menu × khai quyền × Sổ chức năng, phải 0 "thiếu" và 0 "thiếu sổ"
+   cd apps/api && npx vitest run test/so-chuc-nang.test.ts test/phan-quyen-khai-bao-chuc-nang.test.ts test/phan-quyen-dang-ky.test.ts
    UPDATE_AUTHZ=1 npx vitest run test/authz-manifest.test.ts   # ghi lại bizcity.authz.json, commit cùng PR
    ```
 4. Mở HT12 › Phân quyền › một nhóm quyền: dòng mới hiện đúng khối, đúng cột, quyền riêng đúng tên. Quyền mới **chưa được cấp** cho nhóm nào ngoài `roles` đã khai.

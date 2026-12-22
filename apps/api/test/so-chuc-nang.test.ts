@@ -26,7 +26,7 @@ describe('Sổ chức năng', () => {
         if (!LOAI.includes(c.loai)) loi.push(`${c.id}: loại ${c.loai} không hợp lệ`);
         if (c.phanHe !== t.phanHe.key) loi.push(`${c.id}: phanHe ${c.phanHe} khác tệp ${t.phanHe.key}`);
       }
-      for (const v of t.viec) if (!v.key || !v.ten || !v.chungTu.length || !v.trangThai.length || !v.can.includes(':') || !v.moTai) loi.push(`${t.phanHe.key}: luật việc ${v.key} thiếu trường`);
+      for (const v of t.viec) if (!v.key || !v.ten || (!v.nguon && (!v.chungTu.length || !v.trangThai.length)) || !v.can.includes(':') || !v.moTai) loi.push(`${t.phanHe.key}: luật việc ${v.key} thiếu trường`);
     }
     expect(loi).toEqual([]);
   });

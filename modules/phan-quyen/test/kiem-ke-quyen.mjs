@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // [2026-12-21 10:05 PM Nguyễn Văn Thủy] HT12-CHUAN — P0-4: kiểm kê chức năng × khai báo quyền tái tạo được bằng lệnh (BAT-DAU 02) (đóng góp)
 /**
- * KIỂM KÊ KHAI BÁO CHỨC NĂNG — đối chiếu menu thật với sổ khai báo quyền.
+ * KIỂM KÊ KHAI BÁO CHỨC NĂNG — đối chiếu menu thật với Sổ chức năng (nơi khai gốc) và khai báo quyền.
+ * [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — Sổ chức năng (apps/api/src/modules/access/so-chuc-nang/*.json) thay kiem-ke.json: bỏ --ghi,
+ *   mọi đường dẫn menu phải có trong sổ (đóng góp)
  *
- *   node modules/phan-quyen/test/kiem-ke-quyen.mjs            in bảng tóm tắt theo phân hệ + danh sách chức năng chưa khai báo
- *   node modules/phan-quyen/test/kiem-ke-quyen.mjs --ghi      ghi thêm docs/standard/phan-quyen/kiem-ke.json (bảng đối chiếu đầy đủ)
- *   node modules/phan-quyen/test/kiem-ke-quyen.mjs --kiem     thoát mã 1 nếu còn chức năng chưa khai báo ngoài danh sách ngoại lệ
+ *   node modules/phan-quyen/test/kiem-ke-quyen.mjs            in bảng tóm tắt + danh sách chưa khai
+ *   node modules/phan-quyen/test/kiem-ke-quyen.mjs --kiem     thoát mã 1 nếu còn đường dẫn menu chưa khai quyền hoặc chưa có trong Sổ chức năng
  *
  * Nguồn:
  *   - menu: apps/web/src/layout/menu.ts (nạp bằng vite, đúng như bản dựng xuất erp-menu.json);
@@ -98,13 +99,17 @@ for (const x of menu) {
   const nl = ngoaiLe.find((n) => n.path === x.duongDan);
   rows.push({ ...x, khaiBao: s ? `${s.nguon}:${s.key}` : null, module: s?.module ?? null, thaoTac: s ? Object.keys(s.thaoTac) : [], trangThai: s ? 'da-khai' : x.quyenMenu ? 'quyen-menu' : nl ? 'ngoai-le' : 'thieu', lyDo: nl?.ly_do ?? null });
 }
+const soDir = path.join(ROOT, 'apps/api/src/modules/access/so-chuc-nang');
+const trongSo = new Set(readdirSync(soDir).filter((f) => f.endsWith('.json')).flatMap((f) => JSON.parse(readFileSync(path.join(soDir, f), 'utf8')).chucNang.map((c) => c.duongDan.split('?')[0])));
 const thieu = rows.filter((r) => r.trangThai === 'thieu');
+const thieuSo = rows.filter((r) => !trongSo.has(r.duongDan));
 const tong = {
   menuDuongDan: rows.length,
   daKhai: rows.filter((r) => r.trangThai === 'da-khai').length,
   quyenMenu: rows.filter((r) => r.trangThai === 'quyen-menu').length,
   ngoaiLe: rows.filter((r) => r.trangThai === 'ngoai-le').length,
   thieu: thieu.length,
+  thieuSo: thieuSo.length,
   khaiBaoTs: screens.filter((s) => s.nguon === 'ts').length,
   khaiBaoJson: screens.filter((s) => s.nguon === 'json').length,
   thaoTac: screens.reduce((a, s) => a + Object.keys(s.thaoTac).length, 0),
@@ -116,10 +121,6 @@ for (const s of screens) { const t = (theoModule[s.module] ??= { chucNang: 0, th
 console.log('KIỂM KÊ KHAI BÁO CHỨC NĂNG');
 console.table(tong);
 console.table(theoModule);
-if (thieu.length) { console.log(`Chưa khai báo (${thieu.length}):`); for (const r of thieu) console.log(`  ${r.ma ?? '-'}  ${r.nhan}  ${r.duongDan}  [${r.nhom}]`); }
-if (args.has('--ghi')) {
-  const f = path.join(ROOT, 'docs/standard/phan-quyen/kiem-ke.json');
-  writeFileSync(f, JSON.stringify({ schema: 'bizcity_kiem_ke_quyen@1', tong, theoModule, menu: rows, khaiBao: screens }, null, 1) + '\n');
-  console.log('Đã ghi', path.relative(ROOT, f));
-}
-if (args.has('--kiem') && thieu.length) process.exit(1);
+if (thieu.length) { console.log(`Chưa khai quyền (${thieu.length}):`); for (const r of thieu) console.log(`  ${r.ma ?? '-'}  ${r.nhan}  ${r.duongDan}  [${r.nhom}]`); }
+if (thieuSo.length) { console.log(`Chưa có trong Sổ chức năng (${thieuSo.length}):`); for (const r of thieuSo) console.log(`  ${r.ma ?? '-'}  ${r.nhan}  ${r.duongDan}  [${r.nhom}]`); }
+if (args.has('--kiem') && (thieu.length || thieuSo.length)) process.exit(1);

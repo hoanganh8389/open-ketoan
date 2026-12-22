@@ -57,11 +57,27 @@
 |---|---|---|
 | 2 | Menu và thanh mép phải dựng từ `/khong-gian`. Gộp `useViec`, `queue/mine`, `purchase/todo` về sổ. Bỏ khai trùng ở `man-hinh.ts` và `modules/*/web` (sổ là gốc) | refactor quyền toàn dự án |
 | 3 | Đưa đơn POS, trả hàng, tích điểm, voucher, lương vào `business_documents`. Sửa `created_by` về mã người dùng (`user:<id>`) | truy vết đủ |
-| 4 | Chốt ca / chốt ngày cửa hàng: kiểm lỗi, giao trách nhiệm, rồi mới ghi sổ theo ngày | **cần duyệt thiết kế trước khi đổi ghi sổ** |
+| 4 | Chốt ngày cửa hàng: kiểm lỗi, giao trách nhiệm, rồi mới ghi sổ | **đã làm** — tài liệu 68, màn BH31 |
 | 5 | Báo cáo theo phân hệ (mỗi phân hệ một cây báo cáo) | |
 
-## 5. Cần chủ dự án quyết
+## 5. Đã chốt (22/12/2026)
 
-1. POS hiện ghi sổ ngay khi bán. Có đổi sang **ghi sổ sau khi chốt ngày** không?
-2. Sổ chức năng có thay hẳn `kiem-ke.json` không? Đề xuất: có. Khi đó `kiem-ke.json` chỉ còn để đối chiếu.
-3. Tên 14 phân hệ và thứ tự trên menu đã ổn chưa?
+1. POS ghi sổ **sau khi chốt ngày**, có cài đặt ở BH17 (tài liệu 68).
+2. Sổ chức năng **thay hẳn** `kiem-ke.json`. Tệp cũ đã xoá. `kiem-ke-quyen.mjs --kiem` nay đối chiếu menu với sổ: thiếu là đỏ.
+3. Còn chờ: tên 14 phân hệ và thứ tự trên menu.
+
+## 6. Thêm báo cáo theo phân hệ (kiểu HTsoft)
+
+Mỗi phân hệ có một nhóm báo cáo riêng: Bán hàng, Mua hàng, Kho, Quỹ, Công nợ, Khách hàng, Kế toán… Thêm một báo cáo theo các bước:
+
+1. Viết MD nghiệp vụ: mẫu báo cáo, cột, lọc, nguồn số liệu (chứng từ nào, trạng thái nào).
+2. Khai vào sổ của phân hệ sở hữu:
+   - `loai: "bao-cao"`;
+   - `nhom`: tên nhóm báo cáo, ví dụ "Doanh thu", "Công nợ";
+   - `thaoTac: { xem, in, xuat }`;
+   - `taiLieu`: trỏ về MD ở bước 1.
+   - Báo cáo cần hiện cả ở phân hệ khác thì ghi thêm `hienO`.
+3. Code màn, đọc số từ `business_documents` (chứng từ) hoặc sổ. Phạm vi chi nhánh lấy từ phiên người dùng.
+4. Chạy `node modules/phan-quyen/test/kiem-ke-quyen.mjs --kiem` và bài kiểm `test/so-chuc-nang.test.ts`.
+
+Bàn làm việc và HT12 › Sổ chức năng tự thấy báo cáo mới, theo quyền của từng người.

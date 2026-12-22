@@ -27,7 +27,11 @@ export interface ChucNang {
   thaoTac: Record<string, string>; hienO?: string[]; phamVi: 'chi-nhanh' | 'toan-don-vi'; phuTrach: { nghiepVu: string; kyThuat: string };
   trangThai: string; taiLieu: string;
 }
-export interface LuatViec { key: string; ten: string; chungTu: string[]; trangThai: string[]; can: string; muc: 'loi' | 'canh-bao' | 'thong-tin'; moTai: string }
+/**
+ * Luật việc cần làm. Đếm từ sổ chứng từ chung (chungTu × trangThai), hoặc hỏi module qua `nguon` — đường GET của module, gọi bằng phiên của
+ * người dùng (quyền + phạm vi chi nhánh do module tự thi hành), trả { so, cuNhat?, muc? }.
+ */
+export interface LuatViec { key: string; ten: string; chungTu: string[]; trangThai: string[]; nguon?: string; can: string; muc: 'loi' | 'canh-bao' | 'thong-tin'; moTai: string }
 export interface PhanHe { key: string; ten: string; icon: string; thuTu: number; moTa: string }
 interface TepSo { phanHe: PhanHe; viec: LuatViec[]; chucNang: ChucNang[] }
 
@@ -62,6 +66,7 @@ export function kiemSo(): string[] {
   for (const c of all) ids.set(`${c.id}|${c.duongDan}`, (ids.get(`${c.id}|${c.duongDan}`) ?? 0) + 1);
   for (const [k, n] of ids) if (n > 1) loi.push(`Trùng chức năng ${k}`);
   for (const t of docSo()) for (const v of t.viec) {
+    if (!v.nguon && !v.chungTu.length) loi.push(`Việc ${v.key}: thiếu chungTu hoặc nguon`);
     const [id, tt] = v.can.split(':');
     const c = all.find((x) => x.id === id);
     if (!c) loi.push(`Việc ${v.key}: không có chức năng ${id}`);
@@ -135,18 +140,28 @@ export async function soChucNangRoutes(app: FastifyInstance): Promise<void> {
         return c?.thaoTac[tt!] && co(quyenCua(c, tt!));
       });
       const viec: (ViecTinh & { phanHe: string; cuNhat?: string | null })[] = [];
-      if (luat.length && (pham === null || pham.length)) {
-        const loai = [...new Set(luat.flatMap((v) => v.chungTu))];
+      const demSo = luat.filter((v) => !v.nguon && v.chungTu.length);
+      if (demSo.length && (pham === null || pham.length)) {
+        const loai = [...new Set(demSo.flatMap((v) => v.chungTu))];
         const rows = (await sql<{ doc_type: string; status: string; n: string; cu: string | null }>`
           SELECT doc_type, status, count(*) AS n, min(doc_date)::text AS cu FROM business_documents
            WHERE tenant_id = ${t} AND doc_type = ANY(${loai}::text[])
              ${pham === null ? sql`` : sql`AND branch_code = ANY(${pham}::text[])`}
            GROUP BY doc_type, status`.execute(db)).rows;
-        for (const v of luat) {
+        for (const v of demSo) {
           const r = rows.filter((x) => v.chungTu.includes(x.doc_type) && v.trangThai.includes(x.status));
           const n = r.reduce((s, x) => s + Number(x.n), 0);
           if (n) viec.push({ key: v.key, ten: v.ten, so: n, muc: v.muc, moTai: v.moTai, phanHe: v.phanHe, cuNhat: r.map((x) => x.cu).filter(Boolean).sort()[0] ?? null });
         }
+      }
+      // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — luật có nguồn: hỏi module bằng chính phiên người dùng (đóng góp)
+      for (const v of luat.filter((x) => x.nguon)) {
+        try {
+          const res = await app.inject({ method: 'GET', url: `${v.nguon}${v.nguon!.includes('?') ? '&' : '?'}${cn ? `branches=${encodeURIComponent(cn)}` : ''}`,
+            headers: { ...(req.headers.authorization ? { authorization: req.headers.authorization } : {}), ...(req.headers.cookie ? { cookie: req.headers.cookie } : {}) } });
+          const d = (res.json() as { data?: { so?: number; cuNhat?: string | null; muc?: ViecTinh['muc'] } }).data;
+          if (res.statusCode === 200 && d?.so) viec.push({ key: v.key, ten: v.ten, so: d.so, muc: d.muc ?? v.muc, moTai: v.moTai, phanHe: v.phanHe, cuNhat: d.cuNhat ?? null });
+        } catch { /* module tắt / lỗi không làm hỏng cả bàn làm việc */ }
       }
       // Nguồn việc do phân hệ tự tính: chỉ hiện khi người dùng thấy được màn đích và phạm vi phù hợp.
       for (const n of nguon) {

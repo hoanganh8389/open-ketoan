@@ -7,6 +7,7 @@ import { sql, type ActionContext } from '@bizcity/module-sdk';
 import { todayVn } from './read.js';
 import { DEFAULT_COVER_DAYS, HORIZONS, dueWithin, suggestTransfers, type SuggestOrder } from './domain/transfer-suggest.js';
 import type { OnlineLine } from './online-orders.js';
+import { luongChoMoiCuaHang } from './ghi-so.js';
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 type Qty = Map<string, Map<string, number>>;
@@ -68,6 +69,11 @@ export async function transferSuggest(tx: Tx, opts: { branches?: readonly string
      GROUP BY branch_code, warehouse_code, sku`.execute(tx)).rows) {
     const w = wh.get(r.branch_code) ?? '';
     if (!w || (r.warehouse_code ?? '') === '' || r.warehouse_code === w) add(stock, r.branch_code, r.sku, Number(r.qty));
+  }
+  // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — trừ chứng từ máy bán đang chờ chốt ngày (tồn sổ chưa trừ) (đóng góp)
+  for (const r of await luongChoMoiCuaHang(tx, skus)) {
+    const w = wh.get(r.branch) ?? '';
+    if (!w || r.warehouse === '' || r.warehouse === w) add(stock, r.branch, r.sku, r.qty);
   }
   const sold7: Qty = new Map();
   for (const r of (await sql<{ branch_code: string; sku: string; qty: string }>`

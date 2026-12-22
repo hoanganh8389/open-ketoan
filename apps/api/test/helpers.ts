@@ -76,6 +76,11 @@ export async function setupTenant(): Promise<TestCtx> {
   // cho mọi loại (phép thử chế độ chờ đặt lại riêng).
   const auto = Object.fromEntries(APPROVABLE_DOC_TYPES.map((t) => [t, 'auto']));
   await app.inject({ method: 'PUT', url: '/api/v1/settings/posting-modes', payload: auto, headers: { authorization: `Bearer ${token}` } });
+  // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — máy bán mặc định ghi sổ sau chốt ngày; phép thử cũ kiểm định khoản ngay khi bán → đặt "ngay"
+  //   (phép thử chốt ngày pos-chot-ngay.test.ts đặt lại riêng) (đóng góp)
+  const { db } = await import('../src/db/client.js');
+  await sql`UPDATE tenants SET settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('pos', coalesce(settings->'pos', '{}'::jsonb) || '{"posting_mode": "ngay"}'::jsonb)
+             WHERE code = ${tenantCode}`.execute(db);
   return { app, token, apiKey, tenantCode };
 }
 

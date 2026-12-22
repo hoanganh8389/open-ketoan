@@ -10,7 +10,7 @@
  */
 // [2026-12-11 04:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: hàng chờ phát hành hoá đơn — sửa (sổ sửa theo), phát hành qua website, nhận kết quả (đóng góp)
 import { Errors, docRef, roundMoney, sql, type ActionContext } from '@bizcity/module-sdk';
-import { LEDGER } from '@ketoan/ledger-port';
+import { soPos } from './ghi-so.js'; // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
 import { holdLines, rebuildSaleDoc, snapshotLines, type EditLineInput, type SaleDoc, chungTuDieuChinh, withSourceVersion, type AdjustOf } from './domain/einvoice-hold.js';
 import { lenHoaDon, paymentKind, type LineWarehouses } from './domain/order.js';
 import { checkStock, lockKey } from './order-service.js';
@@ -201,19 +201,19 @@ export async function editHold(ctx: ActionContext, i: EditInput) {
   let settleDoc: (NonNullable<HoldEdit['settle']>) | undefined;
   const dc = plan.rebuilt ? chungTuDieuChinh(h.sale_doc, plan.rebuilt, i.reason) : null;
   if (plan.rebuilt && dc) {
-    const huy = await ctx.port(LEDGER).cancel(h.sale_doc.docKey, `Điều chỉnh bởi ${dc.doc.docNo}: ${i.reason}`.slice(0, 500));
+    const huy = await soPos(ctx).cancel(h.sale_doc.docKey, `Điều chỉnh bởi ${dc.doc.docNo}: ${i.reason}`.slice(0, 500));
     if (!huy.cancelled) {
       throw Errors.conflict(`Chứng từ ${h.sale_doc.docNo} chưa đảo được ngay (loại chứng từ đặt chờ duyệt huỷ) — duyệt huỷ ở Trạm chứng từ rồi sửa lại`, { docKey: h.sale_doc.docKey });
     }
     // [2026-12-20 09:58 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-8: chứng từ điều chỉnh mang số bản đang có của đơn, không chép số của chứng từ trước
     dc.doc = withSourceVersion(dc.doc, (await ctx.documents.get(docRef('pos.order', h.order_id))).version);
-    const r = await ctx.port(LEDGER).submit(dc.doc);
+    const r = await soPos(ctx).submit(dc.doc);
     if (r.status === 'error') throw Errors.validation(`Sổ không ghi được chứng từ điều chỉnh ${dc.doc.docNo}: ${'error' in r && r.error ? r.error.message : 'lỗi định khoản'}`, { docKey: dc.doc.docKey });
     if (plan.settle) {
       const docKey = `pos:${h.branch_code}:hold-adj:${h.order_id}:${n}`;
       const docNo = `${h.order_code}-S${n}`;
       const partner = (h.sale_doc as { partner?: { code: string; name: string } }).partner;
-      const s = await ctx.port(LEDGER).submit({
+      const s = await soPos(ctx).submit({
         docType: 'customer_payment', docKey, version: 1, branchCode: h.branch_code, docNo, docDate: todayVn(),
         description: `${plan.settle.kind === 'collect' ? 'Thu thêm' : 'Trả lại khách'} theo chứng từ điều chỉnh ${dc.doc.docNo} (đơn ${h.order_code}, BH27): ${i.reason}`.slice(0, 1000),
         // NT-BH-132: phiếu chênh lệch tham chiếu số chứng từ điều chỉnh.

@@ -156,6 +156,12 @@
         "chief_accountant"
       ],
       "risk": "low"
+    },
+    {
+      "key": "pos:close-day",
+      "label": "Chốt ngày cửa hàng (BH31): kiểm rồi nộp sổ chứng từ máy bán đang chờ của cửa hàng × ngày",
+      "roles": ["owner", "chief_accountant", "accountant"],
+      "risk": "high"
     }
   ],
   "data": {
@@ -182,7 +188,9 @@
       "promo_limits",
       "promo_limit_log",
       "promo_alerts",
-      "promo_alert_log"
+      "promo_alert_log",
+      "cho_ghi_so",
+      "chot_ngay"
     ],
     "reads": [
       "bizcity_read.branches",
@@ -336,7 +344,11 @@
     "pos.promo-alert.update",
     "pos.promo-alert.log",
     "pos.promo.gift-check",
-    "pos.report.promo-changes"
+    "pos.report.promo-changes",
+    "pos.chot-ngay.list",
+    "pos.chot-ngay.detail",
+    "pos.chot-ngay.close",
+    "pos.chot-ngay.viec"
   ],
   "ledger": {
     "submits": [
@@ -421,6 +433,8 @@
     "bizcity.pos.feature_ship_collect",
     "bizcity.pos.expiry_push_pct",
     "bizcity.pos.transfer_reserve_days",
-    "bizcity.pos.bill_z_mode"
+    "bizcity.pos.bill_z_mode",
+    "bizcity.pos.posting_mode",
+    "bizcity.pos.posting_now_shops"
   ]
 }

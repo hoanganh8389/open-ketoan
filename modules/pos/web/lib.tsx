@@ -152,6 +152,7 @@ export const ORDER_STATUS: Record<string, { label: string; tone: string }> = {
 export const DOC_STATUS: Record<string, { label: string; tone: string }> = {
   posted: { label: 'Đã ghi sổ', tone: 'ok' }, pending: { label: 'Chờ duyệt', tone: 'warn' }, pending_cancel: { label: 'Chờ huỷ', tone: 'warn' },
   failed: { label: 'Lỗi ghi sổ', tone: 'bad' }, held: { label: 'Đang giữ', tone: 'warn' },
+  'cho-chot': { label: 'Chờ chốt ngày', tone: 'info' }, // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — chứng từ ở hàng chờ ghi sổ (đóng góp)
 };
 // [2026-11-25 06:30 PM Võ Hoàng] NT-BH-034 — badge "Quà" dùng chung cho dòng hàng tặng (BH13, hồ sơ khách) (đóng góp)
 /** Dấu dòng quà (hàng tặng 0đ theo khuyến mại / đổi điểm) — nổi bật trong bảng dòng hàng. */

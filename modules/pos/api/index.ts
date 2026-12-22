@@ -7,6 +7,7 @@ import adminReturns from './actions/admin-returns.js';
 import adminSettings from './actions/admin-settings.js';
 import adminShiftJournal from './actions/admin-shift-journal.js';
 import adminShifts from './actions/admin-shifts.js';
+import { chotNgayClose, chotNgayDetail, chotNgayList, chotNgayViec } from './actions/chot-ngay.js'; // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — chốt ngày (đóng góp)
 import dataCompleteness from './data-completeness.js'; // [2026-12-21 05:00 PM kiennt] BL-08 — độ đủ dữ liệu từng cửa hàng (đóng góp)
 import bootstrapGet from './actions/bootstrap-get.js';
 import catalogBarcode from './actions/catalog-barcode.js';
@@ -154,6 +155,7 @@ export default defineModule({
     promoLimits, promoLimitsSave, promoLimitsLog, promoAlertUpdate, promoAlertLog, promoGiftCheck, promoChangeLog,
     ...[onlineList, onlineCreate, onlineBom, onlineBotCatalog, ...onlineShop, ...onlineBotApi, transferSuggest, ...onlineBrowse].map(onlineGate),
     ...einvoiceHold,
+    chotNgayList, chotNgayDetail, chotNgayClose, chotNgayViec,
   ],
   subscribers: [phieuBanPromoUse],
 });

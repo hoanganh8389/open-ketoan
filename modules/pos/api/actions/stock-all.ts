@@ -6,6 +6,7 @@
 // [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-023 Q11: tồn cuối ca theo kho mặc định của cửa hàng (đóng góp)
 import { defineAction, sql, z } from '@bizcity/module-sdk';
 import { saleWarehouseOf } from '../catalog.js';
+import { luongCho } from '../ghi-so.js'; // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — tồn trừ chứng từ đang chờ chốt ngày (đóng góp)
 import { resolveBranch } from '../read.js';
 
 export default defineAction({
@@ -22,6 +23,7 @@ export default defineAction({
       SELECT s.sku, max(p.name) AS name, max(p.unit) AS unit, sum(s.qty) AS qty
         FROM bizcity_read.stock_on_hand s LEFT JOIN bizcity_read.products p ON p.sku = s.sku
        WHERE s.branch_code = ${b.code} ${wh ? sql`AND coalesce(s.warehouse_code, '') IN (${wh}, '')` : sql``} GROUP BY s.sku HAVING sum(s.qty) <> 0 ORDER BY s.sku`.execute(tx)).rows;
-    return { branch: { code: b.code, name: b.name }, rows: rows.map((r) => ({ sku: r.sku, name: r.name ?? '', unit: r.unit ?? '', qty: Number(r.qty) })) };
+    const cho = await luongCho(tx, b.code, rows.map((r) => r.sku), wh ? sql`AND coalesce(l->>'warehouseCode', '') IN (${wh}, '')` : sql``);
+    return { branch: { code: b.code, name: b.name }, rows: rows.map((r) => ({ sku: r.sku, name: r.name ?? '', unit: r.unit ?? '', qty: Number(r.qty) + (cho.get(r.sku)?.qty ?? 0) })) };
   }),
 });

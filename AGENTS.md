@@ -248,7 +248,7 @@ App ngoài Core chỉ **kể sự việc** qua cửa nạp; Kernel định kho�
 ## Thêm màn, menu, nút Thêm / Sửa / Xoá / Duyệt: bắt buộc đăng ký quyền <!-- [2026-11-17 02:25 PM khanhtd] NT-HT-003 — luật đăng ký quyền theo màn × thao tác cho agent -->
 
 <!-- [2026-12-22 12:00 PM Nguyễn Văn Thủy] HT12-CHUAN — một tệp chuẩn khai báo chức năng cho mọi phân hệ (đóng góp) -->
-**Đọc trước: [docs/dac-ta-nghiep-vu/khong-gian-lam-viec/CHUAN-KHAI-BAO-CHUC-NANG.md](docs/dac-ta-nghiep-vu/khong-gian-lam-viec/CHUAN-KHAI-BAO-CHUC-NANG.md)** — khai chức năng một nơi (`extensions.screens[]` của manifest), chạy `node modules/phan-quyen/test/kiem-ke-quyen.mjs --kiem` (phải 0 thiếu).
+**Đọc trước: [docs/dac-ta-nghiep-vu/khong-gian-lam-viec/CHUAN-KHAI-BAO-CHUC-NANG.md](docs/dac-ta-nghiep-vu/khong-gian-lam-viec/CHUAN-KHAI-BAO-CHUC-NANG.md)** — khai chức năng ở Sổ chức năng `apps/api/src/modules/access/so-chuc-nang/<phân-hệ>.json` trước, rồi khai quyền ở `extensions.screens[]` của manifest, chạy `node modules/phan-quyen/test/kiem-ke-quyen.mjs --kiem` (phải 0 thiếu, 0 thiếu sổ).
 
 Mọi màn / menu / nghiệp vụ CRUD mới đăng ký quyền **trong cùng PR** theo [docs/standard/DANG-KY-QUYEN.md](docs/standard/DANG-KY-QUYEN.md) (bảng hook H1–H12):
 

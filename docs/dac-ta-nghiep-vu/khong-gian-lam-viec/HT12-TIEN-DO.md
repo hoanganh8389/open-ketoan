@@ -19,7 +19,7 @@ Nhánh: `feat/ht12-chuan-quyen` (từ `origin/main`). Đầu vào: gói HT12-Kho
 
 ## 2. Kiểm kê ban đầu (đo 21/12 trên `origin/main` d195f26a6)
 
-Lệnh tái tạo: `node modules/phan-quyen/test/kiem-ke-quyen.mjs` (ghi `docs/standard/phan-quyen/kiem-ke.json`).
+Lệnh tái tạo: `node modules/phan-quyen/test/kiem-ke-quyen.mjs` (từ 22/12 đối chiếu với Sổ chức năng; `kiem-ke.json` đã bỏ).
 
 | Chỉ số | Trước |
 |---|---|

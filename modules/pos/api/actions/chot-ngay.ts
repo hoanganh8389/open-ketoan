@@ -1,0 +1,82 @@
+/**
+ * Chốt ngày cửa hàng (BH31, docs/nghiep-vu/68): xem ngày chưa chốt, kiểm, chốt = nộp sổ chứng từ chờ của cửa hàng × ngày.
+ * Phạm vi chi nhánh theo phân công (ctx.branchScope): không chọn = cả phạm vi; ngoài phạm vi → cấm.
+ */
+// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — chốt ngày POS (đóng góp)
+import { Errors, defineAction, z, type ActionContext } from '@bizcity/module-sdk';
+import { branchList } from '../admin.js';
+import { bangChotNgay, chotNgay, chungTuChoNgay, kiemChotNgay } from '../ghi-so.js';
+import { todayVn } from '../read.js';
+
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const shop = z.string().trim().min(1).max(32);
+
+function phamVi(ctx: Pick<ActionContext, 'branchScope'>, asked: string[]): string[] {
+  const scope = ctx.branchScope;
+  if (!scope) return asked;
+  return asked.length ? asked.filter((b) => scope.includes(b)) : [...scope];
+}
+function trongPhamVi(ctx: Pick<ActionContext, 'branchScope'>, branch: string) {
+  if (ctx.branchScope && !ctx.branchScope.includes(branch)) throw Errors.forbidden(`Bạn chỉ chốt được cửa hàng ${ctx.branchScope.join(', ')}`);
+}
+const lui = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+
+export const chotNgayList = defineAction({
+  id: 'pos.chot-ngay.list', title: 'Bảng chốt ngày cửa hàng', tags: ['Quản trị bán lẻ'],
+  permission: 'pos:report', effect: 'read', idempotency: 'none',
+  errors: ['VALIDATION_ERROR'],
+  input: z.object({ from: day.optional(), to: day.optional(), branches: z.string().max(4000).optional() }),
+  output: z.array(z.record(z.string(), z.unknown())),
+  expose: { http: { method: 'GET', path: '/chot-ngay' }, mcp: false, ai: 'read' },
+  handler: async (ctx, i) => {
+    const to = i.to ?? todayVn();
+    const branches = phamVi(ctx, branchList(i.branches));
+    if (ctx.branchScope && !branches.length) return [];
+    return ctx.data.module((tx) => bangChotNgay(tx, { from: i.from ?? lui(to, 30), to, branches }));
+  },
+});
+
+export const chotNgayDetail = defineAction({
+  id: 'pos.chot-ngay.detail', title: 'Kiểm và chứng từ chờ của một ngày cửa hàng', tags: ['Quản trị bán lẻ'],
+  permission: 'pos:report', effect: 'read', idempotency: 'none',
+  errors: ['VALIDATION_ERROR', 'FORBIDDEN'],
+  input: z.object({ branch: shop, date: day }),
+  output: z.object({ kiem: z.array(z.record(z.string(), z.unknown())), chungTu: z.array(z.record(z.string(), z.unknown())) }),
+  expose: { http: { method: 'GET', path: '/chot-ngay/chi-tiet' }, mcp: false, ai: 'read' },
+  handler: async (ctx, i) => {
+    trongPhamVi(ctx, i.branch);
+    return ctx.data.module(async (tx) => ({ kiem: await kiemChotNgay(tx, i.branch, i.date), chungTu: await chungTuChoNgay(tx, i.branch, i.date) }));
+  },
+});
+
+export const chotNgayClose = defineAction({
+  id: 'pos.chot-ngay.close', title: 'Chốt ngày cửa hàng — nộp sổ chứng từ chờ', tags: ['Quản trị bán lẻ'],
+  permission: 'pos:close-day', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
+  errors: ['VALIDATION_ERROR', 'FORBIDDEN', 'CONFLICT', 'PERIOD_LOCKED', 'POSTING_FAILED'],
+  input: z.object({ branch: shop, date: day, ghiChu: z.string().trim().max(500).optional() }),
+  output: z.record(z.string(), z.unknown()),
+  expose: { http: { method: 'POST', path: '/chot-ngay' }, mcp: false, ai: 'deny' },
+  handler: async (ctx, i) => {
+    trongPhamVi(ctx, i.branch);
+    if (i.date > todayVn()) throw Errors.validation('Không chốt ngày chưa tới', { field: 'date' });
+    return chotNgay(ctx, i.branch, i.date, i.ghiChu || undefined);
+  },
+});
+
+/** Việc cần làm cho Bàn làm việc: số ngày bán (trước hôm nay) còn chứng từ chưa chốt trong phạm vi. */
+export const chotNgayViec = defineAction({
+  id: 'pos.chot-ngay.viec', title: 'Ngày bán chưa chốt (việc cần làm)', tags: ['Quản trị bán lẻ'],
+  permission: 'pos:report', effect: 'read', idempotency: 'none',
+  input: z.object({ branches: z.string().max(4000).optional() }),
+  output: z.object({ so: z.number(), loi: z.number(), cuNhat: z.string().nullable(), muc: z.enum(['loi', 'canh-bao']) }),
+  expose: { http: { method: 'GET', path: '/chot-ngay/viec' }, mcp: false, ai: 'read' },
+  handler: async (ctx, i) => {
+    const branches = phamVi(ctx, branchList(i.branches));
+    if (ctx.branchScope && !branches.length) return { so: 0, loi: 0, cuNhat: null, muc: 'canh-bao' as const };
+    const today = todayVn();
+    const rows = (await ctx.data.module((tx) => bangChotNgay(tx, { from: lui(today, 90), to: lui(today, 1), branches })))
+      .filter((r) => r.trangThai !== 'da-chot');
+    const loi = rows.filter((r) => r.loi > 0).length;
+    return { so: rows.length, loi, cuNhat: rows.map((r) => r.date).sort()[0] ?? null, muc: loi ? 'loi' as const : 'canh-bao' as const };
+  },
+});
