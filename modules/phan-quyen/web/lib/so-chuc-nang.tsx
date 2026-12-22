@@ -33,7 +33,7 @@ export function tuSo(so: BoCuc): { dong: DongSo[]; thuTu: string[] } {
 /** Dòng bảng phân quyền + thứ tự khối, đọc một lần. */
 export function useDongSo() {
   const api = useApi();
-  return useQuery({ queryKey: ['phan-quyen', 'so-chuc-nang'], queryFn: async () => tuSo(await api.get<BoCuc>('/api/v1/so-chuc-nang/bo-cuc')), staleTime: Infinity, retry: 5, refetchInterval: (q) => (q.state.error ? 10_000 : false) });
+  return useQuery({ queryKey: ['phan-quyen', 'so-chuc-nang', 'bang-quyen'], queryFn: async () => tuSo(await api.get<BoCuc>('/api/v1/so-chuc-nang/bo-cuc')), staleTime: Infinity, retry: 5, refetchInterval: (q) => (q.state.error ? 10_000 : false) });
 }
 
 /** Chưa đọc được sổ: báo rõ + nút thử lại (không dựng bảng rỗng, tránh mọi quyền rơi hết vào "Quyền khác"). */
