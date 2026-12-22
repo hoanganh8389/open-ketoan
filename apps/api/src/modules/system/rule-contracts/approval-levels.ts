@@ -72,7 +72,7 @@ export function approvalPublishChecks(p: ApprovalLevelsParams): { path: string; 
 }
 
 // ── Khoá ngưỡng của yêu cầu thanh toán → dải ─────────────────────────────────────────────────────────────────────────
-/** Quyền duyệt cấp 1 / cấp 2 của yêu cầu thanh toán (payment-request.workflow.yaml, transitions.approve.levels). */
+/** Quyền duyệt cấp 1 / cấp 2 của yêu cầu thanh toán (vòng đời quy.payment-request ở Sổ chức năng, transitions.approve.levels). */
 export const PAYMENT_LEVEL_1 = { permission: 'payments:approve' } as const;
 export const PAYMENT_LEVEL_2 = { permission: 'payments:approve-final' } as const;
 

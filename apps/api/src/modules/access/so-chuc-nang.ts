@@ -87,7 +87,7 @@ export async function soChucNangRoutes(app: FastifyInstance): Promise<void> {
     schema: { tags: ['Phân quyền'], summary: 'Sổ chức năng toàn hệ thống: phân hệ, chức năng, thao tác, khoá quyền, luật việc + kết quả kiểm khớp' },
     handler: async () => ok({
       phanHe: docSo().map((t) => ({ ...t.phanHe, soChucNang: t.chucNang.length, viec: t.viec })),
-      chucNang: tatCaChucNang().map((c) => ({ ...c, quyen: Object.fromEntries(Object.keys(c.thaoTac).map((k) => [k, quyenCua(c, k)])), vongDoi: vongDoiCua(c.vongDoi) ?? null })),
+      chucNang: tatCaChucNang().map((c) => ({ ...c, quyen: Object.fromEntries(Object.keys(c.thaoTac).map((k) => [k, quyenCua(c, k)])), vongDoi: vongDoiCua(c) })),
       kiem: kiemSo(),
     }),
   });
@@ -96,7 +96,7 @@ export async function soChucNangRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/v1/so-chuc-nang/vong-doi', {
     preHandler: requirePermission('catalog:read'),
     schema: { tags: ['Phân quyền'], summary: 'Vòng đời chứng từ (workflow): trạng thái, bước chuyển, khoá quyền từng bước, chức năng trong sổ dùng vòng đời đó' },
-    handler: async () => ok([...tatCaVongDoi().values()].map((v) => ({ ...v, chucNang: tatCaChucNang().filter((c) => c.vongDoi === v.type).map((c) => c.id) }))),
+    handler: async () => ok(tatCaVongDoi()),
   });
 
   // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — bố cục menu dựng từ sổ: ai đăng nhập cũng đọc được (không lộ dữ liệu, chỉ chỗ đặt màn); màn có hiện hay không vẫn do quyền của menu (đóng góp)

@@ -17,8 +17,10 @@
  *   Q7 menu của module SDK (modules/<key>/web/index.tsx) phải khớp sổ: đường dẫn có trong sổ, mã trùng mã sổ;
  *   Q8 chức năng thêm / sửa so với base phải ghi người phụ trách kỹ thuật (phuTrach.kyThuat);
  *   Q9 bật ký duyệt (_cau-hinh.json "kyDuyet": true) → chức năng thêm / sửa phải có duyet { nguoi, ngay };
- *   Q10 vòng đời (*.workflow.yaml): đọc được, type không trùng, có chức năng trỏ tới ("vongDoi"); mỗi bước gác bằng khoá của một thao tác
- *       của chức năng đó (quyền nền dùng chung chỉ nhắc: HT12 không tách riêng được bước đó).
+ *   Q10 vòng đời ("vongDoi" ngay ở chức năng): đúng khuôn workflow của lõi, type không trùng, không còn tệp *.workflow.yaml; mỗi bước gác bằng
+ *       khoá của một thao tác của chức năng đó (quyền nền dùng chung chỉ nhắc: HT12 không tách riêng được bước đó);
+ *   Q11 khoá quyền module khai đúng MỘT nơi trong sổ (moTa + ruiRo + vaiTro ở một thao tác, hoặc mục _quyen-nen.json); permissions[] của
+ *       manifest phải khớp bản sinh (npm run sinh:quyen) — không sửa tay manifest.
  */
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -146,34 +148,48 @@ for (const d of readdirSync(path.join(ROOT, 'modules'))) {
   }
 }
 
-// ---- Q10 vòng đời chứng từ (workflow của lõi)
+// ---- Q10 vòng đời chứng từ (workflow của lõi) — khai ngay ở chức năng ("vongDoi": { type, label, states, transitions })
 const { parseWorkflow } = await import(new URL('../node_modules/@bizcity/platform/dist/core/workflow.js', import.meta.url).href);
-const tepVongDoi = [...walk(path.join(ROOT, 'apps/api/src/phan-he')), ...walk(path.join(ROOT, 'modules'))].filter((p) => p.endsWith('.workflow.yaml'));
-const vongDoi = new Map();
-for (const p of tepVongDoi) {
-  try {
-    const w = parseWorkflow(readFileSync(p, 'utf8'), rel(p));
-    if (vongDoi.has(w.type)) do_('Q10', `vòng đời "${w.type}" khai ở hai tệp`, `${vongDoi.get(w.type).tep}, ${rel(p)}`);
-    vongDoi.set(w.type, { w, tep: rel(p) });
-  } catch (e) { do_('Q10', `vòng đời đọc lỗi: ${String(e.message ?? e).split('\n')[0]}`, rel(p)); }
+for (const p of [...walk(path.join(ROOT, 'apps/api/src')), ...walk(path.join(ROOT, 'modules'))].filter((p) => p.endsWith('.workflow.yaml'))) {
+  do_('Q10', 'tệp *.workflow.yaml không còn dùng — khai "vongDoi" ngay ở chức năng trong Sổ chức năng', rel(p));
 }
-const dungVongDoi = new Set();
+const vongDoi = new Map();
 for (const c of cn.filter((x) => x.vongDoi)) {
-  const v = vongDoi.get(c.vongDoi);
-  if (!v) { do_('Q10', `vongDoi "${c.vongDoi}" không có tệp *.workflow.yaml nào`, c.id); continue; }
-  dungVongDoi.add(c.vongDoi);
+  const noi = `${c._f} · ${c.id}`;
+  if (typeof c.vongDoi !== 'object') { do_('Q10', 'vongDoi phải là đặc tả { type, label, states, transitions } khai ngay ở chức năng', noi); continue; }
+  let w;
+  try { const { ghiChu: _g, ...v } = c.vongDoi; w = parseWorkflow(JSON.stringify(v), noi); } catch (e) { do_('Q10', `vòng đời sai khuôn: ${String(e.message ?? e).split('\n')[0]}`, noi); continue; }
+  if (vongDoi.has(w.type)) do_('Q10', `vòng đời "${w.type}" khai hai nơi`, `${vongDoi.get(w.type)}, ${noi}`);
+  vongDoi.set(w.type, noi);
   const cua = new Set(Object.values(c.thaoTac ?? {}).map((t) => t.quyen));
-  for (const [verb, t] of Object.entries(v.w.spec.transitions)) {
+  for (const [verb, t] of Object.entries(w.spec.transitions)) {
     const ds = [t.permission, ...(t.levels ?? []).map((l) => l.permission)].flatMap((x) => (x && typeof x === 'object' ? Object.values(x) : x ? [x] : []));
     for (const q of new Set(ds)) {
-      if (!danhMuc.has(q)) do_('Q10', `bước "${verb}" gác bằng "${q}" không có trong danh mục quyền`, `${c.id} · ${v.tep}`);
+      if (!danhMuc.has(q)) do_('Q10', `bước "${verb}" gác bằng "${q}" không có trong danh mục quyền`, noi);
       else if (cua.has(q)) continue;
       else if (nenKey.has(q)) canh.push({ luat: 'Q10', chu: `bước "${verb}" gác bằng quyền chung "${q}" — nên gắn khoá của thao tác để HT12 tách riêng được`, noi: c.id });
-      else do_('Q10', `bước "${verb}" gác bằng "${q}" không thuộc thao tác nào của chức năng — thêm thao tác cho bước này`, `${c.id} · ${v.tep}`);
+      else do_('Q10', `bước "${verb}" gác bằng "${q}" không thuộc thao tác nào của chức năng — thêm thao tác cho bước này`, noi);
     }
   }
 }
-for (const [type, v] of vongDoi) if (!dungVongDoi.has(type)) do_('Q10', `vòng đời "${type}" chưa có chức năng nào trỏ tới (thêm "vongDoi": "${type}" vào chức năng)`, v.tep);
+
+// ---- Q11 khoá quyền khai một nơi (sổ); permissions[] của manifest là bản sinh (npm run sinh:quyen)
+const { khaiTrongSo, lech, manifestTheoModule } = await import(new URL('./sinh-quyen.mjs', import.meta.url).href);
+const coModule = new Set(manifestTheoModule().keys());
+const khai = new Map();
+for (const k of khaiTrongSo()) {
+  if (!coModule.has(k.key.split(':')[0])) { do_('Q11', `"${k.key}" là quyền Core — không khai moTa / ruiRo / vaiTro ở sổ`, k.noi); continue; }
+  if (khai.has(k.key)) { do_('Q11', `khoá "${k.key}" khai hai nơi — chỗ khác chỉ ghi "quyen"`, `${khai.get(k.key)}, ${k.noi}`); continue; }
+  khai.set(k.key, k.noi);
+  if (!k.label) do_('Q11', `khoá "${k.key}" thiếu moTa (tên quyền hiện ở HT12)`, k.noi);
+  if (!['low', 'medium', 'high'].includes(k.risk)) do_('Q11', `khoá "${k.key}": ruiRo phải là low | medium | high`, k.noi);
+  if (k.roles !== undefined && !(Array.isArray(k.roles) && k.roles.every((r) => typeof r === 'string'))) do_('Q11', `khoá "${k.key}": vaiTro phải là mảng mã vai trò`, k.noi);
+}
+const chuaKhai = new Map();
+for (const c of cn) for (const t of Object.values(c.thaoTac ?? {})) if (t?.quyen && coModule.has(t.quyen.split(':')[0]) && !khai.has(t.quyen)) chuaKhai.set(t.quyen, `${c._f} · ${c.id}`);
+for (const q of nen) if (coModule.has(q.key.split(':')[0]) && !khai.has(q.key)) chuaKhai.set(q.key, '_quyen-nen.json');
+for (const [q, noi] of chuaKhai) do_('Q11', `khoá "${q}" chưa khai — thêm moTa + ruiRo (+ vaiTro) ở MỘT thao tác dùng khoá`, noi);
+for (const x of lech()) do_('Q11', 'permissions[] lệch Sổ chức năng — không sửa tay, sửa ở sổ rồi chạy npm run sinh:quyen', x.tep);
 
 // ---- Q8, Q9 vết thay đổi so với base
 const vet = { base: BASE, them: [], sua: [], bo: [] };

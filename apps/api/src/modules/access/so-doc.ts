@@ -13,6 +13,8 @@ export type LoaiTT = 'xem' | 'ghi' | 'huy' | 'xuat';
 export type LenhSo = string | { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; url: string; docType?: string[]; capNhat?: boolean };
 export interface ThaoTacSo {
   quyen: string; nhan: string; loai: LoaiTT;
+  /** NƠI KHAI KHOÁ (chỉ ở thao tác đầu tiên dùng khoá): tên quyền, rủi ro, vai trò mặc định — scripts/sinh-quyen.mjs chép sang manifest. */
+  moTa?: string; ruiRo?: 'low' | 'medium' | 'high'; vaiTro?: string[];
   lenh?: LenhSo[];
   /** Quyền gốc rủi ro cao mà lệnh của lõi vẫn đòi (HT12 nhắc "cần kèm"). */
   goc?: string;
@@ -21,6 +23,8 @@ export interface ThaoTacSo {
 }
 /** Một chỗ hiện của chức năng trên menu: phân hệ → nhóm, thứ tự; khu "bao-cao" = mục báo cáo của phân hệ; duongDan = mục menu có tham số riêng. */
 export interface ViTri { phanHe: string; nhom: string; thuTu: number; khu?: 'bao-cao'; duongDan?: string; ten?: string; khoaMenu?: string }
+/** Khuôn workflow của lõi (parseWorkflow): type, states { group, label }, transitions { title, from, to, permission, levels, sod, requires, ledger… }. */
+export interface VongDoiSo { type: string; label?: string; ghiChu?: string[]; states: Record<string, { group: string; label?: string }>; transitions: Record<string, Record<string, unknown>> }
 export interface ChucNang {
   id: string; ma: string; maCu: string[]; ten: string; phanHe: string; nhom: string; thuTu: number; khu?: 'bao-cao'; duongDanMenu?: string;
   /** Mở được nhưng không liệt kê ở menu (màn lập phiếu mở từ danh sách). */
@@ -31,8 +35,8 @@ export interface ChucNang {
   keoTheo?: boolean;
   hienO?: ViTri[]; phamVi: 'chi-nhanh' | 'toan-don-vi'; phuTrach: { nghiepVu: string; kyThuat: string };
   trangThai: string; taiLieu: string;
-  /** Chứng từ có vòng đời: type của workflow (`<tên>.workflow.yaml`, vd "mua-hang.purchase-document"). Mỗi bước gác bằng khoá của một thao tác. */
-  vongDoi?: string;
+  /** Vòng đời chứng từ (workflow của lõi, bizcity_document@1 §5) khai ngay tại đây; mỗi bước gác bằng khoá của một thao tác. */
+  vongDoi?: VongDoiSo;
   /** Khoá bản dịch tên (module SDK: `<module>:menu.<mục>`). */
   khoaDich?: string;
   /** Cố ý không khai thao tác xem: ai đăng nhập cũng thấy. */

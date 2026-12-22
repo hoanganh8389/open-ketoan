@@ -39,27 +39,63 @@
         "xem": {
           "quyen": "thue:to-khai-gtgt-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Khai thuế GTGT: Xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ]
         },
         "luu": {
           "quyen": "thue:to-khai-gtgt-luu",
           "nhan": "Lưu tờ khai",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Khai thuế GTGT: Lưu tờ khai",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "boSung": {
           "quyen": "thue:to-khai-gtgt-bo-sung",
           "nhan": "Lập tờ khai bổ sung",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Khai thuế GTGT: Lập tờ khai bổ sung",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "chapNhan": {
           "quyen": "thue:to-khai-gtgt-chap-nhan",
           "nhan": "Đánh dấu cơ quan thuế chấp nhận",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Khai thuế GTGT: Đánh dấu cơ quan thuế chấp nhận",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         },
         "xoa": {
           "quyen": "thue:to-khai-gtgt-xoa",
           "nhan": "Xoá lần khai chưa chấp nhận",
-          "loai": "huy"
+          "loai": "huy",
+          "moTa": "Khai thuế GTGT: Xoá lần khai chưa chấp nhận",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         }
       },
       "keoTheo": true,
@@ -87,12 +123,28 @@
         "xem": {
           "quyen": "thue:quyet-toan-tndn-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Quyết toán thuế TNDN: Xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ]
         },
         "luu": {
           "quyen": "thue:quyet-toan-tndn-luu",
           "nhan": "Lưu tờ khai",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Quyết toán thuế TNDN: Lưu tờ khai",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         }
       },
       "keoTheo": true,
@@ -121,6 +173,15 @@
           "quyen": "thue:bo-sung-thong-tin-xem",
           "nhan": "Xem",
           "loai": "xem",
+          "moTa": "Bổ sung thông tin thuế: Xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
           "lenh": [
             "GET /api/v1/tax-info"
           ]
@@ -129,6 +190,13 @@
           "quyen": "thue:bo-sung-thong-tin-sua",
           "nhan": "Ghi thông tin thuế",
           "loai": "ghi",
+          "moTa": "Bổ sung thông tin thuế: Ghi thông tin thuế",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "PUT /api/v1/tax-info/:eventId"
           ]
@@ -137,6 +205,13 @@
           "quyen": "thue:bo-sung-thong-tin-xoa",
           "nhan": "Xoá thông tin thuế",
           "loai": "huy",
+          "moTa": "Bổ sung thông tin thuế: Xoá thông tin thuế",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "DELETE /api/v1/tax-info/:eventId"
           ]
@@ -167,12 +242,28 @@
         "xem": {
           "quyen": "thue:nguoi-nop-thue-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Thông tin người nộp thuế: Xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ]
         },
         "sua": {
           "quyen": "thue:nguoi-nop-thue-sua",
           "nhan": "Sửa",
           "loai": "ghi",
+          "moTa": "Thông tin người nộp thuế: Sửa",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "PUT /api/v1/taxpayer"
           ]
@@ -202,22 +293,52 @@
         "xem": {
           "quyen": "thue:hoa-don-cqt-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Hoá đơn từ cơ quan thuế: Xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ]
         },
         "nhap": {
           "quyen": "thue:hoa-don-cqt-nhap",
           "nhan": "Nhập hoá đơn từ cổng",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Hoá đơn từ cơ quan thuế: Nhập hoá đơn từ cổng",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "thamChieu": {
           "quyen": "thue:hoa-don-cqt-tham-chieu",
           "nhan": "Chuyển thành chứng từ tham chiếu",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Hoá đơn từ cơ quan thuế: Chuyển thành chứng từ tham chiếu",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "xoa": {
           "quyen": "thue:hoa-don-cqt-xoa",
           "nhan": "Xoá hoá đơn đã nhập",
-          "loai": "huy"
+          "loai": "huy",
+          "moTa": "Hoá đơn từ cơ quan thuế: Xoá hoá đơn đã nhập",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         }
       },
       "keoTheo": true,
@@ -246,6 +367,15 @@
           "quyen": "thue:hoa-don-rui-ro-xem",
           "nhan": "Xem",
           "loai": "xem",
+          "moTa": "Cảnh báo hoá đơn rủi ro: Xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
           "lenh": [
             "GET /api/v1/risky-taxpayers"
           ]
@@ -254,6 +384,13 @@
           "quyen": "thue:hoa-don-rui-ro-sua",
           "nhan": "Thêm / sửa người nộp thuế rủi ro",
           "loai": "ghi",
+          "moTa": "Cảnh báo hoá đơn rủi ro: Thêm / sửa người nộp thuế rủi ro",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "PUT /api/v1/risky-taxpayers"
           ]
@@ -262,6 +399,13 @@
           "quyen": "thue:hoa-don-rui-ro-xoa",
           "nhan": "Xoá người nộp thuế rủi ro",
           "loai": "huy",
+          "moTa": "Cảnh báo hoá đơn rủi ro: Xoá người nộp thuế rủi ro",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "DELETE /api/v1/risky-taxpayers/:id"
           ]
@@ -292,12 +436,25 @@
         "xem": {
           "quyen": "hoa-don-dien-tu:cai-dat-xem",
           "nhan": "Xem cài đặt, nhật ký",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Hoá đơn điện tử — xem cài đặt, nhật ký",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "sua": {
           "quyen": "hoa-don-dien-tu:cai-dat-sua",
           "nhan": "Sửa cài đặt, đặt mật khẩu, thử kết nối",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Hoá đơn điện tử — sửa cài đặt, đặt mật khẩu Viettel, thử kết nối",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         }
       },
       "phamVi": "chi-nhanh",
@@ -325,17 +482,47 @@
         "xem": {
           "quyen": "thue:cn-bang-ke-ban-ra-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Bảng kê hoá đơn, chứng từ bán ra — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "thue:cn-bang-ke-ban-ra-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Bảng kê hoá đơn, chứng từ bán ra — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "thue:cn-bang-ke-ban-ra-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Bảng kê hoá đơn, chứng từ bán ra — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -364,17 +551,47 @@
         "xem": {
           "quyen": "thue:cn-bang-ke-mua-vao-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Bảng kê hoá đơn, chứng từ mua vào — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "thue:cn-bang-ke-mua-vao-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Bảng kê hoá đơn, chứng từ mua vào — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "thue:cn-bang-ke-mua-vao-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Bảng kê hoá đơn, chứng từ mua vào — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -403,17 +620,47 @@
         "xem": {
           "quyen": "thue:cn-tong-hop-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Bảng tổng hợp quyết toán thuế GTGT năm — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "thue:cn-tong-hop-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Bảng tổng hợp quyết toán thuế GTGT năm — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "thue:cn-tong-hop-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Bảng tổng hợp quyết toán thuế GTGT năm — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -443,6 +690,15 @@
           "quyen": "thue:bao-cao-khong-xuat-vat-xem",
           "nhan": "Xem",
           "loai": "xem",
+          "moTa": "Báo cáo hàng không xuất VAT: Xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
           "lenh": [
             "GET /api/v1/reports/khong-xuat-vat",
             "GET /api/v1/reports/khong-xuat-vat/chi-tiet"

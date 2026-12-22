@@ -12,7 +12,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { docSo, kiemSo, tatCaChucNang } from '../src/modules/access/so-chuc-nang.js';
 import { danhSachManHinh, quyenThaoTac } from '../src/modules/access/man-hinh.js';
-import { tatCaVongDoi } from '../src/modules/access/vong-doi.js';
+import { tatCaVongDoi, vongDoiTuSo } from '../src/modules/access/vong-doi.js';
+import { purchaseWorkflow } from '../src/phan-he/mua-hang/service.js';
+import { paymentRequestWorkflow } from '../src/phan-he/quy/payment-requests/payment-request.routes.js';
 
 const LOAI = ['chung-tu', 'bao-cao', 'danh-muc', 'tien-ich', 'thiet-lap', 'bieu-do'];
 
@@ -48,10 +50,11 @@ describe('Sổ chức năng', () => {
     expect(lech).toEqual([]);
   });
 
-  it('vòng đời chứng từ mà sổ trỏ tới đều nạp được lúc chạy (cả module mới)', () => {
-    const co = tatCaVongDoi();
-    const thieu = tatCaChucNang().filter((c) => c.vongDoi && !co.has(c.vongDoi)).map((c) => `${c.id} → ${c.vongDoi}`);
-    expect(thieu).toEqual([]);
-    expect(co.get('mua-hang.purchase-document')?.buoc.map((b) => b.ma)).toContain('approve');
+  it('vòng đời chứng từ khai ở sổ đều nạp được lúc chạy, phân hệ dùng đúng bản ở sổ', () => {
+    const ds = tatCaVongDoi();
+    expect(ds.length).toBe(tatCaChucNang().filter((c) => c.vongDoi).length);
+    expect(ds.find((v) => v.type === 'mua-hang.purchase-document')?.buoc.map((b) => b.ma)).toContain('approve');
+    expect(purchaseWorkflow).toBe(vongDoiTuSo('mua-hang.purchase-document'));
+    expect(paymentRequestWorkflow).toBe(vongDoiTuSo('quy.payment-request'));
   });
 });

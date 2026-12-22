@@ -41,7 +41,17 @@
         "xem": {
           "quyen": "quy:cn-thu-chi-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Thu, chi tiền — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -91,10 +101,140 @@
         "xem": {
           "quyen": "ke-toan:cn-cong-no-yeu-cau-thanh-toan-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Yêu cầu thanh toán — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
-      "vongDoi": "quy.payment-request",
+      "vongDoi": {
+        "type": "quy.payment-request",
+        "label": "Yêu cầu thanh toán",
+        "ghiChu": [
+          "Luồng yêu cầu thanh toán (bizcity_document@1 §5, năng lực documents.workflow, R-WF-1…7).",
+          "Đề nghị chi → duyệt một hoặc hai cấp (số cấp theo ngưỡng payment_request_settings.second_level_from, R-WF-6) → lập phiếu chi / báo nợ.",
+          "Runtime: apps/api/src/core/workflow.ts. Action thực thi từng chuyển: payment-request.routes.ts (quy.payment-request.<chuyển>)."
+        ],
+        "states": {
+          "draft": {
+            "group": "draft",
+            "label": "Nháp"
+          },
+          "submitted": {
+            "group": "pending",
+            "label": "Chờ duyệt"
+          },
+          "approved1": {
+            "group": "pending",
+            "label": "Đã duyệt cấp 1"
+          },
+          "approved": {
+            "group": "approved",
+            "label": "Đã duyệt"
+          },
+          "rejected": {
+            "group": "draft",
+            "label": "Bị từ chối"
+          },
+          "paid": {
+            "group": "done",
+            "label": "Đã chi"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "submit": {
+            "title": "Gửi duyệt",
+            "from": [
+              "draft",
+              "rejected"
+            ],
+            "to": "submitted",
+            "permission": "documents:write",
+            "blocked": {
+              "*": "Yêu cầu đã được gửi duyệt"
+            }
+          },
+          "approve": {
+            "title": "Duyệt",
+            "levels": [
+              {
+                "from": "submitted",
+                "to": "approved1",
+                "permission": "payments:approve",
+                "denied": "Bạn không có quyền duyệt yêu cầu thanh toán"
+              },
+              {
+                "from": "approved1",
+                "to": "approved",
+                "permission": "payments:approve-final",
+                "denied": "Yêu cầu vượt ngưỡng: cần người có quyền duyệt cấp 2"
+              }
+            ],
+            "blocked": {
+              "*": "Yêu cầu không ở trạng thái chờ duyệt"
+            }
+          },
+          "reject": {
+            "title": "Từ chối",
+            "from": [
+              "submitted",
+              "approved1"
+            ],
+            "to": "rejected",
+            "permission": {
+              "submitted": "payments:approve",
+              "approved1": "payments:approve-final"
+            },
+            "requires": [
+              "reason"
+            ],
+            "denied": "Bạn không có quyền duyệt yêu cầu thanh toán",
+            "blocked": {
+              "*": "Yêu cầu không ở trạng thái chờ duyệt"
+            }
+          },
+          "cancel": {
+            "title": "Huỷ",
+            "from": [
+              "draft",
+              "submitted",
+              "approved1",
+              "approved",
+              "rejected"
+            ],
+            "to": "cancelled",
+            "permission": "documents:write",
+            "owner": "documents:edit-all",
+            "blocked": {
+              "paid": "Yêu cầu đã chi; muốn huỷ thì huỷ phiếu chi trước",
+              "cancelled": "Yêu cầu đã huỷ"
+            }
+          },
+          "pay": {
+            "title": "Lập phiếu chi",
+            "from": [
+              "approved"
+            ],
+            "to": "paid",
+            "permission": "documents:write",
+            "ledger": true,
+            "blocked": {
+              "*": "Yêu cầu chưa được duyệt xong, chưa lập phiếu chi được"
+            }
+          }
+        }
+      },
       "keoTheo": true,
       "phamVi": "chi-nhanh",
       "phuTrach": {
@@ -121,17 +261,47 @@
         "xem": {
           "quyen": "quy:cn-so-quy-tien-mat-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ quỹ tiền mặt — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "quy:cn-so-quy-tien-mat-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ quỹ tiền mặt — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "quy:cn-so-quy-tien-mat-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ quỹ tiền mặt — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -160,17 +330,47 @@
         "xem": {
           "quyen": "quy:cn-so-chi-tiet-quy-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ kế toán chi tiết quỹ tiền mặt — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "quy:cn-so-chi-tiet-quy-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ kế toán chi tiết quỹ tiền mặt — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "quy:cn-so-chi-tiet-quy-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ kế toán chi tiết quỹ tiền mặt — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -199,17 +399,47 @@
         "xem": {
           "quyen": "quy:cn-nhat-ky-thu-tien-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ nhật ký thu tiền — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "quy:cn-nhat-ky-thu-tien-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ nhật ký thu tiền — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "quy:cn-nhat-ky-thu-tien-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ nhật ký thu tiền — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -238,17 +468,47 @@
         "xem": {
           "quyen": "quy:cn-nhat-ky-chi-tien-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ nhật ký chi tiền — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "quy:cn-nhat-ky-chi-tien-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ nhật ký chi tiền — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "quy:cn-nhat-ky-chi-tien-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ nhật ký chi tiền — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -277,17 +537,47 @@
         "xem": {
           "quyen": "quy:cn-so-du-tien-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Bảng kê số dư tiền theo ngày — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "quy:cn-so-du-tien-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Bảng kê số dư tiền theo ngày — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "quy:cn-so-du-tien-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Bảng kê số dư tiền theo ngày — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -317,6 +607,16 @@
           "quyen": "quy:cn-dong-tien-xem",
           "nhan": "Xem",
           "loai": "xuat",
+          "moTa": "Dòng tiền — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
           "lenh": [
             "GET /api/v1/reports/cash-items"
           ]
@@ -324,12 +624,32 @@
         "in": {
           "quyen": "quy:cn-dong-tien-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Dòng tiền — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "quy:cn-dong-tien-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Dòng tiền — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,

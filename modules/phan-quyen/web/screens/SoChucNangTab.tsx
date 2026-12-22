@@ -9,7 +9,7 @@ import { boDau } from '../lib/bang-quyen';
 import { NutLamMoi } from './NutChung';
 
 interface Buoc { ma: string; ten: string; tu: string[]; den: string | null; quyen: string[]; lyDo: boolean; capDuyet: number; ghiSo: boolean }
-interface VongDoi { type: string; ten: string; tep: string; trangThai: { ma: string; ten: string; nhom: string }[]; buoc: Buoc[] }
+interface VongDoi { type: string; ten: string; trangThai: { ma: string; ten: string; nhom: string }[]; buoc: Buoc[] }
 interface CN { vongDoi: VongDoi | null; id: string; ma: string; ten: string; phanHe: string; nhom: string; loai: string; module: string; duongDan: string; thaoTac: Record<string, string>; quyen: Record<string, string>; hienO?: { phanHe: string; nhom: string }[]; trangThai: string }
 interface PH { key: string; ten: string; soChucNang: number; viec: { key: string; ten: string }[] }
 interface So { phanHe: PH[]; chucNang: CN[]; kiem: string[] }
@@ -18,7 +18,7 @@ const LOAI: Record<string, string> = { 'chung-tu': 'Chứng từ', 'bao-cao': 'B
 /** Chú thích vòng đời: mỗi bước một dòng "Gửi duyệt: Nháp → Chờ duyệt (khoá)". */
 const moTaVongDoi = (v: VongDoi) => {
   const ten = new Map(v.trangThai.map((t) => [t.ma, t.ten]));
-  return [`${v.ten} (${v.tep})`, ...v.buoc.map((b) => `${b.ten}: ${b.tu.map((x) => ten.get(x) ?? x).join(' / ')} → ${b.den ? ten.get(b.den) ?? b.den : 'giữ nguyên'}${b.lyDo ? ', bắt lý do' : ''}${b.capDuyet ? `, ${b.capDuyet} cấp duyệt` : ''}${b.ghiSo ? ', chạm sổ' : ''} (${b.quyen.join(', ')})`)].join('\n');
+  return [`${v.ten} (${v.type})`, ...v.buoc.map((b) => `${b.ten}: ${b.tu.map((x) => ten.get(x) ?? x).join(' / ')} → ${b.den ? ten.get(b.den) ?? b.den : 'giữ nguyên'}${b.lyDo ? ', bắt lý do' : ''}${b.capDuyet ? `, ${b.capDuyet} cấp duyệt` : ''}${b.ghiSo ? ', chạm sổ' : ''} (${b.quyen.join(', ')})`)].join('\n');
 };
 const TRANG_THAI: Record<string, string> = { 'dang-dung': 'Đang dùng', 'chua-khai-quyen': 'Chưa khai quyền', 'khong-tren-menu': 'Không có trên menu', 'ngoai-le': 'Ngoại lệ', ngung: 'Ngừng' };
 

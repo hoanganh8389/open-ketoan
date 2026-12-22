@@ -31,17 +31,38 @@
         "xem": {
           "quyen": "nhan-su:nhan-vien-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Hồ sơ nhân viên — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "them": {
           "quyen": "nhan-su:nhan-vien-lap",
           "nhan": "Thêm",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Hồ sơ nhân viên — thêm",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "sua": {
           "quyen": "nhan-su:nhan-vien-sua",
           "nhan": "Sửa, ngừng dùng, gửi đổi số tài khoản; chọn chức vụ, nơi làm việc, email đăng nhập (tạo tài khoản, gán vai cần thêm quyền phân quyền users:write)",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Hồ sơ nhân viên — sửa, ngừng dùng",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         }
       },
       "phamVi": "chi-nhanh",
@@ -73,7 +94,13 @@
         "duyet": {
           "quyen": "nhan-su:so-tai-khoan-duyet",
           "nhan": "Duyệt, từ chối",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Số tài khoản nhận lương — duyệt / từ chối yêu cầu đổi",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         },
         "huy": {
           "quyen": "nhan-su:nhan-vien-sua",
@@ -81,7 +108,66 @@
           "loai": "huy"
         }
       },
-      "vongDoi": "nhan-su.doi-stk",
+      "vongDoi": {
+        "type": "nhan-su.doi-stk",
+        "label": "Yêu cầu đổi số tài khoản",
+        "ghiChu": [
+          "Yêu cầu đổi số tài khoản (tài liệu nghiệp vụ lương §5.1 bước 2) — bizcity_document@1 §5, documents.workflow; CANON R-WF-15.",
+          "Lõi quyết định chuyển và tách nhiệm (sod: người gửi không tự duyệt — mã NS_STK_SOD qua api/quy-trinh.ts).",
+          "Gửi là chờ duyệt ngay; từ chối thuộc nhóm draft (lõi cần ≥ 1 trạng thái draft), như luồng đơn từ."
+        ],
+        "states": {
+          "submitted": {
+            "group": "pending",
+            "label": "Chờ duyệt"
+          },
+          "approved": {
+            "group": "approved",
+            "label": "Đã duyệt"
+          },
+          "rejected": {
+            "group": "draft",
+            "label": "Đã từ chối"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "duyet": {
+            "title": "Duyệt",
+            "from": [
+              "submitted"
+            ],
+            "to": "approved",
+            "permission": "nhan-su:so-tai-khoan-duyet",
+            "sod": true
+          },
+          "tu-choi": {
+            "title": "Từ chối",
+            "from": [
+              "submitted"
+            ],
+            "to": "rejected",
+            "permission": "nhan-su:so-tai-khoan-duyet",
+            "requires": [
+              "reason"
+            ]
+          },
+          "huy": {
+            "title": "Huỷ",
+            "from": [
+              "submitted"
+            ],
+            "to": "cancelled",
+            "permission": "nhan-su:nhan-vien-sua",
+            "requires": [
+              "reason"
+            ]
+          }
+        }
+      },
       "phamVi": "chi-nhanh",
       "phuTrach": {
         "nghiepVu": "",
@@ -106,22 +192,48 @@
         "xem": {
           "quyen": "nhan-su:hop-dong-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Hợp đồng lao động — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "them": {
           "quyen": "nhan-su:hop-dong-lap",
           "nhan": "Thêm, sửa bản nháp",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Hợp đồng lao động — thêm, sửa bản nháp",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "duyet": {
           "quyen": "nhan-su:hop-dong-duyet",
           "nhan": "Duyệt",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Hợp đồng lao động — duyệt (có hiệu lực)",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         },
         "huy": {
           "quyen": "nhan-su:hop-dong-huy",
           "nhan": "Huỷ, chấm dứt",
-          "loai": "huy"
+          "loai": "huy",
+          "moTa": "Hợp đồng lao động — huỷ bản nháp, chấm dứt",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         }
       },
       "phamVi": "chi-nhanh",
@@ -148,20 +260,154 @@
         "xem": {
           "quyen": "nhan-su:nghi-viec-xem",
           "nhan": "Xem hồ sơ nghỉ việc, hạn thanh toán, bảng quyết toán",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Nghỉ việc — xem hồ sơ nghỉ việc, bảng quyết toán (số tiền từng người)",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "them": {
           "quyen": "nhan-su:nghi-viec-lap",
           "nhan": "Lập / sửa hồ sơ, cập nhật bàn giao, lập / tính / gửi duyệt bảng quyết toán",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Nghỉ việc — lập / sửa / huỷ hồ sơ nháp, cập nhật bàn giao, lập / tính / gửi duyệt / huỷ bảng quyết toán nháp",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "duyet": {
           "quyen": "nhan-su:nghi-viec-duyet",
           "nhan": "Duyệt / đóng hồ sơ; duyệt, ghi sổ, bỏ ghi sổ bảng quyết toán",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Nghỉ việc — duyệt hồ sơ (chấm dứt hợp đồng), đóng hồ sơ; duyệt / trả lại / ghi sổ / bỏ ghi sổ bảng quyết toán",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         }
       },
-      "vongDoi": "nhan-su.quyet-toan-nghi-viec",
+      "vongDoi": {
+        "type": "nhan-su.quyet-toan-nghi-viec",
+        "label": "Bảng quyết toán nghỉ việc",
+        "ghiChu": [
+          "Luồng Bảng quyết toán nghỉ việc (bizcity_document@1 §5, năng lực documents.workflow, R-WF-1…7). CANON R-WF-15: module không tự viết logic duyệt.",
+          "Lõi (Workflow.plan, @bizcity/module-sdk) quyết định chuyển: trạng thái, cấp duyệt, quyền, lý do, tách nhiệm người tính.",
+          "Action nhan-su ghi trạng thái và nộp sổ: api/duyet-luong.ts, api/bang-luong.ts (huỷ). Cầu nối: api/quy-trinh.ts.",
+          "approved1 không có ở CSDL: bảng lưu status = submitted + approved1_by; quy-trinh.ts suy ra (không đổi cột).",
+          "paid do chi lương tự đặt / gỡ (api/chi-luong.ts) theo số còn phải chi — không phải thao tác người dùng nên không khai chuyển.",
+          "Tách nhiệm D044-7 rộng hơn sod của lõi: lõi chặn người tính lại lần cuối (createdBy); người gửi duyệt và người duyệt cấp 1",
+          "do duyet-luong.ts chặn thêm (NS_BL_SOD) — đề xuất lõi ở docs/learning/obs-0005.json.",
+          "Quyền theo action hiện có: bỏ ghi sổ dùng nghi-viec-duyet, huỷ dùng nghi-viec-lap."
+        ],
+        "states": {
+          "draft": {
+            "group": "draft",
+            "label": "Nháp"
+          },
+          "submitted": {
+            "group": "pending",
+            "label": "Chờ duyệt"
+          },
+          "approved1": {
+            "group": "pending",
+            "label": "Đã duyệt cấp 1"
+          },
+          "approved": {
+            "group": "approved",
+            "label": "Đã duyệt"
+          },
+          "posted": {
+            "group": "in_progress",
+            "label": "Đã ghi sổ"
+          },
+          "paid": {
+            "group": "done",
+            "label": "Đã chi"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "gui-duyet": {
+            "title": "Gửi duyệt",
+            "from": [
+              "draft"
+            ],
+            "to": "submitted",
+            "permission": "nhan-su:nghi-viec-lap"
+          },
+          "duyet": {
+            "title": "Duyệt",
+            "levels": [
+              {
+                "from": "submitted",
+                "to": "approved1",
+                "permission": "nhan-su:nghi-viec-duyet"
+              },
+              {
+                "from": "approved1",
+                "to": "approved",
+                "permission": "nhan-su:nghi-viec-duyet"
+              }
+            ],
+            "sod": true
+          },
+          "tra-lai": {
+            "title": "Trả lại",
+            "from": [
+              "submitted",
+              "approved1",
+              "approved"
+            ],
+            "to": "draft",
+            "permission": "nhan-su:nghi-viec-duyet",
+            "requires": [
+              "reason"
+            ]
+          },
+          "ghi-so": {
+            "title": "Ghi sổ",
+            "from": [
+              "approved"
+            ],
+            "to": "posted",
+            "permission": "nhan-su:nghi-viec-duyet",
+            "ledger": true
+          },
+          "bo-ghi-so": {
+            "title": "Bỏ ghi sổ",
+            "from": [
+              "posted"
+            ],
+            "to": "draft",
+            "permission": "nhan-su:nghi-viec-duyet",
+            "requires": [
+              "reason"
+            ],
+            "ledger": true
+          },
+          "huy": {
+            "title": "Huỷ",
+            "from": [
+              "draft"
+            ],
+            "to": "cancelled",
+            "permission": "nhan-su:nghi-viec-lap",
+            "requires": [
+              "reason"
+            ]
+          }
+        }
+      },
       "phamVi": "chi-nhanh",
       "phuTrach": {
         "nghiepVu": "",
@@ -186,17 +432,37 @@
         "xem": {
           "quyen": "nhan-su:cham-cong-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Chấm công, đơn từ, ca — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "them": {
           "quyen": "nhan-su:cham-cong-lap",
           "nhan": "Lập bảng công, sửa ngày công, khai ca",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Chấm công — lập bảng công, sửa ngày công, lập / huỷ đơn, khai ca",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "duyet": {
           "quyen": "nhan-su:cham-cong-duyet",
           "nhan": "Chốt, mở lại công",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Chấm công — duyệt / từ chối đơn, chốt / mở lại / huỷ bảng công",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         },
         "huy": {
           "quyen": "nhan-su:cham-cong-duyet",
@@ -204,7 +470,60 @@
           "loai": "huy"
         }
       },
-      "vongDoi": "nhan-su.bang-cong",
+      "vongDoi": {
+        "type": "nhan-su.bang-cong",
+        "label": "Bảng công",
+        "ghiChu": [
+          "Luồng bảng công một chi nhánh × một kỳ (bizcity_document@1 §5, documents.workflow; CANON R-WF-15).",
+          "Lõi quyết định chuyển; action ghi trạng thái và kiểm nghiệp vụ (đơn chờ duyệt, trần công, phép năm, bảng lương đã khoá): api/cham-cong.ts."
+        ],
+        "states": {
+          "open": {
+            "group": "draft",
+            "label": "Đang chấm"
+          },
+          "closed": {
+            "group": "done",
+            "label": "Đã chốt"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "chot": {
+            "title": "Chốt công",
+            "from": [
+              "open"
+            ],
+            "to": "closed",
+            "permission": "nhan-su:cham-cong-duyet"
+          },
+          "mo-lai": {
+            "title": "Mở lại công",
+            "from": [
+              "closed"
+            ],
+            "to": "open",
+            "permission": "nhan-su:cham-cong-duyet",
+            "requires": [
+              "reason"
+            ]
+          },
+          "huy": {
+            "title": "Huỷ",
+            "from": [
+              "open"
+            ],
+            "to": "cancelled",
+            "permission": "nhan-su:cham-cong-duyet",
+            "requires": [
+              "reason"
+            ]
+          }
+        }
+      },
       "phamVi": "chi-nhanh",
       "phuTrach": {
         "nghiepVu": "",
@@ -242,7 +561,67 @@
           "loai": "ghi"
         }
       },
-      "vongDoi": "nhan-su.don-tu",
+      "vongDoi": {
+        "type": "nhan-su.don-tu",
+        "label": "Đơn",
+        "ghiChu": [
+          "Luồng đơn từ (phép, việc riêng, ốm, làm thêm, quên chấm công…) — bizcity_document@1 §5, documents.workflow; CANON R-WF-15.",
+          "Lõi quyết định chuyển và tách nhiệm (sod: người lập không tự duyệt — mã NS_DT_SOD giữ nguyên qua api/quy-trinh.ts).",
+          "Đơn lập ra là chờ duyệt ngay (không có nháp); từ chối thuộc nhóm draft như yêu cầu thanh toán của lõi (lõi cần ≥ 1 trạng thái draft)."
+        ],
+        "states": {
+          "submitted": {
+            "group": "pending",
+            "label": "Chờ duyệt"
+          },
+          "approved": {
+            "group": "approved",
+            "label": "Đã duyệt"
+          },
+          "rejected": {
+            "group": "draft",
+            "label": "Đã từ chối"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "duyet": {
+            "title": "Duyệt",
+            "from": [
+              "submitted"
+            ],
+            "to": "approved",
+            "permission": "nhan-su:cham-cong-duyet",
+            "sod": true
+          },
+          "tu-choi": {
+            "title": "Từ chối",
+            "from": [
+              "submitted"
+            ],
+            "to": "rejected",
+            "permission": "nhan-su:cham-cong-duyet",
+            "requires": [
+              "reason"
+            ]
+          },
+          "huy": {
+            "title": "Huỷ",
+            "from": [
+              "submitted",
+              "approved"
+            ],
+            "to": "cancelled",
+            "permission": "nhan-su:cham-cong-lap",
+            "requires": [
+              "reason"
+            ]
+          }
+        }
+      },
       "phamVi": "chi-nhanh",
       "phuTrach": {
         "nghiepVu": "",
@@ -267,17 +646,37 @@
         "xem": {
           "quyen": "nhan-su:phep-nam-xem",
           "nhan": "Xem sổ phép",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Phép năm — xem sổ phép, phiếu điều chỉnh",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "them": {
           "quyen": "nhan-su:phep-nam-lap",
           "nhan": "Lập phiếu điều chỉnh phép",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Phép năm — lập / huỷ phiếu điều chỉnh chờ duyệt",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "duyet": {
           "quyen": "nhan-su:phep-nam-duyet",
           "nhan": "Duyệt phiếu, chốt / mở lại phép năm",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Phép năm — duyệt / huỷ phiếu điều chỉnh đã duyệt, chốt / mở lại phép năm",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         }
       },
       "phamVi": "chi-nhanh",
@@ -324,7 +723,12 @@
         "bao-mat": {
           "quyen": "nhan-su:luong-bao-mat-xem",
           "nhan": "Xem lương nhóm bảo mật",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Lương nhóm bảo mật — xem số chi tiết",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner"
+          ]
         },
         "huy": {
           "quyen": "nhan-su:bang-luong-huy",
@@ -332,7 +736,120 @@
           "loai": "huy"
         }
       },
-      "vongDoi": "nhan-su.bang-luong",
+      "vongDoi": {
+        "type": "nhan-su.bang-luong",
+        "label": "Bảng lương",
+        "ghiChu": [
+          "Luồng Bảng lương (bizcity_document@1 §5, năng lực documents.workflow, R-WF-1…7). CANON R-WF-15: module không tự viết logic duyệt.",
+          "Lõi (Workflow.plan, @bizcity/module-sdk) quyết định chuyển: trạng thái, cấp duyệt, quyền, lý do, tách nhiệm người tính.",
+          "Action nhan-su ghi trạng thái và nộp sổ: api/duyet-luong.ts, api/bang-luong.ts (huỷ). Cầu nối: api/quy-trinh.ts.",
+          "approved1 không có ở CSDL: bảng lưu status = submitted + approved1_by; quy-trinh.ts suy ra (không đổi cột).",
+          "paid do chi lương tự đặt / gỡ (api/chi-luong.ts) theo số còn phải chi — không phải thao tác người dùng nên không khai chuyển.",
+          "Tách nhiệm D044-7 rộng hơn sod của lõi: lõi chặn người tính lại lần cuối (createdBy); người gửi duyệt và người duyệt cấp 1",
+          "do duyet-luong.ts chặn thêm (NS_BL_SOD) — đề xuất lõi ở docs/learning/obs-0005.json."
+        ],
+        "states": {
+          "draft": {
+            "group": "draft",
+            "label": "Nháp"
+          },
+          "submitted": {
+            "group": "pending",
+            "label": "Chờ duyệt"
+          },
+          "approved1": {
+            "group": "pending",
+            "label": "Đã duyệt cấp 1"
+          },
+          "approved": {
+            "group": "approved",
+            "label": "Đã duyệt"
+          },
+          "posted": {
+            "group": "in_progress",
+            "label": "Đã ghi sổ"
+          },
+          "paid": {
+            "group": "done",
+            "label": "Đã chi"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "gui-duyet": {
+            "title": "Gửi duyệt",
+            "from": [
+              "draft"
+            ],
+            "to": "submitted",
+            "permission": "nhan-su:bang-luong-lap"
+          },
+          "duyet": {
+            "title": "Duyệt",
+            "levels": [
+              {
+                "from": "submitted",
+                "to": "approved1",
+                "permission": "nhan-su:bang-luong-duyet"
+              },
+              {
+                "from": "approved1",
+                "to": "approved",
+                "permission": "nhan-su:bang-luong-duyet"
+              }
+            ],
+            "sod": true
+          },
+          "tra-lai": {
+            "title": "Trả lại",
+            "from": [
+              "submitted",
+              "approved1",
+              "approved"
+            ],
+            "to": "draft",
+            "permission": "nhan-su:bang-luong-duyet",
+            "requires": [
+              "reason"
+            ]
+          },
+          "ghi-so": {
+            "title": "Ghi sổ",
+            "from": [
+              "approved"
+            ],
+            "to": "posted",
+            "permission": "nhan-su:bang-luong-duyet",
+            "ledger": true
+          },
+          "bo-ghi-so": {
+            "title": "Bỏ ghi sổ",
+            "from": [
+              "posted"
+            ],
+            "to": "draft",
+            "permission": "nhan-su:bang-luong-bo-duyet",
+            "requires": [
+              "reason"
+            ],
+            "ledger": true
+          },
+          "huy": {
+            "title": "Huỷ",
+            "from": [
+              "draft"
+            ],
+            "to": "cancelled",
+            "permission": "nhan-su:bang-luong-huy",
+            "requires": [
+              "reason"
+            ]
+          }
+        }
+      },
       "phamVi": "chi-nhanh",
       "phuTrach": {
         "nghiepVu": "",
@@ -357,17 +874,37 @@
         "xem": {
           "quyen": "nhan-su:nang-suat-xem",
           "nhan": "Xem quỹ năng suất, % đạt chỉ tiêu, số chia từng người",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Lương năng suất — xem quỹ năng suất cửa hàng, doanh thu, số chia từng người",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "them": {
           "quyen": "nhan-su:nang-suat-lap",
           "nhan": "Lập / sửa / huỷ quỹ nháp",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Lương năng suất — lập / sửa / huỷ quỹ nháp (doanh thu, chỉ tiêu, hệ số, công, giờ hỗ trợ)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "duyet": {
           "quyen": "nhan-su:nang-suat-duyet",
           "nhan": "Duyệt / bỏ duyệt quỹ",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Lương năng suất — duyệt / bỏ duyệt quỹ năng suất (số chia vào bảng lương tháng)",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         }
       },
       "phamVi": "chi-nhanh",
@@ -394,20 +931,154 @@
         "xem": {
           "quyen": "nhan-su:thuong-xem",
           "nhan": "Xem đợt thưởng, trích trước",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Thưởng, lương tháng 13 — xem đợt thưởng, trích trước",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "them": {
           "quyen": "nhan-su:thuong-lap",
           "nhan": "Lập / tính / gửi duyệt đợt thưởng, lập phiếu trích trước",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Thưởng — lập / tính / gửi duyệt / huỷ đợt thưởng nháp, lập phiếu trích trước (ghi sổ ngay)",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "duyet": {
           "quyen": "nhan-su:thuong-duyet",
           "nhan": "Duyệt, ghi sổ, bỏ ghi sổ đợt thưởng; huỷ trích trước",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Thưởng — duyệt / trả lại / ghi sổ / bỏ ghi sổ đợt thưởng, huỷ phiếu trích trước",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         }
       },
-      "vongDoi": "nhan-su.dot-thuong",
+      "vongDoi": {
+        "type": "nhan-su.dot-thuong",
+        "label": "Đợt thưởng",
+        "ghiChu": [
+          "Luồng Đợt thưởng (bizcity_document@1 §5, năng lực documents.workflow, R-WF-1…7). CANON R-WF-15: module không tự viết logic duyệt.",
+          "Lõi (Workflow.plan, @bizcity/module-sdk) quyết định chuyển: trạng thái, cấp duyệt, quyền, lý do, tách nhiệm người tính.",
+          "Action nhan-su ghi trạng thái và nộp sổ: api/duyet-luong.ts, api/bang-luong.ts (huỷ). Cầu nối: api/quy-trinh.ts.",
+          "approved1 không có ở CSDL: bảng lưu status = submitted + approved1_by; quy-trinh.ts suy ra (không đổi cột).",
+          "paid do chi lương tự đặt / gỡ (api/chi-luong.ts) theo số còn phải chi — không phải thao tác người dùng nên không khai chuyển.",
+          "Tách nhiệm D044-7 rộng hơn sod của lõi: lõi chặn người tính lại lần cuối (createdBy); người gửi duyệt và người duyệt cấp 1",
+          "do duyet-luong.ts chặn thêm (NS_BL_SOD) — đề xuất lõi ở docs/learning/obs-0005.json.",
+          "Quyền theo action hiện có: bỏ ghi sổ dùng thuong-duyet, huỷ dùng thuong-lap."
+        ],
+        "states": {
+          "draft": {
+            "group": "draft",
+            "label": "Nháp"
+          },
+          "submitted": {
+            "group": "pending",
+            "label": "Chờ duyệt"
+          },
+          "approved1": {
+            "group": "pending",
+            "label": "Đã duyệt cấp 1"
+          },
+          "approved": {
+            "group": "approved",
+            "label": "Đã duyệt"
+          },
+          "posted": {
+            "group": "in_progress",
+            "label": "Đã ghi sổ"
+          },
+          "paid": {
+            "group": "done",
+            "label": "Đã chi"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "gui-duyet": {
+            "title": "Gửi duyệt",
+            "from": [
+              "draft"
+            ],
+            "to": "submitted",
+            "permission": "nhan-su:thuong-lap"
+          },
+          "duyet": {
+            "title": "Duyệt",
+            "levels": [
+              {
+                "from": "submitted",
+                "to": "approved1",
+                "permission": "nhan-su:thuong-duyet"
+              },
+              {
+                "from": "approved1",
+                "to": "approved",
+                "permission": "nhan-su:thuong-duyet"
+              }
+            ],
+            "sod": true
+          },
+          "tra-lai": {
+            "title": "Trả lại",
+            "from": [
+              "submitted",
+              "approved1",
+              "approved"
+            ],
+            "to": "draft",
+            "permission": "nhan-su:thuong-duyet",
+            "requires": [
+              "reason"
+            ]
+          },
+          "ghi-so": {
+            "title": "Ghi sổ",
+            "from": [
+              "approved"
+            ],
+            "to": "posted",
+            "permission": "nhan-su:thuong-duyet",
+            "ledger": true
+          },
+          "bo-ghi-so": {
+            "title": "Bỏ ghi sổ",
+            "from": [
+              "posted"
+            ],
+            "to": "draft",
+            "permission": "nhan-su:thuong-duyet",
+            "requires": [
+              "reason"
+            ],
+            "ledger": true
+          },
+          "huy": {
+            "title": "Huỷ",
+            "from": [
+              "draft"
+            ],
+            "to": "cancelled",
+            "permission": "nhan-su:thuong-lap",
+            "requires": [
+              "reason"
+            ]
+          }
+        }
+      },
       "phamVi": "chi-nhanh",
       "phuTrach": {
         "nghiepVu": "",
@@ -432,17 +1103,37 @@
         "xem": {
           "quyen": "nhan-su:chi-luong-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Chi lương, nộp BH / thuế — xem, đối chiếu",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "them": {
           "quyen": "nhan-su:chi-luong-lap",
           "nhan": "Tạm ứng nhiều người",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Chi lương, tạm ứng, nộp BH / KPCĐ / thuế — lập phiếu (ghi sổ)",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "huy": {
           "quyen": "nhan-su:chi-luong-huy",
           "nhan": "Huỷ phiếu",
-          "loai": "huy"
+          "loai": "huy",
+          "moTa": "Chi lương, nộp — huỷ phiếu (đảo bút toán)",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         }
       },
       "phamVi": "chi-nhanh",
@@ -511,12 +1202,23 @@
         "duyet": {
           "quyen": "nhan-su:lenh-chi-duyet",
           "nhan": "Duyệt cấp 1, trả lại",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Lệnh chi lương — duyệt cấp 1 (kế toán trưởng), trả lại người lập",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         },
         "duyet-2": {
           "quyen": "nhan-su:lenh-chi-duyet-2",
           "nhan": "Duyệt cấp 2",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Lệnh chi lương — duyệt cấp 2 (chủ đơn vị / giám đốc tài chính)",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner"
+          ]
         },
         "chuyen": {
           "quyen": "nhan-su:chi-luong-lap",
@@ -529,7 +1231,118 @@
           "loai": "huy"
         }
       },
-      "vongDoi": "nhan-su.lenh-chi",
+      "vongDoi": {
+        "type": "nhan-su.lenh-chi",
+        "label": "Lệnh chi lương",
+        "ghiChu": [
+          "Lệnh chi lương (tài liệu nghiệp vụ lương §5.1 bước 3–5; phiếu NT-NS-001) — bizcity_document@1 §5, documents.workflow; CANON R-WF-15.",
+          "Duyệt hai cấp, mỗi cấp một quyền: cấp 1 kế toán trưởng (lenh-chi-duyet), cấp 2 chủ đơn vị / giám đốc tài chính (lenh-chi-duyet-2).",
+          "Lõi chặn người lập tự duyệt (sod); người đã duyệt cấp 1 không duyệt tiếp cấp 2 do api/lenh-chi.ts chặn (NS_LC_SOD) — như bảng lương (obs-0005).",
+          "approved1 không có ở CSDL: lệnh lưu status = submitted + approved1_by; api/lenh-chi.ts suy ra (như bảng lương).",
+          "\"Đã chuyển\" chạm sổ: sinh phiếu chi lương từng dòng (api/lenh-chi.ts#daChuyen)."
+        ],
+        "states": {
+          "draft": {
+            "group": "draft",
+            "label": "Nháp"
+          },
+          "submitted": {
+            "group": "pending",
+            "label": "Chờ duyệt cấp 1"
+          },
+          "approved1": {
+            "group": "pending",
+            "label": "Chờ duyệt cấp 2"
+          },
+          "approved": {
+            "group": "approved",
+            "label": "Đã duyệt — chờ chuyển"
+          },
+          "transferred": {
+            "group": "done",
+            "label": "Đã chuyển, đã ghi sổ"
+          },
+          "bounced": {
+            "group": "cancelled",
+            "label": "Ngân hàng trả về"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "gui-duyet": {
+            "title": "Gửi duyệt",
+            "from": [
+              "draft"
+            ],
+            "to": "submitted",
+            "permission": "nhan-su:chi-luong-lap"
+          },
+          "duyet": {
+            "title": "Duyệt",
+            "levels": [
+              {
+                "from": "submitted",
+                "to": "approved1",
+                "permission": "nhan-su:lenh-chi-duyet"
+              },
+              {
+                "from": "approved1",
+                "to": "approved",
+                "permission": "nhan-su:lenh-chi-duyet-2"
+              }
+            ],
+            "sod": true
+          },
+          "tra-lai": {
+            "title": "Trả lại",
+            "from": [
+              "submitted",
+              "approved1",
+              "approved"
+            ],
+            "to": "draft",
+            "permission": "nhan-su:lenh-chi-duyet",
+            "requires": [
+              "reason"
+            ]
+          },
+          "da-chuyen": {
+            "title": "Ghi đã chuyển",
+            "from": [
+              "approved"
+            ],
+            "to": "transferred",
+            "permission": "nhan-su:chi-luong-lap",
+            "ledger": true
+          },
+          "tra-ve": {
+            "title": "Ngân hàng trả về",
+            "from": [
+              "transferred"
+            ],
+            "to": "bounced",
+            "permission": "nhan-su:chi-luong-huy",
+            "requires": [
+              "reason"
+            ],
+            "ledger": true
+          },
+          "huy": {
+            "title": "Huỷ",
+            "from": [
+              "draft"
+            ],
+            "to": "cancelled",
+            "permission": "nhan-su:chi-luong-lap",
+            "requires": [
+              "reason"
+            ]
+          }
+        }
+      },
       "phamVi": "chi-nhanh",
       "phuTrach": {
         "nghiepVu": "",
@@ -611,17 +1424,37 @@
         "xem": {
           "quyen": "nhan-su:thue-tncn-xem",
           "nhan": "Xem bảng kê đã khấu trừ, tờ khai 05/KK-TNCN, cam kết / uỷ quyền, quyết toán năm",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Thuế TNCN — xem bảng kê đã khấu trừ, cam kết / uỷ quyền, quyết toán năm (thu nhập từng người)",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "them": {
           "quyen": "nhan-su:thue-tncn-lap",
           "nhan": "Lưu cam kết / uỷ quyền, lập / tính lại / huỷ quyết toán nháp",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Thuế TNCN — lưu cam kết / uỷ quyền, lập / tính lại / huỷ quyết toán năm nháp",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "duyet": {
           "quyen": "nhan-su:thue-tncn-duyet",
           "nhan": "Ghi sổ, bỏ ghi sổ quyết toán năm; ghi nhận / huỷ lần nộp tờ khai 05/KK-TNCN",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Thuế TNCN — ghi sổ / bỏ ghi sổ quyết toán năm, ghi nhận / huỷ lần nộp tờ khai 05/KK-TNCN",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         },
         "mo-bo-sung": {
           "quyen": "nhan-su:thue-tncn-duyet",
@@ -705,12 +1538,24 @@
         "don-vi-bhxh": {
           "quyen": "nhan-su:don-vi-bhxh-sua",
           "nhan": "Thêm / sửa đơn vị BHXH",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Đơn vị BHXH — thêm / sửa (mã đơn vị, cơ quan nhận, chi nhánh nộp chung)",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         },
         "cai-dat-sua": {
           "quyen": "nhan-su:cai-dat-sua",
           "nhan": "Khai danh mục vùng lương, đợt trả lương; cấp cơ cấu và cách chọn nơi làm việc của chức vụ (đồng bộ chức vụ từ vai trò cần thêm users:write)",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Cài đặt nhân sự – lương — khai danh mục vùng lương (sửa vùng pháp lý đổi vùng của hồ sơ gắn mục), đợt trả lương",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         }
       },
       "phamVi": "chi-nhanh",

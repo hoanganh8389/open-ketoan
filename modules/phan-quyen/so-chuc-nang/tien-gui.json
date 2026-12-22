@@ -56,7 +56,17 @@
         "xem": {
           "quyen": "quy:cn-thu-chi-tien-gui-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Thu, chi tiền gửi — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -84,7 +94,17 @@
         "xem": {
           "quyen": "quy:cn-phieu-chuyen-tien-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Chuyển tiền nội bộ — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -113,17 +133,47 @@
         "xem": {
           "quyen": "quy:cn-so-tien-gui-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ tiền gửi ngân hàng — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "quy:cn-so-tien-gui-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ tiền gửi ngân hàng — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "quy:cn-so-tien-gui-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ tiền gửi ngân hàng — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -152,17 +202,47 @@
         "xem": {
           "quyen": "quy:cn-so-du-ngan-hang-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Bảng kê số dư ngân hàng — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "quy:cn-so-du-ngan-hang-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Bảng kê số dư ngân hàng — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "quy:cn-so-du-ngan-hang-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Bảng kê số dư ngân hàng — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -191,17 +271,47 @@
         "xem": {
           "quyen": "quy:cn-chuyen-tien-noi-bo-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ chi tiết chuyển tiền nội bộ — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "quy:cn-chuyen-tien-noi-bo-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ chi tiết chuyển tiền nội bộ — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "quy:cn-chuyen-tien-noi-bo-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ chi tiết chuyển tiền nội bộ — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -238,17 +348,47 @@
         "xem": {
           "quyen": "ke-toan:cn-bao-cao-tien-vay-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ chi tiết tiền vay — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "ke-toan:cn-bao-cao-tien-vay-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ chi tiết tiền vay — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ke-toan:cn-bao-cao-tien-vay-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ chi tiết tiền vay — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,

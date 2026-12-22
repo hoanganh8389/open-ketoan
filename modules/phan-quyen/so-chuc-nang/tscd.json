@@ -35,12 +35,28 @@
         "xem": {
           "quyen": "tai-san:the-tai-san-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Thẻ tài sản (tăng / giảm TSCĐ): Xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ]
         },
         "them": {
           "quyen": "tai-san:the-tai-san-lap",
           "nhan": "Thêm / nhập Excel",
           "loai": "ghi",
+          "moTa": "Thẻ tài sản (tăng / giảm TSCĐ): Thêm / nhập Excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "POST /api/v1/assets",
             "POST /api/v1/assets/import"
@@ -50,6 +66,13 @@
           "quyen": "tai-san:the-tai-san-sua",
           "nhan": "Sửa (cả ghi giảm, tạm ngừng, ảnh)",
           "loai": "ghi",
+          "moTa": "Thẻ tài sản (tăng / giảm TSCĐ): Sửa (cả ghi giảm, tạm ngừng, ảnh)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "PUT /api/v1/assets/:code",
             "PUT /api/v1/assets/:code/photo"
@@ -59,6 +82,13 @@
           "quyen": "tai-san:the-tai-san-xoa",
           "nhan": "Xoá thẻ chưa trích",
           "loai": "huy",
+          "moTa": "Thẻ tài sản (tăng / giảm TSCĐ): Xoá thẻ chưa trích",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "DELETE /api/v1/assets/:code"
           ]
@@ -67,6 +97,13 @@
           "quyen": "tai-san:the-tai-san-ghi-so",
           "nhan": "Lập chứng từ ghi tăng / điều chuyển",
           "loai": "ghi",
+          "moTa": "Thẻ tài sản (tăng / giảm TSCĐ): Lập chứng từ ghi tăng / điều chuyển",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "POST /api/v1/assets/:code/postings",
             "POST /api/v1/asset-events/:id/transfer-posting"
@@ -98,12 +135,28 @@
         "xem": {
           "quyen": "tai-san:bien-dong-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ]
         },
         "them": {
           "quyen": "tai-san:bien-dong-lap",
           "nhan": "Thêm sự kiện",
           "loai": "ghi",
+          "moTa": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Thêm sự kiện",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "POST /api/v1/assets/:code/events"
           ]
@@ -112,6 +165,13 @@
           "quyen": "tai-san:bien-dong-xoa",
           "nhan": "Xoá sự kiện",
           "loai": "huy",
+          "moTa": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Xoá sự kiện",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "DELETE /api/v1/asset-events/:id"
           ]
@@ -142,7 +202,17 @@
         "xem": {
           "quyen": "tai-san:cn-ghi-giam-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Ghi giảm tài sản cố định — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -171,17 +241,47 @@
         "xem": {
           "quyen": "ke-toan:cn-bao-cao-so-tai-san-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ tài sản cố định — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "ke-toan:cn-bao-cao-so-tai-san-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ tài sản cố định — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ke-toan:cn-bao-cao-so-tai-san-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ tài sản cố định — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -210,17 +310,47 @@
         "xem": {
           "quyen": "ke-toan:cn-bao-cao-tai-san-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Tổng hợp tài sản cố định — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "ke-toan:cn-bao-cao-tai-san-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Tổng hợp tài sản cố định — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ke-toan:cn-bao-cao-tai-san-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Tổng hợp tài sản cố định — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,

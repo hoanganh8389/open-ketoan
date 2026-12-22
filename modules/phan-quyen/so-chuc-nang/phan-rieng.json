@@ -26,7 +26,17 @@
         "xem": {
           "quyen": "ke-toan:cn-chung-tu-bang-diem-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Bảng điểm đầu vào — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -75,12 +85,28 @@
         "xem": {
           "quyen": "mua-hang:khoi-dau-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Xem màn nhập dữ liệu khởi đầu",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ]
         },
         "nhap": {
           "quyen": "mua-hang:khoi-dau-nhap",
           "nhan": "Ghi dữ liệu khởi đầu (giá mua, cân tồn, tồn max)",
           "loai": "ghi",
+          "moTa": "Ghi dữ liệu khởi đầu: giá mua, cân tồn, tồn max (còn cần quyền danh mục)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "POST /api/v1/stock/init/prices/import",
             "POST /api/v1/stock/init/reconcile/import",
@@ -113,7 +139,17 @@
         "xem": {
           "quyen": "ke-toan:cn-nghiep-vu-cong-thuc-gia-von-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Công thức giá vốn — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -141,7 +177,17 @@
         "xem": {
           "quyen": "tai-san:cn-ke-hoach-khau-hao-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Kế hoạch khấu hao, phân bổ — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -225,12 +271,28 @@
         "xem": {
           "quyen": "thue:phan-loai-dai-han-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Phân loại dài hạn (B01): Xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ]
         },
         "luu": {
           "quyen": "thue:phan-loai-dai-han-luu",
           "nhan": "Lưu phần dài hạn",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Phân loại dài hạn (B01): Lưu phần dài hạn",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         }
       },
       "keoTheo": true,
@@ -259,17 +321,47 @@
         "xem": {
           "quyen": "ke-toan:cn-bao-cao-cong-no-noi-bo-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Tổng hợp công nợ nội bộ — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "ke-toan:cn-bao-cao-cong-no-noi-bo-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Tổng hợp công nợ nội bộ — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ke-toan:cn-bao-cao-cong-no-noi-bo-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Tổng hợp công nợ nội bộ — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -298,17 +390,47 @@
         "xem": {
           "quyen": "ke-toan:cn-bao-cao-cong-no-noi-bo-chi-tiet-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Chi tiết công nợ nội bộ — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "ke-toan:cn-bao-cao-cong-no-noi-bo-chi-tiet-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Chi tiết công nợ nội bộ — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ke-toan:cn-bao-cao-cong-no-noi-bo-chi-tiet-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Chi tiết công nợ nội bộ — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -337,17 +459,47 @@
         "xem": {
           "quyen": "quy:cn-nhat-ky-chi-tien-khoan-muc-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ nhật ký chi tiền theo khoản mục — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "quy:cn-nhat-ky-chi-tien-khoan-muc-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ nhật ký chi tiền theo khoản mục — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "quy:cn-nhat-ky-chi-tien-khoan-muc-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ nhật ký chi tiền theo khoản mục — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,

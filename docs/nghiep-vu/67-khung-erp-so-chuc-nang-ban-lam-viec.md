@@ -93,11 +93,11 @@ Menu trái, trang /bao-cao, trang phân hệ (nút Chức năng), HT12 và Bàn 
 
 ## 7. Vòng đời chứng từ (22/12/2026)
 
-Mọi chứng từ có trạng thái đi theo **workflow của lõi** (`<tên>.workflow.yaml`): trạng thái, bước, khoá quyền từng bước, bắt lý do, duyệt nhiều cấp, tách người lập / duyệt, bước chạm sổ. Chức năng trong sổ trỏ tới bằng `"vongDoi"`; cổng quyền (Q10) kiểm. Cách khai: [DANG-KY-CHUC-NANG.md](../standard/phan-quyen/DANG-KY-CHUC-NANG.md) mục 2b. Xem: HT12 › Sổ chức năng cột Vòng đời, `GET /api/v1/so-chuc-nang/vong-doi`.
+Mọi chứng từ có trạng thái đi theo **workflow của lõi**, khai ngay ở chức năng trong sổ (`"vongDoi"`): trạng thái, bước, khoá quyền từng bước, bắt lý do, duyệt nhiều cấp, tách người lập / duyệt, bước chạm sổ. Cổng quyền (Q10) kiểm. Khoá quyền cũng khai ở sổ (thao tác: `moTa`, `ruiRo`, `vaiTro`), manifest chỉ là bản sinh (Q11) — một nơi khai duy nhất. Cách khai: [DANG-KY-CHUC-NANG.md](../standard/phan-quyen/DANG-KY-CHUC-NANG.md) mục 2b. Xem: HT12 › Sổ chức năng cột Vòng đời, `GET /api/v1/so-chuc-nang/vong-doi`.
 
 **Đã nối (10):** chứng từ mua hàng (MH11), đề nghị thanh toán, bảng công, bảng lương, chi cộng tác viên, đổi số tài khoản, đơn từ, đợt thưởng, lệnh chi, quyết toán nghỉ việc.
 
 **Còn việc chuyển dần** (mỗi lần một loại, chạy ổn mới làm loại sau):
 1. Chứng từ mua và đề nghị thanh toán: bước còn gác bằng quyền chung (`documents:write`, `payments:approve`) → đổi sang khoá của thao tác (cổng đang nhắc 12 chỗ). Đổi kèm test phân quyền Mua / Quỹ.
 2. Chứng từ đang viết tay luồng trạng thái trong mã, ưu tiên theo mức dùng: Chuyển kho (KHO01), Thu / Chi tiền, Thu tiền gửi, Uỷ nhiệm chi (ACC51–54), Bán hàng / Trả lại (BH10, BH11), Phiếu điều chỉnh kế toán (ACC16), Kiểm kê kho (KHO02), Đơn đặt hàng (BH20), Đề nghị điều chuyển (KHO04), Xuất kho điều chỉnh (BH06), Ghi tăng TSCĐ (ACC28), rồi các chứng từ Nhân sự còn lại (NSU03, 05, 08, 11, 13, 15, 17), định mức tồn (MH17), điều chuyển về cửa hàng (MH19).
-   Mỗi loại: viết `<tên>.workflow.yaml` (giữ đúng trạng thái đang có trong CSDL) → thêm thao tác cho từng bước trong sổ → mã chuyển trạng thái gọi `plan()` → `"vongDoi"` trong sổ → chạy cổng + test của màn.
+   Mỗi loại: thêm thao tác cho từng bước + `"vongDoi"` trong sổ (giữ đúng trạng thái đang có trong CSDL) → mã chuyển trạng thái gọi `vongDoiTuSo(...).plan()` → chạy cổng + test của màn.

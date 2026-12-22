@@ -31,107 +31,191 @@
     },
     {
       "key": "thue:bo-tich-xuat-vat",
-      "lyDo": "Ô Xuất VAT trên dòng đơn mua, chính sách mua, đơn bán, chính sách bán (cả Mua và Bán)."
+      "lyDo": "Ô Xuất VAT trên dòng đơn mua, chính sách mua, đơn bán, chính sách bán (cả Mua và Bán).",
+      "moTa": "Bỏ tích Xuất VAT: đổi ô Xuất VAT trên dòng đơn mua, chính sách mua, đơn bán, chính sách bán (cả Mua và Bán)",
+      "ruiRo": "high",
+      "vaiTro": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ]
     },
     {
       "key": "pos:einvoice-result",
-      "lyDo": "Khoá cài đặt website báo kết quả phát hành hoá đơn — không gán cho người dùng."
+      "lyDo": "Khoá cài đặt website báo kết quả phát hành hoá đơn — không gán cho người dùng.",
+      "moTa": "Website báo kết quả phát hành hoá đơn đơn chờ (NT-BH-110) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
+      "ruiRo": "low"
     },
     {
       "key": "phieu-ban:einvoice-result",
-      "lyDo": "Khoá cài đặt website báo kết quả phát hành hoá đơn — không gán cho người dùng."
+      "lyDo": "Khoá cài đặt website báo kết quả phát hành hoá đơn — không gán cho người dùng.",
+      "moTa": "Website báo kết quả phát hành hoá đơn phiếu bán (NT-BH-130 P3) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
+      "ruiRo": "low"
     },
     {
       "key": "ke-toan:but-toan-xem",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Xem bút toán tổng hợp",
+      "ruiRo": "low"
     },
     {
       "key": "ke-toan:but-toan-lap",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Lập / sửa bút toán tổng hợp (cửa nạp chứng từ)",
+      "ruiRo": "low"
     },
     {
       "key": "ke-toan:but-toan-huy",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Huỷ bút toán tổng hợp",
+      "ruiRo": "low"
     },
     {
       "key": "kho:dieu-chinh-xem",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Xem phiếu điều chỉnh kho",
+      "ruiRo": "low",
+      "vaiTro": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer",
+        "staff"
+      ]
     },
     {
       "key": "kho:dieu-chinh-lap",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Lập / sửa phiếu điều chỉnh kho (cửa nạp chứng từ)",
+      "ruiRo": "low",
+      "vaiTro": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "staff"
+      ]
     },
     {
       "key": "kho:dieu-chinh-huy",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Huỷ phiếu điều chỉnh kho",
+      "ruiRo": "low"
     },
     {
       "key": "kho:dieu-chinh-duyet",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Duyệt / bỏ duyệt phiếu nhập, xuất kho lập ở Kho",
+      "ruiRo": "high",
+      "vaiTro": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ]
     },
     {
       "key": "mua-hang:phieu-mua-xem",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Xem phiếu mua hàng",
+      "ruiRo": "low"
     },
     {
       "key": "mua-hang:phieu-mua-lap",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Lập / sửa phiếu mua hàng (cửa nạp chứng từ)",
+      "ruiRo": "low"
     },
     {
       "key": "mua-hang:phieu-mua-huy",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Huỷ phiếu mua hàng",
+      "ruiRo": "low"
     },
     {
       "key": "mua-hang:tra-ncc-xem",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Xem phiếu trả hàng nhà cung cấp",
+      "ruiRo": "low"
     },
     {
       "key": "mua-hang:tra-ncc-lap",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Lập / sửa phiếu trả hàng nhà cung cấp (cửa nạp chứng từ)",
+      "ruiRo": "low"
     },
     {
       "key": "mua-hang:tra-ncc-huy",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Huỷ phiếu trả hàng nhà cung cấp",
+      "ruiRo": "low"
     },
     {
       "key": "mua-hang:nha-cung-cap-xem",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Xem nhà cung cấp mua hàng",
+      "ruiRo": "low",
+      "vaiTro": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor"
+      ]
     },
     {
       "key": "quy:chi-tien-xem",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Xem phiếu chi trả nhà cung cấp",
+      "ruiRo": "low"
     },
     {
       "key": "quy:chi-tien-lap",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Lập / sửa phiếu chi trả nhà cung cấp (cửa nạp chứng từ)",
+      "ruiRo": "low"
     },
     {
       "key": "quy:chi-tien-huy",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Huỷ phiếu chi trả nhà cung cấp",
+      "ruiRo": "low"
     },
     {
       "key": "quy:chuyen-tien-xem",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Xem phiếu chuyển tiền",
+      "ruiRo": "low"
     },
     {
       "key": "quy:chuyen-tien-lap",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Lập / sửa phiếu chuyển tiền (cửa nạp chứng từ)",
+      "ruiRo": "low"
     },
     {
       "key": "quy:chuyen-tien-huy",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Huỷ phiếu chuyển tiền",
+      "ruiRo": "low"
     },
     {
       "key": "quy:thu-tien-xem",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Xem phiếu thu tiền khách hàng",
+      "ruiRo": "low"
     },
     {
       "key": "quy:thu-tien-lap",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Lập / sửa phiếu thu tiền khách hàng (cửa nạp chứng từ)",
+      "ruiRo": "low"
     },
     {
       "key": "quy:thu-tien-huy",
-      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+      "lyDo": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn.",
+      "moTa": "Huỷ phiếu thu tiền khách hàng",
+      "ruiRo": "low"
     }
   ]
 }

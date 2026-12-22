@@ -80,6 +80,12 @@
           "quyen": "he-thong:don-vi-sua",
           "nhan": "Sửa thông tin / cài đặt",
           "loai": "ghi",
+          "moTa": "Sửa thông tin / cài đặt — Thông tin đơn vị, cài đặt",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ],
           "lenh": [
             "PUT /api/v1/tenant",
             "PUT /api/v1/settings/posting-modes",
@@ -93,6 +99,12 @@
           "quyen": "he-thong:don-vi-khoi-anh",
           "nhan": "Khối ảnh",
           "loai": "ghi",
+          "moTa": "Khối ảnh — Thông tin đơn vị, cài đặt",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ],
           "lenh": [
             "PUT /api/v1/tenant/image-blocks/:key"
           ]
@@ -124,7 +136,18 @@
         "xem": {
           "quyen": "he-thong:cn-cau-hinh-mau-in-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Mẫu in — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer",
+            "staff"
+          ]
         }
       },
       "keoTheo": true,
@@ -152,17 +175,47 @@
         "xem": {
           "quyen": "he-thong:cn-cau-hinh-bao-cao-chung-tu-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Báo cáo, chứng từ — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "he-thong:cn-cau-hinh-bao-cao-chung-tu-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Báo cáo, chứng từ — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "he-thong:cn-cau-hinh-bao-cao-chung-tu-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Báo cáo, chứng từ — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -250,6 +303,11 @@
           "quyen": "he-thong:khoa-api-them",
           "nhan": "Cấp khoá",
           "loai": "ghi",
+          "moTa": "Cấp khoá — Khoá API",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner"
+          ],
           "lenh": [
             "POST /api/v1/api-keys"
           ],
@@ -259,6 +317,11 @@
           "quyen": "he-thong:khoa-api-xoa",
           "nhan": "Thu hồi khoá",
           "loai": "huy",
+          "moTa": "Thu hồi khoá — Khoá API",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner"
+          ],
           "lenh": [
             "DELETE /api/v1/api-keys/:id"
           ],
@@ -290,7 +353,17 @@
         "xem": {
           "quyen": "he-thong:cn-cau-hinh-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Cấu hình hệ thống — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -318,12 +391,27 @@
         "xem": {
           "quyen": "mua-hang:cai-dat-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Xem cài đặt mua hàng",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ]
         },
         "sua": {
           "quyen": "mua-hang:cai-dat-sua",
           "nhan": "Lưu cài đặt",
           "loai": "ghi",
+          "moTa": "Lưu cài đặt mua hàng (còn cần quyền cấu hình)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ],
           "lenh": [
             "PUT /api/v1/purchase/settings"
           ],
@@ -409,7 +497,17 @@
         "xem": {
           "quyen": "he-thong:cn-huong-dan-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Thẻ hướng dẫn — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -437,7 +535,17 @@
         "xem": {
           "quyen": "he-thong:cn-loi-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Lỗi hệ thống — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -466,6 +574,13 @@
           "quyen": "mua-hang:ai-xem",
           "nhan": "Xem cấu hình, lịch sử nhận diện, mẫu học",
           "loai": "xem",
+          "moTa": "Xem cấu hình AI, lịch sử nhận diện, mẫu học (HT21)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "GET /api/v1/ai/cau-hinh",
             "GET /api/v1/ai/nhat-ky",
@@ -478,6 +593,12 @@
           "quyen": "mua-hang:ai-cau-hinh",
           "nhan": "Sửa cấu hình, đặt khoá API, thử kết nối, mẫu học",
           "loai": "ghi",
+          "moTa": "Sửa cấu hình AI, đặt khoá API, mẫu học (HT21)",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ],
           "lenh": [
             "PUT /api/v1/ai/cau-hinh",
             "POST /api/v1/ai/thu-ket-noi",
@@ -488,6 +609,13 @@
           "quyen": "mua-hang:ai-nhan-dien",
           "nhan": "Nhận diện văn bản từ bản scan",
           "loai": "ghi",
+          "moTa": "Nhận diện văn bản (hợp đồng…) từ bản scan bằng AI",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "GET /api/v1/ai/trang-thai",
             "POST /api/v1/ai/hop-dong/nhan-dien",
@@ -602,6 +730,15 @@
           "quyen": "mua-hang:bien-the-xem",
           "nhan": "Xem",
           "loai": "xem",
+          "moTa": "Xem biến thể mặt hàng",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
           "lenh": [
             "GET /api/v1/purchase/variants"
           ]
@@ -610,6 +747,12 @@
           "quyen": "mua-hang:bien-the-sua",
           "nhan": "Lưu đuôi mã tách riêng",
           "loai": "ghi",
+          "moTa": "Lưu biến thể mặt hàng (còn cần quyền cấu hình)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ],
           "lenh": [
             "PUT /api/v1/purchase/variants"
           ]
@@ -667,7 +810,17 @@
         "xem": {
           "quyen": "ke-toan:cn-tien-ich-du-lieu-goc-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Dữ liệu gốc — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -695,7 +848,17 @@
         "xem": {
           "quyen": "ke-toan:cn-tien-ich-add-in-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Add-in đang bật — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -804,7 +967,17 @@
         "xem": {
           "quyen": "he-thong:cn-tru-cot-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Trụ cột & mức đạt — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -859,17 +1032,47 @@
         "xem": {
           "quyen": "ke-toan:cn-bao-cao-kiem-tra-chung-tu-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "BC kiểm tra chứng từ, hoá đơn — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "ke-toan:cn-bao-cao-kiem-tra-chung-tu-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "BC kiểm tra chứng từ, hoá đơn — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ke-toan:cn-bao-cao-kiem-tra-chung-tu-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "BC kiểm tra chứng từ, hoá đơn — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -897,7 +1100,17 @@
         "xem": {
           "quyen": "ke-toan:cn-tien-ich-ct-mat-lien-ket-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "CT kế toán bị mất liên kết phiếu gốc — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -925,7 +1138,17 @@
         "xem": {
           "quyen": "ke-toan:cn-tien-ich-ct-lech-than-chi-tiet-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "CT kế toán lệch giữa thân và chi tiết — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -953,7 +1176,17 @@
         "xem": {
           "quyen": "ke-toan:cn-tien-ich-ct-lech-phieu-goc-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "CT kế toán lệch so với phiếu gốc — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -981,7 +1214,17 @@
         "xem": {
           "quyen": "ke-toan:cn-so-cai-but-toan-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Bút toán sổ cái — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1036,7 +1279,17 @@
         "xem": {
           "quyen": "ke-toan:cn-nghiep-vu-but-toan-mau-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Bút toán mẫu — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1064,7 +1317,17 @@
         "xem": {
           "quyen": "ke-toan:cn-nghiep-vu-but-toan-lap-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Bút toán lặp — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1113,7 +1376,17 @@
         "xem": {
           "quyen": "ke-toan:cn-yeu-cau-tai-chinh-ke-toan-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Yêu cầu nghiệp vụ Tài chính – Kế toán — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1183,17 +1456,47 @@
         "xem": {
           "quyen": "mua-hang:cn-hieu-nghiep-vu-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Phân tích hàng hoá và giá vốn — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "mua-hang:cn-hieu-nghiep-vu-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Phân tích hàng hoá và giá vốn — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "mua-hang:cn-hieu-nghiep-vu-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Phân tích hàng hoá và giá vốn — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1221,7 +1524,17 @@
         "xem": {
           "quyen": "mua-hang:cn-tong-quan-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Tổng quan và dữ liệu mẫu — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1270,7 +1583,17 @@
         "xem": {
           "quyen": "he-thong:cn-tich-hop-thu-api-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Thử API — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1319,7 +1642,17 @@
         "xem": {
           "quyen": "he-thong:cn-tich-hop-nguon-du-lieu-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Nguồn dữ liệu màn hình — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1590,6 +1923,15 @@
           "quyen": "ban-hang:chuong-trinh-xem",
           "nhan": "Xem",
           "loai": "xem",
+          "moTa": "Xem chương trình bán",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
           "lenh": [
             "GET /api/v1/sale-programs"
           ]
@@ -1598,6 +1940,13 @@
           "quyen": "ban-hang:chuong-trinh-lap",
           "nhan": "Thêm",
           "loai": "ghi",
+          "moTa": "Thêm chương trình bán",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "POST /api/v1/sale-programs"
           ]
@@ -1606,6 +1955,13 @@
           "quyen": "ban-hang:chuong-trinh-sua",
           "nhan": "Sửa / ngừng",
           "loai": "ghi",
+          "moTa": "Sửa / ngừng chương trình bán",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "PUT /api/v1/sale-programs/:id"
           ]
@@ -1614,6 +1970,13 @@
           "quyen": "ban-hang:chuong-trinh-han-muc",
           "nhan": "Đổi hạn mức cửa hàng",
           "loai": "ghi",
+          "moTa": "Đổi hạn mức chương trình bán theo cửa hàng",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "PUT /api/v1/sale-programs/:id/quotas"
           ]
@@ -1649,6 +2012,13 @@
           "quyen": "he-thong:chi-nhanh-them",
           "nhan": "Thêm",
           "loai": "ghi",
+          "moTa": "Thêm — Chi nhánh",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "POST /api/v1/branches"
           ]
@@ -1657,6 +2027,13 @@
           "quyen": "he-thong:chi-nhanh-sua",
           "nhan": "Sửa",
           "loai": "ghi",
+          "moTa": "Sửa — Chi nhánh",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "PATCH /api/v1/branches/:code"
           ]
@@ -1665,6 +2042,13 @@
           "quyen": "he-thong:chi-nhanh-xoa",
           "nhan": "Xoá",
           "loai": "huy",
+          "moTa": "Xoá — Chi nhánh",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "DELETE /api/v1/branches/:code"
           ]
@@ -1700,6 +2084,13 @@
           "quyen": "he-thong:kho-them",
           "nhan": "Thêm",
           "loai": "ghi",
+          "moTa": "Thêm — Danh mục kho",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "POST /api/v1/warehouses",
             "POST /api/v1/warehouses/quick"
@@ -1709,6 +2100,13 @@
           "quyen": "he-thong:kho-sua",
           "nhan": "Sửa",
           "loai": "ghi",
+          "moTa": "Sửa — Danh mục kho",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "PATCH /api/v1/warehouses/:code"
           ]
@@ -1717,6 +2115,13 @@
           "quyen": "he-thong:kho-xoa",
           "nhan": "Xoá",
           "loai": "huy",
+          "moTa": "Xoá — Danh mục kho",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "DELETE /api/v1/warehouses/:code"
           ]
@@ -1747,6 +2152,11 @@
           "quyen": "he-thong:nguoi-dung-them",
           "nhan": "Thêm",
           "loai": "ghi",
+          "moTa": "Thêm — Người dùng",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner"
+          ],
           "lenh": [
             "POST /api/v1/users"
           ],
@@ -1756,6 +2166,11 @@
           "quyen": "he-thong:nguoi-dung-sua",
           "nhan": "Sửa / khoá / đặt lại mật khẩu",
           "loai": "ghi",
+          "moTa": "Sửa / khoá / đặt lại mật khẩu — Người dùng",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner"
+          ],
           "lenh": [
             "PATCH /api/v1/users/:id"
           ],
@@ -1765,6 +2180,11 @@
           "quyen": "he-thong:nguoi-dung-gan-vai-tro",
           "nhan": "Gán / thu hồi vai trò",
           "loai": "ghi",
+          "moTa": "Gán / thu hồi vai trò — Người dùng",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner"
+          ],
           "lenh": [
             "POST /api/v1/users/:id/roles",
             "POST /api/v1/users/:id/roles/:assignmentId/revoke"
@@ -1824,17 +2244,47 @@
         "xem": {
           "quyen": "kho:cn-cho-nhap-xuat-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Chờ nhập / chờ xuất — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "kho:cn-cho-nhap-xuat-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Chờ nhập / chờ xuất — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "kho:cn-cho-nhap-xuat-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Chờ nhập / chờ xuất — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1890,6 +2340,15 @@
           "quyen": "mua-hang:hoa-don-ncc-xem",
           "nhan": "Xem",
           "loai": "xem",
+          "moTa": "Xem hoá đơn đầu vào của NCC",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
           "lenh": [
             "GET /api/v1/purchase/invoices/thay-the"
           ]
@@ -1898,6 +2357,13 @@
           "quyen": "mua-hang:hoa-don-ncc-sua",
           "nhan": "Xử lý (bỏ ghi sổ phiếu, thay hoá đơn)",
           "loai": "ghi",
+          "moTa": "Sửa hoá đơn đầu vào của NCC, xoá cách ghi mã đã học",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "POST /api/v1/purchase/invoices/:id/xu-ly-thay-the"
           ]
@@ -1966,30 +2432,170 @@
         "xem": {
           "quyen": "nhan-su:bang-luong-xem",
           "nhan": "Xem bảng chi cộng tác viên",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Bảng lương — xem (lương từng người)",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "them": {
           "quyen": "nhan-su:bang-luong-lap",
           "nhan": "Lập, tính lại, gửi duyệt bảng chi",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Bảng lương — lập, nhập công, tính lại (tính thử)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "duyet": {
           "quyen": "nhan-su:bang-luong-duyet",
           "nhan": "Duyệt, trả lại, ghi sổ",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Bảng lương — duyệt, trả lại, ghi sổ",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         },
         "bo-duyet": {
           "quyen": "nhan-su:bang-luong-bo-duyet",
           "nhan": "Bỏ ghi sổ",
-          "loai": "huy"
+          "loai": "huy",
+          "moTa": "Bảng lương — bỏ ghi sổ (đảo bút toán, về nháp)",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         },
         "huy": {
           "quyen": "nhan-su:bang-luong-huy",
           "nhan": "Huỷ bảng nháp",
-          "loai": "huy"
+          "loai": "huy",
+          "moTa": "Bảng lương — huỷ bảng nháp",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         }
       },
-      "vongDoi": "nhan-su.chi-cong-tac-vien",
+      "vongDoi": {
+        "type": "nhan-su.chi-cong-tac-vien",
+        "label": "Bảng chi cộng tác viên",
+        "ghiChu": [
+          "Luồng bảng chi thu nhập cho hồ sơ cộng tác viên (payroll_runs kind = contractor). Cùng trạng thái, cùng quyền với bảng lương (NT-NS-011 quy tắc 8, đề xuất).",
+          "Action: api/chi-ctv.ts (lập, tính, huỷ) và api/duyet-luong.ts (gửi duyệt, duyệt, trả lại, ghi sổ, bỏ ghi sổ). Cầu nối: api/quy-trinh.ts."
+        ],
+        "states": {
+          "draft": {
+            "group": "draft",
+            "label": "Nháp"
+          },
+          "submitted": {
+            "group": "pending",
+            "label": "Chờ duyệt"
+          },
+          "approved1": {
+            "group": "pending",
+            "label": "Đã duyệt cấp 1"
+          },
+          "approved": {
+            "group": "approved",
+            "label": "Đã duyệt"
+          },
+          "posted": {
+            "group": "in_progress",
+            "label": "Đã ghi sổ"
+          },
+          "paid": {
+            "group": "done",
+            "label": "Đã chi"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "gui-duyet": {
+            "title": "Gửi duyệt",
+            "from": [
+              "draft"
+            ],
+            "to": "submitted",
+            "permission": "nhan-su:bang-luong-lap"
+          },
+          "duyet": {
+            "title": "Duyệt",
+            "levels": [
+              {
+                "from": "submitted",
+                "to": "approved1",
+                "permission": "nhan-su:bang-luong-duyet"
+              },
+              {
+                "from": "approved1",
+                "to": "approved",
+                "permission": "nhan-su:bang-luong-duyet"
+              }
+            ],
+            "sod": true
+          },
+          "tra-lai": {
+            "title": "Trả lại",
+            "from": [
+              "submitted",
+              "approved1",
+              "approved"
+            ],
+            "to": "draft",
+            "permission": "nhan-su:bang-luong-duyet",
+            "requires": [
+              "reason"
+            ]
+          },
+          "ghi-so": {
+            "title": "Ghi sổ",
+            "from": [
+              "approved"
+            ],
+            "to": "posted",
+            "permission": "nhan-su:bang-luong-duyet",
+            "ledger": true
+          },
+          "bo-ghi-so": {
+            "title": "Bỏ ghi sổ",
+            "from": [
+              "posted"
+            ],
+            "to": "draft",
+            "permission": "nhan-su:bang-luong-bo-duyet",
+            "requires": [
+              "reason"
+            ],
+            "ledger": true
+          },
+          "huy": {
+            "title": "Huỷ",
+            "from": [
+              "draft"
+            ],
+            "to": "cancelled",
+            "permission": "nhan-su:bang-luong-huy",
+            "requires": [
+              "reason"
+            ]
+          }
+        }
+      },
       "phamVi": "chi-nhanh",
       "phuTrach": {
         "nghiepVu": "",
@@ -2016,6 +2622,15 @@
           "quyen": "quy:phieu-thu-xem",
           "nhan": "Xem",
           "loai": "xem",
+          "moTa": "Xem phiếu thu",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
           "lenh": [
             {
               "method": "GET",
@@ -2030,6 +2645,13 @@
           "quyen": "quy:phieu-thu-lap",
           "nhan": "Thêm",
           "loai": "ghi",
+          "moTa": "Lập phiếu thu",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             {
               "method": "POST",
@@ -2044,6 +2666,13 @@
           "quyen": "quy:phieu-thu-sua",
           "nhan": "Sửa",
           "loai": "ghi",
+          "moTa": "Sửa phiếu thu",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             {
               "method": "PUT",
@@ -2058,6 +2687,13 @@
           "quyen": "quy:phieu-thu-huy",
           "nhan": "Huỷ",
           "loai": "huy",
+          "moTa": "Huỷ phiếu thu",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             {
               "method": "POST",
@@ -2072,6 +2708,12 @@
           "quyen": "quy:phieu-thu-duyet",
           "nhan": "Duyệt / ghi sổ",
           "loai": "ghi",
+          "moTa": "Duyệt / ghi sổ phiếu thu",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ],
           "lenh": [
             {
               "method": "POST",
@@ -2110,6 +2752,15 @@
           "quyen": "quy:phieu-chi-xem",
           "nhan": "Xem",
           "loai": "xem",
+          "moTa": "Xem phiếu chi",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
           "lenh": [
             {
               "method": "GET",
@@ -2124,6 +2775,13 @@
           "quyen": "quy:phieu-chi-lap",
           "nhan": "Thêm",
           "loai": "ghi",
+          "moTa": "Lập phiếu chi",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             {
               "method": "POST",
@@ -2138,6 +2796,13 @@
           "quyen": "quy:phieu-chi-sua",
           "nhan": "Sửa",
           "loai": "ghi",
+          "moTa": "Sửa phiếu chi",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             {
               "method": "PUT",
@@ -2152,6 +2817,13 @@
           "quyen": "quy:phieu-chi-huy",
           "nhan": "Huỷ",
           "loai": "huy",
+          "moTa": "Huỷ phiếu chi",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             {
               "method": "POST",
@@ -2166,6 +2838,12 @@
           "quyen": "quy:phieu-chi-duyet",
           "nhan": "Duyệt / ghi sổ",
           "loai": "ghi",
+          "moTa": "Duyệt / ghi sổ phiếu chi",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ],
           "lenh": [
             {
               "method": "POST",
@@ -2204,6 +2882,15 @@
           "quyen": "quy:bao-co-xem",
           "nhan": "Xem",
           "loai": "xem",
+          "moTa": "Xem giấy báo có (thu tiền gửi)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
           "lenh": [
             {
               "method": "GET",
@@ -2218,6 +2905,13 @@
           "quyen": "quy:bao-co-lap",
           "nhan": "Thêm",
           "loai": "ghi",
+          "moTa": "Lập giấy báo có (thu tiền gửi)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             {
               "method": "POST",
@@ -2232,6 +2926,13 @@
           "quyen": "quy:bao-co-sua",
           "nhan": "Sửa",
           "loai": "ghi",
+          "moTa": "Sửa giấy báo có (thu tiền gửi)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             {
               "method": "PUT",
@@ -2246,6 +2947,13 @@
           "quyen": "quy:bao-co-huy",
           "nhan": "Huỷ",
           "loai": "huy",
+          "moTa": "Huỷ giấy báo có (thu tiền gửi)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             {
               "method": "POST",
@@ -2260,6 +2968,12 @@
           "quyen": "quy:bao-co-duyet",
           "nhan": "Duyệt / ghi sổ",
           "loai": "ghi",
+          "moTa": "Duyệt / ghi sổ giấy báo có (thu tiền gửi)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ],
           "lenh": [
             {
               "method": "POST",
@@ -2298,6 +3012,15 @@
           "quyen": "quy:bao-no-xem",
           "nhan": "Xem",
           "loai": "xem",
+          "moTa": "Xem giấy báo nợ (chi tiền gửi)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
           "lenh": [
             {
               "method": "GET",
@@ -2312,6 +3035,13 @@
           "quyen": "quy:bao-no-lap",
           "nhan": "Thêm",
           "loai": "ghi",
+          "moTa": "Lập giấy báo nợ (chi tiền gửi)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             {
               "method": "POST",
@@ -2326,6 +3056,13 @@
           "quyen": "quy:bao-no-sua",
           "nhan": "Sửa",
           "loai": "ghi",
+          "moTa": "Sửa giấy báo nợ (chi tiền gửi)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             {
               "method": "PUT",
@@ -2340,6 +3077,13 @@
           "quyen": "quy:bao-no-huy",
           "nhan": "Huỷ",
           "loai": "huy",
+          "moTa": "Huỷ giấy báo nợ (chi tiền gửi)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             {
               "method": "POST",
@@ -2354,6 +3098,12 @@
           "quyen": "quy:bao-no-duyet",
           "nhan": "Duyệt / ghi sổ",
           "loai": "ghi",
+          "moTa": "Duyệt / ghi sổ giấy báo nợ (chi tiền gửi)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ],
           "lenh": [
             {
               "method": "POST",
@@ -2390,12 +3140,26 @@
         "xem": {
           "quyen": "doi-soat-qr:xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Đối soát bill QR — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "them": {
           "quyen": "doi-soat-qr:lap",
           "nhan": "Lập, bỏ lần tiền về",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Đối soát bill QR — lập, bỏ lần tiền về (ghi sổ phiếu chuyển tiền)",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         }
       },
       "phamVi": "chi-nhanh",

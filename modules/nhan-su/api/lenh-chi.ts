@@ -5,7 +5,7 @@
  *   chưa chuyển (NS_LC_OPEN). Số chi từng dòng ≤ số còn phải chi (NS_CHI_OVERPAID).
  * - Dòng chuyển khoản cần số tài khoản đã duyệt và không vừa đổi trong số ngày cài đặt (G03: NS_CHI_BANK_MISSING / NS_CHI_BANK_HOLD); số tài
  *   khoản được chép vào dòng lúc lập. Dòng tiền mặt (ngoại lệ) bắt buộc lý do (NS_LC_CASH_NOTE) và lý do định khoản tiền mặt (NS_LC_CASH_REASON).
- * - Luồng khai ở `documents/lenh-chi.workflow.yaml`: gửi duyệt → kế toán trưởng duyệt cấp 1 → chủ đơn vị duyệt cấp 2 → "đã chuyển" (ghi sổ).
+ * - Luồng khai ở `vòng đời nhan-su.lenh-chi ở Sổ chức năng`: gửi duyệt → kế toán trưởng duyệt cấp 1 → chủ đơn vị duyệt cấp 2 → "đã chuyển" (ghi sổ).
  *   Lõi chặn người lập tự duyệt; module chặn thêm người duyệt cấp 1 duyệt tiếp cấp 2 (NS_LC_SOD — như bảng lương, obs-0005).
  * - "Đã chuyển" kiểm lại số còn phải chi và số tài khoản (khác số trên lệnh → NS_LC_BANK_CHANGED), rồi sinh phiếu chi lương từng dòng
  *   (mỗi người một chứng từ manual_journal, chiều nhân viên ở đầu phiếu) — lõi chưa có chiều nhân viên theo dòng (G01, obs-0006).

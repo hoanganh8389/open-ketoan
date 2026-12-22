@@ -26,6 +26,15 @@
           "quyen": "ke-toan:so-du-dau-ky-xem",
           "nhan": "Xem",
           "loai": "xem",
+          "moTa": "Số dư tài khoản đầu kỳ: Xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
           "lenh": [
             {
               "method": "GET",
@@ -40,6 +49,13 @@
           "quyen": "ke-toan:so-du-dau-ky-lap",
           "nhan": "Nhập số dư",
           "loai": "ghi",
+          "moTa": "Số dư tài khoản đầu kỳ: Nhập số dư",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "POST /api/v1/opening-balances"
           ]
@@ -48,6 +64,13 @@
           "quyen": "ke-toan:so-du-dau-ky-sua",
           "nhan": "Sửa",
           "loai": "ghi",
+          "moTa": "Số dư tài khoản đầu kỳ: Sửa",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "PUT /api/v1/opening-balances/:id"
           ]
@@ -56,6 +79,13 @@
           "quyen": "ke-toan:so-du-dau-ky-huy",
           "nhan": "Huỷ",
           "loai": "huy",
+          "moTa": "Số dư tài khoản đầu kỳ: Huỷ",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             {
               "method": "POST",

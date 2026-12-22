@@ -2,7 +2,7 @@
 /**
  * Nghiệp vụ chứng từ mua hàng: lưu (máy chủ tự tính tiền, hạn, cảnh báo), gửi duyệt, duyệt (ghi sổ), duyệt ngoại lệ vượt
  * hạn mức, bỏ duyệt (huỷ chứng từ kế toán đã sinh), huỷ. Mỗi bước ghi nhật ký JSONL (log.ts).
- * Trạng thái và chuyển (ai được gửi / duyệt / bỏ duyệt / huỷ, từ trạng thái nào): purchase-document.workflow.yaml
+ * Trạng thái và chuyển (ai được gửi / duyệt / bỏ duyệt / huỷ, từ trạng thái nào): Sổ chức năng (mua-hang.chung-tu · vongDoi)
  * (documents.workflow, PHASES 3.5) — runtime core/workflow.ts.
  */
 import { sql } from 'kysely';
@@ -11,7 +11,8 @@ import { db, type Db } from '../../db/client.js';
 import type { AuthContext } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
-import { loadWorkflow, workflowActor } from '../../core/workflow.js';
+import { workflowActor } from '../../core/workflow.js';
+import { vongDoiTuSo } from '../../modules/access/vong-doi.js';
 import { documentService } from '../../kernel/public.js';
 import { analyze, isOutsideOrder, loadCtx, loadSettings, withBrands, type Analysis } from './analysis.js';
 import { payableLeft, postPurchase, refReceipts, spreadOverMany } from './posting.js';
@@ -93,8 +94,8 @@ async function soTepPhieu(trx: Db, tenantId: string, id: string): Promise<number
 
 const STOCK_KINDS: string[] = ['receipt', 'return', 'exchange', 'gift_in', 'gift_out'];
 
-/** Máy trạng thái khai báo của chứng từ mua hàng. */
-export const purchaseWorkflow = loadWorkflow(new URL('./purchase-document.workflow.yaml', import.meta.url));
+/** Máy trạng thái của chứng từ mua hàng — khai ở Sổ chức năng (mua-hang.json · mua-hang.chung-tu · vongDoi). */
+export const purchaseWorkflow = vongDoiTuSo('mua-hang.purchase-document');
 const wf = purchaseWorkflow;
 /** Không sửa nội dung được: đã duyệt / hoàn tất / huỷ. Phiếu chờ duyệt vẫn sửa được (như trước khi khai workflow). */
 const LOCKED = new Set([...wf.statesIn('approved'), ...wf.statesIn('done'), ...wf.statesIn('cancelled')]);

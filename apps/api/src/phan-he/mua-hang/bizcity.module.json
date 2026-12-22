@@ -965,8 +965,7 @@
   "documents": [
     {
       "type": "mua-hang.purchase-document",
-      "label": "Phiếu mua hàng",
-      "workflow": "apps/api/src/phan-he/mua-hang/purchase-document.workflow.yaml"
+      "label": "Phiếu mua hàng"
     }
   ],
   "ledger": {

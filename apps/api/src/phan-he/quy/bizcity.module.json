@@ -710,8 +710,7 @@
   "documents": [
     {
       "type": "quy.payment-request",
-      "label": "Đề nghị thanh toán",
-      "workflow": "apps/api/src/phan-he/quy/payment-requests/payment-request.workflow.yaml"
+      "label": "Đề nghị thanh toán"
     }
   ],
   "actions": [

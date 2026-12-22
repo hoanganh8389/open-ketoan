@@ -1,12 +1,9 @@
 /**
  * documents.workflow (bizcity_document@1 §5, R-WF-1…7, PHASES 3.5; PHASE-012 S012-1): máy trạng thái khai báo bằng YAML.
- * Kiểm: mọi tệp *.workflow.yaml trong src đúng khuôn + đúng nghĩa; runtime quyết định chuyển (cấp duyệt, quyền theo trạng thái,
+ * Kiểm: mọi vòng đời trong Sổ chức năng đúng khuôn + đúng nghĩa; runtime quyết định chuyển (cấp duyệt, quyền theo trạng thái,
  * tách nhiệm, chỉ người lập, lý do, thông báo chặn); mỗi chuyển của hai luồng đã chuyển có action / route (STD-DOC-3).
  * Hành vi đầy đủ của hai luồng: payment-requests.test.ts, mua-hang*.test.ts.
  */
-import { readdirSync, readFileSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import type { Permission } from '../src/core/auth.js';
@@ -15,8 +12,11 @@ import { paymentRequestActions, paymentRequestWorkflow } from '../src/phan-he/qu
 import { purchaseWorkflow } from '../src/phan-he/mua-hang/service.js';
 import { buildApp } from '../src/app.js';
 
-const SRC = fileURLToPath(new URL('../src/', import.meta.url));
-const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.workflow.yaml'));
+import { tatCaChucNang } from '../src/modules/access/so-doc.js';
+import { dacTa } from '../src/modules/access/vong-doi.js';
+
+// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — vòng đời khai trong Sổ chức năng (thay *.workflow.yaml) (đóng góp)
+const files = tatCaChucNang().filter((c) => c.vongDoi);
 const actor = (id: string, ...perms: Permission[]): WorkflowActor => ({ id, can: (p) => perms.includes(p) });
 const code = (fn: () => unknown) => { try { fn(); return 'OK'; } catch (e) { return (e as { code?: string }).code ?? (e as Error).message; } };
 
@@ -42,10 +42,10 @@ transitions:
 `;
 
 describe('documents.workflow — tệp khai báo', () => {
-  it('mọi *.workflow.yaml trong src đúng khuôn, đúng nghĩa; trạng thái thuộc 5 nhóm chuẩn (STD-DOC-4)', () => {
+  it('mọi vòng đời trong Sổ chức năng đúng khuôn, đúng nghĩa; trạng thái thuộc 5 nhóm chuẩn (STD-DOC-4)', () => {
     expect(files.length).toBeGreaterThanOrEqual(2);
     for (const f of files) {
-      const wf = parseWorkflow(readFileSync(path.join(SRC, f), 'utf8'), f);
+      const wf = parseWorkflow(JSON.stringify(dacTa(f.vongDoi!)), f.id);
       for (const st of Object.values(wf.spec.states)) expect(STATUS_GROUPS).toContain(st.group);
       expect(wf.statesIn('draft').length).toBeGreaterThan(0);
     }

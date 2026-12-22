@@ -72,32 +72,74 @@
         "xem": {
           "quyen": "phieu-ban:read",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Xem phiếu bán / trả hàng nhập tay",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer"
+          ]
         },
         "ghi": {
           "quyen": "phieu-ban:write",
           "nhan": "Lập / sửa",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Lập, sửa, duyệt, bỏ duyệt phiếu bán / trả hàng nhập tay",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "banBuon": {
           "quyen": "phieu-ban:ban-buon",
           "nhan": "Bán buôn",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Lập / sửa phiếu bán và đơn đặt hàng Loại bán = Bán buôn (NT-BH-079)",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "duyet": {
           "quyen": "phieu-ban:order-approve",
           "nhan": "Duyệt đơn",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Duyệt / từ chối đơn đặt hàng chờ duyệt (vượt hạn mức nợ, nợ quá hạn)",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         },
         "giaoLap": {
           "quyen": "phieu-ban:giao-hang-lap",
           "nhan": "Lập chuyến giao",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Giao hàng đơn đặt hàng — lập chuyến giao (Chờ lấy hàng) (NT-BH-032)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "giaoSua": {
           "quyen": "phieu-ban:giao-hang-sua",
           "nhan": "Cập nhật chuyến giao",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Giao hàng đơn đặt hàng — cập nhật trạng thái chuyến: Đang giao (chuyển kho sang KHG), Đã giao (sinh phiếu bán nháp), Hoàn (NT-BH-032)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         }
       },
       "phamVi": "chi-nhanh",
@@ -124,12 +166,16 @@
         "xem": {
           "quyen": "ban-hang:hoa-don-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Xem hoá đơn bán hàng",
+          "ruiRo": "low"
         },
         "them": {
           "quyen": "ban-hang:hoa-don-lap",
           "nhan": "Thêm",
           "loai": "ghi",
+          "moTa": "Lập / sửa hoá đơn bán hàng (cửa nạp chứng từ)",
+          "ruiRo": "low",
           "lenh": [
             {
               "method": "POST",
@@ -145,6 +191,13 @@
           "quyen": "ban-hang:hoa-don-sua",
           "nhan": "Sửa",
           "loai": "ghi",
+          "moTa": "Sửa hoá đơn bán hàng",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             {
               "method": "POST",
@@ -160,6 +213,8 @@
           "quyen": "ban-hang:hoa-don-huy",
           "nhan": "Huỷ / xoá",
           "loai": "huy",
+          "moTa": "Huỷ hoá đơn bán hàng",
+          "ruiRo": "low",
           "lenh": [
             {
               "method": "POST",
@@ -173,12 +228,20 @@
         "duyet": {
           "quyen": "ban-hang:hoa-don-duyet",
           "nhan": "Duyệt / bỏ duyệt",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Duyệt / bỏ duyệt hoá đơn bán hàng",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         },
         "xuat": {
           "quyen": "ban-hang:hoa-don-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Xuất Excel hoá đơn bán hàng (bảng kê bán hàng)",
+          "ruiRo": "low"
         }
       },
       "keoTheo": true,
@@ -206,12 +269,16 @@
         "xem": {
           "quyen": "ban-hang:tra-hang-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Xem phiếu hàng bán trả lại",
+          "ruiRo": "low"
         },
         "them": {
           "quyen": "ban-hang:tra-hang-lap",
           "nhan": "Thêm",
           "loai": "ghi",
+          "moTa": "Lập / sửa phiếu hàng bán trả lại (cửa nạp chứng từ)",
+          "ruiRo": "low",
           "lenh": [
             {
               "method": "POST",
@@ -227,6 +294,13 @@
           "quyen": "ban-hang:tra-hang-sua",
           "nhan": "Sửa",
           "loai": "ghi",
+          "moTa": "Sửa phiếu hàng bán trả lại",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             {
               "method": "POST",
@@ -242,6 +316,8 @@
           "quyen": "ban-hang:tra-hang-huy",
           "nhan": "Huỷ / xoá",
           "loai": "huy",
+          "moTa": "Huỷ phiếu hàng bán trả lại",
+          "ruiRo": "low",
           "lenh": [
             {
               "method": "POST",
@@ -255,12 +331,20 @@
         "duyet": {
           "quyen": "ban-hang:tra-hang-duyet",
           "nhan": "Duyệt / bỏ duyệt",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Duyệt / bỏ duyệt phiếu hàng bán trả lại",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         },
         "xuat": {
           "quyen": "ban-hang:tra-hang-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Xuất Excel phiếu hàng bán trả lại (bảng kê bán hàng)",
+          "ruiRo": "low"
         }
       },
       "keoTheo": true,
@@ -296,6 +380,16 @@
           "quyen": "ban-hang:cn-thu-tien-xem",
           "nhan": "Xem",
           "loai": "xuat",
+          "moTa": "Thu tiền theo hình thức thanh toán — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
           "lenh": [
             "GET /api/v1/reports/sales-payments"
           ]
@@ -303,12 +397,32 @@
         "in": {
           "quyen": "ban-hang:cn-thu-tien-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Thu tiền theo hình thức thanh toán — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ban-hang:cn-thu-tien-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Thu tiền theo hình thức thanh toán — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -343,22 +457,40 @@
         "xem": {
           "quyen": "pos:report",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Xem quản trị bán lẻ máy POS: đơn, phiếu trả, sổ ca, tổng quan, cài đặt bán hàng của mọi chi nhánh (kế toán, quản lý)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer"
+          ]
         },
         "ban": {
           "quyen": "pos:sell",
           "nhan": "Bán hàng",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Bán hàng trên máy POS: khởi động màn bán, xin số phiếu, gửi đơn, xem / tra đơn, tìm khách",
+          "ruiRo": "low"
         },
         "huy": {
           "quyen": "pos:cancel",
           "nhan": "Huỷ đơn chờ",
-          "loai": "huy"
+          "loai": "huy",
+          "moTa": "Huỷ đơn máy POS đang chờ thanh toán",
+          "ruiRo": "low"
         },
         "duyetLech": {
           "quyen": "pos:offline-approve",
           "nhan": "Duyệt đơn mất mạng",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Duyệt đơn bán lúc mất mạng bị lệch (NT-BH-077: bản khuyến mại cũ, tính lại khác, giá / tổng khác, hết lượt, sai kênh, quá tồn) — xác nhận đã xem, chấp nhận số đã thu",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         }
       },
       "phamVi": "chi-nhanh",
@@ -390,7 +522,9 @@
         "bot": {
           "quyen": "pos:online",
           "nhan": "Bot bán online",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Bot bán hàng online (khoá API riêng, NT-BH-109): đọc tồn / giá / CTKM của cửa hàng, đẩy đơn online chờ vào máy bán — không bán, không ghi sổ",
+          "ruiRo": "low"
         }
       },
       "phamVi": "chi-nhanh",
@@ -429,12 +563,20 @@
         "tra": {
           "quyen": "pos:return",
           "nhan": "Trả / đổi hàng",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Trả hàng / đổi hàng trên máy POS (phiếu trả nối đơn gốc)",
+          "ruiRo": "low"
         },
         "duyet": {
           "quyen": "pos:return-approve",
           "nhan": "Duyệt trả quá hạn",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Duyệt / từ chối yêu cầu trả hàng quá hạn của máy bán (NT-BH-030) — người gửi không tự duyệt; duyệt xong máy bán mới lập phiếu trả đúng nội dung đã duyệt",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         }
       },
       "phamVi": "chi-nhanh",
@@ -499,7 +641,14 @@
         "chot": {
           "quyen": "pos:close-day",
           "nhan": "chot",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Chốt ngày cửa hàng (BH31): kiểm rồi nộp sổ chứng từ máy bán đang chờ của cửa hàng × ngày",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         }
       },
       "phamVi": "chi-nhanh",
@@ -532,17 +681,37 @@
         "them": {
           "quyen": "pos:kenh-ban-lap",
           "nhan": "Thêm kênh",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Kênh bán hàng — thêm kênh (NT-BH-031)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "sua": {
           "quyen": "pos:kenh-ban-sua",
           "nhan": "Sửa kênh",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Kênh bán hàng — sửa tên / loại online-offline / thứ tự, dùng lại kênh đã ngừng (NT-BH-031)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "ngung": {
           "quyen": "pos:kenh-ban-xoa",
           "nhan": "Ngừng kênh",
-          "loai": "huy"
+          "loai": "huy",
+          "moTa": "Kênh bán hàng — ngừng dùng kênh (thay cho xoá: kênh đã dùng không xoá, ECP-13; NT-BH-031)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         }
       },
       "phamVi": "chi-nhanh",
@@ -581,22 +750,48 @@
         "duyet": {
           "quyen": "pos:promo-approve",
           "nhan": "Duyệt chương trình",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Duyệt / từ chối chương trình khuyến mại (BH18) — người lập không tự duyệt; duyệt xong màn phát hành vào sổ chính sách",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         },
         "kiemSoat": {
           "quyen": "pos:promo-control",
           "nhan": "Xem kiểm soát",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Xem kiểm soát chương trình khuyến mại (BH18 thẻ Kiểm soát, NT-BH-085): chương trình sắp hết hạn, hạn mức lượt sắp hết, đơn lệch phạm vi chương trình, chiết khấu tay, tặng thiếu quà — người bị giới hạn cửa hàng chỉ thấy cửa hàng mình",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "xuLy": {
           "quyen": "pos:promo-alert-handle",
           "nhan": "Xử lý cảnh báo",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Xử lý cảnh báo khuyến mại (BH18 thẻ Kiểm soát, NT-BH-092): đánh dấu Đã xem / Đã xử lý / Bỏ qua (bắt ghi chú), chọn nhiều dòng — chỉ có pos:promo-control thì chỉ xem trạng thái / lịch sử; người bị giới hạn cửa hàng chỉ xử lý cảnh báo của cửa hàng mình",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "tangTay": {
           "quyen": "pos:manual-promo-grant",
           "nhan": "Chọn người tặng / giảm tay",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Chọn nhân viên máy bán được tặng quà / giảm ngoài CTKM (NT-BH-087, BH18 thẻ Kiểm soát) — người được chọn giảm tay / thêm quà tay trên máy bán, bắt lý do",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         }
       },
       "phamVi": "chi-nhanh",
@@ -663,6 +858,13 @@
           "quyen": "he-thong:bang-gia-sua",
           "nhan": "Thêm / sửa",
           "loai": "ghi",
+          "moTa": "Thêm / sửa — Bảng giá",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "PUT /api/v1/catalog/price-lists/:code",
             "PUT /api/v1/catalog/price-lists/:code/branches",
@@ -674,6 +876,13 @@
           "quyen": "he-thong:bang-gia-xoa",
           "nhan": "Xoá",
           "loai": "huy",
+          "moTa": "Xoá — Bảng giá",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "DELETE /api/v1/catalog/price-lists/:code"
           ]
@@ -704,17 +913,39 @@
         "xem": {
           "quyen": "voucher:read",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Xem voucher: đợt phát, mã, tra cứu mã đã dùng ở đơn nào, báo cáo",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer"
+          ]
         },
         "ghi": {
           "quyen": "voucher:write",
           "nhan": "Lập / sửa đợt phát",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Lập / sửa / ngừng đợt phát voucher, sinh / nạp mã gắn khách, thu hồi mã",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "dung": {
           "quyen": "voucher:use",
           "nhan": "Dùng voucher khi bán",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Dùng voucher của khách khi bán (máy bán, BH10): xem voucher còn hạn của khách, kiểm mã — vé thu ngân cần quyền này",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         }
       },
       "phamVi": "chi-nhanh",
@@ -741,32 +972,70 @@
         "xem": {
           "quyen": "loyalty:read",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Xem điểm thành viên: chính sách tích điểm của cửa hàng, số dư / lô / lịch sử điểm của khách (máy bán, kế toán)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer"
+          ]
         },
         "lapChinhSach": {
           "quyen": "loyalty:chinh-sach-lap",
           "nhan": "Lập nháp chính sách",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Chính sách tích điểm — lập nháp (sửa từ bản hiện hành, áp cho nhiều cửa hàng) — vai trò khác do quản trị gán ở HT12 (NT-BH-039)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         },
         "suaChinhSach": {
           "quyen": "loyalty:chinh-sach-sua",
           "nhan": "Sửa / gửi duyệt chính sách",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Chính sách tích điểm — sửa nháp, gửi duyệt (chương trình, đổi điểm, cài đặt + hạng) — vai trò khác do quản trị gán ở HT12 (NT-BH-039)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         },
         "duyetChinhSach": {
           "quyen": "loyalty:chinh-sach-duyet",
           "nhan": "Duyệt chính sách",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Chính sách tích điểm — duyệt / từ chối, duyệt = phát hành cho máy bán; người lập không tự duyệt (NT-BH-039)",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         },
         "lapDieuChinh": {
           "quyen": "loyalty:dieu-chinh-lap",
           "nhan": "Lập điều chỉnh điểm",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Điều chỉnh điểm tay — lập yêu cầu cộng / trừ điểm kèm lý do — vai trò khác do quản trị gán ở HT12 (NT-BH-039)",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         },
         "duyetDieuChinh": {
           "quyen": "loyalty:dieu-chinh-duyet",
           "nhan": "Duyệt điều chỉnh điểm",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Điều chỉnh điểm tay — duyệt / từ chối, duyệt = ghi sổ điểm; người lập không tự duyệt (NT-BH-039)",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ]
         }
       },
       "phamVi": "chi-nhanh",
@@ -805,12 +1074,28 @@
         "xem": {
           "quyen": "ke-toan:doi-tru-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Khoản công nợ và đối trừ: Xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ]
         },
         "doiTru": {
           "quyen": "ke-toan:doi-tru-lap",
           "nhan": "Đối trừ / tự đối trừ",
           "loai": "ghi",
+          "moTa": "Khoản công nợ và đối trừ: Đối trừ / tự đối trừ",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "POST /api/v1/debt-allocations",
             "POST /api/v1/debt-allocations/auto"
@@ -820,6 +1105,13 @@
           "quyen": "ke-toan:doi-tru-go",
           "nhan": "Gỡ đối trừ",
           "loai": "huy",
+          "moTa": "Khoản công nợ và đối trừ: Gỡ đối trừ",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "DELETE /api/v1/debt-allocations/:id"
           ]
@@ -862,7 +1154,17 @@
         "xem": {
           "quyen": "ke-toan:cn-cong-no-phai-thu-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Ghi tăng, giảm công nợ phải thu — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -903,6 +1205,13 @@
           "quyen": "he-thong:doi-tuong-them",
           "nhan": "Thêm",
           "loai": "ghi",
+          "moTa": "Thêm — Khách hàng / nhà cung cấp",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "POST /api/v1/partners"
           ]
@@ -911,6 +1220,13 @@
           "quyen": "he-thong:doi-tuong-sua",
           "nhan": "Sửa",
           "loai": "ghi",
+          "moTa": "Sửa — Khách hàng / nhà cung cấp",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "PUT /api/v1/partners",
             "PUT /api/v1/partners/:code"
@@ -920,6 +1236,13 @@
           "quyen": "he-thong:doi-tuong-xoa",
           "nhan": "Xoá",
           "loai": "huy",
+          "moTa": "Xoá — Khách hàng / nhà cung cấp",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "DELETE /api/v1/partners/:code"
           ]
@@ -928,6 +1251,13 @@
           "quyen": "he-thong:doi-tuong-nhap-excel",
           "nhan": "Nhập Excel",
           "loai": "ghi",
+          "moTa": "Nhập Excel — Khách hàng / nhà cung cấp",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "POST /api/v1/partners/import"
           ]
@@ -976,6 +1306,13 @@
           "quyen": "he-thong:mat-hang-sua",
           "nhan": "Thêm / sửa",
           "loai": "ghi",
+          "moTa": "Thêm / sửa — Danh mục mặt hàng",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "PUT /api/v1/products",
             "PUT /api/v1/products/:sku",
@@ -987,6 +1324,13 @@
           "quyen": "he-thong:mat-hang-xoa",
           "nhan": "Xoá",
           "loai": "huy",
+          "moTa": "Xoá — Danh mục mặt hàng",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "DELETE /api/v1/products/:sku",
             "DELETE /api/v1/catalog/products/:sku"
@@ -996,6 +1340,13 @@
           "quyen": "he-thong:mat-hang-nhap-excel",
           "nhan": "Nhập Excel",
           "loai": "ghi",
+          "moTa": "Nhập Excel — Danh mục mặt hàng",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "POST /api/v1/catalog/products/import",
             "POST /api/v1/catalog/import"
@@ -1039,7 +1390,18 @@
         "xem": {
           "quyen": "he-thong:cn-cau-hinh-hinh-thuc-thanh-toan-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Hình thức thanh toán — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer",
+            "staff"
+          ]
         }
       },
       "keoTheo": true,
@@ -1075,7 +1437,17 @@
         "xem": {
           "quyen": "ban-hang:cn-bieu-do-xem",
           "nhan": "Sử dụng",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Biểu đồ bán hàng — sử dụng",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1105,6 +1477,16 @@
           "quyen": "ban-hang:cn-bao-cao-xem",
           "nhan": "Xem",
           "loai": "xuat",
+          "moTa": "Sổ chi tiết bán hàng — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
           "lenh": [
             "GET /api/v1/reports/sales-detail"
           ]
@@ -1112,12 +1494,32 @@
         "in": {
           "quyen": "ban-hang:cn-bao-cao-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ chi tiết bán hàng — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ban-hang:cn-bao-cao-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ chi tiết bán hàng — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1147,6 +1549,16 @@
           "quyen": "ban-hang:cn-tong-hop-xem",
           "nhan": "Xem",
           "loai": "xuat",
+          "moTa": "Tổng hợp bán hàng — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
           "lenh": [
             "GET /api/v1/reports/sales-summary"
           ]
@@ -1154,12 +1566,32 @@
         "in": {
           "quyen": "ban-hang:cn-tong-hop-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Tổng hợp bán hàng — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ban-hang:cn-tong-hop-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Tổng hợp bán hàng — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1188,17 +1620,47 @@
         "xem": {
           "quyen": "ke-toan:cn-cong-no-nhat-ky-ban-hang-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ nhật ký bán hàng — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "ke-toan:cn-cong-no-nhat-ky-ban-hang-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ nhật ký bán hàng — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ke-toan:cn-cong-no-nhat-ky-ban-hang-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ nhật ký bán hàng — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1227,17 +1689,47 @@
         "xem": {
           "quyen": "ban-hang:cn-lai-gop-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Lãi gộp theo mặt hàng — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "ban-hang:cn-lai-gop-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Lãi gộp theo mặt hàng — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ban-hang:cn-lai-gop-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Lãi gộp theo mặt hàng — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1267,6 +1759,16 @@
           "quyen": "ban-hang:cn-thu-tien-ban-hang-xem",
           "nhan": "Xem",
           "loai": "xuat",
+          "moTa": "Đối chiếu chứng từ bán hàng và thu tiền — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
           "lenh": [
             "GET /api/v1/reports/sales-receipts"
           ]
@@ -1274,12 +1776,32 @@
         "in": {
           "quyen": "ban-hang:cn-thu-tien-ban-hang-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Đối chiếu chứng từ bán hàng và thu tiền — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ban-hang:cn-thu-tien-ban-hang-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Đối chiếu chứng từ bán hàng và thu tiền — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1392,7 +1914,14 @@
         "xem": {
           "quyen": "pos:einvoice-issue",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Hoá đơn POS chờ phát hành (BH27, NT-BH-110 — công tắc BH17): xem, sửa đơn chờ (sổ sửa theo, phiếu thu thêm / chi trả lại phần chênh), bấm phát hành sang website",
+          "ruiRo": "high",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         }
       },
       "phamVi": "chi-nhanh",
@@ -1448,17 +1977,47 @@
         "xem": {
           "quyen": "ke-toan:cn-bao-cao-cong-no-phai-thu-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Tổng hợp công nợ phải thu khách hàng — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "ke-toan:cn-bao-cao-cong-no-phai-thu-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Tổng hợp công nợ phải thu khách hàng — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ke-toan:cn-bao-cao-cong-no-phai-thu-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Tổng hợp công nợ phải thu khách hàng — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1487,17 +2046,47 @@
         "xem": {
           "quyen": "ke-toan:cn-bao-cao-chi-tiet-cong-no-phai-thu-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Chi tiết công nợ phải thu khách hàng — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "ke-toan:cn-bao-cao-chi-tiet-cong-no-phai-thu-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Chi tiết công nợ phải thu khách hàng — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ke-toan:cn-bao-cao-chi-tiet-cong-no-phai-thu-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Chi tiết công nợ phải thu khách hàng — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1527,6 +2116,16 @@
           "quyen": "ke-toan:cn-bao-cao-cong-no-theo-han-xem",
           "nhan": "Xem",
           "loai": "xuat",
+          "moTa": "Sổ công nợ theo hạn thanh toán — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
           "lenh": [
             "GET /api/v1/reports/debt-by-term"
           ]
@@ -1534,12 +2133,32 @@
         "in": {
           "quyen": "ke-toan:cn-bao-cao-cong-no-theo-han-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ công nợ theo hạn thanh toán — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ke-toan:cn-bao-cao-cong-no-theo-han-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ công nợ theo hạn thanh toán — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1568,17 +2187,47 @@
         "xem": {
           "quyen": "ke-toan:cn-bao-cao-tuoi-no-trong-han-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Công nợ theo tuổi nợ trong hạn — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "ke-toan:cn-bao-cao-tuoi-no-trong-han-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Công nợ theo tuổi nợ trong hạn — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ke-toan:cn-bao-cao-tuoi-no-trong-han-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Công nợ theo tuổi nợ trong hạn — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1607,17 +2256,47 @@
         "xem": {
           "quyen": "ke-toan:cn-bao-cao-tuoi-no-qua-han-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Công nợ theo tuổi nợ quá hạn — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "ke-toan:cn-bao-cao-tuoi-no-qua-han-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Công nợ theo tuổi nợ quá hạn — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ke-toan:cn-bao-cao-tuoi-no-qua-han-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Công nợ theo tuổi nợ quá hạn — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -1646,17 +2325,47 @@
         "xem": {
           "quyen": "ke-toan:cn-bao-cao-cong-no-theo-mat-hang-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Công nợ theo mặt hàng — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "ke-toan:cn-bao-cao-cong-no-theo-mat-hang-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Công nợ theo mặt hàng — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ke-toan:cn-bao-cao-cong-no-theo-mat-hang-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Công nợ theo mặt hàng — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,

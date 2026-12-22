@@ -29,22 +29,52 @@
         "xem": {
           "quyen": "ke-toan:ke-hoach-thu-chi-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Kế hoạch thu chi: Xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ]
         },
         "them": {
           "quyen": "ke-toan:ke-hoach-thu-chi-lap",
           "nhan": "Thêm / điền tự động",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Kế hoạch thu chi: Thêm / điền tự động",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "sua": {
           "quyen": "ke-toan:ke-hoach-thu-chi-sua",
           "nhan": "Sửa",
-          "loai": "ghi"
+          "loai": "ghi",
+          "moTa": "Kế hoạch thu chi: Sửa",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         },
         "xoa": {
           "quyen": "ke-toan:ke-hoach-thu-chi-xoa",
           "nhan": "Xoá",
-          "loai": "huy"
+          "loai": "huy",
+          "moTa": "Kế hoạch thu chi: Xoá",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
         }
       },
       "keoTheo": true,
@@ -73,6 +103,15 @@
           "quyen": "ke-toan:dinh-muc-xem",
           "nhan": "Xem",
           "loai": "xem",
+          "moTa": "Định mức chi phí: Xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
           "lenh": [
             "GET /api/v1/cost-norms",
             "GET /api/v1/reports/cost-vs-norm"
@@ -82,6 +121,13 @@
           "quyen": "ke-toan:dinh-muc-sua",
           "nhan": "Sửa / sao chép định mức",
           "loai": "ghi",
+          "moTa": "Định mức chi phí: Sửa / sao chép định mức",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
           "lenh": [
             "PUT /api/v1/cost-norms",
             "POST /api/v1/cost-norms/copy"

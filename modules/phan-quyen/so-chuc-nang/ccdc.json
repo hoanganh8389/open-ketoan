@@ -34,7 +34,17 @@
         "xem": {
           "quyen": "tai-san:cn-cong-cu-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Quản lý công cụ dụng cụ — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -62,7 +72,17 @@
         "xem": {
           "quyen": "tai-san:cn-chi-phi-tra-truoc-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Chi phí chờ phân bổ — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -98,6 +118,15 @@
           "quyen": "tai-san:khau-hao-xem",
           "nhan": "Xem",
           "loai": "xem",
+          "moTa": "Tính khấu hao, phân bổ: Xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
           "lenh": [
             "GET /api/v1/assets/register"
           ]
@@ -106,6 +135,12 @@
           "quyen": "tai-san:khau-hao-tinh",
           "nhan": "Tính khấu hao và ghi sổ",
           "loai": "ghi",
+          "moTa": "Tính khấu hao, phân bổ: Tính khấu hao và ghi sổ",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ],
           "lenh": [
             "POST /api/v1/assets/depreciation"
           ]
@@ -114,6 +149,12 @@
           "quyen": "tai-san:khau-hao-sua-tay",
           "nhan": "Sửa tay số trích",
           "loai": "ghi",
+          "moTa": "Tính khấu hao, phân bổ: Sửa tay số trích",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant"
+          ],
           "lenh": [
             "PUT /api/v1/assets/:code/override"
           ],
@@ -152,7 +193,17 @@
         "xem": {
           "quyen": "tai-san:cn-dieu-chuyen-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Điều chuyển tài sản — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -182,7 +233,17 @@
         "xem": {
           "quyen": "tai-san:cn-ghi-giam-ccdc-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Ghi giảm công cụ dụng cụ — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -212,7 +273,17 @@
         "xem": {
           "quyen": "tai-san:cn-ghi-giam-tra-truoc-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Ghi giảm chi phí chờ phân bổ — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -247,7 +318,17 @@
         "xem": {
           "quyen": "tai-san:cn-kiem-ke-xem",
           "nhan": "Xem",
-          "loai": "xem"
+          "loai": "xem",
+          "moTa": "Kiểm kê tài sản — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -276,17 +357,47 @@
         "xem": {
           "quyen": "ke-toan:cn-bao-cao-phan-bo-chi-phi-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Bảng tính phân bổ chi phí chờ phân bổ — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "ke-toan:cn-bao-cao-phan-bo-chi-phi-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Bảng tính phân bổ chi phí chờ phân bổ — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ke-toan:cn-bao-cao-phan-bo-chi-phi-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Bảng tính phân bổ chi phí chờ phân bổ — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,
@@ -323,17 +434,47 @@
         "xem": {
           "quyen": "ke-toan:cn-bao-cao-theo-doi-tscd-ccdc-xem",
           "nhan": "Xem",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ theo dõi tài sản, công cụ dụng cụ — xem",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "in": {
           "quyen": "ke-toan:cn-bao-cao-theo-doi-tscd-ccdc-in",
           "nhan": "In",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ theo dõi tài sản, công cụ dụng cụ — in",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         },
         "xuat": {
           "quyen": "ke-toan:cn-bao-cao-theo-doi-tscd-ccdc-xuat",
           "nhan": "Xuất Excel",
-          "loai": "xuat"
+          "loai": "xuat",
+          "moTa": "Sổ theo dõi tài sản, công cụ dụng cụ — xuất excel",
+          "ruiRo": "low",
+          "vaiTro": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ]
         }
       },
       "keoTheo": true,

@@ -248,11 +248,11 @@ App ngoài Core chỉ **kể sự việc** qua cửa nạp; Kernel định kho�
 ## Thêm màn, menu, nút Thêm / Sửa / Xoá / Duyệt: bắt buộc đăng ký quyền <!-- [2026-11-17 02:25 PM khanhtd] NT-HT-003 — luật đăng ký quyền theo màn × thao tác cho agent -->
 
 <!-- [2026-12-22 12:00 PM Nguyễn Văn Thủy] HT12-CHUAN — một tệp chuẩn khai báo chức năng cho mọi phân hệ (đóng góp) -->
-**Đọc trước: [docs/standard/phan-quyen/DANG-KY-CHUC-NANG.md](docs/standard/phan-quyen/DANG-KY-CHUC-NANG.md)** — mọi chức năng × thao tác × khoá quyền khai ở MỘT chỗ: Sổ chức năng `modules/phan-quyen/so-chuc-nang/<phân-hệ>.json` (menu, tên màn, HT12, chặn quyền máy chủ đều đọc đó). Khoá quyền định nghĩa ở `permissions[]` của manifest. Chạy `npm run kiem:quyen` (cổng quyền, hook trước khi đẩy cũng chạy — đỏ là chặn).
+**Đọc trước: [docs/standard/phan-quyen/DANG-KY-CHUC-NANG.md](docs/standard/phan-quyen/DANG-KY-CHUC-NANG.md)** — mọi chức năng × thao tác × khoá quyền × vòng đời chứng từ khai ở MỘT chỗ: Sổ chức năng `modules/phan-quyen/so-chuc-nang/<phân-hệ>.json` (menu, tên màn, HT12, chặn quyền máy chủ đều đọc đó). Khoá quyền khai ở thao tác (`moTa`, `ruiRo`, `vaiTro`); `permissions[]` của manifest là bản sinh (`npm run sinh:quyen`, không sửa tay). Vòng đời chứng từ khai ở `"vongDoi"` của chức năng (không còn `*.workflow.yaml`). Chạy `npm run kiem:quyen` (cổng quyền, hook trước khi đẩy cũng chạy — đỏ là chặn).
 
 Mọi màn / menu / nghiệp vụ CRUD mới đăng ký quyền **trong cùng PR** theo [docs/standard/DANG-KY-QUYEN.md](docs/standard/DANG-KY-QUYEN.md) (bảng hook H1–H12):
 
-1. Quyền khai ở `permissions[]` của manifest, tên `<module>:<chức-năng>-<xem|lap|sua|xoa|huy|duyet|bo-duyet|xuat>`, có `roles` mặc định và `risk`.
+1. Quyền khai ở thao tác của Sổ chức năng (sinh sang `permissions[]` của manifest bằng `npm run sinh:quyen`), tên `<module>:<chức-năng>-<xem|lap|sua|xoa|huy|duyet|bo-duyet|xuat>`, có `vaiTro` mặc định và `ruiRo`.
 2. Phân hệ cũ: `dangKyManHinh` (thao tác `xem` + một thao tác mỗi nút ghi), route gác bằng `requirePermission(quyenThaoTac(màn, thao tác))`, lệnh lõi dùng chung gác bằng `lenh`. Module mới: `permission` ở mỗi `defineAction` và mỗi mục menu / route web.
 3. Bản ghi có chi nhánh: lệnh `/…/:id` đăng ký `dangKyChiNhanhBanGhi`; danh sách / báo cáo nhận `branchCodes`. Không lấy chi nhánh từ header hay thân yêu cầu để cấp quyền.
 4. Giao diện ẩn nút bằng `useThaoTac` / `permission`; ẩn nút không thay được chặn ở máy chủ.
