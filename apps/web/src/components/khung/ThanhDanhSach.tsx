@@ -29,6 +29,7 @@ import { NutLocGon, OKyGon, type BoLocDanhSach } from './LocGon';
 import { NutThemChungTu, type LuaChonThem } from './NutMenu';
 import type { ThaoTacThanh } from '@ketoan/ui-kit';
 import { useBangCuaThanh, useBangRieng } from './BangChinh';
+import { ThanhTren } from './ThanhTren';
 import './khung.css';
 
 export type { BoLocDanhSach, ThaoTacThanh };
@@ -96,27 +97,29 @@ export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, th
       {chon.thaoTac}
     </div>
   );
+  // [2026-12-22 09:05 PM Võ Hoàng] S047-54 — vẽ qua ThanhTren (khung chung với thanh báo cáo); DOM, thứ tự nút giữ như trước (đóng góp)
   return (
-    <div className={`ct-toolbar${thayDauTrang ? ' thay-dau-trang' : ''}`}>
-      {chiNhanh && <span className="ct-chi-nhanh"><OChiNhanh nguon={chiNhanh} /></span>}
-      {ky && <OKyGon from={ky.from} to={ky.to} onChange={ky.onChange} />}
-      {trai}
-      <span className="ct-toolbar-phai">
-        {nutChinh}
+    <ThanhTren lop={thayDauTrang ? 'thay-dau-trang' : undefined} o={{
+      chiNhanh: chiNhanh && <OChiNhanh nguon={chiNhanh} />,
+      ky: ky && <OKyGon from={ky.from} to={ky.to} onChange={ky.onChange} />,
+      trai,
+      dau: nutChinh,
+      them: (them || nutRieng) && <>
         {them && <NutThemChungTu chinh={them.chinh} luaChon={them.luaChon} can={can} />}
         {nutRieng}
-        {(thaoTac ?? []).map((x) => ve(`tt:${x.id}`))}
-        {ve('lam-moi')}
-        {ve('nhap-excel')}
-        {nb && <NutBang b={nb} cot={false} />}
-        {ve('in')}
-        {boLocDaLuu}
-        {boLoc && <NutLocGon soLoc={boLoc.soLoc} onMo={boLoc.onMo} onLoc={boLoc.onLoc} onMacDinh={boLoc.onMacDinh}>{boLoc.children}</NutLocGon>}
-        {nb && <NutBang b={nb} xuat={false} />}
-        {ve('huong-dan')}
-      </span>
+      </>,
+      thaoTac: (thaoTac ?? []).length > 0 && <>{(thaoTac ?? []).map((x) => ve(`tt:${x.id}`))}</>,
+      lamMoi: ve('lam-moi'),
+      nhapExcel: ve('nhap-excel'),
+      xuat: nb && <NutBang b={nb} cot={false} />,
+      inDs: ve('in'),
+      boLocCuaToi: boLocDaLuu,
+      boLoc: boLoc && <NutLocGon soLoc={boLoc.soLoc} onMo={boLoc.onMo} onLoc={boLoc.onLoc} onMacDinh={boLoc.onMacDinh}>{boLoc.children}</NutLocGon>,
+      cot: nb && <NutBang b={nb} xuat={false} />,
+      huongDan: ve('huong-dan'),
+    }}>
       {moHd && huongDan && <HelpDrawer guideKey={huongDan} onClose={() => setMoHd(false)} />}
-    </div>
+    </ThanhTren>
   );
 }
 
