@@ -11,6 +11,7 @@ import { KIND_TEXT, ROLE_TEXT, roleLabel, type Cell, type MatrixData, type Matri
 import type { ManHinhDef } from '../lib/man-hinh-grid';
 import { csvSoSanh, dungSoSanh, nguonNhanVien, oNhanVien, oNhom, type CotSoSanh, type HieuLuc } from '../lib/so-sanh';
 import { taiTep } from './RoleEditor';
+import { useDongSo } from '../lib/so-chuc-nang';
 
 interface UserRow { id: string; email: string; fullName: string; role: string; isActive: boolean }
 type CheDo = 'nhom' | 'nhan-vien';
@@ -26,7 +27,7 @@ export function SoSanhTab({ onClose }: { onClose: () => void }) {
   const [o, setO] = useState<{ cot: number; perm: string; nhan: string } | null>(null);
 
   const matrix = useQuery({ queryKey: ['phan-quyen', 'matrix'], queryFn: () => api.get<MatrixData>('/api/v1/roles/matrix') });
-  const screens = useQuery({ queryKey: ['phan-quyen', 'man-hinh'], queryFn: () => api.get<ManHinhDef[]>('/api/v1/man-hinh'), retry: false });
+  const screens = useDongSo();
   const users = useQuery({ queryKey: ['phan-quyen', 'users'], queryFn: () => api.get<UserRow[]>('/api/v1/users'), enabled: cheDo === 'nhan-vien' });
   const ids = chon['nhan-vien'];
   const hl = useQuery({
@@ -52,7 +53,7 @@ export function SoSanhTab({ onClose }: { onClose: () => void }) {
     });
   }, [cheDo, chon, matrix.data, roles, ids, hl.dataUpdatedAt, users.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const nhom = useMemo(() => (screens.data && matrix.data ? dungSoSanh(screens.data, matrix.data.permissions, cot, { chiKhac, q }) : []), [screens.data, matrix.data, cot, chiKhac, q]);
+  const nhom = useMemo(() => (screens.data && matrix.data ? dungSoSanh(screens.data.dong, matrix.data.permissions, cot, { chiKhac, q, thuTu: screens.data.thuTu }) : []), [screens.data, matrix.data, cot, chiKhac, q]);
 
   if (matrix.isLoading || screens.isLoading) return <Loading />;
   if (matrix.error) return <ErrorBox error={errorText(matrix.error)} />;

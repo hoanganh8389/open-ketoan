@@ -3,8 +3,19 @@
     "key": "kho",
     "ten": "Kho",
     "icon": "Warehouse",
-    "thuTu": 50,
-    "moTa": "Nhập, xuất, điều chuyển, phân phối về cửa hàng, kiểm kê, lô và hạn dùng"
+    "thuTu": 60,
+    "moTa": "Nhập kho, xuất kho, chuyển kho, tính giá xuất kho",
+    "mau": "#7b1fa2",
+    "module": "kho",
+    "homeLabel": "Quy trình",
+    "the": [
+      "/kho/phieu-nhap",
+      "/kho/phieu-xuat",
+      "/kho/phan-tich-chuyen-kho",
+      "/kho/chuyen-kho",
+      "/app/de-nghi-dieu-chuyen",
+      "/nghiep-vu/tinh-gia-von"
+    ]
   },
   "viec": [
     {
@@ -53,239 +64,14 @@
   ],
   "chucNang": [
     {
-      "id": "ke-toan.cn-bao-cao-ton-nhieu-kho",
-      "ma": "ACC83N",
-      "maCu": [],
-      "ten": "Tổng hợp tồn trên nhiều kho",
-      "phanHe": "kho",
-      "nhom": "Báo cáo và sổ kế toán",
-      "loai": "bao-cao",
-      "module": "ke-toan",
-      "duongDan": "/bao-cao/ton-nhieu-kho",
-      "thaoTac": {
-        "xem": "ke-toan:cn-bao-cao-ton-nhieu-kho-xem",
-        "in": "ke-toan:cn-bao-cao-ton-nhieu-kho-in",
-        "xuat": "ke-toan:cn-bao-cao-ton-nhieu-kho-xuat"
-      },
-      "hienO": [
-        "ke-toan"
-      ],
-      "phamVi": "chi-nhanh",
-      "phuTrach": {
-        "nghiepVu": "",
-        "kyThuat": ""
-      },
-      "trangThai": "dang-dung",
-      "taiLieu": ""
-    },
-    {
-      "id": "ke-toan.cn-bao-cao-nhap-xuat-ton",
-      "ma": "ACC83",
-      "maCu": [],
-      "ten": "Tổng hợp tồn kho",
-      "phanHe": "kho",
-      "nhom": "Báo cáo và sổ kế toán",
-      "loai": "bao-cao",
-      "module": "ke-toan",
-      "duongDan": "/bao-cao/nhap-xuat-ton",
-      "thaoTac": {
-        "xem": "ke-toan:cn-bao-cao-nhap-xuat-ton-xem",
-        "in": "ke-toan:cn-bao-cao-nhap-xuat-ton-in",
-        "xuat": "ke-toan:cn-bao-cao-nhap-xuat-ton-xuat"
-      },
-      "hienO": [
-        "ke-toan"
-      ],
-      "phamVi": "chi-nhanh",
-      "phuTrach": {
-        "nghiepVu": "",
-        "kyThuat": ""
-      },
-      "trangThai": "dang-dung",
-      "taiLieu": ""
-    },
-    {
-      "id": "ke-toan.cn-bao-cao-so-chi-tiet-hang-hoa",
-      "ma": "ACC82",
-      "maCu": [],
-      "ten": "Sổ chi tiết vật tư hàng hóa",
-      "phanHe": "kho",
-      "nhom": "Báo cáo và sổ kế toán",
-      "loai": "bao-cao",
-      "module": "ke-toan",
-      "duongDan": "/bao-cao/so-chi-tiet-hang-hoa",
-      "thaoTac": {
-        "xem": "ke-toan:cn-bao-cao-so-chi-tiet-hang-hoa-xem",
-        "in": "ke-toan:cn-bao-cao-so-chi-tiet-hang-hoa-in",
-        "xuat": "ke-toan:cn-bao-cao-so-chi-tiet-hang-hoa-xuat"
-      },
-      "hienO": [
-        "ke-toan"
-      ],
-      "phamVi": "chi-nhanh",
-      "phuTrach": {
-        "nghiepVu": "",
-        "kyThuat": ""
-      },
-      "trangThai": "dang-dung",
-      "taiLieu": ""
-    },
-    {
-      "id": "ke-toan.cn-bao-cao-chuyen-kho",
-      "ma": "HH01",
-      "maCu": [],
-      "ten": "Sổ chuyển kho nội bộ",
-      "phanHe": "kho",
-      "nhom": "Báo cáo và sổ kế toán",
-      "loai": "bao-cao",
-      "module": "ke-toan",
-      "duongDan": "/bao-cao/chuyen-kho",
-      "thaoTac": {
-        "xem": "ke-toan:cn-bao-cao-chuyen-kho-xem",
-        "in": "ke-toan:cn-bao-cao-chuyen-kho-in",
-        "xuat": "ke-toan:cn-bao-cao-chuyen-kho-xuat"
-      },
-      "hienO": [
-        "ke-toan"
-      ],
-      "phamVi": "chi-nhanh",
-      "phuTrach": {
-        "nghiepVu": "",
-        "kyThuat": ""
-      },
-      "trangThai": "dang-dung",
-      "taiLieu": ""
-    },
-    {
-      "id": "mua-hang.chuyen-shop",
-      "ma": "MH19",
-      "maCu": [],
-      "ten": "Điều chuyển hàng về cửa hàng",
-      "phanHe": "kho",
-      "nhom": "Đặt hàng",
-      "loai": "chung-tu",
-      "module": "mua-hang",
-      "duongDan": "/mua-hang/chuyen-shop",
-      "thaoTac": {
-        "xem": "mua-hang:chuyen-shop-xem",
-        "them": "mua-hang:chuyen-shop-lap",
-        "xong": "mua-hang:chuyen-shop-xong",
-        "huy": "mua-hang:chuyen-shop-huy"
-      },
-      "hienO": [
-        "mua-hang"
-      ],
-      "phamVi": "chi-nhanh",
-      "phuTrach": {
-        "nghiepVu": "",
-        "kyThuat": ""
-      },
-      "trangThai": "dang-dung",
-      "taiLieu": ""
-    },
-    {
-      "id": "mua-hang.lo-han",
-      "ma": "MH08",
-      "maCu": [],
-      "ten": "Lô và hạn sử dụng",
-      "phanHe": "kho",
-      "nhom": "Định kỳ",
-      "loai": "bao-cao",
-      "module": "mua-hang",
-      "duongDan": "/mua-hang/lo-han",
-      "thaoTac": {
-        "xem": "mua-hang:lo-han-xem"
-      },
-      "hienO": [
-        "mua-hang"
-      ],
-      "phamVi": "chi-nhanh",
-      "phuTrach": {
-        "nghiepVu": "",
-        "kyThuat": ""
-      },
-      "trangThai": "dang-dung",
-      "taiLieu": ""
-    },
-    {
-      "id": "mua-hang.so-kho",
-      "ma": "MH24",
-      "maCu": [],
-      "ten": "Sổ kho theo mặt hàng",
-      "phanHe": "kho",
-      "nhom": "Báo cáo mua hàng",
-      "loai": "bao-cao",
-      "module": "mua-hang",
-      "duongDan": "/mua-hang/so-kho",
-      "thaoTac": {
-        "xem": "mua-hang:so-kho-xem"
-      },
-      "hienO": [
-        "mua-hang"
-      ],
-      "phamVi": "chi-nhanh",
-      "phuTrach": {
-        "nghiepVu": "",
-        "kyThuat": ""
-      },
-      "trangThai": "dang-dung",
-      "taiLieu": ""
-    },
-    {
-      "id": "mua-hang.ton-kho",
-      "ma": "MH25",
-      "maCu": [],
-      "ten": "Tồn kho theo mặt hàng",
-      "phanHe": "kho",
-      "nhom": "Báo cáo mua hàng",
-      "loai": "bao-cao",
-      "module": "mua-hang",
-      "duongDan": "/mua-hang/ton-kho",
-      "thaoTac": {
-        "xem": "mua-hang:ton-kho-xem"
-      },
-      "hienO": [
-        "mua-hang"
-      ],
-      "phamVi": "chi-nhanh",
-      "phuTrach": {
-        "nghiepVu": "",
-        "kyThuat": ""
-      },
-      "trangThai": "dang-dung",
-      "taiLieu": ""
-    },
-    {
-      "id": "kho.cn-ton-theo-lo",
-      "ma": "KHO05",
-      "maCu": [],
-      "ten": "Tổng hợp tồn kho theo lô, hạn dùng",
-      "phanHe": "kho",
-      "nhom": "Báo cáo mua hàng",
-      "loai": "bao-cao",
-      "module": "kho",
-      "duongDan": "/kho/ton-theo-lo",
-      "thaoTac": {
-        "xem": "kho:cn-ton-theo-lo-xem",
-        "in": "kho:cn-ton-theo-lo-in",
-        "xuat": "kho:cn-ton-theo-lo-xuat"
-      },
-      "phamVi": "chi-nhanh",
-      "phuTrach": {
-        "nghiepVu": "",
-        "kyThuat": ""
-      },
-      "trangThai": "dang-dung",
-      "taiLieu": ""
-    },
-    {
       "id": "kho.cn-phieu-nhap",
       "ma": "KHO08",
       "maCu": [],
       "ten": "Phiếu nhập kho",
-      "phanHe": "kho",
-      "nhom": "Nghiệp vụ kho",
       "loai": "chung-tu",
+      "phanHe": "kho",
+      "nhom": "",
+      "thuTu": 100,
       "module": "kho",
       "duongDan": "/kho/phieu-nhap",
       "thaoTac": {
@@ -304,9 +90,10 @@
       "ma": "KHO09",
       "maCu": [],
       "ten": "Phiếu xuất kho",
-      "phanHe": "kho",
-      "nhom": "Nghiệp vụ kho",
       "loai": "chung-tu",
+      "phanHe": "kho",
+      "nhom": "",
+      "thuTu": 101,
       "module": "kho",
       "duongDan": "/kho/phieu-xuat",
       "thaoTac": {
@@ -321,13 +108,38 @@
       "taiLieu": ""
     },
     {
+      "id": "xuat-dieu-chinh.phieu",
+      "ma": "BH06",
+      "maCu": [],
+      "ten": "Phiếu xuất điều chỉnh",
+      "loai": "chung-tu",
+      "phanHe": "kho",
+      "nhom": "",
+      "thuTu": 102,
+      "module": "xuat-dieu-chinh",
+      "duongDan": "/app/xuat-dieu-chinh",
+      "thaoTac": {
+        "xem": "xuat-dieu-chinh:phieu-xem",
+        "them": "xuat-dieu-chinh:phieu-lap",
+        "huy": "xuat-dieu-chinh:phieu-huy"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
       "id": "kho.cn-phan-tich-chuyen-kho",
       "ma": "KHO13",
       "maCu": [],
       "ten": "Phân tích chuyển kho",
-      "phanHe": "kho",
-      "nhom": "Nghiệp vụ kho",
       "loai": "bao-cao",
+      "phanHe": "kho",
+      "nhom": "",
+      "thuTu": 103,
       "module": "kho",
       "duongDan": "/kho/phan-tich-chuyen-kho",
       "thaoTac": {
@@ -348,9 +160,10 @@
       "ma": "KHO01",
       "maCu": [],
       "ten": "Chuyển kho",
-      "phanHe": "kho",
-      "nhom": "Nghiệp vụ kho",
       "loai": "chung-tu",
+      "phanHe": "kho",
+      "nhom": "",
+      "thuTu": 104,
       "module": "kho",
       "duongDan": "/kho/chuyen-kho",
       "thaoTac": {
@@ -373,13 +186,39 @@
       "taiLieu": ""
     },
     {
+      "id": "de-nghi-dieu-chuyen.phieu",
+      "ma": "KHO04",
+      "maCu": [],
+      "ten": "Đề nghị điều chuyển",
+      "loai": "chung-tu",
+      "phanHe": "kho",
+      "nhom": "",
+      "thuTu": 105,
+      "module": "de-nghi-dieu-chuyen",
+      "duongDan": "/app/de-nghi-dieu-chuyen",
+      "thaoTac": {
+        "xem": "de-nghi-dieu-chuyen:xem",
+        "them": "de-nghi-dieu-chuyen:lap",
+        "duyet": "de-nghi-dieu-chuyen:duyet",
+        "nhan": "de-nghi-dieu-chuyen:duyet-nhan"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
       "id": "kho.kiem-ke",
       "ma": "KHO02",
       "maCu": [],
       "ten": "Kiểm kê kho",
-      "phanHe": "kho",
-      "nhom": "Nghiệp vụ kho",
       "loai": "chung-tu",
+      "phanHe": "kho",
+      "nhom": "",
+      "thuTu": 106,
       "module": "kho",
       "duongDan": "/kho/kiem-ke",
       "thaoTac": {
@@ -401,19 +240,19 @@
       "taiLieu": ""
     },
     {
-      "id": "kho.cn-ton-theo-hoa-don",
-      "ma": "KHO11",
+      "id": "ke-toan.gia-von",
+      "ma": "ACC49",
       "maCu": [],
-      "ten": "Tồn có hoá đơn / không hoá đơn",
+      "ten": "Tính giá vốn",
+      "loai": "chung-tu",
       "phanHe": "kho",
-      "nhom": "Báo cáo kho",
-      "loai": "bao-cao",
-      "module": "kho",
-      "duongDan": "/kho/ton-theo-hoa-don",
+      "nhom": "",
+      "thuTu": 107,
+      "module": "ke-toan",
+      "duongDan": "/nghiep-vu/tinh-gia-von",
       "thaoTac": {
-        "xem": "kho:cn-ton-theo-hoa-don-xem",
-        "in": "kho:cn-ton-theo-hoa-don-in",
-        "xuat": "kho:cn-ton-theo-hoa-don-xuat"
+        "xem": "ke-toan:gia-von-xem",
+        "tinh": "ke-toan:gia-von-tinh"
       },
       "phamVi": "chi-nhanh",
       "phuTrach": {
@@ -424,19 +263,214 @@
       "taiLieu": ""
     },
     {
-      "id": "kho.cn-cho-nhap-xuat",
-      "ma": "KHO10",
+      "id": "he-thong.cn-danh-muc-so-do-to-chuc",
+      "ma": "DM16",
       "maCu": [],
-      "ten": "Chờ nhập / chờ xuất",
+      "ten": "Cơ cấu tổ chức",
+      "loai": "danh-muc",
       "phanHe": "kho",
-      "nhom": "Báo cáo kho",
-      "loai": "bao-cao",
-      "module": "kho",
-      "duongDan": "/kho/cho-nhap-xuat",
+      "nhom": "Danh mục",
+      "thuTu": 201,
+      "hienO": [
+        {
+          "phanHe": "danh-muc",
+          "nhom": "Tổ chức",
+          "thuTu": 300
+        }
+      ],
+      "module": "he-thong",
+      "duongDan": "/danh-muc/so-do-to-chuc",
       "thaoTac": {
-        "xem": "kho:cn-cho-nhap-xuat-xem",
-        "in": "kho:cn-cho-nhap-xuat-in",
-        "xuat": "kho:cn-cho-nhap-xuat-xuat"
+        "xem": "he-thong:cn-danh-muc-so-do-to-chuc-xem"
+      },
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.loai-kho",
+      "ma": "DM18",
+      "maCu": [],
+      "ten": "Loại kho",
+      "loai": "danh-muc",
+      "phanHe": "kho",
+      "nhom": "Danh mục",
+      "thuTu": 202,
+      "hienO": [
+        {
+          "phanHe": "danh-muc",
+          "nhom": "Mặt hàng",
+          "thuTu": 202
+        }
+      ],
+      "module": "he-thong",
+      "duongDan": "/danh-muc/loai-kho",
+      "thaoTac": {
+        "sua": "he-thong:loai-kho-sua"
+      },
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.don-vi-tinh",
+      "ma": "DM15",
+      "maCu": [],
+      "ten": "Đơn vị tính",
+      "loai": "danh-muc",
+      "phanHe": "kho",
+      "nhom": "Danh mục",
+      "thuTu": 203,
+      "hienO": [
+        {
+          "phanHe": "danh-muc",
+          "nhom": "Mặt hàng",
+          "thuTu": 203
+        }
+      ],
+      "module": "he-thong",
+      "duongDan": "/danh-muc/don-vi-tinh",
+      "thaoTac": {
+        "them": "he-thong:don-vi-tinh-them",
+        "sua": "he-thong:don-vi-tinh-sua",
+        "xoa": "he-thong:don-vi-tinh-xoa"
+      },
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.so-kho",
+      "ma": "MH24",
+      "maCu": [],
+      "ten": "Sổ kho theo mặt hàng",
+      "loai": "bao-cao",
+      "phanHe": "kho",
+      "nhom": "Kho",
+      "thuTu": 5100,
+      "khu": "bao-cao",
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/so-kho",
+      "thaoTac": {
+        "xem": "mua-hang:so-kho-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "mua-hang.ton-kho",
+      "ma": "MH25",
+      "maCu": [],
+      "ten": "Tồn kho theo mặt hàng",
+      "loai": "bao-cao",
+      "phanHe": "kho",
+      "nhom": "Kho",
+      "thuTu": 5101,
+      "khu": "bao-cao",
+      "module": "mua-hang",
+      "duongDan": "/mua-hang/ton-kho",
+      "thaoTac": {
+        "xem": "mua-hang:ton-kho-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-so-chi-tiet-hang-hoa",
+      "ma": "ACC82",
+      "maCu": [],
+      "ten": "Sổ chi tiết vật tư hàng hóa",
+      "loai": "bao-cao",
+      "phanHe": "kho",
+      "nhom": "Kho",
+      "thuTu": 5102,
+      "khu": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/so-chi-tiet-hang-hoa",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-so-chi-tiet-hang-hoa-xem",
+        "in": "ke-toan:cn-bao-cao-so-chi-tiet-hang-hoa-in",
+        "xuat": "ke-toan:cn-bao-cao-so-chi-tiet-hang-hoa-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-nhap-xuat-ton",
+      "ma": "ACC83",
+      "maCu": [],
+      "ten": "Tổng hợp tồn kho",
+      "loai": "bao-cao",
+      "phanHe": "kho",
+      "nhom": "Kho",
+      "thuTu": 5103,
+      "khu": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/nhap-xuat-ton",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-nhap-xuat-ton-xem",
+        "in": "ke-toan:cn-bao-cao-nhap-xuat-ton-in",
+        "xuat": "ke-toan:cn-bao-cao-nhap-xuat-ton-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-ton-nhieu-kho",
+      "ma": "ACC83N",
+      "maCu": [],
+      "ten": "Tổng hợp tồn trên nhiều kho",
+      "loai": "bao-cao",
+      "phanHe": "kho",
+      "nhom": "Kho",
+      "thuTu": 5104,
+      "khu": "bao-cao",
+      "hienO": [
+        {
+          "phanHe": "phan-tich",
+          "nhom": "Theo nhiều chi nhánh",
+          "thuTu": 5102,
+          "khu": "bao-cao"
+        }
+      ],
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/ton-nhieu-kho",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-ton-nhieu-kho-xem",
+        "in": "ke-toan:cn-bao-cao-ton-nhieu-kho-in",
+        "xuat": "ke-toan:cn-bao-cao-ton-nhieu-kho-xuat"
       },
       "phamVi": "chi-nhanh",
       "phuTrach": {
@@ -451,9 +485,11 @@
       "ma": "KHO06",
       "maCu": [],
       "ten": "Thẻ kho",
-      "phanHe": "kho",
-      "nhom": "Báo cáo kho",
       "loai": "bao-cao",
+      "phanHe": "kho",
+      "nhom": "Kho",
+      "thuTu": 5105,
+      "khu": "bao-cao",
       "module": "kho",
       "duongDan": "/kho/the-kho",
       "thaoTac": {
@@ -470,13 +506,90 @@
       "taiLieu": ""
     },
     {
+      "id": "kho.cn-ton-theo-hoa-don",
+      "ma": "KHO11",
+      "maCu": [],
+      "ten": "Tồn có hoá đơn / không hoá đơn",
+      "loai": "bao-cao",
+      "phanHe": "kho",
+      "nhom": "Kho",
+      "thuTu": 5107,
+      "khu": "bao-cao",
+      "module": "kho",
+      "duongDan": "/kho/ton-theo-hoa-don",
+      "thaoTac": {
+        "xem": "kho:cn-ton-theo-hoa-don-xem",
+        "in": "kho:cn-ton-theo-hoa-don-in",
+        "xuat": "kho:cn-ton-theo-hoa-don-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "kho.cn-kiem-soat-noi-bo",
+      "ma": "KHO12",
+      "maCu": [],
+      "ten": "Kiểm soát nội bộ",
+      "loai": "bao-cao",
+      "phanHe": "kho",
+      "nhom": "Kho",
+      "thuTu": 5108,
+      "khu": "bao-cao",
+      "module": "kho",
+      "duongDan": "/kho/kiem-soat-noi-bo",
+      "thaoTac": {
+        "xem": "kho:cn-kiem-soat-noi-bo-xem",
+        "in": "kho:cn-kiem-soat-noi-bo-in",
+        "xuat": "kho:cn-kiem-soat-noi-bo-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-chuyen-kho",
+      "ma": "HH01",
+      "maCu": [],
+      "ten": "Sổ chuyển kho nội bộ",
+      "loai": "bao-cao",
+      "phanHe": "kho",
+      "nhom": "Kho",
+      "thuTu": 5109,
+      "khu": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/chuyen-kho",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-chuyen-kho-xem",
+        "in": "ke-toan:cn-bao-cao-chuyen-kho-in",
+        "xuat": "ke-toan:cn-bao-cao-chuyen-kho-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
       "id": "kho.cn-doi-chieu-so-cai",
       "ma": "KHO07",
       "maCu": [],
       "ten": "Đối chiếu kho và sổ cái",
-      "phanHe": "kho",
-      "nhom": "Báo cáo kho",
       "loai": "bao-cao",
+      "phanHe": "kho",
+      "nhom": "Kho",
+      "thuTu": 5110,
+      "khu": "bao-cao",
       "module": "kho",
       "duongDan": "/kho/doi-chieu-so-cai",
       "thaoTac": {
@@ -484,86 +597,12 @@
         "in": "kho:cn-doi-chieu-so-cai-in",
         "xuat": "kho:cn-doi-chieu-so-cai-xuat"
       },
-      "hienO": [
-        "ke-toan"
-      ],
       "phamVi": "chi-nhanh",
       "phuTrach": {
         "nghiepVu": "",
         "kyThuat": ""
       },
       "trangThai": "dang-dung",
-      "taiLieu": ""
-    },
-    {
-      "id": "de-nghi-dieu-chuyen.phieu",
-      "ma": "KHO04",
-      "maCu": [],
-      "ten": "Đề nghị điều chuyển",
-      "phanHe": "kho",
-      "nhom": "",
-      "loai": "chung-tu",
-      "module": "de-nghi-dieu-chuyen",
-      "duongDan": "/app/de-nghi-dieu-chuyen",
-      "thaoTac": {
-        "xem": "de-nghi-dieu-chuyen:xem",
-        "them": "de-nghi-dieu-chuyen:lap",
-        "duyet": "de-nghi-dieu-chuyen:duyet",
-        "nhan": "de-nghi-dieu-chuyen:duyet-nhan"
-      },
-      "phamVi": "chi-nhanh",
-      "phuTrach": {
-        "nghiepVu": "",
-        "kyThuat": ""
-      },
-      "trangThai": "dang-dung",
-      "taiLieu": ""
-    },
-    {
-      "id": "xuat-dieu-chinh.phieu",
-      "ma": "BH06",
-      "maCu": [],
-      "ten": "Phiếu xuất điều chỉnh",
-      "phanHe": "kho",
-      "nhom": "",
-      "loai": "chung-tu",
-      "module": "xuat-dieu-chinh",
-      "duongDan": "/app/xuat-dieu-chinh",
-      "thaoTac": {
-        "xem": "xuat-dieu-chinh:phieu-xem",
-        "them": "xuat-dieu-chinh:phieu-lap",
-        "huy": "xuat-dieu-chinh:phieu-huy"
-      },
-      "phamVi": "chi-nhanh",
-      "phuTrach": {
-        "nghiepVu": "",
-        "kyThuat": ""
-      },
-      "trangThai": "dang-dung",
-      "taiLieu": ""
-    },
-    {
-      "id": "nhap-ton-khoi-dau.nhap-ton-khoi-dau",
-      "ma": "",
-      "maCu": [],
-      "ten": "Nhập tồn khởi đầu",
-      "phanHe": "kho",
-      "nhom": "",
-      "loai": "chung-tu",
-      "module": "nhap-ton-khoi-dau",
-      "duongDan": "/app/nhap-ton-khoi-dau",
-      "thaoTac": {
-        "xem": "catalog:write"
-      },
-      "hienO": [
-        "ke-toan"
-      ],
-      "phamVi": "chi-nhanh",
-      "phuTrach": {
-        "nghiepVu": "",
-        "kyThuat": ""
-      },
-      "trangThai": "chua-khai-quyen",
       "taiLieu": ""
     }
   ]

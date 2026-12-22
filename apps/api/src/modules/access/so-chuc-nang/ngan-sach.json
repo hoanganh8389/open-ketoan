@@ -1,10 +1,15 @@
 {
   "phanHe": {
-    "key": "ke-hoach",
-    "ten": "Kế hoạch, ngân sách",
-    "icon": "Target",
-    "thuTu": 110,
-    "moTa": "Kế hoạch ngân sách, định mức chi phí"
+    "key": "ngan-sach",
+    "ten": "Ngân sách",
+    "icon": "PiggyBank",
+    "thuTu": 120,
+    "moTa": "Kế hoạch ngân sách, định mức chi phí",
+    "mau": "#6a1b9a",
+    "the": [
+      "/ke-hoach/thu-chi",
+      "/ke-hoach/dinh-muc"
+    ]
   },
   "viec": [],
   "chucNang": [
@@ -13,9 +18,10 @@
       "ma": "KH01",
       "maCu": [],
       "ten": "Kế hoạch ngân sách",
-      "phanHe": "ke-hoach",
-      "nhom": "Kế hoạch tài chính",
       "loai": "chung-tu",
+      "phanHe": "ngan-sach",
+      "nhom": "",
+      "thuTu": 100,
       "module": "ke-toan",
       "duongDan": "/ke-hoach/thu-chi",
       "thaoTac": {
@@ -37,9 +43,10 @@
       "ma": "KH02",
       "maCu": [],
       "ten": "Định mức chi phí",
-      "phanHe": "ke-hoach",
-      "nhom": "Kế hoạch tài chính",
       "loai": "chung-tu",
+      "phanHe": "ngan-sach",
+      "nhom": "",
+      "thuTu": 101,
       "module": "ke-toan",
       "duongDan": "/ke-hoach/dinh-muc",
       "thaoTac": {

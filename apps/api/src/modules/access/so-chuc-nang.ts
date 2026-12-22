@@ -2,8 +2,9 @@
 // [2026-12-22 11:30 PM Nguyễn Văn Thủy] KHUNG-ERP — sổ chức năng trung tâm + không gian làm việc của tôi + việc cần làm (đóng góp)
 /**
  * SỔ CHỨC NĂNG — nơi DUY NHẤT khai: phân hệ → chức năng (màn) → thao tác → khoá quyền, kèm luật "việc cần làm".
+ * Giao diện dựng từ sổ: menu trái + mục bung (phân hệ → nhom → thuTu, khu báo cáo), trang chủ phân hệ, bảng phân quyền HT12.
  * Mỗi phân hệ một tệp `so-chuc-nang/<phân hệ>.json`, sửa TAY theo quy tắc (viết MD mô tả → khai ở đây → code); không tự sinh.
- *   - `chucNang[]`: id bất biến, mã, tên, loại, module sở hữu (code), đường dẫn, thao tác → khoá quyền đang dùng, vị trí phụ `hienO`.
+ *   - `chucNang[]`: id bất biến, mã, tên, loại, module sở hữu (code), đường dẫn, thao tác → khoá quyền đang dùng, chỗ hiện (phanHe, nhom, thuTu, khu) + chỗ hiện thêm `hienO`.
  *   - `viec[]`: việc sinh từ sổ chứng từ chung — loại chứng từ × trạng thái, ai thấy (`can` = "<id chức năng>:<thao tác>"), bấm mở đâu.
  * Khoá quyền giữ nguyên khoá đang chạy (không ai mất quyền); màn đã đăng ký ở man-hinh.ts thì quyền thật lấy qua quyenThaoTac (kéo theo).
  *
@@ -14,7 +15,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import type { FastifyInstance } from 'fastify';
 import { sql } from 'kysely';
-import { requirePermission, type AuthContext } from '@bizcity/platform/core/auth';
+import { requireAuthenticated, requirePermission, type AuthContext } from '@bizcity/platform/core/auth';
 import { ok } from '../../core/http.js';
 import { Errors } from '../../core/errors.js';
 import { db } from '../../db/client.js';
@@ -22,9 +23,14 @@ import { danhSachManHinh, quyenThaoTac } from './man-hinh.js';
 import { biCam, quyenTheoChiNhanh } from './quyen-chi-nhanh.js';
 
 export type LoaiCN = 'chung-tu' | 'bao-cao' | 'danh-muc' | 'tien-ich' | 'thiet-lap' | 'bieu-do';
+/** Một chỗ hiện của chức năng trên menu: phân hệ → nhóm, thứ tự; khu "bao-cao" = mục báo cáo của phân hệ; duongDan = mục menu có tham số riêng. */
+export interface ViTri { phanHe: string; nhom: string; thuTu: number; khu?: 'bao-cao'; duongDan?: string }
 export interface ChucNang {
-  id: string; ma: string; maCu: string[]; ten: string; phanHe: string; nhom: string; loai: LoaiCN; module: string; duongDan: string;
-  thaoTac: Record<string, string>; hienO?: string[]; phamVi: 'chi-nhanh' | 'toan-don-vi'; phuTrach: { nghiepVu: string; kyThuat: string };
+  id: string; ma: string; maCu: string[]; ten: string; phanHe: string; nhom: string; thuTu: number; khu?: 'bao-cao'; duongDanMenu?: string;
+  /** Mở được nhưng không liệt kê ở menu (màn lập phiếu mở từ danh sách). */
+  anMenu?: boolean;
+  loai: LoaiCN; module: string; duongDan: string;
+  thaoTac: Record<string, string>; hienO?: ViTri[]; phamVi: 'chi-nhanh' | 'toan-don-vi'; phuTrach: { nghiepVu: string; kyThuat: string };
   trangThai: string; taiLieu: string;
 }
 /**
@@ -32,7 +38,12 @@ export interface ChucNang {
  * người dùng (quyền + phạm vi chi nhánh do module tự thi hành), trả { so, cuNhat?, muc? }.
  */
 export interface LuatViec { key: string; ten: string; chungTu: string[]; trangThai: string[]; nguon?: string; can: string; muc: 'loi' | 'canh-bao' | 'thong-tin'; moTai: string }
-export interface PhanHe { key: string; ten: string; icon: string; thuTu: number; moTa: string }
+/** Phân hệ = một nhóm trên menu trái. the = các mục hiện thành thẻ đầu trang; rieng = lớp Phần riêng; an = không hiện ở menu trái. */
+export interface PhanHe {
+  key: string; ten: string; icon: string; thuTu: number; moTa: string; mau: string; module?: string; homeLabel?: string; the?: string[]; rieng?: boolean; an?: boolean;
+  /** Việc chưa có màn, theo nhóm (trang Đang phát triển). */
+  sapCo?: { nhom: string; ten: string[] }[];
+}
 interface TepSo { phanHe: PhanHe; viec: LuatViec[]; chucNang: ChucNang[] }
 
 const THU_MUC = new URL('./so-chuc-nang/', import.meta.url);
@@ -72,6 +83,9 @@ export function kiemSo(): string[] {
     if (!c) loi.push(`Việc ${v.key}: không có chức năng ${id}`);
     else if (!c.thaoTac[tt!]) loi.push(`Việc ${v.key}: chức năng ${id} không có thao tác ${tt}`);
   }
+  const keys = new Set(docSo().map((t) => t.phanHe.key));
+  for (const c of all) for (const h of [c, ...(c.hienO ?? [])]) if (!keys.has(h.phanHe)) loi.push(`Chức năng ${c.id}: không có phân hệ ${h.phanHe}`);
+  for (const t of docSo()) for (const c of t.chucNang) if (c.phanHe !== t.phanHe.key) loi.push(`Chức năng ${c.id} khai phanHe ${c.phanHe} nhưng nằm ở tệp ${t.phanHe.key}`);
   for (const m of danhSachManHinh()) if (!all.some((c) => c.id === m.key)) loi.push(`Màn ${m.key} (${m.ma}) đã đăng ký nhưng chưa có trong sổ chức năng`);
   return loi;
 }
@@ -111,6 +125,21 @@ export async function soChucNangRoutes(app: FastifyInstance): Promise<void> {
     }),
   });
 
+  // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — bố cục menu dựng từ sổ: ai đăng nhập cũng đọc được (không lộ dữ liệu, chỉ chỗ đặt màn); màn có hiện hay không vẫn do quyền của menu (đóng góp)
+  app.get('/api/v1/so-chuc-nang/bo-cuc', {
+    preHandler: requireAuthenticated(),
+    schema: { tags: ['Phân quyền'], summary: 'Bố cục từ sổ chức năng: phân hệ (nhóm menu trái) → nhóm → chức năng theo thứ tự, thao tác → khoá quyền (menu, trang phân hệ, HT12)' },
+    handler: async () => ok({
+      phanHe: docSo().map((t) => t.phanHe),
+      chucNang: tatCaChucNang().filter((c) => c.trangThai !== 'ngung').map((c) => ({
+        id: c.id, ma: c.ma, ten: c.ten, loai: c.loai, phanHe: c.phanHe, nhom: c.nhom, thuTu: c.thuTu, khu: c.khu, duongDan: c.duongDan,
+        duongDanMenu: c.duongDanMenu, anMenu: c.anMenu, hienO: c.hienO,
+        // Thao tác → khoá quyền thật + nhãn (nhãn của màn đã đăng ký ở man-hinh.ts nếu có): HT12 dựng bảng phân quyền từ đây.
+        thaoTac: Object.fromEntries(Object.keys(c.thaoTac).map((k) => [k, { quyen: quyenCua(c, k), nhan: danhSachManHinh().find((m) => m.key === c.id)?.thaoTac[k]?.nhan ?? null }])),
+      })),
+    }),
+  });
+
   app.get<{ Querystring: { cn?: string } }>('/api/v1/khong-gian', {
     preHandler: requirePermission('catalog:read'),
     schema: { tags: ['Phân quyền'], summary: 'Không gian làm việc của người đăng nhập: phân hệ, chức năng được dùng, việc cần làm, phiếu dở của tôi' },
@@ -125,7 +154,7 @@ export async function soChucNangRoutes(app: FastifyInstance): Promise<void> {
       // Chức năng được dùng, theo phân hệ (vị trí chính + vị trí phụ hienO).
       const duoc = tatCaChucNang().filter((c) => c.trangThai !== 'ngung' && quyenXem(c).some(co));
       const phanHe = docSo().map((f) => {
-        const ds = duoc.filter((c) => c.phanHe === f.phanHe.key || c.hienO?.includes(f.phanHe.key));
+        const ds = duoc.filter((c) => c.phanHe === f.phanHe.key || c.hienO?.some((h) => h.phanHe === f.phanHe.key));
         return { ...f.phanHe, chucNang: ds.map((c) => ({
           id: c.id, ma: c.ma, ten: c.ten, loai: c.loai, nhom: c.nhom, duongDan: c.duongDan, chinh: c.phanHe === f.phanHe.key,
           thaoTac: Object.fromEntries(Object.keys(c.thaoTac).map((k) => [k, co(quyenCua(c, k))])),

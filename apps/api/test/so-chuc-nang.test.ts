@@ -21,10 +21,14 @@ describe('Sổ chức năng', () => {
     const loi: string[] = [];
     for (const t of docSo()) {
       if (!t.phanHe?.key || !t.phanHe.ten) loi.push(`tệp thiếu phanHe`);
+      // Phân hệ = nhóm menu trái: cần biểu tượng, màu, thứ tự (giao diện dựng menu từ đây)
+      if (!t.phanHe.icon || !t.phanHe.mau || !Number.isFinite(t.phanHe.thuTu)) loi.push(`${t.phanHe.key}: phân hệ thiếu icon / mau / thuTu`);
       for (const c of t.chucNang) {
         if (!c.id || !c.ten || !c.duongDan) loi.push(`${t.phanHe.key}: chức năng thiếu id / tên / đường dẫn (${c.id})`);
         if (!LOAI.includes(c.loai)) loi.push(`${c.id}: loại ${c.loai} không hợp lệ`);
         if (c.phanHe !== t.phanHe.key) loi.push(`${c.id}: phanHe ${c.phanHe} khác tệp ${t.phanHe.key}`);
+        if (!Number.isFinite(c.thuTu)) loi.push(`${c.id}: thiếu thuTu (chỗ trên menu)`);
+        if ([c, ...(c.hienO ?? [])].some((v) => v.khu !== undefined && v.khu !== 'bao-cao')) loi.push(`${c.id}: khu chỉ nhận "bao-cao"`);
       }
       for (const v of t.viec) if (!v.key || !v.ten || (!v.nguon && (!v.chungTu.length || !v.trangThai.length)) || !v.can.includes(':') || !v.moTai) loi.push(`${t.phanHe.key}: luật việc ${v.key} thiếu trường`);
     }

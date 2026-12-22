@@ -10,12 +10,20 @@
 
 ## 2. Sổ chức năng (đã làm)
 
-- Nơi khai: `apps/api/src/modules/access/so-chuc-nang/<phân-hệ>.json`, mỗi phân hệ một tệp. Có 14 phân hệ: Bán hàng, Cửa hàng, Khách hàng, Mua hàng, Kho, Quỹ, Nhân sự, Tài sản, Kế toán, Thuế, Kế hoạch, Kiểm soát, Danh mục, Hệ thống.
+- Nơi khai: `apps/api/src/modules/access/so-chuc-nang/<phân-hệ>.json`, mỗi phân hệ một tệp. **Phân hệ của sổ = nhóm trên menu trái** (17 nhóm, đúng thứ tự menu): Tra cứu, Tiền mặt, Tiền gửi, Mua hàng, Bán hàng, Kho, Công cụ dụng cụ, Tài sản cố định, Nhân sự, Thuế, Tổng hợp, Ngân sách, Phân tích tài chính, Danh mục, Số dư ban đầu, Phần riêng, Hệ thống.
+- **Một nguồn cho cả giao diện** (từ 22/12, đã bỏ bảng bố trí viết tay `GON_DEFS`):
+  - menu trái và mục bung ra;
+  - trang chủ phân hệ `/nhom/<phân hệ>`, nút **Chức năng** xếp theo loại, có số việc chờ;
+  - bảng sửa nhóm quyền HT12 (khối = phân hệ, dòng = chức năng), tab So sánh;
+  - trang Đang phát triển (`sapCo`).
+  Giao diện đọc `GET /api/v1/so-chuc-nang/bo-cuc` (ai đăng nhập cũng đọc được). Màn hiện với ai vẫn do quyền.
 - Lần nạp đầu lấy 286 chức năng có sẵn từ menu và kiểm kê quyền. Từ nay **sửa tay**, không sinh lại.
 - Mỗi chức năng khai các trường sau:
   - mã;
   - tên;
   - loại (chứng từ / báo cáo / danh mục / tiện ích / thiết lập / biểu đồ);
+  - chỗ hiện: `phanHe` (nhóm menu), `nhom` (mục trong nhóm), `thuTu`, `khu: "bao-cao"` (nằm ở mục Báo cáo của nhóm);
+  - hiện thêm ở nhóm khác: `hienO: [{ phanHe, nhom, thuTu, khu? }]`; mở được mà không liệt kê: `anMenu: true`;
   - đường dẫn;
   - thao tác → khoá quyền;
   - phạm vi;
@@ -55,7 +63,7 @@
 
 | Đợt | Việc | Ghi chú |
 |---|---|---|
-| 2 | Menu và thanh mép phải dựng từ `/khong-gian`. Gộp `useViec`, `queue/mine`, `purchase/todo` về sổ. Bỏ khai trùng ở `man-hinh.ts` và `modules/*/web` (sổ là gốc) | refactor quyền toàn dự án |
+| 2 | **Đã làm 22/12:** menu, trang phân hệ, HT12 dựng từ sổ. Còn: thanh mép phải dựng từ `/khong-gian`. Gộp `useViec`, `queue/mine`, `purchase/todo` về sổ. Bỏ khai trùng ở `man-hinh.ts` và `modules/*/web` (sổ là gốc) | refactor quyền toàn dự án |
 | 3 | Đưa đơn POS, trả hàng, tích điểm, voucher, lương vào `business_documents`. Sửa `created_by` về mã người dùng (`user:<id>`) | truy vết đủ |
 | 4 | Chốt ngày cửa hàng: kiểm lỗi, giao trách nhiệm, rồi mới ghi sổ | **đã làm** — tài liệu 68, màn BH31 |
 | 5 | Báo cáo theo phân hệ (mỗi phân hệ một cây báo cáo) | |
@@ -64,7 +72,7 @@
 
 1. POS ghi sổ **sau khi chốt ngày**, có cài đặt ở BH17 (tài liệu 68).
 2. Sổ chức năng **thay hẳn** `kiem-ke.json`. Tệp cũ đã xoá. `kiem-ke-quyen.mjs --kiem` nay đối chiếu menu với sổ: thiếu là đỏ.
-3. Còn chờ: tên 14 phân hệ và thứ tự trên menu.
+3. Phân hệ của sổ lấy đúng 17 nhóm menu đang dùng; đổi tên / thứ tự nhóm: sửa `phanHe` trong tệp sổ.
 
 ## 6. Thêm báo cáo theo phân hệ (kiểu HTsoft)
 
@@ -73,11 +81,11 @@ Mỗi phân hệ có một nhóm báo cáo riêng: Bán hàng, Mua hàng, Kho, Q
 1. Viết MD nghiệp vụ: mẫu báo cáo, cột, lọc, nguồn số liệu (chứng từ nào, trạng thái nào).
 2. Khai vào sổ của phân hệ sở hữu:
    - `loai: "bao-cao"`;
-   - `nhom`: tên nhóm báo cáo, ví dụ "Doanh thu", "Công nợ";
+   - `khu: "bao-cao"`, `nhom`: tên nhóm báo cáo, ví dụ "Doanh thu", "Công nợ"; `thuTu` để xếp chỗ;
    - `thaoTac: { xem, in, xuat }`;
    - `taiLieu`: trỏ về MD ở bước 1.
    - Báo cáo cần hiện cả ở phân hệ khác thì ghi thêm `hienO`.
 3. Code màn, đọc số từ `business_documents` (chứng từ) hoặc sổ. Phạm vi chi nhánh lấy từ phiên người dùng.
 4. Chạy `node modules/phan-quyen/test/kiem-ke-quyen.mjs --kiem` và bài kiểm `test/so-chuc-nang.test.ts`.
 
-Bàn làm việc và HT12 › Sổ chức năng tự thấy báo cáo mới, theo quyền của từng người.
+Menu trái, trang /bao-cao, trang phân hệ (nút Chức năng), HT12 và Bàn làm việc tự thấy báo cáo mới, theo quyền của từng người.

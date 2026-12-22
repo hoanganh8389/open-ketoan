@@ -1,44 +1,27 @@
 {
   "phanHe": {
-    "key": "kiem-soat",
-    "ten": "Kiểm soát",
-    "icon": "ShieldCheck",
-    "thuTu": 120,
-    "moTa": "Kiểm soát nội bộ, tra cứu, đối chiếu"
+    "key": "tra-cuu",
+    "ten": "Tra cứu",
+    "icon": "Search",
+    "thuTu": 10,
+    "moTa": "Tra nhanh: chính sách mua nào áp cho một mã hàng; hàng chuyển kho còn chờ, công nợ nội bộ chưa khớp",
+    "mau": "#1a73e8",
+    "the": [
+      "/app/tra-cuu/chinh-sach",
+      "/app/tra-cuu/kiem-soat-noi-bo"
+    ]
   },
   "viec": [],
   "chucNang": [
-    {
-      "id": "kho.cn-kiem-soat-noi-bo",
-      "ma": "KHO12",
-      "maCu": [],
-      "ten": "Kiểm soát nội bộ",
-      "phanHe": "kiem-soat",
-      "nhom": "Báo cáo kho",
-      "loai": "bao-cao",
-      "module": "kho",
-      "duongDan": "/kho/kiem-soat-noi-bo",
-      "thaoTac": {
-        "xem": "kho:cn-kiem-soat-noi-bo-xem",
-        "in": "kho:cn-kiem-soat-noi-bo-in",
-        "xuat": "kho:cn-kiem-soat-noi-bo-xuat"
-      },
-      "phamVi": "chi-nhanh",
-      "phuTrach": {
-        "nghiepVu": "",
-        "kyThuat": ""
-      },
-      "trangThai": "dang-dung",
-      "taiLieu": ""
-    },
     {
       "id": "tra-cuu.chinh-sach",
       "ma": "",
       "maCu": [],
       "ten": "Tra cứu",
-      "phanHe": "kiem-soat",
-      "nhom": "",
       "loai": "tien-ich",
+      "phanHe": "tra-cuu",
+      "nhom": "",
+      "thuTu": 100,
       "module": "tra-cuu",
       "duongDan": "/app/tra-cuu/chinh-sach",
       "thaoTac": {
@@ -57,9 +40,10 @@
       "ma": "",
       "maCu": [],
       "ten": "Trung tâm kiểm soát nội bộ",
-      "phanHe": "kiem-soat",
-      "nhom": "",
       "loai": "chung-tu",
+      "phanHe": "tra-cuu",
+      "nhom": "",
+      "thuTu": 101,
       "module": "tra-cuu",
       "duongDan": "/app/tra-cuu/kiem-soat-noi-bo",
       "thaoTac": {

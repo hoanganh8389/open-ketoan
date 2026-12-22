@@ -29,7 +29,8 @@ import { useWorkBranch, workBranch } from '@/lib/workBranch';
 import { CORE_MENU, MODULES } from './menu';
 import { baoDongThe, coPhieuDo, DockScope } from './WindowDock';
 import { HopThoaiChung } from '@/components/khung/HopThoaiChung';
-import { GON_DEFS, groupHome, OLD_HOME_ALIASES } from './menu-gon';
+import { groupHome, OLD_HOME_ALIASES } from './menu-gon';
+import { useBoCuc } from './so-chuc-nang';
 import { useT } from '@bizcity/web-shell/i18n';
 import { dichMenu, tenMucDich } from './dichMenu';
 // [2026-12-22 02:17 PM Võ Hoàng] S047-50 — hàm thuần của thẻ (xếp, đóng, bỏ lệnh mở, tên thẻ) dùng của lõi dock-kit; chữ của thẻ qua t() (vùng khung); thẻ hiện trạng thái và lý do từ máy chủ (đóng góp)
@@ -178,14 +179,15 @@ export function TabWorkspace({ menu, strip }: { menu: MenuItem[]; strip?: ReactN
   // [2026-12-20 12:42 AM Võ Hoàng] PHASE-047 — I18N đợt 3: tên thẻ theo ngôn ngữ — menu gốc dự phòng và trang chủ module cũng dịch (layout/dichMenu.ts) (đóng góp)
   const { t, locale } = useT();
   const dich = t; // trong các vòng map, `t` là thẻ
+  const so = useBoCuc();
   const titles = useMemo(() => {
     const tenModule = (x: (typeof MODULES)[number]) => (locale === 'vi' ? undefined : tenMucDich({ key: `mod-${x.key}`, label: x.label }, t)) ?? x.label;
-    const m = new Map<string, { label: string; code?: string }>([['/', { label: 'Bàn làm việc' }], ['/tong-quan', { label: 'Tổng quan' }], ['/bao-cao', { label: 'Báo cáo' }], ['/dang-phat-trien', { label: 'Đang phát triển' }], ...GON_DEFS.map((g) => [groupHome(g.key), { label: g.label }] as [string, { label: string }]), ...MODULES.map((x) => [`/app/${x.key}`, { label: tenModule(x) }] as [string, { label: string }])]);
+    const m = new Map<string, { label: string; code?: string }>([['/', { label: 'Bàn làm việc' }], ['/tong-quan', { label: 'Tổng quan' }], ['/bao-cao', { label: 'Báo cáo' }], ['/dang-phat-trien', { label: 'Đang phát triển' }], ...(so?.phanHe ?? []).map((g) => [groupHome(g.key), { label: g.ten }] as [string, { label: string }]), ...MODULES.map((x) => [`/app/${x.key}`, { label: tenModule(x) }] as [string, { label: string }])]);
     for (const g of menu) for (const c of [g, ...(g.children ?? [])]) if (c.path && !m.has(c.path)) m.set(c.path, { label: c.label, code: c.code });
     // [2026-12-16 10:00 AM kiennt] NT-KT-001 — thẻ còn nhớ của màn người đang đăng nhập không có quyền (vd đổi tài khoản cùng máy): vẫn lấy tên từ menu gốc, không hiện đường dẫn (đóng góp)
     for (const g of dichMenu(CORE_MENU, t, locale)) for (const c of [g, ...(g.children ?? [])]) if (c.path && !m.has(c.path)) m.set(c.path, { label: c.label, code: c.code });
     return m;
-  }, [menu, t, locale]);
+  }, [menu, t, locale, so]);
 
   // BL-26: ghế đang ngồi → thẻ mới nhớ "mở từ ghế"; mỗi lần đổi ghế / chi nhánh, xét lại mọi thẻ. Thẻ khoá: thân không dựng màn.
   const { user } = useAuth();

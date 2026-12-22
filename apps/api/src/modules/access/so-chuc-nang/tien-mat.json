@@ -1,0 +1,243 @@
+{
+  "phanHe": {
+    "key": "tien-mat",
+    "ten": "Tiền mặt",
+    "icon": "Banknote",
+    "thuTu": 20,
+    "moTa": "Thu, chi tiền mặt, đề nghị chi, kiểm kê quỹ, sổ quỹ",
+    "mau": "#0f9d58",
+    "module": "quy",
+    "homeLabel": "Quy trình",
+    "the": [
+      "/quy/thu-chi",
+      "/cong-no/yeu-cau-thanh-toan"
+    ],
+    "sapCo": [
+      {
+        "nhom": "",
+        "ten": [
+          "Kiểm kê quỹ"
+        ]
+      }
+    ]
+  },
+  "viec": [],
+  "chucNang": [
+    {
+      "id": "quy.cn-thu-chi",
+      "ma": "ACC51",
+      "maCu": [],
+      "ten": "Thu, chi tiền",
+      "loai": "chung-tu",
+      "phanHe": "tien-mat",
+      "nhom": "",
+      "thuTu": 100,
+      "module": "quy",
+      "duongDan": "/quy/thu-chi",
+      "thaoTac": {
+        "xem": "quy:cn-thu-chi-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-cong-no-yeu-cau-thanh-toan",
+      "ma": "CN05",
+      "maCu": [],
+      "ten": "Yêu cầu thanh toán",
+      "loai": "chung-tu",
+      "phanHe": "tien-mat",
+      "nhom": "",
+      "thuTu": 101,
+      "hienO": [
+        {
+          "phanHe": "tien-gui",
+          "nhom": "",
+          "thuTu": 102
+        },
+        {
+          "phanHe": "mua-hang",
+          "nhom": "Công nợ phải trả",
+          "thuTu": 402
+        },
+        {
+          "phanHe": "tong-hop",
+          "nhom": "Công nợ",
+          "thuTu": 204
+        },
+        {
+          "phanHe": "phan-rieng",
+          "nhom": "Công nợ",
+          "thuTu": 405
+        }
+      ],
+      "module": "ke-toan",
+      "duongDan": "/cong-no/yeu-cau-thanh-toan",
+      "thaoTac": {
+        "xem": "ke-toan:cn-cong-no-yeu-cau-thanh-toan-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "quy.cn-so-quy-tien-mat",
+      "ma": "ACC55",
+      "maCu": [],
+      "ten": "Sổ quỹ tiền mặt",
+      "loai": "bao-cao",
+      "phanHe": "tien-mat",
+      "nhom": "Tiền mặt",
+      "thuTu": 5100,
+      "khu": "bao-cao",
+      "module": "quy",
+      "duongDan": "/quy/so-quy-tien-mat",
+      "thaoTac": {
+        "xem": "quy:cn-so-quy-tien-mat-xem",
+        "in": "quy:cn-so-quy-tien-mat-in",
+        "xuat": "quy:cn-so-quy-tien-mat-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "quy.cn-so-chi-tiet-quy",
+      "ma": "ACC76",
+      "maCu": [],
+      "ten": "Sổ kế toán chi tiết quỹ tiền mặt",
+      "loai": "bao-cao",
+      "phanHe": "tien-mat",
+      "nhom": "Tiền mặt",
+      "thuTu": 5101,
+      "khu": "bao-cao",
+      "module": "quy",
+      "duongDan": "/quy/so-chi-tiet-quy",
+      "thaoTac": {
+        "xem": "quy:cn-so-chi-tiet-quy-xem",
+        "in": "quy:cn-so-chi-tiet-quy-in",
+        "xuat": "quy:cn-so-chi-tiet-quy-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "quy.cn-nhat-ky-thu-tien",
+      "ma": "ACC72",
+      "maCu": [],
+      "ten": "Sổ nhật ký thu tiền",
+      "loai": "bao-cao",
+      "phanHe": "tien-mat",
+      "nhom": "Tiền mặt",
+      "thuTu": 5102,
+      "khu": "bao-cao",
+      "module": "quy",
+      "duongDan": "/quy/nhat-ky-thu-tien",
+      "thaoTac": {
+        "xem": "quy:cn-nhat-ky-thu-tien-xem",
+        "in": "quy:cn-nhat-ky-thu-tien-in",
+        "xuat": "quy:cn-nhat-ky-thu-tien-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "quy.cn-nhat-ky-chi-tien",
+      "ma": "ACC73",
+      "maCu": [],
+      "ten": "Sổ nhật ký chi tiền",
+      "loai": "bao-cao",
+      "phanHe": "tien-mat",
+      "nhom": "Tiền mặt",
+      "thuTu": 5103,
+      "khu": "bao-cao",
+      "module": "quy",
+      "duongDan": "/quy/nhat-ky-chi-tien",
+      "thaoTac": {
+        "xem": "quy:cn-nhat-ky-chi-tien-xem",
+        "in": "quy:cn-nhat-ky-chi-tien-in",
+        "xuat": "quy:cn-nhat-ky-chi-tien-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "quy.cn-so-du-tien",
+      "ma": "ACC80",
+      "maCu": [],
+      "ten": "Bảng kê số dư tiền theo ngày",
+      "loai": "bao-cao",
+      "phanHe": "tien-mat",
+      "nhom": "Tiền mặt",
+      "thuTu": 5104,
+      "khu": "bao-cao",
+      "module": "quy",
+      "duongDan": "/quy/so-du-tien",
+      "thaoTac": {
+        "xem": "quy:cn-so-du-tien-xem",
+        "in": "quy:cn-so-du-tien-in",
+        "xuat": "quy:cn-so-du-tien-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "quy.cn-dong-tien",
+      "ma": "ACC98",
+      "maCu": [],
+      "ten": "Dòng tiền",
+      "loai": "bao-cao",
+      "phanHe": "tien-mat",
+      "nhom": "Tiền mặt",
+      "thuTu": 5105,
+      "khu": "bao-cao",
+      "module": "quy",
+      "duongDan": "/quy/dong-tien",
+      "thaoTac": {
+        "xem": "quy:cn-dong-tien-xem",
+        "in": "quy:cn-dong-tien-in",
+        "xuat": "quy:cn-dong-tien-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    }
+  ]
+}

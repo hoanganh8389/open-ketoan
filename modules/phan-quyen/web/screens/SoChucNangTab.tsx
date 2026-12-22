@@ -8,7 +8,7 @@ import { DataGrid, ErrorBox, Loading, errorText, useApi, useQuery } from '@ketoa
 import { boDau } from '../lib/bang-quyen';
 import { NutLamMoi } from './NutChung';
 
-interface CN { id: string; ma: string; ten: string; phanHe: string; nhom: string; loai: string; module: string; duongDan: string; thaoTac: Record<string, string>; quyen: Record<string, string>; hienO?: string[]; trangThai: string }
+interface CN { id: string; ma: string; ten: string; phanHe: string; nhom: string; loai: string; module: string; duongDan: string; thaoTac: Record<string, string>; quyen: Record<string, string>; hienO?: { phanHe: string; nhom: string }[]; trangThai: string }
 interface PH { key: string; ten: string; soChucNang: number; viec: { key: string; ten: string }[] }
 interface So { phanHe: PH[]; chucNang: CN[]; kiem: string[] }
 
@@ -24,7 +24,7 @@ export function SoChucNangTab() {
   const tenPh = useMemo(() => new Map((q.data?.phanHe ?? []).map((p) => [p.key, p.ten])), [q.data]);
   const dong = useMemo(() => {
     const t = boDau(tim.trim());
-    return (q.data?.chucNang ?? []).filter((c) => (!ph || c.phanHe === ph || c.hienO?.includes(ph)) && (!tt || c.trangThai === tt)
+    return (q.data?.chucNang ?? []).filter((c) => (!ph || c.phanHe === ph || c.hienO?.some((h) => h.phanHe === ph)) && (!tt || c.trangThai === tt)
       && (!t || boDau(`${c.ma} ${c.ten} ${c.duongDan} ${c.id} ${Object.values(c.quyen).join(' ')}`).includes(t)));
   }, [q.data, ph, tt, tim]);
 
@@ -54,7 +54,7 @@ export function SoChucNangTab() {
           { key: 'ma', header: 'Mã', width: 80, value: (c) => c.ma },
           { key: 'ten', header: 'Chức năng', value: (c) => c.ten, render: (c) => <span title={c.id}>{c.ten}</span> },
           { key: 'ph', header: 'Phân hệ', width: 140, value: (c) => tenPh.get(c.phanHe) ?? c.phanHe,
-            render: (c) => <span title={c.hienO?.length ? `Hiện thêm ở: ${c.hienO.map((k) => tenPh.get(k) ?? k).join(', ')}` : undefined}>{tenPh.get(c.phanHe) ?? c.phanHe}{c.hienO?.length ? ' +' : ''}</span> },
+            render: (c) => <span title={c.hienO?.length ? `Hiện thêm ở: ${c.hienO.map((h) => tenPh.get(h.phanHe) ?? h.phanHe).join(', ')}` : undefined}>{tenPh.get(c.phanHe) ?? c.phanHe}{c.hienO?.length ? ' +' : ''}</span> },
           { key: 'loai', header: 'Loại', width: 90, value: (c) => LOAI[c.loai] ?? c.loai },
           { key: 'tt', header: 'Thao tác', width: 200, value: (c) => Object.keys(c.quyen).join(', '),
             render: (c) => <span title={Object.entries(c.quyen).map(([k, v]) => `${k}: ${v}`).join('\n')}>{Object.keys(c.quyen).join(', ') || '—'}</span> },

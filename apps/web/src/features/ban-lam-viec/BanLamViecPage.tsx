@@ -36,11 +36,6 @@ const NHOM_VIEC: { key: TaskGroup; ten: string }[] = [
   { key: 'todo', ten: 'Cần làm' }, { key: 'approve', ten: 'Chờ tôi duyệt' }, { key: 'returned', ten: 'Bị trả lại' }, { key: 'overdue', ten: 'Quá hạn' }, { key: 'waiting', ten: 'Chờ người khác' },
 ];
 const TRANG_THAI: Record<string, string> = { draft: 'Nháp', pending: 'Chờ duyệt' };
-/** Phân hệ → trang quy trình của nhóm menu tương ứng (có sơ đồ các bước). */
-const QUY_TRINH: Record<string, string> = {
-  'mua-hang': 'mua-hang', 'ban-hang': 'ban-hang', kho: 'kho', quy: 'tien-mat', 'ke-toan': 'tong-hop', 'tai-san': 'tscd',
-  'danh-muc': 'danh-muc', 'nhan-su': 'nhan-su', thue: 'thue', 'ke-hoach': 'ngan-sach',
-};
 const soNgay = (d?: string | null) => (d ? Math.max(0, Math.floor((Date.now() - new Date(d).getTime()) / 86_400_000)) : null);
 
 export function BanLamViecPage() {
@@ -159,7 +154,7 @@ function PhanHeCuaToi({ ds, viec }: { ds: PhanHeDto[]; viec: ViecDto[] }) {
         const lap = chinh.filter((c) => c.loai === 'chung-tu').slice(0, 6);
         const bc = p.chucNang.filter((c) => c.loai === 'bao-cao').length;
         const so = viec.filter((v) => v.phanHe === p.key).reduce((s, v) => s + v.so, 0);
-        const vao = QUY_TRINH[p.key] ? groupHome(QUY_TRINH[p.key]!) : (chinh[0] ?? p.chucNang[0])!.duongDan;
+        const vao = groupHome(p.key);
         return (
           <div key={p.key} className="blv-ph">
             <Link to={vao} className="blv-ph-ten" title={p.moTa}><GonIcon name={p.icon} size={16} /> {p.ten}{so > 0 && <span className="blv-dem">{so}</span>}</Link>

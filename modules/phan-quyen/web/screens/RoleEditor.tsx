@@ -17,6 +17,7 @@ import { planGrid } from '../lib/grid';
 import { deniedByRole, planRestriction, sourceOf, type ManHinhDef } from '../lib/man-hinh-grid';
 import { dungBangQuyen, khoaCot, khoaDong, khoaKhoi, trangThai, type Dong, type Khoi } from '../lib/bang-quyen';
 import { suaNhom, taoNhom } from '../lib/luu-quyen';
+import { useDongSo } from '../lib/so-chuc-nang';
 
 const BORDER = '1px solid rgba(100,116,139,.2)';
 const HEAD_BG = '#e6f4f1';
@@ -147,7 +148,7 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
   const qc = useQueryClient();
   const moi = roleId === MOI;
   const matrix = useQuery({ queryKey: ['phan-quyen', 'matrix'], queryFn: () => api.get<MatrixData>('/api/v1/roles/matrix') });
-  const screens = useQuery({ queryKey: ['phan-quyen', 'man-hinh'], queryFn: () => api.get<ManHinhDef[]>('/api/v1/man-hinh'), retry: false });
+  const screens = useDongSo();
   const role = moi ? { id: MOI, code: '', label: '', kind: 'job', isActive: true, baseRole: null, system: false } : matrix.data?.roles.find((r) => r.id === roleId);
   const detail = useQuery({ queryKey: ['phan-quyen', 'role', roleId], queryFn: async () => fromCoreRole(await api.get<CoreRoleDetail>(rolePath(role!.code))), enabled: !!role && !role.system && !moi });
   const [ma, setMa] = useState(san?.ma ?? '');
@@ -171,7 +172,7 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
   const base = (k: string) => (!m || !role || moi ? false : cam ? deniedByRole(detail.data, k) : cellOf(m, role.id, k) === 'allow');
   const now = (k: string) => want.get(k) ?? base(k);
   const bang = useMemo(
-    () => (m ? dungBangQuyen(screens.data ?? [], m.permissions, { q, ...(chiCo ? { chiCo: now } : {}) }) : []),
+    () => (m ? dungBangQuyen(screens.data?.dong ?? [], m.permissions, { q, thuTu: screens.data?.thuTu, ...(chiCo ? { chiCo: now } : {}) }) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [m, screens.data, q, chiCo, want, detail.data],
   );
@@ -307,14 +308,14 @@ export function XemQuyen({ tieuDe, co, nguon, onClose, onLuu, onSua }: { tieuDe:
   const api = useApi();
   // [2026-12-22 09:30 PM Nguyễn Văn Thủy] HT12-CHUAN — chỉ cần danh mục quyền ⇒ /roles/catalog, ai đăng nhập cũng xem được (Quyền của tôi) (đóng góp)
   const matrix = useQuery({ queryKey: ['phan-quyen', 'catalog'], queryFn: () => api.get<Pick<MatrixData, 'permissions'>>('/api/v1/roles/catalog') });
-  const screens = useQuery({ queryKey: ['phan-quyen', 'man-hinh'], queryFn: () => api.get<ManHinhDef[]>('/api/v1/man-hinh'), retry: false });
+  const screens = useDongSo();
   const [q, setQ] = useState('');
   const mk = useMoKhoi(q);
   const [dinh, setDinh] = useState(0);
   const [chon, setChon] = useState(() => new Set(co));
   const [ban, setBan] = useState(false);
   const has = (k: string) => (onLuu ? chon : co).has(k);
-  const bang = useMemo(() => (matrix.data ? dungBangQuyen(screens.data ?? [], matrix.data.permissions, { q, chiCo: onLuu ? undefined : has }) : []), [matrix.data, screens.data, q, co]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bang = useMemo(() => (matrix.data ? dungBangQuyen(screens.data?.dong ?? [], matrix.data.permissions, { q, thuTu: screens.data?.thuTu, chiCo: onLuu ? undefined : has }) : []), [matrix.data, screens.data, q, co]); // eslint-disable-line react-hooks/exhaustive-deps
   if (matrix.isLoading || screens.isLoading) return <Loading />;
   const set = (keys: string[], v: boolean) => setChon((x) => { const n = new Set(x); for (const k of keys) { if (v) n.add(k); else n.delete(k); } return n; });
   const ctx: Ctx = { readOnly: !onLuu, cam: false, now: has, set, changed: () => false, denied: () => false, source: () => null, nguon, mo: mk.mo, bat: mk.bat, datMo: mk.datMo, dinh };
