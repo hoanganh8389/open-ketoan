@@ -25,7 +25,7 @@ export const SO_KEY = ['so-chuc-nang', 'bo-cuc'] as const;
 
 /** Bố cục của sổ; undefined khi chưa tải xong. */
 export function useBoCuc(): BoCuc | undefined {
-  return useQuery({ queryKey: SO_KEY, queryFn: () => api.get<BoCuc>('/api/v1/so-chuc-nang/bo-cuc'), staleTime: Infinity, retry: 1 }).data;
+  return useQuery({ queryKey: SO_KEY, queryFn: () => api.get<BoCuc>('/api/v1/so-chuc-nang/bo-cuc'), staleTime: Infinity, retry: 5, refetchInterval: (q) => (q.state.error ? 10_000 : false) }).data;
 }
 
 /** Mọi chỗ hiện của một chức năng (chỗ chính trước), kèm đường dẫn mục menu. */

@@ -11,7 +11,7 @@ import { KIND_TEXT, ROLE_TEXT, roleLabel, type Cell, type MatrixData, type Matri
 import type { ManHinhDef } from '../lib/man-hinh-grid';
 import { csvSoSanh, dungSoSanh, nguonNhanVien, oNhanVien, oNhom, type CotSoSanh, type HieuLuc } from '../lib/so-sanh';
 import { taiTep } from './RoleEditor';
-import { useDongSo } from '../lib/so-chuc-nang';
+import { LoiSo, useDongSo } from '../lib/so-chuc-nang';
 
 interface UserRow { id: string; email: string; fullName: string; role: string; isActive: boolean }
 type CheDo = 'nhom' | 'nhan-vien';
@@ -56,6 +56,7 @@ export function SoSanhTab({ onClose }: { onClose: () => void }) {
   const nhom = useMemo(() => (screens.data && matrix.data ? dungSoSanh(screens.data.dong, matrix.data.permissions, cot, { chiKhac, q, thuTu: screens.data.thuTu }) : []), [screens.data, matrix.data, cot, chiKhac, q]);
 
   if (matrix.isLoading || screens.isLoading) return <Loading />;
+  if (!screens.data) return <LoiSo loi={screens.error} thuLai={() => void screens.refetch()} />;
   if (matrix.error) return <ErrorBox error={errorText(matrix.error)} />;
 
   const dangChon = chon[cheDo];

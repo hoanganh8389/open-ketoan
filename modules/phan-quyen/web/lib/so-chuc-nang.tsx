@@ -4,7 +4,7 @@
  * Khối = phân hệ của sổ (đúng tên, đúng thứ tự menu trái); dòng = chức năng; ô = khoá quyền thật của thao tác.
  * Báo cáo vào cây Báo cáo: phân hệ → nhóm → báo cáo. Khai thêm chức năng vào sổ là HT12 tự có dòng.
  */
-import { useApi, useQuery } from '@ketoan/ui-kit';
+import { ErrorBox, errorText, useApi, useQuery } from '@ketoan/ui-kit';
 import type { ManHinhDef } from './man-hinh-grid';
 
 interface ThaoTacSo { quyen: string; nhan: string | null }
@@ -33,5 +33,15 @@ export function tuSo(so: BoCuc): { dong: DongSo[]; thuTu: string[] } {
 /** Dòng bảng phân quyền + thứ tự khối, đọc một lần. */
 export function useDongSo() {
   const api = useApi();
-  return useQuery({ queryKey: ['phan-quyen', 'so-chuc-nang'], queryFn: async () => tuSo(await api.get<BoCuc>('/api/v1/so-chuc-nang/bo-cuc')), staleTime: Infinity, retry: 1 });
+  return useQuery({ queryKey: ['phan-quyen', 'so-chuc-nang'], queryFn: async () => tuSo(await api.get<BoCuc>('/api/v1/so-chuc-nang/bo-cuc')), staleTime: Infinity, retry: 5, refetchInterval: (q) => (q.state.error ? 10_000 : false) });
+}
+
+/** Chưa đọc được sổ: báo rõ + nút thử lại (không dựng bảng rỗng, tránh mọi quyền rơi hết vào "Quyền khác"). */
+export function LoiSo({ loi, thuLai }: { loi: unknown; thuLai: () => void }) {
+  return (
+    <div className="card card-body">
+      <ErrorBox error={`Chưa đọc được Sổ chức năng${loi ? `: ${errorText(loi)}` : ''}`} />
+      <button type="button" className="btn btn-sm" style={{ marginTop: 8 }} onClick={thuLai}>Thử lại</button>
+    </div>
+  );
 }

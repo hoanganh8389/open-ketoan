@@ -17,7 +17,7 @@ import { planGrid } from '../lib/grid';
 import { deniedByRole, planRestriction, sourceOf, type ManHinhDef } from '../lib/man-hinh-grid';
 import { dungBangQuyen, khoaCot, khoaDong, khoaKhoi, trangThai, type Dong, type Khoi } from '../lib/bang-quyen';
 import { suaNhom, taoNhom } from '../lib/luu-quyen';
-import { useDongSo } from '../lib/so-chuc-nang';
+import { LoiSo, useDongSo } from '../lib/so-chuc-nang';
 
 const BORDER = '1px solid rgba(100,116,139,.2)';
 const HEAD_BG = '#e6f4f1';
@@ -177,6 +177,7 @@ export function RoleEditor({ roleId, onClose, san, onTao, hop }: { roleId: strin
     [m, screens.data, q, chiCo, want, detail.data],
   );
   if (matrix.isLoading || screens.isLoading || (role && !role.system && !moi && detail.isLoading)) return <Loading />;
+  if (!screens.data) return <LoiSo loi={screens.error} thuLai={() => void screens.refetch()} />;
   if (matrix.error) return <ErrorBox error={errorText(matrix.error)} />;
   if (!m || !role) return <ErrorBox error="Không tìm thấy vai trò" />;
   const readOnly = role.system || !role.isActive;
@@ -317,6 +318,7 @@ export function XemQuyen({ tieuDe, co, nguon, onClose, onLuu, onSua }: { tieuDe:
   const has = (k: string) => (onLuu ? chon : co).has(k);
   const bang = useMemo(() => (matrix.data ? dungBangQuyen(screens.data?.dong ?? [], matrix.data.permissions, { q, thuTu: screens.data?.thuTu, chiCo: onLuu ? undefined : has }) : []), [matrix.data, screens.data, q, co]); // eslint-disable-line react-hooks/exhaustive-deps
   if (matrix.isLoading || screens.isLoading) return <Loading />;
+  if (!screens.data) return <LoiSo loi={screens.error} thuLai={() => void screens.refetch()} />;
   const set = (keys: string[], v: boolean) => setChon((x) => { const n = new Set(x); for (const k of keys) { if (v) n.add(k); else n.delete(k); } return n; });
   const ctx: Ctx = { readOnly: !onLuu, cam: false, now: has, set, changed: () => false, denied: () => false, source: () => null, nguon, mo: mk.mo, bat: mk.bat, datMo: mk.datMo, dinh };
   const luu = async () => { setBan(true); try { await onLuu!(chon); onClose(); } finally { setBan(false); } };
