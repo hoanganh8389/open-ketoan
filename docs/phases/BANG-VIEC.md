@@ -67,7 +67,7 @@
 | [S044-35](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L45) | PHASE-044 | tong-hop · cong-no | G22 — tệp đăng ký MST, NPT thay nhân viên; trạng thái đăng ký NPT (mẫu tệp ⛔) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-36](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L46) | PHASE-044 | tong-hop · cong-no | G23 — tệp chi lương theo mẫu ngân hàng (Q3: chọn ngân hàng sau ⛔) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-37](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L47) | PHASE-044 | tong-hop · cong-no | G24 — chi phí nhân sự / doanh thu; tách phiếu nộp đoàn phí (Q044-10); chỉ tiêu [23], [36], [45] | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
-| [S047-54](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L66) | PHASE-047 | — | Thanh trên của ~90 màn báo cáo (FilterLayout / ReportSideLayout: MH24, MH25, ACC82, ACC83, KHO06, ACC38, BH01… | P1 | H-Joyy (s047-54) · `feat/s047-54-thanh-bao-cao` |
+| [S047-54](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L66) | PHASE-047 | — | Thanh trên của ~90 màn báo cáo (FilterLayout / ReportSideLayout: MH24, MH25, ACC82, ACC83, KHO06, ACC38, BH01… | P1 | H-Joyy (s047-54) · `feat/s047-54b-esc-bo-loc` |
 
 ## Chờ merge (0)
 
