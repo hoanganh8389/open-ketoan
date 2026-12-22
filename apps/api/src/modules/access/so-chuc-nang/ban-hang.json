@@ -1,0 +1,491 @@
+{
+  "phanHe": {
+    "key": "ban-hang",
+    "ten": "Bán hàng",
+    "icon": "ShoppingCart",
+    "thuTu": 10,
+    "moTa": "Bán lẻ, bán buôn, đơn đặt, trả hàng, hoá đơn bán, giá và khuyến mại"
+  },
+  "viec": [
+    {
+      "key": "ban-hang.phieu-ban-nhap",
+      "ten": "Phiếu bán nhập tay còn nháp",
+      "chungTu": [
+        "sales.invoice"
+      ],
+      "trangThai": [
+        "draft"
+      ],
+      "can": "phieu-ban.don-dat-hang:xem",
+      "muc": "thong-tin",
+      "moTai": "/app/phieu-ban/don-dat-hang"
+    }
+  ],
+  "chucNang": [
+    {
+      "id": "ban-hang.phieu-ban",
+      "ma": "BH10",
+      "maCu": [],
+      "ten": "Bán hàng",
+      "phanHe": "ban-hang",
+      "nhom": "Nghiệp vụ bán hàng",
+      "loai": "chung-tu",
+      "module": "ban-hang",
+      "duongDan": "/ban-hang/phieu-ban",
+      "thaoTac": {
+        "xem": "ban-hang:hoa-don-xem",
+        "them": "ban-hang:hoa-don-lap",
+        "sua": "ban-hang:hoa-don-sua",
+        "huy": "ban-hang:hoa-don-huy",
+        "duyet": "ban-hang:hoa-don-duyet",
+        "xuat": "ban-hang:hoa-don-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ban-hang.tra-lai",
+      "ma": "BH11",
+      "maCu": [],
+      "ten": "Trả lại hàng bán",
+      "phanHe": "ban-hang",
+      "nhom": "Nghiệp vụ bán hàng",
+      "loai": "chung-tu",
+      "module": "ban-hang",
+      "duongDan": "/ban-hang/tra-lai",
+      "thaoTac": {
+        "xem": "ban-hang:tra-hang-xem",
+        "them": "ban-hang:tra-hang-lap",
+        "sua": "ban-hang:tra-hang-sua",
+        "huy": "ban-hang:tra-hang-huy",
+        "duyet": "ban-hang:tra-hang-duyet",
+        "xuat": "ban-hang:tra-hang-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ban-hang.cn-bieu-do",
+      "ma": "BH29",
+      "maCu": [],
+      "ten": "Biểu đồ bán hàng",
+      "phanHe": "ban-hang",
+      "nhom": "Báo cáo bán hàng",
+      "loai": "bieu-do",
+      "module": "ban-hang",
+      "duongDan": "/ban-hang/bieu-do",
+      "thaoTac": {
+        "xem": "ban-hang:cn-bieu-do-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ban-hang.cn-bao-cao",
+      "ma": "BH01",
+      "maCu": [],
+      "ten": "Sổ chi tiết bán hàng",
+      "phanHe": "ban-hang",
+      "nhom": "Báo cáo bán hàng",
+      "loai": "bao-cao",
+      "module": "ban-hang",
+      "duongDan": "/ban-hang/bao-cao",
+      "thaoTac": {
+        "xem": "ban-hang:cn-bao-cao-xem",
+        "in": "ban-hang:cn-bao-cao-in",
+        "xuat": "ban-hang:cn-bao-cao-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ban-hang.cn-tong-hop",
+      "ma": "BH02",
+      "maCu": [],
+      "ten": "Tổng hợp bán hàng",
+      "phanHe": "ban-hang",
+      "nhom": "Báo cáo bán hàng",
+      "loai": "bao-cao",
+      "module": "ban-hang",
+      "duongDan": "/ban-hang/tong-hop",
+      "thaoTac": {
+        "xem": "ban-hang:cn-tong-hop-xem",
+        "in": "ban-hang:cn-tong-hop-in",
+        "xuat": "ban-hang:cn-tong-hop-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ban-hang.cn-thu-tien",
+      "ma": "BH03",
+      "maCu": [],
+      "ten": "Thu tiền theo hình thức thanh toán",
+      "phanHe": "ban-hang",
+      "nhom": "Báo cáo bán hàng",
+      "loai": "bao-cao",
+      "module": "ban-hang",
+      "duongDan": "/ban-hang/thu-tien",
+      "thaoTac": {
+        "xem": "ban-hang:cn-thu-tien-xem",
+        "in": "ban-hang:cn-thu-tien-in",
+        "xuat": "ban-hang:cn-thu-tien-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ban-hang.cn-thu-tien-ban-hang",
+      "ma": "BH05",
+      "maCu": [],
+      "ten": "Đối chiếu chứng từ bán hàng và thu tiền",
+      "phanHe": "ban-hang",
+      "nhom": "Báo cáo bán hàng",
+      "loai": "bao-cao",
+      "module": "ban-hang",
+      "duongDan": "/ban-hang/thu-tien-ban-hang",
+      "thaoTac": {
+        "xem": "ban-hang:cn-thu-tien-ban-hang-xem",
+        "in": "ban-hang:cn-thu-tien-ban-hang-in",
+        "xuat": "ban-hang:cn-thu-tien-ban-hang-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ban-hang.cn-lai-gop",
+      "ma": "BH04",
+      "maCu": [],
+      "ten": "Lãi gộp theo mặt hàng",
+      "phanHe": "ban-hang",
+      "nhom": "Báo cáo bán hàng",
+      "loai": "bao-cao",
+      "module": "ban-hang",
+      "duongDan": "/ban-hang/lai-gop",
+      "thaoTac": {
+        "xem": "ban-hang:cn-lai-gop-xem",
+        "in": "ban-hang:cn-lai-gop-in",
+        "xuat": "ban-hang:cn-lai-gop-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ban-hang.chuong-trinh",
+      "ma": "BH12",
+      "maCu": [],
+      "ten": "Chương trình bán",
+      "phanHe": "ban-hang",
+      "nhom": "",
+      "loai": "chung-tu",
+      "module": "ban-hang",
+      "duongDan": "/ban-hang/chuong-trinh",
+      "thaoTac": {
+        "xem": "ban-hang:chuong-trinh-xem",
+        "them": "ban-hang:chuong-trinh-lap",
+        "sua": "ban-hang:chuong-trinh-sua",
+        "hanMuc": "ban-hang:chuong-trinh-han-muc"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "khong-tren-menu",
+      "taiLieu": ""
+    },
+    {
+      "id": "hoa-don-dien-tu.cai-dat",
+      "ma": "THUE03",
+      "maCu": [],
+      "ten": "Hoá đơn điện tử",
+      "phanHe": "ban-hang",
+      "nhom": "",
+      "loai": "chung-tu",
+      "module": "hoa-don-dien-tu",
+      "duongDan": "/app/hoa-don-dien-tu",
+      "thaoTac": {
+        "xem": "hoa-don-dien-tu:cai-dat-xem",
+        "sua": "hoa-don-dien-tu:cai-dat-sua"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "phieu-ban.don-dat-hang",
+      "ma": "",
+      "maCu": [],
+      "ten": "Phiếu bán nhập tay",
+      "phanHe": "ban-hang",
+      "nhom": "",
+      "loai": "chung-tu",
+      "module": "phieu-ban",
+      "duongDan": "/app/phieu-ban/don-dat-hang",
+      "thaoTac": {
+        "xem": "phieu-ban:read"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "chua-khai-quyen",
+      "taiLieu": ""
+    },
+    {
+      "id": "pos.don-ban",
+      "ma": "",
+      "maCu": [],
+      "ten": "Bán lẻ máy POS",
+      "phanHe": "ban-hang",
+      "nhom": "",
+      "loai": "chung-tu",
+      "module": "pos",
+      "duongDan": "/app/pos/don-ban",
+      "thaoTac": {
+        "xem": "pos:report"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "chua-khai-quyen",
+      "taiLieu": ""
+    },
+    {
+      "id": "pos.tra-hang",
+      "ma": "",
+      "maCu": [],
+      "ten": "Phiếu trả hàng máy POS",
+      "phanHe": "ban-hang",
+      "nhom": "",
+      "loai": "chung-tu",
+      "module": "pos",
+      "duongDan": "/app/pos/tra-hang",
+      "thaoTac": {
+        "xem": "pos:report"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "chua-khai-quyen",
+      "taiLieu": ""
+    },
+    {
+      "id": "pos.cai-dat",
+      "ma": "",
+      "maCu": [],
+      "ten": "Cài đặt bán hàng",
+      "phanHe": "ban-hang",
+      "nhom": "",
+      "loai": "thiet-lap",
+      "module": "pos",
+      "duongDan": "/app/pos/cai-dat",
+      "thaoTac": {
+        "xem": "pos:report"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "chua-khai-quyen",
+      "taiLieu": ""
+    },
+    {
+      "id": "pos.khuyen-mai",
+      "ma": "",
+      "maCu": [],
+      "ten": "Chương trình khuyến mại",
+      "phanHe": "ban-hang",
+      "nhom": "",
+      "loai": "chung-tu",
+      "module": "pos",
+      "duongDan": "/app/pos/khuyen-mai",
+      "thaoTac": {
+        "xem": "catalog:read"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "chua-khai-quyen",
+      "taiLieu": ""
+    },
+    {
+      "id": "pos.kenh-ban",
+      "ma": "",
+      "maCu": [],
+      "ten": "Kênh bán hàng",
+      "phanHe": "ban-hang",
+      "nhom": "",
+      "loai": "danh-muc",
+      "module": "pos",
+      "duongDan": "/app/pos/kenh-ban",
+      "thaoTac": {
+        "xem": "catalog:read"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "chua-khai-quyen",
+      "taiLieu": ""
+    },
+    {
+      "id": "pos.chi-phi-km",
+      "ma": "",
+      "maCu": [],
+      "ten": "Chi phí khuyến mại",
+      "phanHe": "ban-hang",
+      "nhom": "",
+      "loai": "bao-cao",
+      "module": "pos",
+      "duongDan": "/app/pos/chi-phi-km",
+      "thaoTac": {
+        "xem": "pos:report"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "chua-khai-quyen",
+      "taiLieu": ""
+    },
+    {
+      "id": "pos.quyet-toan-qua",
+      "ma": "",
+      "maCu": [],
+      "ten": "Quyết toán quà",
+      "phanHe": "ban-hang",
+      "nhom": "",
+      "loai": "bao-cao",
+      "module": "pos",
+      "duongDan": "/app/pos/quyet-toan-qua",
+      "thaoTac": {
+        "xem": "pos:report"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "chua-khai-quyen",
+      "taiLieu": ""
+    },
+    {
+      "id": "pos.hoa-don-cho",
+      "ma": "",
+      "maCu": [],
+      "ten": "Hoá đơn chờ phát hành",
+      "phanHe": "ban-hang",
+      "nhom": "",
+      "loai": "chung-tu",
+      "module": "pos",
+      "duongDan": "/app/pos/hoa-don-cho",
+      "thaoTac": {
+        "xem": "pos:einvoice-issue"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "chua-khai-quyen",
+      "taiLieu": ""
+    },
+    {
+      "id": "pos.dieu-chuyen-don-tam",
+      "ma": "",
+      "maCu": [],
+      "ten": "Điều chuyển cho đơn tạm",
+      "phanHe": "ban-hang",
+      "nhom": "",
+      "loai": "chung-tu",
+      "module": "pos",
+      "duongDan": "/app/pos/dieu-chuyen-don-tam",
+      "thaoTac": {
+        "xem": "pos:report"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "chua-khai-quyen",
+      "taiLieu": ""
+    },
+    {
+      "id": "pos.don-online",
+      "ma": "",
+      "maCu": [],
+      "ten": "Đơn online",
+      "phanHe": "ban-hang",
+      "nhom": "",
+      "loai": "chung-tu",
+      "module": "pos",
+      "duongDan": "/app/pos/don-online",
+      "thaoTac": {
+        "xem": "pos:report"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "chua-khai-quyen",
+      "taiLieu": ""
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "phanHe": {
+    "key": "kiem-soat",
+    "ten": "Kiểm soát",
+    "icon": "ShieldCheck",
+    "thuTu": 120,
+    "moTa": "Kiểm soát nội bộ, tra cứu, đối chiếu"
+  },
+  "viec": [],
+  "chucNang": [
+    {
+      "id": "kho.cn-kiem-soat-noi-bo",
+      "ma": "KHO12",
+      "maCu": [],
+      "ten": "Kiểm soát nội bộ",
+      "phanHe": "kiem-soat",
+      "nhom": "Báo cáo kho",
+      "loai": "bao-cao",
+      "module": "kho",
+      "duongDan": "/kho/kiem-soat-noi-bo",
+      "thaoTac": {
+        "xem": "kho:cn-kiem-soat-noi-bo-xem",
+        "in": "kho:cn-kiem-soat-noi-bo-in",
+        "xuat": "kho:cn-kiem-soat-noi-bo-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "tra-cuu.chinh-sach",
+      "ma": "",
+      "maCu": [],
+      "ten": "Tra cứu",
+      "phanHe": "kiem-soat",
+      "nhom": "",
+      "loai": "tien-ich",
+      "module": "tra-cuu",
+      "duongDan": "/app/tra-cuu/chinh-sach",
+      "thaoTac": {
+        "xem": "mua-hang:chinh-sach-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "chua-khai-quyen",
+      "taiLieu": ""
+    },
+    {
+      "id": "tra-cuu.kiem-soat-noi-bo",
+      "ma": "",
+      "maCu": [],
+      "ten": "Trung tâm kiểm soát nội bộ",
+      "phanHe": "kiem-soat",
+      "nhom": "",
+      "loai": "chung-tu",
+      "module": "tra-cuu",
+      "duongDan": "/app/tra-cuu/kiem-soat-noi-bo",
+      "thaoTac": {
+        "xem": "reports:read"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "chua-khai-quyen",
+      "taiLieu": ""
+    }
+  ]
+}

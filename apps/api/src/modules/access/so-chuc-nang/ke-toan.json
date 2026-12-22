@@ -1,0 +1,1740 @@
+{
+  "phanHe": {
+    "key": "ke-toan",
+    "ten": "Kế toán",
+    "icon": "BookOpen",
+    "thuTu": 90,
+    "moTa": "Tiếp nhận chứng từ đủ điều kiện, ghi sổ, công nợ, giá vốn, khoá sổ, báo cáo tài chính"
+  },
+  "viec": [
+    {
+      "key": "ke-toan.phieu-ke-toan-cho-duyet",
+      "ten": "Phiếu điều chỉnh kế toán chờ duyệt",
+      "chungTu": [
+        "accounting.journal"
+      ],
+      "trangThai": [
+        "pending"
+      ],
+      "can": "ke-toan.phieu-ke-toan:duyet",
+      "muc": "canh-bao",
+      "moTai": "/nghiep-vu/phieu-ke-toan"
+    }
+  ],
+  "chucNang": [
+    {
+      "id": "ke-toan.cn-chung-tu",
+      "ma": "ACC14",
+      "maCu": [],
+      "ten": "Chứng từ chờ vào sổ",
+      "phanHe": "ke-toan",
+      "nhom": "Chứng từ và định khoản",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/chung-tu",
+      "thaoTac": {
+        "xem": "ke-toan:cn-chung-tu-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-chung-tu-bang-diem",
+      "ma": "ACC94",
+      "maCu": [],
+      "ten": "Bảng điểm đầu vào",
+      "phanHe": "ke-toan",
+      "nhom": "Chứng từ và định khoản",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/chung-tu/bang-diem",
+      "thaoTac": {
+        "xem": "ke-toan:cn-chung-tu-bang-diem-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-so-cai-but-toan",
+      "ma": "SC01",
+      "maCu": [],
+      "ten": "Bút toán sổ cái",
+      "phanHe": "ke-toan",
+      "nhom": "Chứng từ và định khoản",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/so-cai/but-toan",
+      "thaoTac": {
+        "xem": "ke-toan:cn-so-cai-but-toan-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.sua-dau-but-toan",
+      "ma": "SC02",
+      "maCu": [],
+      "ten": "Sửa đầu bút toán",
+      "phanHe": "ke-toan",
+      "nhom": "Chứng từ và định khoản",
+      "loai": "bao-cao",
+      "module": "he-thong",
+      "duongDan": "/so-cai/sua-dau-but-toan",
+      "thaoTac": {
+        "xem": "ledger:read"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.phieu-ke-toan",
+      "ma": "ACC16",
+      "maCu": [],
+      "ten": "Phiếu điều chỉnh kế toán",
+      "phanHe": "ke-toan",
+      "nhom": "Chứng từ và định khoản",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/nghiep-vu/phieu-ke-toan",
+      "thaoTac": {
+        "xem": "ke-toan:phieu-ke-toan-xem",
+        "them": "ke-toan:phieu-ke-toan-lap",
+        "sua": "ke-toan:phieu-ke-toan-sua",
+        "huy": "ke-toan:phieu-ke-toan-huy",
+        "duyet": "ke-toan:phieu-ke-toan-duyet"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-nghiep-vu-but-toan-mau",
+      "ma": "BT01",
+      "maCu": [],
+      "ten": "Bút toán mẫu",
+      "phanHe": "ke-toan",
+      "nhom": "Chứng từ và định khoản",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/nghiep-vu/but-toan-mau",
+      "thaoTac": {
+        "xem": "ke-toan:cn-nghiep-vu-but-toan-mau-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-nghiep-vu-but-toan-lap",
+      "ma": "BT02",
+      "maCu": [],
+      "ten": "Bút toán lặp",
+      "phanHe": "ke-toan",
+      "nhom": "Chứng từ và định khoản",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/nghiep-vu/but-toan-lap",
+      "thaoTac": {
+        "xem": "ke-toan:cn-nghiep-vu-but-toan-lap-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.gia-von",
+      "ma": "ACC49",
+      "maCu": [],
+      "ten": "Tính giá vốn",
+      "phanHe": "ke-toan",
+      "nhom": "Chứng từ và định khoản",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/nghiep-vu/tinh-gia-von",
+      "thaoTac": {
+        "xem": "ke-toan:gia-von-xem",
+        "tinh": "ke-toan:gia-von-tinh"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-nghiep-vu-cong-thuc-gia-von",
+      "ma": "ACC49A",
+      "maCu": [],
+      "ten": "Công thức giá vốn",
+      "phanHe": "ke-toan",
+      "nhom": "Chứng từ và định khoản",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/nghiep-vu/cong-thuc-gia-von",
+      "thaoTac": {
+        "xem": "ke-toan:cn-nghiep-vu-cong-thuc-gia-von-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.phan-bo-chi-phi",
+      "ma": "ACC11",
+      "maCu": [],
+      "ten": "Phân bổ chi phí chung",
+      "phanHe": "ke-toan",
+      "nhom": "Chứng từ và định khoản",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/nghiep-vu/phan-bo-chi-phi-chung",
+      "thaoTac": {
+        "xem": "ke-toan:phan-bo-xem",
+        "chay": "ke-toan:phan-bo-chay",
+        "duyet": "ke-toan:phan-bo-duyet"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.ket-chuyen",
+      "ma": "ACC6",
+      "maCu": [],
+      "ten": "Kết chuyển lãi lỗ",
+      "phanHe": "ke-toan",
+      "nhom": "Chứng từ và định khoản",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/nghiep-vu/ket-chuyen",
+      "thaoTac": {
+        "xem": "ke-toan:ket-chuyen-xem",
+        "chay": "ke-toan:ket-chuyen-chay",
+        "namTruoc": "ke-toan:ket-chuyen-nam-truoc",
+        "huy": "ke-toan:ket-chuyen-huy",
+        "cauHinh": "ke-toan:ket-chuyen-cau-hinh"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.lap-bctc",
+      "ma": "ACC99",
+      "maCu": [],
+      "ten": "Lập báo cáo tài chính",
+      "phanHe": "ke-toan",
+      "nhom": "Chứng từ và định khoản",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/tong-hop/lap-bctc",
+      "thaoTac": {
+        "xem": "ke-toan:lap-bctc-xem",
+        "luu": "ke-toan:lap-bctc-luu",
+        "xoa": "ke-toan:lap-bctc-xoa"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.so-du-dau-ky",
+      "ma": "ACC15",
+      "maCu": [],
+      "ten": "Số dư tài khoản",
+      "phanHe": "ke-toan",
+      "nhom": "Chứng từ và định khoản",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/nghiep-vu/so-du-tai-khoan",
+      "thaoTac": {
+        "xem": "ke-toan:so-du-dau-ky-xem",
+        "them": "ke-toan:so-du-dau-ky-lap",
+        "sua": "ke-toan:so-du-dau-ky-sua",
+        "huy": "ke-toan:so-du-dau-ky-huy"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.ky-ke-toan",
+      "ma": "ACC2",
+      "maCu": [],
+      "ten": "Khóa sổ kỳ kế toán",
+      "phanHe": "ke-toan",
+      "nhom": "Chứng từ và định khoản",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/cau-hinh/ky-ke-toan",
+      "thaoTac": {
+        "xem": "ke-toan:ky-ke-toan-xem",
+        "khaiKy": "ke-toan:ky-ke-toan-khai",
+        "khoa": "ke-toan:ky-ke-toan-khoa",
+        "moKhoa": "ke-toan:ky-ke-toan-mo-khoa"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-can-doi-ke-toan",
+      "ma": "ACC8",
+      "maCu": [],
+      "ten": "Báo cáo tình hình tài chính",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/can-doi-ke-toan",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-can-doi-ke-toan-xem",
+        "in": "ke-toan:cn-bao-cao-can-doi-ke-toan-in",
+        "xuat": "ke-toan:cn-bao-cao-can-doi-ke-toan-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-ket-qua-kinh-doanh",
+      "ma": "ACC9",
+      "maCu": [],
+      "ten": "Báo cáo kết quả hoạt động KD",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/ket-qua-kinh-doanh",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-ket-qua-kinh-doanh-xem",
+        "in": "ke-toan:cn-bao-cao-ket-qua-kinh-doanh-in",
+        "xuat": "ke-toan:cn-bao-cao-ket-qua-kinh-doanh-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-luu-chuyen-tien-te",
+      "ma": "ACC13",
+      "maCu": [],
+      "ten": "Báo cáo lưu chuyển tiền tệ",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/luu-chuyen-tien-te",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-luu-chuyen-tien-te-xem",
+        "in": "ke-toan:cn-bao-cao-luu-chuyen-tien-te-in",
+        "xuat": "ke-toan:cn-bao-cao-luu-chuyen-tien-te-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-thuyet-minh",
+      "ma": "B09",
+      "maCu": [],
+      "ten": "Thuyết minh báo cáo tài chính",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/thuyet-minh",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-thuyet-minh-xem",
+        "in": "ke-toan:cn-bao-cao-thuyet-minh-in",
+        "xuat": "ke-toan:cn-bao-cao-thuyet-minh-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-ket-qua-nhieu-chi-nhanh",
+      "ma": "ACC9N",
+      "maCu": [],
+      "ten": "Kết quả hoạt động kinh doanh theo nhiều chi nhánh",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/ket-qua-nhieu-chi-nhanh",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-ket-qua-nhieu-chi-nhanh-xem",
+        "in": "ke-toan:cn-bao-cao-ket-qua-nhieu-chi-nhanh-in",
+        "xuat": "ke-toan:cn-bao-cao-ket-qua-nhieu-chi-nhanh-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-can-doi-tk-nhieu-chi-nhanh",
+      "ma": "ACC10N",
+      "maCu": [],
+      "ten": "Bảng cân đối tài khoản theo nhiều chi nhánh",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/can-doi-tk-nhieu-chi-nhanh",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-can-doi-tk-nhieu-chi-nhanh-xem",
+        "in": "ke-toan:cn-bao-cao-can-doi-tk-nhieu-chi-nhanh-in",
+        "xuat": "ke-toan:cn-bao-cao-can-doi-tk-nhieu-chi-nhanh-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-can-doi-phat-sinh",
+      "ma": "ACC10",
+      "maCu": [],
+      "ten": "Bảng cân đối tài khoản",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/can-doi-phat-sinh",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-can-doi-phat-sinh-xem",
+        "in": "ke-toan:cn-bao-cao-can-doi-phat-sinh-in",
+        "xuat": "ke-toan:cn-bao-cao-can-doi-phat-sinh-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-ket-qua-theo-cua-hang",
+      "ma": "KQ01",
+      "maCu": [],
+      "ten": "Kết quả kinh doanh theo cửa hàng",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/ket-qua-theo-cua-hang",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-ket-qua-theo-cua-hang-xem",
+        "in": "ke-toan:cn-bao-cao-ket-qua-theo-cua-hang-in",
+        "xuat": "ke-toan:cn-bao-cao-ket-qua-theo-cua-hang-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-nhat-ky-chung",
+      "ma": "ACC89",
+      "maCu": [],
+      "ten": "Sổ nhật ký chung",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/nhat-ky-chung",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-nhat-ky-chung-xem",
+        "in": "ke-toan:cn-bao-cao-nhat-ky-chung-in",
+        "xuat": "ke-toan:cn-bao-cao-nhat-ky-chung-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-so-cai",
+      "ma": "ACC88",
+      "maCu": [],
+      "ten": "Sổ cái",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/so-cai",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-so-cai-xem",
+        "in": "ke-toan:cn-bao-cao-so-cai-in",
+        "xuat": "ke-toan:cn-bao-cao-so-cai-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-so-chi-tiet",
+      "ma": "ACC12",
+      "maCu": [],
+      "ten": "Sổ chi tiết các tài khoản",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/so-chi-tiet",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-so-chi-tiet-xem",
+        "in": "ke-toan:cn-bao-cao-so-chi-tiet-in",
+        "xuat": "ke-toan:cn-bao-cao-so-chi-tiet-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-bang-ke-chung-tu",
+      "ma": "ACC60",
+      "maCu": [],
+      "ten": "Bảng kê chi tiết chứng từ",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/bang-ke-chung-tu",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-bang-ke-chung-tu-xem",
+        "in": "ke-toan:cn-bao-cao-bang-ke-chung-tu-in",
+        "xuat": "ke-toan:cn-bao-cao-bang-ke-chung-tu-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-tong-hop-chung-tu",
+      "ma": "ACC63",
+      "maCu": [],
+      "ten": "Bảng tổng hợp chứng từ",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/tong-hop-chung-tu",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-tong-hop-chung-tu-xem",
+        "in": "ke-toan:cn-bao-cao-tong-hop-chung-tu-in",
+        "xuat": "ke-toan:cn-bao-cao-tong-hop-chung-tu-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-kiem-tra-chung-tu",
+      "ma": "ACC93",
+      "maCu": [],
+      "ten": "BC kiểm tra chứng từ, hoá đơn",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/kiem-tra-chung-tu",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-kiem-tra-chung-tu-xem",
+        "in": "ke-toan:cn-bao-cao-kiem-tra-chung-tu-in",
+        "xuat": "ke-toan:cn-bao-cao-kiem-tra-chung-tu-xuat"
+      },
+      "hienO": [
+        "kiem-soat"
+      ],
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-chi-phi-khoan-muc",
+      "ma": "ACC44",
+      "maCu": [],
+      "ten": "Tổng hợp chi phí theo khoản mục, đơn vị",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/chi-phi-khoan-muc",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-chi-phi-khoan-muc-xem",
+        "in": "ke-toan:cn-bao-cao-chi-phi-khoan-muc-in",
+        "xuat": "ke-toan:cn-bao-cao-chi-phi-khoan-muc-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-chi-tiet-chi-phi-khoan-muc",
+      "ma": "ACC47",
+      "maCu": [],
+      "ten": "Chi tiết chi phí theo khoản mục, đơn vị",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/chi-tiet-chi-phi-khoan-muc",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-chi-tiet-chi-phi-khoan-muc-xem",
+        "in": "ke-toan:cn-bao-cao-chi-tiet-chi-phi-khoan-muc-in",
+        "xuat": "ke-toan:cn-bao-cao-chi-tiet-chi-phi-khoan-muc-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-tk-chi-phi-khoan-muc",
+      "ma": "ACC90",
+      "maCu": [],
+      "ten": "Chi tiết phát sinh tài khoản theo khoản mục",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/tk-chi-phi-khoan-muc",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-tk-chi-phi-khoan-muc-xem",
+        "in": "ke-toan:cn-bao-cao-tk-chi-phi-khoan-muc-in",
+        "xuat": "ke-toan:cn-bao-cao-tk-chi-phi-khoan-muc-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-tong-hop-nv-hd-pb",
+      "ma": "ACC69",
+      "maCu": [],
+      "ten": "Tổng hợp theo nhân viên, hợp đồng, đơn vị",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/tong-hop-nv-hd-pb",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-tong-hop-nv-hd-pb-xem",
+        "in": "ke-toan:cn-bao-cao-tong-hop-nv-hd-pb-in",
+        "xuat": "ke-toan:cn-bao-cao-tong-hop-nv-hd-pb-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-lai-lo-hop-dong",
+      "ma": "ACC70",
+      "maCu": [],
+      "ten": "Tổng hợp lãi lỗ theo hợp đồng",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/lai-lo-hop-dong",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-lai-lo-hop-dong-xem",
+        "in": "ke-toan:cn-bao-cao-lai-lo-hop-dong-in",
+        "xuat": "ke-toan:cn-bao-cao-lai-lo-hop-dong-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-lai-lo-hop-dong-chi-tiet",
+      "ma": "ACC71",
+      "maCu": [],
+      "ten": "Chi tiết lãi lỗ theo hợp đồng",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/lai-lo-hop-dong-chi-tiet",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-lai-lo-hop-dong-chi-tiet-xem",
+        "in": "ke-toan:cn-bao-cao-lai-lo-hop-dong-chi-tiet-in",
+        "xuat": "ke-toan:cn-bao-cao-lai-lo-hop-dong-chi-tiet-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.hanh-trinh-mat-hang",
+      "ma": "ACC95",
+      "maCu": [],
+      "ten": "Hành trình mặt hàng",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "he-thong",
+      "duongDan": "/bao-cao/hanh-trinh-mat-hang",
+      "thaoTac": {
+        "xem": "ledger:read"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-nhat-ky-mua-hang",
+      "ma": "ACC77",
+      "maCu": [],
+      "ten": "Sổ nhật ký mua hàng",
+      "phanHe": "ke-toan",
+      "nhom": "Báo cáo và sổ kế toán",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/nhat-ky-mua-hang",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-nhat-ky-mua-hang-xem",
+        "in": "ke-toan:cn-bao-cao-nhat-ky-mua-hang-in",
+        "xuat": "ke-toan:cn-bao-cao-nhat-ky-mua-hang-xuat"
+      },
+      "hienO": [
+        "mua-hang"
+      ],
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.doi-tru-cong-no",
+      "ma": "CN01",
+      "maCu": [],
+      "ten": "Khoản công nợ và đối trừ",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/cong-no/khoan-cong-no",
+      "thaoTac": {
+        "xem": "ke-toan:doi-tru-xem",
+        "doiTru": "ke-toan:doi-tru-lap",
+        "goDoiTru": "ke-toan:doi-tru-go"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-cong-no-phai-thu",
+      "ma": "CN02",
+      "maCu": [],
+      "ten": "Ghi tăng, giảm công nợ phải thu",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/cong-no/phai-thu",
+      "thaoTac": {
+        "xem": "ke-toan:cn-cong-no-phai-thu-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-cong-no-phai-tra",
+      "ma": "CN03",
+      "maCu": [],
+      "ten": "Ghi tăng, giảm công nợ phải trả",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/cong-no/phai-tra",
+      "thaoTac": {
+        "xem": "ke-toan:cn-cong-no-phai-tra-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-nghiep-vu-can-tru-cong-no",
+      "ma": "BT03",
+      "maCu": [],
+      "ten": "Cấn trừ công nợ",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/nghiep-vu/can-tru-cong-no",
+      "thaoTac": {
+        "xem": "ke-toan:cn-nghiep-vu-can-tru-cong-no-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-cong-no-dat-coc",
+      "ma": "CN04",
+      "maCu": [],
+      "ten": "Đặt cọc, trả trước",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/cong-no/dat-coc",
+      "thaoTac": {
+        "xem": "ke-toan:cn-cong-no-dat-coc-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-cong-no-yeu-cau-thanh-toan",
+      "ma": "CN05",
+      "maCu": [],
+      "ten": "Yêu cầu thanh toán",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/cong-no/yeu-cau-thanh-toan",
+      "thaoTac": {
+        "xem": "ke-toan:cn-cong-no-yeu-cau-thanh-toan-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-cong-no-chung-tu-nguon",
+      "ma": "CN06",
+      "maCu": [],
+      "ten": "Chứng từ nguồn",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/cong-no/chung-tu-nguon",
+      "thaoTac": {
+        "xem": "ke-toan:cn-cong-no-chung-tu-nguon-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-cong-no-doi-chieu",
+      "ma": "CN07",
+      "maCu": [],
+      "ten": "Biên bản đối chiếu công nợ",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/cong-no/doi-chieu",
+      "thaoTac": {
+        "xem": "ke-toan:cn-cong-no-doi-chieu-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-cong-no",
+      "ma": "ACC38",
+      "maCu": [],
+      "ten": "Tổng hợp công nợ theo đối tượng",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/cong-no",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-cong-no-xem",
+        "in": "ke-toan:cn-bao-cao-cong-no-in",
+        "xuat": "ke-toan:cn-bao-cao-cong-no-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-so-chi-tiet-cong-no",
+      "ma": "ACC40",
+      "maCu": [],
+      "ten": "Chi tiết công nợ theo đối tượng",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/so-chi-tiet-cong-no",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-so-chi-tiet-cong-no-xem",
+        "in": "ke-toan:cn-bao-cao-so-chi-tiet-cong-no-in",
+        "xuat": "ke-toan:cn-bao-cao-so-chi-tiet-cong-no-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-cong-no-phai-thu",
+      "ma": "ACC38A",
+      "maCu": [],
+      "ten": "Tổng hợp công nợ phải thu khách hàng",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/cong-no-phai-thu",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-cong-no-phai-thu-xem",
+        "in": "ke-toan:cn-bao-cao-cong-no-phai-thu-in",
+        "xuat": "ke-toan:cn-bao-cao-cong-no-phai-thu-xuat"
+      },
+      "hienO": [
+        "ban-hang"
+      ],
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-chi-tiet-cong-no-phai-thu",
+      "ma": "ACC40A",
+      "maCu": [],
+      "ten": "Chi tiết công nợ phải thu khách hàng",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/chi-tiet-cong-no-phai-thu",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-chi-tiet-cong-no-phai-thu-xem",
+        "in": "ke-toan:cn-bao-cao-chi-tiet-cong-no-phai-thu-in",
+        "xuat": "ke-toan:cn-bao-cao-chi-tiet-cong-no-phai-thu-xuat"
+      },
+      "hienO": [
+        "ban-hang"
+      ],
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-cong-no-phai-tra",
+      "ma": "ACC38B",
+      "maCu": [],
+      "ten": "Tổng hợp công nợ phải trả nhà cung cấp",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/cong-no-phai-tra",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-cong-no-phai-tra-xem",
+        "in": "ke-toan:cn-bao-cao-cong-no-phai-tra-in",
+        "xuat": "ke-toan:cn-bao-cao-cong-no-phai-tra-xuat"
+      },
+      "hienO": [
+        "mua-hang"
+      ],
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-chi-tiet-thanh-toan",
+      "ma": "ACC81",
+      "maCu": [],
+      "ten": "Chi tiết công nợ phải trả nhà cung cấp",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/chi-tiet-thanh-toan",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-chi-tiet-thanh-toan-xem",
+        "in": "ke-toan:cn-bao-cao-chi-tiet-thanh-toan-in",
+        "xuat": "ke-toan:cn-bao-cao-chi-tiet-thanh-toan-xuat"
+      },
+      "hienO": [
+        "mua-hang"
+      ],
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-cong-no-nhat-ky-ban-hang",
+      "ma": "ACC84",
+      "maCu": [],
+      "ten": "Sổ nhật ký bán hàng",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/cong-no/nhat-ky-ban-hang",
+      "thaoTac": {
+        "xem": "ke-toan:cn-cong-no-nhat-ky-ban-hang-xem",
+        "in": "ke-toan:cn-cong-no-nhat-ky-ban-hang-in",
+        "xuat": "ke-toan:cn-cong-no-nhat-ky-ban-hang-xuat"
+      },
+      "hienO": [
+        "ban-hang"
+      ],
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-cong-no-theo-han",
+      "ma": "ACC39",
+      "maCu": [],
+      "ten": "Sổ công nợ theo hạn thanh toán",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/cong-no-theo-han",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-cong-no-theo-han-xem",
+        "in": "ke-toan:cn-bao-cao-cong-no-theo-han-in",
+        "xuat": "ke-toan:cn-bao-cao-cong-no-theo-han-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-lich-thanh-toan-hop-dong",
+      "ma": "HD01",
+      "maCu": [],
+      "ten": "Lịch thanh toán hợp đồng",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/lich-thanh-toan-hop-dong",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-lich-thanh-toan-hop-dong-xem",
+        "in": "ke-toan:cn-bao-cao-lich-thanh-toan-hop-dong-in",
+        "xuat": "ke-toan:cn-bao-cao-lich-thanh-toan-hop-dong-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-tien-vay",
+      "ma": "ACC87",
+      "maCu": [],
+      "ten": "Sổ chi tiết tiền vay",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/tien-vay",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-tien-vay-xem",
+        "in": "ke-toan:cn-bao-cao-tien-vay-in",
+        "xuat": "ke-toan:cn-bao-cao-tien-vay-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-tuoi-no",
+      "ma": "ACC67",
+      "maCu": [],
+      "ten": "Phân tích công nợ theo tuổi nợ",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/tuoi-no",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-tuoi-no-xem",
+        "in": "ke-toan:cn-bao-cao-tuoi-no-in",
+        "xuat": "ke-toan:cn-bao-cao-tuoi-no-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-tuoi-no-trong-han",
+      "ma": "ACC67A",
+      "maCu": [],
+      "ten": "Công nợ theo tuổi nợ trong hạn",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/tuoi-no-trong-han",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-tuoi-no-trong-han-xem",
+        "in": "ke-toan:cn-bao-cao-tuoi-no-trong-han-in",
+        "xuat": "ke-toan:cn-bao-cao-tuoi-no-trong-han-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-tuoi-no-qua-han",
+      "ma": "ACC67B",
+      "maCu": [],
+      "ten": "Công nợ theo tuổi nợ quá hạn",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/tuoi-no-qua-han",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-tuoi-no-qua-han-xem",
+        "in": "ke-toan:cn-bao-cao-tuoi-no-qua-han-in",
+        "xuat": "ke-toan:cn-bao-cao-tuoi-no-qua-han-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-cong-no-theo-nhan-vien",
+      "ma": "ACC48",
+      "maCu": [],
+      "ten": "Tổng hợp công nợ nhân viên",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/cong-no-theo-nhan-vien",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-cong-no-theo-nhan-vien-xem",
+        "in": "ke-toan:cn-bao-cao-cong-no-theo-nhan-vien-in",
+        "xuat": "ke-toan:cn-bao-cao-cong-no-theo-nhan-vien-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-cong-no-theo-mat-hang",
+      "ma": "ACC68",
+      "maCu": [],
+      "ten": "Công nợ theo mặt hàng",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/cong-no-theo-mat-hang",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-cong-no-theo-mat-hang-xem",
+        "in": "ke-toan:cn-bao-cao-cong-no-theo-mat-hang-in",
+        "xuat": "ke-toan:cn-bao-cao-cong-no-theo-mat-hang-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-cong-no-noi-bo",
+      "ma": "ACC61",
+      "maCu": [],
+      "ten": "Tổng hợp công nợ nội bộ",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/cong-no-noi-bo",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-cong-no-noi-bo-xem",
+        "in": "ke-toan:cn-bao-cao-cong-no-noi-bo-in",
+        "xuat": "ke-toan:cn-bao-cao-cong-no-noi-bo-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-cong-no-noi-bo-chi-tiet",
+      "ma": "ACC62",
+      "maCu": [],
+      "ten": "Chi tiết công nợ nội bộ",
+      "phanHe": "ke-toan",
+      "nhom": "Công nợ",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/cong-no-noi-bo-chi-tiet",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-cong-no-noi-bo-chi-tiet-xem",
+        "in": "ke-toan:cn-bao-cao-cong-no-noi-bo-chi-tiet-in",
+        "xuat": "ke-toan:cn-bao-cao-cong-no-noi-bo-chi-tiet-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-phan-bo-chi-phi",
+      "ma": "ACC27",
+      "maCu": [],
+      "ten": "Bảng tính phân bổ chi phí chờ phân bổ",
+      "phanHe": "ke-toan",
+      "nhom": "Tài sản cố định, CCDC",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/phan-bo-chi-phi",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-phan-bo-chi-phi-xem",
+        "in": "ke-toan:cn-bao-cao-phan-bo-chi-phi-in",
+        "xuat": "ke-toan:cn-bao-cao-phan-bo-chi-phi-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-so-tai-san",
+      "ma": "ACC29",
+      "maCu": [],
+      "ten": "Sổ tài sản cố định",
+      "phanHe": "ke-toan",
+      "nhom": "Tài sản cố định, CCDC",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/so-tai-san",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-so-tai-san-xem",
+        "in": "ke-toan:cn-bao-cao-so-tai-san-in",
+        "xuat": "ke-toan:cn-bao-cao-so-tai-san-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-tai-san",
+      "ma": "ACC42",
+      "maCu": [],
+      "ten": "Tổng hợp tài sản cố định",
+      "phanHe": "ke-toan",
+      "nhom": "Tài sản cố định, CCDC",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/tai-san",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-tai-san-xem",
+        "in": "ke-toan:cn-bao-cao-tai-san-in",
+        "xuat": "ke-toan:cn-bao-cao-tai-san-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-theo-doi-tscd-ccdc",
+      "ma": "ACC85",
+      "maCu": [],
+      "ten": "Sổ theo dõi tài sản, công cụ dụng cụ",
+      "phanHe": "ke-toan",
+      "nhom": "Tài sản cố định, CCDC",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/theo-doi-tscd-ccdc",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-theo-doi-tscd-ccdc-xem",
+        "in": "ke-toan:cn-bao-cao-theo-doi-tscd-ccdc-in",
+        "xuat": "ke-toan:cn-bao-cao-theo-doi-tscd-ccdc-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-bao-cao-nguon-von",
+      "ma": "ACC86",
+      "maCu": [],
+      "ten": "Sổ theo dõi chi tiết nguồn vốn chủ sở hữu",
+      "phanHe": "ke-toan",
+      "nhom": "Tài sản cố định, CCDC",
+      "loai": "bao-cao",
+      "module": "ke-toan",
+      "duongDan": "/bao-cao/nguon-von",
+      "thaoTac": {
+        "xem": "ke-toan:cn-bao-cao-nguon-von-xem",
+        "in": "ke-toan:cn-bao-cao-nguon-von-in",
+        "xuat": "ke-toan:cn-bao-cao-nguon-von-xuat"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.tai-khoan",
+      "ma": "ACC1",
+      "maCu": [],
+      "ten": "Hệ thống tài khoản",
+      "phanHe": "ke-toan",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/tai-khoan",
+      "thaoTac": {
+        "them": "he-thong:tai-khoan-them",
+        "sua": "he-thong:tai-khoan-sua",
+        "xoa": "he-thong:tai-khoan-xoa"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.cn-cau-hinh-quy-tac-hach-toan",
+      "ma": "ACC41",
+      "maCu": [],
+      "ten": "Tài khoản ngầm định",
+      "phanHe": "ke-toan",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/cau-hinh/quy-tac-hach-toan",
+      "thaoTac": {
+        "xem": "he-thong:cn-cau-hinh-quy-tac-hach-toan-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.tai-khoan-ket-chuyen",
+      "ma": "ACC41A",
+      "maCu": [],
+      "ten": "Tài khoản kết chuyển",
+      "phanHe": "ke-toan",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/cau-hinh/tai-khoan-ket-chuyen",
+      "thaoTac": {
+        "xem": "ke-toan:ket-chuyen-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.cn-danh-muc-loai-thue",
+      "ma": "ACC43",
+      "maCu": [],
+      "ten": "Biểu thuế",
+      "phanHe": "ke-toan",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/loai-thue",
+      "thaoTac": {
+        "xem": "he-thong:cn-danh-muc-loai-thue-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.cn-danh-muc-khoan-muc",
+      "ma": "ACC24",
+      "maCu": [],
+      "ten": "Khoản mục chi phí",
+      "phanHe": "ke-toan",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/khoan-muc",
+      "thaoTac": {
+        "xem": "he-thong:cn-danh-muc-khoan-muc-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-yeu-cau-tai-chinh-ke-toan",
+      "ma": "YC01",
+      "maCu": [],
+      "ten": "Yêu cầu nghiệp vụ Tài chính – Kế toán",
+      "phanHe": "ke-toan",
+      "nhom": "Tiện ích",
+      "loai": "tien-ich",
+      "module": "ke-toan",
+      "duongDan": "/yeu-cau/tai-chinh-ke-toan",
+      "thaoTac": {
+        "xem": "ke-toan:cn-yeu-cau-tai-chinh-ke-toan-xem"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-tien-ich-ct-mat-lien-ket",
+      "ma": "ACC3A",
+      "maCu": [],
+      "ten": "CT kế toán bị mất liên kết phiếu gốc",
+      "phanHe": "ke-toan",
+      "nhom": "Tiện ích",
+      "loai": "tien-ich",
+      "module": "ke-toan",
+      "duongDan": "/tien-ich/ct-mat-lien-ket",
+      "thaoTac": {
+        "xem": "ke-toan:cn-tien-ich-ct-mat-lien-ket-xem"
+      },
+      "hienO": [
+        "kiem-soat"
+      ],
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-tien-ich-ct-lech-than-chi-tiet",
+      "ma": "ACC3B",
+      "maCu": [],
+      "ten": "CT kế toán lệch giữa thân và chi tiết",
+      "phanHe": "ke-toan",
+      "nhom": "Tiện ích",
+      "loai": "tien-ich",
+      "module": "ke-toan",
+      "duongDan": "/tien-ich/ct-lech-than-chi-tiet",
+      "thaoTac": {
+        "xem": "ke-toan:cn-tien-ich-ct-lech-than-chi-tiet-xem"
+      },
+      "hienO": [
+        "kiem-soat"
+      ],
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.cn-tien-ich-ct-lech-phieu-goc",
+      "ma": "ACC3C",
+      "maCu": [],
+      "ten": "CT kế toán lệch so với phiếu gốc",
+      "phanHe": "ke-toan",
+      "nhom": "Tiện ích",
+      "loai": "tien-ich",
+      "module": "ke-toan",
+      "duongDan": "/tien-ich/ct-lech-phieu-goc",
+      "thaoTac": {
+        "xem": "ke-toan:cn-tien-ich-ct-lech-phieu-goc-xem"
+      },
+      "hienO": [
+        "kiem-soat"
+      ],
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "phanHe": {
+    "key": "ke-hoach",
+    "ten": "Kế hoạch, ngân sách",
+    "icon": "Target",
+    "thuTu": 110,
+    "moTa": "Kế hoạch ngân sách, định mức chi phí"
+  },
+  "viec": [],
+  "chucNang": [
+    {
+      "id": "ke-toan.ke-hoach-thu-chi",
+      "ma": "KH01",
+      "maCu": [],
+      "ten": "Kế hoạch ngân sách",
+      "phanHe": "ke-hoach",
+      "nhom": "Kế hoạch tài chính",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/ke-hoach/thu-chi",
+      "thaoTac": {
+        "xem": "ke-toan:ke-hoach-thu-chi-xem",
+        "them": "ke-toan:ke-hoach-thu-chi-lap",
+        "sua": "ke-toan:ke-hoach-thu-chi-sua",
+        "xoa": "ke-toan:ke-hoach-thu-chi-xoa"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "ke-toan.dinh-muc",
+      "ma": "KH02",
+      "maCu": [],
+      "ten": "Định mức chi phí",
+      "phanHe": "ke-hoach",
+      "nhom": "Kế hoạch tài chính",
+      "loai": "chung-tu",
+      "module": "ke-toan",
+      "duongDan": "/ke-hoach/dinh-muc",
+      "thaoTac": {
+        "xem": "ke-toan:dinh-muc-xem",
+        "sua": "ke-toan:dinh-muc-sua"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    }
+  ]
+}

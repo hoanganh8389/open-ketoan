@@ -7,11 +7,13 @@ import { PageHeader } from '@ketoan/ui-kit';
 import { RolesTab } from './RolesTab';
 import { UsersTab } from './UsersTab';
 import { NhatKyTab } from './NhatKyTab';
+import { SoChucNangTab } from './SoChucNangTab'; // [2026-12-22 11:55 PM Nguyễn Văn Thủy] KHUNG-ERP — thẻ Sổ chức năng (đóng góp)
 
-type Tab = 'nguoi-dung' | 'vai-tro' | 'nhat-ky';
+type Tab = 'nguoi-dung' | 'vai-tro' | 'so-chuc-nang' | 'nhat-ky';
 const TABS: { key: Tab; label: string }[] = [
   { key: 'nguoi-dung', label: 'Danh sách tài khoản' },
   { key: 'vai-tro', label: 'Danh sách vai trò' },
+  { key: 'so-chuc-nang', label: 'Sổ chức năng' },
   { key: 'nhat-ky', label: 'Nhật ký' },
 ];
 
@@ -29,7 +31,7 @@ export function PhanQuyenPage() {
           <button key={t.key} type="button" className={`btn${tab === t.key ? ' btn-primary' : ''}`} style={{ fontSize: 14.5, fontWeight: 600, padding: '7px 18px' }} onClick={() => setTab(t.key)}>{t.label}</button>
         ))}
       </div>
-      {tab === 'vai-tro' ? <RolesTab /> : tab === 'nhat-ky' ? <NhatKyTab /> : <UsersTab initialUserId={urlParam('user')} />}
+      {tab === 'vai-tro' ? <RolesTab /> : tab === 'so-chuc-nang' ? <SoChucNangTab /> : tab === 'nhat-ky' ? <NhatKyTab /> : <UsersTab initialUserId={urlParam('user')} />}
     </div>
   );
 }

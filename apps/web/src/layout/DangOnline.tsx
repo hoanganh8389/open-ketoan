@@ -44,7 +44,7 @@ export function DangOnline({ menu }: { menu: MenuItem[] }) {
   // Trang tổng quan phân hệ (/app/ban-hang…) không nằm trong menu chức năng: ghi "Tổng quan Bán hàng" thay vì đường dẫn.
   const appModule = MODULES.find((m) => m.key === moduleOfAppPath(loc.pathname));
   const nhom = GON_DEFS.find((g) => groupHome(g.key) === loc.pathname);
-  const screen = screens.get(loc.pathname) ?? (loc.pathname === '/' ? 'Tổng quan' : loc.pathname === REPORT_PAGE ? 'Báo cáo' : appModule ? `Tổng quan ${appModule.label}` : nhom ? `Tổng quan ${nhom.label}` : loc.pathname);
+  const screen = screens.get(loc.pathname) ?? (loc.pathname === '/' ? 'Bàn làm việc' : loc.pathname === '/tong-quan' ? 'Tổng quan' : loc.pathname === REPORT_PAGE ? 'Báo cáo' : appModule ? `Tổng quan ${appModule.label}` : nhom ? `Tổng quan ${nhom.label}` : loc.pathname);
   const here = useRef({ path: loc.pathname, screen });
   here.current = { path: loc.pathname, screen };
 

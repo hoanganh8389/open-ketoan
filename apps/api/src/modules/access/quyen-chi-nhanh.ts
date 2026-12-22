@@ -43,6 +43,7 @@ import { Errors } from '../../core/errors.js';
 import { ok } from '../../core/http.js';
 import { getSetting } from '@bizcity/platform/core/settings';
 import { kiemLenhManHinh, manHinhRoutes } from './man-hinh.js';
+import { soChucNangRoutes } from './so-chuc-nang.js';
 
 const TODAY_VN = sql`(now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`;
 // [2026-11-17 04:40 PM khanhtd] NT-HT-003 — GĐ5: khai triển lần gán (chi nhánh / kho / nút sơ đồ tổ chức) lấy từ Core — một nơi tính phạm vi
@@ -574,6 +575,7 @@ async function phanCongHienTai(tenantId: string): Promise<Record<string, PhanCon
 export const quyenChiNhanh = fp(async (app: FastifyInstance) => {
   app.addHook('preHandler', moc);
   await manHinhRoutes(app);
+  await soChucNangRoutes(app); // [2026-12-22 11:30 PM Nguyễn Văn Thủy] KHUNG-ERP — sổ chức năng + không gian của tôi (đóng góp)
   app.get('/api/v1/quyen-chi-nhanh/phan-cong', {
     preHandler: requirePermission('users:write'),
     schema: { tags: ['Phân quyền'], summary: 'Phân công còn hiệu lực của mọi người dùng: nhóm quyền gán thêm + nơi (cả đơn vị / chi nhánh / kho / vùng) — bảng Tài khoản HT12' },

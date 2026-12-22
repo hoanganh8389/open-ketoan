@@ -1,0 +1,76 @@
+{
+  "phanHe": {
+    "key": "cua-hang",
+    "ten": "Cửa hàng",
+    "icon": "Store",
+    "thuTu": 20,
+    "moTa": "Vận hành cửa hàng: ca bán, chốt ca, chốt ngày, cảnh báo cửa hàng"
+  },
+  "viec": [],
+  "chucNang": [
+    {
+      "id": "ke-toan.hang-shop",
+      "ma": "DM21",
+      "maCu": [],
+      "ten": "Hạng shop",
+      "phanHe": "cua-hang",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "ke-toan",
+      "duongDan": "/danh-muc/hang-shop",
+      "thaoTac": {
+        "xem": "ke-toan:hang-shop-xem",
+        "sua": "ke-toan:hang-shop-sua"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "pos.ca-ban",
+      "ma": "",
+      "maCu": [],
+      "ten": "Sổ ca bán",
+      "phanHe": "cua-hang",
+      "nhom": "",
+      "loai": "bao-cao",
+      "module": "pos",
+      "duongDan": "/app/pos/ca-ban",
+      "thaoTac": {
+        "xem": "pos:report"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "chua-khai-quyen",
+      "taiLieu": ""
+    },
+    {
+      "id": "pos.canh-bao",
+      "ma": "",
+      "maCu": [],
+      "ten": "Cảnh báo cửa hàng",
+      "phanHe": "cua-hang",
+      "nhom": "",
+      "loai": "bao-cao",
+      "module": "pos",
+      "duongDan": "/app/pos/canh-bao",
+      "thaoTac": {
+        "xem": "pos:report"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "chua-khai-quyen",
+      "taiLieu": ""
+    }
+  ]
+}

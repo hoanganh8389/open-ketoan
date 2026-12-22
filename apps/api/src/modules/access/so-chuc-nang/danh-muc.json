@@ -1,0 +1,443 @@
+{
+  "phanHe": {
+    "key": "danh-muc",
+    "ten": "Danh mục",
+    "icon": "List",
+    "thuTu": 130,
+    "moTa": "Danh mục dùng chung: hàng hoá, đối tượng, cơ cấu tổ chức, bảng giá"
+  },
+  "viec": [
+    {
+      "key": "danh-muc.phu-luc-cho-duyet",
+      "ten": "Phụ lục hợp đồng chờ duyệt",
+      "chungTu": [
+        "contract.appendix"
+      ],
+      "trangThai": [
+        "pending"
+      ],
+      "can": "mua-hang.hop-dong:duyet",
+      "muc": "canh-bao",
+      "moTai": "/mua-hang/hop-dong"
+    }
+  ],
+  "chucNang": [
+    {
+      "id": "he-thong.cn-cau-hinh-hinh-thuc-thanh-toan",
+      "ma": "DM05",
+      "maCu": [],
+      "ten": "Hình thức thanh toán",
+      "phanHe": "danh-muc",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/cau-hinh/hinh-thuc-thanh-toan",
+      "thaoTac": {
+        "xem": "he-thong:cn-cau-hinh-hinh-thuc-thanh-toan-xem"
+      },
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.tk-ngan-hang",
+      "ma": "DM09",
+      "maCu": [],
+      "ten": "Tài khoản ngân hàng",
+      "phanHe": "danh-muc",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/ngan-hang",
+      "thaoTac": {
+        "sua": "he-thong:tk-ngan-hang-sua",
+        "xoa": "he-thong:tk-ngan-hang-xoa"
+      },
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.doi-tuong",
+      "ma": "DM12",
+      "maCu": [],
+      "ten": "Khách hàng",
+      "phanHe": "danh-muc",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/khach-hang",
+      "thaoTac": {
+        "them": "he-thong:doi-tuong-them",
+        "sua": "he-thong:doi-tuong-sua",
+        "xoa": "he-thong:doi-tuong-xoa",
+        "nhapExcel": "he-thong:doi-tuong-nhap-excel"
+      },
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.cn-danh-muc-nha-cung-cap",
+      "ma": "DM13",
+      "maCu": [],
+      "ten": "Nhà cung cấp",
+      "phanHe": "danh-muc",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/nha-cung-cap",
+      "thaoTac": {
+        "xem": "he-thong:cn-danh-muc-nha-cung-cap-xem"
+      },
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.nhom-doi-tuong",
+      "ma": "DM08",
+      "maCu": [],
+      "ten": "Nhóm khách hàng, nhà cung cấp",
+      "phanHe": "danh-muc",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/nhom-doi-tuong",
+      "thaoTac": {
+        "sua": "he-thong:nhom-doi-tuong-sua",
+        "xoa": "he-thong:nhom-doi-tuong-xoa"
+      },
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.cn-danh-muc-so-do-to-chuc",
+      "ma": "DM16",
+      "maCu": [],
+      "ten": "Cơ cấu tổ chức",
+      "phanHe": "danh-muc",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/so-do-to-chuc",
+      "thaoTac": {
+        "xem": "he-thong:cn-danh-muc-so-do-to-chuc-xem"
+      },
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.loai-kho",
+      "ma": "DM18",
+      "maCu": [],
+      "ten": "Loại kho",
+      "phanHe": "danh-muc",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/loai-kho",
+      "thaoTac": {
+        "sua": "he-thong:loai-kho-sua"
+      },
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.cn-danh-muc-nhan-vien",
+      "ma": "DM04",
+      "maCu": [],
+      "ten": "Nhân viên",
+      "phanHe": "danh-muc",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/nhan-vien",
+      "thaoTac": {
+        "xem": "he-thong:cn-danh-muc-nhan-vien-xem"
+      },
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.mat-hang",
+      "ma": "DM10",
+      "maCu": [],
+      "ten": "Danh sách hàng hoá, dịch vụ",
+      "phanHe": "danh-muc",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/mat-hang",
+      "thaoTac": {
+        "sua": "he-thong:mat-hang-sua",
+        "xoa": "he-thong:mat-hang-xoa",
+        "nhapExcel": "he-thong:mat-hang-nhap-excel"
+      },
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.don-vi-tinh",
+      "ma": "DM15",
+      "maCu": [],
+      "ten": "Đơn vị tính",
+      "phanHe": "danh-muc",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/don-vi-tinh",
+      "thaoTac": {
+        "them": "he-thong:don-vi-tinh-them",
+        "sua": "he-thong:don-vi-tinh-sua",
+        "xoa": "he-thong:don-vi-tinh-xoa"
+      },
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.nhom-hang",
+      "ma": "DM11",
+      "maCu": [],
+      "ten": "Danh mục hàng hoá, dịch vụ",
+      "phanHe": "danh-muc",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/phan-loai-hang",
+      "thaoTac": {
+        "sua": "he-thong:nhom-hang-sua",
+        "xoa": "he-thong:nhom-hang-xoa"
+      },
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.bang-gia",
+      "ma": "DM14",
+      "maCu": [],
+      "ten": "Bảng giá bán",
+      "phanHe": "danh-muc",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/bang-gia",
+      "thaoTac": {
+        "sua": "he-thong:bang-gia-sua",
+        "xoa": "he-thong:bang-gia-xoa"
+      },
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.cn-danh-muc-hop-dong",
+      "ma": "ACC25",
+      "maCu": [],
+      "ten": "Hợp đồng",
+      "phanHe": "danh-muc",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/hop-dong",
+      "thaoTac": {
+        "xem": "he-thong:cn-danh-muc-hop-dong-xem"
+      },
+      "hienO": [
+        "mua-hang"
+      ],
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.cn-danh-muc-loai-hop-dong",
+      "ma": "DM19",
+      "maCu": [],
+      "ten": "Loại hợp đồng",
+      "phanHe": "danh-muc",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/loai-hop-dong",
+      "thaoTac": {
+        "xem": "he-thong:cn-danh-muc-loai-hop-dong-xem"
+      },
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.cn-danh-muc-muc-thu-chi",
+      "ma": "DM17",
+      "maCu": [],
+      "ten": "Mục thu/chi",
+      "phanHe": "danh-muc",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/muc-thu-chi",
+      "thaoTac": {
+        "xem": "he-thong:cn-danh-muc-muc-thu-chi-xem"
+      },
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.cn-danh-muc-vu-viec",
+      "ma": "DM06",
+      "maCu": [],
+      "ten": "Vụ việc",
+      "phanHe": "danh-muc",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/vu-viec",
+      "thaoTac": {
+        "xem": "he-thong:cn-danh-muc-vu-viec-xem"
+      },
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.cn-danh-muc-du-an",
+      "ma": "DM07",
+      "maCu": [],
+      "ten": "Công trình, dự án",
+      "phanHe": "danh-muc",
+      "nhom": "Danh mục",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/du-an",
+      "thaoTac": {
+        "xem": "he-thong:cn-danh-muc-du-an-xem"
+      },
+      "phamVi": "toan-don-vi",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "dang-dung",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.chi-nhanh",
+      "ma": "DM02",
+      "maCu": [],
+      "ten": "Chi nhánh",
+      "phanHe": "danh-muc",
+      "nhom": "",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/chi-nhanh",
+      "thaoTac": {
+        "them": "he-thong:chi-nhanh-them",
+        "sua": "he-thong:chi-nhanh-sua",
+        "xoa": "he-thong:chi-nhanh-xoa"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "khong-tren-menu",
+      "taiLieu": ""
+    },
+    {
+      "id": "he-thong.kho",
+      "ma": "DM12",
+      "maCu": [],
+      "ten": "Danh mục kho",
+      "phanHe": "danh-muc",
+      "nhom": "",
+      "loai": "danh-muc",
+      "module": "he-thong",
+      "duongDan": "/danh-muc/kho",
+      "thaoTac": {
+        "them": "he-thong:kho-them",
+        "sua": "he-thong:kho-sua",
+        "xoa": "he-thong:kho-xoa"
+      },
+      "phamVi": "chi-nhanh",
+      "phuTrach": {
+        "nghiepVu": "",
+        "kyThuat": ""
+      },
+      "trangThai": "khong-tren-menu",
+      "taiLieu": ""
+    }
+  ]
+}

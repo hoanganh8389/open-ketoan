@@ -53,6 +53,7 @@ import { CONTRACT_IMPORT_KEYS, importContracts } from './nhap-hop-dong.js'; // [
 import { traChinhSachTheoMa } from './tra-chinh-sach.js';
 import { CONTROL_LEVELS, CONTROL_RULES, contractAudit, controlsOf, internalPartners, type ControlRule } from './kiem-soat-hop-dong.js';
 import type { PurchaseSettings } from './analysis.js';
+import { registerWorkSource } from '../../modules/access/so-chuc-nang.js';
 import './man-hinh-mua-hang.js'; // đăng ký màn Mua hàng trước khi lệnh đọc quyền
 
 const tags = ['Mua hàng'];
@@ -62,6 +63,9 @@ const policyVersionInput = z.object({ effectiveFrom: day.nullish(), reason: z.st
 
 // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): trợ giúp dời ra cấp tệp để action dùng chung
 const ctxOf = async (tenantId: string) => loadCtx(db, tenantId, await listDocs(db, tenantId), { full: true });
+// [2026-12-22 11:30 PM Nguyễn Văn Thủy] KHUNG-ERP — việc cần làm của Mua hàng (lệch giá, nợ đến hạn, lô hết hạn…) đưa lên Bàn làm việc chung (đóng góp)
+registerWorkSource({ phanHe: 'mua-hang', theoChiNhanh: false, tinh: async (t) => (await purchaseTodo(db, t, await ctxOf(t))).items
+  .map((i) => ({ key: `mua-hang.${i.key}`, ten: i.text, so: i.count, muc: i.level === 'error' ? 'loi' as const : i.level === 'warn' ? 'canh-bao' as const : 'thong-tin' as const, moTai: i.path, ...(i.amount ? { soTien: i.amount } : {}) })) });
 const seedBody = z.object({ password: z.string().default(''), reset: z.boolean().default(false), mode: z.enum(['mixed', 'contract', 'none']).optional() }).optional();
 
 // [2026-11-03 12:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 7 (SC-ACT-1): chủ của tệp đính kèm — dùng ở GET và action

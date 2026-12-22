@@ -26,6 +26,7 @@ import { NhapExcelPage } from './features/system/NhapExcelPage';
 import { Navigate, Route } from 'react-router-dom';
 import { ModuleHomePage, GroupHomePage } from './features/launcher/LauncherPage';
 import { TongQuanPage } from './features/launcher/TongQuanPage';
+import { BanLamViecPage } from './features/ban-lam-viec/BanLamViecPage'; // [2026-12-22 11:50 PM Nguyễn Văn Thủy] KHUNG-ERP — Bàn làm việc là trang mở đầu (đóng góp)
 import { ImageBlocksPage } from './features/system/ImageBlocksPage';
 import { DocumentsPage } from './features/documents/DocumentsPage';
 import { IntakeScorePage } from './features/documents/IntakeScorePage';
@@ -90,7 +91,8 @@ import { sdkRoutes } from './phan-he/sdk-routes';
 
 export const pageRoutes = (
   <>
-    <Route path="/" element={<TongQuanPage />} />
+    <Route path="/" element={<BanLamViecPage />} />
+    <Route path="/tong-quan" element={<TongQuanPage />} />
     <Route path="/app/:key" element={<ModuleHomePage />} />
     <Route path="/bao-cao" element={<BaoCaoChungPage />} />
     <Route path="/dang-phat-trien" element={<DangPhatTrienPage />} />

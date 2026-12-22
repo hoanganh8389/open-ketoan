@@ -4,7 +4,7 @@
  */
 import { HayDungTop } from './ThemNhanh';
 import { NavLink } from 'react-router-dom';
-import { BarChart3, Home, X } from 'lucide-react';
+import { BarChart3, Home, LayoutDashboard, X } from 'lucide-react';
 import type { MenuItem } from '@ketoan/contracts';
 import { usePins } from './pins';
 
@@ -14,7 +14,9 @@ export function PinBar({ menu }: { menu: MenuItem[] }) {
   const items = pins.map((k) => flat.find((m) => m.key === k)).filter((m): m is MenuItem => Boolean(m));
   return (
     <nav className="pinbar" aria-label="Menu cố định và chức năng đã ghim">
-      <NavLink to="/" end className="pinbar-co-dinh"><Home size={15} /> Tổng quan</NavLink>
+      {/* [2026-12-22 11:50 PM Nguyễn Văn Thủy] KHUNG-ERP — Bàn làm việc ở "/", Tổng quan chuyển sang /tong-quan (đóng góp) */}
+      <NavLink to="/" end className="pinbar-co-dinh"><Home size={15} /> Bàn làm việc</NavLink>
+      <NavLink to="/tong-quan" className="pinbar-co-dinh"><LayoutDashboard size={15} /> Tổng quan</NavLink>
       <NavLink to="/bao-cao" className="pinbar-co-dinh"><BarChart3 size={15} /> Báo cáo</NavLink>
       <HayDungTop menu={menu} />
       {items.map((m) => (
