@@ -53,6 +53,8 @@ Bàn làm việc theo vai (BL-25) và khung chứng từ chung (BL-27) do lane 3
 | BL-28 | Bộ lọc dùng chung theo vai | BL-22 | UAT80 | ⛔ |
 <!-- [2026-12-22 08:45 AM Võ Hoàng] BL-28 — nhận việc (feat/bl-28-bo-loc-theo-vai); phần lọc theo vai ở lõi open-silk (#894 giữ chỗ) (đóng góp) -->
 <!-- [2026-12-22 09:14 AM Võ Hoàng] BL-28 — chặn, chờ lõi phát hành bản có open-silk #895 (lọc theo vai). Đã xong: lõi #895 đã gộp; app #2405 vào dev (bộ lọc dùng chung qua máy chủ, ca theo vai viết sẵn, bỏ qua tới khi lên bản; chạy thử với lõi mới 4/4). Còn: lên bản lõi, ô chọn vai (`SharedRolesProvider`), nạp báo cáo UAT80. Mã chưa lên main; trả chỗ (đóng góp) -->
+| L2-02 | Phía POS của vai mẫu **Cửa hàng trưởng** (`store-lead`): vai mang quyền duyệt chốt Store Day cuối ngày cho các cửa hàng mình quản lý (giữ theo chi nhánh); POS và màn phân quyền hiện đúng vai, đúng phạm vi. Làm sau BA-G3-1 | — | — | ☐ |
+<!-- [2026-12-22 10:59 PM Johnny Chu - Chu Hoàng Anh] BA-G3-1 — chủ chốt 22/12: khai vai mẫu store-lead; lane 2 (H-Joyy) nắm và bổ sung phía POS. Lõi: nghĩa vụ `pos.close-day` (tắt mặc định), quyền ký `pos:close-day`, quyền mở lại `pos:close-day-reopen` là của kế toán trưởng, không thuộc vai này. Thiết kế: ../van-hanh-chuoi/BA-G3-1-DONG-NGAY-BAN-LAM-VIEC.md -->
 
 ## Ca nghiệm thu riêng của lane
 
