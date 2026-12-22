@@ -1,4 +1,4 @@
-// [2026-12-22 05:25 PM Võ Hoàng] S047-19 — lát C: màn nhận CK ghi tay qua laCkTrenPhieu; chữ hiện thay mã theo ngôn ngữ, dữ liệu đã lưu giữ nguyên (đóng góp)
+// [2026-12-22 04:08 PM Võ Hoàng] S047-19 — lát C: màn nhận CK ghi tay qua laCkTrenPhieu; chữ hiện thay mã theo ngôn ngữ, dữ liệu đã lưu giữ nguyên (đóng góp)
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';

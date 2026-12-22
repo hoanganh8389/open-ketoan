@@ -1,4 +1,4 @@
-// [2026-12-22 05:15 PM Võ Hoàng] S047-19 — lát C: CK ghi tay 'Trên phiếu' đọc qua laCkTrenPhieu; phiếu có CK trên đơn và CKTT ghi tay — mã CTKM của dòng, bản đông kết và bút toán giữ nguyên (so ảnh chụp mã cũ / mã mới) (đóng góp)
+// [2026-12-22 04:08 PM Võ Hoàng] S047-19 — lát C: CK ghi tay 'Trên phiếu' đọc qua laCkTrenPhieu; phiếu có CK trên đơn và CKTT ghi tay — mã CTKM của dòng, bản đông kết và bút toán giữ nguyên (so ảnh chụp mã cũ / mã mới) (đóng góp)
 import { writeFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CK_TREN_PHIEU, ctkmCuaDong, laCkTrenPhieu, type PromoRow } from '@bizcity/mua-hang-domain';

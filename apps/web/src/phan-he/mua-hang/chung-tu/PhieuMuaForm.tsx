@@ -3208,7 +3208,7 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                     {v.kind === 'receipt' && dong('hd', 'Hợp đồng', !v.contractCode ? 'không chọn (không bắt buộc)' : lechHd.length ? `${v.contractCode} · chênh ${tongChenh > 0 ? '+' : '−'}${fmt0(Math.abs(tongChenh))} đ` : ds.some((l) => chenhHd(l)) ? `${v.contractCode} · đúng giá` : `${v.contractCode} · hợp đồng chưa khai giá các mã này`, lechHd.length > 0 || !ds.some((l) => chenhHd(l)))}
                     {/* [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — Trợ lý chỉ đối chiếu: phiếu đang hưởng chính sách nào, của hợp đồng hay NGOÀI hợp đồng; chính sách nháp của NCC chưa áp (đóng góp) */}
                     {(() => {
-                      // [2026-12-22 05:05 PM Võ Hoàng] S047-19 — lát C: bỏ CK ghi tay qua laCkTrenPhieu, không so chữ (đóng góp)
+                      // [2026-12-22 04:08 PM Võ Hoàng] S047-19 — lát C: bỏ CK ghi tay qua laCkTrenPhieu, không so chữ (đóng góp)
                       const ma = [...new Set(calc.trace.map((x) => x.policy).filter((c) => c && !laCkTrenPhieu({ policy: c })))];
                       const csAp = ma.map((c) => data.policies.find((p) => p.code === c)).filter((p): p is Policy => Boolean(p));
                       const ngoai = csAp.filter((p) => !p.scope.contractCode);

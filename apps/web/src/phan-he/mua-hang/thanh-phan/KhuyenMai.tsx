@@ -27,7 +27,7 @@ const GROUP: Record<PromoStatus, { title: string; cls: string; badge: string }> 
   blocked: { title: 'Không áp (đang áp riêng)', cls: 'km-off', badge: 'badge-gray' },
   off: { title: 'Đã bỏ trên phiếu', cls: 'km-off', badge: 'badge-gray' },
 };
-// [2026-12-22 05:05 PM Võ Hoàng] S047-19 — lát C: nhận CK ghi tay qua laCkTrenPhieu (giữ giá trị đã lưu); chữ 'ghi trên phiếu' qua t() vi + en (đóng góp)
+// [2026-12-22 04:08 PM Võ Hoàng] S047-19 — lát C: nhận CK ghi tay qua laCkTrenPhieu (giữ giá trị đã lưu); chữ 'ghi trên phiếu' qua t() vi + en (đóng góp)
 const CHU_KM = { vi: { ghi_tren_phieu: 'ghi trên phiếu' }, en: { ghi_tren_phieu: 'entered on document' } };
 /** Chữ hiện thay mã chính sách cho CK ghi tay trên phiếu. */
 export function ChuTrenPhieu() {

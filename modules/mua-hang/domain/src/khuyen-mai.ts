@@ -19,7 +19,7 @@
 import { ngayCT, exclusiveBySku, findPolicy, policyApplies, soUuTien, isRepeat, tradeTimes, giftPlan, policiesFor, policiesForSku, itemDiscountFor, pickTier, tradeDiscountMin, tradeDiscountReady, type DocCalc, type ItemDiscount, type LineType, type PDoc, type PLine, type Policy, type PolicyKind } from './engine.js';
 
 /** Nhãn chính của phiếu: nhãn có tổng giá trị hàng mua lớn nhất (chưa có giá thì theo số dòng). */
-// [2026-12-22 05:05 PM Võ Hoàng] S047-19 — lát C: một hàm đọc chung cho CK ghi tay 'Trên phiếu' (dấu chính sách trong vết bộ máy tính và dữ liệu khuyến mại đã lưu); giữ nguyên giá trị đã lưu, màn và máy chủ không so chữ trực tiếp (đóng góp)
+// [2026-12-22 04:08 PM Võ Hoàng] S047-19 — lát C: một hàm đọc chung cho CK ghi tay 'Trên phiếu' (dấu chính sách trong vết bộ máy tính và dữ liệu khuyến mại đã lưu); giữ nguyên giá trị đã lưu, màn và máy chủ không so chữ trực tiếp (đóng góp)
 /**
  * Dấu chính sách của dòng CK ghi tay trên phiếu (không có mã chính sách): `engine.ts` ghi vào `trace[].policy`, khuyến mại của phiếu
  * và dữ liệu đã lưu mang theo. Là GIÁ TRỊ DỮ LIỆU, không phải chữ hiển thị — không dịch, không đổi (dữ liệu cũ vẫn mang giá trị này).

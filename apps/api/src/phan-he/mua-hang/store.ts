@@ -1,5 +1,5 @@
 // @bizcity-layer D modules/mua-hang
-// [2026-12-22 05:05 PM Võ Hoàng] S047-19 — lát C: nhận CK ghi tay qua laCkTrenPhieu của domain, không so chữ 'Trên phiếu' (dữ liệu giữ nguyên) (đóng góp)
+// [2026-12-22 04:08 PM Võ Hoàng] S047-19 — lát C: nhận CK ghi tay qua laCkTrenPhieu của domain, không so chữ 'Trên phiếu' (dữ liệu giữ nguyên) (đóng góp)
 // [2026-11-01 12:16 AM Johnny Chu - Chu Hoàng Anh] PHASE-010 — số phiếu mua lấy từ documentNumbers.next của Kernel (documents.numbering), khoá dãy mh:<loại> giữ nguyên; thôi ghi document_sequences (A-17)
 /**
  * Lưu / đọc chứng từ và chính sách mua hàng (bảng purchase_documents, purchase_policies — db/migrations/0010_mua_hang.sql).

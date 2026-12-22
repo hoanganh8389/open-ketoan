@@ -1,5 +1,5 @@
 // @bizcity-layer D modules/mua-hang
-// [2026-12-22 05:05 PM Võ Hoàng] S047-19 — lát C: nhận CK ghi tay qua laCkTrenPhieu của domain, không so chữ 'Trên phiếu' (dữ liệu giữ nguyên) (đóng góp)
+// [2026-12-22 04:08 PM Võ Hoàng] S047-19 — lát C: nhận CK ghi tay qua laCkTrenPhieu của domain, không so chữ 'Trên phiếu' (dữ liệu giữ nguyên) (đóng góp)
 // [2026-11-20 khanhtd] TRA-CUU — tra chính sách mua hàng theo một mã: chạy đúng bộ máy của phiếu nhập trên phiếu giả một dòng (đóng góp)
 /**
  * TRA CHÍNH SÁCH THEO MÃ HÀNG — dùng cho màn TC01 của phân hệ Tra cứu (modules/tra-cuu, gọi qua HTTP).
