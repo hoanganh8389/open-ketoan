@@ -66,5 +66,17 @@ Một **khung chứng từ chung** ở app (`apps/web/src/components/chung-tu/Kh
 | Màn module dùng `DocSheet` | Mở bình thường, không đổi |
 
 ## 7. Kết quả chạy
+<!-- [2026-12-22 08:17 PM Võ Hoàng] S047-49 — ghi kết quả lát 1–2 (đóng góp) -->
 
-(điền khi xong lát 1–2)
+Lát 1–2 đã vào `dev` ở #2469 (22/12/2026). Mã chưa lên `main`.
+
+- **Khung**: `apps/web/src/components/chung-tu/KhungChungTu.tsx`. `KhungPhieu` thành lớp chuyển gọi khung này, chữ ký giữ nguyên. Tệp này mới ở `dev`, `main` chưa có.
+- **BH10 / BH11** theo mục 3: hàng tuỳ chọn, thẻ trên, đầu phiếu ba cột + tổng lớn, lưới, dưới lưới, chân `ChanChungTu`. Ô ở mục 4 chưa hiện.
+- **Cột TK Nợ / TK Có** chỉ để xem, lấy từ bút toán Kernel đã ghi; phiếu chưa ghi sổ hiện "—".
+- **Dữ liệu gửi đi không đổi**:
+  - test hàm thuần `duLieuGuiPhieuBan`;
+  - chụp so 5 ca (thu ngay, chưa thu, có hoá đơn, KM + voucher, trả hàng), mỗi ca bấm Ghi + Duyệt: thân yêu cầu trước / sau giống hệt.
+- **Test**:
+  - `s047-49-khung-chung-tu.test.tsx`, `s047-49-phieu-ban-khung.test.tsx`: qua;
+  - cả bộ web: 361/363 qua, 2 đỏ có sẵn trên `main`.
+- **Câu ở mục 5**: vẫn chờ kế toán trưởng. Phiếu giữ trạng thái Nháp.

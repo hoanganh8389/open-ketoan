@@ -10,7 +10,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api, errorText } from '@/lib/api';
 import { defaultFrom, defaultTo, kyText, money, periodFrom, num } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
-import { FilterLayout } from '@/components/ReportPanel';
+import { FilterLayout, useMoBoLoc } from '@/components/ReportPanel';
 import { BranchSelect, DateRange } from '@/components/filters';
 import { Empty, ErrorBox, Hoi, Loading, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -651,6 +651,13 @@ export function StockMovementPage() {
 }
 
 /* ------------------------------------------------------------------ ACC82 */
+// [2026-12-22 09:05 PM Võ Hoàng] S047-54 — chưa chọn mặt hàng: nút "Chọn mặt hàng" mở ngăn Bộ lọc, con trỏ vào ô Mã hàng (ô nằm trong ngăn đang đóng, chữ cũ chỉ "ô ở trên") (đóng góp)
+function ChuaChonHang() {
+  const { t } = useT();
+  const moBoLoc = useMoBoLoc();
+  return <Empty text={t('khung:bao_cao.chua_chon_hang')} actions={moBoLoc && <button type="button" className="btn btn-primary rp-chon-hang" onClick={() => moBoLoc('.rp-o-ma-hang input')}>{t('khung:bao_cao.chon_hang')}</button>} />;
+}
+
 interface LedgerRow { eventId: string; docDate: string; docNo: string; docType: string; kindLabel: string; branchCode: string; inQty: number; inValue: number; outQty: number; outValue: number; balanceQty: number; balanceValue: number; uncosted: boolean }
 interface ItemLedger { sku: string; name: string; unit: string; opening: { qty: number; value: number }; rows: LedgerRow[]; closing: { qty: number; value: number } }
 
@@ -676,7 +683,7 @@ export function ItemLedgerPage({ theKho = false }: { theKho?: boolean } = {}) {
         filters={
           <>
             <form className="rp-form" onSubmit={(e) => { e.preventDefault(); set({ sku: sku.trim() }); }}>
-              <div className="field"><label>Mã hàng</label><ItemPicker className="input w-lg" value={sku} onChange={(v) => { setSku(v); set({ sku: v }); }} placeholder="Bấm để chọn mã hàng" /></div>
+              <div className="field rp-o-ma-hang"><label>Mã hàng</label><ItemPicker className="input w-lg" value={sku} onChange={(v) => { setSku(v); set({ sku: v }); }} placeholder="Bấm để chọn mã hàng" /></div>
               <DateRange from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />
               <BranchSelect value={f.branchCodes} onChange={(branchCodes) => set({ branchCodes })} warehouses={{ value: f.warehouseCodes, onChange: (warehouseCodes) => set({ warehouseCodes }) }} />
             </form>
@@ -685,7 +692,7 @@ export function ItemLedgerPage({ theKho = false }: { theKho?: boolean } = {}) {
       >
         <div className="card">
           <ErrorBox error={q.error ? errorText(q.error) : null} />
-          {!f.sku ? <Empty text="Chưa chọn mặt hàng — bấm vào ô Mã hàng ở trên để tìm theo mã hoặc tên." /> : q.isLoading ? <Loading /> : !d ? null : (
+          {!f.sku ? <ChuaChonHang /> : q.isLoading ? <Loading /> : !d ? null : (
             <>
               <div className="rp-tieu-de"><h2>{theKho ? 'THẺ KHO (SỔ KHO)' : 'SỔ CHI TIẾT VẬT TƯ HÀNG HÓA'}</h2><i>{kyText(f.from, f.to)}</i></div>
               <div className="card-body" style={{ paddingTop: 0 }}>

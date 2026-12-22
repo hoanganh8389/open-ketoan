@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 100
+      "count": 101
     },
     {
       "key": "paused",
@@ -12945,14 +12945,8 @@
       "title": "SUC-05 — DOCUMENT: một phiếu thử (mua / bán / quỹ) sang document-kit + LineGrid; chuyển trạng thái chứng từ do nguồn lệnh quyết, giao diện không tự suy (C); lõ…",
       "priority": "P2",
       "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "H-Joyy (s047-49)",
-        "branch": "feat/s047-49-khung-chung-tu",
-        "state": "đang làm",
-        "since": "2026-12-22",
-        "dot": "Lane 2 · S047-49 lát 0–2 — khung chứng từ chung ở app theo bố cục MH11 (thẻ trên, ba cột ô + tổng c…"
-      },
+      "column": "partial",
+      "claim": null,
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -13009,6 +13003,25 @@
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
       "line": 65
+    },
+    {
+      "id": "S047-54",
+      "phase": "PHASE-047",
+      "title": "Thanh trên của ~90 màn báo cáo (FilterLayout / ReportSideLayout: MH24, MH25, ACC82, ACC83, KHO06, ACC38, BH01–05…) dùng đúng thanh của MH11: một thành phần tha…",
+      "priority": "P1",
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "H-Joyy (s047-54)",
+        "branch": "feat/s047-54-thanh-bao-cao",
+        "state": "đang làm",
+        "since": "2026-12-22",
+        "dot": "Lane 2 · S047-54 — thanh trên màn báo cáo theo đúng thanh MH11 (thành phần thanh chung components/k…"
+      },
+      "modules": [],
+      "facet": "F4",
+      "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
+      "line": 66
     },
     {
       "id": "S048-1",
