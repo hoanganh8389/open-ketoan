@@ -19,6 +19,18 @@
 import { ngayCT, exclusiveBySku, findPolicy, policyApplies, soUuTien, isRepeat, tradeTimes, giftPlan, policiesFor, policiesForSku, itemDiscountFor, pickTier, tradeDiscountMin, tradeDiscountReady, type DocCalc, type ItemDiscount, type LineType, type PDoc, type PLine, type Policy, type PolicyKind } from './engine.js';
 
 /** Nhãn chính của phiếu: nhãn có tổng giá trị hàng mua lớn nhất (chưa có giá thì theo số dòng). */
+// [2026-12-22 04:08 PM Võ Hoàng] S047-19 — lát C: một hàm đọc chung cho CK ghi tay 'Trên phiếu' (dấu chính sách trong vết bộ máy tính và dữ liệu khuyến mại đã lưu); giữ nguyên giá trị đã lưu, màn và máy chủ không so chữ trực tiếp (đóng góp)
+/**
+ * Dấu chính sách của dòng CK ghi tay trên phiếu (không có mã chính sách): `engine.ts` ghi vào `trace[].policy`, khuyến mại của phiếu
+ * và dữ liệu đã lưu mang theo. Là GIÁ TRỊ DỮ LIỆU, không phải chữ hiển thị — không dịch, không đổi (dữ liệu cũ vẫn mang giá trị này).
+ */
+// i18n: miễn — giá trị dữ liệu đã lưu (dấu CK ghi tay trong vết / khuyến mại của phiếu), không phải chữ hiển thị
+export const CK_TREN_PHIEU = 'Trên phiếu';
+/** Dòng vết / dòng khuyến mại là CK ghi tay trên phiếu (không phải chính sách có mã). Đọc được mọi dữ liệu đã lưu. */
+export function laCkTrenPhieu(x: { policy?: string | null }): boolean {
+  return x.policy === CK_TREN_PHIEU;
+}
+
 export function docBrand(lines: Pick<PLine, 'brandCode' | 'qty' | 'price' | 'lineType'>[]): string | undefined {
   const by = new Map<string, number>();
   for (const l of lines) if (l.brandCode && l.lineType === 'buy') by.set(l.brandCode, (by.get(l.brandCode) ?? 0) + (l.qty * l.price || 0.000001));
@@ -114,7 +126,7 @@ export function promoBoard(doc: PDoc, policies: Policy[], calc: DocCalc): PromoR
     rows.push({ key: `trace|${t.kind}|${t.policy}`, status: 'applied', kind: t.kind, policy: t.policy, name: t.policy, text: `${t.text}${t.amount ? ` = ${t.kind === 'payment_discount' ? '' : '−'}${vn(t.amount)}` : ''}` });
   }
   // CK số tiền cộng dồn đã áp: gợi ý mua thêm để được thêm một lần.
-  for (const t of calc.trace.filter((x) => x.kind === 'trade_discount' && x.policy !== 'Trên phiếu')) {
+  for (const t of calc.trace.filter((x) => x.kind === 'trade_discount' && !laCkTrenPhieu(x))) {
     const p = policies.find((x) => x.code === t.policy);
     if (!p || !isRepeat(p)) continue;
     const min = Number(p.rule.minOrder) || 0;
@@ -176,7 +188,7 @@ export function ctkmCuaDong(rows: PromoRow[], l: Pick<PLine, 'lineKey' | 'sku' |
   if (l.lineType !== 'buy') return l.program ? [l.program] : [];
   const out: string[] = [];
   for (const r of rows) {
-    if (r.status !== 'applied' || !r.policy || r.policy === 'Trên phiếu' || out.includes(r.policy)) continue;
+    if (r.status !== 'applied' || !r.policy || laCkTrenPhieu(r) || out.includes(r.policy)) continue;
     const trung = r.kind === 'promo_gift' ? r.sku === l.sku : r.lineKey ? r.lineKey === l.lineKey : r.sku ? r.sku === l.sku : CA_DON.includes(r.kind);
     if (trung) out.push(r.policy);
   }

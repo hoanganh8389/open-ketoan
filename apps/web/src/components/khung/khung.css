@@ -570,3 +570,23 @@ html .hop-toan section.ph-phan.ph-the { background: transparent !important; bord
   .uxc-chon-bar { flex-wrap: wrap; }
   .uxc-chon-bar .btn { min-height: 40px; }
 }
+/* [2026-12-22 09:05 PM Võ Hoàng] S047-54 — ô Chi nhánh trên thanh (MH11 và mọi báo cáo): nhãn "Chi nhánh" không gãy dòng, không co; chỉ phần giá trị co lại, có "…" (đóng góp) */
+.ct-chi-nhanh { display: inline-flex; min-width: 0; max-width: 300px; }
+.ct-chi-nhanh .tlc-o { display: inline-flex; min-width: 0; max-width: 100%; }
+.ct-chi-nhanh .tlc-nut { min-width: 0; max-width: 100%; white-space: nowrap; }
+.ct-chi-nhanh .tlc-nut > svg { flex: none; }
+.ct-chi-nhanh .tlc-nut .tlc-nhan { flex: none; white-space: nowrap; }
+.ct-chi-nhanh .tlc-nut .tlc-gt { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* [2026-12-22 09:05 PM Võ Hoàng] S047-54 — thanh báo cáo theo thanh MH11: nút chữ "Xem báo cáo", "★ Bộ lọc của tôi" (hộp nổi chứa Bộ tham số), ngăn Bộ lọc có đầu / chân như MH11 (đóng góp) */
+.ct-toolbar .btn.btn-sm.rp-xem, .ct-toolbar .rp-bo-ts-nut { height: 30px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+.ct-toolbar .btn.btn-sm.rp-xem { font-weight: 600; }
+.rp-bo-ts { position: relative; display: inline-flex; }
+.rp-bo-ts-hop { position: absolute; top: calc(100% + 4px); right: 0; z-index: 130; width: 340px; padding: 10px; border: 1px solid var(--line, #dfe4ec); border-radius: 8px; background: var(--surface, #fff); box-shadow: 0 8px 24px rgba(15, 35, 60, .14); }
+.rp-bo-ts-hop[hidden] { display: none; }
+.rp-keo .rp-panel.rp-keo-panel.rp-ngan-loc { display: flex; flex-direction: column; padding: 0; overflow: hidden; font-size: 13px; }
+.rp-keo .rp-ngan-loc .ct-ngan-dau.rp-keo-head { position: static; margin: 0; padding: 16px 20px 8px; border-bottom: 0; }
+.rp-keo .rp-ngan-loc .rp-ngan-than { flex: 1; min-height: 0; overflow: auto; padding: 8px 20px 16px; }
+.rp-keo .rp-ngan-loc .rp-ngan-chan { justify-content: flex-end; }
+.rp-keo .rp-ngan-loc .ct-ngan-chan .btn.ct-nut-loc { min-width: 100px; border-color: var(--brand-600); background: var(--brand-600); color: #fff; font-weight: 600; }
+.rp-keo .rp-ngan-loc .ct-ngan-chan .btn.ct-nut-loc:hover { border-color: var(--brand-700); background: var(--brand-700); }
+.rp-actions.rp-actions-an { display: none; }
