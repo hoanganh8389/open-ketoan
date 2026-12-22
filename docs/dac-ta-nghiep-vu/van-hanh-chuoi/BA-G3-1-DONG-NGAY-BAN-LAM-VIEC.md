@@ -41,6 +41,8 @@ Khai một nghĩa vụ **đóng ngày cửa hàng** để cửa hàng trưởng 
 
 Bật thật cho đơn vị nào, mốc cắt theo chi nhánh, chuyển tiếp có người nhận, chuyển cấp, đếm toàn chuỗi, mã xác nhận trên phiếu in: G3-2, sau khi ghim lõi mới. Kỳ kế toán, Failure Ledger, `accountability-check`: G3-3. Chạy trọn chuỗi và đo điểm BA: G3-4.
 
-## 5. Còn hỏi
+## 5. Đã chốt
 
-- Mã vai cửa hàng trưởng: open-ketoan chưa có vai này trong danh sách vai. Đề xuất module POS khai vai mẫu `store-lead` ("Cửa hàng trưởng", không mang quyền), đơn vị tự gán theo chi nhánh.
+<!-- [2026-12-22 10:59 PM Johnny Chu - Chu Hoàng Anh] BA-G3-1 — chủ chốt vai cửa hàng trưởng -->
+- **Vai cửa hàng trưởng** (chủ chốt 22/12/2026): module POS khai vai mẫu `store-lead` ("Cửa hàng trưởng"). Vai mang quyền duyệt chốt Store Day cuối ngày (`pos:close-day`, cùng quyền xem `pos:report`) cho các cửa hàng mình quản lý: đơn vị gán vai theo chi nhánh, nên chỉ thấy và ký được nghĩa vụ của chi nhánh đó. Quyền mở lại (`pos:close-day-reopen`) không thuộc vai này.
+- Lane 2 (H-Joyy) nắm việc này và bổ sung phía POS: dòng L2-02 trong [lane-2-h-joyy.md](../chia-viec/lane-2-h-joyy.md).
