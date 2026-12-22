@@ -295,31 +295,38 @@ export async function tinhBangLuong(ctx: ActionContext, i: TinhInput) {
   assertBranch(ctx, head.branch_code);
   throwIfBlocked('Bảng lương chưa đúng — xem các ô được đánh dấu', checkRunInput({ period: head.period, standardDays: i.standardDays, policy: i.policy }));
   const snap = await payParams(ctx, periodEnd(head.period));
-  return ctx.data.module(async (tx) => {
-    const run = await getRun(tx, i.id, true);
-    if (!run) throw Errors.notFound(`bảng lương ${i.id}`);
-    if (run.kind !== 'salary') throw Errors.notFound(`bảng lương ${i.id}`);
-    if (run.status !== 'draft') throw Errors.conflict(`Bảng lương kỳ ${run.period} không còn là nháp (${run.status}) — trả lại / bỏ ghi sổ về nháp rồi mới tính lại`, { cause: 'state', status: run.status });
-    if (i.version !== run.row_version) throw Errors.conflict(`Bảng lương kỳ ${run.period} vừa được người khác tính lại — tải lại rồi sửa tiếp`, { cause: 'version' });
-    const staff = await payrollStaff(tx, run.branch_code, periodStart(run.period), periodEnd(run.period));
-    const known = new Set(staff.map((s) => s.employee_id));
-    const stray = i.lines.findIndex((l) => !known.has(l.employeeId));
-    if (stray >= 0) {
-      throw oneBlock(`lines[${stray}].employeeId`, 'NS_BL_LINE_UNKNOWN', `Nhân viên ${i.lines[stray]!.employeeId} không thuộc bảng lương này (khác chi nhánh, ngừng dùng hoặc không có hợp đồng trong kỳ)`);
-    }
-    const inputs = new Map((await runLines(tx, run.id)).map((l) => [l.employee_id, l.inputs as LineInput]));
-    for (const l of i.lines) inputs.set(l.employeeId, { ...l, daysEntered: true });
-    const att = await attendanceFor(tx, run.period, run.branch_code, snap.values.GIO_LAM_VIEC_NGAY);
-    const std = standardOf(att, i.standardDays);
-    const rows = await computeAll(tx, staff, inputs, snap, i.policy, std, run.period, run.branch_code, att, run.id);
-    const changed = await updateRun(tx, run.id, i.version, {
-      standardDays: std, policy: i.policy, params: snap.snapshot, totals: totalsOf(rows), note: (i.note ?? run.note).trim(),
-    }, ctx.actor.id);
-    if (!changed) throw Errors.conflict(`Bảng lương kỳ ${run.period} vừa được người khác tính lại — tải lại`, { cause: 'version' });
-    await setRunTimesheet(tx, run.id, att?.state === 'closed' ? att.timesheet.id : null);
-    await writeLines(tx, ctx.tenant.id, run.id, rows);
-    return detail(ctx, tx, run.id);
-  });
+  return ctx.data.module(async (tx) => tinhTx(ctx, tx, i, snap));
+}
+
+/**
+ * Phần ghi của Tính lại, trong giao dịch có sẵn (tham số thư viện đã đọc NGOÀI khối module): dùng chung cho nút Tính lại và nhập Excel
+ * bảng lương (chạy trong SAVEPOINT; chạy thử thì cuộn lại). Dòng gửi lên mang `daysEntered` riêng thì giữ, không thì coi là đã nhập công.
+ */
+// [2026-12-22 04:50 PM khanhtd] PHASE-044 — nhập Excel bảng lương: tách phần ghi của Tính lại thành tinhTx để nhập Excel gọi lại, không viết bộ tính thứ hai (đóng góp)
+export async function tinhTx(ctx: ActionContext, tx: Tx, i: TinhInput, snap: ParamSnap) {
+  const run = await getRun(tx, i.id, true);
+  if (!run) throw Errors.notFound(`bảng lương ${i.id}`);
+  if (run.kind !== 'salary') throw Errors.notFound(`bảng lương ${i.id}`);
+  if (run.status !== 'draft') throw Errors.conflict(`Bảng lương kỳ ${run.period} không còn là nháp (${run.status}) — trả lại / bỏ ghi sổ về nháp rồi mới tính lại`, { cause: 'state', status: run.status });
+  if (i.version !== run.row_version) throw Errors.conflict(`Bảng lương kỳ ${run.period} vừa được người khác tính lại — tải lại rồi sửa tiếp`, { cause: 'version' });
+  const staff = await payrollStaff(tx, run.branch_code, periodStart(run.period), periodEnd(run.period));
+  const known = new Set(staff.map((s) => s.employee_id));
+  const stray = i.lines.findIndex((l) => !known.has(l.employeeId));
+  if (stray >= 0) {
+    throw oneBlock(`lines[${stray}].employeeId`, 'NS_BL_LINE_UNKNOWN', `Nhân viên ${i.lines[stray]!.employeeId} không thuộc bảng lương này (khác chi nhánh, ngừng dùng hoặc không có hợp đồng trong kỳ)`);
+  }
+  const inputs = new Map((await runLines(tx, run.id)).map((l) => [l.employee_id, l.inputs as LineInput]));
+  for (const l of i.lines) inputs.set(l.employeeId, { daysEntered: true, ...l });
+  const att = await attendanceFor(tx, run.period, run.branch_code, snap.values.GIO_LAM_VIEC_NGAY);
+  const std = standardOf(att, i.standardDays);
+  const rows = await computeAll(tx, staff, inputs, snap, i.policy, std, run.period, run.branch_code, att, run.id);
+  const changed = await updateRun(tx, run.id, i.version, {
+    standardDays: std, policy: i.policy, params: snap.snapshot, totals: totalsOf(rows), note: (i.note ?? run.note).trim(),
+  }, ctx.actor.id);
+  if (!changed) throw Errors.conflict(`Bảng lương kỳ ${run.period} vừa được người khác tính lại — tải lại`, { cause: 'version' });
+  await setRunTimesheet(tx, run.id, att?.state === 'closed' ? att.timesheet.id : null);
+  await writeLines(tx, ctx.tenant.id, run.id, rows);
+  return detail(ctx, tx, run.id);
 }
 
 export async function huyBangLuong(ctx: ActionContext, i: { id: string; version: number; reason: string; kind?: RunKind }) {

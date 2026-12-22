@@ -119,6 +119,8 @@ import nhapHopDong from './actions/nhap-hop-dong.js';
 import nhapNgayCong from './actions/nhap-ngay-cong.js';
 import nhapNguoiPhuThuoc from './actions/nhap-nguoi-phu-thuoc.js';
 import nhapC12 from './actions/nhap-c12.js';
+// [2026-12-22 04:50 PM khanhtd] PHASE-044 — nhập Excel bảng lương (đóng góp)
+import nhapBangLuong from './actions/nhap-bang-luong.js';
 import nhapTraThay from './actions/nhap-tra-thay.js';
 import nhapNhanVien from './actions/nhap-nhan-vien.js';
 import phepNamChot from './actions/phep-nam-chot.js';
@@ -271,7 +273,7 @@ export default defineModule({
     nhanVienList,
     nhanVienNgung,
     nhanVienSave,
-    nhapHopDong, nhapNgayCong, nhapNguoiPhuThuoc, nhapNhanVien, nhapC12, nhapTraThay,
+    nhapHopDong, nhapNgayCong, nhapNguoiPhuThuoc, nhapNhanVien, nhapC12, nhapTraThay, nhapBangLuong,
     phepNamChot,
     phepNamGet,
     phepNamList,

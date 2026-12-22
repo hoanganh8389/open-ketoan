@@ -49,6 +49,14 @@ export type PayParams = {
 
 export type FixedItem = { code: string; label: string; amount: number; tax: TaxTreatment };
 
+/** Khoản nhập nhanh trên bảng lương nháp (màn và tệp nhập Excel dùng chung; máy chủ vẫn nhận danh sách khoản tuỳ ý). */
+// [2026-12-22 04:50 PM khanhtd] PHASE-044 — nhập Excel bảng lương: khoản nhập nhanh dời về domain để màn và tệp nhập dùng chung (đóng góp)
+export const QUICK_ITEMS: readonly { code: string; label: string; tax: TaxTreatment }[] = [
+  { code: 'NANG_SUAT', label: 'Năng suất, hoa hồng', tax: 'taxable' },
+  { code: 'AN_CA', label: 'Tiền ăn giữa ca', tax: 'meal' },
+  { code: 'PHU_CAP_KHAC', label: 'Phụ cấp khác, thưởng', tax: 'taxable' },
+];
+
 export type PayInput = {
   baseSalary: number;                        // mức lương theo HĐLĐ (tháng)
   insAllowance: number;                      // phụ cấp tính đóng BHXH (chức vụ, trách nhiệm…) theo HĐLĐ / quyết định

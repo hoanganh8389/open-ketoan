@@ -171,12 +171,8 @@ export type RunStatus = 'draft' | 'submitted' | 'approved' | 'posted' | 'paid' |
 export const RUN_STATUS: Record<RunStatus, string> = {
   draft: 'Nháp', submitted: 'Chờ duyệt', approved: 'Đã duyệt', posted: 'Đã ghi sổ', paid: 'Đã chi lương', cancelled: 'Đã huỷ',
 };
-/** Khoản nhập nhanh trên màn (máy chủ nhận danh sách khoản tuỳ ý). */
-export const QUICK_ITEMS: { code: string; label: string; tax: Tax }[] = [
-  { code: 'NANG_SUAT', label: 'Năng suất, hoa hồng', tax: 'taxable' },
-  { code: 'AN_CA', label: 'Tiền ăn giữa ca', tax: 'meal' },
-  { code: 'PHU_CAP_KHAC', label: 'Phụ cấp khác, thưởng', tax: 'taxable' },
-];
+/** Khoản nhập nhanh trên màn (máy chủ nhận danh sách khoản tuỳ ý) — một nguồn với tệp nhập Excel bảng lương. */
+export { QUICK_ITEMS } from '../api/domain/luong';
 
 // ── Chi lương, nộp cơ quan (B5) ──────────────────────────────────────────────────────────────────────────────────────────────────
 // [2026-12-18 09:56 AM khanhtd] PHASE-044 — G24 / NT-NS-010: phiếu nộp đoàn phí riêng (đóng góp)
