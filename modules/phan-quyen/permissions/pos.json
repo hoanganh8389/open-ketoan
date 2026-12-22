@@ -105,13 +105,25 @@
         {
           "key": "pos:close-day",
           "action": "close-day",
-          "label": "Chốt ngày cửa hàng (BH31): kiểm rồi nộp sổ chứng từ máy bán đang chờ của cửa hàng × ngày",
+          "label": "Chốt ngày cửa hàng (BH31): kiểm soát cuối ngày rồi nộp sổ chứng từ máy bán đang chờ của cửa hàng × ngày",
           "risk": "high",
           "roles": [
             "owner",
             "chief_accountant",
             "accountant"
           ]
+        },
+        {
+          "key": "pos:close-day-reopen",
+          "action": "close-day-reopen",
+          "label": "Mở lại ngày cửa hàng đã chốt (kế toán trưởng): mở lại báo cáo kiểm soát cuối ngày để kiểm và ghi sổ lại",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "reservedFor": "BA-G3-1",
+          "note": "Tách khỏi quyền chốt: có quyền chốt không kéo theo quyền mở lại (STORE-DAY, BA-G3-1)"
         }
       ]
     },

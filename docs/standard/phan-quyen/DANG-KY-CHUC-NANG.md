@@ -57,6 +57,7 @@ Quyền của từng người lấy từ **CSDL** (vai trò → luật Cho / C�
 | `risk` | `low` / `medium` / `high`. Xoá, duyệt, huỷ, chi tiền: `high` |
 | `impliedBy` | Quyền lõi kéo theo (`documents:read` / `documents:write` / `reports:read`) để người đang có quyền lõi không mất quyền. **Cấm** với quyền `high` |
 | `requires` | Quyền lõi rủi ro cao lệnh vẫn đòi kèm (HT12 nhắc "cần kèm") |
+| `reservedFor` | Khai TRƯỚC cho việc đang làm (mã việc, vd `BA-G3-1`): cổng chỉ cảnh báo khi chưa route nào dùng. Dùng rồi thì bỏ trường |
 
 ## 4. Chứng từ có vòng đời (Nháp → Duyệt → Điều chỉnh → Huỷ…)
 
@@ -121,10 +122,12 @@ Trang: `const can = useScreenActions('kho.chuyen-kho'); {can.approve && <button>
 | P4 | `permissions[]` của manifest bị sửa tay (lệch bản sinh) |
 | P5 | Route API dùng mã quyền chưa khai |
 | P6 | Màn giao diện / menu module dùng mã chưa khai |
-| P7 | Quyền khai mà không route / màn / vòng đời nào dùng (quyền mồ côi) |
+| P7 | Quyền khai mà không route / màn / vòng đời nào dùng (quyền mồ côi). Có `reservedFor` thì chỉ cảnh báo, kèm mã việc |
 | P8 | Nhóm thêm / sửa thiếu `owner.technical`; đang bật ký duyệt mà thiếu `approval` |
 
 Route không gác quyền: kiểm chuẩn SC-ACT (R-API-6) chặn. Cổng in **vết**: nhóm thêm / sửa / bỏ so với `origin/main`, kèm người phụ trách.
+
+**Gác cổng chạy ở đâu:** hook trước khi đẩy (`node scripts/moi-truong-dev.mjs --sua` cài một lần) chạy cổng này mỗi lần `git push` — đỏ là **không đẩy được**, vàng là cảnh báo cho cả team thấy. Tự chạy bất cứ lúc nào: `npm run kiem:quyen`. Không dùng `--no-verify` để lách.
 
 ## 8. Ký duyệt (sau này)
 

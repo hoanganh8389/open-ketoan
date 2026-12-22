@@ -33,7 +33,11 @@
     {
       "key": "pos:einvoice-issue",
       "label": "Hoá đơn POS chờ phát hành (BH27, NT-BH-110 — công tắc BH17): xem, sửa đơn chờ (sổ sửa theo, phiếu thu thêm / chi trả lại phần chênh), bấm phát hành sang website",
-      "roles": ["owner", "chief_accountant", "accountant"],
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
       "risk": "high"
     },
     {
@@ -159,8 +163,21 @@
     },
     {
       "key": "pos:close-day",
-      "label": "Chốt ngày cửa hàng (BH31): kiểm rồi nộp sổ chứng từ máy bán đang chờ của cửa hàng × ngày",
-      "roles": ["owner", "chief_accountant", "accountant"],
+      "label": "Chốt ngày cửa hàng (BH31): kiểm soát cuối ngày rồi nộp sổ chứng từ máy bán đang chờ của cửa hàng × ngày",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "high"
+    },
+    {
+      "key": "pos:close-day-reopen",
+      "label": "Mở lại ngày cửa hàng đã chốt (kế toán trưởng): mở lại báo cáo kiểm soát cuối ngày để kiểm và ghi sổ lại",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
       "risk": "high"
     }
   ],
@@ -363,7 +380,13 @@
       {
         "docType": "manual_journal",
         "contract": "bizcity_ledger_intake@1",
-        "reasonCodes": ["POS-THIEU-KET", "POS-THUA-KET", "POS-VOUCHER-DIEM", "POS-VOUCHER-DIEM-TRA", "POS-SHIP-THU-HO"]
+        "reasonCodes": [
+          "POS-THIEU-KET",
+          "POS-THUA-KET",
+          "POS-VOUCHER-DIEM",
+          "POS-VOUCHER-DIEM-TRA",
+          "POS-SHIP-THU-HO"
+        ]
       },
       {
         "docType": "customer_payment",
@@ -393,7 +416,11 @@
       {
         "type": "pos.online.updated",
         "version": 1
-      }, { "type": "pos.einvoice.requested", "version": 1 }
+      },
+      {
+        "type": "pos.einvoice.requested",
+        "version": 1
+      }
     ],
     "subscribes": [
       {
@@ -420,7 +447,9 @@
     "bizcity.pos.delivery_stale_days",
     "bizcity.pos.return_days_by_shop",
     "bizcity.pos.return_cross_shop",
-    "bizcity.pos.return_cross_shop_off_shops", "bizcity.pos.receipt_logo_url", "bizcity.pos.receipt_website",
+    "bizcity.pos.return_cross_shop_off_shops",
+    "bizcity.pos.receipt_logo_url",
+    "bizcity.pos.receipt_website",
     "bizcity.pos.alert_thresholds",
     "bizcity.pos.promo_expiry_days",
     "bizcity.pos.alert_cost_accounts",

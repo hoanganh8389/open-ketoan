@@ -35,6 +35,8 @@ export interface PermissionDef {
   /** Quyền lõi rủi ro cao mà lệnh vẫn đòi kèm (HT12 nhắc "cần kèm"). */
   requires?: string;
   note?: string;
+  /** Khai trước cho việc đang làm (mã việc, vd BA-G3-1): cổng chỉ cảnh báo khi chưa route / màn nào dùng. */
+  reservedFor?: string;
 }
 /** Vòng đời chứng từ — khuôn workflow của lõi (bizcity_document@1 §5). */
 export interface WorkflowDef { type: string; label?: string; note?: string[]; states: Record<string, { group: string; label?: string }>; transitions: Record<string, Record<string, unknown>> }

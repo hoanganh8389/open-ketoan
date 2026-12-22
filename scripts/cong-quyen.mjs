@@ -22,6 +22,7 @@
  *   P5 route API dùng mã quyền module chưa khai → đỏ;
  *   P6 màn giao diện (src/screens) / menu module dùng mã chưa khai → đỏ;
  *   P7 quyền khai mà không route / màn / vòng đời nào dùng → đỏ (quyền mồ côi: gắn vào route hoặc bỏ khai);
+ *      quyền khai TRƯỚC cho việc đang làm ghi "reservedFor": "<mã việc>" → chỉ cảnh báo, kèm mã việc (dùng rồi thì bỏ trường);
  *   P8 nhóm sửa / thêm so với base phải ghi owner.technical (người chịu trách nhiệm); bật ký duyệt (_config.json
  *      "requireApproval") thì phải có approval { by, date }.
  * Route không gác quyền: kiểm chuẩn SC-ACT (R-API-6) đã chặn.
@@ -102,6 +103,7 @@ for (const f of files) {
       if (p.impliedBy !== undefined && !IMPLIED.has(p.impliedBy)) red('P1', 'impliedBy phải là documents:read | documents:write | reports:read', at);
       if (p.impliedBy && p.risk === 'high') red('P1', 'quyền rủi ro cao không được quyền lõi kéo theo (bỏ impliedBy)', at);
       if (p.requires !== undefined && !core.has(p.requires)) red('P1', `requires "${p.requires}" không phải quyền lõi`, at);
+      if (p.reservedFor !== undefined && !/^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$/.test(String(p.reservedFor))) red('P1', 'reservedFor phải là mã việc (vd BA-G3-1)', at);
       if (decl.has(p.key)) red('P2', `mã "${p.key}" khai hai nơi`, `${decl.get(p.key).where}, ${at}`);
       else decl.set(p.key, { where: at, module: j.module, group: g.key, p });
     }
@@ -157,7 +159,11 @@ scan('P5', [...code('apps/api/src'), ...readdirSync(path.join(ROOT, 'modules')).
 scan('P6', [...code('apps/web/src'), ...readdirSync(path.join(ROOT, 'modules')).flatMap((m) => code(`modules/${m}/web`))], 'Web');
 
 // ---- P7 quyền mồ côi
-for (const [k, d] of decl) if (!usedBy.has(k)) red('P7', `quyền "${k}" khai mà không route / màn / vòng đời nào dùng — gắn vào route hoặc bỏ khai`, d.where);
+for (const [k, d] of decl) {
+  if (usedBy.has(k)) { if (d.p.reservedFor) canh.push({ luat: 'P7', chu: `quyền "${k}" đã được dùng — bỏ trường reservedFor (${d.p.reservedFor})`, noi: d.where }); }
+  else if (d.p.reservedFor) canh.push({ luat: 'P7', chu: `quyền "${k}" khai trước cho ${d.p.reservedFor}, chưa route / màn nào dùng`, noi: d.where });
+  else red('P7', `quyền "${k}" khai mà không route / màn / vòng đời nào dùng — gắn vào route hoặc bỏ khai`, d.where);
+}
 
 // ---- P8 vết so với base
 const vet = { base: BASE, them: [], sua: [], bo: [] };

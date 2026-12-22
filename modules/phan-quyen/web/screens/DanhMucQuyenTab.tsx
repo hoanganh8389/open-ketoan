@@ -48,14 +48,15 @@ export function DanhMucQuyenTab() {
         <NutLamMoi onClick={() => void q.refetch()} />
       </div>
       {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
-        <DataGrid rows={dong} rowKey={(r) => r.key} maxHeight="none" gon={false} storageKey="ht12-danh-muc-quyen" columns={[
+        <DataGrid rows={dong} rowKey={(r) => r.key} maxHeight="none" gon={false} storageKey="ht12-danh-muc-quyen-v2" columns={[
           { key: 'mod', header: 'Module', width: 120, value: (r) => r.moduleLabel },
           { key: 'grp', header: 'Nhóm', width: 200, value: (r) => r.group.label, render: (r) => <span title={r.group.key}>{r.group.label}</span> },
           { key: 'label', header: 'Quyền', value: (r) => r.label },
           { key: 'key', header: 'Mã quyền', width: 260, value: (r) => r.key, render: (r) => <code>{r.key}</code> },
           { key: 'risk', header: 'Rủi ro', width: 70, value: (r) => RUI_RO[r.risk] ?? r.risk,
             render: (r) => <span className={`badge ${r.risk === 'high' ? 'badge-warn' : 'badge-gray'}`}>{RUI_RO[r.risk] ?? r.risk}</span> },
-          { key: 'roles', header: 'Vai trò có sẵn', width: 180, value: (r) => (r.roles ?? ['owner']).join(', ') },
+          // [2026-12-23 Nguyễn Văn Thủy] HT12 — cột vai trò có sẵn ẩn mặc định (rối mắt), bật lại ở nút Cột (đóng góp)
+          { key: 'roles', header: 'Vai trò có sẵn', width: 180, hidden: true, value: (r) => (r.roles ?? ['owner']).join(', ') },
           { key: 'wf', header: 'Vòng đời', width: 220, value: (r) => (r.group.workflow ? Object.values(r.group.workflow.states).map((s) => s.label ?? '').join(' → ') : ''),
             render: (r) => (r.group.workflow ? <span title={moTaVongDoi(r.group.workflow)}>{Object.values(r.group.workflow.states).map((s) => s.label).join(' → ')}</span> : <span className="muted">—</span>) },
         ]} />
