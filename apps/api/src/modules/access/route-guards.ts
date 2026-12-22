@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-23 12:40 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt tệp khung phân quyền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-22 06:40 PM Nguyễn Văn Thủy] KHUNG-ERP — bảng gác lệnh dùng chung bằng quyền module (thay "lenh" trong sổ màn cũ, man-hinh.ts) (đóng góp)
 /**
  * ============================================================================================================================

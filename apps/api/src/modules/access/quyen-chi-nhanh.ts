@@ -127,7 +127,7 @@ export async function quyenTheoChiNhanh(auth: AuthContext): Promise<QuyenChiNhan
   return { branches: branches.length ? branches : null, theoChiNhanh, camTheoChiNhanh };
 }
 
-// [2026-12-23 Nguyễn Văn Thủy] BL-25 — tách khỏi công tắc: quyền cộng thêm / bị Cấm tại từng chi nhánh làm việc (lần gán HT12, vùng khai triển theo cây) — API quyền dùng chung (đóng góp)
+// [2026-12-23 12:30 AM Nguyễn Văn Thủy] BL-25 — tách khỏi công tắc: quyền cộng thêm / bị Cấm tại từng chi nhánh làm việc (lần gán HT12, vùng khai triển theo cây) — API quyền dùng chung (đóng góp)
 /** Quyền CỘNG THÊM (ngoài quyền cả đơn vị `auth.permissions`) và quyền bị Cấm tại từng chi nhánh làm việc của người dùng. */
 export async function quyenTaiTungChiNhanh(auth: AuthContext, uid: string, gan?: Gan[]): Promise<Pick<QuyenChiNhanh, 'theoChiNhanh' | 'camTheoChiNhanh'>> {
   gan ??= await lanGanCuaNguoi(auth.tenantId, uid);
@@ -383,7 +383,7 @@ async function moc(req: FastifyRequest): Promise<void> {
   const auth = req.auth;
   if (!auth || auth.kind !== 'user' || laChuDonVi(auth)) return;
   const cam = await apChiNhanh(req, auth);
-  await checkRouteGuards(req, auth, cam); // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — gác lệnh dùng chung bằng quyền module (route-guards.ts), sau khi áp quyền chi nhánh (đóng góp)
+  await checkRouteGuards(req, auth, cam); // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — gác lệnh dùng chung bằng quyền module (route-guards.ts), sau khi áp quyền chi nhánh (đóng góp)
 }
 
 /** Áp quyền theo chi nhánh của yêu cầu; trả luật Cấm của chi nhánh đó (để gác lệnh màn trừ tiếp). */
@@ -582,7 +582,7 @@ async function phanCongHienTai(tenantId: string): Promise<Record<string, PhanCon
 
 export const quyenChiNhanh = fp(async (app: FastifyInstance) => {
   app.addHook('preHandler', moc);
-  await permissionRoutes(app); // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — danh mục quyền, vòng đời, phiếu dở của tôi; bàn làm việc là của lõi (đóng góp)
+  await permissionRoutes(app); // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — danh mục quyền, vòng đời, phiếu dở của tôi; bàn làm việc là của lõi (đóng góp)
   app.get('/api/v1/quyen-chi-nhanh/phan-cong', {
     preHandler: requirePermission('users:write'),
     schema: { tags: ['Phân quyền'], summary: 'Phân công còn hiệu lực của mọi người dùng: nhóm quyền gán thêm + nơi (cả đơn vị / chi nhánh / kho / vùng) — bảng Tài khoản HT12' },

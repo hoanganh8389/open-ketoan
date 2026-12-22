@@ -1,6 +1,6 @@
 # Quyền — trái tim của hệ thống (đọc trước khi làm bất cứ việc gì)
-<!-- [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — hướng dẫn ngắn: tệp quyền là nơi khai duy nhất, route gắn mã quyền, cổng quét chặn khi đẩy (đóng góp) -->
-<!-- [2026-12-23 Nguyễn Văn Thủy] BL-25 — thành tệp đọc trước của cả team: mô hình người × vai × nơi, API lấy quyền (POS dùng được), bàn làm việc của lõi, bản đồ tệp (đóng góp) -->
+<!-- [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — hướng dẫn ngắn: tệp quyền là nơi khai duy nhất, route gắn mã quyền, cổng quét chặn khi đẩy (đóng góp) -->
+<!-- [2026-12-23 12:30 AM Nguyễn Văn Thủy] BL-25 — thành tệp đọc trước của cả team: mô hình người × vai × nơi, API lấy quyền (POS dùng được), bàn làm việc của lõi, bản đồ tệp (đóng góp) -->
 
 > **Quyền khai ở MỘT nơi (JSON). Route, màn, bàn làm việc ghi thẳng mã quyền. Ai có quyền gì, ở shop nào: hỏi API mục 9. Cổng quét chặn mọi chỗ lệch.**
 > Làm tính năng mới (kế toán, kho, POS, nhân sự…): **khai quyền trước, code sau, chạy cổng trước khi đẩy.** Khai sai thì người khai sửa; git giữ vết, cả team cùng thấy.
@@ -131,7 +131,7 @@ Route không gác quyền: kiểm chuẩn SC-ACT (R-API-6) chặn. Cổng in **v
 
 ## 8. Ký duyệt (sau này)
 
-Tạo `modules/phan-quyen/permissions/_config.json`: `{ "requireApproval": true }`. Khi đó nhóm thêm / sửa phải có `"approval": { "by": "...", "date": "YYYY-MM-DD" }`. Hiện tắt.
+Tạo `modules/phan-quyen/permissions/_config.json` (đề xuất, tạo khi bật): `{ "requireApproval": true }`. Khi đó nhóm thêm / sửa phải có `"approval": { "by": "...", "date": "YYYY-MM-DD" }`. Hiện tắt.
 
 ## 9. API lấy quyền (JSON)
 

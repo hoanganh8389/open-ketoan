@@ -8,7 +8,7 @@ import { DonBanPage } from './screens/DonBanPage';
 // [2026-11-14 01:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-016: màn Khuyến mại BH18 (đóng góp)
 import { KhuyenMaiPage } from './screens/KhuyenMaiPage';
 import { SoCaPage } from './screens/SoCaPage';
-import { ChotNgayPage } from './screens/ChotNgayPage'; // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — BH31 chốt ngày (đóng góp)
+import { ChotNgayPage } from './screens/ChotNgayPage'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — BH31 chốt ngày (đóng góp)
 import { TongQuanPage } from './screens/TongQuanPage';
 import { TraHangPage } from './screens/TraHangPage';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: màn Kênh bán hàng (danh mục kênh — xem bằng catalog:read; báo cáo bán theo kênh trong màn theo pos:report) (đóng góp)

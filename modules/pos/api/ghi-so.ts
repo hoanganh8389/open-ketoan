@@ -6,7 +6,7 @@
  * huỷ khi còn chờ = đánh dấu huỷ, không phát sinh bút toán. Tồn bán hàng trừ cả đơn đang chờ (stockOf ở catalog.ts).
  * Mọi chỗ POS nộp / huỷ chứng từ sổ đi qua soPos(ctx) — không gọi thẳng ctx.port(LEDGER).submit / cancel.
  */
-// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — POS ghi sổ sau khi chốt ngày (đóng góp)
+// [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — POS ghi sổ sau khi chốt ngày (đóng góp)
 import { AppError, Errors, sql, type ActionContext } from '@bizcity/module-sdk';
 
 import { LEDGER, type IngestResult } from '@ketoan/ledger-port';
@@ -101,7 +101,7 @@ export async function chotNgay(ctx: ActionContext, branch: string, date: string,
     return { kiem, docs };
   });
   const chan = kiem.filter((k) => k.muc === 'chan');
-  if (chan.length) throw Errors.conflict(`Chưa chốt được: ${chan.map((k) => `${k.noiDung} (${k.so})`).join('; ')}`, { reason: 'POS_CHOT_NGAY_CHAN', kiem });
+  if (chan.length) throw Errors.conflict(`Chưa chốt được: ${chan.map((k) => `${k.noiDung} (${k.so})`).join('; ')}`, { kiem });
 
   let ghi = 0;
   let loi = 0;

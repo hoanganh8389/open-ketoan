@@ -121,7 +121,7 @@ export function NutChiNhanh() {
       <button type="button" className={`cnlv-btn${code ? '' : ' empty'}`} onClick={() => !fixed && mo()} style={fixed ? { cursor: 'default' } : undefined} title={`${code ? `Đang làm việc: ${code} ${name}` : 'Chưa chọn chi nhánh làm việc'} — phiếu mới tự điền chi nhánh này. ${fixed ? 'Bạn chỉ làm việc ở chi nhánh này' : 'Chọn để chuyển (Alt + B)'}`}>
         <MapPin size={15} /> <span>{code ? <><b>{code}</b><span className="cnlv-name"> {name}</span></> : <>Chọn chi nhánh<span className="cnlv-name"> làm việc</span></>}</span>
       </button>
-      {open && <Modal title="Chọn chi nhánh làm việc" onClose={() => setOpen(false)} footer={<button className="btn" onClick={() => setOpen(false)}>{t('ui.close')}</button>}>
+      {open && <Modal title={t('ketoan:cnlv.chon_title')} onClose={() => setOpen(false)} footer={<button className="btn" onClick={() => setOpen(false)}>{t('ui.close')}</button>}>
         <div className="full"><ChonChiNhanh onPicked={() => setOpen(false)} /></div>
       </Modal>}
     </>

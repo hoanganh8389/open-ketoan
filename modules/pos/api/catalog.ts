@@ -7,7 +7,7 @@ import { sql, type ActionContext } from '@bizcity/module-sdk';
 import { VN_FROM, VN_TO, fold } from './customers.js';
 import { catalogVersion, toProducts, type CatalogRow, type PosProduct } from './domain/catalog.js';
 import { typedStock } from './domain/stock.js';
-import { luongCho } from './ghi-so.js'; // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — tồn bán hàng trừ chứng từ đang chờ chốt ngày (đóng góp)
+import { luongCho } from './ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — tồn bán hàng trừ chứng từ đang chờ chốt ngày (đóng góp)
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 

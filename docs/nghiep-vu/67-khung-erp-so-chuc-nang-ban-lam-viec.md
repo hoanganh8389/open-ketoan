@@ -23,7 +23,7 @@
   - trang chủ phân hệ `/nhom/<phân hệ>`, nút **Chức năng** xếp theo loại, có số việc chờ;
   - bảng sửa nhóm quyền HT12 (khối = phân hệ, dòng = chức năng), tab So sánh;
   - trang Đang phát triển (`sapCo`).
-  Giao diện nhập thẳng tệp sổ lúc dựng (cùng nguồn với máy chủ); máy chủ trả bố cục ở `GET /api/v1/so-chuc-nang/bo-cuc`. Màn hiện với ai vẫn do quyền.
+  Giao diện nhập thẳng tệp sổ lúc dựng (cùng nguồn với máy chủ); máy chủ trả bố cục ở `GET /api/v1/permissions`. Màn hiện với ai vẫn do quyền.
 - Lần nạp đầu lấy 286 chức năng có sẵn từ menu và kiểm kê quyền. Từ nay **sửa tay**, không sinh lại.
 - Mỗi chức năng khai các trường sau:
   - mã;
@@ -39,10 +39,10 @@
 - **Luật việc** (`viec`) khai ở cùng tệp, ví dụ: *Đơn mua chờ duyệt* = loại chứng từ + trạng thái + quyền cần có + nơi mở.
 - Nguồn việc tính bằng code (ví dụ việc Mua hàng) khai bằng `defineWorkspaceSource` của lõi (xem DANG-KY-CHUC-NANG.md mục 12).
 - Có hai API:
-  - `GET /api/v1/so-chuc-nang`: cả sổ, kèm kết quả tự kiểm.
-  - `GET /api/v1/khong-gian?cn=`: không gian của người đang đăng nhập. Trả về phân hệ và chức năng được phép, việc cần làm đếm trong phạm vi chi nhánh, và chứng từ đang làm dở.
+  - `GET /api/v1/permissions`: cả sổ, kèm kết quả tự kiểm.
+  - `GET /api/v1/workspace`: không gian của người đang đăng nhập. Trả về phân hệ và chức năng được phép, việc cần làm đếm trong phạm vi chi nhánh, và chứng từ đang làm dở.
 - Có hai lớp kiểm:
-  - bài kiểm `apps/api/test/so-chuc-nang.test.ts`;
+  - bài kiểm `apps/api/test/permissions.test.ts`;
   - tab **HT12 › Sổ chức năng**.
 - Bài kiểm báo **đỏ** khi:
   - thêm màn mà quên khai sổ;
@@ -100,7 +100,7 @@ Menu trái, trang /bao-cao, trang phân hệ (nút Chức năng), HT12 và Bàn 
 
 ## 7. Vòng đời chứng từ (22/12/2026)
 
-Mọi chứng từ có trạng thái đi theo **workflow của lõi**, khai ngay ở chức năng trong sổ (`"vongDoi"`): trạng thái, bước, khoá quyền từng bước, bắt lý do, duyệt nhiều cấp, tách người lập / duyệt, bước chạm sổ. Cổng quyền (Q10) kiểm. Khoá quyền cũng khai ở sổ (thao tác: `moTa`, `ruiRo`, `vaiTro`), manifest chỉ là bản sinh (Q11) — một nơi khai duy nhất. Cách khai: [DANG-KY-CHUC-NANG.md](../standard/phan-quyen/DANG-KY-CHUC-NANG.md) mục 2b. Xem: HT12 › Sổ chức năng cột Vòng đời, `GET /api/v1/so-chuc-nang/vong-doi`.
+Mọi chứng từ có trạng thái đi theo **workflow của lõi**, khai ngay ở chức năng trong sổ (`"vongDoi"`): trạng thái, bước, khoá quyền từng bước, bắt lý do, duyệt nhiều cấp, tách người lập / duyệt, bước chạm sổ. Cổng quyền (Q10) kiểm. Khoá quyền cũng khai ở sổ (thao tác: `moTa`, `ruiRo`, `vaiTro`), manifest chỉ là bản sinh (Q11) — một nơi khai duy nhất. Cách khai: [DANG-KY-CHUC-NANG.md](../standard/phan-quyen/DANG-KY-CHUC-NANG.md) mục 2b. Xem: HT12 › Sổ chức năng cột Vòng đời, `GET /api/v1/permissions/workflows`.
 
 **Đã nối (10):** chứng từ mua hàng (MH11), đề nghị thanh toán, bảng công, bảng lương, chi cộng tác viên, đổi số tài khoản, đơn từ, đợt thưởng, lệnh chi, quyết toán nghỉ việc.
 

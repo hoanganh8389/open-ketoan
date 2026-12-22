@@ -48,7 +48,7 @@ import { ganKhongVatHang, giftOverMessage, khongVatCuaChinhSach, retagZ, type Ch
 import { checkGifts, type GiftCheck } from './gift-check.js';
 import { checkLinesOfDraft, giftCheckAlerts } from './domain/gift-check-pos.js';
 import { vnClock } from './domain/offline-review.js';
-import { soPos } from './ghi-so.js'; // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
+import { soPos } from './ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
 import { submitShipCollect } from './ship-collect.js';
 import { draftBuyer, insertHold } from './einvoice-holds.js';
 import { isPlaceholderBuyerName } from './domain/invoice-buyer.js';

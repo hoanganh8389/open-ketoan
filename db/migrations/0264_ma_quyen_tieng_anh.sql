@@ -1,4 +1,4 @@
--- [2026-12-22 05:40 PM Nguyễn Văn Thủy] HT — duyệt migration 0264 đổi mã quyền sang tiếng Anh (giao quyền: Nguyễn Văn Thủy)
+-- [2026-12-22 05:40 PM Johnny Chu - Chu Hoàng Anh] HT — duyệt migration 0264 đổi mã quyền sang tiếng Anh (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 -- [2026-12-22 05:30 PM Nguyễn Văn Thủy] KHUNG-ERP — mã quyền module chuẩn tiếng Anh: chép luật vai trò, quyền nhạy cảm, thông báo sang mã mới (đóng góp)
 -- =============================================================================
 -- 0264 đổi mã quyền module sang tiếng Anh (<module>:<resource>-<action>, vd kho:chuyen-kho-duyet → kho:transfer-approve).

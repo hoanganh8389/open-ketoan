@@ -5,7 +5,7 @@
  */
 // [2026-11-28 05:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-060: nộp phiếu chiết khấu voucher đổi điểm, lỗi nhận không chặn bán (đóng góp)
 import { AppError, sql, type ActionContext } from '@bizcity/module-sdk';
-import { CHO_CHOT, soPos } from './ghi-so.js'; // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
+import { CHO_CHOT, soPos } from './ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
 
 export type PointVoucherJournalState = { docKey: string; docNo: string; reasonCode: string; amount: number; status: string; error?: string };
 type JournalDoc = { docType: string; docKey: string; docNo: string; lines: { reasonCode: string }[]; totals: { total: number } };

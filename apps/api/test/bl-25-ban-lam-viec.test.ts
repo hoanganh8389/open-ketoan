@@ -1,5 +1,5 @@
 /**
- * [2026-12-23 Nguyễn Văn Thủy] BL-25 — bàn làm việc theo vai trên Workspace Framework của lõi (desks.ts) (đóng góp)
+ * [2026-12-23 12:30 AM Nguyễn Văn Thủy] BL-25 — bàn làm việc theo vai trên Workspace Framework của lõi (desks.ts) (đóng góp)
  *
  *  1. Chủ đơn vị mở bàn `ketoan.owner`: khối việc đếm chứng từ chờ trong cả đơn vị, nguồn khai đủ (không phải "0" khi không biết).
  *  2. Kế toán gán vai ở một chi nhánh: khối chỉ đếm chứng từ của chi nhánh đó (lọc trước khi đếm).

@@ -18,7 +18,7 @@
 | Lập phiếu ở máy bán | open-pos `tgs_pos/react/src/features/khoTonXuat/AdjustmentExportPage.tsx` (repo khác) | Danh sách + "+ Tạo phiếu mới": lý do (mặc định XSD1), ghi chú, dòng mã + SL + ĐVT (chọn đơn vị quy đổi). Lưu = duyệt và trừ kho ngay; **không** duyệt, **không** huỷ. Ghi vào sổ của website |
 | Đẩy sang kế toán | `tgs_accounting_bridge/includes/class-tgs-acc-mapper.php` → `export_adjust()` (repo khác) | Phiếu **0 đ** → chứng từ `stock_adjustment` `direction: decrease`, `purposeCode` tra từ lý do bằng bảng `PURPOSE_OF_REASON` **nằm trong cầu nối PHP** (XSD1 → DUNG-BH, XHH01 → HUY, XMKT1 → TANG-KH…), giá trị = giá vốn bình quân lúc tính giá vốn tháng. Phiếu **có giá** → `sale` nội bộ (`internalOnly`, không hoá đơn). `sourceRef.type = export_adjust`, `reasonCode` làm nhãn |
 | Màn BH06 ở kế toán | `apps/web/src/features/documents/ExportAdjustPage.tsx`, mẫu in `apps/web/src/features/documents/ExportAdjustPrint.tsx` (02-VT, `apps/web/src/components/print/forms.tsx`) | Chỉ danh sách + in. Lọc `docType: 'sale'` + `sourceType: 'export_adjust'` → **phiếu 0 đ (`stock_adjustment`) — phần lớn phiếu — không hiện** (lỗi, sửa ở phiếu này) |
-| Route / menu màn cũ | `apps/web/src/pages.tsx` (dòng 134), `apps/web/src/phan-he/ban-hang/menu.ts` (mục `bh-xuat-dieu-chinh`), `apps/web/src/layout/menu-gon.ts`, `apps/web/src/layout/so-do-nhom.ts`, `apps/web/src/layout/ten-man.ts`, `apps/web/src/phan-he/ban-hang/quy-trinh/QuyTrinhBanHang.tsx` | Đều trỏ `/ban-hang/xuat-dieu-chinh` |
+| Route / menu màn cũ | `apps/web/src/pages.tsx` (dòng 134), `apps/web/src/screens/ban-hang.ts` (mục `bh-xuat-dieu-chinh`), `apps/web/src/layout/menu-gon.ts`, `apps/web/src/layout/so-do-nhom.ts`, `apps/web/src/screens/index.ts`, `apps/web/src/phan-he/ban-hang/quy-trinh/QuyTrinhBanHang.tsx` | Đều trỏ `/ban-hang/xuat-dieu-chinh` |
 | Báo cáo dùng nhãn `export_adjust` | `apps/api/src/phan-he/mua-hang/bao-cao-kho.ts` (cột "xuất điều chỉnh"), `apps/api/src/phan-he/ke-toan/reports/report.repository.ts`, test `apps/api/test/sales-report.test.ts` (không tính vào báo cáo bán hàng) | Nhận phiếu theo `sourceRef.type = export_adjust` → phiếu lập ở module mới **phải giữ** nhãn này |
 | Lý do xuất | `db/seeds/ly-do.jsonl` | Lý do `kind: out`: XSD1, XSD2, XTA…, XHH01 / 02 / 03, XMKT1, XDT_641 / 642, XKK, XDC… |
 | Mục đích xuất | bảng `stock_purposes` (`db/migrations/0140_quy_tac_hach_toan.sql`), luật `packages/kernel/src/modules/posting/rules/stock.rule.ts` | Phiếu giảm kho: TK đối ứng = TK của **mục đích** (`purposeCode`); không có mục đích → TK hàng thiếu chờ xử lý (1381). **Core không có ánh xạ lý do → mục đích** (ánh xạ chỉ có trong cầu nối PHP) — xem §6 |
@@ -63,10 +63,10 @@ docs/huong-dan/xuat-dieu-chinh.md                            (mới)
 docs/huong-dan/export-adjust.md                              (ghi đã chuyển)
 apps/web/src/features/documents/ExportAdjustPage.tsx         (bỏ / giữ làm chuyển hướng)
 apps/web/src/pages.tsx                                       (route cũ → chuyển hướng)
-apps/web/src/phan-he/ban-hang/menu.ts                        (bỏ mục BH06 cũ)
+apps/web/src/screens/ban-hang.ts                        (bỏ mục BH06 cũ)
 apps/web/src/layout/menu-gon.ts                              (đổi đường dẫn)
 apps/web/src/layout/so-do-nhom.ts                            (đổi đường dẫn)
-apps/web/src/layout/ten-man.ts                               (đổi đường dẫn)
+apps/web/src/screens/index.ts                               (đổi đường dẫn)
 apps/web/src/phan-he/ban-hang/quy-trinh/QuyTrinhBanHang.tsx  (đổi đường dẫn)
 CHANGELOG.md
 ```

@@ -7,7 +7,7 @@
 // [2026-11-13 08:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-014: khoá chênh lệch két (lập phiếu, lý do thiếu / thừa) (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import { parseDaysMap, parseShopList, parseWarehouseMap, type CrossShopPolicy } from './domain/returns.js';
-import { POSTING_KEYS, cheDoOf, type CheDoGhiSo } from './ghi-so.js'; // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — chế độ ghi sổ ở BH17 (đóng góp)
+import { POSTING_KEYS, cheDoOf, type CheDoGhiSo } from './ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — chế độ ghi sổ ở BH17 (đóng góp)
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030 Q3: hạn trả riêng từng shop (khoá bizcity.pos.return_days_by_shop, "CN02=7") (đóng góp)
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-028 kho quà KKM theo cửa hàng; NT-BH-027 bỏ khoá shop_codes (18/11 anh chốt: dạng shop mặc định) (đóng góp)
 

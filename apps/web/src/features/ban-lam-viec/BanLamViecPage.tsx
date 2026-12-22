@@ -1,5 +1,5 @@
 // [2026-12-22 11:50 PM Nguyễn Văn Thủy] KHUNG-ERP — Bàn làm việc: trang mở đầu của mọi người dùng, xoay quanh việc cần làm và chứng từ (đóng góp)
-// [2026-12-23 Nguyễn Văn Thủy] BL-25 — việc cần làm đọc từ bàn làm việc của lõi (ghế × bàn theo vai × khối), không còn đường đếm riêng (đóng góp)
+// [2026-12-23 12:30 AM Nguyễn Văn Thủy] BL-25 — việc cần làm đọc từ bàn làm việc của lõi (ghế × bàn theo vai × khối), không còn đường đếm riêng (đóng góp)
 /**
  * BÀN LÀM VIỆC (/). Mở phần mềm là biết hôm nay phải làm gì:
  *  - Việc cần làm: bàn làm việc của lõi theo ghế đang làm (useBanLamViec). Khối nào ghế không có quyền thì lõi không trả.

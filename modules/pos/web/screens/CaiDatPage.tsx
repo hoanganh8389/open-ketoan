@@ -54,7 +54,7 @@ type Values = {
   expiryPushPct: number; transferReserveDays: number;
   /** TACHZ: bill Z nhận gì (bizcity.pos.bill_z_mode) — chỉ quà 0đ / cả dòng có tiền. */
   billZMode: 'gift_only' | 'any';
-  // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — thời điểm ghi sổ máy bán + cửa hàng ghi ngay (đóng góp)
+  // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — thời điểm ghi sổ máy bán + cửa hàng ghi ngay (đóng góp)
   postingMode: 'chot-ngay' | 'ngay'; postingNowShops: string[];
 };
 // [2026-12-08 09:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-106 T3: khối ⑦ Tính năng máy bán — mỗi công tắc ghi tên tính năng, mặc định tắt (đóng góp)

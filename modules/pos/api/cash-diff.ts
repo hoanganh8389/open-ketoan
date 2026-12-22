@@ -11,7 +11,7 @@ import { AppError, sql, type ActionContext } from '@bizcity/module-sdk';
 import { cashDiffJournal } from './domain/shifts.js';
 import { partnerByCode } from './read.js';
 import type { PosSettings } from './settings.js';
-import { soPos } from './ghi-so.js'; // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
+import { soPos } from './ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
 
 export type JournalState = { docKey: string; docNo: string; reasonCode: string; amount: number; status: string; error?: string };
 /** Trạng thái đã có phiếu trong sổ / trạm chứng từ — không lập lại. */

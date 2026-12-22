@@ -14,7 +14,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { AppError, Errors, parseWorkflow, type ActionContext, type Workflow, type WorkflowDoc, type WorkflowStep } from '@bizcity/module-sdk';
 import type { RunKind, RunRow } from './store.js';
 
-// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — vòng đời khai cùng nhóm quyền ở modules/phan-quyen/permissions/nhan-su.json (groups[].workflow), không còn tệp YAML (đóng góp)
+// [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — vòng đời khai cùng nhóm quyền ở modules/phan-quyen/permissions/nhan-su.json (groups[].workflow), không còn tệp YAML (đóng góp)
 /** Tệp khai báo quyền của nhân sự — từ api/ (chạy mã nguồn) hoặc dist/api/ (bản dựng). */
 const FILE = ['../../phan-quyen/permissions/nhan-su.json', '../../../phan-quyen/permissions/nhan-su.json'].map((p) => new URL(p, import.meta.url)).find((u) => existsSync(u));
 if (!FILE) throw new Error('nhan-su: không thấy modules/phan-quyen/permissions/nhan-su.json');

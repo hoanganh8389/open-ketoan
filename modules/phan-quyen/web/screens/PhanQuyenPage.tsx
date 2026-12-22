@@ -7,7 +7,7 @@ import { PageHeader } from '@ketoan/ui-kit';
 import { RolesTab } from './RolesTab';
 import { UsersTab } from './UsersTab';
 import { NhatKyTab } from './NhatKyTab';
-import { DanhMucQuyenTab } from './DanhMucQuyenTab'; // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — thẻ Danh mục quyền (đóng góp)
+import { DanhMucQuyenTab } from './DanhMucQuyenTab'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — thẻ Danh mục quyền (đóng góp)
 
 type Tab = 'nguoi-dung' | 'vai-tro' | 'danh-muc-quyen' | 'nhat-ky';
 const TABS: { key: Tab; label: string }[] = [

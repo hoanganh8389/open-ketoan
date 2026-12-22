@@ -1,7 +1,7 @@
 -- Ghi sổ sau khi chốt ngày (module pos, tài liệu docs/nghiep-vu/68): chứng từ máy bán (bán, trả, huỷ, phiếu kèm) vào hàng chờ theo
 -- cửa hàng × ngày bán; chốt ngày kiểm lỗi rồi nộp sổ từng chứng từ đúng thứ tự (giữ truy vết từng đơn). Ngày đã chốt: chứng từ đến muộn ghi sổ ngay.
 -- Chạy bằng vai trò mod_pos_owner trong schema mod_pos: không chạm bảng Core. Mọi bảng: tenant_id, RLS, COMMENT.
--- [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — hàng chờ ghi sổ + biên bản chốt ngày POS (giao quyền: Thủy đóng dấu thay) (đóng góp)
+-- [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — hàng chờ ghi sổ + biên bản chốt ngày POS (giao quyền: Thủy đóng dấu thay) (đóng góp)
 
 CREATE TABLE cho_ghi_so (
   tenant_id      bigint      NOT NULL,

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — quyền khai một nơi (tệp quyền); permissions[] của manifest là bản SINH, không sửa tay (đóng góp)
+// [2026-12-23 12:40 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt tệp khung phân quyền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+// [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — quyền khai một nơi (tệp quyền); permissions[] của manifest là bản SINH, không sửa tay (đóng góp)
 /**
  * ============================================================================================================================
  * SINH QUYỀN — tệp quyền (modules/phan-quyen/permissions/<module>.json) là nơi khai quyền (nhãn, vai trò mặc định, rủi ro).

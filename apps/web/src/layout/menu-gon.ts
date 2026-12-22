@@ -1,6 +1,6 @@
 // [2026-11-05 11:50 PM Nguyễn Văn Thủy] MENU — bố trí gọn: nhóm theo việc, thẻ đầu trang, báo cáo gom một trang (đóng góp)
 // [2026-11-11 12:00 AM Nguyễn Văn Thủy] MENU — xếp lại theo phân hệ kế toán chuẩn (Tiền mặt … Số dư ban đầu), việc chưa có ghi "đang phát triển", nhóm Phần riêng gắn thêm, Thiết lập ra khỏi menu trái (đóng góp)
-// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — bỏ bảng bố trí viết tay GON_DEFS: nhóm menu, mục bung, thẻ, báo cáo dựng từ màn khai báo (đóng góp)
+// [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — bỏ bảng bố trí viết tay GON_DEFS: nhóm menu, mục bung, thẻ, báo cáo dựng từ màn khai báo (đóng góp)
 /**
  * MENU GỌN dựng từ MÀN của giao diện (src/screens): nhóm menu trái = tệp screens/<nhóm>.ts; màn xếp theo section → order;
  * zone "reports" = mục báo cáo của nhóm (trang /bao-cao); `tabs` của nhóm = thẻ đầu trang; `hidden` = không hiện ở menu trái (Hệ thống mở bằng bánh răng).

@@ -48,7 +48,7 @@ describe('H13 — manifest extensions.screens[]', () => {
     expect(() => defineModule({ manifest: sai })).toThrow(/chưa khai ở permissions/);
   });
 
-  // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — quyền khai ở modules/phan-quyen/permissions: action ghi dùng quyền module chưa khai → cảnh báo (đóng góp)
+  // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — quyền khai ở modules/phan-quyen/permissions: action ghi dùng quyền module chưa khai → cảnh báo (đóng góp)
   it('action ghi của module dùng quyền chưa khai ở tệp quyền → cảnh báo', () => {
     const canhBao = checkModuleActions('pos', [
       { id: 'pos.ban', permission: 'pos:sell', effect: 'write' },

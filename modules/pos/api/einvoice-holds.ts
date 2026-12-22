@@ -10,7 +10,7 @@
  */
 // [2026-12-11 04:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: hàng chờ phát hành hoá đơn — sửa (sổ sửa theo), phát hành qua website, nhận kết quả (đóng góp)
 import { Errors, docRef, roundMoney, sql, type ActionContext } from '@bizcity/module-sdk';
-import { soPos } from './ghi-so.js'; // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
+import { soPos } from './ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
 import { holdLines, rebuildSaleDoc, snapshotLines, type EditLineInput, type SaleDoc, chungTuDieuChinh, withSourceVersion, type AdjustOf } from './domain/einvoice-hold.js';
 import { lenHoaDon, paymentKind, type LineWarehouses } from './domain/order.js';
 import { checkStock, lockKey } from './order-service.js';

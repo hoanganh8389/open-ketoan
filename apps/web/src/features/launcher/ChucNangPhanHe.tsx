@@ -1,4 +1,4 @@
-// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — trang phân hệ: bảng chức năng theo loại (Chứng từ · Danh mục · Báo cáo · Thiết lập) dựng từ src/screens, kèm số việc chờ (đóng góp)
+// [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — trang phân hệ: bảng chức năng theo loại (Chứng từ · Danh mục · Báo cáo · Thiết lập) dựng từ src/screens, kèm số việc chờ (đóng góp)
 /**
  * CHỨC NĂNG CỦA PHÂN HỆ — mọi màn người dùng mở được trong nhóm, xếp theo LOẠI màn (kind ở src/screens), mỗi màn kèm mã
  * và số việc đang chờ (bàn làm việc của lõi, ghế của chi nhánh đang làm — useBanLamViec). Thêm màn / báo cáo: khai vào src/screens, tự hiện ở đây.

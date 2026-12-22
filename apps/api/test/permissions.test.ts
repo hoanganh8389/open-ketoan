@@ -50,7 +50,7 @@ describe('Tệp quyền lúc chạy', () => {
   });
 });
 
-// [2026-12-23 Nguyễn Văn Thủy] BL-25 — bàn mẫu theo vai trên khung lõi: mã quyền của khối / nghĩa vụ phải nằm trong tệp quyền (đóng góp)
+// [2026-12-23 12:30 AM Nguyễn Văn Thủy] BL-25 — bàn mẫu theo vai trên khung lõi: mã quyền của khối / nghĩa vụ phải nằm trong tệp quyền (đóng góp)
 describe('Bàn làm việc trên khung lõi', () => {
   const CORE = /^(catalog|documents|reports|ledger|payments|periods|settings|users):/;
   const declared = (p: string | undefined) => !p || !!permissionDef(p) || CORE.test(p);

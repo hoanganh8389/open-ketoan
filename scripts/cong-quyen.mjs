@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — cổng gác quyền: tệp quyền là nơi khai duy nhất, mọi lần đẩy đều quét (đóng góp)
+// [2026-12-23 12:40 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt tệp khung phân quyền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+// [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — cổng gác quyền: tệp quyền là nơi khai duy nhất, mọi lần đẩy đều quét (đóng góp)
 // [2026-12-22 08:10 PM Nguyễn Văn Thủy] KHUNG-ERP — quét route API + màn giao diện: mã quyền dùng phải được khai, quyền khai phải có chỗ dùng (đóng góp)
 /**
  * ============================================================================================================================

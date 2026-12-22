@@ -64,7 +64,7 @@ Thứ tự và cách gọi bám phần mềm kế toán thuần, không bám lu�
 
 ### 3.2 Chức năng dồn về kế toán
 
-Kiểm kê khai báo quyền (`docs/standard/phan-quyen/kiem-ke.json`): **236 đường dẫn menu, 612 thao tác**. Theo phân hệ:
+Kiểm kê khai báo quyền (bản kiểm kê cũ, đã thay bằng `modules/phan-quyen/permissions/`): **236 đường dẫn menu, 612 thao tác**. Theo phân hệ:
 
 | Phân hệ | Chức năng | Thao tác | Ghi chú |
 |---|---|---|---|
@@ -258,4 +258,4 @@ Trả lời lần lượt, mỗi mục có bảng / sơ đồ chữ (mermaid đ�
 | Chuẩn khai báo chức năng | `docs/dac-ta-nghiep-vu/khong-gian-lam-viec/CHUAN-KHAI-BAO-CHUC-NANG.md` |
 | Sổ chứng từ chung | `db/migrations/0158_so_chung_tu_chung.sql`, `0166_chuan_loai_va_vong_doi_chung_tu.sql` |
 | POS ghi sổ ngay | `modules/pos/api/actions/order-create.ts`, `modules/pos/api/debt.ts` |
-| Khảo sát phân quyền HTsoft | `docs/nghiep-vu/64-khao-sat-phan-quyen-khong-gian-lam-viec.md` |
+| Khảo sát phân quyền HTsoft | docs/nghiep-vu/64-khao-sat-phan-quyen-khong-gian-lam-viec.md (chưa tách, nằm ngoài repo) |

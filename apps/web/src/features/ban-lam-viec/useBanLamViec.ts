@@ -1,4 +1,4 @@
-// [2026-12-23 Nguyễn Văn Thủy] BL-25 — đọc bàn làm việc của lõi một chỗ: ghế theo chi nhánh đang làm, khối việc của bàn theo vai (đóng góp)
+// [2026-12-23 12:30 AM Nguyễn Văn Thủy] BL-25 — đọc bàn làm việc của lõi một chỗ: ghế theo chi nhánh đang làm, khối việc của bàn theo vai (đóng góp)
 /**
  * BÀN LÀM VIỆC CỦA LÕI (opensilk_workspace@1) — dùng ở trang Bàn làm việc và bảng chức năng phân hệ.
  *   GET /api/v1/workspace[?seat=]          ghế của người dùng + bàn theo vai của ghế (khung khối, chưa có số)

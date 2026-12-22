@@ -55,7 +55,7 @@ export function DanhMucQuyenTab() {
           { key: 'key', header: 'Mã quyền', width: 260, value: (r) => r.key, render: (r) => <code>{r.key}</code> },
           { key: 'risk', header: 'Rủi ro', width: 70, value: (r) => RUI_RO[r.risk] ?? r.risk,
             render: (r) => <span className={`badge ${r.risk === 'high' ? 'badge-warn' : 'badge-gray'}`}>{RUI_RO[r.risk] ?? r.risk}</span> },
-          // [2026-12-23 Nguyễn Văn Thủy] HT12 — cột vai trò có sẵn ẩn mặc định (rối mắt), bật lại ở nút Cột (đóng góp)
+          // [2026-12-23 12:30 AM Nguyễn Văn Thủy] HT12 — cột vai trò có sẵn ẩn mặc định (rối mắt), bật lại ở nút Cột (đóng góp)
           { key: 'roles', header: 'Vai trò có sẵn', width: 180, hidden: true, value: (r) => (r.roles ?? ['owner']).join(', ') },
           { key: 'wf', header: 'Vòng đời', width: 220, value: (r) => (r.group.workflow ? Object.values(r.group.workflow.states).map((s) => s.label ?? '').join(' → ') : ''),
             render: (r) => (r.group.workflow ? <span title={moTaVongDoi(r.group.workflow)}>{Object.values(r.group.workflow.states).map((s) => s.label).join(' → ')}</span> : <span className="muted">—</span>) },

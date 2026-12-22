@@ -1,4 +1,4 @@
-// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — HT12 dựng bảng phân quyền từ danh mục quyền (modules/phan-quyen/permissions, GET /api/v1/permissions) (đóng góp)
+// [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — HT12 dựng bảng phân quyền từ danh mục quyền (modules/phan-quyen/permissions, GET /api/v1/permissions) (đóng góp)
 /**
  * ============================================================================================================================
  * DÒNG BẢNG PHÂN QUYỀN — từ danh mục quyền `GET /api/v1/permissions` (module → nhóm → quyền).

@@ -63,7 +63,7 @@ const policyVersionInput = z.object({ effectiveFrom: day.nullish(), reason: z.st
 // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): trợ giúp dời ra cấp tệp để action dùng chung
 const ctxOf = async (tenantId: string) => loadCtx(db, tenantId, await listDocs(db, tenantId), { full: true });
 // [2026-12-22 11:30 PM Nguyễn Văn Thủy] KHUNG-ERP — việc cần làm của Mua hàng (lệch giá, nợ đến hạn, lô hết hạn…) đưa lên Bàn làm việc chung (đóng góp)
-// [2026-12-23 Nguyễn Văn Thủy] BL-25 — thành nguồn `mua-hang.purchase-todo` của bàn làm việc lõi; chỉ tính cho cả đơn vị ⇒ ghế một nơi nhận "không xác định", không nhận số sai (đóng góp)
+// [2026-12-23 12:30 AM Nguyễn Văn Thủy] BL-25 — thành nguồn `mua-hang.purchase-todo` của bàn làm việc lõi; chỉ tính cho cả đơn vị ⇒ ghế một nơi nhận "không xác định", không nhận số sai (đóng góp)
 defineWorkspaceSource({ key: 'mua-hang.purchase-todo', async load(c) {
   const asOf = c.now.toISOString();
   if (c.scope.kind !== 'all') return { rows: [], sources: [{ key: 'purchase-todo', state: 'unknown', asOf, expected: null, actual: null }] };

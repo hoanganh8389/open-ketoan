@@ -2,7 +2,7 @@
  * BH31 Chốt ngày (docs/nghiep-vu/68): chứng từ máy bán chờ ghi sổ theo cửa hàng × ngày. Chọn một ngày → xem kiểm + chứng từ chờ → Chốt ngày
  * (nộp sổ từng chứng từ đúng thứ tự). Chứng từ lỗi giữ lại kèm người lập, sửa rồi chốt lại.
  */
-// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — màn chốt ngày cửa hàng (đóng góp)
+// [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — màn chốt ngày cửa hàng (đóng góp)
 import { useState } from 'react';
 import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, ThanhDanhSach, errorText, useApi, useCan, useMutation, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { M, kyThang, useLocThanh, usePage, useRange, vnd } from '../lib';

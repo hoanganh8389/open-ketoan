@@ -210,7 +210,7 @@ export async function assembleApp(app: FastifyInstance, opts: AssembleAppOptions
   // [2026-11-02 05:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.3: quyền module khai trong manifest permissions[] vào registry quyền (trước khi gắn route)
   for (const m of loaded) registerModulePermissions(m.key, MODULE_MANIFESTS.get(m.key)?.permissions ?? []);
   // [2026-12-21 09:50 PM Nguyễn Văn Thủy] HT12-CHUAN — K2: phân hệ cũ khai chức năng bổ sung bằng extensions.screens[] trong manifest của nó (cùng định dạng module mới) (đóng góp)
-  // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — quyền lõi kéo theo quyền chi tiết (impliedBy ở modules/phan-quyen/permissions) đăng ký trước khi gắn route (đóng góp)
+  // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — quyền lõi kéo theo quyền chi tiết (impliedBy ở modules/phan-quyen/permissions) đăng ký trước khi gắn route (đóng góp)
   registerImpliedPermissions();
   app.decorate('enabledModules', [...new Set([...loaded.map((m) => m.key), 'he-thong'])]);
   // Lõi: không cổng. Route của phân hệ: cổng theo đơn vị — route dùng chung chỉ bị chặn khi mọi phân hệ sở hữu đều tắt.

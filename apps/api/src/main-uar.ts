@@ -165,7 +165,7 @@ export async function createKetoanServer(opts: KetoanServerOptions = {}): Promis
     migrations: inputs.migrations,
     events: opts.events ?? true,
     moduleActions: false,
-    // [2026-12-23 Nguyễn Văn Thủy] BL-25 — bàn làm việc của lõi (core.workspace.*, core.duty.* dưới /api/v1/workspace); cùng dòng BA-G3-1 khai, gộp không lệch (đóng góp)
+    // [2026-12-23 12:30 AM Nguyễn Văn Thủy] BL-25 — bàn làm việc của lõi (core.workspace.*, core.duty.* dưới /api/v1/workspace); cùng dòng BA-G3-1 khai, gộp không lệch (đóng góp)
     workspace: true,
     observability: { metricsRoute: false },
     // [2026-12-09 08:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-13 H: health của lõi theo khuôn BIZCITY-API-v1 (beta.13) — app góp các trường đường cũ trả (phiên bản, chuẩn, chế độ sổ, nhãn môi trường, trang báo lỗi)

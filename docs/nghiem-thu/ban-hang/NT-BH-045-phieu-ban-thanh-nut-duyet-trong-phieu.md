@@ -71,7 +71,7 @@ chỉ cho chọn khách, tránh lập nhầm phiếu bán cho nhà cung cấp.
 | Tiêu chí lên mức | không đổi mức |
 
 Còn mở (ngoài phạm vi phiếu này): máy chủ gác lệnh duyệt / bỏ duyệt của module `phieu-ban` theo quyền thao tác Duyệt của màn
-(hiện lệnh đòi `phieu-ban:write`) — tệp đăng ký màn `apps/api/src/phan-he/ban-hang/man-hinh-ban-hang.ts` thuộc dòng giữ chỗ NT-HT-003
+(hiện lệnh đòi `phieu-ban:write`) — tệp đăng ký màn `modules/phan-quyen/permissions/ban-hang.json` thuộc dòng giữ chỗ NT-HT-003
 (GĐ4 móc quyền màn vào lệnh module), làm sau khi dòng đó xong.
 
 ## 8. Biên bản nghiệm thu

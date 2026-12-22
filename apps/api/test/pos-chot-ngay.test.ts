@@ -1,4 +1,4 @@
-// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — máy bán ghi sổ sau khi chốt ngày (docs/nghiep-vu/68) (đóng góp)
+// [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — máy bán ghi sổ sau khi chốt ngày (docs/nghiep-vu/68) (đóng góp)
 /**
  * Chế độ "sau khi chốt ngày": đơn máy bán vào hàng chờ (chưa vào sổ), tồn bán hàng trừ ngay; chốt ngày nộp sổ từng chứng từ đúng bút toán;
  * ngày đã chốt thì chứng từ đến muộn ghi sổ ngay; đơn ghi nợ luôn ghi ngay.

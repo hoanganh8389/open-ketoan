@@ -1,6 +1,7 @@
 // @bizcity-layer P permissions
+// [2026-12-23 12:40 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt tệp khung phân quyền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-22 06:50 PM Nguyễn Văn Thủy] KHUNG-ERP — API danh mục quyền + vòng đời + phiếu dở của tôi, thay so-chuc-nang.ts (đóng góp)
-// [2026-12-23 Nguyễn Văn Thủy] BL-25 — bỏ GET /api/v1/workspace tự viết: đường này của lõi (createServer({ workspace: true })); việc cần làm khai ở desks.ts (đóng góp)
+// [2026-12-23 12:30 AM Nguyễn Văn Thủy] BL-25 — bỏ GET /api/v1/workspace tự viết: đường này của lõi (createServer({ workspace: true })); việc cần làm khai ở desks.ts (đóng góp)
 /**
  * ============================================================================================================================
  * DANH MỤC QUYỀN + PHIẾU DỞ CỦA TÔI (API)
@@ -89,13 +90,14 @@ export async function permissionRoutes(app: FastifyInstance): Promise<void> {
     },
   });
 
-  app.get<{ Params: { userId: string } }>('/api/v1/permissions/access/:userId', {
+  app.get('/api/v1/permissions/access/:userId', {
     preHandler: requirePermission('users:write'),
     schema: { tags: ['Phân quyền'], summary: 'Quyền của một người dùng: mã quyền hiệu lực, chi nhánh (shop) được làm, quyền thêm / bị cấm ở từng chi nhánh' },
     handler: async (req) => {
       const auth = req.auth!;
-      if (!/^\d{1,18}$/.test(req.params.userId)) throw Errors.validation('userId không hợp lệ');
-      const e = await roleAssignmentService.effective(auth, req.params.userId);
+      const { userId } = req.params as { userId: string };
+      if (!/^\d{1,18}$/.test(userId)) throw Errors.validation('userId không hợp lệ');
+      const e = await roleAssignmentService.effective(auth, userId);
       const target = { ...auth, kind: 'user', actor: `user:${e.userId}`, role: e.primaryRole, roles: e.roles, permissions: new Set(e.permissions) } as AuthContext;
       return ok(await accessOf(target, e.permissions, e.primaryRole, e.roles));
     },
@@ -113,13 +115,14 @@ export async function permissionRoutes(app: FastifyInstance): Promise<void> {
     handler: async () => ok(allWorkflows()),
   });
 
-  app.get<{ Querystring: { branch?: string } }>('/api/v1/documents/my-drafts', {
+  app.get('/api/v1/documents/my-drafts', {
     preHandler: requirePermission('documents:read'),
     schema: { tags: ['Phân quyền'], summary: 'Phiếu nháp / chờ duyệt do chính tôi lập, trong phạm vi chi nhánh đang làm' },
     handler: async (req) => {
       const auth = req.auth;
       if (!auth || auth.kind !== 'user') throw Errors.unauthorized();
-      const branch = typeof req.query.branch === 'string' && /^[\w.-]{1,60}$/.test(req.query.branch) ? req.query.branch : '';
+      const q0 = (req.query ?? {}) as { branch?: unknown };
+      const branch = typeof q0.branch === 'string' && /^[\w.-]{1,60}$/.test(q0.branch) ? q0.branch : '';
       const q = await quyenTheoChiNhanh(auth);
       // null = cả đơn vị; đang làm ở một chi nhánh thì chỉ phiếu của chi nhánh đó.
       const scope = q.rong ? [] : branch ? [branch] : q.branches;

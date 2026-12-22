@@ -6,7 +6,7 @@
 // [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-023 Q11: tồn cuối ca theo kho mặc định của cửa hàng (đóng góp)
 import { defineAction, sql, z } from '@bizcity/module-sdk';
 import { saleWarehouseOf } from '../catalog.js';
-import { luongCho } from '../ghi-so.js'; // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — tồn trừ chứng từ đang chờ chốt ngày (đóng góp)
+import { luongCho } from '../ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — tồn trừ chứng từ đang chờ chốt ngày (đóng góp)
 import { resolveBranch } from '../read.js';
 
 export default defineAction({

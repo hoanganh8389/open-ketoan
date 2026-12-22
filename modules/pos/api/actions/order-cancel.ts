@@ -9,7 +9,7 @@ import { lockKey } from '../order-service.js';
 import { releaseUses } from '../promo.js';
 import { cancelPointVoucherJournal, type PointVoucherJournalState } from '../point-voucher.js';
 import { cancelShipCollect, type ShipCollectState } from '../ship-collect.js';
-import { soPos } from '../ghi-so.js'; // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
+import { soPos } from '../ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
 
 export default defineAction({
   id: 'pos.order.cancel', title: 'Huỷ đơn máy POS đang chờ thanh toán', tags: ['Máy bán POS'],

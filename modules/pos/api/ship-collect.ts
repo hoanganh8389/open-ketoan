@@ -11,7 +11,7 @@
 // [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-111: phiếu thu tiền ship thu hộ, lỗi sổ không chặn bán, huỷ đơn huỷ theo (đóng góp)
 // [2026-12-11 02:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-111: thu theo lý do mặc định + phiếu kế toán Nợ 1311 / Có 33888 (đóng góp)
 import { AppError, sql, type ActionContext } from '@bizcity/module-sdk';
-import { CHO_CHOT, soPos } from './ghi-so.js'; // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
+import { CHO_CHOT, soPos } from './ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
 
 export const SHIP_COLLECT_REASON = 'POS-SHIP-THU-HO';
 /** Đối tượng mặc định của phiếu thu khách hàng khi đơn không chọn khách (lõi tự gán cho customer_payment). */

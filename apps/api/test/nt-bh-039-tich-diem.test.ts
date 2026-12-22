@@ -119,7 +119,7 @@ describe.skipIf(!HAS)('NT-BH-039 — khai chính sách tích điểm ở kế to
 
   let draftId = '';
   it('HT12: danh mục quyền có đủ quyền BH19 khai / duyệt chính sách và điều chỉnh; mặc định kế toán KHÔNG có quyền lập (quản trị tự gán)', async () => {
-    // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — quyền BH19 khai ở modules/phan-quyen/permissions/loyalty.json (danh mục quyền) (đóng góp)
+    // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — quyền BH19 khai ở modules/phan-quyen/permissions/loyalty.json (danh mục quyền) (đóng góp)
     const files = (await callCtx(owner, 'GET', '/api/v1/permissions')).body.data as { module: string; groups: { permissions: { key: string }[] }[] }[];
     const keys = files.find((x) => x.module === 'loyalty')!.groups.flatMap((g) => g.permissions.map((p) => p.key)).sort();
     expect(keys).toEqual(['loyalty:adjustment-approve', 'loyalty:adjustment-create', 'loyalty:policy-approve', 'loyalty:policy-create', 'loyalty:policy-update', 'loyalty:read']);

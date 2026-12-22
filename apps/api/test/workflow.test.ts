@@ -15,7 +15,7 @@ import { buildApp } from '../src/app.js';
 import { permissionFiles } from '../src/modules/access/permissions.js';
 import { specOf } from '../src/modules/access/workflows.js';
 
-// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — vòng đời khai ở nhóm quyền (modules/phan-quyen/permissions, thay *.workflow.yaml) (đóng góp)
+// [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — vòng đời khai ở nhóm quyền (modules/phan-quyen/permissions, thay *.workflow.yaml) (đóng góp)
 const files = permissionFiles().flatMap((f) => f.groups).filter((g) => g.workflow);
 const actor = (id: string, ...perms: Permission[]): WorkflowActor => ({ id, can: (p) => perms.includes(p) });
 const code = (fn: () => unknown) => { try { fn(); return 'OK'; } catch (e) { return (e as { code?: string }).code ?? (e as Error).message; } };

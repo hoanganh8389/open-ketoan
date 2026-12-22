@@ -608,7 +608,7 @@ function main() {
     // [2026-12-16 09:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — hồi quy theo ca: chỉ REGRESSION chặn
     const hq = kiemHoiQuy(choDev ? 'origin/dev' : 'origin/main');
     inHoiQuy(hq);
-    // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — cổng quyền: tệp quyền sai khuôn / mã chưa khai / quyền mồ côi → CHẶN (đóng góp)
+    // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — cổng quyền: tệp quyền sai khuôn / mã chưa khai / quyền mồ côi → CHẶN (đóng góp)
     const cq = run(process.execPath, ['scripts/cong-quyen.mjs', '--base', choDev ? 'origin/dev' : 'origin/main'], { timeout: 120_000 });
     console.log(cq.out.trimEnd().split('\n').map((l) => (l.length > 160 ? `${l.slice(0, 159)}…` : l)).join('\n'));
     const ok = k.ok && cmp.ok && ai.ok && !['fail', 'error'].includes(uif.status) && hq.status !== 'fail' && cq.ok;

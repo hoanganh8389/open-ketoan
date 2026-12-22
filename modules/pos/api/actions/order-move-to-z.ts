@@ -11,7 +11,7 @@
  */
 import { Errors, defineAction, docRef, sql, z } from '@bizcity/module-sdk';
 import { withSourceVersion } from '../domain/einvoice-hold.js';
-import { soPos } from '../ghi-so.js'; // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
+import { soPos } from '../ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
 import { lockKey } from '../order-service.js';
 import { emitOrderChange, saveOrderChange, type OrderChange } from '../order-update.js';
 import { findOrder } from '../return-service.js';

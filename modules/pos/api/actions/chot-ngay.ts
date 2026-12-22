@@ -2,7 +2,7 @@
  * Chốt ngày cửa hàng (BH31, docs/nghiep-vu/68): xem ngày chưa chốt, kiểm, chốt = nộp sổ chứng từ chờ của cửa hàng × ngày.
  * Phạm vi chi nhánh theo phân công (ctx.branchScope): không chọn = cả phạm vi; ngoài phạm vi → cấm.
  */
-// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — chốt ngày POS (đóng góp)
+// [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — chốt ngày POS (đóng góp)
 import { Errors, defineAction, z, type ActionContext } from '@bizcity/module-sdk';
 import { branchList } from '../admin.js';
 import { bangChotNgay, chotNgay, chungTuChoNgay, kiemChotNgay } from '../ghi-so.js';

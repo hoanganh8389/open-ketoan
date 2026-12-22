@@ -70,7 +70,7 @@ export async function transferSuggest(tx: Tx, opts: { branches?: readonly string
     const w = wh.get(r.branch_code) ?? '';
     if (!w || (r.warehouse_code ?? '') === '' || r.warehouse_code === w) add(stock, r.branch_code, r.sku, Number(r.qty));
   }
-  // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — trừ chứng từ máy bán đang chờ chốt ngày (tồn sổ chưa trừ) (đóng góp)
+  // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — trừ chứng từ máy bán đang chờ chốt ngày (tồn sổ chưa trừ) (đóng góp)
   for (const r of await luongChoMoiCuaHang(tx, skus)) {
     const w = wh.get(r.branch) ?? '';
     if (!w || r.warehouse === '' || r.warehouse === w) add(stock, r.branch, r.sku, r.qty);

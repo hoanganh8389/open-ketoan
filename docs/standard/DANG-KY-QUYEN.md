@@ -25,7 +25,7 @@ Người hay AI thêm **một màn, một menu, một nút, hay một nghiệp v
 | # | Hook / chỗ khai | Ở đâu | Dùng khi | Bắt buộc |
 |---|---|---|---|---|
 | H1 | Tệp quyền → `permissions[]` sinh ra trong `bizcity.module.json` | `modules/phan-quyen/permissions/`; `npm run sinh:quyen`; Core tự gọi `registerModulePermissions` lúc khởi động | Mọi quyền mới | Luôn |
-| H2 | `dangKyManHinh({ key, ma, nhom, nhan, duongDan, thaoTac })` | `apps/api/src/modules/access/man-hinh.ts`; phân hệ gọi trong `phan-he/<key>/man-hinh-<key>.ts`, import ở `index.ts` | Màn / menu của phân hệ cũ (`phan-he/`) | Mỗi màn |
+| H2 | `dangKyManHinh({ key, ma, nhom, nhan, duongDan, thaoTac })` | `apps/api/src/modules/access/permissions.ts`; phân hệ gọi trong `phan-he/<key>/man-hinh-<key>.ts`, import ở `index.ts` | Màn / menu của phân hệ cũ (`phan-he/`) | Mỗi màn |
 | H3 | `requirePermission(quyenThaoTac('<màn>', '<thao tác>'))` | `preHandler` của route trong phân hệ | Route của chính phân hệ | Mỗi route |
 | H4 | `lenh: [{ method, url, docType?, capNhat? }]` trong thao tác | cùng chỗ H2 | Lệnh của lõi dùng chung (`/api/v1/vouchers`, `/api/v1/documents`, danh mục) mà phân hệ không sửa quyền tại chỗ | Khi dùng lệnh lõi |
 | H5 | `goc: '<quyền Core>'` trong thao tác | cùng chỗ H2 | Lệnh vẫn đòi quyền gốc **rủi ro cao** (`users:write`, `settings:write`, `periods:lock`, `payments:approve`) — không mượn được | Khi có |
@@ -34,7 +34,7 @@ Người hay AI thêm **một màn, một menu, một nút, hay một nghiệp v
 | H8 | Tham số `branchCodes` (`THAM_SO_CHI_NHANH`) | `querystring` của route GET | Danh sách, báo cáo, xuất Excel trả dữ liệu nhiều chi nhánh | Mỗi danh sách / báo cáo |
 | H9 | `defineAction({ permission, effect })` | `modules/<key>/api/actions/*.ts` | Nghiệp vụ của module mới | Mỗi action |
 | H10 | Quyền trong `workflow` của nhóm quyền | `modules/phan-quyen/permissions/` | Bước duyệt / bỏ duyệt của chứng từ; `sod` tách người lập – người duyệt | Khi có duyệt |
-| H11 | `useThaoTac(key)`, `ganQuyenXem` | `apps/web/src/lib/manHinh.ts` | Ẩn nút / menu của phân hệ cũ theo quyền | Mỗi màn có nút |
+| H11 | `useThaoTac(key)`, `ganQuyenXem` | `apps/web/src/lib/screenActions.ts` | Ẩn nút / menu của phân hệ cũ theo quyền | Mỗi màn có nút |
 | H12 | `permission` của `WebMenuItem` / `WebRoute` | `modules/<key>/web/index.tsx` (`defineWebModule`) | Ẩn menu / màn của module mới | Mỗi mục menu |
 | H13 | `extensions.screens[]` trong manifest (GĐ4, bizcity_module@1 1.6.0) | `modules/<key>/bizcity.module.json` — Core gọi H2 thay module lúc nạp | Màn / menu của module mới, đủ thao tác Xem · Thêm · Sửa · Xoá · Duyệt | Mỗi màn (GĐ4) |
 | H14 | `defineAction({ branchOf })` + `ctx.branchScope` (GĐ4, BIZCITY-ACTION 1.6.0) | `modules/<key>/api/actions/*.ts` — runtime action so chi nhánh của bản ghi với phạm vi | Action theo mã bản ghi có chi nhánh; action liệt kê lọc theo phạm vi | Mỗi action theo mã (GĐ4) |
@@ -65,7 +65,7 @@ Người hay AI thêm **một màn, một menu, một nút, hay một nghiệp v
 { "key": "kho:de-nghi-xuat-duyet", "label": "Đề nghị xuất kho — duyệt", "roles": ["chief_accountant"], "risk": "high" }
 ```
 
-**b. Đăng ký màn** (`apps/api/src/phan-he/kho/man-hinh-kho.ts`):
+**b. Đăng ký màn** (`modules/phan-quyen/permissions/kho.json`):
 
 ```ts
 dangKyManHinh({

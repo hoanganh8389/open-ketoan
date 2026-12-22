@@ -1,5 +1,6 @@
-// @bizcity-layer P documents
-// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — vòng đời chứng từ khai cùng nhóm quyền (modules/phan-quyen/permissions/<module>.json · groups[].workflow) (đóng góp)
+// @bizcity-layer P permissions
+// [2026-12-23 12:40 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt tệp khung phân quyền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+// [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — vòng đời chứng từ khai cùng nhóm quyền (modules/phan-quyen/permissions/<module>.json · groups[].workflow) (đóng góp)
 /**
  * ============================================================================================================================
  * VÒNG ĐỜI CHỨNG TỪ (WORKFLOWS)

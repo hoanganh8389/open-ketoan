@@ -1,5 +1,5 @@
 /**
- * [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — cổng quyền trong bộ test (đóng góp)
+ * [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — cổng quyền trong bộ test (đóng góp)
  * [2026-12-22 08:30 PM Nguyễn Văn Thủy] KHUNG-ERP — danh mục quyền lúc chạy = tệp quyền + quyền lõi; cổng quét route đạt (đóng góp)
  *
  * 1. Mọi quyền module đang chạy (registry quyền của app) khai ở modules/phan-quyen/permissions, và ngược lại.

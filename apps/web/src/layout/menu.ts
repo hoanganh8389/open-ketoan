@@ -1,4 +1,4 @@
-// [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — menu lõi dựng từ màn của giao diện (src/screens), bỏ menu.ts của từng phân hệ (đóng góp)
+// [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — menu lõi dựng từ màn của giao diện (src/screens), bỏ menu.ts của từng phân hệ (đóng góp)
 /**
  * MENU LÕI = MÀN CỦA GIAO DIỆN (src/screens/<nhóm menu>.ts): tên, mã, đường dẫn, quyền Xem của mọi màn,
  * không khai ở src/phan-he/<key>/menu.ts nữa. Nhóm = phân hệ máy chủ (ẩn theo phân hệ đang bật); bố trí menu trái ở menu-gon.ts.

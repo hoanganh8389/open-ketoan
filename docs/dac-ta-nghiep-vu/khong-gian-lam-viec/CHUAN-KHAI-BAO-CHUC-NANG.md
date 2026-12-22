@@ -10,7 +10,7 @@
 
 ## 0. Sổ chức năng — nơi khai gốc (từ 22/12/2026)
 
-<!-- [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — Sổ chức năng thay kiem-ke.json (đóng góp) -->
+<!-- [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — Sổ chức năng thay kiem-ke.json (đóng góp) -->
 
 Mọi chức năng của ERP (chứng từ, báo cáo, danh mục, tiện ích, thiết lập) **khai trước ở Sổ chức năng**: `modules/phan-quyen/so-chuc-nang/<phân-hệ>.json`, một tệp một phân hệ. Thứ tự: **MD nghiệp vụ → khai sổ → khai quyền (mục dưới) → code**. Người làm tự đặt mã `<phân-hệ>.<tên>`, dùng lại khoá quyền có sẵn nếu hợp. Luật "việc cần làm" (`viec`) khai cùng tệp. Menu, Bàn làm việc, HT12 › Sổ chức năng đều đọc từ đây (API `/api/v1/so-chuc-nang`, `/api/v1/khong-gian`). Tệp `kiem-ke.json` cũ đã bỏ.
 
@@ -142,7 +142,7 @@ HT12 › Phân quyền › **Xuất JSON** tải mọi nhóm quyền của đơn
                    "thao_tac": { "xem": "kho:transfer-read", "them": "kho:transfer-create" } } ] }
 ```
 
-Hệ thống khác (POS, app di động, công cụ ngoài) đọc quyền **qua API**, không chép bảng: `GET /api/v1/man-hinh` (danh mục chức năng), `GET /auth/me` (quyền hiệu lực của người đang đăng nhập). POS đăng nhập một lần chỉ để nhận diện; quyền lấy ở ERP.
+Hệ thống khác (POS, app di động, công cụ ngoài) đọc quyền **qua API**, không chép bảng: `GET /api/v1/permissions` (danh mục chức năng), `GET /auth/me` (quyền hiệu lực của người đang đăng nhập). POS đăng nhập một lần chỉ để nhận diện; quyền lấy ở ERP.
 
 ## 9. Không được
 
