@@ -179,9 +179,9 @@ describe.skipIf(!HAS)('PHASE-044 G14 — nhắc hạn, đợt trả lương, dan
     const e = ok(await req(ctx, 'POST', `${M}/nhan-vien`, { code: 'NV703', fullName: 'Nhân viên NV703', branchCode: 'CN01', hireDate: '2026-01-01', wageRegion: 4, wageZoneCode: 'V4', status: 'official', dependents: [] })).employee;
     const c = ok(await req(ctx, 'POST', `${M}/hop-dong`, { employeeId: e.id, contractNo: 'HD-NV703', kind: 'indefinite', startDate: '2026-01-01', baseSalary: 4_200_000 })).contract;
     ok(await req(ctx, 'POST', `${M}/hop-dong/${c.id}/duyet`, { version: c.version }));
-    const block = (r: Res) => (r.json().error?.details?.findings ?? []).map((f) => [f.code, f.field]);
+    const block = (r: Res) => ((r.json() as any).error?.details?.findings ?? []).map((f: any) => [f.code, f.field]);
     const up = await req(ctx, 'POST', `${M}/vung-luong`, { id: z.id, rowVersion: z.rowVersion, code: 'V4', name: 'Vùng IV thử', legalRegion: 1 });
-    expect([block(up), up.json().error?.message]).toEqual([[['NS_VUNG_BELOW_MIN', 'legalRegion']], expect.stringContaining('NV703 (HD-NV703')]);
+    expect([block(up), (up.json() as any).error?.message]).toEqual([[['NS_VUNG_BELOW_MIN', 'legalRegion']], expect.stringContaining('NV703 (HD-NV703')]);
     expect(ok(await req(ctx, 'GET', `${M}/vung-luong`)).items.find((x: any) => x.code === 'V4').legalRegion).toBe(4); // không lưu nửa chừng
     const cur = { ...ok(await req(ctx, 'GET', `${M}/nhan-vien/${e.id}`)), dependents: [] };
     expect(block(await req(ctx, 'POST', `${M}/nhan-vien`, { ...cur, wageZoneCode: '', wageRegion: 1 }))).toEqual([['NS_VUNG_BELOW_MIN', 'wageRegion']]);

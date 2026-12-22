@@ -206,7 +206,7 @@ describe.skipIf(!HAS)('PHASE-044 B9 — thuế TNCN, bảng kê, quyết toán n
   });
 
   it('bỏ ghi sổ sau khi đã chi lương kỳ bù trừ → NS_QT_APPLIED; huỷ phiếu chi rồi bỏ ghi sổ được, 3335 trở lại', async () => {
-    const paid = await chiQuaLenh(runs['2027-01'].id, '2027-01-31', [ids.NV901]);
+    const paid = await chiQuaLenh(runs['2027-01'].id, '2027-01-31', [ids.NV901!]);
     const r = await req(ktt, 'POST', `${M}/quyet-toan/${qt.id}/bo-ghi-so`, { version: qt.version, reason: 'Tính sai' });
     expect(r.statusCode).toBe(409);
     expect(findings(r)).toEqual(['NS_QT_APPLIED']);

@@ -89,7 +89,7 @@ describe.skipIf(!HAS)('PHASE-044 G22 — đăng ký MST, người phụ thuộc'
     expect(r.employeesNoTaxCode.map((e: any) => [e.code, e.hasIdNumber])).toEqual([['NV903', false]]);
 
     emps.NV901 = ok(await save('NV901', [{ fullName: 'Con NV901', relation: 'Con', fromMonth: '2026-01', regStatus: 'submitted', regSubmittedOn: '2026-12-01' }])).employee;
-    expect(emps.NV901.dependents.map((d: any) => [d.regStatus, d.regSubmittedOn])).toEqual([['submitted', '2026-12-01']]);
+    expect(emps.NV901!.dependents.map((d: any) => [d.regStatus, d.regSubmittedOn])).toEqual([['submitted', '2026-12-01']]);
     r = await report();
     expect([byEmp('NV901').regStatus, byEmp('NV901').needsRegistration, r.totals.notRegistered, r.totals.submitted]).toEqual(['submitted', true, 0, 1]);
   });
