@@ -1,15 +1,14 @@
 // [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — trang phân hệ: bảng chức năng theo loại (Chứng từ · Danh mục · Báo cáo · Thiết lập) dựng từ src/screens, kèm số việc chờ (đóng góp)
 /**
  * CHỨC NĂNG CỦA PHÂN HỆ — mọi màn người dùng mở được trong nhóm, xếp theo LOẠI màn (kind ở src/screens), mỗi màn kèm mã
- * và số việc đang chờ (GET /api/v1/workspace theo chi nhánh đang làm). Thêm màn / báo cáo: khai vào src/screens, tự hiện ở đây.
+ * và số việc đang chờ (bàn làm việc của lõi, ghế của chi nhánh đang làm — useBanLamViec). Thêm màn / báo cáo: khai vào src/screens, tự hiện ở đây.
  */
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api';
 import { useWorkBranch } from '@/lib/workBranch';
 import type { GonGroup } from '../../layout/menu-gon';
 import { SCREENS, type ScreenKind } from '@/screens';
+import { useBanLamViec } from '../ban-lam-viec/useBanLamViec';
 
 const COT: { ten: string; loai: ScreenKind[] }[] = [
   { ten: 'Chứng từ', loai: ['document'] },
@@ -17,18 +16,17 @@ const COT: { ten: string; loai: ScreenKind[] }[] = [
   { ten: 'Báo cáo', loai: ['report', 'chart'] },
   { ten: 'Thiết lập, tiện ích', loai: ['setting', 'utility'] },
 ];
-interface Task { count: number; level: 'error' | 'warning' | 'info'; openAt: string; label: string }
 const bare = (p: string) => p.split('?')[0]!;
 
 export function ChucNangPhanHe({ g }: { g: GonGroup }) {
   const cn = useWorkBranch();
-  const kg = useQuery({ queryKey: ['workspace', cn], queryFn: () => api.get<{ tasks: Task[] }>('/api/v1/workspace', cn ? { branch: cn } : {}), staleTime: 60_000, retry: false });
+  const { viec } = useBanLamViec(cn);
   const cot = useMemo(() => {
     const loaiCua = new Map(SCREENS.map((s) => [s.path, s.kind]));
     const items = [...new Map([...g.sections, ...g.reports].flatMap((s) => s.items).map((m) => [m.path!, m])).values()];
     return COT.map((c) => ({ ...c, items: items.filter((m) => c.loai.includes(loaiCua.get(bare(m.path!)) ?? 'document')) })).filter((c) => c.items.length);
   }, [g]);
-  const viecCua = (path: string) => (kg.data?.tasks ?? []).filter((v) => bare(v.openAt) === bare(path));
+  const viecCua = (path: string) => viec.filter((v) => bare(v.openAt) === bare(path));
   return (
     <div className="cnph">
       {cot.map((c) => (

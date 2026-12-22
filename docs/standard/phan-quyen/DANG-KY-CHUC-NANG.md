@@ -1,8 +1,11 @@
-# Đăng ký quyền
+# Quyền — trái tim của hệ thống (đọc trước khi làm bất cứ việc gì)
 <!-- [2026-12-22 Nguyễn Văn Thủy] KHUNG-ERP — hướng dẫn ngắn: tệp quyền là nơi khai duy nhất, route gắn mã quyền, cổng quét chặn khi đẩy (đóng góp) -->
+<!-- [2026-12-23 Nguyễn Văn Thủy] BL-25 — thành tệp đọc trước của cả team: mô hình người × vai × nơi, API lấy quyền (POS dùng được), bàn làm việc của lõi, bản đồ tệp (đóng góp) -->
 
-> Phân quyền là trái tim của hệ thống. **Quyền khai ở MỘT nơi (JSON). Route và màn ghi thẳng mã quyền. Cổng quét chặn mọi chỗ lệch.**
-> Làm tính năng mới: **khai quyền trước, code sau, chạy cổng trước khi đẩy.** Khai sai thì người khai sửa; git giữ vết, cả team cùng thấy.
+> **Quyền khai ở MỘT nơi (JSON). Route, màn, bàn làm việc ghi thẳng mã quyền. Ai có quyền gì, ở shop nào: hỏi API mục 9. Cổng quét chặn mọi chỗ lệch.**
+> Làm tính năng mới (kế toán, kho, POS, nhân sự…): **khai quyền trước, code sau, chạy cổng trước khi đẩy.** Khai sai thì người khai sửa; git giữ vết, cả team cùng thấy.
+
+**Đọc tệp này là biết hết:** khai quyền (mục 1–4) · gắn vào route và màn (5–6) · cổng chặn gì (7) · **người có quyền gì, ở đâu (10)** · **API lấy quyền (9)** · phân hệ khác / POS dùng thế nào (11) · bàn làm việc (12) · tệp nào làm gì (13).
 
 ## 1. Ba lớp, mỗi lớp một việc
 
@@ -12,7 +15,7 @@
 | **Dùng quyền (API)** | Route của phân hệ / module | `requirePermission(perm('kho:transfer-approve'))`, action `permission: perm('kho:transfer-approve')` |
 | **Dùng quyền (giao diện)** | `apps/web/src/screens/<nhóm menu>.ts` | Màn: đường dẫn, mã màn, chỗ menu, `actions` → mã quyền gác nút |
 
-Quyền của từng người lấy từ **CSDL** (vai trò → luật Cho / Cấm, theo chi nhánh), trả ở `GET /api/v1/auth/me`.
+Quyền của từng người lấy từ **CSDL** (vai trò → luật Cho / Cấm, gán theo nơi), trả ở API mục 9 — **không** đọc tệp JSON để quyết ai được gì.
 `permissions[]` trong `bizcity.module.json` là **bản sinh** — không sửa tay (`npm run sinh:quyen`).
 
 ## 2. Quy tắc đặt mã (bắt buộc tiếng Anh)
@@ -127,13 +130,91 @@ Route không gác quyền: kiểm chuẩn SC-ACT (R-API-6) chặn. Cổng in **v
 
 Tạo `modules/phan-quyen/permissions/_config.json`: `{ "requireApproval": true }`. Khi đó nhóm thêm / sửa phải có `"approval": { "by": "...", "date": "YYYY-MM-DD" }`. Hiện tắt.
 
-## 9. Lấy quyền ở đâu (JSON)
+## 9. API lấy quyền (JSON)
 
-| API | Trả |
-|---|---|
-| `GET /api/v1/auth/me` | Người đang đăng nhập: mã quyền, quyền theo chi nhánh |
-| `GET /api/v1/permissions` | Danh mục quyền: module → nhóm → quyền (+ vòng đời) |
-| `GET /api/v1/permissions/workflows` | Vòng đời mọi loại chứng từ: trạng thái, bước, mã quyền từng bước |
-| `GET /api/v1/workspace?branch=` | Bàn làm việc: việc cần làm, phiếu dở của tôi |
+**Danh mục — quyền nào tồn tại:**
+
+| API | Ai gọi | Trả |
+|---|---|---|
+| `GET /api/v1/permissions` | mọi người dùng (`catalog:read`) | Module → nhóm → quyền: mã, nhãn tiếng Việt, rủi ro, vai trò mặc định, quyền lõi kéo theo, vòng đời |
+| `GET /api/v1/permissions/workflows` | mọi người dùng | Vòng đời mọi loại chứng từ: trạng thái, bước, mã quyền gác từng bước |
+
+**Người — ai được gì, ở shop nào:**
+
+| API | Ai gọi | Trả |
+|---|---|---|
+| `GET /api/v1/permissions/access` | chính người đăng nhập | Bản đầy đủ của **tôi** (khuôn dưới) |
+| `GET /api/v1/permissions/access/:userId` | quản trị (`users:write`) | Như trên cho một nhân viên |
+| `GET /api/v1/auth/me` | chính người đăng nhập | Bản gọn lúc đăng nhập: thông tin người + mã quyền |
+| `GET /api/v1/users/:id/effective-permissions` | quản trị | "Xem như": quyền hiệu lực và nguồn (vai trò, Cho, Cấm) |
+
+```jsonc
+// GET /api/v1/permissions/access/2783 — nhân viên có vai Kế toán, Chi nhánh làm việc: CN01
+{
+  "userId": "2783", "primaryRole": "viewer", "roles": ["viewer"],
+  "permissions": ["kho:transfer-read", "..."],     // dùng được ở MỌI nơi làm việc (vai trò chính + vai trò tích Toàn đơn vị)
+  "wholeTenant": false,                            // true = tích Toàn đơn vị (hoặc chủ đơn vị)
+  "branches": [                                    // Chi nhánh làm việc, đã khai triển theo cây (tích nút cha = mọi chi nhánh con)
+    { "code": "CN01", "name": "Chi nhánh 01", "roles": ["accountant"],
+      "extra": ["kho:transfer-approve-issue", "..."],  // quyền CỘNG THÊM tại chi nhánh này
+      "denied": [] }                                   // quyền bị Cấm tại chi nhánh này
+  ],
+  "assignments": [ ... ]                           // lần gán gốc đúng như HT12 lưu (vai trò × nơi × từ ngày – đến ngày)
+}
+```
+
+**Bàn làm việc (của lõi, mục 12):** `GET /api/v1/workspace` (ghế + bàn theo vai) · `GET /api/v1/workspace/blocks/:block?seat=` (số của một khối) · `GET /api/v1/workspace/labels` · `/api/v1/workspace/duties/*` (nghĩa vụ: kiểm, ký, mở lại).
+**Phiếu dở của tôi:** `GET /api/v1/documents/my-drafts?branch=`.
+**Riêng HT12 (giao diện phân quyền dùng, không gọi từ phân hệ khác):** `/api/v1/quyen-chi-nhanh*`, `/api/v1/roles*`, `/api/v1/users/:id/roles`.
 
 Đổi mã cũ (tiếng Việt) → mã mới: `modules/phan-quyen/permissions/_renames.json`, dữ liệu đổi bằng migration `0264`.
+
+## 10. Người có quyền gì, ở đâu (đúng như HT12)
+
+Màn **HT12 › Tài khoản** của mỗi người có ba phần:
+
+| Phần | Nghĩa |
+|---|---|
+| **Vai trò** (tích) | Toàn quyền, vai trò của đơn vị, vai trò mặc định — mỗi vai một bộ mã quyền (luật Cho / Cấm) |
+| **Chi nhánh làm việc** | **Toàn đơn vị**, hoặc chọn trên cây đơn vị. **Tích một nút cha = làm việc ở mọi chi nhánh con** của nút đó |
+| **Quyền riêng** | Ngoại lệ ngoài vai trò, gán cùng nơi làm việc của tài khoản |
+
+Quyền thực tế ở chi nhánh X = quyền của các vai trò được tích, tại các chi nhánh làm việc chứa X (gồm nút cha của X) + quyền riêng − luật Cấm tại X.
+Lưu trong CSDL: `user_role_assignments` (vai trò × nơi: tenant / org_unit / branch / warehouse × từ ngày – đến ngày), `tenant_role_rules` (luật Cho / Cấm, chỉ thêm).
+**HT12 › Cài đặt phân quyền:** Quyền nhạy cảm (tích các quyền này sẽ hỏi xác nhận) · Bắt nhập mật khẩu.
+
+- Ai đổi quyền: chỉ HT12. Code không tự cấp quyền; tệp JSON chỉ khai quyền và vai trò mặc định.
+- Bàn làm việc của lõi đi theo **ghế** = vai trò × chi nhánh làm việc: ghế CN01 chỉ thấy số của CN01. Người chưa có chi nhánh làm việc thì thấy "chưa được giao nơi làm việc", không thấy số sai.
+
+## 11. Phân hệ khác (POS, nhân sự…) dùng quyền thế nào
+
+1. **Khai** mã của mình trong `modules/phan-quyen/permissions/<module>.json` (POS: `pos.json`, vd `pos:close-day`, `pos:report`). Không tự đặt mã ngoài tệp — cổng đỏ.
+2. **Máy chủ quyết, không tin máy khách:** route POS gác `requirePermission(perm('pos:...'))`; việc gắn với một shop thì kiểm cả nơi (`workspaceWhere` / `ctx.seat.require` của lõi, hoặc phạm vi chi nhánh của app) — lấy nơi từ bản ghi đã lưu, không lấy từ yêu cầu.
+3. **Màn hình hỏi để ẩn / hiện:** lúc đăng nhập gọi `GET /api/v1/permissions/access` → biết nhân viên làm ở shop nào (`wholeTenant`, `branches[]`) và được làm gì ở từng shop (`permissions` + `branches[].extra` − `branches[].denied`). Chỉ để giao diện gọn; quyết định cuối vẫn ở máy chủ.
+4. **Quản lý xem nhân viên:** `GET /api/v1/permissions/access/:userId` (cần `users:write`).
+
+## 12. Bàn làm việc theo vai (Workspace Framework của lõi)
+
+- Lõi bật bằng `createServer({ workspace: true })`; lõi lo ghế, phạm vi, kiểm quyền từng khối, ký / mở lại nghĩa vụ. **Không viết máy đếm việc riêng.**
+- Việc cần làm khai ở `apps/api/src/modules/access/desks.ts`: mỗi việc một dòng `TASKS` (loại chứng từ × trạng thái × **một mã quyền** đã khai) → thành nguồn `defineWorkspaceSource` (lọc `c.where(...)` trước khi đếm) và khối của bàn `defineDesk` theo vai (khối = việc có mã quyền mà vai đó được cấp mặc định trong `roles`).
+- Việc phân hệ tự tính: khai nguồn ở phân hệ (vd `mua-hang.purchase-todo` ở `phan-he/mua-hang/routes.ts`) + một dòng `EXTRA_TASKS`.
+- Nghĩa vụ ký chốt (đóng ngày cửa hàng `pos.close-day`): `defineDuty` ở module của nghiệp vụ, `permission` / `signPermission` / `reopenPermission` là mã đã khai.
+- Cổng (P5) và test `permissions.test.ts` chặn bàn / khối / nghĩa vụ dùng mã chưa khai.
+- Giao diện: `apps/web/src/features/ban-lam-viec/useBanLamViec.ts` (đọc ghế, khối) — dùng ở Bàn làm việc và bảng chức năng phân hệ.
+
+## 13. Tệp nào làm gì
+
+| Tệp | Việc |
+|---|---|
+| `modules/phan-quyen/permissions/<module>.json` | **Khai quyền** + vòng đời (nơi duy nhất) |
+| `modules/phan-quyen/permissions/_renames.json` | Mã cũ → mã mới |
+| `apps/api/src/modules/access/permissions.ts` | Nạp tệp quyền lúc chạy, `perm()` |
+| `apps/api/src/modules/access/route-guards.ts` | Gác lệnh dùng chung của lõi theo mã quyền |
+| `apps/api/src/modules/access/workflows.ts` | Vòng đời chứng từ từ tệp quyền (`workflowOf`) |
+| `apps/api/src/modules/access/permission-routes.ts` | API mục 9 (danh mục, quyền của người, phiếu dở) |
+| `apps/api/src/modules/access/quyen-chi-nhanh.ts` | Chi nhánh làm việc, quyền thêm / cấm theo chi nhánh, API riêng của HT12 |
+| `apps/api/src/modules/access/desks.ts` | Bàn làm việc theo vai trên lõi |
+| `apps/web/src/screens/<nhóm>.ts` | Màn, menu, nút → mã quyền |
+| `apps/web/src/lib/screenActions.ts` | `useScreenActions` cho trang |
+| `modules/phan-quyen/web` | Màn HT12 Phân quyền |
+| `scripts/sinh-quyen.mjs`, `scripts/cong-quyen.mjs` | Sinh `permissions[]` của manifest; cổng quyền P1–P8 |

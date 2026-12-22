@@ -1,10 +1,11 @@
 // [2026-12-22 11:50 PM Nguyễn Văn Thủy] KHUNG-ERP — Bàn làm việc: trang mở đầu của mọi người dùng, xoay quanh việc cần làm và chứng từ (đóng góp)
+// [2026-12-23 Nguyễn Văn Thủy] BL-25 — việc cần làm đọc từ bàn làm việc của lõi (ghế × bàn theo vai × khối), không còn đường đếm riêng (đóng góp)
 /**
  * BÀN LÀM VIỆC (/). Mở phần mềm là biết hôm nay phải làm gì:
- *  - Việc cần làm: luật việc (apps/api/src/modules/access/workspace.ts) × sổ chứng từ chung + việc phân hệ tự tính (GET /api/v1/workspace),
- *    chỉ việc người dùng có quyền xử lý, trong chi nhánh đang làm việc. Bấm là mở đúng danh sách đã lọc.
+ *  - Việc cần làm: bàn làm việc của lõi theo ghế đang làm (useBanLamViec). Khối nào ghế không có quyền thì lõi không trả.
+ *    Bấm là mở đúng danh sách đã lọc. Khai việc ở apps/api/src/modules/access/desks.ts.
  *  - Chứng từ chờ tôi: từng chứng từ cần đúng người ở đúng chi nhánh (GET /api/v1/queue/mine).
- *  - Phiếu tôi đang dở: nháp / chờ duyệt do chính tôi lập.
+ *  - Phiếu tôi đang dở: nháp / chờ duyệt do chính tôi lập (GET /api/v1/documents/my-drafts).
  *  - Phân hệ của tôi: chỉ nhóm menu có màn được dùng (src/screens × quyền của tôi ở chi nhánh đang làm), chứng từ lập nhanh, lối vào quy trình.
  * Không thẻ số liệu, không biểu đồ: số liệu tài chính ở Tổng quan (/tong-quan).
  */
@@ -22,12 +23,10 @@ import { GonIcon } from '../../layout/SideNav';
 import { groupHome } from '../../layout/menu-gon';
 import { quyenTai } from '@/lib/ghe';
 import { AREAS, SCREENS, viewPermission, type Screen } from '@/screens';
+import { LY_DO_BAN, useBanLamViec, type MucViec as Muc, type Viec as ViecDto } from './useBanLamViec';
 
-type Muc = 'error' | 'warning' | 'info';
-interface ViecDto { key: string; label: string; count: number; level: Muc; openAt: string; area: string; oldest?: string | null; amount?: number }
 interface PhanHeDto { key: string; ten: string; icon: string; moTa: string; chucNang: (Screen & { chinh: boolean })[] }
 interface DangLamDto { docRef: string; docType: string; docNo: string; date: string | null; title: string; status: string; total: number; branch: string; openAt: string | null }
-interface Workspace { branch: string | null; wholeTenant: boolean; tasks: ViecDto[]; drafts: DangLamDto[] }
 interface Task { key: string; source: string; docNo: string; action: string; branchCode: string; path: string; dueAt: string | null }
 type TaskGroup = 'todo' | 'approve' | 'returned' | 'overdue' | 'waiting';
 interface Mine { tasks: Record<TaskGroup, Task[]>; counts: Record<TaskGroup | 'total', number> }
@@ -44,7 +43,7 @@ export function BanLamViecPage() {
   const { user } = useAuth();
   const cn = useWorkBranch();
   const { name: tenCn } = useWorkBranchName();
-  const kg = useQuery({ queryKey: ['workspace', cn], queryFn: () => api.get<Workspace>('/api/v1/workspace', cn ? { branch: cn } : {}), staleTime: 60_000 });
+  const ban = useBanLamViec(cn);
   // Nhóm menu có màn tôi được xem ở chi nhánh đang làm (chỗ chính + chỗ hiện thêm).
   const phanHe = useMemo((): PhanHeDto[] => {
     if (!user) return [];
@@ -55,7 +54,8 @@ export function BanLamViecPage() {
       .filter((p) => p.chucNang.length);
   }, [user, cn]);
   const mine = useQuery({ queryKey: ['queue-mine', cn], queryFn: () => api.get<Mine>('/api/v1/queue/mine', cn ? { branchCodes: cn } : {}), staleTime: 60_000, retry: false });
-  const lamMoi = () => { void kg.refetch(); void mine.refetch(); };
+  const dangLam = useQuery({ queryKey: ['my-drafts', cn], queryFn: () => api.get<DangLamDto[]>('/api/v1/documents/my-drafts', cn ? { branch: cn } : {}), staleTime: 60_000 });
+  const lamMoi = () => { ban.lamMoi(); void dangLam.refetch(); void mine.refetch(); };
   const homNay = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
 
   return (
@@ -64,20 +64,23 @@ export function BanLamViecPage() {
         <h1>Bàn làm việc</h1>
         <span className="muted">{user?.fullName}</span>
         <span className="blv-noi" title="Đổi chi nhánh làm việc ở nút trên thanh trên cùng (Alt + B)">
-          {cn ? <>Đang làm ở <b>{cn}</b> {tenCn}</> : kg.data?.wholeTenant ? <>Cả đơn vị</> : <>Chưa chọn chi nhánh</>}
+          {cn ? <>Đang làm ở <b>{cn}</b> {tenCn}</> : ban.ghe?.place.type === 'tenant' ? <>Cả đơn vị</> : <>Chưa chọn chi nhánh</>}
         </span>
+        {ban.ghe && <span className="muted" title="Ghế làm việc: vai × nơi bạn được giao">{ban.ghe.roleLabel}{ban.ghe.placeCode ? ` @ ${ban.ghe.placeCode}` : ''}</span>}
         <span className="muted">{homNay}</span>
         <span style={{ flex: 1 }} />
         <button type="button" className="btn btn-sm" onClick={lamMoi} title="Tải lại việc"><RefreshCw size={14} /> Làm mới</button>
       </div>
-      {kg.isLoading ? <Loading /> : kg.error ? <ErrorBox error={kg.error} /> : kg.data && (
+      {ban.loading ? <Loading /> : ban.error ? <ErrorBox error={ban.error} /> : (
         <div className="blv-luoi">
           <div className="blv-chinh">
-            <ViecCanLam viec={kg.data.tasks} phanHe={phanHe} />
+            {ban.state && ban.state !== 'ok'
+              ? <section className="blv-khoi"><h3>Việc cần làm</h3><div className="muted blv-trong">{LY_DO_BAN[ban.state]}</div></section>
+              : <ViecCanLam viec={ban.viec} phanHe={phanHe} />}
             <ChungTuChoToi mine={mine.data} />
-            <DangLam ds={kg.data.drafts} />
+            <DangLam ds={dangLam.data ?? []} />
           </div>
-          <PhanHeCuaToi ds={phanHe} viec={kg.data.tasks} />
+          <PhanHeCuaToi ds={phanHe} viec={ban.viec} />
         </div>
       )}
     </div>

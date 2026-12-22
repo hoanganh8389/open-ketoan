@@ -53,7 +53,7 @@ import { CONTRACT_IMPORT_KEYS, importContracts } from './nhap-hop-dong.js'; // [
 import { traChinhSachTheoMa } from './tra-chinh-sach.js';
 import { CONTROL_LEVELS, CONTROL_RULES, contractAudit, controlsOf, internalPartners, type ControlRule } from './kiem-soat-hop-dong.js';
 import type { PurchaseSettings } from './analysis.js';
-import { registerWorkSource } from '../../modules/access/workspace.js';
+import { defineWorkspaceSource } from '@bizcity/module-sdk';
 
 const tags = ['Mua hàng'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -63,8 +63,16 @@ const policyVersionInput = z.object({ effectiveFrom: day.nullish(), reason: z.st
 // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): trợ giúp dời ra cấp tệp để action dùng chung
 const ctxOf = async (tenantId: string) => loadCtx(db, tenantId, await listDocs(db, tenantId), { full: true });
 // [2026-12-22 11:30 PM Nguyễn Văn Thủy] KHUNG-ERP — việc cần làm của Mua hàng (lệch giá, nợ đến hạn, lô hết hạn…) đưa lên Bàn làm việc chung (đóng góp)
-registerWorkSource({ area: 'mua-hang', permission: 'mua-hang:document-read', byBranch: false, compute: async (t) => (await purchaseTodo(db, t, await ctxOf(t))).items
-  .map((i) => ({ key: `mua-hang.${i.key}`, label: i.text, count: i.count, level: i.level === 'error' ? 'error' as const : i.level === 'warn' ? 'warning' as const : 'info' as const, openAt: i.path, ...(i.amount ? { amount: i.amount } : {}) })) });
+// [2026-12-23 Nguyễn Văn Thủy] BL-25 — thành nguồn `mua-hang.purchase-todo` của bàn làm việc lõi; chỉ tính cho cả đơn vị ⇒ ghế một nơi nhận "không xác định", không nhận số sai (đóng góp)
+defineWorkspaceSource({ key: 'mua-hang.purchase-todo', async load(c) {
+  const asOf = c.now.toISOString();
+  if (c.scope.kind !== 'all') return { rows: [], sources: [{ key: 'purchase-todo', state: 'unknown', asOf, expected: null, actual: null }] };
+  const items = (await purchaseTodo(db, c.tenantId, await ctxOf(c.tenantId))).items;
+  return {
+    rows: items.filter((i) => i.count).map((i) => ({ label: i.text, count: i.count, level: i.level === 'error' ? 'error' : i.level === 'warn' ? 'warning' : 'info', area: 'mua-hang', openAt: i.path, ...(i.amount ? { amount: i.amount } : {}) })),
+    sources: [{ key: 'purchase-todo', state: 'complete', asOf, expected: items.length, actual: items.length }],
+  };
+} });
 const seedBody = z.object({ password: z.string().default(''), reset: z.boolean().default(false), mode: z.enum(['mixed', 'contract', 'none']).optional() }).optional();
 
 // [2026-11-03 12:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 7 (SC-ACT-1): chủ của tệp đính kèm — dùng ở GET và action
