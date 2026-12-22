@@ -492,7 +492,7 @@
         "thu hồi quyền",
         "revoke access on termination"
       ],
-      "version": "0.8.1",
+      "version": "0.8.2",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "run",
@@ -501,7 +501,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "57ab3f7676909a82f0f470b11bb996e0aa60352b",
+      "commit": "fd8de96670cdb44fd8c06a509ee228b90bef2de3",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
