@@ -13,6 +13,8 @@ import { ThanhDanhSach } from './ThanhDanhSach';
 import { ThanhTren } from './ThanhTren';
 import { useNutBang } from './HopThoaiChung';
 import { ItemLedgerPage } from '@/phan-he/kho/inventory/InventoryPages';
+import { datConTroBoLoc } from '@/components/ReportPanel';
+import { bungGoiYKhiFocus, focusKhongBungGoiY } from '@/components/pickers';
 
 const ve = (n: ReactNode, bo = BO_CHU_APP) => renderToStaticMarkup(<I18nProvider initial={bo}><QueryClientProvider client={new QueryClient()}><AuthProvider><MemoryRouter>{n}</MemoryRouter></AuthProvider></QueryClientProvider></I18nProvider>).replace(/<!-- -->/g, '');
 const khong = () => undefined;
@@ -41,14 +43,14 @@ function DanhSach() {
 }
 
 describe('S047-54 — thanh báo cáo và thanh MH11 là một', () => {
-  it('cùng thứ tự nút bên phải: Làm mới · Xuất · In · ★ Bộ lọc của tôi · Bộ lọc · Cột', () => {
+  it('cùng thứ tự nút bên phải: Làm mới · Xuất · In · ★ Bộ lọc ▾ · Bộ lọc · Cột', () => {
     const mong = ['lamMoi', 'xuat', 'inDs', 'boLocCuaToi', 'boLoc', 'cot'];
     expect(thuTu(ve(<DanhSach />))).toEqual(mong);
     expect(thuTu(ve(<BaoCao />))).toEqual(mong);
   });
-  it('báo cáo có ★ Bộ lọc của tôi (chữ của lõi) chứa Bộ tham số; phễu như MH11, không còn biểu tượng thanh trượt', () => {
+  it('báo cáo có nút ★ (chữ của lõi) chứa Bộ tham số; phễu như MH11, không còn biểu tượng thanh trượt', () => {
     const h = ve(<BaoCao />);
-    expect(h).toContain('★ Bộ lọc của tôi');
+    expect(h).toContain('rp-bo-ts-nut');
     expect(h).toMatch(/rp-bo-ts-hop[^>]*hidden[^>]*>[\s\S]*bo-tham-so/);
     expect(h).toMatch(/ct-pheu rp-mo-loc[^>]*>[^<]*<svg[^>]*lucide-filter/);
     expect(h).not.toContain('lucide-sliders-horizontal');
@@ -120,5 +122,35 @@ describe('S047-54 — ACC82 / KHO06 chưa chọn mặt hàng', () => {
       expect(h).toContain('field rp-o-ma-hang');
       expect(h).not.toContain('ô Mã hàng ở trên');
     }
+  });
+});
+
+// [2026-12-22 11:04 PM Võ Hoàng] S047-54 — lượt 2: nút ★ ghi "★ Bộ lọc ▾" như MH11; "Chọn mặt hàng" đưa con trỏ tới ô Mã hàng mà không bung gợi ý, Esc một lần đóng ngăn (đóng góp)
+describe('S047-54 — hai chỗ còn lệch MH11', () => {
+  it('nút ★ của báo cáo ghi "★ Bộ lọc ▾" như MH11 (vi), "★ Filters ▾" (en) — chữ `views.button_shared` của lõi + " ▾"', () => {
+    const nut = (h: string) => h.match(/rp-bo-ts-nut"[^>]*>([^<]*)<\/button>/)?.[1];
+    expect(nut(ve(<BaoCao />))).toBe('★ Bộ lọc ▾');
+    expect(nut(ve(<BaoCao />, boChu('en')))).toBe('★ Filters ▾');
+    expect(ve(<BaoCao />)).not.toContain('Bộ lọc của tôi');
+  });
+  /** Ô giả: focus() gọi onFocus đồng bộ như trình duyệt; ghi lại lần focus đó ô chọn có bung danh sách gợi ý không. */
+  const oGia = () => {
+    const lan: boolean[] = [];
+    const el = { dataset: {} as DOMStringMap, focus() { lan.push(bungGoiYKhiFocus(el)); } };
+    return { el, lan };
+  };
+  it('"Chọn mặt hàng" (ACC82 / KHO06) đưa con trỏ tới ô Mã hàng nhưng không bung gợi ý ⇒ Esc đầu tiên tới thẳng ngăn Bộ lọc (MH11: mở ngăn, Esc một lần là đóng)', () => {
+    const { el, lan } = oGia();
+    const goc = { querySelector: (chon: string) => (chon === '.rp-o-ma-hang input' ? el : null) };
+    datConTroBoLoc(goc as unknown as ParentNode, '.rp-o-ma-hang input');
+    expect(lan).toEqual([false]);
+    expect(el.dataset.khongBungGoiY).toBeUndefined();
+  });
+  it('người dùng tự bấm / Tab vào ô chọn thì vẫn bung gợi ý như mọi ô chọn (gợi ý đang mở: Esc đầu đóng gợi ý — MH11 cũng vậy)', () => {
+    const { el, lan } = oGia();
+    focusKhongBungGoiY(el as unknown as HTMLElement);
+    el.focus();
+    expect(lan).toEqual([false, true]);
+    expect(() => datConTroBoLoc(null, '.rp-o-ma-hang input')).not.toThrow();
   });
 });

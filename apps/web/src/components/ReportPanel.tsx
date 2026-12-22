@@ -22,6 +22,7 @@ import { NutBang, NutBieuTuong, type useNutBang } from './khung/HopThoaiChung';
 import { useBangCuaThanh, useBangRieng } from './khung/BangChinh';
 import { useT } from '@bizcity/web-shell/i18n';
 import { useBranches } from './filters';
+import { focusKhongBungGoiY } from './pickers';
 import { FilterPanelCtx, useFilterPanel, type FilterPanelContext } from './filterPanel';
 // [2026-11-03 10:39 AM Nguyễn Văn Thủy] SDTC — bảng lọc chi nhánh / kho thêm thẻ Cây theo sơ đồ tổ chức (tích cha tích hết con, tới kho)
 import { CayDonVi } from './CayDonVi';
@@ -117,7 +118,7 @@ function tomTat(panel: HTMLElement | null, bo: { ky?: boolean; cn?: boolean } = 
 // [2026-12-22 09:05 PM Võ Hoàng] S047-54 — thanh trên vẽ bằng ThanhTren của khung (đúng thanh MH11): trái Chi nhánh · Kỳ (OKyGon); Nhóm hàng không lên thanh (ô ở ngăn Bộ lọc);
 //   phải theo thứ tự MH11: Xem báo cáo (màn chạy khi bấm) · Làm mới · Xuất · In · ★ Bộ lọc của tôi (bộ tham số) · phễu · Cột · Hướng dẫn; Xuất / Cột luôn hiện, khoá kèm lý do;
 //   Tìm / Xuất gọi thẳng qua tham số hoặc SideActions đăng ký qua context — không bấm hộ nút trong ngăn qua DOM nữa; ngăn Bộ lọc có chân "Lọc" như MH11 (đóng góp)
-export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTrai = 'Chọn xem', locTrai, bang, tim, xuat, xemBaoCao }: { panel: ReactNode; children: ReactNode; /** Nút Xuất / Cột của lưới `gon` (`useNutBang`, nối `exportRef` / `columnsRef`); có thì thanh không dùng nút Xuất riêng của báo cáo. */ bang?: ReturnType<typeof useNutBang>; /** Bộ tham số đã lưu (★ Bộ lọc của tôi). */ boThamSo?: BoThamSoProps; /** @deprecated S047-39: báo cáo theo khuôn MH11, không còn ghim bảng lọc bên trái — bỏ qua. */ ghim?: boolean;
+export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTrai = 'Chọn xem', locTrai, bang, tim, xuat, xemBaoCao }: { panel: ReactNode; children: ReactNode; /** Nút Xuất / Cột của lưới `gon` (`useNutBang`, nối `exportRef` / `columnsRef`); có thì thanh không dùng nút Xuất riêng của báo cáo. */ bang?: ReturnType<typeof useNutBang>; /** Bộ tham số đã lưu (nút ★ Bộ lọc ▾). */ boThamSo?: BoThamSoProps; /** @deprecated S047-39: báo cáo theo khuôn MH11, không còn ghim bảng lọc bên trái — bỏ qua. */ ghim?: boolean;
   /** Cột trái cố định của màn (ô chọn, số tổng…): chỉ nội dung, bộ lọc ở thanh trên + ngăn Bộ lọc. */ cotTrai?: ReactNode;
   /** Tên đầu thẻ cột trái (nút thu gọn / mở lại dùng tên này). */ tenCotTrai?: string;
   /** Ô lọc chính của màn có `cotTrai`: đặt đầu ngăn Bộ lọc. */ locTrai?: ReactNode;
@@ -181,7 +182,8 @@ export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTra
   /** Mở ngăn Bộ lọc, đưa con trỏ tới ô `tapTrung` (vd ô Mã hàng của ACC82). */
   const moBoLoc = useCallback((tapTrung?: string) => {
     setMo(true);
-    if (tapTrung) setTimeout(() => panelRef.current?.querySelector<HTMLElement>(tapTrung)?.focus(), 220);
+    // [2026-12-22 11:04 PM Võ Hoàng] S047-54 — không bung sẵn gợi ý của ô chọn: Esc một lần đóng ngăn như MH11 (đóng góp)
+    if (tapTrung) setTimeout(() => datConTroBoLoc(panelRef.current, tapTrung), 220);
   }, []);
   const moCtx = useMemo(() => ({ moBoLoc }), [moBoLoc]);
   // Chiều cao cột trái = từ mép trên của nó tới đáy cửa sổ (đo theo khung hai cột và vùng cuộn, không đo chính cột — tránh lặp vô hạn).
@@ -223,7 +225,8 @@ export function ReportSideLayout({ panel, children, boThamSo, cotTrai, tenCotTra
           : nb ? <NutBang b={nb} cot={false} />
           : <NutBieuTuong ten={t('grid.export')} disabled title={chuaCoSo} onClick={() => undefined}><FileSpreadsheet size={16} /></NutBieuTuong>,
         inDs: <NutBieuTuong ten={t('ui.print')} className="nut-in-thanh" onClick={inNgoai}><Printer size={16} /></NutBieuTuong>,
-        boLocCuaToi: khoiBo && <NutBoThamSo nhan={t('views.button')}>{khoiBo}</NutBoThamSo>,
+        // [2026-12-22 11:04 PM Võ Hoàng] S047-54 — chữ nút ★ như MH11: "★ Bộ lọc ▾" / "★ Filters ▾" (SavedViews của lõi có phần dùng chung) (đóng góp)
+        boLocCuaToi: khoiBo && <NutBoThamSo nhan={`${t('views.button_shared')} \u25BE`}>{khoiBo}</NutBoThamSo>,
         boLoc: <button type="button" className={`btn btn-sm btn-icon ct-pheu rp-mo-loc${ttLoc.length ? ' on' : ''}`} onClick={() => setMo(true)} aria-expanded={mo} aria-label={t('filter.show')}
           data-tip={[t('filter.show'), ...(tt.length ? ['', ...tt] : [])].join('\n')}>
           <Filter size={16} />{ttLoc.length > 0 && <span className="ct-pheu-so">{ttLoc.length}</span>}</button>,
@@ -284,7 +287,12 @@ const MoBoLocCtx = createContext<{ moBoLoc: (tapTrung?: string) => void } | null
 /** Trong thân báo cáo (`FilterLayout` / `ReportSideLayout`): mở ngăn Bộ lọc, tuỳ chọn đưa con trỏ tới một ô (bộ chọn CSS). Ngoài khung báo cáo ⇒ null. */
 export function useMoBoLoc() { return useContext(MoBoLocCtx)?.moBoLoc ?? null; }
 
-/** "★ Bộ lọc của tôi" của báo cáo: hộp nổi chứa Bộ tham số. Bộ tham số luôn dựng (chỉ ẩn) — mở báo cáo là áp bộ mặc định. */
+/** Đưa con trỏ tới ô `chon` trong ngăn Bộ lọc (`moBoLoc`); ô chọn không bung sẵn danh sách gợi ý (`focusKhongBungGoiY`) — Esc một lần đóng ngăn như MH11. */
+export function datConTroBoLoc(goc: ParentNode | null | undefined, chon: string): void {
+  focusKhongBungGoiY(goc?.querySelector<HTMLElement>(chon));
+}
+
+/** Nút "★ Bộ lọc ▾" của báo cáo (đúng chữ nút ★ của MH11: `views.button_shared` của lõi + " ▾"): hộp nổi chứa Bộ tham số. Bộ tham số luôn dựng (chỉ ẩn) — mở báo cáo là áp bộ mặc định. */
 function NutBoThamSo({ nhan, children }: { nhan: string; children: ReactNode }) {
   const [mo, setMo] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
