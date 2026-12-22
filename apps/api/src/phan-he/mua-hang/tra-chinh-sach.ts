@@ -1,4 +1,5 @@
 // @bizcity-layer D modules/mua-hang
+// [2026-12-22 05:05 PM Võ Hoàng] S047-19 — lát C: nhận CK ghi tay qua laCkTrenPhieu của domain, không so chữ 'Trên phiếu' (dữ liệu giữ nguyên) (đóng góp)
 // [2026-11-20 khanhtd] TRA-CUU — tra chính sách mua hàng theo một mã: chạy đúng bộ máy của phiếu nhập trên phiếu giả một dòng (đóng góp)
 /**
  * TRA CHÍNH SÁCH THEO MÃ HÀNG — dùng cho màn TC01 của phân hệ Tra cứu (modules/tra-cuu, gọi qua HTTP).
@@ -12,7 +13,7 @@
  * Chỉ đọc: không lưu phiếu, không chạm sổ.
  */
 import {
-  computeDoc, exclusiveBySku, giftItemsOf, giftPlan, isExclusive, policiesFor, policyApplies, priceFor, promoBoard, syncGifts, POLICY_LABEL, STACK_KINDS,
+  computeDoc, exclusiveBySku, giftItemsOf, laCkTrenPhieu, giftPlan, isExclusive, policiesFor, policyApplies, priceFor, promoBoard, syncGifts, POLICY_LABEL, STACK_KINDS,
   type ItemDiscount, type PDoc, type Policy, type PolicyKind, type ProductUnit, type PromoRow, type SupplierProduct,
 } from '@bizcity/mua-hang-domain';
 import type { Db } from '../../db/client.js';
@@ -77,7 +78,7 @@ export function traChinhSach(i: TraInput): TraResult {
   const ctx = { date: i.date, partnerCode: i.partnerCode, brandCode: i.brandCode, branchCode: i.branchCode, sku: i.sku };
   const line = calc.lines.find((l) => l.lineKey === 'L1')!;
   const lineSrc = calc.trace.find((t) => t.kind === 'item_discount' || t.kind === 'qty_tier')?.policy;
-  const orderSrc = calc.trace.find((t) => t.kind === 'trade_discount' && t.policy !== 'Trên phiếu')?.policy;
+  const orderSrc = calc.trace.find((t) => t.kind === 'trade_discount' && !laCkTrenPhieu(t))?.policy;
 
   const alone = (p: Policy) => {
     const one = { ...base, lines: syncGifts(base, [p]).lines };
