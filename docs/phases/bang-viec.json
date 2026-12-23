@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 33
+      "count": 36
     },
     {
       "key": "merging",
@@ -15,7 +15,7 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 38
+      "count": 37
     },
     {
       "key": "todo",
@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 101
+      "count": 99
     },
     {
       "key": "paused",
@@ -12568,8 +12568,14 @@
       "title": "i18n: Bán hàng VI/EN, đủ tiêu chí 100 §6, gồm phép thử bút toán hai ngôn ngữ",
       "priority": "P1",
       "status": "partial",
-      "column": "partial",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "H-Joyy (s047-20)",
+        "branch": "feat/s047-20-ban-hang-pr2",
+        "state": "đang làm",
+        "since": "2026-12-23",
+        "dot": "PHASE-047 · S047-20 PR hai — Bán hàng: chuyển chữ cứng còn lại của phan-he/ban-hang (biểu đồ, báo c…"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -12905,9 +12911,15 @@
       "phase": "PHASE-047",
       "title": "SUC-02 · = S046-9e (phần danh sách) — LIST: ThanhDanhSach thành adapter của list-actions (ActionDef[]); lõi thêm G3 nút Thêm ▾ theo loại + chip trạng thái có s…",
       "priority": "P1",
-      "status": "blocked",
-      "column": "blocked",
-      "claim": null,
+      "status": "partial",
+      "column": "doing",
+      "claim": {
+        "who": "H-Joyy (s047-46-48)",
+        "branch": "feat/s047-46-48-loi-0911",
+        "state": "đang làm",
+        "since": "2026-12-23",
+        "dot": "Lane 2 · S047-46 + S047-48 — lõi 0.9.11 đã có SUC-02 / SUC-04: S047-46 Đợt 2 / 3 (thanh danh sách d…"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -12932,8 +12944,14 @@
       "title": "SUC-04 · = S046-9d — DIALOG + ô nhập: Modal / Field / NumInput / Money / NgayInput sang form-kit / filter-kit / dialog-host; sửa Modal đóng khi Esc lúc form cò…",
       "priority": "P1",
       "status": "partial",
-      "column": "partial",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "H-Joyy (s047-46-48)",
+        "branch": "feat/s047-46-48-loi-0911",
+        "state": "đang làm",
+        "since": "2026-12-23",
+        "dot": "Lane 2 · S047-46 + S047-48 — lõi 0.9.11 đã có SUC-02 / SUC-04: S047-46 Đợt 2 / 3 (thanh danh sách d…"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
