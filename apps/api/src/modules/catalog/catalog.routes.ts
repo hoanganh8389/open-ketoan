@@ -15,6 +15,7 @@
  *   PUT    /api/v1/catalog/price-lists/:code/branches gán chi nhánh
  *   GET    /api/v1/catalog/price-lists/:code/rows     lưới giá: mọi mặt hàng × ĐVT, giá bảng này + giá công ty
  *   PUT    /api/v1/catalog/price-lists/:code/prices   ghi nhiều ô giá (price null = bỏ giá)
+ *   GET    /api/v1/catalog/price-lists/:code/history  lịch sử giá (NT-DM-031): giá cũ → giá mới từng ô, người làm, nguồn
  *   GET    /api/v1/catalog/feed/meta?since=           luồng thay đổi: nhóm hàng, bảng giá, gán chi nhánh, mục đã xoá
  *   GET    /api/v1/catalog/feed/products?after=&limit= luồng thay đổi mặt hàng (kèm đơn vị tính)
  *   GET    /api/v1/catalog/feed/prices?after=&limit=   luồng thay đổi dòng giá
@@ -24,6 +25,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
+import { lichSuGia } from './lich-su-gia.js'; // [2026-12-23 02:23 PM Võ Hoàng] NGHIEM-THU — NT-DM-031 (đóng góp)
 import { db, type Db } from '../../db/client.js';
 import { sql } from 'kysely';
 import { authOf, requirePermission } from '../../core/auth.js';
@@ -136,6 +138,15 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
     preHandler: requirePermission('catalog:read'),
     schema: { tags, summary: 'Lưới giá của bảng giá: mọi mặt hàng × ĐVT (kể cả ô chưa khai), kèm giá bảng giá công ty', params: z.object({ code: code.min(1) }) },
     handler: async (req) => ok(await listPriceRows(db, authOf(req).tenantId, req.params.code)),
+  });
+
+  // [2026-12-23 02:23 PM Võ Hoàng] NGHIEM-THU — NT-DM-031 (chốt 24/12): lịch sử giá của bảng giá — đọc nhật ký bằng chứng của các lần Ghi giá (sửa tay / Excel) (đóng góp)
+  r.get('/api/v1/catalog/price-lists/:code/history', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags, summary: 'Lịch sử giá của bảng giá: mỗi ô đổi giá một dòng (thời gian, người làm, mã, ĐVT, giá cũ → giá mới, nguồn sửa tay / Excel); tối đa 500 lần ghi gần nhất',
+      params: z.object({ code: code.min(1) }),
+      querystring: z.object({ sku: sku.optional(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }) },
+    handler: async (req) => ok(await lichSuGia(db, authOf(req).tenantId, req.params.code, req.query)),
   });
 
   // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN — #20b tỷ lệ lãi theo nhóm hàng + xem trước giá đề xuất của một bảng giá (chỉ đọc) (đóng góp)
