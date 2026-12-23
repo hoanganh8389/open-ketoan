@@ -16,10 +16,8 @@
  * cùng tệp thì chỉ đổi tên nút đổi tên. Mặt hàng: mã mới = mã hoá ba cấp đầu + số thứ tự; mã hàng + mã vạch cũ vào ô Barcode
  * ("mã vạch/mã cũ") để quét hoặc gõ mã nào cũng ra; mặt hàng đã có mã cũ trong Barcode thì bỏ qua (nạp lại không nhân đôi).
  * Làm mới: xoá vĩnh viễn mặt hàng CHƯA có chứng từ / sổ / tồn (dòng bị chặn báo lại), nhóm hàng không cố định không còn
- * mặt hàng, và toàn bộ bảng nhận diện mã hàng NCC. Dòng xoá chép ra JSONL (DATA_DIR/trien-khai/<đơn vị>/<yyyy-mm>.jsonl).
+ * mặt hàng, và toàn bộ bảng nhận diện mã hàng NCC. Dòng xoá chép vào nhật ký kiểm toán (audit_logs).
  */
-import { appendFile, mkdir } from 'node:fs/promises';
-import path from 'node:path';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
@@ -34,7 +32,7 @@ import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
 import { addTombstones } from './catalog.service.js';
 import { importProducts, type ImportRow } from './catalog-import.js';
-import { capNhomOf, doDaiCongDon, KHOA_CAP_NHOM, loiCapNhom, type CapNhom } from './cap-nhom.js';
+import { capNhomOf, capToiThieu, doDaiCongDon, KHOA_CAP_NHOM, loiCapNhom, type CapNhom } from './cap-nhom.js';
 
 const tags = ['Triển khai danh mục'];
 const ENVS = ['CATALOG_DEPLOY_PASSWORD', 'CATALOG_WIPE_PASSWORD'] as const;
@@ -42,18 +40,9 @@ const TIEN_TO = 'N';
 const TEN_MAX = 50;
 const matKhau = (trx: Db, tenantId: string, password: string | undefined) => checkConfigPassword(trx, tenantId, password, 'triển khai danh mục', 'wipePassword', ENVS);
 
-let hangGhi: Promise<unknown> = Promise.resolve();
-/** Chép thay đổi / dòng đã xoá ra JSONL (chỉ ghi thêm), lần lượt để dòng không chen nhau. */
-function ghiNhatKy(tenantId: string, event: string, user: string, data: unknown): Promise<void> {
-  const run = hangGhi.then(async () => {
-    const ts = new Date().toISOString();
-    const dir = path.resolve(process.env.DATA_DIR ?? './data', 'trien-khai', String(tenantId).replace(/[^0-9a-zA-Z_-]/g, ''));
-    await mkdir(dir, { recursive: true });
-    await appendFile(path.join(dir, `${ts.slice(0, 7)}.jsonl`), JSON.stringify({ ts, event, user, data }) + '\n', 'utf8');
-  });
-  // nuot-loi: hàng đợi chỉ giữ thứ tự ghi; lỗi của lượt này trả cho người gọi qua `run`
-  hangGhi = run.catch(() => undefined);
-  return run as Promise<void>;
+/** Chép thay đổi / dòng đã xoá vào nhật ký kiểm toán (audit_logs.before) — xoá vĩnh viễn vẫn tra lại được dòng cũ. */
+function ghiNhatKy(trx: Db | ActionTx, ai: { tenantId: string; actor: string }, event: string, data: unknown): Promise<void> {
+  return writeAudit(trx as unknown as Db, { tenantId: ai.tenantId, actor: ai.actor, action: `catalog.deploy.${event}`, objectType: 'catalog_deploy', objectId: event, before: data });
 }
 
 // ── Cấp nhóm ───────────────────────────────────────────────────────────────
@@ -72,7 +61,7 @@ async function datCapNhom(trx: ActionTx, who: { tenantId: string; actor: string;
     .filter((r) => moi.lens[r.level - 1] !== undefined && r.skuCode.length !== moi.lens[r.level - 1]);
   if (i.apply) {
     await setSetting(trx as unknown as Db, who, KHOA_CAP_NHOM, { value: JSON.stringify(moi), reason: 'Triển khai danh mục: đổi cấp nhóm hàng' });
-    await ghiNhatKy(who.tenantId, 'group-levels', who.actor, { truoc: cu, sau: moi });
+    await ghiNhatKy(trx, who, 'group-levels', { truoc: cu, sau: moi });
   }
   return { truoc: cu, sau: moi, nhomLech: lech.length, viDuLech: lech.slice(0, 20) };
 }
@@ -146,7 +135,7 @@ async function napCay(trx: ActionTx, tenantId: string, actor: string, i: { rows:
         ON CONFLICT (tenant_id, kind, code) DO UPDATE SET name = EXCLUDED.name, sku_code = EXCLUDED.sku_code, updated_at = now(), updated_by = EXCLUDED.updated_by`.execute(trx);
     }
     await writeAudit(trx, { tenantId, actor, action: 'catalog.deploy.tree', objectType: 'item_class:group', objectId: '*', after: tom });
-    await ghiNhatKy(tenantId, 'tree', actor, { ...tom, nut: dong.filter((x) => x.action !== 'same').map((x) => [x.ma, x.name]) });
+    await ghiNhatKy(trx, { tenantId, actor }, 'tree', { ...tom, nut: dong.filter((x) => x.action !== 'same').map((x) => [x.ma, x.name]) });
   }
   return { ...tom, rows: dong };
 }
@@ -171,7 +160,7 @@ function suaTen(name: string, oldSku: string, daDung: Set<string>): { ten: strin
 }
 
 type NhomDong = { code: string; name: string; parent_code: string | null; sku_code: string };
-interface NguCanhHang { byCode: Map<string, NhomDong>; maCuDaNap: Map<string, string>; tenDaDung: Set<string>; soCuoi: (prefix: string) => number }
+interface NguCanhHang { capMin: number; byCode: Map<string, NhomDong>; maCuDaNap: Map<string, string>; tenDaDung: Set<string>; soCuoi: (prefix: string) => number }
 
 /** Chuỗi nhóm từ cấp 1 tới nhóm (bỏ nút gốc chung "Nhóm hàng"). */
 function chuoiNhom(byCode: Map<string, NhomDong>, code: string): NhomDong[] {
@@ -180,11 +169,12 @@ function chuoiNhom(byCode: Map<string, NhomDong>, code: string): NhomDong[] {
   return up.filter((x) => x.parent_code || !/^nhóm hàng$/i.test(x.name.trim()));
 }
 
-function loiNhomHang(r: HangCu, g: NhomDong | undefined, ba: NhomDong[]): string[] {
+function loiNhomHang(r: HangCu, g: NhomDong | undefined, ch: NhomDong[], capMin: number): string[] {
+  const ba = ch.slice(0, 3);
   const loi: string[] = [];
   if (!r.name.trim()) loi.push('thiếu tên hàng');
   if (!g) loi.push(`chưa chọn nhóm mới cho dòng này (nhóm "${r.groupCode}" chưa có)`);
-  else if (ba.length < 3) loi.push('nhóm phải từ cấp 3 trở xuống');
+  else if (ch.length < capMin) loi.push(`nhóm phải chọn tới cấp ${capMin}`);
   else if (ba.some((x) => !x.sku_code)) loi.push('nhóm ba cấp đầu còn thiếu mã hoá');
   return loi;
 }
@@ -204,7 +194,7 @@ function xetHang(r: HangCu, nc: NguCanhHang): DongHang {
   const daCo = nc.maCuDaNap.get(oldSku.toUpperCase()) ?? nc.maCuDaNap.get(r.barcode.trim().toUpperCase() || '-');
   if (daCo) return { ...base, sku: daCo, name: r.name, action: 'skip', ghiChu: ['đã nạp (mã cũ có trong Barcode)'] };
   const ba = ch.slice(0, 3);
-  const loi = loiNhomHang(r, g, ba);
+  const loi = loiNhomHang(r, g, ch, nc.capMin);
   if (loi.length) return { ...base, sku: '', name: r.name, action: 'error', ghiChu: loi };
   const prefix = ba.map((x) => x.sku_code).join('');
   const n = nc.soCuoi(prefix);
@@ -226,7 +216,7 @@ async function nguCanhHang(t: Db, tenantId: string): Promise<NguCanhHang> {
     daCap.set(prefix, truoc + 1);
     return truoc + 1;
   };
-  return { byCode: new Map(nhom.map((g) => [g.code, g])), maCuDaNap, tenDaDung: new Set(hang.map((p) => thuong(p.name))), soCuoi };
+  return { capMin: capToiThieu(await capNhomOf(t, tenantId)), byCode: new Map(nhom.map((g) => [g.code, g])), maCuDaNap, tenDaDung: new Set(hang.map((p) => thuong(p.name))), soCuoi };
 }
 
 interface Ai { tenantId: string; actor: string; by: string }
@@ -240,7 +230,7 @@ async function napHang(trx: ActionTx, ai: Ai, i: { rows: HangCu[]; apply: boolea
   for (const x of kq.rows) if (x.action === 'error') { const d = tao.find((y) => y.row === x.row)!; d.action = 'error'; d.ghiChu.push(...x.errors); }
   const dem = (a: DongHang['action']) => dong.filter((x) => x.action === a).length;
   const tom = { taoMoi: dem('create'), boQua: dem('skip'), loi: dem('error') };
-  if (i.apply) await ghiNhatKy(tenantId, 'items', actor, { ...tom, hang: dong.filter((x) => x.action === 'create').map((x) => [x.sku, x.oldSku, x.name]) });
+  if (i.apply) await ghiNhatKy(trx, { tenantId, actor }, 'items', { ...tom, hang: dong.filter((x) => x.action === 'create').map((x) => [x.sku, x.oldSku, x.name]) });
   return { ...tom, rows: dong };
 }
 
@@ -278,7 +268,7 @@ async function hangXoaDuoc(trx: Db, tenantId: string) {
 async function xoaHang(trx: Db, tenantId: string, actor: string, ids: string[]) {
   if (!ids.length) return 0;
   const sp = (await sql<{ j: Record<string, unknown> }>`SELECT to_jsonb(p) AS j FROM products p WHERE tenant_id = ${tenantId} AND item_id::text = ANY(${ids})`.execute(trx)).rows.map((r) => r.j);
-  await ghiNhatKy(tenantId, 'purge-items', actor, sp);
+  await ghiNhatKy(trx, { tenantId, actor }, 'purge-items', { rows: sp });
   const skus = sp.map((p) => String(p.sku));
   await sql`SELECT set_config('bizcity.catalog_purge', 'on', true)`.execute(trx);
   await sql`DELETE FROM product_units WHERE tenant_id = ${tenantId} AND item_id::text = ANY(${ids})`.execute(trx);
@@ -308,14 +298,14 @@ const demNhanDien = async (t: Db, tenantId: string) => Number((await sql<{ n: st
 
 async function xoaNhanDien(t: Db, tenantId: string, actor: string) {
   const ds = (await sql<{ j: unknown }>`SELECT to_jsonb(a) AS j FROM supplier_item_aliases a WHERE tenant_id = ${tenantId}`.execute(t)).rows.map((r) => r.j);
-  await ghiNhatKy(tenantId, 'purge-aliases', actor, ds);
+  await ghiNhatKy(t, { tenantId, actor }, 'purge-aliases', { rows: ds });
   await sql`DELETE FROM supplier_item_aliases WHERE tenant_id = ${tenantId}`.execute(t);
 }
 
 async function xoaNhom(t: Db, tenantId: string, actor: string, nhom: string[]) {
   if (!nhom.length) return;
   const ds = (await sql<{ j: unknown }>`SELECT to_jsonb(c) AS j FROM item_classes c WHERE tenant_id = ${tenantId} AND kind = 'group' AND code = ANY(${nhom})`.execute(t)).rows.map((r) => r.j);
-  await ghiNhatKy(tenantId, 'purge-groups', actor, ds);
+  await ghiNhatKy(t, { tenantId, actor }, 'purge-groups', { rows: ds });
   await sql`DELETE FROM item_classes WHERE tenant_id = ${tenantId} AND kind = 'group' AND code = ANY(${nhom})`.execute(t);
   await sql`DELETE FROM item_classes c WHERE c.tenant_id = ${tenantId} AND c.kind IN ('industry', 'brand') AND c.code = ANY(${nhom})
     AND NOT EXISTS (SELECT 1 FROM products p WHERE p.tenant_id = c.tenant_id AND (p.industry_code = c.code OR p.brand_code = c.code))`.execute(t);

@@ -33,6 +33,8 @@ export const MA_NGAN_DAI: Record<number, number> = { 1: 2, 2: 3, 3: 1 };
 // [2026-12-23 11:30 PM Nguyễn Văn Thủy] TRIEN-KHAI-DM — số cấp + ký tự mã hoá + tên từng cấp theo cài đặt của đơn vị (GET /api/v1/catalog/group-levels) (đóng góp)
 export interface CapNhom { lens: number[]; names: string[] }
 export const CAP_NHOM_MAC_DINH: CapNhom = { lens: [2, 3, 1], names: ['Ngành hàng', 'Nhãn hàng', 'Nhóm hàng'] };
+/** Mặt hàng hoá luôn gắn nhóm cấp cuối (3 cấp → cấp 3, 5 cấp → cấp 5); nhóm mã linh động không tính. */
+export const capToiThieu = (c: CapNhom) => c.lens.length;
 /** Cấp nhóm hàng của đơn vị (mặc định 3 cấp 2 · 3 · 1 khi chưa tải xong). */
 export function useCapNhom(): CapNhom {
   const q = useQuery({ queryKey: ['catalog', 'group-levels'], queryFn: () => api.get<CapNhom>('/api/v1/catalog/group-levels'), staleTime: 300_000 });

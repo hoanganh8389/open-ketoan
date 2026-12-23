@@ -16,7 +16,7 @@ import { useAuth } from '@/lib/auth';
 import { ErrorBox, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { plain } from '@/components/pickers';
-import { indexNhom, useCapNhom, useNhomHang, type CapNhom } from '@/components/CayNhomHang';
+import { capToiThieu, indexNhom, useCapNhom, useNhomHang, type CapNhom } from '@/components/CayNhomHang';
 
 type Gui = <T>(p: string, body: Record<string, unknown>) => Promise<T>;
 const num = (n: number) => n.toLocaleString('vi-VN');
@@ -38,7 +38,7 @@ export function NutTrienKhai() {
       <button type="button" className="tk-an" aria-label="Cài đặt triển khai" onClick={() => setBuoc('mk')}><KeyRound size={13} /></button>
       {buoc === 'mk' && (
         <Modal small title="Cài đặt triển khai danh mục" onClose={() => setBuoc('dong')}
-          footer={<><button className="btn" onClick={() => setBuoc('dong')}>Đóng</button><button className="btn btn-primary" disabled={!mk} onClick={() => void mo()}>Mở</button></>}>
+          footer={<><button className="btn" onClick={() => setBuoc('dong')}>Đóng</button><button className="btn btn-primary" disabled={!mk} title={!mk ? 'Nhập mật khẩu trước' : undefined} onClick={() => void mo()}>Mở</button></>}>
           <div className="full">
             <label className="field"><span>Mật khẩu</span>
               <input className="input" type="password" autoFocus value={mk} onChange={(e) => setMk(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && mk) void mo(); }} /></label>
@@ -87,7 +87,7 @@ function useBuoc<T>(chay: (apply: boolean) => Promise<T>) {
   };
   const nut = (ghiDuoc: boolean, chu = 'Ghi') => (
     <div className="tk-buoc">
-      <button type="button" className="btn" disabled={dang} onClick={() => void lam(false)}>Xem trước</button>
+      <button type="button" className="btn" disabled={dang} title={dang ? 'Đang chạy — chờ xong' : undefined} onClick={() => void lam(false)}>Xem trước</button>
       <button type="button" className="btn btn-primary" disabled={dang || !xem || daGhi || !ghiDuoc} title={!xem ? 'Bấm Xem trước để kiểm thay đổi trước khi ghi' : undefined} onClick={() => void lam(true)}>{chu}</button>
       {dang && <span className="muted">Đang chạy…</span>}
       {daGhi && <span className="badge badge-green">Đã ghi</span>}
@@ -120,13 +120,13 @@ function TheCap({ gui }: { gui: Gui }) {
             onLen={(v) => dat({ ...cap, lens: cap.lens.map((x, j) => (j === i ? v : x)) })} />
         ))}
       </div>
-      <p className="muted" style={{ fontSize: 12 }}>Ba cấp đầu ghép đầu mã hàng (tổng 6 ký tự) + 3 số thứ tự — ví dụ mã hàng <b className="mono">{viDu}</b>. Cấp 4 trở đi chỉ chia nhỏ cây.</p>
+      <p className="muted" style={{ fontSize: 12 }}>Ba cấp đầu ghép đầu mã hàng (tổng 6 ký tự) + 3 số thứ tự — ví dụ mã hàng <b className="mono">{viDu}</b>. Cấp 4 trở đi chỉ chia nhỏ cây. Khai mặt hàng phải chọn đủ tới cấp cuối (trừ nhóm mã linh động như Dịch vụ, CCDC).</p>
       {b.nut(true)}
       <ErrorBox error={b.err || null} />
       {b.xem && (
         <div className="tk-tom">
           <span>Đang: <b>{b.xem.truoc.lens.length} cấp ({b.xem.truoc.lens.join(' · ')})</b></span>
-          <span>Sau: <b>{b.xem.sau.lens.length} cấp ({b.xem.sau.lens.join(' · ')})</b> — {b.xem.sau.names.join(' → ')}</span>
+          <span>Sau: <b>{b.xem.sau.lens.length} cấp ({b.xem.sau.lens.join(' · ')})</b> — {b.xem.sau.names.join(' → ')} · mặt hàng chọn tới <b>cấp {capToiThieu(b.xem.sau)}</b></span>
           <span>Nhóm có mã hoá lệch độ dài mới: <b>{num(b.xem.nhomLech)}</b>{b.xem.nhomLech ? ' (nên Làm mới nhóm hàng trước)' : ''}</span>
         </div>
       )}
@@ -209,12 +209,12 @@ function TheCay({ gui }: { gui: Gui }) {
 // ── 3. Mặt hàng ───────────────────────────────────────────────────────────
 interface HangTep { row: number; oldSku: string; barcode: string; name: string; unit: string; nhomCu: string }
 interface DongHang { row: number; oldSku: string; sku: string; name: string; unit: string; barcode: string; groupName: string; action: 'create' | 'skip' | 'error'; ghiChu: string[] }
-/** Gợi ý ghép nhóm cũ (3 cấp) sang cây 5 cấp mẫu ngành bán lẻ — sửa lại được trên bảng ghép. */
+/** Gợi ý ghép nhóm cũ (3 cấp) sang nút cấp 5 của cây mẫu ngành bán lẻ (mục "khác" của nhánh gần nhất) — sửa lại được trên bảng ghép. */
 const GOI_Y: Record<string, string> = {
-  hoaqua: '10010102', raucuqua: '10010101', dogiadung: '30020101', luongthucthucpham: '20030303', dauangiavi: '20030202',
-  suatuoisuabotsuachua: '10020102', banhkeohoaquasay: '20010101', hoachattayrua: '20060101', thucphamtuoisong: '10010303',
-  chaypot: '30030101', vattutieuhao: '30020106', thucphamdonglanh: '10020205', thucphamchebien: '10020402', ruoubia: '20020102',
-  thucphamchucnang: '20020107', bophomaitrungkem: '10020101', hoamypham: '200502', tracafenuocngot: '200201', khangiay: '20070101', taisancodinh: '30030101',
+  hoaqua: '1001010201', raucuqua: '1001010101', dogiadung: '3002010106', luongthucthucpham: '2003030305', dauangiavi: '2003020107',
+  suatuoisuabotsuachua: '2001020205', banhkeohoaquasay: '2001010111', hoachattayrua: '2006010112', thucphamtuoisong: '1001020401',
+  chaypot: '3003010101', vattutieuhao: '3002010604', thucphamdonglanh: '1002020506', thucphamchebien: '1002040202', ruoubia: '2002010203',
+  thucphamchucnang: '2002010701', bophomaitrungkem: '1002010102', hoamypham: '2005020211', tracafenuocngot: '2002010509', khangiay: '2007010103', taisancodinh: '3003010101',
 };
 function docHang(aoa: string[][]): HangTep[] {
   const h = aoa.findIndex((r) => r.some((x) => /^mã hàng$/i.test(x)) && r.some((x) => /^tên hàng$/i.test(x)));
@@ -241,7 +241,8 @@ function TheHang({ gui }: { gui: Gui }) {
   const ix = useMemo(() => indexNhom(q.data), [q.data]);
   const hang = useMemo(() => (tep && sheet ? docHang(tep.doc(sheet)) : []), [tep, sheet]);
   const nhomCu = useMemo(() => { const m = new Map<string, number>(); for (const h of hang) m.set(h.nhomCu, (m.get(h.nhomCu) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); }, [hang]);
-  const chonDuoc = useMemo(() => (q.data ?? []).filter((c) => ix.level(c.code) >= 3 && !c.flexibleCode).map((c) => ({ code: c.code, nhan: `${maHien(c.code)} · ${ix.path(c.code)}` })).sort((a, b) => a.nhan.localeCompare(b.nhan)), [q.data, ix]);
+  const capMin = capToiThieu(useCapNhom());
+  const chonDuoc = useMemo(() => (q.data ?? []).filter((c) => ix.level(c.code) >= capMin && !c.flexibleCode).map((c) => ({ code: c.code, nhan: `${maHien(c.code)} · ${ix.path(c.code)}` })).sort((a, b) => a.nhan.localeCompare(b.nhan)), [q.data, ix, capMin]);
   const coMa = new Set(chonDuoc.map((x) => x.code));
   const nhomMoi = (cu: string) => ghep[cu] ?? (coMa.has(`N${GOI_Y[khoa(cu)] ?? ''}`) ? `N${GOI_Y[khoa(cu)]}` : '');
   const b = useBuoc((apply) => gui<{ taoMoi: number; boQua: number; loi: number; rows: DongHang[] }>('items', {
@@ -267,7 +268,7 @@ function TheHang({ gui }: { gui: Gui }) {
       </div>}
       {nhomCu.length > 0 && (
         <div className="tk-cap" style={{ gridTemplateColumns: '240px 60px minmax(0, 640px)', maxWidth: 'none', marginBottom: 8 }}>
-          <b>Nhóm cũ</b><b>Số MH</b><b>Ghép vào nhóm mới (cấp 3 trở xuống)</b>
+          <b>Nhóm cũ</b><b>Số MH</b><b>Ghép vào nhóm mới (cấp {capMin})</b>
           {nhomCu.map(([cu, n]) => (
             <FragmentGhep key={cu} cu={cu} n={n} value={nhomMoi(cu)} ds={chonDuoc} onChange={(v) => { setGhep({ ...ghep, [cu]: v }); b.datLai(); }} />
           ))}
@@ -304,7 +305,7 @@ function TheLamMoi({ gui }: { gui: Gui }) {
   return (
     <>
       <div className="tk-buoc">{o('items', 'Xoá toàn bộ mặt hàng')}{o('groups', 'Xoá nhóm hàng (trừ nhóm cố định)')}{o('aliases', 'Xoá bảng nhận diện mã hàng NCC')}</div>
-      <p className="muted" style={{ fontSize: 12 }}>Xoá vĩnh viễn, không vào thùng rác (bản chép ra tệp nhật ký JSONL trên máy chủ). Mặt hàng đã có chứng từ, sổ, tồn kho thì giữ lại.</p>
+      <p className="muted" style={{ fontSize: 12 }}>Xoá vĩnh viễn, không vào thùng rác (dòng xoá được chép vào nhật ký kiểm toán). Mặt hàng đã có chứng từ, sổ, tồn kho thì giữ lại.</p>
       {b.xem && <label className="tk-buoc"><input type="checkbox" checked={hieu} onChange={(e) => setHieu(e.target.checked)} /> Tôi hiểu dữ liệu trên bị xoá vĩnh viễn</label>}
       {b.nut(hieu, 'Xoá vĩnh viễn')}
       <ErrorBox error={b.err || null} />

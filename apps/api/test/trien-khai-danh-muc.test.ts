@@ -12,14 +12,14 @@ let tid = '';
 const MK = 'Thuy!@#'; // vitest.config.ts đặt CATALOG_WIPE_PASSWORD cho CSDL test
 const cay = [
   { code: '10', name: 'Freshfood' }, { code: '1001', name: 'UltraFresh' }, { code: '100101', name: 'Rau, củ, quả' },
-  { code: '10010101', name: 'Rau, củ' }, { code: '1001010101', name: 'Rau ăn lá' }, { code: '10010102', name: 'Trái cây' },
-  { code: '20', name: 'FMCG' }, { code: '2001', name: 'Bánh kẹo' }, { code: '200101', name: 'Bánh, kẹo' }, { code: '20010101', name: 'Bánh' },
+  { code: '10010101', name: 'Rau, củ' }, { code: '1001010101', name: 'Rau ăn lá' }, { code: '10010102', name: 'Trái cây' }, { code: '1001010201', name: 'Nho' },
+  { code: '20', name: 'FMCG' }, { code: '2001', name: 'Bánh kẹo' }, { code: '200101', name: 'Bánh, kẹo' }, { code: '20010101', name: 'Bánh' }, { code: '2001010101', name: 'Bánh quy' },
 ];
 const ten60 = 'Bàn chải đánh răng siêu mềm cho bé từ 2 tuổi trở lên loại cao cấp';
 const hang = [
-  { row: 2, oldSku: 'SP002521', barcode: '', name: 'Nho sữa đỏ', unit: 'Kg', groupCode: '10010102' },
-  { row: 3, oldSku: '4067796149500', barcode: '4067796149500', name: ten60, unit: 'Cái', groupCode: '20010101' },
-  { row: 4, oldSku: 'SP000111', barcode: '893000111', name: 'Nho sữa đỏ', unit: 'Kg', groupCode: '10010102' },
+  { row: 2, oldSku: 'SP002521', barcode: '', name: 'Nho sữa đỏ', unit: 'Kg', groupCode: '1001010201' },
+  { row: 3, oldSku: '4067796149500', barcode: '4067796149500', name: ten60, unit: 'Cái', groupCode: '2001010101' },
+  { row: 4, oldSku: 'SP000111', barcode: '893000111', name: 'Nho sữa đỏ', unit: 'Kg', groupCode: '1001010201' },
   { row: 5, oldSku: 'SP000999', barcode: '', name: 'Cải ngọt', unit: 'Kg', groupCode: '1001' },
 ];
 
@@ -80,6 +80,14 @@ describe('Triển khai danh mục hàng hoá', () => {
     expect(p[2]!.barcode).toBe('4067796149500');
     const lai = await call(t, 'POST', '/api/v1/catalog/deploy/items', { password: MK, rows: hang, apply: false });
     expect(lai.body.data).toMatchObject({ taoMoi: 0, boQua: 3 });
+  });
+
+  it('5 cấp: mặt hàng phải chọn tới cấp 5 (nhóm cấp 4 báo lỗi)', async () => {
+    const r = [{ row: 9, oldSku: 'SP777', barcode: '', name: 'Rau muống', unit: 'Bó', groupCode: '10010101' }];
+    const x4 = await call(t, 'POST', '/api/v1/catalog/deploy/items', { password: MK, rows: r, apply: false });
+    expect(x4.body.data.rows[0].ghiChu.join(' ')).toContain('cấp 5');
+    const x5 = await call(t, 'POST', '/api/v1/catalog/deploy/items', { password: MK, rows: [{ ...r[0], groupCode: '1001010101' }], apply: false });
+    expect(x5.body.data.taoMoi).toBe(1);
   });
 
   it('làm mới: xem trước đếm, ghi xoá vĩnh viễn mặt hàng, nhóm hàng, bảng nhận diện NCC', async () => {

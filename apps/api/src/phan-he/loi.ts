@@ -77,7 +77,7 @@ import { lotRoutes } from '../modules/lots/lots.routes.js';
 import { voucherTemplateRoutes } from '../modules/voucher-templates/voucher-template.routes.js';
 import { signatureRoutes } from '../modules/signatures/signature.routes.js';
 import { mountPrintRoutes, printProfileActions, type PrintOptions } from '@bizcity/platform/core/print'; // S046-14 lượt C: bản của lõi (hồ sơ in + cấu hình mẫu in)
-// [2026-11-11 Nguyễn Văn Thủy] hồ sơ in HT16 (đóng góp)
+// [2026-11-11 12:00 AM Nguyễn Văn Thủy] HT16 — hồ sơ in HT16 (đóng góp)
 import { mergePrintProfile, printProfileSchema, type PrintProfileInput } from '@ketoan/contracts'; import type { Db as AppDb } from '../db/client.js'; // S046-14 lượt C: khuôn hồ sơ in kế toán truyền vào lõi
 import { referenceDocumentRoutes } from '../modules/reference-documents/reference-document.routes.js';
 import { docRefRoutes } from '../modules/doc-refs/doc-ref.routes.js';

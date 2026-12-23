@@ -13,6 +13,8 @@ import type { Db } from '../../db/client.js';
 export interface CapNhom { lens: number[]; names: string[] }
 export const KHOA_CAP_NHOM = 'bizcity.item.group_levels';
 export const CAP_NHOM_MAC_DINH: CapNhom = { lens: [2, 3, 1], names: ['Ngành hàng', 'Nhãn hàng', 'Nhóm hàng'] };
+/** Mặt hàng hoá luôn gắn nhóm cấp cuối (3 cấp → cấp 3, 5 cấp → cấp 5); nhóm mã linh động không tính. */
+export const capToiThieu = (c: CapNhom) => c.lens.length;
 /** Tổng ký tự ba cấp đầu (đầu mã hàng 9 số). */
 export const DAU_MA = 6;
 
