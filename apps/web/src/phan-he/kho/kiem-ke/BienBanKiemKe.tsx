@@ -21,7 +21,7 @@ import { HelpDrawer } from '@/components/HelpDrawer';
 import { ChonKho, khoCodeOf, useKho } from '@/components/phieu-hang/ChonKho';
 import { TepChungTu } from '@/components/dinh-kem/TepChungTu';
 import { useScreenActions } from '@/lib/screenActions';
-import { CAUSE_TEXT, causesFor, diffOf, kkApi, qty, viDate, type CauseKind, type KkCause, type KkDoc, type KkHang, type KkInput, type KkLine, type KkMember } from './api';
+import { CAUSE_TEXT, causesFor, diffOf, ghepSoTon, kkApi, qty, tuNhiemVu, viDate, type CauseKind, type KkCause, type KkDoc, type KkHang, type KkInput, type KkLine, type KkMember } from './api';
 import { BlockedHint } from '@/components/BlockedHint';
 import { OQuetMa } from './OQuetMa';
 import { NgayInput } from '@/components/NgayInput';
@@ -31,7 +31,6 @@ import { KhungThongTin, NhomThongTin, PhanPhieu, ThanhBang } from '@/components/
 import { BangDong } from '@/components/khung/BangDong';
 import { hoiNhap, hoiXacNhan } from '@/components/khung/HopXacNhan';
 
-const lotKey = (l: Pick<KkLine, 'sku' | 'lotNo'>) => `${l.sku}|${l.lotNo}`;
 
 export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onClose: () => void; onChanged: (d: KkDoc) => void }) {
   const tt = useScreenActions('kho.kiem-ke'); // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: nút theo thao tác đã đăng ký của màn KHO02 (đóng góp)
@@ -104,11 +103,12 @@ export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onC
     setBusy(true); setErr('');
     try {
       const b = await kkApi.book({ branchCode: v.branchCode, warehouse: v.warehouseCode, date: v.countDate, ...(v.id ? { exceptId: v.id } : {}) });
-      const old = new Map(v.lines.map((l) => [lotKey(l), l]));
-      const lines: KkLine[] = b.lines.map((l) => { const o = old.get(lotKey(l)); return { ...l, countedQty: o?.countedQty ?? l.bookQty, poorQty: o?.poorQty ?? 0, lostQty: o?.lostQty ?? 0, actualExpDate: o?.actualExpDate, note: o?.note }; });
-      for (const o of v.lines) if (o.newLot && !lines.some((l) => lotKey(l) === lotKey(o))) lines.push(o);
-      set({ warehouseCode: b.warehouse, lines });
-      setMsg(`Đã lấy ${b.lines.length} dòng theo sổ kho ${b.warehouse || 'mặc định'} đến ${viDate(v.countDate)}.`);
+      // [2026-12-23 02:23 PM kiennt] NT-KHO-018 — tồn đã trừ đơn máy bán chờ chốt ngày; dòng từ nhiệm vụ kiểm kê giữ nguyên (đóng góp)
+      const giu = v.lines.filter(tuNhiemVu).length;
+      set({ warehouseCode: b.warehouse, lines: ghepSoTon(v.lines, b.lines) });
+      setMsg([`Đã lấy ${b.lines.length} dòng theo sổ kho ${b.warehouse || 'mặc định'} đến ${viDate(v.countDate)}.`,
+        b.pendingDocs ? `Đã tính ${b.pendingDocs} chứng từ máy bán chờ chốt ngày.` : b.pendingDocs === null ? 'Chưa trừ được đơn máy bán chờ chốt ngày — chốt ngày rồi lấy lại số tồn.' : '',
+        giu ? `Giữ nguyên ${giu} dòng từ nhiệm vụ kiểm kê (tồn chụp lúc đếm).` : ''].filter(Boolean).join(' '));
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   };
 
@@ -196,7 +196,7 @@ export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onC
         <PhanPhieu ten="Vật tư, hàng hoá" so={v.lines.length} khongDau>
           <ThanhBang
             trai={draft && <>
-              <button type="button" className="btn btn-sm btn-primary" disabled={busy || !v.branchCode} onClick={() => void layTon()} title={!v.branchCode ? 'Chọn chi nhánh trước' : 'Điền mọi mặt hàng × lô có tồn hoặc có phát sinh trong tháng ở kho kiểm, đến hết ngày kiểm kê'}>Lấy số tồn</button>
+              <button type="button" className="btn btn-sm btn-primary" disabled={busy || !v.branchCode} onClick={() => void layTon()} title={!v.branchCode ? 'Chọn chi nhánh trước' : 'Điền mọi mặt hàng × lô có tồn hoặc có phát sinh trong tháng ở kho kiểm, đến hết ngày kiểm kê, đã trừ đơn máy bán chờ chốt ngày'}>Lấy số tồn</button>
               {/* [2026-11-27 kiennt] NT-KHO-008 — thêm tay một dòng: mã hàng / số lô / HSD chưa có hoặc đã hết trong sổ nhưng thực tế còn ở cửa hàng (đóng góp) */}
               <button type="button" className="btn btn-sm" disabled={!v.branchCode} onClick={themDong} title={!v.branchCode ? 'Chọn chi nhánh trước' : 'Hàng có thực tế nhưng sổ không có — số theo sổ = 0, ghi nhận chênh lệch thì nhập thừa đúng lô / HSD'}><Plus size={13} /> Thêm dòng</button>
               <BlockedHint blocked={!v.branchCode ? { why: 'Chưa chọn chi nhánh kiểm kê', fix: 'Chọn chi nhánh (và kho) ở phần thông tin trên rồi quét mã' } : null}>
@@ -213,7 +213,7 @@ export function BienBanKiemKe({ value, onClose, onChanged }: { value: KkDoc; onC
             { key: 'lot', ten: 'Số lô', o: (l, i) => (tayOf(l) ? <input className="input mono" value={l.lotNo ?? ''} onChange={(e) => setLine(i, { lotNo: e.target.value })} placeholder="Số lô" style={{ minWidth: 80 }} /> : <span className="mono">{l.lotNo}</span>) },
             { key: 'exp', ten: 'HSD sổ', title: 'HSD ghi trên sổ (lô)', o: (l, i) => (tayOf(l) ? <NgayInput className="input" value={l.expDate ?? ''} title="Hạn dùng của lô (thêm tay)" onChange={(e) => setLine(i, { expDate: e.target.value || undefined, actualExpDate: e.target.value || undefined })} /> : viDate(l.expDate)) },
             { key: 'actExp', ten: 'HSD thực tế', title: 'HSD thực tế trên hàng; khác sổ thì đánh dấu (chưa đổi HSD của lô trong sổ)', o: (l, i) => <NgayInput className={`input ${l.actualExpDate && l.expDate && l.actualExpDate !== l.expDate ? 'kk-warn' : ''}`} disabled={!draft} value={l.actualExpDate ?? ''} title={l.actualExpDate && l.expDate && l.actualExpDate !== l.expDate ? 'HSD thực tế khác sổ' : undefined} onChange={(e) => setLine(i, { actualExpDate: e.target.value || undefined })} /> },
-            { key: 'book', ten: 'Theo sổ', so: true, title: 'Tồn theo sổ đến hết ngày kiểm kê', o: (l) => qty(l.bookQty), cong: qty(totals.book) },
+            { key: 'book', ten: 'Theo sổ', so: true, title: 'Tồn theo sổ đến hết ngày kiểm kê, đã trừ đơn máy bán chờ chốt ngày', o: (l) => qty(l.bookQty), cong: qty(totals.book) },
             { key: 'counted', ten: 'Theo kiểm kê', so: true, title: 'Số đếm thực tế (gồm cả hàng không đủ chất lượng)', o: (l, i) => <span data-kk-dem={l.lineKey} onKeyDown={(e) => { if (e.key === 'Enter' && draft) { e.preventDefault(); quetRef.current?.focus(); } }}><NumInput value={l.countedQty} blankZero={false} disabled={!draft} onChange={(n) => setLine(i, { countedQty: n ?? 0 })} /></span>, cong: qty(totals.counted) },
             { key: 'diff', ten: 'Chênh lệch', so: true, title: 'Kiểm kê − sổ: âm = thiếu, dương = thừa', oClass: (l) => (diffOf(l) < 0 ? 'kk-neg' : diffOf(l) > 0 ? 'kk-pos' : undefined), o: (l) => lechSo(diffOf(l)), cong: lechSo(totals.diff) },
             { key: 'poor', ten: 'Không đủ chất lượng', so: true, title: 'Hàng kém hoặc mất phẩm chất (hỏng, móp, hết hạn…) — chuyển kho cách ly chờ xử lý, không ghi giảm 156', o: (l, i) => <NumInput value={(l.poorQty ?? 0) + (l.lostQty ?? 0)} disabled={!draft} onChange={(n) => setLine(i, { poorQty: n ?? 0, lostQty: 0 })} />, cong: qty(totals.poor) },

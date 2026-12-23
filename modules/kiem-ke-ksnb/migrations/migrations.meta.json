@@ -1,0 +1,11 @@
+{
+  "format": "bizcity_migrations@0",
+  "files": [
+    {
+      "file": "0001_mod_kiem_ke_ksnb.sql",
+      "since": "0.1.0",
+      "reversible": false,
+      "sha256": "0fc682934e1363e4451d8a248aa5a7445fcb337c36cf8085d3853f3b51edd3e1"
+    }
+  ]
+}

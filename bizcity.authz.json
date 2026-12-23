@@ -2111,6 +2111,42 @@
       "module": "kho"
     },
     {
+      "key": "kiem-ke-ksnb:alert-explain",
+      "label": "KSNB — cửa hàng gửi giải trình cảnh báo",
+      "risk": "low",
+      "module": "kiem-ke-ksnb"
+    },
+    {
+      "key": "kiem-ke-ksnb:alert-handle",
+      "label": "KSNB — nhận xử lý, yêu cầu giải trình, kết luận, tạo / quét cảnh báo",
+      "risk": "low",
+      "module": "kiem-ke-ksnb"
+    },
+    {
+      "key": "kiem-ke-ksnb:control-read",
+      "label": "KSNB — xem dashboard, cảnh báo",
+      "risk": "low",
+      "module": "kiem-ke-ksnb"
+    },
+    {
+      "key": "kiem-ke-ksnb:count-entry-create",
+      "label": "Kiểm kê — đếm (nhiệm vụ được giao)",
+      "risk": "low",
+      "module": "kiem-ke-ksnb"
+    },
+    {
+      "key": "kiem-ke-ksnb:count-task-manage",
+      "label": "Kiểm kê — tạo / giao / huỷ nhiệm vụ, trả lại, chốt, lập và gửi biên bản",
+      "risk": "low",
+      "module": "kiem-ke-ksnb"
+    },
+    {
+      "key": "kiem-ke-ksnb:count-task-read",
+      "label": "Kiểm kê — xem nhiệm vụ, đối chiếu, biên bản",
+      "risk": "low",
+      "module": "kiem-ke-ksnb"
+    },
+    {
       "key": "ledger:read",
       "label": "Xem sổ cái",
       "risk": "low",
@@ -4147,6 +4183,10 @@
         "kho:transfer-receive",
         "kho:transfer-reject",
         "kho:transfer-update",
+        "kiem-ke-ksnb:alert-explain",
+        "kiem-ke-ksnb:count-entry-create",
+        "kiem-ke-ksnb:count-task-manage",
+        "kiem-ke-ksnb:count-task-read",
         "ledger:read",
         "loyalty:read",
         "mua-hang:ai-read",
@@ -4643,6 +4683,9 @@
         "kho:report-transfer-analysis-read",
         "kho:stock-count-read",
         "kho:transfer-read",
+        "kiem-ke-ksnb:alert-handle",
+        "kiem-ke-ksnb:control-read",
+        "kiem-ke-ksnb:count-task-read",
         "ledger:read",
         "mua-hang:contract-read",
         "mua-hang:cost-allocation-read",
@@ -5124,6 +5167,12 @@
         "kho:transfer-receive",
         "kho:transfer-reject",
         "kho:transfer-update",
+        "kiem-ke-ksnb:alert-explain",
+        "kiem-ke-ksnb:alert-handle",
+        "kiem-ke-ksnb:control-read",
+        "kiem-ke-ksnb:count-entry-create",
+        "kiem-ke-ksnb:count-task-manage",
+        "kiem-ke-ksnb:count-task-read",
         "ledger:read",
         "loyalty:adjustment-approve",
         "loyalty:adjustment-create",
@@ -5805,6 +5854,8 @@
         "kho:transfer-create",
         "kho:transfer-read",
         "kho:transfer-receive",
+        "kiem-ke-ksnb:count-entry-create",
+        "kiem-ke-ksnb:count-task-read",
         "xuat-dieu-chinh:voucher-create",
         "xuat-dieu-chinh:voucher-read"
       ]
@@ -6060,6 +6111,7 @@
         "kho:report-transfer-analysis-read",
         "kho:stock-count-read",
         "kho:transfer-read",
+        "kiem-ke-ksnb:count-task-read",
         "ledger:read",
         "loyalty:read",
         "mua-hang:contract-read",

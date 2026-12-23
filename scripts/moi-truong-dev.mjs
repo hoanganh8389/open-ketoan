@@ -210,7 +210,8 @@ export function tomTatHoiQuy(json) {
 // Siêu dữ liệu migration (open-silk 0.9.5 `bizcity migrate meta`): mỗi thư mục migration có migrations.meta.json — since, reversible, sha256 lúc phát hành.
 // modules/nhan-su chưa có: cả thư mục đang thuộc dòng giữ chỗ PHASE-044 (khanhtd) — thêm khi dòng đó trả chỗ.
 // CHỈ BÁO ở hook như Lean Code / Lint (chuyển sang chặn cần chữ chốt riêng). `npm run kiem:migration` chạy tay.
-export const MIGRATION_DIRS = ["db/migrations","db/control-migrations","modules/de-nghi-dieu-chuyen/migrations","modules/hoa-don-dien-tu/migrations","modules/loyalty/migrations","modules/phieu-ban/migrations","modules/pos/migrations"];
+// [2026-12-19 10:57 AM kiennt] NT-KHO-018 — thêm modules/kiem-ke-ksnb/migrations (đóng góp)
+export const MIGRATION_DIRS = ["db/migrations","db/control-migrations","modules/de-nghi-dieu-chuyen/migrations","modules/hoa-don-dien-tu/migrations","modules/kiem-ke-ksnb/migrations","modules/loyalty/migrations","modules/phieu-ban/migrations","modules/pos/migrations"];
 /** Tóm tắt `bizcity migrate meta --json`. status 'pass' | 'warn' (có lỗi — không chặn) | 'skip' (không đọc được — không phải đạt). */
 export function tomTatMigration(out) {
   const line = String(out ?? '').split(/\r?\n/).reverse().find((l) => l.trim().startsWith('{'));

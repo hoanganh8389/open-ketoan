@@ -1,0 +1,29 @@
+# Kiểm kê trên điện thoại và kiểm soát nội bộ
+
+<!-- [2026-12-19 11:45 AM kiennt] NT-KHO-018 — hướng dẫn (đóng góp) -->
+
+## Kế toán: lập và giao nhiệm vụ (KK01, KK02)
+
+1. Mở **Kho → Kế hoạch kiểm kê** (KK01), bấm **Tạo nhiệm vụ**. Chọn chi nhánh, kho, hạn hoàn thành.
+2. Bấm **Đề xuất theo rủi ro** để lấy hàng giá trị cao / từng lệch / đến chu kỳ, hoặc tra thêm SKU. Một SKU chỉ nằm trong một nhiệm vụ đang mở.
+3. Chọn người đếm (danh sách là người đã mở màn Đếm tại chi nhánh), bấm **Giao nhiệm vụ** (hoặc **Lưu nháp** để giao sau).
+
+## Người đếm: quét và đếm (KK03–KK05)
+
+1. Trên điện thoại mở **Kho → Đếm kiểm kê** (KK03 Nhiệm vụ của tôi), chọn nhiệm vụ.
+2. Quét mã vạch hoặc gõ mã, nhập số thùng và số lẻ. Màn không hiện tồn sổ.
+3. Hàng không có trong danh sách: **Hàng ngoài danh sách** (mã, tên, số lượng, ảnh).
+4. Mất mạng vẫn đếm được: số đếm nằm chờ trên máy và tự gửi khi có mạng.
+5. Không thấy hàng thì bấm **Không tìm thấy hàng**. Đếm xong bấm **Nộp kết quả**. Đếm lần hai bắt buộc chụp ảnh vị trí hàng trên kệ.
+
+## Kế toán: đối chiếu, chốt, biên bản (KK06, KK07)
+
+- Đối chiếu hiện tồn sổ, số đếm, lệch. Dòng vượt ngưỡng (≥ 5% hoặc ≥ 500.000 đ) giao **đếm lần hai** cho người khác, hoặc **trả lại** để đếm lại.
+- **Chốt kết quả** → mở biên bản: mỗi dòng lệch chọn nguyên nhân và hướng xử lý; "Nghi thất thoát" / "Không xác định" cần giải trình.
+- **Lưu biên bản**, rồi **Gửi đề xuất điều chỉnh**: lập phiếu kiểm kê kho, dòng nghi thất thoát sinh cảnh báo kiểm soát nội bộ.
+
+## Kiểm soát nội bộ (KSNB01, KSNB05, KSNB06)
+
+- Menu Kho, phần báo cáo, nhóm **Kiểm soát nội bộ** → **Tổng quan kiểm soát nội bộ** (KSNB01): chỉ số theo chi nhánh (tỷ lệ khớp, giá trị lệch, đúng hạn…), bấm vào cửa hàng → giao dịch → chứng từ.
+- Cùng nhóm → **Xử lý cảnh báo kiểm soát** (KSNB05): nhận xử lý → yêu cầu cửa hàng giải trình → kết luận (vi phạm / không vi phạm / lỗi quy trình, kèm lý do).
+- Cửa hàng: cùng nhóm → **Giải trình cảnh báo** (KSNB06, quyền *cửa hàng gửi giải trình*): bấm cảnh báo **Chờ giải trình** → đọc yêu cầu của kiểm soát nội bộ → nhập nội dung → **Gửi giải trình**. Cảnh báo đã gửi vẫn nằm trong danh sách để xem lại. <!-- [2026-12-22 04:29 PM kiennt] NT-KHO-018 — KSNB06 (đóng góp) -->

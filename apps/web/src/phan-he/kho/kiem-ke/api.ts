@@ -33,7 +33,7 @@ const B = '/api/v1/kho/kiem-ke';
 export const kkApi = {
   list: (q: Record<string, string>) => api.get<KkDoc[]>(B, q),
   get: (id: string) => api.get<KkDoc>(`${B}/${id}`),
-  book: (q: { branchCode: string; warehouse: string; date: string; exceptId?: string }) => api.get<{ warehouse: string; lines: KkLine[] }>(`${B}/so-ton`, q),
+  book: (q: { branchCode: string; warehouse: string; date: string; exceptId?: string }) => api.get<{ warehouse: string; pendingDocs?: number | null; lines: KkLine[] }>(`${B}/so-ton`, q),
   // [2026-12-17 09:30 PM kiennt] NT-KHO-017 — ô quét: mã hàng / mã vạch / mã hàng NCC đúng tuyệt đối + gợi ý theo tên (đóng góp)
   traMa: (q: string) => api.get<{ exact: KkHang[]; goiY: KkHang[] }>(`${B}/tra-ma`, { q }),
   create: (d: KkInput) => api.post<KkDoc>(B, d),
@@ -45,6 +45,27 @@ export const kkApi = {
   undecide: (id: string, reason: string) => api.post<KkDoc>(`${B}/${id}/huy-quyet-dinh`, { reason }),
   journalReasons: () => api.get<{ code: string; name: string; kind: string; debitAccount: string | null; creditAccount: string | null; isActive?: boolean }[]>('/api/v1/posting/reasons'),
 };
+
+// [2026-12-23 02:23 PM kiennt] NT-KHO-018 — dòng từ nhiệm vụ kiểm kê giữ nguyên khi Lấy số tồn (đóng góp)
+/** Dòng do nhiệm vụ kiểm kê gửi sang (mã × không lô, khoá dòng = mã hàng): tồn sổ đã chụp đúng lúc đếm. */
+export const tuNhiemVu = (l: Pick<KkLine, 'lineKey' | 'sku' | 'lotNo' | 'newLot'>) => !l.newLot && !l.lotNo && l.lineKey === l.sku;
+const lotKey = (l: Pick<KkLine, 'sku' | 'lotNo'>) => `${l.sku}|${l.lotNo}`;
+/**
+ * Ghép số tồn vừa lấy vào các dòng đang có: dòng theo lô giữ số đã đếm; dòng thêm tay giữ lại; mã đã có dòng từ nhiệm vụ kiểm kê giữ nguyên cả
+ * tồn chụp lẫn số đếm (hàng bán sau lúc đếm không thành chênh lệch giả), không thêm dòng lô của mã đó.
+ */
+export function ghepSoTon(cu: KkLine[], book: KkLine[]): KkLine[] {
+  const giu = cu.filter(tuNhiemVu);
+  const maGiu = new Set(giu.map((l) => l.sku));
+  const old = new Map(cu.map((l) => [lotKey(l), l]));
+  const lines = book.filter((l) => !maGiu.has(l.sku)).map((l): KkLine => {
+    const o = old.get(lotKey(l));
+    return { ...l, countedQty: o?.countedQty ?? l.bookQty, poorQty: o?.poorQty ?? 0, lostQty: o?.lostQty ?? 0, actualExpDate: o?.actualExpDate, note: o?.note };
+  });
+  const out = [...giu, ...lines];
+  for (const o of cu) if (o.newLot && !out.some((l) => lotKey(l) === lotKey(o))) out.push(o);
+  return out;
+}
 
 export const qty = (n: number | null | undefined) => (n === null || n === undefined ? '' : n.toLocaleString('vi-VN', { maximumFractionDigits: 4 }));
 export const viDate = (d?: string | null) => (d ? d.split('-').reverse().join('/') : '');

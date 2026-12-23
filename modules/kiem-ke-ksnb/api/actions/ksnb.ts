@@ -1,0 +1,39 @@
+/** Dashboard kiểm soát nội bộ (KSNB01 tổng quan, KSNB02 cửa hàng, KSNB03 giao dịch gốc theo mặt hàng, KSNB04 chứng từ và nhật ký). Chỉ đọc. */
+// [2026-12-19 10:57 AM kiennt] NT-KHO-018 — lệnh đọc dashboard KSNB (đóng góp)
+import { defineAction, z, type ErrorCode } from '@bizcity/module-sdk';
+import * as sv from '../service.js';
+
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
+const out = z.record(z.string(), z.unknown());
+const tags = ['KSNB — dashboard'];
+const R = { permission: 'kiem-ke-ksnb:control-read' as const, effect: 'read' as const, idempotency: 'none' as const, errors: ['FORBIDDEN', 'VALIDATION_ERROR', 'NOT_FOUND'] as ErrorCode[] };
+
+export const tongQuan = defineAction({
+  id: 'kiem-ke-ksnb.ksnb.tong-quan', title: 'KSNB — tổng quan chỉ số các cửa hàng', tags, ...R,
+  input: z.object({ from: day, to: day, branchCode: z.string().trim().max(32).optional() }), output: out,
+  expose: { http: { method: 'GET', path: '/ksnb/tong-quan' }, mcp: true, ai: 'read' },
+  handler: async (ctx, i) => sv.tongQuan(ctx, { ...i, branchCode: i.branchCode || undefined }),
+});
+
+export const cuaHang = defineAction({
+  id: 'kiem-ke-ksnb.ksnb.cua-hang', title: 'KSNB — chi tiết một cửa hàng', tags, ...R,
+  input: z.object({ branch: z.string().trim().min(1).max(32), from: day, to: day }), output: out,
+  expose: { http: { method: 'GET', path: '/ksnb/cua-hang/:branch' }, mcp: true, ai: 'read' },
+  handler: async (ctx, i) => sv.cuaHang(ctx, i.branch, i),
+});
+
+export const giaoDich = defineAction({
+  id: 'kiem-ke-ksnb.ksnb.giao-dich', title: 'KSNB — giao dịch gốc theo mặt hàng', tags, ...R,
+  input: z.object({ branchCode: z.string().trim().min(1).max(32), sku: z.string().trim().min(1).max(64), from: day, to: day }), output: out,
+  expose: { http: { method: 'GET', path: '/ksnb/giao-dich' }, mcp: true, ai: 'read' },
+  handler: async (ctx, i) => sv.giaoDich(ctx, i.branchCode, i.sku, i),
+});
+
+export const chungTu = defineAction({
+  id: 'kiem-ke-ksnb.ksnb.chung-tu', title: 'KSNB — chứng từ và nhật ký', tags, ...R,
+  input: z.object({ ref: z.string().trim().min(1).max(200) }), output: out,
+  expose: { http: { method: 'GET', path: '/ksnb/chung-tu/:ref' }, mcp: true, ai: 'read' },
+  handler: async (ctx, i) => sv.chungTu(ctx, i.ref),
+});
+
+export default [tongQuan, cuaHang, giaoDich, chungTu];

@@ -1,0 +1,100 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "KK04",
+    "label": "KK04/05 — Quét và đếm (điện thoại)",
+    "file": "modules/kiem-ke-ksnb/web/screens/DemForm.tsx",
+    "route": "/app/kiem-ke-ksnb/dem",
+    "entities": [
+      "kiem-ke-ksnb/nhiem-vu"
+    ]
+  },
+  "actions": [
+    "dem",
+    "nop"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thao tác ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Sáu quyền kiem-ke-ksnb: count-task-read, count-task-manage (lập / giao / chốt / biên bản), count-entry-create (đếm trên điện thoại), control-read, alert-handle (xử lý cảnh báo), alert-explain (cửa hàng giải trình). Không quyền → ẩn nút (useCan), máy chủ vẫn 403 FORBIDDEN; người có vai trò gán theo chi nhánh chỉ thao tác trong chi nhánh của mình."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng sửa thì người lưu sau thấy gì?",
+      "answer": "Nhiệm vụ và cảnh báo gửi kèm phiên bản; phiên bản cũ → CONFLICT 409 'đã được người khác cập nhật — tải lại'."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm hai lần có sinh trùng không?",
+      "answer": "Không: mọi lệnh ghi có Idempotency-Key; lần đếm có clientId riêng, gửi lại không ghi hai lần (hàng đợi ngoại tuyến trên máy); gửi biên bản lần hai cùng phiếu đề nghị không tạo cảnh báo lại."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc, báo lỗi ở đâu?",
+      "answer": "Máy chủ trả mã KK_* kèm field; form tô ô theo field và hiện thông báo của phiếu nghiệm thu (MSG-KK-*, MSG-DB-*)."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát giữa chừng thì dữ liệu còn không?",
+      "answer": "Nhiệm vụ / biên bản lưu khi bấm Lưu; số đếm lưu từng lần, chưa gửi được thì nằm trong hàng đợi trên máy tới khi có mạng."
+    },
+    {
+      "id": "Q-KK-01",
+      "ask": "Đếm mù nghĩa là gì trên màn này?",
+      "answer": "Màn đếm không trả tồn sổ, giá trị hay số đếm lần một khi đếm lần hai (BR-01). Đếm lần hai bắt buộc ảnh vị trí kệ."
+    }
+  ],
+  "rows": [
+    {
+      "id": "KK04-01",
+      "action": "nop",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Nộp khi còn SKU chưa đếm (KK_LEFT)",
+      "target": {
+        "kind": "field",
+        "path": "lines"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Đếm hết hoặc đánh dấu 'không thấy hàng' rồi nộp",
+      "test": "apps/api/test/nt-kho-018-kiem-ke-ksnb.test.ts#KK_LEFT",
+      "basis": "Q-CHUNG-06 (ca 6)"
+    },
+    {
+      "id": "KK04-02",
+      "action": "dem",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Không phải người được giao đếm nhiệm vụ này",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Chỉ người được giao mới đếm",
+      "test": "apps/api/test/nt-kho-018-kiem-ke-ksnb.test.ts#403",
+      "basis": "Q-CHUNG-01"
+    },
+    {
+      "id": "KK04-03",
+      "action": "dem",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Nhiệm vụ đã nộp / đã chốt khi máy gửi lại hàng đợi",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Tải lại nhiệm vụ",
+      "test": "apps/api/test/nt-kho-018-kiem-ke-ksnb.test.ts#409",
+      "basis": "Q-CHUNG-05"
+    }
+  ]
+}

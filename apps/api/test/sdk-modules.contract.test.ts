@@ -55,6 +55,12 @@ const SAMPLE_QUERY: Record<string, string> = {
   'nhan-su.thue-nam.list': 'year=2026',
   'nhan-su.thue-tncn.bang-ke': 'period=2026-01',
   'nhan-su.trich-truoc.goi-y': 'period=2026-01&branchCode=CN01',
+  // [2026-12-19 12:05 PM kiennt] NT-KHO-018 — C-4: lệnh đọc kiểm kê / KSNB theo chi nhánh, kỳ, mã hàng (đóng góp)
+  'kiem-ke-ksnb.nhiem-vu.de-xuat': 'branchCode=CN01',
+  'kiem-ke-ksnb.nhiem-vu.tra-sku': 'branchCode=CN01&q=MC',
+  'kiem-ke-ksnb.nguoi-dem.list': 'branchCode=CN01',
+  'kiem-ke-ksnb.ksnb.tong-quan': 'from=2026-12-01&to=2026-12-19',
+  'kiem-ke-ksnb.ksnb.giao-dich': 'branchCode=CN01&sku=MC-SKU-1&from=2026-12-01&to=2026-12-19',
 };
 
 describe.skipIf(!targets.length)('Hợp đồng module SDK', () => {
