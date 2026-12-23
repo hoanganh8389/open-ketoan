@@ -135,6 +135,7 @@ export async function withLedgerStatus<T extends { id: string; status: string; l
   const ledger = ctx.port(LEDGER);
   const out: T[] = [];
   for (const p of items) {
+    // nuot-loi: không đọc được sổ thì giữ trạng thái đã lưu của phiếu (danh sách vẫn mở được)
     const st = p.status === 'posted' ? await ledger.get(docKeyOf(p.id)).catch(() => null) : null;
     out.push(st ? { ...p, ledgerStatus: st.status } : p);
   }
