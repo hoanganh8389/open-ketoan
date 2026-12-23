@@ -7,11 +7,11 @@
 |---|---|
 | Đang làm | 34 |
 | Chờ merge | 0 |
-| Bị chặn | 37 |
+| Bị chặn | 36 |
 | Chưa ai nhận | 217 |
 | Chờ đủ tín hiệu | 101 |
 | Hoãn | 5 |
-| Xong | 470 |
+| Xong | 471 |
 | **Tổng** | **864** |
 
 ## Theo phân hệ (R-FLOW-10)
@@ -20,10 +20,10 @@
 |---|---|---|---|---|---|
 | danh-muc | 20 | 18 | 0 | 50 | 88 |
 | mua-hang | 65 | 6 | 0 | 38 | 109 |
-| kho | 64 | 26 | 0 | 94 | 184 |
+| kho | 65 | 26 | 0 | 93 | 184 |
 | ban-hang | 65 | 6 | 0 | 40 | 111 |
 | quy | 0 | 0 | 0 | 1 | 1 |
-| chung-tu | 84 | 6 | 0 | 32 | 122 |
+| chung-tu | 85 | 6 | 0 | 31 | 122 |
 | cong-no | 0 | 3 | 33 | 1 | 37 |
 | tong-hop | 59 | 21 | 33 | 39 | 152 |
 | thue | 14 | 2 | 0 | 12 | 28 |
@@ -73,7 +73,7 @@
 
 —
 
-## Bị chặn (37)
+## Bị chặn (36)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -113,7 +113,6 @@
 | [S046-6](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L17) | PHASE-046 | he-thong · tong-hop | Đợt 3a: khung selfcheck lên lõi (packages/conformance), app giữ check N làm plugin + baseline.json | P2 | — |
 | [S046-8](PHASE-046-APP-MONG/40-MASTER-CHECKLIST.md#L19) | PHASE-046 | he-thong · tong-hop | Đợt 3c: bộ triển khai + sao lưu chung vào templates/ lõi; vỏ gọi ở đường cũ | P2 | — |
 | [S047-50](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L62) | PHASE-047 | — | SUC-06 · = S046-9b · 9f · 9g — SHELL: PageHeader, khung menu / thẻ / cửa sổ sang nav-kit / dock-kit; @ketoan/… | P2 | — |
-| [S048-20](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L33) | PHASE-048 | chung-tu · kho | Trả nợ nội bộ ở phiếu chuyển tiền: bên trả Nợ 33681 / Có tiền, bên nhận Nợ tiền / Có 13681; sửa chú thích cũ … | P1 | — |
 
 ## Chưa ai nhận (217)
 
@@ -453,6 +452,6 @@
 | [S048-16](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L29) | PHASE-048 | chung-tu · kho | Đề xuất bậc 4 lên open-silk: originalLineRef cấp dòng ở khuôn nạp | P1 | — |
 | [S048-17](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L30) | PHASE-048 | chung-tu · kho | Giá trị theo từng phiếu chuyển: đề xuất cho Inventory Engine (PHASE-032) ghi giá vốn vào inventorymovements.a… | P1 | — |
 
-## Xong (470)
+## Xong (471)
 
 Chỉ đếm; xem từng việc ở checklist của phase.

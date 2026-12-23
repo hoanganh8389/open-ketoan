@@ -15,7 +15,7 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 37
+      "count": 36
     },
     {
       "key": "todo",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 470
+      "count": 471
     }
   ],
   "items": [
@@ -13372,8 +13372,8 @@
       "phase": "PHASE-048",
       "title": "Trả nợ nội bộ ở phiếu chuyển tiền: bên trả Nợ 33681 / Có tiền, bên nhận Nợ tiền / Có 13681; sửa chú thích cũ ở cash.rule.ts, câu lỗi thiếu ánh xạ ở internal-un…",
       "priority": "P1",
-      "status": "blocked",
-      "column": "blocked",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [
         "chung-tu",
