@@ -66,6 +66,8 @@ import { contractScheduleRoutes } from '../modules/dimensions/contract-schedule.
 import { bankAccountRoutes } from '../modules/bank-accounts/bank-account.routes.js';
 import { productRoutes } from '../modules/products/product.routes.js';
 import { catalogRoutes } from '../modules/catalog/catalog.routes.js';
+// [2026-12-23 11:30 PM Nguyễn Văn Thủy] TRIEN-KHAI-DM — công cụ triển khai danh mục (cấp nhóm, nạp cây, nạp mặt hàng, làm mới) (đóng góp)
+import { trienKhaiRoutes } from '../modules/catalog/trien-khai.js';
 // [2026-11-05 01:10 PM Nguyễn Văn Thủy] PHASE-026 — S024-11: action và đọc mặt hàng theo định danh (đóng góp)
 import { itemRoutes } from '../modules/catalog/item.routes.js';
 // [2026-11-10 03:00 PM Nguyễn Văn Thủy] PHASE-026 — chương trình bán có hạn mức thay mã phụ (đóng góp)
@@ -149,7 +151,7 @@ export const CORE_ROUTES: Routes[] = [
   authRoutes, systemRoutes, evidenceRoutes, eventRoutes, findingsRoutes, gatesRoutes, enginesRoutes, devToolsBoardRoutes, librariesRoutes, catalogRulesRoutes, devtoolsRoutes, congCuRoutes, loiHeThongRoutes, mcpRoutes, metricsRoutes, presenceRoutes, clientErrorsRoutes, accessRoutes, appsRoutes, provisioningRoutes,
   accountRoutes, branchRoutes, coCauRoutes, internalUnitRoutes, warehouseRoutes, warehouseTypeRoutes, catalogTrashRoutes, coCauHistoryRoutes, unitNameRoutes, helpRoutes, partnerRoutes, taxCodeRoutes, postingConfigRoutes, periodRoutes,
   documentRoutes, connectionRoutes, dimensionRoutes, contractScheduleRoutes, defaultDataRoutes, bankAccountRoutes,
-  productRoutes, catalogRoutes, itemRoutes, saleProgramRoutes, lotRoutes, voucherTemplateRoutes, signatureRoutes, printRoutes, taxInfoRoutes, referenceDocumentRoutes, docRefRoutes,
+  productRoutes, catalogRoutes, trienKhaiRoutes, itemRoutes, saleProgramRoutes, lotRoutes, voucherTemplateRoutes, signatureRoutes, printRoutes, taxInfoRoutes, referenceDocumentRoutes, docRefRoutes,
   conformanceRoutes,
   intakeRoutes,
   // [2026-11-03 09:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-025 — W1: CORE_ROUTES thêm lineageRoutes (truy vết vòng đời mặt hàng, ADR-0021)
