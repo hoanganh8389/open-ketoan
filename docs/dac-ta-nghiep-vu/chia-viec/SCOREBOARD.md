@@ -8,7 +8,7 @@
 
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
-| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **92** | 14 / 19 | 2 | 12 / 0 / 14 | BL-03, L1-15 | Ghi xong nhưng ca chưa đạt: L1-16, L1-17 |
+| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **92** | 14 / 19 | 3 | 12 / 0 / 14 | BL-03, L1-15 | Ghi xong nhưng ca chưa đạt: L1-16, L1-17 |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **89,3** | 9 / 15 | 4 | 12 / 0 / 0 | L2-02 | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **22** | 3 / 12 | 1 | 5 / 1 / 23 | BL-13, BL-25 | Ghi xong nhưng ca chưa đạt: BL-18 |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **54,1** | 6 / 11 | 0 | 14 / 1 / 11 | BL-05, BL-15, BL-04, BL-16 | Có ca đỏ: L4-C01 |
@@ -35,7 +35,7 @@ Làm trước những việc ở đầu bảng.
 | C. Vòng đời xử lý ngoại lệ | 2% | 100 | 1 / 1 | 1 / 1 |
 | D. Hợp đồng, migration, tương thích | 2% | 48 | 2 / 5 | 2 / 5 |
 | E. Trust Framework bổ sung | 1% | 100 | 1 / 1 | 1 / 1 |
-| F. Nâng cấp OpenSilk dùng chung | chưa có tỷ trọng | 20 | 2 / 4 | 0 / 11 |
+| F. Nâng cấp OpenSilk dùng chung | chưa có tỷ trọng | 25 | 2 / 4 | 0 / 11 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -54,7 +54,7 @@ Làm trước những việc ở đầu bảng.
 | L1-12 | ✅ | — | L1-C13 đạt |
 | L1-13 | 🟡 | — | L1-C14 chưa chạy |
 | L1-14 | ✅ | — | L1-C15 đạt |
-| BL-30 | ☐ | BL-03 | L1-C18 chưa chạy, L1-C19 chưa chạy, L1-C20 chưa chạy, L1-C21 chưa chạy, L1-C22 chưa chạy, L1-C23 chưa chạy, L1-C24 chưa chạy, L1-C25 chưa chạy, L1-C26 chưa chạy |
+| BL-30 | 🟡 | BL-03 | L1-C18 chưa chạy, L1-C19 chưa chạy, L1-C20 chưa chạy, L1-C21 chưa chạy, L1-C22 chưa chạy, L1-C23 chưa chạy, L1-C24 chưa chạy, L1-C25 chưa chạy, L1-C26 chưa chạy |
 | L1-15 | ☐ | — | — |
 | L1-16 | ✅ | — | L1-C16 chưa chạy |
 | L1-17 | ✅ | — | L1-C17 chưa chạy |
