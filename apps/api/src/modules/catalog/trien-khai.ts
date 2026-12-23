@@ -81,28 +81,51 @@ async function datCapNhom(trx: ActionTx, who: { tenantId: string; actor: string;
 interface NutCay { code: string; name: string }
 interface DongCay { code: string; ma: string; name: string; level: number; parent: string | null; skuCode: string; action: 'create' | 'rename' | 'same' | 'error'; ghiChu: string }
 
-function xetCay(rows: NutCay[], cap: CapNhom, coSan: Map<string, { name: string; parent_code: string | null; sku_code: string }>): DongCay[] {
-  const cd = doDaiCongDon(cap);
+type CoSan = Map<string, { name: string; parent_code: string | null; sku_code: string }>;
+interface NguCanh { cd: number[]; trongTep: Map<string, string>; coSan: CoSan }
+
+/** Lỗi về dáng mã của một nút (ký tự, độ dài theo cấp, cấp 1 không bắt đầu bằng 0). */
+function loiDangMa(ma: string, level: number, cd: number[]): string[] {
+  const loi: string[] = [];
+  if (!/^[0-9A-Z]+$/.test(ma)) loi.push('mã chỉ gồm chữ in hoa và số');
+  if (!level) loi.push(`mã dài ${ma.length} ký tự — các cấp dài ${cd.join(' / ')}`);
+  if (level === 1 && !/^[1-9]/.test(ma)) loi.push('mã cấp 1 không bắt đầu bằng 0');
+  return loi;
+}
+
+function hanhDongNut(loi: string[], cu: { name: string; sku_code: string } | undefined, ten: string, skuCode: string): DongCay['action'] {
+  if (loi.length) return 'error';
+  if (!cu) return 'create';
+  return cu.name !== ten || cu.sku_code !== skuCode ? 'rename' : 'same';
+}
+
+/** Nút cha phải có (trong tệp hoặc đã nạp); nút đã nạp không được đổi cha. */
+function loiQuanHe(parent: string | null, cu: { parent_code: string | null } | undefined, nc: NguCanh): string[] {
+  const loi: string[] = [];
+  if (parent && !nc.trongTep.has(parent.slice(TIEN_TO.length)) && !nc.coSan.has(parent)) loi.push(`chưa có nút cha ${parent.slice(TIEN_TO.length)}`);
+  if (cu && (cu.parent_code ?? null) !== parent) loi.push('nút đã có nhưng nằm dưới nhóm khác — làm mới nhóm hàng trước');
+  return loi;
+}
+
+function xetNut(ma: string, ten: string, nc: NguCanh): DongCay {
+  const level = nc.cd.indexOf(ma.length) + 1;
+  const loi = loiDangMa(ma, level, nc.cd);
+  const dauCha = level > 1 ? nc.cd[level - 2]! : 0;
+  const parent = level > 1 ? TIEN_TO + ma.slice(0, dauCha) : null;
+  const code = TIEN_TO + ma;
+  const cu = nc.coSan.get(code);
+  loi.push(...loiQuanHe(parent, cu, nc));
+  const skuCode = level ? ma.slice(dauCha) : '';
+  const action = hanhDongNut(loi, cu, ten, skuCode);
+  const ghiChu = action === 'rename' ? `đang tên "${cu!.name}"` : loi.join('; ');
+  return { code, ma, name: ten, level, parent, skuCode, action, ghiChu };
+}
+
+function xetCay(rows: NutCay[], cap: CapNhom, coSan: CoSan): DongCay[] {
   const trongTep = new Map<string, string>();
   for (const r of rows) if (!trongTep.has(r.code)) trongTep.set(r.code, r.name);
-  const out: DongCay[] = [];
-  for (const [ma, ten] of trongTep) {
-    const level = cd.indexOf(ma.length) + 1;
-    const loi: string[] = [];
-    if (!/^[0-9A-Z]+$/.test(ma)) loi.push('mã chỉ gồm chữ in hoa và số');
-    if (!level) loi.push(`mã dài ${ma.length} ký tự — các cấp dài ${cd.join(' / ')}`);
-    if (level === 1 && !/^[1-9]/.test(ma)) loi.push('mã cấp 1 không bắt đầu bằng 0');
-    const chaMa = level > 1 ? ma.slice(0, cd[level - 2]) : null;
-    if (chaMa && !trongTep.has(chaMa) && !coSan.has(TIEN_TO + chaMa)) loi.push(`chưa có nút cha ${chaMa}`);
-    const code = TIEN_TO + ma;
-    const cu = coSan.get(code);
-    const parent = chaMa ? TIEN_TO + chaMa : null;
-    if (cu && (cu.parent_code ?? null) !== parent) loi.push('nút đã có nhưng nằm dưới nhóm khác — làm mới nhóm hàng trước');
-    const skuCode = level ? ma.slice(level > 1 ? cd[level - 2] : 0) : '';
-    const action = loi.length ? 'error' : !cu ? 'create' : cu.name !== ten || cu.sku_code !== skuCode ? 'rename' : 'same';
-    out.push({ code, ma, name: ten, level, parent, skuCode, action, ghiChu: loi.join('; ') || (action === 'rename' ? `đang tên "${cu!.name}"` : '') });
-  }
-  return out.sort((a, b) => a.ma.localeCompare(b.ma));
+  const nc: NguCanh = { cd: doDaiCongDon(cap), trongTep, coSan };
+  return [...trongTep].map(([ma, ten]) => xetNut(ma, ten, nc)).sort((a, b) => a.ma.localeCompare(b.ma));
 }
 
 async function napCay(trx: ActionTx, tenantId: string, actor: string, i: { rows: NutCay[]; apply: boolean }) {
@@ -147,44 +170,70 @@ function suaTen(name: string, oldSku: string, daDung: Set<string>): { ten: strin
   return { ten, ghiChu };
 }
 
-async function napHang(trx: ActionTx, tenantId: string, actor: string, by: string, i: { rows: HangCu[]; apply: boolean }) {
-  const t = trx as unknown as Db;
+type NhomDong = { code: string; name: string; parent_code: string | null; sku_code: string };
+interface NguCanhHang { byCode: Map<string, NhomDong>; maCuDaNap: Map<string, string>; tenDaDung: Set<string>; soCuoi: (prefix: string) => number }
+
+/** Chuỗi nhóm từ cấp 1 tới nhóm (bỏ nút gốc chung "Nhóm hàng"). */
+function chuoiNhom(byCode: Map<string, NhomDong>, code: string): NhomDong[] {
+  const up: NhomDong[] = [];
+  for (let x = byCode.get(code), n = 0; x && n < 50; x = x.parent_code ? byCode.get(x.parent_code) : undefined, n++) up.unshift(x);
+  return up.filter((x) => x.parent_code || !/^nhóm hàng$/i.test(x.name.trim()));
+}
+
+function loiNhomHang(r: HangCu, g: NhomDong | undefined, ba: NhomDong[]): string[] {
+  const loi: string[] = [];
+  if (!r.name.trim()) loi.push('thiếu tên hàng');
+  if (!g) loi.push(`chưa chọn nhóm mới cho dòng này (nhóm "${r.groupCode}" chưa có)`);
+  else if (ba.length < 3) loi.push('nhóm phải từ cấp 3 trở xuống');
+  else if (ba.some((x) => !x.sku_code)) loi.push('nhóm ba cấp đầu còn thiếu mã hoá');
+  return loi;
+}
+
+/** Phần chung của dòng: nhóm mới, chuỗi nhóm, Barcode = mã vạch cũ / mã hàng cũ (bỏ trùng), ĐVT mặc định Cái. */
+function nenHang(r: HangCu, nc: NguCanhHang) {
+  const oldSku = r.oldSku.trim();
+  const g = nc.byCode.get(TIEN_TO + r.groupCode.trim()) ?? nc.byCode.get(r.groupCode.trim());
+  const ch = g ? chuoiNhom(nc.byCode, g.code) : [];
+  const barcode = [...new Set([r.barcode.trim(), oldSku].filter(Boolean))].join('/');
+  return { g, ch, base: { row: r.row, oldSku, unit: r.unit.trim() || 'Cái', barcode, groupCode: g?.code ?? r.groupCode, groupName: ch.map((x) => x.name).join(' / ') } };
+}
+
+function xetHang(r: HangCu, nc: NguCanhHang): DongHang {
+  const { g, ch, base } = nenHang(r, nc);
+  const oldSku = base.oldSku;
+  const daCo = nc.maCuDaNap.get(oldSku.toUpperCase()) ?? nc.maCuDaNap.get(r.barcode.trim().toUpperCase() || '-');
+  if (daCo) return { ...base, sku: daCo, name: r.name, action: 'skip', ghiChu: ['đã nạp (mã cũ có trong Barcode)'] };
+  const ba = ch.slice(0, 3);
+  const loi = loiNhomHang(r, g, ba);
+  if (loi.length) return { ...base, sku: '', name: r.name, action: 'error', ghiChu: loi };
+  const prefix = ba.map((x) => x.sku_code).join('');
+  const n = nc.soCuoi(prefix);
+  const { ten, ghiChu } = suaTen(r.name, oldSku, nc.tenDaDung);
+  if (n > 999) return { ...base, sku: '', name: ten, action: 'error', ghiChu: [`đầu mã ${prefix} đã hết số thứ tự`] };
+  return { ...base, sku: prefix + String(n).padStart(3, '0'), name: ten, action: 'create', ghiChu };
+}
+
+async function nguCanhHang(t: Db, tenantId: string): Promise<NguCanhHang> {
   const [nhom, hang] = await Promise.all([
     t.selectFrom('item_classes').select(['code', 'name', 'parent_code', 'sku_code']).where('tenant_id', '=', tenantId).where('kind', '=', 'group').execute(),
     t.selectFrom('products').select(['sku', 'name', 'barcode']).where('tenant_id', '=', tenantId).execute(),
   ]);
-  const byCode = new Map(nhom.map((g) => [g.code, g]));
-  const chuoi = (code: string) => { const up: typeof nhom = []; for (let x = byCode.get(code), n = 0; x && n < 50; x = x.parent_code ? byCode.get(x.parent_code) : undefined, n++) up.unshift(x); return up.filter((x) => x.parent_code || !/^nhóm hàng$/i.test(x.name.trim())); };
   const maCuDaNap = new Map<string, string>();
-  for (const p of hang) for (const b of (p.barcode ?? '').split('/')) if (b.trim()) maCuDaNap.set(b.trim().toUpperCase(), p.sku);
-  const tenDaDung = new Set(hang.map((p) => thuong(p.name)));
+  for (const p of hang) for (const b of (p.barcode ?? '').split('/').map((x) => x.trim().toUpperCase()).filter(Boolean)) maCuDaNap.set(b, p.sku);
   const daCap = new Map<string, number>();
   const soCuoi = (prefix: string) => {
-    if (!daCap.has(prefix)) daCap.set(prefix, Math.max(0, ...hang.map((p) => new RegExp(`^${prefix}([0-9]{3})$`).exec(p.sku)?.[1]).filter(Boolean).map(Number)));
-    const n = daCap.get(prefix)! + 1;
-    daCap.set(prefix, n);
-    return n;
+    const truoc = daCap.get(prefix) ?? Math.max(0, ...hang.map((p) => new RegExp(`^${prefix}([0-9]{3})$`).exec(p.sku)?.[1]).filter(Boolean).map(Number));
+    daCap.set(prefix, truoc + 1);
+    return truoc + 1;
   };
-  const dong: DongHang[] = i.rows.map((r) => {
-    const oldSku = r.oldSku.trim(); const bc = r.barcode.trim();
-    const g = byCode.get(TIEN_TO + r.groupCode.trim()) ?? byCode.get(r.groupCode.trim());
-    const barcode = [...new Set([bc, oldSku].filter(Boolean))].join('/');
-    const base = { row: r.row, oldSku, unit: r.unit.trim() || 'Cái', barcode, groupCode: g?.code ?? r.groupCode, groupName: g ? chuoi(g.code).map((x) => x.name).join(' / ') : '' };
-    const daCo = maCuDaNap.get(oldSku.toUpperCase()) ?? (bc ? maCuDaNap.get(bc.toUpperCase()) : undefined);
-    if (daCo) return { ...base, sku: daCo, name: r.name, action: 'skip', ghiChu: ['đã nạp (mã cũ có trong Barcode)'] };
-    const loi: string[] = [];
-    if (!r.name.trim()) loi.push('thiếu tên hàng');
-    if (!g) loi.push(`chưa chọn nhóm mới cho dòng này (nhóm "${r.groupCode}" chưa có)`);
-    const ba = g ? chuoi(g.code).slice(0, 3) : [];
-    if (g && ba.length < 3) loi.push('nhóm phải từ cấp 3 trở xuống');
-    if (ba.length === 3 && ba.some((x) => !x.sku_code)) loi.push('nhóm ba cấp đầu còn thiếu mã hoá');
-    if (loi.length) return { ...base, sku: '', name: r.name, action: 'error', ghiChu: loi };
-    const prefix = ba.map((x) => x.sku_code).join('');
-    const n = soCuoi(prefix);
-    const { ten, ghiChu } = suaTen(r.name, oldSku, tenDaDung);
-    if (n > 999) return { ...base, sku: '', name: ten, action: 'error', ghiChu: [`đầu mã ${prefix} đã hết số thứ tự`] };
-    return { ...base, sku: prefix + String(n).padStart(3, '0'), name: ten, action: 'create', ghiChu };
-  });
+  return { byCode: new Map(nhom.map((g) => [g.code, g])), maCuDaNap, tenDaDung: new Set(hang.map((p) => thuong(p.name))), soCuoi };
+}
+
+interface Ai { tenantId: string; actor: string; by: string }
+async function napHang(trx: ActionTx, ai: Ai, i: { rows: HangCu[]; apply: boolean }) {
+  const { tenantId, actor, by } = ai;
+  const nc = await nguCanhHang(trx as unknown as Db, tenantId);
+  const dong = i.rows.map((r) => xetHang(r, nc));
   const tao = dong.filter((d) => d.action === 'create');
   const rows: ImportRow[] = tao.map((d) => ({ row: d.row, sku: d.sku, name: d.name, unit: d.unit, groupCode: d.groupCode, barcode: d.barcode }));
   const kq = rows.length ? await importProducts(trx, tenantId, actor, rows, !i.apply, by) : { rows: [] as { row: number; action: string; errors: string[] }[] };
@@ -201,6 +250,14 @@ const BANG_CHAN = ['ledger_lines', 'inventory_movements', 'inventory_costs', 'su
 /** Bảng cấu hình của mặt hàng, xoá cùng. */
 const BANG_CON = ['supplier_item_aliases', 'supplier_products', 'supplier_items', 'stock_sku_settings', 'item_classification', 'item_codes'] as const;
 
+/** Mặt hàng cha / mặt hàng được gộp vào của mặt hàng bị giữ cũng phải giữ (khoá ngoại tự trỏ). */
+function giuCaCha(all: { item_id: string; parent_item_id: string | null; merged_into_item_id: string | null }[], chan: Map<string, string>): void {
+  const chaCua = (it: (typeof all)[number]) => [it.parent_item_id, it.merged_into_item_id].filter((p): p is string => Boolean(p) && !chan.has(p!));
+  for (let moi = all.filter((it) => chan.has(it.item_id)).flatMap(chaCua); moi.length; moi = all.filter((it) => moi.includes(it.item_id)).flatMap(chaCua)) {
+    for (const p of moi) chan.set(p, 'mặt hàng con / gộp đang giữ');
+  }
+}
+
 async function hangXoaDuoc(trx: Db, tenantId: string) {
   const all = (await sql<{ item_id: string; parent_item_id: string | null; merged_into_item_id: string | null }>`
     SELECT item_id::text, parent_item_id::text, merged_into_item_id::text FROM items WHERE tenant_id = ${tenantId}`.execute(trx)).rows;
@@ -211,11 +268,7 @@ async function hangXoaDuoc(trx: Db, tenantId: string) {
   }
   const ct = await sql<{ id: string }>`SELECT DISTINCT unnest(ARRAY[item_id, gift_item_id])::text AS id FROM sale_programs WHERE tenant_id = ${tenantId}`.execute(trx);
   for (const x of ct.rows) if (x.id && !chan.has(x.id)) chan.set(x.id, 'sale_programs');
-  // mặt hàng cha / gộp vào của mặt hàng bị giữ cũng phải giữ
-  for (let doi = true; doi;) {
-    doi = false;
-    for (const it of all) if (chan.has(it.item_id)) for (const p of [it.parent_item_id, it.merged_into_item_id]) if (p && !chan.has(p)) { chan.set(p, 'mặt hàng con / gộp đang giữ'); doi = true; }
-  }
+  giuCaCha(all, chan);
   return { xoa: all.map((x) => x.item_id).filter((id) => !chan.has(id)), chan };
 }
 
@@ -247,31 +300,43 @@ async function nhomXoaDuoc(trx: Db, tenantId: string, boQuaHang: Set<string>) {
   return g.map((x) => x.code).filter((c) => !giu.has(c));
 }
 
-async function lamMoi(trx: ActionTx, tenantId: string, actor: string, i: { items: boolean; groups: boolean; aliases: boolean; apply: boolean }) {
-  const t = trx as unknown as Db;
+type LuaChonMoi = { items: boolean; groups: boolean; aliases: boolean; apply: boolean };
+const demNhanDien = async (t: Db, tenantId: string) => Number((await sql<{ n: string }>`SELECT count(*) AS n FROM supplier_item_aliases WHERE tenant_id = ${tenantId}`.execute(t)).rows[0]?.n ?? 0);
+
+async function xoaNhanDien(t: Db, tenantId: string, actor: string) {
+  const ds = (await sql<{ j: unknown }>`SELECT to_jsonb(a) AS j FROM supplier_item_aliases a WHERE tenant_id = ${tenantId}`.execute(t)).rows.map((r) => r.j);
+  await ghiNhatKy(tenantId, 'purge-aliases', actor, ds);
+  await sql`DELETE FROM supplier_item_aliases WHERE tenant_id = ${tenantId}`.execute(t);
+}
+
+async function xoaNhom(t: Db, tenantId: string, actor: string, nhom: string[]) {
+  if (!nhom.length) return;
+  const ds = (await sql<{ j: unknown }>`SELECT to_jsonb(c) AS j FROM item_classes c WHERE tenant_id = ${tenantId} AND kind = 'group' AND code = ANY(${nhom})`.execute(t)).rows.map((r) => r.j);
+  await ghiNhatKy(tenantId, 'purge-groups', actor, ds);
+  await sql`DELETE FROM item_classes WHERE tenant_id = ${tenantId} AND kind = 'group' AND code = ANY(${nhom})`.execute(t);
+  await sql`DELETE FROM item_classes c WHERE c.tenant_id = ${tenantId} AND c.kind IN ('industry', 'brand') AND c.code = ANY(${nhom})
+    AND NOT EXISTS (SELECT 1 FROM products p WHERE p.tenant_id = c.tenant_id AND (p.industry_code = c.code OR p.brand_code = c.code))`.execute(t);
+}
+
+/** Xem trước: đếm mặt hàng xoá / giữ (kèm ví dụ dòng giữ và lý do), nhóm xoá, dòng nhận diện NCC xoá. */
+async function xemLamMoi(t: Db, tenantId: string, i: LuaChonMoi) {
   const h = await hangXoaDuoc(t, tenantId);
-  const xoaSet = new Set(i.items ? h.xoa : []);
-  const nhom = i.groups ? await nhomXoaDuoc(t, tenantId, xoaSet) : [];
-  const soNhanDien = Number((await sql<{ n: string }>`SELECT count(*) AS n FROM supplier_item_aliases WHERE tenant_id = ${tenantId}`.execute(t)).rows[0]?.n ?? 0);
-  const viDuChan = (await sql<{ sku: string; name: string; id: string }>`SELECT sku, name, item_id::text AS id FROM products WHERE tenant_id = ${tenantId} AND item_id::text = ANY(${[...h.chan.keys()]}) ORDER BY sku LIMIT 30`.execute(t)).rows
-    .map((r) => ({ sku: r.sku, name: r.name, lyDo: h.chan.get(r.id) ?? '' }));
-  const tom = { hangXoa: i.items ? h.xoa.length : 0, hangGiu: i.items ? h.chan.size : 0, nhomXoa: nhom.length, nhanDienXoa: i.aliases ? soNhanDien : 0, viDuGiu: i.items ? viDuChan : [] };
-  if (!i.apply) return tom;
-  if (i.aliases) {
-    const ds = (await sql<{ j: unknown }>`SELECT to_jsonb(a) AS j FROM supplier_item_aliases a WHERE tenant_id = ${tenantId}`.execute(t)).rows.map((r) => r.j);
-    await ghiNhatKy(tenantId, 'purge-aliases', actor, ds);
-    await sql`DELETE FROM supplier_item_aliases WHERE tenant_id = ${tenantId}`.execute(t);
-  }
-  if (i.items) await xoaHang(t, tenantId, actor, h.xoa);
-  if (nhom.length) {
-    const ds = (await sql<{ j: unknown }>`SELECT to_jsonb(c) AS j FROM item_classes c WHERE tenant_id = ${tenantId} AND kind = 'group' AND code = ANY(${nhom})`.execute(t)).rows.map((r) => r.j);
-    await ghiNhatKy(tenantId, 'purge-groups', actor, ds);
-    await sql`DELETE FROM item_classes WHERE tenant_id = ${tenantId} AND kind = 'group' AND code = ANY(${nhom})`.execute(t);
-    await sql`DELETE FROM item_classes c WHERE c.tenant_id = ${tenantId} AND c.kind IN ('industry', 'brand') AND c.code = ANY(${nhom})
-      AND NOT EXISTS (SELECT 1 FROM products p WHERE p.tenant_id = c.tenant_id AND (p.industry_code = c.code OR p.brand_code = c.code))`.execute(t);
-  }
-  await writeAudit(trx, { tenantId, actor, action: 'catalog.deploy.purge', objectType: 'product', objectId: '*', after: { ...tom, viDuGiu: undefined } });
-  return tom;
+  const nhom = i.groups ? await nhomXoaDuoc(t, tenantId, new Set(i.items ? h.xoa : [])) : [];
+  const viDuGiu = i.items ? (await sql<{ sku: string; name: string; id: string }>`SELECT sku, name, item_id::text AS id FROM products WHERE tenant_id = ${tenantId} AND item_id::text = ANY(${[...h.chan.keys()]}) ORDER BY sku LIMIT 30`.execute(t)).rows
+    .map((r) => ({ sku: r.sku, name: r.name, lyDo: h.chan.get(r.id) ?? '' })) : [];
+  const tom = { hangXoa: i.items ? h.xoa.length : 0, hangGiu: i.items ? h.chan.size : 0, nhomXoa: nhom.length, nhanDienXoa: i.aliases ? await demNhanDien(t, tenantId) : 0, viDuGiu };
+  return { tom, hangXoa: i.items ? h.xoa : [], nhom };
+}
+
+async function lamMoi(trx: ActionTx, tenantId: string, actor: string, i: LuaChonMoi) {
+  const t = trx as unknown as Db;
+  const x = await xemLamMoi(t, tenantId, i);
+  if (!i.apply) return x.tom;
+  if (i.aliases) await xoaNhanDien(t, tenantId, actor);
+  await xoaHang(t, tenantId, actor, x.hangXoa);
+  await xoaNhom(t, tenantId, actor, x.nhom);
+  await writeAudit(trx, { tenantId, actor, action: 'catalog.deploy.purge', objectType: 'product', objectId: '*', after: { ...x.tom, viDuGiu: undefined } });
+  return x.tom;
 }
 
 // ── Đường gọi ──────────────────────────────────────────────────────────────
@@ -279,27 +344,36 @@ const password = z.string().max(200).optional();
 const actorOf = (ctx: { legacyAuth: { actorName?: string; actor: string } }) => ctx.legacyAuth.actorName || ctx.legacyAuth.actor;
 type Ctx = { data: { tx: ActionTx }; tenant: { id: string }; legacyAuth: { actorName?: string; actor: string }; can: (p: never) => boolean };
 const coMatKhau = async (ctx: Ctx, pw: string | undefined) => matKhau(ctx.data.tx as unknown as Db, ctx.tenant.id, pw);
-const moi = (id: string, title: string, p: string, input: z.ZodObject, handler: (ctx: Ctx, i: never) => Promise<unknown>): AnyActionDef => defineAction({
+interface Buoc { id: string; title: string; input: z.ZodObject; handler: (ctx: Ctx, i: never) => Promise<unknown> }
+const moi = ({ id, title, input, handler }: Buoc): AnyActionDef => defineAction({
   id: `core.catalog.deploy.${id}`, title, tags, permission: 'settings:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
-  input, output: z.any(), expose: { http: { method: 'POST', path: `/api/v1/catalog/deploy/${p}`, bodyLimit: 20 * 1024 * 1024 }, mcp: false, ai: 'deny' },
+  input, output: z.any(), expose: { http: { method: 'POST', path: `/api/v1/catalog/deploy/${id}`, bodyLimit: 20 * 1024 * 1024 }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'catalog_deploy', objectId: () => id },
   handler: async (ctx, i) => { await coMatKhau(ctx as unknown as Ctx, (i as { password?: string }).password); return handler(ctx as unknown as Ctx, i as never); },
 }) as AnyActionDef;
 
 const actions: AnyActionDef[] = [
-  moi('unlock', 'Mở công cụ triển khai danh mục (kiểm mật khẩu)', 'unlock', z.object({ password }), async () => ({ ok: true })),
-  moi('group-levels', 'Đặt số cấp nhóm hàng và ký tự mã hoá từng cấp', 'group-levels',
-    z.object({ password, lens: z.array(z.number().int()).min(1).max(8), names: z.array(z.string().max(60)).min(1).max(8), apply: z.boolean() }),
-    (ctx, i: CapNhom & { apply: boolean }) => datCapNhom(ctx.data.tx, { tenantId: ctx.tenant.id, actor: actorOf(ctx), can: (p) => ctx.can(p as never) }, i)),
-  moi('tree', 'Nạp cây nhóm hàng (mã đầy đủ từng nút)', 'tree',
-    z.object({ password, rows: z.array(z.object({ code: z.string().max(40), name: z.string().max(200) })).max(20000), apply: z.boolean() }),
-    (ctx, i: { rows: NutCay[]; apply: boolean }) => napCay(ctx.data.tx, ctx.tenant.id, actorOf(ctx), i)),
-  moi('items', 'Nạp mặt hàng từ tệp phần mềm cũ (mã cũ vào Barcode)', 'items',
-    z.object({ password, rows: z.array(z.object({ row: z.number().int(), oldSku: z.string().max(64), barcode: z.string().max(200), name: z.string().max(300), unit: z.string().max(32), groupCode: z.string().max(40) })).max(20000), apply: z.boolean() }),
-    (ctx, i: { rows: HangCu[]; apply: boolean }) => napHang(ctx.data.tx, ctx.tenant.id, actorOf(ctx), ctx.legacyAuth.actor, i)),
-  moi('purge', 'Làm mới danh mục: xoá vĩnh viễn mặt hàng chưa dùng, nhóm hàng, bảng nhận diện mã NCC', 'purge',
-    z.object({ password, items: z.boolean(), groups: z.boolean(), aliases: z.boolean(), apply: z.boolean() }),
-    (ctx, i: { items: boolean; groups: boolean; aliases: boolean; apply: boolean }) => lamMoi(ctx.data.tx, ctx.tenant.id, actorOf(ctx), i)),
+  moi({ id: 'unlock', title: 'Mở công cụ triển khai danh mục (kiểm mật khẩu)', input: z.object({ password }), handler: async () => ({ ok: true }) }),
+  moi({
+    id: 'group-levels', title: 'Đặt số cấp nhóm hàng và ký tự mã hoá từng cấp',
+    input: z.object({ password, lens: z.array(z.number().int()).min(1).max(8), names: z.array(z.string().max(60)).min(1).max(8), apply: z.boolean() }),
+    handler: (ctx, i: CapNhom & { apply: boolean }) => datCapNhom(ctx.data.tx, { tenantId: ctx.tenant.id, actor: actorOf(ctx), can: (p) => ctx.can(p as never) }, i),
+  }),
+  moi({
+    id: 'tree', title: 'Nạp cây nhóm hàng (mã đầy đủ từng nút)',
+    input: z.object({ password, rows: z.array(z.object({ code: z.string().max(40), name: z.string().max(200) })).max(20000), apply: z.boolean() }),
+    handler: (ctx, i: { rows: NutCay[]; apply: boolean }) => napCay(ctx.data.tx, ctx.tenant.id, actorOf(ctx), i),
+  }),
+  moi({
+    id: 'items', title: 'Nạp mặt hàng từ tệp phần mềm cũ (mã cũ vào Barcode)',
+    input: z.object({ password, rows: z.array(z.object({ row: z.number().int(), oldSku: z.string().max(64), barcode: z.string().max(200), name: z.string().max(300), unit: z.string().max(32), groupCode: z.string().max(40) })).max(20000), apply: z.boolean() }),
+    handler: (ctx, i: { rows: HangCu[]; apply: boolean }) => napHang(ctx.data.tx, { tenantId: ctx.tenant.id, actor: actorOf(ctx), by: ctx.legacyAuth.actor }, i),
+  }),
+  moi({
+    id: 'purge', title: 'Làm mới danh mục: xoá vĩnh viễn mặt hàng chưa dùng, nhóm hàng, bảng nhận diện mã NCC',
+    input: z.object({ password, items: z.boolean(), groups: z.boolean(), aliases: z.boolean(), apply: z.boolean() }),
+    handler: (ctx, i: LuaChonMoi) => lamMoi(ctx.data.tx, ctx.tenant.id, actorOf(ctx), i),
+  }),
 ];
 
 export async function trienKhaiRoutes(app: FastifyInstance): Promise<void> {

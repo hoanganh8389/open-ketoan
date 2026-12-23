@@ -127,7 +127,7 @@ export function NhomHangPage() {
 
   return (
     <>
-      <PageHeader title="Danh mục hàng hoá, dịch vụ" code="DM11" helpKey="nhom-hang" subtitle="Hàng hoá: mã số theo cấp nhóm · Dịch vụ, CCDC, TSCĐ…: mã linh động tiền tố + số thứ tự" actions={can('settings:write') ? <NutTrienKhai /> : undefined} />
+      <PageHeader title="Danh mục hàng hoá, dịch vụ" code="DM11" helpKey="nhom-hang" subtitle="Hàng hoá: mã số theo cấp nhóm · Dịch vụ, CCDC, TSCĐ…: mã linh động tiền tố + số thứ tự" actions={<NutTrienKhai />} />
       {maLoi.hop}
       <div className="card nh3">
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm ▾ (mặt hàng vào nhóm đang chọn; Nhân bản / Xoá nhóm đang chọn; Xuất bảng mặt hàng) · Làm mới · Nhập Excel · Xuất Excel (nhóm hàng) · In · Bộ lọc · Cột · Hướng dẫn (đóng góp) */}
@@ -212,16 +212,7 @@ export function BaCotNhomHang({ sel, onSel, onDaThem, chieuCao }: { sel: string 
     return keep;
   }, [t, q.data, ix]);
   const trungMa = (c: NhomHang) => Boolean(c.skuCode) && ((ix.parentOf(c.code) ? ix.kids.get(ix.parentOf(c.code)!) : ix.roots) ?? []).some((x) => x.code !== c.code && x.skuCode === c.skuCode);
-  // [2026-12-23 11:30 PM Nguyễn Văn Thủy] TRIEN-KHAI-DM — số cột = số cấp nhóm của đơn vị, tên cột theo tên cấp; nhiều hơn 3 cột thì cuộn ngang (đóng góp)
-  const cot = cap.names.map((ten, i) => {
-    const cha = i ? chain[i - 1] : null;
-    const thuong = (x: string) => x.toLowerCase();
-    return {
-      lv: i + 1, ten, list: i === 0 ? ix.roots : cha ? ix.kids.get(cha.code) ?? [] : [], chon: chain[i]?.code ?? null, cha: cha?.code ?? null,
-      them: i === 0 ? `Thêm ${thuong(ten)}` : `Tạo ${thuong(ten)} mới`,
-      trong: i === 0 ? `Chưa có ${thuong(ten)}.` : cha ? `${cap.names[i - 1]} chưa có ${thuong(ten)}.` : `Chọn một ${thuong(cap.names[i - 1]!)}.`,
-    };
-  });
+  const cot = cotTheoCap(cap.names, chain, ix);
   const chonNhom = onSel;
   return (
     <div className="nh3" style={chieuCao ? ({ ['--nh3-cao' as string]: `${chieuCao}px` } as React.CSSProperties) : undefined}>
@@ -263,6 +254,18 @@ export function BaCotNhomHang({ sel, onSel, onDaThem, chieuCao }: { sel: string 
       {lichSu && <Modal title={`Lịch sử nhóm "${lichSu.name}"`} onClose={() => setLichSu(null)} footer={<button className="btn" onClick={() => setLichSu(null)}>Đóng</button>}><div className="full"><LichSuNhom code={lichSu.code} /></div></Modal>}
     </div>
   );
+}
+
+// [2026-12-23 11:30 PM Nguyễn Văn Thủy] TRIEN-KHAI-DM — số cột = số cấp nhóm của đơn vị, tên cột theo tên cấp; nhiều hơn 3 cột thì cuộn ngang (đóng góp)
+/** Một cột mỗi cấp: danh sách là con của nhóm đang chọn ở cột trước. */
+function cotTheoCap(names: string[], chain: NhomHang[], ix: NhomIndex) {
+  return names.map((ten, i) => {
+    const cha = i ? chain[i - 1] : null;
+    const nho = ten.toLowerCase();
+    const truoc = i ? names[i - 1]! : '';
+    const trong = !i ? `Chưa có ${nho}.` : cha ? `${truoc} chưa có ${nho}.` : `Chọn một ${truoc.toLowerCase()}.`;
+    return { lv: i + 1, ten, list: i === 0 ? ix.roots : (cha && ix.kids.get(cha.code)) || [], chon: chain[i]?.code ?? null, cha: cha?.code ?? null, them: i === 0 ? `Thêm ${nho}` : `Tạo ${nho} mới`, trong };
+  });
 }
 
 /** Hộp thoại thêm / sửa nhóm: thuộc nhóm, mã (điền sẵn gợi ý), tên, đang dùng. */

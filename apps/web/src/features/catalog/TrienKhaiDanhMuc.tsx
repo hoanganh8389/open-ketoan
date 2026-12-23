@@ -12,6 +12,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { KeyRound } from 'lucide-react';
 import { api, errorText } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { ErrorBox, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { plain } from '@/components/pickers';
@@ -24,12 +25,14 @@ const khoa = (s: string) => plain(s).replace(/[^a-z0-9]/g, '');
 
 /** Nút ẩn: bấm → hỏi mật khẩu → mở công cụ. */
 export function NutTrienKhai() {
+  const { can } = useAuth();
   const [buoc, setBuoc] = useState<'dong' | 'mk' | 'mo'>('dong');
   const [mk, setMk] = useState('');
   const [err, setErr] = useState('');
   const mo = async () => {
     try { await api.post('/api/v1/catalog/deploy/unlock', { password: mk }); setErr(''); setBuoc('mo'); } catch (e) { setErr(errorText(e)); }
   };
+  if (!can('settings:write')) return null;
   return (
     <>
       <button type="button" className="tk-an" aria-label="Cài đặt triển khai" onClick={() => setBuoc('mk')}><KeyRound size={13} /></button>
@@ -219,10 +222,15 @@ function docHang(aoa: string[][]): HangTep[] {
   const hd = aoa[h]!;
   const o = (re: RegExp) => hd.findIndex((x) => re.test(x));
   const [cMa, cVach, cTen, cNhom, cDvt, cTon] = [o(/^mã hàng$/i), o(/^mã vạch/i), o(/^tên hàng$/i), o(/^nhóm hàng/i), o(/^(đvt|đơn vị)/i), o(/^tồn/i)];
-  return aoa.slice(h + 1).map((r, i) => {
-    const ton = cTon >= 0 ? Number(String(r[cTon]).replace(',', '.')) : 0;
-    return { row: h + i + 2, oldSku: r[cMa] ?? '', barcode: cVach >= 0 ? r[cVach] ?? '' : '', name: r[cTen] ?? '', nhomCu: cNhom >= 0 ? r[cNhom] ?? '' : '', unit: (cDvt >= 0 ? r[cDvt] : '') || (Number.isFinite(ton) && !Number.isInteger(ton) ? 'Kg' : '') };
-  }).filter((x) => x.oldSku || x.name);
+  const o2 = { cMa, cVach, cTen, cNhom, cDvt, cTon };
+  return aoa.slice(h + 1).map((r, i) => dongHang(r, h + i + 2, o2)).filter((x) => x.oldSku || x.name);
+}
+const oTep = (r: string[], j: number) => (j >= 0 ? r[j] ?? '' : '');
+/** Một dòng tệp tồn kho: ĐVT trống mà tồn có số lẻ thì gợi ý Kg. */
+function dongHang(r: string[], row: number, c: { cMa: number; cVach: number; cTen: number; cNhom: number; cDvt: number; cTon: number }): HangTep {
+  const ton = Number(oTep(r, c.cTon).replace(',', '.'));
+  const le = Number.isFinite(ton) && !Number.isInteger(ton);
+  return { row, oldSku: oTep(r, c.cMa), barcode: oTep(r, c.cVach), name: oTep(r, c.cTen), nhomCu: oTep(r, c.cNhom), unit: oTep(r, c.cDvt) || (le ? 'Kg' : '') };
 }
 function TheHang({ gui }: { gui: Gui }) {
   const [tep, setTep] = useState<Tep | null>(null);
