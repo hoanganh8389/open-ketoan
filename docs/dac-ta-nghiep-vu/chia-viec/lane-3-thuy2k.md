@@ -17,9 +17,9 @@
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
 | BL-06 | Hàng treo đầu kỳ, theo lô; tách hàng nhận và hàng mất | — | UAT46, UAT48 | ✅ |
-| BL-13 | Thấy số lượng mà không thấy giá: báo cáo kho, HT18, tệp xuất | L1-06 | L3-C02 | 🟡 |
+| BL-13 | Thấy số lượng mà không thấy giá: báo cáo kho, HT18, tệp xuất | L1-06 | L3-C02 | ✅ |
 | BL-19 | Hành trình phân biệt "sinh ra nhau" và "cùng giao dịch"; nhận tiếp ngay trên phiếu | — | UAT47, UAT49 | 🟡 |
-| BL-09 | So đặt, nhận, hoá đơn, trả tiền khi mua giao thẳng. Cước chia theo thực nhận là đề xuất, Q-03 chưa chốt | BL-13 | UAT38, UAT39, UAT40 | 🟡 |
+| BL-09 | So đặt, nhận, hoá đơn, trả tiền khi mua giao thẳng. Cước chia theo thực nhận là đề xuất, Q-03 chưa chốt | BL-13 | UAT38, UAT39, UAT40 | ✅ |
 
 ## B. Công nợ, vốn, chi phí nội bộ
 
@@ -43,7 +43,7 @@ Hai việc này làm sau phần A tới C, vì còn chờ lane 2 và lane 4.
 
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
-| BL-25 | Bàn làm việc theo vai, mẫu bàn | BL-01, BL-14, BL-17, BL-23 | UAT64, UAT65, UAT77, UAT78, UAT79 | 🟡 |
+| BL-25 | Bàn làm việc theo vai, mẫu bàn | BL-01, BL-14, BL-17, BL-23 | UAT64, UAT65, UAT77, UAT78, UAT79 | ✅ |
 | BL-27 | Khung chứng từ chung: bước tiếp theo, ai làm được, trao đổi | S047-49, BL-19 | UAT73, UAT74, UAT75, UAT76 | ☐ |
 
 ## Ca nghiệm thu riêng của lane
