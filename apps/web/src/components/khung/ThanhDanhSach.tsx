@@ -5,12 +5,15 @@
 // [2026-12-02 09:05 PM kiennt] NT-MH-039 — thêm `chiNhanh` / `ky` / `dauTrai`: ô Chi nhánh dạng cây và ô kỳ dựng sẵn, màn chỉ truyền giá trị (đóng góp)
 // [2026-12-15 07:40 AM Võ Hoàng] PHASE-047 — S047-37: BIZCITY-EXTENSION §3g — khuôn MH11 duy nhất: `chon` (thanh "Đã chọn N" khi tích dòng); `trai` chỉ cảnh báo động; `nutChinh` / `nutRieng` không dùng cho màn mới (đóng góp)
 // [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: không khai `bang` thì thanh nhận Xuất / Cột của lưới chính của màn (BangChinh) (đóng góp)
+// [2026-12-22 11:38 AM Võ Hoàng] S047-46 — nút của thanh khai bằng `ActionDef` của lõi (`resolveActions` + `useActionRunner`: quyền, khoá có lý do, không chạy hai lần); `thaoTac` cho việc của màn (thay `nutRieng`); `can`; chữ qua t(); DOM giữ như MH11 (đóng góp)
 /**
  * THANH DANH SÁCH — thanh nút một hàng đặt trên bảng danh sách (DataGrid `gon`).
  *   Trái, theo thứ tự: `chiNhanh` (ô Chi nhánh dạng cây) · `ky` (một ô lịch từ – đến)
  *     · `trai` (ô lọc khác dạng chip, nhãn nằm trong viền). Lọc phụ (vd Nhóm hàng) để trong `boLoc` (dựng bằng `useBoLoc`).
  *   Phải, thứ tự cố định: `nutChinh` (việc chính của màn: Lưu, Lập đơn đặt…) · Thêm ▾ · `nutRieng` · Làm mới · Nhập từ Excel · Xuất Excel · In danh sách · Bộ lọc · Thiết lập cột · Hướng dẫn.
  *   Màn chia nhiều nhóm / kiểu xem: hàng thẻ `TheDanhSach` đặt ngay trên thanh (như MH11), không dùng nút chuyển dạng đoạn.
+ *   `thaoTac`: việc của màn không phải lập phiếu, không phải việc trên dòng (Đối chiếu…) — khai như `ActionDef` của lõi, đứng chỗ `nutRieng` cũ.
+ *   Mọi nút tiện ích (Làm mới, Nhập Excel, In, Hướng dẫn) và `thaoTac` đi qua `resolveActions` + `useActionRunner` của lõi (S047-46).
  *   Nút nào không khai thì không hiện. `bang` = `useNutBang()` nối với `<DataGrid exportRef={bang.xuat} columnsRef={bang.cot} />`.
  *   `thayDauTrang` (mặc định bật): ẩn nút Làm mới / In / Hướng dẫn trùng ở đầu trang; màn đang là thẻ chọn trên thanh chức năng
  *   thì ẩn cả dòng tiêu đề (khung.css).
@@ -18,15 +21,18 @@
 import { useState, type ReactNode } from 'react';
 import { FileUp, HelpCircle, Printer, RefreshCw } from 'lucide-react';
 import { useT } from '@bizcity/web-shell/i18n';
+import { BulkActionBar, resolveActions, useActionRunner, type ActionDef, type ResolvedAction } from '@bizcity/web-shell/list-actions';
 import { HelpDrawer } from '@/components/HelpDrawer';
 import { NutBang, NutBieuTuong, type useNutBang } from './HopThoaiChung';
 import { OChiNhanh } from '@/components/ThanhLocChuan';
 import { NutLocGon, OKyGon, type BoLocDanhSach } from './LocGon';
 import { NutThemChungTu, type LuaChonThem } from './NutMenu';
+import type { ThaoTacThanh } from '@ketoan/ui-kit';
 import { useBangCuaThanh, useBangRieng } from './BangChinh';
+import { ThanhTren } from './ThanhTren';
 import './khung.css';
 
-export type { BoLocDanhSach };
+export type { BoLocDanhSach, ThaoTacThanh };
 /** Hàng thẻ chia nhóm của màn danh sách, đặt ngay trên `ThanhDanhSach` (thẻ đang chọn gạch dưới màu chủ đạo). Chỉ một thẻ thì không hiện. */
 // [2026-12-02 10:25 PM kiennt] NT-MH-039 — một thẻ thì không vẽ hàng thẻ (đóng góp)
 export function TheDanhSach<K extends string>({ ds, chon, onChon }: { ds: readonly (readonly [K, ReactNode])[]; chon: K; onChon: (k: K) => void }) {
@@ -36,7 +42,7 @@ export function TheDanhSach<K extends string>({ ds, chon, onChon }: { ds: readon
 
 type NguonCN = NonNullable<Parameters<typeof OChiNhanh>[0]['nguon']>;
 
-export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, lamMoi, nhapExcel, bang, inDs = true, boLoc, boLocDaLuu, huongDan, thayDauTrang = true, chon }: {
+export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, thaoTac, lamMoi, nhapExcel, bang, inDs = true, boLoc, boLocDaLuu, huongDan, thayDauTrang = true, chon, can }: {
   /** Ô Chi nhánh dạng cây (giá trị + đổi, có thể kèm phân kho). */
   chiNhanh?: NguonCN;
   /** Ô kỳ: một nút mở lịch chọn khoảng từ – đến. */
@@ -49,6 +55,10 @@ export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, la
   them?: { chinh?: LuaChonThem; luaChon: LuaChonThem[] };
   /** @deprecated §3g: không dùng — việc lập vào `them.luaChon`, việc trên dòng vào `chon`. Còn cho mã cũ chưa chuyển. */
   nutRieng?: ReactNode;
+  /** Việc của màn (Đối chiếu…), đứng sau nút Thêm: chữ (hoặc biểu tượng nếu có `icon`), quyền `permission`, khoá kèm `disabledReason`. */
+  thaoTac?: readonly ThaoTacThanh[];
+  /** Hỏi quyền cho `thaoTac` và lựa chọn Thêm ▾ có `quyen` (`useAuth().can`). Không khai = không lọc. */
+  can?: (quyen: string) => boolean;
   /** Làm mới số liệu. */
   lamMoi?: () => void;
   /** Mở hộp nhập từ Excel. */
@@ -66,8 +76,8 @@ export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, la
   huongDan?: string;
   /** Ẩn nút / tiêu đề trùng ở đầu trang (PageHeader). Tắt khi thanh nằm nhúng trong màn khác. */
   thayDauTrang?: boolean;
-  /** Dòng đang tích (`useChonDong`): `so` > 0 thì thanh đổi thành "Đã chọn N · Bỏ chọn · `thaoTac`" như MH11. */
-  chon?: { so: number; boChon: () => void; thaoTac: ReactNode };
+  /** Dòng đang tích (`useChonDong`): `so` > 0 thì thanh đổi thành "Đã chọn N · Bỏ chọn · `thaoTac`" như MH11 (`BulkActionBar` của lõi). */
+  chon?: { so: number; boChon: () => void; thaoTac: ReactNode; /** Mã các dòng đã tích (`useChonDong().ids`); không khai thì thanh chỉ dùng số đếm. */ ids?: readonly string[] };
 }) {
   const [moHd, setMoHd] = useState(false);
   const { t } = useT();
@@ -75,33 +85,67 @@ export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, la
   useBangRieng(!!bang);
   const bangKhung = useBangCuaThanh(2, !!bang || !thayDauTrang);
   const nb = bang ?? bangKhung;
+  const { busy, run } = useActionRunner<void>();
+  const nut = nutThanh({ thaoTac, lamMoi, nhapExcel, inDs, huongDan, moHd: () => setMoHd(true) }, t);
+  const daGiai = resolveActions<void>(nut.map((n) => n.def), undefined, { can, denied: t('act.denied'), unavailable: t('act.unavailable') });
+  const ve = (id: string) => { const r = daGiai.find((a) => a.def.id === id); const n = nut.find((x) => x.def.id === id); return r && n ? <VeNut key={id} r={r} n={n} busy={busy} onRun={() => void run(r.def, undefined)} /> : null; };
+  // [2026-12-23 10:02 AM Võ Hoàng] S047-46 — Đợt 2: thanh "Đã chọn N · Bỏ chọn · việc" = BulkActionBar của lõi 0.9.11 (nhãn, nút Bỏ chọn lớp `lk` đứng ngay sau nhãn, việc của màn là nội dung thêm); hàng của lõi `display: contents` nên bố cục như cũ (đóng góp)
   if (chon && chon.so > 0) return (
-    <div className={`ct-toolbar uxc-chon-bar${thayDauTrang ? ' thay-dau-trang' : ''}`} role="toolbar">
+    <BulkActionBar ids={chon.ids ? [...chon.ids] : Array.from({ length: chon.so }, (_, i) => String(i))} actions={[]} onSelect={(ids) => { if (!ids.length) chon.boChon(); }}
+      label={t('grid.selected_sum', { count: chon.so })} clearLabel={t('ketoan:action.clear_selection')} clearFirst clearClass="lk"
+      className={`ct-toolbar uxc-chon-bar${thayDauTrang ? ' thay-dau-trang' : ''}`}>
       {/* [2026-12-15 09:05 AM Võ Hoàng] PHASE-047 — S047-37: chữ qua từ điển (grid.selected_sum của lõi, ketoan:action.clear_selection) — SC-UI-5 (đóng góp) */}
-      <b>{t('grid.selected_sum', { count: chon.so })}</b>
-      <button type="button" className="lk" onClick={chon.boChon}>{t('ketoan:action.clear_selection')}</button>
       {chon.thaoTac}
-    </div>
+    </BulkActionBar>
   );
+  // [2026-12-22 09:05 PM Võ Hoàng] S047-54 — vẽ qua ThanhTren (khung chung với thanh báo cáo); DOM, thứ tự nút giữ như trước (đóng góp)
   return (
-    <div className={`ct-toolbar${thayDauTrang ? ' thay-dau-trang' : ''}`}>
-      {chiNhanh && <span className="ct-chi-nhanh"><OChiNhanh nguon={chiNhanh} /></span>}
-      {ky && <OKyGon from={ky.from} to={ky.to} onChange={ky.onChange} />}
-      {trai}
-      <span className="ct-toolbar-phai">
-        {nutChinh}
-        {them && <NutThemChungTu chinh={them.chinh} luaChon={them.luaChon} />}
+    <ThanhTren lop={thayDauTrang ? 'thay-dau-trang' : undefined} o={{
+      chiNhanh: chiNhanh && <OChiNhanh nguon={chiNhanh} />,
+      ky: ky && <OKyGon from={ky.from} to={ky.to} onChange={ky.onChange} />,
+      trai,
+      dau: nutChinh,
+      them: (them || nutRieng) && <>
+        {them && <NutThemChungTu chinh={them.chinh} luaChon={them.luaChon} can={can} />}
         {nutRieng}
-        {lamMoi && <NutBieuTuong ten="Làm mới" className="btn-nap" onClick={lamMoi}><RefreshCw size={16} /></NutBieuTuong>}
-        {nhapExcel && <NutBieuTuong ten="Nhập từ Excel" onClick={nhapExcel}><FileUp size={16} /></NutBieuTuong>}
-        {nb && <NutBang b={nb} cot={false} />}
-        {inDs && <NutBieuTuong ten="In danh sách" onClick={() => window.print()}><Printer size={16} /></NutBieuTuong>}
-        {boLocDaLuu}
-        {boLoc && <NutLocGon soLoc={boLoc.soLoc} onMo={boLoc.onMo} onLoc={boLoc.onLoc} onMacDinh={boLoc.onMacDinh}>{boLoc.children}</NutLocGon>}
-        {nb && <NutBang b={nb} xuat={false} />}
-        {huongDan && <NutBieuTuong ten="Hướng dẫn" onClick={() => setMoHd(true)}><HelpCircle size={16} /></NutBieuTuong>}
-      </span>
+      </>,
+      thaoTac: (thaoTac ?? []).length > 0 && <>{(thaoTac ?? []).map((x) => ve(`tt:${x.id}`))}</>,
+      lamMoi: ve('lam-moi'),
+      nhapExcel: ve('nhap-excel'),
+      xuat: nb && <NutBang b={nb} cot={false} />,
+      inDs: ve('in'),
+      boLocCuaToi: boLocDaLuu,
+      boLoc: boLoc && <NutLocGon soLoc={boLoc.soLoc} onMo={boLoc.onMo} onLoc={boLoc.onLoc} onMacDinh={boLoc.onMacDinh}>{boLoc.children}</NutLocGon>,
+      cot: nb && <NutBang b={nb} xuat={false} />,
+      huongDan: ve('huong-dan'),
+    }}>
       {moHd && huongDan && <HelpDrawer guideKey={huongDan} onClose={() => setMoHd(false)} />}
-    </div>
+    </ThanhTren>
   );
+}
+
+/** Một nút của thanh: định nghĩa cho lõi (`ActionDef`) + cách vẽ giữ nhìn MH11 (biểu tượng lucide, lớp riêng, chú thích). */
+type NutThanh = { def: ActionDef; icon?: ReactNode; title?: string; className?: string };
+type T = ReturnType<typeof useT>['t'];
+
+/** Nút tiện ích + việc của màn, theo thứ tự vẽ; nút không khai thì không có. */
+function nutThanh(p: { thaoTac?: readonly ThaoTacThanh[]; lamMoi?: () => void; nhapExcel?: () => void; inDs: boolean; huongDan?: string; moHd: () => void }, t: T): NutThanh[] {
+  const tienIch = (id: string, label: string, icon: ReactNode, run: () => void, className?: string): NutThanh => ({ def: { id, label, group: 'utility', run }, icon, className });
+  return [
+    ...(p.thaoTac ?? []).map((x): NutThanh => ({
+      def: { id: `tt:${x.id}`, label: x.label, permission: x.permission, keepWhenDenied: x.keepWhenDenied, deniedReason: x.deniedReason, disabledWhen: () => !!x.disabledReason, disabledReason: x.disabledReason, confirm: x.confirm, run: () => x.run() },
+      icon: x.icon, title: x.title,
+    })),
+    ...(p.lamMoi ? [tienIch('lam-moi', t('ui.refresh'), <RefreshCw size={16} />, p.lamMoi, 'btn-nap')] : []),
+    ...(p.nhapExcel ? [tienIch('nhap-excel', t('ketoan:action.import_excel'), <FileUp size={16} />, p.nhapExcel)] : []),
+    ...(p.inDs ? [tienIch('in', t('ketoan:toolbar.print_list'), <Printer size={16} />, () => window.print())] : []),
+    ...(p.huongDan ? [tienIch('huong-dan', t('ui.help'), <HelpCircle size={16} />, p.moHd)] : []),
+  ];
+}
+
+/** Vẽ một nút đã qua `resolveActions`: có biểu tượng thì nút biểu tượng (`NutBieuTuong`), không thì nút chữ; khoá thì nói vì sao. */
+function VeNut({ r, n, busy, onRun }: { r: ResolvedAction<void>; n: NutThanh; busy: string | null; onRun: () => void }) {
+  const khoa = r.disabled || (busy !== null && busy !== r.def.id);
+  if (n.icon) return <NutBieuTuong ten={r.def.label} className={n.className} disabled={khoa} title={r.reason} onClick={onRun}>{n.icon}</NutBieuTuong>;
+  return <button type="button" className="btn btn-sm" title={r.reason ?? n.title} disabled={khoa} onClick={onRun}>{r.def.label}</button>;
 }

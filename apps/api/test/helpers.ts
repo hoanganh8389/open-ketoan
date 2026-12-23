@@ -76,6 +76,11 @@ export async function setupTenant(): Promise<TestCtx> {
   // cho mọi loại (phép thử chế độ chờ đặt lại riêng).
   const auto = Object.fromEntries(APPROVABLE_DOC_TYPES.map((t) => [t, 'auto']));
   await app.inject({ method: 'PUT', url: '/api/v1/settings/posting-modes', payload: auto, headers: { authorization: `Bearer ${token}` } });
+  // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — máy bán mặc định ghi sổ sau chốt ngày; phép thử cũ kiểm định khoản ngay khi bán → đặt "ngay"
+  //   (phép thử chốt ngày pos-chot-ngay.test.ts đặt lại riêng) (đóng góp)
+  const { db } = await import('../src/db/client.js');
+  await sql`UPDATE tenants SET settings = coalesce(settings, '{}'::jsonb) || jsonb_build_object('pos', coalesce(settings->'pos', '{}'::jsonb) || '{"posting_mode": "ngay"}'::jsonb)
+             WHERE code = ${tenantCode}`.execute(db);
   return { app, token, apiKey, tenantCode };
 }
 
@@ -144,4 +149,13 @@ export async function khaiKho(ctx: TestCtx, branchCode = 'CN01', code = `KHO-${b
   const tid = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
   const b = await db.selectFrom('branches').select('id').where('tenant_id', '=', tid).where('code', '=', branchCode).executeTakeFirstOrThrow();
   await db.insertInto('warehouses').values({ tenant_id: tid, code, branch_id: b.id, name: `Kho ${branchCode}`, is_default: true }).onConflict((oc) => oc.doNothing()).execute();
+}
+
+// [2026-12-22 09:00 PM Nguyễn Văn Thủy] KHUNG-ERP — danh mục quyền (GET /api/v1/permissions) theo mã, cho test phân quyền (đóng góp)
+export interface PermissionDefDto { key: string; action: string; label: string; risk: string; roles?: string[]; impliedBy?: string; requires?: string }
+/** Mọi quyền khai ở modules/phan-quyen/permissions, theo mã. */
+export async function permissionCatalog(ctx: TestCtx): Promise<Map<string, PermissionDefDto>> {
+  const r = await call<{ data: { groups: { permissions: PermissionDefDto[] }[] }[] }>(ctx, 'GET', '/api/v1/permissions');
+  if (r.status >= 300) throw new Error(JSON.stringify(r.body).slice(0, 300));
+  return new Map(r.body.data.flatMap((f) => f.groups.flatMap((g) => g.permissions)).map((p) => [p.key, p]));
 }

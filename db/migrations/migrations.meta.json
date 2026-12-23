@@ -1590,6 +1590,18 @@
       "since": "0.7.0",
       "reversible": false,
       "sha256": "16dc2d80f789f7c0271b0beb70d14c186ce1e2345a079892e23694ec49d58819"
+    },
+    {
+      "file": "0262_khung_nhin_tien_dang_chuyen.sql",
+      "since": "0.7.0",
+      "reversible": false,
+      "sha256": "b0ba0ed4ded36df3da4aad204fb02dccadebc16b997a44da05858e60e7bed8d9"
+    },
+    {
+      "file": "0263_vet_gia_von_tren_phieu.sql",
+      "since": "0.7.0",
+      "reversible": false,
+      "sha256": "825a9b9b141986ce77dde904396b91c1a48b91a12f6ed35f7c0c984fccaf5a60"
     }
   ]
 }

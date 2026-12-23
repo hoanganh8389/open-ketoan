@@ -86,7 +86,12 @@ function BangTung({ rows, g, st }: { rows: Policy[]; g: Gi; st: St }) {
 }
 
 const KHAC: [string, string][] = [['/mua-hang/chi-tiet-chinh-sach', 'Từng dòng ưu đãi'], ['/mua-hang/chinh-sach-theo-hop-dong', 'Theo hợp đồng'], ['/mua-hang/thuc-hien-chinh-sach', 'Tình hình thực hiện'], ['/mua-hang/so-sanh-chinh-sach', 'So sánh chính sách']];
-interface LocBc { ncc: string; kt: string; nhom: string; tt: string; tim: string; loai: string; cn: string; tu: string; den: string; sku: string; nhomHang: string }
+export interface LocBc { ncc: string; kt: string; nhom: string; tt: string; tim: string; loai: string; cn: string; tu: string; den: string; sku: string; nhomHang: string }
+// [2026-12-22 03:35 PM Võ Hoàng] S047-19 — ô lọc chọn ghi vào khoá theo mã ô (kt / nhom / tt / loai), không suy từ nhãn đang hiện (đóng góp)
+/** Ô lọc dạng chọn của báo cáo: mã ô = trường của bộ lọc. */
+export type OLocBc = 'kt' | 'nhom' | 'tt' | 'loai';
+/** Phần bộ lọc đổi khi chọn ở ô `khoa`. */
+export const datOLoc = (khoa: OLocBc, v: string): Partial<LocBc> => ({ [khoa]: v });
 const LOC0: LocBc = { ncc: '', kt: '', nhom: '', tt: '', tim: '', loai: '', cn: '', tu: '', den: '', sku: '', nhomHang: '' };
 type Rr = Record<string, unknown>;
 /** [2026-12-16 09:00 PM Nguyễn Văn Thủy] CSTM — chính sách có nêu mặt hàng này (phạm vi, dòng chiết khấu theo mã, mức hỗ trợ, mua – tặng) hoặc nhãn hàng của nó (đóng góp) */
@@ -148,20 +153,20 @@ export function BaoCaoThe({ rows, g, st, kieu, setKieu, nguon, setNguon }: { row
   const now = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
   const so = { tong: ds.length, dang: ds.filter((p) => st(p) === 'active').length, sap: ds.filter((p) => st(p) === 'upcoming' && (!p.validFrom || p.validFrom <= congNgay(now, 7))).length,
     dung: ds.filter((p) => st(p) === 'off').length, het: ds.filter((p) => st(p) === 'expired').length, gt: ds.reduce((t, p) => t + (g(p).duKien ?? 0), 0) };
-  const chon = (k: string, v: string, ds0: [string, string][], tatCa: string) => <label className="cs-bc-o"><span>{k}</span><select className="input" value={v} onChange={(e) => dat({ [k === 'Tính chất kế toán' ? 'kt' : k === 'Nhóm chính sách' ? 'nhom' : k === 'Tình trạng' ? 'tt' : 'loai']: e.target.value } as Partial<LocBc>)}><option value="">{tatCa}</option>{ds0.map(([a, l]) => <option key={a} value={a}>{l}</option>)}</select></label>;
+  const chon = (khoa: OLocBc, k: string, v: string, ds0: [string, string][], tatCa: string) => <label className="cs-bc-o"><span>{k}</span><select className="input" value={v} onChange={(e) => dat(datOLoc(khoa, e.target.value))}><option value="">{tatCa}</option>{ds0.map(([a, l]) => <option key={a} value={a}>{l}</option>)}</select></label>;
   const pick = (kieu0: KieuBc, k: string) => { if (kieu0 === 'ncc') dat({ ncc: k }); else if (kieu0 === 'nhom') dat({ nhom: k }); else if (kieu0 === 'kt') dat({ kt: k }); setKieu('ds'); };
   return <>
     <div className="cs-bc-loc">
       <div className="cs-bc-loc-dau"><b>Bộ lọc tìm kiếm</b><span style={{ flex: 1 }} /><button type="button" className="ss-link cs-link" onClick={() => setLoc(LOC0)}>Đặt lại</button><button type="button" className="ss-link cs-link" onClick={() => setAn(!an)}>{an ? 'Hiện bộ lọc' : 'Ẩn bộ lọc'}</button></div>
       {!an && <div className="cs-bc-luoi">
         <label className="cs-bc-o"><span>Nhà cung cấp</span><PartnerPicker kind="supplier" value={loc.ncc} onChange={(v) => dat({ ncc: v })} placeholder="Mọi nhà cung cấp" /></label>
-        {chon('Tính chất kế toán', loc.kt, KT_LIST.map((k) => [k.code, `${k.code} – ${k.name}`]), 'KT00 – KT07 (tất cả)')}
+        {chon('kt', 'Tính chất kế toán', loc.kt, KT_LIST.map((k) => [k.code, `${k.code} – ${k.name}`]), 'KT00 – KT07 (tất cả)')}
         <label className="cs-bc-o"><span>Hiệu lực từ ngày</span><NgayInput className="input" value={loc.tu} onValueChange={(v) => dat({ tu: v })} aria-label="Từ ngày" /></label>
         <label className="cs-bc-o"><span>Đến ngày</span><NgayInput className="input" value={loc.den} onValueChange={(v) => dat({ den: v })} aria-label="Đến ngày" /></label>
-        {chon('Nhóm chính sách', loc.nhom, NHOM_CS.map((x) => [x, x]), 'Mọi nhóm chính sách')}
-        {chon('Tình trạng', loc.tt, (['active', 'upcoming', 'off', 'expired'] as TrangThaiCs[]).map((x) => [x, TEN_TRANG_THAI[x]]), 'Tất cả')}
+        {chon('nhom', 'Nhóm chính sách', loc.nhom, NHOM_CS.map((x) => [x, x]), 'Mọi nhóm chính sách')}
+        {chon('tt', 'Tình trạng', loc.tt, (['active', 'upcoming', 'off', 'expired'] as TrangThaiCs[]).map((x) => [x, TEN_TRANG_THAI[x]]), 'Tất cả')}
         <label className="cs-bc-o cs-bc-rong"><span>Từ khoá</span><input className="input" value={loc.tim} onChange={(e) => dat({ tim: e.target.value })} placeholder="Tên chính sách, mã chính sách, nhà cung cấp…" /></label>
-        {chon('Loại chính sách (chi tiết)', loc.loai, CS_LIST.map((c) => [c.code, `${c.code} · ${c.name}`]), 'Mọi loại chính sách')}
+        {chon('loai', 'Loại chính sách (chi tiết)', loc.loai, CS_LIST.map((c) => [c.code, `${c.code} · ${c.name}`]), 'Mọi loại chính sách')}
         <label className="cs-bc-o" title="Chính sách có nêu mã này: phạm vi, chiết khấu theo mã, mức hỗ trợ, mua – tặng, hoặc nhãn hàng của mã"><span>Sản phẩm</span><ItemPicker value={loc.sku} onChange={(v) => dat({ sku: v })} placeholder="Mọi mặt hàng" /></label>
         <label className="cs-bc-o" title="Chính sách có mức / dòng tính theo nhóm hàng này"><span>Nhóm hàng</span><ONhom nguon={{ value: loc.nhomHang, onChange: (v) => dat({ nhomHang: v }) }} /></label>
         <label className="cs-bc-o"><span>Đơn vị áp dụng</span><OChiNhanh nguon={{ value: loc.cn, onChange: (v) => dat({ cn: v }) }} /></label>

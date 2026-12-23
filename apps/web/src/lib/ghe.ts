@@ -4,15 +4,20 @@
  *   const q = useGheCuaToi();                       // GET /api/v1/quyen-chi-nhanh/ghe-cua-toi
  *   gheChonDuoc(g)                                  // ghế hết hạn / chưa tới / thu hồi / vai trò ngừng: không chọn được, kèm lý do
  *   gheDangNgoi(ds, chiNhanhDangLam, idDaChon)      // ghế đang ngồi
- *   tinhTrangThe({ the, manHinh, nguoi, chiNhanhDich, gheKhac })   // báo trước từng thẻ: dùng tiếp / chỉ xem / cần ghế khác / khoá
+ *   tinhTrangThe({ the, screens, nguoi, chiNhanhDich, gheKhac })   // báo trước từng thẻ: dùng tiếp / chỉ xem / cần ghế khác / khoá
  * Quyền ghi vẫn do máy chủ quyết theo chi nhánh của yêu cầu; "một ghế cho mỗi thao tác ghi" (Q-11) chờ lane 1 (YC-L1-BL23-1).
+ *
+ * L2-01 — ghế hết giờ thì tự rời (UAT63, EX10):
+ *   useTuRoiGheHetGio()                             // hẹn giờ tới giờ hết gần nhất (giờ máy chủ), tới giờ / mở lại cửa sổ thì xét lại, ghế vừa hết ⇒ nạp lại quyền
+ *   roiGhe(truoc, sau, ds) · thongBaoRoiGhe(...)    // nhận ra lần tự rời ghế, câu báo cho dải vàng
  */
-import { useSyncExternalStore } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ROLE_LABELS, type Role } from '@ketoan/contracts';
 import { api } from './api';
 import { chuMay, useAuth } from './auth';
-import type { ManHinhDto } from './manHinh';
+import { dateTime } from './format';
+import type { Screen } from '../screens/types';
 
 export type TrangThaiGhe = 'hieu-luc' | 'chua-toi' | 'het-han' | 'thu-hoi' | 'vai-tro-ngung';
 /** Khuôn của máy chủ (apps/api/src/modules/access/quyen-chi-nhanh.ts · GheDto). */
@@ -22,13 +27,18 @@ export interface GheDto {
   /** chiNhanh = mã các chi nhánh ghế áp dụng; null = mọi chi nhánh. */
   phamVi: { kieu: string; ma: string | null; ten: string | null; chiNhanh: string[] | null };
   tuNgay: string | null; denNgay: string | null; trangThai: TrangThaiGhe; lyDo: string | null;
+  /** L2-01: giờ bắt đầu / giờ hết đúng thời điểm (ISO) do máy chủ tính; máy chủ cũ không trả thì tính theo ngày. */
+  tuLuc?: string | null; denLuc?: string | null;
 }
+/** Khuôn trả về của GET /api/v1/quyen-chi-nhanh/ghe-cua-toi. `bayGio` = giờ máy chủ lúc trả (L2-01; máy chủ cũ không có). */
+export interface GheCuaToiDto { homNay: string; bayGio?: string; ghe: GheDto[] }
 /** Chữ cần dịch: khoá i18n + tham số (màn gọi t(key, args)). */
 export interface Chu { key: string; args?: Record<string, string | number> }
 
+const khoaGhe = (user: ReturnType<typeof useAuth>['user']) => ['ghe-cua-toi', user?.tenant.id, user?.id] as const;
 export function useGheCuaToi() {
   const { user } = useAuth();
-  return useQuery({ queryKey: ['ghe-cua-toi', user?.tenant.id, user?.id], queryFn: () => api.get<{ homNay: string; ghe: GheDto[] }>('/api/v1/quyen-chi-nhanh/ghe-cua-toi'), enabled: Boolean(user), staleTime: 60_000 });
+  return useQuery({ queryKey: khoaGhe(user), queryFn: () => api.get<GheCuaToiDto>('/api/v1/quyen-chi-nhanh/ghe-cua-toi'), enabled: Boolean(user), staleTime: 60_000 });
 }
 
 /** Ghế chọn để ngồi được không; không được thì vì sao (UAT66). Vai trò Hạn chế chỉ trừ quyền, không phải ghế để ngồi. */
@@ -94,9 +104,9 @@ export interface DongTinhTrang {
   gheMo?: { ghe: GheDto; nhan: string; chiNhanh: string };
 }
 
-/** Màn đăng ký khớp thẻ: đúng đường dẫn, không thì màn có đường dẫn dài nhất là tiền tố (trang con, vd hồ sơ NCC). */
-function manCuaThe(ds: readonly ManHinhDto[], pathname: string): ManHinhDto | undefined {
-  return ds.find((m) => m.duongDan === pathname) ?? ds.filter((m) => m.duongDan && pathname.startsWith(`${m.duongDan}/`)).sort((a, b) => b.duongDan.length - a.duongDan.length)[0];
+/** Màn khớp thẻ: đúng đường dẫn, không thì màn có đường dẫn dài nhất là tiền tố (trang con, vd hồ sơ NCC). */
+function manCuaThe(ds: readonly Screen[], pathname: string): Screen | undefined {
+  return ds.find((m) => m.path === pathname) ?? ds.filter((m) => m.path && pathname.startsWith(`${m.path}/`)).sort((a, b) => b.path.length - a.path.length)[0];
 }
 
 /**
@@ -105,20 +115,20 @@ function manCuaThe(ds: readonly ManHinhDto[], pathname: string): ManHinhDto | un
  *   - còn xem, mất mọi quyền ghi ⇒ "chỉ xem"; mất một phần ⇒ "dùng tiếp" kèm thao tác bị mất;
  *   - màn chưa đăng ký quyền theo màn ⇒ "dùng tiếp" (máy chủ vẫn chặn ở từng yêu cầu).
  */
-export function tinhTrangThe(o: { the: readonly { pathname: string; label: string }[]; manHinh: readonly ManHinhDto[]; nguoi: NguoiQuyen; chiNhanhDich: string; gheKhac: readonly { ghe: GheDto; nhan: string }[] }): DongTinhTrang[] {
+export function tinhTrangThe(o: { the: readonly { pathname: string; label: string }[]; screens: readonly Screen[]; nguoi: NguoiQuyen; chiNhanhDich: string; gheKhac: readonly { ghe: GheDto; nhan: string }[] }): DongTinhTrang[] {
   const co = quyenTai(o.nguoi, o.chiNhanhDich);
   return o.the.map(({ pathname, label }): DongTinhTrang => {
-    const m = manCuaThe(o.manHinh, pathname);
-    if (!m?.thaoTac.xem) return { pathname, label, tinhTrang: 'dung-tiep', viSao: { key: 'bang:ghe.vi_sao.chua_dang_ky' } };
-    if (!co(m.thaoTac.xem.quyen)) {
+    const m = manCuaThe(o.screens, pathname);
+    if (!m?.actions.read) return { pathname, label, tinhTrang: 'dung-tiep', viSao: { key: 'bang:ghe.vi_sao.chua_dang_ky' } };
+    if (!co(m.actions.read.permission)) {
       let cnKhac = '';
-      const khac = o.gheKhac.find(({ ghe }) => (ghe.phamVi.chiNhanh ?? ['']).some((cn) => quyenTai(o.nguoi, cn)(m.thaoTac.xem!.quyen) && ((cnKhac = cn), true)));
+      const khac = o.gheKhac.find(({ ghe }) => (ghe.phamVi.chiNhanh ?? ['']).some((cn) => quyenTai(o.nguoi, cn)(m.actions.read!.permission) && ((cnKhac = cn), true)));
       return khac
         ? { pathname, label, tinhTrang: 'can-ghe-khac', viSao: { key: 'bang:ghe.vi_sao.can_ghe_khac', args: { ghe: khac.nhan } }, gheMo: { ...khac, chiNhanh: cnKhac } }
         : { pathname, label, tinhTrang: 'khoa', viSao: { key: 'bang:ghe.vi_sao.khoa' } };
     }
-    const ghi = Object.entries(m.thaoTac).filter(([, a]) => a.loai !== 'xem');
-    const mat = ghi.filter(([, a]) => !co(a.quyen)).map(([k, a]) => a.nhan || k); // tên thao tác của màn (Lập, Sửa…)
+    const ghi = Object.entries(m.actions).filter(([, a]) => a.kind !== 'read');
+    const mat = ghi.filter(([, a]) => !co(a.permission)).map(([k, a]) => a.label || k); // tên thao tác của màn (Lập, Sửa…)
     if (!mat.length) return { pathname, label, tinhTrang: 'dung-tiep', viSao: { key: 'bang:ghe.vi_sao.du_quyen' } };
     return { pathname, label, tinhTrang: mat.length === ghi.length ? 'chi-xem' : 'dung-tiep', viSao: { key: 'bang:ghe.vi_sao.mat_ghi', args: { thao_tac: mat.join(', ') } } };
   });
@@ -139,20 +149,131 @@ export const theBiKhoa = (d: Pick<DongTinhTrang, 'tinhTrang'>): boolean => d.tin
  * Ghế cả đơn vị (phạm vi null) phủ mọi chi nhánh; thẻ chưa nhớ ghế mở chỉ xét bước 2 (không khoá oan thẻ cũ).
  */
 export function xetTheTheoGhe(o: {
-  the: readonly { pathname: string; label: string; moTu?: MoTuGhe }[]; manHinh: readonly ManHinhDto[]; nguoi: NguoiQuyen;
+  the: readonly { pathname: string; label: string; moTu?: MoTuGhe }[]; screens: readonly Screen[]; nguoi: NguoiQuyen;
   gheNgoi: GheDto; nhanGheNgoi: string; chiNhanh: string; gheKhac: readonly { ghe: GheDto; nhan: string }[];
 }): DongTinhTrang[] {
   const phu = (g: GheDto, cn: string) => g.phamVi.chiNhanh === null || g.phamVi.chiNhanh.includes(cn);
   return o.the.map((x): DongTinhTrang => {
     const cn = x.moTu?.chiNhanh;
     if (cn && !phu(o.gheNgoi, cn)) {
-      const xem = manCuaThe(o.manHinh, x.pathname)?.thaoTac.xem?.quyen;
+      const xem = manCuaThe(o.screens, x.pathname)?.actions.read?.permission;
       const khac = o.gheKhac.find(({ ghe }) => gheChonDuoc(ghe).duoc && phu(ghe, cn) && (!xem || quyenTai(o.nguoi, cn)(xem)));
       const viSao: Chu = { key: 'bang:ghe.vi_sao.ngoai_pham_vi', args: { cn, ghe: o.nhanGheNgoi } };
       return khac
         ? { pathname: x.pathname, label: x.label, tinhTrang: 'can-ghe-khac', viSao, gheMo: { ...khac, chiNhanh: cn } }
         : { pathname: x.pathname, label: x.label, tinhTrang: 'khoa', viSao };
     }
-    return tinhTrangThe({ the: [x], manHinh: o.manHinh, nguoi: o.nguoi, chiNhanhDich: o.chiNhanh, gheKhac: o.gheKhac.filter(({ ghe }) => gheChonDuoc(ghe).duoc) })[0]!;
+    return tinhTrangThe({ the: [x], screens: o.screens, nguoi: o.nguoi, chiNhanhDich: o.chiNhanh, gheKhac: o.gheKhac.filter(({ ghe }) => gheChonDuoc(ghe).duoc) })[0]!;
   });
+}
+
+// [2026-12-22 11:25 AM Võ Hoàng] L2-01 — ghế hết giờ thì tự rời, có thông báo (UAT63, EX10; mockup W01 "18:00, uỷ quyền hết giờ"). Hẹn giờ theo mẫu `watchEnd` của lõi
+//   (open-silk packages/web-shell/src/workspace-model.ts): giờ lấy từ máy chủ, chờ lâu chia từng ngày. App chưa dùng khung bàn làm việc của lõi (đóng góp)
+export const NGAY_MS = 86_400_000;
+const VN_MS = 7 * 3600_000;
+
+/** Giờ hết của ghế (mili giây): `denLuc` của máy chủ; không có thì 00:00 giờ Việt Nam ngày sau `denNgay` (lõi 0.9.8 chỉ có ngày). null = không hết. */
+export function gioHetGhe(g: GheDto): number | null {
+  if (g.denLuc) { const t = Date.parse(g.denLuc); return Number.isFinite(t) ? t : null; }
+  const m = g.denNgay ? /^(\d{4})-(\d{2})-(\d{2})/.exec(g.denNgay) : null;
+  return m ? Date.UTC(+m[1]!, +m[2]! - 1, +m[3]! + 1) - VN_MS : null;
+}
+
+/** Giờ hết có giờ phút thật (không phải 00:00 ngày sau `denNgay`) — dải ghế nêu cả giờ thay vì chỉ ngày. */
+export function denLucCoGio(g: GheDto): boolean {
+  if (!g.denLuc) return false;
+  const theoNgay = gioHetGhe({ ...g, denLuc: null });
+  return theoNgay === null || Date.parse(g.denLuc) !== theoNgay;
+}
+
+/** Giờ máy chủ lúc này ≈ giờ máy chủ lúc trả + thời gian đã trôi trên máy kể từ lúc nhận (đồng hồ máy sai bao nhiêu cũng không sao). */
+export function gioMayChu(bayGio: string | undefined, nhanLuc: number, nowMay = Date.now()): number {
+  const t = bayGio ? Date.parse(bayGio) : NaN;
+  return Number.isFinite(t) ? t + (nowMay - nhanLuc) : nowMay;
+}
+
+/** Giờ hết gần nhất trong các ghế còn hiệu lực (gồm vai trò Hạn chế: hết thì quyền cũng đổi). */
+export function gioHetGanNhat(ds: readonly GheDto[]): number | null {
+  const gio = ds.filter((g) => g.trangThai === 'hieu-luc').map(gioHetGhe).filter((x): x is number => x !== null);
+  return gio.length ? Math.min(...gio) : null;
+}
+
+/** Ghế còn hiệu lực mà đã tới giờ hết ⇒ đánh dấu hết hạn ngay trên máy (không chờ máy chủ). Không có gì đổi thì trả nguyên mảng. */
+export function apGioHet(ds: GheDto[], bayGio: number): GheDto[] {
+  if (!ds.some((g) => g.trangThai === 'hieu-luc' && (gioHetGhe(g) ?? Infinity) <= bayGio)) return ds;
+  return ds.map((g) => (g.trangThai === 'hieu-luc' && (gioHetGhe(g) ?? Infinity) <= bayGio ? { ...g, trangThai: 'het-han' as const } : g));
+}
+
+/** Bộ hẹn giờ của trình duyệt: cái gọi lại sau `ms`. */
+export interface HenGio { set(fn: () => void, ms: number): unknown; clear(t: unknown): void }
+const HEN_GIO_MAY: HenGio = { set: (fn, ms) => setTimeout(fn, ms), clear: (t) => clearTimeout(t as ReturnType<typeof setTimeout>) };
+/**
+ * Gọi `khiHet` khi hết `conLai` mili giây (+250 ms cho chắc đã qua giờ ở máy chủ). Chờ quá một ngày thì hẹn từng ngày một
+ * (bộ hẹn giờ trình duyệt không giữ được nhiều ngày). Trả hàm huỷ.
+ */
+export function henGioHet(conLai: number, khiHet: () => void, gio: HenGio = HEN_GIO_MAY): () => void {
+  let t: unknown = null, huy = false;
+  const cho = (left: number) => { t = gio.set(() => { if (huy) return; if (left > NGAY_MS) cho(left - NGAY_MS); else khiHet(); }, left > NGAY_MS ? NGAY_MS : Math.max(left, 0) + 250); };
+  cho(conLai);
+  return () => { huy = true; if (t !== null) gio.clear(t); };
+}
+
+/** Có ghế nào vừa thôi hiệu lực (hết giờ, thu hồi, máy chủ không còn trả) giữa hai lần đọc ⇒ quyền đã đổi, phải nạp lại. */
+export function coGheVuaHet(truoc: readonly GheDto[], sau: readonly GheDto[]): boolean {
+  const nay = new Map(sau.map((g) => [g.id, g.trangThai]));
+  return truoc.some((g) => g.trangThai === 'hieu-luc' && nay.get(g.id) !== 'hieu-luc');
+}
+
+/** Lần đổi ghế đang ngồi từ `truoc` sang `sau` là TỰ RỜI (ghế cũ không còn ngồi được), không phải người dùng tự đổi. */
+export function roiGhe(truoc: GheDto | undefined, sau: GheDto | undefined, ds: readonly GheDto[]): { cu: GheDto; moi: GheDto } | null {
+  if (!truoc || !sau || truoc.id === sau.id) return null;
+  const cu = ds.find((g) => g.id === truoc.id);
+  return cu && !gheChonDuoc(cu).duoc ? { cu, moi: sau } : null;
+}
+
+/** Câu báo trên dải vàng: ghế cũ, giờ hết (không có giờ hết — vd bị thu hồi — thì giờ phát hiện), ghế đã về. */
+export function thongBaoRoiGhe(r: { cu: GheDto; moi: GheDto }, nhan: (g: GheDto) => string, bayGio: number): Chu {
+  return { key: 'bang:ghe.roi.bao', args: { cu: nhan(r.cu), gio: dateTime(new Date(gioHetGhe(r.cu) ?? bayGio)), moi: nhan(r.moi) } };
+}
+
+/**
+ * Hẹn giờ tới giờ hết gần nhất của các ghế (giờ máy chủ). Tới giờ: đánh dấu ghế hết hạn ngay trên máy rồi hỏi lại máy chủ;
+ * mở lại cửa sổ / quay lại thẻ trình duyệt (máy ngủ, bộ hẹn giờ bị hoãn): hỏi lại máy chủ. Ghế nào vừa thôi hiệu lực ⇒ nạp lại quyền
+ * (`useAuth().reload`: nút duyệt của ghế cũ ẩn đi, thẻ xét lại theo BL-26). Gắn một lần trong khung (dải ghế).
+ */
+export function useTuRoiGheHetGio(): void {
+  const { user, reload } = useAuth();
+  const qc = useQueryClient();
+  const q = useGheCuaToi();
+  const data = q.data, nhanLuc = q.dataUpdatedAt;
+  const truoc = useRef<{ chu: string; ghe: GheDto[] } | null>(null);
+  const lanHoi = useRef(0);
+  const chu = `${user?.tenant.id ?? ''}:${user?.id ?? ''}`;
+  // Ghế vừa thôi hiệu lực ⇒ nạp lại quyền (không đổi người dùng, không đụng thẻ / phiếu dở).
+  useEffect(() => {
+    if (!data) return;
+    if (truoc.current?.chu === chu && coGheVuaHet(truoc.current.ghe, data.ghe)) void reload();
+    truoc.current = { chu, ghe: data.ghe };
+  }, [data, chu, reload]);
+  useEffect(() => {
+    if (!data || !user) return;
+    const khoa = khoaGhe(user);
+    const bayGio = () => gioMayChu(data.bayGio, nhanLuc);
+    // Không hỏi dồn: tới giờ thì cách lần trước ≥ 10 giây (máy chủ cũ không trả giờ mà đồng hồ máy nhanh), mở lại cửa sổ ≥ 1 giây (focus + visibilitychange).
+    const hoiLai = (cach: number) => {
+      if (Date.now() - lanHoi.current < cach) return;
+      lanHoi.current = Date.now();
+      void qc.invalidateQueries({ queryKey: khoa });
+    };
+    const het = () => {
+      qc.setQueryData<GheCuaToiDto>(khoa, (cu) => (cu ? { ...cu, ghe: apGioHet(cu.ghe, bayGio()) } : cu));
+      hoiLai(10_000);
+    };
+    const gio = gioHetGanNhat(data.ghe);
+    const huy = gio === null ? () => undefined : henGioHet(gio - bayGio(), het);
+    const xetLai = () => { if (document.visibilityState === 'visible') hoiLai(1_000); };
+    document.addEventListener('visibilitychange', xetLai);
+    window.addEventListener('focus', xetLai);
+    return () => { huy(); document.removeEventListener('visibilitychange', xetLai); window.removeEventListener('focus', xetLai); };
+  }, [data, nhanLuc, user, qc]);
 }

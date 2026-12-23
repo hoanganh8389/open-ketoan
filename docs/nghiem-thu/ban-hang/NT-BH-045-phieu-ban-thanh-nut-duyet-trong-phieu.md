@@ -22,7 +22,7 @@ chỉ cho chọn khách, tránh lập nhầm phiếu bán cho nhà cung cấp.
 | 1 | Thanh nút danh sách | Như màn Kho (KHO01 Phiếu chuyển kho): **+ Thêm · Sửa / Xem · In · Nạp · Xuất Excel**, nút ẩn theo quyền của màn (`ban-hang.phieu-ban` / `ban-hang.tra-lai` ở HT12). Chứng từ **không xoá** (§7 HUONG-DAN-LAM-VIEC): không có nút Xoá |
 | 2 | Duyệt ở đâu | **Trong phiếu**, chân phiếu như phiếu mua: **Ghi · Sửa · Duyệt (ghi sổ) · Bỏ duyệt · In · Thoát**. Bỏ nút Duyệt / Bỏ duyệt ở danh sách. Phiếu chưa lưu / đang sửa mà bấm Duyệt → tự **Ghi rồi Duyệt** |
 | 3 | Luồng trạng thái | Giữ 2 trạng thái **Nháp → Đã duyệt** (không thêm Chờ duyệt). Bỏ duyệt = huỷ chứng từ trong sổ (bút toán đảo), phiếu về Nháp |
-| 4 | Quyền Duyệt | Nút Duyệt / Bỏ duyệt hiện theo quyền thao tác **Duyệt / bỏ duyệt** của màn (`ban-hang:hoa-don-duyet`, `ban-hang:tra-hang-duyet`) |
+| 4 | Quyền Duyệt | Nút Duyệt / Bỏ duyệt hiện theo quyền thao tác **Duyệt / bỏ duyệt** của màn (`ban-hang:invoice-approve`, `ban-hang:return-approve`) |
 | 5 | Ô Khách hàng | Chỉ hiện đối tượng là **khách hàng** (kể cả đối tượng vừa là NCC vừa là khách — `also_kinds`); thêm nhanh (F9) tạo khách hàng |
 
 ## 3. Các bước thao tác
@@ -71,7 +71,7 @@ chỉ cho chọn khách, tránh lập nhầm phiếu bán cho nhà cung cấp.
 | Tiêu chí lên mức | không đổi mức |
 
 Còn mở (ngoài phạm vi phiếu này): máy chủ gác lệnh duyệt / bỏ duyệt của module `phieu-ban` theo quyền thao tác Duyệt của màn
-(hiện lệnh đòi `phieu-ban:write`) — tệp đăng ký màn `apps/api/src/phan-he/ban-hang/man-hinh-ban-hang.ts` thuộc dòng giữ chỗ NT-HT-003
+(hiện lệnh đòi `phieu-ban:write`) — tệp đăng ký màn `modules/phan-quyen/permissions/ban-hang.json` thuộc dòng giữ chỗ NT-HT-003
 (GĐ4 móc quyền màn vào lệnh module), làm sau khi dòng đó xong.
 
 ## 8. Biên bản nghiệm thu

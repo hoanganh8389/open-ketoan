@@ -9,6 +9,7 @@
  * - Đoạn hội thoại khách ↔ page (chữ + ảnh) bot gửi kèm làm căn cứ; ảnh giữ bản sao (link Facebook hết hạn).
  * Đơn online không phải chứng từ: không ghi sổ, không giữ tồn (bot đặt quá tồn vẫn nhận — thu ngân xử lý lúc Hoàn tất).
  */
+// [2026-12-21 04:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: xuất SELECT / toOnline / Row cho màn BH30 xem đơn online mọi cửa hàng (đóng góp)
 // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-109 (chốt 10/12): dịch vụ đơn online — vòng đời, nhật ký, hội thoại, khiếu nại, yêu cầu (đóng góp)
 import { createHash } from 'node:crypto';
 import { Errors, sql, z, type ActionContext } from '@bizcity/module-sdk';
@@ -113,7 +114,7 @@ export type OnlineOrder = {
   appointmentAt: string | null; appointmentNote: string | null;
 };
 
-type Row = {
+export type Row = {
   online_id: string; code: string; branch_code: string; source: string; external_ref: string | null; customer_name: string; phone: string;
   address: string; note: string; ship_fee: string | number; lines: OnlineLine[]; status: OnlineStatus; status_at: Date | string;
   cancel_kind: CancelKind | null; cancel_reason: string | null; cancelled_at: Date | string | null; order_id: string | null; order_code: string | null;
@@ -124,7 +125,7 @@ type Row = {
 
 const iso = (v: Date | string | null) => (v === null ? null : new Date(v).toISOString());
 
-const toOnline = (r: Row): OnlineOrder => ({
+export const toOnline = (r: Row): OnlineOrder => ({
   id: r.online_id, code: r.code, branchCode: r.branch_code, source: r.source, externalRef: r.external_ref,
   customerName: r.customer_name, phone: r.phone, address: r.address, note: r.note, shipFee: Number(r.ship_fee),
   lines: r.lines, status: r.status, statusLabel: STATUS_LABEL[r.status], statusAt: iso(r.status_at)!,
@@ -135,7 +136,7 @@ const toOnline = (r: Row): OnlineOrder => ({
   appointmentAt: iso(r.appointment_at ?? null), appointmentNote: r.appointment_note ?? null,
 });
 
-const SELECT = sql`
+export const SELECT = sql`
   SELECT o.*,
          (SELECT count(*) FROM mod_pos.online_orders b WHERE b.phone = o.phone AND b.cancel_kind = 'bom' AND b.online_id <> o.online_id) AS bom_count,
          (SELECT count(*) FROM mod_pos.online_requests q WHERE q.online_id = o.online_id AND q.status = 'open') AS open_requests,

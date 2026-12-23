@@ -31,6 +31,8 @@ const REMIT = { insurance: 'BHXH-G19', union: 'CDCS-G19', tax: 'CQT-G19' };
 const REASONS: [string, Record<string, unknown>][] = [
   ['NS-CHIA-DI', { name: 'Chuyển chi phí lương sang cửa hàng khác', kind: 'journal', debitAccount: '13681', creditAccount: '64111' }],
   ['NS-CHIA-VE', { name: 'Nhận chi phí lương từ cửa hàng khác', kind: 'journal', debitAccount: '64111', creditAccount: '33681' }],
+  ['NS-CHIA-BH-DI', { name: 'Chuyển chi phí BH sang cửa hàng khác', kind: 'journal', debitAccount: '13681', creditAccount: '64112' }],
+  ['NS-CHIA-BH-VE', { name: 'Nhận chi phí BH từ cửa hàng khác', kind: 'journal', debitAccount: '64112', creditAccount: '33681' }],
 ];
 const HT_DAYS = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06'];
 
@@ -131,21 +133,30 @@ describe.skipIf(!HAS)('PHASE-044 G19 — chia chi phí lương nhân viên luân
     run = ok(await act(ktt, 'duyet'));
     const r = await act(ktt, 'ghi-so');
     expect(r.statusCode).toBe(400);
-    expect(findings(r).sort()).toEqual(['NS_CHIA_BRANCH_PARTNER', 'NS_CHIA_BRANCH_PARTNER', 'NS_CHIA_REASON_MISSING', 'NS_CHIA_REASON_MISSING']);
+    expect(findings(r).sort()).toEqual(['NS_CHIA_BRANCH_PARTNER', 'NS_CHIA_BRANCH_PARTNER', ...Array(4).fill('NS_CHIA_REASON_MISSING')]);
     expect(await balance('33681')).toBe(0);
   });
 
   it('ghi sổ: NV401 chuyển 40 / 200 giờ chi phí (thu nhập + BH DN đóng) sang CN02 — 13681 = −33681; NV402 nhóm quản lý không chia', async () => {
     await setting('reason_cost_split_out', 'NS-CHIA-DI');
     await setting('reason_cost_split_in', 'NS-CHIA-VE');
+    // [2026-12-21 08:17 PM khanhtd] PHASE-044 — G19 / NT-NS-013: phần BH doanh nghiệp đóng chuyển bằng lý do riêng, tài khoản 64112 (kế toán trả lời 21/12) (đóng góp)
+    await setting('reason_cost_split_ins_out', 'NS-CHIA-BH-DI');
+    await setting('reason_cost_split_ins_in', 'NS-CHIA-BH-VE');
     for (const b of ['CN01', 'CN02']) await db.insertInto('partners').values({ tenant_id: tenantId, code: `CN-${b}`, name: `Chi nhánh ${b}`, kind: 'internal' } as never).execute();
     run = ok(await act(ktt, 'ghi-so'));
     expect(run.status).toBe('posted');
     const l = run.lines.find((x: any) => x.employeeCode === 'NV401').result;
-    const cost = l.gross + l.employerIns.bhxh + l.employerIns.bhyt + l.employerIns.bhtn + l.employerIns.kpcd;
+    const ins = l.employerIns.bhxh + l.employerIns.bhyt + l.employerIns.bhtn + l.employerIns.kpcd;
+    const cost = l.gross + ins;
+    const insAmount = Math.round((ins * 40) / 200);
     const amount = Math.round((cost * 40) / 200);
-    expect(run.costSplits).toEqual([{ employeeCode: 'NV401', employeeName: 'Nhân viên NV401', toBranch: 'CN02', hours: 40, totalHours: 200, cost, amount }]);
+    expect(run.costSplits).toEqual([{ employeeCode: 'NV401', employeeName: 'Nhân viên NV401', toBranch: 'CN02', hours: 40, totalHours: 200, cost, amount, insAmount }]);
     expect([await balance('13681'), await balance('33681')]).toEqual([amount, -amount]);
+    // Nhìn theo cửa hàng nhận: Nợ 64111 phần lương, Nợ 64112 phần BH; tổng 64111 + 64112 toàn đơn vị không đổi
+    const at = async (branch: string, account: string) => (await db.selectFrom('ledger_lines').innerJoin('branches', 'branches.id', 'ledger_lines.branch_id').select(['debit', 'credit'])
+      .where('ledger_lines.tenant_id', '=', tenantId).where('branches.code', '=', branch).where('account_code', '=', account).execute()).reduce((t, r) => t + Number(r.debit) - Number(r.credit), 0);
+    expect([await at('CN02', '64111'), await at('CN02', '64112')]).toEqual([amount - insAmount, insAmount]);
     // NV402 có giờ HT mà không chia: chi tiết bảng lương báo, không chặn
     expect(run.costSplitWarnings).toEqual([expect.stringContaining('NV402 có giờ hỗ trợ cửa hàng khác')]);
   });

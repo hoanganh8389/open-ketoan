@@ -4,8 +4,9 @@
  * Mở chi tiết: người có quyền xử lý (pos:promo-alert-handle) → cảnh báo Mới chuyển Đã xem; người chỉ xem (pos:promo-control) thì chỉ đọc.
  */
 // [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092: cột trạng thái, lọc, xử lý nhiều dòng, chi tiết + lịch sử cảnh báo khuyến mại (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useEffect, useRef, useState } from 'react';
-import { DataGrid, ErrorBox, Loading, errorText, useApi, useMutation, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { useT, DataGrid, ErrorBox, Loading, errorText, useApi, useMutation, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4 (P8): giờ xử lý / lịch sử cảnh báo dd/mm/yyyy HH:mm giờ Việt Nam (đóng góp)
 import { M, time } from '../../lib';
 
@@ -111,6 +112,7 @@ type Log = {
 
 /** Khung chi tiết một cảnh báo: trạng thái, nội dung, nút xử lý (người có quyền), lịch sử. Mở → Đã xem (người có quyền, cảnh báo Mới). */
 export function CanhBaoChiTiet({ id, onClose }: { id: number; onClose: () => void }) {
+  const { t } = useT();
   const api = useApi();
   const q = useQuery({ queryKey: ['pos-admin', 'promo-alert', id], queryFn: () => api.get<Log>(`${M}/reports/promo-control/alerts/log`, { id }) });
   const seen = useUpdate();
@@ -134,7 +136,7 @@ export function CanhBaoChiTiet({ id, onClose }: { id: number; onClose: () => voi
           {d.alert.refCode ? ` · ${d.alert.source === 'phieu-ban' ? 'phiếu' : 'đơn'} ${d.alert.refCode}` : ''}{d.alert.policyKey ? ` · ${d.alert.policyKey}` : ''}
           {d.alert.branch ? ` · ${d.alert.branch}` : ''}
         </b>
-        <button type="button" className="btn btn-sm" onClick={onClose}>Đóng</button>
+        <button type="button" className="btn btn-sm" onClick={onClose}>{t('ui.close')}</button>
       </div>
       {msg && <div className="muted">{msg}</div>}
       {d.alert.note && <div>Ghi chú: {d.alert.note}{d.alert.handledBy ? ` — ${d.alert.handledBy} ${time(d.alert.handledAt)}` : ''}</div>}

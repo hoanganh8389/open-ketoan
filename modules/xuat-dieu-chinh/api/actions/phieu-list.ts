@@ -9,7 +9,7 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export default defineAction({
   id: 'xuat-dieu-chinh.phieu.list', title: 'Danh sách phiếu xuất điều chỉnh', tags: ['Phiếu xuất điều chỉnh'],
   description: 'Phiếu xuất điều chỉnh lập ở module (BH06): cột Loại 0 đ / Có giá, tổng tiền. Phiếu cũ do cầu nối gửi (sourceSystem btsoft) đọc ở danh sách chứng từ của Core (sourceType export_adjust).',
-  permission: 'xuat-dieu-chinh:phieu-xem', effect: 'read', idempotency: 'none',
+  permission: 'xuat-dieu-chinh:voucher-read', effect: 'read', idempotency: 'none',
   input: z.object({
     from: day.optional(), to: day.optional(), branchCodes: z.string().max(2000).optional().describe('Mã chi nhánh cách dấu phẩy'),
     status: z.enum(['draft', 'posted', 'cancelled']).optional(), kind: z.enum(['zero', 'priced']).optional(), search: z.string().max(100).optional(),

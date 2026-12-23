@@ -24,12 +24,24 @@ Mặt hàng, đơn vị tính, bảng giá và giá bán **khai ở phần mềm
 
 Nhóm cấp 1 là nhóm không có cha. Mặt hàng gắn nhóm sâu hơn cấp 3 thì lấy theo nhóm tổ tiên cấp 3. Số thứ tự = số lớn nhất đang có của cùng tiền tố + 1. Đổi quy tắc (số cấp, độ dài số thứ tự): sửa `SKU_RULE` trong `apps/api/src/modules/catalog/sku-rule.ts`.
 
+### Quy tắc mã theo đơn vị (`bizcity.item.code_rule`)
+
+<!-- [2026-12-21 07:45 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018: khoá quy tắc mã theo đơn vị segmented | free, bịt lỗ hổng mã tiền tố (đóng góp) -->
+
+Thiết kế: [nt-kho-018-thiet-ke.md](../dac-ta-nghiep-vu/khong-gian-lam-viec/nt-kho-018-thiet-ke.md).
+
+- **`segmented`** (mặc định): luật mã 9 số như trên. Mã dáng mã linh động (`XX` + 6 số) chỉ được miễn luật khi nhóm của mặt hàng là nhóm mã linh động và mã mang đúng tiền tố của nhóm (D-MA-3); `SP002521` dưới nhóm hàng hoá thường bị `ITEM-BLOCK-007`.
+- **`free`** (giữ mã nguồn, cho đơn vị chuyển từ phần mềm bán hàng khác): khi **tạo mới**, bỏ luật chữ đầu / cuối (`ITEM-BLOCK-007`), không suy mã biến thể từ dáng mã (mã vạch 12 số không thành mã biến thể), không bắt nhóm cấp 3 và không bắt khớp đoạn mã nhóm. Mặt hàng mới vẫn phải có nhóm; khoảng trắng, mã trùng vẫn chặn. `next-sku` trả mã trống, `free: true` (người dùng tự gõ mã); nhóm mã linh động (DV, CCDC…) vẫn cấp mã như 0222.
+- Mặt hàng đã có giữ nguyên mã khi đổi chế độ. Đổi ở màn Cấu hình (HT13, quyền `settings:write`, có lý do); không màn nào tự bật.
+- Giới hạn còn lại: hàm CSDL `bizcity_parent_from_sku` (0112 … 0222) vẫn điền `parent_sku` theo dáng mã ở cả hai chế độ. Mã vạch 12 số có `parent_sku` trỏ tới mã 9 số không tồn tại; không chặn ghi, sổ trỏ `item_id`.
+
 ## API (`apps/api/src/modules/catalog`)
 
 | | |
 |---|---|
 | `GET/PUT/DELETE /api/v1/catalog/products/:sku` | trọn một mặt hàng; PUT `?new=1` khi thêm mới (báo trùng mã) |
 | `GET /api/v1/catalog/next-sku?groupCode=` | mã hàng kế tiếp theo nhóm |
+| `GET /api/v1/catalog/code-rule` | quy tắc mã của đơn vị: `segmented` / `free` |
 | `POST /api/v1/catalog/sku-codes/infer` | suy mã SKU nhóm (`apply=false` xem trước) |
 | `GET /api/v1/catalog/price-lists`, `PUT/DELETE …/:code`, `PUT …/:code/branches` | bảng giá + gán chi nhánh |
 | `GET /api/v1/catalog/feed/meta?since=` | bảng giá, gán chi nhánh, nhóm hàng, mục đã xoá (`catalog_tombstones`) |

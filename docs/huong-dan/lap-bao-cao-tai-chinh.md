@@ -23,3 +23,26 @@ Cột Kỳ báo cáo, Tên báo cáo, Mẫu, Thông tư áp dụng, Người l�
 Ghi là chụp số tại lúc lập: sổ sửa sau đó thì mở bộ đã lập, bấm **Sửa** → **Lấy lại dữ liệu** → **Ghi**.
 
 Báo cáo lưu chuyển tiền tệ theo phương pháp gián tiếp (B03-DN-GT) đang phát triển.
+
+<!-- [2026-12-22 09:10 AM kiennt] BL-12 — bộ tổng hợp nhiều đơn vị (đóng góp) -->
+## Bộ tổng hợp nhiều đơn vị
+
+Thẻ **Bộ tổng hợp nhiều đơn vị** dùng khi doanh nghiệp có nhiều đơn vị hạch toán (trụ sở, chi nhánh). Chọn **Năm**, **Tháng** (hoặc Cả năm).
+
+- **Theo sổ hiện tại (chưa lưu)**: B01, B02, B03 có cột từng đơn vị, **Cộng**, **Loại trừ**, **Tổng hợp**. Số từng đơn vị lấy đúng từ báo cáo đơn lẻ của đơn vị đó. Đánh dấu **Ẩn dòng không có số** để bảng gọn.
+- **Bút toán loại trừ** chỉ nằm trên bộ báo cáo, không ghi vào sổ của đơn vị nào:
+  - E01: vốn cấp cho đơn vị trực thuộc (B01 335 với 213).
+  - E02: phải thu, phải trả nội bộ của từng cặp đơn vị (B01 317 với 133).
+  - E03: phí dịch vụ nội bộ (TK 51136): giảm doanh thu và chi phí quản lý cùng số, lợi nhuận không đổi.
+  - E05: khoản mới một bên ghi nhưng có chứng từ gốc. Tiền đang chuyển đưa về Tiền (111, thêm vào B03 07). Hàng đang đi đường đưa về Hàng tồn kho (141).
+  - Lãi chưa thực hiện trong hàng bán nội bộ còn tồn (E04) chưa đưa vào bộ.
+- **Bảng kiểm**: mọi chênh nội bộ có căn cứ; 280 = 440; 133 và 317 sau loại trừ bằng 0; vốn cấp 213 = vốn nhận 335; loại trừ không đổi lợi nhuận; tiền B03 70 = B01 110; mọi chi nhánh đã khai đơn vị hạch toán. Có chênh không căn cứ thì bộ **không tự cân**: dòng còn nguyên số chênh, không gửi duyệt được. Xử lý chênh (đối chiếu ở màn Công nợ nội bộ) rồi lập lại.
+
+Các bước:
+
+1. **Lập bộ tổng hợp**: chụp số hiện tại thành một lần lập (lần 1, 2, …), trạng thái Nháp. Lập không ghi gì vào sổ.
+2. Người lập bấm **Gửi duyệt**. Chỉ gửi được khi bảng kiểm đạt và sổ chưa đổi từ lúc lập.
+3. Kế toán trưởng (quyền khoá kỳ) bấm **Duyệt**, hoặc **Trả lại** kèm lý do (bắt buộc). Người lập không được tự duyệt bộ của mình.
+4. Bị trả lại thì sửa sổ, lập lần mới rồi gửi lại. Mọi lần lập đều được giữ cùng lịch sử Lập / Gửi duyệt / Trả lại / Duyệt (bấm **Xem**).
+
+Cột **Sổ sau khi lập** = Đã đổi khi sổ có thay đổi sau lần lập đó. Số của lần đó (kể cả lần đã duyệt) giữ nguyên; muốn số mới thì lập lần mới.

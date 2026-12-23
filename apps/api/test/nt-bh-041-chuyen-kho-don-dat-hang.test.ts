@@ -103,7 +103,7 @@ describe.skipIf(!HAS)('NT-BH-041 — Lập chuyển kho + Giữ lại hàng trê
     // Ca 8: kế toán bị cấm quyền lập phiếu chuyển kho (vẫn có phieu-ban:write).
     const nk = await userCtx('kt041-nokho@ketoan.local', 'accountant');
     const role = (await call(ctx, 'POST', '/api/v1/roles', { code: 'cam_ck_041', label: 'cam_ck_041', kind: 'restriction', reason: 'NT-BH-041 ca 8' })).body.data.id;
-    expect((await call(ctx, 'POST', `/api/v1/roles/${role}/rules`, { permission: 'kho:chuyen-kho-lap', effect: 'deny', reason: 'NT-BH-041 ca 8' })).status).toBe(201);
+    expect((await call(ctx, 'POST', `/api/v1/roles/${role}/rules`, { permission: 'kho:transfer-create', effect: 'deny', reason: 'NT-BH-041 ca 8' })).status).toBe(201);
     expect((await call(ctx, 'POST', `/api/v1/users/${nk.id}/roles`, { tenantRoleId: role, reason: 'NT-BH-041 ca 8' })).status).toBe(201);
     const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'kt041-nokho@ketoan.local', password: 'Pass@12345' } });
     noKho = { ...ctx, token: res.json().data.token };
@@ -148,7 +148,7 @@ describe.skipIf(!HAS)('NT-BH-041 — Lập chuyển kho + Giữ lại hàng trê
     expect(kcb.json().error.details.findings[0].code).toBe('PHIEU_BAN_TRANSFER_SOURCE');
   });
 
-  it('ca 8: có phieu-ban:write mà không có kho:chuyen-kho-lap → canCreate false; module và KHO01 đều trả 403 FORBIDDEN', async () => {
+  it('ca 8: có phieu-ban:write mà không có kho:transfer-create → canCreate false; module và KHO01 đều trả 403 FORBIDDEN', async () => {
     expect((await sources(noKho, a.id)).json().data.canCreate).toBe(false);
     const p = await req(noKho, 'POST', `${M}/orders/${a.id}/transfers`, { step: 'prepare', fromBranchCode: 'CN01', fromWarehouse: 'CN01-KT', lines: [{ sku: SKU, qty: 6 }] });
     expect(p.statusCode, p.body).toBe(403);

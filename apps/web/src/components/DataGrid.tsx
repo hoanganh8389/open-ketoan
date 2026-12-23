@@ -59,6 +59,8 @@ export interface Column<T> {
   // [2026-12-04 05:00 PM Nguyễn Văn Thủy] Bảng dùng chung — GHIM CỘT: cột luôn đứng yên ở mép phải (vd cột Chức năng) / mép trái khi cuộn ngang (đóng góp)
   /** Ghim cột khi cuộn ngang: 'phai' = dính mép phải (cột Chức năng), 'trai' = dính mép trái. Nhiều cột ghim thì xếp sát nhau. */
   ghim?: 'phai' | 'trai';
+  /** Cột thao tác (nút Sửa / Xem… cuối dòng). Không khai thì nhận theo `key` quen dùng (`action`, `cn`, `_cn`, `chuc-nang`, `chucNang`). */
+  thaoTac?: boolean;
 }
 
 export type RowKind = 'data' | 'group' | 'subtotal';
@@ -159,8 +161,10 @@ export function matcher(text: string, type?: ColType): (v: string | number | nul
 
 // [2026-12-17 11:28 PM Võ Hoàng] PHASE-047 — S047-45: một chỗ nhận cột thao tác (tiêu đề "Chức năng") cho cả lưới app và bộ chuyển lưới lõi (đóng góp)
 /** Cột thao tác cuối bảng (NT-MH-054): màn chưa khai `ghim` thì tự ghim mép phải. */
+// [2026-12-22 03:50 PM Võ Hoàng] S047-19 — nhận cột thao tác theo cờ `thaoTac` hoặc `key`, không so tiêu đề đang hiện (dịch tiêu đề không đổi cách ghim); `nut` không nằm trong danh sách vì nhiều bảng có cột `nut` tiêu đề trống không ghim (đóng góp)
+const KHOA_COT_THAO_TAC = new Set(['action', 'cn', '_cn', 'chuc-nang', 'chucNang']);
 export function laCotChucNang<T>(c: Column<T>): boolean {
-  return c.header === 'Chức năng';
+  return c.thaoTac ?? KHOA_COT_THAO_TAC.has(c.key);
 }
 
 /* ------------------------------------------------------------------ bảng */

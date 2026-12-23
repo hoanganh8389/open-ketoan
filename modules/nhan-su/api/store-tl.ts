@@ -6,7 +6,7 @@ import type { Tx } from './store.js';
 
 export type OriginLineRow = {
   employee_id: string; period: string;
-  result: { insSalary?: { bhxh: number; bhtn: number; contributes: boolean } };
+  result: { insSalary?: { bhxh: number; bhtn: number; contributes: boolean }; wageRegion?: number };
   params: { params?: Record<string, number>; otExempt?: string };
   policy: Record<string, unknown>;
 };

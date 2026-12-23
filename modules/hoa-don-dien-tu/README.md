@@ -26,12 +26,12 @@ Giao diện chỉ thấy "đã đặt lúc … bởi …". Khoá app có `secret
 
 | Action | HTTP | Quyền |
 |---|---|---|
-| `hoa-don-dien-tu.cai-dat.get` | `GET /cai-dat` | `hoa-don-dien-tu:cai-dat-xem` |
-| `hoa-don-dien-tu.cai-dat.save-so` | `PUT /cai-dat/so` | `hoa-don-dien-tu:cai-dat-sua` |
-| `hoa-don-dien-tu.cai-dat.save-chi-nhanh` | `PUT /cai-dat/chi-nhanh/:branchCode` | `hoa-don-dien-tu:cai-dat-sua` |
-| `hoa-don-dien-tu.ket-noi.thu` | `POST /ket-noi/thu` | `hoa-don-dien-tu:cai-dat-sua` |
-| `hoa-don-dien-tu.cai-dat.export` | `GET /cai-dat/export?branchCode=` | `hoa-don-dien-tu:cai-dat-xem` |
-| `hoa-don-dien-tu.nhat-ky.list` | `GET /nhat-ky` | `hoa-don-dien-tu:cai-dat-xem` |
+| `hoa-don-dien-tu.cai-dat.get` | `GET /cai-dat` | `hoa-don-dien-tu:setting-read` |
+| `hoa-don-dien-tu.cai-dat.save-so` | `PUT /cai-dat/so` | `hoa-don-dien-tu:setting-update` |
+| `hoa-don-dien-tu.cai-dat.save-chi-nhanh` | `PUT /cai-dat/chi-nhanh/:branchCode` | `hoa-don-dien-tu:setting-update` |
+| `hoa-don-dien-tu.ket-noi.thu` | `POST /ket-noi/thu` | `hoa-don-dien-tu:setting-update` |
+| `hoa-don-dien-tu.cai-dat.export` | `GET /cai-dat/export?branchCode=` | `hoa-don-dien-tu:setting-read` |
+| `hoa-don-dien-tu.nhat-ky.list` | `GET /nhat-ky` | `hoa-don-dien-tu:setting-read` |
 | `hoa-don-dien-tu.secrets.read` | `GET /secrets/read?name=&branchCode=` | `secrets:read:hoa-don-dien-tu` (chỉ khoá app) |
 
 Tiền tố HTTP: `/api/v1/m/hoa-don-dien-tu`.

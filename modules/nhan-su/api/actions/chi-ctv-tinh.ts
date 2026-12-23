@@ -8,7 +8,7 @@ export default defineAction({
   id: 'nhan-su.chi-ctv.tinh', title: 'Tính lại bảng chi cộng tác viên', tags: ['Nhân sự'],
   permission: P.blLap, effect: 'write', sideEffects: ['documents'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
-  input: z.object({ id: z.string().regex(/^\d{1,18}$/), version: z.coerce.number().int(), title: z.string().trim().min(1).max(200), basis: z.string().trim().max(500), note: z.string().trim().max(2000).optional(), lines: z.array(z.object({ employeeId: z.string().regex(/^\d{1,18}$/), amount: z.coerce.number().finite().min(0).max(1e13) })).max(2000).default([]) }),
+  input: z.object({ id: z.string().regex(/^\d{1,18}$/), version: z.coerce.number().int(), title: z.string().trim().min(1).max(200), basis: z.string().trim().max(500), reasonCode: z.string().trim().max(64).optional(), note: z.string().trim().max(2000).optional(), lines: z.array(z.object({ employeeId: z.string().regex(/^\d{1,18}$/), amount: z.coerce.number().finite().min(0).max(1e13) })).max(2000).default([]) }),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/chi-ctv/:id/tinh' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'nhan-su.payroll-run', objectId: (i) => i.id },

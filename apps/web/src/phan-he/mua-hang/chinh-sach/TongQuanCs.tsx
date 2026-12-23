@@ -22,6 +22,12 @@ export const gonTien = (n: number) => {
   const a = Math.abs(n); const f = (x: number, d: number) => num(x, d);
   return a >= 1e9 ? `${f(n / 1e9, 2)} tỷ` : a >= 1e6 ? `${f(n / 1e6, 1)} tr` : a >= 1e3 ? `${f(n / 1e3, 0)} k` : f(n, 0);
 };
+// [2026-12-22 03:40 PM Võ Hoàng] S047-19 — dòng phụ ô Đã hạch toán dựng theo số (có dự kiến hay chưa), không lọc theo câu đang hiện (đóng góp)
+/** Dòng phụ của ô "Đã hạch toán": tỷ lệ so với dự kiến và phần chưa có dự kiến; chưa có dự kiến nào thì một câu. */
+export function phuDaHachToan(tien: { dk: number; ht: number; htDk: number }): string {
+  if (!tien.dk) return 'Chưa có dự kiến';
+  return [`${Math.round((tien.htDk / tien.dk) * 100)}% dự kiến`, tien.ht - tien.htDk > 0 ? `${gonTien(tien.ht - tien.htDk)} chưa có dự kiến` : ''].filter(Boolean).join(' · ');
+}
 const soNgay = (a: string, b: string) => Math.round((new Date(b).getTime() - new Date(a).getTime()) / 864e5);
 const congNgay = (d: string, n: number) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
 
@@ -103,7 +109,7 @@ export function TongQuanCs({ policies, docs, denThe }: { policies: Policy[]; doc
       <O nhan="Chính sách hiệu lực" so={dang.length} phu={`${dang.filter((p) => p.scope.contractCode).length} trong · ${dang.filter((p) => !p.scope.contractCode).length} ngoài hợp đồng`} onClick={() => denThe('ds', { tt: 'active' })} />
       <O nhan="Chờ phê duyệt" so={cho.length} phu={cho.length ? 'Bấm để duyệt' : 'Không có'} canh={cho.length > 0} onClick={() => denThe('duyet')} />
       <O nhan="NCC hỗ trợ, dự kiến" so={gonTien(tien.dk)} dv="₫" phu={chuaUoc ? `${chuaUoc} chính sách chưa ước tính` : 'Đã ước tính đủ'} title={`${vnd(tien.dk)} ₫`} onClick={() => denThe('bao-cao')} />
-      <O nhan="Đã hạch toán" so={gonTien(tien.ht)} dv="₫" phu={[tien.dk ? `${Math.round((tien.htDk / tien.dk) * 100)}% dự kiến` : 'Chưa có dự kiến', tien.ht - tien.htDk > 0 ? `${gonTien(tien.ht - tien.htDk)} chưa có dự kiến` : ''].filter((x, i, a) => x && !(i === 1 && a[0] === 'Chưa có dự kiến')).join(' · ')} title={`${vnd(tien.ht)} ₫`} onClick={() => denThe('bao-cao', { xem: 'tung' })} />
+      <O nhan="Đã hạch toán" so={gonTien(tien.ht)} dv="₫" phu={phuDaHachToan(tien)} title={`${vnd(tien.ht)} ₫`} onClick={() => denThe('bao-cao', { xem: 'tung' })} />
       <O nhan="NCC còn phải trả" so={gonTien(tien.cl)} dv="₫" phu="Dự kiến chưa hạch toán" title={`${vnd(tien.cl)} ₫`} onClick={() => denThe('bao-cao', { xem: 'tung' })} />
     </div>
     <div className="cs-tq-luoi">

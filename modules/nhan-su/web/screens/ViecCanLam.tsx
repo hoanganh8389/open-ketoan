@@ -12,11 +12,12 @@ const LEVEL: Record<TodoLevel, { label: string; style: { background: string; col
   'tra-lai': { label: 'Phải trả lãi', style: { background: '#8C1D18', color: '#FFFFFF' } },
 };
 
-/** `kinds`: loại việc cần hiện ở màn này (bh = nộp BH, thue = tờ khai, luong = đợt trả lương). */
-export function ViecCanLam({ kinds }: { kinds: ('bh' | 'thue' | 'luong')[] }) {
+/** `kinds`: loại việc cần hiện ở màn này (bh = nộp BH, thue = tờ khai, luong = đợt trả lương, tk = tài khoản nhân viên nghỉ việc chưa khoá). */
+export function ViecCanLam({ kinds }: { kinds: ('bh' | 'thue' | 'luong' | 'tk')[] }) {
   const api = useApi();
   const can = useCan();
-  const enabled = can(P.chiXem);
+  // [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: việc khoá tài khoản chỉ người có quyền phân quyền thấy (đóng góp)
+  const enabled = kinds.some((k) => (k === 'tk' ? can('users:write') : can(P.chiXem)));
   const q = useQuery({
     queryKey: ['nhan-su', 'viec-can-lam', kinds.join(',')], enabled,
     queryFn: () => api.get<{ items: TodoItem[]; remindDays: number }>(`${M}/viec-can-lam?kinds=${kinds.join(',')}`),

@@ -35,7 +35,7 @@ import { checkToolPassword } from '@bizcity/platform/core/security/tool-password
 import {
   deletePriceList, deleteProduct, feedMeta, feedPrices, feedProducts, getProduct, importCatalog, listPriceLists, listPriceRows, sameNameProduct, saveProduct, savePriceList, savePriceRows, setPriceListBranches,
 } from './catalog.service.js';
-import { inferSkuCodes, nextPrefixSku, nextSku, SKU_RULE, tienToNhom } from './sku-rule.js';
+import { codeRuleOf, inferSkuCodes, nextPrefixSku, nextSku, SKU_RULE, tienToNhom } from './sku-rule.js';
 import { importProducts } from './catalog-import.js';
 import { listMarkups, previewMarkupPrices, saveMarkups, giaVonApGia, markupInsight, capNhatGiaTuDong, datPhamViGia, giaGocMotMaTheoChiNhanh } from './gia-ty-le-lai.js'; // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN (đóng góp)
 import { itemHints } from '../products/item.hints.js';
@@ -106,8 +106,17 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
       // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — nhóm MÃ LINH ĐỘNG (Dịch vụ, TSCĐ, CCDC…): mã = ghép tiền tố các nhóm linh động + 6 số, không bắt tới cấp 3 (0222) (đóng góp)
       const tt = await tienToNhom(db, tenantId, req.query.groupCode);
       if (tt) return ok({ ...(await nextPrefixSku(db, tenantId, tt)), rule: SKU_RULE, flexible: true });
+      // [2026-12-21 06:00 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018 D-MA-2: đơn vị giữ mã nguồn (code_rule = free) — không sinh mã 9 số, người dùng tự gõ mã (đóng góp)
+      if ((await codeRuleOf(db, tenantId)) === 'free') return ok({ prefix: '', sku: '', next: 0, segments: [], industryCode: '', brandCode: '', rule: SKU_RULE, free: true });
       return ok({ ...(await db.transaction().execute((trx) => nextSku(trx, tenantId, req.query.groupCode))), rule: SKU_RULE });
     },
+  });
+
+  // [2026-12-21 06:00 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018 D-MA-2: form mặt hàng / màn nhập tồn đọc quy tắc mã của đơn vị (chỉ đọc; đổi ở Cài đặt, settings:write) (đóng góp)
+  r.get('/api/v1/catalog/code-rule', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags, summary: 'Quy tắc mã hàng của đơn vị: segmented (mã 9 số theo nhóm) hay free (giữ mã nguồn)' },
+    handler: async (req) => ok({ rule: await codeRuleOf(db, authOf(req).tenantId) }),
   });
 
   // [2026-11-10 03:00 PM Nguyễn Văn Thủy] PHASE-026 — tên mặt hàng không trùng: form báo ngay khi gõ (đóng góp)

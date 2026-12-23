@@ -4,17 +4,19 @@
  * - Người phụ thuộc: đang giảm trừ, sắp hết hạn, chưa có MST, MST trùng giữa hai nhân viên (quyền xem thuế TNCN).
  * - G22 / NT-NS-009: trạng thái đăng ký NPT với cơ quan thuế, lọc cần đăng ký; thẻ Chưa có MST (nhân viên đang làm chưa có MST cá nhân).
  * - G24 / NT-NS-010: thẻ Chi phí nhân sự — chi phí nhân sự / doanh thu thuần theo chi nhánh × tháng (doanh thu đọc từ sổ).
+ * - G22 / NT-NS-009: thẻ Mẫu 20-ĐKT-TH — người phụ thuộc Chưa đăng ký theo cột tờ khai 20-ĐKT-TH (TT 90/2026), mục 3.1 / 3.2, xuất Excel.
  * - G15 / NT-NS-016: thẻ Quỹ lương (chi nhánh × bộ phận × nhóm chi phí, cố định / biến động) và Biến động lương (theo người, so tháng trước).
  */
+// [2026-12-22 09:55 AM khanhtd] PHASE-044 — G22 / NT-NS-009: thẻ Mẫu 20-ĐKT-TH (đóng góp)
 // [2026-12-18 10:50 PM khanhtd] PHASE-044 — G15 / NT-NS-016: thẻ Quỹ lương, Biến động lương (đóng góp)
 // [2026-12-18 09:59 AM khanhtd] PHASE-044 — G24 / NT-NS-010: thẻ Chi phí nhân sự / doanh thu (đóng góp)
 // [2026-12-18 09:41 AM khanhtd] PHASE-044 — G22 / NT-NS-009: cột Đăng ký thuế, lọc cần đăng ký, thẻ Chưa có MST (đóng góp)
 // [2026-12-17 09:30 AM khanhtd] PHASE-044 — G15: màn báo cáo — bảng trích bảo hiểm, danh sách người phụ thuộc (đóng góp)
 import { useState, type ReactNode } from 'react';
-import { DataGrid, ErrorBox, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useNutBang, useQuery, useT, type GridColumn } from '@ketoan/ui-kit';
 import { COST_GROUP, DEP_REG, M, P, money, type CostGroup, type DanhMuc, type DependentRegStatus } from '../lib';
 
-type Tab = 'trich-bh' | 'npt' | 'chua-mst' | 'chi-phi' | 'quy-luong' | 'bien-dong';
+type Tab = 'trich-bh' | 'npt' | 'chua-mst' | 'mau-20' | 'chi-phi' | 'quy-luong' | 'bien-dong';
 type FundRow = { branchCode: string; orgUnit: string | null; costGroup: CostGroup; employees: number; fixed: number; variable: number; gross: number; employerIns: number; cost: number };
 type FundReport = { period: string; rows: FundRow[]; totals: Omit<FundRow, 'branchCode' | 'orgUnit' | 'costGroup'> };
 type VarState = 'new' | 'gone' | 'flag' | 'ok';
@@ -55,6 +57,12 @@ type DepRow = {
   state: DepState; missingTaxCode: boolean; duplicateTaxCode: boolean;
   regStatus: DependentRegStatus; regSubmittedOn: string | null; needsRegistration: boolean; hasIdNumber: boolean;
 };
+type Reg20Row = {
+  id: string; part: '3.1' | '3.2'; employeeCode: string; employeeName: string; branchCode: string; employeeTaxCode: string | null;
+  name: string; relation: string; birthDate: string | null; taxCode: string | null; idNumber: string | null; fromMonth: string; toMonth: string | null; missing: string[];
+};
+const thangNam = (m: string | null) => (m ? `${m.slice(5, 7)}/${m.slice(0, 4)}` : '');
+const ngayVn = (d: string | null) => (d ? d.split('-').reverse().join('/') : '');
 type NoTaxRow = { id: string; code: string; name: string; branchCode: string; hireDate: string; hasIdNumber: boolean };
 type DepReport = {
   month: string; within: number; rows: DepRow[];
@@ -71,6 +79,9 @@ export function BaoCaoPage() {
   const today = dm.data?.today ?? new Date().toISOString().slice(0, 10);
   const canBh = can(P.blXem);
   const canNpt = can(P.tncnXem);
+  const canReg = can(P.tncnLap);
+  const { t: tt } = useT();
+  const [part, setPart] = useState<'3.1' | '3.2'>('3.1');
   const [tab, setTab] = useState<Tab>(canBh ? 'trich-bh' : 'npt');
   const [period, setPeriod] = useState(() => today.slice(0, 7));
   const [month, setMonth] = useState(() => today.slice(0, 7));
@@ -91,6 +102,10 @@ export function BaoCaoPage() {
     queryKey: ['nhan-su', 'bao-cao', 'npt', month, within, branches], enabled: (tab === 'npt' || tab === 'chua-mst') && canNpt,
     queryFn: () => api.get<DepReport>(`${M}/bao-cao/nguoi-phu-thuoc`, { month, within, branchCodes: branches || undefined }),
   });
+  const reg = useQuery({
+    queryKey: ['nhan-su', 'bao-cao', 'bang-ke-20', month, branches], enabled: tab === 'mau-20' && canReg,
+    queryFn: () => api.get<{ month: string; rows: Reg20Row[] }>(`${M}/bao-cao/bang-ke-20`, { month, branchCodes: branches || undefined }),
+  });
   const cost = useQuery({
     queryKey: ['nhan-su', 'bao-cao', 'chi-phi', costPeriod, branches], enabled: tab === 'chi-phi' && canBh,
     queryFn: () => api.get<CostReport>(`${M}/bao-cao/chi-phi-nhan-su`, { period: costPeriod, branchCodes: branches || undefined }),
@@ -103,7 +118,7 @@ export function BaoCaoPage() {
     queryKey: ['nhan-su', 'bao-cao', 'bien-dong', varPeriod, threshold, branches], enabled: tab === 'bien-dong' && canBh,
     queryFn: () => api.get<VarReport>(`${M}/bao-cao/bien-dong-luong`, { period: varPeriod, threshold, branchCodes: branches || undefined }),
   });
-  const err = bh.error ?? npt.error ?? cost.error ?? fund.error ?? vr.error;
+  const err = bh.error ?? npt.error ?? reg.error ?? cost.error ?? fund.error ?? vr.error;
   const nbFund = useNutBang();
   const nbVar = useNutBang();
   const blFund = useBoLoc({ fundPeriod }, (v) => setFundPeriod(v.fundPeriod), { fundPeriod: today.slice(0, 7) });
@@ -112,6 +127,8 @@ export function BaoCaoPage() {
   const nbBh = useNutBang();
   const nbNpt = useNutBang();
   const nbMst = useNutBang();
+  const nbReg = useNutBang();
+  const blReg = useBoLoc({ month, part }, (v) => { setMonth(v.month); setPart(v.part); }, { month: today.slice(0, 7), part: '3.1' as const });
   const nbCost = useNutBang();
   const blCost = useBoLoc({ costPeriod }, (v) => setCostPeriod(v.costPeriod), { costPeriod: today.slice(0, 7) });
   const blBh = useBoLoc({ period }, (v) => setPeriod(v.period), { period: today.slice(0, 7) });
@@ -207,6 +224,28 @@ export function BaoCaoPage() {
     if (stateFilter === 'reg-submitted') return r.needsRegistration && r.regStatus === 'submitted';
     return r.state === stateFilter;
   });
+  const regAll = reg.data?.rows ?? [];
+  const regRows = regAll.filter((r) => r.part === part).map((r, k) => ({ ...r, stt: k + 1 }));
+  type RegCol = [string, ((r: Reg20Row & { stt: number }) => string | number) | null];
+  const trong = null;
+  const giua: RegCol[] = part === '3.1'
+    ? [['c_birth', (r) => ngayVn(r.birthDate)], ['c_nation', trong], ['c_id', (r) => r.idNumber ?? '']]
+    : [['c_birth', trong], ['c_tax', (r) => r.taxCode ?? ''], ['c_nation', trong], ['c_id', trong]];
+  const regSpec: RegCol[] = [
+    ['c_stt', (r) => r.stt], ['c_name', (r) => r.name], ...giua,
+    ['c_passport', trong], ['c_passport_date', trong], ['c_passport_place', trong], ['c_address', trong], ['c_living', trong],
+    ['c_relation', (r) => r.relation], ['c_payee', (r) => r.employeeName], ['c_payee_tax', (r) => r.employeeTaxCode ?? ''],
+    ['c_incapacity', trong], ['c_disabled', trong], ['c_ratio', trong], ['c_income', trong],
+    ['c_from', (r) => thangNam(r.fromMonth)], ['c_to', (r) => thangNam(r.toMonth)],
+  ];
+  const regCols: GridColumn<Reg20Row & { stt: number }>[] = [
+    ...regSpec.map(([k, f], i): GridColumn<Reg20Row & { stt: number }> => ({
+      key: k, header: `(${i + 1}) ${tt(`nhan-su:reg20.${k}`)}`, width: k === 'c_stt' ? 60 : 150, value: f ?? (() => ''),
+    })),
+    { key: 'employeeCode', header: tt('nhan-su:reg20.c_code'), type: 'code', width: 80 },
+    { key: 'branchCode', header: tt('nhan-su:reg20.c_branch'), type: 'code', width: 70 },
+    { key: 'missing', header: tt('nhan-su:reg20.c_missing'), width: 220, value: (r) => r.missing.join(' · ') },
+  ];
   const t = bh.data?.totals;
   const nt = npt.data?.totals;
   const tabs: [Tab, ReactNode][] = [];
@@ -215,6 +254,7 @@ export function BaoCaoPage() {
   if (canBh) tabs.push(['chi-phi', <span title="Chi phí nhân sự so với doanh thu thuần theo chi nhánh của tháng">Chi phí nhân sự</span>]);
   if (canBh) tabs.push(['quy-luong', <span title="Quỹ lương theo chi nhánh × bộ phận × nhóm chi phí: cố định, biến động, phần doanh nghiệp đóng">Quỹ lương</span>]);
   if (canBh) tabs.push(['bien-dong', <span title="Tổng thu nhập từng người so với tháng trước, đánh dấu khi chênh vượt ngưỡng">Biến động lương</span>]);
+  if (canReg) tabs.push(['mau-20', <span title={tt('nhan-su:reg20.tab_title')}>{tt('nhan-su:reg20.tab')}</span>]);
   if (canNpt) tabs.push(['chua-mst', <span title="Nhân viên đang làm chưa có MST cá nhân — cần đăng ký MST thay nhân viên">Chưa có MST</span>]);
   return (
     <div>
@@ -265,6 +305,23 @@ export function BaoCaoPage() {
             {' '}· {nt.notRegistered} chưa đăng ký thuế · {nt.submitted} đã nộp chờ kết quả.
             {' '}Sửa người phụ thuộc ở hồ sơ nhân viên (NSU02) hoặc nhập Excel.
           </div>}
+        </>}
+        {tab === 'mau-20' && canReg && <>
+          <ThanhDanhSach lamMoi={() => void reg.refetch()} bang={nbReg}
+            chiNhanh={{ value: branches, onChange: setBranches }}
+            boLoc={blReg.boLoc(<>
+              <label>{tt('nhan-su:reg20.month')} <input className="input" type="month" value={blReg.nhap.month} onChange={(e) => blReg.dat('month', e.target.value)} title={tt('nhan-su:reg20.month_title')} style={{ width: 140 }} /></label>
+              <label>{tt('nhan-su:reg20.part')} <select className="input" value={blReg.nhap.part} onChange={(e) => blReg.dat('part', e.target.value as '3.1' | '3.2')} style={{ width: 260 }}>
+                <option value="3.1">{tt('nhan-su:reg20.part_31')}</option>
+                <option value="3.2">{tt('nhan-su:reg20.part_32')}</option>
+              </select></label>
+            </>)} />
+          <DataGrid<Reg20Row & { stt: number }> gon exportRef={nbReg.xuat} columnsRef={nbReg.cot} rows={regRows} columns={regCols} rowKey={(r) => r.id}
+            storageKey={`nhan-su-bao-cao-mau-20-${part}`} exportName={`20-DKT-TH-muc-${part}-${month}`} emptyText={tt('nhan-su:reg20.empty')} />
+          <div className="muted" style={{ padding: '6px 10px' }}>
+            {tt('nhan-su:reg20.count', { n: regAll.filter((r) => r.part === '3.1').length, m: regAll.filter((r) => r.part === '3.2').length, k: regAll.filter((r) => r.missing.length).length })}
+            {' '}{tt(part === '3.1' ? 'nhan-su:reg20.note_31' : 'nhan-su:reg20.note_32')} {tt('nhan-su:reg20.note_after')}
+          </div>
         </>}
         {tab === 'chua-mst' && canNpt && <>
           <ThanhDanhSach lamMoi={() => void npt.refetch()} bang={nbMst} chiNhanh={{ value: branches, onChange: setBranches }} />

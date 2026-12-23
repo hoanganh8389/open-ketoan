@@ -6,8 +6,9 @@
  */
 // [2026-11-15 09:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: form chương trình có hạn mức trong module pos (đóng góp)
 // [2026-11-22 Võ Hoàng] NGHIEM-THU — NT-BH-037: form chương trình có hạn mức dựng lại bằng DocSheet cùng mẫu phiếu mua (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useState, type ReactNode } from 'react';
-import { DataGrid, DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, NgayInput, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { useT, DataGrid, DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, NgayInput, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { QUOTA_KINDS, emptyProgramForm, fromProgram, toProgramBody, type Program, type ProgramForm, type ProgramKind } from './han-muc';
 import { budgetColor, limitFormOf, pickBranchGroup, toLimits, type BranchGroup, type LimitForm, type Limits } from './han-muc';
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4 (P9): hiệu lực dd/mm/yyyy, nhật ký hạn mức dd/mm/yyyy HH:mm giờ Việt Nam (đóng góp)
@@ -21,6 +22,7 @@ const money = (x: number) => x.toLocaleString('vi-VN');
 export function HanMucForm({ program, mode, today, writable, onClose, onDone }: {
   program: Program | null; mode: 'gift' | 'discount'; today: string; writable: boolean; onClose: () => void; onDone: (code: string) => void;
 }) {
+  const { t } = useT();
   const api = useApi();
   const kinds = (useQuery({ queryKey: ['km', 'program-kinds'], queryFn: () => api.get<ProgramKind[]>('/api/v1/program-kinds'), staleTime: 60_000 }).data ?? [])
     .filter((k) => k.side !== 'purchase' && k.isActive);
@@ -61,11 +63,11 @@ export function HanMucForm({ program, mode, today, writable, onClose, onDone }: 
       footer={<>
         {editing
           ? <button type="button" className="btn btn-primary" disabled={!writable || save.isPending || problems.length > 0} title={!writable ? 'Cần quyền ghi danh mục (catalog:write)' : problems.join('; ')} onClick={() => save.mutate()}>{save.isPending ? 'Đang lưu…' : 'Lưu'}</button>
-          : <button type="button" className="btn btn-primary" disabled={!writable} title={writable ? '' : 'Cần quyền ghi danh mục (catalog:write)'} onClick={() => setEditing(true)}>Sửa</button>}
-        <button type="button" className="btn" onClick={onClose}>Đóng</button>
+          : <button type="button" className="btn btn-primary" disabled={!writable} title={writable ? '' : 'Cần quyền ghi danh mục (catalog:write)'} onClick={() => setEditing(true)}>{t('modal.edit')}</button>}
+        <button type="button" className="btn" onClick={onClose}>{t('ui.close')}</button>
       </>}
       side={<>
-        <DocSheetPanel title="Kiểm tra" badge={editing ? (problems.length ? <span className="badge badge-warn">{problems.length}</span> : <span className="badge badge-ok">ổn</span>) : undefined}>
+        <DocSheetPanel title={t('ketoan:action.check')} badge={editing ? (problems.length ? <span className="badge badge-warn">{problems.length}</span> : <span className="badge badge-ok">ổn</span>) : undefined}>
           {!editing ? <div className="mh-check ok">✓ Đang xem — bấm Sửa để thay đổi</div>
             : problems.length ? problems.map((p) => <div key={p} className="mh-check warn">⚠ {p}</div>)
             : <div className="mh-check ok">✓ Đủ thông tin — bấm Lưu</div>}
@@ -74,7 +76,7 @@ export function HanMucForm({ program, mode, today, writable, onClose, onDone }: 
           <div className="mh-kv">
             <span>Mặt hàng chính</span><span>{f.sku || '—'}</span>
             <span>Ưu đãi</span><span>{offer}</span>
-            <span>Hiệu lực</span><span>{f.validFrom ? ngay(f.validFrom) : '…'} – {f.validTo ? ngay(f.validTo) : '…'}</span>
+            <span>{t('ketoan:time.effective')}</span><span>{f.validFrom ? ngay(f.validFrom) : '…'} – {f.validTo ? ngay(f.validTo) : '…'}</span>
             <span>Cửa hàng có hạn mức</span><span>{branchCount}</span>
             <span className="total">Tổng hạn mức</span><span className="total">{money(total)}</span>
             {usedTotal > 0 && <><span>Đã dùng</span><span>{money(usedTotal)}</span></>}
@@ -94,7 +96,7 @@ export function HanMucForm({ program, mode, today, writable, onClose, onDone }: 
         <Field label="Trạng thái"><label className="checkbox" title="Bỏ tích để ngừng sớm"><input type="checkbox" disabled={ro} checked={f.isActive} onChange={(e) => set({ isActive: e.target.checked })} /> Đang áp dụng</label></Field>
         <Field label="Từ ngày (*)"><NgayInput className="input" disabled={ro} value={f.validFrom} onChange={(e) => set({ validFrom: e.target.value })} /></Field>
         <Field label="Đến ngày (*)" hint="Gồm cả ngày này"><NgayInput className="input" disabled={ro} value={f.validTo} onChange={(e) => set({ validTo: e.target.value })} /></Field>
-        <div style={{ gridColumn: 'span 4' }}><Field label="Ghi chú"><input className="input" disabled={ro} value={f.note} onChange={(e) => set({ note: e.target.value })} /></Field></div>
+        <div style={{ gridColumn: 'span 4' }}><Field label={t('ketoan:field.notes')}><input className="input" disabled={ro} value={f.note} onChange={(e) => set({ note: e.target.value })} /></Field></div>
       </div>
       <div style={{ display: 'grid', gap: 10 }}>
         <Row>
@@ -105,7 +107,7 @@ export function HanMucForm({ program, mode, today, writable, onClose, onDone }: 
             </select>
           </Field>
           {f.mode === 'gift' ? <>
-            <Field label="Mua (số lượng)" hint="ĐVT nhỏ nhất">{numIn(f.buyQty, (x) => set({ buyQty: x }), 80)}</Field>
+            <Field label="Mua (số lượng)" hint={t('ketoan:item.base_unit')}>{numIn(f.buyQty, (x) => set({ buyQty: x }), 80)}</Field>
             <Field label="Tặng (số lượng)">{numIn(f.giftQty, (x) => set({ giftQty: x }), 80)}</Field>
             <Field label="Hàng tặng" hint="Trống = tặng chính mặt hàng chính"><ItemPicker value={f.giftSku} disabled={ro} placeholder="chính mặt hàng chính" onChange={(v) => set({ giftSku: v ?? '' })} /></Field>
           </> : <>
@@ -163,6 +165,7 @@ type LimitView = {
 
 /** Hạn mức SL quà / SL hàng được giảm (tổng + mỗi cửa hàng + riêng cửa hàng) và ngân sách của một chương trình; Lưu = áp ngay. */
 export function HanMucSoLuong({ policyKey, onSaved }: { policyKey: string; onSaved?: (msg: string) => void }) {
+  const { t } = useT();
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
@@ -202,7 +205,7 @@ export function HanMucSoLuong({ policyKey, onSaved }: { policyKey: string; onSav
         <colgroup><col style={{ width: 190 }} /><col style={{ width: 130 }} /><col style={{ width: 130 }} /><col /><col style={{ width: 210 }} /></colgroup>
         <thead><tr>
           <th>Hạn mức</th>
-          <th className="num" title="Cả chương trình, mọi cửa hàng — trống = không giới hạn">Tổng</th>
+          <th className="num" title="Cả chương trình, mọi cửa hàng — trống = không giới hạn">{t('doc.total')}</th>
           <th className="num" title="Mỗi cửa hàng — trống = không giới hạn">Mỗi cửa hàng</th>
           <th title={RIENG}>Riêng từng cửa hàng</th>
           <th title="Đơn máy bán + phiếu bán BH10 chưa trả, mọi kỳ">Đã dùng</th>

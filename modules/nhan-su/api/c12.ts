@@ -74,17 +74,26 @@ export async function xemC12(ctx: ActionContext, input: { unitId?: string; perio
 
 export type C12Input = { unitId: string; period: string; bhxh: number; bhyt: number; bhtn: number; closingDue?: number | null; note?: string; rowVersion?: number };
 
-export async function luuC12(ctx: ActionContext, i: C12Input) {
+// [2026-12-22 09:15 AM khanhtd] PHASE-044 — nhập Excel C12-TS: lưu trong giao dịch có sẵn, dùng chung cho form và nhập Excel (đóng góp)
+/**
+ * Lưu số C12-TS trong giao dịch có sẵn. `ghiDe` (nhập Excel): kỳ đã có số thì ghi đè lên bản đang có, không cần phiên bản;
+ * như sửa ở form, lý do chấp nhận lệch cũ bị bỏ.
+ */
+export async function luuC12Tx(ctx: ActionContext, tx: Tx, i: C12Input, ghiDe = false): Promise<'create' | 'update'> {
   const bad = checkC12Amounts(i);
   if (bad.length) throw oneBlock(bad[0]!.field, 'VALIDATION_ERROR', bad[0]!.title);
   const v = { bhxh: i.bhxh, bhyt: i.bhyt, bhtn: i.bhtn, closingDue: i.closingDue ?? null, note: (i.note ?? '').trim() };
-  await ctx.data.module(async (tx) => {
-    const u = await unitIn(ctx, tx, i.unitId, true);
-    const old = await getNotice(tx, u.id, i.period, true);
-    if (!old) return insertNotice(tx, ctx.tenant.id, u.id, i.period, v, ctx.actor.id);
-    if (i.rowVersion === undefined) throw oneBlock('rowVersion', 'VALIDATION_ERROR', 'Thiếu phiên bản bản ghi — tải lại rồi sửa');
-    if (!(await updateNotice(tx, old.id, i.rowVersion, v, ctx.actor.id))) throw Errors.conflict('Số C12-TS vừa được người khác sửa — tải lại', { cause: 'version' });
-  });
+  const u = await unitIn(ctx, tx, i.unitId, true);
+  const old = await getNotice(tx, u.id, i.period, true);
+  if (!old) { await insertNotice(tx, ctx.tenant.id, u.id, i.period, v, ctx.actor.id); return 'create'; }
+  const ver = ghiDe ? old.row_version : i.rowVersion;
+  if (ver === undefined) throw oneBlock('rowVersion', 'VALIDATION_ERROR', 'Thiếu phiên bản bản ghi — tải lại rồi sửa');
+  if (!(await updateNotice(tx, old.id, ver, v, ctx.actor.id))) throw Errors.conflict('Số C12-TS vừa được người khác sửa — tải lại', { cause: 'version' });
+  return 'update';
+}
+
+export async function luuC12(ctx: ActionContext, i: C12Input) {
+  await ctx.data.module((tx) => luuC12Tx(ctx, tx, i));
   return xemC12(ctx, { unitId: i.unitId, period: i.period });
 }
 

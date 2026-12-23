@@ -23,6 +23,7 @@ const READS = ['bizcity_read.branches', 'bizcity_read.dimensions', 'bizcity_read
 const M = '/api/v1/m/nhan-su';
 const PERIOD = '2026-11';
 const PAY_DAY = '2026-11-12';
+const POLICY = { unionFeePct: 1, unionFeeCapPctOfBaseRef: 10, noContribDays: 14, mealExemptMax: null, recoveryMaxPct: 30 };
 const PAYABLE = '33411';
 
 type Finding = { code: string; field: string };
@@ -111,6 +112,11 @@ describe.skipIf(!HAS)('PHASE-044 G03 / G07 — số tài khoản, tạm ứng', 
   });
 
   it('G07: trần tạm ứng = 10 công đã làm × 1.000.000 — 8.000.000 được, thêm 3.000.000 bị chặn; ghi sổ Nợ 334 theo nhân viên', async () => {
+    // [2026-12-21 08:17 PM khanhtd] PHASE-044 — G07 / NT-NS-001: trần mặc định 5.000.000 mỗi người mỗi kỳ, sửa được ở cài đặt (kế toán trả lời 21/12) (đóng góp)
+    const cap = await req(kt, 'POST', `${M}/tam-ung`, { employeeId: ids.NV301, period: PERIOD, payDate: PAY_DAY, amount: 8_000_000 });
+    expect([cap.statusCode, findings(cap)]).toEqual([400, ['NS_CHI_ADV_OVER_MAX']]);
+    expect(cap.json().error!.message).toContain('còn tạm ứng được 5000000');
+    await setting('advance_max', 10_000_000);
     const a = ok(await req(kt, 'POST', `${M}/tam-ung`, { employeeId: ids.NV301, period: PERIOD, payDate: PAY_DAY, amount: 8_000_000 }));
     expect([a.kind, a.amount, a.method]).toEqual(['advance', 8_000_000, 'bank']);
     expect(await balance(PAYABLE, 'NV301')).toBe(8_000_000);
@@ -152,6 +158,21 @@ describe.skipIf(!HAS)('PHASE-044 G03 / G07 — số tài khoản, tạm ứng', 
     expect(findings(r)).toEqual(['NS_CHI_ADV_NO_TIMESHEET']);
   });
 
+  // [2026-12-21 08:17 PM khanhtd] PHASE-044 — G07 / NT-NS-001: chưa có bảng công thì trần theo công nhập tay ở bảng lương nháp (đóng góp)
+  it('G07: kỳ chưa có bảng công, bảng lương nháp nhập tay 5 công → trần 5 × 1.000.000; người chưa nhập công vẫn bị chặn', async () => {
+    const run = ok(await req(kt, 'POST', `${M}/bang-luong`, { period: '2026-10', branchCode: 'CN01', standardDays: 26, policy: POLICY }));
+    const adv = (code: string, amount: number) => req(kt, 'POST', `${M}/tam-ung`, { employeeId: ids[code], period: '2026-10', payDate: '2026-10-15', amount });
+    expect(findings(await adv('NV301', 1_000))).toEqual(['NS_CHI_ADV_NO_TIMESHEET']); // bảng mới lập, chưa ai nhập công
+    ok(await req(kt, 'POST', `${M}/bang-luong/${run.id}/tinh`, { version: run.version, standardDays: 26, policy: POLICY, lines: [{ employeeId: ids.NV301, paidDays: 5 }, { employeeId: ids.NV302, paidDays: 26 }] }));
+    expect(findings(await adv('NV301', 5_000_001))).toEqual(['NS_CHI_ADV_OVER_WORKED']);
+    expect(ok(await adv('NV301', 5_000_000)).amount).toBe(5_000_000);
+    await setting('advance_max', 20_000_000);
+    // Công nhập là cả tháng (26): ngày 15/10 chỉ tính 13 ngày làm việc đã qua (trừ Chủ nhật 04, 11)
+    expect(findings(await adv('NV302', 13_000_001))).toEqual(['NS_CHI_ADV_OVER_WORKED']);
+    expect(ok(await adv('NV302', 13_000_000)).amount).toBe(13_000_000);
+    await setting('advance_max', 10_000_000);
+  });
+
   it('G03: sửa số tài khoản → yêu cầu chờ duyệt, hồ sơ giữ số cũ; gửi lần hai khi còn chờ → NS_STK_PENDING; kế toán không duyệt được', async () => {
     const r = ok(await editBank(kt, 'NV301', '9999NV301'));
     expect(r.bankChange).toMatchObject({ status: 'submitted', oldAccount: '0000NV301', newAccount: '9999NV301' });
@@ -163,7 +184,7 @@ describe.skipIf(!HAS)('PHASE-044 G03 / G07 — số tài khoản, tạm ứng', 
     expect((await req(kt, 'POST', `${M}/so-tai-khoan/${ch.id}/duyet`, { version: ch.version })).statusCode).toBe(403);
   });
 
-  it('G03: người gửi không tự duyệt (NS_STK_SOD); người khác duyệt → hồ sơ đổi số, ngày đổi = hôm nay; chi chuyển khoản trong 3 ngày bị chặn', async () => {
+  it('G03: người gửi không tự duyệt (NS_STK_SOD); người khác duyệt → hồ sơ đổi số, ngày đổi = hôm nay; chi chuyển khoản cùng ngày bị chặn', async () => {
     const r = ok(await editBank(ktt, 'NV302', '7777NV302'));
     const ch = r.bankChange;
     const self = await req(ktt, 'POST', `${M}/so-tai-khoan/${ch.id}/duyet`, { version: ch.version });
@@ -180,7 +201,7 @@ describe.skipIf(!HAS)('PHASE-044 G03 / G07 — số tài khoản, tạm ứng', 
     expect(ok(await req(kt, 'POST', `${M}/tam-ung`, { employeeId: ids.NV302, period: PERIOD, payDate: today, amount: 1_000, method: 'cash' })).method).toBe('cash');
     await setting('bank_change_hold_days', 0);
     expect(ok(await req(kt, 'POST', `${M}/tam-ung`, { employeeId: ids.NV302, period: PERIOD, payDate: today, amount: 1_000 })).method).toBe('bank');
-    await setting('bank_change_hold_days', 3);
+    await setting('bank_change_hold_days', 1);
   });
 
   it('G03: từ chối cần lý do, hồ sơ giữ số cũ; huỷ yêu cầu của chính mình; lịch sử đổi còn đủ', async () => {

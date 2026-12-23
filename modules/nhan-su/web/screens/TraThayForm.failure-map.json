@@ -20,7 +20,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Thêm / sửa / huỷ dòng trợ cấp: nhan-su:chi-luong-lap (chủ đơn vị, kế toán trưởng, kế toán). Không quyền → nút ẩn; máy chủ vẫn 403. Xem: nhan-su:chi-luong-xem."
+      "answer": "Thêm / sửa / huỷ dòng trợ cấp: nhan-su:salary-payment-create (chủ đơn vị, kế toán trưởng, kế toán). Không quyền → nút ẩn; máy chủ vẫn 403. Xem: nhan-su:salary-payment-read."
     },
     {
       "id": "Q-CHUNG-02",

@@ -1,7 +1,8 @@
 /** BH16 thẻ Tổng quan (NT-BH-083 C2): khung thẻ biểu đồ có "Xem bảng", thanh ngang, cột theo giờ — tự vẽ bằng HTML, không thêm thư viện. */
 // [2026-12-03 05:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-083: thẻ biểu đồ BH16 (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useState, type ReactNode } from 'react';
-import { Modal } from '@ketoan/ui-kit';
+import { useT, Modal } from '@ketoan/ui-kit';
 import { gioText, type Gio, type Thanh } from './bieu-do';
 
 // [2026-12-14 11:40 AM Võ Hoàng] NT-BH-123: cùng màu / khung thẻ với BH29 (biến --bd-* của khung .bd; ngoài khung → màu chung) (đóng góp)
@@ -11,6 +12,7 @@ const TRONG = 'Chưa có doanh thu trong kỳ';
 
 /** Một thẻ biểu đồ: tiêu đề + nút "Xem bảng" (mở bảng đầy đủ: lọc, tổng cộng, Xuất Excel). */
 export function TheBieuDo({ title, hint, table, children }: { title: string; hint: string; table: ReactNode; children: ReactNode }) {
+  const { t } = useT();
   const [mo, setMo] = useState(false);
   return (
     <section className="card" style={{ padding: 20, display: 'grid', gridTemplateRows: 'auto 1fr', gap: 14, minWidth: 0 }}>
@@ -21,7 +23,7 @@ export function TheBieuDo({ title, hint, table, children }: { title: string; hin
       </div>
       <div style={{ minWidth: 0 }}>{children}</div>
       {mo && (
-        <Modal wide title={title} onClose={() => setMo(false)} footer={<button type="button" className="btn" onClick={() => setMo(false)}>Đóng</button>}>
+        <Modal wide title={title} onClose={() => setMo(false)} footer={<button type="button" className="btn" onClick={() => setMo(false)}>{t('ui.close')}</button>}>
           <div className="full" style={{ minWidth: 0 }}>{table}</div>
         </Modal>
       )}

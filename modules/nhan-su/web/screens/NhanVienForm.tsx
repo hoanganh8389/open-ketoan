@@ -15,9 +15,13 @@
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useState } from 'react';
 // [2026-12-21 09:04 AM khanhtd] PHASE-044 — SC-UI-4: bảng người phụ thuộc dùng BangDong của ui-kit (BIZCITY-EXTENSION §3i) thay bảng HTML tự viết (đóng góp)
-import { BangDong, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { BangDong, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 import { dm04Body, type Dm04Row } from '../dm04';
-import { COST_GROUP, DEP_REG, EMP_KIND, EMP_STATUS, GIAI_THICH_VUNG, M, P, REGION, fieldErrors, focusFirst, type CostGroup, type DanhMuc, type Dependent, type DependentRegStatus, type EmpKind, type EmpStatus, type Employee, type Finding, type WageZone } from '../lib';
+// [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: chức vụ, nơi làm việc, email đăng nhập; lưu thì cấp tài khoản + gán vai qua lệnh của lõi (đóng góp)
+import { checkScope } from '../../api/domain/chuc-vu';
+import { capTaiKhoan, khoaTaiKhoan, loadUnits } from '../tai-khoan';
+import { NhanVienQuyen, quyenBanDau } from './NhanVienQuyen';
+import { COST_GROUP, DEP_REG, EMP_KIND, EMP_STATUS, GIAI_THICH_VUNG, M, P, REGION, fieldErrors, focusFirst, type CostGroup, type DanhMuc, type Dependent, type DependentRegStatus, type EmpKind, type EmpStatus, type Employee, type Finding, type WageZone, type Position } from '../lib';
 
 /** Giải thích dấu ? cạnh nhãn từng ô (mỗi ý một dòng). Chỉ ghi điều máy chủ / tài liệu NSU02 thật sự làm. */
 const dong = (...s: string[]) => s.join('\n');
@@ -137,6 +141,7 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
   employee: Employee | null; preset?: { code: string; fullName: string }; dm: DanhMuc | undefined; onClose: () => void; onSaved: (e: Employee, msg: string) => void;
 }) {
   const api = useApi();
+  const { t } = useT();
   const can = useCan();
   const qc = useQueryClient();
   const isNew = !employee;
@@ -152,6 +157,12 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
     birthDate: employee?.birthDate ?? '', jobTitle: employee?.jobTitle ?? '',
   });
   const [deps, setDeps] = useState<Row[]>((employee?.dependents ?? []).map((d) => ({ ...d, key: ++seq })));
+  const [quyen, setQuyen] = useState(() => quyenBanDau(employee));
+  const [confirmPw, setConfirmPw] = useState('');
+  const [tamPw, setTamPw] = useState<{ pw: string; email: string; done: () => void } | null>(null);
+  const canGrant = can('users:write');
+  const positions = useQuery({ queryKey: ['nhan-su', 'chuc-vu'], retry: false, queryFn: () => api.get<{ items: Position[] }>(`${M}/chuc-vu`) });
+  const units = useQuery({ queryKey: ['nhan-su', 'don-vi-co-cau'], retry: false, queryFn: () => loadUnits(api) });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
@@ -198,6 +209,12 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
       if (v.kind === 'contractor' && employee && employee.kind !== 'contractor' && (employee.contracts ?? []).some((c) => c.status !== 'cancelled')) {
         regFindings.push({ field: 'kind', code: 'NS_CTV_HAS_CONTRACT', title: 'Hồ sơ đã có hợp đồng lao động — không đổi sang cộng tác viên; lập hồ sơ cộng tác viên riêng nếu cần', level: 'block' });
       }
+      // Chức vụ / nơi làm việc: kiểm trước khi lưu hồ sơ (đúng cấp, đúng số đơn vị) để không lưu hồ sơ rồi mới báo sai.
+      const pos = (positions.data?.items ?? []).find((p) => p.id === quyen.positionId) ?? null;
+      if (pos || quyen.scopeCodes.length) {
+        regFindings.push(...checkScope(pos && { ...pos }, quyen.scopeCodes, (units.data ?? []).map((u) => ({ code: u.code, levelLabel: u.levelLabel, isActive: u.isActive })), employee?.scopeCodes ?? []));
+      }
+      if (quyen.loginEmail && !/^[^@\s]{1,64}@[^@\s]+\.[^@\s]+$/.test(quyen.loginEmail)) regFindings.push({ field: 'loginEmail', code: 'NS_TK_EMAIL_BAD', title: 'Email đăng nhập không đúng dạng', level: 'block' });
       if (regFindings.length) throw Object.assign(new Error('Người phụ thuộc chưa đủ thông tin đăng ký thuế — xem các ô được đánh dấu'), { details: { findings: regFindings } });
       if (isNew && !inDm04) {
         if (!can('catalog:write')) throw Object.assign(new Error(`Mã ${code} chưa có ở Danh mục nhân viên (DM04) — nhờ người có quyền danh mục thêm mã trước`),
@@ -212,13 +229,46 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
         dependents: deps.map(({ key: _k, ...d }) => ({ ...d, toMonth: d.toMonth || null, regStatus: d.regStatus ?? 'none', regSubmittedOn: d.regSubmittedOn || null, birthDate: d.birthDate || null })),
       });
       const sync = isNew && !inDm04 ? '' : await syncDm04(code, r.employee.fullName, r.employee.isActive);
+      const tk = await luuQuyen(r.employee);
       await qc.invalidateQueries({ queryKey: ['nhan-su'] });
       setWarnings(r.warnings);
-      onSaved(r.employee, (isNew ? `Đã thêm hồ sơ ${r.employee.code}` : `Đã lưu hồ sơ ${r.employee.code}`) + sync);
+      const done = () => onSaved(tk.emp, (isNew ? `Đã thêm hồ sơ ${r.employee.code}` : `Đã lưu hồ sơ ${r.employee.code}`) + sync + tk.msg);
+      if (tk.pw) setTamPw({ pw: tk.pw, email: tk.emp.loginEmail ?? '', done }); else done();
     } catch (e) {
       const fe = fieldErrors(e);
       setError(errorText(e)); setErrs(fe); focusFirst(fe);
     } finally { setBusy(false); }
+  }
+  /**
+   * Sau khi hồ sơ đã lưu: ghi chức vụ / nơi làm việc / email (khi đổi), rồi — người có quyền phân quyền — tạo tài khoản, gán vai qua lệnh của lõi.
+   * Không ném lỗi: hồ sơ đã lưu rồi; phần chưa xong nối vào thông báo, hồ sơ ở trạng thái Chờ cấp để làm tiếp.
+   */
+  async function luuQuyen(saved: Employee): Promise<{ emp: Employee; msg: string; pw: string | null }> {
+    let emp = saved;
+    const want = { positionId: quyen.positionId || null, scopeCodes: quyen.positionId ? quyen.scopeCodes : [], loginEmail: quyen.loginEmail.trim().toLowerCase() || null };
+    const same = want.positionId === (emp.positionId ?? null) && want.loginEmail === (emp.loginEmail ?? null)
+      && [...want.scopeCodes].sort().join(',') === [...(emp.scopeCodes ?? [])].sort().join(',');
+    try {
+      if (!same) emp = (await api.post<{ employee: Employee }>(`${M}/nhan-vien/${emp.id}/quyen`, { id: emp.id, version: emp.version, ...want })).employee;
+    } catch (e) { return { emp, msg: ` · chưa lưu chức vụ / tài khoản: ${errorText(e)}`, pw: null }; }
+    if (emp.accountState !== 'pending') return { emp, msg: '', pw: null };
+    if (!canGrant) return { emp, msg: ' · tài khoản chờ người có quyền phân quyền cấp', pw: null };
+    try {
+      const pos = (positions.data?.items ?? []).find((p) => p.id === emp.positionId) ?? null;
+      const k = await capTaiKhoan(api, emp, pos, units.data ?? [], confirmPw, `Chức vụ ${emp.positionName ?? '—'} theo hồ sơ ${emp.code} (NSU02)`);
+      return { emp: k.employee, msg: `${k.created ? ` · đã tạo tài khoản ${k.employee.loginEmail}` : ''}${k.assigned ? ` · đã gán vai tại ${k.assigned} nơi` : ''}${k.revoked ? ` · thu hồi ${k.revoked} lần gán cũ` : ''}`, pw: k.temporaryPassword };
+    } catch (e) { return { emp, msg: ` · chưa cấp xong tài khoản (làm tiếp bằng cách lưu lại): ${errorText(e)}`, pw: null }; }
+  }
+  // [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: nghỉ việc / ngừng dùng → người có quyền phân quyền thu hồi mọi vai, khoá người dùng (đóng góp)
+  async function lockAccount() {
+    if (!employee) return;
+    if (!window.confirm(t('nhan-su:nvq.lock_confirm', { code: employee.code }))) return;
+    setBusy(true); setError(null);
+    try {
+      const k = await khoaTaiKhoan(api, employee, confirmPw, `Nghỉ việc / ngừng dùng hồ sơ ${employee.code} (NSU02)`);
+      await qc.invalidateQueries({ queryKey: ['nhan-su'] });
+      onSaved(k.employee, t(k.locked ? 'nhan-su:nvq.lock_ok' : 'nhan-su:nvq.lock_ok_revoked', { n: k.revoked, code: employee.code }));
+    } catch (e) { setError(t('nhan-su:nvq.lock_fail', { error: errorText(e) })); } finally { setBusy(false); }
   }
   async function toggleActive() {
     if (!employee) return;
@@ -318,6 +368,8 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
             <label><input type="checkbox" checked={v.confidential} disabled={!editable} onChange={(e) => set('confidential', e.target.checked)} /> Bảo mật lương</label>
           </Field></div>
         </div>
+        <NhanVienQuyen value={quyen} onChange={setQuyen} employee={employee} positions={positions.data?.items ?? []} units={units.data}
+          editable={editable} canGrant={canGrant} confirmPassword={confirmPw} onConfirmPassword={setConfirmPw} errs={errs} onLock={lockAccount} busy={busy} />
         <div data-field="dependents" style={{ minWidth: 0 }}>
           <b title="Người phụ thuộc được giảm trừ gia cảnh khi tính thuế TNCN">Người phụ thuộc</b>
           <div style={{ overflowX: 'auto' }}><div style={{ width: 'max-content', minWidth: '100%' }}><BangDong<(typeof deps)[number]> rows={deps} rowKey={(d) => String(d.key)} rongToiThieu={1200} cot={[
@@ -339,6 +391,18 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
           {editable && <button type="button" className="btn btn-sm" style={{ marginTop: 6 }} onClick={() => setDeps((ds) => [...ds, blankDep()])} title="Thêm người phụ thuộc">+ Thêm người phụ thuộc</button>}
         </div>
       </div>
+      {tamPw && (
+        <Modal title="Mật khẩu tạm của tài khoản mới" onClose={() => { const d = tamPw.done; setTamPw(null); d(); }}
+          footer={<button type="button" className="btn btn-primary" onClick={() => { const d = tamPw.done; setTamPw(null); d(); }}>Đã chép, đóng</button>}>
+          <div className="alert full">Mật khẩu tạm của {tamPw.email} chỉ hiện <b>một lần</b>. Gửi cho nhân viên qua kênh riêng; nhân viên phải đổi mật khẩu khi đăng nhập lần đầu.</div>
+          <Field label="Mật khẩu tạm" full>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input className="input" readOnly value={tamPw.pw} onFocus={(e) => e.target.select()} />
+              <button type="button" className="btn" onClick={() => void navigator.clipboard?.writeText(tamPw.pw)}>Chép</button>
+            </div>
+          </Field>
+        </Modal>
+      )}
     </Modal>
   );
 }

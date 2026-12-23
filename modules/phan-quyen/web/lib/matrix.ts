@@ -45,7 +45,7 @@ export const FS = { title: 18, group: 15, body: 14, small: 12 } as const;
 
 /** Tên tiếng Việt của 6 vai trò hệ thống (API trả mã). */
 export const ROLE_TEXT: Record<string, string> = {
-  owner: 'Chủ đơn vị', chief_accountant: 'Kế toán trưởng', accountant: 'Kế toán', viewer: 'Người xem', developer: 'Nhà phát triển', auditor: 'Kiểm soát',
+  owner: 'Chủ đơn vị', chief_accountant: 'Kế toán trưởng', accountant: 'Kế toán', viewer: 'Người xem', developer: 'Nhà phát triển', auditor: 'Kiểm soát', staff: 'Nhân viên',
 };
 /** Tên hiển thị của một vai trò: vai trò hệ thống theo ROLE_TEXT, vai trò đơn vị theo tên đặt. */
 export const roleLabel = (r: Pick<MatrixRole, 'code' | 'label' | 'system'>): string => (r.system ? ROLE_TEXT[r.code] ?? r.label : r.label);

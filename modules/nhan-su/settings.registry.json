@@ -554,9 +554,9 @@
         "tenant"
       ],
       "storage": "tenants.settings.nhan_su.bank_change_hold_days",
-      "schema": "số ngày chặn chi chuyển khoản sau khi duyệt đổi số tài khoản nhận lương (tài liệu nghiệp vụ lương §5.1 bước 2, G03): chặn khi ngày đổi nằm trong N ngày trước ngày chi; 0 = không chặn; trống / sai = 3",
+      "schema": "số ngày làm việc (chủ nhật không tính) phải đổi số tài khoản nhận lương trước ngày chi chuyển khoản (G03, kế toán chốt 21/12/2026): 1 = đổi chậm nhất ngày làm việc liền trước ngày chi; 0 = không chặn; trống / sai = 1",
       "valueType": "integer[0..30]",
-      "default": "3",
+      "default": "1",
       "readBy": "modules/nhan-su/api/chi-luong.ts (tạm ứng, chi lương chuyển khoản)",
       "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
       "permission": "settings:write",
@@ -677,6 +677,108 @@
       "valueType": "string",
       "default": "\"\"",
       "readBy": "modules/nhan-su/api/chung-tu-kt.ts (lập chứng từ khấu trừ thuế TNCN)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.nhan_su.advance_max",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.advance_max",
+      "schema": "trần tạm ứng lương mỗi người mỗi kỳ, đồng (kế toán chốt 21/12/2026); 0 = không giới hạn theo số tiền; trống / sai = 5000000; luôn kèm trần lương các ngày công đã làm",
+      "valueType": "integer[0..1000000000]",
+      "default": "5000000",
+      "readBy": "modules/nhan-su/api/chi-luong.ts (tạm ứng lương)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
+      "key": "bizcity.nhan_su.cost_split_min_hours",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.cost_split_min_hours",
+      "schema": "số giờ hỗ trợ tối thiểu trong tháng ở một cửa hàng để chia chi phí lương (G19, kế toán chốt 21/12/2026): dưới mức này không chia; 0 = luôn chia; trống / sai = 4",
+      "valueType": "integer[0..200]",
+      "default": "4",
+      "readBy": "modules/nhan-su/api/chia-luong.ts (ghi sổ bảng lương tháng)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_cost_split_ins_out",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_cost_split_ins_out",
+      "schema": "lý do ở cửa hàng nhà khi chuyển đi phần BH doanh nghiệp đóng của nhân viên luân chuyển (G19): Nợ phải thu nội bộ / Có chi phí BH; bắt buộc khi bảng lương có phần này",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ bảng lương tháng)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.reason_cost_split_ins_in",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.reason_cost_split_ins_in",
+      "schema": "lý do ở cửa hàng được hỗ trợ khi nhận phần BH doanh nghiệp đóng (G19): Nợ chi phí BH / Có phải trả nội bộ; bắt buộc khi bảng lương có phần này",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts (ghi sổ bảng lương tháng)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.remit_union_fee",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.remit_union_fee",
+      "schema": "mã đối tượng nhận đoàn phí (G24); trống = cùng nơi nhận KPCĐ (remit_union)",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/duyet-luong.ts, chi-luong.ts (dòng đoàn phí của bảng lương, phiếu nộp đoàn phí)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true
+    },
+    {
+      "key": "bizcity.nhan_su.pit_account",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.pit_account",
+      "schema": "tài khoản thuế TNCN phải nộp để nhắc lệch sổ với tờ khai ở \"Việc cần làm\" (G08); người dùng khai, trống = không nhắc",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/viec-can-lam.ts (nhắc lệch thuế TNCN)",
       "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
       "permission": "settings:write",
       "audit": "có",

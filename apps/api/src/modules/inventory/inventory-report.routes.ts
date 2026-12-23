@@ -20,7 +20,7 @@ import { inventoryReportService, STOCK_GROUPS } from './inventory-report.service
 
 // [2026-12-09 kiennt] NT-KHO-011 — ô chọn hàng (chỉ mã, tên, ĐVT, mã thuế, SỐ LƯỢNG tồn — không có giá trị) mở cho người có quyền xem nghiệp vụ kho
 //   (thủ kho = vai Nhân viên) để lập phiếu kho; người khác vẫn cần reports:read như cũ (đóng góp)
-const XEM_KHO = ['kho:dieu-chinh-xem', 'kho:chuyen-kho-xem', 'kho:kiem-ke-xem'];
+const XEM_KHO = ['kho:adjustment-read', 'kho:transfer-read', 'kho:stock-count-read'];
 const baoCao = requirePermission('reports:read');
 const coQuyenXemKho = (req: FastifyRequest): boolean => Boolean(req.auth && XEM_KHO.some((p) => req.auth!.permissions.has(p as never)));
 

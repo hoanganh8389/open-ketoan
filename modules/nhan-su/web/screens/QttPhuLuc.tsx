@@ -1,5 +1,5 @@
 /**
- * NSU11 thẻ "Tờ khai 05/QTT", phần phụ lục (PHASE-044 G18, NT-NS-012): 05-1/BK-QTT (cư trú có HĐLĐ từ 3 tháng, kèm bảng thu nhập được miễn),
+ * NSU11 thẻ "Tờ khai 05/QTT", phần phụ lục (PHASE-044 G18, NT-NS-012): 05-1/BK-QTT (cư trú có HĐLĐ từ 3 tháng, kèm tổng thu nhập được miễn để xem),
  * 05-2/BK-QTT (vãng lai, không cư trú), 05-3/BK-QTT (người phụ thuộc). Cột đánh số theo mẫu Thông tư 89/2026/TT-BTC; xuất Excel từng bảng.
  * Chỉ xem: số tính lại từ bảng đã ghi sổ như tờ khai chính; có `declarationId` thì là bản lưu lúc ghi nhận nộp. Dòng lương bảo mật không hiện số khi người xem không có quyền.
  */
@@ -36,7 +36,7 @@ const A1: GridColumn<Annex1Row>[] = [
 ];
 const MIEN: GridColumn<ExemptRow>[] = [
   ...HEAD,
-  { key: 'c57', header: '[57] Thu nhập được miễn khác', type: 'money', sum: true, bold: true, width: 160 },
+  { key: 'amount', header: 'Thu nhập được miễn trong năm', type: 'money', sum: true, bold: true, width: 180 },
 ];
 const A2: GridColumn<Annex2Row>[] = [
   ...HEAD,
@@ -78,15 +78,15 @@ export function QttPhuLuc({ year, declarationId, onBack }: { year: number; decla
       </div>}
       <TheDanhSach<Tab> chon={tab} onChon={setTab} ds={[
         ['a1', <span title="Cá nhân cư trú có HĐLĐ từ 3 tháng trở lên">05-1/BK-QTT</span>],
-        ['mien', <span title="Bảng 3 của phụ lục 05-1: thu nhập được miễn thuế">05-1, thu nhập được miễn</span>],
+        ['mien', <span title="Phần làm thêm, làm đêm được miễn thuế; chỉ để xem, không ghi vào [57]">Thu nhập được miễn (chỉ xem)</span>],
         ['a2', <span title="Cá nhân cư trú không HĐLĐ hoặc HĐ dưới 3 tháng, cá nhân không cư trú">05-2/BK-QTT</span>],
         ['a3', <span title="Người phụ thuộc giảm trừ gia cảnh trong năm">05-3/BK-QTT</span>],
       ]} />
       <ThanhDanhSach lamMoi={() => void q.refetch()} bang={nb} />
       {tab === 'a1' && <DataGrid<Annex1Row> {...chung} rows={v?.a1 ?? []} columns={A1} rowKey={(r) => r.employeeId} storageKey="nhan-su-qtt-05-1" exportName={`05-1-BK-QTT-TNCN-${year}`}
         exportTitle={`Phụ lục 05-1/BK-QTT-TNCN — năm ${year}`} rowClassName={(r) => (r.small ? 'ct-cho' : '')} emptyText="Không có cá nhân cư trú có HĐLĐ từ 3 tháng trong năm." />}
-      {tab === 'mien' && <DataGrid<ExemptRow> {...chung} rows={v?.exempt ?? []} columns={MIEN} rowKey={(r) => r.employeeId} storageKey="nhan-su-qtt-05-1-mien" exportName={`05-1-BK-QTT-TNCN-mien-${year}`}
-        exportTitle={`Phụ lục 05-1/BK-QTT-TNCN, thu nhập được miễn thuế — năm ${year}`} emptyText="Không có thu nhập được miễn trong năm." />}
+      {tab === 'mien' && <DataGrid<ExemptRow> {...chung} rows={v?.exempt ?? []} columns={MIEN} rowKey={(r) => r.employeeId} storageKey="nhan-su-qtt-05-1-mien" exportName={`thu-nhap-duoc-mien-${year}`}
+        exportTitle={`Thu nhập được miễn thuế — năm ${year}`} emptyText="Không có thu nhập được miễn trong năm." />}
       {tab === 'a2' && <DataGrid<Annex2Row> {...chung} rows={v?.a2 ?? []} columns={A2} rowKey={(r) => String(r.stt)} storageKey="nhan-su-qtt-05-2" exportName={`05-2-BK-QTT-TNCN-${year}`}
         exportTitle={`Phụ lục 05-2/BK-QTT-TNCN — năm ${year}`} emptyText="Không có cá nhân vãng lai hoặc không cư trú trong năm." />}
       {tab === 'a3' && <DataGrid<Annex3Row> {...chung} rows={v?.a3 ?? []} columns={A3} rowKey={(r) => String(r.stt)} storageKey="nhan-su-qtt-05-3" exportName={`05-3-BK-QTT-TNCN-${year}`}
@@ -94,7 +94,7 @@ export function QttPhuLuc({ year, declarationId, onBack }: { year: number; decla
       {v?.checks.map((c) => <div key={c.key} style={{ color: c.ok ? '#165C35' : '#8C1D18' }}>{c.ok ? '✓' : '✗'} {c.label}: {money(c.left)}{c.ok ? '' : ` ≠ ${money(c.right)}`}</div>)}
       {v?.findings.map((f) => <div key={f.code} style={{ color: '#5C3B00' }}>⚠ {f.title}</div>)}
       <div className="muted">
-        Cách điền là đề xuất NT-NS-012, chờ kế toán xác nhận. Cột chưa có dữ liệu nguồn (Hiệp định, dầu khí, từ thiện, hưu trí tự nguyện, công nghệ số) không hiện, khai tay nếu có. [25] phần mềm không tự miễn, dòng vàng là người còn phải nộp từ 50.000 đ trở xuống.
+        Cách điền theo NT-NS-012, kế toán soát 21/12/2026. Cột chưa có dữ liệu nguồn (Hiệp định, dầu khí, từ thiện, hưu trí tự nguyện, công nghệ số) không hiện, khai tay nếu có. [57] để trống, thu nhập được miễn xem ở thẻ riêng. Người uỷ quyền quyết toán chỉ có ở 05-1. 05-3 chỉ kê tháng làm ở công ty. [25] phần mềm không tự miễn, dòng vàng là người còn phải nộp từ 50.000 đ trở xuống.
         {hidden && ' Dòng nhóm lương bảo mật không hiện số; phần đối chiếu vẫn tính đủ, tổng cuối bảng không gồm các dòng đó.'}
       </div>
     </div>

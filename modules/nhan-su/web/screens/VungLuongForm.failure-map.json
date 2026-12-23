@@ -18,7 +18,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Xem: nhan-su:nhan-vien-xem. Thêm / sửa: nhan-su:cai-dat-sua (chủ đơn vị, kế toán trưởng), và phải có quyền mọi chi nhánh (sửa vùng đổi hồ sơ của mọi chi nhánh). Không quyền → ẩn nút, máy chủ 403."
+      "answer": "Xem: nhan-su:employee-read. Thêm / sửa: nhan-su:setting-update (chủ đơn vị, kế toán trưởng), và phải có quyền mọi chi nhánh (sửa vùng đổi hồ sơ của mọi chi nhánh). Không quyền → ẩn nút, máy chủ 403."
     },
     {
       "id": "Q-CHUNG-02",
@@ -98,7 +98,7 @@
       "action": "them",
       "code": "FORBIDDEN",
       "level": "block",
-      "when": "Kế toán (không có nhan-su:cai-dat-sua) khai vùng",
+      "when": "Kế toán (không có nhan-su:setting-update) khai vùng",
       "target": {
         "kind": "state"
       },
@@ -109,6 +109,23 @@
       "hint": "Nhờ kế toán trưởng / chủ đơn vị khai",
       "test": "apps/api/test/nhan-su-g14.test.ts#403",
       "basis": "Q-CHUNG-01"
+    },
+    {
+      "id": "NSU09V-04",
+      "action": "sua",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Đổi vùng khi còn hợp đồng thấp hơn lương tối thiểu vùng mới (NS_VUNG_BELOW_MIN)",
+      "target": {
+        "kind": "field",
+        "path": "legalRegion"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Ký lại hợp đồng đã nêu rồi đổi vùng",
+      "test": "apps/api/test/nhan-su-g14.test.ts#NS_VUNG_BELOW_MIN",
+      "basis": "Q-CHUNG-02"
     }
   ]
 }

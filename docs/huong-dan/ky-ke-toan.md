@@ -1,6 +1,6 @@
 # Đóng / mở kỳ kế toán (ACC2)
 
-Màn có bốn tab: **Đóng / mở kỳ** (lưới khoá), **Danh sách kỳ**, **Nhật ký khoá / mở**, **Khoá theo ngày**.
+Màn có bốn tab: **Đóng / mở kỳ** (khối đơn vị nào khoá được kỳ và lưới khoá), **Danh sách kỳ**, **Nhật ký khoá / mở**, **Khoá theo ngày**.
 
 ## Kỳ
 
@@ -9,6 +9,30 @@ Kỳ kế toán là tháng dương lịch, không vắt qua năm. Kỳ **tự t�
 Tab **Danh sách kỳ**, nút **Khai kỳ năm …** tạo trước đủ 12 kỳ của năm đang xem (kỳ đã có thì giữ nguyên).
 
 **Chứng từ ngày tương lai:** phiếu thu, chi, thu tiền gửi, chi tiền gửi, phiếu kế toán, số dư đầu kỳ **không được** có ngày sau cuối tháng hiện tại, trừ khi kỳ của tháng đó đã được khai. Muốn lập trước chứng từ cho tháng sau, khai kỳ trước.
+
+## Đơn vị nào khoá được kỳ
+<!-- [2026-12-22 11:45 AM kiennt] BL-11 — sẵn sàng khoá kỳ theo đơn vị (UAT56) (đóng góp) -->
+
+Đầu tab **Đóng / mở kỳ** có khối **Đơn vị nào khoá được kỳ**. Mỗi đơn vị một dòng, trạng thái **Khoá được**, **Bị chặn** hoặc **Đã khoá**. Khoá theo từng đơn vị, không phải đợi cả chuỗi xong.
+
+| Việc | Loại | Bấm **Xử lý** để tới |
+|---|---|---|
+| Ca chưa gửi (ngày nào trong kỳ cửa hàng chưa chốt ca) | Chặn | Ca bán |
+| Hàng nhận nội bộ chưa có giá (phiếu chuyển kho nhận vào đơn vị, chưa có giá vốn) | Chặn | Bảng kê chuyển kho |
+| Cặp nội bộ lệch thật (với đơn vị nào, bao nhiêu chứng từ, bao nhiêu tiền) | Chặn | Trung tâm kiểm soát nội bộ, thẻ cặp đơn vị |
+| Chưa khai đơn vị công nợ mà có số nội bộ | Chặn | Sơ đồ tổ chức |
+| Chưa tính giá vốn (có bán hàng trong kỳ) | Chặn | Tính giá vốn |
+| Chưa kết chuyển lãi lỗ (có doanh thu, chi phí trong kỳ) | Chặn | Kết chuyển |
+| Hàng đi đường, tiền đang chuyển còn số dư | Cảnh báo | |
+| Mới ghi một phía; bên kia chưa khoá | Cảnh báo | |
+
+- Mục **chưa có nguồn** ghi rõ là chưa có, không coi là đã đủ: hồ sơ ngoại lệ (chưa làm), ca bán khi không đọc được nguồn bán lẻ.
+- Khối mở sẵn ở lọc **Bị chặn** khi còn đơn vị bị chặn. Có ô tìm theo mã, tên đơn vị.
+- Nút **Khoá** của dòng khoá mọi loại chứng từ của đơn vị trong kỳ. Nút tắt khi: đơn vị đã khoá, còn việc chặn, người dùng không có quyền khoá kỳ (chỉ kế toán trưởng), hoặc còn cảnh báo kiểm chuẩn chưa ghi lý do. Di chuột lên nút để xem lý do.
+- Lúc bấm Khoá, máy chủ tính lại việc chặn của đúng đơn vị đó. Còn việc chặn thì từ chối và nêu từng việc. Sổ có lỗi toàn vẹn thì hiện hộp chấp nhận như ở lưới.
+- Lưới khoá bên dưới vẫn khoá được từng ô như trước và **không** xét các việc chặn trên.
+
+**Cho người phát triển:** `GET /api/v1/reports/period-readiness?year&month[&branchCodes]` (quyền `ledger:read`) và `POST /api/v1/periods/unit-locks { year, month, branchCode, acceptDiagnostics? }` (quyền `periods:lock`; còn việc chặn trả 409 kèm `details.blockers`; không còn thì chạy action `core.period.lock` của lõi với `docType: '*'`). Mã ở `apps/api/src/phan-he/ke-toan/reports/san-sang-khoa-ky.ts`.
 
 ## Đóng / mở kỳ (lưới khoá)
 

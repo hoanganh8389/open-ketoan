@@ -21,7 +21,7 @@ import { writeAudit } from '../../core/audit.js';
 import type { AuthContext } from '../../core/auth.js';
 import { applyItemGate } from '../products/item.hints.js';
 import { CATALOG_HINTS, catalogFinding, type CatalogFinding } from '@ketoan/contracts';
-import { laMaTienTo, parentFromSku } from './sku-rule.js';
+import { codeRuleOf, maTienToHopNhom, parentFromSku, tienToNhom } from './sku-rule.js';
 
 // ----------------------------------------------------------------------------------------------- kiểu dữ liệu
 
@@ -246,6 +246,8 @@ export async function sameNameProduct(trx: Db, tenantId: string, name: string, e
 export async function saveProduct(trx: Db, tenantId: string, actor: string, sku: string, b: ProductInput, opts: { isNew?: boolean; source?: string; quiet?: boolean; checkName?: boolean; by?: string } = {}) {
   const exists = await trx.selectFrom('products').select(['id', 'name']).where('tenant_id', '=', tenantId).where('sku', '=', sku).executeTakeFirst();
   // [2026-11-19 Nguyễn Văn Thủy] kiểm hết một lượt, gom mọi điều chưa đạt (mã quy tắc + ô) rồi mới báo (docs/nghiep-vu/25) (đóng góp)
+  // [2026-12-21 06:30 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018 D-MA-2: mã mới không có khoảng trắng ở mọi chế độ (trước chỉ chặn gián tiếp qua luật chữ đầu / cuối, chế độ free bỏ luật đó) (đóng góp)
+  if (opts.isNew && /\s/.test(sku)) throw Errors.validation('Mã hàng không được có khoảng trắng', { findings: [{ code: 'VALIDATION_ERROR', field: 'sku', title: 'Mã hàng có khoảng trắng' }] });
   const loi: CatalogFinding[] = [];
   if (opts.isNew && exists) loi.push(ruleFinding('ITEM-BLOCK-006', { sku }));
   if (opts.checkName && ((!exists && !(b.name ?? '').trim()) || (b.name !== undefined && !b.name.trim()))) loi.push(ruleFinding('ITEM-BLOCK-003'));
@@ -274,17 +276,20 @@ export async function saveProduct(trx: Db, tenantId: string, actor: string, sku:
   // [2026-11-12 Nguyễn Văn Thủy] mã cha suy theo mã (trigger 0112), không nhận từ người dùng; mã con tạo mới kế thừa ĐVT của mã cha (đóng góp)
   b = { ...b, parentSku: undefined };
   // [2026-11-12 Nguyễn Văn Thủy] mã mới: mã chính không có chữ đầu / cuối; mã biến thể = mã cha thêm chữ, phải có mã cha trước, nhóm theo mã cha (đóng góp)
-  const ps = parentFromSku(sku);
+  // [2026-12-21 06:00 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018 D-MA-2: đơn vị giữ mã nguồn (code_rule = free) thì mặt hàng mới không suy mã cha từ dáng mã, không áp luật chữ đầu / cuối (đóng góp)
+  const giuMaNguon = opts.isNew && (await codeRuleOf(trx, tenantId)) === 'free';
+  const ps = giuMaNguon ? null : parentFromSku(sku);
   const parentRow = ps ? await trx.selectFrom('products').select(['sku', 'group_code', 'industry_code', 'brand_code', 'parent_sku']).where('tenant_id', '=', tenantId).where('sku', '=', ps).executeTakeFirst() : undefined;
   // Luật mã chỉ áp cho mặt hàng theo cây nhóm hàng (form / Excel luôn gửi nhóm); đường đồng bộ khác không có nhóm thì giữ mã nguồn.
-  if (opts.isNew && (b.groupCode || parentRow)) {
+  if (opts.isNew && !giuMaNguon && (b.groupCode || parentRow)) {
     if (ps && !parentRow) loi.push(ruleFinding('ITEM-BLOCK-008', { sku, detail: `chưa có mã cha ${ps} — khai mã cha trước` }));
     // [2026-11-20 kiennt] NT-DM-013 — phần cuối nhận cả chữ số: câu báo ghi "ký tự" (đóng góp)
     if (ps && sku.length - ps.length > 2) loi.push(ruleFinding('ITEM-BLOCK-008', { sku, detail: `chỉ thêm tối đa 2 ký tự quanh mã cha ${ps}` }));
     // [2026-11-21 kiennt] NT-DM-018 — mã biến thể MỚI chỉ thêm ở cuối mã cha; mã có chữ đầu đã có từ trước giữ nguyên (đóng góp)
     if (ps && !sku.toUpperCase().startsWith(ps)) loi.push(ruleFinding('ITEM-BLOCK-008', { sku, detail: `chỉ thêm ở cuối mã cha ${ps}, không thêm chữ ở đầu` }));
     // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — mã tiền tố của loại hàng (CCDC000001, DV000001-A…) không theo luật mã nhóm hàng (0222) (đóng góp)
-    if (!ps && !laMaTienTo(sku) && (/[A-Z]$/i.test(sku) || (/^[A-Z]/i.test(sku) && !/^[A-Z][0-9]{8}$/i.test(sku)))) loi.push(ruleFinding('ITEM-BLOCK-007', { sku }));
+    // [2026-12-21 06:00 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018 D-MA-3: chỉ miễn khi nhóm là nhóm mã linh động và mã mang đúng tiền tố nhóm (đóng góp)
+    if (!ps && !maTienToHopNhom(sku, await tienToNhom(trx, tenantId, b.groupCode)) && (/[A-Z]$/i.test(sku) || (/^[A-Z]/i.test(sku) && !/^[A-Z][0-9]{8}$/i.test(sku)))) loi.push(ruleFinding('ITEM-BLOCK-007', { sku }));
   }
   // [2026-12-12 11:30 PM Nguyễn Văn Thủy] GIABAN — bảng giá tự động phần mềm tự ghi: bỏ các ô giá của bảng này gửi lên (0242) (đóng góp)
   if (b.prices?.length) {

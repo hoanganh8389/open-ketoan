@@ -25,8 +25,8 @@
   - **Đã huỷ**.
 - Chỗ "đang lập" (chống hai người lập trùng) vẫn giữ 2 phút, nhưng không đổi trạng thái nữa.
 - Quyền:
-  - Duyệt / Từ chối cần `de-nghi-dieu-chuyen:duyet`.
-  - Lập phiếu chuyển kho cần thêm `kho:chuyen-kho-lap`.
+  - Duyệt / Từ chối cần `de-nghi-dieu-chuyen:request-approve`.
+  - Lập phiếu chuyển kho cần thêm `kho:transfer-create`.
 - Máy bán không gửi kho nhập: máy chủ lấy kho mặc định của chi nhánh nhận, như trước.
 
 ## 3. Các bước thao tác

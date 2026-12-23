@@ -164,7 +164,16 @@ const itemInput = {
   coCau: khoaCoCau.optional().describe('u:mã đơn vị, w:mã phân kho hoặc d:mã bộ phận; gồm cả các mục bên trong'),
   item: z.string().trim().max(100).optional().describe('Mã hàng, mã vạch, tên hàng hoặc mã tài sản / CCDC'),
   lot: z.string().trim().max(64).optional().describe('Số lô'),
+  // [2026-12-23 04:00 AM Nguyễn Văn Thủy] BL-25 — lọc theo người tham gia: người lập / người duyệt (tên hoặc user:<id>) (đóng góp)
+  nguoi: z.string().trim().max(100).optional().describe('Người tham gia: tên (chứa chữ) hoặc user:<id> — người lập hoặc người duyệt'),
 };
+/** Người tham gia: tên chứa chữ (dữ liệu cũ ghi tên) hoặc mã user:<id> của người có tên khớp. Chỉ mục 0265. */
+async function locNguoi(tx: Db, t: string, nguoi: string) {
+  const like = `%${nguoi}%`;
+  const ids = (await sql<{ id: string }>`SELECT id::text FROM users WHERE tenant_id = ${t} AND full_name ILIKE ${like} LIMIT 200`.execute(tx)).rows.map((r) => `user:${r.id}`);
+  if (/^user:\d+$/.test(nguoi)) ids.push(nguoi);
+  return sql<boolean>`(created_by ILIKE ${like} OR approved_by ILIKE ${like} OR created_by = ANY(${ids}::text[]) OR approved_by = ANY(${ids}::text[]))`;
+}
 // [2026-12-19 11:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-14: lọc nơi nhận của phiếu chuyển (kho: meta.toBranch, tiền: meta.toBranchCode)
 const noiNhan = (code: string) => sql<boolean>`(meta->>'toBranch' = ${code} OR meta->>'toBranchCode' = ${code})`;
 async function itemRefs(tx: Db, t: string, q: { item?: string; lot?: string; from?: string; to?: string }): Promise<{ refs: string[]; skus: string[] } | null> {
@@ -220,6 +229,7 @@ const businessDocList = defineAction({
     if (q.from) base = base.where('doc_date', '>=', q.from);
     if (q.to) base = base.where('doc_date', '<=', q.to);
     if (q.q) { const like = `%${q.q.trim()}%`; base = base.where((eb) => eb.or([eb('doc_no', 'ilike', like), eb('partner_ref', 'ilike', like)])); }
+    if (q.nguoi) base = base.where(await locNguoi(ctx.data.tx as unknown as Db, ctx.tenant.id, q.nguoi));
     const it = await itemRefs(ctx.data.tx, ctx.tenant.id, q);
     if (it) base = base.where(sql<boolean>`doc_ref = ANY(${it.refs}::text[])`);
     const counts = await base.select(['status', sql<string>`count(*)`.as('n')]).groupBy('status').execute();
@@ -415,6 +425,7 @@ const businessDocJourney = defineAction({
       if (q.to) base = base.where('doc_date', '<=', q.to);
       if (q.status) base = base.where('status', '=', q.status);
       if (q.q) { const like = `%${q.q.trim()}%`; base = base.where((eb) => eb.or([eb('doc_no', 'ilike', like), eb('partner_ref', 'ilike', like)])); }
+      if (q.nguoi) base = base.where(await locNguoi(tx as unknown as Db, t, q.nguoi));
     }
     const it = q.docRef ? null : await itemRefs(tx, t, q);
     if (it) base = base.where(sql<boolean>`doc_ref = ANY(${it.refs}::text[])`);

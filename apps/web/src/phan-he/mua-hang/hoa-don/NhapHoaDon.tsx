@@ -96,6 +96,17 @@ function fromRows(rows: Record<K, string>[]): { invoices: ParsedInvoice[]; error
   return { invoices: [...by.values()], errors };
 }
 
+// [2026-12-22 04:22 PM Võ Hoàng] S047-19 — lát B: nhập ngày thì bỏ cảnh báo thiếu ngày theo mã máy chủ gửi (`warningCodes`), không so câu (đóng góp)
+/** Mã cảnh báo máy chủ gửi kèm, cùng thứ tự với `warnings` (apps/api/src/phan-he/mua-hang/hoa-don.ts `InvoiceWarningCode`). */
+export type CoMaCanhBao = { warningCodes?: string[] };
+/** Bỏ các cảnh báo có mã `ma`; giữ nguyên thứ tự câu và mã còn lại. Máy chủ cũ không gửi mã thì giữ nguyên. */
+export function boCanhBao(x: { warnings: string[] } & CoMaCanhBao, ma: string): { warnings: string[] } & CoMaCanhBao {
+  const codes = x.warningCodes;
+  if (!codes || codes.length !== x.warnings.length) return { warnings: x.warnings, warningCodes: codes };
+  const giu = x.warnings.map((_, i) => codes[i] !== ma);
+  return { warnings: x.warnings.filter((_, i) => giu[i]), warningCodes: codes.filter((_, i) => giu[i]) };
+}
+
 export function NhapHoaDon({ mode, partnerCode = '', lockPartner, onClose, onDone }: { mode: 'excel'; partnerCode?: string; lockPartner?: boolean; onClose: () => void; onDone: () => void }) {
   const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const names = useNames();
@@ -135,7 +146,7 @@ export function NhapHoaDon({ mode, partnerCode = '', lockPartner, onClose, onDon
   const save = async () => {
     setBusy(true); setErr('');
     try {
-      const hd = (x: Prepared) => { const { duplicateOf: _d, warnings: _w, nccTen: _t, nccMoi: _m, ...y } = x as PreparedMst; return { ...y, partnerCode: partner || y.partnerCode, source: 'excel' as const, note: '', data: { ...(y.data ?? {}), fileName: file, kkknt: y.lines.filter((l) => l.kkknt).map((l) => l.lineNo) } } as InvoiceInput; };
+      const hd = (x: Prepared) => { const { duplicateOf: _d, warnings: _w, warningCodes: _c, nccTen: _t, nccMoi: _m, ...y } = x as PreparedMst & CoMaCanhBao; return { ...y, partnerCode: partner || y.partnerCode, source: 'excel' as const, note: '', data: { ...(y.data ?? {}), fileName: file, kkknt: y.lines.filter((l) => l.kkknt).map((l) => l.lineNo) } } as InvoiceInput; };
       const res = partner ? { ...(await invoiceApi.import(ok.map(hd))), nccTao: [] as string[] }
         : await invoiceApi.importMst(ok.map((x) => ({ invoice: hd(x), nccMoi: (x as PreparedMst).nccMoi ?? null })));
       setDone(`Đã ghi ${res.saved.length} hoá đơn${res.nccTao.length ? ` · tạo NCC mới ${res.nccTao.join(', ')}` : ''}${res.skipped.length ? `, bỏ qua ${res.skipped.length} (${res.skipped.map((s) => `${s.label}: ${s.reason}`).join('; ')})` : ''}.`);
@@ -169,7 +180,7 @@ export function NhapHoaDon({ mode, partnerCode = '', lockPartner, onClose, onDon
           {!partner && <div style={{ fontSize: 12.5, margin: '2px 0' }}>NCC: {x.partnerCode ? <b>{(x as PreparedMst).nccTen || x.partnerCode} ({x.partnerCode})</b>
             : (x as PreparedMst).nccMoi ? <span className="badge badge-info" title="Chưa có NCC mang MST này: phần mềm tạo NCC mới khi ghi">NCC mới · MST {(x as PreparedMst).nccMoi!.mst}{(x as PreparedMst).nccMoi!.ten ? ` · ${(x as PreparedMst).nccMoi!.ten}` : ''} — tạo khi ghi</span>
             : <span className="badge badge-bad">Chưa biết NCC</span>}</div>}
-          {!x.date && !x.duplicateOf && <div style={{ fontSize: 12, margin: '4px 0' }}>Ngày hoá đơn (tệp không có): <NgayInput className="input" style={{ height: 26, width: 150 }} onChange={(e) => setList(list.map((y, i) => (i === k ? { ...y, date: e.target.value, warnings: y.warnings.filter((w) => w !== 'Thiếu ngày hoá đơn') } : y)))} /></div>}
+          {!x.date && !x.duplicateOf && <div style={{ fontSize: 12, margin: '4px 0' }}>Ngày hoá đơn (tệp không có): <NgayInput className="input" style={{ height: 26, width: 150 }} onChange={(e) => setList(list.map((y, i) => (i === k ? { ...y, date: e.target.value, ...boCanhBao(y, 'thieu-ngay') } : y)))} /></div>}
           {!!x.warnings.length && <div className="mh-warn" style={{ fontSize: 12 }}>{x.warnings.join(' · ')}</div>}
           <BangDongHoaDon lines={x.lines} partnerCode={partner || x.partnerCode} docDate={x.date} readOnly={Boolean(x.duplicateOf)} onChange={(lines) => setList(list.map((y, i) => (i === k ? { ...y, lines } : y)))} />
         </div>

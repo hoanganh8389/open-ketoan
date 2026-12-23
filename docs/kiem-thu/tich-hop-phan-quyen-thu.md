@@ -70,7 +70,7 @@ Dọn sau phần 1: xoá site blog 8 (Mạng → Sites) và cửa hàng OC06 (DM
 
 | # | Bước | Mong đợi | Kết quả |
 |---|---|---|---|
-| 2.1 | Đăng nhập **admin** → HT12 → Vai trò → xem danh sách quyền | Có quyền chi tiết theo màn: `quy:phieu-thu-lap`, `mua-hang:chung-tu-duyet`, `kho:kiem-ke-ghi-nhan`, `he-thong:don-vi-tinh-xoa`… | ☐ |
+| 2.1 | Đăng nhập **admin** → HT12 → Vai trò → xem danh sách quyền | Có quyền chi tiết theo màn: `quy:receipt-voucher-create`, `mua-hang:document-approve`, `kho:stock-count-record`, `he-thong:unit-delete`… | ☐ |
 | 2.2 | Đăng nhập **C** (Thủ quỹ) → Quỹ → Phiếu thu | Có **Thêm** | ☐ |
 | 2.3 | C → Quỹ → Phiếu chi / Chi tiền gửi / Thu tiền gửi | **Không có Thêm** | ☐ |
 | 2.4 | C → Thu, chi tiền (màn gộp) → cố lập phiếu chi | Máy chủ báo **"Không có quyền "Thêm" ở màn Phiếu chi"** | ☐ |
@@ -79,7 +79,7 @@ Dọn sau phần 1: xoá site blog 8 (Mạng → Sites) và cửa hàng OC06 (DM
 | 2.7 | Đăng nhập **E** (Người xem) → Kho, Quỹ, Mua hàng | Mọi màn chỉ xem: không Thêm / Sửa / Huỷ / Duyệt | ☐ |
 | 2.8 | Đăng nhập **F** → menu Kho | **Không có Kiểm kê kho**, vẫn có Phiếu chuyển kho; gõ thẳng `/kho/kiem-ke` → không tải được danh sách | ☐ |
 | 2.9 | Đăng nhập **kế toán thường** bất kỳ (không vai trò THU) | Mọi nút **như trước** (không mất quyền) | ☐ |
-| 2.10 | Admin → HT12 → vai trò hạn chế mới, Cấm 1 quyền (vd `ke-toan:phieu-ke-toan-lap`, `tai-san:the-tai-san-lap`, `thue:to-khai-gtgt-luu`) → gán cho C → C đăng nhập lại | Nút tương ứng biến mất; gọi qua đường khác bị chặn kèm tên màn | ☐ |
+| 2.10 | Admin → HT12 → vai trò hạn chế mới, Cấm 1 quyền (vd `ke-toan:journal-voucher-create`, `tai-san:asset-card-create`, `thue:vat-return-save`) → gán cho C → C đăng nhập lại | Nút tương ứng biến mất; gọi qua đường khác bị chặn kèm tên màn | ☐ |
 
 ---
 

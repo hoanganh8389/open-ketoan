@@ -3,7 +3,7 @@
 // dùng cho phân hệ Mua (đơn mua, chính sách mua) và Bán (module phieu-ban, BH18 chép cùng luật). Một trường duy nhất `xuatVat` trên dòng:
 // thiếu / true = có hoá đơn, kê khai GTGT; false = không hoá đơn (phiếu tách số + "Z" khi ghi sổ, sổ kho cờ không hoá đơn) (đóng góp)
 
-export const XUAT_VAT_PERMISSION = 'thue:bo-tich-xuat-vat';
+export const XUAT_VAT_PERMISSION = 'thue:vat-flag-clear';
 export const MSG_XUAT_VAT_KHONG_QUYEN = 'Bạn không có quyền thay đổi Xuất VAT. Vui lòng liên hệ quản trị hệ thống.';
 export const MSG_XUAT_VAT_DA_KHOA = 'Không thể thay đổi Xuất VAT do chứng từ đã xuất hóa đơn/kê khai thuế.';
 export const MSG_KHONG_CO_HANG_XUAT_HD = 'Đơn hàng không có mặt hàng cần xuất hóa đơn.';

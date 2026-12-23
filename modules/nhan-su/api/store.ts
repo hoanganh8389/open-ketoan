@@ -18,12 +18,20 @@ export type EmployeeRow = {
   union_member: boolean; tax_resident: boolean; kind: EmployeeKind; cost_group: CostGroup; org_unit_code: string | null; confidential: boolean; partner_code: string | null;
   annual_leave_base: number; bank_changed_on: string | null; wage_zone_id: string | null; wage_zone_code: string | null;
   birth_date: string | null; job_title: string | null; // [2026-12-21 10:30 AM khanhtd] PHASE-044 — G04 / G18: ngày sinh, chức danh cho D02-LT (đóng góp)
+  // [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: chức vụ, nơi làm việc, tài khoản đăng nhập của hồ sơ (đóng góp)
+  position_id: string | null; position_name: string | null; position_role: string | null; scope_codes: string[]; login_email: string | null; user_id: string | null;
+  account_state: AccountState; account_role: string | null; account_scope: string[]; assignment_ids: string[];
+  account_revoke_from: string | null; account_locked_at: Date | null; // [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: ngày phải khoá, lúc đã khoá tài khoản (đóng góp)
 };
+export type AccountState = 'none' | 'pending' | 'active' | 'revoke' | 'locked';
 // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: ngày áp số tài khoản mới (đóng góp)
 const EMP_COLS = sql`id::text, code, full_name, branch_code, hire_date::text, wage_region, id_number, personal_tax_code, social_insurance_no, bank_account,
   bank_name, status, is_active, note, row_version, updated_at, union_member, tax_resident, kind, cost_group, org_unit_code, confidential, partner_code,
   annual_leave_base, bank_changed_on::text, wage_zone_id::text, birth_date::text, job_title,
-  (SELECT z.code FROM mod_nhan_su.wage_zones z WHERE z.id = wage_zone_id) AS wage_zone_code`; // [2026-12-17 11:50 AM khanhtd] PHASE-044 — G14 / NT-NS-002: mục vùng lương của hồ sơ (đóng góp)
+  (SELECT z.code FROM mod_nhan_su.wage_zones z WHERE z.id = wage_zone_id) AS wage_zone_code,
+  position_id::text, (SELECT p.name FROM mod_nhan_su.positions p WHERE p.id = position_id) AS position_name,
+  (SELECT p.role_key FROM mod_nhan_su.positions p WHERE p.id = position_id) AS position_role,
+  scope_codes, login_email, user_id, account_state, account_role, account_scope, assignment_ids, account_revoke_from::text, account_locked_at`; // [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: chức vụ, nơi làm việc, tài khoản đăng nhập của hồ sơ (đóng góp) // [2026-12-17 11:50 AM khanhtd] PHASE-044 — G14 / NT-NS-002: mục vùng lương của hồ sơ (đóng góp)
 
 export type ContractRow = {
   id: string; employee_id: string; contract_no: string; kind: ContractKind; probation_level: ProbationLevel | null; start_date: string;
@@ -45,6 +53,9 @@ export const toEmployee = (r: EmployeeRow) => ({
   unionMember: r.union_member, taxResident: r.tax_resident, kind: r.kind, costGroup: r.cost_group, orgUnitCode: r.org_unit_code, confidential: r.confidential, partnerCode: r.partner_code,
   annualLeaveBase: r.annual_leave_base, bankChangedOn: r.bank_changed_on, wageZoneCode: r.wage_zone_code,
   birthDate: r.birth_date, jobTitle: r.job_title,
+  positionId: r.position_id, positionName: r.position_name, positionRole: r.position_role, scopeCodes: r.scope_codes ?? [], loginEmail: r.login_email, userId: r.user_id,
+  accountState: r.account_state, accountRole: r.account_role, accountScope: r.account_scope ?? [], assignmentIds: r.assignment_ids ?? [],
+  accountRevokeFrom: r.account_revoke_from, accountLockedAt: iso(r.account_locked_at),
 });
 export const toContract = (r: ContractRow) => ({
   id: r.id, employeeId: r.employee_id, employeeCode: r.employee_code, employeeName: r.employee_name, branchCode: r.branch_code,
@@ -238,7 +249,7 @@ export type RunRow = {
   timesheet_id: string | null; timesheet_closed_at: Date | null;
   kind: RunKind; bonus_kind: BonusKind | null; title: string | null; basis: string | null; exempt_category: ExemptCategory | null; accrual_year: number | null;
   release_amount: string; release_doc_key: string | null; release_version: number;
-  termination_id: string | null;
+  termination_id: string | null; reason_code: string | null;
 };
 // [2026-12-11 01:30 PM khanhtd] PHASE-044 — B8 (S044-10): đợt thưởng chung bảng payroll_runs (kind = bonus) (đóng góp)
 // [2026-12-14 10:20 AM khanhtd] PHASE-044 — B10 (S044-12): bảng quyết toán nghỉ việc chung bảng payroll_runs (kind = termination) (đóng góp)
@@ -250,7 +261,7 @@ export type RunStatus = 'draft' | 'submitted' | 'approved' | 'posted' | 'paid' |
 const RUN_COLS = sql`id::text, period, branch_code, standard_days::text, policy, params, totals, status, note, row_version, cancelled_reason,
   created_by, created_at, updated_at, computed_by, submitted_by, submitted_at, approval_levels, approved1_by, approved1_at, approved_by, approved_at,
   returned_reason, doc_key, doc_no, ledger_version, ledger_status, posted_by, posted_at, timesheet_id::text, timesheet_closed_at,
-  kind, bonus_kind, title, basis, exempt_category, accrual_year, release_amount::text, release_doc_key, release_version, termination_id::text`;
+  kind, bonus_kind, title, basis, exempt_category, accrual_year, release_amount::text, release_doc_key, release_version, termination_id::text, reason_code`;
 
 export const toRun = (r: RunRow) => ({
   id: r.id, period: r.period, branchCode: r.branch_code, standardDays: Number(r.standard_days), policy: r.policy, params: r.params, totals: r.totals,
@@ -261,7 +272,7 @@ export const toRun = (r: RunRow) => ({
   docKey: r.doc_key, docNo: r.doc_no, ledgerVersion: r.ledger_version, ledgerStatus: r.ledger_status, postedBy: r.posted_by, postedAt: iso(r.posted_at),
   timesheetId: r.timesheet_id, timesheetClosedAt: iso(r.timesheet_closed_at),
   kind: r.kind, bonusKind: r.bonus_kind, title: r.title, basis: r.basis, exemptCategory: r.exempt_category, accrualYear: r.accrual_year,
-  releaseAmount: Number(r.release_amount), releaseDocKey: r.release_doc_key, terminationId: r.termination_id,
+  releaseAmount: Number(r.release_amount), releaseDocKey: r.release_doc_key, terminationId: r.termination_id, reasonCode: r.reason_code,
 });
 
 /** Danh sách bảng; `kind` trống = bảng lương tháng, 'all' = cả lương và thưởng (màn chi lương). */
@@ -327,25 +338,25 @@ export async function dependentCounts(tx: Tx, employeeIds: string[], period: str
 export type BonusValues = { bonusKind: BonusKind; title: string; basis: string; exemptCategory: ExemptCategory | null; accrualYear: number | null };
 /** Bảng quyết toán nghỉ việc (B10): hồ sơ nghỉ việc, tên bảng, căn cứ. */
 export type TermValues = { terminationId: string; title: string; basis: string };
-/** Bảng chi cộng tác viên (G21): tên bảng, căn cứ. */
-export type CtvValues = { title: string; basis: string };
+/** Bảng chi cộng tác viên (G21): tên bảng, căn cứ, lý do chi phí người lập chọn (trống = theo cài đặt). */
+export type CtvValues = { title: string; basis: string; reasonCode: string | null };
 export type RunValues = { period: string; branchCode: string; standardDays: number; policy: unknown; params: unknown; totals: unknown; note: string; bonus?: BonusValues; termination?: TermValues; contractor?: CtvValues };
 
 export async function insertRun(tx: Tx, tenantId: string, v: RunValues, actor: string): Promise<string> {
   return (await sql<{ id: string }>`
     INSERT INTO mod_nhan_su.payroll_runs (tenant_id, period, branch_code, standard_days, policy, params, totals, note, created_by, updated_by, computed_by,
-      kind, bonus_kind, title, basis, exempt_category, accrual_year, termination_id)
+      kind, bonus_kind, title, basis, exempt_category, accrual_year, termination_id, reason_code)
     VALUES (${tenantId}, ${v.period}, ${v.branchCode}, ${v.standardDays}, ${JSON.stringify(v.policy)}::jsonb, ${JSON.stringify(v.params)}::jsonb,
       ${JSON.stringify(v.totals)}::jsonb, ${v.note}, ${actor}, ${actor}, ${actor}, ${v.bonus ? 'bonus' : v.termination ? 'termination' : v.contractor ? 'contractor' : 'salary'}, ${v.bonus?.bonusKind ?? null},
       ${v.bonus?.title ?? v.termination?.title ?? v.contractor?.title ?? null}, ${v.bonus?.basis ?? v.termination?.basis ?? v.contractor?.basis ?? null}, ${v.bonus?.exemptCategory ?? null}, ${v.bonus?.accrualYear ?? null},
-      ${v.termination ? sql`${v.termination.terminationId}::bigint` : null})
+      ${v.termination ? sql`${v.termination.terminationId}::bigint` : null}, ${v.contractor?.reasonCode ?? null})
     RETURNING id::text`.execute(tx)).rows[0]!.id;
 }
 
 /** Ghi lại kết quả tính (chỉ bảng nháp). Trả số dòng đổi — 0 khi phiên bản lệch / không còn nháp. */
 export async function updateRun(tx: Tx, id: string, version: number, v: { standardDays: number; policy: unknown; params: unknown; totals: unknown; note: string; bonus?: BonusValues; contractor?: CtvValues }, actor: string): Promise<number> {
   const b = v.bonus ? sql`, title = ${v.bonus.title}, basis = ${v.bonus.basis}, exempt_category = ${v.bonus.exemptCategory}, accrual_year = ${v.bonus.accrualYear}`
-    : v.contractor ? sql`, title = ${v.contractor.title}, basis = ${v.contractor.basis}` : sql``;
+    : v.contractor ? sql`, title = ${v.contractor.title}, basis = ${v.contractor.basis}, reason_code = ${v.contractor.reasonCode}` : sql``;
   const r = await sql`
     UPDATE mod_nhan_su.payroll_runs SET standard_days = ${v.standardDays}, policy = ${JSON.stringify(v.policy)}::jsonb, params = ${JSON.stringify(v.params)}::jsonb ${b},
       totals = ${JSON.stringify(v.totals)}::jsonb, note = ${v.note}, row_version = row_version + 1, updated_by = ${actor}, updated_at = now(),

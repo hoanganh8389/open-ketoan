@@ -17,6 +17,8 @@
 import { sql } from 'kysely';
 import type { Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
+import { getSetting } from '@bizcity/platform/core/settings';
+import { capNhomOf, SO_THU_TU } from './cap-nhom.js';
 
 export const SKU_RULE = {
   /** Số cấp nhóm ghép vào mã (tính từ cấp 1). */
@@ -66,6 +68,19 @@ export function parentFromSku(sku: string): string | null {
   return t ? t[1]! : null;
 }
 
+// [2026-12-21 06:00 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018 D-MA-1/2: quy tắc mã theo đơn vị (bizcity.item.code_rule) — free = giữ mã nguồn khi tạo mới (đóng góp)
+/** Khoá cài đặt quy tắc mã hàng của đơn vị: `segmented` (mã 9 số theo ngành / nhãn / nhóm, mặc định) hoặc `free` (giữ mã nguồn). */
+export const KHOA_QUY_TAC_MA = 'bizcity.item.code_rule';
+export type CodeRule = 'segmented' | 'free';
+/**
+ * Quy tắc mã hàng đang áp cho đơn vị. Chỉ ảnh hưởng mặt hàng TẠO MỚI: `free` bỏ luật chữ đầu / cuối (ITEM-BLOCK-007),
+ * bỏ suy mã biến thể từ dáng mã, bỏ bắt nhóm cấp 3 và khớp đoạn mã nhóm. Giá trị lạ coi như `segmented`.
+ * Đọc: setting_values qua getSetting (không ghi). Không chạm sổ (sổ trỏ item_id — ADR-0017).
+ */
+export async function codeRuleOf(trx: Db, tenantId: string): Promise<CodeRule> {
+  return (await getSetting(trx, tenantId, KHOA_QUY_TAC_MA)).value === 'free' ? 'free' : 'segmented';
+}
+
 /** Mã linh động (mã chính hoặc mã biến thể "-đuôi") — không áp luật mã số theo ngành / nhãn / nhóm. */
 export const laMaTienTo = (sku: string) => /^[A-Z]{2,30}[0-9]{6}(-[A-Z0-9]{1,2})?$/.test(sku.trim().toUpperCase());
 
@@ -109,7 +124,7 @@ const TOTAL = 9;
  * Mã tìm được ghi lại vào item_classes.sku_code (lần sau dùng luôn, sửa được ở Phân loại hàng hoá → Nhóm hàng).
  * prefix: đoạn mã các cấp trên đã có (cấp 1: rỗng).
  */
-async function codeOf(trx: Db, tenantId: string, groups: Map<string, GroupNode>, chain: GroupNode[], i: number, offset: number, len: number, prefix = ''): Promise<{ code: string; source: 'declared' | 'inferred' | 'new' }> {
+async function codeOf(trx: Db, tenantId: string, groups: Map<string, GroupNode>, chain: GroupNode[], i: number, offset: number, len: number, prefix = '', total = TOTAL): Promise<{ code: string; source: 'declared' | 'inferred' | 'new' }> {
   const g = chain[i]!;
   if (g.sku_code) return { code: g.sku_code, source: 'declared' };
   // Mọi nhóm con cháu của g (gồm g).
@@ -118,7 +133,7 @@ async function codeOf(trx: Db, tenantId: string, groups: Map<string, GroupNode>,
   const rows = await trx.selectFrom('products').select('sku').where('tenant_id', '=', tenantId).where('group_code', 'in', [...under]).execute();
   const votes = new Map<string, number>();
   for (const r of rows) {
-    if (r.sku.length !== TOTAL) continue;
+    if (r.sku.length !== total) continue;
     // Cấp 1 của quà khuyến mại là một chữ ("Q"), hàng thường là 2 số.
     const seg = i === 0 && /^[A-Za-z]/.test(r.sku) ? r.sku[0]! : r.sku.slice(offset, offset + len);
     if (seg.length === len || (i === 0 && seg.length === 1)) votes.set(seg, (votes.get(seg) ?? 0) + 1);
@@ -130,7 +145,7 @@ async function codeOf(trx: Db, tenantId: string, groups: Map<string, GroupNode>,
     const used = new Set([...groups.values()].filter((x) => x.parent_code === g.parent_code && x.code !== g.code && x.sku_code && /^\d+$/.test(x.sku_code)).map((x) => Number(x.sku_code)));
     const inSkus = await sql<{ seg: string }>`
       SELECT DISTINCT substr(sku, ${offset + 1}, ${len}) AS seg FROM products
-       WHERE tenant_id = ${tenantId} AND length(sku) = ${TOTAL} AND left(sku, ${prefix.length}) = ${prefix} AND substr(sku, ${offset + 1}, ${len}) ~ '^[0-9]+$'`.execute(trx);
+       WHERE tenant_id = ${tenantId} AND length(sku) = ${total} AND left(sku, ${prefix.length}) = ${prefix} AND substr(sku, ${offset + 1}, ${len}) ~ '^[0-9]+$'`.execute(trx);
     for (const r of inSkus.rows) used.add(Number(r.seg));
     const max = 10 ** len - 1;
     let n = (used.size ? Math.max(...used) : 0) + 1;
@@ -147,22 +162,27 @@ async function codeOf(trx: Db, tenantId: string, groups: Map<string, GroupNode>,
 export async function nextSku(trx: Db, tenantId: string, groupCode: string): Promise<SkuPreview> {
   const groups = await loadGroups(trx, tenantId);
   if (!groups.has(groupCode)) throw Errors.validation(`Nhóm hàng ${groupCode} chưa có`);
-  const chain = chainOf(groups, groupCode).slice(0, SKU_RULE.levels);
-  if (chain.length < SKU_RULE.levels) {
-    const lv = ['ngành hàng', 'nhãn hàng', 'nhóm sản phẩm'];
-    throw Errors.validation(`Chọn tới nhóm sản phẩm (cấp 3: ngành → nhãn → nhóm) để sinh mã — đang chọn ${lv[chain.length - 1] ?? 'nhóm'} "${chain.at(-1)?.name ?? ''}"`);
+  // [2026-12-23 12:30 PM Nguyễn Văn Thủy] TRIEN-KHAI-DM — mã hàng = mã đủ các cấp nhóm + 3 số thứ tự (3 cấp 2·3·1 → 9 số như cũ, 5 cấp 2·2·2·2·2 → 13 số) (đóng góp)
+  const cap = await capNhomOf(trx, tenantId);
+  const full = chainOf(groups, groupCode);
+  const qua = /^[A-Za-z]/.test(full[0]?.sku_code ?? '');
+  const can = qua ? SKU_RULE.levels : cap.lens.length;
+  const chain = full.slice(0, can);
+  if (chain.length < can) {
+    throw Errors.validation(`Chọn tới nhóm sản phẩm cấp ${can} (${cap.names.slice(0, can).join(' → ')}) để sinh mã — đang chọn ${cap.names[chain.length - 1]?.toLowerCase() ?? 'nhóm'} "${chain.at(-1)?.name ?? ''}"`);
   }
-  const first = await codeOf(trx, tenantId, groups, chain, 0, 0, 2);
-  const lens = lensFor(first.code);
+  const first = await codeOf(trx, tenantId, groups, chain, 0, 0, cap.lens[0]!, '', qua ? TOTAL : cap.lens.reduce((s, n) => s + n, 0) + SO_THU_TU);
+  const lens = qua || /^[A-Za-z]/.test(first.code) ? lensFor(first.code) : { seg: cap.lens, seq: SO_THU_TU };
+  const total = lens.seg.reduce((s, n) => s + n, 0) + lens.seq;
   const segs: SkuPreview['segments'] = [];
   let offset = 0;
   for (let i = 0; i < chain.length; i++) {
-    const r = i === 0 ? first : await codeOf(trx, tenantId, groups, chain, i, offset, lens.seg[i]!, segs.map((x) => x.skuCode).join(''));
+    const r = i === 0 ? first : await codeOf(trx, tenantId, groups, chain, i, offset, lens.seg[i]!, segs.map((x) => x.skuCode).join(''), total);
     segs.push({ level: i + 1, code: chain[i]!.code, name: chain[i]!.name, skuCode: r.code, source: r.source });
     offset += r.code.length;
   }
   const prefix = segs.map((x) => x.skuCode).join('');
-  const seqLen = prefix.length < TOTAL ? TOTAL - prefix.length : lens.seq;
+  const seqLen = prefix.length < total ? total - prefix.length : lens.seq;
   const pattern = `^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[0-9]{${seqLen}}$`;
   const row = await sql<{ n: string | null }>`
     SELECT MAX(right(sku, ${seqLen})::int)::text AS n FROM products
@@ -213,4 +233,10 @@ export async function inferSkuCodes(trx: Db, tenantId: string, apply: boolean): 
     }
   }
   return out;
+}
+
+// [2026-12-21 06:00 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018 D-MA-3: mã dáng linh động chỉ được miễn luật mã số khi nhóm của dòng là nhóm mã linh động và mã mang đúng tiền tố của nhóm (đóng góp)
+/** Mã có dáng mã linh động VÀ khớp tiền tố mã linh động của nhóm (vd CCDC000001 dưới nhóm CCDC). `SP002521` dưới nhóm thường → false. */
+export function maTienToHopNhom(sku: string, tienTo: string | null): boolean {
+  return Boolean(tienTo) && laMaTienTo(sku) && sku.trim().toUpperCase().startsWith(tienTo!.toUpperCase());
 }

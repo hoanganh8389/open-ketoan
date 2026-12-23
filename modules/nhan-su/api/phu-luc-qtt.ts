@@ -29,6 +29,8 @@ async function filedAnnexes(tx: Tx, year: number, id: string) {
   if (!d || !a) throw Errors.notFound(`phụ lục lưu cùng lần khai ${id} của năm ${year}`);
   const ids = [...new Set([...a.a1, ...a.a2, ...a.exempt].map((r) => r.employeeId))];
   const secret = new Set((await annexPeople(tx, ids)).filter((p) => p.confidential).map((p) => p.employeeId));
+  // Bản nộp lưu trước 21/12/2026 để số này ở c57
+  a.exempt = a.exempt.map((r) => ({ ...r, amount: r.amount ?? (r as unknown as { c57?: number }).c57 ?? 0 }));
   return { a, secret, filed: { id: d.id, seq: d.seq, submittedDate: d.submitted_date, status: d.status } };
 }
 
@@ -43,7 +45,7 @@ export async function xemPhuLucQtt(ctx: ActionContext, i: { year?: number; decla
       year, filed, checks: a.checks, findings: a.findings, a3: a.a3,
       a1: a.a1.map((r) => (hide(r) ? { ...r, masked: true, c12: null, c16: null, c18: null, c20: null, c21: null, c22: null, c23: null, c24: null, small: false } : r)),
       a2: a.a2.map((r) => (hide(r) ? { ...r, masked: true, c11: null, c15: null, c20: null } : r)),
-      exempt: a.exempt.map((r) => (hide(r) ? { ...r, masked: true, c57: null } : r)),
+      exempt: a.exempt.map((r) => (hide(r) ? { ...r, masked: true, amount: null } : r)),
     };
   });
 }

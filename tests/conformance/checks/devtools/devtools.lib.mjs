@@ -58,7 +58,11 @@ export function computeCriteria(r, tool) {
   return out;
 }
 
-/** Mục menu Nhà phát triển (apps/web/src/phan-he/dev/menu.ts): [{ code, path }]. */
+// [2026-12-23 01:10 AM Nguyễn Văn Thủy] KHUNG-ERP — menu Nhà phát triển nay khai ở apps/web/src/screens/he-thong.ts: đọc từng dòng màn, mã và đường dẫn ở bất kỳ thứ tự nào (đóng góp)
+/** Mục menu Nhà phát triển (apps/web/src/screens/he-thong.ts, mỗi màn một dòng): [{ code, path }]. */
 export function menuItems(text) {
-  return [...(text ?? '').matchAll(/path:\s*'(\/dev\/[a-z-]+)',\s*code:\s*'(DEV\d+)'/g)].map((m) => ({ path: m[1], code: m[2] }));
+  return (text ?? '').split(/\r?\n/).flatMap((l) => {
+    const code = /code:\s*'(DEV\d+)'/.exec(l)?.[1]; const path = /path:\s*'(\/dev\/[a-z-]+)'/.exec(l)?.[1];
+    return code && path ? [{ path, code }] : [];
+  });
 }

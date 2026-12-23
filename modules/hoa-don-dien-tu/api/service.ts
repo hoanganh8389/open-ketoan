@@ -12,8 +12,8 @@ import {
 } from './domain/cai-dat.js';
 import { activeBranches, branchActive, getCn, getSo, ghiNhatKy, listCn, listNhatKy, upsertCn, upsertSo } from './store.js';
 
-export const P_XEM = 'hoa-don-dien-tu:cai-dat-xem';
-export const P_SUA = 'hoa-don-dien-tu:cai-dat-sua';
+export const P_XEM = 'hoa-don-dien-tu:setting-read';
+export const P_SUA = 'hoa-don-dien-tu:setting-update';
 
 const invalid = (findings: Finding[]): never => {
   throw Errors.validation(`Chưa lưu được: ${findings.map((f) => f.title).join(' · ')}`, { findings });

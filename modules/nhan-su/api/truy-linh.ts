@@ -13,12 +13,13 @@ import type { Tx } from './store.js';
 
 export type Prepared = { items: FixedItem[]; backIns: BackIns[]; blocks: PayFinding[]; warnings: PayFinding[] };
 
-/** Phần bảng gốc cần để truy đóng. Vùng lương (trần BHTN) theo hồ sơ hiện tại — bảng gốc chưa lưu vùng (NT-NS-003 §5). */
-function originIns(o: OriginLineRow, wageRegion: number): OriginIns | null {
+// [2026-12-21 08:20 PM khanhtd] PHASE-044 — G17 / NT-NS-003: kế toán chốt trần BHTN truy đóng theo vùng của tháng gốc (đóng góp)
+/** Phần bảng gốc cần để truy đóng. Trần BHTN theo vùng lưu ở dòng gốc; dòng tính trước khi lưu vùng thì theo hồ sơ hiện tại (NT-NS-003 §5). */
+function originIns(o: OriginLineRow, currentRegion: number): OriginIns | null {
   const sal = o.result.insSalary;
   const values = o.params.params as Record<PayParamCode, number> | undefined;
   if (!sal || !values) return null;
-  const p = buildPayParams(values, wageRegion, o.policy as PayPolicy);
+  const p = buildPayParams(values, o.result.wageRegion ?? currentRegion, o.policy as PayPolicy);
   return {
     period: o.period, bhxhSal: Number(sal.bhxh), bhtnSal: Number(sal.bhtn), contributes: !!sal.contributes,
     ins: p.ins, capBhxh: p.capBhxhFactor * p.baseRef, capBhtn: p.capBhtnFactor * p.minWage,

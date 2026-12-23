@@ -10,7 +10,7 @@ export const accessRepository = {
   listUsers(db: Db, tenantId: string) {
     return db
       .selectFrom('users')
-      .select(['id', 'email', 'full_name', 'role', 'is_active', 'last_login_at', 'created_at'])
+      .select(['id', 'email', 'full_name', 'role', 'is_active', 'last_login_at', 'created_at', 'invited_by'])
       .where('tenant_id', '=', tenantId)
       .orderBy('created_at')
       .execute();

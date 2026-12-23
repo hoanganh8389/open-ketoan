@@ -1,0 +1,65 @@
+{
+  "$schema": "./_schema.json",
+  "module": "de-nghi-dieu-chuyen",
+  "label": "Đề nghị điều chuyển",
+  "groups": [
+    {
+      "key": "request",
+      "label": "Đề nghị điều chuyển",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "de-nghi-dieu-chuyen:request-read",
+          "action": "read",
+          "label": "Đề nghị điều chuyển — xem, in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "staff"
+          ]
+        },
+        {
+          "key": "de-nghi-dieu-chuyen:request-create",
+          "action": "create",
+          "label": "Đề nghị điều chuyển — lập, sửa, huỷ đề nghị đang chờ",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "staff"
+          ]
+        },
+        {
+          "key": "de-nghi-dieu-chuyen:request-approve",
+          "action": "approve",
+          "label": "Đề nghị điều chuyển — duyệt, lập phiếu chuyển kho KHO01 nháp, từ chối",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "de-nghi-dieu-chuyen:request-receiver-approve",
+          "action": "receiver-approve",
+          "label": "Đề nghị điều chuyển — shop nhận duyệt / từ chối đề nghị chuyển về chi nhánh mình (máy bán)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "staff"
+          ]
+        }
+      ]
+    }
+  ]
+}

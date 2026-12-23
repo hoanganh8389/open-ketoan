@@ -65,7 +65,7 @@ const NEED_PARTNER = 'Phiếu còn ghi nợ (thu chưa đủ) phải chọn khá
 
 /** Kiểm + tính đơn ở máy chủ (cùng bộ tính phiếu bán BH10): kho bán, giá theo cửa hàng khi dòng để trống, thuế, khuyến mại. */
 // [2026-12-15 12:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: dòng đơn mang ô Xuất VAT — điền giá trị đáng lẽ (đã lưu / kế thừa chính sách BH18 / Khai
-// thuế), đổi khác thì cần quyền thue:bo-tich-xuat-vat (đóng góp)
+// thuế), đổi khác thì cần quyền thue:vat-flag-clear (đóng góp)
 async function prepareOrder(tx: Tx, input: OrderInput, xv?: { ctx: ActionContext; truoc: readonly OrderLine[] | null; opts?: XuatVatOpts }) {
   if (xv) input = { ...input, lines: await xuatVatLines(tx, xv.ctx, { lines: input.lines, truoc: xv.truoc, policyRefs: input.policyRefs, khoa: false, opts: xv.opts }) };
   if (!(await branchExists(tx, input.branchCode))) fail([`Cửa hàng ${input.branchCode} không có / ngừng dùng`]);
@@ -1000,16 +1000,16 @@ export async function createOrderWithPromo(ctx: ActionContext, input: OrderInput
  * Phiếu KHO01 do MÀN gọi thẳng action Kho `kho.transfer.create` (POST /api/v1/kho/transfers) bằng phiên của người bấm: `ctx.actions.call`
  * của Platform chỉ gọi action ĐỌC (callAction từ chối action ghi), module không tự lập được phiếu của phân hệ Kho. Action
  * `phieu-ban.order.transfer-create` vì vậy có ba bước:
- *   prepare — khoá đơn, kiểm (đơn Đã gửi, quyền kho:chuyen-kho-lap, kho xuất là ứng viên, mã đang thiếu, SL ≤ tồn kho xuất), giữ chỗ
+ *   prepare — khoá đơn, kiểm (đơn Đã gửi, quyền kho:transfer-create, kho xuất là ứng viên, mã đang thiếu, SL ≤ tồn kho xuất), giữ chỗ
  *             "đang lập" cho đơn (người khác lập cùng lúc → CONFLICT PHIEU_BAN_ORDER_STATE, cause transfer_busy), trả khuôn phiếu KHO01 đã dựng sẵn;
  *   record  — sau khi KHO01 lưu: nối phiếu vào đơn (body.transfers, lịch sử), bỏ chỗ "đang lập"; gửi lại cùng phiếu → không ghi hai lần;
  *   abort   — KHO01 từ chối (kỳ khoá, thiếu quyền…): bỏ chỗ "đang lập" của chính mình, đơn không đổi.
  */
 
-const KHO_TRANSFER_PERMISSION = 'kho:chuyen-kho-lap';
+const KHO_TRANSFER_PERMISSION = 'kho:transfer-create';
 /** Chỗ "đang lập" quá hạn này thì người khác lập được (người trước đóng trình duyệt giữa chừng). */
 const INTENT_TTL_MS = 120_000;
-const noKhoPermission = () => Errors.forbidden('Cần quyền Lập phiếu chuyển kho (KHO01) — nhờ quản trị cho quyền kho:chuyen-kho-lap');
+const noKhoPermission = () => Errors.forbidden('Cần quyền Lập phiếu chuyển kho (KHO01) — nhờ quản trị cho quyền kho:transfer-create');
 
 /** Kho ứng viên + tồn các mã thiếu của một đơn đang mở (đọc trong giao dịch của module). */
 async function sourcesIn(tx: Tx, r: OrderRow, maps: { hold: Map<string, string>; ship: Map<string, string> }) {

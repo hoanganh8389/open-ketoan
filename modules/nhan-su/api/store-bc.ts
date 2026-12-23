@@ -79,3 +79,20 @@ export async function fundLines(tx: Tx, periods: readonly string[], branches: re
        AND ${branches ? sql`r.branch_code = ANY(${branches as string[]})` : sql`true`}
      ORDER BY r.branch_code, e.code`.execute(tx)).rows;
 }
+
+// [2026-12-22 09:35 AM khanhtd] PHASE-044 — G22 / NT-NS-009: dữ liệu cho bảng kê 20-ĐKT-TH (có số định danh — chỉ action quyền lập thuế TNCN gọi) (đóng góp)
+export type DependentRegRow = DependentRow & {
+  id_number: string | null; birth_date: string | null; employee_tax_code: string | null;
+};
+
+/** Như dependentList, thêm số định danh, ngày sinh người phụ thuộc, MST của nhân viên — để kê tờ khai đăng ký người phụ thuộc. */
+export async function dependentRegList(tx: Tx, branches: readonly string[] | null): Promise<DependentRegRow[]> {
+  return (await sql<DependentRegRow>`
+    SELECT d.id::text, d.employee_id::text, e.code, e.full_name, e.branch_code, e.is_active,
+           d.full_name AS dep_name, d.relation, d.tax_code, d.from_month, d.to_month,
+           d.reg_status, d.reg_submitted_on::text, (d.id_number IS NOT NULL AND btrim(d.id_number) <> '') AS has_id,
+           nullif(btrim(d.id_number), '') AS id_number, d.birth_date::text, nullif(btrim(e.personal_tax_code), '') AS employee_tax_code
+      FROM mod_nhan_su.dependents d JOIN mod_nhan_su.employees e ON e.id = d.employee_id
+     WHERE ${branches ? sql`e.branch_code = ANY(${branches as string[]})` : sql`true`}
+     ORDER BY e.code, d.from_month, d.id`.execute(tx)).rows;
+}

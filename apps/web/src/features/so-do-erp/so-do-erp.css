@@ -1,0 +1,60 @@
+/* [2026-12-23 03:40 AM Nguyễn Văn Thủy] BL-25 — Sơ đồ ERP: làn × giai đoạn, mũi tên luồng chứng từ, ô của tôi (đóng góp) */
+.erp-map { display: grid; gap: 12px; }
+.erp-top { display: flex; align-items: flex-start; gap: 12px; }
+.erp-top > .page-header { flex: 0 0 auto; margin: 0; }
+.erp-filter { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.erp-legend { flex: 1 1 320px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 12px; padding-bottom: 6px; }
+.erp-legend > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.erp-lg-mine { font-size: 10px; padding: 0 5px; border-radius: 8px; background: #2563eb; color: #fff; }
+
+.erp-grid-wrap { position: relative; overflow-x: auto; background: var(--surface, #fff); border: 1px solid var(--border, #e5e7eb); border-radius: 10px; padding: 8px; }
+.erp-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 1; }
+.erp-line path { fill: none; stroke: #94a3b8; transition: opacity .15s, stroke .15s; }
+.erp-line text { font-size: 11px; fill: #334155; paint-order: stroke; stroke: #fff; stroke-width: 3px; font-weight: 600; }
+.erp-line.none path { stroke-dasharray: 4 4; stroke: #cbd5e1; }
+.erp-line.dim { opacity: .12; }
+.erp-lines marker path { fill: #94a3b8; }
+
+.erp-grid { position: relative; display: grid; gap: 0; min-width: 1150px; }
+.erp-corner, .erp-stage { padding: 6px 8px; font-size: 12px; color: #475569; border-bottom: 1px solid var(--border, #e5e7eb); }
+.erp-stage b { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #e2e8f0; color: #334155; font-size: 11px; margin-right: 4px; }
+.erp-lane { display: flex; align-items: center; gap: 6px; padding: 10px 8px; border-left: 4px solid var(--lane); border-bottom: 1px dashed #e2e8f0; font-size: 13px; color: #1e293b; background: color-mix(in srgb, var(--lane) 6%, transparent); }
+.erp-lane svg { color: var(--lane); flex: none; }
+.erp-cell { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; border-bottom: 1px dashed #e2e8f0; justify-content: center; min-height: 74px; }
+
+.erp-step { position: relative; z-index: 2; display: grid; grid-template-columns: 28px 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 6px;
+  text-align: left; padding: 7px 8px; border: 1px solid #dbe2ea; border-top: 3px solid var(--lane); border-radius: 8px; background: #fff; cursor: pointer;
+  font: inherit; font-size: 12.5px; line-height: 1.25; color: #0f172a; transition: box-shadow .15s, opacity .15s, transform .15s; }
+.erp-step:hover, .erp-step:focus-visible { box-shadow: 0 4px 14px rgba(15, 23, 42, .12); transform: translateY(-1px); outline: none; }
+.erp-step .erp-ico { grid-row: span 2; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; color: var(--lane); background: color-mix(in srgb, var(--lane) 10%, #fff); }
+.erp-step .erp-lbl { font-weight: 600; }
+.erp-step .erp-n { font-size: 11.5px; color: #64748b; }
+.erp-step .erp-mine { position: absolute; top: -9px; right: 6px; font-size: 10px; padding: 0 5px; border-radius: 8px; background: var(--lane); color: #fff; }
+.erp-step.mine { border-color: var(--lane); box-shadow: 0 0 0 1px var(--lane) inset; }
+.erp-step.off { opacity: .55; border-style: dashed; }
+.erp-step.dim { opacity: .3; }
+
+.erp-people h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 14px; }
+.erp-people-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.erp-person { display: grid; grid-template-columns: 18px 1fr; column-gap: 6px; row-gap: 2px; padding: 9px 10px; border: 1px solid var(--border, #e5e7eb); border-radius: 8px; text-decoration: none; color: inherit; background: var(--surface, #fff); }
+.erp-person:hover { border-color: #94a3b8; }
+.erp-person .muted { grid-column: 2; font-size: 12px; }
+
+.erp-panel { display: grid; gap: 14px; font-size: 13px; }
+.erp-panel h4 { margin: 0 0 6px; font-size: 13px; color: #334155; }
+.erp-panel p { margin: 0; }
+.erp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.erp-chip { padding: 2px 8px; border-radius: 10px; background: #f1f5f9; color: #1e293b; text-decoration: none; font-size: 12px; }
+a.erp-chip:hover { background: #e2e8f0; }
+.erp-yes { color: #15803d; font-weight: 600; }
+
+/* Bàn làm việc: dải "Bạn phụ trách trong luồng ERP" */
+.blv-luong h3 { display: flex; align-items: center; gap: 6px; }
+.blv-luong-mo { margin-left: auto; font-size: 12px; font-weight: 400; }
+.blv-luong-ds { display: grid; gap: 6px; }
+.blv-luong-lan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.blv-luong-ten { min-width: 150px; font-size: 12px; color: var(--lane); }
+.blv-luong-buoc { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--lane) 40%, #fff);
+  background: color-mix(in srgb, var(--lane) 8%, #fff); color: #0f172a; text-decoration: none; font-size: 12.5px; }
+.blv-luong-buoc:hover { background: color-mix(in srgb, var(--lane) 16%, #fff); }
+.blv-luong-mui { color: var(--lane); font-weight: 700; }

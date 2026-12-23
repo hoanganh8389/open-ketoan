@@ -11,7 +11,7 @@ import { catalogFor, stockOf, taxRates, unitCosts, warehousesOf } from '../store
 
 export default defineAction({
   id: 'xuat-dieu-chinh.hang.get', title: 'Dòng hàng cho phiếu xuất điều chỉnh', tags: ['Phiếu xuất điều chỉnh'],
-  permission: 'xuat-dieu-chinh:phieu-xem', effect: 'read', idempotency: 'none',
+  permission: 'xuat-dieu-chinh:voucher-read', effect: 'read', idempotency: 'none',
   input: z.object({ branchCode: z.string().trim().max(32).default(''), warehouseCode: z.string().trim().max(64).default(''), skus: z.string().trim().max(5000).default('') }),
   output: z.object({ items: z.array(z.object({
     sku: z.string(), name: z.string(), active: z.boolean(), baseUnit: z.string(), taxCode: z.string().nullable(), taxRate: z.number().nullable(),

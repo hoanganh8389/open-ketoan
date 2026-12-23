@@ -69,6 +69,8 @@ export interface CkDoc {
   returns?: { id: string; docNo: string; status: CkStatus }[];
   returnOf?: { id: string; docNo: string };
   returnOfId?: string;
+  /** [2026-12-22 11:37 AM Võ Hoàng] BL-24 — phiên bản phiếu (máy chủ tính): lần nhận / biên bản / điều chỉnh làm đổi; phiếu dở nhận hàng nhớ để biết gốc đã đổi (UAT71) (đóng góp) */
+  rev?: string;
 }
 export interface CkInput {
   docNo: string; docDate: string; fromBranchCode: string; fromWarehouse: string; toBranchCode: string; toWarehouse: string;
@@ -82,6 +84,21 @@ export interface CkInput {
 export const STATUS_TEXT: Record<CkStatus, string> = { draft: 'Nháp', shipped: 'Đã xuất, chờ nhận', receiving: 'Đang nhận, còn chờ', received: 'Đã nhận', rejected: 'Bên nhận từ chối', cancelled: 'Đã huỷ' };
 /** Số đã nhận + đã lập biên bản theo dòng (các lần trong receipts). */
 export const daXuLy = (d: Pick<CkDoc, 'receipts'>) => { const m = new Map<string, number>(); for (const x of d.receipts ?? []) for (const l of x.lines) m.set(l.lineKey, Math.round(((m.get(l.lineKey) ?? 0) + l.qty) * 10000) / 10000); return m; };
+/** Số còn chờ nhận theo dòng (số xuất − đã nhận − đã lập biên bản). */
+export const conCho = (d: Pick<CkDoc, 'receipts' | 'lines'>): Record<string, number> => { const x = daXuLy(d); return Object.fromEntries(d.lines.map((l) => [l.lineKey, Math.max(0, Math.round((l.qty - (x.get(l.lineKey) ?? 0)) * 10000) / 10000)])); };
+
+// [2026-12-22 11:37 AM Võ Hoàng] BL-24 — UAT71 (FR71): phiếu dở nhận hàng nhớ phiên bản gốc và số còn chờ lúc lưu; mở lại mà gốc đã đổi thì so sánh, khoá ghi (đóng góp)
+/** Phần lưu dở của hộp nhận hàng chuyển kho (bản giữ loại `ck-nhan`). */
+export interface NhanHangDo { docId: string; baseRev: string; cho: Record<string, number>; rec: Record<string, number>; note: string; date: string }
+export interface DongGocDoi { lineKey: string; sku: string; name: string; choLucLuu: number; choBayGio: number; nhapDo: number }
+/** So phiếu dở với phiếu hiện tại: `doi` = phiên bản khác lúc lưu (khoá ghi); `dong` = các dòng có số còn chờ khác lúc lưu. */
+export function soSanhNhanHang(luu: Pick<NhanHangDo, 'baseRev' | 'cho' | 'rec'>, cur: CkDoc): { doi: boolean; dong: DongGocDoi[] } {
+  if (!cur.rev || cur.rev === luu.baseRev) return { doi: false, dong: [] };
+  const bayGio = conCho(cur);
+  const dong = cur.lines.filter((l) => (luu.cho[l.lineKey] ?? 0) !== bayGio[l.lineKey])
+    .map((l) => ({ lineKey: l.lineKey, sku: l.sku, name: l.name, choLucLuu: luu.cho[l.lineKey] ?? 0, choBayGio: bayGio[l.lineKey] ?? 0, nhapDo: luu.rec[l.lineKey] ?? 0 }));
+  return { doi: true, dong };
+}
 export const statusText = (d: Pick<CkDoc, 'status' | 'short'> & { adjust?: CkAdjust }) => (d.adjust ? (d.adjust.both && !d.adjust.confirmedBy ? 'Điều chỉnh — chờ bên nhận xác nhận' : 'Đang điều chỉnh') : d.status === 'received' && d.short ? 'Nhận thiếu' : STATUS_TEXT[d.status] ?? d.status);
 export const statusClass = (d: Pick<CkDoc, 'status' | 'short'> & { adjust?: CkAdjust }) => (d.adjust ? 'badge-warn' : d.status === 'draft' ? 'badge-gray' : d.status === 'shipped' || d.status === 'receiving' ? 'badge-warn' : d.status === 'received' ? (d.short ? 'badge-warn' : 'badge-ok') : 'badge-bad');
 
@@ -99,7 +116,8 @@ export const ckApi = {
   get: (id: string) => api.get<CkDoc>(`/api/v1/kho/transfers/${id}`),
   create: (d: CkInput) => api.post<CkDoc>('/api/v1/kho/transfers', body(d)),
   update: (id: string, d: CkInput) => api.put<CkDoc>(`/api/v1/kho/transfers/${id}`, body(d)),
-  receive: (id: string, b: { receivedDate: string; lines: { lineKey: string; receivedQty: number }[]; note: string }) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/receive`, b),
+  /** BL-24: `expectedRev` = phiên bản phiếu lúc mở / lưu dở hộp nhận; phiếu đã đổi thì máy chủ từ chối (CONFLICT), không ghi gì. */
+  receive: (id: string, b: { receivedDate: string; lines: { lineKey: string; receivedQty: number }[]; note: string; expectedRev?: string }) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/receive`, b),
   unreceive: (id: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/unreceive`, {}),
   settle: (id: string, b: CkSettleInput) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/settle`, b),
   reject: (id: string, reason: string) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/reject`, { reason }),

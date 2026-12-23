@@ -13,7 +13,8 @@
  *                                                   #   + Silk CHỈ NHẮC: PR chạm nghiệp vụ đã có quyết định Silk chưa (bizcity_silk_thread@1 §5c)
  *                                                   #   + Lean Code CHỈ BÁO: nợ mới / tăng ở tệp đổi (bizcity_code_quality@1 §5a) — in ra, không chặn
  *                                                   #   + OpenSilk Lint CHỈ BÁO: phát hiện mới ở tệp đổi (bizcity_lint@1, luật shadow) — in ra, không chặn
- *                                                   #   + hồi quy theo ca: vitest related <tệp mã nhánh đổi> ở điểm rẽ và ở nhánh (bizcity-evidence gate); ca MỚI hỏng ⇒ chặn
+ *                                                   #   + hồi quy theo ca: chọn tệp test liên quan (scripts/chon-test-hoi-quy.mjs), chạy ở nhánh; có ca hỏng thì
+ *                                                   #     so riêng các tệp hỏng với điểm rẽ (bizcity-evidence gate); ca MỚI hỏng ⇒ chặn (docs/ops/HOI-QUY-TRUOC-KHI-DAY.md)
  *   node scripts/moi-truong-dev.mjs --hoi-quy      # npm run kiem:hoi-quy — như trên nhưng CẢ bộ test API (lâu; chạy tay trước PR)
  *   node scripts/moi-truong-dev.mjs --hoi-quy --lien-quan  # chỉ test liên quan tệp mã đổi — đúng bước hồi quy của hook, chạy riêng
  *   node scripts/moi-truong-dev.mjs --lint          # OpenSilk Lint quét CẢ repo (npm run lint:opensilk); thoát 1 khi KHÔNG ĐẠT / BỊ CHẶN / CHƯA ĐO
@@ -29,6 +30,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { kiemSoNoUif } from './kiem-so-no-uif.mjs';
+import { chonTestHoiQuy } from './chon-test-hoi-quy.mjs'; // [2026-12-21 11:48 AM Johnny Chu - Chu Hoàng Anh] HQ-NHANH — bộ chọn test thay vitest related
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WIN = process.platform === 'win32';
@@ -154,17 +156,36 @@ export const HOI_QUY_MAX_TEP = 100;
 const MA_NGUON = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
 // [2026-12-16 10:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — chỉ tệp test API với tới được (apps/api, packages, modules); scripts/ tools/ apps/web… không có ca nào ⇒ lượt nền 0 ca, gate UNKNOWN (gặp khi đẩy chính nhánh UIU-06b)
 const TOI_DUOC = /^(apps\/api|packages|modules)\//;
-/** Tệp mã nhánh đổi (đường dẫn repo, dạng posix) mà test API với tới ⇒ đường dẫn tính từ apps/api — giống hệt ở worktree nền và ở nhánh, để hai lượt cùng lệnh. */
+// [2026-12-21 11:48 AM Johnny Chu - Chu Hoàng Anh] HQ-NHANH — tepMaDoi trả đường dẫn repo (đầu vào của bộ chọn); lenhHoiQuy nhận TỆP TEST (vitest run), không còn vitest related
+/** Tệp mã nhánh đổi mà test API với tới (đường dẫn repo, dạng posix, đã sắp). */
 export function tepMaDoi(names) {
-  return [...new Set(names.map((n) => n.trim().replace(/\\/g, '/')).filter((n) => MA_NGUON.test(n) && TOI_DUOC.test(n) && !/(^|\/)(docs|node_modules|dist)\//.test(n)))]
-    .sort().map((n) => path.posix.relative('apps/api', n));
+  return [...new Set(names.map((n) => n.trim().replace(/\\/g, '/')).filter((n) => MA_NGUON.test(n) && TOI_DUOC.test(n) && !/(^|\/)(docs|node_modules|dist)\//.test(n)))].sort();
 }
-/** Lệnh vitest của bước hồi quy: `related` theo tệp đổi, hoặc cả bộ (files = null). JUnit ghi vào .bizcity/junit/ (gitignore). */
-export function lenhHoiQuy(files) {
-  const junit = `.bizcity/junit/vitest-${files ? 'related' : 'full'}.xml`;
-  const sub = files ? ['related', '--run', '--passWithNoTests'] : ['run'];
-  return { junit, name: files ? 'vitest-related' : 'vitest-full',
-    argv: ['npm', 'exec', '-w', '@ketoan/api', '--', 'vitest', ...sub, '--reporter=default', '--reporter=junit', `--outputFile.junit=../../${junit}`, ...(files ?? [])] };
+/** Lệnh vitest của bước hồi quy: `vitest run <tệp test…>` (tính từ apps/api), hoặc cả bộ (tests = null). JUnit ghi vào .bizcity/junit/ (gitignore). */
+export function lenhHoiQuy(tests, name = tests ? 'vitest-chon' : 'vitest-full') {
+  const junit = `.bizcity/junit/${name}.xml`;
+  return { junit, name,
+    argv: ['npm', 'exec', '-w', '@ketoan/api', '--', 'vitest', 'run', '--reporter=default', '--reporter=junit', `--outputFile.junit=../../${junit}`, ...(tests ?? [])] };
+}
+/** Tệp test có ca hỏng / lỗi trong báo cáo JUnit của vitest (classname = tệp, tính từ apps/api). */
+export function tepTestHong(xml) {
+  const out = new Set();
+  for (const block of String(xml ?? '').split('<testcase').slice(1)) {
+    const end = block.search(/<\/testcase>|^[^>]*\/>/);
+    const body = end < 0 ? block : block.slice(0, end + 12);
+    const cls = /classname="([^"]+)"/.exec(block)?.[1];
+    if (cls && /<(failure|error)\b/.test(body)) out.add(cls.replace(/\\/g, '/'));
+  }
+  return [...out].sort();
+}
+/** Kết luận lượt nhánh (manifest bizcity_verification_run@1) ⇒ 'pass' (có ca, đạt hết) | 'empty' (0 ca) | 'fail' (có ca hỏng) | 'unknown'. */
+export function ketLuanLuotNhanh(m) {
+  if (!m) return 'unknown';
+  const total = m.counts?.total ?? (m.exit_code === 0 ? 0 : null);
+  if (total === 0) return 'empty';
+  if (m.status === 'PASS' && total > 0 && !m.counts?.failed) return 'pass';
+  if (m.status === 'FAIL') return 'fail';
+  return 'unknown';
 }
 /** Gói workspace mà test API cần bản dựng (exports không có điều kiện 'development') — giống job test của CI. */
 export const HOI_QUY_DUNG_GOI = 'npm run build -w @ketoan/contracts && npm run build -w @bizcity/mua-hang-domain';
@@ -275,22 +296,47 @@ function kiemMigration() {
   return tomTatMigration(r.out);
 }
 
+// [2026-12-21 11:48 AM Johnny Chu - Chu Hoàng Anh] HQ-NHANH — chọn test bằng scripts/chon-test-hoi-quy.mjs; chạy nhánh trước, chỉ so với lượt nền khi nhánh có ca hỏng
+//   (nhánh không hỏng ca nào thì không thể có ca MỚI hỏng). Chữ chốt: docs/ops/HOI-QUY-TRUOC-KHI-DAY.md §3.
 function kiemHoiQuy(base, full = false) {
   const ev = path.join(ROOT, 'node_modules', '@bizcity', 'testing', 'bin', 'bizcity-evidence.mjs');
   if (!existsSync(ev)) return { status: 'skip', message: 'chưa có @bizcity/testing ≥ 0.9.4 (npm ci)', lines: [] };
-  const mb = run('git', ['merge-base', 'HEAD', base]);
-  const files = full ? null : tepMaDoi(mb.ok ? run('git', ['diff', '--name-only', '--diff-filter=d', mb.out]).out.split('\n') : []);
-  if (files && !files.length) return { status: 'skip', message: `nhánh không đổi tệp mã mà test API với tới (apps/api, packages, modules) so với ${base} — không có ca nào để so`, lines: [] };
-  if (files && files.length > HOI_QUY_MAX_TEP) return { status: 'skip', message: `${files.length} tệp mã đổi (> ${HOI_QUY_MAX_TEP}) — chạy tay: npm run kiem:hoi-quy`, lines: [] };
-  const cmd = lenhHoiQuy(files);
-  // Lượt nhánh chạy ngay trong repo ⇒ dựng gói ở đây; lượt nền dựng trong worktree tách qua --setup.
+  let chon = null;
+  if (!full) {
+    const mb = run('git', ['merge-base', 'HEAD', base]);
+    const doi = tepMaDoi(mb.ok ? run('git', ['diff', '--name-only', '--diff-filter=d', mb.out]).out.split('\n') : []);
+    if (!doi.length) return { status: 'skip', message: `nhánh không đổi tệp mã mà test API với tới (apps/api, packages, modules) so với ${base} — không có ca nào để so`, lines: [] };
+    if (doi.length > HOI_QUY_MAX_TEP) return { status: 'skip', message: `${doi.length} tệp mã đổi (> ${HOI_QUY_MAX_TEP}) — chạy tay: npm run kiem:hoi-quy`, lines: [] };
+    chon = chonTestHoiQuy(ROOT, doi);
+    if (!chon.tests.length) return { status: 'skip', message: 'không có tệp test nào liên quan tệp mã đổi — 0 ca để so', lines: dongRong(chon) };
+  }
+  const ghiChu = chon ? [`chạy ${chon.tests.length}/${chon.tong} tệp test liên quan${chon.motPhan ? ' (MỘT PHẦN — chạy đủ trước PR: npm run kiem:hoi-quy)' : ''}`, ...dongRong(chon)] : [];
   const dung = spawnSync(HOI_QUY_DUNG_GOI, { cwd: ROOT, shell: true, encoding: 'utf8', timeout: 600_000, stdio: ['ignore', 'pipe', 'pipe'] });
   if (dung.status !== 0) return { status: 'warn', message: `dựng gói test lỗi (${HOI_QUY_DUNG_GOI}) — UNKNOWN, CHƯA ĐẠT`, lines: `${dung.stdout ?? ''}${dung.stderr ?? ''}`.trim().split('\n').slice(-5) };
+  const cmd = lenhHoiQuy(chon ? chon.tests : null);
+  console.log(`   hồi quy: chạy ${chon ? `${chon.tests.length} tệp test` : 'cả bộ test API'} ở nhánh…`);
+  const r1 = spawnSync(process.execPath, [ev, 'run', '--name', cmd.name, '--report-file', cmd.junit, '--', ...cmd.argv],
+    { cwd: ROOT, encoding: 'utf8', timeout: full ? undefined : 1_800_000, stdio: ['ignore', 'pipe', 'pipe'] });
+  const id = [...String(r1.stderr ?? '').matchAll(/bằng chứng: (\d{8}T\S+)/g)].at(-1)?.[1];
+  const kl = ketLuanLuotNhanh(id ? docManifest(id) : null);
+  if (kl === 'pass') return { status: 'pass', message: `${soCa(id)} ca đạt ở nhánh — không có ca hỏng, không cần lượt nền (lượt ${id})`, lines: ghiChu };
+  if (kl === 'empty') return { status: 'skip', message: 'không có test nào liên quan tệp mã đổi — 0 ca để so', lines: ghiChu };
+  // Có ca hỏng (hoặc không đọc được lượt nhánh) ⇒ so với điểm rẽ, chỉ trên tệp test hỏng nếu đọc được JUnit.
+  let hong = [];
+  try { hong = kl === 'fail' ? tepTestHong(readFileSync(path.join(ROOT, cmd.junit), 'utf8')) : []; } catch { hong = []; } // nuot-loi: thiếu JUnit ⇒ so trên mọi tệp đã chạy
+  const cmp = hong.length ? lenhHoiQuy(hong, 'vitest-hong') : cmd;
+  console.log(`   hồi quy: nhánh có ca hỏng${hong.length ? ` ở ${hong.length} tệp` : ''} — so với lượt nền ở điểm rẽ khỏi ${base}…`);
   const setup = `npm ci --prefer-offline --no-audit --no-fund && ${HOI_QUY_DUNG_GOI}`;
-  const r = spawnSync(process.execPath, [ev, 'gate', '--base', base, '--name', cmd.name, '--report-file', cmd.junit, '--setup', setup, '--json', '--', ...cmd.argv],
+  const r = spawnSync(process.execPath, [ev, 'gate', '--base', base, '--name', cmp.name, '--report-file', cmp.junit, '--setup', setup, '--json', '--', ...cmp.argv],
     { cwd: ROOT, encoding: 'utf8', timeout: full ? undefined : 1_800_000, stdio: ['ignore', 'pipe', 'inherit'] });
   const hq = tomTatHoiQuy(r.stdout ?? '');
-  return hq.status !== 'fail' && khongCoCa(r.stdout) ? { status: 'skip', message: 'không có test nào liên quan tệp mã đổi — 0 ca để so', lines: [] } : hq;
+  if (hq.status !== 'fail' && khongCoCa(r.stdout)) return { status: 'skip', message: 'không có test nào liên quan tệp mã đổi — 0 ca để so', lines: ghiChu };
+  const chapChon = hq.status === 'pass' && hong.length && !hq.lines.some((l) => /^(MỚI hỏng|hỏng sẵn)/.test(l));
+  return { ...hq, lines: [...ghiChu, ...(chapChon ? [`hỏng ở lượt đầu (${hong.join(', ')}), đạt khi chạy lại — có thể chập chờn`] : []), ...hq.lines] };
+}
+const dongRong = (chon) => chon.rong.map((x) => `rộng: ${x.file} — ${x.why}; phần chọn được không phủ hết, chạy đủ trước PR`);
+function docManifest(id) {
+  try { return JSON.parse(readFileSync(path.join(ROOT, '.bizcity', 'evidence', 'runs', id, 'manifest.json'), 'utf8')); } catch { return null; } // nuot-loi: thiếu manifest ⇒ không kết luận
 }
 // [2026-12-16 10:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — lượt nền 0 ca (gate báo UNKNOWN) cũng là "không có gì để so", không phải đạt
 /** Lượt mới hoặc lượt nền (sổ .bizcity/evidence) có 0 ca ⇒ không có gì để so. Không đọc được ⇒ false (giữ kết luận của gate). */
@@ -301,13 +347,11 @@ function khongCoCa(json) {
 }
 /** Số ca của một lượt; lệnh thoát 0 mà không có báo cáo ca ⇒ 0; không đọc được ⇒ null. */
 function soCa(id) {
-  try {
-    const m = JSON.parse(readFileSync(path.join(ROOT, '.bizcity', 'evidence', 'runs', id, 'manifest.json'), 'utf8'));
-    return m.counts?.total ?? (m.exit_code === 0 ? 0 : null);
-  } catch { return null; } // nuot-loi: thiếu manifest ⇒ không kết luận
+  const m = docManifest(id);
+  return m ? m.counts?.total ?? (m.exit_code === 0 ? 0 : null) : null;
 }
 const inHoiQuy = (hq) => {
-  console.log(`${{ pass: '✔', fail: '✘', warn: '!', skip: '·' }[hq.status]} hồi quy theo ca (vitest, bizcity-evidence gate): ${hq.status === 'skip' ? 'BỎ QUA (không phải đạt) — ' : ''}${hq.message}`);
+  console.log(`${{ pass: '✔', fail: '✘', warn: '!', skip: '·' }[hq.status]} hồi quy theo ca (vitest, bizcity-evidence): ${hq.status === 'skip' ? 'BỎ QUA (không phải đạt) — ' : ''}${hq.message}`);
   for (const l of hq.lines.slice(0, 20)) console.log(`      ${l.length > 150 ? `${l.slice(0, 149)}…` : l}`);
   if (hq.lines.length > 20) console.log(`      … còn ${hq.lines.length - 20}`);
 };
@@ -564,7 +608,10 @@ function main() {
     // [2026-12-16 09:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — hồi quy theo ca: chỉ REGRESSION chặn
     const hq = kiemHoiQuy(choDev ? 'origin/dev' : 'origin/main');
     inHoiQuy(hq);
-    const ok = k.ok && cmp.ok && ai.ok && !['fail', 'error'].includes(uif.status) && hq.status !== 'fail';
+    // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — cổng quyền: tệp quyền sai khuôn / mã chưa khai / quyền mồ côi → CHẶN (đóng góp)
+    const cq = run(process.execPath, ['scripts/cong-quyen.mjs', '--base', choDev ? 'origin/dev' : 'origin/main'], { timeout: 120_000 });
+    console.log(cq.out.trimEnd().split('\n').map((l) => (l.length > 160 ? `${l.slice(0, 159)}…` : l)).join('\n'));
+    const ok = k.ok && cmp.ok && ai.ok && !['fail', 'error'].includes(uif.status) && hq.status !== 'fail' && cq.ok;
     console.log(ok ? 'ĐẠT — đẩy được. Dán khối bằng chứng vào PR: node scripts/cham-pr.mjs --mau-bang-chung' : 'CHẶN — sửa các mục ✘ rồi đẩy lại (R-FLOW-5, R-REV-17). Đỏ có sẵn trên main không tính.');
     process.exit(ok ? 0 : 1);
   }

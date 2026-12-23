@@ -19,7 +19,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Xem, đối chiếu: nhan-su:chi-luong-xem. Tạm ứng, chi lương, nộp: :chi-luong-lap (chủ đơn vị, kế toán trưởng, kế toán). Huỷ phiếu: :chi-luong-huy (chủ đơn vị, kế toán trưởng). Không quyền → ẩn nút; máy chủ vẫn 403."
+      "answer": "Xem, đối chiếu: nhan-su:salary-payment-read. Tạm ứng, chi lương, nộp: :chi-luong-lap (chủ đơn vị, kế toán trưởng, kế toán). Huỷ phiếu: :chi-luong-huy (chủ đơn vị, kế toán trưởng). Không quyền → ẩn nút; máy chủ vẫn 403."
     },
     {
       "id": "Q-CHUNG-02",
@@ -132,7 +132,8 @@
       "level": "block",
       "when": "Chi lương / nộp từ bảng chưa ghi sổ",
       "target": {
-        "kind": "flow", "step": "ghi-so-bang-luong"
+        "kind": "flow",
+        "step": "ghi-so-bang-luong"
       },
       "catchAt": [
         "ui",
@@ -164,7 +165,7 @@
       "action": "huy",
       "code": "FORBIDDEN",
       "level": "block",
-      "when": "Kế toán (không có quyền nhan-su:chi-luong-huy) huỷ phiếu",
+      "when": "Kế toán (không có quyền nhan-su:salary-payment-cancel) huỷ phiếu",
       "target": {
         "kind": "state"
       },
@@ -232,7 +233,7 @@
       "action": "them",
       "code": "VALIDATION_ERROR",
       "level": "block",
-      "when": "Tạm ứng khi kỳ chưa có bảng công (NS_CHI_ADV_NO_TIMESHEET)",
+      "when": "Tạm ứng khi kỳ chưa có bảng công và chưa nhập công ở bảng lương nháp (NS_CHI_ADV_NO_TIMESHEET)",
       "target": {
         "kind": "field",
         "path": "period"
@@ -240,7 +241,7 @@
       "catchAt": [
         "module"
       ],
-      "hint": "Lập bảng công kỳ đó ở NSU06 rồi tạm ứng",
+      "hint": "Lập bảng công (NSU06), hoặc nhập công ở bảng lương nháp rồi Tính lại",
       "test": "apps/api/test/nhan-su-g03-g07.test.ts#NS_CHI_ADV_NO_TIMESHEET",
       "basis": "Q-NSUE-03"
     },
@@ -259,6 +260,23 @@
       ],
       "hint": "Bỏ dòng sai / gộp hai dòng",
       "test": "apps/api/test/nhan-su-g03-g07.test.ts#NS_CHI_ADV_DUP",
+      "basis": "Q-NSUE-03"
+    },
+    {
+      "id": "NSU05-12",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Tạm ứng trong kỳ vượt mức tối đa mỗi người (NS_CHI_ADV_OVER_MAX)",
+      "target": {
+        "kind": "field",
+        "path": "amount"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Giảm số, hoặc đổi mức ở NSU09",
+      "test": "apps/api/test/nhan-su-g03-g07.test.ts#NS_CHI_ADV_OVER_MAX",
       "basis": "Q-NSUE-03"
     }
   ]

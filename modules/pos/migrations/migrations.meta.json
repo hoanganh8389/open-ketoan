@@ -156,6 +156,12 @@
       "since": "0.7.0",
       "reversible": false,
       "sha256": "4ac3619f8b066c09236c15434442132731d36f4eab9c8f21327776770cfb3d00"
+    },
+    {
+      "file": "0027_chot_ngay_ghi_so.sql",
+      "since": "0.7.0",
+      "reversible": false,
+      "sha256": "5cf545ca9896105ba75dc422945c29c77d1869fd2b48de0702098b6b94ed1414"
     }
   ]
 }

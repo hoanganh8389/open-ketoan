@@ -199,6 +199,13 @@ export async function activeMethods(tx: Tx): Promise<Set<string>> {
   return new Set((await sql<{ code: string }>`SELECT code FROM bizcity_read.payment_methods WHERE is_active IS NOT FALSE`.execute(tx)).rows.map((r) => r.code));
 }
 
+// [2026-12-18 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-133: liên hệ của khách (kiểm thông tin khách bắt buộc của chương trình) (đóng góp)
+export async function partnerContact(tx: Tx, code: string): Promise<{ name: string; taxCode: string; phone: string; address: string; email: string } | null> {
+  const r = (await sql<{ name: string | null; tax_code: string | null; phone: string | null; mobile: string | null; address: string | null; company_address: string | null; email: string | null }>`
+    SELECT name, tax_code, phone, mobile, address, company_address, email FROM bizcity_read.partners WHERE code = ${code} LIMIT 1`.execute(tx)).rows[0];
+  return r ? { name: r.name ?? '', taxCode: r.tax_code ?? '', phone: r.phone || r.mobile || '', address: r.address || r.company_address || '', email: r.email ?? '' } : null;
+}
+
 export async function partnerByCode(tx: Tx, code: string): Promise<{ code: string; name: string; taxCode: string | null } | null> {
   const r = (await sql<{ code: string; name: string; tax_code: string | null }>`
     SELECT code, name, tax_code FROM bizcity_read.partners WHERE code = ${code} LIMIT 1`.execute(tx)).rows[0];

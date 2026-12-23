@@ -28,11 +28,11 @@ import { evaluatePolicies, listPolicies, publishPolicy } from './rule-contracts/
 import { policyApplications, policyLineage, policyRegistry, policyTracking } from './policy-insight.js';
 import { syncSettingsPolicies } from './policy-settings-index.js'; // cũng đăng ký bộ đọc nội dung store = settings
 // Cùng chữ với apps/api/src/phan-he/thue/xuat-vat.ts (tầng P không nhập từ phân hệ D).
-const XUAT_VAT_PERMISSION = 'thue:bo-tich-xuat-vat';
+const XUAT_VAT_PERMISSION = 'thue:vat-flag-clear';
 const MSG_XUAT_VAT_KHONG_QUYEN = 'Bạn không có quyền thay đổi Xuất VAT. Vui lòng liên hệ quản trị hệ thống.';
 
 // [2026-12-15 12:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-124 (BR-06): chính sách bán — đổi ô Xuất VAT (noVatGifts / noVatItems; zGifts cũ cùng nghĩa)
-// so với bản đang có (chính sách mới: mặc định mọi dòng có tích) cần quyền thue:bo-tich-xuat-vat; máy chủ kiểm, màn BH18 chỉ khoá ô (đóng góp)
+// so với bản đang có (chính sách mới: mặc định mọi dòng có tích) cần quyền thue:vat-flag-clear; máy chủ kiểm, màn BH18 chỉ khoá ô (đóng góp)
 const khongVatCua = (p: unknown): string => {
   const o = (p ?? {}) as { noVatGifts?: unknown; noVatItems?: unknown; zGifts?: unknown };
   const ds = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);

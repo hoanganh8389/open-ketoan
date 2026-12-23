@@ -6,7 +6,7 @@ Trả lời câu hỏi: **"Mua mã này thì được những chiết khấu / k
 
 **Mở ở đâu:** menu **Tra cứu → Tra chính sách theo mã hàng** (TC01). Từ form chính sách (MH04), khung cảnh báo *Áp riêng* có link từng mã mở thẳng màn này.
 
-**Quyền:** *Chính sách mua hàng — xem* (`mua-hang:chinh-sach-xem`) — ai xem được Chính sách mua hàng (MH04) thì tra được.
+**Quyền:** *Chính sách mua hàng — xem* (`mua-hang:policy-read`) — ai xem được Chính sách mua hàng (MH04) thì tra được.
 
 ## Cách dùng
 

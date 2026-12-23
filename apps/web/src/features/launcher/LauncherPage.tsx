@@ -6,7 +6,7 @@
  */
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Columns3, HelpCircle, LayoutGrid, Workflow } from 'lucide-react';
+import { ArrowLeft, Columns3, HelpCircle, LayoutGrid, ListChecks, Workflow } from 'lucide-react';
 import type { MenuItem } from '@ketoan/contracts';
 import { PageHeader } from '@/components/PageHeader';
 import { HelpDrawer } from '@/components/HelpDrawer';
@@ -18,6 +18,8 @@ import { useAppMenu } from '../../layout/useAppMenu';
 import { ModuleIcon } from '../../phan-he/icons';
 import { GonIcon } from '../../layout/SideNav';
 import { useGonGroups } from '../../layout/useGon';
+import { ChucNangPhanHe } from './ChucNangPhanHe';
+import { Loading } from '@ketoan/ui-kit';
 import { GROUP_FLOWS, MODULE_FLOWS } from '../../phan-he/flows';
 // [2026-11-04 02:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-026 — thẻ "Trụ cột" cạnh "Quy trình": phân hệ này dựa vào trụ cột nào của Core, đạt tới đâu (training cho kế toán, kim chỉ nam cho dev)
 import { PillarMatrix } from '../system/PillarsPage';
@@ -100,6 +102,7 @@ export function GroupHomePage() {
       {flowFirst && xem !== 'chi-tiet' && <button type="button" onClick={() => setSp({}, { replace: true })} title="Sơ đồ đầy đủ: từng bước phần mềm tự làm gì, việc cần làm"><Workflow size={16} /> Luồng chi tiết</button>}
       {CO_V1.includes(g.key) && SO_DO_V2[g.key] && <button type="button" onClick={() => setSp(laV1 ? {} : { xem: 'rut-gon-v1' }, { replace: true })} title={laV1 ? 'Sơ đồ thẻ theo bước (mặc định)' : 'Sơ đồ icon kiểu cũ'}><LayoutGrid size={16} /> {laV1 ? 'Sơ đồ rút gọn v2' : 'Sơ đồ rút gọn v1'}</button>}
       {g.module && <button type="button" onClick={() => setSp({ xem: 'tru-cot' }, { replace: true })} title="Nhóm này dựa vào trụ cột nào của Core và hôm nay đạt tới đâu"><Columns3 size={16} /> Trụ cột</button>}
+      <button type="button" onClick={() => setSp({ xem: 'chuc-nang' }, { replace: true })} title="Mọi chức năng của nhóm theo loại: chứng từ, danh mục, báo cáo, thiết lập"><ListChecks size={16} /> Chức năng</button>
       <button type="button" onClick={() => setHelp(true)}><HelpCircle size={16} /> Hướng dẫn</button>
     </>
   );
@@ -111,6 +114,7 @@ export function GroupHomePage() {
     <div className="row" style={{ gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
       {soDo && <button type="button" className="btn btn-sm" onClick={() => setSp({ xem: 'rut-gon' }, { replace: true })} title="Chỉ các bước chính và báo cáo hay dùng"><LayoutGrid size={14} /> Sơ đồ rút gọn</button>}
       {g.module && <button type="button" className="btn btn-sm" onClick={() => setSp({ xem: 'tru-cot' }, { replace: true })}><Columns3 size={14} /> Trụ cột</button>}
+      <button type="button" className="btn btn-sm" onClick={() => setSp({ xem: 'chuc-nang' }, { replace: true })}><ListChecks size={14} /> Chức năng</button>
       <button type="button" className="btn btn-sm" onClick={() => setHelp(true)}><HelpCircle size={14} /> Hướng dẫn</button>
     </div>
   );
@@ -120,7 +124,8 @@ export function GroupHomePage() {
   }
   return (
     <>
-      {xem === 'tru-cot' && g.module ? <>{veSoDo}<PillarMatrix module={g.module} compact /></>
+      {xem === 'chuc-nang' ? <>{veSoDo}<ChucNangPhanHe g={g} /></>
+        : xem === 'tru-cot' && g.module ? <>{veSoDo}<PillarMatrix module={g.module} compact /></>
         : xem === 'chi-tiet' && Flow ? <>{flowFirst ? thanhLuong : veSoDo}<Flow /></>
         : soDo ? (
           // Sơ đồ bên trái, báo cáo hay dùng của nhóm bên phải (bố cục trang Quy trình phổ biến).
@@ -145,17 +150,7 @@ export function GroupHomePage() {
         )
         : (
           <>
-            <div className="module-home-grid">
-              {g.sections.map((s, i) => (
-                <div key={s.label ?? i} className="card module-home-card">
-                  <div className="module-home-card-head" style={{ borderColor: g.color }}>{s.label ?? g.label}</div>
-                  <div className="module-home-card-body">
-                    {s.items.map((m) => <Link key={m.key} to={m.path!} className="module-home-item" title={m.code ? `${m.label} (${m.code})` : m.label}><span>{m.label}</span></Link>)}
-                    {s.soon?.map((label) => <span key={label} className="module-home-item disabled" title="Đang phát triển, sẽ có ở bản sau"><span>{label}</span><small>{DANG_PHAT_TRIEN}</small></span>)}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <ChucNangPhanHe g={g} />
             <div className="card sd-links"><div>{nutPhu}</div></div>
           </>
         )}

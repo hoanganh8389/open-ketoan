@@ -1,22 +1,34 @@
 /** PHASE-044 G03 / G07 — hàm thuần: chặn chi chuyển khoản sau khi đổi số tài khoản, trần tạm ứng theo công đã làm (phiếu NT-NS-001). */
 // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 / G07: test hàm thuần (đóng góp)
 import { describe, expect, it } from 'vitest';
-import { advanceCap, bankHoldBlocks, bankHoldUntil } from '../api/domain/tam-ung.js';
+import { advanceCap, bankHoldBlocks, bankHoldUntil, enteredDaysUntil } from '../api/domain/tam-ung.js';
 
-describe('bankHoldBlocks — đổi số tài khoản ngày 10, chặn 3 ngày', () => {
+// [2026-12-21 08:29 PM khanhtd] PHASE-044 — G03, B1: đổi số tài khoản trước ngày chi ít nhất N ngày làm việc; công nhập tay (kế toán trả lời 21/12) (đóng góp)
+// 2026-11-10 là thứ Ba, 2026-11-14 thứ Bảy, 2026-11-15 Chủ nhật, 2026-11-16 thứ Hai.
+describe('bankHoldBlocks — đổi số tài khoản trước ngày chi ít nhất N ngày làm việc', () => {
   it.each([
-    ['2026-11-10', true], ['2026-11-11', true], ['2026-11-13', true], ['2026-11-14', false], ['2026-11-09', true],
-  ])('chi ngày %s → chặn %s', (payDate, blocked) => {
-    expect(bankHoldBlocks('2026-11-10', payDate, 3)).toBe(blocked);
+    ['2026-11-10', '2026-11-10', 1, true], ['2026-11-10', '2026-11-11', 1, false], ['2026-11-10', '2026-11-09', 1, true],
+    ['2026-11-14', '2026-11-16', 1, false], ['2026-11-15', '2026-11-16', 1, true], ['2026-11-15', '2026-11-17', 1, false],
+    ['2026-11-13', '2026-11-16', 2, false], ['2026-11-14', '2026-11-16', 2, true],
+  ])('đổi %s, chi %s, %s ngày làm việc → chặn %s', (changed, pay, days, blocked) => {
+    expect(bankHoldBlocks(changed, pay, days)).toBe(blocked);
   });
   it('số nhập lúc tạo hồ sơ (không có ngày đổi) hoặc cài đặt 0 ngày → không chặn', () => {
-    expect(bankHoldBlocks(null, '2026-11-10', 3)).toBe(false);
+    expect(bankHoldBlocks(null, '2026-11-10', 1)).toBe(false);
     expect(bankHoldBlocks('2026-11-10', '2026-11-10', 0)).toBe(false);
   });
-  it('qua cuối tháng, ngày chi được đầu tiên', () => {
-    expect(bankHoldBlocks('2026-11-29', '2026-12-02', 3)).toBe(true);
-    expect(bankHoldBlocks('2026-11-29', '2026-12-03', 3)).toBe(false);
-    expect(bankHoldUntil('2026-11-10', 3)).toBe('2026-11-14');
+  it('ngày chi được đầu tiên: đổi thứ Ba → thứ Tư; đổi Chủ nhật → thứ Ba; qua cuối tháng', () => {
+    expect([bankHoldUntil('2026-11-10', 1), bankHoldUntil('2026-11-15', 1), bankHoldUntil('2026-11-30', 1)]).toEqual(['2026-11-11', '2026-11-17', '2026-12-01']);
+  });
+});
+
+describe('enteredDaysUntil — công nhập tay tính tới ngày chi', () => {
+  it('nhập cả tháng 25 công, chi 12/11 → 10 ngày làm việc (trừ Chủ nhật 1/11, 8/11); nhập 6 công thì 6; chi cuối kỳ thì đủ 25', () => {
+    expect([enteredDaysUntil('2026-11', 25, '2026-11-12'), enteredDaysUntil('2026-11', 6, '2026-11-12'), enteredDaysUntil('2026-11', 25, '2026-11-30'), enteredDaysUntil('2026-11', 25, '2026-12-05')])
+      .toEqual([10, 6, 25, 25]);
+  });
+  it('chi trước khi vào kỳ → chưa có công', () => {
+    expect(enteredDaysUntil('2026-11', 25, '2026-10-30')).toBe(0);
   });
 });
 

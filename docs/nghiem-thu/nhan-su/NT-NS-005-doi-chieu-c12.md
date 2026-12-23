@@ -42,5 +42,12 @@ Hằng tháng cơ quan BHXH gửi thông báo kết quả đóng BHXH, BHYT, BHT
 ## 5. Chưa chốt
 
 - Quy tắc 4 (chưa nhập C12 thì không chặn) và 5 (số dư sổ chỉ tham khảo) là đề xuất.
-- Nhập file C12 tải từ cổng BHXH: để sau, cần mẫu file thật đã làm sạch.
+- Nhập file C12 tải từ cổng BHXH: để sau, cần mẫu file thật đã làm sạch. Từ 22/12/2026 có **Nhập Excel theo tệp mẫu của phần mềm** (đơn vị × kỳ, từng quỹ; nhập lại cùng kỳ = ghi đè, bỏ chấp nhận lệch cũ). <!-- [2026-12-22 09:25 AM khanhtd] PHASE-044 — G11 / G12 / G22: nhập Excel C12-TS, C70a-HD; bảng kê 20-ĐKT-TH (đóng góp) -->
 - Sai số làm tròn của C12 (cơ quan BHXH làm tròn theo từng người) — hiện coi lệch 1 đồng cũng là lệch, xử lý bằng lý do chấp nhận.
+
+## Kế toán trả lời 21/12/2026 <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) -->
+
+Mục này thay các điểm "chờ xác nhận" ở trên khi trùng nội dung.
+
+- **A6:** lệch 1 đồng cũng là lệch, kế toán trưởng ghi lý do chấp nhận — giữ như đang làm.
+- **B9, B10:** quy tắc 4 và 5 — đồng ý.

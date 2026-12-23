@@ -392,7 +392,7 @@ Mã tiếp theo FR21–FR62 của tài liệu vận hành chuỗi.
 | Bộ lọc dùng chung | Chưa có | Tên, điều kiện lọc, vai được dùng. Không lưu kết quả |
 | Nhật ký ghế và máy | Nhật ký thao tác có người thực hiện | Ghế, máy, mã phiếu dở gốc |
 
-Phiếu làm dở có thể chứa số tiền và tên đối tác, nên lưu trên máy chủ phải tách theo bộ sổ và theo người, giữ 30 ngày kể từ lần lưu cuối và nhắc trước 7 ngày (Q-12 đã chốt). Không lưu phiếu dở vào bảng chứng từ hay bảng sổ.
+Phiếu làm dở có thể chứa số tiền và tên đối tác, nên lưu trên máy chủ phải tách theo bộ sổ và theo người, giữ 30 ngày kể từ lần lưu cuối và nhắc trước 7 ngày (Q-12 đã chốt; đã đổi theo ADR-0023: không tự hết hạn, xem ghi chú ở Q-12). Không lưu phiếu dở vào bảng chứng từ hay bảng sổ.
 
 ## 13. Ảnh hưởng kế toán
 
@@ -506,6 +506,7 @@ Cột cuối để trống cho người nghiệm thu điền trên **phần mề
 |---|---|---|---|---|
 | Q-11 | Người giữ nhiều ghế thì dùng quyền của một ghế hay cộng mọi ghế? | Đếm việc ở mọi ghế; thao tác ghi dùng đúng một ghế | Chủ dự án | Đã chốt |
 | Q-12 | Giữ phiếu dở bao lâu? | 30 ngày kể từ lần lưu cuối, nhắc trước 7 ngày | Kế toán trưởng | Đã chốt |
+<!-- [2026-12-22 12:08 PM Võ Hoàng] BL-24 — Q-12: ADR-0023 của lõi (xác nhận 21/12) ghi phiếu dở không tự hết hạn; người dùng chọn theo ADR-0023 ngày 22/12, câu 30 ngày / nhắc 7 ngày giữ để đối chiếu, không còn áp dụng. Chi tiết: bl-24-thiet-ke.md §5 (đóng góp) -->
 | Q-13 | Người nghỉ đột xuất thì ai mở phiếu dở của họ? | Quản lý chỉ thấy loại phiếu và giờ lưu; kế toán trưởng mở được, phải ghi lý do | Chủ dự án | Đã chốt |
 | Q-14 | Bao lâu thì tự khoá màn? | 10 phút ở cửa hàng và kho, 30 phút ở văn phòng | Kế toán trưởng | Không |
 | Q-15 | Ai được sửa mẫu bàn của từng vai? | Kế toán trưởng | Chủ dự án | Không |

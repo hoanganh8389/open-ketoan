@@ -19,12 +19,12 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Lập, sửa, gửi duyệt, huỷ nháp, ghi đã chuyển: nhan-su:chi-luong-lap. Duyệt cấp 1, trả lại: nhan-su:lenh-chi-duyet (kế toán trưởng, chủ đơn vị). Duyệt cấp 2: nhan-su:lenh-chi-duyet-2 (chủ đơn vị). Người lập không duyệt, một người không duyệt cả hai cấp (NS_LC_SOD). Không quyền → ẩn nút; máy chủ vẫn 403."
+      "answer": "Lập, sửa, gửi duyệt, huỷ nháp, ghi đã chuyển: nhan-su:salary-payment-create. Duyệt cấp 1, trả lại: nhan-su:payment-order-approve (kế toán trưởng, chủ đơn vị). Duyệt cấp 2: nhan-su:payment-order-approve-final (chủ đơn vị). Người lập không duyệt, một người không duyệt cả hai cấp (NS_LC_SOD). Không quyền → ẩn nút; máy chủ vẫn 403."
     },
     {
       "id": "Q-CHUNG-02",
       "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
-      "answer": "Chỉ sửa khi lệnh còn nháp; đang chờ duyệt / đã duyệt thì người duyệt trả lại (xoá các cấp đã duyệt) rồi người lập sửa. Đã chuyển (đã ghi sổ) thì không sửa: huỷ từng phiếu chi lương ở NSU05 (đảo bút toán)."
+      "answer": "Chỉ sửa khi lệnh còn nháp; đang chờ duyệt / đã duyệt thì người duyệt trả lại (xoá các cấp đã duyệt) rồi người lập sửa. Đã chuyển (đã ghi sổ) thì không sửa: ghi Ngân hàng trả về ở NSU16 (cả lệnh hoặc một số người)."
     },
     {
       "id": "Q-CHUNG-03",
@@ -155,7 +155,7 @@
       "action": "them",
       "code": "VALIDATION_ERROR",
       "level": "block",
-      "when": "Chuyển khoản khi số tài khoản vừa đổi trong số ngày chặn (NS_CHI_BANK_HOLD)",
+      "when": "Chuyển khoản khi số tài khoản đổi chưa đủ số ngày làm việc trước ngày chi (NS_CHI_BANK_HOLD)",
       "target": {
         "kind": "field",
         "path": "lines"
@@ -198,6 +198,40 @@
       "hint": "Trả lại người lập, lập lại dòng đó với số tài khoản mới",
       "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_LC_BANK_CHANGED",
       "basis": "Q-NSUP-02"
+    },
+    {
+      "id": "NSU16-15",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Chi lại từ lệnh không ở trạng thái ngân hàng trả về, hoặc của bảng lương khác (NS_LC_RETRY_STATE)",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Mở đúng lệnh bị trả về ở NSU16, bấm Chi lại",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_LC_RETRY_STATE",
+      "basis": "Q-CHUNG-08"
+    },
+    {
+      "id": "NSU16-16",
+      "action": "them",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Lệnh chi lại có người không thuộc lệnh bị trả về (NS_LC_RETRY_ONLY)",
+      "target": {
+        "kind": "field",
+        "path": "lines.*.employeeId"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Bỏ người đó, lập lệnh chi riêng",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_LC_RETRY_ONLY",
+      "basis": "Q-CHUNG-08"
     }
   ]
 }

@@ -29,6 +29,7 @@ type Res = { statusCode: number; body: string; json: () => { data: Record<string
 const REASONS: [string, Record<string, unknown>][] = [
   ['NS-CTV', { name: 'Chi phí cộng tác viên, thuê ngoài', kind: 'journal', debitAccount: COST, creditAccount: PAYABLE }],
   ['NS-CTV-TNCN', { name: 'Thuế TNCN khấu trừ cộng tác viên', kind: 'journal', debitAccount: PAYABLE, creditAccount: '3335' }],
+  ['NS-CTV-BV', { name: 'Chi phí bảo vệ, tạp vụ thuê ngoài', kind: 'journal', debitAccount: '64277', creditAccount: PAYABLE }],
 ];
 
 describe.skipIf(!HAS)('PHASE-044 G21 — chi cộng tác viên, thuê ngoài', () => {
@@ -173,6 +174,23 @@ describe.skipIf(!HAS)('PHASE-044 G21 — chi cộng tác viên, thuê ngoài', (
     }
     const ct = ok(await req(kt, 'POST', `${M}/thue-tncn/chung-tu`, { employeeId: ids.CT01, year: 2027, fromMonth: 1, toMonth: 1 }));
     expect([ct.snapshot.employee.code, ct.snapshot.figures.pit]).toEqual(['CT01', 500_000]);
+  });
+
+  // [2026-12-21 08:17 PM khanhtd] PHASE-044 — G21 / NT-NS-011: người lập chọn lý do chi phí từng bảng, để trống thì theo cài đặt (kế toán trả lời 21/12) (đóng góp)
+  it('lý do chi phí chọn ở bảng: ghi sổ theo lý do đó, không theo cài đặt; bỏ trống khi tính lại thì về cài đặt', async () => {
+    const line2 = { lines: [{ employeeId: ids.CT02, amount: 1_000_000 }] };
+    let r = ok(await req(kt, 'POST', `${M}/chi-ctv`, { period: '2027-04', branchCode: 'CN01', title: 'Bảo vệ tháng 04', basis: 'HĐDV 04', reasonCode: 'NS-CTV-BV' }));
+    expect(r.reasonCode).toBe('NS-CTV-BV');
+    r = ok(await step(kt, r, 'tinh', { title: r.title, basis: r.basis, reasonCode: 'NS-CTV-BV', ...line2 }));
+    const cost0 = await sum(COST, 'debit');
+    r = ok(await step(ktt, ok(await step(ktt, ok(await step(kt, r, 'gui-duyet')), 'duyet')), 'ghi-so'));
+    expect([r.status, await sum('64277', 'debit'), await sum(COST, 'debit') - cost0]).toEqual(['posted', 1_000_000, 0]);
+    r = ok(await step(ktt, r, 'bo-ghi-so', { reason: 'Đổi lý do' }));
+    r = ok(await step(kt, r, 'tinh', { title: r.title, basis: r.basis, reasonCode: '', ...line2 }));
+    expect(r.reasonCode).toBeNull();
+    r = ok(await step(ktt, ok(await step(ktt, ok(await step(kt, r, 'gui-duyet')), 'duyet')), 'ghi-so'));
+    expect([await sum('64277', 'debit') - await sum('64277', 'credit'), await sum(COST, 'debit') - cost0]).toEqual([0, 1_000_000]);
+    ok(await step(ktt, r, 'bo-ghi-so', { reason: 'Dọn bảng thử' }));
   });
 
   it('huỷ bảng nháp: thiếu lý do → chặn ô reason; có lý do → đã huỷ, không còn trong bảng chờ', async () => {

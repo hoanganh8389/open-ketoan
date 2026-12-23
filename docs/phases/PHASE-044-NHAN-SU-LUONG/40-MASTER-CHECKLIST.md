@@ -38,7 +38,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S044-28 | G15 — báo cáo quỹ lương, biến động lương, bảng trích bảo hiểm, danh sách NPT | W11 | P2 | có | 🟡 code trên main, chờ nghiệm thu |
 | S044-29 | G16 — chứng từ khấu trừ thuế điện tử (chờ mẫu ⛔) | W11 | P2 | có | 🟡 code trên main; ký số, gửi điện tử chờ quyết định |
 | S044-30 | G17 — dòng truy lĩnh / truy thu kỳ sau cho bảng đã khoá | W11 | P2 | có | 🟡 code trên main, chờ nghiệm thu |
-| S044-31 | G18 — 05/QTT-TNCN + phụ lục 05-1, 05-2, 05-3/BK; XML chờ XSD ⛔ | W12 | P3 | có | 🟡 tờ khai chính trên main; phụ lục 05-1/2/3 xong ở nhánh; ánh xạ chờ kế toán duyệt, XML chờ XSD |
+| S044-31 | G18 — 05/QTT-TNCN + phụ lục 05-1, 05-2, 05-3/BK; XML chờ XSD ⛔ | W12 | P3 | có | 🟡 tờ khai chính trên main; phụ lục 05-1/2/3 xong ở nhánh; ánh xạ kế toán soát 21/12, XML chờ XSD |
 | S044-32 | G19 — chia lương nhân viên luân chuyển theo giờ công từng cửa hàng | W12 | P3 | có | 🟡 code trên main, chờ nghiệm thu |
 | S044-33 | G20 — lương net → gross | W12 | P3 | có | 🟡 code trên main, chờ nghiệm thu |
 | S044-34 | G21 — khấu trừ 10% chi ngoài bảng lương (cộng tác viên, thuê ngoài) | W12 | P3 | có | 🟡 code trên main, chờ nghiệm thu |
@@ -48,6 +48,7 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 
 ## Nhật ký
 
+- 2026-12-21 — Kế toán trả lời bản câu hỏi; đã làm: trả về một phần và chi lại, tạm ứng theo công nhập tay và tối đa 5.000.000 đ mỗi kỳ, đổi số tài khoản trước 1 ngày làm việc, BH doanh nghiệp tách riêng khi chia chi phí (dưới 4 giờ không chia), lý do chi phí theo bảng chi cộng tác viên, đoàn phí lý do và nơi nhận riêng, quyết toán hợp đồng net trên lương đóng BH, chặn đổi vùng, phụ lục 05/QTT, khai bổ sung khi phụ lục phân bổ đổi, thuế lệch tờ khai vào Việc cần làm. Các tệp mẫu chưa nhận được. <!-- [2026-12-21 08:45 PM khanhtd] PHASE-044 — nhật ký (đóng góp) -->
 - 2026-12-21 — Tên 18 màn Nhân sự và khối đối chiếu tiền BHXH có chữ VI / EN; bản EN là nháp, chưa soát. Các màn còn lại vẫn chữ cứng, chuyển dần khi sửa tới. `mod-nhan-su` bỏ được khỏi `CHUA_DICH` ở test menu của app (tệp thuộc PHASE-047). <!-- [2026-12-21 02:18 PM khanhtd] nhật ký (đóng góp) -->
 - 2026-12-21 — Sửa lỗi có từ trước: 7 câu đọc xếp "mới nhất" theo id dạng chữ (9 đứng trên 10), ảnh hưởng thứ tự bảng công, bảng lương, lần khai, lần mở khai bổ sung và chọn hợp đồng khi nghỉ việc lúc hai hợp đồng cùng ngày bắt đầu; thêm test chặn. <!-- [2026-12-21 11:20 AM khanhtd] nhật ký (đóng góp) -->
 - 2026-12-21 — Ghi nhận nộp 05/QTT lưu kèm ba phụ lục, xem lại đúng bản đã nộp (NSU11). Phiếu lương in khoản trợ cấp BHXH trả thay và tổng được nhận (NSU04). Đối chiếu tiền BHXH chuyển về: làm được bằng khung nhìn sổ, ghi "chờ lõi" lúc trưa là sai; đã thêm vào thẻ Trả thay lương (NSU17). Kiểm lại trên lõi 0.9.8: G01 (nhân viên theo dòng `manual_journal`), obs-0008 (điều kiện khoá sổ từ module) vẫn chưa có. <!-- [2026-12-21 01:51 PM khanhtd] G12: đối chiếu tiền BHXH chuyển về (đóng góp) --> <!-- [2026-12-21 11:15 AM khanhtd] nhật ký (đóng góp) -->

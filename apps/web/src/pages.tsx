@@ -26,6 +26,9 @@ import { NhapExcelPage } from './features/system/NhapExcelPage';
 import { Navigate, Route } from 'react-router-dom';
 import { ModuleHomePage, GroupHomePage } from './features/launcher/LauncherPage';
 import { TongQuanPage } from './features/launcher/TongQuanPage';
+// [2026-12-23 03:40 AM Nguyễn Văn Thủy] BL-25 — Sơ đồ ERP (đóng góp)
+import { SoDoErpPage } from './features/so-do-erp/SoDoErpPage';
+import { BanLamViecPage } from './features/ban-lam-viec/BanLamViecPage'; // [2026-12-22 11:50 PM Nguyễn Văn Thủy] KHUNG-ERP — Bàn làm việc là trang mở đầu (đóng góp)
 import { ImageBlocksPage } from './features/system/ImageBlocksPage';
 import { DocumentsPage } from './features/documents/DocumentsPage';
 import { IntakeScorePage } from './features/documents/IntakeScorePage';
@@ -64,7 +67,6 @@ import { HangShopPage } from './features/catalog/hang-shop/HangShopPage'; // [20
 import { PhanBoChiPhiPage } from './phan-he/ke-toan/phan-bo-chi-phi/PhanBoChiPhiPage'; // [2026-12-15 06:00 PM kiennt] NT-KT-001 — ACC11 Phân bổ chi phí chung (đóng góp)
 import { LoaiHopDongPage } from './features/catalog/hop-dong/LoaiHopDongPage';
 import { HopDongChiTietPage, HopDongMuaPage } from './phan-he/mua-hang/hop-dong/HopDongPage';
-import { UsersPage } from './features/access/UsersPage';
 import { ApiKeysPage } from './features/access/ApiKeysPage';
 import { AddInsPage } from './features/system/AddInsPage';
 import { GuidesPage } from './features/system/GuidesPage';
@@ -91,7 +93,9 @@ import { sdkRoutes } from './phan-he/sdk-routes';
 
 export const pageRoutes = (
   <>
-    <Route path="/" element={<TongQuanPage />} />
+    <Route path="/" element={<BanLamViecPage />} />
+    <Route path="/tong-quan" element={<TongQuanPage />} />
+    <Route path="/so-do-erp" element={<SoDoErpPage />} />
     <Route path="/app/:key" element={<ModuleHomePage />} />
     <Route path="/bao-cao" element={<BaoCaoChungPage />} />
     <Route path="/dang-phat-trien" element={<DangPhatTrienPage />} />
@@ -182,7 +186,6 @@ export const pageRoutes = (
     <Route path="cau-hinh/tai-khoan-ngam-dinh" element={<Navigate to="/cau-hinh/quy-tac-hach-toan" replace />} />
     <Route path="cau-hinh/hinh-thuc-thanh-toan" element={<PaymentMethodsPage />} />
     <Route path="cau-hinh/quy-tac-hach-toan" element={<QuyTacHachToanPage />} />
-    <Route path="cau-hinh/nguoi-dung" element={<UsersPage />} />
     <Route path="cau-hinh/khoa-api" element={<ApiKeysPage />} />
     <Route path="tien-ich/add-in" element={<AddInsPage />} />
     <Route path="tien-ich/ung-dung" element={<UngDungPage />} />

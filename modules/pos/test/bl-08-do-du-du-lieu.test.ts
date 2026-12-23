@@ -1,6 +1,6 @@
 // [2026-12-21 05:40 PM kiennt] BL-08 — độ đủ dữ liệu từng cửa hàng: cửa hàng chưa gửi nêu đúng số; nhận bù xong số đếm tăng 1, doanh thu tăng đúng bằng ca đó (đóng góp)
 /**
- * BL-08 (FR21, M01 / M07). Cửa hàng phải gửi ngày D = đơn vị còn hoạt động có mở ca POS trong 30 ngày tới D. Đã gửi ngày D = có ca ĐÃ CHỐT
+ * BL-08 (FR21, M01 / M07). Cửa hàng phải gửi ngày D = đơn vị còn hoạt động đã từng mở ca POS tính tới D. Đã gửi ngày D = có ca ĐÃ CHỐT
  * mở trong ngày D (giờ Việt Nam). Doanh thu ngày D = cộng tổng của các ca đã chốt; cửa hàng chưa gửi ghi "Chưa nhận" (null), không ghi 0.
  * Dữ liệu giả.
  */
@@ -62,9 +62,11 @@ describe('BL-08 — độ đủ dữ liệu từng cửa hàng', () => {
     expect(r.revenue).toBe(200);
   });
 
-  it('cửa hàng chỉ có ca cũ hơn 30 ngày → không còn phải gửi', () => {
+  // [2026-12-21 09:55 PM Johnny Chu - Chu Hoàng Anh] BL-08 — đổi quy tắc: trước đây nơi im lặng quá 30 ngày rời danh sách và không ai được báo (open-silk L-234)
+  // [2026-12-22 02:26 PM Johnny Chu - Chu Hoàng Anh] FL-SO — open-silk đổi số bài học L-229 → L-234 (#904)
+  it('cửa hàng chỉ có ca cũ hơn 30 ngày → vẫn phải gửi và bị báo thiếu', () => {
     const r = dataCompleteness({ date: D, stores: STORES.slice(0, 1), shifts: [ca('X', 'CH01', '2026-11-20', 100)] });
-    expect(r).toMatchObject({ expected: 0, sent: 0, missingCount: 0 });
+    expect(r).toMatchObject({ expected: 1, sent: 0, missingCount: 1 });
     const r2 = dataCompleteness({ date: D, stores: STORES.slice(0, 1), shifts: [ca('X', 'CH01', '2026-11-21', 100)] });
     expect(r2).toMatchObject({ expected: 1, missingCount: 1 });
   });

@@ -7,6 +7,7 @@ import { sql, type ActionContext } from '@bizcity/module-sdk';
 import { todayVn } from './read.js';
 import { DEFAULT_COVER_DAYS, HORIZONS, dueWithin, suggestTransfers, type SuggestOrder } from './domain/transfer-suggest.js';
 import type { OnlineLine } from './online-orders.js';
+import { luongChoMoiCuaHang } from './ghi-so.js';
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 type Qty = Map<string, Map<string, number>>;
@@ -28,7 +29,7 @@ async function saleWarehouses(tx: Tx): Promise<Map<string, string>> {
   return out;
 }
 
-export async function transferSuggest(tx: Tx, opts: { branch?: string | undefined; horizonHours: number; coverDays: number; defaultCoverDays?: number }) {
+export async function transferSuggest(tx: Tx, opts: { branches?: readonly string[] | undefined; horizonHours: number; coverDays: number; defaultCoverDays?: number }) {
   const now = new Date().toISOString();
   const today = todayVn();
   const branches = (await sql<{ code: string; name: string; level: string | null }>`
@@ -69,6 +70,11 @@ export async function transferSuggest(tx: Tx, opts: { branch?: string | undefine
     const w = wh.get(r.branch_code) ?? '';
     if (!w || (r.warehouse_code ?? '') === '' || r.warehouse_code === w) add(stock, r.branch_code, r.sku, Number(r.qty));
   }
+  // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — trừ chứng từ máy bán đang chờ chốt ngày (tồn sổ chưa trừ) (đóng góp)
+  for (const r of await luongChoMoiCuaHang(tx, skus)) {
+    const w = wh.get(r.branch) ?? '';
+    if (!w || r.warehouse === '' || r.warehouse === w) add(stock, r.branch, r.sku, r.qty);
+  }
   const sold7: Qty = new Map();
   for (const r of (await sql<{ branch_code: string; sku: string; qty: string }>`
     SELECT o.branch_code, l.sku, sum(l.unit_qty * l.unit_ratio) AS qty
@@ -77,10 +83,12 @@ export async function transferSuggest(tx: Tx, opts: { branch?: string | undefine
      GROUP BY o.branch_code, l.sku`.execute(tx)).rows) add(sold7, r.branch_code, r.sku, Number(r.qty));
 
   const input = { now, coverDays: opts.coverDays, branches, orders, stock, sold7, names: products };
-  const only = (rows: ReturnType<typeof suggestTransfers>) => (opts.branch ? rows.filter((r) => r.branch === opts.branch) : rows);
+  // [2026-12-21 10:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-135: lọc theo danh sách cửa hàng (một mã cũ hoặc nhiều mã / phạm vi chi nhánh) (đóng góp)
+  const want = opts.branches?.length ? new Set(opts.branches) : null;
+  const only = (rows: ReturnType<typeof suggestTransfers>) => (want ? rows.filter((r) => want.has(r.branch)) : rows);
   const byHorizon = HORIZONS.map((h) => ({
     hours: h,
-    orders: dueWithin(orders, now, h).filter((o) => !opts.branch || o.branch === opts.branch).length,
+    orders: dueWithin(orders, now, h).filter((o) => !want || want.has(o.branch)).length,
     shortRows: only(suggestTransfers({ ...input, horizonHours: h })).filter((r) => r.short > 0).length,
   }));
   return { ...base, rows: only(suggestTransfers({ ...input, horizonHours: opts.horizonHours })), byHorizon, problems };

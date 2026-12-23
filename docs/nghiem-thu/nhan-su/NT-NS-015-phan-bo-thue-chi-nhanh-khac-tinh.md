@@ -63,3 +63,10 @@
 | 4 | Khai tỉnh trụ sở "TP. Hà Nội", đơn vị ghi "Hà Nội" | Coi là cùng tỉnh |
 | 5 | NV hồ sơ CN01 nhưng có dòng trong bảng lương CN02 | Thuế dòng đó tính cho CN02 |
 | 6 | CN02 chưa có mã số thuế ở danh mục chi nhánh | Cảnh báo, vẫn nộp được |
+
+## Kế toán trả lời 21/12/2026 <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) -->
+
+Mục này thay các điểm "chờ xác nhận" ở trên khi trùng nội dung.
+
+- **A12:** phụ lục phân bổ đổi mà [42] giữ nguyên vẫn phải khai bổ sung. Đã làm: màn nêu chi nhánh đổi, không đóng được phần đã mở khi phụ lục còn khác.
+- **B23:** cách ghi dòng 1 và chi nhánh chưa phát sinh thuế — đồng ý.

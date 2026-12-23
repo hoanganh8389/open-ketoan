@@ -31,6 +31,8 @@ export type PayrollSource = {
 /** Cài đặt ghi sổ của đơn vị (khoá bizcity.nhan_su.* — settings.registry.json). */
 export type PostingSettings = {
   remitInsurance: string | null; remitUnion: string | null; remitTax: string | null;
+  /** Nơi nhận đoàn phí; trống = cùng nơi nhận KPCĐ (kế toán chốt 21/12/2026). */
+  remitUnionFee?: string | null;
   reasonUnionFee: string | null; reasonRecovery: string | null; reasonOtherDeduction: string | null;
 };
 
@@ -65,7 +67,7 @@ export function buildPayrollDoc(src: PayrollSource, s: PostingSettings) {
     // Đối tượng dòng Có: đoàn phí → công đoàn (remit_union); thu hồi / khoản trừ khác → nhân viên ở danh mục đối tượng (hồ sơ partner_code).
     const who = (code: string | null | undefined) => (code ? { partnerCode: code } : {});
     const other: { reasonCode: string; amount: number; partnerCode?: string }[] = [];
-    if (r.unionFee > 0) other.push({ reasonCode: s.reasonUnionFee!, amount: r.unionFee, ...who(s.remitUnion) });
+    if (r.unionFee > 0) other.push({ reasonCode: s.reasonUnionFee!, amount: r.unionFee, ...who(s.remitUnionFee ?? s.remitUnion) });
     if (r.recovery > 0) other.push({ reasonCode: s.reasonRecovery!, amount: r.recovery, ...who(l.partnerCode) });
     if (r.otherDeductions > 0) other.push({ reasonCode: s.reasonOtherDeduction!, amount: r.otherDeductions, ...who(l.partnerCode) });
     return {

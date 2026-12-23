@@ -25,7 +25,7 @@ import { pointVoucherReturnJournal, returnedPointVoucherNet } from './domain/poi
 import { submitPointVoucherJournal } from './point-voucher.js';
 // [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073 (G2): đơn giao Không thành → trả hàng không tính hạn trả (đóng góp)
 import { deliveryStatusOf, returnDaysFor } from './delivery.js'; import { shipFeeRefundOf } from './domain/delivery.js'; // [2026-11-30 02:22 PM Võ Hoàng] NGHIEM-THU — NT-BH-074: tiền dòng phí ship của phiếu trả cho sổ điểm (đóng góp)
-import { LEDGER } from '@ketoan/ledger-port';
+import { soPos } from './ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
 // [2026-12-20 09:58 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-8: phiếu trả mới nộp sổ trước khi lưu, mang bản 1
 import { withSourceVersion } from './domain/einvoice-hold.js';
 
@@ -283,7 +283,7 @@ export async function createReturn(ctx: ActionContext, draft: ReturnDraft, opts:
     partner: customer.id ? { code: customer.id, name: customer.name, ...(customer.phone ? { phone: customer.phone } : {}) } : null,
     ...(nhanVienLap(ctx.actor) ? { employee: nhanVienLap(ctx.actor) } : {}), // NT-BH-105
   }), 1);
-  const submitted = await ctx.port(LEDGER).submit(doc);
+  const submitted = await soPos(ctx).submit(doc);
   const snapshot = {
     id: draft.id, code, orderId: order.order_id, orderCode: order.code, createdAt: new Date().toISOString(), businessDate: today,
     // NT-BH-024: tình trạng + kho nhận của từng dòng (BH14 hiện cột Tình trạng / Kho nhận; nguyên vẹn = kho bán mặc định).

@@ -44,7 +44,7 @@ type LedgerDoc = ReturnType<typeof buildPayrollDoc> | ReturnType<typeof buildBon
 export const KIND_WORD: Record<RunKind, string> = { salary: 'bảng lương', bonus: 'đợt thưởng', termination: 'bảng quyết toán nghỉ việc', contractor: 'bảng chi cộng tác viên' };
 
 /**
- * Đọc + khoá bảng, kiểm chi nhánh; lõi (Workflow, api/documents/*.workflow.yaml) quyết định chuyển `verb` có được không; rồi kiểm phiên bản.
+ * Đọc + khoá bảng, kiểm chi nhánh; lõi (Workflow, vòng đời ở modules/phan-quyen/permissions/nhan-su.json) quyết định chuyển `verb` có được không; rồi kiểm phiên bản.
  * Trả bước của lõi (đích, cấp vừa duyệt).
  */
 // [2026-12-14 03:55 PM khanhtd] PHASE-044 — Framework-First: trạng thái / quyền / cấp duyệt / lý do do Workflow lõi quyết, bỏ danh sách trạng thái viết tay (đóng góp)
@@ -189,19 +189,22 @@ export async function ghiSo(ctx: ActionContext, i: VersionIn) {
   // [2026-12-17 03:04 PM khanhtd] PHASE-044 — G12 / NT-NS-006: bảng lương tháng gửi kèm phiếu trợ cấp BHXH trả thay của (kỳ, chi nhánh) (đóng góp)
   const benefitSet = (i.kind ?? 'salary') === 'salary' ? { reason: await settingText(ctx, 'reasonBhxhBenefit'), remitInsurance: settings.remitInsurance } : null;
   // [2026-12-18 03:47 PM khanhtd] PHASE-044 — G19 / NT-NS-013: bảng lương tháng gửi kèm cặp phiếu chuyển chi phí sang cửa hàng được hỗ trợ (đóng góp)
-  const splitSet = (i.kind ?? 'salary') === 'salary' ? { reasonOut: await settingText(ctx, 'reasonCostSplitOut'), reasonIn: await settingText(ctx, 'reasonCostSplitIn') } : null;
+  const splitSet = (i.kind ?? 'salary') === 'salary' ? { reasonOut: await settingText(ctx, 'reasonCostSplitOut'), reasonIn: await settingText(ctx, 'reasonCostSplitIn'),
+    reasonInsOut: await settingText(ctx, 'reasonCostSplitInsOut'), reasonInsIn: await settingText(ctx, 'reasonCostSplitInsIn') } : null;
   const { run, docs, release, benefits, splits } = await ctx.data.module(async (tx) => {
     const { run } = await lockRun(ctx, tx, i, 'ghi-so');
     const rows = await postingLines(tx, run.id);
     const version = run.ledger_version + 1;
     let docs: LedgerDoc[];
     if (ctvSet) {
+      // [2026-12-21 08:20 PM khanhtd] PHASE-044 — G21 / NT-NS-011: lý do người lập chọn ở bảng thay lý do cài đặt (đóng góp)
+      const set = { ...ctvSet, reasonContractor: run.reason_code ?? ctvSet.reasonContractor };
       const src = {
         runId: run.id, period: run.period, branchCode: run.branch_code, docDate: periodEnd(run.period), version, title: run.title ?? '',
         lines: rows.map((r) => ({ employeeId: r.employee_id, employeeCode: r.employee_code, employeeName: r.employee_name, gross: Number((r.result as { gross: number }).gross), pit: Number((r.result as { pit: number }).pit) })),
       };
-      throwIfBlocked('Chưa khai đủ cài đặt ghi sổ bảng chi cộng tác viên — xem Cài đặt nhân sự – lương (NSU09)', checkCtvPosting(src, ctvSet));
-      docs = buildCtvDocs(src, ctvSet);
+      throwIfBlocked('Chưa khai đủ cài đặt ghi sổ bảng chi cộng tác viên — xem Cài đặt nhân sự – lương (NSU09)', checkCtvPosting(src, set));
+      docs = buildCtvDocs(src, set);
     } else if (termSet) {
       // Quyết toán nghỉ việc: mỗi nhân viên một phiếu kế toán — phép, trợ cấp thôi việc, thuế, thiếu hụt, bồi thường (bản mô tả §11.4)
       type TermResult = { pit: number; recovery: number; otherDeductions: number; termination?: { leaveAmount: number; severancePaid: number } };

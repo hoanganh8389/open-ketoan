@@ -56,7 +56,7 @@ describe('phụ lục 05/QTT', () => {
     expect(a.a1.map((r) => r.code)).toEqual(['NV1', 'NV3']);
     expect(a.a1[0]).toMatchObject({ stt: 1, c08: '8000000001', c09: '', c10: false, c12: 45_000_000, c15: 2, c16: 22_000_000, c18: 4_200_000, c20: 18_800_000, c21: 1_190_000, c22: null, c24: null, small: false });
     expect(a.a1[1]).toMatchObject({ c10: true, c16: 10_000_000, c18: 200_000, c20: 4_800_000, c21: 200_000, c22: 240_000, c23: 0, c24: 40_000, small: true });
-    expect(a.exempt.map((r) => [r.code, r.c57])).toEqual([['NV1', 500_000]]);
+    expect(a.exempt.map((r) => [r.code, r.amount])).toEqual([['NV1', 500_000]]);
   });
   it('05-2: vãng lai và không cư trú; không MST thì ghi số định danh', () => {
     expect(a.a2.map((r) => [r.stt, r.code, r.c08, r.c09, r.c10, r.c11, r.c20])).toEqual([[1, 'NV2', '', '001200000001', false, 10_000_000, 1_000_000], [2, 'NV4', '', '', true, 10_000_000, 2_000_000]]);
@@ -67,6 +67,21 @@ describe('phụ lục 05/QTT', () => {
   it('thiếu giấy tờ → cảnh báo; bốn phép đối chiếu với tờ khai chính đều khớp', () => {
     expect(a.findings.map((f) => [f.code, f.level])).toEqual([['NS_QTT_PL_ID', 'warn'], ['NS_QTT_PL_NPT_ID', 'warn']]);
     expect(annexChecks(a, declare05QTT(rows, settled)).map((c) => [c.key, c.left, c.ok])).toEqual([['tnct', 80_000_000, true], ['pit', 4_390_000, true], ['people', 1, true], ['due', 240_000, true]]);
+  });
+  // [2026-12-21 08:29 PM khanhtd] PHASE-044 — G18: 05-3 theo tháng làm ở công ty; người uỷ quyền chỉ ở 05-1 (kế toán trả lời 21/12) (đóng góp)
+  it('05-3 chỉ kê tháng làm ở công ty: làm 03–05 và 09 trở đi → con đăng ký cả năm có hai dòng, [15] vẫn là 1 người', () => {
+    const w = [person('1', { worked: [{ from: '2027-03', to: '2027-04' }, { from: '2027-05', to: '2027-05' }, { from: '2027-09', to: null }] })];
+    const b = annexes(2027, rows.filter((r) => r.employeeId === '1'), w, [], [dep({}), dep({ fullName: 'Hết trước khi vào', fromMonth: '2027-01', toMonth: '2027-02' })]);
+    expect(b.a3.map((r) => [r.stt, r.c09, r.c15, r.c16])).toEqual([[1, 'Con', '03/2027', '05/2027'], [2, 'Con', '09/2027', '12/2027']]);
+    expect(b.a1[0]!.c15).toBe(1);
+  });
+  it('có cả lũy tiến và vãng lai: đã uỷ quyền → cả năm ở 05-1; chưa uỷ quyền → có ở cả hai bảng; đối chiếu vẫn khớp', () => {
+    const both = [...rows, row('3', '2027-05', 6_000_000, 600_000, { taxMethod: 'casual', ...FLAT }), row('1', '2027-05', 7_000_000, 700_000, { taxMethod: 'casual', ...FLAT })];
+    const s3 = [{ ...settled[0]!, withheld: 800_000, diff: -560_000 }];
+    const b = annexes(2027, both, people, s3, deps);
+    expect(b.a1.map((r) => [r.code, r.c12, r.c21])).toEqual([['NV1', 45_000_000, 1_190_000], ['NV3', 21_000_000, 800_000]]);
+    expect(b.a2.map((r) => [r.code, r.c11])).toEqual([['NV1', 7_000_000], ['NV2', 10_000_000], ['NV4', 10_000_000]]);
+    expect(annexChecks(b, declare05QTT(both, s3)).every((c) => c.ok)).toBe(true);
   });
   it('dòng quyết toán không có thu nhập lũy tiến trong năm → đối chiếu báo lệch, không giấu', () => {
     const b = annexes(2027, rows.filter((r) => r.employeeId !== '3'), people, settled, deps);

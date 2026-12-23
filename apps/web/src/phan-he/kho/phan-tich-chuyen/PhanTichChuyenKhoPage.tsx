@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { errorText } from '@/lib/api';
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { workBranch } from '@/lib/workBranch';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -28,8 +28,8 @@ const ghiNho = (v: string) => { try { localStorage.setItem(KHOA, v); } catch { /
 
 export function PhanTichChuyenKhoPage() {
   const kt = useKhoTong();
-  const tt = useThaoTac('kho.chuyen-kho');
-  const ttLich = useThaoTac('mua-hang.chuyen-shop');
+  const tt = useScreenActions('kho.chuyen-kho');
+  const ttLich = useScreenActions('mua-hang.chuyen-shop');
   const navigate = useNavigate();
   const [chon, setChon] = useState(docNho);
   const [kho, setKho] = useState('');
@@ -58,9 +58,9 @@ export function PhanTichChuyenKhoPage() {
         {kt.data && !ds.length && <div className="card ptck-trong">Chưa có kho tổng. Khai ở Đơn vị mua hàng (MH15).</div>}
         {(kt.isLoading || q.isLoading) && <Loading />}
         {d && !shop && <TheDanhSach ds={[['ton', 'Tồn cửa hàng'], ['lich', 'Lịch chuyển kho']] as const} chon={the} onChon={setThe} />}
-        {d && !shop && the === 'lich' && <LichTuan key={cn} d={d} duocSua={Boolean(ttLich.them)} />}
+        {d && !shop && the === 'lich' && <LichTuan key={cn} d={d} duocSua={Boolean(ttLich.create)} />}
         {d && !shop && the === 'ton' && <TongQuan d={d} onShop={setShop} onPhieu={setXemPhieu} onLich={() => setThe('lich')} />}
-        {d && dangXem && <ChiTietCuaHang key={`${cn}|${shop}`} d={d} shop={dangXem} duocLap={Boolean(tt.them)} onVe={() => setShop('')} onKho={setKho} onPhieu={() => setXemPhieu(shop)} onMoPhieu={moPhieu} />}
+        {d && dangXem && <ChiTietCuaHang key={`${cn}|${shop}`} d={d} shop={dangXem} duocLap={Boolean(tt.create)} onVe={() => setShop('')} onKho={setKho} onPhieu={() => setXemPhieu(shop)} onMoPhieu={moPhieu} />}
       </div>
       {xemPhieu && d && <PhieuCuaHang ds={d.phieu.filter((p) => xemPhieu === '*' || p.shopCode === xemPhieu)} ten={xemPhieu === '*' ? 'tất cả cửa hàng' : `${xemPhieu} ${d.cuaHang.find((c) => c.code === xemPhieu)?.name ?? ''}`} onMo={moPhieu} onClose={() => setXemPhieu('')} />}
     </>

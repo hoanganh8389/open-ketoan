@@ -25,8 +25,8 @@ export type Adjustment = {
 export type FieldErrors = Record<string, string>;
 
 export const PERM = {
-  lap: 'loyalty:chinh-sach-lap', sua: 'loyalty:chinh-sach-sua', duyet: 'loyalty:chinh-sach-duyet',
-  dcLap: 'loyalty:dieu-chinh-lap', dcDuyet: 'loyalty:dieu-chinh-duyet',
+  lap: 'loyalty:policy-create', sua: 'loyalty:policy-update', duyet: 'loyalty:policy-approve',
+  dcLap: 'loyalty:adjustment-create', dcDuyet: 'loyalty:adjustment-approve',
 } as const;
 
 export const TYPE_LABEL: Record<number, string> = {

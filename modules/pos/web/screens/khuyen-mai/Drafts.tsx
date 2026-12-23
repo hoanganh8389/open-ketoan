@@ -3,8 +3,9 @@
  * từ chối kèm lý do, nhật ký), cảnh báo chương trình trùng, thẻ "Báo cáo khuyến mại" (chương trình × cửa hàng × kỳ, bấm xem đơn, Excel).
  */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: nháp / duyệt / báo cáo khuyến mại (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useState, type ReactNode } from 'react';
-import { DataGrid, ErrorBox, Field, Loading, Modal, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useMutation, useNutBang, useQuery, useQueryClient, type BoLocDanhSach, type ChonDongThanh, type GridColumn, type NutBang } from '@ketoan/ui-kit';
+import { useT, DataGrid, ErrorBox, Field, Loading, Modal, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useMutation, useNutBang, useQuery, useQueryClient, type BoLocDanhSach, type ChonDongThanh, type GridColumn, type NutBang } from '@ketoan/ui-kit';
 // [2026-12-07 11:18 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G5: thẻ Nháp lọc theo chi nhánh + kỳ hiệu lực (bảng lọc của màn), Báo cáo khuyến mại khung hai cột; NT-BH-098 H7: cột ngày / ngày giờ khai kiểu, kỳ tiêu đề Excel dd/mm/yyyy (đóng góp)
 import { Badge, GoiY, M, RangeLayout, SideInput, SideStats, ky, useRange } from '../../lib';
 import { apChiNhanh, chamKy, chiNhanhDaChon, type KyLoc } from './loc-chuong-trinh';
@@ -90,6 +91,7 @@ export function DraftsTab({ today, onEdit, onMsg, loc, fixedStatus, thanh }: {
   /** Hàm dựng thanh danh sách của màn chứa (§3g) — không có thì thẻ tự vẽ thanh. */
   thanh?: ThanhCon;
 }) {
+  const { t } = useT();
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
@@ -122,8 +124,8 @@ export function DraftsTab({ today, onEdit, onMsg, loc, fixedStatus, thanh }: {
       {writable && <button type="button" className="btn btn-sm" disabled={!mot || !['draft', 'rejected'].includes(mot.status) || submit.isPending} onClick={() => mot && submit.mutate(mot)}>Gửi duyệt</button>}
       {approver && <button type="button" className="btn btn-sm btn-primary" disabled={!mot || !['draft', 'pending', 'approved', 'rejected'].includes(mot.status)} title="Duyệt và phát hành bản nháp đang chọn (người có quyền Duyệt khuyến mại, kể cả người lập)"
         onClick={() => moHop('approve')}>{mot?.status === 'approved' ? 'Phát hành lại' : 'Duyệt'}</button>}
-      {approver && <button type="button" className="btn btn-sm" disabled={!mot || !['draft', 'pending', 'approved'].includes(mot.status)} onClick={() => moHop('reject')}>Từ chối</button>}
-      <button type="button" className="btn btn-sm" disabled={!mot} onClick={() => moHop('log')}>Nhật ký</button>
+      {approver && <button type="button" className="btn btn-sm" disabled={!mot || !['draft', 'pending', 'approved'].includes(mot.status)} onClick={() => moHop('reject')}>{t('ketoan:action.reject')}</button>}
+      <button type="button" className="btn btn-sm" disabled={!mot} onClick={() => moHop('log')}>{t('ketoan:field.log')}</button>
       {!approver && <span className="muted" title='Duyệt cần quyền "Duyệt khuyến mại" (chủ đơn vị, kế toán trưởng)'>Không có quyền duyệt</span>}
     </>
   );
@@ -169,6 +171,7 @@ export async function approveAndPublish(api: ReturnType<typeof useApi>, draft: D
 
 /** Duyệt: hiện cảnh báo trùng → module ghi "đã duyệt" + hạn mức → màn phát hành vào sổ chính sách (quyền người duyệt) → ghi bản đã phát hành. */
 function ApproveDialog({ draft, today, onClose, onDone }: { draft: Draft; today: string; onClose: () => void; onDone: (m: string) => void }) {
+  const { t } = useT();
   const api = useApi();
   const [note, setNote] = useState('');
   const ov = useQuery({ queryKey: ['km', 'overlaps', draft.id], queryFn: () => api.get<Overlap[]>(`${M}/promo/drafts/${draft.id}/overlaps`) });
@@ -179,7 +182,7 @@ function ApproveDialog({ draft, today, onClose, onDone }: { draft: Draft; today:
   return (
     <Modal wide title={`${draft.status === 'approved' ? 'Phát hành lại' : 'Duyệt'} khuyến mại ${draft.key}`} onClose={onClose} footer={<div className="row" style={{ gap: 8 }}>
       <button type="button" className="btn btn-primary" disabled={go.isPending} onClick={() => go.mutate()}>{draft.status === 'approved' ? 'Phát hành' : 'Duyệt và phát hành'}</button>
-      <button type="button" className="btn" onClick={onClose}>Đóng</button></div>}>
+      <button type="button" className="btn" onClick={onClose}>{t('ui.close')}</button></div>}>
       <div style={{ gridColumn: '1 / -1', display: 'grid', gap: 8 }}>
         <div>{draft.reason || draft.key} · {KIND_BY_CONTRACT[draft.ruleContract] ? KIND_INFO[KIND_BY_CONTRACT[draft.ruleContract]!].label : draft.ruleContract} ·
           {' '}{draft.branchCodes.join(', ') || 'mọi cửa hàng'} · áp từ {draft.effectiveFrom}{draft.effectiveFrom < today ? ' (lùi ngày)' : ''}
@@ -193,15 +196,16 @@ function ApproveDialog({ draft, today, onClose, onDone }: { draft: Draft; today:
 }
 
 function RejectDialog({ draft, onClose, onDone }: { draft: Draft; onClose: () => void; onDone: (m: string) => void }) {
+  const { t } = useT();
   const api = useApi();
   const [reason, setReason] = useState('');
   const go = useMutation({ mutationFn: () => api.post(`${M}/promo/drafts/${draft.id}/reject`, { reason: reason.trim() }), onSuccess: () => onDone(`Đã từ chối ${draft.key}.`) });
   return (
     <Modal title={`Từ chối khuyến mại ${draft.key}`} onClose={onClose} footer={<div className="row" style={{ gap: 8 }}>
-      <button type="button" className="btn btn-primary" disabled={!reason.trim() || go.isPending} onClick={() => go.mutate()}>Từ chối</button>
-      <button type="button" className="btn" onClick={onClose}>Đóng</button></div>}>
+      <button type="button" className="btn btn-primary" disabled={!reason.trim() || go.isPending} onClick={() => go.mutate()}>{t('ketoan:action.reject')}</button>
+      <button type="button" className="btn" onClick={onClose}>{t('ui.close')}</button></div>}>
       <div style={{ gridColumn: '1 / -1', display: 'grid', gap: 8 }}>
-        <Field label="Lý do (*)" hint="Người lập thấy lý do, sửa rồi gửi duyệt lại"><input className="input" style={{ width: 420 }} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
+        <Field label={t('ketoan:field.reason_required')} hint="Người lập thấy lý do, sửa rồi gửi duyệt lại"><input className="input" style={{ width: 420 }} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
         {go.error && <ErrorBox error={errorText(go.error)} />}
       </div>
     </Modal>
@@ -268,6 +272,7 @@ const useCols: GridColumn<UseRow>[] = [
 ];
 
 export function PromoReportTab({ today }: { today: string }) {
+  const { t } = useT();
   const api = useApi();
   // NT-BH-097 G5: khung báo cáo chung ghim trái (Kỳ, cửa hàng tích chọn, Mã chương trình, Chi nhánh) — Tìm kiếm mới tải; số tổng dưới nút
   const r = useRange({ from: `${today.slice(0, 8)}01`, to: today, key: '', unit: '' });
@@ -289,9 +294,9 @@ export function PromoReportTab({ today }: { today: string }) {
           <SideInput label="Mã chương trình" value={r.draft.key ?? ''} onChange={(key) => r.setDraft({ ...r.draft, key })} />
           {groups.length > 0 && (
             <label className="rp-field" title="Mọi cửa hàng của chi nhánh (cơ cấu tổ chức DM16)">
-              <span>Chi nhánh</span>
+              <span>{t('ketoan:org.branch')}</span>
               <select className="select input" value={r.draft.unit ?? ''} onChange={(e) => r.setDraft({ ...r.draft, unit: e.target.value })}>
-                <option value="">Tất cả</option>
+                <option value="">{t('ketoan:choice.all')}</option>
                 {groups.map((g) => <option key={g.code} value={g.code}>{g.code} — {g.name}</option>)}
               </select>
             </label>

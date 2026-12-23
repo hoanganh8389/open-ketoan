@@ -13,7 +13,7 @@ import type { StoredDoc } from './store.js';
  * Luật chung của ô Xuất VAT — CHÉP ĐÚNG từ apps/api/src/phan-he/thue/xuat-vat.ts (phân hệ không import phân hệ khác — SC-MOD-1, SC-LAYER-2;
  * module phieu-ban cũng chép như vậy). Phép thử nt-bh-124-xuat-vat-mua.test.ts so hai bản phải trùng.
  */
-export const XUAT_VAT_PERMISSION = 'thue:bo-tich-xuat-vat';
+export const XUAT_VAT_PERMISSION = 'thue:vat-flag-clear';
 export const MSG_XUAT_VAT_KHONG_QUYEN = 'Bạn không có quyền thay đổi Xuất VAT. Vui lòng liên hệ quản trị hệ thống.';
 export const MSG_XUAT_VAT_DA_KHOA = 'Không thể thay đổi Xuất VAT do chứng từ đã xuất hóa đơn/kê khai thuế.';
 /** Dòng có xuất VAT không: thiếu trường = có (BR-02). */
@@ -94,7 +94,7 @@ export async function khoaXuatVat(trx: Db, tenantId: string, cur: StoredDoc): Pr
  *  - phiếu không hoá đơn thật (số + "Z") → mọi dòng `xuatVat: false`, không xét quyền (theo ô Hoá đơn của phiếu);
  *  - phiếu vừa rời trạng thái không hoá đơn (gắn / đánh dấu đã nhận hoá đơn) → dòng cũ về mặc định (có hoá đơn);
  *  - dòng mới không gửi ô → điền giá trị kế thừa (macDinhXuatVat); dòng cũ không gửi → giữ giá trị đã lưu;
- *  - dòng đổi so với giá trị đáng lẽ: chứng từ khoá → 409 MSG_XUAT_VAT_DA_KHOA; người không có quyền thue:bo-tich-xuat-vat → 403 (BR-06).
+ *  - dòng đổi so với giá trị đáng lẽ: chứng từ khoá → 409 MSG_XUAT_VAT_DA_KHOA; người không có quyền thue:vat-flag-clear → 403 (BR-06).
  * `boKiem`: lượt lưu nội bộ không do người dùng đổi ô (tách hàng không xuất VAT sang phiếu Z).
  * Sau hàm này mọi dòng của đơn đặt / phiếu mua mang `xuatVat` true / false tường minh; chứng từ loại khác bỏ trường.
  */
@@ -137,7 +137,7 @@ const maBoTich = (kind: string | undefined, rule: Record<string, unknown> | unde
 
 /**
  * [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Chính sách mua — đổi ô Xuất VAT của mã (thêm mã bỏ tích, tích lại mã đang bỏ tích) cần quyền
- * thue:bo-tich-xuat-vat (BR-06, quyền chung Mua và Bán); không quyền → 403 câu của đặc tả. Sửa chính sách không đổi phiếu đã lưu (dòng phiếu lưu giá trị) (đóng góp)
+ * thue:vat-flag-clear (BR-06, quyền chung Mua và Bán); không quyền → 403 câu của đặc tả. Sửa chính sách không đổi phiếu đã lưu (dòng phiếu lưu giá trị) (đóng góp)
  */
 export function kiemQuyenXuatVatChinhSach(auth: AuthContext, truoc: { kind?: string; rule?: Record<string, unknown> } | undefined, sau: { kind: string; rule: Record<string, unknown> }): void {
   const a = maBoTich(truoc?.kind, truoc?.rule), b = maBoTich(sau.kind, sau.rule);

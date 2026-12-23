@@ -22,7 +22,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Dùng quyền bảng lương (NT-NS-011 quy tắc 8, đề xuất): xem nhan-su:bang-luong-xem; lập / tính / gửi duyệt :bang-luong-lap; huỷ nháp :bang-luong-huy; duyệt, trả lại, ghi sổ :bang-luong-duyet; bỏ ghi sổ :bang-luong-bo-duyet. Người tính / người gửi không tự duyệt (NS_BL_SOD). Không quyền → ẩn nút; máy chủ 403."
+      "answer": "Dùng quyền bảng lương (NT-NS-011 quy tắc 8, đề xuất): xem nhan-su:payroll-read; lập / tính / gửi duyệt :bang-luong-lap; huỷ nháp :bang-luong-huy; duyệt, trả lại, ghi sổ :bang-luong-duyet; bỏ ghi sổ :bang-luong-bo-duyet. Người tính / người gửi không tự duyệt (NS_BL_SOD). Không quyền → ẩn nút; máy chủ 403."
     },
     {
       "id": "Q-CHUNG-02",
@@ -67,7 +67,7 @@
     {
       "id": "Q-NSUC-02",
       "ask": "Ghi sổ bảng chi thế nào?",
-      "answer": "NT-NS-011 quy tắc 6 (đề xuất): mỗi người một phiếu kế toán qua cửa nạp — chi phí Nợ 641 / 642 / Có 33411 theo lý do chi phí cộng tác viên; thuế Nợ 33411 / Có 3335 theo lý do thuế (trống = lý do thuế trên thưởng). Thiếu lý do / mã cơ quan thuế → chặn khi ghi sổ."
+      "answer": "NT-NS-011 quy tắc 6 (đề xuất): mỗi người một phiếu kế toán qua cửa nạp — chi phí Nợ 641 / 642 / Có 33411 theo lý do chi phí chọn trên bảng, để trống thì theo NSU09 (kế toán chốt 21/12/2026); thuế Nợ 33411 / Có 3335 theo lý do thuế (trống = lý do thuế trên thưởng). Thiếu lý do / mã cơ quan thuế → chặn khi ghi sổ."
     }
   ],
   "rows": [

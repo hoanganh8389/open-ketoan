@@ -1,5 +1,6 @@
 # NT-KHO-018 · Nhập tồn khởi đầu từ tệp tồn bán lẻ 8 cột (một lần, giữ mã nguồn)
 <!-- [2026-12-21 03:50 PM Võ Hoàng] NGHIEM-THU — tạo phiếu (Nháp); người dùng chốt 21/12/2026 qua lựa chọn: màn nhập một lần ở modules/, giữ mã nguồn (đề xuất ADR), cây 2 cấp Loại → Nhóm, ĐVT tự chọn, ngày chọn tay, bảng giá chọn trên màn, riêng khuôn tệp này (đóng góp) -->
+<!-- [2026-12-21 05:15 PM Võ Hoàng] NGHIEM-THU — chốt Q1 (theo ngưỡng 30 triệu), Q2 (bắt buộc xác nhận tỉ lệ), Q3 (giữ 2 chữ số); phiếu Đã chốt (đóng góp) -->
 
 | | |
 |---|---|
@@ -7,7 +8,7 @@
 | Màn hình | Nhập tồn khởi đầu từ tệp (mã màn cấp khi dựng module) |
 | Bộ phận yêu cầu | Triển khai UAT, đơn vị bán lẻ rau củ quả (không phải đơn vị theo luật mã 9 số) |
 | Ngày tạo | 21/12/2026 |
-| Trạng thái | Nháp |
+| Trạng thái | Đã chốt (21/12/2026) |
 | Trụ cột / tiêu chí | không |
 | Phụ thuộc | [Bản thiết kế quy tắc mã hàng theo đơn vị](../../dac-ta-nghiep-vu/khong-gian-lam-viec/nt-kho-018-thiet-ke.md) (khoá `bizcity.item.code_rule = free`), đề xuất ADR chờ chủ dự án duyệt |
 
@@ -89,11 +90,11 @@ Thiếu cột hoặc sai tên tiêu đề → báo ngay, không đọc tiếp. T
 
 **Trên sổ:** chỉ có phiếu điều chỉnh kho (cân tồn) và bút toán giá vốn do Kernel dựng từ chạy tính giá vốn. Module không tự sinh bút toán.
 
-## 7. Điều chưa chốt
+## 7. Quyết định (chốt 21/12/2026)
 
-- **Q1:** Ngưỡng tự đưa "nhóm ghi là tài sản" sang CCDC: dùng ngưỡng TSCĐ 30 triệu theo TT 45/2013 sửa bởi TT 30/2025, hay luôn hỏi người nhập? Đề xuất: theo ngưỡng, người nhập đổi được.
-- **Q2:** Tỉ lệ quy đổi gợi ý từ giá bán chỉ là gợi ý. Người nhập **bắt buộc** xác nhận, hay cho ghi theo gợi ý? Đề xuất: bắt buộc xác nhận.
-- **Q3:** Giá vốn có số lẻ thập phân (vd 18.000,50): giữ 2 chữ số như tệp, hay làm tròn đồng? Đề xuất: giữ 2 chữ số (cột `numeric(18,2)`).
+- **Q1:** dòng ghi là tài sản có đơn giá **dưới 30 triệu** (ngưỡng TSCĐ, TT 45/2013 sửa bởi TT 30/2025) tự vào nhóm cố định CCDC; từ 30 triệu giữ TSCĐ. Người nhập đổi được trên màn.
+- **Q2:** tỉ lệ quy đổi lon / thùng gợi ý từ giá bán; người nhập **bắt buộc xác nhận** từng cặp, chưa xác nhận thì không ghi cặp đó.
+- **Q3:** giá vốn **giữ 2 chữ số thập phân** như tệp (`numeric(18,2)`).
 
 ## 8. Mâu thuẫn với thứ đang chạy
 

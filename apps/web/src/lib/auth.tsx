@@ -15,6 +15,8 @@ export interface SessionUser {
   permissions: string[];
   /** [2026-11-13 06:30 PM kiennt] PHAN-QUYEN — bản thử: chi nhánh được làm việc (null = mọi chi nhánh) và quyền thêm ở từng chi nhánh (vai trò gán tại chi nhánh). */
   branches?: string[] | null;
+  /** [2026-12-22 Nguyễn Văn Thủy] HT12-CHUAN — giới hạn mức Chặt, tài khoản chưa được giao nơi làm việc (không thấy số liệu) (đóng góp) */
+  chuaGiaoNoi?: boolean;
   theoChiNhanh?: Record<string, string[]>;
   /** [2026-11-14 07:30 PM kiennt] PHAN-QUYEN — luật Cấm của vai trò gán tại từng chi nhánh (vd Hạn chế tại CN02) — trừ khi làm việc ở đó (đóng góp) */
   camTheoChiNhanh?: Record<string, string[]>;
@@ -73,6 +75,32 @@ export function ketPhienMay(): void {
   datChuMay(null);
   if (chu) for (const g of KHOA_THEO_NGUOI) xoaKhoa(`${g}:${chu}`);
 }
+// [2026-12-22 11:35 AM Võ Hoàng] BL-24 — UAT70 "đẩy lên rồi xoá": đăng xuất chờ đẩy phiếu dở lên máy chủ trước khi dọn; người khác đăng nhập thì xoá hết khoá phiếu dở của người trước (đóng góp)
+/** Việc phải xong trước khi kết phiên (đẩy phiếu dở lên máy chủ). Thanh phiếu dở tự đăng ký; đăng xuất chờ tối đa `TRAN_CHO_KET_PHIEN` ms. */
+const truocKetPhien = new Set<() => Promise<void>>();
+export const TRAN_CHO_KET_PHIEN = 4000;
+/** Đăng ký một việc chạy trước khi kết phiên. */
+export function dangKyTruocKetPhien(f: () => Promise<void>): () => void { truocKetPhien.add(f); return () => { truocKetPhien.delete(f); }; }
+/** Chạy các việc trước kết phiên; mạng chậm thì thôi chờ sau `TRAN_CHO_KET_PHIEN` ms (không giữ người dùng lại). */
+export async function chayTruocKetPhien(): Promise<void> {
+  const het = new Promise<void>((ok) => setTimeout(ok, TRAN_CHO_KET_PHIEN));
+  // nuot-loi: mỗi việc tự ghi log lỗi của mình; kết phiên vẫn tiếp tục
+  await Promise.race([Promise.allSettled([...truocKetPhien].map((f) => f())).then(() => undefined), het]);
+}
+/** Khoá theo người của người KHÁC trên máy (cả hai kho trình duyệt). */
+function khoaNguoiKhac(goc: string, chu: string): string[] {
+  const ra: string[] = [];
+  for (const st of [localStorage, sessionStorage]) {
+    try {
+      if (typeof st?.length !== 'number' || typeof st.key !== 'function') continue;
+      for (let i = 0; i < st.length; i++) { const k = st.key(i); if (k && k.startsWith(`${goc}:`) && k !== `${goc}:${chu}`) ra.push(k); }
+    } catch { /* nuot-loi: trình duyệt chặn bộ nhớ — không có gì để dọn */ }
+  }
+  return ra;
+}
+/** Người khác đăng nhập vào máy: xoá phiếu dở người trước để lại (phiên hết hạn không đăng xuất). Phiếu đã đẩy lên máy chủ vẫn còn cho người đó. */
+export function donPhieuDoNguoiKhac(chu: string): void { for (const k of khoaNguoiKhac('ketoan.hop-thoai.v1', chu)) xoaKhoa(k); }
+
 /** Khoá cũ không chủ (trước BL-20): không biết của ai nên không hiện cho ai — xoá khi mở trang. */
 export function donKhoaKhongChu(): void { for (const g of KHOA_THEO_NGUOI) xoaKhoa(g); }
 donKhoaKhongChu();
@@ -128,9 +156,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const me = await api.get<SessionUser>('/api/v1/auth/me');
       // [2026-12-10 03:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2b (Q046-14, DOT-2 §5d-2b): còn mật khẩu tạm ⇒ cổng lõi chặn mọi đường khác, không hỏi quyền theo chi nhánh
       // nuot-loi: quyền theo chi nhánh là phần thêm; lỗi ⇒ coi như không có (như trước)
-      const q = me.mustChangePassword ? null : await api.get<{ branches: string[] | null; theoChiNhanh: Record<string, string[]>; camTheoChiNhanh?: Record<string, string[]> }>('/api/v1/quyen-chi-nhanh').catch(() => null);
+      const q = me.mustChangePassword ? null : await api.get<{ branches: string[] | null; theoChiNhanh: Record<string, string[]>; camTheoChiNhanh?: Record<string, string[]>; rong?: boolean }>('/api/v1/quyen-chi-nhanh').catch(() => null);
       datChuMay(chuCua(me)); // trước setUser: màn dựng sau đó đọc đúng thẻ, phiếu dở của người này
-      setUser({ ...me, branches: q?.branches ?? null, theoChiNhanh: q?.theoChiNhanh ?? {}, camTheoChiNhanh: q?.camTheoChiNhanh ?? {} });
+      donPhieuDoNguoiKhac(chuCua(me)); // BL-24 — UAT70: không để phiếu dở của người trước trên máy
+      setUser({ ...me, branches: q?.branches ?? null, theoChiNhanh: q?.theoChiNhanh ?? {}, camTheoChiNhanh: q?.camTheoChiNhanh ?? {}, chuaGiaoNoi: !!q?.rong });
     } catch (e) {
       // [2026-12-14 11:00 PM Nguyễn Văn Thủy] UXMH — chỉ đăng xuất khi phiên hết thật (401 sau khi đã thử làm mới); máy chủ đang dựng lại / mất mạng
       //   thì giữ phiên, thử lại sau vài giây (trước đây lỗi gì cũng xoá phiên ⇒ build dở tải lại là bị đăng xuất) (đóng góp)
@@ -159,12 +188,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadMe]);
 
   const logout = useCallback(() => {
-    // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): thu hồi phiên lõi ở máy chủ (xoá cookie làm mới); lỗi mạng không giữ người dùng lại
-    // nuot-loi: thu hồi phiên ở máy chủ là phần thêm; mạng lỗi vẫn đăng xuất ở máy (vé truy cập tự hết hạn sau 30 phút)
-    if (dungPhienLoi() && tokenStore.get()) void api.post('/api/v1/auth/logout').catch(() => undefined);
-    tokenStore.clear();
-    ketPhienMay(); // BL-20: người sau dùng chung máy không thấy thẻ, phiếu dở của người này
-    setUser(null);
+    void (async () => {
+      await chayTruocKetPhien(); // BL-24: đẩy phiếu dở lên máy chủ khi vé còn dùng được, rồi mới dọn khỏi máy
+      // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): thu hồi phiên lõi ở máy chủ (xoá cookie làm mới); lỗi mạng không giữ người dùng lại
+      // nuot-loi: thu hồi phiên ở máy chủ là phần thêm; mạng lỗi vẫn đăng xuất ở máy (vé truy cập tự hết hạn sau 30 phút)
+      if (dungPhienLoi() && tokenStore.get()) void api.post('/api/v1/auth/logout').catch(() => undefined);
+      tokenStore.clear();
+      ketPhienMay(); // BL-20: người sau dùng chung máy không thấy thẻ, phiếu dở của người này
+      setUser(null);
+    })();
   }, []);
 
   // Quyền = quyền toàn đơn vị + quyền của vai trò gán tại chi nhánh đang làm việc (đổi chi nhánh → menu / nút đổi theo).

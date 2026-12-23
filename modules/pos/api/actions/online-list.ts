@@ -7,17 +7,19 @@
 import { defineAction, z } from '@bizcity/module-sdk';
 import { listOnline } from '../online-orders.js';
 import { allowedBranch } from '../sales-report.js';
+// [2026-12-21 10:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-135: nhận thêm `branchCode` — tên tham số lõi nhận (THAM_SO_CHI_NHANH) để cộng quyền theo chi nhánh cho tài khoản bị giới hạn;
+//   `branch` giữ cho máy bán đang chạy (ưu tiên khi gửi cả hai); chi nhánh ngoài phạm vi → lõi trả 403 qua branchOf (đóng góp)
 
 export default defineAction({
   id: 'pos.online.list', title: 'Đơn online của cửa hàng (máy bán)', tags: ['Máy bán POS'],
   permission: 'pos:sell', effect: 'read', idempotency: 'none',
   errors: ['VALIDATION_ERROR', 'FORBIDDEN'],
-  input: z.object({ branch: z.string().trim().max(32).optional(), status: z.enum(['open', 'attention', 'new', 'confirmed', 'shipping', 'done', 'cancelled', 'any']).default('open'), q: z.string().max(100).optional() }),
+  input: z.object({ branch: z.string().trim().max(32).optional(), branchCode: z.string().trim().max(32).optional(), status: z.enum(['open', 'attention', 'new', 'confirmed', 'shipping', 'done', 'cancelled', 'any']).default('open'), q: z.string().max(100).optional() }),
   output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/online-orders' }, mcp: false, ai: 'read' },
-  branchOf: async (_ctx, i) => i.branch || null,
+  branchOf: async (_ctx, i) => i.branch || i.branchCode || null,
   handler: async (ctx, i) => ctx.data.module(async (tx) => {
-    const branch = await allowedBranch(ctx, tx, i.branch || undefined);
+    const branch = await allowedBranch(ctx, tx, i.branch || i.branchCode || undefined);
     const r = await listOnline(tx, branch, i.status, i.q);
     ctx.meta('branch', branch);
     ctx.meta('newCount', r.newCount);

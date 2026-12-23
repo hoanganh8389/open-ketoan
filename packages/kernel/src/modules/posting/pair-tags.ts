@@ -17,6 +17,8 @@ export interface RuleTags {
   reason?: string | null;
   gift?: boolean;
   program?: string | null;
+  /** NT-BH-133: cặp phần giảm của chương trình hạch toán thủ công (Nợ TK giảm giá / Có doanh thu). */
+  discount?: boolean;
   method?: string | null;
   leg?: 'in' | 'out';
   sameUnit?: boolean;

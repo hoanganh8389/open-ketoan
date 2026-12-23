@@ -2,10 +2,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import type { MenuItem } from '@ketoan/contracts';
-import { MODULES, moduleMenu } from './menu';
 import { useEnabledModules } from './useAppMenu';
 import { buildGon, groupOfPath, type GonGroup } from './menu-gon';
 import { usePhanRieng } from '@/lib/phanRieng';
+import { moduleGroupKey } from '../screens';
 
 // [2026-11-10 11:30 PM Nguyễn Văn Thủy] PHASE-026 — tắt lý do hạch toán thì ẩn màn Lý do – Tài khoản, Mặt hàng – Tài khoản khỏi menu (đóng góp)
 // [2026-11-21 kiennt] NT-MH-005 — MH01 (danh sách NCC mua hàng) không lên menu, kể cả mục Khác: NCC ở DM13; đường dẫn vẫn mở được (đóng góp)
@@ -20,9 +20,8 @@ export function useGonGroups(menu: MenuItem[]): GonGroup[] {
   const enabled = useEnabledModules();
   const phanRieng = usePhanRieng();
   return useMemo(() => {
-    const on = MODULES.filter((m) => !enabled || enabled.has(m.key));
-    const seen = new Set<string>();
-    const visible = on.flatMap((m) => moduleMenu(menu, m.key)).filter((g) => !seen.has(g.key) && seen.add(g.key));
+    // Nhóm menu = phân hệ máy chủ của màn: phân hệ tắt ở đơn vị thì màn của nó ẩn; Hệ thống luôn có.
+    const visible = menu.filter((g) => !enabled || g.key === moduleGroupKey('he-thong') || enabled.has(g.key.replace(/^mod-/, '')));
     return buildGon(dropPaths(visible, REASON_PATHS), phanRieng);
   }, [menu, enabled, phanRieng]);
 }

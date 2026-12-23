@@ -79,30 +79,34 @@ export type TraThayInput = {
   note?: string; rowVersion?: number;
 };
 
-export async function luuTraThay(ctx: ActionContext, i: TraThayInput) {
+// [2026-12-22 09:15 AM khanhtd] PHASE-044 — nhập Excel C70a-HD: lưu trong giao dịch có sẵn, dùng chung cho form và nhập Excel (đóng góp)
+/** Lưu một dòng trợ cấp trong giao dịch có sẵn (form, nhập Excel); trả id dòng. Cùng luật: kỳ đã ghi sổ, trùng quyết định, phạm vi chi nhánh. */
+export async function luuTraThayTx(ctx: ActionContext, tx: Tx, i: TraThayInput): Promise<string> {
   const v: BenefitValues = {
     kind: i.kind, decisionNo: i.decisionNo.trim(), decisionDate: i.decisionDate, days: i.days ?? null, amount: i.amount, payPeriod: i.payPeriod, note: (i.note ?? '').trim(),
   };
   if (!v.decisionNo) throw oneBlock('decisionNo', 'VALIDATION_ERROR', 'Nhập số quyết định / danh sách BHXH duyệt');
-  const id = await ctx.data.module(async (tx) => {
-    const e = await getEmployee(tx, i.employeeId);
-    if (!e) throw Errors.notFound(`nhân viên ${i.employeeId}`);
-    assertBranch(ctx, e.branch_code);
-    if (!i.id) {
-      await assertNotPosted(tx, v.payPeriod, e.branch_code);
-      await assertNoDup(tx, e.id, v, null);
-      return insertBenefit(tx, ctx.tenant.id, e.id, e.branch_code, v, ctx.actor.id);
-    }
-    const old = await getBenefit(tx, i.id, true);
-    if (!old || old.employee_id !== e.id) throw Errors.notFound(`trợ cấp ${i.id}`);
-    if (old.status !== 'active') throw Errors.conflict('Dòng trợ cấp đã huỷ — không sửa được', { cause: 'state' });
-    await assertNotPosted(tx, old.pay_period, old.branch_code);
-    await assertNotPosted(tx, v.payPeriod, old.branch_code);
-    await assertNoDup(tx, e.id, v, old.id);
-    if (i.rowVersion === undefined) throw oneBlock('rowVersion', 'VALIDATION_ERROR', 'Thiếu phiên bản bản ghi — tải lại rồi sửa');
-    if (!(await updateBenefit(tx, old.id, i.rowVersion, v, ctx.actor.id))) throw Errors.conflict('Dòng trợ cấp vừa được người khác sửa — tải lại', { cause: 'version' });
-    return old.id;
-  });
+  const e = await getEmployee(tx, i.employeeId);
+  if (!e) throw Errors.notFound(`nhân viên ${i.employeeId}`);
+  assertBranch(ctx, e.branch_code);
+  if (!i.id) {
+    await assertNotPosted(tx, v.payPeriod, e.branch_code);
+    await assertNoDup(tx, e.id, v, null);
+    return insertBenefit(tx, ctx.tenant.id, e.id, e.branch_code, v, ctx.actor.id);
+  }
+  const old = await getBenefit(tx, i.id, true);
+  if (!old || old.employee_id !== e.id) throw Errors.notFound(`trợ cấp ${i.id}`);
+  if (old.status !== 'active') throw Errors.conflict('Dòng trợ cấp đã huỷ — không sửa được', { cause: 'state' });
+  await assertNotPosted(tx, old.pay_period, old.branch_code);
+  await assertNotPosted(tx, v.payPeriod, old.branch_code);
+  await assertNoDup(tx, e.id, v, old.id);
+  if (i.rowVersion === undefined) throw oneBlock('rowVersion', 'VALIDATION_ERROR', 'Thiếu phiên bản bản ghi — tải lại rồi sửa');
+  if (!(await updateBenefit(tx, old.id, i.rowVersion, v, ctx.actor.id))) throw Errors.conflict('Dòng trợ cấp vừa được người khác sửa — tải lại', { cause: 'version' });
+  return old.id;
+}
+
+export async function luuTraThay(ctx: ActionContext, i: TraThayInput) {
+  const id = await ctx.data.module((tx) => luuTraThayTx(ctx, tx, i));
   return xemTraThay(ctx, id);
 }
 

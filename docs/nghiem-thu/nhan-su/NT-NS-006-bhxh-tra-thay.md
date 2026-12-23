@@ -52,5 +52,12 @@ Người lao động nghỉ ốm, thai sản, dưỡng sức sau ốm / sinh đ�
 ## 5. Chưa chốt
 
 - Quy tắc 6 (trợ cấp không vào thu nhập chịu thuế / BH) và 8 (chặn trùng số quyết định) là đề xuất.
-- Nhập file danh sách duyệt (C70a-HD) từ cổng BHXH: để sau, cần mẫu file thật đã làm sạch.
+- Nhập file danh sách duyệt (C70a-HD) từ cổng BHXH: để sau, cần mẫu file thật đã làm sạch. Từ 22/12/2026 có **Nhập Excel theo tệp mẫu của phần mềm** (chỉ thêm mới, cùng luật trùng quyết định `NS_BHXH_TT_DUP`). <!-- [2026-12-22 09:25 AM khanhtd] PHASE-044 — G11 / G12 / G22: nhập Excel C12-TS, C70a-HD; bảng kê 20-ĐKT-TH (đóng góp) -->
 - Đối chiếu (quy tắc 10): chỉ tính phiếu thu; tiền BHXH ghi bằng phiếu kế toán thì chưa tính. Cách tính theo tháng ghi sổ và kỳ trả là đề xuất, chờ kế toán xác nhận. <!-- [2026-12-21 01:51 PM khanhtd] G12: đối chiếu tiền BHXH chuyển về (đóng góp) -->
+
+## Kế toán trả lời 21/12/2026 <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) -->
+
+Mục này thay các điểm "chờ xác nhận" ở trên khi trùng nội dung.
+
+- **B7, B8:** quy tắc 6 và 8 — đồng ý.
+- Cách đối chiếu ở quy tắc 10 không có trong bản câu hỏi, vẫn chờ xác nhận. Tệp C70a-HD chưa nhận được.

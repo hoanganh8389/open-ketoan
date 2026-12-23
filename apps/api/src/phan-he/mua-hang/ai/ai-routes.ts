@@ -22,7 +22,7 @@ import { db } from '../../../db/client.js';
 import { authOf, requireAuthenticated, requirePermission } from '../../../core/auth.js';
 import { ok } from '../../../core/http.js';
 import { writeAudit } from '../../../core/audit.js';
-import { quyenThaoTac } from '../../../modules/access/man-hinh.js';
+import { perm } from '../../../modules/access/permissions.js';
 import { CAU_HINH_MAC_DINH, cauHinhInput, docCauHinh, layKetNoi, luuCauHinh, trangThaiKhoa } from './cau-hinh.js';
 import { goiAi } from './nha-cung-cap.js';
 import { KHUNG } from './khung-hop-dong.js';
@@ -30,17 +30,15 @@ import { chiTiet, daDungThang, ganVaoHopDong, ghiApDung, goiYMauHoc, lichSu, nha
 import { dsMauHoc, luuMauHoc, mauHocObject } from './mau-hoc.js';
 import { Errors } from '../../../core/errors.js';
 import { docTienDo, voiTienDo } from './tien-do.js';
-import './man-hinh-ai.js';
 
 const tags = ['AI nhận diện'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
-const Q = (tt: 'xem' | 'sua' | 'nhanDien') => quyenThaoTac('mua-hang.ai', tt);
 
 export async function aiRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
-  const xem = requirePermission(Q('xem'));
-  const nhan = requirePermission(Q('nhanDien'));
+  const xem = requirePermission(perm('mua-hang:ai-read'));
+  const nhan = requirePermission(perm('mua-hang:ai-recognize'));
 
   r.get('/api/v1/ai/trang-thai', { preHandler: nhan, schema: { tags, summary: 'AI nhận diện đã sẵn sàng chưa (bật, có khoá), lượt đã dùng trong tháng' },
     handler: async (req) => {
@@ -72,7 +70,7 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
 const aiActions: AnyActionDef[] = [
   defineAction({
     id: 'mua-hang.ai.cau-hinh', title: 'Lưu cấu hình AI (nhà cung cấp, mô hình, giới hạn) và đặt / xoá khoá API', tags,
-    get permission() { return Q('sua'); }, effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:ai-config-update'); }, effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
     // Trường khoá tên apiKey: nền tự che khi ghi bằng chứng / lưu phản hồi gửi lặp (redactSecrets) — không đặt tên tiếng Việt
     input: z.object({ cauHinh: cauHinhInput, apiKey: z.string().max(4000).nullish() }), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/ai/cau-hinh' }, mcp: false, ai: 'deny' },
@@ -88,7 +86,7 @@ const aiActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.ai.thu-ket-noi', title: 'Gọi thử AI bằng cấu hình đang lưu', tags,
-    get permission() { return Q('sua'); }, effect: 'write', sideEffects: ['external'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:ai-config-update'); }, effect: 'write', sideEffects: ['external'], idempotency: 'natural',
     input: z.object({}), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/ai/thu-ket-noi' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'ai_cau_hinh', objectId: () => 'ai' },
@@ -101,7 +99,7 @@ const aiActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.ai.nhan-dien-hop-dong', title: 'Nhận diện hợp đồng từ bản scan / ảnh / PDF bằng AI → đề xuất (không ghi hợp đồng)', tags,
-    get permission() { return Q('nhanDien'); }, effect: 'write', sideEffects: ['external'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:ai-recognize'); }, effect: 'write', sideEffects: ['external'], idempotency: 'natural',
     input: nhanDienInput, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/ai/hop-dong/nhan-dien', bodyLimit: 40 * 1024 * 1024 }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'ai_nhan_dien' },
@@ -112,7 +110,7 @@ const aiActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.ai.ap-dung', title: 'Ghi nhận kết quả nhận diện đã áp vào hợp đồng', tags,
-    get permission() { return Q('nhanDien'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:ai-recognize'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: z.object({ id: z.string().min(1).max(100), hopDong: z.string().trim().min(1).max(64), apVao: z.array(z.string().max(60)).max(60).default([]),
       suaLai: z.array(z.object({ truong: z.string().max(200), aiDoc: z.string().max(1000), dungLa: z.string().max(1000) })).max(100).default([]) }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/ai/nhat-ky/:id/ap-dung' }, mcp: false, ai: 'deny' },
@@ -121,7 +119,7 @@ const aiActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.ai.gan-hop-dong', title: 'Gắn văn bản rời đã nhận diện (phụ lục, thông báo chương trình, báo giá) vào hợp đồng gốc', tags,
-    get permission() { return Q('nhanDien'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:ai-recognize'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: z.object({ id: z.string().min(1).max(100), hopDong: z.string().trim().min(1).max(64) }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/ai/hop-dong/gan' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'contract', objectId: (i) => i.hopDong },
@@ -136,7 +134,7 @@ const aiActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'mua-hang.ai.mau-hoc', title: 'Thêm / sửa mẫu học của AI (tắt = ngừng dùng)', tags,
-    get permission() { return Q('sua'); }, effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
+    get permission() { return perm('mua-hang:ai-config-update'); }, effect: 'write', sideEffects: ['settings'], idempotency: 'natural',
     input: mauHocObject, output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/ai/mau-hoc' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'ai_mau_hoc', objectId: (i) => i.id ?? 'moi' },

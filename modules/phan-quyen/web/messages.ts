@@ -7,10 +7,10 @@
 export const messages = {
   vi: {
     'menu.group': 'Phân quyền',
-    'menu.editor': 'Phân quyền',
+    'menu.editor': 'Quản lý người dùng',
   },
   en: {
     'menu.group': 'Permissions',
-    'menu.editor': 'Permissions',
+    'menu.editor': 'User management',
   },
 } as const;

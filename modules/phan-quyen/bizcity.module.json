@@ -9,5 +9,6 @@
   "owners": ["@hoanganh8389"],
   "standard": "^1.0",
   "requires": { "capabilities": [] },
+  "settings": ["bizcity.phan_quyen.gioi_han_chat", "bizcity.phan_quyen.toan_don_vi", "bizcity.phan_quyen.quyen_nhay_cam", "bizcity.phan_quyen.bat_mat_khau"],
   "ui": { "icon": "ShieldCheck", "color": "#7c3aed", "order": 90 }
 }

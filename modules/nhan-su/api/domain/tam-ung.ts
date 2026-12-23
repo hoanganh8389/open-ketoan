@@ -4,23 +4,48 @@
 // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 / G07 (S044-16, S044-20): trần tạm ứng theo công đã làm, chặn chi chuyển khoản sau khi đổi số tài khoản (đóng góp)
 import { roundMoney } from '@bizcity/module-sdk';
 
-const addDays = (day: string, n: number) => {
-  const d = new Date(`${day}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
+// [2026-12-21 07:52 PM khanhtd] PHASE-044 — G03, G07 / NT-NS-001: số tài khoản đổi trước ngày chi ít nhất N ngày làm việc; trần tạm ứng theo số tiền; công nhập tay (kế toán trả lời 21/12) (đóng góp)
+import { lastDayOf } from './bao-hiem.js';
+import { addDays } from './nghi-viec.js';
+
+/** Trần tạm ứng mỗi người mỗi kỳ khi chưa cài (kế toán chốt 21/12/2026). */
+export const DEFAULT_ADVANCE_MAX = 5_000_000; // library-ok: mức tạm ứng tối đa của đơn vị (kế toán chốt 21/12/2026), không phải ngưỡng thanh toán không tiền mặt
+/** Số ngày làm việc tối thiểu từ lúc đổi số tài khoản tới ngày chi khi chưa cài (kế toán chốt 21/12/2026). */
+export const DEFAULT_HOLD_WORKDAYS = 1;
+
+/** Ngày làm việc = trừ Chủ nhật, chưa trừ ngày lễ (như báo trước nghỉ việc). */
+const isWorkday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay() !== 0;
 
 /**
- * Chi chuyển khoản vào số tài khoản vừa đổi: chặn khi ngày đổi nằm trong `holdDays` ngày trước ngày chi (kể cả cùng ngày, hoặc ngày chi lùi trước ngày đổi).
- * Ví dụ holdDays = 3, đổi ngày 10: chi ngày 10–13 bị chặn, từ ngày 14 chi được. `changedOn` trống (số nhập lúc tạo hồ sơ) hoặc holdDays = 0 → không chặn.
+ * Chi chuyển khoản vào số tài khoản vừa đổi: số phải đổi trước ngày chi ít nhất `holdDays` ngày làm việc.
+ * Ví dụ holdDays = 1: đổi thứ Sáu thì thứ Bảy chi được; đổi Chủ nhật thì thứ Hai chưa chi được, thứ Ba chi được; đổi cùng ngày chi thì chặn.
+ * `changedOn` trống (số nhập lúc tạo hồ sơ) hoặc holdDays = 0 → không chặn.
  */
 export function bankHoldBlocks(changedOn: string | null, payDate: string, holdDays: number): boolean {
   if (!changedOn || !(holdDays > 0)) return false;
-  return changedOn >= addDays(payDate, -holdDays);
+  let latest = payDate; // ngày muộn nhất được đổi: ngày làm việc thứ holdDays trước ngày chi
+  for (let k = 0; k < holdDays;) {
+    latest = addDays(latest, -1);
+    if (isWorkday(latest)) k += 1;
+  }
+  return changedOn > latest;
 }
 
 /** Ngày đầu tiên chi chuyển khoản được sau khi đổi số tài khoản. */
-export const bankHoldUntil = (changedOn: string, holdDays: number) => addDays(changedOn, holdDays + 1);
+export function bankHoldUntil(changedOn: string, holdDays: number): string {
+  let day = changedOn;
+  while (bankHoldBlocks(changedOn, day, holdDays)) day = addDays(day, 1);
+  return day;
+}
+
+/** Công nhập tay của kỳ tính tới ngày chi: không quá số ngày làm việc từ đầu kỳ tới ngày chi (số nhập có thể là công cả tháng). */
+export function enteredDaysUntil(period: string, entered: number, payDate: string): number {
+  const last = payDate < lastDayOf(period) ? payDate : lastDayOf(period);
+  if (payDate >= lastDayOf(period)) return entered;
+  let days = 0;
+  for (let d = `${period}-01`; d <= last; d = addDays(d, 1)) if (isWorkday(d)) days += 1;
+  return Math.min(entered, days);
+}
 
 /**
  * Trần tạm ứng của một người trong kỳ = công hưởng lương tới ngày chi × đơn giá ngày; đơn giá ngày = (lương HĐ + phụ cấp tính BHXH) / công chuẩn.

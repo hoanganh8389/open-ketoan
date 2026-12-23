@@ -5,13 +5,14 @@
  *
  * Ba lời gọi theo thứ tự (máy chủ module không tự lập được phiếu của phân hệ Kho — ctx.actions.call chỉ gọi action đọc):
  *   1. POST /api/v1/m/phieu-ban/orders/:id/transfers  { step: 'prepare' } — máy chủ kiểm lại, trả khuôn phiếu KHO01;
- *   2. POST /api/v1/kho/transfers                       — action Kho kho.transfer.create bằng phiên người bấm (quyền kho:chuyen-kho-lap);
+ *   2. POST /api/v1/kho/transfers                       — action Kho kho.transfer.create bằng phiên người bấm (quyền kho:transfer-create);
  *   3. POST …/transfers { step: 'record' }               — nối phiếu vào đơn (lịch sử, khung Giữ hàng). Bước 2 lỗi → { step: 'abort' }.
  * Bị từ chối: hộp thoại giữ nguyên dữ liệu đã nhập, tô ô lỗi theo error.details.findings (Q-CHUNG-07).
  */
 // [2026-11-25 Võ Hoàng] NGHIEM-THU — NT-BH-041: hộp thoại Lập chuyển kho cho đơn thiếu hàng (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, Field, Loading, Modal, errorText, useApi, useMutation, useQuery } from '@ketoan/ui-kit';
+import { useT, DataGrid, ErrorBox, Field, Loading, Modal, errorText, useApi, useMutation, useQuery } from '@ketoan/ui-kit';
 import { KHO_TRANSFERS, M, SOURCE_GROUP, vnd, type Order, type OrderTransfer, type TransferSources } from '../lib';
 
 type KhoDoc = { id: string | number; docNo: string; status: string };
@@ -32,6 +33,7 @@ export function LapChuyenKhoDialog({ order, live, onClose, onDone }: {
   onClose: () => void;
   onDone: (o: Order, text: string) => void;
 }) {
+  const { t } = useT();
   const api = useApi();
   const src = useQuery({ queryKey: ['phieu-ban', 'transfer-sources', order.id], queryFn: () => api.get<TransferSources>(`${M}/orders/${order.id}/transfer-sources`) });
   const [sel, setSel] = useState('');
@@ -94,7 +96,7 @@ export function LapChuyenKhoDialog({ order, live, onClose, onDone }: {
         <button className="btn btn-primary" disabled={!data || blocked || save.isPending || !data.canCreate}
           title={!data?.canCreate ? 'Cần quyền Lập phiếu chuyển kho (KHO01)' : blocked ? Object.values(local)[0] : 'Lập phiếu chuyển kho KHO01 về kho bán của đơn (xuất luôn)'}
           onClick={() => save.mutate()}>{save.isPending ? 'Đang lập…' : 'Lưu'}</button>
-        <button className="btn" disabled={save.isPending} onClick={onClose}>Thôi</button>
+        <button className="btn" disabled={save.isPending} onClick={onClose}>{t('ketoan:action.dismiss')}</button>
       </>}>
       {src.isLoading ? <Loading /> : src.error ? <ErrorBox error={errorText(src.error)} /> : data && (<>
         <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>
@@ -159,7 +161,7 @@ export function LapChuyenKhoDialog({ order, live, onClose, onDone }: {
           <Field label="Ghi chú (thêm vào sau &quot;Chuyển hàng cho đơn đặt hàng …&quot;)" full>
             <input className="input" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
           </Field>
-          {!data.canCreate && <div className="mh-check warn">⚠ Cần quyền Lập phiếu chuyển kho (KHO01) — nhờ quản trị cho quyền kho:chuyen-kho-lap</div>}
+          {!data.canCreate && <div className="mh-check warn">⚠ Cần quyền Lập phiếu chuyển kho (KHO01) — nhờ quản trị cho quyền kho:transfer-create</div>}
         </>)}
         {save.error && <div className="mh-bad" style={{ marginTop: 6 }}>{errorText(save.error)}</div>}
       </>)}

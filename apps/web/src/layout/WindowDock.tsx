@@ -12,23 +12,25 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
 import { useInRouterContext, useLocation, useNavigate } from 'react-router-dom';
 import { Minus, X, XCircle } from 'lucide-react';
 import { useT } from '@bizcity/web-shell/i18n';
-import { chuMay, khoaTheoNguoi, theoDoiChuMay } from '@/lib/auth';
+import { createDockStore, type DockWin } from '@bizcity/web-shell/dock-kit';
+import { BanGiaoPhieuDo } from './BanGiaoPhieuDo';
+import { chuMay, dangKyTruocKetPhien, khoaTheoNguoi, theoDoiChuMay } from '@/lib/auth';
+// [2026-12-22 11:36 AM Võ Hoàng] BL-24 — bản giữ đi theo người qua máy chủ (`core.draft.*`): đẩy lên khi gõ (gom 1,5 giây), kéo về khi đăng nhập, bàn giao / nhận (đóng góp)
+import { cuaPhieuDo, gopVoiMayChu, quyenBanGiao, thanLuu, tuMayChu, type BanGiu, type PhieuDoHead } from '@/lib/phieu-do-may-chu';
 
-interface Win { id: string; key?: string; label: string; tab: string; minimized: boolean; dirty: boolean; order: number; minimize: () => void; restore: () => void; close: () => void }
-
-let wins: Win[] = [];
-let order = 0;
-const subs = new Set<() => void>();
-const emit = () => { wins = [...wins]; subs.forEach((f) => f()); };
-const subscribe = (f: () => void) => { subs.add(f); return () => subs.delete(f); };
-const snapshot = () => wins;
+// [2026-12-22 02:17 PM Võ Hoàng] S047-50 — kho cửa sổ là `createDockStore` của lõi (dock-kit): thêm / cập nhật / gỡ, thu nhỏ cửa sổ khác cùng thẻ, mở lại theo khoá; lớp phiếu dở (BL-24) giữ ở app; chữ của thanh qua t() (vùng khung) (đóng góp)
+type Win = DockWin;
+/** Kho cửa sổ của thanh dưới (một kho cho cả app). */
+export const khoCuaSo = createDockStore();
+const wins = () => khoCuaSo.snapshot();
 const here = () => `${window.location.pathname}`;
 
 // [2026-11-26 06:10 PM Nguyễn Văn Thủy] DOCK — GIỮ HỘP THOẠI QUA TẢI LẠI TRANG / MẤT ĐIỆN: hộp thoại có khai "giu" ghi bản nháp vào
 // bộ nhớ máy (localStorage), mở lại trang thì màn chủ tự mở lại đúng phiếu, đúng nội dung đang nhập dở. Chỉ mất khi người dùng
 // đóng hẳn (✕ / Thoát / Đóng tất cả) hoặc ghi xong đóng. Đóng THẺ chứa hộp thoại không mất: ô ở thanh dưới vẫn còn (mờ),
 // bấm vào thì mở lại thẻ và phiếu (đóng góp)
-export interface GiuHopThoai { key: string; kind: string; tab: string; label: string; dirty: boolean; minimized: boolean; draft: unknown; at: number }
+/** BL-24: thêm `noi` (nơi lúc lập, không đổi theo ghế), `baseRev` (phiên bản chứng từ gốc lúc lưu), `docRef`, `may` (bản trên máy chủ). */
+export type GiuHopThoai = BanGiu;
 // [2026-12-21 11:48 AM Võ Hoàng] BL-20 — bản giữ theo bộ sổ và người dùng: khoá `ketoan.hop-thoai.v1:<id đơn vị>:<id người dùng>`; chưa đăng nhập thì không đọc,
 // không ghi; đổi người (đăng nhập / đăng xuất / phiên hết hạn) thì đọc lại từ khoá của người mới (UAT81) (đóng góp)
 const GIU_KEY = 'ketoan.hop-thoai.v1';
@@ -52,18 +54,136 @@ function ghiGiu(list: GiuHopThoai[]) {
   try { localStorage.setItem(k, JSON.stringify(list)); } catch { /* nuot-loi: đầy bộ nhớ / chế độ riêng tư: vẫn chạy, chỉ không giữ được */ }
   giuSubs.forEach((f) => f());
 }
-theoDoiChuMay(() => { giuCache = null; giuCacheChu = null; choGhi.clear(); giuSubs.forEach((f) => f()); });
-/** Ghi bản giữ của một hộp thoại. */
-export function datGiu(r: GiuHopThoai) { ghiGiu([...docGiu().filter((x) => x.key !== r.key), r]); }
-/** Bỏ bản giữ (đóng hẳn hộp thoại). */
-export function boGiu(key: string) { if (docGiu().some((x) => x.key === key)) ghiGiu(docGiu().filter((x) => x.key !== key)); }
+theoDoiChuMay(() => {
+  giuCache = null; giuCacheChu = null; choGhi.clear(); hen.forEach((t) => clearTimeout(t)); hen.clear(); coMayChu = undefined; datDuocGiao([]); giuSubs.forEach((f) => f());
+  if (chuMay()) void dongBoPhieuDo(); // BL-24: đăng nhập (máy này hay máy khác) ⇒ kéo phiếu dở của mình từ máy chủ về
+});
+/** Nội dung đem lên máy chủ của một bản giữ (để biết có đổi gì từ lần đẩy trước). */
+const noiDung = (r: GiuHopThoai) => JSON.stringify(thanLuu({ ...r, may: undefined }).payload);
+/** Ghi bản giữ của một hộp thoại. Nơi lúc lập và chứng từ gốc giữ như lần đầu (FR68); có đổi nội dung thì hẹn đẩy lên máy chủ. */
+export function datGiu(r: GiuHopThoai) {
+  const cu = docGiu().find((x) => x.key === r.key);
+  const moi: GiuHopThoai = { ...r, noi: cu?.noi ?? r.noi, docRef: cu?.docRef ?? r.docRef, baseRev: r.baseRev ?? cu?.baseRev, may: r.may ?? cu?.may };
+  const doi = !cu || noiDung(cu) !== noiDung(moi);
+  if (moi.may && doi) moi.may = { ...moi.may, daLen: false };
+  ghiGiu([...docGiu().filter((x) => x.key !== r.key), moi]);
+  if (doi) henDay(r.key);
+}
+/** Bỏ bản giữ (đóng hẳn hộp thoại); bản trên máy chủ cũng bỏ. */
+export function boGiu(key: string) {
+  const r = docGiu().find((x) => x.key === key);
+  if (!r) return;
+  ghiGiu(docGiu().filter((x) => x.key !== key));
+  if (r.may) void cuaPhieuDo().discard(r.may.id).catch((e: unknown) => console.warn('BL-24: không bỏ được phiếu dở trên máy chủ', e));
+}
+
+// [2026-12-22 11:36 AM Võ Hoàng] BL-24 — đồng bộ phiếu dở với máy chủ (FR70, FR82); máy chủ chưa có `core.draft.*` (lõi cũ) thì chỉ giữ trên máy như trước (đóng góp)
+/** Máy chủ có phiếu dở theo người không: chưa biết / có / không (404 — lõi đang ghim chưa có `core.draft.*`). */
+let coMayChu: boolean | undefined;
+const loi404 = (e: unknown) => (e as { status?: number } | null)?.status === 404;
+const hen = new Map<string, ReturnType<typeof setTimeout>>();
+const dangDay = new Map<string, Promise<void>>();
+function henDay(key: string) {
+  if (coMayChu === false || !chuMay()) return;
+  clearTimeout(hen.get(key));
+  hen.set(key, setTimeout(() => { hen.delete(key); void dayMot(key); }, 1500));
+}
+/** Đẩy một bản giữ lên máy chủ (mới hoặc phiên bản mới). Một bản một lượt; đang đẩy thì chờ lượt trước rồi xét lại. */
+async function dayMot(key: string): Promise<void> {
+  const truoc = dangDay.get(key);
+  if (truoc) await truoc;
+  const p = (async () => {
+    const chu = chuMay();
+    const r = docGiu().find((x) => x.key === key);
+    if (!chu || !r || coMayChu === false || r.may?.daLen || r.may?.choNhan) return;
+    try {
+      const d = await cuaPhieuDo().save(thanLuu(r));
+      coMayChu = true;
+      if (chuMay() !== chu) return;
+      const cur = docGiu().find((x) => x.key === key);
+      // nuot-loi: bỏ bản trên máy chủ là dọn thêm; hỏng thì lần đồng bộ sau người đó vẫn thấy và tự bỏ được
+      if (!cur) { await cuaPhieuDo().discard(d.id).catch(() => undefined); return; }
+      const conDoi = noiDung(cur) !== noiDung(r);
+      ghiGiu(docGiu().map((x) => (x.key === key ? { ...x, may: { id: d.id, version: d.version, daLen: !conDoi, choNhan: d.handoverTo } } : x)));
+      if (conDoi) henDay(key);
+    } catch (e) {
+      if (loi404(e) && !r.may) { coMayChu = false; return; } // lõi chưa có core.draft.*: giữ trên máy
+      if (r.may && (loi404(e) || (e as { status?: number }).status === 409)) {
+        // Phiếu đã sang người khác / bị bỏ / lưu ở máy khác: thôi đẩy, lần đồng bộ sau theo máy chủ.
+        ghiGiu(docGiu().map((x) => (x.key === key && x.may ? { ...x, may: { ...x.may, daLen: true } } : x)));
+      }
+      console.warn('BL-24: chưa đẩy được phiếu dở lên máy chủ, vẫn giữ trên máy', e);
+    }
+  })();
+  dangDay.set(key, p);
+  try { await p; } finally { if (dangDay.get(key) === p) dangDay.delete(key); }
+}
+/** Đẩy mọi bản giữ chưa lên máy chủ (đăng xuất chờ việc này — UAT70 "đẩy lên rồi xoá"). */
+export async function dayHetPhieuDo(): Promise<void> {
+  for (const [k, t] of hen) { clearTimeout(t); hen.delete(k); }
+  for (const r of docGiu()) if (!r.may?.daLen && !r.may?.choNhan) await dayMot(r.key);
+}
+dangKyTruocKetPhien(dayHetPhieuDo);
+
+let duocGiao: PhieuDoHead[] = [];
+const giaoSubs = new Set<() => void>();
+function datDuocGiao(ds: PhieuDoHead[]) { duocGiao = ds; giaoSubs.forEach((f) => f()); }
+/** Phiếu dở người khác đã giao cho người đang đăng nhập, chờ bấm Nhận. */
+export const phieuDuocGiao = (): PhieuDoHead[] => duocGiao;
+export const theoDoiDuocGiao = (f: () => void) => { giaoSubs.add(f); return () => { giaoSubs.delete(f); }; };
+
+let dangDongBo: Promise<{ coMayChu: boolean; incoming: PhieuDoHead[] }> | null = null;
+/** Đồng bộ với máy chủ: đẩy bản chưa lên, rồi kéo danh sách của mình (thêm phiếu máy khác, bỏ phiếu đã giao đi), lấy phiếu chờ nhận. */
+export function dongBoPhieuDo(): Promise<{ coMayChu: boolean; incoming: PhieuDoHead[] }> {
+  if (dangDongBo) return dangDongBo;
+  dangDongBo = (async () => {
+    const chu = chuMay();
+    if (!chu) return { coMayChu: false, incoming: [] };
+    try {
+      await dayHetPhieuDo();
+      const ds = await cuaPhieuDo().mine();
+      if (chuMay() !== chu) return { coMayChu: false, incoming: [] };
+      if (!ds) { coMayChu = false; datDuocGiao([]); return { coMayChu: false, incoming: [] }; }
+      coMayChu = true;
+      const list = await gopVoiMayChu(docGiu(), ds.drafts, async (id) => (await cuaPhieuDo().get(id)).draft);
+      if (chuMay() !== chu) return { coMayChu: false, incoming: [] };
+      ghiGiu(list);
+      datDuocGiao(ds.incoming);
+      return { coMayChu: true, incoming: ds.incoming };
+    } catch (e) {
+      console.warn('BL-24: chưa đồng bộ được phiếu dở với máy chủ, dùng bản trên máy', e);
+      return { coMayChu: coMayChu ?? false, incoming: duocGiao };
+    }
+  })().finally(() => { dangDongBo = null; });
+  return dangDongBo;
+}
+/** Máy chủ có phiếu dở theo người không (sau lần đồng bộ đầu). */
+export const mayChuCoPhieuDo = (): boolean | undefined => coMayChu;
+
+/** Giao một phiếu dở cho người khác (FR82). Máy chủ kiểm người nhận làm được bước đó ở nơi của phiếu; phiếu chỉ chuyển khi người nhận bấm Nhận. */
+export async function banGiaoPhieuDo(key: string, to: string): Promise<void> {
+  if (!docGiu().find((x) => x.key === key)?.may?.daLen) await dayMot(key);
+  const r = docGiu().find((x) => x.key === key);
+  if (!r?.may) throw Object.assign(new Error('Máy chủ chưa có phiếu dở theo người'), { code: 'KHONG_CO_MAY_CHU' });
+  const h = await cuaPhieuDo().handover(r.may.id, to, quyenBanGiao(r.kind));
+  ghiGiu(docGiu().map((x) => (x.key === key && x.may ? { ...x, may: { ...x.may, version: h.version, daLen: true, choNhan: h.handoverTo } } : x)));
+}
+/** Nhận một phiếu dở được giao: từ đây phiếu là của mình, mở lại được ở màn của nó. */
+export async function nhanPhieuDo(id: string): Promise<void> {
+  const d = await cuaPhieuDo().accept(id);
+  const rec = tuMayChu(d);
+  const trung = docGiu().some((x) => x.key === rec.key && x.may?.id !== d.id);
+  const ban = trung ? { ...rec, key: `${rec.key}:md${d.id}` } : rec;
+  ghiGiu([...docGiu().filter((x) => x.key !== ban.key), ban]);
+  datDuocGiao(duocGiao.filter((x) => x.id !== id));
+}
 /** Các hộp thoại đã giữ của một loại, thuộc một màn (đường dẫn) — màn chủ gọi lúc dựng để mở lại. */
 export function layGiu(kind: string, pathname: string): GiuHopThoai[] { return docGiu().filter((x) => x.kind === kind && x.tab.split('?')[0] === pathname); }
 // [2026-12-21 01:45 PM Võ Hoàng] BL-21 — hộp hỏi khi đủ 20 thẻ đánh dấu thẻ đang có phiếu dở (UAT72) (đóng góp)
 /** Màn (đường dẫn) có phiếu dở: bản giữ của người đang đăng nhập, hoặc hộp thoại đang mở có thay đổi chưa lưu. */
 export function coPhieuDo(pathname: string): boolean {
   const cung = (tab: string) => tab.split('?')[0] === pathname;
-  return docGiu().some((x) => cung(x.tab)) || wins.some((w) => w.dirty && cung(w.tab));
+  return docGiu().some((x) => cung(x.tab)) || wins().some((w) => w.dirty && cung(w.tab));
 }
 /** Thẻ đang đóng (TabWorkspace báo trước khi gỡ): hộp thoại trong thẻ đó gỡ ra nhưng KHÔNG mất bản giữ. */
 const dongThe = new Set<string>();
@@ -103,7 +223,7 @@ export function useDockWindow(onClose: () => void, dirty = false, key?: string, 
 }
 
 /** Mở lại hộp thoại theo khoá (vd `mh:<id phiếu>`) — bấm mở một phiếu đang mở (đã thu nhỏ) thì đưa nó lên, không mở trùng. */
-export function restoreDock(key: string) { wins.find((w) => w.key === key)?.restore(); }
+export function restoreDock(key: string) { khoCuaSo.restore(key); }
 
 /** Chữ của tiêu đề, các phần cách nhau một dấu cách (nhãn "Nháp", "Nhập ngoài đơn" không dính vào nhau); bỏ chữ của nút. */
 function textOf(el: Node): string {
@@ -125,7 +245,7 @@ function useDockInner(onClose: () => void, dirty: boolean, top: boolean, key?: s
   const tab = loc ? `${loc.pathname}${loc.search}` : here();
   const restore = useCallback(() => {
     // Hộp thoại khác đang mở cùng thẻ: thu nhỏ để không chồng lên nhau.
-    for (const w of wins) if (w.id !== id && !w.minimized && w.tab.split('?')[0] === tab.split('?')[0]) w.minimize();
+    khoCuaSo.yieldTab(id, tab);
     // [2026-11-25 Nguyễn Văn Thủy] mở lại = chuyển thẻ (state.tab), không chạy lại liên kết của thẻ (?moi=… mở phiếu mới đè phiếu đang dở) (đóng góp)
     if (nav && here() !== tab.split('?')[0]) nav(tab, { state: { tab: true } });
     setMin(false);
@@ -133,11 +253,9 @@ function useDockInner(onClose: () => void, dirty: boolean, top: boolean, key?: s
   useEffect(() => {
     if (!top) return;
     // Hộp thoại mới mở: hộp thoại khác đang mở cùng thẻ tự thu nhỏ (không chồng lên nhau).
-    for (const w of wins) if (!w.minimized && w.tab.split('?')[0] === tab.split('?')[0]) w.minimize();
-    wins.push({ id, key, label: '', tab, minimized: false, dirty, order: ++order, minimize: () => setMin(true), restore, close: () => closeRef.current() });
-    emit();
+    khoCuaSo.add({ id, key, label: '', tab, minimized: false, dirty, minimize: () => setMin(true), restore, close: () => closeRef.current() });
     return () => {
-      wins = wins.filter((w) => w.id !== id); emit();
+      khoCuaSo.remove(id);
       // Gỡ vì đóng hẳn → bỏ bản giữ; gỡ vì đóng thẻ / rời trang → giữ lại để mở lại sau.
       if (key && giuRef.current && !dangRoiTrang && !dongThe.has(tab.split('?')[0]!)) boGiu(key);
     };
@@ -147,7 +265,7 @@ function useDockInner(onClose: () => void, dirty: boolean, top: boolean, key?: s
     if (!top || !key || !giu) return;
     const ghi = () => {
       choGhi.delete(id);
-      const w = wins.find((x) => x.id === id);
+      const w = wins().find((x) => x.id === id);
       try { datGiu({ key, kind: giu.kind, tab, label: w?.label || 'Hộp thoại', dirty, minimized, draft: giu.draft(), at: docGiu().find((x) => x.key === key)?.at ?? Date.now() }); } catch { /* nuot-loi: bản nháp không ghi được (dữ liệu vòng) — hộp thoại vẫn chạy */ }
     };
     choGhi.set(id, ghi);
@@ -157,13 +275,9 @@ function useDockInner(onClose: () => void, dirty: boolean, top: boolean, key?: s
   // Cập nhật tên, trạng thái mỗi lần vẽ (chỉ báo khi có đổi).
   useEffect(() => {
     if (!top) return;
-    const w = wins.find((x) => x.id === id);
-    if (!w) return;
+    if (!wins().some((x) => x.id === id)) return;
     const label = (headRef.current ? textOf(headRef.current) : '').replace(/\s+/g, ' ').trim().slice(0, 70) || 'Hộp thoại';
-    if (w.label !== label || w.minimized !== minimized || w.dirty !== dirty || w.tab !== tab || w.restore !== restore) {
-      Object.assign(w, { label, minimized, dirty, tab, restore });
-      emit();
-    }
+    khoCuaSo.update(id, { label, minimized, dirty, tab, restore }); // chỉ báo khi có đổi
   });
   return { minimized: top && minimized, minimize: () => setMin(true), headRef, top };
 }
@@ -172,16 +286,23 @@ function useNavigateSafe(on: boolean) { try { return on ? useNavigate() : null; 
 
 /** Nút "—" đặt cạnh nút ✕ ở tiêu đề hộp thoại. */
 export function MinimizeButton({ onClick }: { onClick: () => void }) {
-  return <button type="button" className="win-min" data-view-ok onClick={onClick} aria-label="Thu nhỏ" title="Thu nhỏ xuống thanh dưới — giữ nguyên dữ liệu đang nhập, bấm ô ở thanh dưới để mở lại"><Minus size={15} /></button>;
+  const { t } = useT();
+  return <button type="button" className="win-min" data-view-ok onClick={onClick} aria-label={t('khung:cua_so.thu_nho')} title={t('khung:cua_so.thu_nho_tip')}><Minus size={15} /></button>;
 }
 
 /** Thanh dưới đáy — đặt một lần ở khung trang. */
 const subGiu = (f: () => void) => { giuSubs.add(f); return () => giuSubs.delete(f); };
+/** Bản giữ của người đang đăng nhập (vẽ lại khi đổi). */
+export function useBanGiu(): GiuHopThoai[] { return useSyncExternalStore(subGiu, docGiu); }
+/** Phiếu dở người khác giao cho mình, chờ Nhận. */
+export function useDuocGiao(): PhieuDoHead[] { return useSyncExternalStore(theoDoiDuocGiao, phieuDuocGiao); }
 export function WindowDock() {
   // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
   const { t } = useT();
-  const list = useSyncExternalStore(subscribe, snapshot);
+  const list = useSyncExternalStore(khoCuaSo.subscribe, khoCuaSo.snapshot);
   const giu = useSyncExternalStore(subGiu, docGiu);
+  const giao = useDuocGiao(); // BL-24: phiếu dở được giao cho mình
+  const [banGiao, setBanGiao] = useState(false);
   const nav = useNavigateSafe(true);
   // Hộp thoại đã giữ mà chưa dựng (thẻ chứa nó đã đóng / màn chưa mở lại): ô mờ — bấm để mở lại thẻ, màn tự mở lại phiếu.
   const ghosts = giu.filter((r) => !list.some((w) => w.key === r.key));
@@ -196,57 +317,70 @@ export function WindowDock() {
   }, [menu]);
   // Đổi thẻ (đường dẫn) → vẽ lại để tô đúng ô thuộc thẻ đang xem.
   useEffect(() => { const f = () => force((n) => n + 1); window.addEventListener('popstate', f); const t = setInterval(f, 800); return () => { window.removeEventListener('popstate', f); clearInterval(t); }; }, []);
-  useEffect(() => { document.body.classList.toggle('has-dock', list.length + ghosts.length > 0); return () => document.body.classList.remove('has-dock'); }, [list.length, ghosts.length]);
-  if (!list.length && !ghosts.length) return null;
+  // BL-24: đồng bộ phiếu dở với máy chủ mỗi phút và khi quay lại trang (thấy phiếu mới được giao, phiếu đã nhận đi).
+  useEffect(() => {
+    const f = () => { if (chuMay() && document.visibilityState !== 'hidden') void dongBoPhieuDo(); };
+    const t = setInterval(f, 60_000); window.addEventListener('focus', f);
+    return () => { clearInterval(t); window.removeEventListener('focus', f); };
+  }, []);
+  useEffect(() => { document.body.classList.toggle('has-dock', list.length + ghosts.length + giao.length > 0); return () => document.body.classList.remove('has-dock'); }, [list.length, ghosts.length, giao.length]);
+  if (!list.length && !ghosts.length && !giao.length) return null;
   const cur = here();
   /** Đóng nhiều hộp thoại một lượt; có phiếu chưa lưu thì hỏi lại một lần. */
   const closeMany = (ws: Win[], gs: GiuHopThoai[] = []) => {
     const dirty = [...ws.filter((w) => w.dirty), ...gs.filter((g) => g.dirty)];
-    if (dirty.length && !window.confirm(`${dirty.length} hộp thoại có thay đổi CHƯA LƯU:\n${dirty.map((w) => `• ${w.label}`).join('\n')}\n\nĐóng sẽ mất các thay đổi đó. Vẫn đóng ${ws.length + gs.length} hộp thoại?`)) return;
+    if (dirty.length && !window.confirm(t('khung:cua_so.hoi_dong', { n: dirty.length, ds: dirty.map((w) => `• ${w.label}`).join('\n'), tong: ws.length + gs.length }))) return;
     ws.forEach((w) => w.close());
     gs.forEach((g) => boGiu(g.key));
     setMenu(null);
   };
-  const moGhost = (g: GiuHopThoai) => nav?.(g.tab, { state: { tab: true } });
+  const moGhost = (g: GiuHopThoai) => {
+    nav?.(g.tab, { state: { tab: true } });
+    // BL-24: màn đang mở sẵn không dựng lại ⇒ báo cho màn tự mở lại phiếu dở này.
+    setTimeout(() => window.dispatchEvent(new CustomEvent('ketoan:mo-phieu-do', { detail: g })), 0);
+  };
   const ctx = (e: React.MouseEvent, id?: string) => { e.preventDefault(); setMenu({ x: Math.min(e.clientX, window.innerWidth - 230), y: e.clientY, id }); };
   const target = menu?.id ? list.find((w) => w.id === menu.id) : undefined;
   return (
-    <nav className="win-dock" aria-label="Hộp thoại đang mở" onContextMenu={(e) => ctx(e)}>
+    <nav className="win-dock" aria-label={t('khung:cua_so.nhan')} onContextMenu={(e) => ctx(e)}>
       {[...list].sort((a, b) => a.order - b.order).map((w) => {
         const active = !w.minimized && w.tab.split('?')[0] === cur;
         return (
-          <span key={w.id} className={`win-chip${active ? ' on' : ''}${w.minimized ? ' min' : ''}`} title={`${w.label}${w.dirty ? ' — chưa lưu' : ''}\n${active ? 'Bấm để thu nhỏ' : 'Bấm để mở lại'}${w.tab.split('?')[0] !== cur ? ' (ở thẻ khác)' : ''}`}
+          <span key={w.id} className={`win-chip${active ? ' on' : ''}${w.minimized ? ' min' : ''}`} title={`${w.label}${w.dirty ? ` — ${t('khung:cua_so.chua_luu')}` : ''}\n${active ? t('khung:cua_so.bam_thu_nho') : t('khung:cua_so.bam_mo_lai')}${w.tab.split('?')[0] !== cur ? ` ${t('khung:cua_so.o_the_khac')}` : ''}`}
             onClick={() => (active ? w.minimize() : w.restore())} onContextMenu={(e) => { e.stopPropagation(); ctx(e, w.id); }} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') (active ? w.minimize() : w.restore()); }}>
             {w.dirty && <i className="win-dirty" aria-label={t('dock.unsaved')} />}
             <span className="win-label">{w.label}</span>
-            <button type="button" className="win-close" title="Đóng hộp thoại này" onClick={(e) => { e.stopPropagation(); w.close(); }}><X size={12} /></button>
+            <button type="button" className="win-close" title={t('khung:cua_so.dong_mot')} onClick={(e) => { e.stopPropagation(); w.close(); }}><X size={12} /></button>
           </span>
         );
       })}
       {ghosts.map((g) => (
         <span key={`g-${g.key}`} className="win-chip min win-ghost" role="button" tabIndex={0}
-          title={`${g.label}${g.dirty ? ' — chưa lưu' : ''}
-Đã giữ lại (thẻ chứa phiếu đã đóng / vừa tải lại trang) — bấm để mở lại`}
+          title={`${g.label}${g.dirty ? ` — ${t('khung:cua_so.chua_luu')}` : ''}\n${t('khung:cua_so.da_giu')}`}
           onClick={() => moGhost(g)} onKeyDown={(e) => { if (e.key === 'Enter') moGhost(g); }}>
           {g.dirty && <i className="win-dirty" aria-label={t('dock.unsaved')} />}
           <span className="win-label">{g.label}</span>
-          <button type="button" className="win-close" title="Bỏ hẳn hộp thoại này" onClick={(e) => { e.stopPropagation(); closeMany([], [g]); }}><X size={12} /></button>
+          <button type="button" className="win-close" title={t('khung:cua_so.bo_han')} onClick={(e) => { e.stopPropagation(); closeMany([], [g]); }}><X size={12} /></button>
         </span>
       ))}
-      <button type="button" className="win-chip win-closeall" title="Đóng tất cả hộp thoại (có phiếu chưa lưu thì hỏi lại). Chuột phải vào ô để có thêm lựa chọn" onClick={() => closeMany(list, ghosts)}>
-        <XCircle size={14} /> Đóng tất cả
+      {giao.length > 0 && (
+        <button type="button" className="win-chip win-ghost" onClick={() => setBanGiao(true)}>{t('phieudo:chip_duoc_giao', { n: giao.length })}</button>
+      )}
+      {banGiao && <BanGiaoPhieuDo onClose={() => setBanGiao(false)} />}
+      <button type="button" className="win-chip win-closeall" title={t('khung:cua_so.dong_tat_ca_tip')} onClick={() => closeMany(list, ghosts)}>
+        <XCircle size={14} /> {t('khung:cua_so.dong_tat_ca')}
       </button>
       {menu && (
         <div className="ctx-menu win-ctx" style={{ left: menu.x, bottom: 'calc(var(--dock-h) + 4px)' }} onClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.preventDefault()}>
           {target && <>
-            <div className="ctx-h">{target.label}{target.dirty ? ' · chưa lưu' : ''}</div>
-            <button type="button" onClick={() => { (!target.minimized && target.tab.split('?')[0] === cur ? target.minimize() : target.restore()); setMenu(null); }}>{!target.minimized && target.tab.split('?')[0] === cur ? 'Thu nhỏ' : 'Mở lại'}</button>
-            <button type="button" className="danger" onClick={() => closeMany([target])}>Đóng ô này</button>
-            {list.length > 1 && <button type="button" className="danger" onClick={() => closeMany(list.filter((w) => w.id !== target.id))}>Đóng các ô khác ({list.length - 1})</button>}
+            <div className="ctx-h">{target.label}{target.dirty ? ` · ${t('khung:cua_so.chua_luu')}` : ''}</div>
+            <button type="button" onClick={() => { (!target.minimized && target.tab.split('?')[0] === cur ? target.minimize() : target.restore()); setMenu(null); }}>{!target.minimized && target.tab.split('?')[0] === cur ? t('khung:cua_so.thu_nho') : t('khung:cua_so.mo_lai')}</button>
+            <button type="button" className="danger" onClick={() => closeMany([target])}>{t('khung:cua_so.dong_o')}</button>
+            {list.length > 1 && <button type="button" className="danger" onClick={() => closeMany(list.filter((w) => w.id !== target.id))}>{t('khung:cua_so.dong_o_khac', { n: list.length - 1 })}</button>}
             <hr />
           </>}
-          <button type="button" onClick={() => { list.forEach((w) => !w.minimized && w.minimize()); setMenu(null); }}>Thu nhỏ tất cả</button>
-          <button type="button" className="danger" onClick={() => closeMany(list, ghosts)}>Đóng tất cả ({list.length})</button>
+          <button type="button" onClick={() => { list.forEach((w) => !w.minimized && w.minimize()); setMenu(null); }}>{t('khung:cua_so.thu_nho_tat_ca')}</button>
+          <button type="button" className="danger" onClick={() => closeMany(list, ghosts)}>{t('khung:cua_so.dong_tat_ca_n', { n: list.length })}</button>
         </div>
       )}
     </nav>

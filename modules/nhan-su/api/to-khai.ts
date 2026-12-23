@@ -16,7 +16,7 @@ import { Errors, roundMoney, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
 import { remindDays, settingText } from './cai-dat.js';
 import { deadlineState, lastDayOf } from './domain/bao-hiem.js';
-import { FIGURE_LABELS, allocate05KK, changedFigures, check05KK, declare05KK, pbtForm, quarterDeadline, quarterOf, type Figures } from './domain/to-khai.js';
+import { FIGURE_LABELS, allocate05KK, changedAllocation, changedFigures, check05KK, declare05KK, pbtForm, quarterDeadline, quarterOf, type Figures } from './domain/to-khai.js';
 import { periodRange } from './domain/thue-tncn.js';
 import { oneBlock, throwIfBlocked, vnToday } from './service.js';
 import { taxRows } from './store-qt.js';
@@ -81,7 +81,7 @@ export async function xemToKhai(ctx: ActionContext, i: { period?: string }) {
     return {
       period, ...range, figures, paid, findings, hqProvince: hq, allocation: { rows: allocation!.rows, hqPit: allocation!.hqPit, c14: allocation!.c14, form: pbt(payerTaxCode) }, deadline, daysLeft: due.daysLeft, state: due.state, history,
       next: last ? { seq: last.seq + 1, kind: 'bo-sung' as const } : { seq: 0, kind: 'lan-dau' as const },
-      changed: changedFigures(figures, last?.figures ?? null),
+      changed: changedFigures(figures, last?.figures ?? null), changedAllocation: last ? changedAllocation(allocation!.rows, last.allocation) : [],
       opening: openings.find((o) => o.status === 'open') ?? null, openings, khbs: khbsRows(figures, last?.figures ?? null),
     };
   });
@@ -94,7 +94,7 @@ export async function nopToKhai(ctx: ActionContext, i: { period: string; submitt
     const { figures, findings, allocation } = await compute(tx, i.period, hq);
     throwIfBlocked('Tờ khai chưa đạt kiểm trước khi nộp', findings);
     const last = await lastSubmitted(tx, i.period, true);
-    if (last && !changedFigures(figures, last.figures).length) {
+    if (last && !changedFigures(figures, last.figures).length && !changedAllocation(allocation!.rows, last.allocation).length) {
       throw oneBlock('period', 'NS_TK_NO_CHANGE', `Số liệu quý ${i.period} không đổi so với lần nộp ${last.seq ? `bổ sung lần ${last.seq}` : 'đầu'} — không có gì để khai bổ sung`);
     }
     const quarterEnd = periodRange(i.period)!.to;
@@ -179,6 +179,7 @@ export async function dongKhaiBoSung(ctx: ActionContext, i: { period: string; re
   declPeriod(i.period);
   const reason = i.reason.trim();
   if (!reason) throw oneBlock('reason', 'VALIDATION_ERROR', 'Ghi lý do đóng không khai');
+  const hq = (await settingText(ctx, 'taxHqProvince')) ?? '';
   await ctx.data.module(async (tx) => {
     const open = await openingFor(tx, i.period, true);
     if (!open) throw oneBlock('period', 'NS_TK_NOT_OPEN', `${kyLabel(i.period)} không có lần mở khai bổ sung nào đang hiệu lực`);
@@ -187,9 +188,33 @@ export async function dongKhaiBoSung(ctx: ActionContext, i: { period: string; re
     if (changed.length) {
       throw oneBlock('period', 'NS_TK_OPEN_CHANGED', `Số chỉ tiêu ${kyLabel(i.period).toLowerCase()} đã đổi so với lần nộp gần nhất (${changed.map((k) => `[${k.slice(1)}]`).join(', ')}) — ghi nhận nộp khai bổ sung, hoặc sửa bảng lại cho khớp rồi mới đóng`);
     }
+    const moved = last && !YEAR.test(i.period) ? changedAllocation((await compute(tx, i.period, hq)).allocation!.rows, last.allocation) : [];
+    if (moved.length) {
+      throw oneBlock('period', 'NS_TK_OPEN_CHANGED', `Phụ lục phân bổ 05-1/PBT đã đổi so với lần nộp gần nhất (chi nhánh ${moved.join(', ')}) — ghi nhận nộp khai bổ sung thay vì đóng`);
+    }
     await closeOpening(tx, open.id, { status: 'closed', reason }, ctx.actor.id);
   });
   return YEAR.test(i.period) ? xemQtt(ctx, { year: Number(i.period) }) : xemToKhai(ctx, { period: i.period });
+}
+
+// [2026-12-21 08:29 PM khanhtd] PHASE-044 — G08: kế toán chốt lệch 3335 với tờ khai hiện ở "Việc cần làm" (đóng góp)
+/** Phát sinh, số dư sổ của tài khoản thuế TNCN trong quý, mọi chi nhánh. Gọi ngoài ctx.data.module. */
+async function ledgerOf(ctx: ActionContext, account: string, range: { from: string; to: string }) {
+  const rows = await ctx.port(LEDGER).query({ from: `${range.from}-01`, to: lastDayOf(range.to), accounts: [account], groupBy: ['account'] });
+  const sum = (f: (x: (typeof rows)[number]) => number) => roundMoney(rows.reduce((a, x) => a + f(x), 0));
+  return { account, credit: sum((x) => x.credit), debit: sum((x) => x.debit), closing: sum((x) => -x.closing) };
+}
+
+/** Trong các quý hỏi, quý đã nộp tờ khai mà phát sinh Có của tài khoản trên sổ khác [42] đã khai. */
+export async function quyLech3335(ctx: ActionContext, account: string, quarters: readonly string[]): Promise<{ period: string; submittedDate: string }[]> {
+  const declared = await ctx.data.module(async (tx) => Promise.all(quarters.map((q) => lastSubmitted(tx, q))));
+  const out: { period: string; submittedDate: string }[] = [];
+  for (const d of declared) {
+    if (!d) continue;
+    const { credit } = await ledgerOf(ctx, account, quarterRange(d.period));
+    if (credit !== roundMoney(Number(d.figures.c42 ?? 0))) out.push({ period: d.period, submittedDate: d.submitted_date });
+  }
+  return out;
 }
 
 const cmp = (a: number | null, b: number | null) => (a === null || b === null ? 'na' : roundMoney(a) === roundMoney(b) ? 'match' : 'mismatch');
@@ -206,12 +231,7 @@ export async function doiChieu3335(ctx: ActionContext, i: { period?: string; acc
     const last = await lastSubmitted(tx, period);
     return { range, withheld: roundMoney(figures.c42), declared: last ? roundMoney(Number(last.figures.c42 ?? 0)) : null, declaredSeq: last?.seq ?? null, paid: roundMoney(paid) };
   });
-  let ledger: { account: string; credit: number; debit: number; closing: number } | null = null;
-  if (i.account) {
-    const rows = await ctx.port(LEDGER).query({ from: `${r.range.from}-01`, to: lastDayOf(r.range.to), accounts: [i.account], groupBy: ['account'] });
-    const sum = (f: (x: (typeof rows)[number]) => number) => roundMoney(rows.reduce((a, x) => a + f(x), 0));
-    ledger = { account: i.account, credit: sum((x) => x.credit), debit: sum((x) => x.debit), closing: sum((x) => -x.closing) };
-  }
+  const ledger = i.account ? await ledgerOf(ctx, i.account, r.range) : null;
   const checks = [
     { key: 'declared', label: 'Thuế khấu trừ trên bảng ↔ [42] đã khai', left: r.withheld, right: r.declared, state: cmp(r.withheld, r.declared) },
     { key: 'paid', label: 'Thuế khấu trừ trên bảng ↔ đã nộp', left: r.withheld, right: r.paid, state: cmp(r.withheld, r.paid) },

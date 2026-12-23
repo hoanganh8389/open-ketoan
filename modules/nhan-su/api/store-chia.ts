@@ -36,9 +36,9 @@ export async function splitVersions(tx: Tx, runId: string): Promise<Map<string, 
 export async function insertSplits(tx: Tx, tenantId: string, runId: string, home: string, rows: SplitRow[], versions: Map<string, number>, actor: string): Promise<void> {
   for (const r of rows) {
     await sql`
-      INSERT INTO mod_nhan_su.payroll_cost_splits (tenant_id, run_id, ledger_version, employee_id, from_branch, to_branch, hours, total_hours, cost, amount, created_by)
+      INSERT INTO mod_nhan_su.payroll_cost_splits (tenant_id, run_id, ledger_version, employee_id, from_branch, to_branch, hours, total_hours, cost, amount, ins_amount, created_by)
       VALUES (${tenantId}, ${runId}::bigint, ${versions.get(r.toBranch) ?? 1}, ${r.employeeId}::bigint, ${home}, ${r.toBranch}, ${r.hours}, ${r.totalHours}, ${r.cost},
-        ${r.amount}, ${actor})`.execute(tx);
+        ${r.amount}, ${r.insAmount}, ${actor})`.execute(tx);
   }
 }
 
@@ -52,12 +52,12 @@ export async function cancelSplits(tx: Tx, runId: string): Promise<void> {
   await sql`UPDATE mod_nhan_su.payroll_cost_splits SET status = 'cancelled', cancelled_at = now() WHERE run_id = ${runId}::bigint AND status = 'posted'`.execute(tx);
 }
 
-export type SplitListRow = { employee_id: string; employee_code: string; employee_name: string; to_branch: string; hours: string; total_hours: string; cost: string; amount: string };
+export type SplitListRow = { employee_id: string; employee_code: string; employee_name: string; to_branch: string; hours: string; total_hours: string; cost: string; amount: string; ins_amount: string };
 
 /** Dòng chia còn hiệu lực của một bảng lương (hiện ở chi tiết bảng lương). */
 export async function runSplits(tx: Tx, runId: string): Promise<SplitListRow[]> {
   return (await sql<SplitListRow>`
-    SELECT c.employee_id::text, e.code AS employee_code, e.full_name AS employee_name, c.to_branch, c.hours::text, c.total_hours::text, c.cost::text, c.amount::text
+    SELECT c.employee_id::text, e.code AS employee_code, e.full_name AS employee_name, c.to_branch, c.hours::text, c.total_hours::text, c.cost::text, c.amount::text, c.ins_amount::text
       FROM mod_nhan_su.payroll_cost_splits c JOIN mod_nhan_su.employees e ON e.id = c.employee_id
      WHERE c.run_id = ${runId}::bigint AND c.status = 'posted' ORDER BY c.to_branch, e.code`.execute(tx)).rows;
 }

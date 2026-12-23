@@ -2,6 +2,7 @@
  * Thu tiền theo hình thức thanh toán: mỗi hình thức một cột (thu của khách − trả lại khách),
  * mỗi dòng là một ngày hoặc một chi nhánh. Dùng để đối chiếu tiền nộp quỹ / ngân hàng.
  */
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
@@ -47,8 +48,8 @@ export function SalesPaymentsPage() {
             <div className="field">
               <label>Xem theo</label>
               <select className="select input w-md" value={f.groupBy} onChange={(e) => set({ groupBy: e.target.value })}>
-                <option value="day">Ngày</option>
-                <option value="branch">Chi nhánh</option>
+                <option value="day">{t('doc.date')}</option>
+                <option value="branch">{t('ketoan:org.branch')}</option>
               </select>
             </div>
           </>

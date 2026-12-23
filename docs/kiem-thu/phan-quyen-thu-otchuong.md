@@ -16,7 +16,7 @@
 | E | `thu.nguoi-xem@otchuong.local` | Người xem | — | Chỉ xem |
 | F | `thu.an-kiem-ke@otchuong.local` | Người xem | Hạn chế "THU - Ẩn kiểm kê" (Cấm xem kiểm kê) | Ẩn hẳn một màn |
 
-Vai trò "THU - Lập kiểm kê": nền Người xem, Cho `kho:kiem-ke-lap`, `kho:kiem-ke-sua`, `kho:chuyen-kho-xem`.
+Vai trò "THU - Lập kiểm kê": nền Người xem, Cho `kho:stock-count-create`, `kho:stock-count-update`, `kho:transfer-read`.
 
 **Mẹo:** mở mỗi tài khoản ở một cửa sổ ẩn danh riêng để so sánh song song. Đổi chi nhánh làm việc bằng nút trên thanh trên cùng (**Alt + B**).
 
@@ -88,13 +88,13 @@ Gán ở HT12: vai trò đơn vị **ktt01 tại OC01** + **Người xem tại O
 | # | Bước | Mong đợi | Kết quả |
 |---|---|---|---|
 | 1 | Đăng nhập (mật khẩu của bạn), Alt + B | Chỉ **OC01, OC02** | ☐ |
-| 2 | Các màn nghiệp vụ | Hiện chỉ xem — vì `ktt01` (nền Người xem) **chưa có luật Cho nào**. Muốn thử lập phiếu ở OC01: HT12 → vai trò ktt01 → Cho quyền (vd `quy:phieu-thu-lap`, `documents:write`) | ☐ |
+| 2 | Các màn nghiệp vụ | Hiện chỉ xem — vì `ktt01` (nền Người xem) **chưa có luật Cho nào**. Muốn thử lập phiếu ở OC01: HT12 → vai trò ktt01 → Cho quyền (vd `quy:receipt-voucher-create`, `documents:write`) | ☐ |
 
 ## TC08 — Tự dựng tình huống của bạn (admin `otchuong`)
 
 | # | Bước | Mong đợi | Kết quả |
 |---|---|---|---|
-| 1 | HT12 → Vai trò của đơn vị → Thêm vai trò **Hạn chế**, Cấm 1 quyền chi tiết bất kỳ (vd `ke-toan:phieu-ke-toan-lap`, `tai-san:the-tai-san-lap`, `thue:to-khai-gtgt-luu`, `mua-hang:chinh-sach-xoa`) | Lưu được; quyền chi tiết hiện trong danh sách quyền | ☐ |
+| 1 | HT12 → Vai trò của đơn vị → Thêm vai trò **Hạn chế**, Cấm 1 quyền chi tiết bất kỳ (vd `ke-toan:journal-voucher-create`, `tai-san:asset-card-create`, `thue:vat-return-save`, `mua-hang:policy-delete`) | Lưu được; quyền chi tiết hiện trong danh sách quyền | ☐ |
 | 2 | Gán cho tài khoản C hoặc D, đăng nhập lại tài khoản đó | Nút tương ứng **biến mất**; bấm qua đường khác thì máy chủ báo **"Không có quyền "…" ở màn …"** | ☐ |
 | 3 | HT12 → Người dùng → gán vai trò Kế toán **tại một chi nhánh** (vd OC03) cho tài khoản E | E đăng nhập lại: Alt + B chỉ OC03; ở OC03 có đủ nút Kế toán | ☐ |
 | 4 | Thu hồi lần gán ở bước 3 | E đăng nhập lại: trở về Người xem, mọi chi nhánh | ☐ |

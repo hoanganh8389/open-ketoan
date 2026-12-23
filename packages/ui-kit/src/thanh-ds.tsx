@@ -3,10 +3,11 @@
 /**
  * Thanh danh sách chung (BIZCITY-EXTENSION §3f). Bản thật là `ThanhDanhSach` của khung giao diện (khuôn NT-MH-039, như MH11):
  *   <div className="card"> → TheDanhSach (nếu chia nhóm) → ThanhDanhSach → DataGrid gon.
- * Ở đây chỉ có chữ ký và hai hook thuần (`useNutBang`, `useBoLoc`) — không cần khung, cùng hình dạng với hook của app.
+ * Ở đây chỉ có chữ ký. Ba hook (`useNutBang`, `useBoLoc`, `useChonDong`) do khung cung cấp qua `provideUiKit` (S047-46: không giữ bản chép thứ hai).
  */
 // [2026-12-15 07:40 AM Võ Hoàng] PHASE-047 — S047-37: 1.9.0-draft §3g — `chon` (thanh "Đã chọn N") + `useChonDong` (cột ô tích) như MH11; `nutChinh` / `nutRieng` không dùng cho màn mới (đóng góp)
-import { createElement, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
+// [2026-12-22 11:39 AM Võ Hoàng] S047-46 — bỏ bản chép useNutBang / useBoLoc / useChonDong: ba hook là của khung (UiKitListImpl, mặt tiền ở index.tsx); `thaoTac` (việc của màn, như ActionDef của lõi), `can`, `LuaChonThem.quyen`; `useChonDong` nhận `resetOn` (G4) (đóng góp)
+import type { ComponentType, ReactNode } from 'react';
 import type { GridColumn } from './grid';
 
 /** Nối nút Xuất Excel / Thiết lập cột của thanh với `DataGrid` (`exportRef={b.xuat}`, `columnsRef={b.cot}`). */
@@ -14,7 +15,19 @@ export interface NutBang { xuat: { current: (() => void) | null }; cot: { curren
 /** Ngăn Bộ lọc bên phải: ô lọc là `children`, chỉ áp khi bấm Lọc. Dựng bằng `useBoLoc(...).boLoc(<…ô…/>)`. */
 export interface BoLocDanhSach { soLoc: number; onMo: () => void; onLoc: () => void; onMacDinh: () => void; children: ReactNode }
 /** Một lựa chọn của nút Thêm ▾. */
-export interface LuaChonThem { key: string; label: string; onClick: () => void }
+export interface LuaChonThem { key: string; label: string; onClick: () => void; /** Quyền cần có để thấy lựa chọn này (hỏi qua `can` của thanh). */ quyen?: string }
+/**
+ * Việc của màn trên thanh (Đối chiếu, Đồng bộ…) — không phải lập phiếu (`them`), không phải việc trên dòng (`chon`).
+ * Cùng nghĩa trường với `ActionDef` của lõi (open-silk `list-actions`): quyền ẩn nút, `keepWhenDenied` thì khoá kèm lý do, `disabledReason` có thì khoá, `confirm` hỏi trước khi chạy.
+ */
+export interface ThaoTacThanh {
+  id: string; label: string; run: () => unknown;
+  /** Chú thích khi rê chuột. */ title?: string;
+  /** Có thì vẽ nút biểu tượng (tên hiện khi rê chuột); không thì nút chữ. */ icon?: ReactNode;
+  permission?: string; keepWhenDenied?: boolean; deniedReason?: string;
+  /** Có lý do thì nút khoá và nói lý do. */ disabledReason?: string;
+  confirm?: { title: string; body?: string; confirmLabel?: string; danger?: boolean };
+}
 
 export interface ListToolbarProps {
   /** Ô Chi nhánh dạng cây (mã cách nhau dấu phẩy, rỗng = tất cả trong phạm vi), có thể kèm phân kho. */
@@ -27,8 +40,12 @@ export interface ListToolbarProps {
   nutChinh?: ReactNode;
   /** Nút Thêm ▾: `chinh` = bấm phần chữ; `luaChon` = danh sách ở mũi tên (rỗng = không mũi tên). */
   them?: { chinh?: LuaChonThem; luaChon: LuaChonThem[] };
-  /** @deprecated §3g: không dùng — việc lập vào `them.luaChon`, việc trên dòng vào `chon`. */
+  /** @deprecated §3g: không dùng — việc lập vào `them.luaChon`, việc trên dòng vào `chon`, việc của màn vào `thaoTac`. */
   nutRieng?: ReactNode;
+  /** Việc của màn, đứng sau nút Thêm (S047-46). */
+  thaoTac?: readonly ThaoTacThanh[];
+  /** Hỏi quyền cho `thaoTac` và lựa chọn Thêm có `quyen` — thường `useCan()`. Không khai = không lọc. */
+  can?: (quyen: string) => boolean;
   lamMoi?: () => void;
   nhapExcel?: () => void;
   /** Có thì hiện Xuất Excel / Thiết lập cột. */
@@ -47,46 +64,18 @@ export interface ListToolbarProps {
 export interface ChonDongThanh { so: number; boChon: () => void; thaoTac: ReactNode }
 export interface TheDanhSachProps<K extends string = string> { ds: readonly (readonly [K, ReactNode])[]; chon: K; onChon: (k: K) => void }
 
-/** Bản thật khung giao diện cung cấp (tuỳ chọn — khung cũ không có thì mặt tiền vẽ hàng nút tối thiểu). */
+/** Kết quả của `useBoLoc`: bản nháp, đặt một trường, số lọc đang khác mặc định, dựng `boLoc` cho thanh. */
+export interface BoLocNhap<T> { nhap: T; dat: <K extends keyof T>(k: K, v: T[K]) => void; soLoc: number; boLoc: (children: ReactNode) => BoLocDanhSach }
+/** Kết quả của `useChonDong`: cột ô tích, dòng đã chọn, số dòng, bỏ chọn. */
+export interface ChonDongKetQua<T> { cot: GridColumn<T>; daChon: T[]; so: number; boChon: () => void }
+/** `resetOn`: một giá trị đổi (bộ lọc đang áp, lần tải) thì xoá hết lựa chọn (G4). */
+export interface ChonDongTuyChon { resetOn?: readonly unknown[] }
+
+/** Bản thật khung giao diện cung cấp (tuỳ chọn — khung cũ không có thì mặt tiền vẽ hàng nút tối thiểu; ba hook thì bắt buộc khi màn dùng). */
 export interface UiKitListImpl {
   ThanhDanhSach?: ComponentType<ListToolbarProps>;
   TheDanhSach?: ComponentType<TheDanhSachProps>;
-}
-
-/** Hai ô nhớ cho Xuất Excel / Thiết lập cột của một bảng. */
-export function useNutBang(): NutBang {
-  return { xuat: useRef<(() => void) | null>(null), cot: useRef<(() => void) | null>(null) };
-}
-
-/**
- * Bản nháp của ngăn Bộ lọc.
- *   const bl = useBoLoc({ kenh }, (v) => setKenh(v.kenh), { kenh: '' });
- *   ô trong ngăn: value={bl.nhap.kenh} onChange={(e) => bl.dat('kenh', e.target.value)};  thanh: boLoc={bl.boLoc(<>…ô…</>)}
- * Số trên nút phễu = số trường đang khác mặc định.
- */
-export function useBoLoc<T extends Record<string, unknown>>(dangAp: T, apDung: (v: T) => void, macDinh: T) {
-  const [nhap, setNhap] = useState<T>(dangAp);
-  const dat = <K extends keyof T>(k: K, v: T[K]) => setNhap((x) => ({ ...x, [k]: v }));
-  const soLoc = (Object.keys(macDinh) as (keyof T)[]).filter((k) => dangAp[k] !== macDinh[k]).length;
-  const boLoc = (children: ReactNode): BoLocDanhSach => ({ soLoc, onMo: () => setNhap(dangAp), onMacDinh: () => setNhap(macDinh), onLoc: () => apDung(nhap), children });
-  return { nhap, dat, soLoc, boLoc };
-}
-
-/**
- * Cột ô tích chọn nhiều dòng (§3g, như MH11): `columns={[ch.cot, ...cot]}` và `chon={{ so: ch.so, boChon: ch.boChon, thaoTac }}` ở thanh.
- * Ô tiêu đề chọn / bỏ chọn mọi dòng của `rows`; dòng rời khỏi `rows` thì tự rời khỏi lựa chọn.
- */
-export function useChonDong<T>(rows: readonly T[], key: (r: T) => string) {
-  const [chon, setChon] = useState<ReadonlySet<string>>(() => new Set());
-  const daChon = useMemo(() => rows.filter((r) => chon.has(key(r))), [rows, chon, key]);
-  const tatCa = rows.length > 0 && daChon.length === rows.length;
-  const dung = (e: { stopPropagation: () => void }) => e.stopPropagation();
-  const cot: GridColumn<T> = {
-    key: '__chon', width: 34, noFilter: true, noSort: true, value: () => '',
-    header: createElement('input', { type: 'checkbox', className: 'uxc-o-chon', 'aria-label': 'Chọn mọi dòng', title: 'Chọn / bỏ chọn mọi dòng đang hiện', checked: tatCa, onClick: dung,
-      onChange: (e: { target: { checked: boolean } }) => setChon(e.target.checked ? new Set(rows.map(key)) : new Set()) }),
-    render: (r: T) => createElement('input', { type: 'checkbox', className: 'uxc-o-chon', 'aria-label': 'Chọn dòng', checked: chon.has(key(r)), onClick: dung,
-      onChange: (e: { target: { checked: boolean } }) => setChon((x) => { const n = new Set(x); if (e.target.checked) n.add(key(r)); else n.delete(key(r)); return n; }) }),
-  };
-  return { cot, daChon, so: daChon.length, boChon: () => setChon(new Set()) };
+  useNutBang?: () => NutBang;
+  useBoLoc?: <T extends Record<string, unknown>>(dangAp: T, apDung: (v: T) => void, macDinh: T) => BoLocNhap<T>;
+  useChonDong?: <T>(rows: readonly T[], key: (r: T) => string, opts?: ChonDongTuyChon) => ChonDongKetQua<T>;
 }

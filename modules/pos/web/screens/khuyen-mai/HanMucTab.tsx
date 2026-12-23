@@ -4,8 +4,9 @@
  * Đọc `/api/v1/sale-programs` và `/api/v1/sale-programs/report` (giữ nguyên API).
  */
 // [2026-11-15 09:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: danh sách + báo cáo chương trình có hạn mức trong module pos (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useMemo, useState, type ReactNode } from 'react';
-import { DataGrid, ErrorBox, Loading, ThanhDanhSach, errorText, useApi, useBoLoc, useChonDong, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
+import { useT, DataGrid, ErrorBox, Loading, ThanhDanhSach, errorText, useApi, useBoLoc, useChonDong, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import type { ThanhCon } from './Drafts';
 import { Badge, RangeLayout, SideStats, ngay, useRange, vnd } from '../../lib';
 import { PROGRAM_STATE, offerText, type Program, type ProgramKind, type ProgramState, type ReportRow } from './han-muc';
@@ -103,6 +104,7 @@ export function HanMucList({ onOpen, thanh }: { onOpen: (p: Program) => void; /*
 // [2026-12-07 11:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G3: khung báo cáo chung ghim bên trái (Kỳ, chi nhánh tích chọn, Loại; Tìm kiếm mới tải), số tổng xếp dọc dưới nút, bảng bên phải (đóng góp)
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B5: báo cáo "Theo hạn mức" của thẻ Báo cáo — đầu bảng là thống kê hạn mức SL / ngân sách của chương trình (bảng trên thẻ Có hạn mức cũ) (đóng góp)
 export function HanMucReport({ today, dauBang }: { today: string; /** Khối đặt trên bảng (NT-BH-099: thống kê hạn mức SL / ngân sách). */ dauBang?: ReactNode }) {
+  const { t } = useT();
   const api = useApi();
   const r = useRange({ from: `${today.slice(0, 8)}01`, to: today, kind: '' });
   const { from, to } = r.applied;
@@ -127,7 +129,7 @@ export function HanMucReport({ today, dauBang }: { today: string; /** Khối đ�
   }, [items]);
   return (
     <RangeLayout r={r} id="pos-bao-cao-han-muc" ghim more={(
-      <label className="rp-field"><span>Loại</span><select className="select input" value={r.draft.kind ?? ''} onChange={(e) => r.setDraft({ ...r.draft, kind: e.target.value })}><option value="">Tất cả</option>{kinds.map((k) => <option key={k.code} value={k.code}>{k.name}</option>)}</select></label>
+      <label className="rp-field"><span>{t('ketoan:field.type')}</span><select className="select input" value={r.draft.kind ?? ''} onChange={(e) => r.setDraft({ ...r.draft, kind: e.target.value })}><option value="">{t('ketoan:choice.all')}</option>{kinds.map((k) => <option key={k.code} value={k.code}>{k.name}</option>)}</select></label>
     )} side={q.data ? (
       <SideStats title="Số tổng" items={[
         { key: 'quota', label: 'Hạn mức', value: totals.quota, hint: 'Cộng hạn mức của các cửa hàng đang xem' },
@@ -144,10 +146,10 @@ export function HanMucReport({ today, dauBang }: { today: string; /** Khối đ�
           {/* vf-ngoai-le: hạn mức theo cửa hàng — ô chương trình gộp dọc qua các cửa hàng (rowSpan), bảng chung chưa gộp ô dọc (đóng góp) */}
           <table className="grid-table" style={{ width: '100%' }}>
             <thead><tr>
-              <th>Chương trình</th><th>Cửa hàng</th><th className="num" title="Hạn mức của cửa hàng">Hạn mức</th><th className="num" title="Đã dùng từ đầu chương trình">Đã dùng</th>
-              <th className="num">Còn lại</th><th title="Phần đã dùng trên hạn mức">Tiến độ</th>
+              <th>{t('ketoan:trade.program')}</th><th>Cửa hàng</th><th className="num" title="Hạn mức của cửa hàng">Hạn mức</th><th className="num" title="Đã dùng từ đầu chương trình">Đã dùng</th>
+              <th className="num">{t('ketoan:amount.remaining')}</th><th title="Phần đã dùng trên hạn mức">Tiến độ</th>
               <th className="num" title="Tốc độ dùng so với thời gian đã trôi: trên 100 = dùng nhanh hơn kế hoạch (sắp hết sớm), dưới 100 = chậm (còn tồn)">Tốc độ</th>
-              <th className="num" title="Số lượng dùng trong khoảng ngày lọc">Trong kỳ</th><th className="num" title="Giá trị quà / tiền giảm trong kỳ">Giá trị trong kỳ</th><th className="num" title="Số phiếu bán trong kỳ">Số phiếu</th>
+              <th className="num" title="Số lượng dùng trong khoảng ngày lọc">Trong kỳ</th><th className="num" title="Giá trị quà / tiền giảm trong kỳ">Giá trị trong kỳ</th><th className="num" title="Số phiếu bán trong kỳ">{t('ketoan:voucher.slip_number')}</th>
             </tr></thead>
             <tbody>
               {groups.map(([code, rows]) => rows.map((r, i) => (

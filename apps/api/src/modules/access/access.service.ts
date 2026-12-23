@@ -42,6 +42,7 @@ export const accessService = {
       isActive: u.is_active,
       lastLoginAt: u.last_login_at,
       createdAt: u.created_at,
+      invitedBy: u.invited_by, // [2026-12-22 07:40 PM Nguyễn Văn Thủy] HT12-CHUAN — cột Người tạo (ẩn mặc định) ở danh sách tài khoản (đóng góp)
     }));
   },
 

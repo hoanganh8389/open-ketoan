@@ -1,0 +1,80 @@
+{
+  "$schema": "./_schema.json",
+  "module": "loyalty",
+  "label": "Điểm thành viên",
+  "groups": [
+    {
+      "key": "policy",
+      "label": "Điểm thành viên",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "loyalty:read",
+          "action": "read",
+          "label": "Xem điểm thành viên: chính sách tích điểm của cửa hàng, số dư / lô / lịch sử điểm của khách (máy bán, kế toán)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer"
+          ]
+        },
+        {
+          "key": "loyalty:policy-create",
+          "action": "create",
+          "label": "Chính sách tích điểm — lập nháp (sửa từ bản hiện hành, áp cho nhiều cửa hàng) — vai trò khác do quản trị gán ở HT12 (NT-BH-039)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        },
+        {
+          "key": "loyalty:policy-update",
+          "action": "update",
+          "label": "Chính sách tích điểm — sửa nháp, gửi duyệt (chương trình, đổi điểm, cài đặt + hạng) — vai trò khác do quản trị gán ở HT12 (NT-BH-039)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        },
+        {
+          "key": "loyalty:policy-approve",
+          "action": "approve",
+          "label": "Chính sách tích điểm — duyệt / từ chối, duyệt = phát hành cho máy bán; người lập không tự duyệt (NT-BH-039)",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        },
+        {
+          "key": "loyalty:adjustment-create",
+          "action": "adjustment-create",
+          "label": "Điều chỉnh điểm tay — lập yêu cầu cộng / trừ điểm kèm lý do — vai trò khác do quản trị gán ở HT12 (NT-BH-039)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        },
+        {
+          "key": "loyalty:adjustment-approve",
+          "action": "adjustment-approve",
+          "label": "Điều chỉnh điểm tay — duyệt / từ chối, duyệt = ghi sổ điểm; người lập không tự duyệt (NT-BH-039)",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -15,11 +15,14 @@ export type OrderRow = {
   approved_by: string | null; approved_at: Date | null; returned_reason: string | null; transferred_by: string | null;
   transferred_at: Date | null; cancelled_reason: string | null; row_version: number; total: string; line_count: number;
   bounced_on: string | null; bounced_reason: string | null; bounced_by: string | null; bounced_at: Date | null;
+  split_from: string | null; split_from_no: string | null; retry_of: string | null; retry_of_no: string | null;
 };
 const COLS = sql`o.id::text, o.run_id::text, o.period, o.branch_code, o.doc_no, o.pay_date::text, o.reason_code, o.cash_reason_code, o.note,
   o.status, o.created_by, o.created_at, o.submitted_by, o.submitted_at, o.approved1_by, o.approved1_at, o.approved_by, o.approved_at,
   o.returned_reason, o.transferred_by, o.transferred_at, o.cancelled_reason, o.row_version,
-  o.bounced_on::text, o.bounced_reason, o.bounced_by, o.bounced_at,
+  o.bounced_on::text, o.bounced_reason, o.bounced_by, o.bounced_at, o.split_from::text, o.retry_of::text,
+  (SELECT x.doc_no FROM mod_nhan_su.payroll_orders x WHERE x.id = o.split_from) AS split_from_no,
+  (SELECT x.doc_no FROM mod_nhan_su.payroll_orders x WHERE x.id = o.retry_of) AS retry_of_no,
   (SELECT COALESCE(sum(l.amount), 0)::text FROM mod_nhan_su.payroll_order_lines l WHERE l.order_id = o.id) AS total,
   (SELECT count(*)::int FROM mod_nhan_su.payroll_order_lines l WHERE l.order_id = o.id) AS line_count`;
 
@@ -45,6 +48,7 @@ export const toOrder = (r: OrderRow, label: (s: string) => string) => {
     approved1By: r.approved1_by, approved1At: iso(r.approved1_at), approvedBy: r.approved_by, approvedAt: iso(r.approved_at),
     returnedReason: r.returned_reason, transferredBy: r.transferred_by, transferredAt: iso(r.transferred_at), cancelledReason: r.cancelled_reason,
     bouncedOn: r.bounced_on, bouncedReason: r.bounced_reason, bouncedBy: r.bounced_by, bouncedAt: iso(r.bounced_at),
+    splitFrom: r.split_from, splitFromNo: r.split_from_no, retryOf: r.retry_of, retryOfNo: r.retry_of_no,
     version: r.row_version,
   };
 };
@@ -85,11 +89,11 @@ export async function orderLines(tx: Tx, orderId: string): Promise<OrderLineRow[
 export type OrderHead = { payDate: string; reasonCode: string; cashReasonCode: string | null; note: string };
 export type OrderLineValues = { employeeId: string; amount: number; method: PayMethod; cashNote: string | null; bankAccount: string | null; bankName: string | null };
 
-export async function insertOrder(tx: Tx, tenantId: string, run: { id: string; period: string; branch_code: string }, h: OrderHead, actor: string): Promise<string> {
+export async function insertOrder(tx: Tx, tenantId: string, run: { id: string; period: string; branch_code: string }, h: OrderHead, actor: string, retryOf: string | null = null): Promise<string> {
   const id = (await sql<{ id: string }>`
-    INSERT INTO mod_nhan_su.payroll_orders (tenant_id, run_id, period, branch_code, doc_no, pay_date, reason_code, cash_reason_code, note, created_by, updated_by)
+    INSERT INTO mod_nhan_su.payroll_orders (tenant_id, run_id, period, branch_code, doc_no, pay_date, reason_code, cash_reason_code, note, retry_of, created_by, updated_by)
     VALUES (${tenantId}, ${run.id}::bigint, ${run.period}, ${run.branch_code}, ${`LC-${run.period}-${run.branch_code}`}, ${h.payDate}::date, ${h.reasonCode},
-      ${h.cashReasonCode}, ${h.note}, ${actor}, ${actor})
+      ${h.cashReasonCode}, ${h.note}, ${retryOf}::bigint, ${actor}, ${actor})
     RETURNING id::text`.execute(tx)).rows[0]!.id;
   await sql`UPDATE mod_nhan_su.payroll_orders SET doc_no = left(doc_no || '-' || id::text, 64) WHERE id = ${id}::bigint`.execute(tx);
   return id;
@@ -148,12 +152,36 @@ export async function orderOfPayment(tx: Tx, paymentId: string): Promise<{ id: s
      WHERE l.payment_id = ${paymentId}::bigint AND o.status = 'transferred'`.execute(tx)).rows[0] ?? null;
 }
 
-/** Lệnh ngân hàng trả về mà bảng lương của lệnh chưa ở "đã chi" (lương treo), theo phạm vi chi nhánh. */
+/**
+ * Tách lệnh đã chuyển khi ngân hàng chỉ trả về một số người: các dòng đó sang lệnh mới ở trạng thái "ngân hàng trả về" (chép đầu lệnh, người lập,
+ * người duyệt, người chuyển); lệnh gốc giữ các dòng chuyển được. Trả id lệnh mới.
+ */
+// [2026-12-21 07:54 PM khanhtd] PHASE-044 — G13 / NT-NS-004: tách lệnh chuyển được / không chuyển được, chi lại trên lệnh không chuyển được (kế toán trả lời 21/12) (đóng góp)
+export async function splitBounced(tx: Tx, orderId: string, employeeIds: readonly string[], b: { on: string; reason: string }, actor: string): Promise<string> {
+  const id = (await sql<{ id: string }>`
+    INSERT INTO mod_nhan_su.payroll_orders (tenant_id, run_id, period, branch_code, doc_no, pay_date, reason_code, cash_reason_code, note, status, created_by, created_at,
+           submitted_by, submitted_at, approved1_by, approved1_at, approved_by, approved_at, transferred_by, transferred_at,
+           bounced_on, bounced_reason, bounced_by, bounced_at, split_from, retry_of, updated_by)
+    SELECT tenant_id, run_id, period, branch_code, 'LC-' || period || '-' || branch_code, pay_date, reason_code, cash_reason_code, note, 'bounced', created_by, created_at,
+           submitted_by, submitted_at, approved1_by, approved1_at, approved_by, approved_at, transferred_by, transferred_at,
+           ${b.on}::date, ${b.reason}, ${actor}, now(), id, retry_of, ${actor}
+      FROM mod_nhan_su.payroll_orders WHERE id = ${orderId}::bigint
+    RETURNING id::text`.execute(tx)).rows[0]!.id;
+  await sql`UPDATE mod_nhan_su.payroll_orders SET doc_no = left(doc_no || '-' || id::text, 64) WHERE id = ${id}::bigint`.execute(tx);
+  await sql`UPDATE mod_nhan_su.payroll_order_lines SET order_id = ${id}::bigint WHERE order_id = ${orderId}::bigint AND employee_id = ANY(${employeeIds.map(Number)}::bigint[])`.execute(tx);
+  await sql`UPDATE mod_nhan_su.payroll_orders SET row_version = row_version + 1, updated_by = ${actor}, updated_at = now() WHERE id = ${orderId}::bigint`.execute(tx);
+  return id;
+}
+
+/** Lệnh ngân hàng trả về còn người chưa được chi lại từ lúc trả về (lương treo), theo phạm vi chi nhánh. */
 export async function bouncedOpen(tx: Tx, branches: readonly string[] | null): Promise<OrderRow[]> {
   if (branches && !branches.length) return [];
   return (await sql<OrderRow>`
     SELECT ${COLS} FROM mod_nhan_su.payroll_orders o JOIN mod_nhan_su.payroll_runs r ON r.id = o.run_id
      WHERE o.status = 'bounced' AND r.status = 'posted'
+       AND EXISTS (SELECT 1 FROM mod_nhan_su.payroll_order_lines l WHERE l.order_id = o.id
+                    AND NOT EXISTS (SELECT 1 FROM mod_nhan_su.payroll_payments p WHERE p.run_id = o.run_id AND p.employee_id = l.employee_id
+                                     AND p.kind = 'salary' AND p.status = 'active' AND p.created_at > o.bounced_at))
        AND ${branches ? sql`o.branch_code = ANY(${[...branches]})` : sql`true`}
      ORDER BY o.bounced_on, o.id`.execute(tx)).rows;
 }

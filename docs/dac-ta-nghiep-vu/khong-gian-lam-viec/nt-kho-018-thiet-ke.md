@@ -1,9 +1,10 @@
 # Thiết kế NT-KHO-018 · Quy tắc mã hàng theo đơn vị: giữ mã nguồn cho đơn vị không dùng mã ngành / nhãn / nhóm (đề xuất ADR)
 <!-- [2026-12-21 03:45 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018: đề xuất khoá cài đặt bizcity.item.code_rule (segmented | free) để đơn vị bán lẻ giữ mã nguồn khi nhập dữ liệu khởi đầu; bản thiết kế chờ chủ dự án duyệt rồi nâng thành ADR (đóng góp) -->
+<!-- [2026-12-21 05:15 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018: Võ Hoàng báo chủ dự án đã duyệt hướng này 21/12; chốt Q-MA-1 (bịt lỗ hổng cùng PR code), Q-MA-2 (giữ segmented / free); khoá đã khai ở registry; chờ chủ dự án nâng thành ADR kèm dấu (đóng góp) -->
 
 > © 2026 Johnny Chu (Chu Hoàng Anh) / BizCity — kiến trúc Bizcity Core Framework.
 
-- **Trạng thái:** Đề xuất ADR, chờ chủ dự án Johnny Chu – Chu Hoàng Anh duyệt. Khi duyệt, chủ dự án (hoặc người được giao) nâng bản này thành ADR mang số kế tiếp (`node scripts/so-tiep-theo.mjs adr`) kèm dấu R-SIG. Chưa có mã; phần danh mục mặt hàng chưa làm trước khi có ADR trên `main` (R-FLOW-2).
+- **Trạng thái:** Đề xuất ADR, chờ chủ dự án Johnny Chu – Chu Hoàng Anh duyệt. Khi duyệt, chủ dự án (hoặc người được giao) nâng bản này thành ADR mang số kế tiếp (`node scripts/so-tiep-theo.mjs adr`) kèm dấu R-SIG. Chưa có mã; phần danh mục mặt hàng chưa làm trước khi có ADR trên `main` (R-FLOW-2). **Cập nhật 21/12/2026:** Võ Hoàng báo chủ dự án đã duyệt hướng này; khoá `bizcity.item.code_rule` đã khai ở registry, mã làm theo bản này. Việc nâng thành ADR có dấu vẫn chờ chủ dự án.
 - **Ngày:** 2026-12-21 · **Người đề xuất:** Võ Hoàng · **Mức Kernel:** không chạm Kernel. Phần sửa nằm ở danh mục mặt hàng (`apps/api/src/modules/catalog/`) và form mặt hàng.
 - **Đầu vào:** phiếu [NT-KHO-018](../../nghiem-thu/kho/NT-KHO-018-nhap-ton-khoi-dau-tep-8-cot.md). Một đơn vị bán lẻ rau củ quả gửi tệp tồn để nhập lên UAT. Tệp có 8 cột, xuất từ phần mềm bán hàng cũ, và dùng mã nguồn của phần mềm đó.
 - **Nền:**
@@ -104,7 +105,7 @@ Test `apps/api/test/nt-kho-018-quy-tac-ma.test.ts` (đề xuất, chưa tạo) t
 
 Thêm: `selfcheck`, `npm run typecheck`, `cd apps/api && npx vitest run test/phan-quyen`.
 
-## Câu hỏi mở cho chủ dự án
+## Câu hỏi đã chốt (Võ Hoàng, 21/12/2026)
 
-- **Q-MA-1:** D-MA-3 (bịt lỗ hổng) đi cùng PR này hay tách PR riêng? Đề xuất: cùng PR, có test ở mục 1.
-- **Q-MA-2:** Tên giá trị `segmented | free` đã ổn chưa? Phương án khác: `nganh-nhan-nhom | ma-nguon`.
+- **Q-MA-1:** D-MA-3 (bịt lỗ hổng) đi cùng PR code của NT-KHO-018, có test ở mục 1.
+- **Q-MA-2:** giữ tên giá trị `segmented | free`.

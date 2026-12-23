@@ -17,7 +17,7 @@
 
 ## 2. Cách làm
 1. **Phạm vi** (Q1): kênh là **thông tin nội bộ của module bán hàng**, **không sửa lõi, không lên sổ** (sổ cái / BH02 không lọc theo kênh).
-2. **Danh mục kênh** (Q2): màn mới "Kênh bán hàng" trong module `pos` (chủ của kênh): mã, tên, loại **online / offline**, thứ tự, đang dùng / ngừng dùng. Kế toán khai. **Nạp sẵn 14 nguồn của POS cũ** (Gần shop, Giới thiệu, Hotline, Zalo, Website, Khác, Facebook CT, Facebook CN, IG-Tik Tok CT, IG-Tik Tok CN, Livestream CT, Livestream CN, TMĐT-Shopee, TMĐT-Lazada). Kênh đã dùng thì chỉ **ngừng dùng**, không xoá (ECP-13). Quyền theo luật đăng ký quyền: xem bằng `catalog:read`; `pos:kenh-ban-lap`, `pos:kenh-ban-sua`, `pos:kenh-ban-xoa` (ngừng dùng).
+2. **Danh mục kênh** (Q2): màn mới "Kênh bán hàng" trong module `pos` (chủ của kênh): mã, tên, loại **online / offline**, thứ tự, đang dùng / ngừng dùng. Kế toán khai. **Nạp sẵn 14 nguồn của POS cũ** (Gần shop, Giới thiệu, Hotline, Zalo, Website, Khác, Facebook CT, Facebook CN, IG-Tik Tok CT, IG-Tik Tok CN, Livestream CT, Livestream CN, TMĐT-Shopee, TMĐT-Lazada). Kênh đã dùng thì chỉ **ngừng dùng**, không xoá (ECP-13). Quyền theo luật đăng ký quyền: xem bằng `catalog:read`; `pos:sales-channel-create`, `pos:sales-channel-update`, `pos:sales-channel-delete` (ngừng dùng).
 3. **Đơn / phiếu mang kênh:** máy bán lấy danh sách kênh đang dùng từ khởi động máy (thay danh sách viết cứng), đơn lưu mã kênh; mã kênh không có / đã ngừng → từ chối. **BH10** chọn kênh trên phiếu (lấy danh mục của module `pos` qua action đọc). Đơn cũ không có kênh → coi là kênh mặc định (Gần shop). Bản sao đơn về website ghi tên kênh vào ô nguồn bán như cũ.
 4. **Báo cáo theo kênh:** BH13 và BH10 lọc theo kênh; báo cáo "Bán hàng theo kênh" (kênh × cửa hàng × khoảng ngày: số đơn, doanh thu, khuyến mại, trả hàng, thực thu; tách online / offline), xuất Excel.
 5. **Để sau** (Q3, Q4): chương trình khuyến mại theo kênh; giá bán theo kênh (cần lõi bảng giá — gom vào đề xuất lõi cùng ngày hiệu lực / duyệt giá).
@@ -31,7 +31,7 @@
 | Máy bán gửi mã kênh lạ / đã ngừng | Từ chối, báo rõ |
 | BH10 lập phiếu kênh "Livestream CT" | Phiếu lưu kênh; BH10 lọc theo kênh được |
 | Báo cáo bán theo kênh 01–18/11 | Mỗi kênh × cửa hàng: số đơn, doanh thu, trả hàng, thực thu; gồm cả đơn máy bán và phiếu BH10 |
-| Người không có `pos:kenh-ban-lap` thêm kênh | 403 |
+| Người không có `pos:sales-channel-create` thêm kênh | 403 |
 
 ## 4. Đã chốt (18/11/2026, Võ Hoàng)
 | # | Câu hỏi | Chốt |
@@ -57,7 +57,7 @@
 | 4. Mã kênh lạ / đã ngừng | ĐẠT — 400 `POS_SALE_SOURCE` (`cause` unknown / inactive) kèm câu rõ; không gửi → Gần shop; máy cũ gửi tên "Zalo" → nhận `ZALO`; đơn mất mạng gửi bù kênh đã ngừng vẫn nhận |
 | 5. BH10 kênh "Livestream CT" | ĐẠT ở API — phiếu lưu `saleChannel` + `saleChannelName`, duyệt giữ kênh, `GET /docs?saleChannel=` lọc được; kênh lạ → `POS_SALE_SOURCE`. Ô chọn kênh trên khung màn BH10 (`apps/web`, ngoài phạm vi giữ chỗ) — việc tiếp |
 | 6. Báo cáo bán theo kênh | ĐẠT — `GET /api/v1/m/pos/reports/channels`: kênh × cửa hàng, số đơn, doanh thu, khuyến mại, trả hàng, thực thu, tổng online / offline; gồm đơn máy bán + phiếu BH10 đã duyệt; lọc `branchCodes`; Excel ở thẻ "Bán hàng theo kênh" |
-| 7. Không có `pos:kenh-ban-lap` thêm kênh | ĐẠT — người xem 403 (thêm, sửa); kế toán viên ngừng dùng 403 (`pos:kenh-ban-xoa` chỉ chủ đơn vị, kế toán trưởng) |
+| 7. Không có `pos:sales-channel-create` thêm kênh | ĐẠT — người xem 403 (thêm, sửa); kế toán viên ngừng dùng 403 (`pos:sales-channel-delete` chỉ chủ đơn vị, kế toán trưởng) |
 
 ## 6. Lịch sử thay đổi
 | Ngày | Thay đổi |

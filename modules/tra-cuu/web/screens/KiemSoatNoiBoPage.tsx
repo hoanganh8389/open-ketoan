@@ -4,29 +4,39 @@
  *   B  công nợ nội bộ giữa các đơn vị: từng chiều (phải thu / phải trả) hai sổ có khớp không, chứng từ nào lệch, còn mở bao nhiêu
  *      [2026-12-20 09:15 PM Nguyễn Văn Thủy] BL-02 — số thuần bằng 0 không còn hiện là khớp; bấm cặp mở chi tiết hai chiều theo chứng từ
  * Chỉ đọc. Bấm dòng A mở hộp xem chứng từ ngay trên màn (bộ lọc giữ nguyên). Quyền: reports:read như hai API nó gọi.
+ * [2026-12-21 10:30 PM kiennt] BL-14 — phần trên là trung tâm kiểm soát chuỗi (M01, TrungTamKiemSoat.tsx): tám chỉ số, năm số phải hành động,
+ *   cây đơn vị. Bộ lọc (kỳ, chi nhánh, đơn vị thu hẹp, chỉ số đang mở, trang, thẻ, lọc A / B) nằm trên địa chỉ để Quay lại giữ nguyên (đóng góp)
  */
 import { useMemo, useState } from 'react';
+import { MAC_DINH, docThamSo, locCap, locHang, viThamSo, type ThamSo } from '../lib/trung-tam-kiem-soat';
+import { TrungTamKiemSoat } from './TrungTamKiemSoat';
 import { BranchCheckList, ChungTuKeToan, DataGrid, Empty, ErrorBox, FilterLayout, KpiCards, Loading, Modal, PageHeader, PeriodField, TheDanhSach, errorText, useApi, useQuery, type GridColumn } from '@ketoan/ui-kit';
 import { CAN_CU, soNgayCho, tenDong, trangThaiCap, xepCap, xepCho, type CapDonVi, type ChiTietCap, type DoiSoatCap, type DongCho, type DongChungTu, type HangCho } from '../lib/kiem-soat-noi-bo';
 
 type The = 'hang' | 'cap';
 const ngay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-/** Hàng chờ có thể xuất từ lâu: mặc định nhìn lại 12 tháng. */
-const macDinh = () => { const n = new Date(); return { from: ngay(new Date(n.getFullYear() - 1, n.getMonth(), 1)), to: ngay(n), branchCodes: '' }; };
+/** Kỳ mặc định: tháng hiện tại (chỉ số chi phí theo kỳ). */
+const macDinh = (): ThamSo => { const n = new Date(); return { ...MAC_DINH, from: ngay(new Date(n.getFullYear(), n.getMonth(), 1)), to: ngay(n) }; };
+/** Hàng chờ có thể xuất từ lâu: thẻ A nhìn lại ít nhất 12 tháng tính tới cuối kỳ. */
+const tuHangCho = (from: string, to: string) => { const lui = `${Number(to.slice(0, 4)) - 1}${to.slice(4, 8)}01`; return from < lui ? from : lui; };
 
 export function KiemSoatNoiBoPage() {
   const api = useApi();
-  const [f, setF] = useState(macDinh);
-  const [the, setThe] = useState<The>('hang');
+  // Bộ lọc đọc từ địa chỉ và ghi lại mỗi lần đổi (replaceState): mở màn khác rồi Quay lại vẫn đúng kỳ, phạm vi, chỉ số, trang.
+  const [f, setF] = useState<ThamSo>(() => docThamSo(window.location.search, macDinh()));
+  const ghi = (n: ThamSo) => { const s = viThamSo(n); window.history.replaceState(window.history.state, '', `${window.location.pathname}${s ? `?${s}` : ''}`); return n; };
+  const set = (p: Partial<ThamSo>) => setF((x) => ghi({ ...x, ...p }));
+  const the = f.the;
+  const setThe = (t: The) => set({ the: t });
   const [mo, setMo] = useState<string | null>(null);
   const [cap, setCap] = useState<CapDonVi | null>(null);
-  const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
-  const qa = useQuery({ queryKey: ['tra-cuu', 'ksnb', 'hang', f], queryFn: () => api.get<HangCho>('/api/v1/reports/stock-transfers', { ...f, status: 'pending' }) });
-  // Đối soát cặp cộng cả sổ nội bộ tới ngày xem, nặng ở đơn vị nhiều cửa hàng: chỉ tải khi mở thẻ B.
-  const qb = useQuery({ queryKey: ['tra-cuu', 'ksnb', 'cap', f.to], enabled: the === 'cap', staleTime: 300_000, queryFn: () => api.get<DoiSoatCap>('/api/v1/reports/internal-pairs', { to: f.to }) });
+  const loc = { from: tuHangCho(f.from, f.to), to: f.to, branchCodes: f.branchCodes };
+  const qa = useQuery({ queryKey: ['tra-cuu', 'ksnb', 'hang', loc], queryFn: () => api.get<HangCho>('/api/v1/reports/stock-transfers', { ...loc, status: 'pending' }) });
+  // Đối soát cặp cộng cả sổ nội bộ tới ngày xem, nặng ở đơn vị nhiều cửa hàng: giữ 5 phút; số "cặp lệch" ở phần trên cũng đọc từ đây.
+  const qb = useQuery({ queryKey: ['tra-cuu', 'ksnb', 'cap', f.to], staleTime: 300_000, queryFn: () => api.get<DoiSoatCap>('/api/v1/reports/internal-pairs', { to: f.to }) });
   const a = qa.data, b = qb.data;
-  const dongA = useMemo(() => xepCho(a?.rows ?? []), [a]);
-  const dongB = useMemo(() => xepCap(b?.rows ?? []), [b]);
+  const dongA = useMemo(() => locHang(xepCho(a?.rows ?? []), f), [a, f]);
+  const dongB = useMemo(() => locCap(xepCap(b?.rows ?? []), f), [b, f]);
 
   const cotA: GridColumn<DongCho>[] = [
     { key: 'outDate', header: 'Ngày xuất', type: 'date', width: 95 },
@@ -66,12 +76,13 @@ export function KiemSoatNoiBoPage() {
   return (
     <>
       <PageHeader title="Trung tâm kiểm soát nội bộ" code="TC02" helpKey="kiem-soat-noi-bo"
-        subtitle="Hàng chuyển kho còn chờ nhận và công nợ giữa các đơn vị hạch toán. Hai số khác bản chất nên không cộng với nhau." />
-      <FilterLayout boThamSo={{ value: f, onApply: setF }}
+        subtitle="Tiền, hàng, vốn, chi phí, công nợ của chuỗi đọc từ sổ theo phạm vi và kỳ; số chưa đủ dữ liệu, sai ở đâu. Dưới: hàng chuyển kho còn chờ nhận và công nợ giữa các đơn vị — hai số khác bản chất nên không cộng với nhau." />
+      <FilterLayout boThamSo={{ value: f, onApply: (v: ThamSo) => setF(ghi({ ...MAC_DINH, ...v })) }}
         filters={<>
           <PeriodField from={f.from} to={f.to} onChange={(from, to) => set({ from, to })} />
-          <BranchCheckList value={f.branchCodes} onChange={(branchCodes) => set({ branchCodes })} />
+          <BranchCheckList value={f.branchCodes} onChange={(branchCodes) => set({ branchCodes, unit: '', page: '1' })} />
         </>}>
+        <TrungTamKiemSoat f={f} dat={set} hang={a} cap={b} onMoChungTu={setMo} />
         <KpiCards items={[
           { key: 'a-dong', label: 'A · Dòng hàng còn chờ nhận', value: a?.totals.pendingLines, tone: !a ? undefined : a.totals.pendingLines ? 'warn' : 'ok', onClick: () => setThe('hang') },
           { key: 'a-tien', label: 'A · Giá trị đang chờ', value: a?.totals.pendingValue, onClick: () => setThe('hang') },
@@ -81,6 +92,12 @@ export function KiemSoatNoiBoPage() {
         ]} />
         <div className="card">
           <TheDanhSach<The> chon={the} onChon={setThe} ds={[['hang', `A · Hàng còn chờ nhận${a ? ` (${a.rows.length})` : ''}`], ['cap', `B · Công nợ nội bộ${b ? ` (${b.rows.length})` : ''}`]]} />
+          {/* [2026-12-21 10:30 PM kiennt] BL-14 — lọc đích của "số phải hành động": dòng chưa có giá vốn (A), cặp lệch thật (B) (đóng góp) */}
+          <label className="muted" style={{ display: 'inline-flex', gap: 6, alignItems: 'center', margin: '6px 0' }}>
+            {the === 'hang'
+              ? <><input type="checkbox" checked={!!f.chuaGia} onChange={(e) => set({ chuaGia: e.target.checked ? '1' : '' })} /> Chỉ dòng chưa có giá vốn</>
+              : <><input type="checkbox" checked={!!f.chiLech} onChange={(e) => set({ chiLech: e.target.checked ? '1' : '' })} /> Chỉ cặp lệch hai bên</>}
+          </label>
           {the === 'hang' ? (
             <>
               <ErrorBox error={qa.error ? errorText(qa.error) : null} />

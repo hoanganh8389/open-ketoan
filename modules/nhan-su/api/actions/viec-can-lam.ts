@@ -1,6 +1,6 @@
 /**
  * GET /api/v1/m/nhan-su/viec-can-lam — việc sắp hạn / quá hạn trong phạm vi chi nhánh của người xem: nộp BH, tờ khai 05/KK-TNCN (quyền xem thuế,
- * mọi chi nhánh), đợt trả lương. `kinds` = bh,thue,luong (trống = cả ba).
+ * mọi chi nhánh), đợt trả lương, tài khoản nhân viên nghỉ việc chưa khoá (cần users:write). `kinds` = bh,thue,luong,tk (trống = tất cả).
  */
 // [2026-12-17 11:40 AM khanhtd] PHASE-044 — G14 / NT-NS-002: danh mục vùng lương, đợt trả lương, việc cần làm (đóng góp)
 import { defineAction, z } from '@bizcity/module-sdk';

@@ -1,7 +1,7 @@
 // [2026-12-16 09:08 AM Võ Hoàng] PHASE-047 MH-12 — máy chủ chặn đúng quyền của MH11: thiếu quyền xem thì 403 cả danh sách lẫn một phiếu; chỉ có quyền lập thì bỏ ghi sổ / xoá 403 (đóng góp)
 /**
  * Bổ sung `phan-quyen-mua-hang.test.ts` (chưa có ca thiếu quyền Xem, Bỏ ghi sổ, Xoá):
- * - Kế toán + vai trò hạn chế Cấm "mua-hang:chung-tu-xem": GET danh sách và GET một phiếu đều 403;
+ * - Kế toán + vai trò hạn chế Cấm "mua-hang:document-read": GET danh sách và GET một phiếu đều 403;
  * - Người xem + chỉ Cho Thêm / Sửa: bỏ ghi sổ (boDuyet) và xoá (huy) đều 403, việc cho phép vẫn làm được.
  * Ẩn nút ở MH11 (`quyenDong.ts`) chỉ là lớp hiển thị; test này giữ chốt chặn ở máy chủ.
  */
@@ -39,9 +39,9 @@ beforeAll(async () => {
   await addUser('ketoan', 'accountant');
   await addUser('khongxem', 'accountant');
   await addUser('lapdon', 'viewer');
-  const cam = await role('mh12_cam_xem', 'restriction', [['mua-hang:chung-tu-xem', 'deny']]);
+  const cam = await role('mh12_cam_xem', 'restriction', [['mua-hang:document-read', 'deny']]);
   ok(await call(ctx, 'POST', `/api/v1/users/${ids.khongxem}/roles`, { tenantRoleId: cam, reason: 'Gán thử' }));
-  const lap = await role('mh12_lap_don', 'job', [['mua-hang:chung-tu-lap', 'allow'], ['mua-hang:chung-tu-sua', 'allow']], 'viewer');
+  const lap = await role('mh12_lap_don', 'job', [['mua-hang:document-create', 'allow'], ['mua-hang:document-update', 'allow']], 'viewer');
   ok(await call(ctx, 'POST', `/api/v1/users/${ids.lapdon}/roles`, { tenantRoleId: lap, reason: 'Gán thử' }));
 });
 afterAll(async () => { await ctx.app.close(); });

@@ -35,7 +35,7 @@ import { runSplits } from './store-chia.js';
 import { activeBenefits, benefitsOfRun } from './store-tt.js';
 import { PROD_ITEM } from './domain/nang-suat.js';
 import { RUN_FLOW, planStep, runDoc, runSubject } from './quy-trinh.js';
-import { otExemptMode, type OtExemptMode } from './cai-dat.js';
+import { costSplitMinHours, otExemptMode, type OtExemptMode } from './cai-dat.js';
 import { prepareAdjustments, withAdjustmentItems } from './truy-linh.js';
 import type { Adjustment, BackIns } from './domain/truy-linh.js';
 import {
@@ -47,6 +47,8 @@ import {
 export type LineInput = {
   employeeId: string;
   paidDays: number; unpaidDays: number; holidayDays?: number;
+  /** Người lập đã gửi công của người này (Tính lại); trống = công mặc định đủ tháng lúc lập bảng — chưa đủ căn cứ tạm ứng. */
+  daysEntered?: boolean;
   otWeekday: number; otWeekend: number; otHoliday: number; nightHours: number; otNightHours: number;
   /** Giờ làm thêm trong giới hạn ngày — chỉ có khi lấy từ bảng công đã chốt; nhập tay thì coi như trong giới hạn. */
   otEligWeekday?: number; otEligWeekend?: number; otEligHoliday?: number;
@@ -57,7 +59,7 @@ export type LineInput = {
 };
 
 type Staff = Awaited<ReturnType<typeof payrollStaff>>[number];
-export type ParamSnap = { values: Record<PayParamCode, number>; snapshot: { library: string; libraryVersion: string; at: string; params: Record<string, number>; otExempt: OtExemptMode } };
+export type ParamSnap = { values: Record<PayParamCode, number>; snapshot: { library: string; libraryVersion: string; at: string; params: Record<string, number>; otExempt: OtExemptMode; splitMinHours: number } };
 
 /** Đọc toàn bộ tham số bộ tính tại ngày `at`. Gọi NGOÀI ctx.data.module. */
 export async function payParams(ctx: ActionContext, at: string): Promise<ParamSnap> {
@@ -73,7 +75,7 @@ export async function payParams(ctx: ActionContext, at: string): Promise<ParamSn
     version = r.library.version;
   }
   // [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 kế toán trưởng chốt 2026-12-16: chỉ miễn thuế phần tiền làm thêm trả cao hơn giờ thường: đọc cài đặt cùng lúc với thư viện, lưu vào căn cứ của bảng (đóng góp)
-  return { values, snapshot: { library: LIB, libraryVersion: version, at, params: { ...values }, otExempt: await otExemptMode(ctx) } };
+  return { values, snapshot: { library: LIB, libraryVersion: version, at, params: { ...values }, otExempt: await otExemptMode(ctx), splitMinHours: await costSplitMinHours(ctx) } };
 }
 
 const defaultInput = (employeeId: string, standardDays: number): LineInput => ({
@@ -110,6 +112,8 @@ function computeLine(k: number, s: Staff, inp: LineInput, snap: ParamSnap, polic
   } else {
     result = applyMonthTax(payAt(inp.items), ctxLine.prior, params.pit);
   }
+  // [2026-12-21 08:20 PM khanhtd] PHASE-044 — G17 / NT-NS-003: lưu vùng lương lúc tính để truy đóng sau này dùng đúng trần BHTN của tháng gốc (đóng góp)
+  result = { ...result, wageRegion: s.wage_region };
   findings.push(...result.findings);
   const tag = (f: PayFinding): PayFinding => ({
     ...f, field: `lines[${k}].${f.field ?? 'net'}`, title: `${s.code} ${s.full_name}: ${f.title}`,
@@ -201,7 +205,7 @@ async function writeLines(tx: Tx, tenantId: string, runId: string, rows: Compute
 }
 
 /**
- * Bảng lương kèm dòng. Nhóm lương bảo mật (hồ sơ confidential, 00 §8.1 B4): người không có quyền nhan-su:luong-bao-mat-xem chỉ thấy tên,
+ * Bảng lương kèm dòng. Nhóm lương bảo mật (hồ sơ confidential, 00 §8.1 B4): người không có quyền nhan-su:confidential-salary-read chỉ thấy tên,
  * không thấy đầu vào / kết quả (tổng của bảng vẫn gồm các dòng đó).
  */
 // [2026-12-11 10:50 AM khanhtd] PHASE-044 — B4 (S044-6): che dòng nhóm lương bảo mật (đóng góp)
@@ -214,7 +218,7 @@ async function detail(ctx: ActionContext, tx: Tx, id: string) {
     : { id: l.id, employeeId: l.employee_id, employeeCode: l.employee_code, employeeName: l.employee_name, contractNo: l.contract_no, inputs: l.inputs, result: l.result, warnings: l.warnings, masked: false }));
   // G19: phần chi phí chuyển sang cửa hàng được hỗ trợ — nhân viên bảo mật thì ẩn như dòng lương
   const costSplits = (await runSplits(tx, id)).filter((c) => !hidden.has(c.employee_id)).map((c) => ({
-    employeeCode: c.employee_code, employeeName: c.employee_name, toBranch: c.to_branch, hours: Number(c.hours), totalHours: Number(c.total_hours), cost: Number(c.cost), amount: Number(c.amount),
+    employeeCode: c.employee_code, employeeName: c.employee_name, toBranch: c.to_branch, hours: Number(c.hours), totalHours: Number(c.total_hours), cost: Number(c.cost), amount: Number(c.amount), insAmount: Number(c.ins_amount),
   }));
   const costSplitWarnings = await costSplitNotes(tx, run, (await postingLines(tx, id)).filter((l) => !hidden.has(l.employee_id)));
   // [2026-12-21 11:09 AM khanhtd] PHASE-044 — G12 / NT-NS-006: trợ cấp BHXH trả kèm bảng, in trên phiếu lương (đóng góp)
@@ -304,7 +308,7 @@ export async function tinhBangLuong(ctx: ActionContext, i: TinhInput) {
       throw oneBlock(`lines[${stray}].employeeId`, 'NS_BL_LINE_UNKNOWN', `Nhân viên ${i.lines[stray]!.employeeId} không thuộc bảng lương này (khác chi nhánh, ngừng dùng hoặc không có hợp đồng trong kỳ)`);
     }
     const inputs = new Map((await runLines(tx, run.id)).map((l) => [l.employee_id, l.inputs as LineInput]));
-    for (const l of i.lines) inputs.set(l.employeeId, l);
+    for (const l of i.lines) inputs.set(l.employeeId, { ...l, daysEntered: true });
     const att = await attendanceFor(tx, run.period, run.branch_code, snap.values.GIO_LAM_VIEC_NGAY);
     const std = standardOf(att, i.standardDays);
     const rows = await computeAll(tx, staff, inputs, snap, i.policy, std, run.period, run.branch_code, att, run.id);

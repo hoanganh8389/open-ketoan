@@ -15,7 +15,7 @@ Thu ngân xem tồn và thẻ kho ở máy bán thấy **đúng số của kế 
 website (sổ website thiếu nhập mua / chuyển kho / điều chỉnh / kiểm kê lập ở kế toán). Máy bán **không thấy giá vốn**.
 
 ## 2. Khai báo trước
-Không khai thêm. Vé đăng nhập POS có `pos:sell` (thẻ kho) và `mua-hang:so-kho-xem` (Báo cáo tồn kho đọc MH24).
+Không khai thêm. Vé đăng nhập POS có `pos:sell` (thẻ kho) và `mua-hang:stock-ledger-read` (Báo cáo tồn kho đọc MH24).
 
 ## 3. Các bước thao tác
 1. Máy bán → Sổ kho theo mặt hàng → bấm một dòng → Thẻ kho chi tiết của mã đó, khoảng ngày như Sổ kho.

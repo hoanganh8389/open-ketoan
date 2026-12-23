@@ -10,9 +10,9 @@
  *                    Không chịu thuế (KCT) là một lựa chọn thuế suất — máy chủ suy cờ KCT từ mã VAT ra.
  * Lưu một lần: PUT /api/v1/catalog/products/:sku (đơn vị tính thay cả bộ; ô giá để trống = chưa khai giá).
  */
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '@bizcity/web-shell/i18n';
-import { CayNhomHang, VAI_TRO_TAI_SAN, indexNhom, useNhomHang } from '@/components/CayNhomHang';
+import { CayNhomHang, VAI_TRO_TAI_SAN, capToiThieu, indexNhom, useCapNhom, useNhomHang } from '@/components/CayNhomHang';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { ErrorBox, Field, Loading, Modal, NumInput, useViewAgain } from '@/components/ui';
@@ -189,7 +189,12 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   const taxes = useQuery({ queryKey: ['tax-codes'], queryFn: () => api.get<TaxCode[]>('/api/v1/tax-codes'), staleTime: 60_000 }).data ?? [];
 
   // Mã mới chỉ gồm số (bỏ chữ cuối mã). Mã cũ có chữ vẫn sửa được, ô mã khoá.
-  const skuLetters = (ngoaiHH ? /[^0-9A-Z-]/ : /[^0-9A-Z]/).test(v.sku); // [2026-11-12 Nguyễn Văn Thủy] mã gồm chữ số và chữ in hoa, không dấu cách / ký tự lạ (đóng góp)
+  // [2026-12-21 06:00 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018 D-MA-2: đơn vị giữ mã nguồn (next-sku trả free) — mã gõ tay, nhận cả dấu -, không bắt nhóm cấp 3 (đóng góp)
+  const quyTacMa = useQuery({ queryKey: ['catalog-code-rule'], queryFn: () => api.get<{ rule: 'segmented' | 'free' }>('/api/v1/catalog/code-rule'), staleTime: 60_000 });
+  const maTuDo = quyTacMa.data?.rule === 'free' && !ngoaiHH;
+  // [2026-12-23 11:45 AM Nguyễn Văn Thủy] TRIEN-KHAI-DM — mặt hàng chọn tới cấp cuối theo cài đặt cấp nhóm (3 cấp → 3, 5 cấp → 5) (đóng góp)
+  const capMin = capToiThieu(useCapNhom());
+  const skuLetters = (ngoaiHH || maTuDo ? /[^0-9A-Z-]/ : /[^0-9A-Z]/).test(v.sku); // [2026-11-12 Nguyễn Văn Thủy] mã gồm chữ số và chữ in hoa, không dấu cách / ký tự lạ (đóng góp)
   // Tên trùng: chỉ kiểm khi thêm mới / đổi tên — dữ liệu cũ đã trùng vẫn sửa được các ô khác (máy chủ kiểm y hệt).
   const norm = (s?: string) => (s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
   const tenDai = v.name.trim().length > 50 && (isNew || norm(v.name) !== norm(loaded.data?.name));
@@ -233,7 +238,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
     : ngoaiHH ? (/^[A-Z]{2,30}[0-9]{6}(-[A-Z0-9]{1,2})?$/.test(v.sku) ? '' : `Mã linh động = tiền tố ${tienTo(v.groupCode) || 'của nhóm'} + 6 số (bấm Sinh mã); biến thể thêm "-" + 1–2 ký tự.`)
     // [2026-11-21 kiennt] NT-DM-018 — mã biến thể chỉ thêm ở cuối mã cha (bỏ chữ đầu) (đóng góp)
     : kind === 'variant' ? (v.parentSku && v.sku === v.parentSku ? 'Nhập mã cuối (chữ hoặc số, tối đa 2 ký tự).' : '')
-    : /[A-Z]$/.test(v.sku) || (/^[A-Z]/.test(v.sku) && !/^[A-Z][0-9]{8}$/.test(v.sku)) ? 'Mã mới không được có chữ ở đầu hoặc cuối. Muốn tạo mã biến thể: bấm Đổi → Mã biến thể.' : '';
+    : !maTuDo && (/[A-Z]$/.test(v.sku) || (/^[A-Z]/.test(v.sku) && !/^[A-Z][0-9]{8}$/.test(v.sku))) ? 'Mã mới không được có chữ ở đầu hoặc cuối. Muốn tạo mã biến thể: bấm Đổi → Mã biến thể.' : '';
 
   const setUnit = (i: number, p: Partial<Unit>) => setV((x) => {
     const units = x.units.map((u, j) => (j === i ? { ...u, ...p } : { ...u, ...(p.isDefault ? { isDefault: false } : {}), ...(p.isPurchaseDefault ? { isPurchaseDefault: false } : {}) }));
@@ -264,11 +269,11 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
     const prev = skuHint;
     setSkuHint(null);
     const clearOld = () => set({ ...((skuAuto || force) && isNew ? { sku: '' } : {}), ...(prev && v.industryCode === prev.industryCode ? { industryCode: null } : {}), ...(prev && v.brandCode === prev.brandCode ? { brandCode: null } : {}) });
-    if (!groupCode) { clearOld(); return setSkuErr('Chọn nhóm hàng (tới nhóm sản phẩm — cấp 3) trước'); }
+    if (!groupCode) { clearOld(); return setSkuErr(`Chọn nhóm hàng (tới nhóm cấp ${capMin}) trước`); }
     try {
       const r = await api.get<SkuPreview>('/api/v1/catalog/next-sku', { groupCode });
       setSkuHint(r);
-      const take = isNew && (force || skuAuto || !v.sku.trim());
+      const take = isNew && Boolean(r.sku) && (force || skuAuto || !v.sku.trim());
       set({ ...(take ? { sku: r.sku } : {}), ...fromGroup(r) });
       if (take) setSkuAuto(true);
     } catch (e) { setSkuErr(errorText(e)); clearOld(); }
@@ -361,7 +366,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
     if (k === 'info' && isNew && !kind) return 'Chọn khai báo gì (Hàng hoá, Dịch vụ, CCDC…) hoặc Mã biến thể.';
     if (k === 'info' && kind === 'variant' && (!v.parentSku || parentErr)) return parentErr || 'Chọn mã cha.';
     if (k === 'info' && skuBad) return skuBad;
-    if (k === 'info') return ngoaiHH ? (!v.groupCode ? 'Chọn nhóm.' : !v.sku.trim() ? 'Chưa có mã (bấm Sinh mã).' : skuLetters ? 'Mã chỉ gồm chữ in hoa, số và dấu -' : !v.name.trim() ? 'Chưa nhập tên.' : tenDai ? 'Tên hàng tối đa 50 ký tự.' : sameName ? `Tên trùng với mã ${sameName.sku}.` : '') : !v.groupCode ? 'Chọn nhóm hàng (tới nhóm cấp 3).' : kind !== 'variant' && (depth.get(v.groupCode) ?? 0) < 3 ? 'Nhóm hàng phải chọn tới cấp 3 (nhóm sản phẩm).' : !v.sku.trim() ? 'Chưa có mã hàng (chọn nhóm là tự sinh).' : skuLetters ? 'Mã hàng chỉ gồm chữ số và chữ cái, không dấu cách.'
+    if (k === 'info') return ngoaiHH ? (!v.groupCode ? 'Chọn nhóm.' : !v.sku.trim() ? 'Chưa có mã (bấm Sinh mã).' : skuLetters ? 'Mã chỉ gồm chữ in hoa, số và dấu -' : !v.name.trim() ? 'Chưa nhập tên.' : tenDai ? 'Tên hàng tối đa 50 ký tự.' : sameName ? `Tên trùng với mã ${sameName.sku}.` : '') : !v.groupCode ? `Chọn nhóm hàng (tới nhóm cấp ${capMin}).` : kind !== 'variant' && !maTuDo && (depth.get(v.groupCode) ?? 0) < capMin ? `Nhóm hàng phải chọn tới cấp ${capMin}.` : !v.sku.trim() ? (maTuDo ? 'Chưa có mã hàng (gõ mã của đơn vị).' : 'Chưa có mã hàng (chọn nhóm là tự sinh).') : skuLetters ? 'Mã hàng chỉ gồm chữ số và chữ cái, không dấu cách.'
       : !v.name.trim() ? 'Chưa nhập tên hàng.' : tenDai ? 'Tên hàng tối đa 50 ký tự.' : sameName ? `Tên hàng trùng với mã ${sameName.sku}.` : '';
     if (k === 'units') return !baseUnit && !laDV ? 'Chưa khai đơn vị tính nhỏ nhất (vd Hộp, Lon, Cái).' : v.units.filter((u) => u.unit.trim()).length > 10 ? 'Tối đa 10 đơn vị tính.' : '';
     if (k === 'mua') return nccRows.some((r) => !r.partnerCode) ? 'Còn dòng chưa chọn nhà cung cấp (chọn hoặc bỏ dòng đó).' : '';
@@ -393,7 +398,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   // [2026-11-17 11:52 AM kiennt] DM10 — giá ĐVT bán chính ở bảng giá công ty là bắt buộc (trừ hàng Không bán) (đóng góp)
   // [2026-12-11 11:30 PM Nguyễn Văn Thủy] DM10 — giá bán KHÔNG bắt buộc khi khai mặt hàng: khai sau ở Bảng giá bán (DM14) được (đóng góp)
   const giaThieu = '';
-  const pick = (k: ClassKind) => classes[k].filter((c) => (c.isActive && (k !== 'group' || (depth.get(c.code) ?? 0) >= 3)) || c.code === v[`${k}Code` as const]).map((c) => ({ code: c.code, name: k === 'group' ? groupPath(c.code) : c.name }));
+  const pick = (k: ClassKind) => classes[k].filter((c) => (c.isActive && (k !== 'group' || maTuDo || (depth.get(c.code) ?? 0) >= capMin)) || c.code === v[`${k}Code` as const]).map((c) => ({ code: c.code, name: k === 'group' ? groupPath(c.code) : c.name }));
   const tabBtn = (k: typeof tab, label: string) => <button key={k} role="tab" className={`tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{label}</button>;
   const flag = (k: 'isMain' | 'isUnder24m' | 'noSale' | 'exportAdjust' | 'isActive', label: string, hint: string) => (
     <label className="checkbox" style={{ alignItems: 'flex-start', display: 'flex', gap: 8, padding: '6px 0' }}>
@@ -454,7 +459,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
         <div className="full">
           <div className="muted" style={{ fontSize: 12.5, margin: '2px 0 6px' }}>Khai báo gì?</div>
           <div className="kieu-ma chon-loai-hang">
-            <button type="button" onClick={() => chonKhai('HH')}><b>Hàng hoá</b><span>Chọn nhóm cấp 3, mã số theo nhóm, khai giá bán.</span></button>
+            <button type="button" onClick={() => chonKhai('HH')}><b>Hàng hoá</b><span>{`Chọn nhóm cấp ${capMin}, mã số theo nhóm, khai giá bán.`}</span></button>
             {nhomKhai.map((g) => <button key={g.code} type="button" onClick={() => chonKhai(g.code)}><b>{g.name}</b><span>Mã {g.skuCode}000001… tự tăng{g.isFixed ? '' : ' · nhóm tự tạo'}.</span></button>)}
             <button type="button" onClick={chonBienThe}><b>Mã biến thể</b><span>Theo một mã đã có: giữ mã cha, nhóm theo mã cha.</span></button>
           </div>
@@ -471,7 +476,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
               {parentErr && <div className="alert alert-bad" style={{ marginTop: 6 }}>{parentErr}</div>}
             </Field>
           )}
-          {(kind !== 'variant' || v.groupCode) && <Field truong="groupCode" label={isNew ? 'Nhóm hàng (*)' : 'Nhóm hàng'} full tip={lockedGroup ? 'Theo mã cha, không đổi được' : ngoaiHH ? 'Chọn nhóm con (tuỳ chọn): nhóm con có mã linh động thì ghép thêm tiền tố' : 'Chọn nhóm là xong: mã hàng tự sinh theo nhóm'} hint={isNew && !v.groupCode ? 'Chọn nhóm hàng cấp 3 trước — mã hàng tự sinh theo nhóm, các ô khác hiện ra sau khi chọn' : undefined}>
+          {(kind !== 'variant' || v.groupCode) && <Field truong="groupCode" label={isNew ? 'Nhóm hàng (*)' : 'Nhóm hàng'} full tip={lockedGroup ? 'Theo mã cha, không đổi được' : ngoaiHH ? 'Chọn nhóm con (tuỳ chọn): nhóm con có mã linh động thì ghép thêm tiền tố' : 'Chọn nhóm là xong: mã hàng tự sinh theo nhóm'} hint={isNew && !v.groupCode ? `Chọn nhóm hàng cấp ${capMin} trước — mã hàng tự sinh theo nhóm, các ô khác hiện ra sau khi chọn` : undefined}>
             {lockedGroup
               ? <div className="input" style={{ background: 'var(--surface-2, #f4f6f9)' }} title="Mã biến thể luôn cùng nhóm với mã cha">{v.groupCode ? groupPath(v.groupCode) : <span className="muted">Theo mã cha</span>}</div>
               : <ChonNhomCay classes={cayKhai} anyLevel={ngoaiHH} value={v.groupCode} label={v.groupCode ? groupPath(v.groupCode) : ''} onChange={pickGroup} defaultOpen={isNew && !v.groupCode} />}
@@ -487,7 +492,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
               <button type="button" className="btn btn-sm btn-help" onClick={() => setHelp(true)} title="Quy tắc mã hàng, sản phẩm con, cách kiểm tra">?</button>
             </div>
             {skuBad && <div className="neg" style={{ fontSize: 12.5, marginTop: 4, fontWeight: 600 }}>{skuBad}</div>}
-            {isNew && kind === 'new' && !skuLetters && !ngoaiHH && <MaHangGiaiThich sku={v.sku} hint={skuHint} auto={skuAuto} isNew={isNew} />}
+            {isNew && kind === 'new' && !skuLetters && !ngoaiHH && !maTuDo && <MaHangGiaiThich sku={v.sku} hint={skuHint} auto={skuAuto} isNew={isNew} />}
           </Field>
           <Field truong="name" label="Tên hàng (*)" full tip="Không được trùng tên mặt hàng khác. Mã con: ghi phần phân biệt">
             <input className="input" value={v.name} maxLength={255} placeholder={kind === 'variant' && parentData.data ? `Mã cha: ${parentData.data.name}` : undefined} onChange={(e) => set({ name: e.target.value })} />
@@ -580,14 +585,18 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
  *   [Ngành 17] [Nhãn 167] [Nhóm 6] [Số 005] [Đuôi K — chia giá] · nguồn mã SKU nhóm · mã gõ tay / khác tiền tố của nhóm.
  */
 function MaHangGiaiThich({ sku, hint, auto, isNew }: { sku: string; hint: SkuPreview | null; auto: boolean; isNew: boolean }) {
+  const cap = useCapNhom();
   if (!sku) return null;
   const info = skuInfo(sku);
   const src = (lv: number) => { const x = hint?.segments[lv]; return x ? `${x.name}${x.source === 'new' ? ' · mã mới cấp' : x.source === 'inferred' ? ' · theo mã đang có' : ''}` : ''; };
   const chip = (label: string, val: string | undefined, title = '') => val ? <span className="sku-chip" title={title}><small>{label}</small><b className="mono">{val}</b></span> : null;
   const diff = hint && isNew && info.base && !info.base.startsWith(hint.prefix);
+  // [2026-12-23 12:10 PM Nguyễn Văn Thủy] TRIEN-KHAI-DM — mã theo nhóm: tách đúng đoạn mã hoá từng cấp + tên cấp theo cài đặt cấp nhóm (không cố định 2·3·1) (đóng góp)
+  const theoNhom = /^\d+$/.test(sku) && sku.length === cap.lens.reduce((s, n) => s + n, 0) + 3 ? cap.lens.map((n, i) => sku.slice(cap.lens.slice(0, i).reduce((s, x) => s + x, 0), cap.lens.slice(0, i + 1).reduce((s, x) => s + x, 0))) : null;
   return (
     <div className="sku-explain">
-      {info.kind === 'other'
+      {theoNhom ? <>{theoNhom.map((x, i) => <Fragment key={i}>{chip(cap.names[i] ?? `Cấp ${i + 1}`, x, src(i))}</Fragment>)}{chip('Số', sku.slice(-3), 'Số tự sinh: số lớn nhất đang có của cùng tiền tố + 1')}</>
+      : info.kind === 'other'
         ? (/^\d{10,}$/.test(sku) ? <span className="muted">Sản phẩm con toàn số</span> : <span className="mh-warn">Mã không theo quy tắc mã hàng (9 ký tự: ngành 2 + nhãn 3 + nhóm 1 + số 3) — vẫn lưu được nếu là mã đặc biệt</span>)
         : <>
           {chip(info.kind === 'gift' ? 'Quà' : 'Ngành', info.industry, src(0))}{chip('Nhãn', info.brand, src(1))}{chip('Nhóm', info.group, src(2))}{chip('Số', info.seq, 'Số tự sinh: số lớn nhất đang có của cùng tiền tố + 1')}
@@ -635,6 +644,9 @@ function ChonNhomCay({ classes, value, label, onChange, defaultOpen, anyLevel }:
     return () => { document.removeEventListener('mousedown', off); window.removeEventListener('keydown', esc, true); };
   }, [open]);
   const capCha = cha ? nix.level(cha) : 0;
+  // [2026-12-24 12:30 AM Nguyễn Văn Thủy] TRIEN-KHAI-DM — mặt hàng chọn tới cấp cuối theo cài đặt cấp nhóm của đơn vị (3 cấp → cấp 3, 5 cấp → cấp 5), không cố định 3 (đóng góp)
+  const cap = useCapNhom();
+  const capMin = capToiThieu(cap);
   return (
     <div ref={box} style={{ position: 'relative' }}>
       <button type="button" className="input" style={{ textAlign: 'left', width: '100%', cursor: 'pointer' }} onClick={() => setOpen((x) => !x)}>
@@ -650,22 +662,22 @@ function ChonNhomCay({ classes, value, label, onChange, defaultOpen, anyLevel }:
           </div>
           {the === 'them' ? (
             <div>
-              <div className="muted" style={{ fontSize: 12.5, marginBottom: 6 }}>Chọn Ngành → Nhãn → Nhóm như ở Danh mục nhóm hàng; chưa có thì bấm nút thêm ở cột tương ứng. Nhóm cấp 3 vừa thêm được chọn luôn cho mặt hàng.</div>
+              <div className="muted" style={{ fontSize: 12.5, marginBottom: 6 }}>{`Chọn ${cap.names.join(' → ')} như ở Danh mục nhóm hàng; chưa có thì bấm nút thêm ở cột tương ứng. Nhóm cấp ${capMin} vừa thêm được chọn luôn cho mặt hàng.`}</div>
               <Suspense fallback={null}>
                 <BaCotLazy sel={cha} onSel={setCha} chieuCao={220}
-                  onDaThem={(code, cap) => { if (cap >= 3 || anyLevel) { setMsg(''); onChange(code); setOpen(false); setThe('chon'); } }} />
+                  onDaThem={(code, capMoi) => { if (capMoi >= capMin || anyLevel) { setMsg(''); onChange(code); setOpen(false); setThe('chon'); } }} />
               </Suspense>
               <div className="row" style={{ gap: 6, marginTop: 6, justifyContent: 'flex-end', alignItems: 'center' }}>
                 <span className="muted" style={{ fontSize: 12.5 }}>{cha ? nix.path(cha) : 'Chưa chọn nhóm'}</span>
-                <button type="button" className="btn btn-sm btn-primary" disabled={!cha || (!anyLevel && capCha < 3)} onClick={() => { if (cha) { setMsg(''); onChange(cha); setOpen(false); setThe('chon'); } }}
-                  title={!cha || capCha < 3 ? 'Chọn tới nhóm cấp 3 (nhóm sản phẩm)' : ''}>Dùng nhóm này cho mặt hàng</button>
+                <button type="button" className="btn btn-sm btn-primary" disabled={!cha || (!anyLevel && capCha < capMin)} onClick={() => { if (cha) { setMsg(''); onChange(cha); setOpen(false); setThe('chon'); } }}
+                  title={!cha || capCha < capMin ? `Chọn tới nhóm cấp ${capMin}` : ''}>Dùng nhóm này cho mặt hàng</button>
               </div>
             </div>
           ) : <>
           {msg && <div className="alert alert-bad cay-nhom-msg">{msg}</div>}
           <GroupTree classes={classes.filter((c) => c.isActive || c.code === value).map((c) => ({ ...c, products: (c as { products?: number }).products ?? 0 })) as never} value={value} onChange={(c) => {
             if (!c) return;
-            if (!anyLevel && (lv.get(c) ?? 0) < 3) { setMsg(`"${classes.find((x) => x.code === c)?.name ?? c}" mới là nhóm cấp ${lv.get(c) ?? 0} — phải chọn tới nhóm cấp 3 (nhóm sản phẩm).`); return; }
+            if (!anyLevel && (lv.get(c) ?? 0) < capMin) { setMsg(`"${classes.find((x) => x.code === c)?.name ?? c}" mới là nhóm cấp ${lv.get(c) ?? 0} — phải chọn tới nhóm cấp ${capMin}.`); return; }
             setMsg(''); onChange(c); setOpen(false);
           }} leafOnly={!anyLevel} autoFocus />
           </>}

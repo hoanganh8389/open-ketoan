@@ -25,7 +25,7 @@ Nhóm **Khai báo** (Nhà cung cấp mua hàng MH01, Hợp đồng mua hàng MH2
 
 ## 2. Phạm vi
 
-`apps/web/src/layout/menu-gon.ts` (bảng thả xuống và menu trái: nhóm Mua hàng, Bán hàng, Phần riêng), `apps/web/src/phan-he/mua-hang/menu.ts` (menu trái), `apps/web/src/layout/SideNav.tsx` (bảng thả xuống: bung báo cáo), `apps/web/src/layout/useGon.ts` (ẩn MH01 khỏi menu), `apps/web/src/phan-he/mua-hang/quy-trinh/QuyTrinhMuaHang.tsx` (sơ đồ của Nguyễn Văn Thủy — chỉ đích 2 ô; đóng góp), `apps/web/src/layout/so-do-nhom.ts` (chỉ nhóm của sơ đồ mua hàng; sơ đồ bán hàng giữ "Khai báo"). Chỉ đổi chữ.
+`apps/web/src/layout/menu-gon.ts` (bảng thả xuống và menu trái: nhóm Mua hàng, Bán hàng, Phần riêng), `apps/web/src/screens/mua-hang.ts` (menu trái), `apps/web/src/layout/SideNav.tsx` (bảng thả xuống: bung báo cáo), `apps/web/src/layout/useGon.ts` (ẩn MH01 khỏi menu), `apps/web/src/phan-he/mua-hang/quy-trinh/QuyTrinhMuaHang.tsx` (sơ đồ của Nguyễn Văn Thủy — chỉ đích 2 ô; đóng góp), `apps/web/src/layout/so-do-nhom.ts` (chỉ nhóm của sơ đồ mua hàng; sơ đồ bán hàng giữ "Khai báo"). Chỉ đổi chữ.
 
 ## 3. Kết quả mong đợi
 

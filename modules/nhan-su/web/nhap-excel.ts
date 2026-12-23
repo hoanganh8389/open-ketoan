@@ -1,6 +1,6 @@
 /**
- * Nhập Excel nhân sự — bốn loại cho trình nhập 4 bước của ui-kit (BIZCITY-EXTENSION §3h): hồ sơ nhân viên, người phụ thuộc, hợp đồng lao động,
- * ngày công của một bảng công. Mỗi loại khai cột của tệp mẫu (tiêu đề, tên khác hay gặp, ví dụ, cách điền) và `run` gọi action nhập của module;
+ * Nhập Excel nhân sự — các loại cho trình nhập 4 bước của ui-kit (BIZCITY-EXTENSION §3h): hồ sơ nhân viên, người phụ thuộc, hợp đồng lao động,
+ * ngày công của một bảng công, số C12-TS, trợ cấp BHXH trả thay (C70a-HD). Mỗi loại khai cột của tệp mẫu (tiêu đề, tên khác hay gặp, ví dụ, cách điền) và `run` gọi action nhập của module;
  * máy chủ kiểm lại từng dòng bằng đúng hàm lưu của form (api/nhap-excel.ts).
  *
  * Hồ sơ là gốc của DM04: khi ghi thật, mã mới chưa có ở Danh mục nhân viên được thêm vào DM04 trước (phiên người dùng, quyền catalog:write),
@@ -9,7 +9,7 @@
 // [2026-12-16 10:52 PM khanhtd] PHASE-044 — nhập Excel: khai 4 loại nhập (cột mẫu, ví dụ, cách điền) và gọi action nhập của module (đóng góp)
 import type { ImportField, ImportKind, ImportResult, UiKitApi } from '@ketoan/ui-kit';
 import { dm04Body, type Dm04Row } from './dm04';
-import { COST_GROUP, DAY_CODE, EMP_STATUS, GIAI_THICH_VUNG, HALF_CODES, KIND, LEVEL, M, type Timesheet } from './lib';
+import { BENEFIT_KIND, COST_GROUP, DAY_CODE, EMP_STATUS, GIAI_THICH_VUNG, HALF_CODES, KIND, LEVEL, M, type Timesheet } from './lib';
 
 type Dong = Record<string, string>;
 /** Dòng của trình nhập (`_row` = số dòng Excel) → dòng gửi máy chủ (`row`). */
@@ -148,5 +148,49 @@ export function nhapNgayCong(api: UiKitApi, ts: Timesheet, listPath: string): Im
       ]));
     },
     run: (rows, { dryRun }) => api.post<ImportResult>(`${M}/bang-cong/${ts.id}/nhap`, { dryRun, rows: dongGui(rows.map(({ employeeName: _n, ...r }) => r)) }),
+  };
+}
+
+// [2026-12-22 09:45 AM khanhtd] PHASE-044 — G11 / G12: tệp mẫu của phần mềm để nhập số C12-TS và danh sách trợ cấp C70a-HD (đóng góp)
+const thangVn = (p: string) => `${p.slice(5, 7)}/${p.slice(0, 4)}`;
+
+/** Số C12-TS (NSU17 thẻ Phải nộp). Tệp mẫu điền sẵn mọi đơn vị BHXH đang dùng × kỳ đang xem; kế toán chép số từ thông báo C12-TS. */
+export function nhapC12(api: UiKitApi, units: { code: string; name: string; isActive?: boolean }[], period: string, listPath: string): ImportKind {
+  return {
+    id: 'nhan-su-c12', title: 'Số C12-TS', keyField: 'unitCode', listPath, invalidate: ['nhan-su'], modes: false,
+    desc: 'Số phải đóng phát sinh trong kỳ trên thông báo C12-TS của cơ quan BHXH: từng đơn vị BHXH × kỳ, quỹ BHXH (gồm TNLĐ-BNN), BHYT, BHTN.',
+    ghiChuNhap: 'Mỗi dòng một đơn vị BHXH × một kỳ. Kỳ đã có số thì ghi đè như sửa ở Đối chiếu C12 (lý do chấp nhận lệch cũ bị bỏ). Lệch với số trích trên bảng lương thì chặn nộp BH cho tới khi kế toán trưởng ghi lý do.',
+    fields: [
+      { key: 'unitCode', header: 'Mã đơn vị BHXH', required: true, aliases: ['ma don vi', 'don vi', 'ma dv'], example: 'TA0001A', note: 'Mã đơn vị đã khai ở NSU09.' },
+      { key: 'period', header: 'Kỳ', required: true, aliases: ['thang', 'ky', 'thang nam'], example: thangVn(period), note: 'mm/yyyy — tháng của thông báo C12-TS.' },
+      { key: 'bhxh', header: 'BHXH phải đóng', required: true, aliases: ['bhxh', 'so bhxh', 'bao hiem xa hoi'], example: '25.500.000', note: 'Phát sinh trong kỳ, phần doanh nghiệp + người lao động, gồm quỹ TNLĐ-BNN.' },
+      { key: 'bhyt', header: 'BHYT phải đóng', required: true, aliases: ['bhyt', 'so bhyt', 'bao hiem y te'], example: '4.500.000' },
+      { key: 'bhtn', header: 'BHTN phải đóng', required: true, aliases: ['bhtn', 'so bhtn', 'bao hiem that nghiep'], example: '2.000.000' },
+      { key: 'closingDue', header: 'Còn phải nộp cuối kỳ', aliases: ['so phai nop cuoi ky', 'con phai nop'], note: 'Không bắt buộc, chỉ để đối chiếu.' },
+      { key: 'note', header: 'Ghi chú', aliases: ['dien giai'] },
+    ],
+    mau: async () => units.filter((u) => u.isActive !== false).map((u) => [u.code, thangVn(period), '', '', '', '', '']),
+    run: (rows, { dryRun }) => api.post<ImportResult>(`${M}/nhap/c12`, { dryRun, rows: dongGui(rows) }),
+  };
+}
+
+/** Trợ cấp BHXH trả thay lương (NSU17 thẻ Trả thay lương): mỗi dòng một người theo danh sách C70a-HD cơ quan BHXH đã duyệt. */
+export function nhapTraThay(api: UiKitApi, period: string, listPath: string): ImportKind {
+  return {
+    id: 'nhan-su-tra-thay', title: 'Trợ cấp BHXH trả thay (C70a-HD)', keyField: 'employeeCode', listPath, invalidate: ['nhan-su'], modes: false,
+    desc: 'Người được hưởng trên danh sách C70a-HD: mã nhân viên, loại, số và ngày quyết định, số ngày, số tiền, kỳ trả cùng bảng lương.',
+    ghiChuNhap: 'Chỉ thêm dòng mới. Cùng người, cùng loại, cùng số quyết định đã nhập thì báo trùng — sửa ở màn. Bảng lương tháng của kỳ trả đã ghi sổ thì không thêm được.',
+    fields: [
+      { key: 'employeeCode', header: 'Mã nhân viên', required: true, aliases: ['ma nv', 'ma nhan vien'], example: 'NV001' },
+      { key: 'employeeName', header: 'Họ tên', aliases: ['ho ten', 'ten nhan vien'], note: 'Chỉ để đọc cho dễ — không ghi.' },
+      { key: 'kind', header: 'Loại trợ cấp', required: true, aliases: ['loai', 'che do', 'loai che do'], example: 'Ốm đau', note: nhan(BENEFIT_KIND) },
+      { key: 'decisionNo', header: 'Số quyết định', required: true, aliases: ['so qd', 'so danh sach', 'so c70a'], example: '123/QĐ-BHXH', note: 'Số quyết định hoặc số danh sách C70a-HD cơ quan BHXH duyệt.' },
+      { key: 'decisionDate', header: 'Ngày quyết định', required: true, aliases: ['ngay qd', 'ngay duyet'], example: '05/12/2026', note: 'dd/mm/yyyy.' },
+      { key: 'days', header: 'Số ngày', aliases: ['so ngay nghi', 'so ngay huong'], example: '3' },
+      { key: 'amount', header: 'Số tiền', required: true, aliases: ['so tien huong', 'tien tro cap'], example: '1.200.000' },
+      { key: 'payPeriod', header: 'Kỳ trả', required: true, aliases: ['ky luong', 'thang tra'], example: thangVn(period), note: 'mm/yyyy — tháng trả cùng bảng lương.' },
+      { key: 'note', header: 'Ghi chú', aliases: ['dien giai'] },
+    ],
+    run: (rows, { dryRun }) => api.post<ImportResult>(`${M}/nhap/tra-thay`, { dryRun, rows: dongGui(rows.map(({ employeeName: _n, ...r }) => r)) }),
   };
 }

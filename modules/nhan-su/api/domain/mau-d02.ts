@@ -5,7 +5,7 @@
  * - (4) tiền lương = lương cơ bản của hợp đồng (HĐ net: lương đóng BH); (9) = phụ cấp tính đóng BH. Dòng truy đóng chỉ biết tổng mức ⇒ ghi cả vào (4).
  * - (10) / (11) / (12): không xác định thời hạn / xác định thời hạn / thử việc (thoả thuận khác). (13): ngày hiệu lực HĐ, dòng giảm để trống.
  * - (14) tháng áp dụng; (15) chỉ ghi ở dòng truy đóng (một tháng gốc một dòng).
- * - (5)–(8) chỉ dùng cho lương theo hệ số nhà nước; (16) nơi KCB, (17) hình thức nhận kết quả: phần mềm chưa có dữ liệu ⇒ trống, điền tay.
+ * - (5)–(8) để trống vì đơn vị không trả lương theo hệ số nhà nước (kế toán chốt 21/12/2026); (16) nơi KCB, (17) hình thức nhận kết quả: phần mềm chưa có dữ liệu ⇒ trống, điền tay.
  */
 // [2026-12-21 10:34 AM khanhtd] PHASE-044 — G04 / NT-NS-001: cột mẫu D02-LT (đóng góp)
 import { roundMoney } from '@bizcity/module-sdk';

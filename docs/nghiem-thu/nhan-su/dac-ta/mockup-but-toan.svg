@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" font-family="Inter, 'Be Vietnam Pro', 'Noto Sans', Arial, sans-serif" font-size="12">
+  <!-- [2026-12-22 02:50 PM khanhtd] PHASE-044 — mockup bút toán bảng lương BL-2026-11-CH01: tài khoản chi phí BH và diễn giải khoản trừ (đóng góp) -->
+  <rect width="1000" height="470" fill="#fff"/>
+  <style>.h{font-weight:600;fill:#333}.n{text-anchor:end}.m{fill:#666}.r{fill:#c62828}.s{text-decoration:line-through;fill:#999}</style>
+  <text x="10" y="22" class="h" font-size="14">Bút toán BL-2026-11-CH01 · ngày ghi sổ 30/11/2026 · chứng từ payroll (Kernel định khoản)</text>
+  <rect x="10" y="32" width="980" height="28" fill="#eef2f6" stroke="#d0d7de"/>
+  <g class="h"><text x="20" y="51">Diễn giải</text><text x="420" y="51">TK Nợ</text><text x="520" y="51">TK Có</text><text class="n" x="720" y="51">Số tiền</text><text x="750" y="51">Nhân viên</text></g>
+  <g stroke="#e3e7eb">
+    <line x1="10" y1="88" x2="990" y2="88"/><line x1="10" y1="116" x2="990" y2="116"/><line x1="10" y1="144" x2="990" y2="144"/>
+    <line x1="10" y1="172" x2="990" y2="172"/><line x1="10" y1="200" x2="990" y2="200"/><line x1="10" y1="228" x2="990" y2="228"/><line x1="10" y1="256" x2="990" y2="256"/>
+  </g>
+  <text x="20" y="79">Lương phải trả</text><text x="420" y="79">64111</text><text x="520" y="79">33411</text><text class="n" x="720" y="79">23.440.000</text><text x="750" y="79">NV002, NV003</text>
+  <text x="20" y="107">BHXH, BHYT, BHTN người lao động đóng</text><text x="420" y="107">33411</text><text x="520" y="107">33831 · 3384 · 3386</text><text class="n" x="720" y="107">2.415.000</text><text x="750" y="107">NV002, NV003</text>
+  <text x="20" y="135">BHXH doanh nghiệp đóng</text><text x="420" y="135" class="s">64111</text><text x="462" y="135" class="r">64112</text><text x="520" y="135">33831</text><text class="n" x="720" y="135">4.025.000</text>
+  <text x="20" y="163">BHYT doanh nghiệp đóng</text><text x="420" y="163" class="s">64111</text><text x="462" y="163" class="r">64112</text><text x="520" y="163">3384</text><text class="n" x="720" y="163">690.000</text>
+  <text x="20" y="191">BHTN doanh nghiệp đóng</text><text x="420" y="191" class="s">64111</text><text x="462" y="191" class="r">64112</text><text x="520" y="191">3386</text><text class="n" x="720" y="191">230.000</text>
+  <text x="20" y="219">Kinh phí công đoàn</text><text x="420" y="219" class="s">64111</text><text x="462" y="219" class="r">64112</text><text x="520" y="219">3382</text><text class="n" x="720" y="219">460.000</text>
+  <text x="20" y="247" class="s">Khoản trừ NS-DOAN-PHI</text><text x="185" y="247" class="r">Trừ đoàn phí vào lương</text><text x="420" y="247">33411</text><text x="520" y="247">3382</text><text class="n" x="720" y="247">150.000</text><text x="750" y="247">NV002</text>
+  <rect x="410" y="120" width="100" height="108" fill="none" stroke="#c62828" stroke-width="2.5" rx="4"/>
+  <circle cx="512" cy="120" r="11" fill="#fff" stroke="#c62828" stroke-width="2"/><text x="512" y="125" text-anchor="middle" class="r" font-weight="700" font-size="14">2</text>
+  <rect x="14" y="232" width="345" height="22" fill="none" stroke="#c62828" stroke-width="2.5" rx="4"/>
+  <circle cx="361" cy="232" r="11" fill="#fff" stroke="#c62828" stroke-width="2"/><text x="361" y="237" text-anchor="middle" class="r" font-weight="700" font-size="14">3</text>
+  <text x="20" y="282" font-weight="700">Cộng Nợ = Cộng Có = 31.410.000</text>
+  <text x="20" y="306" class="m">Hiện nay: 6 dòng chi phí đều vào 64111 "Chi phí tiền lương" vì Kernel chỉ có một vai tài khoản payroll_expense_selling cho cả lương và BH doanh nghiệp đóng.</text>
+  <text x="20" y="324" class="m">Đề xuất ②: thêm vai payroll_ins_expense_&lt;nhóm&gt;; chưa đặt thì dùng như cũ, sổ cũ không đổi. Đề xuất ③: diễn giải lấy tên lý do, không lấy mã.</text>
+  <text x="20" y="342" class="m">Hai việc này ở luật định khoản payroll.rule.ts của Kernel: đề xuất lõi (bậc 4), module nhân sự không sửa.</text>
+
+  <text x="10" y="385" class="h" font-size="13">Không đủ quyền</text>
+  <text x="20" y="405" class="m">Xem bút toán theo quyền sổ cái hiện có, không đổi. Đề xuất ②, ③ không thêm quyền mới; người không xem được lương bảo mật vẫn không thấy dòng đó trên bảng lương.</text>
+  <text x="10" y="450" class="m" font-style="italic">Mockup đề xuất, không phải ảnh chụp màn hình hiện tại. Số liệu lấy từ bút toán thật của đơn vị demo-ns.</text>
+</svg>

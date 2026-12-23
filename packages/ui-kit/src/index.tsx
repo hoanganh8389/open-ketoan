@@ -34,7 +34,8 @@ import type { NhapExcelProps, UiKitNhapExcelImpl } from './nhap-excel';
 // [2026-12-20 10:23 AM Võ Hoàng] PHASE-047 — 1.11.0-draft §3i: kiểu của bảng nhập dòng BangDong (đóng góp)
 import type { BangDongProps, UiKitBangDongImpl } from './bang-dong';
 // [2026-12-15 04:05 AM Võ Hoàng] PHASE-047 — S047-34: 1.8.0-draft §3f — thanh danh sách chung (đóng góp)
-import type { ListToolbarProps, TheDanhSachProps, UiKitListImpl } from './thanh-ds';
+// [2026-12-22 11:40 AM Võ Hoàng] S047-46 — kiểu kết quả của ba hook do khung cung cấp (đóng góp)
+import type { BoLocNhap, ChonDongKetQua, ChonDongTuyChon, ListToolbarProps, NutBang, TheDanhSachProps, UiKitListImpl } from './thanh-ds';
 
 export type ApiQuery = Record<string, string | number | boolean | null | undefined>;
 
@@ -152,7 +153,25 @@ export function TheDanhSach<K extends string>(p: TheDanhSachProps<K>): ReactElem
   if (T) return createElement(T, p);
   return createElement('div', { className: 'tabs', role: 'tablist' }, p.ds.map(([k, l]) => createElement('button', { key: k, type: 'button', role: 'tab', 'aria-selected': p.chon === k, className: `tab ${p.chon === k ? 'active' : ''}`, onClick: () => p.onChon(k) }, l)));
 }
-export { useBoLoc, useChonDong, useNutBang, type BoLocDanhSach, type ChonDongThanh, type ListToolbarProps, type LuaChonThem, type NutBang, type TheDanhSachProps } from './thanh-ds';
+// [2026-12-22 11:39 AM Võ Hoàng] S047-46 — ba hook chuyển tới bản của khung (không còn bản chép ở ui-kit); khung thiếu hook thì báo rõ tên (đóng góp)
+function hookCuaKhung<K extends 'useNutBang' | 'useBoLoc' | 'useChonDong'>(ten: K): NonNullable<UiKitImpl[K]> {
+  const h = kit()[ten];
+  if (!h) throw new Error(`@ketoan/ui-kit: khung giao diện chưa cung cấp ${ten} (provideUiKit)`);
+  return h as NonNullable<UiKitImpl[K]>;
+}
+/** Hai ô nhớ cho Xuất Excel / Thiết lập cột của một bảng: `<DataGrid exportRef={b.xuat} columnsRef={b.cot} />`, `bang={b}` ở thanh. */
+export function useNutBang(): NutBang { return hookCuaKhung('useNutBang')(); }
+/**
+ * Bản nháp của ngăn Bộ lọc: `const bl = useBoLoc({ kenh }, (v) => setKenh(v.kenh), { kenh: '' })`; ô trong ngăn dùng `bl.nhap` / `bl.dat`; thanh: `boLoc={bl.boLoc(<>…</>)}`.
+ * Số trên nút phễu = số trường đang khác mặc định.
+ */
+export function useBoLoc<T extends Record<string, unknown>>(dangAp: T, apDung: (v: T) => void, macDinh: T): BoLocNhap<T> { return hookCuaKhung('useBoLoc')(dangAp, apDung, macDinh); }
+/**
+ * Cột ô tích chọn nhiều dòng (§3g, như MH11): `columns={[ch.cot, ...cot]}`, `chon={{ so: ch.so, boChon: ch.boChon, thaoTac }}` ở thanh.
+ * Dòng rời khỏi `rows` thì rời khỏi lựa chọn; `{ resetOn: [boLocDangAp, lanTai] }`: áp lọc / tải lại thì xoá hết (G4).
+ */
+export function useChonDong<T>(rows: readonly T[], key: (r: T) => string, opts?: ChonDongTuyChon): ChonDongKetQua<T> { return hookCuaKhung('useChonDong')(rows, key, opts); }
+export type { BoLocDanhSach, BoLocNhap, ChonDongKetQua, ChonDongThanh, ChonDongTuyChon, ListToolbarProps, LuaChonThem, NutBang, TheDanhSachProps, ThaoTacThanh } from './thanh-ds';
 // [2026-12-14 10:05 PM Võ Hoàng] PHASE-047 — S047-28: tái xuất GridRowKind (đóng góp)
 export type {
   BranchCheckListProps, CatalogToolbarProps, DataGridProps, FilterLayoutProps, GridColType, GridColumn, GridRowKind, KpiCardsProps, KpiItem, PeriodFieldProps, PickerProps, SavedParams,

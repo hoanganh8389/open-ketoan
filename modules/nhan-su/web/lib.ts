@@ -5,28 +5,28 @@
 // [2026-12-12 01:30 PM khanhtd] PHASE-044 — B6: quyền chấm công, kiểu bảng công, ngày công, ca, đơn từ (đóng góp)
 export const M = '/api/v1/m/nhan-su';
 export const P = {
-  nvXem: 'nhan-su:nhan-vien-xem', nvLap: 'nhan-su:nhan-vien-lap', nvSua: 'nhan-su:nhan-vien-sua',
+  nvXem: 'nhan-su:employee-read', nvLap: 'nhan-su:employee-create', nvSua: 'nhan-su:employee-update',
   // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: duyệt đổi số tài khoản (đóng góp)
-  stkDuyet: 'nhan-su:so-tai-khoan-duyet',
+  stkDuyet: 'nhan-su:bank-account-approve',
   // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: duyệt lệnh chi cấp 1 (kế toán trưởng), cấp 2 (chủ đơn vị) (đóng góp)
-  lcDuyet: 'nhan-su:lenh-chi-duyet', lcDuyet2: 'nhan-su:lenh-chi-duyet-2',
+  lcDuyet: 'nhan-su:payment-order-approve', lcDuyet2: 'nhan-su:payment-order-approve-final',
   // [2026-12-16 03:28 PM khanhtd] PHASE-044 — G05: khai đơn vị BHXH (đóng góp)
-  dvBhSua: 'nhan-su:don-vi-bhxh-sua',
+  dvBhSua: 'nhan-su:insurance-unit-update',
   // [2026-12-17 12:05 PM khanhtd] PHASE-044 — G14 / NT-NS-002: khai danh mục vùng lương, đợt trả lương (đóng góp)
-  cdSua: 'nhan-su:cai-dat-sua',
-  hdXem: 'nhan-su:hop-dong-xem', hdLap: 'nhan-su:hop-dong-lap', hdDuyet: 'nhan-su:hop-dong-duyet', hdHuy: 'nhan-su:hop-dong-huy',
-  blXem: 'nhan-su:bang-luong-xem', blLap: 'nhan-su:bang-luong-lap', blHuy: 'nhan-su:bang-luong-huy',
-  blDuyet: 'nhan-su:bang-luong-duyet', blBoDuyet: 'nhan-su:bang-luong-bo-duyet', baoMat: 'nhan-su:luong-bao-mat-xem',
-  chiXem: 'nhan-su:chi-luong-xem', chiLap: 'nhan-su:chi-luong-lap', chiHuy: 'nhan-su:chi-luong-huy',
-  ccXem: 'nhan-su:cham-cong-xem', ccLap: 'nhan-su:cham-cong-lap', ccDuyet: 'nhan-su:cham-cong-duyet',
-  pnXem: 'nhan-su:phep-nam-xem', pnLap: 'nhan-su:phep-nam-lap', pnDuyet: 'nhan-su:phep-nam-duyet',
-  thXem: 'nhan-su:thuong-xem', thLap: 'nhan-su:thuong-lap', thDuyet: 'nhan-su:thuong-duyet',
+  cdSua: 'nhan-su:setting-update',
+  hdXem: 'nhan-su:labor-contract-read', hdLap: 'nhan-su:labor-contract-create', hdDuyet: 'nhan-su:labor-contract-approve', hdHuy: 'nhan-su:labor-contract-cancel',
+  blXem: 'nhan-su:payroll-read', blLap: 'nhan-su:payroll-create', blHuy: 'nhan-su:payroll-cancel',
+  blDuyet: 'nhan-su:payroll-approve', blBoDuyet: 'nhan-su:payroll-unapprove', baoMat: 'nhan-su:confidential-salary-read',
+  chiXem: 'nhan-su:salary-payment-read', chiLap: 'nhan-su:salary-payment-create', chiHuy: 'nhan-su:salary-payment-cancel',
+  ccXem: 'nhan-su:timesheet-read', ccLap: 'nhan-su:timesheet-create', ccDuyet: 'nhan-su:timesheet-approve',
+  pnXem: 'nhan-su:annual-leave-read', pnLap: 'nhan-su:annual-leave-create', pnDuyet: 'nhan-su:annual-leave-approve',
+  thXem: 'nhan-su:bonus-read', thLap: 'nhan-su:bonus-create', thDuyet: 'nhan-su:bonus-approve',
   // [2026-12-13 06:40 PM khanhtd] PHASE-044 — B9: quyền thuế TNCN (đóng góp)
-  tncnXem: 'nhan-su:thue-tncn-xem', tncnLap: 'nhan-su:thue-tncn-lap', tncnDuyet: 'nhan-su:thue-tncn-duyet',
+  tncnXem: 'nhan-su:personal-income-tax-read', tncnLap: 'nhan-su:personal-income-tax-create', tncnDuyet: 'nhan-su:personal-income-tax-approve',
   // [2026-12-14 03:00 PM khanhtd] PHASE-044 — B10: quyền nghỉ việc (đóng góp)
-  nvViecXem: 'nhan-su:nghi-viec-xem', nvViecLap: 'nhan-su:nghi-viec-lap', nvViecDuyet: 'nhan-su:nghi-viec-duyet',
+  nvViecXem: 'nhan-su:termination-read', nvViecLap: 'nhan-su:termination-create', nvViecDuyet: 'nhan-su:termination-approve',
   // [2026-12-14 06:20 PM khanhtd] PHASE-044 — B11: quyền lương năng suất (đóng góp)
-  nsXem: 'nhan-su:nang-suat-xem', nsLap: 'nhan-su:nang-suat-lap', nsDuyet: 'nhan-su:nang-suat-duyet',
+  nsXem: 'nhan-su:productivity-pay-read', nsLap: 'nhan-su:productivity-pay-create', nsDuyet: 'nhan-su:productivity-pay-approve',
 } as const;
 
 // [2026-12-18 09:40 AM khanhtd] PHASE-044 — G22 / NT-NS-009: trạng thái đăng ký NPT với cơ quan thuế, ngày nộp (đóng góp)
@@ -49,6 +49,18 @@ export type Employee = {
   kind?: EmpKind;
   /** Mục danh mục vùng lương (NSU09) đang gắn; null = chọn vùng I–IV trực tiếp. */
   wageZoneCode?: string | null; // [2026-12-17 12:28 PM khanhtd] PHASE-044 — G14 / NT-NS-002 (đóng góp)
+  /** [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: chức vụ, nơi làm việc, tài khoản đăng nhập (đóng góp). */
+  positionId?: string | null; positionName?: string | null; positionRole?: string | null; scopeCodes?: string[]; loginEmail?: string | null; userId?: string | null;
+  accountState?: AccountState; accountRole?: string | null; accountScope?: string[]; assignmentIds?: string[];
+  /** [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: ngày phải khoá (sau ngày làm việc cuối), lúc đã thu hồi vai + khoá người dùng (đóng góp). */
+  accountRevokeFrom?: string | null; accountLockedAt?: string | null;
+};
+export type AccountState = 'none' | 'pending' | 'active' | 'revoke' | 'locked';
+export type ScopeMode = 'one' | 'many' | 'subtree';
+/** Chức vụ = vai trò loại vị trí công việc của lõi (đồng bộ ở NSU09) + cấp cơ cấu được chọn làm nơi làm việc + cách chọn (NT-NS-017). */
+export type Position = {
+  id: string; roleKey: string; name: string; scopeLevel: string; scopeMode: ScopeMode; roleActive: boolean; isActive: boolean; note: string;
+  syncedAt: string | null; rowVersion: number; employees: number;
 };
 /** Yêu cầu đổi số tài khoản nhận lương (G03). */
 export type BankChange = {
@@ -145,7 +157,7 @@ export type Run = {
   docKey?: string | null; docNo?: string | null; ledgerVersion?: number; ledgerStatus?: string | null; postedBy?: string | null; postedAt?: string | null;
   timesheetId?: string | null; timesheetClosedAt?: string | null;
   /** G19: phần chi phí lương chuyển sang cửa hàng được hỗ trợ (bảng lương tháng đã ghi sổ). */
-  costSplits?: { employeeCode: string; employeeName: string; toBranch: string; hours: number; totalHours: number; cost: number; amount: number }[];
+  costSplits?: { employeeCode: string; employeeName: string; toBranch: string; hours: number; totalHours: number; cost: number; amount: number; insAmount: number }[];
   /** G19: nhân viên có giờ hỗ trợ cửa hàng khác nhưng không chia chi phí (câu của máy chủ). */
   costSplitWarnings?: string[];
   /** G12: trợ cấp BHXH trả thay trả kèm bảng (in trên phiếu lương). */
@@ -192,7 +204,7 @@ export type WageZone = { id: string; code: string; name: string; legalRegion: nu
 export type PayRound = { seq: number; label: string; payDay: number; monthOffset: 0 | 1; kind: 'advance' | 'salary' };
 /** Mức nhắc: sap-han (còn ≤ N ngày) · qua-han · tra-lai (trả lương chậm từ 15 ngày, BLLĐ Điều 97). */
 export type TodoLevel = 'sap-han' | 'qua-han' | 'tra-lai';
-export type TodoItem = { key: string; kind: 'bh' | 'thue' | 'luong'; level: TodoLevel; title: string; detail: string; due: string; daysLeft: number; link: string };
+export type TodoItem = { key: string; kind: 'bh' | 'thue' | 'luong' | 'tk'; level: TodoLevel; title: string; detail: string; due: string; daysLeft: number; link: string };
 export type InsUnit = { id: string; code: string; name: string; province: string; partnerCode: string; isActive: boolean; note: string; rowVersion: number; branchCodes: string[]; taxAuthority: string };
 export type FundDue = { kind: 'bhxh' | 'bhyt' | 'bhtn'; label: string; total: number; paid: number; due: number };
 export type BranchInsDue = { branchCode: string; runId: string | null; runStatus: string | null; posted: boolean; funds: FundDue[]; due: number };
@@ -257,7 +269,8 @@ export type Order = {
   status: OrderStatus; state: string; stateLabel: string; total: number; lineCount: number; createdBy: string; createdAt: string;
   submittedAt: string | null; approved1By: string | null; approved1At: string | null; approvedBy: string | null; approvedAt: string | null;
   returnedReason: string | null; transferredBy: string | null; transferredAt: string | null; cancelledReason: string | null; version: number;
-  /** G13: ngân hàng trả về (huỷ cả lệnh). */
+  /** G13: ngân hàng trả về; trả một phần thì lệnh tách (splitFrom = lệnh gốc), chi lại thì retryOf = lệnh bị trả. */
+  splitFrom?: string | null; splitFromNo?: string | null; retryOf?: string | null; retryOfNo?: string | null;
   bouncedOn?: string | null; bouncedReason?: string | null; bouncedBy?: string | null; bouncedAt?: string | null;
   lines?: OrderLine[];
 };
@@ -273,14 +286,18 @@ export type OrderSuggest = {
 /** Cài đặt của module (GET /cai-dat): tên ngắn → { khoá đầy đủ, giá trị }. Ghi qua PUT /api/v1/settings/values/:key (quyền settings:write). */
 export type Settings = Record<string, { key: string; value: unknown }>;
 /** Nhãn từng khoá cài đặt trên NSU09, theo nhóm. */
-export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' | 'mmdd' | 'otExempt' | 'days' | 'text' }[] }[] = [
+export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' | 'mmdd' | 'otExempt' | 'days' | 'money' | 'hours' | 'text' }[] }[] = [
   // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: số ngày chặn chi chuyển khoản sau khi đổi số tài khoản (đóng góp)
   // [2026-12-17 12:05 PM khanhtd] PHASE-044 — G14 / NT-NS-002: số ngày nhắc trước hạn (đóng góp)
   { title: 'Nhắc hạn', note: 'Việc chưa xong (nộp BH, tờ khai 05/KK-TNCN, các đợt trả lương khai bên dưới) hiện ở khối "Việc cần làm" và gửi chuông mỗi sáng khi còn ≤ số ngày này tới hạn, khi quá hạn, và khi trả lương chậm từ 15 ngày (phải trả lãi).', items: [
     { name: 'remindDays', label: 'Số ngày nhắc trước hạn', hint: 'Số nguyên 0–30; trống = 5 (hạn 31 → nhắc từ ngày 26); 0 = chỉ nhắc khi tới / quá hạn', kind: 'days' },
   ] },
-  { title: 'Chi lương chuyển khoản', note: 'Đổi số tài khoản nhận lương phải được người khác duyệt (NSU02). Ngày đổi nằm trong số ngày này trước ngày chi thì không chi chuyển khoản được (tạm ứng, chi lương); tiền mặt không kiểm.', items: [
-    { name: 'bankHoldDays', label: 'Số ngày chặn sau khi đổi số tài khoản', hint: 'Số nguyên 0–30; trống = 3 (đổi ngày 10 → chi chuyển khoản được từ ngày 14); 0 = không chặn', kind: 'days' },
+  { title: 'Chi lương chuyển khoản', note: 'Đổi số tài khoản nhận lương phải được người khác duyệt (NSU02). Phải đổi trước ngày chi ít nhất số ngày làm việc này mới chi chuyển khoản được (tạm ứng, chi lương); tiền mặt không kiểm.', items: [
+    { name: 'bankHoldDays', label: 'Đổi số tài khoản trước ngày chi (ngày làm việc)', hint: 'Số nguyên 0–30; trống = 1 (đổi thứ bảy → chi chuyển khoản được từ thứ hai; chủ nhật không tính); 0 = không chặn', kind: 'days' },
+  ] },
+  // [2026-12-21 08:29 PM khanhtd] PHASE-044 — kế toán trả lời 21/12: trần tạm ứng (đóng góp)
+  { title: 'Tạm ứng lương', note: 'Tạm ứng không vượt lương của những ngày đã làm, và không vượt mức dưới đây.', items: [
+    { name: 'advanceMax', label: 'Tạm ứng tối đa mỗi người mỗi kỳ (đồng)', hint: 'Trống = 5000000; 0 = không giới hạn theo số tiền', kind: 'money' }, // library-ok: mức tạm ứng tối đa của đơn vị (kế toán chốt 21/12/2026), không phải ngưỡng thanh toán không tiền mặt
   ] },
   // [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 kế toán trưởng chốt 2026-12-16: chỉ miễn thuế phần tiền làm thêm trả cao hơn giờ thường (đóng góp)
   { title: 'Thuế TNCN', note: 'Miễn thuế tiền làm thêm giờ, làm đêm chỉ cho giờ trong giới hạn của Bộ luật Lao động. Đổi cài đặt chỉ áp cho lần tính sau; bảng đã tính giữ cách cũ (ghi trên bảng).', items: [
@@ -300,13 +317,16 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
   ] },
   // [2026-12-18 12:11 PM khanhtd] PHASE-044 — G21 / NT-NS-011: nhóm chi cộng tác viên, thuê ngoài (đóng góp)
   { title: 'Chi cộng tác viên, thuê ngoài (loại journal)', note: 'Bảng chi cộng tác viên (NSU19) ghi sổ mỗi người một phiếu: dòng chi phí theo lý do chi phí, dòng thuế khấu trừ 10% / 20% theo lý do thuế (đối tượng = cơ quan thuế).', items: [
-    { name: 'reasonContractor', label: 'Chi phí cộng tác viên, thuê ngoài', hint: 'Nợ 641 / 642 (chi phí dịch vụ thuê ngoài) / Có 33411 — bắt buộc để ghi sổ bảng chi', kind: 'reason' },
+    { name: 'reasonContractor', label: 'Chi phí cộng tác viên, thuê ngoài', hint: 'Nợ 641 / 642 (chi phí dịch vụ thuê ngoài) / Có 33411 — dùng khi bảng chi không chọn lý do riêng', kind: 'reason' },
     { name: 'reasonContractorPit', label: 'Thuế TNCN khấu trừ khi chi cộng tác viên', hint: 'Nợ 33411 / Có 3335; trống = dùng lý do thuế TNCN trên thưởng', kind: 'reason' },
   ] },
   // [2026-12-18 03:43 PM khanhtd] PHASE-044 — G19 / NT-NS-013: nhóm chia chi phí nhân viên luân chuyển (đóng góp)
   { title: 'Chia chi phí nhân viên luân chuyển (loại journal)', note: 'Ghi sổ bảng lương tháng: phần chi phí lương (thu nhập + BH doanh nghiệp đóng) theo giờ công ở cửa hàng được hỗ trợ (ngày HT) chuyển sang cửa hàng đó bằng một cặp phiếu kế toán; đối tượng là chi nhánh kia (mã CN-<mã chi nhánh>).', items: [
+    { name: 'costSplitMinHours', label: 'Số giờ hỗ trợ tối thiểu trong tháng', hint: 'Mỗi cửa hàng tính riêng; dưới mức này thì không chia. Trống = 4; 0 = luôn chia', kind: 'hours' },
     { name: 'reasonCostSplitOut', label: 'Chuyển chi phí lương đi (ở cửa hàng nhà)', hint: 'Nợ 13681 phải thu nội bộ / Có 641 chi phí lương', kind: 'reason' },
     { name: 'reasonCostSplitIn', label: 'Nhận chi phí lương về (ở cửa hàng được hỗ trợ)', hint: 'Nợ 641 chi phí lương / Có 33681 phải trả nội bộ', kind: 'reason' },
+    { name: 'reasonCostSplitInsOut', label: 'Chuyển phần BH doanh nghiệp đóng đi (ở cửa hàng nhà)', hint: 'Nợ 13681 phải thu nội bộ / Có 64112 chi phí BH', kind: 'reason' },
+    { name: 'reasonCostSplitInsIn', label: 'Nhận phần BH doanh nghiệp đóng về (ở cửa hàng được hỗ trợ)', hint: 'Nợ 64112 chi phí BH / Có 33681 phải trả nội bộ', kind: 'reason' },
   ] },
   // [2026-12-13 06:40 PM khanhtd] PHASE-044 — B9: nhóm quyết toán thuế TNCN năm (đóng góp)
   { title: 'Quyết toán thuế TNCN năm (loại journal)', note: 'Ghi sổ quyết toán: mỗi người thiếu / thừa thuế một phiếu, đối tượng = cơ quan thuế; số thiếu / thừa bù trừ vào bảng lương kỳ bù trừ (NSU11).', items: [
@@ -334,6 +354,10 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
   { title: 'Tờ khai 05/KK-TNCN — chi nhánh khác tỉnh', note: 'Tỉnh của từng chi nhánh lấy theo đơn vị BHXH chi nhánh thuộc (NSU17). Chi nhánh khác tỉnh trụ sở thì thuế đã khấu trừ trên bảng của chi nhánh đó kê ở phụ lục 05-1/PBT-KK-TNCN. Đơn vị một tỉnh để trống.', items: [
     { name: 'taxHqProvince', label: 'Tỉnh / thành của trụ sở', hint: 'Vd Hà Nội; bắt buộc khi chi nhánh có thuế ở từ hai tỉnh', kind: 'text' },
   ] },
+  // [2026-12-21 08:29 PM khanhtd] PHASE-044 — G08: tài khoản để nhắc lệch 3335 (đóng góp)
+  { title: 'Đối chiếu thuế TNCN với sổ', note: 'Quý đã nộp tờ khai mà phát sinh Có của tài khoản này trên sổ khác chỉ tiêu [42] đã khai thì hiện ở khối "Việc cần làm".', items: [
+    { name: 'pitAccount', label: 'Tài khoản thuế TNCN phải nộp', hint: 'Vd 3335; trống = không nhắc', kind: 'text' },
+  ] },
   // [2026-12-18 09:58 AM khanhtd] PHASE-044 — G24 / NT-NS-010: nhóm tài khoản doanh thu cho báo cáo chi phí nhân sự / doanh thu (đóng góp)
   { title: 'Báo cáo chi phí nhân sự / doanh thu', note: 'Báo cáo nhân sự – lương (NSU18, thẻ Chi phí nhân sự) đọc doanh thu thuần từ sổ: phát sinh Có của tài khoản doanh thu trừ phát sinh Nợ của tài khoản giảm trừ, theo chi nhánh × tháng. Mã khớp theo tiền tố (511 gồm 5111, 5112…). Trống thì báo cáo chỉ có chi phí.', items: [
     { name: 'revenueAccounts', label: 'Tài khoản doanh thu', hint: 'Vd 511; nhiều mã cách nhau dấu phẩy', kind: 'text' },
@@ -344,7 +368,8 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
   ] },
   { title: 'Cơ quan nhận khoản phải nộp', note: 'Mã ở danh mục đối tượng (phải có sẵn). Gắn vào dòng Có 338x / 3335 của bảng lương và phiếu nộp.', items: [
     { name: 'remitInsurance', label: 'Cơ quan BHXH', hint: 'Nhận BHXH, BHYT, BHTN', kind: 'partner' },
-    { name: 'remitUnion', label: 'Công đoàn', hint: 'Nhận KPCĐ và đoàn phí', kind: 'partner' },
+    { name: 'remitUnion', label: 'Công đoàn', hint: 'Nhận KPCĐ', kind: 'partner' },
+    { name: 'remitUnionFee', label: 'Nơi nhận đoàn phí', hint: 'Trống = cùng nơi nhận KPCĐ', kind: 'partner' },
     { name: 'remitTax', label: 'Cơ quan thuế', hint: 'Nhận thuế TNCN khấu trừ', kind: 'partner' },
   ] },
   { title: 'Lý do khoản trừ lương (loại journal)', note: 'Lý do khai ở Lý do – tài khoản (ACC18): tài khoản Có là nơi ghi khoản trừ. Bảng có khoản trừ mà chưa khai lý do thì không ghi sổ được.', items: [
@@ -358,7 +383,7 @@ export const SETTING_GROUPS: { title: string; note: string; items: { name: strin
     { name: 'reasonPayBhyt', label: 'Nộp BHYT', hint: 'Nợ 3384 / Có 1121', kind: 'reason' },
     { name: 'reasonPayBhtn', label: 'Nộp BHTN', hint: 'Nợ 3386 / Có 1121', kind: 'reason' },
     { name: 'reasonPayKpcd', label: 'Nộp KPCĐ', hint: 'Nợ 3382 / Có 1121', kind: 'reason' },
-    { name: 'reasonPayUnionFee', label: 'Nộp đoàn phí', hint: 'Nợ 3382 / Có 1121 — trống = lý do nộp KPCĐ', kind: 'reason' },
+    { name: 'reasonPayUnionFee', label: 'Nộp đoàn phí', hint: 'Nợ 3382 / Có 1121 — khai riêng, không dùng chung với KPCĐ', kind: 'reason' },
     { name: 'reasonPayPit', label: 'Nộp thuế TNCN', hint: 'Nợ 3335 / Có 1121', kind: 'reason' },
   ] },
 ];
@@ -449,7 +474,7 @@ export type BonusRun = Omit<Run, 'lines'> & {
   accrual: { year: number; accrued: number; releasedByOthers: number; due: number } | null;
 };
 // [2026-12-18 12:11 PM khanhtd] PHASE-044 — G21 / NT-NS-011: bảng chi cộng tác viên — dòng như đợt thưởng (số chi trước thuế), không trích trước (đóng góp)
-export type CtvRun = Omit<BonusRun, 'accrual'>;
+export type CtvRun = Omit<BonusRun, 'accrual'> & { reasonCode: string | null };
 export type Accrual = {
   id: string; period: string; branchCode: string; bonusKind: Exclude<BonusKind, 'other'>; accrualYear: number; amount: number; basis: string; reasonCode: string;
   docKey: string; docNo: string; ledgerStatus: string; status: 'active' | 'cancelled'; cancelledReason: string | null; createdBy: string; createdAt: string;
@@ -483,7 +508,7 @@ export type PitDeclView = {
   history: PitDeclaration[]; next: { seq: number; kind: 'lan-dau' | 'bo-sung' }; changed: PitFigureKey[];
   opening?: PitOpening | null; openings?: PitOpening[]; khbs?: { key: PitFigureKey; label: string; declared: number; now: number; diff: number }[];
   // [2026-12-18 08:39 PM khanhtd] PHASE-044 — G09 / NT-NS-015: chỉ tiêu [14] và phụ lục 05-1/PBT-KK-TNCN (đóng góp)
-  hqProvince?: string; allocation?: { rows: PitAllocationRow[]; hqPit: number; c14: boolean; form?: PbtRow[] };
+  changedAllocation?: string[]; hqProvince?: string; allocation?: { rows: PitAllocationRow[]; hqPit: number; c14: boolean; form?: PbtRow[] };
 };
 // [2026-12-21 10:34 AM khanhtd] PHASE-044 — G09 / NT-NS-015: dòng phụ lục 05-1/PBT-KK-TNCN đủ cột (đóng góp)
 export type PbtRow = {
@@ -551,7 +576,7 @@ export type Annex2Row = AnnexHead & { c10: boolean; c11: number | null; c15: num
 export type Annex3Row = {
   employeeId: string; stt: number; c07: string; c08: string; c09: string; c10: string | null; c11: string; c12: string; c13: string; c14: string; c15: string; c16: string;
 };
-export type ExemptRow = AnnexHead & { c57: number | null };
+export type ExemptRow = AnnexHead & { amount: number | null };
 export type QttAnnexes = {
   year: number; filed: { id: string; seq: number; submittedDate: string; status: 'submitted' | 'cancelled' } | null; a1: Annex1Row[]; a2: Annex2Row[]; a3: Annex3Row[]; exempt: ExemptRow[]; findings: Finding[];
   checks: { key: string; label: string; left: number; right: number; ok: boolean }[];

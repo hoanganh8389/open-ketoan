@@ -7,7 +7,7 @@
 | Màn hình | NSU11 Thuế TNCN, tờ khai, quyết toán năm (thêm thẻ Tờ khai 05/QTT-TNCN) |
 | Bộ phận yêu cầu | Phòng kế toán (kế toán thuế) |
 | Ngày tạo | 18/12/2026 |
-| Trạng thái | **Nháp — chờ kế toán duyệt bảng ánh xạ mục 3**; tờ khai chính (quyết định 18/12/2026) và ba phụ lục (mục 7) đã làm theo ánh xạ đề xuất, XML chưa |
+| Trạng thái | **Kế toán đã soát ánh xạ mục 3 (21/12/2026)**; tờ khai chính (quyết định 18/12/2026) và ba phụ lục (mục 7) đã làm theo ánh xạ đề xuất, XML chưa |
 | Trụ cột / tiêu chí | không |
 
 ## 1. Mục đích quản trị
@@ -107,3 +107,13 @@ Cùng nguồn với tờ khai chính. Phân bảng theo cách khấu trừ của
 Đối chiếu hiện trên màn: 05-1 [12] + 05-2 [11] = [22]; 05-1 [21] + 05-2 [20] = [33]; số người [10] = [37]; Σ [22] của 05-1 = [40] tờ khai. Thiếu MST / CCCD, ngày sinh hoặc giấy tờ người phụ thuộc: chỉ cảnh báo.
 
 **Đã làm:** hàm thuần `annexes`, `annexChecks` (`modules/nhan-su/api/domain/phu-luc-qtt.ts`), xem ở `modules/nhan-su/api/phu-luc-qtt.ts`, màn `modules/nhan-su/web/screens/QttPhuLuc.tsx`; ngày sinh nhân viên, chức danh, ngày sinh người phụ thuộc ở hồ sơ (migration `0028_mau_d02_phu_luc_qtt.sql`). Ghi nhận nộp lưu kèm ba phụ lục và phần đối chiếu (migration `0029_phu_luc_qtt_luc_nop.sql`): sửa hồ sơ sau khi nộp không làm đổi bản đã nộp; người nay thuộc nhóm lương bảo mật cũng bị che. Lần ghi nhận trước khi có cột này không có phụ lục. Phụ lục đổi mà số tờ khai chính không đổi thì chưa coi là khai bổ sung (cùng cách với phụ lục 05-1/PBT). <!-- [2026-12-21 11:15 AM khanhtd] G18: phụ lục lưu lúc nộp (đóng góp) -->
+
+## Kế toán trả lời 21/12/2026 <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) -->
+
+Mục này thay các điểm "chờ xác nhận" ở trên khi trùng nội dung.
+
+- **Mục 3:** kế toán soát bảng cách lấy số, không ghi chỗ sai; không đánh dấu trường hợp đặc thù nào ở dòng các chỉ tiêu bằng 0.
+- **A14:** 05-3 chỉ ghi tháng giảm trừ trong thời gian làm ở công ty; nghỉ rồi vào lại thì mỗi đoạn một dòng.
+- **A15:** tiền làm thêm, làm đêm được miễn không ghi vào [57]. [57] để trống, tổng để ở bảng riêng cho người lập xem. Kế toán chưa chỉ ô đúng.
+- **A16:** người vừa có thuế luỹ tiến vừa có khấu trừ 10%: uỷ quyền quyết toán thì chỉ ở 05-1; không uỷ quyền thì ở cả 05-1 và 05-2.
+- Tệp XSD chưa nhận được.

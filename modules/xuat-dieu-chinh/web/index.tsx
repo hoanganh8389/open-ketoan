@@ -1,9 +1,9 @@
-/** Phiếu xuất điều chỉnh BH06 (NT-BH-044) — phần giao diện: màn /app/xuat-dieu-chinh (danh sách + form lập + in 02-VT). Quyền xem: xuat-dieu-chinh:phieu-xem. */
+/** Phiếu xuất điều chỉnh BH06 (NT-BH-044) — phần giao diện: màn /app/xuat-dieu-chinh (danh sách + form lập + in 02-VT). Quyền xem: xuat-dieu-chinh:voucher-read. */
 // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: màn BH06 của module (đóng góp)
 import { defineWebModule } from '@bizcity/module-sdk/web';
 import { XuatDieuChinhPage } from './screens/XuatDieuChinhPage';
 
-const P = 'xuat-dieu-chinh:phieu-xem';
+const P = 'xuat-dieu-chinh:voucher-read';
 
 export default defineWebModule({
   key: 'xuat-dieu-chinh',

@@ -5,7 +5,7 @@
  *   chưa chuyển (NS_LC_OPEN). Số chi từng dòng ≤ số còn phải chi (NS_CHI_OVERPAID).
  * - Dòng chuyển khoản cần số tài khoản đã duyệt và không vừa đổi trong số ngày cài đặt (G03: NS_CHI_BANK_MISSING / NS_CHI_BANK_HOLD); số tài
  *   khoản được chép vào dòng lúc lập. Dòng tiền mặt (ngoại lệ) bắt buộc lý do (NS_LC_CASH_NOTE) và lý do định khoản tiền mặt (NS_LC_CASH_REASON).
- * - Luồng khai ở `documents/lenh-chi.workflow.yaml`: gửi duyệt → kế toán trưởng duyệt cấp 1 → chủ đơn vị duyệt cấp 2 → "đã chuyển" (ghi sổ).
+ * - Luồng khai ở `vòng đời nhan-su.lenh-chi ở modules/phan-quyen/permissions/nhan-su.json`: gửi duyệt → kế toán trưởng duyệt cấp 1 → chủ đơn vị duyệt cấp 2 → "đã chuyển" (ghi sổ).
  *   Lõi chặn người lập tự duyệt; module chặn thêm người duyệt cấp 1 duyệt tiếp cấp 2 (NS_LC_SOD — như bảng lương, obs-0005).
  * - "Đã chuyển" kiểm lại số còn phải chi và số tài khoản (khác số trên lệnh → NS_LC_BANK_CHANGED), rồi sinh phiếu chi lương từng dòng
  *   (mỗi người một chứng từ manual_journal, chiều nhân viên ở đầu phiếu) — lõi chưa có chiều nhân viên theo dòng (G01, obs-0006).
@@ -21,7 +21,7 @@ import { assertBranch, oneBlock, scopeOf, vnToday } from './service.js';
 import { getEmployee, getRun, type EmployeeRow, type RunRow, type Tx } from './store.js';
 import { cancelPayment, getPayment, insertPayment, setLedgerStatus, toPayment, type PayMethod } from './store-chi.js';
 import {
-  getOrder, insertOrder, linkPayment, listOrders, openOrderOf, orderLines, replaceLines, setOrder, stateOf, toOrder, toOrderLine, updateHead,
+  getOrder, insertOrder, linkPayment, listOrders, openOrderOf, orderLines, replaceLines, setOrder, splitBounced, stateOf, toOrder, toOrderLine, updateHead,
   type OrderHead, type OrderLineValues, type OrderRow, type OrderStatus,
 } from './store-lenh-chi.js';
 
@@ -98,7 +98,18 @@ async function checkLines(tx: Tx, run: RunRow, i: OrderInput, holdDays: number):
   return out;
 }
 
-export async function lapLenhChi(ctx: ActionContext, i: OrderInput & { runId: string }) {
+/** Lệnh chi lại (`retryOf`) chỉ gồm người của lệnh bị ngân hàng trả về; người khác đi lệnh riêng. */
+// [2026-12-21 07:54 PM khanhtd] PHASE-044 — G13 / NT-NS-004: chi lần hai chỉ thao tác trên lệnh không chuyển được (kế toán trả lời 21/12) (đóng góp)
+async function assertRetry(tx: Tx, retryOf: string | null, runId: string, lines: readonly OrderLineInput[]) {
+  if (!retryOf) return;
+  const from = await getOrder(tx, retryOf);
+  if (!from || from.run_id !== runId || from.status !== 'bounced') throw oneBlock('retryOf', 'NS_LC_RETRY_STATE', 'Chỉ chi lại được lệnh ngân hàng trả về của đúng bảng lương này');
+  const known = new Set((await orderLines(tx, from.id)).map((l) => l.employee_id));
+  const k = lines.findIndex((l) => !known.has(l.employeeId));
+  if (k >= 0) throw oneBlock(`lines[${k}].employeeId`, 'NS_LC_RETRY_ONLY', `Lệnh chi lại chỉ gồm người của lệnh ${from.doc_no} — người khác lập lệnh chi riêng`);
+}
+
+export async function lapLenhChi(ctx: ActionContext, i: OrderInput & { runId: string; retryOf?: string }) {
   const head = await headOf(ctx, i);
   const holdDays = await bankHoldDays(ctx);
   return ctx.data.module(async (tx) => {
@@ -106,7 +117,8 @@ export async function lapLenhChi(ctx: ActionContext, i: OrderInput & { runId: st
     const open = await openOrderOf(tx, run.id);
     if (open) throw oneBlock('runId', 'NS_LC_OPEN', `Bảng lương kỳ ${run.period} đang có lệnh chi ${open.doc_no} (${label(stateOf(open)).toLowerCase()}) — sửa / chuyển / huỷ lệnh đó trước`);
     const lines = await checkLines(tx, run, i, holdDays);
-    const id = await insertOrder(tx, ctx.tenant.id, run, head, ctx.actor.id);
+    await assertRetry(tx, i.retryOf ?? null, run.id, i.lines);
+    const id = await insertOrder(tx, ctx.tenant.id, run, head, ctx.actor.id, i.retryOf ?? null);
     await replaceLines(tx, ctx.tenant.id, id, lines);
     return view(tx, (await getOrder(tx, id))!);
   });
@@ -129,6 +141,7 @@ export async function suaLenhChi(ctx: ActionContext, i: OrderInput & { id: strin
     if (o.status !== 'draft') throw Errors.conflict(`Lệnh chi ${o.doc_no} đang ở trạng thái "${label(stateOf(o)).toLowerCase()}" — chỉ sửa được lệnh nháp (trả lại người lập trước)`, { cause: 'state', status: o.status });
     const run = await postedRun(ctx, tx, o.run_id, true);
     const lines = await checkLines(tx, run, i, holdDays);
+    await assertRetry(tx, o.retry_of, run.id, i.lines);
     if (!(await updateHead(tx, o.id, i.version, head, ctx.actor.id))) throw Errors.conflict(`Lệnh chi ${o.doc_no} vừa được người khác sửa — tải lại`, { cause: 'version' });
     await replaceLines(tx, ctx.tenant.id, o.id, lines);
     return view(tx, (await getOrder(tx, o.id))!);
@@ -252,28 +265,36 @@ export async function daChuyenLenhChi(ctx: ActionContext, i: VerbIn) {
   });
 }
 
-// ── Ngân hàng trả về: huỷ cả lệnh (G13) ──────────────────────────────────────────────────────────────────────────────────────────
+// ── Ngân hàng trả về: cả lệnh hoặc một số người (G13) ──────────────────────────────────────────────────────────────────────────────────────────
 // [2026-12-17 01:58 PM khanhtd] PHASE-044 — G13 / NT-NS-004: lệnh đã chuyển bị ngân hàng trả về → đảo mọi phiếu chi của lệnh, bảng về còn phải chi (đóng góp)
 
 /**
  * Ghi "ngân hàng trả về" cho lệnh đã chuyển: huỷ trong sổ từng phiếu chi lương của lệnh (mỗi phiếu ghi nhận ngay sau khi sổ huỷ,
  * nên lỗi giữa chừng thì gọi lại chỉ huỷ phần còn lại), rồi lệnh → bounced và bảng lương về "đã ghi sổ" nếu đã chi đủ.
  * Ngày trả về không trước ngày chi của lệnh (NS_LC_BOUNCE_DATE).
+ * `employeeIds` = chỉ một số người bị trả về: lệnh tách làm hai — lệnh gốc giữ người chuyển được (vẫn "đã chuyển"), lệnh mới gồm người bị trả về;
+ * chỉ phiếu của những người đó bị huỷ. Trống hoặc đủ mọi người = cả lệnh. Trả về lệnh "ngân hàng trả về".
  */
-export async function traVeLenhChi(ctx: ActionContext, i: VerbIn & { reason: string; bouncedOn: string }) {
+export async function traVeLenhChi(ctx: ActionContext, i: VerbIn & { reason: string; bouncedOn: string; employeeIds?: string[] }) {
   const reason = i.reason.trim();
-  const { o, active } = await ctx.data.module(async (tx) => {
+  const { o, active, part } = await ctx.data.module(async (tx) => {
     const o = await lockOrder(ctx, tx, i.id, i.version);
     plan(ctx, o, 'tra-ve', reason);
     if (!isDay(i.bouncedOn) || i.bouncedOn < o.pay_date) {
       throw oneBlock('bouncedOn', 'NS_LC_BOUNCE_DATE', `Ngày ngân hàng trả về phải từ ngày chi ${o.pay_date} trở đi`);
     }
+    const lines = await orderLines(tx, o.id);
+    const asked = new Set(i.employeeIds ?? []);
+    const stray = [...asked].find((id) => !lines.some((l) => l.employee_id === id));
+    if (stray) throw oneBlock('employeeIds', 'NS_LC_BOUNCE_LINE', `Nhân viên ${stray} không có trong lệnh chi ${o.doc_no}`);
+    const part = asked.size && asked.size < lines.length ? [...asked] : null;
     const active = [];
-    for (const l of await orderLines(tx, o.id)) {
+    for (const l of lines) {
+      if (part && !asked.has(l.employee_id)) continue;
       const p = l.payment_id ? await getPayment(tx, l.payment_id) : null;
       if (p && p.status === 'active') active.push(p);
     }
-    return { o, active };
+    return { o, active, part };
   });
   const why = `Ngân hàng trả về lệnh chi ${o.doc_no}: ${reason}`.slice(0, 500);
   for (const p of active) {
@@ -282,7 +303,7 @@ export async function traVeLenhChi(ctx: ActionContext, i: VerbIn & { reason: str
   }
   return ctx.data.module(async (tx) => {
     const fresh = (await getOrder(tx, o.id, true))!;
-    const out = await apply(ctx, tx, fresh, ['transferred'], {
+    const out = part ? await view(tx, (await getOrder(tx, await splitBounced(tx, o.id, part, { on: i.bouncedOn, reason }, ctx.actor.id)))!) : await apply(ctx, tx, fresh, ['transferred'], {
       status: 'bounced', bounced_on: i.bouncedOn, bounced_reason: reason, bounced_by: ctx.actor.id, bounced_at: 'now',
     });
     await syncPaid(tx, (await getRun(tx, o.run_id, true))!, ctx.actor.id);

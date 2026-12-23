@@ -18,7 +18,10 @@ const tok: Record<string, string> = {};
 const uid: Record<string, string> = {};
 const rid: Record<string, string> = {};
 type Luat = { permission: string; effect: 'allow' | 'deny' };
-const K = (x: string) => `kho:chuyen-kho-${x}`;
+// [2026-12-22 08:40 PM Nguyễn Văn Thủy] KHUNG-ERP — luật nạp bằng mã cũ (như dữ liệu thật trước 0264), chạy 0259 rồi 0264; kiểm bằng mã tiếng Anh (đóng góp)
+const OLD = (x: string) => `kho:chuyen-kho-${x}`;
+const RENAMES = (JSON.parse(readFileSync(new URL('../../../modules/phan-quyen/permissions/_renames.json', import.meta.url), 'utf8')) as { renames: Record<string, string> }).renames;
+const K = (x: string) => RENAMES[OLD(x)] ?? OLD(x);
 const ok = <R>(r: { status: number; body: { data: R } }) => { expect(r.status, JSON.stringify(r.body).slice(0, 400)).toBeLessThan(300); return r.body.data; };
 const as = (u: string, method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknown) => call(ctx, method, url, payload, { authorization: `Bearer ${tok[u]}` });
 const quyen = async (u: string) => ok(await as(u, 'GET', '/api/v1/auth/me') as { status: number; body: { data: { permissions: string[] } } }).permissions;
@@ -32,8 +35,11 @@ async function nguoi(key: string, role: string, luat?: { kind: 'job' | 'restrict
   if (luat) {
     const code = `vt_${key}`.toLowerCase();
     rid[key] = String(ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code, label: code, kind: luat.kind, ...(luat.kind === 'job' ? { baseRole: 'viewer' } : {}), reason: 'Vai trò thử tách quyền' })).id);
-    for (const x of luat.rules) ok(await call(ctx, 'POST', `/api/v1/roles/${rid[key]}/rules`, { ...x, reason: 'Luật thử tách quyền' }));
+    // Gán trước (vai trò chưa có luật), luật mã cũ chèn sau.
     ok(await call(ctx, 'POST', `/api/v1/users/${uid[key]}/roles`, { tenantRoleId: rid[key], reason: 'Gán thử' }));
+    // Luật mã cũ chèn thẳng (API chỉ nhận mã đang có); 0264 đổi sang mã mới.
+    const tid = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
+    for (const x of luat.rules) await sql`INSERT INTO tenant_role_rules (tenant_id, tenant_role_id, permission, effect, created_by) VALUES (${tid}::bigint, ${rid[key]}::bigint, ${x.permission}, ${x.effect}, 'test')`.execute(db);
   }
   tok[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'TachQuyen@12345' } })).json().data.token;
 }
@@ -43,6 +49,14 @@ async function chay0259(tid: string) {
   const cau = goc.replace('WHERE r.removed_at IS NULL\n', `WHERE r.tenant_id = ${BigInt(tid)} AND r.removed_at IS NULL\n`);
   expect(cau).not.toBe(goc);
   await sql.raw(cau).execute(db);
+}
+/** Chạy 0264 (đổi mã quyền sang tiếng Anh) chỉ cho đơn vị của test này. */
+async function chay0264(tid: string) {
+  const goc = readFileSync(new URL('../../../db/migrations/0264_ma_quyen_tieng_anh.sql', import.meta.url), 'utf8');
+  const cau = goc.split(' WHERE r.removed_at IS NULL').join(` WHERE r.tenant_id = ${BigInt(tid)} AND r.removed_at IS NULL`).split('WHERE p.old_key = r.permission AND r.removed_at IS NULL').join(`WHERE p.old_key = r.permission AND r.tenant_id = ${BigInt(tid)} AND r.removed_at IS NULL`)
+    .replace(/-- 2\. Quyền nhạy cảm[\s\S]*$/, '');
+  expect(cau).not.toBe(goc);
+  await sql.raw(`BEGIN; ${cau} COMMIT;`).execute(db);
 }
 const luatMo = async (key: string) => (await sql<{ p: string; effect: string; note: string | null }>`
   SELECT permission AS p, effect, note FROM tenant_role_rules WHERE tenant_role_id = ${rid[key]}::bigint AND removed_at IS NULL ORDER BY permission, effect`.execute(db)).rows;
@@ -57,18 +71,20 @@ beforeAll(async () => {
     totals: { beforeTax: 2_000_000, tax: 0, total: 2_000_000 },
   }));
   for (const r of ['owner', 'chief_accountant', 'accountant', 'staff', 'viewer', 'auditor', 'developer']) await nguoi(r, r);
-  await nguoi('choSua', 'viewer', { kind: 'job', rules: [{ permission: K('sua'), effect: 'allow' }] });
-  await nguoi('choLap', 'viewer', { kind: 'job', rules: [{ permission: K('lap'), effect: 'allow' }] });
-  await nguoi('camSua', 'accountant', { kind: 'restriction', rules: [{ permission: K('sua'), effect: 'deny' }] });
-  await nguoi('camLapHuy', 'accountant', { kind: 'restriction', rules: [{ permission: K('lap'), effect: 'deny' }, { permission: K('huy'), effect: 'deny' }] });
-  await nguoi('daGo', 'viewer', { kind: 'job', rules: [{ permission: K('xem'), effect: 'allow' }] });
-  await nguoi('camDuyet', 'accountant', { kind: 'restriction', rules: [{ permission: K('duyet-xuat'), effect: 'deny' }] });
-  await nguoi('cuaHang', 'viewer', { kind: 'job', rules: [{ permission: K('tu-choi'), effect: 'allow' }, { permission: K('nhan'), effect: 'allow' }] });
+  await nguoi('choSua', 'viewer', { kind: 'job', rules: [{ permission: OLD('sua'), effect: 'allow' }] });
+  await nguoi('choLap', 'viewer', { kind: 'job', rules: [{ permission: OLD('lap'), effect: 'allow' }] });
+  await nguoi('camSua', 'accountant', { kind: 'restriction', rules: [{ permission: OLD('sua'), effect: 'deny' }] });
+  await nguoi('camLapHuy', 'accountant', { kind: 'restriction', rules: [{ permission: OLD('lap'), effect: 'deny' }, { permission: OLD('huy'), effect: 'deny' }] });
+  await nguoi('daGo', 'viewer', { kind: 'job', rules: [{ permission: OLD('xem'), effect: 'allow' }] });
+  await nguoi('camDuyet', 'accountant', { kind: 'restriction', rules: [{ permission: OLD('duyet-xuat'), effect: 'deny' }] });
+  await nguoi('cuaHang', 'viewer', { kind: 'job', rules: [{ permission: OLD('tu-choi'), effect: 'allow' }, { permission: OLD('nhan'), effect: 'allow' }] });
   const tid = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
   await sql`INSERT INTO tenant_role_rules (tenant_id, tenant_role_id, permission, effect, created_by, removed_by, removed_at, remove_reason)
-    VALUES (${tid}::bigint, ${rid.daGo}::bigint, ${K('sua')}, 'allow', 'test', 'test', now(), 'Đã gỡ (thử)')`.execute(db);
+    VALUES (${tid}::bigint, ${rid.daGo}::bigint, ${OLD('sua')}, 'allow', 'test', 'test', now(), 'Đã gỡ (thử)')`.execute(db);
   await chay0259(tid);
   await chay0259(tid);
+  await chay0264(tid);
+  await chay0264(tid);
 }, 300_000);
 afterAll(async () => { await ctx.app.close(); });
 
@@ -101,7 +117,7 @@ describe('S028-27 — migration 0259 chép luật của vai trò đơn vị', ()
   it('Cho Sửa → Cho ba quyền tách ra, ghi chú nguồn; chạy hai lần không thêm dòng', async () => {
     const r = await luatMo('choSua');
     expect(r.map((x) => `${x.effect} ${x.p}`)).toEqual([K('dieu-chinh'), K('duyet-dieu-chinh'), K('duyet-xuat'), K('sua')].map((p) => `allow ${p}`));
-    expect(r.find((x) => x.p === K('duyet-xuat'))!.note).toBe(`P3 tách quyền KHO01, chép từ ${K('sua')}`);
+    expect(r.find((x) => x.p === K('duyet-xuat'))!.note).toBe(`P3 tách quyền KHO01, chép từ ${OLD('sua')} · đổi mã từ ${OLD('duyet-xuat')}`);
   });
   it('Cho Lập → Cho duyệt xuất; Cấm Lập không thành Cấm duyệt xuất; Cấm Huỷ → Cấm từ chối', async () => {
     expect((await luatMo('choLap')).map((x) => `${x.effect} ${x.p}`)).toEqual([`allow ${K('duyet-xuat')}`, `allow ${K('lap')}`]);

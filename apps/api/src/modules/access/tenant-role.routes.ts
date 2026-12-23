@@ -16,7 +16,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { authOf, requirePermission } from '../../core/auth.js';
+import { authOf, requireAuthenticated, requirePermission } from '../../core/auth.js';
 import { ok, idParamSchema, idSchema } from '../../core/http.js';
 import { defineAction, registerActions, type AnyActionDef } from '@bizcity/platform/core/actions';
 // [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c)
@@ -24,6 +24,7 @@ import { rolesArchiveAction, rolesCreateAction, rolesGetAction, rolesHistoryActi
 import { markDeprecated, runCoreAction } from '../auth/core-auth.js';
 import { tenantRoleCreateSchema, tenantRoleUpdateSchema, tenantRuleAddSchema, tenantRuleRemoveSchema } from './access.schemas.js';
 import { tenantRoleService } from './tenant-role.service.js';
+import { xacNhanMatKhau, xacNhanSuaVai } from './tenant-role.service.js'; // [2026-12-23 02:40 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM: thêm quyền nhạy cảm vào vai hỏi mật khẩu khi đơn vị bật (đóng góp)
 
 const tags = ['Vai trò của đơn vị'];
 const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
@@ -35,6 +36,17 @@ export async function tenantRoleReadRoutes(app: FastifyInstance): Promise<void> 
   r.get('/api/v1/roles/matrix', {
     preHandler: admin, schema: { tags, summary: 'Ma trận quyền × vai trò (Có / Cấm / —) cho Role Editor' },
     handler: async (req) => ok(await tenantRoleService.matrix(authOf(req))),
+  });
+  // [2026-12-22 09:30 PM Nguyễn Văn Thủy] HT12-CHUAN — danh mục quyền (chỉ tên quyền, không vai trò) cho hộp "Quyền của tôi" của mọi người đăng nhập (đóng góp)
+  r.get('/api/v1/roles/catalog', {
+    preHandler: requireAuthenticated(), schema: { tags, summary: 'Danh mục quyền (khoá, tên, phân hệ) — không kèm vai trò' },
+    handler: async () => ok({ permissions: tenantRoleService.catalog() }),
+  });
+  // [2026-12-23 05:30 PM Nguyễn Văn Thủy] HT12-CHUAN — TẠM: xác nhận mật khẩu ngay lúc tích quyền nhạy cảm (đóng góp)
+  // @bizcity-route: chỉ kiểm mật khẩu của chính người đăng nhập và đánh dấu phiên vừa xác nhận — không ghi dữ liệu nghiệp vụ
+  r.post('/api/v1/roles/xac-nhan-mat-khau', {
+    preHandler: requireAuthenticated(), schema: { tags, summary: 'Xác nhận mật khẩu của chính mình trước khi cấp quyền nhạy cảm (phiên được coi là vừa xác nhận 10 phút)', body: z.object({ matKhau: z.string().min(1).max(200) }) },
+    handler: async (req) => { await xacNhanMatKhau(req, req.body.matKhau); return ok({ ok: true }); },
   });
   // [2026-12-10 05:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2c (Q046-15, DOT-2 §5d-2c): :id là số ⇒ chi tiết của app (ngừng dùng); là mã ⇒ core.roles.get
   const laSo = (x: string) => /^\d+$/.test(x);
@@ -52,7 +64,7 @@ export async function tenantRoleReadRoutes(app: FastifyInstance): Promise<void> 
   r.post('/api/v1/roles', {
     preHandler: admin, schema: { tags, summary: 'Tạo vai của đơn vị: mã r-<slug> ⇒ core.roles.create; mã khác ⇒ khuôn cũ (ngừng dùng)', body: thanTuDo },
     handler: async (req, reply) => {
-      if (typeof req.body.code === 'string' && TENANT_ROLE_CODE_RE.test(req.body.code)) return runCoreAction(rolesCreateAction, req.body, req, reply);
+      if (typeof req.body.code === 'string' && TENANT_ROLE_CODE_RE.test(req.body.code)) return runCoreAction(rolesCreateAction, await xacNhanSuaVai(req, req.body), req, reply);
       markDeprecated(reply);
       return runCoreAction(roleCreateLegacy, req.body, req, reply);
     },
@@ -61,7 +73,7 @@ export async function tenantRoleReadRoutes(app: FastifyInstance): Promise<void> 
   r.patch('/api/v1/roles/:id', {
     preHandler: admin, schema: { tags, summary: 'Sửa vai: :id là mã ⇒ core.roles.update (label, addRules, removeRules); là số hoặc có isActive ⇒ khuôn cũ (ngừng dùng)', params: thamSo, body: thanTuDo },
     handler: async (req, reply) => {
-      if (!laSo(req.params.id) && req.body.isActive === undefined) return runCoreAction(rolesUpdateAction, { ...req.body, key: req.params.id }, req, reply);
+      if (!laSo(req.params.id) && req.body.isActive === undefined) return runCoreAction(rolesUpdateAction, { ...(await xacNhanSuaVai(req, req.body)), key: req.params.id }, req, reply);
       markDeprecated(reply);
       return runCoreAction(roleUpdateLegacy, { ...req.body, id: req.params.id }, req, reply);
     },

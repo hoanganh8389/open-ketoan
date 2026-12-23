@@ -6,7 +6,7 @@ import { branchOfPhieu } from '../store.js';
 
 export default defineAction({
   id: 'xuat-dieu-chinh.phieu.delete', title: 'Xoá nháp phiếu xuất điều chỉnh', tags: ['Phiếu xuất điều chỉnh'],
-  permission: 'xuat-dieu-chinh:phieu-lap', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+  permission: 'xuat-dieu-chinh:voucher-create', effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
   errors: ['CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
   input: z.object({ id: z.string().trim().min(1).max(64), version: z.coerce.number().int().optional() }),
   output: z.object({ id: z.string(), deleted: z.boolean() }),

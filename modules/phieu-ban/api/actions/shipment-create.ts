@@ -9,7 +9,7 @@ import { createShipment } from '../order-service.js';
 
 export default defineAction({
   id: 'phieu-ban.shipment.create', title: 'Lập chuyến giao cho đơn đặt hàng', tags: ['Đơn đặt hàng'],
-  permission: 'phieu-ban:giao-hang-lap', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+  permission: 'phieu-ban:delivery-create', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND'],
   input: z.object({
     id: z.string().trim().min(1).max(64),

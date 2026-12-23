@@ -21,7 +21,7 @@ import { contractFor, monthStart, purchaseApi, today, useBrands, useNames, useSu
 import { BrandInput } from '../chung';
 import { LichSu } from '../thanh-phan/LichSu';
 import { PhienBan } from './PhienBan';
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { NgayInput } from '@/components/NgayInput';
 import { useCayDonVi } from '@/lib/cayDonVi';
 import { TepDinhKem } from '../dinh-kem/TepDinhKem';
@@ -50,7 +50,7 @@ function toGiftTable(v: Policy): Policy {
 
 export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockContract, ngoaiHopDong, onClose, onSaved }: { value: Policy; all: Policy[]; kinds?: PolicyKind[]; lockPartner?: boolean; /** Mở từ khung hợp đồng: hợp đồng khoá sẵn (kể cả "ngoài hợp đồng"). */ lockContract?: boolean; /** Lập từ danh mục Chính sách mua hàng (ngoài hợp đồng): không tự chọn hợp đồng đang hiệu lực của NCC. */ ngoaiHopDong?: boolean; onClose: () => void; onSaved: (code: string, stay?: boolean) => void }) {
   const isNew = value.id.startsWith('new-');
-  const tt = useThaoTac('mua-hang.chinh-sach'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút Ghi theo thao tác "them" / "sua" của màn MH04 (đóng góp)
+  const tt = useScreenActions('mua-hang.chinh-sach'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút Ghi theo thao tác "them" / "sua" của màn MH04 (đóng góp)
   const names = useNames();
   const brands = useBrands(all);
   const branchList = useBranches().data ?? [];
@@ -145,9 +145,9 @@ export function PolicyForm({ value, all, kinds = ALL_KINDS, lockPartner, lockCon
   ];
   return (
     <Modal wide title={<>{isNew ? 'Tạo chính sách thương mại nhà cung cấp' : <>Sửa chính sách <span className="mono">{p.code}</span></>} <span className={`cstm-tt ${badgeTrangThai(isNew ? 'draft' : trangThai)}`} style={{ marginLeft: 8 }}>{TEN_TRANG_THAI[isNew ? 'draft' : trangThai]}</span></>} onClose={onClose}
-      footer={<>{isNew && tt.them && <button className="btn btn-primary" disabled={busy} onClick={() => void save(false)} title="Lưu ở trạng thái Nháp — chưa áp vào đơn / phiếu; duyệt sau">Ghi nháp</button>}
-        {isNew && tt.them && <button className="btn" disabled={busy} onClick={() => void save('pending')} title="Lưu và gửi người duyệt">Ghi và trình duyệt</button>}
-        {!isNew && tt.sua && !choDuyet && <button className="btn btn-primary" disabled={busy} onClick={() => void save()}>Ghi</button>}<button className="btn" onClick={onClose}>Thoát</button></>}>
+      footer={<>{isNew && tt.create && <button className="btn btn-primary" disabled={busy} onClick={() => void save(false)} title="Lưu ở trạng thái Nháp — chưa áp vào đơn / phiếu; duyệt sau">Ghi nháp</button>}
+        {isNew && tt.create && <button className="btn" disabled={busy} onClick={() => void save('pending')} title="Lưu và gửi người duyệt">Ghi và trình duyệt</button>}
+        {!isNew && tt.update && !choDuyet && <button className="btn btn-primary" disabled={busy} onClick={() => void save()}>Ghi</button>}<button className="btn" onClick={onClose}>Thoát</button></>}>
       {/* [2026-12-15 Nguyễn Văn Thủy] CSTM — form theo mockup đặc tả V1.1: 4 khối đánh số, giống nhau cho MỌI loại chính sách; chỉ khối 3 (cách tính) đổi theo loại (đóng góp) */}
       <div className="cstm-form full">
         {!choDuyet && <div className="cs-dai-scan">{tepScan.length ? <span><b>Đã điền từ {tepScan.map((f) => f.name).join(', ')}</b>. Kiểm lại rồi ghi, tệp sẽ gắn vào chính sách.</span> : <span><b>Có thông báo, phụ lục của NCC?</b> Tải lên để tự điền các ô bên dưới.</span>}<button type="button" className="btn" onClick={() => setQuet(true)}>{tepScan.length ? 'Đọc tệp khác' : '⇪ Đọc từ bản scan'}</button></div>}

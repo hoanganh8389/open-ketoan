@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 770" font-family="Inter, 'Be Vietnam Pro', 'Noto Sans', Arial, sans-serif" font-size="12">
+  <!-- [2026-12-22 02:50 PM khanhtd] PHASE-044 — mockup NSU04 bảng lương: bình thường, thiếu dữ liệu, không đủ quyền (đóng góp) -->
+  <rect width="1000" height="770" fill="#fff"/>
+  <style>.h{font-weight:600;fill:#333}.n{text-anchor:end}.m{fill:#666}.t{font-weight:700}.r{fill:#c62828}</style>
+
+  <!-- A. Bình thường -->
+  <text x="10" y="22" class="h" font-size="14">A. Bình thường — NSU04 Bảng lương 11/2026 · CH01 Cửa hàng Hoàn Kiếm · Đã chi</text>
+  <rect x="10" y="32" width="980" height="28" fill="#eef2f6" stroke="#d0d7de"/>
+  <g class="h"><text x="20" y="51">Mã</text><text x="80" y="51">Họ tên</text><text class="n" x="330" y="51">Tổng thu nhập</text><text class="n" x="440" y="51">BH NLĐ</text>
+  <text class="n" x="530" y="51">Đoàn phí</text><text class="n" x="630" y="51">Thuế TNCN</text><text class="n" x="745" y="51">Thực lĩnh</text><text class="n" x="845" y="51">Tạm ứng</text><text class="n" x="980" y="51">Chuyển khoản</text></g>
+  <g stroke="#e3e7eb"><line x1="10" y1="88" x2="990" y2="88"/><line x1="10" y1="116" x2="990" y2="116"/></g>
+  <text x="20" y="79">NV002</text><text x="80" y="79">Trần Thu Hà</text><text class="n" x="330" y="79">15.000.000</text><text class="n" x="440" y="79">1.575.000</text><text class="n" x="530" y="79">150.000</text><text class="n" x="630" y="79">0</text><text class="n" x="745" y="79">13.275.000</text><text class="n" x="845" y="79">0</text><text class="n" x="980" y="79">13.275.000</text>
+  <text x="20" y="107">NV003</text><text x="80" y="107">Lê Quang Huy</text><text class="n" x="330" y="107">8.440.000</text><text class="n" x="440" y="107">840.000</text><text class="n" x="530" y="107">0</text><text class="n" x="630" y="107">0</text><text class="n" x="745" y="107">7.600.000</text><text class="n" x="845" y="107">2.000.000</text><text class="n" x="980" y="107">5.600.000</text>
+  <g class="t"><text x="20" y="135">Tổng 2 người</text><text class="n" x="330" y="135">23.440.000</text><text class="n" x="440" y="135">2.415.000</text><text class="n" x="530" y="135">150.000</text><text class="n" x="630" y="135">0</text><text class="n" x="745" y="135">20.875.000</text><text class="n" x="845" y="135">2.000.000</text><text class="n" x="980" y="135">18.875.000</text></g>
+  <text x="20" y="157" class="m">BH doanh nghiệp đóng 5.405.000 (BHXH 4.025.000 · BHYT 690.000 · BHTN 230.000 · KPCĐ 460.000) · Chi phí lương của chi nhánh 28.845.000</text>
+
+  <!-- B. Thiếu dữ liệu (đề xuất) -->
+  <text x="10" y="200" class="h" font-size="14">B. Thiếu dữ liệu — Bảng lương 11/2026 · CH02 Cửa hàng Cầu Giấy · Nháp</text>
+  <rect x="10" y="210" width="980" height="30" fill="#fdecea" stroke="#c62828" stroke-width="2"/>
+  <text x="22" y="230" class="r">1 dòng chưa đủ dữ liệu: hợp đồng thử việc chưa chọn cách tính BH và thuế. Chưa gửi duyệt được.</text>
+  <rect x="10" y="246" width="980" height="28" fill="#eef2f6" stroke="#d0d7de"/>
+  <g class="h"><text x="20" y="265">Mã</text><text x="80" y="265">Họ tên</text><text class="n" x="330" y="265">Tổng thu nhập</text><text class="n" x="440" y="265">BH NLĐ</text>
+  <text class="n" x="530" y="265">Đoàn phí</text><text class="n" x="630" y="265">Thuế TNCN</text><text class="n" x="745" y="265">Thực lĩnh</text><text class="n" x="845" y="265">Tạm ứng</text><text class="n" x="980" y="265">Chuyển khoản</text></g>
+  <g stroke="#e3e7eb"><line x1="10" y1="302" x2="990" y2="302"/><line x1="10" y1="330" x2="990" y2="330"/></g>
+  <text x="20" y="293">NV004</text><text x="80" y="293">Phạm Ngọc Lan · thử việc</text><text class="n" x="330" y="293">7.200.000</text>
+  <text class="n r" x="440" y="293">Chưa chọn</text><text class="n" x="530" y="293">0</text><text class="n r" x="630" y="293">Chưa chọn</text><text class="n r" x="745" y="293">Chưa tính</text><text class="n" x="845" y="293">0</text><text class="n r" x="980" y="293">Chưa tính</text>
+  <rect x="350" y="276" width="420" height="24" fill="none" stroke="#c62828" stroke-width="2.5" rx="4"/>
+  <circle cx="778" cy="276" r="11" fill="#fff" stroke="#c62828" stroke-width="2"/><text x="778" y="281" text-anchor="middle" class="r t" font-size="14">1</text>
+  <text x="20" y="321">NV007</text><text x="80" y="321">Đỗ Hải Nam</text><text class="n" x="330" y="321">6.720.000</text><text class="n" x="440" y="321">735.000</text><text class="n" x="530" y="321">0</text><text class="n" x="630" y="321">0</text><text class="n" x="745" y="321">5.985.000</text><text class="n" x="845" y="321">0</text><text class="n" x="980" y="321">5.985.000</text>
+  <g class="t"><text x="20" y="349">Tổng: còn thiếu 1 / 2 dòng</text><text class="n" x="330" y="349">13.920.000</text><text class="n" x="745" y="349">Chưa đủ</text><text class="n" x="980" y="349">Chưa đủ</text></g>
+  <rect x="20" y="362" width="520" height="62" fill="#fff" stroke="#c62828" stroke-width="2" rx="4"/>
+  <text x="32" y="381" class="r t">Hợp đồng thử việc HĐ-NV004-2026 (01/11 – 30/12)</text>
+  <text x="32" y="399">○ Thử việc trong HĐLĐ: đóng BH, thuế lũy tiến</text>
+  <text x="32" y="416">○ Hợp đồng thử việc riêng: không đóng BH, khấu trừ 10%</text>
+  <text x="560" y="381" class="m">Hôm nay máy làm cả hai: trừ BH 787.500</text>
+  <text x="560" y="399" class="m">và khấu trừ 10% = 720.000 trên 7.200.000.</text>
+  <text x="560" y="416" class="m">Cách chọn chờ kế toán trưởng chốt (Q044-11).</text>
+
+  <!-- C. Không đủ quyền -->
+  <text x="10" y="465" class="h" font-size="14">C. Không đủ quyền — Kế toán lương (không có nhan-su:confidential-salary-read, nhan-su:payroll-approve) · CN01</text>
+  <rect x="10" y="475" width="980" height="40" fill="#f5f7fa" stroke="#d0d7de"/>
+  <rect x="20" y="483" width="90" height="24" rx="4" fill="#1f6feb"/><text x="65" y="499" text-anchor="middle" fill="#fff">Tính lại</text>
+  <rect x="120" y="483" width="90" height="24" rx="4" fill="#1f6feb"/><text x="165" y="499" text-anchor="middle" fill="#fff">Gửi duyệt</text>
+  <text x="230" y="499" class="m">Nút Duyệt, Trả lại, Ghi sổ, Bỏ ghi sổ không hiện. Máy chủ cũng từ chối nếu gọi thẳng.</text>
+  <rect x="10" y="521" width="980" height="28" fill="#eef2f6" stroke="#d0d7de"/>
+  <g class="h"><text x="20" y="540">Mã</text><text x="80" y="540">Họ tên</text><text class="n" x="330" y="540">Tổng thu nhập</text><text class="n" x="440" y="540">BH NLĐ</text>
+  <text class="n" x="530" y="540">Đoàn phí</text><text class="n" x="630" y="540">Thuế TNCN</text><text class="n" x="745" y="540">Thực lĩnh</text><text class="n" x="845" y="540">Tạm ứng</text><text class="n" x="980" y="540">Chuyển khoản</text></g>
+  <g stroke="#e3e7eb"><line x1="10" y1="577" x2="990" y2="577"/><line x1="10" y1="605" x2="990" y2="605"/></g>
+  <text x="20" y="568">NV001</text><text x="80" y="568">Nguyễn Minh Anh · <tspan class="m">Nhóm lương bảo mật — không hiện số</tspan></text>
+  <text x="20" y="596">NV006</text><text x="80" y="596">Vũ Thanh Tâm</text><text class="n" x="330" y="596">12.000.000</text><text class="n" x="440" y="596">1.260.000</text><text class="n" x="530" y="596">120.000</text><text class="n" x="630" y="596">0</text><text class="n" x="745" y="596">10.620.000</text><text class="n" x="845" y="596">0</text><text class="n" x="980" y="596">10.620.000</text>
+  <text x="20" y="627" class="m">Mockup C giả định NV001 thuộc nhóm lương bảo mật (dữ liệu demo hiện chưa đặt). In và xuất cũng không có số của dòng này (R09, R13).</text>
+
+  <text x="10" y="680" class="m" font-style="italic">Mockup đề xuất, không phải ảnh chụp màn hình hiện tại. Số liệu lấy từ đơn vị demo-ns trên bản cài máy này.</text>
+  <text x="10" y="700" class="m">Đỏ = phần cần bổ sung. Ca A và C vẽ theo hành vi đã có; ca B là đề xuất (FR01).</text>
+</svg>

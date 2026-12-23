@@ -52,6 +52,8 @@ Danh sách nợ đặt trong biến `DEBT_LEDGER_CALLERS` ở đầu script; xo�
 
 `vitest` chạy tuần tự từng tệp (`fileParallelism: false`), mỗi tệp tạo đơn vị riêng.
 
+Hook pre-push chạy hồi quy theo ca trên máy dev (bộ chọn test và lượt nền khi cần): [HOI-QUY-TRUOC-KHI-DAY](HOI-QUY-TRUOC-KHI-DAY.md). <!-- [2026-12-21 11:44 AM Johnny Chu - Chu Hoàng Anh] HQ-NHANH — dẫn tới chữ chốt hồi quy trước khi đẩy -->
+
 ## 4. Nhánh và duyệt
 
 | Quy tắc | |

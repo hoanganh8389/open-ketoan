@@ -459,9 +459,11 @@ export async function postPurchase(trx: Db, auth: AuthContext, d: StoredDoc, cal
       const x = calc.exchange!;
       const out = ingestLines(calc, units, (l) => l.dir === 'out');
       const inn = ingestLines(calc, units, (l) => (l.dir ?? 'in') === 'in');
-      if (out.length) links.push(await ingest(trx, auth, { ...base(d, partner, `${key}:tra`, version), docType: 'purchase_return', docNo: `${d.docNo}-T`, lines: out, payments: [], totals: { beforeTax: x.outBeforeTax, tax: x.outTax, total: x.outBeforeTax + x.outTax } }, 'Hàng trả đi', d.warehouseCode, policyRefsOf(calc)));
-      if (inn.length) links.push(await ingest(trx, auth, { ...base(d, partner, `${key}:nhan`, version), docType: 'purchase', docNo: `${d.docNo}-N`, invoice, lines: inn, payments: [], totals: { beforeTax: x.inBeforeTax, tax: x.inTax, total: x.inBeforeTax + x.inTax } }, 'Hàng nhận về', d.warehouseCode, policyRefsOf(calc)));
-      const outEv = links.filter((l) => l.role === 'Hàng trả đi').map((l) => l.eventId), inEv = links.filter((l) => l.role === 'Hàng nhận về').map((l) => l.eventId);
+      // [2026-12-22 04:25 PM Võ Hoàng] S047-19 — lát B: giữ hai liên kết vừa tạo vào biến để bù trừ, không lọc lại theo vai trò bằng chữ; vai trò, thứ tự liên kết và dữ liệu lưu không đổi (đóng góp)
+      const tra = out.length ? await ingest(trx, auth, { ...base(d, partner, `${key}:tra`, version), docType: 'purchase_return', docNo: `${d.docNo}-T`, lines: out, payments: [], totals: { beforeTax: x.outBeforeTax, tax: x.outTax, total: x.outBeforeTax + x.outTax } }, 'Hàng trả đi', d.warehouseCode, policyRefsOf(calc)) : undefined;
+      const nhan = inn.length ? await ingest(trx, auth, { ...base(d, partner, `${key}:nhan`, version), docType: 'purchase', docNo: `${d.docNo}-N`, invoice, lines: inn, payments: [], totals: { beforeTax: x.inBeforeTax, tax: x.inTax, total: x.inBeforeTax + x.inTax } }, 'Hàng nhận về', d.warehouseCode, policyRefsOf(calc)) : undefined;
+      for (const l of [tra, nhan]) if (l) links.push(l);
+      const outEv = tra ? [tra.eventId] : [], inEv = nhan ? [nhan.eventId] : [];
       await offset(trx, auth, outEv, inEv, d.docDate, `Bù trừ đổi hàng ${d.docNo}`);
       if (x.diff > 0 && d.settle === 'pay') links.push(await payVoucher(trx, auth, d, A, x.diff, inEv, 'Trả chênh lệch'));
       if (x.diff < 0 && d.settle === 'refund') {

@@ -2,6 +2,7 @@
  * Báo cáo bán hàng: chi tiết từng dòng hàng đã bán / trả lại trong kỳ.
  * Hàng trả lại hiện số âm; dòng tổng là số thuần của toàn bộ kết quả lọc (không chỉ trang đang xem).
  */
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, errorText, ALL_ROWS } from '@/lib/api';
@@ -62,10 +63,10 @@ export function SalesDetailPage() {
               <KindSelect value={f.kind} onChange={(kind) => set({ kind })} />
               <ScopeSelect value={f.scope} onChange={(scope) => set({ scope })} />
               <div className="field">
-                <label>Tìm kiếm</label>
+                <label>{t('filter.search')}</label>
                 <input className="input w-lg" placeholder="Mã hàng, tên hàng, số chứng từ, khách…" value={searchText} onChange={(e) => setSearchText(e.target.value)} />
               </div>
-              <button className="btn btn-primary" type="submit">Tìm</button>
+              <button className="btn btn-primary" type="submit">{t('ketoan:action.search')}</button>
             </form>
           </>
         }
@@ -74,8 +75,8 @@ export function SalesDetailPage() {
           <div className="kpis">
             <div className="card kpi"><div className="label">Số chứng từ</div><div className="value">{num(d.totals.documents)}</div></div>
             <div className="card kpi"><div className="label">Tiền hàng (chưa thuế)</div><div className="value"><Money value={d.totals.amount} blankZero={false} /></div></div>
-            <div className="card kpi"><div className="label">Thuế GTGT</div><div className="value"><Money value={d.totals.tax} blankZero={false} /></div></div>
-            <div className="card kpi"><div className="label">Tổng thanh toán</div><div className="value"><Money value={d.totals.total} blankZero={false} /></div></div>
+            <div className="card kpi"><div className="label">{t('ketoan:tax.vat')}</div><div className="value"><Money value={d.totals.tax} blankZero={false} /></div></div>
+            <div className="card kpi"><div className="label">{t('ketoan:amount.total_payable')}</div><div className="value"><Money value={d.totals.total} blankZero={false} /></div></div>
           </div>
         )}
         <div className="card">
@@ -98,7 +99,7 @@ export function SalesDetailPage() {
                   { key: 'partnerCode', header: 'Mã khách', type: 'code', hidden: true },
                   { key: 'partnerName', header: 'Khách hàng' },
                   { key: 'sku', header: 'Mã hàng', type: 'code' },
-                  { key: 'name', header: 'Tên hàng', render: (r) => <>{r.name}{r.isGift && <span className="badge badge-gray" style={{ marginLeft: 6 }}>Tặng</span>}</> },
+                  { key: 'name', header: 'Tên hàng', render: (r) => <>{r.name}{r.isGift && <span className="badge badge-gray" style={{ marginLeft: 6 }}>{t('ketoan:trade.free')}</span>}</> },
                   { key: 'unit', header: 'ĐVT' },
                   { key: 'groupName', header: 'Nhóm hàng', title: 'Nhóm hàng của mặt hàng (danh mục mặt hàng)', value: (r) => (r.groupCode ? `${r.groupCode} — ${r.groupName}` : '') },
                   { key: 'qty', header: 'Số lượng', type: 'qty', sum: true },
