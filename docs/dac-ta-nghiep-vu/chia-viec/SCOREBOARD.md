@@ -9,7 +9,7 @@
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **92** | 14 / 19 | 2 | 12 / 0 / 14 | BL-03, L1-15 | Ghi xong nhưng ca chưa đạt: L1-16, L1-17 |
-| [2 · H-Joyy](lane-2-h-joyy.md) | **52,9** | 7 / 14 | 2 | 6 / 0 / 6 | — | Đang chạy |
+| [2 · H-Joyy](lane-2-h-joyy.md) | **52,7** | 7 / 15 | 3 | 6 / 0 / 6 | L2-02 | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **22** | 3 / 12 | 1 | 5 / 1 / 23 | BL-13, BL-25 | Ghi xong nhưng ca chưa đạt: BL-18 |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **54,1** | 6 / 11 | 0 | 14 / 1 / 11 | BL-05, BL-15, BL-04, BL-16 | Có ca đỏ: L4-C01 |
 
@@ -64,7 +64,7 @@ Làm trước những việc ở đầu bảng.
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
 | A. VFER, UIF/View | chưa giao | 50 | 2 / 6 | 0 / 0 |
-| B. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 55 | 5 / 8 | 6 / 12 |
+| B. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 54,4 | 5 / 9 | 6 / 12 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -81,7 +81,8 @@ Làm trước những việc ở đầu bảng.
 | L2-01 | ⛔ | — | UAT63 chưa chạy |
 | BL-24 | ⛔ | — | UAT68 chưa chạy, UAT70 chưa chạy, UAT71 chưa chạy, UAT82 chưa chạy |
 | BL-26 | ✅ | — | UAT69 đạt |
-| BL-28 | ⛔ | — | UAT80 chưa chạy |
+| BL-28 | 🟡 | — | UAT80 chưa chạy |
+| L2-02 | ☐ | — | — |
 
 ## Lane 3 · Thuy2k: mua hàng, chuyển kho, công nợ nội bộ, bán hàng và dòng tiền, bàn làm việc
 
@@ -178,7 +179,6 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-22 11:55 AM | 37,5 | 53,1 | 22 | 54,1 |
 | 2026-12-22 12:07 PM | 37,5 | 51,5 | 22 | 54,1 |
 | 2026-12-22 12:09 PM | 37,5 | 50 | 22 | 54,1 |
 | 2026-12-22 01:46 PM | 37,5 | 51,5 | 22 | 54,1 |
@@ -188,3 +188,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-22 09:55 PM | 41,2 | 51,4 | 22 | 54,1 |
 | 2026-12-22 10:05 PM | 92 | 51,4 | 22 | 54,1 |
 | 2026-12-22 11:17 PM | 92 | 52,9 | 22 | 54,1 |
+| 2026-12-23 09:23 AM | 92 | 52,7 | 22 | 54,1 |
