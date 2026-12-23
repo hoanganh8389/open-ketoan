@@ -8,7 +8,7 @@
 // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: màn BH06 trong module (đóng góp)
 import { useMemo, useState } from 'react';
 import { ChungTuKeToan, DataGrid, ErrorBox, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
-import { M, P_HUY, P_LAP, STATUS, type Phieu, type Reason } from '../lib';
+import { M, P_HUY, P_LAP, statusText, type Phieu, type Reason } from '../lib';
 import { inPhieu02VT } from './In02VT';
 import { PhieuXuatForm } from './PhieuXuatForm';
 
@@ -78,7 +78,8 @@ export function XuatDieuChinhPage() {
     { key: 'partner', header: 'Người nhận', value: (r) => r.partner?.name || r.receiverName },
     { key: 'description', header: 'Diễn giải' },
     { key: 'total', header: 'Tổng tiền', type: 'money', sum: true },
-    { key: 'status', header: 'Trạng thái', value: (r) => STATUS[r.status] ?? r.status },
+    // [2026-12-23 02:15 PM Nguyễn Văn Thủy] LOI-HDSD-#4 — sổ còn chờ định khoản thì ghi "Chờ định khoản", không ghi "Đã ghi sổ" (đóng góp)
+    { key: 'status', header: 'Trạng thái', value: (r) => statusText(r) },
     { key: 'source', header: 'Nguồn', value: (r) => (r.source === 'btsoft' ? 'Cầu nối (cũ)' : 'BH06') },
   ];
 
@@ -102,7 +103,8 @@ export function XuatDieuChinhPage() {
   const themPhieu = { key: 'phieu', label: 'Phiếu xuất điều chỉnh', onClick: () => setOpen({ phieu: null }) };
   return (
     <div>
-      <PageHeader title="Phiếu xuất điều chỉnh" code="BH06" subtitle="Xuất dùng nội bộ, tặng, dùng thử, huỷ hỏng… — Lưu là ghi sổ và trừ kho; phiếu có giá là bán nội bộ, không hoá đơn điện tử" />
+      {/* [2026-12-23 02:15 PM Nguyễn Văn Thủy] LOI-HDSD-#4 — nói đúng: Lưu là gửi sổ, có thể chờ định khoản (đóng góp) */}
+      <PageHeader title="Phiếu xuất điều chỉnh" code="BH06" subtitle="Xuất dùng nội bộ, tặng, dùng thử, huỷ hỏng… — Lưu là gửi sổ: vào sổ, trừ kho ngay hoặc chờ kế toán định khoản (theo cài đặt loại chứng từ); phiếu có giá là bán nội bộ, không hoá đơn điện tử" />
       <div className="card">
         <ThanhDanhSach huongDan="xuat-dieu-chinh" lamMoi={() => { void q.refetch(); if (can('documents:read')) void core.refetch(); }} bang={nb}
           chiNhanh={{ value: branches, onChange: setBranches }}

@@ -23,6 +23,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { GonIcon } from '../../layout/SideNav';
 import { groupHome } from '../../layout/menu-gon';
 import { quyenTai } from '@/lib/ghe';
+import { ROLE_LABELS, type Role } from '@ketoan/contracts';
 import { AREAS, SCREENS, viewPermission, type Screen } from '@/screens';
 import { AnKhoi, KhoiDaAn, SoPhamVi, ViecCuaToi } from './KhoiBan';
 import { LY_DO_BAN, useBanLamViec, type MucViec as Muc, type Viec as ViecDto } from './useBanLamViec';
@@ -63,7 +64,8 @@ export function BanLamViecPage() {
         <span className="blv-noi" title="Đổi chi nhánh làm việc ở nút trên thanh trên cùng (Alt + B)">
           {cn ? <>Đang làm ở <b>{cn}</b> {tenCn}</> : ban.ghe?.place.type === 'tenant' ? <>Cả đơn vị</> : <>Chưa chọn chi nhánh</>}
         </span>
-        {ban.ghe && <span className="muted" title="Ghế làm việc: vai × nơi bạn được giao">{ban.ghe.roleLabel}{ban.ghe.placeCode ? ` @ ${ban.ghe.placeCode}` : ''}</span>}
+        {/* [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#29 — vai trò hiện tên như menu tài khoản (Chủ sở hữu), không hiện mã owner (đóng góp) */}
+        {ban.ghe && <span className="muted" title="Ghế làm việc: vai × nơi bạn được giao">{ROLE_LABELS[ban.ghe.role as Role] ?? ban.ghe.roleLabel}{ban.ghe.placeCode ? ` @ ${ban.ghe.placeCode}` : ''}</span>}
         <span className="muted">{homNay}</span>
         <span style={{ flex: 1 }} />
         <button type="button" className="btn btn-sm" onClick={lamMoi} title="Tải lại việc"><RefreshCw size={14} /> Làm mới</button>

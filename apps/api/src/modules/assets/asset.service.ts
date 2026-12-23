@@ -890,7 +890,7 @@ export async function runPeriod(trx: Db, auth: AuthContext, p: Period, catchUp =
     : []);
   const nguonHuy: { assetCode: string; docNo: string | null }[] = [];
   const missing: { assetCode: string; firstMissing: string; months: number }[] = [];
-  const items: { a: (typeof assets.rows)[number]; cents: number; overridden: boolean; catchUp: number; coversFrom: number | null }[] = [];
+  const items: { a: (typeof assets.rows)[number]; cents: number; overridden: boolean; catchUp: number; coversFrom: number | null; nhanh: Map<string, number> }[] = [];
   const lines: PostLine[] = [];
   for (const a of assets.rows) {
     const months = postedBy.get(a.id) ?? new Map<number, number>();
@@ -913,7 +913,7 @@ export async function runPeriod(trx: Db, auth: AuthContext, p: Period, catchUp =
     const computed = chargeFor(calc, p, sumBefore(idx) + caught, taxMonthly) + caught;
     const ov = overrideBy.get(a.id);
     const value = ov ?? computed;
-    items.push({ a, cents: value, overridden: ov !== undefined, catchUp: ov !== undefined ? 0 : caught, coversFrom: ov === undefined && caught > 0 ? gaps[0]! : null });
+    items.push({ a, cents: value, overridden: ov !== undefined, catchUp: ov !== undefined ? 0 : caught, coversFrom: ov === undefined && caught > 0 ? gaps[0]! : null, nhanh: new Map<string, number>() });
     if (value <= 0) continue;
 
     // Điều chuyển trong tháng: TSCĐ chia theo số ngày dùng ở mỗi chi nhánh. CCDC / chi phí trả trước (TK 242): tháng điều chuyển vẫn phân bổ cho nơi cũ,
@@ -933,6 +933,9 @@ export async function runPeriod(trx: Db, auth: AuthContext, p: Period, catchUp =
       const caughtShare = ov === undefined && caught && value ? caught / value : 0;
       lineRules.forEach((l, i) => {
         if (!parts[i]) return;
+        // [2026-12-23 10:40 PM Nguyễn Văn Thủy] LOI-HDSD-#59 — nhớ chi nhánh nhận số của thẻ trong tháng (CCDC điều chuyển: tháng điều chuyển vẫn ở nơi cũ) để xem trước gắn đúng chứng từ (đóng góp)
+        const it = items[items.length - 1]!;
+        it.nhanh.set(String(l.branchId), (it.nhanh.get(String(l.branchId)) ?? 0) + parts[i]!);
         // Phần dồn của các tháng trước tách dòng riêng để diễn giải rõ ("trích bổ sung").
         const share = Math.round((parts[i]! * caughtShare) / 100) * 100;
         const current = parts[i]! - share;
@@ -946,13 +949,17 @@ export async function runPeriod(trx: Db, auth: AuthContext, p: Period, catchUp =
     const daGhiThang = (id: string) => postedBy.get(id)?.get(idx) ?? 0;
     const ct = await trx.selectFrom('accounting_events').select(['branch_id', 'doc_no']).where('tenant_id', '=', auth.tenantId).where('doc_type', '=', 'depreciation')
       .where('doc_key', 'like', `depreciation:%:${periodLabel(p)}`).where('status', '<>', 'cancelled').execute();
-    const ctCn = new Map(ct.map((r) => [r.branch_id, r.doc_no]));
+    const ctCn = new Map(ct.map((r) => [String(r.branch_id), r.doc_no]));
+    // [2026-12-23 10:40 PM Nguyễn Văn Thủy] LOI-HDSD-#59 — chi nhánh của dòng = chi nhánh nhận phần lớn số tháng này (theo đoạn điều chuyển), không phải chi nhánh hiện tại của thẻ (đóng góp)
+    const cnChinh = (c: (typeof items)[number]) => [...c.nhanh.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? String(c.a.branch_id);
     return {
       items: items.filter((c) => c.cents > 0 || c.overridden || daGhiThang(c.a.id) > 0).map((c) => ({
-        code: c.a.code, name: c.a.name, kind: c.a.kind, branchCode: branchCode.get(c.a.branch_id) ?? '', contractCode: c.a.contract_code, contractSeq: c.a.contract_seq,
+        code: c.a.code, name: c.a.name, kind: c.a.kind, branchCode: branchCode.get(cnChinh(c)) ?? branchCode.get(c.a.branch_id) ?? '', contractCode: c.a.contract_code, contractSeq: c.a.contract_seq,
         amount: fromCents(c.cents), catchUp: fromCents(c.catchUp), overridden: c.overridden, posted: fromCents(daGhiThang(c.a.id)),
-        postedDocNo: ctCn.get(c.a.branch_id) ?? null, expenseAccount: c.a.expense_account, creditAccount: c.a.depreciation_account,
+        postedDocNo: ctCn.get(cnChinh(c)) ?? null, expenseAccount: c.a.expense_account, creditAccount: c.a.depreciation_account,
       })),
+      // [2026-12-23 10:40 PM Nguyễn Văn Thủy] LOI-HDSD-#58 — mọi chứng từ khấu hao của tháng (mỗi chi nhánh một chứng từ) cho dòng Tình trạng (đóng góp)
+      docNos: ct.map((r) => r.doc_no).filter(Boolean).sort(),
       missing, nguonHuy, catchUpTotal: fromCents(items.reduce((s, c) => s + c.catchUp, 0)), total: fromCents(items.reduce((s, c) => s + c.cents, 0)),
     };
   }
@@ -1079,6 +1086,9 @@ export async function ungVienGhiTang(trx: Db, tenantId: string, kind: AssetKind,
        AND EXISTS (SELECT 1 FROM bizcity_read.ledger_lines c WHERE c.entry_id = l.entry_id AND c.pair_no = l.pair_no AND c.credit > 0 AND c.account_code ~ '^(331|111|112|141|338|15)')
        AND (CASE WHEN l.account_code LIKE ${DAU_TK_CHO + '%'} THEN l.debit > ${daLapTuDong}
             ELSE NOT EXISTS (SELECT 1 FROM assets a WHERE a.tenant_id = e.tenant_id AND a.source_event_id = e.event_id AND (a.source_line_no = l.line_no OR a.source_line_no IS NULL)) END)
+       -- [2026-12-23 09:50 PM Nguyễn Văn Thủy] LOI-HDSD-#20 — bỏ phiếu ghi tăng / ghi giảm lập từ nút Hạch toán của chính một thẻ (asset_events.payload.eventId
+       -- = phiếu đó): phiếu đã gắn thẻ, lập thêm thẻ là trùng, phân bổ hai lần (đóng góp)
+       AND NOT EXISTS (SELECT 1 FROM asset_events x WHERE x.tenant_id = e.tenant_id AND x.kind IN ('increase', 'decrease') AND NOT x.payload ? 'postingDocKey' AND x.payload->>'eventId' = e.event_id::text)
        ${f.eventId ? sql`AND e.event_id = ${f.eventId}::bigint AND l.line_no = ${f.lineNo ?? -1}` : sql``}
        ${f.partnerCode ? sql`AND (SELECT p.id FROM partners p WHERE p.tenant_id = e.tenant_id AND p.code = ${f.partnerCode}) IN (e.partner_id, l.partner_id, (SELECT c2.partner_id FROM bizcity_read.ledger_lines c2 WHERE c2.entry_id = l.entry_id AND c2.pair_no = l.pair_no AND c2.credit > 0 LIMIT 1))` : sql``}
      ORDER BY e.doc_date DESC, e.doc_no, l.line_no LIMIT 500`.execute(trx);
@@ -1256,8 +1266,8 @@ export const theTuPhieuMuaSubscriber = defineSubscriber({
 
 /** [2026-12-14 03:00 PM Nguyễn Văn Thủy] CPTT — xem trước một tháng: số sẽ ghi khi chạy (cùng hàm tính), số đã ghi của tháng, chứng từ tháng (đóng góp) */
 export interface XemTruocDong { code: string; name: string; kind: string; branchCode: string; contractCode: string | null; contractSeq: number | null; amount: number; catchUp: number; overridden: boolean; posted: number; postedDocNo: string | null; expenseAccount: string; creditAccount: string }
-export async function xemTruocThang(trx: Db, auth: AuthContext, p: Period, catchUp = false): Promise<{ items: XemTruocDong[]; missing: { assetCode: string; firstMissing: string; months: number }[]; nguonHuy: { assetCode: string; docNo: string | null }[]; catchUpTotal: number; total: number }> {
-  return (await runPeriod(trx, auth, p, catchUp, true)) as unknown as { items: XemTruocDong[]; missing: { assetCode: string; firstMissing: string; months: number }[]; nguonHuy: { assetCode: string; docNo: string | null }[]; catchUpTotal: number; total: number };
+export async function xemTruocThang(trx: Db, auth: AuthContext, p: Period, catchUp = false): Promise<{ items: XemTruocDong[]; missing: { assetCode: string; firstMissing: string; months: number }[]; nguonHuy: { assetCode: string; docNo: string | null }[]; catchUpTotal: number; total: number; docNos?: string[] }> {
+  return (await runPeriod(trx, auth, p, catchUp, true)) as unknown as { items: XemTruocDong[]; missing: { assetCode: string; firstMissing: string; months: number }[]; nguonHuy: { assetCode: string; docNo: string | null }[]; catchUpTotal: number; total: number; docNos?: string[] };
 }
 
 /** [2026-12-14 05:00 PM Nguyễn Văn Thủy] CPTT — kiểm soát kỳ sau: tháng sau đã ghi sổ khấu hao / phân bổ thì không ghi lại / bỏ ghi tháng trước (số luỹ kế kỳ sau sẽ lệch) (đóng góp) */

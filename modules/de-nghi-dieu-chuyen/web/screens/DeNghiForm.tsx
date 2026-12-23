@@ -136,7 +136,8 @@ export function DeNghiForm({ phieu, branchCode, onClose, onSaved }: { phieu: Phi
         <div data-field="partnerCode"><Field label="Khách hàng (không bắt buộc)">
           <input className="input" name="partnerCode" value={partnerCode} disabled={!editable} onChange={(e) => setPartnerCode(e.target.value)} placeholder="Mã khách" title="Mã khách hàng liên quan (nếu có)" />
         </Field>{msg('partnerCode')}</div>
-        <div><Field label="Lý do (mã, không bắt buộc)"><input className="input" name="reasonCode" value={reasonCode} disabled={!editable} onChange={(e) => setReasonCode(e.target.value)} title="Mã lý do — gửi sang phiếu KHO01 khi duyệt" /></Field></div>
+        {/* [2026-12-23 03:55 PM Nguyễn Văn Thủy] LOI-HDSD-#50 — ô Lý do giới hạn 32 ký tự khi gõ như máy chủ (đóng góp) */}
+        <div><Field label="Lý do (mã, không bắt buộc)"><input className="input" name="reasonCode" maxLength={32} value={reasonCode} disabled={!editable} onChange={(e) => setReasonCode(e.target.value)} title="Mã lý do (tối đa 32 ký tự) — gửi sang phiếu KHO01 khi duyệt" /></Field></div>
         <div><Field label="Nhân viên"><input className="input" name="staffName" value={staffName} disabled={!editable} onChange={(e) => setStaffName(e.target.value)} title="Nhân viên đề nghị" /></Field></div>
         <div><Field label="Ngày lập"><input className="input" value={phieu?.docDate ?? today()} disabled title="Ngày lập đề nghị (hôm nay)" /></Field></div>
         <div style={{ gridColumn: '1 / -1' }}><Field label="Ghi chú" full><input className="input" name="note" value={note} disabled={!editable} onChange={(e) => setNote(e.target.value)} title="Ghi chú đề nghị" /></Field></div>

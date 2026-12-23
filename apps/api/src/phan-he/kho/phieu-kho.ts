@@ -706,7 +706,10 @@ export async function tonTheoHoaDon(trx: Db, tenantId: string, q: { date?: strin
   const cn = (q.branchCodes ?? '').split(',').map((x) => x.trim()).filter(Boolean);
   const ma = (q.skus ?? '').split(',').map((x) => x.trim()).filter(Boolean);
   const r = await sql<{ sku: string; name: string; unit: string; branch_code: string; warehouse_code: string; co_hoa_don: string; bang_ke: string; cho_hoa_don: string; khong_hoa_don: string }>`
-    SELECT m.sku, max(m.name) AS name, max(m.unit) AS unit, b.code AS branch_code, m.warehouse_code,
+    -- [2026-12-23 03:10 PM Nguyễn Văn Thủy] LOI-HDSD-#26 — ĐVT = ĐVT nhỏ nhất (tỉ lệ 1) như số lượng tồn, không lấy ĐVT dòng chứng từ (đóng góp)
+    SELECT m.sku, max(m.name) AS name,
+           COALESCE((SELECT pu.unit FROM product_units pu WHERE pu.tenant_id = ${tenantId} AND pu.sku = m.sku AND pu.ratio = 1 ORDER BY pu.unit LIMIT 1), max(m.unit)) AS unit,
+           b.code AS branch_code, m.warehouse_code,
            sum(m.qty) FILTER (WHERE m.hoa_don = 'co_hoa_don') AS co_hoa_don, sum(m.qty) FILTER (WHERE m.hoa_don = 'bang_ke') AS bang_ke,
            sum(m.qty) FILTER (WHERE m.hoa_don = 'cho_hoa_don') AS cho_hoa_don, sum(m.qty) FILTER (WHERE m.hoa_don = 'khong_hoa_don') AS khong_hoa_don
       FROM inventory_movements m JOIN branches b ON b.id = m.branch_id
