@@ -47,3 +47,11 @@ Bảng lương đã ghi sổ / đã chi thì không sửa (đã có). Sai sót p
 - Giảm lương đóng BH hồi tố (thoái thu BH) qua truy thu: chưa hỗ trợ; nếu cần, kế toán định nghĩa cách lên D02-LT và hạch toán.
 - Truy đóng BH nộp chậm có thể bị tính lãi chậm đóng — phần mềm chưa tính lãi.
 - Vùng lương tối thiểu dùng cho trần BHTN khi truy đóng lấy theo vùng hiện tại của hồ sơ (bảng gốc chưa lưu vùng).
+
+## Kế toán trả lời 21/12/2026 <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) -->
+
+Mục này thay các điểm "chờ xác nhận" ở trên khi trùng nội dung.
+
+- **A7:** không thoái thu; mức đóng mới chỉ áp từ tháng quyết định giảm lương hoặc phụ lục hợp đồng có hiệu lực. Giữ như đang làm (`NS_TL_INS_NEGATIVE`).
+- **A8:** kế toán tự tính lãi chậm đóng và ghi sổ ngoài phân hệ; khoản này không được trừ khi tính thuế TNDN.
+- **A9:** trần BHTN khi truy đóng theo vùng lương của tháng bị truy đóng. Đã làm: dòng bảng lương lưu vùng lúc tính; bảng tính trước 21/12/2026 chưa lưu thì lấy vùng hiện tại.

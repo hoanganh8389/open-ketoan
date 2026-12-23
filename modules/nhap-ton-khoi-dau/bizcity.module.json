@@ -1,0 +1,13 @@
+{
+  "contract": "bizcity_module@1",
+  "id": "bizcity.nhap-ton-khoi-dau",
+  "key": "nhap-ton-khoi-dau",
+  "kind": "module",
+  "version": "0.1.0",
+  "label": "Nhập tồn khởi đầu",
+  "description": "Nhập tồn khởi đầu (TI17, NT-KHO-018): đọc tệp tồn bán lẻ 8 cột một lần, giữ mã nguồn — dựng cây nhóm 2 cấp, mặt hàng, giá bán, phiếu cân tồn và giá vốn đầu kỳ. Chỉ giao diện trên API Core core.item-class.upsert, core.catalog.import, mua-hang.stock.init-reconcile-import, core.inventory.costing-run.",
+  "owners": ["@hoanganh8389"],
+  "standard": "^1.0",
+  "requires": { "capabilities": [] },
+  "ui": { "icon": "Upload", "color": "#0b5cad", "order": 93 }
+}

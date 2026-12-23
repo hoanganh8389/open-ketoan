@@ -26,6 +26,7 @@ export function modalHelpKey(title: ReactNode): { key: string; label: string } {
 // [2026-12-19 11:30 PM Võ Hoàng] PHASE-047 — I18N đợt 1: tổng tiền đầu phiếu, số bản ghi theo ngôn ngữ đang chọn (đóng góp)
 import { money, num, parseNum, price as priceText } from '@/lib/format';
 import { useT } from '@bizcity/web-shell/i18n';
+import { closeDecision } from '@bizcity/web-shell/dialog-model';
 
 /** Ô số tiền: căn phải, số âm màu đỏ, 0 để trống (mặc định). */
 export function Money({ value, blankZero = true, bold }: { value: number | null | undefined; blankZero?: boolean; bold?: boolean }) {
@@ -131,6 +132,23 @@ export function Drawer({ title, onClose, children, narrow, actions }: { title: R
   );
 }
 
+// [2026-12-21 05:16 PM Võ Hoàng] PHASE-047 — S047-48 đợt 1 (Q008-7): luật đóng hộp thoại khi form đang sửa dở lấy từ lõi (`closeDecision`), dò ô "sửa dở" (đóng góp)
+/** Ô tìm / ô lọc / phễu lọc nhanh: gõ vào không làm hộp thoại "sửa dở". Ô riêng muốn miễn thì gắn `data-khong-sua-do`. */
+const KHONG_PHAI_SUA_DO = '[type="search"], [role="searchbox"], .o-tim-cot, tr.dgrid-filter, .bz-grid-filter, .dgrid-picker, .bz-grid-picker, [data-khong-sua-do]';
+/** Sự kiện nhập ở `t` làm hộp `hop` thành "đang sửa dở": ô nhập thật của form, không phải ô tìm / ô lọc, không thuộc hộp con mở chồng. */
+export function laOSuaDo(t: Pick<Element, 'closest'> | null, hop: Element | null): boolean {
+  if (!t?.closest || !t.closest('input, select, textarea, [contenteditable="true"]')) return false;
+  if (t.closest(KHONG_PHAI_SUA_DO)) return false;
+  return t.closest('.modal') === hop;
+}
+/**
+ * Xin đóng hộp thoại bằng Esc / bấm nền: theo `closeDecision` của lõi — form đang sửa dở thì KHÔNG đóng (mất dữ liệu đang nhập).
+ * Nút ✕ / Thoát vẫn đóng ngay như cũ; lõi hỏi "bỏ thay đổi?" ở nút — áp khi chuyển sang Modal của lõi (VFER-027).
+ */
+export function xinDong(suaDo: boolean, via: 'escape' | 'backdrop'): boolean {
+  return closeDecision({ phase: suaDo ? 'dirty' : 'ready', dirty: suaDo }, via) === 'close';
+}
+
 /**
  * Hộp thoại nhập liệu. `wide`: bản rộng cho phiếu có bảng nhiều cột.
  * `viewFirst` (bản ghi đã có): mở ở chế độ XEM — mọi ô nhập, nút thao tác trong thân bị khoá, chân hộp thoại chỉ có
@@ -141,6 +159,7 @@ export function Drawer({ title, onClose, children, narrow, actions }: { title: R
  * Phím tắt khi đang xem: Enter / F2 = Sửa (bấm đúp KHÔNG mở sửa — tránh sửa nhầm khi bấm đúp để chọn chữ).
  * `viewAgain` (từ useViewAgain): Ghi xong bản ghi đã có thì gọi viewAgain[1]() — ở lại hộp thoại, quay về chế độ xem.
  * Ctrl + S: bấm nút chính (Ghi) ở chân hộp thoại khi đang sửa.
+ * Esc / bấm nền: đóng; form đang sửa dở (đã gõ vào ô nhập của hộp) thì không đóng, nhắc ở chân (Q008-7, {@link xinDong}).
  * [2026-11-11 Nguyễn Văn Thủy] `voucher`: hộp thoại CHỨNG TỪ — gần toàn màn, tổng tiền chữ lớn góc trên phải, dòng phím tắt ở chân (đóng góp).
  */
 export interface VoucherFrame { total?: number | null; totalLabel?: string; keys?: string }
@@ -151,10 +170,16 @@ export function Modal({ title, onClose, children, footer, wide, small, viewFirst
   // [2026-11-17 kiennt] bấm vào ô đang khoá (chế độ xem): nhắc "bấm Sửa", nháy nút Sửa — trước đây bấm không thấy gì xảy ra (đóng góp)
   const [nhacSua, setNhacSua] = useState(0);
   useEffect(() => { if (!nhacSua) return; const t = window.setTimeout(() => setNhacSua(0), 2500); return () => window.clearTimeout(t); }, [nhacSua]);
+  // [2026-12-21 05:16 PM Võ Hoàng] PHASE-047 — S047-48 đợt 1 (Q008-7): đã gõ vào ô của hộp ⇒ Esc / bấm nền không đóng; ghi xong (quay về xem) thì hết sửa dở (đóng góp)
+  const suaDo = useRef(false);
+  const [chanDong, setChanDong] = useState(0);
+  useEffect(() => { if (!chanDong) return; const x = window.setTimeout(() => setChanDong(0), 4000); return () => window.clearTimeout(x); }, [chanDong]);
+  const xinDongTu = (via: 'escape' | 'backdrop') => { if (xinDong(suaDo.current, via)) onClose(); else setChanDong(Date.now()); };
+  const danhDauSua = (e: SyntheticEvent) => { if (!locked && laOSuaDo(e.target as Element, (e.currentTarget as HTMLElement).closest('.modal'))) suaDo.current = true; };
   const viewSignal = viewAgain?.[0] ?? 0;
   // [2026-11-17 kiennt] "Ghi và thoát": ghi xong đóng hộp thoại thay vì quay về chế độ xem (đóng góp)
   const thoatSauGhi = useRef(false);
-  useEffect(() => { if (!viewSignal) return; if (thoatSauGhi.current) { thoatSauGhi.current = false; onClose(); } else setLocked(true); }, [viewSignal]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!viewSignal) return; suaDo.current = false; if (thoatSauGhi.current) { thoatSauGhi.current = false; onClose(); } else setLocked(true); }, [viewSignal]); // eslint-disable-line react-hooks/exhaustive-deps
   const ghiVaThoat = () => {
     const btn = mask.current?.querySelector<HTMLButtonElement>('.modal-foot .btn-primary:not(:disabled):not(.ghi-thoat)');
     const khoa = mask.current?.querySelector<HTMLButtonElement>('.modal-foot .btn-primary:disabled:not(.ghi-thoat)');
@@ -170,7 +195,7 @@ export function Modal({ title, onClose, children, footer, wide, small, viewFirst
     const onKey = (e: KeyboardEvent) => {
       // Hộp thoại lồng nhau: chỉ hộp trên cùng (đang hiện) nhận phím.
       if (mask.current !== [...document.querySelectorAll('.modal-mask:not(.is-min)')].pop()) return;
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') xinDongTu('escape');
       else if (!locked && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         const btn = mask.current?.querySelector<HTMLButtonElement>('.modal-foot .btn-primary:not(:disabled)');
         const khoa = mask.current?.querySelector<HTMLButtonElement>('.modal-foot .btn-primary:disabled');
@@ -196,13 +221,13 @@ export function Modal({ title, onClose, children, footer, wide, small, viewFirst
   };
   return (
     <DockScope>
-    <div className={`modal-mask${dock.minimized ? ' is-min' : ''}`} ref={mask} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={`modal-mask${dock.minimized ? ' is-min' : ''}`} ref={mask} onMouseDown={(e) => e.target === e.currentTarget && xinDongTu('backdrop')}>
       <div className={`modal ${wide || voucher ? 'wide' : small ? 'small' : ''} ${voucher ? 'chung-tu' : ''} ${locked ? 'is-locked' : ''}`} role="dialog" aria-modal="true">
         <div className="modal-head" ref={(el) => { dock.headRef.current = el; }}>{title}{locked && <span className="badge badge-info modal-viewing">Chế độ xem</span>}
           {voucher && voucher.total !== undefined && <span className="ct-total" title={voucher.totalLabel ?? 'Tổng tiền thanh toán'}><small>{voucher.totalLabel ?? 'Tổng tiền thanh toán'}</small><b>{money(voucher.total ?? 0)}</b></span>}
           <button type="button" className="modal-help" data-view-ok onClick={() => setHelp(true)} title="Hướng dẫn sử dụng của hộp thoại này">{t('ketoan:action.help_icon')}</button>
           {dock.top && <MinimizeButton onClick={dock.minimize} />}<button type="button" className="modal-x" data-view-ok onClick={onClose} aria-label={t('ui.close')} title="Đóng (Esc)">✕</button></div>
-        <div className="modal-body" ref={kl.body} {...kl.bodyProps} onClickCapture={guard} onMouseDownCapture={guard} onKeyDownCapture={guard} onPasteCapture={guard} onDropCapture={guard} onCutCapture={guard}>
+        <div className="modal-body" ref={kl.body} {...kl.bodyProps} onInputCapture={(e) => { kl.bodyProps.onInputCapture(e); danhDauSua(e); }} onChangeCapture={(e) => { kl.bodyProps.onChangeCapture(e); danhDauSua(e); }} onClickCapture={guard} onMouseDownCapture={guard} onKeyDownCapture={guard} onPasteCapture={guard} onDropCapture={guard} onCutCapture={guard}>
           {children}
         </div>
         {voucher && <div className="ct-keys">{voucher.keys ?? 'F9 - Thêm nhanh khách hàng, nhà cung cấp, mặt hàng (khi đang ở ô chọn) · Ctrl + S - Ghi · Esc - Thoát'}</div>}
@@ -214,6 +239,7 @@ export function Modal({ title, onClose, children, footer, wide, small, viewFirst
             <button key={nhacSua} className={`btn btn-primary${nhacSua ? ' nhay' : ''}`} onClick={edit} autoFocus title="Phím tắt: Enter / F2">{t('modal.edit')}</button>
             <button className="btn" onClick={onClose}>{t('modal.exit')}</button>
           </> : <>
+            {chanDong > 0 && <span className="modal-nhac-sua modal-nhac-sua-do" role="status">{t('bang:modal.sua_do')}</span>}
             {viewFirst && viewAgain && <button type="button" className="btn btn-primary ghi-thoat" title="Ghi rồi đóng hộp thoại" onClick={ghiVaThoat}>Ghi và thoát</button>}
             {footer}
           </>}

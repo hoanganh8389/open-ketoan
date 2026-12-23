@@ -1,0 +1,96 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "NSU09",
+    "label": "NSU09 — Chức vụ (đồng bộ từ vai trò vị trí công việc, cấp đơn vị, cách chọn)",
+    "file": "modules/nhan-su/web/screens/ChucVuForm.tsx",
+    "route": "/app/nhan-su/cai-dat",
+    "entities": [
+      "nhan-su/chuc-vu",
+      "core/role"
+    ]
+  },
+  "actions": [
+    "x-dong-bo",
+    "sua"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Đồng bộ: nhan-su:setting-update và quyền phân quyền users:write (danh sách vai trò chỉ người đó đọc được), có quyền mọi chi nhánh. Sửa cấp / cách chọn: nhan-su:setting-update, mọi chi nhánh. Không quyền → ẩn nút, máy chủ 403."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
+      "answer": "Chức vụ không ghi sổ. Không thêm / xoá tay: chức vụ sinh từ vai trò loại vị trí công việc ở màn phân quyền; vai bị bỏ thì chức vụ đánh dấu vai ngừng, hồ sơ đang gắn vẫn giữ. Ngừng dùng ở nhân sự = không chọn mới."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",
+      "answer": "Khoá phiên bản (rowVersion): người lưu sau nhận CONFLICT, tải lại."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Ngày chứng từ thuộc kỳ đã khoá, hoặc ngoài năm tài chính, thì màn báo trước hay chỉ báo khi ghi sổ?",
+      "answer": "Không áp dụng — chức vụ không có ngày chứng từ."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Mạng chập chờn hoặc bấm Lưu hai lần thì có sinh hai chứng từ không?",
+      "answer": "Không: một chức vụ mỗi mã vai (duy nhất theo đơn vị); đồng bộ lại chỉ cập nhật tên, giữ cấp và cách chọn đã khai."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô nào bắt buộc? Bỏ trống hoặc sai kiểu thì báo ở ô nào, trước hay sau khi bấm?",
+      "answer": "Cấp đơn vị chọn từ các tên cấp đang có ở Cơ cấu, hoặc 'Mọi cấp'; cách chọn một trong ba: một đơn vị / nhiều đơn vị / cả cây con."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát form giữa chừng hoặc bị từ chối thì dữ liệu đã nhập còn không? Có lưu nháp không?",
+      "answer": "Bị từ chối → form giữ giá trị đang chọn. Không có nháp."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
+      "answer": "Vai trò thêm ở màn phân quyền (HT12 / Người dùng), có liên kết từ màn; cấp đơn vị đặt tên ở Cơ cấu tổ chức."
+    }
+  ],
+  "rows": [
+    {
+      "id": "NSU09C-01",
+      "action": "x-dong-bo",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Người không có quyền phân quyền (users:write) bấm đồng bộ",
+      "target": {
+        "kind": "state",
+        "path": "permission"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Nhờ người có quyền phân quyền đồng bộ",
+      "test": "apps/api/test/nhan-su-chuc-vu.test.ts#403",
+      "basis": "NT-NS-017, người chỉ đạo chốt 22/12/2026"
+    },
+    {
+      "id": "NSU09C-02",
+      "action": "sua",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Chức vụ vừa được người khác sửa (rowVersion lệch)",
+      "target": {
+        "kind": "state",
+        "path": "rowVersion"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Tải lại rồi sửa tiếp",
+      "test": "apps/api/test/nhan-su-chuc-vu.test.ts#users:write",
+      "basis": "Q-CHUNG-03"
+    }
+  ]
+}

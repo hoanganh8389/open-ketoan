@@ -473,7 +473,7 @@ export const FINANCE_REQUIREMENTS: Requirement[] = [
   {
     code: 'CHUNG-08', group: 'GENERAL', name: 'Phân quyền user chỉ được xem dữ liệu phần mềm / phần hành trong một giai đoạn nhất định (từ ngày … đến ngày …)', updated: D,
     features: [f('Phân quyền theo phần hành', 'partial', 'Có 4 vai trò và quyền sửa / huỷ phiếu, duyệt thanh toán; chưa chia theo từng phần hành'), f('Phân quyền theo khoảng ngày', 'todo')],
-    solution: 'Vai trò chủ sở hữu, kế toán trưởng, kế toán, chỉ xem; kế toán viên chỉ sửa phiếu của mình.', screens: ['HT01'], guides: ['nguoi-dung'], plan: 'Đợt 8',
+    solution: 'Vai trò chủ sở hữu, kế toán trưởng, kế toán, chỉ xem; kế toán viên chỉ sửa phiếu của mình.', screens: ['HT12'], guides: ['nguoi-dung'], plan: 'Đợt 8',
   },
   {
     code: 'CHUNG-09', group: 'GENERAL', name: 'Khoá / mã hoá được dữ liệu khi yêu cầu', updated: D,

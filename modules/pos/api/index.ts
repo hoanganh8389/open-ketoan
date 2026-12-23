@@ -7,7 +7,8 @@ import adminReturns from './actions/admin-returns.js';
 import adminSettings from './actions/admin-settings.js';
 import adminShiftJournal from './actions/admin-shift-journal.js';
 import adminShifts from './actions/admin-shifts.js';
-import dataCompleteness from './data-completeness.js'; // [2026-12-21 05:40 PM kiennt] BL-08 — độ đủ dữ liệu từng cửa hàng (đóng góp)
+import { chotNgayClose, chotNgayDetail, chotNgayList, chotNgayViec } from './actions/chot-ngay.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — chốt ngày (đóng góp)
+import dataCompleteness from './data-completeness.js'; // [2026-12-21 05:00 PM kiennt] BL-08 — độ đủ dữ liệu từng cửa hàng (đóng góp)
 import bootstrapGet from './actions/bootstrap-get.js';
 import catalogBarcode from './actions/catalog-barcode.js';
 import catalogSearch from './actions/catalog-search.js';
@@ -124,6 +125,8 @@ import { requireOnlineOrders } from './settings.js';
 import einvoiceHold from './actions/einvoice-hold.js';
 // [2026-12-11 11:44 AM Võ Hoàng] NGHIEM-THU — NT-BH-116: màn Điều chuyển cho đơn tạm (BH28) — cùng cổng công tắc Đơn online (đóng góp)
 import transferSuggest from './actions/transfer-suggest.js';
+// [2026-12-21 04:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: màn BH30 Đơn online ở kế toán — chỉ đọc, cùng cổng công tắc Đơn online (đóng góp)
+import onlineBrowse from './actions/online-browse.js';
 
 /** NT-BH-109: mọi action đơn online chạy khi BH17 bật "Đơn online" (open-ketoan một nhánh cho mọi đơn vị — đơn vị không dùng thì tắt). */
 function onlineGate<A extends { handler: (ctx: never, input: never) => unknown }>(a: A): A {
@@ -150,8 +153,9 @@ export default defineModule({
     reportPromoCost, reportGiftSettlement, reportStoreAlerts,
     adminOfflineReviews, offlineReviewApprove, reportPromoControl, manualPromoStaff, manualPromoStaffSave,
     promoLimits, promoLimitsSave, promoLimitsLog, promoAlertUpdate, promoAlertLog, promoGiftCheck, promoChangeLog,
-    ...[onlineList, onlineCreate, onlineBom, onlineBotCatalog, ...onlineShop, ...onlineBotApi, transferSuggest].map(onlineGate),
+    ...[onlineList, onlineCreate, onlineBom, onlineBotCatalog, ...onlineShop, ...onlineBotApi, transferSuggest, ...onlineBrowse].map(onlineGate),
     ...einvoiceHold,
+    chotNgayList, chotNgayDetail, chotNgayClose, chotNgayViec,
   ],
   subscribers: [phieuBanPromoUse],
 });

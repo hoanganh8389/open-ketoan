@@ -17,8 +17,9 @@
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030 Q3: hạn trả riêng từng cửa hàng; quá hạn → yêu cầu trả quá hạn duyệt ở BH14 (đóng góp)
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027 (18/11 anh chốt): bỏ mục "Số bill theo dạng shop" — dạng shop mặc định, website tự báo số cuối (đóng góp)
 // [2026-11-25 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-042: khối ③ bỏ ô Nợ / Có + gọi ghi lý do; dòng chỉ đọc + nút "Khai ở Quy tắc hạch toán" (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { DataGrid, ErrorBox, Field, Loading, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { useT, DataGrid, ErrorBox, Field, Loading, PageHeader, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
 import { M } from '../lib';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-032: khối ⑤ Giao hàng đơn đặt hàng (đóng góp)
 import { GiaoHangCaiDat } from './GiaoHangCaiDat';
@@ -53,6 +54,8 @@ type Values = {
   expiryPushPct: number; transferReserveDays: number;
   /** TACHZ: bill Z nhận gì (bizcity.pos.bill_z_mode) — chỉ quà 0đ / cả dòng có tiền. */
   billZMode: 'gift_only' | 'any';
+  // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — thời điểm ghi sổ máy bán + cửa hàng ghi ngay (đóng góp)
+  postingMode: 'chot-ngay' | 'ngay'; postingNowShops: string[];
 };
 // [2026-12-08 09:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-106 T3: khối ⑦ Tính năng máy bán — mỗi công tắc ghi tên tính năng, mặc định tắt (đóng góp)
 const FEATURES: { key: 'featureCustomerEdit' | 'featureStockOthers' | 'featureManualPromoAll' | 'featureSellOnCredit' | 'featureOnlineOrders' | 'featureInvoiceHold' | 'featureShipCollect'; label: string; on: string; off: string }[] = [
@@ -102,6 +105,7 @@ function Block({ title, hint, children }: { title: string; hint: string; childre
 }
 
 export function CaiDatPage() {
+  const { t } = useT();
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
@@ -278,9 +282,46 @@ export function CaiDatPage() {
         </Field>
       </Block>
 
-      <Block title="② Ghi sổ chứng từ bán" hint="Ghi ngay: chứng từ lên sổ khi máy bán gửi (bán lẻ mặc định ghi ngay). Chờ duyệt: nằm ở Trạm chứng từ ACC14 chờ kế toán duyệt.">
+      <Block title="② Ghi sổ chứng từ bán" hint="Máy bán ghi sổ khi nào, rồi lên sổ thẳng hay chờ kế toán duyệt.">
+        <Field label="Máy bán POS ghi sổ" hint="Đơn ghi nợ và thu nợ tại quầy luôn ghi ngay để công nợ đúng. Tồn bán hàng luôn trừ ngay.">
+          <div style={{ display: 'grid', gap: 4 }}>
+            <label className="row" style={{ gap: 6, alignItems: 'center' }}>
+              <input type="radio" name="postingMode" checked={v.postingMode !== 'ngay'} disabled={!writable} onChange={() => setV({ ...v, postingMode: 'chot-ngay' })} />
+              Sau khi chốt ngày <span className="muted">— cửa hàng chốt ở BH31, kiểm lỗi rồi mới lên sổ</span>
+            </label>
+            <label className="row" style={{ gap: 6, alignItems: 'center' }}>
+              <input type="radio" name="postingMode" checked={v.postingMode === 'ngay'} disabled={!writable} onChange={() => setV({ ...v, postingMode: 'ngay' })} />
+              Ngay khi bán
+            </label>
+          </div>
+        </Field>
+        {v.postingMode !== 'ngay' && (
+          <Field label="Cửa hàng vẫn ghi ngay" hint="Chạy thử từng cửa hàng: cửa hàng tích ở đây ghi sổ ngay khi bán.">
+            <div className="row" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              {v.postingNowShops.map((code) => (
+                <span key={code} className="badge badge-info" title={shops.find(([c]) => c === code)?.[1]}>
+                  {code}
+                  {writable && <button type="button" className="link" aria-label={`Bỏ ${code}`} onClick={() => setV({ ...v, postingNowShops: v.postingNowShops.filter((x) => x !== code) })}> ×</button>}
+                </span>
+              ))}
+              {writable && (
+                <input className="input" list="pos-ghi-ngay-shops" placeholder="+ Thêm cửa hàng" style={{ width: 220 }}
+                  onChange={(e) => {
+                    const code = (e.target.value.split(' — ')[0] ?? '').trim();
+                    if (shops.some(([c]) => c === code) && !v.postingNowShops.includes(code)) {
+                      setV({ ...v, postingNowShops: [...v.postingNowShops, code].sort() }); e.target.value = '';
+                    }
+                  }} />
+              )}
+              <datalist id="pos-ghi-ngay-shops">
+                {shops.filter(([c]) => !v.postingNowShops.includes(c)).map(([c, n]) => <option key={c} value={`${c} — ${n}`} />)}
+              </datalist>
+              {!v.postingNowShops.length && !writable && <span className="muted">Không có</span>}
+            </div>
+          </Field>
+        )}
         {modesQ.error ? <ErrorBox error={errorText(modesQ.error)} /> : SALE_TYPES.map(([t, label]) => (
-          <Field key={t} label={label}>
+          <Field key={t} label={`Lên sổ — ${label}`}>
             <select className="input" value={modes[t] ?? 'approve'} disabled={!writable || !modesQ.data} onChange={(e) => setModes({ ...modes, [t]: e.target.value as Mode })}>
               <option value="auto">Ghi ngay</option>
               <option value="approve">Chờ duyệt</option>
@@ -377,7 +418,7 @@ export function CaiDatPage() {
       {save.error && <ErrorBox error={errorText(save.error)} />}
       {writable ? (
         <div className="row" style={{ gap: 8 }}>
-          <button type="button" className="btn btn-primary" disabled={!changed || !!err.returnDays || save.isPending} onClick={() => save.mutate()}>Ghi</button>
+          <button type="button" className="btn btn-primary" disabled={!changed || !!err.returnDays || save.isPending} onClick={() => save.mutate()}>{t('ketoan:action.save')}</button>
           <button type="button" className="btn" disabled={!changed} onClick={reset}>Bỏ sửa</button>
           {save.isSuccess && !changed && <span className="muted">Đã ghi.</span>}
         </div>

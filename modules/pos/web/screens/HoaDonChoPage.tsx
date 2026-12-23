@@ -4,6 +4,7 @@
  * chọn nhiều đơn bấm Phát hành → website phát hành bằng plugin hoá đơn Viettel và báo kết quả về. Còn đơn chờ của ngày trước → cảnh báo đỏ.
  */
 // [2026-12-11 05:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: màn hoá đơn chờ phát hành (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useMemo, useState } from 'react';
 // [2026-12-20 10:25 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt C: bảng dòng hoá đơn chờ dùng BangDong của @ketoan/ui-kit (§3i), chữ qua t() (đóng góp)
 import { BangDong, DataGrid, ErrorBox, Field, ItemPicker, Loading, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useChonDong, useMutation, useNutBang, useQuery, useQueryClient, useT, type GridColumn } from '@ketoan/ui-kit';
@@ -184,10 +185,10 @@ function EditDialog({ orderId, onClose, onSaved }: { orderId: string; onClose: (
   return (
     <Modal title={`${edit ? 'Sửa' : 'Xem'} đơn ${h.code} · ${h.branchCode} · ${STATUS[h.status].label}`} onClose={onClose} footer={(
       <div className="row" style={{ gap: 8 }}>
-        {!edit && <button type="button" className="btn btn-primary" disabled={Boolean(h.blocked)} title={h.blocked ?? 'Sửa dòng / người mua'} onClick={() => setMode('edit')}>Sửa</button>}
+        {!edit && <button type="button" className="btn btn-primary" disabled={Boolean(h.blocked)} title={h.blocked ?? 'Sửa dòng / người mua'} onClick={() => setMode('edit')}>{t('modal.edit')}</button>}
         {edit && <button type="button" className="btn btn-primary" disabled={save.isPending || reason.trim().length < 3} onClick={() => save.mutate()}
-          title="Sổ sửa theo: chứng từ bán ghi lại; chênh lệch lập phiếu thu thêm / chi trả lại">Lưu</button>}
-        <button type="button" className="btn" onClick={onClose}>Đóng</button>
+          title="Sổ sửa theo: chứng từ bán ghi lại; chênh lệch lập phiếu thu thêm / chi trả lại">{t('common.save')}</button>}
+        <button type="button" className="btn" onClick={onClose}>{t('ui.close')}</button>
       </div>
     )}>
       <div style={{ gridColumn: '1 / -1', display: 'grid', gap: 8 }}>

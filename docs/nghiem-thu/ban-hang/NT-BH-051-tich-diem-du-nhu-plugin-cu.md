@@ -58,7 +58,7 @@ Kế toán: không đổi — điểm chỉ hạch toán lúc đổi (NT-BH-020)
 
 | # | Chỗ | Đã áp |
 |---|---|---|
-| M1 | "Cho phép điều chỉnh tay" của plugin cũ | không thêm công tắc: quyền `loyalty:dieu-chinh-lap` / `-duyet` ở HT12 thay công tắc (Q-CD-3 đã chốt phải duyệt) |
+| M1 | "Cho phép điều chỉnh tay" của plugin cũ | không thêm công tắc: quyền `loyalty:adjustment-create` / `-duyet` ở HT12 thay công tắc (Q-CD-3 đã chốt phải duyệt) |
 | M2 | "Giá trị đổi (đ/điểm)" | lưu như plugin cũ; plugin cũ **không dùng** trong bộ tính (dùng điểm chỉ qua quà / voucher), nên máy bán cũng không quy điểm ra tiền — L5 "dùng điểm thanh toán" = đổi quà / voucher như cũ |
 | M3 | Hoàn điểm đã đổi khi khách trả quà đổi điểm | plugin cũ không hoàn — giữ như cũ (hoàn điểm đã **tích** theo tỉ lệ tiền trả vẫn chạy, NT-BH-020) |
 | M4 | Voucher số lượng N | điểm trừ ở voucher đầu, các voucher sau 0 điểm cùng phần thưởng (sổ điểm một dòng đổi) |

@@ -48,7 +48,7 @@
 | L1-10 | Nâng open-ketoan lên lõi 0.9.8 (dòng CORE-0.9.8 ở CLAIMS) | — | L1-C10 | 🟡 |
 | L1-11 | Mục đích chuyển tiền nội bộ ở hợp đồng (open-silk #849) | — | L1-C11 | ✅ |
 | BL-03 | Một lần thanh toán đến từ phiếu bán và phiếu thu chỉ ghi tiền một lần; chốt thiết kế trước vì chạm cửa nạp | — | L1-C12 | ☐ |
-| L1-12 | Chốt thiết kế và migration cho phiếu làm dở trên máy chủ; gắn `core.me.meta` và `core.views.shared` vào app | — | L1-C13 | ☐ |
+| L1-12 | Chốt thiết kế và migration cho phiếu làm dở trên máy chủ; gắn `core.me.meta` và `core.views.shared` vào app | — | L1-C13 | ✅ |
 | L1-13 | Chốt hợp đồng mã ca bán trên phiếu nộp tiền (open-pos gửi) và dòng sao kê ngân hàng | — | L1-C14 | 🟡 |
 
 ## E. Trust Framework bổ sung · 1%
@@ -61,10 +61,10 @@
 
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
-| BL-30 | Đóng ngày theo cửa hàng (Store Day), khác khoá kỳ; viết ca nghiệm thu trước khi làm | BL-03, BL-08, BL-18 | — | ☐ |
+| BL-30 | Đóng ngày theo cửa hàng (Store Day), khác khoá kỳ; viết ca nghiệm thu trước khi làm <!-- [2026-12-21 07:11 PM Johnny Chu - Chu Hoàng Anh] BL-30 — ca nghiệm thu viết trước khi làm, theo STORE-DAY.md §1–§2 --> | BL-03, BL-08, BL-18 | L1-C18, L1-C19, L1-C20, L1-C21, L1-C22, L1-C23, L1-C24, L1-C25, L1-C26 | ☐ |
 | L1-15 | Duyệt và phát hành phần VFER / UIF của lane 2 trong lõi | — | — | ☐ |
-| L1-16 | Phát hành bản open-silk có Δ1 tới Δ4 và che trường | L1-02, L1-03, L1-05, L1-06, L1-07 | L1-C16 | ☐ |
-| L1-17 | Đưa bản đó vào open-ketoan, diễn tập trên bản sao cơ sở dữ liệu | L1-16 | L1-C17 | ☐ |
+| L1-16 | Phát hành bản open-silk có Δ1 tới Δ4 và che trường | L1-02, L1-03, L1-05, L1-06, L1-07 | L1-C16 | ✅ |
+| L1-17 | Đưa bản đó vào open-ketoan, diễn tập trên bản sao cơ sở dữ liệu <!-- [2026-12-21 11:22 PM Johnny Chu - Chu Hoàng Anh] L1-17 — ghim 0.9.9; diễn tập đạt, số đo ở PR --> | L1-16 | L1-C17 | ✅ |
 
 ## Ca nghiệm thu riêng của lane
 
@@ -87,3 +87,12 @@
 | L1-C15 | Bộ kiểm Silk đạt, mỗi ca mới trỏ tới một test chạy được | test |
 | L1-C16 | Bộ kiểm phát hành của open-silk đạt, không phá hợp đồng cũ | test |
 | L1-C17 | Nâng trên bản sao: sổ cân, số dòng sổ trước và sau bằng nhau, khôi phục lại được | test |
+| L1-C18 | Store Day là bộ sổ × cửa hàng × ngày kinh doanh theo lịch của cửa hàng: ca bắt đầu 22:00 và kết thúc 02:00 hôm sau thuộc một ngày theo mốc cắt của cửa hàng, không bị chia theo ngày máy chủ <!-- [2026-12-21 07:11 PM Johnny Chu - Chu Hoàng Anh] BL-30 — ca nghiệm thu viết trước khi làm, theo STORE-DAY.md §1–§2 --> | test |
+| L1-C19 | Ba kết quả tách nhau: 99 trên 100 quầy khớp, một quầy chưa gửi ⇒ độ đủ nguồn "chưa đủ", kết quả kiểm "khớp phần đã nhận", nút đóng ngày bị chặn và nêu quầy còn thiếu | test |
+| L1-C20 | Tiền QR chưa tới hạn báo có là "chờ", không phải phát hiện; quá hạn mà chưa có tiền về thì thành một phát hiện | test |
+| L1-C21 | Quầy A chênh +200.000 và quầy B chênh −200.000 là hai phát hiện riêng, không bù trừ thành 0 ở mức cửa hàng | test |
+| L1-C22 | Một lần thu đến từ phiếu bán và phiếu thu (BL-03) chỉ được đếm một lần trong độ đủ nguồn và trong kết quả kiểm | test |
+| L1-C23 | Đóng ngày ghi người đóng, lúc đóng, phiên bản chính sách và kết quả kiểm lúc đóng; người không có quyền đóng ngày bị từ chối và câu từ chối nêu quyền còn thiếu | test |
+| L1-C24 | Giao dịch đến muộn của ngày đã đóng làm ngày chuyển sang "cần kiểm lại"; lần kiểm trước được giữ nguyên làm bản cũ, không bị ghi đè | test |
+| L1-C25 | Mở lại ngày đã đóng cần quyền riêng và lý do, ghi vào lịch sử; mở lại ngày không mở kỳ kế toán đã khoá | test |
+| L1-C26 | Kết ca, đóng ngày và khoá kỳ là ba việc riêng: kết ca đủ các ca không tự đóng ngày; đóng ngày không khoá kỳ; khoá kỳ không đánh dấu ngày đã đóng | test |

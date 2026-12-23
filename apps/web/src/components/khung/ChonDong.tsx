@@ -6,15 +6,20 @@
  *   <DataGrid columns={[ch.cot, ...columns]} … />
  * Có dòng được tích thì thanh nút đổi thành "Đã chọn N · Bỏ chọn · việc" (Ghi sổ, Bỏ ghi, Xoá, In, Sửa khi chọn 1…).
  * Ô tiêu đề chọn / bỏ chọn mọi dòng của `rows` (truyền dòng đang hiện). Dòng biến mất khỏi `rows` thì tự rời khỏi lựa chọn.
+ * Luật bỏ chọn (G4, S047-46): `useChonDong(rows, key, { resetOn: [boLocDangAp, lanTai] })` — một giá trị trong `resetOn` đổi (áp lọc, tải lại) thì xoá hết lựa chọn.
+ *   Cùng luật với `useSelection` của lõi (open-silk PHASE-008 SUC-02); khi app lên bản lõi có nó thì hook này chuyển sang dùng thẳng.
  */
+// [2026-12-22 11:39 AM Võ Hoàng] S047-46 — G4: tham số `resetOn` — áp lọc / tải lại thì xoá hết dòng đã chọn (đóng góp)
 import { useMemo, useState } from 'react';
 import { useT } from '@bizcity/web-shell/i18n';
 import type { Column } from '@/components/DataGrid';
 
-export function useChonDong<T>(rows: readonly T[], key: (r: T) => string) {
+export function useChonDong<T>(rows: readonly T[], key: (r: T) => string, opts: { resetOn?: readonly unknown[] } = {}) {
   // [2026-12-15 09:05 AM Võ Hoàng] PHASE-047 — S047-37: nhãn ô tích qua từ điển chung (ketoan:action.select_all / select) — SC-UI-5 (đóng góp)
   const { t } = useT();
   const [chon, setChon] = useState<ReadonlySet<string>>(() => new Set());
+  const [daThay, setDaThay] = useState(opts.resetOn);
+  if (!giongNhau(daThay, opts.resetOn)) { setDaThay(opts.resetOn); if (chon.size) setChon(new Set()); }
   const daChon = useMemo(() => rows.filter((r) => chon.has(key(r))), [rows, chon, key]);
   const tatCa = rows.length > 0 && daChon.length === rows.length;
   const cot: Column<T> = {
@@ -26,3 +31,5 @@ export function useChonDong<T>(rows: readonly T[], key: (r: T) => string) {
   };
   return { cot, daChon, so: daChon.length, boChon: () => setChon(new Set()) };
 }
+
+const giongNhau = (a?: readonly unknown[], b?: readonly unknown[]): boolean => a === b || (!!a && !!b && a.length === b.length && a.every((v, i) => Object.is(v, b[i])));

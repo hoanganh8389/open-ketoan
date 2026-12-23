@@ -220,4 +220,4 @@ export function canTransit(from: ContractStatus, verb: 'sua' | 'duyet' | 'huy' |
   return from === 'running' ? ok : { ok: false, why: `Hợp đồng đang "${STATUS_LABEL[from]}" — chỉ chấm dứt hợp đồng đang hiệu lực` };
 }
 
-const fmt = (n: number) => `${new Intl.NumberFormat('vi-VN').format(n)} đ`;
+export const fmt = (n: number) => `${new Intl.NumberFormat('vi-VN').format(n)} đ`;

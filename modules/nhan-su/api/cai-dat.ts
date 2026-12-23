@@ -4,8 +4,10 @@
  */
 // [2026-12-11 09:30 AM khanhtd] PHASE-044 — B4 (S044-6): cài đặt ghi sổ, chi lương, số cấp duyệt (đóng góp)
 import type { ActionContext } from '@bizcity/module-sdk';
+import { DEFAULT_SHARE_MIN_HOURS } from './domain/chia-chi-phi.js';
 import { DEFAULT_REMIND_DAYS } from './domain/nhac-han.js';
 import type { PostingSettings } from './domain/so-sach.js';
+import { DEFAULT_ADVANCE_MAX, DEFAULT_HOLD_WORKDAYS } from './domain/tam-ung.js';
 
 export const KEY = {
   approvalLevels: 'bizcity.nhan_su.approval_levels',
@@ -45,6 +47,10 @@ export const KEY = {
   payerAddress: 'bizcity.nhan_su.payer_address',
   // [2026-12-18 08:35 PM khanhtd] PHASE-044 — G09 / NT-NS-015: tỉnh trụ sở để biết chi nhánh khác tỉnh trên tờ khai 05/KK (đóng góp)
   taxHqProvince: 'bizcity.nhan_su.tax_hq_province',
+  // [2026-12-21 07:52 PM khanhtd] PHASE-044 — kế toán trả lời 21/12: trần tạm ứng, ngưỡng giờ chia chi phí, lý do chuyển phần BH, nơi nhận đoàn phí, tài khoản thuế TNCN để đối chiếu (đóng góp)
+  advanceMax: 'bizcity.nhan_su.advance_max', costSplitMinHours: 'bizcity.nhan_su.cost_split_min_hours',
+  reasonCostSplitInsOut: 'bizcity.nhan_su.reason_cost_split_ins_out', reasonCostSplitInsIn: 'bizcity.nhan_su.reason_cost_split_ins_in',
+  remitUnionFee: 'bizcity.nhan_su.remit_union_fee', pitAccount: 'bizcity.nhan_su.pit_account',
 } as const;
 export type SettingName = keyof typeof KEY;
 
@@ -65,17 +71,34 @@ export async function otExemptMode(ctx: ActionContext): Promise<OtExemptMode> {
   return (await ctx.settings.get<unknown>(KEY.pitOtExempt)) === 'library' ? 'library' : 'premium';
 }
 
-/** Số ngày chặn chi chuyển khoản sau khi đổi số tài khoản (G03): số nguyên 0..30; trống / sai = 3 (tài liệu nghiệp vụ lương §5.1 bước 2). */
+type SettingsReader = { settings: { get<T = unknown>(key: string): Promise<T> } };
+/** Khoá dạng số; trống / không phải số → NaN. */
+async function settingNumber(ctx: SettingsReader, name: SettingName): Promise<number> {
+  const raw = await ctx.settings.get<unknown>(KEY[name]);
+  return typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
+}
+
+/** Số ngày làm việc phải đổi số tài khoản trước ngày chi (G03): số nguyên 0..30; trống / sai = 1 (kế toán chốt 21/12/2026); 0 = không chặn. */
 export async function bankHoldDays(ctx: ActionContext): Promise<number> {
-  const raw = await ctx.settings.get<unknown>(KEY.bankHoldDays);
-  const n = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
-  return Number.isInteger(n) && n >= 0 && n <= 30 ? n : 3;
+  const n = await settingNumber(ctx, 'bankHoldDays');
+  return Number.isInteger(n) && n >= 0 && n <= 30 ? n : DEFAULT_HOLD_WORKDAYS;
+}
+
+/** Trần tạm ứng mỗi người mỗi kỳ, đồng: trống / sai = 5.000.000 (kế toán chốt 21/12/2026); 0 = không giới hạn theo số tiền. */
+export async function advanceMax(ctx: ActionContext): Promise<number> {
+  const n = await settingNumber(ctx, 'advanceMax');
+  return Number.isFinite(n) && n >= 0 ? n : DEFAULT_ADVANCE_MAX;
+}
+
+/** Số giờ hỗ trợ tối thiểu trong tháng ở một cửa hàng để chia chi phí lương: trống / sai = 4 (kế toán chốt 21/12/2026); 0 = luôn chia. */
+export async function costSplitMinHours(ctx: ActionContext): Promise<number> {
+  const n = await settingNumber(ctx, 'costSplitMinHours');
+  return Number.isFinite(n) && n >= 0 && n <= 200 ? n : DEFAULT_SHARE_MIN_HOURS;
 }
 
 /** Số ngày nhắc trước hạn (G14, NT-NS-002): số nguyên 0..30; trống / sai = 5. Nhận ctx của action hoặc subscriber. */
-export async function remindDays(ctx: { settings: { get<T = unknown>(key: string): Promise<T> } }): Promise<number> {
-  const raw = await ctx.settings.get<unknown>(KEY.remindDays);
-  const n = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() ? Number(raw) : NaN;
+export async function remindDays(ctx: SettingsReader): Promise<number> {
+  const n = await settingNumber(ctx, 'remindDays');
   return Number.isInteger(n) && n >= 0 && n <= 30 ? n : DEFAULT_REMIND_DAYS;
 }
 
@@ -83,7 +106,7 @@ export async function postingSettings(ctx: ActionContext): Promise<PostingSettin
   return {
     remitInsurance: await settingText(ctx, 'remitInsurance'), remitUnion: await settingText(ctx, 'remitUnion'), remitTax: await settingText(ctx, 'remitTax'),
     reasonUnionFee: await settingText(ctx, 'reasonUnionFee'), reasonRecovery: await settingText(ctx, 'reasonRecovery'),
-    reasonOtherDeduction: await settingText(ctx, 'reasonOtherDeduction'),
+    reasonOtherDeduction: await settingText(ctx, 'reasonOtherDeduction'), remitUnionFee: await settingText(ctx, 'remitUnionFee'),
   };
 }
 

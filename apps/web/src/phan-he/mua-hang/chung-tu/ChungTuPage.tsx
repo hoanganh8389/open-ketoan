@@ -58,7 +58,7 @@ import { ChonNhomHang, useLocNhomHang } from '@/components/CayNhomHang';
 import { NccInfo } from '../thanh-phan/NccInfo';
 import { PrintButton } from '@/components/print';
 import { layPhieuIn, mauInCua } from './mauIn';
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { nutChinh, nutPhu, type QuyenMH11 } from './quyenDong';
 import { HopDongMuaPage, hopDongMoiPath } from '../hop-dong/HopDongPage';
 import { NgayInput } from '@/components/NgayInput';
@@ -176,11 +176,11 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   const { data, isLoading, error, refresh } = useMuaHang();
   // [2026-12-16 12:28 AM Võ Hoàng] PHASE-047 MH-16 — lỗi khi chưa có dữ liệu: chỉ hộp lỗi, không vòng tải quay mãi (đóng góp)
   const vung = trangThaiVung({ isLoading, coDuLieu: !!data, loi: error });
-  const tt = useThaoTac('mua-hang.chung-tu'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Thêm chứng từ / Nhập từ Excel theo thao tác "them" của màn MH11 (đóng góp)
+  const tt = useScreenActions('mua-hang.chung-tu'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Thêm chứng từ / Nhập từ Excel theo thao tác "them" của màn MH11 (đóng góp)
   // [2026-12-16 09:05 AM Võ Hoàng] PHASE-047 MH-12 — thao tác dòng / hàng loạt hiện theo đúng quyền máy chủ chặn; trả tiền theo quyền Thêm của Phiếu chi / Báo nợ (đóng góp)
-  const ttChi = useThaoTac('quy.phieu-chi');
-  const ttBaoNo = useThaoTac('quy.bao-no');
-  const quyen: QuyenMH11 = { them: !!tt.them, sua: !!tt.sua, duyet: !!tt.duyet, boDuyet: !!tt.boDuyet, huy: !!tt.huy, traTien: !!(ttChi.them || ttBaoNo.them) };
+  const ttChi = useScreenActions('quy.phieu-chi');
+  const ttBaoNo = useScreenActions('quy.bao-no');
+  const quyen: QuyenMH11 = { them: !!tt.create, sua: !!tt.update, duyet: !!tt.approve, boDuyet: !!tt.unapprove, huy: !!tt.cancel, traTien: !!(ttChi.create || ttBaoNo.create) };
   const names = useNames();
   const [urlParams] = useSearchParams();
   const embedded = Boolean(embedPartner);
@@ -613,7 +613,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
             trai={ngoaiKy.length > 0 ? <button type="button" className="btn btn-sm" style={{ color: 'var(--warn, #b45309)' }}
               title={`Bấm để hiện ${ngoaiKy.length} chứng từ lập trong khoảng ngày đang xem nhưng ngày hạch toán ngoài kỳ (thường là lập từ hoá đơn tháng trước): ${ngoaiKy.slice(0, 8).map((d) => `${d.docNo || '(nháp)'} ${dmy(d.docDate)}`).join(', ')}${ngoaiKy.length > 8 ? '…' : ''}`}
               onClick={moNgoaiKy}>+ {ngoaiKy.length} hạch toán ngoài kỳ</button> : undefined}
-            them={tt.them ? (() => {
+            them={tt.create ? (() => {
               const hdMoi: LuaChonThem = { key: 'hop-dong', label: 'Hợp đồng mua hàng', onClick: () => navigate(hopDongMoiPath(partner || undefined)) };
               const tenLoai = (k: PDoc['kind']) => (k === 'rebate' ? 'Chiết khấu / giảm giá sau mua' : KIND_LABEL[k]);
               const cuaThe = GROUPS.find((g) => g[0] === group)?.[2] ?? [];
@@ -625,7 +625,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
               return cuaThe.length ? { chinh: loai[0], luaChon: loai.slice(1) } : { luaChon: [hdMoi, ...loai] };
             })() : undefined}
             lamMoi={() => void refresh()}
-            nhapExcel={tt.them ? () => setExcel(true) : undefined}
+            nhapExcel={tt.create ? () => setExcel(true) : undefined}
             bang={view === 'phieu' ? nb : undefined}
             boLoc={bl.boLoc(<>
                 <div className="field"><label>Nhà cung cấp</label><PartnerPicker kind="supplier" value={bl.nhap.partner} onChange={(v) => bl.dat('partner', v)} placeholder="Tất cả" /></div>
@@ -679,7 +679,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
         {gon ? (chon.size > 0 ? thanhChon : thanhNutGon) : <div className="row thanh-nut" style={{ gap: 6, padding: '6px 12px', flexWrap: 'wrap' }}>
           {/* [2026-11-20 Nguyễn Văn Thủy] UX MUA HÀNG GỌN — đang ở thẻ nào thì có sẵn nút lập đúng loại của thẻ; loại khác chọn ở hộp bên cạnh (đóng góp) */}
           {/* [2026-12-07 Nguyễn Văn Thủy] VD — nút tạo chung NutTao: loại của thẻ đang mở là nút chính, loại khác ở mũi tên liền nút (thay hộp chọn) (đóng góp) */}
-          {report !== 'bao-cao' && tt.them && (() => {
+          {report !== 'bao-cao' && tt.create && (() => {
             const ten = (k: PDoc['kind']) => KIND_LABEL[k];
             const cuaThe = lapDuoc(GROUPS.find((g) => g[0] === group)?.[2] ?? []);
             const chinh = group === 'hop-dong' && !embedded ? 'hop-dong' : cuaThe[0];
@@ -699,7 +699,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
           {/* In phiếu đang chọn; mẫu theo loại phiếu (đơn đặt, nhập kho, trả hàng, phiếu chi…), số liệu nạp lại từ máy chủ. */}
           <PrintButton small screen="MH03" memoryKey={`MH03:${sel?.kind ?? ''}`} templates={mauInCua(sel ?? { kind: 'receipt' })} disabled={!sel} title={sel ? `In ${KIND_LABEL[sel.kind].toLowerCase()} ${sel.docNo}` : 'Chọn một chứng từ để in'}
             getDocs={async () => (sel ? [await layPhieuIn(sel.id, { names, docs: data?.docs ?? [] })] : [])} />
-          {report !== 'bao-cao' && tt.them && <button className="btn btn-sm" onClick={() => setExcel(true)}>Nhập từ Excel</button>}
+          {report !== 'bao-cao' && tt.create && <button className="btn btn-sm" onClick={() => setExcel(true)}>Nhập từ Excel</button>}
           {report === 'bao-cao' && <Link className="btn btn-sm" to="/mua-hang/tong-hop" title="Lập / sửa / duyệt phiếu ở Chứng từ mua hàng (MH11)">Lập phiếu ở MH11 →</Link>}
           <button className="btn btn-sm btn-nap" onClick={() => void refresh()} title="Làm mới dữ liệu từ máy chủ"><RefreshCw size={14} /> Làm mới</button>
           <span className="row" style={{ gap: 0, marginLeft: 8 }} title="Xem cùng các phiếu đang lọc theo phiếu, theo từng dòng hàng (như BH01 Báo cáo bán hàng) hoặc cộng dồn theo mã hàng (như BH02 Tổng hợp bán hàng)">

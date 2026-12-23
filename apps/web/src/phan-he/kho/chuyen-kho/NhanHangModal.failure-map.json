@@ -1,0 +1,159 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "KHO01N",
+    "label": "KHO01 — Phiếu chuyển kho: hộp Nhận hàng (nhận nhiều lần, lưu dở, gốc đổi — PHASE-048 W4a, BL-24)",
+    "file": "apps/web/src/phan-he/kho/chuyen-kho/NhanHangModal.tsx",
+    "route": "/kho/chuyen-kho",
+    "entities": [
+      "stock_transfer_docs",
+      "accounting_events",
+      "document_drafts"
+    ]
+  },
+  "actions": [
+    "x-nhan",
+    "luu-nhap"
+  ],
+  "questions": [
+    {
+      "id": "Q-CHUNG-01",
+      "ask": "Ai được nhận hàng? Không đủ quyền thì màn ẩn nút hay báo gì?",
+      "answer": "Nút 'receive' của màn KHO01 (kho:transfer-receive). Không quyền: nút Nhận ẩn (useScreenActions); máy chủ chặn FORBIDDEN."
+    },
+    {
+      "id": "Q-CHUNG-02",
+      "ask": "Nhận rồi muốn sửa?",
+      "answer": "Bỏ nhận lần cuối (chứng từ nhận của lần đó bị huỷ, đảo) rồi nhận lại; không sửa đè lần đã ghi (PHASE-048 W4a)."
+    },
+    {
+      "id": "Q-CHUNG-03",
+      "ask": "Hai người cùng nhận / phiếu đổi trong lúc đang nhập?",
+      "answer": "BL-24 (UAT71): hộp nhận gửi expectedRev = phiên bản phiếu lúc mở hoặc lúc lưu dở; phiếu đã có lần nhận / biên bản / điều chỉnh khác thì máy chủ từ chối CONFLICT, nêu dòng đã đổi, không sinh lần nhận, không sinh sự việc kế toán. Mở lại từ phiếu dở thì màn so sánh và khoá Xác nhận tới khi bấm Dùng số mới."
+    },
+    {
+      "id": "Q-CHUNG-04",
+      "ask": "Kỳ đã khoá?",
+      "answer": "Ngày nhận thuộc kỳ đã khoá thì cửa nạp từ chối khi ghi lần nhận; phiếu dở thuộc kỳ khoá không ghi được, người dùng lập lại ở kỳ mở (đặc tả §13)."
+    },
+    {
+      "id": "Q-CHUNG-05",
+      "ask": "Bấm Xác nhận hai lần?",
+      "answer": "Nút khoá khi đang gửi; lần hai thấy phiên bản phiếu đã đổi (lần nhận vừa ghi) nên bị chặn CONFLICT, không ghi trùng (T07)."
+    },
+    {
+      "id": "Q-CHUNG-06",
+      "ask": "Ô bắt buộc?",
+      "answer": "Có ít nhất một dòng thực nhận > 0, không dòng nào vượt số còn chờ, ngày nhận không trước ngày xuất / lần nhận trước, nhận thiếu phải ghi lý do. Nút Xác nhận khoá và nói lý do trước khi gửi."
+    },
+    {
+      "id": "Q-CHUNG-07",
+      "ask": "Thoát giữa chừng?",
+      "answer": "BL-24: nút Lưu dở giữ số đang nhập (thanh phiếu dở, đi theo người qua máy chủ khi lõi có core.draft.*); Đóng không lưu là bỏ. Lưu dở không cộng tồn, không vào sổ."
+    },
+    {
+      "id": "Q-CHUNG-08",
+      "ask": "Danh sách chọn?",
+      "answer": "Không có danh sách chọn: dòng hàng, lô theo phiếu xuất."
+    },
+    {
+      "id": "Q-KHO-01",
+      "ask": "Kho nhận?",
+      "answer": "Kho nhận cố định theo phiếu (chi nhánh / phân kho nhập); phiếu dở giữ nơi này dù người dùng đổi ghế (FR68)."
+    },
+    {
+      "id": "Q-KHO-02",
+      "ask": "Nhận quá số xuất?",
+      "answer": "Chặn VALIDATION_ERROR theo dòng; màn báo trước ở dải đỏ và khoá nút."
+    },
+    {
+      "id": "Q-KHO-03",
+      "ask": "Phần chưa nhận ở đâu?",
+      "answer": "Vẫn là hàng đang chuyển, phiếu ở trạng thái Đang nhận tới khi nhận tiếp hoặc kế toán lập biên bản chênh lệch."
+    },
+    {
+      "id": "Q-KHO-04",
+      "ask": "Quy đổi đơn vị?",
+      "answer": "Nhận theo ĐVT của dòng xuất, không quy đổi ở hộp này."
+    },
+    {
+      "id": "Q-KHO-05",
+      "ask": "Tồn min / max?",
+      "answer": "Không áp ở hộp nhận."
+    },
+    {
+      "id": "Q-KHO-06",
+      "ask": "Kiểm kê lệch?",
+      "answer": "Không áp: lệch khi nhận đi biên bản chênh lệch (BienBanModal)."
+    }
+  ],
+  "rows": [
+    {
+      "id": "KHO01N-01",
+      "action": "x-nhan",
+      "code": "CONFLICT",
+      "level": "block",
+      "when": "Phiếu đã đổi từ lúc mở / lưu dở hộp nhận (lần nhận, biên bản, bỏ nhận, điều chỉnh) — expectedRev khác phiên bản hiện tại",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Phiếu đã đổi: xem bảng so sánh, bấm Dùng số mới rồi nhập lại số thực nhận",
+      "test": "apps/api/test/bl-24-goc-doi.test.ts#CONFLICT",
+      "basis": "BL-24 UAT71, FR71"
+    },
+    {
+      "id": "KHO01N-02",
+      "action": "x-nhan",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Số thực nhận lớn hơn số còn chờ, ngày nhận trước ngày xuất / lần nhận trước, hoặc dòng không có trong phiếu",
+      "target": {
+        "kind": "field",
+        "path": "lines"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Sửa cột Thực nhận cho không vượt số còn chờ, chọn lại ngày nhận",
+      "test": "apps/api/test/bl-24-goc-doi.test.ts#VALIDATION_ERROR",
+      "basis": "PHASE-048 W4a"
+    },
+    {
+      "id": "KHO01N-03",
+      "action": "x-nhan",
+      "code": "FORBIDDEN",
+      "level": "block",
+      "when": "Người dùng không có quyền nhận hàng của màn KHO01",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "ui",
+        "module"
+      ],
+      "hint": "Bạn chưa có quyền nhận hàng chuyển kho — nhờ quản trị cấp quyền hoặc giao phiếu dở cho thủ kho nhận",
+      "test": "apps/api/test/bl-24-goc-doi.test.ts#FORBIDDEN",
+      "basis": "DANG-KY-QUYEN H1"
+    },
+    {
+      "id": "KHO01N-04",
+      "action": "luu-nhap",
+      "code": "CONFLICT",
+      "level": "warn",
+      "when": "Phiếu dở đã được lưu ở máy khác (phiên bản trên máy chủ mới hơn) hoặc đang chờ người nhận bàn giao",
+      "target": {
+        "kind": "state"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Phiếu dở trên máy này thôi đẩy lên; lần đồng bộ sau lấy theo bản trên máy chủ — mở lại phiếu dở để làm tiếp",
+      "basis": "BL-24 FR70, ADR-0023"
+    }
+  ]
+}

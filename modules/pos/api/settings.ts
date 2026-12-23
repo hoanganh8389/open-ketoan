@@ -7,6 +7,7 @@
 // [2026-11-13 08:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-014: khoá chênh lệch két (lập phiếu, lý do thiếu / thừa) (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import { parseDaysMap, parseShopList, parseWarehouseMap, type CrossShopPolicy } from './domain/returns.js';
+import { POSTING_KEYS, cheDoOf, type CheDoGhiSo } from './ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — chế độ ghi sổ ở BH17 (đóng góp)
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030 Q3: hạn trả riêng từng shop (khoá bizcity.pos.return_days_by_shop, "CN02=7") (đóng góp)
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-028 kho quà KKM theo cửa hàng; NT-BH-027 bỏ khoá shop_codes (18/11 anh chốt: dạng shop mặc định) (đóng góp)
 
@@ -59,6 +60,9 @@ export const POS_SETTING_KEYS = {
   // [2026-12-12 Nguyễn Văn Thủy] TACHZ — bill Z nhận gì: chỉ quà 0đ (mặc định) hay cả dòng có tiền (bên bán hàng không xuất hoá đơn) (đóng góp)
   /** 'gift_only' = bill Z chỉ quà 0đ; 'any' = dòng Z thu tiền cũng được (không lên hoá đơn). Dùng ở máy bán + phiếu bán BH10. */
   billZMode: 'bizcity.pos.bill_z_mode',
+  /** KHUNG-ERP: thời điểm ghi sổ chứng từ máy bán ('chot-ngay' | 'ngay') + cửa hàng ghi ngay (ngoại lệ). */
+  postingMode: POSTING_KEYS.mode,
+  postingNowShops: POSTING_KEYS.nowShops,
   // [2026-12-16 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-127 (chốt 16/12): bỏ công tắc NT-BH-121 "Tách quà Z theo chương trình" (bizcity.pos.feature_gift_z) —
   //   ô Xuất VAT ở BH18 quyết định ở mọi kênh, máy bán như BH10 / BH20. Giá trị cũ còn trong tenants.settings không ai đọc (đóng góp)
 } as const;
@@ -83,6 +87,8 @@ export const POS_SETTING_DEFAULTS = {
   expiryPushPct: 30,
   transferReserveDays: 5,
   billZMode: 'gift_only' as BillZMode,
+  postingMode: 'chot-ngay' as CheDoGhiSo,
+  postingNowShops: [] as string[],
 };
 
 export type BillZMode = 'gift_only' | 'any';
@@ -102,7 +108,7 @@ const code = (v: unknown, d: string) => (typeof v === 'string' && /^\S{1,32}$/.t
 const int = (v: unknown, d: number, lo: number, hi: number) => (Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi ? (v as number) : d);
 
 export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise<PosSettings> {
-  const [r, o, s, c, j, sr, or, bw, gw, rd, xs, xo, fc, fs, fm, fd, fo, fh, fsc, ep, tr, bz] = await Promise.all([
+  const [r, o, s, c, j, sr, or, bw, gw, rd, xs, xo, fc, fs, fm, fd, fo, fh, fsc, ep, tr, bz, pm, pn] = await Promise.all([
     ctx.settings.get<unknown>(POS_SETTING_KEYS.returnDays),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.requireOpenShift),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.shiftScope),
@@ -125,6 +131,8 @@ export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise
     ctx.settings.get<unknown>(POS_SETTING_KEYS.expiryPushPct),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.transferReserveDays),
     ctx.settings.get<unknown>(POS_SETTING_KEYS.billZMode),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.postingMode),
+    ctx.settings.get<unknown>(POS_SETTING_KEYS.postingNowShops),
   ]);
   return {
     returnDays: int(r, POS_SETTING_DEFAULTS.returnDays, 0, 60),
@@ -149,6 +157,8 @@ export async function posSettings(ctx: Pick<ActionContext, 'settings'>): Promise
     expiryPushPct: int(ep, POS_SETTING_DEFAULTS.expiryPushPct, 1, 99),
     transferReserveDays: int(tr, POS_SETTING_DEFAULTS.transferReserveDays, 0, 30),
     billZMode: billZModeOf(bz),
+    postingMode: cheDoOf(pm),
+    postingNowShops: parseShopList(pn),
   };
 }
 

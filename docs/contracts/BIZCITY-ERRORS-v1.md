@@ -179,6 +179,7 @@ Module thêm mã chi tiết của mình ở mục này (tiền tố = key module
 | `AUTHZ_OWN_DOCUMENT_ONLY` | `FORBIDDEN` | Chỉ thao tác trên phiếu do mình lập | `auth.ts` |
 | `AUTHZ_SELF_ASSIGN` · `AUTHZ_ROLE_EXCEEDS_GRANTOR` | `FORBIDDEN` | Tự gán vai cho mình; vai có quyền người gán không có | `role-assignment.service.ts` |
 | `AUTHZ_LAST_OWNER` | `CONFLICT` | Phải còn ít nhất một chủ sở hữu | `access.service.ts` |
+| `AUTHZ_SEPARATION` <!-- [2026-12-22 01:38 PM Johnny Chu - Chu Hoàng Anh] L1-17 — mã mới của lõi 0.9.9 --> | `FORBIDDEN` | Người lập không tự duyệt chứng từ của mình (tách nhiệm, ADR-0021 D2) | lõi `@bizcity/contracts` qua `ctx.authz.require` |
 | **Thư viện** | | | |
 | `LIBRARY_BLOCKED` | `VALIDATION_ERROR` | Mục thư viện chặn giá trị; `details.code = LIB-…` | `libraries/context.ts` |
 | `LIBRARY_DISABLED` | `NOT_FOUND` | Đơn vị đã tắt thư viện | `libraries.routes.ts` |
@@ -284,7 +285,7 @@ Module thêm mã chi tiết của mình ở mục này (tiền tố = key module
 | `TENANT_ALREADY_LINKED` | `CONFLICT` | Nhận cửa hàng vào sổ đã nối một blog khác — một blog = một tenant (ADR-0037, P-0) | `apps/api/src/modules/connections/pos-installation.service.ts` |
 | **Hoá đơn tại quầy** (1.22.0-draft) <!-- [2026-11-19 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-034 người mua hoá đơn tại quầy (đóng góp) --> | | | |
 | `POS_INVOICE_BUYER` | `VALIDATION_ERROR` | Lưu người mua hoá đơn điện tử của đơn máy bán (`pos.order.invoice-buyer`) thiếu / sai theo luật POS cũ: có mã số thuế (10 / 12 / 13 số) thì tên người mua không được là nhãn "Khách lẻ" (thiếu tên chỉ nhận khi có tên công ty) và phải có địa chỉ; căn cước 12 số phải có email; email đã gõ phải đúng định dạng; kèm `field` (`name` / `address` / `email` / `taxCode`) | module `pos` (đề xuất, chưa gộp) |
-| **Máy bán bán đúng bảng giá** (1.13.0-draft) <!-- [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-022 (đóng góp) --> | | | |
+| **Máy bán bán đúng bảng giá** (1.13.0-draft) <!-- [2026-11-17 12:42 PM Võ Hoàng] NGHIEM-THU — NT-BH-022 (đóng góp) --> | | | |
 | `POS_MANUAL_DISCOUNT` | `VALIDATION_ERROR` | Dòng có giảm tay: thu ngân không giảm tay, chỉ giảm theo chương trình khuyến mại; kèm `items: [{ lineId, sku }]` | module `pos` (đề xuất, chưa gộp) |
 | `POS_NO_PRICE` | `VALIDATION_ERROR` | Mã × ĐVT chưa có giá ở bảng giá cửa hàng (trừ quà, hàng Nội bộ, bill Z 0đ); kèm `items: [{ sku, unit }]` | module `pos` (đề xuất, chưa gộp) |
 | **Lõi open-silk 0.7** (đồng bộ xuyên bản cài, chủ dữ liệu theo trục) <!-- [2026-12-01 09:58 PM Johnny Chu - Chu Hoàng Anh] DOI-NGUON-0.7.7 — reason của lõi có trong ERROR_REASONS sau đổi nguồn; câu nghĩa lấy từ ERROR_REASONS của gói, nơi ném tìm trong src của gói --> | | | |
@@ -378,7 +379,7 @@ Quy tắc đọc bảng §5 (chữ chốt S029-33, 1.3.0-draft):
 - **1.15.0-draft (2026-11-18, trả lại hàng bán đợt 2):** §4c thêm `POS_RETURN_TAX_INVOICE`, `POS_RETURN_LOYALTY_GIFT`, `POS_RETURN_NO_BAD_WAREHOUSE`, `POS_RETURN_CONDITION` (module pos, phiếu NT-BH-024). Không thêm `code`, không đổi HTTP.
 <!-- [2026-11-17 01:10 PM Võ Hoàng] NGHIEM-THU — 1.14.0-draft (đóng góp, chờ chủ dự án duyệt) -->
 - **1.14.0-draft (2026-11-17, đơn đặt hàng):** §4c thêm `PHIEU_BAN_ORDER_EXPIRED`, `PHIEU_BAN_NO_HOLD_WAREHOUSE`, `PHIEU_BAN_OVER_REMAINING`, `PHIEU_BAN_ORDER_STATE` (module phieu-ban, phiếu NT-BH-023). Không thêm `code`, không đổi HTTP.
-<!-- [2026-11-17 Võ Hoàng] NGHIEM-THU — 1.13.0-draft (đóng góp, chờ chủ dự án duyệt) -->
+<!-- [2026-11-17 12:42 PM Võ Hoàng] NGHIEM-THU — 1.13.0-draft (đóng góp, chờ chủ dự án duyệt) -->
 - **1.13.0-draft (2026-11-17, máy bán bán đúng bảng giá):** §4c thêm `POS_MANUAL_DISCOUNT`, `POS_NO_PRICE` (phiếu NT-BH-022); `POS_PRICE_CHANGED` nay cũng dùng khi giá dòng khác bảng giá cửa hàng (`items: [{ sku, unit, price, ratio, clientPrice, clientRatio }]`). Không thêm `code`, không đổi HTTP.
 <!-- [2026-11-16 06:00 PM Võ Hoàng] NGHIEM-THU — 1.12.0-draft (đóng góp, chờ chủ dự án duyệt) -->
 - **1.12.0-draft (2026-11-16, chặn bán quá tồn):** §4c thêm `POS_STOCK_SHORT` (module pos), `PHIEU_BAN_STOCK_SHORT` (module phieu-ban) (phiếu NT-BH-021). Không thêm `code`, không đổi HTTP.

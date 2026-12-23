@@ -46,7 +46,7 @@ export const HSD_MODES: { v: HsdMode; label: string; ph: string }[] = [
 ];
 // [2026-12-15 01:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT trên dòng mặt hàng / quà của chính sách bán (false = bỏ tích, không hoá đơn) —
 // thay cột Mã Z của NT-BH-121; lưu params.noVatItems (mặt hàng) / params.noVatGifts (quà); zGifts cũ đọc như quà bỏ tích (đóng góp)
-export const XUAT_VAT_PERMISSION = 'thue:bo-tich-xuat-vat';
+export const XUAT_VAT_PERMISSION = 'thue:vat-flag-clear';
 export const MSG_XUAT_VAT_KHONG_QUYEN = 'Bạn không có quyền thay đổi Xuất VAT. Vui lòng liên hệ quản trị hệ thống.';
 export const TIP_XUAT_VAT_CS = 'Xuất VAT — tích (mặc định): mặt hàng có hoá đơn, kê khai GTGT. Bỏ tích: không xuất hoá đơn; đơn / phiếu bán áp chương trình kế thừa (vẫn sửa được trên đơn khi có quyền). Sửa chương trình không đổi đơn đã lưu.';
 type VatCol = { xuatVat?: boolean };

@@ -206,3 +206,34 @@ export function payVariance(current: ReadonlyMap<string, number>, previous: Read
     return { employeeId, current: cur, previous: prev, diff, pct, state };
   }).filter((r) => r.current || r.previous);
 }
+
+// ── Bảng kê tờ khai 20-ĐKT-TH (TT 90/2026, Phụ lục II) ───────────────────────────────────────────────────────────────────────────
+// [2026-12-22 09:35 AM khanhtd] PHASE-044 — G22 / NT-NS-009: chia người phụ thuộc chưa đăng ký vào mục 3.1 / 3.2 của mẫu 20-ĐKT-TH (đóng góp)
+
+export type Reg20In = {
+  id: string; employeeCode: string; employeeName: string; branchCode: string; employeeTaxCode: string | null;
+  name: string; relation: string; birthDate: string | null; taxCode: string | null; idNumber: string | null; fromMonth: string; toMonth: string | null;
+  needsRegistration: boolean; regStatus?: 'none' | 'submitted' | 'registered';
+};
+/** Mục 3.1: chưa có MST, đăng ký lần đầu. Mục 3.2: đã có MST, đăng ký giảm trừ với cơ quan chi trả này. */
+export type Reg20Part = '3.1' | '3.2';
+export type Reg20Row = Reg20In & { part: Reg20Part; missing: string[] };
+
+/**
+ * Người cần kê = đang giảm trừ / sắp hết hạn tại tháng xem và trạng thái Chưa đăng ký (đã nộp, chờ kết quả thì không kê lại).
+ * Không có MST người phụ thuộc → mục 3.1; có → mục 3.2. `missing` = ô mẫu bắt buộc mà hồ sơ chưa có (không chặn, để người lập bổ sung):
+ * 3.1 cần số định danh (5), ngày sinh (3); cả hai mục cần MST của nhân viên (13 / 14).
+ */
+export function reg20Rows<T extends Reg20In>(list: readonly T[]): (T & { part: Reg20Part; missing: string[] })[] {
+  return list
+    .filter((d) => d.needsRegistration && (d.regStatus ?? 'none') === 'none')
+    .map((d) => {
+      const part: Reg20Part = d.taxCode?.trim() ? '3.2' : '3.1';
+      const missing = [
+        part === '3.1' && !d.idNumber ? 'Chưa có số định danh' : '',
+        part === '3.1' && !d.birthDate ? 'Chưa có ngày sinh' : '',
+        !d.employeeTaxCode ? 'Nhân viên chưa có MST' : '',
+      ].filter(Boolean);
+      return { ...d, part, missing };
+    });
+}

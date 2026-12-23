@@ -23,23 +23,13 @@ import { authOf, requirePermission, type AuthContext } from '../../core/auth.js'
 import { ok } from '../../core/http.js';
 import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
-import { dangKyManHinh, quyenThaoTac } from '../../modules/access/man-hinh.js';
+import { perm } from '../../modules/access/permissions.js';
 import { diffText } from '../../modules/co-cau/co-cau-history.js';
 // Ghi hạng vào đơn vị (bảng lõi branches) đi qua service cơ cấu tổ chức (A-17).
 import { ganHang, ganInput, laCuaHang } from '../../modules/co-cau/hang-shop-don-vi.js';
 export { laCuaHang };
 
-const MAN = 'ke-toan.hang-shop';
-dangKyManHinh({
-  key: MAN, ma: 'DM21', nhom: 'Kế toán', nhan: 'Hạng shop', duongDan: '/danh-muc/hang-shop',
-  // Quyền chỉ theo vai trò khai ở manifest (chủ đơn vị, kế toán trưởng) — không kéo theo từ catalog / documents (NT-DM-023 mục 0.5).
-  khongKeoTheo: true,
-  thaoTac: {
-    xem: { quyen: 'ke-toan:hang-shop-xem', nhan: 'Xem hạng, trọng số, báo cáo shop theo hạng', loai: 'xem' },
-    sua: { quyen: 'ke-toan:hang-shop-sua', nhan: 'Thêm / sửa / xoá hạng, đổi hạng của shop', loai: 'ghi' },
-  },
-});
-const Q = (tt: 'xem' | 'sua') => quyenThaoTac(MAN, tt);
+// Quyền khai ở modules/phan-quyen/permissions/ke-toan.json; route ghi thẳng mã quyền.
 const tags = ['Danh mục: Hạng shop'];
 
 /* ------------------------------------------------------------------ đọc */
@@ -175,7 +165,7 @@ const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
 const hangActions: AnyActionDef[] = [
   defineAction({
     id: 'ke-toan.hang-shop.luu', title: 'Thêm / sửa hạng shop (tên, trọng số phân bổ)', tags,
-    get permission() { return Q('sua'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    get permission() { return perm('ke-toan:store-tier-update'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
     input: hangInput.extend({ code: MA }), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/hang-shop/:code' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'shop_tier', objectId: (i) => String(i.code) },
@@ -183,7 +173,7 @@ const hangActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'ke-toan.hang-shop.xoa', title: 'Xoá hạng shop (không còn shop mang)', tags,
-    get permission() { return Q('sua'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    get permission() { return perm('ke-toan:store-tier-update'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
     input: z.object({ code: MA }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/hang-shop/xoa' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'shop_tier', objectId: (i) => String(i.code) },
@@ -191,7 +181,7 @@ const hangActions: AnyActionDef[] = [
   }),
   defineAction({
     id: 'ke-toan.hang-shop.gan', title: 'Đổi hạng shop / cờ không nhận phân bổ của cửa hàng', tags,
-    get permission() { return Q('sua'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    get permission() { return perm('ke-toan:store-tier-update'); }, effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
     input: ganInput, output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/hang-shop/gan' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'branch', objectId: (i) => (i.codes as string[]).slice(0, 20).join(',') },
@@ -201,7 +191,7 @@ const hangActions: AnyActionDef[] = [
 
 export async function hangShopRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
-  const xem = requirePermission(Q('xem'));
+  const xem = requirePermission(perm('ke-toan:store-tier-read'));
   r.get('/api/v1/hang-shop', { preHandler: xem, schema: { tags, summary: 'Danh mục hạng shop + số shop đang mang' }, handler: async (req) => ok(await dsHang(db, authOf(req).tenantId)) });
   r.get('/api/v1/hang-shop/bao-cao', { preHandler: xem, schema: { tags, summary: 'Shop theo hạng: mỗi đơn vị cấp trên số shop từng hạng, không hạng, tổng trọng số' }, handler: async (req) => ok(await baoCaoShopTheoHang(db, authOf(req).tenantId)) });
   r.get('/api/v1/hang-shop/nhat-ky', { preHandler: xem, schema: { tags, summary: 'Nhật ký thêm / sửa / xoá hạng shop' }, handler: async (req) => ok(await nhatKyHang(db, authOf(req).tenantId)) });

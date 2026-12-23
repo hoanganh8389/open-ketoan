@@ -45,3 +45,9 @@ Lệnh chi lương đã ghi "đã chuyển" nhưng ngân hàng trả về (sai t
 - Ngân hàng chỉ trả về một vài dòng (người khác đã nhận tiền): hiện vẫn phải huỷ cả lệnh rồi lập lệnh mới cho đủ người — có cần "trả về từng dòng" sau này không.
 - Phí ngân hàng của giao dịch bị trả về: phần mềm không ghi.
 - Trạng thái từng giao dịch lấy tự động từ ngân hàng (host-to-host / API) là connector, ngoài PHASE-044.
+
+## Kế toán trả lời 21/12/2026 <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) -->
+
+Mục này thay các điểm "chờ xác nhận" ở trên khi trùng nội dung.
+
+- **A2:** ngân hàng trả về một số người thì tách làm hai lệnh: lệnh gốc giữ người chuyển được, lệnh mới gồm người bị trả về. Chi lần hai chỉ làm trên lệnh bị trả về (`NS_LC_BOUNCE_LINE`, `NS_LC_RETRY_STATE`, `NS_LC_RETRY_ONLY`). Thay quyết định 17/12 "huỷ cả lệnh"; huỷ cả lệnh vẫn còn khi mọi người đều bị trả về.

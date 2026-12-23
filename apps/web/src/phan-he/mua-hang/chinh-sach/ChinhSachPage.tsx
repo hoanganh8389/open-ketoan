@@ -15,7 +15,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { Loading, Modal } from '@/components/ui';
 import { PartnerPicker } from '@/components/pickers';
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { KIND_HINT, ruleText } from './quyTac';
 import { ALL_KINDS, PolicyForm, newPolicy } from './PolicyForm';
 import { CAC_TRANG_THAI, TEN_TRANG_THAI, badgeTrangThai, docStatusOf, trangThaiCs, type TrangThaiCs } from './trang-thai';
@@ -46,7 +46,7 @@ const THE_CU: Record<string, KieuBc> = { ncc: 'ncc', loai: 'nhom', kt: 'kt', 'ha
 export function ChinhSachPage() {
   const navigate = useNavigate();
   const { data, isLoading, refresh } = useMuaHang();
-  const tt = useThaoTac('mua-hang.chinh-sach');
+  const tt = useScreenActions('mua-hang.chinh-sach');
   const names = useNames();
   const [params, setParams] = useSearchParams();
   const theThuc = params.get('the') ?? '';
@@ -96,15 +96,15 @@ export function ChinhSachPage() {
     { key: 'luc', header: 'Ngày lập', width: 140, value: (p) => gio(p.createdAt), hidden: true },
     { key: 'duyetBoi', header: 'Người duyệt', width: 130, value: (p) => p.approvedBy ?? '', hidden: true },
     { key: 'nut', header: 'Chức năng', title: 'Chức năng', width: 120, ghim: 'phai', noExport: true, noFilter: true, noSort: true, render: (p) => { // [2026-12-16 Nguyễn Văn Thủy] một nút chính + ▾ xổ phần còn lại (đóng góp)
-      const datDuoc = taoDonDuoc(p); const suaDuoc = tt.sua && docStatusOf(p) !== 'pending';
-      const chinh = datDuoc ? { label: 'Đặt hàng', onClick: () => navigate(duongTaoDon(p)) } : suaDuoc ? { label: 'Sửa', onClick: () => setEditing(p) } : { label: 'Xem', onClick: () => navigate(duongChiTietCs(p)) };
+      const datDuoc = taoDonDuoc(p); const suaDuoc = tt.update && docStatusOf(p) !== 'pending';
+      const chinh = datDuoc ? { id: 'dat', label: 'Đặt hàng', onClick: () => navigate(duongTaoDon(p)) } : suaDuoc ? { id: 'sua', label: 'Sửa', onClick: () => setEditing(p) } : { id: 'xem', label: 'Xem', onClick: () => navigate(duongChiTietCs(p)) };
       const them = [
-        { label: 'Xem chi tiết', onClick: () => navigate(duongChiTietCs(p)) },
-        ...(suaDuoc ? [{ label: 'Sửa', onClick: () => setEditing(p) }] : []),
-        ...(tt.them ? [{ label: 'Nhân bản', onClick: () => setEditing({ ...p, id: `new-${Date.now()}`, code: '', name: `${p.name} (bản sao)`, docStatus: 'draft', isActive: true, approvedAt: null, approvedBy: null, versions: undefined, version: undefined, contentHash: undefined } as Policy) }] : []),
-        { label: 'Theo dõi thực hiện', onClick: () => denThe('thuc-hien') },
-      ].filter((x) => x.label !== chinh.label && !(chinh.label === 'Xem' && x.label === 'Xem chi tiết'));
-      return <NutDong chinh={chinh} them={them} />; } },
+        { id: 'xem', label: 'Xem chi tiết', onClick: () => navigate(duongChiTietCs(p)) },
+        ...(suaDuoc ? [{ id: 'sua', label: 'Sửa', onClick: () => setEditing(p) }] : []),
+        ...(tt.create ? [{ id: 'nhan-ban', label: 'Nhân bản', onClick: () => setEditing({ ...p, id: `new-${Date.now()}`, code: '', name: `${p.name} (bản sao)`, docStatus: 'draft', isActive: true, approvedAt: null, approvedBy: null, versions: undefined, version: undefined, contentHash: undefined } as Policy) }] : []),
+        { id: 'theo-doi', label: 'Theo dõi thực hiện', onClick: () => denThe('thuc-hien') },
+      ];
+      return <NutDong chinh={chinh} them={boMucTrung(chinh, them)} />; } },
   ];
   const dem = (s: TrangThaiCs | '') => (s ? coSo.filter((p) => st(p) === s).length : coSo.length);
   const locThem = [loaiLoc && CS_INFO[loaiLoc as keyof typeof CS_INFO]?.name, ktLoc && KT_NAME[ktLoc as keyof typeof KT_NAME], hdLoc && `Hợp đồng ${hdLoc}`].filter(Boolean).join(' · ');
@@ -122,7 +122,7 @@ export function ChinhSachPage() {
             { label: 'Tính thưởng cuối kỳ', onClick: () => navigate('/mua-hang/thuong') },
             { label: 'Bảng tra cách hạch toán', onClick: () => setTraLoai(true) },
           ]} />
-          {tt.them && <NutThemCs kinds={KHAI_O_DAY} hint={KIND_HINT} onPick={them} onScan={() => setQuet(true)} />}
+          {tt.create && <NutThemCs kinds={KHAI_O_DAY} hint={KIND_HINT} onPick={them} onScan={() => setQuet(true)} />}
         </span>
       </div>
 
@@ -161,6 +161,10 @@ export function ChinhSachPage() {
 }
 
 /** Cột Chức năng: một nút chính, phần còn lại xổ từ ▾ (danh sách nổi, không bị cột ghim cắt). */
+// [2026-12-22 03:37 PM Võ Hoàng] S047-19 — menu dòng bỏ mục trùng nút chính theo mã việc (dat / sua / xem…), không so nhãn đang hiện (đóng góp)
+/** Mục trong menu ▾ của dòng: bỏ mục làm cùng việc với nút chính (cùng `id`). */
+export function boMucTrung<T extends { id: string }>(chinh: { id: string }, them: T[]): T[] { return them.filter((x) => x.id !== chinh.id); }
+
 function NutDong({ chinh, them }: { chinh: { label: string; onClick: () => void }; them: { label: string; onClick: () => void }[] }) {
   const [vt, setVt] = useState<{ top: number; right: number } | null>(null);
   useEffect(() => { if (!vt) return; const dong = () => setVt(null); window.addEventListener('scroll', dong, true); window.addEventListener('resize', dong); return () => { window.removeEventListener('scroll', dong, true); window.removeEventListener('resize', dong); }; }, [vt]);

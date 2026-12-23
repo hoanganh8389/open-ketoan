@@ -11,10 +11,12 @@
 // [2026-12-17 02:45 PM khanhtd] PHASE-044 — G11 / NT-NS-005: cột C12-TS ở Phải nộp, nút Đối chiếu C12 (đóng góp)
 // [2026-12-17 03:07 PM khanhtd] PHASE-044 — G12 / NT-NS-006: thẻ Trả thay lương — thêm / sửa / huỷ trợ cấp BHXH trả thay (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, NhapExcel, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn, type ImportKind } from '@ketoan/ui-kit';
 import { BENEFIT_KIND, C12_STATUS, D02_KIND, DEADLINE, M, P, money, type Benefit, type D02FormRow, type D02Row, type InsRemit, type InsUnit, type UnitDue } from '../lib';
+import { nhapC12, nhapTraThay } from '../nhap-excel';
 import { C12Form } from './C12Form';
 import { NopBhForm } from './NopBhForm';
+import { TraThayDoiChieu } from './TraThayDoiChieu';
 import { TraThayForm } from './TraThayForm';
 import { ViecCanLam } from './ViecCanLam';
 
@@ -58,6 +60,7 @@ export function NopBhPage() {
   const [unitId, setUnitId] = useState('');
   const [paying, setPaying] = useState<UnitDue | null>(null);
   const [c12, setC12] = useState<UnitDue | null>(null);
+  const [nhap, setNhap] = useState<ImportKind | null>(null);
   const [benefit, setBenefit] = useState<Benefit | 'new' | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -132,6 +135,10 @@ export function NopBhPage() {
           ['tra-thay', <span title="Trợ cấp ốm đau, thai sản BHXH duyệt, trả cùng bảng lương tháng của kỳ trả">Trả thay lương</span>],
         ]} />
         <ThanhDanhSach lamMoi={() => void qc.invalidateQueries({ queryKey: ['nhan-su', 'nop-bh'] })} bang={nb}
+          // [2026-12-22 09:45 AM khanhtd] PHASE-044 — G11 / G12: nút Nhập Excel số C12-TS (thẻ Phải nộp), trợ cấp C70a-HD (thẻ Trả thay lương) (đóng góp)
+          nhapExcel={!can(P.chiLap) ? undefined
+            : tab === 'phai-nop' ? () => { setNotice(null); setNhap(nhapC12(api, units.data?.items ?? [], period, '/app/nhan-su/nop-bh')); }
+              : tab === 'tra-thay' ? () => { setNotice(null); setNhap(nhapTraThay(api, period, '/app/nhan-su/nop-bh')); } : undefined}
           them={tab === 'tra-thay' && can(P.chiLap) ? { chinh: { key: 'tra-thay', label: 'Thêm trợ cấp', onClick: () => { setNotice(null); setBenefit('new'); } }, luaChon: [] } : undefined}
           boLoc={bl.boLoc(<>
             <label>Kỳ <input className="input" type="month" value={bl.nhap.period} onChange={(e) => bl.dat('period', e.target.value)} title="Kỳ lương" /></label>
@@ -227,11 +234,12 @@ export function NopBhPage() {
       {tab === 'tra-thay' && <div className="muted" style={{ marginTop: 8 }}>
         Trợ cấp trả cùng bảng lương tháng của kỳ trả: ghi sổ bảng thì mỗi dòng một phiếu Nợ 3383 / Có 334 (lý do khai ở NSU09), số còn phải chi của người đó cộng thêm. Tiền BHXH chuyển về lập phiếu thu ở Quỹ như thường.
       </div>}
+      {tab === 'tra-thay' && <TraThayDoiChieu key={period} period={period} />}
       {tab === 'phai-nop' && (due.data?.unassigned.length ?? 0) > 0 && <div className="alert alert-warn" role="note" style={{ marginTop: 12 }}>
         Chi nhánh chưa thuộc đơn vị BHXH nào nhưng còn BH phải nộp: {due.data!.unassigned.map((u) => `${u.branchCode} (${money(u.due)} đ)`).join(', ')} — khai vào đơn vị ở NSU09, hoặc nộp lẻ theo bảng ở NSU05.
       </div>}
       {tab === 'mau-d02' && d02.data && <div className="muted" style={{ marginTop: 8 }}>
-        Cột theo mẫu D02-LT (QĐ 366/QĐ-BHXH ngày 29/4/2026), cách điền là đề xuất, chờ kế toán xác nhận. Điền tay: (5)–(8) chỉ dùng cho lương theo hệ số nhà nước, (16) nơi khám chữa bệnh, (17) hình thức nhận kết quả. Ngày sinh, chức danh khai ở NSU02. Hợp đồng thử việc có đóng BH đánh dấu ở (12).
+        Cột theo mẫu D02-LT (QĐ 366/QĐ-BHXH ngày 29/4/2026), cách điền kế toán đã xác nhận ngày 21/12/2026. (5)–(8) để trống vì đơn vị không trả lương theo hệ số nhà nước. Điền tay: (16) nơi khám chữa bệnh, (17) hình thức nhận kết quả. Ngày sinh, chức danh khai ở NSU02. Hợp đồng thử việc có đóng BH đánh dấu ở (12).
       </div>}
       {tab === 'd02' && d02.data && <div className="muted" style={{ marginTop: 8 }}>
         Tăng {d02.data.summary.tang} · Giảm {d02.data.summary.giam} · Điều chỉnh {d02.data.summary.dieuChinh}. Tăng = hợp đồng có đóng BH bắt đầu trong tháng mà tháng trước chưa đóng; giảm = nghỉ việc, hết hợp đồng không nối tiếp, hoặc nghỉ không lương / ốm / thai sản từ 14 ngày; điều chỉnh = mức đóng (lương HĐ + phụ cấp tính BH) đổi.
@@ -249,6 +257,7 @@ export function NopBhPage() {
           ]} />
       </div>}
       {benefit && <TraThayForm item={benefit === 'new' ? null : benefit} period={period} onClose={() => setBenefit(null)} onDone={(m) => { setNotice(m); setBenefit(null); chBen.boChon(); }} />}
+      {nhap && <NhapExcel loai={nhap} onClose={() => { setNhap(null); void qc.invalidateQueries({ queryKey: ['nhan-su', 'nop-bh'] }); }} />}
       {c12 && <C12Form unitId={c12.unit.id} unitCode={c12.unit.code} period={c12.period} onClose={() => setC12(null)} onDone={(m) => setNotice(m)} />}
       {paying && <NopBhForm due={paying} onClose={() => setPaying(null)} onDone={(m, id) => { setNotice(m); chDue.boChon(); setTab('phieu'); setOpen(id); }} />}
     </div>

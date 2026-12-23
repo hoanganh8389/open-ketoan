@@ -339,7 +339,9 @@
       "inbound": {
         "required_by": [],
         "extended_by": [],
-        "related_by": [],
+        "related_by": [
+          "inventory.opening-stock-import"
+        ],
         "superseded_by": [],
         "derived_by": [],
         "composed_into": []
@@ -382,6 +384,7 @@
         ],
         "extended_by": [],
         "related_by": [
+          "inventory.opening-stock-import",
           "inventory.transfer-request",
           "pricing.fixed-selling-price"
         ],
@@ -478,9 +481,18 @@
         "05-2/BK-QTT",
         "05-3/BK-QTT",
         "05-1/PBT-KK-TNCN",
-        "statutory form"
+        "statutory form",
+        "chức vụ",
+        "phân quyền theo chức vụ",
+        "nơi làm việc",
+        "tài khoản đăng nhập",
+        "position",
+        "role assignment",
+        "nghỉ việc khoá tài khoản",
+        "thu hồi quyền",
+        "revoke access on termination"
       ],
-      "version": "0.4.1",
+      "version": "0.8.1",
       "spec": "mixed",
       "implementation": "partial",
       "verification": "run",
@@ -489,7 +501,7 @@
         "accounting.posting-traceability"
       ],
       "repo": "hoanganh8389/open-ketoan",
-      "commit": "93fa218672648577f2288fefb760c66c574d8cd9",
+      "commit": "57ab3f7676909a82f0f470b11bb996e0aa60352b",
       "path": "docs/silk/hr.payroll.silk.md",
       "relations": {
         "requires": [
@@ -635,6 +647,50 @@
           "inventory.fefo-picking",
           "inventory.fifo-costing"
         ],
+        "superseded_by": [],
+        "derived_by": [],
+        "composed_into": []
+      }
+    },
+    {
+      "id": "inventory.opening-stock-import",
+      "title": "Nhập tồn khởi đầu từ tệp tồn bán lẻ một lần, giữ mã nguồn",
+      "intent": "Đơn vị mới chuyển từ phần mềm bán hàng khác đưa một tệp tồn (nhóm, mã, mã vạch, tên, giá bán, giá vốn, tồn) vào sổ trong một lần: tạo cây nhóm, mặt hàng, giá bán, phiếu cân tồn và giá vốn đầu kỳ, không cấp lại mã",
+      "keywords": [
+        "nhập tồn",
+        "tồn đầu kỳ",
+        "dữ liệu khởi đầu",
+        "mã nguồn",
+        "opening stock",
+        "import",
+        "cân tồn",
+        "giá vốn đầu kỳ",
+        "KiotViet"
+      ],
+      "version": "0.5.0",
+      "spec": "proposed",
+      "implementation": "implemented",
+      "verification": "reported",
+      "acceptance": "not-recorded",
+      "requires": [],
+      "repo": "hoanganh8389/bizcity-open-ketoan",
+      "commit": "46af592329138ff03fb66d12a23edcddeb0a1fc4",
+      "path": "docs/silk/inventory.opening-stock-import.silk.md",
+      "relations": {
+        "requires": [],
+        "extends": [],
+        "related": [
+          "catalog.item-identity",
+          "catalog.combo-identity"
+        ],
+        "supersedes": [],
+        "derived_from": [],
+        "composed_of": []
+      },
+      "inbound": {
+        "required_by": [],
+        "extended_by": [],
+        "related_by": [],
         "superseded_by": [],
         "derived_by": [],
         "composed_into": []

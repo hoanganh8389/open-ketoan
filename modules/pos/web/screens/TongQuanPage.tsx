@@ -2,8 +2,9 @@
 // [2026-11-30 03:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-075: BH16 thành bảng điều hành — thẻ số so kỳ (3 lựa chọn), thẻ "Theo kênh" có biểu đồ tự vẽ, lãi gộp tạm tính (trần 92 ngày bỏ từ NT-BH-123 — CSDL tự cộng) (đóng góp)
 // [2026-12-14 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-123 (góp ý 14/12): BH16 là thẻ "Bán lẻ tại quầy" của BH29 — bỏ tiêu đề riêng; Tổng quan / Theo kênh cùng
 //   khung giao diện với Tốc độ bán hàng (thẻ số, thẻ biểu đồ, nút kỳ nhanh + Bộ lọc thay bảng tham số trái), thêm bảng chi nhánh hiện sẵn (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useEffect, useState } from 'react';
-import { BranchCheckList, DataGrid, ErrorBox, Loading, errorText, useApi, useQuery, type GridColumn, NgayInput } from '@ketoan/ui-kit';
+import { useT, BranchCheckList, DataGrid, ErrorBox, Loading, errorText, useApi, useQuery, type GridColumn, NgayInput } from '@ketoan/ui-kit';
 import { M, usePage, vnToday, vnd } from '../lib';
 import { duGio, kyNhanh as kyNhanhTu, thanhNgang, type KyMa } from './tong-quan/bieu-do';
 import { CotGio, TheBieuDo, ThanhNgang } from './tong-quan/TheBieuDo';
@@ -108,6 +109,7 @@ function SangBh29() {
 }
 
 function BanLeTaiQuay() {
+  const { t } = useT();
   const [tab, setTab] = useState<Tab>('tong-quan');
   const [ky, setKy] = useState<KyNhanh>('hom-nay');
   const [range, setRange] = useState(() => ({ ...kyNhanh('hom-nay'), branches: '' }));
@@ -130,7 +132,7 @@ function BanLeTaiQuay() {
   return (
     <div>
       <div className="dau" style={{ marginBottom: 16, alignItems: 'center' }}>
-        <div className="seg" role="tablist" aria-label="Xem">
+        <div className="seg" role="tablist" aria-label={t('ketoan:action.view')}>
           {TABS.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{label}</button>)}
         </div>
         {tab !== 'bill-thieu' && (
@@ -155,8 +157,8 @@ function BanLeTaiQuay() {
       {tab !== 'bill-thieu' && hienLoc && (
         <div className="card loc">
           <div className="loc-luoi">
-            <label className="filter"><span className="filter-label">Từ ngày</span><NgayInput value={nhap.from} onChange={(e) => setNhap({ ...nhap, from: e.target.value })} /></label>
-            <label className="filter"><span className="filter-label">Đến ngày</span><NgayInput value={nhap.to} onChange={(e) => setNhap({ ...nhap, to: e.target.value })} /></label>
+            <label className="filter"><span className="filter-label">{t('period.from')}</span><NgayInput value={nhap.from} onChange={(e) => setNhap({ ...nhap, from: e.target.value })} /></label>
+            <label className="filter"><span className="filter-label">{t('period.to')}</span><NgayInput value={nhap.to} onChange={(e) => setNhap({ ...nhap, to: e.target.value })} /></label>
           </div>
           <div className="filter" style={{ marginBottom: 12 }}><span className="filter-label">Chi nhánh (bỏ trống = mọi chi nhánh được xem)</span>
             <BranchCheckList value={nhap.branches} onChange={(branches) => setNhap({ ...nhap, branches })} /></div>
@@ -173,6 +175,7 @@ function BanLeTaiQuay() {
 }
 
 function TongQuan({ query }: { query: Record<string, string> }) {
+  const { t } = useT();
   const { kind: _kind, ...q } = query;
   const res = usePage<Dash>('dashboard', '/admin/dashboard', q);
   const d = res.data?.data;
@@ -197,7 +200,7 @@ function TongQuan({ query }: { query: Record<string, string> }) {
           table={<DataGrid rows={d.byHour} columns={hourCols} rowKey={(x) => String(x.hour)} storageKey="pos.tq.gio" exportName="tong-quan-ban-le-theo-gio" />}>
           <CotGio hours={duGio(d.byHour)} money={vnd} />
         </TheBieuDo>
-        <TheBieuDo title="Hình thức thanh toán" hint="Số tiền khách trả theo hình thức, % trên tổng"
+        <TheBieuDo title={t('ketoan:payment.method')} hint="Số tiền khách trả theo hình thức, % trên tổng"
           table={<DataGrid rows={d.byPayment} columns={payCols} rowKey={(x) => x.method} storageKey="pos.tq.ht" exportName="tong-quan-ban-le-hinh-thuc" />}>
           <ThanhNgang money={vnd} items={thanhNgang(d.byPayment, { key: (x) => x.method, label: (x) => x.name || x.method, value: (x) => x.amount })} />
         </TheBieuDo>
@@ -280,6 +283,7 @@ function DayStack({ days }: { days: DayRow[] }) {
 
 /** Bảng nhiệt kênh × cửa hàng: ô đậm = thuần cao (so ô cao nhất). */
 function HeatMap({ rows }: { rows: ChannelRow[] }) {
+  const { t } = useT();
   const shops = [...new Set(rows.flatMap((x) => x.shops.map((s) => s.branchCode)))].sort();
   const max = Math.max(0, ...rows.flatMap((x) => x.shops.map((s) => s.net)));
   if (!shops.length || max <= 0) return null;
@@ -287,7 +291,7 @@ function HeatMap({ rows }: { rows: ChannelRow[] }) {
     <div style={{ overflowX: 'auto' }}>
       {/* vf-ngoai-le: bản đồ nhiệt kênh × cửa hàng — tô nền từng ô theo giá trị, bảng chung chưa có ô tô nền — [2026-12-14 06:10 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */}
       <table className="table" style={{ fontSize: 12, minWidth: 300 }}>
-        <thead><tr><th title="Kênh bán">Kênh \ Cửa hàng</th>{shops.map((s) => <th key={s} style={{ textAlign: 'right' }}>{s}</th>)}</tr></thead>
+        <thead><tr><th title={t('ketoan:trade.channel')}>Kênh \ Cửa hàng</th>{shops.map((s) => <th key={s} style={{ textAlign: 'right' }}>{s}</th>)}</tr></thead>
         <tbody>
           {rows.map((x) => (
             <tr key={x.code}>

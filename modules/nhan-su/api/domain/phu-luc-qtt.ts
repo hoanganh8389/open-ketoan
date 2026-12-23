@@ -3,7 +3,10 @@
  * 05-2/BK-QTT (cư trú không HĐLĐ hoặc HĐ dưới 3 tháng, và không cư trú), 05-3/BK-QTT (người phụ thuộc). Hàm thuần, không chạm CSDL.
  * Tên trường `cNN` = chỉ tiêu [NN] của phụ lục. Ánh xạ đề xuất theo NT-NS-012 mục 8, chờ kế toán xác nhận.
  *
- * - Phân bảng theo cách khấu trừ của từng lần chi: lũy tiến → 05-1; vãng lai 10%, không cư trú 20% → 05-2. Người có cả hai cách có ở cả hai bảng.
+ * - Phân bảng theo cách khấu trừ của từng lần chi: lũy tiến → 05-1; vãng lai 10%, không cư trú 20% → 05-2. Người có cả hai cách: đã uỷ quyền
+ *   quyết toán thì cả năm ở 05-1, chưa uỷ quyền thì có ở cả hai bảng (kế toán chốt 21/12/2026).
+ * - 05-3 chỉ kê tháng người lao động làm ở công ty (kế toán chốt 21/12/2026); nghỉ giữa năm rồi vào lại thì mỗi khoảng một dòng.
+ * - Thu nhập được miễn không ghi vào [57]; tổng để riêng cho người lập xem, chờ kế toán chỉ ô.
  * - Người uỷ quyền, có dòng đủ điều kiện ở bảng quyết toán năm đã ghi sổ: [10] = x, giảm trừ / thu nhập tính thuế / [22]–[24] theo bảng đó.
  *   Người khác: cộng theo tháng như bảng kê (mỗi tháng một lần giảm trừ gia cảnh).
  * - [25] (miễn số còn phải nộp ≤ 50.000 đ) không tự tích (Q-QTT-2), chỉ đánh dấu `small` để người lập xem.
@@ -16,7 +19,10 @@ import type { DeclRow } from './to-khai.js';
 
 type Finding = { field?: string; code: string; title: string; level: 'block' | 'warn' };
 
-export type AnnexPerson = { employeeId: string; code: string; name: string; taxCode: string | null; idNumber: string | null; confidential: boolean };
+export type AnnexPerson = { employeeId: string; code: string; name: string; taxCode: string | null; idNumber: string | null; confidential: boolean;
+  /** Các khoảng tháng làm ở công ty (theo hợp đồng); trống = không biết, tính cả năm. */
+  worked?: { from: string; to: string | null }[] | null;
+};
 export type AnnexSettled = {
   employeeId: string; selfDeduction: number; dependentDeduction: number; insurance: number; assessable: number; annualTax: number; diff: number;
 };
@@ -32,7 +38,7 @@ export type Annex2Row = Head & { c10: boolean; c11: number; c15: number; c20: nu
 export type Annex3Row = {
   employeeId: string; stt: number; c07: string; c08: string; c09: string; c10: string | null; c11: string; c12: string; c13: string; c14: string; c15: string; c16: string;
 };
-export type ExemptRow = Head & { c57: number };
+export type ExemptRow = Head & { amount: number };
 export type Annexes = { a1: Annex1Row[]; exempt: ExemptRow[]; a2: Annex2Row[]; a3: Annex3Row[]; findings: Finding[] };
 
 const s = (v: string | null | undefined) => (v ?? '').trim();
@@ -55,41 +61,62 @@ function gather(rows: readonly DeclRow[], key: (r: DeclRow) => string): Map<stri
   return out;
 }
 
-/** Người phụ thuộc có tháng giảm trừ trong năm; tháng cắt trong năm khai. */
-function annex3(year: number, people: readonly AnnexPerson[], dependents: readonly AnnexDependent[]): Annex3Row[] {
+// [2026-12-21 08:20 PM khanhtd] PHASE-044 — G18 / NT-NS-012: 05-3 theo tháng làm ở công ty, người uỷ quyền chỉ ở 05-1, bỏ [57] (đóng góp)
+const nextMonth = (m: string) => (m.slice(5) === '12' ? `${Number(m.slice(0, 4)) + 1}-01` : `${m.slice(0, 5)}${String(Number(m.slice(5)) + 1).padStart(2, '0')}`);
+/** Khoảng tháng làm ở công ty, cắt trong [from, to]; hợp đồng nối tiếp hoặc chồng nhau gộp làm một. */
+export function workedMonths(worked: AnnexPerson['worked'], from: string, to: string): { from: string; to: string }[] {
+  if (!worked?.length) return [{ from, to }];
+  const out: { from: string; to: string }[] = [];
+  const cut = worked.map((w) => ({ from: w.from < from ? from : w.from, to: !w.to || w.to > to ? to : w.to })).filter((w) => w.from <= w.to).sort((a, b) => a.from.localeCompare(b.from));
+  for (const w of cut) {
+    const last = out[out.length - 1];
+    if (last && w.from <= nextMonth(last.to)) { if (w.to > last.to) last.to = w.to; } else out.push({ ...w });
+  }
+  return out;
+}
+
+/** Người phụ thuộc có tháng giảm trừ trong thời gian người lao động làm ở công ty. */
+function annex3(year: number, people: readonly AnnexPerson[], dependents: readonly AnnexDependent[]): { rows: Annex3Row[]; count: Map<string, Set<AnnexDependent>> } {
   const from = `${year}-01`;
   const to = `${year}-12`;
   const out: Annex3Row[] = [];
+  const count = new Map<string, Set<AnnexDependent>>(); // số người, không phải số dòng: một người có thể hai dòng
   for (const p of people) {
+    const spans = workedMonths(p.worked, from, to);
     for (const d of dependents) {
-      if (d.employeeId !== p.employeeId || d.fromMonth > to || (d.toMonth || to) < from) continue;
+      if (d.employeeId !== p.employeeId) continue;
       const id = s(d.idNumber);
-      out.push({
-        employeeId: p.employeeId, stt: out.length + 1, c07: p.name, c08: s(p.taxCode) || s(p.idNumber), c09: d.fullName, c10: d.birthDate, c11: s(d.taxCode),
-        c12: s(d.taxCode) || !/^\d{12}$/.test(id) ? '' : 'Số ĐDCN', c13: s(d.taxCode) ? '' : id, c14: d.relation,
-        c15: thang(d.fromMonth < from ? from : d.fromMonth), c16: thang(!d.toMonth || d.toMonth > to ? to : d.toMonth),
-      });
+      for (const w of spans) {
+        const a = d.fromMonth > w.from ? d.fromMonth : w.from;
+        const b = d.toMonth && d.toMonth < w.to ? d.toMonth : w.to;
+        if (a > b) continue;
+        out.push({
+          employeeId: p.employeeId, stt: out.length + 1, c07: p.name, c08: s(p.taxCode) || s(p.idNumber), c09: d.fullName, c10: d.birthDate, c11: s(d.taxCode),
+          c12: s(d.taxCode) || !/^\d{12}$/.test(id) ? '' : 'Số ĐDCN', c13: s(d.taxCode) ? '' : id, c14: d.relation, c15: thang(a), c16: thang(b),
+        });
+        count.set(p.employeeId, (count.get(p.employeeId) ?? new Set<AnnexDependent>()).add(d));
+      }
     }
   }
-  return out;
+  return { rows: out, count };
 }
 
 export function annexes(year: number, rows: readonly DeclRow[], people: readonly AnnexPerson[], settled: readonly AnnexSettled[], dependents: readonly AnnexDependent[]): Annexes {
   const list = [...people].sort((a, b) => a.code.localeCompare(b.code));
   const own = new Map(settled.map((l) => [l.employeeId, l]));
   const prog = gather(rows.filter((r) => r.taxMethod === 'progressive'), (r) => r.employeeId);
-  const flat = gather(rows.filter((r) => r.taxMethod !== 'progressive'), (r) => `${r.employeeId}|${r.taxMethod === 'non_resident'}`);
+  const flat = gather(rows.filter((r) => r.taxMethod !== 'progressive' && !own.has(r.employeeId)), (r) => `${r.employeeId}|${r.taxMethod === 'non_resident'}`);
   const all = gather(rows, (r) => r.employeeId);
   const head = (p: AnnexPerson, stt: number): Head => ({ employeeId: p.employeeId, stt, code: p.code, c07: p.name, ...papers(p), confidential: p.confidential });
-  const inA1 = list.filter((p) => prog.has(p.employeeId));
-  const a3 = annex3(year, inA1, dependents);
+  const inA1 = list.filter((p) => prog.has(p.employeeId) || (own.has(p.employeeId) && all.has(p.employeeId)));
+  const { rows: a3, count } = annex3(year, inA1, dependents);
   const a1 = inA1.map((p, i): Annex1Row => {
-    const a = prog.get(p.employeeId)!;
     const l = own.get(p.employeeId) ?? null;
+    const a = (l ? all : prog).get(p.employeeId)!;
     const family = l ? l.selfDeduction + l.dependentDeduction : [...a.ded.values()].reduce((x, y) => x + y, 0);
     const insurance = l ? l.insurance : a.insurance;
     return {
-      ...head(p, i + 1), c10: l !== null, c12: roundMoney(a.taxable), c15: a3.filter((d) => d.employeeId === p.employeeId).length,
+      ...head(p, i + 1), c10: l !== null, c12: roundMoney(a.taxable), c15: count.get(p.employeeId)?.size ?? 0,
       c16: roundMoney(family), c18: roundMoney(insurance), c20: roundMoney(l ? l.assessable : Math.max(0, a.taxable - family - insurance)), c21: roundMoney(a.pit),
       c22: l ? roundMoney(l.annualTax) : null, c23: l ? roundMoney(Math.max(0, -l.diff)) : null, c24: l ? roundMoney(Math.max(0, l.diff)) : null,
       small: l !== null && l.diff > 0 && l.diff <= SMALL_DUE_INFO,
@@ -102,7 +129,7 @@ export function annexes(year: number, rows: readonly DeclRow[], people: readonly
       if (a) a2.push({ ...head(p, a2.length + 1), c10: nonResident, c11: roundMoney(a.taxable), c15: roundMoney(a.insurance), c20: roundMoney(a.pit) });
     }
   }
-  const exempt = list.filter((p) => roundMoney(all.get(p.employeeId)?.exemptOt ?? 0) > 0).map((p, i) => ({ ...head(p, i + 1), c57: roundMoney(all.get(p.employeeId)!.exemptOt) }));
+  const exempt = list.filter((p) => roundMoney(all.get(p.employeeId)?.exemptOt ?? 0) > 0).map((p, i) => ({ ...head(p, i + 1), amount: roundMoney(all.get(p.employeeId)!.exemptOt) }));
   return { a1, exempt, a2, a3, findings: missing(a1, a2, a3) };
 }
 

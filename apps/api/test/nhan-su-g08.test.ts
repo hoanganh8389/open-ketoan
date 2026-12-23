@@ -144,4 +144,28 @@ describe.skipIf(!HAS)('PHASE-044 G08 — tờ khai 05/KK-TNCN', () => {
     expect([after.next, after.history.map((d: any) => d.status)]).toEqual([{ seq: 0, kind: 'lan-dau' }, ['cancelled', 'cancelled']]);
     ok(await unpost('feb'));
   });
+
+  // [2026-12-21 08:17 PM khanhtd] PHASE-044 — G08: sổ lệch [42] đã khai thì hiện ở "Việc cần làm" theo tài khoản người dùng khai (kế toán trả lời 21/12) (đóng góp)
+  it('quý trước đã nộp: chưa khai tài khoản thuế thì không nhắc; khớp sổ thì không nhắc; phiếu ngoài bảng lương làm lệch → có việc lệch thuế', async () => {
+    // Màn so hai quý gần nhất tính từ hôm nay (đồng hồ thật) nên lấy đúng quý trước
+    const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+    const [y, m] = [Number(today.slice(0, 4)), Number(today.slice(5, 7))];
+    const n = Math.ceil(m / 3);
+    const q = n === 1 ? `${y - 1}-Q4` : `${y}-Q${n - 1}`;
+    const month = `${q.slice(0, 4)}-${String(Number(q.slice(6)) * 3).padStart(2, '0')}`;
+    await postRun('truoc', month, 'CN01');
+    ok(await req(ktt, 'POST', `${M}/thue-tncn/to-khai`, { period: q, submittedDate: today, note: 'Thử' }));
+    const lech = async () => (ok(await req(kt, 'GET', `${M}/viec-can-lam?kinds=thue`)).items as any[]).filter((x) => x.key.startsWith('lech-thue:'));
+    const phieu = (creditAccount: string) => call(ctx, 'POST', '/api/v1/vouchers', {
+      docType: 'receipt', branchCode: 'CN01', docDate: `${month}-20`, partnerCode: 'CQT-G08', description: 'Thu thuế ngoài bảng lương (thử)', lines: [{ debitAccount: '1111', creditAccount, amount: 500_000, employee: 'NV801' }],
+    });
+    expect(await lech()).toEqual([]);
+    ok(await req(ctx, 'PUT', '/api/v1/settings/values/bizcity.nhan_su.pit_account', { value: '3335', reason: 'Cài đặt thử' }));
+    expect(await lech()).toEqual([]);
+    const r = await phieu('3335');
+    expect(r.status, JSON.stringify(r.body).slice(0, 500)).toBeLessThan(300);
+    const got = await lech();
+    expect(got.map((x) => [x.key, x.level, x.link])).toEqual([[`lech-thue:${q}`, 'qua-han', '/app/nhan-su/thue-tncn']]);
+    expect(`${got[0].title} ${got[0].detail}`).not.toMatch(/500|\d{1,3}(\.\d{3})+/); // không có số tiền
+  });
 });

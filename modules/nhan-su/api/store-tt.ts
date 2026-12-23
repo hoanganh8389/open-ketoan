@@ -93,6 +93,36 @@ export async function releaseBenefits(tx: Tx, runId: string): Promise<void> {
   await sql`UPDATE mod_nhan_su.insurance_benefits SET run_id = NULL, row_version = row_version + 1 WHERE run_id = ${runId}::bigint`.execute(tx);
 }
 
+// [2026-12-21 01:47 PM khanhtd] PHASE-044 — G12 / NT-NS-006: số đã trả theo kỳ trả, phiếu thu tiền BHXH chuyển về (đóng góp)
+/** Trợ cấp còn hiệu lực theo kỳ trả, tách đã ghi sổ / chờ ghi sổ. */
+export async function benefitTotals(tx: Tx, from: string, to: string): Promise<{ month: string; posted: number; pending: number }[]> {
+  const rows = (await sql<{ month: string; posted: string; pending: string }>`
+    SELECT pay_period AS month, coalesce(sum(amount) FILTER (WHERE run_id IS NOT NULL), 0)::text AS posted,
+           coalesce(sum(amount) FILTER (WHERE run_id IS NULL), 0)::text AS pending
+      FROM mod_nhan_su.insurance_benefits
+     WHERE status = 'active' AND pay_period BETWEEN ${from} AND ${to} GROUP BY pay_period`.execute(tx)).rows;
+  return rows.map((r) => ({ month: r.month, posted: Number(r.posted), pending: Number(r.pending) }));
+}
+
+export type ReceiptRow = { entryId: string; docNo: string; postingDate: string; partnerName: string; account: string; description: string; amount: number };
+
+/**
+ * Phiếu thu còn hiệu lực ghi Có tài khoản (kể cả tài khoản con) trong khoảng ngày ghi sổ, mọi chi nhánh. Lọc theo loại chứng từ nên không lẫn
+ * phần trích BHXH của bảng lương cùng bên Có. Đọc khung nhìn sổ bizcity_read.* (BIZCITY-LEDGER-INTAKE §7.1: báo cáo cần SQL riêng).
+ */
+export async function receiptsOn(tx: Tx, account: string, from: string, to: string): Promise<ReceiptRow[]> {
+  const rows = (await sql<Omit<ReceiptRow, 'amount'> & { amount: string }>`
+    SELECT e.id::text AS "entryId", coalesce(e.doc_no, e.entry_no) AS "docNo", to_char(e.posting_date, 'YYYY-MM-DD') AS "postingDate",
+           coalesce(max(l.partner_name), max(e.partner_name), '') AS "partnerName", l.account_code AS account,
+           coalesce(e.description, '') AS description, sum(l.credit)::text AS amount
+      FROM bizcity_read.ledger_entries e JOIN bizcity_read.ledger_lines l ON l.entry_id = e.id
+     WHERE e.doc_type = 'receipt' AND e.status = 'posted' AND NOT e.is_reversal AND e.posting_date BETWEEN ${from}::date AND ${to}::date
+       AND l.posting_date BETWEEN ${from}::date AND ${to}::date AND starts_with(l.account_code, ${account}) AND l.credit > 0
+     GROUP BY e.id, e.doc_no, e.entry_no, e.posting_date, e.description, l.account_code
+     ORDER BY e.posting_date, e.id, l.account_code`.execute(tx)).rows;
+  return rows.map((r) => ({ ...r, amount: Number(r.amount) }));
+}
+
 /** Bảng lương tháng của (kỳ, chi nhánh) đang ghi sổ / đã chi (không thêm / sửa / huỷ trợ cấp của kỳ đó). */
 export async function postedSalaryRun(tx: Tx, period: string, branchCode: string): Promise<{ id: string; status: string } | null> {
   return (await sql<{ id: string; status: string }>`SELECT id::text, status FROM mod_nhan_su.payroll_runs

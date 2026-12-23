@@ -48,23 +48,23 @@ afterAll(async () => { await ctx.app.close(); });
 describe('NT-KHO-011 — quyền theo vai', () => {
   it('Nhân viên có quyền xem / lập kho; không có duyệt, huỷ, ghi nhận, quyết định', async () => {
     const p = await quyen('thukho');
-    expect(p).toEqual(expect.arrayContaining(['kho:dieu-chinh-xem', 'kho:dieu-chinh-lap', 'kho:chuyen-kho-xem', 'kho:chuyen-kho-lap', 'kho:chuyen-kho-nhan',
-      'kho:kiem-ke-xem', 'kho:kiem-ke-lap', 'kho:kiem-ke-sua']));
-    for (const k of ['kho:dieu-chinh-duyet', 'kho:dieu-chinh-huy', 'kho:chuyen-kho-huy', 'kho:chuyen-kho-sua', 'kho:kiem-ke-ghi-nhan', 'kho:kiem-ke-xac-minh', 'kho:kiem-ke-quyet-dinh']) expect(p).not.toContain(k);
+    expect(p).toEqual(expect.arrayContaining(['kho:adjustment-read', 'kho:adjustment-create', 'kho:transfer-read', 'kho:transfer-create', 'kho:transfer-receive',
+      'kho:stock-count-read', 'kho:stock-count-create', 'kho:stock-count-update']));
+    for (const k of ['kho:adjustment-approve', 'kho:adjustment-cancel', 'kho:transfer-cancel', 'kho:transfer-update', 'kho:stock-count-record', 'kho:stock-count-verify', 'kho:stock-count-decide']) expect(p).not.toContain(k);
   });
 
   it('Kế toán: ghi nhận / xác minh kiểm kê có; quyết định, huỷ quyết định, bỏ ghi nhận không. Kế toán trưởng có đủ', async () => {
     const kt = await quyen('ketoan');
-    expect(kt).toEqual(expect.arrayContaining(['kho:kiem-ke-ghi-nhan', 'kho:kiem-ke-xac-minh', 'kho:dieu-chinh-duyet']));
-    for (const k of ['kho:kiem-ke-quyet-dinh', 'kho:kiem-ke-huy-quyet-dinh', 'kho:kiem-ke-bo-ghi-nhan']) expect(kt).not.toContain(k);
-    expect(await quyen('ktt')).toEqual(expect.arrayContaining(['kho:kiem-ke-quyet-dinh', 'kho:kiem-ke-huy-quyet-dinh', 'kho:kiem-ke-bo-ghi-nhan']));
+    expect(kt).toEqual(expect.arrayContaining(['kho:stock-count-record', 'kho:stock-count-verify', 'kho:adjustment-approve']));
+    for (const k of ['kho:stock-count-decide', 'kho:stock-count-decide-cancel', 'kho:stock-count-unrecord']) expect(kt).not.toContain(k);
+    expect(await quyen('ktt')).toEqual(expect.arrayContaining(['kho:stock-count-decide', 'kho:stock-count-decide-cancel', 'kho:stock-count-unrecord']));
     // Người xem vẫn xem được kiểm kê (khai ở manifest, không còn nhờ kéo theo)
-    expect(await quyen('xem')).toEqual(expect.arrayContaining(['kho:kiem-ke-xem', 'kho:dieu-chinh-xem', 'kho:chuyen-kho-xem']));
+    expect(await quyen('xem')).toEqual(expect.arrayContaining(['kho:stock-count-read', 'kho:adjustment-read', 'kho:transfer-read']));
   });
 
   it('4 quyền ghi nhận / quyết định kiểm kê là rủi ro cao', () => {
     const risk = new Map(listModulePermissions().map((p) => [p.key, p.risk]));
-    for (const k of ['kho:kiem-ke-ghi-nhan', 'kho:kiem-ke-bo-ghi-nhan', 'kho:kiem-ke-quyet-dinh', 'kho:kiem-ke-huy-quyet-dinh']) expect(risk.get(k)).toBe('high');
+    for (const k of ['kho:stock-count-record', 'kho:stock-count-unrecord', 'kho:stock-count-decide', 'kho:stock-count-decide-cancel']) expect(risk.get(k)).toBe('high');
   });
 });
 

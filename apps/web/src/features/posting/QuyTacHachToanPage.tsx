@@ -788,6 +788,7 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
       {nhapExcel && <NhapExcelWizard loai={nhapLoai('tai-khoan-ngam-dinh')!} onClose={() => setNhapExcel(false)} />}
       {themMd && <FormNghiepVu row={themMd} phanHe={NHOM.find((g) => g.id === nhom)?.label ?? ''} keys={keys} data={data} onClose={() => setThemMd(null)} />}
       {/* [2026-12-19 09:28 AM Võ Hoàng] PHASE-047 — S047-45 đợt 3: cỡ chữ lưới thu gọn áp cả lưới lõi (.bz-grid.bz-grid-compact) (đóng góp) */}
+      {/* [2026-12-21 04:49 PM Võ Hoàng] PHASE-047 — S047-45 đợt 4: bỏ nhánh .dgrid.compact của lưới app đã gỡ (đóng góp) */}
       <style>{`
         .acc41-gon { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 10px; align-items: start; }
         .acc41-nhom { padding: 4px 0; }
@@ -797,8 +798,8 @@ function GonView({ data, canWrite, nutXem, onRefresh, onPurpose }: { data: Schem
         .acc41-nhom button.on { border-left-color: var(--nav, #2457B3); font-weight: 600; }
         .acc41-nhom hr { border: 0; border-top: 1px solid var(--border, #dfe4ec); margin: 4px 0; }
         .acc41-nhom a { display: block; padding: 8px 12px; font-size: 13px; }
-        .acc41-md .dgrid.compact table.dgrid-table td, .acc41-md .bz-grid.bz-grid-compact table.bz-grid-table td { font-size: 13.5px; padding: 5px 10px; line-height: 20px; }
-        .acc41-md .dgrid.compact table.dgrid-table thead th, .acc41-md .bz-grid.bz-grid-compact table.bz-grid-table thead th { font-size: 13px; padding: 6px 10px; }
+        .acc41-md .bz-grid.bz-grid-compact table.bz-grid-table td { font-size: 13.5px; padding: 5px 10px; line-height: 20px; }
+        .acc41-md .bz-grid.bz-grid-compact table.bz-grid-table thead th { font-size: 13px; padding: 6px 10px; }
         .acc41-cha { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; cursor: pointer; text-align: left; width: 100%; }
         .acc41-mui { display: inline-block; width: 18px; color: var(--muted, #6b7686); }
         .acc41-ten { background: none; border: 0; padding: 0 0 0 22px; font: inherit; color: inherit; cursor: pointer; text-align: left; }

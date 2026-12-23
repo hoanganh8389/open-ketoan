@@ -17,7 +17,7 @@ import type { OpeningInput } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { date, money } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { PageHeader } from '@/components/PageHeader';
 import { useBranches, BranchPicker } from '@/components/filters';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -85,7 +85,7 @@ interface DongSoDu { key: string; docId: string; docNo: string; docDate: string;
 export function OpeningBalancesPage() {
   const qc = useQueryClient();
   const { can } = useAuth();
-  const tt = useThaoTac('ke-toan.so-du-dau-ky'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút theo thao tác màn ACC15 (đóng góp)
+  const tt = useScreenActions('ke-toan.so-du-dau-ky'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút theo thao tác màn ACC15 (đóng góp)
   const [params, setParams] = useSearchParams();
   const nhom = params.get('nhom') ?? '';
   const chonNhom = (k: string) => { const n = new URLSearchParams(params); if (k) n.set('nhom', k); else n.delete('nhom'); setParams(n, { replace: true }); };
@@ -139,7 +139,7 @@ export function OpeningBalancesPage() {
     { key: 'docDate', header: 'Ngày chốt', type: 'date', width: 100, title: 'Ngày chốt số dư của phiếu' },
     { key: 'docNo', header: 'Số chứng từ', type: 'code', width: 120, title: 'Bấm để mở phiếu số dư', render: (r) => <a href="#" onClick={(e) => { e.preventDefault(); void open(r.docId); }}>{r.docNo}</a> },
   ];
-  const coQuyen = can('documents:write') && tt.them;
+  const coQuyen = can('documents:write') && tt.create;
   const demBtn = (k: string) => (dong.length > 0 ? <span className="so-du-dem">{demNhom(k)}</span> : null);
   const { t } = useT();
   const nb = useNutBang();
@@ -200,8 +200,8 @@ function OpeningForm({ existing, goiY, ngayChung, onClose, onSaved }: { existing
   const { t } = useT();
   const qc = useQueryClient();
   const p = existing?.payload;
-  const tt = useThaoTac('ke-toan.so-du-dau-ky'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — sửa / huỷ theo thao tác màn ACC15 (đóng góp)
-  const readOnly = existing?.status === 'cancelled' || (existing ? !tt.sua : !tt.them);
+  const tt = useScreenActions('ke-toan.so-du-dau-ky'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — sửa / huỷ theo thao tác màn ACC15 (đóng góp)
+  const readOnly = existing?.status === 'cancelled' || (existing ? !tt.update : !tt.create);
   const { data: branches } = useBranches();
   const { data: accounts = [] } = useQuery({ queryKey: ['accounts', 'posting'], queryFn: () => api.get<Account[]>('/api/v1/accounts', { postingOnly: true }), staleTime: 60_000 });
   const accountMap = useMemo(() => new Map(accounts.map((a) => [a.code, a])), [accounts]);
@@ -269,7 +269,7 @@ function OpeningForm({ existing, goiY, ngayChung, onClose, onSaved }: { existing
       onClose={onClose}
       footer={
         <>
-          {existing && existing.status !== 'cancelled' && tt.huy && <button data-view-ok className="btn btn-danger" style={{ marginRight: 'auto' }} disabled={cancel.isPending} title="Huỷ phiếu: bỏ toàn bộ số dư của phiếu khỏi sổ (bút toán đảo)" onClick={() => { const r = window.prompt('Lý do huỷ số dư đầu kỳ này:'); if (r) cancel.mutate(r); }}>Huỷ phiếu</button>}
+          {existing && existing.status !== 'cancelled' && tt.cancel && <button data-view-ok className="btn btn-danger" style={{ marginRight: 'auto' }} disabled={cancel.isPending} title="Huỷ phiếu: bỏ toàn bộ số dư của phiếu khỏi sổ (bút toán đảo)" onClick={() => { const r = window.prompt('Lý do huỷ số dư đầu kỳ này:'); if (r) cancel.mutate(r); }}>Huỷ phiếu</button>}
           {lyDo && <span className="muted so-du-ly-do" title={lyDo}>{lyDo}</span>}
           <button className="btn" onClick={onClose}>Đóng</button>
           {!readOnly && <button className="btn btn-primary" disabled={!canSave || save.isPending} title={lyDo || 'Ghi số dư vào sổ'} onClick={() => save.mutate()}>{existing ? 'Ghi lại' : 'Ghi sổ'}</button>}

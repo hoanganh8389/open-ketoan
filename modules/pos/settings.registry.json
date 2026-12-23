@@ -494,6 +494,40 @@
       "permission": "settings:write",
       "audit": "có",
       "affectsPosting": false
+    },
+    {
+      "key": "bizcity.pos.posting_mode",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Ghi sổ) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true,
+      "readBy": "modules/pos/api/ghi-so.ts (soPos — mọi chứng từ máy bán)",
+      "storage": "tenants.settings.pos.posting_mode",
+      "schema": "thời điểm ghi sổ chứng từ máy bán (docs/nghiep-vu/68): 'chot-ngay' = vào hàng chờ, chốt ngày (BH31) mới nộp sổ; 'ngay' = nộp sổ ngay khi bán. Đơn ghi nợ và thu nợ luôn ghi ngay",
+      "valueType": "string",
+      "default": "\"chot-ngay\""
+    },
+    {
+      "key": "bizcity.pos.posting_now_shops",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Ghi sổ) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": true,
+      "readBy": "modules/pos/api/ghi-so.ts (soPos — mọi chứng từ máy bán)",
+      "storage": "tenants.settings.pos.posting_now_shops",
+      "schema": "mã các cửa hàng ghi sổ ngay dù chế độ chung là 'chot-ngay' (chạy thử từng cửa hàng); trống = theo chế độ chung",
+      "valueType": "string[]",
+      "default": "[]"
     }
   ]
 }

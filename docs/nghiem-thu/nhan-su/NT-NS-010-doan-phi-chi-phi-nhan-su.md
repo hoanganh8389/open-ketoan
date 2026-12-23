@@ -58,3 +58,11 @@
 - Quy tắc 3, 4, 8: làm theo đề xuất, chờ kế toán xác nhận.
 - Đoàn phí nộp cho đối tượng khác đối tượng KPCĐ (cài đặt đối tượng riêng) — chưa làm; cần thì đổi cả định khoản bảng lương.
 - Quy tắc 10: BLOCKED tới khi có trường hợp thật.
+
+## Kế toán trả lời 21/12/2026 <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) -->
+
+Mục này thay các điểm "chờ xác nhận" ở trên khi trùng nội dung.
+
+- **B11:** tách riêng đoàn phí (đoàn viên đóng) và KPCĐ (doanh nghiệp đóng, 2% quỹ lương đóng BHXH). Đã làm: nộp đoàn phí phải có lý do riêng, không còn mượn lý do KPCĐ (thay quy tắc 3); nơi nhận khai riêng được, để trống thì như KPCĐ.
+- **B12:** phiếu gộp cũ trừ KPCĐ trước (quy tắc 4) — đồng ý.
+- **A11:** trả lại, chiết khấu luôn qua tài khoản giảm trừ (quy tắc 8) — giữ như đang làm.

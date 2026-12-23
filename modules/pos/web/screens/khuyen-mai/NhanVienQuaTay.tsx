@@ -4,8 +4,9 @@
  * phiếu trả / mở ca) rồi Lưu. Máy bán đọc quyền lúc đăng nhập (bootstrap), nên người vừa được chọn đăng nhập lại máy bán để mở nút.
  */
 // [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087: khối nhân viên quà tay / giảm tay ở BH18 thẻ Kiểm soát (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { useT, DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-098 T4 (P7): Lúc chọn kiểu datetime theo giờ Việt Nam (trước cắt chuỗi UTC, chậm 7 tiếng); lần gần nhất dd/mm/yyyy (đóng góp)
 import { M, ngay } from '../../lib';
 
@@ -21,6 +22,7 @@ const staffCols: GridColumn<Staff>[] = [
 ];
 
 export function NhanVienQuaTay() {
+  const { t } = useT();
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
@@ -53,7 +55,7 @@ export function NhanVienQuaTay() {
         </b>
         {!edit && (
           writable
-            ? <button type="button" className="btn btn-sm" disabled={!d} onClick={startEdit}>Sửa</button>
+            ? <button type="button" className="btn btn-sm" disabled={!d} onClick={startEdit}>{t('modal.edit')}</button>
             : <span className="muted" title="Cần quyền pos:manual-promo-grant (gán ở màn phân quyền)">Chỉ xem</span>
         )}
       </div>

@@ -1,6 +1,6 @@
 // [2026-11-13 07:30 PM kiennt] PHAN-QUYEN — bản thử: phân hệ Quỹ đăng ký màn phiếu thu / chi / báo có / báo nợ; lệnh của lõi gác theo loại phiếu (đóng góp)
 import { beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, permissionCatalog } from './helpers.js';
 
 let ctx: TestCtx;
 const tokens: Record<string, string> = {};
@@ -29,17 +29,18 @@ beforeAll(async () => {
   const han = await user('khongchi', 'accountant');
   // Thủ quỹ: Người xem + chỉ Cho lập documents:write? Không — chỉ Cho lập / sửa phiếu thu (quyền chi tiết); lõi vẫn đòi documents:write ở lệnh → Cho thêm documents:write rồi Cấm các loại phiếu khác
   const r1 = await role('thu_quy', 'job', [['documents:write', 'allow']], 'viewer');
-  const r2 = await role('chi_thu', 'restriction', [['quy:phieu-chi-lap', 'deny'], ['quy:bao-no-lap', 'deny'], ['quy:bao-co-lap', 'deny']]);
+  const r2 = await role('chi_thu', 'restriction', [['quy:payment-voucher-create', 'deny'], ['quy:bank-debit-create', 'deny'], ['quy:bank-credit-create', 'deny']]);
   for (const r of [r1, r2]) ok(await call(ctx, 'POST', `/api/v1/users/${thuQuy}/roles`, { tenantRoleId: r, reason: 'Gán thử' }));
-  const r3 = await role('khong_chi', 'restriction', [['quy:phieu-chi-lap', 'deny'], ['quy:phieu-thu-huy', 'deny']]);
+  const r3 = await role('khong_chi', 'restriction', [['quy:payment-voucher-create', 'deny'], ['quy:receipt-voucher-cancel', 'deny']]);
   ok(await call(ctx, 'POST', `/api/v1/users/${han}/roles`, { tenantRoleId: r3, reason: 'Gán thử' }));
 });
 
 describe('Quỹ — gác lệnh của lõi theo loại phiếu', () => {
-  it('GET /man-hinh có 4 màn phiếu tiền', async () => {
-    const ds = ok(await call<{ data: { key: string }[] }>(ctx, 'GET', '/api/v1/man-hinh'));
-    expect(ds.map((m) => m.key)).toEqual(expect.arrayContaining(['quy.phieu-thu', 'quy.phieu-chi', 'quy.bao-co', 'quy.bao-no']));
+  it('danh mục quyền có quyền 4 loại phiếu tiền', async () => {
+    const ds = await permissionCatalog(ctx);
+    expect(['quy:receipt-voucher-read','quy:payment-voucher-read','quy:bank-credit-read','quy:bank-debit-read'].filter((k) => !ds.has(k))).toEqual([]);
   });
+
 
   it('Kế toán: lập phiếu thu, phiếu chi như cũ', async () => {
     ok(await as('ketoan', 'POST', '/api/v1/vouchers', thu()));
@@ -50,7 +51,7 @@ describe('Quỹ — gác lệnh của lõi theo loại phiếu', () => {
     ok(await as('thuquy', 'POST', '/api/v1/vouchers', thu()));
     const r = await as('thuquy', 'POST', '/api/v1/vouchers', chi());
     expect(r.status).toBe(403);
-    expect(JSON.stringify(r.body)).toContain('Phiếu chi');
+    expect(JSON.stringify(r.body)).toContain('quy:payment-voucher-create'); // câu báo nêu tên quyền + mã quyền bị thiếu
   });
 
   it('Cấm "lập phiếu chi" + "huỷ phiếu thu": lập chi 403; sửa / huỷ phiếu thu theo mã tra đúng loại phiếu', async () => {

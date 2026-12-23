@@ -5,9 +5,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createElement, type ReactNode } from 'react';
 import { BangDong, NhapExcel, provideUiKit, TheDanhSach, ThanhDanhSach, useBoLoc, useNutBang, type CotDong, type ImportKind, type UiKitImpl } from '@ketoan/ui-kit';
+import { I18nProvider } from '@bizcity/web-shell/i18n';
+import { BO_CHU_APP } from '@/i18n/chu';
 import { installUiKit } from './uiKitHost';
 
-const ve = (n: ReactNode) => renderToStaticMarkup(<QueryClientProvider client={new QueryClient()}>{n}</QueryClientProvider>);
+// [2026-12-22 11:44 AM Võ Hoàng] S047-46 — vẽ trong bộ chữ của app như khi chạy thật (thanh dùng chữ vùng ketoan qua t()) (đóng góp)
+const ve = (n: ReactNode) => renderToStaticMarkup(<I18nProvider initial={BO_CHU_APP}><QueryClientProvider client={new QueryClient()}>{n}</QueryClientProvider></I18nProvider>);
 const khong = () => undefined;
 
 function ThanhCoBang() {
@@ -30,9 +33,10 @@ describe('@ketoan/ui-kit ThanhDanhSach (§3f)', () => {
     expect(h).toContain('role="tablist"');
     expect(h).toMatch(/aria-selected="true"[^>]*>Chờ duyệt/);
   });
+  // [2026-12-22 11:42 AM Võ Hoàng] S047-46 — khung cũ không cấp hook nữa (ui-kit bỏ bản chép useNutBang): thanh tối thiểu vẽ không cần `bang` (đóng góp)
   it('khung cũ không cấp thanh: vẫn vẽ hàng nút tối thiểu cùng lớp CSS, không vỡ màn', () => {
     provideUiKit({} as UiKitImpl);
-    const h = ve(<ThanhCoBang />);
+    const h = ve(<ThanhDanhSach lamMoi={khong} them={{ chinh: { key: 'moi', label: 'Lập đơn', onClick: khong }, luaChon: [] }} />);
     expect(h).toContain('ct-toolbar');
     expect(h).toContain('Lập đơn');
     expect(h).toContain('Làm mới');

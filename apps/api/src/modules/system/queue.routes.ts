@@ -25,7 +25,7 @@ import { extraAuthz, forgetRoles } from '@bizcity/platform/core/security/role-as
 import type { Role } from '@ketoan/contracts';
 import { db } from '../../db/client.js';
 import { biCam, quyenTheoChiNhanh } from '../access/quyen-chi-nhanh.js';
-import { quyenThaoTac } from '../access/man-hinh.js';
+import { perm } from '../access/permissions.js';
 
 const tags = ['Hàng việc'];
 
@@ -82,7 +82,7 @@ const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 export type ViecLevel = 'error' | 'warn' | 'info';
 export interface Viec { key: string; level: ViecLevel; text: string; count: number; amount?: number; path: string; groups: string[] }
-export interface MineRow { source: Source; statusRaw: string; statusGroup: string; flag: string | null; mine: boolean; count: number; amount: number; oldestDays: number }
+export interface MineRow { source: Source; statusRaw: string; statusGroup: string; flag: string | null; mine: boolean; count: number; amount: number; oldestDays: number; branchCode?: string | null }
 export type MinePart = 'returned' | 'drafts' | 'waiting' | 'toApprove' | 'blocked' | 'held' | 'policy';
 export interface MineEntry { part: MinePart; source: Source; statusRaw: string; count: number; amount: number; oldestDays: number }
 
@@ -112,9 +112,9 @@ function partText(part: MinePart, source: Source, statusRaw: string): string {
   }
 }
 
-/** Gộp các dòng tổng hợp thành phần việc của người dùng theo bảng §2.3 của PHASE-030 · 23. */
-export function buildMine(rows: MineRow[], can: (permission: Perm) => boolean): { entries: MineEntry[]; viec: Viec[] } {
-  const canWrite = can('documents:write');
+// [2026-12-22 11:00 AM Nguyễn Văn Thủy] HT12-CHUAN — P0-9: quyền xét TẠI chi nhánh của dòng (cùng ghế với tasks / counts) — một tập dòng cho mọi số đếm (đóng góp)
+/** Gộp các dòng tổng hợp thành phần việc của người dùng theo bảng §2.3 của PHASE-030 · 23. `can(p, chiNhánh)`: quyền tại chi nhánh của dòng. */
+export function buildMine(rows: MineRow[], can: (permission: Perm, branchCode?: string | null) => boolean): { entries: MineEntry[]; viec: Viec[] } {
   const acc = new Map<string, MineEntry>();
   const add = (part: MinePart, r: MineRow) => {
     const k = `${part}:${r.source}:${r.statusRaw}`;
@@ -123,7 +123,7 @@ export function buildMine(rows: MineRow[], can: (permission: Perm) => boolean): 
     acc.set(k, e);
   };
   for (const r of rows) {
-    if (r.flag === 'blocked' || r.flag === 'held' || r.flag === 'policy') { if (canWrite) add(r.flag, r); continue; }
+    if (r.flag === 'blocked' || r.flag === 'held' || r.flag === 'policy') { if (can('documents:write', r.branchCode)) add(r.flag, r); continue; }
     if (r.mine) {
       if (r.flag === 'returned') add('returned', r);
       else if (r.statusGroup === 'draft') add('drafts', r);
@@ -132,7 +132,7 @@ export function buildMine(rows: MineRow[], can: (permission: Perm) => boolean): 
     }
     // việc của người khác: chỉ hiện nếu tôi có quyền làm bước tiếp theo
     const need = NEXT_PERMISSION[`${r.source}:${r.statusRaw}`];
-    if ((r.statusGroup === 'pending' || r.statusGroup === 'approved') && !r.flag && need && can(need)
+    if ((r.statusGroup === 'pending' || r.statusGroup === 'approved') && !r.flag && need && can(need, r.branchCode)
       && (r.source === 'payment_request' || r.source === 'purchase_document')) add('toApprove', r);
   }
   const order: MinePart[] = ['blocked', 'toApprove', 'returned', 'held', 'policy', 'waiting', 'drafts'];
@@ -234,16 +234,15 @@ export async function openTasks(tenantId: string, branches?: readonly string[]):
       FROM stock_transfer_docs
      WHERE tenant_id = ${tenantId} AND (status IN ('draft', 'shipped', 'receiving') OR adjust IS NOT NULL)
      ORDER BY doc_date, id`.execute(db)).rows;
-  const op = (o: string) => quyenThaoTac('kho.chuyen-kho', o);
   for (const r of tr) {
     const base = { source: 'stock_transfer' as const, docNo: r.doc_no, path: '/kho/chuyen-kho', dueAt: null };
     if (r.adjust) {
-      if (r.adjust.both && !r.adjust.confirmedBy) out.push({ ...base, key: `stock_transfer:${r.id}:adjust-confirm`, action: 'Xác nhận điều chỉnh', branchCode: r.to_branch_code, permission: op('nhan'), kind: 'do', createdBy: null });
-      else out.push({ ...base, key: `stock_transfer:${r.id}:adjust-approve`, action: 'Duyệt điều chỉnh', branchCode: r.from_branch_code, permission: op('duyetDieuChinh'), kind: 'approve', createdBy: null });
+      if (r.adjust.both && !r.adjust.confirmedBy) out.push({ ...base, key: `stock_transfer:${r.id}:adjust-confirm`, action: 'Xác nhận điều chỉnh', branchCode: r.to_branch_code, permission: perm('kho:transfer-receive'), kind: 'do', createdBy: null });
+      else out.push({ ...base, key: `stock_transfer:${r.id}:adjust-approve`, action: 'Duyệt điều chỉnh', branchCode: r.from_branch_code, permission: perm('kho:transfer-adjust-approve'), kind: 'approve', createdBy: null });
     } else if (r.status === 'draft') {
-      out.push({ ...base, key: `stock_transfer:${r.id}:ship`, action: 'Duyệt xuất', branchCode: r.from_branch_code, permission: op('duyetXuat'), kind: 'approve', createdBy: r.created_actor });
+      out.push({ ...base, key: `stock_transfer:${r.id}:ship`, action: 'Duyệt xuất', branchCode: r.from_branch_code, permission: perm('kho:transfer-approve-issue'), kind: 'approve', createdBy: r.created_actor });
     } else {
-      out.push({ ...base, key: `stock_transfer:${r.id}:receive`, action: 'Nhận hàng', branchCode: r.to_branch_code, permission: op('nhan'), kind: 'do', createdBy: r.created_actor });
+      out.push({ ...base, key: `stock_transfer:${r.id}:receive`, action: 'Nhận hàng', branchCode: r.to_branch_code, permission: perm('kho:transfer-receive'), kind: 'do', createdBy: r.created_actor });
     }
   }
   // Phiếu chuyển tiền đã gửi, chưa nhận: xác nhận còn hiệu lực khi số tiền, chi nhánh nhận, ngân hàng nhận không đổi (receipt-confirmation.ts).
@@ -455,21 +454,23 @@ const mine = defineAction({
   }),
   expose: { http: { method: 'GET', path: '/api/v1/queue/mine' }, mcp: true, ai: 'read' },
   handler: async (ctx, input) => {
-    const { rows } = await sql<{ source: Source; status_raw: string; status_group: string; flag: string | null; mine: boolean; n: number; amount: string; oldest: number }>`
-      SELECT source, status_raw, status_group, flag, mine,
-             count(*)::int AS n, coalesce(sum(amount), 0)::text AS amount, coalesce(max(age), 0)::int AS oldest
-        FROM (SELECT source, status_raw, status_group, flag, amount, coalesce(created_by = ${ctx.actor.id}, false) AS mine, ${AGE_SQL} AS age
-                FROM bizcity_read.document_queue WHERE tenant_id = ${ctx.tenant.id}) q
-       GROUP BY source, status_raw, status_group, flag, mine`.execute(ctx.data.tx);
-    const old = buildMine(
-      rows.map((r) => ({ source: r.source, statusRaw: r.status_raw, statusGroup: r.status_group, flag: r.flag, mine: r.mine, count: r.n, amount: Number(r.amount), oldestDays: r.oldest })),
-      (p) => ctx.can(p),
-    );
     // Ghế tính từ quyền GỐC của người (không lấy quyền phiên đã bị móc chi nhánh cộng / trừ theo chi nhánh của yêu cầu).
     const auth = ctx.legacyAuth;
     const uid = auth.kind === 'user' && auth.actor.startsWith('user:') ? auth.actor.slice(5) : null;
     const seat = (uid ? await seatOf(ctx.tenant.id, uid) : null) ?? seatOfAuth(auth);
     const branches = input.branchCodes ? input.branchCodes.split(',').map((x) => x.trim()).filter(Boolean) : undefined;
+    // P0-9: entries / viec đếm trên CÙNG tập dòng với tasks / counts — cùng lọc chi nhánh, quyền xét tại chi nhánh của dòng qua ghế.
+    const { rows } = await sql<{ source: Source; status_raw: string; status_group: string; flag: string | null; mine: boolean; branch_code: string | null; n: number; amount: string; oldest: number }>`
+      SELECT source, status_raw, status_group, flag, mine, branch_code,
+             count(*)::int AS n, coalesce(sum(amount), 0)::text AS amount, coalesce(max(age), 0)::int AS oldest
+        FROM (SELECT source, status_raw, status_group, flag, amount, branch_code, coalesce(created_by = ${ctx.actor.id}, false) AS mine, ${AGE_SQL} AS age
+                FROM bizcity_read.document_queue WHERE tenant_id = ${ctx.tenant.id}
+                ${branches?.length ? sql`AND branch_code = ANY(${branches})` : sql``}) q
+       GROUP BY source, status_raw, status_group, flag, mine, branch_code`.execute(ctx.data.tx);
+    const old = buildMine(
+      rows.map((r) => ({ source: r.source, statusRaw: r.status_raw, statusGroup: r.status_group, flag: r.flag, mine: r.mine, count: r.n, amount: Number(r.amount), oldestDays: r.oldest, branchCode: r.branch_code })),
+      (p, b) => seat.can(b ?? '', p),
+    );
     const mineTasks = tasksOf(await openTasks(ctx.tenant.id, branches), seat);
     // Nguồn mới (chuyển kho, chuyển tiền) lên thanh "Việc cần làm": gộp theo nguồn + việc, chỉ phần Cần làm / Chờ duyệt.
     const extra = new Map<string, Viec>();

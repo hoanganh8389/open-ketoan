@@ -1,7 +1,9 @@
 // [2026-12-21 05:40 PM kiennt] BL-08 — độ đủ dữ liệu từng cửa hàng (FR21): hàm thuần, không đọc CSDL (đóng góp)
 /**
  * ĐỘ ĐỦ DỮ LIỆU ngày D (BL-08, van-hanh-chuoi FR21 / UAT21). Số tổng chỉ có nghĩa khi biết bao nhiêu cửa hàng đã gửi.
- *   Cửa hàng phải gửi: đơn vị còn hoạt động có mở ít nhất một ca POS trong WINDOW_DAYS ngày tới D (kho tổng, văn phòng không bán → không tính).
+ *   Cửa hàng phải gửi: đơn vị còn hoạt động đã từng mở ca POS tính tới D (kho tổng, văn phòng không bao giờ mở ca → không tính).
+ *                      Im lặng bao lâu cũng vẫn phải gửi; đóng cửa hàng thì ngừng hoạt động đơn vị ở danh mục.
+ *   Người gọi đưa vào: mọi ca trong WINDOW_DAYS ngày tới D, cộng ca gần nhất của cửa hàng không có ca nào trong khoảng đó.
  *   Đã gửi ngày D:     có ít nhất một ca ĐÃ CHỐT mở trong ngày D (giờ Việt Nam). Ca đang mở chưa tính.
  *   Doanh thu ngày D:  cộng tổng (report.total) của các ca đã chốt mở trong ngày D. Cửa hàng chưa gửi: null ("Chưa nhận"), không phải 0.
  * Nhận bù một ca của cửa hàng chưa gửi ⇒ số đã gửi tăng 1 và doanh thu tăng đúng bằng tổng ca đó.
@@ -23,7 +25,7 @@ export interface StoreCompleteness {
   closedShifts: number; openShifts: number;
   /** Doanh thu ngày D; null = Chưa nhận. */
   revenue: number | null;
-  /** Lúc chốt ca muộn nhất trong cửa sổ (giờ nhận dữ liệu cuối); null = chưa từng chốt. */
+  /** Lúc chốt ca muộn nhất tính tới D (giờ nhận dữ liệu cuối); null = chưa từng chốt. */
   lastReceivedAt: string | null;
 }
 export interface Completeness {
@@ -44,9 +46,11 @@ export const minusDays = (day: string, days: number): string => new Date(Date.pa
 export function dataCompleteness(input: { date: string; stores: CompletenessStore[]; shifts: CompletenessShift[] }): Completeness {
   const { date } = input;
   const windowFrom = minusDays(date, WINDOW_DAYS - 1);
-  const inWindow = input.shifts.filter((s) => { const d = vnDate(s.openedAt); return d >= windowFrom && d <= date; });
+  // [2026-12-21 09:55 PM Johnny Chu - Chu Hoàng Anh] BL-08 — không suy danh sách phải gửi từ khoảng 30 ngày: nơi im lặng lâu nhất lại là nơi biến mất khỏi bảng (open-silk L-234)
+  // [2026-12-22 02:26 PM Johnny Chu - Chu Hoàng Anh] FL-SO — open-silk đổi số bài học L-229 → L-234 (#904)
+  const known = input.shifts.filter((s) => vnDate(s.openedAt) <= date);
   const byStore = new Map<string, CompletenessShift[]>();
-  for (const s of inWindow) byStore.set(s.branchCode, [...(byStore.get(s.branchCode) ?? []), s]);
+  for (const s of known) byStore.set(s.branchCode, [...(byStore.get(s.branchCode) ?? []), s]);
   const stores: StoreCompleteness[] = [];
   for (const st of input.stores) {
     const list = byStore.get(st.code);

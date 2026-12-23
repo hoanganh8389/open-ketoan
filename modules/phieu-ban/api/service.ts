@@ -275,11 +275,11 @@ export async function checkKhachBatBuoc(ctx: ActionContext, policies: readonly {
   if (thieu.length) throw Errors.validation(khachThieuMessage(thieu), { field: 'partner', items: thieu });
 }
 
-// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079 §2.5: Lập / sửa chứng từ Bán buôn cần quyền phieu-ban:ban-buon (máy chủ kiểm, màn chỉ khoá ô) (đóng góp)
+// [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079 §2.5: Lập / sửa chứng từ Bán buôn cần quyền phieu-ban:wholesale (máy chủ kiểm, màn chỉ khoá ô) (đóng góp)
 /** Chứng từ sau khi lưu là Bán buôn, hoặc đang Bán buôn mà đổi về Bán lẻ → cần quyền Lập phiếu bán buôn; thiếu → 403. */
 export function checkWholesale(ctx: ActionContext, before: unknown, after: unknown) {
   if (needsWholesalePermission(before, after) && !ctx.can(BAN_BUON_PERMISSION)) {
-    throw Errors.forbidden('Cần quyền Lập phiếu bán buôn (phieu-ban:ban-buon) để lập / sửa phiếu bán, đơn đặt hàng Bán buôn — nhờ quản trị gán ở Phân quyền (HT12), hoặc chọn Loại bán = Bán lẻ');
+    throw Errors.forbidden('Cần quyền Lập phiếu bán buôn (phieu-ban:wholesale) để lập / sửa phiếu bán, đơn đặt hàng Bán buôn — nhờ quản trị gán ở Phân quyền (HT12), hoặc chọn Loại bán = Bán lẻ');
   }
 }
 
@@ -359,7 +359,7 @@ export type XuatVatOpts = { chinhSach: ReadonlyMap<string, ChinhSachKhongVat>; k
 
 /**
  * Điền ô Xuất VAT cho dòng phiếu bán / đơn đặt hàng rồi kiểm: dòng đổi so với giá trị đáng lẽ (đã lưu / kế thừa) mà chứng từ đã xuất hoá đơn →
- * MSG_XUAT_VAT_DA_KHOA (409, BR-07); không có quyền thue:bo-tich-xuat-vat → MSG_XUAT_VAT_KHONG_QUYEN (403, BR-06). Phiếu số đuôi Z: mọi dòng
+ * MSG_XUAT_VAT_DA_KHOA (409, BR-07); không có quyền thue:vat-flag-clear → MSG_XUAT_VAT_KHONG_QUYEN (403, BR-06). Phiếu số đuôi Z: mọi dòng
  * bỏ tích (phiếu không hoá đơn).
  */
 export async function xuatVatLines<L extends DocInput['lines'][number]>(tx: Tx, ctx: ActionContext, d: {

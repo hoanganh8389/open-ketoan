@@ -8,8 +8,9 @@
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 // [2026-12-21 09:21 AM khanhtd] PHASE-044 — dòng cần chú ý dùng lớp chung của khung: ct-loi (sai, lệch) / ct-cho (sắp hạn, chờ); lớp cũ không có kiểu nên không hiện màu (đóng góp)
+// [2026-12-21 08:29 PM khanhtd] PHASE-044 — G13 / NT-NS-004: lệnh chi lại chỉ gồm người của lệnh bị trả về (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 import { M, fieldErrors, focusFirst, money, type Order, type OrderSuggest, type PayMethod } from '../lib';
 
 type Row = OrderSuggest['lines'][number];
@@ -21,7 +22,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const GIAI_THICH = {
   payDate: [
     'Ngày dự kiến chuyển tiền; cũng là ngày của các phiếu chi lương khi bấm "Ghi đã chuyển" ở NSU16.',
-    'Đổi ngày thì bảng kê kiểm lại số tài khoản: người vừa đổi số tài khoản trong số ngày chặn ở NSU09 (mặc định 3 ngày) trước ngày này không chi chuyển khoản được.',
+    'Đổi ngày thì bảng kê kiểm lại số tài khoản: người đổi số tài khoản muộn hơn số ngày làm việc ở NSU09 (mặc định 1 ngày) trước ngày này không chi chuyển khoản được.',
     'Lúc ghi đã chuyển, máy kiểm lại theo đúng ngày này.',
   ],
   reasonCode: [
@@ -42,9 +43,14 @@ const GIAI_THICH = {
 };
 const hint = (k: keyof typeof GIAI_THICH) => GIAI_THICH[k].join('\n');
 
-export function LenhChiForm({ runId, order, onClose, onDone }: { runId: string; order?: Order; onClose: () => void; onDone: (msg: string, o: Order) => void }) {
+export function LenhChiForm({ runId, order, retryOf, onClose, onDone }: { runId: string; order?: Order; retryOf?: Order; onClose: () => void; onDone: (msg: string, o: Order) => void }) {
   const api = useApi();
   const qc = useQueryClient();
+  const { t } = useT();
+  // Lệnh bị trả về mà lệnh này chi lại: truyền vào khi lập, đọc theo số lệnh khi sửa.
+  const from = useQuery({ queryKey: ['nhan-su', 'lenh-chi', 'xem', order?.retryOf], enabled: !!order?.retryOf, queryFn: () => api.get<Order>(`${M}/lenh-chi/${order!.retryOf}`) });
+  const retry = retryOf ?? from.data;
+  const waiting = !!order?.retryOf && !retry;
   const [payDate, setPayDate] = useState(order?.payDate ?? today());
   const [reasonCode, setReasonCode] = useState(order?.reasonCode ?? '');
   const [cashReasonCode, setCashReasonCode] = useState(order?.cashReasonCode ?? '');
@@ -59,11 +65,11 @@ export function LenhChiForm({ runId, order, onClose, onDone }: { runId: string; 
     enabled: /^\d{4}-\d{2}-\d{2}$/.test(payDate),
     queryFn: () => api.get<OrderSuggest>(`${M}/bang-luong/${runId}/lenh-chi-goi-y`, { payDate }),
   });
-  const rows = useMemo(() => (sug.data?.lines ?? []).filter((r) => r.due > 0 || order?.lines?.some((l) => l.employeeId === r.employeeId)), [sug.data, order]);
+  const rows = useMemo(() => (waiting ? [] : sug.data?.lines ?? []).filter((r) => !retry || retry.lines?.some((l) => l.employeeId === r.employeeId)).filter((r) => r.due > 0 || order?.lines?.some((l) => l.employeeId === r.employeeId)), [sug.data, order, retry, waiting]);
 
   // Lần đầu có gợi ý: lệnh đang sửa lấy theo bảng kê cũ; lệnh mới chọn sẵn người chi chuyển khoản được, đúng số còn phải chi.
   useEffect(() => {
-    if (!sug.data || Object.keys(picks).length) return;
+    if (!sug.data || waiting || Object.keys(picks).length) return;
     const init: Record<string, Pick> = {};
     for (const r of rows) {
       const old = order?.lines?.find((l) => l.employeeId === r.employeeId);
@@ -72,7 +78,7 @@ export function LenhChiForm({ runId, order, onClose, onDone }: { runId: string; 
         : { on: !order && !r.bankCheck, amount: String(r.due), method: 'bank', cashNote: '' };
     }
     setPicks(init);
-  }, [sug.data, rows, order, picks]);
+  }, [sug.data, waiting, rows, order, picks]);
 
   const set = (id: string, p: Partial<Pick>) => setPicks((all) => ({ ...all, [id]: { ...all[id]!, ...p } }));
   const chosen = rows.filter((r) => picks[r.employeeId]?.on);
@@ -111,7 +117,7 @@ export function LenhChiForm({ runId, order, onClose, onDone }: { runId: string; 
     try {
       let o = order
         ? await api.put<Order>(`${M}/lenh-chi/${order.id}`, { ...body, version: order.version })
-        : await api.post<Order>(`${M}/bang-luong/${runId}/lenh-chi`, body);
+        : await api.post<Order>(`${M}/bang-luong/${runId}/lenh-chi`, { ...body, ...(retryOf ? { retryOf: retryOf.id } : {}) });
       if (submit) o = await api.post<Order>(`${M}/lenh-chi/${o.id}/gui-duyet`, { version: o.version });
       await qc.invalidateQueries({ queryKey: ['nhan-su'] });
       onDone(submit ? `Đã gửi duyệt lệnh chi ${o.docNo} — ${money(o.total)}` : `Đã lưu nháp lệnh chi ${o.docNo}`, o);
@@ -140,6 +146,7 @@ export function LenhChiForm({ runId, order, onClose, onDone }: { runId: string; 
       <div className="full" style={{ display: 'grid', gap: 10 }}>
         <ErrorBox error={error ?? (sug.error ? errorText(sug.error) : null)} />
         {order?.returnedReason && <div className="alert alert-warn" role="note">Lệnh bị trả lại: {order.returnedReason}</div>}
+        {retry && <div className="alert alert-warn" role="note">{t('nhan-su:pay_order.retry_scope', { doc: retry.docNo })}</div>}
         {!order && s?.openOrder && <div className="alert alert-warn" role="note">Bảng này đang có lệnh chi {s.openOrder.docNo} ({s.openOrder.stateLabel.toLowerCase()}) — mở lệnh đó ở màn Duyệt lệnh chi lương để sửa / huỷ.</div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
           <div data-field="payDate"><Field label="Ngày chi *" hint={hint('payDate')}>

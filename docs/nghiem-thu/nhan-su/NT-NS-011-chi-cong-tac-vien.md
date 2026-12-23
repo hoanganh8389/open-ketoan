@@ -55,3 +55,10 @@ Doanh nghiệp chi tiền công cho cộng tác viên, người làm thuê ngoà
 - Quy tắc 2, 6, 8, 9: làm theo đề xuất, chờ kế toán xác nhận.
 - Chọn tài khoản chi phí theo từng bảng (641 / 642 / 154…) thay vì một lý do chung — chưa làm; người lập chọn lý do khác trên bảng là bước sau.
 - Chi cho người không có hồ sơ (một lần, không có MST) — phải lập hồ sơ CTV trước.
+
+## Kế toán trả lời 21/12/2026 <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) -->
+
+Mục này thay các điểm "chờ xác nhận" ở trên khi trùng nội dung.
+
+- **A5:** người lập chọn lý do chi phí theo từng bảng chi (641, 642, 154…); để trống thì theo NSU09. Đã làm.
+- **B5, B6, B13:** quy tắc 2, 6, 8, 9 — đồng ý.

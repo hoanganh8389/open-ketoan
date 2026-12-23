@@ -759,6 +759,11 @@
     "duyệt (ghi sổ) phiếu rồi mới phát hành hoá đơn.": ["ketoan:sale.einvoice.need_approve"],
     "lý do giảm": ["ketoan:sale.line.manual_reason"],
     "giảm tay (không theo chương trình): ghi lý do như máy bán": ["ketoan:sale.line.manual_reason_hint"],
-    "quà đổi điểm": ["ketoan:sale.line.loyalty_gift"]
+    "quà đổi điểm": ["ketoan:sale.line.loyalty_gift"],
+    "chọn loại chứng từ cần lập": ["ketoan:toolbar.choose_kind"],
+    "chọn loại chứng từ khác": ["ketoan:toolbar.choose_other_kind"],
+    "lập {kind}": ["ketoan:toolbar.create_kind"],
+    "thao tác khác": ["ketoan:toolbar.more_actions"],
+    "in danh sách": ["ketoan:toolbar.print_list"]
   }
 }

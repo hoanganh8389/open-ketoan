@@ -1,7 +1,7 @@
 /** PHASE-044 G08 — chỉ tiêu 05/KK-TNCN quý, kiểm trước khi nộp, hạn nộp, chỉ tiêu đổi (cần khai bổ sung). Số tính tay ở chú thích. */
 // [2026-12-16 04:17 PM khanhtd] PHASE-044 — G08: test hàm thuần tờ khai 05/KK-TNCN (đóng góp)
 import { describe, expect, it } from 'vitest';
-import { allocate05KK, changedFigures, check05KK, declare05KK, normProvince, quarterDeadline, quarterOf, type BranchTaxInfo, type DeclRow, type Figures } from '../api/domain/to-khai.js';
+import { allocate05KK, changedAllocation, changedFigures, check05KK, declare05KK, normProvince, quarterDeadline, quarterOf, type BranchTaxInfo, type DeclRow, type Figures } from '../api/domain/to-khai.js';
 
 const row = (employeeId: string, period: string, taxable: number, pit: number, o: Partial<DeclRow> = {}): DeclRow => ({
   employeeId, period, taxMethod: 'progressive', taxableIncome: taxable, exemptOt: 0, pit,
@@ -93,6 +93,13 @@ describe('allocate05KK — phụ lục 05-1/PBT (NT-NS-015)', () => {
     expect(a.hqPit + a.rows.reduce((s, r) => s + r.pit, 0)).toBe(500_000);
     expect(a.c14).toBe(true);
     expect(a.findings).toEqual([]);
+  });
+  // [2026-12-21 08:29 PM khanhtd] PHASE-044 — G09: phụ lục đổi, [42] giữ nguyên vẫn khai bổ sung (kế toán trả lời 21/12) (đóng góp)
+  it('chuyển 50.000 thuế từ CN01 sang CN02: tổng 500.000 giữ nguyên nhưng phụ lục đổi ở CN02; tên tỉnh viết khác cách không phải là đổi', () => {
+    const at = (a: number, b: number) => allocate05KK([{ runBranch: 'CN01', pit: a }, { runBranch: 'CN02', pit: b }], info, 'Hà Nội').rows;
+    expect(changedAllocation(at(250_000, 250_000), at(300_000, 200_000))).toEqual(['CN02']);
+    expect(changedAllocation(at(300_000, 200_000), at(300_000, 200_000).map((r) => ({ ...r, province: 'Bắc Ninh' })))).toEqual([]);
+    expect([changedAllocation([], at(300_000, 200_000)), changedAllocation(at(300_000, 200_000), null)]).toEqual([['CN02'], ['CN02']]);
   });
   it('TH2: chỉ CN01 cùng tỉnh trụ sở → không phụ lục, [14] không', () => {
     const a = allocate05KK([{ runBranch: 'CN01', pit: 300_000 }], info, 'Hà Nội');

@@ -1,5 +1,6 @@
 /**
- * Nhập Excel nhân sự (PHASE-044): hồ sơ nhân viên, người phụ thuộc, hợp đồng lao động, ngày công của một bảng công.
+ * Nhập Excel nhân sự (PHASE-044): hồ sơ nhân viên, người phụ thuộc, hợp đồng lao động, ngày công của một bảng công; số C12-TS và trợ cấp
+ * BHXH trả thay (C70a-HD) theo tệp mẫu của phần mềm (kế toán chép số từ thông báo của cơ quan BHXH).
  *
  * Cả tệp chạy trong giao dịch của action; mỗi dòng một SAVEPOINT trong CÙNG một khối ctx.data.module (lỗi SQL làm hỏng giao dịch thì
  * khối module sau không chạy được nữa, nên không mở khối mới cho từng dòng). Dòng sai cuộn về savepoint, dòng khác vẫn ghi.
@@ -8,14 +9,17 @@
  */
 // [2026-12-16 10:27 PM khanhtd] PHASE-044 — nhập Excel: trình chạy từng dòng trong SAVEPOINT cho hồ sơ, người phụ thuộc, hợp đồng, ngày công (đóng góp)
 import { AppError, Errors, sql, z, type ActionContext } from '@bizcity/module-sdk';
+import { luuC12Tx } from './c12.js';
 import { ngayCongTx, type DayEdit } from './cham-cong.js';
 import {
-  docHopDong, docNgayCong, docNguoiPhuThuoc, docNhanVien, gopNguoiPhuThuoc, cungNguoi, hoSoGop, hoSoMoi, type Cells,
+  docC12, docHopDong, docNgayCong, docTraThay, docNguoiPhuThuoc, docNhanVien, gopNguoiPhuThuoc, cungNguoi, hoSoGop, hoSoMoi, type Cells,
 } from './domain/nhap-excel.js';
 import type { DependentIn, EmployeeIn } from './domain/rules.js';
-import { chuanBiHopDong, luuHopDongTx, luuNhanVienTx, type HopDongPrep } from './service.js';
+import { chuanBiHopDong, luuHopDongTx, luuNhanVienTx, regionWages, vnToday, type HopDongPrep } from './service.js';
 import { dependentsOf, employeeByCode, getEmployee, toEmployee, type Tx } from './store.js';
+import { unitByCode } from './store-bh.js';
 import { getTimesheet } from './store-cc.js';
+import { luuTraThayTx } from './tra-thay.js';
 
 export type NhapMode = 'create' | 'update' | 'both';
 /** Khuôn dòng của các action nhập: số dòng Excel + các ô (chuỗi) theo khoá trường của mẫu. */
@@ -88,6 +92,7 @@ function hoSoCu(r: NonNullable<Awaited<ReturnType<typeof getEmployee>>>): Omit<E
 export async function nhapNhanVien(ctx: ActionContext, i: { rows: NhapRow[]; dryRun: boolean; mode: NhapMode }): Promise<NhapKetQua> {
   const dup = trungKhoa(i.rows, (r) => (r.code ?? '').trim().toUpperCase());
   const dm04Sap = i.dryRun && ctx.can('catalog:write');
+  const wages = await regionWages(ctx, vnToday());
   return ctx.data.module(async (tx) => {
     const out: NhapDong[] = [];
     for (const r of i.rows) {
@@ -100,7 +105,7 @@ export async function nhapNhanVien(ctx: ActionContext, i: { rows: NhapRow[]; dry
       if (cur && i.mode === 'create') { out.push(loi(r, key, [`Đã có hồ sơ mã ${key} — chọn chế độ Cập nhật để sửa`])); continue; }
       if (!cur && i.mode === 'update') { out.push(loi(r, key, [`Chưa có hồ sơ mã ${key} — chọn chế độ Thêm mới để thêm`])); continue; }
       const res = await trongSavepoint(tx, i.dryRun, async () => cur
-        ? luuNhanVienTx(ctx, tx, { ...hoSoGop(hoSoCu(cur), d.value), id: cur.id, version: cur.row_version, dependents: await dependentsOf(tx, cur.id) })
+        ? luuNhanVienTx(ctx, tx, { ...hoSoGop(hoSoCu(cur), d.value), id: cur.id, version: cur.row_version, dependents: await dependentsOf(tx, cur.id) }, { wages })
         : luuNhanVienTx(ctx, tx, { ...hoSoMoi(d.value), dependents: [] }, { dm04Sap }));
       out.push(res.ok ? { row: r.row, key, action: cur ? 'update' : 'create', errors: [], values: giaTri(r) } : loi(r, key, res.errors));
     }
@@ -226,4 +231,53 @@ function loiTheoNgay(e: AppError): Map<number, string[]> {
     if (k !== undefined) m.set(Number(k), [...(m.get(Number(k)) ?? []), x.title]);
   }
   return m;
+}
+
+// ── Số C12-TS, trợ cấp BHXH trả thay (C70a-HD) ───────────────────────────────────────────────────────────────────────────────────
+// [2026-12-22 09:25 AM khanhtd] PHASE-044 — G11 / G12: nhập Excel số C12-TS và danh sách trợ cấp C70a-HD theo mẫu của phần mềm (đóng góp)
+
+/** C12-TS: mỗi dòng một đơn vị BHXH × kỳ. Kỳ đã có số thì ghi đè (như sửa ở form: bỏ lý do chấp nhận lệch cũ). Lưu qua luuC12Tx. */
+export async function nhapC12(ctx: ActionContext, i: { rows: NhapRow[]; dryRun: boolean }): Promise<NhapKetQua> {
+  const dup = trungKhoa(i.rows, (r) => { const p = docC12(r).value; return p.unitCode && p.period ? `${p.unitCode.toUpperCase()}|${p.period}` : ''; });
+  return ctx.data.module(async (tx) => {
+    const out: NhapDong[] = [];
+    for (const r of i.rows) {
+      const p = docC12(r);
+      const key = `${p.value.unitCode} · ${p.value.period}`;
+      if (!p.value.unitCode) { out.push(loi(r, key, ['Thiếu mã đơn vị BHXH'])); continue; }
+      if (dup.has(r.row)) { out.push(loi(r, key, [dup.get(r.row)!])); continue; }
+      if (p.errors.length) { out.push(loi(r, key, p.errors)); continue; }
+      const res = await trongSavepoint(tx, i.dryRun, async () => {
+        const u = await unitByCode(tx, p.value.unitCode);
+        if (!u) throw Errors.validation(`Chưa có đơn vị BHXH mã ${p.value.unitCode} (khai ở NSU09)`);
+        const { unitCode: _u, ...v } = p.value;
+        return luuC12Tx(ctx, tx, { ...v, unitId: u.id }, true);
+      });
+      out.push(res.ok ? { row: r.row, key, action: res.value, errors: [], values: giaTri(r) } : loi(r, key, res.errors));
+    }
+    return tong(i.dryRun, out);
+  });
+}
+
+/** Trợ cấp trả thay: chỉ thêm dòng mới. Cùng người, cùng loại, cùng số quyết định đã có thì báo trùng (sửa ở form). Lưu qua luuTraThayTx. */
+export async function nhapTraThay(ctx: ActionContext, i: { rows: NhapRow[]; dryRun: boolean }): Promise<NhapKetQua> {
+  const dup = trungKhoa(i.rows, (r) => { const d = docTraThay(r), p = d.value; return p.employeeCode && p.decisionNo && !d.errors.length ? `${p.employeeCode.toUpperCase()}|${p.kind}|${p.decisionNo.toUpperCase()}` : ''; });
+  return ctx.data.module(async (tx) => {
+    const out: NhapDong[] = [];
+    for (const r of i.rows) {
+      const p = docTraThay(r);
+      const key = `${p.value.employeeCode} · ${p.value.decisionNo}`;
+      if (!p.value.employeeCode) { out.push(loi(r, key, ['Thiếu mã nhân viên'])); continue; }
+      if (dup.has(r.row)) { out.push(loi(r, key, [dup.get(r.row)!])); continue; }
+      if (p.errors.length) { out.push(loi(r, key, p.errors)); continue; }
+      const res = await trongSavepoint(tx, i.dryRun, async () => {
+        const e = await employeeByCode(tx, p.value.employeeCode);
+        if (!e) throw Errors.validation(`Chưa có hồ sơ nhân viên mã ${p.value.employeeCode}`);
+        const { employeeCode: _c, ...v } = p.value;
+        return luuTraThayTx(ctx, tx, { ...v, employeeId: e.id });
+      });
+      out.push(res.ok ? { row: r.row, key, action: 'create', errors: [], values: giaTri(r) } : loi(r, key, res.errors));
+    }
+    return tong(i.dryRun, out);
+  });
 }

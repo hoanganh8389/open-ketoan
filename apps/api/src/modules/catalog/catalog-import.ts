@@ -10,7 +10,7 @@
 import { inSavepoint, type ActionTx } from '@bizcity/platform/core/actions';
 import { writeAudit } from '../../core/audit.js';
 import { saveProduct, shelfLifeOf, type ProductInput, type ShelfLifeInput } from './catalog.service.js';
-import { laMaTienTo, parentFromSku } from './sku-rule.js';
+import { codeRuleOf, laMaTienTo, maTienToHopNhom, parentFromSku } from './sku-rule.js';
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -61,6 +61,9 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     trx.selectFrom('tax_codes').select(['code', 'direction', 'is_active', 'is_legacy', 'replaced_by']).where('tenant_id', '=', tenantId).execute(),
   ]);
   const existing = new Map(products.map((p) => [p.sku, p.unit]));
+  // [2026-12-21 06:00 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018 D-MA-2: đơn vị giữ mã nguồn (code_rule = free) — mặt hàng mới không áp luật mã 9 số / nhóm cấp 3, không suy mã biến thể từ dáng mã (đóng góp)
+  const giuMaNguon = (await codeRuleOf(trx, tenantId)) === 'free';
+  const maCha = (sku: string) => (giuMaNguon && !existing.has(sku) ? null : parentFromSku(sku));
   const className = new Map(classes.map((c) => [`${c.kind}|${c.code}`, c.name]));
   // [2026-11-27 kiennt] NT-DM-019 — màn kiểm tra hiện MÃ NHƯ DM11 (mã ngành / nhãn / nhóm dùng ghép mã hàng — sku_code), không hiện mã nội bộ
   // tự đánh số (vd "11 — Sữa bột" thay vì "2 — Sữa bột"). Ngành / nhãn lưu ở loại riêng thì lấy sku_code của nút cùng mã trên cây nhóm hàng;
@@ -147,15 +150,16 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     else if (sku.length > 64) errors.push('Mã hàng dài quá 64 ký tự');
     if (sku && seen.has(sku)) errors.push(`Trùng mã hàng với dòng ${seen.get(sku)} trong tệp`);
     else if (sku) seen.set(sku, r.row);
-    const ps = sku ? parentFromSku(sku) : null;
-    if (sku && !existing.has(sku)) {
+    const ps = sku ? maCha(sku) : null;
+    if (sku && !existing.has(sku) && !giuMaNguon) {
       if (ps) {
         if (!existing.has(ps) && !inFile.has(ps)) errors.push(`Mã cha ${ps} chưa có — khai mã cha trước (hoặc thêm dòng mã cha vào tệp)`);
         // [2026-11-20 kiennt] NT-DM-013 — phần cuối nhận cả chữ số: câu báo ghi "ký tự" (đóng góp)
         if (sku.length - ps.length > (laMaTienTo(ps) ? 3 : 2)) errors.push(`Mã biến thể chỉ thêm tối đa 2 ký tự quanh mã cha ${ps}`);
         // [2026-11-21 kiennt] NT-DM-018 — mã biến thể mới chỉ thêm ở cuối mã cha (đóng góp)
         if (!sku.toUpperCase().startsWith(ps)) errors.push(`Mã biến thể mới chỉ thêm ở cuối mã cha ${ps} (không thêm chữ ở đầu)`);
-      } else if (!laMaTienTo(sku) && (/[A-Z]$/i.test(sku) || (/^[A-Z]/i.test(sku) && !/^[A-Z][0-9]{8}$/i.test(sku)))) {
+      // [2026-12-21 06:00 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018 D-MA-3: mã dáng linh động chỉ miễn khi khớp tiền tố nhóm mã linh động của dòng (đóng góp)
+      } else if (!maTienToHopNhom(sku, tienTo(nhomTruoc(r))) && (/[A-Z]$/i.test(sku) || (/^[A-Z]/i.test(sku) && !/^[A-Z][0-9]{8}$/i.test(sku)))) {
         errors.push('Mã hàng mới không được có chữ ở đầu hoặc cuối (mã biến thể phải giữ nguyên mã cha đã có)');
       }
     }
@@ -215,11 +219,11 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     }
     const g = input.groupCode as string | undefined;
     if (!existing.has(sku) && !ps) {
-      if (!g && !r.groupCode?.trim()) errors.push('Mặt hàng mới phải có Nhóm hàng (tới nhóm cấp 3)');
-      else if (g && !tienTo(g) && levelOf(g) < 3) errors.push(`Nhóm hàng "${groupBy.get(g)?.name ?? g}" mới là nhóm cấp ${levelOf(g)} — phải chọn tới nhóm cấp 3`);
+      if (!g && !r.groupCode?.trim()) errors.push(giuMaNguon ? 'Mặt hàng mới phải có Nhóm hàng' : 'Mặt hàng mới phải có Nhóm hàng (tới nhóm cấp 3)');
+      else if (g && !giuMaNguon && !tienTo(g) && levelOf(g) < 3) errors.push(`Nhóm hàng "${groupBy.get(g)?.name ?? g}" mới là nhóm cấp ${levelOf(g)} — phải chọn tới nhóm cấp 3`);
     }
     // [2026-11-20 kiennt] NT-DM-014 L1 — mã mới 9 số: 6 số đầu (ngành 2 + nhãn 3 + nhóm 1) phải khớp đoạn mã đã khai của nhóm (đóng góp)
-    if (!existing.has(sku) && !ps && g && !tienTo(g) && /^[0-9]{9}$/.test(sku)) {
+    if (!existing.has(sku) && !ps && !giuMaNguon && g && !tienTo(g) && /^[0-9]{9}$/.test(sku)) {
       const segs = chainOfG(g).map((c) => groupBy.get(c)?.sku_code ?? '');
       const lens = [2, 3, 1];
       if (segs.length === 3 && segs.every((x, i) => new RegExp(`^[0-9]{${lens[i]}}$`).test(x)) && !sku.startsWith(segs.join(''))) {
@@ -277,7 +281,7 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
   });
   // Mã cha trong tệp bị lỗi → mã biến thể của nó cũng không ghi được.
   const bad = new Set(checked.filter((c) => c.errors.length).map((c) => c.sku.toUpperCase()));
-  for (const c of checked) { const ps = parentFromSku(c.sku); if (c.isNew && ps && !existing.has(ps) && bad.has(ps) && !c.errors.length) c.errors.push(`Dòng mã cha ${ps} đang lỗi`); }
+  for (const c of checked) { const ps = maCha(c.sku); if (c.isNew && ps && !existing.has(ps) && bad.has(ps) && !c.errors.length) c.errors.push(`Dòng mã cha ${ps} đang lỗi`); }
   const order = [...checked].sort((a, b) => Number(a.isVariant) - Number(b.isVariant));
 
   const results: RowResult[] = [];

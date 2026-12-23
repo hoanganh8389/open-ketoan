@@ -14,7 +14,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { date, money, today } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Field, Loading, Modal, NumInput } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -26,6 +26,8 @@ import { NgayInput } from '@/components/NgayInput';
 //   · Thuyết minh) · Làm mới · Xuất · In · Cột · Hướng dẫn; nút Lập tách đôi ở đầu trang / màn trống bỏ; Xem thành việc trên dòng đã tích (useChonDong), bấm đúp vẫn mở (đóng góp)
 import { useT } from '@bizcity/web-shell/i18n';
 import { ThanhDanhSach, useChonDong, useNutBang, BangDong } from '@/components/khung';
+import { BoTongHop } from './BoTongHop'; // [2026-12-22 09:05 AM kiennt] BL-12 — tab Bộ tổng hợp (đóng góp)
+import { boDonLe } from './bo-tong-hop';
 
 type Rep = 'B01-DN' | 'B02-DN' | 'B03-DN';
 const REPS: { code: Rep | 'B03-DN-GT'; name: string; soon?: boolean }[] = [
@@ -157,15 +159,17 @@ export function LapBctcPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   // [2026-11-13 08:00 PM kiennt] NT-HT-003 — lập / lưu theo thao tác màn ACC99 (đóng góp)
-  const tt = useThaoTac('ke-toan.lap-bctc');
-  const canWrite = can('documents:write') && Boolean(tt.luu);
+  const tt = useScreenActions('ke-toan.lap-bctc');
+  const canWrite = can('documents:write') && Boolean(tt.save);
   const list = useQuery({ queryKey: ['bctc', 'list'], queryFn: () => api.get<ListRow[]>('/api/v1/financial-statements') });
   const [thamSo, setThamSo] = useState(false);
   const [open, setOpen] = useState<{ init?: Saved; id?: number; seq: number } | null>(null);
   const del = useMutation({ mutationFn: (id: number) => api.delete(`/api/v1/financial-statements/${id}`), onSuccess: () => qc.invalidateQueries({ queryKey: ['bctc'] }) });
   const { t } = useT();
   const nb = useNutBang();
-  const rows = list.data ?? [];
+  // [2026-12-22 09:05 AM kiennt] BL-12 — danh sách bộ đơn lẻ không lẫn các lần lập bộ tổng hợp (cùng bảng) (đóng góp)
+  const rows = boDonLe(list.data ?? []);
+  const [trang, setTrang] = useState<'don-le' | 'tong-hop'>('don-le');
   const ch = useChonDong(rows, (r) => String(r.id));
   const mo = ch.daChon[0];
 
@@ -182,6 +186,12 @@ export function LapBctcPage() {
   return (
     <div className="page">
       <PageHeader title="Lập báo cáo tài chính" code="ACC99" helpKey="lap-bao-cao-tai-chinh" />
+      {/* [2026-12-22 09:05 AM kiennt] BL-12 — hai tab: bộ đơn lẻ / bộ tổng hợp nhiều đơn vị (đóng góp) */}
+      <div className="tabs" style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
+        <button type="button" className={`tab ${trang === 'don-le' ? 'active' : ''}`} onClick={() => setTrang('don-le')}>Báo cáo tài chính</button>
+        <button type="button" className={`tab ${trang === 'tong-hop' ? 'active' : ''}`} onClick={() => setTrang('tong-hop')}>Bộ tổng hợp nhiều đơn vị</button>
+      </div>
+      {trang === 'tong-hop' ? <BoTongHop /> : (
       <div className="card">
         <ThanhDanhSach huongDan="lap-bao-cao-tai-chinh" bang={nb} lamMoi={() => void list.refetch()}
           them={canWrite ? {
@@ -197,6 +207,7 @@ export function LapBctcPage() {
             emptyText="Lập báo cáo tài chính cuối kỳ để cung cấp thông tin về tình hình tài chính, kết quả kinh doanh và các luồng tiền trong kỳ" />
         )}
       </div>
+      )}
       {del.error && <ErrorBox error={errorText(del.error)} />}
       {thamSo && <ThamSo onClose={() => setThamSo(false)} onOk={(init) => { setThamSo(false); setOpen({ init, seq: Date.now() }); }} />}
       {open && <BctcForm key={open.seq} id={open.id} init={open.init} onClose={() => setOpen(null)} onSaved={() => qc.invalidateQueries({ queryKey: ['bctc'] })} />}

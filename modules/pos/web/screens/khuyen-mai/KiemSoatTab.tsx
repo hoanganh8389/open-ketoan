@@ -11,8 +11,9 @@
 // cột chi nhánh, lọc chi nhánh (D3, D5, D9) (đóng góp)
 // [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092 (E7): mỗi bảng cảnh báo có cột Trạng thái / Người, giờ xử lý / Ghi chú, lọc trạng thái (mặc định Chưa xử lý),
 // ô số cảnh báo chưa xử lý, chọn nhiều dòng → Đã xử lý / Bỏ qua, chi tiết + lịch sử; bảng đơn vượt hạn mức khi mất mạng; dòng phiếu bán BH10 (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useEffect, useState } from 'react';
-import { DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { useT, DataGrid, ErrorBox, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { ChonMuc, GoiY, M, RangeLayout, SideStats, ngay, time, useRange, vnd } from '../../lib';
 // [2026-12-07 11:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G4: bỏ 18 ô thẻ — cột trái 4 số theo kỳ + ô chọn Mục kiểm soát, bên phải khối số liệu của mục + bảng (đóng góp)
 import { MUC_MAC_DINH, mucDangChon, mucKiemSoat, soTheoKy, type MucKiemSoat, type View } from './kiem-soat-muc';
@@ -238,6 +239,7 @@ function ChiTietDon({ orderId }: { orderId: string }) {
 }
 
 function ExpiryDays({ value }: { value: number }) {
+  const { t } = useT();
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
@@ -256,7 +258,7 @@ function ExpiryDays({ value }: { value: number }) {
       Báo sắp hết hạn trước
       <input className="input" style={{ width: 56 }} type="number" min={0} max={60} value={v} disabled={!writable} onChange={(e) => setV(e.target.value)} />
       ngày
-      {writable && <button type="button" className="btn btn-sm" disabled={save.isPending || v === String(value)} onClick={() => save.mutate()}>Lưu</button>}
+      {writable && <button type="button" className="btn btn-sm" disabled={save.isPending || v === String(value)} onClick={() => save.mutate()}>{t('common.save')}</button>}
       {save.error && <span className="text-danger">{errorText(save.error)}</span>}
     </span>
   );
@@ -281,6 +283,7 @@ function DongMuc({ muc }: { muc: MucKiemSoat }) {
 
 // [2026-12-07 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8: bấm đúp dòng có mã chương trình → thẻ CTKM mở chi tiết chương trình đó (`onMoCtkm`) (đóng góp)
 export function KiemSoatTab({ today, onMoCtkm }: { today: string; /** Bấm đúp dòng có mã chương trình: mở chi tiết ở thẻ CTKM. Không truyền → không làm gì. */ onMoCtkm?: (key: string) => void }) {
+  const { t } = useT();
   const base = useRange({});
   // K11: kỳ mặc định tháng này (đầu tháng → hôm nay) cho tới lần bấm Tìm kiếm đầu tiên.
   const [first, setFirst] = useState(true);
@@ -333,7 +336,7 @@ export function KiemSoatTab({ today, onMoCtkm }: { today: string; /** Bấm đú
   return (
     <RangeLayout r={r} id="pos-kiem-soat-km" ghim side={d && s ? (
       <>
-        <ChonMuc label="Mục" value={muc?.key ?? ''} onChange={chonMuc} title="Chọn mục kiểm soát — bảng chi tiết hiện bên phải"
+        <ChonMuc label={t('ketoan:field.item')} value={muc?.key ?? ''} onChange={chonMuc} title="Chọn mục kiểm soát — bảng chi tiết hiện bên phải"
           items={list.map((m) => ({ key: m.key, label: m.label, count: m.count, tone: m.tone, hint: m.hint }))} />
         <SideStats title="Theo kỳ đang xem" items={soTheoKy(s)} />
       </>

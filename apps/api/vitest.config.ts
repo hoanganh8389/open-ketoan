@@ -30,6 +30,13 @@ process.env.DATABASE_URL = databaseUrl;
 const dataDir = process.env.DATA_DIR || mkdtempSync(path.join(tmpdir(), 'ketoan-test-data-'));
 process.env.DATA_DIR = dataDir;
 
+// [2026-12-21 10:12 PM Johnny Chu - Chu Hoàng Anh] TEST-NHANH — Windows + Docker: mỗi truy vấn có tham số mất ~44 ms vì trễ gói tin; gộp gói ⇒ ~1 ms (test/nhanh-windows.mjs). Tiến trình con cũng nhận qua NODE_OPTIONS.
+if (process.platform === 'win32' && process.env.TEST_GOP_GOI !== '0') {
+  const gop = new URL('./test/nhanh-windows.mjs', import.meta.url).href;
+  await import(gop); // tiến trình chính: global-setup
+  if (!process.env.NODE_OPTIONS?.includes(gop)) process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS ?? ''} --import=${gop}`.trim();
+}
+
 export default defineConfig({
   // Gói workspace (@bizcity/platform…) nạp thẳng mã nguồn qua điều kiện 'development' của exports — không cần build trước khi chạy test.
   resolve: { conditions: ['development'] },

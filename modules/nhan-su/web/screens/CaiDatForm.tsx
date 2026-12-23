@@ -14,6 +14,7 @@ import { M, SETTING_GROUPS, type Settings } from '../lib';
 import { DonViBhxhPanel } from './DonViBhxhForm';
 import { DotTraLuongPanel } from './DotTraLuongForm';
 import { VungLuongPanel } from './VungLuongForm';
+import { ChucVuPanel } from './ChucVuForm'; // [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: khối Chức vụ (đóng góp)
 
 const asText = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 
@@ -23,9 +24,15 @@ const asText = (v: unknown) => (v === null || v === undefined ? '' : String(v));
  */
 const MO_TA: Record<string, string[]> = {
   bankHoldDays: [
-    'Số ngày không cho chi chuyển khoản sau khi duyệt đổi số tài khoản nhận lương (NSU14) — chống chuyển nhầm vào số vừa bị sửa.',
+    'Đổi số tài khoản nhận lương (NSU14) phải được duyệt trước ngày chi ít nhất số ngày làm việc này mới chi chuyển khoản được, để tránh chuyển nhầm vào số vừa sửa.',
     'Áp cho tạm ứng lương và lệnh chi lương; chi tiền mặt không kiểm.',
   ],
+  advanceMax: ['Áp cho mọi nhân viên, tính cộng các lần tạm ứng của cùng kỳ. Vẫn không vượt lương của những ngày đã làm.'],
+  costSplitMinHours: ['Nhân viên hỗ trợ cửa hàng khác ít hơn số giờ này trong tháng thì chi phí lương giữ ở cửa hàng nhà.', 'Chỉ áp cho lần ghi sổ sau; bảng đã ghi sổ giữ nguyên.'],
+  reasonCostSplitInsOut: ['Phần BH, KPCĐ doanh nghiệp đóng của nhân viên đi hỗ trợ, ghi dòng riêng với phần lương.', 'Bảng có phần này mà chưa khai thì không ghi sổ được.'],
+  reasonCostSplitInsIn: ['Phần BH, KPCĐ doanh nghiệp đóng cửa hàng được hỗ trợ nhận về, ghi dòng riêng với phần lương.', 'Bảng có phần này mà chưa khai thì không ghi sổ được.'],
+  remitUnionFee: ['Đối tượng của dòng đoàn phí khi ghi sổ bảng lương và của phiếu nộp đoàn phí (NSU05).'],
+  pitAccount: ['Số tài khoản trên sổ của đơn vị; phần mềm không tự biết.', 'Nếu tài khoản này còn ghi thuế ngoài lương thì khai tài khoản con riêng cho thuế trên lương, nếu không sẽ luôn báo lệch.'],
   pitOtExempt: [
     'Cách tính phần tiền làm thêm giờ, làm đêm được miễn thuế TNCN khi tính bảng lương.',
     '"Theo thư viện tham số pháp lý" chỉ chọn khi chính sách đổi.',
@@ -70,9 +77,9 @@ const MO_TA: Record<string, string[]> = {
     'Đối tượng của dòng BHXH, BHYT, BHTN phải nộp khi ghi sổ bảng lương và của phiếu nộp BH lẻ theo bảng (NSU05).',
     'Chi nhánh đã thuộc đơn vị BHXH thì phiếu nộp dùng cơ quan nhận của đơn vị (khối Đơn vị BHXH bên dưới).',
   ],
-  remitUnion: ['Đối tượng của dòng KPCĐ, đoàn phí khi ghi sổ bảng lương và của phiếu nộp KPCĐ (NSU05).'],
+  remitUnion: ['Đối tượng của dòng KPCĐ khi ghi sổ bảng lương và của phiếu nộp KPCĐ (NSU05).'],
   remitTax: ['Đối tượng của dòng thuế TNCN phải nộp: bảng lương, đợt thưởng, quyết toán thuế năm, quyết toán nghỉ việc, phiếu nộp thuế (NSU05).'],
-  reasonUnionFee: ['Dòng đoàn phí trừ vào lương khi ghi sổ bảng lương; đối tượng = Công đoàn ở trên. Bảng có đoàn phí mà chưa khai thì không ghi sổ được.'],
+  reasonUnionFee: ['Dòng đoàn phí trừ vào lương khi ghi sổ bảng lương; đối tượng = nơi nhận đoàn phí ở trên. Bảng có đoàn phí mà chưa khai thì không ghi sổ được.'],
   reasonRecovery: ['Dòng thu hồi bồi thường trừ vào lương (bảng lương, quyết toán nghỉ việc); đối tượng = nhân viên. Bảng có khoản này mà chưa khai thì không ghi sổ được.'],
   reasonOtherDeduction: ['Dòng khoản trừ khác vào lương khi ghi sổ bảng lương; đối tượng = nhân viên. Bảng có khoản này mà chưa khai thì không ghi sổ được.'],
   reasonSalaryPayment: [
@@ -91,7 +98,7 @@ const MO_TA: Record<string, string[]> = {
   // [2026-12-18 03:43 PM khanhtd] PHASE-044 — G19 / NT-NS-013: lý do chia chi phí nhân viên luân chuyển (đóng góp)
   reasonCostSplitOut: ['Lý do ở cửa hàng nhà khi chuyển phần chi phí lương của nhân viên đi hỗ trợ cửa hàng khác: Nợ 13681 phải thu nội bộ / Có 641 chi phí lương, đối tượng = chi nhánh nhận.', 'Bắt buộc khi bảng lương có ngày HT ghi cửa hàng được hỗ trợ.'],
   reasonCostSplitIn: ['Lý do ở cửa hàng được hỗ trợ khi nhận phần chi phí lương: Nợ 641 chi phí lương / Có 33681 phải trả nội bộ, đối tượng = chi nhánh nhà.', 'Bắt buộc khi bảng lương có ngày HT ghi cửa hàng được hỗ trợ.'],
-  reasonPayUnionFee: ['Lý do mặc định khi nộp đoàn phí đã trừ lương (NSU05), phiếu riêng với KPCĐ.', 'Để trống thì dùng lý do nộp KPCĐ.'],
+  reasonPayUnionFee: ['Lý do mặc định khi nộp đoàn phí đã trừ lương (NSU05), phiếu riêng với KPCĐ.', 'Để trống thì người lập phiếu phải chọn lý do.'],
   reasonPayPit: ['Lý do mặc định khi nộp thuế TNCN (NSU05).'],
 };
 const DONG_CHUNG: Partial<Record<string, string>> = {
@@ -106,6 +113,9 @@ const LY_DO_DOI = [
   'Vì sao đổi cài đặt — gửi kèm từng khoá vừa đổi, lưu ở lịch sử cấu hình để tra lại sau.',
   'Chỉ là chú thích, không đổi giá trị cài đặt.',
 ].join('\n');
+
+/** Khoá lưu dạng số nguyên và giá trị khi để trống (lõi không nhận chuỗi rỗng cho khoá số). */
+const SO: Record<string, number> = { bankHoldDays: 1, remindDays: 5, advanceMax: 5_000_000, costSplitMinHours: 4 }; // library-ok: mức tạm ứng tối đa của đơn vị (kế toán chốt 21/12/2026), không phải ngưỡng thanh toán không tiền mặt
 
 export function CaiDatForm() {
   const api = useApi();
@@ -131,6 +141,8 @@ export function CaiDatForm() {
       const v = (vals[it.name] ?? '').trim();
       if (it.kind === 'mmdd') { if (v && !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v)) e[it.name] = 'Dạng MM-DD, ví dụ 03-31'; continue; }
       if (it.kind === 'days') { if (v && !(/^\d{1,2}$/.test(v) && Number(v) <= 30)) e[it.name] = 'Số nguyên từ 0 đến 30'; continue; }
+      if (it.kind === 'money') { if (v && !(/^\d{1,10}$/.test(v) && Number(v) <= 1_000_000_000)) e[it.name] = 'Số tiền từ 0 đến 1000000000, chỉ gõ chữ số'; continue; }
+      if (it.kind === 'hours') { if (v && !(/^\d{1,3}$/.test(v) && Number(v) <= 200)) e[it.name] = 'Số giờ nguyên từ 0 đến 200'; continue; }
       if (it.kind === 'text') { if (v.length > 200) e[it.name] = 'Tối đa 200 ký tự'; continue; } // [2026-12-18 08:46 AM khanhtd] PHASE-044 — G16 / NT-NS-008: chữ tự do (đóng góp)
       if (it.kind === 'otExempt') { if (v && !['premium', 'library'].includes(v)) e[it.name] = 'Chọn một trong hai cách'; continue; }
       if (it.kind !== 'levels' && v && !/^[A-Za-z0-9._-]{1,64}$/.test(v)) e[it.name] = 'Mã chỉ gồm chữ, số, dấu chấm, gạch nối, gạch dưới';
@@ -150,7 +162,7 @@ export function CaiDatForm() {
       for (const [name, v] of changed) {
         const raw = (vals[name] ?? '').trim();
         // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: số ngày chặn lưu dạng số (đóng góp)
-        const value = name === 'approvalLevels' ? Number(raw || 1) : (name === 'bankHoldDays' || name === 'remindDays') && raw ? Number(raw) : raw; // [2026-12-17 12:08 PM khanhtd] PHASE-044 — G14: số ngày nhắc lưu dạng số (đóng góp)
+        const value = name === 'approvalLevels' ? Number(raw || 1) : name in SO ? Number(raw || SO[name]) : raw; // [2026-12-17 12:08 PM khanhtd] PHASE-044 — G14: số ngày nhắc lưu dạng số (đóng góp)
         try {
           await api.put(`/api/v1/settings/values/${v.key}`, { value, ...(reason.trim() ? { reason: reason.trim() } : {}) });
           done++;
@@ -193,7 +205,7 @@ export function CaiDatForm() {
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint}>
                         <option value="premium">Chỉ phần trả cao hơn giờ thường</option><option value="library">Theo thư viện tham số pháp lý</option>
                       </select>
-                    : <input className={`input${errs[it.name] ? ' o-loi' : ''}`} value={vals[it.name] ?? ''} disabled={!writable} placeholder={it.kind === 'text' ? '' : it.kind === 'reason' ? 'Mã lý do' : it.kind === 'mmdd' ? '03-31' : it.kind === 'days' ? (it.name === 'remindDays' ? '5' : '3') : 'Mã đối tượng'}
+                    : <input className={`input${errs[it.name] ? ' o-loi' : ''}`} value={vals[it.name] ?? ''} disabled={!writable} placeholder={it.kind === 'text' ? '' : it.kind === 'reason' ? 'Mã lý do' : it.kind === 'mmdd' ? '03-31' : it.name in SO ? String(SO[it.name]) : 'Mã đối tượng'}
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint} />}
                 </Field>
                 <div className="muted">{it.hint}</div>
@@ -215,6 +227,7 @@ export function CaiDatForm() {
       {/* [2026-12-17 12:08 PM khanhtd] PHASE-044 — G14 / NT-NS-002: đợt trả lương, danh mục vùng lương (đóng góp) */}
       <div style={{ marginTop: 12 }}><DotTraLuongPanel /></div>
       <div style={{ marginTop: 12 }}><VungLuongPanel /></div>
+      <div style={{ marginTop: 12 }}><ChucVuPanel /></div>
     </div>
   );
 }

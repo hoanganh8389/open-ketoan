@@ -16,6 +16,7 @@ import { ItemPicker } from '@/components/pickers';
 import { ChonTim, OThang } from './ChonTim';
 import { ChonHangCs } from './ChonHangCs';
 import { num, parseNum } from '@/lib/format';
+import { makeT, useLocale } from '@bizcity/web-shell/i18n';
 
 const branchName = (c: string) => tenChiNhanh.get(c) ?? c;
 
@@ -85,9 +86,12 @@ export function defaultRule(k: PolicyKind): R {
 
 // [2026-12-19 11:59 PM Võ Hoàng] PHASE-047 — I18N đợt 2: ô nhập đọc số theo ngôn ngữ đang chọn (parseNum của lib/format), khớp số đang hiện (đóng góp)
 const toNum = (s: string) => parseNum(s) ?? 0;
-function Num({ value, onChange, money, width = 110, suffix }: { value: number | undefined; onChange: (n: number) => void; money?: boolean; width?: number; suffix?: string }) {
-  // [2026-12-16] ô tiền: ₫ trong ô, chấm nghìn khi gõ, gõ nhanh 500k / 1,5tr; hậu tố khác đ (vd đ/tháng) vẫn hiện phần sau
-  if (money) { const sau = suffix && suffix !== 'đ' ? suffix.replace(/^đs*/, '') : ''; return <span className="row" style={{ gap: 4, alignItems: 'center' }}><OTien width={width + 40} value={value} onChange={(n) => onChange(n ?? 0)} />{sau && <span className="muted">{sau}</span>}</span>; }
+// [2026-12-22 03:42 PM Võ Hoàng] S047-19 — ô tiền không nhận hậu tố đơn vị (OTien đã hiện ₫); ghi chú chưa VAT là cờ `chuaVat`, chữ qua t() — bỏ so hậu tố với 'đ' (đóng góp)
+const CHU_QT = { vi: { chua_vat: ', chưa VAT' }, en: { chua_vat: ', excl. VAT' } };
+function Num({ value, onChange, money, width = 110, suffix, chuaVat }: { value: number | undefined; onChange: (n: number) => void; money?: boolean; width?: number; suffix?: string; chuaVat?: boolean }) {
+  const { locale } = useLocale();
+  // [2026-12-16] ô tiền: ₫ trong ô, chấm nghìn khi gõ, gõ nhanh 500k / 1,5tr
+  if (money) { const t = makeT(locale, { vi: { qt: CHU_QT.vi }, en: { qt: CHU_QT.en } }); return <span className="row" style={{ gap: 4, alignItems: 'center' }}><OTien width={width + 40} value={value} onChange={(n) => onChange(n ?? 0)} />{chuaVat && <span className="muted">{t('qt:chua_vat')}</span>}</span>; }
   return <span className="row" style={{ gap: 4, alignItems: 'center' }}><input className="input num" style={{ width }} value={value === undefined ? '' : money ? num(Number(value)) : String(value)} onChange={(e) => onChange(toNum(e.target.value))} />{suffix && <span className="muted">{suffix}</span>}</span>;
 }
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -124,8 +128,8 @@ export function RuleEditor({ kind, rule, onChange, brands, skus }: { kind: Polic
   switch (kind) {
     case 'trade_discount': return <>
       <Row label="Kiểu chiết khấu"><ChonTim className="input" style={{ width: 160 }} value={rule.amount !== undefined ? 'amount' : 'pct'} onChange={(e) => onChange({ ...(e.target.value === 'amount' ? { amount: 1_000_000 } : { pct: 5 }), ...(rule.apply ? { apply: rule.apply } : {}) })}><option value="pct">Theo %</option><option value="amount">Số tiền cố định</option></ChonTim></Row>
-      {rule.amount !== undefined ? <Row label="Số tiền trên tổng đơn"><Num money width={140} value={rule.amount} onChange={(n) => onChange({ ...rule, amount: n })} suffix="đ" /></Row> : <Row label="Tỷ lệ"><Num width={70} value={rule.pct} onChange={(n) => onChange({ ...rule, pct: n })} suffix="%" /></Row>}
-      <Row label="Áp khi tổng đơn từ"><Num money width={140} value={rule.minOrder} onChange={(n) => onChange({ ...rule, minOrder: n || undefined })} suffix="đ" /><span className="muted" style={{ fontSize: 12, marginLeft: 6 }}>{rule.amount !== undefined ? 'trống = tiền hàng phải lớn hơn số chiết khấu (không bao giờ làm số phải trả âm)' : 'trống = mọi đơn'}; chưa đủ thì không tự áp, chỉ gợi ý mua thêm</span></Row>
+      {rule.amount !== undefined ? <Row label="Số tiền trên tổng đơn"><Num money width={140} value={rule.amount} onChange={(n) => onChange({ ...rule, amount: n })} /></Row> : <Row label="Tỷ lệ"><Num width={70} value={rule.pct} onChange={(n) => onChange({ ...rule, pct: n })} suffix="%" /></Row>}
+      <Row label="Áp khi tổng đơn từ"><Num money width={140} value={rule.minOrder} onChange={(n) => onChange({ ...rule, minOrder: n || undefined })} /><span className="muted" style={{ fontSize: 12, marginLeft: 6 }}>{rule.amount !== undefined ? 'trống = tiền hàng phải lớn hơn số chiết khấu (không bao giờ làm số phải trả âm)' : 'trống = mọi đơn'}; chưa đủ thì không tự áp, chỉ gợi ý mua thêm</span></Row>
     </>;
     case 'item_discount': return <BangChietKhauMa brands={brands} onlySkus={skus} allExclusive={rule.apply === 'exclusive'} items={(rule.items ?? []) as ItemDiscount[]} onChange={(items) => set({ items })} />;
     case 'payment_discount': return <Row label="Tỷ lệ nếu trả đúng hạn"><Num width={70} value={rule.pct} onChange={(n) => set({ pct: n })} suffix="%" /></Row>;
@@ -146,7 +150,7 @@ export function RuleEditor({ kind, rule, onChange, brands, skus }: { kind: Polic
       ]} /></>;
     case 'target_rebate': return <>
       <Row label="Kỳ"><PeriodSelect value={rule.period ?? 'month'} onChange={(period) => set({ period })} /></Row>
-      <Row label="Chỉ tiêu doanh số"><Num money width={150} value={rule.target} onChange={(n) => set({ target: n })} suffix="đ" /></Row>
+      <Row label="Chỉ tiêu doanh số"><Num money width={150} value={rule.target} onChange={(n) => set({ target: n })} /></Row>
       <Rows rows={rule.tiers ?? []} empty={{ fromPct: 100, pct: 0 }} onChange={(tiers) => set({ tiers })} cols={[
         { head: 'Hoàn thành từ', cell: (r, s) => <Num width={60} value={r.fromPct} onChange={(n) => s({ fromPct: n })} suffix="%" /> },
         { head: 'Thưởng', cell: (r, s) => <Num width={60} value={r.pct} onChange={(n) => s({ pct: n })} suffix="% doanh số" /> },
@@ -163,7 +167,7 @@ export function RuleEditor({ kind, rule, onChange, brands, skus }: { kind: Polic
         </span> },
       ]} /></>;
     case 'credit_limit': return <>
-      <Row label="Hạn mức tổng"><Num money width={150} value={rule.limit} onChange={(n) => set({ limit: n })} suffix="đ" /></Row>
+      <Row label="Hạn mức tổng"><Num money width={150} value={rule.limit} onChange={(n) => set({ limit: n })} /></Row>
       <Row label="Cảnh báo khi dùng từ"><Num width={60} value={rule.warnPct ?? 90} onChange={(n) => set({ warnPct: n })} suffix="%" /></Row>
       <div className="muted" style={{ fontSize: 12, margin: '4px 0' }}>Phân bổ cho chi nhánh (để trống nếu chỉ dùng hạn mức tổng):</div>
       <BranchAmounts value={rule.branches ?? {}} onChange={(b) => set({ branches: b })} />
@@ -175,7 +179,7 @@ export function RuleEditor({ kind, rule, onChange, brands, skus }: { kind: Polic
     </>;
     case 'gift_budget': return <>
       <Row label="Mã chương trình quà"><input className="input mono" style={{ width: 200 }} value={rule.program ?? ''} placeholder="Ví dụ TRI-AN-2026" onChange={(e) => set({ program: e.target.value.trim() })} /></Row>
-      <Row label="Ngân sách"><Num money width={150} value={rule.amount} onChange={(n) => set({ amount: n })} suffix="đ" /></Row>
+      <Row label="Ngân sách"><Num money width={150} value={rule.amount} onChange={(n) => set({ amount: n })} /></Row>
     </>;
     case 'trade_support': return <TradeEditor rule={rule} onChange={onChange} />;
     case 'lot_tracking': return <Row label="Số lô, hạn dùng"><ChonTim className="input" style={{ width: 260 }} value={rule.required === false ? '0' : '1'} onChange={(e) => set({ required: e.target.value === '1' })}><option value="1">Bắt buộc khi nhập (không có thì không duyệt được)</option><option value="0">Không bắt buộc</option></ChonTim></Row>;
@@ -290,7 +294,7 @@ function TradeEditor({ rule, onChange }: { rule: R; onChange: (r: R) => void }) 
       {groups.map((g) => <optgroup key={g} label={g}>{CS_LIST.filter((c) => c.group === g).map((c) => <option key={c.code} value={c.code}>{c.code} · {c.name}</option>)}</optgroup>)}
     </ChonTim></Row>
     {info.basis === 'shop' && <>
-      <Row label="Mức mỗi cửa hàng / kỳ"><Num money width={140} value={rule.amount} onChange={(n) => set({ amount: n })} suffix="đ, chưa VAT" /></Row>
+      <Row label="Mức mỗi cửa hàng / kỳ"><Num money width={140} value={rule.amount} onChange={(n) => set({ amount: n })} chuaVat /></Row>
       <Row label="Kỳ"><ChonTim className="input" style={{ width: 130 }} value={rule.cadence ?? 'month'} onChange={(e) => set({ cadence: e.target.value })}><option value="month">Tháng</option><option value="quarter">Quý</option></ChonTim></Row>
       <Row label="Chấm điểm"><ChonTim className="input" style={{ width: 320 }} value={rule.scoring ? '1' : '0'} onChange={(e) => set({ scoring: e.target.value === '1' })}><option value="1">Có — điểm ≥100: 100%, ≥90: 90%, ≥80: 50%, dưới 80: 0</option><option value="0">Không — đủ ảnh, được duyệt là nhận đủ</option></ChonTim></Row>
       <Row label="Hạn nộp ảnh (ngày trong tháng)"><Num width={60} value={rule.photoDueDay ?? 20} onChange={(n) => set({ photoDueDay: Math.min(31, Math.max(1, n)) })} /></Row>
@@ -299,13 +303,13 @@ function TradeEditor({ rule, onChange }: { rule: R; onChange: (r: R) => void }) 
       <Rows<R> rows={rule.shops ?? []} empty={{ branch: '', level: '', amount: undefined }} onChange={(shops) => set({ shops })} cols={[
         { head: 'Cửa hàng', cell: (r, s2) => <div style={{ width: 260 }}><BranchPicker value={r.branch ?? ''} onChange={(c) => s2({ branch: c })} activeOnly /></div> },
         { head: 'Mức đăng ký', cell: (r, s2) => <input className="input" style={{ width: 160 }} placeholder="Mức 36 lon / Kệ Standee" value={r.level ?? ''} onChange={(e) => s2({ level: e.target.value })} /> },
-        { head: 'Tiền / kỳ', cell: (r, s2) => <Num money width={120} value={r.amount} onChange={(n) => s2({ amount: n || undefined })} suffix="đ" /> },
+        { head: 'Tiền / kỳ', cell: (r, s2) => <Num money width={120} value={r.amount} onChange={(n) => s2({ amount: n || undefined })} /> },
       ]} />
     </>}
     {info.basis === 'order' && <>
       <Row label="Ngưỡng mỗi đơn"><Num width={80} value={rule.threshold} onChange={(n) => set({ threshold: n })} /><input className="input" style={{ width: 90 }} value={rule.unit ?? 'Thùng'} onChange={(e) => set({ unit: e.target.value })} /></Row>
       <Row label="Hàng khuyến mại"><ChonTim className="input" style={{ width: 320 }} value={rule.excludePromo === false ? '0' : '1'} onChange={(e) => set({ excludePromo: e.target.value === '1' })}><option value="1">Không tính vào ngưỡng</option><option value="0">Tính cả hàng khuyến mại</option></ChonTim></Row>
-      <Row label="NCC hỗ trợ / ĐVT (nếu có)"><Num money width={110} value={rule.freightRate} onChange={(n) => set({ freightRate: n || undefined })} suffix="đ" /></Row>
+      <Row label="NCC hỗ trợ / ĐVT (nếu có)"><Num money width={110} value={rule.freightRate} onChange={(n) => set({ freightRate: n || undefined })} /></Row>
     </>}
     {info.basis === 'opening' && <>
       {/* [2026-12-16] CSTM — lịch khai trương: tới gần ngày phần mềm nhắc để báo NCC giao hàng / PG / POSM */}
@@ -331,11 +335,11 @@ function TradeEditor({ rule, onChange }: { rule: R; onChange: (r: R) => void }) 
       <Rows<R> rows={rule.rates ?? []} empty={{ label: '', unit: '', rate: 0 }} onChange={(rates) => set({ rates })} cols={[
         { head: 'Áp cho hàng (nhóm hoặc mã)', cell: (r, s) => (info.basis === 'sellout' ? <ChonHangCs v={r} onChange={(x) => s(x)} /> : <input className="input" style={{ width: 180 }} value={r.label ?? ''} onChange={(e) => s({ label: e.target.value })} />) },
         { head: 'ĐVT', cell: (r, s) => <input className="input" style={{ width: 80 }} value={r.unit ?? ''} onChange={(e) => s({ unit: e.target.value })} /> },
-        { head: 'Mức', cell: (r, s) => <Num money width={110} value={r.rate} onChange={(n) => s({ rate: n })} suffix="đ" /> },
+        { head: 'Mức', cell: (r, s) => <Num money width={110} value={r.rate} onChange={(n) => s({ rate: n })} /> },
       ]} />
-      {!(rule.rates ?? []).length && <Row label="Số tiền cố định / kỳ"><Num money width={140} value={rule.amount} onChange={(n) => set({ amount: n || undefined })} suffix="đ" /></Row>}
+      {!(rule.rates ?? []).length && <Row label="Số tiền cố định / kỳ"><Num money width={140} value={rule.amount} onChange={(n) => set({ amount: n || undefined })} /></Row>}
     </>}
-    {(info.basis === 'none' || info.basis === 'invoice') && <Row label="Số tiền (nếu có)"><Num money width={140} value={rule.amount} onChange={(n) => set({ amount: n || undefined })} suffix="đ" /></Row>}
+    {(info.basis === 'none' || info.basis === 'invoice') && <Row label="Số tiền (nếu có)"><Num money width={140} value={rule.amount} onChange={(n) => set({ amount: n || undefined })} /></Row>}
     <Row label="Cần xác minh"><label className="row" style={{ gap: 6 }}><input type="checkbox" checked={Boolean(rule.needsVerify)} onChange={(e) => set({ needsVerify: e.target.checked || undefined })} /><span className="muted" style={{ fontSize: 12 }}>Điều khoản hợp đồng chưa rõ — đối soát sẽ nhắc kiểm lại</span></label></Row>
     <Row label="Ghi chú"><input className="input" style={{ width: 420 }} value={rule.note ?? ''} onChange={(e) => set({ note: e.target.value || undefined })} /></Row>
   </>;

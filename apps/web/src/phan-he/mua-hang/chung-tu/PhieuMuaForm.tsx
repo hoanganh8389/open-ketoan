@@ -36,7 +36,7 @@ import { ChonPhieuNhapCho, dongTuPhieuNhap } from './NhapTruoc';
 import { ThemBoPhanNhanh, ThemDanhMucNhanh, ThemKhoNhanh } from '@/components/phieu-hang/ThemDanhMucNhanh';
 import { useKiemLoi } from '@/components/useKiemLoi';
 import { bangDan, soDan } from '@/lib/danExcel';
-import { readTable, phieuNhapZ, REBATE_AS_TEXT, khongGanHang, type RebateAs } from '@bizcity/mua-hang-domain';
+import { readTable, phieuNhapZ, REBATE_AS_TEXT, khongGanHang, laCkTrenPhieu, type RebateAs } from '@bizcity/mua-hang-domain';
 import { XuatVatO, useQuyenXuatVat, MSG_XUAT_VAT_KHONG_QUYEN } from '@/components/XuatVatO';
 import { Link } from 'react-router-dom';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -63,7 +63,7 @@ import { useKhoanMucCay } from '@/lib/khoanMuc';
 import { workBranch } from '@/lib/workBranch';
 import { AccountPicker, ItemPicker, ListPicker, PartnerPicker, useAccountList } from '@/components/pickers';
 import { useNhomHang } from '@/components/CayNhomHang';
-import { GOODS_KINDS, KIND_LABEL, P, STATUS_LABEL, TAX_LABEL, contractFor, lastUsed, today, purchaseApi, useBrands, useNames, useSupplierBrands, vnd, type Analysis, type Attachment, type MhData, type StoredDoc, type DongTon } from '../du-lieu';
+import { GOODS_KINDS, KIND_LABEL, P, STATUS_LABEL, TAX_LABEL, contractFor, lastUsed, tinhTrangHd, today, purchaseApi, useBrands, useNames, useSupplierBrands, vnd, type Analysis, type Attachment, type MhData, type StoredDoc, type DongTon } from '../du-lieu';
 import { CheckList, UsageBar, dmy, statusBadge } from '../chung';
 import { ChonMatHang, type CatalogItem } from '../thanh-phan/ChonMatHang';
 import { NhapExcelChung } from '../thanh-phan/NhapExcelChung';
@@ -1416,7 +1416,7 @@ export function PhieuMuaForm({ value, data, onClose, onSaved, onOpen, khoiPhuc, 
   const coKhoDong = !isOrder && showKho;
   // [2026-12-12 02:00 PM Nguyễn Văn Thủy] TACHZ — cột dòng không hoá đơn, ghi xong tách sang phiếu Z (số + "Z") (đóng góp)
   // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Z đổi thành cột "Xuất VAT" (mặc định tích) ở đơn đặt và phiếu mua — bỏ tích = không hoá đơn (phiếu mua: ghi xong tách sang
-  //   phiếu số + "Z"; đơn đặt: phiếu nhập lập từ đơn kế thừa). Phiếu Z (ô Hoá đơn = Z) mọi dòng bỏ tích, khoá. Đổi ô cần quyền thue:bo-tich-xuat-vat (đóng góp)
+  //   phiếu số + "Z"; đơn đặt: phiếu nhập lập từ đơn kế thừa). Phiếu Z (ô Hoá đơn = Z) mọi dòng bỏ tích, khoá. Đổi ô cần quyền thue:vat-flag-clear (đóng góp)
   const coCotXuatVat = v.kind === 'receipt' || v.kind === 'order';
   const phieuZ = v.kind === 'receipt' && (v.invoicePlan?.mode ?? 'with_goods') === 'none';
   const quyenXuatVat = useQuyenXuatVat();
@@ -2262,7 +2262,8 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                       </>;
                     })()}
                     {/* [2026-11-25 12:00 AM Nguyễn Văn Thủy] bỏ dòng Hạn thanh toán dưới ô hợp đồng (hạn thanh toán ở khối Tổng tiền, Trợ lý); nút Lấy từ hợp đồng ở thanh công cụ bảng hàng (đóng góp) */}
-                    {hd && hd.statusText !== 'Đang hiệu lực' && !readOnly && <span className="mh-warn" style={{ fontSize: 11 }}>Hợp đồng {hd.statusText.toLowerCase()}{hd.endDate ? ` (đến ${dmy(hd.endDate)})` : ''}</span>}
+                    {/* [2026-12-22 04:10 PM Võ Hoàng] S047-19 — lát B: cảnh báo hợp đồng không còn hiệu lực theo mã tình trạng, không so chữ (đóng góp) */}
+                    {hd && tinhTrangHd(hd) !== 'active' && !readOnly && <span className="mh-warn" style={{ fontSize: 11 }}>Hợp đồng {hd.statusText.toLowerCase()}{hd.endDate ? ` (đến ${dmy(hd.endDate)})` : ''}</span>}
                     {/* [2026-11-25 12:00 AM Nguyễn Văn Thủy] hợp đồng áp cho chi nhánh khai hoặc chi nhánh con của nó; đơn đặt xét các chi nhánh NHẬN (không xét chi nhánh lập chứng từ) (đóng góp) */}
                     {hd && hd.branchCodes.length > 0 && !readOnly && (() => { const ngoai = (isOrder ? nhanDs : [v.branchCode]).filter((b) => b && !hdApCho(hd.branchCodes, b));
                       return ngoai.length ? <span className="mh-warn" style={{ fontSize: 11 }} title={`Hợp đồng ${hd.code} khai ${hd.branchCodes.length} chi nhánh — sửa ở hợp đồng (bước Thông tin hợp đồng) nếu cần áp thêm`}>Hợp đồng không áp cho chi nhánh {isOrder ? 'nhận ' : ''}{ngoai.join(', ')}</span> : null; })()}
@@ -3207,7 +3208,8 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
                     {v.kind === 'receipt' && dong('hd', 'Hợp đồng', !v.contractCode ? 'không chọn (không bắt buộc)' : lechHd.length ? `${v.contractCode} · chênh ${tongChenh > 0 ? '+' : '−'}${fmt0(Math.abs(tongChenh))} đ` : ds.some((l) => chenhHd(l)) ? `${v.contractCode} · đúng giá` : `${v.contractCode} · hợp đồng chưa khai giá các mã này`, lechHd.length > 0 || !ds.some((l) => chenhHd(l)))}
                     {/* [2026-12-15 01:30 PM Nguyễn Văn Thủy] CSMUA — Trợ lý chỉ đối chiếu: phiếu đang hưởng chính sách nào, của hợp đồng hay NGOÀI hợp đồng; chính sách nháp của NCC chưa áp (đóng góp) */}
                     {(() => {
-                      const ma = [...new Set(calc.trace.map((x) => x.policy).filter((c) => c && c !== 'Trên phiếu'))];
+                      // [2026-12-22 04:08 PM Võ Hoàng] S047-19 — lát C: bỏ CK ghi tay qua laCkTrenPhieu, không so chữ (đóng góp)
+                      const ma = [...new Set(calc.trace.map((x) => x.policy).filter((c) => c && !laCkTrenPhieu({ policy: c })))];
                       const csAp = ma.map((c) => data.policies.find((p) => p.code === c)).filter((p): p is Policy => Boolean(p));
                       const ngoai = csAp.filter((p) => !p.scope.contractCode);
                       const nhap = data.policies.filter((p) => (String(p.docStatus) === 'draft' || String(p.docStatus) === 'pending') && (!p.scope.partnerCode || p.scope.partnerCode === v.partnerCode) && (!p.scope.contractCode || p.scope.contractCode === v.contractCode));

@@ -10,9 +10,10 @@
  */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-032: copy từ hoá đơn bán lẻ / đơn đặt hàng (đóng góp)
 // [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-023: màn Đơn đặt hàng (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BranchPicker, DataGrid, ErrorBox, Field, Loading, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useMutation, useNutBang, useQuery, useQueryClient,
+  useT, BranchPicker, DataGrid, ErrorBox, Field, Loading, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useMutation, useNutBang, useQuery, useQueryClient,
   type GridColumn, type LuaChonThem,
 } from '@ketoan/ui-kit';
 import { HOLD_KEY, M, STATUS, WHOLESALE_KEY, groupPaste, parsePaste, today, vnd, type Order, type Status } from '../lib';
@@ -34,6 +35,7 @@ const cols: GridColumn<Order>[] = [
 ];
 
 function ListTab() {
+  const { t } = useT();
   const api = useApi();
   const can = useCan();
   const [status, setStatus] = useState<'' | Status>('');
@@ -72,18 +74,18 @@ function ListTab() {
         boLoc={bl.boLoc(<>
           <div className="field"><label>Trạng thái</label>
             <select className="select input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value as Status | '')}>
-              <option value="">Tất cả</option>
+              <option value="">{t('ketoan:choice.all')}</option>
               {(Object.keys(STATUS) as Status[]).map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}
             </select></div>
-          <div className="field"><label>Tìm</label>
+          <div className="field"><label>{t('ketoan:action.search')}</label>
             <input className="input" placeholder="Số đơn, khách, SĐT, ghi chú" value={bl.nhap.search} onChange={(e) => bl.dat('search', e.target.value)} /></div>
-          <div className="field"><label>Nguồn</label>
+          <div className="field"><label>{t('ketoan:field.source')}</label>
             <select className="select input" value={bl.nhap.source} onChange={(e) => bl.dat('source', e.target.value)}>
-              <option value="">Tất cả</option><option value="manual">Lập tay</option><option value="livestream">Livestream</option>
+              <option value="">{t('ketoan:choice.all')}</option><option value="manual">Lập tay</option><option value="livestream">Livestream</option>
             </select></div>
           <div className="field"><label>Loại bán</label>
             <select className="select input" value={bl.nhap.saleType} title="Lọc theo Loại bán của đơn" onChange={(e) => bl.dat('saleType', e.target.value)}>
-              <option value="">Tất cả</option><option value="retail">Bán lẻ</option><option value="wholesale">Bán buôn</option>
+              <option value="">{t('ketoan:choice.all')}</option><option value="retail">Bán lẻ</option><option value="wholesale">Bán buôn</option>
             </select></div>
         </>)}
         chon={{ so: ch.so, boChon: ch.boChon, thaoTac: mot ? <>
@@ -92,7 +94,7 @@ function ListTab() {
         </> : <span className="muted">Chọn một đơn để mở / copy</span> }} />
       {copy && (
         <div className="card card-body row" style={{ gap: 8, marginBottom: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <Field label="Nguồn">
+          <Field label={t('ketoan:field.source')}>
             <select className="input" value={copy.from} onChange={(e) => setCopy({ ...copy, from: e.target.value as typeof copy.from })}>
               <option value="pos">Đơn máy bán (mã đơn)</option><option value="sale">Phiếu bán BH10 đã duyệt</option><option value="order">Đơn đặt hàng</option>
             </select>
@@ -100,7 +102,7 @@ function ListTab() {
           <Field label="Mã / số gốc"><input className="input" value={copy.no} placeholder="vd CN02BT10005" onChange={(e) => setCopy({ ...copy, no: e.target.value })} /></Field>
           <Field label="Cửa hàng" hint={copy.from === 'sale' ? 'Bắt buộc với phiếu BH10' : 'Khi mã có ở nhiều cửa hàng'}><BranchPicker value={copy.branchCode} onChange={(v) => setCopy({ ...copy, branchCode: v })} /></Field>
           <button className="btn btn-primary" disabled={!copy.no.trim() || doCopy.isPending} title="Đơn nháp mới cùng khách, hàng, số lượng; giá + khuyến mại tính theo hôm nay" onClick={() => doCopy.mutate()}>Lập đơn</button>
-          <button className="btn" onClick={() => { setCopy(null); doCopy.reset(); }}>Thôi</button>
+          <button className="btn" onClick={() => { setCopy(null); doCopy.reset(); }}>{t('ketoan:action.dismiss')}</button>
           {doCopy.error && <ErrorBox error={errorText(doCopy.error)} />}
         </div>
       )}
@@ -159,6 +161,7 @@ function ImportTab() {
 type Wh = { code: string; name: string; branchCode: string; branchName: string; isActive: boolean; typeCode: string };
 
 function SettingsTab() {
+  const { t } = useT();
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
@@ -211,8 +214,8 @@ function SettingsTab() {
         ] satisfies GridColumn<[string, string]>[]}
       />
       {save.error && <ErrorBox error={errorText(save.error)} />}
-      {save.isSuccess && <span className="badge badge-ok">Đã ghi</span>}
-      <button className="btn btn-primary" style={{ width: 120 }} disabled={!writable || save.isPending} title={writable ? 'Ghi cấu hình (có lịch sử ai đổi, lúc nào)' : 'Cần quyền settings:write'} onClick={() => save.mutate()}>Ghi</button>
+      {save.isSuccess && <span className="badge badge-ok">{t('ketoan:status.recorded')}</span>}
+      <button className="btn btn-primary" style={{ width: 120 }} disabled={!writable || save.isPending} title={writable ? 'Ghi cấu hình (có lịch sử ai đổi, lúc nào)' : 'Cần quyền settings:write'} onClick={() => save.mutate()}>{t('ketoan:action.save')}</button>
       <div style={{ borderTop: '1px solid var(--border, #ddd)', paddingTop: 10 }}><b>Lý do xuất bán buôn</b><div className="muted">
         Phiếu bán Loại bán = Bán buôn (BH10, phiếu sinh từ đơn bán buôn) ghi sổ mang lý do này (ví dụ "Xuất bán buôn") — sổ chi tiết lọc theo lý do
         để xem riêng doanh thu bán buôn. Tài khoản doanh thu hiện vẫn theo Quy tắc hạch toán (ACC41); tách tài khoản doanh thu bán buôn riêng (51112)
@@ -225,7 +228,7 @@ function SettingsTab() {
           {wReason && !(reasons.data ?? []).some((r) => r.code === wReason) && <option value={wReason}>{wReason} (không có trong danh mục lý do)</option>}
         </select>
         <button className="btn btn-primary" disabled={!writable || saveReason.isPending} title={writable ? 'Ghi lý do xuất bán buôn (có lịch sử ai đổi, lúc nào)' : 'Cần quyền settings:write'} onClick={() => saveReason.mutate()}>Ghi lý do</button>
-        {saveReason.isSuccess && <span className="badge badge-ok">Đã ghi</span>}
+        {saveReason.isSuccess && <span className="badge badge-ok">{t('ketoan:status.recorded')}</span>}
       </div>
       {saveReason.error && <ErrorBox error={errorText(saveReason.error)} />}
     </section>

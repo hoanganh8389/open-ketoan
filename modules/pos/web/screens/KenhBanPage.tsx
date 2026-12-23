@@ -1,12 +1,13 @@
 /**
  * Kênh bán hàng (phiếu NT-BH-031, như màn CH18 của phần mềm cũ). Thẻ "Danh mục kênh": mã, tên, loại online / offline, thứ tự, đang dùng —
- * Thêm (pos:kenh-ban-lap), Sửa / Dùng lại (pos:kenh-ban-sua), Ngừng dùng (pos:kenh-ban-xoa; kênh đã dùng không xoá — ECP-13). Máy bán thấy
+ * Thêm (pos:sales-channel-create), Sửa / Dùng lại (pos:sales-channel-update), Ngừng dùng (pos:sales-channel-delete; kênh đã dùng không xoá — ECP-13). Máy bán thấy
  * danh sách mới sau khi khởi động lại. Thẻ "Bán hàng theo kênh" (pos:report): kênh × cửa hàng × khoảng ngày — số đơn, doanh thu, khuyến mại,
  * trả hàng, thực thu; tổng online / offline; gồm đơn máy bán và phiếu bán BH10; Excel. Xem danh mục bằng catalog:read.
  */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-031: màn Kênh bán hàng + báo cáo bán theo kênh (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ErrorBox, Field, KpiCards, Loading, Modal, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useMutation, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { useT, DataGrid, ErrorBox, Field, KpiCards, Loading, Modal, PageHeader, TheDanhSach, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useMutation, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
 import { M, ky } from '../lib';
 
 type Kind = 'online' | 'offline';
@@ -66,6 +67,7 @@ export function KenhBanPage() {
 }
 
 function ChannelList() {
+  const { t } = useT();
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
@@ -89,20 +91,20 @@ function ChannelList() {
   const mot = ch.so === 1 ? ch.daChon[0]! : null;
   const dangDung = ch.daChon.filter((c) => c.active);
   const daNgung = ch.daChon.filter((c) => !c.active);
-  const sua = (c: Channel) => { if (can('pos:kenh-ban-sua')) setForm({ edit: c }); };
+  const sua = (c: Channel) => { if (can('pos:sales-channel-update')) setForm({ edit: c }); };
   // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — Thêm · Sửa · Ngừng / Dùng lại trên thanh (đóng góp)
   const nb = useNutBang();
   const themKenh = { key: 'kenh', label: 'Thêm kênh bán hàng', onClick: () => setForm({ edit: null }) };
   return (
     <div>
       <ThanhDanhSach huongDan="pos-kenh-ban" lamMoi={() => void q.refetch()} bang={nb}
-        {...(can('pos:kenh-ban-lap') ? { them: { chinh: themKenh, luaChon: [] } } : {})}
+        {...(can('pos:sales-channel-create') ? { them: { chinh: themKenh, luaChon: [] } } : {})}
         chon={{ so: ch.so, boChon: ch.boChon, thaoTac: (
           <>
-            {can('pos:kenh-ban-sua') && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Sửa kênh đã chọn (hoặc bấm đúp dòng)' : 'Chọn một kênh để sửa'} onClick={() => mot && setForm({ edit: mot })}>Sửa</button>}
-            {can('pos:kenh-ban-xoa') && <button type="button" className="btn btn-sm" disabled={!dangDung.length || toggle.isPending}
+            {can('pos:sales-channel-update') && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Sửa kênh đã chọn (hoặc bấm đúp dòng)' : 'Chọn một kênh để sửa'} onClick={() => mot && setForm({ edit: mot })}>{t('modal.edit')}</button>}
+            {can('pos:sales-channel-delete') && <button type="button" className="btn btn-sm" disabled={!dangDung.length || toggle.isPending}
               title="Không xoá kênh: kênh đã dùng chỉ ngừng dùng. Máy bán lấy danh sách kênh đang dùng khi khởi động." onClick={() => toggle.mutate(dangDung)}>Ngừng dùng{dangDung.length ? ` (${dangDung.length})` : ''}</button>}
-            {can('pos:kenh-ban-sua') && <button type="button" className="btn btn-sm" disabled={!daNgung.length || toggle.isPending} onClick={() => toggle.mutate(daNgung)}>Dùng lại{daNgung.length ? ` (${daNgung.length})` : ''}</button>}
+            {can('pos:sales-channel-update') && <button type="button" className="btn btn-sm" disabled={!daNgung.length || toggle.isPending} onClick={() => toggle.mutate(daNgung)}>Dùng lại{daNgung.length ? ` (${daNgung.length})` : ''}</button>}
           </>
         ) }} />
       {msg && <div className="alert alert-ok" style={{ margin: '0 12px 6px' }}>{msg}</div>}
@@ -117,6 +119,7 @@ function ChannelList() {
 }
 
 function ChannelForm({ edit, onClose, onDone }: { edit: Channel | null; onClose: () => void; onDone: (m: string) => void }) {
+  const { t } = useT();
   const api = useApi();
   const [f, setF] = useState({ code: edit?.code ?? '', name: edit?.name ?? '', kind: (edit?.kind ?? 'online') as Kind, sortOrder: edit ? String(edit.sortOrder) : '' });
   const save = useMutation({
@@ -128,18 +131,18 @@ function ChannelForm({ edit, onClose, onDone }: { edit: Channel | null; onClose:
   });
   return (
     <Modal title={edit ? `Sửa kênh ${edit.code}` : 'Thêm kênh bán hàng'} onClose={onClose} footer={<div className="row" style={{ gap: 8 }}>
-      <button type="button" className="btn btn-primary" disabled={save.isPending || !f.name.trim() || (!edit && !f.code.trim())} onClick={() => save.mutate()}>Lưu</button>
-      <button type="button" className="btn" onClick={onClose}>Đóng</button></div>}>
+      <button type="button" className="btn btn-primary" disabled={save.isPending || !f.name.trim() || (!edit && !f.code.trim())} onClick={() => save.mutate()}>{t('common.save')}</button>
+      <button type="button" className="btn" onClick={onClose}>{t('ui.close')}</button></div>}>
       <Field label="Mã kênh (*)" hint="Chữ in hoa không dấu, số, gạch dưới — vd TMDT_TIKTOK. Không đổi sau khi tạo.">
         <input className="input" value={f.code} disabled={Boolean(edit)} onChange={(e) => setF({ ...f, code: e.target.value.toUpperCase() })} />
       </Field>
       <Field label="Tên kênh (*)"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-      <Field label="Loại">
+      <Field label={t('ketoan:field.type')}>
         <select className="input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as Kind })}>
           <option value="online">Online</option><option value="offline">Offline</option>
         </select>
       </Field>
-      <Field label="Thứ tự" hint="Nhỏ hiện trước trên máy bán; trống = cuối danh sách"><input className="input" type="number" value={f.sortOrder} onChange={(e) => setF({ ...f, sortOrder: e.target.value })} /></Field>
+      <Field label={t('ketoan:field.sort_order')} hint="Nhỏ hiện trước trên máy bán; trống = cuối danh sách"><input className="input" type="number" value={f.sortOrder} onChange={(e) => setF({ ...f, sortOrder: e.target.value })} /></Field>
       {save.error && <div style={{ gridColumn: '1 / -1' }}><ErrorBox error={errorText(save.error)} /></div>}
     </Modal>
   );
@@ -149,6 +152,7 @@ function ChannelForm({ edit, onClose, onDone }: { edit: Channel | null; onClose:
 const LOC_KHACH = { groups: '', member: '', ctype: '', newOld: '', tiers: '' };
 
 function ChannelReport() {
+  const { t } = useT();
   const api = useApi();
   const d = today();
   // [2026-11-29 11:59 PM Võ Hoàng] NGHIEM-THU — NT-BH-071: lọc nhóm / loại khách (NK4) — nhóm DM08, thành viên / vãng lai, cá nhân / DN, mới / cũ, hạng lúc mua (đóng góp)
@@ -173,17 +177,17 @@ function ChannelReport() {
           </Field>
           <Field label="Thành viên / Vãng lai">
             <select className="input" value={draft.member} onChange={(e) => bl.dat('member', e.target.value)}>
-              <option value="">Tất cả</option><option value="member">Thành viên (có chọn khách)</option><option value="guest">Vãng lai (không chọn khách)</option>
+              <option value="">{t('ketoan:choice.all')}</option><option value="member">Thành viên (có chọn khách)</option><option value="guest">Vãng lai (không chọn khách)</option>
             </select>
           </Field>
           <Field label="Cá nhân / DN">
             <select className="input" value={draft.ctype} onChange={(e) => bl.dat('ctype', e.target.value)}>
-              <option value="">Tất cả</option><option value="personal">Cá nhân</option><option value="business">Doanh nghiệp</option>
+              <option value="">{t('ketoan:choice.all')}</option><option value="personal">Cá nhân</option><option value="business">Doanh nghiệp</option>
             </select>
           </Field>
           <Field label="Khách mới / cũ">
             <select className="input" value={draft.newOld} onChange={(e) => bl.dat('newOld', e.target.value)}>
-              <option value="">Tất cả</option><option value="new">Mới (mua lần đầu trong kỳ)</option><option value="old">Cũ</option>
+              <option value="">{t('ketoan:choice.all')}</option><option value="new">Mới (mua lần đầu trong kỳ)</option><option value="old">Cũ</option>
             </select>
           </Field>
           <Field label="Hạng lúc mua" hint="Tên hạng, cách nhau dấu phẩy"><input className="input" value={draft.tiers} placeholder="Vàng" onChange={(e) => bl.dat('tiers', e.target.value)} /></Field>

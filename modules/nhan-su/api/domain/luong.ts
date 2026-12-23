@@ -84,6 +84,7 @@ export type PayResult = {
   gross: number;
   hourRate: number;
   insSalary: { bhxh: number; bhtn: number; contributes: boolean };
+  wageRegion?: number; // vùng lương lúc tính (bảng tính trước 21/12/2026 không có)
   employeeIns: { bhxh: number; bhyt: number; bhtn: number; total: number };
   employerIns: { bhxh: number; bhyt: number; bhtn: number; kpcd: number; total: number };
   unionFee: number;

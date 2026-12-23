@@ -1,18 +1,24 @@
 // [2026-12-02 10:49 AM kiennt] NT-MH-039 — nút "Thêm ▾": bấm phần chữ lập loại phiếu của thẻ đang xem, bấm mũi tên chọn loại khác (đóng góp)
 // [2026-12-02 05:13 PM kiennt] NT-MH-039 — chuyển từ phân hệ Mua hàng ra components/khung để mọi màn dùng chung (đóng góp)
+// [2026-12-22 11:38 AM Võ Hoàng] S047-46 — chữ của Thêm ▾ và menu dòng qua t(); lựa chọn Thêm có `quyen` + `can` (không có quyền thì ẩn) (đóng góp)
 /** Nút có menu: `NutThemChungTu` (Thêm ▾ tách đôi), `ChucNangDong` (cột Chức năng của dòng: một việc chính + ▾ việc phụ), `NutMenu` (nút chữ / biểu tượng mở danh sách việc). */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import './khung.css';
 import { ChevronDown, Plus } from 'lucide-react';
+import { useT } from '@bizcity/web-shell/i18n';
 
-export interface LuaChonThem { key: string; label: string; onClick: () => void }
+export interface LuaChonThem { key: string; label: string; onClick: () => void; /** Quyền cần có để thấy lựa chọn này (hỏi qua `can` của thanh). */ quyen?: string }
 
 /**
  * Nút thêm chứng từ: phần chính lập `chinh` (loại phiếu của thẻ đang xem); không có `chinh` (thẻ Tất cả) thì phần chính mở danh sách.
- * Danh sách: các loại của thẻ đang xem đứng trước, rồi các loại khác.
+ * Danh sách: các loại của thẻ đang xem đứng trước, rồi các loại khác. Lựa chọn có `quyen` mà `can` trả false thì ẩn; không còn gì thì không vẽ nút.
  */
-export function NutThemChungTu({ chinh, luaChon }: { chinh?: LuaChonThem; luaChon: LuaChonThem[] }) {
+export function NutThemChungTu({ chinh: chinhKhai, luaChon: dsKhai, can }: { chinh?: LuaChonThem; luaChon: LuaChonThem[]; can?: (quyen: string) => boolean }) {
+  const { t } = useT();
+  const duoc = (l: LuaChonThem) => !l.quyen || !can || can(l.quyen);
+  const chinh = chinhKhai && duoc(chinhKhai) ? chinhKhai : undefined;
+  const luaChon = dsKhai.filter(duoc);
   const [mo, setMo] = useState(false);
   const [at, setAt] = useState({ top: 0, left: 0 });
   const ref = useRef<HTMLSpanElement>(null);
@@ -27,13 +33,14 @@ export function NutThemChungTu({ chinh, luaChon }: { chinh?: LuaChonThem; luaCho
     document.addEventListener('keydown', phim);
     return () => { document.removeEventListener('mousedown', dong); document.removeEventListener('keydown', phim); };
   }, [mo]);
+  if (!chinh && !luaChon.length && (chinhKhai || dsKhai.length)) return null;
   return (
     <span className="ct-them" ref={ref}>
-      <button type="button" className="btn btn-sm ct-them-chinh" onClick={() => (chinh ? chinh.onClick() : bat())} title={chinh ? `Lập ${chinh.label.toLowerCase()}` : 'Chọn loại chứng từ cần lập'}>
-        <Plus size={14} /> Thêm
+      <button type="button" className="btn btn-sm ct-them-chinh" onClick={() => (chinh ? chinh.onClick() : bat())} title={chinh ? t('ketoan:toolbar.create_kind', { kind: chinh.label.toLowerCase() }) : t('ketoan:toolbar.choose_kind')}>
+        <Plus size={14} /> {t('ketoan:action.add')}
       </button>
       {/* [2026-12-02 06:18 PM kiennt] NT-MH-039 — không có lựa chọn phụ (vd Thêm hợp đồng): chỉ một nút, không mũi tên (đóng góp) */}
-      {luaChon.length > 0 && <button type="button" className="btn btn-sm ct-them-mui" onClick={bat} aria-expanded={mo} aria-label="Chọn loại chứng từ khác" title="Chọn loại chứng từ khác"><ChevronDown size={14} /></button>}
+      {luaChon.length > 0 && <button type="button" className="btn btn-sm ct-them-mui" onClick={bat} aria-expanded={mo} aria-label={t('ketoan:toolbar.choose_other_kind')} title={t('ketoan:toolbar.choose_other_kind')}><ChevronDown size={14} /></button>}
       {mo && createPortal(
         <div ref={menuRef} className="pbtn-menu ct-them-menu" role="menu" style={{ top: at.top, left: at.left }}>
           {luaChon.map((l) => <button key={l.key} type="button" role="menuitem" onClick={() => { setMo(false); l.onClick(); }}>{l.label}</button>)}
@@ -48,6 +55,7 @@ export function NutThemChungTu({ chinh, luaChon }: { chinh?: LuaChonThem; luaCho
 /** Ô Chức năng của một dòng: nút chính là chữ xanh; ▾ mở danh sách thao tác phụ (canh phải dưới ô). */
 // [2026-12-04 kiennt] NT-MH-048 — `chinhMoMenu`: nút chính mở menu ▾ (vd Lập phiếu nhập khi đơn còn nhiều chi nhánh — chọn chi nhánh trong menu) (đóng góp)
 export function ChucNangDong({ chinh, onChinh, phu, chinhMoMenu }: { chinh: string; onChinh?: () => void; /** Thao tác phụ ở mũi tên ▾ (không khai = không mũi tên). */ phu?: ReactNode; /** Bấm nút chính cũng mở menu thao tác phụ. */ chinhMoMenu?: boolean }) {
+  const { t } = useT();
   const [mo, setMo] = useState(false);
   const [at, setAt] = useState({ top: 0, right: 0 });
   const ref = useRef<HTMLSpanElement>(null);
@@ -71,11 +79,12 @@ export function ChucNangDong({ chinh, onChinh, phu, chinhMoMenu }: { chinh: stri
     return () => { document.removeEventListener('mousedown', dong); document.removeEventListener('keydown', phim); window.removeEventListener('scroll', cuon, true); window.removeEventListener("pbtn:xong", inXong); };
   }, [mo]);
   const bat = () => { const r = ref.current?.getBoundingClientRect(); if (r) setAt({ top: r.bottom + 4, right: window.innerWidth - r.right }); setMo((v) => !v); };
+  const khac = t('ketoan:toolbar.more_actions');
   return (
     <span className="ct-chuc-nang" ref={ref} onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
       <button type="button" className="ct-xem" onClick={chinhMoMenu ? bat : onChinh} aria-expanded={chinhMoMenu ? mo : undefined}>{chinh}</button>
       {/* [2026-12-02 06:41 PM kiennt] NT-MH-039 — không có thao tác phụ: chỉ thao tác chính, không mũi tên (đóng góp) */}
-      {phu ? <button type="button" className="ct-xem-mui" onClick={bat} aria-expanded={mo} aria-label="Thao tác khác" title="Thao tác khác"><ChevronDown size={15} /></button> : null}
+      {phu ? <button type="button" className="ct-xem-mui" onClick={bat} aria-expanded={mo} aria-label={khac} title={khac}><ChevronDown size={15} /></button> : null}
       {mo && createPortal(
         <div ref={menuRef} className="ct-dong-menu" role="menu" style={{ top: at.top, right: at.right }} onClick={(e) => { if ((e.target as HTMLElement).closest('button') && !(e.target as HTMLElement).closest('.pbtn, .pbtn-menu')) setTimeout(() => setMo(false), 0); }}>{phu}</div>,
         document.body,

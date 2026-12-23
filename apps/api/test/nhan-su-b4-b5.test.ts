@@ -208,17 +208,17 @@ describe.skipIf(!HAS)('PHASE-044 B4–B5 — duyệt, ghi sổ, chi lương', ()
     expect([d201.recordedAdvance, d201.due]).toEqual([2_000_000, d201.net - 2_000_000]);
     const line = { employeeId: ids.NV201, amount: d201.due };
     const body = { payDate: '2026-12-05', reasonCode: 'NS-CHI-LUONG-CK', lines: [line] };
-    // G03: số tài khoản vừa đổi ngày 03/12 (giả lập ngày áp) → dòng chuyển khoản ngày 05/12 bị chặn, không lệnh nào được lập
+    // G03: số tài khoản đổi đúng ngày chi 05/12 (giả lập ngày áp) → dòng chuyển khoản bị chặn, không lệnh nào được lập; đổi trước 1 ngày làm việc thì được
     const setBank = (patch: RawBuilder<unknown>) => db.transaction().execute(async (trx) => {
       await sql`SET LOCAL ROLE NONE`.execute(trx);
       await sql`UPDATE mod_nhan_su.employees SET ${patch} WHERE id = ${ids.NV201}::bigint`.execute(trx);
     });
-    await setBank(sql`bank_changed_on = '2026-12-03'`);
+    await setBank(sql`bank_changed_on = '2026-12-05'`);
     const goiY = ok(await req(kt, 'GET', `${M}/bang-luong/${run.id}/lenh-chi-goi-y?payDate=2026-12-05`));
     expect(goiY.lines.find((l: any) => l.employeeId === ids.NV201).bankCheck.code).toBe('NS_CHI_BANK_HOLD');
     const held = await req(kt, 'POST', `${M}/bang-luong/${run.id}/lenh-chi`, body);
     expect([held.statusCode, findings(held)]).toEqual([400, ['NS_CHI_BANK_HOLD']]);
-    await setBank(sql`bank_changed_on = '2026-12-01'`);
+    await setBank(sql`bank_changed_on = '2026-12-04'`);
     // Tiền mặt là ngoại lệ: thiếu lý do ngoại lệ / thiếu lý do định khoản tiền mặt → chặn (NS_LC_CASH_NOTE, NS_LC_CASH_REASON)
     expect(findings(await req(kt, 'POST', `${M}/bang-luong/${run.id}/lenh-chi`, { ...body, cashReasonCode: 'NS-CHI-LUONG', lines: [{ ...line, method: 'cash' }] }))).toEqual(['NS_LC_CASH_NOTE']);
     expect(findings(await req(kt, 'POST', `${M}/bang-luong/${run.id}/lenh-chi`, { ...body, lines: [{ ...line, method: 'cash', cashNote: 'Thử' }] }))).toEqual(['NS_LC_CASH_REASON']);
@@ -352,5 +352,41 @@ describe.skipIf(!HAS)('PHASE-044 B4–B5 — duyệt, ghi sổ, chi lương', ()
     expect((await reload()).status).toBe('paid');
     expect(ok(await req(kt, 'GET', `${M}/luong-treo`)).count).toBe(0);
     expect(await balance(PAYABLE, 'NV201')).toBe(0);
+  });
+
+  // [2026-12-21 08:17 PM khanhtd] PHASE-044 — G13 / NT-NS-004: trả về một số người thì tách lệnh; lệnh chi lại chỉ gồm người bị trả về (kế toán trả lời 21/12) (đóng góp)
+  it('ngân hàng trả về một người trong lệnh hai người: lệnh gốc giữ người chuyển được, lệnh tách gồm người bị trả về; chi lại đúng người đó', async () => {
+    const paidOrders = ok(await req(ctx, 'GET', `${M}/lenh-chi?runId=${run.id}&status=transferred`)).items as Record<string, any>[];
+    const back: Record<string, any>[] = [];
+    for (const x of paidOrders) back.push(ok(await lc(ok(await req(ctx, 'GET', `${M}/lenh-chi/${x.id}`)), 'tra-ve', ctx, { bouncedOn: '2026-12-09', reason: 'Thử lại từ đầu' })));
+    await reload();
+    const due = Object.fromEntries(ok(await req(ctx, 'GET', `${M}/bang-luong/${run.id}/con-phai-chi`)).salary.map((x: any) => [x.employeeId, x.due])) as Record<string, number>;
+    const [a, b] = [ids.NV201!, ids.NV202!];
+    expect([due[a]! > 0, due[b]! > 0]).toEqual([true, true]);
+    const make = (lines: { employeeId: string; amount: number }[], extra: Record<string, unknown> = {}) =>
+      req(kt, 'POST', `${M}/bang-luong/${run.id}/lenh-chi`, { payDate: '2026-12-10', reasonCode: 'NS-CHI-LUONG-CK', lines, ...extra });
+    const only201 = back.find((x) => x.lines.length === 1 && x.lines[0].employeeId === a)!;
+    expect(findings(await make([{ employeeId: b, amount: due[b]! }], { retryOf: only201.id }))).toEqual(['NS_LC_RETRY_ONLY']);
+
+    const bank0 = await balance(BANK);
+    const o = ok(await lc(await approve(ok(await make([{ employeeId: a, amount: due[a]! }, { employeeId: b, amount: due[b]! }]))), 'da-chuyen', kt));
+    expect((await reload()).status).toBe('paid');
+    expect(findings(await lc(o, 'tra-ve', ctx, { bouncedOn: '2026-12-11', reason: 'Sai tên', employeeIds: ['999999999'] }))).toEqual(['NS_LC_BOUNCE_LINE']);
+    const part = ok(await lc(o, 'tra-ve', ctx, { bouncedOn: '2026-12-11', reason: 'Sai tên chủ tài khoản', employeeIds: [b] }));
+    expect([part.status, part.splitFrom, part.splitFromNo, part.total, part.lines.map((l: any) => l.employeeId)]).toEqual(['bounced', o.id, o.docNo, due[b], [b]]);
+    expect(part.docNo).not.toBe(o.docNo);
+    const kept = ok(await req(ctx, 'GET', `${M}/lenh-chi/${o.id}`));
+    expect([kept.status, kept.total, kept.lines.map((l: any) => l.employeeId)]).toEqual(['transferred', due[a], [a]]);
+    expect([await balance(BANK), await balance(PAYABLE, 'NV201'), await balance(PAYABLE, 'NV202')]).toEqual([bank0 - due[a]!, 0, -due[b]!]);
+    expect((await reload()).status).toBe('posted');
+
+    // Lệnh gốc không phải lệnh bị trả về → không chi lại từ nó được
+    expect(findings(await make([{ employeeId: b, amount: due[b]! }], { retryOf: o.id }))).toEqual(['NS_LC_RETRY_STATE']);
+    const again = ok(await make([{ employeeId: b, amount: due[b]! }], { retryOf: part.id }));
+    expect([again.retryOf, again.retryOfNo]).toEqual([part.id, part.docNo]);
+    expect(ok(await lc(await approve(again), 'da-chuyen', kt)).status).toBe('transferred');
+    expect((await reload()).status).toBe('paid');
+    expect(await balance(PAYABLE, 'NV202')).toBe(0);
+    expect(ok(await req(ctx, 'GET', `${M}/luong-treo`)).count).toBe(0);
   });
 });

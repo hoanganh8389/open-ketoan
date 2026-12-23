@@ -30,6 +30,7 @@ const POLICY = { unionFeePct: 1, unionFeeCapPctOfBaseRef: 10, noContribDays: 14,
 const REASONS: [string, Record<string, unknown>][] = [
   ['NS-DOAN-PHI', { name: 'Trừ đoàn phí vào lương', kind: 'journal', debitAccount: PAYABLE, creditAccount: '3382' }],
   ['NS-NOP-KPCD', { name: 'Nộp KPCĐ', kind: 'journal', debitAccount: '3382', creditAccount: BANK }],
+  ['NS-NOP-DP', { name: 'Nộp đoàn phí', kind: 'journal', debitAccount: '3382', creditAccount: BANK }],
 ];
 const SETTINGS: Record<string, unknown> = {
   remit_insurance: 'BHXH-G24', remit_union: 'CDCS-G24', remit_tax: 'CQT-G24', reason_union_fee: 'NS-DOAN-PHI', reason_pay_kpcd: 'NS-NOP-KPCD',
@@ -76,7 +77,7 @@ describe.skipIf(!HAS)('PHASE-044 G24 — phiếu nộp đoàn phí, chi phí nh�
     app = await buildApp();
     kt = await user('kt-g24@ketoan.local', 'accountant');
     ktt = await user('ktt-g24@ketoan.local', 'chief_accountant');
-    for (const code of ['BHXH-G24', 'CDCS-G24', 'CQT-G24']) {
+    for (const code of ['BHXH-G24', 'CDCS-G24', 'CDDP-G24', 'CQT-G24']) {
       await db.insertInto('partners').values({ tenant_id: tenantId, code, name: `Cơ quan thử ${code}`, kind: 'other' } as never).execute();
     }
     for (const [code, body] of REASONS) expect((await call(ctx, 'PUT', `/api/v1/posting/reasons/${code}`, body)).status, code).toBe(200);
@@ -104,14 +105,21 @@ describe.skipIf(!HAS)('PHASE-044 G24 — phiếu nộp đoàn phí, chi phí nh�
     expect(row(d, 'kpcd').total).toBe(employerKpcd); // không còn gộp đoàn phí
   });
 
-  it('nộp đoàn phí: chưa khai lý do riêng thì dùng lý do KPCĐ, phiếu NOP-DP, Nợ 3382 / Có tiền; KPCĐ không đổi; vượt → NS_CHI_OVERPAID (#2, #3, #5)', async () => {
+  it('nộp đoàn phí: chưa khai lý do riêng thì chặn; khai rồi thì phiếu NOP-DP riêng, nơi nhận riêng, Nợ 3382 / Có tiền; KPCĐ không đổi; vượt → NS_CHI_OVERPAID (#2, #3, #5)', async () => {
     const before = row(await due(), 'kpcd');
+    // [2026-12-21 08:17 PM khanhtd] PHASE-044 — G24 / NT-NS-010: đoàn phí có lý do và phiếu riêng, nơi nhận khai riêng được (kế toán trả lời 21/12) (đóng góp)
+    const set = async (name: string, value: string) => ok(await req(ctx, 'PUT', `/api/v1/settings/values/bizcity.nhan_su.${name}`, { value, reason: 'Cài đặt thử' }));
+    expect(findings(await req(kt, 'POST', `${M}/bang-luong/${run.id}/nop`, { kind: 'union_fee', payDate: '2027-02-05' }))).toEqual(['NS_CHI_REASON_MISSING']);
+    await set('reason_pay_union_fee', 'NS-NOP-DP');
+    const first = ok(await req(kt, 'POST', `${M}/bang-luong/${run.id}/nop`, { kind: 'union_fee', payDate: '2027-02-05', amount: 40_000 }));
+    expect([first.partnerCode, first.reasonCode]).toEqual(['CDCS-G24', 'NS-NOP-DP']); // chưa khai nơi nhận riêng: như KPCĐ
+    await set('remit_union_fee', 'CDDP-G24');
     const over = await req(kt, 'POST', `${M}/bang-luong/${run.id}/nop`, { kind: 'union_fee', payDate: '2027-02-05', amount: 150_000 });
     expect(findings(over)).toEqual(['NS_CHI_OVERPAID']);
     const p = ok(await req(kt, 'POST', `${M}/bang-luong/${run.id}/nop`, { kind: 'union_fee', payDate: '2027-02-05' }));
-    expect(p).toMatchObject({ kind: 'union_fee', amount: 100_000, reasonCode: 'NS-NOP-KPCD' });
+    expect(p).toMatchObject({ kind: 'union_fee', amount: 60_000, reasonCode: 'NS-NOP-DP', partnerCode: 'CDDP-G24' });
     expect(String(p.docNo)).toMatch(/^NOP-DP-2027-01/);
-    // Trong đơn vị thử chỉ phiếu này chạm tài khoản ngân hàng và bên Nợ 3382.
+    // Trong đơn vị thử chỉ hai phiếu nộp đoàn phí chạm tài khoản ngân hàng và bên Nợ 3382.
     const sum = async (account: string, side: 'debit' | 'credit') => (await db.selectFrom('ledger_lines').select([side]).where('tenant_id', '=', tenantId as never)
       .where('account_code', '=', account).execute()).reduce((a, r) => a + Number((r as Record<string, unknown>)[side]), 0);
     expect([await sum(BANK, 'credit'), await sum('3382', 'debit')]).toEqual([100_000, 100_000]);

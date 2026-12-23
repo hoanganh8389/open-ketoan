@@ -17,7 +17,7 @@
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
 | BL-05 | Hồ sơ ngoại lệ: giao, nhận, giải trình, kiểm lại, đóng, mở lại | L1-07, L1-09 | UAT35, UAT36, UAT37 | ☐ |
-| BL-14 | Trung tâm kiểm soát: số theo cây đơn vị, bấm tới chứng từ | BL-02, BL-06, BL-08 | UAT22, UAT23, UAT24 | ☐ |
+| BL-14 | Trung tâm kiểm soát: số theo cây đơn vị, bấm tới chứng từ | BL-02, BL-06, BL-08 | UAT22, UAT23, UAT24 | ✅ <!-- [2026-12-21 07:19 PM kiennt] BL-14 — xong: #2366 (UAT22, UAT23, UAT24 đạt) (đóng góp) --> |
 
 ## B. Tổ chức, phân quyền, công việc
 
@@ -32,8 +32,8 @@
 
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
-| BL-11 | Đơn vị nào khoá được kỳ, đơn vị nào còn vướng | BL-02, BL-08 | UAT56 | ☐ |
-| BL-12 | Bảng loại trừ ngoài sổ, kiểm, duyệt, trả lại, số lần lập | BL-02, BL-11 | UAT57, UAT58, UAT59, UAT60, UAT61, UAT62 | ☐ |
+| BL-11 | Đơn vị nào khoá được kỳ, đơn vị nào còn vướng | BL-02, BL-08 | UAT56 | ✅ <!-- [2026-12-22 08:26 AM kiennt] BL-11 — xong: #2395 (UAT56 đạt) (đóng góp) --> |
+| BL-12 | Bảng loại trừ ngoài sổ, kiểm, duyệt, trả lại, số lần lập | BL-02, BL-11 | UAT57, UAT58, UAT59, UAT60, UAT61, UAT62 | ✅ <!-- [2026-12-22 09:04 AM kiennt] BL-12 — xong: #2402 (UAT57, UAT58, UAT59, UAT60, UAT61, UAT62 đạt) (đóng góp) --> |
 
 ## D. Trạng thái dữ liệu và nhật ký
 

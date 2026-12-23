@@ -53,3 +53,15 @@ Không sửa mã H4 trong đợt này.
 | D7 / D8 · BL-02 | Đạt: `bl-02-cong-no-noi-bo-hai-chieu.test.ts` 6/6 | Phần ghi (trả nợ, bù trừ) và quyền hai phía chưa đo ở lượt này |
 | D10 · BL-03 | Tái hiện được: ghi 800.000 thay vì 400.000 | Chữ chốt |
 | H4 · BL-04 | Còn mở | §4 |
+
+## 6. Đã chốt trước khi làm BL-30
+
+<!-- [2026-12-21 07:18 PM Johnny Chu - Chu Hoàng Anh] BL-30 — chủ chốt quyền đóng / mở lại ngày và nơi đặt mốc cắt ngày -->
+Chủ dự án chốt ngày 21/12/2026:
+
+| Điểm | Quyết định | Ca |
+|---|---|---|
+| Quyền | Hai quyền riêng: **cửa hàng trưởng đóng ngày**, **kế toán trưởng mở lại**. Có quyền đóng không kéo theo quyền mở lại | L1-C23, L1-C25 |
+| Mốc cắt ngày | Đặt trong **cài đặt theo chi nhánh**, mặc định 00:00; cửa hàng bán qua đêm tự đổi (ví dụ 04:00); mỗi lần đổi có lịch sử | L1-C18 |
+
+Chưa làm mã: BL-30 còn chờ BL-03.

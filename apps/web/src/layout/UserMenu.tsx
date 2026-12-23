@@ -1,6 +1,7 @@
 // [2026-11-06 03:40 AM Nguyễn Văn Thủy] MENU — gom tên, đổi mật khẩu, đăng xuất vào một avatar trên thanh trên cùng (đóng góp)
 import { useEffect, useRef, useState } from 'react';
-import { Bug, KeyRound, Languages, LogOut, Palette } from 'lucide-react';
+import { Bug, FileStack, KeyRound, Languages, LogOut, Palette, ShieldCheck } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { giaoDien, MAU_GOC } from '@/lib/giaoDien';
 import { hienMaTraCuu, type CheDoMaTraCuu } from '@/lib/hienMaTraCuu';
 import { ROLE_LABELS, type Role } from '@ketoan/contracts';
@@ -8,6 +9,9 @@ import { useAuth } from '@/lib/auth';
 // [2026-12-19 11:30 PM Võ Hoàng] PHASE-047 — I18N đợt 1: chọn ngôn ngữ trong menu tài khoản, đổi ngay không tải lại trang, nhớ trên máy (VFER-015) (đóng góp)
 import { useT } from '@bizcity/web-shell/i18n';
 import { ChonNgonNgu } from '@/i18n/ngonNgu';
+// [2026-12-22 11:39 AM Võ Hoàng] BL-24 — mục "Phiếu dở, bàn giao"; Đăng xuất mà còn phiếu dở thì mở hộp kết phiên (giao cho người khác / đẩy lên rồi xoá khỏi máy) (đóng góp)
+import { BanGiaoPhieuDo } from './BanGiaoPhieuDo';
+import { useBanGiu } from './WindowDock';
 
 /** Hai chữ đầu của hai từ cuối trong tên, dùng chung cho avatar. */
 export const initialsOf = (name: string) => name.trim().split(/\s+/).slice(-2).map((w) => w[0]).join('').toUpperCase() || 'ERP';
@@ -16,9 +20,13 @@ export function UserMenu({ onChangePassword }: { onChangePassword: () => void })
   const { user, logout } = useAuth();
   const { t } = useT();
   const [open, setOpen] = useState(false);
+  const [phieuDo, setPhieuDo] = useState<'xem' | 'ket-phien' | null>(null);
+  const ban = useBanGiu();
+  const dangXuat = () => { setOpen(false); if (ban.length) setPhieuDo('ket-phien'); else logout(); };
   const [mau, setMau] = useState(() => giaoDien.get().id);
   const [cheDo, setCheDo] = useState<CheDoMaTraCuu>(() => hienMaTraCuu.get());
   const box = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
@@ -38,6 +46,8 @@ export function UserMenu({ onChangePassword }: { onChangePassword: () => void })
             <span className="tk-avatar big">{initialsOf(name)}</span>
             <div><b>{name}</b><small>{user?.email}</small><small>{role}</small></div>
           </div>
+          {/* [2026-12-22 09:30 PM Nguyễn Văn Thủy] HT12-CHUAN — xem nhanh quyền của chính mình (phân hệ Phân quyền, chỉ đọc) (đóng góp) */}
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); navigate('/app/phan-quyen/cua-toi'); }}><ShieldCheck size={16} /> Quyền của tôi</button>
           <button type="button" role="menuitem" onClick={() => { setOpen(false); onChangePassword(); }}><KeyRound size={16} /> Đổi mật khẩu</button>
           {/* [2026-11-11 Nguyễn Văn Thủy] chọn màu gốc của giao diện (lib/giaoDien.ts MAU_GOC), nhớ trên máy (đóng góp) */}
           <div className="tk-mau" title="Màu giao diện, nhớ trên máy này">
@@ -60,9 +70,11 @@ export function UserMenu({ onChangePassword }: { onChangePassword: () => void })
             <Languages size={16} /> {t('locale.label')}
             <ChonNgonNgu className="select input" style={{ height: 26, fontSize: 12.5, flex: 1 }} />
           </label>
-          <button type="button" role="menuitem" onClick={logout}><LogOut size={16} /> Đăng xuất</button>
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); setPhieuDo('xem'); }}><FileStack size={16} /> {t('phieudo:menu')}{ban.length ? ` (${ban.length})` : ''}</button>
+          <button type="button" role="menuitem" onClick={dangXuat}><LogOut size={16} /> Đăng xuất</button>
         </div>
       )}
+      {phieuDo && <BanGiaoPhieuDo onClose={() => setPhieuDo(null)} ketPhien={phieuDo === 'ket-phien' ? () => { setPhieuDo(null); logout(); } : undefined} />}
     </div>
   );
 }

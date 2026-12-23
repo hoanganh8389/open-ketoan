@@ -13,7 +13,7 @@
 import { useEffect, useState } from 'react';
 // [2026-12-12 09:16 PM Nguyễn Văn Thủy] UIKIT-NHAN-SU — đổi gói chuyển tiếp @ketoan/ui-kit sang @ketoan/ui-kit: Dockerfile web không chép packages/ui-kit-chuyen-tiep nên build web hỏng (đóng góp)
 // [2026-12-21 09:04 AM khanhtd] PHASE-044 — SC-UI-4: bảng nhân viên, chi phí chuyển, truy lĩnh / truy thu dùng BangDong của ui-kit (BIZCITY-EXTENSION §3i) thay bảng HTML tự viết (đóng góp)
-import { BangDong, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient, type CotDong } from '@ketoan/ui-kit';
+import { BangDong, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient, useT, type CotDong } from '@ketoan/ui-kit';
 import { ADJUST_CODES, M, P, QUICK_ITEMS, RUN_STATUS, fieldErrors, focusFirst, money, type DanhMuc, type LineInput, type PayItem, type Policy, type Run } from '../lib';
 // [2026-12-16 04:07 PM khanhtd] PHASE-044 — G06 (S044-19): nút In 02-LĐTL (có ký nhận) và In phiếu lương (in / lưu PDF để nhân sự gửi) (đóng góp)
 import { inBangLuong, inPhieuLuong } from '../in-luong';
@@ -94,6 +94,7 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
+  const { t } = useT();
   const q = useQuery({ queryKey: ['nhan-su', 'bang-luong', 'mot', id], queryFn: () => api.get<Run>(`${M}/bang-luong/${id}`) });
   const run = q.data;
   const dm = useQuery({ queryKey: ['nhan-su', 'danh-muc'], queryFn: () => api.get<DanhMuc>(`${M}/danh-muc`) });
@@ -321,6 +322,7 @@ export function BangLuongForm({ id, onClose, onChanged }: { id: string; onClose:
               { key: 'hours', ten: 'Giờ hỗ trợ / tổng giờ', title: 'Giờ làm ở cửa hàng nhận / tổng giờ làm trong kỳ', so: true, o: (c) => `${c.hours} / ${c.totalHours}` },
               { key: 'cost', ten: 'Chi phí lương', title: 'Tổng thu nhập + BH, KPCĐ doanh nghiệp đóng', so: true, o: (c) => money(c.cost) },
               { key: 'amount', ten: 'Số chuyển', so: true, o: (c) => money(c.amount), cong: money(run.costSplits!.reduce((a, c) => a + c.amount, 0)) },
+              { key: 'ins', ten: t('nhan-su:cost_split.insurance'), so: true, o: (c) => money(c.insAmount), cong: money(run.costSplits!.reduce((a, c) => a + c.insAmount, 0)) },
             ]} />
           </div>}
           {(run.costSplitWarnings ?? []).map((w) => <div key={w} className="muted">⚠ {w}</div>)}

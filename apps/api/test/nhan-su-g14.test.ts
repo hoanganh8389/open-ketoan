@@ -120,9 +120,9 @@ describe.skipIf(!HAS)('PHASE-044 G14 — nhắc hạn, đợt trả lương, dan
     ]));
     expect(got.some((x) => x.startsWith('luong:2:2027-01'))).toBe(false); // ngày trả 15/02/2027 còn xa
     const tax = rows.find((r) => r.dedupe_key.endsWith('thue:2026-Q4:sap-han'))!;
-    expect([tax.audience_permission, tax.link]).toEqual(['nhan-su:thue-tncn-xem', '/app/nhan-su/thue-tncn']);
+    expect([tax.audience_permission, tax.link]).toEqual(['nhan-su:personal-income-tax-read', '/app/nhan-su/thue-tncn']);
     const r1 = rows.find((r) => r.dedupe_key.endsWith('luong:1:2027-01:sap-han'))!;
-    expect([r1.audience_permission, r1.link, r1.body]).toEqual(['nhan-su:chi-luong-xem', '/app/nhan-su/tam-ung', 'Ngày trả 30/01/2027, còn 4 ngày; 2 người chưa tạm ứng (CN01)']);
+    expect([r1.audience_permission, r1.link, r1.body]).toEqual(['nhan-su:salary-payment-read', '/app/nhan-su/tam-ung', 'Ngày trả 30/01/2027, còn 4 ngày; 2 người chưa tạm ứng (CN01)']);
     const r2 = rows.find((r) => r.dedupe_key.endsWith('luong:2:2026-12:qua-han'))!;
     expect(r2.body).toBe('Ngày trả 15/01/2027, quá hạn 11 ngày; 1 chi nhánh chưa chi xong: CN01 (đã ghi sổ, còn phải chi)');
     expect(rows.every((r) => !/\d{1,3}(\.\d{3})+/.test(`${r.title} ${r.body}`))).toBe(true); // không số tiền
@@ -170,5 +170,24 @@ describe.skipIf(!HAS)('PHASE-044 G14 — nhắc hạn, đợt trả lương, dan
     // Hồ sơ đã gắn mục ngừng dùng vẫn lưu được (giữ mục).
     const e4 = ok(await req(ctx, 'GET', `${M}/nhan-vien/${emp.NV701!.id}`));
     expect(ok(await req(ctx, 'POST', `${M}/nhan-vien`, { ...e4, dependents: [] })).employee.wageZoneCode).toBe('HN-NT');
+  });
+
+  // [2026-12-21 08:17 PM khanhtd] PHASE-044 — G14 / NT-NS-002: chặn đổi vùng khi hợp đồng thấp hơn lương tối thiểu vùng mới (kế toán trả lời 21/12) (đóng góp)
+  it('đổi vùng khi còn hợp đồng thấp hơn lương tối thiểu vùng mới → NS_VUNG_BELOW_MIN ở hồ sơ và ở mục vùng; hợp đồng đủ mức thì đổi được', async () => {
+    expect((await req(ctx, 'PUT', '/api/v1/dimensions/employee/NV703', { name: 'Nhân viên NV703' })).statusCode).toBeLessThan(300);
+    const z = ok(await req(ctx, 'POST', `${M}/vung-luong`, { code: 'V4', name: 'Vùng IV thử', legalRegion: 4 }));
+    const e = ok(await req(ctx, 'POST', `${M}/nhan-vien`, { code: 'NV703', fullName: 'Nhân viên NV703', branchCode: 'CN01', hireDate: '2026-01-01', wageRegion: 4, wageZoneCode: 'V4', status: 'official', dependents: [] })).employee;
+    const c = ok(await req(ctx, 'POST', `${M}/hop-dong`, { employeeId: e.id, contractNo: 'HD-NV703', kind: 'indefinite', startDate: '2026-01-01', baseSalary: 4_200_000 })).contract;
+    ok(await req(ctx, 'POST', `${M}/hop-dong/${c.id}/duyet`, { version: c.version }));
+    const block = (r: Res) => (r.json().error?.details?.findings ?? []).map((f) => [f.code, f.field]);
+    const up = await req(ctx, 'POST', `${M}/vung-luong`, { id: z.id, rowVersion: z.rowVersion, code: 'V4', name: 'Vùng IV thử', legalRegion: 1 });
+    expect([block(up), up.json().error?.message]).toEqual([[['NS_VUNG_BELOW_MIN', 'legalRegion']], expect.stringContaining('NV703 (HD-NV703')]);
+    expect(ok(await req(ctx, 'GET', `${M}/vung-luong`)).items.find((x: any) => x.code === 'V4').legalRegion).toBe(4); // không lưu nửa chừng
+    const cur = { ...ok(await req(ctx, 'GET', `${M}/nhan-vien/${e.id}`)), dependents: [] };
+    expect(block(await req(ctx, 'POST', `${M}/nhan-vien`, { ...cur, wageZoneCode: '', wageRegion: 1 }))).toEqual([['NS_VUNG_BELOW_MIN', 'wageRegion']]);
+    // NV702 lương 10.000.000: đổi vùng được
+    const rich = { ...ok(await req(ctx, 'GET', `${M}/nhan-vien/${emp.NV702!.id}`)), dependents: [] };
+    const to4 = ok(await req(ctx, 'POST', `${M}/nhan-vien`, { ...rich, wageZoneCode: '', wageRegion: 4 })).employee;
+    expect(ok(await req(ctx, 'POST', `${M}/nhan-vien`, { ...ok(await req(ctx, 'GET', `${M}/nhan-vien/${to4.id}`)), dependents: [], wageZoneCode: '', wageRegion: 1 })).employee.wageRegion).toBe(1);
   });
 });

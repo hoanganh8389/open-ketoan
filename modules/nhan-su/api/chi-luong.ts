@@ -15,8 +15,8 @@
 // [2026-12-16 01:45 PM khanhtd] PHASE-044 — G02 (S044-15): bỏ chi lương trực tiếp — chi lương còn lại chỉ qua lệnh chi; xuất hàm dùng chung cho api/lenh-chi.ts (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
 import { LEDGER } from '@ketoan/ledger-port';
-import { bankHoldDays, settingText, type SettingName } from './cai-dat.js';
-import { workedUntil } from './cham-cong.js';
+import { advanceMax, bankHoldDays, settingText, type SettingName } from './cai-dat.js';
+import { advanceBasis } from './cong-tam-ung.js';
 import { advanceCap, bankHoldBlocks, bankHoldUntil } from './domain/tam-ung.js';
 import { REMIT_LABEL, buildPaymentDoc, paidByRemit, remitDue, salaryDue, type LineResult, type RemitKind } from './domain/so-sach.js';
 import { assertBranch, oneBlock, scopeOf, vnToday } from './service.js';
@@ -33,7 +33,7 @@ import { benefitByEmployee } from './store-tt.js';
 const REASON: Record<Exclude<PaymentKind, 'advance' | 'salary'>, SettingName> = {
   bhxh: 'reasonPayBhxh', bhyt: 'reasonPayBhyt', bhtn: 'reasonPayBhtn', kpcd: 'reasonPayKpcd', union_fee: 'reasonPayUnionFee', pit: 'reasonPayPit',
 };
-const REMIT: Record<RemitKind, SettingName> = { bhxh: 'remitInsurance', bhyt: 'remitInsurance', bhtn: 'remitInsurance', kpcd: 'remitUnion', union_fee: 'remitUnion', pit: 'remitTax' };
+const REMIT: Record<RemitKind, SettingName> = { bhxh: 'remitInsurance', bhyt: 'remitInsurance', bhtn: 'remitInsurance', kpcd: 'remitUnion', union_fee: 'remitUnionFee', pit: 'remitTax' };
 
 export const c = (n: number) => Math.round(n * 100);
 export const isDay = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -100,8 +100,8 @@ export const throwFindings = (f: Finding[], many: string) => {
 /**
  * Tạm ứng cho một hoặc nhiều người cùng kỳ, cùng ngày chi (G07). Kiểm hết rồi mới ghi: một dòng sai thì không phiếu nào được lập.
  * - Kỳ đã gửi duyệt bảng lương của chi nhánh → NS_CHI_RUN_LOCKED; hồ sơ nghỉ việc đã duyệt → NS_CHI_TERMINATED.
- * - Tạm ứng trong kỳ (đã có + lần này) ≤ công hưởng lương tới ngày chi × đơn giá ngày (NS_CHI_ADV_OVER_WORKED); kỳ chưa có bảng công →
- *   NS_CHI_ADV_NO_TIMESHEET; không có hợp đồng hiệu lực ở ngày chi → NS_CHI_ADV_NO_CONTRACT.
+ * - Tạm ứng trong kỳ (đã có + lần này) ≤ công hưởng lương tới ngày chi × đơn giá ngày (NS_CHI_ADV_OVER_WORKED) và ≤ trần mỗi người mỗi kỳ
+ *   (cài đặt advance_max, NS_CHI_ADV_OVER_MAX); kỳ chưa có bảng công và chưa nhập công ở bảng lương nháp → NS_CHI_ADV_NO_TIMESHEET; không có hợp đồng hiệu lực ở ngày chi → NS_CHI_ADV_NO_CONTRACT.
  * - Chuyển khoản: kiểm số tài khoản (G03).
  * Mỗi người một phiếu manual_journal (chiều nhân viên ở đầu phiếu) — lõi chưa có chiều nhân viên theo dòng (G01, đề xuất A).
  */
@@ -109,6 +109,7 @@ export const throwFindings = (f: Finding[], many: string) => {
 async function advance(ctx: ActionContext, i: AdvanceManyInput, single: boolean) {
   const reason = reasonOf(i.reasonCode, await settingText(ctx, 'reasonSalaryPayment'), 'tạm ứng lương', 'reasonSalaryPayment');
   const holdDays = await bankHoldDays(ctx);
+  const max = await advanceMax(ctx);
   const method: PayMethod = i.method ?? 'bank';
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(i.period)) throw oneBlock('period', 'NS_BL_PERIOD', 'Kỳ lương không đúng dạng YYYY-MM');
   if (!isDay(i.payDate)) throw oneBlock('payDate', 'NS_CHI_DATE', 'Ngày chi không đúng dạng YYYY-MM-DD');
@@ -121,7 +122,7 @@ async function advance(ctx: ActionContext, i: AdvanceManyInput, single: boolean)
     const f: Finding[] = [];
     const rows: { emp: EmployeeRow; amount: number }[] = [];
     const locked = new Map<string, boolean>();
-    const worked = new Map<string, Awaited<ReturnType<typeof workedUntil>>>();
+    const worked = new Map<string, Awaited<ReturnType<typeof advanceBasis>>>();
     for (const [k, it] of i.items.entries()) {
       const at = (name: string) => (single ? name : `items[${k}].${name}`);
       const emp = await getEmployee(tx, it.employeeId, true);
@@ -145,10 +146,10 @@ async function advance(ctx: ActionContext, i: AdvanceManyInput, single: boolean)
         f.push({ field: single ? 'period' : at('employeeId'), code: 'NS_CHI_RUN_LOCKED', title: `Bảng lương kỳ ${i.period} của ${emp.branch_code} đã gửi duyệt / ghi sổ — tạm ứng mới thuộc kỳ sau, hoặc trả bảng về nháp`, level: 'block' });
         continue;
       }
-      if (!worked.has(emp.branch_code)) worked.set(emp.branch_code, await workedUntil(tx, i.period, emp.branch_code, i.payDate));
+      if (!worked.has(emp.branch_code)) worked.set(emp.branch_code, await advanceBasis(tx, i.period, emp.branch_code, i.payDate));
       const w = worked.get(emp.branch_code);
-      if (!w) {
-        f.push({ field: single ? 'period' : at('employeeId'), code: 'NS_CHI_ADV_NO_TIMESHEET', title: `Kỳ ${i.period} của ${emp.branch_code} chưa có bảng công — lập bảng công (NSU06) để tính công đã làm trước khi tạm ứng`, level: 'block' });
+      if (!w || (w.manual && !w.byEmp.has(emp.id))) {
+        f.push({ field: single ? 'period' : at('employeeId'), code: 'NS_CHI_ADV_NO_TIMESHEET', title: `Kỳ ${i.period} của ${emp.branch_code} chưa có bảng công, chưa nhập công của ${emp.code} — lập bảng công (NSU06), hoặc nhập công ở bảng lương nháp (NSU04) rồi bấm Tính lại`, level: 'block' });
         continue;
       }
       const pay = await contractPayOn(tx, emp.id, i.payDate);
@@ -159,6 +160,11 @@ async function advance(ctx: ActionContext, i: AdvanceManyInput, single: boolean)
       if (c(before) + c(it.amount) > c(cap)) {
         f.push({ field: at('amount'), code: 'NS_CHI_ADV_OVER_WORKED', level: 'block',
           title: `${emp.code}: tạm ứng ${before ? `${before} đã có + ` : ''}${it.amount} vượt ${cap} (${days} công đã làm tới ${i.payDate} × lương ngày) — còn tạm ứng được ${Math.max(0, (c(cap) - c(before)) / 100)}` });
+        continue;
+      }
+      if (max > 0 && c(before) + c(it.amount) > c(max)) {
+        f.push({ field: at('amount'), code: 'NS_CHI_ADV_OVER_MAX', level: 'block',
+          title: `${emp.code}: tạm ứng ${before ? `${before} đã có + ` : ''}${it.amount} vượt trần ${max} mỗi người mỗi kỳ (cài đặt NSU09) — còn tạm ứng được ${Math.max(0, (c(max) - c(before)) / 100)}` });
         continue;
       }
       f.push(...bankFindings(emp, method, i.payDate, holdDays, at('employeeId')));
@@ -277,10 +283,10 @@ export async function syncPaid(tx: Tx, run: RunRow, actor: string) {
 export type RemitInput = { runId: string; kind: RemitKind; payDate: string; reasonCode?: string; amount?: number; note?: string };
 
 export async function nopCoQuan(ctx: ActionContext, i: RemitInput) {
-  // [2026-12-18 09:55 AM khanhtd] PHASE-044 — G24 / NT-NS-010: chưa khai lý do nộp đoàn phí thì dùng lý do nộp KPCĐ (cùng Nợ 3382 / Có tiền) (đóng góp)
-  const fromSettings = (await settingText(ctx, REASON[i.kind])) ?? (i.kind === 'union_fee' ? await settingText(ctx, 'reasonPayKpcd') : null);
+  // [2026-12-21 08:05 PM khanhtd] PHASE-044 — G24 / NT-NS-010: kế toán chốt tách riêng đoàn phí và KPCĐ, không mượn lý do nộp KPCĐ; nơi nhận đoàn phí khai riêng được (đóng góp)
+  const fromSettings = await settingText(ctx, REASON[i.kind]);
   const reason = reasonOf(i.reasonCode, fromSettings, REMIT_LABEL[i.kind], REASON[i.kind]);
-  const partner = await settingText(ctx, REMIT[i.kind]);
+  const partner = (await settingText(ctx, REMIT[i.kind])) ?? (i.kind === 'union_fee' ? await settingText(ctx, 'remitUnion') : null);
   const pending = await ctx.data.module(async (tx): Promise<Pending> => {
     const run = await postedRun(ctx, tx, i.runId, true);
     // [2026-12-16 03:19 PM khanhtd] PHASE-044 — G05: chi nhánh đã thuộc đơn vị BHXH thì nộp BHXH / BHYT / BHTN theo đơn vị × tháng, không nộp lẻ (đóng góp)

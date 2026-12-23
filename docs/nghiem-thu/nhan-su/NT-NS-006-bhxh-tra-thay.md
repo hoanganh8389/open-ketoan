@@ -26,6 +26,7 @@ Người lao động nghỉ ốm, thai sản, dưỡng sức sau ốm / sinh đ�
 8. Một người không có hai dòng còn hiệu lực cùng loại, cùng số quyết định (`NS_BHXH_TT_DUP`) *(đề xuất — chống nhập trùng)*.
 
 9. **Phiếu lương** in riêng khoản trợ cấp (loại, số quyết định) sau dòng "Còn được nhận", rồi tới tổng được nhận. Không cộng vào thu nhập, thực lĩnh. Mẫu 02-LĐTL không đổi. <!-- [2026-12-21 11:15 AM khanhtd] G12: trợ cấp BHXH trên phiếu lương (đóng góp) -->
+10. **Đối chiếu tiền BHXH chuyển về** (chỉ xem, cần quyền mọi chi nhánh): người xem nhập khoảng tháng và tài khoản ghi Có khi nhận tiền (tính cả tài khoản con). Mỗi tháng: tổng phiếu thu còn hiệu lực ghi Có tài khoản đó theo ngày ghi sổ, trừ trợ cấp đã ghi sổ theo kỳ trả; chênh lệch cộng dồn từ tháng đầu. Phần trích BHXH của bảng lương cùng bên Có 3383 không tính vào. Trợ cấp chờ ghi sổ báo riêng. Module không viết số tài khoản. <!-- [2026-12-21 01:51 PM khanhtd] G12: đối chiếu tiền BHXH chuyển về (đóng góp) -->
 
 ## 3. Không được sai
 
@@ -46,9 +47,17 @@ Người lao động nghỉ ốm, thai sản, dưỡng sức sau ốm / sinh đ�
 | 7 | Kế toán (không quyền lập chi lương) thêm dòng | 403 |
 | 8 | Thêm dòng thứ hai cùng NV01, cùng loại, cùng số quyết định | Chặn `NS_BHXH_TT_DUP` |
 | 9 | In phiếu lương sau tình huống 1 | Còn được nhận 2.000.000; trợ cấp thai sản 18.000.000; tổng được nhận 20.000.000 |
+| 10 | Trợ cấp đã ghi sổ kỳ 11/2026: 20.000.000; phiếu thu Có 33831 ngày 20/11 15.000.000 và 05/12 6.000.000; đối chiếu 10–12/2026, tài khoản 3383 | Chênh lệch cộng dồn: tháng 10 = 0, tháng 11 = −5.000.000, tháng 12 = 1.000.000; huỷ phiếu 05/12 thì tiền chuyển về còn 15.000.000 |
 
 ## 5. Chưa chốt
 
 - Quy tắc 6 (trợ cấp không vào thu nhập chịu thuế / BH) và 8 (chặn trùng số quyết định) là đề xuất.
-- Nhập file danh sách duyệt (C70a-HD) từ cổng BHXH: để sau, cần mẫu file thật đã làm sạch.
-- Đối chiếu tiền BHXH đã chuyển về (phiếu thu Có 3383) với tổng trợ cấp đã trả: **BLOCKED, chờ lõi**. Bên Có 3383 còn có phần trích của bảng lương, mà cổng đọc sổ (`LEDGER.query`) chỉ lọc theo tài khoản, đối tượng, chi nhánh, chiều; không lọc được theo tài khoản đối ứng hay loại chứng từ nên không tách được tiền chuyển về. <!-- [2026-12-21 11:15 AM khanhtd] G12: lý do chưa làm được đối chiếu (đóng góp) -->
+- Nhập file danh sách duyệt (C70a-HD) từ cổng BHXH: để sau, cần mẫu file thật đã làm sạch. Từ 22/12/2026 có **Nhập Excel theo tệp mẫu của phần mềm** (chỉ thêm mới, cùng luật trùng quyết định `NS_BHXH_TT_DUP`). <!-- [2026-12-22 09:25 AM khanhtd] PHASE-044 — G11 / G12 / G22: nhập Excel C12-TS, C70a-HD; bảng kê 20-ĐKT-TH (đóng góp) -->
+- Đối chiếu (quy tắc 10): chỉ tính phiếu thu; tiền BHXH ghi bằng phiếu kế toán thì chưa tính. Cách tính theo tháng ghi sổ và kỳ trả là đề xuất, chờ kế toán xác nhận. <!-- [2026-12-21 01:51 PM khanhtd] G12: đối chiếu tiền BHXH chuyển về (đóng góp) -->
+
+## Kế toán trả lời 21/12/2026 <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) -->
+
+Mục này thay các điểm "chờ xác nhận" ở trên khi trùng nội dung.
+
+- **B7, B8:** quy tắc 6 và 8 — đồng ý.
+- Cách đối chiếu ở quy tắc 10 không có trong bản câu hỏi, vẫn chờ xác nhận. Tệp C70a-HD chưa nhận được.

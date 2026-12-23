@@ -5,9 +5,10 @@ import { laBangLuoi } from './colResize';
 const bang = (...lop: string[]) => ({ classList: { contains: (x: string) => lop.includes(x) } }) as unknown as Pick<HTMLTableElement, 'classList'>;
 
 describe('colResize — nhận ra bảng lưới có bộ kéo riêng', () => {
-  it('lưới app (dgrid-table) và lưới lõi (bz-grid-table): bỏ qua', () => {
-    expect(laBangLuoi(bang('dgrid-table'))).toBe(true);
+  // [2026-12-21 04:49 PM Võ Hoàng] PHASE-047 — S047-45 đợt 4: lưới app đã gỡ — dgrid-table không còn là lưới, bộ kéo chung không bỏ qua nữa (đóng góp)
+  it('lưới lõi (bz-grid-table): bỏ qua; dgrid-table (lưới app đã gỡ) không còn là lưới', () => {
     expect(laBangLuoi(bang('bz-grid-table'))).toBe(true);
+    expect(laBangLuoi(bang('dgrid-table'))).toBe(false);
   });
   it('bảng thường (grid, bảng thô): bộ kéo chung vẫn gắn', () => {
     expect(laBangLuoi(bang('grid'))).toBe(false);

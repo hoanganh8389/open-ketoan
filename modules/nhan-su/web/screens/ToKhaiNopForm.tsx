@@ -10,7 +10,7 @@ import { ErrorBox, Field, Modal, errorText, useApi, useQueryClient } from '@keto
 import { M, fieldErrors, focusFirst, money, type Finding, type PitDeclaration } from '../lib';
 
 // [2026-12-18 09:03 PM khanhtd] PHASE-044 — G18 / NT-NS-012: form dùng chung cho tờ khai quý 05/KK (kỳ YYYY-Qn) và năm 05/QTT (kỳ YYYY) (đóng góp)
-type NopView = { period: string; to: string; figures: Record<string, number>; findings: Finding[]; next: { seq: number; kind: 'lan-dau' | 'bo-sung' }; changed: string[] };
+type NopView = { period: string; to: string; figures: Record<string, number>; findings: Finding[]; next: { seq: number; kind: 'lan-dau' | 'bo-sung' }; changed: string[]; changedAllocation?: string[] };
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
@@ -43,7 +43,7 @@ export function ToKhaiNopForm({ view, onClose, onDone }: { view: NopView; onClos
     if (!/^\d{4}-\d{2}-\d{2}$/.test(submittedDate)) e.submittedDate = 'Chọn ngày nộp';
     else if (submittedDate.slice(0, 7) <= view.to) e.submittedDate = `Ngày nộp phải sau khi hết ${ky}`;
     if (blocks.length) e.period = blocks.map((b) => b.title).join('; ');
-    if (view.next.kind === 'bo-sung' && !view.changed.length) e.period = 'Số liệu không đổi so với lần nộp gần nhất — không có gì để khai bổ sung';
+    if (view.next.kind === 'bo-sung' && !view.changed.length && !view.changedAllocation?.length) e.period = 'Số liệu không đổi so với lần nộp gần nhất — không có gì để khai bổ sung';
     return e;
   }
   async function save() {

@@ -3,9 +3,9 @@
 // [2026-12-19 12:02 AM Võ Hoàng] PHASE-047 — S047-45 đợt 2b: ghim @bizcity/web-shell 0.9.6 ⇒ sắp bằng nút ↕ (`sortTrigger="button"`) như lưới app; icon thanh công cụ dùng móc SUC-01d (đóng góp)
 // [2026-12-19 09:28 AM Võ Hoàng] PHASE-047 — S047-45 đợt 3: lưới lõi thành mặc định cho mọi màn; `?luoi=app` lùi về lưới app trên máy đó (đóng góp)
 // [2026-12-19 10:29 AM Võ Hoàng] PHASE-047 — rà soát toàn bộ màn: lưới chính của màn tự gọn qua `useLuoiChinh` (đóng góp)
+// [2026-12-21 04:49 PM Võ Hoàng] PHASE-047 — S047-45 đợt 4: gỡ lưới app — bỏ cờ `?luoi=app` / prop `loi`; giao diện lưới nạp từ CSS tĩnh luoi-loi.css thay bộ dịch bietDanhCss (đóng góp)
 /**
- * Lưới lõi đứng sau `@/components/DataGrid` (S047-45; mặc định từ đợt 3). Màn KHÔNG đổi import:
- * `DataGrid` gọi bộ chuyển này trừ khi màn truyền `loi={false}` hoặc máy chọn lưới app (`?luoi=app`).
+ * Lưới lõi đứng sau `@/components/DataGrid` (S047-45; lưới duy nhất từ đợt 4). Màn KHÔNG đổi import: `DataGrid` là bộ chuyển này.
  *
  * Ánh xạ props app → lõi:
  *  - `gon` → `slim`, `khongChan` → `hideCount`; sắp xếp luôn bật (`sortable`) như lưới app;
@@ -13,7 +13,7 @@
  *  - tự vừa chiều cao theo `.ws-panel`; bảng trống hiện hình hộp rỗng (`KhongDuLieu`);
  *  - Xuất Excel qua `luuExcel` (lib/excelChuan), tiêu đề tệp lấy tên màn ở `.page-title h1` như lưới app;
  *  - cột cuối tiêu đề "Chức năng" mà màn chưa khai `ghim` thì tự ghim phải (như lưới app).
- *  - giao diện riêng của app (viết cho `dgrid-*`, `table.grid`) áp lên lớp `bz-grid-*` qua {@link napBietDanhLuoi}.
+ *  - giao diện riêng của app cho lớp `bz-grid-*` ở `luoi-loi.css`, gắn cuối `<body>` qua {@link napCssLuoi};
  *  - sắp xếp bằng nút ↕ riêng (`sortTrigger="button"`, lõi 0.9.6), bấm chữ tiêu đề không sắp — như lưới app;
  *  - icon nút thanh công cụ / mũi tên dòng nhóm vẽ bằng CSS trên móc lớp của lõi (SUC-01d, 0.9.6).
  */
@@ -23,52 +23,22 @@ import { KhongDuLieu } from '../KhongDuLieu';
 import { laCotChucNang, type Column, type DataGridProps } from '../DataGrid';
 import { themTieuDe } from './xuatBang';
 import { baoLoi } from '@/lib/baoLoiTrinhDuyet';
-import { CSS_BIEU_TUONG, doiLopLuoi } from './bietDanhCss';
 import { useLuoiChinh } from '../khung/BangChinh';
 
 /** Tiền tố khoá lưu của lưới app (giữ để không mất cài đặt cũ). */
 export const TIEN_TO_LUU = 'ketoan.grid.';
-const CO_LUOI_LOI = 'ketoan.luoi-loi';
-
-/**
- * Lưới lõi là mặc định. `?luoi=app` trên địa chỉ chuyển máy này về lưới app (nhớ lại, để so / lùi khi gặp lỗi), `?luoi=loi` bỏ lựa chọn đó.
- * Không có `window` (vẽ phía máy chủ) ⇒ lưới lõi; bộ nhớ bị chặn ⇒ lưới lõi.
- */
-export function luoiLoiBat(): boolean {
-  if (typeof window === 'undefined') return true;
-  try {
-    const q = new URLSearchParams(window.location.search).get('luoi');
-    if (q === 'app') window.localStorage.setItem(CO_LUOI_LOI, 'app');
-    else if (q === 'loi') window.localStorage.removeItem(CO_LUOI_LOI);
-    return window.localStorage.getItem(CO_LUOI_LOI) !== 'app';
-  } catch { return true; } // nuot-loi: trình duyệt chặn bộ nhớ (chế độ riêng tư) — giữ mặc định lưới lõi
-}
-
 let daNap: Promise<void> | null = null;
 
 /**
- * Gắn một lần thẻ `<style data-luoi-loi>` cuối `<body>` (sau thẻ style của lõi ⇒ thắng khi cùng độ ưu tiên):
- * CSS lưới của app dịch sang `bz-grid-*` + icon. Danh sách tệp theo thứ tự nạp ở main.tsx; test giữ đủ mọi tệp CSS có luật lưới.
- * Chỉ tải khi lưới lõi được bật (tách gói, máy không bật không tải).
+ * Gắn một lần thẻ `<style data-luoi-loi>` cuối `<body>` (sau thẻ style của lõi ⇒ thắng khi cùng độ ưu tiên) với nội dung `luoi-loi.css`.
+ * Tải tách gói lúc lưới vẽ lần đầu; lỗi tải thì lần sau thử lại.
  */
-export function napBietDanhLuoi(): Promise<void> {
+export function napCssLuoi(): Promise<void> {
   if (typeof document === 'undefined') return Promise.resolve();
-  daNap ??= Promise.all([
-    import('../../styles/theme.css?raw'),
-    import('../../styles/giao-dien-xanh.css?raw'),
-    import('../../styles/chuan.css?raw'),
-    import('../../styles/font-chu.css?raw'),
-    import('../khung/khung.css?raw'),
-    import('../bieu-do/bieu-do.css?raw'),
-    import('../../features/catalog/co-cau/co-cau-moi.css?raw'),
-    import('../../phan-he/mua-hang/mua-hang.css?raw'),
-    import('../../phan-he/mua-hang/chinh-sach/chinh-sach.css?raw'),
-    import('../../phan-he/mua-hang/hoa-don/xu-ly-hoa-don.css?raw'),
-    import('../../phan-he/mua-hang/ton-max/ton-max.css?raw'),
-  ]).then((tep) => {
+  daNap ??= import('./luoi-loi.css?raw').then((m) => {
     const the = document.createElement('style');
     the.setAttribute('data-luoi-loi', '');
-    the.textContent = [...tep.map((m) => doiLopLuoi(m.default)), CSS_BIEU_TUONG].join('\n');
+    the.textContent = m.default;
     document.body.appendChild(the);
   }).catch((err: unknown) => { daNap = null; throw err; });
   return daNap;
@@ -85,14 +55,14 @@ export function cotChoLoi<T>(cols: Column<T>[]): CotLoi<T>[] {
 }
 
 /** Lưới lõi nhận props của lưới app. */
-export function LuoiLoi<T>(p0: DataGridProps<T> & { loi?: boolean }) {
+export function LuoiLoi<T>(p0: DataGridProps<T>) {
   const goc = useRef<HTMLDivElement>(null);
   // Lưới chính duy nhất của màn: tự gọn, Xuất / Cột nằm trên thanh của màn (khung/BangChinh).
   const p = useLuoiChinh(p0, goc);
-  // Nút ngoài bảng mở hộp Cột mang data-dgrid-cot (lưới app); lõi nhận data-bz-grid-columns — gắn thêm để bấm nút không bị coi là bấm ra ngoài hộp.
+  // Nút ngoài bảng mở hộp Cột mang data-dgrid-cot (tên thuộc tính cũ, HopThoaiChung); lõi nhận data-bz-grid-columns — gắn thêm để bấm nút không bị coi là bấm ra ngoài hộp.
   useEffect(() => { if (p.columnsRef) document.querySelectorAll('[data-dgrid-cot]:not([data-bz-grid-columns])').forEach((el) => el.setAttribute('data-bz-grid-columns', '')); });
-  // Thiếu bí danh thì lưới vẫn chạy bằng giao diện lõi; báo lỗi về máy chủ.
-  useEffect(() => { napBietDanhLuoi().catch((err: unknown) => { baoLoi(err, 'promise'); }); }, []);
+  // Thiếu CSS riêng thì lưới vẫn chạy bằng giao diện lõi; báo lỗi về máy chủ.
+  useEffect(() => { napCssLuoi().catch((err: unknown) => { baoLoi(err, 'promise'); }); }, []);
   const columns = useMemo(() => cotChoLoi(p.columns), [p.columns]);
   const xuat = async (s: ExportSheet) => {
     const ten = p.exportTitle ?? goc.current?.closest('.ws-panel, .page')?.querySelector('.page-title h1')?.textContent ?? '';

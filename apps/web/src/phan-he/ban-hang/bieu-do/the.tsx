@@ -1,4 +1,5 @@
 // [2026-12-12 Nguyễn Văn Thủy] BIEU-DO — các thẻ của BH29 Biểu đồ bán hàng, mỗi thẻ một khối dữ liệu của API (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -7,6 +8,7 @@ import { useBranches } from '@/components/filters';
 import type { KhoiBanHang, ChiSo, TheoLuanChuyen, OLuanChuyen } from './api';
 import { chuDau, MAU, ngayTon, ngayVN, phanTram, so, tien, tienTach } from '@/components/bieu-do/dinh-dang';
 import { ChipSoSanh, NhanMau, PhanDoan, ThanhTyLe, VongTyLe } from '@/components/bieu-do/nho';
+import { useT } from '@bizcity/web-shell/i18n';
 
 const Tien = ({ v, co = 30, dv = 16 }: { v: number; co?: number; dv?: number }) => {
   const t = tienTach(v);
@@ -76,6 +78,7 @@ export function TheTomTat({ t, kyNhan }: { t?: KhoiBanHang['tomTat']; kyNhan: st
 const CHI_SO: { ma: ChiSo; nhan: string; cot: string }[] = [{ ma: 'doanh-thu', nhan: 'Doanh thu', cot: 'DT/ngày' }, { ma: 'so-sp', nhan: 'Số SP', cot: 'SP/ngày' }, { ma: 'lai-gop', nhan: 'LN gộp', cot: 'LN/ngày' }];
 
 export function TheCuaHang({ d, chiSo, onChiSo, dangTai }: { d?: KhoiBanHang['cuaHang']; chiSo: ChiSo; onChiSo: (v: ChiSo) => void; dangTai: boolean }) {
+  const { t } = useT();
   const dong = (r: KhoiBanHang['cuaHang']['dau'][number]) => (
     <tr key={r.ma}>
       <td className="mono muted">{r.hang}</td>
@@ -102,7 +105,7 @@ export function TheCuaHang({ d, chiSo, onChiSo, dangTai }: { d?: KhoiBanHang['cu
             {!!d?.cham.length && <tr style={{ background: '#FEF3C7' }}><td colSpan={5} style={{ padding: '6px 12px', fontSize: 10, fontWeight: 600, color: '#92400E', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Cửa hàng chậm — cần can thiệp</td></tr>}
             {d?.cham.map(dong)}
             {d && !d.tong && <tr><td colSpan={5} className="trong">Chưa có cửa hàng bán trong kỳ</td></tr>}
-            {!d && <tr><td colSpan={5} className="trong">Đang tải…</td></tr>}
+            {!d && <tr><td colSpan={5} className="trong">{t('state.loading')}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -116,6 +119,7 @@ export function TheCuaHang({ d, chiSo, onChiSo, dangTai }: { d?: KhoiBanHang['cu
 
 // ── Nhãn hàng ────────────────────────────────────────────────────────────────────────────────────────────────────────
 export function TheNhanHang({ d }: { d?: KhoiBanHang['nhanHang'] }) {
+  const { t } = useT();
   const max = Math.max(1, ...(d?.dong.map((r) => r.tyTrong) ?? [1]));
   const o = (chu: string, nen: string) => <div style={{ width: 28, height: 28, background: nen, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFF', fontSize: 11, fontWeight: 700, flexShrink: 0 }}>{chu}</div>;
   const thanh = (v: number, mau: string) => (
@@ -149,7 +153,7 @@ export function TheNhanHang({ d }: { d?: KhoiBanHang['nhanHang'] }) {
               </tr>
             )}
             {d && !d.dong.length && <tr><td colSpan={4} className="trong">Chưa có hàng bán trong kỳ</td></tr>}
-            {!d && <tr><td colSpan={4} className="trong">Đang tải…</td></tr>}
+            {!d && <tr><td colSpan={4} className="trong">{t('state.loading')}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -166,6 +170,7 @@ const KIEU: Record<OLuanChuyen['muc'], { mau: string; chip: string; chu: string 
 const LOAI: Record<OLuanChuyen['loai'], string> = { nhanh: 'Luân chuyển nhanh', on: 'Luân chuyển ổn', cham: 'Luân chuyển chậm', 'ton-dong': 'Hàng tồn đọng' };
 
 export function TheLuanChuyen({ d, theo, onTheo, dangTai }: { d?: KhoiBanHang['luanChuyen']; theo: TheoLuanChuyen; onTheo: (v: TheoLuanChuyen) => void; dangTai: boolean }) {
+  const { t } = useT();
   // [2026-12-16 09:40 PM Nguyễn Văn Thủy] BIEU-DO — số luân chuyển còn đang rà (tồn trung bình, giá vốn): mặc định thu gọn, bấm nút nhỏ mới mở; nhớ lựa chọn trên máy (đóng góp)
   const [mo, setMo] = useState(() => localStorage.getItem('bh29.luan-chuyen.mo') === '1');
   const doiMo = () => { const v = !mo; setMo(v); localStorage.setItem('bh29.luan-chuyen.mo', v ? '1' : '0'); };
@@ -196,7 +201,7 @@ export function TheLuanChuyen({ d, theo, onTheo, dangTai }: { d?: KhoiBanHang['l
         })}
       </div>}
       {mo && d && !d.o.length && <div className="trong">Không có hàng tồn trong phạm vi</div>}
-      {mo && !d && <div className="trong">Đang tải…</div>}
+      {mo && !d && <div className="trong">{t('state.loading')}</div>}
     </div>
   );
 }
@@ -205,6 +210,7 @@ export function TheLuanChuyen({ d, theo, onTheo, dangTai }: { d?: KhoiBanHang['l
 // [2026-12-16 Nguyễn Văn Thủy] BIEU-DO — công thức sửa đổi: từng cửa hàng chọn nguồn bán → đếm số đơn theo nguồn ở từng cửa hàng (đóng góp)
 type DongKenh = { channelCode: string; channelName: string; kind: string; branchCode: string; orders: number; revenue: number };
 export function TheKenhBan({ d }: { d?: KhoiBanHang['kenhBan'] }) {
+  const { t } = useT();
   const [tatCa, setTatCa] = useState(false);
   const dsCn = useBranches(); const tenCn = (c: string) => dsCn.data?.find((b) => b.code === c)?.name ?? c;
   const q = useQuery({ queryKey: ['bh29-kenh', d?.tu, d?.den, d?.cuaHang?.join(',')], enabled: Boolean(d) && (d!.cuaHang === null || d!.cuaHang.length > 0),
@@ -219,7 +225,7 @@ export function TheKenhBan({ d }: { d?: KhoiBanHang['kenhBan'] }) {
     <div className="card dem" style={{ padding: 20 }}>
       <div className="tieu-de-the" style={{ marginBottom: 4 }}>Tốc độ kênh bán</div>
       <div className="muted" style={{ fontSize: 11.5, marginBottom: 14 }}>Số đơn theo nguồn bán từng cửa hàng chọn</div>
-      {!d || q.isLoading ? <div className="trong">Đang tải…</div> : q.error ? <div className="trong">Chưa xem được số theo kênh (cần quyền báo cáo máy bán).</div> : !rows.length ? <div className="trong">Chưa có đơn ghi nguồn bán trong kỳ</div> : <>
+      {!d || q.isLoading ? <div className="trong">{t('state.loading')}</div> : q.error ? <div className="trong">Chưa xem được số theo kênh (cần quyền báo cáo máy bán).</div> : !rows.length ? <div className="trong">Chưa có đơn ghi nguồn bán trong kỳ</div> : <>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 14 }}>
           {kenh.slice(0, 5).map((k, i) => <div key={k.ma}>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}><span style={{ fontWeight: 600 }}>{k.ten}</span><span className="mono" style={{ fontWeight: 600 }}>{so(k.don)} đơn · {so(k.don / d.soNgay, 1)}/ngày</span></div>
@@ -227,7 +233,7 @@ export function TheKenhBan({ d }: { d?: KhoiBanHang['kenhBan'] }) {
           </div>)}
         </div>
         <table /* vf-ngoai-le: bảng kênh trong thẻ biểu đồ, cỡ chữ 12 theo mẫu */ className="bd-kenh" style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
-          <thead><tr><th style={{ textAlign: 'left', padding: '4px 6px', color: '#64748B', fontWeight: 500 }}>Cửa hàng</th>{kenhCot.map((k) => <th key={k.ma} title={k.ten} style={{ textAlign: 'right', padding: '4px 6px', color: '#64748B', fontWeight: 500, maxWidth: 80, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{k.ten}</th>)}<th style={{ textAlign: 'right', padding: '4px 6px', color: '#64748B', fontWeight: 500 }}>Tổng</th></tr></thead>
+          <thead><tr><th style={{ textAlign: 'left', padding: '4px 6px', color: '#64748B', fontWeight: 500 }}>Cửa hàng</th>{kenhCot.map((k) => <th key={k.ma} title={k.ten} style={{ textAlign: 'right', padding: '4px 6px', color: '#64748B', fontWeight: 500, maxWidth: 80, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{k.ten}</th>)}<th style={{ textAlign: 'right', padding: '4px 6px', color: '#64748B', fontWeight: 500 }}>{t('doc.total')}</th></tr></thead>
           <tbody>{hien.map((x) => <tr key={x.c} style={{ borderTop: '1px solid #F1F5F9' }}><td style={{ padding: '5px 6px', maxWidth: 170, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={`${x.c} · ${tenCn(x.c)}`}>{tenCn(x.c)}</td>{kenhCot.map((k) => <td key={k.ma} className="mono" style={{ textAlign: 'right', padding: '5px 6px' }}>{so(o(x.c, k.ma)) || '·'}</td>)}<td className="mono" style={{ textAlign: 'right', padding: '5px 6px', fontWeight: 600 }}>{so(x.don)}</td></tr>)}</tbody>
         </table>
         {ch.length > 6 && <button type="button" className="btn btn-link" style={{ fontSize: 12, padding: '6px 0 0' }} onClick={() => setTatCa(!tatCa)}>{tatCa ? 'Thu gọn' : `Xem tất cả ${ch.length} cửa hàng`}</button>}
@@ -238,6 +244,7 @@ export function TheKenhBan({ d }: { d?: KhoiBanHang['kenhBan'] }) {
 
 // ── Hoàn thành đơn ───────────────────────────────────────────────────────────────────────────────────────────────────
 export function TheHoanThanh({ d }: { d?: KhoiBanHang['hoanThanh'] }) {
+  const { t } = useT();
   const o = (nhan: string, gt: string, chenh: number | null, donVi: string, xauKhiTang: boolean, mau?: boolean) => {
     const tot = chenh === null || chenh === 0 ? null : xauKhiTang ? chenh < 0 : chenh > 0;
     return (
@@ -266,13 +273,14 @@ export function TheHoanThanh({ d }: { d?: KhoiBanHang['hoanThanh'] }) {
           {o('KH quay lại (có SĐT, > 2 đơn)', `${so(d.khachQuayLai.giaTri, 1)}%`, d.khachQuayLai.chenh, ' điểm', false)}
           {o('UPT (SP / giao dịch)', so(d.upt.giaTri, 2), d.upt.chenh, '', false)}
         </div>
-      </> : <div className="trong">Đang tải…</div>}
+      </> : <div className="trong">{t('state.loading')}</div>}
     </div>
   );
 }
 
 // ── Vùng ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export function TheVung({ d }: { d?: KhoiBanHang['vung'] }) {
+  const { t } = useT();
   const max = Math.max(1, ...(d?.dong.map((r) => r.doanhThu) ?? [1]));
   // i18n: miễn — capNhan là tên cấp đơn vị do người dùng đặt (branches.level_label), không phải chữ màn
   const tieuDe = !d?.capNhan || d.capNhan === 'Miền' ? 'Top vùng địa lý' : `Top ${d.capNhan.toLowerCase()}`;
@@ -289,7 +297,7 @@ export function TheVung({ d }: { d?: KhoiBanHang['vung'] }) {
           </div>
         ))}
         {d && !d.dong.length && <div className="trong">Chưa có số bán trong kỳ</div>}
-        {!d && <div className="trong">Đang tải…</div>}
+        {!d && <div className="trong">{t('state.loading')}</div>}
       </div>
     </div>
   );

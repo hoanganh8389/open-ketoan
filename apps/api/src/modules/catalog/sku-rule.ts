@@ -17,6 +17,7 @@
 import { sql } from 'kysely';
 import type { Db } from '../../db/client.js';
 import { Errors } from '../../core/errors.js';
+import { getSetting } from '@bizcity/platform/core/settings';
 
 export const SKU_RULE = {
   /** Số cấp nhóm ghép vào mã (tính từ cấp 1). */
@@ -64,6 +65,19 @@ export function parentFromSku(sku: string): string | null {
   // [2026-12-08 01:30 AM Nguyễn Văn Thủy] DM — mã linh động (DV000001, CCDCVP000001…): mã biến thể = mã chính + "-" + 1–2 ký tự — trùng hàm SQL 0222 (đóng góp)
   const t = /^([A-Z]{2,30}[0-9]{6})-[A-Z0-9]{1,2}$/.exec(s);
   return t ? t[1]! : null;
+}
+
+// [2026-12-21 06:00 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018 D-MA-1/2: quy tắc mã theo đơn vị (bizcity.item.code_rule) — free = giữ mã nguồn khi tạo mới (đóng góp)
+/** Khoá cài đặt quy tắc mã hàng của đơn vị: `segmented` (mã 9 số theo ngành / nhãn / nhóm, mặc định) hoặc `free` (giữ mã nguồn). */
+export const KHOA_QUY_TAC_MA = 'bizcity.item.code_rule';
+export type CodeRule = 'segmented' | 'free';
+/**
+ * Quy tắc mã hàng đang áp cho đơn vị. Chỉ ảnh hưởng mặt hàng TẠO MỚI: `free` bỏ luật chữ đầu / cuối (ITEM-BLOCK-007),
+ * bỏ suy mã biến thể từ dáng mã, bỏ bắt nhóm cấp 3 và khớp đoạn mã nhóm. Giá trị lạ coi như `segmented`.
+ * Đọc: setting_values qua getSetting (không ghi). Không chạm sổ (sổ trỏ item_id — ADR-0017).
+ */
+export async function codeRuleOf(trx: Db, tenantId: string): Promise<CodeRule> {
+  return (await getSetting(trx, tenantId, KHOA_QUY_TAC_MA)).value === 'free' ? 'free' : 'segmented';
 }
 
 /** Mã linh động (mã chính hoặc mã biến thể "-đuôi") — không áp luật mã số theo ngành / nhãn / nhóm. */
@@ -213,4 +227,10 @@ export async function inferSkuCodes(trx: Db, tenantId: string, apply: boolean): 
     }
   }
   return out;
+}
+
+// [2026-12-21 06:00 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018 D-MA-3: mã dáng linh động chỉ được miễn luật mã số khi nhóm của dòng là nhóm mã linh động và mã mang đúng tiền tố của nhóm (đóng góp)
+/** Mã có dáng mã linh động VÀ khớp tiền tố mã linh động của nhóm (vd CCDC000001 dưới nhóm CCDC). `SP002521` dưới nhóm thường → false. */
+export function maTienToHopNhom(sku: string, tienTo: string | null): boolean {
+  return Boolean(tienTo) && laMaTienTo(sku) && sku.trim().toUpperCase().startsWith(tienTo!.toUpperCase());
 }

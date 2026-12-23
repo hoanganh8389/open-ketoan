@@ -15,7 +15,7 @@
 import { z } from 'zod';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { defineAddIn } from '../../core/addins.js';
-// [2026-11-09 05:50 PM kiennt] PHASE-028 — giai đoạn 3.2b: bảng kê bán hàng cần thêm quyền XUẤT của loại chứng từ bán (ban-hang:hoa-don-xuat — reports:read kéo theo; Cấm thì chặn)
+// [2026-11-09 05:50 PM kiennt] PHASE-028 — giai đoạn 3.2b: bảng kê bán hàng cần thêm quyền XUẤT của loại chứng từ bán (ban-hang:invoice-export — reports:read kéo theo; Cấm thì chặn)
 import { canDocument, documentPermissionOf, requirePermission } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
 import { AppError } from '../../core/errors.js';

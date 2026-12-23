@@ -25,7 +25,7 @@ Hai lệnh `scoreboard.mjs` chạy trên nhánh tách từ `origin/main` mới n
 3. **Báo người dùng kế hoạch ngắn:** sửa tệp nào, test nào, có chạm thứ dùng chung không. Chờ đồng ý.
 4. **Giữ chỗ và báo đang làm:** PR chỉ tài liệu vào `main`, thêm một dòng ở [CLAIMS](../../phases/CLAIMS.md), đổi ô Trạng thái của việc thành 🟡 và chạy `node docs/dac-ta-nghiep-vu/chia-viec/scoreboard.mjs --write`. Chờ merge rồi mới viết mã.
 5. **Viết test trước**, tên test có mã ca, ví dụ `it('UAT81 người sau không thấy phiếu dở của người trước', …)`. Chạy và thấy test đỏ đúng lý do.
-6. **Viết mã** trong đúng phạm vi đã giữ, tới khi test đạt.
+6. **Viết mã** trong đúng phạm vi đã giữ, tới khi test đạt. <!-- [2026-12-21 08:32 PM Johnny Chu - Chu Hoàng Anh] L1-12 — chủ chốt: test liên quan trước, cả bộ khi cần --> Chạy test liên quan trước: `node scripts/chon-test-hoi-quy.mjs <tệp đổi…>` in danh sách. Chỉ chạy cả bộ khi đụng migration, phân quyền hoặc khi phát hành.
 7. **Mở PR mã:** chạy `node scripts/nhan-viec.mjs kiem`, `node tests/conformance/selfcheck.mjs --strict`, `npm run typecheck`. Gộp `origin/main` trước. PR mã vào nhánh mà từng người đang dùng: lane 2 và 4 vào `dev`, lane 1 và 3 vào `main`. Mô tả PR ghi mã việc, ca đạt, phần chưa thử.
 8. **Cập nhật tiến độ vào `main`:** ngay khi PR mã đã merge, hoặc khi việc bị chặn hay tạm dừng, mở **PR tài liệu riêng vào `main`** cho cả bốn lane, kể cả khi mã mới ở `dev`. Lấy kết quả test trên nhánh mã, giữ tệp `r.json` ngoài kho:
 

@@ -15,19 +15,31 @@ import { NumInput } from '@/components/ui';
 import { HopThoaiChung } from '@/components/khung/HopThoaiChung';
 import { KhungThongTin, NhomThongTin, PhanPhieu } from '@/components/khung/DauPhieu';
 import { BangDong } from '@/components/khung/BangDong';
-import { daXuLy, qtyText, viDate, type CkDoc } from './api';
+import { conCho, daXuLy, qtyText, soSanhNhanHang, viDate, type CkDoc, type DongGocDoi, type NhanHangDo } from './api';
+import { BangNho } from '@/components/khung/BangNho';
 import { NgayInput } from '@/components/NgayInput';
+import { useT } from '@bizcity/web-shell/i18n';
 
-export function NhanHangModal({ doc, saving, error, onOk, onClose }: {
+// [2026-12-22 11:38 AM Võ Hoàng] BL-24 — UAT71 (FR71): Lưu dở (giữ số đang nhập, kèm phiên bản phiếu lúc đó); mở lại từ phiếu dở mà phiếu đã đổi thì hiện bảng so sánh,
+//   khoá Xác nhận tới khi bấm "Dùng số mới"; ghi gửi `expectedRev` để máy chủ chặn khi phiếu đổi giữa chừng (đóng góp)
+export function NhanHangModal({ doc, saving, error, onOk, onClose, phieuDo, onLuuDo }: {
   doc: CkDoc; saving: boolean; error: unknown;
-  onOk: (b: { receivedDate: string; lines: { lineKey: string; receivedQty: number }[]; note: string }) => void; onClose: () => void;
+  onOk: (b: { receivedDate: string; lines: { lineKey: string; receivedQty: number }[]; note: string; expectedRev?: string }) => void; onClose: () => void;
+  /** Mở từ phiếu dở đã lưu (bản giữ `ck-nhan`). */ phieuDo?: NhanHangDo;
+  /** Bấm Lưu dở: giữ số đang nhập, chưa cộng tồn, chưa vào sổ. */ onLuuDo?: (d: NhanHangDo) => void;
 }) {
+  const { t } = useT();
   const xuLy = daXuLy(doc);
   const cho = (l: CkDoc['lines'][number]) => Math.max(0, Math.round((l.qty - (xuLy.get(l.lineKey) ?? 0)) * 10000) / 10000);
   const tu = doc.receipts?.length ? doc.receipts[doc.receipts.length - 1]!.date : doc.docDate;
-  const [date, setDate] = useState(() => (today() < tu ? tu : today()));
-  const [rec, setRec] = useState<Record<string, number>>(() => Object.fromEntries(doc.lines.map((l) => [l.lineKey, cho(l)])));
-  const [note, setNote] = useState('');
+  const [date, setDate] = useState(() => phieuDo?.date || (today() < tu ? tu : today()));
+  const [rec, setRec] = useState<Record<string, number>>(() => ({ ...Object.fromEntries(doc.lines.map((l) => [l.lineKey, cho(l)])), ...(phieuDo?.rec ?? {}) }));
+  const [note, setNote] = useState(phieuDo?.note ?? '');
+  /** Phiên bản phiếu mà số đang nhập dựa vào: lúc lưu dở, hoặc phiếu đang mở. */
+  const [baseRev, setBaseRev] = useState(phieuDo?.baseRev ?? doc.rev ?? '');
+  const gocDoi = phieuDo && baseRev === phieuDo.baseRev ? soSanhNhanHang(phieuDo, doc) : { doi: false, dong: [] };
+  const dungSoMoi = () => { setRec(Object.fromEntries(doc.lines.map((l) => [l.lineKey, cho(l)]))); setBaseRev(doc.rev ?? ''); };
+  const luuDo = () => onLuuDo?.({ docId: doc.id, baseRev, cho: gocDoi.doi && phieuDo ? phieuDo.cho : conCho(doc), rec, note, date });
   const lotsOf = (key: string) => (doc.outLots?.[key] ?? []).map((x) => `${x.lotNo || 'không số'}${x.expDate ? ` (${viDate(x.expDate)})` : ''}: ${qtyText(x.qty)}`).join(' · ');
   const total = doc.lines.reduce((s, l) => s + cho(l), 0);
   const got = doc.lines.reduce((s, l) => s + (rec[l.lineKey] ?? 0), 0);
@@ -37,14 +49,30 @@ export function NhanHangModal({ doc, saving, error, onOk, onClose }: {
   type Dg = CkDoc['lines'][number];
   return (
     <HopThoaiChung toanMan phieu onClose={onClose} title={<>Nhận hàng chuyển kho <span className="mono">{doc.docNo}</span></>}
-      chanTrai={<button className="btn" onClick={() => setRec(Object.fromEntries(doc.lines.map((l) => [l.lineKey, cho(l)])))} title="Điền số thực nhận = số còn chờ cho mọi dòng">Nhận đủ</button>}
+      chanTrai={<>
+        <button className="btn" disabled={gocDoi.doi} onClick={() => setRec(Object.fromEntries(doc.lines.map((l) => [l.lineKey, cho(l)])))} title="Điền số thực nhận = số còn chờ cho mọi dòng">Nhận đủ</button>
+        {onLuuDo && <button type="button" className="btn" disabled={saving} onClick={luuDo} title={t('phieudo:nhan.luu_do_tip')}>{t('phieudo:nhan.luu_do')}</button>}
+      </>}
       chanPhai={<>
-        <button className="btn btn-primary" disabled={saving || over.length > 0 || got <= 0 || date < tu || (short && !note.trim())}
-          title={saving ? 'Đang ghi…' : over.length ? 'Có dòng nhận nhiều hơn số còn chờ' : got <= 0 ? 'Chưa có số thực nhận' : date < tu ? (lanTruoc ? 'Ngày nhận trước lần nhận trước' : 'Ngày nhận trước ngày xuất') : short && !note.trim() ? 'Nhận thiếu: ghi lý do ở ô Ghi chú' : 'Cộng tồn bên nhận theo số thực nhận'}
-          onClick={() => onOk({ receivedDate: date, note: note.trim(), lines: doc.lines.map((l) => ({ lineKey: l.lineKey, receivedQty: rec[l.lineKey] ?? 0 })) })}>Xác nhận nhận hàng</button>
+        <button className="btn btn-primary" disabled={saving || gocDoi.doi || over.length > 0 || got <= 0 || date < tu || (short && !note.trim())}
+          title={saving ? 'Đang ghi…' : gocDoi.doi ? t('phieudo:nhan.goc_doi_tip') : over.length ? 'Có dòng nhận nhiều hơn số còn chờ' : got <= 0 ? 'Chưa có số thực nhận' : date < tu ? (lanTruoc ? 'Ngày nhận trước lần nhận trước' : 'Ngày nhận trước ngày xuất') : short && !note.trim() ? 'Nhận thiếu: ghi lý do ở ô Ghi chú' : 'Cộng tồn bên nhận theo số thực nhận'}
+          onClick={() => onOk({ receivedDate: date, note: note.trim(), lines: doc.lines.map((l) => ({ lineKey: l.lineKey, receivedQty: rec[l.lineKey] ?? 0 })), ...(baseRev ? { expectedRev: baseRev } : {}) })}>Xác nhận nhận hàng</button>
         <button className="btn" onClick={onClose}>Đóng</button>
       </>}>
       {Boolean(error) && <div className="alert alert-bad">{errorText(error)}</div>}
+      {gocDoi.doi && (
+        <div className="alert alert-bad bl24-goc-doi" role="alert">
+          <div>{t('phieudo:nhan.goc_doi')}</div>
+          <BangNho<DongGocDoi> rows={gocDoi.dong} rowKey={(d) => d.lineKey} columns={[
+            { key: 'sku', header: t('phieudo:nhan.cot_ma'), render: (d) => <span className="mono">{d.sku}</span> },
+            { key: 'choLucLuu', header: t('phieudo:nhan.cot_cho_luc_luu'), type: 'number', render: (d) => qtyText(d.choLucLuu) },
+            { key: 'choBayGio', header: t('phieudo:nhan.cot_cho_nay'), type: 'number', render: (d) => <b>{qtyText(d.choBayGio)}</b> },
+            { key: 'nhapDo', header: t('phieudo:nhan.cot_nhap_do'), type: 'number', render: (d) => qtyText(d.nhapDo) },
+          ]} />
+          <button type="button" className="btn btn-sm" onClick={dungSoMoi}>{t('phieudo:nhan.dung_so_moi')}</button>
+        </div>
+      )}
+      {phieuDo && !gocDoi.doi && <div className="alert alert-info" role="status">{t('phieudo:nhan.tu_phieu_do')}</div>}
       {/* [2026-12-12 11:45 AM kiennt] NT-KHO-014 — dải báo luôn chiếm chỗ (đủ / thiếu / thừa đổi chữ, không chèn thêm): gõ số ở dòng đầu không đẩy bảng
           xuống làm cú bấm kế tiếp rơi nhầm dòng; số lẻ viết kiểu Việt (9,75) (đóng góp) */}
       {over.length > 0

@@ -322,15 +322,11 @@ button.ccm-tk:hover { border-color: var(--base, #2457b3); }
 .ccg-thanh { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 10px; font-size: 13.5px; }
 .ccg-thanh .ccm-tim { flex: 0 1 280px; }
 .ccg-thanh .spacer { flex: 1; }
-.ccg .dgrid.compact table.dgrid-table { font-size: 13.5px; }
-.ccg .dgrid.compact table.dgrid-table thead th { padding: 8px 10px; font-size: 13.5px; }
-.ccg .dgrid.compact table.dgrid-table td { padding: 7px 10px; line-height: 20px; }
+/* [2026-12-21 04:49 PM Võ Hoàng] PHASE-047 — S047-45 đợt 4b: bỏ luật .ccg .dgrid của lưới app đã gỡ; bản cho lưới lõi ở components/bang-luoi/luoi-loi.css (đóng góp) */
 .ccg-ma, .ccg-ten, .ccg-cn { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; }
 .ccg-tog { width: 18px; height: 18px; flex: none; border: 0; background: none; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--chu-phu); cursor: pointer; }
 .ccg-tog:disabled, span.ccg-tog { cursor: default; }
 .ccg-cha td { font-weight: 600; }
-.ccg .dgrid tr.ccg-w td, .ccg .dgrid tr.ccg-b td, .ccg .dgrid .ccg-mo { color: var(--chu-phu); font-weight: 400; }
-.ccg .dgrid tr.ccg-ngung td { color: #9aa6b8; }
 .ccg-cn { justify-content: flex-end; width: 100%; font-weight: 400; }
 .ccg-mui { display: inline-flex; padding: 2px; }
 .ccg-menu { min-width: 170px; }

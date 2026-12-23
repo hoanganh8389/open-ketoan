@@ -3,7 +3,7 @@ import { defineAction, sql, z } from '@bizcity/module-sdk';
 
 export default defineAction({
   id: 'doi-soat-qr.batch.list', title: 'Các lần tiền về của bill QR', tags: ['Đối soát bill QR'],
-  permission: 'doi-soat-qr:xem', effect: 'read', idempotency: 'none',
+  permission: 'doi-soat-qr:reconcile-read', effect: 'read', idempotency: 'none',
   input: z.object({ branchCode: z.string().trim().max(32).optional() }),
   output: z.object({ items: z.array(z.record(z.string(), z.unknown())), count: z.number() }),
   expose: { http: { method: 'GET', path: '/lan' }, mcp: true, ai: 'read' },

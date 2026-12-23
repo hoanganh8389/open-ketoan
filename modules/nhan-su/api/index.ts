@@ -9,6 +9,7 @@ import manifest from '../bizcity.module.json' with { type: 'json' };
 // [2026-12-18 09:58 AM khanhtd] PHASE-044 — G24 / NT-NS-010: action báo cáo chi phí nhân sự / doanh thu (đóng góp)
 import baoCaoChiPhiNhanSu from './actions/bao-cao-chi-phi-nhan-su.js';
 import baoCaoNguoiPhuThuoc from './actions/bao-cao-nguoi-phu-thuoc.js';
+import baoCaoBangKe20 from './actions/bao-cao-bang-ke-20.js';
 import baoCaoBienDongLuong from './actions/bao-cao-bien-dong-luong.js';
 import baoCaoQuyLuong from './actions/bao-cao-quy-luong.js';
 import baoCaoTrichBh from './actions/bao-cao-trich-bh.js';
@@ -75,6 +76,7 @@ import c12ChapNhan from './actions/c12-chap-nhan.js';
 import traThayList from './actions/tra-thay-list.js';
 import traThayLuu from './actions/tra-thay-luu.js';
 import traThayHuy from './actions/tra-thay-huy.js';
+import traThayDoiChieu from './actions/tra-thay-doi-chieu.js';
 import lenhChiDaChuyen from './actions/lenh-chi-da-chuyen.js';
 import donTuDuyet from './actions/don-tu-duyet.js';
 import donTuHuy from './actions/don-tu-huy.js';
@@ -116,6 +118,8 @@ import nhanVienSave from './actions/nhan-vien-save.js';
 import nhapHopDong from './actions/nhap-hop-dong.js';
 import nhapNgayCong from './actions/nhap-ngay-cong.js';
 import nhapNguoiPhuThuoc from './actions/nhap-nguoi-phu-thuoc.js';
+import nhapC12 from './actions/nhap-c12.js';
+import nhapTraThay from './actions/nhap-tra-thay.js';
 import nhapNhanVien from './actions/nhap-nhan-vien.js';
 import phepNamChot from './actions/phep-nam-chot.js';
 import phepNamGet from './actions/phep-nam-get.js';
@@ -182,13 +186,20 @@ import dotTraLuongSave from './actions/dot-tra-luong-save.js';
 import viecCanLam from './actions/viec-can-lam.js';
 import vungLuongList from './actions/vung-luong-list.js';
 import vungLuongSave from './actions/vung-luong-save.js';
+// [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: chức vụ, chức vụ / nơi làm việc / tài khoản của hồ sơ (đóng góp)
+import chucVuDongBo from './actions/chuc-vu-dong-bo.js';
+import chucVuList from './actions/chuc-vu-list.js';
+import chucVuSave from './actions/chuc-vu-save.js';
+import nhanVienQuyen from './actions/nhan-vien-quyen.js';
+import nhanVienTaiKhoan from './actions/nhan-vien-tai-khoan.js';
+import nhanVienKhoaTaiKhoan from './actions/nhan-vien-khoa-tai-khoan.js'; // [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017 (đóng góp)
 import nhacHanDaily from './subscribers/nhac-han-daily.js';
 
 export default defineModule({
   manifest,
   actions: [
     baoCaoChiPhiNhanSu,
-    baoCaoNguoiPhuThuoc,
+    baoCaoNguoiPhuThuoc, baoCaoBangKe20,
     baoCaoBienDongLuong,
     baoCaoQuyLuong,
     baoCaoTrichBh,
@@ -223,7 +234,7 @@ export default defineModule({
     chiLuongTamUngNhieu, soTaiKhoanDuyet, soTaiKhoanHuy, soTaiKhoanList, soTaiKhoanTuChoi,
     donViBhxhList, donViBhxhSave, nopBhPhaiNop, nopBhNop, nopBhList, nopBhXem, nopBhHuy, nopBhD02,
     lenhChiGoiY, lenhChiLap, lenhChiSua, lenhChiList, lenhChiXem, lenhChiGuiDuyet, lenhChiDuyet, lenhChiTraLai, lenhChiHuy, lenhChiDaChuyen, lenhChiTraVe, luongTreoList,
-    c12Xem, c12Luu, c12ChapNhan, traThayList, traThayLuu, traThayHuy,
+    c12Xem, c12Luu, c12ChapNhan, traThayList, traThayLuu, traThayHuy, traThayDoiChieu,
     donTuDuyet,
     donTuHuy,
     donTuLap,
@@ -260,7 +271,7 @@ export default defineModule({
     nhanVienList,
     nhanVienNgung,
     nhanVienSave,
-    nhapHopDong, nhapNgayCong, nhapNguoiPhuThuoc, nhapNhanVien,
+    nhapHopDong, nhapNgayCong, nhapNguoiPhuThuoc, nhapNhanVien, nhapC12, nhapTraThay,
     phepNamChot,
     phepNamGet,
     phepNamList,
@@ -314,6 +325,12 @@ export default defineModule({
     viecCanLam,
     vungLuongList,
     vungLuongSave,
+    chucVuDongBo,
+    chucVuList,
+    chucVuSave,
+    nhanVienQuyen,
+    nhanVienTaiKhoan,
+    nhanVienKhoaTaiKhoan,
   ],
   subscribers: [nhacHanDaily],
 });

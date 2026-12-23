@@ -119,3 +119,13 @@ Dữ liệu giả.
 |---|---|
 | Ngày chạy | |
 | Bản code (commit) | |
+
+## Kế toán trả lời 21/12/2026 <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) -->
+
+Mục này thay các điểm "chờ xác nhận" ở trên khi trùng nội dung.
+
+- **A1:** tháng không có bảng công vẫn tạm ứng được sau khi nhập công tay ở bảng lương nháp. Đã làm: công nhập tay, không quá số ngày làm việc (trừ Chủ nhật) từ đầu kỳ tới ngày chi.
+- **B4:** tạm ứng tối đa 5.000.000 đ mỗi nhân viên mỗi kỳ, sửa được ở NSU09, vẫn không quá lương các ngày đã làm (`NS_CHI_ADV_OVER_MAX`).
+- **B1:** số tài khoản đổi trước ngày chi ít nhất 1 ngày làm việc thì chi được (trước: chặn 3 ngày). Ngày làm việc chỉ trừ Chủ nhật, chưa trừ ngày lễ.
+- **A13:** [24] giữ như đang làm, chưa chia [25]–[28].
+- **B21, B22 (mẫu D02-LT):** đồng ý cách lấy cột (4), (9), (12); cột (5)–(8) để trống vì đơn vị tư nhân không tính theo hệ số lương nhà nước; (16), (17) điền tay.

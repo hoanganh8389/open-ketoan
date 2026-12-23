@@ -95,7 +95,7 @@ describe('Tra chính sách theo mã — qua API', () => {
     expect((await call(t, 'GET', '/api/v1/purchase/policy-lookup?sku=KHONG-CO-MA')).status).toBe(404);
   });
 
-  it('quyền: gác bằng mua-hang:chinh-sach-xem — Người xem tra được; bị Cấm quyền đó → 403 (DANG-KY-QUYEN luật 7)', async () => {
+  it('quyền: gác bằng mua-hang:policy-read — Người xem tra được; bị Cấm quyền đó → 403 (DANG-KY-QUYEN luật 7)', async () => {
     const ok = <T>(r: { status: number; body: { data: T } }) => { expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300); return r.body.data; };
     const user = async (key: string, role: string) => {
       const email = `${key}@tracuu.local`;
@@ -108,7 +108,7 @@ describe('Tra chính sách theo mã — qua API', () => {
     expect((await call(t, 'GET', url, undefined, { authorization: `Bearer ${xem.token}` })).status).toBe(200);
     const kt = await user('ktcam', 'accountant');
     const r = ok(await call<{ data: { id: string } }>(t, 'POST', '/api/v1/roles', { code: 'cam_xem_cs', label: 'Cấm xem chính sách', kind: 'restriction', reason: 'Vai trò thử tra cứu' }));
-    ok(await call(t, 'POST', `/api/v1/roles/${r.id}/rules`, { permission: 'mua-hang:chinh-sach-xem', effect: 'deny', reason: 'Luật thử tra cứu' }));
+    ok(await call(t, 'POST', `/api/v1/roles/${r.id}/rules`, { permission: 'mua-hang:policy-read', effect: 'deny', reason: 'Luật thử tra cứu' }));
     ok(await call(t, 'POST', `/api/v1/users/${kt.id}/roles`, { tenantRoleId: r.id, reason: 'Gán thử' }));
     expect((await call(t, 'GET', url, undefined, { authorization: `Bearer ${kt.token}` })).status).toBe(403);
   });

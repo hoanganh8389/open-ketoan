@@ -3,6 +3,7 @@
  * phiếu (mặc định: mỗi phiếu một dòng, kèm tiền đã thu, ghi nợ, hình thức thanh toán) hoặc gom theo
  * ngày / tháng / chi nhánh / mặt hàng / khách hàng / loại thuế (chọn ở hàng thẻ phía trên bảng).
  */
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
@@ -99,8 +100,8 @@ export function SalesSummaryPage() {
           <div className="kpis">
             <div className="card kpi"><div className="label">Doanh số bán ({num(d.totals.saleDocs)} chứng từ)</div><div className="value"><Money value={d.totals.saleAmount} blankZero={false} /></div></div>
             <div className="card kpi"><div className="label">Hàng trả lại ({num(d.totals.returnDocs)} chứng từ)</div><div className="value"><Money value={d.totals.returnAmount} blankZero={false} /></div></div>
-            <div className="card kpi"><div className="label">Doanh thu thuần</div><div className="value"><Money value={d.totals.netAmount} blankZero={false} /></div></div>
-            <div className="card kpi"><div className="label">Tổng tiền thanh toán</div><div className="value"><Money value={d.totals.total} blankZero={false} /></div></div>
+            <div className="card kpi"><div className="label">{t('ketoan:ledger.net_revenue')}</div><div className="value"><Money value={d.totals.netAmount} blankZero={false} /></div></div>
+            <div className="card kpi"><div className="label">{t('modal.total')}</div><div className="value"><Money value={d.totals.total} blankZero={false} /></div></div>
           </div>
         )}
         <div className="card">

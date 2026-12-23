@@ -220,13 +220,25 @@ export interface ContractRow {
   /** [2026-12-11 02:00 PM Nguyễn Văn Thủy] HDKH — kế hoạch giá trị: '' chia đều theo tháng, 'month' tháng có sửa tay, 'quarter' theo quý; kỳ sửa tay (đóng góp) */
   planMode?: '' | 'month' | 'quarter'; planValues?: Record<string, number>;
   code: string; name: string; partnerCode: string; partnerName: string; signedDate: string | null; startDate: string | null; endDate: string | null;
-  status: ContractStatus; statusText: string; branchCodes: string[]; brandCodes: string[]; skus: string[]; value: number | null; paymentTermDays: number | null;
+  status: ContractStatus; statusText: string;
+  /** Mã tình trạng tại ngày xem (máy chủ gửi từ S047-19); đọc qua `tinhTrangHd` để dữ liệu cũ thiếu mã vẫn đúng. */
+  statusKey?: ContractStatusKey; branchCodes: string[]; brandCodes: string[]; skus: string[]; value: number | null; paymentTermDays: number | null;
   /** Giá ghi trên văn bản hợp đồng gồm thuế (chỉ để nhập / đối chiếu); giá trị + bảng giá lưu chưa thuế. */
   pricesIncludeVat: boolean; vatRate: number | null;
   note: string; createdBy: string; createdAt: string | null; updatedAt: string | null; updatedBy: string; prices: number; policies: number; documents: number; debt: number; purchased: number; pricedItems: number;
   signerSeller: string; signerBuyer: string; deliveryPlace: string; freightBy: string; returnTerms: string;
   penaltyPct: number | null; lateInterestPct: number | null; liquidatedDate: string | null; liquidationNote: string;
 }
+// [2026-12-22 04:08 PM Võ Hoàng] S047-19 — lát B: tình trạng hợp đồng theo mã; thiếu `statusKey` (bản máy chủ cũ) thì tính lại từ trạng thái + ngày kết thúc như máy chủ, không đọc chữ (đóng góp)
+export type ContractStatusKey = 'draft' | 'pending' | 'cancelled' | 'liquidated' | 'expired' | 'active';
+/** Mã tình trạng của hợp đồng: `statusKey` máy chủ gửi, thiếu thì tính như `statusKey()` của apps/api/src/phan-he/mua-hang/hop-dong.ts. */
+export function tinhTrangHd(c: Pick<ContractRow, 'status' | 'endDate' | 'statusKey'>, homNay: string = today()): ContractStatusKey {
+  if (c.statusKey) return c.statusKey;
+  if (c.status === 'draft' || c.status === 'pending' || c.status === 'cancelled' || c.status === 'liquidated') return c.status;
+  return c.endDate && c.endDate < homNay ? 'expired' : 'active';
+}
+/** Lớp nhãn tình trạng hợp đồng (MH11 › Hợp đồng). */
+export const lopBadgeHd = (k: ContractStatusKey) => (k === 'active' ? 'badge-ok' : k === 'expired' || k === 'pending' ? 'badge-warn' : k === 'cancelled' ? 'badge-bad' : 'badge-gray');
 export type ContractInput = Pick<ContractRow, 'type' | 'name' | 'partnerCode' | 'status' | 'branchCodes' | 'brandCodes' | 'skus' | 'note' | 'signerSeller' | 'signerBuyer' | 'deliveryPlace' | 'returnTerms' | 'liquidationNote'
   | 'signingUnit' | 'owner' | 'valueMode' | 'otherTerms' | 'autoRenew' | 'custom' | 'planMode' | 'planValues'> & {
   returnPct?: number | null; returnDays?: number | null; returnDateMin?: number | null; returnDateMax?: number | null; returnBrandPct?: Record<string, number>; returnQtyPct?: number | null; deposit?: number | null; branchCreditMax?: number | null; txLimit?: number | null; renewNoticeDays?: number | null;

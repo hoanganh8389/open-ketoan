@@ -12,6 +12,7 @@
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-032: thông tin giao, chuyến giao, copy đơn (đóng góp)
 // [2026-11-22 Võ Hoàng] NGHIEM-THU — NT-BH-037: hộp Lập / sửa đơn dựng lại bằng DocSheet cùng mẫu phiếu mua (đóng góp)
 // [2026-11-25 Võ Hoàng] NGHIEM-THU — NT-BH-041: nút Lập chuyển kho + Giữ lại hàng ở khung Giữ hàng (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useEffect, useState } from 'react';
 import { BranchPicker, DataGrid, DocSheet, DocSheetPanel, ErrorBox, Field, ItemPicker, Loading, Modal, errorText, useApi, useCan, useMutation, useQuery, useQueryClient, NgayInput, useT } from '@ketoan/ui-kit';
 import { ACTION, KHO01_PATH, KHO_STATUS, KHO_TRANSFERS, M, SELF_CARRIER, SHIP_NEXT, SHIP_STATUS, STATUS, fmt, printQuote, remaining, time, today, vnd, type HistoryEvent, type Order, type PolicyRef, type ShipStatus } from '../lib';
@@ -24,7 +25,7 @@ const CLOSE_REASON: Record<string, string> = { delivered: 'đã giao đủ', man
 //   khuyến mại (vd đơn Copy) Ghi lại là mất căn cứ chương trình; sửa tay chiết khấu / giá / mã / quà của dòng khuyến mại → thành dòng gõ tay
 // [2026-12-15 01:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT trên dòng đơn — chưa đặt thì máy chủ điền (kế thừa chính sách BH18 / Khai thuế) (đóng góp)
 type DraftLine = { lineKey: string; sku: string; qty: string; unitPrice: string; discount: string; isGift: boolean; policyRef?: PolicyRef; xuatVat?: boolean };
-const XUAT_VAT_PERMISSION = 'thue:bo-tich-xuat-vat';
+const XUAT_VAT_PERMISSION = 'thue:vat-flag-clear';
 const MSG_XUAT_VAT_KHONG_QUYEN = 'Bạn không có quyền thay đổi Xuất VAT. Vui lòng liên hệ quản trị hệ thống.';
 const TIP_XUAT_VAT = 'Xuất VAT — tích (mặc định): mặt hàng có hoá đơn, kê khai GTGT. Bỏ tích: không xuất hoá đơn (phiếu bán khi giao tách sang phiếu số + Z); vẫn ghi doanh thu, giá vốn, tồn kho. Dòng áp chương trình khuyến mại kế thừa ô của chương trình.';
 type Draft = {
@@ -93,10 +94,10 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
   const editable = !cur || ['draft', 'pending', 'open'].includes(status);
   const write = can('phieu-ban:write');
   const approver = can('phieu-ban:order-approve');
-  const canWholesale = can('phieu-ban:ban-buon');
+  const canWholesale = can('phieu-ban:wholesale');
   const quyenXuatVat = can(XUAT_VAT_PERMISSION);
-  const shipLap = can('phieu-ban:giao-hang-lap');
-  const shipSua = can('phieu-ban:giao-hang-sua');
+  const shipLap = can('phieu-ban:delivery-create');
+  const shipSua = can('phieu-ban:delivery-update');
   // Danh sách không kèm chuyến giao — mở đơn thì đọc chi tiết (có chuyến giao).
   const detail = useQuery({ queryKey: ['phieu-ban', 'order', order?.id], enabled: Boolean(order), queryFn: () => api.get<Order>(`${M}/orders/${order!.id}`) });
   useEffect(() => { if (detail.data) setCur(detail.data); }, [detail.data]);
@@ -167,19 +168,19 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
   const shipTo = (sid: string, to: ShipStatus, label: string) =>
     setHoi({ title: label, noteLabel: `Ghi chú${to === 'returned' ? ' / lý do hoàn' : ''} (tuỳ chọn)`, required: false, tracking: to === 'shipping',
       ok: (note, tracking) => act(`shipments/${sid}/status`, { status: to, ...(note ? { note } : {}), ...(tracking ? { trackingNo: tracking } : {}) }) });
-  const noShipLap = shipLap ? '' : 'Cần quyền phieu-ban:giao-hang-lap';
-  const noShipSua = shipSua ? '' : 'Cần quyền phieu-ban:giao-hang-sua (cập nhật chuyến giao)';
+  const noShipLap = shipLap ? '' : 'Cần quyền phieu-ban:delivery-create';
+  const noShipSua = shipSua ? '' : 'Cần quyền phieu-ban:delivery-update (cập nhật chuyến giao)';
   const lockedHead = status === 'open';
   const noWrite = write ? '' : 'Cần quyền phieu-ban:write (kế toán, kế toán trưởng, chủ đơn vị)';
   const noApprove = approver ? '' : 'Chỉ kế toán trưởng / chủ đơn vị duyệt (quyền phieu-ban:order-approve)';
   // NT-BH-041 Q7: không có quyền KHO01 → nút mờ kèm câu nói quyền thiếu (máy chủ vẫn chặn 403).
-  const khoLap = can('kho:chuyen-kho-lap');
+  const khoLap = can('kho:transfer-create');
   const noKhoLap = !write ? noWrite : khoLap ? '' : 'Cần quyền Lập phiếu chuyển kho (KHO01)';
   const [lapCk, setLapCk] = useState(false);
   const transfers = cur?.transfers ?? [];
   // Trạng thái hiện tại của các phiếu chuyển (KHO01); không có quyền xem KHO01 / lỗi → dùng trạng thái lúc lập.
   const live = useQuery({
-    queryKey: ['phieu-ban', 'order-transfers', cur?.id, transfers.map((t) => t.id).join(',')], enabled: transfers.length > 0 && can('kho:chuyen-kho-xem'), retry: false,
+    queryKey: ['phieu-ban', 'order-transfers', cur?.id, transfers.map((t) => t.id).join(',')], enabled: transfers.length > 0 && can('kho:transfer-read'), retry: false,
     queryFn: async () => Object.fromEntries(await Promise.all(transfers.map(async (t) => [t.id, (await api.get<{ status: string }>(`${KHO_TRANSFERS}/${t.id}`)).status] as const))) as Record<string, string>,
   });
 
@@ -214,10 +215,10 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
       keys="Ctrl + S - Ghi · Esc - Thoát"
       footNote={run.error ? <span className="mh-bad">{errorText(run.error)}</span> : msg ? <span>{msg}</span> : null}
       footer={<>
-        {editable && <button className="btn btn-primary" disabled={!write || run.isPending} title={noWrite || 'Ghi đơn (máy chủ tính lại tiền)'} onClick={() => run.mutate({ act: 'save' })}>Ghi</button>}
-        {cur && status === 'draft' && <button className="btn" disabled={!write || run.isPending} title={noWrite || 'Kiểm hạn mức, nợ quá hạn; không vướng thì giữ hàng ngay'} onClick={() => act('send')}>Gửi</button>}
-        {cur && status === 'pending' && <button className="btn" disabled={!approver || run.isPending} title={noApprove || 'Duyệt: đơn vào Đã gửi và giữ hàng'} onClick={() => ask('approve', 'Duyệt đơn')}>Duyệt</button>}
-        {cur && status === 'pending' && <button className="btn" disabled={!approver || run.isPending} title={noApprove || 'Từ chối: đơn về Nháp'} onClick={() => ask('reject', 'Từ chối đơn', true)}>Từ chối</button>}
+        {editable && <button className="btn btn-primary" disabled={!write || run.isPending} title={noWrite || 'Ghi đơn (máy chủ tính lại tiền)'} onClick={() => run.mutate({ act: 'save' })}>{t('ketoan:action.save')}</button>}
+        {cur && status === 'draft' && <button className="btn" disabled={!write || run.isPending} title={noWrite || 'Kiểm hạn mức, nợ quá hạn; không vướng thì giữ hàng ngay'} onClick={() => act('send')}>{t('ketoan:action.send')}</button>}
+        {cur && status === 'pending' && <button className="btn" disabled={!approver || run.isPending} title={noApprove || 'Duyệt: đơn vào Đã gửi và giữ hàng'} onClick={() => ask('approve', 'Duyệt đơn')}>{t('ketoan:action.approve')}</button>}
+        {cur && status === 'pending' && <button className="btn" disabled={!approver || run.isPending} title={noApprove || 'Từ chối: đơn về Nháp'} onClick={() => ask('reject', 'Từ chối đơn', true)}>{t('ketoan:action.reject')}</button>}
         {cur && status === 'open' && (
           <button className="btn" disabled={!shipLap || run.isPending || !hasGive}
             title={noShipLap || (hasGive ? 'Lập chuyến giao (Chờ lấy hàng) theo số "Giao lần này"; phí ship, COD, hãng theo Thông tin giao' : 'Nhập số "Giao lần này" ở dòng hàng trước')}
@@ -235,7 +236,7 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
         <button className="btn" data-view-ok onClick={onClose}>Đóng cửa sổ</button>
       </>}
       side={<>
-        <DocSheetPanel title="Kiểm tra" badge={editable ? (checks.length ? <span className="badge badge-warn">{checks.length}</span> : <span className="badge badge-ok">ổn</span>) : undefined}>
+        <DocSheetPanel title={t('ketoan:action.check')} badge={editable ? (checks.length ? <span className="badge badge-warn">{checks.length}</span> : <span className="badge badge-ok">ổn</span>) : undefined}>
           {msg && <div className="mh-check ok">✓ {msg}</div>}
           {cur?.status === 'pending' && <div className="mh-check warn">⚠ Chờ duyệt: {cur.pendingReasons.join(' · ')}</div>}
           {cur?.rejection && status === 'draft' && <div className="mh-check warn">⚠ Bị từ chối bởi {cur.rejection.by} lúc {time(cur.rejection.at)}: {cur.rejection.note}</div>}
@@ -246,8 +247,8 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
             : <div className="mh-check ok">✓ {!cur ? 'Đủ thông tin — bấm Ghi để lưu đơn' : status === 'draft' ? 'Đủ thông tin — bấm Gửi để giữ hàng' : status === 'open' ? 'Đơn đang mở — nhập "Giao lần này" rồi Lập chuyến giao / Giao tại quầy' : 'Đủ thông tin'}</div>}
           {editable && (
             <ol className="mh-guide" style={{ marginTop: 6 }}>
-              <li className={cur ? 'done' : ''}><b>Ghi</b> lưu đơn nháp — máy chủ tính lại giá, áp khuyến mại đang hiệu lực theo ngày đơn (đơn Nháp / Chờ duyệt), tiền</li>
-              <li className={status !== 'draft' ? 'done' : ''}><b>Gửi</b>: kiểm hạn mức, nợ quá hạn; vướng thì chờ duyệt, không vướng thì giữ hàng ngay</li>
+              <li className={cur ? 'done' : ''}><b>{t('ketoan:action.save')}</b> lưu đơn nháp — máy chủ tính lại giá, áp khuyến mại đang hiệu lực theo ngày đơn (đơn Nháp / Chờ duyệt), tiền</li>
+              <li className={status !== 'draft' ? 'done' : ''}><b>{t('ketoan:action.send')}</b>: kiểm hạn mức, nợ quá hạn; vướng thì chờ duyệt, không vướng thì giữ hàng ngay</li>
               <li><b>Lập chuyến giao</b> / <b>Giao tại quầy</b> theo số &quot;Giao lần này&quot; (đơn Đã gửi)</li>
             </ol>
           )}
@@ -289,10 +290,10 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
               )}
             </>)}
         </DocSheetPanel>
-        <DocSheetPanel title="Tổng tiền">
+        <DocSheetPanel title={t('ketoan:amount.total')}>
           <div className="mh-kv">
             <span>Tiền trước thuế</span><span>{cur ? vnd(cur.totals.beforeTax) || 0 : '—'}</span>
-            <span>Thuế GTGT</span><span>{cur ? vnd(cur.totals.tax) || 0 : '—'}</span>
+            <span>{t('ketoan:tax.vat')}</span><span>{cur ? vnd(cur.totals.tax) || 0 : '—'}</span>
             <span className="total">Giá trị đơn</span><span className="total">{cur ? vnd(cur.totals.total) || 0 : '—'}</span>
             {(n(d.fee) ?? 0) > 0 && <><span>Phí ship thu khách</span><span>{vnd(n(d.fee))}</span></>}
             {(n(d.cod) ?? 0) > 0 && <><span>Tiền COD</span><span>{vnd(n(d.cod))}</span></>}
@@ -319,12 +320,12 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
         <Field label="Kho bán" hint="Trống = kho mặc định"><input className="input" value={d.warehouseCode} disabled={!editable || lockedHead} title={lockedHead ? 'Đơn đang giữ hàng — không đổi kho' : ''} onChange={on('warehouseCode')} /></Field>
         <Field label="Ngày đơn"><NgayInput className="input" value={d.orderDate} disabled={!editable} onChange={on('orderDate')} /></Field>
         <Field label="Hiệu lực đến" hint="Báo giá có hạn"><NgayInput className="input" value={d.validUntil} disabled={!editable} onChange={on('validUntil')} /></Field>
-        <Field label="Nguồn">
+        <Field label={t('ketoan:field.source')}>
           <select className="input" value={d.source} disabled={Boolean(cur)} title={cur ? 'Nguồn chọn lúc lập đơn' : ''} onChange={(e) => setD({ ...d, source: e.target.value as Draft['source'] })}>
             <option value="manual">Lập tay</option><option value="livestream">Livestream</option>
           </select>
         </Field>
-        <Field label="Kênh bán" hint="Trống = kênh mặc định (Gần shop). Khuyến mại theo kênh tính khi Ghi">
+        <Field label={t('ketoan:trade.channel')} hint="Trống = kênh mặc định (Gần shop). Khuyến mại theo kênh tính khi Ghi">
           <select className="input" value={d.saleChannel} disabled={!editable} title="Chương trình khuyến mại có điều kiện Kênh bán (Chỉ online / Chỉ offline / chọn kênh) áp theo kênh này"
             onChange={(e) => setD({ ...d, saleChannel: e.target.value })}>
             <option value="">— Mặc định (Gần shop) —</option>
@@ -332,18 +333,18 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
             {d.saleChannel && !channels.some((c) => c.code === d.saleChannel) && <option value={d.saleChannel}>{cur?.saleChannelName ?? d.saleChannel}</option>}
           </select>
         </Field>
-        {/* NT-BH-079 §2.1, §2.5: Loại bán — chọn Bán buôn cần quyền phieu-ban:ban-buon; đơn Đã gửi (đang giữ hàng) không đổi */}
+        {/* NT-BH-079 §2.1, §2.5: Loại bán — chọn Bán buôn cần quyền phieu-ban:wholesale; đơn Đã gửi (đang giữ hàng) không đổi */}
         <Field label="Loại bán" hint={d.saleType === 'wholesale' ? 'Khuyến mại tính theo loại đơn "bán sỉ"; phiếu bán khi giao là Bán buôn' : 'Khuyến mại tính theo loại đơn "đặt hàng"'}>
           <select className="input" value={d.saleType} disabled={!editable || lockedHead || !canWholesale}
-            title={lockedHead ? 'Đơn đang giữ hàng — không đổi loại bán; đóng đơn rồi lập đơn mới' : !canWholesale ? 'Cần quyền Lập phiếu bán buôn (phieu-ban:ban-buon) — nhờ quản trị gán ở HT12' : 'Bán lẻ / Bán buôn: khuyến mại "chỉ đơn bán sỉ", lý do xuất bán buôn, ký hiệu hoá đơn bán buôn'}
+            title={lockedHead ? 'Đơn đang giữ hàng — không đổi loại bán; đóng đơn rồi lập đơn mới' : !canWholesale ? 'Cần quyền Lập phiếu bán buôn (phieu-ban:wholesale) — nhờ quản trị gán ở HT12' : 'Bán lẻ / Bán buôn: khuyến mại "chỉ đơn bán sỉ", lý do xuất bán buôn, ký hiệu hoá đơn bán buôn'}
             onChange={(e) => setD({ ...d, saleType: e.target.value as Draft['saleType'] })}>
             <option value="retail">Bán lẻ</option><option value="wholesale">Bán buôn</option>
           </select>
         </Field>
-        <Field label="Mã khách"><input className="input" value={d.partnerCode} disabled={!editable || lockedHead} title={lockedHead ? 'Đơn đang giữ hàng — không đổi khách' : ''} onChange={on('partnerCode')} /></Field>
+        <Field label={t('ketoan:partner.customer_code')}><input className="input" value={d.partnerCode} disabled={!editable || lockedHead} title={lockedHead ? 'Đơn đang giữ hàng — không đổi khách' : ''} onChange={on('partnerCode')} /></Field>
         <div className="span2"><Field label="Tên người đặt"><input className="input" value={d.customerName} disabled={!editable} onChange={on('customerName')} /></Field></div>
-        <Field label="Số điện thoại"><input className="input" value={d.phone} disabled={!editable} onChange={on('phone')} /></Field>
-        <div className="span2"><Field label="Ghi chú"><input className="input" value={d.note} disabled={!editable} onChange={on('note')} /></Field></div>
+        <Field label={t('ketoan:sale.buyer.phone')}><input className="input" value={d.phone} disabled={!editable} onChange={on('phone')} /></Field>
+        <div className="span2"><Field label={t('ketoan:field.notes')}><input className="input" value={d.note} disabled={!editable} onChange={on('note')} /></Field></div>
       </div>
 
       <div className="tabs kp-tabs">
@@ -353,7 +354,7 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
       {tab === 'hang' && (<>
         {editable && (
           <div className="lines-bar">
-            <button type="button" className="btn btn-sm btn-primary" onClick={addLine}>+ Thêm dòng</button>
+            <button type="button" className="btn btn-sm btn-primary" onClick={addLine}>{t('ketoan:action.add_line_plus')}</button>
             <span className="muted" style={{ fontSize: 12 }}>Gõ mã hoặc tên ở ô Mã hàng; đơn giá trống = giá cửa hàng (máy chủ tính khi Ghi)</span>
           </div>
         )}
@@ -362,8 +363,8 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
           {/* vf-ngoai-le: lưới dòng chứng từ sửa tại chỗ (thêm / bỏ dòng, ItemPicker, ô SL / giá / CK) — bộ chung chưa có lưới dòng sửa được, chờ VFER-005 (PHASE-047); [2026-12-14 11:55 AM Võ Hoàng] PHASE-047 — S047-5 (đóng góp) */}
           <table className="grid" style={{ minWidth: status === 'open' ? 1040 : 950 }}>
             <thead><tr>
-              <th style={{ width: 150 }}>Mã hàng</th><th style={{ minWidth: 120 }}>Tên</th><th style={{ width: 80 }}>SL</th><th style={{ width: 105 }}>Đơn giá</th><th style={{ width: 90 }}>Chiết khấu</th>
-              <th style={{ width: 46 }}>Quà</th><th style={{ width: 62 }} title={TIP_XUAT_VAT}>{t('ketoan:vat.export')}</th><th style={{ width: 100 }}>Thành tiền</th><th style={{ width: 66 }}>Đã giao</th><th style={{ width: 70 }}>Đang giao</th><th style={{ width: 70 }}>Đang giữ</th>
+              <th style={{ width: 150 }}>{t('ketoan:item.code')}</th><th style={{ minWidth: 120 }}>{t('pick.name')}</th><th style={{ width: 80 }}>{t('ketoan:item.quantity_short')}</th><th style={{ width: 105 }}>{t('ketoan:amount.unit_price')}</th><th style={{ width: 90 }}>{t('ketoan:amount.discount')}</th>
+              <th style={{ width: 46 }}>{t('ketoan:trade.gift')}</th><th style={{ width: 62 }} title={TIP_XUAT_VAT}>{t('ketoan:vat.export')}</th><th style={{ width: 100 }}>{t('ketoan:amount.line')}</th><th style={{ width: 66 }}>Đã giao</th><th style={{ width: 70 }}>Đang giao</th><th style={{ width: 70 }}>Đang giữ</th>
               {status === 'open' && <th style={{ width: 90 }}>Giao lần này</th>}<th style={{ width: 52 }} />
             </tr></thead>
             <tbody>{d.lines.map((l, i) => {
@@ -371,7 +372,7 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
               return (
                 <tr key={l.lineKey}>
                   <td><ItemPicker value={l.sku} onChange={(v) => setLine(i, { sku: v })} disabled={!editable || Boolean(s?.delivered)} /></td>
-                  <td>{s?.name ?? ''}{l.policyRef && <span className="badge badge-info" style={{ marginLeft: 4 }} title={`Khuyến mại: chương trình ${l.policyRef.key} (bản ${l.policyRef.version}) — máy chủ áp khi Ghi; sửa tay giá / chiết khấu / quà thì thành dòng gõ tay`}>KM</span>}</td>
+                  <td>{s?.name ?? ''}{l.policyRef && <span className="badge badge-info" style={{ marginLeft: 4 }} title={`Khuyến mại: chương trình ${l.policyRef.key} (bản ${l.policyRef.version}) — máy chủ áp khi Ghi; sửa tay giá / chiết khấu / quà thì thành dòng gõ tay`}>{t('ketoan:trade.promotion_short')}</span>}</td>
                   <td><input className="input" value={l.qty} disabled={!editable} onChange={(e) => setLine(i, { qty: e.target.value })} /></td>
                   <td><input className="input" value={l.unitPrice} placeholder="giá cửa hàng" disabled={!editable || l.isGift} title={l.isGift ? 'Dòng quà: giá 0' : ''} onChange={(e) => setLine(i, { unitPrice: e.target.value })} /></td>
                   <td><input className="input" value={l.discount} disabled={!editable || l.isGift} title={l.isGift ? 'Dòng quà: không chiết khấu' : ''} onChange={(e) => setLine(i, { discount: e.target.value })} /></td>
@@ -384,7 +385,7 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
                   <td style={{ textAlign: 'right' }}>{s?.shipping ? vnd(s.shipping) : ''}</td>
                   <td style={{ textAlign: 'right' }}>{s ? vnd(s.held) : ''}</td>
                   {status === 'open' && <td><input className="input" value={give[l.lineKey] ?? ''} placeholder={s ? `≤ ${remaining(s)}` : ''} onChange={(e) => setGive({ ...give, [l.lineKey]: e.target.value })} /></td>}
-                  <td>{editable && !s?.delivered && <button className="btn btn-xs" onClick={() => setD({ ...d, lines: d.lines.filter((_, k) => k !== i) })}>Bỏ</button>}</td>
+                  <td>{editable && !s?.delivered && <button className="btn btn-xs" onClick={() => setD({ ...d, lines: d.lines.filter((_, k) => k !== i) })}>{t('ketoan:action.remove')}</button>}</td>
                 </tr>
               );
             })}</tbody>
@@ -400,7 +401,7 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
       {tab === 'giao' && (<>
         <div className="muted" style={{ margin: '0 0 6px', fontSize: 12 }}>Thông tin giao — phí ship và COD mặc định cho chuyến giao đầu tiên</div>
         <div className="mh-head">
-          <Field label="Người nhận"><input className="input" value={d.receiver} disabled={!editable} onChange={on('receiver')} /></Field>
+          <Field label={t('ketoan:person.recipient')}><input className="input" value={d.receiver} disabled={!editable} onChange={on('receiver')} /></Field>
           <Field label="SĐT người nhận"><input className="input" value={d.shipPhone} disabled={!editable} onChange={on('shipPhone')} /></Field>
           <div className="span4"><Field label="Địa chỉ giao"><input className="input" value={d.address} disabled={!editable} onChange={on('address')} /></Field></div>
           <div className="span2"><Field label="Hãng vận chuyển" hint="SELF = tự giao; hoặc mã hãng (GHN, GHTK…)">
@@ -463,13 +464,14 @@ export function OrderEditor({ order, onClose }: { order: Order | null; onClose: 
 
 // [2026-11-24 Võ Hoàng] NGHIEM-THU — thử thật BH20 24/11: hộp thoại nhỏ hỏi ghi chú / lý do (và mã vận đơn khi Đi giao) — thay window.prompt (đóng góp)
 function HoiGhiChu({ title, noteLabel, required, tracking, ok, onClose }: { title: string; noteLabel: string; required: boolean; tracking: boolean; ok: (note: string, tracking: string) => void; onClose: () => void }) {
+  const { t } = useT();
   const [note, setNote] = useState('');
   const [ma, setMa] = useState('');
   const thieu = required && !note.trim();
   const xong = () => { if (thieu) return; ok(note.trim(), ma.trim()); onClose(); };
   return (
     <Modal title={title} onClose={onClose}
-      footer={<><button className="btn btn-primary" disabled={thieu} title={thieu ? 'Nhập lý do trước' : ''} onClick={xong}>Đồng ý</button><button className="btn" onClick={onClose}>Thôi</button></>}>
+      footer={<><button className="btn btn-primary" disabled={thieu} title={thieu ? 'Nhập lý do trước' : ''} onClick={xong}>{t('ui.confirm')}</button><button className="btn" onClick={onClose}>{t('ketoan:action.dismiss')}</button></>}>
       <Field label={noteLabel} full><input className="input" autoFocus value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') xong(); }} /></Field>
       {tracking && <Field label="Mã vận đơn (để trống = giữ như chuyến)" full><input className="input" value={ma} onChange={(e) => setMa(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') xong(); }} /></Field>}
     </Modal>

@@ -9,7 +9,7 @@ import { lockKey } from '../order-service.js';
 import { releaseUses } from '../promo.js';
 import { cancelPointVoucherJournal, type PointVoucherJournalState } from '../point-voucher.js';
 import { cancelShipCollect, type ShipCollectState } from '../ship-collect.js';
-import { LEDGER } from '@ketoan/ledger-port';
+import { soPos } from '../ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
 
 export default defineAction({
   id: 'pos.order.cancel', title: 'Huỷ đơn máy POS đang chờ thanh toán', tags: ['Máy bán POS'],
@@ -30,7 +30,7 @@ export default defineAction({
       throw Errors.conflict('Đơn đã thu tiền xong không huỷ được — khách trả hàng thì lập phiếu trả hàng', { reason: 'POS_CANCEL_COMPLETED', code: order.code });
     }
     const why = reason?.trim() || 'Huỷ đơn chờ thanh toán từ máy bán';
-    await ctx.port(LEDGER).cancel(order.doc_key, why);
+    await soPos(ctx).cancel(order.doc_key, why);
     // [2026-11-28 05:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-060: huỷ đơn → huỷ luôn phiếu chiết khấu voucher đổi điểm (đóng góp)
     await cancelPointVoucherJournal(ctx, (order.snapshot as { pointVoucherJournal?: PointVoucherJournalState }).pointVoucherJournal, why);
     await cancelShipCollect(ctx, (order.snapshot as { shipCollect?: ShipCollectState }).shipCollect, why); // NT-BH-111

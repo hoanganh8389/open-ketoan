@@ -10,20 +10,23 @@ import { ChipLoc } from '@/components/ChipLoc';
 import '@/components/cay-don-vi.css';
 import './khung.css';
 import { num } from '@/lib/format';
+import { useT } from '@bizcity/web-shell/i18n';
 
 export interface MucTrangThai<K extends string> { key: K; ten: string; so?: number; title?: string; /** Chữ cam (cần chú ý). */ canhBao?: boolean }
 
 const dem = (so?: number) => (so === undefined ? '' : ` (${num(so)})`);
 
 // [2026-12-14 05:29 PM Võ Hoàng] PHASE-047 S047-14 — a11y: mục đang chọn trong danh sách báo aria-pressed (trước chỉ phân biệt bằng màu lớp `on`) (đóng góp)
-export function ChipTrangThai<K extends string>({ nhan = 'Trạng thái', ds, chon, onChon, rong = 280, title }: {
+// [2026-12-22 11:39 AM Võ Hoàng] S047-46 — nhãn mặc định qua t() (ketoan:status), không viết cứng (đóng góp)
+export function ChipTrangThai<K extends string>({ nhan, ds, chon, onChon, rong = 280, title }: {
   nhan?: string; ds: MucTrangThai<K>[]; chon: K; onChon: (k: K) => void; rong?: number; title?: string;
 }) {
+  const { t } = useT();
   const cur = ds.find((m) => m.key === chon) ?? ds[0];
   if (!cur) return null;
   return (
     <span className="ct-chi-nhanh">
-      <ChipLoc icon={<Layers size={14} />} nhan={nhan} giaTri={`${cur.ten}${dem(cur.so)}`} rong={rong} title={title ?? cur.title}>
+      <ChipLoc icon={<Layers size={14} />} nhan={nhan ?? t('ketoan:status')} giaTri={`${cur.ten}${dem(cur.so)}`} rong={rong} title={title ?? cur.title}>
         {(dong) => (
           <div className="tlc-ds">
             {ds.map((m) => (

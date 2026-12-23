@@ -11,7 +11,7 @@ import { draftContentSchema } from '../schemas.js';
 
 export default defineAction({
   id: 'loyalty.draft.create', title: 'Lập nháp chính sách tích điểm', tags: ['Điểm thành viên'],
-  permission: 'loyalty:chinh-sach-lap', effect: 'write', sideEffects: ['masterdata'], idempotency: 'required',
+  permission: 'loyalty:policy-create', effect: 'write', sideEffects: ['masterdata'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT'],
   input: z.object({
     branchCodes: z.array(z.string().trim().min(1).max(32)).min(1, 'Chọn ít nhất một cửa hàng').max(200),

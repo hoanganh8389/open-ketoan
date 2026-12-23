@@ -26,6 +26,9 @@ import type { ActionTx } from '@bizcity/platform/core/actions';
 import type { Role } from '@ketoan/contracts';
 import type { TenantRoleCreate, TenantRoleUpdate, TenantRuleAdd } from './access.schemas.js';
 import { accessRepository } from './access.repository.js';
+import { batMatKhau, dsNhayCam } from './quyen-chi-nhanh.js';
+import type { FastifyRequest } from 'fastify';
+import { authOf } from '../../core/auth.js';
 
 // [2026-11-17 02:25 PM khanhtd] NT-HT-003 — vai trò staff (Nhân viên, migration 0149)
 const ROLES_SYSTEM = ['owner', 'chief_accountant', 'accountant', 'viewer', 'developer', 'auditor', 'staff'] as const;
@@ -39,6 +42,7 @@ const selfId = (auth: AuthContext) => (auth.kind === 'user' ? auth.actor.slice('
 
 /** Nhập lại mật khẩu của chính người thao tác (luật cứng 2). Thiếu / sai → VALIDATION, chưa ghi gì. */
 export async function assertConfirmPassword(trx: ActionTx, auth: AuthContext, confirmPassword: string | undefined, what: string): Promise<void> {
+  if (!(await batMatKhau(auth.tenantId))) return; // [2026-12-23 12:50 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM: công tắc tắt ⇒ không hỏi (đóng góp)
   const id = selfId(auth);
   if (!id) throw Errors.forbidden('Chỉ người dùng đăng nhập mới cấp quyền rủi ro cao');
   if (!confirmPassword) throw Errors.validation(`${what} — nhập lại mật khẩu của bạn (confirmPassword)`);
@@ -92,6 +96,10 @@ export const tenantRoleService = {
 
   // [2026-11-06 07:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W2 đợt 2 (PHASE-030 22 đề xuất #7): ma trận "ai được làm gì" — hàng = quyền trong sổ, cột = vai trò hệ thống + vai trò của đơn vị, ô = Có / Cấm / —; tính bằng batchAuthorize trên VAI TRÒ (một lần gán giả toàn đơn vị)
   /** Ma trận quyền × vai trò cho Role Editor. Ô: allow (Có) · deny (Cấm) · không có trong cả hai danh sách (—). */
+  /** Danh mục quyền theo mã nguồn (dùng chung cho ma trận và hộp "Quyền của tôi"). */
+  catalog() {
+    return codePermissions().map((d) => ({ key: d.key, label: d.label, module: d.module, risk: d.risk ?? 'low', resource: d.resource ?? null, operation: d.operation ?? null }));
+  },
   async matrix(auth: AuthContext) {
     const defs = codePermissions();
     const catalog = buildCatalog(defs);
@@ -113,7 +121,7 @@ export const tenantRoleService = {
       cells[roleId] = { allow: allow.sort(), deny: deny.sort() };
     }
     return {
-      permissions: defs.map((d) => ({ key: d.key, label: d.label, module: d.module, risk: d.risk ?? 'low', resource: d.resource ?? null, operation: d.operation ?? null })),
+      permissions: tenantRoleService.catalog(),
       roles: [
         ...[...systemRoles().values()].map((r) => ({ id: r.id, code: r.code, label: r.label, kind: 'system', isActive: true, baseRole: null as Role | null, system: true })),
         ...trs.map((t) => ({ id: `${TENANT_ROLE_PREFIX}${t.id}`, code: t.code, label: t.label, kind: t.kind, isActive: t.is_active, baseRole: t.base_role, system: false })),
@@ -204,3 +212,59 @@ export function assertHolds(auth: AuthContext, permissions: readonly string[], w
 }
 
 export { isHigh as isHighPermission };
+
+// [2026-12-23 01:30 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM (người dùng quyết, chờ lõi có công tắc): mật khẩu khi cấp / giao quyền nhạy cảm theo cài đặt của đơn vị (đóng góp)
+/**
+ * Quyền nhạy cảm = danh sách `bizcity.phan_quyen.quyen_nhay_cam` của đơn vị; trống ⇒ các quyền rủi ro cao của hệ thống.
+ *  - `bizcity.phan_quyen.bat_mat_khau` tắt (mặc định) ⇒ không hỏi: phiên được đánh dấu vừa xác nhận để core.roles.assign bỏ qua bước của lõi.
+ *  - bật ⇒ thêm quyền nhạy cảm vào vai (tạo / sửa vai) hoặc giao vai có quyền nhạy cảm phải nhập lại mật khẩu (10 phút một lần mỗi phiên).
+ */
+/** Phiên được coi là vừa xác nhận trong 10 phút (như lõi). */
+const HAN_GIAY = 600;
+
+async function quyenCuaVai(tenantId: string, ma: string): Promise<string[]> {
+  const { rows } = await sql<{ id: string }>`SELECT id::text FROM tenant_roles WHERE tenant_id = ${tenantId} AND code = ${ma}`.execute(db);
+  if (rows[0]) return [...(await tenantRoleGrants(db as never, tenantId, rows[0].id)).grants];
+  return [...rolePermissions(ma as never)];
+}
+
+/** Hỏi mật khẩu khi `quyen` có quyền nhạy cảm và đơn vị bật; tắt ⇒ đánh dấu phiên để lõi không hỏi. */
+async function kiem(req: FastifyRequest, quyen: () => Promise<string[]>, confirmPassword: unknown): Promise<void> {
+  const a = authOf(req);
+  if (a.kind !== 'user' || !a.sessionId) return;
+  const uid = a.actor.slice('user:'.length);
+  const danhDau = () => db.updateTable('user_sessions').set({ step_up_at: sql`now()` }).where('id', '=', a.sessionId!).where('user_id', '=', uid).execute();
+  if (!(await batMatKhau(a.tenantId))) { await danhDau(); return; }
+  const ds = new Set(await dsNhayCam(a.tenantId));
+  const nhay = (p: string) => (ds.size ? ds.has(p) : isHigh(p));
+  if (!(await quyen()).some(nhay)) { await danhDau(); return; }
+  const { rows } = await sql<{ ok: boolean }>`SELECT step_up_at > now() - make_interval(secs => ${HAN_GIAY}) AS ok FROM user_sessions WHERE id = ${a.sessionId} AND user_id = ${uid}`.execute(db);
+  if (rows[0]?.ok) return;
+  if (typeof confirmPassword !== 'string' || !confirmPassword) throw Errors.validation('Có quyền nhạy cảm — nhập lại mật khẩu của bạn');
+  const { rows: u } = await sql<{ password_hash: string }>`SELECT password_hash FROM users WHERE id = ${uid}`.execute(db);
+  if (!u[0] || !(await verifyPassword(confirmPassword, u[0].password_hash))) throw Errors.validation('Mật khẩu xác nhận không đúng — nhập lại mật khẩu của bạn');
+  await danhDau();
+}
+
+// [2026-12-23 05:30 PM Nguyễn Văn Thủy] HT12-CHUAN — tích quyền nhạy cảm (đơn vị bật) hỏi mật khẩu ngay lúc tích; đúng ⇒ phiên được coi là vừa xác nhận 10 phút (đóng góp)
+/** Kiểm mật khẩu của chính người đang đăng nhập; đúng thì đánh dấu phiên vừa xác nhận (lưu sau đó không hỏi lại). */
+export async function xacNhanMatKhau(req: FastifyRequest, matKhau: string): Promise<void> {
+  const a = authOf(req);
+  if (a.kind !== 'user' || !a.sessionId) throw Errors.validation('Chỉ người dùng đăng nhập mới xác nhận mật khẩu');
+  const uid = a.actor.slice('user:'.length);
+  const { rows: u } = await sql<{ password_hash: string }>`SELECT password_hash FROM users WHERE id = ${uid}`.execute(db);
+  if (!u[0] || !(await verifyPassword(matKhau, u[0].password_hash))) throw Errors.validation('Mật khẩu không đúng');
+  await db.updateTable('user_sessions').set({ step_up_at: sql`now()` }).where('id', '=', a.sessionId).where('user_id', '=', uid).execute();
+}
+
+/** Trước core.roles.assign: quyền của vai được giao. */
+export const xacNhanTam = (req: FastifyRequest, body: { role?: unknown; confirmPassword?: unknown }) =>
+  kiem(req, async () => (typeof body.role === 'string' ? quyenCuaVai(authOf(req).tenantId, body.role) : []), body.confirmPassword);
+
+/** Trước core.roles.create / update: các luật Cho mới thêm. Trả thân đã bỏ `confirmPassword` (lõi không nhận trường lạ). */
+export async function xacNhanSuaVai(req: FastifyRequest, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const { confirmPassword, ...than } = body;
+  const luat = (Array.isArray(than.addRules) ? than.addRules : Array.isArray(than.rules) ? than.rules : []) as { permission?: unknown; effect?: unknown }[];
+  await kiem(req, async () => luat.filter((l) => l.effect !== 'deny' && typeof l.permission === 'string').map((l) => l.permission as string), confirmPassword);
+  return than;
+}

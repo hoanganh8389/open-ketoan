@@ -1,0 +1,328 @@
+// @bizcity-layer P permissions
+// [2026-12-23 12:40 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt tệp khung phân quyền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+// [2026-12-22 06:40 PM Nguyễn Văn Thủy] KHUNG-ERP — bảng gác lệnh dùng chung bằng quyền module (thay "lenh" trong sổ màn cũ, man-hinh.ts) (đóng góp)
+/**
+ * ============================================================================================================================
+ * GÁC LỆNH DÙNG CHUNG (ROUTE GUARDS)
+ * ----------------------------------------------------------------------------------------------------------------------------
+ * Lệnh của lõi / phân hệ dùng chung (POST /api/v1/vouchers, PUT /api/v1/tenant…) tự đòi quyền gốc (documents:write, settings:write…).
+ * Bảng dưới gắn thêm QUYỀN CHI TIẾT của module cho từng lệnh, theo loại phiếu (docTypes) khi nhiều loại dùng chung một lệnh:
+ *   - có quyền chi tiết → MƯỢN quyền gốc rủi ro thấp của kind trong đúng yêu cầu này (vai trò "chỉ phiếu thu" lập được phiếu thu);
+ *   - bị Cấm quyền chi tiết (toàn đơn vị hoặc tại chi nhánh của yêu cầu) → 403;
+ *   - không có cũng không bị Cấm → để lệnh tự kiểm quyền gốc như cũ.
+ * Lệnh của module mình viết thì gác ngay ở route: requirePermission(perm('<mã>')) — không thêm vào đây.
+ * Mã quyền phải khai ở modules/phan-quyen/permissions/<module>.json (cổng quyền kiểm).
+ * ============================================================================================================================
+ */
+import type { FastifyRequest } from 'fastify';
+import { sql } from 'kysely';
+import type { AuthContext, Permission } from '@bizcity/platform/core/auth';
+import { extraAuthz } from '@bizcity/platform/core/security/role-assignments';
+import { matchPattern } from '@bizcity/platform/core/authz/engine';
+import { db } from '../../db/client.js';
+import { Errors } from '../../core/errors.js';
+import { perm, permissionDef } from './permissions.js';
+
+/** read: xem · write: lập / sửa · cancel: huỷ / xoá · export: xuất, in. */
+export type GuardKind = 'read' | 'write' | 'cancel' | 'export';
+export interface RouteGuard {
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  /** Đường dẫn mẫu của Fastify. */
+  path: string;
+  permission: string;
+  kind: GuardKind;
+  /** Chỉ gác các loại phiếu này (lệnh nạp chung). */
+  docTypes?: string[];
+  /** true: chỉ khi sửa (docKey đã có); false: chỉ khi lập mới. */
+  update?: boolean;
+  /** Quyền gốc rủi ro cao lệnh vẫn đòi kèm (không mượn được). */
+  requires?: string;
+}
+
+// ─── Bảng gác ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+export const ROUTE_GUARDS: readonly RouteGuard[] = [
+  // ── Bán hàng (ban-hang)
+  { method: 'POST', path: '/api/v1/documents', permission: 'ban-hang:invoice-create', kind: 'write', docTypes: ['sale'], update: false },
+  { method: 'POST', path: '/api/v1/documents', permission: 'ban-hang:invoice-update', kind: 'write', docTypes: ['sale'], update: true },
+  { method: 'POST', path: '/api/v1/documents', permission: 'ban-hang:return-create', kind: 'write', docTypes: ['sale_return'], update: false },
+  { method: 'POST', path: '/api/v1/documents', permission: 'ban-hang:return-update', kind: 'write', docTypes: ['sale_return'], update: true },
+  { method: 'POST', path: '/api/v1/documents/cancel', permission: 'ban-hang:invoice-cancel', kind: 'cancel', docTypes: ['sale'] },
+  { method: 'POST', path: '/api/v1/documents/cancel', permission: 'ban-hang:return-cancel', kind: 'cancel', docTypes: ['sale_return'] },
+  { method: 'GET', path: '/api/v1/reports/sales-detail', permission: 'ban-hang:report-sales-detail-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/sales-payments', permission: 'ban-hang:report-collection-by-method-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/sales-receipts', permission: 'ban-hang:report-sales-collection-reconcile-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/sales-summary', permission: 'ban-hang:report-sales-summary-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/sale-programs', permission: 'ban-hang:sales-program-read', kind: 'read' },
+  { method: 'POST', path: '/api/v1/sale-programs', permission: 'ban-hang:sales-program-create', kind: 'write' },
+  { method: 'PUT', path: '/api/v1/sale-programs/:id', permission: 'ban-hang:sales-program-update', kind: 'write' },
+  { method: 'PUT', path: '/api/v1/sale-programs/:id/quotas', permission: 'ban-hang:sales-program-limit-update', kind: 'write' },
+
+  // ── Hệ thống (he-thong)
+  { method: 'POST', path: '/api/v1/accounts', permission: 'he-thong:account-create', kind: 'write' },
+  { method: 'DELETE', path: '/api/v1/accounts/:code', permission: 'he-thong:account-delete', kind: 'cancel' },
+  { method: 'PATCH', path: '/api/v1/accounts/:code', permission: 'he-thong:account-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/api-keys', permission: 'he-thong:api-key-create', kind: 'write', requires: 'users:write' },
+  { method: 'DELETE', path: '/api/v1/api-keys/:id', permission: 'he-thong:api-key-revoke', kind: 'cancel', requires: 'users:write' },
+  { method: 'DELETE', path: '/api/v1/bank-accounts/:code', permission: 'he-thong:bank-account-delete', kind: 'cancel' },
+  { method: 'PUT', path: '/api/v1/bank-accounts/:code', permission: 'he-thong:bank-account-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/branches', permission: 'he-thong:branch-create', kind: 'write' },
+  { method: 'DELETE', path: '/api/v1/branches/:code', permission: 'he-thong:branch-delete', kind: 'cancel' },
+  { method: 'PATCH', path: '/api/v1/branches/:code', permission: 'he-thong:branch-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/catalog/import', permission: 'he-thong:item-import', kind: 'write' },
+  { method: 'DELETE', path: '/api/v1/catalog/price-lists/:code', permission: 'he-thong:price-list-delete', kind: 'cancel' },
+  { method: 'PUT', path: '/api/v1/catalog/price-lists/:code', permission: 'he-thong:price-list-update', kind: 'write' },
+  { method: 'PUT', path: '/api/v1/catalog/price-lists/:code/branches', permission: 'he-thong:price-list-update', kind: 'write' },
+  { method: 'PUT', path: '/api/v1/catalog/price-lists/:code/prices', permission: 'he-thong:price-list-update', kind: 'write' },
+  { method: 'DELETE', path: '/api/v1/catalog/products/:sku', permission: 'he-thong:item-delete', kind: 'cancel' },
+  { method: 'PUT', path: '/api/v1/catalog/products/:sku', permission: 'he-thong:item-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/catalog/products/import', permission: 'he-thong:item-import', kind: 'write' },
+  { method: 'PUT', path: '/api/v1/catalog/sale-markups', permission: 'he-thong:price-list-update', kind: 'write' },
+  { method: 'DELETE', path: '/api/v1/item-classes/:kind/:code', permission: 'he-thong:item-group-delete', kind: 'cancel' },
+  { method: 'PUT', path: '/api/v1/item-classes/:kind/:code', permission: 'he-thong:item-group-update', kind: 'write' },
+  { method: 'DELETE', path: '/api/v1/partner-groups/:code', permission: 'he-thong:partner-group-delete', kind: 'cancel' },
+  { method: 'PUT', path: '/api/v1/partner-groups/:code', permission: 'he-thong:partner-group-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/partners', permission: 'he-thong:partner-create', kind: 'write' },
+  { method: 'PUT', path: '/api/v1/partners', permission: 'he-thong:partner-update', kind: 'write' },
+  { method: 'DELETE', path: '/api/v1/partners/:code', permission: 'he-thong:partner-delete', kind: 'cancel' },
+  { method: 'PUT', path: '/api/v1/partners/:code', permission: 'he-thong:partner-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/partners/import', permission: 'he-thong:partner-import', kind: 'write' },
+  { method: 'PUT', path: '/api/v1/products', permission: 'he-thong:item-update', kind: 'write' },
+  { method: 'DELETE', path: '/api/v1/products/:sku', permission: 'he-thong:item-delete', kind: 'cancel' },
+  { method: 'PUT', path: '/api/v1/products/:sku', permission: 'he-thong:item-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/products/activate', permission: 'he-thong:item-update', kind: 'write' },
+  { method: 'PUT', path: '/api/v1/settings/data-lock', permission: 'he-thong:company-update', kind: 'write', requires: 'settings:write' },
+  { method: 'PUT', path: '/api/v1/settings/item-auto-create', permission: 'he-thong:company-update', kind: 'write', requires: 'settings:write' },
+  { method: 'PUT', path: '/api/v1/settings/posting-modes', permission: 'he-thong:company-update', kind: 'write', requires: 'settings:write' },
+  { method: 'PUT', path: '/api/v1/settings/values/:key', permission: 'he-thong:company-update', kind: 'write', requires: 'settings:write' },
+  { method: 'PUT', path: '/api/v1/tenant', permission: 'he-thong:company-update', kind: 'write', requires: 'settings:write' },
+  { method: 'PUT', path: '/api/v1/tenant/image-blocks/:key', permission: 'he-thong:company-snapshot', kind: 'write' },
+  { method: 'POST', path: '/api/v1/unit-names', permission: 'he-thong:unit-create', kind: 'write' },
+  { method: 'DELETE', path: '/api/v1/unit-names/:id', permission: 'he-thong:unit-delete', kind: 'cancel' },
+  { method: 'PATCH', path: '/api/v1/unit-names/:id', permission: 'he-thong:unit-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/users', permission: 'he-thong:user-create', kind: 'write', requires: 'users:write' },
+  { method: 'PATCH', path: '/api/v1/users/:id', permission: 'he-thong:user-update', kind: 'write', requires: 'users:write' },
+  { method: 'POST', path: '/api/v1/users/:id/roles', permission: 'he-thong:user-role-assign', kind: 'write', requires: 'users:write' },
+  { method: 'POST', path: '/api/v1/users/:id/roles/:assignmentId/revoke', permission: 'he-thong:user-role-assign', kind: 'write', requires: 'users:write' },
+  { method: 'PUT', path: '/api/v1/warehouse-types/:code', permission: 'he-thong:warehouse-type-update', kind: 'write' },
+  { method: 'PUT', path: '/api/v1/warehouse-types/ops/:op', permission: 'he-thong:warehouse-type-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/warehouses', permission: 'he-thong:warehouse-create', kind: 'write' },
+  { method: 'DELETE', path: '/api/v1/warehouses/:code', permission: 'he-thong:warehouse-delete', kind: 'cancel' },
+  { method: 'PATCH', path: '/api/v1/warehouses/:code', permission: 'he-thong:warehouse-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/warehouses/quick', permission: 'he-thong:warehouse-create', kind: 'write' },
+
+  // ── Kế toán (ke-toan)
+  { method: 'GET', path: '/api/v1/closing/rules', permission: 'ke-toan:closing-read', kind: 'read' },
+  { method: 'PUT', path: '/api/v1/closing/rules', permission: 'ke-toan:closing-config-update', kind: 'write', requires: 'settings:write' },
+  { method: 'GET', path: '/api/v1/closing/rules/versions', permission: 'ke-toan:closing-read', kind: 'read' },
+  { method: 'POST', path: '/api/v1/closing/run', permission: 'ke-toan:closing-run', kind: 'write', requires: 'periods:lock' },
+  { method: 'GET', path: '/api/v1/closing/runs', permission: 'ke-toan:closing-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/closing/runs/:id/sources', permission: 'ke-toan:closing-read', kind: 'read' },
+  { method: 'POST', path: '/api/v1/closing/year-end', permission: 'ke-toan:closing-prior-year', kind: 'write', requires: 'periods:lock' },
+  { method: 'POST', path: '/api/v1/combined-reports', permission: 'ke-toan:financial-statement-consolidate', kind: 'write' },
+  { method: 'POST', path: '/api/v1/combined-reports/:id/approve', permission: 'ke-toan:financial-statement-consolidate-approve', kind: 'write', requires: 'periods:lock' },
+  { method: 'POST', path: '/api/v1/combined-reports/:id/return', permission: 'ke-toan:financial-statement-consolidate-approve', kind: 'write', requires: 'periods:lock' },
+  { method: 'POST', path: '/api/v1/combined-reports/:id/submit', permission: 'ke-toan:financial-statement-consolidate', kind: 'write' },
+  { method: 'GET', path: '/api/v1/cost-norms', permission: 'ke-toan:cost-norm-read', kind: 'read' },
+  { method: 'PUT', path: '/api/v1/cost-norms', permission: 'ke-toan:cost-norm-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/cost-norms/copy', permission: 'ke-toan:cost-norm-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/debt-allocations', permission: 'ke-toan:debt-matching-create', kind: 'write' },
+  { method: 'DELETE', path: '/api/v1/debt-allocations/:id', permission: 'ke-toan:debt-matching-undo', kind: 'cancel' },
+  { method: 'POST', path: '/api/v1/debt-allocations/auto', permission: 'ke-toan:debt-matching-create', kind: 'write' },
+  { method: 'GET', path: '/api/v1/documents', permission: 'ke-toan:journal-voucher-read', kind: 'read', docTypes: ['manual'] },
+  { method: 'GET', path: '/api/v1/documents', permission: 'ke-toan:opening-balance-read', kind: 'read', docTypes: ['opening'] },
+  { method: 'POST', path: '/api/v1/documents/cancel', permission: 'ke-toan:journal-voucher-cancel', kind: 'cancel', docTypes: ['manual'] },
+  { method: 'POST', path: '/api/v1/documents/cancel', permission: 'ke-toan:closing-cancel', kind: 'cancel', docTypes: ['closing'] },
+  { method: 'POST', path: '/api/v1/documents/cancel', permission: 'ke-toan:opening-balance-cancel', kind: 'cancel', docTypes: ['opening'] },
+  { method: 'POST', path: '/api/v1/inventory/costing', permission: 'ke-toan:cogs-calculate', kind: 'write' },
+  { method: 'GET', path: '/api/v1/inventory/costs', permission: 'ke-toan:cogs-read', kind: 'read' },
+  { method: 'POST', path: '/api/v1/opening-balances', permission: 'ke-toan:opening-balance-create', kind: 'write' },
+  { method: 'PUT', path: '/api/v1/opening-balances/:id', permission: 'ke-toan:opening-balance-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/periods', permission: 'ke-toan:period-define', kind: 'write', requires: 'periods:lock' },
+  { method: 'GET', path: '/api/v1/periods/lock-events', permission: 'ke-toan:period-read', kind: 'read' },
+  { method: 'POST', path: '/api/v1/periods/locks', permission: 'ke-toan:period-lock', kind: 'write', requires: 'periods:lock' },
+  { method: 'PUT', path: '/api/v1/periods/locks', permission: 'ke-toan:period-lock', kind: 'write', requires: 'periods:lock' },
+  { method: 'PUT', path: '/api/v1/periods/locks', permission: 'ke-toan:period-unlock', kind: 'cancel', requires: 'periods:lock' },
+  { method: 'DELETE', path: '/api/v1/periods/locks/:id', permission: 'ke-toan:period-unlock', kind: 'cancel', requires: 'periods:lock' },
+  { method: 'POST', path: '/api/v1/periods/unit-locks', permission: 'ke-toan:period-lock', kind: 'write', requires: 'periods:lock' },
+  { method: 'GET', path: '/api/v1/reports/balance-sheet', permission: 'ke-toan:report-balance-sheet-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/cost-vs-norm', permission: 'ke-toan:cost-norm-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/reports/debt-by-term', permission: 'ke-toan:report-debt-by-due-date-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/journal', permission: 'ke-toan:report-general-journal-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/notes', permission: 'ke-toan:report-financial-notes-read', kind: 'export' },
+  { method: 'GET', path: '/api/v1/reports/period-readiness', permission: 'ke-toan:period-read', kind: 'read' },
+  { method: 'POST', path: '/api/v1/vouchers', permission: 'ke-toan:journal-voucher-create', kind: 'write', docTypes: ['manual'] },
+  { method: 'PUT', path: '/api/v1/vouchers/:id', permission: 'ke-toan:journal-voucher-update', kind: 'write', docTypes: ['manual'] },
+  { method: 'POST', path: '/api/v1/vouchers/:id/approve', permission: 'ke-toan:journal-voucher-approve', kind: 'write', docTypes: ['manual'] },
+
+  // ── Kho (kho)
+  { method: 'GET', path: '/api/v1/kho/ton-theo-hoa-don', permission: 'kho:report-stock-by-invoice-read', kind: 'export' },
+
+  // ── Mua hàng (mua-hang)
+  { method: 'GET', path: '/api/v1/ai/cau-hinh', permission: 'mua-hang:ai-read', kind: 'read' },
+  { method: 'PUT', path: '/api/v1/ai/cau-hinh', permission: 'mua-hang:ai-config-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/ai/hop-dong/gan', permission: 'mua-hang:ai-recognize', kind: 'write' },
+  { method: 'POST', path: '/api/v1/ai/hop-dong/nhan-dien', permission: 'mua-hang:ai-recognize', kind: 'write' },
+  { method: 'GET', path: '/api/v1/ai/mau-hoc', permission: 'mua-hang:ai-read', kind: 'read' },
+  { method: 'PUT', path: '/api/v1/ai/mau-hoc', permission: 'mua-hang:ai-config-update', kind: 'write' },
+  { method: 'GET', path: '/api/v1/ai/mau-hoc/goi-y', permission: 'mua-hang:ai-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/ai/nhat-ky', permission: 'mua-hang:ai-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/ai/nhat-ky/:id', permission: 'mua-hang:ai-read', kind: 'read' },
+  { method: 'POST', path: '/api/v1/ai/nhat-ky/:id/ap-dung', permission: 'mua-hang:ai-recognize', kind: 'write' },
+  { method: 'POST', path: '/api/v1/ai/thu-ket-noi', permission: 'mua-hang:ai-config-update', kind: 'write' },
+  { method: 'GET', path: '/api/v1/ai/trang-thai', permission: 'mua-hang:ai-recognize', kind: 'write' },
+  { method: 'GET', path: '/api/v1/purchase/branch-contracts', permission: 'mua-hang:contract-read', kind: 'read' },
+  { method: 'PUT', path: '/api/v1/purchase/contract-applications', permission: 'mua-hang:contract-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/contract-applications/:id/approve', permission: 'mua-hang:contract-approve', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/contract-applications/:id/cancel', permission: 'mua-hang:contract-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/contract-applications/:id/reject', permission: 'mua-hang:contract-approve', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/contract-applications/:id/submit', permission: 'mua-hang:contract-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/contract-applications/cancel-drafts', permission: 'mua-hang:contract-update', kind: 'write' },
+  { method: 'GET', path: '/api/v1/purchase/contract-audit', permission: 'mua-hang:contract-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/purchase/contract-execution', permission: 'mua-hang:contract-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/purchase/contract-execution-units', permission: 'mua-hang:contract-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/purchase/contract-pending', permission: 'mua-hang:contract-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/purchase/contract-prices', permission: 'mua-hang:contract-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/purchase/contract-progress', permission: 'mua-hang:contract-read', kind: 'read' },
+  { method: 'PUT', path: '/api/v1/purchase/contracts', permission: 'mua-hang:contract-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/contracts/adopt-prices', permission: 'mua-hang:purchase-price-update', kind: 'write' },
+  { method: 'PUT', path: '/api/v1/purchase/contracts/appendices', permission: 'mua-hang:contract-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/contracts/appendices/approve', permission: 'mua-hang:contract-approve', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/contracts/appendices/cancel', permission: 'mua-hang:contract-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/contracts/appendices/reject', permission: 'mua-hang:contract-approve', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/contracts/appendices/submit', permission: 'mua-hang:contract-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/contracts/approve', permission: 'mua-hang:contract-approve', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/contracts/cancel', permission: 'mua-hang:contract-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/contracts/import', permission: 'mua-hang:contract-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/contracts/reject', permission: 'mua-hang:contract-approve', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/contracts/submit', permission: 'mua-hang:contract-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/documents/:id/override', permission: 'mua-hang:document-approve-exception', kind: 'write', requires: 'payments:approve' },
+  { method: 'POST', path: '/api/v1/purchase/documents/:id/review-outside', permission: 'mua-hang:document-approve-exception', kind: 'write', requires: 'payments:approve' },
+  { method: 'POST', path: '/api/v1/purchase/invoices/:id/xu-ly-thay-the', permission: 'mua-hang:supplier-invoice-update', kind: 'write' },
+  { method: 'GET', path: '/api/v1/purchase/invoices/thay-the', permission: 'mua-hang:supplier-invoice-read', kind: 'read' },
+  { method: 'POST', path: '/api/v1/purchase/policies', permission: 'mua-hang:policy-create', kind: 'write' },
+  { method: 'DELETE', path: '/api/v1/purchase/policies/:id', permission: 'mua-hang:policy-delete', kind: 'cancel' },
+  { method: 'PUT', path: '/api/v1/purchase/policies/:id', permission: 'mua-hang:policy-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/policies/:id/comment', permission: 'mua-hang:policy-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/policies/:id/lifecycle', permission: 'mua-hang:policy-approve', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/policies/:id/transfer-limit', permission: 'mua-hang:credit-limit-adjust', kind: 'write' },
+  { method: 'PUT', path: '/api/v1/purchase/policies/:id/week-limit', permission: 'mua-hang:credit-limit-adjust', kind: 'write' },
+  { method: 'POST', path: '/api/v1/purchase/policies/branch-share', permission: 'mua-hang:contract-update', kind: 'write' },
+  { method: 'GET', path: '/api/v1/purchase/policy-execution', permission: 'mua-hang:contract-read', kind: 'read' },
+  { method: 'PUT', path: '/api/v1/purchase/settings', permission: 'mua-hang:setting-update', kind: 'write', requires: 'settings:write' },
+  { method: 'POST', path: '/api/v1/purchase/supplier-products', permission: 'mua-hang:purchase-price-update', kind: 'write' },
+  { method: 'DELETE', path: '/api/v1/purchase/supplier-products/:id', permission: 'mua-hang:purchase-price-update', kind: 'write' },
+  { method: 'GET', path: '/api/v1/purchase/variants', permission: 'mua-hang:variant-read', kind: 'read' },
+  { method: 'PUT', path: '/api/v1/purchase/variants', permission: 'mua-hang:variant-update', kind: 'write' },
+  { method: 'PUT', path: '/api/v1/stock/formulas/:branchCode', permission: 'mua-hang:order-formula-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/stock/init/max/import', permission: 'mua-hang:opening-data-import', kind: 'write' },
+  { method: 'POST', path: '/api/v1/stock/init/prices/import', permission: 'mua-hang:opening-data-import', kind: 'write' },
+  { method: 'POST', path: '/api/v1/stock/init/reconcile/import', permission: 'mua-hang:opening-data-import', kind: 'write' },
+
+  // ── Quỹ (quy)
+  { method: 'GET', path: '/api/v1/documents', permission: 'quy:receipt-voucher-read', kind: 'read', docTypes: ['receipt'] },
+  { method: 'GET', path: '/api/v1/documents', permission: 'quy:payment-voucher-read', kind: 'read', docTypes: ['payment'] },
+  { method: 'GET', path: '/api/v1/documents', permission: 'quy:bank-credit-read', kind: 'read', docTypes: ['bank_receipt'] },
+  { method: 'GET', path: '/api/v1/documents', permission: 'quy:bank-debit-read', kind: 'read', docTypes: ['bank_payment'] },
+  { method: 'POST', path: '/api/v1/documents/cancel', permission: 'quy:receipt-voucher-cancel', kind: 'cancel', docTypes: ['receipt'] },
+  { method: 'POST', path: '/api/v1/documents/cancel', permission: 'quy:payment-voucher-cancel', kind: 'cancel', docTypes: ['payment'] },
+  { method: 'POST', path: '/api/v1/documents/cancel', permission: 'quy:bank-credit-cancel', kind: 'cancel', docTypes: ['bank_receipt'] },
+  { method: 'POST', path: '/api/v1/documents/cancel', permission: 'quy:bank-debit-cancel', kind: 'cancel', docTypes: ['bank_payment'] },
+  { method: 'GET', path: '/api/v1/reports/cash-items', permission: 'quy:report-cash-flow-read', kind: 'export' },
+  { method: 'POST', path: '/api/v1/vouchers', permission: 'quy:receipt-voucher-create', kind: 'write', docTypes: ['receipt'] },
+  { method: 'POST', path: '/api/v1/vouchers', permission: 'quy:payment-voucher-create', kind: 'write', docTypes: ['payment'] },
+  { method: 'POST', path: '/api/v1/vouchers', permission: 'quy:bank-credit-create', kind: 'write', docTypes: ['bank_receipt'] },
+  { method: 'POST', path: '/api/v1/vouchers', permission: 'quy:bank-debit-create', kind: 'write', docTypes: ['bank_payment'] },
+  { method: 'PUT', path: '/api/v1/vouchers/:id', permission: 'quy:receipt-voucher-update', kind: 'write', docTypes: ['receipt'] },
+  { method: 'PUT', path: '/api/v1/vouchers/:id', permission: 'quy:payment-voucher-update', kind: 'write', docTypes: ['payment'] },
+  { method: 'PUT', path: '/api/v1/vouchers/:id', permission: 'quy:bank-credit-update', kind: 'write', docTypes: ['bank_receipt'] },
+  { method: 'PUT', path: '/api/v1/vouchers/:id', permission: 'quy:bank-debit-update', kind: 'write', docTypes: ['bank_payment'] },
+  { method: 'POST', path: '/api/v1/vouchers/:id/approve', permission: 'quy:receipt-voucher-approve', kind: 'write', docTypes: ['receipt'] },
+  { method: 'POST', path: '/api/v1/vouchers/:id/approve', permission: 'quy:payment-voucher-approve', kind: 'write', docTypes: ['payment'] },
+  { method: 'POST', path: '/api/v1/vouchers/:id/approve', permission: 'quy:bank-credit-approve', kind: 'write', docTypes: ['bank_receipt'] },
+  { method: 'POST', path: '/api/v1/vouchers/:id/approve', permission: 'quy:bank-debit-approve', kind: 'write', docTypes: ['bank_payment'] },
+
+  // ── Tài sản (tai-san)
+  { method: 'POST', path: '/api/v1/asset-categories', permission: 'tai-san:asset-type-create', kind: 'write' },
+  { method: 'DELETE', path: '/api/v1/asset-categories/:code', permission: 'tai-san:asset-type-delete', kind: 'cancel' },
+  { method: 'PATCH', path: '/api/v1/asset-categories/:code', permission: 'tai-san:asset-type-update', kind: 'write' },
+  { method: 'DELETE', path: '/api/v1/asset-events/:id', permission: 'tai-san:asset-event-delete', kind: 'cancel' },
+  { method: 'POST', path: '/api/v1/asset-events/:id/transfer-posting', permission: 'tai-san:asset-card-post', kind: 'write' },
+  { method: 'POST', path: '/api/v1/assets', permission: 'tai-san:asset-card-create', kind: 'write' },
+  { method: 'DELETE', path: '/api/v1/assets/:code', permission: 'tai-san:asset-card-delete', kind: 'cancel' },
+  { method: 'PUT', path: '/api/v1/assets/:code', permission: 'tai-san:asset-card-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/assets/:code/events', permission: 'tai-san:asset-event-create', kind: 'write' },
+  { method: 'PUT', path: '/api/v1/assets/:code/override', permission: 'tai-san:depreciation-manual-update', kind: 'write', requires: 'periods:lock' },
+  { method: 'PUT', path: '/api/v1/assets/:code/photo', permission: 'tai-san:asset-card-update', kind: 'write' },
+  { method: 'POST', path: '/api/v1/assets/:code/postings', permission: 'tai-san:asset-card-post', kind: 'write' },
+  { method: 'POST', path: '/api/v1/assets/depreciation', permission: 'tai-san:depreciation-calculate', kind: 'write' },
+  { method: 'POST', path: '/api/v1/assets/import', permission: 'tai-san:asset-card-create', kind: 'write' },
+  { method: 'GET', path: '/api/v1/assets/register', permission: 'tai-san:depreciation-read', kind: 'read' },
+
+  // ── Thuế (thue)
+  { method: 'GET', path: '/api/v1/reports/khong-xuat-vat', permission: 'thue:report-non-vat-sales-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/reports/khong-xuat-vat/chi-tiet', permission: 'thue:report-non-vat-sales-read', kind: 'read' },
+  { method: 'GET', path: '/api/v1/risky-taxpayers', permission: 'thue:risky-invoice-read', kind: 'read' },
+  { method: 'PUT', path: '/api/v1/risky-taxpayers', permission: 'thue:risky-invoice-update', kind: 'write' },
+  { method: 'DELETE', path: '/api/v1/risky-taxpayers/:id', permission: 'thue:risky-invoice-delete', kind: 'cancel' },
+  { method: 'GET', path: '/api/v1/tax-info', permission: 'thue:tax-info-read', kind: 'read' },
+  { method: 'DELETE', path: '/api/v1/tax-info/:eventId', permission: 'thue:tax-info-delete', kind: 'cancel' },
+  { method: 'PUT', path: '/api/v1/tax-info/:eventId', permission: 'thue:tax-info-update', kind: 'write' },
+  { method: 'PUT', path: '/api/v1/taxpayer', permission: 'thue:taxpayer-update', kind: 'write' },
+];
+
+// ─── Kiểm lệnh ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/** Quyền gốc RỦI RO THẤP được mượn theo kind. Không bao giờ mượn quyền rủi ro cao (users:write, settings:write, periods:lock…). */
+const BORROW: Record<GuardKind, Permission[]> = {
+  read: ['catalog:read', 'documents:read', 'reports:read', 'ledger:read'],
+  export: ['catalog:read', 'documents:read', 'reports:read', 'ledger:read'],
+  write: ['catalog:read', 'catalog:write', 'documents:read', 'documents:write'],
+  cancel: ['catalog:read', 'catalog:write', 'documents:read', 'documents:write'],
+};
+const routeKey = (method: string, path: string) => `${method} ${path}`;
+const byRoute = new Map<string, RouteGuard[]>();
+for (const g of ROUTE_GUARDS) byRoute.set(routeKey(g.method, g.path), [...(byRoute.get(routeKey(g.method, g.path)) ?? []), g]);
+
+/** Loại phiếu của yêu cầu: docType trong thân / query → theo khoá chứng từ (docKey) → theo mã sự việc (:id của /vouchers). */
+async function docTypeOf(req: FastifyRequest, tenantId: string): Promise<string | null> {
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const query = (req.query ?? {}) as Record<string, unknown>;
+  for (const v of [body.docType, query.docType]) if (typeof v === 'string' && v) return v;
+  const key = typeof body.docKey === 'string' ? body.docKey : null;
+  if (key) return (await sql<{ t: string }>`SELECT doc_type AS t FROM accounting_events WHERE tenant_id = ${tenantId} AND doc_key = ${key}`.execute(db)).rows[0]?.t ?? null;
+  const id = (req.params as { id?: unknown } | undefined)?.id;
+  if ((req.routeOptions?.url ?? '').startsWith('/api/v1/vouchers/:id') && id !== undefined && /^\d+$/.test(String(id))) {
+    return (await sql<{ t: string }>`SELECT doc_type AS t FROM accounting_events WHERE tenant_id = ${tenantId} AND id = ${String(id)}`.execute(db)).rows[0]?.t ?? null;
+  }
+  return null;
+}
+
+/** Chứng từ của yêu cầu (docKey trong thân) đã có trong sổ chưa — gửi lại cùng docKey là SỬA. */
+async function docKeyExists(req: FastifyRequest, tenantId: string): Promise<boolean> {
+  const key = (req.body as { docKey?: unknown } | undefined)?.docKey;
+  if (typeof key !== 'string' || !key) return false;
+  return (await sql`SELECT 1 FROM accounting_events WHERE tenant_id = ${tenantId} AND doc_key = ${key} LIMIT 1`.execute(db)).rows.length > 0;
+}
+
+/** Móc toàn app (sau khi áp quyền chi nhánh): áp bảng gác cho yêu cầu. `extraDeny` = Cấm của vai trò gán tại chi nhánh của yêu cầu. */
+export async function checkRouteGuards(req: FastifyRequest, auth: AuthContext, extraDeny: readonly string[] = []): Promise<void> {
+  const list = byRoute.get(routeKey(req.method, req.routeOptions?.url ?? ''));
+  if (!list?.length) return;
+  const type = list.some((g) => g.docTypes) ? await docTypeOf(req, auth.tenantId) : null;
+  const exists = list.some((g) => g.update !== undefined) ? await docKeyExists(req, auth.tenantId) : false;
+  let deny: string[] | null = null;
+  const denyList = async () => (deny ??= [
+    ...(auth.kind === 'user' && auth.actor.startsWith('user:') ? (await extraAuthz(auth.actor.slice(5))).deny : []), ...extraDeny,
+  ]);
+  for (const g of list) {
+    if (g.docTypes && (!type || !g.docTypes.includes(type))) continue;
+    if (g.update !== undefined && g.update !== exists) continue;
+    const p = perm(g.permission);
+    if (auth.permissions.has(p)) {
+      const d = await denyList();
+      for (const b of BORROW[g.kind]) if (!d.some((x) => matchPattern(x, b))) (auth.permissions as Set<Permission>).add(b);
+      continue;
+    }
+    if (!(await denyList()).some((x) => matchPattern(x, p))) continue;
+    throw Errors.forbidden(`Không có quyền "${permissionDef(g.permission)?.label ?? g.permission}" (${p})`);
+  }
+}

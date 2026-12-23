@@ -4,12 +4,14 @@
 //   + Thêm vào nút Thêm, Sửa / Xem vào thanh "Đã chọn N" (useChonDong); bảng gọn (đóng góp)
 // [2026-12-16 09:15 PM khanhtd] PHASE-044 — đồng bộ DM04: Hiện "Có ở DM04, chưa có hồ sơ" để lập hồ sơ từ Danh mục nhân viên (đóng góp)
 // [2026-12-16 10:58 PM khanhtd] PHASE-044 — nhập Excel: nút Nhập Excel mở trình nhập 4 bước của ui-kit (§3h) (đóng góp)
-import { useState } from 'react';
+// [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: Việc cần làm "tài khoản chưa khoá" + mở thẳng hồ sơ theo ?id= (đóng góp)
+import { useEffect, useState } from 'react';
 import { DataGrid, ErrorBox, NhapExcel, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, type GridColumn, type ImportKind } from '@ketoan/ui-kit';
 import { EMP_STATUS, M, P, REGION, type DanhMuc, type Employee } from '../lib';
 import { chuaCoHoSo, type Dm04Row } from '../dm04';
 import { nhapHoSo, nhapNguoiPhuThuoc } from '../nhap-excel';
 import { NhanVienForm } from './NhanVienForm';
+import { ViecCanLam } from './ViecCanLam';
 
 type Show = 'true' | 'false' | 'all' | 'dm04';
 const LIST = '/app/nhan-su/nhan-vien';
@@ -60,6 +62,11 @@ export function NhanVienPage() {
   const bl = useBoLoc({ q, active }, (v) => { setQ(v.q); setActive(v.active); ch.boChon(); chThieu.boChon(); }, { q: '', active: 'true' as Show });
   const lapTuDm04 = (d: Dm04Row) => { setNotice(null); setOpen({ employee: null, preset: { code: d.code, fullName: d.name } }); };
   const openOne = async (e: Employee) => { setNotice(null); setOpen({ employee: await api.get<Employee>(`${M}/nhan-vien/${e.id}`) }); };
+  // Link từ Việc cần làm: /app/nhan-su/nhan-vien?id=<hồ sơ> — mở hồ sơ đó một lần.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('id');
+    if (id && /^\d{1,18}$/.test(id)) void api.get<Employee>(`${M}/nhan-vien/${id}`).then((employee) => setOpen({ employee })).catch((e: unknown) => setNotice(errorText(e)));
+  }, [api]);
 
   const columns = cotHoSo(ch.cot);
   const colsThieu = cotDm04(chThieu.cot);
@@ -68,6 +75,7 @@ export function NhanVienPage() {
     <div>
       <PageHeader title="Hồ sơ nhân viên" code="NSU02"
         subtitle="Hồ sơ, người phụ thuộc của nhân viên. Hồ sơ là gốc của Danh mục nhân viên (DM04): lưu, ngừng dùng hồ sơ thì DM04 cập nhật theo — các ô chọn nhân viên ở phân hệ khác đọc DM04. Hồ sơ không xoá, chỉ ngừng dùng." />
+      <ViecCanLam kinds={['tk']} />
       <ErrorBox error={list.error ? errorText(list.error) : dm.error ? errorText(dm.error) : dm04.error ? errorText(dm04.error) : null} />
       {notice && <div className="alert alert-ok" role="status">{notice}</div>}
       <div className="card">

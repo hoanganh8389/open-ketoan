@@ -51,3 +51,10 @@ Quý đã nộp tờ khai 05/KK-TNCN thì bảng lương / đợt thưởng tron
 - Đưa "3335 lệch" vào Việc cần làm: đề xuất.
 - Tệp XML 01/KHBS và tờ khai: chờ mẫu / XSD.
 - Có cần mở khai bổ sung cho quý mà chỉ có đợt thưởng / quyết toán nghỉ việc (không có bảng lương tháng) — hiện áp chung mọi bảng có kỳ trong quý.
+
+## Kế toán trả lời 21/12/2026 <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) -->
+
+Mục này thay các điểm "chờ xác nhận" ở trên khi trùng nội dung.
+
+- **B14, B15:** đồng ý.
+- **B20:** tài khoản thuế lệch tờ khai thì hiện ở Việc cần làm. Đã làm: người dùng khai tài khoản ở NSU09; so phát sinh Có trong quý với [42] đã khai của hai quý gần nhất. Chỉ hiện trên màn, chưa có thông báo hằng ngày.

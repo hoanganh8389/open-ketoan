@@ -52,3 +52,10 @@ Không để lỡ hạn nộp BH, hạn tờ khai thuế TNCN và ngày trả l�
 
 - Mức nhắc 5 ngày dùng chung cho BH, thuế, lương (người yêu cầu chọn 17/12/2026) — có cần tách riêng từng loại sau này không.
 - Đổi vùng pháp lý của mục danh mục có cần chặn khi đang có hợp đồng lương thấp hơn mức tối thiểu vùng mới hay chỉ cảnh báo (hiện: không chặn, hợp đồng kiểm khi lưu / duyệt lại).
+
+## Kế toán trả lời 21/12/2026 <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) -->
+
+Mục này thay các điểm "chờ xác nhận" ở trên khi trùng nội dung.
+
+- **A10:** chặn đổi vùng khi còn hợp đồng đang hiệu lực thấp hơn lương tối thiểu vùng mới (`NS_VUNG_BELOW_MIN`), ở danh mục vùng, hồ sơ nhân viên và nhập Excel hồ sơ.
+- **B19:** nhắc trước 5 ngày chung cho bảo hiểm, thuế, lương — đồng ý.

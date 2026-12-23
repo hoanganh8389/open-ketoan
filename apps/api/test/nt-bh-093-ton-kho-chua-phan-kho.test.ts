@@ -102,8 +102,8 @@ describe.skipIf(!HAS)('NT-BH-093 — tồn kho chưa phân kho (xuất điều c
     await nhapTon(ctx, 'CN04', [[SKU, 4, 'Hộp']], '2026-10-02', 'NHAP-093-CN04-K1', 'CN04-K1');
     await sql`INSERT INTO stock_purposes (tenant_id, code, name, direction, account_code) VALUES (${tenantId}, 'DUNG-BH', 'Dùng cho bộ phận bán hàng', 'decrease', '64128')
       ON CONFLICT DO NOTHING`.execute(db);
-    await user('tn_cn02', 'viewer', ['de-nghi-dieu-chuyen:xem', 'de-nghi-dieu-chuyen:lap'], 'CN02');
-    await user('tn_cn01', 'viewer', ['de-nghi-dieu-chuyen:xem'], 'CN01');
+    await user('tn_cn02', 'viewer', ['de-nghi-dieu-chuyen:request-read', 'de-nghi-dieu-chuyen:request-create'], 'CN02');
+    await user('tn_cn01', 'viewer', ['de-nghi-dieu-chuyen:request-read'], 'CN01');
     ok(await req(null, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'NT-BH-093' }));
   });
   afterAll(async () => {

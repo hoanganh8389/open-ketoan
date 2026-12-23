@@ -2,7 +2,7 @@
 /**
  * Vai trò gán tại chi nhánh chỉ có hiệu lực ở chi nhánh đó; người có lần gán theo chi nhánh chỉ làm việc ở các chi nhánh đó.
  * Số liệu: CN01, CN02, CN03. "nv" vai trò chính Người xem;
- *   - tại CN01: vai trò đơn vị "Lập kiểm kê" (Cho kho:kiem-ke-lap, kho:kiem-ke-sua)
+ *   - tại CN01: vai trò đơn vị "Lập kiểm kê" (Cho kho:stock-count-create, kho:stock-count-update)
  *   - tại CN02: Kế toán (đủ quyền).
  */
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -36,7 +36,7 @@ describe('Chưa gán theo chi nhánh', () => {
 describe('Gán vai trò tại chi nhánh', () => {
   beforeAll(async () => {
     const r = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'lap_kk', label: 'Lập kiểm kê', kind: 'job', baseRole: 'viewer', reason: 'Vai trò thử' }));
-    for (const p of ['kho:kiem-ke-lap', 'kho:kiem-ke-sua']) ok(await call(ctx, 'POST', `/api/v1/roles/${r.id}/rules`, { permission: p, effect: 'allow', reason: 'Luật thử' }));
+    for (const p of ['kho:stock-count-create', 'kho:stock-count-update']) ok(await call(ctx, 'POST', `/api/v1/roles/${r.id}/rules`, { permission: p, effect: 'allow', reason: 'Luật thử' }));
     ok(await call(ctx, 'POST', `/api/v1/users/${nv}/roles`, { tenantRoleId: r.id, scopeType: 'branch', scopeId: bid.CN01, reason: 'Gán tại CN01' }));
     ok(await call(ctx, 'POST', `/api/v1/users/${nv}/roles`, { role: 'accountant', scopeType: 'branch', scopeId: bid.CN02, reason: 'Gán tại CN02' }));
   });
@@ -53,12 +53,12 @@ describe('Gán vai trò tại chi nhánh', () => {
   it('phạm vi = CN01, CN02; quyền thêm khác nhau theo chi nhánh', async () => {
     const q = ok(await as('GET', '/api/v1/quyen-chi-nhanh')) as { branches: string[]; theoChiNhanh: Record<string, string[]> };
     expect(q.branches).toEqual(['CN01', 'CN02']);
-    expect(q.theoChiNhanh.CN01).toEqual(expect.arrayContaining(['kho:kiem-ke-lap', 'kho:kiem-ke-sua']));
-    expect(q.theoChiNhanh.CN01).not.toContain('kho:kiem-ke-ghi-nhan');
-    expect(q.theoChiNhanh.CN02).toEqual(expect.arrayContaining(['documents:write', 'kho:kiem-ke-ghi-nhan', 'kho:chuyen-kho-lap']));
+    expect(q.theoChiNhanh.CN01).toEqual(expect.arrayContaining(['kho:stock-count-create', 'kho:stock-count-update']));
+    expect(q.theoChiNhanh.CN01).not.toContain('kho:stock-count-record');
+    expect(q.theoChiNhanh.CN02).toEqual(expect.arrayContaining(['documents:write', 'kho:stock-count-record', 'kho:transfer-create']));
     // /auth/me trả quyền gốc (không dính chi nhánh đang làm việc)
     const me = ok(await as('GET', '/api/v1/auth/me', undefined, 'CN02')) as { permissions: string[] };
-    expect(me.permissions).not.toContain('kho:kiem-ke-lap');
+    expect(me.permissions).not.toContain('kho:stock-count-create');
   });
 
   it('CN01: lập / sửa nháp được, ghi nhận bị chặn (vai trò tại CN01 không có)', async () => {

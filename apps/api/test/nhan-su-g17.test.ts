@@ -122,4 +122,22 @@ describe.skipIf(!HAS)('PHASE-044 G17 — truy lĩnh / truy thu kỳ sau', () => 
       ['dieu-chinh', '2027-01-01', 10_000_000, 11_000_000, 'Truy đóng tăng lương đóng BH kỳ 01/2027'],
     ]);
   });
+
+  // [2026-12-21 08:17 PM khanhtd] PHASE-044 — G17 / NT-NS-003: truy đóng theo vùng lương của kỳ gốc, không theo vùng hiện tại (kế toán trả lời 21/12) (đóng góp)
+  it('nhân viên chuyển vùng I → IV sau kỳ gốc: truy đóng BHTN vẫn theo trần vùng I của kỳ gốc', async () => {
+    expect((await call(ctx, 'POST', '/api/v1/branches', { code: 'CN02', name: 'Cửa hàng thử CN02' })).status).toBeLessThan(300);
+    expect((await req(ctx, 'PUT', '/api/v1/dimensions/employee/NV702', { name: 'Nhân viên NV702' })).statusCode).toBeLessThan(300);
+    const e = ok(await req(ctx, 'POST', `${M}/nhan-vien`, { code: 'NV702', fullName: 'Nhân viên NV702', branchCode: 'CN02', hireDate: '2026-01-01', wageRegion: 1, status: 'official', dependents: [] })).employee;
+    // Lương 80.000.000: trên trần BHTN vùng IV (20 × 3.700.000 = 74.000.000), dưới trần vùng I (20 × 5.310.000)
+    const c = ok(await req(ctx, 'POST', `${M}/hop-dong`, { employeeId: e.id, contractNo: 'HD-NV702', kind: 'indefinite', startDate: '2026-01-01', baseSalary: 80_000_000 })).contract;
+    ok(await req(ctx, 'POST', `${M}/hop-dong/${c.id}/duyet`, { version: c.version }));
+    await post(ok(await req(kt, 'POST', `${M}/bang-luong`, { period: '2027-01', branchCode: 'CN02', standardDays: 26, policy: POLICY })));
+    const cur = ok(await req(ctx, 'GET', `${M}/nhan-vien/${e.id}`));
+    expect(ok(await req(ctx, 'POST', `${M}/nhan-vien`, { ...cur, dependents: [], wageRegion: 4 })).employee.wageRegion).toBe(4);
+    const r = ok(await req(kt, 'POST', `${M}/bang-luong`, { period: '2027-02', branchCode: 'CN02', standardDays: 26, policy: POLICY }));
+    const t = ok(await req(kt, 'POST', `${M}/bang-luong/${r.id}/tinh`, { version: r.version, standardDays: 26, policy: POLICY,
+      lines: [{ ...r.lines[0].inputs, adjustments: [{ originPeriod: '2027-01', amount: 1_000_000, reason: 'thiếu công', insBase: true }] }] }));
+    const [back] = t.lines[0].result.backIns;
+    expect([back.employee.bhtn, back.employer.bhtn, back.employee.bhxh]).toEqual([10_000, 10_000, 0]); // BHXH đã chạm trần 20 lần mức tham chiếu
+  });
 });

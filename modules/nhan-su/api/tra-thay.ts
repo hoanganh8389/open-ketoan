@@ -5,15 +5,19 @@
  * - Trả cùng bảng lương tháng của (kỳ trả, chi nhánh): ghi sổ bảng thì mỗi dòng một phiếu kế toán theo lý do "Trợ cấp BHXH trả thay lương"
  *   (kế toán khai ở ACC18: Nợ 3383 / Có 334 — module không viết số tài khoản), chiều nhân viên = người hưởng, đối tượng = cơ quan BHXH;
  *   số còn phải chi của người đó cộng thêm khoản này (chi-luong.ts#dueOf).
- * - Bảng của kỳ đã ghi sổ thì không thêm / sửa / huỷ dòng của kỳ đó (bỏ ghi sổ bảng trước). Tiền BHXH chuyển về: phiếu thu ở Quỹ, module không ghi.
+ * - Bảng của kỳ đã ghi sổ thì không thêm / sửa / huỷ dòng của kỳ đó (bỏ ghi sổ bảng trước). Tiền BHXH chuyển về: phiếu thu ở Quỹ, module không ghi,
+ *   chỉ đọc sổ để đối chiếu (doiChieuTraThay).
  */
 // [2026-12-17 03:06 PM khanhtd] PHASE-044 — G12 / NT-NS-006: nhập / huỷ trợ cấp BHXH trả thay, phiếu gửi sổ cùng bảng lương (đóng góp)
 import { Errors, roundMoney, type ActionContext } from '@bizcity/module-sdk';
+import { addMonths } from './domain/bao-cao.js';
+import { lastDayOf } from './domain/bao-hiem.js';
+import { benefitRecon } from './domain/doi-chieu-tro-cap.js';
 import { buildPaymentDoc } from './domain/so-sach.js';
 import { assertBranch, oneBlock, scopeOf, vnToday } from './service.js';
 import { getEmployee, type Tx } from './store.js';
 import {
-  activeBenefits, cancelBenefit, getBenefit, insertBenefit, listBenefits, postedSalaryRun, sameDecision, toBenefit, updateBenefit,
+  activeBenefits, benefitTotals, cancelBenefit, getBenefit, insertBenefit, listBenefits, postedSalaryRun, receiptsOn, sameDecision, toBenefit, updateBenefit,
   type BenefitKind, type BenefitRow, type BenefitValues,
 } from './store-tt.js';
 
@@ -46,35 +50,63 @@ export async function dsTraThay(ctx: ActionContext, i: { period?: string; branch
   });
 }
 
+// [2026-12-21 01:47 PM khanhtd] PHASE-044 — G12 / NT-NS-006: đối chiếu tiền BHXH chuyển về (đóng góp)
+const MAX_MONTHS = 36;
+/** Tiền BHXH chuyển về ↔ trợ cấp đã ghi sổ trả, theo tháng và cộng dồn (chỉ xem). Tài khoản do người xem nhập: module không viết số
+ * tài khoản; chưa nhập thì chỉ trả số đã trả / chờ ghi sổ. Khoảng mặc định: từ đầu năm tới tháng này. */
+export async function doiChieuTraThay(ctx: ActionContext, q: { from?: string; to?: string; account?: string }) {
+  if (ctx.branchScope) throw Errors.forbidden('Tiền BHXH chuyển về ghi chung cho cả đơn vị — cần quyền với mọi chi nhánh');
+  const to = q.to ?? vnToday().slice(0, 7);
+  const i = { from: q.from ?? `${to.slice(0, 4)}-01`, to };
+  const account = q.account ?? null;
+  if (i.from > i.to) throw oneBlock('from', 'VALIDATION_ERROR', 'Từ tháng phải trước hoặc bằng đến tháng');
+  if (addMonths(i.from, MAX_MONTHS) <= i.to) throw oneBlock('from', 'VALIDATION_ERROR', `Chỉ xem tối đa ${MAX_MONTHS} tháng một lần`);
+  return ctx.data.module(async (tx) => {
+    const totals = await benefitTotals(tx, i.from, i.to);
+    const paid = roundMoney(totals.reduce((a, t) => a + t.posted, 0));
+    const pending = roundMoney(totals.reduce((a, t) => a + t.pending, 0));
+    if (!account) return { ...i, account, months: [], receipts: [], received: null, paid, pending, diff: null };
+    const receipts = await receiptsOn(tx, account, `${i.from}-01`, lastDayOf(i.to));
+    const received = new Map<string, number>();
+    for (const r of receipts) received.set(r.postingDate.slice(0, 7), (received.get(r.postingDate.slice(0, 7)) ?? 0) + r.amount);
+    const months = benefitRecon(i.from, i.to, received, new Map(totals.map((t) => [t.month, t.posted])));
+    return { ...i, account, months, receipts, received: roundMoney(months.reduce((a, m) => a + m.received, 0)), paid, pending, diff: months.at(-1)!.running };
+  });
+}
+
 export type TraThayInput = {
   id?: string; employeeId: string; kind: BenefitKind; decisionNo: string; decisionDate: string; days?: number | null; amount: number; payPeriod: string;
   note?: string; rowVersion?: number;
 };
 
-export async function luuTraThay(ctx: ActionContext, i: TraThayInput) {
+// [2026-12-22 09:15 AM khanhtd] PHASE-044 — nhập Excel C70a-HD: lưu trong giao dịch có sẵn, dùng chung cho form và nhập Excel (đóng góp)
+/** Lưu một dòng trợ cấp trong giao dịch có sẵn (form, nhập Excel); trả id dòng. Cùng luật: kỳ đã ghi sổ, trùng quyết định, phạm vi chi nhánh. */
+export async function luuTraThayTx(ctx: ActionContext, tx: Tx, i: TraThayInput): Promise<string> {
   const v: BenefitValues = {
     kind: i.kind, decisionNo: i.decisionNo.trim(), decisionDate: i.decisionDate, days: i.days ?? null, amount: i.amount, payPeriod: i.payPeriod, note: (i.note ?? '').trim(),
   };
   if (!v.decisionNo) throw oneBlock('decisionNo', 'VALIDATION_ERROR', 'Nhập số quyết định / danh sách BHXH duyệt');
-  const id = await ctx.data.module(async (tx) => {
-    const e = await getEmployee(tx, i.employeeId);
-    if (!e) throw Errors.notFound(`nhân viên ${i.employeeId}`);
-    assertBranch(ctx, e.branch_code);
-    if (!i.id) {
-      await assertNotPosted(tx, v.payPeriod, e.branch_code);
-      await assertNoDup(tx, e.id, v, null);
-      return insertBenefit(tx, ctx.tenant.id, e.id, e.branch_code, v, ctx.actor.id);
-    }
-    const old = await getBenefit(tx, i.id, true);
-    if (!old || old.employee_id !== e.id) throw Errors.notFound(`trợ cấp ${i.id}`);
-    if (old.status !== 'active') throw Errors.conflict('Dòng trợ cấp đã huỷ — không sửa được', { cause: 'state' });
-    await assertNotPosted(tx, old.pay_period, old.branch_code);
-    await assertNotPosted(tx, v.payPeriod, old.branch_code);
-    await assertNoDup(tx, e.id, v, old.id);
-    if (i.rowVersion === undefined) throw oneBlock('rowVersion', 'VALIDATION_ERROR', 'Thiếu phiên bản bản ghi — tải lại rồi sửa');
-    if (!(await updateBenefit(tx, old.id, i.rowVersion, v, ctx.actor.id))) throw Errors.conflict('Dòng trợ cấp vừa được người khác sửa — tải lại', { cause: 'version' });
-    return old.id;
-  });
+  const e = await getEmployee(tx, i.employeeId);
+  if (!e) throw Errors.notFound(`nhân viên ${i.employeeId}`);
+  assertBranch(ctx, e.branch_code);
+  if (!i.id) {
+    await assertNotPosted(tx, v.payPeriod, e.branch_code);
+    await assertNoDup(tx, e.id, v, null);
+    return insertBenefit(tx, ctx.tenant.id, e.id, e.branch_code, v, ctx.actor.id);
+  }
+  const old = await getBenefit(tx, i.id, true);
+  if (!old || old.employee_id !== e.id) throw Errors.notFound(`trợ cấp ${i.id}`);
+  if (old.status !== 'active') throw Errors.conflict('Dòng trợ cấp đã huỷ — không sửa được', { cause: 'state' });
+  await assertNotPosted(tx, old.pay_period, old.branch_code);
+  await assertNotPosted(tx, v.payPeriod, old.branch_code);
+  await assertNoDup(tx, e.id, v, old.id);
+  if (i.rowVersion === undefined) throw oneBlock('rowVersion', 'VALIDATION_ERROR', 'Thiếu phiên bản bản ghi — tải lại rồi sửa');
+  if (!(await updateBenefit(tx, old.id, i.rowVersion, v, ctx.actor.id))) throw Errors.conflict('Dòng trợ cấp vừa được người khác sửa — tải lại', { cause: 'version' });
+  return old.id;
+}
+
+export async function luuTraThay(ctx: ActionContext, i: TraThayInput) {
+  const id = await ctx.data.module((tx) => luuTraThayTx(ctx, tx, i));
   return xemTraThay(ctx, id);
 }
 

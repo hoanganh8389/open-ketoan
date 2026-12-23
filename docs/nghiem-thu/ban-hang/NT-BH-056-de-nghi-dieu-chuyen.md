@@ -19,8 +19,8 @@ Cửa hàng thừa hàng / hàng chậm bán đề nghị chuyển hàng của m
 
 ## 2. Khai báo trước
 - Cây chi nhánh (MH15): cửa hàng có chi nhánh cha; mỗi chi nhánh có kho mặc định (kho bán).
-- Quyền (HT12): `de-nghi-dieu-chuyen:xem`, `:lap` (mặc định cả staff), `:duyet` (chủ đơn vị, kế toán trưởng, kế toán). Người duyệt cần thêm `kho:chuyen-kho-lap`.
-- Vé máy bán mang `de-nghi-dieu-chuyen:xem` + `:lap` (không có duyệt).
+- Quyền (HT12): `de-nghi-dieu-chuyen:request-read`, `:lap` (mặc định cả staff), `:duyet` (chủ đơn vị, kế toán trưởng, kế toán). Người duyệt cần thêm `kho:transfer-create`.
+- Vé máy bán mang `de-nghi-dieu-chuyen:request-read` + `:lap` (không có duyệt).
 
 ## 3. Các bước thao tác
 1. Máy bán → Tạo phiếu đề nghị điều chuyển (hoặc KHO04 → + Thêm): chọn chi nhánh nhận, khách (tuỳ chọn), lý do, ghi chú, mặt hàng + SL (+ lô, hạn dùng) → Lưu. Đề nghị **Chờ duyệt**, số `DNDC-<chi nhánh>-<yyMM>-<0000>`.
@@ -64,7 +64,7 @@ PASS khi 7 ca test tích hợp + 6 ca test luật của module xanh; KHO01 sinh 
 1. Không có trạng thái nháp — lưu là Chờ duyệt (như máy bán cũ).
 2. Người lập chỉ sửa / huỷ đề nghị Chờ duyệt của chi nhánh mình, lập **hôm nay** (như máy bán cũ); người duyệt sửa / huỷ mọi lúc khi còn chờ.
 3. Duyệt lập KHO01 **xuất luôn** (`mode: ship`) sang **kho mặc định** của chi nhánh nhận; chi nhánh nhận xác nhận ở KHO01.
-4. Người duyệt cần thêm `kho:chuyen-kho-lap` (vì duyệt là lập KHO01 bằng phiên của họ).
+4. Người duyệt cần thêm `kho:transfer-create` (vì duyệt là lập KHO01 bằng phiên của họ).
 5. Lý do giữ dạng mã tự do (mặc định trống; máy bán cũ mặc định XCKho) — KHO01 dùng lý do chuyển kho mặc định của nó.
 6. Min / max tồn không lưu (máy bán cũ chỉ hiện tham khảo).
 7. Đề nghị không vào sổ chứng từ chung (không phải chứng từ ghi sổ); KHO01 sinh ra mới vào sổ.

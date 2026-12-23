@@ -18,7 +18,7 @@ type Row = {
 
 const JOURNAL: Record<string, [string, string]> = {
   posted: ['Đã ghi sổ', 'badge-ok'], pending: ['Chờ duyệt', 'badge-warn'], error: ['Lỗi — xem ACC14', 'badge-bad'], unchanged: ['Đã ghi sổ', 'badge-ok'],
-  not_created: ['Chưa lập — xem lý do', 'badge-bad'],
+  not_created: ['Chưa lập — xem lý do', 'badge-bad'], 'cho-chot': ['Chờ chốt ngày', 'badge-info'], // KHUNG-ERP: phiếu ở hàng chờ ghi sổ
 };
 
 const cols: GridColumn<Row>[] = [

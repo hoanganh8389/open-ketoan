@@ -118,30 +118,27 @@ describe.skipIf(!HAS)('NT-BH-039 — khai chính sách tích điểm ở kế to
   });
 
   let draftId = '';
-  it('HT12: màn BH19 hiện ở sổ màn với đủ quyền khai / duyệt chính sách và điều chỉnh; mặc định kế toán KHÔNG có quyền lập (quản trị tự gán)', async () => {
-    const ds = (await callCtx(owner, 'GET', '/api/v1/man-hinh')).body.data as { key: string; ma: string; nhom: string; thaoTac: Record<string, { quyen: string }> }[];
-    const bh19 = ds.find((m) => m.key === 'loyalty.diem');
-    expect(bh19).toMatchObject({ ma: 'BH19' });
-    expect(Object.fromEntries(Object.entries(bh19!.thaoTac).map(([k, v]) => [k, v.quyen]))).toEqual({
-      xem: 'loyalty:read', lapChinhSach: 'loyalty:chinh-sach-lap', suaChinhSach: 'loyalty:chinh-sach-sua', duyetChinhSach: 'loyalty:chinh-sach-duyet',
-      lapDieuChinh: 'loyalty:dieu-chinh-lap', duyetDieuChinh: 'loyalty:dieu-chinh-duyet',
-    });
+  it('HT12: danh mục quyền có đủ quyền BH19 khai / duyệt chính sách và điều chỉnh; mặc định kế toán KHÔNG có quyền lập (quản trị tự gán)', async () => {
+    // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — quyền BH19 khai ở modules/phan-quyen/permissions/loyalty.json (danh mục quyền) (đóng góp)
+    const files = (await callCtx(owner, 'GET', '/api/v1/permissions')).body.data as { module: string; groups: { permissions: { key: string }[] }[] }[];
+    const keys = files.find((x) => x.module === 'loyalty')!.groups.flatMap((g) => g.permissions.map((p) => p.key)).sort();
+    expect(keys).toEqual(['loyalty:adjustment-approve', 'loyalty:adjustment-create', 'loyalty:policy-approve', 'loyalty:policy-create', 'loyalty:policy-update', 'loyalty:read']);
     const me = async (who: TestCtx) => (await req(who, 'GET', '/api/v1/auth/me')).json().data.permissions as string[];
-    expect(await me(B)).toEqual(expect.arrayContaining(['loyalty:chinh-sach-lap', 'loyalty:chinh-sach-sua', 'loyalty:chinh-sach-duyet', 'loyalty:dieu-chinh-lap', 'loyalty:dieu-chinh-duyet']));
-    expect(await me(A)).not.toContain('loyalty:chinh-sach-lap');
+    expect(await me(B)).toEqual(expect.arrayContaining(['loyalty:policy-create', 'loyalty:policy-update', 'loyalty:policy-approve', 'loyalty:adjustment-create', 'loyalty:adjustment-approve']));
+    expect(await me(A)).not.toContain('loyalty:policy-create');
     const denied = await req(A, 'POST', `${L}/program-drafts`, { branchCodes: ['CN02'] });
     expect(denied.statusCode, denied.body).toBe(403);
     // Quản trị (HT12) lập vai trò "Kế toán điểm" Cho quyền lập / sửa chính sách + lập điều chỉnh, gán cho A.
     const role = await callCtx(owner, 'POST', '/api/v1/roles', { code: 'ke_toan_diem', label: 'Kế toán điểm thành viên', kind: 'privilege', reason: 'NT-BH-039 ca 1' });
     expect(role.status, JSON.stringify(role.body)).toBe(201);
-    for (const permission of ['loyalty:chinh-sach-lap', 'loyalty:chinh-sach-sua', 'loyalty:dieu-chinh-lap']) {
+    for (const permission of ['loyalty:policy-create', 'loyalty:policy-update', 'loyalty:adjustment-create']) {
       const r = await callCtx(owner, 'POST', `/api/v1/roles/${role.body.data.id}/rules`, { permission, effect: 'allow', reason: 'NT-BH-039 ca 1' });
       expect(r.status, JSON.stringify(r.body)).toBe(201);
     }
     const g = await callCtx(owner, 'POST', `/api/v1/users/${userIds['ketoan039@ketoan.local']}/roles`, { tenantRoleId: role.body.data.id, reason: 'NT-BH-039 ca 1' });
     expect(g.status, JSON.stringify(g.body)).toBe(201);
-    expect(await me(A)).toEqual(expect.arrayContaining(['loyalty:chinh-sach-lap', 'loyalty:chinh-sach-sua', 'loyalty:dieu-chinh-lap']));
-    expect(await me(A)).not.toContain('loyalty:chinh-sach-duyet');
+    expect(await me(A)).toEqual(expect.arrayContaining(['loyalty:policy-create', 'loyalty:policy-update', 'loyalty:adjustment-create']));
+    expect(await me(A)).not.toContain('loyalty:policy-approve');
   });
 
   it('ca 1: A sửa từ bản hiện hành CN02 (chép nguyên bản website), thêm "1 điểm / 10.000đ, hạn 365 ngày", gửi duyệt → chờ duyệt; máy bán vẫn bản cũ', async () => {

@@ -7,7 +7,7 @@
 | Màn hình | NSU06 Bảng công (ngày HT, đơn hỗ trợ) · NSU04 Bảng lương (ghi sổ) · NSU09 Cài đặt |
 | Bộ phận yêu cầu | Phòng kế toán (kế toán chi phí), quản lý vùng |
 | Ngày tạo | 18/12/2026 |
-| Trạng thái | Đã chốt Q-G19-1, Q-G19-2 (18/12/2026); Q-G19-3 theo đề xuất, chờ xác nhận · Đã có mã (18/12/2026) <!-- [2026-12-18 04:02 PM khanhtd] PHASE-044 — G19 / NT-NS-013: nhân viên luân chuyển (đóng góp) --> |
+| Trạng thái | Đã chốt Q-G19-1, Q-G19-2 (18/12/2026); Q-G19-3 chốt 21/12/2026 (dưới 4 giờ không chia) · Đã có mã (18/12/2026) <!-- [2026-12-18 04:02 PM khanhtd] PHASE-044 — G19 / NT-NS-013: nhân viên luân chuyển (đóng góp) --> |
 | Trụ cột / tiêu chí | không |
 
 ## 1. Mục đích quản trị
@@ -68,3 +68,11 @@ Nhân viên luân chuyển làm ở nhiều cửa hàng trong tháng. Chi phí l
 | 4 | Ngày HT mà không ghi cửa hàng (dữ liệu cũ) | Tính vào CN01 |
 | 5 | Chọn cửa hàng HT trùng chi nhánh của bảng công | Chặn |
 | 6 | Bỏ ghi sổ bảng lương CN01 | Bút toán chia của bảng cũng bị bỏ |
+
+## Kế toán trả lời 21/12/2026 <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) -->
+
+Mục này thay các điểm "chờ xác nhận" ở trên khi trùng nội dung.
+
+- **A3:** phần bảo hiểm, KPCĐ doanh nghiệp đóng chuyển bằng cặp lý do riêng (64112), tách khỏi lương (64111).
+- **B2 (Q-G19-3):** hỗ trợ một cửa hàng dưới 4 giờ trong tháng (nửa công) thì không chia; số giờ sửa được ở NSU09.
+- **B3:** chỉ chia nhóm chi phí bán hàng — đồng ý.

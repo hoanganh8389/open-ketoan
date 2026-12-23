@@ -13,8 +13,9 @@
 // [2026-11-14 01:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-016: màn Khuyến mại BH18 (đóng góp)
 // [2026-11-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-018: gộp BH12 vào BH18 thành một màn Chương trình khuyến mại (đóng góp)
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-025: Thêm / Sửa lưu nháp → duyệt → phát hành; thẻ Nháp / chờ duyệt, Báo cáo khuyến mại; ngừng ghi nhật ký (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BranchPicker, DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useFormParam, useMutation, useNutBang, useQuery, useQueryClient, type GridColumn, GioInput, NgayInput } from '@ketoan/ui-kit';
+import { useT, BranchPicker, DataGrid, ErrorBox, Field, Loading, Modal, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useFormParam, useMutation, useNutBang, useQuery, useQueryClient, type GridColumn, GioInput, NgayInput } from '@ketoan/ui-kit';
 import { Badge, ChonMuc, KIEU_NUT_DUNG, M, ngay, useLocThanh, useRange, vnd } from '../lib';
 // [2026-12-07 11:18 AM Võ Hoàng] NGHIEM-THU — NT-BH-097 G5: thẻ Khuyến mại / Nháp khung hai cột — lọc chi nhánh + kỳ hiệu lực chạm kỳ (mặc định trống), số tổng theo trạng thái bấm để lọc (đóng góp)
 import { demTrangThai, locChuongTrinh, locKyChiNhanh } from './khuyen-mai/loc-chuong-trinh';
@@ -80,6 +81,7 @@ const cols: GridColumn<Row>[] = [
 const locSauLuu = (act?: 'draft' | 'submit' | 'approve'): LocCtkm => (act === 'approve' ? '' : act === 'submit' ? 'pending' : act === 'draft' ? 'draft' : '');
 
 export function KhuyenMaiPage() {
+  const { t } = useT();
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
@@ -273,8 +275,8 @@ export function KhuyenMaiPage() {
   // [2026-12-07 07:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-099 B8 (14): chi tiết — Sửa nút xanh; Ngừng → Dừng nền đỏ (cả danh sách) (đóng góp)
   const nutChuongTrinh = (r: Row | null, nhanBan = true, chiTiet = false) => (
     <>
-      {writable && <button type="button" className={`btn btn-sm${chiTiet ? ' btn-primary' : ''}`} disabled={!r || edit.isPending} title={r ? 'Mở form sửa — lưu thành bản nháp, duyệt rồi mới áp' : 'Chọn một khuyến mại ở bảng'} onClick={() => r && edit.mutate(r)}>Sửa</button>}
-      {writable && nhanBan && <button type="button" className="btn btn-sm" disabled={!r || copy.isPending} title={r ? 'Thêm khuyến mại mới chép nội dung khuyến mại đang chọn (mã để trống)' : 'Chọn một khuyến mại ở bảng'} onClick={() => r && copy.mutate(r)}>Nhân bản</button>}
+      {writable && <button type="button" className={`btn btn-sm${chiTiet ? ' btn-primary' : ''}`} disabled={!r || edit.isPending} title={r ? 'Mở form sửa — lưu thành bản nháp, duyệt rồi mới áp' : 'Chọn một khuyến mại ở bảng'} onClick={() => r && edit.mutate(r)}>{t('modal.edit')}</button>}
+      {writable && nhanBan && <button type="button" className="btn btn-sm" disabled={!r || copy.isPending} title={r ? 'Thêm khuyến mại mới chép nội dung khuyến mại đang chọn (mã để trống)' : 'Chọn một khuyến mại ở bảng'} onClick={() => r && copy.mutate(r)}>{t('ketoan:action.duplicate')}</button>}
       <button type="button" className="btn btn-sm" disabled={!r} title={r ? 'Tối đa SL quà / SL hàng được giảm (tổng + từng cửa hàng), ngân sách — áp ngay, không duyệt lại, có nhật ký' : 'Chọn một khuyến mại ở bảng'}
         onClick={() => r && setLimitOf(r.key)}>Hạn mức SL / ngân sách</button>
       {writable && <button type="button" className="btn btn-sm btn-danger" style={KIEU_NUT_DUNG} disabled={!r || r.status === 'stopped' || r.status === 'ended'} title={!r ? 'Chọn một khuyến mại ở bảng' : r.status === 'stopped' || r.status === 'ended' ? 'Khuyến mại đã dừng / đã hết' : 'Dừng khuyến mại từ ngày chọn'} onClick={() => r && setStopOf(r)}>Dừng</button>}
@@ -295,9 +297,9 @@ export function KhuyenMaiPage() {
   const thuTinhTatCa = { key: 'thu-tinh', label: 'Thử tính giỏ hàng (mọi chương trình)', onClick: () => setTrial([]) };
   const thaoTacDong = (
     <>
-      <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Xem đủ khai báo (hoặc bấm đúp dòng)' : 'Chọn một khuyến mại'} onClick={() => mot && setXem(mot.key)}>Xem</button>
-      {writable && <button type="button" className="btn btn-sm" disabled={!mot || edit.isPending} title={mot ? 'Mở form sửa — lưu thành bản nháp, duyệt rồi mới áp' : 'Chọn một khuyến mại'} onClick={() => mot && edit.mutate(mot)}>Sửa</button>}
-      {writable && <button type="button" className="btn btn-sm" disabled={!mot || copy.isPending} title={mot ? 'Thêm khuyến mại mới chép nội dung khuyến mại đã chọn (mã để trống)' : 'Chọn một khuyến mại'} onClick={() => mot && copy.mutate(mot)}>Nhân bản</button>}
+      <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Xem đủ khai báo (hoặc bấm đúp dòng)' : 'Chọn một khuyến mại'} onClick={() => mot && setXem(mot.key)}>{t('ketoan:action.view')}</button>
+      {writable && <button type="button" className="btn btn-sm" disabled={!mot || edit.isPending} title={mot ? 'Mở form sửa — lưu thành bản nháp, duyệt rồi mới áp' : 'Chọn một khuyến mại'} onClick={() => mot && edit.mutate(mot)}>{t('modal.edit')}</button>}
+      {writable && <button type="button" className="btn btn-sm" disabled={!mot || copy.isPending} title={mot ? 'Thêm khuyến mại mới chép nội dung khuyến mại đã chọn (mã để trống)' : 'Chọn một khuyến mại'} onClick={() => mot && copy.mutate(mot)}>{t('ketoan:action.duplicate')}</button>}
       <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Tối đa SL quà / SL hàng được giảm (tổng + từng cửa hàng), ngân sách — áp ngay, không duyệt lại, có nhật ký' : 'Chọn một khuyến mại'}
         onClick={() => mot && setLimitOf(mot.key)}>Hạn mức SL / ngân sách</button>
       {writable && <button type="button" className="btn btn-sm btn-danger" style={KIEU_NUT_DUNG} disabled={!mot || mot.status === 'stopped' || mot.status === 'ended'}
@@ -382,10 +384,11 @@ export function KhuyenMaiPage() {
 }
 
 function StopDialog({ row, pending, error, onClose, onStop }: { row: Row; pending: boolean; error: string; onClose: () => void; onStop: (from: string) => void }) {
+  const { t } = useT();
   const [from, setFrom] = useState(today());
   return (
     <Modal title={`Dừng khuyến mại ${row.key}`} onClose={onClose} footer={<div className="row" style={{ gap: 8 }}>
-      <button type="button" className="btn btn-danger" style={KIEU_NUT_DUNG} disabled={pending || !from} onClick={() => onStop(from)}>Dừng</button><button type="button" className="btn" onClick={onClose}>Đóng</button></div>}>
+      <button type="button" className="btn btn-danger" style={KIEU_NUT_DUNG} disabled={pending || !from} onClick={() => onStop(from)}>Dừng</button><button type="button" className="btn" onClick={onClose}>{t('ui.close')}</button></div>}>
       <div style={{ gridColumn: '1 / -1', display: 'grid', gap: 8 }}>
       <Field label="Dừng từ ngày" hint="Hôm nay = dừng ngay: đơn từ ngày này không còn được giảm. Chứng từ đã bán giữ nguyên."><NgayInput className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
       {error && <ErrorBox error={error} />}
@@ -405,6 +408,7 @@ type EvalOut = {
 
 /** Thử tính trên giỏ hàng: gọi bộ tính của Core (như máy bán) với các khuyến mại đã phát hành; không ghi gì. */
 function TrialDialog({ keys, onClose }: { keys: string[]; onClose: () => void }) {
+  const { t } = useT();
   const api = useApi();
   const [date, setDate] = useState(today());
   const [branch, setBranch] = useState('');
@@ -426,7 +430,7 @@ function TrialDialog({ keys, onClose }: { keys: string[]; onClose: () => void })
   const r = run.data;
   return (
     <Modal wide title={`Thử tính — ${keys.length ? keys.join(', ') : 'mọi khuyến mại đang hiệu lực'}`} onClose={onClose} footer={<div className="row" style={{ gap: 8 }}>
-      <button type="button" className="btn btn-primary" disabled={run.isPending || !lines.some((l) => l.sku.trim())} onClick={() => run.mutate()}>Tính</button><button type="button" className="btn" onClick={onClose}>Đóng</button></div>}>
+      <button type="button" className="btn btn-primary" disabled={run.isPending || !lines.some((l) => l.sku.trim())} onClick={() => run.mutate()}>Tính</button><button type="button" className="btn" onClick={onClose}>{t('ui.close')}</button></div>}>
       <div style={{ display: 'grid', gap: 8, gridColumn: '1 / -1' }}>
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           <Field label="Ngày bán"><NgayInput className="input" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
@@ -445,7 +449,7 @@ function TrialDialog({ keys, onClose }: { keys: string[]; onClose: () => void })
             {lines.length > 1 && <button type="button" className="btn btn-xs" onClick={() => setLines(lines.filter((_, j) => j !== i))}>×</button>}
           </div>
         ))}
-        <div><button type="button" className="btn btn-xs" onClick={() => setLines([...lines, { sku: '', qty: '1', price: '' }])}>+ Thêm dòng</button></div>
+        <div><button type="button" className="btn btn-xs" onClick={() => setLines([...lines, { sku: '', qty: '1', price: '' }])}>{t('ketoan:action.add_line_plus')}</button></div>
         {run.error && <ErrorBox error={errorText(run.error)} />}
         {r && (
           <div style={{ display: 'grid', gap: 4 }}>

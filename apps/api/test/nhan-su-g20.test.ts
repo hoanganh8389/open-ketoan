@@ -134,4 +134,14 @@ describe.skipIf(!HAS)('PHASE-044 G20 — hợp đồng lương net', () => {
     expect(l.gross).toBe(2_000_000 + l.pit);
     expect(l.netContract.target).toBe(2_000_000);
   });
+
+  // [2026-12-21 08:17 PM khanhtd] PHASE-044 — G20 / NT-NS-014: trợ cấp thôi việc, tiền phép của hợp đồng net tính trên lương đóng BH (kế toán trả lời 21/12) (đóng góp)
+  it('nghỉ việc của người lương net: trợ cấp thôi việc và tiền phép tính trên lương đóng BH 10.000.000, không phải lương net 20.000.000', async () => {
+    let t = ok(await req(kt, 'POST', `${M}/nghi-viec`, { employeeId: empNet, reason: 'mutual', requestDate: '2027-01-04', lastDay: '2027-01-31', basis: 'Biên bản thoả thuận chấm dứt HĐLĐ (thử)' }));
+    t = ok(await req(ktt, 'POST', `${M}/nghi-viec/${t.id}/duyet`, { version: t.version }));
+    t = ok(await req(kt, 'POST', `${M}/nghi-viec/${t.id}/quyet-toan`, { insuredMonths: 0, leaveDays: 2 }));
+    const x = t.run.lines[0].result.termination;
+    // 13 tháng → 1,5 năm × 1/2 × 10.000.000; phép 2 ngày × 10.000.000 / 26
+    expect([x.severance.avgSalary, x.severance.years, x.severance.legal, x.leaveAmount]).toEqual([10_000_000, 1.5, 7_500_000, 769_231]);
+  });
 });

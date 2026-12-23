@@ -23,52 +23,52 @@
   },
   "permissions": [
     {
-      "key": "quy:chuyen-tien-xem",
+      "key": "quy:fund-transfer-read",
       "label": "Xem phiếu chuyển tiền",
       "risk": "low"
     },
     {
-      "key": "quy:chuyen-tien-lap",
+      "key": "quy:fund-transfer-create",
       "label": "Lập / sửa phiếu chuyển tiền (cửa nạp chứng từ)",
       "risk": "low"
     },
     {
-      "key": "quy:chuyen-tien-huy",
+      "key": "quy:fund-transfer-cancel",
       "label": "Huỷ phiếu chuyển tiền",
       "risk": "low"
     },
     {
-      "key": "quy:thu-tien-xem",
+      "key": "quy:customer-receipt-read",
       "label": "Xem phiếu thu tiền khách hàng",
       "risk": "low"
     },
     {
-      "key": "quy:thu-tien-lap",
+      "key": "quy:customer-receipt-create",
       "label": "Lập / sửa phiếu thu tiền khách hàng (cửa nạp chứng từ)",
       "risk": "low"
     },
     {
-      "key": "quy:thu-tien-huy",
+      "key": "quy:customer-receipt-cancel",
       "label": "Huỷ phiếu thu tiền khách hàng",
       "risk": "low"
     },
     {
-      "key": "quy:chi-tien-xem",
+      "key": "quy:supplier-payment-read",
       "label": "Xem phiếu chi trả nhà cung cấp",
       "risk": "low"
     },
     {
-      "key": "quy:chi-tien-lap",
+      "key": "quy:supplier-payment-create",
       "label": "Lập / sửa phiếu chi trả nhà cung cấp (cửa nạp chứng từ)",
       "risk": "low"
     },
     {
-      "key": "quy:chi-tien-huy",
+      "key": "quy:supplier-payment-cancel",
       "label": "Huỷ phiếu chi trả nhà cung cấp",
       "risk": "low"
     },
     {
-      "key": "quy:phieu-thu-xem",
+      "key": "quy:receipt-voucher-read",
       "label": "Xem phiếu thu",
       "roles": [
         "owner",
@@ -80,7 +80,7 @@
       "risk": "low"
     },
     {
-      "key": "quy:phieu-thu-lap",
+      "key": "quy:receipt-voucher-create",
       "label": "Lập phiếu thu",
       "roles": [
         "owner",
@@ -90,7 +90,7 @@
       "risk": "low"
     },
     {
-      "key": "quy:phieu-thu-sua",
+      "key": "quy:receipt-voucher-update",
       "label": "Sửa phiếu thu",
       "roles": [
         "owner",
@@ -100,7 +100,7 @@
       "risk": "low"
     },
     {
-      "key": "quy:phieu-thu-huy",
+      "key": "quy:receipt-voucher-cancel",
       "label": "Huỷ phiếu thu",
       "roles": [
         "owner",
@@ -110,7 +110,7 @@
       "risk": "low"
     },
     {
-      "key": "quy:phieu-thu-duyet",
+      "key": "quy:receipt-voucher-approve",
       "label": "Duyệt / ghi sổ phiếu thu",
       "roles": [
         "owner",
@@ -119,7 +119,7 @@
       "risk": "low"
     },
     {
-      "key": "quy:phieu-chi-xem",
+      "key": "quy:payment-voucher-read",
       "label": "Xem phiếu chi",
       "roles": [
         "owner",
@@ -131,7 +131,7 @@
       "risk": "low"
     },
     {
-      "key": "quy:phieu-chi-lap",
+      "key": "quy:payment-voucher-create",
       "label": "Lập phiếu chi",
       "roles": [
         "owner",
@@ -141,7 +141,7 @@
       "risk": "low"
     },
     {
-      "key": "quy:phieu-chi-sua",
+      "key": "quy:payment-voucher-update",
       "label": "Sửa phiếu chi",
       "roles": [
         "owner",
@@ -151,7 +151,7 @@
       "risk": "low"
     },
     {
-      "key": "quy:phieu-chi-huy",
+      "key": "quy:payment-voucher-cancel",
       "label": "Huỷ phiếu chi",
       "roles": [
         "owner",
@@ -161,7 +161,7 @@
       "risk": "low"
     },
     {
-      "key": "quy:phieu-chi-duyet",
+      "key": "quy:payment-voucher-approve",
       "label": "Duyệt / ghi sổ phiếu chi",
       "roles": [
         "owner",
@@ -170,7 +170,7 @@
       "risk": "low"
     },
     {
-      "key": "quy:bao-co-xem",
+      "key": "quy:bank-credit-read",
       "label": "Xem giấy báo có (thu tiền gửi)",
       "roles": [
         "owner",
@@ -182,7 +182,7 @@
       "risk": "low"
     },
     {
-      "key": "quy:bao-co-lap",
+      "key": "quy:bank-credit-create",
       "label": "Lập giấy báo có (thu tiền gửi)",
       "roles": [
         "owner",
@@ -192,7 +192,7 @@
       "risk": "low"
     },
     {
-      "key": "quy:bao-co-sua",
+      "key": "quy:bank-credit-update",
       "label": "Sửa giấy báo có (thu tiền gửi)",
       "roles": [
         "owner",
@@ -202,7 +202,7 @@
       "risk": "low"
     },
     {
-      "key": "quy:bao-co-huy",
+      "key": "quy:bank-credit-cancel",
       "label": "Huỷ giấy báo có (thu tiền gửi)",
       "roles": [
         "owner",
@@ -212,7 +212,7 @@
       "risk": "low"
     },
     {
-      "key": "quy:bao-co-duyet",
+      "key": "quy:bank-credit-approve",
       "label": "Duyệt / ghi sổ giấy báo có (thu tiền gửi)",
       "roles": [
         "owner",
@@ -221,7 +221,7 @@
       "risk": "low"
     },
     {
-      "key": "quy:bao-no-xem",
+      "key": "quy:bank-debit-read",
       "label": "Xem giấy báo nợ (chi tiền gửi)",
       "roles": [
         "owner",
@@ -233,7 +233,7 @@
       "risk": "low"
     },
     {
-      "key": "quy:bao-no-lap",
+      "key": "quy:bank-debit-create",
       "label": "Lập giấy báo nợ (chi tiền gửi)",
       "roles": [
         "owner",
@@ -243,7 +243,7 @@
       "risk": "low"
     },
     {
-      "key": "quy:bao-no-sua",
+      "key": "quy:bank-debit-update",
       "label": "Sửa giấy báo nợ (chi tiền gửi)",
       "roles": [
         "owner",
@@ -253,7 +253,7 @@
       "risk": "low"
     },
     {
-      "key": "quy:bao-no-huy",
+      "key": "quy:bank-debit-cancel",
       "label": "Huỷ giấy báo nợ (chi tiền gửi)",
       "roles": [
         "owner",
@@ -263,11 +263,440 @@
       "risk": "low"
     },
     {
-      "key": "quy:bao-no-duyet",
+      "key": "quy:bank-debit-approve",
       "label": "Duyệt / ghi sổ giấy báo nợ (chi tiền gửi)",
       "roles": [
         "owner",
         "chief_accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-cash-book-read",
+      "label": "Sổ quỹ tiền mặt — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-cash-book-print",
+      "label": "Sổ quỹ tiền mặt — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-cash-book-export",
+      "label": "Sổ quỹ tiền mặt — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-bank-book-read",
+      "label": "Sổ tiền gửi ngân hàng — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-bank-book-print",
+      "label": "Sổ tiền gửi ngân hàng — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-bank-book-export",
+      "label": "Sổ tiền gửi ngân hàng — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-cash-detail-ledger-read",
+      "label": "Sổ kế toán chi tiết quỹ tiền mặt — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-cash-detail-ledger-print",
+      "label": "Sổ kế toán chi tiết quỹ tiền mặt — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-cash-detail-ledger-export",
+      "label": "Sổ kế toán chi tiết quỹ tiền mặt — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-daily-balance-read",
+      "label": "Bảng kê số dư tiền theo ngày — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-daily-balance-print",
+      "label": "Bảng kê số dư tiền theo ngày — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-daily-balance-export",
+      "label": "Bảng kê số dư tiền theo ngày — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-receipt-journal-read",
+      "label": "Sổ nhật ký thu tiền — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-receipt-journal-print",
+      "label": "Sổ nhật ký thu tiền — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-receipt-journal-export",
+      "label": "Sổ nhật ký thu tiền — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-payment-journal-read",
+      "label": "Sổ nhật ký chi tiền — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-payment-journal-print",
+      "label": "Sổ nhật ký chi tiền — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-payment-journal-export",
+      "label": "Sổ nhật ký chi tiền — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-payment-journal-by-item-read",
+      "label": "Sổ nhật ký chi tiền theo khoản mục — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-payment-journal-by-item-print",
+      "label": "Sổ nhật ký chi tiền theo khoản mục — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-payment-journal-by-item-export",
+      "label": "Sổ nhật ký chi tiền theo khoản mục — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:internal-transfer-read",
+      "label": "Chuyển tiền nội bộ — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:cash-transaction-read",
+      "label": "Thu, chi tiền — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:bank-transaction-read",
+      "label": "Thu, chi tiền gửi — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-bank-balance-read",
+      "label": "Bảng kê số dư ngân hàng — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-bank-balance-print",
+      "label": "Bảng kê số dư ngân hàng — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-bank-balance-export",
+      "label": "Bảng kê số dư ngân hàng — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-internal-transfer-read",
+      "label": "Sổ chi tiết chuyển tiền nội bộ — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-internal-transfer-print",
+      "label": "Sổ chi tiết chuyển tiền nội bộ — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-internal-transfer-export",
+      "label": "Sổ chi tiết chuyển tiền nội bộ — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-cash-flow-read",
+      "label": "Dòng tiền — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-cash-flow-print",
+      "label": "Dòng tiền — in",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "quy:report-cash-flow-export",
+      "label": "Dòng tiền — xuất excel",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
       ],
       "risk": "low"
     }
@@ -281,8 +710,7 @@
   "documents": [
     {
       "type": "quy.payment-request",
-      "label": "Đề nghị thanh toán",
-      "workflow": "apps/api/src/phan-he/quy/payment-requests/payment-request.workflow.yaml"
+      "label": "Đề nghị thanh toán"
     }
   ],
   "actions": [
@@ -318,5 +746,6 @@
         "version": 1
       }
     ]
-  }
+  },
+  "extensions": {}
 }

@@ -18,7 +18,7 @@ import { call, setupTenant, type TestCtx } from './helpers.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/nhan-su/', import.meta.url));
 const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
-const READS = ['bizcity_read.branches', 'bizcity_read.dimensions', 'bizcity_read.partners'];
+const READS = ['bizcity_read.branches', 'bizcity_read.dimensions', 'bizcity_read.partners', 'bizcity_read.ledger_entries', 'bizcity_read.ledger_lines'];
 const M = '/api/v1/m/nhan-su';
 const PERIOD = '2026-11';
 const PAYABLE = '33411';
@@ -189,5 +189,43 @@ describe.skipIf(!HAS)('PHASE-044 G12 — trợ cấp BHXH trả thay lương', (
     expect(await balance(PAYABLE, 'NV301')).toBe(-(netOf('NV301') + 20_000_000));
     b = (await listOf()).find((x) => x.id === b.id);
     expect([b.posted, b.ledgerVersion]).toEqual([true, 2]);
+  });
+
+  // [2026-12-21 01:47 PM khanhtd] PHASE-044 — G12 / NT-NS-006 quy tắc 10: đối chiếu tiền BHXH chuyển về (đóng góp)
+  it('đối chiếu tiền BHXH chuyển về: chỉ tính phiếu thu, không lẫn phần trích của bảng lương; cộng dồn theo tháng; phiếu huỷ thì bỏ', async () => {
+    const url = (q: string) => `${M}/tra-thay/doi-chieu?${q}`;
+    const view = async () => ok(await req(kt, 'GET', url(`from=2026-10&to=2026-12&account=${BHXH}`)));
+    const none = await view();
+    expect([none.received, none.paid, none.diff, none.receipts]).toEqual([0, 20_000_000, -20_000_000, []]); // bảng lương đã ghi Có 3383 phần trích
+    expect(await balance(BHXH)).not.toBe(20_000_000); // đúng là có phần trích bên Có
+    const thu = async (docDate: string, amount: number, creditAccount = BHXH) => {
+      const r = await call(ctx, 'POST', '/api/v1/vouchers', {
+        docType: 'receipt', branchCode: 'CN01', docDate, partnerCode: REMIT.insurance, description: 'BHXH chuyển tiền trợ cấp', lines: [{ debitAccount: '1111', creditAccount, amount }],
+      });
+      expect(r.status, JSON.stringify(r.body).slice(0, 500)).toBeLessThan(300);
+      return r.body.data as Record<string, any>;
+    };
+    await thu('2026-11-20', 15_000_000);
+    const dec = await thu('2026-12-05', 6_000_000);
+    await thu('2026-12-06', 1_000_000, '5158'); // tài khoản khác: không tính
+    const v = await view();
+    expect(v.months).toEqual([
+      { month: '2026-10', received: 0, paid: 0, diff: 0, running: 0 },
+      { month: '2026-11', received: 15_000_000, paid: 20_000_000, diff: -5_000_000, running: -5_000_000 },
+      { month: '2026-12', received: 6_000_000, paid: 0, diff: 6_000_000, running: 1_000_000 },
+    ]);
+    expect([v.received, v.paid, v.pending, v.diff]).toEqual([21_000_000, 20_000_000, 0, 1_000_000]);
+    expect(v.receipts.map((x: any) => [x.postingDate, x.amount, x.account, x.partnerName])).toEqual([
+      ['2026-11-20', 15_000_000, BHXH, `Cơ quan thử ${REMIT.insurance}`], ['2026-12-05', 6_000_000, BHXH, `Cơ quan thử ${REMIT.insurance}`],
+    ]);
+    expect(ok(await req(kt, 'GET', url('from=2026-11&to=2026-12&account=3383'))).received).toBe(21_000_000); // tài khoản cha gồm tài khoản con
+    expect((await call(ctx, 'POST', `/api/v1/vouchers/${dec.id}/cancel`, { reason: 'Thu nhầm' })).status).toBe(200);
+    expect((await view()).received).toBe(15_000_000);
+    for (const bad of ['from=2026-12&to=2026-11&account=3383', 'from=2020-01&to=2026-11&account=3383', 'from=2026-11&to=2026-11&account=33a']) {
+      expect((await req(kt, 'GET', url(bad))).statusCode, bad).toBe(400);
+    }
+    const noAccount = ok(await req(kt, 'GET', url('to=2026-11'))); // chưa nhập tài khoản: không suy ra số chuyển về
+    expect([noAccount.from, noAccount.paid, noAccount.received, noAccount.diff]).toEqual(['2026-01', 20_000_000, null, null]);
+    expect((await req(xem, 'GET', url('from=2026-11&to=2026-12&account=3383'))).statusCode).toBe(403);
   });
 });

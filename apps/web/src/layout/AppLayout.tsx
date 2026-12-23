@@ -30,6 +30,7 @@ import { MobileNav } from './MobileNav';
 import { RightRail } from './rail/RightRail';
 import { useAddIns, useAppMenu } from './useAppMenu';
 import { NutChiNhanh } from '@/components/ChiNhanhLamViec';
+import { DaiGhe } from './DaiGhe'; // [2026-12-21 02:59 PM Võ Hoàng] BL-23 — dải ghế + hộp Đổi nơi làm việc (đóng góp)
 import { DangOnline } from './DangOnline';
 import { workBranch } from '@/lib/workBranch';
 import { MaTraCuu } from '@/components/MaTraCuu';
@@ -169,7 +170,7 @@ export function AppLayout() {
       <div className={`shell ${navGon ? 'nav-collapsed' : ''}`} style={!navGon ? { gridTemplateColumns: `${navWidth}px minmax(0, 1fr)` } : undefined}>
       <SideNav menu={menu} groups={gon.groups} active={gon.active} onChoose={gon.choose} collapsed={navGon} onCollapse={collapse} onResizeStart={startResize} />
       <main className="page">
-        <TabWorkspace menu={menu} strip={<TheNhom group={gon.active} />} />
+        <TabWorkspace menu={menu} strip={<><TheNhom group={gon.active} /><DaiGhe /></>} /* [2026-12-22 02:30 PM Nguyễn Văn Thủy] HT12-CHUAN — bỏ dải ghế thường trực; DaiGhe chỉ còn báo khi ghế hết giờ (đóng góp) */ />
         {/* Thanh dưới đáy: hộp thoại đang mở / đã thu nhỏ, ô "Màn chính". */}
         <WindowDock />
         {/* Chỉ hiện khi in sổ, báo cáo: các ô chữ ký cuối trang. */}

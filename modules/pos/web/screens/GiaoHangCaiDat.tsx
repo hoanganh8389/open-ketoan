@@ -6,8 +6,9 @@
  *   - bizcity.phieu_ban.cod_methods: hãng → hình thức thanh toán "COD — <hãng>" (phải thu hãng; tài khoản + đối tượng khai ở hình thức).
  */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-032: BH17 khai kho KHG, mã phí ship, COD theo hãng cho giao hàng đơn đặt hàng (đóng góp)
+// [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
 import { useEffect, useMemo, useState } from 'react';
-import { DataGrid, ErrorBox, Field, ItemPicker, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { useT, DataGrid, ErrorBox, Field, ItemPicker, Loading, errorText, useApi, useCan, useMutation, useQuery, useQueryClient } from '@ketoan/ui-kit';
 
 const K = { wh: 'bizcity.phieu_ban.ship_warehouses', fee: 'bizcity.phieu_ban.ship_fee_sku', cod: 'bizcity.phieu_ban.cod_methods' } as const;
 // [2026-11-30 09:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: đơn giao máy bán — mã phí ship dùng chung (ghi thêm khoá của module pos), N ngày cảnh báo treo (đóng góp)
@@ -20,6 +21,7 @@ const toMap = (v: unknown) => Object.fromEntries((Array.isArray(v) ? v : []).fil
 const fromMap = (m: Record<string, string>) => Object.entries(m).filter(([k, v]) => k.trim() && v.trim()).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k.trim()}=${v.trim()}`);
 
 export function GiaoHangCaiDat() {
+  const { t } = useT();
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
@@ -104,7 +106,7 @@ export function GiaoHangCaiDat() {
               {(methods.data ?? []).filter((m) => m.isActive !== false || m.code === r.v).map((m) => <option key={m.code} value={m.code}>{m.code} — {m.name}</option>)}
             </select>
           ) },
-          { key: 'bo', header: '', noSort: true, noFilter: true, width: 60, render: (r) => <button className="btn btn-xs" disabled={!writable} onClick={() => setCod(cod.filter((_, j) => j !== r.i))}>Bỏ</button> },
+          { key: 'bo', header: '', noSort: true, noFilter: true, width: 60, render: (r) => <button className="btn btn-xs" disabled={!writable} onClick={() => setCod(cod.filter((_, j) => j !== r.i))}>{t('ketoan:action.remove')}</button> },
         ]} />
         <div><button className="btn btn-xs" disabled={!writable} onClick={() => setCod([...cod, ['', '']])}>+ Thêm hãng</button></div>
       </Field>

@@ -269,3 +269,58 @@ export function docNgayCong(c: Cells): Doc<DayCells> {
     errors: e,
   };
 }
+
+// ── Số C12-TS của cơ quan BHXH, danh sách trợ cấp C70a-HD ─────────────────────────────────────────────────────────────────────────
+// [2026-12-22 09:20 AM khanhtd] PHASE-044 — G11 / G12: đọc ô của tệp nhập C12-TS và trợ cấp C70a-HD (mẫu Excel của phần mềm) (đóng góp)
+
+/** Ô tiền bắt buộc: trống → lỗi "Thiếu …"; không phải số → lỗi. */
+function tien(e: string[], v: string | undefined, ten: string, batBuoc: boolean): number | null {
+  const n = oSo(v);
+  if (n === undefined) { if (batBuoc) e.push(`Thiếu ${ten}`); return null; }
+  if (Number.isNaN(n)) { e.push(`${ten} "${t(v)}" không phải số`); return null; }
+  return n;
+}
+
+export type C12Cells = { unitCode: string; period: string; bhxh: number; bhyt: number; bhtn: number; closingDue: number | null; note?: string };
+
+/** Một dòng = một đơn vị BHXH × một kỳ, số phải đóng phát sinh trong kỳ của từng quỹ (phần doanh nghiệp + người lao động) như trên C12-TS. */
+export function docC12(c: Cells): Doc<C12Cells> {
+  const e: string[] = [];
+  const period = oThang(c.period);
+  if (!period) e.push(period === null ? `Kỳ "${t(c.period)}" không đọc được — ghi mm/yyyy` : 'Thiếu kỳ');
+  const bhxh = tien(e, c.bhxh, 'số BHXH', true);
+  const bhyt = tien(e, c.bhyt, 'số BHYT', true);
+  const bhtn = tien(e, c.bhtn, 'số BHTN', true);
+  const closingDue = tien(e, c.closingDue, 'số còn phải nộp cuối kỳ', false);
+  return {
+    value: { unitCode: t(c.unitCode), period: period ?? '', bhxh: bhxh ?? 0, bhyt: bhyt ?? 0, bhtn: bhtn ?? 0, closingDue, note: opt(c.note) },
+    errors: e,
+  };
+}
+
+export const TT_KIND = { sickness: 'Ốm đau', maternity: 'Thai sản', recovery: 'Dưỡng sức phục hồi sức khoẻ' } as const;
+const TT_EXTRA: Record<string, keyof typeof TT_KIND> = { om: 'sickness', 'om dau': 'sickness', 'thai san': 'maternity', 'duong suc': 'recovery', dsphsk: 'recovery' };
+export type TraThayCells = {
+  employeeCode: string; kind: keyof typeof TT_KIND; decisionNo: string; decisionDate: string; days: number | null; amount: number; payPeriod: string; note?: string;
+};
+
+/** Một dòng = một người được hưởng theo một quyết định / danh sách duyệt (C70a-HD); kỳ trả = tháng trả cùng bảng lương. */
+export function docTraThay(c: Cells): Doc<TraThayCells> {
+  const e: string[] = [];
+  const kind = oNhan(c.kind, TT_KIND, TT_EXTRA);
+  if (!kind) e.push(kind === null ? `Loại trợ cấp "${t(c.kind)}" phải là ${Object.values(TT_KIND).join(', ')}` : 'Thiếu loại trợ cấp');
+  if (!t(c.decisionNo)) e.push('Thiếu số quyết định / danh sách BHXH duyệt');
+  const date = oNgay(c.decisionDate);
+  if (!date) e.push(date === null ? `Ngày quyết định "${t(c.decisionDate)}" không đọc được — ghi dd/mm/yyyy` : 'Thiếu ngày quyết định');
+  const days = tien(e, c.days, 'số ngày', false);
+  const amount = tien(e, c.amount, 'số tiền', true);
+  const pay = oThang(c.payPeriod);
+  if (!pay) e.push(pay === null ? `Kỳ trả "${t(c.payPeriod)}" không đọc được — ghi mm/yyyy` : 'Thiếu kỳ trả');
+  return {
+    value: {
+      employeeCode: t(c.employeeCode), kind: kind ?? 'sickness', decisionNo: t(c.decisionNo), decisionDate: date ?? '', days, amount: amount ?? 0,
+      payPeriod: pay ?? '', note: opt(c.note),
+    },
+    errors: e,
+  };
+}

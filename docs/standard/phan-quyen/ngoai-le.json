@@ -1,0 +1,8 @@
+[
+  { "path": "/tien-ich/huong-dan", "ly_do": "Hướng dẫn sử dụng — trang đọc công khai cho mọi người đã đăng nhập" },
+  { "path": "/tien-ich/kien-truc", "ly_do": "Tài liệu kiến trúc & nghiệp vụ — trang đọc công khai" },
+  { "path": "/tien-ich/can-cu", "ly_do": "Căn cứ pháp lý — trang đọc công khai" },
+  { "path": "/tich-hop/huong-dan", "ly_do": "Hướng dẫn API — trang đọc công khai" },
+  { "path": "/he-thong/chi-nhanh-lam-viec", "ly_do": "Chuyển chi nhánh làm việc — ai đăng nhập cũng đổi được trong phạm vi của mình (máy chủ kiểm phạm vi)" },
+  { "path": "/mua-hang/csdl", "ly_do": "Tài liệu thiết kế dữ liệu mua hàng — trang đọc công khai" }
+]

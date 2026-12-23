@@ -757,6 +757,34 @@
         }
       ],
       "note": "TDCT (2026-12-14): tạm tắt để bớt lỗi vặt khi demo; mặc định on giữ hành vi cũ."
+    },
+    {
+      "key": "bizcity.item.code_rule",
+      "class": "B",
+      "owner": "core",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "setting_values",
+      "schema": "luật mã hàng khi TẠO MỚI mặt hàng: segmented = mã 9 số ngành 2 + nhãn 3 + nhóm 1 + số thứ tự 3, nhóm hàng hoá tới cấp 3 (như cũ); free = giữ mã nguồn của phần mềm cũ (chữ đầu / cuối được, không suy mã cha từ dáng mã, nhóm cấp nào cũng được). Cả hai: không khoảng trắng, ≤ 64 ký tự, không trùng; nhóm cố định mã linh động (DV, CCDC, CPTT, TSCD, TSVH) vẫn theo tiền tố",
+      "valueType": "enum(segmented|free)",
+      "default": "\"segmented\"",
+      "readBy": "codeRuleOf() (apps/api/src/modules/catalog/sku-rule.ts) — saveProduct (form, cửa nạp danh mục core.catalog.import), nhập Excel mặt hàng, gợi ý mã /api/v1/catalog/next-sku",
+      "writeBy": "core.settings.set (PUT /api/v1/settings/values/:key) — HT13 Cấu hình hệ thống",
+      "permission": "settings:write",
+      "audit": "settings.set (có lý do)",
+      "affectsPosting": false,
+      "usedBy": [
+        {
+          "kind": "gate",
+          "ref": "Tạo mặt hàng mới — ITEM-BLOCK-007 / 008, nhóm cấp 3 ở nhập Excel"
+        },
+        {
+          "kind": "form",
+          "ref": "DM10 form mặt hàng — kiểm mã ở máy khách; modules/nhap-ton-khoi-dau báo khi chưa bật free"
+        }
+      ],
+      "note": "ADR-0041 (NT-KHO-018, 2026-12-21): sổ trỏ item_id (ADR-0017) nên mã chỉ là thuộc tính hiển thị; đổi free → segmented không sửa mã đã có. Mặc định segmented giữ hành vi cũ cho mọi đơn vị."
     }
   ],
   "$comment": "[2026-11-06 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-029 — E2 đợt 1: valueType (khuôn máy đọc), phạm vi user, khoá mới lưu setting_values; khoá có valueType ghi qua core.settings.set (bizcity_settings@1 1.1.0-draft §2)"

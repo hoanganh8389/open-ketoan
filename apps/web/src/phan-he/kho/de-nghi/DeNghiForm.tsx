@@ -11,7 +11,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { errorText } from '@/lib/api';
 import { today } from '@/lib/format';
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { BranchPicker } from '@/components/filters';
 import { ItemPicker } from '@/components/pickers';
 import { NumInput } from '@/components/ui';
@@ -37,11 +37,11 @@ export function DeNghiForm({ phieu, chiNhanhLoc, onClose, onDone }: {
   /** Xong một thao tác: phiếu sau thao tác (null = đóng) + câu báo. */
   onDone: (p: DeNghi | null, msg: string) => void;
 }) {
-  const tt = useThaoTac('de-nghi-dieu-chuyen.phieu');
+  const tt = useScreenActions('de-nghi-dieu-chuyen.phieu');
   const nav = useNavigate();
   const isNew = !phieu;
   const pending = isNew || phieu.status === 'pending';
-  const editable = pending && tt.them;
+  const editable = pending && tt.create;
   const [branch, setBranch] = useState(phieu?.branchCode ?? (chiNhanhLoc && chiNhanhLoc !== '-' ? chiNhanhLoc.split(',')[0] ?? '' : ''));
   const [toBranch, setToBranch] = useState(phieu?.toBranchCode ?? '');
   const [toWh, setToWh] = useState(phieu?.toWarehouseCode ?? '');
@@ -122,8 +122,8 @@ export function DeNghiForm({ phieu, chiNhanhLoc, onClose, onDone }: {
     void chay(async () => ({ p: await dnApi.cancel(phieu), msg: `Đã huỷ đề nghị ${phieu.docNo}` }));
   };
 
-  const coDuyet = !!phieu && pending && tt.duyet;
-  const daDuyet = !!phieu && phieu.status === 'approved' && !phieu.transfer && tt.duyet;
+  const coDuyet = !!phieu && pending && tt.approve;
+  const daDuyet = !!phieu && phieu.status === 'approved' && !phieu.transfer && tt.approve;
   const lapDuoc = !!dm.data?.canCreateTransfer;
   const lyDoLap = busy ? 'Đang ghi…' : lapDuoc ? '' : 'Cần thêm quyền Lập phiếu chuyển kho (KHO01)';
   const ketQua = phieu?.status === 'converted' && phieu.transfer ? `Đã lập phiếu chuyển kho ${phieu.transfer.docNo}${phieu.decidedByName ? ` · ${phieu.decidedByName}` : ''}`

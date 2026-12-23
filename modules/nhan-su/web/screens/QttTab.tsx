@@ -97,7 +97,7 @@ export function QttTab({ today, onNotice, onError }: { today: string; onNotice: 
         <div>[01] Kỳ tính thuế: <b>năm {v.year}</b></div>
         <div>[02] / [03]: <b>{latest ? `đã nộp ${latest.seq ? `bổ sung lần ${latest.seq}` : 'lần đầu'}` : 'chưa nộp'}</b> · lần tới: {lan}</div>
         <div>Hạn nộp <span className="badge" style={DEADLINE[v.state].style}>{v.deadline} · {v.state === 'da-nop' ? 'Đã nộp' : DEADLINE[v.state].label}</span></div>
-        <div className="muted">Ánh xạ chỉ tiêu theo đề xuất NT-NS-012, chờ kế toán xác nhận. [04]–[14] khai trên cổng thuế.</div>
+        <div className="muted">Ánh xạ chỉ tiêu theo NT-NS-012, kế toán soát 21/12/2026. [04]–[14] khai trên cổng thuế.</div>
       </div>}
       {v?.opening && <div className="alert alert-warn" role="status">
         Năm {v.year} <b>đang mở khai bổ sung</b> ({v.opening.openedBy}: {v.opening.reason}) — bảng lương / đợt thưởng trong năm bỏ ghi sổ được. Sửa xong thì <b>Ghi nhận đã nộp (bổ sung lần {v.next.seq})</b>, năm tự khoá lại.

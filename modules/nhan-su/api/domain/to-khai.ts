@@ -171,6 +171,15 @@ export function pbtForm(rows: (DeclRow & { runBranch: string })[], info: Map<str
   });
 }
 
+// [2026-12-21 08:20 PM khanhtd] PHASE-044 — G09 / NT-NS-015: kế toán chốt phụ lục phân bổ đổi mà [42] giữ nguyên vẫn khai bổ sung (đóng góp)
+/** Chi nhánh có thuế phân bổ đổi (số thuế, tỉnh, hoặc thêm / bớt dòng) so với phụ lục đã nộp lần gần nhất. */
+export function changedAllocation(now: readonly AllocationRow[], last: readonly AllocationRow[] | null | undefined): string[] {
+  const key = (r: AllocationRow | undefined) => (r ? `${normProvince(r.province)}|${roundMoney(Number(r.pit))}` : '');
+  const a = new Map(now.map((r) => [r.branchCode, r]));
+  const b = new Map((last ?? []).map((r) => [r.branchCode, r]));
+  return [...new Set([...a.keys(), ...b.keys()])].filter((c) => key(a.get(c)) !== key(b.get(c))).sort();
+}
+
 /**
  * Thuế đã khấu trừ theo chi nhánh của bảng (quy tắc 2) → mỗi chi nhánh khác tỉnh trụ sở một dòng; phần còn lại thuộc trụ sở
  * (Σ dòng + trụ sở = tổng thuế). Chặn / cảnh báo theo quy tắc 5, 6 (đề xuất, chờ kế toán xác nhận).

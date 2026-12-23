@@ -193,13 +193,14 @@ describe('S047-31 — VungChuan', () => {
     expect(h).toContain('class="uxc vung-chuan"');
     expect(h).toContain('display:contents');
     expect(h).toContain('MÀN-CON');
-  });
+  }, 30_000);
+  // [2026-12-22 11:46 AM Võ Hoàng] S047-46 — nạp cây route Mua hàng chậm khi chạy cả bộ: giờ chờ 30 s như ca S047-34 bên dưới (đỏ sẵn trên dev vì quá 5 s khi chạy lẻ) (đóng góp)
   it('mọi route Mua hàng nằm dưới VungChuan', async () => {
     const { VungChuan } = await import('./index');
     const { muaHangRoutes } = await import('@/phan-he/mua-hang/routes');
     expect(muaHangRoutes.props.element.type).toBe(VungChuan);
     expect(muaHangRoutes.props.path).toBeUndefined();
-  });
+  }, 30_000);
   // [2026-12-15 04:35 AM Võ Hoàng] PHASE-047 S047-34 — Bán hàng, Kho, Danh mục, module cùng vùng .uxc; màn kế toán chưa đổi (đóng góp)
   it('S047-34: Bán hàng, Kho, Danh mục, module nằm dưới VungChuan; Kế toán chưa', async () => {
     const { VungChuan } = await import('./index');

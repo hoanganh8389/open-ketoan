@@ -8,7 +8,7 @@
 // [2026-12-18 08:24 AM khanhtd] PHASE-044 — G10 / NT-NS-007: mở / đóng khai bổ sung, 01/KHBS, đối chiếu 3335 (đóng góp)
 // [2026-12-21 09:21 AM khanhtd] PHASE-044 — dòng cần chú ý dùng lớp chung của khung: ct-loi (sai, lệch) / ct-cho (sắp hạn, chờ); lớp cũ không có kiểu nên không hiện màu (đóng góp)
 import { useState } from 'react';
-import { DataGrid, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, type GridColumn } from '@ketoan/ui-kit';
+import { DataGrid, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useNutBang, useQuery, useQueryClient, useT, type GridColumn } from '@ketoan/ui-kit';
 import { DEADLINE, M, P, PIT_ROWS, money, type PbtRow, type Pit3335, type Pit3335Check, type PitDeclView, type PitDeclaration } from '../lib';
 import { ToKhaiNopForm } from './ToKhaiNopForm';
 
@@ -35,6 +35,7 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
+  const { t } = useT();
   const [period, setPeriod] = useState(() => quarterOf(today));
   const [nop, setNop] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -130,7 +131,8 @@ export function ToKhaiTab({ today, onNotice, onError }: { today: string; onNotic
         {!warns.length && v.figures.c42 > 0 && <div style={{ color: '#165C35' }}>✓ Đã nộp thuế (3335) đủ {money(v.paid)} đ</div>}
         {v.next.kind === 'bo-sung' && (v.changed.length
           ? <div style={{ color: '#5C3B00' }}>⚠ Số liệu đổi so với lần đã nộp (dòng có ●) — cần khai bổ sung lần {v.next.seq}</div>
-          : <div className="muted">Số liệu khớp lần đã nộp.</div>)}
+          : !v.changedAllocation?.length && <div className="muted">Số liệu khớp lần đã nộp.</div>)}
+        {(v.changedAllocation?.length ?? 0) > 0 && <div style={{ color: '#5C3B00' }}>⚠ {t('nhan-su:pit_return.allocation_changed', { branches: v.changedAllocation!.join(', ') })}</div>}
         <div className="muted">Nguồn: bảng lương / đợt thưởng đã ghi sổ có kỳ chi {v.from} → {v.to}, cả đơn vị (xem chi tiết ở thẻ Bảng kê). Quý đã nộp: không bỏ ghi sổ bảng trong quý được. Tệp XML chờ mẫu / XSD của cơ quan thuế.</div>
       </div>}
       {/* [2026-12-18 08:39 PM khanhtd] PHASE-044 — G09 / NT-NS-015: phụ lục 05-1/PBT, thuế theo chi nhánh của bảng (đóng góp) */}

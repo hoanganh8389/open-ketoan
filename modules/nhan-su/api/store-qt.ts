@@ -231,7 +231,9 @@ export async function settledLines(tx: Tx, year: number) {
 export async function annexPeople(tx: Tx, ids: string[]): Promise<AnnexPerson[]> {
   if (!ids.length) return [];
   return (await sql<AnnexPerson>`
-    SELECT id::text AS "employeeId", code, full_name AS name, personal_tax_code AS "taxCode", id_number AS "idNumber", confidential
+    SELECT id::text AS "employeeId", code, full_name AS name, personal_tax_code AS "taxCode", id_number AS "idNumber", confidential,
+           (SELECT json_agg(json_build_object('from', to_char(c.start_date, 'YYYY-MM'), 'to', to_char(COALESCE(c.ended_on, c.end_date), 'YYYY-MM')))
+              FROM mod_nhan_su.contracts c WHERE c.employee_id = employees.id AND c.status IN ('running', 'terminated')) AS worked
       FROM mod_nhan_su.employees WHERE id = ANY(${ids}::bigint[]) ORDER BY code`.execute(tx)).rows;
 }
 

@@ -1,7 +1,7 @@
 // [2026-11-25 08:41 PM Johnny Chu - Chu Hoàng Anh] FLOW — STD-12: thử phần thuần của moi-truong-dev — so đỏ mới với main, phiên bản Node, gói cũ
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AI_SKIP_ENV, aiAttributionLines, aiSkipRequested, cungBanCi, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution, tomTatLeanCode, tomTatLint, HOI_QUY_MAX_TEP, jsonCuoi, lenhHoiQuy, tepMaDoi, tomTatHoiQuy, MIGRATION_DIRS, tomTatMigration, tomTatSilk } from './moi-truong-dev.mjs';
+import { AI_SKIP_ENV, aiAttributionLines, aiSkipRequested, cungBanCi, findAiCommits, installStale, newReds, nodeOk, stripAiAttribution, tomTatLeanCode, tomTatLint, HOI_QUY_MAX_TEP, jsonCuoi, ketLuanLuotNhanh, lenhHoiQuy, tepMaDoi, tepTestHong, tomTatHoiQuy, MIGRATION_DIRS, tomTatMigration, tomTatSilk } from './moi-truong-dev.mjs';
 
 const sc = (...rs) => ({ results: rs });
 const r = (id, status, fps) => ({ id, title: id, status, findings: fps.map((fp) => ({ fp, file: fp.split('|')[1], message: fp })) });
@@ -125,20 +125,43 @@ test('tóm tắt OpenSilk Lint cho hook', () => {
 });
 
 // [2026-12-16 09:59 PM Johnny Chu - Chu Hoàng Anh] UIU-06b — hồi quy theo ca ở hook: chọn tệp, lệnh giống hệt ở nền và nhánh, đọc kết quả gate
-test('tệp mã nhánh đổi: chỉ mã nguồn, bỏ docs / dist, tính từ apps/api, không trùng', () => {
+// [2026-12-21 11:48 AM Johnny Chu - Chu Hoàng Anh] HQ-NHANH — tepMaDoi trả đường dẫn repo; lệnh vitest run theo tệp test; đọc tệp hỏng từ JUnit; kết luận lượt nhánh
+test('tệp mã nhánh đổi: chỉ mã nguồn, bỏ docs / dist, đường dẫn repo, không trùng', () => {
   assert.deepEqual(tepMaDoi(['apps/api/src/a.ts', 'docs/x.md', 'packages/accounting-contracts/src/b.ts', 'apps/api/src/a.ts', 'apps/web/dist/c.js', 'README.md', 'scripts\\d.mjs', '']),
-    ['src/a.ts', '../../packages/accounting-contracts/src/b.ts']);
+    ['apps/api/src/a.ts', 'packages/accounting-contracts/src/b.ts']);
   assert.deepEqual(tepMaDoi(['scripts/moi-truong-dev.mjs', 'tools/x.mjs', 'apps/web/src/y.tsx']), [], 'test API không với tới ⇒ không có tệp để so');
-  assert.deepEqual(tepMaDoi(['modules/mua-hang/domain/src/z.ts']), ['../../modules/mua-hang/domain/src/z.ts']);
+  assert.deepEqual(tepMaDoi(['modules/mua-hang/domain/src/z.ts']), ['modules/mua-hang/domain/src/z.ts']);
   assert.ok(HOI_QUY_MAX_TEP >= 50);
 });
-test('lệnh hồi quy: related theo tệp (không có test liên quan vẫn chạy được) hoặc cả bộ; JUnit trong .bizcity/junit', () => {
-  const r = lenhHoiQuy(['src/a.ts']);
-  assert.equal(r.name, 'vitest-related'); assert.equal(r.junit, '.bizcity/junit/vitest-related.xml');
-  assert.deepEqual(r.argv.slice(0, 9), ['npm', 'exec', '-w', '@ketoan/api', '--', 'vitest', 'related', '--run', '--passWithNoTests']);
-  assert.ok(r.argv.includes('--outputFile.junit=../../.bizcity/junit/vitest-related.xml')); assert.equal(r.argv.at(-1), 'src/a.ts');
+test('lệnh hồi quy: vitest run theo tệp test (không còn related) hoặc cả bộ; JUnit trong .bizcity/junit theo tên lượt', () => {
+  const r = lenhHoiQuy(['test/a.test.ts']);
+  assert.equal(r.name, 'vitest-chon'); assert.equal(r.junit, '.bizcity/junit/vitest-chon.xml');
+  assert.deepEqual(r.argv.slice(0, 7), ['npm', 'exec', '-w', '@ketoan/api', '--', 'vitest', 'run']);
+  assert.ok(!r.argv.includes('related'));
+  assert.ok(r.argv.includes('--outputFile.junit=../../.bizcity/junit/vitest-chon.xml')); assert.equal(r.argv.at(-1), 'test/a.test.ts');
+  const hong = lenhHoiQuy(['test/b.test.ts'], 'vitest-hong');
+  assert.equal(hong.junit, '.bizcity/junit/vitest-hong.xml'); assert.equal(hong.argv.at(-1), 'test/b.test.ts');
   const full = lenhHoiQuy(null);
   assert.equal(full.name, 'vitest-full'); assert.ok(full.argv.includes('run') && !full.argv.includes('related'));
+});
+test('tệp test hỏng đọc từ JUnit của vitest: failure / error theo classname, không trùng', () => {
+  const xml = '<testsuites><testsuite name="test/a.test.ts">'
+    + '<testcase classname="test/a.test.ts" name="đạt" time="1"></testcase>'
+    + '<testcase classname="test/a.test.ts" name="hỏng" time="1"><failure message="x">bad</failure></testcase>'
+    + '<testcase classname="test/a.test.ts" name="hỏng 2" time="1"><failure/></testcase></testsuite>'
+    + '<testsuite name="test/b.test.ts"><testcase classname="test/b.test.ts" name="đạt" time="1"/>'
+    + '<testcase classname="test/c.test.ts" name="lỗi nạp" time="0"><error message="Cannot find module"/></testcase>'
+    + '<testcase classname="test/d.test.ts" name="bỏ qua" time="0"><skipped/></testcase></testsuite></testsuites>';
+  assert.deepEqual(tepTestHong(xml), ['test/a.test.ts', 'test/c.test.ts']);
+  assert.deepEqual(tepTestHong(''), []);
+});
+test('lượt nhánh: đạt hết ⇒ không cần lượt nền; 0 ca ⇒ không phải đạt; hỏng ⇒ so với nền; không đọc được ⇒ unknown', () => {
+  assert.equal(ketLuanLuotNhanh({ status: 'PASS', exit_code: 0, counts: { total: 7, failed: 0 } }), 'pass');
+  assert.equal(ketLuanLuotNhanh({ status: 'PASS', exit_code: 0, counts: { total: 0, failed: 0 } }), 'empty');
+  assert.equal(ketLuanLuotNhanh({ status: 'UNKNOWN', exit_code: 0 }), 'empty', 'thoát 0 không có báo cáo ca ⇒ 0 ca');
+  assert.equal(ketLuanLuotNhanh({ status: 'FAIL', exit_code: 1, counts: { total: 7, failed: 2 } }), 'fail');
+  assert.equal(ketLuanLuotNhanh({ status: 'ERROR', exit_code: 1 }), 'unknown');
+  assert.equal(ketLuanLuotNhanh(null), 'unknown');
 });
 test('kết quả gate: REGRESSION chặn và nêu ca MỚI; CLEAR đạt nhưng vẫn liệt kê hỏng sẵn; UNKNOWN / hỏng JSON chỉ báo', () => {
   const g = (status, extra = {}) => JSON.stringify({ status, base_commit: 'abcdef123456', baseline_reused: true, comparison: { new: [], existing: ['x › cũ'], fixed: [] }, reasons: [], ...extra });

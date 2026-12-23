@@ -245,7 +245,7 @@ export const cancelActions: AnyActionDef[] = [
     expose: { http: { method: 'POST', path: '/api/v1/documents/cancel' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'source_document', objectId: (i) => i.docKey },
     handler: async (ctx, b) => {
-      // [2026-11-09 05:45 PM kiennt] PHASE-028 — giai đoạn 3.2b: huỷ theo loại chứng từ — Cấm quyền huỷ của loại (vd ban-hang:hoa-don-huy) chặn được người có documents:write
+      // [2026-11-09 05:45 PM kiennt] PHASE-028 — giai đoạn 3.2b: huỷ theo loại chứng từ — Cấm quyền huỷ của loại (vd ban-hang:invoice-cancel) chặn được người có documents:write
       const ev = await ctx.data.tx.selectFrom('accounting_events').select('doc_type').where('tenant_id', '=', ctx.legacyAuth.tenantId).where('doc_key', '=', b.docKey).executeTakeFirst();
       if (ev && !canDocument(ctx.legacyAuth, ev.doc_type, 'cancel')) throw Errors.forbidden(`Không có quyền huỷ loại chứng từ này (${documentPermissionOf(ev.doc_type, 'cancel')})`);
       return ctx.legacyAuth.kind === 'apikey'
@@ -311,7 +311,7 @@ const STOCK_DOC_TYPES = new Set(['sale', 'sale_return', 'purchase', 'purchase_re
 // [2026-11-09 04:40 PM kiennt] PHASE-028 — giai đoạn 3.1 (80 D-AUTH-19)
 /**
  * Gác cửa nạp theo loại chứng từ: mỗi chứng từ cần quyền `documentPermissionOf(docType)` — quyền chi tiết phân hệ đã đăng ký
- * (vd `ban-hang:hoa-don-lap`), không có thì `documents:write` như cũ. Có quyền đó toàn đơn vị → qua ngay (không truy vấn); không thì
+ * (vd `ban-hang:invoice-create`), không có thì `documents:write` như cũ. Có quyền đó toàn đơn vị → qua ngay (không truy vấn); không thì
  * xét lần gán có phạm vi chi nhánh / kho (requireScope). Lô nhiều loại: nhóm theo quyền, MỌI nhóm phải qua. Lô rỗng: documents:write.
  */
 // [2026-11-09 05:45 PM kiennt] PHASE-028 — giai đoạn 3.2b: XEM theo loại chứng từ

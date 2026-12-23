@@ -194,6 +194,19 @@ describe('T030-QUEUE-3 · việc của tôi', () => {
     const withWrite = buildMine(rows, (p) => p === 'documents:write').viec;
     expect(withWrite.map((v) => [v.level, v.count])).toEqual([['error', 2], ['warn', 3]]);
   });
+
+  // [2026-12-22 11:10 AM Nguyễn Văn Thủy] HT12-CHUAN — P0-9: quyền xét tại chi nhánh của dòng — người chỉ có quyền ghi ở CN01 không đếm việc CN02 (đóng góp)
+  it('buildMine (P0-9): quyền xét tại chi nhánh của từng dòng — cùng tập với việc theo ghế', () => {
+    const rows: MineRow[] = [
+      { source: 'accounting_event', statusRaw: 'error', statusGroup: 'draft', flag: 'blocked', mine: false, count: 2, amount: 0, oldestDays: 1, branchCode: 'CN01' },
+      { source: 'accounting_event', statusRaw: 'error', statusGroup: 'draft', flag: 'blocked', mine: false, count: 5, amount: 0, oldestDays: 1, branchCode: 'CN02' },
+      { source: 'payment_request', statusRaw: 'submitted', statusGroup: 'pending', flag: null, mine: false, count: 4, amount: 100, oldestDays: 0, branchCode: 'CN02' },
+    ];
+    const chiCN01 = buildMine(rows, (p, b) => b === 'CN01' && (p === 'documents:write' || p === 'payments:approve'));
+    expect(chiCN01.entries.map((e) => [e.part, e.count])).toEqual([['blocked', 2]]);
+    const caHai = buildMine(rows, (p) => p === 'documents:write' || p === 'payments:approve');
+    expect(caHai.entries.map((e) => [e.part, e.count])).toEqual([['blocked', 7], ['toApprove', 4]]);
+  });
 });
 
 describe('T030-QUEUE-4 · cô lập đơn vị', () => {

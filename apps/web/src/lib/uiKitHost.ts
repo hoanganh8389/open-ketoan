@@ -12,7 +12,8 @@ import { BranchCheckList, CayChiNhanhLoc, FilterLayout, SideKy } from '@/compone
 import { BranchPicker } from '@/components/filters';
 import { CatalogToolbar } from '@/components/CatalogToolbar';
 // [2026-12-15 04:05 AM Võ Hoàng] PHASE-047 — S047-34: §3f — thanh danh sách chung (khuôn NT-MH-039) cho màn module (đóng góp)
-import { BangDong, TheDanhSach, ThanhDanhSach } from '@/components/khung';
+// [2026-12-22 11:40 AM Võ Hoàng] S047-46 — ba hook của thanh danh sách là của khung (ui-kit không giữ bản chép) (đóng góp)
+import { BangDong, TheDanhSach, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
 import { ItemPicker } from '@/components/pickers';
 import { Empty, ErrorBox, Field, Loading, Modal, Money, StatusBadge } from '@/components/ui';
 // [2026-12-07 10:30 PM Võ Hoàng] O-NGAY — BIZCITY-EXTENSION 1.6.0-draft §3d: ô ngày / giờ / ngày giờ dd/mm/yyyy (đóng góp)
@@ -45,6 +46,9 @@ export function installUiKit(): void {
     BranchTreeCheck: (p) => createElement(CayChiNhanhLoc, p),
     ThanhDanhSach: (p) => createElement(ThanhDanhSach, p),
     TheDanhSach: (p) => createElement(TheDanhSach, p),
+    useNutBang, useBoLoc,
+    // Cột ô tích của khung là `Column<T>` của DataGrid app — cùng hình với `GridColumn<T>` của ui-kit (như DataGrid ở trên).
+    useChonDong: useChonDong as never,
     Modal: (p) => createElement(Modal, { ...p, footer: p.footer ?? null }),
     // [2026-11-22 10:45 PM Võ Hoàng] NT-BH-037 — DocSheet → KhungPhieu: total { label, value } → totalLabel / total; còn lại trùng tên (đóng góp)
     DocSheet: ({ total, ...p }) => createElement(Suspense, { fallback: null },

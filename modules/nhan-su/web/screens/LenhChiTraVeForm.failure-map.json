@@ -2,7 +2,7 @@
   "schema": "bizcity_failure_map@1",
   "screen": {
     "code": "NSU16",
-    "label": "NSU16 — Ghi ngân hàng trả về, huỷ cả lệnh chi lương (G13)",
+    "label": "NSU16 — Ghi ngân hàng trả về: cả lệnh hoặc một số người (G13)",
     "file": "modules/nhan-su/web/screens/LenhChiTraVeForm.tsx",
     "route": "/app/nhan-su/lenh-chi",
     "entities": [
@@ -18,12 +18,12 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Ghi ngân hàng trả về: nhan-su:chi-luong-huy (kế toán trưởng, chủ đơn vị). Không quyền → ẩn nút; máy chủ vẫn 403."
+      "answer": "Ghi ngân hàng trả về: nhan-su:salary-payment-cancel (kế toán trưởng, chủ đơn vị). Không quyền → ẩn nút; máy chủ vẫn 403."
     },
     {
       "id": "Q-CHUNG-02",
       "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
-      "answer": "Chỉ ghi được khi lệnh đã chuyển (đã ghi sổ). Huỷ cả lệnh: mọi phiếu chi lương của lệnh đảo bút toán qua cổng sổ (không sửa bút toán đã ghi); lệnh giữ lại ở trạng thái \"Ngân hàng trả về\" làm lịch sử. Phiếu của lệnh đã chuyển không huỷ lẻ ở NSU05 (NS_LC_USE_BOUNCE)."
+      "answer": "Chỉ ghi được khi lệnh đã chuyển (đã ghi sổ). Chọn một số người: lệnh gốc giữ người chuyển được, lệnh mới gồm người bị trả về, chỉ phiếu chi của họ đảo bút toán qua cổng sổ. Mọi người: cả lệnh chuyển sang \"Ngân hàng trả về\", mọi phiếu chi đảo. Phiếu của lệnh đã chuyển không huỷ lẻ ở NSU05 (NS_LC_USE_BOUNCE)."
     },
     {
       "id": "Q-CHUNG-03",
@@ -53,12 +53,12 @@
     {
       "id": "Q-CHUNG-08",
       "ask": "Mỗi danh sách chọn chỉ nhận giá trị nào (đang dùng, cùng chi nhánh, đã duyệt)? Chưa có thì thêm tại chỗ được không, ai được thêm?",
-      "answer": "Không có danh sách chọn."
+      "answer": "Danh sách người của lệnh, chỉ nhận người có trong lệnh (NS_LC_BOUNCE_LINE); phải chọn ít nhất một người."
     },
     {
       "id": "Q-NSUP-13",
       "ask": "Ngân hàng trả về một phần lệnh thì huỷ từng dòng hay cả lệnh? Lương treo nhắc ở đâu?",
-      "answer": "Huỷ cả lệnh (chốt 2026-12-17, NT-NS-004). Lương treo hiện ở khối Lương treo của NSU16 và Việc cần làm (mức quá hạn, không ngưỡng) tới khi lệnh chi mới chuyển đủ."
+      "answer": "Tách lệnh theo người bị trả về (kế toán chốt 2026-12-21, thay quyết định 2026-12-17 huỷ cả lệnh; NT-NS-004). Chi lại chỉ trên lệnh bị trả về. Lương treo hiện ở khối Lương treo của NSU16 và Việc cần làm tới khi chi lại đủ."
     }
   ],
   "rows": [
@@ -111,7 +111,7 @@
         "ui",
         "module"
       ],
-      "hint": "Mở NSU16, bấm Ngân hàng trả về để huỷ cả lệnh",
+      "hint": "Mở NSU16, bấm Ngân hàng trả về, chọn người bị trả về",
       "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_LC_USE_BOUNCE",
       "basis": "Q-NSUP-13"
     },
@@ -120,7 +120,7 @@
       "action": "huy",
       "code": "FORBIDDEN",
       "level": "block",
-      "when": "Người không có quyền nhan-su:chi-luong-huy ghi trả về",
+      "when": "Người không có quyền nhan-su:salary-payment-cancel ghi trả về",
       "target": {
         "kind": "state"
       },
@@ -147,6 +147,23 @@
       "hint": "Làm mới danh sách rồi xem lại lệnh",
       "test": "apps/api/test/nhan-su-b4-b5.test.ts#409",
       "basis": "Q-CHUNG-03"
+    },
+    {
+      "id": "NSU16-14",
+      "action": "huy",
+      "code": "VALIDATION_ERROR",
+      "level": "block",
+      "when": "Người được chọn không có trong lệnh (NS_LC_BOUNCE_LINE)",
+      "target": {
+        "kind": "field",
+        "path": "employeeIds"
+      },
+      "catchAt": [
+        "module"
+      ],
+      "hint": "Làm mới lệnh rồi chọn lại",
+      "test": "apps/api/test/nhan-su-b4-b5.test.ts#NS_LC_BOUNCE_LINE",
+      "basis": "Q-CHUNG-08"
     }
   ]
 }

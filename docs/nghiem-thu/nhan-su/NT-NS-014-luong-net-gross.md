@@ -63,3 +63,10 @@ Bộ tính chỉ đi xuôi: lương HĐLĐ (gross) → BH người lao động �
 | 3c | Đợt thưởng net 2.000.000 cùng tháng với lương net | Thực nhận đúng 2.000.000, gross = 2.000.000 + thuế phần thêm của tháng |
 | 4 | Net, nửa tháng công | Phần net = net × công / công chuẩn; quy đổi trên phần đó |
 | 5 | HĐLĐ gross như hiện nay | Không đổi kết quả nào (test hồi quy) |
+
+## Kế toán trả lời 21/12/2026 <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) -->
+
+Mục này thay các điểm "chờ xác nhận" ở trên khi trùng nội dung.
+
+- **A4:** trợ cấp thôi việc, tiền phép chưa nghỉ và bồi thường của hợp đồng net tính trên lương đóng bảo hiểm. Đã làm. Hợp đồng net không đóng bảo hiểm không có số này nên vẫn tính trên lương net.
+- Các khoản đó vẫn quy đổi net → gross ở bảng quyết toán theo Q-G20-3 (chốt 18/12).

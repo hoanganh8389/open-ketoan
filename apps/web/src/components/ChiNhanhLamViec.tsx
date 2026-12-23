@@ -51,12 +51,13 @@ export function useWorkBranchName() {
 }
 
 /** Bảng chọn chi nhánh (dùng trong hộp thoại và màn HT04). */
+// [2026-12-22 09:10 PM Nguyễn Văn Thủy] HT12-CHUAN — hộp chọn chi nhánh gọn: bỏ chọn trong phạm vi ghế (hộp ghế đã gỡ) và dòng chữ dài liệt kê chi nhánh (đóng góp)
 export function ChonChiNhanh({ onPicked, autoFocus = true }: { onPicked?: (code: string) => void; autoFocus?: boolean }) {
   // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
   const { t } = useT();
   const all = useBranchList();
   const mine = useMyBranches();
-  const list = useMemo(() => (mine ? all.filter((b) => mine.includes(b.code)) : all), [all, mine]);
+  const list = useMemo(() => all.filter((b) => !mine || mine.includes(b.code)), [all, mine]);
   const current = useWorkBranch();
   const [q, setQ] = useState('');
   const [hi, setHi] = useState(0);
@@ -93,7 +94,6 @@ export function ChonChiNhanh({ onPicked, autoFocus = true }: { onPicked?: (code:
         ))}
         {!shown.length && <div className="muted" style={{ padding: 8 }}>Không thấy chi nhánh nào.</div>}
       </div>
-      {mine && <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>Bạn được làm việc ở {mine.length} chi nhánh: {mine.join(', ')} (theo vai trò gán tại chi nhánh ở HT12). Đổi chi nhánh thì quyền, menu, nút đổi theo.</div>}
     </div>
   );
 }
@@ -104,20 +104,24 @@ export function NutChiNhanh() {
   const { code, name } = useWorkBranchName();
   const mine = useMyBranches();
   const fixed = mine?.length === 1;
+  const mo = () => setOpen(true);
   const [open, setOpen] = useState(false);
   // Chi nhánh làm việc phải nằm trong phạm vi (bị thu hồi lần gán sau khi đã chọn → về chi nhánh đầu tiên).
   useEffect(() => { if (mine && !mine.includes(code)) workBranch.set(mine[0]!); }, [mine, code]);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (!fixed && e.altKey && e.key.toLowerCase() === 'b') { e.preventDefault(); setOpen(true); } };
+    const k = (e: KeyboardEvent) => { if (!fixed && e.altKey && e.key.toLowerCase() === 'b') { e.preventDefault(); mo(); } };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
-  }, [fixed]);
+  }, [fixed]); // eslint-disable-line react-hooks/exhaustive-deps
+  // [2026-12-22 10:35 AM Nguyễn Văn Thủy] HT12-CHUAN — P0-8: tài khoản chưa giao nơi làm việc (mức Chặt) → báo ngay trên thanh trên cùng (đóng góp)
+  const { user } = useAuth();
+  if (user?.chuaGiaoNoi) return <span className="cnlv-btn empty" style={{ color: "#b91c1c", cursor: "default" }} title={t('ketoan:cnlv.chua_giao_title')}><MapPin size={15} /> <span>{t('ketoan:cnlv.chua_giao')}</span></span>;
   return (
     <>
-      <button type="button" className={`cnlv-btn${code ? '' : ' empty'}`} onClick={() => !fixed && setOpen(true)} style={fixed ? { cursor: 'default' } : undefined} title={`${code ? `Đang làm việc: ${code} ${name}` : 'Chưa chọn chi nhánh làm việc'} — phiếu mới tự điền chi nhánh này. ${fixed ? 'Bạn chỉ làm việc ở chi nhánh này' : 'Chọn để chuyển (Alt + B)'}`}>
+      <button type="button" className={`cnlv-btn${code ? '' : ' empty'}`} onClick={() => !fixed && mo()} style={fixed ? { cursor: 'default' } : undefined} title={`${code ? `Đang làm việc: ${code} ${name}` : 'Chưa chọn chi nhánh làm việc'} — phiếu mới tự điền chi nhánh này. ${fixed ? 'Bạn chỉ làm việc ở chi nhánh này' : 'Chọn để chuyển (Alt + B)'}`}>
         <MapPin size={15} /> <span>{code ? <><b>{code}</b><span className="cnlv-name"> {name}</span></> : <>Chọn chi nhánh<span className="cnlv-name"> làm việc</span></>}</span>
       </button>
-      {open && <Modal title="Chuyển chi nhánh làm việc" onClose={() => setOpen(false)} footer={<button className="btn" onClick={() => setOpen(false)}>{t('ui.close')}</button>}>
+      {open && <Modal title={t('ketoan:cnlv.chon_title')} onClose={() => setOpen(false)} footer={<button className="btn" onClick={() => setOpen(false)}>{t('ui.close')}</button>}>
         <div className="full"><ChonChiNhanh onPicked={() => setOpen(false)} /></div>
       </Modal>}
     </>

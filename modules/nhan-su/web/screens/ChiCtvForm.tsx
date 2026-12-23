@@ -5,8 +5,9 @@
  */
 // [2026-12-18 12:12 PM khanhtd] PHASE-044 — G21 / NT-NS-011: form bảng chi cộng tác viên theo khuôn đợt thưởng (đóng góp)
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
+// [2026-12-21 08:29 PM khanhtd] PHASE-044 — G21 / NT-NS-011: người lập chọn lý do chi phí theo từng bảng (đóng góp)
 import { useEffect, useState } from 'react';
-import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { DataGrid, ErrorBox, Field, Modal, errorText, useApi, useCan, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 import { M, P, RUN_STATUS, TAX_METHOD, fieldErrors, focusFirst, money, type CtvRun, type DanhMuc, type TaxMethod } from '../lib';
 
 const dong = (...s: string[]) => s.join('\n');
@@ -22,15 +23,16 @@ const H_LY_DO = dong(
   'Quý đã ghi nhận nộp tờ khai 05/KK-TNCN thì bảng có kỳ chi trong quý không bỏ ghi sổ được.',
 );
 
-type Head = { title: string; basis: string; note: string };
+type Head = { title: string; basis: string; reasonCode: string; note: string };
 type Row = { employeeId: string; employeeCode: string; employeeName: string; amount: string; masked: boolean };
 
 /** Lập bảng chi mới. */
 export function ChiCtvLapForm({ dm, onClose, onCreated }: { dm: DanhMuc | undefined; onClose: () => void; onCreated: (r: CtvRun) => void }) {
   const api = useApi();
   const qc = useQueryClient();
+  const { t } = useT();
   const period0 = (dm?.today ?? '').slice(0, 7);
-  const [v, setV] = useState({ period: period0, branchCode: dm?.branches[0]?.code ?? '', title: period0 ? `Chi cộng tác viên tháng ${period0.slice(5)}/${period0.slice(0, 4)}` : '', basis: '', note: '' });
+  const [v, setV] = useState({ period: period0, branchCode: dm?.branches[0]?.code ?? '', title: period0 ? `Chi cộng tác viên tháng ${period0.slice(5)}/${period0.slice(0, 4)}` : '', basis: '', reasonCode: '', note: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
@@ -48,7 +50,7 @@ export function ChiCtvLapForm({ dm, onClose, onCreated }: { dm: DanhMuc | undefi
     if (Object.keys(e).length) { focusFirst(e); return; }
     setBusy(true);
     try {
-      const r = await api.post<CtvRun>(`${M}/chi-ctv`, { period: v.period, branchCode: v.branchCode, title: v.title.trim(), basis: v.basis.trim(), note: v.note.trim() });
+      const r = await api.post<CtvRun>(`${M}/chi-ctv`, { period: v.period, branchCode: v.branchCode, title: v.title.trim(), basis: v.basis.trim(), reasonCode: v.reasonCode.trim(), note: v.note.trim() });
       await qc.invalidateQueries({ queryKey: ['nhan-su', 'chi-ctv'] });
       onCreated(r);
     } catch (err) {
@@ -79,7 +81,10 @@ export function ChiCtvLapForm({ dm, onClose, onCreated }: { dm: DanhMuc | undefi
           <div data-field="basis" style={{ gridColumn: 'span 3' }}><Field label="Căn cứ (bắt buộc)" hint={H_CAN_CU}>
             <input className={`input${bad('basis')}`} value={v.basis} onChange={(e) => set('basis', e.target.value)} title="Hợp đồng dịch vụ / biên bản nghiệm thu" />
           </Field>{msg('basis')}</div>
-          <div style={{ gridColumn: 'span 3' }}><Field label="Ghi chú" hint={H_GHI_CHU}><input className="input" value={v.note} onChange={(e) => set('note', e.target.value)} title="Ghi chú" /></Field></div>
+          <div data-field="reasonCode"><Field label={t('nhan-su:ctv.reason')} hint={t('nhan-su:ctv.reason_hint')}>
+            <input className={`input${bad('reasonCode')}`} value={v.reasonCode} maxLength={64} onChange={(e) => set('reasonCode', e.target.value)} />
+          </Field>{msg('reasonCode')}</div>
+          <div style={{ gridColumn: 'span 2' }}><Field label="Ghi chú" hint={H_GHI_CHU}><input className="input" value={v.note} onChange={(e) => set('note', e.target.value)} title="Ghi chú" /></Field></div>
         </div>
       </div>
     </Modal>
@@ -91,6 +96,7 @@ export function ChiCtvForm({ id, onClose, onChanged }: { id: string; onClose: ()
   const api = useApi();
   const can = useCan();
   const qc = useQueryClient();
+  const { t } = useT();
   const q = useQuery({ queryKey: ['nhan-su', 'chi-ctv', 'mot', id], queryFn: () => api.get<CtvRun>(`${M}/chi-ctv/${id}`) });
   const run = q.data;
   const [head, setHead] = useState<Head | null>(null);
@@ -102,7 +108,7 @@ export function ChiCtvForm({ id, onClose, onChanged }: { id: string; onClose: ()
 
   useEffect(() => {
     if (!run) return;
-    setHead({ title: run.title ?? '', basis: run.basis ?? '', note: run.note });
+    setHead({ title: run.title ?? '', basis: run.basis ?? '', reasonCode: run.reasonCode ?? '', note: run.note });
     // Thứ tự dòng = thứ tự máy chủ (mã nhân viên) để lỗi lines[k] trỏ đúng dòng
     const byId = new Map(run.lines.map((l) => [l.employeeId, l]));
     const cand = new Map(run.candidates.map((c) => [c.employeeId, c]));
@@ -134,7 +140,7 @@ export function ChiCtvForm({ id, onClose, onChanged }: { id: string; onClose: ()
     setBusy(true);
     try {
       await api.post<CtvRun>(`${M}/chi-ctv/${run.id}/tinh`, {
-        version: run.version, title: head.title.trim(), basis: head.basis.trim(), note: head.note.trim(),
+        version: run.version, title: head.title.trim(), basis: head.basis.trim(), reasonCode: head.reasonCode.trim(), note: head.note.trim(),
         lines: rows.filter((r) => !r.masked && r.amount !== '').map((r) => ({ employeeId: r.employeeId, amount: Number(r.amount) })),
       });
       await qc.invalidateQueries({ queryKey: ['nhan-su', 'chi-ctv'] });
@@ -195,6 +201,7 @@ export function ChiCtvForm({ id, onClose, onChanged }: { id: string; onClose: ()
         {head && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>
           <div data-field="title"><Field label="Tên bảng chi" hint={`${H_TEN}\n${H_SUA}`}><input className={`input${bad('title')}`} disabled={!editable} value={head.title} onChange={(e) => setHead({ ...head, title: e.target.value })} title="Tên bảng chi" /></Field></div>
           <div data-field="basis" style={{ gridColumn: 'span 2' }}><Field label="Căn cứ" hint={`${H_CAN_CU}\n${H_SUA}`}><input className={`input${bad('basis')}`} disabled={!editable} value={head.basis} onChange={(e) => setHead({ ...head, basis: e.target.value })} title="Hợp đồng dịch vụ / biên bản nghiệm thu" /></Field></div>
+          <div data-field="reasonCode"><Field label={t('nhan-su:ctv.reason')} hint={`${t('nhan-su:ctv.reason_hint')}\n${H_SUA}`}><input className={`input${bad('reasonCode')}`} disabled={!editable} value={head.reasonCode} maxLength={64} onChange={(e) => setHead({ ...head, reasonCode: e.target.value })} /></Field></div>
         </div>}
         {run && <div style={{ minWidth: 0, overflowX: 'auto' }}>
           <DataGrid<Row> rows={rows} rowKey={(r) => r.employeeId} storageKey="nhan-su-chi-ctv-dong" exportName="chi-cong-tac-vien" footerLabel={false}

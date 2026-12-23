@@ -109,8 +109,8 @@ export async function runningContract(tx: Tx, employeeId: string, date: string) 
 
 /** Mọi hợp đồng đã duyệt của nhân viên (tính thời gian làm việc, thời gian đóng BHTN, lương 6 tháng liền kề). */
 export async function contractHistory(tx: Tx, employeeId: string) {
-  return (await sql<{ start_date: string; end_eff: string | null; kind: ContractKind; base_salary: string; ins_allowance: string; insured: boolean; salary_type: 'gross' | 'net' }>`
-    SELECT start_date::text, COALESCE(ended_on, end_date)::text AS end_eff, kind, base_salary::text, ins_allowance::text, insured, salary_type FROM mod_nhan_su.contracts
+  return (await sql<{ start_date: string; end_eff: string | null; kind: ContractKind; base_salary: string; ins_allowance: string; insured: boolean; salary_type: 'gross' | 'net'; ins_salary: string | null }>`
+    SELECT start_date::text, COALESCE(ended_on, end_date)::text AS end_eff, kind, base_salary::text, ins_allowance::text, insured, salary_type, ins_salary::text FROM mod_nhan_su.contracts
      WHERE employee_id = ${employeeId}::bigint AND status IN ('running', 'terminated') ORDER BY start_date`.execute(tx)).rows;
 }
 

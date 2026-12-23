@@ -151,4 +151,20 @@ describe.skipIf(!HAS)('PHASE-044 G09 — phân bổ thuế chi nhánh khác tỉ
     expect(d.allocation).toEqual([{ branchCode: 'CN02', name: 'Cửa hàng thử CN02', taxCode: '0100000001-002', province: 'Bắc Ninh', taxAuthority: 'Thuế tỉnh Bắc Ninh', pit: pitOf('cn02') }]);
     expect((await view()).history[0].allocation).toEqual(d.allocation);
   });
+
+  // [2026-12-21 08:17 PM khanhtd] PHASE-044 — G09 / NT-NS-015: phụ lục phân bổ đổi mà [42] giữ nguyên vẫn khai bổ sung (kế toán trả lời 21/12) (đóng góp)
+  it('chi nhánh đổi tỉnh sau khi nộp, [42] giữ nguyên → không đóng được phần mở, khai bổ sung lần 1 lưu phụ lục mới; nộp nữa thì NS_TK_NO_CHANGE', async () => {
+    const c42 = (await view()).figures.c42;
+    expect(findings(await nop('2027-07-20'))).toEqual(['NS_TK_NO_CHANGE']);
+    const u = ok(await req(ctx, 'GET', `${M}/don-vi-bhxh`)).items.find((x: any) => x.code === 'BN-G09');
+    ok(await req(ctx, 'POST', `${M}/don-vi-bhxh`, { ...u, province: 'Bắc Giang' }));
+    const v = await view();
+    expect([v.changed, v.changedAllocation, v.figures.c42]).toEqual([[], ['CN02'], c42]);
+    ok(await req(ktt, 'POST', `${M}/thue-tncn/to-khai/mo-bo-sung`, { period: Q, reason: 'Chi nhánh đổi tỉnh' }));
+    expect(findings(await req(ktt, 'POST', `${M}/thue-tncn/to-khai/dong-bo-sung`, { period: Q, reason: 'Đóng thử' }))).toEqual(['NS_TK_OPEN_CHANGED']);
+    const d = ok(await nop('2027-07-20'));
+    expect([d.seq, d.figures.c42, d.allocation[0].province]).toEqual([1, c42, 'Bắc Giang']);
+    expect((await view()).changedAllocation).toEqual([]);
+    expect(findings(await nop('2027-07-21'))).toEqual(['NS_TK_NO_CHANGE']);
+  });
 });
