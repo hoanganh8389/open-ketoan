@@ -2,9 +2,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { datChuMay } from '@/lib/auth';
 import type { TuyChonMayChu } from '@/lib/tuy-chon-may-chu';
-import { dongBoNgonNgu, KHOA_NGON_NGU, luuNgonNgu } from './ngonNgu';
+import { dongBoNgonNgu, KHOA_CHU_LUA_CHON, KHOA_NGON_NGU, luuNgonNgu } from './ngonNgu';
 
-afterEach(() => datChuMay(null));
+/** Bộ nhớ trình duyệt giả (test chạy ở môi trường node, không có `window`). */
+const boNhoMay = new Map<string, string>();
+vi.stubGlobal('window', { localStorage: { getItem: (k: string) => boNhoMay.get(k) ?? null, setItem: (k: string, v: string) => { boNhoMay.set(k, String(v)); }, removeItem: (k: string) => { boNhoMay.delete(k); } } });
+afterEach(() => { datChuMay(null); boNhoMay.clear(); });
 
 /** Máy chủ giả: một bản đồ khoá → giá trị của người đang đăng nhập. */
 function mayChuGia(dau: Record<string, unknown> = {}, loiDoc = false) {
@@ -84,5 +87,29 @@ describe('VFER-015 — ngôn ngữ đi theo tài khoản', () => {
     const khac = mayChuGia();
     await luuNgonNgu('vi', khac.mc);
     expect(khac.ghi).not.toHaveBeenCalled();
+  });
+
+  // [2026-12-23 03:28 PM Võ Hoàng] PHASE-047 — VFER-015: thử trên trình duyệt thấy người sau (chưa chọn gì) nhận ngôn ngữ của người trước và bị ghi lên tài khoản — ca tái hiện (đóng góp)
+  it('người trước để tiếng Anh trên máy, người sau chưa chọn gì ⇒ người sau về tiếng Việt, không ghi tiếng Anh lên tài khoản người sau', async () => {
+    datChuMay('t1:u-h');
+    await luuNgonNgu('en', mayChuGia().mc); // người trước chọn tiếng Anh trên máy này
+    expect(boNhoMay.get(KHOA_CHU_LUA_CHON)).toBe('t1:u-h');
+    datChuMay('t1:u-i');
+    const { mc, ghi } = mayChuGia();
+    const setLocale = vi.fn(async () => undefined);
+    await dongBoNgonNgu('en', setLocale, mc);
+    expect(setLocale).toHaveBeenCalledWith('vi');
+    expect(ghi).not.toHaveBeenCalled();
+  });
+
+  it('chính người đó chọn tiếng Anh lúc máy chủ chưa lưu được ⇒ lần sau vẫn đẩy lên tài khoản của mình', async () => {
+    datChuMay('t1:u-j');
+    const hong: TuyChonMayChu = { doc: async () => ({}), ghi: async () => { throw new Error('máy chủ không trả lời'); } };
+    await luuNgonNgu('en', hong);
+    const { mc, ghi } = mayChuGia();
+    const setLocale = vi.fn(async () => undefined);
+    await dongBoNgonNgu('en', setLocale, mc);
+    expect(setLocale).not.toHaveBeenCalled();
+    expect(ghi).toHaveBeenCalledWith('bizcity.ui.locale', 'en');
   });
 });

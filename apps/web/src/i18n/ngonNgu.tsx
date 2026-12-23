@@ -33,23 +33,41 @@ function nhoNgonNgu(l: ShellLocale): void {
 /** Khoá tuỳ chọn cá nhân của lõi (lõi đã đăng ký ở `core/i18n`); app không khai thêm khoá ngôn ngữ riêng. */
 export const KHOA_NGON_NGU = 'bizcity.ui.locale';
 
+// [2026-12-23 03:28 PM Võ Hoàng] PHASE-047 — VFER-015: nhớ ngôn ngữ trên máy là của ai — người sau chưa chọn gì thì về tiếng Việt, không nhận (và không ghi lên tài khoản) ngôn ngữ của người trước (đóng góp)
+/** Khoá trên máy ghi ngôn ngữ đang nhớ là của ai (`<id đơn vị>:<id người dùng>`); chưa có = chọn từ trước VFER-015, chưa biết của ai. */
+export const KHOA_CHU_LUA_CHON = 'ketoan.ngon-ngu.chu';
+function chuLuaChon(): string | null {
+  try { return window.localStorage.getItem(KHOA_CHU_LUA_CHON); } catch { return null; } // nuot-loi: trình duyệt chặn bộ nhớ — coi như chưa biết của ai
+}
+function nhoChuLuaChon(chu: string): void {
+  try { window.localStorage.setItem(KHOA_CHU_LUA_CHON, chu); } catch { /* nuot-loi: trình duyệt chặn bộ nhớ — lần sau coi như chưa biết của ai */ }
+}
+
 /**
  * Đồng bộ ngôn ngữ với tài khoản đang đăng nhập: máy chủ có ngôn ngữ hợp lệ khác ngôn ngữ đang hiện ⇒ đổi theo máy chủ;
- * máy chủ chưa có mà máy đã chọn khác tiếng Việt (trước VFER-015) ⇒ đẩy lựa chọn đó lên một lần. Chưa đăng nhập ⇒ không gọi.
+ * máy chủ chưa có mà máy đã chọn khác tiếng Việt (trước VFER-015, hoặc chính người này chọn lúc chưa lưu được) ⇒ đẩy lựa chọn đó lên một lần;
+ * máy chủ chưa có và ngôn ngữ trên máy do người khác chọn ⇒ về tiếng Việt, không ghi gì. Chưa đăng nhập ⇒ không gọi.
  * Máy chủ lỗi ⇒ giữ ngôn ngữ đang có (lỗi đã vào khay Mã tra cứu ở `lib/api`).
  */
 export async function dongBoNgonNgu(hienTai: ShellLocale, setLocale: (l: ShellLocale) => Promise<void>, mc: TuyChonMayChu = mayChu): Promise<void> {
-  if (!chuMay()) return;
+  const chu = chuMay();
+  if (!chu) return;
   let v: unknown;
   try { v = await docMotLan(KHOA_NGON_NGU, mc); } catch { return; } // nuot-loi: không đọc được máy chủ thì giữ ngôn ngữ đang có, lỗi đã vào khay Mã tra cứu (lib/api)
-  const { gia, dayLen } = chonNguon(isShellLocale(v) ? v : undefined, hienTai, (l) => l === 'vi');
-  if (gia && gia !== hienTai) await setLocale(gia);
+  const truoc = chuLuaChon();
+  const cuaNguoiKhac = truoc !== null && truoc !== chu; // ngôn ngữ trên máy do người khác chọn ⇒ không phải của người này
+  const { gia, dayLen } = chonNguon(isShellLocale(v) ? v : undefined, cuaNguoiKhac ? undefined : hienTai, (l) => l === 'vi');
+  const dich = gia ?? 'vi';
+  if (dich !== hienTai) await setLocale(dich);
+  nhoChuLuaChon(chu);
   if (dayLen) await luuNgonNgu(hienTai, mc);
 }
 
 /** Ghi ngôn ngữ người dùng vừa chọn lên máy chủ (đã nhớ trên máy ở `GocNgonNgu`). Chưa đăng nhập ⇒ chỉ nhớ trên máy. */
 export async function luuNgonNgu(l: ShellLocale, mc: TuyChonMayChu = mayChu): Promise<void> {
-  if (!chuMay()) return;
+  const chu = chuMay();
+  if (!chu) return;
+  nhoChuLuaChon(chu);
   try { await mc.ghi(KHOA_NGON_NGU, l); nhoDaGhi(KHOA_NGON_NGU, l); } catch { /* nuot-loi: không ghi được máy chủ thì vẫn đổi trên máy này và nhớ ở máy, lỗi đã vào khay Mã tra cứu (lib/api) */ }
 }
 
