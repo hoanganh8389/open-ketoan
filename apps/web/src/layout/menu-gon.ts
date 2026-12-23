@@ -81,7 +81,13 @@ export function buildGon(menu: MenuItem[], phanRieng = true): GonGroup[] {
     };
   });
   const khac = [...flat.values()].filter((m) => !placed.has(m.path!) && m.path !== '/');
-  if (khac.length) groups.find((g) => g.key === THIET_LAP)?.sections.push({ label: 'Khác', items: khac });
+  // [2026-12-23 11:20 AM kiennt] MENU — Hệ thống đã có mục Khác thì gộp vào, không tạo mục trùng tên (trùng key: rê sang nhóm khác còn sót mục Khác) (đóng góp)
+  const heThong = groups.find((g) => g.key === THIET_LAP);
+  if (khac.length && heThong) {
+    const mucKhac = heThong.sections.find((s) => s.label === 'Khác');
+    if (mucKhac) mucKhac.items.push(...khac);
+    else heThong.sections.push({ label: 'Khác', items: khac });
+  }
   const coMan = (g: GonGroup) => [...g.sections, ...g.reports].some((s) => s.items.length);
   return groups.filter((g) => coMan(g) && (phanRieng || !g.rieng));
 }
