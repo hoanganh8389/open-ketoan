@@ -49,28 +49,34 @@ async function tenNguoi(tenantId: string, actors: string[]): Promise<Map<string,
   return out;
 }
 
+type Access = NonNullable<Awaited<ReturnType<AccessFn>>>;
+/** Vì sao người này làm được `permission` tại `branch` (null = không làm được). */
+function viaQuyen(a: Access, permission: string, branch: string): string | null {
+  const at = a.branches.find((b) => b.code === branch);
+  if (at?.denied.includes(permission)) return null;
+  if (at?.extra.includes(permission)) return at.roles.join(', ') || branch;
+  if (!a.permissions.includes(permission)) return null;
+  if (a.wholeTenant) return `${a.primaryRole} · toàn đơn vị`;
+  return at ? at.roles.join(', ') || a.primaryRole : null;
+}
+
 /** Người có quyền `permission` tại chi nhánh `branch` (vai trò toàn đơn vị hoặc vai trò gán tại chi nhánh, trừ bị Cấm). */
 async function aiLamDuoc(auth: AuthContext, permission: string, branch: string, accessOf: AccessFn): Promise<Waiting['users']> {
   const users = (await sql<{ id: string; full_name: string }>`SELECT id::text, full_name FROM users WHERE tenant_id = ${auth.tenantId} AND is_active ORDER BY full_name`.execute(db)).rows;
   const out: Waiting['users'] = [];
   for (const u of users) {
     const a = await accessOf(auth, u.id);
-    if (!a) continue;
-    const at = a.branches.find((b) => b.code === branch);
-    if (at?.denied.includes(permission)) continue;
-    if (at?.extra.includes(permission)) out.push({ userId: u.id, name: u.full_name, via: at.roles.join(', ') || branch });
-    else if (a.permissions.includes(permission) && (a.wholeTenant || at)) out.push({ userId: u.id, name: u.full_name, via: a.wholeTenant ? `${a.primaryRole} · toàn đơn vị` : at!.roles.join(', ') || a.primaryRole });
+    const via = a ? viaQuyen(a, permission, branch) : null;
+    if (via) out.push({ userId: u.id, name: u.full_name, via });
   }
   return out;
 }
 export type AccessFn = (auth: AuthContext, userId: string) => Promise<{ primaryRole: string; permissions: string[]; wholeTenant: boolean; branches: { code: string; roles: string[]; extra: string[]; denied: string[] }[] } | null>;
 
-export async function documentPeople(auth: AuthContext, docRef: string, accessOf: AccessFn): Promise<DocumentPeople | null> {
-  const t = auth.tenantId;
-  const d = (await sql<{ doc_ref: string; doc_no: string; doc_type: string; status: string; branch_code: string; created_by: string; created_at: string; approved_by: string | null; approved_at: string | null; doc_key: string | null }>`
-    SELECT doc_ref, doc_no, doc_type, status, branch_code, created_by, created_at::text, approved_by, approved_at::text, meta->>'docKey' AS doc_key
-      FROM business_documents WHERE tenant_id = ${t} AND doc_ref = ${docRef}`.execute(db)).rows[0];
-  if (!d) return null;
+interface DocHead { doc_ref: string; doc_no: string; doc_type: string; status: string; branch_code: string; created_by: string; created_at: string; approved_by: string | null; approved_at: string | null; doc_key: string | null }
+
+/** Mọi bước từ năm nguồn: đầu phiếu, phiên bản, chữ ký, liên kết, nhật ký. */
+async function buocTuNguon(t: string, docRef: string, d: DocHead): Promise<PersonStep[]> {
   const [mod, id] = [d.doc_ref.split('.')[0] ?? '', d.doc_ref.split(':')[1] ?? ''];
   const [versions, signs, links, audits] = await Promise.all([
     sql<{ version: number; created_by: string; created_at: string }>`SELECT version, created_by, created_at::text FROM document_versions WHERE tenant_id = ${t} AND doc_ref = ${docRef} AND version > 1 ORDER BY version`.execute(db),
@@ -85,26 +91,40 @@ export async function documentPeople(auth: AuthContext, docRef: string, accessOf
          AND (object_id = ANY(${[d.doc_ref, d.doc_no, d.doc_key].filter(Boolean)}::text[]) OR (${id} <> '' AND object_id = ${id} AND action LIKE ${`${mod}.%`}))
        ORDER BY created_at LIMIT 500`.execute(db),
   ]);
-  const steps: PersonStep[] = [{ at: d.created_at, actor: d.created_by, name: '', action: 'create', label: 'Lập', source: 'document' }];
-  for (const v of versions.rows) steps.push({ at: v.created_at, actor: v.created_by, name: '', action: 'version', label: `Sửa nội dung (bản ${v.version})`, source: 'version' });
-  for (const s of signs.rows) {
-    steps.push({ at: s.signed_at, actor: s.signer, name: s.signer_name ?? '', action: 'sign', label: `Ký (${s.role})`, source: 'signature' });
-    if (s.revoked_at) steps.push({ at: s.revoked_at, actor: s.revoked_by ?? '', name: '', action: 'unsign', label: `Huỷ ký (${s.role})`, source: 'signature' });
-  }
-  for (const l of links.rows) steps.push({ at: l.created_at, actor: l.created_by, name: '', action: `link.${l.role}`, label: 'Nối chứng từ', source: 'link', note: l.from_ref === docRef ? l.to_ref : l.from_ref });
-  for (const a of audits.rows) steps.push({ at: a.created_at, actor: a.actor, name: '', action: a.action, label: actionLabel(a.action), source: 'audit' });
-  if (d.approved_by && d.approved_at) steps.push({ at: d.approved_at, actor: d.approved_by, name: '', action: 'approve', label: 'Duyệt', source: 'document' });
+  return [
+    { at: d.created_at, actor: d.created_by, name: '', action: 'create', label: 'Lập', source: 'document' },
+    ...versions.rows.map((v): PersonStep => ({ at: v.created_at, actor: v.created_by, name: '', action: 'version', label: `Sửa nội dung (bản ${v.version})`, source: 'version' })),
+    ...signs.rows.flatMap((s): PersonStep[] => [
+      { at: s.signed_at, actor: s.signer, name: s.signer_name ?? '', action: 'sign', label: `Ký (${s.role})`, source: 'signature' },
+      ...(s.revoked_at ? [{ at: s.revoked_at, actor: s.revoked_by ?? '', name: '', action: 'unsign', label: `Huỷ ký (${s.role})`, source: 'signature' } as PersonStep] : []),
+    ]),
+    ...links.rows.map((l): PersonStep => ({ at: l.created_at, actor: l.created_by, name: '', action: `link.${l.role}`, label: 'Nối chứng từ', source: 'link', note: l.from_ref === docRef ? l.to_ref : l.from_ref })),
+    ...audits.rows.map((a): PersonStep => ({ at: a.created_at, actor: a.actor, name: '', action: a.action, label: actionLabel(a.action), source: 'audit' })),
+    ...(d.approved_by && d.approved_at ? [{ at: d.approved_at, actor: d.approved_by, name: '', action: 'approve', label: 'Duyệt', source: 'document' } as PersonStep] : []),
+  ];
+}
+
+/** Gắn tên, đổi mốc giờ sang ISO, xếp theo giờ; một việc thấy ở hai nguồn trong cùng phút giữ một dòng. */
+async function gonBuoc(t: string, steps: PersonStep[]): Promise<PersonStep[]> {
   const names = await tenNguoi(t, steps.map((s) => s.actor));
   // Mốc giờ Postgres dạng chữ ("2026-12-17 08:20:36.1+07") → ISO để màn đọc được.
   for (const s of steps) { s.name ||= names.get(s.actor) ?? s.actor; s.at = s.at.replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00'); }
-  // Một việc thấy ở hai nguồn (đầu phiếu + nhật ký) trong cùng phút: giữ một dòng.
   const seen = new Set<string>();
-  const people = steps.sort((a, b) => a.at.localeCompare(b.at)).filter((s) => {
+  return steps.sort((a, b) => a.at.localeCompare(b.at)).filter((s) => {
     const k = `${s.label}|${s.name}|${s.at.slice(0, 16)}`;
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
   });
+}
+
+export async function documentPeople(auth: AuthContext, docRef: string, accessOf: AccessFn): Promise<DocumentPeople | null> {
+  const t = auth.tenantId;
+  const d = (await sql<DocHead>`
+    SELECT doc_ref, doc_no, doc_type, status, branch_code, created_by, created_at::text, approved_by, approved_at::text, meta->>'docKey' AS doc_key
+      FROM business_documents WHERE tenant_id = ${t} AND doc_ref = ${docRef}`.execute(db)).rows[0];
+  if (!d) return null;
+  const people = await gonBuoc(t, await buocTuNguon(t, docRef, d));
   const task = TASKS.find((r) => r.docTypes.includes(d.doc_type) && r.statuses.includes(d.status));
   const waiting = task ? { task: task.key, label: task.label, permission: task.permission, branch: d.branch_code, users: await aiLamDuoc(auth, task.permission, d.branch_code, accessOf) } : null;
   return { docRef, people, waiting };

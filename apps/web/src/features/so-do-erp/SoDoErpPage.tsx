@@ -41,6 +41,25 @@ const year = new Date().getFullYear();
 /** Loại chứng từ → ô. */
 const STEP_OF_TYPE = new Map(STEPS.flatMap((s) => (s.types ?? []).map((t) => [t, s.id] as const)));
 
+/** Số chứng từ theo ô × trạng thái; cạnh thực tế gộp theo cặp ô. */
+function demTheoBuoc(data: Flow | undefined) {
+  const perStep = new Map<string, Record<string, number>>();
+  for (const n of data?.nodes ?? []) {
+    const id = STEP_OF_TYPE.get(n.docType);
+    if (!id) continue;
+    const r = perStep.get(id) ?? {};
+    r[n.status] = (r[n.status] ?? 0) + n.count;
+    perStep.set(id, r);
+  }
+  const stepEdges = new Map<string, number>();
+  for (const e of data?.edges ?? []) {
+    const a = STEP_OF_TYPE.get(e.from); const b = STEP_OF_TYPE.get(e.to);
+    if (!a || !b || a === b) continue;
+    stepEdges.set(`${a}>${b}`, (stepEdges.get(`${a}>${b}`) ?? 0) + e.count);
+  }
+  return { perStep, stepEdges };
+}
+
 export function SoDoErpPage() {
   const { t } = useT();
   const { user } = useAuth();
@@ -61,24 +80,7 @@ export function SoDoErpPage() {
   const paths = useMemo(() => new Set(menu.flatMap((m) => [m, ...(m.children ?? [])]).map((m) => m.path).filter(Boolean).map((p) => pathOnly(p!))), [menu]);
   const perms = useMemo(() => new Map((pq.data ?? []).flatMap((f) => f.groups.flatMap((g) => g.permissions)).map((p) => [p.key, p])), [pq.data]);
 
-  // Số chứng từ theo ô × trạng thái; cạnh thực tế gộp theo cặp ô.
-  const { perStep, stepEdges } = useMemo(() => {
-    const perStep = new Map<string, Record<string, number>>();
-    for (const n of q.data?.nodes ?? []) {
-      const id = STEP_OF_TYPE.get(n.docType);
-      if (!id) continue;
-      const r = perStep.get(id) ?? {};
-      r[n.status] = (r[n.status] ?? 0) + n.count;
-      perStep.set(id, r);
-    }
-    const stepEdges = new Map<string, number>();
-    for (const e of q.data?.edges ?? []) {
-      const a = STEP_OF_TYPE.get(e.from); const b = STEP_OF_TYPE.get(e.to);
-      if (!a || !b || a === b) continue;
-      stepEdges.set(`${a}>${b}`, (stepEdges.get(`${a}>${b}`) ?? 0) + e.count);
-    }
-    return { perStep, stepEdges };
-  }, [q.data]);
+  const { perStep, stepEdges } = useMemo(() => demTheoBuoc(q.data), [q.data]);
   const total = (id: string) => Object.values(perStep.get(id) ?? {}).reduce((s, n) => s + n, 0);
 
   // Vẽ mũi tên theo vị trí thật của các ô.

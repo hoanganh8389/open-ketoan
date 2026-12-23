@@ -24,14 +24,22 @@ export interface DocumentFlow { from: string; to: string; branches: string[] | n
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Ngày hợp lệ hoặc ngày đầu / cuối năm nay. */
+const ngay = (v: string | undefined, md: string) => (v && DAY.test(v) ? v : `${new Date().getFullYear()}-${md}`);
+
+/** Chi nhánh được xem (null = cả đơn vị); `branch` thu hẹp trong phạm vi đó. */
+async function chiNhanhXem(auth: AuthContext, branch?: string): Promise<string[] | null> {
+  const scope = await quyenTheoChiNhanh(auth);
+  const all: string[] | null = scope.rong ? [] : scope.branches;
+  if (!branch) return all;
+  return all === null || all.includes(branch) ? [branch] : [];
+}
+
 export async function documentFlow(auth: AuthContext, q: { from?: string; to?: string; branch?: string }): Promise<DocumentFlow> {
   const t = auth.tenantId;
-  const year = new Date().getFullYear();
-  const from = q.from && DAY.test(q.from) ? q.from : `${year}-01-01`;
-  const to = q.to && DAY.test(q.to) ? q.to : `${year}-12-31`;
-  const scope = await quyenTheoChiNhanh(auth);
-  let branches: string[] | null = scope.rong ? [] : scope.branches;
-  if (q.branch) branches = branches === null || branches.includes(q.branch) ? [q.branch] : [];
+  const from = ngay(q.from, '01-01');
+  const to = ngay(q.to, '12-31');
+  const branches = await chiNhanhXem(auth, q.branch);
   const inScope = (col: string) => (branches === null ? sql`` : sql`AND ${sql.ref(col)} = ANY(${branches}::text[])`);
   if (branches !== null && !branches.length) return { from, to, branches, nodes: [], edges: [] };
   const [nodes, edges] = await Promise.all([
