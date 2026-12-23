@@ -235,12 +235,32 @@ const chayThuInput = z.object({
   ky: z.string().regex(/^\d{4}-\d{2}$/, 'Kỳ dạng YYYY-MM'),
   /** Số ngày hoạt động của shop mở / đóng giữa kỳ. */
   soNgay: z.record(z.string(), z.number()).default({}),
+  // [2026-12-24 05:25 AM Nguyễn Văn Thủy] BL-10 — tỷ lệ phân bổ (%) theo shop thay trọng số hạng; cộng phải đúng 100; đổi tỷ lệ là lập bản mới (FR54, UAT54) (đóng góp)
+  /** Tỷ lệ % từng shop nhận phân bổ, thay trọng số hạng của lần chạy này; cộng phải bằng 100. Shop không ghi = không nhận. */
+  tyLe: z.record(z.string(), z.number().finite().min(0)).optional(),
 });
+
+/** Tỷ lệ % theo mã shop (hoa / thường như nhau) → map mã chuẩn; mã lạ, tổng khác 100 → lỗi. Không gửi → undefined (dùng trọng số hạng). */
+function tyLeHopLe(tyLe: Record<string, number> | undefined, ds: { code: string; laShop: boolean; nhanPhanBo: boolean }[]): Record<string, number> | undefined {
+  if (!tyLe) return undefined;
+  const out: Record<string, number> = {};
+  const khongCo: string[] = [];
+  for (const [ma, pct] of Object.entries(tyLe)) {
+    const u = ds.find((x) => x.laShop && x.nhanPhanBo && x.code.toUpperCase() === ma.trim().toUpperCase());
+    if (!u) khongCo.push(ma); else out[u.code] = pct;
+  }
+  if (khongCo.length) throw Errors.validation(`Không phải shop nhận phân bổ: ${khongCo.join(', ')}`);
+  const tong = tron2(Object.values(out).reduce((s, x) => s + x, 0));
+  if (Math.abs(tong - 100) > 0.001) throw Errors.validation(`Tỷ lệ phân bổ phải cộng đúng 100% (đang ${tong}%)`);
+  return out;
+}
+/** Khoá so trọng số shop nhận phân bổ của hai lần chạy (đổi tỷ lệ = lập bản mới). */
+const khoaTrongSo = (units: DonViChup[]) => JSON.stringify(units.filter((u) => u.laShop && u.nhanPhanBo).map((u) => [u.code, u.weight]).sort());
 
 export async function chayThu(trx: Db, auth: AuthContext, input: z.infer<typeof chayThuInput>) {
   const k = kyCua(input.ky);
   await sql`SELECT pg_advisory_xact_lock(hashtext(${`allocation_run:${auth.tenantId}:${k.ky}`}))`.execute(trx);
-  const cur = (await sql<RunRow>`SELECT * FROM allocation_runs WHERE tenant_id = ${auth.tenantId} AND period = ${k.ky} AND status <> 'reversed' FOR UPDATE`.execute(trx)).rows[0];
+  let cur: RunRow | undefined = (await sql<RunRow>`SELECT * FROM allocation_runs WHERE tenant_id = ${auth.tenantId} AND period = ${k.ky} AND status <> 'reversed' FOR UPDATE`.execute(trx)).rows[0];
   if (cur?.status === 'posted') throw Errors.conflict(`Kỳ ${nhanKy(k)} đã có ${cur.code} đang ghi sổ — huỷ lần đó trước`);
   if (cur?.status === 'pending' || cur?.status === 'approved') throw Errors.conflict(`Kỳ ${nhanKy(k)} đã có ${cur.code} ${cur.status === 'pending' ? 'đang chờ duyệt' : 'đã duyệt'} — trả lại lần đó trước khi chạy lại`);
 
@@ -261,8 +281,10 @@ export async function chayThu(trx: Db, auth: AuthContext, input: z.infer<typeof 
     soNgay[u.code] = ngay;
   }
   if (khongCo.length) throw Errors.validation(`Không phải shop nhận phân bổ: ${khongCo.join(', ')}`);
+  const tyLe = tyLeHopLe(input.tyLe, dsDonVi);
   const units: DonViChup[] = dsDonVi.map((u) => ({
-    code: u.code, name: u.name, parentCode: u.parentCode, laShop: u.laShop, nhanPhanBo: u.nhanPhanBo, tierCode: u.tierCode, tierName: u.tierName, weight: u.weight,
+    code: u.code, name: u.name, parentCode: u.parentCode, laShop: u.laShop, nhanPhanBo: u.nhanPhanBo, tierCode: u.tierCode, tierName: u.tierName,
+    weight: tyLe && u.laShop && u.nhanPhanBo ? tyLe[u.code] ?? 0 : u.weight,
     soNgay: soNgay[u.code] ?? null,
   }));
   if (!units.some((u) => u.nhanPhanBo)) throw Errors.validation('Toàn chuỗi không có shop nào nhận phân bổ — khai đơn vị loại Cửa hàng ở Cơ cấu tổ chức');
@@ -276,6 +298,12 @@ export async function chayThu(trx: Db, auth: AuthContext, input: z.infer<typeof 
 
   let id: string;
   let code: string;
+  // Đổi tỷ lệ / trọng số so với lần chạy thử đang có: lần cũ giữ lại (huỷ, có lý do), lập bản mới (FR54).
+  if (cur && khoaTrongSo(cur.snapshot) !== khoaTrongSo(units)) {
+    await sql`UPDATE allocation_runs SET status = 'reversed', reversed_by = ${auth.actorName || auth.actor}, reversed_at = now(), reverse_reason = 'Đổi tỷ lệ phân bổ: lập bản mới', updated_at = now() WHERE id = ${cur.id}`.execute(trx);
+    await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'cost_allocation.reverse', objectType: 'allocation_run', objectId: cur.code, after: { reason: 'Đổi tỷ lệ phân bổ: lập bản mới' } });
+    cur = undefined;
+  }
   if (cur) {
     id = cur.id; code = cur.code;
     await sql`UPDATE allocation_runs SET threshold = ${nguong}, snapshot = ${snap}::jsonb, sources = ${JSON.stringify(nguon)}::jsonb, warnings = ${JSON.stringify(kq.canhBao)}::jsonb,

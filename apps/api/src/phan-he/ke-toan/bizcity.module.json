@@ -2512,6 +2512,27 @@
         "developer"
       ],
       "risk": "low"
+    },
+    {
+      "key": "ke-toan:internal-capital-read",
+      "label": "Xem bảng vốn cấp, giá vốn hàng chuyển, chi phí kỳ, nghĩa vụ nội bộ",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "ke-toan:internal-offset-create",
+      "label": "Bù trừ công nợ nội bộ hai chiều theo biên bản",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "high"
     }
   ],
   "data": {
@@ -2556,7 +2577,8 @@
     "ke-toan.phan-bo.huy",
     "ke-toan.phan-bo.cai-dat",
     "ke-toan.chi-phi-chua-gan.chap-nhan",
-    "ke-toan.chi-phi-chua-gan.bo-chap-nhan"
+    "ke-toan.chi-phi-chua-gan.bo-chap-nhan",
+    "ke-toan.cong-no-noi-bo.bu-tru"
   ],
   "ui": {
     "icon": "Calculator",
