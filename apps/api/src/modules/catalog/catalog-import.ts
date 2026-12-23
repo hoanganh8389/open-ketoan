@@ -11,7 +11,7 @@ import { inSavepoint, type ActionTx } from '@bizcity/platform/core/actions';
 import { writeAudit } from '../../core/audit.js';
 import { saveProduct, shelfLifeOf, type ProductInput, type ShelfLifeInput } from './catalog.service.js';
 import { codeRuleOf, laMaTienTo, maTienToHopNhom, parentFromSku } from './sku-rule.js';
-import { capNhomOf, capToiThieu } from './cap-nhom.js';
+import { capNhomOf, capToiThieu, doDaiMa } from './cap-nhom.js';
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -65,7 +65,8 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
   // [2026-12-21 06:00 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018 D-MA-2: đơn vị giữ mã nguồn (code_rule = free) — mặt hàng mới không áp luật mã 9 số / nhóm cấp 3, không suy mã biến thể từ dáng mã (đóng góp)
   const giuMaNguon = (await codeRuleOf(trx, tenantId)) === 'free';
   // [2026-12-24 12:30 AM Nguyễn Văn Thủy] TRIEN-KHAI-DM — mặt hàng mới phải chọn tới cấp cuối theo cài đặt cấp nhóm (3 cấp → cấp 3, 5 cấp → cấp 5) (đóng góp)
-  const capMin = capToiThieu(await capNhomOf(trx, tenantId));
+  const capNhom = await capNhomOf(trx, tenantId);
+  const capMin = capToiThieu(capNhom);
   const maCha = (sku: string) => (giuMaNguon && !existing.has(sku) ? null : parentFromSku(sku));
   const className = new Map(classes.map((c) => [`${c.kind}|${c.code}`, c.name]));
   // [2026-11-27 kiennt] NT-DM-019 — màn kiểm tra hiện MÃ NHƯ DM11 (mã ngành / nhãn / nhóm dùng ghép mã hàng — sku_code), không hiện mã nội bộ
@@ -226,10 +227,11 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
       else if (g && !giuMaNguon && !tienTo(g) && levelOf(g) < capMin) errors.push(`Nhóm hàng "${groupBy.get(g)?.name ?? g}" mới là nhóm cấp ${levelOf(g)} — phải chọn tới nhóm cấp ${capMin}`);
     }
     // [2026-11-20 kiennt] NT-DM-014 L1 — mã mới 9 số: 6 số đầu (ngành 2 + nhãn 3 + nhóm 1) phải khớp đoạn mã đã khai của nhóm (đóng góp)
-    if (!existing.has(sku) && !ps && !giuMaNguon && g && !tienTo(g) && /^[0-9]{9}$/.test(sku)) {
-      const segs = chainOfG(g).map((c) => groupBy.get(c)?.sku_code ?? '');
-      const lens = [2, 3, 1];
-      if (segs.length === 3 && segs.every((x, i) => new RegExp(`^[0-9]{${lens[i]}}$`).test(x)) && !sku.startsWith(segs.join(''))) {
+    // [2026-12-23 12:30 PM Nguyễn Văn Thủy] TRIEN-KHAI-DM — mã theo cấp nhóm của đơn vị: đủ mã các cấp + 3 số thứ tự (9 số với 3 cấp 2·3·1, 13 số với 5 cấp 2·2·2·2·2) (đóng góp)
+    if (!existing.has(sku) && !ps && !giuMaNguon && g && !tienTo(g) && new RegExp(`^[0-9]{${doDaiMa(capNhom)}}$`).test(sku)) {
+      const segs = chainOfG(g).slice(0, capMin).map((c) => groupBy.get(c)?.sku_code ?? '');
+      const lens = capNhom.lens;
+      if (segs.length === capMin && segs.every((x, i) => new RegExp(`^[0-9]{${lens[i]}}$`).test(x)) && !sku.startsWith(segs.join(''))) {
         errors.push(`Mã hàng ${sku} không khớp đoạn mã của nhóm ${groupBy.get(g)?.name ?? g} (${segs.join(' · ')}) — mã phải bắt đầu bằng ${segs.join('')}`);
       }
     }

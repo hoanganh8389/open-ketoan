@@ -13,7 +13,7 @@
  *   POST /api/v1/catalog/deploy/purge             { password, items, groups, aliases, apply }
  *
  * Nút cây nạp vào item_classes (kind group) với mã nội bộ "N" + mã đầy đủ (không đụng dãy số tự cấp của màn DM11) — nạp lại
- * cùng tệp thì chỉ đổi tên nút đổi tên. Mặt hàng: mã mới = mã hoá ba cấp đầu + số thứ tự; mã hàng + mã vạch cũ vào ô Barcode
+ * cùng tệp thì chỉ đổi tên nút đổi tên. Mặt hàng: mã mới = mã hoá đủ các cấp + 3 số thứ tự; mã hàng + mã vạch cũ vào ô Barcode
  * ("mã vạch/mã cũ") để quét hoặc gõ mã nào cũng ra; mặt hàng đã có mã cũ trong Barcode thì bỏ qua (nạp lại không nhân đôi).
  * Làm mới: xoá vĩnh viễn mặt hàng CHƯA có chứng từ / sổ / tồn (dòng bị chặn báo lại), nhóm hàng không cố định không còn
  * mặt hàng, và toàn bộ bảng nhận diện mã hàng NCC. Dòng xoá chép vào nhật ký kiểm toán (audit_logs).
@@ -170,12 +170,12 @@ function chuoiNhom(byCode: Map<string, NhomDong>, code: string): NhomDong[] {
 }
 
 function loiNhomHang(r: HangCu, g: NhomDong | undefined, ch: NhomDong[], capMin: number): string[] {
-  const ba = ch.slice(0, 3);
+  const ba = ch.slice(0, capMin);
   const loi: string[] = [];
   if (!r.name.trim()) loi.push('thiếu tên hàng');
   if (!g) loi.push(`chưa chọn nhóm mới cho dòng này (nhóm "${r.groupCode}" chưa có)`);
   else if (ch.length < capMin) loi.push(`nhóm phải chọn tới cấp ${capMin}`);
-  else if (ba.some((x) => !x.sku_code)) loi.push('nhóm ba cấp đầu còn thiếu mã hoá');
+  else if (ba.some((x) => !x.sku_code)) loi.push('nhóm các cấp còn thiếu mã hoá');
   return loi;
 }
 
@@ -193,7 +193,8 @@ function xetHang(r: HangCu, nc: NguCanhHang): DongHang {
   const oldSku = base.oldSku;
   const daCo = nc.maCuDaNap.get(oldSku.toUpperCase()) ?? nc.maCuDaNap.get(r.barcode.trim().toUpperCase() || '-');
   if (daCo) return { ...base, sku: daCo, name: r.name, action: 'skip', ghiChu: ['đã nạp (mã cũ có trong Barcode)'] };
-  const ba = ch.slice(0, 3);
+  // [2026-12-23 12:30 PM Nguyễn Văn Thủy] TRIEN-KHAI-DM — mã hàng = mã đủ các cấp nhóm + 3 số thứ tự (3 cấp 2·3·1 → 9 số như cũ, 5 cấp 2·2·2·2·2 → 13 số) (đóng góp)
+  const ba = ch.slice(0, nc.capMin);
   const loi = loiNhomHang(r, g, ch, nc.capMin);
   if (loi.length) return { ...base, sku: '', name: r.name, action: 'error', ghiChu: loi };
   const prefix = ba.map((x) => x.sku_code).join('');
