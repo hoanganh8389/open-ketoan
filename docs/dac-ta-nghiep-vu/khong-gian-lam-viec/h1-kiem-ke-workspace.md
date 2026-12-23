@@ -1,5 +1,6 @@
 # H1 — Kiểm kê Workspace của lane 2 (ghế, thẻ, cửa sổ, phiên, bộ nhớ đệm)
 <!-- [2026-12-23 09:42 AM Võ Hoàng] H1 — kiểm kê Workspace Core First lane 2: bảng đối chiếu lõi / adapter / logic riêng, đếm nguồn quyết định trùng, kế hoạch H2, chỉ số hội tụ (đóng góp) -->
+<!-- [2026-12-23 10:35 AM Võ Hoàng] H2 — tiến độ H2-1 + H2-2 (#2520 vào dev, mã chưa lên main): lỗ hổng phiên 2 → 0 trên dev, nhóm "phiên + bộ nhớ đệm" dùng lõi (đóng góp) -->
 
 **Ngày:** 23/12/2026 · **Người làm:** Võ Hoàng (H-Joyy), lane 2 · **Loại:** tài liệu, không sửa mã.
 **Đo trên:** Open Kế toán `main` commit `ffe92906b`; lõi open-silk đang ghim **0.9.11** (`package.json` của repo, tag `v0.9.11` = `b1d5c8a5`).
@@ -16,7 +17,7 @@ Tài liệu lõi đã đọc (đúng bản 0.9.11): `open-silk/docs/guides/WORKS
 | Nhóm năng lực của lane 2 | **7** (ghế, phiên + bộ nhớ đệm, đường gửi yêu cầu, thẻ, cửa sổ, phiếu dở, hết hạn ghế) | mục 4 |
 | Nhóm đã dùng lõi có test trên main | **3 / 7** (thẻ, cửa sổ, phiếu dở) | mục 4 |
 | Nguồn quyết định trùng | **5** nghiệp vụ còn từ 2 nguồn trở lên | mục 2 |
-| Lỗ hổng phiên (không phải nguồn trùng, nhưng H2 phải vá) | **2**: bộ nhớ đệm không xoá, yêu cầu cũ không bị huỷ | mục 2 |
+| Lỗ hổng phiên (không phải nguồn trùng, nhưng H2 phải vá) | **2** trên `main` (bộ nhớ đệm không xoá, yêu cầu cũ không bị huỷ) → **0** trên `dev` sau H2-1 + H2-2 (#2520, mã chưa lên main) | mục 2, mục 3.4 |
 | Phần logic cũ đã bỏ | **0** | chưa có lát cắt chuyển nào |
 
 Nói ngắn: thẻ, cửa sổ và phiếu dở đã đi qua lõi. Ghế thì chưa: hiện có **ba chỗ tự chọn ghế đang ngồi**, phiên làm việc của lõi (`createWorkspaceSession`) chưa được dùng ở đâu trong app, và một lần ghi chỉ mang chi nhánh (`x-chi-nhanh`), không mang ghế (`x-bizcity-seat`).
@@ -116,6 +117,15 @@ WS-HK là mã theo dõi của tài liệu đề xuất, không thay UAT.
 | WS-HK-12 | Thử hai vai qua `WorkspaceDesk` | BL-25 UAT64/65/77–79 (lane 3, `apps/api/test/bl-25-ban-lam-viec.test.ts`) | Lane 2 giao phiên + `SeatSwitcher` cho Thủy dùng; không tự đánh đạt |
 | WS-HK-14 | Quay lại từng lát trên cùng bộ dữ liệu | Không có | Mỗi bước H2 chạy test hai lần: cờ bật và cờ tắt |
 
+### 3.4 Tiến độ
+
+| Bước | Trạng thái | PR | Bằng chứng | Còn lại |
+|---|---|---|---|---|
+| H2-1 | Mã vào `dev` (#2520), **chưa lên `main`** | giữ chỗ #2514, mã #2520 | `apps/web/src/lib/h2-phien-lam-viec.test.ts` (ở `dev`, chưa tách lên `main`) | Phiên gọi `core.workspace.open` lúc đăng nhập; chưa màn nào đọc trạng thái phiên (H2-3) |
+| H2-2 | Mã vào `dev` (#2520), **chưa lên `main`** | #2520 | Cùng tệp test: 7 đỏ trước mã, 8/8 xanh sau mã (WS-HK-01 cờ bật, WS-HK-14 cờ tắt). Chrome thật, API giả lập: đổi chi nhánh / kết phiên giữa yêu cầu chậm ⇒ `AbortError` (cờ bật); kết quả cũ vẫn về (cờ tắt) | Yêu cầu của app đi vòng qua phiên (`lib/api.ts`): app giữ tín hiệu huỷ riêng, làm mới trong `session.onWipe` vì lõi 0.9.11 không cho đọc tín hiệu của phiên |
+
+Cờ tắt: `VITE_TAT_PHIEN_LAM_VIEC=1` (lúc dựng) hoặc `localStorage['ketoan.tat-phien-lam-viec']='1'` (trên máy, tải lại trang). Không thêm khoá cấu hình. P1 / P2 đóng trên `dev`; nguồn quyết định trùng vẫn **5** (H2-1, H2-2 không bỏ nguồn nào, D1 / D4 về 0 sau H2-3, H2-4).
+
 ## 4. Chỉ số hội tụ lane 2 tại `ffe92906b`
 
 Không đặt %. Chỉ số nào chưa đo ghi UNKNOWN.
@@ -123,7 +133,7 @@ Không đặt %. Chỉ số nào chưa đo ghi UNKNOWN.
 | Chỉ số | Giá trị | Ghi chú |
 |---|---|---|
 | Inventory coverage | **14 / 14** thành phần H1 đã đối chiếu | Mẫu số do H1 lập cho lane 2 (ghế, thẻ, cửa sổ, phiên, bộ nhớ đệm). Hàng việc / bàn / nghĩa vụ / nguồn của lane 3, lane 4 không tính ⇒ độ phủ toàn chương trình: UNKNOWN |
-| Core-backed coverage | **3 / 7** nhóm | Đã dùng lõi: thẻ (dock-kit), cửa sổ (`createDockStore`), phiếu dở (`core.draft.*`). Chưa: ghế, phiên + bộ nhớ đệm, đường gửi yêu cầu, hết hạn ghế. Bằng chứng: test có trên main (mục 3.3); biên nhận Evidence Ledger (`run_id`) cho từng nhóm: UNKNOWN |
+| Core-backed coverage | **3 / 7** nhóm trên `main`; **4 / 7** trên `dev` (thêm "phiên + bộ nhớ đệm", H2-1 + H2-2 #2520, mã chưa lên main) | Đã dùng lõi: thẻ (dock-kit), cửa sổ (`createDockStore`), phiếu dở (`core.draft.*`). Chưa: ghế, phiên + bộ nhớ đệm, đường gửi yêu cầu, hết hạn ghế. Bằng chứng: test có trên main (mục 3.3); biên nhận Evidence Ledger (`run_id`) cho từng nhóm: UNKNOWN |
 | Duplicate-authority count | **5** (D1–D5) | Mục tiêu 0 sau H2 + yêu cầu lane 1 |
 | Queue parity | Không thuộc lane 2 | Lane 4 (K1) |
 | Unauthorized / duplicate writes | UNKNOWN | Chưa có ca ghi mang ghế; cần YC-L1-BL23-1 |
