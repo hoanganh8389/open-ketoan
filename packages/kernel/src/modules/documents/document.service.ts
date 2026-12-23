@@ -850,8 +850,6 @@ export const documentService = {
         fromBranchCode: r.branch_code, fromBranchName: r.branch_name, toBranchCode: p.toBranchCode ?? '', toBranchName: toNames.get(p.toBranchCode ?? '') ?? '',
         fromBankCode: p.fromBankCode ?? '', toBankCode: p.toBankCode ?? '', fromMethodCode: p.fromMethodCode ?? 'TM', toMethodCode: p.toMethodCode ?? 'TM',
         reasonCode: p.reasonCode ?? '', toReasonCode: p.toReasonCode ?? '', description: p.description ?? '', total: toNumber(r.total),
-        // [2026-12-24 05:06 AM Nguyễn Văn Thủy] BL-07 — mã ca bán của phiếu nộp (L1-13) để Q2 hiện ca; trống = phiếu cũ chưa nối ca (đóng góp)
-        shiftCode: p.shiftCode ?? '',
         receipt, confirmedBy: valid ? c!.confirmedBy : null, confirmedAt: valid ? c!.confirmedAt : null, confirmNote: valid ? c!.note : null,
       };
     });
