@@ -11,6 +11,8 @@
  *   GET /api/v1/permissions/access           quyền của TÔI: mã quyền + chi nhánh làm việc (HT12, khai triển theo cây) + vai trò / quyền tại từng chi nhánh
  *   GET /api/v1/permissions/access/:userId   như trên cho một người dùng khác (cần users:write) — POS / phân hệ khác hỏi "nhân viên này được gì, ở shop nào"
  *   GET /api/v1/documents/my-drafts?branch=  phiếu nháp / chờ duyệt do chính tôi lập (khối `my-drafts` của bàn làm việc)
+ *   GET /api/v1/documents/flow?from=&to=     luồng chứng từ thật (loại nào sinh loại nào, bao nhiêu) cho Sơ đồ ERP — document-flow.ts
+ *   GET /api/v1/documents/people?docRef=     người tham gia chứng từ (lập / sửa / ký / duyệt / huỷ) + đang chờ ai — document-people.ts
  * Bàn làm việc (việc cần làm theo ghế) là của lõi: GET /api/v1/workspace…; nguồn + bàn theo vai khai ở desks.ts.
  * ============================================================================================================================
  */
@@ -25,6 +27,8 @@ import { roleAssignmentService } from './role-assignment.service.js';
 import { permissionFiles } from './permissions.js';
 import { allWorkflows } from './workflows.js';
 import './desks.js';
+import { documentPeople, type AccessFn } from './document-people.js';
+import { documentFlow } from './document-flow.js';
 
 /** Loại chứng từ → nơi mở phiếu dở. */
 const OPEN_DOC: Record<string, string> = {
@@ -78,6 +82,13 @@ async function accessOf(auth: AuthContext, permissions: readonly string[], prima
   };
 }
 const ADMIN = new Set(['owner']);
+/** Quyền hiệu lực của một người dùng khác (như GET /permissions/access/:userId); người đã khoá trả null. */
+const accessFor: AccessFn = async (auth, userId) => {
+  const e = await roleAssignmentService.effective(auth, userId);
+  if (!e.isActive) return null;
+  const target = { ...auth, kind: 'user', actor: `user:${e.userId}`, role: e.primaryRole, roles: e.roles, permissions: new Set(e.permissions) } as AuthContext;
+  return accessOf(target, e.permissions, e.primaryRole, e.roles);
+};
 
 export async function permissionRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/v1/permissions/access', {
@@ -113,6 +124,31 @@ export async function permissionRoutes(app: FastifyInstance): Promise<void> {
     preHandler: requirePermission('catalog:read'),
     schema: { tags: ['Phân quyền'], summary: 'Vòng đời chứng từ: trạng thái, bước chuyển, mã quyền gác từng bước' },
     handler: async () => ok(allWorkflows()),
+  });
+
+  // [2026-12-23 03:10 AM Nguyễn Văn Thủy] BL-25 — số liệu Sơ đồ ERP: luồng chứng từ trong phạm vi chi nhánh làm việc (đóng góp)
+  app.get('/api/v1/documents/flow', {
+    preHandler: requirePermission('documents:read'),
+    schema: { tags: ['Phân quyền'], summary: 'Luồng chứng từ cho Sơ đồ ERP: số chứng từ theo loại × trạng thái, cạnh cha → con theo loại (gộp liên kết chứng từ), số đã lên sổ cái' },
+    handler: async (req) => {
+      const q = (req.query ?? {}) as { from?: unknown; to?: unknown; branch?: unknown };
+      const str = (v: unknown, re: RegExp) => (typeof v === 'string' && re.test(v) ? v : undefined);
+      return ok(await documentFlow(req.auth!, { from: str(q.from, /^\d{4}-\d{2}-\d{2}$/), to: str(q.to, /^\d{4}-\d{2}-\d{2}$/), branch: str(q.branch, /^[\w.-]{1,60}$/) }));
+    },
+  });
+
+  // [2026-12-23 02:10 AM Nguyễn Văn Thủy] BL-25 — vết nhân sự trên chứng từ: truy trách nhiệm, đang chờ ai (đóng góp)
+  app.get('/api/v1/documents/people', {
+    preHandler: requirePermission('documents:read'),
+    schema: { tags: ['Phân quyền'], summary: 'Người tham gia chứng từ: ai lập / sửa / ký / duyệt / huỷ, lúc nào; bước đang chờ và những người làm được bước đó tại chi nhánh của chứng từ' },
+    handler: async (req) => {
+      const auth = req.auth!;
+      const { docRef } = (req.query ?? {}) as { docRef?: unknown };
+      if (typeof docRef !== 'string' || !/^[\w.-]{1,80}:[^\s]{1,120}$/.test(docRef)) throw Errors.validation('docRef không hợp lệ');
+      const out = await documentPeople(auth, docRef, accessFor);
+      if (!out) throw Errors.notFound(`chứng từ ${docRef}`);
+      return ok(out);
+    },
   });
 
   app.get('/api/v1/documents/my-drafts', {

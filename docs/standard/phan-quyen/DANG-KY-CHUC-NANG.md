@@ -168,6 +168,8 @@ Tạo `modules/phan-quyen/permissions/_config.json` (đề xuất, tạo khi b�
 
 **Bàn làm việc (của lõi, mục 12):** `GET /api/v1/workspace` (ghế + bàn theo vai) · `GET /api/v1/workspace/blocks/:block?seat=` (số của một khối) · `GET /api/v1/workspace/labels` · `/api/v1/workspace/duties/*` (nghĩa vụ: kiểm, ký, mở lại).
 **Phiếu dở của tôi:** `GET /api/v1/documents/my-drafts?branch=`.
+
+**Người tham gia chứng từ:** `GET /api/v1/documents/people?docRef=` — ai lập / sửa / ký / duyệt / huỷ / nối, lúc nào (đầu phiếu, phiên bản, chữ ký, liên kết, nhật ký thao tác), và `waiting`: bước đang chờ + những người có quyền làm bước đó tại chi nhánh của chứng từ. Bước "đang chờ" lấy từ luật việc ở `desks.ts`, nên khai một luật việc là vừa có việc trên bàn vừa có "đang chờ ai" ở HT18. Chi tiết: [docs/nghiep-vu/69](../../nghiep-vu/69-vet-nhan-su-tren-chung-tu.md).
 **Riêng HT12 (giao diện phân quyền dùng, không gọi từ phân hệ khác):** `/api/v1/quyen-chi-nhanh*`, `/api/v1/roles*`, `/api/v1/users/:id/roles`.
 
 Đổi mã cũ (tiếng Việt) → mã mới: `modules/phan-quyen/permissions/_renames.json`, dữ liệu đổi bằng migration `0264`.
