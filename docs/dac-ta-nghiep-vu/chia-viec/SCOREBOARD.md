@@ -10,7 +10,7 @@
 |---|---:|---:|---:|---:|---|---|
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **92** | 14 / 19 | 3 | 12 / 0 / 14 | BL-03, L1-15 | Ghi xong nhưng ca chưa đạt: L1-16, L1-17 |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **89,3** | 9 / 15 | 4 | 12 / 0 / 0 | L2-02 | Đang chạy |
-| [3 · Thuy2k](lane-3-thuy2k.md) | **27** | 3 / 12 | 4 | 5 / 1 / 23 | — | Ghi xong nhưng ca chưa đạt: BL-18 |
+| [3 · Thuy2k](lane-3-thuy2k.md) | **45,6** | 3 / 12 | 4 | 14 / 1 / 14 | — | Ghi xong nhưng ca chưa đạt: BL-18 |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **54,1** | 6 / 11 | 0 | 14 / 1 / 11 | BL-05, BL-15, BL-04, BL-16 | Có ca đỏ: L4-C01 |
 
 ## Việc đang chặn lane khác
@@ -88,24 +88,24 @@ Làm trước những việc ở đầu bảng.
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
-| A. Mua hàng và chuyển kho | chưa giao | 47,5 | 1 / 4 | 3 / 8 |
+| A. Mua hàng và chuyển kho | chưa giao | 77,5 | 1 / 4 | 7 / 8 |
 | B. Công nợ, vốn, chi phí nội bộ | chưa giao | 27,1 | 1 / 4 | 2 / 7 |
 | C. Bán hàng, dòng tiền, QR | chưa giao | 20 | 1 / 2 | 0 / 5 |
-| D. Không gian làm việc: bàn làm việc và khung chứng từ | chưa giao | 10 | 0 / 2 | 0 / 9 |
+| D. Không gian làm việc: bàn làm việc và khung chứng từ | chưa giao | 43,3 | 0 / 2 | 5 / 9 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
 | BL-06 | ✅ | — | UAT46 đạt, UAT48 đạt |
-| BL-13 | 🟡 | — | L3-C02 chưa chạy |
+| BL-13 | 🟡 | — | L3-C02 đạt |
 | BL-19 | 🟡 | — | UAT47 đạt, UAT49 **đỏ** |
-| BL-09 | 🟡 | BL-13 | UAT38 chưa chạy, UAT39 chưa chạy, UAT40 chưa chạy |
+| BL-09 | 🟡 | BL-13 | UAT38 đạt, UAT39 đạt, UAT40 đạt |
 | BL-02 | ✅ | — | UAT50 đạt, UAT51 đạt |
 | L3-01 | ☐ | S048-20 | UAT52 chưa chạy |
 | S048-20 | ⛔ | — | L3-C01 chưa chạy |
 | BL-10 | ☐ | S048-20 | UAT53 chưa chạy, UAT54 chưa chạy, UAT55 chưa chạy |
 | BL-07 | ☐ | **L1-13** (lane 1) | UAT41 chưa chạy, UAT42 chưa chạy |
 | BL-18 | ✅ | **L1-13** (lane 1), **BL-03** (lane 1) | UAT43 chưa chạy, UAT44 chưa chạy, UAT45 chưa chạy |
-| BL-25 | 🟡 | — | UAT64 chưa chạy, UAT65 chưa chạy, UAT77 chưa chạy, UAT78 chưa chạy, UAT79 chưa chạy |
+| BL-25 | 🟡 | — | UAT64 đạt, UAT65 đạt, UAT77 đạt, UAT78 đạt, UAT79 đạt |
 | BL-27 | ☐ | **S047-49** (lane 2), BL-19 | UAT73 chưa chạy, UAT74 chưa chạy, UAT75 chưa chạy, UAT76 chưa chạy |
 
 ## Lane 4 · TrongKien125: kiểm soát, tổ chức, khoá kỳ
@@ -136,12 +136,12 @@ Làm trước những việc ở đầu bảng.
 | Ca | Kết quả | Bằng chứng | Lúc chạy |
 |---|---|---|---|
 | L4-C01 | **ĐỎ** | PHASE-028 · BL-H4 | 2026-12-20 12:43 AM |
-| UAT50 | ĐẠT | bl-02-cong-no-noi-bo-hai-chieu.test.ts | 2026-12-20 09:05 PM |
-| UAT51 | ĐẠT | bl-02-cong-no-noi-bo-hai-chieu.test.ts | 2026-12-20 09:05 PM |
-| UAT46 | ĐẠT | bl-06-hang-treo-theo-lo.test.ts | 2026-12-20 10:06 PM |
-| UAT48 | ĐẠT | bl-06-hang-treo-theo-lo.test.ts | 2026-12-20 10:06 PM |
-| UAT47 | ĐẠT | bl-19-hanh-trinh-chuyen-kho.test.ts | 2026-12-20 11:03 PM |
-| UAT49 | **ĐỎ** | bl-19-hanh-trinh-chuyen-kho.test.ts | 2026-12-20 11:03 PM |
+| UAT50 | ĐẠT | bl-02-cong-no-noi-bo-hai-chieu.test.ts | 2026-12-24 04:31 AM |
+| UAT51 | ĐẠT | bl-02-cong-no-noi-bo-hai-chieu.test.ts | 2026-12-24 04:31 AM |
+| UAT46 | ĐẠT | bl-06-hang-treo-theo-lo.test.ts | 2026-12-24 04:31 AM |
+| UAT48 | ĐẠT | bl-06-hang-treo-theo-lo.test.ts | 2026-12-24 04:31 AM |
+| UAT47 | ĐẠT | bl-19-hanh-trinh-chuyen-kho.test.ts | 2026-12-24 04:31 AM |
+| UAT49 | **ĐỎ** | bl-19-hanh-trinh-chuyen-kho.test.ts, uat49-trung-ma-khac-noi-dung.test.ts | 2026-12-24 04:31 AM |
 | UAT30 | ĐẠT | bl-17-viec-dung-ghe.test.ts | 2026-12-21 09:48 AM |
 | UAT33 | ĐẠT | bl-17-viec-dung-ghe.test.ts | 2026-12-21 09:48 AM |
 | UAT21 | ĐẠT | bl-14-trung-tam-kiem-soat.test.ts | 2026-12-21 07:19 PM |
@@ -180,12 +180,20 @@ Làm trước những việc ở đầu bảng.
 | UAT71 | ĐẠT | bl-24-goc-doi.test.ts, bl-24-phieu-do-may-chu.test.ts | 2026-12-23 09:25 AM |
 | UAT82 | ĐẠT | bl-24-phieu-do-may-chu.test.ts | 2026-12-23 09:25 AM |
 | UAT80 | ĐẠT | bl-28-bo-loc-theo-vai.test.ts, bl-28-bo-loc-theo-vai.test.tsx | 2026-12-23 09:30 AM |
+| UAT38 | ĐẠT | bl-09-mua-giao-thang.test.ts | 2026-12-24 04:31 AM |
+| UAT39 | ĐẠT | bl-09-mua-giao-thang.test.ts | 2026-12-24 04:31 AM |
+| UAT40 | ĐẠT | bl-09-mua-giao-thang.test.ts | 2026-12-24 04:31 AM |
+| UAT64 | ĐẠT | bl-25-ban-lam-viec.test.ts | 2026-12-24 04:31 AM |
+| UAT65 | ĐẠT | bl-25-ban-lam-viec.test.ts | 2026-12-24 04:31 AM |
+| UAT77 | ĐẠT | bl-25-ban-lam-viec.test.ts | 2026-12-24 04:31 AM |
+| UAT78 | ĐẠT | bl-25-ban-lam-viec.test.ts | 2026-12-24 04:31 AM |
+| UAT79 | ĐẠT | bl-25-ban-lam-viec.test.ts | 2026-12-24 04:31 AM |
+| L3-C02 | ĐẠT | bl-13-luong-khong-gia.test.ts | 2026-12-24 04:31 AM |
 
 ## Lịch sử
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-22 09:55 PM | 41,2 | 51,4 | 22 | 54,1 |
 | 2026-12-22 10:05 PM | 92 | 51,4 | 22 | 54,1 |
 | 2026-12-22 11:17 PM | 92 | 52,9 | 22 | 54,1 |
 | 2026-12-23 09:23 AM | 92 | 52,7 | 22 | 54,1 |
@@ -195,3 +203,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-23 10:08 AM | 92 | 89,3 | 22 | 54,1 |
 | 2026-12-23 09:05 PM | 92 | 89,3 | 25,3 | 54,1 |
 | 2026-12-24 04:22 AM | 92 | 89,3 | 27 | 54,1 |
+| 2026-12-24 04:32 AM | 92 | 89,3 | 45,6 | 54,1 |
