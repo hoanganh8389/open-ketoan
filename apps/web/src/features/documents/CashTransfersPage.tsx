@@ -31,7 +31,7 @@ interface Row {
   id: string; docKey: string; docNo: string; docDate: string; status: string; version: number; postedVersion: number | null; errorMessage: string | null;
   fromBranchCode: string; fromBranchName: string; toBranchCode: string; toBranchName: string;
   fromBankCode: string; toBankCode: string; fromMethodCode: string; toMethodCode: string;
-  reasonCode: string; toReasonCode: string; description: string; total: number;
+  reasonCode: string; toReasonCode: string; description: string; total: number; shiftCode?: string;
   receipt: Receipt; confirmedBy: string | null; confirmedAt: string | null; confirmNote: string | null;
 }
 type Tab = 'waiting' | 'confirmed' | 'all';
@@ -97,6 +97,8 @@ export function CashTransfersPage() {
     { key: 'toBank', header: 'Nộp vào', value: (r) => bank(r.toBankCode, r.toMethodCode) },
     { key: 'reasons', header: 'Lý do chi / thu', value: (r) => [r.reasonCode, r.toReasonCode].filter(Boolean).join(' / ') },
     { key: 'total', header: 'Số tiền', type: 'money', sum: true },
+    // [2026-12-24 05:06 AM Nguyễn Văn Thủy] BL-07 — mã ca bán của phiếu nộp; trống = phiếu cũ, nối ca ở BH15 (đóng góp)
+    { key: 'shiftCode', header: 'Mã ca', value: (r) => r.shiftCode ?? '', title: 'Mã ca bán của phiếu nộp. Trống: phiếu không mang mã ca, nối ở Sổ ca bán (BH15)' },
     {
       key: 'receipt', header: 'Nhận tiền', value: (r) => RECEIPT_TEXT[r.receipt],
       render: (r) => <span className={r.receipt === 'confirmed' || r.receipt === 'source' ? 'text-ok' : r.receipt === 'invalid' ? 'text-bad' : 'text-warn'}>{RECEIPT_TEXT[r.receipt]}</span>,
