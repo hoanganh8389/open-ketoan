@@ -521,9 +521,32 @@ export function gopThueVaoDoanhThu<L extends SaleDocLine>(line: L): L {
   return { ...line, amountBeforeTax: gom, discount, taxAmount: 0, unitPrice: roundMoney((gom + discount) / (line.unitQty || 1)) };
 }
 
-export function toSaleDocument(o: ComputedOrder, meta: { draft: OrderDraft; branchCode: string; code: string; warehouses?: LineWarehouses; employee?: NhanVienLap }) {
+// [2026-12-18 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-133: TK hạch toán thủ công của chương trình (BH18) → extra.lineAccounts của phiếu bán: dòng được giảm mang TK giảm giá + phần giảm
+//   của chương trình (chưa thuế, theo tỉ lệ khuyến mại / tổng giảm của dòng); dòng quà mang TK giá vốn quà (đóng góp)
+/** TK hạch toán thủ công theo mã chương trình (tham số `accounts`). */
+export type PolicyAccounts = ReadonlyMap<string, { discount?: string; giftCogs?: string }>;
+export function taiKhoanCuaChinhSach(params: unknown): { discount?: string; giftCogs?: string } | null {
+  const a = params && typeof params === 'object' ? (params as { accounts?: unknown }).accounts : undefined;
+  if (!a || typeof a !== 'object') return null;
+  const s = (x: unknown) => (typeof x === 'string' && x.trim() ? x.trim() : undefined);
+  const d = s((a as { discount?: unknown }).discount), g = s((a as { giftCogs?: unknown }).giftCogs);
+  return d || g ? { ...(d ? { discount: d } : {}), ...(g ? { giftCogs: g } : {}) } : null;
+}
+type LineAccount = { discount?: string; discountAmount?: number; cogs?: string };
+export function lineAccountOf(l: PricedLine, docDiscount: number, acc: PolicyAccounts | undefined): LineAccount | null {
+  const key = l.draft.policyRef?.key;
+  const a = key ? acc?.get(key) : undefined;
+  if (!a) return null;
+  if (l.draft.isGift) return a.giftCogs ? { cogs: a.giftCogs } : null;
+  const promo = Math.max(0, l.draft.promoDiscount ?? 0);
+  if (!a.discount || promo <= 0 || docDiscount <= 0 || l.money.discountGross <= 0) return null;
+  return { discount: a.discount, discountAmount: roundMoney(docDiscount * Math.min(1, promo / l.money.discountGross)) };
+}
+
+export function toSaleDocument(o: ComputedOrder, meta: { draft: OrderDraft; branchCode: string; code: string; warehouses?: LineWarehouses; employee?: NhanVienLap; policyAccounts?: PolicyAccounts }) {
   const { draft } = meta;
   const khongHd = new Set(o.lines.filter((l) => !dongLenHoaDon(l)).map((l) => l.draft.lineId));
+  const lineAccounts: Record<string, LineAccount> = {};
   const lines = o.lines.flatMap((l) => {
     const ls = lotLines(l, {
       lineKey: l.draft.lineId,
@@ -550,8 +573,12 @@ export function toSaleDocument(o: ComputedOrder, meta: { draft: OrderDraft; bran
       // NT-BH-087 C8: quà tay / giảm tay mang lý do trên ghi chú dòng (Core chưa có lý do xuất theo dòng — giá vốn quà chung một tài khoản).
       ...(lineNote(l.draft) ? { note: lineNote(l.draft) } : {}),
     });
-    return khongHd.has(l.draft.lineId) ? ls.map(gopThueVaoDoanhThu) : ls;
+    const out = khongHd.has(l.draft.lineId) ? ls.map(gopThueVaoDoanhThu) : ls;
+    const la = lineAccountOf(l, roundMoney(out.reduce((t, x) => t + x.discount, 0)), meta.policyAccounts);
+    if (la) lineAccounts[l.draft.lineId] = la;
+    return out;
   });
+  const zLines = o.lines.filter((l) => laDongZ(l) || !dongLenHoaDon(l)).map((l) => l.draft.lineId);
   const thueGop = roundMoney(o.lines.filter((l) => khongHd.has(l.draft.lineId)).reduce((t, l) => t + l.money.tax, 0));
   return {
     docType: 'sale',
@@ -573,7 +600,8 @@ export function toSaleDocument(o: ComputedOrder, meta: { draft: OrderDraft; bran
     // [2026-12-11 Nguyễn Văn Thủy] HOADONZ — dòng bill Z: sổ kho ghi cờ không hoá đơn theo từng dòng (0232 đọc extra.zLines) (đóng góp)
     // [2026-12-14 11:25 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: dòng mặt hàng Không khai thuế (có thu tiền) cũng ghi sổ kho cờ không hoá đơn (đóng góp)
     // NT-BH-127: dòng hàng bỏ tích Xuất VAT theo chương trình cũng vậy (dongLenHoaDon)
-    ...(o.lines.some((l) => laDongZ(l) || !dongLenHoaDon(l)) ? { extra: { zLines: o.lines.filter((l) => laDongZ(l) || !dongLenHoaDon(l)).map((l) => l.draft.lineId) } } : {}),
+    // NT-BH-133: TK hạch toán thủ công của chương trình theo dòng (sổ đọc extra.lineAccounts).
+    ...(zLines.length || Object.keys(lineAccounts).length ? { extra: { ...(zLines.length ? { zLines } : {}), ...(Object.keys(lineAccounts).length ? { lineAccounts } : {}) } } : {}),
     totals: { beforeTax: roundMoney(o.subtotal + thueGop), tax: roundMoney(o.taxTotal - thueGop), total: o.total }, // NT-BH-128
   };
 }
