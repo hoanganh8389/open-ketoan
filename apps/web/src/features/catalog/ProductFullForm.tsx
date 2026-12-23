@@ -10,7 +10,7 @@
  *                    Không chịu thuế (KCT) là một lựa chọn thuế suất — máy chủ suy cờ KCT từ mã VAT ra.
  * Lưu một lần: PUT /api/v1/catalog/products/:sku (đơn vị tính thay cả bộ; ô giá để trống = chưa khai giá).
  */
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '@bizcity/web-shell/i18n';
 import { CayNhomHang, VAI_TRO_TAI_SAN, capToiThieu, indexNhom, useCapNhom, useNhomHang } from '@/components/CayNhomHang';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -585,14 +585,18 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
  *   [Ngành 17] [Nhãn 167] [Nhóm 6] [Số 005] [Đuôi K — chia giá] · nguồn mã SKU nhóm · mã gõ tay / khác tiền tố của nhóm.
  */
 function MaHangGiaiThich({ sku, hint, auto, isNew }: { sku: string; hint: SkuPreview | null; auto: boolean; isNew: boolean }) {
+  const cap = useCapNhom();
   if (!sku) return null;
   const info = skuInfo(sku);
   const src = (lv: number) => { const x = hint?.segments[lv]; return x ? `${x.name}${x.source === 'new' ? ' · mã mới cấp' : x.source === 'inferred' ? ' · theo mã đang có' : ''}` : ''; };
   const chip = (label: string, val: string | undefined, title = '') => val ? <span className="sku-chip" title={title}><small>{label}</small><b className="mono">{val}</b></span> : null;
   const diff = hint && isNew && info.base && !info.base.startsWith(hint.prefix);
+  // [2026-12-23 12:10 PM Nguyễn Văn Thủy] TRIEN-KHAI-DM — mã theo nhóm: tách đúng đoạn mã hoá từng cấp + tên cấp theo cài đặt cấp nhóm (không cố định 2·3·1) (đóng góp)
+  const theoNhom = /^\d+$/.test(sku) && sku.length === cap.lens.reduce((s, n) => s + n, 0) + 3 ? cap.lens.map((n, i) => sku.slice(cap.lens.slice(0, i).reduce((s, x) => s + x, 0), cap.lens.slice(0, i + 1).reduce((s, x) => s + x, 0))) : null;
   return (
     <div className="sku-explain">
-      {info.kind === 'other'
+      {theoNhom ? <>{theoNhom.map((x, i) => <Fragment key={i}>{chip(cap.names[i] ?? `Cấp ${i + 1}`, x, src(i))}</Fragment>)}{chip('Số', sku.slice(-3), 'Số tự sinh: số lớn nhất đang có của cùng tiền tố + 1')}</>
+      : info.kind === 'other'
         ? (/^\d{10,}$/.test(sku) ? <span className="muted">Sản phẩm con toàn số</span> : <span className="mh-warn">Mã không theo quy tắc mã hàng (9 ký tự: ngành 2 + nhãn 3 + nhóm 1 + số 3) — vẫn lưu được nếu là mã đặc biệt</span>)
         : <>
           {chip(info.kind === 'gift' ? 'Quà' : 'Ngành', info.industry, src(0))}{chip('Nhãn', info.brand, src(1))}{chip('Nhóm', info.group, src(2))}{chip('Số', info.seq, 'Số tự sinh: số lớn nhất đang có của cùng tiền tố + 1')}
