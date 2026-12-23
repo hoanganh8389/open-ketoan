@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 33
+      "count": 36
     },
     {
       "key": "merging",
@@ -20,12 +20,12 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 218
+      "count": 216
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 101
+      "count": 100
     },
     {
       "key": "paused",
@@ -12633,8 +12633,14 @@
       "title": "i18n: thành phần chung (components, layout, ui-kit) hết chữ thẳng: 1 453 chỗ ở app",
       "priority": "P1",
       "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "H-Joyy (s047-view)",
+        "branch": "feat/s047-25-lat-2",
+        "state": "đang làm",
+        "since": "2026-12-23",
+        "dot": "PHASE-047 · S047-25 lát 2 — chữ thẳng của thành phần dùng chung qua t() (vùng mới thanhphan): hộp M…"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -12880,8 +12886,14 @@
       "title": "SUC-08a — Rào lệch bản chép (chỉ cảnh báo): đổi tệp app mà lõi đã chép (components/DataGrid.tsx, ui.tsx Modal / Field / NumInput, NgayInput.tsx, lib/format.ts,…",
       "priority": "P0",
       "status": "partial",
-      "column": "partial",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "H-Joyy (Võ Hoàng, s047-44-copies)",
+        "branch": "feat/s047-44-copies",
+        "state": "đang làm",
+        "since": "2026-12-23",
+        "dot": "PHASE-047 · S047-44 — khai copies cho năm tệp DOT-3E đã chép từ lõi (DataGrid, ui, NgayInput, filte…"
+      },
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -12984,8 +12996,14 @@
       "title": "SUC-08 — Đo Framework Adoption (độ phủ dùng lại, bản trùng, độ lệch bản chép, độ nặng adapter) vào Evidence Ledger có sẵn; luật S047-44 lên nấc theo bizcitylin…",
       "priority": "P2",
       "status": "todo",
-      "column": "todo",
-      "claim": null,
+      "column": "doing",
+      "claim": {
+        "who": "H-Joyy (Võ Hoàng, s047-52-do)",
+        "branch": "feat/s047-52-do",
+        "state": "đang làm",
+        "since": "2026-12-23",
+        "dot": "PHASE-047 · S047-52 — đo Framework Adoption (bốn chỉ số SUC-08: độ phủ dùng lại, bản trùng, độ lệch…"
+      },
       "modules": [],
       "facet": "F7",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
