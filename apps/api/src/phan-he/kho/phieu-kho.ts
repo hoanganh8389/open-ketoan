@@ -32,7 +32,7 @@
  * Chống trùng: phiếu nhập lập ở Kho mang khoá `key` của form (sinh khi bấm Tạo mới); gửi lại cùng khoá trả phiếu đã ghi, không ghi lần hai.
  * Truy vết theo LÔ (dữ liệu thật): lô không số không chỉ ra nguồn cụ thể — không tự gán nguồn giả định.
  */
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { sql } from 'kysely';
@@ -47,6 +47,19 @@ import { defineAction, mountActions, type AnyActionDef } from '../../core/action
 import { documentNumbers, documentService, documentStatusIn, ensureStockPurpose, postDocumentIn } from '../../kernel/public.js';
 import { resolveWarehouse } from '../../modules/warehouses/default-warehouse.js';
 import { assertDateRules } from '../../core/date-rules.js';
+import { maskFields } from '@bizcity/platform/core/field-mask';
+import type { Permission } from '@bizcity/platform/core/auth';
+import { perm } from '../../modules/access/permissions.js';
+
+// [2026-12-24 07:10 AM Nguyễn Văn Thủy] BL-13 — KHO08 / KHO09: người thiếu kho:stock-value-read (thủ kho) thấy phiếu và số lượng, không thấy giá / thành tiền / tổng tiền —
+//   che ở máy chủ bằng maskFields của lõi, trả masked[]; lưu lại phiếu bị che giá thì giữ nguyên giá đã lưu của từng dòng (không ghi đè thành 0) (đóng góp)
+const GIA = (): Permission => perm('kho:stock-value-read');
+const coXemGia = (auth: AuthContext): boolean => auth.permissions.has(GIA());
+const luatGia = (paths: string[]): Record<string, Permission> => Object.fromEntries(paths.map((k) => [k, GIA()]));
+const LUAT_DS = () => luatGia(['total', 'unpriced']);
+const LUAT_CT = () => luatGia(['total', 'lines.*.amount', 'noiDung.lines.*.price']);
+const LUAT_LS = () => luatGia(['rows.*.total']);
+const cheGia = <T>(req: FastifyRequest, value: T, rules: Record<string, Permission>) => { const a = authOf(req); return maskFields(value, rules, { can: (p) => a.permissions.has(p) }); };
 
 const tags = ['Kho'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -136,6 +149,14 @@ export async function lapPhieuNhap(trx: Db, auth: AuthContext, input: PhieuNhapI
   }
   const seen = new Set<string>();
   for (const l of d.lines) { if (seen.has(l.lineKey)) throw Errors.validation(`Trùng khoá dòng ${l.lineKey}`); seen.add(l.lineKey); }
+  // BL-13: người không được xem giá không đổi được giá — dòng đã có giữ đơn giá đã lưu (theo khoá dòng, rồi theo mã hàng), dòng mới để chờ định giá.
+  if (!coXemGia(auth) && (d.sua || dc)) {
+    const goc = (await suViec(trx, auth.tenantId, d.sua ? docKey : dc!.docKey))?.payload.lines ?? [];
+    const gia = (l: PayloadDong) => (l.amount && l.qty ? Math.abs(l.amount) / Math.abs(l.qty) : 0);
+    const theoKhoa = new Map(goc.map((l) => [l.lineKey, gia(l)]));
+    const theoMa = new Map(goc.map((l) => [l.sku, gia(l)]));
+    for (const l of d.lines) l.price = theoKhoa.get(l.lineKey) ?? theoMa.get(l.sku) ?? 0;
+  }
   const docNo = d.docNo || (d.sua ? await soCu(trx, auth, docKey) : '') || `NK${d.docDate.slice(2, 4)}${String(await documentNumbers.next(trx, auth.tenantId, 'kho:phieu-nhap', Number(d.docDate.slice(0, 4)))).padStart(5, '0')}`;
   const lines = d.lines.map((l) => ({ lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, amount: roundMoney(l.qty * l.price),
     warehouseCode: d.warehouseCode || undefined, lotNo: l.lotNo || undefined, expDate: l.expDate || undefined }));
@@ -735,12 +756,12 @@ export async function phieuKhoRoutes(app: FastifyInstance) {
   r.get('/api/v1/kho/phieu', {
     preHandler: read,
     schema: { tags, summary: 'Phiếu nhập kho / phiếu xuất kho (lập ở Kho + sinh từ mua, bán, chuyển kho, kiểm kê…)', querystring: z.object({ huong, from: day.optional(), to: day.optional(), branchCodes: z.string().max(2000).optional(), search: z.string().max(100).optional() }) },
-    handler: async (req) => { const rows = await dsPhieu(db, authOf(req).tenantId, req.query); return ok(rows, { total: rows.length, page: 1, pageSize: rows.length }); },
+    handler: async (req) => { const rows = cheGia(req, await dsPhieu(db, authOf(req).tenantId, req.query), LUAT_DS()); return ok(rows.value, { total: rows.value.length, page: 1, pageSize: rows.value.length, masked: rows.masked }); },
   });
   r.get('/api/v1/kho/phieu/chi-tiet', {
     preHandler: read,
     schema: { tags, summary: 'Một phiếu kho: dòng hàng đọc từ sổ kho, lô, chứng từ cha', querystring: z.object({ ref: z.string().regex(/^kho\.(nhap|xuat):[^\s]{1,190}$/) }) },
-    handler: async (req) => ok(await chiTietPhieu(db, authOf(req).tenantId, req.query.ref)),
+    handler: async (req) => { const r = cheGia(req, await chiTietPhieu(db, authOf(req).tenantId, req.query.ref), LUAT_CT()); return ok({ ...r.value, masked: r.masked }); },
   });
   r.get('/api/v1/kho/phieu/ly-do', {
     preHandler: read,
@@ -761,7 +782,7 @@ export async function phieuKhoRoutes(app: FastifyInstance) {
   r.get('/api/v1/kho/phieu/lich-su-dieu-chinh', {
     preHandler: read,
     schema: { tags, summary: 'Lịch sử điều chỉnh một phiếu kho lập ở Kho: phiếu gốc và các lần điều chỉnh', querystring: z.object({ docKey: z.string().regex(/^kho:(nk|xk):[^\s]{1,160}$/) }) },
-    handler: async (req) => ok(await lichSuDieuChinhKho(db, authOf(req).tenantId, req.query.docKey)),
+    handler: async (req) => { const r = cheGia(req, await lichSuDieuChinhKho(db, authOf(req).tenantId, req.query.docKey), LUAT_LS()); return ok({ ...r.value, masked: r.masked }); },
   });
   r.get('/api/v1/kho/phieu/ton-am', {
     preHandler: read,
