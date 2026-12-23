@@ -590,3 +590,5 @@ html .hop-toan section.ph-phan.ph-the { background: transparent !important; bord
 .rp-keo .rp-ngan-loc .ct-ngan-chan .btn.ct-nut-loc { min-width: 100px; border-color: var(--brand-600); background: var(--brand-600); color: #fff; font-weight: 600; }
 .rp-keo .rp-ngan-loc .ct-ngan-chan .btn.ct-nut-loc:hover { border-color: var(--brand-700); background: var(--brand-700); }
 .rp-actions.rp-actions-an { display: none; }
+/* [2026-12-23 10:02 AM Võ Hoàng] S047-46 — Đợt 2: thanh "Đã chọn" là BulkActionBar của lõi; hàng bên trong không tạo hộp riêng, nút xếp trên hàng flex của .uxc-chon-bar như trước (đóng góp) */
+.uxc-chon-bar > .bz-bulkbar-row { display: contents; }
