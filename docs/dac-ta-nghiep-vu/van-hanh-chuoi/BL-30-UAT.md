@@ -7,11 +7,13 @@ Lane 1 giữ BL-30. Tài liệu này chỉ **viết ca**, không đổi mã, kh�
 
 BL-30 phụ thuộc BL-03, BL-08, BL-18 (backlog). **Chưa bật đóng ngày thật** cho tới khi cả ba có bằng chứng ở cấp ca, đọc từ biên nhận chạy test (không đọc từ chữ trong tài liệu):
 
-| Phụ thuộc | Điều kiện để U30 được chạy thật | Hiện trạng đo 21/12 (main) |
-|---|---|---|
-| BL-03 (D10) | ba ca `it.fails` ở `bl-03-mot-lan-thu-mot-but-toan.test.ts` đã lật thành `it` và xanh | còn `it.fails` — lỗi mở |
-| BL-08 | tập kỳ vọng theo **quầy · ca · hình thức**, có xác nhận không bán, có cửa hàng im lặng quá cửa sổ | mới ở mức cửa hàng; cửa hàng im lặng > 30 ngày biến khỏi tập kỳ vọng (`bl-08-kiem-cheo.test.ts`, `it.fails`) |
-| BL-18 | UAT43, UAT44, UAT45 chạy đạt | chưa chạy; S048-23 không đọc sao kê |
+<!-- [2026-12-23 01:37 PM Johnny Chu - Chu Hoàng Anh] BL-30 — đo lại cổng 23/12, bảng ca × lớp đã chứng minh, ánh xạ L1-C18…26, hợp đồng bản nháp cho lane 2/3/4 -->
+
+| Phụ thuộc | Điều kiện để U30 được chạy thật | Hiện trạng đo 21/12 (main) | Đo lại 23/12 (main `5ce486f2`, lõi 0.9.11) |
+|---|---|---|---|
+| BL-03 (D10) | ba ca `it.fails` ở `bl-03-mot-lan-thu-mot-but-toan.test.ts` đã lật thành `it` và xanh | còn `it.fails` — lỗi mở | vẫn **5** `it.fails`; PR #2362 mở, lane 1 nhận lại 23/12 |
+| BL-08 | tập kỳ vọng theo **quầy · ca · hình thức**, có xác nhận không bán, có cửa hàng im lặng quá cửa sổ | mới ở mức cửa hàng; cửa hàng im lặng > 30 ngày biến khỏi tập kỳ vọng (`bl-08-kiem-cheo.test.ts`, `it.fails`) | im lặng > 30 ngày nay **vẫn bị báo thiếu** (`bl-08-kiem-cheo` hết `it.fails`; `bl-08-do-du-du-lieu`); vẫn ở **mức cửa hàng**, chưa có test mức quầy · ca · hình thức |
+| BL-18 | UAT43, UAT44, UAT45 chạy đạt | chưa chạy; S048-23 không đọc sao kê | chưa có test, chưa có dòng giữ chỗ (lane 3) |
 
 Trong lúc chờ: ca U30-01…U30-04 và U30-12 có thể viết thành test mô hình thuần (không CSDL) ngay; phần còn lại cần API.
 
@@ -42,13 +44,57 @@ Cột "Chứng minh bằng" là thứ phải có thì ca mới được ghi đ�
 | U30-15 | Đơn vị khác dùng cùng mã cửa hàng và ngày | Hoàn toàn độc lập | hai tenant |
 | U30-16 | Hạn QR kích hoạt kiểm lại dù không có giao dịch mới | Quyết định đã đóng bị đánh giá lại khi hạn tới | giả lập đồng hồ |
 
+## 3b. Ca × lớp đã chứng minh, và ánh xạ L1-C
+
+<!-- [2026-12-23 01:37 PM Johnny Chu - Chu Hoàng Anh] BL-30 — đo lại cổng 23/12, bảng ca × lớp đã chứng minh, ánh xạ L1-C18…26, hợp đồng bản nháp cho lane 2/3/4 -->
+
+Mô hình thuần (`apps/api/src/phan-he/ke-toan/dong-ngay/store-day.ts`, test `apps/api/test/bl-30-mo-hinh-dong-ngay.test.ts`) chỉ khoá **luật**. Cột "API thật" là thứ ca phải có để được ghi đạt; chưa có lớp nối nên **không ca nào đạt**. Mã L1-Cxx chỉ ghi trong chú thích test, không ghi trong tên test, để scoreboard không nạp test mô hình làm "đạt" (ERP10K §5: không tăng điểm bằng test thuần).
+
+| Ca | Mô hình thuần | API thật | Ca lane 1 tương ứng |
+|---|---|---|---|
+| U30-01 | xanh (nêu đúng ô thiếu; kiểm vẫn "không lỗi chặn") | chưa | L1-C19 |
+| U30-02 | xanh (trước/sau khi gỡ phát hiện) | chưa — cần BL-03 xanh để có "sau" thật | L1-C22 (một lần thu đếm một lần: thuộc cổng nguồn `StoreDaySourcePort`, chưa chứng minh ở mô hình) |
+| U30-03 | xanh | chưa — chính sách chờ chủ (§4.1) | L1-C20 |
+| U30-04 | xanh | chưa | L1-C21 |
+| U30-05 | xanh (lần kiểm cũ giữ nguyên, thêm lần mới có lý do) | chưa | L1-C24 |
+| U30-06 | xanh (quyền `pos:close-day-reopen`, phải có lý do, lý do vào lịch sử) | chưa — HTTP ≥ 400 + nhật ký | L1-C25 |
+| U30-07 | xanh (rev) | chưa — đồng thời thật trong CSDL | — |
+| U30-08 | xanh | chưa | — |
+| U30-09 | xanh một phần (`opensPeriod` / `locksPeriod` luôn false) | chưa — kỳ khoá thật (ACC2) | L1-C25 (không mở kỳ), L1-C26 |
+| U30-10 | xanh (câu từ chối nêu `pos:close-day`, hết hạn đúng phút) | chưa | L1-C23 |
+| U30-11 | xanh | chưa — so phiên bản trong cùng giao dịch | — |
+| U30-12 | xanh | chưa | — |
+| U30-13 | xanh (mốc cắt cửa hàng; ca 22:00 → 02:00 là một ngày khi mốc cắt 04:00) | chưa | L1-C18 |
+| U30-14 | — | chưa — cây tổ chức theo ngày | — |
+| U30-15 | xanh (khoá có tenant) | chưa — hai tenant thật | — |
+| U30-16 | xanh (`nextRecheckAt` + sự kiện `qr-due`; quá hạn chưa có tiền thì không đóng lại) | chưa — đồng hồ thật | L1-C20 |
+| — | quyết định đóng lưu người · lúc ký · phiên bản · kết quả kiểm | chưa | L1-C23 |
+| — | đủ nguồn không tự đóng; đóng không khoá kỳ | chưa — cần kết ca và khoá kỳ thật | L1-C26 |
+
+## 3c. Hợp đồng bản nháp cho các lane (`store-day@0-nhap`)
+
+<!-- [2026-12-23 01:37 PM Johnny Chu - Chu Hoàng Anh] BL-30 — đo lại cổng 23/12, bảng ca × lớp đã chứng minh, ánh xạ L1-C18…26, hợp đồng bản nháp cho lane 2/3/4 -->
+
+Tệp `apps/api/src/phan-he/ke-toan/dong-ngay/contract.ts`, test `apps/api/test/bl-30-hop-dong.test.ts`. Chỉ kiểu + hàm thuần: không route, không bảng. Đổi được cho tới khi chủ chốt §4.
+
+| Lane | Dùng | Nội dung |
+|---|---|---|
+| 3 (POS, sao kê) | `StoreDaySourcePort` — lớp nối phải cài | `expected` (quầy × ca × hình thức, kể cả cửa hàng im lặng) · `receivedKeys` (một lần thu hai đường = một ô, BL-03) · `findings` (mỗi chênh một dòng; QR chờ có `waitingUntil`) · `watermark` |
+| 2 (màn hình) | `StoreDayView` qua `toView` | trạng thái · rev · ba kết quả tách nhau · `canClose` + `reasons` (đủ bốn trường R-ERROR-UX) · `nextRecheckAt` · lịch sử lần kiểm và quyết định |
+| 4 (nghĩa vụ / Coverage) | `StoreDayDutySummary` qua `toDutySummary` | ba số riêng: thiếu · chặn · chờ; cửa hàng im lặng là thiếu, không phải 0 |
+
+Mã lỗi đang dùng (nháp, chờ §4.4): `SOURCE_MISSING` · `CHECK_BLOCKING` · `SIGNER_NOT_AUTHORIZED` · `EVIDENCE_STALE` · `REV_CONFLICT` · `REOPEN_NOT_AUTHORIZED` · `REOPEN_REASON_REQUIRED` · `NOT_CLOSED`; `help_code` = `store_day_<mã viết thường>`.
+
 ## 4. Chờ chủ quyết (không tự chọn)
 
 1. Chính sách đóng khi tiền QR còn trong hạn (U30-03): cho đóng kèm cờ `chờ`, hay giữ.
 2. Ai có quyền mở lại ngày (U30-06) và có cần hai người không.
 3. Đóng khi nguồn thiếu nhưng có biên bản xác nhận không bán / hủy hợp lệ: coi là đủ hay không.
 4. Chốt tên mã lỗi cho U30-06/07/11 trong bảng mã lỗi chung.
+5. Ma trận docType × phương thức × trạng thái ngày × chế độ cửa hàng: hiện POS (`modules/pos/api/ghi-so.ts`, docs/68) mặc định chốt ngày nhưng ghi ngay đơn ghi nợ / thu nợ, bill đến muộn của ngày đã chốt và cửa hàng ngoại lệ; BA-G3-1 bắt đầu ở trạng thái tắt. Trước khi nối mô hình vào luồng thật cần chủ chốt ma trận này (ERP10K §3). <!-- [2026-12-23 01:37 PM Johnny Chu - Chu Hoàng Anh] BL-30 — đo lại cổng 23/12, bảng ca × lớp đã chứng minh, ánh xạ L1-C18…26, hợp đồng bản nháp cho lane 2/3/4 -->
 
 ## 5. Chưa chứng minh được ở lượt này
 
 Chưa chạy ca nào (chưa có mã). Mọi cột "Hiện trạng" lấy từ test và tài liệu trên `main` ngày 21/12, không phải từ chạy BL-30.
+
+<!-- [2026-12-23 01:37 PM Johnny Chu - Chu Hoàng Anh] BL-30 — đo lại cổng 23/12, bảng ca × lớp đã chứng minh, ánh xạ L1-C18…26, hợp đồng bản nháp cho lane 2/3/4 --> Lượt 23/12: 29/29 test mô hình + hợp đồng xanh (`DATABASE_URL` Postgres cục bộ, `npx vitest run test/bl-30-`), `tsc` apps/api không còn lỗi ở tệp BL-30. Vẫn **chưa ca nào đạt ở API thật**; không nối luồng, không bật.
