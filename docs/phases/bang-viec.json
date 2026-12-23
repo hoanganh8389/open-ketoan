@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 36
+      "count": 34
     },
     {
       "key": "merging",
@@ -20,12 +20,12 @@
     {
       "key": "todo",
       "label": "Chưa ai nhận",
-      "count": 216
+      "count": 217
     },
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 100
+      "count": 101
     },
     {
       "key": "paused",
@@ -12886,14 +12886,8 @@
       "title": "SUC-08a — Rào lệch bản chép (chỉ cảnh báo): đổi tệp app mà lõi đã chép (components/DataGrid.tsx, ui.tsx Modal / Field / NumInput, NgayInput.tsx, lib/format.ts,…",
       "priority": "P0",
       "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "H-Joyy (Võ Hoàng, s047-44-copies)",
-        "branch": "feat/s047-44-copies",
-        "state": "đang làm",
-        "since": "2026-12-23",
-        "dot": "PHASE-047 · S047-44 — khai copies cho năm tệp DOT-3E đã chép từ lõi (DataGrid, ui, NgayInput, filte…"
-      },
+      "column": "partial",
+      "claim": null,
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
@@ -12996,14 +12990,8 @@
       "title": "SUC-08 — Đo Framework Adoption (độ phủ dùng lại, bản trùng, độ lệch bản chép, độ nặng adapter) vào Evidence Ledger có sẵn; luật S047-44 lên nấc theo bizcitylin…",
       "priority": "P2",
       "status": "todo",
-      "column": "doing",
-      "claim": {
-        "who": "H-Joyy (Võ Hoàng, s047-52-do)",
-        "branch": "feat/s047-52-do",
-        "state": "đang làm",
-        "since": "2026-12-23",
-        "dot": "PHASE-047 · S047-52 — đo Framework Adoption (bốn chỉ số SUC-08: độ phủ dùng lại, bản trùng, độ lệch…"
-      },
+      "column": "todo",
+      "claim": null,
       "modules": [],
       "facet": "F7",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",

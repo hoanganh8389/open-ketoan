@@ -14,6 +14,9 @@
 **Workspace Core First (H1):** [kiểm kê ghế, thẻ, cửa sổ, phiên của lane 2](../khong-gian-lam-viec/h1-kiem-ke-workspace.md): phần đã dùng lõi / adapter / logic riêng, 5 nguồn quyết định trùng, kế hoạch H2 (đổi ghế, hết hạn, xoá bộ nhớ đệm, hộp Đổi nơi làm việc bằng `SeatSwitcher`). Căn cứ là tài liệu bàn giao 22/12, đề xuất, chưa trên main.
 <!-- [2026-12-23 09:42 AM Võ Hoàng] H1 — thêm dẫn tới kiểm kê Workspace Core First của lane 2 (đóng góp) -->
 
+**Bộ ca nghiệm thu WS-HK của lane 2:** [ws-hk-lane-2-nghiem-thu.md](../khong-gian-lam-viec/ws-hk-lane-2-nghiem-thu.md): WS-HK-07, 08, 10 (phía hiển thị, BLOCKED chờ lane 1 BA-G3-1 / G3-2, lane 4 K2 / K4, Thủy), WS-HK-14 (quay về đường cũ lát H2-1 + H2-2, phần unit đạt; test vào `dev` ở #2543, chưa có trên main), ánh xạ WS-HK-01/02/03. Mã theo dõi của tài liệu đề xuất, không phải mã UAT.
+<!-- [2026-12-23 10:59 AM Võ Hoàng] WS-HK — thêm dẫn tới bộ ca nghiệm thu WS-HK của lane 2 (đóng góp) --> <!-- [2026-12-23 03:41 PM Võ Hoàng] WS-HK — test vào dev #2543 (đóng góp) -->
+
 **Phạm vi:** `apps/web/src/layout/**` (trừ `layout/rail/**` của lane 4), `apps/web/src/components/**`. Không sửa `TongQuanPage.tsx`: lane 3 giữ. Phần VFER nằm trong open-silk thì hoanganh8389 duyệt và phát hành (L1-15).
 
 **Làm trước:** BL-20, BL-21. Hai việc nhỏ, không chờ ai, đang làm lộ hoặc mất phiếu nhập dở. Rồi BL-23.
