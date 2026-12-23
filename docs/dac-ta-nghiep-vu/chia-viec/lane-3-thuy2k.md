@@ -19,7 +19,7 @@
 | BL-06 | Hàng treo đầu kỳ, theo lô; tách hàng nhận và hàng mất | — | UAT46, UAT48 | ✅ |
 | BL-13 | Thấy số lượng mà không thấy giá: báo cáo kho, HT18, tệp xuất | L1-06 | L3-C02 | 🟡 |
 | BL-19 | Hành trình phân biệt "sinh ra nhau" và "cùng giao dịch"; nhận tiếp ngay trên phiếu | — | UAT47, UAT49 | 🟡 |
-| BL-09 | So đặt, nhận, hoá đơn, trả tiền khi mua giao thẳng. Cước chia theo thực nhận là đề xuất, Q-03 chưa chốt | BL-13 | UAT38, UAT39, UAT40 | ☐ |
+| BL-09 | So đặt, nhận, hoá đơn, trả tiền khi mua giao thẳng. Cước chia theo thực nhận là đề xuất, Q-03 chưa chốt | BL-13 | UAT38, UAT39, UAT40 | 🟡 |
 
 ## B. Công nợ, vốn, chi phí nội bộ
 
