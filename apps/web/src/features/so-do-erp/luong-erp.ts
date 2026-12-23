@@ -90,8 +90,8 @@ export const STEPS: ErpStep[] = [
     desc: 'Tính hàng tháng theo chi nhánh, tự sinh bút toán.' },
   // Kế toán
   { id: 'so-du', lane: 'ke-toan', stage: 0, label: 'Số dư đầu kỳ', icon: 'Scale', path: '/nghiep-vu/so-du-tai-khoan', types: ['accounting.opening'], desc: 'Số dư tài khoản, công nợ, tồn khi bắt đầu dùng.' },
-  { id: 'phieu-kt', lane: 'ke-toan', stage: 3, label: 'Phiếu điều chỉnh kế toán', icon: 'PenLine', path: '/nghiep-vu/phieu-ke-toan', perm: 'ke-toan:journal-voucher-approve',
-    types: ['accounting.journal'], desc: 'Bút toán tay khi cần điều chỉnh; luôn có người duyệt.' },
+  { id: 'gia-von', lane: 'ke-toan', stage: 3, label: 'Tính giá vốn cuối kỳ', icon: 'Calculator', path: '/nghiep-vu/tinh-gia-von', perm: 'ke-toan:cogs-calculate',
+    types: [], desc: 'Cuối kỳ tính giá xuất kho từ phiếu nhập, xuất đã ghi; giá vốn lên sổ tự động, kế toán chỉ kiểm và chốt.' },
   { id: 'so-cai', lane: 'ke-toan', stage: 5, label: 'Sổ cái — bút toán tự sinh', icon: 'BookOpen', path: '/so-cai/but-toan', types: ['ledger'],
     desc: 'Chứng từ ghi sổ ⇒ bút toán tự sinh theo quy tắc hạch toán; kế toán chỉ kiểm và khoá kỳ.' },
   { id: 'bao-cao', lane: 'ke-toan', stage: 6, label: 'Báo cáo tài chính, thuế', icon: 'BarChart3', path: '/bao-cao', desc: 'Cân đối, kết quả kinh doanh, tờ khai thuế.',
@@ -117,7 +117,7 @@ export const FLOWS: ErpFlow[] = [
   { from: 'chi', to: 'so-cai', label: 'lên sổ' },
   { from: 'thu', to: 'so-cai', label: 'lên sổ' },
   { from: 'khau-hao', to: 'so-cai', label: 'bút toán khấu hao' },
-  { from: 'phieu-kt', to: 'so-cai', label: 'lên sổ' },
+  { from: 'gia-von', to: 'so-cai', label: 'giá vốn' },
   { from: 'so-cai', to: 'bao-cao', label: 'tổng hợp' },
   { from: 'kiem-ke', to: 'ton-kho', label: 'chốt tồn' },
 ];
