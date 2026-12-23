@@ -8,6 +8,8 @@ import { CHU_MAT_KET_NOI, MA_MAT_KET_NOI, type ApiFailure, type ApiSuccess } fro
 import { docMaTuPhanHoi, khoMaTraCuu } from './maTraCuu';
 import { ketNoi } from './ketNoi';
 import { workBranch } from './workBranch';
+// [2026-12-23 10:20 AM Võ Hoàng] H2 — H2-2: yêu cầu gắn tín hiệu huỷ của ngữ cảnh làm việc (đổi người / chi nhánh / ghế ⇒ cắt; về muộn thì bỏ) (đóng góp)
+import { tinHieuChoYeuCau } from './phien-lam-viec';
 
 const TOKEN_KEY = 'ketoan.token';
 
@@ -128,6 +130,7 @@ async function request<T>(method: string, path: string, opts: { query?: Query; b
   const token = tokenStore.get();
   // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): gửi lại đúng khoá chống gửi lặp nếu phải thử lại sau khi làm mới vé
   const idem = method !== 'GET' ? (opts.idempotencyKey ?? newIdempotencyKey()) : undefined;
+  const signal = tinHieuChoYeuCau(path, opts.signal); // H2-2: cờ tắt ⇒ đúng tín hiệu của người gọi như trước
   const res = await fetch(buildUrl(path, opts.query), {
     method,
     headers: {
@@ -138,15 +141,18 @@ async function request<T>(method: string, path: string, opts: { query?: Query; b
       ...(idem ? { 'idempotency-key': idem } : {}),
     },
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-    signal: opts.signal,
+    signal,
   });
   let json: ApiSuccess<T> | ApiFailure;
   try {
     json = await res.json();
-  } catch {
+  } catch (e) {
+    if (signal?.aborted) throw e; // H2-2: bị huỷ giữa chừng — không phải thân hỏng, không ghi khay Mã tra cứu
     // Thân hỏng (proxy 502/504): requestId lấy từ header X-Request-Id nếu proxy chuyển lại.
     throw failure(res, method, path, 'INTERNAL_ERROR', res.status === 504 ? 'Quá thời gian chờ (504): báo cáo chạy lâu hơn giới hạn của máy chủ — thu hẹp chi nhánh / kho / kỳ rồi tìm lại' : `Máy chủ trả lỗi ${res.status}`, undefined, undefined, opts.quiet);
   }
+  // H2-2: ngữ cảnh đã đổi trong lúc chờ ⇒ câu trả lời thuộc ngữ cảnh cũ, không đưa cho màn
+  if (signal?.aborted) throw signal.reason ?? new DOMException('Đã huỷ', 'AbortError');
   if (!json.ok) {
     const laDuongDangNhap = path === '/api/v1/auth/login' || path === '/api/v1/auth/wp-sso' || path === '/api/v1/auth/refresh';
     // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): vé lõi hết hạn ⇒ làm mới một lần rồi gửi lại (cùng khoá chống gửi lặp)

@@ -18,6 +18,8 @@ import { KhungLoiGoc } from '@/components/khung';
 import { useState } from 'react';
 import { boChu } from './i18n/chu';
 import { GocNgonNgu, ngonNguDaChon } from './i18n/ngonNgu';
+// [2026-12-23 10:20 AM Võ Hoàng] H2 — H2-1 + H2-2: phiên làm việc của lõi; đổi người / chi nhánh / ghế thì huỷ yêu cầu cũ và xoá bộ nhớ đệm (cờ tắt VITE_TAT_PHIEN_LAM_VIEC) (đóng góp)
+import { GanPhienLamViec } from './lib/gan-phien-lam-viec';
 
 // [2026-11-22 02:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B4 (S038-9): mất kết nối máy chủ thì không thử lại từng màn (lib/ketNoi.ts thử một chỗ, nối lại thì tải lại cả)
 const queryClient = new QueryClient({
@@ -37,6 +39,7 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <I18nProvider initial={boChuDau}>
         <KhungLoiGoc />
+        <GanPhienLamViec client={queryClient} />
         <AuthProvider>
           <GocNgonNgu>
             <BrowserRouter>
