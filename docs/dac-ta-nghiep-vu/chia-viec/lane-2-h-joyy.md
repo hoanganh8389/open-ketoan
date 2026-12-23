@@ -14,6 +14,7 @@
 **Phạm vi:** `apps/web/src/layout/**` (trừ `layout/rail/**` của lane 4), `apps/web/src/components/**`. Không sửa `TongQuanPage.tsx`: lane 3 giữ. Phần VFER nằm trong open-silk thì hoanganh8389 duyệt và phát hành (L1-15).
 
 **Làm trước:** BL-20, BL-21. Hai việc nhỏ, không chờ ai, đang làm lộ hoặc mất phiếu nhập dở. Rồi BL-23.
+<!-- [2026-12-23 09:26 AM Võ Hoàng] LANE-2 — kiểm 23/12: nhánh dev không còn commit nào ngoài main; mã các PR lane 2 vào dev (#2326, #2334, #2405, #2416, #2421, #2469, #2473, #2486) đã lên main. Các ghi chú "mã chưa lên main" bên dưới là ghi chú cũ (đóng góp) -->
 
 ## A. VFER, UIF/View
 
@@ -42,18 +43,22 @@ Bàn làm việc theo vai (BL-25) và khung chứng từ chung (BL-27) do lane 3
 | BL-22 | Thẻ, mục ghim, bộ lọc của tôi lưu trên máy chủ | L1-12 | L2-C02 | ✅ |
 | BL-23 | Dải ghế đang ngồi, đổi ghế, xem trước ảnh hưởng | — | UAT66, UAT67 | ✅ |
 <!-- [2026-12-21 03:09 PM Võ Hoàng] BL-23 — xong (#2326 vào dev, UAT66 + UAT67 9/9 đạt; mã chưa lên main), trả chỗ (feat/bl-23-dai-ghe); một ghế cho mỗi lần ghi, hết hạn theo giờ, nhật ký đổi ghế chờ lane 1 (YC-L1-BL23-1..3); `bang.ts` trả về dòng SC-UI-5 (đóng góp) -->
-| L2-01 | Ghế uỷ quyền hết giờ thì tự rời, có thông báo | L1-02, BL-23 | UAT63 | ⛔ |
+| L2-01 | Ghế uỷ quyền hết giờ thì tự rời, có thông báo | L1-02, BL-23 | UAT63 | 🟡 |
 <!-- [2026-12-22 11:16 AM Võ Hoàng] L2-01 — nhận việc (feat/l2-01-ghe-het-gio); làm trước phần web theo ngày, giờ phút chờ lõi 0.9.9 (L1-17) (đóng góp) -->
 <!-- [2026-12-22 11:55 AM Võ Hoàng] L2-01 — chặn, chờ lõi 0.9.9 vào app. Đã xong: #2416 vào dev — tới giờ hết (theo ngày: 00:00 giờ VN ngày sau "đến ngày") tự rời về ghế kế toán chi nhánh, nạp lại quyền ẩn nút duyệt, xét lại khi mở lại cửa sổ, dải vàng, nhãn "Chỉ xem"; ghe-cua-toi trả `bayGio`, `tuLuc` / `denLuc`; web 13/13, API 5 đạt (EX10 theo ngày: gọi thẳng lệnh duyệt quá hạn bị từ chối). Còn: 3 ca giờ phút viết sẵn, bỏ qua tới khi lên bản. Chờ lane 1: L1-17 (đưa open-silk 0.9.9 vào app, gồm migration 0028), YC-L1-L201-1 (SQL tự viết trên `user_role_assignments` ở quyen-chi-nhanh.ts ~377, ~461 và role-assignment.service.ts ~58 đọc `valid_until`). Mã chưa lên main; trả chỗ (đóng góp) -->
-| BL-24 | Phiếu dở trên máy chủ, nhận ra chứng từ gốc đã đổi, bàn giao | BL-20, L1-12 | UAT68, UAT70, UAT71, UAT82 | ⛔ |
+<!-- [2026-12-23 09:26 AM Võ Hoàng] L2-01 — ⛔ → 🟡: main ghim lõi 0.9.11 (có migration 0028 giờ phút), chạy lại không còn ca bỏ qua — API 8/8 (gồm 3 ca giờ phút UAT63 / EX10), web 13/13, UAT63 đạt. Giữ 🟡: EX10 theo giờ phút chờ lane 1 đóng YC-L1-L201-1 (SQL quyền tự viết đọc `valid_until`) (đóng góp) -->
+| BL-24 | Phiếu dở trên máy chủ, nhận ra chứng từ gốc đã đổi, bàn giao | BL-20, L1-12 | UAT68, UAT70, UAT71, UAT82 | 🟡 |
 <!-- [2026-12-22 11:16 AM Võ Hoàng] BL-24 — nhận việc (feat/bl-24-phieu-do-may-chu); `core.draft.*` chờ app lên bản lõi có draft-actions (L1-17) (đóng góp) -->
 <!-- [2026-12-22 12:08 PM Võ Hoàng] BL-24 — chặn, chờ lõi có draft-actions vào app. Đã xong: #2421 vào dev — phiếu dở lên máy chủ qua `core.draft.*` (tự bật khi lên bản), kết phiên đẩy lên rồi xoá khỏi máy, người sau không thấy (UAT70), hộp bàn giao và nhận (UAT82, máy chủ từ chối người thiếu quyền), nhận hàng chuyển kho biết gốc đổi: so sánh, khoá Xác nhận, `receive` từ chối `expectedRev` lệch, không ghi gì (UAT71 kho 4/4); web 10/10; kiểm trình duyệt với máy chủ giả đạt. Còn: 6 ca API trên `core.draft.*` viết sẵn, bỏ qua tới khi lên bản; danh sách người nhận chưa lọc theo quyền. Chờ lane 1: YC-L1-BL24-1 (nâng lõi, gộp với #895 của BL-28 / L1-17), YC-L1-BL24-2 (DRAFT_ACTIONS, gác catalog:read), YC-L1-BL24-3 (`core.draft.candidates`) — bl-24-thiet-ke.md. Mã chưa lên main; trả chỗ (đóng góp) -->
+<!-- [2026-12-23 09:26 AM Võ Hoàng] BL-24 — ⛔ → 🟡: main ghim lõi 0.9.11 (có `core.draft.*`), chạy lại không còn ca bỏ qua — API phiếu dở 7/7 + gốc đổi 4/4, web 10/10; UAT68, UAT70, UAT71, UAT82 đạt (ca thủ kho / thu ngân lưu phiếu dở cũng đạt). Giữ 🟡: danh sách người nhận bàn giao chưa lọc theo quyền, chờ lane 1 YC-L1-BL24-3 (`core.draft.candidates`, lõi 0.9.11 chưa có) (đóng góp) -->
 | BL-26 | Thẻ xét lại quyền khi đổi ghế | BL-23 | UAT69 | ✅ |
 <!-- [2026-12-21 03:58 PM Võ Hoàng] BL-26 — nhận việc (feat/bl-26-xet-quyen-the) (đóng góp) -->
 <!-- [2026-12-21 04:17 PM Võ Hoàng] BL-26 — xong (#2334 vào dev, UAT69 6/6 đạt; mã chưa lên main), trả chỗ (feat/bl-26-xet-quyen-the); `bang.ts` trả về dòng SC-UI-5 (đóng góp) -->
-| BL-28 | Bộ lọc dùng chung theo vai | BL-22 | UAT80 | ⛔ |
+| BL-28 | Bộ lọc dùng chung theo vai | BL-22 | UAT80 | ✅ |
 <!-- [2026-12-22 08:45 AM Võ Hoàng] BL-28 — nhận việc (feat/bl-28-bo-loc-theo-vai); phần lọc theo vai ở lõi open-silk (#894 giữ chỗ) (đóng góp) -->
 <!-- [2026-12-22 09:14 AM Võ Hoàng] BL-28 — chặn, chờ lõi phát hành bản có open-silk #895 (lọc theo vai). Đã xong: lõi #895 đã gộp; app #2405 vào dev (bộ lọc dùng chung qua máy chủ, ca theo vai viết sẵn, bỏ qua tới khi lên bản; chạy thử với lõi mới 4/4). Còn: lên bản lõi, ô chọn vai (`SharedRolesProvider`), nạp báo cáo UAT80. Mã chưa lên main; trả chỗ (đóng góp) -->
+<!-- [2026-12-23 09:23 AM Võ Hoàng] BL-28 — nhận lại (feat/bl-28-chon-vai): app đã ghim lõi 0.9.11 (có `roles` ở `core.views.shared`, `SharedRolesProvider`); làm ô chọn vai và chạy UAT80 theo vai (đóng góp) -->
+<!-- [2026-12-23 09:31 AM Võ Hoàng] BL-28 — xong (#2405 + #2499 vào dev, mã chưa lên main): ô chọn vai khi chia sẻ bằng `SharedRolesProvider` của lõi 0.9.11, vai lấy từ ROLES, nhãn vi + en; máy chủ lõi lọc theo vai, vai lạ bị từ chối. UAT80 API 5/5 (không ca bỏ qua) + web 6/6 đạt; chưa thử trên trình duyệt. Trả chỗ (feat/bl-28-chon-vai) (đóng góp) -->
 | L2-02 | Phía POS của vai mẫu **Cửa hàng trưởng** (`store-lead`): vai mang quyền duyệt chốt Store Day cuối ngày cho các cửa hàng mình quản lý (giữ theo chi nhánh); POS và màn phân quyền hiện đúng vai, đúng phạm vi. Làm sau BA-G3-1 | — | — | ☐ |
 <!-- [2026-12-22 10:59 PM Johnny Chu - Chu Hoàng Anh] BA-G3-1 — chủ chốt 22/12: khai vai mẫu store-lead; lane 2 (H-Joyy) nắm và bổ sung phía POS. Lõi: nghĩa vụ `pos.close-day` (tắt mặc định), quyền ký `pos:close-day`, quyền mở lại `pos:close-day-reopen` là của kế toán trưởng, không thuộc vai này. Thiết kế: ../van-hanh-chuoi/BA-G3-1-DONG-NGAY-BAN-LAM-VIEC.md -->
 
