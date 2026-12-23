@@ -295,12 +295,13 @@ export const catalogMoreWriteActions: AnyActionDef[] = [
   // [2026-12-15 03:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-028: cài đặt chung phạm vi giá bán tự động — một giá toàn quốc / theo chi nhánh (ô chọn ở DM14);
   // đổi xong ghi lại giá tự động ngay trong cùng giao dịch (đóng góp)
   defineAction({
-    id: 'core.price-list.auto-scope', title: 'Đổi phạm vi giá bán tự động: một giá toàn quốc / theo chi nhánh', tags,
+    // [2026-12-23 10:36 AM Võ Hoàng] NGHIEM-THU — NT-DM-030: scope branch = theo đơn vị ở các cấp đã tích (levels: tên cấp DM16; không gửi = giữ cấp đang lưu) (đóng góp)
+    id: 'core.price-list.auto-scope', title: 'Đổi phạm vi giá bán tự động: một giá toàn quốc / theo đơn vị ở các cấp tổ chức đã chọn', tags,
     permission: 'settings:write', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
-    input: z.object({ scope: z.enum(['company', 'branch']) }), output: anyOut,
+    input: z.object({ scope: z.enum(['company', 'branch']), levels: z.array(z.string().trim().min(1).max(60)).max(20).optional() }), output: anyOut,
     expose: { http: { method: 'PUT', path: '/api/v1/catalog/price-lists/auto-scope' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'price_list' },
-    handler: async (ctx, input) => sameTx(ctx.data.tx, (trx) => datPhamViGia(trx, ctx.legacyAuth.tenantId, ctx.legacyAuth.actor, input.scope)),
+    handler: async (ctx, input) => sameTx(ctx.data.tx, (trx) => datPhamViGia(trx, ctx.legacyAuth.tenantId, ctx.legacyAuth.actor, input.scope, input.levels)),
   }),
   defineAction({
     id: 'core.catalog-product.save', title: 'Lưu trọn một mặt hàng (units = thay cả bộ đơn vị tính; giá bán khai ở DM14, không ghi qua lệnh này)', tags,

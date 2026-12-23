@@ -145,24 +145,30 @@ export async function giaVonApGia(trx: Db, tenantId: string, skus?: string[]) {
 //   không có gì thì cảnh báo, giữ giá cũ. Các giá NCC ở mức được dùng chênh nhau trên 15% thì cảnh báo (vẫn ghi theo giá cao nhất) (đóng góp)
 export const CHENH_GIA_NCC_PCT = 15;
 export type PhamViGiaTuDong = 'company' | 'branch';
-type DonVi = { id: string; code: string; name: string; parent: string | null; label: string; active: boolean; unit: string | null };
+type DonVi = { id: string; code: string; name: string; parent: string | null; label: string; levelName: string; active: boolean; unit: string | null };
 const boDau = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').trim().toLowerCase();
-export interface ChiNhanh { code: string; name: string; /** Mã của chi nhánh + mọi đơn vị bên dưới. */ subtree: string[]; /** Mã các cấp trên, gần trước; gốc cây cuối. */ up: string[]; groups: string[] }
+export interface ChiNhanh { code: string; name: string; /** Tên cấp ở DM16 (Miền, Tỉnh, Chi nhánh…) — NT-DM-030. */ level: string; /** Mã của đơn vị + các đơn vị bên dưới (trừ nhánh con đã có bảng riêng). */ subtree: string[]; /** Mã các cấp trên, gần trước; gốc cây cuối. */ up: string[]; groups: string[] }
 
-/** Các chi nhánh (đang dùng) của đơn vị, kèm cây con, chuỗi cấp trên, nhóm tính giá vốn. */
-export async function chiNhanhCuaDonVi(trx: Db, tenantId: string): Promise<ChiNhanh[]> {
+// [2026-12-23 10:35 AM Võ Hoàng] NGHIEM-THU — NT-DM-030 (chốt 23/12): đơn vị có bảng giá tự động riêng = đơn vị đang dùng ở MỘT HAY NHIỀU cấp đã tích
+//   (tên cấp DM16: Miền, Vùng, Tỉnh, Chi nhánh…), không còn cứng chữ "Chi nhánh". Cấp lồng nhau được: shop lấy bảng của đơn vị gần nhất phía trên
+//   (khung nhìn branch_prices 0251). Không truyền levels thì đọc cấp đã lưu ở bảng tự động toàn công ty (0266) (đóng góp)
+/** Các đơn vị (đang dùng) có bảng giá tự động riêng theo cấp đã tích, kèm cây con, chuỗi cấp trên, nhóm tính giá vốn. */
+export async function chiNhanhCuaDonVi(trx: Db, tenantId: string, levels?: readonly string[]): Promise<ChiNhanh[]> {
+  const cap = new Set((levels ?? (await docCapGia(trx, tenantId))).map(boDau).filter(Boolean));
   const ds = (await sql<{ id: string; code: string; name: string; unit_parent_id: string | null; level_label: string; is_active: boolean; accounting_unit_id: string | null }>`
     SELECT id::text, code, name, unit_parent_id::text, level_label, is_active, accounting_unit_id::text FROM branches WHERE tenant_id = ${tenantId}`.execute(trx)).rows
-    .map((r): DonVi => ({ id: r.id, code: r.code, name: r.name, parent: r.unit_parent_id, label: boDau(r.level_label ?? ''), active: r.is_active, unit: r.accounting_unit_id }));
+    .map((r): DonVi => ({ id: r.id, code: r.code, name: r.name, parent: r.unit_parent_id, label: boDau(r.level_label ?? ''), levelName: (r.level_label ?? '').trim(), active: r.is_active, unit: r.accounting_unit_id }));
   const byId = new Map(ds.map((d) => [d.id, d]));
   const con = new Map<string, DonVi[]>();
   for (const d of ds) if (d.parent) con.set(d.parent, [...(con.get(d.parent) ?? []), d]);
-  const cay = (d: DonVi): DonVi[] => { const out = [d]; for (let i = 0; i < out.length && i < 100_000; i++) out.push(...(con.get(out[i]!.id) ?? [])); return out; };
-  return ds.filter((d) => d.active && d.label === 'chi nhanh').sort((a, b) => a.code.localeCompare(b.code)).map((cn) => {
+  // Cấp lồng nhau: cây con dừng ở đơn vị con có bảng riêng (vd Miền không gộp giá nhập / giá vốn của Tỉnh đã có bảng riêng) — NT-DM-030
+  const coBang = (d: DonVi) => d.active && cap.has(d.label);
+  const cay = (d: DonVi): DonVi[] => { const out = [d]; for (let i = 0; i < out.length && i < 100_000; i++) out.push(...(con.get(out[i]!.id) ?? []).filter((c) => !coBang(c))); return out; };
+  return ds.filter(coBang).sort((a, b) => a.code.localeCompare(b.code)).map((cn) => {
     const sub = cay(cn);
     const up: string[] = [];
     for (let x = cn.parent ? byId.get(cn.parent) : undefined, n = 0; x && n < 40; x = x.parent ? byId.get(x.parent) : undefined, n++) up.push(x.code);
-    return { code: cn.code, name: cn.name, subtree: sub.map((d) => d.code), up, groups: [...new Set(sub.filter((d) => d.active).map((d) => d.unit ?? '0'))] };
+    return { code: cn.code, name: cn.name, level: cn.levelName, subtree: sub.map((d) => d.code), up, groups: [...new Set(sub.filter((d) => d.active).map((d) => d.unit ?? '0'))] };
   });
 }
 
@@ -215,6 +221,16 @@ export async function docPhamViGia(trx: Db, tenantId: string): Promise<PhamViGia
   const r = (await sql<{ auto_scope: string }>`
     SELECT auto_scope FROM price_lists WHERE tenant_id = ${tenantId} AND is_auto AND auto_branch_code = ''`.execute(trx)).rows[0];
   return r?.auto_scope === 'branch' ? 'branch' : 'company';
+}
+
+// [2026-12-23 10:35 AM Võ Hoàng] NGHIEM-THU — NT-DM-030: các cấp có bảng giá tự động riêng (0266); bản cũ chưa lưu cấp = "Chi nhánh" như 0251 (đóng góp)
+export const CAP_MAC_DINH = 'Chi nhánh';
+/** Tên cấp đã tích (giữ chữ như DM16). Chưa lưu = [Chi nhánh]. */
+export async function docCapGia(trx: Db, tenantId: string): Promise<string[]> {
+  const r = (await sql<{ auto_levels: string[] | null }>`
+    SELECT auto_levels FROM price_lists WHERE tenant_id = ${tenantId} AND is_auto AND auto_branch_code = ''`.execute(trx)).rows[0];
+  const ds = (r?.auto_levels ?? []).map((x) => x.trim()).filter(Boolean);
+  return ds.length ? ds : [CAP_MAC_DINH];
 }
 
 export interface DongDeXuat {
@@ -310,12 +326,27 @@ export async function markupInsight(trx: Db, tenantId: string, kind: Loai, code:
 // công ty (khung nhìn 0245); mã chưa có giá vốn thì lấy giá mua NCC (giaVonApGia) — lưu mặt hàng mới là có ngay dòng giá tự động (đóng góp)
 export const MA_BANG_TU_DONG = 'TU-DONG';
 
+// [2026-12-23 10:35 AM Võ Hoàng] NGHIEM-THU — NT-DM-030 (góp ý 23/12): ghi chú bảng tự động trước đây chỉ ghi lúc TẠO bảng → bảng tạo trước 14/12 còn câu của
+//   công thức cũ (UAT: "× (1 + thuế), làm tròn lên 1.000 đ") trong khi giá đã tính theo công thức mới. Mỗi lần ghi lại giá, ghi chú là câu
+//   phần mềm từng tự ghi thì thay bằng câu của công thức đang chạy; ghi chú người dùng tự sửa giữ nguyên (đóng góp)
+export const GHI_CHU_TOAN_QUOC = 'Giá bán cố định — phần mềm tự ghi: giá vốn × (1 + % lãi) × (1 + thuế bán ra), làm tròn gần nhất 500 đ';
+export const ghiChuDonVi = (cn: Pick<ChiNhanh, 'code' | 'level'>) =>
+  `Giá bán cố định của ${cn.level || 'đơn vị'} ${cn.code} — phần mềm tự ghi: giá nhập NCC của ${cn.level ? cn.level.toLowerCase() : 'đơn vị'} (chưa có thì cấp trên, Công ty, giá vốn bình quân) × (1 + % lãi) × (1 + thuế bán ra), làm tròn gần nhất 500 đ`;
+/** Ghi chú do phần mềm tự ghi (mọi bản từng có), không phải chữ người dùng gõ. */
+export const laGhiChuTuDong = (note: string | null | undefined) => {
+  const n = (note ?? '').trim();
+  return n === '' || n.startsWith('Phần mềm tự ghi: giá vốn') || /^Giá bán cố định( của [^—]+)? — phần mềm tự ghi:/.test(n);
+};
+async function chuanGhiChu(trx: Db, tenantId: string, code: string, note: string | null, dung: string) {
+  if (note !== dung && laGhiChuTuDong(note)) await sql`UPDATE price_lists SET note = ${dung}, updated_at = now() WHERE tenant_id = ${tenantId} AND code = ${code}`.execute(trx);
+}
+
 export async function bangGiaTuDong(trx: Db, tenantId: string): Promise<string> {
   // [2026-12-15 03:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-028: nhiều bảng tự động (mỗi chi nhánh một) — bảng toàn công ty là auto_branch_code rỗng (đóng góp)
-  const co = (await sql<{ code: string }>`SELECT code FROM price_lists WHERE tenant_id = ${tenantId} AND is_auto AND auto_branch_code = ''`.execute(trx)).rows[0];
-  if (co) return co.code;
+  const co = (await sql<{ code: string; note: string | null }>`SELECT code, note FROM price_lists WHERE tenant_id = ${tenantId} AND is_auto AND auto_branch_code = ''`.execute(trx)).rows[0];
+  if (co) { await chuanGhiChu(trx, tenantId, co.code, co.note, GHI_CHU_TOAN_QUOC); return co.code; }
   await trx.insertInto('price_lists').values({ tenant_id: tenantId, code: MA_BANG_TU_DONG, name: 'Bảng giá tự động (theo tỷ lệ lãi)', is_auto: true,
-    note: 'Giá bán cố định — phần mềm tự ghi: giá vốn × (1 + % lãi) × (1 + thuế bán ra), làm tròn gần nhất 500 đ' }).onConflict((oc) => oc.columns(['tenant_id', 'code']).doNothing()).execute();
+    note: GHI_CHU_TOAN_QUOC }).onConflict((oc) => oc.columns(['tenant_id', 'code']).doNothing()).execute();
   const lai = await trx.selectFrom('price_lists').select(['code', 'is_auto']).where('tenant_id', '=', tenantId).where('code', '=', MA_BANG_TU_DONG).executeTakeFirst();
   if (!lai?.is_auto) throw Errors.conflict(`Mã bảng giá ${MA_BANG_TU_DONG} đang dùng cho bảng giá khác — đổi mã bảng giá đó để phần mềm tạo bảng giá tự động`);
   return lai.code;
@@ -323,9 +354,10 @@ export async function bangGiaTuDong(trx: Db, tenantId: string): Promise<string> 
 
 /** Bảng tự động của một chi nhánh (tạo nếu chưa có, bật Đang dùng). Mã TU-DONG-<mã chi nhánh>. */
 async function bangGiaTuDongChiNhanh(trx: Db, tenantId: string, cn: ChiNhanh): Promise<string> {
-  const co = (await sql<{ code: string; is_active: boolean }>`
-    SELECT code, is_active FROM price_lists WHERE tenant_id = ${tenantId} AND is_auto AND auto_branch_code = ${cn.code}`.execute(trx)).rows[0];
+  const co = (await sql<{ code: string; is_active: boolean; note: string | null }>`
+    SELECT code, is_active, note FROM price_lists WHERE tenant_id = ${tenantId} AND is_auto AND auto_branch_code = ${cn.code}`.execute(trx)).rows[0];
   if (co) {
+    await chuanGhiChu(trx, tenantId, co.code, co.note, ghiChuDonVi(cn));
     if (!co.is_active) await sql`UPDATE price_lists SET is_active = true, updated_at = now() WHERE tenant_id = ${tenantId} AND code = ${co.code}`.execute(trx);
     return co.code;
   }
@@ -334,7 +366,7 @@ async function bangGiaTuDongChiNhanh(trx: Db, tenantId: string, cn: ChiNhanh): P
   if (trung) throw Errors.conflict(`Mã bảng giá ${code} đang dùng cho bảng giá khác — đổi mã bảng giá đó để phần mềm tạo bảng giá tự động của chi nhánh ${cn.code}`);
   await sql`INSERT INTO price_lists (tenant_id, code, name, is_auto, auto_branch_code, note)
     VALUES (${tenantId}, ${code}, ${`Bảng giá tự động — ${cn.name}`}, true, ${cn.code},
-            ${`Giá bán cố định của chi nhánh ${cn.code} — phần mềm tự ghi: giá nhập NCC của chi nhánh (chưa có thì cấp trên, Công ty, giá vốn chi nhánh) × (1 + % lãi) × (1 + thuế bán ra), làm tròn gần nhất 500 đ`})`.execute(trx);
+            ${ghiChuDonVi(cn)})`.execute(trx);
   return code;
 }
 
@@ -413,8 +445,9 @@ export async function capNhatGiaTuDong(trx: Db, tenantId: string, actor: string,
   const ctx = { rows, pct, thue };
   const toanQuoc = await ghiBangTuDong(trx, tenantId, actor, code, ctx, await giaVonApGia(trx, tenantId, skus), skus);
   const scope = await docPhamViGia(trx, tenantId);
-  const cns = scope === 'branch' ? await chiNhanhCuaDonVi(trx, tenantId) : [];
-  const lists: { code: string; branchCode: string; name: string; saved: number; removed: number }[] = [];
+  const levels = scope === 'branch' ? await docCapGia(trx, tenantId) : [];
+  const cns = scope === 'branch' ? await chiNhanhCuaDonVi(trx, tenantId, levels) : [];
+  const lists: { code: string; branchCode: string; name: string; level: string; saved: number; removed: number }[] = [];
   const warnings = [...toanQuoc.warnings];
   if (cns.length) {
     const dong = await dongGiaMua(trx, tenantId, skus);
@@ -424,9 +457,9 @@ export async function capNhatGiaTuDong(trx: Db, tenantId: string, actor: string,
       const { von, spread } = await giaGocChiNhanh(trx, tenantId, cn, skus, dong);
       const chenh: CanhBaoGia[] = spread.filter((s) => donVi.has(s.sku)).map((s) => ({ sku: s.sku, name: donVi.get(s.sku)!.name, unit: donVi.get(s.sku)!.unit, keptPrice: null, code: 'chenh-ncc', list: bang, branchCode: cn.code,
         spread: { pct: s.pct, min: Math.round(s.min), max: Math.round(s.max), level: s.level },
-        reason: `CN ${cn.code}: giá nhập NCC (${s.level}) chênh ${s.pct}% — thấp nhất ${vnd(s.min)}, cao nhất ${vnd(s.max)} / ĐVT gốc; vẫn ghi theo giá cao nhất, kiểm lại dòng giá ở MH38` }));
+        reason: `${cn.level || 'CN'} ${cn.code}: giá nhập NCC (${s.level}) chênh ${s.pct}% — thấp nhất ${vnd(s.min)}, cao nhất ${vnd(s.max)} / ĐVT gốc; vẫn ghi theo giá cao nhất, kiểm lại dòng giá ở MH38` }));
       const kq = await ghiBangTuDong(trx, tenantId, actor, bang, ctx, von, skus, cn.code, chenh);
-      lists.push({ code: bang, branchCode: cn.code, name: cn.name, saved: kq.saved, removed: kq.removed });
+      lists.push({ code: bang, branchCode: cn.code, name: cn.name, level: cn.level, saved: kq.saved, removed: kq.removed });
       warnings.push(...kq.warnings);
     }
   }
@@ -435,21 +468,29 @@ export async function capNhatGiaTuDong(trx: Db, tenantId: string, actor: string,
   await sql`UPDATE price_lists SET is_active = false, updated_at = now()
      WHERE tenant_id = ${tenantId} AND is_auto AND auto_branch_code <> '' AND is_active
        AND NOT (auto_branch_code IN (${sql.join(dangDung.length ? dangDung : [''])}))`.execute(trx);
-  return { code, saved: toanQuoc.saved + lists.reduce((s, l) => s + l.saved, 0), removed: toanQuoc.removed + lists.reduce((s, l) => s + l.removed, 0), warnings, scope, lists,
+  return { code, saved: toanQuoc.saved + lists.reduce((s, l) => s + l.saved, 0), removed: toanQuoc.removed + lists.reduce((s, l) => s + l.removed, 0), warnings, scope, levels, lists,
     national: { code, saved: toanQuoc.saved, removed: toanQuoc.removed } };
 }
 
 // [2026-12-15 03:00 PM Võ Hoàng] NGHIEM-THU — NT-DM-028: đổi cài đặt chung phạm vi giá bán tự động (ô chọn ở DM14) — ghi cờ ở bảng toàn công ty,
 // nhật ký trước / sau, rồi ghi lại giá tự động ngay trong cùng giao dịch (theo chi nhánh: tạo / điền bảng từng chi nhánh) (đóng góp)
-export async function datPhamViGia(trx: Db, tenantId: string, actor: string, scope: PhamViGiaTuDong) {
+// [2026-12-23 10:36 AM Võ Hoàng] NGHIEM-THU — NT-DM-030: theo đơn vị → nhận các cấp đã tích (levels; không gửi = giữ cấp đang lưu, mặc định Chi nhánh);
+//   cấp phải có ít nhất một đơn vị đang dùng; nhật ký trước / sau gồm cả cấp (đóng góp)
+export async function datPhamViGia(trx: Db, tenantId: string, actor: string, scope: PhamViGiaTuDong, levels?: readonly string[]) {
   const code = await bangGiaTuDong(trx, tenantId);
   const truoc = await docPhamViGia(trx, tenantId);
-  if (truoc !== scope) {
-    await sql`UPDATE price_lists SET auto_scope = ${scope}, updated_at = now() WHERE tenant_id = ${tenantId} AND code = ${code}`.execute(trx);
-    await writeAudit(trx, { tenantId, actor, action: 'catalog.price_list.auto_scope', objectType: 'price_list', objectId: code, before: { scope: truoc }, after: { scope } });
+  const capTruoc = await docCapGia(trx, tenantId);
+  const cap = scope === 'branch' ? [...new Map((levels ?? capTruoc).map((x) => x.trim()).filter(Boolean).map((x) => [boDau(x), x])).values()] : capTruoc;
+  if (scope === 'branch') {
+    if (!cap.length) throw Errors.validation('Chọn ít nhất một cấp tổ chức có bảng giá riêng (vd Miền, Tỉnh, Chi nhánh)');
+    const dv = await chiNhanhCuaDonVi(trx, tenantId, cap);
+    const thieu = cap.filter((c) => !dv.some((d) => boDau(d.level) === boDau(c)));
+    if (thieu.length) throw Errors.validation(`Chưa có đơn vị đang dùng nào ở cấp ${thieu.map((c) => `"${c}"`).join(', ')} (tên cấp ở DM16 Sơ đồ tổ chức) — khai tên cấp cho đơn vị trước hoặc bỏ tích cấp đó`);
   }
-  if (scope === 'branch' && !(await chiNhanhCuaDonVi(trx, tenantId)).length) {
-    throw Errors.validation('Chưa có đơn vị nào đặt tên cấp "Chi nhánh" ở sơ đồ tổ chức — khai tên cấp cho các chi nhánh trước khi chọn giá theo chi nhánh');
+  const doiCap = scope === 'branch' && (cap.length !== capTruoc.length || cap.some((c, i) => c !== capTruoc[i]));
+  if (truoc !== scope || doiCap) {
+    await sql`UPDATE price_lists SET auto_scope = ${scope}, auto_levels = ${cap}::text[], updated_at = now() WHERE tenant_id = ${tenantId} AND code = ${code}`.execute(trx);
+    await writeAudit(trx, { tenantId, actor, action: 'catalog.price_list.auto_scope', objectType: 'price_list', objectId: code, before: { scope: truoc, levels: capTruoc }, after: { scope, levels: cap } });
   }
   return capNhatGiaTuDong(trx, tenantId, actor);
 }
