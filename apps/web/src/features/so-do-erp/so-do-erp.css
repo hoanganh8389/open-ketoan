@@ -1,6 +1,8 @@
 /* [2026-12-23 03:40 AM Nguyễn Văn Thủy] BL-25 — Sơ đồ ERP: làn × giai đoạn, mũi tên luồng chứng từ, ô của tôi (đóng góp) */
 .erp-map { display: grid; gap: 12px; }
-.erp-filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.erp-top { display: flex; align-items: flex-start; gap: 12px; }
+.erp-top > .page-header { flex: 0 0 auto; margin: 0; }
+.erp-filter { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .erp-legend { flex: 1 1 320px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 12px; padding-bottom: 6px; }
 .erp-legend > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .erp-lg-mine { font-size: 10px; padding: 0 5px; border-radius: 8px; background: #2563eb; color: #fff; }

@@ -95,11 +95,14 @@ export function SoDoErpPage() {
 
   return (
     <div className="erp-map">
-      <PageHeader title={t('ketoan:erp.title')} code="HT00" subtitle={t('ketoan:erp.subtitle')} />
-      <div className="erp-filter">
-        <DateRange from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); }} />
-        <BranchSelect value={branch} onChange={setBranch} multiple={false} />
-        <ChuGiai />
+      {/* Một hàng: bộ lọc + chú giải bên trái, nút của màn bên phải — không để hàng tiêu đề trống. */}
+      <div className="erp-top">
+        <div className="erp-filter">
+          <DateRange from={from} to={to} onChange={(a, b) => { setFrom(a); setTo(b); }} />
+          <BranchSelect value={branch} onChange={setBranch} multiple={false} />
+          <ChuGiai />
+        </div>
+        <PageHeader title={t('ketoan:erp.title')} code="HT00" subtitle={t('ketoan:erp.subtitle')} />
       </div>
       <ErrorBox error={q.error ? String(q.error) : null} />
       <BangSoDo ve={ve} hover={hover} setHover={setHover} stepEdges={stepEdges} perStep={perStep} mine={mine} reachable={reachable} onOpen={setOpen} />
