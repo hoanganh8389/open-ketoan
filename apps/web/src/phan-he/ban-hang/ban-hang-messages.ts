@@ -209,7 +209,7 @@ export const CHU_BAN_HANG = {
     'phieu.mock_bold': 'không còn dùng',
     'phieu.mock_after': 'và không chuyển sang sổ — lập lại nếu cần.',
     'phieu.got_it': 'Đã hiểu',
-    'phieu.sale_subtitle': 'Phiếu bán buôn, bán nợ, bán ngoài quầy: số theo cửa hàng, duyệt là vào sổ, bỏ duyệt là đảo bút toán (để trống thu tiền = ghi công nợ)',
+    'phieu.sale_subtitle': 'Phiếu bán buôn, bán nợ, bán ngoài quầy: số theo cửa hàng, duyệt là vào sổ, sửa bằng Lập điều chỉnh, huỷ là đảo bút toán (để trống thu tiền = ghi công nợ)',
     'phieu.return_subtitle': 'Khách trả lại hàng: ghi số phiếu bán gốc để nối và không trả quá số đã bán; trả tiền khách (để trống = trừ công nợ)',
     // ── Luồng bán hàng ─────────────────────────────────────────────────
     'luong.n_errors': '{n} lỗi',
@@ -415,7 +415,7 @@ export const CHU_BAN_HANG = {
     'phieu.mock_bold': 'are no longer used',
     'phieu.mock_after': 'and are not moved to the books — create them again if needed.',
     'phieu.got_it': 'Got it',
-    'phieu.sale_subtitle': 'Wholesale, credit and off-counter sales slips: numbered per store, approving posts to the books, unapproving reverses the entry (leave payment blank = record a receivable)',
+    'phieu.sale_subtitle': 'Wholesale, credit and off-counter sales slips: numbered per store, approving posts to the books, corrections go through an adjustment, cancelling reverses the entry (leave payment blank = record a receivable)',
     'phieu.return_subtitle': 'Customer returns: enter the original sales slip number to link it and not return more than was sold; refund the customer (leave blank = reduce the receivable)',
     'luong.n_errors': '{n} errors',
     'luong.n_pending': '{n} pending',

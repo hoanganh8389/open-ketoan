@@ -488,12 +488,15 @@ export async function cancelInvoice(trx: Db, tenantId: string, actor: string, id
 
 export async function listAliases(trx: Db, tenantId: string, partnerCode?: string): Promise<(ItemAlias & { productName: string })[]> {
   let q = trx.selectFrom('supplier_item_aliases as a').leftJoin('products as p', (j) => j.onRef('p.tenant_id', '=', 'a.tenant_id').onRef('p.sku', '=', 'a.sku'))
-    .select(['a.id', 'a.partner_code', 'a.ncc_sku', 'a.ncc_name', 'a.ncc_unit', 'a.sku', 'a.unit', 'a.hits', 'a.source', 'a.last_seen_at', 'a.created_by', 'a.updated_by', 'a.created_at', 'a.updated_at', 'p.name'])
+    .select(['a.id', 'a.partner_code', 'a.ncc_sku', 'a.ncc_name', 'a.ncc_unit', 'a.sku', 'a.unit', 'a.hits', 'a.source', 'a.last_seen_at', 'a.created_by', 'a.updated_by', 'a.created_at', 'a.updated_at', 'p.name',
+      // [2026-12-23 04:10 PM Nguyễn Văn Thủy] LOI-HDSD-#61 — người dạy hiện tên người dùng thay cho "user:<id>" (như cột Người duyệt của hộp ghép mã) (đóng góp)
+      sql<string | null>`(SELECT u.full_name FROM users u WHERE u.tenant_id = a.tenant_id AND 'user:' || u.id = a.created_by)`.as('created_name'),
+      sql<string | null>`(SELECT u.full_name FROM users u WHERE u.tenant_id = a.tenant_id AND 'user:' || u.id = a.updated_by)`.as('updated_name')])
     .where('a.tenant_id', '=', tenantId);
   if (partnerCode) q = q.where('a.partner_code', '=', partnerCode);
   const rows = await q.orderBy('a.partner_code').orderBy('a.ncc_name').execute();
   return rows.map((r) => ({ id: String(r.id), partnerCode: r.partner_code, nccSku: r.ncc_sku, nccName: r.ncc_name, nccUnit: r.ncc_unit, sku: r.sku, unit: r.unit, hits: r.hits, source: r.source as ItemAlias['source'],
-    lastSeenAt: ts(r.last_seen_at), createdBy: r.created_by, updatedBy: r.updated_by, createdAt: ts(r.created_at), updatedAt: ts(r.updated_at), productName: r.name ?? '' }));
+    lastSeenAt: ts(r.last_seen_at), createdBy: r.created_name || r.created_by, updatedBy: r.updated_name || r.updated_by, createdAt: ts(r.created_at), updatedAt: ts(r.updated_at), productName: r.name ?? '' }));
 }
 
 export async function deleteAlias(trx: Db, tenantId: string, actor: string, id: string) {

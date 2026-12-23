@@ -15,7 +15,7 @@ Các màn dùng chung một cách làm:
 ## Danh sách
 
 - Lọc: khoảng ngày (mặc định từ đầu tháng), chi nhánh, trạng thái (Nháp / Đã duyệt), ô tìm (số phiếu, đối tượng, số hoá đơn, ghi chú).
-- Nút (BH10, BH11 — như màn Kho): **+ Thêm** · **Sửa** (hoặc bấm đúp dòng; phiếu đã duyệt chỉ **Xem**) · **In** · **Nạp** · **Xuất Excel**. Nút chỉ hiện khi tài khoản có quyền thao tác đó của màn (Hệ thống → Phân quyền, HT12). Chứng từ không xoá — phiếu đã duyệt thì **Bỏ duyệt** trong phiếu.
+- Nút (BH10, BH11 — như màn Kho): **+ Thêm** · **Sửa** (hoặc bấm đúp dòng; phiếu đã duyệt chỉ **Xem**) · **In** · **Nạp** · **Xuất Excel**. Nút chỉ hiện khi tài khoản có quyền thao tác đó của màn (Hệ thống → Phân quyền, HT12). Chứng từ không xoá — phiếu đã duyệt sửa bằng **Lập điều chỉnh**, huỷ bằng **Huỷ** (đảo) trong phiếu.
 - Cột: ngày, số phiếu, chi nhánh, kho, khách, hoá đơn, số dòng, tiền hàng, thuế, tổng, trạng thái, **phiếu gốc** (BH11), **đã thu / còn nợ** (BH11: đã trả / trừ công nợ), **người lập, người duyệt, ngày duyệt**, ghi chú.
 - Phiếu nháp hiện chữ mờ; dòng cuối cộng tiền hàng, thuế, tổng.
 
@@ -60,5 +60,5 @@ Dòng quà của phiếu gốc chọn trả được như dòng thường (0 đ)
 ## Duyệt (trong phiếu)
 
 - **Duyệt (ghi sổ)** ở chân phiếu (như phiếu mua): phiếu chốt lại, vào kế toán (định khoản, công nợ, kho). Phiếu mới / đang sửa chưa ghi thì phần mềm **Ghi trước rồi Duyệt** — sổ nhận đúng nội dung đang thấy. Còn lỗi thì nút khoá, rê chuột để xem lý do.
-- **Bỏ duyệt** ở chân phiếu đã duyệt (hỏi xác nhận): huỷ chứng từ trong sổ bằng bút toán đảo, phiếu về Nháp để sửa. Phiếu bán đã có phiếu trả đã duyệt thì phải bỏ duyệt phiếu trả trước.
-- Nút Duyệt / Bỏ duyệt chỉ hiện với tài khoản có quyền **Duyệt / bỏ duyệt** của màn.
+- Phiếu đã ghi sổ — chỉ xem; sửa bằng **Lập điều chỉnh** (phiếu mới tham chiếu phiếu gốc, xem ở thẻ Lịch sử điều chỉnh), huỷ bằng **Huỷ** (bút toán đảo, hỏi lý do). Phiếu bán đã có phiếu trả đã duyệt thì phải huỷ phiếu trả trước.
+- Nút Duyệt / Lập điều chỉnh / Huỷ chỉ hiện với tài khoản có quyền tương ứng của màn.

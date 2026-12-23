@@ -10,7 +10,7 @@
 |---|---:|---:|---:|---:|---|---|
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **92** | 14 / 19 | 3 | 12 / 0 / 14 | BL-03, L1-15 | Ghi xong nhưng ca chưa đạt: L1-16, L1-17 |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **89,3** | 9 / 15 | 4 | 12 / 0 / 0 | L2-02 | Đang chạy |
-| [3 · Thuy2k](lane-3-thuy2k.md) | **22** | 3 / 12 | 1 | 5 / 1 / 23 | BL-13, BL-25 | Ghi xong nhưng ca chưa đạt: BL-18 |
+| [3 · Thuy2k](lane-3-thuy2k.md) | **25,3** | 3 / 12 | 3 | 5 / 1 / 23 | — | Ghi xong nhưng ca chưa đạt: BL-18 |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **54,1** | 6 / 11 | 0 | 14 / 1 / 11 | BL-05, BL-15, BL-04, BL-16 | Có ca đỏ: L4-C01 |
 
 ## Việc đang chặn lane khác
@@ -88,15 +88,15 @@ Làm trước những việc ở đầu bảng.
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
-| A. Mua hàng và chuyển kho | chưa giao | 37,5 | 1 / 4 | 3 / 8 |
+| A. Mua hàng và chuyển kho | chưa giao | 42,5 | 1 / 4 | 3 / 8 |
 | B. Công nợ, vốn, chi phí nội bộ | chưa giao | 27,1 | 1 / 4 | 2 / 7 |
 | C. Bán hàng, dòng tiền, QR | chưa giao | 20 | 1 / 2 | 0 / 5 |
-| D. Không gian làm việc: bàn làm việc và khung chứng từ | chưa giao | 0 | 0 / 2 | 0 / 9 |
+| D. Không gian làm việc: bàn làm việc và khung chứng từ | chưa giao | 10 | 0 / 2 | 0 / 9 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
 | BL-06 | ✅ | — | UAT46 đạt, UAT48 đạt |
-| BL-13 | ☐ | — | L3-C02 chưa chạy |
+| BL-13 | 🟡 | — | L3-C02 chưa chạy |
 | BL-19 | 🟡 | — | UAT47 đạt, UAT49 **đỏ** |
 | BL-09 | ☐ | BL-13 | UAT38 chưa chạy, UAT39 chưa chạy, UAT40 chưa chạy |
 | BL-02 | ✅ | — | UAT50 đạt, UAT51 đạt |
@@ -105,7 +105,7 @@ Làm trước những việc ở đầu bảng.
 | BL-10 | ☐ | S048-20 | UAT53 chưa chạy, UAT54 chưa chạy, UAT55 chưa chạy |
 | BL-07 | ☐ | **L1-13** (lane 1) | UAT41 chưa chạy, UAT42 chưa chạy |
 | BL-18 | ✅ | **L1-13** (lane 1), **BL-03** (lane 1) | UAT43 chưa chạy, UAT44 chưa chạy, UAT45 chưa chạy |
-| BL-25 | ☐ | — | UAT64 chưa chạy, UAT65 chưa chạy, UAT77 chưa chạy, UAT78 chưa chạy, UAT79 chưa chạy |
+| BL-25 | 🟡 | — | UAT64 chưa chạy, UAT65 chưa chạy, UAT77 chưa chạy, UAT78 chưa chạy, UAT79 chưa chạy |
 | BL-27 | ☐ | **S047-49** (lane 2), BL-19 | UAT73 chưa chạy, UAT74 chưa chạy, UAT75 chưa chạy, UAT76 chưa chạy |
 
 ## Lane 4 · TrongKien125: kiểm soát, tổ chức, khoá kỳ
@@ -185,7 +185,6 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-22 07:34 PM | 37,5 | 51,5 | 22 | 54,1 |
 | 2026-12-22 08:33 PM | 37,5 | 51,4 | 22 | 54,1 |
 | 2026-12-22 09:55 PM | 41,2 | 51,4 | 22 | 54,1 |
 | 2026-12-22 10:05 PM | 92 | 51,4 | 22 | 54,1 |
@@ -195,3 +194,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-23 09:31 AM | 92 | 86,7 | 22 | 54,1 |
 | 2026-12-23 09:47 AM | 92 | 88 | 22 | 54,1 |
 | 2026-12-23 10:08 AM | 92 | 89,3 | 22 | 54,1 |
+| 2026-12-23 09:05 PM | 92 | 89,3 | 25,3 | 54,1 |

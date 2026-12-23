@@ -68,7 +68,8 @@ export async function luuQuyenNhanVien(ctx: ActionContext, i: AccessInput) {
       ...checkPosition(p, cur.position_id), ...checkScope(p, codes, await unitCodes(tx), cur.scope_codes),
     ]);
     const email = i.loginEmail?.trim().toLowerCase() || null;
-    if (cur.user_id && email !== (cur.login_email ?? null)) throw oneBlock('loginEmail', 'NS_TK_EMAIL_FIXED', 'Hồ sơ đã có tài khoản — email đăng nhập đổi ở Người dùng (HT01), không đổi ở hồ sơ');
+    // [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#36 — câu báo trỏ đúng màn Quản lý người dùng (HT12) (đóng góp)
+    if (cur.user_id && email !== (cur.login_email ?? null)) throw oneBlock('loginEmail', 'NS_TK_EMAIL_FIXED', 'Hồ sơ đã có tài khoản — email đăng nhập đổi ở Quản lý người dùng (HT12), không đổi ở hồ sơ');
     if (email && !/^[^@\s]{1,64}@[^@\s]+\.[^@\s]+$/.test(email)) throw oneBlock('loginEmail', 'NS_TK_EMAIL_BAD', 'Email đăng nhập không đúng dạng');
     if (email) {
       const dup = await emailTaken(tx, email, cur.id);

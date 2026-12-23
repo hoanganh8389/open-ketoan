@@ -17,7 +17,7 @@ import { NgayInput } from '@/components/NgayInput';
 import { ThanhDanhSach, useBoLoc } from '@/components/khung';
 import { BangNho } from '@/components/khung';
 
-type Lot = LotStock & { received: number; days: number; level: 'ok' | 'm30' | 'm15' | 'm7' | 'expired' };
+type Lot = LotStock & { unit?: string; received: number; days: number; level: 'ok' | 'm30' | 'm15' | 'm7' | 'expired' };
 const LEVEL: Record<string, [string, string]> = { expired: ['Đã hết hạn', 'badge-bad'], m7: ['≤ 7 ngày', 'badge-bad'], m15: ['≤ 15 ngày', 'badge-warn'], m30: ['≤ 30 ngày', 'badge-warn'], ok: ['Còn hạn', 'badge-ok'] };
 
 export function LoHanPage() {
@@ -67,6 +67,8 @@ export function LoHanPage() {
             { key: 'expDate', header: 'Hạn dùng', render: (l) => dmy(l.expDate) },
             { key: 'days', header: 'Còn (ngày)', className: 'num' },
             { key: 'branchCode', header: 'Chi nhánh', render: (l) => names.branchName(l.branchCode) },
+            // [2026-12-23 05:10 PM Nguyễn Văn Thủy] LOI-HDSD-#14 — số lượng theo ĐVT nhỏ nhất (cùng sổ kho), hiện cột ĐVT (đóng góp)
+            { key: 'unit', header: 'ĐVT', render: (l) => l.unit ?? '' },
             { key: 'received', header: 'Đã nhập', className: 'num' },
             { key: 'qty', header: 'Còn tồn', className: 'num', render: (l) => <><b>{l.qty}</b></> },
             { key: 'sku2', header: <span title="Cùng mã, cùng chi nhánh: lô hạn dùng sớm hơn xuất trước (FEFO)">Xuất trước</span>, title: 'Xuất trước', render: (l) => (() => { const o = order.get(`${l.sku}|${l.branchCode}|${l.lotNo}|${l.expDate}`); return l.qty > 0 && l.level === 'expired' ? <span className="badge badge-bad">hết hạn — không xuất bán</span> : !o ? <span className="muted">hết tồn</span> : o.of === 1 ? <span className="muted">lô duy nhất</span> : o.rank === 1 ? <span className="badge badge-info">xuất lô này trước</span> : <span className="muted">thứ {o.rank} / {o.of}</span>; })() },
