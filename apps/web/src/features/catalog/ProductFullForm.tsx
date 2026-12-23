@@ -12,7 +12,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '@bizcity/web-shell/i18n';
-import { CayNhomHang, VAI_TRO_TAI_SAN, indexNhom, useNhomHang } from '@/components/CayNhomHang';
+import { CayNhomHang, VAI_TRO_TAI_SAN, capToiThieu, indexNhom, useCapNhom, useNhomHang } from '@/components/CayNhomHang';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { ErrorBox, Field, Loading, Modal, NumInput, useViewAgain } from '@/components/ui';
@@ -638,6 +638,9 @@ function ChonNhomCay({ classes, value, label, onChange, defaultOpen, anyLevel }:
     return () => { document.removeEventListener('mousedown', off); window.removeEventListener('keydown', esc, true); };
   }, [open]);
   const capCha = cha ? nix.level(cha) : 0;
+  // [2026-12-24 12:30 AM Nguyễn Văn Thủy] TRIEN-KHAI-DM — mặt hàng chọn tới cấp cuối theo cài đặt cấp nhóm của đơn vị (3 cấp → cấp 3, 5 cấp → cấp 5), không cố định 3 (đóng góp)
+  const cap = useCapNhom();
+  const capMin = capToiThieu(cap);
   return (
     <div ref={box} style={{ position: 'relative' }}>
       <button type="button" className="input" style={{ textAlign: 'left', width: '100%', cursor: 'pointer' }} onClick={() => setOpen((x) => !x)}>
@@ -653,22 +656,22 @@ function ChonNhomCay({ classes, value, label, onChange, defaultOpen, anyLevel }:
           </div>
           {the === 'them' ? (
             <div>
-              <div className="muted" style={{ fontSize: 12.5, marginBottom: 6 }}>Chọn Ngành → Nhãn → Nhóm như ở Danh mục nhóm hàng; chưa có thì bấm nút thêm ở cột tương ứng. Nhóm cấp 3 vừa thêm được chọn luôn cho mặt hàng.</div>
+              <div className="muted" style={{ fontSize: 12.5, marginBottom: 6 }}>{`Chọn ${cap.names.join(' → ')} như ở Danh mục nhóm hàng; chưa có thì bấm nút thêm ở cột tương ứng. Nhóm cấp ${capMin} vừa thêm được chọn luôn cho mặt hàng.`}</div>
               <Suspense fallback={null}>
                 <BaCotLazy sel={cha} onSel={setCha} chieuCao={220}
-                  onDaThem={(code, cap) => { if (cap >= 3 || anyLevel) { setMsg(''); onChange(code); setOpen(false); setThe('chon'); } }} />
+                  onDaThem={(code, capMoi) => { if (capMoi >= capMin || anyLevel) { setMsg(''); onChange(code); setOpen(false); setThe('chon'); } }} />
               </Suspense>
               <div className="row" style={{ gap: 6, marginTop: 6, justifyContent: 'flex-end', alignItems: 'center' }}>
                 <span className="muted" style={{ fontSize: 12.5 }}>{cha ? nix.path(cha) : 'Chưa chọn nhóm'}</span>
-                <button type="button" className="btn btn-sm btn-primary" disabled={!cha || (!anyLevel && capCha < 3)} onClick={() => { if (cha) { setMsg(''); onChange(cha); setOpen(false); setThe('chon'); } }}
-                  title={!cha || capCha < 3 ? 'Chọn tới nhóm cấp 3 (nhóm sản phẩm)' : ''}>Dùng nhóm này cho mặt hàng</button>
+                <button type="button" className="btn btn-sm btn-primary" disabled={!cha || (!anyLevel && capCha < capMin)} onClick={() => { if (cha) { setMsg(''); onChange(cha); setOpen(false); setThe('chon'); } }}
+                  title={!cha || capCha < capMin ? `Chọn tới nhóm cấp ${capMin}` : ''}>Dùng nhóm này cho mặt hàng</button>
               </div>
             </div>
           ) : <>
           {msg && <div className="alert alert-bad cay-nhom-msg">{msg}</div>}
           <GroupTree classes={classes.filter((c) => c.isActive || c.code === value).map((c) => ({ ...c, products: (c as { products?: number }).products ?? 0 })) as never} value={value} onChange={(c) => {
             if (!c) return;
-            if (!anyLevel && (lv.get(c) ?? 0) < 3) { setMsg(`"${classes.find((x) => x.code === c)?.name ?? c}" mới là nhóm cấp ${lv.get(c) ?? 0} — phải chọn tới nhóm cấp 3 (nhóm sản phẩm).`); return; }
+            if (!anyLevel && (lv.get(c) ?? 0) < capMin) { setMsg(`"${classes.find((x) => x.code === c)?.name ?? c}" mới là nhóm cấp ${lv.get(c) ?? 0} — phải chọn tới nhóm cấp ${capMin}.`); return; }
             setMsg(''); onChange(c); setOpen(false);
           }} leafOnly={!anyLevel} autoFocus />
           </>}
