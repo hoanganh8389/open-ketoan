@@ -671,14 +671,15 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
               // [2026-12-15 01:15 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột "Xuất VAT" (mặc định tích) thay cột Z — bỏ tích = dòng không hoá đơn, Ghi xong hỏi
               // tách sang phiếu số + "Z"; đổi ô cần quyền Bỏ tích Xuất VAT (đóng góp)
               ...(coCotXuatVat ? [{
-                k: 'xuatVat', w: 58, title: 'Xuất VAT — tích (mặc định): dòng có hoá đơn, kê khai GTGT. Bỏ tích: không hoá đơn — Ghi xong tách sang phiếu số + "Z" (cùng khách); vẫn ghi doanh thu, giá vốn, tồn kho',
+                // [2026-12-23 03:25 PM Nguyễn Văn Thủy] LOI-HDSD-#45 — nới cột Xuất VAT, Mã hàng (mã 9 số), Thành tiền gồm thuế; tiêu đề được xuống dòng, không cắt chữ (đóng góp)
+                k: 'xuatVat', w: 72, title: 'Xuất VAT — tích (mặc định): dòng có hoá đơn, kê khai GTGT. Bỏ tích: không hoá đơn — Ghi xong tách sang phiếu số + "Z" (cùng khách); vẫn ghi doanh thu, giá vốn, tồn kho',
                 th: <span style={{ display: 'block', textAlign: 'center' }}>{t('ketoan:vat.export')}</span>,
                 td: (l: TradeLine, i: number) => <XuatVatO value={xuatVatCua(l)} khoa={ro || laPhieuKhongHd || Boolean(v.xuatVatKhoa)}
                   lyDoKhoa={laPhieuKhongHd ? t('ketoan:vat.z_doc_locked') : v.xuatVatKhoa ? MSG_XUAT_VAT_DA_KHOA : undefined}
                   onChange={(x) => setLine(i, { xuatVat: x })} />,
               }] : []),
               { k: 'stt', th: '#', w: 34, td: (_l, i) => <span style={{ display: 'block', textAlign: 'center' }}>{i + 1}</span> },
-              { k: 'ma', th: 'Mã hàng', w: 120, td: (l, i) => (ro || isRet ? <span className="mono" title={l.originalLineKey ? 'Dòng lấy từ phiếu gốc' : undefined}>{l.sku}</span> : <ItemPicker value={l.sku} onChange={(c) => void pickItem(i, c)} hideName canAdd stockBranch={v.branchCode ?? ''} stockWarehouse={khoCodeOf(khoAll, v.branchCode, v.warehouseCode)} />) },
+              { k: 'ma', th: 'Mã hàng', w: 140, td: (l, i) => (ro || isRet ? <span className="mono" title={l.originalLineKey ? 'Dòng lấy từ phiếu gốc' : undefined}>{l.sku}</span> : <ItemPicker value={l.sku} onChange={(c) => void pickItem(i, c)} hideName canAdd stockBranch={v.branchCode ?? ''} stockWarehouse={khoCodeOf(khoAll, v.branchCode, v.warehouseCode)} />) },
               { k: 'ten', th: 'Tên hàng', td: (l, i) => <input className="input" value={l.name} disabled={ro || isRet} title={isRet ? 'Theo phiếu gốc' : khoaTitle} onChange={(e) => setLine(i, { name: e.target.value })} /> },
               {
                 k: 'dvt', th: 'ĐVT', w: 90, title: 'Đơn vị tính theo danh mục mặt hàng; dưới ô là quy cách quy đổi', td: (l, i) => (<>
@@ -727,7 +728,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
                 { k: 'tien', th: 'Tiền hàng', w: 105, title: 'SL × đơn giá − chiết khấu (trước thuế)', td: (l: TradeLine) => <span className="num" style={{ display: 'block' }}>{l.isGift ? <span className="muted">tặng</span> : money(l.amountBeforeTax)}</span>, foot: () => <b>{money(v.totals.beforeTax)}</b> },
                 ...(hien('thue') ? [{ k: 'thue', th: 'Thuế', w: 90, title: 'Loại thuế GTGT của dòng', td: (l: TradeLine, i: number) => <ChonThue value={l.taxCode} ngay={v.docDate} disabled={ro || isRet} title={ro ? 'Phiếu đang ở chế độ xem — không đổi được loại thuế' : isRet ? 'Theo phiếu gốc' : undefined} onChange={(c) => chonThue(i, c)} /> }] : []),
                 ...(hien('tienThue') ? [{ k: 'tienThue', th: 'Tiền thuế', w: 90, title: 'Tiền hàng × thuế suất', td: (l: TradeLine) => <span className="num" style={{ display: 'block' }}>{money(l.taxAmount)}</span>, foot: () => <b>{money(v.totals.tax)}</b> }] : []),
-                ...(hien('gomThue') ? [{ k: 'gomThue', th: 'Thành tiền gồm thuế', w: 115, title: 'Tiền hàng + tiền thuế của dòng', td: (l: TradeLine) => <span className="num" style={{ display: 'block' }}>{l.isGift ? '' : money0(l.amountBeforeTax + (l.taxAmount ?? 0))}</span>, foot: () => <b>{money(v.totals.total)}</b> }] : []),
+                ...(hien('gomThue') ? [{ k: 'gomThue', th: 'Thành tiền gồm thuế', w: 130, title: 'Tiền hàng + tiền thuế của dòng', td: (l: TradeLine) => <span className="num" style={{ display: 'block' }}>{l.isGift ? '' : money0(l.amountBeforeTax + (l.taxAmount ?? 0))}</span>, foot: () => <b>{money(v.totals.total)}</b> }] : []),
                 // [2026-12-22 07:47 PM Võ Hoàng] S047-49 — cột TK Nợ / TK Có CHỈ HIỂN THỊ (bút toán Kernel đã ghi), bật / tắt bằng "Hiển thị tài khoản" ở chân (đóng góp)
                 ...(coCotTk ? [
                   { k: 'tkNo', th: t('ketoan:account.debit'), w: 90, title: t('chungtu:hien_tk_tip'), td: (l: TradeLine) => <OTaiKhoan ma={tkDong(l.sku)?.no} /> },
@@ -743,7 +744,7 @@ export function PhieuHangForm({ value, readOnly, saving, error, onSave, onClose,
             const firstFoot = cots.findIndex((c) => c.foot);
             return (
               <table className="mh-lines" style={{ width: '100%', minWidth }}>
-                <thead><tr>{cots.map((c) => <th key={c.k} style={c.w ? { width: c.w } : undefined} title={c.title}>{c.th}</th>)}</tr></thead>
+                <thead><tr>{cots.map((c) => <th key={c.k} style={c.w ? { width: c.w, whiteSpace: 'normal', overflow: 'visible', textOverflow: 'clip' } : undefined} title={c.title}>{c.th}</th>)}</tr></thead>
                 <tbody>
                   {v.lines.map((l, i) => <tr key={l.lineKey}>{cots.map((c) => <td key={c.k}>{c.td(l, i)}</td>)}</tr>)}
                   {!v.lines.length && <tr><td colSpan={cots.length} className="muted" style={{ textAlign: 'center', padding: 12 }}>Chưa có dòng hàng{ro ? '' : isRet ? ' — bấm "Chọn phiếu gốc"' : ' — bấm "+ Thêm dòng"'}</td></tr>}

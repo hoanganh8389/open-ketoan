@@ -294,6 +294,9 @@ export function MinimizeButton({ onClick }: { onClick: () => void }) {
 const subGiu = (f: () => void) => { giuSubs.add(f); return () => giuSubs.delete(f); };
 /** Bản giữ của người đang đăng nhập (vẽ lại khi đổi). */
 export function useBanGiu(): GiuHopThoai[] { return useSyncExternalStore(subGiu, docGiu); }
+// [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#35 — phiếu dở = có nội dung chưa ghi (hoặc đang chờ người nhận); phiếu chỉ mở xem không tính (đóng góp)
+/** Bản giữ có tính là phiếu dở không (danh sách Phiếu dở, hỏi Kết phiên khi đăng xuất). */
+export const laPhieuDo = (r: GiuHopThoai) => r.dirty || Boolean(r.may?.choNhan);
 /** Phiếu dở người khác giao cho mình, chờ Nhận. */
 export function useDuocGiao(): PhieuDoHead[] { return useSyncExternalStore(theoDoiDuocGiao, phieuDuocGiao); }
 export function WindowDock() {

@@ -205,9 +205,10 @@ function NutThietLap() {
   const { pathname } = useLocation();
   const home = groupHome(THIET_LAP);
   const dangMo = pathname === home;
+  // [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#30 — nhóm nay tên Hệ thống: gợi ý nút bánh răng theo tên mới (đóng góp)
   return (
     <Link to={home} className={`nut-thiet-lap${dangMo ? ' on' : ''}`} aria-pressed={dangMo}
-      title={dangMo ? 'Đóng Thiết lập' : 'Thiết lập: thông tin đơn vị, người dùng, mẫu in, cấu hình'} aria-label="Thiết lập"
+      title={dangMo ? 'Đóng Hệ thống' : 'Hệ thống: thông tin đơn vị, người dùng, mẫu in, cấu hình'} aria-label="Hệ thống"
       onClick={(e) => { if (dangMo) { e.preventDefault(); window.dispatchEvent(new CustomEvent('ws-close-tab', { detail: home })); } }}>
       <Settings size={18} />
     </Link>

@@ -14,6 +14,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { ErrorBox, Loading } from '@/components/ui';
 import { P, STATUS_LABEL, useMuaHang, useNames, vnd, type MhData, type StoredDoc } from '../du-lieu';
 import { dmy } from '../chung';
+import { pbCua, tienChiPhi } from '../du-lieu/chi-phi-mua';
 import { ChonChungTu, OChonChungTu } from '../thanh-phan/ChonChungTu';
 import { cotChiNhanh, cotHopDong, duoiCnHd, nhanHd } from '../thanh-phan/xuyenSuot';
 import '../mua-hang.css';
@@ -41,20 +42,21 @@ export function PhanBoPage() {
 
 function Costs({ data }: { data: MhData }) {
   const names = useNames();
-  const costs = data.docs.filter((d) => d.kind === 'cost' && d.status !== 'cancelled');
+  // [2026-12-23 02:30 PM Nguyễn Văn Thủy] LOI-HDSD-#2 — gồm cả chứng từ mua dịch vụ, chi phí lập từ thẻ Chi phí của phiếu nhập (phân bổ vào phiếu nhập) (đóng góp)
+  const costs = data.docs.filter((d) => d.status !== 'cancelled' && (d.kind === 'cost' || (d.kind === 'receipt' && pbCua(d).length > 0)));
   const [id, setId] = useState('');
   const cur = id || costs[0]?.id || '';
   const [basis, setBasis] = useState<'' | 'value' | 'qty'>('');
   const [pick, setPick] = useState(false);
   const q = useQuery({ queryKey: ['mua-hang', 'alloc', cur, basis], enabled: Boolean(cur), queryFn: () => api.get<Alloc>(`${P}/allocations/${cur}`, { basis: basis || undefined }) });
-  if (!costs.length) return <div className="muted">Chưa có phiếu chi phí mua hàng — lập ở Tổng hợp mua hàng (MH11) → + Thêm chứng từ → Chi phí mua hàng, chọn phiếu nhập cần phân bổ.</div>;
+  if (!costs.length) return <div className="muted">Chưa có chứng từ chi phí mua hàng — mở phiếu nhập đã ghi sổ ở Chứng từ mua hàng (MH11) → thẻ Chi phí → + Lập chứng từ chi phí (hoặc Chọn chứng từ chi phí).</div>;
   const r = q.data;
   return (
     <>
       <div className="row" style={{ gap: 8, alignItems: 'flex-end', marginBottom: 8, flexWrap: 'wrap' }}>
         <div className="field" style={{ width: 460 }}><label>Phiếu chi phí</label>
           <OChonChungTu count={costs.length} onOpen={() => setPick(true)} placeholder="Chọn phiếu chi phí…"
-            text={(() => { const d = costs.find((x) => x.id === cur); return d ? `${d.docNo} · ${dmy(d.docDate)} · ${names.partnerName(d.partnerCode)}${duoiCnHd(d, names)} · ${vnd(d.amount)} · ${STATUS_LABEL[d.status]}` : undefined; })()} /></div>
+            text={(() => { const d = costs.find((x) => x.id === cur); return d ? `${d.docNo} · ${dmy(d.docDate)} · ${names.partnerName(d.partnerCode)}${duoiCnHd(d, names)} · ${vnd(tienChiPhi(d))} · ${STATUS_LABEL[d.status]}` : undefined; })()} /></div>
         {pick && <ChonChungTu<StoredDoc> title="Chọn phiếu chi phí mua hàng" storageKey="mh-chon-chi-phi" rows={costs} rowKey={(d) => d.id} dateOf={(d) => d.docDate}
           searchOf={(d) => [d.docNo, d.note, d.partnerCode, names.partnerName(d.partnerCode)].join(' ')} onPick={(d) => setId(d.id)} onClose={() => setPick(false)}
           columns={[
@@ -62,8 +64,8 @@ function Costs({ data }: { data: MhData }) {
             { key: 'docDate', header: 'Ngày chứng từ', width: 104, value: (d) => dmy(d.docDate) },
             { key: 'partner', header: 'Đơn vị nhận tiền', width: 220, value: (d) => names.partnerName(d.partnerCode) },
             cotChiNhanh<StoredDoc>(names), cotHopDong<StoredDoc>(),
-            { key: 'refs', header: 'Phân bổ vào phiếu nhập', width: 200, value: (d) => data.docs.filter((x) => (d.refIds ?? []).includes(x.id)).map((x) => `${x.docNo} (CN ${x.branchCode})`).join(', ') },
-            { key: 'amount', header: 'Số tiền', type: 'money', width: 120, value: (d) => d.amount ?? 0 },
+            { key: 'refs', header: 'Phân bổ vào phiếu nhập', width: 200, value: (d) => data.docs.filter((x) => (d.kind === 'cost' ? d.refIds ?? [] : pbCua(d)).includes(x.id)).map((x) => `${x.docNo} (CN ${x.branchCode})`).join(', ') },
+            { key: 'amount', header: 'Số tiền', type: 'money', width: 120, value: (d) => tienChiPhi(d) },
             { key: 'status', header: 'Trạng thái', width: 110, value: (d) => STATUS_LABEL[d.status] },
             { key: 'note', header: 'Ghi chú', width: 220, value: (d) => d.note ?? '' },
           ]} />}

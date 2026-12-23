@@ -11,6 +11,8 @@ import { Fields, Foot, LedgerForm, OrgHead, Signs, m, mb, screenTemplate, type P
 
 const REPORT_SIGNS: Sign[] = [{ title: 'Người lập biểu' }, { title: 'Kế toán trưởng' }, { title: 'Giám đốc', note: '(Ký, họ tên, đóng dấu)' }];
 const TT80 = '(Ban hành kèm theo Thông tư số 80/2021/TT-BTC ngày 29 tháng 9 năm 2021 của Bộ trưởng Bộ Tài chính)';
+// [2026-12-23 11:10 PM Nguyễn Văn Thủy] LOI-HDSD-#63 — kỳ từ 01/7/2026 in mẫu theo Thông tư 89/2026/TT-BTC (đóng góp)
+const thongTuIn = (from: string) => (from >= '2026-07-01' ? '(Ban hành kèm theo Thông tư số 89/2026/TT-BTC của Bộ trưởng Bộ Tài chính)' : TT80);
 
 /* ------------------------------------------------------------------ ACC66 */
 export interface VatFormLine { stt: string; name: string; value?: string; tax?: string; bold?: boolean }
@@ -34,7 +36,7 @@ function VatReturnDoc({ s, ctx }: { s: VatReturnSheet; ctx: PrintCtx }) {
   const cell = (k?: string): ReactNode => (!k ? '' : k === '21' ? box(Boolean(s.values['21'])) : m(s.values[k] ?? 0));
   return (
     <div className="pd-ledger">
-      <OrgHead ctx={ctx} form="Mẫu số: 01/GTGT" formNote={TT80} />
+      <OrgHead ctx={ctx} form="Mẫu số: 01/GTGT" formNote={thongTuIn(s.from)} />
       <Motto />
       <div className="pd-title" style={{ margin: '6px 0' }}>
         <h1>TỜ KHAI THUẾ GIÁ TRỊ GIA TĂNG</h1>
@@ -110,7 +112,7 @@ function bangKeTemplate(id: string, name: string, title: string, kind: 'ban' | '
       const groups = kind === 'mua' && !s.group4 ? BK_GROUPS.mua.slice(0, 3) : BK_GROUPS[kind];
       return (
         <div className="pd-ledger">
-          <OrgHead ctx={ctx} form={kind === 'ban' ? 'Mẫu số: 01-1/GTGT' : 'Mẫu số: 01-2/GTGT'} formNote={TT80} />
+          <OrgHead ctx={ctx} form={kind === 'ban' ? 'Mẫu số: 01-1/GTGT' : 'Mẫu số: 01-2/GTGT'} formNote={thongTuIn(s.from)} />
           <div className="pd-title"><h1>{title}</h1><div className="pd-date">Kỳ tính thuế: {s.label}</div></div>
           <Fields rows={[['Tên người nộp thuế', <b>{ctx.org.name}</b>], ['Mã số thuế', ctx.org.taxCode]]} />
           <div className="pd-right pd-note">Đơn vị tiền: Đồng Việt Nam</div>
