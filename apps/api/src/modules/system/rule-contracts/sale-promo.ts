@@ -48,6 +48,16 @@ export const promoConditions = z.object({
   channels: z.array(z.string().trim().min(1).max(32)).min(1).max(50).optional(),
 }).strict();
 
+// [2026-12-18 10:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-133: các trường khách chương trình được bắt buộc (đúng các trường danh mục khách đang có; chưa có CCCD) (đóng góp)
+export const CUSTOMER_FIELDS = ['phone', 'name', 'address', 'taxCode', 'email', 'birthday'] as const;
+export type CustomerField = (typeof CUSTOMER_FIELDS)[number];
+export const requireCustomer = z.array(z.enum(CUSTOMER_FIELDS)).min(1).max(CUSTOMER_FIELDS.length);
+// [2026-12-18 03:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-133: hạch toán thủ công của chương trình — TK giảm giá (Nợ, phần giảm tách khỏi doanh thu) và TK giá vốn quà; khuôn không đọc,
+//   phiếu bán mang sang extra.lineAccounts, sổ kiểm TK chi tiết khi ghi (đóng góp)
+const account = z.string().trim().regex(/^[0-9A-Za-z]{3,20}$/, 'Số tài khoản 3–20 ký tự chữ số');
+export const promoAccounts = z.object({ discount: account.optional(), giftCogs: account.optional() }).strict()
+  .refine((a) => Boolean(a.discount || a.giftCogs), 'Hạch toán thủ công: chọn ít nhất một tài khoản');
+
 const common = {
   validFrom: day.optional(),
   validTo: day.optional(),
@@ -65,6 +75,11 @@ const common = {
   noVatGifts: z.array(sku).max(200).optional(),
   /** NT-BH-124: mã hàng (hàng mua / được giảm) bỏ tích Xuất VAT. Vắng = có Xuất VAT. */
   noVatItems: z.array(sku).max(200).optional(),
+  // [2026-12-18 10:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-133: thông tin khách bắt buộc của chương trình — khuôn không đọc; máy bán chặn thanh toán, module pos kiểm lại khi nhận đơn (đóng góp)
+  /** Trường khách bắt buộc khi đơn được áp chương trình (phone, name, address, taxCode, email, birthday). Vắng / rỗng = không bắt buộc. */
+  requireCustomer: requireCustomer.optional(),
+  /** NT-BH-133: hạch toán thủ công — TK giảm giá (discount) / TK giá vốn quà (giftCogs). Vắng = theo Quy tắc hạch toán. */
+  accounts: promoAccounts.optional(),
 };
 
 export interface PromoLine { lineKey: string; sku: string; qty: number; itemId?: string; price?: number }
@@ -411,6 +426,8 @@ const commonDocs = [
   { name: 'zGifts', type: 'string[]', required: false, doc: 'NT-BH-121: mã quà tách sang bill Z (không lên hoá đơn); chỉ quà, không đổi cách tính' },
   { name: 'noVatGifts', type: 'string[]', required: false, doc: 'NT-BH-124: mã quà bỏ tích Xuất VAT (không hoá đơn, không kê khai GTGT); đơn / phiếu áp chương trình kế thừa. zGifts (NT-BH-121) cũ cùng nghĩa' },
   { name: 'noVatItems', type: 'string[]', required: false, doc: 'NT-BH-124: mã hàng (hàng mua / được giảm) bỏ tích Xuất VAT; đơn / phiếu áp chương trình kế thừa' },
+  { name: 'requireCustomer', type: '(phone|name|address|taxCode|email|birthday)[]', required: false, doc: 'NT-BH-133: trường khách bắt buộc khi đơn được áp chương trình; không đổi cách tính (máy bán chặn thanh toán, module pos kiểm lại)' },
+  { name: 'accounts', type: '{ discount?, giftCogs? }', required: false, doc: 'NT-BH-133: hạch toán thủ công — TK giảm giá (Nợ, doanh thu ghi theo giá trước giảm) và TK giá vốn quà; vắng = theo Quy tắc hạch toán' },
 ];
 const dateIssues = (p: { validFrom?: string; validTo?: string }) => (p.validFrom && p.validTo && p.validTo < p.validFrom ? [{ path: 'validTo', message: 'Ngày kết thúc trước ngày bắt đầu' }] : []);
 // NT-BH-049 (K9): giờ kết thúc trước giờ bắt đầu = khung qua đêm, không còn là lỗi; chỉ chặn hai giờ trùng nhau (khung rỗng).
