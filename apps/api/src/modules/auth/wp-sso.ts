@@ -9,6 +9,7 @@
  * không theo vai trò. Người dùng bị khoá ở đây (is_active = false) thì vẫn chặn.
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { db } from '../../db/client.js';
 import { env } from '../../config/env.js';
 import { Errors } from '../../core/errors.js';
@@ -133,8 +134,25 @@ async function matchWpTicket(raw: string) {
   await tieuVe(raw, tenant.id, user.id);
 
   // Quyền Core + quyền module đang bật (registerModulePermissions). Quyền lạ vẫn bị bỏ; đọc phiên (resolveAuth) lọc cùng cách.
-  const perms = (t.perms ?? []).filter(isKnownPermission);
+  // [2026-12-23 02:40 PM Võ Hoàng] BL-25 / 0264 — mã cũ (tiếng Việt) trên vé đổi sang mã mới trước khi lọc: website chưa cập nhật vẫn được quyền (đóng góp)
+  const perms = [...new Set((t.perms ?? []).map(maQuyenMoi))].filter(isKnownPermission);
   return { tenant, user, email, fullName, perms };
+}
+
+// [2026-12-23 02:40 PM Võ Hoàng] BL-25 / 0264 — bảng mã quyền cũ → mới (modules/phan-quyen/permissions/_renames.json, cùng bảng migration 0264 dùng).
+//   Website (tgs_pos…) ký vé bằng mã cũ thì máy bán mất mọi quyền module đã đổi tên (403 ở chuyển kho, xuất điều chỉnh…) (đóng góp)
+let doiMa: Map<string, string> | null = null;
+/** Mã quyền cũ → mã mới theo _renames.json; mã không có trong bảng giữ nguyên. */
+export function maQuyenMoi(key: string): string {
+  if (!doiMa) {
+    try {
+      const f = JSON.parse(readFileSync(new URL('../../../../../modules/phan-quyen/permissions/_renames.json', import.meta.url), 'utf8')) as { renames?: Record<string, string> };
+      doiMa = new Map(Object.entries(f.renames ?? {}));
+    } catch {
+      doiMa = new Map(); // nuot-loi: bản chưa có bảng đổi mã (trước 0264) — vé giữ mã như gửi
+    }
+  }
+  return doiMa.get(key) ?? key;
 }
 
 /** Khuôn cũ: vé không phiên (ngừng dùng — route gắn `Deprecation`). Đăng xuất không thu hồi được vé này. */
