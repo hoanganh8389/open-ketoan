@@ -54,6 +54,9 @@ import { traChinhSachTheoMa } from './tra-chinh-sach.js';
 import { CONTROL_LEVELS, CONTROL_RULES, contractAudit, controlsOf, internalPartners, type ControlRule } from './kiem-soat-hop-dong.js';
 import type { PurchaseSettings } from './analysis.js';
 import { defineWorkspaceSource } from '@bizcity/module-sdk';
+// [2026-12-23 11:50 PM Nguyễn Văn Thủy] BL-09 — so bốn bên của đơn mua (MH21); cột giá che theo kho:stock-value-read như BL-13 (đóng góp)
+import { maskFields } from '@bizcity/platform/core/field-mask';
+import { CACH_CHOT, COT_GIA_BON_BEN, chotPhanCho, soBonBen, type CachChot } from './so-bon-ben.js';
 
 const tags = ['Mua hàng'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -213,6 +216,11 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(giftLedger(await ctxOf(authOf(req).tenantId), req.query)) });
   r.get('/api/v1/purchase/order-reconcile', { preHandler: requirePermission(perm('mua-hang:order-match-read')), schema: { tags, summary: 'Đối chiếu đơn đặt ↔ phiếu nhập theo mã (đặt / nhận / chờ / chênh / lệch giá / ngoài đơn / đổi mã) + phiếu nhập ngoài đơn', querystring: z.object({ from: day.optional(), to: day.optional(), partnerCode: z.string().max(64).optional(), branchCode: z.string().max(64).optional() }) },
     handler: async (req) => { const a = authOf(req); return ok(await orderReconcileReport(db, a.tenantId, await ctxOf(a.tenantId), req.query)); } });
+  // [2026-12-23 11:50 PM Nguyễn Văn Thủy] BL-09 — so bốn bên: đặt / nhận / hoá đơn / trả tiền, phần khớp, phần chờ chốt, nơi ghi tồn; vai kho thấy lượng, không thấy giá (đóng góp)
+  r.get('/api/v1/purchase/order-four-way', { preHandler: requirePermission(perm('mua-hang:order-match-read')), schema: { tags, summary: 'So bốn bên của đơn đặt (đặt, nhận, hoá đơn, trả tiền), phần khớp, phần chờ chốt, nơi ghi tồn, giá nhập gồm cước — giá che khi thiếu kho:stock-value-read', querystring: z.object({ orderId: z.string().regex(/^[1-9][0-9]*$/).optional(), from: day.optional(), to: day.optional(), partnerCode: z.string().max(64).optional(), branchCode: z.string().max(64).optional() }) },
+    handler: async (req) => { const a = authOf(req); const v = await soBonBen(db, a.tenantId, await ctxOf(a.tenantId), req.query);
+      const m = maskFields(v, Object.fromEntries(COT_GIA_BON_BEN.map((k) => [k, perm('kho:stock-value-read')])), { can: (p) => a.permissions.has(p) });
+      return ok({ ...m.value, masked: m.masked }); } });
   const codes = z.string().optional().transform((v) => (v ? v.split(',').map((x) => x.trim()).filter(Boolean) : undefined));
   r.get('/api/v1/purchase/stock-ledger', { preHandler: requirePermission(perm('mua-hang:stock-ledger-read')), schema: { tags, summary: 'Sổ kho theo mặt hàng: tồn đầu, nhập, nhập lại, nhập / xuất nội bộ, xuất bán, xuất trả, xuất điều chỉnh, SL điều chỉnh ±, khác, tồn cuối', querystring: z.object({ from: day, to: day, branchCodes: codes, warehouseCodes: codes, search: z.string().optional() }) },
     handler: async (req) => ok(await stockLedgerBySku(db, authOf(req).tenantId, req.query)) });
@@ -840,6 +848,15 @@ export const routesTsWriteActions: AnyActionDef[] = [
 
 
 export const routesWriteActions: AnyActionDef[] = [
+  // [2026-12-23 11:50 PM Nguyễn Văn Thủy] BL-09 — chốt phần hoá đơn vượt thực nhận của đơn (NCC điều chỉnh giảm / giao bù): phần chờ về 0, không ghi sổ (đóng góp)
+  defineAction({
+    id: 'mua-hang.purchase.order-four-way-close', title: 'Chốt phần chờ của đơn đặt (hoá đơn vượt thực nhận): NCC điều chỉnh giảm / NCC giao bù — không ghi sổ, nợ phần khớp giữ nguyên', tags,
+    get permission() { return perm('mua-hang:document-approve'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: idParamSchema.extend({ method: z.enum(Object.keys(CACH_CHOT) as [CachChot, ...CachChot[]]), note: z.string().trim().max(500).default('') }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/purchase/order-four-way/:id/close' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
+    handler: (ctx, input) => chotPhanCho(ctx.data.tx, ctx.legacyAuth, input.id, input.method, input.note),
+  }),
   // [2026-11-03 12:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 7 (SC-ACT-1): đính kèm, chính sách. Nhật ký mua hàng (tệp JSONL, log.ts) ghi trong handler — trước commit của giao dịch action
   defineAction({
     id: 'mua-hang.attachment.add', title: 'Gửi tệp (nội dung base64, tối đa 15 MB)', tags,
