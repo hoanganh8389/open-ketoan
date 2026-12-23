@@ -106,6 +106,9 @@ Thứ tự: H2-1 → H2-2 (không cần ai, vá ngay P1 / P2) → H2-3 → H2-4 
 
 WS-HK là mã theo dõi của tài liệu đề xuất, không thay UAT.
 
+Ca chi tiết phần lane 2 (bộ dữ liệu, bước, kết quả bắt buộc, trạng thái PASS / BLOCKED kèm người chặn): [ws-hk-lane-2-nghiem-thu.md](ws-hk-lane-2-nghiem-thu.md).
+<!-- [2026-12-23 10:59 AM Võ Hoàng] WS-HK — dẫn tới bộ ca nghiệm thu WS-HK lane 2 (đóng góp) -->
+
 | Ca đề xuất | Nội dung | UAT / test đang có trên main | Còn thiếu cho H2 |
 |---|---|---|---|
 | WS-HK-01 | Hai ghế ở hai chi nhánh, đổi liên tục; không lộ kết quả cũ; ghi đúng một ghế | UAT66, UAT67 (BL-23: `apps/web/src/lib/bl-23-ghe.test.ts`, `apps/api/test/bl-23-ghe-cua-toi.test.ts`); UAT69 (BL-26: `apps/web/src/lib/bl-26-xet-quyen-the.test.ts`) | Ca "câu trả lời về muộn của ghế cũ không được vẽ" (P2), "bộ nhớ đệm trống sau khi đổi" (P1), "ghi mang một ghế" (cần YC-L1-BL23-1). Phần hàng việc: lane 4 |
