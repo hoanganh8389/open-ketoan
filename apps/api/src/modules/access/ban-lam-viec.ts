@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-24 01:50 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt tệp khung phân quyền BL-25 bàn làm việc theo vai (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-23 09:30 PM Nguyễn Văn Thủy] BL-25 — bàn làm việc theo vai (W01, W05): việc gom theo ghế (FR64), số của phạm vi + độ đủ (FR65), mẫu bàn theo vai có phiên bản (FR77), mẫu không cấp quyền (FR78), cá nhân ẩn khối trừ hai khối bắt buộc (FR79) (đóng góp)
 /**
  * ============================================================================================================================
