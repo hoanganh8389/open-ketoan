@@ -266,7 +266,7 @@ function TheHang({ gui }: { gui: Gui }) {
         <label>ĐVT mặc định <input className="input" style={{ width: 90 }} value={dvt} onChange={(e) => { setDvt(e.target.value); b.datLai(); }} /></label>
       </div>}
       {nhomCu.length > 0 && (
-        <div className="tk-cap" style={{ gridTemplateColumns: '220px 60px 1fr', maxWidth: 'none', marginBottom: 8 }}>
+        <div className="tk-cap" style={{ gridTemplateColumns: '240px 60px minmax(0, 640px)', maxWidth: 'none', marginBottom: 8 }}>
           <b>Nhóm cũ</b><b>Số MH</b><b>Ghép vào nhóm mới (cấp 3 trở xuống)</b>
           {nhomCu.map(([cu, n]) => (
             <FragmentGhep key={cu} cu={cu} n={n} value={nhomMoi(cu)} ds={chonDuoc} onChange={(v) => { setGhep({ ...ghep, [cu]: v }); b.datLai(); }} />

@@ -127,7 +127,7 @@ export function NhomHangPage() {
 
   return (
     <>
-      <PageHeader title="Danh mục hàng hoá, dịch vụ" code="DM11" helpKey="nhom-hang" subtitle="Hàng hoá: mã số theo cấp nhóm · Dịch vụ, CCDC, TSCĐ…: mã linh động tiền tố + số thứ tự" actions={<NutTrienKhai />} />
+      <PageHeader title="Danh mục hàng hoá, dịch vụ" code="DM11" helpKey="nhom-hang" subtitle="Hàng hoá: mã số theo cấp nhóm · Dịch vụ, CCDC, TSCĐ…: mã linh động tiền tố + số thứ tự" />
       {maLoi.hop}
       <div className="card nh3">
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm ▾ (mặt hàng vào nhóm đang chọn; Nhân bản / Xoá nhóm đang chọn; Xuất bảng mặt hàng) · Làm mới · Nhập Excel · Xuất Excel (nhóm hàng) · In · Bộ lọc · Cột · Hướng dẫn (đóng góp) */}
@@ -162,6 +162,7 @@ export function NhomHangPage() {
           <div className="row" style={{ gap: 8, justifyContent: 'flex-end', alignItems: 'center', padding: '4px 8px' }}>
             {chain.length > 0 && !tr.dangXoa && <span className="muted" style={{ fontSize: 12 }}>{ix.path(sel)}</span>}
             <b>{tr.dangXoa ? <>Nhóm hàng đã xoá <span className="muted">({num(tr.so)})</span></> : <>Mặt hàng <span className="muted">({num(tongDong)})</span></>}</b>
+            <NutTrienKhai />
           </div>
           <ErrorBox error={mh.error ? errorText(mh.error) : null} />
           {tr.dangXoa ? tr.luoi({ xuat: xuatMH, cot: nb.cot }) : mh.isLoading ? <Loading /> : (

@@ -246,7 +246,10 @@ async function napHang(trx: ActionTx, ai: Ai, i: { rows: HangCu[]; apply: boolea
 
 // ── Làm mới (xoá vĩnh viễn) ────────────────────────────────────────────────
 /** Bảng nghiệp vụ trỏ tới item_id: mặt hàng có dòng ở đây thì giữ (sổ / chứng từ / tồn không xoá được). */
-const BANG_CHAN = ['ledger_lines', 'inventory_movements', 'inventory_costs', 'supplier_invoice_lines', 'stock_levels', 'sale_program_usage', 'item_lots', 'inventory_lot_moves', 'item_serials'] as const;
+const BANG_CHAN: Record<string, string> = {
+  ledger_lines: 'sổ cái', inventory_movements: 'phiếu nhập / xuất kho', inventory_costs: 'giá vốn', supplier_invoice_lines: 'hoá đơn nhà cung cấp', stock_levels: 'tồn kho',
+  sale_program_usage: 'chương trình bán hàng', item_lots: 'lô hàng', inventory_lot_moves: 'lô hàng', item_serials: 'mã định danh (seri)',
+};
 /** Bảng cấu hình của mặt hàng, xoá cùng. */
 const BANG_CON = ['supplier_item_aliases', 'supplier_products', 'supplier_items', 'stock_sku_settings', 'item_classification', 'item_codes'] as const;
 
@@ -262,12 +265,12 @@ async function hangXoaDuoc(trx: Db, tenantId: string) {
   const all = (await sql<{ item_id: string; parent_item_id: string | null; merged_into_item_id: string | null }>`
     SELECT item_id::text, parent_item_id::text, merged_into_item_id::text FROM items WHERE tenant_id = ${tenantId}`.execute(trx)).rows;
   const chan = new Map<string, string>();
-  for (const b of BANG_CHAN) {
+  for (const [b, ten] of Object.entries(BANG_CHAN)) {
     const r = await sql<{ id: string }>`SELECT DISTINCT item_id::text AS id FROM ${sql.table(b)} WHERE tenant_id = ${tenantId} AND item_id IS NOT NULL`.execute(trx);
-    for (const x of r.rows) if (!chan.has(x.id)) chan.set(x.id, b);
+    for (const x of r.rows) if (!chan.has(x.id)) chan.set(x.id, ten);
   }
   const ct = await sql<{ id: string }>`SELECT DISTINCT unnest(ARRAY[item_id, gift_item_id])::text AS id FROM sale_programs WHERE tenant_id = ${tenantId}`.execute(trx);
-  for (const x of ct.rows) if (x.id && !chan.has(x.id)) chan.set(x.id, 'sale_programs');
+  for (const x of ct.rows) if (x.id && !chan.has(x.id)) chan.set(x.id, 'chương trình khuyến mại');
   giuCaCha(all, chan);
   return { xoa: all.map((x) => x.item_id).filter((id) => !chan.has(id)), chan };
 }
