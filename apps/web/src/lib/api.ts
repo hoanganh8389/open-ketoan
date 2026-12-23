@@ -9,7 +9,7 @@ import { docMaTuPhanHoi, khoMaTraCuu } from './maTraCuu';
 import { ketNoi } from './ketNoi';
 import { workBranch } from './workBranch';
 // [2026-12-23 10:20 AM Võ Hoàng] H2 — H2-2: yêu cầu gắn tín hiệu huỷ của ngữ cảnh làm việc (đổi người / chi nhánh / ghế ⇒ cắt; về muộn thì bỏ) (đóng góp)
-import { tinHieuChoYeuCau } from './phien-lam-viec';
+import { thaTinHieu, tinHieuChoYeuCau } from './phien-lam-viec';
 
 const TOKEN_KEY = 'ketoan.token';
 
@@ -131,6 +131,15 @@ async function request<T>(method: string, path: string, opts: { query?: Query; b
   // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): gửi lại đúng khoá chống gửi lặp nếu phải thử lại sau khi làm mới vé
   const idem = method !== 'GET' ? (opts.idempotencyKey ?? newIdempotencyKey()) : undefined;
   const signal = tinHieuChoYeuCau(path, opts.signal); // H2-2: cờ tắt ⇒ đúng tín hiệu của người gọi như trước
+  // [2026-12-23 10:50 PM Võ Hoàng] H2 — H2-E2E-06c: xong yêu cầu thì gỡ người nghe của tín hiệu gộp tay (trình duyệt thiếu AbortSignal.any) (đóng góp)
+  try {
+    return await guiYeuCau<T>(method, path, opts, token, idem, signal);
+  } finally {
+    thaTinHieu(signal);
+  }
+}
+
+async function guiYeuCau<T>(method: string, path: string, opts: { query?: Query; body?: unknown; signal?: AbortSignal; quiet?: boolean; daThuLamMoi?: boolean } & WriteOptions, token: string | null, idem: string | undefined, signal: AbortSignal | undefined): Promise<{ data: T; meta?: Record<string, unknown> }> {
   const res = await fetch(buildUrl(path, opts.query), {
     method,
     headers: {
@@ -158,6 +167,8 @@ async function request<T>(method: string, path: string, opts: { query?: Query; b
     // [2026-12-10 01:50 AM Johnny Chu - Chu Hoàng Anh] PHASE-046 — S046-5d-2a (Q046-13, DOT-2 §5d-2a): vé lõi hết hạn ⇒ làm mới một lần rồi gửi lại (cùng khoá chống gửi lặp)
     if (res.status === 401 && !laDuongDangNhap && !opts.daThuLamMoi && dungPhienLoi()) {
       const kq = await lamMoiPhien(token);
+      // [2026-12-23 10:50 PM Võ Hoàng] H2 — H2-E2E-04g: ngữ cảnh đổi (hoặc người gọi huỷ) trong lúc làm mới vé ⇒ không gửi lại; lần gửi lại sẽ đi dưới chi nhánh / ghế mới (đóng góp)
+      if (signal?.aborted) throw signal.reason ?? new DOMException('Đã huỷ', 'AbortError');
       if (kq === 'ok') return request<T>(method, path, { ...opts, idempotencyKey: idem, daThuLamMoi: true });
       // Máy chủ đang dựng lại / mất mạng: giữ phiên, báo lỗi tạm (không đăng xuất).
       if (kq === 'loi') throw failure(res, method, path, 'SERVICE_UNAVAILABLE', 'Máy chủ đang khởi động lại hoặc mất kết nối — thử lại sau ít giây', json.error, json.error.details, true);
