@@ -9,7 +9,7 @@
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **92** | 14 / 19 | 2 | 12 / 0 / 14 | BL-03, L1-15 | Ghi xong nhưng ca chưa đạt: L1-16, L1-17 |
-| [2 · H-Joyy](lane-2-h-joyy.md) | **80,3** | 7 / 15 | 5 | 11 / 0 / 1 | L2-02 | Đang chạy |
+| [2 · H-Joyy](lane-2-h-joyy.md) | **88** | 8 / 15 | 5 | 12 / 0 / 0 | L2-02 | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **22** | 3 / 12 | 1 | 5 / 1 / 23 | BL-13, BL-25 | Ghi xong nhưng ca chưa đạt: BL-18 |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **54,1** | 6 / 11 | 0 | 14 / 1 / 11 | BL-05, BL-15, BL-04, BL-16 | Có ca đỏ: L4-C01 |
 
@@ -63,13 +63,13 @@ Làm trước những việc ở đầu bảng.
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
-| A. VFER, UIF/View | chưa giao | 50 | 2 / 6 | 0 / 0 |
-| B. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 83,9 | 5 / 9 | 11 / 12 |
+| A. VFER, UIF/View | chưa giao | 58,3 | 2 / 6 | 0 / 0 |
+| B. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 91,1 | 6 / 9 | 12 / 12 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
 | S047-45 | ✅ | — | — |
-| S047-46 | ⛔ | — | — |
+| S047-46 | 🟡 | — | — |
 | S047-48 | 🟡 | — | — |
 | S047-49 | 🟡 | S047-48 | — |
 | S047-50 | ⛔ | — | — |
@@ -81,7 +81,7 @@ Làm trước những việc ở đầu bảng.
 | L2-01 | 🟡 | — | UAT63 đạt |
 | BL-24 | 🟡 | — | UAT68 đạt, UAT70 đạt, UAT71 đạt, UAT82 đạt |
 | BL-26 | ✅ | — | UAT69 đạt |
-| BL-28 | 🟡 | — | UAT80 chưa chạy |
+| BL-28 | ✅ | — | UAT80 đạt |
 | L2-02 | ☐ | — | — |
 
 ## Lane 3 · Thuy2k: mua hàng, chuyển kho, công nợ nội bộ, bán hàng và dòng tiền, bàn làm việc
@@ -179,13 +179,12 @@ Làm trước những việc ở đầu bảng.
 | UAT70 | ĐẠT | bl-24-phieu-do-may-chu.test.ts | 2026-12-23 09:25 AM |
 | UAT71 | ĐẠT | bl-24-goc-doi.test.ts, bl-24-phieu-do-may-chu.test.ts | 2026-12-23 09:25 AM |
 | UAT82 | ĐẠT | bl-24-phieu-do-may-chu.test.ts | 2026-12-23 09:25 AM |
+| UAT80 | ĐẠT | bl-28-bo-loc-theo-vai.test.ts, bl-28-bo-loc-theo-vai.test.tsx | 2026-12-23 09:30 AM |
 
 ## Lịch sử
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-22 12:09 PM | 37,5 | 50 | 22 | 54,1 |
-| 2026-12-22 01:46 PM | 37,5 | 51,5 | 22 | 54,1 |
 | 2026-12-22 02:38 PM | 37,5 | 50 | 22 | 54,1 |
 | 2026-12-22 07:34 PM | 37,5 | 51,5 | 22 | 54,1 |
 | 2026-12-22 08:33 PM | 37,5 | 51,4 | 22 | 54,1 |
@@ -194,3 +193,5 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-22 11:17 PM | 92 | 52,9 | 22 | 54,1 |
 | 2026-12-23 09:23 AM | 92 | 52,7 | 22 | 54,1 |
 | 2026-12-23 09:27 AM | 92 | 80,3 | 22 | 54,1 |
+| 2026-12-23 09:31 AM | 92 | 86,7 | 22 | 54,1 |
+| 2026-12-23 09:47 AM | 92 | 88 | 22 | 54,1 |
