@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 34
+      "count": 33
     },
     {
       "key": "merging",
@@ -25,7 +25,7 @@
     {
       "key": "partial",
       "label": "Chờ đủ tín hiệu",
-      "count": 100
+      "count": 101
     },
     {
       "key": "paused",
@@ -12568,14 +12568,8 @@
       "title": "i18n: Bán hàng VI/EN, đủ tiêu chí 100 §6, gồm phép thử bút toán hai ngôn ngữ",
       "priority": "P1",
       "status": "partial",
-      "column": "doing",
-      "claim": {
-        "who": "H-Joyy (s047-20)",
-        "branch": "feat/s047-20-ban-hang-pr2",
-        "state": "đang làm",
-        "since": "2026-12-23",
-        "dot": "PHASE-047 · S047-20 PR hai — Bán hàng: chuyển chữ cứng còn lại của phan-he/ban-hang (biểu đồ, báo c…"
-      },
+      "column": "partial",
+      "claim": null,
       "modules": [],
       "facet": "F1",
       "file": "docs/phases/PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md",
