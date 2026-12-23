@@ -192,6 +192,8 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   // [2026-12-21 06:00 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018 D-MA-2: đơn vị giữ mã nguồn (next-sku trả free) — mã gõ tay, nhận cả dấu -, không bắt nhóm cấp 3 (đóng góp)
   const quyTacMa = useQuery({ queryKey: ['catalog-code-rule'], queryFn: () => api.get<{ rule: 'segmented' | 'free' }>('/api/v1/catalog/code-rule'), staleTime: 60_000 });
   const maTuDo = quyTacMa.data?.rule === 'free' && !ngoaiHH;
+  // [2026-12-23 11:45 AM Nguyễn Văn Thủy] TRIEN-KHAI-DM — mặt hàng chọn tới cấp cuối theo cài đặt cấp nhóm (3 cấp → 3, 5 cấp → 5) (đóng góp)
+  const capMin = capToiThieu(useCapNhom());
   const skuLetters = (ngoaiHH || maTuDo ? /[^0-9A-Z-]/ : /[^0-9A-Z]/).test(v.sku); // [2026-11-12 Nguyễn Văn Thủy] mã gồm chữ số và chữ in hoa, không dấu cách / ký tự lạ (đóng góp)
   // Tên trùng: chỉ kiểm khi thêm mới / đổi tên — dữ liệu cũ đã trùng vẫn sửa được các ô khác (máy chủ kiểm y hệt).
   const norm = (s?: string) => (s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -267,7 +269,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
     const prev = skuHint;
     setSkuHint(null);
     const clearOld = () => set({ ...((skuAuto || force) && isNew ? { sku: '' } : {}), ...(prev && v.industryCode === prev.industryCode ? { industryCode: null } : {}), ...(prev && v.brandCode === prev.brandCode ? { brandCode: null } : {}) });
-    if (!groupCode) { clearOld(); return setSkuErr('Chọn nhóm hàng (tới nhóm sản phẩm — cấp 3) trước'); }
+    if (!groupCode) { clearOld(); return setSkuErr(`Chọn nhóm hàng (tới nhóm cấp ${capMin}) trước`); }
     try {
       const r = await api.get<SkuPreview>('/api/v1/catalog/next-sku', { groupCode });
       setSkuHint(r);
@@ -364,7 +366,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
     if (k === 'info' && isNew && !kind) return 'Chọn khai báo gì (Hàng hoá, Dịch vụ, CCDC…) hoặc Mã biến thể.';
     if (k === 'info' && kind === 'variant' && (!v.parentSku || parentErr)) return parentErr || 'Chọn mã cha.';
     if (k === 'info' && skuBad) return skuBad;
-    if (k === 'info') return ngoaiHH ? (!v.groupCode ? 'Chọn nhóm.' : !v.sku.trim() ? 'Chưa có mã (bấm Sinh mã).' : skuLetters ? 'Mã chỉ gồm chữ in hoa, số và dấu -' : !v.name.trim() ? 'Chưa nhập tên.' : tenDai ? 'Tên hàng tối đa 50 ký tự.' : sameName ? `Tên trùng với mã ${sameName.sku}.` : '') : !v.groupCode ? 'Chọn nhóm hàng (tới nhóm cấp 3).' : kind !== 'variant' && !maTuDo && (depth.get(v.groupCode) ?? 0) < 3 ? 'Nhóm hàng phải chọn tới cấp 3 (nhóm sản phẩm).' : !v.sku.trim() ? (maTuDo ? 'Chưa có mã hàng (gõ mã của đơn vị).' : 'Chưa có mã hàng (chọn nhóm là tự sinh).') : skuLetters ? 'Mã hàng chỉ gồm chữ số và chữ cái, không dấu cách.'
+    if (k === 'info') return ngoaiHH ? (!v.groupCode ? 'Chọn nhóm.' : !v.sku.trim() ? 'Chưa có mã (bấm Sinh mã).' : skuLetters ? 'Mã chỉ gồm chữ in hoa, số và dấu -' : !v.name.trim() ? 'Chưa nhập tên.' : tenDai ? 'Tên hàng tối đa 50 ký tự.' : sameName ? `Tên trùng với mã ${sameName.sku}.` : '') : !v.groupCode ? `Chọn nhóm hàng (tới nhóm cấp ${capMin}).` : kind !== 'variant' && !maTuDo && (depth.get(v.groupCode) ?? 0) < capMin ? `Nhóm hàng phải chọn tới cấp ${capMin}.` : !v.sku.trim() ? (maTuDo ? 'Chưa có mã hàng (gõ mã của đơn vị).' : 'Chưa có mã hàng (chọn nhóm là tự sinh).') : skuLetters ? 'Mã hàng chỉ gồm chữ số và chữ cái, không dấu cách.'
       : !v.name.trim() ? 'Chưa nhập tên hàng.' : tenDai ? 'Tên hàng tối đa 50 ký tự.' : sameName ? `Tên hàng trùng với mã ${sameName.sku}.` : '';
     if (k === 'units') return !baseUnit && !laDV ? 'Chưa khai đơn vị tính nhỏ nhất (vd Hộp, Lon, Cái).' : v.units.filter((u) => u.unit.trim()).length > 10 ? 'Tối đa 10 đơn vị tính.' : '';
     if (k === 'mua') return nccRows.some((r) => !r.partnerCode) ? 'Còn dòng chưa chọn nhà cung cấp (chọn hoặc bỏ dòng đó).' : '';
@@ -396,7 +398,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
   // [2026-11-17 11:52 AM kiennt] DM10 — giá ĐVT bán chính ở bảng giá công ty là bắt buộc (trừ hàng Không bán) (đóng góp)
   // [2026-12-11 11:30 PM Nguyễn Văn Thủy] DM10 — giá bán KHÔNG bắt buộc khi khai mặt hàng: khai sau ở Bảng giá bán (DM14) được (đóng góp)
   const giaThieu = '';
-  const pick = (k: ClassKind) => classes[k].filter((c) => (c.isActive && (k !== 'group' || maTuDo || (depth.get(c.code) ?? 0) >= 3)) || c.code === v[`${k}Code` as const]).map((c) => ({ code: c.code, name: k === 'group' ? groupPath(c.code) : c.name }));
+  const pick = (k: ClassKind) => classes[k].filter((c) => (c.isActive && (k !== 'group' || maTuDo || (depth.get(c.code) ?? 0) >= capMin)) || c.code === v[`${k}Code` as const]).map((c) => ({ code: c.code, name: k === 'group' ? groupPath(c.code) : c.name }));
   const tabBtn = (k: typeof tab, label: string) => <button key={k} role="tab" className={`tab ${tab === k ? 'active' : ''}`} onClick={() => setTab(k)}>{label}</button>;
   const flag = (k: 'isMain' | 'isUnder24m' | 'noSale' | 'exportAdjust' | 'isActive', label: string, hint: string) => (
     <label className="checkbox" style={{ alignItems: 'flex-start', display: 'flex', gap: 8, padding: '6px 0' }}>
@@ -457,7 +459,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
         <div className="full">
           <div className="muted" style={{ fontSize: 12.5, margin: '2px 0 6px' }}>Khai báo gì?</div>
           <div className="kieu-ma chon-loai-hang">
-            <button type="button" onClick={() => chonKhai('HH')}><b>Hàng hoá</b><span>Chọn nhóm cấp 3, mã số theo nhóm, khai giá bán.</span></button>
+            <button type="button" onClick={() => chonKhai('HH')}><b>Hàng hoá</b><span>{`Chọn nhóm cấp ${capMin}, mã số theo nhóm, khai giá bán.`}</span></button>
             {nhomKhai.map((g) => <button key={g.code} type="button" onClick={() => chonKhai(g.code)}><b>{g.name}</b><span>Mã {g.skuCode}000001… tự tăng{g.isFixed ? '' : ' · nhóm tự tạo'}.</span></button>)}
             <button type="button" onClick={chonBienThe}><b>Mã biến thể</b><span>Theo một mã đã có: giữ mã cha, nhóm theo mã cha.</span></button>
           </div>
@@ -474,7 +476,7 @@ export function ProductFullForm({ sku, initial, classes, groupPath, onClose, sta
               {parentErr && <div className="alert alert-bad" style={{ marginTop: 6 }}>{parentErr}</div>}
             </Field>
           )}
-          {(kind !== 'variant' || v.groupCode) && <Field truong="groupCode" label={isNew ? 'Nhóm hàng (*)' : 'Nhóm hàng'} full tip={lockedGroup ? 'Theo mã cha, không đổi được' : ngoaiHH ? 'Chọn nhóm con (tuỳ chọn): nhóm con có mã linh động thì ghép thêm tiền tố' : 'Chọn nhóm là xong: mã hàng tự sinh theo nhóm'} hint={isNew && !v.groupCode ? 'Chọn nhóm hàng cấp 3 trước — mã hàng tự sinh theo nhóm, các ô khác hiện ra sau khi chọn' : undefined}>
+          {(kind !== 'variant' || v.groupCode) && <Field truong="groupCode" label={isNew ? 'Nhóm hàng (*)' : 'Nhóm hàng'} full tip={lockedGroup ? 'Theo mã cha, không đổi được' : ngoaiHH ? 'Chọn nhóm con (tuỳ chọn): nhóm con có mã linh động thì ghép thêm tiền tố' : 'Chọn nhóm là xong: mã hàng tự sinh theo nhóm'} hint={isNew && !v.groupCode ? `Chọn nhóm hàng cấp ${capMin} trước — mã hàng tự sinh theo nhóm, các ô khác hiện ra sau khi chọn` : undefined}>
             {lockedGroup
               ? <div className="input" style={{ background: 'var(--surface-2, #f4f6f9)' }} title="Mã biến thể luôn cùng nhóm với mã cha">{v.groupCode ? groupPath(v.groupCode) : <span className="muted">Theo mã cha</span>}</div>
               : <ChonNhomCay classes={cayKhai} anyLevel={ngoaiHH} value={v.groupCode} label={v.groupCode ? groupPath(v.groupCode) : ''} onChange={pickGroup} defaultOpen={isNew && !v.groupCode} />}
