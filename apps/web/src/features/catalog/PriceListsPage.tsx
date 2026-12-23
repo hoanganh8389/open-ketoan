@@ -30,7 +30,7 @@ import { useT } from '@bizcity/web-shell/i18n';
 import { PrintButton } from '@/components/print';
 import { PRICE_LIST_TEMPLATES, loadQuote } from './priceListPrint';
 
-interface PriceList { code: string; name: string; isCompany: boolean; isAuto?: boolean; isActive: boolean; note: string; branchCodes: string[]; pricedRows: number; autoBranchCode?: string; autoScope?: 'company' | 'branch' }
+interface PriceList { code: string; name: string; isCompany: boolean; isAuto?: boolean; isActive: boolean; note: string; branchCodes: string[]; pricedRows: number; autoBranchCode?: string; autoScope?: 'company' | 'branch'; /** NT-DM-030: cấp có bảng giá tự động riêng. */ autoLevels?: string[] }
 type Editing = Partial<PriceList> & { isNew?: boolean };
 /** Nút ảo gom chi nhánh chưa gắn sơ đồ tổ chức vào cùng cây chọn chi nhánh. */
 const CHUA_GAN = '__chua_gan__';
@@ -95,7 +95,8 @@ export function PriceListsPage() {
     <>
       <PageHeader title="Bảng giá bán" code="DM14" subtitle="Bảng giá công ty, bảng giá chi nhánh và giá từng mặt hàng" helpKey="bang-gia" />
       <div className="card">
-        <PhamViGiaTuDong scope={lists.find((l) => l.isAuto && !l.autoBranchCode)?.autoScope ?? 'company'} />
+        {/* [2026-12-23 10:38 AM Võ Hoàng] NGHIEM-THU — NT-DM-030: truyền thêm các cấp đã lưu (đóng góp) */}
+        <PhamViGiaTuDong scope={lists.find((l) => l.isAuto && !l.autoBranchCode)?.autoScope ?? 'company'} levels={lists.find((l) => l.isAuto && !l.autoBranchCode)?.autoLevels ?? []} />
         {/* [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: Thêm ▾ (Cập nhật giá tự động) · Làm mới · Nhập Excel · Xuất Excel · In · Bộ lọc (Đang dùng / Đã xoá) · Cột · Hướng dẫn (đóng góp) */}
         <ThanhDanhSach huongDan="bang-gia"
           them={canWrite ? {
