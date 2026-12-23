@@ -26,15 +26,15 @@
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
 | BL-02 | Công nợ nội bộ từng chiều, từng chứng từ (phần đọc) | — | UAT50, UAT51 | ✅ |
-| L3-01 | Trả nợ, bù trừ nội bộ (phần ghi của BL-02) | S048-20 | UAT52 | 🟡 |
+| L3-01 | Trả nợ, bù trừ nội bộ (phần ghi của BL-02) | S048-20 | UAT52 | ✅ |
 | S048-20 | Trả nợ nội bộ ở phiếu chuyển tiền. Phần chạm luật định khoản cần lane 1 duyệt | L1-11 | L3-C01 | theo PHASE-048 |
-| BL-10 | Mục đích chuyển tiền; bảng vốn, giá vốn, chi phí, nghĩa vụ | S048-20 | UAT53, UAT54, UAT55 | 🟡 |
+| BL-10 | Mục đích chuyển tiền; bảng vốn, giá vốn, chi phí, nghĩa vụ | S048-20 | UAT53, UAT54, UAT55 | ✅ |
 
 ## C. Bán hàng, dòng tiền, QR
 
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
-| BL-07 | Nối ca bán với phiếu nộp, ghi số thực nhận | L1-13 | UAT41, UAT42 | 🟡 |
+| BL-07 | Nối ca bán với phiếu nộp, ghi số thực nhận | L1-13 | UAT41, UAT42 | ✅ |
 | BL-18 | Sao kê, ghép và bỏ ghép bill QR. Chính là S048-23 | L1-13, BL-03 | UAT43, UAT44, UAT45 | theo PHASE-048 · S048-23 |
 
 ## D. Không gian làm việc: bàn làm việc và khung chứng từ
