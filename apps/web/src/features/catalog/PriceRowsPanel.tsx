@@ -114,7 +114,7 @@ export function PriceRowsPanel({ code, name, canWrite, isAuto, sku, onClearSku, 
     window.alert(n ? `Đã điền ${n} ô theo tỉ lệ — kiểm tra rồi bấm Ghi giá.` : 'Không có ô trống nào điền được (mặt hàng chưa có giá ĐVT nào).');
   };
 
-  // [2026-12-23 02:26 PM Võ Hoàng] NGHIEM-THU — NT-DM-031 (góp ý 24/12): từ S047-37 nút Sửa giá chỉ hiện sau khi tích dòng → người dùng không thấy chỗ sửa giá.
+  // [2026-12-23 02:26 PM Võ Hoàng] NGHIEM-THU — NT-DM-031 (góp ý 23/12): từ S047-37 nút Sửa giá chỉ hiện sau khi tích dòng → người dùng không thấy chỗ sửa giá.
   //   Đưa nút Sửa giá lên thanh, luôn hiện: không tích dòng = mở ô giá của MỌI dòng đang hiện (lọc / tìm trước để sửa hàng loạt), có tích = chỉ các dòng đã tích.
   //   Nút Lịch sử giá: tích đúng một dòng = lọc sẵn mã đó (đóng góp)
   const moSua = () => { save.reset(); setSuaKeys(new Set((ch.so ? ch.daChon : rows).map(keyOf))); setDangSua(true); };

@@ -1,4 +1,4 @@
-// [2026-12-24 10:55 AM Võ Hoàng] NGHIEM-THU — NT-DM-031 (góp ý 24/12): DM14 lưới giá có nút Sửa giá + Lịch sử giá ngay trên thanh (không cần tích dòng);
+// [2026-12-23 02:33 PM Võ Hoàng] NGHIEM-THU — NT-DM-031 (góp ý 23/12): DM14 lưới giá có nút Sửa giá + Lịch sử giá ngay trên thanh (không cần tích dòng);
 //   bảng tự động không có Sửa giá / Lịch sử giá; hộp Lịch sử giá vẽ giá cũ → giá mới, nguồn (đóng góp)
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';

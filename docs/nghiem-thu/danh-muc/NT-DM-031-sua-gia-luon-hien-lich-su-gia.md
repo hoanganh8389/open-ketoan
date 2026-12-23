@@ -1,13 +1,13 @@
 # NT-DM-031 · DM14 lưới giá: nút Sửa giá luôn hiện + Lịch sử giá
-<!-- [2026-12-23 02:30 PM Võ Hoàng] NGHIEM-THU — tạo phiếu theo góp ý 24/12, chốt cùng ngày (đóng góp) -->
+<!-- [2026-12-23 02:30 PM Võ Hoàng] NGHIEM-THU — tạo phiếu theo góp ý 23/12, chốt cùng ngày (đóng góp) -->
 
 | | |
 |---|---|
 | Phân hệ | Danh mục (bảng giá bán) |
 | Màn hình | DM14 Bảng giá bán — lưới giá của một bảng giá |
 | Bộ phận yêu cầu | Phòng kế toán |
-| Ngày tạo | 24/12/2026 |
-| Trạng thái | Chờ nghiệm thu (chốt 24/12/2026) |
+| Ngày tạo | 23/12/2026 |
+| Trạng thái | Chờ nghiệm thu (chốt 23/12/2026) |
 
 ## 1. Yêu cầu
 
@@ -17,7 +17,7 @@
    - **Có:** từ NT-DM-025 (14/12) mỗi lần **Ghi giá** (sửa tay hoặc nhập Excel) đều ghi vào nhật ký bằng chứng: người sửa, giờ, giá cũ → giá mới từng ô, nguồn.
    - **Nhưng** chưa có màn nào xem được.
 
-## 2. Chốt (24/12/2026)
+## 2. Chốt (23/12/2026)
 
 | # | Câu hỏi | Chốt |
 |---|---|---|

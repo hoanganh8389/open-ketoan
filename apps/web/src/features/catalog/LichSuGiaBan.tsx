@@ -1,4 +1,4 @@
-// [2026-12-24 10:20 AM Võ Hoàng] NGHIEM-THU — NT-DM-031 (chốt 24/12): hộp Lịch sử giá của một bảng giá (DM14) — mỗi ô đổi giá một dòng:
+// [2026-12-23 02:24 PM Võ Hoàng] NGHIEM-THU — NT-DM-031 (chốt 23/12): hộp Lịch sử giá của một bảng giá (DM14) — mỗi ô đổi giá một dòng:
 //   thời gian, người sửa, mã, tên, ĐVT, giá cũ → giá mới, chênh, nguồn (sửa tay / Excel); lọc mã + khoảng ngày; xuất Excel.
 //   Đọc GET /api/v1/catalog/price-lists/:code/history (nhật ký sẵn có của các lần Ghi giá) (đóng góp)
 import { useMemo, useRef, useState } from 'react';

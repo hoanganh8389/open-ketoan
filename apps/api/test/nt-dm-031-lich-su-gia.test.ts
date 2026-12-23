@@ -1,4 +1,4 @@
-// [2026-12-24 10:40 AM Võ Hoàng] NGHIEM-THU — NT-DM-031 lịch sử giá DM14 (chốt 24/12) (đóng góp)
+// [2026-12-23 02:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-031 lịch sử giá DM14 (chốt 23/12) (đóng góp)
 /**
  * Phiếu docs/nghiem-thu/danh-muc/NT-DM-031-sua-gia-luon-hien-lich-su-gia.md.
  *   T1  hai lần Ghi giá (sửa tay rồi Excel) → mỗi ô đổi một dòng: giá cũ → giá mới, nguồn, người sửa, tên hàng; mới trước.

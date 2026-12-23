@@ -140,7 +140,7 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await listPriceRows(db, authOf(req).tenantId, req.params.code)),
   });
 
-  // [2026-12-23 02:23 PM Võ Hoàng] NGHIEM-THU — NT-DM-031 (chốt 24/12): lịch sử giá của bảng giá — đọc nhật ký bằng chứng của các lần Ghi giá (sửa tay / Excel) (đóng góp)
+  // [2026-12-23 02:23 PM Võ Hoàng] NGHIEM-THU — NT-DM-031 (chốt 23/12): lịch sử giá của bảng giá — đọc nhật ký bằng chứng của các lần Ghi giá (sửa tay / Excel) (đóng góp)
   r.get('/api/v1/catalog/price-lists/:code/history', {
     preHandler: requirePermission('catalog:read'),
     schema: { tags, summary: 'Lịch sử giá của bảng giá: mỗi ô đổi giá một dòng (thời gian, người làm, mã, ĐVT, giá cũ → giá mới, nguồn sửa tay / Excel); tối đa 500 lần ghi gần nhất',

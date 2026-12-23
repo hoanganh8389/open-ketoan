@@ -1,5 +1,5 @@
 // @bizcity-layer M data/masterdata
-// [2026-12-24 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-031 (chốt 24/12): lịch sử giá của một bảng giá (DM14), đọc từ nhật ký bằng chứng sẵn có —
+// [2026-12-23 02:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-031 (chốt 23/12): lịch sử giá của một bảng giá (DM14), đọc từ nhật ký bằng chứng sẵn có —
 //   mỗi lần Ghi giá (sửa tay / nhập Excel) savePriceRows đã ghi giá cũ → giá mới từng ô, người làm, nguồn. Không migration, không ghi thêm (đóng góp)
 /**
  * GET /api/v1/catalog/price-lists/:code/history?sku=&from=&to=
