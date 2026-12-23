@@ -21,7 +21,7 @@
  * Chưa chọn / chọn sai → `pendingChoice` (các món được chọn, số món phải chọn) để máy bán hiện hộp "Chọn quà tặng"; `gifts` rỗng.
  */
 import { z } from 'zod';
-import { conditionsBlock, promoConditions, type PromoContext, type PromoDiscount } from './sale-promo.js';
+import { conditionsBlock, promoAccounts, promoConditions, requireCustomer, type PromoContext, type PromoDiscount } from './sale-promo.js';
 import type { RuleContract, Treatment } from './types.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD');
@@ -45,6 +45,10 @@ const common = {
   noVatGifts: z.array(sku).max(200).optional(),
   /** NT-BH-124: mã hàng (hàng mua / được giảm) bỏ tích Xuất VAT. Vắng = có Xuất VAT. */
   noVatItems: z.array(sku).max(200).optional(),
+  /** NT-BH-133: trường khách bắt buộc khi đơn được áp chương trình — khuôn không đọc. Vắng = không bắt buộc. */
+  requireCustomer: requireCustomer.optional(),
+  /** NT-BH-133: hạch toán thủ công — TK giảm giá / TK giá vốn quà. Vắng = theo Quy tắc hạch toán. */
+  accounts: promoAccounts.optional(),
 };
 
 export const promoScope = z.object({
@@ -614,6 +618,8 @@ const commonDocs = [
   { name: 'zGifts', type: 'string[]', required: false, doc: 'NT-BH-121: mã quà tách sang bill Z (không lên hoá đơn); chỉ quà, không đổi cách tính' },
   { name: 'noVatGifts', type: 'string[]', required: false, doc: 'NT-BH-124: mã quà bỏ tích Xuất VAT (không hoá đơn, không kê khai GTGT); đơn / phiếu áp chương trình kế thừa. zGifts (NT-BH-121) cũ cùng nghĩa' },
   { name: 'noVatItems', type: 'string[]', required: false, doc: 'NT-BH-124: mã hàng (hàng mua / được giảm) bỏ tích Xuất VAT; đơn / phiếu áp chương trình kế thừa' },
+  { name: 'requireCustomer', type: '(phone|name|address|taxCode|email|birthday)[]', required: false, doc: 'NT-BH-133: trường khách bắt buộc khi đơn được áp chương trình; không đổi cách tính (máy bán chặn thanh toán, module pos kiểm lại)' },
+  { name: 'accounts', type: '{ discount?, giftCogs? }', required: false, doc: 'NT-BH-133: hạch toán thủ công — TK giảm giá (Nợ, doanh thu ghi theo giá trước giảm) và TK giá vốn quà; vắng = theo Quy tắc hạch toán' },
 ];
 const scopeStep = 'phạm vi: dòng có sku ∈ scope.skus, hoặc (groupCodes trống hoặc giao lines[].groupCodes) và (brandCodes trống hoặc chứa lines[].brandCode); thiếu nhóm / nhãn của dòng → chặn (cửa nạp: không xác định)';
 const lineInput = 'lines[]: { lineKey, sku, qty, itemId?, price?, groupCodes? (nhóm + nhóm cha, bộ tính điền), brandCode? (bộ tính điền) }; context?';
@@ -736,6 +742,9 @@ export const poolComboParams = z.object({
   qtyTiers: z.array(z.object({ min: pos, pct: z.number().positive().max(100) }).strict()).max(20).default([]),
   /** Combo: đủ `minDistinct` mã khác nhau thì giảm `pct` % trên mọi dòng pool. */
   combo: z.object({ minDistinct: z.number().int().min(1).max(500), pct: z.number().positive().max(100) }).strict().optional(),
+  // [2026-12-18 10:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-133: chỉ áp MỘT cách tính — 'qty' = chỉ bậc số lượng (mua cùng mã), 'combo' = chỉ quy tắc combo (mua khác nhau); vắng = như cũ (đủ combo thì combo, chưa đủ thì bậc) (đóng góp)
+  /** Chỉ áp một cách tính: qty = chỉ bậc số lượng; combo = chỉ quy tắc combo. Vắng = combo trước, chưa đủ combo thì bậc số lượng. */
+  only: z.enum(['qty', 'combo']).optional(),
 }).strict();
 export type PoolComboParams = z.infer<typeof poolComboParams>;
 
@@ -752,10 +761,10 @@ export function evaluatePoolCombo(p: PoolComboParams, input: PromoInputV2): Prom
   const touched = ls.map((l) => l.lineKey);
   const discounts: PromoDiscount[] = [];
   const pctOff = (l: PromoLineV2, pct: number) => Math.min(Math.round(l.qty * l.price!), Math.round((Math.round(l.qty * l.price!) * pct) / 100));
-  const comboOn = Boolean(p.combo && distinct >= p.combo.minDistinct);
+  const comboOn = p.only !== 'qty' && Boolean(p.combo && distinct >= p.combo.minDistinct);
   if (comboOn) {
     for (const l of priced) { const amount = pctOff(l, p.combo!.pct); if (amount > 0) discounts.push({ lineKey: l.lineKey, sku: l.sku, qty: l.qty, amount }); }
-  } else {
+  } else if (p.only !== 'combo') {
     const tiers = [...p.qtyTiers].sort((a, b) => a.min - b.min);
     for (const s of new Set(priced.map((l) => l.sku))) {
       const mine = priced.filter((l) => l.sku === s);
@@ -768,7 +777,10 @@ export function evaluatePoolCombo(p: PoolComboParams, input: PromoInputV2): Prom
   const total = discounts.reduce((t, d) => t + d.amount, 0);
   const detail = { distinct, combo: comboOn };
   if (!discounts.length) {
-    return empty({ blocked: p.combo ? `mới ${distinct} mã khác nhau, cần ${p.combo.minDistinct}; chưa mã nào đạt bậc số lượng` : 'chưa mã nào đạt bậc số lượng', touched, noPrice, detail });
+    const why = p.only === 'qty' || !p.combo ? 'chưa mã nào đạt bậc số lượng'
+      : p.only === 'combo' ? `mới ${distinct} mã khác nhau, cần ${p.combo.minDistinct}`
+      : `mới ${distinct} mã khác nhau, cần ${p.combo.minDistinct}; chưa mã nào đạt bậc số lượng`;
+    return empty({ blocked: why, touched, noPrice, detail });
   }
   return { discounts, gifts: [], total, touched, noPrice, detail };
 }
@@ -786,6 +798,19 @@ export const poolComboVectors: V<PoolComboParams>[] = [
     params: { ...base, skus: ['A', 'B'], qtyTiers: [{ min: 2, pct: 10 }], combo: { minDistinct: 2, pct: 20 } },
     input: { lines: [L('a', 'A', 1, 100_000)] },
     output: { discounts: [], gifts: [], total: 0, touched: ['a'], noPrice: [], blocked: 'mới 1 mã khác nhau, cần 2; chưa mã nào đạt bậc số lượng', detail: { distinct: 1, combo: false } } },
+  // NT-BH-133: chỉ áp một cách tính.
+  { name: 'NT-BH-133: chỉ bậc số lượng — 3 A + 1 B đủ 2 mã khác nhau nhưng không xét combo → chỉ A giảm 10 %',
+    params: { ...base, skus: ['A', 'B', 'C'], qtyTiers: [{ min: 2, pct: 10 }], combo: { minDistinct: 2, pct: 20 }, only: 'qty' },
+    input: { lines: [L('a', 'A', 3, 100_000), L('b', 'B', 1, 50_000)] },
+    output: { discounts: [{ lineKey: 'a', sku: 'A', qty: 3, amount: 30_000 }], gifts: [], total: 30_000, touched: ['a', 'b'], noPrice: [], detail: { distinct: 2, combo: false } } },
+  { name: 'NT-BH-133: chỉ combo — 3 A + 1 B → 20 % cả hai mã',
+    params: { ...base, skus: ['A', 'B', 'C'], qtyTiers: [{ min: 2, pct: 10 }], combo: { minDistinct: 2, pct: 20 }, only: 'combo' },
+    input: { lines: [L('a', 'A', 3, 100_000), L('b', 'B', 1, 50_000)] },
+    output: { discounts: [{ lineKey: 'a', sku: 'A', qty: 3, amount: 60_000 }, { lineKey: 'b', sku: 'B', qty: 1, amount: 10_000 }], gifts: [], total: 70_000, touched: ['a', 'b'], noPrice: [], detail: { distinct: 2, combo: true } } },
+  { name: 'NT-BH-133: chỉ combo, chưa đủ mã — 3 A đạt bậc số lượng nhưng không giảm',
+    params: { ...base, skus: ['A', 'B'], qtyTiers: [{ min: 2, pct: 10 }], combo: { minDistinct: 2, pct: 20 }, only: 'combo' },
+    input: { lines: [L('a', 'A', 3, 100_000)] },
+    output: { discounts: [], gifts: [], total: 0, touched: ['a'], noPrice: [], blocked: 'mới 1 mã khác nhau, cần 2', detail: { distinct: 1, combo: false } } },
 ];
 
 export const salePoolCombo: RuleContract<PoolComboParams, PromoInputV2, PromoOutputV2> = {
@@ -795,6 +820,8 @@ export const salePoolCombo: RuleContract<PoolComboParams, PromoInputV2, PromoOut
     ...(new Set(p.skus).size !== p.skus.length ? [{ path: 'skus', message: 'Một mã chỉ khai một lần trong pool' }] : []),
     ...(!ascending(p.qtyTiers.map((t) => t.min)) ? [{ path: 'qtyTiers', message: 'Các bậc số lượng phải tăng dần, không trùng mức' }] : []),
     ...(!p.combo && !p.qtyTiers.length ? [{ path: 'combo', message: 'Khai quy tắc combo hoặc ít nhất một bậc số lượng' }] : []),
+    ...(p.only === 'qty' && !p.qtyTiers.length ? [{ path: 'qtyTiers', message: 'Chọn "chỉ theo số lượng" thì phải khai ít nhất một bậc số lượng' }] : []),
+    ...(p.only === 'combo' && !p.combo ? [{ path: 'combo', message: 'Chọn "chỉ theo combo" thì phải khai quy tắc combo' }] : []),
     ...(p.combo && p.combo.minDistinct > p.skus.length ? [{ path: 'combo.minDistinct', message: `Số mã khác nhau tối thiểu (${p.combo.minDistinct}) lớn hơn số mã trong pool (${p.skus.length})` }] : []),
   ],
   window: promoWindow, evaluate: evaluatePoolCombo, explain: explainOf('Combo bộ sản phẩm'), treatment: treat,
@@ -802,12 +829,13 @@ export const salePoolCombo: RuleContract<PoolComboParams, PromoInputV2, PromoOut
     params: [...commonDocs,
       { name: 'skus', type: 'string[]', required: true, doc: '1–500 mã thuộc pool' },
       { name: 'qtyTiers', type: '[{ min, pct }]', required: false, doc: 'Bậc theo số lượng của chính mã (chưa đủ combo)' },
-      { name: 'combo', type: '{ minDistinct, pct }', required: false, doc: 'Đủ minDistinct mã khác nhau → giảm pct % mọi dòng pool' }],
+      { name: 'combo', type: '{ minDistinct, pct }', required: false, doc: 'Đủ minDistinct mã khác nhau → giảm pct % mọi dòng pool' },
+      { name: 'only', type: "'qty' | 'combo'", required: false, doc: 'NT-BH-133: chỉ áp một cách tính — qty = chỉ bậc số lượng, combo = chỉ quy tắc combo; vắng = combo trước, chưa đủ thì bậc' }],
     spec: {
       input: lineInput,
       steps: ['kiểm điều kiện chung', 'dòng pool = dòng có mã trong skus', 'distinct = số mã khác nhau của dòng pool',
-        'distinct ≥ combo.minDistinct → giảm combo.pct % tiền từng dòng pool (làm tròn đồng)',
-        'không thì từng mã: SL mã ≥ bậc cao nhất có min ≤ SL → giảm pct % tiền các dòng của mã'],
+        'only ≠ qty và distinct ≥ combo.minDistinct → giảm combo.pct % tiền từng dòng pool (làm tròn đồng)',
+        'không thì (only ≠ combo) từng mã: SL mã ≥ bậc cao nhất có min ≤ SL → giảm pct % tiền các dòng của mã'],
       output: 'PromoOutput (detail { distinct, combo })',
     },
     vectors: poolComboVectors,
