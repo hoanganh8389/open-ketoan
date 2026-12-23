@@ -191,7 +191,7 @@ export async function boChapNhan(trx: Db, auth: AuthContext, lineIds: string[]) 
 
 type TrangThai = 'draft' | 'pending' | 'approved' | 'posted' | 'reversed';
 interface RunRow {
-  id: string; code: string; period: string; status: TrangThai; threshold: string; snapshot: (DonViChup & { path?: string })[]; sources: NguonChiPhi[];
+  id: string; code: string; period: string; status: TrangThai; threshold: string; snapshot: (DonViChup & { path?: string; theoTyLe?: boolean })[]; sources: NguonChiPhi[];
   warnings: string[]; skipped: unknown[]; variances: { shop: string; truoc: number; nay: number; pct: number }[]; explanations: Record<string, string>;
   shop_days: Record<string, number>; doc_keys: string[]; run_by: string; run_by_name: string; run_at: Date; submitted_at: Date | null;
   approved_by: string; approved_at: Date | null; returned_reason: string; posted_by: string; posted_at: Date | null; reversed_by: string; reversed_at: Date | null; reverse_reason: string;
@@ -282,10 +282,12 @@ export async function chayThu(trx: Db, auth: AuthContext, input: z.infer<typeof 
   }
   if (khongCo.length) throw Errors.validation(`Không phải shop nhận phân bổ: ${khongCo.join(', ')}`);
   const tyLe = tyLeHopLe(input.tyLe, dsDonVi);
-  const units: DonViChup[] = dsDonVi.map((u) => ({
+  // [2026-12-24 06:30 AM Nguyễn Văn Thủy] BL-10 — ghi dấu "chia theo tỷ lệ %" vào ảnh chụp đơn vị để màn đọc lại tỷ lệ, Chạy thử lại giữ đúng cách chia (đóng góp)
+  const units: (DonViChup & { theoTyLe?: boolean })[] = dsDonVi.map((u) => ({
     code: u.code, name: u.name, parentCode: u.parentCode, laShop: u.laShop, nhanPhanBo: u.nhanPhanBo, tierCode: u.tierCode, tierName: u.tierName,
     weight: tyLe && u.laShop && u.nhanPhanBo ? tyLe[u.code] ?? 0 : u.weight,
     soNgay: soNgay[u.code] ?? null,
+    ...(tyLe && u.laShop && u.nhanPhanBo ? { theoTyLe: true } : {}),
   }));
   if (!units.some((u) => u.nhanPhanBo)) throw Errors.validation('Toàn chuỗi không có shop nào nhận phân bổ — khai đơn vị loại Cửa hàng ở Cơ cấu tổ chức');
   const nguon = await nguonChung(trx, auth.tenantId, k);
@@ -550,6 +552,7 @@ export async function chiTiet(trx: Db, tenantId: string, id: string, nguoiXem?: 
   return {
     ...tomTat(r), laNguoiChay: nguoiXem !== undefined && r.run_by === nguoiXem.actor, chuSoHuu: nguoiXem !== undefined && laChuSoHuu(nguoiXem), nguonDoi, canhBao, boQua: r.skipped, bienDong: r.variances.map((v) => ({ ...v, giaiTrinh: r.explanations[v.shop] ?? '' })), soNgay: r.shop_days,
     nguon: r.sources,
+    tyLe: r.snapshot.some((u) => u.theoTyLe) ? Object.fromEntries(r.snapshot.filter((u) => u.theoTyLe).map((u) => [u.code, u.weight])) : null,
     chungTuNguon: nguoiXem ? await chungTuNguon(trx, tenantId, r, ls) : [],
     hachToan: nguoiXem ? await hachToan(trx, tenantId, r) : [],
     donVi: r.snapshot.map((u) => ({ code: u.code, name: u.name, parentCode: u.parentCode })),
@@ -658,6 +661,9 @@ export async function phanBoChiPhiRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await dsLanChay(db, authOf(req).tenantId, req.query.ky)) });
   r.get('/api/v1/ke-toan/phan-bo-chi-phi/bao-cao', { preHandler: xem, schema: { tags, summary: 'P&L shop / chi nhánh trước – sau phân bổ, chi phí theo hạng', querystring: kyQ.extend({ run: z.string().regex(/^\d+$/).optional() }) },
     handler: async (req) => ok(await baoCao(db, authOf(req).tenantId, req.query.ky, req.query.run)) });
+  // [2026-12-24 06:30 AM Nguyễn Văn Thủy] BL-10 — danh sách shop nhận phân bổ (kèm trọng số hạng) cho lưới nhập tỷ lệ % ở màn Chạy thử (đóng góp)
+  r.get('/api/v1/ke-toan/phan-bo-chi-phi/shop-nhan', { preHandler: xem, schema: { tags, summary: 'Shop đang nhận phân bổ chi phí chung, kèm hạng và trọng số hạng' },
+    handler: async (req) => ok((await shopVaTrongSo(db, authOf(req).tenantId)).filter((u) => u.nhanPhanBo).map((u) => ({ code: u.code, name: u.name, parentCode: u.parentCode, tierName: u.tierName, weight: u.weight }))) });
   r.get('/api/v1/ke-toan/phan-bo-chi-phi/:id', { preHandler: xem, schema: { tags, summary: 'Chi tiết lần chạy phân bổ (bảng kê)', params: idIn },
     handler: async (req) => { const a = authOf(req); return ok(await chiTiet(db, a.tenantId, req.params.id, a)); } });
   mountActions(app, phanBoActions);
