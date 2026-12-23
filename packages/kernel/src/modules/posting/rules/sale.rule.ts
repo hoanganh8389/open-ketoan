@@ -87,7 +87,7 @@ export interface StockContext {
 export function buildSaleParts(doc: SaleDocument, ctx: RuleContext): PostingPart[] {
   const { resolver, partnerId } = ctx;
   const reason = resolver.reason(doc.reasonCode, 'sale');
-  // [2026-11-15 Nguyễn Văn Thủy] bán nội bộ cho chi nhánh khác (lý do có cờ giá vốn theo giá bán): công nợ / doanh thu / giá vốn nội bộ của quy tắc (đóng góp)
+  // [2026-11-15 05:01 PM Nguyễn Văn Thủy] HACH-TOAN — bán nội bộ cho chi nhánh khác (lý do có cờ giá vốn theo giá bán): công nợ / doanh thu / giá vốn nội bộ của quy tắc (đóng góp)
   const internal = Boolean((reason.flags as Record<string, unknown> | null)?.costAtSalePrice);
   const counter = internal ? resolver.defaultAccount('internal_receivable_goods', 'tài khoản phải thu nội bộ hàng') : resolver.counterAccount(reason);
   const payReason = resolver.defaultReason('receipt');
