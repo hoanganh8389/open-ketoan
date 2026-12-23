@@ -749,9 +749,12 @@ const tienVN = (n: number | null | undefined) => (n === null || n === undefined 
 // [2026-12-14 07:30 PM Võ Hoàng] NGHIEM-THU — NT-DM-025 (luồng khai giá DM14 14/12): nhập đơn giá NGUYÊN TỬ theo tệp — còn một dòng lỗi (mã chưa có ở DM10,
 // ĐVT chưa khai, trùng, giá sai) thì khoá nút ghi và ghi 0 dòng; tệp hợp lệ thì gửi trọn các ô đổi trong MỘT lệnh (máy chủ ghi một giao dịch), kèm giá lúc
 // kiểm tra (expected — ô bị sửa đồng thời thì máy chủ báo lệch, không ghi) và khoá chống gửi lặp của lần kiểm tra; trình nhập ghi rõ bảng đích (đóng góp)
-export function nhapGiaBan(code: string, ten: string): NhapLoaiChan {
+// [2026-12-23 11:00 PM Võ Hoàng] NT-DM-032 — dongSeGhi: các ô đổi giá của lần kiểm tra gần nhất (mã, ĐVT, giá mới) để màn DM14 cảnh báo giá thấp hơn giá nhập trước khi ghi (đóng góp)
+export function nhapGiaBan(code: string, ten: string): NhapLoaiChan & { dongSeGhi: () => { sku: string; unit: string; price: number | null }[] } {
   let khoa = newIdempotencyKey();
+  let seGhi: { sku: string; unit: string; price: number | null }[] = [];
   return {
+    dongSeGhi: () => seGhi,
     id: `gia-ban-${code}`, nhom: 'Danh mục', title: `Đơn giá — ${ten}`, desc: 'Mã hàng, ĐVT, đơn giá của bảng giá này — tệp Xuất Excel của lưới giá dùng thẳng', keyField: 'sku',
     listPath: '/danh-muc/bang-gia', invalidate: ['price-rows', 'price-lists', 'catalog-product'], modes: false,
     chanKhiLoi: true, nutGhi: 'Ghi giá từ Excel', dich: `Bảng đích: ${ten} (${code}) — chỉ cập nhật đơn giá của bảng giá này`,
@@ -803,7 +806,7 @@ export function nhapGiaBan(code: string, ten: string): NhapLoaiChan {
       });
       const ghi = pre.filter((p) => p.doi);
       const loiGhi = new Map<number, string>();
-      if (dryRun) khoa = newIdempotencyKey();
+      if (dryRun) { khoa = newIdempotencyKey(); seGhi = pre.filter((p) => p.doi && !p.errors.length).map((p) => ({ sku: p.before!.sku, unit: p.before!.unit, price: p.gia ?? null })); }
       else {
         const soLoi = pre.filter((p) => p.errors.length).length;
         if (soLoi) throw new Error(`Không thể nhập tệp: còn ${soLoi} dòng lỗi — đã ghi 0 dòng.`);

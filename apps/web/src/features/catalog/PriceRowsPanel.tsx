@@ -4,7 +4,9 @@
  *     tô mờ (khai cũng không dùng).
  *   - Lọc nhanh: chỉ ô đã có giá / chỉ ô còn trống / chỉ ô đang sửa; lọc, sắp xếp, xuất Excel theo cột như mọi lưới.
  *   - Bấm đúp một dòng: mở form mặt hàng (khai thêm đơn vị tính, cờ…).
- * API: GET /api/v1/catalog/price-lists/:code/rows · PUT /api/v1/catalog/price-lists/:code/prices
+ *   - NT-DM-032: đang sửa thì có thêm cột Giá vốn BQ / Giá mua cuối (chỉ đọc); ô giá thấp hơn mốc nào tô cảnh báo + chú thích; Ghi giá có dòng
+ *     thấp hơn giá nhập thì hỏi lại (Vẫn ghi / Xem lại) — chỉ cảnh báo, vẫn ghi được.
+ * API: GET /api/v1/catalog/price-lists/:code/rows · PUT /api/v1/catalog/price-lists/:code/prices · GET /api/v1/catalog/price-lists/:code/cost-refs
  */
 import { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -18,6 +20,9 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { ProductFullForm } from './ProductFullForm';
 import { TinhGiaTheoLai } from './GiaTheoTyLeLai';
 import { LichSuGiaBan } from './LichSuGiaBan'; // [2026-12-23 02:26 PM Võ Hoàng] NGHIEM-THU — NT-DM-031 (đóng góp)
+import { chuMoc, dongDuoiGiaNhap, duoiMoc, khoaMoc, taiMocGiaNhap, type DongDuoiGiaNhap } from './canhBaoGiaNhap'; // [2026-12-23 11:00 PM Võ Hoàng] NT-DM-032 (đóng góp)
+import { HopDuoiGiaNhap, NhacDuoiGiaNhap } from './HopDuoiGiaNhap';
+import type { NhapLoaiChan } from '@/lib/nhapExcelChan';
 import { useT } from '@bizcity/web-shell/i18n';
 import { pathOf, useClasses } from './ProductsPage';
 import { num, parseNum as docSoNhap } from '@/lib/format';
@@ -57,8 +62,32 @@ export function PriceRowsPanel({ code, name, canWrite, isAuto, sku, onClearSku, 
   const [open, setOpen] = useState<string | null>(null);
   const nb = useNutBang();
   // [2026-11-18 03:30 PM kiennt] NT-DM-008 — nhập giá bằng trình nhập chung (lib/nhapExcelDanhMuc.ts nhapGiaBan) thay hộp xem trước tự viết (đóng góp)
-  const loaiNhap = useMemo(() => nhapGiaBan(code, name), [code, name]);
+  // [2026-12-23 11:00 PM Võ Hoàng] NT-DM-032 (9b ③) — nhập Excel đơn giá: sau bước kiểm tra tra mốc giá nhập; có dòng thấp hơn thì nhắc ở bước kiểm tra và hỏi lại khi ghi (vẫn ghi được) (đóng góp)
+  const duoiExcel = useRef<DongDuoiGiaNhap[]>([]);
+  const loaiNhap = useMemo((): NhapLoaiChan => {
+    const goc = nhapGiaBan(code, name);
+    return {
+      ...goc,
+      run: async (rows, opt) => {
+        const kq = await goc.run(rows, opt);
+        if (opt.dryRun) {
+          duoiExcel.current = [];
+          const seGhi = goc.dongSeGhi();
+          // nuot-loi: mốc giá nhập chỉ để cảnh báo — tải lỗi thì bỏ cảnh báo, trình nhập vẫn chạy như cũ (lỗi mạng đã hiện ở lần ghi nếu còn)
+          if (seGhi.length) duoiExcel.current = dongDuoiGiaNhap(seGhi, await taiMocGiaNhap(code).catch(() => new Map()));
+        }
+        return kq;
+      },
+      canhBaoGhi: () => (duoiExcel.current.length ? {
+        nhac: <NhacDuoiGiaNhap so={duoiExcel.current.length} />,
+        hop: (xong) => <HopDuoiGiaNhap dong={duoiExcel.current} onGhi={() => xong(true)} onXemLai={() => xong(false)} />,
+      } : null),
+    };
+  }, [code, name]);
   const q = useQuery({ queryKey: ['price-rows', code], queryFn: () => api.get<RowsResponse>(`/api/v1/catalog/price-lists/${encodeURIComponent(code)}/rows`) });
+  // [2026-12-23 11:00 PM Võ Hoàng] NT-DM-032 — mốc giá nhập (giá vốn BQ + giá mua lần cuối theo ĐVT) chỉ tải khi đang sửa: màn xem giữ gọn như cũ, không đọc giá vốn khi không cần (đóng góp)
+  const moc = useQuery({ queryKey: ['price-cost-refs', code], enabled: dangSua && !isAuto, staleTime: 60_000, queryFn: () => taiMocGiaNhap(code) });
+  const [hoiDuoi, setHoiDuoi] = useState<DongDuoiGiaNhap[] | null>(null);
   const classes = { brand: useClasses('brand'), industry: useClasses('industry'), group: useClasses('group'), type: useClasses('type') };
   const groupPath = useMemo(() => pathOf(classes.group.data ?? []), [classes.group.data]);
 
@@ -124,6 +153,13 @@ export function PriceRowsPanel({ code, name, canWrite, isAuto, sku, onClearSku, 
     ...(!isAuto && !dangSua ? [{ id: 'lich-su-gia', label: t('ketoan:price.history.button'), title: t('ketoan:price.history.tip'),
       run: () => setLichSu({ sku: ch.so === 1 ? ch.daChon[0]?.sku : sku }) }] : []),
   ];
+  // [2026-12-23 11:00 PM Võ Hoàng] NT-DM-032 — Ghi giá: còn dòng thấp hơn giá nhập thì hỏi lại trước (Vẫn ghi / Xem lại); mốc chưa tải xong / lỗi thì ghi như cũ (đóng góp)
+  const ghiGia = () => {
+    if (!dirty.size) { setDangSua(false); setSuaKeys(new Set()); return; }
+    const duoi = moc.data ? dongDuoiGiaNhap([...dirty.entries()].map(([k, price]) => { const [ma, ...u] = k.split('|'); return { sku: ma!, unit: u.join('|'), price }; }), moc.data) : [];
+    if (duoi.length) setHoiDuoi(duoi); else save.mutate();
+  };
+  const mocOf = (r: Row) => moc.data?.get(khoaMoc(r.sku, r.unit));
   const isCompany = data?.isCompany ?? false;
   const columns: Column<Row>[] = [
     { key: 'sku', header: 'Mã hàng', type: 'code', width: 120 },
@@ -135,12 +171,25 @@ export function PriceRowsPanel({ code, name, canWrite, isAuto, sku, onClearSku, 
     ...(!isCompany ? [{ key: 'companyPrice', header: 'Giá công ty', type: 'money', width: 120 } as Column<Row>] : []),
     {
       key: 'price', header: isAuto ? 'Giá bán cố định' : 'Đơn giá', type: 'money', width: 140, value: (r) => priceOf(r),
-      render: (r) => canWrite && dangSua && suaKeys.has(keyOf(r)) ? (
-        <input className={`input num ${dirty.has(keyOf(r)) ? 'dirty' : ''}`} style={{ height: 22, width: '100%', background: dirty.has(keyOf(r)) ? 'var(--warn-50, #fff7e0)' : undefined, opacity: !isCompany && r.isMain ? 0.5 : 1 }}
-          value={fmt(priceOf(r))} onChange={(e) => edit(r, parseNum(e.target.value))} onDoubleClick={(e) => e.stopPropagation()}
-          title={!isCompany && r.isMain ? 'Hàng chính: cửa hàng chỉ bán theo giá công ty, giá chi nhánh không dùng' : undefined} />
-      ) : fmt(priceOf(r)),
+      render: (r) => {
+        if (!(canWrite && dangSua && suaKeys.has(keyOf(r)))) return fmt(priceOf(r));
+        // [2026-12-23 11:00 PM Võ Hoàng] NT-DM-032 — ô thấp hơn giá vốn BQ / giá mua lần cuối: viền + nền cảnh báo, chú thích nói rõ mốc (đóng góp)
+        const m = mocOf(r); const d = duoiMoc(priceOf(r), m);
+        const tipDuoi = d && m ? t('ketoan:price.below_cost.cell_tip', { refs: chuMoc(t, m, d) }) : undefined;
+        const tipChinh = !isCompany && r.isMain ? 'Hàng chính: cửa hàng chỉ bán theo giá công ty, giá chi nhánh không dùng' : undefined;
+        return (
+          <input className={`input num ${dirty.has(keyOf(r)) ? 'dirty' : ''}${d ? ' duoi-gia-nhap' : ''}`} data-duoi-gia-nhap={d ? '1' : undefined}
+            style={{ height: 22, width: '100%', background: d ? 'var(--danger-50, #fdecea)' : dirty.has(keyOf(r)) ? 'var(--warn-50, #fff7e0)' : undefined, borderColor: d ? 'var(--danger, #d93025)' : undefined, opacity: !isCompany && r.isMain ? 0.5 : 1 }}
+            value={fmt(priceOf(r))} onChange={(e) => edit(r, parseNum(e.target.value))} onDoubleClick={(e) => e.stopPropagation()}
+            title={[tipDuoi, tipChinh].filter(Boolean).join(' · ') || undefined} />
+        );
+      },
     },
+    // [2026-12-23 11:00 PM Võ Hoàng] NT-DM-032 — hai mốc giá nhập chỉ đọc, chỉ hiện khi đang sửa (đóng góp)
+    ...(dangSua && !isAuto ? [
+      { key: 'avgCost', header: t('ketoan:price.below_cost.col_avg'), title: t('ketoan:price.below_cost.col_avg_tip'), type: 'money', width: 110, noExport: true, value: (r) => mocOf(r)?.avgCost ?? null } as Column<Row>,
+      { key: 'lastPurchase', header: t('ketoan:price.below_cost.col_last'), title: t('ketoan:price.below_cost.col_last_tip'), type: 'money', width: 110, noExport: true, value: (r) => mocOf(r)?.lastPurchase ?? null } as Column<Row>,
+    ] : []),
     { key: 'isMain', header: 'Hàng chính', type: 'check', width: 80 },
     { key: 'group', header: 'Nhóm hàng', width: 260, hidden: true, value: (r) => groupPath(r.groupCode) },
     { key: 'noSale', header: 'Không bán', type: 'check', width: 75, hidden: true },
@@ -171,7 +220,7 @@ export function PriceRowsPanel({ code, name, canWrite, isAuto, sku, onClearSku, 
         chon={!canWrite ? undefined : dangSua ? { so: suaKeys.size, boChon: () => { if (!dirty.size || window.confirm(`Bỏ ${dirty.size} ô giá đang sửa chưa ghi?`)) { setDirty(new Map()); setDangSua(false); setSuaKeys(new Set()); } }, thaoTac: <>
           <button type="button" className="btn btn-sm" onClick={fillByRatio} title="Ô trống của các dòng đang sửa = giá ĐVT đã có ÷ tỉ lệ × tỉ lệ cần">Điền theo tỉ lệ</button>
           <button type="button" className="btn btn-sm" onClick={() => { setDirty(new Map()); setDangSua(false); setSuaKeys(new Set()); }} title="Bỏ các ô đang sửa, quay về xem">Bỏ sửa</button>
-          <button type="button" className="btn btn-sm btn-primary" disabled={save.isPending} onClick={() => (dirty.size ? save.mutate() : (setDangSua(false), setSuaKeys(new Set())))}>Ghi giá{dirty.size ? ` (${dirty.size} ô)` : ''}</button>
+          <button type="button" className="btn btn-sm btn-primary" disabled={save.isPending} onClick={ghiGia}>Ghi giá{dirty.size ? ` (${dirty.size} ô)` : ''}</button>
         </> } : { so: ch.so, boChon: ch.boChon, thaoTac: <>
           <button type="button" className="btn btn-sm btn-primary" onClick={moSua} title="Mở ô giá của các dòng đã chọn để sửa">Sửa giá</button>
           {!isAuto && ch.so === 1 && <button type="button" className="btn btn-sm" onClick={() => setLichSu({ sku: ch.daChon[0]?.sku })} title={t('ketoan:price.history.tip')}>{t('ketoan:price.history.button')}</button>}
@@ -187,6 +236,7 @@ export function PriceRowsPanel({ code, name, canWrite, isAuto, sku, onClearSku, 
       )}
       {nhapExcel && <NhapExcelWizard loai={loaiNhap} onClose={() => setNhapExcel(false)} />}
       {tinhGia && <TinhGiaTheoLai code={code} name={name} onClose={() => setTinhGia(false)} />}
+      {hoiDuoi && <HopDuoiGiaNhap dong={hoiDuoi} onXemLai={() => setHoiDuoi(null)} onGhi={() => { setHoiDuoi(null); save.mutate(); }} />}
       {lichSu && <LichSuGiaBan code={code} name={name} sku={lichSu.sku} onClose={() => setLichSu(null)} />}
       {open && (
         <ProductFullForm sku={open} classes={{ brand: classes.brand.data ?? [], industry: classes.industry.data ?? [], group: classes.group.data ?? [], type: classes.type.data ?? [] }}
