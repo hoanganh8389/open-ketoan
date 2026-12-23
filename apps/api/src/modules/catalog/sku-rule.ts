@@ -169,7 +169,7 @@ export async function nextSku(trx: Db, tenantId: string, groupCode: string): Pro
   const can = qua ? SKU_RULE.levels : cap.lens.length;
   const chain = full.slice(0, can);
   if (chain.length < can) {
-    throw Errors.validation(`Chọn tới nhóm cấp ${can} (${cap.names.slice(0, can).join(' → ')}) để sinh mã — đang chọn ${cap.names[chain.length - 1]?.toLowerCase() ?? 'nhóm'} "${chain.at(-1)?.name ?? ''}"`);
+    throw Errors.validation(`Chọn tới nhóm sản phẩm cấp ${can} (${cap.names.slice(0, can).join(' → ')}) để sinh mã — đang chọn ${cap.names[chain.length - 1]?.toLowerCase() ?? 'nhóm'} "${chain.at(-1)?.name ?? ''}"`);
   }
   const first = await codeOf(trx, tenantId, groups, chain, 0, 0, cap.lens[0]!, '', qua ? TOTAL : cap.lens.reduce((s, n) => s + n, 0) + SO_THU_TU);
   const lens = qua || /^[A-Za-z]/.test(first.code) ? lensFor(first.code) : { seg: cap.lens, seq: SO_THU_TU };
