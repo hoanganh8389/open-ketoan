@@ -1,6 +1,6 @@
 /**
  * [2026-12-23 11:30 PM Nguyễn Văn Thủy] TRIEN-KHAI-DM — công cụ triển khai danh mục: mật khẩu, cấp nhóm 5 cấp 2·2·2·2·2, nạp cây (xem trước / ghi / nạp lại),
- *   nạp mặt hàng (mã mới theo ba cấp đầu, mã cũ vào Barcode, tên dài / trùng tự sửa, nạp lại bỏ qua), làm mới xoá vĩnh viễn (đóng góp)
+ *   nạp mặt hàng (mã mới theo đủ các cấp, mã cũ vào Barcode, tên dài / trùng tự sửa, nạp lại bỏ qua), làm mới xoá vĩnh viễn (đóng góp)
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
@@ -35,8 +35,8 @@ describe('Triển khai danh mục hàng hoá', () => {
     expect((await call(t, 'POST', '/api/v1/catalog/deploy/unlock', { password: MK })).status).toBe(200);
   });
 
-  it('cấp nhóm: ba cấp đầu phải tổng 6; xem trước không ghi; ghi xong GET trả 5 cấp', async () => {
-    const sai = await call(t, 'POST', '/api/v1/catalog/deploy/group-levels', { password: MK, lens: [2, 2, 3], names: ['A', 'B', 'C'], apply: false });
+  it('cấp nhóm: mã hàng 10–12 số bị chặn; xem trước không ghi; ghi xong GET trả 5 cấp', async () => {
+    const sai = await call(t, 'POST', '/api/v1/catalog/deploy/group-levels', { password: MK, lens: [2, 2, 2, 2], names: ['A', 'B', 'C', 'D'], apply: false });
     expect(sai.status).toBe(400);
     const body = { password: MK, lens: [2, 2, 2, 2, 2], names: ['Ngành hàng', 'Phân ngành', 'Nhóm hàng', 'Phân nhóm', 'Chủng loại'] };
     const xem = await call(t, 'POST', '/api/v1/catalog/deploy/group-levels', { ...body, apply: false });
@@ -66,14 +66,14 @@ describe('Triển khai danh mục hàng hoá', () => {
     expect(sai.status).toBe(400);
   });
 
-  it('nạp mặt hàng: mã mới theo ba cấp đầu, mã cũ vào Barcode, tên dài / trùng tự sửa, nhóm cấp 2 báo lỗi', async () => {
+  it('nạp mặt hàng: mã mới theo đủ các cấp, mã cũ vào Barcode, tên dài / trùng tự sửa, nhóm cấp 2 báo lỗi', async () => {
     const xem = await call(t, 'POST', '/api/v1/catalog/deploy/items', { password: MK, rows: hang, apply: false });
     expect(xem.status, JSON.stringify(xem.body)).toBe(200);
     expect(xem.body.data).toMatchObject({ taoMoi: 3, loi: 1 });
     const ghi = await call(t, 'POST', '/api/v1/catalog/deploy/items', { password: MK, rows: hang, apply: true });
     expect(ghi.body.data.taoMoi, JSON.stringify(ghi.body.data.rows)).toBe(3);
     const p = (await sql<{ sku: string; name: string; barcode: string }>`SELECT sku, name, barcode FROM products WHERE tenant_id = ${tid}::bigint AND sku LIKE '1001%' OR (tenant_id = ${tid}::bigint AND sku LIKE '2001%') ORDER BY sku`.execute(db)).rows;
-    expect(p.map((x) => x.sku)).toEqual(['100101001', '100101002', '200101001']);
+    expect(p.map((x) => x.sku)).toEqual(['1001010201001', '1001010201002', '2001010101001']);
     expect(p[0]).toMatchObject({ name: 'Nho sữa đỏ', barcode: 'SP002521' });
     expect(p[1]).toMatchObject({ name: 'Nho sữa đỏ SP000111', barcode: '893000111/SP000111' });
     expect(p[2]!.name.length).toBeLessThanOrEqual(50);

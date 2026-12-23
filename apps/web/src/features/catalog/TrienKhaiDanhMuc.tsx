@@ -1,7 +1,7 @@
 // [2026-12-23 11:30 PM Nguyễn Văn Thủy] TRIEN-KHAI-DM — công cụ ẩn ở DM11 (mở bằng mật khẩu) để triển khai danh mục cho đơn vị mới: cấp nhóm, nạp cây, nạp mặt hàng từ tệp cũ, làm mới (đóng góp)
 /**
  * TRIỂN KHAI DANH MỤC — nút nhỏ mờ cạnh tiêu đề DM11 → hỏi mật khẩu → bốn thẻ làm theo thứ tự:
- *   1. Cấp nhóm hàng: số cấp, tên cấp, số ký tự mã hoá từng cấp (ba cấp đầu tổng 6 = đầu mã hàng 9 số).
+ *   1. Cấp nhóm hàng: số cấp, tên cấp, số ký tự mã hoá từng cấp (mã hàng = mã đủ các cấp + 3 số thứ tự).
  *   2. Nạp cây nhóm hàng: tệp có các cặp cột "Mã lớp n / Tên lớp n" (mã đầy đủ, vd 10 / 1001 / 100101…).
  *   3. Nạp mặt hàng: tệp tồn kho phần mềm cũ (Mã hàng, Mã vạch, Tên hàng, Nhóm hàng cũ) — ghép nhóm cũ sang nhóm mới,
  *      mã mới tự cấp, mã hàng + mã vạch cũ vào Barcode.
@@ -104,7 +104,8 @@ function TheCap({ gui }: { gui: Gui }) {
   const b = useBuoc((apply) => gui<{ truoc: CapNhom; sau: CapNhom; nhomLech: number; viDuLech: { name: string; level: number; skuCode: string }[] }>('group-levels', { ...cap, apply }));
   const dat = (c: CapNhom) => { setCap(c); b.datLai(); };
   const soCap = (n: number) => dat({ lens: Array.from({ length: n }, (_, i) => cap.lens[i] ?? 2), names: Array.from({ length: n }, (_, i) => cap.names[i] ?? `Cấp ${i + 1}`) });
-  const viDu = cap.lens.slice(0, 3).map((n, i) => (i === 0 ? '1'.padEnd(n, '0') : '0'.repeat(n - 1) + '1')).join('') + '001';
+  // [2026-12-23 12:30 PM Nguyễn Văn Thủy] TRIEN-KHAI-DM — mã hàng = mã đủ các cấp + 3 số thứ tự (đóng góp)
+  const viDu = cap.lens.map((n, i) => (i === 0 ? '1'.padEnd(n, '0') : '0'.repeat(n - 1) + '1')).join('') + '001';
   return (
     <>
       <div className="tk-buoc">
@@ -120,7 +121,7 @@ function TheCap({ gui }: { gui: Gui }) {
             onLen={(v) => dat({ ...cap, lens: cap.lens.map((x, j) => (j === i ? v : x)) })} />
         ))}
       </div>
-      <p className="muted" style={{ fontSize: 12 }}>Ba cấp đầu ghép đầu mã hàng (tổng 6 ký tự) + 3 số thứ tự — ví dụ mã hàng <b className="mono">{viDu}</b>. Cấp 4 trở đi chỉ chia nhỏ cây. Khai mặt hàng phải chọn đủ tới cấp cuối (trừ nhóm mã linh động như Dịch vụ, CCDC).</p>
+      <p className="muted" style={{ fontSize: 12 }}>Mã hàng = mã đủ {cap.lens.length} cấp + 3 số thứ tự — ví dụ <b className="mono">{viDu}</b> ({viDu.length} số; mã dài 10–12 số không dùng được vì trùng dáng mã biến thể). Khai mặt hàng phải chọn đủ tới cấp cuối (trừ nhóm mã linh động như Dịch vụ, CCDC).</p>
       {b.nut(true)}
       <ErrorBox error={b.err || null} />
       {b.xem && (
