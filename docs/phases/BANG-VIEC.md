@@ -5,13 +5,13 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 36 |
+| Đang làm | 34 |
 | Chờ merge | 0 |
 | Bị chặn | 37 |
 | Chưa ai nhận | 218 |
-| Chờ đủ tín hiệu | 99 |
+| Chờ đủ tín hiệu | 100 |
 | Hoãn | 5 |
-| Xong | 469 |
+| Xong | 470 |
 | **Tổng** | **864** |
 
 ## Theo phân hệ (R-FLOW-10)
@@ -28,9 +28,9 @@
 | tong-hop | 59 | 21 | 33 | 39 | 152 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 214 | 42 | 0 | 71 | 327 |
-| *(chưa gắn phân hệ)* | 54 | 4 | 3 | 9 | 70 |
+| *(chưa gắn phân hệ)* | 55 | 5 | 1 | 9 | 70 |
 
-## Đang làm (36)
+## Đang làm (34)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -68,8 +68,6 @@
 | [S044-36](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L46) | PHASE-044 | tong-hop · cong-no | G23 — tệp chi lương theo mẫu ngân hàng (Q3: chọn ngân hàng sau ⛔) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-37](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L47) | PHASE-044 | tong-hop · cong-no | G24 — chi phí nhân sự / doanh thu; tách phiếu nộp đoàn phí (Q044-10); chỉ tiêu [23], [36], [45] | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S047-20](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L32) | PHASE-047 | — | i18n: Bán hàng VI/EN, đủ tiêu chí 100 §6, gồm phép thử bút toán hai ngôn ngữ | P1 | H-Joyy (s047-20) · `feat/s047-20-ban-hang-pr2` |
-| [S047-46](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L58) | PHASE-047 | — | SUC-02 · = S046-9e (phần danh sách) — LIST: ThanhDanhSach thành adapter của list-actions (ActionDef[]); lõi t… | P1 | H-Joyy (s047-46-48) · `feat/s047-46-48-loi-0911` |
-| [S047-48](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L60) | PHASE-047 | — | SUC-04 · = S046-9d — DIALOG + ô nhập: Modal / Field / NumInput / Money / NgayInput sang form-kit / filter-kit… | P1 | H-Joyy (s047-46-48) · `feat/s047-46-48-loi-0911` |
 
 ## Chờ merge (0)
 
@@ -340,7 +338,7 @@
 | [S047-52](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L64) | PHASE-047 | — | SUC-08 — Đo Framework Adoption (độ phủ dùng lại, bản trùng, độ lệch bản chép, độ nặng adapter) vào Evidence L… | P2 | — |
 | [S047-53](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L65) | PHASE-047 | — | SUC-09 — Gỡ bản trùng đã chứng minh, hồi quy đủ ma trận, phát hành, đóng phase theo PHASE-008 §5 (PHASE-008, … | P2 | — |
 
-## Chờ đủ tín hiệu (99)
+## Chờ đủ tín hiệu (100)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -441,6 +439,7 @@
 | [S047-4](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L16) | PHASE-047 | — | Mua hàng thành mẫu (60 §1): MH01 + phiếu mua sang thành phần chung, giữ hành vi | P1 | — |
 | [S047-23](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L35) | PHASE-047 | — | i18n: từ điển chung ketoan, bắt đầu từ 461 cụm lặp ≥ 5 lần, khoá theo nghĩa (120 §3) | P1 | — |
 | [S047-44](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L56) | PHASE-047 | — | SUC-08a — Rào lệch bản chép (chỉ cảnh báo): đổi tệp app mà lõi đã chép (components/DataGrid.tsx, ui.tsx Modal… | P0 | — |
+| [S047-48](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L60) | PHASE-047 | — | SUC-04 · = S046-9d — DIALOG + ô nhập: Modal / Field / NumInput / Money / NgayInput sang form-kit / filter-kit… | P1 | — |
 | [S047-49](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L61) | PHASE-047 | — | SUC-05 — DOCUMENT: một phiếu thử (mua / bán / quỹ) sang document-kit + LineGrid; chuyển trạng thái chứng từ d… | P2 | — |
 | [S048-8](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L18) | PHASE-048 | chung-tu · kho | Sự việc chỉ đúng phiên bản phiếu: sourceRef.version ở khuôn nạp (D048-7, D048-10 = A, 21) | P1 | — |
 
@@ -454,6 +453,6 @@
 | [S048-16](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L29) | PHASE-048 | chung-tu · kho | Đề xuất bậc 4 lên open-silk: originalLineRef cấp dòng ở khuôn nạp | P1 | — |
 | [S048-17](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L30) | PHASE-048 | chung-tu · kho | Giá trị theo từng phiếu chuyển: đề xuất cho Inventory Engine (PHASE-032) ghi giá vốn vào inventorymovements.a… | P1 | — |
 
-## Xong (469)
+## Xong (470)
 
 Chỉ đếm; xem từng việc ở checklist của phase.

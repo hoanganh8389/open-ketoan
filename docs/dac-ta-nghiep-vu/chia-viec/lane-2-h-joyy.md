@@ -27,6 +27,7 @@
 | S047-46 | Thanh danh sách dùng bộ thao tác của lõi | S047-45 | — | theo PHASE-047 |
 | S047-48 | Hộp thoại và ô nhập dùng bộ của lõi | S047-45 | — | theo PHASE-047 |
 | S047-49 | Một phiếu thử dùng khung chứng từ của lõi | S047-48 | — | theo PHASE-047 |
+<!-- [2026-12-23 10:08 AM Võ Hoàng] S047-46 — xong, S047-48 đợt 2 (#2509 vào dev, mã chưa lên main): thanh danh sách, menu dòng, chọn dòng, hộp thoại chạy bằng list-actions / form-kit của lõi 0.9.11 (đóng góp) -->
 <!-- [2026-12-22 07:33 PM Võ Hoàng] S047-49 — nhận việc (feat/s047-49-khung-chung-tu): H-Joyy chốt 22/12 làm trước S047-48 phần ở app — lát 0–2 khung chứng từ chung theo bố cục MH11 + BH10 / BH11 (chỉ giao diện), phiếu NT-BH-136; lát 5 thay ruột sang document-kit vẫn chờ S047-48. BL-27 của lane 3 dùng khung này (đóng góp) -->
 <!-- [2026-12-22 08:17 PM Võ Hoàng] S047-49 — lát 0–2 xong: #2469 vào dev (mã chưa lên main). Khung `KhungChungTu` ở `apps/web/src/components/chung-tu/` dùng được cho BL-27; lát 3–5 còn lại (đóng góp) -->
 | S047-50 | Khung menu, thẻ, cửa sổ dùng bộ của lõi | BL-20, BL-21 | — | theo PHASE-047 |
