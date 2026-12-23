@@ -81,7 +81,10 @@ export function buildGon(menu: MenuItem[], phanRieng = true): GonGroup[] {
     };
   });
   const khac = [...flat.values()].filter((m) => !placed.has(m.path!) && m.path !== '/');
-  if (khac.length) groups.find((g) => g.key === THIET_LAP)?.sections.push({ label: 'Khác', items: khac });
+  // [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#31 — nhóm Hệ thống đã có khối "Khác": màn chưa có chỗ gộp vào đó, không sinh khối "Khác" thứ hai (đóng góp)
+  const ht = groups.find((g) => g.key === THIET_LAP);
+  const khoiKhac = ht?.sections.find((s) => s.label === 'Khác');
+  if (khac.length && ht) { if (khoiKhac) khoiKhac.items.push(...khac); else ht.sections.push({ label: 'Khác', items: khac }); }
   const coMan = (g: GonGroup) => [...g.sections, ...g.reports].some((s) => s.items.length);
   return groups.filter((g) => coMan(g) && (phanRieng || !g.rieng));
 }

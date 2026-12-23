@@ -113,7 +113,11 @@ export const partnerRepository = {
     if (f.search) {
       const s = `%${f.search.toLowerCase()}%`;
       const search = f.search;
-      q = q.where((eb) => eb.or([eb('code', 'like', `${search}%`), eb(eb.fn('lower', ['name']), 'like', s), eb('tax_code', '=', search), eb('mobile', 'like', `${search}%`), eb('phone', 'like', `${search}%`), eb(eb.fn('lower', ['company_name']), 'like', s), eb(eb.fn('lower', ['alias']), 'like', s)]));
+      // [2026-12-23 04:00 PM Nguyễn Văn Thủy] LOI-HDSD-#70 #71 — tìm đối tượng: mã không phân biệt hoa thường, khớp một phần; tên gõ không dấu vẫn ra
+      //   (bỏ dấu cùng bảng ký tự với tìm mặt hàng 0071, không cần extension) (đóng góp)
+      const VI = 'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ', KD = 'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd';
+      const kd = `%${[...search.toLowerCase()].map((c) => { const k = VI.indexOf(c); return k >= 0 ? KD[k] : c; }).join('')}%`;
+      q = q.where((eb) => eb.or([eb(eb.fn('lower', ['code']), 'like', s), eb(eb.fn('lower', ['name']), 'like', s), sql<boolean>`translate(lower(name), ${VI}, ${KD}) LIKE ${kd}`, sql<boolean>`translate(lower(coalesce(company_name, '')), ${VI}, ${KD}) LIKE ${kd}`, eb('tax_code', '=', search), eb('mobile', 'like', `${search}%`), eb('phone', 'like', `${search}%`), eb(eb.fn('lower', ['company_name']), 'like', s), eb(eb.fn('lower', ['alias']), 'like', s)]));
     }
     if (f.groupCode) q = f.groupCode === '-' ? q.where('group_code', 'is', null) : q.where('group_code', '=', f.groupCode);
     // Lọc theo kiểu: vai trò chính hoặc vai trò thêm (NCC vừa là khách hàng hiện ở cả hai danh sách).

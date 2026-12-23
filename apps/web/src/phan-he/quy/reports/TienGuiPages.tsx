@@ -5,7 +5,7 @@
  *                           Phát sinh Nợ · Phát sinh Có · Số dư cuối kỳ. Số liệu: /reports/cash-balances (tài khoản 112), ghép danh mục
  *                           tài khoản ngân hàng theo tài khoản kế toán.
  *   InternalTransferPage    Sổ chi tiết chuyển tiền nội bộ (ACC97): mỗi cặp Nợ / Có của chứng từ chuyển tiền nội bộ một dòng —
- *                           tài khoản đi (bên Có), tài khoản đến (bên Nợ). Số liệu: /reports/voucher-listing (docType cash_transfer).
+ *                           tài khoản đi (bên Có), tài khoản đến (bên Nợ). Số liệu: /reports/voucher-listing — phiếu chuyển tiền + mọi cặp Nợ 11x / Có 11x khác tài khoản (nộp tiền mặt vào ngân hàng…).
  * Nhiều chi nhánh (lớp gắn thêm): chọn chi nhánh; cột Đơn vị hiện khi có từ 2 chi nhánh.
  */
 import { useState } from 'react';
@@ -103,7 +103,7 @@ export function BankBalancesPage() {
 }
 
 /* ------------------------------------------------------------------ ACC97 */
-interface ListingRow { entryId: string; postingDate: string; docDate?: string; docNo: string; description: string; entryDescription?: string; debitAccount: string; creditAccount: string; amount: number; branchCode: string }
+interface ListingRow { entryId: string; postingDate: string; docDate?: string; docNo: string; description: string; entryDescription?: string; debitAccount: string; creditAccount: string; amount: number; branchCode: string; docType?: string }
 interface TransferRow extends ListingRow { fromNo: string; fromName: string; toNo: string; toName: string }
 interface TransferSheet { from: string; to: string; rows: TransferRow[] }
 
@@ -140,9 +140,12 @@ export function InternalTransferPage() {
   const banks = useBankAccounts().data ?? [];
   const [f, setF] = useState({ from: periodFrom(), to: defaultTo(), branchCodes: '' });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
-  const q = useQuery({ queryKey: ['voucher-listing', 'chuyen-tien', f], queryFn: () => api.get<{ rows: ListingRow[] }>('/api/v1/reports/voucher-listing', { ...f, docType: 'cash_transfer', page: 1, pageSize: 5000 }) });
+  // [2026-12-23 09:30 PM Nguyễn Văn Thủy] LOI-HDSD-#66 — mọi cặp Nợ tiền / Có tiền (111, 112, 113) của mọi chứng từ, không chỉ phiếu chuyển tiền:
+  // phiếu chi nộp tiền mặt vào ngân hàng (Nợ 112 / Có 111), rút tiền gửi về quỹ… cũng là chuyển tiền nội bộ (đóng góp)
+  const q = useQuery({ queryKey: ['voucher-listing', 'chuyen-tien', f], queryFn: () => api.get<{ rows: ListingRow[] }>('/api/v1/reports/voucher-listing', { ...f, account: '11', page: 1, pageSize: 5000 }) });
   const acc = (code: string) => { const b = bankOf(banks, code); return { no: b?.accountNo ?? code, name: b?.bankName ?? '' }; };
-  const rows: TransferRow[] = (q.data?.rows ?? []).map((r) => {
+  const laTien = (tk: string) => /^11[123]/.test(tk);
+  const rows: TransferRow[] = (q.data?.rows ?? []).filter((r) => r.docType === 'cash_transfer' || (laTien(r.debitAccount) && laTien(r.creditAccount) && r.debitAccount !== r.creditAccount)).map((r) => {
     const fr = acc(r.creditAccount);
     const to = acc(r.debitAccount);
     return { ...r, fromNo: fr.no, fromName: fr.name, toNo: to.no, toName: to.name };

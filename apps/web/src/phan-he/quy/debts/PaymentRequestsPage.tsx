@@ -144,7 +144,9 @@ function RequestForm({ value, onClose, onOpenDoc }: { value: Partial<Req>; onClo
   const canApprove = (value.status === 'submitted' && can('payments:approve')) || (value.status === 'approved1' && can('payments:approve-final'));
   const error = save.error ?? act.error;
   return (
-    <Modal viewAgain={viewAgain} viewFirst={!isNew} wide title={isNew ? 'Lập yêu cầu thanh toán' : `Yêu cầu thanh toán ${value.requestNo} — ${value.statusLabel}`} onClose={onClose}
+    // [2026-12-23 10:20 PM Nguyễn Văn Thủy] LOI-HDSD-#55 — chỉ yêu cầu còn sửa được (Nháp / Bị từ chối) mở ở chế độ xem có nút Sửa; đã gửi duyệt, đã duyệt,
+    // đã chi, đã huỷ: ô luôn khoá nên không hiện nút Sửa, chân hộp chỉ còn thao tác của trạng thái (Duyệt, Chi tiền, In, Đóng) (đóng góp)
+    <Modal viewAgain={viewAgain} viewFirst={!isNew && editable} wide title={isNew ? 'Lập yêu cầu thanh toán' : `Yêu cầu thanh toán ${value.requestNo} — ${value.statusLabel}`} onClose={onClose}
       footer={<>
         {!isNew && !['paid', 'cancelled'].includes(value.status ?? '') && can('documents:write') && <button data-view-ok className="btn btn-danger" style={{ marginRight: 'auto' }} disabled={act.isPending} onClick={() => window.confirm('Huỷ yêu cầu thanh toán này?') && act.mutate({ action: 'cancel' })}>Huỷ yêu cầu</button>}
         {!isNew && value.requestNo && <span data-view-ok><PrintButton screen="CN05" templates={PAYMENT_REQUEST_TEMPLATES} title="In yêu cầu theo nội dung đã lưu" getDocs={() => [value as Req]} /></span>}

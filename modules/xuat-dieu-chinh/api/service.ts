@@ -128,6 +128,19 @@ export async function save(ctx: ActionContext, i: SaveInput) {
   return ctx.data.module(async (tx) => toPhieu(await getPhieu(tx, r.docId)));
 }
 
+// [2026-12-23 02:15 PM Nguyễn Văn Thủy] LOI-HDSD-#4 — loại chứng từ đặt "Chờ định khoản" thì Lưu chỉ gửi sổ, chưa bút toán / chưa trừ kho:
+//   đọc trạng thái hiện tại trong sổ (kế toán định khoản sau ở ACC14) để danh sách ghi "Chờ định khoản" thay "Đã ghi sổ" (đóng góp)
+/** Trạng thái sổ mới nhất của các phiếu đã gửi sổ (posted / pending / error …); lỗi đọc thì giữ trạng thái đã lưu. */
+export async function withLedgerStatus<T extends { id: string; status: string; ledgerStatus: string | null }>(ctx: ActionContext, items: T[]): Promise<T[]> {
+  const ledger = ctx.port(LEDGER);
+  const out: T[] = [];
+  for (const p of items) {
+    const st = p.status === 'posted' ? await ledger.get(docKeyOf(p.id)).catch(() => null) : null;
+    out.push(st ? { ...p, ledgerStatus: st.status } : p);
+  }
+  return out;
+}
+
 /** Huỷ phiếu đã ghi sổ: bút toán đảo (ctx.port(LEDGER).cancel), lý do bắt buộc; kỳ khoá → PERIOD_LOCKED, phiếu giữ nguyên. */
 export async function cancel(ctx: ActionContext, id: string, reason: string) {
   const why = (reason ?? '').trim();

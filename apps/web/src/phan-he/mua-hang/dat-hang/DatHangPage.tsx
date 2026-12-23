@@ -137,7 +137,8 @@ export function DatHangPage() {
         // Họ mã: số của dòng đã cộng dồn mọi mã con — chi tiết từng mã để người mua biết hàng tặng / kẹp quà còn bao nhiêu.
         <span className="tm-fam" title="Số của dòng đã cộng dồn cả họ mã (mã chính + mã con có đuôi)">{r.members.map((m) => (
           <span key={m.sku} className="tm-fam-row"><b className="mono">{m.sku}</b> {m.kind}: {factsText(m, banDays)}</span>))}</span>)}</span> },
-    { key: 'price', header: 'Đơn giá chưa VAT', title: 'Giá mua chưa thuế theo ĐVT nhỏ nhất: giá đã khai của NCC (Hồ sơ NCC → Hợp đồng & giá → Mặt hàng & giá), chưa thiết lập thì lấy lần nhập gần nhất', type: 'price', width: 92 },
+    // [2026-12-23 03:50 PM Nguyễn Văn Thủy] LOI-HDSD-#40 — lời nhắc khai giá trỏ đúng chỗ đang có: Hợp đồng mua hàng (MH29) → Giá mua / DM10 thẻ Mua hàng (đóng góp)
+    { key: 'price', header: 'Đơn giá chưa VAT', title: 'Giá mua chưa thuế theo ĐVT nhỏ nhất: giá đã khai của NCC (Hợp đồng mua hàng MH29 → Giá mua), chưa thiết lập thì lấy lần nhập gần nhất', type: 'price', width: 92 },
     { key: 'promo', header: 'CTKM', title: 'Chương trình khuyến mại / chiết khấu của NCC đang áp cho mã này (rê chuột lên ô xem đủ)', width: 80, render: (r) => (r.promo ? <span title={r.promo} style={{ fontSize: 11.5 }}>{r.promo}</span> : '-') },
     { key: 'baseUnit', header: 'ĐVT', width: 56, title: 'ĐVT nhỏ nhất (tỉ lệ 1) — các cột số lượng của màn này đều theo ĐVT này; cột Quy cách cho biết 1 thùng bao nhiêu' },
     { key: 'need', header: 'SL cần nhập', type: 'qty', width: 92, showZero: true, className: 'tm-need', bold: true, title: 'Số lượng cần nhập tháng này (theo công thức), theo ĐVT nhỏ nhất',
@@ -175,7 +176,7 @@ export function DatHangPage() {
       } },
     { key: 'pack', header: 'Quy cách', title: 'Số ĐVT nhỏ nhất trong 1 thùng / lốc — SL đặt gợi ý làm tròn theo quy cách này', width: 72, value: (r) => r.pack ?? 0, render: (r) => (r.pack ? `${r.pack}/${r.packUnit}` : r.baseUnit) },
     { key: 'partnerCode', header: 'NCC', title: 'Nhà cung cấp của mã: NCC lần nhập gần nhất; chưa nhập lần nào thì NCC có bảng giá đang hiệu lực', type: 'code', width: 100, hidden: true },
-    { key: 'partnerSource', header: 'NCC chọn theo', width: 110, title: 'Mã có lần nhập → NCC lần nhập gần nhất; chưa nhập lần nào → NCC có bảng giá đang hiệu lực mới nhất (Hồ sơ NCC → Hợp đồng & giá → Mặt hàng & giá)', value: (r) => (r.partnerSource === 'lan_nhap' ? 'lần nhập gần nhất' : r.partnerSource === 'bang_gia' ? 'bảng giá NCC' : 'chưa rõ') + (r.nccCount > 1 ? ` · ${r.nccCount} NCC` : ''),
+    { key: 'partnerSource', header: 'NCC chọn theo', width: 110, title: 'Mã có lần nhập → NCC lần nhập gần nhất; chưa nhập lần nào → NCC có bảng giá đang hiệu lực mới nhất (Hợp đồng mua hàng MH29 → Giá mua)', value: (r) => (r.partnerSource === 'lan_nhap' ? 'lần nhập gần nhất' : r.partnerSource === 'bang_gia' ? 'bảng giá NCC' : 'chưa rõ') + (r.nccCount > 1 ? ` · ${r.nccCount} NCC` : ''),
       render: (r) => <span style={{ fontSize: 11.5 }} className={r.partnerSource ? '' : 'mh-bad'} title={r.nccCount > 1 ? `Có ${r.nccCount} NCC khai bán mã này — đang chọn ${r.partnerCode}` : undefined}>{r.partnerSource === 'lan_nhap' ? 'lần nhập gần nhất' : r.partnerSource === 'bang_gia' ? 'bảng giá NCC' : 'chưa rõ'}{r.nccCount > 1 ? <b> · {r.nccCount} NCC</b> : null}</span> },
     { key: 'brandName', header: 'Nhãn', title: 'Nhãn hàng của mã (Danh mục mặt hàng)', width: 110, hidden: true },
     { key: 'nccNote', header: 'Ghi chú NCC', title: 'Ghi chú khai ở mặt hàng của NCC — tự chép vào dòng đơn đặt', width: 140, hidden: true },
@@ -184,7 +185,7 @@ export function DatHangPage() {
   const makeOrders = async () => {
     const byNcc = new Map<string, AnalysisRow[]>();
     for (const r of chosen) byNcc.set(r.partnerCode, [...(byNcc.get(r.partnerCode) ?? []), r]);
-    if (byNcc.has('')) { setMsg({ ok: false, text: `${byNcc.get('')!.length} mã chưa rõ NCC (chưa nhập lần nào, chưa thiết lập NCC bán mã này) — khai ở Hồ sơ NCC → Hợp đồng & giá → Mặt hàng & giá, hoặc bỏ chọn.` }); return; }
+    if (byNcc.has('')) { setMsg({ ok: false, text: `${byNcc.get('')!.length} mã chưa rõ NCC (chưa nhập lần nào, chưa thiết lập NCC bán mã này) — khai giá ở Hợp đồng mua hàng (MH29) → Giá mua, hoặc Danh sách hàng hoá, dịch vụ (DM10) → thẻ Mua hàng, hoặc bỏ chọn.` }); return; }
     setBusy(true); setMsg(null);
     try {
       // [2026-12-05 03:00 AM Nguyễn Văn Thủy] MH02 — không tự lưu đơn nháp: mở đơn đặt ĐIỀN SẴN chưa ghi (mỗi NCC một đơn ở thanh dưới), người dùng xem rồi Ghi từng đơn (đóng góp)
@@ -243,7 +244,7 @@ export function DatHangPage() {
           <div className="tm-grid"><DataGrid gon columnsRef={nb.cot} rows={rows} columns={cols} rowKey={(r) => r._key} storageKey="phan-tich-dat-hang" exportRef={nb.xuat} exportName={`phan-tich-dat-hang-${parent}${curNcc && curNcc !== '~' ? `-${curNcc}` : ''}-${today()}`}
             exportTitle={`Phân tích đặt hàng ${q.data?.parent.name ?? parent} ngày ${today()}`}
             rowKind={(r) => (r._group ? 'group' : 'data')}
-            groupLabel={(r) => <span className="tm-group-label"><span className="brand">{r.brandName || 'Chưa có nhãn'}</span><span className="ncc">{r.partnerCode ? `${r.partnerCode} - ${r.partnerName || names.partnerName(r.partnerCode)}` : 'Chưa rõ nhà cung cấp'}</span>{!r.partnerCode && <span className="muted" style={{ fontSize: 11.5, fontWeight: 400, marginLeft: 10 }}>— mã chưa nhập lần nào và chưa NCC nào khai bán: vào hồ sơ NCC → thẻ Hợp đồng & giá → Mặt hàng & giá → Thêm mã (hoặc Nhập dữ liệu khởi đầu MH20, thẻ giá mua)</span>}{r.partnerCode && <NccNo s={supOf.get(r.partnerCode)} />}</span>}
+            groupLabel={(r) => <span className="tm-group-label"><span className="brand">{r.brandName || 'Chưa có nhãn'}</span><span className="ncc">{r.partnerCode ? `${r.partnerCode} - ${r.partnerName || names.partnerName(r.partnerCode)}` : 'Chưa rõ nhà cung cấp'}</span>{!r.partnerCode && <span className="muted" style={{ fontSize: 11.5, fontWeight: 400, marginLeft: 10 }}>— mã chưa nhập lần nào và chưa NCC nào khai bán: khai giá ở Hợp đồng mua hàng (MH29) → Giá mua, hoặc DM10 → thẻ Mua hàng (hoặc Nhập dữ liệu khởi đầu MH20, thẻ giá mua)</span>}{r.partnerCode && <NccNo s={supOf.get(r.partnerCode)} />}</span>}
             emptyText={!parent ? 'Chọn chi nhánh.' : search.trim() ? 'Không thấy mã khớp: mã chưa có tồn max, tồn, bán hay đơn đặt ở chi nhánh này.' : quick === 'need' ? 'Không có mã nào cần nhập theo công thức hiện tại.' : 'Không có mã nào.'} /></div>
         )}
       </div>
@@ -251,7 +252,8 @@ export function DatHangPage() {
         <div className="full"><div className="muted" style={{ marginBottom: 6 }}>{why.name}</div>
           {/* vf-ngoai-le: bảng giải thích phép tính SL cần nhập (nhãn · số, không tiêu đề cột) — không phải danh sách dữ liệu — [2026-12-14 05:45 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */}
           <table className="tm-terms tm-example"><tbody>
-            {why.parts.map((p) => <tr key={p.key}><td>{p.signed < 0 ? '−' : '+'} {p.label}</td><td className="num">{qtyFmt(Math.abs(p.signed))}</td></tr>)}
+            {/* [2026-12-23 03:45 PM Nguyễn Văn Thủy] LOI-HDSD-#39 — dấu theo chiều của thành phần (bị trừ thì "−" kể cả khi bằng 0) (đóng góp) */}
+            {why.parts.map((p) => <tr key={p.key}><td>{(p.sign ?? Math.sign(p.signed)) < 0 ? '−' : '+'} {p.label}</td><td className="num">{qtyFmt(Math.abs(p.signed))}</td></tr>)}
             <tr><td><b>= SL cần nhập</b></td><td className={`num ${why.need > 0 ? 'tm-need' : 'tm-need-neg'}`}><b>{qtyFmt(why.need)}</b></td></tr>
             {why.pack && <tr><td>Quy cách</td><td className="num">1 {why.packUnit} = {why.pack} {why.baseUnit} → gợi ý {why.options.map(qtyFmt).join(' / ') || '—'}</td></tr>}
           </tbody></table>
