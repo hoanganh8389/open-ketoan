@@ -14,7 +14,6 @@
  */
 import { sql } from 'kysely';
 import { defineDesk, defineMessages, defineWorkspaceSource, type WorkspaceSourceContext } from '@bizcity/module-sdk';
-import { permissionDef } from './permissions.js';
 
 // ─── Việc cần làm (đếm từ sổ chứng từ chung) ───────────────────────────────────────────────────────────────────────────────
 export type TaskLevel = 'error' | 'warning' | 'info';
@@ -100,23 +99,53 @@ defineMessages('ketoan', { vi: {
   ...Object.fromEntries(TASKS.map((r) => [`task.${textKey(r.key)}`, r.label])),
   ...Object.fromEntries(EXTRA_TASKS.map((r) => [`task.${textKey(r.source)}`, r.label])),
   'block.my_drafts': 'Phiếu tôi đang làm dở',
+  'block.my_tasks': 'Việc của tôi',
+  'block.scope_figures': 'Số của phạm vi',
+  'block.exceptions': 'Hồ sơ ngoại lệ đang mở',
+  'desk.tenant_role': 'Bàn làm việc theo vai của đơn vị',
   'source.business_documents': 'Sổ chứng từ chung',
 }, en: {
   ...Object.fromEntries(Object.entries(ROLE_TITLE_EN).map(([k, v]) => [`desk.${k}`, v])),
   ...Object.fromEntries(TASKS.map((r) => [`task.${textKey(r.key)}`, r.labelEn])),
   ...Object.fromEntries(EXTRA_TASKS.map((r) => [`task.${textKey(r.source)}`, r.labelEn])),
   'block.my_drafts': 'My unfinished documents',
+  'block.my_tasks': 'My work',
+  'block.scope_figures': 'Figures of my scope',
+  'block.exceptions': 'Open exception cases',
+  'desk.tenant_role': 'Desk of a company role',
   'source.business_documents': 'Business document register',
 } });
 
-// ─── Bàn theo vai: khối = việc mà vai được cấp mặc định quyền xử lý ───────────────────────────────────────────────────────
-const holds = (role: string, permission: string): boolean => permissionDef(permission)?.roles?.includes(role) ?? false;
+// ─── Bàn theo vai ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+// [2026-12-23 09:30 PM Nguyễn Văn Thủy] BL-25 — mọi vai cùng MỘT danh mục khối (W05): lõi gác quyền từng khối theo ghế (khối vai không có quyền ở trạng thái
+//   forbidden), mẫu bàn của đơn vị (ban-lam-viec.ts) chọn khối + thứ tự cho từng vai, cá nhân ẩn được trừ hai khối bắt buộc. Bàn không cấp quyền nào (đóng góp)
+/** Hai khối bắt buộc (FR79): việc của tôi ở mọi ghế, phiếu tôi đang làm dở — theo người, không cần quyền riêng (catalog:read ai cũng có). */
+export const REQUIRED_BLOCKS = ['my-tasks', 'my-drafts'] as const;
+/** Khối có tiền: chỉ hiện với ghế có quyền xem báo cáo của phạm vi (FR65). */
+export const MONEY_BLOCKS = ['scope-figures'] as const;
+const BLOCKS = [
+  // Việc của tôi: việc của MỌI ghế, gom theo ghế (FR64) — giao diện đọc GET /api/v1/ban-lam-viec/viec.
+  { key: 'my-tasks', kind: 'view' as const, titleKey: 'ketoan:block.my_tasks', permission: 'catalog:read', screens: ['ban-lam-viec'], collapsible: false },
+  // Phiếu dở của tôi: theo người chứ không theo ghế ⇒ giao diện tự vẽ (GET /api/v1/documents/my-drafts).
+  { key: 'my-drafts', kind: 'view' as const, titleKey: 'ketoan:block.my_drafts', permission: 'catalog:read', screens: ['ban-lam-viec'], collapsible: false },
+  // Số của phạm vi (FR65): bốn số M01 của nơi ghế phụ trách + độ đủ — GET /api/v1/ban-lam-viec/so-pham-vi.
+  { key: 'scope-figures', kind: 'view' as const, titleKey: 'ketoan:block.scope_figures', permission: 'reports:read', screens: ['ban-lam-viec'] },
+  // Hồ sơ ngoại lệ đang mở: màn hồ sơ ngoại lệ (BL-05) chưa có nguồn số — khối chỉ là lối vào.
+  { key: 'exceptions', kind: 'view' as const, titleKey: 'ketoan:block.exceptions', permission: 'documents:read', screens: ['ho-so-ngoai-le'] },
+  ...TASKS.map((r) => ({ key: blockKey(r.key), kind: 'alerts' as const, titleKey: `ketoan:task.${textKey(r.key)}`, permission: r.permission, purpose: r.permission.endsWith('-approve') ? 'approve' as const : 'operate' as const, source: r.key })),
+  ...EXTRA_TASKS.map((r) => ({ key: blockKey(r.source), kind: 'alerts' as const, titleKey: `ketoan:task.${textKey(r.source)}`, permission: r.permission, source: r.source })),
+];
+/** Danh mục khối của bàn (khoá, quyền cần) — màn mẫu bàn dùng. */
+export const DESK_BLOCKS: readonly { key: string; titleKey: string; permission: string }[] = BLOCKS;
+const PLACES = ['tenant', 'org_unit', 'branch', 'warehouse'] as const;
 for (const role of Object.keys(ROLE_TITLE)) {
-  const blocks = [
-    ...TASKS.filter((r) => holds(role, r.permission)).map((r) => ({ key: blockKey(r.key), kind: 'alerts' as const, titleKey: `ketoan:task.${textKey(r.key)}`, permission: r.permission, purpose: r.permission.endsWith('-approve') ? 'approve' as const : 'operate' as const, source: r.key })),
-    ...EXTRA_TASKS.filter((r) => holds(role, r.permission)).map((r) => ({ key: blockKey(r.source), kind: 'alerts' as const, titleKey: `ketoan:task.${textKey(r.source)}`, permission: r.permission, source: r.source })),
-    // Phiếu dở của tôi: theo người chứ không theo ghế ⇒ giao diện tự vẽ (GET /api/v1/documents/my-drafts).
-    { key: 'my-drafts', kind: 'view' as const, titleKey: 'ketoan:block.my_drafts', permission: 'documents:read', screens: ['ban-lam-viec'] },
-  ];
-  defineDesk({ key: `ketoan.${role.replace(/_/g, '-')}`, version: 1, titleKey: `ketoan:desk.${role}`, roles: [role], places: ['tenant', 'org_unit', 'branch', 'warehouse'], blocks });
+  defineDesk({ key: `ketoan.${role.replace(/_/g, '-')}`, version: 1, titleKey: `ketoan:desk.${role}`, roles: [role], places: [...PLACES], blocks: BLOCKS });
+}
+/**
+ * Bàn cho vai của đơn vị (tenant_roles, vd Cửa hàng trưởng): mã vai do đơn vị đặt nên khai lúc gặp ghế của vai đó. Cùng danh mục khối với vai hệ thống,
+ * lõi vẫn gác quyền từng khối theo ghế. Khai lặp cùng nội dung là vô hại (registry của lõi).
+ */
+export function deskForRoleCode(code: string): void {
+  if (ROLE_TITLE[code] || code === 'developer' || !/^[a-z][a-z0-9_-]{1,39}$/.test(code)) return;
+  defineDesk({ key: `ketoan.vai-${code.replace(/_/g, '-')}`, version: 1, titleKey: 'ketoan:desk.tenant_role', roles: [code], places: [...PLACES], blocks: BLOCKS });
 }
