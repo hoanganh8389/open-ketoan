@@ -11,6 +11,9 @@
 **Lưu ý Store Day:** việc chạm thẻ ngày kinh doanh, quyền, phiếu dở, bộ lọc theo vai, lưới / hộp xác nhận / khung phiếu dùng chung thì đọc [Store Day và quyền chuyển sổ POS](store-day-lane-2.md) (bổ sung 22/12, đề xuất; hợp đồng mục 4 chờ lane 1 xác nhận).
 <!-- [2026-12-22 12:37 PM Võ Hoàng] LANE-2 — thêm store-day-lane-2.md: lưu ý Store Day và quyền chuyển sổ POS cho các việc lane 2 (đóng góp) -->
 
+**Workspace Core First (H1):** [kiểm kê ghế, thẻ, cửa sổ, phiên của lane 2](../khong-gian-lam-viec/h1-kiem-ke-workspace.md): phần đã dùng lõi / adapter / logic riêng, 5 nguồn quyết định trùng, kế hoạch H2 (đổi ghế, hết hạn, xoá bộ nhớ đệm, hộp Đổi nơi làm việc bằng `SeatSwitcher`). Căn cứ là tài liệu bàn giao 22/12, đề xuất, chưa trên main.
+<!-- [2026-12-23 09:42 AM Võ Hoàng] H1 — thêm dẫn tới kiểm kê Workspace Core First của lane 2 (đóng góp) -->
+
 **Phạm vi:** `apps/web/src/layout/**` (trừ `layout/rail/**` của lane 4), `apps/web/src/components/**`. Không sửa `TongQuanPage.tsx`: lane 3 giữ. Phần VFER nằm trong open-silk thì hoanganh8389 duyệt và phát hành (L1-15).
 
 **Làm trước:** BL-20, BL-21. Hai việc nhỏ, không chờ ai, đang làm lộ hoặc mất phiếu nhập dở. Rồi BL-23.
