@@ -11,6 +11,7 @@ import { inSavepoint, type ActionTx } from '@bizcity/platform/core/actions';
 import { writeAudit } from '../../core/audit.js';
 import { saveProduct, shelfLifeOf, type ProductInput, type ShelfLifeInput } from './catalog.service.js';
 import { codeRuleOf, laMaTienTo, maTienToHopNhom, parentFromSku } from './sku-rule.js';
+import { capNhomOf, capToiThieu } from './cap-nhom.js';
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -63,6 +64,8 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
   const existing = new Map(products.map((p) => [p.sku, p.unit]));
   // [2026-12-21 06:00 PM Võ Hoàng] NGHIEM-THU — NT-KHO-018 D-MA-2: đơn vị giữ mã nguồn (code_rule = free) — mặt hàng mới không áp luật mã 9 số / nhóm cấp 3, không suy mã biến thể từ dáng mã (đóng góp)
   const giuMaNguon = (await codeRuleOf(trx, tenantId)) === 'free';
+  // [2026-12-24 12:30 AM Nguyễn Văn Thủy] TRIEN-KHAI-DM — mặt hàng mới phải chọn tới cấp cuối theo cài đặt cấp nhóm (3 cấp → cấp 3, 5 cấp → cấp 5) (đóng góp)
+  const capMin = capToiThieu(await capNhomOf(trx, tenantId));
   const maCha = (sku: string) => (giuMaNguon && !existing.has(sku) ? null : parentFromSku(sku));
   const className = new Map(classes.map((c) => [`${c.kind}|${c.code}`, c.name]));
   // [2026-11-27 kiennt] NT-DM-019 — màn kiểm tra hiện MÃ NHƯ DM11 (mã ngành / nhãn / nhóm dùng ghép mã hàng — sku_code), không hiện mã nội bộ
@@ -220,7 +223,7 @@ export async function importProducts(trx: ActionTx, tenantId: string, actor: str
     const g = input.groupCode as string | undefined;
     if (!existing.has(sku) && !ps) {
       if (!g && !r.groupCode?.trim()) errors.push(giuMaNguon ? 'Mặt hàng mới phải có Nhóm hàng' : 'Mặt hàng mới phải có Nhóm hàng (tới nhóm cấp 3)');
-      else if (g && !giuMaNguon && !tienTo(g) && levelOf(g) < 3) errors.push(`Nhóm hàng "${groupBy.get(g)?.name ?? g}" mới là nhóm cấp ${levelOf(g)} — phải chọn tới nhóm cấp 3`);
+      else if (g && !giuMaNguon && !tienTo(g) && levelOf(g) < capMin) errors.push(`Nhóm hàng "${groupBy.get(g)?.name ?? g}" mới là nhóm cấp ${levelOf(g)} — phải chọn tới nhóm cấp ${capMin}`);
     }
     // [2026-11-20 kiennt] NT-DM-014 L1 — mã mới 9 số: 6 số đầu (ngành 2 + nhãn 3 + nhóm 1) phải khớp đoạn mã đã khai của nhóm (đóng góp)
     if (!existing.has(sku) && !ps && !giuMaNguon && g && !tienTo(g) && /^[0-9]{9}$/.test(sku)) {
