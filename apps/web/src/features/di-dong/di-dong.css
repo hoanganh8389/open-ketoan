@@ -128,3 +128,28 @@
 .dd-o-ma .dd-o-tim { flex: 1; min-width: 0; min-height: 44px; border: 1px solid var(--dd-vien); border-radius: 10px; padding: 0 12px; font-size: 16px; background: #fff; color: var(--dd-chu); }
 .dd-o-ma .dd-nut, .dd-o-ma .dd-nut-nho { flex: none; }
 .dd-nut-quet { min-width: 48px; padding: 0 12px; }
+
+/* [2026-12-24 12:55 PM kiennt] NT-HT-007 — GĐ3: thẻ danh sách, thanh tab, dòng nhận hàng, ô nhập của form (đóng góp) */
+.dd-tab { display: flex; background: #fff; border-bottom: 1px solid #dbe1ea; position: sticky; top: 0; z-index: 2; }
+.dd-tab button { all: unset; box-sizing: border-box; flex: 1; text-align: center; min-height: 44px; cursor: pointer; color: var(--dd-phu); font-weight: 600; font-size: 14px; border-bottom: 3px solid transparent; }
+.dd-tab .dd-tab-chon { color: var(--dd-chinh); border-bottom-color: var(--dd-chinh); }
+.dd-ds-the { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dd-the-dong { display: flex; flex-direction: column; gap: 4px; background: #fff; border: 1px solid #dbe1ea; border-radius: 12px; padding: 12px 14px; color: var(--dd-chu); }
+a.dd-the-dong:hover { border-color: var(--dd-chinh); color: var(--dd-chu); }
+.dd-the-dau { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.dd-ds-nhan { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; }
+.dd-ds-nhan li { display: flex; align-items: center; gap: 10px; padding: 10px 0 10px 10px; border-top: 1px solid #eef2f7; border-left: 4px solid transparent; }
+.dd-ds-nhan li.dd-nhan-chua { border-left-color: #cbd5e1; }
+.dd-ds-nhan li.dd-nhan-du { border-left-color: #16a34a; }
+.dd-ds-nhan li.dd-nhan-lech { border-left-color: #f59e0b; }
+.dd-nhan-ten { all: unset; box-sizing: border-box; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+div.dd-nhan-ten { cursor: default; }
+.dd-nhan-ten b { font-size: 14px; line-height: 1.35; }
+.dd-nhan-ten span { color: var(--dd-phu); font-size: 12px; }
+.dd-nhan-so { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 12px; color: var(--dd-phu); }
+.dd-nhan-so input { width: 84px; min-height: 40px; text-align: right; border: 1px solid var(--dd-vien); border-radius: 8px; padding: 0 8px; font-size: 16px; color: var(--dd-chu); }
+.dd-nhan-so small { color: #b45309; font-weight: 600; }
+.dd-form { display: flex; flex-direction: column; gap: 10px; }
+.dd-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--dd-phu); }
+.dd-form input, .dd-form select, .dd-form textarea { min-height: 44px; border: 1px solid var(--dd-vien); border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 16px; color: var(--dd-chu); background: #fff; box-sizing: border-box; width: 100%; }
+.dd-chan-ngang .dd-nut { flex: 1; }
