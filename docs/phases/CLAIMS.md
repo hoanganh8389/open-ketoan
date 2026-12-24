@@ -1,4 +1,5 @@
 # Việc đang có người nhận (giữ chỗ)
+<!-- [2026-12-24 06:11 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-4 — trả chỗ: G7 xong (feat/sb-sinh-dung-4): 5 ca có tệp đổi sau lần chạy thành CŨ (UAT30, 33, 47, 66, L2-C02); bỏ qua commit ghi chính lần chạy -->
 <!-- [2026-12-24 06:02 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-3 — trả chỗ: G4 xong (feat/sb-sinh-dung-3): 7 ca UAT chỉ có test thuần thành MÔ HÌNH (UAT21, 23, 34, 67, 69, 72, 81) -->
 <!-- [2026-12-24 05:56 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-2 — trả chỗ: scoreboard đợt hai xong (feat/sb-sinh-dung-2): G6 ca lõi lệch bản ghim là CŨ, --junit từ chối bản lõi khác bản ghim; G2 bằng chứng ghi SHA + nhánh + cây sạch/bẩn + bản lõi -->
 <!-- [2026-12-24 05:56 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1 — trả chỗ: một ghế cho mỗi lần ghi xong (feat/yc-l1-bl23-1-mot-ghe), 7/7 ca G; trả `quyen-chi-nhanh.ts` cho HT12 -->
@@ -41,7 +42,6 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 
 | Cột | Ghi gì |
 |---|---|
-| Lane 1 · SB-SINH-DUNG-4 — bộ sinh scoreboard đợt bốn: G7 kết quả đạt thành CŨ khi tệp trong phạm vi việc (cột Nơi sửa của BACKLOG + tệp test bằng chứng) đổi sau lần chạy (kiểm toán ERP10K #2, §4.3) <!-- [2026-12-24 06:07 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-4 — giữ chỗ --> | — | `docs/dac-ta-nghiep-vu/chia-viec/scoreboard.mjs`; `docs/dac-ta-nghiep-vu/chia-viec/scoreboard.lib.mjs`; `docs/dac-ta-nghiep-vu/chia-viec/scoreboard.test.mjs`; `docs/dac-ta-nghiep-vu/chia-viec/SCOREBOARD.md`; `docs/dac-ta-nghiep-vu/chia-viec/scoreboard-lich-su.jsonl` | hoanganh8389 (phiên Claude, sb-sinh-dung-4) | `feat/sb-sinh-dung-4` | đang làm | 2026-12-24 |
 | Đợt | Mã phase và đợt, vd `PHASE-014 · W6 đợt 8` |
 | Việc | Mã việc `S###-n` dòng này giữ, lấy từ `40-MASTER-CHECKLIST.md` của phase, cách nhau dấu phẩy; `—` khi đợt chưa có dòng checklist. Một mã chỉ ở một dòng (SC-FLOW-1). Bảng việc [BANG-VIEC.md](BANG-VIEC.md) đọc cột này <!-- [2026-11-03 11:52 PM Johnny Chu - Chu Hoàng Anh] FLOW — FLOW-2: cột Việc (R-FLOW-8) --> |
 | Phạm vi | Đường dẫn thư mục / tệp sẽ sửa, cách nhau dấu `;`; dùng `/**` cho cả thư mục |
