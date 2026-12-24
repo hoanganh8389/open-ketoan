@@ -72,7 +72,7 @@ Kiểm khoá kỳ (ACC2), chống trùng lần thu (BL-03) và đảo bút toán
 
 ## 4. Lần chuyển sổ
 
-Một migration Kernel `0268_store_day_cong_ghi_so.sql` (số giữ chỗ; main và dev đang lệch số 0267 / 0268). Ba bảng, không chạm bảng sổ:
+Một migration Kernel `0270_store_day_cong_ghi_so.sql` (đổi từ 0268 ngày 24/12: trùng số với `0268_bang_loai_tru_noi_bo.sql` vào main trước; 0269 do NT-DM-033 giữ; tệp chạy lại an toàn — mọi lệnh `IF NOT EXISTS` / `DROP POLICY IF EXISTS`). Ba bảng, không chạm bảng sổ:
 
 - **Ngày**: tenant × chi nhánh × ngày kinh doanh, `trang_thai`, `rev`, `can_kiem_lai`, lịch sử lần kiểm và quyết định (lưu đúng bản ghi `DayRecord` của mô hình BL-30).
 - **Lần chuyển**: mã lần chuyển, ngày, `rev` quyết định, người cấp, lúc cấp, trạng thái, số phải ghi / đã ghi / lỗi, `doi_soat_luc`. Khoá duy nhất (tenant, chi nhánh, ngày, `rev`) ⇒ hai người chuyển cùng lúc chỉ ra **một** lần chuyển.

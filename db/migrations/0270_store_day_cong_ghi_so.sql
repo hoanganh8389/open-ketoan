@@ -1,4 +1,5 @@
 -- [2026-12-24 02:40 PM Johnny Chu - Chu Hoàng Anh] BL-30 — cổng ghi sổ Store Day ở Accounting Kernel: ngày, lần chuyển sổ, chứng từ của lần chuyển
+-- [2026-12-24 05:58 PM Johnny Chu - Chu Hoàng Anh] BL-30-SUA — đổi số 0268 → 0270: trùng số với 0268_bang_loai_tru_noi_bo.sql (vào main trước một phút), 0269 do NT-DM-033 giữ. Nội dung không đổi; chạy lại an toàn trên CSDL đã chạy bản 0268.
 -- Chữ chốt: docs/dac-ta-nghiep-vu/van-hanh-chuoi/BL-30-CONG-GHI-SO.md (§2 trạng thái tách nhau, §4 lần chuyển).
 --   store_days: một dòng mỗi bộ sổ (tenant) × chi nhánh × ngày kinh doanh. Trạng thái + rev + "cần kiểm lại"; lịch sử lần kiểm / quyết định
 --     ở hai mảng jsonb theo đúng bản ghi DayRecord của mô hình BL-30 (apps/api/src/phan-he/ke-toan/dong-ngay/store-day.ts). Chỉ thêm, không ghi đè lịch sử.
@@ -19,7 +20,7 @@ CREATE TABLE IF NOT EXISTS store_days (
   updated_at    timestamptz NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX IF NOT EXISTS store_days_ngay_uq ON store_days (tenant_id, branch_id, business_date);
-COMMENT ON TABLE  store_days IS 'Store Day: bộ sổ × chi nhánh × ngày kinh doanh (0268, BL-30)';
+COMMENT ON TABLE  store_days IS 'Store Day: bộ sổ × chi nhánh × ngày kinh doanh (0270, BL-30)';
 COMMENT ON COLUMN store_days.id            IS 'Khoá dòng';
 COMMENT ON COLUMN store_days.tenant_id     IS 'Đơn vị (bộ sổ)';
 COMMENT ON COLUMN store_days.branch_id     IS 'Chi nhánh / cửa hàng';
@@ -49,7 +50,7 @@ CREATE TABLE IF NOT EXISTS store_day_transfers (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS store_day_transfers_rev_uq ON store_day_transfers (store_day_id, decision_rev);
 CREATE INDEX IF NOT EXISTS store_day_transfers_tenant_idx ON store_day_transfers (tenant_id, store_day_id);
-COMMENT ON TABLE  store_day_transfers IS 'Lần chuyển sổ của một quyết định đóng ngày (0268, BL-30)';
+COMMENT ON TABLE  store_day_transfers IS 'Lần chuyển sổ của một quyết định đóng ngày (0270, BL-30)';
 COMMENT ON COLUMN store_day_transfers.id           IS 'Mã lần chuyển';
 COMMENT ON COLUMN store_day_transfers.tenant_id    IS 'Đơn vị';
 COMMENT ON COLUMN store_day_transfers.store_day_id IS 'Ngày được chuyển';
@@ -78,7 +79,7 @@ CREATE TABLE IF NOT EXISTS store_day_transfer_docs (
   PRIMARY KEY (transfer_id, event_id)
 );
 CREATE INDEX IF NOT EXISTS store_day_transfer_docs_event_idx ON store_day_transfer_docs (tenant_id, event_id);
-COMMENT ON TABLE  store_day_transfer_docs IS 'Chứng từ của lần chuyển sổ với phiên bản đã khoá (0268, BL-30)';
+COMMENT ON TABLE  store_day_transfer_docs IS 'Chứng từ của lần chuyển sổ với phiên bản đã khoá (0270, BL-30)';
 COMMENT ON COLUMN store_day_transfer_docs.transfer_id IS 'Lần chuyển';
 COMMENT ON COLUMN store_day_transfer_docs.tenant_id   IS 'Đơn vị';
 COMMENT ON COLUMN store_day_transfer_docs.event_id    IS 'Chứng từ';
