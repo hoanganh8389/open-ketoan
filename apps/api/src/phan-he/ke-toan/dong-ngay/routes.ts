@@ -1,7 +1,7 @@
 // @bizcity-layer D modules/ke-toan
 // [2026-12-24 02:40 PM Johnny Chu - Chu Hoàng Anh] BL-30 — API Store Day: xem ngày, đóng, mở lại, chuyển sổ, tra lần chuyển (hợp đồng store-day-transfer@0-nhap cho Lane 2)
 /**
- *   GET  /api/v1/ke-toan/store-day?branch=&date=        bản đọc: trạng thái, lịch sử, mốc dữ liệu, chứng từ pending / posted / error, các lần chuyển
+ *   GET  /api/v1/ke-toan/store-day?branchCode=&date=       bản đọc: trạng thái, lịch sử, mốc dữ liệu, chứng từ pending / posted / error, các lần chuyển
  *   POST /api/v1/ke-toan/store-day/close                 đóng ngày (mô hình BL-30: nguồn · kiểm · người ký · phiên bản), so `expectedRev`, `watermark`
  *   POST /api/v1/ke-toan/store-day/reopen                mở lại (quyền riêng + lý do); dừng lần chuyển chưa xong; không mở kỳ
  *   POST /api/v1/ke-toan/store-day/transfer              cấp (và chạy, mặc định) lần chuyển của quyết định hiện hành; gửi lại = chạy phần còn thiếu
@@ -33,9 +33,12 @@ const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
 /** Phiên bản luật của bước đóng; đổi khi luật đóng đổi (so lúc kiểm ↔ lúc ký). */
 const RULE_VERSION = 'store-day@0-nhap';
 
-async function branchIdOf(trx: Db, tenantId: string, code: string): Promise<string> {
-  const r = (await sql<{ id: string }>`SELECT id::text AS id FROM branches WHERE tenant_id = ${tenantId} AND code = ${code}`.execute(trx)).rows[0];
-  if (!r) throw Errors.validation(`Không có chi nhánh ${code}`, { field: 'branch' });
+// [2026-12-24 08:05 PM Johnny Chu - Chu Hoàng Anh] BL-30-CHT — cửa hàng trưởng chỉ đóng / xem / chuyển ngày của chi nhánh mình (STORE-DAY §7 dòng 14). Tên `branchCode` để lớp phạm vi chi nhánh (quyen-chi-nhanh) nhận ra chi nhánh của yêu cầu và cộng quyền của vai trò gán tại đó; kiểm lại ở đây để header chi nhánh đang làm không thay được chi nhánh trong thân lệnh.
+async function branchIdOf(trx: Db, auth: AuthContext, code: string): Promise<string> {
+  const scope = (auth as { branchScope?: readonly string[] | null }).branchScope;
+  if (scope && !scope.includes(code)) throw Errors.forbidden(`Bạn không làm việc ở chi nhánh ${code} — chỉ ở: ${scope.join(', ') || '(chưa giao)'} (BRANCH_OUT_OF_SCOPE)`);
+  const r = (await sql<{ id: string }>`SELECT id::text AS id FROM branches WHERE tenant_id = ${auth.tenantId} AND code = ${code}`.execute(trx)).rows[0];
+  if (!r) throw Errors.validation(`Không có chi nhánh ${code}`, { field: 'branchCode' });
   return r.id;
 }
 
@@ -61,7 +64,7 @@ const toRecord = (key: string, r: Awaited<ReturnType<typeof readStoreDay>>): Day
 
 /** Bản đọc cho Lane 2 (BL-30-CONG-GHI-SO §6). Không suy "đã ghi sổ" từ "đã đóng". */
 export async function storeDayView(trx: Db, auth: AuthContext, branch: string, date: string) {
-  const branchId = await branchIdOf(trx, auth.tenantId, branch);
+  const branchId = await branchIdOf(trx, auth, branch);
   const scope = await storeDayScopeOf(trx, auth.tenantId);
   const rec = await readStoreDay(trx, auth.tenantId, branchId, date);
   const ref = { tenant: auth.tenantId, store: branch, businessDate: date };
@@ -92,22 +95,22 @@ export async function storeDayView(trx: Db, auth: AuthContext, branch: string, d
 }
 
 const closeInput = z.object({
-  branch: shop, date: day,
+  branchCode: shop, date: day,
   expectedRev: z.number().int().min(0).describe('rev người ký đang nhìn thấy; lệch ⇒ REV_CONFLICT'),
   watermark: z.string().max(64).optional().describe('mốc dữ liệu lúc kiểm (GET store-day); lệch mốc lúc ký ⇒ EVIDENCE_STALE'),
 });
-const reopenInput = z.object({ branch: shop, date: day, expectedRev: z.number().int().min(0), reason: z.string().trim().max(500).default('') });
-const transferInput = z.object({ branch: shop, date: day, run: z.boolean().default(true).describe('false = chỉ cấp lần chuyển (Được phép chuyển), chưa ghi'),
+const reopenInput = z.object({ branchCode: shop, date: day, expectedRev: z.number().int().min(0), reason: z.string().trim().max(500).default('') });
+const transferInput = z.object({ branchCode: shop, date: day, run: z.boolean().default(true).describe('false = chỉ cấp lần chuyển (Được phép chuyển), chưa ghi'),
   limit: z.number().int().min(1).max(500).optional().describe('ghi tối đa n chứng từ lượt này; còn pending > 0 thì gọi lại') });
 
 const refuse = (x: { code: string; message: string; hint: string; help_code: string }) =>
   x.code === 'SIGNER_NOT_AUTHORIZED' || x.code === 'REOPEN_NOT_AUTHORIZED' ? new AppError('FORBIDDEN', `${x.message} (${x.code})`, 403, { storeDay: x }) : Errors.conflict(`${x.message} (${x.code})`, { storeDay: x });
 
 async function close(trx: Db, auth: AuthContext, i: z.infer<typeof closeInput>) {
-  const branchId = await branchIdOf(trx, auth.tenantId, i.branch);
+  const branchId = await branchIdOf(trx, auth, i.branchCode);
   const row = await lockStoreDay(trx, auth.tenantId, branchId, i.date);
-  const rec = toRecord(`${auth.tenantId}|${i.branch}|${i.date}`, await readStoreDay(trx, auth.tenantId, branchId, i.date));
-  const ref = { tenant: auth.tenantId, store: i.branch, businessDate: i.date };
+  const rec = toRecord(`${auth.tenantId}|${i.branchCode}|${i.date}`, await readStoreDay(trx, auth.tenantId, branchId, i.date));
+  const ref = { tenant: auth.tenantId, store: i.branchCode, businessDate: i.date };
   const { expected, receivedKeys, findings, portMark } = await readSource(trx, auth.tenantId, ref);
   const mark = await storeDayWatermark(trx, auth.tenantId, branchId, i.date, portMark);
   const now = new Date().toISOString();
@@ -122,9 +125,9 @@ async function close(trx: Db, auth: AuthContext, i: z.infer<typeof closeInput>) 
 }
 
 async function reopen(trx: Db, auth: AuthContext, i: z.infer<typeof reopenInput>) {
-  const branchId = await branchIdOf(trx, auth.tenantId, i.branch);
+  const branchId = await branchIdOf(trx, auth, i.branchCode);
   const row = await lockStoreDay(trx, auth.tenantId, branchId, i.date);
-  const rec = toRecord(`${auth.tenantId}|${i.branch}|${i.date}`, await readStoreDay(trx, auth.tenantId, branchId, i.date));
+  const rec = toRecord(`${auth.tenantId}|${i.branchCode}|${i.date}`, await readStoreDay(trx, auth.tenantId, branchId, i.date));
   // Quyền pos:close-day-reopen do runtime kiểm lúc gọi; mô hình kiểm lý do và trạng thái.
   const res = apply(rec, { type: 'reopen', by: auth.actor, expectedRev: i.expectedRev, canReopen: true, reason: i.reason, at: new Date().toISOString() });
   if (!res.ok) throw refuse(res.reason);
@@ -134,7 +137,7 @@ async function reopen(trx: Db, auth: AuthContext, i: z.infer<typeof reopenInput>
 }
 
 async function transfer(trx: Db, auth: AuthContext, i: z.infer<typeof transferInput>) {
-  const branchId = await branchIdOf(trx, auth.tenantId, i.branch);
+  const branchId = await branchIdOf(trx, auth, i.branchCode);
   const id = await grantStoreDayTransfer(trx, auth, branchId, i.date);
   return i.run ? runStoreDayTransfer(trx, auth, id, { limit: i.limit }) : getStoreDayTransfer(trx, auth.tenantId, id);
 }
@@ -145,14 +148,14 @@ export const storeDayActions: AnyActionDef[] = [
     get permission() { return perm('pos:close-day'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: closeInput, output: anyOut, expose: { http: { method: 'POST', path: '/api/v1/ke-toan/store-day/close' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'store_day' },
-    handler: (ctx, i) => sameTx(ctx.data.tx, async (trx) => ({ ...(await close(trx, ctx.legacyAuth, i)), view: await storeDayView(trx, ctx.legacyAuth, i.branch, i.date) })),
+    handler: (ctx, i) => sameTx(ctx.data.tx, async (trx) => ({ ...(await close(trx, ctx.legacyAuth, i)), view: await storeDayView(trx, ctx.legacyAuth, i.branchCode, i.date) })),
   }),
   defineAction({
     id: 'ke-toan.store-day.reopen', title: 'Mở lại ngày đã đóng (quyền riêng, bắt buộc lý do; không mở kỳ)', tags,
     get permission() { return perm('pos:close-day-reopen'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
     input: reopenInput, output: anyOut, expose: { http: { method: 'POST', path: '/api/v1/ke-toan/store-day/reopen' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'store_day' },
-    handler: (ctx, i) => sameTx(ctx.data.tx, async (trx) => ({ ...(await reopen(trx, ctx.legacyAuth, i)), view: await storeDayView(trx, ctx.legacyAuth, i.branch, i.date) })),
+    handler: (ctx, i) => sameTx(ctx.data.tx, async (trx) => ({ ...(await reopen(trx, ctx.legacyAuth, i)), view: await storeDayView(trx, ctx.legacyAuth, i.branchCode, i.date) })),
   }),
   defineAction({
     id: 'ke-toan.store-day.transfer', title: 'Chuyển sổ ngày đã đóng: cấp và chạy lần chuyển (gửi lại = chạy phần còn thiếu)', tags,
@@ -164,8 +167,8 @@ export const storeDayActions: AnyActionDef[] = [
   defineAction({
     id: 'ke-toan.store-day.get', title: 'Bản đọc Store Day: trạng thái, lịch sử, chứng từ chờ / đã ghi / lỗi, lần chuyển', tags,
     permission: 'documents:read', effect: 'read', idempotency: 'none',
-    input: z.object({ branch: shop, date: day }), output: anyOut, expose: { http: { method: 'GET', path: '/api/v1/ke-toan/store-day' }, mcp: false, ai: 'read' },
-    handler: (ctx, i) => sameTx(ctx.data.tx, (trx) => storeDayView(trx, ctx.legacyAuth, i.branch, i.date)),
+    input: z.object({ branchCode: shop, date: day }), output: anyOut, expose: { http: { method: 'GET', path: '/api/v1/ke-toan/store-day' }, mcp: false, ai: 'read' },
+    handler: (ctx, i) => sameTx(ctx.data.tx, (trx) => storeDayView(trx, ctx.legacyAuth, i.branchCode, i.date)),
   }),
   defineAction({
     id: 'ke-toan.store-day.transfer-get', title: 'Tra lần chuyển sổ theo mã', tags,

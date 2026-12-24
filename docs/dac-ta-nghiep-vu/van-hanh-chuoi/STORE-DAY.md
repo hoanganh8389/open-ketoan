@@ -97,6 +97,14 @@ Cổng chỉ giữ chứng từ POS sinh khi bán (khoá `pos:`) ở cửa hàng
 | 11 | Xác nhận tiền QR (`cash_transfer` của đối soát QR, ĐG-12) | **Ngoài cổng**: tiền đã về thì ghi ngay. QR chưa báo có xử lý ở bước kiểm đóng ngày (dòng 6) |
 | 12 | Chứng từ kho: phiếu nhập / xuất, chuyển kho giữa cửa hàng, kiểm kê (ĐG-15) | **Ngoài cổng**. Kho lệch với bán hàng của cửa hàng × ngày thành **phát hiện** ở bước kiểm đóng ngày, không giữ bút toán kho |
 | 13 | Phiếu bán nhập tay, voucher điểm, giữ hàng (ĐG-17) | **Ngoài cổng giai đoạn đầu** (không có quầy / ca / két để đối chiếu). Sau này chỉ đưa vào phiếu lập tại cửa hàng bật Store Day **và** thu tại két cửa hàng đó (thêm tiền tố vào phạm vi, không sửa cổng) |
-| 14 | Vai trò cửa hàng trưởng (dòng 10) | **Vai trò mới**: đóng ngày (`pos:close-day`) **chỉ cửa hàng được giao** (theo phạm vi chi nhánh `bizcity.authz.branch_scope`), xem kết quả và phát hiện của ngày; **không** có quyền mở lại (`pos:close-day-reopen` giữ cho kế toán trưởng). Danh mục quyền `bizcity.authz.json` là tệp của KHUNG-ERP |
+| 14 | Vai trò cửa hàng trưởng (dòng 10) | **Vai trò mới**: đóng ngày (`pos:close-day`) **chỉ cửa hàng được giao** (theo phạm vi chi nhánh `bizcity.authz.branch_scope`), xem kết quả và phát hiện của ngày; **không** có quyền mở lại (`pos:close-day-reopen` giữ cho kế toán trưởng). Chủ chốt cách làm 24/12: **vai trò đơn vị** ở HT12, không thêm vai trò hệ thống (xem cách lập dưới bảng) |
+
+<!-- [2026-12-24 08:20 PM Johnny Chu - Chu Hoàng Anh] BL-30-CHT — cách lập vai trò cửa hàng trưởng bằng vai trò đơn vị -->
+**Lập vai trò "Cửa hàng trưởng"** (quản trị, HT12):
+1. HT12 › Danh sách vai trò › thêm vai trò loại *công việc*, nền **Nhân viên** (`staff`); Cho `pos:close-day` (đóng ngày) và `documents:read` (xem kết quả, phát hiện của ngày). **Không** Cho `pos:close-day-reopen` (mở lại) và `documents:write` (chuyển sổ).
+2. HT12 › Tài khoản: người đó vai trò chính **Nhân viên**, gán vai trò "Cửa hàng trưởng" **tại chi nhánh** cửa hàng mình.
+3. Bật giới hạn theo chi nhánh (`bizcity.authz.branch_scope`).
+
+Kết quả (ca API `apps/api/test/bl-30-cua-hang-truong.test.ts`): xem và đóng được ngày cửa hàng mình; không xem, không đóng được cửa hàng khác (kể cả khai header chi nhánh đang làm); không mở lại; không chuyển sổ.
 
 Thứ tự làm sau chốt: viết ca API U30 theo từng dòng; nối mô hình BL-30 vào luồng chốt ngày của POS chỉ sau G1 + G2 (ERP10K §3).
