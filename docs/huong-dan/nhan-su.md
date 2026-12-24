@@ -234,6 +234,8 @@ Khi đơn vị chọn **Nơi tạo tài khoản nhân viên = WordPress (POS)** 
 
 Email đã có tài khoản WordPress thì cầu nối dùng lại tài khoản đó, không đổi mật khẩu của người đó.
 
+**Nghỉ việc, ngừng dùng hồ sơ.** Hồ sơ có tài khoản POS chuyển sang *chờ khoá* như R34 và hiện ở **Việc cần làm** từ ngày phải khoá. Người có quyền phân quyền mở hồ sơ, bấm **Thu hồi quyền và khoá tài khoản**: phần mềm gửi khoá tài khoản POS cho cầu nối (không cần nhập mật khẩu khi hồ sơ không có tài khoản open-ketoan). Cầu nối báo xong thì hồ sơ *Đã khoá*. Ở chế độ này khối tài khoản cũ không hiện ô *Chờ cấp* và ô mật khẩu.
+
 ## 5. Phép năm (NSU08)
 
 Sổ phép **không nhập tay**. Máy tự cộng và trừ khi chốt công. Muốn sửa số dư thì lập phiếu điều chỉnh, người khác duyệt.

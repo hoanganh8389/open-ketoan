@@ -16,7 +16,7 @@ import { USERS_WRITE } from './chuc-vu.js';
 import { tempPassword, wpHash } from './domain/mat-khau-wp.js';
 import { assertBranch, oneBlock } from './service.js';
 import { getEmployee, toEmployee } from './store.js';
-import { positionById } from './store-cv.js';
+import { positionById, setLocked } from './store-cv.js';
 import { linkPunches, setWpSub } from './store-ccpos.js';
 import { branchTree, closeRequest, lastRequestOf, pendingRequests, queueRequest, requestById, setWpState, type WpKind, type WpRequestRow } from './store-wp.js';
 
@@ -139,6 +139,11 @@ export async function baoKetQuaWp(ctx: ActionContext, i: { results: WpResult[] }
       if (ok) {
         if (sub) await linkPunches(tx, sub, req.employee_id);
         await setWpState(tx, req.employee_id, req.kind === 'lock' ? 'locked' : 'ready', null);
+        // [2026-12-24 05:30 PM khanhtd] PHASE-044 — B12 §9.4b: nghỉ việc ở đơn vị dùng tài khoản POS — khoá POS xong mà hồ sơ không có người dùng của open-ketoan thì hồ sơ đã khoá (hết nhắc "chưa khoá", R34) (đóng góp)
+        if (req.kind === 'lock') {
+          const emp = await getEmployee(tx, req.employee_id, true);
+          if (emp && emp.account_state === 'revoke' && !emp.user_id) await setLocked(tx, emp.id, emp.row_version, ctx.actor.id);
+        }
         out.done++;
       } else {
         await setWpState(tx, req.employee_id, 'failed', error);

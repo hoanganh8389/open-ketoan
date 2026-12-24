@@ -279,7 +279,13 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
     if (!window.confirm(t('nhan-su:nvq.lock_confirm', { code: employee.code }))) return;
     setBusy(true); setError(null);
     try {
-      const k = await khoaTaiKhoan(api, employee, confirmPw, `Nghỉ việc / ngừng dùng hồ sơ ${employee.code} (NSU02)`);
+      // [2026-12-24 05:30 PM khanhtd] PHASE-044 — B12 §9.4b: chế độ WordPress — khoá luôn tài khoản POS qua cầu nối; hồ sơ không có người dùng open-ketoan thì chờ cầu nối báo xong (đóng góp)
+      let cur = employee;
+      if (wpMode && cur.wpSub && cur.wpAccountState !== 'locked') {
+        cur = (await api.post<WpAskResult>(`${M}/nhan-vien/${cur.id}/tai-khoan-wp`, { id: cur.id, version: cur.version, kind: 'khoa' })).employee;
+        if (!cur.userId) { await qc.invalidateQueries({ queryKey: ['nhan-su'] }); onSaved(cur, t('nhan-su:tkwp.lock_sent_leave', { code: cur.code })); return; }
+      }
+      const k = await khoaTaiKhoan(api, cur, confirmPw, `Nghỉ việc / ngừng dùng hồ sơ ${cur.code} (NSU02)`);
       await qc.invalidateQueries({ queryKey: ['nhan-su'] });
       onSaved(k.employee, t(k.locked ? 'nhan-su:nvq.lock_ok' : 'nhan-su:nvq.lock_ok_revoked', { n: k.revoked, code: employee.code }));
     } catch (e) { setError(t('nhan-su:nvq.lock_fail', { error: errorText(e) })); } finally { setBusy(false); }
@@ -383,7 +389,7 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
           </Field></div>
         </div>
         <NhanVienQuyen value={quyen} onChange={setQuyen} employee={employee} positions={positions.data?.items ?? []} units={units.data}
-          editable={editable} canGrant={canGrant} confirmPassword={confirmPw} onConfirmPassword={setConfirmPw} errs={errs} onLock={lockAccount} busy={busy} />
+          editable={editable} canGrant={canGrant} confirmPassword={confirmPw} onConfirmPassword={setConfirmPw} errs={errs} onLock={lockAccount} busy={busy} wpMode={wpMode} />
         {employee && <TaiKhoanPos employee={employee} busy={busy} onBusy={setBusy} onError={setError}
           onDone={(r, m) => { const done = () => onSaved(r.employee, m); if (r.temporaryPassword) setTamPw({ pw: r.temporaryPassword, email: r.employee.loginEmail ?? '', done }); else done(); }} />}
         <div data-field="dependents" style={{ minWidth: 0 }}>
@@ -408,7 +414,7 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
         </div>
       </div>
       {tamPw && (
-        <Modal title="Mật khẩu tạm của tài khoản mới" onClose={() => { const d = tamPw.done; setTamPw(null); d(); }}
+        <Modal title={t('nhan-su:tkwp.pw_title')} onClose={() => { const d = tamPw.done; setTamPw(null); d(); }}
           footer={<button type="button" className="btn btn-primary" onClick={() => { const d = tamPw.done; setTamPw(null); d(); }}>Đã chép, đóng</button>}>
           <div className="alert full">Mật khẩu tạm của {tamPw.email} chỉ hiện <b>một lần</b>. Gửi cho nhân viên qua kênh riêng; nhân viên phải đổi mật khẩu khi đăng nhập lần đầu.</div>
           <Field label="Mật khẩu tạm" full>

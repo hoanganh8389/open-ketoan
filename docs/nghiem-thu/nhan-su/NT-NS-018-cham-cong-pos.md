@@ -52,8 +52,9 @@ Nhân viên chấm vào / ra ca trên máy bán (POS). Nhân sự và kế toán
 | 12 | Cầu nối báo xong tạo tài khoản | Bản băm mật khẩu tạm bị xoá khỏi CSDL; báo lặp không đổi gì |
 | 13 | Khoá tài khoản POS | Cầu nối bỏ vai trò trên mọi site của đơn vị, chặn đăng nhập; tài khoản và mã giữ nguyên |
 | 14 | Đơn vị chưa chọn WordPress ở NSU09 | Không gửi được yêu cầu tài khoản POS (NS_TKWP_OFF) |
+| 15 | Hồ sơ chỉ có tài khoản POS nghỉ việc / ngừng dùng | Hồ sơ vào "chờ khoá", hiện ở Việc cần làm; bấm *Thu hồi quyền và khoá tài khoản* gửi khoá POS; cầu nối báo xong thì hồ sơ *Đã khoá*, mã nhân viên và `wp:<ID>` giữ nguyên |
 
-Test tự động (CSDL test, LOCAL_ONLY): tình huống 2, 4, 5, 6 ở `apps/api/test/nhan-su-cham-cong-pos.test.ts`; 9, 11, 12, 13, 14 ở `apps/api/test/nhan-su-tai-khoan-wp.test.ts`; cách đổi lượt chấm ra ký hiệu công ở `modules/nhan-su/test/cham-cong-pos.test.ts`. Tình huống 1, 3, 8, 10 thử tay trên bản cài máy dev.
+Test tự động (CSDL test, LOCAL_ONLY): tình huống 2, 4, 5, 6 ở `apps/api/test/nhan-su-cham-cong-pos.test.ts`; 9, 11, 12, 13, 14, 15 ở `apps/api/test/nhan-su-tai-khoan-wp.test.ts`; cách đổi lượt chấm ra ký hiệu công ở `modules/nhan-su/test/cham-cong-pos.test.ts`. Tình huống 1, 3, 8, 10 thử tay trên bản cài máy dev.
 
 ## 6. Chưa chốt (kế toán trả lời)
 

@@ -125,4 +125,27 @@ describe.skipIf(!HAS)('PHASE-044 — tài khoản POS (WordPress) từ hồ sơ'
     const e = await emp();
     expect([e.wpSub, e.wpAccountError]).toEqual(['wp:301', 'WP_SUB_MISMATCH']);
   });
+  it('ngừng dùng hồ sơ (chờ khoá): khoá tài khoản POS xong mà hồ sơ không có người dùng open-ketoan → hồ sơ Đã khoá, hết nhắc chưa khoá', async () => {
+    ok(await req('PUT', '/api/v1/dimensions/employee/NVW2', { name: 'Nhân viên NVW2' }));
+    ok(await req('POST', `${M}/nhan-vien`, { code: 'NVW2', fullName: 'Nhân viên NVW2', branchCode: 'CN01', hireDate: '2026-01-01', wageRegion: 1, status: 'official', dependents: [] }));
+    const id = (ok(await req('GET', `${M}/nhan-vien`)).items as any[]).find((e) => e.code === 'NVW2').id;
+    const pos = (ok(await req('GET', `${M}/chuc-vu`)).items as any[]).find((p) => p.roleKey === 'r-ban-hang-wp');
+    let e = ok(await req('GET', `${M}/nhan-vien/${id}`));
+    ok(await req('POST', `${M}/nhan-vien/${id}/quyen`, { id, version: e.version, positionId: pos.id, scopeCodes: ['CN01'], loginEmail: 'nvw2@ketoan.local' }));
+    e = ok(await req('GET', `${M}/nhan-vien/${id}`));
+    ok(await req('POST', `${M}/nhan-vien/${id}/tai-khoan-wp`, { id, version: e.version, kind: 'tao' }));
+    const p = ok(await byKey('GET', `${M}/tai-khoan-wp/yeu-cau`)).items[0];
+    ok(await byKey('POST', `${M}/tai-khoan-wp/ket-qua`, { results: [{ id: p.id, ok: true, wpSub: 'wp:302' }] }));
+    e = ok(await req('GET', `${M}/nhan-vien/${id}`));
+    ok(await req('POST', `${M}/nhan-vien/${id}/ngung`, { version: e.version, active: false }));
+    e = ok(await req('GET', `${M}/nhan-vien/${id}`));
+    expect([e.accountState, e.userId ?? null]).toEqual(['revoke', null]);
+    // Hồ sơ đã ngừng dùng vẫn gửi khoá POS được; Tạo / cập nhật thì bị chặn
+    expect((await req('POST', `${M}/nhan-vien/${id}/tai-khoan-wp`, { id, version: e.version, kind: 'tao' })).body).toContain('NS_TK_LEAVING');
+    ok(await req('POST', `${M}/nhan-vien/${id}/tai-khoan-wp`, { id, version: e.version, kind: 'khoa' }));
+    const q = ok(await byKey('GET', `${M}/tai-khoan-wp/yeu-cau`)).items[0];
+    ok(await byKey('POST', `${M}/tai-khoan-wp/ket-qua`, { results: [{ id: q.id, ok: true, wpSub: 'wp:302' }] }));
+    e = ok(await req('GET', `${M}/nhan-vien/${id}`));
+    expect([e.accountState, e.wpAccountState, e.wpSub, e.code]).toEqual(['locked', 'locked', 'wp:302', 'NVW2']);
+  });
 });
