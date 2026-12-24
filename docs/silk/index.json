@@ -303,47 +303,6 @@
       }
     },
     {
-      "id": "cash.one-collection-one-entry",
-      "title": "Một lần thu chỉ ghi tiền một lần",
-      "intent": "Cùng một khoản khách trả đến từ hai chứng từ (phiếu bán và phiếu thu) thì quỹ và ngân hàng chỉ tăng một lần; hai lần trả thật vẫn ghi đủ.",
-      "keywords": [
-        "thu trùng",
-        "ghi đôi",
-        "phiếu thu",
-        "phiếu bán",
-        "mã lần thu",
-        "collectionId",
-        "idempotency",
-        "hai cửa",
-        "duplicate payment"
-      ],
-      "version": "0.1.0",
-      "spec": "decided",
-      "implementation": "implemented",
-      "verification": "reported",
-      "acceptance": "pending",
-      "requires": [],
-      "repo": "hoanganh8389/open-ketoan",
-      "commit": "20800639f2d21c388dec4f3992c84122d27d3bd3",
-      "path": "docs/silk/cash.one-collection-one-entry.silk.md",
-      "relations": {
-        "requires": [],
-        "extends": [],
-        "related": [],
-        "supersedes": [],
-        "derived_from": [],
-        "composed_of": []
-      },
-      "inbound": {
-        "required_by": [],
-        "extended_by": [],
-        "related_by": [],
-        "superseded_by": [],
-        "derived_by": [],
-        "composed_into": []
-      }
-    },
-    {
       "id": "catalog.combo-identity",
       "title": "Định danh combo và quà tặng",
       "intent": "Định danh combo và quà theo phiên bản, giữ nguồn quà mà không tạo thêm mặt hàng.",
@@ -1243,48 +1202,6 @@
         "related_by": [
           "sales.no-invoice-lines"
         ],
-        "superseded_by": [],
-        "derived_by": [],
-        "composed_into": []
-      }
-    },
-    {
-      "id": "sales.pos-wp-issued-code",
-      "title": "Số phiếu bán do WordPress cấp (shop nguồn local)",
-      "intent": "Shop nguồn local: WordPress cấp số {shop}BT…; kế toán nhận nguyên số, không cấp lại, nâng sàn bộ đếm để số của kế toán không trùng số WP.",
-      "keywords": [
-        "POS",
-        "số phiếu",
-        "bộ đếm",
-        "WordPress",
-        "nguồn local",
-        "G5",
-        "G6",
-        "codeSource",
-        "reservedCode",
-        "wp issued code"
-      ],
-      "version": "0.1.1",
-      "spec": "proposed",
-      "implementation": "partial",
-      "verification": "none",
-      "acceptance": "not-recorded",
-      "requires": [],
-      "repo": "hoanganh8389/bizcity-open-ketoan",
-      "commit": "c02ba374cd84aa68f4741f4a818af80644f9091f",
-      "path": "docs/silk/sales.pos-wp-issued-code.silk.md",
-      "relations": {
-        "requires": [],
-        "extends": [],
-        "related": [],
-        "supersedes": [],
-        "derived_from": [],
-        "composed_of": []
-      },
-      "inbound": {
-        "required_by": [],
-        "extended_by": [],
-        "related_by": [],
         "superseded_by": [],
         "derived_by": [],
         "composed_into": []

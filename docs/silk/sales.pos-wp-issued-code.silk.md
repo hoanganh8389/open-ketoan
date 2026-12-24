@@ -7,7 +7,7 @@ keywords: [POS, số phiếu, bộ đếm, WordPress, nguồn local, G5, G6, cod
 version: 0.1.1
 language: vi
 repo: hoanganh8389/bizcity-open-ketoan
-commit: c02ba374cd84aa68f4741f4a818af80644f9091f
+commit: 96085943575afd1f2586b3df6c56307296a52700
 updated: 2026-12-24
 origin: native
 spec: proposed
@@ -37,7 +37,7 @@ Shop nguồn local: WordPress cấp số {shop}BT…; kế toán nhận nguyên 
 
 ## Ghi công
 
-- gh:H-Joyy — làm ra luật trong hoanganh8389/bizcity-open-ketoan@c02ba374c
+- gh:H-Joyy — làm ra luật trong hoanganh8389/bizcity-open-ketoan@960859435
 
 ## Nguồn
 
