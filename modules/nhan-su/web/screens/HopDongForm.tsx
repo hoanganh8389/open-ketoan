@@ -92,7 +92,7 @@ export function HopDongForm({ contract, dm, onClose, onSaved }: { contract: Cont
   const [v, setV] = useState({
     employeeId: contract?.employeeId ?? '', contractNo: contract?.contractNo ?? '', kind: (contract?.kind ?? 'probation') as Kind,
     probationLevel: contract?.probationLevel ?? 'khac', startDate: contract?.startDate ?? dm?.today ?? '', endDate: contract?.endDate ?? '',
-    baseSalary: contract ? String(contract.baseSalary) : '', insAllowance: contract ? String(contract.insAllowance ?? 0) : '0', insured: contract?.insured ?? true, note: contract?.note ?? '',
+    baseSalary: contract ? String(contract.baseSalary) : '', insAllowance: contract ? String(contract.insAllowance ?? 0) : '0', insured: contract?.insured ?? (contract?.kind ?? 'probation') !== 'probation', note: contract?.note ?? '', // F1 (R35): form mới mặc định Thử việc → không đóng BH
     salaryType: (contract?.salaryType ?? 'gross') as 'gross' | 'net', insSalary: contract?.insSalary != null ? String(contract.insSalary) : '',
   });
   const [endedOn, setEndedOn] = useState(dm?.today ?? '');
