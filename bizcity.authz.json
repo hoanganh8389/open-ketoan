@@ -263,6 +263,12 @@
       "module": "doi-soat-qr"
     },
     {
+      "key": "doi-soat-qr:statement-import",
+      "label": "Nhập dòng sao kê ngân hàng để ghép bill QR (BL-18); cặp tài khoản + mã giao dịch đã có thì từ chối",
+      "risk": "high",
+      "module": "doi-soat-qr"
+    },
+    {
       "key": "he-thong:account-create",
       "label": "Thêm — Hệ thống tài khoản",
       "risk": "low",
@@ -848,6 +854,18 @@
       "key": "ke-toan:input-scoreboard-read",
       "label": "Bảng điểm đầu vào — xem",
       "risk": "low",
+      "module": "ke-toan"
+    },
+    {
+      "key": "ke-toan:internal-capital-read",
+      "label": "Xem bảng vốn cấp, giá vốn hàng chuyển, chi phí kỳ, nghĩa vụ nội bộ",
+      "risk": "low",
+      "module": "ke-toan"
+    },
+    {
+      "key": "ke-toan:internal-offset-create",
+      "label": "Bù trừ công nợ nội bộ hai chiều theo biên bản",
+      "risk": "high",
       "module": "ke-toan"
     },
     {
@@ -2057,6 +2075,12 @@
       "module": "kho"
     },
     {
+      "key": "kho:stock-value-read",
+      "label": "Xem giá, thành tiền, giá vốn ở báo cáo kho và sổ chứng từ (thiếu quyền: chỉ thấy số lượng)",
+      "risk": "low",
+      "module": "kho"
+    },
+    {
       "key": "kho:transfer-adjust",
       "label": "Mở / huỷ điều chỉnh phiếu chuyển kho đã duyệt xuất",
       "risk": "low",
@@ -3059,6 +3083,12 @@
       "module": "pos"
     },
     {
+      "key": "pos:shift-deposit-confirm",
+      "label": "Ghi số thực nhận phiếu nộp tiền của ca bán (BL-07): nối phiếu nộp cũ không mã ca vào ca, lệch thì lập hồ sơ ngoại lệ",
+      "risk": "high",
+      "module": "pos"
+    },
+    {
       "key": "quy:bank-credit-approve",
       "label": "Duyệt / ghi sổ giấy báo có (thu tiền gửi)",
       "risk": "low",
@@ -3163,6 +3193,12 @@
     {
       "key": "quy:fund-transfer-read",
       "label": "Xem phiếu chuyển tiền",
+      "risk": "low",
+      "module": "quy"
+    },
+    {
+      "key": "quy:internal-transfer-create",
+      "label": "Lập phiếu chuyển tiền nội bộ (cấp vốn, trả nợ nội bộ)",
       "risk": "low",
       "module": "quy"
     },
@@ -3847,6 +3883,7 @@
         "documents:write",
         "doi-soat-qr:reconcile-create",
         "doi-soat-qr:reconcile-read",
+        "doi-soat-qr:statement-import",
         "he-thong:account-create",
         "he-thong:account-delete",
         "he-thong:account-update",
@@ -3942,6 +3979,7 @@
         "ke-toan:financial-statement-read",
         "ke-toan:financial-statement-save",
         "ke-toan:input-scoreboard-read",
+        "ke-toan:internal-capital-read",
         "ke-toan:journal-entry-cancel",
         "ke-toan:journal-entry-create",
         "ke-toan:journal-entry-read",
@@ -4138,6 +4176,7 @@
         "kho:stock-count-record",
         "kho:stock-count-update",
         "kho:stock-count-verify",
+        "kho:stock-value-read",
         "kho:transfer-adjust",
         "kho:transfer-adjust-approve",
         "kho:transfer-approve-issue",
@@ -4265,6 +4304,7 @@
         "pos:report",
         "pos:sales-channel-create",
         "pos:sales-channel-update",
+        "pos:shift-deposit-confirm",
         "quy:bank-credit-approve",
         "quy:bank-credit-cancel",
         "quy:bank-credit-create",
@@ -4283,6 +4323,7 @@
         "quy:fund-transfer-cancel",
         "quy:fund-transfer-create",
         "quy:fund-transfer-read",
+        "quy:internal-transfer-create",
         "quy:internal-transfer-read",
         "quy:payment-voucher-approve",
         "quy:payment-voucher-cancel",
@@ -4465,6 +4506,7 @@
         "ke-toan:finance-requirement-read",
         "ke-toan:financial-statement-read",
         "ke-toan:input-scoreboard-read",
+        "ke-toan:internal-capital-read",
         "ke-toan:journal-entry-read",
         "ke-toan:journal-voucher-read",
         "ke-toan:ledger-entry-read",
@@ -4642,6 +4684,7 @@
         "kho:report-transfer-analysis-print",
         "kho:report-transfer-analysis-read",
         "kho:stock-count-read",
+        "kho:stock-value-read",
         "kho:transfer-read",
         "ledger:read",
         "mua-hang:contract-read",
@@ -4816,6 +4859,7 @@
         "documents:write",
         "doi-soat-qr:reconcile-create",
         "doi-soat-qr:reconcile-read",
+        "doi-soat-qr:statement-import",
         "he-thong:account-create",
         "he-thong:account-delete",
         "he-thong:account-update",
@@ -4914,6 +4958,8 @@
         "ke-toan:financial-statement-read",
         "ke-toan:financial-statement-save",
         "ke-toan:input-scoreboard-read",
+        "ke-toan:internal-capital-read",
+        "ke-toan:internal-offset-create",
         "ke-toan:journal-entry-cancel",
         "ke-toan:journal-entry-create",
         "ke-toan:journal-entry-read",
@@ -5115,6 +5161,7 @@
         "kho:stock-count-unrecord",
         "kho:stock-count-update",
         "kho:stock-count-verify",
+        "kho:stock-value-read",
         "kho:transfer-adjust",
         "kho:transfer-adjust-approve",
         "kho:transfer-approve-issue",
@@ -5273,6 +5320,7 @@
         "pos:sales-channel-create",
         "pos:sales-channel-delete",
         "pos:sales-channel-update",
+        "pos:shift-deposit-confirm",
         "quy:bank-credit-approve",
         "quy:bank-credit-cancel",
         "quy:bank-credit-create",
@@ -5291,6 +5339,7 @@
         "quy:fund-transfer-cancel",
         "quy:fund-transfer-create",
         "quy:fund-transfer-read",
+        "quy:internal-transfer-create",
         "quy:internal-transfer-read",
         "quy:payment-voucher-approve",
         "quy:payment-voucher-cancel",
@@ -5473,6 +5522,7 @@
         "ke-toan:finance-requirement-read",
         "ke-toan:financial-statement-read",
         "ke-toan:input-scoreboard-read",
+        "ke-toan:internal-capital-read",
         "ke-toan:journal-entry-read",
         "ke-toan:journal-voucher-read",
         "ke-toan:ledger-entry-read",
@@ -5650,6 +5700,7 @@
         "kho:report-transfer-analysis-print",
         "kho:report-transfer-analysis-read",
         "kho:stock-count-read",
+        "kho:stock-value-read",
         "kho:transfer-read",
         "ledger:read",
         "mua-hang:contract-read",
@@ -5882,6 +5933,7 @@
         "ke-toan:finance-requirement-read",
         "ke-toan:financial-statement-read",
         "ke-toan:input-scoreboard-read",
+        "ke-toan:internal-capital-read",
         "ke-toan:journal-entry-read",
         "ke-toan:journal-voucher-read",
         "ke-toan:ledger-entry-read",
@@ -6059,6 +6111,7 @@
         "kho:report-transfer-analysis-print",
         "kho:report-transfer-analysis-read",
         "kho:stock-count-read",
+        "kho:stock-value-read",
         "kho:transfer-read",
         "ledger:read",
         "loyalty:read",
@@ -6410,6 +6463,7 @@
       "quy:fund-transfer-cancel",
       "quy:fund-transfer-create",
       "quy:fund-transfer-read",
+      "quy:internal-transfer-create",
       "quy:internal-transfer-read",
       "quy:payment-voucher-approve",
       "quy:payment-voucher-cancel",
@@ -6494,6 +6548,7 @@
       "he-thong:setting-report-document-export",
       "he-thong:setting-report-document-print",
       "he-thong:setting-report-document-read",
+      "ke-toan:internal-capital-read",
       "ke-toan:report-account-by-cost-item-export",
       "ke-toan:report-account-by-cost-item-print",
       "ke-toan:report-account-by-cost-item-read",
@@ -6656,6 +6711,7 @@
       "kho:report-transfer-analysis-export",
       "kho:report-transfer-analysis-print",
       "kho:report-transfer-analysis-read",
+      "kho:stock-value-read",
       "ledger:read",
       "mua-hang:report-activity-log-export",
       "mua-hang:report-activity-log-print",

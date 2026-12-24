@@ -71,6 +71,7 @@ export const chuyenKhoUrl = (transferId: string) => `/kho/chuyen-kho?mo=${encode
 export const hoiTaoPhieu = (p: DeNghi, duyetLuon: boolean) => ({
   tieuDe: `${duyetLuon ? 'Duyệt kiêm tạo' : 'Tạo'} phiếu chuyển kho từ đề nghị ${p.docNo}`,
   noiDung: `${duyetLuon ? 'Duyệt đề nghị và lập' : 'Lập'} phiếu chuyển kho KHO01 NHÁP ${p.branchCode} → ${p.toBranchCode}${p.toWarehouseCode ? ` (kho nhập ${p.toWarehouseCode})` : ''}, ${p.totalItems} mã, ${qtyText(p.totalQty)}. `
-    + 'Nháp chưa trừ tồn, chưa vào sổ: phiếu mở ở Chuyển kho để sửa, rồi bấm Duyệt xuất.',
+    // [2026-12-23 04:00 PM Nguyễn Văn Thủy] LOI-HDSD-#51 — đúng tên nút trên phiếu KHO01: "Ghi và duyệt xuất" (đóng góp)
+    + 'Nháp chưa trừ tồn, chưa vào sổ: phiếu mở ở Chuyển kho để sửa, rồi bấm Ghi và duyệt xuất.',
   dongY: duyetLuon ? 'Duyệt kiêm tạo phiếu' : 'Tạo phiếu chuyển kho',
 });

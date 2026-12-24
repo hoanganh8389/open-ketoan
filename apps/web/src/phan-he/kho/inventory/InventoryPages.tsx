@@ -499,9 +499,12 @@ interface CostRun { separateTypes?: string[]; formulaCode?: string; formulaName?
 interface TransferFigures { transferInQty: number; transferInValue: number; transferOutQty: number; transferOutValue: number; internalInQty: number; internalInValue: number; internalOutQty: number; internalOutValue: number }
 interface StockFigures extends TransferFigures { openingQty: number; openingValue: number; inQty: number; inValue: number; outQty: number; outValue: number; closingQty: number; closingValue: number; purchaseQty: number; purchaseValue: number; cogsQty: number; cogsValue: number; uncosted: number }
 interface StockRow extends StockFigures { branchCode: string; branchName: string; sku: string; name: string; unit: string }
-interface StockData { rows: StockRow[]; uncosted: number }
+interface StockData { rows: StockRow[]; uncosted: number; masked?: string[] }
 interface GroupRow extends StockFigures { key: string; label: string; skuCount: number }
-interface GroupData { rows: GroupRow[]; uncosted: number; purchaseOnly: boolean }
+interface GroupData { rows: GroupRow[]; uncosted: number; purchaseOnly: boolean; masked?: string[] }
+// [2026-12-23 10:00 PM Nguyễn Văn Thủy] BL-13 — người không có quyền xem giá kho (thủ kho): máy chủ che giá (masked) → bỏ hẳn cột giá trị / đơn giá,
+//   kể cả dòng tổng và tệp xuất Excel; không hiện 0 (Q-07, L3-C02) (đóng góp)
+const boGia = <T,>(cols: Column<T>[], masked?: string[]): Column<T>[] => (masked?.length ? cols.filter((c) => c.type !== 'money' && c.type !== 'price') : cols);
 const STOCK_VIEWS: [string, string][] = [
   // [2026-11-03 04:30 PM Nguyễn Văn Thủy] NHOM — xem theo nhóm hàng cấp 1 / 2 / 3: cộng dồn cả nhánh con trên cây nhóm hàng
   ['item', 'Mặt hàng (chi tiết)'], ['itemGroup1', 'Nhóm hàng cấp 1'], ['itemGroup2', 'Nhóm hàng cấp 2'], ['itemGroup3', 'Nhóm hàng cấp 3'], ['itemGroup', 'Nhóm hàng gắn trên mặt hàng'], ['itemType', 'Loại hàng'], ['brand', 'Nhãn hiệu'], ['industry', 'Ngành hàng'], 
@@ -609,7 +612,7 @@ export function StockMovementPage() {
           <div className="rp-tieu-de"><h2>TỔNG HỢP TỒN KHO</h2><i>{kyText(f.from, f.to)}</i></div>
           <ErrorBox error={q.error ? errorText(q.error) : g.error ? errorText(g.error) : null} />
           {g.data?.purchaseOnly && view !== 'item' && <div className="card-body muted" style={{ paddingTop: 0 }}>Gom theo nhà cung cấp chỉ có phần mua hàng trong kỳ (nhập mua trừ hàng trả nhà cung cấp), theo đối tượng của phiếu nhập.</div>}
-          {d && d.uncosted > 0 && <div className="card-body muted">Có {d.uncosted} lần xuất / nhập chưa có giá trị (tháng chưa tính giá vốn): cột giá trị chưa đầy đủ. Vào <b>Tính giá vốn</b> để tính.</div>}
+          {d && d.uncosted > 0 && !d.masked?.length && <div className="card-body muted">Có {d.uncosted} lần xuất / nhập chưa có giá trị (tháng chưa tính giá vốn): cột giá trị chưa đầy đủ. Vào <b>Tính giá vốn</b> để tính.</div>}
           {(view === 'item' ? q.isLoading : g.isLoading) ? <Loading /> : !d?.rows.length ? <Empty text="Không có hàng hoá phát sinh" /> : view === 'item' ? (
             <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot}
               storageKey="acc83-v4"
@@ -624,7 +627,7 @@ export function StockMovementPage() {
                 // [2026-12-05 12:20 AM Nguyễn Văn Thủy] HD — mã tạm hàng NCC (~): tên theo NCC + nhãn chưa ghép mã (docs/nghiep-vu/39 GĐ2) (đóng góp)
                 { key: 'name', header: 'Tên hàng', width: 280, render: (r) => (r.sku?.startsWith('~') ? <>{r.name} <span className="badge badge-warn" style={{ fontSize: 10 }} title="Mã tạm hàng NCC — ghép vào mã mình ở MH22 › Thiết lập › Hàng NCC chưa ghép mã">chưa ghép mã</span></> : r.name) },
                 { key: 'unit', header: 'ĐVT', width: 70 },
-                ...(figureCols(true, false) as Column<ItemRow>[]),
+                ...boGia(figureCols(true, false) as Column<ItemRow>[], q.data?.masked),
                 // [2026-11-03 09:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-025 — W1: nút Truy vết → Hành trình mặt hàng đúng mã, đúng khoảng ngày của báo cáo
                 { key: 'trace', header: '', noFilter: true, noSort: true, width: 70, render: (r) => r.kind === 'data' && <Link to={`/bao-cao/hanh-trinh-mat-hang?sku=${encodeURIComponent(r.sku)}&from=${f.from}&to=${f.to}`}>Truy vết</Link> },
               ]}
@@ -640,7 +643,7 @@ export function StockMovementPage() {
                 { key: 'key', header: 'Mã', type: 'code' },
                 { key: 'label', header: viewLabel.replace(/ \(.*\)$/, '') },
                 { key: 'skuCount', header: 'Số mặt hàng', type: 'number' },
-                ...(figureCols(!g.data?.purchaseOnly, true) as Column<GroupRow>[]),
+                ...boGia(figureCols(!g.data?.purchaseOnly, true) as Column<GroupRow>[], g.data?.masked),
               ]}
             />
           )}
@@ -659,7 +662,7 @@ function ChuaChonHang() {
 }
 
 interface LedgerRow { eventId: string; docDate: string; docNo: string; docType: string; kindLabel: string; branchCode: string; inQty: number; inValue: number; outQty: number; outValue: number; balanceQty: number; balanceValue: number; uncosted: boolean }
-interface ItemLedger { sku: string; name: string; unit: string; opening: { qty: number; value: number }; rows: LedgerRow[]; closing: { qty: number; value: number } }
+interface ItemLedger { sku: string; name: string; unit: string; opening: { qty: number; value: number }; rows: LedgerRow[]; closing: { qty: number; value: number }; masked?: string[] }
 
 const qtyText = (n: number) => num(n);
 
@@ -705,10 +708,10 @@ export function ItemLedgerPage({ theKho = false }: { theKho?: boolean } = {}) {
                 onRowClick={(r) => setDocId(r.eventId)}
                 footerLabel="Cộng"
                 emptyText="Không có phát sinh trong kỳ"
-                topRows={[{ key: 'open', label: 'Số tồn đầu kỳ', cells: { balanceQty: qtyText(d.opening.qty), ...(theKho ? {} : { balanceValue: money(d.opening.value) }) } }]}
-                bottomRows={[{ key: 'close', label: 'Số tồn cuối kỳ', cells: { balanceQty: qtyText(d.closing.qty), ...(theKho ? {} : { balanceValue: money(d.closing.value) }) } }]}
+                topRows={[{ key: 'open', label: 'Số tồn đầu kỳ', cells: { balanceQty: qtyText(d.opening.qty), ...(theKho || d.masked?.length ? {} : { balanceValue: money(d.opening.value) }) } }]}
+                bottomRows={[{ key: 'close', label: 'Số tồn cuối kỳ', cells: { balanceQty: qtyText(d.closing.qty), ...(theKho || d.masked?.length ? {} : { balanceValue: money(d.closing.value) }) } }]}
                 exportName={`so-chi-tiet-vthh-${d.sku}`} exportTitle={`Sổ chi tiết vật tư hàng hóa ${d.sku} — ${kyText(f.from, f.to)}`}
-                columns={theKho ? [
+                columns={boGia<LedgerRow>(theKho ? [
                   { key: 'docDate', header: 'Ngày, tháng', type: 'date', width: 104 },
                   { key: 'noIn', header: 'Nhập', band: 'Số hiệu chứng từ', type: 'code', width: 130, value: (r) => (r.inQty ? r.docNo : '') },
                   { key: 'noOut', header: 'Xuất', band: 'Số hiệu chứng từ', type: 'code', width: 130, value: (r) => (r.outQty ? r.docNo : '') },
@@ -730,7 +733,7 @@ export function ItemLedgerPage({ theKho = false }: { theKho?: boolean } = {}) {
                   { key: 'balanceQty', header: 'Số lượng', band: 'Tồn', type: 'qty' },
                   { key: 'balanceValue', header: 'Giá trị', band: 'Tồn', type: 'money' },
                   { key: 'branchCode', header: 'Kho', type: 'code', width: 90 },
-                ]}
+                ], d.masked)}
               />
             </>
           )}

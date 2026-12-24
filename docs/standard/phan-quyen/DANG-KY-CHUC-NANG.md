@@ -168,6 +168,8 @@ Tạo `modules/phan-quyen/permissions/_config.json` (đề xuất, tạo khi b�
 
 **Bàn làm việc (của lõi, mục 12):** `GET /api/v1/workspace` (ghế + bàn theo vai) · `GET /api/v1/workspace/blocks/:block?seat=` (số của một khối) · `GET /api/v1/workspace/labels` · `/api/v1/workspace/duties/*` (nghĩa vụ: kiểm, ký, mở lại).
 **Phiếu dở của tôi:** `GET /api/v1/documents/my-drafts?branch=`.
+<!-- [2026-12-24 02:00 AM Nguyễn Văn Thủy] BL-25 — API bàn làm việc theo vai của app (đóng góp) -->
+**Bàn làm việc theo vai (app, BL-25):** `GET /api/v1/ban-lam-viec` (bàn của tôi theo mẫu vai, đã bỏ khối tôi ẩn) · `GET /api/v1/ban-lam-viec/viec` (việc của **mọi ghế** gom theo ghế; tổng = `/api/v1/queue/mine`; việc ở ghế khác có `switchTo` → gọi `/api/v1/workspace/switch` rồi mở) · `GET /api/v1/ban-lam-viec/pham-vi` (bốn số của ghế = M01 lọc chi nhánh của ghế, kèm độ đủ: còn bao nhiêu cửa hàng chưa gửi) · `GET|PUT /api/v1/ban-lam-viec/mau` (mẫu bàn theo vai, `settings:write`; lưu lên phiên bản) · `PUT /api/v1/ban-lam-viec/an` (tôi ẩn / hiện khối).
 
 **Người tham gia chứng từ:** `GET /api/v1/documents/people?docRef=` — ai lập / sửa / ký / duyệt / huỷ / nối, lúc nào (đầu phiếu, phiên bản, chữ ký, liên kết, nhật ký thao tác), và `waiting`: bước đang chờ + những người có quyền làm bước đó tại chi nhánh của chứng từ. Bước "đang chờ" lấy từ luật việc ở `desks.ts`, nên khai một luật việc là vừa có việc trên bàn vừa có "đang chờ ai" ở HT18. Chi tiết: [docs/nghiep-vu/69](../../nghiep-vu/69-vet-nhan-su-tren-chung-tu.md).
 **Riêng HT12 (giao diện phân quyền dùng, không gọi từ phân hệ khác):** `/api/v1/quyen-chi-nhanh*`, `/api/v1/roles*`, `/api/v1/users/:id/roles`.
@@ -205,7 +207,18 @@ Lưu trong CSDL: `user_role_assignments` (vai trò × nơi: tenant / org_unit / 
 - Việc phân hệ tự tính: khai nguồn ở phân hệ (vd `mua-hang.purchase-todo` ở `phan-he/mua-hang/routes.ts`) + một dòng `EXTRA_TASKS`.
 - Nghĩa vụ ký chốt (đóng ngày cửa hàng `pos.close-day`): `defineDuty` ở module của nghiệp vụ, `permission` / `signPermission` / `reopenPermission` là mã đã khai.
 - Cổng (P5) và test `permissions.test.ts` chặn bàn / khối / nghĩa vụ dùng mã chưa khai.
+<!-- [2026-12-24 02:00 AM Nguyễn Văn Thủy] BL-25 — mẫu bàn, ẩn khối, khối bắt buộc (đóng góp) -->
+- **Mẫu bàn theo vai** (`apps/api/src/modules/access/ban-lam-viec.ts`): kế toán trưởng chọn khối và thứ tự cho từng vai; lưu ở cài đặt đơn vị `bizcity.desk.role_layouts`, mỗi lần lưu lên phiên bản, ghi người sửa và giờ. **Mẫu không cấp quyền:** bật một khối mà vai thiếu mã quyền của khối thì bị từ chối 403, `details.missing = [{ block, permission }]` (kể cả gọi thẳng API).
+- **Cá nhân ẩn khối** (user-meta `ketoan.desk.hidden`), trừ hai khối bắt buộc: **Việc của tôi** và **Phiếu đang làm dở** (ẩn hay lưu mẫu thiếu hai khối này → 400).
 - Giao diện: `apps/web/src/features/ban-lam-viec/useBanLamViec.ts` (đọc ghế, khối) — dùng ở Bàn làm việc và bảng chức năng phân hệ.
+
+## 12a. Thấy lượng, không thấy giá (che trường ở máy chủ)
+<!-- [2026-12-24 02:00 AM Nguyễn Văn Thủy] BL-13 — khuôn che giá dùng chung (đóng góp) -->
+
+- Che bằng `maskFields` của lõi **ở máy chủ**, trước khi trả: trường bị che thành `null`, API trả thêm `masked[]` liệt kê trường đã che. Không tự viết hàm che riêng; dòng tổng của cột bị che cũng phải khai trong luật che.
+- Giá trị hàng tồn kho (giá, thành tiền, giá vốn) gác bằng `kho:stock-value-read` (nhóm `kho/stock-value`; vai mặc định: chủ đơn vị, kế toán trưởng, kế toán, chỉ xem, kiểm toán — **không** có nhân viên / thủ kho; `impliedBy: reports:read`). Đang dùng ở ACC83, ACC83N, ACC82 (`/api/v1/inventory/*`), HT18 (`/api/v1/business-documents*`), MH21 So bốn bên (`/api/v1/purchase/order-four-way`).
+- Giao diện: có `masked` thì **bỏ hẳn** cột tiền (không hiện 0); tệp xuất Excel lấy từ dữ liệu đã che nên cũng không có giá.
+- Màn mới có cột giá: dùng lại đúng khuôn này. Muốn chặn riêng một người đang có `reports:read`: đặt luật Cấm `kho:stock-value-read` ở HT12.
 
 ## 13. Tệp nào làm gì
 
@@ -219,6 +232,7 @@ Lưu trong CSDL: `user_role_assignments` (vai trò × nơi: tenant / org_unit / 
 | `apps/api/src/modules/access/permission-routes.ts` | API mục 9 (danh mục, quyền của người, phiếu dở) |
 | `apps/api/src/modules/access/quyen-chi-nhanh.ts` | Chi nhánh làm việc, quyền thêm / cấm theo chi nhánh, API riêng của HT12 |
 | `apps/api/src/modules/access/desks.ts` | Bàn làm việc theo vai trên lõi |
+| `apps/api/src/modules/access/ban-lam-viec.ts` | Mẫu bàn theo vai (phiên bản), ẩn khối cá nhân, việc gom theo ghế, số của phạm vi + độ đủ |
 | `apps/web/src/screens/<nhóm>.ts` | Màn, menu, nút → mã quyền |
 | `apps/web/src/lib/screenActions.ts` | `useScreenActions` cho trang |
 | `modules/phan-quyen/web` | Màn HT12 Phân quyền |

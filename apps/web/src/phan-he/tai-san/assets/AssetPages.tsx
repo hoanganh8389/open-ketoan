@@ -1164,7 +1164,7 @@ interface RunResult {
 // [2026-12-14 05:10 PM Nguyễn Văn Thủy] CPTT — M03 ACC31 gọn theo kế toán: một hàng công cụ (Tháng · Dồn tháng thiếu · Xem trước · Ghi sổ · Bỏ ghi sổ), một dòng tình trạng tháng,
 //   MỘT bảng có cột (Nhóm, Mã thẻ, Tên, Hợp đồng, Chi nhánh, TK Nợ, TK Có, Số phân bổ kỳ này, Đã ghi sổ, Tình trạng); chữ thường, không nhãn màu. Số "kỳ này" tính
 //   bằng cùng hàm với lúc ghi sổ (xem trước không ghi gì). Ghi sổ / Bỏ ghi sổ như chứng từ mua: chứng từ "KH mm/yyyy <chi nhánh>" ở sổ chứng từ (asset.depreciation) (đóng góp)
-interface XemTruoc { period: string; total: number; catchUpTotal: number; missing: RunResult['missing']; nguonHuy?: { assetCode: string; docNo: string | null }[];
+interface XemTruoc { period: string; total: number; catchUpTotal: number; missing: RunResult['missing']; nguonHuy?: { assetCode: string; docNo: string | null }[]; docNos?: string[];
   items: { code: string; name: string; kind: string; branchCode: string; contractCode: string | null; contractSeq?: number | null; amount: number; catchUp: number; overridden: boolean; posted: number; postedDocNo: string | null; expenseAccount: string; creditAccount: string }[] }
 type DongXem = XemTruoc['items'][number];
 
@@ -1176,7 +1176,7 @@ export function DepreciationPage() {
   const { can } = useAuth();
   const tt = useScreenActions('tai-san.khau-hao');
   const [period, setPeriod] = useState(thisMonth());
-  const [override, setOverride] = useState<RegisterRow | null>(null);
+  const [override, setOverride] = useState<(RegisterRow & { dangTinh?: number }) | null>(null);
   const [lichThe, setLichThe] = useState<string | null>(null); // [2026-12-15 10:00 AM Nguyễn Văn Thủy] CPTT — M04 mở từ kết quả ACC31 (đóng góp)
   const [catchUp, setCatchUp] = useState(false);
   const [xacNhan, setXacNhan] = useState<'ghi' | 'bo' | null>(null);
@@ -1196,7 +1196,8 @@ export function DepreciationPage() {
   const rows = useMemo(() => [...(xem.data?.items ?? [])].sort((x, y) => x.kind.localeCompare(y.kind) || x.code.localeCompare(y.code)), [xem.data]);
   const daGhi = rows.some((r) => r.posted > 0);
   const theMoi = daGhi ? rows.filter((r) => r.posted === 0 && r.amount > 0) : [];
-  const chungTu = [...new Set(rows.map((r) => r.postedDocNo).filter(Boolean))] as string[];
+  // [2026-12-23 10:45 PM Nguyễn Văn Thủy] LOI-HDSD-#58 — dòng Tình trạng hiện mọi chứng từ khấu hao của tháng (mỗi chi nhánh một chứng từ) do máy chủ trả (đóng góp)
+  const chungTu = (xem.data?.docNos?.length ? xem.data.docNos : [...new Set(rows.map((r) => r.postedDocNo).filter(Boolean))]) as string[];
   const soThang = (r: DongXem) => (r.posted > 0 ? r.posted : r.amount);
   const tong = rows.reduce((s, r) => s + soThang(r), 0);
   const thieu = xem.data?.missing ?? [];
@@ -1262,7 +1263,7 @@ export function DepreciationPage() {
         <ErrorBox error={run.error ? errorText(run.error) : bo.error ? errorText(bo.error) : xem.error ? errorText(xem.error) : null} />
         {xem.isLoading ? <Loading /> : !rows.length ? <Empty text={`Tháng ${mm} không có thẻ nào phải trích (thẻ chưa đến ngày bắt đầu, đã trích hết, tạm ngừng hoặc đã khai luỹ kế gồm tháng này)`} /> : (
           <DataGrid storageKey="acc31-v3" rows={rows} rowKey={(r) => r.code} columns={columns}
-            onRowClick={quyen && tt.manualUpdate && !daGhi ? (r) => { const x = so.data?.rows.find((y) => y.code === r.code); if (x) setOverride(x); } : undefined} />
+            onRowClick={quyen && tt.manualUpdate && !daGhi ? (r) => { const x = so.data?.rows.find((y) => y.code === r.code); if (x) setOverride({ ...x, dangTinh: r.amount }); } : undefined} />
         )}
       </div>
       {xacNhan && (
@@ -1279,9 +1280,11 @@ export function DepreciationPage() {
   );
 }
 
-function OverrideDialog({ row, period, onClose }: { row: RegisterRow; period: string; onClose: () => void }) {
+// [2026-12-23 10:45 PM Nguyễn Văn Thủy] LOI-HDSD-#57 — "số đang tính" = Dự kiến kỳ này của dòng ACC31 (xem trước, cùng hàm lúc ghi sổ); sổ tài sản tháng chưa ghi sổ ra 0 (đóng góp)
+function OverrideDialog({ row, period, onClose }: { row: RegisterRow & { dangTinh?: number }; period: string; onClose: () => void }) {
   const qc = useQueryClient();
-  const [amount, setAmount] = useState(row.overridden ? money(row.charge) : '');
+  const dangTinh = row.dangTinh ?? row.charge;
+  const [amount, setAmount] = useState(row.overridden ? money(dangTinh) : '');
   const [reason, setReason] = useState('');
   const save = useMutation({
     mutationFn: (clear: boolean) => api.put(`/api/v1/assets/${encodeURIComponent(row.code)}/override`, { period, amount: clear ? null : parseMoney(amount) ?? 0, reason }),
@@ -1295,7 +1298,7 @@ function OverrideDialog({ row, period, onClose }: { row: RegisterRow; period: st
         <button className="btn" onClick={onClose}>Đóng</button>
         <button className="btn btn-primary" disabled={save.isPending || amount === '' || !reason.trim()} title={amount === '' ? 'Nhập số trích tháng này' : !reason.trim() ? 'Nhập lý do sửa tay' : 'Lưu số sửa tay'} onClick={() => save.mutate(false)}>Ghi</button>
       </>}>
-      <div className="full">{row.name} · số đang tính: <b>{money(row.charge)}</b></div>
+      <div className="full">{row.name} · số đang tính: <b>{money(dangTinh)}</b></div>
       <Field label="Số trích tháng này"><input className="input num" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></Field>
       <Field label="Lý do (*)" full><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ví dụ: tài sản tạm dừng sửa chữa nửa tháng" /></Field>
       <div className="full muted">Số sửa tay dùng thay số máy tính khi bấm <b>Ghi sổ</b>.</div>

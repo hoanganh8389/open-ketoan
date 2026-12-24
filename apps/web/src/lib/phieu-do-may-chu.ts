@@ -49,7 +49,8 @@ export const cuaMayChu: CuaPhieuDo = {
   mine: () => api.getQuiet<{ drafts: PhieuDoHead[]; incoming: PhieuDoHead[] }>('/api/v1/me/drafts')
     .then((r) => r.data ?? null, (e: unknown) => { if (e instanceof ApiError && e.status === 404) return null; throw e; }),
   get: (id, currentRev) => api.get(`/api/v1/me/drafts/${encodeURIComponent(id)}`, currentRev ? { currentRev } : undefined),
-  save: (b) => api.put<PhieuDoDu>('/api/v1/me/drafts', b),
+  // [2026-12-23 03:35 PM Nguyễn Văn Thủy] LOI-HDSD-#46 — lưu dở tự động chạy nền: phiếu dở đã đóng ở máy khác (404 / 409) không báo như lỗi ghi phiếu (đóng góp)
+  save: (b) => api.putQuiet<PhieuDoDu>('/api/v1/me/drafts', b),
   discard: (id) => api.delete(`/api/v1/me/drafts/${encodeURIComponent(id)}`).then(() => undefined),
   handover: (id, to, permission) => api.post<PhieuDoHead>(`/api/v1/me/drafts/${encodeURIComponent(id)}/handover`, { to, permission }),
   accept: (id) => api.post<PhieuDoDu>(`/api/v1/me/drafts/${encodeURIComponent(id)}/accept`, {}),

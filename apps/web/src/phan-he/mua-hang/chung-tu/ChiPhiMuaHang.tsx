@@ -90,7 +90,8 @@ export function ChiPhiMuaHang({ phieu, docs, onOpen, luuTruoc, mdChiPhi = [] }: 
             {da.map((d) => { const nay = pb.get(d.id) ?? 0; return <tr key={d.id}>
               <td>{dmy(d.docDate)}</td><td>{dmy(d.ngayChungTu ?? d.docDate)}</td>
               <td>{onOpen ? <button type="button" className="ct-link mono" data-view-ok onClick={() => onOpen(d)}>{d.docNo || '(nháp)'}</button> : d.docNo}</td>
-              <td>{names.partnerName(d.partnerCode)}</td><td className="num">{vnd(tienChiPhi(d))}</td><td className="num">{vnd(Math.max(0, tienChiPhi(d) - nay))}</td><td className="num"><b>{vnd(nay)}</b></td>
+              <td>{names.partnerName(d.partnerCode)}</td><td className="num">{vnd(tienChiPhi(d))}</td>{/* [2026-12-23 02:10 PM Nguyễn Văn Thủy] LOI-HDSD-#9 — chứng từ chi phí nháp chưa phân bổ (chưa vào sổ) (đóng góp) */}
+              <td className="num">{vnd(d.status === 'approved' ? Math.max(0, tienChiPhi(d) - nay) : 0)}</td><td className="num"><b>{vnd(nay)}</b></td>
               <td><span className={`badge ${statusBadge(d.status)}`}>{STATUS_LABEL[d.status]}</span>{pbCua(d).length > 1 && <span className="muted"> · chia {pbCua(d).length} phiếu</span>}</td>
             </tr>; })}
             {!da.length && <tr><td colSpan={8}><KhongDuLieu /></td></tr>}

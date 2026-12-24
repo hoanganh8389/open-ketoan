@@ -42,7 +42,9 @@ export function KpiDoiTuong({ kind }: { kind?: string }) {
 export function KpiTien({ title, total, count, from, to, tk, thuChi }: { title: string; total: number | undefined; count: number | undefined; from: string; to: string; tk: '111' | '112' | null; /** Màn gộp thu, chi: hai ô Tổng thu, Tổng chi thay cho Tổng tiền + Số phiếu. */ thuChi?: { thu: number; chi: number } }) {
   const today_ = today();
   const tb = useQuery({ ...opts, enabled: Boolean(tk), queryKey: ['kpi', 'tb', today_], queryFn: () => api.get<Tb>('/api/v1/reports/trial-balance', { from: `${today_.slice(0, 4)}-01-01`, to: today_ }) });
-  const du = tk ? (tb.data?.rows.find((r) => r.code === tk)?.closingDebit ?? (tb.data ? 0 : undefined)) : undefined;
+  // [2026-12-23 09:10 PM Nguyễn Văn Thủy] LOI-HDSD-#16/#67 — số dư = dư Nợ − dư Có, hiện cả số âm (quỹ / tài khoản bị âm) cho khớp sổ (đóng góp)
+  const dong = tk ? tb.data?.rows.find((r) => r.code === tk) : undefined;
+  const du = tk ? (dong ? (dong.closingDebit || 0) - (dong.closingCredit || 0) : (tb.data ? 0 : undefined)) : undefined;
   const ky = `${from.slice(8, 10)}/${from.slice(5, 7)} – ${to.slice(8, 10)}/${to.slice(5, 7)}/${to.slice(0, 4)}`;
   const items: KpiItem[] = thuChi ? [
     { key: 'thu', label: `Tổng thu (${ky})`, value: thuChi.thu, tone: 'ok', icon: <Banknote size={18} />, hint: 'Cộng số tiền các phiếu thu đang hiện (theo kỳ, chi nhánh đã chọn)' },
@@ -51,7 +53,7 @@ export function KpiTien({ title, total, count, from, to, tk, thuChi }: { title: 
     { key: 'tong', label: `Tổng ${title.toLowerCase()} (${ky})`, value: total, tone: 'ok', icon: <Banknote size={18} />, hint: 'Cộng số tiền các phiếu đang hiện trong danh sách (theo kỳ, chi nhánh đã chọn)' },
     { key: 'so', label: 'Số chứng từ', value: count, tone: 'info', icon: <FileText size={18} /> },
   ];
-  if (tk) items.push({ key: 'du', label: tk === '111' ? 'Tồn quỹ tiền mặt đến hôm nay' : 'Số dư tiền gửi đến hôm nay', value: du, tone: 'warn', icon: <Wallet size={18} />, to: tk === '111' ? '/quy/so-quy-tien-mat' : '/quy/so-tien-gui', hint: `Dư Nợ TK ${tk} tới hôm nay (mọi chi nhánh) — chọn để xem sổ` });
+  if (tk) items.push({ key: 'du', label: tk === '111' ? 'Tồn quỹ tiền mặt đến hôm nay' : 'Số dư tiền gửi đến hôm nay', value: du, tone: du !== undefined && du < 0 ? 'bad' : 'warn', icon: <Wallet size={18} />, to: tk === '111' ? '/quy/so-quy-tien-mat' : '/quy/so-tien-gui', hint: `Số dư TK ${tk} (dư Nợ − dư Có) tới hôm nay, mọi chi nhánh; số âm là quỹ / tài khoản bị âm — chọn để xem sổ` });
   return <KpiCards items={items} at={tb.dataUpdatedAt || null} />;
 }
 

@@ -557,6 +557,19 @@
         "developer"
       ],
       "risk": "low"
+    },
+    {
+      "key": "kho:stock-value-read",
+      "label": "Xem giá, thành tiền, giá vốn ở báo cáo kho và sổ chứng từ (thiếu quyền: chỉ thấy số lượng)",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor",
+        "developer"
+      ],
+      "risk": "low"
     }
   ],
   "ui": {

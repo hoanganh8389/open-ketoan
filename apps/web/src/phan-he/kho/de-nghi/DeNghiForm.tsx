@@ -137,8 +137,8 @@ export function DeNghiForm({ phieu, chiNhanhLoc, onClose, onDone }: {
       // Duyệt / Từ chối / Huỷ chỉ khi đang XEM (đề nghị đã ghi) — đang sửa thì Ghi trước rồi mới duyệt
       xem={{ viewFirst: !isNew, viewActions: <>
         {coDuyet && <button className="btn btn-primary" data-view-ok disabled={busy} title={busy ? 'Đang ghi…' : 'Duyệt đề nghị — chưa lập phiếu chuyển kho'} onClick={() => void duyet()}>Duyệt</button>}
-        {coDuyet && <button className="btn" data-view-ok disabled={busy || !lapDuoc} title={lyDoLap || 'Duyệt và lập phiếu chuyển kho KHO01 nháp, mở ra để sửa rồi Duyệt xuất'} onClick={() => void taoPhieu(true)}>Duyệt kiêm tạo phiếu chuyển kho</button>}
-        {daDuyet && <button className="btn btn-primary" data-view-ok disabled={busy || !lapDuoc} title={lyDoLap || 'Lập phiếu chuyển kho KHO01 nháp, mở ra để sửa rồi Duyệt xuất'} onClick={() => void taoPhieu(false)}>Tạo phiếu chuyển kho</button>}
+        {coDuyet && <button className="btn" data-view-ok disabled={busy || !lapDuoc} title={lyDoLap || 'Duyệt và lập phiếu chuyển kho KHO01 nháp, mở ra để sửa rồi Ghi và duyệt xuất'} onClick={() => void taoPhieu(true)}>Duyệt kiêm tạo phiếu chuyển kho</button>}
+        {daDuyet && <button className="btn btn-primary" data-view-ok disabled={busy || !lapDuoc} title={lyDoLap || 'Lập phiếu chuyển kho KHO01 nháp, mở ra để sửa rồi Ghi và duyệt xuất'} onClick={() => void taoPhieu(false)}>Tạo phiếu chuyển kho</button>}
         {(coDuyet || daDuyet) && <button className="btn" data-view-ok disabled={busy} title="Từ chối đề nghị (lý do bắt buộc)" onClick={() => void tuChoi()}>Từ chối</button>}
         {phieu?.transfer && <button className="btn btn-primary" data-view-ok title={`Mở phiếu chuyển kho ${phieu.transfer.docNo} ở KHO01 — nháp thì sửa / Duyệt xuất, đã xuất thì theo dõi nhận hàng`}
           onClick={() => { onClose(); nav(chuyenKhoUrl(phieu.transfer!.id)); }}>Mở phiếu chuyển kho {phieu.transfer.docNo}</button>}

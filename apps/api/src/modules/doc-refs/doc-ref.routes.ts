@@ -29,6 +29,9 @@ import { documents } from '../../core/documents.js';
 import { Errors } from '../../core/errors.js';
 import { sql } from 'kysely';
 import { khoaCoCau, phamViCoCau } from '../co-cau/phat-sinh.js';
+import { maskFields } from '@bizcity/platform/core/field-mask';
+import type { Permission } from '../../core/auth.js';
+import { perm } from '../access/permissions.js';
 
 const tags = ['Chứng từ dùng chung'];
 const versionOut = z.object({ version: z.number(), contentHash: z.string(), createdBy: z.string(), createdAt: z.string(), snapshot: z.unknown().optional() });
@@ -119,7 +122,7 @@ const signatureList = defineAction({
 const STATUS = ['draft', 'pending', 'approved', 'in_progress', 'done', 'cancelled'] as const;
 const businessDocOut = z.object({
   docRef: z.string(), module: z.string(), docType: z.string(), docNo: z.string(), docDate: z.string().nullable(), branchCode: z.string(),
-  partnerRef: z.string(), partnerName: z.string(), title: z.string(), total: z.number(), statusRaw: z.string(), status: z.enum(STATUS), version: z.number(),
+  partnerRef: z.string(), partnerName: z.string(), title: z.string(), total: z.number().nullable().describe('null = người xem không có quyền xem giá (BL-13)'), statusRaw: z.string(), status: z.enum(STATUS), version: z.number(),
   meta: z.record(z.string(), z.unknown()), createdBy: z.string(), createdAt: z.string(), updatedAt: z.string(),
   approvedBy: z.string(), approvedAt: z.string().nullable(),
 });
@@ -146,6 +149,18 @@ async function partnerNames(tx: Db, tenantId: string, refs: string[]): Promise<M
   for (const p of rows) { m.set(p.code, p.name); if (p.uid) m.set(p.uid, p.name); }
   return m;
 }
+// [2026-12-23 09:50 PM Nguyễn Văn Thủy] BL-13 — HT18: người thiếu kho:stock-value-read (thủ kho) thấy chứng từ và số lượng dòng kho, không thấy
+//   tổng tiền / tiền hàng / thuế / thành tiền dòng — che ở máy chủ bằng maskFields của lõi (Q-07, L3-C02) (đóng góp)
+const TIEN_META = ['totalBeforeTax', 'totalTax', 'subtotal', 'taxTotal', 'refundNet', 'refundTax'];
+const luatGia = (goc: string): Record<string, Permission> => {
+  const g = perm('kho:stock-value-read');
+  return Object.fromEntries([`${goc}.total`, `${goc}.meta.lines.*.amount`, ...TIEN_META.map((k) => `${goc}.meta.${k}`)].map((k) => [k, g]));
+};
+/** Che tiền theo quyền người gọi; `masked` = trường bị che (màn bỏ cột Tổng tiền, tệp xuất không có giá). */
+const cheGia = <T extends object>(can: (p: Permission) => boolean, value: T, goc: string): T & { masked: string[] } => {
+  const r = maskFields(value, luatGia(goc), { can });
+  return { ...r.value, masked: r.masked };
+};
 const BD_COLS = ['doc_ref', 'module', 'doc_type', 'doc_no', sql<string>`doc_date::text`.as('doc_date'), 'branch_code', 'work_branch_code', 'partner_ref', 'title', 'total', 'status_raw', 'status',
   'version', 'meta', 'created_by', 'created_at', 'updated_at', 'approved_by', 'approved_at'] as const;
 
@@ -218,7 +233,7 @@ const businessDocList = defineAction({
     ...itemInput,
     limit: z.coerce.number().int().min(1).max(1000).default(200),
   }),
-  output: z.object({ items: z.array(businessDocOut), counts: z.record(z.string(), z.number()), itemSkus: z.array(z.string()).optional() }),
+  output: z.object({ items: z.array(businessDocOut), counts: z.record(z.string(), z.number()), itemSkus: z.array(z.string()).optional(), masked: z.array(z.string()).optional().describe('Trường bị che vì thiếu quyền xem giá (BL-13)') }),
   expose: { http: { method: 'GET', path: '/api/v1/business-documents' }, mcp: false, ai: 'read' },
   handler: async (ctx, q) => {
     let base = ctx.data.tx.selectFrom('business_documents').where('tenant_id', '=', ctx.tenant.id);
@@ -237,7 +252,7 @@ const businessDocList = defineAction({
       .orderBy('doc_date', 'desc').orderBy('id', 'desc').limit(q.limit).execute();
     const list = rows as unknown as BusinessDocRow[];
     const names = await partnerNames(ctx.data.tx, ctx.tenant.id, list.map((r) => r.partner_ref));
-    return { items: list.map((r) => toBusinessDoc(r, names)), counts: Object.fromEntries(counts.map((c) => [c.status, Number(c.n)])), ...(it ? { itemSkus: it.skus } : {}) };
+    return cheGia((p) => ctx.can(p), { items: list.map((r) => toBusinessDoc(r, names)), counts: Object.fromEntries(counts.map((c) => [c.status, Number(c.n)])), ...(it ? { itemSkus: it.skus } : {}) }, 'items.*');
   },
 });
 
@@ -369,20 +384,21 @@ const businessDocGet = defineAction({
       .describe('Sự việc kế toán của chứng từ; bút toán đọc ở GET /api/v1/documents/:id'),
     pinned: z.array(z.object({ to: z.string(), role: z.string(), version: z.number(), current: z.number().nullable() }))
       .describe('Phiên bản của chứng từ đích lúc nối (settles / adjusts) và phiên bản hiện hành'),
+    masked: z.array(z.string()).optional().describe('Trường bị che vì thiếu quyền xem giá (BL-13)'),
   }),
   expose: { http: { method: 'GET', path: '/api/v1/business-documents/detail' }, mcp: false, ai: 'read' },
   handler: async (ctx, q) => {
     const tx = ctx.data.tx;
     const r = await tx.selectFrom('business_documents').select([...BD_COLS]).where('tenant_id', '=', ctx.tenant.id).where('doc_ref', '=', q.docRef).executeTakeFirst();
     if (!r) throw Errors.notFound(`chứng từ ${q.docRef}`);
-    return {
+    return cheGia((p) => ctx.can(p), {
       document: toBusinessDoc(r as unknown as BusinessDocRow, await partnerNames(tx, ctx.tenant.id, [(r as unknown as BusinessDocRow).partner_ref])),
       versions: await documents.versions(tx, ctx.tenant.id, q.docRef),
       links: await labelLinks(tx, ctx.tenant.id, q.docRef, await documents.links(tx, ctx.tenant.id, q.docRef)),
       files: await documents.attachments(tx, ctx.tenant.id, q.docRef),
       events: await suViecCua(tx, ctx.tenant.id, q.docRef, typeof (r.meta as { docKey?: unknown } | null)?.docKey === 'string' ? String((r.meta as { docKey: string }).docKey) : null),
       pinned: await phienBanGhim(tx, ctx.tenant.id, q.docRef),
-    };
+    }, 'document');
   },
 });
 
@@ -408,7 +424,7 @@ const businessDocJourney = defineAction({
   output: z.object({
     items: z.array(businessDocOut),
     edges: z.array(z.object({ parent: z.string(), child: z.string(), role: z.string() })),
-    seeds: z.array(z.string()), truncated: z.boolean(), itemSkus: z.array(z.string()).optional(),
+    seeds: z.array(z.string()), truncated: z.boolean(), itemSkus: z.array(z.string()).optional(), masked: z.array(z.string()).optional().describe('Trường bị che vì thiếu quyền xem giá (BL-13)'),
   }),
   expose: { http: { method: 'GET', path: '/api/v1/business-documents/journey' }, mcp: false, ai: 'read' },
   handler: async (ctx, q) => {
@@ -489,7 +505,7 @@ const businessDocJourney = defineAction({
     }
     const list = [...known.values()];
     const names = await partnerNames(tx, t, list.map((r) => r.partner_ref));
-    return { items: list.map((r) => toBusinessDoc(r, names)), edges: [...edges.values()], seeds: [...seeds], truncated, ...(it ? { itemSkus: it.skus } : {}) };
+    return cheGia((p) => ctx.can(p), { items: list.map((r) => toBusinessDoc(r, names)), edges: [...edges.values()], seeds: [...seeds], truncated, ...(it ? { itemSkus: it.skus } : {}) }, 'items.*');
   },
 });
 

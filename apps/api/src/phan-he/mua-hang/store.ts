@@ -371,8 +371,10 @@ export function toDoc(r: Row): StoredDoc {
  * đơn, ứng trước, trùng hoá đơn, trả / đổi), cùng nhãn (hạn mức nhãn), phiếu được gắn và phiếu gắn vào phiếu này (chi phí /
  * thưởng của NCC khác trỏ tới phiếu nhập), quà cùng chi nhánh (xuất quà). Lịch sử giá tra riêng bằng SQL (priceHistory).
  */
-export async function listDocsFor(trx: Db, tenantId: string, doc: { id?: string; partnerCode: string; brandCode?: string; branchCode: string; kind: string; refIds?: string[]; lines?: { brandCode?: string }[] }): Promise<StoredDoc[]> {
+export async function listDocsFor(trx: Db, tenantId: string, doc: { id?: string; partnerCode: string; brandCode?: string; branchCode: string; kind: string; refIds?: string[]; phanBoVao?: string[]; lines?: { brandCode?: string }[] }): Promise<StoredDoc[]> {
   const brands = [...new Set([doc.brandCode, ...(doc.lines ?? []).map((l) => l.brandCode)].filter(Boolean))] as string[];
+  // [2026-12-23 02:00 PM Nguyễn Văn Thủy] LOI-HDSD-#1 — chi phí của NCC khác phân bổ vào phiếu nhập: nạp cả phiếu nhập được phân bổ (khác NCC) (đóng góp)
+  const pbv = (doc.phanBoVao ?? []).filter((x) => /^[1-9][0-9]*$/.test(x));
   const refs = (doc.refIds ?? []).filter((x) => /^[1-9][0-9]*$/.test(x));
   const own = doc.id && /^[1-9][0-9]*$/.test(doc.id) ? doc.id : undefined;
   const rows = await trx.selectFrom('purchase_documents').selectAll().where('tenant_id', '=', tenantId).where((eb) => eb.or([
@@ -381,6 +383,7 @@ export async function listDocsFor(trx: Db, tenantId: string, doc: { id?: string;
     ...brands.flatMap((b) => [eb('brand_code', '=', b), sql<boolean>`data -> 'lines' @> ${JSON.stringify([{ brandCode: b }])}::jsonb`]),
     ...(refs.length ? [eb('id', 'in', refs), sql<boolean>`ref_ids && ${sql.val(refs)}::bigint[]`] : []),
     ...(own ? [eb('id', '=', own), sql<boolean>`${own}::bigint = ANY(ref_ids)`] : []),
+    ...(pbv.length ? [eb('id', 'in', pbv)] : []),
     ...(doc.kind === 'gift_out' ? [eb.and([eb('branch_code', '=', doc.branchCode), eb('kind', 'in', ['gift_in', 'gift_out', 'receipt'])])] : []),
   ])).orderBy('doc_date', 'desc').orderBy('id', 'desc').execute();
   return rows.map(toDoc);
