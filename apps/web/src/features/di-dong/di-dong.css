@@ -176,3 +176,17 @@ div.dd-nhan-ten { cursor: default; }
 .dd-form label.dd-nm-chon { flex-direction: row; align-items: center; gap: 10px; font-size: 14px; color: var(--dd-chu); }
 .dd-form label.dd-nm-chon input { width: 22px; min-height: 22px; flex: none; }
 div.dd-chan-ngang { display: flex; gap: 8px; }
+
+/* [2026-12-24 12:20 PM kiennt] NT-HT-007 — GĐ3: màn CTKM — thanh 4 bước, hai ô một hàng, chọn thứ, dòng mặt hàng nhiều ô (đóng góp) */
+.dd-ct-buoc { margin: 10px -16px 0; position: static; }
+.dd-ct-buoc button { font-size: 13px; }
+.dd-ct-hai { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dd-ct-thu { display: flex; flex-wrap: wrap; gap: 6px; }
+.dd-ct-thu button { all: unset; box-sizing: border-box; min-width: 44px; min-height: 40px; text-align: center; line-height: 40px; border: 1px solid var(--dd-vien); border-radius: 10px; cursor: pointer; font-weight: 600; color: var(--dd-phu); }
+.dd-ct-thu .dd-ct-thu-chon { background: var(--dd-chinh); border-color: var(--dd-chinh); color: #fff; }
+.dd-ds-nhan li.dd-ct-dong { flex-wrap: wrap; }
+.dd-ct-dong .dd-nhan-ten { flex: 1 1 0; order: 1; }
+.dd-ct-dong > .dd-nut-nho { order: 2; }
+.dd-ct-o { order: 3; display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.dd-ct-o .dd-nhan-so { align-items: flex-start; }
+.dd-ct-o .dd-nhan-so input { width: 76px; }
