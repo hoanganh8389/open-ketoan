@@ -61,3 +61,23 @@ test('mã ca đứng riêng: UAT4 không khớp UAT42, L1-C1 không khớp L1-C1
   assert.equal(coMaCa('D10 (L1-C12): x', 'L1-C1'), false);
   assert.equal(coMaCa('D10 (L1-C12): x', 'L1-C12'), true);
 });
+
+// [2026-12-24 05:51 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-2 — G6
+import { banLoiCua, banLoiGhim, laCu } from './scoreboard.lib.mjs';
+
+test('G6 bản lõi đang ghim đọc từ URL bản phát hành hoặc số bản', () => {
+  assert.equal(banLoiGhim({ dependencies: { '@bizcity/platform': 'https://github.com/hoanganh8389/open-silk/releases/download/v0.9.12/bizcity-platform-0.9.12.tgz' } }), '0.9.12');
+  assert.equal(banLoiGhim({ dependencies: { '@bizcity/platform': '^0.10.0-rc.1' } }), '0.10.0-rc.1');
+  assert.equal(banLoiGhim({}), null);
+  assert.equal(banLoiCua('open-silk v0.9.12 beb33911'), '0.9.12');
+  assert.equal(banLoiCua('lõi open-silk v0.9.9 (0779fc66)'), '0.9.9');
+  assert.equal(banLoiCua('apps/api/test/x.test.ts'), null);
+});
+
+test('G6 ca lõi chạy ở bản khác bản đang ghim là CŨ; ca của app và ca đúng bản thì không', () => {
+  assert.equal(laCu({ kq: 'DAT', bc: 'lõi open-silk v0.9.9 (0779fc66)' }, '0.9.12'), true);
+  assert.equal(laCu({ kq: 'DAT', bc: 'lõi open-silk v0.9.12 beb33911' }, '0.9.12'), false);
+  assert.equal(laCu({ kq: 'DAT', bc: 'apps/api/test/x.test.ts' }, '0.9.12'), false);
+  assert.equal(laCu({ kq: 'DAT', bc: 'lõi open-silk v0.9.9' }, null), false);
+  assert.equal(laCu(undefined, '0.9.12'), false);
+});
