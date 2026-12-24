@@ -5,7 +5,9 @@
  * Kế toán tại CN03 đã thu hồi; Kế toán tại kho của CN02, chưa tới ngày. "khac" có Kế toán tại CN01 (ghế của người khác).
  * Lệnh ghi thử: lập phiếu kiểm kê (chi nhánh lấy từ thân yêu cầu).
  */
+import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { db } from '../src/db/client.js';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
@@ -73,6 +75,21 @@ describe('YC-L1-BL23-1 — một ghế cho mỗi lần ghi', () => {
     const s = await lapKiemKe('CN02', gan.sap);
     expect(s.status).toBe(403);
     expect(lyDo(s)).toContain('WS-SEAT-UPCOMING');
+  });
+
+  // [2026-12-24 09:01 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1-G3 — ghế hết hạn giữa chừng: lúc mở màn ghế còn hiệu lực (ghế-của-tôi báo hiệu lực, lưu được);
+  // tới giờ hết (valid_until, giờ phút — lõi 0.9.9+) rồi mới bấm lưu ⇒ 403 WS-SEAT-EXPIRED, không rơi về quyền của ghế khác.
+  it('G3 UAT66 ghế hết hạn giữa chừng (sau khi mở màn, trước khi bấm lưu) ⇒ WS-SEAT-EXPIRED', async () => {
+    const id = await ganCho(nv, { role: 'chief_accountant', scopeType: 'branch', scopeId: bid.CN01 });
+    const moMan = ok(await nhu('GET', '/api/v1/quyen-chi-nhanh/ghe-cua-toi', undefined)) as { ghe: { id: string; trangThai: string }[] };
+    expect(moMan.ghe.find((g) => g.id === id)?.trangThai).toBe('hieu-luc');
+    ok(await lapKiemKe('CN01', id));
+    await sql`UPDATE user_role_assignments SET valid_until = now() + interval '2 seconds' WHERE id = ${id}::bigint`.execute(db);
+    await new Promise((x) => setTimeout(x, 2500));
+    const r = await lapKiemKe('CN01', id);
+    expect(r.status).toBe(403);
+    expect(lyDo(r)).toContain('WS-SEAT-EXPIRED');
+    ok(await lapKiemKe('CN01', gan.kt1)); // ghế khác còn hiệu lực vẫn ghi được
   });
 
   it('G4 R13 ghế Người xem CN01 không lập được phiếu dù người đó là Kế toán ở ghế khác cùng chi nhánh', async () => {
