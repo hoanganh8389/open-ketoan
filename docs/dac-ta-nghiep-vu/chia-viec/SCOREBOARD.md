@@ -11,7 +11,7 @@
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **95,1** | 15 / 19 | 4 | 13 / 0 / 13 | — | Ghi xong nhưng ca chưa đạt: L1-16, L1-17 |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **89,3** | 9 / 15 | 4 | 12 / 0 / 0 | L2-02 | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **84,7** | 10 / 12 | 1 | 24 / 1 / 4 | — | Có ca đỏ: UAT49 |
-| [4 · TrongKien125](lane-4-trongkien125.md) | **54,1** | 6 / 11 | 0 | 14 / 1 / 11 | BL-05, BL-15, BL-04, BL-16 | Có ca đỏ: L4-C01 |
+| [4 · TrongKien125](lane-4-trongkien125.md) | **55,9** | 6 / 11 | 1 | 14 / 1 / 11 | BL-15, BL-04, BL-16 | Có ca đỏ: L4-C01 |
 
 ## Việc đang chặn lane khác
 
@@ -111,14 +111,14 @@ Làm trước những việc ở đầu bảng.
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
-| A. Kiểm soát và xử lý ngoại lệ | chưa giao | 50 | 1 / 2 | 3 / 6 |
+| A. Kiểm soát và xử lý ngoại lệ | chưa giao | 60 | 1 / 2 | 3 / 6 |
 | B. Tổ chức, phân quyền, công việc | chưa giao | 22 | 1 / 4 | 2 / 10 |
 | C. Khoá kỳ và BCTC tổng hợp | chưa giao | 100 | 2 / 2 | 7 / 7 |
 | D. Trạng thái dữ liệu và nhật ký | chưa giao | 66,7 | 2 / 3 | 2 / 3 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
-| BL-05 | ☐ | — | UAT35 chưa chạy, UAT36 chưa chạy, UAT37 chưa chạy |
+| BL-05 | 🟡 | — | UAT35 chưa chạy, UAT36 chưa chạy, UAT37 chưa chạy |
 | BL-14 | ✅ | — | UAT22 đạt, UAT23 đạt, UAT24 đạt |
 | BL-17 | ✅ | — | UAT30 đạt, UAT33 đạt |
 | BL-15 | ☐ | — | UAT25 chưa chạy, UAT26 chưa chạy, UAT27 chưa chạy |
@@ -204,7 +204,6 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-23 10:08 AM | 92 | 89,3 | 22 | 54,1 |
 | 2026-12-23 09:05 PM | 92 | 89,3 | 25,3 | 54,1 |
 | 2026-12-24 04:22 AM | 92 | 89,3 | 27 | 54,1 |
 | 2026-12-24 04:32 AM | 92 | 89,3 | 45,6 | 54,1 |
@@ -214,3 +213,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-24 11:14 AM | 93,2 | 89,3 | 84,7 | 54,1 |
 | 2026-12-24 11:21 AM | 95,1 | 89,3 | 84,7 | 54,1 |
 | 2026-12-24 03:54 PM | 95,1 | 89,3 | 84,7 | 54,1 |
+| 2026-12-24 04:03 PM | 95,1 | 89,3 | 84,7 | 55,9 |
