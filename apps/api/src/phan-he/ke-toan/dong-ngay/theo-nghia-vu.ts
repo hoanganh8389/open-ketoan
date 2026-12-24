@@ -95,7 +95,7 @@ async function onReopenedOrRecheck(ctx: SubscriberContext, evt: EventEnvelope, d
 }
 
 export const storeDayDutySubscriber = defineSubscriber({
-  id: ID, module: 'ke-toan',
+  id: 'ke-toan.store-day-duty', module: 'ke-toan',
   on: ['core.duty.signed', 'core.duty.reopened', 'core.duty.recheck', STORE_DAY_LATE, STORE_DAY_CONTINUE],
   handle: async (ctx, evt) => {
     if (evt.type === STORE_DAY_LATE) {
