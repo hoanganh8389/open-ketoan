@@ -528,6 +528,23 @@
       "schema": "mã các cửa hàng ghi sổ ngay dù chế độ chung là 'chot-ngay' (chạy thử từng cửa hàng); trống = theo chế độ chung",
       "valueType": "string[]",
       "default": "[]"
+    },
+    {
+      "key": "bizcity.pos.qr_wait_hours",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.qr_wait_hours",
+      "schema": "số giờ (1–720) một khoản QR chưa báo có được coi là \"chờ\" ở kiểm đóng ngày Store Day; quá hạn mới thành phát hiện chặn (STORE-DAY §7 dòng 6, chủ chốt 24/12: mặc định 24 giờ, quản trị đổi được)",
+      "valueType": "integer[1..720]",
+      "default": "24",
+      "readBy": "apps/api/src/phan-he/ke-toan/dong-ngay/routes.ts (kiểm đóng ngày: hạn chờ QR = lúc bắt đầu chờ + số giờ)",
+      "writeBy": "HT13 Cấu hình hệ thống → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
     }
   ]
 }
