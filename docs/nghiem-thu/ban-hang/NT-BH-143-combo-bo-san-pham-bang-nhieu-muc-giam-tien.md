@@ -11,7 +11,7 @@
 | Ngày tạo | 23/12/2026 |
 | Trạng thái | **Đã chốt (Võ Hoàng chốt 24/12/2026)** — chưa code. Còn một điểm **cần xác minh với chủ lõi** trước khi code (§7 R1), đã có phương án dự phòng |
 | Phạm vi nhánh | open-ketoan (một dòng code). Máy bán main + ot-chuong: không đổi cách tính (Core tính), chỉ đổi chữ hiển thị nếu cần |
-| Liên quan | [NT-BH-049](NT-BH-049-khuyen-mai-du-nhu-plugin-cu.md) (khuôn `pool_combo@2`), [NT-BH-133](NT-BH-133-ctkm-chi-mot-cach-khach-bat-buoc-hach-toan.md) (`only`), [NT-BH-142](NT-BH-142-combo-gia-co-dinh.md) (combo giá cố định — loại riêng), [NT-DM-033](../danh-muc/NT-DM-033-ban-so-le-theo-don-vi-tinh.md) (số lẻ) |
+| Liên quan | [NT-BH-049](NT-BH-049-khuyen-mai-du-nhu-plugin-cu.md) (khuôn `pool_combo@2`), [NT-BH-133](NT-BH-133-ctkm-chi-mot-cach-khach-bat-buoc-hach-toan.md) (`only`), [NT-BH-144](NT-BH-144-combo-gia-co-dinh.md) (combo giá cố định — loại riêng), [NT-DM-033](../danh-muc/NT-DM-033-ban-so-le-theo-don-vi-tinh.md) (số lẻ) |
 | Trụ cột / tiêu chí | Không migration, không quyền mới. Khuôn luật mới `sale.promo.pool_combo@3`; chương trình `@2` đã phát hành vẫn tính như cũ |
 
 ## 1. Hiện trạng
@@ -150,4 +150,4 @@ Pool: A (100.000 / cái), B (50.000 / cái), C (40.000 / cái).
 |---|---|
 | 23/12/2026 | Tạo phiếu theo chốt 23/12 mục 10 (10a-A), số cũ NT-BH-138 |
 | 24/12/2026 | Đổi số NT-BH-138 → NT-BH-141 (NT-BH-138, 139, 140 đã dùng cho phiếu khác). Chốt 24/12 câu 3 (đủ SL tối thiểu, không dung sai — V9) và câu 4 (giảm tiền mỗi SP trên đơn vị nhỏ nhất — V8). R1 ghi rõ cần xác minh với chủ lõi, giữ dự phòng. Trạng thái Đã chốt (Võ Hoàng chốt 24/12/2026) |
-| 24/12/2026 (chiều) | Đổi số NT-BH-141 → NT-BH-143 (NT-BH-141 đã dùng cho phiếu Store Day realtime; NT-BH-142 là phiếu combo giá cố định) |
+| 24/12/2026 (chiều) | Đổi số NT-BH-141 → NT-BH-143 (NT-BH-141 đã dùng cho phiếu Store Day realtime; NT-BH-144 là phiếu combo giá cố định) |
