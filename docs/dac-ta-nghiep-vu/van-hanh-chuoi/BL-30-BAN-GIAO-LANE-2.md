@@ -39,16 +39,19 @@ Cổng đặt **một chỗ**: `storeDayGate` trong `postDocumentInner`, ngay tr
 
 | Đường dẫn | Quyền | Ghi chú |
 |---|---|---|
-| `GET /api/v1/ke-toan/store-day?branch&date` | `documents:read` | `state`, `rev`, `watermark`, `needsReevaluation`, `canTransfer`, `reasons[]`, `checks`, `history`, `docs.pending/posted/error`, `transfers`, `qrWaitHours` (giờ chờ QR đang áp) |
-| `POST /api/v1/ke-toan/store-day/close` | `pos:close-day` | `{branch, date, expectedRev, watermark?}`. Lệch `rev` ⇒ 409 `REV_CONFLICT`. Mốc dữ liệu đổi ⇒ 409 `EVIDENCE_STALE`. Thiếu nguồn ⇒ 409 `SOURCE_MISSING` (nêu đúng quầy / ca / hình thức). Không quyền lúc ký ⇒ 403 |
-| `POST /api/v1/ke-toan/store-day/reopen` | `pos:close-day-reopen` | `{expectedRev, reason}`. Lý do bắt buộc. Không mở kỳ (`opensPeriod: false`) |
-| `POST /api/v1/ke-toan/store-day/transfer` | `documents:write` (Q-G3 chủ chốt 24/12) | `{branch, date, run?, limit?}`. Gửi lại = chạy phần còn thiếu, cùng mã lần chuyển. `limit` 1–500 cho ngày lớn; còn `pending` > 0 thì gọi lại |
+| `GET /api/v1/ke-toan/store-day?branchCode&date` | `documents:read` | `state`, `rev`, `watermark`, `needsReevaluation`, `canTransfer`, `reasons[]`, `checks`, `history`, `docs.pending/posted/error`, `transfers`, `qrWaitHours` (giờ chờ QR đang áp) |
+| `POST /api/v1/ke-toan/store-day/close` | `pos:close-day` | `{branchCode, date, expectedRev, watermark?}`. Lệch `rev` ⇒ 409 `REV_CONFLICT`. Mốc dữ liệu đổi ⇒ 409 `EVIDENCE_STALE`. Thiếu nguồn ⇒ 409 `SOURCE_MISSING` (nêu đúng quầy / ca / hình thức). Không quyền lúc ký ⇒ 403 |
+| `POST /api/v1/ke-toan/store-day/reopen` | `pos:close-day-reopen` | `{branchCode, date, expectedRev, reason}`. Lý do bắt buộc. Không mở kỳ (`opensPeriod: false`) |
+| `POST /api/v1/ke-toan/store-day/transfer` | `documents:write` (Q-G3 chủ chốt 24/12) | `{branchCode, date, run?, limit?}`. Gửi lại = chạy phần còn thiếu, cùng mã lần chuyển. `limit` 1–500 cho ngày lớn; còn `pending` > 0 thì gọi lại |
 | `GET /api/v1/ke-toan/store-day/transfer/:id` | `documents:read` | Tra lại sau khi mất kết nối |
 
 Lý do bị chặn nằm ở `error.details.storeDay` với bốn trường `code`, `message`, `hint`, `help_code`. Trạng thái lần chuyển: `duoc-phep → dang-ghi → da-ghi-du | ghi-mot-phan`, `dung`. "Đã ghi đủ" chỉ khi đủ từng chứng từ. Đối soát sau ghi (`reconciledAt`) chỉ có khi đủ và khớp phiên bản, bút toán, tổng tiền.
 
 <!-- [2026-12-24 06:40 PM Johnny Chu - Chu Hoàng Anh] BL-30-SUA — giờ chờ QR theo cấu hình cho nguồn (STORE-DAY §7 dòng 6) -->
 **Giờ chờ QR** (chủ chốt 24/12): khoá `bizcity.pos.qr_wait_hours`, mặc định 24 giờ, quản trị đổi ở HT13. Nguồn (BL-18 / lane 3) báo một khoản QR chưa báo có là phát hiện có `pendingSince` (lúc bắt đầu chờ), **không** tự đặt `waitingUntil`; kiểm đóng ngày tính hạn theo khoá. Trước hạn: `waiting`, vẫn đóng được; quá hạn: phát hiện chặn.
+
+<!-- [2026-12-24 08:20 PM Johnny Chu - Chu Hoàng Anh] BL-30-CHT — tham số chi nhánh đổi tên branch → branchCode -->
+**Tham số chi nhánh là `branchCode`** (đổi từ `branch` ngày 24/12, khi hợp đồng còn nháp): lớp phạm vi chi nhánh chỉ nhận ra chi nhánh của yêu cầu qua `branchCode`. Với tên cũ, người được gán tại CN01 đóng được ngày CN02 (ca đỏ ở `bl-30-cua-hang-truong.test.ts`). Bản đọc vẫn trả trường `branch`.
 
 ## 4. Lane 2 cần làm
 

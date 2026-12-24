@@ -105,7 +105,7 @@ Lane 2 (Võ Hoàng, STORE-DAY-RT / BH31) đọc qua API, không đọc bảng. C
 | Tra lại khi mất kết nối | `GET` theo mã lần chuyển; `POST` cùng mã idempotency trả lại đúng lần chuyển đã có |
 | Ngày lớn | `POST …/transfer` nhận `limit` (1–500): ghi tối đa n chứng từ mỗi lượt, giao dịch ngắn; còn `pending` > 0 thì gọi lại. Chứng từ lỗi thử lại sau chứng từ chờ. `status` = `ghi-mot-phan` khi còn chờ hoặc còn lỗi; chỉ `da-ghi-du` khi đủ từng chứng từ |
 
-Đường dẫn: `GET /api/v1/ke-toan/store-day?branch&date`, `POST …/store-day/close` (`branch`, `date`, `expectedRev`, `watermark`), `POST …/store-day/reopen` (`expectedRev`, `reason`), `POST …/store-day/transfer` (`run`, `limit`), `GET …/store-day/transfer/:id`. Lý do bị chặn nằm ở `error.details.storeDay`.
+Đường dẫn: `GET /api/v1/ke-toan/store-day?branchCode&date`, `POST …/store-day/close` (`branchCode`, `date`, `expectedRev`, `watermark`), `POST …/store-day/reopen` (`branchCode`, `date`, `expectedRev`, `reason`), `POST …/store-day/transfer` (`branchCode`, `date`, `run`, `limit`), `GET …/store-day/transfer/:id`. Lý do bị chặn nằm ở `error.details.storeDay`.
 
 Lane 2 sửa `chotNgay` (G5) để coi `pending` là chờ, không phải `da-ghi`, rồi gọi lần chuyển thay vì nộp từng chứng từ. Hai việc khớp nhau: khi phạm vi được đăng ký, Kernel trả `pending` cho POS, và chỉ lần chuyển mới ghi.
 
