@@ -26,7 +26,7 @@ type Finding = { code: string; field: string };
 type Res = { statusCode: number; body: string; json: () => { data: Record<string, unknown>; error?: { code: string; message: string; details?: { findings?: Finding[] } } } };
 
 const POLICY = { unionFeePct: 1, unionFeeCapPctOfBaseRef: 10, noContribDays: 14, mealExemptMax: null, recoveryMaxPct: 30 };
-const HEAD = { period: PERIOD, branchCode: 'CN01', revenue: 900_000_000, target: 900_000_000, ratePct: 3, source: 'Báo cáo doanh thu POS CN01 tháng 11/2026' };
+const HEAD = { period: PERIOD, branchCode: 'CN01', revenue: 1_350_000_000, target: 900_000_000, ratePct: 6, source: 'Báo cáo doanh thu POS CN01 tháng 11/2026' };
 
 describe.skipIf(!HAS)('PHASE-044 B11 — lương năng suất cửa hàng', () => {
   let ctx: TestCtx; // chủ đơn vị
@@ -95,7 +95,7 @@ describe.skipIf(!HAS)('PHASE-044 B11 — lương năng suất cửa hàng', () =
 
   it('sửa quỹ 27.000.000: chia 48 / 24 / 24 (hỗ trợ 192 giờ = 24 công); trùng kỳ × cửa hàng → NS_NSU_EXISTS', async () => {
     fund = ok(await req(kt, 'POST', `${M}/nang-suat/${fund.id}`, { version: fund.version, ...HEAD, lines: lines() }));
-    expect([fund.status, fund.attainmentPct, fund.fund, fund.totalWeight]).toEqual(['draft', 100, 27_000_000, 96]);
+    expect([fund.status, fund.attainmentPct, fund.fund, fund.totalWeight]).toEqual(['draft', 150, 27_000_000, 96]); // F9: 6% × (1,35 tỷ − 0,9 tỷ)
     expect(fund.lines.map((l: any) => [l.employeeCode, l.weight, l.amount, l.support])).toEqual([
       ['NV961', 48, 13_500_000, false], ['NV962', 24, 6_750_000, false], ['NV963', 24, 6_750_000, true],
     ]);

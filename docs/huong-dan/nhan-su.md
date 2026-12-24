@@ -65,7 +65,7 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
 
    Mỗi cách trả tiền (tiền mặt, từng tài khoản ngân hàng) là **một lý do riêng**, vì lý do mang cả tài khoản tiền.
    Lý do trừ đoàn phí phải ghi Có đúng tài khoản mà lý do nộp KPCĐ ghi Nợ.
-3. **NSU09 Cài đặt nhân sự – lương**: điền số cấp duyệt, ba mã cơ quan nhận, các mã lý do ở bước 2, hạn dùng phép tồn năm trước (dạng MM-DD, để trống = 03-31, hết quý I), số ngày làm việc phải đổi số tài khoản trước ngày chi (nhóm *Chi lương chuyển khoản*, mặc định 1), tạm ứng tối đa mỗi người mỗi kỳ (mặc định 5.000.000 đ; 0 = không giới hạn theo số tiền) <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) --> <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 (đóng góp) -->, cách miễn thuế tiền làm thêm (nhóm *Thuế TNCN*: mặc định chỉ miễn phần trả cao hơn giờ thường — kế toán trưởng chốt 16/12/2026; chọn "Theo thư viện tham số pháp lý" khi chính sách đổi; bảng đã tính giữ cách cũ, bấm Tính lại để áp cách mới). <!-- [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 đã chốt (đóng góp) --> Nhập lý do đổi rồi bấm **Lưu cài đặt**. Mỗi lần lưu là một phiên bản mới; bút toán đã ghi không đổi theo.
+3. **NSU09 Cài đặt nhân sự – lương**: khai **ngày lễ, Tết của đơn vị** ở khối Ngày làm việc (ngày YYYY-MM-DD cách nhau dấu phẩy, gồm ngày nghỉ bù) — mọi chỗ đếm ngày làm việc bỏ Chủ nhật và các ngày này: đổi số tài khoản trước ngày chi, công tối đa khi tạm ứng theo công nhập tay, báo trước và hạn thanh toán khi nghỉ việc, thử việc tính theo ngày làm việc. Ngày lễ của bảng công vẫn khai ở từng bảng công. <!-- [2026-12-24 05:45 PM khanhtd] PHASE-044 — kế toán chốt 24/12: E3 ngày lễ, F9 quỹ năng suất trên phần vượt, F12 mục 3.2 ghi đủ (đóng góp) --> Điền số cấp duyệt, ba mã cơ quan nhận, các mã lý do ở bước 2, hạn dùng phép tồn năm trước (dạng MM-DD, để trống = 03-31, hết quý I), số ngày làm việc phải đổi số tài khoản trước ngày chi (nhóm *Chi lương chuyển khoản*, mặc định 1), tạm ứng tối đa mỗi người mỗi kỳ (mặc định 5.000.000 đ; 0 = không giới hạn theo số tiền) <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) --> <!-- [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03 (đóng góp) -->, cách miễn thuế tiền làm thêm (nhóm *Thuế TNCN*: mặc định chỉ miễn phần trả cao hơn giờ thường — kế toán trưởng chốt 16/12/2026; chọn "Theo thư viện tham số pháp lý" khi chính sách đổi; bảng đã tính giữ cách cũ, bấm Tính lại để áp cách mới). <!-- [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6 đã chốt (đóng góp) --> Nhập lý do đổi rồi bấm **Lưu cài đặt**. Mỗi lần lưu là một phiên bản mới; bút toán đã ghi không đổi theo.
    Cũng ở NSU09 <!-- [2026-12-17 01:05 PM khanhtd] PHASE-044 — G14 / NT-NS-002: nhắc hạn, đợt trả lương, danh mục vùng lương (đóng góp) -->:
    - **Nhắc hạn**: số ngày nhắc trước hạn (trống = 5), dùng chung cho nộp BH, tờ khai 05/KK-TNCN và các đợt trả lương.
    - **Đợt trả lương** (tối đa 4): tên đợt, ngày trả (1–31; tháng không đủ ngày thì lấy ngày cuối tháng), tháng trả (cùng tháng của kỳ / tháng sau), loại đợt (tạm ứng qua NSU15 / chi lương còn lại qua lệnh chi NSU16). Ví dụ trả 2 lần: đợt 1 ngày 30 cùng tháng, tạm ứng lương cứng; đợt 2 ngày 15 tháng sau, chi lương và thưởng còn lại. Đợt chỉ để nhắc, không tự chi; chưa khai đợt nào thì không nhắc trả lương. Bấm **Lưu đợt trả lương** (lưu cả danh sách).
@@ -659,7 +659,7 @@ Cột **Đăng ký thuế** và **Ngày nộp** lấy từ hồ sơ. Người đ
 Thẻ **Mẫu 20-ĐKT-TH** (cần quyền lập tờ khai thuế TNCN, vì có số định danh) liệt kê người phụ thuộc đang giảm trừ hoặc sắp hết hạn tại tháng xem mà còn *Chưa đăng ký* (đã nộp, chờ kết quả thì không kê lại). Chọn mục ở Bộ lọc:
 
 - **Mục 3.1**: người chưa có MST, đăng ký lần đầu. Cột theo mẫu: họ tên, ngày sinh, quốc tịch, số định danh, hộ chiếu, địa chỉ, quan hệ, tên và MST của nhân viên, thời gian giảm trừ.
-- **Mục 3.2**: người đã có MST. Cột thêm MST người phụ thuộc; ngày sinh, số định danh để trống theo ghi chú của mẫu (chỉ ghi khi thay đổi).
+- **Mục 3.2**: người đã có MST. Cột thêm MST người phụ thuộc; ngày sinh, số định danh ghi đủ như mục 3.1 (kế toán chốt 24/12/2026), thiếu thì cột "Cần bổ sung" nêu. <!-- [2026-12-24 05:45 PM khanhtd] PHASE-044 — kế toán chốt 24/12: E3 ngày lễ, F9 quỹ năng suất trên phần vượt, F12 mục 3.2 ghi đủ (đóng góp) -->
 - Cột **Cần bổ sung** nêu ô hồ sơ còn thiếu (số định danh, ngày sinh, MST nhân viên): sửa ở NSU02 trước khi kê.
 - Quốc tịch, hộ chiếu, địa chỉ, cột (14)–(17) hồ sơ chưa lưu nên để trống; người lập tự điền.
 
@@ -742,11 +742,11 @@ Mỗi kỳ × cửa hàng một quỹ năng suất. Quỹ không vào sổ riên
 
 **Cách tính** (bản mô tả nghiệp vụ §4.3):
 
-- Quỹ = tỷ lệ % × doanh thu thuần được tính × hệ số hao hụt % × hệ số khách hàng bí mật %.
+- Quỹ = tỷ lệ % × **phần doanh thu vượt chỉ tiêu** (doanh thu thuần được tính − chỉ tiêu) × hệ số hao hụt % × hệ số khách hàng bí mật % (kế toán chốt 24/12/2026). Ví dụ: chỉ tiêu 1 tỷ, doanh thu 1,2 tỷ, tỷ lệ 2% → quỹ 2% × 0,2 tỷ = 4.000.000 đ. Không vượt chỉ tiêu thì quỹ = 0, màn nhắc NS_NSU_NO_EXCESS. Quỹ đã duyệt trước ngày đổi giữ số cũ; quỹ nháp bấm lưu lại thì tính theo cách mới. <!-- [2026-12-24 05:45 PM khanhtd] PHASE-044 — kế toán chốt 24/12: E3 ngày lễ, F9 quỹ năng suất trên phần vượt, F12 mục 3.2 ghi đủ (đóng góp) -->
 - Chỉ có quỹ khi đạt từ **ngưỡng** % chỉ tiêu (mặc định 90%). Dưới ngưỡng: quỹ = 0, màn nhắc NS_NSU_BELOW_THRESHOLD.
 - Doanh thu được tính tối đa **trần** % chỉ tiêu (mặc định 150%), màn nhắc NS_NSU_CAPPED.
 - Chia: trọng số = hệ số chức danh × (công thực tế + giờ hỗ trợ / giờ làm việc ngày). Hệ số: cửa hàng trưởng 2,0; phó 1,5; thu ngân / bán hàng 1,0; part-time 0,6. Số mỗi người = quỹ × trọng số / Σ trọng số, làm tròn đồng; phần lẻ dồn vào người có trọng số lớn nhất.
-- Ví dụ §8: quỹ 27.000.000, Σ trọng số 144, cửa hàng trưởng 2,0 × 24 công = 48 → 9.000.000.
+- Ví dụ chia: quỹ 27.000.000, Σ trọng số 144, cửa hàng trưởng 2,0 × 24 công = 48 → 9.000.000.
 
 ### Lập quỹ
 
@@ -873,7 +873,7 @@ Doanh thu hiện nhập tay theo báo cáo: phần mềm kế toán chưa đọc
 | NS_NSU_TIMESHEET_OPEN | Bảng công của cửa hàng chưa chốt | Chốt công ở NSU06 rồi lập quỹ |
 | NS_NSU_EXISTS | Kỳ × cửa hàng đã có quỹ | Mở quỹ đang có, hoặc huỷ quỹ nháp |
 | NS_NSU_TARGET / NS_NSU_REVENUE / NS_NSU_RATE / NS_NSU_THRESHOLD / NS_NSU_CAP / NS_NSU_ADJ / NS_NSU_SOURCE | Số liệu quỹ sai hoặc thiếu nguồn | Sửa ô được tô |
-| NS_NSU_BELOW_THRESHOLD / NS_NSU_CAPPED | Nhắc: dưới ngưỡng (quỹ = 0) / vượt trần | Kiểm lại doanh thu, chỉ tiêu |
+| NS_NSU_BELOW_THRESHOLD / NS_NSU_NO_EXCESS / NS_NSU_CAPPED | Nhắc: dưới ngưỡng (quỹ = 0) / không vượt chỉ tiêu (quỹ = 0) / vượt trần | Kiểm lại doanh thu, chỉ tiêu |
 | NS_NSU_SUPPORT_DAYS | Nhân viên cửa hàng khác được nhập công | Nhập giờ hỗ trợ, để công = 0 |
 | NS_NSU_EMP_UNKNOWN / NS_NSU_LINE_DUP | Nhân viên không có / ngừng dùng / trùng dòng | Bỏ dòng |
 | NS_NSU_NO_WEIGHT | Có quỹ nhưng chưa ai có công | Nhập công rồi Lưu |
@@ -885,8 +885,8 @@ Doanh thu hiện nhập tay theo báo cáo: phần mềm kế toán chưa đọc
 ## 12. Còn chờ kế toán trưởng chốt
 
 - **Thuế (B9)**: hợp đồng thử việc riêng dưới 3 tháng khấu trừ 10% (hiện: có); người uỷ quyền quyết toán có thu nhập nơi khác (ngưỡng bình quân tháng ở thư viện) — hiện máy không kiểm, kế toán tự loại trước khi nhập uỷ quyền; lương net (doanh nghiệp chịu thuế thay) chưa làm.
-- **Nghỉ việc (B10)** — máy đang làm theo mặc định sau, chờ xác nhận: tiền phép = lương HĐ / công chuẩn × ngày (không cộng phụ cấp); lương bình quân tính trợ cấp = lương + phụ cấp tính BHXH theo HĐ của 6 tháng liền kề trước tháng nghỉ; thời gian làm việc tính từ ngày vào làm ở hồ sơ; bồi thường nghỉ trái luật đếm ngày không báo trước theo ngày làm việc; khấu trừ thiếu hụt khi quyết toán không áp trần 30% / tháng (Điều 102); ngày làm việc để tính hạn 14 ngày và báo trước 3 ngày chỉ trừ Chủ nhật (chưa trừ ngày lễ, chưa theo lịch 5 ngày / tuần).
-- **Lương năng suất (B11)** — máy đang làm theo mặc định sau, chờ xác nhận: "tỷ lệ × doanh thu vượt chỉ tiêu" hiểu là tỷ lệ × toàn bộ doanh thu được tính khi đạt ngưỡng (không phải chỉ phần vượt 100%); trần 150% áp lên doanh thu được tính; hai hệ số điều chỉnh nhân thẳng vào quỹ (nhập % tay, chưa có bảng quy đổi tỷ lệ hao hụt / điểm khách hàng bí mật ra hệ số); công thực tế = công hưởng lương − phép năm − lễ (nghỉ việc riêng có lương vẫn tính); 1 công hỗ trợ = giờ làm việc ngày của thư viện (8); thử việc hưởng như chính thức; nhân viên nghỉ trước ngày chốt hưởng theo công thực tế; phần lẻ làm tròn dồn vào người trọng số lớn nhất.
+- **Nghỉ việc (B10)** — máy đang làm theo mặc định sau, chờ xác nhận: tiền phép = lương HĐ / công chuẩn × ngày (không cộng phụ cấp); lương bình quân tính trợ cấp = lương + phụ cấp tính BHXH theo HĐ của 6 tháng liền kề trước tháng nghỉ; thời gian làm việc tính từ ngày vào làm ở hồ sơ; bồi thường nghỉ trái luật đếm ngày không báo trước theo ngày làm việc; khấu trừ thiếu hụt khi quyết toán không áp trần 30% / tháng (Điều 102); ngày làm việc để tính hạn 14 ngày và báo trước 3 ngày trừ Chủ nhật và ngày lễ, Tết khai ở NSU09 (chưa theo lịch 5 ngày / tuần).
+- **Lương năng suất (B11)** — máy đang làm theo mặc định sau, chờ xác nhận: trần 150% áp lên doanh thu được tính; hai hệ số điều chỉnh nhân thẳng vào quỹ (nhập % tay, chưa có bảng quy đổi tỷ lệ hao hụt / điểm khách hàng bí mật ra hệ số); công thực tế = công hưởng lương − phép năm − lễ (nghỉ việc riêng có lương vẫn tính); 1 công hỗ trợ = giờ làm việc ngày của thư viện (8); thử việc hưởng như chính thức; nhân viên nghỉ trước ngày chốt hưởng theo công thực tế; phần lẻ làm tròn dồn vào người trọng số lớn nhất.
 - **Phụ lục 05-1 của 05/QTT**: tiền làm thêm, làm đêm được miễn ghi vào chỉ tiêu nào, kế toán mới chốt là không vào [57]. <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) -->
 - **Q044-8**: công chuẩn cố định (26) hay theo lịch tháng. Hiện mặc định theo lịch, sửa tay được.
 - Số cấp duyệt mặc định (hiện 1 cấp).

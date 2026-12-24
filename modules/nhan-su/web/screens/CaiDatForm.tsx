@@ -147,6 +147,7 @@ export function CaiDatForm() {
       if (it.kind === 'money') { if (v && !(/^\d{1,10}$/.test(v) && Number(v) <= 1_000_000_000)) e[it.name] = 'Số tiền từ 0 đến 1000000000, chỉ gõ chữ số'; continue; }
       if (it.kind === 'hours') { if (v && !(/^\d{1,3}$/.test(v) && Number(v) <= 200)) e[it.name] = 'Số giờ nguyên từ 0 đến 200'; continue; }
       if (it.kind === 'text') { if (v.length > 200) e[it.name] = 'Tối đa 200 ký tự'; continue; } // [2026-12-18 08:46 AM khanhtd] PHASE-044 — G16 / NT-NS-008: chữ tự do (đóng góp)
+      if (it.kind === 'holidays') { const bad = v.split(/[\s,;]+/).filter(Boolean).find((x) => !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(x)); if (bad) e[it.name] = t('nhan-su:hol.bad', { day: bad }); continue; } // E3
       if (it.kind === 'otExempt') { if (v && !['premium', 'library'].includes(v)) e[it.name] = 'Chọn một trong hai cách'; continue; }
       if (it.kind !== 'levels' && v && !/^[A-Za-z0-9._-]{1,64}$/.test(v)) e[it.name] = 'Mã chỉ gồm chữ, số, dấu chấm, gạch nối, gạch dưới';
     }
@@ -197,7 +198,7 @@ export function CaiDatForm() {
           <div className="form-grid" style={{ maxWidth: 'none' }}>
             {g.items.map((it) => (
               <div key={it.name} data-field={it.name}>
-                <Field label={tx(it.label)} hint={it.kind === 'accountSource' ? tx(it.hint) : hintOf(it)}>
+                <Field label={tx(it.label)} hint={it.kind === 'accountSource' || it.kind === 'holidays' ? tx(it.hint) : hintOf(it)}>
                   {it.kind === 'levels'
                     ? <select className={`input${errs[it.name] ? ' o-loi' : ''}`} value={vals[it.name] || '1'} disabled={!writable}
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint}>
@@ -213,7 +214,7 @@ export function CaiDatForm() {
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint}>
                         <option value="premium">Chỉ phần trả cao hơn giờ thường</option><option value="library">Theo thư viện tham số pháp lý</option>
                       </select>
-                    : <input className={`input${errs[it.name] ? ' o-loi' : ''}`} value={vals[it.name] ?? ''} disabled={!writable} placeholder={it.kind === 'text' ? '' : it.kind === 'reason' ? 'Mã lý do' : it.kind === 'mmdd' ? '03-31' : it.name in SO ? String(SO[it.name]) : 'Mã đối tượng'}
+                    : <input className={`input${errs[it.name] ? ' o-loi' : ''}`} value={vals[it.name] ?? ''} disabled={!writable} placeholder={it.kind === 'holidays' ? t('nhan-su:hol.placeholder') : it.kind === 'text' ? '' : it.kind === 'reason' ? 'Mã lý do' : it.kind === 'mmdd' ? '03-31' : it.name in SO ? String(SO[it.name]) : 'Mã đối tượng'}
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint} />}
                 </Field>
                 <div className="muted">{tx(it.hint)}</div>

@@ -1,7 +1,7 @@
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): test thuần luật hồ sơ, hợp đồng lao động; tham số là dữ liệu giả truyền vào (đóng góp)
 import { describe, expect, it } from 'vitest';
 import {
-  canTransit, checkContract, checkEmployee, daysInclusive, expiringSoon, lastDayWithin, monthsOverlap, workdaysInclusive,
+  canTransit, checkContract, checkEmployee, daysInclusive, expiringSoon, lastDayWithin, monthsOverlap, parseHolidays, workdaysInclusive,
   type ContractIn, type EmployeeIn, type OtherContract,
 } from '../api/domain/rules.js';
 
@@ -49,6 +49,8 @@ describe('PHASE-044 B1 — hợp đồng lao động', () => {
   it('đếm ngày', () => {
     expect(daysInclusive('2026-01-01', '2026-03-01')).toBe(60);
     expect(workdaysInclusive('2026-12-07', '2026-12-13')).toBe(6); // T2 → CN: trừ Chủ nhật
+    expect(workdaysInclusive('2026-12-07', '2026-12-13', ['2026-12-08', '2026-12-13'])).toBe(5); // E3: bỏ ngày lễ; lễ rơi Chủ nhật không trừ hai lần
+    expect(parseHolidays(' 2027-01-01, sai;2026-12-30 2027-01-01')).toEqual(['2026-12-30', '2027-01-01']);
     expect(lastDayWithin('2026-01-15', 36)).toBe('2029-01-14');
     expect(lastDayWithin('2026-01-31', 1)).toBe('2026-02-27');
   });

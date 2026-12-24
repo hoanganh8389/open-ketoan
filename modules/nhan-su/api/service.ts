@@ -11,6 +11,7 @@
  */
 // [2026-12-07 08:28 AM khanhtd] PHASE-044 — B1 (S044-3): nghiệp vụ hồ sơ nhân viên, hợp đồng lao động (đóng góp)
 import { Errors, type ActionContext } from '@bizcity/module-sdk';
+import { holidays } from './cai-dat.js';
 import {
   FIXED_TERM_PARAM, MIN_WAGE_PARAM, PROBATION_PARAM, canTransit, checkContract, checkContractShape, checkEmployee, expiringSoon, monthsOverlap,
   type ContractIn, type ContractParams, type EmployeeIn, type Finding, type ProbationLevel,
@@ -91,7 +92,7 @@ export async function regionWages(ctx: ActionContext, at: string): Promise<Regio
 async function contractParams(ctx: ActionContext, c: ContractIn, wageRegion: number): Promise<{ p: ContractParams; checks: Record<string, unknown> }> {
   const minCode = MIN_WAGE_PARAM[wageRegion - 1]!;
   const min = await param(ctx, minCode, c.startDate, 'baseSalary');
-  const p: ContractParams = { minWage: min.value };
+  const p: ContractParams = { minWage: min.value, holidays: await holidays(ctx) }; // [2026-12-24 04:30 PM khanhtd] PHASE-044 — E3: thử việc mức "khác" đếm ngày làm việc bỏ ngày lễ, Tết (đóng góp)
   const used: Record<string, number> = { [minCode]: min.value };
   if (c.kind === 'probation' && c.probationLevel) {
     const code = PROBATION_PARAM[c.probationLevel as ProbationLevel];

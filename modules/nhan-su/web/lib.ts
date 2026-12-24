@@ -283,10 +283,14 @@ export type OrderSuggest = {
 /** Cài đặt của module (GET /cai-dat): tên ngắn → { khoá đầy đủ, giá trị }. Ghi qua PUT /api/v1/settings/values/:key (quyền settings:write). */
 export type Settings = Record<string, { key: string; value: unknown }>;
 /** Nhãn từng khoá cài đặt trên NSU09, theo nhóm. */
-export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' | 'mmdd' | 'otExempt' | 'days' | 'money' | 'hours' | 'text' | 'accountSource' }[] }[] = [
+export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' | 'mmdd' | 'otExempt' | 'days' | 'money' | 'hours' | 'text' | 'accountSource' | 'holidays' }[] }[] = [
   // [2026-12-24 02:30 PM khanhtd] PHASE-044 — B12 §9.4b: nơi tạo tài khoản nhân viên; chữ là khoá i18n (màn dịch qua t()) (đóng góp)
   { title: 'nhan-su:tkwp.cd.title', note: 'nhan-su:tkwp.cd.note', items: [
     { name: 'accountSource', label: 'nhan-su:tkwp.cd.label', hint: 'nhan-su:tkwp.cd.hint', kind: 'accountSource' },
+  ] },
+  // [2026-12-24 04:30 PM khanhtd] PHASE-044 — E3 (kế toán chốt 24/12): ngày lễ, Tết của đơn vị — bỏ khi đếm ngày làm việc (đóng góp)
+  { title: 'nhan-su:hol.title', note: 'nhan-su:hol.note', items: [
+    { name: 'holidays', label: 'nhan-su:hol.label', hint: 'nhan-su:hol.hint', kind: 'holidays' },
   ] },
   // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: số ngày chặn chi chuyển khoản sau khi đổi số tài khoản (đóng góp)
   // [2026-12-17 12:05 PM khanhtd] PHASE-044 — G14 / NT-NS-002: số ngày nhắc trước hạn (đóng góp)

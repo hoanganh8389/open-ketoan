@@ -800,6 +800,23 @@
       "permission": "settings:write",
       "audit": "có",
       "affectsPosting": false
+    },
+    {
+      "key": "bizcity.nhan_su.holidays",
+      "class": "B",
+      "owner": "nhan-su",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.nhan_su.holidays",
+      "schema": "ngày lễ, Tết của đơn vị (E3, kế toán chốt 24/12/2026): ngày YYYY-MM-DD cách nhau dấu phẩy, gồm ngày nghỉ bù — ngày làm việc = không phải Chủ nhật và không nằm trong danh sách này; ngày sai bị bỏ qua; trống = chỉ bỏ Chủ nhật",
+      "valueType": "string",
+      "default": "\"\"",
+      "readBy": "modules/nhan-su/api/cai-dat.ts#holidays (chi-luong.ts, lenh-chi.ts G03; cong-tam-ung.ts; nghi-viec.ts; service.ts thử việc)",
+      "writeBy": "màn NSU09 Cài đặt nhân sự – lương → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
     }
   ]
 }
