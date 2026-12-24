@@ -75,9 +75,9 @@ describe('BL-19 hành trình phiếu chuyển kho', () => {
     expect((await call(ctx, 'POST', `/api/v1/kho/transfers/${p.id}/receive`, { receivedDate: '2026-10-12', lines: [], note: 'Nhận lại' })).status).toBeGreaterThanOrEqual(400);
   });
 
-  // Cửa nạp lõi idempotent theo docKey + version: gửi lại cùng mã, cùng phiên bản mà nội dung khác trả "unchanged", không từ chối, không nói lý do.
-  // Lỗ thuộc lane 1 (packages/kernel cửa nạp). Ca này ghi hiện trạng; nhãn [lỗ còn] giữ UAT49 đỏ cho tới khi lõi từ chối có lý do.
-  it('UAT49 [lỗ còn] gửi trùng mã: cùng mã chứng từ, cùng phiên bản mà nội dung khác — lõi trả unchanged, chưa từ chối', async () => {
+  // Cửa nạp lõi idempotent theo docKey + version: gửi lại cùng mã, cùng phiên bản mà nội dung khác trước đây trả "unchanged", không từ chối, không nói lý do.
+  // [2026-12-24 02:26 PM Johnny Chu - Chu Hoàng Anh] L-233 — lõi đã sửa theo BIZCITY-DOCUMENT-v1 §7.3: từ chối 409 VERSION_CONTENT_MISMATCH; ca này đổi từ ghi hiện trạng [lỗ còn] sang khẳng định đã sửa
+  it('UAT49 [đã sửa L-233] gửi trùng mã: cùng mã chứng từ, cùng phiên bản mà nội dung khác — lõi từ chối 409 có lý do, sổ giữ bản đầu', async () => {
     const leg = (qty: number) => doc({
       docType: 'transfer', leg: 'out', docKey: 'BL19-X-TRUNG', docNo: 'BL19-X-TRUNG', docDate: '2026-10-15', branchCode: 'K1', toBranchCode: 'S1', status: 'received',
       lines: [{ lineKey: 'l1', sku: 'SUA', qty, amount: 0 }], totals: { total: 0 },
@@ -86,9 +86,9 @@ describe('BL-19 hành trình phiếu chuyển kho', () => {
     const lai = await leg(5);
     expect(lai.status, 'gửi lại y hệt: không ghi hai lần').toBeLessThan(300);
     const trung = await leg(7);
-    // Hiện trạng: không ghi đè (vẫn 5), nhưng cũng không báo lý do.
-    expect(trung.status).toBeLessThan(300);
-    expect(trung.body.data.status).toBe('unchanged');
+    // Không ghi đè (vẫn 5) và báo lý do.
+    expect(trung.status).toBe(409);
+    expect(trung.body.error?.details?.reason).toBe('VERSION_CONTENT_MISMATCH');
     const rs = ok<{ rows: any[] }>(await call(ctx, 'GET', '/api/v1/reports/stock-transfers?from=2026-10-15&to=2026-10-15')).rows.filter((x) => x.docNo === 'BL19-X-TRUNG');
     expect(rs.map((x) => x.outQty)).toEqual([5]);
   });

@@ -57,22 +57,23 @@ describe('UAT49 — cùng mã chứng từ, cùng phiên bản: so nội dung', 
     expect(await outQty(b, 'U49-TENANT')).toEqual([9]);
   });
 
-  // ---- ca mong muốn: ĐỎ hôm nay (cửa nạp trả `unchanged`, HTTP 2xx). Phân loại: chờ hợp đồng Kernel (lane 1). ----
-  it.fails('MONG MUỐN: cùng mã + cùng version + nội dung KHÁC ⇒ xung đột có lý do (HTTP ≥ 400), không báo unchanged', async () => {
+  // [2026-12-24 02:23 PM Johnny Chu - Chu Hoàng Anh] L-233 — Kernel đã sửa theo BIZCITY-DOCUMENT-v1 §7.3 (409 VERSION_CONTENT_MISMATCH): ba ca mong muốn đổi it.fails → it cùng PR; tính chất tổng quát ở l233-tinh-chat-cung-ma-cung-phien-ban.test.ts
+  // ---- ca mong muốn (trước L-233 đỏ: cửa nạp trả `unchanged`, HTTP 2xx). ----
+  it('MONG MUỐN: cùng mã + cùng version + nội dung KHÁC ⇒ xung đột có lý do (HTTP ≥ 400), không báo unchanged', async () => {
     ok(await leg(a, 'U49-DIFF', 5));
     const r = await leg(a, 'U49-DIFF', 7);
     expect(r.status, 'phải từ chối: nội dung khác với bản đã có ở cùng phiên bản').toBeGreaterThanOrEqual(400);
     expect(JSON.stringify(r.body)).toMatch(/conflict|xung đột|khác nội dung|version/i);
   });
 
-  it.fails('MONG MUỐN: sau lần gửi nội dung khác bị từ chối, số lượng trong sổ vẫn là bản đầu (5), không đổi, không ghi thêm hàng', async () => {
+  it('MONG MUỐN: sau lần gửi nội dung khác bị từ chối, số lượng trong sổ vẫn là bản đầu (5), không đổi, không ghi thêm hàng', async () => {
     ok(await leg(a, 'U49-KEEP', 5));
     const r = await leg(a, 'U49-KEEP', 7);
     expect(r.status).toBeGreaterThanOrEqual(400); // đỏ ở đây hôm nay: kernel trả 2xx unchanged
     expect(await outQty(a, 'U49-KEEP')).toEqual([5]);
   });
 
-  it.fails('MONG MUỐN: hai lần gửi ĐỒNG THỜI cùng mã + version, nội dung khác nhau ⇒ đúng một lần thắng, lần kia xung đột', async () => {
+  it('MONG MUỐN: hai lần gửi ĐỒNG THỜI cùng mã + version, nội dung khác nhau ⇒ đúng một lần thắng, lần kia xung đột', async () => {
     const [x, y] = await Promise.all([leg(a, 'U49-RACE', 5), leg(a, 'U49-RACE', 8)]);
     const codes = [x.status, y.status].sort((p, q) => p - q);
     expect(codes[0]).toBeLessThan(300);
