@@ -335,7 +335,7 @@ Cột "Phương án" chỉ liệt kê lựa chọn, không chọn thay chủ. Kh
 | B2 | Ngày trước còn chứng từ chờ / lỗi | chặn chốt ngày sau | như vậy | không | — | |
 | B3 | Ca còn mở | chặn | như vậy | không | — | |
 | B4 | Chốt có chứng từ lỗi | trạng thái `chot-loi`; chứng từ khác đã ghi | đóng ≠ chuyển ≠ ghi đủ; hiện posted / pending / error | POS gộp **đóng + chuyển sổ** trong một thao tác | (a) tách: đóng (quyết định) rồi chuyển (ghi), hai trạng thái; (b) giữ gộp, chỉ hiện ba số | |
-| B5 | **Mở lại ngày** | **không có** | U30-06: quyền riêng + lý do, vào lịch sử, không mở kỳ | thiếu hẳn | ai: (a) kế toán trưởng; (b) kế toán trưởng + người thứ hai; cửa hàng trưởng có được không | |
+| B5 | **Mở lại ngày** | **không có thao tác**; quyền `pos:close-day-reopen` đã khai ở `modules/pos/bizcity.module.json` và hằng `REOPEN_PERMISSION` của mô hình BL-30, chưa action nào dùng | U30-06: quyền riêng + lý do, vào lịch sử, không mở kỳ | thiếu hẳn | ai: (a) kế toán trưởng; (b) kế toán trưởng + người thứ hai; cửa hàng trưởng có được không | |
 | B6 | Hai người chốt cùng lúc | khoá `pg_advisory_xact_lock` theo cửa hàng × ngày | U30-07: một quyết định hiệu lực, người kia `REV_CONFLICT` | không (khác cơ chế) | thống nhất mã lỗi (BL-30-UAT §4 câu 4) | |
 | B7 | Ngày kinh doanh, ca qua nửa đêm | ngày theo giờ VN (`business_date`) | L1-C18: mốc cắt theo cửa hàng (ca 22:00–02:00 thuộc một ngày) | khác định nghĩa ngày | (a) mốc cắt riêng mỗi cửa hàng; (b) 00:00 cho mọi nơi | |
 
@@ -352,7 +352,7 @@ Cột "Phương án" chỉ liệt kê lựa chọn, không chọn thay chủ. Kh
 | # | Việc | Hiện trạng | BL-30 yêu cầu | Phương án | Chủ chốt |
 |---|---|---|---|---|---|
 | D1 | Chốt / đóng ngày | `pos:close-day`: owner, kế toán trưởng, kế toán; cửa hàng trưởng cấp thêm ở HT12; vai mẫu `store-lead` (L2-02) | kiểm quyền đúng phút ký (U30-10), gắn ghế / nơi | cửa hàng trưởng mặc định có hay không; bắt buộc gắn ghế (`seat: 'required'`) | |
-| D2 | Mở lại ngày | không có | quyền riêng, khác quyền đóng | xem B5 | |
+| D2 | Mở lại ngày | quyền `pos:close-day-reopen` đã khai, chưa có action | quyền riêng, khác quyền đóng | xem B5 | |
 | D3 | Đánh giá lại sau bill muộn / QR tới hạn | không có | cần người có quyền | cùng quyền đóng hay quyền riêng | |
 
 **Thứ tự đề xuất để chủ chốt:** C1 → B4 → A3/A4 → B1 → B5/D2 → A2 → A6/A8 → B7 → còn lại. C1 và B4 quyết định có một hay hai cơ chế, nên phải chốt trước khi nối mô hình BL-30 vào POS. Sau khi chủ chốt: ghi vào STORE-DAY.md / BL-30-UAT bằng PR tài liệu, rồi mới viết ca API U30 theo từng dòng.
