@@ -221,6 +221,11 @@ describe.skipIf(!HAS)('SEC-08 — phiên vé máy bán chỉ làm việc ở chi
   it('đơn giao, duyệt bán mất mạng, duyệt / từ chối yêu cầu trả: bản ghi CN01 → 403; bản ghi CN02 → qua cổng', async () => {
     for (const b of ['CN01', 'CN02']) {
       const s = b.toLowerCase();
+      // [2026-12-24 12:20 AM Võ Hoàng] SEC-08 — đơn giao và duyệt bán mất mạng cần đơn gốc (khoá ngoại → orders): dựng đơn giả cùng chi nhánh (đóng góp)
+      for (const [id, code] of [[`dlv-${s}`, `${b}DLV1`], [`olr-${s}`, `${b}MM1`]]) {
+        await sql`INSERT INTO mod_pos.orders (tenant_id, order_id, branch_code, code, business_date, status, subtotal, tax_total, total, doc_key, doc_status, snapshot, draft, created_by)
+          VALUES (${tenantId}, ${id}, ${b}, ${code}, ${TODAY}, 'completed', 100000, 0, 100000, ${`pos:${b}:sale:${id}`}, 'posted', '{}'::jsonb, '{}'::jsonb, 'test')`.execute(db);
+      }
       await sql`INSERT INTO mod_pos.deliveries (tenant_id, order_id, branch_code, order_code, business_date, receiver, phone, address, created_by, updated_by)
         VALUES (${tenantId}, ${`dlv-${s}`}, ${b}, ${`${b}GIAO1`}, ${TODAY}, 'Chị Lan', '0911000111', '1 Đường A', 'user:test', 'user:test')`.execute(db);
       await sql`INSERT INTO mod_pos.offline_reviews (tenant_id, order_id, order_code, branch_code, business_date, total, client_total, reasons)
