@@ -198,3 +198,52 @@ Còn thiếu (B2 nhận làm tham số đầu vào của kỳ lương, ghi rõ n
 | Q044-7 | Tháng có thưởng / truy lĩnh: thuế tính trên tổng các lần chi trong tháng (§6.4 bước 3) — bảng lương và đợt thưởng chung một tháng thì đợt sau tính lại thuế của cả tháng? | Có: đợt sau tính trên tổng tháng, trừ số đã khấu trừ ở đợt trước | kế toán thuế |
 | Q044-8 | §3.3 ghi công chuẩn 23, §8 dùng công chuẩn 26 cho cùng người, cùng kỳ. | Theo §8 (26, nghỉ 1 ngày / tuần); công chuẩn lấy từ lịch làm việc ở B6 | HR – C&B |
 | Q044-9 | Hệ thống tài khoản mẫu bắt 3383 · 3384 · 3386 · 3382 · 3335 · 1411 chọn đối tượng, mà bảng lương không có đối tượng đầu phiếu. Mã đối tượng nhân viên (NVDT-…) khác mã DM04 (NV-…), Kernel không suy được. <!-- [2026-12-09 07:05 PM Johnny Chu - Chu Hoàng Anh] PHASE-044 — K-030-3 B3 (Q044-9): đối tượng nhận khoản phải nộp, đối tượng tạm ứng --> | Bảng lương mang `remitTo{insurance, union, tax}` và `lines[].advancePartnerCode` (tuỳ chọn); thiếu mã trên tài khoản bắt buộc thì sổ chặn, không đoán. Module nhân sự giữ mã cơ quan mặc định ở cài đặt (B4) | chủ dự án + kế toán trưởng |
+
+## 9. B12 — nối chấm công POS vào bảng công (thiết kế, chờ duyệt)
+<!-- [2026-12-24 08:38 AM khanhtd] PHASE-044 — B12 (S044-38): chốt thiết kế nối chấm công POS (tgs_time_attendance → open-ketoan-bridge → modules/nhan-su) trước PR mã theo R-FLOW-4; người chỉ đạo chốt 24/12: tài khoản WordPress là gốc, xem gần thời gian thực, open-ketoan là gốc bảng công (đóng góp) -->
+
+Phiếu nghiệp vụ: [NT-NS-018](../../nghiem-thu/nhan-su/NT-NS-018-cham-cong-pos.md). Phụ thuộc một chiều theo P-0 ý 4: POS chấm công tự đứng; cầu nối là kênh; open-ketoan nhận.
+
+### 9.1 Luồng
+
+```text
+POS (tgs_time_attendance)          open-ketoan-bridge                      open-ketoan · modules/nhan-su
+chấm vào / ra, sửa, xoá ──hook──► hàng đợi gửi (thử lại, gửi bù) ──API──► nhan-su.cham-cong-pos.nhan  (lưu lượt, idempotent)
+                                                                           │
+                                                   màn "Chấm công POS" ◄────┤ (làm mới định kỳ)
+                                                                           │
+                                       NSU06 "Lấy công từ POS" ◄────────────┘ chỉ điền ngày nguồn `auto`
+```
+
+### 9.2 Ba phần mã
+
+| Repo | Việc | Ghi chú |
+|---|---|---|
+| `tgs_time_attendance` (WizardTDK) | Phát `do_action('tgs_cc_record_changed', $record_id, $action)` sau mỗi lần ghi / sửa / xoá lượt, chốt / mở chốt tháng | Không đổi luật tính công; không phụ thuộc cầu nối |
+| `open-ketoan-bridge` | Lớp mới nghe hook, dựng lượt (site, `wp:<ID>`, email, ca, ngày, giờ vào / ra, phút muộn / sớm / thêm, số công, trạng thái, `updated_at`), xếp vào hàng đợi đang có, gửi lô | Đi theo hồ sơ mô hình `TGS_Acc_Profile` (bizcity · chain · single); không suy tenant từ khoá. Giữ chỗ theo luật của repo đó |
+| `open-ketoan` · `modules/nhan-su` | Bảng `attendance_punches` (migration module), action nhận lô, màn *Chấm công POS*, ghép tài khoản, nút *Lấy công từ POS* ở NSU06 | Không chạm Kernel, không chạm `packages/*`, không ghi sổ |
+
+### 9.3 Hợp đồng nhận (đề xuất)
+
+- `POST /api/v1/m/nhan-su/cham-cong-pos/luot` — action `nhan-su.cham-cong-pos.nhan`, quyền mới `nhan-su:cham-cong-pos-ghi` (chỉ cấp cho khoá API của cầu nối), `idempotency: 'required'`, `mcp: false`, `ai: 'deny'`, tối đa 500 lượt một lô.
+- Khoá một lượt: (cài đặt / blog, `record_id` của POS). Lượt mang `updated_at`; bản đến sau mà cũ hơn bản đang lưu thì bỏ qua (gửi lệch thứ tự không ghi đè bản mới).
+- Chi nhánh: lấy như cửa nạp POS đang xác định (khoá API / `X-OKT-Blog` đã duyệt → mã chi nhánh); mã chi nhánh trong thân chỉ để đối chiếu, lệch thì từ chối. Cách xác định cụ thể kiểm lại ở PR mã (**UNKNOWN** tới khi đọc đúng mã cửa nạp POS).
+- Lỗi theo R-ERR-1, mã mới dạng `NS_CCPOS_*` thêm ở PR mã.
+
+### 9.4 Ghép tài khoản (tài khoản WordPress là gốc)
+
+1. Lượt mang `wp:<ID>` → tìm `users.external_sub` trong đơn vị → hồ sơ nhân viên đang gắn người dùng đó.
+2. Không thấy: so email lượt với email người dùng đang gắn hồ sơ. Không ghi `external_sub` (chỉ đăng nhập SSO ghi trường này).
+3. Vẫn không thấy: lượt lưu "Chưa ghép"; nhân sự chọn hồ sơ một lần ở màn *Chấm công POS*, open-ketoan nhớ (`wp:<ID>` ↔ hồ sơ) cho các lượt sau.
+4. Hồ sơ NSU02 ở đơn vị dùng đăng nhập WordPress: ô *Tài khoản* cho chọn người dùng đã vào bằng WordPress, thay cho tạo tài khoản mật khẩu (NT-NS-017). Câu hỏi cho chủ dự án: tắt hẳn tạo tài khoản mật khẩu ở đơn vị có khoá SSO, hay để cả hai?
+
+### 9.5 Đổi lượt ra ngày công
+
+Theo NT-NS-018 mục 6 (Q-CC-1…Q-CC-4, chờ kế toán). Ngày điền từ POS mang nguồn mới `pos` (thêm giá trị vào `timesheet_days.source`); `pos` được ghi đè ở lần lấy sau, `manual` / `request` thì không.
+
+### 9.6 Câu hỏi cho chủ dự án
+
+| Mã | Câu hỏi | Đề xuất |
+|---|---|---|
+| Q044-13 | Action nhận từ app ngoài đặt trong `modules/nhan-su` (như trên) hay qua cửa connector chung (`BIZCITY-CONNECTOR-v1`)? | Trong module: dữ liệu không chạm sổ, chỉ nhân sự dùng |
+| Q044-14 | Đơn vị có khoá SSO WordPress: còn cho tạo tài khoản mật khẩu từ hồ sơ (NT-NS-017) không? | Không; chỉ chọn người dùng WordPress |
