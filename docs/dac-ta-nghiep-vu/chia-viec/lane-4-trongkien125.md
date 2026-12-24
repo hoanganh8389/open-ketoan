@@ -16,7 +16,7 @@
 
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
-| BL-05 | Hồ sơ ngoại lệ: giao, nhận, giải trình, kiểm lại, đóng, mở lại | L1-07, L1-09 | UAT35, UAT36, UAT37 | 🟡 <!-- [2026-12-24 04:03 PM kiennt] BL-05 — đang làm, giữ chỗ ở CLAIMS; phần API chờ lane 1 (YC-L1-BL05-1..5, bl-05-thiet-ke.md) (đóng góp) --> |
+| BL-05 | Hồ sơ ngoại lệ: giao, nhận, giải trình, kiểm lại, đóng, mở lại | L1-07, L1-09 | UAT35, UAT36, UAT37 | ⛔ <!-- [2026-12-24 04:34 PM kiennt] BL-05 — chặn, chờ lane 1 (YC-L1-BL05-1..5, bl-05-thiet-ke.md). Đã xong bước 1: #2641 vào dev (589310d06), luật thuần vòng đời và điều kiện đóng, 18/18 ca luật đạt. UAT35, UAT36, UAT37 chưa chạy (cần bảng, API). Mã chưa lên main; trả chỗ (đóng góp) --> <!-- [2026-12-24 04:03 PM kiennt] BL-05 — đang làm, giữ chỗ ở CLAIMS; phần API chờ lane 1 (YC-L1-BL05-1..5, bl-05-thiet-ke.md) (đóng góp) --> |
 | BL-14 | Trung tâm kiểm soát: số theo cây đơn vị, bấm tới chứng từ | BL-02, BL-06, BL-08 | UAT22, UAT23, UAT24 | ✅ <!-- [2026-12-21 07:19 PM kiennt] BL-14 — xong: #2366 (UAT22, UAT23, UAT24 đạt) (đóng góp) --> |
 
 ## B. Tổ chức, phân quyền, công việc
@@ -25,7 +25,7 @@
 |---|---|---|---|---|
 | BL-17 | Việc đúng ghế, đúng phía; thêm nguồn chuyển kho, nộp tiền. Phần hạn làm sau L1-07 | — | UAT30, UAT33 | ✅ <!-- [2026-12-21 04:30 PM kiennt] BL-17 — xong: #2265 (UAT30, UAT33 đạt) (đóng góp) --> |
 | BL-15 | Hồ sơ đơn vị theo ngày, xem trước ảnh hưởng khi đổi cấp | — <!-- [2026-12-21 12:02 AM Nguyễn Văn Thủy] BL-15 — DM16 đã trả chỗ ở CLAIMS ngày 20/12 (dòng KHO13 + DM16), bỏ điều kiện chờ --> | UAT25, UAT26, UAT27 | ☐ |
-| BL-04 | Người lập không tự duyệt phiếu chuyển kho | L1-03 | L4-C01 | ☐ |
+| BL-04 | Người lập không tự duyệt phiếu chuyển kho | L1-03 | L4-C01 | 🟡 <!-- [2026-12-24 04:45 PM kiennt] BL-04 — đang làm, giữ chỗ ở CLAIMS (bl-04-thiet-ke.md) (đóng góp) --> |
 | BL-16 | Giải thích quyền, hạn mức theo người, uỷ quyền theo giờ, quyền lúc ký, trên HT12 | L1-02, L1-04, L1-05 | UAT28, UAT29, UAT31, UAT32 | ☐ |
 
 ## C. Khoá kỳ và BCTC tổng hợp
