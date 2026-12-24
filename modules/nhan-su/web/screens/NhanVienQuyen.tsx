@@ -1,7 +1,7 @@
 /**
  * Khối "Chức vụ và tài khoản đăng nhập" của form hồ sơ NSU02 (NT-NS-017).
  * Chọn chức vụ → nơi làm việc chỉ hiện đơn vị đúng cấp của chức vụ (theo Cơ cấu tổ chức), có ô tìm; email đăng nhập là nháp tới khi người có quyền
- * phân quyền lưu hồ sơ (khi đó máy tạo tài khoản ở Người dùng HT01 và gán vai của chức vụ tại nơi làm việc).
+ * phân quyền lưu hồ sơ (khi đó máy tạo tài khoản ở Quản lý người dùng HT12 và gán vai của chức vụ tại nơi làm việc).
  */
 // [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: chọn chức vụ, nơi làm việc theo cấp, email đăng nhập ở hồ sơ (đóng góp)
 // [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: nghỉ việc / ngừng dùng → khối chỉ đọc, nút Thu hồi quyền và khoá tài khoản (đóng góp)
@@ -82,7 +82,8 @@ export function NhanVienQuyen({ value, onChange, employee, positions, units, edi
         <div><Field label={t('nhan-su:nvq.state')}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <span className={`badge ${state === 'active' ? 'badge-ok' : state === 'pending' || state === 'revoke' ? 'badge-warn' : ''}`}>{t(`nhan-su:nvq.st_${state}`)}</span>
-            <a href="/cau-hinh/nguoi-dung" target="_blank" rel="noreferrer">{t('nhan-su:nvq.open_users')}</a>
+            {/* [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#36 — mở thẳng Quản lý người dùng (HT12) (đóng góp) */}
+            <a href="/app/phan-quyen/vai-tro" target="_blank" rel="noreferrer">{t('nhan-su:nvq.open_users')}</a>
           </div>
         </Field></div>
         {leaving

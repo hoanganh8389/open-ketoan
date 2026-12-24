@@ -11,7 +11,7 @@ import { useT } from '@bizcity/web-shell/i18n';
 import { api, errorText } from '@/lib/api';
 import { lyDoBanGiao, quyenBanGiao } from '@/lib/phieu-do-may-chu';
 import { HopThoaiChung } from '@/components/khung/HopThoaiChung';
-import { banGiaoPhieuDo, dongBoPhieuDo, mayChuCoPhieuDo, nhanPhieuDo, useBanGiu, useDuocGiao, type GiuHopThoai } from './WindowDock';
+import { banGiaoPhieuDo, dongBoPhieuDo, laPhieuDo, mayChuCoPhieuDo, nhanPhieuDo, useBanGiu, useDuocGiao, type GiuHopThoai } from './WindowDock';
 
 function DongCuaToi({ r, nguoi, giaoDuoc }: { r: GiuHopThoai; nguoi: { id: string; fullName: string }[]; giaoDuoc: boolean }) {
   const { t } = useT();
@@ -26,29 +26,31 @@ function DongCuaToi({ r, nguoi, giaoDuoc }: { r: GiuHopThoai; nguoi: { id: strin
     } finally { setDang(false); }
   };
   return (
-    <li className="bl24-dong" data-key={r.key}>
+    // [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#34 — tên phiếu, ô chọn người nhận, nút Giao cách nhau (đóng góp)
+    <li className="bl24-dong" data-key={r.key} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '4px 0' }}>
       <b>{r.label}</b>
       {r.noi?.branchCode && <span className="muted"> · {t('phieudo:noi', { noi: `${r.noi.branchCode}${r.noi.warehouse ? ` / ${r.noi.warehouse}` : ''}` })}</span>}
       {r.may?.choNhan ? <span className="badge badge-warn"> {t('phieudo:cho_nhan')}</span> : !r.may?.daLen && <span className="badge badge-gray"> {t('phieudo:chua_len')}</span>}
       {giaoDuoc && !r.may?.choNhan && (
-        <span className="bl24-giao">
+        <span className="bl24-giao" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
           {nguoi.length
-            ? <select className="select input" aria-label={t('phieudo:nguoi_nhan')} value={to} onChange={(e) => setTo(e.target.value)}>
+            ? <select className="select input" style={{ width: 'auto', minWidth: 180 }} aria-label={t('phieudo:nguoi_nhan')} value={to} onChange={(e) => setTo(e.target.value)}>
               <option value="">{t('phieudo:chon_nguoi')}</option>
               {nguoi.map((n) => <option key={n.id} value={n.id}>{n.fullName}</option>)}
             </select>
-            : <input className="input" aria-label={t('phieudo:ma_nguoi')} placeholder={t('phieudo:ma_nguoi')} value={to} onChange={(e) => setTo(e.target.value)} />}
+            : <input className="input" style={{ width: 'auto', minWidth: 180 }} aria-label={t('phieudo:ma_nguoi')} placeholder={t('phieudo:ma_nguoi')} value={to} onChange={(e) => setTo(e.target.value)} />}
           <button type="button" className="btn btn-sm" disabled={dang || !/^\d{1,18}$/.test(to.trim())} title={dang ? t('phieudo:dang_giao') : !/^\d{1,18}$/.test(to.trim()) ? t('phieudo:giao_tip') : undefined} onClick={() => void giao()}>{t('phieudo:giao')}</button>
         </span>
       )}
-      {loi && <div className="text-bad" role="alert">{loi}</div>}
+      {loi && <div className="text-bad" role="alert" style={{ flexBasis: '100%' }}>{loi}</div>}
     </li>
   );
 }
 
 export function BanGiaoPhieuDo({ onClose, ketPhien }: { onClose: () => void; /** Mở khi bấm Đăng xuất: nút Kết phiên đẩy phiếu dở lên rồi đăng xuất. */ ketPhien?: () => void }) {
   const { t } = useT();
-  const ban = useBanGiu();
+  // [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#35 — phiếu chỉ mở xem (không sửa) không nằm trong danh sách phiếu dở (đóng góp)
+  const ban = useBanGiu().filter(laPhieuDo);
   const giao = useDuocGiao();
   const [coMay, setCoMay] = useState(mayChuCoPhieuDo());
   const [loi, setLoi] = useState<string | null>(null);

@@ -1,4 +1,5 @@
 // @bizcity-layer K kernel/posting
+// [2026-12-24 05:01 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt S048-20 trả nợ nội bộ (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-19 07:09 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: một hàm phân loại cặp đơn vị công nợ nội bộ same / different / unresolved, tách khỏi nhóm giá vốn (thiết kế 19)
 /**
  * Hai chi nhánh của một nghiệp vụ nội bộ (chuyển kho, chuyển tiền) có cùng ĐƠN VỊ CÔNG NỢ NỘI BỘ không — quyết định ghi qua
@@ -156,10 +157,24 @@ export function receivingCounterAccount(resolver: AccountResolver, d: UnitDecisi
   return d?.policy === 'mapping' && d.state === 'different' ? resolver.defaultAccount('internal_payable', 'tài khoản phải trả nội bộ') : sendingAccount;
 }
 
+// [2026-12-24 05:01 AM Nguyễn Văn Thủy] S048-20 — cặp tài khoản phiếu chuyển tiền khác đơn vị theo mục đích: cấp tiền (mặc định) / trả nợ nội bộ (đóng góp)
+/**
+ * [bên chuyển ghi Nợ, bên nhận ghi Có] của phiếu chuyển tiền giữa hai đơn vị công nợ khác nhau (PHASE-048 · 24 §2, phương án A).
+ * `funding` hoặc không gửi = cấp tiền, mở công nợ mới: [phải thu nội bộ, phải trả nội bộ] — như trước.
+ * `settlement` = trả nợ nội bộ đang có: [phải trả nội bộ, phải thu nội bộ] — bên trả giảm phải trả, bên nhận giảm phải thu.
+ * Lý do trên chứng từ không đổi tài khoản.
+ */
+export function internalTransferPair(resolver: AccountResolver, purpose: 'funding' | 'settlement' | undefined): [string, string] {
+  const ir = resolver.defaultAccount('internal_receivable', 'tài khoản phải thu nội bộ');
+  const ip = resolver.defaultAccount('internal_payable', 'tài khoản phải trả nội bộ');
+  return purpose === 'settlement' ? [ip, ir] : [ir, ip];
+}
+
+// [2026-12-24 05:01 AM Nguyễn Văn Thủy] S048-20 — câu lỗi thiếu ánh xạ đơn vị công nợ trỏ sang màn TI16 thay DM02 (Q4b) (đóng góp)
 export function unresolvedMessage(d: UnitDecision, from: string, to: string | null | undefined): string {
   if (d.reason === 'missing_counter') return `Chưa xác định được chi nhánh bên kia (${to || 'không ghi mã'}) của phiếu có giá trị. Thêm chi nhánh hoặc khai mã tham chiếu ở DM02 rồi định khoản lại; hệ thống không tự coi là cùng đơn vị.`;
   const who = d.reason.startsWith('to_') ? (to ?? 'bên kia') : d.reason.startsWith('from_') ? from : `${from} ↔ ${to ?? '?'}`;
-  return `Chưa xác định được đơn vị công nợ nội bộ của ${who} tại ngày ${d.date} (${d.reason}). Khai đơn vị công nợ nội bộ ở Cơ cấu tổ chức (DM02) rồi định khoản lại; hệ thống không tự coi là cùng đơn vị.`;
+  return `Chưa xác định được đơn vị công nợ nội bộ của ${who} tại ngày ${d.date} (${d.reason}). Khai đơn vị công nợ nội bộ ở màn Đơn vị công nợ nội bộ (TI16) rồi định khoản lại; hệ thống không tự coi là cùng đơn vị.`;
 }
 
 /** Chặn ghi bút toán suy đoán khi chưa phân loại được (cửa nạp: sự việc lưu ở trạng thái lỗi, định khoản lại được). */

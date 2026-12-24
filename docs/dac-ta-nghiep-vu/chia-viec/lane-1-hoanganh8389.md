@@ -49,7 +49,7 @@
 | L1-11 | Mục đích chuyển tiền nội bộ ở hợp đồng (open-silk #849) | — | L1-C11 | ✅ |
 | BL-03 | Một lần thanh toán đến từ phiếu bán và phiếu thu chỉ ghi tiền một lần; chốt thiết kế trước vì chạm cửa nạp | — | L1-C12 | ☐ |
 | L1-12 | Chốt thiết kế và migration cho phiếu làm dở trên máy chủ; gắn `core.me.meta` và `core.views.shared` vào app | — | L1-C13 | ✅ |
-| L1-13 | Chốt hợp đồng mã ca bán trên phiếu nộp tiền (open-pos gửi) và dòng sao kê ngân hàng | — | L1-C14 | 🟡 |
+| L1-13 | Chốt hợp đồng mã ca bán trên phiếu nộp tiền (open-pos gửi) và dòng sao kê ngân hàng | — | L1-C14 | 🟡 <!-- [2026-12-23 02:31 PM Johnny Chu - Chu Hoàng Anh] L1-13 — tài liệu bàn giao + 9 ca ở cửa nạp thật đã vào main (#2533, L1-13-HOP-DONG-CA-NOP-SAO-KE.md); L1-C14 còn nửa nối đúng ca ở BL-07 (lane 3) -->|
 
 ## E. Trust Framework bổ sung · 1%
 
@@ -61,7 +61,7 @@
 
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
-| BL-30 | Đóng ngày theo cửa hàng (Store Day), khác khoá kỳ; viết ca nghiệm thu trước khi làm <!-- [2026-12-21 07:11 PM Johnny Chu - Chu Hoàng Anh] BL-30 — ca nghiệm thu viết trước khi làm, theo STORE-DAY.md §1–§2 --> | BL-03, BL-08, BL-18 | L1-C18, L1-C19, L1-C20, L1-C21, L1-C22, L1-C23, L1-C24, L1-C25, L1-C26 | ☐ |
+| BL-30 | Đóng ngày theo cửa hàng (Store Day), khác khoá kỳ; viết ca nghiệm thu trước khi làm <!-- [2026-12-21 07:11 PM Johnny Chu - Chu Hoàng Anh] BL-30 — ca nghiệm thu viết trước khi làm, theo STORE-DAY.md §1–§2 --> | BL-03, BL-08, BL-18 | L1-C18, L1-C19, L1-C20, L1-C21, L1-C22, L1-C23, L1-C24, L1-C25, L1-C26 | 🟡 <!-- [2026-12-23 02:31 PM Johnny Chu - Chu Hoàng Anh] BL-30 — mô hình thuần + U30-16 + hợp đồng nháp store-day@0-nhap đã vào main (#2529); chưa nối luồng thật, chờ BL-03, BL-08 mức quầy/ca, BL-18 và chủ chốt BL-30-UAT §4 -->|
 | L1-15 | Duyệt và phát hành phần VFER / UIF của lane 2 trong lõi | — | — | ☐ |
 | L1-16 | Phát hành bản open-silk có Δ1 tới Δ4 và che trường | L1-02, L1-03, L1-05, L1-06, L1-07 | L1-C16 | ✅ |
 | L1-17 | Đưa bản đó vào open-ketoan, diễn tập trên bản sao cơ sở dữ liệu <!-- [2026-12-21 11:22 PM Johnny Chu - Chu Hoàng Anh] L1-17 — ghim 0.9.9; diễn tập đạt, số đo ở PR --> | L1-16 | L1-C17 | ✅ |

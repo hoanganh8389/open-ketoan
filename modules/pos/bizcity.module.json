@@ -179,6 +179,16 @@
         "chief_accountant"
       ],
       "risk": "high"
+    },
+    {
+      "key": "pos:shift-deposit-confirm",
+      "label": "Ghi số thực nhận phiếu nộp tiền của ca bán (BL-07): nối phiếu nộp cũ không mã ca vào ca, lệch thì lập hồ sơ ngoại lệ",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "high"
     }
   ],
   "data": {
@@ -260,6 +270,8 @@
     "pos.admin.dashboard",
     "pos.admin.settings",
     "pos.admin.shift-journal",
+    "pos.admin.shift-reconcile",
+    "pos.admin.shift-deposit-receive",
     "pos.report.data-completeness",
     "pos.order.qr-confirm",
     "pos.order.qr-renew",

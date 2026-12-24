@@ -1164,17 +1164,18 @@ tr.dgrid-filter input { height: 22px; border-color: #e3d9a8; border-radius: 2px;
    Vùng có nút sửa riêng (bảng giá mua…) gắn data-view-ok: không bị khoá theo hộp thoại. */
 .modal-viewing { margin-left: 10px; vertical-align: middle; font-weight: 600; }
 .modal.is-locked .modal-body :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-view-ok]):not([data-view-ok] *),
-.view-plain :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+.view-plain :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-view-ok]):not([data-view-ok] *) {
   background: transparent !important; border-color: transparent !important; box-shadow: none !important; appearance: none; -webkit-appearance: none;
   color: var(--ink-900, #1b2733); -webkit-text-fill-color: var(--ink-900, #1b2733); opacity: 1; cursor: default; padding-left: 2px; }
-:is(.modal.is-locked .modal-body, .view-plain) select:not([data-view-ok]) { background-image: none !important; }
+/* [2026-12-23 02:45 PM Nguyễn Văn Thủy] LOI-HDSD-#12 #60 — vùng đánh dấu data-view-ok (thẻ Bút toán, khối người mua hoá đơn) trên phiếu đang xem giữ nút / ô bình thường như hộp thoại đang xem (đóng góp) */
+:is(.modal.is-locked .modal-body, .view-plain) select:not([data-view-ok]):not([data-view-ok] *) { background-image: none !important; }
 /* Vùng có nút sửa riêng (data-view-ok, ví dụ bảng giá mua đang sửa trong form mặt hàng đang xem) giữ ô nhập bình thường. */
-:is(.modal.is-locked .modal-body :is(input, textarea):not([data-view-ok] *), .view-plain :is(input, textarea))::placeholder { color: transparent; -webkit-text-fill-color: transparent; }
-:is(.modal.is-locked .modal-body input:not([data-view-ok] *), .view-plain input)::-webkit-calendar-picker-indicator { display: none; }
-:is(.modal.is-locked .modal-body input[type="date"]:not([data-view-ok] *), .view-plain input[type="date"]):is([value=""], :not([value]))::-webkit-datetime-edit { color: transparent; -webkit-text-fill-color: transparent; }
+:is(.modal.is-locked .modal-body :is(input, textarea):not([data-view-ok] *), .view-plain :is(input, textarea):not([data-view-ok] *))::placeholder { color: transparent; -webkit-text-fill-color: transparent; }
+:is(.modal.is-locked .modal-body input:not([data-view-ok] *), .view-plain input:not([data-view-ok] *))::-webkit-calendar-picker-indicator { display: none; }
+:is(.modal.is-locked .modal-body input[type="date"]:not([data-view-ok] *), .view-plain input[type="date"]:not([data-view-ok] *)):is([value=""], :not([value]))::-webkit-datetime-edit { color: transparent; -webkit-text-fill-color: transparent; }
 :is(.modal.is-locked .modal-body, .view-plain) :is(input[type="checkbox"], input[type="radio"]) { pointer-events: none; opacity: 1; }
 .modal.is-locked .modal-body button:not(.tab):not(.btn-help):not([data-view-ok]):not([data-view-ok] *),
-.view-plain button:not(.tab):not(.btn-help):not([data-view-ok]):not(.modal-mask *) { opacity: .45; cursor: not-allowed; }
+.view-plain button:not(.tab):not(.btn-help):not([data-view-ok]):not([data-view-ok] *):not(.modal-mask *) { opacity: .45; cursor: not-allowed; }
 .view-plain td, .modal.is-locked .modal-body td { vertical-align: middle; }
 /* ---------------- Kéo giãn cột mọi bảng (lib/colResize.ts) ---------------- */
 body.col-resize-hover, body.col-resize-hover th, body.col-resizing, body.col-resizing * { cursor: col-resize !important; }
@@ -1228,7 +1229,7 @@ body.col-resizing th::after { background: var(--brand-500) !important; }
 .input, .select, textarea.input { border-color: #b7c7da; }
 /* Chế độ xem: ô nhập thành "ô giá trị" — nền nhạt, viền mờ, vẫn thấy rõ từng ô (không trắng xoá). */
 .modal.is-locked .modal-body :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-view-ok]):not([data-view-ok] *),
-.view-plain :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+.view-plain :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):not([data-view-ok]):not([data-view-ok] *) {
   background: #f5f8fc !important; border: 1px solid #e1e8f1 !important; border-radius: 4px; padding-left: 8px; }
 .view-plain table :is(input, select) { background: transparent !important; border-color: transparent !important; }
 /* Khung cuộn cho danh sách dài: tiêu đề bảng đứng yên khi cuộn (dùng cho mọi bảng có thể rất nhiều dòng). */

@@ -6,7 +6,7 @@
  */
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -21,6 +21,8 @@ import { ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
 // [2026-12-15 11:17 AM Võ Hoàng] PHASE-047 — S047-40: §3g — ô "Chỉ dòng lệch" (trai), chip Tình trạng và chip Hoá đơn dưới thanh → ngăn Bộ lọc (đóng góp)
 import { useT } from '@bizcity/web-shell/i18n';
 import { num } from '@/lib/format';
+// [2026-12-23 11:55 PM Nguyễn Văn Thủy] BL-09 — thẻ So bốn bên (đặt / nhận / hoá đơn / đã trả, phần chờ chốt, nơi ghi tồn) (đóng góp)
+import { SoBonBen } from './SoBonBen';
 
 type State = 'du' | 'thieu' | 'thua' | 'ngoai_don' | 'doi_ma';
 interface Rec { id: string; docNo: string; docDate: string; status: string; sku: string; qty: number; unit: string; price: number }
@@ -49,9 +51,11 @@ export function DoiChieuDonPage() {
   const [state, setState] = useState<'' | State | 'lech_gia' | 'cho'>('');
   const [onlyDiff, setOnlyDiff] = useState(true);
   const [hdF, setHdF] = useState<'' | InvState | 'chua_du'>('');
+  const [xem, setXem] = useState<'ma' | 'bon-ben'>(params.get('xem') === 'bon-ben' ? 'bon-ben' : 'ma');
   const bl = useBoLoc({ partner, onlyDiff, state, hdF }, (v) => { setPartner(v.partner); setOnlyDiff(v.onlyDiff); setState(v.state); setHdF(v.hdF); },
     { partner: '', onlyDiff: true, state: '' as typeof state, hdF: '' as typeof hdF });
   const nb = useNutBang();
+  const qc = useQueryClient();
   const q = useQuery({ queryKey: ['mua-hang', 'order-reconcile', from, to, partner], queryFn: () => api.get<Res>(`${P}/order-reconcile`, { from: from || undefined, to: to || undefined, partnerCode: partner || undefined }) });
   const rows = (q.data?.rows ?? []).filter((r) => (!onlyDiff || hdF || isDiff(r)) && (!hdF || (hdF === 'chua_du' ? r.invoice?.state === 'chua_co' || r.invoice?.state === 'mot_phan' : r.invoice?.state === hdF)) && (!state || (state === 'lech_gia' ? priceOff(r) : state === 'cho' ? r.pending > 0 : r.state === state)))
     .map((r, i) => ({ ...r, key: `${r.orderId || r.receipts[0]?.id}-${r.sku}-${i}` }));
@@ -89,7 +93,11 @@ export function DoiChieuDonPage() {
       <PageHeader title="Đối chiếu đơn đặt hàng và phiếu nhập kho" code="MH21" helpKey="mua-hang-doi-chieu"
         subtitle="Theo vết từng đơn đặt: đặt bao nhiêu, đã nhận / đang chờ, giao thiếu, thừa, mã ngoài đơn, đổi mã, lệch giá — kèm phiếu nhập ngoài đơn" />
       <div className="card">
-        <ThanhDanhSach huongDan="mua-hang-doi-chieu" lamMoi={() => void q.refetch()} bang={nb} inDs={false}
+        <div className="tabs" style={{ marginBottom: 6 }}>
+          <button type="button" className={`tab ${xem === 'ma' ? 'active' : ''}`} onClick={() => setXem('ma')} title="Đặt / đã nhận / đang chờ / chênh / lệch giá theo từng mã">Theo mã</button>
+          <button type="button" className={`tab ${xem === 'bon-ben' ? 'active' : ''}`} onClick={() => setXem('bon-ben')} title="Đặt, nhận, hoá đơn, đã trả trên cùng đơn; phần khớp, phần chờ chốt, nơi ghi tồn">So bốn bên</button>
+        </div>
+        <ThanhDanhSach huongDan="mua-hang-doi-chieu" lamMoi={() => { void q.refetch(); void qc.invalidateQueries({ queryKey: ['mua-hang', 'order-four-way'] }); }} bang={nb} inDs={false}
           ky={{ from, to, onChange: (a, b) => { setFrom(a); setTo(b); } }}
           boLoc={bl.boLoc(<>
             <PartnerPicker kind="supplier" value={bl.nhap.partner} onChange={(v) => bl.dat('partner', v)} placeholder="Mọi nhà cung cấp" />
@@ -107,11 +115,13 @@ export function DoiChieuDonPage() {
               </select></div>
             {q.data && <span className="muted" style={{ fontSize: 12 }}>{q.data.orders} đơn đã duyệt · {q.data.outsideReceipts} phiếu nhập ngoài đơn trong kỳ</span>}
           </>)} />
+        {xem === 'bon-ben' ? <SoBonBen from={from} to={to} partner={partner} /> : <>
         <ErrorBox error={q.error ? errorText(q.error) : null} />
         {q.isLoading ? <Loading /> : (
           <DataGrid gon columnsRef={nb.cot} storageKey="mh-doi-chieu-don" exportName="doi-chieu-don-dat-phieu-nhap" exportRef={nb.xuat} rows={rows} rowKey={(r) => r.key} columns={columns}
             emptyText={onlyDiff ? 'Không có dòng lệch — mọi đơn trong kỳ đã giao đủ, đúng giá' : 'Không có đơn đặt / phiếu nhập ngoài đơn trong kỳ'} />
         )}
+        </>}
       </div>
     </>
   );

@@ -324,6 +324,10 @@ export const vatReturnService = {
     const built = await vatReturnService.build(auth, { ...q });
     const latest = built.saved;
     if (!latest || latest.status !== 'final') throw Errors.conflict('Kỳ này chưa có tờ khai lưu chính thức: lập và lưu tờ khai lần đầu trước');
+    // [2026-12-23 10:00 PM Nguyễn Văn Thủy] LOI-HDSD-#22 — giữ các ô nhập tay của lần khai mới nhất ([22], [37], [38]…); ô gửi kèm (nếu có) đè lên.
+    // Trước đây màn danh sách gửi manual = {} nên các ô này về 0, giải trình 01/KHBS và tiền chậm nộp sai (đóng góp)
+    const manual: Partial<Record<ManualKey, number>> = { ...built.manual, ...q.manual };
+    q = { ...q, manual };
     const values = computeForm(built.auto, q.manual);
     const khbs = buildSupplement({ kind: q.periodKind, year: q.year, period: q.period, declared: latest.values, adjusted: values, payDate: q.payDate });
     const revision = latest.revision + 1;
