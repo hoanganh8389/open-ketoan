@@ -7,7 +7,7 @@
  * Tạo mới: cùng form 8 loại của BH18 (old-types) chia 4 bước — 1 Loại, mã, tên · 2 Thời gian, điều kiện đơn · 3 Cửa hàng áp,
  * lượt mỗi khách · 4 Cách tính (bảng hàng / quà thêm bằng quét mã). Ô nâng cao của BH18 (hạng thẻ, nhóm hàng, khách bắt buộc,
  * hạch toán thủ công, ưu tiên, trần NĐ81, ĐVT khác đơn vị nhỏ nhất, nhiều combo, chọn kênh cụ thể) sửa trên máy tính.
- * Nút: Ghi nháp / Gửi duyệt cần settings:write như BH18; Duyệt và phát hành cần nút Duyệt chương trình của BH18.
+ * Nút: Ghi nháp / Gửi duyệt cần settings:write như BH18 (luôn hiện, kể cả người có quyền duyệt); Duyệt và phát hành cần thêm nút Duyệt chương trình của BH18.
  * ============================================================================================================================
  */
 import { useState } from 'react';
@@ -297,11 +297,14 @@ export function CtkmMoiDiDong() {
             <button type="button" className="dd-nut" disabled={!!loiDau(buoc)} title={loiDau(buoc)} onClick={() => setBuoc((buoc + 1) as Buoc)}>{t(`didong:ct.tiep_${buoc + 1}`)}</button>
           </div>
         ) : (
-          <div className="dd-chan-ngang">
-            <button type="button" className="dd-nut dd-nut-phu" disabled={!duocGhi || !!chan} title={!duocGhi ? t('didong:ct.khong_quyen_ghi') : chan} onClick={() => ghi.mutate('nhap')}>{t('didong:nm.ghi_nhap')}</button>
-            {duocDuyet ? <button type="button" className="dd-nut" disabled={!duocGhi || !!chan} title={!duocGhi ? t('didong:ct.khong_quyen_ghi') : chan} onClick={() => ghi.mutate('duyet')}>{t('didong:ct.duyet_phat_hanh')}</button>
-              : <button type="button" className="dd-nut" disabled={!duocGhi || !!chan} title={!duocGhi ? t('didong:ct.khong_quyen_ghi') : chan} onClick={() => ghi.mutate('gui')}>{t('didong:nm.gui_duyet')}</button>}
-          </div>
+          <>
+            {/* [2026-12-24 12:29 PM kiennt] NT-HT-007 — sửa sau GĐ3: như chân form BH18 — Gửi duyệt luôn có; người có quyền duyệt thêm Duyệt và phát hành (hàng trên, nút chính) (đóng góp) */}
+            {duocDuyet && <button type="button" className="dd-nut" disabled={!duocGhi || !!chan} title={!duocGhi ? t('didong:ct.khong_quyen_ghi') : chan} onClick={() => ghi.mutate('duyet')}>{t('didong:ct.duyet_phat_hanh')}</button>}
+            <div className="dd-chan-ngang">
+              <button type="button" className="dd-nut dd-nut-phu" disabled={!duocGhi || !!chan} title={!duocGhi ? t('didong:ct.khong_quyen_ghi') : chan} onClick={() => ghi.mutate('nhap')}>{t('didong:nm.ghi_nhap')}</button>
+              <button type="button" className={duocDuyet ? 'dd-nut dd-nut-phu' : 'dd-nut'} disabled={!duocGhi || !!chan} title={!duocGhi ? t('didong:ct.khong_quyen_ghi') : chan} onClick={() => ghi.mutate('gui')}>{t('didong:nm.gui_duyet')}</button>
+            </div>
+          </>
         )}
       </footer>
     </div>
