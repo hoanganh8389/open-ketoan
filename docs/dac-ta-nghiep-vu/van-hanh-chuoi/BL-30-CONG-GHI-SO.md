@@ -44,7 +44,7 @@ Không gộp thành một cờ. `pending`, `closed`, `received`, `unchanged` kh�
 
 ## 3. Cổng (Kernel Posting Gate)
 
-Một hàm `storeDayGate` trong `packages/kernel/src/modules/store-day/`. `postDocumentInner` gọi nó **một lần**, trước bước định khoản.
+Một hàm `storeDayGate` trong thư mục Kernel mới `store-day` (đề xuất, chưa tách: `packages/kernel/src/modules/store-day/`). `postDocumentInner` gọi nó **một lần**, trước bước định khoản.
 
 **Phạm vi.** Chứng từ thuộc phạm vi khi đơn vị bật phạm vi nghiêm cho chi nhánh đó, và `docKey` mang tiền tố nguồn trong phạm vi (mặc định `pos:`). Không có dòng phạm vi ⇒ cổng không làm gì. **Mặc định: tắt cho mọi đơn vị**, nên không đổi hành vi hiện hành.
 
