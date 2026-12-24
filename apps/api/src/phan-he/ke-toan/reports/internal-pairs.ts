@@ -1,4 +1,5 @@
 // @bizcity-layer D modules/ke-toan
+// [2026-12-24 05:55 PM Nguyễn Văn Thủy] LOAI-TRU — xuất unitNames cho Bảng loại trừ nội bộ (đóng góp)
 // [2026-12-20 08:40 PM Nguyễn Văn Thủy] BL-02 — công nợ nội bộ từng chiều, từng chứng từ cho thẻ B TC02: đọc chính sách đơn vị công nợ theo ngày, gọi hàm 0260, không tính lại sổ
 /**
  * Đối soát công nợ nội bộ cho màn TC02 thẻ B (BL-02, M10).
@@ -39,7 +40,7 @@ export function pairStatus(state: string, exceptionCount: number): PairStatus {
 const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
 /** Tên đơn vị theo căn cứ: nhóm giá vốn đọc accounting_units, đơn vị công nợ đọc branches. Mã "?<chi nhánh>" = chưa xác định. */
-async function unitNames(tenantId: string, basis: Basis, codes: string[]) {
+export async function unitNames(tenantId: string, basis: Basis, codes: string[]) {
   const plain = [...new Set(codes.map((c) => c.replace(/^\?/, '')))];
   if (!plain.length) return new Map<string, string>();
   const [units, branches] = await Promise.all([
