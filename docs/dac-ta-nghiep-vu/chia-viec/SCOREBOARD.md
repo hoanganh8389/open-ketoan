@@ -11,7 +11,7 @@
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **95,1** | 15 / 19 | 4 | 13 / 0 / 13 | — | Ghi xong nhưng ca chưa đạt: L1-16, L1-17 |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **89,3** | 9 / 15 | 4 | 12 / 0 / 0 | L2-02 | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **84,7** | 10 / 12 | 1 | 24 / 1 / 4 | — | Có ca đỏ: UAT49 |
-| [4 · TrongKien125](lane-4-trongkien125.md) | **54,1** | 6 / 11 | 0 | 14 / 1 / 11 | BL-05, BL-15, BL-04, BL-16 | Có ca đỏ: L4-C01 |
+| [4 · TrongKien125](lane-4-trongkien125.md) | **55,9** | 6 / 11 | 1 | 14 / 1 / 11 | BL-15, BL-16 | Có ca đỏ: L4-C01 |
 
 ## Việc đang chặn lane khác
 
@@ -112,17 +112,17 @@ Làm trước những việc ở đầu bảng.
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
 | A. Kiểm soát và xử lý ngoại lệ | chưa giao | 50 | 1 / 2 | 3 / 6 |
-| B. Tổ chức, phân quyền, công việc | chưa giao | 22 | 1 / 4 | 2 / 10 |
+| B. Tổ chức, phân quyền, công việc | chưa giao | 27 | 1 / 4 | 2 / 10 |
 | C. Khoá kỳ và BCTC tổng hợp | chưa giao | 100 | 2 / 2 | 7 / 7 |
 | D. Trạng thái dữ liệu và nhật ký | chưa giao | 66,7 | 2 / 3 | 2 / 3 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
-| BL-05 | ☐ | — | UAT35 chưa chạy, UAT36 chưa chạy, UAT37 chưa chạy |
+| BL-05 | ⛔ | — | UAT35 chưa chạy, UAT36 chưa chạy, UAT37 chưa chạy |
 | BL-14 | ✅ | — | UAT22 đạt, UAT23 đạt, UAT24 đạt |
 | BL-17 | ✅ | — | UAT30 đạt, UAT33 đạt |
 | BL-15 | ☐ | — | UAT25 chưa chạy, UAT26 chưa chạy, UAT27 chưa chạy |
-| BL-04 | ☐ | — | L4-C01 **đỏ** |
+| BL-04 | 🟡 | — | L4-C01 **đỏ** |
 | BL-16 | ☐ | — | UAT28 chưa chạy, UAT29 chưa chạy, UAT31 chưa chạy, UAT32 chưa chạy |
 | BL-11 | ✅ | — | UAT56 đạt |
 | BL-12 | ✅ | — | UAT57 đạt, UAT58 đạt, UAT59 đạt, UAT60 đạt, UAT61 đạt, UAT62 đạt |
@@ -161,18 +161,18 @@ Làm trước những việc ở đầu bảng.
 | UAT60 | ĐẠT | bl-12-bctc-tong-hop.test.ts | 2026-12-22 09:03 AM |
 | UAT61 | ĐẠT | bl-12-bctc-tong-hop.test.ts | 2026-12-22 09:03 AM |
 | UAT62 | ĐẠT | bl-12-bctc-tong-hop.test.ts, bl-12-bo-tong-hop.test.ts | 2026-12-22 09:03 AM |
-| L1-C11 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
-| L1-C13 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
-| L1-C01 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
-| L1-C02 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
-| L1-C03 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
-| L1-C04 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
-| L1-C05 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
-| L1-C06 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
-| L1-C07 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
-| L1-C08 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
-| L1-C09 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
-| L1-C15 | ĐẠT | lõi open-silk v0.9.9 (0779fc66) | 2026-12-22 10:05 PM |
+| L1-C11 | ĐẠT | lõi open-silk v0.9.12 beb33911 | 2026-12-24 03:54 PM |
+| L1-C13 | ĐẠT | lõi open-silk v0.9.12 beb33911 | 2026-12-24 03:54 PM |
+| L1-C01 | ĐẠT | lõi open-silk v0.9.12 beb33911 | 2026-12-24 03:54 PM |
+| L1-C02 | ĐẠT | lõi open-silk v0.9.12 beb33911 | 2026-12-24 03:54 PM |
+| L1-C03 | ĐẠT | lõi open-silk v0.9.12 beb33911 | 2026-12-24 03:54 PM |
+| L1-C04 | ĐẠT | lõi open-silk v0.9.12 beb33911 | 2026-12-24 03:54 PM |
+| L1-C05 | ĐẠT | lõi open-silk v0.9.12 beb33911 | 2026-12-24 03:54 PM |
+| L1-C06 | ĐẠT | lõi open-silk v0.9.12 beb33911 | 2026-12-24 03:54 PM |
+| L1-C07 | ĐẠT | lõi open-silk v0.9.12 beb33911 | 2026-12-24 03:54 PM |
+| L1-C08 | ĐẠT | lõi open-silk v0.9.12 beb33911 | 2026-12-24 03:54 PM |
+| L1-C09 | ĐẠT | lõi open-silk v0.9.12 beb33911 | 2026-12-24 03:54 PM |
+| L1-C15 | ĐẠT | lõi open-silk v0.9.12 beb33911 | 2026-12-24 03:54 PM |
 | UAT63 | ĐẠT | l2-01-ghe-het-gio.test.ts | 2026-12-23 09:25 AM |
 | UAT68 | ĐẠT | bl-24-phieu-do-may-chu.test.ts | 2026-12-23 09:25 AM |
 | UAT70 | ĐẠT | bl-24-phieu-do-may-chu.test.ts | 2026-12-23 09:25 AM |
@@ -204,13 +204,13 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-23 09:47 AM | 92 | 88 | 22 | 54,1 |
-| 2026-12-23 10:08 AM | 92 | 89,3 | 22 | 54,1 |
-| 2026-12-23 09:05 PM | 92 | 89,3 | 25,3 | 54,1 |
-| 2026-12-24 04:22 AM | 92 | 89,3 | 27 | 54,1 |
 | 2026-12-24 04:32 AM | 92 | 89,3 | 45,6 | 54,1 |
 | 2026-12-24 04:47 AM | 92 | 89,3 | 50,6 | 54,1 |
 | 2026-12-24 05:26 AM | 92 | 89,3 | 55,6 | 54,1 |
 | 2026-12-24 05:39 AM | 92 | 89,3 | 81,3 | 54,1 |
 | 2026-12-24 11:14 AM | 93,2 | 89,3 | 84,7 | 54,1 |
 | 2026-12-24 11:21 AM | 95,1 | 89,3 | 84,7 | 54,1 |
+| 2026-12-24 03:54 PM | 95,1 | 89,3 | 84,7 | 54,1 |
+| 2026-12-24 04:03 PM | 95,1 | 89,3 | 84,7 | 55,9 |
+| 2026-12-24 04:34 PM | 95,1 | 89,3 | 84,7 | 54,1 |
+| 2026-12-24 04:42 PM | 95,1 | 89,3 | 84,7 | 55,9 |
