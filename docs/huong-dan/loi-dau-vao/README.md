@@ -26,3 +26,6 @@ Mỗi phát hiện của Trạm tiền kiểm (ADR-0014) có một mã `IN-*` v�
 | [IN-BIZ-005](IN-BIZ-005.md) | Cùng phiên bản nhưng nội dung khác bản đã nhận | warn |
 | [IN-BIZ-006](IN-BIZ-006.md) | Số hoá đơn đã có ở chứng từ khác | warn |
 | [IN-BIZ-007](IN-BIZ-007.md) | Ngày hoá đơn cách ngày chứng từ hơn 5 ngày | hint |
+| [IN-BIZ-008](IN-BIZ-008.md) | Lần thu đã ghi tiền ở chứng từ khác | block |
+| [IN-BIZ-009](IN-BIZ-009.md) | Mã lần thu trùng nhưng số tiền, hình thức, chi nhánh hoặc bill khác | block |
+| [IN-BIZ-010](IN-BIZ-010.md) | Cần xác minh: có thể một lần thu được gửi từ hai cửa | warn |

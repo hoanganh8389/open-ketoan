@@ -22,10 +22,20 @@ import { GOC_DI_DONG, O_TRANG_CHU, duongDanMayTinh, ganApp, oDuocThay, useChuDiD
 import { useCaiApp } from './caiApp';
 // [2026-12-24 11:35 AM kiennt] NT-HT-007 — GĐ2: ô Xem tồn mở màn điện thoại /m/xem-ton (cùng điều kiện quyền với ô) (đóng góp)
 import { XemTonDiDong } from './XemTonDiDong';
+// [2026-12-24 11:14 AM kiennt] NT-HT-007 — GĐ3: màn Điều chuyển (chờ nhận / nhận hàng / đề nghị) (đóng góp)
+import { DeNghiMoiDiDong, DieuChuyenDiDong, NhanHangDiDong } from './DieuChuyenDiDong';
+// [2026-12-24 11:18 AM kiennt] NT-HT-007 — GĐ3: màn Giá bán (đóng góp)
+import { GiaBanDiDong } from './GiaBanDiDong';
+// [2026-12-24 11:37 AM kiennt] NT-HT-007 — GĐ3: Bản máy tính = nhớ không tự chuyển; mở lại /m = bỏ nhớ (đóng góp)
+import { nhoBanMayTinh } from './tuChuyen';
+// [2026-12-24 11:27 AM kiennt] NT-HT-007 — GĐ3: màn Nhập mua (đóng góp)
+import { NhapMuaDiDong } from './NhapMuaDiDong';
+// [2026-12-24 11:34 AM kiennt] NT-HT-007 — GĐ3: màn CTKM (danh sách của shop + tạo mới 4 bước) (đóng góp)
+import { CtkmDiDong, CtkmMoiDiDong } from './CtkmDiDong';
 import './di-dong.css';
 
 export function DiDongApp() {
-  useEffect(() => ganApp(), []);
+  useEffect(() => { nhoBanMayTinh(false); return ganApp(); }, []);
   return (
     <div className="dd-app">
       <MatMang />
@@ -65,6 +75,13 @@ function CanDangNhap() {
       <Route path="chi-nhanh" element={<ChonChiNhanhDiDong />} />
       <Route path="" element={<CanChiNhanh><TrangChu /></CanChiNhanh>} />
       <Route path="xem-ton" element={<CanChiNhanh><CanQuyenO ma="xem-ton"><XemTonDiDong /></CanQuyenO></CanChiNhanh>} />
+      <Route path="dieu-chuyen" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><DieuChuyenDiDong /></CanQuyenO></CanChiNhanh>} />
+      <Route path="dieu-chuyen/nhan/:id" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><NhanHangDiDong /></CanQuyenO></CanChiNhanh>} />
+      <Route path="dieu-chuyen/de-nghi-moi" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><DeNghiMoiDiDong /></CanQuyenO></CanChiNhanh>} />
+      <Route path="gia-ban" element={<CanChiNhanh><CanQuyenO ma="gia-ban"><GiaBanDiDong /></CanQuyenO></CanChiNhanh>} />
+      <Route path="nhap-mua" element={<CanChiNhanh><CanQuyenO ma="nhap-mua"><NhapMuaDiDong /></CanQuyenO></CanChiNhanh>} />
+      <Route path="ctkm" element={<CanChiNhanh><CanQuyenO ma="ctkm"><CtkmDiDong /></CanQuyenO></CanChiNhanh>} />
+      <Route path="ctkm/moi" element={<CanChiNhanh><CanQuyenO ma="ctkm"><CtkmMoiDiDong /></CanQuyenO></CanChiNhanh>} />
       <Route path=":ma" element={<CanChiNhanh><ManDiDong /></CanChiNhanh>} />
       <Route path="*" element={<ManChiMayTinh />} />
     </Routes>
@@ -173,7 +190,7 @@ function TrangChu() {
       </main>
       <footer className="dd-chan dd-chan-ngang">
         <button type="button" className="dd-nut-nho" onClick={() => setHuongDan(true)}>{t('didong:tc.huong_dan')}</button>
-        <a href="/" className="dd-nut-nho" title={t('didong:tc.ban_may_tinh_tip')}>{t('didong:tc.ban_may_tinh')}</a>
+        <a href="/" className="dd-nut-nho" title={t('didong:tc.ban_may_tinh_tip')} onClick={() => nhoBanMayTinh(true)}>{t('didong:tc.ban_may_tinh')}</a>
         <button type="button" className="dd-nut-nho" onClick={logout}>{t('didong:tc.dang_xuat')}</button>
       </footer>
       {huongDan && <HelpDrawer guideKey="di-dong" onClose={() => setHuongDan(false)} />}

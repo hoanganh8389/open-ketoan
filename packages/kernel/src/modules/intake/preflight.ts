@@ -23,6 +23,7 @@ import { AppError } from '@bizcity/platform/core/errors';
 import type { AuthContext } from '@bizcity/platform/core/auth';
 import type { Db } from '@bizcity/platform/db/client';
 import { findBranch, totalsProblems } from '../documents/document.service.js';
+import { collectionConflicts, suspectedDuplicates } from './collection.js';
 import { draftItemFindings, itemAutoCreate } from './draft-items.js';
 import { commitGuard } from './guard.js';
 import { takeTrial, trialPosting } from './trial-posting.js';
@@ -193,6 +194,14 @@ export async function preflight(trx: Db, auth: AuthContext, raw: unknown, opts: 
       const before = typeof existing.payload === 'string' ? existing.payload : JSON.stringify(existing.payload);
       if (stable(JSON.parse(before)) !== stable(parsed.data)) findings.push(intakeFinding('IN-BIZ-005', 'version', { got: version, expected: `${version + 1} (nội dung đã đổi)` }));
     }
+  }
+  // [2026-12-20 11:33 PM Johnny Chu - Chu Hoàng Anh] BL-03 — cùng luật mã lần thu của cửa nạp (R-INTAKE-4)
+  if (parsed.success) {
+    // nuot-loi: chi nhánh chưa khai — L3 đã báo IN-MD-001, không xét được mã lần thu
+    const at = await findBranch(trx, auth.tenantId, parsed.data.branchCode).catch(() => null);
+    if (at) for (const h of await collectionConflicts(trx, auth.tenantId, at.id, parsed.data)) findings.push(intakeFinding(h.code, h.path, { got: h.collectionId, expected: `chưa dùng (đang ở ${h.holderDocNo})` }));
+    const suspects = await suspectedDuplicates(trx, auth.tenantId, parsed.data);
+    if (suspects.length) findings.push(intakeFinding('IN-BIZ-010', null, { got: parsed.data.docNo, expected: `kiểm với ${suspects.join(', ')}` }));
   }
   const inv = (r.invoice ?? undefined) as { no?: unknown; date?: unknown } | undefined;
   if (inv && typeof inv.no === 'string' && inv.no.trim()) {

@@ -3,7 +3,7 @@
  * Thêm màn hình mới: tạo trang trong src/features/<nhom>/, thêm Route ở pages.tsx và mục menu ở layout/menu.ts.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { MA_MAT_KET_NOI } from '@ketoan/contracts';
 import { AuthProvider, useAuth } from './lib/auth';
 import { ApiError } from './lib/api';
@@ -23,6 +23,8 @@ import { GanPhienLamViec } from './lib/gan-phien-lam-viec';
 
 // [2026-12-24 11:20 AM kiennt] NT-HT-007 — GĐ1: app cửa hàng trên điện thoại /m (khung riêng, nạp khi mở /m — bản máy tính không nạp thêm) (đóng góp)
 const DiDongApp = lazy(() => import('./features/di-dong/DiDongApp').then((m) => ({ default: m.DiDongApp })));
+// [2026-12-24 11:37 AM kiennt] NT-HT-007 — GĐ3: điện thoại mở trang chủ / đăng nhập ⇒ sang /m (trừ khi đã chọn Bản máy tính); tệp luật nhỏ, không nạp khung /m (đóng góp)
+import { dichChuyenNay } from './features/di-dong/tuChuyen';
 
 // [2026-11-22 02:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B4 (S038-9): mất kết nối máy chủ thì không thử lại từng màn (lib/ketNoi.ts thử một chỗ, nối lại thì tải lại cả)
 const queryClient = new QueryClient({
@@ -31,9 +33,17 @@ const queryClient = new QueryClient({
 
 function Protected() {
   const { user, loading } = useAuth();
+  const dich = dichChuyenNay(useLocation().pathname);
+  if (dich) return <Navigate to={dich} replace />;
   if (loading) return <Loading />;
   if (!user) return <Navigate to="/dang-nhap" replace />;
   return <AppLayout />;
+}
+
+/** Đăng nhập bản máy tính; điện thoại (chưa chọn Bản máy tính) sang đăng nhập của /m. */
+function DangNhapGoc() {
+  const dich = dichChuyenNay(useLocation().pathname);
+  return dich ? <Navigate to={dich} replace /> : <LoginPage />;
 }
 
 export function App() {
@@ -47,7 +57,7 @@ export function App() {
           <GocNgonNgu>
             <BrowserRouter>
               <Routes>
-                <Route path="/dang-nhap" element={<LoginPage />} />
+                <Route path="/dang-nhap" element={<DangNhapGoc />} />
                 <Route path="/m/*" element={<Suspense fallback={<Loading />}><DiDongApp /></Suspense>} />
                 <Route path="/*" element={<Protected />} />
               </Routes>

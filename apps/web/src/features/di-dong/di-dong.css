@@ -113,3 +113,80 @@
 .dd-dong span { color: var(--dd-phu); font-size: 13px; }
 .dd-mo { color: var(--dd-phu); font-size: 13px; margin: 0; }
 .dd-ghi-chu { padding: 0 4px; line-height: 1.5; }
+
+/* [2026-12-24 11:00 AM kiennt] NT-HT-007 — GĐ3: lớp quét mã bằng camera + ô mã hàng có nút Quét (đóng góp) */
+.dd-quet { position: fixed; inset: 0; z-index: 50; background: #000; color: #fff; }
+.dd-quet-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dd-quet-khung { position: absolute; left: 8%; right: 8%; top: 30%; height: 40%; border: 3px solid rgba(255,255,255,.9); border-radius: 16px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.45); }
+.dd-quet-khung span { position: absolute; left: 6%; right: 6%; top: 50%; height: 2px; background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+.dd-quet-tren { position: absolute; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 12px) 16px 12px; display: flex; justify-content: space-between; align-items: center; }
+.dd-quet-tren b { font-size: 17px; }
+.dd-quet-duoi { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 16px calc(env(safe-area-inset-bottom) + 20px); text-align: center; font-size: 15px; }
+.dd-quet-duoi p { margin: 0 0 10px; }
+.dd-quet-duoi .dd-bao { text-align: left; }
+.dd-o-ma { display: flex; gap: 8px; }
+.dd-o-ma .dd-o-tim { flex: 1; min-width: 0; min-height: 44px; border: 1px solid var(--dd-vien); border-radius: 10px; padding: 0 12px; font-size: 16px; background: #fff; color: var(--dd-chu); }
+.dd-o-ma .dd-nut, .dd-o-ma .dd-nut-nho { flex: none; }
+.dd-nut-quet { min-width: 48px; padding: 0 12px; }
+
+/* [2026-12-24 11:14 AM kiennt] NT-HT-007 — GĐ3: thẻ danh sách, thanh tab, dòng nhận hàng, ô nhập của form (đóng góp) */
+.dd-tab { display: flex; background: #fff; border-bottom: 1px solid #dbe1ea; position: sticky; top: 0; z-index: 2; }
+.dd-tab button { all: unset; box-sizing: border-box; flex: 1; text-align: center; min-height: 44px; cursor: pointer; color: var(--dd-phu); font-weight: 600; font-size: 14px; border-bottom: 3px solid transparent; }
+.dd-tab .dd-tab-chon { color: var(--dd-chinh); border-bottom-color: var(--dd-chinh); }
+.dd-ds-the { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dd-the-dong { display: flex; flex-direction: column; gap: 4px; background: #fff; border: 1px solid #dbe1ea; border-radius: 12px; padding: 12px 14px; color: var(--dd-chu); }
+a.dd-the-dong:hover { border-color: var(--dd-chinh); color: var(--dd-chu); }
+.dd-the-dau { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.dd-ds-nhan { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; }
+.dd-ds-nhan li { display: flex; align-items: center; gap: 10px; padding: 10px 0 10px 10px; border-top: 1px solid #eef2f7; border-left: 4px solid transparent; }
+.dd-ds-nhan li.dd-nhan-chua { border-left-color: #cbd5e1; }
+.dd-ds-nhan li.dd-nhan-du { border-left-color: #16a34a; }
+.dd-ds-nhan li.dd-nhan-lech { border-left-color: #f59e0b; }
+.dd-nhan-ten { all: unset; box-sizing: border-box; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+div.dd-nhan-ten { cursor: default; }
+.dd-nhan-ten b { font-size: 14px; line-height: 1.35; }
+.dd-nhan-ten span { color: var(--dd-phu); font-size: 12px; }
+.dd-nhan-so { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 12px; color: var(--dd-phu); }
+.dd-nhan-so input { width: 84px; min-height: 40px; text-align: right; border: 1px solid var(--dd-vien); border-radius: 8px; padding: 0 8px; font-size: 16px; color: var(--dd-chu); }
+.dd-nhan-so small { color: #b45309; font-weight: 600; }
+.dd-form { display: flex; flex-direction: column; gap: 10px; }
+.dd-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--dd-phu); }
+.dd-form input, .dd-form select, .dd-form textarea { min-height: 44px; border: 1px solid var(--dd-vien); border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 16px; color: var(--dd-chu); background: #fff; box-sizing: border-box; width: 100%; }
+.dd-chan-ngang .dd-nut { flex: 1; }
+
+/* [2026-12-24 11:18 AM kiennt] NT-HT-007 — GĐ3: chọn bảng giá, tấm sửa giá trượt từ dưới lên (đóng góp) */
+.dd-chon-bang { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: 12px; color: var(--dd-phu); }
+.dd-chon-bang select { min-height: 44px; border: 1px solid var(--dd-vien); border-radius: 10px; padding: 0 10px; font-size: 15px; background: #fff; color: var(--dd-chu); }
+.dd-dong-so:disabled { cursor: default; }
+.dd-tam { position: fixed; inset: 0; z-index: 40; background: rgba(15,23,42,.45); display: flex; align-items: flex-end; justify-content: center; }
+.dd-tam-than { width: 100%; max-width: 560px; background: #fff; border-radius: 18px 18px 0 0; padding: 18px 16px calc(env(safe-area-inset-bottom) + 16px); display: flex; flex-direction: column; gap: 10px; max-height: 90dvh; overflow: auto; }
+
+/* [2026-12-24 11:27 AM kiennt] NT-HT-007 — GĐ3: màn Nhập mua — hàng chọn NCC / thông tin, nút − số +, khối tổng tiền (đóng góp) */
+.dd-nm-hang { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 8px 0; cursor: pointer; border-top: 1px solid #eef2f7; }
+.dd-nm-hang:first-of-type { border-top: 0; }
+.dd-nm-hang span { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--dd-phu); min-width: 0; }
+.dd-nm-hang b { font-size: 15px; color: var(--dd-chu); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.dd-nm-hang i { font-style: normal; font-size: 22px; color: var(--dd-phu); }
+.dd-nm-so { display: flex; align-items: center; gap: 4px; flex: none; }
+.dd-nm-so .dd-nut-nho { min-width: 40px; justify-content: center; padding: 0; font-size: 18px; }
+.dd-nm-so input { width: 56px; min-height: 40px; text-align: center; border: 1px solid var(--dd-vien); border-radius: 8px; font-size: 16px; color: var(--dd-chu); }
+.dd-nm-tong { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--dd-phu); }
+.dd-nm-tong b { font-size: 16px; color: var(--dd-chu); }
+.dd-nm-loi { margin: 0; padding-left: 18px; }
+.dd-form label.dd-nm-chon { flex-direction: row; align-items: center; gap: 10px; font-size: 14px; color: var(--dd-chu); }
+.dd-form label.dd-nm-chon input { width: 22px; min-height: 22px; flex: none; }
+div.dd-chan-ngang { display: flex; gap: 8px; }
+
+/* [2026-12-24 11:34 AM kiennt] NT-HT-007 — GĐ3: màn CTKM — thanh 4 bước, hai ô một hàng, chọn thứ, dòng mặt hàng nhiều ô (đóng góp) */
+.dd-ct-buoc { margin: 10px -16px 0; position: static; }
+.dd-ct-buoc button { font-size: 13px; }
+.dd-ct-hai { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dd-ct-thu { display: flex; flex-wrap: wrap; gap: 6px; }
+.dd-ct-thu button { all: unset; box-sizing: border-box; min-width: 44px; min-height: 40px; text-align: center; line-height: 40px; border: 1px solid var(--dd-vien); border-radius: 10px; cursor: pointer; font-weight: 600; color: var(--dd-phu); }
+.dd-ct-thu .dd-ct-thu-chon { background: var(--dd-chinh); border-color: var(--dd-chinh); color: #fff; }
+.dd-ds-nhan li.dd-ct-dong { flex-wrap: wrap; }
+.dd-ct-dong .dd-nhan-ten { flex: 1 1 0; order: 1; }
+.dd-ct-dong > .dd-nut-nho { order: 2; }
+.dd-ct-o { order: 3; display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.dd-ct-o .dd-nhan-so { align-items: flex-start; }
+.dd-ct-o .dd-nhan-so input { width: 76px; }
