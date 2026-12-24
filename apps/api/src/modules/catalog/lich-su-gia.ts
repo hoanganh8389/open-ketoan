@@ -15,6 +15,8 @@ export interface DongLichSuGia { at: string; by: string; sku: string; name: stri
 
 interface Ghi { before?: { prices?: { sku: string; unit: string; price: number | null }[] }; after?: { source?: string; rows?: { sku: string; unit: string; price: number | null }[] } }
 const SO_LAN_TOI_DA = 500;
+// [2026-12-24 10:40 AM Võ Hoàng] NGHIEM-THU — NT-DM-031: SC-AUDIT-1 — không lọc audit_logs theo tên ngoài AUDIT_KEEP trong SQL; lọc theo bảng giá (object_id / notes.audit), tên lần ghi so ở đây (đóng góp)
+const LAN_GHI_GIA = 'catalog.price_list.prices';
 
 export async function lichSuGia(trx: Db, tenantId: string, code: string, loc: { sku?: string; from?: string; to?: string } = {}): Promise<DongLichSuGia[]> {
   const den = loc.to ? sql`AND created_at < (${loc.to}::date + 1)` : sql``;
@@ -22,7 +24,7 @@ export async function lichSuGia(trx: Db, tenantId: string, code: string, loc: { 
   const rows = (await sql<{ created_at: Date; actor: string; action: string; object_id: string | null; before_data: unknown; after_data: unknown }>`
     SELECT created_at, actor, action, object_id, before_data, after_data FROM audit_logs
      WHERE tenant_id = ${tenantId} AND object_type = 'price_list' ${tu} ${den}
-       AND ((action = 'catalog.price_list.prices' AND object_id = ${code})
+       AND (object_id = ${code}
          OR after_data -> 'notes' -> 'audit' @> ${JSON.stringify([{ action: 'catalog.price_list.prices', objectId: code }])}::jsonb)
      ORDER BY created_at DESC, id DESC LIMIT ${SO_LAN_TOI_DA}`.execute(trx)).rows;
 
@@ -35,8 +37,8 @@ export async function lichSuGia(trx: Db, tenantId: string, code: string, loc: { 
   for (const r of rows) {
     const sau = (r.after_data ?? {}) as { notes?: { audit?: (Ghi & { action?: string; objectId?: unknown })[] } } & Ghi['after'];
     const lan: Ghi[] = Array.isArray(sau.notes?.audit)
-      ? sau.notes.audit.filter((x) => x.action === 'catalog.price_list.prices' && String(x.objectId) === code)
-      : [{ before: r.before_data as Ghi['before'], after: sau as Ghi['after'] }];
+      ? sau.notes.audit.filter((x) => x.action === LAN_GHI_GIA && String(x.objectId) === code)
+      : r.action === LAN_GHI_GIA ? [{ before: r.before_data as Ghi['before'], after: sau as Ghi['after'] }] : [];
     for (const g of lan) {
       const cu = new Map((g.before?.prices ?? []).map((x) => [`${x.sku}|${x.unit}`, x.price ?? null]));
       const source: NguonGia = g.after?.source === 'sua-gia' || g.after?.source === 'excel' ? g.after.source : 'khac';
