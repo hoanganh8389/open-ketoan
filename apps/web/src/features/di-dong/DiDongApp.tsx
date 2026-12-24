@@ -26,6 +26,8 @@ import { XemTonDiDong } from './XemTonDiDong';
 import { DeNghiMoiDiDong, DieuChuyenDiDong, NhanHangDiDong } from './DieuChuyenDiDong';
 // [2026-12-24 01:30 PM kiennt] NT-HT-007 — GĐ3: màn Giá bán (đóng góp)
 import { GiaBanDiDong } from './GiaBanDiDong';
+// [2026-12-24 12:35 PM kiennt] NT-HT-007 — GĐ3: Bản máy tính = nhớ không tự chuyển; mở lại /m = bỏ nhớ (đóng góp)
+import { nhoBanMayTinh } from './tuChuyen';
 // [2026-12-24 11:45 AM kiennt] NT-HT-007 — GĐ3: màn Nhập mua (đóng góp)
 import { NhapMuaDiDong } from './NhapMuaDiDong';
 // [2026-12-24 12:20 PM kiennt] NT-HT-007 — GĐ3: màn CTKM (danh sách của shop + tạo mới 4 bước) (đóng góp)
@@ -33,7 +35,7 @@ import { CtkmDiDong, CtkmMoiDiDong } from './CtkmDiDong';
 import './di-dong.css';
 
 export function DiDongApp() {
-  useEffect(() => ganApp(), []);
+  useEffect(() => { nhoBanMayTinh(false); return ganApp(); }, []);
   return (
     <div className="dd-app">
       <MatMang />
@@ -188,7 +190,7 @@ function TrangChu() {
       </main>
       <footer className="dd-chan dd-chan-ngang">
         <button type="button" className="dd-nut-nho" onClick={() => setHuongDan(true)}>{t('didong:tc.huong_dan')}</button>
-        <a href="/" className="dd-nut-nho" title={t('didong:tc.ban_may_tinh_tip')}>{t('didong:tc.ban_may_tinh')}</a>
+        <a href="/" className="dd-nut-nho" title={t('didong:tc.ban_may_tinh_tip')} onClick={() => nhoBanMayTinh(true)}>{t('didong:tc.ban_may_tinh')}</a>
         <button type="button" className="dd-nut-nho" onClick={logout}>{t('didong:tc.dang_xuat')}</button>
       </footer>
       {huongDan && <HelpDrawer guideKey="di-dong" onClose={() => setHuongDan(false)} />}
