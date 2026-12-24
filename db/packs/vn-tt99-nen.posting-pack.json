@@ -327,7 +327,8 @@
       "revenueAccount": "51116",
       "expenseAccount": "6326",
       "flags": {
-        "costAtSalePrice": true
+        "costAtSalePrice": true,
+        "wholesale": true
       },
       "ai": {
         "keywords": [
@@ -346,6 +347,9 @@
       "counterAccount": "1311",
       "revenueAccount": "51111",
       "expenseAccount": "6321",
+      "flags": {
+        "wholesale": true
+      },
       "ai": {
         "keywords": [
           "bán buôn",
@@ -361,11 +365,12 @@
       "code": "XCN3",
       "name": "Trả hàng nội bộ về chi nhánh",
       "kind": "out",
-      "counterAccount": "13681",
+      "counterAccount": "33681",
       "revenueAccount": "51116",
       "expenseAccount": "6326",
       "flags": {
-        "costAtSalePrice": true
+        "costAtSalePrice": true,
+        "wholesale": true
       },
       "ai": {
         "keywords": [

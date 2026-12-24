@@ -10,7 +10,11 @@
 --   XCN     Xuất bán hàng chi nhánh khác       cờ costAtSalePrice (đã có từ gói nền): TK nội bộ (internal_receivable_goods, internal_revenue,
 --                                              internal_cogs); giá vốn ghi ngay bằng tiền hàng, không vào đơn giá vốn bình quân tháng
 --   XCN3    Trả hàng nội bộ về chi nhánh       như XCN (chi nhánh trả hàng về chi nhánh đã bán, cũng là hoá đơn bán)
--- counter_account / revenue_account / expense_account trên lý do chỉ để đọc (bộ định khoản lấy TK theo ACC41 — tài liệu 24).
+-- [2026-12-24 10:30 PM Nguyễn Văn Thủy] BAN-BUON — TK theo từng lý do bán buôn (đóng góp):
+-- counter_account / revenue_account / expense_account của lý do có cờ wholesale LÀ TK ngầm định của lý do đó (ACC41 › Hoá đơn bán buôn):
+-- bộ định khoản dùng TK sửa trên dòng phiếu → TK của lý do → TK chung của quy tắc. Mặc định theo dữ liệu năm nay:
+--   XBBUON 1311 / 51111 / 6321 · XCN 13681 / 51116 / 6326 · XCN3 33681 / 51116 / 6326 (thuế theo loại thuế, Có kho theo loại kho).
+-- Đơn vị đã có mã: gắn cờ wholesale; ô TK đang trống thì điền mặc định (TK đơn vị đã khai giữ nguyên).
 -- Chỉ THÊM khi đơn vị chưa có mã (đơn vị đã khai thì chỉ gắn thêm cờ wholesale, không đổi tên / cờ khác). Đơn vị chưa có lý do nào
 -- (chưa cài gói nền) thì bỏ qua. Chạy lại vô hại. Quay lui: xoá cờ wholesale; xoá XBBUON / XCN3 khi chưa dùng trên chứng từ.
 -- =============================================================================
@@ -19,10 +23,13 @@ WITH dv AS (SELECT DISTINCT tenant_id FROM posting_reasons),
 moi(code, name, counter_account, revenue_account, expense_account, flags) AS (VALUES
   ('XBBUON', 'Bán buôn cho khách hàng', '1311', '51111', '6321', '{"wholesale": true}'::jsonb),
   ('XCN', 'Xuất bán hàng chi nhánh khác', '13681', '51116', '6326', '{"wholesale": true, "costAtSalePrice": true}'::jsonb),
-  ('XCN3', 'Trả hàng nội bộ về chi nhánh', '13681', '51116', '6326', '{"wholesale": true, "costAtSalePrice": true}'::jsonb)
+  ('XCN3', 'Trả hàng nội bộ về chi nhánh', '33681', '51116', '6326', '{"wholesale": true, "costAtSalePrice": true}'::jsonb)
 )
 INSERT INTO posting_reasons (tenant_id, code, name, kind, counter_account, revenue_account, expense_account, flags, is_active)
 SELECT dv.tenant_id, moi.code, moi.name, 'out', moi.counter_account, moi.revenue_account, moi.expense_account, moi.flags, true
   FROM dv CROSS JOIN moi
-ON CONFLICT (tenant_id, code) DO UPDATE SET flags = posting_reasons.flags || '{"wholesale": true}'::jsonb
+ON CONFLICT (tenant_id, code) DO UPDATE SET flags = posting_reasons.flags || '{"wholesale": true}'::jsonb,
+       counter_account = COALESCE(posting_reasons.counter_account, EXCLUDED.counter_account),
+       revenue_account = COALESCE(posting_reasons.revenue_account, EXCLUDED.revenue_account),
+       expense_account = COALESCE(posting_reasons.expense_account, EXCLUDED.expense_account)
  WHERE posting_reasons.kind = 'out' AND NOT (posting_reasons.flags ? 'wholesale');

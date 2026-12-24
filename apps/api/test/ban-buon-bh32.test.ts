@@ -166,6 +166,54 @@ describe.skipIf(!HAS)('BH32 — chứng từ Bán buôn kiêm xuất kho', () =>
     expect(await ton()).toBe(t0 + 2 - 5);
   });
 
+  // [2026-12-24 11:00 PM Nguyễn Văn Thủy] BAN-BUON — TK theo từng lý do (ACC41 › Hoá đơn bán buôn) và TK sửa trên dòng phiếu (đóng góp)
+  it('XCN3 trả hàng nội bộ: TK ngầm định của lý do → Nợ 33681 / Có 51116, giá vốn ghi ngay Nợ 6326 / Có 1561', async () => {
+    const d = await lap(ctx, doc('XCN3', 2, 1_000, 'CN05-NB'));
+    const a = await ghiSo(ctx, d.id);
+    expect(a.statusCode, a.body).toBe(200);
+    const n = await net(`phieu-ban:${d.id}`);
+    expect(n['33681']).toBe(2_160);
+    expect(n['13681']).toBeUndefined();
+    expect(n['51116']).toBe(-2_000);
+    expect(n['6326']).toBe(2_000);
+    expect(n['1561']).toBe(-2_000);
+  });
+
+  it('đổi TK của lý do XCN ở ACC41 → phiếu XCN mới theo TK mới; XBBUON, XCN3 không đổi', async () => {
+    const rs = (await call<{ data: { code: string; name: string; flags: Record<string, unknown> }[] }>(ctx, 'GET', '/api/v1/posting/reasons')).body.data;
+    const xcn = rs.find((r) => r.code === 'XCN')!;
+    const p = await call(ctx, 'PUT', '/api/v1/posting/reasons/XCN', { name: xcn.name, kind: 'out', counterAccount: '1311', revenueAccount: '51112', expenseAccount: '6321', flags: xcn.flags, isActive: true });
+    expect(p.status, JSON.stringify(p.body)).toBe(200);
+    const d = await lap(ctx, doc('XCN', 1, 1_000, 'CN05-NB'));
+    const a = await ghiSo(ctx, d.id);
+    expect(a.statusCode, a.body).toBe(200);
+    const n = await net(`phieu-ban:${d.id}`);
+    expect(n['1311']).toBe(1_080);
+    expect(n['51112']).toBe(-1_000);
+    expect(n['6321']).toBe(1_000);
+    expect(n['13681']).toBeUndefined();
+    expect(n['51116']).toBeUndefined();
+    const d3 = await lap(ctx, doc('XCN3', 1, 1_000, 'CN05-NB'));
+    expect((await ghiSo(ctx, d3.id)).statusCode).toBe(200);
+    expect(await net(`phieu-ban:${d3.id}`)).toMatchObject({ '33681': 1_080, '51116': -1_000, '6326': 1_000 });
+    const db1 = await lap(ctx, doc('XBBUON', 1, 100_000));
+    expect((await ghiSo(ctx, db1.id)).statusCode).toBe(200);
+    expect(await net(`phieu-ban:${db1.id}`)).toMatchObject({ '1311': 108_000, '51111': -100_000 });
+  });
+
+  it('TK sửa trên dòng phiếu đè TK ngầm định của lý do: dòng sửa doanh thu ghi 51112, dòng không sửa giữ 51111', async () => {
+    const d = await lap(ctx, { ...doc('XBBUON', 1, 100_000), lines: [
+      { lineKey: 'L1', sku: SKU, qty: 1, unitPrice: 100_000, accounts: { revenue: '51112' } },
+      { lineKey: 'L2', sku: SKU, qty: 1, unitPrice: 50_000 },
+    ] });
+    const a = await ghiSo(ctx, d.id);
+    expect(a.statusCode, a.body).toBe(200);
+    const n = await net(`phieu-ban:${d.id}`);
+    expect(n['51112']).toBe(-100_000);
+    expect(n['51111']).toBe(-50_000);
+    expect(n['1311']).toBe(162_000);
+  });
+
   it('thiếu quyền Ghi sổ phiếu bán buôn → 403 (vẫn lập được); thiếu quyền Điều chỉnh / huỷ → huỷ 403', async () => {
     const d = await lap(han, doc('XBBUON', 1, 100_000));
     const a = await ghiSo(han, d.id);

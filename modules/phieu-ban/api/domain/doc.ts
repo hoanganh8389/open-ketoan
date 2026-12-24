@@ -55,6 +55,9 @@ export const lineInput = z.object({
   manualReason: z.string().trim().max(200).optional(),
   /** [2026-12-16 10:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-130 P2: dòng quà đổi điểm — mã phần thưởng (index) của chính sách tích điểm. */
   loyaltyReward: z.string().trim().max(120).optional(),
+  // [2026-12-24 10:20 PM Nguyễn Văn Thủy] BAN-BUON — TK trên dòng chứng từ Bán buôn (BH32): điền sẵn từ ACC41 theo lý do, kế toán sửa từng dòng; sổ theo TK trên dòng (đóng góp)
+  /** TK trên dòng: phải thu (Nợ), doanh thu (Có), giá vốn (Nợ) — trống = TK ngầm định (lý do ở ACC41, rồi TK chung). */
+  accounts: z.object({ debit: z.string().trim().max(20).optional(), revenue: z.string().trim().max(20).optional(), cogs: z.string().trim().max(20).optional() }).optional(),
 }).passthrough();
 export const docInput = z.object({
   docNo: z.string().trim().max(32).optional(),
@@ -117,7 +120,17 @@ export type Line = {
   manualReason?: string;
   /** NT-BH-130 P2: dòng quà đổi điểm (index phần thưởng). */
   loyaltyReward?: string;
+  /** BAN-BUON: TK sửa trên dòng (phải thu / doanh thu / giá vốn). */
+  accounts?: LineAccounts;
 };
+export type LineAccounts = { debit?: string; revenue?: string; cogs?: string };
+/** BAN-BUON: chỉ giữ ô TK có giá trị; không còn ô nào → undefined. */
+export function tkDong(a: LineAccounts | undefined): LineAccounts | undefined {
+  if (!a) return undefined;
+  const o: LineAccounts = {};
+  for (const k of ['debit', 'revenue', 'cogs'] as const) if (a[k]?.trim()) o[k] = a[k]!.trim();
+  return Object.keys(o).length ? o : undefined;
+}
 
 /** TACHZ / NT-BH-124: phiếu số đuôi Z — phiếu không hoá đơn, mọi dòng `xuatVat: false`. */
 export const laPhieuZ = (docNo: string | null | undefined) => Boolean(docNo && docNo.endsWith('Z'));
@@ -252,6 +265,7 @@ export function computeDoc(input: DocInput, ctx: {
       ...(gomThue ? { giaGomThue: true } : {}),
       ...(l.manualReason && !isGift && !policyRef ? { manualReason: l.manualReason } : {}),
       ...(isGift && l.loyaltyReward ? { loyaltyReward: l.loyaltyReward } : {}),
+      ...(tkDong(l.accounts) ? { accounts: tkDong(l.accounts) } : {}),
     };
   });
   // Dòng mang chương trình phải có căn cứ: chương trình + bản ở dòng và ở policyRefs của phiếu (kèm băm) — như máy bán (NT-BH-003).
@@ -412,7 +426,9 @@ export function toLedgerDoc(d: { docId: string; kind: Kind; branchCode: string; 
   /** NT-BH-133: TK hạch toán thủ công theo chương trình (BH18 `accounts`) → extra.lineAccounts. */
   policyAccounts?: PolicyAccounts }) {
   const b = d.body;
-  const lineAccounts = d.kind === 'sale' ? lineAccountsOf(b.lines, d.policyAccounts) : {};
+  const lineAccounts: Record<string, Record<string, unknown>> = d.kind === 'sale' ? lineAccountsOf(b.lines, d.policyAccounts) : {};
+  // BAN-BUON: TK sửa trên dòng đè TK của chương trình / ngầm định (lõi: TK trên dòng → TK của lý do → TK chung).
+  if (d.kind === 'sale') for (const l of b.lines) if (l.accounts) lineAccounts[l.lineKey] = { ...(lineAccounts[l.lineKey] ?? {}), ...l.accounts };
   return {
     docType: d.kind,
     docKey: docKeyOf(d.docId),

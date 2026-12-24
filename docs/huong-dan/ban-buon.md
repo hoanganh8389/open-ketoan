@@ -24,14 +24,19 @@ Chứng từ đã ghi sổ không sửa trực tiếp, không xoá: **Lập đi�
 
 ## Tài khoản
 
-Không chọn tài khoản trên lý do. Lý do chỉ quyết định nhóm tài khoản; tài khoản khai một nơi ở **Tài khoản ngầm định (ACC41) → Bán hàng → Bán buôn theo lý do**:
+Mỗi lý do có tài khoản ngầm định riêng, khai ở **Tài khoản ngầm định (ACC41) → Hoá đơn bán buôn**: mỗi lý do một nhóm (doanh thu, thuế đầu ra,
+giá vốn, thu tiền). Bấm một dòng để sửa TK phải thu, TK doanh thu, TK giá vốn của lý do.
 
-| Lý do | Doanh thu | Giá vốn |
-|---|---|---|
-| Bán buôn cho khách hàng | Nợ phải thu khách / Có doanh thu bán hàng | Nợ giá vốn / Có kho (tính cuối tháng) |
-| Lý do bán nội bộ | Nợ phải thu nội bộ hàng / Có doanh thu nội bộ | Nợ giá vốn nội bộ / Có kho = tiền hàng, ghi ngay |
+| Lý do | Phải thu (Nợ) | Doanh thu (Có) | Giá vốn (Nợ) |
+|---|---|---|---|
+| Bán buôn cho khách hàng | 1311 | 51111 | 6321 (tính cuối tháng) |
+| Xuất bán chi nhánh khác | 13681 | 51116 | 6326 (= tiền hàng, ghi ngay) |
+| Trả hàng nội bộ về chi nhánh | 33681 | 51116 | 6326 (= tiền hàng, ghi ngay) |
 
-Thêm lý do: ACC41 → Bán hàng → **Thêm ▾ Lý do bán buôn** (tích *Bán nội bộ* nếu là chi nhánh khác MST).
+Trên phiếu, bật **Hiển thị tài khoản** ở chân phiếu: mỗi dòng có cột TK phải thu, TK doanh thu, TK giá vốn điền sẵn theo lý do — sửa từng dòng
+được, sổ ghi đúng TK trên dòng. Thuế theo loại thuế, Có kho theo loại kho.
+
+Thêm lý do: ACC41 → Hoá đơn bán buôn → **Thêm ▾ Lý do bán buôn** (tích *Bán nội bộ* nếu là chi nhánh khác MST; TK điền sẵn theo lý do mẫu).
 
 ## Quyền
 

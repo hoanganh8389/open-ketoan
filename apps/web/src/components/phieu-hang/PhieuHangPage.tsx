@@ -57,7 +57,7 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
   const lyDo = useLyDoBanBuon();
   const dsLyDo = banBuon ? lyDo.data ?? [] : [];
   /** Phiếu mới của màn: Bán buôn + lý do đầu tiên (Bán buôn cho khách hàng). */
-  const phieuMoi = (branch: string): TradeDoc => (banBuon ? { ...emptyDoc(kind, branch), saleType: 'wholesale', ...(dsLyDo[0] ? { reasonCode: dsLyDo[0].code } : {}) } as TradeDoc : emptyDoc(kind, branch));
+  const phieuMoi = (branch: string): TradeDoc => (banBuon ? { ...emptyDoc(kind, branch), saleType: 'wholesale', ...(dsLyDo.find((x) => x.isActive) ? { reasonCode: dsLyDo.find((x) => x.isActive)!.code } : {}) } as TradeDoc : emptyDoc(kind, branch));
   const khoAll = useKho();
   const qc = useQueryClient();
   const svc = useMemo(() => tradeApi(kind, seed), [kind, seed]);
