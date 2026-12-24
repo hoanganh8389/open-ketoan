@@ -1,4 +1,4 @@
-// [2026-12-24 01:00 PM kiennt] NT-HT-007 — GĐ3: luật Điều chuyển trên điện thoại — như hộp Nhận hàng KHO01 (thiếu phải ghi chú, lệch chuẩn #4) và đề nghị KHO04 (đóng góp)
+// [2026-12-24 11:15 AM kiennt] NT-HT-007 — GĐ3: luật Điều chuyển trên điện thoại — như hộp Nhận hàng KHO01 (thiếu phải ghi chú, lệch chuẩn #4) và đề nghị KHO04 (đóng góp)
 import { describe, expect, it } from 'vitest';
 import type { CkDoc } from '@/phan-he/kho/chuyen-kho/api';
 import { dongCuaMa, kiemDeNghi, kiemNhan, ngayNhanMacDinh, phieuChoNhan, phieuDaXuat, thanNhan, themMaDeNghi } from './dieuChuyen';

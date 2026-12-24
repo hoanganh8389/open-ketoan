@@ -1,4 +1,4 @@
-// [2026-12-24 01:35 PM kiennt] NT-HT-007 — GĐ3: Giá bán trên điện thoại — chọn bảng của shop, dòng theo đơn vị chính, đọc giá gõ tay, thân lệnh có expected (đóng góp)
+// [2026-12-24 11:19 AM kiennt] NT-HT-007 — GĐ3: Giá bán trên điện thoại — chọn bảng của shop, dòng theo đơn vị chính, đọc giá gõ tay, thân lệnh có expected (đóng góp)
 import { describe, expect, it } from 'vitest';
 import { bangCuaShop, docGia, dongTheoMa, donViCuaMa, locDongGia, thanGhiGia, type BangGia, type DongGia } from './giaBan';
 

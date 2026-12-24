@@ -1,4 +1,4 @@
-// [2026-12-24 11:35 AM kiennt] NT-HT-007 — GĐ3: Nhập mua trên điện thoại /m/nhap-mua — chọn NCC, quét mã thêm dòng, ghi nháp / gửi duyệt / ghi sổ (đóng góp)
+// [2026-12-24 11:25 AM kiennt] NT-HT-007 — GĐ3: Nhập mua trên điện thoại /m/nhap-mua — chọn NCC, quét mã thêm dòng, ghi nháp / gửi duyệt / ghi sổ (đóng góp)
 /**
  * ============================================================================================================================
  * NHẬP MUA (/m/nhap-mua) — theo bản vẽ "Phiếu nhập mới" + "Thông tin phiếu"

@@ -22,15 +22,15 @@ import { GOC_DI_DONG, O_TRANG_CHU, duongDanMayTinh, ganApp, oDuocThay, useChuDiD
 import { useCaiApp } from './caiApp';
 // [2026-12-24 11:35 AM kiennt] NT-HT-007 — GĐ2: ô Xem tồn mở màn điện thoại /m/xem-ton (cùng điều kiện quyền với ô) (đóng góp)
 import { XemTonDiDong } from './XemTonDiDong';
-// [2026-12-24 12:55 PM kiennt] NT-HT-007 — GĐ3: màn Điều chuyển (chờ nhận / nhận hàng / đề nghị) (đóng góp)
+// [2026-12-24 11:14 AM kiennt] NT-HT-007 — GĐ3: màn Điều chuyển (chờ nhận / nhận hàng / đề nghị) (đóng góp)
 import { DeNghiMoiDiDong, DieuChuyenDiDong, NhanHangDiDong } from './DieuChuyenDiDong';
-// [2026-12-24 01:30 PM kiennt] NT-HT-007 — GĐ3: màn Giá bán (đóng góp)
+// [2026-12-24 11:18 AM kiennt] NT-HT-007 — GĐ3: màn Giá bán (đóng góp)
 import { GiaBanDiDong } from './GiaBanDiDong';
-// [2026-12-24 12:35 PM kiennt] NT-HT-007 — GĐ3: Bản máy tính = nhớ không tự chuyển; mở lại /m = bỏ nhớ (đóng góp)
+// [2026-12-24 11:37 AM kiennt] NT-HT-007 — GĐ3: Bản máy tính = nhớ không tự chuyển; mở lại /m = bỏ nhớ (đóng góp)
 import { nhoBanMayTinh } from './tuChuyen';
-// [2026-12-24 11:45 AM kiennt] NT-HT-007 — GĐ3: màn Nhập mua (đóng góp)
+// [2026-12-24 11:27 AM kiennt] NT-HT-007 — GĐ3: màn Nhập mua (đóng góp)
 import { NhapMuaDiDong } from './NhapMuaDiDong';
-// [2026-12-24 12:20 PM kiennt] NT-HT-007 — GĐ3: màn CTKM (danh sách của shop + tạo mới 4 bước) (đóng góp)
+// [2026-12-24 11:34 AM kiennt] NT-HT-007 — GĐ3: màn CTKM (danh sách của shop + tạo mới 4 bước) (đóng góp)
 import { CtkmDiDong, CtkmMoiDiDong } from './CtkmDiDong';
 import './di-dong.css';
 

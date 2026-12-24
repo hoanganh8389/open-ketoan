@@ -114,7 +114,7 @@
 .dd-mo { color: var(--dd-phu); font-size: 13px; margin: 0; }
 .dd-ghi-chu { padding: 0 4px; line-height: 1.5; }
 
-/* [2026-12-24 11:55 AM kiennt] NT-HT-007 — GĐ3: lớp quét mã bằng camera + ô mã hàng có nút Quét (đóng góp) */
+/* [2026-12-24 11:00 AM kiennt] NT-HT-007 — GĐ3: lớp quét mã bằng camera + ô mã hàng có nút Quét (đóng góp) */
 .dd-quet { position: fixed; inset: 0; z-index: 50; background: #000; color: #fff; }
 .dd-quet-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .dd-quet-khung { position: absolute; left: 8%; right: 8%; top: 30%; height: 40%; border: 3px solid rgba(255,255,255,.9); border-radius: 16px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.45); }
@@ -129,7 +129,7 @@
 .dd-o-ma .dd-nut, .dd-o-ma .dd-nut-nho { flex: none; }
 .dd-nut-quet { min-width: 48px; padding: 0 12px; }
 
-/* [2026-12-24 12:55 PM kiennt] NT-HT-007 — GĐ3: thẻ danh sách, thanh tab, dòng nhận hàng, ô nhập của form (đóng góp) */
+/* [2026-12-24 11:14 AM kiennt] NT-HT-007 — GĐ3: thẻ danh sách, thanh tab, dòng nhận hàng, ô nhập của form (đóng góp) */
 .dd-tab { display: flex; background: #fff; border-bottom: 1px solid #dbe1ea; position: sticky; top: 0; z-index: 2; }
 .dd-tab button { all: unset; box-sizing: border-box; flex: 1; text-align: center; min-height: 44px; cursor: pointer; color: var(--dd-phu); font-weight: 600; font-size: 14px; border-bottom: 3px solid transparent; }
 .dd-tab .dd-tab-chon { color: var(--dd-chinh); border-bottom-color: var(--dd-chinh); }
@@ -154,14 +154,14 @@ div.dd-nhan-ten { cursor: default; }
 .dd-form input, .dd-form select, .dd-form textarea { min-height: 44px; border: 1px solid var(--dd-vien); border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 16px; color: var(--dd-chu); background: #fff; box-sizing: border-box; width: 100%; }
 .dd-chan-ngang .dd-nut { flex: 1; }
 
-/* [2026-12-24 01:30 PM kiennt] NT-HT-007 — GĐ3: chọn bảng giá, tấm sửa giá trượt từ dưới lên (đóng góp) */
+/* [2026-12-24 11:18 AM kiennt] NT-HT-007 — GĐ3: chọn bảng giá, tấm sửa giá trượt từ dưới lên (đóng góp) */
 .dd-chon-bang { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: 12px; color: var(--dd-phu); }
 .dd-chon-bang select { min-height: 44px; border: 1px solid var(--dd-vien); border-radius: 10px; padding: 0 10px; font-size: 15px; background: #fff; color: var(--dd-chu); }
 .dd-dong-so:disabled { cursor: default; }
 .dd-tam { position: fixed; inset: 0; z-index: 40; background: rgba(15,23,42,.45); display: flex; align-items: flex-end; justify-content: center; }
 .dd-tam-than { width: 100%; max-width: 560px; background: #fff; border-radius: 18px 18px 0 0; padding: 18px 16px calc(env(safe-area-inset-bottom) + 16px); display: flex; flex-direction: column; gap: 10px; max-height: 90dvh; overflow: auto; }
 
-/* [2026-12-24 11:45 AM kiennt] NT-HT-007 — GĐ3: màn Nhập mua — hàng chọn NCC / thông tin, nút − số +, khối tổng tiền (đóng góp) */
+/* [2026-12-24 11:27 AM kiennt] NT-HT-007 — GĐ3: màn Nhập mua — hàng chọn NCC / thông tin, nút − số +, khối tổng tiền (đóng góp) */
 .dd-nm-hang { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 8px 0; cursor: pointer; border-top: 1px solid #eef2f7; }
 .dd-nm-hang:first-of-type { border-top: 0; }
 .dd-nm-hang span { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--dd-phu); min-width: 0; }
@@ -177,7 +177,7 @@ div.dd-nhan-ten { cursor: default; }
 .dd-form label.dd-nm-chon input { width: 22px; min-height: 22px; flex: none; }
 div.dd-chan-ngang { display: flex; gap: 8px; }
 
-/* [2026-12-24 12:20 PM kiennt] NT-HT-007 — GĐ3: màn CTKM — thanh 4 bước, hai ô một hàng, chọn thứ, dòng mặt hàng nhiều ô (đóng góp) */
+/* [2026-12-24 11:34 AM kiennt] NT-HT-007 — GĐ3: màn CTKM — thanh 4 bước, hai ô một hàng, chọn thứ, dòng mặt hàng nhiều ô (đóng góp) */
 .dd-ct-buoc { margin: 10px -16px 0; position: static; }
 .dd-ct-buoc button { font-size: 13px; }
 .dd-ct-hai { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

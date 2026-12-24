@@ -1,4 +1,4 @@
-// [2026-12-24 11:50 AM kiennt] NT-HT-007 — GĐ3: quét mã bằng camera điện thoại — BarcodeDetector khi có, không thì bộ đọc tự viết (maQuet); đọc trùng 2 lần mới nhận (đóng góp)
+// [2026-12-24 10:58 AM kiennt] NT-HT-007 — GĐ3: quét mã bằng camera điện thoại — BarcodeDetector khi có, không thì bộ đọc tự viết (maQuet); đọc trùng 2 lần mới nhận (đóng góp)
 /**
  * ============================================================================================================================
  * QUÉT MÃ BẰNG CAMERA

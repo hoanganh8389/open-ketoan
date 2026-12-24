@@ -1,4 +1,4 @@
-// [2026-12-24 11:35 AM kiennt] NT-HT-007 — GĐ3: bộ đọc mã vạch tự viết — EAN-13 / EAN-8 / Code 128, chiều ngược, vạch không đều, số kiểm sai (đóng góp)
+// [2026-12-24 11:05 AM kiennt] NT-HT-007 — GĐ3: bộ đọc mã vạch tự viết — EAN-13 / EAN-8 / Code 128, chiều ngược, vạch không đều, số kiểm sai (đóng góp)
 import { describe, expect, it } from 'vitest';
 import { C128, C128_DUNG, docAnh, docDong, docDoRong, dongTuVach, soKiemEan, vachCode128B, vachEan13 } from './maQuet';
 

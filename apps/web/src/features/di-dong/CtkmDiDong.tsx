@@ -1,4 +1,4 @@
-// [2026-12-24 12:15 PM kiennt] NT-HT-007 — GĐ3: CTKM trên điện thoại /m/ctkm — chương trình của shop + tạo mới 4 bước (8 loại BH18), ghi nháp / gửi duyệt / duyệt và phát hành (đóng góp)
+// [2026-12-24 11:32 AM kiennt] NT-HT-007 — GĐ3: CTKM trên điện thoại /m/ctkm — chương trình của shop + tạo mới 4 bước (8 loại BH18), ghi nháp / gửi duyệt / duyệt và phát hành (đóng góp)
 /**
  * ============================================================================================================================
  * CTKM (/m/ctkm) — theo bản vẽ "Setup chương trình khuyến mại" bước 1–4 và 7 bảng cách tính

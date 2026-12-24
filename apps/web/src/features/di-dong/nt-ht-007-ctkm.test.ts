@@ -1,4 +1,4 @@
-// [2026-12-24 12:10 PM kiennt] NT-HT-007 — GĐ3: CTKM trên điện thoại — lỗi theo 4 bước, thêm mã quét vào bảng của loại, thân bản nháp, duyệt + phát hành (đóng góp)
+// [2026-12-24 11:31 AM kiennt] NT-HT-007 — GĐ3: CTKM trên điện thoại — lỗi theo 4 bước, thêm mã quét vào bảng của loại, thân bản nháp, duyệt + phát hành (đóng góp)
 import { describe, expect, it, vi } from 'vitest';
 import { emptyCk, emptyQty } from '../../../../../modules/pos/web/screens/khuyen-mai/old-types';
 import { apTu, banCuaShop, bangCua, dongBang, duyetPhatHanh, emptyOld, loiBuoc, suaDongBang, thanCtkm, themMaBang, type BanNhap, type OldForm } from './ctkm';

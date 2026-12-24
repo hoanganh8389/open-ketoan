@@ -120,7 +120,7 @@ export const CHU_DI_DONG = {
     'cd.bo_qua': 'Bỏ qua, đăng nhập luôn',
     'cd.may_tinh': 'Trang này dành cho điện thoại. Trên máy tính: menu tài khoản → Cài app điện thoại để lấy mã QR quét bằng điện thoại.',
     'cd.trinh_duyet_khac': 'Trình duyệt này chưa có nút cài. Mở trang bằng Chrome (Android) hoặc Safari (iPhone).',
-    // [2026-12-24 12:00 PM kiennt] NT-HT-007 — GĐ3: chữ quét mã bằng camera (đóng góp)
+    // [2026-12-24 11:03 AM kiennt] NT-HT-007 — GĐ3: chữ quét mã bằng camera (đóng góp)
     'xt.goi_y_quet': 'Gõ, dán mã hàng hoặc bấm Quét để dùng camera. Mã vạch khác mã hàng thì gõ mã hàng.',
     'qm.tieu_de': 'Quét mã',
     'qm.nut': 'Quét',
@@ -134,7 +134,7 @@ export const CHU_DI_DONG = {
     'qm.loi_https': 'Camera chỉ dùng được khi mở bằng địa chỉ https://.',
     'qm.loi_chinh_sach': 'Máy chủ chưa cho phép dùng camera. Báo người quản trị.',
     'qm.loi_khac': 'Không mở được camera. Thử lại hoặc gõ mã tay.',
-    // [2026-12-24 12:50 PM kiennt] NT-HT-007 — GĐ3: chữ chung + màn Điều chuyển (đóng góp)
+    // [2026-12-24 11:13 AM kiennt] NT-HT-007 — GĐ3: chữ chung + màn Điều chuyển (đóng góp)
     'chung.quay_lai': 'Quay lại',
     'chung.khong_quyen': 'Tài khoản không có quyền làm việc này ở chi nhánh đang làm.',
     'chung.loi': 'Không thực hiện được. Thử lại.',
@@ -189,7 +189,7 @@ export const CHU_DI_DONG = {
     'dc.loi_dn_so_luong': 'Có dòng số lượng bằng 0 hoặc sai',
     'dc.loi_dn_vuot_ton': 'Có mặt hàng vượt tồn của shop',
     'dc.loi_dn_khong_co_ma': 'Có mã hàng không tìm thấy — bỏ dòng đó',
-    // [2026-12-24 01:30 PM kiennt] NT-HT-007 — GĐ3: chữ màn Giá bán (đóng góp)
+    // [2026-12-24 11:18 AM kiennt] NT-HT-007 — GĐ3: chữ màn Giá bán (đóng góp)
     'gb.tieu_de': 'Giá bán',
     'gb.bang_gia': 'Bảng giá',
     'gb.cong_ty': 'bảng giá công ty',
@@ -214,7 +214,7 @@ export const CHU_DI_DONG = {
     'gb.ap_ngay': 'Ghi là áp ngay cho mọi chi nhánh dùng bảng giá {bang}. Không có ngày hiệu lực, không qua duyệt.',
     'gb.huy': 'Huỷ',
     'gb.ghi_gia': 'Ghi giá',
-    // [2026-12-24 11:40 AM kiennt] NT-HT-007 — GĐ3: chữ màn Nhập mua (đóng góp)
+    // [2026-12-24 11:26 AM kiennt] NT-HT-007 — GĐ3: chữ màn Nhập mua (đóng góp)
     'nm.tieu_de': 'Phiếu nhập mua',
     'nm.mo_ta': 'Chứng từ mua hàng (MH11) của shop — chọn nhà cung cấp rồi quét mã hàng.',
     'nm.dang_sua': 'Đang sửa phiếu nháp {so}',
@@ -273,7 +273,7 @@ export const CHU_DI_DONG = {
     'nm.loi_han_dung': 'Hạn dùng chưa đúng ngày',
     'nm.loi_hoa_don': 'Hoá đơn cần số và ngày',
     'nm.loi_ngay': 'Ngày hạch toán chưa đúng',
-    // [2026-12-24 12:20 PM kiennt] NT-HT-007 — GĐ3: chữ màn CTKM (đóng góp)
+    // [2026-12-24 11:33 AM kiennt] NT-HT-007 — GĐ3: chữ màn CTKM (đóng góp)
     'ct.tieu_de': 'Khuyến mại',
     'ct.mo_ta': 'Chương trình khuyến mại (BH18) áp cho {cn}.',
     'ct.tao_moi': '+ Tạo chương trình',
@@ -493,7 +493,7 @@ export const CHU_DI_DONG = {
     'cd.bo_qua': 'Skip, sign in now',
     'cd.may_tinh': 'This page is for phones. On a computer: account menu → Phone app to get a QR code to scan.',
     'cd.trinh_duyet_khac': 'This browser has no install button. Open the page in Chrome (Android) or Safari (iPhone).',
-    // [2026-12-24 12:00 PM kiennt] NT-HT-007 — GĐ3: chữ quét mã bằng camera (đóng góp)
+    // [2026-12-24 11:03 AM kiennt] NT-HT-007 — GĐ3: chữ quét mã bằng camera (đóng góp)
     'xt.goi_y_quet': 'Type or paste an item code, or tap Scan to use the camera. If the barcode differs from the item code, type the item code.',
     'qm.tieu_de': 'Scan code',
     'qm.nut': 'Scan',
@@ -507,7 +507,7 @@ export const CHU_DI_DONG = {
     'qm.loi_https': 'The camera only works when the app is opened over https://.',
     'qm.loi_chinh_sach': 'The server does not allow the camera yet. Tell your administrator.',
     'qm.loi_khac': 'Could not open the camera. Try again or type the code.',
-    // [2026-12-24 12:50 PM kiennt] NT-HT-007 — GĐ3: chữ chung + màn Điều chuyển (đóng góp)
+    // [2026-12-24 11:13 AM kiennt] NT-HT-007 — GĐ3: chữ chung + màn Điều chuyển (đóng góp)
     'chung.quay_lai': 'Back',
     'chung.khong_quyen': 'Your account is not allowed to do this at the current branch.',
     'chung.loi': 'Could not complete. Try again.',
@@ -562,7 +562,7 @@ export const CHU_DI_DONG = {
     'dc.loi_dn_so_luong': 'A line has zero or invalid quantity',
     'dc.loi_dn_vuot_ton': 'An item exceeds the shop\'s stock',
     'dc.loi_dn_khong_co_ma': 'An item code was not found — remove that line',
-    // [2026-12-24 01:30 PM kiennt] NT-HT-007 — GĐ3: chữ màn Giá bán (đóng góp)
+    // [2026-12-24 11:18 AM kiennt] NT-HT-007 — GĐ3: chữ màn Giá bán (đóng góp)
     'gb.tieu_de': 'Sale prices',
     'gb.bang_gia': 'Price list',
     'gb.cong_ty': 'company price list',
@@ -587,7 +587,7 @@ export const CHU_DI_DONG = {
     'gb.ap_ngay': 'Saving applies at once to every branch using price list {bang}. No effective date, no approval.',
     'gb.huy': 'Cancel',
     'gb.ghi_gia': 'Save price',
-    // [2026-12-24 11:40 AM kiennt] NT-HT-007 — GĐ3: chữ màn Nhập mua (đóng góp)
+    // [2026-12-24 11:26 AM kiennt] NT-HT-007 — GĐ3: chữ màn Nhập mua (đóng góp)
     'nm.tieu_de': 'Purchase receipt',
     'nm.mo_ta': 'Shop purchase voucher (MH11) — pick the supplier, then scan items.',
     'nm.dang_sua': 'Editing draft {so}',
@@ -646,7 +646,7 @@ export const CHU_DI_DONG = {
     'nm.loi_han_dung': 'Expiry date is not a valid date',
     'nm.loi_hoa_don': 'Invoice needs a number and a date',
     'nm.loi_ngay': 'Posting date is not valid',
-    // [2026-12-24 12:20 PM kiennt] NT-HT-007 — GĐ3: chữ màn CTKM (đóng góp)
+    // [2026-12-24 11:33 AM kiennt] NT-HT-007 — GĐ3: chữ màn CTKM (đóng góp)
     'ct.tieu_de': 'Promotions',
     'ct.mo_ta': 'Promotions (BH18) applied to {cn}.',
     'ct.tao_moi': '+ New promotion',

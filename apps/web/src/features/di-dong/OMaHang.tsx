@@ -1,4 +1,4 @@
-// [2026-12-24 12:00 PM kiennt] NT-HT-007 — GĐ3: ô mã hàng dùng chung cho các màn điện thoại — gõ / dán, hoặc bấm Quét mở camera (đóng góp)
+// [2026-12-24 11:01 AM kiennt] NT-HT-007 — GĐ3: ô mã hàng dùng chung cho các màn điện thoại — gõ / dán, hoặc bấm Quét mở camera (đóng góp)
 import { useState } from 'react';
 import { chuanMa } from './xemTon';
 import { QuetCamera } from './QuetCamera';

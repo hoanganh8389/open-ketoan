@@ -1,4 +1,4 @@
-// [2026-12-24 12:20 PM kiennt] NT-HT-007 — GĐ3: Điều chuyển trên điện thoại — lọc phiếu chờ nhận / đã xuất, kiểm số nhận như hộp Nhận hàng KHO01, đề nghị như KHO04 (đóng góp)
+// [2026-12-24 11:10 AM kiennt] NT-HT-007 — GĐ3: Điều chuyển trên điện thoại — lọc phiếu chờ nhận / đã xuất, kiểm số nhận như hộp Nhận hàng KHO01, đề nghị như KHO04 (đóng góp)
 /**
  * ============================================================================================================================
  * ĐIỀU CHUYỂN TRÊN ĐIỆN THOẠI — luật (hàm thuần)

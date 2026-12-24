@@ -1,4 +1,4 @@
-// [2026-12-24 12:05 PM kiennt] NT-HT-007 — GĐ3: CTKM trên điện thoại — 4 bước trên cùng form BH18 (old-types), thêm mã bằng quét, thân bản nháp, duyệt và phát hành (đóng góp)
+// [2026-12-24 11:30 AM kiennt] NT-HT-007 — GĐ3: CTKM trên điện thoại — 4 bước trên cùng form BH18 (old-types), thêm mã bằng quét, thân bản nháp, duyệt và phát hành (đóng góp)
 /**
  * ============================================================================================================================
  * CTKM TRÊN ĐIỆN THOẠI — dùng nguyên mô hình thuần của BH18 (modules/pos/web/screens/khuyen-mai/old-types.ts): cùng form 8 loại,

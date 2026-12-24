@@ -1,4 +1,4 @@
-// [2026-12-24 11:20 AM kiennt] NT-HT-007 — GĐ3: bộ đọc mã vạch tự viết (EAN-13 / EAN-8 / UPC-A, Code 128) từ một dòng điểm ảnh — không thêm thư viện (đóng góp)
+// [2026-12-24 10:55 AM kiennt] NT-HT-007 — GĐ3: bộ đọc mã vạch tự viết (EAN-13 / EAN-8 / UPC-A, Code 128) từ một dòng điểm ảnh — không thêm thư viện (đóng góp)
 /**
  * ============================================================================================================================
  * ĐỌC MÃ VẠCH TỪ ẢNH CAMERA

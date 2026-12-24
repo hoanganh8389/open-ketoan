@@ -17,7 +17,7 @@ import { useBranches } from '@/components/filters';
 import { date, firstDayOfMonth, num, today } from '@/lib/format';
 import { ckApi } from '@/phan-he/kho/chuyen-kho/api';
 import { GOC_DI_DONG, useChuDiDong } from './khung';
-// [2026-12-24 12:00 PM kiennt] NT-HT-007 — GĐ3: ô mã có nút Quét camera (đóng góp)
+// [2026-12-24 11:02 AM kiennt] NT-HT-007 — GĐ3: ô mã có nút Quét camera (đóng góp)
 import { OMaHang } from './OMaHang';
 import { chuanMa, cungNhom, dangChuyenDen, loGanHetHan, maGanGiong, thongTinMa, tonNoiKhac, tonTaiChiNhanh, type DongTon, type GoiYLo } from './xemTon';
 

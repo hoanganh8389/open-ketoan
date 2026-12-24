@@ -1,4 +1,4 @@
-// [2026-12-24 11:30 AM kiennt] NT-HT-007 — GĐ3: Nhập mua trên điện thoại — điền dòng như bản máy tính, quét lại cộng số, tổng, kiểm phiếu, thân phiếu MH11 (đóng góp)
+// [2026-12-24 11:23 AM kiennt] NT-HT-007 — GĐ3: Nhập mua trên điện thoại — điền dòng như bản máy tính, quét lại cộng số, tổng, kiểm phiếu, thân phiếu MH11 (đóng góp)
 import { describe, expect, it } from 'vitest';
 import type { SupplierProduct } from '@bizcity/mua-hang-domain';
 import { dienDong, dongCoSan, kiemNhap, thanNhap, themDong, tongNhap, type DauPhieu, type DongNhap, type MatHangDm } from './nhapMua';

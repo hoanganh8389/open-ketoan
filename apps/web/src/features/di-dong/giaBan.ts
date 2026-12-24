@@ -1,4 +1,4 @@
-// [2026-12-24 01:15 PM kiennt] NT-HT-007 — GĐ3: Giá bán trên điện thoại — chọn bảng giá của shop, dòng theo đơn vị, thân lệnh ghi giá như DM14 (đóng góp)
+// [2026-12-24 11:17 AM kiennt] NT-HT-007 — GĐ3: Giá bán trên điện thoại — chọn bảng giá của shop, dòng theo đơn vị, thân lệnh ghi giá như DM14 (đóng góp)
 /**
  * ============================================================================================================================
  * GIÁ BÁN TRÊN ĐIỆN THOẠI — luật (hàm thuần)

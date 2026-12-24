@@ -1,4 +1,4 @@
-// [2026-12-24 12:40 PM kiennt] NT-HT-007 — GĐ3: Điều chuyển trên điện thoại /m/dieu-chuyen — chờ nhận / đã xuất / đề nghị; nhận hàng kiểm bằng quét mã; lập đề nghị (đóng góp)
+// [2026-12-24 11:12 AM kiennt] NT-HT-007 — GĐ3: Điều chuyển trên điện thoại /m/dieu-chuyen — chờ nhận / đã xuất / đề nghị; nhận hàng kiểm bằng quét mã; lập đề nghị (đóng góp)
 /**
  * ============================================================================================================================
  * ĐIỀU CHUYỂN (/m/dieu-chuyen) — theo bản vẽ "Điều chuyển: nhận hàng"

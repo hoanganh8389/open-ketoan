@@ -1,4 +1,4 @@
-// [2026-12-24 11:25 AM kiennt] NT-HT-007 — GĐ3: Nhập mua trên điện thoại — dòng theo mã quét, tổng tiền, kiểm phiếu, thân phiếu nhập MH11 (đóng góp)
+// [2026-12-24 11:22 AM kiennt] NT-HT-007 — GĐ3: Nhập mua trên điện thoại — dòng theo mã quét, tổng tiền, kiểm phiếu, thân phiếu nhập MH11 (đóng góp)
 /**
  * ============================================================================================================================
  * NHẬP MUA TRÊN ĐIỆN THOẠI — hàm thuần (không gọi API), khoá bằng nt-ht-007-nhap-mua.test.ts

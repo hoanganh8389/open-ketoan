@@ -1,4 +1,4 @@
-// [2026-12-24 01:25 PM kiennt] NT-HT-007 — GĐ3: Giá bán trên điện thoại /m/gia-ban — bảng giá của shop, tìm / quét mã, sửa một giá (đóng góp)
+// [2026-12-24 11:17 AM kiennt] NT-HT-007 — GĐ3: Giá bán trên điện thoại /m/gia-ban — bảng giá của shop, tìm / quét mã, sửa một giá (đóng góp)
 /**
  * ============================================================================================================================
  * GIÁ BÁN (/m/gia-ban) — theo bản vẽ "Setup giá bán"

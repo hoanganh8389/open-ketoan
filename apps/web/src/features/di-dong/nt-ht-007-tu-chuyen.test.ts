@@ -1,4 +1,4 @@
-// [2026-12-24 12:40 PM kiennt] NT-HT-007 — GĐ3: tự chuyển điện thoại sang /m — chỉ trang chủ / đăng nhập, không iPad, nhớ Bản máy tính (đóng góp)
+// [2026-12-24 11:38 AM kiennt] NT-HT-007 — GĐ3: tự chuyển điện thoại sang /m — chỉ trang chủ / đăng nhập, không iPad, nhớ Bản máy tính (đóng góp)
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { KHOA_MAY_TINH, dichChuyen, laDienThoai, nhoBanMayTinh, type ThietBi } from './tuChuyen';
 

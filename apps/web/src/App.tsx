@@ -21,7 +21,7 @@ import { GocNgonNgu, ngonNguDaChon } from './i18n/ngonNgu';
 
 // [2026-12-24 11:20 AM kiennt] NT-HT-007 — GĐ1: app cửa hàng trên điện thoại /m (khung riêng, nạp khi mở /m — bản máy tính không nạp thêm) (đóng góp)
 const DiDongApp = lazy(() => import('./features/di-dong/DiDongApp').then((m) => ({ default: m.DiDongApp })));
-// [2026-12-24 12:35 PM kiennt] NT-HT-007 — GĐ3: điện thoại mở trang chủ / đăng nhập ⇒ sang /m (trừ khi đã chọn Bản máy tính); tệp luật nhỏ, không nạp khung /m (đóng góp)
+// [2026-12-24 11:37 AM kiennt] NT-HT-007 — GĐ3: điện thoại mở trang chủ / đăng nhập ⇒ sang /m (trừ khi đã chọn Bản máy tính); tệp luật nhỏ, không nạp khung /m (đóng góp)
 import { dichChuyenNay } from './features/di-dong/tuChuyen';
 
 // [2026-11-22 02:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-038 — B4 (S038-9): mất kết nối máy chủ thì không thử lại từng màn (lib/ketNoi.ts thử một chỗ, nối lại thì tải lại cả)

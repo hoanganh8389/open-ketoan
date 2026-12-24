@@ -1,4 +1,4 @@
-// [2026-12-24 12:30 PM kiennt] NT-HT-007 — GĐ3: đầu màn + lời báo dùng chung cho các màn điện thoại (đóng góp)
+// [2026-12-24 11:11 AM kiennt] NT-HT-007 — GĐ3: đầu màn + lời báo dùng chung cho các màn điện thoại (đóng góp)
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useWorkBranch } from '@/lib/workBranch';

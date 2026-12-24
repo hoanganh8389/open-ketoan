@@ -1,4 +1,4 @@
-// [2026-12-24 12:30 PM kiennt] NT-HT-007 — GĐ3: điện thoại mở trang chủ / đăng nhập của bản máy tính thì tự sang app cửa hàng /m; chọn "Bản máy tính" thì nhớ, không chuyển nữa (đóng góp)
+// [2026-12-24 11:37 AM kiennt] NT-HT-007 — GĐ3: điện thoại mở trang chủ / đăng nhập của bản máy tính thì tự sang app cửa hàng /m; chọn "Bản máy tính" thì nhớ, không chuyển nữa (đóng góp)
 /**
  * ============================================================================================================================
  * TỰ CHUYỂN ĐIỆN THOẠI SANG /m — hàm thuần, App.tsx gọi (tệp nhỏ: bản máy tính không nạp thêm khung /m)
