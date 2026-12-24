@@ -338,6 +338,18 @@
             "owner",
             "chief_accountant"
           ]
+        },
+        {
+          "key": "ke-toan:tax-feed-read",
+          "action": "read",
+          "label": "Đọc dữ liệu chuyển kho khác MST cho sổ thuế (bot kéo dữ liệu)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "developer"
+          ]
         }
       ]
     },
