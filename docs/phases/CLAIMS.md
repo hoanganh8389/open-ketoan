@@ -1,5 +1,7 @@
 # Việc đang có người nhận (giữ chỗ)
 <!-- [2026-12-24 10:05 PM Johnny Chu - Chu Hoàng Anh] BL-30-HOITU-L1 — trả chỗ (feat/bl-30-hoi-tu-l1): subscriber nghĩa vụ pos.close-day, sự kiện ke-toan.store-day.late, CSDL kế toán nhận lõi 0010/0030/0031/0033/0034 (chủ đồng ý 24/12) vào main cùng PR này -->
+<!-- [2026-12-24 09:10 PM Johnny Chu - Chu Hoàng Anh] G0-0912 — trả chỗ: biên nhận migration app lõi 0.9.12 ĐẠT (277 tệp) ghi ở G0-NEN-DO §3 -->
+<!-- [2026-12-24 09:06 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1-G3 — trả chỗ: ca ghế hết hạn giữa chừng xong (#2702), 8/8 -->
 <!-- [2026-12-24 08:53 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1-D7 — trả chỗ: D7 xong (feat/yc-l1-bl23-1-d7): runCoreAction chuyển ghế cho lõi, nạp gói mẫu băm ghế vào khoá; ca G5 3/3 -->
 <!-- [2026-12-24 08:30 PM Johnny Chu - Chu Hoàng Anh] STARTER-0.9.12 — trả chỗ (chore/starter-module-0.9.12): mẫu module ghim `@bizcity/module-sdk` 0.9.12 trong PR này; `tsc` api + web của mẫu sạch với module-sdk 0.9.12 -->
 <!-- [2026-12-24 08:25 PM Johnny Chu - Chu Hoàng Anh] BL-30-HOITU-2 — trả chỗ (docs/bl-30-hoi-tu-giao-hoang): quyết định giao BA-G3-1 cho Hoàng ghi vào BL-30-HOI-TU-LANE-2.md §3 và §8 trong PR này -->
@@ -288,7 +290,6 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 <!-- [2026-12-14 11:55 PM Võ Hoàng] PHASE-047 — trả chỗ S047-29 (feat/s047-29-bang-chi-doc): #1769 đã merge vào main; giữ chỗ #1768 (đóng góp) -->
 | Đợt | Việc | Phạm vi | Người nhận | Nhánh | Trạng thái | Từ ngày |
 |---|---|---|---|---|---|---|
-| Lane 1 · YC-L1-BL23-1-G3 — ca ghế hết hạn giữa chừng (mở màn khi ghế còn hiệu lực, bấm lưu sau giờ hết ⇒ 403 WS-SEAT-EXPIRED), kiểm toán ERP10K #7 <!-- [2026-12-24 08:59 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1-G3 — giữ chỗ --> | — | `apps/api/test/yc-l1-bl23-1-mot-ghe.test.ts`; `docs/dac-ta-nghiep-vu/khong-gian-lam-viec/YC-L1-BL23-1-MOT-GHE-MOI-LAN-GHI.md` | hoanganh8389 (phiên Claude, yc-l1-bl23-1-g3) | `feat/yc-l1-bl23-1-g3` | đang làm | 2026-12-24 |
 | Lane 1 · SB-SINH-DUNG-5 — G8: test API mang mã ca (UATn, Ln-Cn) không có lệnh kiểm nào thì đỏ (expect.hasAssertions() trong setup.ts) (kiểm toán ERP10K #2, §4.3) <!-- [2026-12-24 06:25 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-5 — giữ chỗ --> | — | `apps/api/test/setup.ts`; `docs/dac-ta-nghiep-vu/chia-viec/SCOREBOARD.md`; `docs/dac-ta-nghiep-vu/chia-viec/scoreboard-lich-su.jsonl` | hoanganh8389 (phiên Claude, sb-sinh-dung-5) | `feat/sb-sinh-dung-5` | đang làm | 2026-12-24 |
 | Lane 1 · HELP-RENDER — rà đường hiển thị thẻ hướng dẫn và quyền ghi thẻ (HelpDrawer, HT17, KETOAN_HELP) <!-- [2026-12-24 11:21 AM Johnny Chu - Chu Hoàng Anh] HELP-RENDER — giữ chỗ --> | — | `apps/web/src/components/HelpDrawer.tsx`; `apps/web/src/components/HelpDrawer.test.ts`; `apps/web/src/features/help/HuongDanPage.tsx`; `apps/api/src/phan-he/loi.ts`; `apps/api/test/help-package.test.ts` | hoanganh8389 (phiên Claude, help-render) | `fix/help-render-path` | đang làm | 2026-12-24 |
 <!-- [2026-12-24 10:55 AM Võ Hoàng] NGHIEM-THU — dòng NT-DM-031 (feat/nt-dm-031-sua-gia-lich-su) gộp vào dòng NT-DM-032: đã đẩy, PR #2579 vào dev; giữ chỗ #2577 (đóng góp) -->
