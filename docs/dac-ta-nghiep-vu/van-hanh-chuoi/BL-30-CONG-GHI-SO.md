@@ -122,7 +122,7 @@ Chủ đã chốt 24/12 phần lớn ma trận ([STORE-DAY §7](STORE-DAY.md)); 
 | Q-G4 | Tên mã lỗi (BL-30-UAT §4 câu 4) | `STORE_DAY_TRANSFER_REQUIRED`, `STORE_DAY_VERSION_STALE`, `STORE_DAY_DECISION_STALE`, mã giữ `SD-HOLD` | **đã chốt 24/12: giữ nguyên** |
 | Q-G5 | Nguồn kỳ vọng quầy × ca × hình thức khi chưa có BL-08 mức quầy | không có nguồn kỳ vọng ⇒ nguồn **thiếu**, không đóng được (U30-12) | chờ BL-08 (lane 4) |
 | Q-G6 | "Đơn ghi nợ" ở Kernel = phiếu bán trả thiếu, hoặc trả bằng hình thức thanh toán ghi công nợ (`payment_methods.is_receivable`, ví dụ `CONGNO`) | như cột trái | **đã chốt 24/12: như mã**, không cần nguồn gắn dấu riêng |
-| — | Số giờ chờ QR (STORE-DAY §7 dòng 6) | khoá `bizcity.pos.qr_wait_hours` (1–720 giờ), mặc định 24; quản trị đổi ở HT13 (`PUT /api/v1/settings/values/bizcity.pos.qr_wait_hours`, có lý do). Nguồn báo khoản QR chờ bằng `pendingSince`; kiểm đóng ngày tính hạn = `pendingSince` + số giờ (nguồn tự đặt `waitingUntil` thì giữ) | **đã chốt 24/12: mặc định 24 giờ, quản trị đổi được** <!-- [2026-12-24 06:40 PM Johnny Chu - Chu Hoàng Anh] BL-30-SUA — giờ chờ QR thành khoá cấu hình --> |
+| — | Số giờ chờ QR (STORE-DAY §7 dòng 6) | khoá `bizcity.pos.qr_wait_hours` (1–720 giờ), mặc định 24; quản trị đổi ở HT13 (`PUT /api/v1/settings/values/:key` với khoá trên, có lý do). Nguồn báo khoản QR chờ bằng `pendingSince`; kiểm đóng ngày tính hạn = `pendingSince` + số giờ (nguồn tự đặt `waitingUntil` thì giữ) | **đã chốt 24/12: mặc định 24 giờ, quản trị đổi được** <!-- [2026-12-24 06:40 PM Johnny Chu - Chu Hoàng Anh] BL-30-SUA — giờ chờ QR thành khoá cấu hình --> |
 
 ## 8. Chia bước (thắng nhỏ)
 
