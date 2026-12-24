@@ -303,47 +303,6 @@
       }
     },
     {
-      "id": "cash.one-collection-one-entry",
-      "title": "Một lần thu chỉ ghi tiền một lần",
-      "intent": "Cùng một khoản khách trả đến từ hai chứng từ (phiếu bán và phiếu thu) thì quỹ và ngân hàng chỉ tăng một lần; hai lần trả thật vẫn ghi đủ.",
-      "keywords": [
-        "thu trùng",
-        "ghi đôi",
-        "phiếu thu",
-        "phiếu bán",
-        "mã lần thu",
-        "collectionId",
-        "idempotency",
-        "hai cửa",
-        "duplicate payment"
-      ],
-      "version": "0.1.0",
-      "spec": "decided",
-      "implementation": "implemented",
-      "verification": "reported",
-      "acceptance": "pending",
-      "requires": [],
-      "repo": "hoanganh8389/open-ketoan",
-      "commit": "20800639f2d21c388dec4f3992c84122d27d3bd3",
-      "path": "docs/silk/cash.one-collection-one-entry.silk.md",
-      "relations": {
-        "requires": [],
-        "extends": [],
-        "related": [],
-        "supersedes": [],
-        "derived_from": [],
-        "composed_of": []
-      },
-      "inbound": {
-        "required_by": [],
-        "extended_by": [],
-        "related_by": [],
-        "superseded_by": [],
-        "derived_by": [],
-        "composed_into": []
-      }
-    },
-    {
       "id": "catalog.combo-identity",
       "title": "Định danh combo và quà tặng",
       "intent": "Định danh combo và quà theo phiên bản, giữ nguồn quà mà không tạo thêm mặt hàng.",
@@ -1243,47 +1202,6 @@
         "related_by": [
           "sales.no-invoice-lines"
         ],
-        "superseded_by": [],
-        "derived_by": [],
-        "composed_into": []
-      }
-    },
-    {
-      "id": "sales.pos-store-day-realtime",
-      "title": "Store Day realtime — nhận chứng từ POS ngay ở ACC14, ghi sổ sau khi chốt ngày khớp",
-      "intent": "Chứng từ POS vào danh sách chờ ghi sổ ACC14 ngay khi phát sinh; kho, doanh thu, công nợ quản trị cập nhật ngay; cuối ngày Store Day kiểm khớp, cửa hàng trưởng đóng ngày và khoá tập chứng từ, Kernel mới ghi Nợ/Có hàng loạt.",
-      "keywords": [
-        "Store Day",
-        "chốt ngày",
-        "BH31",
-        "ACC14",
-        "chờ ghi sổ",
-        "ghi sổ cuối ngày",
-        "cổng ghi sổ",
-        "POS",
-        "realtime"
-      ],
-      "version": "0.3.0",
-      "spec": "proposed",
-      "implementation": "partial",
-      "verification": "run",
-      "acceptance": "not-recorded",
-      "requires": [],
-      "repo": "hoanganh8389/open-ketoan",
-      "commit": "1ffc22cd8c4a55f5f09f860efff6be4086f20fa6",
-      "path": "docs/silk/sales.pos-store-day-realtime.silk.md",
-      "relations": {
-        "requires": [],
-        "extends": [],
-        "related": [],
-        "supersedes": [],
-        "derived_from": [],
-        "composed_of": []
-      },
-      "inbound": {
-        "required_by": [],
-        "extended_by": [],
-        "related_by": [],
         "superseded_by": [],
         "derived_by": [],
         "composed_into": []
