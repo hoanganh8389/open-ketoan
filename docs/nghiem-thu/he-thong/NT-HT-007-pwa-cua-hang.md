@@ -119,7 +119,7 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (g�
 | Thêm — tự chuyển /m | | điện thoại mở / hoặc /dang-nhap sang /m; iPad, link màn máy tính giữ nguyên; "Bản máy tính" nhớ trên máy | thêm | thử trên Chrome máy tính (không chuyển) + test; điện thoại thật chưa thử |
 | Lệch 1–3 | | chưa chạy | — | cần tài khoản ít quyền / ngắt mạng |
 | CTKM — ô nâng cao | | hạng thẻ, nhóm hàng, khách bắt buộc, hạch toán thủ công, ưu tiên, trần, ĐVT khác, nhiều combo, chọn kênh cụ thể sửa trên máy tính | thiếu | màn điện thoại ghi rõ |
-| Thêm — nút CTKM người có quyền duyệt | ba nút như BH18 | chạy thử trực tiếp sau GĐ3 thấy chỉ có Ghi nháp + Duyệt và phát hành, thiếu Gửi duyệt → sửa: Duyệt và phát hành hàng trên, Ghi nháp · Gửi duyệt hàng dưới; người không có quyền duyệt giữ Ghi nháp · Gửi duyệt | sửa | nhánh fix/nt-ht-007-ctkm-gui-duyet |
+| Thêm — nút CTKM người có quyền duyệt | ba nút như BH18 | chạy thử trực tiếp sau GĐ3 thấy chỉ có Ghi nháp + Duyệt và phát hành, thiếu Gửi duyệt → sửa: Duyệt và phát hành hàng trên, Ghi nháp · Gửi duyệt hàng dưới; người không có quyền duyệt giữ Ghi nháp · Gửi duyệt | sửa | #2598 vào dev |
 
 Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật ketoan.otchuong.com); máy local http mở được /m nhưng không cài.
 
@@ -135,4 +135,4 @@ Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật
 | 24/12/2026 | GĐ1 vào dev (#2572); thêm "Cài app điện thoại" ở menu tài khoản + trang /m/cai-dat; thanh dưới + nút Quét chuyển sang GĐ2 / GĐ3 |
 | 24/12/2026 | GĐ2 Xem tồn vào dev (#2578): /m/xem-ton chỉ gọi API sẵn có; quét camera và tìm mã vạch để sau |
 | 24/12/2026 | GĐ3 (gộp GĐ3–7) vào dev (#2593): quét camera, Điều chuyển, Giá bán, Nhập mua, CTKM 4 bước, điện thoại tự chuyển /m; hết giai đoạn, chờ nghiệm thu |
-| 24/12/2026 | Sửa sau GĐ3: CTKM trên điện thoại — người có quyền duyệt thấy đủ Ghi nháp · Gửi duyệt · Duyệt và phát hành như BH18 |
+| 24/12/2026 | Sửa sau GĐ3 (#2598 vào dev): CTKM trên điện thoại — người có quyền duyệt thấy đủ Ghi nháp · Gửi duyệt · Duyệt và phát hành như BH18 |
