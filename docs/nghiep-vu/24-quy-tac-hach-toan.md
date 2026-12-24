@@ -58,8 +58,9 @@ Khung nằm trong code (`packages/kernel/src/modules/posting/rules/*.rule.ts`), 
 | Xuất kho không bán `stock_adjustment` giảm | Mục đích xuất (không có: thiếu chờ xử lý) | Kho theo loại kho |
 | Nhập kho khác `stock_adjustment` tăng | Kho theo loại kho | Mục đích xuất (không có: thừa chờ xử lý) |
 | Chuyển tiền `cash_transfer` | Nơi chuyển: tiền đang chuyển / phải thu nội bộ · Nơi nhận: tiền | Nơi chuyển: tiền · Nơi nhận: tiền đang chuyển / phải trả nội bộ |
+| ↳ trả nợ nội bộ (`internalPurpose: settlement`) <!-- [2026-12-24 05:01 AM Nguyễn Văn Thủy] S048-20 — trả nợ nội bộ ở phiếu chuyển tiền (đóng góp) --> | Nơi chuyển: phải trả nội bộ · Nơi nhận: tiền | Nơi chuyển: tiền · Nơi nhận: phải thu nội bộ |
 
-Hàng đang chuyển dùng khi hai chi nhánh **cùng** đơn vị hạch toán; khác đơn vị thì qua phải thu / phải trả nội bộ.
+Hàng đang chuyển dùng khi hai chi nhánh **cùng** đơn vị hạch toán; khác đơn vị thì qua phải thu / phải trả nội bộ. Phiếu chuyển tiền khác đơn vị chọn tài khoản theo **mục đích** trên phiếu (không theo lý do): không ghi hoặc *Cấp vốn* mở công nợ mới; *Trả nợ nội bộ* giảm công nợ đang có. Cùng đơn vị thì mục đích không đổi gì.
 
 Ngoài cổng (lập trong phần mềm kế toán): phiếu thu chi khác, phiếu kế toán (khấu hao, phân bổ, lương, thuế, kết chuyển) — mẫu định khoản cố định trong code (`loaiPhieu.ts`), người lập chọn tài khoản trong lọc.
 

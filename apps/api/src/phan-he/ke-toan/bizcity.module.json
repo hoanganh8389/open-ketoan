@@ -2512,6 +2512,27 @@
         "developer"
       ],
       "risk": "low"
+    },
+    {
+      "key": "ke-toan:internal-capital-read",
+      "label": "Xem bảng vốn cấp, giá vốn hàng chuyển, chi phí kỳ, nghĩa vụ nội bộ",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "ke-toan:internal-offset-create",
+      "label": "Bù trừ công nợ nội bộ hai chiều theo biên bản",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "high"
     }
   ],
   "data": {
@@ -2536,6 +2557,12 @@
     "accounting.debts.partner-balances",
     "accounting.report.income-statement",
     "accounting.report.term-rules",
+    "ke-toan.desk.open",
+    "ke-toan.desk.my-tasks",
+    "ke-toan.desk.scope",
+    "ke-toan.desk.layout-get",
+    "ke-toan.desk.layout-save",
+    "ke-toan.desk.hide",
     "ke-toan.cash-plan.update",
     "ke-toan.cash-plan.delete",
     "ke-toan.cash-plan.fill",
@@ -2556,7 +2583,8 @@
     "ke-toan.phan-bo.huy",
     "ke-toan.phan-bo.cai-dat",
     "ke-toan.chi-phi-chua-gan.chap-nhan",
-    "ke-toan.chi-phi-chua-gan.bo-chap-nhan"
+    "ke-toan.chi-phi-chua-gan.bo-chap-nhan",
+    "ke-toan.cong-no-noi-bo.bu-tru"
   ],
   "ui": {
     "icon": "Calculator",
