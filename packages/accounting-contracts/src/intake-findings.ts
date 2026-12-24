@@ -111,7 +111,7 @@ export const INTAKE_CATALOG = {
   'IN-CFG-001': { layer: 'L4', severity: 'warn', stage: 'advice', weight: 0, title: 'Đơn vị chưa khai hồ sơ kế toán áp cho ngày chứng từ', why: 'Hồ sơ kế toán (năm tài chính, chế độ kế toán, loại pháp nhân) quyết định bộ quy định để kiểm chuẩn. Chưa khai thì Kiểm chuẩn ra kết quả cần rà soát. Lỗi của cấu hình đơn vị nên không trừ điểm người lập.', fix: 'Kế toán trưởng khai hồ sơ kế toán có hiệu lực từ ngày thích hợp.', ref: 'ADR-0012, PROFILE_DECLARED', acceptable: false },
   'IN-BIZ-003': { layer: 'L4', severity: 'block', stage: 'door', weight: 0, title: 'Mã chứng từ không thuộc nguồn gửi', why: 'Mỗi nguồn (module, app) chỉ được nộp / sửa chứng từ của mình, để không ghi đè chứng từ của nơi khác.', fix: 'Mã chứng từ (docKey) phải bắt đầu bằng mã của nguồn, vd "pos-mini:CN01:HD0001".', ref: 'ADR-0011 D5, R-EVENT-13', acceptable: false },
   'IN-BIZ-004': { layer: 'L4', severity: 'block', stage: 'door', weight: 0, title: 'Phiên bản cũ hơn bản đã nhận', why: 'Sổ đang theo phiên bản mới hơn; nhận bản cũ sẽ ghi đè thông tin mới bằng thông tin cũ.', fix: 'Gửi phiên bản lớn hơn phiên bản đã nhận; sửa chứng từ thì tăng version.', ref: 'R-EVENT-4', acceptable: false },
-  'IN-BIZ-005': { layer: 'L4', severity: 'warn', stage: 'advice', weight: 20, title: 'Cùng phiên bản nhưng nội dung khác bản đã nhận', why: 'Cửa nạp coi cùng phiên bản là "không đổi" và bỏ qua — nội dung sửa sẽ KHÔNG vào sổ.', fix: 'Sửa chứng từ thì tăng version; gửi lại đúng nội dung cũ thì không sao.', ref: 'R-EVENT-4', acceptable: false },
+  'IN-BIZ-005': { layer: 'L4', severity: 'warn', stage: 'advice', weight: 20, title: 'Cùng phiên bản nhưng nội dung khác bản đã nhận', why: 'Cửa nạp từ chối bản này (409, VERSION_CONTENT_MISMATCH): cùng phiên bản phải cùng nội dung — nội dung sửa sẽ KHÔNG vào sổ.' /* [2026-12-24 02:21 PM Johnny Chu - Chu Hoàng Anh] L-233 — BIZCITY-DOCUMENT-v1 §7.3 */, fix: 'Sửa chứng từ thì tăng version; gửi lại đúng nội dung cũ thì không sao.', ref: 'R-EVENT-4', acceptable: false },
   'IN-BIZ-006': { layer: 'L4', severity: 'warn', stage: 'advice', weight: 20, title: 'Số hoá đơn đã có ở chứng từ khác', why: 'Một số hoá đơn chỉ thuộc một chứng từ; trùng thì có thể kê khai thuế hai lần.', fix: 'Kiểm số / ký hiệu hoá đơn; hoá đơn thay thế / điều chỉnh thì khai relation.', ref: 'Sổ hoá đơn, R-POST', acceptable: true },
   'IN-BIZ-007': { layer: 'L4', severity: 'hint', stage: 'advice', weight: 0, title: 'Ngày hoá đơn cách ngày chứng từ hơn 5 ngày', why: 'Hoá đơn lập xa ngày giao hàng / thu tiền có thể sai thời điểm lập hoá đơn theo quy định.', fix: 'Kiểm ngày hoá đơn và ngày chứng từ ở hệ thống nguồn.', ref: 'Sổ hoá đơn', acceptable: true },
   // [2026-12-20 11:33 PM Johnny Chu - Chu Hoàng Anh] BL-03 — một lần thu chỉ ghi tiền một lần (đề xuất BL-03)
@@ -345,7 +345,8 @@ export const INTAKE_REMEDIES: Record<IntakeCodeNeedingRemedy, Remedy> & Partial<
   'IN-BIZ-005': {
     steps: [{ text: 'Tăng version của chứng từ đã sửa ở hệ thống nguồn' }, RESEND],
     owner: 'creator', verify: { code: 'IN-BIZ-005' },
-    forbid: ['Không gửi lại nội dung đã sửa với cùng version — cửa nạp coi là không đổi, phần sửa không vào sổ'],
+    // [2026-12-24 02:21 PM Johnny Chu - Chu Hoàng Anh] L-233 — cửa nạp nay từ chối 409 (BIZCITY-DOCUMENT-v1 §7.3); tiền kiểm vẫn là cảnh báo
+    forbid: ['Không gửi lại nội dung đã sửa với cùng version — cửa nạp từ chối (409, VERSION_CONTENT_MISMATCH), phần sửa không vào sổ'],
   },
   // [2026-12-20 11:33 PM Johnny Chu - Chu Hoàng Anh] BL-03 — cách khắc phục ba mã lần thu
   'IN-BIZ-008': {

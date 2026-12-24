@@ -82,8 +82,8 @@ Diễn tập trên máy dev, bộ `docker compose` riêng (chỉ service `db`, p
 
 Lùi lõi 0.9.12 → 0.9.11 không cần khôi phục: 0.9.12 không có migration lõi mới, chỉ đổi ghim. Lùi qua một bản CÓ migration mới thì phải khôi phục bản sao lưu trước khi nâng (`docs/ops/SAO-LUU-KHOI-PHUC.md` §6).
 
-Chưa làm: tệp đính kèm (`apps/api/data`) không được diễn tập vì không chạy service `api`; đo thời gian với CSDL cỡ thật.
+Chưa làm: tệp đính kèm (`apps/api/data` — thư mục dữ liệu lúc chạy, chưa có trong repo) không được diễn tập <!-- [2026-12-24 03:05 PM Võ Hoàng] G0 — sửa dẫn chiếu cho SC-DOC-4 (ghi rõ thư mục chạy máy, chưa có trong repo), không đổi nghĩa; Võ Hoàng cho sửa tài liệu của Johnny Chu - Chu Hoàng Anh (hoanganh8389, bc7fdbb86) (đóng góp) --> vì không chạy service `api`; đo thời gian với CSDL cỡ thật.
 
 ## 6. Chưa làm
 
-- Bản lõi 0.9.12 đã phát hành (open-silk v0.9.12, ký, VERIFIED); nhánh nâng lõi đang chạy bộ test đầy đủ — khi vào main chạy lại §2–§3 với gói mới.
+- <!-- [2026-12-24 03:32 PM Johnny Chu - Chu Hoàng Anh] G0 --> Lõi 0.9.12 đã vào main (#2621): `kiem-ghim-loi --ban-ke <v0.9.12>` ĐẠT; bộ đầy đủ main 0.9.11 = 90 tệp đỏ, nhánh 0.9.12 = 92 (2 tệp phụ thuộc thứ tự, chạy riêng đạt trên cả hai). §2 của tài liệu này vẫn ghi số đo 0.9.11 — đo lại khi CI chạy được.
