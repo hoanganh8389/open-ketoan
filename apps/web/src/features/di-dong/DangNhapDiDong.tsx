@@ -79,7 +79,6 @@ export function DangNhapDiDong() {
             </button>
           </>
         )}
-        <p className="dd-ghi-chu">{t('didong:dn.ghi_chu')}</p>
       </form>
     </div>
   );

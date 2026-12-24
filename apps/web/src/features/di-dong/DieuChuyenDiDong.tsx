@@ -20,6 +20,8 @@ import { dnApi, DN_STATUS } from '@/phan-he/kho/de-nghi/api';
 import { GOC_DI_DONG, quyenCua, useChuDiDong } from './khung';
 import { DauMan, laKhongQuyen, useCauLoi, useTenCn } from './KhungMan';
 import { OMaHang } from './OMaHang';
+// [2026-12-24 02:15 PM kiennt] NT-HT-007 — bổ sung: thanh dưới Trang chủ · Tồn · Quét · Phiếu · Tôi (đóng góp)
+import { ThanhDuoi } from './TrangChuDiDong';
 import { dongCuaMa, kiemDeNghi, kiemNhan, ngayNhanMacDinh, ngayNhanSomNhat, phieuChoNhan, phieuDaXuat, thanNhan, themMaDeNghi, type DongDeNghi } from './dieuChuyen';
 
 const GOC = `${GOC_DI_DONG}/dieu-chuyen`;
@@ -93,6 +95,7 @@ export function DieuChuyenDiDong() {
           </>
         )}
       </main>
+      <ThanhDuoi dang="phieu" />
     </div>
   );
 }
@@ -215,9 +218,8 @@ export function DeNghiMoiDiDong() {
   });
   return (
     <div className="dd-trang">
-      <DauMan tieuDe={t('didong:dc.de_nghi_tieu_de')} ve={`${GOC}?tab=de-nghi`} phai={tenCn}>
-        <p>{t('didong:dc.de_nghi_mo_ta', { cn: tenCn })}</p>
-      </DauMan>
+      {/* [2026-12-24 02:08 PM kiennt] NT-HT-007 — bổ sung: bỏ chữ giải thích thừa để rộng chỗ hiện số liệu (đóng góp) */}
+      <DauMan tieuDe={t('didong:dc.de_nghi_tieu_de')} ve={`${GOC}?tab=de-nghi`} phai={tenCn} />
       <main className="dd-than">
         {dm.isError && <div className="dd-bao dd-bao-loi">{laKhongQuyen(dm.error) ? t('didong:chung.khong_quyen') : cauLoi(dm.error)}</div>}
         <section className="dd-khoi dd-form">

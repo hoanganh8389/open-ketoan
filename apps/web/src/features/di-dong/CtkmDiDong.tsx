@@ -49,7 +49,8 @@ export function CtkmDiDong() {
   const ok = sp.get('ok');
   return (
     <div className="dd-trang">
-      <DauMan tieuDe={t('didong:ct.tieu_de')} phai={tenCn}><p>{t('didong:ct.mo_ta', { cn: tenCn })}</p></DauMan>
+      {/* [2026-12-24 02:08 PM kiennt] NT-HT-007 — bổ sung: bỏ chữ giải thích thừa để rộng chỗ hiện số liệu (đóng góp) */}
+      <DauMan tieuDe={t('didong:ct.tieu_de')} phai={tenCn} />
       <main className="dd-than">
         {ok && <div className="dd-bao dd-bao-tot" role="status">{ok}</div>}
         {can('settings:write') && <Link className="dd-nut" to={`${GOC}/moi`}>{t('didong:ct.tao_moi')}</Link>}
@@ -157,7 +158,6 @@ export function CtkmMoiDiDong() {
                 {OLD_TYPES.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
               </select>
             </label>
-            <p className="dd-mo">{OLD_TYPES.find((o) => o.id === f.type)?.hint}</p>
             <label><span>{t('didong:ct.ma')}</span><input value={key} maxLength={64} onChange={(e) => set({ key: e.target.value })} /></label>
             <label><span>{t('didong:ct.ten')}</span><input value={f.name} maxLength={200} onChange={(e) => set({ name: e.target.value })} /></label>
             <label><span>{t('didong:ct.mo_ta_ct')}</span><textarea rows={2} maxLength={300} value={f.description} onChange={(e) => set({ description: e.target.value })} /></label>
@@ -215,7 +215,6 @@ export function CtkmMoiDiDong() {
                 <span>{c} · {tenCnCua.get(c) ?? c}</span>
               </label>
             ))}
-            <p className="dd-mo">{t('didong:ct.cua_hang_goi_y')}</p>
             {f.type !== 'voucher' && <label><span>{t('didong:ct.moi_khach')}</span><input inputMode="numeric" value={f.perCustomer} onChange={(e) => set({ perCustomer: e.target.value })} /></label>}
             <p className="dd-mo">{t('didong:ct.nang_cao_may_tinh')}</p>
           </section>

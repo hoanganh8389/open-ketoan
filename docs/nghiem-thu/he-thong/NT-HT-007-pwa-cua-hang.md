@@ -121,6 +121,10 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (g�
 | Lệch 1–3 | | chưa chạy | — | cần tài khoản ít quyền / ngắt mạng |
 | CTKM — ô nâng cao | | hạng thẻ, nhóm hàng, khách bắt buộc, hạch toán thủ công, ưu tiên, trần, ĐVT khác, nhiều combo, chọn kênh cụ thể sửa trên máy tính | thiếu | màn điện thoại ghi rõ |
 | Thêm — nút CTKM người có quyền duyệt | ba nút như BH18 | chạy thử trực tiếp sau GĐ3 thấy chỉ có Ghi nháp + Duyệt và phát hành, thiếu Gửi duyệt → sửa: Duyệt và phát hành hàng trên, Ghi nháp · Gửi duyệt hàng dưới; người không có quyền duyệt giữ Ghi nháp · Gửi duyệt | sửa | #2598 vào dev |
+| Bổ sung — trang chủ theo bản vẽ | Việc cần làm hôm nay, số chờ nhận, thanh dưới | 07002: chấm số 1 trên ô Điều chuyển + thanh dưới, việc "Nhận hàng CK2600001 từ 07000 · Chưa nhận" mở màn nhận; 07001: "Hàng sắp hết hạn (≤ 30 ngày) · 1 lô" mở danh sách (110011002 còn 6 ngày, tồn 25); thanh dưới Trang chủ · Tồn · Quét · Phiếu · Tôi, màn Tôi | đạt | chỉ API sẵn có (chuyển kho, /api/v1/lots) |
+| Bổ sung — Bạn sẽ dùng được | ô được giao / chưa được giao | chọn chi nhánh hiện đủ 5 ô theo quyền ở chi nhánh đang làm | đạt | |
+| Bổ sung — Xin điều chuyển về shop | nút ở Xem tồn | chưa làm: đề nghị KHO04 chỉ cho shop đang làm là bên xuất; xin hàng về shop cần API mới | thiếu | phiếu khác nếu cần |
+| Bổ sung — bỏ chữ giải thích thừa | | bỏ: ghi chú đăng nhập, mô tả chọn chi nhánh, tên người + đơn vị ở trang chủ (chuyển sang Tôi), mô tả thẻ cài app, gợi ý quét + chú thích ACC83 ở Xem tồn, mô tả đề nghị, mô tả Nhập mua / CTKM, gợi ý loại và chi nhánh ở CTKM, "chạm một dòng để sửa" ở Giá bán; rút gọn mô tả 5 ô, câu áp giá, câu ô nâng cao CTKM | đạt | |
 
 Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật ketoan.otchuong.com); máy local http mở được /m nhưng không cài.
 
@@ -138,3 +142,4 @@ Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật
 | 24/12/2026 | GĐ3 (gộp GĐ3–7) vào dev (#2593): quét camera, Điều chuyển, Giá bán, Nhập mua, CTKM 4 bước, điện thoại tự chuyển /m; hết giai đoạn, chờ nghiệm thu |
 | 24/12/2026 | Sửa sau GĐ3 (#2598 vào dev): CTKM trên điện thoại — người có quyền duyệt thấy đủ Ghi nháp · Gửi duyệt · Duyệt và phát hành như BH18 |
 | 24/12/2026 | Thêm phần bổ sung sau GĐ3: trang chủ theo bản vẽ, "Bạn sẽ dùng được", "Xin điều chuyển về shop", bỏ chữ giải thích thừa |
+| 24/12/2026 | Bổ sung sau GĐ3: trang chủ theo bản vẽ (việc cần làm, số chờ nhận, thanh dưới, màn Tôi, Hàng sắp hết hạn), Bạn sẽ dùng được, bỏ chữ giải thích thừa; Xin điều chuyển về shop chưa làm (cần API) |
