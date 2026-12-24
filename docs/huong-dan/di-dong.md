@@ -24,8 +24,28 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 | Khuyến mại | Xem ở BH18 Chương trình khuyến mại |
 
 - Ẩn ô chỉ để màn gọn: máy chủ vẫn kiểm quyền từng lệnh.
-- Các màn điện thoại đang làm dần. Ô chưa có màn điện thoại mở nút **Mở màn trên bản máy tính**.
+- Các màn điện thoại đang làm dần: đã có **Xem tồn**. Ô chưa có màn điện thoại mở nút **Mở màn trên bản máy tính**.
 - **Bản máy tính** ở chân trang mở giao diện đầy đủ. Đường dẫn khác dưới /m báo "Màn này dùng trên máy tính".
+
+## Xem tồn
+<!-- [2026-12-24 12:05 PM kiennt] NT-HT-007 — GĐ2: hướng dẫn màn Xem tồn trên điện thoại (đóng góp) -->
+- Gõ hoặc dán **mã hàng** rồi bấm **Xem**. Máy quét cầm tay cắm vào điện thoại cũng dùng được (máy quét gõ mã như bàn phím). Quét bằng camera và tìm theo mã vạch sẽ có sau.
+- Gõ sai / gõ thiếu: màn liệt kê các mã gần giống, chạm để xem.
+- Màn hiện:
+
+| Mục | Nghĩa | Cùng số với |
+|---|---|---|
+| Số lớn | Tồn tại chi nhánh đang làm tới hôm nay | ACC83 cột Tồn cuối |
+| Đầu tháng | Tồn ngày 1 của tháng này | ACC83 cột Tồn đầu (kỳ tháng này) |
+| Nhập chuyển | Số nhận chuyển kho trong tháng | ACC83 cột Nhập chuyển kho |
+| Đang chuyển đến | Phiếu chuyển kho đã xuất tới chi nhánh này, chưa nhận đủ: số còn chờ nhận và số phiếu | danh sách KHO01, trạng thái chờ nhận |
+| Lô gần hết hạn nhất | Lô còn hàng có hạn dùng gần nhất tại chi nhánh, số còn lại | KHO05 Tồn theo lô |
+| Tồn ở nơi khác | Tồn tới hôm nay ở các chi nhánh khác bạn được xem | ACC83N |
+| Cùng nhóm tại shop | Hàng cùng nhóm còn tồn tại chi nhánh, chạm để xem mã đó | ACC83 lọc theo nhóm |
+
+- Số tính theo đơn vị nhỏ nhất, như báo cáo tồn.
+- Mục nào tài khoản không có quyền xem thì mục đó báo "Không có quyền xem mục này", các mục khác vẫn hiện.
+- Đường dẫn có mã đang xem (/m/xem-ton?ma=…): gửi link cho đồng nghiệp là mở đúng mã.
 
 ## Cài ra màn hình chính
 - Android (Chrome): bấm **Cài** trên thẻ "Cài app ra màn hình chính".

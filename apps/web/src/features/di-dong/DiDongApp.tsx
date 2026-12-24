@@ -5,7 +5,8 @@
  * ----------------------------------------------------------------------------------------------------------------------------
  * Cùng đăng nhập (useAuth), cùng chi nhánh làm việc (lib/workBranch), cùng quyền (`can()` + sổ màn src/screens) với bản máy tính.
  * Không có menu trái, không có màn nào ngoài 5 việc của cửa hàng; đường dẫn khác dưới /m báo "Màn này dùng trên máy tính".
- * Mỗi màn điện thoại (GĐ2–6) đặt trong phân hệ của nó; GĐ1 chỉ có khung + ô trỏ về màn máy tính.
+ * Màn điện thoại của từng ô (GĐ2–6) đặt trong thư mục này (ADR-0024), số liệu lấy từ API của màn máy tính gốc; ô chưa có màn
+ * điện thoại thì trỏ về màn máy tính. GĐ2: Xem tồn.
  * ============================================================================================================================
  */
 import { useEffect, useState } from 'react';
@@ -19,6 +20,8 @@ import { DangNhapDiDong } from './DangNhapDiDong';
 import { CaiDatDiDong } from './CaiDatDiDong';
 import { GOC_DI_DONG, O_TRANG_CHU, duongDanMayTinh, ganApp, oDuocThay, useChuDiDong, type MaO } from './khung';
 import { useCaiApp } from './caiApp';
+// [2026-12-24 11:35 AM kiennt] NT-HT-007 — GĐ2: ô Xem tồn mở màn điện thoại /m/xem-ton (cùng điều kiện quyền với ô) (đóng góp)
+import { XemTonDiDong } from './XemTonDiDong';
 import './di-dong.css';
 
 export function DiDongApp() {
@@ -61,6 +64,7 @@ function CanDangNhap() {
     <Routes>
       <Route path="chi-nhanh" element={<ChonChiNhanhDiDong />} />
       <Route path="" element={<CanChiNhanh><TrangChu /></CanChiNhanh>} />
+      <Route path="xem-ton" element={<CanChiNhanh><CanQuyenO ma="xem-ton"><XemTonDiDong /></CanQuyenO></CanChiNhanh>} />
       <Route path=":ma" element={<CanChiNhanh><ManDiDong /></CanChiNhanh>} />
       <Route path="*" element={<ManChiMayTinh />} />
     </Routes>
@@ -72,6 +76,21 @@ function CanChiNhanh({ children }: { children: JSX.Element }) {
   const cn = useWorkBranch();
   if (!cn) return <Navigate to={`${GOC_DI_DONG}/chi-nhanh`} replace />;
   return children;
+}
+
+/** Màn điện thoại của một ô: mở khi người dùng thấy được ô đó (cùng quyền màn × nút), không thì báo không có quyền. */
+function CanQuyenO({ ma, children }: { ma: MaO; children: JSX.Element }) {
+  const t = useChuDiDong();
+  const { can } = useAuth();
+  if (oDuocThay(can).some((x) => x.ma === ma)) return children;
+  return (
+    <div className="dd-trang">
+      <main className="dd-than dd-giua">
+        <p className="dd-bao">{t('didong:cc.khong_quyen')}</p>
+        <Link className="dd-nut dd-nut-phu" to={GOC_DI_DONG}>{t('didong:cc.ve_trang_chu')}</Link>
+      </main>
+    </div>
+  );
 }
 
 /** Chi nhánh được làm việc: gán tại chi nhánh thì chỉ các chi nhánh đó, không giới hạn thì mọi chi nhánh đang dùng. */
