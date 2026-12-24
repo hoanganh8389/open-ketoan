@@ -587,6 +587,28 @@
       ]
     },
     {
+      "key": "bizcity.intake.collection_check",
+      "class": "A",
+      "owner": "core",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "setting_values",
+      "type": "enum advice|strict",
+      "valueType": "enum(advice|strict)",
+      "default": "\"advice\"",
+      "readBy": "collectionCheckStrict() (packages/kernel/src/modules/intake/collection.ts) — cửa nạp postDocumentIn",
+      "writeBy": "core.settings.set (PUT /api/v1/settings/values/:key)",
+      "permission": "settings:write",
+      "audit": "settings.set (có lý do)",
+      "affectsPosting": true,
+      "basis": {
+        "doc": "docs/dac-ta-nghiep-vu/van-hanh-chuoi/BL-03-DE-XUAT.md",
+        "article": "Q2 (thiếu mã lần thu mà nghi trùng: mặc định cảnh báo, đơn vị bật nghiêm thì giữ chờ) — quy ước nội bộ, không phải văn bản pháp luật"
+      },
+      "note": "BL-03: advice (mặc định, R-GATE-9) = phiếu nghi trùng lần thu (thiếu collectionId; cùng bill, hình thức, số tiền) vẫn ghi sổ, nhật ký định khoản nhắc IN-BIZ-010; strict = chờ duyệt ở ACC14, kế toán duyệt mới ghi. Cùng collectionId thì luôn chỉ ghi tiền một lần, không phụ thuộc khoá này."
+    },
+    {
       "key": "bizcity.intake.policy_check",
       "class": "A",
       "owner": "core",

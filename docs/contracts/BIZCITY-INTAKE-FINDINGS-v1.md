@@ -72,6 +72,9 @@
 | `IN-BIZ-005` | L4 | warn | advice | 20 | Cùng phiên bản nhưng nội dung khác bản đã nhận | [bài học](../huong-dan/loi-dau-vao/IN-BIZ-005.md) |
 | `IN-BIZ-006` | L4 | warn | advice | 20 | Số hoá đơn đã có ở chứng từ khác | [bài học](../huong-dan/loi-dau-vao/IN-BIZ-006.md) |
 | `IN-BIZ-007` | L4 | hint | advice | 0 | Ngày hoá đơn cách ngày chứng từ hơn 5 ngày | [bài học](../huong-dan/loi-dau-vao/IN-BIZ-007.md) |
+| `IN-BIZ-008` | L4 | block | posting | 0 | Lần thu đã ghi tiền ở chứng từ khác | [bài học](../huong-dan/loi-dau-vao/IN-BIZ-008.md) |
+| `IN-BIZ-009` | L4 | block | posting | 0 | Mã lần thu trùng nhưng số tiền, hình thức, chi nhánh hoặc bill khác | [bài học](../huong-dan/loi-dau-vao/IN-BIZ-009.md) |
+| `IN-BIZ-010` | L4 | warn | advice | 20 | Cần xác minh: có thể một lần thu được gửi từ hai cửa | [bài học](../huong-dan/loi-dau-vao/IN-BIZ-010.md) |
 | `IN-POL-001` | L4 | warn | advice | 10 | Tham chiếu chính sách không có trong sổ đăng ký hoặc băm khác bản đã phát hành | [bài học](../huong-dan/loi-dau-vao/IN-POL-001.md) |
 | `IN-POL-002` | L4 | warn | advice | 10 | Bản chính sách không hiệu lực tại ngày chứng từ | [bài học](../huong-dan/loi-dau-vao/IN-POL-002.md) |
 | `IN-POL-003` | L4 | warn | advice | 5 | Đã có bản chính sách mới hơn hiệu lực tại ngày chứng từ | [bài học](../huong-dan/loi-dau-vao/IN-POL-003.md) |
