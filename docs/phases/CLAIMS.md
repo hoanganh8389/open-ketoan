@@ -40,6 +40,7 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 
 | Cột | Ghi gì |
 |---|---|
+| Lane 1 · SB-SINH-DUNG-3 — bộ sinh scoreboard đợt ba: G4 ca UAT chỉ đạt bằng test thuần (không test nào mang mã ca chạy qua API / CSDL) là MÔ HÌNH, không tính đạt (kiểm toán ERP10K #2, §4.3) <!-- [2026-12-24 06:00 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-3 — giữ chỗ --> | — | `docs/dac-ta-nghiep-vu/chia-viec/scoreboard.mjs`; `docs/dac-ta-nghiep-vu/chia-viec/scoreboard.lib.mjs`; `docs/dac-ta-nghiep-vu/chia-viec/scoreboard.test.mjs`; `docs/dac-ta-nghiep-vu/chia-viec/SCOREBOARD.md`; `docs/dac-ta-nghiep-vu/chia-viec/scoreboard-lich-su.jsonl` | hoanganh8389 (phiên Claude, sb-sinh-dung-3) | `feat/sb-sinh-dung-3` | đang làm | 2026-12-24 |
 | Đợt | Mã phase và đợt, vd `PHASE-014 · W6 đợt 8` |
 | Việc | Mã việc `S###-n` dòng này giữ, lấy từ `40-MASTER-CHECKLIST.md` của phase, cách nhau dấu phẩy; `—` khi đợt chưa có dòng checklist. Một mã chỉ ở một dòng (SC-FLOW-1). Bảng việc [BANG-VIEC.md](BANG-VIEC.md) đọc cột này <!-- [2026-11-03 11:52 PM Johnny Chu - Chu Hoàng Anh] FLOW — FLOW-2: cột Việc (R-FLOW-8) --> |
 | Phạm vi | Đường dẫn thư mục / tệp sẽ sửa, cách nhau dấu `;`; dùng `/**` cho cả thư mục |
