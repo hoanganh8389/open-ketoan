@@ -65,3 +65,25 @@ Chủ dự án chốt ngày 21/12/2026:
 | Mốc cắt ngày | Đặt trong **cài đặt theo chi nhánh**, mặc định 00:00; cửa hàng bán qua đêm tự đổi (ví dụ 04:00); mỗi lần đổi có lịch sử | L1-C18 |
 
 Chưa làm mã: BL-30 còn chờ BL-03.
+
+## 7. Chính sách Store Day, chốt 24/12/2026
+
+<!-- [2026-12-24 01:56 PM Johnny Chu - Chu Hoàng Anh] BL-30 — chủ chốt ma trận chính sách Store Day 24/12 (10 điểm); giờ chờ QR chưa chốt -->
+Chủ dự án chốt ngày 24/12/2026, theo ma trận ở [kiểm toán ERP10K §8.1](../../audits/ERP10K-MATURITY-AUDIT-2026-12-24.md). Áp cho mọi cửa hàng bật Store Day. Dòng 5, 9, 10 nhắc lại §6.
+
+| # | Điểm | Quyết định |
+|---|---|---|
+| 1 | Cờ | **Một cờ**, mặc định **bật** (giữ chốt 22/12 ở docs/68). BL-30 là bước kiểm và quyết định đứng trước bước chuyển sổ của POS; không dựng cơ chế thứ hai |
+| 2 | Đóng và chuyển sổ | **Tách hai bước**: đóng ngày là quyết định, chuyển sổ là ghi; mỗi bước một trạng thái |
+| 3 | Đơn ghi nợ, thu nợ tại quầy | **Ghi sổ ngay** (công nợ 131 đúng tức thời), vẫn tính là nguồn của ngày khi kiểm đủ và khi đối soát két / phiếu nộp |
+| 4 | Bill đến sau khi ngày đã chốt | **Ghi ngay**, tạo lần kiểm mới, **bắt đánh giá lại** ngày đó; giữ lần kiểm cũ; không tự mở lại ngày |
+| 5 | Mở lại ngày | **Kế toán trưởng, một người, bắt buộc lý do**; vào lịch sử; không mở kỳ |
+| 6 | Tiền QR chưa báo có | **Cho đóng**, gắn cờ "chờ", kiểm lại khi tới hạn; quá hạn chưa có tiền thành phát hiện chặn. **Số giờ chờ: chưa chốt** |
+| 7 | Đơn mất mạng chờ duyệt | **Cho đóng**; đơn đó đi theo luật bill đến muộn (dòng 4) |
+| 8 | Biên bản "không bán / huỷ hợp lệ" | **Coi là đủ nguồn** cho ô đó |
+| 9 | Mốc cắt ngày | **Theo từng cửa hàng**, mặc định 00:00 (§6) |
+| 10 | Người đóng ngày | **Cửa hàng trưởng**, chỉ cửa hàng mình, **gắn ghế** (`seat: 'required'`). Hoá đơn điện tử chưa phát hành: **chỉ cảnh báo**. Cửa hàng ngoại lệ ghi ngay: **vẫn đóng ngày** (kiểm, không chuyển sổ), **không vào pilot** |
+
+Còn mở: số giờ chờ QR (dòng 6); tên mã lỗi U30-06/07/11 (BL-30-UAT §4 câu 4).
+
+Thứ tự làm sau chốt: viết ca API U30 theo từng dòng; nối mô hình BL-30 vào luồng chốt ngày của POS chỉ sau G1 + G2 (ERP10K §3).
