@@ -61,7 +61,7 @@ Hệ quả cho POS: **bỏ hàng chờ `cho_ghi_so`** và trạng thái `da-chuy
 | L2-H0 | Gộp main vào `feat/bh31-store-day-rt`; đổi `0269_dvt_ban_so_le.sql` sang 0270 nếu nhánh NT-DM-033 chưa đổi; khai 0028 trong `modules/pos/migrations/migrations.meta.json` và cập nhật băm 0027 | Selfcheck phải sạch trước bước sau |
 | L2-H1 | Chỉ `posted` là đã ghi sổ (lệch 4 của S0). `pending` là "Kernel đang giữ", không phải "POS đang giữ" | Việc này không cần đợi Lane 1 |
 | L2-H2 | Gửi chứng từ sang Kernel ngay lúc bán (ĐG-07), mỗi chứng từ mang `branchCode` | Khi cổng chưa bật, Kernel ghi ngay như hôm nay |
-| L2-H3 | Khai nghĩa vụ `pos.close-day` theo BA-G3-1 §2: `defineDuty`, khoá tắt mặc định `bizcity.pos.close_day_enabled`, phát hiện `POS-CASH-DIFF` / `POS-SHIFT-OPEN`, ghế cửa hàng trưởng | Cần chủ giao lại dòng BA-G3-1 (§8 câu 1) |
+| L2-H3 | Khai nghĩa vụ `pos.close-day` theo BA-G3-1 §2: `defineDuty`, khoá tắt mặc định `bizcity.pos.close_day_enabled`, phát hiện `POS-CASH-DIFF` / `POS-SHIFT-OPEN`, ghế cửa hàng trưởng | **Đã giao Hoàng** (chủ chốt 24/12, §8 câu 1): dòng BA-G3-1 trong CLAIMS đã đứng tên Hoàng (#2691) |
 | L2-H4 | Phép `check` lấy thêm phát hiện QR: QR chưa về có `pendingSince`, chặn khi quá `bizcity.pos.qr_wait_hours` (mặc định 24 giờ), trước đó là "đang chờ" | Hàm `withQrWait` của BL-30 tả đúng quy tắc; module không import được tệp app, viết lại theo cùng vector test |
 | L2-H5 | `chotNgay` thôi nộp từng chứng từ. Màn chốt ngày mở nghĩa vụ trên bàn làm việc, hoặc gọi `core.duty.check` / `core.duty.sign` | Hết lỗi `chotNgay` không nguyên khối |
 | L2-H6 | Bỏ `cho_ghi_so` / `da-chuyen` bằng migration, **sau khi** L1-H4 đã bật và một bản chạy thật | Không bỏ trước: lúc cổng tắt, hàng chờ cũ vẫn là đường đang chạy |
@@ -128,7 +128,7 @@ Bước 1–3 và bước 4 làm song song được. Bước 5 cần 3 và 4.
 
 | # | Câu hỏi | Đề xuất |
 |---|---|---|
-| 1 | Ai làm nghĩa vụ `pos.close-day` (dòng BA-G3-1 trong `docs/phases/CLAIMS.md` đang đứng tên phiên của chủ)? | Giao Hoàng (cùng `modules/pos/**`), dòng BA-G3-1 chuyển sang Lane 2 |
+| 1 | Ai làm nghĩa vụ `pos.close-day` (dòng BA-G3-1 trong `docs/phases/CLAIMS.md` đang đứng tên phiên của chủ)? | **Đã chốt 24/12: giao Hoàng.** Dòng BA-G3-1 đã chuyển sang Lane 2 (#2691) <!-- [2026-12-24 08:25 PM Johnny Chu - Chu Hoàng Anh] BL-30-HOITU-2 — chủ chốt giao BA-G3-1 cho Hoàng --> |
 | 2 | Ai sửa 403 ở lõi (OS-H1)? | Lane 1 mở PR ở open-silk, phát hành cùng bản lõi kế tiếp |
 | 3 | Nguồn thật mức quầy × ca × hình thức | Vẫn chờ BL-08 (lane 4) và BL-18 (báo `pendingSince` cho QR); nghĩa vụ tắt mặc định đến khi có |
 | 4 | Ngày bật cổng (L1-H4) | Sau bước 5 và một lượt chạy thử với cửa hàng mẫu |
