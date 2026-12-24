@@ -179,6 +179,11 @@
         "chief_accountant"
       ],
       "risk": "high"
+    },
+    {
+      "key": "pos:settings-read",
+      "label": "Website đọc cài đặt bán hàng an toàn (NT-BH-139: hạn trả, trả khác shop, công tắc tính năng máy bán) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
+      "risk": "low"
     }
   ],
   "data": {
@@ -259,6 +264,7 @@
     "pos.admin.shifts",
     "pos.admin.dashboard",
     "pos.admin.settings",
+    "pos.settings.read",
     "pos.admin.shift-journal",
     "pos.report.data-completeness",
     "pos.order.qr-confirm",
