@@ -11,7 +11,7 @@
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **95,1** | 15 / 19 | 4 | 13 / 0 / 13 | — | Ghi xong nhưng ca chưa đạt: L1-16, L1-17 |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **89,3** | 9 / 15 | 4 | 12 / 0 / 0 | L2-02 | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **82,6** | 10 / 12 | 1 | 23 / 2 / 4 | — | Ghi xong nhưng ca chưa đạt: BL-18 |
-| [4 · TrongKien125](lane-4-trongkien125.md) | **55,9** | 6 / 11 | 1 | 14 / 1 / 11 | BL-15, BL-16 | Có ca đỏ: L4-C01 |
+| [4 · TrongKien125](lane-4-trongkien125.md) | **60,1** | 7 / 11 | 0 | 15 / 0 / 11 | BL-15, BL-16 | Chưa bắt đầu |
 
 ## Việc đang chặn lane khác
 
@@ -112,7 +112,7 @@ Làm trước những việc ở đầu bảng.
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
 | A. Kiểm soát và xử lý ngoại lệ | chưa giao | 50 | 1 / 2 | 3 / 6 |
-| B. Tổ chức, phân quyền, công việc | chưa giao | 27 | 1 / 4 | 2 / 10 |
+| B. Tổ chức, phân quyền, công việc | chưa giao | 38 | 2 / 4 | 3 / 10 |
 | C. Khoá kỳ và BCTC tổng hợp | chưa giao | 100 | 2 / 2 | 7 / 7 |
 | D. Trạng thái dữ liệu và nhật ký | chưa giao | 66,7 | 2 / 3 | 2 / 3 |
 
@@ -122,7 +122,7 @@ Làm trước những việc ở đầu bảng.
 | BL-14 | ✅ | — | UAT22 đạt, UAT23 đạt, UAT24 đạt |
 | BL-17 | ✅ | — | UAT30 đạt, UAT33 đạt |
 | BL-15 | ☐ | — | UAT25 chưa chạy, UAT26 chưa chạy, UAT27 chưa chạy |
-| BL-04 | 🟡 | — | L4-C01 **đỏ** |
+| BL-04 | ✅ | — | L4-C01 đạt |
 | BL-16 | ☐ | — | UAT28 chưa chạy, UAT29 chưa chạy, UAT31 chưa chạy, UAT32 chưa chạy |
 | BL-11 | ✅ | — | UAT56 đạt |
 | BL-12 | ✅ | — | UAT57 đạt, UAT58 đạt, UAT59 đạt, UAT60 đạt, UAT61 đạt, UAT62 đạt |
@@ -134,7 +134,7 @@ Làm trước những việc ở đầu bảng.
 
 | Ca | Kết quả | Bằng chứng | Lúc chạy |
 |---|---|---|---|
-| L4-C01 | **ĐỎ** | PHASE-028 · BL-H4 | 2026-12-20 12:43 AM |
+| L4-C01 | ĐẠT | apps/api/test/bl-04-khong-tu-duyet-chuyen-kho.test.ts, apps/api/test/kho01-pham-vi-theo-phia.test.ts | 2026-12-24 05:35 PM |
 | UAT50 | ĐẠT | bl-02-cong-no-noi-bo-hai-chieu.test.ts | 2026-12-24 05:36 AM |
 | UAT51 | ĐẠT | bl-02-cong-no-noi-bo-hai-chieu.test.ts | 2026-12-24 05:36 AM |
 | UAT46 | ĐẠT | bl-06-hang-treo-theo-lo.test.ts | 2026-12-24 05:36 AM |
@@ -204,7 +204,6 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-24 04:47 AM | 92 | 89,3 | 50,6 | 54,1 |
 | 2026-12-24 05:26 AM | 92 | 89,3 | 55,6 | 54,1 |
 | 2026-12-24 05:39 AM | 92 | 89,3 | 81,3 | 54,1 |
 | 2026-12-24 11:14 AM | 93,2 | 89,3 | 84,7 | 54,1 |
@@ -214,3 +213,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-24 04:34 PM | 95,1 | 89,3 | 84,7 | 54,1 |
 | 2026-12-24 04:42 PM | 95,1 | 89,3 | 84,7 | 55,9 |
 | 2026-12-24 05:20 PM | 95,1 | 89,3 | 82,6 | 55,9 |
+| 2026-12-24 05:35 PM | 95,1 | 89,3 | 82,6 | 60,1 |
