@@ -79,7 +79,7 @@
 | `GRP-BLOCK-007` | ✘ chặn | group | Nhóm đã có mặt hàng ({sku}): giữ nguyên mã ngắn và nhóm cha. | Mã hàng đã sinh theo mã ngắn và nhánh của nhóm; đổi thì mã hàng cũ không còn khớp nhóm. | Giữ mã ngắn, nhóm cha; muốn khác thì lập nhóm mới rồi chuyển mặt hàng. | R-GATE-2 | Quy ước phần mềm |
 | `GRP-BLOCK-008` | ✘ chặn | group | Mã nhóm hàng: {detail}. | Mã hàng tự sinh ghép mã nhóm từng cấp theo số ký tự cố định (ngành 2 + nhãn 3 + nhóm 1); sai khuôn thì không sinh được mã hàng. | Nhập mã đúng số ký tự của cấp, chỉ chữ và số (cấp 1: 2 chữ số, không bắt đầu bằng 0). | R-GATE-2 | Quy ước phần mềm |
 
-## Gate B — chứng từ trước khi ghi sổ (37 mã)
+## Gate B — chứng từ trước khi ghi sổ (41 mã)
 
 Bước L1 khuôn · L2 số học · L3 danh mục · L4 nghiệp vụ · L5 định khoản thử ([R-INTAKE](../../rules/RULE-INTAKE.md)).
 
@@ -123,6 +123,9 @@ Bước L1 khuôn · L2 số học · L3 danh mục · L4 nghiệp vụ · L5 đ
 | `IN-BIZ-005` | ⚠ cảnh báo | L4 | Cùng phiên bản nhưng nội dung khác bản đã nhận | Cửa nạp coi cùng phiên bản là "không đổi" và bỏ qua — nội dung sửa sẽ KHÔNG vào sổ. | Sửa chứng từ thì tăng version; gửi lại đúng nội dung cũ thì không sao. | R-EVENT-4 · [học](../../../docs/huong-dan/loi-dau-vao/IN-BIZ-005.md) | Quy ước phần mềm |
 | `IN-BIZ-006` | ⚠ cảnh báo | L4 | Số hoá đơn đã có ở chứng từ khác | Một số hoá đơn chỉ thuộc một chứng từ; trùng thì có thể kê khai thuế hai lần. | Kiểm số / ký hiệu hoá đơn; hoá đơn thay thế / điều chỉnh thì khai relation. | Sổ hoá đơn, R-POST · [học](../../../docs/huong-dan/loi-dau-vao/IN-BIZ-006.md) | Nghị định 123/2020/NĐ-CP; Luật Thuế GTGT số 48/2024/QH15 |
 | `IN-BIZ-007` | ℹ nhắc | L4 | Ngày hoá đơn cách ngày chứng từ hơn 5 ngày | Hoá đơn lập xa ngày giao hàng / thu tiền có thể sai thời điểm lập hoá đơn theo quy định. | Kiểm ngày hoá đơn và ngày chứng từ ở hệ thống nguồn. | Sổ hoá đơn · [học](../../../docs/huong-dan/loi-dau-vao/IN-BIZ-007.md) | Nghị định 123/2020/NĐ-CP |
+| `IN-BIZ-008` | ✘ chặn | L4 | Lần thu đã ghi tiền ở chứng từ khác | Phiếu thu này mang mã lần thu đã được ghi tiền ở một chứng từ khác. Ghi nữa thì quỹ, ngân hàng tăng gấp đôi cho một lần khách trả. | Kiểm chứng từ đang giữ lần thu. Đúng là một lần trả thì xoá / huỷ phiếu thu ở hệ thống nguồn; khách trả hai lần thật thì bên nhận tiền cấp mã lần thu riêng cho lần sau. | BL-03, R-EVENT-4 · [học](../../../docs/huong-dan/loi-dau-vao/IN-BIZ-008.md) |  |
+| `IN-BIZ-009` | ✘ chặn | L4 | Mã lần thu trùng nhưng số tiền, hình thức, chi nhánh hoặc bill khác | Hai chứng từ dùng chung một mã lần thu mà không nói cùng một khoản tiền. Phần mềm không tự chọn bên đúng. | Ở hệ thống nguồn: cấp mã lần thu riêng cho mỗi lần nhận tiền, sửa chứng từ sai rồi gửi phiên bản mới. | BL-03 · [học](../../../docs/huong-dan/loi-dau-vao/IN-BIZ-009.md) |  |
+| `IN-BIZ-010` | ⚠ cảnh báo | L4 | Cần xác minh: có thể một lần thu được gửi từ hai cửa | Cùng bill, cùng hình thức, cùng số tiền đã ghi ở chứng từ khác mà thiếu mã lần thu nên không biết là một hay hai lần trả. | Đối chiếu sao kê / quỹ. Để hết nhắc và chống ghi đôi, bên nhận tiền gửi collectionId cho mỗi lần thu. | BL-03, R-GATE-9 · [học](../../../docs/huong-dan/loi-dau-vao/IN-BIZ-010.md) |  |
 
 ## Cổng L — thư viện dùng chung (7 mã chung · 3 mã luật)
 

@@ -55,7 +55,7 @@ export interface RuleContext {
   stock?: StockContext;
   // [2026-11-02 08:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-011 — 3.15: đối tượng theo dòng của manual_journal
   /** Phiếu kế toán module lập (manual_journal): mã đối tượng của dòng → id (postingService tra trước). */
-  partners?: Map<string, string>;
+  partners?: Map<string, string>; recordedCollections?: ReadonlySet<string>; // [2026-12-21 11:45 AM Johnny Chu - Chu Hoàng Anh] BL-03 — lần thu / hoàn đã ghi tiền ở chứng từ khác: không sinh dòng tiền
 }
 
 export interface BranchRef {
@@ -93,6 +93,8 @@ export function buildSaleParts(doc: SaleDocument, ctx: RuleContext): PostingPart
   const payReason = resolver.defaultReason('receipt');
   const parts: PostingPart[] = [{ lines: buildSaleGoods(doc, ctx, reason, counter) }];
   for (const pay of doc.payments) {
+    // [2026-12-20 11:32 PM Johnny Chu - Chu Hoàng Anh] BL-03 — lần thu đã ghi tiền ở phiếu thu: không sinh dòng tiền lẫn phần công ty đi kèm
+    if (pay.collectionId && ctx.recordedCollections?.has(pay.collectionId)) continue;
     const { account, isReceivable, partnerId: holder } = resolver.paymentAccount(pay.methodCode);
     if (isReceivable || !account) continue; // ghi nợ: để nguyên trên TK đối ứng
     const b = new EntryBuilder(); const h = ctx.holders?.get(pay.methodCode);

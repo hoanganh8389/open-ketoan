@@ -69,7 +69,7 @@ Không suy mức trưởng thành từ số PR, số dòng mã, số màn, hay m
 |---|---|---|---|---|---|---|
 | BL-02 | Công nợ nội bộ hai chiều (đọc) | 3 | **M4** (phần đọc) | `bl-02-cong-no-noi-bo-hai-chieu.test.ts`: UAT50, UAT51 ĐẠT | UAT52 chưa chạy (thuộc L3-01) | M5: biên bản kế toán trưởng; phần ghi chờ S048-20 |
 | BL-06 | Treo đầu kỳ theo lô | 3 | **M4** | `bl-06-hang-treo-theo-lo.test.ts`: UAT46, UAT48 ĐẠT | — | M5 |
-| BL-19 | Hành trình, việc trên phiếu | 3 | **M3** | UAT47 ĐẠT; UAT49 ĐỎ | UAT49 (gửi trùng mã, lỗ ở lõi) | Lõi từ chối cùng khoá khác nội dung |
+| BL-19 | Hành trình, việc trên phiếu | 3 | **M3** | UAT47 ĐẠT; UAT49 ĐẠT (L-233, 24/12) | — | — |
 | BL-18 | Sao kê, ghép bill (S048-23) | 3 | **M2** | #2229 trên `main` (không gồm sao kê) | UAT43–45 chưa chạy | Hợp đồng sao kê L1-13, BL-03 |
 | BL-04 | Không tự duyệt chuyển kho | 4 | **M1** | H4 / L4-C01 ĐỎ (`it.fails`) | L4-C01 | Δ2 (L1-03) |
 | Còn lại (24 BL) | — | 1–4 | **M1** | Chỉ có đặc tả và prototype | Mọi ca chưa chạy | Theo checklist lane |
@@ -94,7 +94,7 @@ Không suy mức trưởng thành từ số PR, số dòng mã, số màn, hay m
 | Lộ dữ liệu giữa người dùng chung máy | **FAIL** | `do-phieu-do.mjs`: người sau thấy phiếu người trước | KT02-C1, UAT81 | BL-20 |
 | Ghi trùng giao dịch tiền | **FAIL** | D10 ghi 800.000 thay 400.000 | KT03-C10 | BL-03 |
 | Ghi trùng nhập kho | PASS (nhận quá trong một phiên) | BL-19 UAT49 phần nhận quá | KT03-C01 | — |
-| Ghi trùng khi gửi lại cùng mã khác nội dung | **FAIL** | BL-19 ca `[lỗ còn]` | KT03-C10 | Lõi (lane 1) |
+| Ghi trùng khi gửi lại cùng mã khác nội dung | PASS (L-233) <!-- [2026-12-24 02:28 PM Johnny Chu - Chu Hoàng Anh] L-233 — lõi từ chối 409 VERSION_CONTENT_MISMATCH (BIZCITY-DOCUMENT-v1 §7.3); đỏ trên 49b51a0b9, xanh sau sửa --> | BL-19 ca `[đã sửa L-233]`, UAT49, P-L233 | KT03-C10 | Lõi (lane 1) |
 | Nhận đồng thời hai phiên | NOT_TESTED | — | KT03-C01 | BL-19 |
 | Số thuần che sai lệch công nợ | PASS (API đọc) | UAT50, UAT51; D7, D8 đổi đúng | — | BL-02 |
 | Nguồn thiếu nhưng báo đủ | **FAIL** | D9: 403 hiện thành hết việc; M01 không có đơn vị chưa gửi | KT05-C6 | BL-01, BL-08 |
@@ -129,7 +129,7 @@ Mỗi dòng đi theo chuỗi: sự cố → quy tắc bất biến → test hồ
 | H4 tự duyệt | R04 | L4-C01 | Không | `it.fails` | trust.action-authorization | Mở (L1-03) |
 | BL-20 lộ phiếu dở máy chung | R16, R22, INV07 | UAT81 | Không | `do-phieu-do.mjs` | Chưa có Silk workspace; đề xuất ghép vào trust.action-authorization, không tạo mới | Mở |
 | BL-21 mất phiếu dở thẻ 21 | R19, INV10 | UAT72 | Không | `do-phieu-do.mjs` | Như trên | Mở |
-| Gửi lại cùng mã khác nội dung | R12 | BL-19 `[lỗ còn]` | Có | ĐỎ | accounting.posting-traceability | Mở (lõi) |
+| Gửi lại cùng mã khác nội dung (`open-silk:L-233`) | R12 · cùng `docKey` + `version` ⇒ cùng nội dung | BL-19 `[đã sửa L-233]`, `apps/api/test/uat49-trung-ma-khac-noi-dung.test.ts` | **Có**: `apps/api/test/l233-tinh-chat-cung-ma-cung-phien-ban.test.ts` (P-L233, 24 ca sinh, hạt giống) | ĐẠT trên máy (LOCAL), đỏ trên bản cũ | trust.idempotency (open-silk) · accounting.posting-traceability | **Đã sửa** (L-233) |
 | Đảo phiếu chuyển kho trong kỳ đã khoá lọt qua | Không ghi vào kỳ đã khoá | BL-19 UAT49 đảo kỳ khoá | Không | ĐẠT | inventory.stock-transfer | **Đã sửa** (BL-19) |
 | Ca mới KT-03, KT-02, KT-06, KT-08 | Theo từng nhóm ở [bổ sung kiểm soát](BO-SUNG-KIEM-SOAT.md) | Chưa viết | — | NOT_TESTED | Theo trụ cột | Chưa |
 

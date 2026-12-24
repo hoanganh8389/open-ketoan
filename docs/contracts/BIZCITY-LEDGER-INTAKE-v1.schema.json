@@ -144,7 +144,8 @@
         "methodCode": { "$ref": "#/$defs/code32" },
         "amount": { "$ref": "#/$defs/money" },
         "reference": { "type": "string", "maxLength": 255 },
-        "paidAt": { "$ref": "#/$defs/date" }
+        "paidAt": { "$ref": "#/$defs/date" },
+        "collectionId": { "type": "string", "minLength": 1, "maxLength": 64 }
       }
     },
 
@@ -276,6 +277,7 @@
       "required": ["methodCode", "totals"],
       "properties": {
         "docType": { "const": "customer_payment" },
+        "collectionId": { "type": "string", "minLength": 1, "maxLength": 64 },
         "methodCode": { "$ref": "#/$defs/code32" },
         "direction": { "enum": ["in", "out"] },
         "lines": { "type": "array", "maxItems": 2000, "items": { "$ref": "#/$defs/allocation" } },

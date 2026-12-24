@@ -1,79 +1,73 @@
 #!/usr/bin/env node
-// [2026-12-08 06:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-045 — S045-17: cổng NT-UAR-4 — chỉ package.json gốc ghim bản lõi open-silk
+// [2026-12-24 10:20 AM Johnny Chu - Chu Hoàng Anh] G0 — kiểm 7 gói @bizcity app ghim có đúng MỘT bản phát hành, khớp bản kê đã ký và gói thật trong node_modules
 /**
- * NT-UAR-4: nâng lõi open-silk chạm 0 tệp nghiệp vụ. Muốn vậy chỉ `package.json` GỐC được ghim bản lõi (URL phát hành
- * `open-silk/releases/download/...`); app / module / `packages/*` khai `@bizcity/*` là `peerDependencies` ("*").
- * CHỈ ĐỌC, không cần `npm install`.
- *
- *   node scripts/kiem-ghim-loi.mjs                  kiểm tĩnh: không URL lõi ngoài gốc; mỗi peer `@bizcity/*` có ghim ở gốc
- *   node scripts/kiem-ghim-loi.mjs --so-voi <ref>   thêm cổng PR: nếu ghim lõi ở gốc đổi so với <ref> (PR nâng lõi)
- *                                                   thì số tệp nghiệp vụ bị chạm (modules/, phan-he/, packages/kernel/) phải = 0
- *
- * `templates/**` được miễn: mẫu chép ra repo khác nên phải tự ghim.
+ * Cách dùng:
+ *   node scripts/kiem-ghim-loi.mjs                         chỉ đọc package.json + package-lock.json + node_modules
+ *   node scripts/kiem-ghim-loi.mjs --ban-ke <dir>          thêm: so integrity của lock với release-manifest.json trong <dir>,
+ *                                                          và nếu <dir> có tệp .tgz thì băm lại (sha256 + sha512) để so với bản kê
+ *   --json                                                 in kết quả dạng JSON
+ * Thoát 0 = ĐẠT, 1 = KHÔNG ĐẠT, 2 = dùng sai. Chữ ký của bản kê KHÔNG kiểm ở đây: dùng `node tools/kiem-ban-phat-hanh.mjs <dir>` của open-silk.
  */
-import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const URL_LOI = /open-silk\/releases\/download\//;
-const MIEN = [/^templates\//];
-const NHOM_PHU_THUOC = ['dependencies', 'devDependencies', 'optionalDependencies'];
-/** Tệp nghiệp vụ theo NT-UAR-4 (B3-UAR-ENTRY, checklist S045-17). */
-export const TEP_NGHIEP_VU = [/^modules\//, /(^|\/)phan-he\//, /^packages\/kernel\//];
+const args = process.argv.slice(2);
+const arg = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+const root = resolve(arg('--goc') ?? '.');
+const dir = arg('--ban-ke');
+if (args.includes('--ban-ke') && !dir) { console.error('--ban-ke cần thư mục chứa release-manifest.json'); process.exit(2); }
 
-/** Bản ghim lõi của một package.json: { '@bizcity/x': url } */
-export function ghimLoi(pkg) {
-  const out = {};
-  for (const g of NHOM_PHU_THUOC) for (const [ten, v] of Object.entries(pkg[g] ?? {})) if (typeof v === 'string' && URL_LOI.test(v)) out[ten] = v;
-  return out;
+const doc = (p) => JSON.parse(readFileSync(p, 'utf8'));
+const pkg = doc(join(root, 'package.json'));
+const lock = doc(join(root, 'package-lock.json'));
+const rows = [];
+const add = (muc, ok, chiTiet) => rows.push({ muc, kq: ok === null ? 'BỎ QUA' : ok ? 'ĐẠT' : 'KHÔNG ĐẠT', chiTiet });
+
+// 1. Ghim: mọi @bizcity/* trỏ tarball phát hành, cùng một bản
+const pins = Object.entries({ ...pkg.dependencies, ...pkg.devDependencies, ...pkg.overrides }).filter(([n, v]) => n.startsWith('@bizcity/') && typeof v === 'string');
+const RE = /^https:\/\/github\.com\/hoanganh8389\/open-silk\/releases\/download\/v([^/]+)\/bizcity-([a-z-]+)-([^/]+)\.tgz$/;
+const vers = new Set();
+for (const [n, v] of pins) {
+  const m = RE.exec(v);
+  if (!m) { add(`ghim ${n}`, false, `không phải tarball phát hành: ${v}`); continue; }
+  const [, tag, short, ver] = m;
+  vers.add(tag);
+  add(`ghim ${n}`, tag === ver && `@bizcity/${short}` === n, `v${tag} · ${short}-${ver}`);
+}
+add('một bản cho mọi gói', vers.size === 1, [...vers].map((v) => 'v' + v).join(', ') || '(không có ghim)');
+const version = vers.size === 1 ? [...vers][0] : null;
+
+// 2. Lock và node_modules đúng bản ghim
+for (const [n, url] of pins) {
+  const l = lock.packages?.[`node_modules/${n}`];
+  add(`lock ${n}`, !!l && l.version === version && l.resolved === url, l ? `${l.version}${l.resolved === url ? '' : ' (resolved khác ghim)'}` : 'thiếu trong lock');
+  const inst = join(root, 'node_modules', n, 'package.json');
+  add(`cài ${n}`, existsSync(inst) ? doc(inst).version === version : null, existsSync(inst) ? doc(inst).version : 'chưa cài (npm install)');
 }
 
-/**
- * Kiểm tĩnh. `goi` = [{ tep, pkg }] gồm cả gốc (`package.json`). Trả danh sách lỗi (chuỗi); rỗng là đạt.
- */
-export function kiemTinh(goi) {
-  const loi = [];
-  const goc = goi.find((g) => g.tep === 'package.json');
-  if (!goc) return ['không thấy package.json gốc'];
-  const ghimGoc = ghimLoi(goc.pkg);
-  for (const { tep, pkg } of goi) {
-    if (tep === 'package.json' || MIEN.some((r) => r.test(tep))) continue;
-    for (const ten of Object.keys(ghimLoi(pkg))) loi.push(`${tep}: ${ten} ghim URL lõi — chuyển sang peerDependencies "*", ghim ở package.json gốc`);
-    for (const ten of Object.keys(pkg.peerDependencies ?? {})) {
-      if (ten.startsWith('@bizcity/') && !ghimGoc[ten] && !goi.some((g) => g.pkg.name === ten)) loi.push(`${tep}: peer ${ten} không có ghim ở package.json gốc`);
+// 3. Bản kê phát hành: integrity của lock = bản kê; tệp tgz (nếu có) băm lại khớp bản kê
+if (dir) {
+  const mf = doc(join(dir, 'release-manifest.json'));
+  add('bản kê đúng bản ghim', mf.version === version, `bản kê ${mf.version}`);
+  for (const [n] of pins) {
+    const e = (mf.packages ?? []).find((p) => p.name === n);
+    const l = lock.packages?.[`node_modules/${n}`];
+    add(`integrity ${n}`, !!e && !!l && e.integrity === l.integrity, e ? (e.integrity === l?.integrity ? 'lock = bản kê' : 'lock khác bản kê') : 'không có trong bản kê');
+    const f = e && join(dir, e.file);
+    if (f && existsSync(f)) {
+      const b = readFileSync(f);
+      const s256 = createHash('sha256').update(b).digest('hex');
+      const s512 = 'sha512-' + createHash('sha512').update(b).digest('base64');
+      add(`tệp ${e.file}`, s256 === e.sha256 && s512 === e.integrity && b.length === e.bytes, `sha256 ${s256.slice(0, 12)}…`);
     }
   }
-  return loi;
 }
 
-/** Cổng PR: ghim gốc đổi ⇒ tệp nghiệp vụ bị chạm. Trả danh sách tệp nghiệp vụ vi phạm (rỗng nếu không phải PR nâng lõi). */
-export function kiemPrNangLoi(ghimTruoc, ghimSau, tepDoi) {
-  if (JSON.stringify(ghimTruoc) === JSON.stringify(ghimSau)) return [];
-  return tepDoi.filter((t) => TEP_NGHIEP_VU.some((r) => r.test(t)));
+const fail = rows.filter((r) => r.kq === 'KHÔNG ĐẠT').length;
+if (args.includes('--json')) console.log(JSON.stringify({ version, root, banKe: dir ?? null, fail, rows }, null, 2));
+else {
+  for (const r of rows) console.log(`${r.kq === 'ĐẠT' ? '✔' : r.kq === 'BỎ QUA' ? '·' : '✘'} ${r.muc} — ${r.chiTiet}`);
+  console.log(fail ? `KHÔNG ĐẠT — ${fail} mục` : `ĐẠT — lõi v${version}, ${pins.length} gói`);
 }
-
-const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 });
-
-function main(argv) {
-  const teps = git('ls-files', '-z', '--', 'package.json', '**/package.json').split('\0').filter((t) => t && !t.includes('node_modules/'));
-  const goi = teps.map((tep) => ({ tep, pkg: JSON.parse(readFileSync(path.join(ROOT, tep), 'utf8')) }));
-  const loi = kiemTinh(goi);
-  const i = argv.indexOf('--so-voi');
-  if (i >= 0) {
-    const ref = argv[i + 1];
-    if (!ref) { console.error('thiếu <ref> sau --so-voi'); return 2; }
-    const truoc = ghimLoi(JSON.parse(git('show', `${ref}:package.json`)));
-    const sau = ghimLoi(goi.find((g) => g.tep === 'package.json').pkg);
-    const tepDoi = git('diff', '--name-only', `${ref}...HEAD`).split('\n').filter(Boolean);
-    const vp = kiemPrNangLoi(truoc, sau, tepDoi);
-    for (const t of vp) loi.push(`${t}: PR nâng lõi chạm tệp nghiệp vụ (NT-UAR-4 đòi 0)`);
-    if (JSON.stringify(truoc) !== JSON.stringify(sau)) console.log(`PR nâng lõi: ${vp.length} tệp nghiệp vụ bị chạm`);
-  }
-  for (const l of loi) console.log(`✘ ${l}`);
-  console.log(loi.length ? `✘ ${loi.length} lỗi (NT-UAR-4)` : `✔ chỉ package.json gốc ghim lõi (${teps.length} package.json)`);
-  return loi.length ? 1 : 0;
-}
-
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main(process.argv.slice(2));
+process.exit(fail ? 1 : 0);

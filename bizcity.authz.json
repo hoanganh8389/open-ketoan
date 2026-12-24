@@ -6822,6 +6822,14 @@
       "permission": "settings:write"
     },
     {
+      "key": "bizcity.intake.collection_check",
+      "label": "bizcity.intake.collection_check",
+      "scopes": [
+        "tenant"
+      ],
+      "permission": "settings:write"
+    },
+    {
       "key": "bizcity.intake.open_alert_days",
       "label": "bizcity.intake.open_alert_days",
       "scopes": [
