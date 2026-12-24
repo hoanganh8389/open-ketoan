@@ -61,7 +61,7 @@ Gắn mã: UAT66, R13, WS-HK-01.
 ## 4. Phạm vi mã (PR sau, khi thiết kế được duyệt)
 
 - `apps/api/src/modules/access/quyen-chi-nhanh.ts`: D2, D3, D4. Tệp đang ở dòng HT12-CHUAN + KHUNG-ERP (Nguyễn Văn Thủy, `modules/access/**`) ⇒ xin nhường tạm, hoặc Thủy làm theo tài liệu này.
-- Một tệp test mới: `apps/api/test/yc-l1-bl23-1-mot-ghe.test.ts` (G1…G8).
+- Một tệp test mới, đề xuất: `apps/api/test/yc-l1-bl23-1-mot-ghe.test.ts` (G1…G8).
 - Cài đặt `ghe.batBuocKhiGhi` trong registry cài đặt.
 - Không đổi lõi. Không đổi bảng.
 
