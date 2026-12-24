@@ -49,8 +49,9 @@ Hệ quả cho POS: **bỏ hàng chờ `cho_ghi_so`** và trạng thái `da-chuy
 
 | # | Việc | Ghi chú |
 |---|---|---|
-| L1-H1 | Subscriber Kernel nghe `core.duty.signed` / `core.duty.reopened` của `pos.close-day` ⇒ `grantTransfer` + `runTransfer` / `stopTransfers` | Cùng giao dịch, khoá chống trùng theo `dedupeKey` của sự kiện |
-| L1-H2 | Huỷ hoặc sửa chứng từ của ngày đã ký ⇒ `reevaluateDuties` cho ngày, chi nhánh đó | Thay phần "kiểm lại" tự làm trong `storeDayOnCancel` |
+| L1-H1 | Subscriber Kernel nghe `core.duty.signed` / `core.duty.reopened` / `core.duty.recheck` của `pos.close-day` ⇒ đóng ngày ở Kernel + `grantTransfer` + `runTransfer` theo lô 200 / mở lại + `stopTransfers` / bắt đánh giá lại | **Xong** <!-- [2026-12-24 10:05 PM Johnny Chu - Chu Hoàng Anh] BL-30-HOITU-L1 — L1-H1, L1-H2 xong; CSDL kế toán nhận năm migration lõi (chủ đồng ý 24/12) -->: `apps/api/src/phan-he/ke-toan/dong-ngay/theo-nghia-vu.ts`, đăng ký trong `storeDayRoutes`. Giao lại cùng quyết định không ghi lần hai |
+| L1-H2 | Dữ liệu muộn hoặc huỷ chứng từ của ngày đã đóng ⇒ Kernel phát `ke-toan.store-day.late` cùng giao dịch ⇒ subscriber gọi `reevaluateDuties` cho ngày, chi nhánh đó | **Xong**: phát ở `packages/kernel/src/modules/store-day/gate.ts` (`markLate`) |
+| L1-H0 | CSDL kế toán nhận năm migration lõi của việc có hạn và bàn làm việc: 0010, 0030, 0031, 0033, 0034 (trước đây hoãn ở `packages/ketoan-legacy/src/migrate-hooks.ts`, nên bảng nghĩa vụ không có) | **Xong**, chủ đồng ý 24/12. Áp sau dãy migration app, theo số tệp |
 | L1-H3 | Gọn BL-30: bỏ phần quyết định trùng lõi (đóng / mở lại / trạng thái ngày); giữ cổng, lần chuyển, API xem lần chuyển | Các ca U30 vẫn phải xanh, đổi đường đóng sang nghĩa vụ |
 | L1-H4 | Đăng ký phạm vi `posStoreDayScope` (`apps/api/src/phan-he/ke-toan/dong-ngay/pham-vi.ts`) | Một dòng, PR riêng, **cần chủ đồng ý**, làm sau cùng |
 
@@ -93,7 +94,10 @@ Bước 1–3 và bước 4 làm song song được. Bước 5 cần 3 và 4.
 
 | Điểm | Hợp đồng |
 |---|---|
-| Kiểu nghĩa vụ | `pos.close-day`, nơi = chi nhánh, một nghĩa vụ mỗi cửa hàng × ngày kinh doanh. Tên không đổi sau khi phát hành |
+| Kiểu nghĩa vụ | `pos.close-day`, nơi = chi nhánh (`place.type = 'branch'`, `place.id` = id chi nhánh), một nghĩa vụ mỗi cửa hàng × ngày kinh doanh. Tên không đổi sau khi phát hành |
+| Khoá chữ `titleKey` | Dạng `<module>:<khoá>`, sau dấu hai chấm chỉ chữ thường, số, gạch dưới (vd `pos:close_day`). `defineDuty` không kiểm; sai khuôn thì `core.duty.check` trả 500 (đo 24/12) |
+| Phép `check` | Nguồn phải lấy dấu `docKey@version` các chứng từ POS của chi nhánh × ngày (vd vào `sources[].version`). Dữ liệu muộn đổi dấu ⇒ lõi đưa nghĩa vụ sang "cần kiểm lại". Không đưa trạng thái ghi sổ vào dấu: lần chuyển đổi trạng thái sau khi ký |
+| Sự kiện Kernel | `ke-toan.store-day.late` (`data`: `storeDayId`, `branchId`, `businessDate`, `docNo`, `cause`), `ke-toan.store-day.transfer-continue` (lô chuyển tiếp) |
 | Sự kiện | `core.duty.signed`, `core.duty.reopened`, `core.duty.recheck`; lõi phát trong giao dịch của người gọi, `subject` là `core.duty:<id>` |
 | Chứng từ POS | `docKey` bắt đầu `pos:` (phạm vi cổng); mang `branchCode`; ngày chứng từ là ngày kinh doanh |
 | Ngoại lệ chi nhánh | `tenants.settings.pos.posting_now_shops`: chi nhánh trong danh sách ghi ngay, không qua cổng |
@@ -114,6 +118,8 @@ Bước 1–3 và bước 4 làm song song được. Bước 5 cần 3 và 4.
 | 6 | Migration POS: 0028 chưa khai trong meta, băm 0027 cũ | `modules/pos/migrations/migrations.meta.json` | L2-H0 |
 | 7 | Nhánh Hoàng sau main 108 commit; số 0269 của `db/migrations` đã là `0269_store_day_cong_ghi_so.sql` | `git rev-list --left-right --count origin/main...origin/feat/bh31-store-day-rt` ⇒ `108 6` | L2-H0 |
 | 8 | Ba nơi tự giữ trạng thái ngày | §1 | Kiến trúc §2 |
+| 9 | Bảng nghĩa vụ của lõi chưa có trên CSDL kế toán: lõi 0033 hoãn theo 0010 | `core.duty.sync` lỗi "relation workspace_duties does not exist" (24/12) | L1-H0 (đã sửa) |
+| 10 | `defineDuty` nhận `titleKey` sai khuôn, lỗi chỉ hiện lúc kiểm (500, không nói trường nào) | `@bizcity/contracts` `workspace.js` (TextKey) | Đề xuất lõi kiểm ở `defineDuty` (open-silk) |
 
 ## 7. Rủi ro
 

@@ -18,6 +18,7 @@ import { sql } from 'kysely';
 import { Errors } from '@bizcity/platform/core/errors';
 import type { AuthContext } from '@bizcity/platform/core/auth';
 import type { Db } from '@bizcity/platform/db/client';
+import { emitEvent } from '@bizcity/platform/core/events';
 
 /** Phạm vi Store Day của một đơn vị: tiền tố docKey thuộc phạm vi, chi nhánh ngoại lệ ghi ngay. null = đơn vị không áp Store Day. */
 export interface StoreDayScope { prefixes: string[]; exceptBranches: string[] }
@@ -85,13 +86,20 @@ export async function stopTransfers(trx: Db, dayId: string, why: string): Promis
   return Number(r.numAffectedRows ?? 0);
 }
 
+// [2026-12-24 09:00 PM Johnny Chu - Chu Hoàng Anh] BL-30-HOITU-L1 — L1-H2: báo dữ liệu muộn ra ngoài để nghĩa vụ lõi pos.close-day được kiểm lại (BL-30-HOI-TU-LANE-2 §2 bước 6)
+/** Sự kiện phát cùng giao dịch khi ngày đã đóng nhận dữ liệu muộn hoặc bị huỷ chứng từ; app nghe để gọi reevaluateDuties. */
+export const STORE_DAY_LATE_EVENT = 'ke-toan.store-day.late';
+
 /** Dữ liệu muộn của ngày đã đóng (U30-05): thêm MỘT lần kiểm (giữ lần cũ), bắt đánh giá lại, dừng lần chuyển chưa xong. Không mở lại ngày, không mở kỳ. */
-async function markLate(trx: Db, day: DayRow, docNo: string, cause: 'du-lieu-muon' | 'huy-chung-tu' = 'du-lieu-muon'): Promise<void> {
+async function markLate(trx: Db, day: DayRow, docNo: string, where: { tenantId: string; branchId: string; date: string }, cause: 'du-lieu-muon' | 'huy-chung-tu' = 'du-lieu-muon'): Promise<void> {
   const at = new Date().toISOString();
   await sql`UPDATE store_days SET can_kiem_lai = true, updated_at = now(),
               lan_kiem = lan_kiem || jsonb_build_array(jsonb_build_object('no', jsonb_array_length(lan_kiem) + 1, 'cause', ${cause}::text, 'at', ${at}::text, 'docNo', ${docNo}::text))
             WHERE id = ${day.id}`.execute(trx);
   await stopTransfers(trx, day.id, `${cause === 'huy-chung-tu' ? 'Huỷ chứng từ' : 'Dữ liệu đến muộn'}: ${docNo}`);
+  await emitEvent(trx, { tenantId: where.tenantId, type: STORE_DAY_LATE_EVENT, source: 'ke-toan', subject: `store-day:${day.id}`,
+    dedupeKey: `store-day-late:${day.id}:${at}:${docNo}`, actor: { kind: 'system', id: 'kernel:store-day' },
+    data: { storeDayId: day.id, branchId: where.branchId, businessDate: where.date, docNo, cause } });
 }
 
 // [2026-12-24 05:10 PM Johnny Chu - Chu Hoàng Anh] BL-30 — huỷ chứng từ của ngày đã đóng là thay đổi dữ liệu ngày (S0 ĐG-13 của lane 2)
@@ -108,7 +116,7 @@ export async function storeDayOnCancel(trx: Db, tenantId: string, row: { doc_key
   const date = row.doc_date instanceof Date ? row.doc_date.toISOString().slice(0, 10) : String(row.doc_date).slice(0, 10);
   const day = (await sql<DayRow>`SELECT id::text AS id, trang_thai, rev, can_kiem_lai FROM store_days
     WHERE tenant_id = ${tenantId} AND branch_id = ${row.branch_id} AND business_date = ${date} FOR UPDATE`.execute(trx)).rows[0];
-  if (day?.trang_thai === 'da-dong') await markLate(trx, day, row.doc_no, 'huy-chung-tu');
+  if (day?.trang_thai === 'da-dong') await markLate(trx, day, row.doc_no, { tenantId, branchId: String(row.branch_id), date }, 'huy-chung-tu');
 }
 
 export type GateResult = { pass: true; late?: boolean } | { pass: false; code: typeof HOLD_CODE; message: string };
@@ -144,7 +152,7 @@ export async function storeDayGate(trx: Db, auth: AuthContext, doc: GateDoc & { 
 
   if (day.trang_thai === 'da-dong') {
     // STORE-DAY §7 dòng 4, 7: bill / phiên bản đến sau khi đóng ghi ngay, tạo lần kiểm mới, bắt đánh giá lại ngày.
-    if (c.newVersion) { await markLate(trx, day, doc.docNo ?? doc.docKey); return { pass: true, late: true }; }
+    if (c.newVersion) { await markLate(trx, day, doc.docNo ?? doc.docKey, { tenantId: auth.tenantId, branchId: c.branchId, date }); return { pass: true, late: true }; }
     throw reject(day.can_kiem_lai
       ? reason('STORE_DAY_DECISION_STALE', `Ngày ${where} có dữ liệu đến muộn, cần kiểm lại trước khi chuyển sổ`, 'Kiểm lại và đóng lại ngày, rồi chuyển sổ.')
       : reason('STORE_DAY_TRANSFER_REQUIRED', `Ngày ${where} đã đóng: chứng từ ghi sổ qua lần chuyển, không ghi lẻ`, 'Chuyển sổ ngày này ở màn Store Day.'));
