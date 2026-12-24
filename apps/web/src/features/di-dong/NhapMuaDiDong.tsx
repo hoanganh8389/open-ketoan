@@ -3,8 +3,8 @@
  * ============================================================================================================================
  * NHẬP MUA — PHIẾU MỚI / SỬA NHÁP (/m/nhap-mua/moi, /m/nhap-mua/:id/sua) — theo bản vẽ "Phiếu nhập mới" + "Thông tin phiếu"
  * ----------------------------------------------------------------------------------------------------------------------------
- * Phiếu nhập mua (MH11, kind receipt) của chi nhánh đang làm. Chọn NCC trước (giá gợi ý theo NCC), rồi quét / gõ mã: quét lại
- * cùng mã cộng 1. Chạm dòng để sửa số lượng, lô, hạn dùng; chạm tên để sửa ĐVT, đơn giá, thuế. Nút cuối:
+ * Phiếu nhập mua (MH11, kind receipt) của chi nhánh đang làm. Chọn NCC trước (giá gợi ý theo NCC), rồi tìm hoặc quét mã ở ô Thêm
+ * mã hàng: thêm lại cùng mã thì cộng 1. Chạm dòng để sửa số lượng, lô, hạn dùng; chạm tên để sửa ĐVT, đơn giá, thuế. Nút cuối:
  *  - Ghi nháp: POST / PUT /api/v1/purchase/documents (quyền create / update của MH11);
  *  - Ghi sổ (có quyền approve) hoặc Gửi duyệt (có quyền submit): ghi nháp rồi gọi approve / submit — máy chủ kiểm chính sách,
  *    lỗi chặn (409) hiện ngay, phiếu vẫn là nháp để sửa tiếp.
@@ -14,7 +14,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ProductUnit, SupplierProduct } from '@bizcity/mua-hang-domain';
+import { TAX_RATE, type ProductUnit, type SupplierProduct } from '@bizcity/mua-hang-domain';
 import { api, ApiError } from '@/lib/api';
 import { date, money, num, today } from '@/lib/format';
 import { useCayDonVi } from '@/lib/cayDonVi';
@@ -23,11 +23,10 @@ import { defaultKhoOf, useKho } from '@/components/phieu-hang/ChonKho';
 import { P, lastUsed, purchaseApi, useNames, type StoredDoc } from '@/phan-he/mua-hang/du-lieu';
 import { useChuDiDong } from './khung';
 import { DauMan, ManCho, TamDuoi, laKhongQuyen, useCauLoi, useTenCn } from './KhungMan';
-import { DaiQuet } from './QuetCamera';
 import { HinhVe } from './HinhVe';
-import { ChonHang } from './ChonHang';
-import { GOC_NHAP, useQuyenNhap } from './NhapMuaDanhSach';
-import { boDong, dienDong, doiDong, dongCoSan, kiemNhap, suaDuocTrenDt, thanNhap, themDong, tienDong, tongNhap, tuPhieu, type DauPhieu, type DongNhap, type MatHangDm } from './nhapMua';
+import { TimHang } from './TimHang';
+import { GOC_NHAP, TongTien, loiChanCua, useQuyenNhap } from './NhapMuaDanhSach';
+import { boDong, dienDong, doiDong, dongCoSan, hienNo, kiemNhap, noTheoHan, noTheoNgay, suaDuocTrenDt, thanNhap, themDong, tienDong, tongNhap, tuPhieu, type DauPhieu, type DongNhap, type MatHangDm } from './nhapMua';
 
 interface Ncc { code: string; name: string; taxCode?: string | null; phone?: string | null }
 type GiaMa = { p: MatHangDm; rows: SupplierProduct[]; units: Record<string, ProductUnit[]> };
@@ -58,7 +57,7 @@ function PhieuNhap({ goc: goc0, tenNcc }: { goc?: StoredDoc; tenNcc?: string }) 
   const t = useChuDiDong();
   const nav = useNavigate();
   const qc = useQueryClient();
-  const { cn: cnLam, tenCn } = useTenCn();
+  const { cn: cnLam } = useTenCn();
   const cauLoi = useCauLoi();
   const cay = useCayDonVi();
   const kho = useKho();
@@ -75,13 +74,14 @@ function PhieuNhap({ goc: goc0, tenNcc }: { goc?: StoredDoc; tenNcc?: string }) 
   const [tra, setTra] = useState(0);
   const [baoMa, setBaoMa] = useState('');
   const [bao, setBao] = useState('');
-  const [mo, setMo] = useState<'ncc' | 'thong-tin' | 'them-tay' | null>(null);
+  const [mo, setMo] = useState<'ncc' | 'thong-tin' | null>(null);
   const [vua, setVua] = useState<string | null>(null);
   const [moDong, setMoDong] = useState<string | null>(null);
   const [sua, setSua] = useState<string | null>(null);
   const warehouseCode = dau.warehouseCode ?? defaultKhoOf(kho, cn)?.code ?? '';
   const d: DauPhieu = { ...dau, branchCode: cn, partnerCode: ncc?.code ?? '', warehouseCode };
   const ctx = { partnerCode: d.partnerCode, docDate: d.docDate, branchCodes: cay.upOf(cn), priceIncludesVat: d.priceIncludesVat };
+  const no = hienNo(d);
   const tong = tongNhap(lines, d.priceIncludesVat);
   const kiem = kiemNhap(d, lines);
 
@@ -132,7 +132,7 @@ function PhieuNhap({ goc: goc0, tenNcc }: { goc?: StoredDoc; tenNcc?: string }) 
       nav(`${GOC_NHAP}/${doc.id}?ok=${encodeURIComponent(t(buoc === 'ghi-so' ? 'didong:nm.da_ghi_so' : 'didong:nm.da_gui_duyet', { so: doc.docNo }))}`, { replace: true });
     },
   });
-  const loiChan = ghi.error instanceof ApiError ? ((ghi.error.details as { checks?: { text: string; blocking?: boolean }[] } | undefined)?.checks ?? []).filter((c) => c.blocking) : [];
+  const loiChan = loiChanCua(ghi.error);
   const duocGhi = goc ? quyen.sua : quyen.tao;
   const lyDo = !duocGhi ? t('didong:chung.khong_quyen') : ghi.isPending ? t('didong:chung.dang_ghi') : tra ? t('didong:dang_tai') : kiem.loi[0] ? t(`didong:nm.loi_${kiem.loi[0]}`) : undefined;
   const dongSua = lines.find((l) => l.lineKey === sua);
@@ -140,38 +140,36 @@ function PhieuNhap({ goc: goc0, tenNcc }: { goc?: StoredDoc; tenNcc?: string }) 
   // dòng vừa quét lên đầu, còn lại mới thêm trước
   const hien = [...lines].reverse().sort((a, b) => Number(b.lineKey === vua) - Number(a.lineKey === vua));
 
-  if (mo === 'thong-tin') return <ThongTin dau={d} soPhieu={goc?.docNo} tenCn={goc0 ? cn : tenCn} ncc={ncc} nhieuHd={(goc?.invoices?.length ?? 0) > 1} khoCn={kho.filter((w) => w.branchCode === cn && w.isActive)} coDong={lines.length > 0} onDoi={(p) => setDau((x) => ({ ...x, ...p }))} onDong={() => setMo(null)} />;
+  if (mo === 'thong-tin') return <ThongTin dau={d} ncc={ncc} nhieuHd={(goc?.invoices?.length ?? 0) > 1} khoCn={kho.filter((w) => w.branchCode === cn && w.isActive)} coDong={lines.length > 0} onDoi={(p) => setDau((x) => ({ ...x, ...p }))} onDong={() => setMo(null)} />;
   return (
     <div className="dd-trang">
-      <DauMan tieuDe={goc ? goc.docNo : t('didong:nm.tieu_de')} phu={goc ? `${t('didong:nm.tt_draft')} · ${goc0 ? cn : tenCn}` : tenCn} ve={ve} />
-      <DaiQuet bat={!!ncc && duocGhi} tamDung={!!mo || !!sua || ghi.isPending} onMa={(x) => void quet(x)} chu={t(ncc ? 'didong:nm.dua_ma' : 'didong:nm.chon_ncc_truoc')} />
+      <DauMan tieuDe={goc ? goc.docNo : t('didong:nm.tieu_de')} phu={t('didong:nm.man_goc')} ve={ve} />
       <main className="dd-than">
         {!duocGhi && <div className="dd-bao dd-bao-loi">{t('didong:chung.khong_quyen')}</div>}
         {bao && <div className="dd-bao dd-bao-tot" role="status">{bao}</div>}
         <button type="button" className="dd-the-hang dd-nm-mo" onClick={() => setMo('ncc')}>
-          <span className="dd-ten"><span>{t('didong:nm.ncc')}</span><b>{ncc ? ncc.name : t('didong:nm.chon_ncc')}</b>{ncc && <span>{d.invoice?.no ? t('didong:nm.co_hd', { so: d.invoice.no }) : t('didong:nm.hd_sau')}</span>}</span>
+          <span className="dd-ten"><span>{t('didong:nm.ncc')}</span><b>{ncc ? ncc.name : t('didong:nm.chon_ncc')}</b>{ncc && (d.invoice?.no ? <span>{t('didong:nm.co_hd', { so: d.invoice.no })}</span> : <span className="dd-cam">{t('didong:nm.chua_co_hoa_don')}</span>)}</span>
           <HinhVe k="toi" co={18} />
         </button>
         <button type="button" className="dd-the-hang dd-nm-mo dd-nm-tt" onClick={() => setMo('thong-tin')}>
-          <span className="dd-ten"><span>{t('didong:nm.thong_tin')}</span><b>{[t('didong:nm.ngay_ht_gon', { ngay: date(d.docDate) }), warehouseCode ? t('didong:nm.kho_gon', { kho: warehouseCode }) : t('didong:nm.kho_mac_dinh'), t(d.priceIncludesVat ? 'didong:nm.gia_gom_thue' : 'didong:nm.gia_chua_thue')].join(' · ')}</b></span>
+          <span className="dd-ten"><span>{t('didong:nm.thong_tin')}</span><b>{[t('didong:nm.ngay_ht_gon', { ngay: date(d.docDate) }), warehouseCode ? t('didong:nm.kho_gon', { kho: warehouseCode }) : t('didong:nm.kho_mac_dinh'), no.han ? t('didong:nm.han_tt_gon', { ngay: date(no.han) }) : t('didong:nm.chua_tra')].join(' · ')}</b></span>
           <HinhVe k="toi" co={18} />
         </button>
-        <div className="dd-muc-hang">
-          <h2 className="dd-muc">{t('didong:nm.hang_quet', { n: lines.length })}</h2>
-          <button type="button" className="dd-nut-chu" disabled={!ncc} title={ncc ? undefined : t('didong:nm.chon_ncc_truoc')} onClick={() => setMo('them-tay')}>{t('didong:chung.them_tay')}</button>
-        </div>
+        <h2 className="dd-muc">{t('didong:nm.hang', { n: lines.length })}</h2>
+        <TimHang goiY={t('didong:nm.them_hang')} khoa={!duocGhi ? t('didong:chung.khong_quyen') : ncc ? undefined : t('didong:nm.chon_ncc_truoc')} tamDung={!!mo || !!sua || ghi.isPending} onMa={(x) => void quet(x)} />
         {tra > 0 && <p className="dd-mo">{t('didong:dang_tai')}</p>}
         {baoMa && <div className="dd-bao" role="status">{baoMa}</div>}
         <ul className="dd-ds">
           {hien.map((l) => {
-            const gia = l.lineType === 'buy' ? `${money(l.price)}${l.taxCode ? '' : ` · ${t('didong:nm.chua_thue')}`}` : t('didong:nm.hang_tang');
+            const pt = TAX_RATE[l.taxCode];
+            const gia = l.lineType === 'buy' ? [`${money(l.price)} / ${l.unit}`, l.taxCode ? pt !== undefined && t('didong:nm.thue_dong', { pt }) : t('didong:nm.chua_thue')].filter(Boolean).join(' · ') : `${l.unit} · ${t('didong:nm.hang_tang')}`;
             const thieu = !(l.qty > 0) || (l.lineType === 'buy' && (!(l.price > 0) || !l.taxCode));
             const lo = [l.lotNo && t('didong:nm.lo', { lo: l.lotNo }), l.expDate && t('didong:nm.han', { han: date(l.expDate) })].filter(Boolean).join(' · ');
             if (l.lineKey !== moDong) {
               return (
                 <li key={l.lineKey}>
                   <button type="button" className={`dd-the-hang${thieu ? ' dd-lech' : ''}`} onClick={() => setMoDong(l.lineKey)}>
-                    <span className="dd-ten"><b>{l.name}</b><span>{l.sku} · {l.unit} · {gia}</span>{lo && <span>{lo}</span>}</span>
+                    <span className="dd-ten"><b>{l.name}</b><span>{l.sku} · {gia}</span>{lo && <span>{lo}</span>}</span>
                     <span className="dd-nm-phai"><b>{num(l.qty)}</b>{money(tienDong(l))}</span>
                   </button>
                 </li>
@@ -180,8 +178,8 @@ function PhieuNhap({ goc: goc0, tenNcc }: { goc?: StoredDoc; tenNcc?: string }) 
             return (
               <li key={l.lineKey} className="dd-the-hang dd-the-doc dd-nm-dong">
                 <button type="button" className="dd-nm-ten" onClick={() => setSua(l.lineKey)} title={t('didong:nm.sua_dong')}>
-                  <span className="dd-ten"><b>{l.name}</b><span>{l.sku} · {l.unit} · {l.lineType === 'buy' ? t('didong:nm.don_gia_gon', { gia }) : gia}</span></span>
-                  {l.lineKey === vua ? <span className="dd-vua-quet">{t('didong:nm.vua_quet')}</span> : <HinhVe k="toi" co={18} />}
+                  <span className="dd-ten"><b>{l.name}</b><span>{l.sku} · {gia}</span></span>
+                  <span className="dd-dang-nhap-dong">{t('didong:nm.dang_nhap')}</span>
                 </button>
                 <div className="dd-nm-so">
                   <div className="dd-buoc-so">
@@ -208,7 +206,7 @@ function PhieuNhap({ goc: goc0, tenNcc }: { goc?: StoredDoc; tenNcc?: string }) 
         )}
       </main>
       <footer className="dd-chan">
-        <div className="dd-chan-tong"><span>{t('didong:nm.tong_dong', { n: tong.soDong, sl: num(tong.soLuong) })}</span><b>{money(tong.tong)}</b></div>
+        <TongTien truoc={tong.truocThue} thue={tong.thue} tong={tong.tong} />
         <div className="dd-chan-ngang">
           <button type="button" className="dd-nut dd-nut-phu" disabled={!!lyDo} title={lyDo} onClick={() => ghi.mutate('nhap')}>{t('didong:nm.ghi_nhap')}</button>
           {quyen.ghiSo ? <button type="button" className="dd-nut" disabled={!!lyDo} title={lyDo} onClick={() => ghi.mutate('ghi-so')}>{t('didong:nm.ghi_so')}</button>
@@ -216,7 +214,6 @@ function PhieuNhap({ goc: goc0, tenNcc }: { goc?: StoredDoc; tenNcc?: string }) 
         </div>
       </footer>
       {mo === 'ncc' && <ChonNcc onChon={(x) => { setNcc(x); setMo(null); }} onDong={() => setMo(null)} />}
-      {mo === 'them-tay' && <ChonHang onChon={(x) => void quet(x)} onDong={() => setMo(null)} />}
       {dongSua && (
         <SuaDong key={`${dongSua.lineKey}-${dongSua.unit}`} dong={dongSua} ngay={d.docDate} layGia={layGia} onDong={() => setSua(null)}
           onDoiDonVi={(g, u) => { const moi = dienDong(g.p, g, ctx, dongSua.lineKey, u); setLines((ls) => doiDong(ls, dongSua.lineKey, { unit: moi.unit, price: moi.price })); }}
@@ -266,34 +263,56 @@ function Gap({ ten, tomTat, children }: { ten: string; tomTat: string; children:
   );
 }
 
-function ThongTin({ dau: x, soPhieu, tenCn, ncc, nhieuHd, khoCn, coDong, onDoi, onDong }: { dau: DauPhieu; soPhieu?: string; tenCn: string; ncc: Ncc | null; nhieuHd: boolean; khoCn: { code: string; name: string }[]; coDong: boolean; onDoi: (p: Partial<DauPhieu>) => void; onDong: () => void }) {
+function ThongTin({ dau: x, ncc, nhieuHd, khoCn, coDong, onDoi, onDong }: { dau: DauPhieu; ncc: Ncc | null; nhieuHd: boolean; khoCn: { code: string; name: string }[]; coDong: boolean; onDoi: (p: Partial<DauPhieu>) => void; onDong: () => void }) {
   const t = useChuDiDong();
+  const [nhanSau, setNhanSau] = useState(!x.invoice);
   const hd = x.invoice ?? { no: '', serial: '', date: x.docDate };
   // ô số để trống = hoá đơn nhận sau
   const doiHd = (p: Partial<typeof hd>) => { const m = { ...hd, ...p }; onDoi({ invoice: m.no || m.serial ? m : undefined }); };
   const sao = <span className="dd-sao">*</span>;
+  const no = hienNo(x);
   return (
     <div className="dd-trang">
-      <DauMan tieuDe={t('didong:nm.thong_tin')} phu={soPhieu ?? t('didong:nm.so_tu_cap')} onVe={onDong} />
+      <DauMan tieuDe={t('didong:nm.tt_tieu_de')} phu={t('didong:nm.phieu_nhap')} onVe={onDong} />
       <main className="dd-than">
         <section className="dd-khoi">
           <h2>{t('didong:nm.chung_tu')}</h2>
           <div className="dd-hai">
             <label className="dd-o"><span>{t('didong:nm.ngay_ht')} {sao}</span><input type="date" value={x.docDate} onChange={(e) => onDoi({ docDate: e.target.value })} /></label>
             <label className="dd-o">{t('didong:nm.ngay_ct')}<input type="date" value={x.ngayChungTu ?? x.docDate} onChange={(e) => onDoi({ ngayChungTu: e.target.value || undefined })} /></label>
-            <label className="dd-o"><span>{t('didong:nm.chi_nhanh')} {sao}</span><input value={tenCn} disabled title={t('didong:nm.cn_tip')} /></label>
-            <label className="dd-o"><span>{t('didong:nm.kho_ngan')} {sao}</span>
-              <select value={x.warehouseCode} onChange={(e) => onDoi({ warehouseCode: e.target.value })}>
-                {!khoCn.some((w) => w.code === x.warehouseCode) && <option value={x.warehouseCode}>{x.warehouseCode || t('didong:nm.kho_mac_dinh')}</option>}
-                {khoCn.map((w) => <option key={w.code} value={w.code}>{w.code} · {w.name}</option>)}
-              </select>
-            </label>
           </div>
+          <label className="dd-o"><span>{t('didong:nm.kho_ngan')} {sao}</span>
+            <select value={x.warehouseCode} onChange={(e) => onDoi({ warehouseCode: e.target.value })}>
+              {!khoCn.some((w) => w.code === x.warehouseCode) && <option value={x.warehouseCode}>{x.warehouseCode || t('didong:nm.kho_mac_dinh')}</option>}
+              {khoCn.map((w) => <option key={w.code} value={w.code}>{w.code} · {w.name}</option>)}
+            </select>
+          </label>
         </section>
         <section className="dd-khoi">
-          <h2>{t('didong:nm.ncc')}</h2>
-          {ncc && <div className="dd-muc-hang"><b>{ncc.name}</b><span className="dd-mo">{ncc.taxCode ? t('didong:nm.mst', { mst: ncc.taxCode }) : ncc.code}</span></div>}
+          <h2>{ncc?.name ?? t('didong:nm.ncc')}</h2>
           <label className="dd-o">{t('didong:nm.dien_giai')}<input maxLength={500} value={x.note ?? ''} onChange={(e) => onDoi({ note: e.target.value })} /></label>
+        </section>
+        <section className="dd-khoi">
+          <div className="dd-muc-hang">
+            <h2>{t('didong:nm.hoa_don')}</h2>
+            {!nhieuHd && <label className="dd-chon-o dd-chon-vat"><input type="checkbox" checked={nhanSau} onChange={(e) => { setNhanSau(e.target.checked); if (e.target.checked) onDoi({ invoice: undefined }); }} /><span>{t('didong:nm.nhan_sau')}</span></label>}
+          </div>
+          {nhieuHd ? <p className="dd-mo">{t('didong:nm.nhieu_hd')}</p> : !nhanSau && (
+            <>
+              <div className="dd-hai">
+                <label className="dd-o">{t('didong:nm.ky_hieu')}<input value={hd.serial ?? ''} maxLength={32} placeholder="1C26TAA" autoCapitalize="characters" onChange={(e) => doiHd({ serial: e.target.value })} /></label>
+                <label className="dd-o">{t('didong:nm.so_hd')}<input value={hd.no} maxLength={32} placeholder="0001234" onChange={(e) => doiHd({ no: e.target.value })} /></label>
+              </div>
+              <label className="dd-o">{t('didong:nm.ngay_hd')}<input type="date" value={hd.date} disabled={!hd.no} title={hd.no ? undefined : t('didong:nm.so_hd_truoc')} onChange={(e) => doiHd({ date: e.target.value })} /></label>
+            </>
+          )}
+        </section>
+        <section className="dd-khoi">
+          <h2>{t('didong:nm.thanh_toan')}</h2>
+          <div className="dd-hai">
+            <label className="dd-o">{t('didong:nm.ngay_no')}<input inputMode="numeric" maxLength={3} value={no.ngay} placeholder={t('didong:nm.theo_ncc')} onChange={(e) => onDoi({ term: noTheoNgay(e.target.value) })} /></label>
+            <label className="dd-o">{t('didong:nm.han_thanh_toan')}<input type="date" value={no.han} min={x.docDate} onChange={(e) => onDoi({ term: noTheoHan(x, e.target.value) })} /></label>
+          </div>
         </section>
         <div className="dd-gap">
           <Gap ten={t('didong:nm.nguoi')} tomTat={[x.nguoiGiao, x.nvMua].filter(Boolean).join(' · ') || t('didong:nm.chua_nhap')}>
@@ -301,15 +320,6 @@ function ThongTin({ dau: x, soPhieu, tenCn, ncc, nhieuHd, khoCn, coDong, onDoi, 
               <label className="dd-o">{t('didong:nm.nguoi_giao')}<input maxLength={200} value={x.nguoiGiao ?? ''} onChange={(e) => onDoi({ nguoiGiao: e.target.value })} /></label>
               <label className="dd-o">{t('didong:nm.nv_mua')}<input maxLength={200} value={x.nvMua ?? ''} onChange={(e) => onDoi({ nvMua: e.target.value })} /></label>
             </div>
-          </Gap>
-          <Gap ten={t('didong:nm.hoa_don')} tomTat={x.invoice?.no ? [x.invoice.serial, x.invoice.no, date(x.invoice.date)].filter(Boolean).join(' · ') : t('didong:nm.nhan_sau')}>
-            {nhieuHd ? <p className="dd-mo">{t('didong:nm.nhieu_hd')}</p> : (
-              <div className="dd-ba-cot">
-                <label className="dd-o">{t('didong:nm.so_hd')}<input value={hd.no} maxLength={32} onChange={(e) => doiHd({ no: e.target.value })} /></label>
-                <label className="dd-o">{t('didong:nm.ky_hieu')}<input value={hd.serial ?? ''} maxLength={32} onChange={(e) => doiHd({ serial: e.target.value })} /></label>
-                <label className="dd-o">{t('didong:nm.ngay_hd')}<input type="date" value={hd.date} disabled={!hd.no} title={hd.no ? undefined : t('didong:nm.so_hd_truoc')} onChange={(e) => doiHd({ date: e.target.value })} /></label>
-              </div>
-            )}
           </Gap>
           <Gap ten={t('didong:nm.gia')} tomTat={t(x.priceIncludesVat ? 'didong:nm.gia_gom_thue_dai' : 'didong:nm.gia_chua_thue_dai')}>
             <label className="dd-chon-o">

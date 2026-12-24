@@ -163,8 +163,8 @@ function useCamera(onMa: (ma: string) => void, { bat = true, lienTuc = false, ta
   return { video, loi, dangMo, coDen, den, doiDen };
 }
 
-/** Lớp quét toàn màn: đọc một mã rồi trả về; có ô gõ mã tay cho hàng không có mã vạch / camera không mở được; `onTim` = đường sang tìm theo tên. */
-export function QuetCamera({ onMa, onDong, onTim }: { onMa: (ma: string) => void; onDong: () => void; onTim?: () => void }) {
+/** Lớp quét toàn màn: đọc một mã rồi trả về; có ô gõ mã tay cho hàng không có mã vạch / camera không mở được */
+export function QuetCamera({ onMa, onDong }: { onMa: (ma: string) => void; onDong: () => void }) {
   const t = useChuDiDong();
   const [go, setGo] = useState('');
   const { video, loi, dangMo } = useCamera(onMa);
@@ -184,7 +184,6 @@ export function QuetCamera({ onMa, onDong, onTim }: { onMa: (ma: string) => void
           <input value={go} onChange={(e) => setGo(e.target.value)} aria-label={t('didong:qm.go_tay')} placeholder={t('didong:qm.go_tay')} autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="done" />
           <button type="submit" className="dd-nut" disabled={!co} title={co ? undefined : t('didong:xt.xem_tip')}>{t('didong:qm.lay')}</button>
         </form>
-        {onTim && <button type="button" className="dd-nut dd-nut-phu" onClick={onTim}>{t('didong:chung.them_tay')}</button>}
       </div>
     </div>
   );

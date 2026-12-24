@@ -1,17 +1,44 @@
 // [2026-12-24 11:10 AM kiennt] NT-HT-007 — GĐ1: đăng nhập trên điện thoại — cùng login() / đăng nhập qua trang quản trị như LoginPage, giao diện cỡ điện thoại (đóng góp)
 import { useEffect, useState, type FormEvent } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { useAuth, inFrame } from '@/lib/auth';
 import { api, errorText } from '@/lib/api';
 import { GOC_DI_DONG, useChuDiDong } from './khung';
 import { HinhVe } from './HinhVe';
+import { VAI_TRO, docEmail, docVaiTro, luuVaiTro, sauDangNhap, truocDangNhap } from './vaiTro';
+
+// [2026-12-24 05:02 PM kiennt] NT-HT-007 — màn chọn hồ sơ trước khi đăng nhập; hồ sơ chỉ nhớ trên máy, quyền theo tài khoản (đóng góp)
+export function ChonHoSoDiDong() {
+  const t = useChuDiDong();
+  const { user } = useAuth();
+  if (user) return <Navigate to={GOC_DI_DONG} replace />;
+  return (
+    <div className="dd-trang dd-dang-nhap">
+      <header className="dd-dn-dau dd-hs-dau">
+        <span className="dd-dn-hinh"><HinhVe k="so" co={30} /></span>
+        <h1>{t('didong:hs.tieu_de')}</h1>
+      </header>
+      <main className="dd-dn-form dd-hs">
+        {VAI_TRO.map((x) => (
+          <Link key={x.ma} to={`${GOC_DI_DONG}/dang-nhap`} onClick={() => luuVaiTro(x.ma)}>
+            <span className="dd-hs-hinh"><HinhVe k={x.hinh} co={24} /></span>
+            <span className="dd-ten"><b>{t(`didong:${x.ten}`)}</b><span>{t(`didong:${x.moTa}`)}</span></span>
+            <HinhVe k="toi" co={20} />
+          </Link>
+        ))}
+      </main>
+    </div>
+  );
+}
 
 export function DangNhapDiDong() {
   const t = useChuDiDong();
   const { user, login } = useAuth();
   const [tenantCode, setTenant] = useState(() => { try { return localStorage.getItem('ketoan.tenant') ?? ''; } catch { return ''; } });
   const [doiDv, setDoiDv] = useState(() => !tenantCode.trim());
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(docEmail);
+  const [luu, setLuu] = useState(true);
+  const vaiTro = docVaiTro();
   const [password, setPassword] = useState('');
   const [hienMk, setHienMk] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -26,13 +53,16 @@ export function DangNhapDiDong() {
   }, [user]);
 
   if (user) return <Navigate to={GOC_DI_DONG} replace />;
+  if (!vaiTro) return <Navigate to={`${GOC_DI_DONG}/ho-so`} replace />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
+      truocDangNhap();
       await login(tenantCode.trim(), email.trim(), password);
+      sauDangNhap(email.trim(), luu);
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -41,6 +71,7 @@ export function DangNhapDiDong() {
   };
   const quaTrangQuanTri = () => {
     if (!ssoUrl) return;
+    truocDangNhap();
     setDangChuyen(true);
     const ve = `${window.location.origin}${GOC_DI_DONG}/`;
     window.location.href = `${ssoUrl}${ssoUrl.includes('?') ? '&' : '?'}return=${encodeURIComponent(ve)}`;
@@ -50,9 +81,9 @@ export function DangNhapDiDong() {
   return (
     <div className="dd-trang dd-dang-nhap">
       <header className="dd-dn-dau">
-        <span className="dd-dn-hinh"><HinhVe k="cua-hang" co={30} /></span>
-        <h1>{t('didong:dn.tieu_de')}</h1>
-        <p>{t('didong:dn.mo_ta')}</p>
+        <Link to={`${GOC_DI_DONG}/ho-so`} className="dd-dn-ve" aria-label={t('didong:hs.doi')} title={t('didong:hs.doi')}><HinhVe k="ve" net={2.2} /></Link>
+        <span className="dd-dn-hinh"><HinhVe k="so" co={30} /></span>
+        <h1>{t(`didong:${vaiTro.ten}`)}</h1>
       </header>
       <form className="dd-dn-form" onSubmit={submit}>
         {doiDv ? (
@@ -75,6 +106,7 @@ export function DangNhapDiDong() {
             <button type="button" onClick={() => setHienMk((x) => !x)} aria-pressed={hienMk} aria-label={t('didong:dn.hien_mat_khau')} title={t('didong:dn.hien_mat_khau')}><HinhVe k="mat" co={20} /></button>
           </span>
         </div>
+        <label className="dd-chon-o dd-dn-luu" title={t('didong:dn.luu_tip')}><input type="checkbox" checked={luu} onChange={(e) => setLuu(e.target.checked)} /><span>{t('didong:dn.luu')}</span></label>
         {error && <div className="dd-bao dd-bao-loi" role="alert">{error}</div>}
         <button type="submit" className="dd-nut" disabled={busy || dangChuyen} title={busy || dangChuyen ? t('didong:dn.cho_tip') : undefined}>{busy ? t('didong:dn.dang_vao') : t('didong:dn.nut')}</button>
         {ssoUrl && (

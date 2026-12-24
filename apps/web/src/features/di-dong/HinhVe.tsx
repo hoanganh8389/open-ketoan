@@ -24,6 +24,11 @@ const NET = {
   'chia-se': <><path d="M12 15V3M8 7l4-4 4 4" /><path d="M8 10H5v11h14V10h-3" /></>,
   'ba-cham': <path d="M5.5 12h.01M12 12h.01M18.5 12h.01" strokeWidth={3.5} strokeLinecap="round" />,
   'them-mh': <><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.5v7M8.5 12h7" /></>,
+  // [2026-12-24 05:02 PM kiennt] NT-HT-007 — hình hồ sơ ở màn chọn trước đăng nhập (đóng góp)
+  so: <><path d="M5 3h14v18H5z" /><path d="M9 3v18M12 8h4M12 12h4" /></>,
+  'may-tinh': <><path d="M5 3h14v18H5z" /><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2" /></>,
+  'quay-hang': <><path d="M4 10v11h16V10" /><path d="M3 10l2-6h14l2 6z" /><path d="M9 21v-6h6v6" /></>,
+  khien: <><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></>,
   'mui-xuong': <path d="M12 4v16M5 13l7 7 7-7" />,
 } satisfies Record<string, ReactNode>;
 

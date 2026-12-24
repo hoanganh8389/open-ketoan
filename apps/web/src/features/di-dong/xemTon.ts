@@ -4,7 +4,7 @@
  * XEM TỒN TRÊN ĐIỆN THOẠI — gom số liệu
  * ----------------------------------------------------------------------------------------------------------------------------
  * Không có API riêng: mọi số lấy từ API của màn máy tính, hàm ở đây chỉ lọc đúng mã và cộng lại.
- *  - Tồn tại chi nhánh, đầu tháng, nhập chuyển: /api/v1/inventory/stock-movement (như ACC83), từ ngày 1 tới hôm nay.
+ *  - Tồn tại chi nhánh, đầu kỳ, nhập, xuất, giá trị: /api/v1/inventory/stock-movement (như ACC83), từ ngày 1 tới hôm nay.
  *  - Tồn nơi khác: cùng lần gọi đó không lọc chi nhánh — tồn cuối là tồn tới hôm nay (như ACC83N); máy chủ tự giới hạn
  *    theo chi nhánh người dùng được xem.
  *  - Đang chuyển đến: phiếu chuyển kho đã xuất, chưa nhận đủ, bên nhận là chi nhánh đang làm (như danh sách KHO01).
@@ -23,8 +23,14 @@ export interface DongTon {
   name: string;
   unit: string;
   openingQty: number;
-  transferInQty: number;
+  inQty: number;
+  outQty: number;
   closingQty: number;
+  /** Ô tiền máy chủ che khi người dùng không có quyền xem giá trị tồn. */
+  openingValue?: number | null;
+  inValue?: number | null;
+  outValue?: number | null;
+  closingValue?: number | null;
 }
 
 /** Một mã trong kết quả /api/v1/lots/suggest. */
@@ -38,8 +44,10 @@ export interface TonTaiChiNhanh {
   name: string;
   unit: string;
   ton: number;
-  dauThang: number;
-  nhapChuyen: number;
+  dauKy: number;
+  nhap: number;
+  xuat: number;
+  giaTri: number;
 }
 
 const tron = (n: number) => Math.round(n * 10000) / 10000;
@@ -60,8 +68,10 @@ export function tonTaiChiNhanh(rows: readonly DongTon[], ma: string, cn: string)
     name: dau.name,
     unit: dau.unit,
     ton: tron(ds.reduce((a, r) => a + r.closingQty, 0)),
-    dauThang: tron(ds.reduce((a, r) => a + r.openingQty, 0)),
-    nhapChuyen: tron(ds.reduce((a, r) => a + r.transferInQty, 0)),
+    dauKy: tron(ds.reduce((a, r) => a + r.openingQty, 0)),
+    nhap: tron(ds.reduce((a, r) => a + r.inQty, 0)),
+    xuat: tron(ds.reduce((a, r) => a + r.outQty, 0)),
+    giaTri: ds.reduce((a, r) => a + (r.closingValue ?? 0), 0),
   };
 }
 
@@ -119,3 +129,37 @@ export function cungNhom(rows: readonly DongTon[], ma: string, cn: string, toiDa
   }
   return [...m.values()].filter((x) => x.ton > 0).sort((a, b) => b.ton - a.ton || a.sku.localeCompare(b.sku)).slice(0, toiDa);
 }
+
+// [2026-12-24 05:12 PM kiennt] NT-HT-007 — Tồn kho là danh sách mọi mặt hàng của chi nhánh, lọc Sắp hết hạn / Hết hàng, giá trị tồn của kỳ (đóng góp)
+export interface DongDanhSach { sku: string; name: string; unit: string; ton: number; giaTri: number; hsd: string | null; conNgay: number | null }
+export type LocTon = 'tat-ca' | 'sap-het' | 'het-hang';
+
+/** Gom dòng nhập – xuất – tồn theo mã, kèm hạn dùng gần nhất trong số lô sắp hết hạn; xếp theo tên. */
+export function danhSachTon(rows: readonly DongTon[], lo: readonly { sku: string; expDate: string | null; daysLeft: number | null }[]): DongDanhSach[] {
+  const han = new Map<string, { hsd: string | null; conNgay: number | null }>();
+  for (const l of lo) {
+    const k = l.sku.toUpperCase();
+    const cu = han.get(k);
+    if (!cu || (l.daysLeft ?? 0) < (cu.conNgay ?? 0)) han.set(k, { hsd: l.expDate, conNgay: l.daysLeft });
+  }
+  const m = new Map<string, DongDanhSach>();
+  for (const r of rows) {
+    const k = r.sku.toUpperCase();
+    const x = m.get(k) ?? m.set(k, { sku: r.sku, name: r.name, unit: r.unit, ton: 0, giaTri: 0, hsd: null, conNgay: null, ...han.get(k) }).get(k)!;
+    x.ton = tron(x.ton + r.closingQty);
+    x.giaTri += r.closingValue ?? 0;
+  }
+  return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, 'vi') || a.sku.localeCompare(b.sku));
+}
+
+export const khopLoc = (x: DongDanhSach, loc: LocTon): boolean => loc === 'tat-ca' || (loc === 'het-hang' ? x.ton <= 0 : x.conNgay !== null);
+
+const boDau = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+/** Khớp mã hoặc tên, không phân biệt hoa thường và dấu; nhiều chữ thì phải có đủ. */
+export function khopTim(x: Pick<DongDanhSach, 'sku' | 'name'>, tim: string): boolean {
+  const s = boDau(`${x.sku} ${x.name}`);
+  return boDau(tim).split(/\s+/).filter(Boolean).every((c) => s.includes(c));
+}
+
+/** Tổng giá trị đầu kỳ, nhập, xuất, cuối kỳ của chi nhánh. */
+export const tongGiaTri = (rows: readonly DongTon[]) => rows.reduce((a, r) => ({ dau: a.dau + (r.openingValue ?? 0), nhap: a.nhap + (r.inValue ?? 0), xuat: a.xuat + (r.outValue ?? 0), cuoi: a.cuoi + (r.closingValue ?? 0) }), { dau: 0, nhap: 0, xuat: 0, cuoi: 0 });

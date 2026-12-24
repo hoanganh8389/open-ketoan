@@ -1,10 +1,8 @@
 // [2026-12-24 02:14 PM kiennt] NT-HT-007 — bổ sung: luật trang chủ — hàng sắp hết hạn, nhãn hạn, "Bạn sẽ dùng được" (đóng góp)
 import { describe, expect, it } from 'vitest';
-import { quyenCua } from './khung';
-import { dungDuoc, loSapHetHan, nhanHan, type LoTon } from './trangChu';
+import { loSapHetHan, soThieu, thieuHoaDon, type LoTon } from './trangChu';
 
 const lo = (sku: string, lotNo: string, daysLeft: number | null, stock: number): LoTon => ({ id: `${sku}-${lotNo}`, sku, name: sku, lotNo, expDate: null, daysLeft, stock });
-const coQuyen = (...ds: string[]) => (p: string) => ds.includes(p);
 
 describe('NT-HT-007 bổ sung — hàng sắp hết hạn tại shop', () => {
   it('chỉ lô còn tồn > 0, hết hạn trong 30 ngày (kể cả đã quá hạn); hạn sớm trước', () => {
@@ -15,22 +13,26 @@ describe('NT-HT-007 bổ sung — hàng sắp hết hạn tại shop', () => {
   it('cùng hạn: theo mã rồi theo số lô', () => {
     expect(loSapHetHan([lo('B', '2', 7, 1), lo('A', '9', 7, 1), lo('B', '1', 7, 1)]).map((l) => `${l.sku}/${l.lotNo}`)).toEqual(['A/9', 'B/1', 'B/2']);
   });
-
-  it('nhãn hạn: quá hạn N ngày / hết hạn hôm nay / còn N ngày', () => {
-    expect(nhanHan(-3)).toEqual({ khoa: 'shh.qua', n: 3 });
-    expect(nhanHan(0)).toEqual({ khoa: 'shh.hom_nay', n: 0 });
-    expect(nhanHan(12)).toEqual({ khoa: 'shh.con', n: 12 });
-  });
 });
 
-describe('NT-HT-007 bổ sung — "Bạn sẽ dùng được" ở chọn chi nhánh', () => {
-  it('đủ năm ô theo thứ tự trang chủ, ô nào được giao thì duoc = true', () => {
-    const r = dungDuoc(coQuyen(quyenCua('kho.chuyen-kho', 'receive')!));
-    expect(r.map((x) => x.ma)).toEqual(['xem-ton', 'nhap-mua', 'dieu-chuyen', 'gia-ban', 'ctkm']);
-    expect(r.filter((x) => x.duoc).map((x) => x.ma)).toEqual(['dieu-chuyen']);
+// [2026-12-24 05:13 PM kiennt] NT-HT-007 — việc "Chờ bạn xử lý": thiếu hoá đơn, nhận thiếu (đóng góp)
+describe('NT-HT-007 — trang chủ: Chờ bạn xử lý', () => {
+  const p = (x: object) => ({ status: 'approved', ...x }) as Parameters<typeof thieuHoaDon>[0];
+  it('thiếu hoá đơn: đã ghi sổ, chưa có số hoá đơn nào, không khai "không hoá đơn"', () => {
+    expect(thieuHoaDon(p({}))).toBe(true);
+    expect(thieuHoaDon(p({ invoicePlan: { mode: 'later' } }))).toBe(true);
+    expect(thieuHoaDon(p({ status: 'draft' }))).toBe(false);
+    expect(thieuHoaDon(p({ invoice: { no: '123' } }))).toBe(false);
+    expect(thieuHoaDon(p({ invoices: [{ no: '9' }] }))).toBe(false);
+    expect(thieuHoaDon(p({ invoicePlan: { mode: 'none' } }))).toBe(false);
   });
 
-  it('không có quyền nào ⇒ mọi ô chưa được giao', () => {
-    expect(dungDuoc(coQuyen()).every((x) => !x.duoc)).toBe(true);
+  const ck = (lines: [string, number, string][], nhan: [string, number][]) => ({
+    lines: lines.map(([lineKey, qty, unit]) => ({ lineKey, sku: lineKey, qty, unit })), receipts: [{ lines: nhan.map(([lineKey, qty]) => ({ lineKey, qty })) }],
+  }) as unknown as Parameters<typeof soThieu>[0];
+  it('số nhận thiếu: cộng phần còn chờ, chỉ kèm ĐVT khi các dòng thiếu cùng đơn vị', () => {
+    expect(soThieu(ck([['a', 10, 'Lon'], ['b', 5, 'Hộp']], [['a', 8], ['b', 5]]))).toEqual({ n: 2, dvt: 'Lon' });
+    expect(soThieu(ck([['a', 10, 'Lon'], ['b', 5, 'Hộp']], [['a', 8], ['b', 4]]))).toEqual({ n: 3, dvt: '' });
+    expect(soThieu(ck([['a', 1, 'Lon']], [['a', 1]]))).toEqual({ n: 0, dvt: '' });
   });
 });

@@ -10,7 +10,7 @@
  *  - kiểm trước khi gửi: NCC, ít nhất một dòng, số lượng > 0, dòng mua có thuế suất, hạn dùng đúng dạng; đơn giá 0 chỉ là cảnh báo.
  * ============================================================================================================================
  */
-import { TAX_RATE, defaultUnitFor, priceFor, type ProductUnit, type SupplierProduct } from '@bizcity/mua-hang-domain';
+import { TAX_RATE, daysBetween, defaultUnitFor, dueDateFor, priceFor, termBaseDate, type PaymentTerm, type ProductUnit, type SupplierProduct } from '@bizcity/mua-hang-domain';
 import { maThueMoi } from '@/lib/thueGtgt';
 import { roundPrice } from '@/lib/format';
 import type { StoredDoc } from '@/phan-he/mua-hang/du-lieu';
@@ -45,6 +45,8 @@ export interface DauPhieu {
   ngayChungTu?: string;
   nguoiGiao?: string;
   nvMua?: string;
+  /** Điều khoản nợ ghi tay trên phiếu; null = bỏ ghi tay, để máy chủ lấy theo nhà cung cấp / hợp đồng. */
+  term?: PaymentTerm | null;
 }
 
 /** Hàng quà / khuyến mại (biến thể KM, loại QUA, không gửi lên thuế) ⇒ dòng tặng 0đ — như bản máy tính. */
@@ -115,9 +117,9 @@ export function kiemNhap(d: DauPhieu, lines: DongNhap[]): { loi: LoiNhap[]; gia0
 type Goc = Partial<StoredDoc> & Pick<StoredDoc, 'id' | 'lines'>;
 const hoaDonDau = (g: Pick<StoredDoc, 'invoice' | 'invoices'>) => g.invoices?.[0] ?? g.invoice;
 
-/** Phiếu nháp sửa được trên điện thoại: phiếu nhập thường. Phiếu đang điều chỉnh, có chiết khấu đơn, số sửa tay theo hoá đơn, hàng giao nhiều nơi… sửa ở bản máy tính. */
+/** Phiếu nháp / chờ duyệt sửa được trên điện thoại (sửa phiếu chờ duyệt thì phiếu về nháp): phiếu nhập thường. Phiếu đang điều chỉnh, có chiết khấu đơn, số sửa tay theo hoá đơn, hàng giao nhiều nơi… sửa ở bản máy tính. */
 export function suaDuocTrenDt(d: StoredDoc): boolean {
-  return d.kind === 'receipt' && d.status === 'draft' && !d.adjust && !d.adjustOf && !d.daXoa && !d.invoiceFix
+  return d.kind === 'receipt' && (d.status === 'draft' || d.status === 'pending_approval') && !d.adjust && !d.adjustOf && !d.daXoa && !d.invoiceFix
     && !(d.orderDiscount?.pct || d.orderDiscount?.amount) && !d.discountMode?.value && !d.receiveBranches?.length && d.buyMode !== 'service'
     && d.lines.every((l) => (l.lineType === 'buy' || l.lineType === 'gift_consumer') && !(l as { invoiceFix?: unknown }).invoiceFix && !l.dir && !l.branchCode && !l.assetCodes?.length && l.xuatVat !== false);
 }
@@ -128,7 +130,7 @@ export function tuPhieu(d: StoredDoc): { dau: DauPhieu; lines: DongNhap[] } {
   return {
     dau: {
       docDate: d.docDate, branchCode: d.branchCode, warehouseCode: d.warehouseCode ?? '', partnerCode: d.partnerCode, priceIncludesVat: d.priceIncludesVat,
-      ...(hd ? { invoice: { no: hd.no, serial: hd.serial, date: hd.date ?? d.docDate } } : {}), note: d.note, ngayChungTu: d.ngayChungTu, nguoiGiao: d.nguoiGiao, nvMua: d.nvMua,
+      ...(hd ? { invoice: { no: hd.no, serial: hd.serial, date: hd.date ?? d.docDate } } : {}), note: d.note, ngayChungTu: d.ngayChungTu, nguoiGiao: d.nguoiGiao, nvMua: d.nvMua, ...(d.term ? { term: d.term } : {}),
     },
     lines: d.lines.map((l) => ({
       lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, price: l.price, taxCode: maThueMoi(l.taxCode), lineType: l.lineType === 'buy' ? 'buy' : 'gift_consumer',
@@ -168,6 +170,7 @@ export function thanNhap(d: DauPhieu, lines: DongNhap[], goc?: Goc) {
     ngayChungTu: chu(d.ngayChungTu),
     nguoiGiao: chu(d.nguoiGiao),
     nvMua: chu(d.nvMua),
+    ...(d.term === undefined ? {} : { term: d.term ?? undefined }),
     lines: lines.map((l) => boTrong({ ...cu.get(l.lineKey), lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, price: l.price, taxCode: l.taxCode, lineType: l.lineType, lotNo: chu(l.lotNo), expDate: l.expDate || undefined })),
   };
   return boTrong(than);
@@ -193,3 +196,22 @@ export function khoangThang(thang: string): { from: string; to: string } {
   const cuoi = new Date(Date.UTC(Number(thang.slice(0, 4)), Number(thang.slice(5, 7)), 0)).getUTCDate();
   return { from: `${thang}-01`, to: `${thang}-${cuoi}` };
 }
+
+// [2026-12-24 05:12 PM kiennt] NT-HT-007 — thanh toán trên phiếu: số ngày nợ và hạn thanh toán đổi qua lại; kỳ "3 tháng gần đây" (đóng góp)
+type MocNo = Pick<DauPhieu, 'docDate' | 'ngayChungTu' | 'invoice'>;
+const DIEU_KHOAN = (days: number): PaymentTerm => ({ basis: 'receipt_date', days, workingDays: false, dayType: 'calendar' });
+/** Số ngày nợ và hạn thanh toán để hiện; điều khoản theo ngày cố định của tháng… chỉ hiện hạn. */
+export function hienNo(d: MocNo & Pick<DauPhieu, 'term'>): { ngay: string; han: string } {
+  if (!d.term) return { ngay: '', han: '' };
+  const don = !d.term.monthDay && !d.term.payDays?.length && d.term.basis !== 'fixed' && d.term.basis !== 'immediate' && d.term.basis !== 'prepay';
+  return { ngay: don ? String(d.term.days) : '', han: dueDateFor(d.term, d) ?? '' };
+}
+/** Gõ số ngày nợ; để trống = theo nhà cung cấp. */
+export const noTheoNgay = (s: string): PaymentTerm | null => (/^\d{1,3}$/.test(s.trim()) ? DIEU_KHOAN(Number(s)) : null);
+/** Chọn hạn thanh toán → số ngày nợ tính từ ngày nhập (không trước ngày nhập). */
+export const noTheoHan = (d: MocNo, han: string): PaymentTerm | null => (/^\d{4}-\d{2}-\d{2}$/.test(han) ? DIEU_KHOAN(Math.max(0, daysBetween(termBaseDate(DIEU_KHOAN(0), d), han))) : null);
+
+export const KY_3_THANG = '3t';
+/** Khoảng ngày của một kỳ: tháng YYYY-MM hoặc 3 tháng gần đây (từ đầu tháng thứ ba tới cuối tháng này). */
+export const khoangKy = (ky: string, homNay: string): { from: string; to: string } =>
+  (ky === KY_3_THANG ? { from: khoangThang(thangGanDay(homNay, 3)[2]!).from, to: khoangThang(homNay.slice(0, 7)).to } : khoangThang(ky));

@@ -9,15 +9,15 @@
  * ============================================================================================================================
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, ApiError } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { useWorkBranch } from '@/lib/workBranch';
-import { useBranches } from '@/components/filters';
-import { date, firstDayOfMonth, num, today } from '@/lib/format';
+import { date, firstDayOfMonth, money, num, today } from '@/lib/format';
 import { ckApi } from '@/phan-he/kho/chuyen-kho/api';
-import { useChuDiDong } from './khung';
-import { DauMan, VienChiNhanh } from './KhungMan';
+import { GOC_DI_DONG, quyenCua, useChuDiDong } from './khung';
+import { DauMan } from './KhungMan';
 import { HinhVe } from './HinhVe';
 // [2026-12-24 11:02 AM kiennt] NT-HT-007 — GĐ3: ô mã có nút Quét camera (đóng góp)
 import { OMaHang } from './OMaHang';
@@ -32,7 +32,6 @@ const thuLai = (lan: number, e: unknown) => lan < 1 && !khongQuyen(e) && !khongT
 export function XemTonDiDong() {
   const t = useChuDiDong();
   const cn = useWorkBranch();
-  const tenCn = useBranches().data?.find((b) => b.code === cn)?.name ?? cn;
   const [tham, setTham] = useSearchParams();
   const ma = chuanMa(tham.get('ma') ?? '');
   const [go, setGo] = useState(ma);
@@ -44,9 +43,10 @@ export function XemTonDiDong() {
     queryKey: ['dd-xem-ton', 'ton', ma, homNay],
     enabled: !!ma && !!cn,
     retry: thuLai,
-    queryFn: () => api.get<{ rows: DongTon[] }>('/api/v1/inventory/stock-movement', { from: firstDayOfMonth(), to: homNay, search: ma }),
+    queryFn: () => api.get<{ rows: DongTon[]; masked?: unknown }>('/api/v1/inventory/stock-movement', { from: firstDayOfMonth(), to: homNay, search: ma }),
   });
   const rows = qTon.data?.rows ?? [];
+  const che = Array.isArray(qTon.data?.masked) ? qTon.data.masked.length > 0 : !!qTon.data?.masked;
   const info = thongTinMa(rows, ma);
   const sku = info?.sku ?? ma;
   const qSp = useQuery({
@@ -85,8 +85,8 @@ export function XemTonDiDong() {
   // [2026-12-24 02:39 PM kiennt] NT-HT-007 — Xem tồn đúng bản vẽ: ô tìm có nút quét, ba ô số, hàng cùng nhóm từng thẻ; gõ tên thì hiện danh sách để chọn (đóng góp)
   return (
     <div className="dd-trang">
-      <DauMan tieuDe={t('didong:xt.tieu_de')} phai={<VienChiNhanh />}>
-        <OMaHang giaTri={go} onDoi={setGo} onGui={xem} goiY={t('didong:xt.o_ma_goi_y')} tuMo={!ma} />
+      <DauMan tieuDe={t('didong:xt.tieu_de')} ve={`${GOC_DI_DONG}/xem-ton`}>
+        <OMaHang giaTri={go} onDoi={setGo} onGui={xem} goiY={t('didong:xt.o_ma_goi_y')} />
       </DauMan>
       <main className="dd-than dd-xt-than">
         {ma && dangTai && <div className="dd-tai">{t('didong:xt.dang_tai')}</div>}
@@ -102,28 +102,25 @@ export function XemTonDiDong() {
         {ma && coMa && (
           <>
             <section className="dd-khoi dd-xt-the">
-              <div className="dd-ten"><span>{sku}{dvt ? ` · ${dvt}` : ''}</span><h2>{ten}</h2></div>
-              <div className="dd-xt-so"><b>{num(tai?.ton ?? 0)}</b><span>{t('didong:xt.tai_cn', { dvt, cn: tenCn })}</span></div>
-              <div className="dd-ba-cot dd-xt-o">
-                <div>{t('didong:xt.dau_thang')}<b>{num(tai?.dauThang ?? 0)}</b></div>
-                <div>{t('didong:xt.nhap_chuyen')}<b>{tai?.nhapChuyen ? `+${num(tai.nhapChuyen)}` : '0'}</b></div>
-                <div>{t('didong:xt.dang_chuyen_den')}<b><Muc q={qCk}>{(d) => num(dangChuyenDen(d, sku, cn).soLuong)}</Muc></b></div>
+              <div className="dd-ten"><span>{[sku, dvt, t('didong:xt.ky', { ky: `${homNay.slice(5, 7)}/${homNay.slice(0, 4)}` })].filter(Boolean).join(' · ')}</span><h2>{ten}</h2></div>
+              <div className="dd-xt-so">
+                <span><b>{num(tai?.ton ?? 0)}</b> {dvt}</span>
+                {!che && <span className="dd-xt-tien">{t('didong:xt.gia_tri')}<b>{money(tai?.giaTri ?? 0)}</b></span>}
               </div>
+              <div className="dd-o-xam dd-bon-deu">
+                <div>{t('didong:tk.dau_ky')}<b>{num(tai?.dauKy ?? 0)}</b></div>
+                <div>{t('didong:tk.nhap')}<b>{num(tai?.nhap ?? 0)}</b></div>
+                <div>{t('didong:tk.xuat')}<b>{num(tai?.xuat ?? 0)}</b></div>
+                <div>{t('didong:tk.cuoi_ky')}<b>{num(tai?.ton ?? 0)}</b></div>
+              </div>
+              <div className="dd-tong-dong dd-xt-den"><span>{t('didong:xt.dang_chuyen_den')}</span><b><Muc q={qCk}>{(d) => num(dangChuyenDen(d, sku, cn).soLuong)}</Muc></b></div>
               <div className="dd-xt-lo">
                 <span>{t('didong:xt.lo_gan')}</span>
                 <Muc q={qLo}>{(d) => { const lo = loGanHetHan(d, sku); return lo ? <b>{lo.lotNo}{lo.expDate ? ` · ${t('didong:xt.hsd', { ngay: date(lo.expDate) })}` : ''}</b> : <span>{t('didong:xt.khong_lo')}</span>; }}</Muc>
               </div>
             </section>
 
-            <section className="dd-khoi dd-xt-khac">
-              <h2>{t('didong:xt.noi_khac')}</h2>
-              {(() => {
-                const ds = tonNoiKhac(rows, sku, cn);
-                return ds.length
-                  ? ds.map((x) => <div key={x.branchCode}><span>{x.branchName && x.branchName !== x.branchCode ? `${x.branchName} · ${x.branchCode}` : x.branchCode}</span><b>{num(x.ton)}</b></div>)
-                  : <p className="dd-mo">{t('didong:xt.noi_khac_rong')}</p>;
-              })()}
-            </section>
+            <NoiKhac key={sku} sku={sku} ds={tonNoiKhac(rows, sku, cn)} />
 
             <h2 className="dd-muc">{t('didong:xt.cung_nhom')}</h2>
             {nhom ? (
@@ -140,6 +137,34 @@ export function XemTonDiDong() {
         )}
       </main>
     </div>
+  );
+}
+
+// [2026-12-24 05:12 PM kiennt] NT-HT-007 — tích chọn chi nhánh / kho khác còn hàng rồi lập đề nghị điều chuyển hàng về (đóng góp)
+function NoiKhac({ sku, ds }: { sku: string; ds: { branchCode: string; branchName: string; ton: number }[] }) {
+  const t = useChuDiDong();
+  const { can } = useAuth();
+  const quyen = quyenCua('de-nghi-dieu-chuyen.phieu', 'create');
+  const duocLap = !!quyen && can(quyen);
+  const [chon, setChon] = useState<string[]>([]);
+  const ten = (x: (typeof ds)[number]) => (x.branchName && x.branchName !== x.branchCode ? `${x.branchName} · ${x.branchCode}` : x.branchCode);
+  const mot = ds.find((x) => x.branchCode === chon[0]);
+  return (
+    <section className="dd-khoi dd-xt-khac">
+      <h2>{t('didong:xt.noi_khac')}</h2>
+      {!ds.length && <p className="dd-mo">{t('didong:xt.noi_khac_rong')}</p>}
+      {ds.map((x) => (duocLap && x.ton > 0 ? (
+        <label key={x.branchCode} className="dd-chon-o">
+          <input type="checkbox" checked={chon.includes(x.branchCode)} onChange={(e) => setChon(e.target.checked ? [...chon, x.branchCode] : chon.filter((c) => c !== x.branchCode))} />
+          <span>{ten(x)}</span><b>{num(x.ton)}</b>
+        </label>
+      ) : <div key={x.branchCode}><span>{ten(x)}</span><b>{num(x.ton)}</b></div>))}
+      {duocLap && ds.some((x) => x.ton > 0) && (chon.length ? (
+        <Link className="dd-nut dd-nut-nhat" to={`${GOC_DI_DONG}/dieu-chuyen/xin-hang?sku=${encodeURIComponent(sku)}&tu=${chon.map(encodeURIComponent).join(',')}`}>
+          {chon.length === 1 ? t('didong:xt.de_nghi_tu', { noi: mot?.branchName || chon[0]! }) : t('didong:xt.de_nghi_tu_n', { n: chon.length })}
+        </Link>
+      ) : <button type="button" className="dd-nut dd-nut-nhat" disabled title={t('didong:xt.tich_noi')}>{t('didong:xt.tich_noi')}</button>)}
+    </section>
   );
 }
 

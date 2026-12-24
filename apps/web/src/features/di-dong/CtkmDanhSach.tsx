@@ -4,25 +4,29 @@
  * KHUYẾN MẠI — DANH SÁCH VÀ CHI TIẾT (/m/ctkm, /m/ctkm/xem/:key, /m/ctkm/nhap/:id)
  * ----------------------------------------------------------------------------------------------------------------------------
  * Đang chạy / Sắp chạy / Đã hết: sổ chính sách (/api/v1/policy-registry + /api/v1/policies) như thẻ CTKM của BH18, lọc chi nhánh
- * đang làm. Nháp: bản nháp, chờ duyệt, bị từ chối, đã duyệt chưa phát hành. Chi tiết đọc nội dung thành form 8 loại để hiện.
+ * đang làm. Chờ duyệt: bản đã gửi duyệt, đã duyệt chưa phát hành. Nháp: bản nháp, bị từ chối. Người có nút Duyệt của BH18 duyệt và
+ * phát hành ngay ở chi tiết; từ chối phải ghi lý do, người lập không tự từ chối được (máy chủ chặn). Chi tiết đọc nội dung thành form 8 loại để hiện.
  * ============================================================================================================================
  */
-import { useMemo, type ReactNode } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { date, money, today } from '@/lib/format';
 import { STATUS_LABEL, num } from '../../../../../modules/pos/web/screens/khuyen-mai/model';
 import { HSD_MODES, type HsdCols } from '../../../../../modules/pos/web/screens/khuyen-mai/old-types';
-import { GOC_DI_DONG, useChuDiDong } from './khung';
-import { BangTin, DauMan, ManCho, useCauLoi, useTenChiNhanh, useTenCn } from './KhungMan';
-import { banCuaShop, chuongTrinhCua, dongBang, khoangNgay, maDocThem, maTrongForm, suaDuocNhap, tuNhap, type BanNhap, type Cho, type ChuongTrinh, type CtCs, type DongBang, type NhomCt, type OldForm, type OldType, type SoCs } from './ctkm';
+import { GOC_DI_DONG, quyenCua, useChuDiDong } from './khung';
+import { BangTin, DauMan, ManCho, TamDuoi, useCauLoi, useTenChiNhanh, useTenCn } from './KhungMan';
+import { banCuaShop, chuongTrinhCua, docHanMuc, dongBang, duyetPhatHanh, khoangNgay, maDocThem, maTrongForm, suaDuocNhap, tuNhap, type BanNhap, type Cho, type ChuongTrinh, type CtCs, type DongBang, type NhomCt, type OldForm, type OldType, type SoCs } from './ctkm';
 
 export const GOC_KM = `${GOC_DI_DONG}/ctkm`;
 export const M_KM = '/api/v1/m/pos/promo/drafts';
 const CS = '/api/v1/policies';
-const NHOM: (NhomCt | 'nhap')[] = ['chay', 'sap', 'nhap', 'het'];
+// [2026-12-24 05:12 PM kiennt] NT-HT-007 — thêm nhóm Chờ duyệt, duyệt và từ chối tại chi tiết (đóng góp)
+type Nhom = NhomCt | 'cho' | 'nhap';
+const NHOM: Nhom[] = ['chay', 'cho', 'sap', 'nhap', 'het'];
+const nhomNhap = (d: BanNhap): Nhom => (d.status === 'pending' || d.status === 'approved' ? 'cho' : 'nhap');
 const MAU: Record<string, string> = { running: 'dd-tt-xanh', upcoming: 'dd-tt-lam', pending: 'dd-tt-cam', approved: 'dd-tt-lam', rejected: 'dd-tt-do' };
 /** Thứ trong tuần theo khuôn: 1 = thứ 2 … 7 = chủ nhật. */
 export const THU = [1, 2, 3, 4, 5, 6, 7] as const;
@@ -31,7 +35,7 @@ export const THU = [1, 2, 3, 4, 5, 6, 7] as const;
 export const tienO = (v: string | undefined) => `${money(num(v ?? '') || 0)} đ`;
 
 /** Bản nháp của chi nhánh đang làm (chưa phát hành). */
-const useNhap = () => useQuery({ queryKey: ['dd-km', 'nhap'], queryFn: () => api.get<BanNhap[]>(M_KM, {}) });
+export const useNhapKm = (bat = true) => useQuery({ queryKey: ['dd-km', 'nhap'], enabled: bat, queryFn: () => api.get<BanNhap[]>(M_KM, {}) });
 
 /** Chương trình đã phát hành áp cho chi nhánh đang làm. */
 function useChuongTrinh() {
@@ -76,13 +80,14 @@ export function CtkmDanhSach() {
   const [tham, setTham] = useSearchParams();
   const nhom = NHOM.find((x) => x === tham.get('tt')) ?? 'chay';
   const { q, ds } = useChuongTrinh();
-  const qn = useNhap();
+  const qn = useNhapKm();
+  const laNhap = nhom === 'nhap' || nhom === 'cho';
   const nhap = banCuaShop(qn.data ?? [], cn);
   const cua = (ma: string[]) => (ma.length === 0 ? t('didong:ct.moi_cua_hang_thuong') : ma.length === 1 ? tenCua(ma[0]!) : t('didong:ct.n_cua_hang', { n: ma.length }));
-  const dem = (n: NhomCt | 'nhap') => (n === 'nhap' ? nhap.length : n === 'het' ? 0 : ds.filter((x) => x.nhom === n).length);
-  const dang = nhom === 'nhap' ? qn : q;
-  const the = nhom === 'nhap'
-    ? nhap.map((d) => {
+  const dem = (n: Nhom) => (n === 'nhap' || n === 'cho' ? nhap.filter((d) => nhomNhap(d) === n).length : n === 'het' ? 0 : ds.filter((x) => x.nhom === n).length);
+  const dang = laNhap ? qn : q;
+  const the = laNhap
+    ? nhap.filter((d) => nhomNhap(d) === nhom).map((d) => {
       const f = tuNhap(d, today());
       return { key: d.id, to: `${GOC_KM}/nhap/${d.id}`, ten: f?.name || d.key, chip: t(`didong:ct.tt_${d.status}`), mau: MAU[d.status], ma: d.key, form: f, han: khoangNgay(f?.dateOn ? f.validFrom : d.effectiveFrom, f?.dateOn ? f.validTo : '', t('didong:ct.khong_han')), branchCodes: d.branchCodes };
     })
@@ -126,32 +131,80 @@ export function CtkmXem() {
   const qh = useQuery({ queryKey: ['dd-km', 'han-muc', key], enabled: !!x, retry: false, queryFn: () => api.get<BanNhap[]>(M_KM, { status: 'published', q: key }) });
   if (!x) return <ManCho tieuDe={key} ve={GOC_KM} loi={q.isError ? cauLoi(q.error) : q.isSuccess ? t('didong:ct.khong_thay') : undefined} />;
   const han = qh.data?.find((d) => d.key === key)?.quota;
+  const hm = docHanMuc(han?.limits, x.form.type);
   const f: OldForm = { ...x.form, maxUsage: String(han?.perBranch ?? ''), perCustomer: String(han?.perCustomer ?? ''), vcPerCustomer: String(han?.perCustomer ?? '') };
   return (
     <Xem f={f} ve={x.nhom === 'chay' ? GOC_KM : `${GOC_KM}?tt=${x.nhom}`} chip={STATUS_LABEL[x.tt].label} mau={MAU[x.tt]} han={khoangNgay(x.tu, x.den, t('didong:ct.khong_han'))} branchCodes={x.branchCodes}
-      them={[[t('didong:ct.phien_ban'), x.duyetLuc ? t('didong:ct.ban_duyet', { ban: x.ban, ngay: date(x.duyetLuc) }) : String(x.ban)]]} />
+      them={[[t('didong:ct.han_muc_ngan'), chuHanMuc(t, hm)], [t('didong:ct.phien_ban'), x.duyetLuc ? t('didong:ct.ban_duyet', { ban: x.ban, ngay: date(x.duyetLuc) }) : String(x.ban)]]} />
   );
 }
+
+/** Hạn mức thành chữ; không đặt thì rỗng. */
+const chuHanMuc = (t: ReturnType<typeof useChuDiDong>, hm: { sl: string; ns: string }) => [hm.sl && t('didong:ct.sl_n', { n: hm.sl }), hm.ns && t('didong:ct.ngan_sach_n', { n: money(Number(hm.ns)) })].filter(Boolean).join(' · ');
 
 /** Bản nháp / chờ duyệt / bị từ chối. */
 export function CtkmXemNhap() {
   const t = useChuDiDong();
-  const { can } = useAuth();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const { can, user } = useAuth();
   const { id = '' } = useParams<{ id: string }>();
+  const [tham] = useSearchParams();
   const cauLoi = useCauLoi();
+  const tenCua = useTenChiNhanh();
+  const [tuChoi, setTuChoi] = useState<string | null>(null);
   const q = useQuery({ queryKey: ['dd-km', 'mot', id], queryFn: () => api.get<BanNhap>(`${M_KM}/${id}`) });
   const d = q.data;
+  const lamMoi = () => void qc.invalidateQueries({ queryKey: ['dd-km'] });
+  const duyet = useMutation({
+    mutationFn: () => duyetPhatHanh(api, d!),
+    onSettled: lamMoi,
+    onSuccess: (ban) => nav(`${GOC_KM}${d!.effectiveFrom > today() ? '?tt=sap&' : '?'}ok=${encodeURIComponent(t('didong:ct.da_phat_hanh', { ma: d!.key, ban }))}`, { replace: true }),
+  });
+  const boQua = useMutation({
+    mutationFn: (reason: string) => api.post(`${M_KM}/${id}/reject`, { reason }),
+    onSettled: lamMoi,
+    onSuccess: () => nav(`${GOC_KM}?tt=cho&ok=${encodeURIComponent(t('didong:ct.da_tu_choi', { ma: d!.key }))}`, { replace: true }),
+  });
   const f = d && tuNhap(d, today());
-  const ve = `${GOC_KM}?tt=nhap`;
+  const ve = `${GOC_KM}?tt=${d ? nhomNhap(d) : 'nhap'}`;
   if (!d || !f) return <ManCho tieuDe={d?.key ?? t('didong:ct.tieu_de')} ve={ve} loi={q.isError ? cauLoi(q.error) : d ? t('didong:ct.xem_may_tinh') : undefined} />;
+  const cho = d.status === 'pending';
+  const quyenDuyet = quyenCua('pos.khuyen-mai', 'approve');
+  const duocDuyet = !!quyenDuyet && can(quyenDuyet) && (cho || d.status === 'approved');
+  const dang = duyet.isPending || boQua.isPending ? t('didong:chung.dang_ghi') : undefined;
+  const noi = !d.branchCodes.length ? t('didong:ct.moi_cua_hang_thuong') : d.branchCodes.length === 1 ? tenCua(d.branchCodes[0]!) : t('didong:ct.n_cua_hang', { n: d.branchCodes.length });
+  const ngayGui = date(d.updatedAt);
   return (
-    <Xem f={f} ve={ve} chip={t(`didong:ct.tt_${d.status}`)} mau={MAU[d.status]} han={khoangNgay(f.dateOn ? f.validFrom : d.effectiveFrom, f.dateOn ? f.validTo : '', t('didong:ct.khong_han'))} branchCodes={d.branchCodes}
-      them={[[t('didong:dc.nguoi_lap'), d.createdByName], [t('didong:ct.ly_do_tu_choi'), d.status === 'rejected' ? d.rejectReason : '']]}
-      chan={suaDuocNhap(d) && can('settings:write') && <footer className="dd-chan"><Link className="dd-nut" to={`${GOC_KM}/nhap/${d.id}/sua`}>{t('didong:chung.sua_tiep')}</Link></footer>} />
+    <>
+      <Xem f={f} ve={ve} chip={t(`didong:ct.tt_${d.status}`)} mau={MAU[d.status]} han={khoangNgay(f.dateOn ? f.validFrom : d.effectiveFrom, f.dateOn ? f.validTo : '', t('didong:ct.khong_han'))} branchCodes={d.branchCodes}
+        bao={tham.get('ok') ?? undefined} loi={duyet.isError ? cauLoi(duyet.error) : undefined}
+        them={[[t('didong:ct.han_muc_ngan'), chuHanMuc(t, docHanMuc(d.quota?.limits, f.type))], [t('didong:dc.nguoi_lap'), cho ? t('didong:ct.nguoi_gui', { ten: d.createdByName, ngay: ngayGui }) : d.createdByName], [t('didong:ct.ly_do_tu_choi'), d.status === 'rejected' ? d.rejectReason : '']]}
+        chan={duocDuyet ? (
+          <footer className="dd-chan">
+            <span className="dd-mo">{t('didong:ct.duyet_la_phat_hanh', { noi })}</span>
+            <div className="dd-chan-ngang dd-chan-duyet">
+              {d.createdBy !== `user:${user?.id}` && <button type="button" className="dd-nut dd-nut-do" disabled={!!dang} title={dang} onClick={() => setTuChoi('')}>{t('didong:ct.tu_choi')}</button>}
+              <button type="button" className="dd-nut" disabled={!!dang} title={dang} onClick={() => duyet.mutate()}>{t('didong:ct.duyet_phat_hanh')}</button>
+            </div>
+          </footer>
+        ) : suaDuocNhap(d) && can('settings:write') && <footer className="dd-chan"><Link className="dd-nut" to={`${GOC_KM}/nhap/${d.id}/sua`}>{t('didong:chung.sua_tiep')}</Link></footer>} />
+      {tuChoi !== null && (
+        <TamDuoi nhan={t('didong:ct.tu_choi_tieu_de', { ma: d.key })}>
+          <h2>{t('didong:ct.tu_choi_tieu_de', { ma: d.key })}</h2>
+          <label className="dd-o"><span>{t('didong:ct.ly_do_tu_choi')} <span className="dd-sao">*</span></span><textarea rows={3} maxLength={500} autoFocus value={tuChoi} onChange={(e) => setTuChoi(e.target.value)} /></label>
+          {boQua.isError && <div className="dd-bao dd-bao-loi" role="alert">{cauLoi(boQua.error)}</div>}
+          <div className="dd-chan-ngang">
+            <button type="button" className="dd-nut dd-nut-phu" onClick={() => setTuChoi(null)}>{t('didong:gb.huy')}</button>
+            <button type="button" className="dd-nut dd-nut-do" disabled={!tuChoi.trim() || !!dang} title={dang ?? (tuChoi.trim() ? undefined : t('didong:ct.can_ly_do'))} onClick={() => boQua.mutate(tuChoi.trim())}>{t('didong:ct.tu_choi')}</button>
+          </div>
+        </TamDuoi>
+      )}
+    </>
   );
 }
 
-function Xem({ f, ve, chip, mau, han, branchCodes, them, chan }: { f: OldForm; ve: string; chip: string; mau?: string; han: string; branchCodes: string[]; them: [string, ReactNode][]; chan?: ReactNode }) {
+function Xem({ f, ve, chip, mau, han, branchCodes, them, chan, bao, loi }: { bao?: string; loi?: string; f: OldForm; ve: string; chip: string; mau?: string; han: string; branchCodes: string[]; them: [string, ReactNode][]; chan?: ReactNode }) {
   const t = useChuDiDong();
   const tenCua = useTenChiNhanh();
   const loaiDon = [f.retail && 'ban_le', f.wholesale && 'ban_buon', f.so && 'don_dat'].filter(Boolean).map((k) => t(`didong:ct.${k}_ngan`)).join(', ');
@@ -162,6 +215,8 @@ function Xem({ f, ve, chip, mau, han, branchCodes, them, chan }: { f: OldForm; v
     <div className="dd-trang">
       <DauMan tieuDe={f.key} ve={ve} phai={<span className={`dd-nhan-tt ${mau ?? ''}`}>{chip}</span>} />
       <main className="dd-than">
+        {bao && <div className="dd-bao dd-bao-tot" role="status">{bao}</div>}
+        {loi && <div className="dd-bao dd-bao-loi" role="alert">{loi}</div>}
         <section className="dd-khoi dd-km-ten">
           <b>{f.name || f.key}</b>
           <span>{t(`didong:ct.loai_${f.type}`)} · {t(f.allowStack ? 'didong:ct.co_dong_thoi' : 'didong:ct.khong_dong_thoi')}</span>

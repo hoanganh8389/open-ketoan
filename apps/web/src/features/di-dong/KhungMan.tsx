@@ -1,8 +1,9 @@
 // [2026-12-24 11:11 AM kiennt] NT-HT-007 — GĐ3: đầu màn + lời báo dùng chung cho các màn điện thoại (đóng góp)
 import { Fragment, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useWorkBranch } from '@/lib/workBranch';
 import { useBranches } from '@/components/filters';
+import { useMyBranches } from '@/components/ChiNhanhLamViec';
 import { ApiError } from '@/lib/api';
 import { GOC_DI_DONG, useChuDiDong } from './khung';
 import { HinhVe } from './HinhVe';
@@ -20,9 +21,21 @@ export function useTenChiNhanh(): (ma: string) => string {
   return (ma) => ds?.find((b) => b.code === ma)?.name ?? ma;
 }
 
-/** Đầu màn: nút về (mặc định trang chủ), tên màn, dòng phụ, phần bên phải (nút, nhãn trạng thái, chi nhánh). */
-export function DauMan({ tieuDe, phu, ve = GOC_DI_DONG, onVe, phai, children }: { tieuDe: string; phu?: ReactNode; ve?: string; onVe?: () => void; phai?: ReactNode; children?: ReactNode }) {
+// [2026-12-24 05:02 PM kiennt] NT-HT-007 — mở phiếu từ "Chờ bạn xử lý" thì nút về trở lại trang chủ (đóng góp)
+/** Trạng thái gắn vào đường dẫn khi mở một màn từ trang chủ: nút về trở lại trang chủ thay vì danh sách. */
+export const TU_TRANG_CHU = { ve: GOC_DI_DONG };
+
+/** Chi nhánh được làm việc: gán tại chi nhánh thì chỉ các chi nhánh đó, không giới hạn thì mọi chi nhánh đang dùng. */
+export function useChiNhanhCuaToi() {
+  const all = useBranches();
+  const mine = useMyBranches();
+  return { ds: (all.data ?? []).filter((b) => b.isActive && (!mine || mine.includes(b.code))), dangTai: all.isLoading };
+}
+
+/** Đầu màn: nút về (mặc định trang chủ), tên màn, dòng phụ, phần bên phải (nút, nhãn trạng thái). */
+export function DauMan({ tieuDe, phu, ve: veGoc = GOC_DI_DONG, onVe, phai, children }: { tieuDe: string; phu?: ReactNode; ve?: string; onVe?: () => void; phai?: ReactNode; children?: ReactNode }) {
   const t = useChuDiDong();
+  const ve = (useLocation().state as { ve?: string } | null)?.ve ?? veGoc;
   const nhan = !onVe && ve === GOC_DI_DONG ? t('didong:xt.ve') : t('didong:chung.quay_lai');
   return (
     <header className="dd-dau">
@@ -36,13 +49,6 @@ export function DauMan({ tieuDe, phu, ve = GOC_DI_DONG, onVe, phai, children }: 
       {children}
     </header>
   );
-}
-
-/** Nút chi nhánh đang làm ở đầu màn — chạm để đổi. */
-export function VienChiNhanh() {
-  const t = useChuDiDong();
-  const { tenCn } = useTenCn();
-  return <Link to={`${GOC_DI_DONG}/chi-nhanh`} className="dd-vien-nut" title={t('didong:tc.doi_tip')}>{tenCn}</Link>;
 }
 
 /** Lỗi máy chủ trả về → câu báo (403 nói rõ không có quyền; lỗi khác lấy câu của máy chủ). */

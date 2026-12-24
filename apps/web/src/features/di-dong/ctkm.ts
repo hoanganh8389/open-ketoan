@@ -3,19 +3,22 @@
  * ============================================================================================================================
  * CTKM TRÊN ĐIỆN THOẠI — dùng nguyên mô hình thuần của BH18 (modules/pos/web/screens/khuyen-mai/old-types.ts): cùng form 8 loại,
  * cùng oldToParams (kiểm + dựng params của khuôn), cùng mã TGS_<MMYY>_<NN>. Ở đây chỉ phần riêng của điện thoại:
- *  - chia lỗi theo 4 bước để nút "Tiếp" chặn đúng bước (lỗi bước 4 = phần còn lại của oldToParams);
+ *  - chia lỗi theo từng phần của form để hiện đúng chỗ còn thiếu (phần cách tính, phần khác = lỗi của oldToParams);
+ *  - hạn mức số lượng / ngân sách (quota.limits của bản nháp): sửa mức tổng, giữ mức riêng từng chi nhánh khai ở bản máy tính;
  *  - thêm mã quét vào đúng bảng của loại (điền dòng trống đầu tiên, mã đã có thì không thêm trùng); sửa / bỏ dòng theo vị trí;
  *  - danh sách chương trình từ sổ chính sách + bản nháp của chi nhánh đang làm, trạng thái như thẻ CTKM của BH18;
  *  - thân lệnh POST /api/v1/m/pos/promo/drafts như PolicyForm; duyệt + phát hành theo đúng 3 bước của Drafts.approveAndPublish.
  * Không gọi React. Khoá bằng nt-ht-007-ctkm.test.ts.
  * ============================================================================================================================
  */
+import { parseNum, type Limits } from '../../../../../modules/pos/web/screens/khuyen-mai/han-muc';
 import { KIND_BY_CONTRACT, liveVersion, noteOf, paramsAt, rowStatus, type Status } from '../../../../../modules/pos/web/screens/khuyen-mai/model';
 import { OLD_TYPE, emptyCk, emptyFixed, emptyQty, emptyUnit, oldFromParams, oldToParams, reasonOf, splitReason, type HsdCols, type OldForm, type OldType, type UnitRow } from '../../../../../modules/pos/web/screens/khuyen-mai/old-types';
 
 export { OLD_TYPES, emptyOld, nextPolicyCode, type OldForm, type OldType } from '../../../../../modules/pos/web/screens/khuyen-mai/old-types';
 
-export type Buoc = 1 | 2 | 3 | 4;
+/** Phần của form: 1 chung · 2 thời gian, đơn · 3 đối tượng · 4 cách tính (màn riêng) · 5 hạch toán, ưu tiên, hạn mức. */
+export type Buoc = 1 | 2 | 3 | 4 | 5;
 
 // [2026-12-24 02:49 PM kiennt] NT-HT-007 — dòng của bảng sửa theo vị trí (một mã có thể có nhiều mức Từ SL), nhiều combo mua – tặng (đóng góp)
 /** Bảng mặt hàng của từng loại ở bước 4: 'mua' = hàng được giảm / hàng mua / pool, 'qua' = quà tặng. */
@@ -71,8 +74,15 @@ export const maTrongForm = (f: OldForm): string[] => {
 /** Ngày bắt đầu áp gửi máy chủ: "Từ ngày" của khoảng thời gian nếu muộn hơn ngày áp — như PolicyForm. */
 export const apTu = (f: OldForm) => (f.dateOn && f.validFrom && f.validFrom > f.effectiveFrom ? f.validFrom : f.effectiveFrom);
 
-/** Lỗi theo bước. Bước 1–3 tự kiểm các ô của bước; bước 4 = mọi lỗi còn lại của oldToParams (khuôn của loại). */
-export function loiBuoc(f: OldForm, tatCaCn: boolean): Record<Buoc, string[]> {
+// [2026-12-24 05:12 PM kiennt] NT-HT-007 — form một màn: lỗi theo từng phần, chi nhánh để trống là mọi chi nhánh, hạn mức số lượng và ngân sách (đóng góp)
+/** Form với các phần ngoài cách tính đặt về mặc định đúng ⇒ oldToParams chỉ còn báo lỗi của cách tính. */
+const chiCachTinh = (f: OldForm): OldForm => ({
+  ...f, key: 'TGS', name: 'x', effectiveFrom: f.effectiveFrom || '2026-01-01', dateOn: false, timeOn: false, weekdaysOn: false, retail: true, channelMode: 'all', maxUsage: '0', perCustomer: '',
+  khachOn: false, tkOn: false, noCap: false, legalCapPct: '50', priority: 0,
+});
+
+/** Lỗi theo phần. 1–3 trả khoá chữ; 4 và 5 trả câu của oldToParams (khuôn của loại) + hạn mức sai số. */
+export function loiBuoc(f: OldForm, hm: HanMuc = { sl: '', ns: '' }): Record<Buoc, string[]> {
   const b1: string[] = [];
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{1,63}$/.test(f.key.trim())) b1.push('ma');
   if (!f.name.trim()) b1.push('ten');
@@ -84,22 +94,40 @@ export function loiBuoc(f: OldForm, tatCaCn: boolean): Record<Buoc, string[]> {
   if (!f.retail && !f.wholesale && !f.so) b2.push('loai_don');
   if (f.channelMode === 'pick' && !f.channels.length) b2.push('kenh');
   if (!/^\d*$/.test(f.maxUsage.trim())) b2.push('so_don');
-  const b3: string[] = [];
-  if (!tatCaCn && !f.branchCodes.length) b3.push('chi_nhanh');
-  if (!/^\d*$/.test(f.perCustomer.trim())) b3.push('moi_khach');
-  const o = oldToParams(f);
-  return { 1: b1, 2: b2, 3: b3, 4: b1.length || b2.length || b3.length ? [] : o.problems };
+  const b3: string[] = f.khachOn && !f.khachFields.length ? ['khach'] : [];
+  const b5: string[] = [];
+  if (!/^\d*$/.test(f.perCustomer.trim())) b5.push('moi_khach');
+  if ([hm.sl, hm.ns].some((v) => { const n = parseNum(v); return n !== undefined && !(n >= 0); })) b5.push('han_muc');
+  const b4 = oldToParams(chiCachTinh(f)).problems;
+  const con = b1.length || b2.length || b3.length || b5.length ? [] : oldToParams(f).problems.filter((x) => !b4.includes(x));
+  return { 1: b1, 2: b2, 3: b3, 4: b4, 5: [...b5, ...con] };
 }
 
-/** Thân lệnh tạo / sửa bản nháp — như PolicyForm (submit = Gửi duyệt). Tất cả cửa hàng ⇒ branchCodes rỗng. */
-export function thanCtkm(f: OldForm, tatCaCn: boolean, guiDuyet: boolean) {
-  const o = oldToParams(f);
-  return { key: f.key.trim(), ruleContract: o.contract, params: o.params, effectiveFrom: apTu(f), branchCodes: tatCaCn ? [] : f.branchCodes, reason: reasonOf(f) || undefined, quota: o.quota, submit: guiDuyet };
+/** Hai ô hạn mức trên điện thoại: số lượng tối đa và ngân sách của cả chương trình; trống = không giới hạn. */
+export interface HanMuc { sl: string; ns: string }
+/** Loại có quà thì mức số lượng là số quà, còn lại là số hàng được giảm. */
+const phanHm = (t: OldType): 'gift' | 'discountQty' => (t === 'bxgy' || t === 'order_gift' || t === 'lowest' ? 'gift' : 'discountQty');
+export const docHanMuc = (l: Limits | undefined, t: OldType): HanMuc => ({ sl: String(l?.[phanHm(t)]?.total ?? '').replace('.', ','), ns: String(l?.budget ?? '') });
+/** Ghép hai ô vào hạn mức gốc: mức mỗi chi nhánh / riêng chi nhánh khai ở máy tính giữ nguyên. Không còn mức nào ⇒ undefined. */
+export function ghepHanMuc(goc: Limits | undefined, t: OldType, hm: HanMuc): Limits | undefined {
+  const k = phanHm(t);
+  const { budget: _b, [k]: phan, ...con } = goc ?? {};
+  const { total: _t, ...rieng } = phan ?? {};
+  const sl = parseNum(hm.sl);
+  const ns = parseNum(hm.ns);
+  const p = { ...rieng, ...(sl === undefined ? {} : { total: sl }) };
+  const l: Limits = { ...con, ...(ns === undefined ? {} : { budget: Math.round(ns) }), ...(Object.keys(p).length ? { [k]: p } : {}) };
+  return Object.keys(l).length ? l : undefined;
 }
 
-export const tenLoai = (t: OldType) => OLD_TYPE[t].label;
+/** Thân lệnh tạo / sửa bản nháp — như PolicyForm (submit = Gửi duyệt). Không chọn chi nhánh = mọi chi nhánh. */
+export function thanCtkm(f: OldForm, guiDuyet: boolean, limits?: Limits) {
+  const o = oldToParams(f);
+  const quota = { ...(o.quota ?? {}), ...(limits ? { limits } : {}) };
+  return { key: f.key.trim(), ruleContract: o.contract, params: o.params, effectiveFrom: apTu(f), branchCodes: f.branchCodes, reason: reasonOf(f) || undefined, quota: Object.keys(quota).length ? quota : null, submit: guiDuyet };
+}
 
-export interface BanNhap { id: string; key: string; ruleContract: string; params: Record<string, unknown>; branchCodes: string[]; effectiveFrom: string; reason: string; quota?: { perBranch?: number; perCustomer?: number } | null; status: 'draft' | 'pending' | 'approved' | 'published' | 'rejected'; createdByName: string; updatedAt: string; publishedVersion: number | null; rejectReason?: string }
+export interface BanNhap { id: string; key: string; ruleContract: string; params: Record<string, unknown>; branchCodes: string[]; effectiveFrom: string; reason: string; quota?: { perBranch?: number; perCustomer?: number; limits?: Limits } | null; status: 'draft' | 'pending' | 'approved' | 'published' | 'rejected'; createdBy?: string; createdByName: string; updatedAt: string; publishedVersion: number | null; rejectReason?: string }
 
 // [2026-12-24 02:49 PM kiennt] NT-HT-007 — danh sách theo trạng thái (Đang chạy / Sắp chạy / Nháp / Đã hết), mở bản nháp để sửa tiếp (đóng góp)
 // [2026-12-24 02:52 PM kiennt] NT-HT-007 — số lẻ đọc từ máy chủ ("2.5") đổi sang dấu phẩy: ô nhập coi dấu chấm là phân nhóm nghìn, để nguyên thì 2,5% thành 25% (đóng góp)
@@ -156,7 +184,7 @@ export function khoangNgay(tu: string, den: string, khongHan: string): string {
   return den ? `${d(tu, tu.slice(0, 4) !== den.slice(0, 4))} – ${d(den)}` : `${d(tu)} – ${khongHan}`;
 }
 
-/** Bản nháp liên quan cửa hàng: áp mọi cửa hàng hoặc có chi nhánh đang làm; mới sửa trước. */
+/** Bản nháp liên quan chi nhánh: áp mọi chi nhánh hoặc có chi nhánh đang làm; mới sửa trước. */
 export const banCuaShop = (ds: BanNhap[], cn: string) => ds.filter((d) => d.status !== 'published' && (!d.branchCodes.length || d.branchCodes.includes(cn))).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
 interface GoiApi { post<T>(url: string, body?: unknown): Promise<T> }

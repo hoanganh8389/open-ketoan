@@ -3,14 +3,14 @@
  * ============================================================================================================================
  * ĐIỀU CHUYỂN (/m/dieu-chuyen) — theo bản vẽ "Điều chuyển: nhận hàng"
  * ----------------------------------------------------------------------------------------------------------------------------
- * Chờ nhận: phiếu KHO01 đã xuất tới shop → mở, kiểm từng dòng (quét mã / chạm / Nhận đủ), sửa số thực nhận, Ghi nhận hàng
+ * Chờ nhận: phiếu KHO01 đã xuất tới shop → mở, kiểm từng dòng (quét mã / chạm / Đánh dấu đủ các dòng chưa kiểm), sửa số thực nhận, Ghi nhận hàng
  *           = POST /api/v1/kho/transfers/:id/receive y như hộp Nhận hàng của KHO01 (luật ở dieuChuyen.ts).
  * Đã xuất:  phiếu shop đã xuất đi, bên nhận chưa nhận đủ; chạm để xem chi tiết và các lần nhận (chỉ xem).
  * Đề nghị:  đề nghị chuyển kho KHO04 của shop; "+ Đề nghị" lập mới (shop là bên xuất) = POST /api/v1/m/de-nghi-dieu-chuyen/phieu.
  * Quyền như bản máy tính: nhận hàng theo nút receive của KHO01; xem / lập đề nghị theo nút read / create của KHO04.
  * ============================================================================================================================
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/auth';
@@ -246,7 +246,11 @@ function NhanHangForm({ doc }: { doc: CkDoc }) {
     setMo(k);
     kiemDong(k);
   };
-  const nhanDu = () => { setNhan(Object.fromEntries(doc.lines.map((l) => [l.lineKey, cho[l.lineKey] ?? 0]))); setGo({}); setMo(null); setDaKiem(new Set(dong.map((l) => l.lineKey))); };
+  // [2026-12-24 05:12 PM kiennt] NT-HT-007 — dòng đã kiểm lên trước, nút "Đánh dấu đủ" chỉ cho dòng chưa kiểm, nút cuối màn báo còn mấy dòng (đóng góp)
+  const chuaKiem = dong.filter((l) => !daKiem.has(l.lineKey));
+  const oChua = useRef<HTMLDivElement>(null);
+  const danhDau = () => setDaKiem(new Set(dong.map((l) => l.lineKey)));
+  const conDong = kiem.loi === 'chua_kiem' || (kiem.loi === 'chua_co_so' && chuaKiem.length > 0);
   const lyDo = kiem.loi ? t(`didong:dc.loi_${kiem.loi}`) : undefined;
 
   return (
@@ -263,8 +267,10 @@ function NhanHangForm({ doc }: { doc: CkDoc }) {
           <button type="button" className="dd-nut-nho dd-nut-kiem" onClick={() => setQuetMo(true)}><HinhVe k="quet" co={16} />{t('didong:dc.quet_kiem')}</button>
         </div>
         {baoQuet && <div className="dd-bao" role="status">{baoQuet}</div>}
+        {[dong.filter((l) => daKiem.has(l.lineKey)), chuaKiem].map((nhom, i) => nhom.length > 0 && <div key={i} ref={i ? oChua : undefined} className="dd-nhom-kiem">
+          {i === 1 && <div className="dd-muc-hang"><h3>{t('didong:dc.chua_kiem_n', { n: nhom.length })}</h3><button type="button" className="dd-nut-chu" onClick={danhDau}>{t('didong:dc.danh_dau_du', { n: nhom.length })}</button></div>}
         <ul className="dd-ds">
-          {dong.map((l) => {
+          {nhom.map((l) => {
             const c = cho[l.lineKey] ?? 0;
             const v = nhan[l.lineKey] ?? 0;
             const lech = Math.round((v - c) * 10000) / 10000;
@@ -274,7 +280,7 @@ function NhanHangForm({ doc }: { doc: CkDoc }) {
               <li key={l.lineKey} className={`dd-the-hang dd-the-doc${da && lech ? ' dd-lech' : ''}`}>
                 <button type="button" className="dd-nhan-dau" onClick={() => { kiemDong(l.lineKey); setMo(mo === l.lineKey ? null : l.lineKey); }} title={t('didong:dc.cham_kiem')}>
                   <span className={`dd-kiem${!da ? '' : lech ? ' dd-kiem-lech' : ' dd-kiem-du'}`} aria-hidden="true">{!da ? null : lech ? '!' : <HinhVe k="tich" co={16} net={3} />}</span>
-                  <span className="dd-ten"><b>{l.name || l.sku}</b><span>{l.sku} · {t('didong:dc.con_cho', { n: num(c), dvt: l.unit })}</span></span>
+                  <span className="dd-ten"><b>{l.name || l.sku}</b><span>{l.sku} · {t(doc.status === 'receiving' ? 'didong:dc.con_cho' : 'didong:dc.xuat_n', { n: num(c), dvt: l.unit })}</span></span>
                   {!da ? <span className="dd-mo">{t('didong:dc.chua_kiem')}</span> : !rong && <span className="dd-so">{num(v)}</span>}
                 </button>
                 {rong && (
@@ -290,6 +296,7 @@ function NhanHangForm({ doc }: { doc: CkDoc }) {
             );
           })}
         </ul>
+        </div>)}
         <div className="dd-hai-lech">
           <label className="dd-o">{t('didong:dc.ngay_nhan')}<input type="date" value={ngay} min={ngayNhanSomNhat(doc)} onChange={(e) => setNgay(e.target.value)} /></label>
           <label className={kiem.thieu ? 'dd-o dd-o-can' : 'dd-o'}>{t(kiem.thieu ? 'didong:dc.ghi_chu_bat_buoc' : 'didong:dc.ghi_chu')}<input maxLength={500} value={ghiChu} onChange={(e) => setGhiChu(e.target.value)} /></label>
@@ -297,10 +304,10 @@ function NhanHangForm({ doc }: { doc: CkDoc }) {
         {m.isError && <div className="dd-bao dd-bao-loi">{cauLoi(m.error)}</div>}
       </main>
       <footer className="dd-chan">
-        <div className="dd-chan-ngang dd-chan-nhan">
-          <button type="button" className="dd-nut dd-nut-phu" onClick={nhanDu} title={t('didong:dc.nhan_du_tip')}>{t('didong:dc.nhan_du')}</button>
-          <button type="button" className="dd-nut" disabled={!!kiem.loi || m.isPending} title={m.isPending ? t('didong:chung.dang_ghi') : lyDo} onClick={() => m.mutate()}>{t('didong:dc.ghi_nhan')}</button>
-        </div>
+        {conDong
+          ? <button type="button" className="dd-nut dd-nut-xam" onClick={() => oChua.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>{t('didong:dc.con_chua_kiem', { n: chuaKiem.length })}</button>
+          : <button type="button" className="dd-nut" disabled={!!kiem.loi || m.isPending} title={m.isPending ? t('didong:chung.dang_ghi') : lyDo} onClick={() => m.mutate()}>{t('didong:dc.ghi_nhan')}</button>}
+        {!conDong && lyDo && <span className="dd-mo">{lyDo}</span>}
       </footer>
       {quetMo && <QuetCamera onDong={() => setQuetMo(false)} onMa={quet} />}
     </div>
@@ -314,7 +321,7 @@ export function DeNghiMoiDiDong() {
   const nav = useNavigate();
   const qc = useQueryClient();
   const cauLoi = useCauLoi();
-  const { cn, tenCn } = useTenCn();
+  const { cn } = useTenCn();
   const dm = useQuery({ queryKey: ['dd-dn', 'danh-muc', cn], enabled: !!cn, queryFn: () => dnApi.danhMuc(cn) });
   const [benNhan, setBenNhan] = useState('');
   const [khoNhan, setKhoNhan] = useState('');
@@ -335,7 +342,7 @@ export function DeNghiMoiDiDong() {
   });
   return (
     <div className="dd-trang">
-      <DauMan tieuDe={t('didong:dc.de_nghi_tieu_de')} phu={tenCn} ve={`${GOC}?tab=de-nghi`} />
+      <DauMan tieuDe={t('didong:dc.de_nghi_tieu_de')} ve={`${GOC}?tab=de-nghi`} />
       <main className="dd-than">
         {dm.isError && <div className="dd-bao dd-bao-loi">{laKhongQuyen(dm.error) ? t('didong:chung.khong_quyen') : cauLoi(dm.error)}</div>}
         <section className="dd-khoi">

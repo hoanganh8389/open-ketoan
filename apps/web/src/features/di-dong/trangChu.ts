@@ -3,13 +3,13 @@
  * ============================================================================================================================
  * TRANG CHỦ APP CỬA HÀNG — luật (hàm thuần)
  * ----------------------------------------------------------------------------------------------------------------------------
- * Việc cần làm hôm nay: phiếu chuyển kho đã xuất tới shop còn chờ nhận (phieuChoNhan) + số lô sắp hết hạn tại shop.
  * Hàng sắp hết hạn: GET /api/v1/lots?branchCode=<shop>&stock=1&expWithin=30 (cùng API màn Báo cáo lô theo hạn); chỉ lô còn tồn > 0
  * (stock=1 của máy chủ giữ cả tồn âm), hạn sớm trước.
- * "Bạn sẽ dùng được" ở chọn chi nhánh: mỗi ô của trang chủ được giao hay chưa, theo cùng `can()` đang dùng (đã tính chi nhánh).
+ * Chờ bạn xử lý: phiếu nhập chờ ghi sổ, phiếu nhập đã ghi sổ còn thiếu hoá đơn, phiếu chuyển nhận lệch / chờ nhận, khuyến mại chờ duyệt.
  * ============================================================================================================================
  */
-import { O_TRANG_CHU, oDuocThay, type MaO, type ODiDong } from './khung';
+import { conCho, type CkDoc } from '@/phan-he/kho/chuyen-kho/api';
+import type { StoredDoc } from '@/phan-he/mua-hang/du-lieu';
 
 /** Số ngày coi là "sắp hết hạn" (như KHO11 / bản vẽ). */
 export const NGAY_SAP_HET_HAN = 30;
@@ -24,15 +24,15 @@ export function loSapHetHan<T extends LoTon>(ds: readonly T[], ngay = NGAY_SAP_H
     .sort((a, b) => (a.daysLeft ?? 0) - (b.daysLeft ?? 0) || a.sku.localeCompare(b.sku) || a.lotNo.localeCompare(b.lotNo));
 }
 
-/** Nhãn hạn của một lô: quá hạn / hết hạn hôm nay / còn N ngày. */
-export function nhanHan(daysLeft: number): { khoa: 'shh.qua' | 'shh.hom_nay' | 'shh.con'; n: number } {
-  if (daysLeft < 0) return { khoa: 'shh.qua', n: -daysLeft };
-  if (daysLeft === 0) return { khoa: 'shh.hom_nay', n: 0 };
-  return { khoa: 'shh.con', n: daysLeft };
-}
+// [2026-12-24 05:12 PM kiennt] NT-HT-007 — "Chờ bạn xử lý": phiếu nhập thiếu hoá đơn, số nhận thiếu của phiếu chuyển (đóng góp)
+/** Phiếu nhập đã ghi sổ chưa có hoá đơn (phiếu khai "không hoá đơn" thì không tính là thiếu). */
+export const thieuHoaDon = (d: Pick<StoredDoc, 'status' | 'invoice' | 'invoices' | 'invoicePlan'>): boolean =>
+  d.status === 'approved' && !d.invoice?.no && !d.invoices?.some((h) => h.no) && d.invoicePlan?.mode !== 'none';
 
-/** Từng ô của trang chủ: được giao (thấy được) hay chưa, giữ thứ tự trang chủ. */
-export function dungDuoc(can: (p: string) => boolean, ds: readonly ODiDong[] = O_TRANG_CHU): { ma: MaO; ten: string; duoc: boolean }[] {
-  const thay = new Set(oDuocThay(can, ds).map((o) => o.ma));
-  return ds.map((o) => ({ ma: o.ma, ten: o.ten, duoc: thay.has(o.ma) }));
+/** Số còn thiếu của phiếu chuyển đã nhận một phần, kèm ĐVT khi mọi dòng thiếu cùng một đơn vị. */
+export function soThieu(d: Pick<CkDoc, 'lines' | 'receipts'>): { n: number; dvt: string } {
+  const cho = conCho(d);
+  const thieu = d.lines.filter((l) => (cho[l.lineKey] ?? 0) > 0);
+  const dvt = new Set(thieu.map((l) => l.unit));
+  return { n: Math.round(thieu.reduce((a, l) => a + (cho[l.lineKey] ?? 0), 0) * 10000) / 10000, dvt: dvt.size === 1 ? [...dvt][0]! : '' };
 }
