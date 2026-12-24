@@ -303,59 +303,25 @@ Lượt kiểm toán: `497e8234f`, lõi 0.9.11, Postgres 16 tạm, vitest JSON b
   - BL-24 chặn BL-29.
 - **Chính sách Store Day, ngoại lệ ghi sổ, quyền mở lại ngày:** chưa chốt. Ma trận ở mục 8.1.
 
-### 8.1 Ma trận chính sách Store Day (chờ chủ dự án chốt)
+### 8.1 Ma trận chính sách Store Day
 
-Mục này là **bảng để chủ quyết**, không phải chính sách. Cột "Hiện trạng" đọc từ mã trên `main` `497e8234f`:
-- `modules/pos/api/ghi-so.ts`: chế độ `chot-ngay` / `ngay`, hàng chờ `mod_pos.cho_ghi_so`, `kiemChotNgay`, `chotNgay`;
-- các nơi gọi `soPos(ctx).submit`;
-- docs/68.
+<!-- [2026-12-24 01:56 PM Johnny Chu - Chu Hoàng Anh] BL-30 — chủ chốt ma trận chính sách Store Day 24/12 (10 điểm); giờ chờ QR chưa chốt -->
+**Chủ đã chốt 24/12/2026** (ghi chính thức ở [STORE-DAY §7](../dac-ta-nghiep-vu/van-hanh-chuoi/STORE-DAY.md)). Bảng dưới là bản gọn; xung đột cũ giữa POS và BL-30 nằm ở cột "Trước khi chốt".
 
-Cột "BL-30" đọc từ mô hình `apps/api/src/phan-he/ke-toan/dong-ngay/store-day.ts`, test `bl-30-mo-hinh-dong-ngay.test.ts` và BL-30-UAT §4.
+| # | Điểm | Trước khi chốt (POS trên `497e8234f`) | Đã chốt |
+|---|---|---|---|
+| 1 | Cờ | POS `chot-ngay` bật, BA-G3-1 tắt: hai cờ | Một cờ, mặc định bật; BL-30 kiểm trước bước chuyển sổ |
+| 2 | Đóng / chuyển sổ | gộp một thao tác | Tách hai bước |
+| 3 | Ghi nợ, thu nợ | ghi ngay, ngoài kiểm đủ | Ghi ngay, vẫn tính là nguồn của ngày |
+| 4 | Bill muộn sau chốt | ghi ngay, không đánh giá lại | Ghi ngay + bắt đánh giá lại; không tự mở lại |
+| 5 | Mở lại ngày | chưa có thao tác (quyền đã khai) | Kế toán trưởng, một người, bắt buộc lý do |
+| 6 | QR chưa báo có | không biết hạn | Cho đóng, cờ "chờ"; **số giờ chưa chốt** |
+| 7 | Đơn mất mạng | cảnh báo | Cho đóng, đi theo luật bill muộn |
+| 8 | Biên bản "không bán" | chưa có nguồn kỳ vọng | Coi là đủ nguồn |
+| 9 | Mốc cắt ngày | giờ VN 00:00 | Theo cửa hàng, mặc định 00:00 |
+| 10 | Người đóng, hoá đơn, cửa hàng ngoại lệ | `pos:close-day` nhiều vai | Cửa hàng trưởng + ghế; hoá đơn chỉ cảnh báo; ngoại lệ vẫn đóng, không vào pilot |
 
-Cột "Phương án" chỉ liệt kê lựa chọn, không chọn thay chủ. Không bật Store Day thật, không đổi mặc định POS trước khi bảng này có chữ chốt trên `main` (ERP10K §3).
-
-**A. Loại chứng từ × phương thức** (cửa hàng ở chế độ `chot-ngay`, ngày chưa đóng)
-
-| # | Chứng từ / tình huống | Hiện trạng POS | BL-30 yêu cầu | Xung đột | Phương án | Chủ chốt |
-|---|---|---|---|---|---|---|
-| A1 | Đơn bán, tiền mặt | vào hàng chờ, ghi khi chốt ngày | chờ đóng ngày đủ nguồn | không | — | |
-| A2 | Đơn bán QR / chuyển khoản (`order-qr-confirm.ts:53`) | vào hàng chờ | U30-03/16: QR chưa báo có mà còn hạn ⇒ "chờ", không chặn; quá hạn ⇒ chặn | POS không biết hạn QR | (a) cho đóng kèm cờ "chờ" và kiểm lại khi tới hạn; (b) giữ ngày mở tới khi có báo có | |
-| A3 | Đơn **ghi nợ** (`order-service.ts:418`, `ngay: debt > 0`) | **ghi ngay cả đơn**, kể cả doanh thu | mọi nguồn của ngày qua kiểm đủ | doanh thu đơn ghi nợ không qua Store Day | (a) giữ ghi ngay, nhưng vẫn đưa đơn vào danh sách nguồn của ngày để kiểm đủ; (b) cho vào hàng chờ như đơn thường, công nợ 131 đúng sau đóng ngày | |
-| A4 | **Thu nợ tại quầy** (`debt.ts:155`) | ghi ngay | tiền của ngày phải khớp két / phiếu nộp | tiền vào quỹ trước khi đối soát két | (a) giữ ghi ngay, tính vào đối soát két và phiếu nộp của ngày; (b) cho vào hàng chờ | |
-| A5 | Trả hàng, voucher điểm, ship thu hộ, chênh két, hoá đơn giữ | vào hàng chờ | như A1 | không | — | |
-| A6 | Đơn mất mạng chờ duyệt | **cảnh báo**, vẫn chốt được | nguồn thiếu ⇒ không đóng (U30-01, U30-12) | POS cho đóng khi nguồn chưa đủ | (a) chặn đóng; (b) cho đóng, đơn mất mạng thành "đến muộn" (xem B1) | |
-| A7 | Hoá đơn điện tử chưa phát hành / lỗi | cảnh báo, vẫn chốt | chưa quy định | — | (a) cảnh báo; (b) chặn | |
-| A8 | Quầy / cửa hàng không gửi gì; có biên bản "không bán / huỷ hợp lệ" | POS không kiểm ô nguồn | ô thiếu ⇒ không đóng; xác nhận hợp lệ thay ô thiếu (BL-30-UAT §4 câu 3) | POS chưa có khái niệm "nguồn kỳ vọng" | (a) xác nhận không bán được coi là đủ; (b) không, phải có ca rỗng | |
-
-**B. Trạng thái ngày**
-
-| # | Tình huống | Hiện trạng POS | BL-30 yêu cầu | Xung đột | Phương án | Chủ chốt |
-|---|---|---|---|---|---|---|
-| B1 | Bill đến muộn sau khi ngày đã chốt (`ghi-so.ts:55`, `ngayDaChot`) | **ghi ngay** | U30-05: thêm lần kiểm, giữ lần cũ, buộc đánh giá lại, không tự mở lại | POS bỏ qua đánh giá lại | (a) ghi ngay và tạo lần kiểm mới bắt đánh giá lại; (b) giữ chờ tới khi đánh giá lại; (c) ghi vào ngày kế tiếp | |
-| B2 | Ngày trước còn chứng từ chờ / lỗi | chặn chốt ngày sau | như vậy | không | — | |
-| B3 | Ca còn mở | chặn | như vậy | không | — | |
-| B4 | Chốt có chứng từ lỗi | trạng thái `chot-loi`; chứng từ khác đã ghi | đóng ≠ chuyển ≠ ghi đủ; hiện posted / pending / error | POS gộp **đóng + chuyển sổ** trong một thao tác | (a) tách: đóng (quyết định) rồi chuyển (ghi), hai trạng thái; (b) giữ gộp, chỉ hiện ba số | |
-| B5 | **Mở lại ngày** | **không có thao tác**; quyền `pos:close-day-reopen` đã khai ở `modules/pos/bizcity.module.json` và hằng `REOPEN_PERMISSION` của mô hình BL-30, chưa action nào dùng | U30-06: quyền riêng + lý do, vào lịch sử, không mở kỳ | thiếu hẳn | ai: (a) kế toán trưởng; (b) kế toán trưởng + người thứ hai; cửa hàng trưởng có được không | |
-| B6 | Hai người chốt cùng lúc | khoá `pg_advisory_xact_lock` theo cửa hàng × ngày | U30-07: một quyết định hiệu lực, người kia `REV_CONFLICT` | không (khác cơ chế) | thống nhất mã lỗi (BL-30-UAT §4 câu 4) | |
-| B7 | Ngày kinh doanh, ca qua nửa đêm | ngày theo giờ VN (`business_date`) | L1-C18: mốc cắt theo cửa hàng (ca 22:00–02:00 thuộc một ngày) | khác định nghĩa ngày | (a) mốc cắt riêng mỗi cửa hàng; (b) 00:00 cho mọi nơi | |
-
-**C. Chế độ cửa hàng và cờ**
-
-| # | Tình huống | Hiện trạng | BL-30 yêu cầu | Xung đột | Phương án | Chủ chốt |
-|---|---|---|---|---|---|---|
-| C1 | Mặc định của đơn vị | POS `chot-ngay` **bật** (docs/68, chủ chốt 22/12) | BA-G3-1 bắt đầu **tắt** | hai cờ, hai mặc định | một nguồn cờ duy nhất; mặc định nào | |
-| C2 | Cửa hàng ngoại lệ ghi ngay (`nowShops`) | mọi chứng từ ghi ngay, không qua kiểm | Store Day vẫn cần quyết định đóng | ngoại lệ đứng ngoài kiểm đủ | (a) vẫn đóng ngày (kiểm, không chuyển); (b) miễn; ngoại lệ có được vào pilot không | |
-| C3 | Tồn trong ngày | tồn bán hàng trừ ngay; tồn sổ chưa trừ tới khi chốt | báo cáo phải giải thích cầu nối, không ghi hai lần | không phải lựa chọn, là yêu cầu | báo cáo cầu nối tồn vận hành ↔ tồn kế toán | |
-
-**D. Quyền**
-
-| # | Việc | Hiện trạng | BL-30 yêu cầu | Phương án | Chủ chốt |
-|---|---|---|---|---|---|
-| D1 | Chốt / đóng ngày | `pos:close-day`: owner, kế toán trưởng, kế toán; cửa hàng trưởng cấp thêm ở HT12; vai mẫu `store-lead` (L2-02) | kiểm quyền đúng phút ký (U30-10), gắn ghế / nơi | cửa hàng trưởng mặc định có hay không; bắt buộc gắn ghế (`seat: 'required'`) | |
-| D2 | Mở lại ngày | quyền `pos:close-day-reopen` đã khai, chưa có action | quyền riêng, khác quyền đóng | xem B5 | |
-| D3 | Đánh giá lại sau bill muộn / QR tới hạn | không có | cần người có quyền | cùng quyền đóng hay quyền riêng | |
-
-**Thứ tự đề xuất để chủ chốt:** C1 → B4 → A3/A4 → B1 → B5/D2 → A2 → A6/A8 → B7 → còn lại. C1 và B4 quyết định có một hay hai cơ chế, nên phải chốt trước khi nối mô hình BL-30 vào POS. Sau khi chủ chốt: ghi vào STORE-DAY.md / BL-30-UAT bằng PR tài liệu, rồi mới viết ca API U30 theo từng dòng.
+Còn mở: số giờ chờ QR; tên mã lỗi U30-06/07/11.
 
 ---
 
@@ -374,7 +340,7 @@ Xếp theo độ gỡ đường găng, không theo độ dễ tăng điểm. Th�
 | 7 | G2: H2 lên main (#2517 hoặc PR riêng); khai `seat: 'required'` cho action ghi theo nơi; BL-04 / L4-C01 | L2 (H2), L1 (seat, contract), L4 (BL-04) | #6 nếu cần lõi mới | L4-C01 xanh; 0 nguồn Seat độc lập; ca đổi ghế / hết hạn / request muộn | test API; bảng 7/7 nhóm core-backed |
 | 8 | BL-08 chi tiết: độ đủ ở cấp quầy × ca × phương thức, kỳ vọng độc lập thực nhận | L4 | L1-13 | cửa hàng im lặng không biến mất; 99/100 là thiếu | test API; fixture expected |
 | 9 | Khép vòng FL ↔ Silk: thêm FL cho D10 và phí QR; sinh lại `index.json` (có cả Silk BL-03); nâng `cash.one-collection-one-entry` kèm test; chạy lại `fl-growth` hằng ngày; 1 property test cho D10 ("gửi n lần cùng lần thu ⇒ tiền tăng 1 lần") | L1 (FL lõi), L3 (Silk ca) | — | index khớp tệp; `linkedCases` > 0; property test có run_id | dòng `fl-growth` 24/12; test property |
-| 10 | G3 chuẩn bị: chủ chốt ma trận chính sách Store Day (mục 8.1, 21 dòng); sau G1 + G2 nối mô hình BL-30 vào một luồng (hội tụ với `ghi-so.ts`, không dựng cái thứ ba) | Chủ → L1, L3, L2, L4 | G1, G2 | U30-01…16 ở API thật; L1-C18…26 | ca API; đối soát chứng từ ↔ bút toán |
+| 10 | G3 chuẩn bị: theo chính sách đã chốt 24/12 (mục 8.1, STORE-DAY §7); sau G1 + G2 nối mô hình BL-30 vào một luồng (hội tụ với `ghi-so.ts`, không dựng cái thứ ba) | Chủ → L1, L3, L2, L4 | G1, G2 | U30-01…16 ở API thật; L1-C18…26 | ca API; đối soát chứng từ ↔ bút toán |
 
 ---
 
