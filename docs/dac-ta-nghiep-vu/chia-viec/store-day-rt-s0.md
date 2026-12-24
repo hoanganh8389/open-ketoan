@@ -139,7 +139,7 @@ Kernel mặc định để chứng từ ở chế độ chờ duyệt, nên `LED
 - Chứng từ `da-chuyen` **không** chặn "ngày trước chưa chốt", **không** bị nộp lại khi chốt lại. Phiên bản mới của chứng từ `da-chuyen` nộp thẳng cổng sổ (như `da-ghi`), dòng hàng chờ giữ phiên bản mới nhất.
 - Biên bản `mod_pos.chot_ngay`: `so_chung_tu` chỉ đếm **đã ghi sổ**; thêm cột `so_cho_ghi` = số chứng từ **đã chuyển, chờ ghi**. `trang_thai` thêm `cho-ghi-so` = đã chốt, còn chứng từ chờ kế toán ghi sổ (không báo như đã ghi đủ).
 - Tồn POS (`luongCho`): chứng từ `da-chuyen` **vẫn trừ** tồn quản trị cho tới khi Kernel có dòng sổ kho của chứng từ đó (`bizcity_read.stock_moves` theo `doc_key`); có rồi thì thôi trừ. Tồn không đổi khi chuyển, không trừ hai lần khi kế toán ghi (NT-BH-141 §3 mục 2, ca SD-RT-03 phía POS).
-- **Vì sao cần migration:** CHECK của `0027_chot_ngay_ghi_so.sql` chỉ cho `cho / da-ghi / loi / huy` và `da-chot / chot-loi`. Không sửa `0027`; thêm `modules/pos/migrations/0028_cho_ghi_so_da_chuyen.sql`: đổi hai CHECK, thêm `so_cho_ghi`, có `COMMENT ON`. Không chạm bảng Core, không chạm sổ.
+- **Vì sao cần migration:** CHECK của `0027_chot_ngay_ghi_so.sql` chỉ cho `cho / da-ghi / loi / huy` và `da-chot / chot-loi`. Không sửa `0027`; thêm `modules/pos/migrations/0028_cho_ghi_so_da_chuyen.sql` (đề xuất, tạo ở PR code): đổi hai CHECK, thêm `so_cho_ghi`, có `COMMENT ON`. Không chạm bảng Core, không chạm sổ.
 - Ngoài bước này: đồng bộ `da-chuyen` → `da-ghi` khi kế toán ghi ở ACC14 (bước 3), cầu POS gửi chứng từ sang ACC14 ngay khi bán (bước 2).
 
 ## 5. Việc tiếp theo của Hoàng (dòng STORE-DAY-RT · BH31)
