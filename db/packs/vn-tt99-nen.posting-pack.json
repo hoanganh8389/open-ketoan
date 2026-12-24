@@ -1,7 +1,7 @@
 {
   "contract": "bizcity_posting_template@1",
   "id": "bizcity.vn-tt99.nen",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "title": "Gói nền TT99/2025 — cấu hình định khoản tối thiểu",
   "description": "Lý do, nhóm hạch toán, hình thức thanh toán, loại thuế, tài khoản ngầm định mà mọi đơn vị mới có (trước đây viết cứng trong apps/api/src/db/seed.ts). Hệ thống tài khoản ở db/seeds/tai-khoan.csv. Cài tự động khi khởi tạo đơn vị; gói ngành extends gói này.",
   "publisher": {
@@ -336,6 +336,44 @@
         ],
         "examples": [
           "Xuất bán hàng cho chi nhánh Hà Nội"
+        ]
+      }
+    },
+    {
+      "code": "XBBUON",
+      "name": "Bán buôn cho khách hàng",
+      "kind": "out",
+      "counterAccount": "1311",
+      "revenueAccount": "51111",
+      "expenseAccount": "6321",
+      "ai": {
+        "keywords": [
+          "bán buôn",
+          "bán sỉ",
+          "hoá đơn bán buôn"
+        ],
+        "examples": [
+          "Xuất bán buôn cho đại lý theo hoá đơn"
+        ]
+      }
+    },
+    {
+      "code": "XCN3",
+      "name": "Trả hàng nội bộ về chi nhánh",
+      "kind": "out",
+      "counterAccount": "13681",
+      "revenueAccount": "51116",
+      "expenseAccount": "6326",
+      "flags": {
+        "costAtSalePrice": true
+      },
+      "ai": {
+        "keywords": [
+          "trả hàng nội bộ",
+          "trả hàng về chi nhánh"
+        ],
+        "examples": [
+          "Chi nhánh trả hàng về chi nhánh đã bán"
         ]
       }
     },
