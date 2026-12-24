@@ -295,6 +295,65 @@
       ]
     },
     {
+      "key": "internal-elimination",
+      "label": "Bảng loại trừ nội bộ",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": "Nguyễn Văn Thủy"
+      },
+      "doc": "docs/nghiep-vu/70-loai-tru-noi-bo.md",
+      "permissions": [
+        {
+          "key": "ke-toan:internal-elimination-read",
+          "action": "read",
+          "label": "Xem bảng loại trừ nội bộ và chứng từ hai bên",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:internal-elimination-create",
+          "action": "create",
+          "label": "Lập và gửi duyệt bảng loại trừ nội bộ",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "ke-toan:internal-elimination-approve",
+          "action": "approve",
+          "label": "Duyệt, trả lại bảng loại trừ nội bộ",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        },
+        {
+          "key": "ke-toan:tax-feed-read",
+          "action": "read",
+          "label": "Đọc dữ liệu chuyển kho khác MST cho sổ thuế (bot kéo dữ liệu)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "developer"
+          ]
+        }
+      ]
+    },
+    {
       "key": "debt-offset",
       "label": "Cấn trừ công nợ",
       "scope": "branch",
