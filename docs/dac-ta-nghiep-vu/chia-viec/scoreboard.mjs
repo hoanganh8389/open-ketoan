@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gio } from '../../../tests/conformance/checks/flow/scoreboard.lib.mjs';
+import { coMaCa, dongTuVitest, ketQuaCa } from './scoreboard.lib.mjs';
 const DAY = path.dirname(fileURLToPath(import.meta.url)), PH = path.join(DAY, '../../phases');
 const co = (k) => process.argv.includes(k), arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 const doc = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n'), sach = (s) => s.replace(/<!--[\s\S]*?-->/g, '').trim(), loi = [];
@@ -51,17 +52,21 @@ if (loi.length) { console.error([...new Set(loi)].join('\n')); process.exit(1); 
 const LS = path.join(DAY, 'scoreboard-lich-su.jsonl'), ls = fs.existsSync(LS) ? doc(LS).split('\n').filter(Boolean).map((x) => JSON.parse(x)) : [], KQ = { ...(ls.at(-1)?.ket_qua ?? {}) };
 for (const [k, c] of Object.entries(CA)) { const m = /^(PHASE-\d+) · (\S+)$/.exec(c.nguon); if (m) { const r = JSON.parse(doc(path.join(phase(m[1]), 'scoreboard-lich-su.jsonl')).trim().split('\n').at(-1)).ket_qua[m[2]]; if (r && r.kq !== 'CHUA') KQ[k] = { kq: r.kq, bc: c.nguon, luc: r.luc }; } }
 if (arg('--report') || arg('--junit')) {
-  const r = arg('--report') ? JSON.parse(doc(arg('--report'))) : null, luc = gio(r ? new Date(r.startTime) : new Date()), ts = (r?.testResults ?? []).flatMap((f) => f.assertionResults.map((a) => ({ ten: a.fullName ?? a.title, ok: a.status === 'passed', chay: ['passed', 'failed'].includes(a.status), tep: path.basename(f.name) })));
+  const r = arg('--report') ? JSON.parse(doc(arg('--report'))) : null, luc = gio(r ? new Date(r.startTime) : new Date()), ROOT = path.join(DAY, '../../..');
+  // [2026-12-24 05:17 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG — G1 it.fails mang mã ca là ĐỎ (đọc mã nguồn tệp test), G3 đường dẫn đầy đủ
+  const { ts, thieuNhan } = dongTuVitest(r, (tep) => { try { return doc(path.join(ROOT, tep)); } catch { return null; } }, Object.keys(CA));
+  if (thieuNhan.length) console.error(['it.fails mang mã ca nhưng thiếu nhãn "[lỗ còn]" trong tên — đã tính ĐỎ; thêm nhãn để bảng đọc rõ:', ...thieuNhan.map((x) => '  ' + x)].join('\n'));
   if (arg('--junit')) {
     if (!arg('--nguon')) { console.error('--junit cần --nguon "<repo> <commit>" để ghi ca đạt ở đâu'); process.exit(1); }
     const tru = new Set((arg('--tru') ?? '').split(',').filter(Boolean)); // ca mà test của lõi mới phủ một phần: không nạp, giữ kết quả cũ
     const xe = (x) => x.replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
     for (const m of doc(arg('--junit')).matchAll(/<testcase\b([^>]*?)(\/>|>([\s\S]*?)<\/testcase>)/g)) {
       const ten = /\bname="([^"]*)"/.exec(m[1]), than = m[3] ?? '', bo = /<skipped\b/.test(than);
-      if (ten && ![...tru].some((k) => new RegExp(`(^|[^\\w-])${k}(?![\\w-])`).test(ten[1]))) ts.push({ ten: xe(ten[1]), ok: !bo && !/<(failure|error)\b/.test(than), chay: !bo, tep: 'lõi ' + arg('--nguon') });
+      if (ten && ![...tru].some((k) => coMaCa(ten[1], k))) ts.push({ ten: xe(ten[1]), ok: !bo && !/<(failure|error)\b/.test(than), chay: !bo, tep: 'lõi ' + arg('--nguon'), laFails: false });
     }
   }
-  for (const k of Object.keys(CA)) { const t = ts.filter((x) => new RegExp(`(^|[^\\w-])${k}(?![\\w-])`).test(x.ten)), chay = t.filter((x) => x.chay); if (chay.length) KQ[k] = { kq: chay.length === t.length && t.every((x) => x.ok && !x.ten.includes('[lỗ còn]')) ? 'DAT' : 'DO', bc: [...new Set(t.map((x) => x.tep))].join(', '), luc }; }
+  // [2026-12-24 05:17 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG — G5 mọi test của ca bị bỏ qua ⇒ CHƯA CHẠY (không giữ kết quả cũ)
+  for (const k of Object.keys(CA)) { const x = ketQuaCa(k, ts, luc); if (x) KQ[k] = x; }
 }
 const D = { '✅': 1, '🟡': 0.5, '☐': 0, '⛔': 0 }, dem = (a, f) => a.filter(f).length, kq = (c) => KQ[c]?.kq ?? 'CHUA';
 const cham = (vs) => { const b = vs.filter((v) => v.tt !== '⏸'), c = b.flatMap((v) => v.ca), fb = b.length ? b.reduce((s, v) => s + D[v.tt], 0) / b.length : 0; return { diem: 100 * (c.length ? 0.4 * fb + 0.6 * dem(c, (x) => kq(x) === 'DAT') / c.length : fb), b, c }; };
