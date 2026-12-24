@@ -7,7 +7,7 @@
 | Màn hình | Mới: /m (đăng nhập, chọn chi nhánh, trang chủ) và 5 màn điện thoại. Lấy theo: ACC83 / ACC83N / KHO05 (xem tồn), MH11 (nhập mua), KHO01 / KHO04 (điều chuyển), DM14 (giá bán), BH18 (CTKM) |
 | Bộ phận yêu cầu | Vận hành cửa hàng: nhân viên cửa hàng, thủ kho, quản lý cửa hàng |
 | Ngày tạo | 24/12/2026 |
-| Trạng thái | Chờ nghiệm thu — GĐ1 (#2572), GĐ2 (#2578), GĐ3 gộp GĐ3–7 (#2593), sửa nút Gửi duyệt CTKM (#2598), bổ sung trang chủ (#2607), danh sách và chi tiết phiếu (#2617), hướng dẫn cài trên iPhone (#2625) đều vào dev, mã chưa lên main <!-- [2026-12-24 03:48 PM kiennt] NT-HT-007 — hướng dẫn cài trên iPhone vào dev (đóng góp) --> <!-- [2026-12-24 03:13 PM kiennt] NT-HT-007 — danh sách và chi tiết phiếu vào dev (đóng góp) --> <!-- [2026-12-24 02:19 PM kiennt] NT-HT-007 — bổ sung trang chủ vào dev (đóng góp) --> <!-- [2026-12-24 12:02 PM kiennt] NT-HT-007 — GĐ3 vào dev, hết giai đoạn (đóng góp) --> <!-- [2026-12-24 10:24 AM kiennt] NT-HT-007 — GĐ1 vào dev (đóng góp) --> <!-- [2026-12-24 10:05 AM kiennt] NT-HT-007 — bộ phận yêu cầu chốt phiếu (đóng góp) --> |
+| Trạng thái | Chờ nghiệm thu — GĐ1 (#2572), GĐ2 (#2578), GĐ3 gộp GĐ3–7 (#2593), sửa nút Gửi duyệt CTKM (#2598), bổ sung trang chủ (#2607), danh sách và chi tiết phiếu (#2617), hướng dẫn cài trên iPhone (#2625), theo bản vẽ mới (#2654) đều vào dev, mã chưa lên main <!-- [2026-12-24 05:29 PM kiennt] NT-HT-007 — sửa theo bản vẽ mới vào dev (đóng góp) --> <!-- [2026-12-24 03:48 PM kiennt] NT-HT-007 — hướng dẫn cài trên iPhone vào dev (đóng góp) --> <!-- [2026-12-24 03:13 PM kiennt] NT-HT-007 — danh sách và chi tiết phiếu vào dev (đóng góp) --> <!-- [2026-12-24 02:19 PM kiennt] NT-HT-007 — bổ sung trang chủ vào dev (đóng góp) --> <!-- [2026-12-24 12:02 PM kiennt] NT-HT-007 — GĐ3 vào dev, hết giai đoạn (đóng góp) --> <!-- [2026-12-24 10:24 AM kiennt] NT-HT-007 — GĐ1 vào dev (đóng góp) --> <!-- [2026-12-24 10:05 AM kiennt] NT-HT-007 — bộ phận yêu cầu chốt phiếu (đóng góp) --> |
 | Trụ cột / tiêu chí | không |
 | Thiết kế | Canvas "PWA kho – mua – giá: 5 màn trên điện thoại": 19 bảng vẽ (đăng nhập, chọn chi nhánh, trang chủ, 5 màn, thông tin phiếu nhập mua, CTKM 4 bước × 8 loại) |
 
@@ -74,8 +74,8 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (g�
 | | |
 |---|---|
 | Ngày chạy | 24/12/2026 (cả ba giai đoạn và các phần bổ sung) |
-| Bản code (commit) | 680f56e5 (#2625 vào dev, gồm GĐ1–3 và các phần bổ sung) |
-| Test tự động | 94/94 ở apps/web/src/features/di-dong (tệp ở dev, chưa lên main) |
+| Bản code (commit) | a76a6715 (#2654 vào dev, gồm GĐ1–3 và các phần bổ sung) |
+| Test tự động | 106/106 ở apps/web/src/features/di-dong (tệp ở dev, chưa lên main) |
 | Tiêu chí lên mức | không đổi mức — giao diện, không đổi nghiệp vụ |
 
 <!-- [2026-12-24 10:24 AM kiennt] NT-HT-007 — kết quả chạy GĐ1 (đóng góp) -->
@@ -156,6 +156,25 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (g�
 | Tên nút, hình nút | máy tiếng Anh vẫn hiểu | tên tiếng Việt kèm tiếng Anh, hình nút ở bước 1 và 2 | thêm | người dùng yêu cầu 24/12 |
 | Android | như cũ | nút Cài app không đổi; câu hướng dẫn thêm tên tiếng Anh | 0 | chưa bấm lại nút trên máy thật |
 
+<!-- [2026-12-24 05:29 PM kiennt] NT-HT-007 — kết quả chạy phần theo bản vẽ mới (đóng góp) -->
+**Theo bản vẽ mới** — chạy 24/12/2026 trên máy, CSDL demo ketoan_otchuong, chi nhánh 07001, mã a76a6715 (#2654 vào dev). Test tự động 106/106 ở apps/web/src/features/di-dong. Xem trên trình duyệt máy tính khổ 390px; **chưa thử trên điện thoại thật và camera**. Phiếu ghi thử đã huỷ / xoá.
+
+| Mục | Mong đợi | Phần mềm | Chênh | Giải thích |
+|---|---|---|---|---|
+| Chọn hồ sơ, Lưu đăng nhập | chọn hồ sơ rồi mới đăng nhập, quyền vẫn theo tài khoản | chọn hồ sơ mở form đăng nhập đúng tên; nhớ / quên email và hết phiên khi đóng app có test tự động | — | chưa đăng nhập thật bằng form mới |
+| Trang chủ | đổi chi nhánh tại chỗ, "Chờ bạn xử lý" | danh sách chi nhánh mở ngay ở đầu trang; hiện đúng 1 khuyến mại chờ duyệt, 1 lô sắp hết hạn | thêm | có thêm dòng "Phiếu chuyển chờ nhận" ngoài bản vẽ để không mất việc nhận hàng |
+| Tồn kho | tổng quan giá trị, danh sách, lọc | giá trị tồn 126.893.318; 35 mặt hàng, sắp hết hạn 1, hết hàng 0 | — | cùng API với ACC83; lần này chưa mở ACC83 để đối chiếu |
+| Chi tiết tồn OCK-008 | đủ đầu kỳ, nhập, xuất, cuối kỳ | 0 + 94 − 0 = 94 Gói, 2.632.000 đ | 0 | |
+| Đề nghị chuyển hàng về | mỗi nơi một đề nghị, vượt tồn thì chặn | tích 2 nơi: 07002 gửi được DNDC-07002-2612-0002; OC01 báo không chuyển thẳng tới 07001 được; gõ 100 khi còn 75 thì khoá nút gửi | 0 | cần quyền lập đề nghị ở nơi xuất |
+| Phiếu nhập | số ngày nợ ra hạn thanh toán | NM26120003Z nháp, 10.500 đ, 30 ngày từ 24/12/2026 → hạn 25/01/2027 | 0 | 23/01/2027 là thứ Bảy, sang ngày làm việc kế tiếp như bản máy tính |
+| Phiếu nhập chờ duyệt | có Ghi sổ / Sửa phiếu theo quyền | đã có nút | — | chưa bấm Ghi sổ trên phiếu chờ duyệt |
+| Kiểm nhận hàng | dòng đã kiểm lên đầu, đánh dấu đủ phần còn lại | đúng; còn dòng chưa kiểm thì chưa hiện nút Ghi nhận hàng | — | chỉ xem hiển thị với phiếu giả lập trên trình duyệt, chưa ghi nhận thật |
+| CTKM một màn | bỏ 4 bước, thiếu thì báo đúng chỗ | TGS_1226_01 Mua X tặng Y gửi duyệt được, hạn mức 50 quà và 2.000.000 đ lưu đúng | 0 | chưa thử Duyệt và phát hành trong lần này |
+| Lỗi tìm thấy — máy quét bắn mã nhanh | mã được thêm vào bảng | Enter tới trước kết quả tìm thì mã bị bỏ qua → đã sửa | sửa | thử lại bằng gõ mã rồi Enter ngay |
+| Lỗi tìm thấy — nút Từ chối CTKM | người lập không thấy nút | hiện cả với người lập (máy chủ vẫn chặn) → đã sửa | sửa | |
+
+Chưa làm so với bản vẽ: nhập mua theo đơn đặt hàng, thanh toán ngay trên phiếu nhập, nhóm khách hàng của CTKM.
+
 Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật ketoan.otchuong.com); máy local http mở được /m nhưng không cài.
 
 ## 8. Biên bản nghiệm thu
@@ -178,3 +197,4 @@ Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật
 | 24/12/2026 | Thêm phần hướng dẫn cài app trên iPhone: chỉ chỗ bấm theo phiên bản iOS |
 | 24/12/2026 | Hướng dẫn cài trên iPhone vào dev (#2625): các bước theo bản Safari, hình nút, tên nút Việt và Anh; chờ thử trên máy thật |
 | 24/12/2026 | Thêm phần sửa theo bản vẽ mới (góp ý của Phương): chọn người dùng, trang chủ, tổng quan tồn kho, CTKM một màn |
+| 24/12/2026 | Sửa theo bản vẽ mới vào dev (#2654): chọn hồ sơ, trang chủ Chờ bạn xử lý, tổng quan tồn kho, đề nghị chuyển hàng từ nhiều nơi, CTKM một màn; sửa lỗi máy quét bắn mã nhanh và nút Từ chối CTKM; chờ thử trên điện thoại thật |
