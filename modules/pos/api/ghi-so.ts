@@ -7,6 +7,7 @@
  * Mọi chỗ POS nộp / huỷ chứng từ sổ đi qua soPos(ctx) — không gọi thẳng ctx.port(LEDGER).submit / cancel.
  */
 // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — POS ghi sổ sau khi chốt ngày (đóng góp)
+// [2026-12-24 04:40 PM Võ Hoàng] STORE-DAY-RT — bước 1 (D-SDRT-7): Kernel trả pending → da-chuyen "Đã chuyển kế toán, chờ ghi sổ", không da-ghi; unchanged hỏi lại Kernel; biên bản tách đã ghi / chờ ghi; tồn POS trừ da-chuyen tới khi có dòng sổ kho; huỷ chứng từ da-chuyen → huy (đóng góp)
 import { AppError, Errors, sql, type ActionContext } from '@bizcity/module-sdk';
 
 import { LEDGER, type IngestResult } from '@ketoan/ledger-port';
@@ -18,6 +19,9 @@ export const POSTING_KEYS = { mode: 'bizcity.pos.posting_mode', nowShops: 'bizci
 export type CheDoGhiSo = 'chot-ngay' | 'ngay';
 /** Trạng thái chứng từ sổ khi còn ở hàng chờ (mod_pos.orders.doc_status, trạng thái phiếu kèm). */
 export const CHO_CHOT = 'cho-chot';
+/** Trạng thái hàng chờ: Kernel đã nhận, chứng từ ở ACC14 chờ ghi sổ, chưa có bút toán (D-SDRT-7). Không đếm là đã ghi. */
+export const DA_CHUYEN = 'da-chuyen';
+type SauNop = 'da-ghi' | typeof DA_CHUYEN | 'loi';
 export type KetQuaGhi = IngestResult | { docKey: string; version: number; status: typeof CHO_CHOT };
 type Doc = Record<string, unknown> & { docKey: string; docType: string };
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
@@ -44,10 +48,12 @@ export function soPos(ctx: ActionContext) {
       // Đọc cài đặt ngoài vai trò module (ctx.settings đọc bảng đơn vị — vai trò mod_pos không có quyền).
       const { mode, nowShops } = await cheDoGhiSo(ctx);
       const cho = !opt.ngay && !!branch && !!date && mode === 'chot-ngay' && !nowShops.includes(branch);
+      let daChuyen = false;
       const queued = await ctx.data.module(async (tx) => {
         const row = (await sql<{ trang_thai: string }>`SELECT trang_thai FROM mod_pos.cho_ghi_so WHERE doc_key = ${doc.docKey} FOR UPDATE`.execute(tx)).rows[0];
-        // Đã ở hàng chờ (chưa ghi): phiên bản mới thay phiên bản cũ, vẫn chờ.
-        if (row && row.trang_thai !== 'da-ghi') {
+        // Đã chuyển sang Kernel (da-ghi / da-chuyen): phiên bản mới nộp thẳng cổng sổ, không quay lại hàng chờ.
+        daChuyen = row?.trang_thai === DA_CHUYEN;
+        if (row && row.trang_thai !== 'da-ghi' && !daChuyen) {
           await sql`UPDATE mod_pos.cho_ghi_so SET doc = ${JSON.stringify(doc)}::jsonb, version = ${version}, doc_no = ${String(doc.docNo ?? '')},
                      trang_thai = 'cho', loi = NULL, ly_do_huy = NULL, updated_at = now() WHERE doc_key = ${doc.docKey}`.execute(tx);
           return true;
@@ -58,13 +64,26 @@ export function soPos(ctx: ActionContext) {
           VALUES (${ctx.tenant.id}, ${doc.docKey}, ${branch}, ${date}, ${doc.docType}, ${String(doc.docNo ?? '')}, ${version}, ${JSON.stringify(doc)}::jsonb, ${ctx.actor.id})`.execute(tx);
         return true;
       });
-      return queued ? { docKey: doc.docKey, version, status: CHO_CHOT } : L.submit(doc);
+      if (queued) return { docKey: doc.docKey, version, status: CHO_CHOT };
+      const r = await L.submit(doc);
+      // Dòng da-chuyen giữ phiên bản mới nhất (tồn POS đọc dòng hàng của nó tới khi Kernel ghi sổ).
+      if (daChuyen && (r.status === 'posted' || r.status === 'pending')) {
+        await ctx.data.module((tx) => sql`UPDATE mod_pos.cho_ghi_so SET doc = ${JSON.stringify(doc)}::jsonb, version = ${version}, doc_no = ${String(doc.docNo ?? '')},
+                   trang_thai = ${r.status === 'posted' ? 'da-ghi' : DA_CHUYEN}, ghi_luc = ${r.status === 'posted' ? sql`now()` : null}, updated_at = now()
+                   WHERE doc_key = ${doc.docKey}`.execute(tx));
+      }
+      return r;
     },
     async cancel(docKey: string, reason: string): Promise<{ requested: boolean; reversed: number; cancelled?: boolean }> {
       const huy = await ctx.data.module(async (tx) => (await sql<{ n: number }>`
         UPDATE mod_pos.cho_ghi_so SET trang_thai = 'huy', ly_do_huy = ${reason.slice(0, 500)}, updated_at = now()
          WHERE doc_key = ${docKey} AND trang_thai IN ('cho', 'loi', 'huy') RETURNING 1 AS n`.execute(tx)).rows.length > 0);
-      return huy ? { requested: false, reversed: 0, cancelled: true } : L.cancel(docKey, reason);
+      if (huy) return { requested: false, reversed: 0, cancelled: true };
+      const r = await L.cancel(docKey, reason);
+      // Chứng từ đã chuyển kế toán (da-chuyen): Kernel nhận huỷ (huỷ ngay hoặc vào Chờ huỷ) → dòng hàng chờ thành huy, tồn POS thôi trừ bill đã huỷ.
+      await ctx.data.module((tx) => sql`UPDATE mod_pos.cho_ghi_so SET trang_thai = 'huy', ly_do_huy = ${reason.slice(0, 500)}, updated_at = now()
+                 WHERE doc_key = ${docKey} AND trang_thai = ${DA_CHUYEN}`.execute(tx));
+      return r;
     },
   };
 }
@@ -90,14 +109,26 @@ export async function kiemChotNgay(tx: Tx, branch: string, date: string): Promis
   return out;
 }
 
-/** Chốt ngày: kiểm → nộp sổ từng chứng từ chờ theo thứ tự lập → cập nhật trạng thái đơn / phiếu trả → biên bản. */
+/**
+ * Trạng thái hàng chờ sau khi nộp (D-SDRT-7): chỉ posted là da-ghi; pending = da-chuyen; unchanged (cùng phiên bản đã có ở Kernel)
+ * hỏi lại Kernel qua LEDGER.get — đã ghi đúng phiên bản mới là da-ghi, còn lại da-chuyen. Trả kèm trạng thái sổ ghi vào đơn / phiếu trả.
+ */
+async function sauNop(L: { get: (docKey: string) => Promise<{ status: string; postedVersion: number | null } | null> }, docKey: string, version: number, status: string): Promise<{ tt: SauNop; so: string }> {
+  if (status === 'posted') return { tt: 'da-ghi', so: 'posted' };
+  if (status === 'pending') return { tt: DA_CHUYEN, so: 'pending' };
+  if (status !== 'unchanged') return { tt: 'loi', so: status };
+  const s = await L.get(docKey);
+  return s?.status === 'posted' && s.postedVersion === version ? { tt: 'da-ghi', so: 'posted' } : { tt: DA_CHUYEN, so: s?.status ?? 'pending' };
+}
+
+/** Chốt ngày: kiểm → nộp sổ từng chứng từ chờ theo thứ tự lập → cập nhật trạng thái đơn / phiếu trả → biên bản (tách đã ghi / chờ ghi). */
 export async function chotNgay(ctx: ActionContext, branch: string, date: string, ghiChu?: string) {
   const L = ctx.port(LEDGER);
   const { kiem, docs } = await ctx.data.module(async (tx) => {
     await sql`SELECT pg_advisory_xact_lock(hashtext(${`pos:chot:${ctx.tenant.id}:${branch}:${date}`}))`.execute(tx);
     const kiem = await kiemChotNgay(tx, branch, date);
-    const docs = (await sql<{ doc_key: string; doc: Doc }>`
-      SELECT doc_key, doc FROM mod_pos.cho_ghi_so WHERE branch_code = ${branch} AND business_date = ${date} AND trang_thai IN ('cho', 'loi') ORDER BY thu_tu`.execute(tx)).rows;
+    const docs = (await sql<{ doc_key: string; doc: Doc; version: number }>`
+      SELECT doc_key, doc, version FROM mod_pos.cho_ghi_so WHERE branch_code = ${branch} AND business_date = ${date} AND trang_thai IN ('cho', 'loi') ORDER BY thu_tu`.execute(tx)).rows;
     return { kiem, docs };
   });
   const chan = kiem.filter((k) => k.muc === 'chan');
@@ -120,50 +151,61 @@ export async function chotNgay(ctx: ActionContext, branch: string, date: string,
       status = 'error';
       message = err.message;
     }
-    const ok = status !== 'error';
-    if (ok) ghi++; else loi++;
+    const { tt, so } = await sauNop(L, d.doc_key, Number(d.version), status);
+    if (tt === 'da-ghi') ghi++; else if (tt === 'loi') loi++;
     await ctx.data.module(async (tx) => {
-      await sql`UPDATE mod_pos.cho_ghi_so SET trang_thai = ${ok ? 'da-ghi' : 'loi'}, loi = ${message}, ghi_luc = ${ok ? sql`now()` : null}, updated_at = now()
+      await sql`UPDATE mod_pos.cho_ghi_so SET trang_thai = ${tt}, loi = ${message}, ghi_luc = ${tt === 'da-ghi' ? sql`now()` : null}, updated_at = now()
                  WHERE doc_key = ${d.doc_key}`.execute(tx);
-      if (ok) {
-        await sql`UPDATE mod_pos.orders SET doc_status = ${status} WHERE doc_key = ${d.doc_key} AND doc_status = ${CHO_CHOT}`.execute(tx);
-        await sql`UPDATE mod_pos.returns SET doc_status = ${status} WHERE doc_key = ${d.doc_key} AND doc_status = ${CHO_CHOT}`.execute(tx);
+      if (tt !== 'loi') {
+        await sql`UPDATE mod_pos.orders SET doc_status = ${so} WHERE doc_key = ${d.doc_key} AND doc_status = ${CHO_CHOT}`.execute(tx);
+        await sql`UPDATE mod_pos.returns SET doc_status = ${so} WHERE doc_key = ${d.doc_key} AND doc_status = ${CHO_CHOT}`.execute(tx);
       }
     });
   }
   return ctx.data.module(async (tx) => {
     const doanhThu = Number((await sql<{ t: string }>`
       SELECT coalesce(sum(total), 0) AS t FROM mod_pos.orders WHERE branch_code = ${branch} AND business_date = ${date} AND status = 'completed'`.execute(tx)).rows[0]?.t ?? 0);
-    const trangThai = loi ? 'chot-loi' : 'da-chot';
+    // Chờ ghi = mọi chứng từ của ngày đang da-chuyen (gồm lần chốt trước), không chỉ lần này.
+    const choGhi = Number((await sql<{ n: string }>`
+      SELECT count(*) AS n FROM mod_pos.cho_ghi_so WHERE branch_code = ${branch} AND business_date = ${date} AND trang_thai = ${DA_CHUYEN}`.execute(tx)).rows[0]?.n ?? 0);
+    const trangThai = loi ? 'chot-loi' : choGhi ? 'cho-ghi-so' : 'da-chot';
     await sql`
-      INSERT INTO mod_pos.chot_ngay (tenant_id, branch_code, business_date, trang_thai, so_chung_tu, so_loi, doanh_thu, kiem, ghi_chu, chot_boi, chot_boi_ten)
-      VALUES (${ctx.tenant.id}, ${branch}, ${date}, ${trangThai}, ${ghi}, ${loi}, ${doanhThu}, ${JSON.stringify(kiem)}::jsonb, ${ghiChu ?? null}, ${ctx.actor.id}, ${ctx.actor.name ?? null})
+      INSERT INTO mod_pos.chot_ngay (tenant_id, branch_code, business_date, trang_thai, so_chung_tu, so_cho_ghi, so_loi, doanh_thu, kiem, ghi_chu, chot_boi, chot_boi_ten)
+      VALUES (${ctx.tenant.id}, ${branch}, ${date}, ${trangThai}, ${ghi}, ${choGhi}, ${loi}, ${doanhThu}, ${JSON.stringify(kiem)}::jsonb, ${ghiChu ?? null}, ${ctx.actor.id}, ${ctx.actor.name ?? null})
       ON CONFLICT (tenant_id, branch_code, business_date) DO UPDATE SET trang_thai = EXCLUDED.trang_thai, so_chung_tu = chot_ngay.so_chung_tu + EXCLUDED.so_chung_tu,
-        so_loi = EXCLUDED.so_loi, doanh_thu = EXCLUDED.doanh_thu, kiem = EXCLUDED.kiem, ghi_chu = coalesce(EXCLUDED.ghi_chu, chot_ngay.ghi_chu),
+        so_cho_ghi = EXCLUDED.so_cho_ghi, so_loi = EXCLUDED.so_loi, doanh_thu = EXCLUDED.doanh_thu, kiem = EXCLUDED.kiem, ghi_chu = coalesce(EXCLUDED.ghi_chu, chot_ngay.ghi_chu),
         chot_boi = EXCLUDED.chot_boi, chot_boi_ten = EXCLUDED.chot_boi_ten, chot_luc = now()`.execute(tx);
-    return { branch, date, trangThai, ghi, loi, doanhThu, kiem };
+    return { branch, date, trangThai, ghi, choGhi, loi, doanhThu, kiem };
   });
+}
+
+/** Trạng thái ngày: còn chờ / lỗi = chưa chốt (hoặc còn lỗi); đã chốt mà còn da-chuyen = cho-ghi-so (không báo như đã ghi đủ). */
+function trangThaiNgay(conCho: number, daChuyen: number, daLuu: string | null): string {
+  if (conCho > 0) return daLuu === 'chot-loi' ? 'chot-loi' : 'chua-chot';
+  if (daChuyen > 0) return 'cho-ghi-so';
+  return daLuu === 'cho-ghi-so' ? 'da-chot' : (daLuu ?? 'chua-chot');
 }
 
 /** Bảng ngày chốt: mỗi cửa hàng × ngày có chứng từ chờ / đã chốt trong khoảng. */
 export async function bangChotNgay(tx: Tx, f: { from: string; to: string; branches: string[] }) {
   const loc = f.branches.length ? sql`AND branch_code IN (${sql.join(f.branches)})` : sql``;
-  const r = await sql<{ branch_code: string; business_date: string; cho: string; loi: string; da_ghi: string; huy: string; trang_thai: string | null;
+  const r = await sql<{ branch_code: string; business_date: string; cho: string; loi: string; da_chuyen: string; da_ghi: string; huy: string; trang_thai: string | null;
     chot_boi_ten: string | null; chot_luc: Date | null; doanh_thu: string | null }>`
     WITH q AS (
       SELECT branch_code, business_date,
              count(*) FILTER (WHERE trang_thai = 'cho') AS cho, count(*) FILTER (WHERE trang_thai = 'loi') AS loi,
+             count(*) FILTER (WHERE trang_thai = ${DA_CHUYEN}) AS da_chuyen,
              count(*) FILTER (WHERE trang_thai = 'da-ghi') AS da_ghi, count(*) FILTER (WHERE trang_thai = 'huy') AS huy
         FROM mod_pos.cho_ghi_so WHERE business_date BETWEEN ${f.from} AND ${f.to} ${loc} GROUP BY 1, 2)
     SELECT coalesce(q.branch_code, c.branch_code) AS branch_code, to_char(coalesce(q.business_date, c.business_date), 'YYYY-MM-DD') AS business_date,
-           coalesce(q.cho, 0) AS cho, coalesce(q.loi, 0) AS loi, coalesce(q.da_ghi, 0) AS da_ghi, coalesce(q.huy, 0) AS huy,
+           coalesce(q.cho, 0) AS cho, coalesce(q.loi, 0) AS loi, coalesce(q.da_chuyen, 0) AS da_chuyen, coalesce(q.da_ghi, 0) AS da_ghi, coalesce(q.huy, 0) AS huy,
            c.trang_thai, c.chot_boi_ten, c.chot_luc, c.doanh_thu
       FROM q FULL JOIN (SELECT * FROM mod_pos.chot_ngay WHERE business_date BETWEEN ${f.from} AND ${f.to} ${loc}) c
         ON c.branch_code = q.branch_code AND c.business_date = q.business_date
      ORDER BY 2 DESC, 1`.execute(tx);
   return r.rows.map((x) => ({
-    branch: x.branch_code, date: x.business_date, cho: Number(x.cho), loi: Number(x.loi), daGhi: Number(x.da_ghi), huy: Number(x.huy),
-    trangThai: Number(x.cho) + Number(x.loi) > 0 ? (x.trang_thai === 'chot-loi' ? 'chot-loi' : 'chua-chot') : (x.trang_thai ?? 'chua-chot'),
+    branch: x.branch_code, date: x.business_date, cho: Number(x.cho), loi: Number(x.loi), daChuyen: Number(x.da_chuyen), daGhi: Number(x.da_ghi), huy: Number(x.huy),
+    trangThai: trangThaiNgay(Number(x.cho) + Number(x.loi), Number(x.da_chuyen), x.trang_thai),
     chotBoi: x.chot_boi_ten ?? '', chotLuc: x.chot_luc?.toISOString() ?? null, doanhThu: x.doanh_thu === null ? null : Number(x.doanh_thu),
   }));
 }
@@ -177,6 +219,13 @@ export async function chungTuChoNgay(tx: Tx, branch: string, date: string) {
     tien: x.total === null ? null : Number(x.total), luc: x.created_at.toISOString() }));
 }
 
+/**
+ * Chứng từ còn chưa vào sổ kho: cho / loi, và da-chuyen khi Kernel chưa có dòng sổ kho của chứng từ (kế toán chưa ghi ở ACC14).
+ * Kernel ghi rồi thì tồn sổ đã trừ — thôi cộng ở đây, không trừ hai lần (D-SDRT-7, NT-BH-141 §3 mục 2).
+ */
+const chuaVaoSoKho = sql`(c.trang_thai IN ('cho', 'loi')
+  OR (c.trang_thai = ${DA_CHUYEN} AND NOT EXISTS (SELECT 1 FROM bizcity_read.stock_moves m WHERE m.doc_key = c.doc_key)))`;
+
 /** Hàng đang chờ ghi sổ theo mã (ĐVT nhỏ nhất): bán = âm, trả = dương; z = phần dòng không hoá đơn. Lọc kho như tồn sổ. */
 export async function luongCho(tx: Tx, branch: string, skus: readonly string[], kho: Raw<unknown>): Promise<Map<string, { qty: number; z: number }>> {
   if (!skus.length) return new Map();
@@ -186,7 +235,7 @@ export async function luongCho(tx: Tx, branch: string, skus: readonly string[], 
            sum(CASE WHEN coalesce(c.doc->'extra'->'zLines', '[]'::jsonb) ? split_part(l->>'lineKey', '~', 1)
                     THEN CASE c.doc_type WHEN 'sale' THEN -1 ELSE 1 END * (l->>'qty')::numeric ELSE 0 END) AS z
       FROM mod_pos.cho_ghi_so c CROSS JOIN LATERAL jsonb_array_elements(c.doc->'lines') l
-     WHERE c.branch_code = ${branch} AND c.doc_type IN ('sale', 'sale_return') AND c.trang_thai IN ('cho', 'loi')
+     WHERE c.branch_code = ${branch} AND c.doc_type IN ('sale', 'sale_return') AND ${chuaVaoSoKho}
        AND l->>'sku' IN (${sql.join([...skus])}) ${kho}
      GROUP BY 1`.execute(tx);
   return new Map(r.rows.map((x) => [x.sku, { qty: Number(x.qty), z: Number(x.z) }]));
@@ -199,7 +248,7 @@ export async function luongChoMoiCuaHang(tx: Tx, skus: readonly string[]): Promi
     SELECT c.branch_code, coalesce(l->>'warehouseCode', '') AS wh, l->>'sku' AS sku,
            sum(CASE c.doc_type WHEN 'sale' THEN -1 ELSE 1 END * (l->>'qty')::numeric) AS qty
       FROM mod_pos.cho_ghi_so c CROSS JOIN LATERAL jsonb_array_elements(c.doc->'lines') l
-     WHERE c.doc_type IN ('sale', 'sale_return') AND c.trang_thai IN ('cho', 'loi') AND l->>'sku' IN (${sql.join([...skus])})
+     WHERE c.doc_type IN ('sale', 'sale_return') AND ${chuaVaoSoKho} AND l->>'sku' IN (${sql.join([...skus])})
      GROUP BY 1, 2, 3`.execute(tx);
   return r.rows.map((x) => ({ branch: x.branch_code, warehouse: x.wh, sku: x.sku, qty: Number(x.qty) }));
 }

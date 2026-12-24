@@ -26,6 +26,10 @@ Kế toán thấy chứng từ bán của cửa hàng **ngay khi phát sinh** �
 | D-SDRT-5 | Đơn vị chặn là **cửa hàng × ngày kinh doanh**, không phải cả đơn vị | Một Store Day lỗi không khoá toàn chuỗi; khớp hợp đồng BL-30 |
 | D-SDRT-6 | Lane 2 làm trước: giao diện chỉ đọc ACC14 (lọc "Chờ Store Day", ba trục trạng thái), sửa lỗi chốt ngày coi "chờ" là "đã ghi", cầu POS gửi chứng từ sang ACC14 ở trạng thái chờ. Luồng mới chỉ bật theo cửa hàng **sau khi Lane 1 có cổng ở Kernel**. Cổng ở Kernel do Lane 1 làm | Không bật luồng khi chưa có chặn ở Kernel |
 
+| D-SDRT-7 | Chốt ngày POS: chỉ Kernel trả `posted` mới là **Đã ghi sổ** (`da-ghi`). Kernel trả `pending` → **Đã chuyển kế toán, chờ ghi sổ** (`da-chuyen`); `unchanged` hỏi lại Kernel (`LEDGER.get`), đã ghi đúng phiên bản mới là `da-ghi`. `pending` / `closed` / `received` / `unchanged` không bao giờ được hiểu là `posted` (khớp BL-30 §3, STORE-DAY §7). Biên bản chốt tách số đã ghi / chờ ghi; ngày còn chứng từ chờ là **Chờ kế toán ghi sổ**. Huỷ bill khi chứng từ chờ ở kế toán → dòng hàng chờ thành Huỷ. Chữ chốt: [S0 §4](../../dac-ta-nghiep-vu/chia-viec/store-day-rt-s0.md) | Hai nơi (POS và ACC14) phải nói cùng một trạng thái; tồn POS không trừ mãi bill đã huỷ |
+
+<!-- [2026-12-24 05:05 PM Võ Hoàng] STORE-DAY-RT — bước 1: D-SDRT-7 trạng thái "Đã chuyển kế toán, chờ ghi sổ" (Võ Hoàng tự quyết định, sếp giao), kết quả test BH31-B1 (đóng góp) -->
+
 ## 3. Điều không được sai
 
 1. **Nhận ≠ ghi.** Chứng từ Store Day nằm ở ACC14 chờ không được có bút toán. Không đường nào (định khoản tay ở ACC14, định khoản hàng loạt, định khoản lại, chế độ tự định khoản, cửa nạp) ghi được khi ngày chưa được phép chuyển.
@@ -63,10 +67,10 @@ Thêm theo quyết định:
 
 | | |
 |---|---|
-| Ngày chạy | chưa chạy |
-| Bản code (commit) | chưa có mã cổng |
-| Test tự động | chưa có (dự kiến `apps/api/test/pos-chot-ngay.test.ts` cho SD-RT-09) |
-| Tiêu chí lên mức | không đổi mức — chưa có mã |
+| Ngày chạy | 24/12/2026 — bước 1 (D-SDRT-6, D-SDRT-7); cổng ở Kernel (Lane 1) chưa có |
+| Bản code (commit) | nhánh `feat/bh31-store-day-rt` (PR bước 1 vào `dev`) |
+| Test tự động | `apps/api/test/bh31-store-day-rt-b1.test.ts`: BH31-B1-a (SD-RT-09 phía POS: chờ duyệt → `da-chuyen`, không bút toán, biên bản tách số, tồn 90 trước và sau), B1-b (`posted` → `da-ghi`), B1-c (chốt lại không gửi trùng, không chặn ngày sau), B1-d (`unchanged` hỏi lại Kernel), B1-e (kế toán ghi sau đó, tồn không trừ hai lần), B1-f (huỷ khi chờ ở kế toán, tồn trả lại). Đỏ trước sửa: run `20261224T090926334Z-afd2c3a5ac5ff433`, `20261224T091722420Z-d695c3847abbea06` (B1-f); xanh: run `20261224T091841182Z-8d04605096800be3` |
+| Tiêu chí lên mức | không đổi mức — cổng Kernel, cầu POS (bước 2), ACC14 (bước 3) chưa có |
 
 ## 6. Biên bản nghiệm thu
 
@@ -79,3 +83,4 @@ Thêm theo quyết định:
 | Ngày | Thay đổi |
 |---|---|
 | 24/12/2026 | Tạo phiếu, trạng thái Đã chốt với D-SDRT-1…6 |
+| 24/12/2026 | Thêm D-SDRT-7 (tên trạng thái, Võ Hoàng tự quyết định, sếp giao) và kết quả test bước 1 |

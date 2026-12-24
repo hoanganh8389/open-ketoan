@@ -122,6 +122,14 @@ export const messages = {
     'tbl.gift_tip': 'Hàng tặng: 0đ, giá vốn vào chi phí khuyến mại',
     'tbl.amount_tip': 'Đơn giá × SL (quà = 0)',
     'tbl.add_item_line': 'Thêm một dòng hàng',
+    // [2026-12-24 04:50 PM Võ Hoàng] STORE-DAY-RT — chữ màn BH31: trạng thái đã chuyển kế toán chờ ghi sổ (D-SDRT-7) (đóng góp)
+    'cn.doc_sent': 'Đã chuyển kế toán, chờ ghi sổ',
+    'cn.day_waiting': 'Chờ kế toán ghi sổ',
+    'cn.col_sent': 'Chờ kế toán',
+    'cn.col_sent_tip': 'Đã chuyển kế toán (ACC14), chưa có bút toán — chưa tính là đã ghi sổ',
+    'cn.col_posted_tip': 'Kế toán đã ghi sổ (có bút toán)',
+    'cn.kpi_waiting': 'Ngày chờ kế toán ghi sổ',
+    'cn.result': 'Đã ghi sổ {ghi} chứng từ, đã chuyển kế toán chờ ghi sổ {choGhi} chứng từ',
   },
   en: {
     'menu.group': 'POS retail',
@@ -239,5 +247,12 @@ export const messages = {
     'tbl.gift_tip': 'Gift item: 0, cost goes to promotion expense',
     'tbl.amount_tip': 'Unit price × qty (gift = 0)',
     'tbl.add_item_line': 'Add an item line',
+    'cn.doc_sent': 'Sent to accounting, awaiting posting',
+    'cn.day_waiting': 'Awaiting accounting posting',
+    'cn.col_sent': 'At accounting',
+    'cn.col_sent_tip': 'Sent to accounting (ACC14), no journal entry yet — not counted as posted',
+    'cn.col_posted_tip': 'Posted by accounting (has journal entries)',
+    'cn.kpi_waiting': 'Days awaiting accounting posting',
+    'cn.result': 'Posted {ghi} documents, sent to accounting awaiting posting {choGhi} documents',
   },
 } as const;
