@@ -62,8 +62,19 @@ NGHIỆP VỤ  →  CHỨNG TỪ  →  BÚT TOÁN (mỗi bên 1 nửa)  →  B�
   - Bên nhận bấm **Xác nhận đã nhận** ngay trên dòng.
   - Có nút **Thêm** để lập phiếu mới.
 
+## Dữ liệu cho sổ thuế
+
+Người dùng chỉ lập **một phiếu chuyển kho** (hai đầu trên một phiếu). ERP không sinh phiếu bán / nhập riêng. Khi hai chi nhánh **khác MST**, bot (plugin) sổ thuế kéo dữ liệu qua đầu đọc sau rồi tự lập **một hoá đơn bán nội bộ mỗi ngày mỗi cặp chi nhánh xuất → nhập** và phiếu nhập bên kia.
+
+- `GET /api/v1/ke-toan/so-thue/chuyen-kho-khac-mst?from&to&branchCodes` — quyền `ke-toan:tax-feed-read` (chỉ đọc).
+- `GET …/chuyen-kho-khac-mst/:key` — một nhóm, khoá `ck-mst:<ngày xuất>:<CN xuất>:<CN nhập>`.
+- Mỗi nhóm: MST hai bên (theo ngày xuất), tổng tiền, danh sách phiếu (số, trạng thái, phiên bản, số xuất, số đã nhận, số phiếu XK-VCNB điện tử nếu có), dòng gộp theo mặt hàng.
+- Giá = **giá vốn tạm tính** của đầu xuất (Có kho ÷ số lượng); tính lại giá vốn tháng thì số đổi theo.
+- `versionHash` băm nội dung hiện tại: điều chỉnh, nhận, huỷ một phiếu trong nhóm → đổi → bot lập lại / điều chỉnh hoá đơn.
+- Không lấy: phiếu nháp, từ chối, huỷ; cùng MST; chuyển kho Z và dòng không hoá đơn.
+
 ## Còn phải làm tiếp (bước sau)
 
 - Bên mua của bán nội bộ ghi sổ, và tự nối hoá đơn bán ↔ phiếu nhập.
-- Tự sinh hoá đơn nội bộ và phiếu xuất kho kiêm vận chuyển nội bộ khi chuyển hàng sang đơn vị khác MST.
+- Bot sổ thuế dùng đầu đọc ở trên để lập hoá đơn nội bộ khác MST (phía sổ thuế).
 - Bật ranh giới đơn vị theo MST trên dữ liệu thật (cần duyệt).
