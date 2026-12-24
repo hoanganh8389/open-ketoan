@@ -1,3 +1,4 @@
+// [2026-12-24 10:15 PM Nguyễn Văn Thủy] HOP-NHAT — ô tích Loại trừ nội bộ thành lựa chọn hiện rõ đầu báo cáo Tính cả nội bộ | Loại trừ nội bộ, kèm nhãn nguồn số (đóng góp)
 // [2026-12-24 06:15 PM Nguyễn Văn Thủy] LOAI-TRU — ô Loại trừ nội bộ (mặc định bật khi xem từ 2 chi nhánh): số = Tổng hợp, thêm cột Loại trừ, tóm tắt Đang chuyển / Chưa khớp (đóng góp)
 // [2026-11-11 Nguyễn Văn Thủy] Tổng hợp công nợ theo mẫu quản trị: cột TK công nợ, ba dải số dư; phải thu khách hàng / phải trả nhà cung cấp (đóng góp)
 /**
@@ -19,6 +20,7 @@ import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange, useBranches } from '@/components/filters';
 import { Empty, ErrorBox, Loading } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
+import { CheDoNoiBo, type NguonLoaiTru } from '../loai-tru/CheDoNoiBo';
 import { useNutBang } from '@/components/khung';
 import { AccountPicker, ListPicker, PartnerPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
@@ -32,7 +34,7 @@ const net = (d: number, c: number) => (d - c >= 0 ? [r2(d - c), 0] : [0, r2(c - 
 
 type So = Pick<PartnerBalanceRow, 'openingDebit' | 'openingCredit' | 'debit' | 'credit' | 'closingDebit' | 'closingCredit'>;
 interface Row extends PartnerBalanceRow { taxCode: string; groupCode?: string; groupName?: string; loaiTru?: So; tongHop?: So }
-interface Data { rows: Row[]; loaiTruNoiBo?: { applied: boolean; matched: number; unmatched: number; inTransit: number; pairs: number } }
+interface Data { rows: Row[]; loaiTruNoiBo?: { applied: boolean; matched: number; unmatched: number; inTransit: number; pairs: number }; nguonLoaiTru?: NguonLoaiTru }
 
 export interface PartnerBalancesPreset { account: string; title: string; code: string; subtitle: string; /** Gọi đối tượng: khách hàng, nhà cung cấp… */ who?: string; /** Màn chi tiết khi bấm dòng. */ detailPath?: string }
 const GENERIC: PartnerBalancesPreset = { account: '131', title: 'Tổng hợp công nợ theo đối tượng', code: 'ACC38', subtitle: 'Số dư đầu kỳ, phát sinh, số dư cuối kỳ của từng đối tượng theo tài khoản công nợ' };
@@ -94,11 +96,6 @@ export function PartnerBalancesPage({ preset }: { preset?: PartnerBalancesPreset
             <div className="field"><label>{who[0]!.toUpperCase() + who.slice(1)}</label><PartnerPicker value={f.partnerCode} onChange={(partnerCode) => set({ partnerCode })} placeholder="Tất cả" /></div>
             <label className="checkbox"><input type="checkbox" checked={f.withMovement} onChange={(e) => set({ withMovement: e.target.checked })} /> Hiển thị cả {who} chỉ có phát sinh trong kỳ</label>
             {multi && <BranchSelect value={f.branchCodes} onChange={(branchCodes) => set({ branchCodes })} />}
-            {coLoaiTru && (
-              <label className="checkbox" title="Bỏ công nợ giữa các đơn vị cùng trong phạm vi (136/336, bán nội bộ) khi hai bên khớp. Phần lệch vẫn giữ trên bảng.">
-                <input type="checkbox" checked={f.loaiTru} onChange={(e) => set({ loaiTru: e.target.checked })} /> Loại trừ nội bộ <span className="muted">?</span>
-              </label>
-            )}
             {multi && <label className="checkbox"><input type="checkbox" checked={f.byBranch} onChange={(e) => set({ byBranch: e.target.checked })} /> Tách theo chi nhánh</label>}
             {fam.count > 0 && <label className="checkbox" title={`${who[0]!.toUpperCase() + who.slice(1)} có đơn vị mẹ – chi nhánh: chi nhánh xếp ngay dưới đơn vị mẹ, cuối nhóm có dòng Cộng nhóm (số dư bù trừ Nợ / Có của cả nhóm)`}><input type="checkbox" checked={gop} onChange={(e) => setGop(e.target.checked)} /> Xem theo nhóm mẹ – chi nhánh ({fam.count} nhóm)</label>}
           </>
@@ -106,6 +103,7 @@ export function PartnerBalancesPage({ preset }: { preset?: PartnerBalancesPreset
       >
         <div className="card">
           <div className="rp-tieu-de"><h2>{p.title.toUpperCase()}</h2><i>Tài khoản: {all ? 'Tất cả' : f.account}; {kyText(f.from, f.to)}</i></div>
+          {coLoaiTru && <CheDoNoiBo value={f.loaiTru ? 'loai_tru' : 'tinh_ca'} onChange={(v) => set({ loaiTru: v === 'loai_tru' })} nguon={q.data?.nguonLoaiTru} />}
           <ErrorBox error={q.error ? errorText(q.error) : null} />
           {tt?.applied && (
             <div className="muted" style={{ margin: '4px 0 8px' }}>

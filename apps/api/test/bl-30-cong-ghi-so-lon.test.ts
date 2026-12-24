@@ -114,7 +114,7 @@ describe('BL-30 kỳ đã khoá và quyền lúc ký', () => {
     expect(await so(tenantC)).toEqual(truoc);
     expect((await view(C, 'CN01', D2)).docs.posted).toEqual([]);
     // mở lại ngày (lý do bắt buộc) rồi đóng lại: kỳ vẫn khoá, lần chuyển mới vẫn không ghi được
-    const mo = await call(C, 'POST', '/api/v1/ke-toan/store-day/reopen', { branch: 'CN01', date: D2, expectedRev: 1, reason: 'Kiểm lại sau khoá kỳ' });
+    const mo = await call(C, 'POST', '/api/v1/ke-toan/store-day/reopen', { branchCode: 'CN01', date: D2, expectedRev: 1, reason: 'Kiểm lại sau khoá kỳ' });
     expect(mo.body.data).toMatchObject({ opensPeriod: false });
     expect((await close(C, 2, { date: D2 })).status).toBe(200);
     const lai = await transfer(C, { date: D2 });

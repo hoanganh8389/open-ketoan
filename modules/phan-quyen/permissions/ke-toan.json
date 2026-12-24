@@ -354,6 +354,50 @@
       ]
     },
     {
+      "key": "consolidation-run",
+      "label": "Lần hợp nhất",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": "Nguyễn Văn Thủy"
+      },
+      "doc": "docs/nghiep-vu/70-loai-tru-noi-bo.md",
+      "permissions": [
+        {
+          "key": "ke-toan:consolidation-run-read",
+          "action": "read",
+          "label": "Xem các lần hợp nhất và cấu hình loại trừ",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "ke-toan:consolidation-run-create",
+          "action": "create",
+          "label": "Lập, tính lại, gửi duyệt lần hợp nhất",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "ke-toan:consolidation-run-approve",
+          "action": "approve",
+          "label": "Duyệt, trả lại lần hợp nhất",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        }
+      ]
+    },
+    {
       "key": "debt-offset",
       "label": "Cấn trừ công nợ",
       "scope": "branch",

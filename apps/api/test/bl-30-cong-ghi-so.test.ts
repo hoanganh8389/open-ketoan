@@ -254,13 +254,13 @@ describe('BL-30 dữ liệu đến muộn, phiên bản đổi, mở lại', () 
     expected.set(k(tenantA, 'CN01', D3), [{ counter: 'Q01', shift: 'CA1', method: 'TM' }]);
     expect((await close(A, 0, { date: D3 })).status).toBe(200);
     const nv = await nguoiDuyet(A, 'accountant');
-    const deny = await call(nv, 'POST', `${SD}/reopen`, { branch: 'CN01', date: D3, expectedRev: 1, reason: 'sai két' });
+    const deny = await call(nv, 'POST', `${SD}/reopen`, { branchCode: 'CN01', date: D3, expectedRev: 1, reason: 'sai két' });
     expect(deny.status).toBe(403);
     const ktt = await nguoiDuyet(A, 'chief_accountant');
-    const noWhy = await call(ktt, 'POST', `${SD}/reopen`, { branch: 'CN01', date: D3, expectedRev: 1, reason: '' });
+    const noWhy = await call(ktt, 'POST', `${SD}/reopen`, { branchCode: 'CN01', date: D3, expectedRev: 1, reason: '' });
     expect([403, 409]).toContain(noWhy.status);
     if (noWhy.status === 409) expect(noWhy.body.error.details.storeDay.code).toBe('REOPEN_REASON_REQUIRED');
-    const ok = await call(A, 'POST', `${SD}/reopen`, { branch: 'CN01', date: D3, expectedRev: 1, reason: 'Két lệch, kiểm lại' });
+    const ok = await call(A, 'POST', `${SD}/reopen`, { branchCode: 'CN01', date: D3, expectedRev: 1, reason: 'Két lệch, kiểm lại' });
     expect(ok.status, JSON.stringify(ok.body)).toBe(200);
     expect(ok.body.data).toMatchObject({ opensPeriod: false, view: { state: 'da-mo-lai', rev: 2 } });
     expect(ok.body.data.view.history.at(-1)).toMatchObject({ type: 'reopen', rev: 2, reason: 'Két lệch, kiểm lại', opensPeriod: false });

@@ -57,11 +57,11 @@ export const bill = (n: number, o: { counter?: string; shift?: string; branch?: 
     extra: { counter: o.counter ?? 'Q01', shift: o.shift ?? 'CA1' },
   });
 };
-export const view = async (c: TestCtx, branch = 'CN01', date = NGAY) => (await call(c, 'GET', `${SD}?branch=${branch}&date=${date}`)).body.data;
+export const view = async (c: TestCtx, branch = 'CN01', date = NGAY) => (await call(c, 'GET', `${SD}?branchCode=${branch}&date=${date}`)).body.data;
 export const close = (c: TestCtx, rev: number, o: { branch?: string; date?: string; watermark?: string } = {}) =>
-  call(c, 'POST', `${SD}/close`, { branch: o.branch ?? 'CN01', date: o.date ?? NGAY, expectedRev: rev, ...(o.watermark ? { watermark: o.watermark } : {}) });
+  call(c, 'POST', `${SD}/close`, { branchCode: o.branch ?? 'CN01', date: o.date ?? NGAY, expectedRev: rev, ...(o.watermark ? { watermark: o.watermark } : {}) });
 export const transfer = (c: TestCtx, o: { branch?: string; date?: string; run?: boolean; limit?: number } = {}) =>
-  call(c, 'POST', `${SD}/transfer`, { branch: o.branch ?? 'CN01', date: o.date ?? NGAY, ...(o.run === false ? { run: false } : {}), ...(o.limit ? { limit: o.limit } : {}) });
+  call(c, 'POST', `${SD}/transfer`, { branchCode: o.branch ?? 'CN01', date: o.date ?? NGAY, ...(o.run === false ? { run: false } : {}), ...(o.limit ? { limit: o.limit } : {}) });
 
 export async function chuanBi(c: TestCtx, tenant: string) {
   // Đơn vị chạy đúng mặc định chủ chốt: POS ghi sổ sau khi chốt ngày (helper đặt "ngay" cho phép thử cũ).

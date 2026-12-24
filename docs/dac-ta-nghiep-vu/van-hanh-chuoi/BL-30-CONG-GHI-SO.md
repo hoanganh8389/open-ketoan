@@ -105,7 +105,7 @@ Lane 2 (Võ Hoàng, STORE-DAY-RT / BH31) đọc qua API, không đọc bảng. C
 | Tra lại khi mất kết nối | `GET` theo mã lần chuyển; `POST` cùng mã idempotency trả lại đúng lần chuyển đã có |
 | Ngày lớn | `POST …/transfer` nhận `limit` (1–500): ghi tối đa n chứng từ mỗi lượt, giao dịch ngắn; còn `pending` > 0 thì gọi lại. Chứng từ lỗi thử lại sau chứng từ chờ. `status` = `ghi-mot-phan` khi còn chờ hoặc còn lỗi; chỉ `da-ghi-du` khi đủ từng chứng từ |
 
-Đường dẫn: `GET /api/v1/ke-toan/store-day?branch&date`, `POST …/store-day/close` (`branch`, `date`, `expectedRev`, `watermark`), `POST …/store-day/reopen` (`expectedRev`, `reason`), `POST …/store-day/transfer` (`run`, `limit`), `GET …/store-day/transfer/:id`. Lý do bị chặn nằm ở `error.details.storeDay`.
+Đường dẫn: `GET /api/v1/ke-toan/store-day?branchCode&date`, `POST …/store-day/close` (`branchCode`, `date`, `expectedRev`, `watermark`), `POST …/store-day/reopen` (`branchCode`, `date`, `expectedRev`, `reason`), `POST …/store-day/transfer` (`branchCode`, `date`, `run`, `limit`), `GET …/store-day/transfer/:id`. Lý do bị chặn nằm ở `error.details.storeDay`.
 
 Lane 2 sửa `chotNgay` (G5) để coi `pending` là chờ, không phải `da-ghi`, rồi gọi lần chuyển thay vì nộp từng chứng từ. Hai việc khớp nhau: khi phạm vi được đăng ký, Kernel trả `pending` cho POS, và chỉ lần chuyển mới ghi.
 
@@ -123,6 +123,9 @@ Chủ đã chốt 24/12 phần lớn ma trận ([STORE-DAY §7](STORE-DAY.md)); 
 | Q-G5 | Nguồn kỳ vọng quầy × ca × hình thức khi chưa có BL-08 mức quầy | không có nguồn kỳ vọng ⇒ nguồn **thiếu**, không đóng được (U30-12) | chờ BL-08 (lane 4) |
 | Q-G6 | "Đơn ghi nợ" ở Kernel = phiếu bán trả thiếu, hoặc trả bằng hình thức thanh toán ghi công nợ (`payment_methods.is_receivable`, ví dụ `CONGNO`) | như cột trái | **đã chốt 24/12: như mã**, không cần nguồn gắn dấu riêng |
 | — | Số giờ chờ QR (STORE-DAY §7 dòng 6) | khoá `bizcity.pos.qr_wait_hours` (1–720 giờ), mặc định 24; quản trị đổi ở HT13 (`PUT /api/v1/settings/values/:key` với khoá trên, có lý do). Nguồn báo khoản QR chờ bằng `pendingSince`; kiểm đóng ngày tính hạn = `pendingSince` + số giờ (nguồn tự đặt `waitingUntil` thì giữ) | **đã chốt 24/12: mặc định 24 giờ, quản trị đổi được** <!-- [2026-12-24 06:40 PM Johnny Chu - Chu Hoàng Anh] BL-30-SUA — giờ chờ QR thành khoá cấu hình --> |
+
+<!-- [2026-12-24 07:45 PM Johnny Chu - Chu Hoàng Anh] BL-30-CHOT — chủ chốt phạm vi cổng và vai trò cửa hàng trưởng -->
+Chủ chốt thêm ngày 24/12 ([STORE-DAY §7 dòng 11–14](STORE-DAY.md)): xác nhận tiền QR, chứng từ kho, phiếu bán nhập tay ở **ngoài cổng** (phạm vi giữ `pos:`); kho lệch thành phát hiện ở bước kiểm; vai trò mới **cửa hàng trưởng** đóng ngày chỉ cửa hàng được giao, không mở lại (chờ danh mục quyền của KHUNG-ERP).
 
 ## 8. Chia bước (thắng nhỏ)
 

@@ -39,8 +39,12 @@ export const TEN_LOAI: Record<LoaiDong, string> = {
   cong_no: 'Công nợ nội bộ', ban_noi_bo: 'Bán nội bộ', tien_dang_chuyen: 'Tiền đang chuyển', hang_dang_chuyen: 'Hàng đang chuyển', von: 'Vốn cấp',
 };
 export type TrangThaiO = 'khop' | 'dang_chuyen' | 'chua_khop';
-export type TrangThaiBang = 'nhap' | 'cho_duyet' | 'tra_lai' | 'da_duyet';
-const NHOM: Record<TrangThaiBang, 'draft' | 'pending' | 'approved'> = { nhap: 'draft', cho_duyet: 'pending', tra_lai: 'draft', da_duyet: 'approved' };
+// [2026-12-24 09:20 PM Nguyễn Văn Thủy] HOP-NHAT — thêm trạng thái thay_the (lần hợp nhất bị lần duyệt sau thay), khung đầu phiếu dùng chung theo loại chứng từ (đóng góp)
+export type TrangThaiBang = 'nhap' | 'cho_duyet' | 'tra_lai' | 'da_duyet' | 'thay_the';
+const NHOM: Record<TrangThaiBang, 'draft' | 'pending' | 'approved' | 'cancelled'> = { nhap: 'draft', cho_duyet: 'pending', tra_lai: 'draft', da_duyet: 'approved', thay_the: 'cancelled' };
+/** Loại chứng từ + tiêu đề của đầu phiếu (bảng loại trừ, lần hợp nhất dùng chung khung lập / gửi / duyệt / trả lại). */
+export interface LoaiPhieu { docType: string; title: string; label: string }
+export const PHIEU_LOAI_TRU: LoaiPhieu = { docType: DOC_TYPE, title: 'Bảng loại trừ nội bộ', label: 'bảng loại trừ nội bộ' };
 
 interface PairRow { unit_a: string; unit_b: string; kind: LoaiDong; amount_a: string; amount_b: string; matched: string; diff: string; in_transit: string; unmatched: string; diff_reason: string | null; accounts: { pos: 'a' | 'b'; account: string; amount: string | number }[]; line_count: number }
 export interface DongCap {
@@ -48,11 +52,11 @@ export interface DongCap {
   inTransit: number; unmatched: number; state: TrangThaiO; accounts: { pos: 'a' | 'b'; account: string; amount: number }[];
 }
 
-const codes = (s?: string | string[] | null) => (Array.isArray(s) ? s : (s ?? '').split(',')).map((x) => x.trim()).filter((x) => x && x !== '-');
+export const codes = (s?: string | string[] | null) => (Array.isArray(s) ? s : (s ?? '').split(',')).map((x) => x.trim()).filter((x) => x && x !== '-');
 const stateOf = (unmatched: number, inTransit: number): TrangThaiO => (unmatched ? 'chua_khop' : inTransit ? 'dang_chuyen' : 'khop');
 
 /** Chi nhánh của phạm vi: mã phải có thật; trống = mọi chi nhánh (NULL). */
-async function phamVi(tenantId: string, branchCodes: string[]): Promise<string[] | null> {
+export async function phamVi(tenantId: string, branchCodes: string[]): Promise<string[] | null> {
   if (!branchCodes.length) return null;
   const rows = (await sql<{ code: string }>`SELECT code FROM branches WHERE tenant_id = ${tenantId}::bigint AND code = ANY(${branchCodes}::text[])`.execute(db)).rows;
   const co = new Set(rows.map((r) => r.code));
@@ -106,23 +110,23 @@ async function tenDonVi(tenantId: string, to: string, units: string[]) {
 
 /* ------------------------------------------------------------------ lần lập (business_documents) */
 
-interface LichSu { action: 'lap' | 'gui' | 'tra_lai' | 'duyet'; actor: string; name: string; at: string; reason?: string }
-interface Meta { periodFrom: string; periodTo: string; label: string; scope: string[]; basis: string; lan: number; moc: string; preparer: { actor: string; name: string }; approver?: { actor: string; name: string }; history: LichSu[]; totals: ReturnType<typeof maTran>['totals'] }
-interface DocRow { id: string; doc_ref: string; doc_no: string; doc_date: string; status_raw: TrangThaiBang; total: string; meta: Meta; created_at: Date | string }
+export interface LichSu { action: 'lap' | 'gui' | 'tra_lai' | 'duyet' | 'tinh_lai' | 'thay_the'; actor: string; name: string; at: string; reason?: string }
+export interface Meta { periodFrom: string; periodTo: string; label: string; scope: string[]; basis: string; lan: number; moc: string; preparer: { actor: string; name: string }; approver?: { actor: string; name: string }; history: LichSu[]; totals: ReturnType<typeof maTran>['totals'] }
+export interface DocRow { id: string; doc_ref: string; doc_no: string; doc_date: string; status_raw: TrangThaiBang; total: string; meta: Meta; created_at: Date | string }
 
 const scopeKey = (scope: string[] | null) => (scope?.length ? createHash('sha256').update(scope.join(',')).digest('hex').slice(0, 8) : 'all');
 
-async function motDoc(tenantId: string, id: number, lock = false): Promise<DocRow> {
+export async function motDoc(tenantId: string, id: number, lock = false, loai: LoaiPhieu = PHIEU_LOAI_TRU): Promise<DocRow> {
   const r = await sql<DocRow>`
     SELECT id::text, doc_ref, doc_no, doc_date::text AS doc_date, status_raw, total::text, meta, created_at FROM business_documents
-     WHERE tenant_id = ${tenantId}::bigint AND id = ${id}::bigint AND doc_type = ${DOC_TYPE} ${lock ? sql`FOR UPDATE` : sql``}`.execute(db);
-  if (!r.rows[0]) throw Errors.notFound('bảng loại trừ nội bộ');
+     WHERE tenant_id = ${tenantId}::bigint AND id = ${id}::bigint AND doc_type = ${loai.docType} ${lock ? sql`FOR UPDATE` : sql``}`.execute(db);
+  if (!r.rows[0]) throw Errors.notFound(loai.label);
   return r.rows[0];
 }
 
 /** Ghi đầu phiếu qua bizcity_doc_put (0167): ảnh chụp nội dung không đổi khi chỉ đổi trạng thái → không thêm phiên bản. */
-async function putDoc(trx: Db, auth: AuthContext, x: { ref: string; no: string; date: string; total: number; status: TrangThaiBang; meta: Meta; snapshot: unknown; created?: string }) {
-  await sql`SELECT bizcity_doc_put(${auth.tenantId}::bigint, ${x.ref}, 'ke-toan', ${DOC_TYPE}, ${x.no}, ${x.date}::date, '', '', 'Bảng loại trừ nội bộ',
+export async function putDoc(trx: Db, auth: AuthContext, x: { ref: string; no: string; date: string; total: number; status: TrangThaiBang; meta: Meta; snapshot: unknown; created?: string }, loai: LoaiPhieu = PHIEU_LOAI_TRU) {
+  await sql`SELECT bizcity_doc_put(${auth.tenantId}::bigint, ${x.ref}, 'ke-toan', ${loai.docType}, ${x.no}, ${x.date}::date, '', '', ${loai.title},
       ${x.total}::numeric, ${x.status}, ${NHOM[x.status]}, ${JSON.stringify(x.snapshot)}::jsonb, ${JSON.stringify(x.meta)}::jsonb, ${x.meta.preparer.name},
       ${x.created ?? new Date().toISOString()}::timestamptz, now(), ${x.meta.approver?.name ?? ''}, ${x.status === 'da_duyet' ? sql`now()` : sql`NULL`}::timestamptz)`.execute(trx);
 }
@@ -133,20 +137,28 @@ const tomTat = (x: DocRow, moc: string | null) => ({
   at: x.meta.history[x.meta.history.length - 1]?.at ?? null, sourceChanged: moc !== null && x.meta.moc !== moc,
 });
 
-async function doiTrangThai(auth: AuthContext, id: number, tu: TrangThaiBang[], sang: TrangThaiBang, ls: Omit<LichSu, 'actor' | 'name' | 'at'>, kiem: (x: DocRow) => Promise<void> | void) {
+// [2026-12-24 09:20 PM Nguyễn Văn Thủy] HOP-NHAT — tách đổi trạng thái để lần hợp nhất dùng chung (loại chứng từ, việc làm thêm trong cùng giao dịch) (đóng góp)
+/** Đổi trạng thái đầu phiếu, không kiểm: ghi lịch sử, người duyệt; ảnh chụp nội dung giữ nguyên. */
+export async function datTrangThai(trx: Db, auth: AuthContext, x: DocRow, sang: TrangThaiBang, ls: Omit<LichSu, 'actor' | 'name' | 'at'>, loai: LoaiPhieu = PHIEU_LOAI_TRU) {
+  const meta: Meta = { ...x.meta, ...(sang === 'da_duyet' ? { approver: { actor: auth.actor, name: auth.actorName } } : {}),
+    history: [...x.meta.history, { ...ls, actor: auth.actor, name: auth.actorName, at: new Date().toISOString() }] };
+  const snap = (await sql<{ snapshot: unknown }>`SELECT snapshot FROM document_versions WHERE tenant_id = ${auth.tenantId}::bigint AND doc_ref = ${x.doc_ref} ORDER BY version DESC LIMIT 1`.execute(trx)).rows[0]?.snapshot ?? {};
+  await putDoc(trx, auth, { ref: x.doc_ref, no: x.doc_no, date: x.doc_date, total: toNumber(x.total), status: sang, meta, snapshot: snap,
+    created: new Date(x.created_at).toISOString() }, loai);
+}
+
+export async function doiTrangThai(auth: AuthContext, id: number, tu: TrangThaiBang[], sang: TrangThaiBang, ls: Omit<LichSu, 'actor' | 'name' | 'at'>,
+  kiem: (x: DocRow) => Promise<void> | void, loai: LoaiPhieu = PHIEU_LOAI_TRU, sau?: (trx: Db, x: DocRow) => Promise<void>) {
   return db.transaction().execute(async (trx) => {
     const r = await sql<DocRow>`
       SELECT id::text, doc_ref, doc_no, doc_date::text AS doc_date, status_raw, total::text, meta, created_at FROM business_documents
-       WHERE tenant_id = ${auth.tenantId}::bigint AND id = ${id}::bigint AND doc_type = ${DOC_TYPE} FOR UPDATE`.execute(trx);
+       WHERE tenant_id = ${auth.tenantId}::bigint AND id = ${id}::bigint AND doc_type = ${loai.docType} FOR UPDATE`.execute(trx);
     const x = r.rows[0];
-    if (!x) throw Errors.notFound('bảng loại trừ nội bộ');
-    if (!tu.includes(x.status_raw)) throw Errors.conflict('Bảng đã đổi trạng thái, tải lại rồi làm tiếp.');
+    if (!x) throw Errors.notFound(loai.label);
+    if (!tu.includes(x.status_raw)) throw Errors.conflict('Phiếu đã đổi trạng thái, tải lại rồi làm tiếp.');
     await kiem(x);
-    const meta: Meta = { ...x.meta, ...(sang === 'da_duyet' ? { approver: { actor: auth.actor, name: auth.actorName } } : {}),
-      history: [...x.meta.history, { ...ls, actor: auth.actor, name: auth.actorName, at: new Date().toISOString() }] };
-    const snap = (await sql<{ snapshot: unknown }>`SELECT snapshot FROM document_versions WHERE tenant_id = ${auth.tenantId}::bigint AND doc_ref = ${x.doc_ref} ORDER BY version DESC LIMIT 1`.execute(trx)).rows[0]?.snapshot ?? {};
-    await putDoc(trx, auth, { ref: x.doc_ref, no: x.doc_no, date: x.doc_date, total: toNumber(x.total), status: sang, meta, snapshot: snap,
-      created: new Date(x.created_at).toISOString() });
+    await datTrangThai(trx, auth, x, sang, ls, loai);
+    if (sau) await sau(trx, x);
     return { id, docNo: x.doc_no, status: sang };
   });
 }
@@ -256,23 +268,50 @@ export const loaiTruService = {
 /* ------------------------------------------------------------------ số loại trừ cho báo cáo gộp */
 
 export interface SoLoaiTru { o: number; d: number; c: number }
+
+// [2026-12-24 09:20 PM Nguyễn Văn Thủy] HOP-NHAT — cấu hình loại trừ của lần hợp nhất: bật / tắt loại, quyết định cặp lệch; lần đã duyệt của kỳ cho báo cáo (đóng góp)
+export const LUA_CHON = ['cong_no', 'von', 'ban_noi_bo', 'dang_chuyen', 'lai_chua_thuc_hien'] as const;
+export type LuaChon = (typeof LUA_CHON)[number];
+export interface QuyetDinhCap { unit_a: string; unit_b: string; kind: LoaiDong; decision: 'eliminate' | 'keep'; note?: string }
+export interface CauHinhLoaiTru { options: Record<LuaChon, boolean>; pairDecisions: QuyetDinhCap[] }
+/** Loại dòng → ô bật / tắt. Lãi chưa thực hiện chưa có dòng nào (chờ chốt cách tính). */
+export const LOAI_THEO_O: Record<LoaiDong, LuaChon> = { cong_no: 'cong_no', von: 'von', ban_noi_bo: 'ban_noi_bo', tien_dang_chuyen: 'dang_chuyen', hang_dang_chuyen: 'dang_chuyen' };
+export const MAC_DINH: Record<LuaChon, boolean> = { cong_no: true, von: true, ban_noi_bo: true, dang_chuyen: true, lai_chua_thuc_hien: false };
+/** Nguồn số loại trừ trên báo cáo: chot = lần hợp nhất đã duyệt; tam = theo sổ hiện tại, mặc định; cau_hinh = lần hợp nhất đang lập. */
+export type NguonLoaiTru = { kind: 'chot'; docNo: string; id: number } | { kind: 'tam' } | { kind: 'cau_hinh' };
+
+/** Lần hợp nhất ĐÃ DUYỆT còn hiệu lực của kỳ (YYYY-MM): cấu hình loại trừ dùng cho báo cáo người xem. */
+export async function lanHopNhatDaDuyet(tenantId: string, period: string) {
+  const r = (await sql<{ id: string; doc_no: string; unit_codes: string[] | null; options: Partial<Record<LuaChon, boolean>>; pair_decisions: QuyetDinhCap[] | null }>`
+    SELECT c.document_id::text AS id, d.doc_no, c.unit_codes, c.options, c.pair_decisions FROM consolidation_runs c JOIN business_documents d ON d.id = c.document_id
+     WHERE c.tenant_id = ${tenantId}::bigint AND c.period = ${period} AND c.status = 'approved' LIMIT 1`.execute(db)).rows[0];
+  if (!r) return null;
+  const cauHinh: CauHinhLoaiTru = { options: { ...MAC_DINH, ...r.options, lai_chua_thuc_hien: false }, pairDecisions: r.pair_decisions ?? [] };
+  return { id: Number(r.id), docNo: r.doc_no, unitCodes: [...(r.unit_codes ?? [])].sort(), cauHinh };
+}
 /**
  * Số loại trừ của phạm vi cho báo cáo (cân đối phát sinh, công nợ đối tượng), theo (TK | đối tượng | chi nhánh), đơn vị: xu.
  * Mỗi dòng nội bộ của cặp được loại theo tỷ lệ phần khớp của vế đó (khớp hết = loại hết); dòng trước `from` vào đầu kỳ.
  * Bán nội bộ luỹ kế mọi kỳ (đầu kỳ của TK doanh thu / giá vốn cũng được loại phần nội bộ).
  * Phạm vi dưới 2 chi nhánh (đã chọn đúng 1) → không loại gì.
  */
-export async function loaiTruBaoCao(tenantId: string, q: { from: string; to: string; branchCodes?: string[] }) {
+export async function loaiTruBaoCao(tenantId: string, q: { from: string; to: string; branchCodes?: string[] }, cauHinh?: CauHinhLoaiTru | null) {
   const scope = q.branchCodes?.length ? q.branchCodes : null;
-  const empty = { applied: false, byKey: new Map<string, SoLoaiTru>(), unmatched: 0, inTransit: 0, matched: 0, pairs: 0 };
+  const empty = { applied: false, byKey: new Map<string, SoLoaiTru>(), unmatched: 0, inTransit: 0, matched: 0, pairs: 0, forced: 0, pairList: [] as DongCap[] };
   if (scope && scope.length < 2) return empty;
   const basis = await boundaryAt(tenantId, q.to);
   const [pairs, lines] = await Promise.all([capLoaiTru(tenantId, null, q.to, scope), dongSo(tenantId, null, q.to, basis, scope)]);
   const ratio = new Map<string, number>();
+  // HOP-NHAT: có cấu hình thì loại bị tắt → không loại; cặp lệch quyết định 'eliminate' → loại hết hai bên; còn lại loại phần khớp.
+  const qd = new Map((cauHinh?.pairDecisions ?? []).map((x) => [`${x.unit_a}|${x.unit_b}|${x.kind}`, x.decision]));
+  let forced = 0;
   for (const p of pairs) {
     const m = Math.abs(p.matched);
-    ratio.set(`${p.unitA}|${p.unitB}|${p.kind}|a`, p.amountA ? Math.min(m / Math.abs(p.amountA), 1) : 0);
-    ratio.set(`${p.unitA}|${p.unitB}|${p.kind}|b`, p.amountB ? Math.min(m / Math.abs(p.amountB), 1) : 0);
+    const tat = Boolean(cauHinh && !cauHinh.options[LOAI_THEO_O[p.kind]]);
+    const het = !tat && p.state !== 'khop' && qd.get(`${p.unitA}|${p.unitB}|${p.kind}`) === 'eliminate';
+    if (het) forced += toCents(Math.abs(p.diff));
+    ratio.set(`${p.unitA}|${p.unitB}|${p.kind}|a`, tat ? 0 : het ? 1 : p.amountA ? Math.min(m / Math.abs(p.amountA), 1) : 0);
+    ratio.set(`${p.unitA}|${p.unitB}|${p.kind}|b`, tat ? 0 : het ? 1 : p.amountB ? Math.min(m / Math.abs(p.amountB), 1) : 0);
   }
   const byKey = new Map<string, SoLoaiTru>();
   for (const l of lines) {
@@ -285,7 +324,8 @@ export async function loaiTruBaoCao(tenantId: string, q: { from: string; to: str
     byKey.set(k, cur);
   }
   const sum = (f: (p: DongCap) => number) => fromCents(pairs.reduce((s, p) => s + toCents(f(p)), 0));
-  return { applied: true, byKey, unmatched: sum((p) => p.unmatched), inTransit: sum((p) => p.inTransit), matched: sum((p) => Math.abs(p.matched)), pairs: pairs.length };
+  return { applied: true, byKey, unmatched: sum((p) => p.unmatched), inTransit: sum((p) => p.inTransit), matched: sum((p) => Math.abs(p.matched)), pairs: pairs.length,
+    forced: fromCents(forced), pairList: pairs };
 }
 
 /* ------------------------------------------------------------------ dữ liệu cho sổ thuế (chỉ đọc) */
