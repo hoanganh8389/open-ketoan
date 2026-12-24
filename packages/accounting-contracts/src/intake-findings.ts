@@ -114,6 +114,10 @@ export const INTAKE_CATALOG = {
   'IN-BIZ-005': { layer: 'L4', severity: 'warn', stage: 'advice', weight: 20, title: 'Cùng phiên bản nhưng nội dung khác bản đã nhận', why: 'Cửa nạp coi cùng phiên bản là "không đổi" và bỏ qua — nội dung sửa sẽ KHÔNG vào sổ.', fix: 'Sửa chứng từ thì tăng version; gửi lại đúng nội dung cũ thì không sao.', ref: 'R-EVENT-4', acceptable: false },
   'IN-BIZ-006': { layer: 'L4', severity: 'warn', stage: 'advice', weight: 20, title: 'Số hoá đơn đã có ở chứng từ khác', why: 'Một số hoá đơn chỉ thuộc một chứng từ; trùng thì có thể kê khai thuế hai lần.', fix: 'Kiểm số / ký hiệu hoá đơn; hoá đơn thay thế / điều chỉnh thì khai relation.', ref: 'Sổ hoá đơn, R-POST', acceptable: true },
   'IN-BIZ-007': { layer: 'L4', severity: 'hint', stage: 'advice', weight: 0, title: 'Ngày hoá đơn cách ngày chứng từ hơn 5 ngày', why: 'Hoá đơn lập xa ngày giao hàng / thu tiền có thể sai thời điểm lập hoá đơn theo quy định.', fix: 'Kiểm ngày hoá đơn và ngày chứng từ ở hệ thống nguồn.', ref: 'Sổ hoá đơn', acceptable: true },
+  // [2026-12-20 11:33 PM Johnny Chu - Chu Hoàng Anh] BL-03 — một lần thu chỉ ghi tiền một lần (đề xuất BL-03)
+  'IN-BIZ-008': { layer: 'L4', severity: 'block', stage: 'posting', weight: 0, title: 'Lần thu đã ghi tiền ở chứng từ khác', why: 'Phiếu thu này mang mã lần thu đã được ghi tiền ở một chứng từ khác. Ghi nữa thì quỹ, ngân hàng tăng gấp đôi cho một lần khách trả.', fix: 'Kiểm chứng từ đang giữ lần thu. Đúng là một lần trả thì xoá / huỷ phiếu thu ở hệ thống nguồn; khách trả hai lần thật thì bên nhận tiền cấp mã lần thu riêng cho lần sau.', ref: 'BL-03, R-EVENT-4', acceptable: false },
+  'IN-BIZ-009': { layer: 'L4', severity: 'block', stage: 'posting', weight: 0, title: 'Mã lần thu trùng nhưng số tiền, hình thức, chi nhánh hoặc bill khác', why: 'Hai chứng từ dùng chung một mã lần thu mà không nói cùng một khoản tiền. Phần mềm không tự chọn bên đúng.', fix: 'Ở hệ thống nguồn: cấp mã lần thu riêng cho mỗi lần nhận tiền, sửa chứng từ sai rồi gửi phiên bản mới.', ref: 'BL-03', acceptable: false },
+  'IN-BIZ-010': { layer: 'L4', severity: 'warn', stage: 'advice', weight: 20, title: 'Cần xác minh: có thể một lần thu được gửi từ hai cửa', why: 'Cùng bill, cùng hình thức, cùng số tiền đã ghi ở chứng từ khác mà thiếu mã lần thu nên không biết là một hay hai lần trả.', fix: 'Đối chiếu sao kê / quỹ. Để hết nhắc và chống ghi đôi, bên nhận tiền gửi collectionId cho mỗi lần thu.', ref: 'BL-03, R-GATE-9', acceptable: true },
 } as const satisfies Record<string, IntakeCodeSpec>;
 
 export type IntakeCode = keyof typeof INTAKE_CATALOG;
@@ -342,6 +346,20 @@ export const INTAKE_REMEDIES: Record<IntakeCodeNeedingRemedy, Remedy> & Partial<
     steps: [{ text: 'Tăng version của chứng từ đã sửa ở hệ thống nguồn' }, RESEND],
     owner: 'creator', verify: { code: 'IN-BIZ-005' },
     forbid: ['Không gửi lại nội dung đã sửa với cùng version — cửa nạp coi là không đổi, phần sửa không vào sổ'],
+  },
+  // [2026-12-20 11:33 PM Johnny Chu - Chu Hoàng Anh] BL-03 — cách khắc phục ba mã lần thu
+  'IN-BIZ-008': {
+    steps: [{ text: 'Mở chứng từ đang giữ lần thu (số chứng từ ghi trong phát hiện); một lần trả thì huỷ phiếu thu trùng ở hệ thống nguồn' }, RESEND],
+    owner: 'creator', verify: { code: 'IN-BIZ-008' },
+    forbid: ['Không đổi mã lần thu để ép ghi khi khách chỉ trả một lần — quỹ sẽ thừa tiền so với thực tế'],
+  },
+  'IN-BIZ-009': {
+    steps: [{ text: 'Cấp mã lần thu riêng cho mỗi lần nhận tiền ở hệ thống nguồn, sửa chứng từ sai và tăng version' }, RESEND],
+    owner: 'creator', verify: { code: 'IN-BIZ-009' },
+  },
+  'IN-BIZ-010': {
+    steps: [{ text: 'Đối chiếu sao kê / quỹ xem khách trả một hay hai lần; trả một lần thì huỷ phiếu thu trùng, và cấu hình bên nhận tiền gửi collectionId' }, RESEND],
+    owner: 'creator', verify: { code: 'IN-BIZ-010' },
   },
   // [2026-11-07 11:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-031 — W2a (S031-8/10, bizcity_intake_findings@1 0.9.0-draft)
   'IN-POL-001': {
