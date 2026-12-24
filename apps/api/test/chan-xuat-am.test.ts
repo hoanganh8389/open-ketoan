@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
+let nguoiDuyet: TestCtx;
 const KEY = 'bizcity.kho.negative_stock';
 const ok = (r: { status: number; body: unknown }) => expect([200, 201], JSON.stringify(r.body)).toContain(r.status);
 const line = (lineKey: string, sku: string, qty: number) => ({ lineKey, sku, name: `Hàng ${sku}`, unit: 'Lon', qty });
@@ -22,6 +23,9 @@ const congTac = (value: 'block' | 'allow_warn') => call(ctx, 'PUT', `/api/v1/set
 
 beforeAll(async () => {
   ctx = await setupTenant();
+  // [2026-12-24 04:56 PM kiennt] BL-04 — người lập không tự duyệt xuất phiếu nháp: người thứ hai duyệt (đóng góp)
+  await call(ctx, 'POST', '/api/v1/users', { email: 'duyet.bl04@example.test', fullName: 'Người duyệt xuất', role: 'accountant', password: 'DuyetXuat@12345' });
+  nguoiDuyet = { ...ctx, token: (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'duyet.bl04@example.test', password: 'DuyetXuat@12345' } })).json().data.token };
   for (const b of [{ code: 'CN-A', name: 'Chi nhánh A' }, { code: 'CN-B', name: 'Chi nhánh B' }]) await call(ctx, 'POST', '/api/v1/branches', b);
   for (const w of [{ code: 'KA-1', branchCode: 'CN-A', name: 'Kho A1', isDefault: true }, { code: 'KA-2', branchCode: 'CN-A', name: 'Kho A2' }, { code: 'KB-1', branchCode: 'CN-B', name: 'Kho B1', isDefault: true }])
     ok(await call(ctx, 'POST', '/api/v1/warehouses', w));
@@ -70,7 +74,7 @@ describe('NT-KHO-003 — KHO01 chặn xuất quá số tồn', () => {
     const d = await create('2026-11-10', [line('a', 'HANG03', 150)], { mode: 'draft' });
     ok(d);
     expect(d.body.data.status).toBe('draft');
-    const s = await call(ctx, 'POST', `/api/v1/kho/transfers/${d.body.data.id}/ship`, {});
+    const s = await call(nguoiDuyet, 'POST', `/api/v1/kho/transfers/${d.body.data.id}/ship`, {}) as Awaited<ReturnType<typeof create>>;
     expect(s.status, JSON.stringify(s.body)).toBe(400);
     expect(s.body.error.details).toMatchObject({ reason: 'KHO_STOCK_SHORT' });
   });
