@@ -24,6 +24,8 @@ import { getSetting, settingsRegistry } from '@bizcity/platform/core/settings';
 import { apply, decideClose, qrWaitHoursOf, withQrWait, QR_WAIT_DEFAULT_HOURS, type DayRecord, type Finding, type Versions } from './store-day.js';
 import type { StoreDayRef } from './contract.js';
 import { storeDaySource } from './nguon.js';
+import { registerSubscribers } from '../../../core/events.js';
+import { storeDayDutySubscriber } from './theo-nghia-vu.js';
 
 export const STORE_DAY_TRANSFER_CONTRACT = 'store-day-transfer@0-nhap' as const;
 const tags = ['Kế toán: Store Day (đóng ngày, chuyển sổ)'];
@@ -184,4 +186,6 @@ export const storeDayActions: AnyActionDef[] = [
 
 export async function storeDayRoutes(app: FastifyInstance): Promise<void> {
   mountActions(app, storeDayActions);
+  // [2026-12-24 09:00 PM Johnny Chu - Chu Hoàng Anh] BL-30-HOITU-L1 — nghe nghĩa vụ lõi pos.close-day khi phân hệ Kế toán bật (đăng ký lại cùng định nghĩa: không lỗi)
+  registerSubscribers([storeDayDutySubscriber]);
 }
