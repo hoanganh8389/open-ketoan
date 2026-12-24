@@ -16,6 +16,8 @@
  *
  * R-INTAKE-4: mã `block` + `door` ⇔ cửa nạp từ chối cùng dữ liệu — kiểm bằng test cặp (apps/api/test/intake-preflight.test.ts).
  */
+// [2026-12-24 02:21 PM Johnny Chu - Chu Hoàng Anh] L-233 — băm nội dung của lõi
+import { contentHash } from '@bizcity/platform/core/documents';
 import { sql } from 'kysely';
 import { ingestDocumentSchema, intakeFinding, intakeScore, sortFindings, type IngestDocument, type IntakeFinding, type LibraryFindingEntry } from '@ketoan/contracts';
 import { ownDocument } from '@bizcity/platform/core/actions';
@@ -191,8 +193,8 @@ export async function preflight(trx: Db, auth: AuthContext, raw: unknown, opts: 
     const version = parsed.success ? parsed.data.version : num(r.version) || 1;
     if (existing && existing.version > version) findings.push(intakeFinding('IN-BIZ-004', 'version', { got: version, expected: `> ${existing.version}` }));
     if (existing && existing.version === version && parsed.success) {
-      const before = typeof existing.payload === 'string' ? existing.payload : JSON.stringify(existing.payload);
-      if (stable(JSON.parse(before)) !== stable(parsed.data)) findings.push(intakeFinding('IN-BIZ-005', 'version', { got: version, expected: `${version + 1} (nội dung đã đổi)` }));
+      // [2026-12-24 02:21 PM Johnny Chu - Chu Hoàng Anh] L-233 — cùng một phép so với cửa nạp (sameDocumentContent, R-INTAKE-4)
+      if (!sameDocumentContent(existing.payload, parsed.data)) findings.push(intakeFinding('IN-BIZ-005', 'version', { got: version, expected: `${version + 1} (nội dung đã đổi)` }));
     }
   }
   // [2026-12-20 11:33 PM Johnny Chu - Chu Hoàng Anh] BL-03 — cùng luật mã lần thu của cửa nạp (R-INTAKE-4)
@@ -238,6 +240,22 @@ export async function preflight(trx: Db, auth: AuthContext, raw: unknown, opts: 
 
   const sorted = sortFindings(findings);
   return { findings: sorted, score: intakeScore(sorted), ...(parsed.success ? { parsed: parsed.data } : {}), guard, l5, libraryFindings: libFindings, ...(guardChanged !== undefined ? { guardChanged } : {}) };
+}
+
+// [2026-12-24 02:21 PM Johnny Chu - Chu Hoàng Anh] L-233 — băm nội dung chứng từ dùng chung cho tiền kiểm (IN-BIZ-005) và cửa nạp (BIZCITY-DOCUMENT-v1 §7.3)
+/**
+ * Băm nội dung chứng từ (`content_hash` của BIZCITY-DOCUMENT-v1 §7.3): `contentHash` của lõi trên bản đã đi qua JSON,
+ * nên không phụ thuộc thứ tự khoá và coi khoá mang `undefined` như khoá vắng (giống `payload` đã lưu bằng JSON.stringify).
+ * `stored` nhận cả chuỗi JSON lẫn đối tượng (cột jsonb).
+ */
+export function documentContentHash(value: unknown): string {
+  const v = typeof value === 'string' ? JSON.parse(value) : value;
+  return contentHash(JSON.parse(JSON.stringify(v ?? null)));
+}
+
+/** Hai bản cùng `docKey` + `version` có cùng nội dung không (cửa nạp và tiền kiểm dùng chung, R-INTAKE-4). */
+export function sameDocumentContent(stored: unknown, incoming: unknown): boolean {
+  return documentContentHash(stored) === documentContentHash(incoming);
 }
 
 /** JSON có khoá sắp xếp — so nội dung không phụ thuộc thứ tự khoá. */
