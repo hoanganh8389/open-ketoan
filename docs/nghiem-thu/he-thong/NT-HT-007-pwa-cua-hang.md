@@ -31,9 +31,8 @@ Nhân viên cửa hàng làm 5 việc hằng ngày ngay trên điện thoại, k
 | 1 | Khung /m: manifest + biểu tượng, service worker (chỉ lưu đệm vỏ giao diện, **không** lưu số liệu kế toán), đăng nhập (dùng lại đăng nhập hiện có), chọn chi nhánh làm việc, trang chủ 5 ô theo quyền, thanh dưới + nút Quét, nút "Cài ứng dụng" / hướng dẫn iPhone, "Màn này dùng trên máy tính" | `apps/web/src/features/di-dong/**`, `apps/web/src/App.tsx`, `apps/web/index.html`, `apps/web/public/m/**` |
 | 2 | Xem tồn: ô gõ / dán mã hàng (quét camera sau khi mở camera ở nginx; tra theo mã vạch cần API mới — chưa có, ngoài GĐ2), tồn tại chi nhánh làm việc, đầu tháng, nhập chuyển, đang chuyển đến, lô gần hết hạn, tồn nơi khác, cùng nhóm tại shop; chỉ gọi API sẵn có | `apps/web/src/features/di-dong/**` <!-- [2026-12-24 10:31 AM kiennt] NT-HT-007 — GĐ2 đặt màn ở features/di-dong thay vì phân hệ kho: ADR-0024 không thêm chức năng mới vào phan-he; số liệu vẫn lấy từ API kho / báo cáo như ACC83 (đóng góp) --> |
 | 3 (gộp 3–7) | Nhập mua: thông tin phiếu, quét / gõ mã thêm dòng, Ghi nháp, Ghi sổ (có quyền duyệt) hoặc Gửi duyệt · Điều chuyển: nhận hàng (đủ / thiếu + ghi chú), đề nghị · Giá bán: sửa giá theo bảng giá · CTKM 4 bước × 8 loại, Gửi duyệt · quét mã bằng camera (tra theo mã hàng; mã vạch khác mã hàng báo không thấy, gõ tay) · điện thoại mở bản máy tính tự chuyển /m, có lối "Xem bản máy tính" | `apps/web/src/features/di-dong/**`, `apps/web/src/App.tsx`, `apps/web/public/m/**`, `docker/nginx.conf` (camera=(self)) <!-- [2026-12-24 11:02 AM kiennt] NT-HT-007 — người dùng chọn gộp GĐ3–7 thành một giai đoạn; camera + tra theo mã hàng, chưa làm API tra mã vạch (đóng góp) --> |
-| Bổ sung (sau GĐ3) | So lại bản vẽ: trang chủ có "Việc cần làm hôm nay" (phiếu chuyển kho chờ nhận, hàng sắp hết hạn), số chờ nhận trên ô Điều chuyển, thanh dưới Trang chủ · Tồn · Phiếu · Tôi · chọn chi nhánh có "Bạn sẽ dùng được" theo quyền · Xem tồn có nút "Xin điều chuyển về shop" (mở đề nghị điền sẵn) · bỏ các dòng chữ giải thích thừa trên mọi màn /m để rộng chỗ hiện số liệu; chỉ gọi API sẵn có, không đổi API / CSDL <!-- [2026-12-24 02:03 PM kiennt] NT-HT-007 — người dùng chọn làm bổ sung sau khi so app với bản vẽ, yêu cầu bỏ chữ giải thích không cần thiết; nhập mua khung camera sẵn và nhập theo đơn đặt hàng chưa làm (đóng góp) --> | `apps/web/src/features/di-dong/**` |
 
-Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (gộp 3–7) là giai đoạn cuối; phần bổ sung sau GĐ3 giữ chỗ riêng.
+Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (gộp 3–7) là giai đoạn cuối.
 
 ## 4. Các bước thao tác và số liệu
 | # | Màn | Thao tác | Phải thấy |
@@ -121,10 +120,6 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (g�
 | Lệch 1–3 | | chưa chạy | — | cần tài khoản ít quyền / ngắt mạng |
 | CTKM — ô nâng cao | | hạng thẻ, nhóm hàng, khách bắt buộc, hạch toán thủ công, ưu tiên, trần, ĐVT khác, nhiều combo, chọn kênh cụ thể sửa trên máy tính | thiếu | màn điện thoại ghi rõ |
 | Thêm — nút CTKM người có quyền duyệt | ba nút như BH18 | chạy thử trực tiếp sau GĐ3 thấy chỉ có Ghi nháp + Duyệt và phát hành, thiếu Gửi duyệt → sửa: Duyệt và phát hành hàng trên, Ghi nháp · Gửi duyệt hàng dưới; người không có quyền duyệt giữ Ghi nháp · Gửi duyệt | sửa | #2598 vào dev |
-| Bổ sung — trang chủ theo bản vẽ | Việc cần làm hôm nay, số chờ nhận, thanh dưới | 07002: chấm số 1 trên ô Điều chuyển + thanh dưới, việc "Nhận hàng CK2600001 từ 07000 · Chưa nhận" mở màn nhận; 07001: "Hàng sắp hết hạn (≤ 30 ngày) · 1 lô" mở danh sách (110011002 còn 6 ngày, tồn 25); thanh dưới Trang chủ · Tồn · Quét · Phiếu · Tôi, màn Tôi | đạt | chỉ API sẵn có (chuyển kho, /api/v1/lots) |
-| Bổ sung — Bạn sẽ dùng được | ô được giao / chưa được giao | chọn chi nhánh hiện đủ 5 ô theo quyền ở chi nhánh đang làm | đạt | |
-| Bổ sung — Xin điều chuyển về shop | nút ở Xem tồn | chưa làm: đề nghị KHO04 chỉ cho shop đang làm là bên xuất; xin hàng về shop cần API mới | thiếu | phiếu khác nếu cần |
-| Bổ sung — bỏ chữ giải thích thừa | | bỏ: ghi chú đăng nhập, mô tả chọn chi nhánh, tên người + đơn vị ở trang chủ (chuyển sang Tôi), mô tả thẻ cài app, gợi ý quét + chú thích ACC83 ở Xem tồn, mô tả đề nghị, mô tả Nhập mua / CTKM, gợi ý loại và chi nhánh ở CTKM, "chạm một dòng để sửa" ở Giá bán; rút gọn mô tả 5 ô, câu áp giá, câu ô nâng cao CTKM | đạt | |
 
 Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật ketoan.otchuong.com); máy local http mở được /m nhưng không cài.
 
@@ -141,5 +136,3 @@ Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật
 | 24/12/2026 | GĐ2 Xem tồn vào dev (#2578): /m/xem-ton chỉ gọi API sẵn có; quét camera và tìm mã vạch để sau |
 | 24/12/2026 | GĐ3 (gộp GĐ3–7) vào dev (#2593): quét camera, Điều chuyển, Giá bán, Nhập mua, CTKM 4 bước, điện thoại tự chuyển /m; hết giai đoạn, chờ nghiệm thu |
 | 24/12/2026 | Sửa sau GĐ3 (#2598 vào dev): CTKM trên điện thoại — người có quyền duyệt thấy đủ Ghi nháp · Gửi duyệt · Duyệt và phát hành như BH18 |
-| 24/12/2026 | Thêm phần bổ sung sau GĐ3: trang chủ theo bản vẽ, "Bạn sẽ dùng được", "Xin điều chuyển về shop", bỏ chữ giải thích thừa |
-| 24/12/2026 | Bổ sung sau GĐ3: trang chủ theo bản vẽ (việc cần làm, số chờ nhận, thanh dưới, màn Tôi, Hàng sắp hết hạn), Bạn sẽ dùng được, bỏ chữ giải thích thừa; Xin điều chuyển về shop chưa làm (cần API) |
