@@ -24,7 +24,7 @@ const GIAI_THICH = {
 
 const blank = (seq: number): PayRound => ({ seq, label: '', payDay: 15, monthOffset: 1, kind: 'salary' });
 
-/** Khối "Đợt trả lương" trên NSU09 (quyền ghi nhan-su:cai-dat-sua). */
+/** Khối "Đợt trả lương" trên NSU09 (quyền ghi nhan-su:setting-update). */
 export function DotTraLuongPanel() {
   const api = useApi();
   const can = useCan();

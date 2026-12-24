@@ -75,7 +75,7 @@ apps/web/src/layout/ten-man.ts                      (tên màn /app/hoa-don-dien
 | M1 | "Theo sổ" = phạm vi **tenant** của `ctx.secrets` (không dùng `bookId`) | P-0: một tenant là một sổ; chưa có khái niệm nhiều sổ trong một tenant |
 | M2 | Sổ giữ **mẫu số / ký hiệu / phương thức thanh toán / tự động mặc định**; chi nhánh trống ô thì dùng mặc định của sổ | Cụm website có `default_template_code`, `default_invoice_series` ở cấp cụm → chuyển 1:1 |
 | M3 | Portal gửi mail (bật, tài khoản, supplier ID, **mật khẩu**) theo **chi nhánh** | Quyết định 2; mật khẩu portal là bí mật phạm vi `branch` |
-| M4 | Quyền: `hoa-don-dien-tu:cai-dat-xem` (gán sẵn chủ đơn vị, kế toán trưởng, kế toán), `hoa-don-dien-tu:cai-dat-sua` (gán sẵn chủ đơn vị, kế toán trưởng; rủi ro cao). Vai trò khác: admin gán ở màn phân quyền | Quyết định 3 |
+| M4 | Quyền: `hoa-don-dien-tu:setting-read` (gán sẵn chủ đơn vị, kế toán trưởng, kế toán), `hoa-don-dien-tu:setting-update` (gán sẵn chủ đơn vị, kế toán trưởng; rủi ro cao). Vai trò khác: admin gán ở màn phân quyền | Quyết định 3 |
 | M5 | Mã màn **THUE03**, nhóm Thuế | THUE01 / THUE02 đã dùng |
 | M6 | Một sổ một MST. Hai cụm website khác MST trỏ cùng một sổ → S-HD-5 báo xung đột, không gộp | P-0 (một sổ = một pháp nhân) |
 | M7 | Danh sách người dùng + mức quyền của cụm website **không** chuyển — thay bằng quyền open-ketoan | Quyết định 3 |

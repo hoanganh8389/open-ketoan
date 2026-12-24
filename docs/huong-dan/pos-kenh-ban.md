@@ -8,9 +8,9 @@ Menu **Bán lẻ máy POS** → **Kênh bán hàng** (`/app/pos/kenh-ban`). Xem 
 
 | Nút | Quyền | Mặc định có |
 |---|---|---|
-| Thêm | `pos:kenh-ban-lap` | chủ đơn vị, kế toán trưởng, kế toán |
-| Sửa, Dùng lại | `pos:kenh-ban-sua` | chủ đơn vị, kế toán trưởng, kế toán |
-| Ngừng dùng | `pos:kenh-ban-xoa` | chủ đơn vị, kế toán trưởng |
+| Thêm | `pos:sales-channel-create` | chủ đơn vị, kế toán trưởng, kế toán |
+| Sửa, Dùng lại | `pos:sales-channel-update` | chủ đơn vị, kế toán trưởng, kế toán |
+| Ngừng dùng | `pos:sales-channel-delete` | chủ đơn vị, kế toán trưởng |
 | Thẻ Bán hàng theo kênh | `pos:report` | chủ đơn vị, kế toán trưởng, kế toán, người xem |
 
 ## Danh mục kênh

@@ -21,7 +21,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Xem: nhan-su:thue-tncn-xem. Lập / tính lại / huỷ nháp: :thue-tncn-lap. Ghi sổ / bỏ ghi sổ: :thue-tncn-duyet (kế toán trưởng, chủ). Quyết toán cho cả đơn vị: người có phạm vi chi nhánh bị 403. Không quyền → ẩn nút."
+      "answer": "Xem: nhan-su:personal-income-tax-read. Lập / tính lại / huỷ nháp: :thue-tncn-lap. Ghi sổ / bỏ ghi sổ: :thue-tncn-duyet (kế toán trưởng, chủ). Quyết toán cho cả đơn vị: người có phạm vi chi nhánh bị 403. Không quyền → ẩn nút."
     },
     {
       "id": "Q-CHUNG-02",

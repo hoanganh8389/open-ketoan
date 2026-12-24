@@ -2,9 +2,9 @@
 // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-044: kiểu và tiện ích màn BH06 (đóng góp)
 
 export const M = '/api/v1/m/xuat-dieu-chinh';
-export const P_XEM = 'xuat-dieu-chinh:phieu-xem';
-export const P_LAP = 'xuat-dieu-chinh:phieu-lap';
-export const P_HUY = 'xuat-dieu-chinh:phieu-huy';
+export const P_XEM = 'xuat-dieu-chinh:voucher-read';
+export const P_LAP = 'xuat-dieu-chinh:voucher-create';
+export const P_HUY = 'xuat-dieu-chinh:voucher-cancel';
 
 export type Line = {
   lineKey: string; sku: string; name: string; unit: string; unitRatio: number; unitQty: number; qty: number; baseUnit: string;
@@ -28,6 +28,10 @@ export type HangInfo = {
 export type Reason = { code: string; name: string; kind: string; isActive: boolean };
 
 export const STATUS: Record<string, string> = { draft: 'Nháp', posted: 'Đã ghi sổ', cancelled: 'Đã huỷ', pending: 'Chờ định khoản', error: 'Lỗi định khoản' };
+// [2026-12-23 02:15 PM Nguyễn Văn Thủy] LOI-HDSD-#4 — phiếu đã lưu nhưng sổ còn chờ định khoản / lỗi định khoản (chưa bút toán, chưa trừ kho) thì ghi đúng trạng thái sổ (đóng góp)
+/** Chữ trạng thái của phiếu: đã lưu mà sổ chưa định khoản → "Chờ định khoản" / "Lỗi định khoản". */
+export const statusText = (p: { status: string; ledgerStatus: string | null }) =>
+  (p.status === 'posted' && (p.ledgerStatus === 'pending' || p.ledgerStatus === 'error') ? STATUS[p.ledgerStatus] : STATUS[p.status]) ?? p.status;
 
 /** Lý do đã có màn riêng — không chọn ở BH06 (C13). */
 export const excluded = (code: string) => {

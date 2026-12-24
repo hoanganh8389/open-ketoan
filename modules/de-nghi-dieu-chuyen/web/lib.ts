@@ -2,9 +2,9 @@
 // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-056: kiểu dùng chung màn đề nghị điều chuyển (đóng góp)
 
 export const M = '/api/v1/m/de-nghi-dieu-chuyen';
-export const P_XEM = 'de-nghi-dieu-chuyen:xem';
-export const P_LAP = 'de-nghi-dieu-chuyen:lap';
-export const P_DUYET = 'de-nghi-dieu-chuyen:duyet';
+export const P_XEM = 'de-nghi-dieu-chuyen:request-read';
+export const P_LAP = 'de-nghi-dieu-chuyen:request-create';
+export const P_DUYET = 'de-nghi-dieu-chuyen:request-approve';
 /** Lập phiếu chuyển kho KHO01 (POST /api/v1/kho/transfers) bằng phiên người duyệt. */
 export const KHO_TRANSFERS = '/api/v1/kho/transfers';
 

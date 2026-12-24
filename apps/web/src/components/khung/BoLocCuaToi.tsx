@@ -9,11 +9,15 @@
  * - Lõi đọc / ghi qua action `core.me.meta.list` / `core.me.meta.set`. Từ BL-22 hai action này đi máy chủ (`boLocMayChu`, `lib/tuy-chon-may-chu.ts`):
  *   đăng nhập máy khác vẫn thấy bộ lọc của mình. `boLocCall` (bộ nhớ trình duyệt, trước BL-22) chỉ còn để đọc bản cũ khi chuyển lên máy chủ.
  *   Bộ lọc dùng chung của đơn vị (`core.views.shared.*`, BL-28) cũng đi máy chủ: ai cũng đọc, người có `settings:write` lưu / xoá; máy chủ lọc theo vai.
- *   Chọn vai khi lưu (`SharedRolesProvider` của lõi) bật khi app lên bản lõi có open-silk #895.
+ *   Chọn vai khi lưu dùng chung: `SharedRolesProvider` của lõi nhận danh sách vai (`vaiChiaSe`); ô chọn, nhãn vai và kiểm vai ở máy chủ là của lõi.
  * [2026-12-22 09:07 AM Võ Hoàng] BL-28 — nối bộ lọc dùng chung của lõi qua máy chủ (UAT80) (đóng góp)
+ * [2026-12-23 09:26 AM Võ Hoàng] BL-28 — ô chọn vai khi chia sẻ: bọc `SavedViews` bằng `SharedRolesProvider` (lõi 0.9.11), vai lấy từ ROLES có sẵn, nhãn qua khoá `ketoan:erp.role.*` (UAT80) (đóng góp)
  */
 import { useMemo } from 'react';
-import { SavedViews } from '@bizcity/web-shell/components';
+import { ROLES } from '@ketoan/contracts';
+import { SavedViews, SharedRolesProvider } from '@bizcity/web-shell/components';
+import { useT, type ShellT } from '@bizcity/web-shell/i18n';
+import type { RoleOption } from '@bizcity/web-shell/saved-views-model';
 import { useAuth } from '@/lib/auth';
 import { boLocMayChu, KHOA_BO_LOC, mayChu, type KhoMay } from '@/lib/tuy-chon-may-chu';
 import type { ScreenMeta } from '@bizcity/web-shell/model';
@@ -58,10 +62,24 @@ function khoTrinhDuyet(): KhoMay | null {
   try { return window.localStorage; } catch { /* nuot-loi: trình duyệt chặn bộ nhớ — máy chủ vẫn là nguồn chính */ return null; }
 }
 
+/**
+ * Vai đưa vào ô chọn khi chia sẻ bộ lọc: đúng các vai hệ thống của app (`ROLES`), nhãn theo ngôn ngữ đang dùng.
+ * Chỉ để hiển thị: máy chủ lõi kiểm vai có thật khi lưu và lọc theo vai khi đọc.
+ */
+export function vaiChiaSe(t: ShellT): RoleOption[] {
+  return Object.values(ROLES).map((key) => ({ key, label: t(`ketoan:erp.role.${key}`) }));
+}
+
 /** Nút "Bộ lọc của tôi ▾" của lõi cho một màn danh sách. `search` = chuỗi query đang xem; `onSearch` nhận chuỗi của bộ lọc được chọn. */
 export function BoLocCuaToi({ meta, search, onSearch }: { meta: ScreenMeta; search: string; onSearch: (s: string) => void }) {
   const { user } = useAuth();
   const goc = `ketoan.views.${user?.tenant.id ?? '-'}.${user?.id ?? '-'}`;
+  const { t } = useT();
   const call = useMemo(() => boLocMayChu(mayChu, khoTrinhDuyet(), goc, meta.key), [goc, meta.key]);
-  return <SavedViews meta={meta} call={call} viewsKey={KHOA_BO_LOC} search={search} onSearch={onSearch} />;
+  const vai = useMemo(() => vaiChiaSe(t), [t]);
+  return (
+    <SharedRolesProvider roles={vai}>
+      <SavedViews meta={meta} call={call} viewsKey={KHOA_BO_LOC} search={search} onSearch={onSearch} />
+    </SharedRolesProvider>
+  );
 }

@@ -28,14 +28,14 @@ Phân hệ gọi `dangKyManHinh` ở `index.ts` của mình:
 ```ts
 dangKyManHinh({ key: 'quy.phieu-chi', ma: 'ACC52', nhom: 'Quỹ', nhan: 'Phiếu chi', duongDan: '/nghiep-vu/phieu-chi',
   thaoTac: {
-    xem:  { quyen: 'quy:phieu-chi-xem', nhan: 'Xem',  loai: 'xem' },
-    them: { quyen: 'quy:phieu-chi-lap', nhan: 'Thêm', loai: 'ghi', lenh: [{ method: 'POST', url: '/api/v1/vouchers', docType: ['payment'] }] },
+    xem:  { quyen: 'quy:payment-voucher-read', nhan: 'Xem',  loai: 'xem' },
+    them: { quyen: 'quy:payment-voucher-create', nhan: 'Thêm', loai: 'ghi', lenh: [{ method: 'POST', url: '/api/v1/vouchers', docType: ['payment'] }] },
     // goc: quyền gốc RỦI RO CAO lệnh vẫn đòi (không mượn được) — HT12 nhắc "cần kèm"
   } });
 ```
 - Mỗi `quyen` khai ở `permissions[]` của manifest phân hệ (HT12 tự hiện). Hiện 62 màn, 198 thao tác, 8 phân hệ.
 - **Kéo theo** (không ai mất quyền): `loai` quyết định quyền gốc kéo theo quyền chi tiết — xem ← `documents:read`, ghi / huỷ ← `documents:write`, xuất ← `reports:read` — mượn cơ chế `registerDocumentType` của lõi bằng khoá giả `man-hinh:<màn>:<thao tác>` (không sửa lõi).
-- `GET /api/v1/man-hinh`: danh sách màn + thao tác + quyền (giao diện ẩn menu / nút; HT12 dựng lưới). (đề xuất, chưa có trong mã)
+- `GET /api/v1/permissions`: danh sách màn + thao tác + quyền (giao diện ẩn menu / nút; HT12 dựng lưới). (đề xuất, chưa có trong mã)
 
 ### B. Máy chủ gác lệnh
 Hai cách, phân hệ chọn theo lệnh:
@@ -96,12 +96,12 @@ Không sửa `packages/*`.
 | # | Thao tác | Mong đợi |
 |---|---|---|
 | 1 | Kế toán thường (không vai trò thêm) dùng mọi màn | Như hôm nay — mọi nút, mọi chi nhánh |
-| 2 | Vai trò Hạn chế "Cấm `quy:phieu-chi-lap`" → lập phiếu chi | 403 "Không có quyền "Thêm" ở màn Phiếu chi"; phiếu thu vẫn lập được; nút Thêm ở Phiếu chi ẩn |
-| 3 | Vai trò nền Người xem + Cho riêng `quy:phieu-thu-lap` | Lập phiếu thu được; phiếu chi 403 |
-| 4 | Cho riêng `he-thong:nguoi-dung-them` (cần kèm `users:write`) | Vẫn 403; HT12 hiện "+ users:write" |
-| 5 | Cấm `documents:write` + Cho `quy:phieu-thu-lap` | 403 (Cấm quyền gốc thắng) |
-| 6 | Cấm `ke-toan:ket-chuyen-xem` → mở Kết chuyển | Menu ẩn; gọi API đọc → 403 |
-| 7 | Cấm `ban-hang:hoa-don-sua` → gửi lại phiếu bán cùng `docKey` | 403 "Sửa ở màn Phiếu bán hàng"; lập phiếu mới được |
+| 2 | Vai trò Hạn chế "Cấm `quy:payment-voucher-create`" → lập phiếu chi | 403 "Không có quyền "Thêm" ở màn Phiếu chi"; phiếu thu vẫn lập được; nút Thêm ở Phiếu chi ẩn |
+| 3 | Vai trò nền Người xem + Cho riêng `quy:receipt-voucher-create` | Lập phiếu thu được; phiếu chi 403 |
+| 4 | Cho riêng `he-thong:user-create` (cần kèm `users:write`) | Vẫn 403; HT12 hiện "+ users:write" |
+| 5 | Cấm `documents:write` + Cho `quy:receipt-voucher-create` | 403 (Cấm quyền gốc thắng) |
+| 6 | Cấm `ke-toan:closing-read` → mở Kết chuyển | Menu ẩn; gọi API đọc → 403 |
+| 7 | Cấm `ban-hang:invoice-update` → gửi lại phiếu bán cùng `docKey` | 403 "Sửa ở màn Phiếu bán hàng"; lập phiếu mới được |
 | 8 | Gán "Kế toán tại CN01" cho Người xem | Alt+B cố định CN01; lập ở CN02 → 403 `BRANCH_OUT_OF_SCOPE` |
 | 9 | Gán "Lập kiểm kê tại CN01" + "Kế toán tại CN02" | Alt+B: CN01, CN02; ở CN01 chỉ Thêm / Sửa kiểm kê; ở CN02 đủ nút; chuyển kho xuất CN01 → 403 |
 | 10 | Kế toán + Hạn chế "Cấm lập phiếu chi" tại CN02 | Phạm vi mọi chi nhánh; phiếu chi ở CN02 → 403, ở CN01 được; nút Thêm ẩn khi làm việc ở CN02 |
@@ -185,7 +185,7 @@ GĐ3 đã chạy trên nhánh ở máy (`feat/phan-quyen-pham-vi-chi-nhanh`, ch�
 ## 14. GĐ4 — hook đăng ký quyền cho module mới (`modules/<key>`) (có mã trên nhánh, chờ chốt)
 <!-- [2026-11-17 03:30 PM khanhtd] NT-HT-003 — GĐ4: module mới khai màn × thao tác ở manifest và tra chi nhánh bản ghi ở action (bậc 4, chủ dự án chốt) -->
 
-**Vấn đề.** Module mới không import `apps/*` nên không gọi được `dangKyManHinh` (H2) và `dangKyChiNhanhBanGhi` (H7): màn của module không lên lưới HT12 theo màn, danh sách màn của `GET /api/v1/man-hinh` không có màn module, và lệnh theo mã của module chưa giới hạn được theo chi nhánh. Yêu cầu chủ dự án: "AI code một menu mới, tự nó register vào luôn; CRUD xoá sửa cũng thế".
+**Vấn đề.** Module mới không import `apps/*` nên không gọi được `dangKyManHinh` (H2) và `dangKyChiNhanhBanGhi` (H7): màn của module không lên lưới HT12 theo màn, danh sách màn của `GET /api/v1/permissions` không có màn module, và lệnh theo mã của module chưa giới hạn được theo chi nhánh. Yêu cầu chủ dự án: "AI code một menu mới, tự nó register vào luôn; CRUD xoá sửa cũng thế".
 
 **Thiết kế đề xuất** — chỉ thêm, không đổi gì đã có (hợp đồng `bizcity_module@1` tăng bản phụ theo [VERSIONING](../../standard/VERSIONING.md)):
 

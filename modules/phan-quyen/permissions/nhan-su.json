@@ -1,0 +1,1320 @@
+{
+  "$schema": "./_schema.json",
+  "module": "nhan-su",
+  "label": "Nhân sự",
+  "groups": [
+    {
+      "key": "employee",
+      "label": "Hồ sơ nhân viên",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "nhan-su:employee-read",
+          "action": "read",
+          "label": "Hồ sơ nhân viên — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:employee-create",
+          "action": "create",
+          "label": "Hồ sơ nhân viên — thêm",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:employee-update",
+          "action": "update",
+          "label": "Hồ sơ nhân viên — sửa, ngừng dùng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "bank-account",
+      "label": "Đổi số tài khoản nhận lương",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "nhan-su:bank-account-approve",
+          "action": "approve",
+          "label": "Số tài khoản nhận lương — duyệt / từ chối yêu cầu đổi",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        }
+      ],
+      "workflow": {
+        "note": [
+          "Yêu cầu đổi số tài khoản (tài liệu nghiệp vụ lương §5.1 bước 2) — bizcity_document@1 §5, documents.workflow; CANON R-WF-15.",
+          "Lõi quyết định chuyển và tách nhiệm (sod: người gửi không tự duyệt — mã NS_STK_SOD qua api/quy-trinh.ts).",
+          "Gửi là chờ duyệt ngay; từ chối thuộc nhóm draft (lõi cần ≥ 1 trạng thái draft), như luồng đơn từ."
+        ],
+        "type": "nhan-su.doi-stk",
+        "label": "Yêu cầu đổi số tài khoản",
+        "states": {
+          "submitted": {
+            "group": "pending",
+            "label": "Chờ duyệt"
+          },
+          "approved": {
+            "group": "approved",
+            "label": "Đã duyệt"
+          },
+          "rejected": {
+            "group": "draft",
+            "label": "Đã từ chối"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "duyet": {
+            "title": "Duyệt",
+            "from": [
+              "submitted"
+            ],
+            "to": "approved",
+            "permission": "nhan-su:bank-account-approve",
+            "sod": true
+          },
+          "tu-choi": {
+            "title": "Từ chối",
+            "from": [
+              "submitted"
+            ],
+            "to": "rejected",
+            "permission": "nhan-su:bank-account-approve",
+            "requires": [
+              "reason"
+            ]
+          },
+          "huy": {
+            "title": "Huỷ",
+            "from": [
+              "submitted"
+            ],
+            "to": "cancelled",
+            "permission": "nhan-su:employee-update",
+            "requires": [
+              "reason"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "key": "labor-contract",
+      "label": "Hợp đồng lao động",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "nhan-su:labor-contract-read",
+          "action": "read",
+          "label": "Hợp đồng lao động — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:labor-contract-create",
+          "action": "create",
+          "label": "Hợp đồng lao động — thêm, sửa bản nháp",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:labor-contract-approve",
+          "action": "approve",
+          "label": "Hợp đồng lao động — duyệt (có hiệu lực)",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:labor-contract-cancel",
+          "action": "cancel",
+          "label": "Hợp đồng lao động — huỷ bản nháp, chấm dứt",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "termination",
+      "label": "Nghỉ việc, quyết toán nghỉ việc",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "nhan-su:termination-read",
+          "action": "read",
+          "label": "Nghỉ việc — xem hồ sơ nghỉ việc, bảng quyết toán (số tiền từng người)",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:termination-create",
+          "action": "create",
+          "label": "Nghỉ việc — lập / sửa / huỷ hồ sơ nháp, cập nhật bàn giao, lập / tính / gửi duyệt / huỷ bảng quyết toán nháp",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:termination-approve",
+          "action": "approve",
+          "label": "Nghỉ việc — duyệt hồ sơ (chấm dứt hợp đồng), đóng hồ sơ; duyệt / trả lại / ghi sổ / bỏ ghi sổ bảng quyết toán",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        }
+      ],
+      "workflow": {
+        "note": [
+          "Luồng Bảng quyết toán nghỉ việc (bizcity_document@1 §5, năng lực documents.workflow, R-WF-1…7). CANON R-WF-15: module không tự viết logic duyệt.",
+          "Lõi (Workflow.plan, @bizcity/module-sdk) quyết định chuyển: trạng thái, cấp duyệt, quyền, lý do, tách nhiệm người tính.",
+          "Action nhan-su ghi trạng thái và nộp sổ: api/duyet-luong.ts, api/bang-luong.ts (huỷ). Cầu nối: api/quy-trinh.ts.",
+          "approved1 không có ở CSDL: bảng lưu status = submitted + approved1_by; quy-trinh.ts suy ra (không đổi cột).",
+          "paid do chi lương tự đặt / gỡ (api/chi-luong.ts) theo số còn phải chi — không phải thao tác người dùng nên không khai chuyển.",
+          "Tách nhiệm D044-7 rộng hơn sod của lõi: lõi chặn người tính lại lần cuối (createdBy); người gửi duyệt và người duyệt cấp 1",
+          "do duyet-luong.ts chặn thêm (NS_BL_SOD) — đề xuất lõi ở docs/learning/obs-0005.json.",
+          "Quyền theo action hiện có: bỏ ghi sổ dùng nghi-viec-duyet, huỷ dùng nghi-viec-lap."
+        ],
+        "type": "nhan-su.quyet-toan-nghi-viec",
+        "label": "Bảng quyết toán nghỉ việc",
+        "states": {
+          "draft": {
+            "group": "draft",
+            "label": "Nháp"
+          },
+          "submitted": {
+            "group": "pending",
+            "label": "Chờ duyệt"
+          },
+          "approved1": {
+            "group": "pending",
+            "label": "Đã duyệt cấp 1"
+          },
+          "approved": {
+            "group": "approved",
+            "label": "Đã duyệt"
+          },
+          "posted": {
+            "group": "in_progress",
+            "label": "Đã ghi sổ"
+          },
+          "paid": {
+            "group": "done",
+            "label": "Đã chi"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "gui-duyet": {
+            "title": "Gửi duyệt",
+            "from": [
+              "draft"
+            ],
+            "to": "submitted",
+            "permission": "nhan-su:termination-create"
+          },
+          "duyet": {
+            "title": "Duyệt",
+            "levels": [
+              {
+                "from": "submitted",
+                "to": "approved1",
+                "permission": "nhan-su:termination-approve"
+              },
+              {
+                "from": "approved1",
+                "to": "approved",
+                "permission": "nhan-su:termination-approve"
+              }
+            ],
+            "sod": true
+          },
+          "tra-lai": {
+            "title": "Trả lại",
+            "from": [
+              "submitted",
+              "approved1",
+              "approved"
+            ],
+            "to": "draft",
+            "permission": "nhan-su:termination-approve",
+            "requires": [
+              "reason"
+            ]
+          },
+          "ghi-so": {
+            "title": "Ghi sổ",
+            "from": [
+              "approved"
+            ],
+            "to": "posted",
+            "permission": "nhan-su:termination-approve",
+            "ledger": true
+          },
+          "bo-ghi-so": {
+            "title": "Bỏ ghi sổ",
+            "from": [
+              "posted"
+            ],
+            "to": "draft",
+            "permission": "nhan-su:termination-approve",
+            "requires": [
+              "reason"
+            ],
+            "ledger": true
+          },
+          "huy": {
+            "title": "Huỷ",
+            "from": [
+              "draft"
+            ],
+            "to": "cancelled",
+            "permission": "nhan-su:termination-create",
+            "requires": [
+              "reason"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "key": "timesheet",
+      "label": "Bảng công, ca làm việc",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "nhan-su:timesheet-read",
+          "action": "read",
+          "label": "Chấm công, đơn từ, ca — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:timesheet-create",
+          "action": "create",
+          "label": "Chấm công — lập bảng công, sửa ngày công, lập / huỷ đơn, khai ca",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:timesheet-approve",
+          "action": "approve",
+          "label": "Chấm công — duyệt / từ chối đơn, chốt / mở lại / huỷ bảng công",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        }
+      ],
+      "workflow": {
+        "note": [
+          "Luồng bảng công một chi nhánh × một kỳ (bizcity_document@1 §5, documents.workflow; CANON R-WF-15).",
+          "Lõi quyết định chuyển; action ghi trạng thái và kiểm nghiệp vụ (đơn chờ duyệt, trần công, phép năm, bảng lương đã khoá): api/cham-cong.ts."
+        ],
+        "type": "nhan-su.bang-cong",
+        "label": "Bảng công",
+        "states": {
+          "open": {
+            "group": "draft",
+            "label": "Đang chấm"
+          },
+          "closed": {
+            "group": "done",
+            "label": "Đã chốt"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "chot": {
+            "title": "Chốt công",
+            "from": [
+              "open"
+            ],
+            "to": "closed",
+            "permission": "nhan-su:timesheet-approve"
+          },
+          "mo-lai": {
+            "title": "Mở lại công",
+            "from": [
+              "closed"
+            ],
+            "to": "open",
+            "permission": "nhan-su:timesheet-approve",
+            "requires": [
+              "reason"
+            ]
+          },
+          "huy": {
+            "title": "Huỷ",
+            "from": [
+              "open"
+            ],
+            "to": "cancelled",
+            "permission": "nhan-su:timesheet-approve",
+            "requires": [
+              "reason"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "key": "leave-request",
+      "label": "Đơn từ (nghỉ, làm thêm)",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [],
+      "workflow": {
+        "note": [
+          "Luồng đơn từ (phép, việc riêng, ốm, làm thêm, quên chấm công…) — bizcity_document@1 §5, documents.workflow; CANON R-WF-15.",
+          "Lõi quyết định chuyển và tách nhiệm (sod: người lập không tự duyệt — mã NS_DT_SOD giữ nguyên qua api/quy-trinh.ts).",
+          "Đơn lập ra là chờ duyệt ngay (không có nháp); từ chối thuộc nhóm draft như yêu cầu thanh toán của lõi (lõi cần ≥ 1 trạng thái draft)."
+        ],
+        "type": "nhan-su.don-tu",
+        "label": "Đơn",
+        "states": {
+          "submitted": {
+            "group": "pending",
+            "label": "Chờ duyệt"
+          },
+          "approved": {
+            "group": "approved",
+            "label": "Đã duyệt"
+          },
+          "rejected": {
+            "group": "draft",
+            "label": "Đã từ chối"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "duyet": {
+            "title": "Duyệt",
+            "from": [
+              "submitted"
+            ],
+            "to": "approved",
+            "permission": "nhan-su:timesheet-approve",
+            "sod": true
+          },
+          "tu-choi": {
+            "title": "Từ chối",
+            "from": [
+              "submitted"
+            ],
+            "to": "rejected",
+            "permission": "nhan-su:timesheet-approve",
+            "requires": [
+              "reason"
+            ]
+          },
+          "huy": {
+            "title": "Huỷ",
+            "from": [
+              "submitted",
+              "approved"
+            ],
+            "to": "cancelled",
+            "permission": "nhan-su:timesheet-create",
+            "requires": [
+              "reason"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "key": "annual-leave",
+      "label": "Phép năm",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "nhan-su:annual-leave-read",
+          "action": "read",
+          "label": "Phép năm — xem sổ phép, phiếu điều chỉnh",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:annual-leave-create",
+          "action": "create",
+          "label": "Phép năm — lập / huỷ phiếu điều chỉnh chờ duyệt",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:annual-leave-approve",
+          "action": "approve",
+          "label": "Phép năm — duyệt / huỷ phiếu điều chỉnh đã duyệt, chốt / mở lại phép năm",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "payroll",
+      "label": "Bảng lương",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "nhan-su:confidential-salary-read",
+          "action": "confidential-salary-read",
+          "label": "Lương nhóm bảo mật — xem số chi tiết",
+          "risk": "high",
+          "roles": [
+            "owner"
+          ]
+        }
+      ],
+      "workflow": {
+        "note": [
+          "Luồng Bảng lương (bizcity_document@1 §5, năng lực documents.workflow, R-WF-1…7). CANON R-WF-15: module không tự viết logic duyệt.",
+          "Lõi (Workflow.plan, @bizcity/module-sdk) quyết định chuyển: trạng thái, cấp duyệt, quyền, lý do, tách nhiệm người tính.",
+          "Action nhan-su ghi trạng thái và nộp sổ: api/duyet-luong.ts, api/bang-luong.ts (huỷ). Cầu nối: api/quy-trinh.ts.",
+          "approved1 không có ở CSDL: bảng lưu status = submitted + approved1_by; quy-trinh.ts suy ra (không đổi cột).",
+          "paid do chi lương tự đặt / gỡ (api/chi-luong.ts) theo số còn phải chi — không phải thao tác người dùng nên không khai chuyển.",
+          "Tách nhiệm D044-7 rộng hơn sod của lõi: lõi chặn người tính lại lần cuối (createdBy); người gửi duyệt và người duyệt cấp 1",
+          "do duyet-luong.ts chặn thêm (NS_BL_SOD) — đề xuất lõi ở docs/learning/obs-0005.json."
+        ],
+        "type": "nhan-su.bang-luong",
+        "label": "Bảng lương",
+        "states": {
+          "draft": {
+            "group": "draft",
+            "label": "Nháp"
+          },
+          "submitted": {
+            "group": "pending",
+            "label": "Chờ duyệt"
+          },
+          "approved1": {
+            "group": "pending",
+            "label": "Đã duyệt cấp 1"
+          },
+          "approved": {
+            "group": "approved",
+            "label": "Đã duyệt"
+          },
+          "posted": {
+            "group": "in_progress",
+            "label": "Đã ghi sổ"
+          },
+          "paid": {
+            "group": "done",
+            "label": "Đã chi"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "gui-duyet": {
+            "title": "Gửi duyệt",
+            "from": [
+              "draft"
+            ],
+            "to": "submitted",
+            "permission": "nhan-su:payroll-create"
+          },
+          "duyet": {
+            "title": "Duyệt",
+            "levels": [
+              {
+                "from": "submitted",
+                "to": "approved1",
+                "permission": "nhan-su:payroll-approve"
+              },
+              {
+                "from": "approved1",
+                "to": "approved",
+                "permission": "nhan-su:payroll-approve"
+              }
+            ],
+            "sod": true
+          },
+          "tra-lai": {
+            "title": "Trả lại",
+            "from": [
+              "submitted",
+              "approved1",
+              "approved"
+            ],
+            "to": "draft",
+            "permission": "nhan-su:payroll-approve",
+            "requires": [
+              "reason"
+            ]
+          },
+          "ghi-so": {
+            "title": "Ghi sổ",
+            "from": [
+              "approved"
+            ],
+            "to": "posted",
+            "permission": "nhan-su:payroll-approve",
+            "ledger": true
+          },
+          "bo-ghi-so": {
+            "title": "Bỏ ghi sổ",
+            "from": [
+              "posted"
+            ],
+            "to": "draft",
+            "permission": "nhan-su:payroll-unapprove",
+            "requires": [
+              "reason"
+            ],
+            "ledger": true
+          },
+          "huy": {
+            "title": "Huỷ",
+            "from": [
+              "draft"
+            ],
+            "to": "cancelled",
+            "permission": "nhan-su:payroll-cancel",
+            "requires": [
+              "reason"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "key": "productivity-pay",
+      "label": "Lương năng suất cửa hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "nhan-su:productivity-pay-read",
+          "action": "read",
+          "label": "Lương năng suất — xem quỹ năng suất cửa hàng, doanh thu, số chia từng người",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:productivity-pay-create",
+          "action": "create",
+          "label": "Lương năng suất — lập / sửa / huỷ quỹ nháp (doanh thu, chỉ tiêu, hệ số, công, giờ hỗ trợ)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:productivity-pay-approve",
+          "action": "approve",
+          "label": "Lương năng suất — duyệt / bỏ duyệt quỹ năng suất (số chia vào bảng lương tháng)",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "bonus",
+      "label": "Thưởng, lương tháng 13",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "nhan-su:bonus-read",
+          "action": "read",
+          "label": "Thưởng, lương tháng 13 — xem đợt thưởng, trích trước",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:bonus-create",
+          "action": "create",
+          "label": "Thưởng — lập / tính / gửi duyệt / huỷ đợt thưởng nháp, lập phiếu trích trước (ghi sổ ngay)",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:bonus-approve",
+          "action": "approve",
+          "label": "Thưởng — duyệt / trả lại / ghi sổ / bỏ ghi sổ đợt thưởng, huỷ phiếu trích trước",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        }
+      ],
+      "workflow": {
+        "note": [
+          "Luồng Đợt thưởng (bizcity_document@1 §5, năng lực documents.workflow, R-WF-1…7). CANON R-WF-15: module không tự viết logic duyệt.",
+          "Lõi (Workflow.plan, @bizcity/module-sdk) quyết định chuyển: trạng thái, cấp duyệt, quyền, lý do, tách nhiệm người tính.",
+          "Action nhan-su ghi trạng thái và nộp sổ: api/duyet-luong.ts, api/bang-luong.ts (huỷ). Cầu nối: api/quy-trinh.ts.",
+          "approved1 không có ở CSDL: bảng lưu status = submitted + approved1_by; quy-trinh.ts suy ra (không đổi cột).",
+          "paid do chi lương tự đặt / gỡ (api/chi-luong.ts) theo số còn phải chi — không phải thao tác người dùng nên không khai chuyển.",
+          "Tách nhiệm D044-7 rộng hơn sod của lõi: lõi chặn người tính lại lần cuối (createdBy); người gửi duyệt và người duyệt cấp 1",
+          "do duyet-luong.ts chặn thêm (NS_BL_SOD) — đề xuất lõi ở docs/learning/obs-0005.json.",
+          "Quyền theo action hiện có: bỏ ghi sổ dùng thuong-duyet, huỷ dùng thuong-lap."
+        ],
+        "type": "nhan-su.dot-thuong",
+        "label": "Đợt thưởng",
+        "states": {
+          "draft": {
+            "group": "draft",
+            "label": "Nháp"
+          },
+          "submitted": {
+            "group": "pending",
+            "label": "Chờ duyệt"
+          },
+          "approved1": {
+            "group": "pending",
+            "label": "Đã duyệt cấp 1"
+          },
+          "approved": {
+            "group": "approved",
+            "label": "Đã duyệt"
+          },
+          "posted": {
+            "group": "in_progress",
+            "label": "Đã ghi sổ"
+          },
+          "paid": {
+            "group": "done",
+            "label": "Đã chi"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "gui-duyet": {
+            "title": "Gửi duyệt",
+            "from": [
+              "draft"
+            ],
+            "to": "submitted",
+            "permission": "nhan-su:bonus-create"
+          },
+          "duyet": {
+            "title": "Duyệt",
+            "levels": [
+              {
+                "from": "submitted",
+                "to": "approved1",
+                "permission": "nhan-su:bonus-approve"
+              },
+              {
+                "from": "approved1",
+                "to": "approved",
+                "permission": "nhan-su:bonus-approve"
+              }
+            ],
+            "sod": true
+          },
+          "tra-lai": {
+            "title": "Trả lại",
+            "from": [
+              "submitted",
+              "approved1",
+              "approved"
+            ],
+            "to": "draft",
+            "permission": "nhan-su:bonus-approve",
+            "requires": [
+              "reason"
+            ]
+          },
+          "ghi-so": {
+            "title": "Ghi sổ",
+            "from": [
+              "approved"
+            ],
+            "to": "posted",
+            "permission": "nhan-su:bonus-approve",
+            "ledger": true
+          },
+          "bo-ghi-so": {
+            "title": "Bỏ ghi sổ",
+            "from": [
+              "posted"
+            ],
+            "to": "draft",
+            "permission": "nhan-su:bonus-approve",
+            "requires": [
+              "reason"
+            ],
+            "ledger": true
+          },
+          "huy": {
+            "title": "Huỷ",
+            "from": [
+              "draft"
+            ],
+            "to": "cancelled",
+            "permission": "nhan-su:bonus-create",
+            "requires": [
+              "reason"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "key": "salary-payment",
+      "label": "Tạm ứng lương",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "nhan-su:salary-payment-read",
+          "action": "read",
+          "label": "Chi lương, nộp BH / thuế — xem, đối chiếu",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:salary-payment-create",
+          "action": "create",
+          "label": "Chi lương, tạm ứng, nộp BH / KPCĐ / thuế — lập phiếu (ghi sổ)",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:salary-payment-cancel",
+          "action": "cancel",
+          "label": "Chi lương, nộp — huỷ phiếu (đảo bút toán)",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "payment-order",
+      "label": "Duyệt lệnh chi lương",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "nhan-su:payment-order-approve",
+          "action": "approve",
+          "label": "Lệnh chi lương — duyệt cấp 1 (kế toán trưởng), trả lại người lập",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:payment-order-approve-final",
+          "action": "approve-final",
+          "label": "Lệnh chi lương — duyệt cấp 2 (chủ đơn vị / giám đốc tài chính)",
+          "risk": "high",
+          "roles": [
+            "owner"
+          ]
+        }
+      ],
+      "workflow": {
+        "note": [
+          "Lệnh chi lương (tài liệu nghiệp vụ lương §5.1 bước 3–5; phiếu NT-NS-001) — bizcity_document@1 §5, documents.workflow; CANON R-WF-15.",
+          "Duyệt hai cấp, mỗi cấp một quyền: cấp 1 kế toán trưởng (lenh-chi-duyet), cấp 2 chủ đơn vị / giám đốc tài chính (lenh-chi-duyet-2).",
+          "Lõi chặn người lập tự duyệt (sod); người đã duyệt cấp 1 không duyệt tiếp cấp 2 do api/lenh-chi.ts chặn (NS_LC_SOD) — như bảng lương (obs-0005).",
+          "approved1 không có ở CSDL: lệnh lưu status = submitted + approved1_by; api/lenh-chi.ts suy ra (như bảng lương).",
+          "\"Đã chuyển\" chạm sổ: sinh phiếu chi lương từng dòng (api/lenh-chi.ts#daChuyen)."
+        ],
+        "type": "nhan-su.lenh-chi",
+        "label": "Lệnh chi lương",
+        "states": {
+          "draft": {
+            "group": "draft",
+            "label": "Nháp"
+          },
+          "submitted": {
+            "group": "pending",
+            "label": "Chờ duyệt cấp 1"
+          },
+          "approved1": {
+            "group": "pending",
+            "label": "Chờ duyệt cấp 2"
+          },
+          "approved": {
+            "group": "approved",
+            "label": "Đã duyệt — chờ chuyển"
+          },
+          "transferred": {
+            "group": "done",
+            "label": "Đã chuyển, đã ghi sổ"
+          },
+          "bounced": {
+            "group": "cancelled",
+            "label": "Ngân hàng trả về"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "gui-duyet": {
+            "title": "Gửi duyệt",
+            "from": [
+              "draft"
+            ],
+            "to": "submitted",
+            "permission": "nhan-su:salary-payment-create"
+          },
+          "duyet": {
+            "title": "Duyệt",
+            "levels": [
+              {
+                "from": "submitted",
+                "to": "approved1",
+                "permission": "nhan-su:payment-order-approve"
+              },
+              {
+                "from": "approved1",
+                "to": "approved",
+                "permission": "nhan-su:payment-order-approve-final"
+              }
+            ],
+            "sod": true
+          },
+          "tra-lai": {
+            "title": "Trả lại",
+            "from": [
+              "submitted",
+              "approved1",
+              "approved"
+            ],
+            "to": "draft",
+            "permission": "nhan-su:payment-order-approve",
+            "requires": [
+              "reason"
+            ]
+          },
+          "da-chuyen": {
+            "title": "Ghi đã chuyển",
+            "from": [
+              "approved"
+            ],
+            "to": "transferred",
+            "permission": "nhan-su:salary-payment-create",
+            "ledger": true
+          },
+          "tra-ve": {
+            "title": "Ngân hàng trả về",
+            "from": [
+              "transferred"
+            ],
+            "to": "bounced",
+            "permission": "nhan-su:salary-payment-cancel",
+            "requires": [
+              "reason"
+            ],
+            "ledger": true
+          },
+          "huy": {
+            "title": "Huỷ",
+            "from": [
+              "draft"
+            ],
+            "to": "cancelled",
+            "permission": "nhan-su:salary-payment-create",
+            "requires": [
+              "reason"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "key": "personal-income-tax",
+      "label": "Thuế TNCN, tờ khai, quyết toán năm",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "nhan-su:personal-income-tax-read",
+          "action": "read",
+          "label": "Thuế TNCN — xem bảng kê đã khấu trừ, cam kết / uỷ quyền, quyết toán năm (thu nhập từng người)",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:personal-income-tax-create",
+          "action": "create",
+          "label": "Thuế TNCN — lưu cam kết / uỷ quyền, lập / tính lại / huỷ quyết toán năm nháp",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:personal-income-tax-approve",
+          "action": "approve",
+          "label": "Thuế TNCN — ghi sổ / bỏ ghi sổ quyết toán năm, ghi nhận / huỷ lần nộp tờ khai 05/KK-TNCN",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "setting",
+      "label": "Cài đặt nhân sự – lương",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "nhan-su:insurance-unit-update",
+          "action": "insurance-unit-update",
+          "label": "Đơn vị BHXH — thêm / sửa (mã đơn vị, cơ quan nhận, chi nhánh nộp chung)",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:setting-update",
+          "action": "update",
+          "label": "Cài đặt nhân sự – lương — khai danh mục vùng lương (sửa vùng pháp lý đổi vùng của hồ sơ gắn mục), đợt trả lương",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "contractor-payroll",
+      "label": "Chi cộng tác viên, thuê ngoài",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "nhan-su:payroll-read",
+          "action": "payroll-read",
+          "label": "Bảng lương — xem (lương từng người)",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:payroll-create",
+          "action": "payroll-create",
+          "label": "Bảng lương — lập, nhập công, tính lại (tính thử)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:payroll-approve",
+          "action": "payroll-approve",
+          "label": "Bảng lương — duyệt, trả lại, ghi sổ",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:payroll-unapprove",
+          "action": "payroll-unapprove",
+          "label": "Bảng lương — bỏ ghi sổ (đảo bút toán, về nháp)",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        },
+        {
+          "key": "nhan-su:payroll-cancel",
+          "action": "payroll-cancel",
+          "label": "Bảng lương — huỷ bảng nháp",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        }
+      ],
+      "workflow": {
+        "note": [
+          "Luồng bảng chi thu nhập cho hồ sơ cộng tác viên (payroll_runs kind = contractor). Cùng trạng thái, cùng quyền với bảng lương (NT-NS-011 quy tắc 8, đề xuất).",
+          "Action: api/chi-ctv.ts (lập, tính, huỷ) và api/duyet-luong.ts (gửi duyệt, duyệt, trả lại, ghi sổ, bỏ ghi sổ). Cầu nối: api/quy-trinh.ts."
+        ],
+        "type": "nhan-su.chi-cong-tac-vien",
+        "label": "Bảng chi cộng tác viên",
+        "states": {
+          "draft": {
+            "group": "draft",
+            "label": "Nháp"
+          },
+          "submitted": {
+            "group": "pending",
+            "label": "Chờ duyệt"
+          },
+          "approved1": {
+            "group": "pending",
+            "label": "Đã duyệt cấp 1"
+          },
+          "approved": {
+            "group": "approved",
+            "label": "Đã duyệt"
+          },
+          "posted": {
+            "group": "in_progress",
+            "label": "Đã ghi sổ"
+          },
+          "paid": {
+            "group": "done",
+            "label": "Đã chi"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "gui-duyet": {
+            "title": "Gửi duyệt",
+            "from": [
+              "draft"
+            ],
+            "to": "submitted",
+            "permission": "nhan-su:payroll-create"
+          },
+          "duyet": {
+            "title": "Duyệt",
+            "levels": [
+              {
+                "from": "submitted",
+                "to": "approved1",
+                "permission": "nhan-su:payroll-approve"
+              },
+              {
+                "from": "approved1",
+                "to": "approved",
+                "permission": "nhan-su:payroll-approve"
+              }
+            ],
+            "sod": true
+          },
+          "tra-lai": {
+            "title": "Trả lại",
+            "from": [
+              "submitted",
+              "approved1",
+              "approved"
+            ],
+            "to": "draft",
+            "permission": "nhan-su:payroll-approve",
+            "requires": [
+              "reason"
+            ]
+          },
+          "ghi-so": {
+            "title": "Ghi sổ",
+            "from": [
+              "approved"
+            ],
+            "to": "posted",
+            "permission": "nhan-su:payroll-approve",
+            "ledger": true
+          },
+          "bo-ghi-so": {
+            "title": "Bỏ ghi sổ",
+            "from": [
+              "posted"
+            ],
+            "to": "draft",
+            "permission": "nhan-su:payroll-unapprove",
+            "requires": [
+              "reason"
+            ],
+            "ledger": true
+          },
+          "huy": {
+            "title": "Huỷ",
+            "from": [
+              "draft"
+            ],
+            "to": "cancelled",
+            "permission": "nhan-su:payroll-cancel",
+            "requires": [
+              "reason"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

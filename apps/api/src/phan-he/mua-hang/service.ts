@@ -2,7 +2,7 @@
 /**
  * Nghiệp vụ chứng từ mua hàng: lưu (máy chủ tự tính tiền, hạn, cảnh báo), gửi duyệt, duyệt (ghi sổ), duyệt ngoại lệ vượt
  * hạn mức, bỏ duyệt (huỷ chứng từ kế toán đã sinh), huỷ. Mỗi bước ghi nhật ký JSONL (log.ts).
- * Trạng thái và chuyển (ai được gửi / duyệt / bỏ duyệt / huỷ, từ trạng thái nào): purchase-document.workflow.yaml
+ * Trạng thái và chuyển (ai được gửi / duyệt / bỏ duyệt / huỷ, từ trạng thái nào): modules/phan-quyen/permissions/mua-hang.json (nhóm document · workflow)
  * (documents.workflow, PHASES 3.5) — runtime core/workflow.ts.
  */
 import { sql } from 'kysely';
@@ -11,7 +11,8 @@ import { db, type Db } from '../../db/client.js';
 import type { AuthContext } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
-import { loadWorkflow, workflowActor } from '../../core/workflow.js';
+import { workflowActor } from '../../core/workflow.js';
+import { workflowOf } from '../../modules/access/workflows.js';
 import { documentService } from '../../kernel/public.js';
 import { analyze, isOutsideOrder, loadCtx, loadSettings, withBrands, type Analysis } from './analysis.js';
 import { payableLeft, postPurchase, refReceipts, spreadOverMany } from './posting.js';
@@ -93,8 +94,8 @@ async function soTepPhieu(trx: Db, tenantId: string, id: string): Promise<number
 
 const STOCK_KINDS: string[] = ['receipt', 'return', 'exchange', 'gift_in', 'gift_out'];
 
-/** Máy trạng thái khai báo của chứng từ mua hàng. */
-export const purchaseWorkflow = loadWorkflow(new URL('./purchase-document.workflow.yaml', import.meta.url));
+/** Máy trạng thái của chứng từ mua hàng — khai ở modules/phan-quyen/permissions/mua-hang.json (nhóm document · workflow). */
+export const purchaseWorkflow = workflowOf('mua-hang.purchase-document');
 const wf = purchaseWorkflow;
 /** Không sửa nội dung được: đã duyệt / hoàn tất / huỷ. Phiếu chờ duyệt vẫn sửa được (như trước khi khai workflow). */
 const LOCKED = new Set([...wf.statesIn('approved'), ...wf.statesIn('done'), ...wf.statesIn('cancelled')]);
@@ -353,7 +354,7 @@ export const purchaseService = {
       if (capLai) doiSo = { from: soCu, to: doc.docNo };
       const ctx = await loadCtx(trx, auth.tenantId, docs);
       // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô Xuất VAT từng dòng — điền mặc định (đơn đặt → chính sách mua → ô Khai thuế), phiếu Z mọi dòng
-      //   false; đổi ô cần quyền thue:bo-tich-xuat-vat (403), chứng từ đã có hoá đơn + ghi sổ / kỳ đã kê khai GTGT thì khoá (409) (đóng góp)
+      //   false; đổi ô cần quyền thue:vat-flag-clear (403), chứng từ đã có hoá đơn + ghi sổ / kỳ đã kê khai GTGT thì khoá (409) (đóng góp)
       await apXuatVat(trx, auth, doc, cur, ctx.policies, docs, { boKiem: opts.boKiemXuatVat });
       const a = await analyze(trx, auth.tenantId, doc, ctx);
       // [2026-11-26 12:10 AM Nguyễn Văn Thủy] MH-KM — ghi mã CTKM đang áp vào từng dòng (nhiều chương trình chồng nhau → đủ mã), cùng bộ chính sách đã tính

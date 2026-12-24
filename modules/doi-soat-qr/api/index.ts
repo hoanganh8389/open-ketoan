@@ -6,5 +6,8 @@ import batchCancel from './actions/batch-cancel.js';
 import batchList from './actions/batch-list.js';
 import batchSave from './actions/batch-save.js';
 import billPending from './actions/bill-pending.js';
+// [2026-12-24 05:06 AM Nguyễn Văn Thủy] BL-18 — nhập và xem dòng sao kê (đóng góp)
+import statementImport from './actions/statement-import.js';
+import statementList from './actions/statement-list.js';
 
-export default defineModule({ manifest, actions: [billPending, batchList, batchSave, batchCancel], subscribers: [] });
+export default defineModule({ manifest, actions: [billPending, batchList, batchSave, batchCancel, statementImport, statementList], subscribers: [] });

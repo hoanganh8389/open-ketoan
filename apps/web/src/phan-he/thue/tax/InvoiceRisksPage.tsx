@@ -12,7 +12,7 @@ import { RISK_KINDS, taxCodeProblem, type RiskKind, type RiskyTaxpayerInput } fr
 import { api, errorText } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — sửa danh sách người nộp thuế rủi ro theo thao tác màn THUE02 (đóng góp)
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { date as fmtDate, dateTime, firstDayOfMonth, today } from '@/lib/format';
 import { PageHeader } from '@/components/PageHeader';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -131,8 +131,8 @@ function RiskyListTab() {
   const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const { can } = useAuth();
   const qc = useQueryClient();
-  const tt = useThaoTac('thue.hoa-don-rui-ro');
-  const editable = can('catalog:write') && Boolean(tt.sua);
+  const tt = useScreenActions('thue.hoa-don-rui-ro');
+  const editable = can('catalog:write') && Boolean(tt.update);
   const q = useQuery({ queryKey: ['risky-taxpayers'], queryFn: () => api.get<Risky[]>('/api/v1/risky-taxpayers') });
   const [editing, setEditing] = useState<RiskyTaxpayerInput | null>(null);
   const [readMsg, setReadMsg] = useState<string | null>(null);

@@ -19,8 +19,9 @@ beforeAll(async () => {
 });
 afterAll(async () => { await ctx.app.close(); await other.app.close(); });
 
+// [2026-12-22 08:24 PM Johnny Chu - Chu Hoàng Anh] L1-NT — hai ca đầu mang mã L1-C13 để bảng điểm lane 1 đếm được
 describe('L1-17 — phiếu làm dở trên máy chủ open-ketoan', () => {
-  it('L1-17 lưu rồi mở lại đúng nội dung; không sinh sự kiện kế toán', async () => {
+  it('L1-C13 L1-17 lưu rồi mở lại đúng nội dung; không sinh sự kiện kế toán', async () => {
     const n = async () => Number((await sql<{ n: string }>`SELECT count(*) AS n FROM accounting_events`.execute(db)).rows[0]!.n);
     const before = await n();
     const s = await call(ctx, 'PUT', D, { docType: 'mua-hang.phieu-mua', title: 'Phiếu mua dở', payload: { lines: [{ item: 'A', qty: 2 }] } });
@@ -30,7 +31,7 @@ describe('L1-17 — phiếu làm dở trên máy chủ open-ketoan', () => {
     expect(g.body.data.draft.payload).toEqual({ lines: [{ item: 'A', qty: 2 }] });
     expect(await n()).toBe(before);
   });
-  it('L1-17 người khác cùng đơn vị và đơn vị khác: 404, danh sách rỗng', async () => {
+  it('L1-C13 L1-17 người khác cùng đơn vị và đơn vị khác: 404, danh sách rỗng', async () => {
     for (const c of [kt, other]) {
       expect((await call(c, 'GET', `${D}/${id}`)).status).toBe(404);
       expect((await call(c, 'GET', D)).body.data.drafts).toEqual([]);

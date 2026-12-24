@@ -251,7 +251,7 @@ export async function huyPhieuPhep(ctx: ActionContext, i: { id: string; version:
   return ctx.data.module(async (tx) => {
     const r = await lockAdjust(ctx, tx, i, ['submitted', 'approved'], 'huỷ');
     if (r.status === 'approved') {
-      if (!ctx.can(P.pnDuyet)) throw Errors.forbidden('Huỷ phiếu điều chỉnh phép đã duyệt cần quyền duyệt phép (nhan-su:phep-nam-duyet)');
+      if (!ctx.can(P.pnDuyet)) throw Errors.forbidden('Huỷ phiếu điều chỉnh phép đã duyệt cần quyền duyệt phép (nhan-su:annual-leave-approve)');
       await assertYearOpen(tx, r.employee_id, r.year, r.employee_code);
       const days = Number(r.days);
       if (days > 0) {

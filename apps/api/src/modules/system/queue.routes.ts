@@ -25,7 +25,7 @@ import { extraAuthz, forgetRoles } from '@bizcity/platform/core/security/role-as
 import type { Role } from '@ketoan/contracts';
 import { db } from '../../db/client.js';
 import { biCam, quyenTheoChiNhanh } from '../access/quyen-chi-nhanh.js';
-import { quyenThaoTac } from '../access/man-hinh.js';
+import { perm } from '../access/permissions.js';
 
 const tags = ['Hàng việc'];
 
@@ -234,16 +234,15 @@ export async function openTasks(tenantId: string, branches?: readonly string[]):
       FROM stock_transfer_docs
      WHERE tenant_id = ${tenantId} AND (status IN ('draft', 'shipped', 'receiving') OR adjust IS NOT NULL)
      ORDER BY doc_date, id`.execute(db)).rows;
-  const op = (o: string) => quyenThaoTac('kho.chuyen-kho', o);
   for (const r of tr) {
     const base = { source: 'stock_transfer' as const, docNo: r.doc_no, path: '/kho/chuyen-kho', dueAt: null };
     if (r.adjust) {
-      if (r.adjust.both && !r.adjust.confirmedBy) out.push({ ...base, key: `stock_transfer:${r.id}:adjust-confirm`, action: 'Xác nhận điều chỉnh', branchCode: r.to_branch_code, permission: op('nhan'), kind: 'do', createdBy: null });
-      else out.push({ ...base, key: `stock_transfer:${r.id}:adjust-approve`, action: 'Duyệt điều chỉnh', branchCode: r.from_branch_code, permission: op('duyetDieuChinh'), kind: 'approve', createdBy: null });
+      if (r.adjust.both && !r.adjust.confirmedBy) out.push({ ...base, key: `stock_transfer:${r.id}:adjust-confirm`, action: 'Xác nhận điều chỉnh', branchCode: r.to_branch_code, permission: perm('kho:transfer-receive'), kind: 'do', createdBy: null });
+      else out.push({ ...base, key: `stock_transfer:${r.id}:adjust-approve`, action: 'Duyệt điều chỉnh', branchCode: r.from_branch_code, permission: perm('kho:transfer-adjust-approve'), kind: 'approve', createdBy: null });
     } else if (r.status === 'draft') {
-      out.push({ ...base, key: `stock_transfer:${r.id}:ship`, action: 'Duyệt xuất', branchCode: r.from_branch_code, permission: op('duyetXuat'), kind: 'approve', createdBy: r.created_actor });
+      out.push({ ...base, key: `stock_transfer:${r.id}:ship`, action: 'Duyệt xuất', branchCode: r.from_branch_code, permission: perm('kho:transfer-approve-issue'), kind: 'approve', createdBy: r.created_actor });
     } else {
-      out.push({ ...base, key: `stock_transfer:${r.id}:receive`, action: 'Nhận hàng', branchCode: r.to_branch_code, permission: op('nhan'), kind: 'do', createdBy: r.created_actor });
+      out.push({ ...base, key: `stock_transfer:${r.id}:receive`, action: 'Nhận hàng', branchCode: r.to_branch_code, permission: perm('kho:transfer-receive'), kind: 'do', createdBy: r.created_actor });
     }
   }
   // Phiếu chuyển tiền đã gửi, chưa nhận: xác nhận còn hiệu lực khi số tiền, chi nhánh nhận, ngân hàng nhận không đổi (receipt-confirmation.ts).

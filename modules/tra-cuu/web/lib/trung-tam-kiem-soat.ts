@@ -24,7 +24,8 @@ export interface ThamSo {
   from: string; to: string; branchCodes: string;
   /** Đơn vị đang thu hẹp (đơn vị đó và cấp con). */ unit: string;
   /** Chỉ số đang mở danh sách chứng từ. */ kpi: string; page: string;
-  the: 'hang' | 'cap'; /** Thẻ A chỉ dòng chưa có giá vốn. */ chuaGia: string; /** Thẻ B chỉ cặp lệch thật. */ chiLech: string;
+  /** [2026-12-24 05:40 AM Nguyễn Văn Thủy] BL-10 — thẻ C vốn, giá vốn, chi phí, nghĩa vụ nội bộ (đóng góp) */
+  the: 'hang' | 'cap' | 'von'; /** Thẻ A chỉ dòng chưa có giá vốn. */ chuaGia: string; /** Thẻ B chỉ cặp lệch thật. */ chiLech: string;
 }
 export const MAC_DINH: ThamSo = { from: '', to: '', branchCodes: '', unit: '', kpi: '', page: '1', the: 'hang', chuaGia: '', chiLech: '' };
 

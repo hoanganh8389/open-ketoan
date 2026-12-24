@@ -1,0 +1,565 @@
+{
+  "$schema": "./_schema.json",
+  "module": "thue",
+  "label": "Thuế",
+  "groups": [
+    {
+      "key": "vat-return",
+      "label": "Khai thuế",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "thue:vat-return-read",
+          "action": "read",
+          "label": "Khai thuế GTGT: Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "thue:vat-return-save",
+          "action": "save",
+          "label": "Khai thuế GTGT: Lưu tờ khai",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "thue:vat-return-supplement",
+          "action": "supplement",
+          "label": "Khai thuế GTGT: Lập tờ khai bổ sung",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "thue:vat-return-accept",
+          "action": "accept",
+          "label": "Khai thuế GTGT: Đánh dấu cơ quan thuế chấp nhận",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "thue:vat-return-delete",
+          "action": "delete",
+          "label": "Khai thuế GTGT: Xoá lần khai chưa chấp nhận",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "cit-finalization",
+      "label": "Quyết toán thuế TNDN",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "thue:cit-finalization-read",
+          "action": "read",
+          "label": "Quyết toán thuế TNDN: Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "thue:cit-finalization-save",
+          "action": "save",
+          "label": "Quyết toán thuế TNDN: Lưu tờ khai",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "tax-info",
+      "label": "Bổ sung thông tin thuế",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "thue:tax-info-read",
+          "action": "read",
+          "label": "Bổ sung thông tin thuế: Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "thue:tax-info-update",
+          "action": "update",
+          "label": "Bổ sung thông tin thuế: Ghi thông tin thuế",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "thue:tax-info-delete",
+          "action": "delete",
+          "label": "Bổ sung thông tin thuế: Xoá thông tin thuế",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "taxpayer",
+      "label": "Thông tin người nộp thuế",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "thue:taxpayer-read",
+          "action": "read",
+          "label": "Thông tin người nộp thuế: Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "thue:taxpayer-update",
+          "action": "update",
+          "label": "Thông tin người nộp thuế: Sửa",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "authority-invoice",
+      "label": "Hoá đơn từ cơ quan thuế",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "thue:authority-invoice-read",
+          "action": "read",
+          "label": "Hoá đơn từ cơ quan thuế: Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "thue:authority-invoice-import",
+          "action": "import",
+          "label": "Hoá đơn từ cơ quan thuế: Nhập hoá đơn từ cổng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "thue:authority-invoice-reference",
+          "action": "reference",
+          "label": "Hoá đơn từ cơ quan thuế: Chuyển thành chứng từ tham chiếu",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "thue:authority-invoice-delete",
+          "action": "delete",
+          "label": "Hoá đơn từ cơ quan thuế: Xoá hoá đơn đã nhập",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "risky-invoice",
+      "label": "Danh sách hoá đơn, NCC có rủi ro",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "thue:risky-invoice-read",
+          "action": "read",
+          "label": "Cảnh báo hoá đơn rủi ro: Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "thue:risky-invoice-update",
+          "action": "update",
+          "label": "Cảnh báo hoá đơn rủi ro: Thêm / sửa người nộp thuế rủi ro",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "thue:risky-invoice-delete",
+          "action": "delete",
+          "label": "Cảnh báo hoá đơn rủi ro: Xoá người nộp thuế rủi ro",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "report-output-invoices",
+      "label": "Bảng kê hoá đơn, chứng từ bán ra",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "thue:report-output-invoices-read",
+          "action": "read",
+          "label": "Bảng kê hoá đơn, chứng từ bán ra — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "thue:report-output-invoices-print",
+          "action": "print",
+          "label": "Bảng kê hoá đơn, chứng từ bán ra — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "thue:report-output-invoices-export",
+          "action": "export",
+          "label": "Bảng kê hoá đơn, chứng từ bán ra — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-input-invoices",
+      "label": "Bảng kê hoá đơn, chứng từ mua vào",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "thue:report-input-invoices-read",
+          "action": "read",
+          "label": "Bảng kê hoá đơn, chứng từ mua vào — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "thue:report-input-invoices-print",
+          "action": "print",
+          "label": "Bảng kê hoá đơn, chứng từ mua vào — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "thue:report-input-invoices-export",
+          "action": "export",
+          "label": "Bảng kê hoá đơn, chứng từ mua vào — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-vat-annual-summary",
+      "label": "Bảng tổng hợp quyết toán thuế GTGT năm",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "thue:report-vat-annual-summary-read",
+          "action": "read",
+          "label": "Bảng tổng hợp quyết toán thuế GTGT năm — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "thue:report-vat-annual-summary-print",
+          "action": "print",
+          "label": "Bảng tổng hợp quyết toán thuế GTGT năm — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "thue:report-vat-annual-summary-export",
+          "action": "export",
+          "label": "Bảng tổng hợp quyết toán thuế GTGT năm — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-non-vat-sales",
+      "label": "Báo cáo hàng không xuất VAT",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "thue:report-non-vat-sales-read",
+          "action": "read",
+          "label": "Báo cáo hàng không xuất VAT: Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "long-term-classification",
+      "label": "Phân loại dài hạn (B01)",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "thue:long-term-classification-read",
+          "action": "read",
+          "label": "Phân loại dài hạn (B01): Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "thue:long-term-classification-save",
+          "action": "save",
+          "label": "Phân loại dài hạn (B01): Lưu phần dài hạn",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "shared",
+      "label": "Dùng chung, cửa nạp, khoá máy ngoài",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "thue:vat-flag-clear",
+          "action": "vat-flag-clear",
+          "label": "Bỏ tích Xuất VAT: đổi ô Xuất VAT trên dòng đơn mua, chính sách mua, đơn bán, chính sách bán (cả Mua và Bán)",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "note": "Ô Xuất VAT trên dòng đơn mua, chính sách mua, đơn bán, chính sách bán (cả Mua và Bán)."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+/* [2026-12-22 07:42 PM Võ Hoàng] S047-49 — khung chứng từ chung theo bố cục MH11 (đóng góp)
+   Bố cục lấy nguyên lớp cx-* / uxc-* / db-* của styles/chuan.css (MH11, không đổi tên lớp nào ở đó); tệp này chỉ thêm lớp kcc-* cho phần
+   MH11 dựng ngay trong PhieuMuaForm / mua-hang.css (chỉ nạp khi mở Mua hàng) và gỡ vài luật của khung phiếu cũ (khung-phieu.css, .kp-sheet)
+   đè lên bố cục chuẩn. Chỉ áp trong .kcc-sheet — KhungPhieu / DocSheet của module không mang lớp này nên không đổi. */
+.kp-sheet.kcc-sheet .mh-main { padding: 0 20px 12px; background: var(--c-page); }
+.kp-sheet.kcc-sheet .mh-head.cx-dau { margin-bottom: 0; }
+.kp-sheet.kcc-sheet .cx-dau .field > label { font-size: 13px; }
+.kp-sheet.kcc-sheet .cx-dau .picker { display: block; width: 100%; }
+.kp-sheet.kcc-sheet .cx-dau .picker > .input { width: 100%; }
+.kp-sheet.kcc-sheet .mh-sheet-head h2 { flex: none; }
+
+/* Hàng tuỳ chọn dưới tiêu đề (như dải lựa chọn đầu chứng từ của MH11). */
+.kcc-tuy-chon { display: flex; flex-wrap: wrap; gap: 6px 28px; align-items: center; padding: 10px 20px 0; background: var(--c-page, #f3f5f8); flex: none; }
+.kcc-tuy-chon-o { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.kcc-tuy-chon-o .input, .kcc-tuy-chon-o .picker { height: 28px; min-width: 0; }
+.kcc-tuy-chon-muc { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; white-space: nowrap; color: var(--c-ink); }
+.kcc-tuy-chon-muc input { margin: 0; }
+.kcc-tuy-chon-muc.khoa { cursor: not-allowed; color: var(--c-ink-2, #6b707a); }
+
+/* Cột phải của đầu chứng từ: trạng thái hoá đơn điện tử trên tổng tiền. */
+.kcc-hddt { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; margin-bottom: 10px; font-size: 13px; }
+.kcc-hddt small { font-size: 12px; }
+
+/* Lưới dòng: khung trắng bo góc như MH11 (mh-lines-wrap / mh-lines-box của chuan.css). */
+.kp-sheet.kcc-sheet .kp-lines-box { max-height: max(240px, calc(100vh - 420px)); max-height: max(240px, calc(100dvh - 420px)); }
+.kp-sheet.kcc-sheet table.mh-lines { width: 100%; table-layout: fixed; }
+.kp-sheet.kcc-sheet table.mh-lines td :is(input, select) { width: 100%; min-width: 0; }
+.kp-sheet.kcc-sheet .lines-bar { background: transparent; border: 0; padding: 0 0 8px; margin: 0; }
+.kcc-tk { font-size: 12.5px; color: var(--c-ink-2, #475467); }
+.kcc-duoi .db-tong td { white-space: nowrap; }
+.kcc-duoi .mh-panel { border: 1px solid var(--c-line-soft); border-radius: 8px; padding: 10px 12px; }
+.kcc-duoi .mh-panel h4 { margin: 0 0 6px; font-size: 13px; }
+.kcc-duoi .kp-km-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.kcc-duoi .kp-km-row .input { flex: 1; min-width: 140px; }
+
+/* Thẻ khác ngoài Hàng tiền (Giao hàng, Điểm, Bút toán…): nền trắng như khối bảng. */
+.kp-sheet.kcc-sheet .kcc-the-noi { background: #fff; padding: 10px 16px 14px; border-radius: 0 0 8px 8px; }
+
+/* Chân: ChanChungTu nằm trong .mh-sheet-foot (Ctrl + S tìm nút chính ở đây). */
+.kp-sheet.kcc-sheet .mh-sheet-foot.kcc-chan { padding: 0; border-top: 0; display: block; }
+.kp-sheet.kcc-sheet .mh-sheet-foot.kcc-chan .ct-chan { border-top: 1px solid var(--c-line-soft); padding: 10px 84px 10px 20px; }
+
+/* Trợ lý gắn ở thanh mép phải (ngoài .kp-sheet nên khai lại kiểu khối). */
+.kcc-tro-ly { padding: 10px 12px; }
+.kcc-tro-ly .mh-panel { background: #fff; border: 1px solid var(--line, #e4e7ec); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+.kcc-tro-ly .mh-panel h4 { margin: 0 0 6px; font-size: 12.5px; display: flex; align-items: center; gap: 6px; }
+.kcc-tro-ly .mh-panel h4 .badge { margin-left: auto; }
+.kcc-tro-ly .mh-check { display: flex; gap: 6px; font-size: 12px; padding: 4px 6px; border-radius: 5px; margin-bottom: 3px; line-height: 1.35; }
+.kcc-tro-ly .mh-check.warn { background: var(--warn-bg); color: #8a5300; }
+.kcc-tro-ly .mh-check.ok { background: var(--ok-bg); color: var(--ok); }
+.kcc-tro-ly .mh-guide { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--ink-600, #44515f); line-height: 1.45; }
+.kcc-tro-ly .mh-guide li { margin-bottom: 4px; }
+.kcc-tro-ly .mh-guide li.done { color: var(--ok); text-decoration: line-through; }
+
+/* [2026-12-22 07:51 PM Võ Hoàng] S047-49 — thẻ "Chi nhánh, kho": lưới bốn cột như vùng thông tin của MH11 (đóng góp) */
+.kp-sheet.kcc-sheet .kcc-qt { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 20px; padding: 14px 0 4px; }
+.kp-sheet.kcc-sheet .kcc-qt .span2 { grid-column: span 2; }
+/* [2026-12-22 08:05 PM Võ Hoàng] S047-49 — nút chữ dưới bảng (Thêm dòng, Xoá hết dòng) như DuoiBang của MH11; lớp ct-link gốc nằm ở mua-hang.css
+   (không nạp chung) nên khai lại trong phạm vi khung mới (đóng góp) */
+.kp-sheet.kcc-sheet .ct-link { border: 0; background: none; box-shadow: none; color: var(--nav, #2457B3); padding: 2px 6px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: 13px; }
+.kp-sheet.kcc-sheet .ct-link:disabled { color: var(--muted, #98a2b3); cursor: not-allowed; }

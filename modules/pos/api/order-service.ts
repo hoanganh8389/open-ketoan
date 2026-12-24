@@ -3,7 +3,7 @@
  * cả handler trong một giao dịch, nên kiểm + cấp mã + nộp chứng từ sale + lưu đơn cùng thành công hoặc cùng huỷ.
  */
 import { Errors, sql, type ActionContext } from '@bizcity/module-sdk';
-import { computeOrder, couponCodes, dongLenHoaDon, lineWarehouse, nhanVienLap, saleDocKey, toOrderSnapshot, toSaleDocument, type LineWarehouses, type OrderProblem } from './domain/order.js';
+import { computeOrder, couponCodes, dongLenHoaDon, lineWarehouse, nhanVienLap, saleDocKey, toOrderSnapshot, taiKhoanCuaChinhSach, toSaleDocument, type LineWarehouses, type OrderProblem } from './domain/order.js';
 import { customerInvoiceInfoOf, type OrderDraft } from './domain/schema.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027: số bill theo dạng của cửa hàng (shop / HD) (đóng góp)
 import { issueCodes, wasIssued } from './codes.js';
@@ -48,7 +48,8 @@ import { ganKhongVatHang, giftOverMessage, khongVatCuaChinhSach, retagZ, type Ch
 import { checkGifts, type GiftCheck } from './gift-check.js';
 import { checkLinesOfDraft, giftCheckAlerts } from './domain/gift-check-pos.js';
 import { vnClock } from './domain/offline-review.js';
-import { LEDGER } from '@ketoan/ledger-port';
+import { khachBatBuocCua, khachThieu, khachThieuMessage, type KhachField } from './domain/khach-bat-buoc.js';
+import { soPos } from './ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
 import { submitShipCollect } from './ship-collect.js';
 import { draftBuyer, insertHold } from './einvoice-holds.js';
 import { isPlaceholderBuyerName } from './domain/invoice-buyer.js';
@@ -212,13 +213,20 @@ export async function checkStock(tx: Parameters<Parameters<ActionContext['data']
 
 // [2026-12-16 12:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-127: mã hàng bỏ tích Xuất VAT của các chương trình trên đơn — core.policy.list tại ngày bán (bản hiệu lực,
 //   cùng cách phiếu bán BH10 chinhSachKhongVatOf). Core không trả lời → rỗng: dòng hàng lên hoá đơn như thường, không chặn bán (đóng góp)
-async function chinhSachKhongVatOf(ctx: Pick<ActionContext, 'actions'>, date: string, keys: readonly string[]): Promise<Map<string, ChinhSachKhongVat>> {
-  if (!keys.length) return new Map();
+// [2026-12-18 10:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-133: cùng lần đọc trả thêm trường khách bắt buộc của từng chương trình (đóng góp)
+async function chinhSachKhongVatOf(ctx: Pick<ActionContext, 'actions'>, date: string, keys: readonly string[]): Promise<{ khongVat: Map<string, ChinhSachKhongVat>; khachBatBuoc: Map<string, KhachField[]>; taiKhoan: Map<string, { discount?: string; giftCogs?: string }> }> {
+  if (!keys.length) return { khongVat: new Map(), khachBatBuoc: new Map(), taiKhoan: new Map() };
   let items: { policyKey: string; params: unknown }[];
   try {
     items = (await ctx.actions.call<{ items: typeof items }>('core.policy.list', { domain: 'sale', at: date })).items;
-  } catch { return new Map(); } // nuot-loi: Core không trả lời — dòng hàng lên hoá đơn như thường, không chặn bán
-  return new Map(items.filter((i) => keys.includes(i.policyKey)).map((i) => [i.policyKey, khongVatCuaChinhSach(i.params)] as const));
+  } catch { return { khongVat: new Map(), khachBatBuoc: new Map(), taiKhoan: new Map() }; } // nuot-loi: Core không trả lời — dòng hàng lên hoá đơn như thường, không chặn bán (máy bán đã kiểm khách bắt buộc)
+  const mine = items.filter((i) => keys.includes(i.policyKey));
+  return {
+    khongVat: new Map(mine.map((i) => [i.policyKey, khongVatCuaChinhSach(i.params)] as const)),
+    khachBatBuoc: new Map(mine.map((i) => [i.policyKey, khachBatBuocCua(i.params)] as const).filter(([, f]) => f.length)),
+    // NT-BH-133: TK hạch toán thủ công của chương trình.
+    taiKhoan: new Map(mine.flatMap((i) => { const a = taiKhoanCuaChinhSach(i.params); return a ? [[i.policyKey, a] as const] : []; })),
+  };
 }
 
 export type CreatedOrder = { order: Record<string, unknown>; nextReservedCodes: string[]; einvoiceReview: typeof EINVOICE_NONE; replayed: boolean };
@@ -230,7 +238,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
   // [2026-11-30 11:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-073: mã phí ship (BH17), chỉ đơn giao đọc; chốt 30/11 câu 3: hỏi voucher / điểm và trừ voucher bỏ dòng phí ship (đóng góp)
   const ship = draft.delivery ? await deliverySettings(ctx) : null;
   // [2026-12-16 11:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-127: ô Xuất VAT của các chương trình trên đơn (BH18), đọc ngoài giao dịch module (đóng góp)
-  const khongVat = await chinhSachKhongVatOf(ctx, draft.businessDate, [...new Set([...(draft.policyRefs ?? []).map((r) => r.key), ...draft.lines.map((l) => l.policyRef?.key).filter((k): k is string => Boolean(k))])]);
+  const { khongVat, khachBatBuoc, taiKhoan } = await chinhSachKhongVatOf(ctx, draft.businessDate, [...new Set([...(draft.policyRefs ?? []).map((r) => r.key), ...draft.lines.map((l) => l.policyRef?.key).filter((k): k is string => Boolean(k))])]);
   const prepared = await ctx.data.module(async (tx) => {
     await lockKey(tx, `pos:order:${draft.id}`);
     const old = (await sql<{ snapshot: Record<string, unknown>; same: boolean }>`
@@ -351,6 +359,11 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     if (channelShort.length && !draft.offlineCreatedAt) {
       throw Errors.validation(promoChannelMessage(channelShort), { field: 'saleChannel', items: channelShort });
     }
+    // NT-BH-133: chương trình bắt buộc thông tin khách — khách thiếu (hoặc Khách lẻ) thì không nhận; đơn mất mạng gửi bù → nhận như các hạn mức khác.
+    const thieuKhach = khachThieu(khachBatBuoc, promoKeys, computed.customer ? { ...computed.customer, ...customerInvoiceInfoOf(draft.customer) } : null, true);
+    if (thieuKhach.length && !draft.offlineCreatedAt) {
+      throw Errors.validation(khachThieuMessage(thieuKhach), { field: 'customer', items: thieuKhach });
+    }
     // NT-BH-100 (D1): máy chủ tự tính lại quà theo đúng bản chương trình trên đơn (Core), lựa chọn "khách chọn N" = mã quà trên đơn. Quà vượt →
     // đơn có mạng không nhận (lỗi kiểm dữ liệu `field: giftQty` — ERROR_REASONS ở lõi, không thêm mã); đơn mất mạng gửi bù → nhận như cũ, cảnh báo.
     const giftCheck: GiftCheck = await checkGifts(ctx, {
@@ -401,8 +414,8 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
 
   const { computed, work, branch, code, loyalty, stockShort, priceOffline, quotaShort, limitShort, issuedVouchers, warehouses, saleSource, channelShort, offlineReasons, giftCheck } = prepared;
   const employee = nhanVienLap(ctx.actor); // NT-BH-105
-  const doc = toSaleDocument(computed, { draft: work, branchCode: branch.code, code, ...(warehouses ? { warehouses } : {}), ...(employee ? { employee } : {}) });
-  const submitted = await ctx.port(LEDGER).submit(doc);
+  const doc = toSaleDocument(computed, { draft: work, branchCode: branch.code, code, ...(warehouses ? { warehouses } : {}), ...(employee ? { employee } : {}), ...(taiKhoan.size ? { policyAccounts: taiKhoan } : {}) });
+  const submitted = await soPos(ctx).submit(doc, { ngay: computed.debt > 0 }); // KHUNG-ERP: đơn ghi nợ ghi sổ ngay (công nợ 131 đúng tức thời)
   const order = toOrderSnapshot(computed, { draft: work, code, branch, createdAt: new Date().toISOString(), ...(loyalty?.snapshot ? { loyalty: loyalty.snapshot } : {}), ...(loyalty?.input.voucher ? { usedVouchers: [loyalty.input.voucher.code] } : {}), issuedVouchers, ...(warehouses ? { warehouses } : {}), saleSource });
   if (stockShort.length) Object.assign(order, { stockShortOffline: stockShort });
   if (priceOffline.length) Object.assign(order, { priceChangedOffline: priceOffline });

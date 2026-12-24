@@ -11,7 +11,7 @@ Nhánh: `feat/ht12-chuan-quyen` (từ `origin/main`). Đầu vào: gói HT12-Kho
 |---|---|---|
 | K1 | **Không dựng hệ quyền mới.** Nguồn quyết định vẫn là lõi `@bizcity/platform` (Cho / Cấm, vai trò nền, `user_role_assignments`, `quyen-chi-nhanh.ts`). | BAT-DAU 01, ADR-0027 |
 | K2 | **Một định dạng khai báo chức năng**: mục `extensions.screens[]` trong `bizcity.module.json` (đã là chuẩn H13 của module mới). Mở rộng thêm trường `kind` (chứng từ / báo cáo / danh mục / tiện ích / thiết lập), `parent` (cây báo cáo), `inherit` (kéo theo quyền Core để không ai mất quyền). Phân hệ cũ `phan-he/` khai **tại chỗ** trong manifest của nó (không chuyển phân hệ — ADR-0024). | khai một lần, xuất JSON được, cùng một dạng cho Kế toán, Nhân sự, Lương… |
-| K3 | `dangKyManHinh` (TS) giữ chạy cho màn cũ đã đăng ký; mọi chức năng **mới** khai bằng JSON. Lõi nạp cả hai vào cùng sổ màn → `GET /api/v1/man-hinh`. | tương thích, không phá route đang gác |
+| K3 | `dangKyManHinh` (TS) giữ chạy cho màn cũ đã đăng ký; mọi chức năng **mới** khai bằng JSON. Lõi nạp cả hai vào cùng sổ màn → `GET /api/v1/permissions`. | tương thích, không phá route đang gác |
 | K4 | **Cột thao tác chuẩn** (dùng chung HT12, ma trận, nút): Xem · Thêm · Sửa · Xoá/Huỷ · Duyệt · In · Nhập · Xuất. Thao tác ngoài cột = **quyền riêng**, hiện ngay dưới dòng (như Taxnet "Phát hành", "Gửi mail"). Ô chức năng không có thao tác đó để trống. | ảnh 02, Taxnet |
 | K5 | Cây HT12 = cây menu (`/erp-menu.json`) ghép sổ màn theo đường dẫn; màn của module mới không có trên menu lõi xếp theo module. | một nơi đặt tên, menu và HT12 không lệch |
 | K6 | Xuất / nhập **JSON** `bizcity_quyen@1`: nhóm quyền (mã, tên, loại, vai nền, luật Cho/Cấm) + danh mục chức năng. Nhập luôn **xem trước** rồi mới ghi qua API vai trò có sẵn (lý do, mật khẩu khi quyền rủi ro cao). | yêu cầu chủ nhiệm vụ 21/12 |
@@ -19,7 +19,7 @@ Nhánh: `feat/ht12-chuan-quyen` (từ `origin/main`). Đầu vào: gói HT12-Kho
 
 ## 2. Kiểm kê ban đầu (đo 21/12 trên `origin/main` d195f26a6)
 
-Lệnh tái tạo: `node modules/phan-quyen/test/kiem-ke-quyen.mjs` (ghi `docs/standard/phan-quyen/kiem-ke.json`).
+Lệnh tái tạo: `node modules/phan-quyen/test/kiem-ke-quyen.mjs` (từ 22/12 đối chiếu với Sổ chức năng; `kiem-ke.json` đã bỏ).
 
 | Chỉ số | Trước |
 |---|---|

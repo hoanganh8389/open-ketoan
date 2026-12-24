@@ -38,7 +38,6 @@ import { db, toNumber } from '../../db/client.js';
 import { authOf, requirePermission, type AuthContext } from '../../core/auth.js';
 import { ok } from '../../core/http.js';
 import { Errors } from '../../core/errors.js';
-import './man-hinh-thue.js';
 
 export const MSG_KHONG_DU_LIEU = 'Không có dữ liệu hàng không xuất VAT trong kỳ đã chọn.';
 export const MSG_TU_NGAY_LON_HON = 'Từ ngày không được lớn hơn Đến ngày.';

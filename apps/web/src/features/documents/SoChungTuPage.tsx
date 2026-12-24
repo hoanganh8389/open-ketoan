@@ -7,7 +7,8 @@
  * Chỉ xem: lập / sửa / duyệt vẫn ở màn của từng phân hệ.
  * [2026-12-06 10:00 PM Nguyễn Văn Thủy] VD — hai cách xem: Hành trình (cây cha – con thụt lề, mặc định) · Danh sách; kỳ mặc định đầu tháng (đóng góp)
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useT } from '@bizcity/web-shell/i18n';
 import { Link, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
@@ -22,12 +23,15 @@ import { CayChungTu, HanhTrinhChungTu, tenLoai, type Journey } from './HanhTrinh
 import { BangNho } from '@/components/khung';
 // [2026-12-19 11:23 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-14: thẻ Bút toán trong chi tiết chứng từ, phiên bản đã ghim, lọc nơi nhận
 import { DanhSachButToan, useChungTu } from './DinhKhoanChungTu';
+// [2026-12-23 02:20 AM Nguyễn Văn Thủy] BL-25 — người tham gia chứng từ + đang chờ ai (đóng góp)
+import { NguoiThamGia } from './NguoiThamGia';
 
 type Status = 'draft' | 'pending' | 'approved' | 'in_progress' | 'done' | 'cancelled';
 type Tab = Status | 'all';
 interface Doc {
   docRef: string; module: string; docType: string; docNo: string; docDate: string | null; branchCode: string; workBranchCode?: string | null; partnerRef: string; partnerName: string;
-  title: string; total: number; statusRaw: string; status: Status; version: number; meta: Record<string, unknown>; createdBy: string; createdAt: string; updatedAt: string;
+  // [2026-12-23 10:05 PM Nguyễn Văn Thủy] BL-13 — total null = máy chủ che giá (người không có quyền xem giá, vd thủ kho) (đóng góp)
+  title: string; total: number | null; statusRaw: string; status: Status; version: number; meta: Record<string, unknown>; createdBy: string; createdAt: string; updatedAt: string;
   approvedBy: string; approvedAt: string | null;
 }
 interface Detail {
@@ -37,6 +41,7 @@ interface Detail {
   files: { id: string; fileName: string; kind: string; sizeBytes: number; createdBy: string; createdAt: string }[];
   events: SuViec[];
   pinned: { to: string; role: string; version: number; current: number | null }[];
+  masked?: string[];
 }
 interface SuViec { id: string; docKey: string; docNo: string | null; docType: string; docDate: string; status: string; version: number; leg: string | null }
 const DAU: Record<string, string> = { out: 'đầu xuất', in: 'đầu nhận' };
@@ -134,11 +139,13 @@ export function ChiTiet({ docRef, onClose, onOpen }: { docRef: string; onClose: 
             <div>Loại: <b>{tenLoai(d)}</b> <span className="muted mono">{d.docType}</span></div>
             <div>Ngày: <b>{d.docDate ?? '—'}</b> · Chi nhánh lập chứng từ: <b>{d.branchCode || '—'}</b>{d.workBranchCode && d.workBranchCode !== d.branchCode ? <> · Chi nhánh đang làm việc: <b>{d.workBranchCode}</b></> : null}</div>
             <div>Đối tượng: <b>{d.partnerRef || '—'}</b>{d.partnerName ? ` ${d.partnerName}` : ''}</div>
-            <div>Tổng tiền: <b>{d.total.toLocaleString('vi-VN')}</b></div>
+            {d.total !== null && <div>Tổng tiền: <b>{d.total.toLocaleString('vi-VN')}</b></div>}
             <div title="Người lập, thời gian lập; cập nhật gần nhất">Lập: <b>{d.createdBy || '—'}</b> lúc {dateTime(d.createdAt)} · Cập nhật {dateTime(d.updatedAt)}</div>
             <div title="Người duyệt cấp cuối, thời điểm duyệt">Duyệt: <b>{d.approvedBy || '—'}</b>{d.approvedAt ? ` lúc ${dateTime(d.approvedAt)}` : ''}</div>
-            {Object.entries(d.meta).map(([k, v]) => <div key={k} title="Thông tin thêm của chứng từ">{META_TEXT[k] ?? k}: <b>{metaText(v)}</b></div>)}
+            {Object.entries(d.meta).filter(([, v]) => v !== null).map(([k, v]) => <div key={k} title="Thông tin thêm của chứng từ">{META_TEXT[k] ?? k}: <b>{metaText(v)}</b></div>)}
           </div>
+
+          <NguoiThamGia docRef={d.docRef} />
 
           <section>
             <h3 style={{ margin: '0 0 6px', fontSize: 14 }} title="Cả họ chứng từ: phiếu nguồn ở trên, phiếu lập tiếp thụt vào dưới; bấm dòng để mở">Chứng từ liên quan</h3>
@@ -184,6 +191,13 @@ export function ChiTiet({ docRef, onClose, onOpen }: { docRef: string; onClose: 
   );
 }
 
+/** Giá trị trễ `ms` sau lần đổi cuối (ô tìm trên sổ lớn). */
+function useDebounced<T>(v: T, ms: number): T {
+  const [d, setD] = useState(v);
+  useEffect(() => { const h = setTimeout(() => setD(v), ms); return () => clearTimeout(h); }, [v, ms]);
+  return d;
+}
+
 const SCT_CSS = '.sct-head > div { flex: 1 1 300px; min-width: 0; }';
 
 export function SoChungTuPage() {
@@ -191,21 +205,24 @@ export function SoChungTuPage() {
   //   việc dở có thể lập từ lâu nên bỏ giới hạn kỳ (từ 01/01/2000) (đóng góp)
   const [sp] = useSearchParams();
   // [2026-12-07 08:00 PM Nguyễn Văn Thủy] VD — ?mat-hang= / ?lo= / ?q= (mở từ phiếu kho, dòng hàng): tra mọi chứng từ có mặt hàng / lô đó (docs/nghiep-vu/44 §8) (đóng góp)
-  const tuQuyTrinh = Boolean(sp.get('loai') || sp.get('mat-hang') || sp.get('lo') || sp.get('q') || sp.get('co-cau'));
+  const tuQuyTrinh = Boolean(sp.get('loai') || sp.get('mat-hang') || sp.get('lo') || sp.get('q') || sp.get('co-cau') || sp.get('nguoi'));
+  const { t } = useT();
   const [tab, setTab] = useState<Tab>(() => { const t = sp.get('trang-thai') as Tab | null; return t && (t === 'all' || t in STATUS_TEXT) ? t : 'all'; });
   // [2026-12-17 09:40 PM Nguyễn Văn Thủy] DM16-GON — ?co-cau=u:MÃ (mở từ Xem dữ liệu phát sinh): mọi kỳ, kể cả chứng từ ngày sau hôm nay (đóng góp)
   const coCauDau = sp.get('co-cau') ?? '';
-  const [f, setF] = useState({ coCau: coCauDau, from: tuQuyTrinh ? '2000-01-01' : periodFrom(), to: coCauDau ? '2099-12-31' : defaultTo(), branchCode: '', toBranchCode: '', docType: sp.get('loai') ?? '', q: sp.get('q') ?? '', item: sp.get('mat-hang') ?? '', lot: sp.get('lo') ?? '' });
+  const [f, setF] = useState({ coCau: coCauDau, from: tuQuyTrinh ? '2000-01-01' : periodFrom(), to: coCauDau ? '2099-12-31' : defaultTo(), branchCode: '', toBranchCode: '', docType: sp.get('loai') ?? '', q: sp.get('q') ?? '', item: sp.get('mat-hang') ?? '', lot: sp.get('lo') ?? '', nguoi: sp.get('nguoi') ?? '' });
+  // [2026-12-23 04:10 AM Nguyễn Văn Thủy] BL-25 — sổ rất lớn: gõ xong mới tìm (0,4 giây), không gọi máy chủ mỗi phím (đóng góp)
+  const fq = useDebounced(f, 400);
   const [xem, setXem] = useState<'hanh-trinh' | 'danh-sach'>(sp.get('xem') === 'danh-sach' ? 'danh-sach' : 'hanh-trinh');
   const [open, setOpen] = useState<string | null>(null);
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
 
-  const itemParams = { ...(f.item.trim() ? { item: f.item.trim() } : {}), ...(f.lot.trim() ? { lot: f.lot.trim() } : {}), ...(f.toBranchCode ? { toBranchCode: f.toBranchCode } : {}), ...(f.coCau ? { coCau: f.coCau } : {}) };
+  const itemParams = { ...(fq.item.trim() ? { item: fq.item.trim() } : {}), ...(fq.lot.trim() ? { lot: fq.lot.trim() } : {}), ...(fq.nguoi.trim() ? { nguoi: fq.nguoi.trim() } : {}), ...(fq.toBranchCode ? { toBranchCode: fq.toBranchCode } : {}), ...(fq.coCau ? { coCau: fq.coCau } : {}) };
   const q = useQuery({
-    queryKey: ['business-documents', f, tab],
-    queryFn: () => api.get<{ items: Doc[]; counts: Partial<Record<Status, number>>; itemSkus?: string[] }>('/api/v1/business-documents', {
-      from: f.from, to: f.to, ...(f.branchCode ? { branchCode: f.branchCode } : {}), ...(f.docType ? { docType: f.docType } : {}),
-      ...(f.q.trim() ? { q: f.q.trim() } : {}), ...(tab !== 'all' ? { status: tab } : {}), ...itemParams, limit: 1000,
+    queryKey: ['business-documents', fq, tab],
+    queryFn: () => api.get<{ items: Doc[]; counts: Partial<Record<Status, number>>; itemSkus?: string[]; masked?: string[] }>('/api/v1/business-documents', {
+      from: fq.from, to: fq.to, ...(fq.branchCode ? { branchCode: fq.branchCode } : {}), ...(fq.docType ? { docType: fq.docType } : {}),
+      ...(fq.q.trim() ? { q: fq.q.trim() } : {}), ...(tab !== 'all' ? { status: tab } : {}), ...itemParams, limit: 1000,
     }),
     placeholderData: keepPreviousData,
   });
@@ -231,7 +248,8 @@ export function SoChungTuPage() {
     { key: 'partnerRef', header: 'Mã đối tượng', type: 'code', title: 'Mã nhà cung cấp / khách hàng / đối tượng' },
     { key: 'partnerName', header: 'Tên đối tượng', title: 'Tên nhà cung cấp / khách hàng / đối tượng' },
     ...(skus.size ? [{ key: 'slKhop', header: 'SL mặt hàng', type: 'qty' as const, title: 'Số lượng thực nhập / thực xuất của mặt hàng đang tra trên phiếu kho (theo sổ kho)', value: (r: Doc) => slKhop(r) ?? '' }] : []),
-    { key: 'total', header: 'Tổng tiền', type: 'money', sum: true, title: 'Tổng tiền của chứng từ' },
+    // BL-13: người không có quyền xem giá — bỏ cột Tổng tiền (cả dòng tổng và tệp xuất), không hiện 0
+    ...(q.data?.masked?.length ? [] : [{ key: 'total', header: 'Tổng tiền', type: 'money' as const, sum: true, title: 'Tổng tiền của chứng từ' }]),
     { key: 'status', header: 'Trạng thái', title: 'Trạng thái chuẩn (trong ngoặc: trạng thái riêng của phân hệ)', value: (r) => STATUS_TEXT[r.status],
       render: (r) => <span className={STATUS_CLASS[r.status]} title={r.statusRaw}>{STATUS_TEXT[r.status]}</span> },
     { key: 'createdBy', header: 'Người lập', title: 'Người lập chứng từ' },
@@ -264,6 +282,9 @@ export function SoChungTuPage() {
             <label className="field" title="Số lô: các phiếu nhập / xuất kho có lô này">Lô
               <input value={f.lot} onChange={(e) => set({ lot: e.target.value })} placeholder="Số lô" />
             </label>
+            <label className="field" title={t('ketoan:sct.nguoi_title')}>{t('ketoan:sct.nguoi')}
+              <input value={f.nguoi} onChange={(e) => set({ nguoi: e.target.value })} placeholder={t('ketoan:sct.nguoi_ph')} />
+            </label>
           </>
         }
       >
@@ -281,8 +302,8 @@ export function SoChungTuPage() {
           </div>
           <ErrorBox error={q.error ? errorText(q.error) : null} />
           {xem === 'hanh-trinh' ? (
-            <HanhTrinhChungTu onOpen={setOpen} params={{ from: f.from, to: f.to, ...(f.branchCode ? { branchCode: f.branchCode } : {}), ...(f.docType ? { docType: f.docType } : {}),
-              ...(f.q.trim() ? { q: f.q.trim() } : {}), ...(tab !== 'all' ? { status: tab } : {}), ...itemParams, limit: 300 }} />
+            <HanhTrinhChungTu onOpen={setOpen} params={{ from: fq.from, to: fq.to, ...(fq.branchCode ? { branchCode: fq.branchCode } : {}), ...(fq.docType ? { docType: fq.docType } : {}),
+              ...(fq.q.trim() ? { q: fq.q.trim() } : {}), ...(tab !== 'all' ? { status: tab } : {}), ...itemParams, limit: 300 }} />
           ) : q.isLoading ? <Loading /> : !rows.length ? <Empty text="Không có chứng từ nào trong kỳ theo bộ lọc này" /> : (
             <DataGrid storageKey="ht18-so-chung-tu" rows={rows} rowKey={(r) => r.docRef} onRowClick={(r) => setOpen(r.docRef)} columns={columns} exportName={`HT18-so-chung-tu-${f.from}-${f.to}`} />
           )}

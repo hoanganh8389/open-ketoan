@@ -20,7 +20,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Ba quyền tách xem / lập / huỷ (xuat-dieu-chinh:phieu-xem, phieu-lap, phieu-huy). Mặc định: kế toán, kế toán trưởng, chủ đơn vị đủ ba; staff (thu ngân, quản lý cửa hàng — theo chi nhánh được gán) xem + lập (C1). Không quyền → ẩn nút (useCan), máy chủ vẫn 403 FORBIDDEN (chung 25/11). Không có duyệt."
+      "answer": "Ba quyền tách xem / lập / huỷ (xuat-dieu-chinh:voucher-read, phieu-lap, phieu-huy). Mặc định: kế toán, kế toán trưởng, chủ đơn vị đủ ba; staff (thu ngân, quản lý cửa hàng — theo chi nhánh được gán) xem + lập (C1). Không quyền → ẩn nút (useCan), máy chủ vẫn 403 FORBIDDEN (chung 25/11). Không có duyệt."
     },
     {
       "id": "Q-CHUNG-02",
@@ -287,7 +287,7 @@
       "action": "ghi-so",
       "code": "FORBIDDEN",
       "level": "block",
-      "when": "Người không có quyền lập phiếu (xuat-dieu-chinh:phieu-lap) gọi thẳng Lưu",
+      "when": "Người không có quyền lập phiếu (xuat-dieu-chinh:voucher-create) gọi thẳng Lưu",
       "target": {
         "kind": "state"
       },
@@ -407,7 +407,7 @@
       "action": "huy",
       "code": "FORBIDDEN",
       "level": "block",
-      "when": "Người không có quyền huỷ (xuat-dieu-chinh:phieu-huy — thu ngân, quản lý cửa hàng) gọi thẳng Huỷ",
+      "when": "Người không có quyền huỷ (xuat-dieu-chinh:voucher-cancel — thu ngân, quản lý cửa hàng) gọi thẳng Huỷ",
       "target": {
         "kind": "state"
       },

@@ -15,8 +15,9 @@ export interface ChiPhiPhieu {
   nguon: Map<string, number>;
 }
 
-/** Chứng từ chi phí mua còn hiệu lực (không huỷ) có chọn phiếu nhập. */
-export const laChiPhiMua = (d: PDoc) => d.status !== 'cancelled' && pbCua(d).length > 0;
+/** Chứng từ chi phí mua đã ghi sổ có chọn phiếu nhập. */
+// [2026-12-23 02:10 PM Nguyễn Văn Thủy] LOI-HDSD-#9 — chỉ chứng từ chi phí đã ghi sổ mới tính vào chi phí đã phân bổ / giá trị nhập kho (nháp chưa vào sổ) (đóng góp)
+export const laChiPhiMua = (d: PDoc) => d.status === 'approved' && pbCua(d).length > 0;
 // [2026-12-13 Nguyễn Văn Thủy] UXMH — chứng từ mua dịch vụ, chi phí là phiếu nhập mục đích chi phí: phiếu nhập hàng được phân bổ nằm ở phanBoVao;
 //   chứng từ chi phí loại cũ (kind cost) giữ refIds để xem dữ liệu cũ (đóng góp)
 /** Phiếu nhập hàng mà chứng từ chi phí phân bổ vào. */

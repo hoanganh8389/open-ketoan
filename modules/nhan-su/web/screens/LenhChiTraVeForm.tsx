@@ -2,7 +2,7 @@
  * NSU16 — Ghi ngân hàng trả về (PHASE-044 G13, NT-NS-004): chọn người bị trả về (lệnh nhiều người thì chưa chọn sẵn ai). Trả cả lệnh thì huỷ lệnh; trả một phần thì tách:
  * lệnh gốc giữ người đã nhận tiền, lệnh mới gồm người bị trả về. Phiếu chi của người bị trả về đảo bút toán, số còn phải chi trở lại, bảng lương về
  * "đã ghi sổ" và hiện ở "Lương treo" tới khi có lệnh chi mới chuyển đủ.
- * Ngày trả về không trước ngày chi của lệnh (NS_LC_BOUNCE_DATE, báo trước khi bấm); lý do bắt buộc. Quyền nhan-su:chi-luong-huy.
+ * Ngày trả về không trước ngày chi của lệnh (NS_LC_BOUNCE_DATE, báo trước khi bấm); lý do bắt buộc. Quyền nhan-su:salary-payment-cancel.
  */
 // [2026-12-17 02:07 PM khanhtd] PHASE-044 — G13 / NT-NS-004: hộp ghi ngân hàng trả về, huỷ cả lệnh chi (đóng góp)
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)

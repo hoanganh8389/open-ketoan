@@ -10,7 +10,7 @@ import { draftContentSchema } from '../schemas.js';
 
 export default defineAction({
   id: 'loyalty.draft.update', title: 'Sửa nháp chính sách tích điểm', tags: ['Điểm thành viên'],
-  permission: 'loyalty:chinh-sach-sua', effect: 'write', sideEffects: ['masterdata'], idempotency: 'required',
+  permission: 'loyalty:policy-update', effect: 'write', sideEffects: ['masterdata'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND'],
   input: z.object({ id: z.string().trim().min(1).max(64), program: draftContentSchema, revision: z.number().int().positive(), submit: z.boolean().default(false) }),
   output: z.record(z.string(), z.unknown()),

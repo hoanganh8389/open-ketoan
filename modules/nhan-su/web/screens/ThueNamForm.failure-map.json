@@ -16,7 +16,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Xem: nhan-su:thue-tncn-xem. Lưu cam kết / uỷ quyền: :thue-tncn-lap (bấm đúp dòng). Không quyền → không mở form; máy chủ 403. Nhân viên ngoài phạm vi chi nhánh → 403."
+      "answer": "Xem: nhan-su:personal-income-tax-read. Lưu cam kết / uỷ quyền: :thue-tncn-lap (bấm đúp dòng). Không quyền → không mở form; máy chủ 403. Nhân viên ngoài phạm vi chi nhánh → 403."
     },
     {
       "id": "Q-CHUNG-02",

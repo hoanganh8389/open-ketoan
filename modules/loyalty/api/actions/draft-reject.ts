@@ -6,7 +6,7 @@ import { idsSchema } from '../schemas.js';
 
 export default defineAction({
   id: 'loyalty.draft.reject', title: 'Từ chối nháp chính sách tích điểm', tags: ['Điểm thành viên'],
-  permission: 'loyalty:chinh-sach-duyet', effect: 'write', sideEffects: ['masterdata'], idempotency: 'required',
+  permission: 'loyalty:policy-approve', effect: 'write', sideEffects: ['masterdata'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
   input: z.object({ ids: idsSchema, reason: z.string().trim().min(1, 'Ghi lý do từ chối').max(500) }),
   output: z.object({ items: z.array(z.record(z.string(), z.unknown())) }),

@@ -17,7 +17,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Chốt / mở lại phép năm: nhan-su:phep-nam-duyet (kế toán trưởng, chủ). Không quyền → ẩn nút; máy chủ 403."
+      "answer": "Chốt / mở lại phép năm: nhan-su:annual-leave-approve (kế toán trưởng, chủ). Không quyền → ẩn nút; máy chủ 403."
     },
     {
       "id": "Q-CHUNG-02",

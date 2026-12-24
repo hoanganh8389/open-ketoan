@@ -6,7 +6,7 @@
  */
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Columns3, HelpCircle, LayoutGrid, Workflow } from 'lucide-react';
+import { ArrowLeft, Columns3, HelpCircle, LayoutGrid, ListChecks, Workflow } from 'lucide-react';
 import type { MenuItem } from '@ketoan/contracts';
 import { PageHeader } from '@/components/PageHeader';
 import { HelpDrawer } from '@/components/HelpDrawer';
@@ -18,6 +18,8 @@ import { useAppMenu } from '../../layout/useAppMenu';
 import { ModuleIcon } from '../../phan-he/icons';
 import { GonIcon } from '../../layout/SideNav';
 import { useGonGroups } from '../../layout/useGon';
+import { ChucNangPhanHe } from './ChucNangPhanHe';
+import { Loading } from '@ketoan/ui-kit';
 import { GROUP_FLOWS, MODULE_FLOWS } from '../../phan-he/flows';
 // [2026-11-04 02:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-026 — thẻ "Trụ cột" cạnh "Quy trình": phân hệ này dựa vào trụ cột nào của Core, đạt tới đâu (training cho kế toán, kim chỉ nam cho dev)
 import { PillarMatrix } from '../system/PillarsPage';
@@ -32,7 +34,8 @@ export function ModuleHomePage() {
   const Flow = MODULE_FLOWS[key];
   const xem = sp.get('xem');
   const view = xem === 'tru-cot' ? 'pillars' : Flow && xem !== 'chuc-nang' ? 'flow' : 'all';
-  if (!mod) return <div className="card card-body">Không có phân hệ "{key}". <Link to="/">Về trang Tổng quan</Link></div>;
+  // [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#30 — "/" nay là Bàn làm việc: chữ liên kết theo tên màn mới (đóng góp)
+  if (!mod) return <div className="card card-body">Không có phân hệ "{key}". <Link to="/">Về Bàn làm việc</Link></div>;
   const own = moduleMenu(menu, mod.key).filter((g) => g.children?.some((c) => c.path) || g.path);
   // Phân hệ chỉ một nhóm có các mục con (vd Danh mục: Tài khoản · Đối tượng · Mặt hàng…): mỗi mục con một thẻ cho dễ nhìn.
   const groups = own.length === 1 && own[0]!.children?.some(isSection)
@@ -84,7 +87,8 @@ export function GroupHomePage() {
   const [help, setHelp] = useState(false);
   const groups = useGonGroups(menu);
   const g = groups.find((x) => x.key === key);
-  if (!g) return <div className="card card-body">Không có nhóm "{key}" hoặc bạn chưa được cấp chức năng nào trong nhóm này. <Link to="/">Về trang Tổng quan</Link></div>;
+  // [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#30 — "/" nay là Bàn làm việc: chữ liên kết theo tên màn mới (đóng góp)
+  if (!g) return <div className="card card-body">Không có nhóm "{key}" hoặc bạn chưa được cấp chức năng nào trong nhóm này. <Link to="/">Về Bàn làm việc</Link></div>;
   const seen = new Set([...groups.flatMap((x) => [...x.sections, ...x.reports].flatMap((s) => s.items.map((i) => i.path!.split('?')[0]))), ...moDuocNgoaiMenu(menu)]);
   // [2026-11-13 02:55 PM Võ Hoàng] UX-14 — luồng chi tiết khoá theo nhóm menu (chữ chốt cap-nhat-ux/14) (đóng góp)
   const Flow = GROUP_FLOWS[g.key];
@@ -100,6 +104,7 @@ export function GroupHomePage() {
       {flowFirst && xem !== 'chi-tiet' && <button type="button" onClick={() => setSp({}, { replace: true })} title="Sơ đồ đầy đủ: từng bước phần mềm tự làm gì, việc cần làm"><Workflow size={16} /> Luồng chi tiết</button>}
       {CO_V1.includes(g.key) && SO_DO_V2[g.key] && <button type="button" onClick={() => setSp(laV1 ? {} : { xem: 'rut-gon-v1' }, { replace: true })} title={laV1 ? 'Sơ đồ thẻ theo bước (mặc định)' : 'Sơ đồ icon kiểu cũ'}><LayoutGrid size={16} /> {laV1 ? 'Sơ đồ rút gọn v2' : 'Sơ đồ rút gọn v1'}</button>}
       {g.module && <button type="button" onClick={() => setSp({ xem: 'tru-cot' }, { replace: true })} title="Nhóm này dựa vào trụ cột nào của Core và hôm nay đạt tới đâu"><Columns3 size={16} /> Trụ cột</button>}
+      <button type="button" onClick={() => setSp({ xem: 'chuc-nang' }, { replace: true })} title="Mọi chức năng của nhóm theo loại: chứng từ, danh mục, báo cáo, thiết lập"><ListChecks size={16} /> Chức năng</button>
       <button type="button" onClick={() => setHelp(true)}><HelpCircle size={16} /> Hướng dẫn</button>
     </>
   );
@@ -111,6 +116,7 @@ export function GroupHomePage() {
     <div className="row" style={{ gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
       {soDo && <button type="button" className="btn btn-sm" onClick={() => setSp({ xem: 'rut-gon' }, { replace: true })} title="Chỉ các bước chính và báo cáo hay dùng"><LayoutGrid size={14} /> Sơ đồ rút gọn</button>}
       {g.module && <button type="button" className="btn btn-sm" onClick={() => setSp({ xem: 'tru-cot' }, { replace: true })}><Columns3 size={14} /> Trụ cột</button>}
+      <button type="button" className="btn btn-sm" onClick={() => setSp({ xem: 'chuc-nang' }, { replace: true })}><ListChecks size={14} /> Chức năng</button>
       <button type="button" className="btn btn-sm" onClick={() => setHelp(true)}><HelpCircle size={14} /> Hướng dẫn</button>
     </div>
   );
@@ -120,7 +126,8 @@ export function GroupHomePage() {
   }
   return (
     <>
-      {xem === 'tru-cot' && g.module ? <>{veSoDo}<PillarMatrix module={g.module} compact /></>
+      {xem === 'chuc-nang' ? <>{veSoDo}<ChucNangPhanHe g={g} /></>
+        : xem === 'tru-cot' && g.module ? <>{veSoDo}<PillarMatrix module={g.module} compact /></>
         : xem === 'chi-tiet' && Flow ? <>{flowFirst ? thanhLuong : veSoDo}<Flow /></>
         : soDo ? (
           // Sơ đồ bên trái, báo cáo hay dùng của nhóm bên phải (bố cục trang Quy trình phổ biến).
@@ -145,17 +152,7 @@ export function GroupHomePage() {
         )
         : (
           <>
-            <div className="module-home-grid">
-              {g.sections.map((s, i) => (
-                <div key={s.label ?? i} className="card module-home-card">
-                  <div className="module-home-card-head" style={{ borderColor: g.color }}>{s.label ?? g.label}</div>
-                  <div className="module-home-card-body">
-                    {s.items.map((m) => <Link key={m.key} to={m.path!} className="module-home-item" title={m.code ? `${m.label} (${m.code})` : m.label}><span>{m.label}</span></Link>)}
-                    {s.soon?.map((label) => <span key={label} className="module-home-item disabled" title="Đang phát triển, sẽ có ở bản sau"><span>{label}</span><small>{DANG_PHAT_TRIEN}</small></span>)}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <ChucNangPhanHe g={g} />
             <div className="card sd-links"><div>{nutPhu}</div></div>
           </>
         )}

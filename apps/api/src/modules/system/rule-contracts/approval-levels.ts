@@ -72,7 +72,7 @@ export function approvalPublishChecks(p: ApprovalLevelsParams): { path: string; 
 }
 
 // ── Khoá ngưỡng của yêu cầu thanh toán → dải ─────────────────────────────────────────────────────────────────────────
-/** Quyền duyệt cấp 1 / cấp 2 của yêu cầu thanh toán (payment-request.workflow.yaml, transitions.approve.levels). */
+/** Quyền duyệt cấp 1 / cấp 2 của yêu cầu thanh toán (vòng đời quy.payment-request ở modules/phan-quyen/permissions/ke-toan.json, transitions.approve.levels). */
 export const PAYMENT_LEVEL_1 = { permission: 'payments:approve' } as const;
 export const PAYMENT_LEVEL_2 = { permission: 'payments:approve-final' } as const;
 
@@ -92,8 +92,8 @@ const out = (band: number, n: 1 | 2): ApprovalLevelsOutput => ({ band, levels: n
 const three: ApprovalLevelsParams = {
   bands: [
     { from: 0, to: 50_000_000, levels: [] },
-    { from: 50_000_000, to: 200_000_000, levels: [{ permission: 'ban-hang:approve' }] },
-    { from: 200_000_000, levels: [{ permission: 'ban-hang:approve' }, { permission: 'settings:write' }] },
+    { from: 50_000_000, to: 200_000_000, levels: [{ permission: 'ban-hang:invoice-approve' }] },
+    { from: 200_000_000, levels: [{ permission: 'ban-hang:invoice-approve' }, { permission: 'settings:write' }] },
   ],
 };
 
@@ -105,8 +105,8 @@ export const approvalLevelsVectors = [
   { name: 'ngưỡng 2 tr: bằng ngưỡng hai cấp (nửa mở from ≤ số tiền < to)', params: two, input: { amount: 2_000_000 }, output: out(1, 2) },
   { name: 'ngưỡng 2 tr: trên ngưỡng hai cấp', params: two, input: { amount: 3_000_000 }, output: out(1, 2) },
   { name: 'ba dải (16 §5.1): dưới 50 tr không cần duyệt', params: three, input: { amount: 10_000_000 }, output: { band: 0, levels: [], count: 0 } },
-  { name: 'ba dải: 120 tr một cấp', params: three, input: { amount: 120_000_000 }, output: { band: 1, levels: [{ permission: 'ban-hang:approve' }], count: 1 } },
-  { name: 'ba dải: 200 tr hai cấp', params: three, input: { amount: 200_000_000 }, output: { band: 2, levels: [{ permission: 'ban-hang:approve' }, { permission: 'settings:write' }], count: 2 } },
+  { name: 'ba dải: 120 tr một cấp', params: three, input: { amount: 120_000_000 }, output: { band: 1, levels: [{ permission: 'ban-hang:invoice-approve' }], count: 1 } },
+  { name: 'ba dải: 200 tr hai cấp', params: three, input: { amount: 200_000_000 }, output: { band: 2, levels: [{ permission: 'ban-hang:invoice-approve' }, { permission: 'settings:write' }], count: 2 } },
   { name: 'số tiền âm: không xác định (không đoán)', params: two, input: { amount: -1 }, output: { band: -1, levels: [], count: 0, indeterminate: true } },
 ] satisfies Array<{ name: string; params: ApprovalLevelsParams; input: ApprovalLevelsInput; output: ApprovalLevelsOutput }>;
 

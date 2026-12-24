@@ -17,7 +17,7 @@
 | Tồn kho bán | `order-store.ts` → `lockedWarehouseStock` (đọc `bizcity_read.stock_on_hand`, khoá `pos:stock:<CN>:<mã>`) | Chỉ đọc kho bán của chính cửa hàng |
 | Màn báo thiếu | `modules/phieu-ban/web/screens/OrderEditor.tsx` dòng ~154–225 | Khung "Giữ hàng" có huy hiệu "thiếu N" và câu "N dòng giữ chưa đủ số còn phải giao" — **không có nút làm gì tiếp**; kế toán / kho phải sang KHO01 lập tay |
 | Giữ thêm khi hàng về | không có lệnh riêng | Chỉ cân lại khi **sửa đơn** (`updateOrderFlow`) — người dùng phải bấm Ghi lại đơn mới giữ thêm được |
-| Phiếu chuyển kho KHO01 | `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts` | Action `kho.transfer.create` (`POST /api/v1/kho/transfers`), quyền thao tác `them` của màn `kho.chuyen-kho` = `kho:chuyen-kho-lap`. Lưu = xuất; **cùng chi nhánh nhận luôn**, khác chi nhánh chờ thủ kho nhập xác nhận (`…/receive`, quyền `kho:chuyen-kho-nhan`). Không có cột nguồn — chỉ có `note`, `reasonCode` |
+| Phiếu chuyển kho KHO01 | `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts` | Action `kho.transfer.create` (`POST /api/v1/kho/transfers`), quyền thao tác `them` của màn `kho.chuyen-kho` = `kho:transfer-create`. Lưu = xuất; **cùng chi nhánh nhận luôn**, khác chi nhánh chờ thủ kho nhập xác nhận (`…/receive`, quyền `kho:transfer-receive`). Không có cột nguồn — chỉ có `note`, `reasonCode` |
 | Sổ chứng từ chung | `db/migrations/0158_so_chung_tu_chung.sql` | Phiếu chuyển kho vào sổ chứng từ chung với mã `kho.transfer:<id>`; đơn đặt hàng là `phieu-ban.order:<order_id>` (`modules/phieu-ban/migrations/0004_so_chung_tu.sql`) |
 | Liên kết chứng từ | `ctx.documents.link(from, to, role)` (`packages/platform/src/core/actions.ts`); module đã khai `documents.links` | Chỉ ghi được liên kết **từ** chứng từ của chính module. Vai cho phép (`packages/contracts/src/doc-refs.ts`): `source, reverses, replaces, settles, attachesTo, ledger, applies, uses, adjusts` — **không có vai "liên quan"**; đúng nghĩa là `kho.transfer:<id>` —source→ `phieu-ban.order:<id>`, chiều này module không ghi được |
 | Chi nhánh cha | `bizcity_read.branches.parent_code` (`db/migrations/0044_doc_danh_muc.sql`) | Cửa hàng (`level = shop`) có chi nhánh cha (kho tổng) |
@@ -33,7 +33,7 @@
 |---|---|---|
 | 1 | Action đọc **`phieu-ban.order.transfer-sources`** `GET /api/v1/m/phieu-ban/orders/:id/transfer-sources`: với các dòng thiếu (SL còn phải giao − đang giữ > 0, bỏ dòng dịch vụ như NT-BH-035), trả tồn từng mã ở các kho **ứng viên** | Ứng viên = kho đang dùng của (a) cùng cửa hàng, khác kho bán, **trừ** kho KCB / KHG đã khai ở Cài đặt BH20; (b) chi nhánh cha (`parent_code`); (c) các cửa hàng cùng cha. Xếp: cùng cửa hàng → cha → cửa hàng anh em; trong nhóm xếp theo số mã đủ hàng giảm dần |
 | 2 | Hộp thoại **Lập chuyển kho**: người dùng chọn **một kho xuất**; bảng dòng thiếu điền sẵn SL = min(thiếu, tồn kho xuất), sửa được (≤ tồn); ghi chú | Một phiếu = một kho xuất (giống KHO01). Thiếu ở nhiều kho thì lập nhiều lần |
-| 3 | Action ghi **`phieu-ban.order.transfer-create`** `POST /api/v1/m/phieu-ban/orders/:id/transfers` → gọi `kho.transfer.create` qua `ctx.actions.call` với `toBranchCode` = cửa hàng của đơn, `toWarehouse` = kho bán của đơn, `note` = "Chuyển hàng cho đơn đặt hàng <số đơn>", `mode` mặc định `ship` | Quyền: gọi bằng quyền người bấm → cần `kho:chuyen-kho-lap` (thiếu thì 403 của KHO01). Action của module gác thêm `phieu-ban:write` |
+| 3 | Action ghi **`phieu-ban.order.transfer-create`** `POST /api/v1/m/phieu-ban/orders/:id/transfers` → gọi `kho.transfer.create` qua `ctx.actions.call` với `toBranchCode` = cửa hàng của đơn, `toWarehouse` = kho bán của đơn, `note` = "Chuyển hàng cho đơn đặt hàng <số đơn>", `mode` mặc định `ship` | Quyền: gọi bằng quyền người bấm → cần `kho:transfer-create` (thiếu thì 403 của KHO01). Action của module gác thêm `phieu-ban:write` |
 | 4 | Nối phiếu với đơn (đợt này, không đổi phân hệ Kho): `note` của phiếu = "Chuyển hàng cho đơn đặt hàng <số đơn>"; lịch sử đơn thêm dòng `transfer` (số phiếu, kho xuất → kho bán, mã × SL); `body.transfers[]` của đơn giữ `{ id, docNo, from, qty }` để hiện trên form. Liên kết ở sổ chứng từ chung: Q6 | Không thêm cột vào `stock_transfer_docs` (bảng của phân hệ Kho) |
 | 5 | Khung "Giữ hàng" hiện các phiếu chuyển của đơn + trạng thái (Đã xuất / Đã nhận / Từ chối / Huỷ — đọc lại `kho.transfer.get`), bấm số phiếu mở KHO01 | |
 | 6 | Action **`phieu-ban.order.hold`** `POST /api/v1/m/phieu-ban/orders/:id/hold` "Giữ lại hàng": đơn Đã gửi → chạy lại `rebalanceHolds` với tồn hiện tại của kho bán → chứng từ giữ `-G<n>` như cũ | Dùng chung đường `goOpen` (không đổi trạng thái); quyền `phieu-ban:write` |
@@ -85,7 +85,7 @@ Dữ liệu chung: CN01 là chi nhánh cha (kho tổng `CN01-KT`), cửa hàng C
 | 5 | Thủ kho CH02 nhận đủ ở KHO01, rồi bấm Giữ lại hàng | Phiếu `-G2` CH02-K1 → CH02-KCB 6 hộp; đang giữ 10; hết "thiếu"; nút Lập chuyển kho ẩn |
 | 6 | Chọn CH02-K2 (cùng cửa hàng), SL 2 | Phiếu KHO01 cùng chi nhánh **nhận luôn**; bấm Giữ lại hàng → giữ thêm 2 |
 | 7 | Nhập SL 9 khi CH03-K1 chỉ có 8 | Chặn ở ô SL trước khi gửi: "CH03-K1 chỉ còn 8" (máy chủ kiểm lại, `VALIDATION_ERROR`, `fields: lines[0].qty`) |
-| 8 | Người có `phieu-ban:write` nhưng không có `kho:chuyen-kho-lap` | Nút hiện mờ kèm câu "Cần quyền Lập phiếu chuyển kho (KHO01)"; gọi thẳng API → 403 `FORBIDDEN` |
+| 8 | Người có `phieu-ban:write` nhưng không có `kho:transfer-create` | Nút hiện mờ kèm câu "Cần quyền Lập phiếu chuyển kho (KHO01)"; gọi thẳng API → 403 `FORBIDDEN` |
 | 9 | Bấm Lưu hai lần liên tiếp | Một phiếu (khoá ý muốn `Idempotency-Key` = id đơn + số lần lập) |
 | 10 | Đơn đã Đóng / Huỷ, hoặc Nháp | Không có nút; gọi API → `CONFLICT` `PHIEU_BAN_ORDER_STATE` |
 | 11 | Thủ kho CH02 **từ chối nhận** phiếu ở ca 3 | Khung Giữ hàng hiện phiếu "Từ chối"; đơn vẫn thiếu 6; lập lại được |
@@ -97,7 +97,7 @@ Bút toán: phiếu KHO01 theo luật chuyển kho hiện có (khác chi nhánh:
 
 | Mã | Câu | Đề xuất trả lời |
 |---|---|---|
-| Q-CHUNG-01 | Ai được lập chuyển kho từ đơn? | Phải có cả `phieu-ban:write` và `kho:chuyen-kho-lap`; thiếu một trong hai: nút mờ + câu nói quyền thiếu; máy chủ 403 |
+| Q-CHUNG-01 | Ai được lập chuyển kho từ đơn? | Phải có cả `phieu-ban:write` và `kho:transfer-create`; thiếu một trong hai: nút mờ + câu nói quyền thiếu; máy chủ 403 |
 | Q-CHUNG-02 | Phiếu đã xuất thì sửa / huỷ ở đâu? | Ở KHO01 (điều chỉnh / huỷ như mọi phiếu chuyển); BH20 chỉ hiện trạng thái, không sửa |
 | Q-CHUNG-03 | Hai người cùng lập chuyển cho một đơn? | Khoá theo đơn (`SELECT … FOR UPDATE` đơn); người sau thấy danh sách thiếu đã tính phần **đang chuyển** của phiếu chưa nhận và cảnh báo "đã có phiếu CK… đang chuyển 6" |
 | Q-CHUNG-04 | Ngày phiếu thuộc kỳ khoá? | Ngày phiếu = hôm nay; kỳ khoá thì KHO01 trả `PERIOD_LOCKED`, hộp thoại giữ nguyên dữ liệu đã nhập |
@@ -139,6 +139,6 @@ Bút toán: phiếu KHO01 theo luật chuyển kho hiện có (khác chi nhánh:
 | 10 | Đạt — Nháp / Đã đóng: không nút; API `CONFLICT` `PHIEU_BAN_ORDER_STATE` | như trên |
 | 11 | Đạt — KHO01 từ chối → khung Giữ hàng hiện "Từ chối", vẫn thiếu 6, lập lại được | như trên |
 
-**Lệch so với §3 dòng 3 (báo người chốt):** `ctx.actions.call` của Platform chỉ gọi action **đọc** (`callAction` từ chối action ghi) nên module không gọi được `kho.transfer.create`. Làm theo cách không đổi Kernel / Platform / phân hệ Kho: action `phieu-ban.order.transfer-create` có ba bước — `prepare` (khoá đơn, kiểm quyền `kho:chuyen-kho-lap`, kho ứng viên, SL ≤ tồn; giữ chỗ "đang lập"; trả khuôn phiếu KHO01), màn gọi `POST /api/v1/kho/transfers` bằng phiên người bấm, rồi `record` (nối phiếu vào đơn) hoặc `abort` (KHO01 từ chối). Trạng thái hiện tại của phiếu màn đọc ở `GET /api/v1/kho/transfers/:id` (không có action `kho.transfer.get`).
+**Lệch so với §3 dòng 3 (báo người chốt):** `ctx.actions.call` của Platform chỉ gọi action **đọc** (`callAction` từ chối action ghi) nên module không gọi được `kho.transfer.create`. Làm theo cách không đổi Kernel / Platform / phân hệ Kho: action `phieu-ban.order.transfer-create` có ba bước — `prepare` (khoá đơn, kiểm quyền `kho:transfer-create`, kho ứng viên, SL ≤ tồn; giữ chỗ "đang lập"; trả khuôn phiếu KHO01), màn gọi `POST /api/v1/kho/transfers` bằng phiên người bấm, rồi `record` (nối phiếu vào đơn) hoặc `abort` (KHO01 từ chối). Trạng thái hiện tại của phiếu màn đọc ở `GET /api/v1/kho/transfers/:id` (không có action `kho.transfer.get`).
 
 **Ghi nhận khác:** KHO01 ghi sổ với `force` nên kỳ khoá **không** chặn phiếu chuyển (Q-CHUNG-04 dự kiến `PERIOD_LOCKED`) — hành vi sẵn có của phân hệ Kho, không sửa trong phiếu này. KHO01 chưa mở thẳng được một phiếu theo số (link chỉ mở màn danh sách).

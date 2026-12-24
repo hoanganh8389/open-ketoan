@@ -93,7 +93,7 @@ export function VungLuongForm({ zone, list, onClose, onDone }: { zone: WageZone 
   );
 }
 
-/** Khối "Danh mục vùng lương" trên NSU09 (quyền ghi nhan-su:cai-dat-sua). */
+/** Khối "Danh mục vùng lương" trên NSU09 (quyền ghi nhan-su:setting-update). */
 export function VungLuongPanel() {
   const api = useApi();
   const can = useCan();

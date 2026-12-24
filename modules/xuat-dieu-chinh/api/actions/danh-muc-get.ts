@@ -10,7 +10,7 @@ import { warehousesOf } from '../store.js';
 
 export default defineAction({
   id: 'xuat-dieu-chinh.danh-muc.get', title: 'Danh mục form phiếu xuất điều chỉnh', tags: ['Phiếu xuất điều chỉnh'],
-  permission: 'xuat-dieu-chinh:phieu-xem', effect: 'read', idempotency: 'none',
+  permission: 'xuat-dieu-chinh:voucher-read', effect: 'read', idempotency: 'none',
   input: z.object({ branchCode: z.string().trim().max(32).optional() }),
   output: z.object({
     today: z.string(), canBackdate: z.boolean(), canEditOthers: z.boolean(), defaultReason: z.string(), excludedReasons: z.array(z.string()),

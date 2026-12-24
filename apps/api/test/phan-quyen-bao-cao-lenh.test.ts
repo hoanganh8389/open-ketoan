@@ -6,7 +6,7 @@
  * - Người xem + vai trò chỉ Cho xem Bảng cân đối → xem được (mượn quyền gốc rủi ro thấp trong đúng lệnh).
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, permissionCatalog } from './helpers.js';
 
 let ctx: TestCtx;
 const ids: Record<string, string> = {};
@@ -15,7 +15,7 @@ const ok = <T>(r: { status: number; body: { data: T } }) => { expect(r.status, J
 const as = (who: string, url: string) => call(ctx, 'GET', url, undefined, { authorization: `Bearer ${tokens[who]}` });
 const BCDKT = '/api/v1/reports/balance-sheet?from=2026-01-01&to=2026-12-31';
 const NKC = '/api/v1/reports/journal?from=2026-12-01&to=2026-12-31';
-const QUYEN = 'ke-toan:cn-bao-cao-can-doi-ke-toan-xem';
+const QUYEN = 'ke-toan:report-balance-sheet-read';
 
 async function addUser(key: string, role: string) {
   const email = `${key}@pqbc.local`;
@@ -38,10 +38,11 @@ beforeAll(async () => {
 });
 
 describe('HT12-CHUAN P0-10 — báo cáo khai routes được máy chủ gác', () => {
-  it('sổ màn có thao tác Xem của Bảng cân đối kế toán', async () => {
-    const ds = ok(await call<{ data: { key: string; thaoTac: Record<string, { quyen: string }> }[] }>(ctx, 'GET', '/api/v1/man-hinh'));
-    expect(ds.find((m) => m.key === 'ke-toan.cn-bao-cao-can-doi-ke-toan')?.thaoTac.xem).toBeTruthy();
+  it('danh mục quyền có quyền Xem Bảng cân đối kế toán', async () => {
+    const ds = await permissionCatalog(ctx);
+    expect(['ke-toan:report-balance-sheet-read'].filter((k) => !ds.has(k))).toEqual([]);
   });
+
 
   it('Kế toán không hạn chế xem như cũ', async () => {
     expect((await as('ketoan', BCDKT)).status).not.toBe(403);

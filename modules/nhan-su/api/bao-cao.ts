@@ -2,7 +2,7 @@
  * Báo cáo nhân sự – lương (PHASE-044 G15; bản mô tả nghiệp vụ 4.6 mục 6, 6.6 mục 4). Chỉ đọc, không ghi sổ.
  *
  * - Bảng trích bảo hiểm (quyền xem bảng lương): bảng lương tháng đã ghi sổ của kỳ. Nhóm lương bảo mật: người không có quyền
- *   nhan-su:luong-bao-mat-xem thấy tên, không thấy số (tổng vẫn gồm các dòng đó) — như màn bảng lương.
+ *   nhan-su:confidential-salary-read thấy tên, không thấy số (tổng vẫn gồm các dòng đó) — như màn bảng lương.
  * - Danh sách người phụ thuộc (quyền xem thuế TNCN): trạng thái giảm trừ tại một tháng, sắp hết hạn trong N tháng, chưa có MST, MST trùng.
  */
 // [2026-12-17 09:30 AM khanhtd] PHASE-044 — G15: bảng trích bảo hiểm, danh sách người phụ thuộc (đóng góp)

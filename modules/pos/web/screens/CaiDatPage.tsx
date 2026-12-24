@@ -54,6 +54,8 @@ type Values = {
   expiryPushPct: number; transferReserveDays: number;
   /** TACHZ: bill Z nhận gì (bizcity.pos.bill_z_mode) — chỉ quà 0đ / cả dòng có tiền. */
   billZMode: 'gift_only' | 'any';
+  // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — thời điểm ghi sổ máy bán + cửa hàng ghi ngay (đóng góp)
+  postingMode: 'chot-ngay' | 'ngay'; postingNowShops: string[];
 };
 // [2026-12-08 09:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-106 T3: khối ⑦ Tính năng máy bán — mỗi công tắc ghi tên tính năng, mặc định tắt (đóng góp)
 const FEATURES: { key: 'featureCustomerEdit' | 'featureStockOthers' | 'featureManualPromoAll' | 'featureSellOnCredit' | 'featureOnlineOrders' | 'featureInvoiceHold' | 'featureShipCollect'; label: string; on: string; off: string }[] = [
@@ -280,9 +282,46 @@ export function CaiDatPage() {
         </Field>
       </Block>
 
-      <Block title="② Ghi sổ chứng từ bán" hint="Ghi ngay: chứng từ lên sổ khi máy bán gửi (bán lẻ mặc định ghi ngay). Chờ duyệt: nằm ở Trạm chứng từ ACC14 chờ kế toán duyệt.">
+      <Block title="② Ghi sổ chứng từ bán" hint="Máy bán ghi sổ khi nào, rồi lên sổ thẳng hay chờ kế toán duyệt.">
+        <Field label="Máy bán POS ghi sổ" hint="Đơn ghi nợ và thu nợ tại quầy luôn ghi ngay để công nợ đúng. Tồn bán hàng luôn trừ ngay.">
+          <div style={{ display: 'grid', gap: 4 }}>
+            <label className="row" style={{ gap: 6, alignItems: 'center' }}>
+              <input type="radio" name="postingMode" checked={v.postingMode !== 'ngay'} disabled={!writable} onChange={() => setV({ ...v, postingMode: 'chot-ngay' })} />
+              Sau khi chốt ngày <span className="muted">— cửa hàng chốt ở BH31, kiểm lỗi rồi mới lên sổ</span>
+            </label>
+            <label className="row" style={{ gap: 6, alignItems: 'center' }}>
+              <input type="radio" name="postingMode" checked={v.postingMode === 'ngay'} disabled={!writable} onChange={() => setV({ ...v, postingMode: 'ngay' })} />
+              Ngay khi bán
+            </label>
+          </div>
+        </Field>
+        {v.postingMode !== 'ngay' && (
+          <Field label="Cửa hàng vẫn ghi ngay" hint="Chạy thử từng cửa hàng: cửa hàng tích ở đây ghi sổ ngay khi bán.">
+            <div className="row" style={{ gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+              {v.postingNowShops.map((code) => (
+                <span key={code} className="badge badge-info" title={shops.find(([c]) => c === code)?.[1]}>
+                  {code}
+                  {writable && <button type="button" className="link" aria-label={`Bỏ ${code}`} onClick={() => setV({ ...v, postingNowShops: v.postingNowShops.filter((x) => x !== code) })}> ×</button>}
+                </span>
+              ))}
+              {writable && (
+                <input className="input" list="pos-ghi-ngay-shops" placeholder="+ Thêm cửa hàng" style={{ width: 220 }}
+                  onChange={(e) => {
+                    const code = (e.target.value.split(' — ')[0] ?? '').trim();
+                    if (shops.some(([c]) => c === code) && !v.postingNowShops.includes(code)) {
+                      setV({ ...v, postingNowShops: [...v.postingNowShops, code].sort() }); e.target.value = '';
+                    }
+                  }} />
+              )}
+              <datalist id="pos-ghi-ngay-shops">
+                {shops.filter(([c]) => !v.postingNowShops.includes(c)).map(([c, n]) => <option key={c} value={`${c} — ${n}`} />)}
+              </datalist>
+              {!v.postingNowShops.length && !writable && <span className="muted">Không có</span>}
+            </div>
+          </Field>
+        )}
         {modesQ.error ? <ErrorBox error={errorText(modesQ.error)} /> : SALE_TYPES.map(([t, label]) => (
-          <Field key={t} label={label}>
+          <Field key={t} label={`Lên sổ — ${label}`}>
             <select className="input" value={modes[t] ?? 'approve'} disabled={!writable || !modesQ.data} onChange={(e) => setModes({ ...modes, [t]: e.target.value as Mode })}>
               <option value="auto">Ghi ngay</option>
               <option value="approve">Chờ duyệt</option>

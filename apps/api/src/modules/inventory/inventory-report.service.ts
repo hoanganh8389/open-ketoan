@@ -169,7 +169,9 @@ export const inventoryReportService = {
     const s = await scope(auth, q.branchCodes, q.warehouseCodes);
     const res = await sql<SumRow & { branch_code: string; branch_name: string; sku: string; name: string; unit: string }>`
       WITH mv AS (${valuedMovements({ tenantId: auth.tenantId, to: q.to, branchIds: s.branchIds, wh: s.wh, search: q.search?.trim() || undefined })})${noiBoCte(q.from)}
-      SELECT b.code AS branch_code, b.name AS branch_name, MAX(mv.cur) AS sku, MAX(mv.name) AS name, MAX(mv.unit) AS unit, ${sums(q.from)}
+      -- [2026-12-23 03:10 PM Nguyễn Văn Thủy] LOI-HDSD-#26 — ĐVT = ĐVT nhỏ nhất (tỉ lệ 1, ĐVT tồn kho) như số lượng đang tính, không lấy ĐVT dòng chứng từ (Thùng) (đóng góp)
+      SELECT b.code AS branch_code, b.name AS branch_name, MAX(mv.cur) AS sku, MAX(mv.name) AS name,
+             COALESCE((SELECT pu.unit FROM product_units pu WHERE pu.tenant_id = ${auth.tenantId} AND pu.sku = MAX(mv.cur) AND pu.ratio = 1 ORDER BY pu.unit LIMIT 1), MAX(mv.unit)) AS unit, ${sums(q.from)}
         FROM mvx mv JOIN branches b ON b.id = mv.branch_id
        WHERE TRUE ${groupFilter(auth.tenantId, q.groups)}
        GROUP BY b.code, b.name, mv.ikey

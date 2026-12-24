@@ -11,7 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CS_INFO, KT_NAME, cacBuocDuyet, csOf, duyetOf, giftItemsOf, ktOf, proposeEntries, scopeBranches, type Policy } from '@bizcity/mua-hang-domain';
 import { Loading, Modal } from '@/components/ui';
 import { errorText } from '@/lib/api';
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { ruleText } from './quyTac';
 import { ALL_KINDS, PolicyForm } from './PolicyForm';
 import { TEN_TRANG_THAI, badgeTrangThai, docStatusOf, trangThaiCs } from './trang-thai';
@@ -42,7 +42,7 @@ export function ChiTietCsPage() {
   const qc = useQueryClient();
   const { data, isLoading, refresh } = useMuaHang();
   const names = useNames();
-  const tt = useThaoTac('mua-hang.chinh-sach');
+  const tt = useScreenActions('mua-hang.chinh-sach');
   const quayLai = () => { if (window.history.state?.idx > 0) navigate(-1); else navigate('/mua-hang/chinh-sach?the=ds'); };
   const [editing, setEditing] = useState<Policy | null>(null);
   const [tuChoi, setTuChoi] = useState(false);
@@ -78,7 +78,7 @@ export function ChiTietCsPage() {
     try { await purchaseApi.policyLifecycle(p.id, action, reason ? { reason } : {}); setTuChoi(false); await refresh(); napLog(); } catch (e) { setLoi(errorText(e)); } finally { setBusy(false); }
   };
   const nhaCC = p.scope.partnerCode ? names.partnerName(p.scope.partnerCode) || p.scope.partnerCode : 'Mọi nhà cung cấp';
-  const nhapDuoc = (ds === 'draft' || ds === 'rejected') && tt.sua;
+  const nhapDuoc = (ds === 'draft' || ds === 'rejected') && tt.update;
   const deXuat = proposeEntries(kt, gt?.duKien ?? 100, { vatRate: kt === 'KT03' ? 10 : 0, soldRatio: 0 });
   const est = (r.estimate ?? {}) as { base?: number; note?: string };
   const cnAp = scopeBranches(p.scope);
@@ -93,16 +93,16 @@ export function ChiTietCsPage() {
           <div className="cstm-ctp-sub"><span className="mono">{p.code}</span><i>·</i>{loaiText(p)}<i>·</i>{p.scope.partnerCode ? <Link to={`/mua-hang/chinh-sach?the=ds&ncc=${encodeURIComponent(p.scope.partnerCode)}`}>{nhaCC}</Link> : nhaCC}<i>·</i>{p.scope.contractCode ? <Link to={`/mua-hang/hop-dong/chi-tiet?so=${encodeURIComponent(p.scope.contractCode)}&the=gia`}>Hợp đồng {p.scope.contractCode}</Link> : 'Ngoài hợp đồng'}</div>
         </div>
         <div className="cstm-ctp-nut">
-          {ds === 'pending' && tt.duyet && <button className="btn btn-primary" disabled={busy} title={`Đang chờ: ${buocs[dy.buoc]?.vaiTro ?? ''}`} onClick={() => void doi('approve')}>{dy.buoc + 1 < buocs.length ? `Duyệt bước ${dy.buoc + 1}/${buocs.length}` : 'Duyệt'}</button>}
-          {ds === 'pending' && tt.duyet && <button className="btn btn-bad-o" disabled={busy} onClick={() => setTuChoi(true)}>Từ chối</button>}
-          {ds === 'pending' && tt.sua && <button className="btn" disabled={busy} onClick={() => void doi('recall')}>Rút về nháp</button>}
+          {ds === 'pending' && tt.approve && <button className="btn btn-primary" disabled={busy} title={`Đang chờ: ${buocs[dy.buoc]?.vaiTro ?? ''}`} onClick={() => void doi('approve')}>{dy.buoc + 1 < buocs.length ? `Duyệt bước ${dy.buoc + 1}/${buocs.length}` : 'Duyệt'}</button>}
+          {ds === 'pending' && tt.approve && <button className="btn btn-bad-o" disabled={busy} onClick={() => setTuChoi(true)}>Từ chối</button>}
+          {ds === 'pending' && tt.update && <button className="btn" disabled={busy} onClick={() => void doi('recall')}>Rút về nháp</button>}
           {nhapDuoc && <button className="btn btn-primary" disabled={busy} onClick={() => void doi('submit')}>Trình duyệt</button>}
           {taoDonDuoc(p) && <Link className="btn btn-primary" to={duongTaoDon(p)} title="Đơn điền sẵn nhà cung cấp, hợp đồng, hàng theo chính sách">Tạo đơn đặt hàng</Link>}
-          {tt.sua && ds !== 'pending' && <button className="btn" onClick={() => setEditing(p)}>Sửa</button>}
-          {tt.them && <button className="btn" onClick={() => setEditing(banSao(p))}>Nhân bản</button>}
-          {ds === 'approved' && tt.duyet && <button className="btn" disabled={busy} onClick={() => void doi(p.isActive ? 'stop' : 'resume')}>{p.isActive ? 'Ngừng áp dụng' : 'Áp dụng lại'}</button>}
-          {ds === 'approved' && tt.duyet && <button className="btn" disabled={busy} onClick={() => void doi('unapprove')}>Bỏ duyệt</button>}
-          {(ds === 'draft' || ds === 'rejected') && tt.huy && <button className="btn" disabled={busy} onClick={() => void xoaNhap()}>Xoá nháp</button>}
+          {tt.update && ds !== 'pending' && <button className="btn" onClick={() => setEditing(p)}>Sửa</button>}
+          {tt.create && <button className="btn" onClick={() => setEditing(banSao(p))}>Nhân bản</button>}
+          {ds === 'approved' && tt.approve && <button className="btn" disabled={busy} onClick={() => void doi(p.isActive ? 'stop' : 'resume')}>{p.isActive ? 'Ngừng áp dụng' : 'Áp dụng lại'}</button>}
+          {ds === 'approved' && tt.approve && <button className="btn" disabled={busy} onClick={() => void doi('unapprove')}>Bỏ duyệt</button>}
+          {(ds === 'draft' || ds === 'rejected') && tt.delete && <button className="btn" disabled={busy} onClick={() => void xoaNhap()}>Xoá nháp</button>}
           <button className="btn" onClick={() => window.print()}>In</button>
         </div>
       </div>

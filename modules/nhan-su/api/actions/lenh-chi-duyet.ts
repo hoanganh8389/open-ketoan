@@ -1,4 +1,4 @@
-/** POST /api/v1/m/nhan-su/lenh-chi/:id/duyet — duyệt lệnh chi: cấp 1 cần nhan-su:lenh-chi-duyet, cấp 2 cần thêm nhan-su:lenh-chi-duyet-2 (Workflow lõi kiểm theo cấp); người lập và người đã duyệt cấp 1 không duyệt tiếp (NS_LC_SOD). */
+/** POST /api/v1/m/nhan-su/lenh-chi/:id/duyet — duyệt lệnh chi: cấp 1 cần nhan-su:payment-order-approve, cấp 2 cần thêm nhan-su:payment-order-approve-final (Workflow lõi kiểm theo cấp); người lập và người đã duyệt cấp 1 không duyệt tiếp (NS_LC_SOD). */
 // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02 (S044-15): lệnh chi lương (đóng góp)
 import { defineAction, z } from '@bizcity/module-sdk';
 import { duyetLenhChi } from '../lenh-chi.js';

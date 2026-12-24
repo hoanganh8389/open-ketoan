@@ -29,12 +29,12 @@ bán của module `pos`, định khoản do kế toán đặt).
 |---|---|---|
 | `POST /program` | `catalog:write` | website đẩy chính sách `{ branchCode, storeId, program }`; cùng phiên bản đang chạy → `changed: false` (đặt trạng thái, không cần Idempotency-Key); cửa hàng đã có bản kế toán phát hành → 409 `LOYALTY_PROGRAM_OLDER` |
 | `GET /program-drafts?status=&branch=` · `GET /program-drafts/:id` | `loyalty:read` | nháp chính sách (kèm nhật ký) |
-| `POST /program-drafts` | `loyalty:chinh-sach-lap` | lập nháp `{ branchCodes, program?, submit? }`: không `program` = chép bản đang chạy; có = gộp theo mã (áp nhiều cửa hàng) |
-| `PUT /program-drafts/:id` | `loyalty:chinh-sach-sua` | sửa nháp `{ program, revision, submit? }`; revision lệch → 409 `LOYALTY_DRAFT_CHANGED` |
-| `POST /program-drafts/approve` · `/reject` | `loyalty:chinh-sach-duyet` | duyệt (= phát hành) / từ chối `{ ids[] }`; người lập không tự duyệt (403) |
+| `POST /program-drafts` | `loyalty:policy-create` | lập nháp `{ branchCodes, program?, submit? }`: không `program` = chép bản đang chạy; có = gộp theo mã (áp nhiều cửa hàng) |
+| `PUT /program-drafts/:id` | `loyalty:policy-update` | sửa nháp `{ program, revision, submit? }`; revision lệch → 409 `LOYALTY_DRAFT_CHANGED` |
+| `POST /program-drafts/approve` · `/reject` | `loyalty:policy-approve` | duyệt (= phát hành) / từ chối `{ ids[] }`; người lập không tự duyệt (403) |
 | `GET /adjustments` · `GET /adjustments/:id` | `loyalty:read` | yêu cầu điều chỉnh điểm (kèm nhật ký) |
-| `POST /adjustments` | `loyalty:dieu-chinh-lap` | lập `{ customerCode, points, reason, branchCode? }` |
-| `POST /adjustments/:id/approve` · `/reject` | `loyalty:dieu-chinh-duyet` | duyệt (= dòng adjust) / từ chối; người lập không tự duyệt |
+| `POST /adjustments` | `loyalty:adjustment-create` | lập `{ customerCode, points, reason, branchCode? }` |
+| `POST /adjustments/:id/approve` · `/reject` | `loyalty:adjustment-approve` | duyệt (= dòng adjust) / từ chối; người lập không tự duyệt |
 | `GET /program?branch=` | `loyalty:read` | chính sách mới nhất của cửa hàng (khuôn `LoyaltyProgram` của máy bán); không `branch` → danh sách cửa hàng đã có |
 | `GET /customers/:id?branch=` | `loyalty:read` | điểm của khách (khuôn `CustomerLoyalty`): số dư, dùng được, hạng, lô, 50 dòng gần nhất, voucher còn dùng |
 | `GET /vouchers/:code` | `loyalty:read` | tra voucher đổi điểm (khuôn `LoyaltyVoucher`); đã dùng / hết hạn vẫn trả kèm trạng thái |

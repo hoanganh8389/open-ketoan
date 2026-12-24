@@ -5,7 +5,7 @@
  *
  * Ba lời gọi theo thứ tự (máy chủ module không tự lập được phiếu của phân hệ Kho — ctx.actions.call chỉ gọi action đọc):
  *   1. POST /api/v1/m/phieu-ban/orders/:id/transfers  { step: 'prepare' } — máy chủ kiểm lại, trả khuôn phiếu KHO01;
- *   2. POST /api/v1/kho/transfers                       — action Kho kho.transfer.create bằng phiên người bấm (quyền kho:chuyen-kho-lap);
+ *   2. POST /api/v1/kho/transfers                       — action Kho kho.transfer.create bằng phiên người bấm (quyền kho:transfer-create);
  *   3. POST …/transfers { step: 'record' }               — nối phiếu vào đơn (lịch sử, khung Giữ hàng). Bước 2 lỗi → { step: 'abort' }.
  * Bị từ chối: hộp thoại giữ nguyên dữ liệu đã nhập, tô ô lỗi theo error.details.findings (Q-CHUNG-07).
  */
@@ -161,7 +161,7 @@ export function LapChuyenKhoDialog({ order, live, onClose, onDone }: {
           <Field label="Ghi chú (thêm vào sau &quot;Chuyển hàng cho đơn đặt hàng …&quot;)" full>
             <input className="input" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
           </Field>
-          {!data.canCreate && <div className="mh-check warn">⚠ Cần quyền Lập phiếu chuyển kho (KHO01) — nhờ quản trị cho quyền kho:chuyen-kho-lap</div>}
+          {!data.canCreate && <div className="mh-check warn">⚠ Cần quyền Lập phiếu chuyển kho (KHO01) — nhờ quản trị cho quyền kho:transfer-create</div>}
         </>)}
         {save.error && <div className="mh-bad" style={{ marginTop: 6 }}>{errorText(save.error)}</div>}
       </>)}

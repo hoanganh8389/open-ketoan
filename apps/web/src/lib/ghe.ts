@@ -4,7 +4,7 @@
  *   const q = useGheCuaToi();                       // GET /api/v1/quyen-chi-nhanh/ghe-cua-toi
  *   gheChonDuoc(g)                                  // ghế hết hạn / chưa tới / thu hồi / vai trò ngừng: không chọn được, kèm lý do
  *   gheDangNgoi(ds, chiNhanhDangLam, idDaChon)      // ghế đang ngồi
- *   tinhTrangThe({ the, manHinh, nguoi, chiNhanhDich, gheKhac })   // báo trước từng thẻ: dùng tiếp / chỉ xem / cần ghế khác / khoá
+ *   tinhTrangThe({ the, screens, nguoi, chiNhanhDich, gheKhac })   // báo trước từng thẻ: dùng tiếp / chỉ xem / cần ghế khác / khoá
  * Quyền ghi vẫn do máy chủ quyết theo chi nhánh của yêu cầu; "một ghế cho mỗi thao tác ghi" (Q-11) chờ lane 1 (YC-L1-BL23-1).
  *
  * L2-01 — ghế hết giờ thì tự rời (UAT63, EX10):
@@ -17,7 +17,7 @@ import { ROLE_LABELS, type Role } from '@ketoan/contracts';
 import { api } from './api';
 import { chuMay, useAuth } from './auth';
 import { dateTime } from './format';
-import type { ManHinhDto } from './manHinh';
+import type { Screen } from '../screens/types';
 
 export type TrangThaiGhe = 'hieu-luc' | 'chua-toi' | 'het-han' | 'thu-hoi' | 'vai-tro-ngung';
 /** Khuôn của máy chủ (apps/api/src/modules/access/quyen-chi-nhanh.ts · GheDto). */
@@ -104,9 +104,9 @@ export interface DongTinhTrang {
   gheMo?: { ghe: GheDto; nhan: string; chiNhanh: string };
 }
 
-/** Màn đăng ký khớp thẻ: đúng đường dẫn, không thì màn có đường dẫn dài nhất là tiền tố (trang con, vd hồ sơ NCC). */
-function manCuaThe(ds: readonly ManHinhDto[], pathname: string): ManHinhDto | undefined {
-  return ds.find((m) => m.duongDan === pathname) ?? ds.filter((m) => m.duongDan && pathname.startsWith(`${m.duongDan}/`)).sort((a, b) => b.duongDan.length - a.duongDan.length)[0];
+/** Màn khớp thẻ: đúng đường dẫn, không thì màn có đường dẫn dài nhất là tiền tố (trang con, vd hồ sơ NCC). */
+function manCuaThe(ds: readonly Screen[], pathname: string): Screen | undefined {
+  return ds.find((m) => m.path === pathname) ?? ds.filter((m) => m.path && pathname.startsWith(`${m.path}/`)).sort((a, b) => b.path.length - a.path.length)[0];
 }
 
 /**
@@ -115,20 +115,20 @@ function manCuaThe(ds: readonly ManHinhDto[], pathname: string): ManHinhDto | un
  *   - còn xem, mất mọi quyền ghi ⇒ "chỉ xem"; mất một phần ⇒ "dùng tiếp" kèm thao tác bị mất;
  *   - màn chưa đăng ký quyền theo màn ⇒ "dùng tiếp" (máy chủ vẫn chặn ở từng yêu cầu).
  */
-export function tinhTrangThe(o: { the: readonly { pathname: string; label: string }[]; manHinh: readonly ManHinhDto[]; nguoi: NguoiQuyen; chiNhanhDich: string; gheKhac: readonly { ghe: GheDto; nhan: string }[] }): DongTinhTrang[] {
+export function tinhTrangThe(o: { the: readonly { pathname: string; label: string }[]; screens: readonly Screen[]; nguoi: NguoiQuyen; chiNhanhDich: string; gheKhac: readonly { ghe: GheDto; nhan: string }[] }): DongTinhTrang[] {
   const co = quyenTai(o.nguoi, o.chiNhanhDich);
   return o.the.map(({ pathname, label }): DongTinhTrang => {
-    const m = manCuaThe(o.manHinh, pathname);
-    if (!m?.thaoTac.xem) return { pathname, label, tinhTrang: 'dung-tiep', viSao: { key: 'bang:ghe.vi_sao.chua_dang_ky' } };
-    if (!co(m.thaoTac.xem.quyen)) {
+    const m = manCuaThe(o.screens, pathname);
+    if (!m?.actions.read) return { pathname, label, tinhTrang: 'dung-tiep', viSao: { key: 'bang:ghe.vi_sao.chua_dang_ky' } };
+    if (!co(m.actions.read.permission)) {
       let cnKhac = '';
-      const khac = o.gheKhac.find(({ ghe }) => (ghe.phamVi.chiNhanh ?? ['']).some((cn) => quyenTai(o.nguoi, cn)(m.thaoTac.xem!.quyen) && ((cnKhac = cn), true)));
+      const khac = o.gheKhac.find(({ ghe }) => (ghe.phamVi.chiNhanh ?? ['']).some((cn) => quyenTai(o.nguoi, cn)(m.actions.read!.permission) && ((cnKhac = cn), true)));
       return khac
         ? { pathname, label, tinhTrang: 'can-ghe-khac', viSao: { key: 'bang:ghe.vi_sao.can_ghe_khac', args: { ghe: khac.nhan } }, gheMo: { ...khac, chiNhanh: cnKhac } }
         : { pathname, label, tinhTrang: 'khoa', viSao: { key: 'bang:ghe.vi_sao.khoa' } };
     }
-    const ghi = Object.entries(m.thaoTac).filter(([, a]) => a.loai !== 'xem');
-    const mat = ghi.filter(([, a]) => !co(a.quyen)).map(([k, a]) => a.nhan || k); // tên thao tác của màn (Lập, Sửa…)
+    const ghi = Object.entries(m.actions).filter(([, a]) => a.kind !== 'read');
+    const mat = ghi.filter(([, a]) => !co(a.permission)).map(([k, a]) => a.label || k); // tên thao tác của màn (Lập, Sửa…)
     if (!mat.length) return { pathname, label, tinhTrang: 'dung-tiep', viSao: { key: 'bang:ghe.vi_sao.du_quyen' } };
     return { pathname, label, tinhTrang: mat.length === ghi.length ? 'chi-xem' : 'dung-tiep', viSao: { key: 'bang:ghe.vi_sao.mat_ghi', args: { thao_tac: mat.join(', ') } } };
   });
@@ -149,21 +149,21 @@ export const theBiKhoa = (d: Pick<DongTinhTrang, 'tinhTrang'>): boolean => d.tin
  * Ghế cả đơn vị (phạm vi null) phủ mọi chi nhánh; thẻ chưa nhớ ghế mở chỉ xét bước 2 (không khoá oan thẻ cũ).
  */
 export function xetTheTheoGhe(o: {
-  the: readonly { pathname: string; label: string; moTu?: MoTuGhe }[]; manHinh: readonly ManHinhDto[]; nguoi: NguoiQuyen;
+  the: readonly { pathname: string; label: string; moTu?: MoTuGhe }[]; screens: readonly Screen[]; nguoi: NguoiQuyen;
   gheNgoi: GheDto; nhanGheNgoi: string; chiNhanh: string; gheKhac: readonly { ghe: GheDto; nhan: string }[];
 }): DongTinhTrang[] {
   const phu = (g: GheDto, cn: string) => g.phamVi.chiNhanh === null || g.phamVi.chiNhanh.includes(cn);
   return o.the.map((x): DongTinhTrang => {
     const cn = x.moTu?.chiNhanh;
     if (cn && !phu(o.gheNgoi, cn)) {
-      const xem = manCuaThe(o.manHinh, x.pathname)?.thaoTac.xem?.quyen;
+      const xem = manCuaThe(o.screens, x.pathname)?.actions.read?.permission;
       const khac = o.gheKhac.find(({ ghe }) => gheChonDuoc(ghe).duoc && phu(ghe, cn) && (!xem || quyenTai(o.nguoi, cn)(xem)));
       const viSao: Chu = { key: 'bang:ghe.vi_sao.ngoai_pham_vi', args: { cn, ghe: o.nhanGheNgoi } };
       return khac
         ? { pathname: x.pathname, label: x.label, tinhTrang: 'can-ghe-khac', viSao, gheMo: { ...khac, chiNhanh: cn } }
         : { pathname: x.pathname, label: x.label, tinhTrang: 'khoa', viSao };
     }
-    return tinhTrangThe({ the: [x], manHinh: o.manHinh, nguoi: o.nguoi, chiNhanhDich: o.chiNhanh, gheKhac: o.gheKhac.filter(({ ghe }) => gheChonDuoc(ghe).duoc) })[0]!;
+    return tinhTrangThe({ the: [x], screens: o.screens, nguoi: o.nguoi, chiNhanhDich: o.chiNhanh, gheKhac: o.gheKhac.filter(({ ghe }) => gheChonDuoc(ghe).duoc) })[0]!;
   });
 }
 

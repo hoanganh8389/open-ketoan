@@ -12,8 +12,8 @@
     "capabilities": ["platform.secrets", "data.tenant-tx", "data.read-views", "data.migrations.module", "actions.runtime", "actions.idempotency", "evidence.receipt"]
   },
   "permissions": [
-    { "key": "hoa-don-dien-tu:cai-dat-xem", "label": "Hoá đơn điện tử — xem cài đặt, nhật ký", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
-    { "key": "hoa-don-dien-tu:cai-dat-sua", "label": "Hoá đơn điện tử — sửa cài đặt, đặt mật khẩu Viettel, thử kết nối", "roles": ["owner", "chief_accountant"], "risk": "high" }
+    { "key": "hoa-don-dien-tu:setting-read", "label": "Hoá đơn điện tử — xem cài đặt, nhật ký", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
+    { "key": "hoa-don-dien-tu:setting-update", "label": "Hoá đơn điện tử — sửa cài đặt, đặt mật khẩu Viettel, thử kết nối", "roles": ["owner", "chief_accountant"], "risk": "high" }
   ],
   "secrets": [
     { "name": "hoa-don-dien-tu.viettel.password", "scope": "tenant", "label": "Mật khẩu tài khoản Viettel (theo sổ)" },
@@ -30,13 +30,6 @@
     "hoa-don-dien-tu.nhat-ky.list",
     "hoa-don-dien-tu.secrets.read"
   ],
-  "extensions": {
-    "screens": [
-      { "key": "hoa-don-dien-tu.cai-dat", "code": "THUE03", "group": "Thuế", "label": "Hoá đơn điện tử", "path": "/app/hoa-don-dien-tu",
-        "operations": {
-          "xem": { "permission": "hoa-don-dien-tu:cai-dat-xem", "label": "Xem cài đặt, nhật ký", "kind": "xem" },
-          "sua": { "permission": "hoa-don-dien-tu:cai-dat-sua", "label": "Sửa cài đặt, đặt mật khẩu, thử kết nối", "kind": "ghi" } } }
-    ]
-  },
+  "extensions": {},
   "ui": { "icon": "ReceiptText", "color": "#5d4037", "order": 71 }
 }

@@ -28,7 +28,7 @@ Tiền mặt · Tiền gửi · Mua hàng · Bán hàng · Kho · Công cụ d�
 
 Bước hoặc báo cáo chưa có hiện mờ, ghi "đang phát triển".
 
-**Tên màn** đặt ở một nơi: `apps/web/src/layout/ten-man.ts`. Menu, ô tìm và tiêu đề trang cùng đọc ở đây, nên đổi tên một màn chỉ sửa một dòng. Mã danh mục kho đổi từ DM12 (trùng Khách hàng) sang **DM17**.
+**Tên màn** đặt ở một nơi: `apps/web/src/screens/index.ts`. Menu, ô tìm và tiêu đề trang cùng đọc ở đây, nên đổi tên một màn chỉ sửa một dòng. Mã danh mục kho đổi từ DM12 (trùng Khách hàng) sang **DM17**.
 
 ## Màn bỏ
 

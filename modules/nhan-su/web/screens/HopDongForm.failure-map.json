@@ -10,7 +10,7 @@
   "actions": ["them", "sua", "duyet", "huy"],
   "questions": [
     { "id": "Q-CHUNG-01", "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Bốn quyền: nhan-su:hop-dong-xem, :hop-dong-lap (lập / sửa nháp), :hop-dong-duyet, :hop-dong-huy (huỷ nháp, chấm dứt). Duyệt / huỷ mặc định chỉ chủ đơn vị và kế toán trưởng. Không quyền → ẩn nút, máy chủ vẫn 403 FORBIDDEN." },
+      "answer": "Bốn quyền: nhan-su:labor-contract-read, :hop-dong-lap (lập / sửa nháp), :hop-dong-duyet, :hop-dong-huy (huỷ nháp, chấm dứt). Duyệt / huỷ mặc định chỉ chủ đơn vị và kế toán trưởng. Không quyền → ẩn nút, máy chủ vẫn 403 FORBIDDEN." },
     { "id": "Q-CHUNG-02", "ask": "Chứng từ đã ghi sổ / đã duyệt thì sửa, xoá ra sao: chặn, bỏ duyệt, hay lập chứng từ đảo?",
       "answer": "Hợp đồng chưa ghi sổ. Chỉ bản nháp sửa / duyệt / huỷ được. Đã duyệt (đang hiệu lực) không sửa — lập hợp đồng mới; chỉ chấm dứt được (cần ngày + lý do). Không xoá; huỷ nháp giữ lại bản ghi." },
     { "id": "Q-CHUNG-03", "ask": "Hai người cùng mở và cùng sửa một chứng từ thì người lưu sau thấy gì?",

@@ -3,7 +3,7 @@
  *
  * - Một bảng trong payroll_runs (kind = contractor), theo chi nhánh × kỳ, nhiều bảng một kỳ: lập → nhập số chi từng người → tính → gửi duyệt →
  *   duyệt → ghi sổ (mỗi người một phiếu kế toán — domain/chi-ctv.ts) → chi, nộp thuế ở NSU05. Duyệt / ghi sổ / bỏ ghi sổ dùng chung
- *   duyet-luong.ts; huỷ dùng chung bang-luong.ts; luồng và quyền ở documents/chi-cong-tac-vien.workflow.yaml (quyền bảng lương).
+ *   duyet-luong.ts; huỷ dùng chung bang-luong.ts; luồng và quyền ở vòng đời nhan-su.chi-cong-tac-vien ở modules/phan-quyen/permissions/nhan-su.json (quyền bảng lương).
  * - Chỉ hồ sơ loại cộng tác viên của đúng chi nhánh vào được bảng (NT-NS-011 §3): người có HĐLĐ phải trả qua bảng lương.
  * - Thuế: computePay với cách khấu trừ vãng lai (cư trú) / không cư trú; cam kết năm lấy ở NSU11 (employee_tax_years).
  */

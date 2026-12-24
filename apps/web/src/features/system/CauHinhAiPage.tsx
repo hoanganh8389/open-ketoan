@@ -8,7 +8,7 @@ import { ErrorBox, Field, Loading, Modal, NumInput } from '@/components/ui';
 import { GoiY } from '@/components/GoiY';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { errorText } from '@/lib/api';
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { LOAI_VAN_BAN, aiApi, type AiCauHinh, type DongLichSu, type GoiYMau, type MauHoc } from '@/lib/ai';
 import { ChiTietNhanDien } from '@/phan-he/mua-hang/hop-dong/ChiTietNhanDien';
 import '@/phan-he/mua-hang/mua-hang.css';
@@ -27,15 +27,15 @@ const MUC: [AiCauHinh['mucSuyNghi'], string][] = [['low', 'Thấp — nhanh'], [
 
 export function CauHinhAiPage() {
   const [the, setThe] = useState<The>('ket-noi');
-  const tt = useThaoTac('mua-hang.ai');
+  const tt = useScreenActions('mua-hang.ai');
   return (
     <>
       <PageHeader title="Cấu hình AI" code="HT21" helpKey="he-thong-ai" />
       <div className="card">
         <TheDanhSach ds={[['ket-noi', 'Kết nối'], ['mau-hoc', 'Mẫu học'], ['lich-su', 'Lịch sử nhận diện']] as [The, string][]} chon={the} onChon={setThe} />
         <div style={{ padding: 12 }}>
-          {the === 'ket-noi' && <KetNoi coSua={Boolean(tt.sua)} />}
-          {the === 'mau-hoc' && <MauHocTab coSua={Boolean(tt.sua)} />}
+          {the === 'ket-noi' && <KetNoi coSua={Boolean(tt.configUpdate)} />}
+          {the === 'mau-hoc' && <MauHocTab coSua={Boolean(tt.configUpdate)} />}
           {the === 'lich-su' && <LichSuTab />}
         </div>
       </div>

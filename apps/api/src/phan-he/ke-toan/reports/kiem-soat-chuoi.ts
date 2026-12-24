@@ -7,7 +7,7 @@
  *   chainControlDocs  danh sách chứng từ của một chỉ số (và một nhánh): số dư đầu kỳ + từng chứng từ trong kỳ = đúng số của chỉ số.
  * Số dư đọc bizcity_read.ledger_balances_daily (cộng dồn cùng giao dịch ghi sổ) nên nhanh với hàng trăm cửa hàng; danh sách chứng từ đọc
  * ledger_lines cùng phạm vi, gồm cả bút toán đảo — nên cộng lại luôn khớp số dư. Chi phí trong kỳ không tính bút toán kết chuyển.
- * Hàng tại kho / hàng đi đường là giá vốn: người không có quyền xem giá vốn (ke-toan:gia-von-xem) nhận null, không phải 0.
+ * Hàng tại kho / hàng đi đường là giá vốn: người không có quyền xem giá vốn (ke-toan:cogs-read) nhận null, không phải 0.
  */
 import { fromCents, toCents } from '@ketoan/contracts';
 import { sql } from 'kysely';

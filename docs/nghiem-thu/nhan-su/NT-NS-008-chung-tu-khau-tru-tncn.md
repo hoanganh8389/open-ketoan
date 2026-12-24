@@ -25,7 +25,7 @@ Doanh nghiệp đã khấu trừ thuế TNCN trên bảng lương phải **cấp
 6. **Bảng lương bị bỏ ghi sổ / sửa sau khi đã cấp** *(chốt 18/12)*: không chặn; danh sách đánh dấu **lệch** khi số hiện tại khác ảnh chụp, người dùng huỷ và lập thay thế.
 7. **Không trùng**: một người không có hai chứng từ còn hiệu lực trùng tháng trong cùng năm.
 8. **In** theo bố cục mẫu chứng từ khấu trừ thuế TNCN: phần tổ chức trả thu nhập (tên, MST, địa chỉ — *chốt 18/12: tạm khai ở cài đặt nhân sự, bỏ khi lõi cho module đọc hồ sơ sổ, obs-0007*; lưu vào ảnh chụp khi lập), phần người nộp thuế (họ tên, MST, CCCD/hộ chiếu, cư trú / không cư trú), phần thu nhập và thuế.
-9. **Quyền** *(đề xuất)*: xem — `nhan-su:thue-tncn-xem`; lập / huỷ — `nhan-su:thue-tncn-lap`; mọi chi nhánh của người có quyền.
+9. **Quyền** *(đề xuất)*: xem — `nhan-su:personal-income-tax-read`; lập / huỷ — `nhan-su:personal-income-tax-create`; mọi chi nhánh của người có quyền.
 10. **Chưa làm (BLOCKED)**: ký số, gửi dữ liệu chứng từ điện tử cho cơ quan thuế, gửi cho người lao động qua email / cổng — chờ quyết định về nhà cung cấp chữ ký số và định dạng XML.
 
 ## 3. Không được sai

@@ -1,5 +1,7 @@
 // [2026-12-22 11:43 AM Võ Hoàng] S047-46 — thanh danh sách qua bộ thao tác của lõi (resolveActions + useActionRunner): DOM giữ như MH11, thaoTac theo quyền, Thêm ▾ theo quyền, chữ qua t(), ba hook của ui-kit là của khung (đóng góp)
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createElement, type ReactNode } from 'react';
@@ -10,7 +12,20 @@ import { CHU_KETOAN } from '@/i18n/ketoan';
 import { BO_CHU_APP, boChu } from '@/i18n/chu';
 import { installUiKit } from '@/lib/uiKitHost';
 import { ThanhDanhSach } from './ThanhDanhSach';
-import { NutThemChungTu } from './NutMenu';
+import { ChucNangDong, NutThemChungTu } from './NutMenu';
+import { useChonDong } from './ChonDong';
+import { ChipTrangThai } from './ChipTrangThai';
+
+// Ghi lại lời gọi vào lõi (useSelection, statusText) để chắc khung dùng bản của lõi, không tự viết lại.
+const loiGoi: unknown[] = [];
+vi.mock('@bizcity/web-shell/list-actions', async (goc) => {
+  const m = await goc<typeof import('@bizcity/web-shell/list-actions')>();
+  return {
+    ...m,
+    useSelection: ((rows, key, o) => { loiGoi.push([rows.length, o?.resetOn]); return m.useSelection(rows, key, o); }) as typeof m.useSelection,
+    statusText: ((i, f) => { loiGoi.push(['statusText', i.label, i.count]); return m.statusText(i, f); }) as typeof m.statusText,
+  };
+});
 
 const ve = (n: ReactNode, bo = BO_CHU_APP) => renderToStaticMarkup(<I18nProvider initial={bo}><QueryClientProvider client={new QueryClient()}><MemoryRouter>{n}</MemoryRouter></QueryClientProvider></I18nProvider>).replace(/<!-- -->/g, '');
 const khong = () => undefined;
@@ -72,7 +87,8 @@ describe('S047-46 — Thêm ▾ theo quyền, chữ qua t()', () => {
   it('loại chính không có quyền: phần chữ mở danh sách; không còn gì thì không vẽ nút', () => {
     expect(ve(<NutThemChungTu chinh={tra} luaChon={[po]} can={coQuyen} />)).toContain('title="Chọn loại chứng từ cần lập"');
     expect(ve(<NutThemChungTu chinh={tra} luaChon={[tra]} can={coQuyen} />)).toBe('');
-    expect(ve(<NutThemChungTu luaChon={[]} />)).toContain('ct-them');
+    // Đợt 2 (CreateMenu của lõi): không có loại nào thì không vẽ nút rỗng.
+    expect(ve(<NutThemChungTu luaChon={[]} />)).toBe('');
   });
   it('thanh truyền can xuống Thêm ▾', () => {
     expect(ve(<ThanhDanhSach inDs={false} can={coQuyen} them={{ chinh: tra, luaChon: [tra] }} />)).not.toContain('ct-them');
@@ -114,5 +130,77 @@ describe('S047-46 — @ketoan/ui-kit không giữ bản chép useNutBang / useBo
     const h = ve(createElement(Mau));
     expect(soLoc).toBe(1);
     expect(h).toContain('aria-label="Chọn tất cả"');
+  });
+});
+
+// [2026-12-23 10:05 AM Võ Hoàng] S047-46 — Đợt 2 / 3: Thêm ▾ = CreateMenu, menu dòng = RowActionMenu, thanh "Đã chọn" = BulkActionBar, chọn dòng = useSelection, chip = mô hình StatusChip của lõi 0.9.11; nhìn giữ MH11 (đóng góp)
+describe('S047-46 Đợt 2 — Thêm ▾ là CreateMenu của lõi, giữ lớp MH11', () => {
+  const po = { key: 'po', label: 'Phiếu mua', onClick: khong };
+  const tra = { key: 'tra', label: 'Phiếu trả', onClick: khong };
+  it('S047-46 khung CreateMenu mang lớp ct-them, phần chữ ct-them-chinh, mũi tên ct-them-mui', () => {
+    const h = ve(<NutThemChungTu chinh={po} luaChon={[po, tra]} />);
+    expect(h).toContain('class="bz-create ct-them"');
+    expect(h).toMatch(/<button type="button" class="btn btn-sm ct-them-chinh" data-act="them:po" title="Lập phiếu mua"><svg[^>]*>.*?<\/svg> Thêm<\/button>/);
+    expect(h).toContain('class="btn btn-sm ct-them-mui" aria-haspopup="menu" aria-expanded="false" aria-label="Chọn loại chứng từ khác"');
+  });
+  it('S047-46 danh sách loại mở: lớp pbtn-menu ct-them-menu, mục là menuitem của lõi', () => {
+    const h = ve(<NutThemChungTu chinh={po} luaChon={[po, tra]} moSan />);
+    expect(h).toContain('class="bz-create-pop pbtn-menu ct-them-menu" role="menu"');
+    expect(h).toContain('role="menuitem" data-act="them:tra"');
+    expect(h).toContain('>Phiếu trả</button>');
+  });
+  it('S047-46 không có loại chính: phần chữ mở danh sách (aria-haspopup); không có gì thì không vẽ', () => {
+    const h = ve(<NutThemChungTu luaChon={[po]} />);
+    expect(h).toContain('class="btn btn-sm ct-them-chinh" aria-haspopup="menu" aria-expanded="false" title="Chọn loại chứng từ cần lập"');
+    expect(ve(<NutThemChungTu luaChon={[]} />)).toBe('');
+  });
+});
+
+describe('S047-46 Đợt 2 — menu dòng (ChucNangDong) là RowActionMenu của lõi', () => {
+  it('S047-46 nút chính ct-xem, mũi tên ct-xem-mui mở menu ct-dong-menu chứa việc phụ', () => {
+    const h = ve(<ChucNangDong chinh="Xem" onChinh={khong} phu={<button type="button" className="ct-dong-muc">In phiếu</button>} moSan />);
+    expect(h).toContain('class="bz-rowmenu ct-chuc-nang"');
+    expect(h).toContain('<button type="button" class="ct-xem" data-act="chinh">Xem</button>');
+    expect(h).toMatch(/class="ct-xem-mui" aria-haspopup="menu" aria-expanded="true" aria-label="Thao tác khác"/);
+    expect(h).toContain('class="bz-rowmenu-pop ct-dong-menu" role="menu"');
+    expect(h).toContain('In phiếu');
+  });
+  it('S047-46 không có việc phụ: chỉ nút chính; chinhMoMenu: nút chính mở menu', () => {
+    const h = ve(<ChucNangDong chinh="Sửa" onChinh={khong} />);
+    expect(h).toContain('>Sửa</button>');
+    expect(h).not.toContain('ct-xem-mui');
+    expect(ve(<ChucNangDong chinh="Lập phiếu nhập" chinhMoMenu phu={<button type="button">CN1</button>} />)).toContain('class="ct-xem" data-act="chinh" aria-expanded="false"');
+  });
+});
+
+describe('S047-46 Đợt 2 — thanh "Đã chọn" là BulkActionBar của lõi', () => {
+  it('S047-46 Đã chọn N · Bỏ chọn (lk) · việc trên dòng, cùng lớp ct-toolbar uxc-chon-bar', () => {
+    const h = ve(<ThanhDanhSach lamMoi={khong} chon={{ so: 2, boChon: khong, thaoTac: <button type="button">VIỆC-DÒNG</button> }} />);
+    expect(h).toContain('class="bz-bulkbar ct-toolbar uxc-chon-bar thay-dau-trang"');
+    expect(h).toMatch(/<div class="bz-bulkbar-row" role="toolbar"[^>]*><b>Đã chọn \(2\)<\/b><button type="button" class="lk">Bỏ chọn<\/button><button type="button">VIỆC-DÒNG<\/button><\/div>/);
+    expect(h).not.toContain('data-tip="Làm mới"');
+  });
+  it('S047-46 hàng của BulkActionBar không đổi bố cục: display contents trong khung.css', () => {
+    const css = readFileSync(fileURLToPath(new URL('./khung.css', import.meta.url)), 'utf8');
+    expect(css).toMatch(/\.uxc-chon-bar > \.bz-bulkbar-row \{ display: contents; \}/);
+  });
+});
+
+describe('S047-46 Đợt 2 — chọn dòng (useChonDong) chạy bằng useSelection của lõi (G4)', () => {
+  it('S047-46 useChonDong gọi useSelection với đúng dòng, khoá và resetOn; cột ô tích theo lựa chọn của lõi', () => {
+    loiGoi.length = 0;
+    function Mau() { const ch = useChonDong([{ id: 'a' }, { id: 'b' }], (r) => r.id, { resetOn: ['loc-1'] }); return <>{ch.so}{ch.cot.header as ReactNode}</>; }
+    const h = ve(createElement(Mau));
+    expect(loiGoi).toEqual([[2, ['loc-1']]]);
+    expect(h).toContain('aria-label="Chọn tất cả"');
+  });
+});
+
+describe('S047-46 Đợt 2 — chip trạng thái theo mô hình StatusChip của lõi', () => {
+  it('S047-46 ChipTrangThai lấy mục đang chọn và chữ "tên (số)" từ currentStatus / statusText của lõi', () => {
+    loiGoi.length = 0;
+    const h = ve(<ChipTrangThai nhan="Tình trạng" chon="lech" onChon={khong} ds={[{ key: '', ten: 'Tất cả', so: 1200 }, { key: 'lech', ten: 'Lệch', so: 2, canhBao: true }]} />);
+    expect(h).toContain('Lệch (2)');
+    expect(loiGoi).toContainEqual(['statusText', 'Lệch', 2]);
   });
 });

@@ -25,7 +25,7 @@ Phiếu Kho lập phải có người thứ hai (kế toán) kiểm rồi mới 
 | **Đã ghi sổ** (sau Duyệt) | Đã tăng / giảm | Có | Người có quyền duyệt: **Bỏ duyệt** (đảo bút toán, gỡ tồn, phiếu về Chờ duyệt) |
 | **Đã huỷ** | — | — | Chỉ huỷ được ở Chờ duyệt (đã ghi sổ thì Bỏ duyệt trước) |
 
-- Quyền mới `kho:dieu-chinh-duyet` — Duyệt / Bỏ duyệt phiếu nhập, xuất kho lập ở Kho. Chỉ người **được cấp quyền** mới duyệt (không xét ai lập); chủ sở hữu toàn quyền — tự lập tự duyệt được.
+- Quyền mới `kho:adjustment-approve` — Duyệt / Bỏ duyệt phiếu nhập, xuất kho lập ở Kho. Chỉ người **được cấp quyền** mới duyệt (không xét ai lập); chủ sở hữu toàn quyền — tự lập tự duyệt được.
 - Duyệt phiếu xuất: kiểm tồn lại tại lúc duyệt (tồn có thể đã đổi từ lúc lập).
 - Phiếu nhập trước – mua sau (NHAP-CHO-MUA): chứng từ mua chỉ lấy được từ phiếu nhập **đã duyệt**; phiếu đã có chứng từ mua thì không Bỏ duyệt được (bỏ duyệt chứng từ mua trước) — như luật huỷ hiện nay.
 - Danh sách KHO08 / KHO09 hiện cả phiếu Chờ duyệt (chip trạng thái "Chờ duyệt"); dòng hàng của phiếu chờ đọc từ nội dung phiếu (chưa có sổ kho, chưa truy vết lô).
@@ -54,13 +54,13 @@ Phiếu Kho lập phải có người thứ hai (kế toán) kiểm rồi mới 
 4. Đã duyệt: **Bỏ duyệt** rồi mới sửa / huỷ.
 
 ## 6. Lưu ý / rủi ro
-- Phiếu chờ duyệt là chứng từ "chờ định khoản" của lõi → cũng hiện ở trạm ACC14 và định khoản được ở đó (ngoài quyền kho:dieu-chinh-duyet). Đề xuất về sau: trạm ACC14 bỏ qua phiếu `kho:nk / kho:xk` (cần sửa lõi — phiếu riêng).
+- Phiếu chờ duyệt là chứng từ "chờ định khoản" của lõi → cũng hiện ở trạm ACC14 và định khoản được ở đó (ngoài quyền kho:adjustment-approve). Đề xuất về sau: trạm ACC14 bỏ qua phiếu `kho:nk / kho:xk` (cần sửa lõi — phiếu riêng).
 - Phiếu đã ghi sổ trước khi có phiếu này giữ nguyên "Đã ghi sổ".
 - Người duyệt / bỏ duyệt ghi ở nhật ký bằng chứng của thao tác (phân hệ không ghi thẳng bảng sự việc của lõi).
 
 ## 7. Kết quả chạy
 Đã làm (08/12/2026):
-- API `apps/api/src/phan-he/kho/phieu-kho.ts`: lập / sửa (`sua: true`, cùng khoá, giữ số) → chờ duyệt; `POST /api/v1/kho/phieu-nhap|phieu-xuat/duyet`, `/bo-duyet` (quyền `kho:dieu-chinh-duyet`, không có quyền → 403; chủ sở hữu tự duyệt được); huỷ phiếu đã ghi sổ → 409 "bỏ duyệt trước"; duyệt phiếu xuất kiểm tồn lại; chi tiết phiếu chờ đọc dòng từ nội dung phiếu.
+- API `apps/api/src/phan-he/kho/phieu-kho.ts`: lập / sửa (`sua: true`, cùng khoá, giữ số) → chờ duyệt; `POST /api/v1/kho/phieu-nhap|phieu-xuat/duyet`, `/bo-duyet` (quyền `kho:adjustment-approve`, không có quyền → 403; chủ sở hữu tự duyệt được); huỷ phiếu đã ghi sổ → 409 "bỏ duyệt trước"; duyệt phiếu xuất kiểm tồn lại; chi tiết phiếu chờ đọc dòng từ nội dung phiếu.
 - Mua hàng `nhap-truoc.ts`: chỉ phiếu nhập NHAP-CHO-MUA đã duyệt mới vào danh sách chờ / lập được chứng từ mua.
 - Giao diện KHO08 / KHO09: trạng thái + chip "Chờ duyệt"; nút Duyệt (mờ khi không có quyền), Sửa, Huỷ phiếu khi chờ; bỏ nút Đóng ở chân hộp (đã có nút X); Bỏ duyệt khi đã ghi sổ; Lập chứng từ mua chỉ khi đã ghi sổ. Màn Xuất dùng từ phiếu nhập ghi chú phiếu chờ duyệt.
 - KHO09: sửa phiếu xuất chờ duyệt giữ chứng từ cha (xuất dùng từ phiếu nhập); phiếu xuất chờ duyệt không hiện "Chưa định giá" / giá trị 0 (giá vốn có khi duyệt); xem phiếu hiện Diễn giải.

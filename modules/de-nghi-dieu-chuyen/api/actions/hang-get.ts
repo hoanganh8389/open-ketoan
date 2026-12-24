@@ -5,7 +5,7 @@ import { hang } from '../service.js';
 
 export default defineAction({
   id: 'de-nghi-dieu-chuyen.hang.get', title: 'Tồn mặt hàng cho đề nghị điều chuyển', tags: ['Đề nghị điều chuyển'],
-  permission: 'de-nghi-dieu-chuyen:xem', effect: 'read', idempotency: 'none',
+  permission: 'de-nghi-dieu-chuyen:request-read', effect: 'read', idempotency: 'none',
   input: z.object({ branchCode: z.string().trim().max(32).default(''), skus: z.string().trim().max(5000).default('') }),
   output: z.object({ warehouseCode: z.string(), items: z.array(z.object({ sku: z.string(), name: z.string(), unit: z.string(), active: z.boolean(), stock: z.number() })) }),
   expose: { http: { method: 'GET', path: '/hang' }, mcp: false, ai: 'read' },

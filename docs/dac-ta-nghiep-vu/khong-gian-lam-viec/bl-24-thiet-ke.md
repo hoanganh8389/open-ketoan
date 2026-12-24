@@ -36,7 +36,7 @@ Việc: [BACKLOG BL-24](../van-hanh-chuoi/BACKLOG.md). Đặc tả: [không gian
 ## 5. Bàn giao (UAT82) và hạn giữ
 
 - Hộp "Phiếu dở, bàn giao" (menu người dùng): chọn người nhận cho từng phiếu; người nhận bấm Nhận mới thành của họ. Máy chủ (lõi) kiểm người nhận có quyền làm bước đó ở nơi của phiếu; phiếu không có nơi thì chỉ người có quyền toàn đơn vị nhận được.
-- Quyền dùng để kiểm: nhận hàng chuyển kho là `kho:chuyen-kho-nhan`; phiếu khác `documents:write`.
+- Quyền dùng để kiểm: nhận hàng chuyển kho là `kho:transfer-receive`; phiếu khác `documents:write`.
 - **Q-12:** đặc tả ghi 30 ngày, nhắc trước 7 ngày (chốt 20/12). ADR-0023 (xác nhận 21/12) ghi phiếu dở không tự hết hạn. Người dùng chọn theo ADR-0023 ngày 22/12; đặc tả thêm ghi chú ở Q-12, không xoá câu cũ.
 
 ## 6. Yêu cầu gửi lane 1

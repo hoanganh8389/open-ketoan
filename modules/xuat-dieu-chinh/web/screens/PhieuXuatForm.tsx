@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 // [2026-12-20 10:26 AM Võ Hoàng] PHASE-047 — SC-UI-4 lượt C: bảng dòng hàng dùng BangDong của @ketoan/ui-kit (§3i), chữ qua t() (đóng góp)
 import { BangDong, BranchPicker, ErrorBox, Field, ItemPicker, Modal, errorText, useApi, useCan, useQuery, useQueryClient, useT, NgayInput } from '@ketoan/ui-kit';
-import { M, P_HUY, P_LAP, STATUS, excluded, fieldErrors, money, type DanhMuc, type HangInfo, type Phieu, type Reason } from '../lib';
+import { M, P_HUY, P_LAP, excluded, statusText, fieldErrors, money, type DanhMuc, type HangInfo, type Phieu, type Reason } from '../lib';
 import { inPhieu02VT } from './In02VT';
 
 type Row = { key: string; sku: string; unit: string; qty: string; lotNo: string; expDate: string; unitPrice: string };
@@ -180,8 +180,9 @@ export function PhieuXuatForm({ phieu, copyFrom, branchCode, reasons, onClose, o
     return { h, units, lotList, price, below };
   };
   const msg = (k: string) => (errs[k] ? <div style={{ color: '#d93025', fontSize: 12 }}>{errs[k]}</div> : null);
-  const total = rows.reduce((s, r) => s + (head.priced ? Number(r.qty || 0) * Number(r.unitPrice || 0) : 0), 0);
-  const title = phieu ? `Phiếu xuất điều chỉnh ${phieu.docNo} — ${STATUS[phieu.status] ?? phieu.status}` : copyFrom ? `Chép từ ${copyFrom.docNo} (nháp mới)` : 'Thêm phiếu xuất điều chỉnh';
+  // [2026-12-23 02:10 PM Nguyễn Văn Thủy] LOI-HDSD-#6 — Tổng tiền cộng đúng như cột Thành tiền: ô đơn giá trống thì lấy giá gợi ý (đóng góp)
+  const total = rows.reduce((s, r) => s + (head.priced ? Number(r.qty || 0) * Number(r.unitPrice || xet(r).price || 0) : 0), 0);
+  const title = phieu ? `Phiếu xuất điều chỉnh ${phieu.docNo} — ${statusText(phieu)}` : copyFrom ? `Chép từ ${copyFrom.docNo} (nháp mới)` : 'Thêm phiếu xuất điều chỉnh';
 
   return (
     <Modal wide title={title} onClose={close} footer={
@@ -291,7 +292,8 @@ export function PhieuXuatForm({ phieu, copyFrom, branchCode, reasons, onClose, o
               {can('catalog:write') && <a href="/danh-muc/mat-hang" target="_blank" rel="noreferrer" style={{ fontSize: 12 }}>+ Thêm mặt hàng (Danh mục mặt hàng)</a>}
             </div>
           )}
-          {head.priced && <div style={{ textAlign: 'right', marginTop: 6 }}><b>Tổng tiền: {money(phieu?.priced ? phieu.total : total)}</b></div>}
+          {/* [2026-12-23 02:10 PM Nguyễn Văn Thủy] LOI-HDSD-#6 — nháp đang sửa tính lại theo dòng; chỉ phiếu đã ghi sổ lấy tổng đã lưu (đóng góp) */}
+          {head.priced && <div style={{ textAlign: 'right', marginTop: 6 }}><b>Tổng tiền: {money(readOnly && phieu?.priced ? phieu.total : total)}</b></div>}
         </div>
       </div>
     </Modal>

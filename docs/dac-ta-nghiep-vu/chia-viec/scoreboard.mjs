@@ -3,6 +3,8 @@
 //   node scoreboard.mjs --lane 2                       việc làm được ngay của lane, theo thứ tự
 //   node scoreboard.mjs --viec BL-20                   đề bài của một việc
 //   node scoreboard.mjs --report r.json --write        nạp báo cáo `vitest run --reporter=json --outputFile=r.json` rồi ghi
+//   node scoreboard.mjs --junit l.xml --nguon "open-silk abc1234" [--tru L1-C14] --write   nạp báo cáo `node --test --test-reporter=junit` của lõi (ca đạt bằng test của lõi); có thể đi cùng --report
+// [2026-12-22 08:42 PM Johnny Chu - Chu Hoàng Anh] L1-NT — ca lane 1 đạt bằng test của lõi được nạp qua --junit, cột báo cáo ghi rõ "lõi …"
 //   node scoreboard.mjs --check                        thoát 1 khi checklist sai hoặc SCOREBOARD.md cũ hơn dữ liệu
 // Test được nhận theo mã ca trong tên, vd it('UAT34 nguồn trả 403…'). Mọi test mang mã đó phải đạt. Ca còn lỗi viết it.fails thì thêm "[lỗ còn]" vào tên: tính là ĐỎ.
 import fs from 'node:fs';
@@ -48,8 +50,17 @@ if (loi.length) { console.error([...new Set(loi)].join('\n')); process.exit(1); 
 // kết quả ca: báo cáo mới > kết quả lần trước > nguồn ở phase; chưa từng có là CHƯA CHẠY
 const LS = path.join(DAY, 'scoreboard-lich-su.jsonl'), ls = fs.existsSync(LS) ? doc(LS).split('\n').filter(Boolean).map((x) => JSON.parse(x)) : [], KQ = { ...(ls.at(-1)?.ket_qua ?? {}) };
 for (const [k, c] of Object.entries(CA)) { const m = /^(PHASE-\d+) · (\S+)$/.exec(c.nguon); if (m) { const r = JSON.parse(doc(path.join(phase(m[1]), 'scoreboard-lich-su.jsonl')).trim().split('\n').at(-1)).ket_qua[m[2]]; if (r && r.kq !== 'CHUA') KQ[k] = { kq: r.kq, bc: c.nguon, luc: r.luc }; } }
-if (arg('--report')) {
-  const r = JSON.parse(doc(arg('--report'))), luc = gio(new Date(r.startTime)), ts = r.testResults.flatMap((f) => f.assertionResults.map((a) => ({ ten: a.fullName ?? a.title, ok: a.status === 'passed', chay: ['passed', 'failed'].includes(a.status), tep: path.basename(f.name) })));
+if (arg('--report') || arg('--junit')) {
+  const r = arg('--report') ? JSON.parse(doc(arg('--report'))) : null, luc = gio(r ? new Date(r.startTime) : new Date()), ts = (r?.testResults ?? []).flatMap((f) => f.assertionResults.map((a) => ({ ten: a.fullName ?? a.title, ok: a.status === 'passed', chay: ['passed', 'failed'].includes(a.status), tep: path.basename(f.name) })));
+  if (arg('--junit')) {
+    if (!arg('--nguon')) { console.error('--junit cần --nguon "<repo> <commit>" để ghi ca đạt ở đâu'); process.exit(1); }
+    const tru = new Set((arg('--tru') ?? '').split(',').filter(Boolean)); // ca mà test của lõi mới phủ một phần: không nạp, giữ kết quả cũ
+    const xe = (x) => x.replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    for (const m of doc(arg('--junit')).matchAll(/<testcase\b([^>]*?)(\/>|>([\s\S]*?)<\/testcase>)/g)) {
+      const ten = /\bname="([^"]*)"/.exec(m[1]), than = m[3] ?? '', bo = /<skipped\b/.test(than);
+      if (ten && ![...tru].some((k) => new RegExp(`(^|[^\\w-])${k}(?![\\w-])`).test(ten[1]))) ts.push({ ten: xe(ten[1]), ok: !bo && !/<(failure|error)\b/.test(than), chay: !bo, tep: 'lõi ' + arg('--nguon') });
+    }
+  }
   for (const k of Object.keys(CA)) { const t = ts.filter((x) => new RegExp(`(^|[^\\w-])${k}(?![\\w-])`).test(x.ten)), chay = t.filter((x) => x.chay); if (chay.length) KQ[k] = { kq: chay.length === t.length && t.every((x) => x.ok && !x.ten.includes('[lỗ còn]')) ? 'DAT' : 'DO', bc: [...new Set(t.map((x) => x.tep))].join(', '), luc }; }
 }
 const D = { '✅': 1, '🟡': 0.5, '☐': 0, '⛔': 0 }, dem = (a, f) => a.filter(f).length, kq = (c) => KQ[c]?.kq ?? 'CHUA';

@@ -23,7 +23,8 @@ export interface AnalysisRow {
   baseUnit: string; pack?: number; packUnit?: string; price: number | null; priceIncludesVat: boolean; promo: string;
   /** Giá chưa VAT theo ĐVT thùng (NCC niêm yết riêng giá thùng thì đúng giá đó). */
   packPrice?: number | null;
-  need: number; parts: { key: string; label: string; signed: number }[]; options: number[]; suggest: number;
+  // [2026-12-23 03:45 PM Nguyễn Văn Thủy] LOI-HDSD-#39 — sign: chiều của thành phần trong công thức (1 cộng, -1 trừ) (đóng góp)
+  need: number; parts: { key: string; label: string; sign?: number; signed: number }[]; options: number[]; suggest: number;
   maxKho: number; minKho: number; tonKho: number; diDuongKho: number; diDuongShop: number; maxShop: number; tonShop: number; banShop: number; banThangTruoc: number; dangDat: number;
   partnerSource: 'lan_nhap' | 'bang_gia' | ''; nccCount: number;
   shopsBelowMax: number; shopsWithMax: number; nccNote: string; nccSku: string; nccName: string; orders: { docNo: string; partnerCode: string; date: string; remaining: number; sku: string }[];

@@ -12,9 +12,9 @@
     "capabilities": ["ledger.submit", "ledger.cancel", "data.tenant-tx", "data.read-views", "data.migrations.module", "actions.runtime", "actions.idempotency", "evidence.receipt"]
   },
   "permissions": [
-    { "key": "xuat-dieu-chinh:phieu-xem", "label": "Phiếu xuất điều chỉnh — xem, in", "roles": ["owner", "chief_accountant", "accountant", "staff"], "risk": "low" },
-    { "key": "xuat-dieu-chinh:phieu-lap", "label": "Phiếu xuất điều chỉnh — lập, lưu nháp, ghi sổ", "roles": ["owner", "chief_accountant", "accountant", "staff"], "risk": "low" },
-    { "key": "xuat-dieu-chinh:phieu-huy", "label": "Phiếu xuất điều chỉnh — huỷ (bút toán đảo)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "high" }
+    { "key": "xuat-dieu-chinh:voucher-read", "label": "Phiếu xuất điều chỉnh — xem, in", "roles": ["owner", "chief_accountant", "accountant", "staff"], "risk": "low" },
+    { "key": "xuat-dieu-chinh:voucher-create", "label": "Phiếu xuất điều chỉnh — lập, lưu nháp, ghi sổ", "roles": ["owner", "chief_accountant", "accountant", "staff"], "risk": "low" },
+    { "key": "xuat-dieu-chinh:voucher-cancel", "label": "Phiếu xuất điều chỉnh — huỷ (bút toán đảo)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "high" }
   ],
   "data": {
     "schema": "mod_xuat_dieu_chinh",
@@ -36,14 +36,6 @@
       { "docType": "sale", "contract": "bizcity_ledger_intake@1" }
     ]
   },
-  "extensions": {
-    "screens": [
-      { "key": "xuat-dieu-chinh.phieu", "code": "BH06", "group": "Bán hàng", "label": "Phiếu xuất điều chỉnh", "path": "/app/xuat-dieu-chinh",
-        "operations": {
-          "xem": { "permission": "xuat-dieu-chinh:phieu-xem", "label": "Xem, in", "kind": "xem" },
-          "them": { "permission": "xuat-dieu-chinh:phieu-lap", "label": "Thêm, lưu nháp, ghi sổ", "kind": "ghi" },
-          "huy": { "permission": "xuat-dieu-chinh:phieu-huy", "label": "Huỷ phiếu", "kind": "huy" } } }
-    ]
-  },
+  "extensions": {},
   "ui": { "icon": "PackageMinus", "color": "#b45309", "order": 32 }
 }

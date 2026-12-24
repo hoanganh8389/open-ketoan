@@ -18,7 +18,7 @@ Ba màn của máy bán trước đọc / ghi sổ website (sổ website chỉ c
 - Máy bán không bao giờ thấy giá vốn: module BH06 bỏ giá vốn khỏi dữ liệu trả cho người không có quyền ghi chứng từ (`documents:write`).
 
 ## 2. Khai báo trước
-Vé đăng nhập máy bán mang thêm quyền: `xuat-dieu-chinh:phieu-xem`, `xuat-dieu-chinh:phieu-lap`, `quy:chuyen-tien-xem`, `quy:chuyen-tien-lap`.
+Vé đăng nhập máy bán mang thêm quyền: `xuat-dieu-chinh:voucher-read`, `xuat-dieu-chinh:voucher-create`, `quy:fund-transfer-read`, `quy:fund-transfer-create`.
 Hình thức thanh toán TM gắn TK 111x; ngân hàng nhận khai ở danh mục tài khoản ngân hàng.
 
 ## 3. Các bước thao tác

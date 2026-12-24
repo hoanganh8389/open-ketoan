@@ -21,11 +21,11 @@ Tại dòng khai báo mã hàng của **Đơn mua hàng, Chính sách mua, Đơn
 | 1 | Cột Z (nhánh TACHZ) và cột Xuất VAT | **Gộp thành một trường `xuatVat` trên dòng** (thiếu / true = có hoá đơn; false = không). Bỏ hẳn trường `z` của dòng, không còn logic ngược. Dữ liệu cũ `z: true` → `xuatVat: false` (migration lõi 0247, module phieu-ban 0005) |
 | 2 | Loại dòng không xuất VAT ra khỏi hoá đơn thế nào | Giữ cơ chế kế toán đang chạy: dòng bỏ tích **tách sang phiếu số + "Z"** (không hoá đơn) khi Ghi / Duyệt; hoá đơn và bảng kê của phiếu chính chỉ còn dòng có Xuất VAT (tờ khai lấy từ sổ hoá đơn); sổ kho phiếu Z cờ không hoá đơn |
 | 3 | Mặc định của dòng mới | Chính sách (nếu dòng / chứng từ áp chính sách có ô) → ô Khai thuế của mặt hàng (NT-DM-026) → có tích. Phía mua: mã đuôi Z (hàng nội bộ) vẫn mặc định có tích (hàng mua về có hoá đơn đầu vào); phía bán: mã Z mặc định bỏ tích (như máy bán) |
-| 4 | Quyền | Một quyền chung **`thue:bo-tich-xuat-vat`** ("Bỏ tích Xuất VAT"), mặc định chủ đơn vị, kế toán trưởng, kế toán; gán thêm / thu hồi ở màn Phân quyền. Máy chủ kiểm ở đơn / phiếu mua, đơn / phiếu bán, chính sách mua, chính sách bán (BH18) |
+| 4 | Quyền | Một quyền chung **`thue:vat-flag-clear`** ("Bỏ tích Xuất VAT"), mặc định chủ đơn vị, kế toán trưởng, kế toán; gán thêm / thu hồi ở màn Phân quyền. Máy chủ kiểm ở đơn / phiếu mua, đơn / phiếu bán, chính sách mua, chính sách bán (BH18) |
 | 5 | Khoá (BR-07) | Phiếu đã có hoá đơn và đã ghi sổ / duyệt (bỏ duyệt vẫn khoá), hoặc (phía mua) ngày phiếu / hoá đơn thuộc kỳ đã lưu tờ khai GTGT chính thức → không đổi được ô |
 | 6 | BH17 "Bill Z nhận = chỉ quà 0đ" | Không còn áp cho phiếu bán BH10 (đặc tả cho mọi dòng có tiền); chỉ còn áp quà Z ở máy bán |
 | 7 | Chuyển kho | Cùng trường `xuatVat`, cùng tên cột (tích = hàng có hoá đơn); không kiểm quyền (BR-06 chỉ nói Mua / Bán) |
-| 8 | Báo cáo | Màn mới THUE05 (phân hệ Thuế), quyền xem `thue:bao-cao-khong-xuat-vat-xem`; chỉ chứng từ thực tế đã duyệt / ghi sổ (phiếu bán, đơn máy bán, phiếu mua), không chính sách, không chứng từ huỷ |
+| 8 | Báo cáo | Màn mới THUE05 (phân hệ Thuế), quyền xem `thue:report-non-vat-sales-read`; chỉ chứng từ thực tế đã duyệt / ghi sổ (phiếu bán, đơn máy bán, phiếu mua), không chính sách, không chứng từ huỷ |
 
 ## 3. Câu báo (đúng chữ đặc tả)
 

@@ -5,7 +5,7 @@ import { branchOfBatch } from '../store.js';
 
 export default defineAction({
   id: 'doi-soat-qr.batch.cancel', title: 'Bỏ lần tiền về của bill QR', tags: ['Đối soát bill QR'],
-  permission: 'doi-soat-qr:lap', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
+  permission: 'doi-soat-qr:reconcile-create', effect: 'write', sideEffects: ['documents', 'ledger'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN', 'PERIOD_LOCKED'],
   input: z.object({ id: z.string().trim().max(32), reason: z.string().trim().min(1, 'Ghi lý do bỏ').max(500) }),
   output: z.object({ id: z.string(), status: z.string() }),

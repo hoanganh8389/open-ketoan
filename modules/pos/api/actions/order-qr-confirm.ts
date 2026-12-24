@@ -10,7 +10,7 @@ import { emitOrderChange, saveOrderChange, type OrderChange } from '../order-upd
 import { todayVn } from '../read.js';
 import { findOrder } from '../return-service.js';
 import { qrReceiptDocs } from '../domain/qr-receipt.js';
-import { LEDGER } from '@ketoan/ledger-port';
+import { soPos } from '../ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
 
 type Qr = { amount: number; status: string; expiresAt: string; paidAt?: string; paymentRef?: string; source?: string; manual?: Record<string, unknown>; parts?: { methodCode: string; amount: number }[] };
 
@@ -50,7 +50,7 @@ export default defineAction({
         customer: (first.snapshot as { customer?: { id?: string; name?: string; phone?: string } }).customer,
         parts: qr.parts, paidDate: paidAt ? todayVn(Date.parse(paidAt)) : todayVn(), paymentRef,
       });
-      for (const doc of docs) await ctx.port(LEDGER).submit(doc);
+      for (const doc of docs) await soPos(ctx).submit(doc);
     }
     const out = await ctx.data.module(async (tx) => {
     const order = await findOrder(tx, id);

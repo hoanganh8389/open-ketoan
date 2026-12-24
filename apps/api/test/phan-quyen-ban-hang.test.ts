@@ -1,7 +1,7 @@
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — phân hệ Bán hàng đăng ký màn BH10 / BH11 / BH12; lệnh cửa nạp (theo loại phiếu) và lệnh chương trình bán gác theo thao tác (đóng góp)
 /**
  * Kiểm:
- * - GET /api/v1/man-hinh có 3 màn Bán hàng, quyền gác đúng;
+ * - danh mục quyền (GET /api/v1/permissions) có quyền Bán hàng gác từng thao tác;
  * - Kế toán làm mọi thao tác như cũ (documents:write kéo theo quyền chi tiết);
  * - vai trò hạn chế Cấm một quyền chi tiết chặn ĐÚNG thao tác đó (403), thao tác khác vẫn làm được;
  * - Người xem không ghi được.
@@ -9,7 +9,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, saleDoc, setupTenant, type TestCtx } from './helpers.js';
+import { call, saleDoc, setupTenant, type TestCtx, permissionCatalog } from './helpers.js';
 
 let ctx: TestCtx;
 const ids: Record<string, string> = {};
@@ -39,7 +39,7 @@ beforeAll(async () => {
   await addUser('han', 'accountant');
   // Kế toán + vai trò hạn chế: Cấm sửa chương trình bán, Cấm huỷ hoá đơn bán hàng
   const r = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'han_che_ban_hang', label: 'Hạn chế bán hàng', kind: 'restriction', reason: 'Vai trò thử Bán hàng' }));
-  for (const permission of ['ban-hang:chuong-trinh-sua', 'ban-hang:hoa-don-huy']) {
+  for (const permission of ['ban-hang:sales-program-update', 'ban-hang:invoice-cancel']) {
     ok(await call(ctx, 'POST', `/api/v1/roles/${r.id}/rules`, { permission, effect: 'deny', reason: 'Luật thử Bán hàng' }));
   }
   ok(await call(ctx, 'POST', `/api/v1/users/${ids.han}/roles`, { tenantRoleId: r.id, reason: 'Gán thử' }));
@@ -47,23 +47,19 @@ beforeAll(async () => {
 afterAll(async () => { await ctx.app.close(); });
 
 describe('Bán hàng — màn × thao tác', () => {
-  it('GET /man-hinh có BH10 / BH11 / BH12 kèm quyền gác', async () => {
-    const ds = ok(await call<{ data: { key: string; ma: string; thaoTac: Record<string, { quyen: string }> }[] }>(ctx, 'GET', '/api/v1/man-hinh'));
-    const pb = ds.find((m) => m.key === 'ban-hang.phieu-ban')!;
-    expect(pb.ma).toBe('BH10');
-    expect(pb.thaoTac.them!.quyen).toBe('ban-hang:hoa-don-lap');
-    expect(pb.thaoTac.duyet!.quyen).toBe('ban-hang:hoa-don-duyet');
-    expect(ds.find((m) => m.key === 'ban-hang.tra-lai')!.thaoTac.huy!.quyen).toBe('ban-hang:tra-hang-huy');
-    expect(ds.find((m) => m.key === 'ban-hang.chuong-trinh')!.thaoTac.hanMuc!.quyen).toBe('ban-hang:chuong-trinh-han-muc');
+  it('danh mục quyền có quyền Bán hàng gác từng thao tác', async () => {
+    const ds = await permissionCatalog(ctx);
+    expect(['ban-hang:invoice-create','ban-hang:invoice-approve','ban-hang:return-cancel','ban-hang:sales-program-limit-update'].filter((k) => !ds.has(k))).toEqual([]);
   });
+
 
   it('quyền hiệu lực: Kế toán có đủ quyền chi tiết; Người xem chỉ quyền xem', async () => {
     const kt = (ok(await as('ketoan', 'GET', '/api/v1/auth/me')) as { permissions: string[] }).permissions;
-    expect(kt).toEqual(expect.arrayContaining(['ban-hang:hoa-don-sua', 'ban-hang:hoa-don-duyet', 'ban-hang:chuong-trinh-lap', 'ban-hang:chuong-trinh-sua', 'ban-hang:chuong-trinh-han-muc']));
+    expect(kt).toEqual(expect.arrayContaining(['ban-hang:invoice-update', 'ban-hang:invoice-approve', 'ban-hang:sales-program-create', 'ban-hang:sales-program-update', 'ban-hang:sales-program-limit-update']));
     const xem = (ok(await as('xem', 'GET', '/api/v1/auth/me')) as { permissions: string[] }).permissions;
-    expect(xem).toEqual(expect.arrayContaining(['ban-hang:hoa-don-xem', 'ban-hang:tra-hang-xem', 'ban-hang:chuong-trinh-xem']));
-    expect(xem).not.toContain('ban-hang:chuong-trinh-lap');
-    expect(xem).not.toContain('ban-hang:hoa-don-lap');
+    expect(xem).toEqual(expect.arrayContaining(['ban-hang:invoice-read', 'ban-hang:return-read', 'ban-hang:sales-program-read']));
+    expect(xem).not.toContain('ban-hang:sales-program-create');
+    expect(xem).not.toContain('ban-hang:invoice-create');
   });
 
   it('Kế toán: chương trình bán thêm / sửa / đổi hạn mức; phiếu bán lập / huỷ như cũ', async () => {
@@ -79,7 +75,7 @@ describe('Bán hàng — màn × thao tác', () => {
     const p = ok(await as('han', 'POST', '/api/v1/sale-programs', ct('PQ-HAN'))) as { id: string };
     const sua = await as('han', 'PUT', `/api/v1/sale-programs/${p.id}`, { ...ct('PQ-HAN'), name: 'Sửa bị chặn' });
     expect(sua.status).toBe(403);
-    expect(JSON.stringify(sua.body)).toContain('ban-hang:chuong-trinh-sua');
+    expect(JSON.stringify(sua.body)).toContain('ban-hang:sales-program-update');
     ok(await as('han', 'PUT', `/api/v1/sale-programs/${p.id}/quotas`, { quotas: [{ branchCode: 'CN01', quotaQty: 5 }] }));
     ok(await as('han', 'POST', '/api/v1/documents', ban(2)));
     expect((await as('han', 'POST', '/api/v1/documents/cancel', { docKey: 'pqbh:CN01:HD2', reason: 'Thử huỷ' })).status).toBe(403);

@@ -7,7 +7,8 @@
 import { useState } from 'react';
 import { ChungTuKeToan, DataGrid, ErrorBox, KpiCards, Loading, PageHeader, ThanhDanhSach, errorText, useApi, useCan, useChonDong, useMutation, useNutBang, type GridColumn } from '@ketoan/ui-kit';
 import { M, kyThang, time, useLocThanh, usePage, useRange, vnd } from '../lib';
-import { DoDuDuLieu } from './DoDuDuLieu'; // [2026-12-21 05:40 PM kiennt] BL-08 — dải vàng cửa hàng chưa gửi dữ liệu (đóng góp)
+import { DoDuDuLieu } from './DoDuDuLieu';
+import { DoiChieuNop } from './DoiChieuNop'; // [2026-12-24 05:06 AM Nguyễn Văn Thủy] BL-07 — nộp tiền của ca chọn (đóng góp) // [2026-12-21 05:40 PM kiennt] BL-08 — dải vàng cửa hàng chưa gửi dữ liệu (đóng góp)
 
 type Row = {
   id: string; branchCode: string; status: string; openedAt: string; closedAt: string | null; cashier: string; openingCash: number; orderCount: number;
@@ -18,7 +19,7 @@ type Row = {
 
 const JOURNAL: Record<string, [string, string]> = {
   posted: ['Đã ghi sổ', 'badge-ok'], pending: ['Chờ duyệt', 'badge-warn'], error: ['Lỗi — xem ACC14', 'badge-bad'], unchanged: ['Đã ghi sổ', 'badge-ok'],
-  not_created: ['Chưa lập — xem lý do', 'badge-bad'],
+  not_created: ['Chưa lập — xem lý do', 'badge-bad'], 'cho-chot': ['Chờ chốt ngày', 'badge-info'], // KHUNG-ERP: phiếu ở hàng chờ ghi sổ
 };
 
 const cols: GridColumn<Row>[] = [
@@ -126,6 +127,7 @@ export function SoCaPage() {
               {pick?.journal?.error && <div className="muted">Phiếu kế toán: {pick.journal.error}</div>}
               {pick && <DataGrid rows={pick.byPayment} columns={payCols} rowKey={(p) => p.method} storageKey="pos.so-ca.ht" maxHeight="24vh" />}
             </div>
+            {pick?.status === 'closed' && <DoiChieuNop key={pick.id} shiftId={pick.id} />}
           </>
         )}
       </div>

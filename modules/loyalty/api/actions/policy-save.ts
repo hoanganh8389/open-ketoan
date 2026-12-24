@@ -2,7 +2,7 @@
 /**
  * POST /api/v1/m/loyalty/policies/save — { policy | config, target: { all, branchCodes }, mode: draft | submit | approve }.
  * Rải vào nháp từng cửa hàng (gộp vào nháp đang mở nếu có); cửa hàng bỏ khỏi phạm vi mà đang có mã → ngừng ở đó. mode approve cần thêm quyền
- * loyalty:chinh-sach-duyet và phát hành ngay (người có quyền tự lập tự duyệt — Hoàng 28/11). Lỗi trả một lần, đường dẫn ô theo form.
+ * loyalty:policy-approve và phát hành ngay (người có quyền tự lập tự duyệt — Hoàng 28/11). Lỗi trả một lần, đường dẫn ô theo form.
  */
 import { defineAction, z } from '@bizcity/module-sdk';
 import { activeBranches, saveAcross, type SaveMode } from '../drafts.js';
@@ -18,7 +18,7 @@ const input = z.object({
 
 export default defineAction({
   id: 'loyalty.policy.save', title: 'Lưu chương trình tích điểm cho nhiều cửa hàng', tags: ['Điểm thành viên'],
-  permission: 'loyalty:chinh-sach-lap', effect: 'write', sideEffects: ['masterdata'], idempotency: 'required',
+  permission: 'loyalty:policy-create', effect: 'write', sideEffects: ['masterdata'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
   input,
   output: z.object({ items: z.array(z.record(z.string(), z.unknown())), targets: z.array(z.string()), stopped: z.array(z.string()), published: z.boolean() }),

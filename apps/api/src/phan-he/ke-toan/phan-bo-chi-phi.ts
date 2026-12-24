@@ -31,7 +31,7 @@ import { authOf, requirePermission, type AuthContext } from '../../core/auth.js'
 import { ok } from '../../core/http.js';
 import { Errors } from '../../core/errors.js';
 import { writeAudit } from '../../core/audit.js';
-import { dangKyManHinh, quyenThaoTac } from '../../modules/access/man-hinh.js';
+import { perm } from '../../modules/access/permissions.js';
 import { accountRepository, eventStore } from '../../kernel/public.js';
 import type { DraftLine } from '../../kernel/public.js';
 import type { DocType } from '@ketoan/contracts';
@@ -39,17 +39,7 @@ import { keToanPorts } from './ports.js';
 import { shopVaTrongSo } from './hang-shop.js';
 import { bienDongVuotNguong, tinhPhanBo, tongTheoShop, type DonViChup, type NguonChiPhi } from './phan-bo-tinh.js';
 
-const MAN = 'ke-toan.phan-bo-chi-phi';
-dangKyManHinh({
-  key: MAN, ma: 'ACC11', nhom: 'Kế toán', nhan: 'Phân bổ chi phí chung', duongDan: '/nghiep-vu/phan-bo-chi-phi-chung',
-  khongKeoTheo: true,
-  thaoTac: {
-    xem: { quyen: 'ke-toan:phan-bo-xem', nhan: 'Xem lần chạy, bảng kê, chi phí chưa gắn đơn vị, báo cáo P&L shop', loai: 'xem' },
-    chay: { quyen: 'ke-toan:phan-bo-chay', nhan: 'Chạy thử, giải trình, gửi duyệt, huỷ (đảo) lần chạy', loai: 'ghi' },
-    duyet: { quyen: 'ke-toan:phan-bo-duyet', nhan: 'Duyệt / trả lại, ghi sổ lần chạy; chấp nhận dòng chi phí sai quy tắc; ngưỡng biến động', loai: 'ghi' },
-  },
-});
-const Q = (tt: 'xem' | 'chay' | 'duyet') => quyenThaoTac(MAN, tt);
+// Quyền khai ở modules/phan-quyen/permissions/ke-toan.json; route ghi thẳng mã quyền.
 const tags = ['Kế toán: Phân bổ chi phí chung'];
 /**
  * Loại chứng từ của bút toán phân bổ. Danh sách loại chứng từ của lõi (DOC_TYPES) đóng, chưa có loại này; cột doc_type của sổ không chặn
@@ -201,7 +191,7 @@ export async function boChapNhan(trx: Db, auth: AuthContext, lineIds: string[]) 
 
 type TrangThai = 'draft' | 'pending' | 'approved' | 'posted' | 'reversed';
 interface RunRow {
-  id: string; code: string; period: string; status: TrangThai; threshold: string; snapshot: (DonViChup & { path?: string })[]; sources: NguonChiPhi[];
+  id: string; code: string; period: string; status: TrangThai; threshold: string; snapshot: (DonViChup & { path?: string; theoTyLe?: boolean })[]; sources: NguonChiPhi[];
   warnings: string[]; skipped: unknown[]; variances: { shop: string; truoc: number; nay: number; pct: number }[]; explanations: Record<string, string>;
   shop_days: Record<string, number>; doc_keys: string[]; run_by: string; run_by_name: string; run_at: Date; submitted_at: Date | null;
   approved_by: string; approved_at: Date | null; returned_reason: string; posted_by: string; posted_at: Date | null; reversed_by: string; reversed_at: Date | null; reverse_reason: string;
@@ -245,12 +235,32 @@ const chayThuInput = z.object({
   ky: z.string().regex(/^\d{4}-\d{2}$/, 'Kỳ dạng YYYY-MM'),
   /** Số ngày hoạt động của shop mở / đóng giữa kỳ. */
   soNgay: z.record(z.string(), z.number()).default({}),
+  // [2026-12-24 05:25 AM Nguyễn Văn Thủy] BL-10 — tỷ lệ phân bổ (%) theo shop thay trọng số hạng; cộng phải đúng 100; đổi tỷ lệ là lập bản mới (FR54, UAT54) (đóng góp)
+  /** Tỷ lệ % từng shop nhận phân bổ, thay trọng số hạng của lần chạy này; cộng phải bằng 100. Shop không ghi = không nhận. */
+  tyLe: z.record(z.string(), z.number().finite().min(0)).optional(),
 });
+
+/** Tỷ lệ % theo mã shop (hoa / thường như nhau) → map mã chuẩn; mã lạ, tổng khác 100 → lỗi. Không gửi → undefined (dùng trọng số hạng). */
+function tyLeHopLe(tyLe: Record<string, number> | undefined, ds: { code: string; laShop: boolean; nhanPhanBo: boolean }[]): Record<string, number> | undefined {
+  if (!tyLe) return undefined;
+  const out: Record<string, number> = {};
+  const khongCo: string[] = [];
+  for (const [ma, pct] of Object.entries(tyLe)) {
+    const u = ds.find((x) => x.laShop && x.nhanPhanBo && x.code.toUpperCase() === ma.trim().toUpperCase());
+    if (!u) khongCo.push(ma); else out[u.code] = pct;
+  }
+  if (khongCo.length) throw Errors.validation(`Không phải shop nhận phân bổ: ${khongCo.join(', ')}`);
+  const tong = tron2(Object.values(out).reduce((s, x) => s + x, 0));
+  if (Math.abs(tong - 100) > 0.001) throw Errors.validation(`Tỷ lệ phân bổ phải cộng đúng 100% (đang ${tong}%)`);
+  return out;
+}
+/** Khoá so trọng số shop nhận phân bổ của hai lần chạy (đổi tỷ lệ = lập bản mới). */
+const khoaTrongSo = (units: DonViChup[]) => JSON.stringify(units.filter((u) => u.laShop && u.nhanPhanBo).map((u) => [u.code, u.weight]).sort());
 
 export async function chayThu(trx: Db, auth: AuthContext, input: z.infer<typeof chayThuInput>) {
   const k = kyCua(input.ky);
   await sql`SELECT pg_advisory_xact_lock(hashtext(${`allocation_run:${auth.tenantId}:${k.ky}`}))`.execute(trx);
-  const cur = (await sql<RunRow>`SELECT * FROM allocation_runs WHERE tenant_id = ${auth.tenantId} AND period = ${k.ky} AND status <> 'reversed' FOR UPDATE`.execute(trx)).rows[0];
+  let cur: RunRow | undefined = (await sql<RunRow>`SELECT * FROM allocation_runs WHERE tenant_id = ${auth.tenantId} AND period = ${k.ky} AND status <> 'reversed' FOR UPDATE`.execute(trx)).rows[0];
   if (cur?.status === 'posted') throw Errors.conflict(`Kỳ ${nhanKy(k)} đã có ${cur.code} đang ghi sổ — huỷ lần đó trước`);
   if (cur?.status === 'pending' || cur?.status === 'approved') throw Errors.conflict(`Kỳ ${nhanKy(k)} đã có ${cur.code} ${cur.status === 'pending' ? 'đang chờ duyệt' : 'đã duyệt'} — trả lại lần đó trước khi chạy lại`);
 
@@ -271,9 +281,13 @@ export async function chayThu(trx: Db, auth: AuthContext, input: z.infer<typeof 
     soNgay[u.code] = ngay;
   }
   if (khongCo.length) throw Errors.validation(`Không phải shop nhận phân bổ: ${khongCo.join(', ')}`);
-  const units: DonViChup[] = dsDonVi.map((u) => ({
-    code: u.code, name: u.name, parentCode: u.parentCode, laShop: u.laShop, nhanPhanBo: u.nhanPhanBo, tierCode: u.tierCode, tierName: u.tierName, weight: u.weight,
+  const tyLe = tyLeHopLe(input.tyLe, dsDonVi);
+  // [2026-12-24 06:30 AM Nguyễn Văn Thủy] BL-10 — ghi dấu "chia theo tỷ lệ %" vào ảnh chụp đơn vị để màn đọc lại tỷ lệ, Chạy thử lại giữ đúng cách chia (đóng góp)
+  const units: (DonViChup & { theoTyLe?: boolean })[] = dsDonVi.map((u) => ({
+    code: u.code, name: u.name, parentCode: u.parentCode, laShop: u.laShop, nhanPhanBo: u.nhanPhanBo, tierCode: u.tierCode, tierName: u.tierName,
+    weight: tyLe && u.laShop && u.nhanPhanBo ? tyLe[u.code] ?? 0 : u.weight,
     soNgay: soNgay[u.code] ?? null,
+    ...(tyLe && u.laShop && u.nhanPhanBo ? { theoTyLe: true } : {}),
   }));
   if (!units.some((u) => u.nhanPhanBo)) throw Errors.validation('Toàn chuỗi không có shop nào nhận phân bổ — khai đơn vị loại Cửa hàng ở Cơ cấu tổ chức');
   const nguon = await nguonChung(trx, auth.tenantId, k);
@@ -286,6 +300,12 @@ export async function chayThu(trx: Db, auth: AuthContext, input: z.infer<typeof 
 
   let id: string;
   let code: string;
+  // Đổi tỷ lệ / trọng số so với lần chạy thử đang có: lần cũ giữ lại (huỷ, có lý do), lập bản mới (FR54).
+  if (cur && khoaTrongSo(cur.snapshot) !== khoaTrongSo(units)) {
+    await sql`UPDATE allocation_runs SET status = 'reversed', reversed_by = ${auth.actorName || auth.actor}, reversed_at = now(), reverse_reason = 'Đổi tỷ lệ phân bổ: lập bản mới', updated_at = now() WHERE id = ${cur.id}`.execute(trx);
+    await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'cost_allocation.reverse', objectType: 'allocation_run', objectId: cur.code, after: { reason: 'Đổi tỷ lệ phân bổ: lập bản mới' } });
+    cur = undefined;
+  }
   if (cur) {
     id = cur.id; code = cur.code;
     await sql`UPDATE allocation_runs SET threshold = ${nguong}, snapshot = ${snap}::jsonb, sources = ${JSON.stringify(nguon)}::jsonb, warnings = ${JSON.stringify(kq.canhBao)}::jsonb,
@@ -532,6 +552,7 @@ export async function chiTiet(trx: Db, tenantId: string, id: string, nguoiXem?: 
   return {
     ...tomTat(r), laNguoiChay: nguoiXem !== undefined && r.run_by === nguoiXem.actor, chuSoHuu: nguoiXem !== undefined && laChuSoHuu(nguoiXem), nguonDoi, canhBao, boQua: r.skipped, bienDong: r.variances.map((v) => ({ ...v, giaiTrinh: r.explanations[v.shop] ?? '' })), soNgay: r.shop_days,
     nguon: r.sources,
+    tyLe: r.snapshot.some((u) => u.theoTyLe) ? Object.fromEntries(r.snapshot.filter((u) => u.theoTyLe).map((u) => [u.code, u.weight])) : null,
     chungTuNguon: nguoiXem ? await chungTuNguon(trx, tenantId, r, ls) : [],
     hachToan: nguoiXem ? await hachToan(trx, tenantId, r) : [],
     donVi: r.snapshot.map((u) => ({ code: u.code, name: u.name, parentCode: u.parentCode })),
@@ -609,29 +630,29 @@ const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
 const idIn = z.object({ id: z.string().regex(/^\d+$/) });
 const lyDoIn = idIn.extend({ reason: z.string().trim().min(1, 'Nhập lý do').max(500) });
 const ev = (i: Record<string, unknown>) => String(i.id ?? i.ky ?? '');
-const act = (o: { id: string; title: string; tt: 'chay' | 'duyet'; path: string; input: Parameters<typeof defineAction>[0]['input']; fn: (trx: Db, auth: AuthContext, input: never) => Promise<object> }): AnyActionDef => defineAction({
-  id: o.id, title: o.title, tags, get permission() { return Q(o.tt); }, effect: 'write', sideEffects: ['ledger'], idempotency: 'natural',
+const act = (o: { id: string; title: string; permission: 'ke-toan:allocation-run' | 'ke-toan:allocation-approve'; path: string; input: Parameters<typeof defineAction>[0]['input']; fn: (trx: Db, auth: AuthContext, input: never) => Promise<object> }): AnyActionDef => defineAction({
+  id: o.id, title: o.title, tags, get permission() { return perm(o.permission); }, effect: 'write', sideEffects: ['ledger'], idempotency: 'natural',
   input: o.input, output: anyOut, expose: { http: { method: 'POST', path: o.path }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'allocation_run', objectId: (i) => ev(i as Record<string, unknown>) },
   handler: (ctx, input) => sameTx(ctx.data.tx, (trx) => o.fn(trx, ctx.legacyAuth, input as never)),
 }) as AnyActionDef;
 export const phanBoActions: AnyActionDef[] = [
-  act({ id: 'ke-toan.phan-bo.chay-thu', title: 'Chạy thử phân bổ chi phí chung của kỳ (không ghi sổ)', tt: 'chay', path: '/api/v1/ke-toan/phan-bo-chi-phi/chay-thu', input: chayThuInput, fn: (trx, a, i: z.infer<typeof chayThuInput>) => chayThu(trx, a, i) }),
-  act({ id: 'ke-toan.phan-bo.giai-trinh', title: 'Giải trình biến động chi phí nhận phân bổ của shop', tt: 'chay', path: '/api/v1/ke-toan/phan-bo-chi-phi/giai-trinh', input: idIn.extend({ shop: z.string().trim().min(1), text: z.string().max(1000) }), fn: (trx, a, i: { id: string; shop: string; text: string }) => giaiTrinh(trx, a, i) }),
-  act({ id: 'ke-toan.phan-bo.gui-duyet', title: 'Gửi duyệt lần chạy phân bổ', tt: 'chay', path: '/api/v1/ke-toan/phan-bo-chi-phi/gui-duyet', input: idIn, fn: (trx, a, i: { id: string }) => guiDuyet(trx, a, i.id) }),
-  act({ id: 'ke-toan.phan-bo.duyet', title: 'Duyệt lần chạy phân bổ (người chạy không tự duyệt)', tt: 'duyet', path: '/api/v1/ke-toan/phan-bo-chi-phi/duyet', input: idIn, fn: (trx, a, i: { id: string }) => duyet(trx, a, i.id) }),
-  act({ id: 'ke-toan.phan-bo.tra-lai', title: 'Trả lại lần chạy phân bổ', tt: 'duyet', path: '/api/v1/ke-toan/phan-bo-chi-phi/tra-lai', input: lyDoIn, fn: (trx, a, i: { id: string; reason: string }) => traLai(trx, a, i.id, i.reason) }),
-  act({ id: 'ke-toan.phan-bo.ghi-so', title: 'Ghi sổ lần chạy phân bổ đã duyệt', tt: 'duyet', path: '/api/v1/ke-toan/phan-bo-chi-phi/ghi-so', input: idIn, fn: (trx, a, i: { id: string }) => ghiSo(trx, a, i.id) }),
-  act({ id: 'ke-toan.phan-bo.huy', title: 'Huỷ lần chạy phân bổ (đã ghi sổ thì đảo bút toán)', tt: 'chay', path: '/api/v1/ke-toan/phan-bo-chi-phi/huy', input: lyDoIn, fn: (trx, a, i: { id: string; reason: string }) => huy(trx, a, i.id, i.reason) }),
-  act({ id: 'ke-toan.phan-bo.cai-dat', title: 'Ngưỡng biến động phải giải trình', tt: 'duyet', path: '/api/v1/ke-toan/phan-bo-chi-phi/cai-dat', input: z.object({ nguong: z.number().min(0).max(1000) }), fn: (trx, a, i: { nguong: number }) => luuCaiDat(trx, a, i.nguong) }),
-  act({ id: 'ke-toan.chi-phi-chua-gan.chap-nhan', title: 'Kế toán trưởng chấp nhận dòng chi phí sai quy tắc khoản mục', tt: 'duyet', path: '/api/v1/ke-toan/chi-phi-chua-gan-don-vi/chap-nhan', input: chapNhanInput, fn: (trx, a, i: z.infer<typeof chapNhanInput>) => chapNhan(trx, a, i) }),
-  act({ id: 'ke-toan.chi-phi-chua-gan.bo-chap-nhan', title: 'Bỏ chấp nhận dòng chi phí sai quy tắc khoản mục', tt: 'duyet', path: '/api/v1/ke-toan/chi-phi-chua-gan-don-vi/bo-chap-nhan', input: z.object({ lineIds: z.array(z.string().regex(/^\d+$/)).min(1).max(500) }), fn: (trx, a, i: { lineIds: string[] }) => boChapNhan(trx, a, i.lineIds) }),
+  act({ id: 'ke-toan.phan-bo.chay-thu', title: 'Chạy thử phân bổ chi phí chung của kỳ (không ghi sổ)', permission: 'ke-toan:allocation-run', path: '/api/v1/ke-toan/phan-bo-chi-phi/chay-thu', input: chayThuInput, fn: (trx, a, i: z.infer<typeof chayThuInput>) => chayThu(trx, a, i) }),
+  act({ id: 'ke-toan.phan-bo.giai-trinh', title: 'Giải trình biến động chi phí nhận phân bổ của shop', permission: 'ke-toan:allocation-run', path: '/api/v1/ke-toan/phan-bo-chi-phi/giai-trinh', input: idIn.extend({ shop: z.string().trim().min(1), text: z.string().max(1000) }), fn: (trx, a, i: { id: string; shop: string; text: string }) => giaiTrinh(trx, a, i) }),
+  act({ id: 'ke-toan.phan-bo.gui-duyet', title: 'Gửi duyệt lần chạy phân bổ', permission: 'ke-toan:allocation-run', path: '/api/v1/ke-toan/phan-bo-chi-phi/gui-duyet', input: idIn, fn: (trx, a, i: { id: string }) => guiDuyet(trx, a, i.id) }),
+  act({ id: 'ke-toan.phan-bo.duyet', title: 'Duyệt lần chạy phân bổ (người chạy không tự duyệt)', permission: 'ke-toan:allocation-approve', path: '/api/v1/ke-toan/phan-bo-chi-phi/duyet', input: idIn, fn: (trx, a, i: { id: string }) => duyet(trx, a, i.id) }),
+  act({ id: 'ke-toan.phan-bo.tra-lai', title: 'Trả lại lần chạy phân bổ', permission: 'ke-toan:allocation-approve', path: '/api/v1/ke-toan/phan-bo-chi-phi/tra-lai', input: lyDoIn, fn: (trx, a, i: { id: string; reason: string }) => traLai(trx, a, i.id, i.reason) }),
+  act({ id: 'ke-toan.phan-bo.ghi-so', title: 'Ghi sổ lần chạy phân bổ đã duyệt', permission: 'ke-toan:allocation-approve', path: '/api/v1/ke-toan/phan-bo-chi-phi/ghi-so', input: idIn, fn: (trx, a, i: { id: string }) => ghiSo(trx, a, i.id) }),
+  act({ id: 'ke-toan.phan-bo.huy', title: 'Huỷ lần chạy phân bổ (đã ghi sổ thì đảo bút toán)', permission: 'ke-toan:allocation-run', path: '/api/v1/ke-toan/phan-bo-chi-phi/huy', input: lyDoIn, fn: (trx, a, i: { id: string; reason: string }) => huy(trx, a, i.id, i.reason) }),
+  act({ id: 'ke-toan.phan-bo.cai-dat', title: 'Ngưỡng biến động phải giải trình', permission: 'ke-toan:allocation-approve', path: '/api/v1/ke-toan/phan-bo-chi-phi/cai-dat', input: z.object({ nguong: z.number().min(0).max(1000) }), fn: (trx, a, i: { nguong: number }) => luuCaiDat(trx, a, i.nguong) }),
+  act({ id: 'ke-toan.chi-phi-chua-gan.chap-nhan', title: 'Kế toán trưởng chấp nhận dòng chi phí sai quy tắc khoản mục', permission: 'ke-toan:allocation-approve', path: '/api/v1/ke-toan/chi-phi-chua-gan-don-vi/chap-nhan', input: chapNhanInput, fn: (trx, a, i: z.infer<typeof chapNhanInput>) => chapNhan(trx, a, i) }),
+  act({ id: 'ke-toan.chi-phi-chua-gan.bo-chap-nhan', title: 'Bỏ chấp nhận dòng chi phí sai quy tắc khoản mục', permission: 'ke-toan:allocation-approve', path: '/api/v1/ke-toan/chi-phi-chua-gan-don-vi/bo-chap-nhan', input: z.object({ lineIds: z.array(z.string().regex(/^\d+$/)).min(1).max(500) }), fn: (trx, a, i: { lineIds: string[] }) => boChapNhan(trx, a, i.lineIds) }),
 ];
 
 const kyQ = z.object({ ky: z.string().regex(/^\d{4}-\d{2}$/, 'Kỳ dạng YYYY-MM') });
 export async function phanBoChiPhiRoutes(app: FastifyInstance): Promise<void> {
   const r = app.withTypeProvider<ZodTypeProvider>();
-  const xem = requirePermission(Q('xem'));
+  const xem = requirePermission(perm('ke-toan:allocation-read'));
   r.get('/api/v1/ke-toan/chi-phi-theo-don-vi', { preHandler: xem, schema: { tags, summary: 'Chi phí 641 / 642 theo đơn vị: trực tiếp shop, chi phí chung, chưa phân loại', querystring: kyQ },
     handler: async (req) => { const dong = await chiPhiTheoDonVi(db, authOf(req).tenantId, kyCua(req.query.ky)); return ok({ tong: tongTheoDonVi(dong), dong }); } });
   r.get('/api/v1/ke-toan/chi-phi-chua-gan-don-vi', { preHandler: xem, schema: { tags, summary: 'Chi phí chưa gắn đơn vị / sai khoản mục của kỳ', querystring: kyQ },
@@ -640,6 +661,9 @@ export async function phanBoChiPhiRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await dsLanChay(db, authOf(req).tenantId, req.query.ky)) });
   r.get('/api/v1/ke-toan/phan-bo-chi-phi/bao-cao', { preHandler: xem, schema: { tags, summary: 'P&L shop / chi nhánh trước – sau phân bổ, chi phí theo hạng', querystring: kyQ.extend({ run: z.string().regex(/^\d+$/).optional() }) },
     handler: async (req) => ok(await baoCao(db, authOf(req).tenantId, req.query.ky, req.query.run)) });
+  // [2026-12-24 06:30 AM Nguyễn Văn Thủy] BL-10 — danh sách shop nhận phân bổ (kèm trọng số hạng) cho lưới nhập tỷ lệ % ở màn Chạy thử (đóng góp)
+  r.get('/api/v1/ke-toan/phan-bo-chi-phi/shop-nhan', { preHandler: xem, schema: { tags, summary: 'Shop đang nhận phân bổ chi phí chung, kèm hạng và trọng số hạng' },
+    handler: async (req) => ok((await shopVaTrongSo(db, authOf(req).tenantId)).filter((u) => u.nhanPhanBo).map((u) => ({ code: u.code, name: u.name, parentCode: u.parentCode, tierName: u.tierName, weight: u.weight }))) });
   r.get('/api/v1/ke-toan/phan-bo-chi-phi/:id', { preHandler: xem, schema: { tags, summary: 'Chi tiết lần chạy phân bổ (bảng kê)', params: idIn },
     handler: async (req) => { const a = authOf(req); return ok(await chiTiet(db, a.tenantId, req.params.id, a)); } });
   mountActions(app, phanBoActions);

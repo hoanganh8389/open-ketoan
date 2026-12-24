@@ -19,7 +19,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Nhập / sửa số C12-TS: nhan-su:chi-luong-lap. Chấp nhận lệch: nhan-su:chi-luong-huy (kế toán trưởng, chủ đơn vị). Không quyền → ô khoá, nút ẩn; máy chủ vẫn 403."
+      "answer": "Nhập / sửa số C12-TS: nhan-su:salary-payment-create. Chấp nhận lệch: nhan-su:salary-payment-cancel (kế toán trưởng, chủ đơn vị). Không quyền → ô khoá, nút ẩn; máy chủ vẫn 403."
     },
     {
       "id": "Q-CHUNG-02",

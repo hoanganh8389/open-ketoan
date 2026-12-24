@@ -1,7 +1,7 @@
 /**
- * NT-BH-107 — shop NHẬN duyệt / từ chối đề nghị điều chuyển KHO04 trên máy bán (quyền de-nghi-dieu-chuyen:duyet-nhan, phạm vi = chi nhánh nhận).
+ * NT-BH-107 — shop NHẬN duyệt / từ chối đề nghị điều chuyển KHO04 trên máy bán (quyền de-nghi-dieu-chuyen:request-receiver-approve, phạm vi = chi nhánh nhận).
  * Dữ liệu như NT-BH-056: CN01 cha, CH02 / CH03 cùng cha. Thu ngân CH02 (xem / lap tại CH02) lập đề nghị CH02 → CH03.
- * Nhân viên CH03 (vé máy bán: xem / lap / duyet-nhan + kho:chuyen-kho-lap, gán tại CH03) duyệt đề nghị chuyển về CH03, không duyệt được
+ * Nhân viên CH03 (vé máy bán: xem / lap / duyet-nhan + kho:transfer-create, gán tại CH03) duyệt đề nghị chuyển về CH03, không duyệt được
  * đề nghị chuyển về CN01; thu ngân CH02 (bên gửi) không duyệt được bằng lệnh của shop nhận.
  */
 // [2026-12-09 11:30 PM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-107 (đóng góp)
@@ -72,8 +72,8 @@ describe.skipIf(!HAS)('NT-BH-107 — shop nhận duyệt đề nghị điều ch
       expect((await call(ctx, 'POST', '/api/v1/warehouses', { code, branchCode, name, isDefault: true })).status).toBe(201);
     }
     await nhapTon(ctx, 'CH02', [[SKU, 10, 'Hộp']], '2026-10-01', 'NHAP-107-CH02', 'CH02-K1');
-    tn = await user('tn_107', 'CH02', ['de-nghi-dieu-chuyen:xem', 'de-nghi-dieu-chuyen:lap']);
-    nv = await user('nv_107', 'CH03', ['de-nghi-dieu-chuyen:xem', 'de-nghi-dieu-chuyen:lap', 'de-nghi-dieu-chuyen:duyet-nhan', 'kho:chuyen-kho-xem', 'kho:chuyen-kho-lap', 'kho:chuyen-kho-nhan']);
+    tn = await user('tn_107', 'CH02', ['de-nghi-dieu-chuyen:request-read', 'de-nghi-dieu-chuyen:request-create']);
+    nv = await user('nv_107', 'CH03', ['de-nghi-dieu-chuyen:request-read', 'de-nghi-dieu-chuyen:request-create', 'de-nghi-dieu-chuyen:request-receiver-approve', 'kho:transfer-read', 'kho:transfer-create', 'kho:transfer-receive']);
     expect((await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'NT-BH-107' })).status).toBeLessThan(300);
   });
 

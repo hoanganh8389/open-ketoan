@@ -18,7 +18,7 @@
   },
   "permissions": [
     {
-      "key": "tai-san:the-tai-san-xem",
+      "key": "tai-san:asset-card-read",
       "label": "Thẻ tài sản (tăng / giảm TSCĐ): Xem",
       "roles": [
         "owner",
@@ -30,7 +30,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:the-tai-san-lap",
+      "key": "tai-san:asset-card-create",
       "label": "Thẻ tài sản (tăng / giảm TSCĐ): Thêm / nhập Excel",
       "roles": [
         "owner",
@@ -40,7 +40,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:the-tai-san-sua",
+      "key": "tai-san:asset-card-update",
       "label": "Thẻ tài sản (tăng / giảm TSCĐ): Sửa (cả ghi giảm, tạm ngừng, ảnh)",
       "roles": [
         "owner",
@@ -50,7 +50,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:the-tai-san-xoa",
+      "key": "tai-san:asset-card-delete",
       "label": "Thẻ tài sản (tăng / giảm TSCĐ): Xoá thẻ chưa trích",
       "roles": [
         "owner",
@@ -60,7 +60,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:the-tai-san-ghi-so",
+      "key": "tai-san:asset-card-post",
       "label": "Thẻ tài sản (tăng / giảm TSCĐ): Lập chứng từ ghi tăng / điều chuyển",
       "roles": [
         "owner",
@@ -70,7 +70,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:bien-dong-xem",
+      "key": "tai-san:asset-event-read",
       "label": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Xem",
       "roles": [
         "owner",
@@ -82,7 +82,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:bien-dong-lap",
+      "key": "tai-san:asset-event-create",
       "label": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Thêm sự kiện",
       "roles": [
         "owner",
@@ -92,7 +92,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:bien-dong-xoa",
+      "key": "tai-san:asset-event-delete",
       "label": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Xoá sự kiện",
       "roles": [
         "owner",
@@ -102,7 +102,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:khau-hao-xem",
+      "key": "tai-san:depreciation-read",
       "label": "Tính khấu hao, phân bổ: Xem",
       "roles": [
         "owner",
@@ -114,7 +114,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:khau-hao-tinh",
+      "key": "tai-san:depreciation-calculate",
       "label": "Tính khấu hao, phân bổ: Tính khấu hao và ghi sổ",
       "roles": [
         "owner",
@@ -123,7 +123,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:khau-hao-sua-tay",
+      "key": "tai-san:depreciation-manual-update",
       "label": "Tính khấu hao, phân bổ: Sửa tay số trích",
       "roles": [
         "owner",
@@ -132,7 +132,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:loai-tai-san-xem",
+      "key": "tai-san:asset-type-read",
       "label": "Loại tài sản: Xem",
       "roles": [
         "owner",
@@ -144,7 +144,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:loai-tai-san-lap",
+      "key": "tai-san:asset-type-create",
       "label": "Loại tài sản: Thêm",
       "roles": [
         "owner",
@@ -154,7 +154,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:loai-tai-san-sua",
+      "key": "tai-san:asset-type-update",
       "label": "Loại tài sản: Sửa",
       "roles": [
         "owner",
@@ -164,7 +164,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:loai-tai-san-xoa",
+      "key": "tai-san:asset-type-delete",
       "label": "Loại tài sản: Xoá",
       "roles": [
         "owner",
@@ -174,7 +174,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:cn-cong-cu-xem",
+      "key": "tai-san:tool-read",
       "label": "Quản lý công cụ dụng cụ — xem",
       "roles": [
         "owner",
@@ -187,7 +187,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:cn-chi-phi-tra-truoc-xem",
+      "key": "tai-san:prepaid-expense-read",
       "label": "Chi phí chờ phân bổ — xem",
       "roles": [
         "owner",
@@ -200,7 +200,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:cn-ghi-giam-xem",
+      "key": "tai-san:asset-disposal-read",
       "label": "Ghi giảm tài sản cố định — xem",
       "roles": [
         "owner",
@@ -213,7 +213,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:cn-ghi-giam-ccdc-xem",
+      "key": "tai-san:tool-disposal-read",
       "label": "Ghi giảm công cụ dụng cụ — xem",
       "roles": [
         "owner",
@@ -226,7 +226,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:cn-ghi-giam-tra-truoc-xem",
+      "key": "tai-san:prepaid-disposal-read",
       "label": "Ghi giảm chi phí chờ phân bổ — xem",
       "roles": [
         "owner",
@@ -239,7 +239,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:cn-ke-hoach-khau-hao-xem",
+      "key": "tai-san:depreciation-plan-read",
       "label": "Kế hoạch khấu hao, phân bổ — xem",
       "roles": [
         "owner",
@@ -252,7 +252,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:cn-dieu-chuyen-xem",
+      "key": "tai-san:asset-transfer-read",
       "label": "Điều chuyển tài sản — xem",
       "roles": [
         "owner",
@@ -265,7 +265,7 @@
       "risk": "low"
     },
     {
-      "key": "tai-san:cn-kiem-ke-xem",
+      "key": "tai-san:asset-count-read",
       "label": "Kiểm kê tài sản — xem",
       "roles": [
         "owner",
@@ -301,136 +301,5 @@
       }
     ]
   },
-  "extensions": {
-    "screens": [
-      {
-        "key": "tai-san.cn-cong-cu",
-        "code": "ACC22",
-        "group": "Tài sản",
-        "label": "Quản lý công cụ dụng cụ",
-        "path": "/tai-san/cong-cu",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "tai-san:cn-cong-cu-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "tai-san.cn-chi-phi-tra-truoc",
-        "code": "ACC23",
-        "group": "Tài sản",
-        "label": "Chi phí chờ phân bổ",
-        "path": "/tai-san/chi-phi-tra-truoc",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "tai-san:cn-chi-phi-tra-truoc-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "tai-san.cn-ghi-giam",
-        "code": "ACC30",
-        "group": "Tài sản",
-        "label": "Ghi giảm tài sản cố định",
-        "path": "/tai-san/ghi-giam",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "tai-san:cn-ghi-giam-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "tai-san.cn-ghi-giam-ccdc",
-        "code": "ACC30",
-        "group": "Tài sản",
-        "label": "Ghi giảm công cụ dụng cụ",
-        "path": "/tai-san/ghi-giam-ccdc",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "tai-san:cn-ghi-giam-ccdc-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "tai-san.cn-ghi-giam-tra-truoc",
-        "code": "ACC30",
-        "group": "Tài sản",
-        "label": "Ghi giảm chi phí chờ phân bổ",
-        "path": "/tai-san/ghi-giam-tra-truoc",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "tai-san:cn-ghi-giam-tra-truoc-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "tai-san.cn-ke-hoach-khau-hao",
-        "code": "TS01",
-        "group": "Tài sản",
-        "label": "Kế hoạch khấu hao, phân bổ",
-        "path": "/tai-san/ke-hoach-khau-hao",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "tai-san:cn-ke-hoach-khau-hao-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "tai-san.cn-dieu-chuyen",
-        "code": "ACC33",
-        "group": "Tài sản",
-        "label": "Điều chuyển tài sản",
-        "path": "/tai-san/dieu-chuyen",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "tai-san:cn-dieu-chuyen-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      },
-      {
-        "key": "tai-san.cn-kiem-ke",
-        "code": "ACC35",
-        "group": "Tài sản",
-        "label": "Kiểm kê tài sản",
-        "path": "/tai-san/kiem-ke",
-        "kind": "chung-tu",
-        "inherit": true,
-        "operations": {
-          "xem": {
-            "permission": "tai-san:cn-kiem-ke-xem",
-            "label": "Xem",
-            "kind": "xem"
-          }
-        }
-      }
-    ]
-  }
+  "extensions": {}
 }

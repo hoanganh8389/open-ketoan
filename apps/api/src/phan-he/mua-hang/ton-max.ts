@@ -318,7 +318,11 @@ export async function snapshot(trx: Db, tenantId: string, parentCode: string, as
   for (const r of sales) { const k = `${idToCode.get(r.branchId)}|${r.sku}`; const a = sl.get(k) ?? Array(window).fill(0); if (r.day >= 0 && r.day < window) a[r.day] += r.qty; sl.set(k, a); }
   const tm = new Map<string, number>();
   for (const r of transit) { const k = `${idToCode.get(r.branchId)}|${r.sku}`; tm.set(k, (tm.get(k) ?? 0) + r.qty); }
-  const lm = new Map(levels.map((l) => [`${l.branchCode}|${l.warehouseCode}|${l.sku}`, { max: l.max, min: l.min }]));
+  // [2026-12-23 04:30 PM Nguyễn Văn Thủy] LOI-HDSD-#10 — max duyệt khi shop chưa có kho (ghi kho trống) / kho không còn thuộc chi nhánh: tính vào kho mặc định
+  //   hiện tại của chi nhánh (như dòng tồn ở whOf); dòng ghi đúng kho được ưu tiên, không bị dòng kho trống ghi đè (đóng góp)
+  const whLv = (branchCode: string, wh: string) => { const b = tree.all.find((x) => x.code === branchCode); return !b || (wh && b.warehouses.some((w) => w.code === wh)) ? wh : defaultWh(b); };
+  const lm = new Map<string, { max: number; min: number }>();
+  for (const l of levels) { const w = whLv(l.branchCode, l.warehouseCode), k = `${l.branchCode}|${w}|${l.sku}`; if (w === l.warehouseCode || !lm.has(k)) lm.set(k, { max: l.max, min: l.min }); }
   return { tree, cfg, asOf, stockWhs, maxWhs, minWhs, shopWh, stock: sm, sales: sl, transit: tm, levels: lm, settings, window };
 }
 
@@ -361,7 +365,7 @@ export interface AnalysisRow {
   baseUnit: string; pack?: number; packUnit?: string; price: number | null; priceIncludesVat: boolean; promo: string;
   /** Đơn giá chưa VAT theo ĐVT thùng (packUnit): NCC niêm yết riêng giá thùng thì đúng giá đó, không thì = price × pack. */
   packPrice?: number | null;
-  need: number; parts: { key: string; label: string; signed: number }[]; options: number[]; suggest: number;
+  need: number; parts: { key: string; label: string; sign: number; signed: number }[]; options: number[]; suggest: number;
   maxKho: number; minKho: number; tonKho: number; diDuongKho: number; diDuongShop: number; maxShop: number; tonShop: number; banShop: number; banThangTruoc: number; dangDat: number;
   /** NCC chọn theo: lan_nhap = lần nhập gần nhất · bang_gia = NCC có bảng giá đang hiệu lực mới nhất · '' = chưa rõ; nccCount = số NCC khai bán mã. */
   partnerSource: 'lan_nhap' | 'bang_gia' | ''; nccCount: number;
@@ -466,7 +470,8 @@ export async function orderAnalysis(trx: Db, tenantId: string, parentCode: strin
       sku, name: p?.name ?? sku, barcode: p?.barcode ?? '', brandCode: p?.brand_code ?? '', brandName: brands.get(p?.brand_code ?? '') ?? (p?.brand_code ?? ''),
       partnerCode, partnerName: pname.get(partnerCode) ?? '', partnerSource, nccCount, taxCode: p?.tax_in_code ?? 'V08', baseUnit: pk.baseUnit, pack: pk.pack, packUnit: pk.packUnit,
       price: unitPrice === null ? null : Math.round(unitPrice * 100) / 100, priceIncludesVat: false, promo, packPrice,
-      need: res.need, parts: res.parts.map((x) => ({ key: x.key, label: x.label, signed: x.signed })), options, suggest,
+      // [2026-12-23 03:45 PM Nguyễn Văn Thủy] LOI-HDSD-#39 — trả cả chiều (sign) để hộp "Vì sao" ghi "−" ở thành phần bị trừ kể cả khi bằng 0 (đóng góp)
+      need: res.need, parts: res.parts.map((x) => ({ key: x.key, label: x.label, sign: x.sign, signed: x.signed })), options, suggest,
       maxKho: input.maxKho, minKho: input.minKho, tonKho: r3(input.tonKho), diDuongKho: r3(input.diDuongKho), diDuongShop: r3(input.diDuongShop),
       maxShop: shopsIn.reduce((t, x) => t + x.max, 0), tonShop: r3(shopsIn.reduce((t, x) => t + x.ton, 0)), banShop: r3(input.banShopNgay.slice(0, banDays).reduce((t, x) => t + x, 0)),
       banThangTruoc: r3(input.banThangTruoc), dangDat: r3(input.dangDat), shopsBelowMax: shopsIn.filter((x) => x.max > 0 && x.ton < x.max).length, shopsWithMax: shopsIn.filter((x) => x.max > 0).length,

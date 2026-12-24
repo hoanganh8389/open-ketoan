@@ -687,7 +687,16 @@ export async function analyze(trx: Db, tenantId: string, doc: PDoc, ctx: Ctx): P
     if (thieu.length) checks.push({ level: 'error', code: 'warehouse_missing', blocking: true, lineKey: thieu[0]!.lineKey,
       text: `Chưa chọn phân kho cho ${thieu.length === doc.lines.length ? 'phiếu' : `dòng ${thieu.map((l) => l.sku).join(', ')}`} — chọn phân kho ở đầu phiếu; chi nhánh chưa có phân kho thì bấm + bên ô Phân kho để khai (kho của chi nhánh lập hoặc chi nhánh con)` });
   }
-  const entries = postingFor(doc, calc, { accounts, ...(mdd ? { lineAccount: mdd.tkDong } : {}) });
+  // [2026-12-23 03:00 PM Nguyễn Văn Thủy] LOI-HDSD-#8 — chứng từ chi phí phân bổ vào phiếu nhập: xem hạch toán khớp lúc ghi sổ — Nợ TK kho (phiếu nhập kho)
+  //   hoặc TK Nợ của dòng phiếu nhập không qua kho, không phải TK chi phí của mục đích (posting.ts) (đóng góp)
+  let tkPb: string | undefined;
+  if (mdd?.khongQuaKho && !mdd.loaiThe && (doc.phanBoVao ?? []).length) {
+    const md = await import('./muc-dich-dong.js');
+    const rc = docs.filter((x) => x.kind === 'receipt' && x.status === 'approved' && (doc.phanBoVao ?? []).includes(x.id));
+    const tks = await Promise.all(rc.map(async (r) => { const m = await md.mucDichPhieu(trx, tenantId, r); return m.khongQuaKho ? m.tkDong(r.lines.find((l) => l.lineType === 'buy') ?? {}) : accounts.stock; }));
+    tkPb = tks.find(Boolean);
+  }
+  const entries = postingFor(doc, calc, { accounts, ...(tkPb ? { lineAccount: () => tkPb } : mdd ? { lineAccount: mdd.tkDong } : {}) });
   let invoiceQty: Analysis['invoiceQty'];
   if (doc.kind === 'receipt' && invoicesOf(doc).length) {
     const q = await invoiceQtyForReceipt(trx, tenantId, doc, docs);

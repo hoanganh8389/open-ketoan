@@ -21,7 +21,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Ba quyền (HT12): de-nghi-dieu-chuyen:xem, :lap (lập / sửa / huỷ đề nghị đang chờ), :duyet (duyệt, từ chối). Mặc định: chủ đơn vị, kế toán trưởng, kế toán đủ ba; staff (thu ngân, quản lý cửa hàng — theo chi nhánh được gán) xem + lập. Duyệt còn cần kho:chuyen-kho-lap vì duyệt lập phiếu KHO01. Không quyền → ẩn nút (useCan), máy chủ vẫn 403 FORBIDDEN. Máy bán: vé POS mang :xem + :lap (không có :duyet) — như máy bán cũ, cửa hàng không tự duyệt."
+      "answer": "Ba quyền (HT12): de-nghi-dieu-chuyen:request-read, :lap (lập / sửa / huỷ đề nghị đang chờ), :duyet (duyệt, từ chối). Mặc định: chủ đơn vị, kế toán trưởng, kế toán đủ ba; staff (thu ngân, quản lý cửa hàng — theo chi nhánh được gán) xem + lập. Duyệt còn cần kho:transfer-create vì duyệt lập phiếu KHO01. Không quyền → ẩn nút (useCan), máy chủ vẫn 403 FORBIDDEN. Máy bán: vé POS mang :xem + :lap (không có :duyet) — như máy bán cũ, cửa hàng không tự duyệt."
     },
     {
       "id": "Q-CHUNG-02",
@@ -195,7 +195,7 @@
       "action": "duyet",
       "code": "FORBIDDEN",
       "level": "block",
-      "when": "Không có de-nghi-dieu-chuyen:duyet (hoặc kho:chuyen-kho-lap khi lập KHO01)",
+      "when": "Không có de-nghi-dieu-chuyen:request-approve (hoặc kho:transfer-create khi lập KHO01)",
       "target": {
         "kind": "state"
       },

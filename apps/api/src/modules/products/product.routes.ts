@@ -38,6 +38,7 @@ const warnAck = z.object({ reason: z.string().trim().min(WARN_ACK_MIN_REASON, `L
 import { deleteProduct, shelfLifeOf } from '../catalog/catalog.service.js';
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 import { quyTac } from '@bizcity/platform/core/quy-tac';
+import { capNhomOf } from '../catalog/cap-nhom.js';
 
 /** Lịch sử một mã phân loại hàng: document_versions doc_ref danh-muc.item_class:<loại>:<mã> (0157). Mỗi lần sửa một bản, luôn thêm. */
 const itemClassRef = (kind: string, code: string) => `danh-muc.item_class:${kind}:${code}`;
@@ -504,7 +505,8 @@ export const productWriteActions: AnyActionDef[] = [
         for (let x = b.parentCode ? by.get(b.parentCode) : undefined, n = 0; x && n < 50; x = x.parent_code ? by.get(x.parent_code) : undefined, n++) {
           if (x.parent_code || !/^nhóm hàng$/i.test(x.name.trim())) lv++;
         }
-        const len = GROUP_CODE_LEN[lv];
+        // [2026-12-23 11:30 PM Nguyễn Văn Thủy] TRIEN-KHAI-DM — ký tự mã hoá từng cấp theo cài đặt cấp nhóm của đơn vị (cap-nhom.ts), không cố định 2 · 3 · 1 (đóng góp)
+        const len = (await capNhomOf(trx, auth.tenantId)).lens[lv - 1];
         const changed = !old || (old.sku_code ?? '') !== (b.skuCode ?? old.sku_code ?? '') || (old.parent_code ?? null) !== (b.parentCode || null);
         // [2026-11-12 Nguyễn Văn Thủy] nhóm (hoặc nhóm con bên dưới) đã có mặt hàng: không đổi mã ngắn, không chuyển nhóm — mã hàng đã ghép theo (đóng góp)
         // [2026-11-12 Nguyễn Văn Thủy] mã nhóm hàng không trùng nhóm khác trong hệ thống (thêm mới / đổi tên) (đóng góp)
@@ -533,7 +535,7 @@ export const productWriteActions: AnyActionDef[] = [
           if (!v) throw quyTac('GRP-BLOCK-008', { detail: `Nhập mã nhóm hàng cấp ${lv} (${len} ký tự)` });
           if (!/^[A-Z0-9]+$/.test(v)) throw quyTac('GRP-BLOCK-008', { detail: 'Mã nhóm hàng chỉ gồm chữ và số' });
           if (v.length !== len) throw quyTac('GRP-BLOCK-008', { detail: `Mã nhóm hàng cấp ${lv} phải đúng ${len} ký tự (đang ${v.length})` });
-          if (lv === 1 && !/^[1-9][0-9]$/.test(v)) throw quyTac('GRP-BLOCK-008', { detail: 'Mã nhóm hàng cấp 1 chỉ gồm 2 chữ số, không bắt đầu bằng 0' });
+          if (lv === 1 && !new RegExp(`^[1-9][0-9]{${len - 1}}$`).test(v)) throw quyTac('GRP-BLOCK-008', { detail: `Mã nhóm hàng cấp 1 chỉ gồm ${len} chữ số, không bắt đầu bằng 0` });
           b.skuCode = v;
         }
         if (!len) b.skuCode = '';
@@ -578,8 +580,6 @@ export const productWriteActions: AnyActionDef[] = [
 
 // [2026-11-03 11:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — D024-3: kích hoạt hàng loạt mặt hàng nháp — kế toán điền một lần đơn vị tính / nhóm hạch toán còn trống cho cả lô, rồi cổng danh mục
 // quyết định từng mặt hàng (còn lỗi chặn thì vẫn nháp). Kích hoạt xong → bể chờ kiểm lại chứng từ đang chờ vì các mặt hàng đó.
-/** Độ dài mã nhóm hàng theo cấp (ghép thành đầu mã hàng): cấp 1 = 2, cấp 2 = 3, cấp 3 = 1 ký tự. */
-const GROUP_CODE_LEN: Record<number, number> = { 1: 2, 2: 3, 3: 1 };
 
 const activateDrafts = defineAction({
   id: 'core.product.activate-drafts', title: 'Kích hoạt hàng loạt mặt hàng nháp', tags,

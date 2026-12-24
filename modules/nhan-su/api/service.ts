@@ -27,28 +27,28 @@ import { assertRegionWage, resolveZone, type RegionWages } from './vung-luong.js
 
 export const LIB = 'vn.tham-so-phap-ly';
 export const P = {
-  nvXem: 'nhan-su:nhan-vien-xem', nvLap: 'nhan-su:nhan-vien-lap', nvSua: 'nhan-su:nhan-vien-sua',
-  hdXem: 'nhan-su:hop-dong-xem', hdLap: 'nhan-su:hop-dong-lap', hdDuyet: 'nhan-su:hop-dong-duyet', hdHuy: 'nhan-su:hop-dong-huy',
-  blXem: 'nhan-su:bang-luong-xem', blLap: 'nhan-su:bang-luong-lap', blHuy: 'nhan-su:bang-luong-huy',
+  nvXem: 'nhan-su:employee-read', nvLap: 'nhan-su:employee-create', nvSua: 'nhan-su:employee-update',
+  hdXem: 'nhan-su:labor-contract-read', hdLap: 'nhan-su:labor-contract-create', hdDuyet: 'nhan-su:labor-contract-approve', hdHuy: 'nhan-su:labor-contract-cancel',
+  blXem: 'nhan-su:payroll-read', blLap: 'nhan-su:payroll-create', blHuy: 'nhan-su:payroll-cancel',
   // [2026-12-11 10:55 AM khanhtd] PHASE-044 — B4–B11: quyền duyệt / ghi sổ, lương bảo mật, chi lương, chấm công, phép, thưởng, thuế, nghỉ việc, năng suất (đóng góp)
-  blDuyet: 'nhan-su:bang-luong-duyet', blBoDuyet: 'nhan-su:bang-luong-bo-duyet', baoMat: 'nhan-su:luong-bao-mat-xem',
-  chiXem: 'nhan-su:chi-luong-xem', chiLap: 'nhan-su:chi-luong-lap', chiHuy: 'nhan-su:chi-luong-huy',
-  ccXem: 'nhan-su:cham-cong-xem', ccLap: 'nhan-su:cham-cong-lap', ccDuyet: 'nhan-su:cham-cong-duyet',
-  pnXem: 'nhan-su:phep-nam-xem', pnLap: 'nhan-su:phep-nam-lap', pnDuyet: 'nhan-su:phep-nam-duyet',
-  thXem: 'nhan-su:thuong-xem', thLap: 'nhan-su:thuong-lap', thDuyet: 'nhan-su:thuong-duyet',
+  blDuyet: 'nhan-su:payroll-approve', blBoDuyet: 'nhan-su:payroll-unapprove', baoMat: 'nhan-su:confidential-salary-read',
+  chiXem: 'nhan-su:salary-payment-read', chiLap: 'nhan-su:salary-payment-create', chiHuy: 'nhan-su:salary-payment-cancel',
+  ccXem: 'nhan-su:timesheet-read', ccLap: 'nhan-su:timesheet-create', ccDuyet: 'nhan-su:timesheet-approve',
+  pnXem: 'nhan-su:annual-leave-read', pnLap: 'nhan-su:annual-leave-create', pnDuyet: 'nhan-su:annual-leave-approve',
+  thXem: 'nhan-su:bonus-read', thLap: 'nhan-su:bonus-create', thDuyet: 'nhan-su:bonus-approve',
   // [2026-12-13 06:05 PM khanhtd] PHASE-044 — B9: quyền thuế TNCN — xem bảng kê / quyết toán, lập (cam kết, uỷ quyền, tính quyết toán), ghi sổ quyết toán (đóng góp)
-  tncnXem: 'nhan-su:thue-tncn-xem', tncnLap: 'nhan-su:thue-tncn-lap', tncnDuyet: 'nhan-su:thue-tncn-duyet',
-  nvViecXem: 'nhan-su:nghi-viec-xem', nvViecLap: 'nhan-su:nghi-viec-lap', nvViecDuyet: 'nhan-su:nghi-viec-duyet',
+  tncnXem: 'nhan-su:personal-income-tax-read', tncnLap: 'nhan-su:personal-income-tax-create', tncnDuyet: 'nhan-su:personal-income-tax-approve',
+  nvViecXem: 'nhan-su:termination-read', nvViecLap: 'nhan-su:termination-create', nvViecDuyet: 'nhan-su:termination-approve',
   // [2026-12-14 05:35 PM khanhtd] PHASE-044 — B11: quyền duyệt / bỏ duyệt quỹ năng suất (đóng góp)
-  nsXem: 'nhan-su:nang-suat-xem', nsLap: 'nhan-su:nang-suat-lap', nsDuyet: 'nhan-su:nang-suat-duyet',
+  nsXem: 'nhan-su:productivity-pay-read', nsLap: 'nhan-su:productivity-pay-create', nsDuyet: 'nhan-su:productivity-pay-approve',
   // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: quyền duyệt đổi số tài khoản nhận lương (đóng góp)
-  stkDuyet: 'nhan-su:so-tai-khoan-duyet',
+  stkDuyet: 'nhan-su:bank-account-approve',
   // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: quyền duyệt lệnh chi cấp 1 (kế toán trưởng), cấp 2 (chủ đơn vị / giám đốc tài chính) (đóng góp)
-  lcDuyet: 'nhan-su:lenh-chi-duyet', lcDuyet2: 'nhan-su:lenh-chi-duyet-2',
+  lcDuyet: 'nhan-su:payment-order-approve', lcDuyet2: 'nhan-su:payment-order-approve-final',
   // [2026-12-16 03:19 PM khanhtd] PHASE-044 — G05: quyền khai đơn vị BHXH (mã đơn vị, cơ quan nhận, chi nhánh) (đóng góp)
-  dvBhSua: 'nhan-su:don-vi-bhxh-sua',
+  dvBhSua: 'nhan-su:insurance-unit-update',
   // [2026-12-17 11:40 AM khanhtd] PHASE-044 — G14 / NT-NS-002: quyền khai danh mục vùng lương, đợt trả lương (đóng góp)
-  cdSua: 'nhan-su:cai-dat-sua',
+  cdSua: 'nhan-su:setting-update',
 } as const;
 
 // [2026-12-09 10:50 AM khanhtd] PHASE-044 — B2 (S044-4): đoàn viên, cư trú, phụ cấp tính BHXH; xuất hàm dùng chung cho bảng lương (đóng góp)
@@ -164,7 +164,7 @@ export async function luuNhanVienTx(ctx: ActionContext, tx: Tx, i: SaveEmployeeI
   const findings = checkEmployee(i, vnToday());
   throwIfBlocked('Hồ sơ nhân viên chưa đúng — xem các ô được đánh dấu', findings);
   assertBranch(ctx, i.branchCode);
-  if (i.id && !ctx.can(P.nvSua)) throw Errors.forbidden('Cần quyền sửa hồ sơ nhân viên (nhan-su:nhan-vien-sua)');
+  if (i.id && !ctx.can(P.nvSua)) throw Errors.forbidden('Cần quyền sửa hồ sơ nhân viên (nhan-su:employee-update)');
   {
     const v: EmployeeValues = {
       code: i.code.trim(), fullName: i.fullName.trim(), branchCode: i.branchCode.trim(), hireDate: i.hireDate, wageRegion: i.wageRegion,

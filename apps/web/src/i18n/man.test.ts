@@ -47,7 +47,8 @@ describe('danh mục tên màn (vùng man)', () => {
   });
 
   it('module khai labelKey cho mọi mục menu của mình', () => {
-    const thieu = tatCa.filter(({ m, nhom }) => nhom.startsWith('mod-') && !CHUA_DICH.has(nhom) && m.key !== nhom && !m.labelKey).map(({ m }) => m.key);
+    // Màn của module SDK nằm dưới /app/<module>/: bản dịch ở catalog của module (khoaDich trong Sổ chức năng → labelKey).
+    const thieu = tatCa.filter(({ m, nhom }) => m.path?.startsWith('/app/') && !CHUA_DICH.has(nhom) && !m.labelKey && !m.key.includes('@')).map(({ m }) => m.key);
     expect(thieu).toEqual([]);
   });
 });

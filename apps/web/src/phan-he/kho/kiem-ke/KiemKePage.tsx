@@ -23,7 +23,7 @@ import { ChucNangDong } from '@/components/khung/NutMenu';
 import { STATUS_CLASS, kkApi, type KkDoc, type KkStatus } from './api';
 import { BienBanKiemKe } from './BienBanKiemKe';
 import './kiem-ke.css';
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 
 const monthStart = () => `${today().slice(0, 8)}01`;
 const emptyDoc = (): KkDoc => ({
@@ -33,7 +33,7 @@ const emptyDoc = (): KkDoc => ({
 const TRANG_THAI: [KkStatus, string][] = [['draft', 'Nháp'], ['recorded', 'Đã ghi nhận chênh lệch'], ['verified', 'Đã xác minh'], ['settled', 'Đã xử lý']];
 
 export function KiemKePage() {
-  const tt = useThaoTac('kho.kiem-ke'); // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: nút Thêm theo thao tác màn KHO02 (đóng góp)
+  const tt = useScreenActions('kho.kiem-ke'); // [2026-11-13 05:30 PM kiennt] PHAN-QUYEN — bản thử: nút Thêm theo thao tác màn KHO02 (đóng góp)
   const qc = useQueryClient();
   const [f, setF] = useState({ from: monthStart(), to: today(), branchCodes: '' });
   const [trangThai, setTrangThai] = useState<'' | KkStatus>('');
@@ -72,7 +72,7 @@ export function KiemKePage() {
     { key: 'decisionNo', header: 'Số quyết định', type: 'code', width: 110 },
     { key: 'purpose', header: 'Mục đích', width: 220 },
     { key: 'createdBy', header: 'Người lập', width: 120, hidden: true },
-    { key: 'action', header: 'Chức năng', width: 80, ghim: 'phai', noFilter: true, noSort: true, noExport: true, value: () => '', render: (r) => <ChucNangDong chinh={r.status === 'draft' && tt.sua ? 'Sửa' : 'Xem'} onChinh={() => void open(r)} /> },
+    { key: 'action', header: 'Chức năng', width: 80, ghim: 'phai', noFilter: true, noSort: true, noExport: true, value: () => '', render: (r) => <ChucNangDong chinh={r.status === 'draft' && tt.update ? 'Sửa' : 'Xem'} onChinh={() => void open(r)} /> },
   ];
   return (
     <>
@@ -82,14 +82,14 @@ export function KiemKePage() {
           chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => setF((o) => ({ ...o, branchCodes })) }}
           ky={{ from: f.from, to: f.to, onChange: (from, to) => setF((o) => ({ ...o, from, to })) }}
           /* [2026-12-15 08:00 AM Võ Hoàng] PHASE-047 — S047-37: chip Trạng thái → Bộ lọc; Sửa / Xem biên bản chọn → thanh Đã chọn (đóng góp) */
-          them={tt.them ? { chinh: { key: 'moi', label: 'Biên bản kiểm kê', onClick: () => { setEditing(emptyDoc()); setFormKey((k) => k + 1); } }, luaChon: [] } : undefined}
+          them={tt.create ? { chinh: { key: 'moi', label: 'Biên bản kiểm kê', onClick: () => { setEditing(emptyDoc()); setFormKey((k) => k + 1); } }, luaChon: [] } : undefined}
           boLoc={bl.boLoc(<div className="field"><label>Trạng thái</label>
             <select className="select input" value={bl.nhap.trangThai} onChange={(e) => bl.dat('trangThai', e.target.value as '' | KkStatus)}>
               <option value="">Tất cả ({theoCn.length})</option>
               {TRANG_THAI.map(([k, ten]) => <option key={k} value={k}>{theoCn.find((r) => r.status === k)?.statusText ?? ten} ({theoCn.filter((r) => r.status === k).length})</option>)}
             </select></div>)}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac:
-            <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? undefined : 'Chọn đúng một biên bản'} onClick={() => mot && void open(mot)}>{mot?.status === 'draft' && tt.sua ? 'Sửa' : 'Xem'}</button> }} />
+            <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? undefined : 'Chọn đúng một biên bản'} onClick={() => mot && void open(mot)}>{mot?.status === 'draft' && tt.update ? 'Sửa' : 'Xem'}</button> }} />
         <ErrorBox error={q.error ? errorText(q.error) : loiMo} />
         {q.isLoading ? <Loading /> : (
           <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey="kho02-kiem-ke-v2" exportName={`kiem-ke-${f.from}-${f.to}`}

@@ -47,12 +47,12 @@ import { ManualVoucherForm } from './ManualVoucherForm';
 import { useTemplates } from './TemplatesPage';
 import { VOUCHER_SCREEN, VOUCHER_TEMPLATES, type PrintSheet, type SignatureInfo } from './VoucherPrint';
 import { PrintButton } from '@/components/print';
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { useNavigate } from 'react-router-dom';
 import { DocumentDetail } from '@/features/documents/DocumentDetail';
 import { LOAI as LOAI_KHAC, type CashMovement } from './TienTuChungTu';
 import { TheoHoaDon, type ChieuTien } from './TheoHoaDon';
-/** Loại phiếu tiền → màn đã đăng ký ở phân hệ Quỹ (apps/api/src/phan-he/quy/man-hinh-quy.ts). */
+/** Loại phiếu tiền → màn khai ở src/screens (nút + mã quyền). */
 const MAN_PHIEU_TIEN: Record<string, string> = { receipt: 'quy.phieu-thu', payment: 'quy.phieu-chi', bank_receipt: 'quy.bao-co', bank_payment: 'quy.bao-no',
   // [2026-11-13 08:00 PM kiennt] PHAN-QUYEN — bản thử: phiếu kế toán → màn ACC16 của phân hệ Kế toán (apps/api/src/phan-he/ke-toan/man-hinh-ke-toan.ts) (đóng góp)
   manual: 'ke-toan.phieu-ke-toan' };
@@ -95,9 +95,9 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
   const [loai, setLoai] = useState<CashType | ''>('');
   const qc = useQueryClient();
   // [2026-11-13 07:30 PM kiennt] PHAN-QUYEN — bản thử: nút theo thao tác của màn phiếu tiền đã đăng ký (Quỹ); máy chủ gác đúng từng lệnh (đóng góp)
-  const tt = useThaoTac(MAN_PHIEU_TIEN[type] ?? '');
-  const ttPair = useThaoTac(MAN_PHIEU_TIEN[pair ?? type] ?? '');
-  const canWrite = useAuth().can('documents:write') && Boolean(tt.them || tt.sua || tt.huy || ttPair.them || ttPair.sua || ttPair.huy);
+  const tt = useScreenActions(MAN_PHIEU_TIEN[type] ?? '');
+  const ttPair = useScreenActions(MAN_PHIEU_TIEN[pair ?? type] ?? '');
+  const canWrite = useAuth().can('documents:write') && Boolean(tt.create || tt.update || tt.cancel || ttPair.create || ttPair.update || ttPair.cancel);
   // Danh sách mở ở tháng hiện tại để thấy ngay phiếu vừa lập.
   const filter = useListFilter();
   const { f } = filter;
@@ -274,7 +274,7 @@ export function CashVouchersPage({ type, pair, tatCa }: { type: CashType; pair?:
       menu: [{ key: 'chi-phieu', label: isBank ? 'Chi tiền (uỷ nhiệm chi)' : 'Phiếu chi', onClick: moi(pair) }, { key: 'chi-hd', label: 'Trả tiền theo hoá đơn', onClick: () => setTheoHd('chi') },
         { key: 'chi-dn', label: 'Đề nghị chi', onClick: () => navigate('/cong-no/yeu-cau-thanh-toan') },
         ...(isBank ? [{ key: 'chi-ctnb', label: 'Chuyển tiền nội bộ', onClick: () => navigate('/quy/phieu-chuyen-tien') }] : [])] },
-  ] : tt.them ? [{ key: 'add', label: 'Thêm', icon: <Plus size={15} className="text-ok" />, onClick: () => setForm({ seq: Date.now() }) }] : [];
+  ] : tt.create ? [{ key: 'add', label: 'Thêm', icon: <Plus size={15} className="text-ok" />, onClick: () => setForm({ seq: Date.now() }) }] : [];
 
   const hopMo = (<>
       {theoHd && <TheoHoaDon chieu={theoHd} phuongThuc={isBank ? 'tien-gui' : 'tien-mat'} onClose={() => setTheoHd(null)}

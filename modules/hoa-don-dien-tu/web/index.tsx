@@ -1,9 +1,9 @@
-/** Hoá đơn điện tử THUE03 (NT-BH-048) — phần giao diện: màn /app/hoa-don-dien-tu. Quyền xem: hoa-don-dien-tu:cai-dat-xem. */
+/** Hoá đơn điện tử THUE03 (NT-BH-048) — phần giao diện: màn /app/hoa-don-dien-tu. Quyền xem: hoa-don-dien-tu:setting-read. */
 // [2026-11-26 09:00 PM Võ Hoàng] NGHIEM-THU — NT-BH-048: màn THUE03 của module (đóng góp)
 import { defineWebModule } from '@bizcity/module-sdk/web';
 import { HoaDonDienTuPage } from './screens/HoaDonDienTuPage';
 
-const P = 'hoa-don-dien-tu:cai-dat-xem';
+const P = 'hoa-don-dien-tu:setting-read';
 
 export default defineWebModule({
   key: 'hoa-don-dien-tu',

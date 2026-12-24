@@ -6,7 +6,7 @@
 Lập đơn đặt hàng / báo giá cho khách buôn, khách nợ, đơn livestream; giữ hàng cho đơn; giao nhiều lần, mỗi lần sinh một **phiếu bán nháp (BH10)** để kế toán duyệt. Đơn đặt hàng **không** ghi doanh thu — doanh thu, giá vốn ghi khi duyệt phiếu bán. Phiếu nghiệm thu: [NT-BH-023](../nghiem-thu/ban-hang/NT-BH-023-don-dat-hang.md), giao hàng + copy đơn: [NT-BH-032](../nghiem-thu/ban-hang/NT-BH-032-giao-hang-copy-don.md).
 
 ## Mở màn
-Menu trái → **Phần riêng** → **Phiếu bán nhập tay** → **Đơn đặt hàng**. Xem cần quyền `phieu-ban:read`; lập / sửa / gửi / giao cần `phieu-ban:write` (kế toán, kế toán trưởng, chủ đơn vị); **duyệt / từ chối** đơn chờ duyệt cần `phieu-ban:order-approve` (mặc định kế toán trưởng, chủ đơn vị). Lập chuyến giao cần `phieu-ban:giao-hang-lap`, cập nhật trạng thái chuyến (Đi giao / Đã giao / Hoàn) cần `phieu-ban:giao-hang-sua` (mặc định kế toán, kế toán trưởng, chủ đơn vị; người không có quyền bị chặn 403).
+Menu trái → **Phần riêng** → **Phiếu bán nhập tay** → **Đơn đặt hàng**. Xem cần quyền `phieu-ban:read`; lập / sửa / gửi / giao cần `phieu-ban:write` (kế toán, kế toán trưởng, chủ đơn vị); **duyệt / từ chối** đơn chờ duyệt cần `phieu-ban:order-approve` (mặc định kế toán trưởng, chủ đơn vị). Lập chuyến giao cần `phieu-ban:delivery-create`, cập nhật trạng thái chuyến (Đi giao / Đã giao / Hoàn) cần `phieu-ban:delivery-update` (mặc định kế toán, kế toán trưởng, chủ đơn vị; người không có quyền bị chặn 403).
 
 ## Trạng thái đơn
 

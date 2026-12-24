@@ -87,6 +87,6 @@ Lấy số từ lần chạy **đã ghi sổ** của kỳ:
 - **Chi phí theo hạng**: số shop, tổng nhận và bình quân một shop của từng hạng.
 
 ## Quyền
-- `ke-toan:phan-bo-xem`: xem màn, bảng kê, báo cáo (kế toán, kế toán trưởng, người xem, kiểm toán).
-- `ke-toan:phan-bo-chay`: chạy thử, giải trình, gửi duyệt, huỷ lần chạy (kế toán, kế toán trưởng).
-- `ke-toan:phan-bo-duyet`: duyệt / trả lại, ghi sổ, chấp nhận dòng chi phí sai khoản mục, đổi ngưỡng biến động (kế toán trưởng).
+- `ke-toan:allocation-read`: xem màn, bảng kê, báo cáo (kế toán, kế toán trưởng, người xem, kiểm toán).
+- `ke-toan:allocation-run`: chạy thử, giải trình, gửi duyệt, huỷ lần chạy (kế toán, kế toán trưởng).
+- `ke-toan:allocation-approve`: duyệt / trả lại, ghi sổ, chấp nhận dòng chi phí sai khoản mục, đổi ngưỡng biến động (kế toán trưởng).

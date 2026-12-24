@@ -2,9 +2,17 @@
 
 <!-- [2026-12-21 11:45 PM Nguyễn Văn Thủy] HT12-CHUAN — P0-7: một tệp chuẩn cho đội: khai một lần, dùng chung menu, HT12, ma trận, nút, máy chủ, xuất JSON (đóng góp) -->
 
+> **⚠ Từ 22/12/2026 tệp này đã được thay bằng [DANG-KY-CHUC-NANG.md](../../standard/phan-quyen/DANG-KY-CHUC-NANG.md) (ngắn, đúng mã hiện tại).** `extensions.screens[]`, `dangKyManHinh`, `menu.ts` phân hệ, `kiem-ke-quyen.mjs` đã bỏ; khai ở Sổ chức năng, chạy `npm run kiem:quyen`. Phần dưới giữ để tra lịch sử.
+>
 > **Đọc tệp này trước khi thêm bất kỳ màn, báo cáo, nút, nghiệp vụ nào** — ở Kế toán, Kho, Mua hàng, Bán hàng, Quỹ, Nhân sự, Lương hay phân hệ mới.
 > Đưa nguyên tệp này cho trợ lý AI kèm yêu cầu, AI tự khai đúng chuẩn.
 > Tài liệu chi tiết cũ (bảng hook H1–H14): [DANG-KY-QUYEN.md](../../standard/DANG-KY-QUYEN.md). Bảng theo dõi: [HT12-TIEN-DO.md](HT12-TIEN-DO.md).
+
+## 0. Sổ chức năng — nơi khai gốc (từ 22/12/2026)
+
+<!-- [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — Sổ chức năng thay kiem-ke.json (đóng góp) -->
+
+Mọi chức năng của ERP (chứng từ, báo cáo, danh mục, tiện ích, thiết lập) **khai trước ở Sổ chức năng**: `modules/phan-quyen/so-chuc-nang/<phân-hệ>.json`, một tệp một phân hệ. Thứ tự: **MD nghiệp vụ → khai sổ → khai quyền (mục dưới) → code**. Người làm tự đặt mã `<phân-hệ>.<tên>`, dùng lại khoá quyền có sẵn nếu hợp. Luật "việc cần làm" (`viec`) khai cùng tệp. Menu, Bàn làm việc, HT12 › Sổ chức năng đều đọc từ đây (API `/api/v1/so-chuc-nang`, `/api/v1/khong-gian`). Tệp `kiem-ke.json` cũ đã bỏ.
 
 ## 1. Một câu
 
@@ -28,11 +36,11 @@ Quyền khai ở tài liệu này là lớp **nhóm quyền**. Phạm vi nơi do
 ```json
 {
   "permissions": [
-    { "key": "nhan-su:bang-luong-xem",   "label": "Bảng lương — xem",   "roles": ["chief_accountant", "accountant"], "risk": "low" },
-    { "key": "nhan-su:bang-luong-lap",   "label": "Bảng lương — thêm",  "roles": ["chief_accountant"], "risk": "low" },
+    { "key": "nhan-su:payroll-read",   "label": "Bảng lương — xem",   "roles": ["chief_accountant", "accountant"], "risk": "low" },
+    { "key": "nhan-su:payroll-create",   "label": "Bảng lương — thêm",  "roles": ["chief_accountant"], "risk": "low" },
     { "key": "nhan-su:bang-luong-sua",   "label": "Bảng lương — sửa",   "roles": ["chief_accountant"], "risk": "low" },
-    { "key": "nhan-su:bang-luong-huy",   "label": "Bảng lương — huỷ",   "roles": ["chief_accountant"], "risk": "high" },
-    { "key": "nhan-su:bang-luong-duyet", "label": "Bảng lương — duyệt", "roles": [], "risk": "high" },
+    { "key": "nhan-su:payroll-cancel",   "label": "Bảng lương — huỷ",   "roles": ["chief_accountant"], "risk": "high" },
+    { "key": "nhan-su:payroll-approve", "label": "Bảng lương — duyệt", "roles": [], "risk": "high" },
     { "key": "nhan-su:bang-luong-in",    "label": "Bảng lương — in",    "roles": ["chief_accountant", "accountant"], "risk": "low" },
     { "key": "nhan-su:bang-luong-xuat",  "label": "Bảng lương — xuất Excel", "roles": ["chief_accountant"], "risk": "high" },
     { "key": "nhan-su:bang-luong-chot",  "label": "Bảng lương — chốt kỳ lương", "roles": [], "risk": "high" }
@@ -47,11 +55,11 @@ Quyền khai ở tài liệu này là lớp **nhóm quyền**. Phạm vi nơi do
         "path": "/app/nhan-su/bang-luong",
         "kind": "chung-tu",
         "operations": {
-          "xem":   { "permission": "nhan-su:bang-luong-xem",   "label": "Xem",   "kind": "xem" },
-          "them":  { "permission": "nhan-su:bang-luong-lap",   "label": "Thêm",  "kind": "ghi" },
+          "xem":   { "permission": "nhan-su:payroll-read",   "label": "Xem",   "kind": "xem" },
+          "them":  { "permission": "nhan-su:payroll-create",   "label": "Thêm",  "kind": "ghi" },
           "sua":   { "permission": "nhan-su:bang-luong-sua",   "label": "Sửa",   "kind": "ghi" },
-          "huy":   { "permission": "nhan-su:bang-luong-huy",   "label": "Huỷ",   "kind": "huy" },
-          "duyet": { "permission": "nhan-su:bang-luong-duyet", "label": "Duyệt", "kind": "ghi" },
+          "huy":   { "permission": "nhan-su:payroll-cancel",   "label": "Huỷ",   "kind": "huy" },
+          "duyet": { "permission": "nhan-su:payroll-approve", "label": "Duyệt", "kind": "ghi" },
           "in":    { "permission": "nhan-su:bang-luong-in",    "label": "In",    "kind": "xuat" },
           "xuat":  { "permission": "nhan-su:bang-luong-xuat",  "label": "Xuất Excel", "kind": "xuat" },
           "chot":  { "permission": "nhan-su:bang-luong-chot",  "label": "Chốt kỳ lương", "kind": "ghi" }
@@ -93,7 +101,7 @@ Báo cáo (chỉ Xem · In · Xuất, nằm trong cây "Báo cáo" của HT12):
 ## 5. Ba nơi phải nối (khai xong chưa đủ)
 
 1. **Máy chủ chặn trong chính lệnh nghiệp vụ** — không bao giờ tin giao diện:
-   - module mới: `defineAction({ permission: 'nhan-su:bang-luong-duyet', … })` — mỗi action một quyền, đúng thao tác.
+   - module mới: `defineAction({ permission: 'nhan-su:payroll-approve', … })` — mỗi action một quyền, đúng thao tác.
    - phân hệ cũ: `preHandler: requirePermission(quyenThaoTac('nhan-su.bang-luong', 'duyet'))`.
    - quy trình nhiều bước: mỗi bước một thao tác (`duyetXuat`, `xacNhanNhan`, `duyetNhan`), không suy quyền duyệt từ quyền sửa; tách người lập – người duyệt (`sod`) kiểm theo **danh tính**, không theo vai.
 2. **Phạm vi dữ liệu** (mỗi tài khoản gắn nơi được giao — chi nhánh / vùng ở HT12 › Tài khoản › Phân công; đơn vị bật mức **Chặt** thì chưa giao nơi = không thấy số liệu, đóng mặc định; Chủ đơn vị và người đánh dấu *Toàn đơn vị* mọi nơi) — danh sách / báo cáo / xuất tệp lọc theo nơi được giao **trong câu truy vấn**, trước khi đếm, cộng tiền, phân trang (tham số `branchCodes`, `ctx.branchScope`). Bản ghi theo mã: khai `branchOf` / `dangKyChiNhanhBanGhi`. Chuyển kho: xét **đúng đầu** (bên xuất / bên nhận) theo từng bước.
@@ -105,8 +113,8 @@ Báo cáo (chỉ Xem · In · Xuất, nằm trong cây "Báo cáo" của HT12):
 2. Nối máy chủ, phạm vi, giao diện §5.
 3. Chạy:
    ```bash
-   node modules/phan-quyen/test/kiem-ke-quyen.mjs                       # bảng đối chiếu menu × khai báo, phải 0 "thiếu"
-   cd apps/api && npx vitest run test/phan-quyen-khai-bao-chuc-nang.test.ts test/phan-quyen-dang-ky.test.ts
+   node modules/phan-quyen/test/kiem-ke-quyen.mjs                       # menu × khai quyền × Sổ chức năng, phải 0 "thiếu" và 0 "thiếu sổ"
+   cd apps/api && npx vitest run test/so-chuc-nang.test.ts test/phan-quyen-khai-bao-chuc-nang.test.ts test/phan-quyen-dang-ky.test.ts
    UPDATE_AUTHZ=1 npx vitest run test/authz-manifest.test.ts   # ghi lại bizcity.authz.json, commit cùng PR
    ```
 4. Mở HT12 › Phân quyền › một nhóm quyền: dòng mới hiện đúng khối, đúng cột, quyền riêng đúng tên. Quyền mới **chưa được cấp** cho nhóm nào ngoài `roles` đã khai.
@@ -129,12 +137,12 @@ HT12 › Phân quyền › **Xuất JSON** tải mọi nhóm quyền của đơn
 ```json
 { "schema": "bizcity_quyen@1", "xuat_luc": "2026-12-21T15:45:00Z", "nguon": "open-ketoan",
   "nhom": [ { "ma": "r-thu-ngan", "ten": "Thu ngân", "loai": "job", "vai_nen": "staff",
-              "cho": ["pos:ca-xem", "pos:ca-mo"], "cam": ["kho:chuyen-kho-huy"] } ],
+              "cho": ["pos:ca-xem", "pos:ca-mo"], "cam": ["kho:transfer-cancel"] } ],
   "chuc_nang": [ { "key": "kho.chuyen-kho", "ma": "KHO01", "nhom": "Kho", "nhan": "Phiếu chuyển kho", "duong_dan": "/kho/chuyen-kho",
-                   "thao_tac": { "xem": "kho:chuyen-kho-xem", "them": "kho:chuyen-kho-lap" } } ] }
+                   "thao_tac": { "xem": "kho:transfer-read", "them": "kho:transfer-create" } } ] }
 ```
 
-Hệ thống khác (POS, app di động, công cụ ngoài) đọc quyền **qua API**, không chép bảng: `GET /api/v1/man-hinh` (danh mục chức năng), `GET /auth/me` (quyền hiệu lực của người đang đăng nhập). POS đăng nhập một lần chỉ để nhận diện; quyền lấy ở ERP.
+Hệ thống khác (POS, app di động, công cụ ngoài) đọc quyền **qua API**, không chép bảng: `GET /api/v1/permissions` (danh mục chức năng), `GET /auth/me` (quyền hiệu lực của người đang đăng nhập). POS đăng nhập một lần chỉ để nhận diện; quyền lấy ở ERP.
 
 ## 9. Không được
 

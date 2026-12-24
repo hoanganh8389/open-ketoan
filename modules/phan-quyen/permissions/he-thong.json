@@ -1,0 +1,1219 @@
+{
+  "$schema": "./_schema.json",
+  "module": "he-thong",
+  "label": "Hệ thống",
+  "groups": [
+    {
+      "key": "price-list",
+      "label": "Bảng giá bán",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:price-list-update",
+          "action": "update",
+          "label": "Thêm / sửa — Bảng giá",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "he-thong:price-list-delete",
+          "action": "delete",
+          "label": "Xoá — Bảng giá",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "partner",
+      "label": "Khách hàng",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:partner-create",
+          "action": "create",
+          "label": "Thêm — Khách hàng / nhà cung cấp",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "he-thong:partner-update",
+          "action": "update",
+          "label": "Sửa — Khách hàng / nhà cung cấp",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "he-thong:partner-delete",
+          "action": "delete",
+          "label": "Xoá — Khách hàng / nhà cung cấp",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "he-thong:partner-import",
+          "action": "import",
+          "label": "Nhập Excel — Khách hàng / nhà cung cấp",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "item",
+      "label": "Danh sách hàng hoá, dịch vụ",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:item-update",
+          "action": "update",
+          "label": "Thêm / sửa — Danh mục mặt hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "he-thong:item-delete",
+          "action": "delete",
+          "label": "Xoá — Danh mục mặt hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "he-thong:item-import",
+          "action": "import",
+          "label": "Nhập Excel — Danh mục mặt hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "setting-payment-method",
+      "label": "Hình thức thanh toán",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:setting-payment-method-read",
+          "action": "read",
+          "label": "Hình thức thanh toán — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer",
+            "staff"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "catalog-org-chart",
+      "label": "Cơ cấu tổ chức",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:catalog-org-chart-read",
+          "action": "read",
+          "label": "Cơ cấu tổ chức — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer",
+            "staff"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "warehouse-type",
+      "label": "Loại kho",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:warehouse-type-update",
+          "action": "update",
+          "label": "Thêm / sửa — Loại kho",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "unit",
+      "label": "Đơn vị tính",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:unit-create",
+          "action": "create",
+          "label": "Thêm — Đơn vị tính",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "he-thong:unit-update",
+          "action": "update",
+          "label": "Sửa — Đơn vị tính",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "he-thong:unit-delete",
+          "action": "delete",
+          "label": "Xoá — Đơn vị tính",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "catalog-supplier",
+      "label": "Nhà cung cấp",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:catalog-supplier-read",
+          "action": "read",
+          "label": "Nhà cung cấp — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer",
+            "staff"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "catalog-employee",
+      "label": "Nhân viên",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:catalog-employee-read",
+          "action": "read",
+          "label": "Nhân viên — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer",
+            "staff"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "partner-group",
+      "label": "Nhóm khách hàng, nhà cung cấp",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:partner-group-update",
+          "action": "update",
+          "label": "Thêm / sửa — Nhóm đối tượng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "he-thong:partner-group-delete",
+          "action": "delete",
+          "label": "Xoá — Nhóm đối tượng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "item-group",
+      "label": "Danh mục hàng hoá, dịch vụ",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:item-group-update",
+          "action": "update",
+          "label": "Thêm / sửa — Nhóm hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "he-thong:item-group-delete",
+          "action": "delete",
+          "label": "Xoá — Nhóm hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "account",
+      "label": "Hệ thống tài khoản",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:account-create",
+          "action": "create",
+          "label": "Thêm — Hệ thống tài khoản",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "he-thong:account-update",
+          "action": "update",
+          "label": "Sửa — Hệ thống tài khoản",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "he-thong:account-delete",
+          "action": "delete",
+          "label": "Xoá — Hệ thống tài khoản",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "setting-posting-rule",
+      "label": "Tài khoản ngầm định",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:setting-posting-rule-read",
+          "action": "read",
+          "label": "Tài khoản ngầm định — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer",
+            "staff"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "bank-account",
+      "label": "Tài khoản ngân hàng",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:bank-account-update",
+          "action": "update",
+          "label": "Thêm / sửa — Tài khoản ngân hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "he-thong:bank-account-delete",
+          "action": "delete",
+          "label": "Xoá — Tài khoản ngân hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "catalog-tax-rate",
+      "label": "Biểu thuế",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:catalog-tax-rate-read",
+          "action": "read",
+          "label": "Biểu thuế — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer",
+            "staff"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "catalog-contract",
+      "label": "Hợp đồng",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:catalog-contract-read",
+          "action": "read",
+          "label": "Hợp đồng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer",
+            "staff"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "catalog-contract-type",
+      "label": "Loại hợp đồng",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:catalog-contract-type-read",
+          "action": "read",
+          "label": "Loại hợp đồng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer",
+            "staff"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "catalog-cost-item",
+      "label": "Khoản mục chi phí",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:catalog-cost-item-read",
+          "action": "read",
+          "label": "Khoản mục chi phí — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer",
+            "staff"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "catalog-cash-category",
+      "label": "Mục thu/chi",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:catalog-cash-category-read",
+          "action": "read",
+          "label": "Mục thu/chi — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer",
+            "staff"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "catalog-case",
+      "label": "Vụ việc",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:catalog-case-read",
+          "action": "read",
+          "label": "Vụ việc — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer",
+            "staff"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "catalog-project",
+      "label": "Công trình, dự án",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:catalog-project-read",
+          "action": "read",
+          "label": "Công trình, dự án — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer",
+            "staff"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "catalog-tool-group",
+      "label": "Loại công cụ dụng cụ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:catalog-tool-group-read",
+          "action": "read",
+          "label": "Loại công cụ dụng cụ — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer",
+            "staff"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "catalog-capital-source",
+      "label": "Nguồn vốn",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:catalog-capital-source-read",
+          "action": "read",
+          "label": "Nguồn vốn — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer",
+            "staff"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "catalog-usage-purpose",
+      "label": "Mục đích sử dụng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:catalog-usage-purpose-read",
+          "action": "read",
+          "label": "Mục đích sử dụng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer",
+            "staff"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "company",
+      "label": "Thông tin đơn vị",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:company-update",
+          "action": "update",
+          "label": "Sửa thông tin / cài đặt — Thông tin đơn vị, cài đặt",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write",
+          "requires": "settings:write"
+        },
+        {
+          "key": "he-thong:company-snapshot",
+          "action": "snapshot",
+          "label": "Khối ảnh — Thông tin đơn vị, cài đặt",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "setting-print-template",
+      "label": "Mẫu in",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:setting-print-template-read",
+          "action": "read",
+          "label": "Mẫu in — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer",
+            "staff"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "setting-report-document",
+      "label": "Báo cáo, chứng từ",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:setting-report-document-read",
+          "action": "read",
+          "label": "Báo cáo, chứng từ — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "he-thong:setting-report-document-print",
+          "action": "print",
+          "label": "Báo cáo, chứng từ — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "he-thong:setting-report-document-export",
+          "action": "export",
+          "label": "Báo cáo, chứng từ — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "api-key",
+      "label": "Khoá API",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:api-key-create",
+          "action": "create",
+          "label": "Cấp khoá — Khoá API",
+          "risk": "low",
+          "roles": [
+            "owner"
+          ],
+          "impliedBy": "documents:write",
+          "requires": "users:write"
+        },
+        {
+          "key": "he-thong:api-key-revoke",
+          "action": "revoke",
+          "label": "Thu hồi khoá — Khoá API",
+          "risk": "low",
+          "roles": [
+            "owner"
+          ],
+          "impliedBy": "documents:write",
+          "requires": "users:write"
+        }
+      ]
+    },
+    {
+      "key": "setting",
+      "label": "Cấu hình hệ thống",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:setting-read",
+          "action": "read",
+          "label": "Cấu hình hệ thống — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "guide",
+      "label": "Thẻ hướng dẫn",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:guide-read",
+          "action": "read",
+          "label": "Thẻ hướng dẫn — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "system-error",
+      "label": "Lỗi hệ thống",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:system-error-read",
+          "action": "read",
+          "label": "Lỗi hệ thống — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "pillar",
+      "label": "Trụ cột & mức đạt",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:pillar-read",
+          "action": "read",
+          "label": "Trụ cột & mức đạt — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "integration-api-tester",
+      "label": "Thử API",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:integration-api-tester-read",
+          "action": "read",
+          "label": "Thử API — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "integration-data-source",
+      "label": "Nguồn dữ liệu màn hình",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:integration-data-source-read",
+          "action": "read",
+          "label": "Nguồn dữ liệu màn hình — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "branch",
+      "label": "Chi nhánh",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:branch-create",
+          "action": "create",
+          "label": "Thêm — Chi nhánh",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "he-thong:branch-update",
+          "action": "update",
+          "label": "Sửa — Chi nhánh",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "he-thong:branch-delete",
+          "action": "delete",
+          "label": "Xoá — Chi nhánh",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "warehouse",
+      "label": "Danh mục kho",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:warehouse-create",
+          "action": "create",
+          "label": "Thêm — Danh mục kho",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "he-thong:warehouse-update",
+          "action": "update",
+          "label": "Sửa — Danh mục kho",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "he-thong:warehouse-delete",
+          "action": "delete",
+          "label": "Xoá — Danh mục kho",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "user",
+      "label": "Người dùng",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "he-thong:user-create",
+          "action": "create",
+          "label": "Thêm — Người dùng",
+          "risk": "low",
+          "roles": [
+            "owner"
+          ],
+          "impliedBy": "documents:write",
+          "requires": "users:write"
+        },
+        {
+          "key": "he-thong:user-update",
+          "action": "update",
+          "label": "Sửa / khoá / đặt lại mật khẩu — Người dùng",
+          "risk": "low",
+          "roles": [
+            "owner"
+          ],
+          "impliedBy": "documents:write",
+          "requires": "users:write"
+        },
+        {
+          "key": "he-thong:user-role-assign",
+          "action": "role-assign",
+          "label": "Gán / thu hồi vai trò — Người dùng",
+          "risk": "low",
+          "roles": [
+            "owner"
+          ],
+          "impliedBy": "documents:write",
+          "requires": "users:write"
+        }
+      ]
+    }
+  ]
+}

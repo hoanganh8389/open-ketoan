@@ -20,6 +20,7 @@ import { ErrorBox, Loading } from '@/components/ui';
 import { getGuide, listGuides } from '@/help/guides';
 import { CORE_MENU, flattenMenu, mergeAddInMenu, type AddInManifestDto } from '@/layout/menu';
 import { FLOWS, PART_TEXT, type Flow } from './flows';
+import { MUC_DICH_CHUYEN_TIEN } from '@/features/documents/DocumentDetail';
 import { fold, safeMarkdown } from './knowledge';
 
 interface Reason { code: string; name: string; kind: string; counterAccount: string | null; isActive: boolean; flags?: Record<string, unknown> | null }
@@ -81,7 +82,7 @@ function FlowTab() {
   const methods = useQuery({ queryKey: ['payment-methods'], queryFn: () => api.get<Method[]>('/api/v1/posting/payment-methods'), staleTime: 60_000 }).data ?? [];
   const [flowKey, setFlowKey] = useState(FLOWS[0]!.key);
   const flow = FLOWS.find((f) => f.key === flowKey)!;
-  const [q, setQ] = useState({ branchCode: '', reasonCode: '', sku: '', amount: 1_000_000, taxCode: '', methodCode: 'TM', toBranchCode: '' });
+  const [q, setQ] = useState({ branchCode: '', reasonCode: '', sku: '', amount: 1_000_000, taxCode: '', methodCode: 'TM', toBranchCode: '', internalPurpose: '' });
   const set = (patch: Partial<typeof q>) => setQ((x) => ({ ...x, ...patch }));
   const branch = q.branchCode || branches[0]?.code || '';
   const reasonOpts = reasons.filter((r) => r.kind === flow.reasonKind && r.isActive !== false);
@@ -95,6 +96,7 @@ function FlowTab() {
     ...(f.tax ? { taxCode: over.taxCode ?? taxCode } : {}),
     ...(f.method ? { methodCode: q.methodCode || 'TM' } : {}),
     ...(f.other && q.toBranchCode ? { toBranchCode: q.toBranchCode } : {}),
+    ...(f.key === 'cash_transfer' && q.toBranchCode && q.internalPurpose ? { internalPurpose: q.internalPurpose } : {}),
   });
   const run = useMutation({ mutationFn: () => api.post<SimResult>('/api/v1/addins/tro-ly/simulate', body(flow)) });
   // Tóm tắt mọi luồng: lý do mặc định, loại thuế mặc định, tiền mặt.
@@ -135,6 +137,15 @@ function FlowTab() {
             <select className="select input" value={q.toBranchCode} onChange={(e) => set({ toBranchCode: e.target.value })}>
               <option value="">{flow.key === 'cash_transfer' ? 'Cùng chi nhánh (quỹ → ngân hàng)' : 'Không rõ'}</option>
               {branches.filter((b) => b.code !== branch).map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
+            </select>
+          </label>
+        )}
+        {/* [2026-12-24 05:01 AM Nguyễn Văn Thủy] S048-20 — mục đích chuyển tiền giữa hai đơn vị: cấp vốn hay trả nợ nội bộ (đóng góp) */}
+        {flow.key === 'cash_transfer' && q.toBranchCode && (
+          <label className="field"><span className="muted">{MUC_DICH_CHUYEN_TIEN.nhan}</span>
+            <select className="select input" value={q.internalPurpose} onChange={(e) => set({ internalPurpose: e.target.value })}>
+              <option value="">{MUC_DICH_CHUYEN_TIEN.funding}</option>
+              <option value="settlement">{MUC_DICH_CHUYEN_TIEN.settlement}</option>
             </select>
           </label>
         )}

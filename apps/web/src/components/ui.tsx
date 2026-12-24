@@ -26,7 +26,8 @@ export function modalHelpKey(title: ReactNode): { key: string; label: string } {
 // [2026-12-19 11:30 PM Võ Hoàng] PHASE-047 — I18N đợt 1: tổng tiền đầu phiếu, số bản ghi theo ngôn ngữ đang chọn (đóng góp)
 import { money, num, parseNum, price as priceText } from '@/lib/format';
 import { useT } from '@bizcity/web-shell/i18n';
-import { closeDecision } from '@bizcity/web-shell/dialog-model';
+// [2026-12-23 10:25 AM Võ Hoàng] S047-48 — luật hộp thoại lấy từ form-kit của lõi 0.9.11 (SUC-04): ngăn xếp hộp chung, sửa dở, đóng, phím, khoá khi xem (đóng góp)
+import { DIALOG_ATTR, blockInView, isDialogEdit, isTopDialog, modalCloseAction, modalKey } from '@bizcity/web-shell/form-kit';
 
 /** Ô số tiền: căn phải, số âm màu đỏ, 0 để trống (mặc định). */
 export function Money({ value, blankZero = true, bold }: { value: number | null | undefined; blankZero?: boolean; bold?: boolean }) {
@@ -133,20 +134,26 @@ export function Drawer({ title, onClose, children, narrow, actions }: { title: R
 }
 
 // [2026-12-21 05:16 PM Võ Hoàng] PHASE-047 — S047-48 đợt 1 (Q008-7): luật đóng hộp thoại khi form đang sửa dở lấy từ lõi (`closeDecision`), dò ô "sửa dở" (đóng góp)
-/** Ô tìm / ô lọc / phễu lọc nhanh: gõ vào không làm hộp thoại "sửa dở". Ô riêng muốn miễn thì gắn `data-khong-sua-do`. */
-const KHONG_PHAI_SUA_DO = '[type="search"], [role="searchbox"], .o-tim-cot, tr.dgrid-filter, .bz-grid-filter, .dgrid-picker, .bz-grid-picker, [data-khong-sua-do]';
-/** Sự kiện nhập ở `t` làm hộp `hop` thành "đang sửa dở": ô nhập thật của form, không phải ô tìm / ô lọc, không thuộc hộp con mở chồng. */
+/** Ô riêng của app (ô tìm cột, hàng lọc, phễu lọc nhanh của DataGrid app, ô gắn `data-khong-sua-do`): gõ vào không làm hộp "sửa dở".
+ *  Ô tìm, ô lọc / phễu của lưới lõi, `[data-no-dirty]` do lõi miễn (`isDialogEdit`). */
+const KHONG_PHAI_SUA_DO = '.o-tim-cot, tr.dgrid-filter, .dgrid-picker, [data-khong-sua-do]';
+/** Sự kiện nhập ở `t` làm hộp `hop` (phần tử role="dialog") thành "đang sửa dở": theo `isDialogEdit` của lõi, trừ ô riêng của app ở trên. */
 export function laOSuaDo(t: Pick<Element, 'closest'> | null, hop: Element | null): boolean {
-  if (!t?.closest || !t.closest('input, select, textarea, [contenteditable="true"]')) return false;
-  if (t.closest(KHONG_PHAI_SUA_DO)) return false;
-  return t.closest('.modal') === hop;
+  if (!t?.closest || t.closest(KHONG_PHAI_SUA_DO)) return false;
+  return isDialogEdit(t, hop);
 }
 /**
- * Xin đóng hộp thoại bằng Esc / bấm nền: theo `closeDecision` của lõi — form đang sửa dở thì KHÔNG đóng (mất dữ liệu đang nhập).
- * Nút ✕ / Thoát vẫn đóng ngay như cũ; lõi hỏi "bỏ thay đổi?" ở nút — áp khi chuyển sang Modal của lõi (VFER-027).
+ * Xin đóng hộp thoại bằng Esc / bấm nền: theo `modalCloseAction` của lõi — form đang sửa dở thì KHÔNG đóng (mất dữ liệu đang nhập).
+ * Nút ✕ / Thoát vẫn đóng ngay như cũ (lõi chỉ hỏi "bỏ thay đổi?" khi bật `askOnClose`).
  */
 export function xinDong(suaDo: boolean, via: 'escape' | 'backdrop'): boolean {
-  return closeDecision({ phase: suaDo ? 'dirty' : 'ready', dirty: suaDo }, via) === 'close';
+  return modalCloseAction(suaDo, via) === 'close';
+}
+/** Hộp đang mở trong ngăn xếp chung: hộp lõi, phần tử mang `data-bz-dialog` (hộp app này), và hai khung app chưa gắn thuộc tính (`.modal-mask` của VoucherModal, `.mh-sheet`). */
+const HOP_DANG_MO = `.modal-mask:not(.is-min), .mh-sheet:not(.is-min), .bz-modal-mask:not(.bz-modal-min), [${DIALOG_ATTR}]:not([${DIALOG_ATTR}="min"])`;
+/** `el` có phải hộp trên cùng (chỉ hộp đó nhận Esc / phím tắt) — `isTopDialog` của lõi trên ngăn xếp chung app + lõi. */
+export function laHopTrenCung(el: Element | null, doc: Pick<Document, 'querySelectorAll'> | undefined = typeof document === 'undefined' ? undefined : document): boolean {
+  return isTopDialog(el, doc && { querySelectorAll: () => doc.querySelectorAll(HOP_DANG_MO) } as Pick<Document, 'querySelectorAll'>);
 }
 
 /**
@@ -193,14 +200,15 @@ export function Modal({ title, onClose, children, footer, wide, small, viewFirst
   const dock = useDockWindow(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // Hộp thoại lồng nhau: chỉ hộp trên cùng (đang hiện) nhận phím.
-      if (mask.current !== [...document.querySelectorAll('.modal-mask:not(.is-min)')].pop()) return;
-      if (e.key === 'Escape') xinDongTu('escape');
-      else if (!locked && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      // Hộp thoại lồng nhau: chỉ hộp trên cùng (đang hiện) nhận phím — ngăn xếp chung với hộp của lõi (S047-48).
+      if (!laHopTrenCung(mask.current)) return;
+      const viec = modalKey({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, inButtonOrText: !!(e.target as HTMLElement).closest?.('button, a, textarea') }, locked);
+      if (viec === 'close') xinDongTu('escape');
+      else if (viec === 'save') {
         const btn = mask.current?.querySelector<HTMLButtonElement>('.modal-foot .btn-primary:not(:disabled)');
         const khoa = mask.current?.querySelector<HTMLButtonElement>('.modal-foot .btn-primary:disabled');
         if (btn) { e.preventDefault(); btn.click(); } else if (khoa) { e.preventDefault(); kl.kiem(khoa); }
-      } else if (locked && (e.key === 'F2' || (e.key === 'Enter' && !(e.target as HTMLElement).closest?.('button, a, textarea')))) { e.preventDefault(); edit(); }
+      } else if (viec === 'edit') { e.preventDefault(); edit(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -209,19 +217,19 @@ export function Modal({ title, onClose, children, footer, wide, small, viewFirst
     if (!locked) return;
     const t = e.target as HTMLElement;
     // [2026-11-21 Nguyễn Văn Thủy] sự kiện của hộp thoại con mở chồng (vd Khai giá mua trong form mặt hàng) — không phải ô của hộp này, không chặn (đóng góp)
-    if (!(e.currentTarget as HTMLElement).contains(t) || t.closest('.modal') !== (e.currentTarget as HTMLElement).closest('.modal')) return;
-    if (t.closest('[data-view-ok], .tab, .tabs, .btn-help, a[href]')) return;
-    if (!t.closest('input, select, textarea, button, label, [role="button"], [role="option"], [contenteditable="true"], .picker-drop')) return;
-    if (e.type === 'keydown') {
-      const k = e as unknown as KeyboardEvent;
-      if (k.key === 'Tab' || k.key === 'Escape' || ((k.ctrlKey || k.metaKey) && (k.key === 'c' || k.key === 'a'))) return;
-    }
+    const k = e as unknown as KeyboardEvent;
+    // [2026-12-23 10:25 AM Võ Hoàng] S047-48 — quyết chặn bằng blockInView của lõi; bộ chọn "được phép khi xem" / "ô thao tác" giữ của app (đóng góp)
+    if (!blockInView({ type: e.type, key: k.key, ctrlKey: k.ctrlKey, metaKey: k.metaKey }, {
+      sameModal: (e.currentTarget as HTMLElement).contains(t) && t.closest('.modal') === (e.currentTarget as HTMLElement).closest('.modal'),
+      viewOk: !!t.closest('[data-view-ok], .tab, .tabs, .btn-help, a[href]'),
+      interactive: !!t.closest('input, select, textarea, button, label, [role="button"], [role="option"], [contenteditable="true"], .picker-drop'),
+    })) return;
     e.preventDefault(); e.stopPropagation();
     if (e.type === 'mousedown') setNhacSua(Date.now());
   };
   return (
     <DockScope>
-    <div className={`modal-mask${dock.minimized ? ' is-min' : ''}`} ref={mask} onMouseDown={(e) => e.target === e.currentTarget && xinDongTu('backdrop')}>
+    <div className={`modal-mask${dock.minimized ? ' is-min' : ''}`} {...{ [DIALOG_ATTR]: dock.minimized ? 'min' : 'app' }} ref={mask} onMouseDown={(e) => e.target === e.currentTarget && xinDongTu('backdrop')}>
       <div className={`modal ${wide || voucher ? 'wide' : small ? 'small' : ''} ${voucher ? 'chung-tu' : ''} ${locked ? 'is-locked' : ''}`} role="dialog" aria-modal="true">
         <div className="modal-head" ref={(el) => { dock.headRef.current = el; }}>{title}{locked && <span className="badge badge-info modal-viewing">Chế độ xem</span>}
           {voucher && voucher.total !== undefined && <span className="ct-total" title={voucher.totalLabel ?? 'Tổng tiền thanh toán'}><small>{voucher.totalLabel ?? 'Tổng tiền thanh toán'}</small><b>{money(voucher.total ?? 0)}</b></span>}

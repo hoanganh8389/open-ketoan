@@ -8,19 +8,19 @@
 | Ngày tạo | 10/12/2026 |
 | Trạng thái | **Chờ chốt** — code + test xong trên máy local 10/12/2026; chờ Hoàng thử |
 | Liên quan | [NT-BH-056](NT-BH-056-de-nghi-dieu-chuyen.md) (đề nghị điều chuyển), [NT-BH-055](NT-BH-055-pham-vi-shop-tai-khoan-pos.md) (phạm vi shop của vé máy bán) |
-| Trụ cột / tiêu chí | Không đổi sổ / bút toán: phiếu KHO01 vẫn do lệnh Kho lập như cũ. Không migration. Một quyền mới `de-nghi-dieu-chuyen:duyet-nhan`. Lõi: lệnh lập KHO01 nhận thêm `deNghiId` (không ghi vào phiếu); lớp phân quyền chi nhánh có thêm một nhánh hẹp cho lệnh này. Áp dụng cả TGS và Ớt Chuông |
+| Trụ cột / tiêu chí | Không đổi sổ / bút toán: phiếu KHO01 vẫn do lệnh Kho lập như cũ. Không migration. Một quyền mới `de-nghi-dieu-chuyen:request-receiver-approve`. Lõi: lệnh lập KHO01 nhận thêm `deNghiId` (không ghi vào phiếu); lớp phân quyền chi nhánh có thêm một nhánh hẹp cho lệnh này. Áp dụng cả TGS và Ớt Chuông |
 
 ## 1. Hiện trạng
 
-- Đề nghị điều chuyển (KHO04) lập ở máy bán, nhưng chỉ người có quyền `de-nghi-dieu-chuyen:duyet` (kế toán) duyệt được → shop nhận phải chờ kế toán.
-- Vé máy bán có `de-nghi-dieu-chuyen:xem / :lap`, `kho:chuyen-kho-lap / -nhan / -huy`, không có quyền duyệt.
+- Đề nghị điều chuyển (KHO04) lập ở máy bán, nhưng chỉ người có quyền `de-nghi-dieu-chuyen:request-approve` (kế toán) duyệt được → shop nhận phải chờ kế toán.
+- Vé máy bán có `de-nghi-dieu-chuyen:request-read / :lap`, `kho:transfer-create / -nhan / -huy`, không có quyền duyệt.
 - Lớp phân quyền chi nhánh (`apps/api/src/modules/access/quyen-chi-nhanh.ts`) tính lệnh lập KHO01 ở **chi nhánh gửi** (`fromBranchCode`) → nhân viên chỉ làm ở shop nhận không lập được phiếu xuất từ shop gửi (403 `BRANCH_OUT_OF_SCOPE`).
 
 ## 2. Cách làm (đã chốt)
 
 Ví dụ: CH02 lập đề nghị chuyển 2 hộp sữa sang CH03. Nhân viên CH03 mở màn Chuyển kho trên máy bán, thấy đề nghị "Chờ duyệt" có nút **Duyệt** / **Từ chối**.
 
-1. **Quyền mới** `de-nghi-dieu-chuyen:duyet-nhan` — "shop nhận duyệt / từ chối đề nghị chuyển về chi nhánh mình" (vai owner, chief_accountant, accountant, staff); thao tác `nhan` của màn KHO04. Vé máy bán mang thêm quyền này (open-pos: tệp includes/class-tgs-pos-react-shell.php, hằng DE_NGHI_PERMS).
+1. **Quyền mới** `de-nghi-dieu-chuyen:request-receiver-approve` — "shop nhận duyệt / từ chối đề nghị chuyển về chi nhánh mình" (vai owner, chief_accountant, accountant, staff); thao tác `nhan` của màn KHO04. Vé máy bán mang thêm quyền này (open-pos: tệp includes/class-tgs-pos-react-shell.php, hằng DE_NGHI_PERMS).
 2. **Hai lệnh mới** của module, phạm vi = **chi nhánh NHẬN** của đề nghị (branchOf):
    - `POST /api/v1/m/de-nghi-dieu-chuyen/phieu/:id/duyet-nhan` — ba bước `prepare` / `record` / `abort` như lệnh duyệt của kế toán; khuôn KHO01 trả về mang `deNghiId`.
    - `POST /api/v1/m/de-nghi-dieu-chuyen/phieu/:id/tu-choi-nhan` — lý do ≥ 5 ký tự.
@@ -28,7 +28,7 @@ Ví dụ: CH02 lập đề nghị chuyển 2 hộp sữa sang CH03. Nhân viên 
    - Lệnh duyệt / từ chối của kế toán giữ nguyên.
 3. **Lõi** (chốt 10/12 "lõi nhận mã đề nghị"):
    - `transferInputSchema` (`apps/api/src/phan-he/kho/phieu-chuyen-kho.ts`) nhận `deNghiId` (tuỳ chọn, không ghi vào phiếu).
-   - Lớp phân quyền chi nhánh: lệnh `POST /api/v1/kho/transfers` có `deNghiId` → kiểm đề nghị: đang "Đang lập chuyển kho" do **chính người gọi** giữ chỗ (bước prepare, còn hạn 2 phút), đúng chi nhánh gửi / nhận, đúng dòng hàng (mã + tổng số lượng) → tính yêu cầu ở chi nhánh nhận (quyền `kho:chuyen-kho-lap` tại shop nhận). Sai bất kỳ điều nào → 403, không rơi về luật cũ. Không có `deNghiId` → luật cũ.
+   - Lớp phân quyền chi nhánh: lệnh `POST /api/v1/kho/transfers` có `deNghiId` → kiểm đề nghị: đang "Đang lập chuyển kho" do **chính người gọi** giữ chỗ (bước prepare, còn hạn 2 phút), đúng chi nhánh gửi / nhận, đúng dòng hàng (mã + tổng số lượng) → tính yêu cầu ở chi nhánh nhận (quyền `kho:transfer-create` tại shop nhận). Sai bất kỳ điều nào → 403, không rơi về luật cũ. Không có `deNghiId` → luật cũ.
 4. **Máy bán** (open-pos): chi tiết đề nghị trong màn Chuyển kho hiện **Duyệt** / **Từ chối** khi đề nghị Chờ duyệt, chuyển về đúng shop đang bán, và vé có quyền (`canApproveReceive`). Duyệt = chuẩn bị → lập KHO01 **nháp** (theo NT-KHO-013 trên dev 10/12: chưa trừ tồn; shop gửi sửa rồi Duyệt xuất ở KHO01) → ghi phiếu vào đề nghị; KHO01 lỗi thì bỏ chuẩn bị (đề nghị giữ Đã duyệt). Hàng tới thì bấm **Duyệt nhận hàng** ở phiếu chuyển kho như cũ.
 
 ## 3. Kiểm thử nghiệm thu

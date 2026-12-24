@@ -248,15 +248,15 @@ App ngoài Core chỉ **kể sự việc** qua cửa nạp; Kernel định kho�
 ## Thêm màn, menu, nút Thêm / Sửa / Xoá / Duyệt: bắt buộc đăng ký quyền <!-- [2026-11-17 02:25 PM khanhtd] NT-HT-003 — luật đăng ký quyền theo màn × thao tác cho agent -->
 
 <!-- [2026-12-22 12:00 PM Nguyễn Văn Thủy] HT12-CHUAN — một tệp chuẩn khai báo chức năng cho mọi phân hệ (đóng góp) -->
-**Đọc trước: [docs/dac-ta-nghiep-vu/khong-gian-lam-viec/CHUAN-KHAI-BAO-CHUC-NANG.md](docs/dac-ta-nghiep-vu/khong-gian-lam-viec/CHUAN-KHAI-BAO-CHUC-NANG.md)** — khai chức năng một nơi (`extensions.screens[]` của manifest), chạy `node modules/phan-quyen/test/kiem-ke-quyen.mjs --kiem` (phải 0 thiếu).
+**Đọc trước: [docs/standard/phan-quyen/DANG-KY-CHUC-NANG.md](docs/standard/phan-quyen/DANG-KY-CHUC-NANG.md)** — quyền khai ở MỘT chỗ: `modules/phan-quyen/permissions/<module>.json` (module → nhóm → quyền, mã **tiếng Anh** `<module>:<resource>-<action>`, nhãn tiếng Việt, + `workflow` vòng đời chứng từ). Tệp quyền KHÔNG chứa màn / đường dẫn / menu: route API ghi thẳng `perm('<mã>')`, màn giao diện khai ở `apps/web/src/screens/<nhóm menu>.ts` (`actions` → mã quyền). `permissions[]` của manifest là bản sinh (`npm run sinh:quyen`, không sửa tay). Chạy `npm run kiem:quyen` (cổng quét route + màn: mã chưa khai, quyền mồ côi, mã tiếng Việt → đỏ; hook trước khi đẩy cũng chạy).
 
 Mọi màn / menu / nghiệp vụ CRUD mới đăng ký quyền **trong cùng PR** theo [docs/standard/DANG-KY-QUYEN.md](docs/standard/DANG-KY-QUYEN.md) (bảng hook H1–H12):
 
-1. Quyền khai ở `permissions[]` của manifest, tên `<module>:<chức-năng>-<xem|lap|sua|xoa|huy|duyet|bo-duyet|xuat>`, có `roles` mặc định và `risk`.
-2. Phân hệ cũ: `dangKyManHinh` (thao tác `xem` + một thao tác mỗi nút ghi), route gác bằng `requirePermission(quyenThaoTac(màn, thao tác))`, lệnh lõi dùng chung gác bằng `lenh`. Module mới: `permission` ở mỗi `defineAction` và mỗi mục menu / route web.
+1. Quyền khai ở `modules/phan-quyen/permissions/<module>.json` (sinh sang `permissions[]` của manifest bằng `npm run sinh:quyen`), mã `<module>:<resource>-<read|create|update|delete|cancel|approve|…>` tiếng Anh, có `roles` mặc định và `risk`.
+2. Route gác bằng `requirePermission(perm('<mã>'))` / `permission` của `defineAction`; lệnh lõi dùng chung gác ở `apps/api/src/modules/access/route-guards.ts`.
 3. Bản ghi có chi nhánh: lệnh `/…/:id` đăng ký `dangKyChiNhanhBanGhi`; danh sách / báo cáo nhận `branchCodes`. Không lấy chi nhánh từ header hay thân yêu cầu để cấp quyền.
-4. Giao diện ẩn nút bằng `useThaoTac` / `permission`; ẩn nút không thay được chặn ở máy chủ.
-5. `cd apps/api && npx vitest run test/phan-quyen` ĐẠT (gồm `phan-quyen-dang-ky.test.ts`: quyền chưa khai manifest, sai tiền tố, thiếu `xem`, `lenh` trỏ route không có → đỏ).
+4. Giao diện ẩn nút bằng `useScreenActions('<id màn>')` (nút khai ở `actions` của màn trong `src/screens`); ẩn nút không thay được chặn ở máy chủ.
+5. `npm run kiem:quyen` ĐẠT và `cd apps/api && npx vitest run test/cong-quyen test/permissions test/phan-quyen` ĐẠT.
 
 ## Tạo module mới (Bizcity Framework Standard v1)
 

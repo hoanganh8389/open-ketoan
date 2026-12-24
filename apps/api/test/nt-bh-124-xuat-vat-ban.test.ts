@@ -3,7 +3,7 @@
 /**
  * Dữ liệu: CN01 kho bán mặc định; mặt hàng A124 / B124 / C124 (R08, khai thuế), D124 bỏ tích Khai thuế; quà Q124; khách KH124.
  * Chính sách KM124-CK (price_lines@2, giảm 10 % A124 và B124, A124 bỏ tích Xuất VAT); KM124-QUA (buy_x_get_y@2, mua C124 tặng Q124, quà bỏ tích).
- * Người dùng: chủ đơn vị (có quyền thue:bo-tich-xuat-vat); kế toán kt124 bị vai trò Cấm "Bỏ tích Xuất VAT" (thu hồi lần gán = cấp lại quyền).
+ * Người dùng: chủ đơn vị (có quyền thue:vat-flag-clear); kế toán kt124 bị vai trò Cấm "Bỏ tích Xuất VAT" (thu hồi lần gán = cấp lại quyền).
  */
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -104,7 +104,7 @@ describe.skipIf(!HAS)('NT-BH-124 — Xuất VAT trên dòng: đơn đặt hàng,
     const login = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'kt124@test.vn', password: 'Pass@12345' } });
     kt = { ...ctx, token: login.json().data.token };
     camId = String((await call(ctx, 'POST', '/api/v1/roles', { code: 'cam_xuat_vat', label: 'Cấm bỏ tích Xuất VAT', kind: 'restriction', reason: 'NT-BH-124' })).body.data.id);
-    expect((await call(ctx, 'POST', `/api/v1/roles/${camId}/rules`, { permission: 'thue:bo-tich-xuat-vat', effect: 'deny', reason: 'NT-BH-124' })).status).toBe(201);
+    expect((await call(ctx, 'POST', `/api/v1/roles/${camId}/rules`, { permission: 'thue:vat-flag-clear', effect: 'deny', reason: 'NT-BH-124' })).status).toBe(201);
     ganCam = String((await call(ctx, 'POST', `/api/v1/users/${ktId}/roles`, { tenantRoleId: camId, reason: 'NT-BH-124' })).body.data.id);
   });
   afterAll(async () => {
@@ -249,7 +249,7 @@ describe.skipIf(!HAS)('NT-BH-124 — Xuất VAT trên dòng: đơn đặt hàng,
     });
   });
 
-  describe('US-HANG0-04 — quyền "Bỏ tích Xuất VAT" (thue:bo-tich-xuat-vat)', () => {
+  describe('US-HANG0-04 — quyền "Bỏ tích Xuất VAT" (thue:vat-flag-clear)', () => {
     let db005: Order;
     it('AC3 người không có quyền bỏ tích dòng → không lưu, báo đúng câu; dòng vẫn có tích', async () => {
       const r = await req(kt, 'POST', `${M}/docs`, sale([{ lineKey: 'a', sku: 'B124', qty: 1, unitPrice: 10_000, xuatVat: false }]));

@@ -54,4 +54,4 @@ Bỏ tích dòng thì nhóm của dòng đó biến mất khỏi phần chi ti�
 
 ## Quyền
 
-Xem báo cáo cần quyền **Báo cáo hàng không xuất VAT: Xem** (`thue:bao-cao-khong-xuat-vat-xem`), gán theo vai trò ở màn phân quyền. Người được phân quyền theo chi nhánh chỉ xem được số liệu các chi nhánh của mình.
+Xem báo cáo cần quyền **Báo cáo hàng không xuất VAT: Xem** (`thue:report-non-vat-sales-read`), gán theo vai trò ở màn phân quyền. Người được phân quyền theo chi nhánh chỉ xem được số liệu các chi nhánh của mình.

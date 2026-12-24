@@ -60,6 +60,8 @@ const simulateSchema = z.object({
   methodCode: z.string().trim().max(32).optional(),
   toBranchCode: z.string().trim().max(32).optional(),
   toMethodCode: z.string().trim().max(32).optional(),
+  // [2026-12-24 05:01 AM Nguyễn Văn Thủy] S048-20 — mô phỏng phiếu chuyển tiền theo mục đích: cấp vốn / trả nợ nội bộ (đóng góp)
+  internalPurpose: z.enum(['funding', 'settlement']).optional(),
 });
 type SimulateInput = z.infer<typeof simulateSchema>;
 
@@ -102,6 +104,7 @@ function sampleDocument(q: SimulateInput, taxRate: number): Record<string, unkno
     cash_transfer: () => ({
       ...base, docType: 'cash_transfer', toBranchCode: q.toBranchCode || q.branchCode, fromMethodCode: q.methodCode || 'TM',
       toMethodCode: q.toMethodCode || (q.toBranchCode && q.toBranchCode !== q.branchCode ? 'TM' : 'CK'), status: 'received', totals: { total: amount },
+      ...(q.internalPurpose ? { internalPurpose: q.internalPurpose } : {}),
     }),
   };
   return map[q.flow]();

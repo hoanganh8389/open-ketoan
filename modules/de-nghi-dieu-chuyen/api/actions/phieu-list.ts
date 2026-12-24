@@ -11,7 +11,7 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export default defineAction({
   id: 'de-nghi-dieu-chuyen.phieu.list', title: 'Danh sách đề nghị điều chuyển', tags: ['Đề nghị điều chuyển'],
-  permission: 'de-nghi-dieu-chuyen:xem', effect: 'read', idempotency: 'none',
+  permission: 'de-nghi-dieu-chuyen:request-read', effect: 'read', idempotency: 'none',
   input: z.object({
     from: day.optional(), to: day.optional(), branchCodes: z.string().max(2000).optional().describe('Mã chi nhánh cách dấu phẩy'),
     side: z.enum(['from', 'to', 'both']).default('both').describe('from = bên đề nghị · to = bên nhận · both = cả hai'),

@@ -10,11 +10,11 @@ export default defineWebModule({
   key: 'tra-cuu',
   label: 'Tra cứu',
   menu: [
-    { key: 'tra-cuu-chinh-sach', label: 'Tra chính sách theo mã hàng', path: '/app/tra-cuu/chinh-sach', code: 'TC01', permission: 'mua-hang:chinh-sach-xem' },
+    { key: 'tra-cuu-chinh-sach', label: 'Tra chính sách theo mã hàng', path: '/app/tra-cuu/chinh-sach', code: 'TC01', permission: 'mua-hang:policy-read' },
     { key: 'kiem-soat-noi-bo', label: 'Trung tâm kiểm soát nội bộ', path: '/app/tra-cuu/kiem-soat-noi-bo', code: 'TC02', permission: 'reports:read' },
   ],
   routes: [
-    { path: '/app/tra-cuu/chinh-sach', component: TraChinhSachPage, permission: 'mua-hang:chinh-sach-xem' },
+    { path: '/app/tra-cuu/chinh-sach', component: TraChinhSachPage, permission: 'mua-hang:policy-read' },
     { path: '/app/tra-cuu/kiem-soat-noi-bo', component: KiemSoatNoiBoPage, permission: 'reports:read' },
   ],
 });

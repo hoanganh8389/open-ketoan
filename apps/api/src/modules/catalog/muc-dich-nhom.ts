@@ -29,6 +29,20 @@ export async function mucDichTheoNhom(trx: Db, tenantId: string, skus: string[])
   return new Map(r.rows.map((x) => [x.sku, x]));
 }
 
+// [2026-12-23 03:40 PM Nguyễn Văn Thủy] LOI-HDSD-#38 — nhóm hàng (hoặc nhóm cha) vai trò Dịch vụ: đơn vị tính không bắt buộc (đóng góp)
+/** Nhóm hàng thuộc cây nhóm vai trò Dịch vụ (group_role service). */
+export async function nhomLaDichVu(trx: Db, tenantId: string, groupCode: string | null | undefined): Promise<boolean> {
+  if (!groupCode) return false;
+  const r = await sql<{ n: number }>`
+    WITH RECURSIVE len AS (
+      SELECT g.parent_code, g.group_role, 0 AS d FROM item_classes g WHERE g.tenant_id = ${tenantId} AND g.kind = 'group' AND g.code = ${groupCode}
+      UNION ALL
+      SELECT g.parent_code, g.group_role, l.d + 1 FROM len l JOIN item_classes g ON g.tenant_id = ${tenantId} AND g.kind = 'group' AND g.code = l.parent_code WHERE l.d < 20
+    )
+    SELECT count(*)::int AS n FROM len WHERE group_role = 'service'`.execute(trx);
+  return (r.rows[0]?.n ?? 0) > 0;
+}
+
 /** Mã thuộc cây nhóm vai trò Dịch vụ (group_role service) hoặc loại hàng cũ tính chất dịch vụ → không có tồn kho. Trả sku → tên nhóm. */
 export async function maDichVu(trx: Db, tenantId: string, skus: string[]): Promise<Map<string, string>> {
   const ds = [...new Set(skus.filter(Boolean))];

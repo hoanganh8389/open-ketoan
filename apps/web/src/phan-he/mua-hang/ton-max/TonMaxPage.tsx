@@ -18,7 +18,7 @@ import { ChonMatHang, type CatalogItem } from '../thanh-phan/ChonMatHang';
 import { docSo, num, qtyFmt, stockApi, useHierarchy, type MaxBoardRow } from './api';
 import { ChonShop, ChuaPhanCap, isOff, OSo, useMotChiNhanh } from './chung'; // [2026-11-25 kiennt] NT-MH-006 — bỏ dải "Hai cách đặt tồn max" (mỗi màn một việc, đỡ chiếm chỗ) (đóng góp)
 import { ChonNhomHang, useLocNhomHang } from '@/components/CayNhomHang';
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 // [2026-11-26 kiennt] NT-MH-022 — bảng tham số + thanh lọc chuẩn (Chi nhánh · Nhóm hàng) như MH11 / MH17 (đóng góp)
 // [2026-12-15 01:15 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: một thẻ, thanh ThanhDanhSach (Chi nhánh · Shop · Phân kho | Lưu · Thêm mã · Gợi ý · Nhập / Xuất Excel · Bộ lọc Nhóm hàng · Cột), bảng gọn; bỏ FilterLayout + dải nút riêng (đóng góp)
 import { ThanhDanhSach, useBoLoc, useNutBang } from '@/components/khung';
@@ -30,7 +30,7 @@ const k = (r: { branchCode: string; warehouseCode: string; sku: string }) => `${
 export function TonMaxPage() {
   const { t } = useT(); // [2026-12-21 09:59 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt H: lý do khoá qua t() (đóng góp)
   const qc = useQueryClient();
-  const tt = useThaoTac('mua-hang.ton-max'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút ghi tồn max theo thao tác "sua" của màn MH16 (đóng góp)
+  const tt = useScreenActions('mua-hang.ton-max'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút ghi tồn max theo thao tác "sua" của màn MH16 (đóng góp)
   const h = useHierarchy();
   // [2026-11-26 kiennt] NT-MH-022 — ô Chi nhánh chung, MỘT chi nhánh một lúc (cả chi nhánh) (đóng góp)
   const cn = useMotChiNhanh({ caNhom: true });
@@ -139,12 +139,12 @@ export function TonMaxPage() {
           chiNhanh={{ value: cn.value, onChange: cn.onChange }}
           /* [2026-12-15 10:22 AM Võ Hoàng] PHASE-047 — S047-38: §3g — `trai` chỉ còn cảnh báo chưa có kho; Gợi ý vào mũi tên Thêm; Lưu / Bỏ số đang sửa trên thanh "Đã chọn N" (N = số dòng đang sửa) (đóng góp) */
           trai={targetNode?.warehouses.length ? undefined : <span className="mh-bad" style={{ fontSize: 13 }}>chưa có kho — khai ở <Link to="/danh-muc/kho">Danh mục kho</Link></span>}
-          them={tt.sua ? { chinh: { key: 'ma', label: 'Thêm mã', onClick: () => setAdd(true) }, luaChon: [
+          them={tt.update ? { chinh: { key: 'ma', label: 'Thêm mã', onClick: () => setAdd(true) }, luaChon: [
             { key: 'goi-y-trong', label: 'Gợi ý cho mã chưa có max', onClick: () => applySuggest(true) },
             { key: 'goi-y-tat-ca', label: 'Áp gợi ý cho dòng đang lọc', onClick: () => applySuggest(false) },
           ] } : undefined}
-          chon={tt.sua ? { so: dirty, boChon: () => { setDrafts({}); setExtra([]); }, thaoTac: <button className="btn btn-sm btn-primary" disabled={!dirty || busy} title={busy ? t("bang:busy") : !dirty ? t("bang:khoa.no_changes_save") : undefined} onClick={() => void save()}>Lưu{dirty ? ` (${dirty})` : ''}</button> } : undefined}
-          nhapExcel={tt.sua ? () => setImp(true) : undefined}
+          chon={tt.update ? { so: dirty, boChon: () => { setDrafts({}); setExtra([]); }, thaoTac: <button className="btn btn-sm btn-primary" disabled={!dirty || busy} title={busy ? t("bang:busy") : !dirty ? t("bang:khoa.no_changes_save") : undefined} onClick={() => void save()}>Lưu{dirty ? ` (${dirty})` : ''}</button> } : undefined}
+          nhapExcel={tt.update ? () => setImp(true) : undefined}
           boLoc={bl.boLoc(<>
             <ChonShop parent={parent} value={bl.nhap.target} onChange={(v) => { bl.dat('target', v); bl.dat('wh', ''); }} />
             {nodeNhap?.warehouses.length ? <div className="field"><label title="Phân kho đang xem — max khai theo từng kho">Phân kho</label>

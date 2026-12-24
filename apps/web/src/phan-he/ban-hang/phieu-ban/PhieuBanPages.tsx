@@ -30,7 +30,8 @@ export function PhieuBanPage() {
   return (
     <>
       <OldMockNotice kind="sale" />
-      <PhieuHangPage kind="sale" code="BH10" seed={NO_SEED} subtitle="Phiếu bán buôn, bán nợ, bán ngoài quầy: số theo cửa hàng, duyệt là vào sổ, bỏ duyệt là đảo bút toán (để trống thu tiền = ghi công nợ)" />
+      {/* [2026-12-23 03:20 PM Nguyễn Văn Thủy] LOI-HDSD-#44 — màn không còn Bỏ duyệt: sửa bằng Lập điều chỉnh, huỷ bằng Huỷ (đảo) (đóng góp) */}
+      <PhieuHangPage kind="sale" code="BH10" seed={NO_SEED} subtitle="Phiếu bán buôn, bán nợ, bán ngoài quầy: số theo cửa hàng, duyệt là vào sổ, sửa bằng Lập điều chỉnh, huỷ là đảo bút toán (để trống thu tiền = ghi công nợ)" />
     </>
   );
 }

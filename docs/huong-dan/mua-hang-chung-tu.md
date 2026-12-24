@@ -1,6 +1,8 @@
-# Tổng hợp mua hàng (MH11)
+# Chứng từ mua hàng (MH11)
 
-Màn làm việc chính của mua hàng (gộp màn *Chứng từ mua hàng* cũ): **bộ lọc bên trái** (nhà cung cấp, từ ngày – đến ngày, chi nhánh → mã kho, trạng thái — bấm **Tìm kiếm** để áp; danh sách chi nhánh và mã kho tự chia chỗ, tự cuộn bên trong để các ô khác luôn hiện), **bên phải là các thẻ loại chứng từ** (Tất cả, Đơn đặt hàng, Nhập mua, Trả / đổi hàng, Ứng trước / trả tiền, Quà tặng, Chi phí / thưởng). Lập, sửa, duyệt, in, nhập Excel phiếu đều làm ở đây. **Nhập từ Excel** (tạo nhiều đơn đặt / phiếu nhập): cột **Mã kho** không bắt buộc — trống = kho mặc định của chi nhánh; có thì mỗi kho một phiếu (đơn đặt: kho giao), kho không thuộc chi nhánh của dòng báo lỗi ngay ở bước xem trước. Mở màn mặc định kỳ từ đầu tháng đến hôm nay (mở bằng liên kết có lọc sẵn thì không giới hạn kỳ).
+Màn làm việc chính của mua hàng: **bộ lọc** (nhà cung cấp, từ ngày – đến ngày, chi nhánh → mã kho, trạng thái), **các thẻ loại chứng từ**: Tất cả, Hợp đồng, Đơn đặt hàng, Mua hàng (phiếu nhập, chứng từ mua dịch vụ / chi phí), Trả lại hàng mua, Giảm giá hàng mua, Trả tiền NCC. Lập, sửa, ghi sổ, in, nhập Excel chứng từ đều làm ở đây. Phiếu nhập chỉ có **Lưu nháp** và **Ghi sổ** (không còn bước duyệt riêng); phiếu đã ghi sổ muốn sửa thì **Lập điều chỉnh**.
+
+**Trả tiền nhà cung cấp** lập ở **Tiền mặt / Tiền gửi → Trả tiền nhà cung cấp theo hoá đơn** (phiếu chi, uỷ nhiệm chi); thẻ *Trả tiền NCC* ở đây liệt kê cả các chứng từ trả tiền đó. **Chi phí mua hàng** (vận chuyển, bốc xếp…): mở phiếu nhập đã ghi sổ → thẻ **Chi phí** → *+ Lập chứng từ chi phí* hoặc *Chọn chứng từ chi phí* (chứng từ đã ghi sổ) — chi phí cộng vào giá nhập kho, xem phân bổ ở **Phân bổ & giá vốn thực tế (MH07)**. **Nhập từ Excel** (tạo nhiều đơn đặt / phiếu nhập): cột **Mã kho** không bắt buộc — trống = kho mặc định của chi nhánh; có thì mỗi kho một phiếu (đơn đặt: kho giao), kho không thuộc chi nhánh của dòng báo lỗi ngay ở bước xem trước. Mở màn mặc định kỳ từ đầu tháng đến hôm nay (mở bằng liên kết có lọc sẵn thì không giới hạn kỳ).
 
 Xem **từng dòng hàng** của phiếu: **Báo cáo mua hàng (MH23)**.
 
@@ -11,7 +13,7 @@ Xem **từng dòng hàng** của phiếu: **Báo cáo mua hàng (MH23)**.
 1. **Khai NCC + mặt hàng + giá mua** — hồ sơ NCC (MH01): điều khoản thanh toán, thẻ *Mặt hàng & giá mua* (giá chưa thuế / gồm thuế tự quy đổi).
 2. **Đơn đặt hàng** — từ hồ sơ NCC bấm **Đơn đặt hàng** → *Điền mặt hàng của NCC*: mã, ĐVT, giá tự lấy từ bước 1; chiết khấu thoả thuận cho đơn ghi ở đơn. **Duyệt đơn** (giữ hạn mức công nợ; vượt hạn mức thì chờ duyệt ngoại lệ).
 3. **Nhập mua theo đơn** — mở đơn đã duyệt → **Lập phiếu nhập**: phiếu chép phần còn lại của đơn (CK, hạn trả, CKTT theo đơn); chỉ nhập số / ngày hoá đơn, lô, hạn dùng → duyệt = ghi sổ, công nợ, kho. Phần mềm đối chiếu đơn ↔ phiếu ↔ hoá đơn ("Nhận đủ đơn …" hoặc cảnh báo lệch SL / giá).
-4. **Trả tiền NCC** — trừ vào phiếu nhập; trả đúng hạn thì tính CKTT.
+4. **Trả tiền NCC** — ở Tiền mặt / Tiền gửi → *Trả tiền nhà cung cấp theo hoá đơn*: chọn phiếu nhập còn nợ, nhập số trả; trả đúng hạn thì tính CKTT.
 
 Phiếu nhập theo đơn **chưa duyệt** (nháp / chờ duyệt) luôn bị chặn duyệt — duyệt đơn trước.
 
@@ -28,14 +30,11 @@ Một danh sách cho mọi chứng từ phía mua:
 | Loại | Dùng khi |
 |---|---|
 | Đơn đặt hàng | Đặt hàng, giữ hạn mức (chưa ghi nợ) |
-| Nhập mua | Nhận hàng + hoá đơn |
-| Trả hàng NCC | Trả một phần / toàn bộ (lỗi, cận date, sai quy cách) |
-| Đổi hàng NCC | Dòng **trả đi** và **nhận về**; chênh lệch: bù trừ công nợ / thanh toán bổ sung / NCC hoàn tiền. **Đổi cùng mã**: bấm *+ Thêm hàng* mã đang có ở chiều Trả đi → phần mềm thêm dòng *Nhận về* riêng (không cộng dồn vào dòng Trả đi) |
-| Nhận quà (không HĐ) | Quà NCC tặng ngoài hợp đồng / theo chương trình, không hoá đơn — nhập **giá trị hợp lý** / ĐVT |
-| Xuất quà tặng | Xuất quà tặng khách theo chương trình |
-| Ứng trước NCC | Trả trước theo đơn đặt — phiếu nhập theo đơn tự đối trừ khi duyệt |
-| Trả tiền NCC | Trả nợ: chọn phiếu nhập muốn trả trước (không chọn = trừ khoản hạn sớm trước); phiếu nhập có CKTT thì bấm **Tính …%** để ghi chiết khấu thanh toán (chỉ được khi trả trong hạn, trả đủ) |
-| Chi phí mua hàng | Vận chuyển, bốc xếp… phân bổ vào phiếu nhập (MH07) |
+| Mua hàng | Nhận hàng + hoá đơn (mục đích mua: hàng hoá, CCDC / tài sản, dịch vụ / chi phí); hàng tặng kèm ghi ngay trên phiếu |
+| Trả lại hàng mua | Trả một phần / toàn bộ (lỗi, cận date, sai quy cách) — **Lấy từ phiếu nhập**: chép dòng còn trả được, đơn giá, chiết khấu dòng và chiết khấu trên đơn như phiếu gốc |
+| Giảm giá hàng mua | Thưởng doanh số, chiết khấu sau mua, NCC hỗ trợ — giảm giá trị hàng của phiếu nhập |
+| Trả tiền NCC | Lập ở Tiền mặt / Tiền gửi (Trả tiền nhà cung cấp theo hoá đơn); thẻ này liệt kê phiếu chi / uỷ nhiệm chi trả NCC |
+| Chi phí mua hàng | Vận chuyển, bốc xếp… — lập từ thẻ **Chi phí** của phiếu nhập, cộng vào giá nhập kho (MH07) |
 
 ## Danh sách
 

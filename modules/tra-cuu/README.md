@@ -8,7 +8,7 @@ Nhóm **Tra cứu** ở đầu menu trái: các màn **chỉ đọc** để tr�
 
 | Mã | Đường dẫn | Màn | Quyền | API |
 |---|---|---|---|---|
-| TC01 | `/app/tra-cuu/chinh-sach` | Tra chính sách theo mã hàng | `mua-hang:chinh-sach-xem` | `GET /api/v1/purchase/policy-lookup` (Mua hàng) |
+| TC01 | `/app/tra-cuu/chinh-sach` | Tra chính sách theo mã hàng | `mua-hang:policy-read` | `GET /api/v1/purchase/policy-lookup` (Mua hàng) |
 | TC02 | `/app/tra-cuu/kiem-soat-noi-bo` | Trung tâm kiểm soát nội bộ | `reports:read` | `GET /api/v1/reports/stock-transfers` (Kho), `GET /api/v1/reports/internal-pairs` (Kế toán) |
 
 **Quyền:** mỗi màn tra cứu gác bằng quyền **xem** của chính dữ liệu nó tra — đúng quyền máy chủ chặn ở API đó. Module không khai quyền riêng: quyền chỉ để ẩn menu là quyền mồ côi (SC-AUTH-11), và người dùng sẽ phải xin hai quyền cho một màn.

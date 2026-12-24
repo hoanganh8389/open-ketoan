@@ -6,7 +6,7 @@
  *
  * Phiếu KHO01 do MÀN gọi thẳng action Kho `kho.transfer.create` (POST /api/v1/kho/transfers) bằng phiên người duyệt — `ctx.actions.call` của
  * Platform chỉ gọi action đọc, module không tự lập phiếu của phân hệ Kho (như NT-BH-041). Vì vậy Duyệt có ba bước:
- *   prepare — khoá đề nghị, kiểm (Chờ duyệt, quyền kho:chuyen-kho-lap, tồn kho xuất), giữ chỗ "đang lập", trả khuôn phiếu KHO01;
+ *   prepare — khoá đề nghị, kiểm (Chờ duyệt, quyền kho:transfer-create, tồn kho xuất), giữ chỗ "đang lập", trả khuôn phiếu KHO01;
  *   record  — KHO01 lưu xong: ghi số / id phiếu vào đề nghị → Đã lập chuyển kho; gửi lại cùng phiếu không ghi hai lần;
  *   abort   — KHO01 từ chối (thiếu tồn, kỳ khoá…): bỏ chỗ "đang lập", đề nghị về Chờ duyệt.
  * Sổ kho, bút toán của việc chuyển do KHO01 ghi — đúng như lập phiếu chuyển kho bằng tay.
@@ -26,10 +26,10 @@ import {
   warehousesOf, type Header, type Tx,
 } from './store.js';
 
-export const P_DUYET = 'de-nghi-dieu-chuyen:duyet';
+export const P_DUYET = 'de-nghi-dieu-chuyen:request-approve';
 // [2026-12-09 11:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-107: shop NHẬN duyệt / từ chối đề nghị chuyển về mình (máy bán) — lệnh riêng, branchOf = chi nhánh nhận (đóng góp)
-export const P_DUYET_NHAN = 'de-nghi-dieu-chuyen:duyet-nhan';
-const KHO_TRANSFER_PERMISSION = 'kho:chuyen-kho-lap';
+export const P_DUYET_NHAN = 'de-nghi-dieu-chuyen:request-receiver-approve';
+const KHO_TRANSFER_PERMISSION = 'kho:transfer-create';
 /** Chỗ "đang lập KHO01" quá hạn này thì người khác duyệt được (người trước đóng trình duyệt giữa chừng). */
 const INTENT_TTL_MS = 120_000;
 
@@ -231,7 +231,7 @@ export async function duyetDeNghi(ctx: ActionContext, id: string, i: ApproveInpu
       return getPhieu(tx, id);
     }));
   }
-  if (!ctx.can(KHO_TRANSFER_PERMISSION)) throw Errors.forbidden('Cần quyền Lập phiếu chuyển kho (KHO01) để duyệt — nhờ quản trị cho quyền kho:chuyen-kho-lap');
+  if (!ctx.can(KHO_TRANSFER_PERMISSION)) throw Errors.forbidden('Cần quyền Lập phiếu chuyển kho (KHO01) để duyệt — nhờ quản trị cho quyền kho:transfer-create');
   return ctx.data.module(async (tx) => {
     const cur = await getPhieu(tx, id, true);
     if (cur.intent && cur.intent.by !== ctx.actor.id && Date.now() - Date.parse(cur.intent.at) < INTENT_TTL_MS) {

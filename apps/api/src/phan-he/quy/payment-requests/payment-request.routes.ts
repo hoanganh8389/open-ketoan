@@ -4,7 +4,7 @@
  * Yêu cầu thanh toán: đề nghị chi → duyệt một / hai cấp → lập phiếu chi hoặc báo nợ.
  * Mẫu đầu tiên chuyển sang defineAction (PHASES 2.5, bizcity_action@1 §9): mỗi thao tác là một action, runtime (core/actions.ts)
  * lo quyền, kiểm input, idempotency, giao dịch, bằng chứng, dry-run. Đường dẫn và khuôn phản hồi giữ như cũ.
- * Trạng thái, chuyển, cấp duyệt: payment-request.workflow.yaml (documents.workflow, PHASES 3.5) — runtime core/workflow.ts.
+ * Trạng thái, chuyển, cấp duyệt: vòng đời ở modules/phan-quyen/permissions (documents.workflow, PHASES 3.5) — runtime core/workflow.ts.
  *   GET  /api/v1/payment-requests?status=&partnerCode=&from=&to=      quy.payment-request.list
  *   GET  /api/v1/payment-requests/:id                                 quy.payment-request.get
  *   POST /api/v1/payment-requests                 (Idempotency-Key)   quy.payment-request.create — nháp, hoặc gửi duyệt luôn với submit = true
@@ -24,7 +24,8 @@ import { Errors } from '../../../core/errors.js';
 import { getSetting, setSetting } from '@bizcity/platform/core/settings';
 import { idSchema } from '../../../core/http.js';
 import { defineAction, mountActions, type ActionContext, type ActionDef, type ActionSideEffect, type AnyActionDef } from '../../../core/actions.js';
-import { loadWorkflow, type WorkflowStep } from '../../../core/workflow.js';
+import type { WorkflowStep } from '../../../core/workflow.js';
+import { workflowOf } from '../../../modules/access/workflows.js';
 import { documentNumbers, voucherService } from '../../../kernel/public.js';
 import { CONTRACT_TYPE_DEFAULTS } from '@ketoan/contracts';
 // [2026-12-20 11:34 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-31: lệnh theo mã đề nghị thanh toán tính chi nhánh của bản ghi, không theo header X-Chi-Nhanh
@@ -33,8 +34,8 @@ dangKyChiNhanhBanGhi({ url: /^\/api\/v1\/payment-requests\/:id(\/.*)?$/, tra: th
 
 const tags = ['Yêu cầu thanh toán'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
-/** Máy trạng thái khai báo (documents.workflow): trạng thái, nhóm chuẩn, chuyển, quyền, cấp duyệt — payment-request.workflow.yaml. */
-export const paymentRequestWorkflow = loadWorkflow(new URL('./payment-request.workflow.yaml', import.meta.url));
+/** Máy trạng thái khai báo (documents.workflow): trạng thái, nhóm chuẩn, chuyển, quyền, cấp duyệt — modules/phan-quyen/permissions (vòng đời quy.payment-request). */
+export const paymentRequestWorkflow = workflowOf('quy.payment-request');
 const wf = paymentRequestWorkflow;
 
 const bodySchema = z.object({

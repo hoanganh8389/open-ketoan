@@ -155,7 +155,7 @@ Vùng khoanh đỏ có số là phần đề xuất bổ sung. Phần không kho
 | Mục | Nội dung |
 |---|---|
 | Nguồn số | ledger_lines theo chi nhánh; bizcity_transfer_reconciliation; bizcity_internal_pair_reconciliation; last_seen_at của máy POS; entity_tasks |
-| Quyền | reports:read theo phạm vi; giá trị hàng cần ke-toan:gia-von-xem |
+| Quyền | reports:read theo phạm vi; giá trị hàng cần ke-toan:cogs-read |
 | Khi thiếu dữ liệu | Ghi rõ số cửa hàng chưa gửi và nói số tổng chưa gồm các nơi đó; hàng chưa có giá ghi theo số hộp |
 | Ngoại lệ | Phiếu treo từ kỳ trước; chênh ròng bằng 0 nhưng có chứng từ lệch; việc không ai làm được |
 | Đường truy vết | KPI, danh sách chứng từ, bút toán; KPI nội bộ sang M10, hàng đi đường sang M09 |
@@ -400,7 +400,7 @@ Vùng khoanh đỏ có số là phần đề xuất bổ sung. Phần không kho
 | Mục | Nội dung |
 |---|---|
 | Nguồn số | business_documents, bizcity_doc_lines, stock_moves.line_key, hàm đối soát điều chuyển |
-| Quyền | Lượng: kho:chuyen-kho-xem; giá trị: gia-von-xem; bút toán: ledger:read |
+| Quyền | Lượng: kho:transfer-read; giá trị: gia-von-xem; bút toán: ledger:read |
 | Khi thiếu dữ liệu | Chưa có giá vốn: chữ "Chưa có giá", không có bút toán 0 đồng |
 | Ngoại lệ | Nhận tiếp, gửi trùng, đảo, sai lô bù nhau, giá tính lại |
 | Đường truy vết | DC-001, AP-01, CK2600128, XK-037, NK-052, BB-017, EXC-0412 |

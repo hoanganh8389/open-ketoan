@@ -165,7 +165,8 @@ export async function evaluatePolicies(trx: Db, tenantId: string, req: EvaluateR
   if (!DAY.test(req.docDate)) throw Errors.validation(`docDate "${req.docDate}" sai khuôn YYYY-MM-DD`);
   const { items } = await listPolicies(trx, tenantId, { at: req.docDate, domain: 'sale' });
   const wanted = req.policies?.length ? req.policies : null;
-  const applied: { policyRef: PolicyRefOut; ruleContract: string; result: unknown; explain: string; treatment: Treatment[]; quota?: unknown }[] = [];
+  // [2026-12-18 10:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-133: `requireCustomer` = trường khách bắt buộc của chương trình (máy bán chặn thanh toán khi khách thiếu) (đóng góp)
+  const applied: { policyRef: PolicyRefOut; ruleContract: string; result: unknown; explain: string; treatment: Treatment[]; quota?: unknown; requireCustomer?: string[] }[] = [];
   const skipped: { key: string; version?: number; reason: string }[] = [];
   // [2026-12-12 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-121: `z: true` = quà tách sang bill Z (mã nằm trong `zGifts` của chương trình); vắng = quà lên hoá đơn (đóng góp)
   // [2026-12-15 12:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: `xuatVat: false` = dòng quà / dòng được giảm bỏ tích Xuất VAT ở chính sách (noVatGifts / noVatItems;
@@ -229,7 +230,9 @@ export async function evaluatePolicies(trx: Db, tenantId: string, req: EvaluateR
     if (pp.exclusive) for (const lk of (result as { touched?: string[] }).touched ?? disc.map((d) => d.lineKey)) taken.set(lk, i.policyKey);
     if ('legalCapPct' in pp && !(result as { selfCapped?: boolean }).selfCapped) capOf.set(i.policyKey, pp.legalCapPct ?? null);
     const policyRef = { key: i.policyKey, version: i.version, hash: i.contentHash, policyId: i.policyId };
-    applied.push({ policyRef, ruleContract: i.ruleContract, result, explain: contract.explain(i.params, result), treatment: contract.treatment(result), ...(avail.info?.quota ? { quota: avail.info.quota } : {}) });
+    const rc = (i.params as { requireCustomer?: unknown }).requireCustomer;
+    applied.push({ policyRef, ruleContract: i.ruleContract, result, explain: contract.explain(i.params, result), treatment: contract.treatment(result), ...(avail.info?.quota ? { quota: avail.info.quota } : {}),
+      ...(Array.isArray(rc) && rc.length ? { requireCustomer: rc.map(String) } : {}) });
     const listOf = (k: 'zGifts' | 'noVatGifts' | 'noVatItems') => { const v = (i.params as Record<string, unknown>)[k]; return Array.isArray(v) ? v.map(String) : []; };
     const noVatGifts = new Set([...listOf('zGifts'), ...listOf('noVatGifts')]);
     const noVatItems = new Set(listOf('noVatItems'));

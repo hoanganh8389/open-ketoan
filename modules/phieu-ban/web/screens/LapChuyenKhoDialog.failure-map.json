@@ -18,7 +18,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Phải có cả phieu-ban:write và kho:chuyen-kho-lap. Thiếu quyền KHO01: nút Lập chuyển kho hiện MỜ kèm câu \"Cần quyền Lập phiếu chuyển kho (KHO01)\" (Q7 của phiếu — khác câu chung 'ẩn nút', anh Hoàng chốt 25/11); máy chủ module và KHO01 vẫn trả 403."
+      "answer": "Phải có cả phieu-ban:write và kho:transfer-create. Thiếu quyền KHO01: nút Lập chuyển kho hiện MỜ kèm câu \"Cần quyền Lập phiếu chuyển kho (KHO01)\" (Q7 của phiếu — khác câu chung 'ẩn nút', anh Hoàng chốt 25/11); máy chủ module và KHO01 vẫn trả 403."
     },
     {
       "id": "Q-CHUNG-02",
@@ -77,7 +77,7 @@
       "action": "them",
       "code": "FORBIDDEN",
       "level": "block",
-      "when": "Có phieu-ban:write nhưng không có quyền Lập phiếu chuyển kho (kho:chuyen-kho-lap)",
+      "when": "Có phieu-ban:write nhưng không có quyền Lập phiếu chuyển kho (kho:transfer-create)",
       "target": {
         "kind": "state"
       },
@@ -85,7 +85,7 @@
         "ui",
         "module"
       ],
-      "hint": "Cần quyền Lập phiếu chuyển kho (KHO01) — nhờ quản trị cho quyền kho:chuyen-kho-lap",
+      "hint": "Cần quyền Lập phiếu chuyển kho (KHO01) — nhờ quản trị cho quyền kho:transfer-create",
       "test": "apps/api/test/nt-bh-041-chuyen-kho-don-dat-hang.test.ts#FORBIDDEN",
       "basis": "Q7 (chốt 25/11)"
     },

@@ -32,9 +32,11 @@ function failure(res: Response, method: string, path: string, code: string, mess
   }
   const ma = docMaTuPhanHoi({ status: res.status, method, path, screen: window.location.pathname, error: error ?? { code }, headerRequestId: res.headers.get('x-request-id') });
   // [2026-11-16 Nguyễn Văn Thủy] lời gọi phụ (quiet: số liệu tham khảo, không có quyền thì thôi) không bật hộp Mã tra cứu (đóng góp)
-  if (res.status !== 401 && !(quiet && res.status === 403)) khoMaTraCuu.ghi(ma);
+  // [2026-12-23 03:35 PM Nguyễn Văn Thủy] LOI-HDSD-#46 — lời ghi chạy nền (quiet, vd lưu phiếu dở lên máy chủ) hỏng thì không bật Mã tra cứu, không gắn lỗi đỏ vào phiếu đang mở (đóng góp)
+  const imLang = quiet && (res.status === 403 || method !== 'GET');
+  if (res.status !== 401 && !imLang) khoMaTraCuu.ghi(ma);
   // [2026-11-11 Nguyễn Văn Thủy] lỗi khi ghi (400 / 409 / 422…) → hộp thoại trên cùng gắn lỗi vào ô có nhãn khớp (components/kiemLoi.ts) (đóng góp)
-  if (method !== 'GET' && res.status >= 400 && res.status < 500 && res.status !== 401 && res.status !== 403) {
+  if (!quiet && method !== 'GET' && res.status >= 400 && res.status < 500 && res.status !== 401 && res.status !== 403) {
     const list = Array.isArray(details) ? details.map((d) => (typeof d === 'string' ? d : (d as { message?: string })?.message ?? '')).filter(Boolean) : [];
     const ef = (error as unknown as { fields?: unknown } | null | undefined)?.fields;
     const fields = Array.isArray(ef) ? (ef as { path: string; message: string }[]) : [];
@@ -182,6 +184,8 @@ export const api = {
   // [2026-11-13 08:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-8a: ghi và lấy cả meta của phản hồi (previewToken của ?dryRun=1, backupId…)
   postMeta: <T>(path: string, body?: unknown, query?: Query, opts?: WriteOptions) => request<T>('POST', path, { body: body ?? {}, query, ...opts }),
   put: <T>(path: string, body: unknown, opts?: WriteOptions) => request<T>('PUT', path, { body, ...opts }).then((r) => r.data),
+  /** PUT chạy nền (lưu phiếu dở…): hỏng thì người gọi tự xử, không bật hộp Mã tra cứu / lỗi đỏ trên hộp thoại đang mở. */
+  putQuiet: <T>(path: string, body: unknown) => request<T>('PUT', path, { body, quiet: true }).then((r) => r.data),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, { body }).then((r) => r.data),
   delete: <T>(path: string) => request<T>('DELETE', path).then((r) => r.data),
   /** Lấy nội dung tệp (có gắn token) để xem ngay trên trang. */

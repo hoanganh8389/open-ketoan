@@ -1,0 +1,185 @@
+// [2026-12-22 07:10 PM Nguyễn Văn Thủy] KHUNG-ERP — màn của nhóm menu "Kho": đường dẫn, mã màn, chỗ trên menu, nút × mã quyền (code giao diện, không ở tệp quyền) (đóng góp)
+/**
+ * ============================================================================================================================
+ * NHÓM MENU: KHO
+ * ----------------------------------------------------------------------------------------------------------------------------
+ * Mỗi màn: id (bất biến — ghim, bản dịch bám theo), code (mã màn, Ctrl+K), path, chỗ trên menu (section, order, zone),
+ * actions = nút của màn → mã quyền gác nút. Mã quyền khai ở modules/phan-quyen/permissions/<module>.json (cổng quyền kiểm).
+ * ============================================================================================================================
+ */
+import type { AreaFile } from './types';
+
+export const kho: AreaFile = {
+  area: { key: 'kho', name: 'Kho', icon: 'Warehouse', order: 60, description: 'Nhập kho, xuất kho, chuyển kho, tính giá xuất kho', color: '#7b1fa2', module: 'kho', homeLabel: 'Quy trình', tabs: ['/kho/phieu-nhap', '/kho/phieu-xuat', '/kho/phan-tich-chuyen-kho', '/kho/chuyen-kho', '/app/de-nghi-dieu-chuyen', '/nghiep-vu/tinh-gia-von'] },
+  screens: [
+    {
+      id: 'kho.cn-phieu-nhap', code: 'KHO08', name: 'Phiếu nhập kho', menuKey: 'kho-phieu-nhap', kind: 'document', area: 'kho', section: '', order: 100, module: 'kho', path: '/kho/phieu-nhap', status: 'active',
+      actions: {
+        read: { permission: 'kho:receipt-read', label: 'Xem', kind: 'read' },
+      },
+    },
+    {
+      id: 'kho.cn-phieu-xuat', code: 'KHO09', name: 'Phiếu xuất kho', menuKey: 'kho-phieu-xuat', kind: 'document', area: 'kho', section: '', order: 101, module: 'kho', path: '/kho/phieu-xuat', status: 'active',
+      actions: {
+        read: { permission: 'kho:issue-read', label: 'Xem', kind: 'read' },
+      },
+    },
+    {
+      id: 'xuat-dieu-chinh.phieu', code: 'BH06', name: 'Xuất kho điều chỉnh', i18nKey: 'xuat-dieu-chinh:menu.phieu', kind: 'document', area: 'kho', section: '', order: 102, module: 'xuat-dieu-chinh', path: '/app/xuat-dieu-chinh', status: 'active',
+      actions: {
+        read: { permission: 'xuat-dieu-chinh:voucher-read', label: 'Xem, in', kind: 'read' },
+        create: { permission: 'xuat-dieu-chinh:voucher-create', label: 'Thêm, lưu nháp, ghi sổ', kind: 'write' },
+        cancel: { permission: 'xuat-dieu-chinh:voucher-cancel', label: 'Huỷ phiếu', kind: 'cancel' },
+      },
+    },
+    {
+      id: 'kho.cn-phan-tich-chuyen-kho', code: 'KHO13', name: 'Phân tích chuyển kho', menuKey: 'kho-phan-tich-chuyen-kho', kind: 'report', area: 'kho', section: '', order: 103, module: 'kho', path: '/kho/phan-tich-chuyen-kho', status: 'active',
+      actions: {
+        read: { permission: 'kho:report-transfer-analysis-read', label: 'Xem', kind: 'export' },
+        print: { permission: 'kho:report-transfer-analysis-print', label: 'In', kind: 'export' },
+        export: { permission: 'kho:report-transfer-analysis-export', label: 'Xuất Excel', kind: 'export' },
+      },
+    },
+    {
+      id: 'kho.chuyen-kho', code: 'KHO01', name: 'Chuyển kho', menuKey: 'kho-chuyen-kho', kind: 'document', area: 'kho', section: '', order: 104, module: 'kho', path: '/kho/chuyen-kho', status: 'active',
+      actions: {
+        read: { permission: 'kho:transfer-read', label: 'Xem', kind: 'read' },
+        create: { permission: 'kho:transfer-create', label: 'Thêm', kind: 'write' },
+        update: { permission: 'kho:transfer-update', label: 'Sửa', kind: 'write' },
+        receive: { permission: 'kho:transfer-receive', label: 'Nhận hàng / bỏ nhận', kind: 'write' },
+        approveIssue: { permission: 'kho:transfer-approve-issue', label: 'Duyệt xuất', kind: 'write' },
+        adjust: { permission: 'kho:transfer-adjust', label: 'Mở / huỷ điều chỉnh', kind: 'write' },
+        adjustApprove: { permission: 'kho:transfer-adjust-approve', label: 'Duyệt điều chỉnh', kind: 'write' },
+        cancel: { permission: 'kho:transfer-cancel', label: 'Huỷ', kind: 'cancel' },
+        reject: { permission: 'kho:transfer-reject', label: 'Từ chối nhận (bên nhận)', kind: 'cancel' },
+      },
+    },
+    {
+      id: 'de-nghi-dieu-chuyen.phieu', code: 'KHO04', name: 'Đề nghị điều chuyển', i18nKey: 'de-nghi-dieu-chuyen:menu.phieu', kind: 'document', area: 'kho', section: '', order: 105, module: 'de-nghi-dieu-chuyen', path: '/app/de-nghi-dieu-chuyen', status: 'active',
+      actions: {
+        read: { permission: 'de-nghi-dieu-chuyen:request-read', label: 'Xem, in', kind: 'read' },
+        create: { permission: 'de-nghi-dieu-chuyen:request-create', label: 'Lập, sửa, huỷ đề nghị đang chờ', kind: 'write' },
+        approve: { permission: 'de-nghi-dieu-chuyen:request-approve', label: 'Duyệt, lập phiếu chuyển kho KHO01 nháp, từ chối', kind: 'write' },
+        receiverApprove: { permission: 'de-nghi-dieu-chuyen:request-receiver-approve', label: 'Shop nhận duyệt / từ chối đề nghị chuyển về mình', kind: 'write' },
+      },
+    },
+    {
+      id: 'kho.kiem-ke', code: 'KHO02', name: 'Kiểm kê kho', menuKey: 'kiem-ke-kho', kind: 'document', area: 'kho', section: '', order: 106, module: 'kho', path: '/kho/kiem-ke', status: 'active',
+      actions: {
+        read: { permission: 'kho:stock-count-read', label: 'Xem', kind: 'read' },
+        create: { permission: 'kho:stock-count-create', label: 'Thêm', kind: 'write' },
+        update: { permission: 'kho:stock-count-update', label: 'Sửa nháp', kind: 'write' },
+        record: { permission: 'kho:stock-count-record', label: 'Ghi nhận chênh lệch', kind: 'write' },
+        unrecord: { permission: 'kho:stock-count-unrecord', label: 'Bỏ ghi nhận', kind: 'cancel' },
+        verify: { permission: 'kho:stock-count-verify', label: 'Xác minh', kind: 'write' },
+        decide: { permission: 'kho:stock-count-decide', label: 'Quyết định xử lý', kind: 'write' },
+        decideCancel: { permission: 'kho:stock-count-decide-cancel', label: 'Huỷ quyết định', kind: 'cancel' },
+      },
+    },
+    {
+      id: 'ke-toan.gia-von', code: 'ACC49', name: 'Tính giá vốn', menuKey: 'gia-von', kind: 'document', area: 'kho', section: '', order: 107, module: 'ke-toan', path: '/nghiep-vu/tinh-gia-von', status: 'active',
+      actions: {
+        read: { permission: 'ke-toan:cogs-read', label: 'Xem', kind: 'read' },
+        calculate: { permission: 'ke-toan:cogs-calculate', label: 'Tính giá vốn', kind: 'write' },
+      },
+    },
+    {
+      id: 'he-thong.cn-danh-muc-so-do-to-chuc', code: 'DM16', name: 'Cơ cấu tổ chức', menuKey: 'so-do-to-chuc', kind: 'catalog', area: 'kho', section: 'Danh mục', order: 201, module: 'he-thong', path: '/danh-muc/so-do-to-chuc', alsoIn: [{ area: 'danh-muc', section: 'Tổ chức', order: 300 }], status: 'active',
+      actions: {
+        read: { permission: 'he-thong:catalog-org-chart-read', label: 'Xem', kind: 'read' },
+      },
+    },
+    {
+      id: 'he-thong.loai-kho', code: 'DM18', name: 'Loại kho', menuKey: 'loai-kho', kind: 'catalog', area: 'kho', section: 'Danh mục', order: 202, module: 'he-thong', path: '/danh-muc/loai-kho', alsoIn: [{ area: 'danh-muc', section: 'Mặt hàng', order: 202 }], status: 'active',
+      actions: {
+        read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
+        update: { permission: 'he-thong:warehouse-type-update', label: 'Thêm / sửa', kind: 'write' },
+      },
+    },
+    {
+      id: 'he-thong.don-vi-tinh', code: 'DM15', name: 'Đơn vị tính', menuKey: 'don-vi-tinh', kind: 'catalog', area: 'kho', section: 'Danh mục', order: 203, module: 'he-thong', path: '/danh-muc/don-vi-tinh', alsoIn: [{ area: 'danh-muc', section: 'Mặt hàng', order: 203 }], status: 'active',
+      actions: {
+        read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
+        create: { permission: 'he-thong:unit-create', label: 'Thêm', kind: 'write' },
+        update: { permission: 'he-thong:unit-update', label: 'Sửa', kind: 'write' },
+        delete: { permission: 'he-thong:unit-delete', label: 'Xoá', kind: 'cancel' },
+      },
+    },
+    {
+      id: 'mua-hang.so-kho', code: 'MH24', name: 'Sổ kho theo mặt hàng', menuKey: 'mh-so-kho', kind: 'report', area: 'kho', section: 'Kho', order: 5100, zone: 'reports', module: 'mua-hang', path: '/mua-hang/so-kho', status: 'active',
+      actions: {
+        read: { permission: 'mua-hang:stock-ledger-read', label: 'Xem', kind: 'read' },
+      },
+    },
+    {
+      id: 'mua-hang.ton-kho', code: 'MH25', name: 'Tồn kho theo mặt hàng', menuKey: 'mh-ton-kho', kind: 'report', area: 'kho', section: 'Kho', order: 5101, zone: 'reports', module: 'mua-hang', path: '/mua-hang/ton-kho', status: 'active',
+      actions: {
+        read: { permission: 'mua-hang:stock-read', label: 'Xem', kind: 'read' },
+      },
+    },
+    {
+      id: 'ke-toan.cn-bao-cao-so-chi-tiet-hang-hoa', code: 'ACC82', name: 'Sổ chi tiết vật tư hàng hóa', menuKey: 'ct-hang-hoa', kind: 'report', area: 'kho', section: 'Kho', order: 5102, zone: 'reports', module: 'ke-toan', path: '/bao-cao/so-chi-tiet-hang-hoa', status: 'active',
+      actions: {
+        read: { permission: 'ke-toan:report-item-ledger-read', label: 'Xem', kind: 'export' },
+        print: { permission: 'ke-toan:report-item-ledger-print', label: 'In', kind: 'export' },
+        export: { permission: 'ke-toan:report-item-ledger-export', label: 'Xuất Excel', kind: 'export' },
+      },
+    },
+    {
+      id: 'ke-toan.cn-bao-cao-nhap-xuat-ton', code: 'ACC83', name: 'Tổng hợp tồn kho', menuKey: 'nxt', kind: 'report', area: 'kho', section: 'Kho', order: 5103, zone: 'reports', module: 'ke-toan', path: '/bao-cao/nhap-xuat-ton', status: 'active',
+      actions: {
+        read: { permission: 'ke-toan:report-inventory-summary-read', label: 'Xem', kind: 'export' },
+        print: { permission: 'ke-toan:report-inventory-summary-print', label: 'In', kind: 'export' },
+        export: { permission: 'ke-toan:report-inventory-summary-export', label: 'Xuất Excel', kind: 'export' },
+      },
+    },
+    {
+      id: 'ke-toan.cn-bao-cao-ton-nhieu-kho', code: 'ACC83N', name: 'Tổng hợp tồn trên nhiều kho', menuKey: 'ton-nhieu-kho', kind: 'report', area: 'kho', section: 'Kho', order: 5104, zone: 'reports', module: 'ke-toan', path: '/bao-cao/ton-nhieu-kho', alsoIn: [{ area: 'phan-tich', section: 'Theo nhiều chi nhánh', order: 5102, zone: 'reports' }], status: 'active',
+      actions: {
+        read: { permission: 'ke-toan:report-stock-multi-warehouse-read', label: 'Xem', kind: 'export' },
+        print: { permission: 'ke-toan:report-stock-multi-warehouse-print', label: 'In', kind: 'export' },
+        export: { permission: 'ke-toan:report-stock-multi-warehouse-export', label: 'Xuất Excel', kind: 'export' },
+      },
+    },
+    {
+      id: 'kho.cn-the-kho', code: 'KHO06', name: 'Thẻ kho', menuKey: 'kho-the-kho', kind: 'report', area: 'kho', section: 'Kho', order: 5105, zone: 'reports', module: 'kho', path: '/kho/the-kho', status: 'active',
+      actions: {
+        read: { permission: 'kho:report-stock-card-read', label: 'Xem', kind: 'export' },
+        print: { permission: 'kho:report-stock-card-print', label: 'In', kind: 'export' },
+        export: { permission: 'kho:report-stock-card-export', label: 'Xuất Excel', kind: 'export' },
+      },
+    },
+    {
+      id: 'kho.cn-ton-theo-hoa-don', code: 'KHO11', name: 'Tồn có hoá đơn / không hoá đơn', menuKey: 'kho-ton-theo-hoa-don', kind: 'report', area: 'kho', section: 'Kho', order: 5107, zone: 'reports', module: 'kho', path: '/kho/ton-theo-hoa-don', status: 'active',
+      actions: {
+        read: { permission: 'kho:report-stock-by-invoice-read', label: 'Xem', kind: 'export' },
+        print: { permission: 'kho:report-stock-by-invoice-print', label: 'In', kind: 'export' },
+        export: { permission: 'kho:report-stock-by-invoice-export', label: 'Xuất Excel', kind: 'export' },
+      },
+    },
+    {
+      id: 'kho.cn-kiem-soat-noi-bo', code: 'KHO12', name: 'Kiểm soát nội bộ', menuKey: 'kho-kiem-soat-noi-bo', kind: 'report', area: 'kho', section: 'Kho', order: 5108, zone: 'reports', module: 'kho', path: '/kho/kiem-soat-noi-bo', status: 'active',
+      actions: {
+        read: { permission: 'kho:report-internal-control-read', label: 'Xem', kind: 'export' },
+        print: { permission: 'kho:report-internal-control-print', label: 'In', kind: 'export' },
+        export: { permission: 'kho:report-internal-control-export', label: 'Xuất Excel', kind: 'export' },
+      },
+    },
+    {
+      id: 'ke-toan.cn-bao-cao-chuyen-kho', code: 'HH01', name: 'Sổ chuyển kho nội bộ', menuKey: 'chuyen-kho', kind: 'report', area: 'kho', section: 'Kho', order: 5109, zone: 'reports', module: 'ke-toan', path: '/bao-cao/chuyen-kho', status: 'active',
+      actions: {
+        read: { permission: 'ke-toan:report-stock-transfer-read', label: 'Xem', kind: 'export' },
+        print: { permission: 'ke-toan:report-stock-transfer-print', label: 'In', kind: 'export' },
+        export: { permission: 'ke-toan:report-stock-transfer-export', label: 'Xuất Excel', kind: 'export' },
+      },
+    },
+    {
+      id: 'kho.cn-doi-chieu-so-cai', code: 'KHO07', name: 'Đối chiếu kho và sổ cái', menuKey: 'kho-doi-chieu', kind: 'report', area: 'kho', section: 'Kho', order: 5110, zone: 'reports', module: 'kho', path: '/kho/doi-chieu-so-cai', status: 'active',
+      actions: {
+        read: { permission: 'kho:report-ledger-reconcile-read', label: 'Xem', kind: 'export' },
+        print: { permission: 'kho:report-ledger-reconcile-print', label: 'In', kind: 'export' },
+        export: { permission: 'kho:report-ledger-reconcile-export', label: 'Xuất Excel', kind: 'export' },
+      },
+    },
+  ],
+};

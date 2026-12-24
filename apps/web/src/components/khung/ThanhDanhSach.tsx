@@ -21,7 +21,7 @@
 import { useState, type ReactNode } from 'react';
 import { FileUp, HelpCircle, Printer, RefreshCw } from 'lucide-react';
 import { useT } from '@bizcity/web-shell/i18n';
-import { resolveActions, useActionRunner, type ActionDef, type ResolvedAction } from '@bizcity/web-shell/list-actions';
+import { BulkActionBar, resolveActions, useActionRunner, type ActionDef, type ResolvedAction } from '@bizcity/web-shell/list-actions';
 import { HelpDrawer } from '@/components/HelpDrawer';
 import { NutBang, NutBieuTuong, type useNutBang } from './HopThoaiChung';
 import { OChiNhanh } from '@/components/ThanhLocChuan';
@@ -29,6 +29,7 @@ import { NutLocGon, OKyGon, type BoLocDanhSach } from './LocGon';
 import { NutThemChungTu, type LuaChonThem } from './NutMenu';
 import type { ThaoTacThanh } from '@ketoan/ui-kit';
 import { useBangCuaThanh, useBangRieng } from './BangChinh';
+import { ThanhTren } from './ThanhTren';
 import './khung.css';
 
 export type { BoLocDanhSach, ThaoTacThanh };
@@ -75,8 +76,8 @@ export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, th
   huongDan?: string;
   /** Ẩn nút / tiêu đề trùng ở đầu trang (PageHeader). Tắt khi thanh nằm nhúng trong màn khác. */
   thayDauTrang?: boolean;
-  /** Dòng đang tích (`useChonDong`): `so` > 0 thì thanh đổi thành "Đã chọn N · Bỏ chọn · `thaoTac`" như MH11. */
-  chon?: { so: number; boChon: () => void; thaoTac: ReactNode };
+  /** Dòng đang tích (`useChonDong`): `so` > 0 thì thanh đổi thành "Đã chọn N · Bỏ chọn · `thaoTac`" như MH11 (`BulkActionBar` của lõi). */
+  chon?: { so: number; boChon: () => void; thaoTac: ReactNode; /** Mã các dòng đã tích (`useChonDong().ids`); không khai thì thanh chỉ dùng số đếm. */ ids?: readonly string[] };
 }) {
   const [moHd, setMoHd] = useState(false);
   const { t } = useT();
@@ -88,35 +89,38 @@ export function ThanhDanhSach({ chiNhanh, ky, trai, nutChinh, them, nutRieng, th
   const nut = nutThanh({ thaoTac, lamMoi, nhapExcel, inDs, huongDan, moHd: () => setMoHd(true) }, t);
   const daGiai = resolveActions<void>(nut.map((n) => n.def), undefined, { can, denied: t('act.denied'), unavailable: t('act.unavailable') });
   const ve = (id: string) => { const r = daGiai.find((a) => a.def.id === id); const n = nut.find((x) => x.def.id === id); return r && n ? <VeNut key={id} r={r} n={n} busy={busy} onRun={() => void run(r.def, undefined)} /> : null; };
+  // [2026-12-23 10:02 AM Võ Hoàng] S047-46 — Đợt 2: thanh "Đã chọn N · Bỏ chọn · việc" = BulkActionBar của lõi 0.9.11 (nhãn, nút Bỏ chọn lớp `lk` đứng ngay sau nhãn, việc của màn là nội dung thêm); hàng của lõi `display: contents` nên bố cục như cũ (đóng góp)
   if (chon && chon.so > 0) return (
-    <div className={`ct-toolbar uxc-chon-bar${thayDauTrang ? ' thay-dau-trang' : ''}`} role="toolbar">
+    <BulkActionBar ids={chon.ids ? [...chon.ids] : Array.from({ length: chon.so }, (_, i) => String(i))} actions={[]} onSelect={(ids) => { if (!ids.length) chon.boChon(); }}
+      label={t('grid.selected_sum', { count: chon.so })} clearLabel={t('ketoan:action.clear_selection')} clearFirst clearClass="lk"
+      className={`ct-toolbar uxc-chon-bar${thayDauTrang ? ' thay-dau-trang' : ''}`}>
       {/* [2026-12-15 09:05 AM Võ Hoàng] PHASE-047 — S047-37: chữ qua từ điển (grid.selected_sum của lõi, ketoan:action.clear_selection) — SC-UI-5 (đóng góp) */}
-      <b>{t('grid.selected_sum', { count: chon.so })}</b>
-      <button type="button" className="lk" onClick={chon.boChon}>{t('ketoan:action.clear_selection')}</button>
       {chon.thaoTac}
-    </div>
+    </BulkActionBar>
   );
+  // [2026-12-22 09:05 PM Võ Hoàng] S047-54 — vẽ qua ThanhTren (khung chung với thanh báo cáo); DOM, thứ tự nút giữ như trước (đóng góp)
   return (
-    <div className={`ct-toolbar${thayDauTrang ? ' thay-dau-trang' : ''}`}>
-      {chiNhanh && <span className="ct-chi-nhanh"><OChiNhanh nguon={chiNhanh} /></span>}
-      {ky && <OKyGon from={ky.from} to={ky.to} onChange={ky.onChange} />}
-      {trai}
-      <span className="ct-toolbar-phai">
-        {nutChinh}
+    <ThanhTren lop={thayDauTrang ? 'thay-dau-trang' : undefined} o={{
+      chiNhanh: chiNhanh && <OChiNhanh nguon={chiNhanh} />,
+      ky: ky && <OKyGon from={ky.from} to={ky.to} onChange={ky.onChange} />,
+      trai,
+      dau: nutChinh,
+      them: (them || nutRieng) && <>
         {them && <NutThemChungTu chinh={them.chinh} luaChon={them.luaChon} can={can} />}
         {nutRieng}
-        {(thaoTac ?? []).map((x) => ve(`tt:${x.id}`))}
-        {ve('lam-moi')}
-        {ve('nhap-excel')}
-        {nb && <NutBang b={nb} cot={false} />}
-        {ve('in')}
-        {boLocDaLuu}
-        {boLoc && <NutLocGon soLoc={boLoc.soLoc} onMo={boLoc.onMo} onLoc={boLoc.onLoc} onMacDinh={boLoc.onMacDinh}>{boLoc.children}</NutLocGon>}
-        {nb && <NutBang b={nb} xuat={false} />}
-        {ve('huong-dan')}
-      </span>
+      </>,
+      thaoTac: (thaoTac ?? []).length > 0 && <>{(thaoTac ?? []).map((x) => ve(`tt:${x.id}`))}</>,
+      lamMoi: ve('lam-moi'),
+      nhapExcel: ve('nhap-excel'),
+      xuat: nb && <NutBang b={nb} cot={false} />,
+      inDs: ve('in'),
+      boLocCuaToi: boLocDaLuu,
+      boLoc: boLoc && <NutLocGon soLoc={boLoc.soLoc} onMo={boLoc.onMo} onLoc={boLoc.onLoc} onMacDinh={boLoc.onMacDinh}>{boLoc.children}</NutLocGon>,
+      cot: nb && <NutBang b={nb} xuat={false} />,
+      huongDan: ve('huong-dan'),
+    }}>
       {moHd && huongDan && <HelpDrawer guideKey={huongDan} onClose={() => setMoHd(false)} />}
-    </div>
+    </ThanhTren>
   );
 }
 

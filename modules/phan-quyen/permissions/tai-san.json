@@ -1,0 +1,446 @@
+{
+  "$schema": "./_schema.json",
+  "module": "tai-san",
+  "label": "Tài sản",
+  "groups": [
+    {
+      "key": "tool",
+      "label": "Quản lý công cụ dụng cụ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "tai-san:tool-read",
+          "action": "read",
+          "label": "Quản lý công cụ dụng cụ — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "prepaid-expense",
+      "label": "Chi phí chờ phân bổ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "tai-san:prepaid-expense-read",
+          "action": "read",
+          "label": "Chi phí chờ phân bổ — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "depreciation",
+      "label": "Tính khấu hao",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "tai-san:depreciation-read",
+          "action": "read",
+          "label": "Tính khấu hao, phân bổ: Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "tai-san:depreciation-calculate",
+          "action": "calculate",
+          "label": "Tính khấu hao, phân bổ: Tính khấu hao và ghi sổ",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "tai-san:depreciation-manual-update",
+          "action": "manual-update",
+          "label": "Tính khấu hao, phân bổ: Sửa tay số trích",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write",
+          "requires": "periods:lock"
+        }
+      ]
+    },
+    {
+      "key": "asset-transfer",
+      "label": "Điều chuyển tài sản",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "tai-san:asset-transfer-read",
+          "action": "read",
+          "label": "Điều chuyển tài sản — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "tool-disposal",
+      "label": "Ghi giảm công cụ dụng cụ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "tai-san:tool-disposal-read",
+          "action": "read",
+          "label": "Ghi giảm công cụ dụng cụ — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "prepaid-disposal",
+      "label": "Ghi giảm chi phí chờ phân bổ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "tai-san:prepaid-disposal-read",
+          "action": "read",
+          "label": "Ghi giảm chi phí chờ phân bổ — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "asset-count",
+      "label": "Kiểm kê tài sản",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "tai-san:asset-count-read",
+          "action": "read",
+          "label": "Kiểm kê tài sản — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "asset-card",
+      "label": "Ghi tăng tài sản cố định",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "tai-san:asset-card-read",
+          "action": "read",
+          "label": "Thẻ tài sản (tăng / giảm TSCĐ): Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "tai-san:asset-card-create",
+          "action": "create",
+          "label": "Thẻ tài sản (tăng / giảm TSCĐ): Thêm / nhập Excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "tai-san:asset-card-update",
+          "action": "update",
+          "label": "Thẻ tài sản (tăng / giảm TSCĐ): Sửa (cả ghi giảm, tạm ngừng, ảnh)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "tai-san:asset-card-delete",
+          "action": "delete",
+          "label": "Thẻ tài sản (tăng / giảm TSCĐ): Xoá thẻ chưa trích",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "tai-san:asset-card-post",
+          "action": "post",
+          "label": "Thẻ tài sản (tăng / giảm TSCĐ): Lập chứng từ ghi tăng / điều chuyển",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "asset-event",
+      "label": "Đánh giá lại tài sản",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "tai-san:asset-event-read",
+          "action": "read",
+          "label": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "tai-san:asset-event-create",
+          "action": "create",
+          "label": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Thêm sự kiện",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "tai-san:asset-event-delete",
+          "action": "delete",
+          "label": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Xoá sự kiện",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "asset-disposal",
+      "label": "Ghi giảm tài sản cố định",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "tai-san:asset-disposal-read",
+          "action": "read",
+          "label": "Ghi giảm tài sản cố định — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "asset-type",
+      "label": "Nhóm, loại tài sản",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "tai-san:asset-type-read",
+          "action": "read",
+          "label": "Loại tài sản: Xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "tai-san:asset-type-create",
+          "action": "create",
+          "label": "Loại tài sản: Thêm",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "tai-san:asset-type-update",
+          "action": "update",
+          "label": "Loại tài sản: Sửa",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "tai-san:asset-type-delete",
+          "action": "delete",
+          "label": "Loại tài sản: Xoá",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "depreciation-plan",
+      "label": "Kế hoạch khấu hao, phân bổ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "tai-san:depreciation-plan-read",
+          "action": "read",
+          "label": "Kế hoạch khấu hao, phân bổ — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    }
+  ]
+}

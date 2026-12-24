@@ -8,6 +8,7 @@ import { CORE_MENU, MODULES } from './src/layout/menu';
  * Mục add-in không có ở đây — trang quản trị lấy thêm qua /api/v1/system/addins.
  */
 function erpMenuJson() {
+  // Cùng nguồn với menu trong trình duyệt (src/screens, nhập tĩnh).
   const json = () => JSON.stringify({ version: 1, modules: MODULES, menu: CORE_MENU });
   return {
     name: 'erp-menu-json',

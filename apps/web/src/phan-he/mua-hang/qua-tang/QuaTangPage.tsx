@@ -93,7 +93,7 @@ export function QuaTangPage() {
             ) : (
               <>
               {/* // [2026-12-14 08:05 PM Võ Hoàng] PHASE-047 — S047-16: bảng thô → bảng chung (R-VF-2, SC-UI-4); chữ từng ô giữ nguyên (đóng góp) */}
-              <BangNho rows={rows} rowKey={(r, i) => String(i)} emptyText={'Chưa có quà — ghi bằng phiếu Nhận quà / Xuất quà tặng hoặc dòng quà trên phiếu nhập (MH11)'} columns={[
+              <BangNho rows={rows} rowKey={(r, i) => String(i)} emptyText={'Chưa có quà — quà nhận ghi bằng dòng hàng tặng trên phiếu nhập ở Chứng từ mua hàng (MH11); xuất tặng lập ở Phiếu xuất kho (KHO09)'} /* [2026-12-23 04:20 PM Nguyễn Văn Thủy] LOI-HDSD-#15 — lời nhắc trỏ đúng tên phiếu hiện có (đóng góp) */ columns={[
                 { key: 'sku', header: 'Mã quà', className: 'mono' },
                 { key: 'name', header: 'Tên' },
                 { key: 'branchCode', header: 'Chi nhánh', render: (r) => names.branchName(r.branchCode) },
@@ -126,7 +126,8 @@ export function QuaTangPage() {
             </>
           </div>
         )}
-        <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Hạch toán: quà NCC tặng không hoá đơn Nợ 1561 (kho quà) / Có 711 theo giá trị hợp lý; quà tự mua như hàng mua (có VAT thì 1331); xuất tặng Nợ 641 / Có 1561 theo giá vốn.</div>
+        {/* [2026-12-23 04:20 PM Nguyễn Văn Thủy] LOI-HDSD-#53 — chú thích nói đúng cách phần mềm đang ghi (quà nhận ghi 0 đồng khi dòng quà không có đơn giá) (đóng góp) */}
+        <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Hạch toán hiện tại: dòng quà trên phiếu nhập (không chia vào giá vốn) nhập kho theo số lượng, giá trị 0 đồng (không ghi Có 711). Hàng tặng chia vào giá vốn: số lượng tăng, giá trị không đổi. Quà tự mua như hàng mua (có VAT thì 1331). Xuất tặng: Nợ TK chi phí của mục đích xuất / Có 1561 theo giá vốn.</div>
       </>}
     </>
   );

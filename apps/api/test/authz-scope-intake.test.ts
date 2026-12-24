@@ -207,7 +207,7 @@ describe('Quyền theo loại chứng từ ở cửa nạp (giai đoạn 3.1 / 3
   it('kế toán (documents:write) có sẵn mọi quyền chứng từ chi tiết — không ai mất quyền khi nâng cấp', async () => {
     const kt = await user('kt-loai@ketoan.local', 'accountant');
     const perms = await permsOf(await kt.token());
-    expect(perms).toEqual(expect.arrayContaining(['documents:write', 'ban-hang:hoa-don-lap', 'kho:chuyen-kho-lap', 'quy:thu-tien-lap', 'ke-toan:but-toan-lap']));
+    expect(perms).toEqual(expect.arrayContaining(['documents:write', 'ban-hang:invoice-create', 'kho:transfer-create', 'quy:customer-receipt-create', 'ke-toan:journal-entry-create']));
     expect((await postAs(await kt.token(), '/api/v1/documents', sale('LP-KT', 'CN01'))).statusCode).not.toBe(403);
   });
 
@@ -221,13 +221,13 @@ describe('Quyền theo loại chứng từ ở cửa nạp (giai đoạn 3.1 / 3
     expect((await postAs(t, '/api/v1/documents', transfer('LP-CAM-CK', 'out', 'CN01', 'CN02'))).statusCode).not.toBe(403);
   });
 
-  it('thủ kho chỉ được Cho kho:chuyen-kho-lap (không documents:write): nạp chuyển kho, không nạp hoá đơn bán, lô lẫn bị từ chối cả lô', async () => {
+  it('thủ kho chỉ được Cho kho:transfer-create (không documents:write): nạp chuyển kho, không nạp hoá đơn bán, lô lẫn bị từ chối cả lô', async () => {
     const tk = await user('tk-loai@ketoan.local');
-    const r = await role('thu_kho_ck', 'job', [['kho:chuyen-kho-lap', 'allow']], 'viewer');
+    const r = await role('thu_kho_ck', 'job', [['kho:transfer-create', 'allow']], 'viewer');
     expect((await call(ctx, 'POST', `/api/v1/users/${tk.id}/roles`, { tenantRoleId: r, reason: 'Thủ kho' })).status).toBe(201);
     const t = await tk.token();
     const perms = await permsOf(t);
-    expect(perms).toContain('kho:chuyen-kho-lap');
+    expect(perms).toContain('kho:transfer-create');
     expect(perms).not.toContain('documents:write');
     expect((await postAs(t, '/api/v1/documents', transfer('LP-TK-CK', 'out', 'CN01', 'CN02'))).statusCode).not.toBe(403);
     expect(await stored('LP-TK-CK')).toBe(1);
@@ -241,7 +241,7 @@ describe('Quyền theo loại chứng từ ở cửa nạp (giai đoạn 3.1 / 3
     const r = await role('cam_moi_phieu', 'restriction', [['documents:*', 'deny']]);
     expect((await call(ctx, 'POST', `/api/v1/users/${kt.id}/roles`, { tenantRoleId: r, reason: 'Cấm hết' })).status).toBe(201);
     const t = await kt.token();
-    expect(await permsOf(t)).not.toContain('kho:chuyen-kho-lap');
+    expect(await permsOf(t)).not.toContain('kho:transfer-create');
     expect((await postAs(t, '/api/v1/documents', transfer('LP-CAM-ALL', 'out', 'CN01', 'CN02'))).statusCode).toBe(403);
   });
 
@@ -265,14 +265,14 @@ describe('Xem / huỷ / xuất theo loại chứng từ (giai đoạn 3.2b)', ()
   it('kế toán có sẵn đủ bộ: xem / lập / huỷ, xuất (reports:read kéo theo)', async () => {
     const t = await login('kt-loai@ketoan.local', 'Xem@12345');
     const perms = (await get(t, '/api/v1/auth/me')).json().data.permissions as string[];
-    expect(perms).toEqual(expect.arrayContaining(['ban-hang:hoa-don-xem', 'ban-hang:hoa-don-lap', 'ban-hang:hoa-don-huy', 'ban-hang:hoa-don-xuat', 'kho:chuyen-kho-xem', 'quy:thu-tien-huy']));
+    expect(perms).toEqual(expect.arrayContaining(['ban-hang:invoice-read', 'ban-hang:invoice-create', 'ban-hang:invoice-cancel', 'ban-hang:invoice-export', 'kho:transfer-read', 'quy:customer-receipt-cancel']));
   });
 
   it('Cấm xem hoá đơn bán: danh sách không còn phiếu bán (phiếu khác vẫn thấy), mở chi tiết phiếu bán → 404', async () => {
     const owner = await call(ctx, 'GET', '/api/v1/documents?docType=sale&pageSize=50');
     const saleId = owner.body.data[0].id as string;
     expect(owner.body.data.length).toBeGreaterThan(0);
-    const t = await asUser('kt-khong-xem@ketoan.local', ['ban-hang:hoa-don-xem']);
+    const t = await asUser('kt-khong-xem@ketoan.local', ['ban-hang:invoice-read']);
     expect((await get(t, '/api/v1/documents?docType=sale&pageSize=50')).json().data).toEqual([]);
     expect((await get(t, '/api/v1/documents?docType=transfer&pageSize=50')).json().data.length).toBeGreaterThan(0);
     expect((await get(t, `/api/v1/documents/${saleId}`)).statusCode).toBe(404);
@@ -280,18 +280,18 @@ describe('Xem / huỷ / xuất theo loại chứng từ (giai đoạn 3.2b)', ()
   });
 
   it('Cấm huỷ hoá đơn bán: người có documents:write không huỷ được phiếu bán', async () => {
-    const t = await asUser('kt-khong-huy@ketoan.local', ['ban-hang:hoa-don-huy']);
+    const t = await asUser('kt-khong-huy@ketoan.local', ['ban-hang:invoice-cancel']);
     const res = await postAs(t, '/api/v1/documents/cancel', { docKey: 'LP-KT', reason: 'Thử huỷ' });
     expect(res.statusCode, res.body).toBe(403);
-    expect(res.body).toContain('ban-hang:hoa-don-huy');
+    expect(res.body).toContain('ban-hang:invoice-cancel');
   });
 
   it('Cấm lập / huỷ chuyển kho chặn cả action kho.transfer.* (không chỉ cửa nạp)', async () => {
     // [2026-11-11 09:25 AM kiennt] PHASE-028 — S028-22: action chuyển kho gác quyền theo loại chứng từ
     const body = { docDate: '2026-10-06', fromBranchCode: 'CN01', toBranchCode: 'CN02', lines: [{ lineKey: 'a', sku: 'CK-THU', qty: 1 }] };
     const cancelUrl = '/api/v1/kho/transfers/999999999/cancel';
-    const tLap = await asUser('kt-khong-ck@ketoan.local', ['kho:chuyen-kho-lap']);
-    const tHuy = await asUser('kt-khong-huy-ck@ketoan.local', ['kho:chuyen-kho-huy']);
+    const tLap = await asUser('kt-khong-ck@ketoan.local', ['kho:transfer-create']);
+    const tHuy = await asUser('kt-khong-huy-ck@ketoan.local', ['kho:transfer-cancel']);
     // Cấm lập: không lập được; vẫn qua cổng quyền của huỷ (lỗi khác 403 — phiếu không có).
     const lap = await postAs(tLap, '/api/v1/kho/transfers', body);
     expect(lap.statusCode, lap.body).toBe(403);
@@ -300,11 +300,11 @@ describe('Xem / huỷ / xuất theo loại chứng từ (giai đoạn 3.2b)', ()
     const huy = await postAs(tHuy, cancelUrl, { reason: 'Thử' });
     expect(huy.statusCode, huy.body).toBe(403);
     expect((await postAs(tHuy, '/api/v1/kho/transfers', body)).statusCode).not.toBe(403);
-    // Mở hẹp: vai trò nền Người xem + Cho đúng kho:chuyen-kho-lap (không documents:write) → qua cổng action lập (lỗi khác 403), không huỷ được.
+    // Mở hẹp: vai trò nền Người xem + Cho đúng kho:transfer-create (không documents:write) → qua cổng action lập (lỗi khác 403), không huỷ được.
     // [2026-11-11 10:09 AM kiennt] PHASE-028 — S028-22 sửa: thủ kho chỉ được Cho quyền chi tiết lập được phiếu chuyển kho trên màn KHO01
     const id = String((await call(ctx, 'POST', '/api/v1/users', { email: 'thukho-action@ketoan.local', fullName: 'Thủ kho', role: 'viewer', password: 'Xem@12345' })).body.data.id);
     const r = (await call(ctx, 'POST', '/api/v1/roles', { code: 'thu_kho_action', label: 'Thủ kho action', kind: 'job', baseRole: 'viewer', reason: 'Thử thao tác' })).body.data.id;
-    expect((await call(ctx, 'POST', `/api/v1/roles/${r}/rules`, { permission: 'kho:chuyen-kho-lap', effect: 'allow', reason: 'Thử thao tác' })).status).toBe(201);
+    expect((await call(ctx, 'POST', `/api/v1/roles/${r}/rules`, { permission: 'kho:transfer-create', effect: 'allow', reason: 'Thử thao tác' })).status).toBe(201);
     expect((await call(ctx, 'POST', `/api/v1/users/${id}/roles`, { tenantRoleId: r, reason: 'Thử thao tác' })).status).toBe(201);
     const tKho = await login('thukho-action@ketoan.local', 'Xem@12345');
     // [2026-12-19 09:44 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-27 (Q-P3-3): chỉ được Cho lập thì lưu nháp được; lập và xuất luôn (mode mặc định) đòi thêm duyệt xuất
@@ -312,14 +312,14 @@ describe('Xem / huỷ / xuất theo loại chứng từ (giai đoạn 3.2b)', ()
     expect(lapKho.statusCode, lapKho.body).not.toBe(403);
     const xuatLuon = await postAs(tKho, '/api/v1/kho/transfers', { ...body, fromBranchCode: 'KHONG-CO' });
     expect(xuatLuon.statusCode, xuatLuon.body).toBe(403);
-    expect(xuatLuon.body).toContain('kho:chuyen-kho-duyet-xuat');
+    expect(xuatLuon.body).toContain('kho:transfer-approve-issue');
     expect((await postAs(tKho, cancelUrl, { reason: 'Thử' })).statusCode).toBe(403);
   });
 
   it('Cấm xuất hoá đơn bán: không tải được bảng kê bán hàng; người khác vẫn tải được', async () => {
     const q = '?from=2026-10-01&to=2026-10-31';
     expect((await get(ctx.token, `/api/v1/addins/excel-export/sales-detail.csv${q}`)).statusCode).toBe(200);
-    const t = await asUser('kt-khong-xuat@ketoan.local', ['ban-hang:hoa-don-xuat']);
+    const t = await asUser('kt-khong-xuat@ketoan.local', ['ban-hang:invoice-export']);
     expect((await get(t, `/api/v1/addins/excel-export/sales-detail.csv${q}`)).statusCode).toBe(403);
     expect((await get(t, `/api/v1/addins/excel-export/trial-balance.csv${q}`)).statusCode).toBe(200);
   });

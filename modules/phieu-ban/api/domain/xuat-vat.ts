@@ -5,7 +5,7 @@
  */
 // [2026-12-15 12:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: luật Xuất VAT của phân hệ Bán — mặc định, kế thừa chính sách, quyền, khoá (đóng góp)
 
-export const XUAT_VAT_PERMISSION = 'thue:bo-tich-xuat-vat';
+export const XUAT_VAT_PERMISSION = 'thue:vat-flag-clear';
 export const MSG_XUAT_VAT_KHONG_QUYEN = 'Bạn không có quyền thay đổi Xuất VAT. Vui lòng liên hệ quản trị hệ thống.';
 export const MSG_XUAT_VAT_DA_KHOA = 'Không thể thay đổi Xuất VAT do chứng từ đã xuất hóa đơn/kê khai thuế.';
 export const MSG_KHONG_CO_HANG_XUAT_HD = 'Đơn hàng không có mặt hàng cần xuất hóa đơn.';

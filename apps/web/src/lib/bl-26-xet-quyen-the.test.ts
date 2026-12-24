@@ -1,6 +1,6 @@
 // [2026-12-21 04:00 PM Võ Hoàng] BL-26 — test UAT69: thẻ xét lại quyền theo ghế đang ngồi; thẻ khoá thì không dựng màn, nêu lý do (đóng góp)
 import { describe, expect, it } from 'vitest';
-import type { ManHinhDto } from './manHinh';
+import { tuMan, type ManThu as ManHinhDto } from './ghe.fixture';
 import { theBiKhoa, xetTheTheoGhe, type GheDto, type NguoiQuyen } from './ghe';
 
 const ghe = (p: Partial<GheDto> & Pick<GheDto, 'id'>): GheDto => ({
@@ -13,14 +13,14 @@ const THU_KHO_106_HET = ghe({ id: '20', phamVi: { kieu: 'warehouse', ma: 'KHO-10
 const THU_KHO_106_CON = { ...THU_KHO_106_HET, denNgay: null, trangThai: 'hieu-luc' as const };
 const VUNG = ghe({ id: '30', ten: 'Kế toán kho miền', phamVi: { kieu: 'org_unit', ma: 'MB', ten: 'Miền Bắc', chiNhanh: ['K106', 'K109'] } });
 
-const nguoi: NguoiQuyen = { permissions: ['catalog:read'], theoChiNhanh: { K106: ['kho:chuyen-kho-xem', 'kho:chuyen-kho-lap'], K109: ['kho:chuyen-kho-xem', 'kho:chuyen-kho-lap'] } };
+const nguoi: NguoiQuyen = { permissions: ['catalog:read'], theoChiNhanh: { K106: ['kho:transfer-read', 'kho:transfer-create'], K109: ['kho:transfer-read', 'kho:transfer-create'] } };
 const MAN: ManHinhDto[] = [
-  { key: 'kho.chuyen-kho', ma: 'KH09', nhom: 'kho', nhan: 'Chuyển kho', duongDan: '/kho/chuyen-kho', thaoTac: { xem: { quyen: 'kho:chuyen-kho-xem', nhan: 'Xem', loai: 'xem' }, lap: { quyen: 'kho:chuyen-kho-lap', nhan: 'Lập', loai: 'ghi' } } },
+  { key: 'kho.chuyen-kho', ma: 'KH09', nhom: 'kho', nhan: 'Chuyển kho', duongDan: '/kho/chuyen-kho', thaoTac: { xem: { quyen: 'kho:transfer-read', nhan: 'Xem', loai: 'xem' }, lap: { quyen: 'kho:transfer-create', nhan: 'Lập', loai: 'ghi' } } },
   { key: 'tl.luong', ma: 'TL01', nhom: 'tl', nhan: 'Tiền lương', duongDan: '/tien-luong', thaoTac: { xem: { quyen: 'tl:xem', nhan: 'Xem', loai: 'xem' } } },
 ];
 const nhan = (g: GheDto) => `${g.ten} @ ${g.phamVi.ten}`;
 const xet = (o: { the: Parameters<typeof xetTheTheoGhe>[0]['the']; gheNgoi: GheDto; chiNhanh: string; ghe: GheDto[] }) =>
-  xetTheTheoGhe({ the: o.the, manHinh: MAN, nguoi, gheNgoi: o.gheNgoi, chiNhanh: o.chiNhanh, gheKhac: o.ghe.filter((g) => g.id !== o.gheNgoi.id).map((g) => ({ ghe: g, nhan: nhan(g) })), nhanGheNgoi: nhan(o.gheNgoi) });
+  xetTheTheoGhe({ the: o.the, screens: MAN.map(tuMan), nguoi, gheNgoi: o.gheNgoi, chiNhanh: o.chiNhanh, gheKhac: o.ghe.filter((g) => g.id !== o.gheNgoi.id).map((g) => ({ ghe: g, nhan: nhan(g) })), nhanGheNgoi: nhan(o.gheNgoi) });
 
 describe('BL-26 — thẻ xét lại quyền khi đổi ghế', () => {
   it('UAT69 Bình chuyển sang Kho 109: thẻ mở từ ghế Kho 106 khoá, nêu lý do', () => {
@@ -57,8 +57,8 @@ describe('BL-26 — thẻ xét lại quyền khi đổi ghế', () => {
   });
 
   it('thẻ chỉ còn xem (mất quyền ghi): vẫn mở, không khoá — máy chủ vẫn chặn ghi', () => {
-    const chiXem: NguoiQuyen = { permissions: ['catalog:read'], theoChiNhanh: { K109: ['kho:chuyen-kho-xem'] } };
-    const [d] = xetTheTheoGhe({ the: [{ pathname: '/kho/chuyen-kho', label: 'Chuyển kho', moTu: { ghe: '21', nhan: 'x', chiNhanh: 'K109' } }], manHinh: MAN, nguoi: chiXem, gheNgoi: THU_KHO_109, chiNhanh: 'K109', gheKhac: [], nhanGheNgoi: 'Thủ kho @ Kho 109' });
+    const chiXem: NguoiQuyen = { permissions: ['catalog:read'], theoChiNhanh: { K109: ['kho:transfer-read'] } };
+    const [d] = xetTheTheoGhe({ the: [{ pathname: '/kho/chuyen-kho', label: 'Chuyển kho', moTu: { ghe: '21', nhan: 'x', chiNhanh: 'K109' } }], screens: MAN.map(tuMan), nguoi: chiXem, gheNgoi: THU_KHO_109, chiNhanh: 'K109', gheKhac: [], nhanGheNgoi: 'Thủ kho @ Kho 109' });
     expect(d!.tinhTrang).toBe('chi-xem');
     expect(theBiKhoa(d!)).toBe(false);
   });

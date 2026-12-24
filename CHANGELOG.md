@@ -23,7 +23,7 @@ Bản thử đầu của 0.7.0; nội dung ở mục [0.7.0] ngay dưới. Chưa
 Bản minor đầu tiên sau 0.6.1. Sáu mục dưới đây tóm tắt từ các dòng đã ghi trong CHANGELOG; chi tiết từng thay đổi ở phần "Chi tiết" phía sau. Một số việc đã vào `main` nhưng chưa ghi dòng CHANGELOG riêng.
 
 ### Thêm
-- Lõi open-silk **0.9.9** (đã ký): phiếu làm dở trên máy chủ (`core.draft.*`), tuỳ chọn cá nhân (`core.me.meta.*`), bộ lọc dùng chung (`core.views.shared.*`). Màn hình chưa đổi theo các khả năng này.
+- Lõi open-silk **0.9.11** (đã ký; thay 0.9.9 — 0.9.10 không phát hành): phiếu làm dở trên máy chủ (`core.draft.*`), tuỳ chọn cá nhân (`core.me.meta.*`), bộ lọc dùng chung (`core.views.shared.*`). Màn hình chưa đổi theo các khả năng này.
 - Kho: KHO13 Phân tích chuyển kho và lịch chuyển kho theo cửa hàng.
 - Bán hàng: khối Kết nối bot ở BH17 (khoá API cho bot đơn online).
 - Nhân sự – lương: lệnh chi lương duyệt hai cấp, đổi số tài khoản nhận lương có duyệt, tạm ứng nhiều người, nộp BH theo đơn vị BHXH (NSU17), in 02-LĐTL và phiếu lương, tờ khai 05/KK-TNCN theo quý.
@@ -46,7 +46,7 @@ Bản minor đầu tiên sau 0.6.1. Sáu mục dưới đây tóm tắt từ cá
 - K2: loại chứng từ mới `payroll` (bảng lương); các loại chứng từ cũ không đổi.
 
 ### Nâng cấp cần làm
-- Sao lưu, rồi nâng bằng `scripts/nang-len.sh v0.7.0-rc.1` (bản cài từ mã nguồn) hoặc `./nang-cap.sh` (bản cài từ gói). Migration chạy tự động: lõi 0243–0263; module nhan-su 0012–0014, phieu-ban 0005–0006, pos 0026; migration của lõi 0.9.9 (bảng `document_drafts`, `user_meta_values`, ba cột ở `user_role_assignments`).
+- Sao lưu, rồi nâng bằng `scripts/nang-len.sh v0.7.0-rc.1` (bản cài từ mã nguồn) hoặc `./nang-cap.sh` (bản cài từ gói). Migration chạy tự động: lõi 0243–0263; module nhan-su 0012–0014, phieu-ban 0005–0006, pos 0026; migration của lõi 0.9.9 (bảng `document_drafts`, `user_meta_values`, ba cột ở `user_role_assignments`); lõi 0.9.11 thêm 0034 (cột chuyển tiếp ở `entity_tasks`), hoãn cùng 0010 nên không chạy trên CSDL kế toán.
 - Vai trò đã tuỳ biến: gán quyền duyệt lệnh chi lương cấp 2 cho chủ đơn vị; gán `mua-hang:chinh-sach-duyet` cho vai cần duyệt chính sách mua.
 - Đơn vị tạm ứng lương qua phần mềm phải lập bảng công kỳ đó (NSU06). Muốn số dư 334 theo nhân viên thì bật "theo dõi nhân viên" cho 334x.
 
@@ -55,6 +55,7 @@ Bản minor đầu tiên sau 0.6.1. Sáu mục dưới đây tóm tắt từ cá
 
 ### Chi tiết
 
+- **Hạ tầng:** <!-- [2026-12-22 11:10 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.11 — nâng lõi open-silk 0.9.11 --> lõi open-silk **0.9.11** (thay 0.9.9, đã ký; 0.9.10 bị rút vì làm hỏng seed của kế toán ở 0034). Lõi mới khai `after` cho migration: 0034 cần 0010, mà kế toán hoãn 0010, nên lõi tự hoãn 0034; `migrate-hooks.ts` vẫn ghi rõ 0034 là "chờ" cho đủ một quyết định mỗi tệp. Cổng migration app của lõi chạy `db:migrate` của nhánh dev trên gói 0.9.11: đạt 270 tệp. Có thêm `core.workspace.day` và mã xác nhận khi ký (cần cho Store Day BL-30).
 - **Hạ tầng:** <!-- [2026-12-21 11:22 PM Johnny Chu - Chu Hoàng Anh] L1-17 — nâng lõi open-silk 0.9.9 --> lõi open-silk **0.9.9** (thay cho 0.9.8, đã ký) và **phiếu làm dở trên máy chủ** (`core.draft.*`): mỗi người lưu, đọc, xoá phiếu đang nhập dở của mình, không vào sổ. Màn hình chưa đổi; bàn làm việc của lõi chưa bật. Không đổi định khoản. **Nâng cấp cần làm:** sao lưu, `npm install`, chạy migration như thường lệ rồi khởi động lại. Migration lõi thêm bảng `document_drafts` và ba cột vào `user_role_assignments` (hạn gán vai theo giờ phút, hạn mức duyệt); không đổi dữ liệu cũ.
 - **Thêm:** <!-- [2026-12-21 07:50 PM Johnny Chu - Chu Hoàng Anh] L1-12 --> máy chủ có **tuỳ chọn cá nhân** (`core.me.meta.*`) và **bộ lọc dùng chung** (`core.views.shared.*`) của lõi. Mọi vai đọc và lưu tuỳ chọn của chính mình; lưu bộ lọc dùng chung cần quyền sửa cài đặt. Màn hình chưa đổi. **Nâng cấp cần làm:** chạy migration như thường lệ; thêm một bảng `user_meta_values` (lõi 0017), không đổi dữ liệu cũ.
 - **Hạ tầng:** <!-- [2026-12-21 10:17 PM Johnny Chu - Chu Hoàng Anh] TEST-NHANH --> test API trên Windows gộp gói tin tới Postgres trong Docker: mỗi truy vấn có tham số từ khoảng 44 ms còn khoảng 1 ms. Tự bật khi chạy vitest trên Windows, tắt bằng `TEST_GOP_GOI=0`. Không ảnh hưởng bản chạy thật.

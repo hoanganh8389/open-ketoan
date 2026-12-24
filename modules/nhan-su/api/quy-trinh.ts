@@ -1,33 +1,47 @@
 /**
  * Cầu nối module nhan-su ↔ Workflow của lõi (năng lực documents.workflow, bizcity_document@1 §5; CANON R-WF-15 — module không tự viết
- * logic duyệt). Luồng khai ở `api/documents/*.workflow.yaml`; lõi (`Workflow.plan`) quyết định chuyển có hợp lệ không: trạng thái nguồn,
+ * logic duyệt). Luồng khai ở modules/phan-quyen/permissions/nhan-su.json (groups[].workflow); lõi (`Workflow.plan`) quyết định chuyển có hợp lệ không: trạng thái nguồn,
  * quyền, cấp duyệt, tách nhiệm người lập, bắt lý do. Action của module vẫn ghi trạng thái, khoá phiên bản, kiểm nghiệp vụ và nộp sổ.
  *
  * Phần ADAPT (tối thiểu) ở đây:
  * - Câu báo khi sai trạng thái giữ khuôn cũ của module: "<chủ thể> đang ở trạng thái "<nhãn>" — không <việc> được", details
- *   `{ cause: 'state', status }` — nhãn lấy từ YAML (một nguồn).
+ *   `{ cause: 'state', status }` — nhãn lấy từ vòng đời ở sổ (một nguồn).
  * - Lõi chặn tách nhiệm (sod) bằng câu chung; module gắn lại mã đã công bố (NS_BL_SOD / NS_DT_SOD — hướng dẫn, bản đồ lỗi, test).
  * - Duyệt hai cấp: bảng lương lưu cấp 1 bằng status = submitted + approved1_by → `runDoc` suy ra trạng thái `approved1` (không đổi CSDL).
  */
 // [2026-12-14 03:55 PM khanhtd] PHASE-044 — Framework-First: duyệt / chốt / huỷ của bảng lương, đợt thưởng, quyết toán nghỉ việc, bảng công, đơn từ đi Workflow lõi (đóng góp)
-import { AppError, Errors, loadWorkflow, type ActionContext, type Workflow, type WorkflowDoc, type WorkflowStep } from '@bizcity/module-sdk';
+import { existsSync, readFileSync } from 'node:fs';
+import { AppError, Errors, parseWorkflow, type ActionContext, type Workflow, type WorkflowDoc, type WorkflowStep } from '@bizcity/module-sdk';
 import type { RunKind, RunRow } from './store.js';
 
-const load = (file: string) => loadWorkflow(new URL(`./documents/${file}`, import.meta.url));
+// [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — vòng đời khai cùng nhóm quyền ở modules/phan-quyen/permissions/nhan-su.json (groups[].workflow), không còn tệp YAML (đóng góp)
+/** Tệp khai báo quyền của nhân sự — từ api/ (chạy mã nguồn) hoặc dist/api/ (bản dựng). */
+const FILE = ['../../phan-quyen/permissions/nhan-su.json', '../../../phan-quyen/permissions/nhan-su.json'].map((p) => new URL(p, import.meta.url)).find((u) => existsSync(u));
+if (!FILE) throw new Error('nhan-su: không thấy modules/phan-quyen/permissions/nhan-su.json');
+const WORKFLOWS = new Map<string, Record<string, unknown>>(
+  ((JSON.parse(readFileSync(FILE, 'utf8')) as { groups: { workflow?: { type: string; note?: unknown } }[] }).groups)
+    .flatMap((g) => (g.workflow ? [[g.workflow.type, g.workflow] as const] : []))
+    .map(([type, { note: _n, ...w }]) => [type, w]),
+);
+const load = (type: string) => {
+  const w = WORKFLOWS.get(type);
+  if (!w) throw new Error(`Chưa khai vòng đời "${type}" ở modules/phan-quyen/permissions/nhan-su.json`);
+  return parseWorkflow(JSON.stringify(w), `permissions/nhan-su.json · ${type}`);
+};
 
 /** Luồng bảng lương theo loại bảng (mỗi loại một bộ quyền). */
 export const RUN_FLOW: Record<RunKind, Workflow> = {
-  salary: load('bang-luong.workflow.yaml'),
-  bonus: load('dot-thuong.workflow.yaml'),
-  termination: load('quyet-toan-nghi-viec.workflow.yaml'),
-  contractor: load('chi-cong-tac-vien.workflow.yaml'), // [2026-12-18 12:05 PM khanhtd] PHASE-044 — G21 / NT-NS-011 (đóng góp)
+  salary: load('nhan-su.bang-luong'),
+  bonus: load('nhan-su.dot-thuong'),
+  termination: load('nhan-su.quyet-toan-nghi-viec'),
+  contractor: load('nhan-su.chi-cong-tac-vien'), // [2026-12-18 12:05 PM khanhtd] PHASE-044 — G21 / NT-NS-011 (đóng góp)
 };
-export const TIMESHEET_FLOW = load('bang-cong.workflow.yaml');
-export const REQUEST_FLOW = load('don-tu.workflow.yaml');
+export const TIMESHEET_FLOW = load('nhan-su.bang-cong');
+export const REQUEST_FLOW = load('nhan-su.don-tu');
 // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: luồng duyệt đổi số tài khoản (đóng góp)
-export const BANK_FLOW = load('doi-stk.workflow.yaml');
+export const BANK_FLOW = load('nhan-su.doi-stk');
 // [2026-12-16 01:56 PM khanhtd] PHASE-044 — G02: luồng lệnh chi lương duyệt hai cấp (đóng góp)
-export const ORDER_FLOW = load('lenh-chi.workflow.yaml');
+export const ORDER_FLOW = load('nhan-su.lenh-chi');
 
 /** Bảng lương / đợt thưởng / quyết toán nghỉ việc → chứng từ cho Workflow. Người lập (tách nhiệm) = người tính lại lần cuối (D044-7). */
 export function runDoc(run: RunRow): WorkflowDoc {

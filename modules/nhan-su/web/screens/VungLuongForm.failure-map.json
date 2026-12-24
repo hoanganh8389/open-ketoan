@@ -18,7 +18,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Xem: nhan-su:nhan-vien-xem. Thêm / sửa: nhan-su:cai-dat-sua (chủ đơn vị, kế toán trưởng), và phải có quyền mọi chi nhánh (sửa vùng đổi hồ sơ của mọi chi nhánh). Không quyền → ẩn nút, máy chủ 403."
+      "answer": "Xem: nhan-su:employee-read. Thêm / sửa: nhan-su:setting-update (chủ đơn vị, kế toán trưởng), và phải có quyền mọi chi nhánh (sửa vùng đổi hồ sơ của mọi chi nhánh). Không quyền → ẩn nút, máy chủ 403."
     },
     {
       "id": "Q-CHUNG-02",
@@ -98,7 +98,7 @@
       "action": "them",
       "code": "FORBIDDEN",
       "level": "block",
-      "when": "Kế toán (không có nhan-su:cai-dat-sua) khai vùng",
+      "when": "Kế toán (không có nhan-su:setting-update) khai vùng",
       "target": {
         "kind": "state"
       },

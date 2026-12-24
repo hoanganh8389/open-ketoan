@@ -32,6 +32,18 @@ Thêm vào `@bizcity/web-shell/list-actions`, chỉ thêm tham số tuỳ chọn
 
 App chỉ dùng các mục này khi lõi phát hành bản có chúng và app lên bản (L1-17 / S047-51 của lane 1). Trước đó app dùng phần đã có ở lõi 0.9.8 (`resolveActions`, `useActionRunner`).
 
+### 3a. Đợt 2 / 3 trên lõi 0.9.11 (đã làm)
+<!-- [2026-12-23 10:08 AM Võ Hoàng] S047-46 — Đợt 2 / 3: thành phần nào của lõi thay thành phần nào của khung (đóng góp) -->
+
+| Khung | Lõi | Ghi chú |
+|---|---|---|
+| `NutThemChungTu` | `CreateMenu` | lớp `ct-them*`, `pbtn-menu`; không còn loại nào thì không vẽ nút |
+| `ChucNangDong` | `RowActionMenu` | việc phụ là nội dung thêm; Esc đóng qua một bộ nghe chung (tiêu điểm không vào menu khi chỉ có nội dung thêm) |
+| thanh "Đã chọn" của `ThanhDanhSach` | `BulkActionBar` | hàng của lõi `display: contents` trong `khung.css` |
+| `useChonDong` | `useSelection` | trả thêm `ids` |
+| `ChipTrangThai` | `currentStatus`, `statusText` | vỏ giữ ô chip MH11; `StatusChip` khác DOM và cách định vị menu |
+| `ThanhDanhSach` | không dùng `ListToolbar` | thứ tự MH11 xen Xuất / ★ Bộ lọc / phễu / Cột giữa các nút; `ListToolbar` chỉ xếp nhóm liền nhau |
+
 ## 4. Kiểm
 
 - Test S047-46 ở `apps/web`: ba hook của ui-kit chạy bằng bản của khung; khung thiếu hook thì báo lỗi; lựa chọn Thêm ▾ không có quyền thì ẩn; thanh "Đã chọn N" không đổi DOM.

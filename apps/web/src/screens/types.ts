@@ -1,0 +1,66 @@
+// [2026-12-22 07:10 PM Nguyễn Văn Thủy] KHUNG-ERP — kiểu dữ liệu màn của giao diện (route React khai quyền gác nút) (đóng góp)
+/**
+ * ============================================================================================================================
+ * KIỂU DỮ LIỆU MÀN (SCREENS)
+ * ----------------------------------------------------------------------------------------------------------------------------
+ * Màn, đường dẫn, menu là CODE GIAO DIỆN (apps/web/src/screens/<nhóm menu>.ts). Tệp quyền (modules/phan-quyen/permissions)
+ * chỉ khai quyền; ở đây màn TRỎ tới mã quyền đã khai qua `actions`. Hàm thuần, không import gì của trình duyệt (vite.config dùng chung).
+ * ============================================================================================================================
+ */
+
+export type ScreenKind = 'document' | 'report' | 'catalog' | 'utility' | 'setting' | 'chart';
+/** active: trên menu · off-menu: mở bằng liên kết trong màn khác · exception: ngoại lệ · retired: ngừng (không dựng). */
+export type ScreenStatus = 'active' | 'off-menu' | 'exception' | 'retired';
+/** read: xem · write: lập / sửa / duyệt… · cancel: huỷ / xoá / từ chối · export: xuất, in, xem báo cáo. */
+export type ActionKind = 'read' | 'write' | 'cancel' | 'export';
+
+/** Nhóm menu trái (một tệp screens/<key>.ts). */
+export interface Area {
+  key: string; name: string; icon: string; order: number; description: string; color: string;
+  /** Phân hệ máy chủ của nhóm (tắt phân hệ thì nhóm ẩn). */
+  module?: string;
+  homeLabel?: string;
+  /** Đường dẫn hiện thành thẻ đầu trang phân hệ. */
+  tabs?: string[];
+  /** Lớp Phần riêng. */
+  private?: boolean;
+  hidden?: boolean;
+  /** Việc chưa có màn (trang Đang phát triển). */
+  upcoming?: { section: string; names: string[] }[];
+}
+
+/** Một chỗ hiện thêm của màn ở nhóm menu khác. */
+export interface Placement { area: string; section: string; order: number; zone?: 'reports'; path?: string; name?: string; menuKey?: string }
+
+/** Một nút của màn và mã quyền gác nút. */
+export interface ScreenAction { permission: string; label: string; kind: ActionKind }
+
+export interface Screen {
+  /** Bất biến: ghim, bản dịch bám theo. */
+  id: string;
+  /** Mã màn (Ctrl+K). */
+  code: string;
+  legacyCodes?: string[];
+  name: string;
+  menuName?: string;
+  menuKey?: string;
+  /** Khoá bản dịch tên (module SDK: `<module>:menu.<mục>`). */
+  i18nKey?: string;
+  kind: ScreenKind;
+  area: string; section: string; order: number; zone?: 'reports';
+  /** Phân hệ máy chủ sở hữu màn (tắt phân hệ thì màn ẩn). */
+  module: string;
+  path: string;
+  /** Mục menu có tham số (khác path). */
+  menuPath?: string;
+  /** Mở được nhưng không liệt kê ở menu. */
+  hidden?: boolean;
+  alsoIn?: Placement[];
+  status: ScreenStatus;
+  /** Cố ý không gác Xem: ai đăng nhập cũng thấy. */
+  public?: boolean;
+  /** Nút của màn → mã quyền (read = quyền để THẤY màn). */
+  actions: Record<string, ScreenAction>;
+}
+
+export interface AreaFile { area: Area; screens: Screen[] }

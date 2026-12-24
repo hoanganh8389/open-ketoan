@@ -1,0 +1,1525 @@
+{
+  "$schema": "./_schema.json",
+  "module": "mua-hang",
+  "label": "Mua hàng",
+  "groups": [
+    {
+      "key": "document",
+      "label": "Chứng từ mua hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:document-read",
+          "action": "read",
+          "label": "Xem chứng từ mua hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:document-create",
+          "action": "create",
+          "label": "Thêm chứng từ mua hàng (đơn mua, phiếu nhập, trả lại, giảm giá…)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:document-update",
+          "action": "update",
+          "label": "Sửa chứng từ mua hàng nháp / chờ duyệt",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:document-submit",
+          "action": "submit",
+          "label": "Gửi duyệt chứng từ mua hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:document-approve",
+          "action": "approve",
+          "label": "Duyệt (ghi sổ) chứng từ mua hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:document-unapprove",
+          "action": "unapprove",
+          "label": "Bỏ duyệt chứng từ mua hàng (huỷ chứng từ kế toán đã sinh)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:document-cancel",
+          "action": "cancel",
+          "label": "Huỷ chứng từ mua hàng chưa duyệt",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:document-approve-exception",
+          "action": "approve-exception",
+          "label": "Duyệt ngoại lệ vượt hạn mức / rà soát nhập ngoài đơn (còn cần quyền duyệt chi)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write",
+          "requires": "payments:approve"
+        }
+      ],
+      "workflow": {
+        "note": [
+          "Luồng chứng từ mua hàng (đơn đặt, phiếu nhập, trả NCC, chi phí, thưởng…) — bizcity_document@1 §5, năng lực documents.workflow.",
+          "Duyệt = ghi sổ (R-WF-3); bỏ duyệt = huỷ các sự việc kế toán đã sinh (bút toán đảo) rồi về nháp.",
+          "Runtime: apps/api/src/core/workflow.ts. Thực thi: service.ts (purchaseService.submit / approve / unapprove / cancel)."
+        ],
+        "type": "mua-hang.purchase-document",
+        "label": "Chứng từ mua hàng",
+        "states": {
+          "draft": {
+            "group": "draft",
+            "label": "Nháp"
+          },
+          "pending_approval": {
+            "group": "pending",
+            "label": "Chờ duyệt"
+          },
+          "approved": {
+            "group": "approved",
+            "label": "Đã duyệt"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "submit": {
+            "title": "Gửi duyệt",
+            "from": [
+              "draft"
+            ],
+            "to": "pending_approval",
+            "permission": "documents:write",
+            "blocked": {
+              "*": "Chỉ phiếu nháp mới gửi duyệt được"
+            }
+          },
+          "approve": {
+            "title": "Duyệt",
+            "from": [
+              "draft",
+              "pending_approval"
+            ],
+            "to": "approved",
+            "permission": "documents:write",
+            "ledger": true,
+            "sod": "warn",
+            "blocked": {
+              "approved": "Phiếu đã duyệt",
+              "cancelled": "Phiếu đã huỷ"
+            }
+          },
+          "override": {
+            "title": "Duyệt ngoại lệ",
+            "from": [
+              "draft",
+              "pending_approval"
+            ],
+            "to": "approved",
+            "permission": "payments:approve",
+            "requires": [
+              "reason"
+            ],
+            "ledger": true,
+            "sod": "warn",
+            "denied": "Duyệt ngoại lệ vượt hạn mức cần quyền duyệt (kế toán trưởng / chủ đơn vị)",
+            "blocked": {
+              "approved": "Phiếu đã duyệt",
+              "cancelled": "Phiếu đã huỷ"
+            }
+          },
+          "unapprove": {
+            "title": "Bỏ duyệt",
+            "from": [
+              "approved"
+            ],
+            "to": "draft",
+            "permission": "documents:write",
+            "ledger": true,
+            "blocked": {
+              "*": "Phiếu chưa duyệt"
+            }
+          },
+          "cancel": {
+            "title": "Huỷ",
+            "from": [
+              "draft",
+              "pending_approval",
+              "approved"
+            ],
+            "to": "cancelled",
+            "permission": "documents:write",
+            "ledger": true,
+            "blocked": {
+              "cancelled": "Phiếu đã huỷ"
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "supplier-invoice",
+      "label": "Xử lý hoá đơn đầu vào",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:supplier-invoice-create",
+          "action": "create",
+          "label": "Thêm / nhập / đọc hoá đơn đầu vào của NCC",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:supplier-invoice-cancel",
+          "action": "cancel",
+          "label": "Huỷ hoá đơn đầu vào của NCC",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:supplier-invoice-read",
+          "action": "read",
+          "label": "Xem hoá đơn đầu vào của NCC",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:supplier-invoice-update",
+          "action": "update",
+          "label": "Sửa hoá đơn đầu vào của NCC, xoá cách ghi mã đã học",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "invoice-match",
+      "label": "Nhận hoá đơn",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:invoice-match-read",
+          "action": "read",
+          "label": "Xem đối chiếu hoá đơn (MH31): phiếu nhập theo tình trạng hoá đơn NCC",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "credit-limit",
+      "label": "Công nợ phải trả nhà cung cấp",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:credit-limit-read",
+          "action": "read",
+          "label": "Xem hạn mức & công nợ đến hạn NCC",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:credit-limit-adjust",
+          "action": "adjust",
+          "label": "Điều chỉnh hạn mức công nợ nhãn: phân bổ theo tuần, điều chuyển giữa chi nhánh",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "max-stock-request",
+      "label": "Phiếu đăng ký định mức tồn kho tối đa",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:max-stock-request-read",
+          "action": "read",
+          "label": "Xem phiếu đăng ký tồn max",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:max-stock-request-create",
+          "action": "create",
+          "label": "Lập phiếu đăng ký tồn max",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:max-stock-request-update",
+          "action": "update",
+          "label": "Sửa phiếu đăng ký tồn max",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:max-stock-request-approve",
+          "action": "approve",
+          "label": "Duyệt phiếu đăng ký tồn max (ghi tồn max)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:max-stock-request-cancel",
+          "action": "cancel",
+          "label": "Huỷ phiếu đăng ký tồn max",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "max-stock",
+      "label": "Định mức tồn kho tối đa",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:max-stock-read",
+          "action": "read",
+          "label": "Xem tồn max",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:max-stock-update",
+          "action": "update",
+          "label": "Ghi tồn max / min, cài riêng từng mã",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "order-formula",
+      "label": "Công thức đặt hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:order-formula-read",
+          "action": "read",
+          "label": "Xem công thức đặt hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:order-formula-update",
+          "action": "update",
+          "label": "Lưu công thức đặt hàng (còn cần quyền cấu hình)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "report-order-analysis",
+      "label": "Phân tích đặt hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:report-order-analysis-read",
+          "action": "read",
+          "label": "Phân tích đặt hàng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "mua-hang:report-order-analysis-print",
+          "action": "print",
+          "label": "Phân tích đặt hàng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "mua-hang:report-order-analysis-export",
+          "action": "export",
+          "label": "Phân tích đặt hàng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "store-transfer",
+      "label": "Điều chuyển hàng về cửa hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:store-transfer-read",
+          "action": "read",
+          "label": "Xem đề nghị chuyển hàng xuống shop",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:store-transfer-create",
+          "action": "create",
+          "label": "Chốt đề nghị chuyển hàng xuống shop",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:store-transfer-complete",
+          "action": "complete",
+          "label": "Đánh dấu đề nghị chuyển đã lên phiếu / mở lại",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:store-transfer-cancel",
+          "action": "cancel",
+          "label": "Huỷ đề nghị chuyển hàng xuống shop",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "rebate",
+      "label": "Tính chiết khấu, thưởng cuối kỳ",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:rebate-read",
+          "action": "read",
+          "label": "Xem tính thưởng cuối kỳ",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "cost-allocation",
+      "label": "Phân bổ & giá vốn thực tế",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:cost-allocation-read",
+          "action": "read",
+          "label": "Phân bổ & giá vốn thực tế — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "lot-expiry",
+      "label": "Lô và hạn sử dụng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:lot-expiry-read",
+          "action": "read",
+          "label": "Xem lô & hạn dùng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "gift",
+      "label": "Quà tặng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:gift-read",
+          "action": "read",
+          "label": "Xem quà tặng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "report-purchase-detail",
+      "label": "Sổ chi tiết mua hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:report-purchase-detail-read",
+          "action": "read",
+          "label": "Sổ chi tiết mua hàng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "mua-hang:report-purchase-detail-print",
+          "action": "print",
+          "label": "Sổ chi tiết mua hàng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "mua-hang:report-purchase-detail-export",
+          "action": "export",
+          "label": "Sổ chi tiết mua hàng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-summary-by-item",
+      "label": "Tổng hợp mua hàng theo mặt hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:report-summary-by-item-read",
+          "action": "read",
+          "label": "Tổng hợp mua hàng theo mặt hàng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "mua-hang:report-summary-by-item-print",
+          "action": "print",
+          "label": "Tổng hợp mua hàng theo mặt hàng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "mua-hang:report-summary-by-item-export",
+          "action": "export",
+          "label": "Tổng hợp mua hàng theo mặt hàng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-summary-by-branch",
+      "label": "Tổng hợp mua hàng theo chi nhánh",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:report-summary-by-branch-read",
+          "action": "read",
+          "label": "Tổng hợp mua hàng theo chi nhánh — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "mua-hang:report-summary-by-branch-print",
+          "action": "print",
+          "label": "Tổng hợp mua hàng theo chi nhánh — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "mua-hang:report-summary-by-branch-export",
+          "action": "export",
+          "label": "Tổng hợp mua hàng theo chi nhánh — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-summary-by-group",
+      "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:report-summary-by-group-read",
+          "action": "read",
+          "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "mua-hang:report-summary-by-group-print",
+          "action": "print",
+          "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "mua-hang:report-summary-by-group-export",
+          "action": "export",
+          "label": "Tổng hợp mua hàng theo ngành, nhãn, nhóm hàng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "order-match",
+      "label": "Tình hình thực hiện đơn mua hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:order-match-read",
+          "action": "read",
+          "label": "Xem đối chiếu đơn đặt ↔ phiếu nhập",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "report-activity-log",
+      "label": "Nhật ký thao tác mua hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:report-activity-log-read",
+          "action": "read",
+          "label": "Nhật ký thao tác mua hàng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "mua-hang:report-activity-log-print",
+          "action": "print",
+          "label": "Nhật ký thao tác mua hàng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "mua-hang:report-activity-log-export",
+          "action": "export",
+          "label": "Nhật ký thao tác mua hàng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-policy-detail",
+      "label": "Chi tiết chính sách mua hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:report-policy-detail-read",
+          "action": "read",
+          "label": "Chi tiết chính sách mua hàng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "mua-hang:report-policy-detail-print",
+          "action": "print",
+          "label": "Chi tiết chính sách mua hàng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "mua-hang:report-policy-detail-export",
+          "action": "export",
+          "label": "Chi tiết chính sách mua hàng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "stock-ledger",
+      "label": "Sổ kho theo mặt hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:stock-ledger-read",
+          "action": "read",
+          "label": "Xem sổ kho theo mặt hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "stock",
+      "label": "Tồn kho theo mặt hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:stock-read",
+          "action": "read",
+          "label": "Xem tồn kho theo mặt hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "contract",
+      "label": "Hợp đồng mua hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:purchase-price-update",
+          "action": "purchase-price-update",
+          "label": "Thêm / sửa / xoá mặt hàng & giá mua NCC (còn cần quyền danh mục)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:contract-read",
+          "action": "read",
+          "label": "Xem hợp đồng mua hàng và công nợ theo hợp đồng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:contract-update",
+          "action": "update",
+          "label": "Thêm / sửa / thanh lý hợp đồng mua hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:contract-approve",
+          "action": "approve",
+          "label": "Duyệt / từ chối hợp đồng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "policy",
+      "label": "Quản lý chính sách thương mại nhà cung cấp",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:policy-read",
+          "action": "read",
+          "label": "Xem chính sách mua hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:policy-create",
+          "action": "create",
+          "label": "Thêm chính sách mua hàng (còn cần quyền danh mục)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:policy-update",
+          "action": "update",
+          "label": "Sửa chính sách mua hàng, điều chuyển hạn mức (còn cần quyền danh mục)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:policy-delete",
+          "action": "delete",
+          "label": "Xoá chính sách mua hàng chưa áp (còn cần quyền danh mục)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "mua-hang:policy-approve",
+          "action": "approve",
+          "label": "Duyệt / bỏ duyệt, ngừng / áp lại chính sách mua hàng",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "opening-data",
+      "label": "Nhập dữ liệu khởi đầu",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:opening-data-read",
+          "action": "read",
+          "label": "Xem màn nhập dữ liệu khởi đầu",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:opening-data-import",
+          "action": "import",
+          "label": "Ghi dữ liệu khởi đầu: giá mua, cân tồn, tồn max (còn cần quyền danh mục)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "setting",
+      "label": "Cài đặt mua hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:setting-read",
+          "action": "read",
+          "label": "Xem cài đặt mua hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:setting-update",
+          "action": "update",
+          "label": "Lưu cài đặt mua hàng (còn cần quyền cấu hình)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write",
+          "requires": "settings:write"
+        }
+      ]
+    },
+    {
+      "key": "ai",
+      "label": "Cấu hình AI",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:ai-read",
+          "action": "read",
+          "label": "Xem cấu hình AI, lịch sử nhận diện, mẫu học (HT21)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        },
+        {
+          "key": "mua-hang:ai-config-update",
+          "action": "config-update",
+          "label": "Sửa cấu hình AI, đặt khoá API, mẫu học (HT21)",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        },
+        {
+          "key": "mua-hang:ai-recognize",
+          "action": "recognize",
+          "label": "Nhận diện văn bản (hợp đồng…) từ bản scan bằng AI",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "variant",
+      "label": "Tách / gộp mã con khi đặt hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:variant-read",
+          "action": "read",
+          "label": "Xem biến thể mặt hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "mua-hang:variant-update",
+          "action": "update",
+          "label": "Lưu biến thể mặt hàng (còn cần quyền cấu hình)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    },
+    {
+      "key": "report-item-cost-analysis",
+      "label": "Phân tích hàng hoá và giá vốn",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:report-item-cost-analysis-read",
+          "action": "read",
+          "label": "Phân tích hàng hoá và giá vốn — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "mua-hang:report-item-cost-analysis-print",
+          "action": "print",
+          "label": "Phân tích hàng hoá và giá vốn — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "mua-hang:report-item-cost-analysis-export",
+          "action": "export",
+          "label": "Phân tích hàng hoá và giá vốn — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "overview",
+      "label": "Tổng quan và dữ liệu mẫu",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:overview-read",
+          "action": "read",
+          "label": "Tổng quan và dữ liệu mẫu — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "documents:read"
+        }
+      ]
+    },
+    {
+      "key": "shared",
+      "label": "Dùng chung, cửa nạp, khoá máy ngoài",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "mua-hang:purchase-voucher-read",
+          "action": "purchase-voucher-read",
+          "label": "Xem phiếu mua hàng",
+          "risk": "low",
+          "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+        },
+        {
+          "key": "mua-hang:purchase-voucher-create",
+          "action": "purchase-voucher-create",
+          "label": "Lập / sửa phiếu mua hàng (cửa nạp chứng từ)",
+          "risk": "low",
+          "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+        },
+        {
+          "key": "mua-hang:purchase-voucher-cancel",
+          "action": "purchase-voucher-cancel",
+          "label": "Huỷ phiếu mua hàng",
+          "risk": "low",
+          "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+        },
+        {
+          "key": "mua-hang:supplier-return-read",
+          "action": "supplier-return-read",
+          "label": "Xem phiếu trả hàng nhà cung cấp",
+          "risk": "low",
+          "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+        },
+        {
+          "key": "mua-hang:supplier-return-create",
+          "action": "supplier-return-create",
+          "label": "Lập / sửa phiếu trả hàng nhà cung cấp (cửa nạp chứng từ)",
+          "risk": "low",
+          "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+        },
+        {
+          "key": "mua-hang:supplier-return-cancel",
+          "action": "supplier-return-cancel",
+          "label": "Huỷ phiếu trả hàng nhà cung cấp",
+          "risk": "low",
+          "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
+        }
+      ]
+    }
+  ]
+}

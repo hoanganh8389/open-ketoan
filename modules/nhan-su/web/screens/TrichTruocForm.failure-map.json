@@ -18,7 +18,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Xem: nhan-su:thuong-xem. Lập phiếu (ghi sổ ngay): :thuong-lap. Huỷ phiếu (đảo bút toán): :thuong-duyet. Không quyền → ẩn nút; máy chủ 403."
+      "answer": "Xem: nhan-su:bonus-read. Lập phiếu (ghi sổ ngay): :thuong-lap. Huỷ phiếu (đảo bút toán): :thuong-duyet. Không quyền → ẩn nút; máy chủ 403."
     },
     {
       "id": "Q-CHUNG-02",

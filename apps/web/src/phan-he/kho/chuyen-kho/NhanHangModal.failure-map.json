@@ -19,7 +19,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được nhận hàng? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Quyền 'nhan' của màn KHO01 (kho:chuyen-kho-nhan). Không quyền: nút Nhận ẩn (useThaoTac); máy chủ chặn FORBIDDEN."
+      "answer": "Nút 'receive' của màn KHO01 (kho:transfer-receive). Không quyền: nút Nhận ẩn (useScreenActions); máy chủ chặn FORBIDDEN."
     },
     {
       "id": "Q-CHUNG-02",

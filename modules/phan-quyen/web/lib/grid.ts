@@ -50,8 +50,8 @@ const CORE_PLACE: Record<string, { tab: GridTab; group: string; row: string; col
   'devtools:read': { tab: 'tien-ich', group: 'Hệ thống', row: 'Bàn điều tra (nhà phát triển)', col: 'xem' },
 };
 
-const OP_COL: Record<string, GridCol> = { xem: 'xem', lap: 'lap', huy: 'huy', xuat: 'xuat' };
-const DOC_KEY_RE = /^([a-z][a-z0-9-]*):([a-z0-9-]+)-(xem|lap|huy|xuat)$/;
+const OP_COL: Record<string, GridCol> = { read: 'xem', create: 'lap', cancel: 'huy', export: 'xuat' };
+const DOC_KEY_RE = /^([a-z][a-z0-9-]*):([a-z0-9-]+)-(read|create|cancel|export)$/;
 
 /** Tên chức năng từ nhãn quyền: bỏ động từ đầu ("Xem", "Lập / sửa", "Huỷ", "Xuất Excel") và phần ngoặc cuối. */
 function rowLabelOf(label: string): string {
@@ -79,7 +79,7 @@ export function buildGrid(perms: readonly MatrixPermission[], tab: GridTab, quer
     let row = g.rows.find((r) => r.key === place.rowKey);
     if (!row) g.rows.push((row = { key: place.rowKey, label: place.row, cells: {} }));
     // Dòng chứng từ: tên lấy từ quyền Xem nếu có (nhãn gọn nhất).
-    if (doc && doc[3] === 'xem') row.label = rowLabelOf(p.label);
+    if (doc && doc[3] === 'read') row.label = rowLabelOf(p.label);
     (row.cells[place.col] ??= []).push(p);
   }
   const out = [...groups.values()].map((g) => ({

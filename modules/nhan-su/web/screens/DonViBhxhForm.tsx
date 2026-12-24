@@ -116,7 +116,7 @@ export function DonViBhxhForm({ unit, list, onClose, onDone }: { unit: InsUnit |
   );
 }
 
-/** Khối "Đơn vị BHXH" trên NSU09: danh sách + nút thêm / sửa (quyền nhan-su:don-vi-bhxh-sua). */
+/** Khối "Đơn vị BHXH" trên NSU09: danh sách + nút thêm / sửa (quyền nhan-su:insurance-unit-update). */
 export function DonViBhxhPanel() {
   const api = useApi();
   const can = useCan();

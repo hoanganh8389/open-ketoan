@@ -29,6 +29,7 @@ const qtyCol = (key: keyof LedgerRow & string, header: string, cls: string, titl
 // [2026-11-27 kiennt] NT-MH-026 — cột SỐ LƯỢNG TỒN (tồn đầu / tồn cuối / tồn) không có thì ghi 0, không để trống (đóng góp)
 const tonCol = (key: keyof LedgerRow & string, header: string, cls: string, title?: string): Column<LedgerRow> => ({ ...qtyCol(key, header, cls, title), showZero: true, value: (r) => Number(r[key] ?? 0) });
 
+// [2026-12-22 09:05 PM Võ Hoàng] S047-54 — MH24 / MH25 chỉ chạy khi bấm: nút "Xem báo cáo" trên thanh (FilterLayout `xemBaoCao`) (đóng góp)
 export function SoKhoTheoMatHangPage() {
   const [f, setF] = useState({ from: monthStart(), to: today(), branchCodes: '', warehouseCodes: '', search: '' });
   const [d, setD] = useState({ from: f.from, to: f.to, search: '' });
@@ -59,7 +60,7 @@ export function SoKhoTheoMatHangPage() {
   return (
     <>
       <PageHeader title="Sổ kho theo mặt hàng" code="MH24" helpKey="mua-hang-bao-cao-kho" subtitle="Mỗi mặt hàng: tồn đầu, nhập, nhập lại, nhập / xuất nội bộ, xuất bán, xuất trả, xuất điều chỉnh, SL điều chỉnh ±, khác, tồn cuối — theo chi nhánh / mã kho đã chọn" />
-      <FilterLayout filters={<form className="rp-form" onSubmit={(e) => { e.preventDefault(); set({ from: d.from, to: d.to, search: d.search.trim() }); setRan(true); }}>
+      <FilterLayout xemBaoCao filters={<form className="rp-form" onSubmit={(e) => { e.preventDefault(); set({ from: d.from, to: d.to, search: d.search.trim() }); setRan(true); }}>
         <DateRange from={d.from} to={d.to} onChange={(a, b) => setD({ ...d, from: a, to: b })} />
         <BranchSelect value={f.branchCodes} onChange={(branchCodes) => set({ branchCodes })} warehouses={{ value: f.warehouseCodes, onChange: (warehouseCodes) => set({ warehouseCodes }) }} />
         <ChonNhomHang value={nhom} onChange={setNhom} />
@@ -109,7 +110,7 @@ export function TonKhoTheoMatHangPage() {
   return (
     <>
       <PageHeader title="Tồn kho theo mặt hàng" code="MH25" helpKey="mua-hang-bao-cao-kho" subtitle="Tồn theo từng kho: số lượng, đơn giá, thành tiền, hàng đi đường, tồn max / min theo kho, SL cần nhập" />
-      <FilterLayout filters={<form className="rp-form" onSubmit={(e) => { e.preventDefault(); set({ to: d.to, search: d.search.trim() }); setRan(true); }}>
+      <FilterLayout xemBaoCao filters={<form className="rp-form" onSubmit={(e) => { e.preventDefault(); set({ to: d.to, search: d.search.trim() }); setRan(true); }}>
         <DenNgay value={d.to} onChange={(v) => setD({ ...d, to: v })} />
         <BranchSelect value={f.branchCodes} onChange={(branchCodes) => set({ branchCodes })} warehouses={{ value: f.warehouseCodes, onChange: (warehouseCodes) => set({ warehouseCodes }) }} />
         <ChonNhomHang value={nhom} onChange={setNhom} />

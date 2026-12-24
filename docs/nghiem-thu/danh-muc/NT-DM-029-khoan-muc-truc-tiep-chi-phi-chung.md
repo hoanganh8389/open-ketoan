@@ -142,7 +142,7 @@ Phiếu ngày 28/10 không hiện (ngoài kỳ; không có cài đặt ngày áp
 | 3 | Đổi tài khoản / loại của khoản mục đã dùng trên chứng từ | Cho đổi, ghi nhật ký (lịch sử danh mục sẵn có); chứng từ cũ không bị sửa, báo cáo tính lại theo giá trị mới |
 | 4 | Khoản mục trực tiếp shop, đơn vị là kho tổng | Hiện ở báo cáo như bước 4 (không phải cửa hàng). Bộ phận online khai loại Cửa hàng thì theo #5 |
 | 5 | Khoản mục trực tiếp shop, đơn vị là cửa hàng đã tích "Không nhận phân bổ chi phí chung" | Cho ghi (chi phí trực tiếp của chính đơn vị đó) |
-| 6 | Kế toán thường chấp nhận dòng | Không thấy nút; gọi API thì chặn: không đủ quyền (cần `ke-toan:phan-bo-duyet`) |
+| 6 | Kế toán thường chấp nhận dòng | Không thấy nút; gọi API thì chặn: không đủ quyền (cần `ke-toan:allocation-approve`) |
 | 7 | Phân bổ TK 242 (ACC31) / khấu hao ra dòng Nợ 641 / 642 không có khoản mục | Thẻ tài sản / CCDC / CPTT đã có khoản mục thì mang sang; thiếu thì hiện trong báo cáo, không chặn bút toán tự động |
 | 8 | Bỏ ghi chứng từ đã nằm trong báo cáo | Dòng biến mất khỏi báo cáo |
 

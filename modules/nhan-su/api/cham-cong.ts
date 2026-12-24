@@ -220,7 +220,7 @@ export async function lapBangCong(ctx: ActionContext, i: LapCongInput) {
 
 type VersionIn = { id: string; version: number };
 
-/** Đọc + khoá bảng công; lõi (documents/bang-cong.workflow.yaml) quyết định chuyển `verb`; rồi kiểm phiên bản. */
+/** Đọc + khoá bảng công; lõi (vòng đời nhan-su.bang-cong ở modules/phan-quyen/permissions/nhan-su.json) quyết định chuyển `verb`; rồi kiểm phiên bản. */
 // [2026-12-14 03:55 PM khanhtd] PHASE-044 — Framework-First: chốt / mở lại / huỷ bảng công đi Workflow lõi (đóng góp)
 async function lockTs(ctx: ActionContext, tx: Tx, i: VersionIn, verb: 'chot' | 'mo-lai' | 'huy' | 'sua', reason?: string): Promise<TimesheetRow> {
   const t = await getTimesheet(tx, i.id, true);
@@ -392,7 +392,7 @@ export async function lapDonTu(ctx: ActionContext, i: DonTuIn) {
   });
 }
 
-/** Đọc + khoá đơn; lõi (documents/don-tu.workflow.yaml) quyết định chuyển `verb` — kể cả người lập không tự duyệt (NS_DT_SOD); rồi kiểm phiên bản. */
+/** Đọc + khoá đơn; lõi (vòng đời nhan-su.don-tu ở modules/phan-quyen/permissions/nhan-su.json) quyết định chuyển `verb` — kể cả người lập không tự duyệt (NS_DT_SOD); rồi kiểm phiên bản. */
 // [2026-12-14 03:55 PM khanhtd] PHASE-044 — Framework-First: duyệt / từ chối / huỷ đơn đi Workflow lõi, tách nhiệm do lõi chặn (đóng góp)
 async function lockReq(ctx: ActionContext, tx: Tx, i: VersionIn, verb: 'duyet' | 'tu-choi' | 'huy', reason?: string): Promise<RequestRow> {
   const r = await getRequest(tx, i.id, true);

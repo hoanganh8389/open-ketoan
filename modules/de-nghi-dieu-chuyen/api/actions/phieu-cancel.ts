@@ -6,7 +6,7 @@ import { branchOfClaim } from '../store.js';
 
 export default defineAction({
   id: 'de-nghi-dieu-chuyen.phieu.cancel', title: 'Huỷ đề nghị điều chuyển', tags: ['Đề nghị điều chuyển'],
-  permission: 'de-nghi-dieu-chuyen:lap', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+  permission: 'de-nghi-dieu-chuyen:request-create', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'FORBIDDEN'],
   input: z.object({ id: z.string().trim().min(1).max(32), branchCode: z.string().trim().max(32).optional(), reason: z.string().trim().max(500).default('') }),
   output: z.record(z.string(), z.unknown()),

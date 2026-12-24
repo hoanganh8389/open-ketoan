@@ -30,8 +30,8 @@ export function oNhom(m: Pick<MatrixData, 'cells'>, roleId: string): (perm: stri
 }
 
 /** Dựng bảng so sánh: nhóm theo khối / chức năng, đếm khác biệt; `chiKhac` bỏ dòng giống nhau (và nhóm rỗng). */
-export function dungSoSanh(screens: readonly ManHinhDef[], perms: readonly MatrixPermission[], cot: readonly CotSoSanh[], opt: { chiKhac?: boolean; q?: string } = {}): NhomSoSanh[] {
-  const khoi: Khoi[] = dungBangQuyen(screens, perms, { q: opt.q });
+export function dungSoSanh(screens: readonly ManHinhDef[], perms: readonly MatrixPermission[], cot: readonly CotSoSanh[], opt: { chiKhac?: boolean; q?: string; thuTu?: readonly string[] } = {}): NhomSoSanh[] {
+  const khoi: Khoi[] = dungBangQuyen(screens, perms, { q: opt.q, thuTu: opt.thuTu });
   const out: NhomSoSanh[] = [];
   for (const k of khoi) {
     const nhanCot = new Map(k.cot.flatMap((c) => c.ops.map((op) => [op, c.label] as const)));

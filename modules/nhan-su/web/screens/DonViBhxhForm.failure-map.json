@@ -19,7 +19,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Xem: nhan-su:chi-luong-xem. Thêm / sửa: nhan-su:don-vi-bhxh-sua (chủ đơn vị, kế toán trưởng). Không quyền → ẩn nút, máy chủ 403. Phải có quyền chi nhánh với mọi chi nhánh của đơn vị."
+      "answer": "Xem: nhan-su:salary-payment-read. Thêm / sửa: nhan-su:insurance-unit-update (chủ đơn vị, kế toán trưởng). Không quyền → ẩn nút, máy chủ 403. Phải có quyền chi nhánh với mọi chi nhánh của đơn vị."
     },
     {
       "id": "Q-CHUNG-02",
@@ -133,7 +133,7 @@
       "action": "them",
       "code": "FORBIDDEN",
       "level": "block",
-      "when": "Kế toán (không có nhan-su:don-vi-bhxh-sua) khai đơn vị",
+      "when": "Kế toán (không có nhan-su:insurance-unit-update) khai đơn vị",
       "target": {
         "kind": "state"
       },

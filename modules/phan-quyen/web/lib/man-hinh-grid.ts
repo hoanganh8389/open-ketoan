@@ -1,6 +1,6 @@
 // [2026-11-14 05:30 PM kiennt] PHASE-028 — HT12 lưới theo màn hình đăng ký (mỗi màn một dòng), chế độ Cơ bản / Chi tiết, vai trò Hạn chế tick = Cấm (đóng góp)
 /**
- * Lưới "Sửa vai trò" theo SỔ ĐĂNG KÝ MÀN (`GET /api/v1/man-hinh`): thẻ = nhóm menu (Kho, Quỹ, Mua hàng…), mỗi màn một dòng, cột cố định
+ * Lưới "Sửa vai trò" theo dòng của danh mục quyền (`GET /api/v1/permissions`, lib/permission-rows.tsx): thẻ = nhóm menu (Kho, Quỹ, Mua hàng…), mỗi màn một dòng, cột cố định
  * Xem / Thêm / Sửa / Xoá-Huỷ / Duyệt / Xuất, nút riêng (Ghi nhận, Nhận hàng…) ở cột Khác cùng dòng. Quyền không thuộc màn nào (quyền Core,
  * quyền cửa nạp…) vào thẻ "Quyền chung" — xếp như lưới cũ (`buildGrid`). Hàm thuần — màn chỉ vẽ và gửi.
  */
@@ -8,7 +8,7 @@ import { buildGrid, GRID_COLS, GRID_TABS, type GridGroup } from './grid';
 import { explainCell, matchPattern, type MatrixData, type MatrixPermission, type MatrixRole, type RoleDetail } from './matrix';
 import type { GridOp, GridPlan } from './grid';
 
-/** Một màn trong sổ đăng ký (đúng hình `GET /api/v1/man-hinh`). */
+/** Một dòng bảng quyền (nhóm quyền của danh mục, lib/permission-rows.tsx). */
 /** `goc`: quyền gốc rủi ro cao lệnh vẫn đòi — Cho quyền chi tiết chưa đủ, phải kèm quyền này. */
 export interface ManHinhThaoTac { quyen: string; nhan: string; loai: 'xem' | 'ghi' | 'huy' | 'xuat'; goc?: string }
 export interface ManHinhDef { key: string; ma: string; nhom: string; nhan: string; duongDan: string; thaoTac: Record<string, ManHinhThaoTac> }
@@ -24,7 +24,7 @@ export const SCREEN_COLS: Col[] = [
   { key: 'khac', label: 'Khác' },
 ];
 /** Thao tác đăng ký → cột; thao tác khác vào "Khác". */
-const TT_COL: Record<string, string> = { xem: 'xem', them: 'them', sua: 'sua', huy: 'xoa', xoa: 'xoa', duyet: 'duyet', xuat: 'xuat' };
+const TT_COL: Record<string, string> = { read: 'xem', create: 'them', update: 'sua', cancel: 'xoa', delete: 'xoa', approve: 'duyet', export: 'xuat' };
 
 /** `nut`: khoá quyền → tên nút trên màn ("Thêm", "Ghi nhận chênh lệch") để tóm tắt ngắn. */
 export interface Row { key: string; ma: string; label: string; cells: Record<string, MatrixPermission[]>; nut: Record<string, string>; goc?: Record<string, string> }

@@ -25,7 +25,7 @@ Dùng cho bán buôn, bán nợ, bán ngoài quầy — những phiếu kế to�
 
 ## Loại bán: Bán lẻ / Bán buôn (NT-BH-079)
 <!-- [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: ô Loại bán trên phiếu bán (đóng góp) -->
-- Ô **Loại bán** cạnh ô Kênh bán: *Bán lẻ* (mặc định) / *Bán buôn*. Chọn *Bán buôn* cần quyền **Lập phiếu bán buôn** (`phieu-ban:ban-buon`); không có quyền thì ô khoá, gửi API Bán buôn bị từ chối (403).
+- Ô **Loại bán** cạnh ô Kênh bán: *Bán lẻ* (mặc định) / *Bán buôn*. Chọn *Bán buôn* cần quyền **Lập phiếu bán buôn** (`phieu-ban:wholesale`); không có quyền thì ô khoá, gửi API Bán buôn bị từ chối (403).
 - Nút **Áp khuyến mại** gửi loại đơn theo Loại bán (*bán lẻ* / *bán sỉ*): chương trình BH18 tick "chỉ bán sỉ" chỉ áp cho phiếu Bán buôn. Đổi Loại bán sau khi áp → nhắc áp lại.
 - Ghi / Duyệt: phiếu mang dòng khuyến mại của chương trình có điều kiện Loại đơn không khớp → báo ở ô Loại bán (`field: saleType`), không ghi.
 - Duyệt phiếu Bán buôn: chứng từ ghi sổ mang **Lý do xuất bán buôn** khai ở BH20 › Cài đặt (trống = lý do mặc định). Danh sách có cột **Loại bán**; API lọc `saleType=wholesale`.
@@ -42,10 +42,10 @@ Dùng cho bán buôn, bán nợ, bán ngoài quầy — những phiếu kế to�
 - Phiếu có quà / giảm theo chương trình có hạn mức (BH12): hạn mức cửa hàng tự trừ khi phiếu vào sổ.
 - Cửa hàng đã chọn **kho quà** (loại KKM) ở *Cài đặt bán hàng (BH17)*: dòng quà tự vào kho quà, dòng bán theo kho xuất của phiếu — quà cùng mã hàng bán vẫn tách tồn hai kho. Bật *Chặn bán quá tồn* thì quà kiểm tồn kho quà, hàng bán kiểm tồn kho xuất, không cộng chung. Kho quà khai sai (không phải KKM, khác cửa hàng, ngừng dùng) → báo khi lưu / duyệt. <!-- [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-028 (đóng góp) -->
 
-## Duyệt, bỏ duyệt
+## Duyệt, lập điều chỉnh, huỷ
 
 - **Duyệt**: phiếu vào sổ — ghi ngay, hoặc chờ kế toán duyệt ở Trạm chứng từ ACC14 theo *Cài đặt bán hàng (BH17)*. Phiếu đã duyệt không sửa, không xoá.
-- **Bỏ duyệt**: phần mềm đảo bút toán (ghi số âm), phiếu về nháp để sửa; duyệt lại là ghi bút toán mới. Phiếu bán đã có phiếu trả đã duyệt thì phải bỏ duyệt phiếu trả trước.
+- Phiếu đã ghi sổ — chỉ xem; sửa bằng **Lập điều chỉnh**, huỷ bằng **Huỷ** (phần mềm đảo bút toán, ghi số âm). Phiếu bán đã có phiếu trả đã duyệt thì phải huỷ phiếu trả trước.
 
 ## Hàng bán trả lại
 

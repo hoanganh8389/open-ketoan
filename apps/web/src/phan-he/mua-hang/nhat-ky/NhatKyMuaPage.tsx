@@ -27,6 +27,10 @@ export const EVENT: Record<string, [string, string]> = {
   doc_saved: ['Ghi phiếu', 'badge-gray'], doc_submitted: ['Gửi duyệt', 'badge-gray'], doc_approved: ['Duyệt phiếu', 'badge-ok'], doc_unapproved: ['Bỏ duyệt', 'badge-gray'], doc_adjust_started: ['Lập điều chỉnh', 'badge-warn'], doc_adjust_cancelled: ['Huỷ điều chỉnh', 'badge-gray'], doc_cancelled: ['Huỷ phiếu', 'badge-gray'], demo_seeded: ['Nạp dữ liệu mẫu', 'badge-gray'], demo_cleared: ['Xoá dữ liệu mẫu', 'badge-gray'], demo_warehouses: ['Thêm kho chi nhánh mẫu', 'badge-gray'],
   invoice_created: ['Thêm hoá đơn NCC', 'badge-info'], invoice_updated: ['Sửa hoá đơn NCC', 'badge-info'], invoice_cancelled: ['Huỷ hoá đơn NCC', 'badge-gray'], invoice_imported: ['Nhập hoá đơn NCC', 'badge-info'],
   invoice_scanned: ['Quét hoá đơn (AI)', 'badge-info'], alias_learned: ['Học mã hàng NCC', 'badge-ok'], alias_deleted: ['Xoá mã đã học', 'badge-gray'],
+  // [2026-12-23 05:15 PM Nguyễn Văn Thủy] LOI-HDSD-#68 — tên tiếng Việt cho các sự kiện còn hiện mã kỹ thuật (đóng góp)
+  invoice_attached: ['Gắn hoá đơn vào phiếu', 'badge-info'], invoice_added: ['Thêm hoá đơn vào phiếu', 'badge-info'], invoice_removed: ['Gỡ hoá đơn khỏi phiếu', 'badge-gray'], doc_created: ['Lập phiếu', 'badge-gray'],
+  policy_created: ['Thêm chính sách', 'badge-info'], policy_approved: ['Duyệt chính sách', 'badge-ok'], policy_step_approved: ['Duyệt một cấp chính sách', 'badge-ok'], policy_unapproved: ['Bỏ duyệt chính sách', 'badge-gray'], policy_deleted: ['Xoá chính sách', 'badge-gray'],
+  luu_loi: ['Lưu phiếu lỗi', 'badge-warn'],
 };
 const money = (v: unknown) => num(Number(v ?? 0));
 const daDao = (d: Record<string, any>) => (Array.isArray(d.cancelled) && d.cancelled.length ? ` (đã đảo bút toán ${d.cancelled.join(', ')})` : '');

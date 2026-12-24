@@ -221,3 +221,14 @@ describe('NT-BH-125 — phiếu Z không có dòng thuế', () => {
     expect((await tk('BL-Z2')).some((a) => a.startsWith('3331'))).toBe(true);
   });
 });
+
+// [2026-12-23 04:15 PM Nguyễn Văn Thủy] LOI-HDSD-#5 — dòng xuất ghi số lô có sẵn, để trống hạn dùng: trừ vào lô cùng số lô, không tạo lô mới âm (đóng góp)
+describe('LOI-HDSD-#5 — xuất ghi số lô, trống hạn dùng', () => {
+  it('trừ lô QT có sẵn (HSD 31/10/2028), không sinh lô QT không hạn tồn âm', async () => {
+    ok(await purchase('NM-QT1', D(10), [{ sku: 'LO-QT', name: 'Bia lon QT', qty: 4, lotNo: 'QT2612', expDate: '2028-10-31' }]));
+    ok(await sale('BL-QT1', D(11), [{ sku: 'LO-QT', name: 'Bia lon QT', qty: 1, lotNo: 'QT2612' }]));
+    const ls = await lots('LO-QT');
+    expect(ls.filter((l) => l.lotNo === 'QT2612')).toHaveLength(1);
+    expect(byNo(ls, 'QT2612')).toMatchObject({ expDate: '2028-10-31', stock: 3 });
+  });
+});

@@ -17,7 +17,7 @@ import { api, errorText } from '@/lib/api';
 import { monthStart, today } from '../du-lieu';
 import { fold, num, qtyFmt, stockApi, useHierarchy, type TransferRequest, type TransferSuggest, type TransferSuggestLine } from './api';
 import { useMotChiNhanh } from './chung';
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 // [2026-11-26 kiennt] NT-MH-022 — bảng tham số + thanh lọc chuẩn (Chi nhánh · Kỳ) như MH11 / MH17 (đóng góp)
 // [2026-12-15 01:50 AM Võ Hoàng] PHASE-047 S047-32 — bố cục chung như MH11: một thẻ, hàng thẻ TheDanhSach (Đề xuất chuyển · Đề nghị đã chốt) thay nút chuyển dạng đoạn; mỗi thẻ một ThanhDanhSach (Chi nhánh · Kỳ · lọc | Chốt đề nghị · Xuất Excel · Cột), bảng gọn; bỏ FilterLayout (đóng góp)
 import { BangNho, TheDanhSach, ThanhDanhSach, useBoLoc, useChonDong, useNutBang } from '@/components/khung';
@@ -59,7 +59,7 @@ export function ChuyenShopPage() {
 
 function DeXuat({ parent, cn, onDone }: { parent: string; cn: NguonCN; onDone: () => void }) {
   const qc = useQueryClient();
-  const tt = useThaoTac('mua-hang.chuyen-shop'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Chốt đề nghị theo thao tác "them" của màn MH19 (đóng góp)
+  const tt = useScreenActions('mua-hang.chuyen-shop'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Chốt đề nghị theo thao tác "them" của màn MH19 (đóng góp)
   const [wh, setWh] = useState('');
   const [edit, setEdit] = useState<Record<string, number>>({});
   const [off, setOff] = useState<Record<string, boolean>>({});
@@ -153,7 +153,7 @@ function DeXuat({ parent, cn, onDone }: { parent: string; cn: NguonCN; onDone: (
       {/* [2026-11-26 kiennt] NT-MH-024 — thanh công cụ theo bố cục MH02: Đề xuất / Đã chốt · Hiện ▾ · ô Tìm · Tuỳ chọn chia ▾ (kho xuất, shop, làm tròn,
           khi kho không đủ) · Xuất Excel · Chốt đề nghị; dưới là tab kho nhận (đóng góp) */}
       <ThanhDanhSach huongDan="mua-hang-chuyen-shop" chiNhanh={cn} lamMoi={() => void q.refetch()} bang={nb} inDs={false}
-        them={tt.them ? { chinh: { key: 'chot', label: ['Chốt đề nghị (', shops.size, ' shop · ', picked.length, ' dòng', picked.length ? ` · SL ${qtyFmt(sumQty)}` : '', ')'].join(''), onClick: () => { if (picked.length && !busy && !over.length) void commit(); } }, luaChon: [] } : undefined}
+        them={tt.create ? { chinh: { key: 'chot', label: ['Chốt đề nghị (', shops.size, ' shop · ', picked.length, ' dòng', picked.length ? ` · SL ${qtyFmt(sumQty)}` : '', ')'].join(''), onClick: () => { if (picked.length && !busy && !over.length) void commit(); } }, luaChon: [] } : undefined}
         boLoc={bl.boLoc(<>
           <div className="field"><label title="Lọc nhanh các dòng đề xuất">Hiện</label><select className="select input" value={bl.nhap.quick} onChange={(e) => bl.dat('quick', e.target.value as '' | 'short')}>
             <option value="">Tất cả dòng ({soTheoNgonNgu(lines.length)})</option>
@@ -202,7 +202,7 @@ function DaChot({ parent, cn, from, to, onKy }: { parent: string; cn: NguonCN; f
   const nb = useNutBang();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const tt = useThaoTac('mua-hang.chuyen-shop'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Huỷ / Mở lại / Đã lên phiếu theo thao tác màn MH19 (đóng góp)
+  const tt = useScreenActions('mua-hang.chuyen-shop'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Huỷ / Mở lại / Đã lên phiếu theo thao tác màn MH19 (đóng góp)
   const [status, setStatus] = useState('open');
   // [2026-12-15 10:22 AM Võ Hoàng] PHASE-047 — S047-38: §3g — Trạng thái từ `trai` vào ngăn Bộ lọc; ô tích chọn dòng, mở đề nghị trên thanh "Đã chọn" (đóng góp)
   const bl = useBoLoc({ status }, (v) => setStatus(v.status), { status: 'open' });
@@ -242,12 +242,12 @@ function DaChot({ parent, cn, from, to, onKy }: { parent: string; cn: NguonCN; f
       {err && <div className="alert alert-bad" style={{ margin: '0 12px 8px' }}>{err}</div>}
       {q.isLoading ? <Loading /> : <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} rows={q.data ?? []} columns={[ch.cot, ...cols]} rowKey={(r) => r.id} storageKey="chuyen-shop-da-chot" onRowClick={setOpen} exportName={`de-nghi-chuyen-${parent}`} emptyText="Chưa có đề nghị nào trong khoảng ngày này." />}
       {open && <Modal wide title={`Đề nghị chuyển ${open.code} → ${open.toBranch} ${open.toName}`} onClose={() => setOpen(null)} footer={<>
-        {open.status === 'open' && tt.huy && <button className="btn btn-danger" style={{ marginRight: 'auto' }} onClick={() => void act(open, 'cancel')}>Huỷ đề nghị</button>}
-        {open.status !== 'open' && tt.xong && <button className="btn" style={{ marginRight: 'auto' }} onClick={() => void act(open, 'reopen')}>Mở lại</button>}
+        {open.status === 'open' && tt.cancel && <button className="btn btn-danger" style={{ marginRight: 'auto' }} onClick={() => void act(open, 'cancel')}>Huỷ đề nghị</button>}
+        {open.status !== 'open' && tt.complete && <button className="btn" style={{ marginRight: 'auto' }} onClick={() => void act(open, 'reopen')}>Mở lại</button>}
         <button className="btn" onClick={() => void exportOne(open)}><FileSpreadsheet size={14} /> Xuất Excel</button>
         {/* [2026-11-26 kiennt] NT-MH-019 — lập phiếu chuyển kho (KHO01) điền sẵn theo đề nghị; duyệt xuất xong đề nghị tự sang "Đã lên phiếu" (đóng góp) */}
         {open.status === 'open' && <button className="btn btn-primary" title="Mở Phiếu chuyển kho (KHO01) điền sẵn kho xuất / nhập và dòng hàng theo đề nghị — Ghi và duyệt xuất thì đề nghị tự chuyển Đã lên phiếu" onClick={() => { const r = open; setOpen(null); navigate(`/kho/chuyen-kho?tu-de-nghi=${encodeURIComponent(r.id)}&cn=${encodeURIComponent(r.fromBranch)}`); }}><Truck size={14} /> Lập phiếu chuyển kho</button>}
-        {open.status === 'open' && tt.xong && <button className="btn" onClick={() => void act(open, 'done')}>Đã lên phiếu chuyển</button>}
+        {open.status === 'open' && tt.complete && <button className="btn" onClick={() => void act(open, 'done')}>Đã lên phiếu chuyển</button>}
         <button className="btn" onClick={() => setOpen(null)}>Đóng</button></>}>
         <div className="full muted" style={{ fontSize: 12.5 }}>Từ {open.fromBranch} {open.fromName} (kho {open.fromWarehouse}) · chốt bởi {open.createdBy} lúc {new Date(open.createdAt).toLocaleString('vi-VN')}{open.doneBy ? ` · ${STATUS[open.status].toLowerCase()} bởi ${open.doneBy}` : ''}</div>
         <div className="full">

@@ -139,3 +139,18 @@
 @media (max-width: 900px) { .nh3-cots { grid-template-columns: 1fr; } .nh3-ds { height: 220px; } }
 /* [2026-11-25] thẻ "+ Thêm nhóm mới" dùng khối ba cột DM11: đủ cao để thấy nút thêm ở chân cột */
 .cay-nhom-drop:has(.nh3) { max-height: none; }
+/* [2026-12-23 11:30 PM Nguyễn Văn Thủy] TRIEN-KHAI-DM — số cột theo số cấp nhóm của đơn vị; hơn 3 cấp thì mỗi cột rộng tối thiểu 260px và cuộn ngang (đóng góp) */
+.nh3-cots.nhieu { grid-template-columns: repeat(var(--nh3-so, 3), minmax(260px, 1fr)); overflow-x: auto; padding-bottom: 6px; }
+.nh3-so.l4 { background: #7a3e9d; } .nh3-so.l5 { background: #b4365b; } .nh3-so.l6, .nh3-so.l7, .nh3-so.l8 { background: #55606e; }
+.nh3-cot.l4 .nh3-dong.on { background: #f1e6f7; } .nh3-cot.l5 .nh3-dong.on { background: #fbe4ea; }
+.nh3-cot.l4 .nh3-ma { background: #f1e6f7; color: #6a2f8a; } .nh3-cot.l5 .nh3-ma { background: #fbe4ea; color: #9c2a4c; }
+/* nút công cụ triển khai — nhỏ, mờ, chỉ hiện rõ khi rê chuột */
+.tk-an { border: 0; background: none; padding: 2px; color: var(--ink-400, #9aa3af); opacity: .25; cursor: pointer; line-height: 0; }
+.tk-an:hover { opacity: 1; color: var(--brand-600, #1f66a3); }
+.tk-tab { display: flex; gap: 4px; border-bottom: 1px solid var(--line, #e3e7ee); margin-bottom: 10px; }
+.tk-tab button { border: 0; background: none; padding: 8px 12px; cursor: pointer; font-size: 13px; color: var(--ink-600, #4b5563); border-bottom: 2px solid transparent; }
+.tk-tab button.on { color: var(--brand-600, #1f66a3); border-bottom-color: var(--brand-600, #1f66a3); font-weight: 600; }
+.tk-tom { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; margin: 8px 0; }
+.tk-tom b { font-variant-numeric: tabular-nums; }
+.tk-buoc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.tk-cap { display: grid; grid-template-columns: 60px 1fr 120px; gap: 6px 10px; align-items: center; max-width: 520px; }

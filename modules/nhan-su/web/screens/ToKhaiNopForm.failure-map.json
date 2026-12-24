@@ -18,7 +18,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Xem: nhan-su:thue-tncn-xem và quyền mọi chi nhánh (tờ khai của cả đơn vị). Ghi nhận / huỷ ghi nhận nộp: nhan-su:thue-tncn-duyet (chủ đơn vị, kế toán trưởng). Không quyền → ẩn nút, máy chủ 403."
+      "answer": "Xem: nhan-su:personal-income-tax-read và quyền mọi chi nhánh (tờ khai của cả đơn vị). Ghi nhận / huỷ ghi nhận nộp: nhan-su:personal-income-tax-approve (chủ đơn vị, kế toán trưởng). Không quyền → ẩn nút, máy chủ 403."
     },
     {
       "id": "Q-CHUNG-02",
@@ -149,7 +149,7 @@
       "action": "them",
       "code": "FORBIDDEN",
       "level": "block",
-      "when": "Kế toán (không có nhan-su:thue-tncn-duyet) ghi nhận nộp",
+      "when": "Kế toán (không có nhan-su:personal-income-tax-approve) ghi nhận nộp",
       "target": {
         "kind": "state"
       },

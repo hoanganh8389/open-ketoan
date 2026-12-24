@@ -2,7 +2,7 @@
 // [2026-11-11 12:40 AM Johnny Chu - Chu Hoàng Anh] PHASE-034 — B5a (S034-8): SC-DEV-2 — bảng công cụ nhà phát triển (cong-cu-dev.json) khớp menu và khớp lần sinh lại từ repo
 /**
  * SC-DEV-2 — docs/standard/cong-cu-dev.json (bizcity_devtools@1):
- *   1. Mỗi mục menu Nhà phát triển (apps/web/src/phan-he/dev/menu.ts) có đúng một dòng cùng `code` và `path`; không có dòng thừa.
+ *   1. Mỗi mục menu Nhà phát triển (apps/web/src/screens/he-thong.ts) có đúng một dòng cùng `code` và `path`; không có dòng thừa.
  *   2. `page` của mỗi dòng là tệp có thật.
  * SC-DEV-3 (info):
  *   3. `criteria` (T1..T6) đúng bằng kết quả tính lại từ repo (devtools.lib.mjs) — trường này không gõ tay;
@@ -11,7 +11,8 @@
 import { computeCriteria, menuItems } from './devtools.lib.mjs';
 
 const FILE = 'docs/standard/cong-cu-dev.json';
-const MENU = 'apps/web/src/phan-he/dev/menu.ts';
+// [2026-12-23 01:10 AM Nguyễn Văn Thủy] KHUNG-ERP — menu Nhà phát triển khai ở src/screens (đóng góp)
+const MENU = 'apps/web/src/screens/he-thong.ts';
 
 export const checks = [
   {

@@ -8,7 +8,7 @@ import { createAdjustment } from '../adjust.js';
 
 export default defineAction({
   id: 'loyalty.adjustment.create', title: 'Lập yêu cầu điều chỉnh điểm', tags: ['Điểm thành viên'],
-  permission: 'loyalty:dieu-chinh-lap', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+  permission: 'loyalty:adjustment-create', effect: 'write', sideEffects: ['documents'], idempotency: 'required',
   errors: ['VALIDATION_ERROR'],
   input: z.object({ customerCode: z.string().max(64), points: z.number().finite(), reason: z.string().max(500), branchCode: z.string().trim().max(32).optional() }),
   output: z.record(z.string(), z.unknown()),

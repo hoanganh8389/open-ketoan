@@ -9,7 +9,8 @@
  * tích lại = áp lại. Tự động nhưng linh hoạt.
  */
 import { useEffect } from 'react';
-import { POLICY_LABEL, type PromoRow, type PromoStatus } from '@bizcity/mua-hang-domain';
+import { POLICY_LABEL, laCkTrenPhieu, type PromoRow, type PromoStatus } from '@bizcity/mua-hang-domain';
+import { makeT, useLocale } from '@bizcity/web-shell/i18n';
 import { Modal } from '@/components/ui';
 import { SAP_HET_HAN_NGAY, type HieuLuc } from './hieuLuc';
 
@@ -26,8 +27,15 @@ const GROUP: Record<PromoStatus, { title: string; cls: string; badge: string }> 
   blocked: { title: 'Không áp (đang áp riêng)', cls: 'km-off', badge: 'badge-gray' },
   off: { title: 'Đã bỏ trên phiếu', cls: 'km-off', badge: 'badge-gray' },
 };
+// [2026-12-22 04:08 PM Võ Hoàng] S047-19 — lát C: nhận CK ghi tay qua laCkTrenPhieu (giữ giá trị đã lưu); chữ 'ghi trên phiếu' qua t() vi + en (đóng góp)
+const CHU_KM = { vi: { ghi_tren_phieu: 'ghi trên phiếu' }, en: { ghi_tren_phieu: 'entered on document' } };
+/** Chữ hiện thay mã chính sách cho CK ghi tay trên phiếu. */
+export function ChuTrenPhieu() {
+  const { locale } = useLocale();
+  return <>{makeT(locale, { vi: { km: CHU_KM.vi }, en: { km: CHU_KM.en } })('km:ghi_tren_phieu')}</>;
+}
 /** Dòng bỏ tích được: dòng của một chính sách thật (không phải CK ghi tay trên phiếu, không phải gợi ý mua thêm). */
-const togglable = (r: PromoRow) => r.policy && r.policy !== 'Trên phiếu' && r.status !== 'hint' && r.kind !== 'manual';
+const togglable = (r: PromoRow) => r.policy && !laCkTrenPhieu(r) && r.status !== 'hint' && r.kind !== 'manual';
 type Toggle = (code: string, on: boolean) => void;
 function Tick({ r, onToggle, readOnly }: { r: PromoRow; onToggle?: Toggle; readOnly?: boolean }) {
   if (!togglable(r) || !onToggle) return null;
@@ -58,7 +66,7 @@ function Row({ r, onAction, onToggle, readOnly }: { r: PromoRow; onAction: (r: P
   return (
     <div className={`km-row ${GROUP[r.status].cls}`}>
       <span className="km-text"><Tick r={r} onToggle={onToggle} readOnly={readOnly} />{r.text}</span>
-      <span className="km-pol mono" title={r.name}>{r.policy === 'Trên phiếu' ? 'ghi trên phiếu' : r.policy}</span>
+      <span className="km-pol mono" title={r.name}>{laCkTrenPhieu(r) ? <ChuTrenPhieu /> : r.policy}</span>
       {r.action && !readOnly && <button type="button" className="btn btn-xs" onClick={() => onAction(r)}>{r.action.label}</button>}
     </div>
   );
@@ -113,7 +121,7 @@ export function BangKhuyenMai({ rows, onAction, onToggle, onClose, readOnly, hie
                 {onToggle && <td style={{ textAlign: 'center' }}><Tick r={r} onToggle={onToggle} readOnly={readOnly} /></td>}
                 <td><span className={`badge ${GROUP[r.status].badge}`}>{GROUP[r.status].title}</span></td>
                 <td>{KIND[r.kind] ?? r.kind}</td>
-                <td className="mono" title={r.name}>{r.policy === 'Trên phiếu' ? <span className="muted">ghi trên phiếu</span> : r.policy}</td>
+                <td className="mono" title={r.name}>{laCkTrenPhieu(r) ? <span className="muted"><ChuTrenPhieu /></span> : r.policy}</td>
                 <td className="mono">{r.sku ?? ''}</td>
                 {hieuLuc && <HieuLucCell h={hieuLuc(r)} />}
                 <td>{r.text}</td>

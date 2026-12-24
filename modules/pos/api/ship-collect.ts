@@ -11,7 +11,7 @@
 // [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-111: phiếu thu tiền ship thu hộ, lỗi sổ không chặn bán, huỷ đơn huỷ theo (đóng góp)
 // [2026-12-11 02:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-111: thu theo lý do mặc định + phiếu kế toán Nợ 1311 / Có 33888 (đóng góp)
 import { AppError, sql, type ActionContext } from '@bizcity/module-sdk';
-import { LEDGER } from '@ketoan/ledger-port';
+import { CHO_CHOT, soPos } from './ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
 
 export const SHIP_COLLECT_REASON = 'POS-SHIP-THU-HO';
 /** Đối tượng mặc định của phiếu thu khách hàng khi đơn không chọn khách (lõi tự gán cho customer_payment). */
@@ -65,7 +65,7 @@ export function shipCollectJournal(m: Meta, amount: number) {
 async function submitOne(ctx: ActionContext, doc: { docKey: string; docNo: string }, head: Omit<ShipCollectDoc, 'status' | 'error'>): Promise<ShipCollectDoc> {
   await ctx.data.module((tx) => sql`SAVEPOINT pos_ship_collect`.execute(tx));
   try {
-    const r = await ctx.port(LEDGER).submit(doc as never);
+    const r = await soPos(ctx).submit(doc as never);
     await ctx.data.module((tx) => sql`RELEASE SAVEPOINT pos_ship_collect`.execute(tx));
     return { ...head, status: r.status, ...('error' in r && r.error ? { error: r.error.message } : {}) };
   } catch (err) {
@@ -91,9 +91,9 @@ export async function submitShipCollect(ctx: ActionContext, m: Meta, payments: r
   return { amount, payments: [...payments], docs };
 }
 
-const LIVE = new Set(['posted', 'pending', 'unchanged', 'error']);
+const LIVE = new Set(['posted', 'pending', 'unchanged', 'error', CHO_CHOT]);
 
 /** Huỷ đơn → huỷ các phiếu tiền ship đã vào sổ / trạm chứng từ. */
 export async function cancelShipCollect(ctx: ActionContext, state: ShipCollectState | undefined | null, reason: string): Promise<void> {
-  for (const d of state?.docs ?? []) if (LIVE.has(d.status)) await ctx.port(LEDGER).cancel(d.docKey, reason);
+  for (const d of state?.docs ?? []) if (LIVE.has(d.status)) await soPos(ctx).cancel(d.docKey, reason);
 }

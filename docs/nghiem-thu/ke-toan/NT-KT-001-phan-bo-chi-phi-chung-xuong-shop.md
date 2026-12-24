@@ -222,7 +222,7 @@ Mọi dòng mang khoản mục của dòng nguồn và mã lần chạy. "Đơn 
 - **API** (mọi lệnh ghi đi qua defineAction):
   - Xem: `GET /api/v1/ke-toan/phan-bo-chi-phi` (danh sách, tham số kỳ `ky`), `GET /api/v1/ke-toan/phan-bo-chi-phi/:id` (bảng kê), `GET /api/v1/ke-toan/phan-bo-chi-phi/bao-cao` (tham số `ky`, `run`).
   - Lệnh: `POST /api/v1/ke-toan/phan-bo-chi-phi/chay-thu`, `POST /api/v1/ke-toan/phan-bo-chi-phi/giai-trinh`, `POST /api/v1/ke-toan/phan-bo-chi-phi/gui-duyet`, `POST /api/v1/ke-toan/phan-bo-chi-phi/duyet`, `POST /api/v1/ke-toan/phan-bo-chi-phi/tra-lai`, `POST /api/v1/ke-toan/phan-bo-chi-phi/ghi-so`, `POST /api/v1/ke-toan/phan-bo-chi-phi/huy`, `POST /api/v1/ke-toan/phan-bo-chi-phi/cai-dat`.
-  - Quyền `ke-toan:phan-bo-xem` / `-chay` / `-duyet`.
+  - Quyền `ke-toan:allocation-read` / `-chay` / `-duyet`.
 - **Web**: `apps/web/src/phan-he/ke-toan/phan-bo-chi-phi/PhanBoChiPhiPage.tsx`, khuôn MH11, chữ qua `t()` (khoá `ketoan:cost_alloc.*`), bảng xuất Excel bằng nút Excel.
   - Thẻ: Lần chạy (chi tiết = bảng kê), Chi phí chưa gắn đơn vị, Chi phí theo đơn vị, Báo cáo (P&L shop, P&L chi nhánh, theo hạng).
 - **Không đụng lõi.** Hai việc cần đề xuất lõi (A):

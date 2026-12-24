@@ -21,7 +21,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Xem: nhan-su:cham-cong-xem. Lập bảng, sửa ngày công, cập nhật lịch / nhân viên: :cham-cong-lap (chủ đơn vị, kế toán trưởng, kế toán). Chốt, mở lại, huỷ: :cham-cong-duyet (chủ đơn vị, kế toán trưởng). Không quyền → ẩn nút; máy chủ vẫn 403."
+      "answer": "Xem: nhan-su:timesheet-read. Lập bảng, sửa ngày công, cập nhật lịch / nhân viên: :cham-cong-lap (chủ đơn vị, kế toán trưởng, kế toán). Chốt, mở lại, huỷ: :cham-cong-duyet (chủ đơn vị, kế toán trưởng). Không quyền → ẩn nút; máy chủ vẫn 403."
     },
     {
       "id": "Q-CHUNG-02",

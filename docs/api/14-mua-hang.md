@@ -154,7 +154,7 @@ Tất cả chạy trong **một giao dịch**: lỗi bất kỳ bước nào th�
 | GET | `/api/v1/purchase/policies` | Danh sách | `documents:read` |
 | POST / PUT | `/api/v1/purchase/policies[/:id]` | Thêm / sửa. `rule` kiểm theo khuôn của `kind`; hạn mức: tổng phân bổ chi nhánh ≤ hạn mức | `catalog:write` |
 | POST | `/api/v1/purchase/policies/:id/transfer-limit` | Body `{ from: '' \| mã CN, to, amount }`; không chuyển quá phần còn; JSONL `limit_transfer` (trước / sau) | `catalog:write` |
-| GET | `/api/v1/purchase/policy-lookup?sku&partnerCode&qty&unit&price&branchCode&date` | Tra chính sách theo một mã (màn TC01, `modules/tra-cuu`): dựng phiếu nhập giả một dòng, chạy `syncGifts` → `computeDoc` → `promoBoard`. Trả `item`, `partners` (NCC có chính sách / giá mua của mã), `input` (giá trị đã dùng, `priceSource` `nhap` / `gia-mua` / `khong-co`), `rows[]` (mỗi chính sách khớp mã: `status` `ap` / `chua-du` / `bi-chan` / `khong-dung`, `reason`, `amount`, `alone`, `winner`, `exclusive`, `priority`), `other[]` (CKTT, hạn trả, hạn mức, thưởng — không xét áp riêng), `total`, `exclusiveNote`. Chỉ đọc. Mã không có → 404 | `mua-hang:chinh-sach-xem` |
+| GET | `/api/v1/purchase/policy-lookup?sku&partnerCode&qty&unit&price&branchCode&date` | Tra chính sách theo một mã (màn TC01, `modules/tra-cuu`): dựng phiếu nhập giả một dòng, chạy `syncGifts` → `computeDoc` → `promoBoard`. Trả `item`, `partners` (NCC có chính sách / giá mua của mã), `input` (giá trị đã dùng, `priceSource` `nhap` / `gia-mua` / `khong-co`), `rows[]` (mỗi chính sách khớp mã: `status` `ap` / `chua-du` / `bi-chan` / `khong-dung`, `reason`, `amount`, `alone`, `winner`, `exclusive`, `priority`), `other[]` (CKTT, hạn trả, hạn mức, thưởng — không xét áp riêng), `total`, `exclusiveNote`. Chỉ đọc. Mã không có → 404 | `mua-hang:policy-read` |
 
 Khuôn `rule` từng loại: tài liệu 08 mục 4.2.
 
@@ -203,7 +203,7 @@ Hợp đồng mua = một dòng Danh mục hợp đồng (`dimensions` kind `con
 |---|---|---|---|
 | GET | `/api/v1/purchase/contracts?partnerCode&asOf` | Hợp đồng mua: trạng thái (`status` draft / active / liquidated, `statusText` có "Hết hạn"), chi nhánh, nhãn, mã, số giá / chính sách / chứng từ, `purchased`, `debt` (dư Có 331 theo hợp đồng) | `documents:read` |
 | GET | `/api/v1/purchase/contracts/detail?code` | Một hợp đồng + `items`, `prices`, `policies`, `documents` thuộc hợp đồng | `documents:read` |
-| PUT | `/api/v1/purchase/contracts` | `{ code, isNew, contract: { partnerCode, name, signedDate, startDate, endDate, status, branchCodes, brandCodes, skus, value, paymentTermDays, note } }`. Trùng số (mới) → 409; số đang là hợp đồng loại khác → 409; NCC không có / hiệu lực ngược / số có dấu cách → 400 | `mua-hang:hop-dong-sua` |
+| PUT | `/api/v1/purchase/contracts` | `{ code, isNew, contract: { partnerCode, name, signedDate, startDate, endDate, status, branchCodes, brandCodes, skus, value, paymentTermDays, note } }`. Trùng số (mới) → 409; số đang là hợp đồng loại khác → 409; NCC không có / hiệu lực ngược / số có dấu cách → 400 | `mua-hang:contract-update` |
 | GET | `/api/v1/purchase/contract-debts?from&to&partnerCode&contractCode&detail` | Công nợ TK 331 theo hợp đồng: `rows` (đầu kỳ / phát sinh / cuối kỳ Nợ – Có), `lines` khi `detail=1` (số dư luỹ kế) | `documents:read` |
 
 Chứng từ: `contractCode` trong khuôn gửi lên; trống mà `refIds` trỏ phiếu thuộc hợp đồng thì kế thừa; phải là hợp đồng mua của đúng NCC, chưa thanh lý (phiếu cũ giữ nguyên). Duyệt → chứng từ kế toán mang `contract` → mọi dòng sổ `dims.contract`.

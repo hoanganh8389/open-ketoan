@@ -22,7 +22,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Xem: nhan-su:bang-luong-xem (lương từng người — rủi ro cao). Nhập công, tính lại: :bang-luong-lap. Huỷ bảng: :bang-luong-huy (chủ đơn vị, kế toán trưởng). Không quyền → ô khoá / ẩn nút; máy chủ vẫn 403 FORBIDDEN. B4: gửi duyệt :bang-luong-lap; duyệt, trả lại, ghi sổ :bang-luong-duyet (chủ đơn vị, kế toán trưởng); bỏ ghi sổ :bang-luong-bo-duyet; xem lương nhóm bảo mật :luong-bao-mat-xem (chủ đơn vị) — không có quyền thì dòng bị che."
+      "answer": "Xem: nhan-su:payroll-read (lương từng người — rủi ro cao). Nhập công, tính lại: :bang-luong-lap. Huỷ bảng: :bang-luong-huy (chủ đơn vị, kế toán trưởng). Không quyền → ô khoá / ẩn nút; máy chủ vẫn 403 FORBIDDEN. B4: gửi duyệt :bang-luong-lap; duyệt, trả lại, ghi sổ :bang-luong-duyet (chủ đơn vị, kế toán trưởng); bỏ ghi sổ :bang-luong-bo-duyet; xem lương nhóm bảo mật :luong-bao-mat-xem (chủ đơn vị) — không có quyền thì dòng bị che."
     },
     {
       "id": "Q-CHUNG-02",
@@ -152,7 +152,7 @@
       "action": "huy",
       "code": "FORBIDDEN",
       "level": "block",
-      "when": "Người không có quyền nhan-su:bang-luong-huy bấm huỷ bảng",
+      "when": "Người không có quyền nhan-su:payroll-cancel bấm huỷ bảng",
       "target": {
         "kind": "state"
       },
@@ -185,7 +185,7 @@
       "action": "duyet",
       "code": "FORBIDDEN",
       "level": "block",
-      "when": "Kế toán (không có quyền nhan-su:bang-luong-duyet) bấm duyệt",
+      "when": "Kế toán (không có quyền nhan-su:payroll-approve) bấm duyệt",
       "target": {
         "kind": "state"
       },

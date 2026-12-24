@@ -20,7 +20,7 @@ import { BranchCheckList, SideField, branchesPicked } from '@/components/ReportP
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { useAuth } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — nút kết chuyển theo thao tác màn ACC6 (chay / namTruoc / huy / cauHinh) (đóng góp)
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { PageHeader } from '@/components/PageHeader';
 import { useBranches } from '@/components/filters';
 import { Empty, ErrorBox, Field, Loading, Modal, Money, Pager, useViewAgain } from '@/components/ui';
@@ -103,7 +103,7 @@ function ClosingList() {
   const qc = useQueryClient();
   const { can } = useAuth();
   const { t } = useT();
-  const tt = useThaoTac('ke-toan.ket-chuyen');
+  const tt = useScreenActions('ke-toan.ket-chuyen');
   const [f, setF] = useState(thangNay);
   const [adding, setAdding] = useState<{ period?: string; branchCodes?: string } | null>(null);
   const [viewing, setViewing] = useState<Run | null>(null);
@@ -167,7 +167,7 @@ function ClosingList() {
   const ghi = can('periods:lock');
   const luaChonThem = [
     { key: 'mau', label: 'Bút toán kết chuyển mẫu', onClick: () => setCatalogue(true) },
-    ...(ghi && tt.namTruoc ? [{ key: 'nam-truoc', label: 'Lợi nhuận năm trước', onClick: () => setYearEnd(true) }] : []),
+    ...(ghi && tt.priorYear ? [{ key: 'nam-truoc', label: 'Lợi nhuận năm trước', onClick: () => setYearEnd(true) }] : []),
   ];
 
   return (
@@ -176,12 +176,12 @@ function ClosingList() {
         <div className="card">
           <ThanhDanhSach huongDan="ket-chuyen"
             ky={{ from: f.from, to: f.to, onChange: search }}
-            them={{ chinh: ghi && tt.chay ? { key: 'them', label: 'Thêm', onClick: () => setAdding({}) } : undefined, luaChon: luaChonThem }}
+            them={{ chinh: ghi && tt.run ? { key: 'them', label: 'Thêm', onClick: () => setAdding({}) } : undefined, luaChon: luaChonThem }}
             lamMoi={() => void runs.refetch()}
             bang={nb}
             chon={{ so: ch.so, boChon: ch.boChon, thaoTac: <>
               <button type="button" className="btn btn-sm" onClick={view} disabled={!mot} title={mot ? 'Xem phiếu đang chọn (hoặc bấm đúp dòng)' : t('ketoan:hint.select_row')}>{t('ketoan:action.view')}</button>
-              {ghi && tt.huy && <button type="button" className="btn btn-sm" onClick={remove} disabled={cancel.isPending || !daGhi.length} title="Huỷ (đảo) các phiếu kết chuyển đã tích ở cột Chọn">Huỷ kết chuyển{daGhi.length ? ` (${daGhi.length})` : ''}</button>}
+              {ghi && tt.cancel && <button type="button" className="btn btn-sm" onClick={remove} disabled={cancel.isPending || !daGhi.length} title="Huỷ (đảo) các phiếu kết chuyển đã tích ở cột Chọn">Huỷ kết chuyển{daGhi.length ? ` (${daGhi.length})` : ''}</button>}
             </> }} />
           <ErrorBox error={runs.error ? errorText(runs.error) : cancel.error ? errorText(cancel.error) : null} />
           {notice && <div className="alert alert-ok" style={{ margin: 8 }}>{notice}</div>}
@@ -220,8 +220,8 @@ function ClosingList() {
 function ClosingAddForm({ initialPeriod, initialBranches, onClose, onDone }: { initialPeriod?: string; initialBranches?: string; onClose: () => void; onDone: (msg: string) => void }) {
   const qc = useQueryClient();
   const { can } = useAuth();
-  const tt = useThaoTac('ke-toan.ket-chuyen');
-  const canEditRules = can('settings:write') && Boolean(tt.cauHinh);
+  const tt = useScreenActions('ke-toan.ket-chuyen');
+  const canEditRules = can('settings:write') && Boolean(tt.configUpdate);
   const [period, setPeriod] = useState(initialPeriod ?? '');
   const [year, setYear] = useState(Number((initialPeriod ?? lastMonth()).slice(0, 4)));
   const [branchCodes, setBranchCodes] = useState(initialBranches ?? '');
@@ -343,7 +343,7 @@ interface FiscalPeriod { id: string; year: number; month: number; startDate: str
 function ClosingViewForm({ run, onClose, onRerun }: { run: Run; onClose: () => void; onRerun: (r: Run) => void }) {
   const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const { can } = useAuth();
-  const tt = useThaoTac('ke-toan.ket-chuyen');
+  const tt = useScreenActions('ke-toan.ket-chuyen');
   const [sources, setSources] = useState(false);
   const [detail, setDetail] = useState<string | null>(null);
   const exportRef = useRef<(() => void) | null>(null);
@@ -368,7 +368,7 @@ function ClosingViewForm({ run, onClose, onRerun }: { run: Run; onClose: () => v
       <>
         {run.sources && <button className="btn" onClick={() => setSources(true)}>Nguồn kết chuyển</button>}
         <button className="btn" onClick={() => setDetail(run.id)}>Xem chứng từ</button>
-        {run.status === 'posted' && run.kind !== 'year-end' && can('periods:lock') && tt.chay && <button className="btn" onClick={() => onRerun(run)}>Kết chuyển lại</button>}
+        {run.status === 'posted' && run.kind !== 'year-end' && can('periods:lock') && tt.run && <button className="btn" onClick={() => onRerun(run)}>Kết chuyển lại</button>}
         <span className="spacer" />
         <button className="btn" onClick={() => exportRef.current?.()} disabled={!lines.length} title={lines.length ? undefined : t("bang:khoa.no_rows")}><FileSpreadsheet size={14} /> Xuất Excel</button>
         <button className="btn" onClick={onClose}>Đóng</button>
@@ -474,8 +474,8 @@ const MODE_LABEL = LOAI_LABEL;
 function CatalogueList({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const { can } = useAuth();
-  const tt = useThaoTac('ke-toan.ket-chuyen');
-  const editable = can('settings:write') && Boolean(tt.cauHinh);
+  const tt = useScreenActions('ke-toan.ket-chuyen');
+  const editable = can('settings:write') && Boolean(tt.configUpdate);
   const q = useQuery({ queryKey: ['closing-rules'], queryFn: () => api.get<RulesData>('/api/v1/closing/rules') });
   const { t } = useT();
   const [editing, setEditing] = useState<{ index: number | null } | null>(null);
@@ -647,7 +647,7 @@ function YearEndTab() {
   const { t } = useT(); // [2026-12-21 09:33 AM Võ Hoàng] PHASE-047 — SC-UI-1 đợt G: lý do ô / nút bị khoá qua t() (đóng góp)
   const qc = useQueryClient();
   const { can } = useAuth();
-  const tt = useThaoTac('ke-toan.ket-chuyen');
+  const tt = useScreenActions('ke-toan.ket-chuyen');
   const { data: branches = [] } = useBranches();
   const [f, setF] = useState({ year: new Date().getFullYear(), fromAccount: '4212', toAccount: '4211' });
   const [rows, setRows] = useState<YearEndResult[] | null>(null);
@@ -665,7 +665,7 @@ function YearEndTab() {
         <div className="field"><label>TK lợi nhuận năm nay</label><AccountPicker className="input mono" value={f.fromAccount} onChange={(fromAccount) => change({ fromAccount })} /></div>
         <div className="field"><label>TK lợi nhuận năm trước</label><AccountPicker postingOnly className="input mono" value={f.toAccount} onChange={(toAccount) => change({ toAccount })} /></div>
         <button className="btn" disabled={!branchCodes.length || preview.isPending} title={!branchCodes.length ? t("bang:khoa.need_branch") : preview.isPending ? t("bang:busy") : undefined} onClick={() => preview.mutate()}>Xem trước</button>
-        {can('periods:lock') && tt.namTruoc && (
+        {can('periods:lock') && tt.priorYear && (
           <button className="btn btn-primary" disabled={!isPreview || run.isPending} title={isPreview ? '' : 'Bấm Xem trước để kiểm tra trước khi ghi sổ'}
             onClick={() => window.confirm(`Chuyển số dư ${f.fromAccount} đến 31/12/${f.year - 1} sang ${f.toAccount}, ghi ngày 01/01/${f.year}?`) && run.mutate()}>Kết chuyển</button>
         )}

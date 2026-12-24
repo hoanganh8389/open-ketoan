@@ -86,7 +86,7 @@ describe.skipIf(!HAS_POS)('Phạm vi chi nhánh — rà soát 17/11', () => {
     await gan(kt, { role: 'accountant', scopeType: 'branch', scopeId: bid.CN01 });
     const han = await user('kthan', 'accountant');
     hanPhieu = [ok(await req('kthan', 'POST', '/api/v1/vouchers', chi('CN02'))), ok(await req('kthan', 'POST', '/api/v1/vouchers', chi('CN02')))];
-    await gan(han, { tenantRoleId: await role('khong_chi_cn02', 'restriction', [['quy:phieu-chi-huy', 'deny'], ['quy:phieu-chi-sua', 'deny'], ['quy:phieu-chi-lap', 'deny']]), scopeType: 'branch', scopeId: bid.CN02 });
+    await gan(han, { tenantRoleId: await role('khong_chi_cn02', 'restriction', [['quy:payment-voucher-cancel', 'deny'], ['quy:payment-voucher-update', 'deny'], ['quy:payment-voucher-create', 'deny']]), scopeType: 'branch', scopeId: bid.CN02 });
     const dc = await user('ktdieu', 'accountant');
     dcPhieu = [ok(await req('ktdieu', 'POST', '/api/v1/vouchers', chi('CN02'))), ok(await req('ktdieu', 'POST', '/api/v1/vouchers', chi('CN02')))];
     await gan(dc, { role: 'accountant', scopeType: 'branch', scopeId: bid.CN01 });

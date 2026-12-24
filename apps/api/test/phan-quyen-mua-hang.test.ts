@@ -1,14 +1,14 @@
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — phân hệ Mua hàng đăng ký màn (chứng từ MH11, hoá đơn NCC MH22, tồn max, chính sách…) + thao tác (đóng góp)
 /**
  * Kiểm:
- * - GET /api/v1/man-hinh có các màn Mua hàng;
+ * - danh mục quyền (GET /api/v1/permissions) có quyền Mua hàng;
  * - Kế toán (documents:write, catalog:write) làm mọi việc như cũ;
  * - vai trò hạn chế Cấm một quyền chi tiết → đúng thao tác đó 403, thao tác khác không bị chặn
  *   (lệnh của phân hệ đổi quyền tại chỗ: Duyệt chứng từ; lệnh giữ catalog:write gác thêm qua `lenh`: Xoá chính sách);
  * - Người xem không ghi được; Người xem + chỉ Cho "Thêm chứng từ" thì thêm được, duyệt / hoá đơn vẫn không.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, permissionCatalog } from './helpers.js';
 import { db } from '../src/db/client.js';
 
 let ctx: TestCtx;
@@ -48,20 +48,20 @@ beforeAll(async () => {
   await addUser('kthan', 'accountant');
   await addUser('lapdon', 'viewer');
   // Kế toán + vai trò hạn chế: Cấm duyệt chứng từ mua hàng, Cấm xoá chính sách mua hàng
-  const han = await role('mua_khong_duyet', 'restriction', [['mua-hang:chung-tu-duyet', 'deny'], ['mua-hang:chinh-sach-xoa', 'deny']]);
+  const han = await role('mua_khong_duyet', 'restriction', [['mua-hang:document-approve', 'deny'], ['mua-hang:policy-delete', 'deny']]);
   ok(await call(ctx, 'POST', `/api/v1/users/${ids.kthan}/roles`, { tenantRoleId: han, reason: 'Gán thử' }));
   // Người xem + vai trò "Lập đơn mua": chỉ Cho thêm / sửa chứng từ mua hàng
-  const lap = await role('lap_don_mua', 'job', [['mua-hang:chung-tu-lap', 'allow'], ['mua-hang:chung-tu-sua', 'allow']], 'viewer');
+  const lap = await role('lap_don_mua', 'job', [['mua-hang:document-create', 'allow'], ['mua-hang:document-update', 'allow']], 'viewer');
   ok(await call(ctx, 'POST', `/api/v1/users/${ids.lapdon}/roles`, { tenantRoleId: lap, reason: 'Gán thử' }));
 });
 afterAll(async () => { await ctx.app.close(); });
 
 describe('Mua hàng — phân quyền theo màn × thao tác', () => {
-  it('GET /man-hinh có các màn Mua hàng, thao tác trả quyền chi tiết', async () => {
-    const ds = ok(await call<{ data: { key: string; thaoTac: Record<string, { quyen: string }> }[] }>(ctx, 'GET', '/api/v1/man-hinh'));
-    expect(ds.map((m) => m.key)).toEqual(expect.arrayContaining(['mua-hang.chung-tu', 'mua-hang.hoa-don-ncc', 'mua-hang.dang-ky-max', 'mua-hang.chuyen-shop', 'mua-hang.chinh-sach', 'mua-hang.ton-max']));
-    expect(ds.find((m) => m.key === 'mua-hang.chung-tu')!.thaoTac.duyet!.quyen).toBe('mua-hang:chung-tu-duyet');
+  it('danh mục quyền có quyền Mua hàng', async () => {
+    const ds = await permissionCatalog(ctx);
+    expect(['mua-hang:document-approve','mua-hang:supplier-invoice-read','mua-hang:max-stock-request-read','mua-hang:store-transfer-read','mua-hang:policy-read','mua-hang:max-stock-read'].filter((k) => !ds.has(k))).toEqual([]);
   });
+
 
   it('Kế toán: thêm / sửa / gửi duyệt / duyệt / huỷ chứng từ, thêm / xoá chính sách như cũ', async () => {
     ok(await as('ketoan', 'GET', '/api/v1/purchase/documents'));
@@ -86,7 +86,7 @@ describe('Mua hàng — phân quyền theo màn × thao tác', () => {
     const p = ok(await as('kthan', 'POST', '/api/v1/purchase/policies', policy('PQ-HAN'))) as { id: string };
     const xoa = await as('kthan', 'DELETE', `/api/v1/purchase/policies/${p.id}`);
     expect(xoa.status).toBe(403);
-    expect(JSON.stringify(xoa.body)).toContain('Chính sách thương mại nhà cung cấp'); // tên màn từ 16/12
+    expect(JSON.stringify(xoa.body)).toContain('mua-hang:policy-delete'); // câu báo nêu tên quyền + mã quyền bị thiếu
     expect((await as('kthan', 'POST', '/api/v1/stock/max-requests', dangKyMax)).status).not.toBe(403);
   });
 

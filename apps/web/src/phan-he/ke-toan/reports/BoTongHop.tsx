@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
 import { money } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { ErrorBox, Field, Loading, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import {
@@ -17,7 +17,7 @@ const so = (v: number) => money(v, { blankZero: true });
 
 export function BoTongHop() {
   const { user, can } = useAuth();
-  const tt = useThaoTac('ke-toan.lap-bctc');
+  const tt = useScreenActions('ke-toan.lap-bctc');
   const qc = useQueryClient();
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
@@ -29,7 +29,7 @@ export function BoTongHop() {
   const lamMoi = () => qc.invalidateQueries({ queryKey: ['bctc', 'tong-hop'] });
   const lap = useMutation({ mutationFn: () => api.post('/api/v1/combined-reports', { year, ...(month ? { month } : {}) }), onSuccess: lamMoi });
   const buoc = useMutation({ mutationFn: ({ id, b }: { id: number; b: 'submit' | 'approve' }) => api.post(`/api/v1/combined-reports/${id}/${b}`, {}), onSuccess: lamMoi });
-  const ai = { actor: user ? `user:${user.id}` : '', lap: Boolean(tt.lapTongHop), duyet: can('periods:lock') && Boolean(tt.duyetTongHop) };
+  const ai = { actor: user ? `user:${user.id}` : '', lap: Boolean(tt.consolidate), duyet: can('periods:lock') && Boolean(tt.consolidateApprove) };
 
   const cotBan: Column<BanTongHop>[] = [
     { key: 'lan', header: 'Lần', width: 60, type: 'number' },

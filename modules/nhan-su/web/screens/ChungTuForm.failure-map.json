@@ -19,7 +19,7 @@
     {
       "id": "Q-CHUNG-01",
       "ask": "Ai được thêm / sửa / xoá / duyệt ở màn này? Không đủ quyền thì màn ẩn nút hay báo gì?",
-      "answer": "Lập / huỷ / lập thay thế chứng từ khấu trừ: nhan-su:thue-tncn-lap (chủ đơn vị, kế toán trưởng, kế toán) và quyền mọi chi nhánh (cấp cho cả đơn vị). Không quyền → nút ẩn; máy chủ vẫn 403. Xem / in: nhan-su:thue-tncn-xem."
+      "answer": "Lập / huỷ / lập thay thế chứng từ khấu trừ: nhan-su:personal-income-tax-create (chủ đơn vị, kế toán trưởng, kế toán) và quyền mọi chi nhánh (cấp cho cả đơn vị). Không quyền → nút ẩn; máy chủ vẫn 403. Xem / in: nhan-su:personal-income-tax-read."
     },
     {
       "id": "Q-CHUNG-02",

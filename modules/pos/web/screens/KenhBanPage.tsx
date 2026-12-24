@@ -1,6 +1,6 @@
 /**
  * Kênh bán hàng (phiếu NT-BH-031, như màn CH18 của phần mềm cũ). Thẻ "Danh mục kênh": mã, tên, loại online / offline, thứ tự, đang dùng —
- * Thêm (pos:kenh-ban-lap), Sửa / Dùng lại (pos:kenh-ban-sua), Ngừng dùng (pos:kenh-ban-xoa; kênh đã dùng không xoá — ECP-13). Máy bán thấy
+ * Thêm (pos:sales-channel-create), Sửa / Dùng lại (pos:sales-channel-update), Ngừng dùng (pos:sales-channel-delete; kênh đã dùng không xoá — ECP-13). Máy bán thấy
  * danh sách mới sau khi khởi động lại. Thẻ "Bán hàng theo kênh" (pos:report): kênh × cửa hàng × khoảng ngày — số đơn, doanh thu, khuyến mại,
  * trả hàng, thực thu; tổng online / offline; gồm đơn máy bán và phiếu bán BH10; Excel. Xem danh mục bằng catalog:read.
  */
@@ -91,20 +91,20 @@ function ChannelList() {
   const mot = ch.so === 1 ? ch.daChon[0]! : null;
   const dangDung = ch.daChon.filter((c) => c.active);
   const daNgung = ch.daChon.filter((c) => !c.active);
-  const sua = (c: Channel) => { if (can('pos:kenh-ban-sua')) setForm({ edit: c }); };
+  const sua = (c: Channel) => { if (can('pos:sales-channel-update')) setForm({ edit: c }); };
   // [2026-12-15 04:30 AM Võ Hoàng] PHASE-047 — S047-35: bố cục chung như MH11 (ThanhDanhSach qua ui-kit) — Thêm · Sửa · Ngừng / Dùng lại trên thanh (đóng góp)
   const nb = useNutBang();
   const themKenh = { key: 'kenh', label: 'Thêm kênh bán hàng', onClick: () => setForm({ edit: null }) };
   return (
     <div>
       <ThanhDanhSach huongDan="pos-kenh-ban" lamMoi={() => void q.refetch()} bang={nb}
-        {...(can('pos:kenh-ban-lap') ? { them: { chinh: themKenh, luaChon: [] } } : {})}
+        {...(can('pos:sales-channel-create') ? { them: { chinh: themKenh, luaChon: [] } } : {})}
         chon={{ so: ch.so, boChon: ch.boChon, thaoTac: (
           <>
-            {can('pos:kenh-ban-sua') && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Sửa kênh đã chọn (hoặc bấm đúp dòng)' : 'Chọn một kênh để sửa'} onClick={() => mot && setForm({ edit: mot })}>{t('modal.edit')}</button>}
-            {can('pos:kenh-ban-xoa') && <button type="button" className="btn btn-sm" disabled={!dangDung.length || toggle.isPending}
+            {can('pos:sales-channel-update') && <button type="button" className="btn btn-sm" disabled={!mot} title={mot ? 'Sửa kênh đã chọn (hoặc bấm đúp dòng)' : 'Chọn một kênh để sửa'} onClick={() => mot && setForm({ edit: mot })}>{t('modal.edit')}</button>}
+            {can('pos:sales-channel-delete') && <button type="button" className="btn btn-sm" disabled={!dangDung.length || toggle.isPending}
               title="Không xoá kênh: kênh đã dùng chỉ ngừng dùng. Máy bán lấy danh sách kênh đang dùng khi khởi động." onClick={() => toggle.mutate(dangDung)}>Ngừng dùng{dangDung.length ? ` (${dangDung.length})` : ''}</button>}
-            {can('pos:kenh-ban-sua') && <button type="button" className="btn btn-sm" disabled={!daNgung.length || toggle.isPending} onClick={() => toggle.mutate(daNgung)}>Dùng lại{daNgung.length ? ` (${daNgung.length})` : ''}</button>}
+            {can('pos:sales-channel-update') && <button type="button" className="btn btn-sm" disabled={!daNgung.length || toggle.isPending} onClick={() => toggle.mutate(daNgung)}>Dùng lại{daNgung.length ? ` (${daNgung.length})` : ''}</button>}
           </>
         ) }} />
       {msg && <div className="alert alert-ok" style={{ margin: '0 12px 6px' }}>{msg}</div>}

@@ -329,7 +329,7 @@ export async function saveAcross(tx: Tx, ctx: ActionContext, i: {
 }) {
   const block = (field: string, title: string, code = 'LOYALTY_FIELD_REQUIRED') => Errors.validation(title, { findings: [{ code, field, title, level: 'block' }] });
   if (!i.policy === !i.config) throw block('policy', 'Gửi một chương trình hoặc một bộ cài đặt + hạng');
-  if (i.mode === 'approve' && !ctx.can('loyalty:chinh-sach-duyet')) throw Errors.forbidden('Cần quyền Duyệt chính sách tích điểm để phát hành ngay — bấm Gửi duyệt');
+  if (i.mode === 'approve' && !ctx.can('loyalty:policy-approve')) throw Errors.forbidden('Cần quyền Duyệt chính sách tích điểm để phát hành ngay — bấm Gửi duyệt');
   const all = await activeBranches(tx);
   const known = new Set(all.map((b) => b.code));
   const targets = i.target.all ? [...known] : [...new Set(i.target.branchCodes)];

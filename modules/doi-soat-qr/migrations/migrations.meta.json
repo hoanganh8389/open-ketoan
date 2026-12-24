@@ -6,6 +6,12 @@
       "since": "0.1.0",
       "reversible": false,
       "sha256": "4f2a17fe35903634753f1f3873738b277f49878dc40dcd2dfd44c664d0ecbe5e"
+    },
+    {
+      "file": "0002_sao_ke.sql",
+      "since": "0.7.0",
+      "reversible": false,
+      "sha256": "ca066158846c2281c626565ff8e471dadba7459d45fff9039a6b89fdd57280bb"
     }
   ]
 }

@@ -12,8 +12,8 @@ import { useNutBang } from '@/components/khung/HopThoaiChung';
 import { ChucNangDong } from '@/components/khung/NutMenu';
 import { type DonVi, duongTen, laCuaHang, ngung, useCoCau, useLamMoi } from '../co-cau/du-lieu';
 
-export const Q_XEM = 'ke-toan:hang-shop-xem';
-export const Q_SUA = 'ke-toan:hang-shop-sua';
+export const Q_XEM = 'ke-toan:store-tier-read';
+export const Q_SUA = 'ke-toan:store-tier-update';
 
 export interface HangShop { code: string; name: string; weight: number; sortOrder: number; isActive: boolean; note: string; soShop: number; updatedBy: string; updatedAt: string | null }
 interface DongBaoCao { code: string; name: string; path: string; level: number; theoHang: Record<string, number>; khongHang: number; soShop: number; tongTrongSo: number }

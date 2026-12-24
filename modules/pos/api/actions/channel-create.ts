@@ -6,7 +6,7 @@ import { newChannelInput } from '../domain/channels.js';
 
 export default defineAction({
   id: 'pos.channel.create', title: 'Thêm kênh bán hàng', tags: ['Kênh bán hàng'],
-  permission: 'pos:kenh-ban-lap', effect: 'write', sideEffects: ['masterdata'], idempotency: 'required',
+  permission: 'pos:sales-channel-create', effect: 'write', sideEffects: ['masterdata'], idempotency: 'required',
   errors: ['VALIDATION_ERROR', 'CONFLICT'],
   input: newChannelInput,
   output: z.record(z.string(), z.unknown()),

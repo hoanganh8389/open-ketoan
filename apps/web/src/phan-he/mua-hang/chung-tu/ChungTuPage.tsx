@@ -36,12 +36,12 @@ import { NutTao } from '@/components/NutTao';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ErrorBox, Loading } from '@/components/ui';
 import { PartnerPicker } from '@/components/pickers';
-import { api, errorText } from '@/lib/api';
+import { ALL_ROWS, api, errorText } from '@/lib/api';
 import { useQuery } from '@tanstack/react-query';
 import { trangThaiVung } from './trangThaiVung';
 import type { Policy } from '@bizcity/mua-hang-domain';
 import { donTuChinhSach } from '../chinh-sach/don-dat';
-import { GOODS_KINDS, KIND_LABEL, P, STATUS_LABEL, TAX_LABEL, lastUsed, nhapNgoaiDon, purchaseApi, today, useMuaHang, useNames, type StoredDoc } from '../du-lieu';
+import { GOODS_KINDS, KIND_LABEL, P, STATUS_LABEL, TAX_LABEL, lastUsed, nhapNgoaiDon, purchaseApi, today, useMuaHang, useNames, vnd, type StoredDoc } from '../du-lieu';
 import { dmy } from '../chung';
 import { KhungXemNhanh, useCaoBangKeo } from '@/components/BangXemNhanh';
 import { NhapLoi } from './NhapLoi';
@@ -58,7 +58,7 @@ import { ChonNhomHang, useLocNhomHang } from '@/components/CayNhomHang';
 import { NccInfo } from '../thanh-phan/NccInfo';
 import { PrintButton } from '@/components/print';
 import { layPhieuIn, mauInCua } from './mauIn';
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { nutChinh, nutPhu, type QuyenMH11 } from './quyenDong';
 import { HopDongMuaPage, hopDongMoiPath } from '../hop-dong/HopDongPage';
 import { NgayInput } from '@/components/NgayInput';
@@ -176,11 +176,11 @@ export function ChungTuPage({ embedPartner, embedGroup, command, report, formsOn
   const { data, isLoading, error, refresh } = useMuaHang();
   // [2026-12-16 12:28 AM Võ Hoàng] PHASE-047 MH-16 — lỗi khi chưa có dữ liệu: chỉ hộp lỗi, không vòng tải quay mãi (đóng góp)
   const vung = trangThaiVung({ isLoading, coDuLieu: !!data, loi: error });
-  const tt = useThaoTac('mua-hang.chung-tu'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Thêm chứng từ / Nhập từ Excel theo thao tác "them" của màn MH11 (đóng góp)
+  const tt = useScreenActions('mua-hang.chung-tu'); // [2026-11-13 08:00 PM kiennt] NT-HT-003 — Thêm chứng từ / Nhập từ Excel theo thao tác "them" của màn MH11 (đóng góp)
   // [2026-12-16 09:05 AM Võ Hoàng] PHASE-047 MH-12 — thao tác dòng / hàng loạt hiện theo đúng quyền máy chủ chặn; trả tiền theo quyền Thêm của Phiếu chi / Báo nợ (đóng góp)
-  const ttChi = useThaoTac('quy.phieu-chi');
-  const ttBaoNo = useThaoTac('quy.bao-no');
-  const quyen: QuyenMH11 = { them: !!tt.them, sua: !!tt.sua, duyet: !!tt.duyet, boDuyet: !!tt.boDuyet, huy: !!tt.huy, traTien: !!(ttChi.them || ttBaoNo.them) };
+  const ttChi = useScreenActions('quy.phieu-chi');
+  const ttBaoNo = useScreenActions('quy.bao-no');
+  const quyen: QuyenMH11 = { them: !!tt.create, sua: !!tt.update, duyet: !!tt.approve, boDuyet: !!tt.unapprove, huy: !!tt.cancel, traTien: !!(ttChi.create || ttBaoNo.create) };
   const names = useNames();
   const [urlParams] = useSearchParams();
   const embedded = Boolean(embedPartner);
@@ -498,7 +498,8 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
     { key: 'total', header: 'Tổng tiền thanh toán', type: 'money', width: 140, bold: true, sum: true, title: '= Tiền hàng sau CK + thuế — số phải trả NCC của phiếu (phiếu tiền: số tiền)', value: (r) => r.totals.total },
     { key: 'due', header: 'Hạn TT', width: 90, value: (r) => dmy(r.dueDate) },
     // [2026-12-13 Nguyễn Văn Thủy] UXMH — chi phí mua hàng đã phân bổ vào phiếu nhập và giá trị nhập kho = tiền hàng sau CK chưa thuế + chi phí mua (đóng góp)
-    { key: 'chiPhi', header: 'Chi phí mua hàng', type: 'money', width: 130, sum: true, title: 'Chi phí mua hàng (vận chuyển, bốc xếp…) các chứng từ chi phí đã phân bổ vào phiếu nhập này', value: (r) => (r.kind === 'receipt' ? cpMua.get(r.id)?.tong ?? 0 : null) },
+    // [2026-12-23 02:10 PM Nguyễn Văn Thủy] LOI-HDSD-#9 — cột ghi "đã phân bổ", chỉ chứng từ chi phí đã ghi sổ (đóng góp)
+    { key: 'chiPhi', header: 'Chi phí mua hàng đã phân bổ', type: 'money', width: 150, sum: true, title: 'Chi phí mua hàng (vận chuyển, bốc xếp…) các chứng từ chi phí đã ghi sổ phân bổ vào phiếu nhập này (chứng từ nháp chưa tính)', value: (r) => (r.kind === 'receipt' ? cpMua.get(r.id)?.tong ?? 0 : null) },
     { key: 'giaTriKho', header: 'Giá trị nhập kho', type: 'money', width: 140, sum: true, title: 'Tiền hàng sau chiết khấu (chưa thuế) + chi phí mua hàng đã phân bổ', value: giaTriKho },
     { key: 'debtAmt', header: 'Công nợ phát sinh', type: 'money', width: 120, sum: true, title: 'Số ghi vào công nợ NCC (TK 331) khi duyệt: phải trả NCC, hoặc NCC nợ lại mình (ứng trước, trả hàng, thưởng)', value: (r) => congNo(r, asOf)?.amount ?? null },
     { key: 'debtPaid', header: 'Đã trả / đã đối trừ', type: 'money', width: 120, sum: true, title: 'Phiếu trả tiền, ứng trước, trả hàng… đã đối trừ vào phiếu này', value: (r) => congNo(r, asOf)?.paid ?? null },
@@ -613,7 +614,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
             trai={ngoaiKy.length > 0 ? <button type="button" className="btn btn-sm" style={{ color: 'var(--warn, #b45309)' }}
               title={`Bấm để hiện ${ngoaiKy.length} chứng từ lập trong khoảng ngày đang xem nhưng ngày hạch toán ngoài kỳ (thường là lập từ hoá đơn tháng trước): ${ngoaiKy.slice(0, 8).map((d) => `${d.docNo || '(nháp)'} ${dmy(d.docDate)}`).join(', ')}${ngoaiKy.length > 8 ? '…' : ''}`}
               onClick={moNgoaiKy}>+ {ngoaiKy.length} hạch toán ngoài kỳ</button> : undefined}
-            them={tt.them ? (() => {
+            them={tt.create ? (() => {
               const hdMoi: LuaChonThem = { key: 'hop-dong', label: 'Hợp đồng mua hàng', onClick: () => navigate(hopDongMoiPath(partner || undefined)) };
               const tenLoai = (k: PDoc['kind']) => (k === 'rebate' ? 'Chiết khấu / giảm giá sau mua' : KIND_LABEL[k]);
               const cuaThe = GROUPS.find((g) => g[0] === group)?.[2] ?? [];
@@ -625,7 +626,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
               return cuaThe.length ? { chinh: loai[0], luaChon: loai.slice(1) } : { luaChon: [hdMoi, ...loai] };
             })() : undefined}
             lamMoi={() => void refresh()}
-            nhapExcel={tt.them ? () => setExcel(true) : undefined}
+            nhapExcel={tt.create ? () => setExcel(true) : undefined}
             bang={view === 'phieu' ? nb : undefined}
             boLoc={bl.boLoc(<>
                 <div className="field"><label>Nhà cung cấp</label><PartnerPicker kind="supplier" value={bl.nhap.partner} onChange={(v) => bl.dat('partner', v)} placeholder="Tất cả" /></div>
@@ -679,7 +680,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
         {gon ? (chon.size > 0 ? thanhChon : thanhNutGon) : <div className="row thanh-nut" style={{ gap: 6, padding: '6px 12px', flexWrap: 'wrap' }}>
           {/* [2026-11-20 Nguyễn Văn Thủy] UX MUA HÀNG GỌN — đang ở thẻ nào thì có sẵn nút lập đúng loại của thẻ; loại khác chọn ở hộp bên cạnh (đóng góp) */}
           {/* [2026-12-07 Nguyễn Văn Thủy] VD — nút tạo chung NutTao: loại của thẻ đang mở là nút chính, loại khác ở mũi tên liền nút (thay hộp chọn) (đóng góp) */}
-          {report !== 'bao-cao' && tt.them && (() => {
+          {report !== 'bao-cao' && tt.create && (() => {
             const ten = (k: PDoc['kind']) => KIND_LABEL[k];
             const cuaThe = lapDuoc(GROUPS.find((g) => g[0] === group)?.[2] ?? []);
             const chinh = group === 'hop-dong' && !embedded ? 'hop-dong' : cuaThe[0];
@@ -699,7 +700,7 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
           {/* In phiếu đang chọn; mẫu theo loại phiếu (đơn đặt, nhập kho, trả hàng, phiếu chi…), số liệu nạp lại từ máy chủ. */}
           <PrintButton small screen="MH03" memoryKey={`MH03:${sel?.kind ?? ''}`} templates={mauInCua(sel ?? { kind: 'receipt' })} disabled={!sel} title={sel ? `In ${KIND_LABEL[sel.kind].toLowerCase()} ${sel.docNo}` : 'Chọn một chứng từ để in'}
             getDocs={async () => (sel ? [await layPhieuIn(sel.id, { names, docs: data?.docs ?? [] })] : [])} />
-          {report !== 'bao-cao' && tt.them && <button className="btn btn-sm" onClick={() => setExcel(true)}>Nhập từ Excel</button>}
+          {report !== 'bao-cao' && tt.create && <button className="btn btn-sm" onClick={() => setExcel(true)}>Nhập từ Excel</button>}
           {report === 'bao-cao' && <Link className="btn btn-sm" to="/mua-hang/tong-hop" title="Lập / sửa / duyệt phiếu ở Chứng từ mua hàng (MH11)">Lập phiếu ở MH11 →</Link>}
           <button className="btn btn-sm btn-nap" onClick={() => void refresh()} title="Làm mới dữ liệu từ máy chủ"><RefreshCw size={14} /> Làm mới</button>
           <span className="row" style={{ gap: 0, marginLeft: 8 }} title="Xem cùng các phiếu đang lọc theo phiếu, theo từng dòng hàng (như BH01 Báo cáo bán hàng) hoặc cộng dồn theo mã hàng (như BH02 Tổng hợp bán hàng)">
@@ -727,6 +728,8 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
             emptyText={gon ? 'Chưa có chứng từ — bấm “Thêm” để lập' : 'Chưa có chứng từ — chọn “+ Thêm chứng từ…”'} {...(gon ? { gon: true, exportRef: nb.xuat, columnsRef: nb.cot } : {})} />
           {xemNhanh.vach}
           <XemNhanhPhieu doc={sel && rows.some((r) => r.id === sel.id) ? sel : null} docs={data.docs} />
+          {/* [2026-12-23 03:15 PM Nguyễn Văn Thủy] LOI-HDSD-#18 — thẻ Trả tiền NCC hiện cả chứng từ trả tiền lập ở Tiền mặt / Tiền gửi (phiếu chi, uỷ nhiệm chi) (đóng góp) */}
+          {group === 'payment' && <TraTienQuy docs={data.docs} from={from} to={to} partner={partner} />}
         </>)}
             </>}
           </div>
@@ -756,6 +759,33 @@ Rà soát: ${r.outsideOrder.reviewedBy}` : ''}` : 'Chưa ghi lý do nhập ngoà
       {data && forms.map((f) => <PhieuMuaForm key={f.id} value={f} khoiPhuc={khoiPhuc.current.get(f.id)} data={data} onClose={() => closeForm(f.id)} onSaved={() => void refresh()} onOpen={(d) => { if (!forms.some((x) => x.id === d.id)) chaCua.current.set(d.id, f.id); setEditing(d); }} />)}
       {excel && data && <NhapExcel data={data} partnerCode={partner} onClose={() => setExcel(false)} onDone={(n) => { setExcel(false); if (formsOnly) { navigate(`/mua-hang/tong-hop?ncc=${encodeURIComponent(partner)}&trang-thai=draft`); return; } setStatus('draft'); setNotice(`Đã tạo ${n} phiếu nháp từ Excel — kiểm lại từng phiếu rồi gửi duyệt / duyệt.`); void refresh(); }} />}
     </>
+  );
+}
+
+// [2026-12-23 03:15 PM Nguyễn Văn Thủy] LOI-HDSD-#18 — trả tiền NCC nay lập ở Tiền mặt / Tiền gửi (Trả tiền nhà cung cấp theo hoá đơn): thẻ Trả tiền NCC
+//   liệt kê phiếu chi / uỷ nhiệm chi trả cho các NCC của Mua hàng trong kỳ đang xem; bấm số để mở ở màn gốc (đóng góp)
+interface PhieuTien { id: string; docNo: string; docDate: string; total: number; partnerCode: string | null; description: string; status: string; docType: 'payment' | 'bank_payment' }
+function TraTienQuy({ docs, from, to, partner }: { docs: StoredDoc[]; from: string; to: string; partner: string }) {
+  const names = useNames();
+  const ncc = useMemo(() => new Set(docs.map((d) => d.partnerCode).filter(Boolean)), [docs]);
+  const q = useQuery({
+    queryKey: ['mua-hang', 'tra-tien-quy', from, to], staleTime: 30_000,
+    queryFn: async () => (await Promise.all((['payment', 'bank_payment'] as const).map((t) => api.getPage<PhieuTien[]>('/api/v1/documents', { from: from || undefined, to: to || undefined, docType: t, pageSize: ALL_ROWS })
+      .then((r) => r.data.map((x) => ({ ...x, docType: t })))))).flat(),
+  });
+  const ds = (q.data ?? []).filter((x) => x.status !== 'cancelled' && x.partnerCode && (partner ? x.partnerCode === partner : ncc.has(x.partnerCode)));
+  return (
+    <div style={{ padding: '8px 12px' }}>
+      <h4 style={{ margin: '4px 0' }}>Chứng từ trả tiền lập ở Tiền mặt / Tiền gửi</h4>
+      {q.isLoading ? <Loading /> : <BangNho rows={ds} rowKey={(x) => `${x.docType}-${x.id}`} columns={[
+        { key: 'docDate', header: 'Ngày', render: (x) => dmy(x.docDate) },
+        { key: 'docNo', header: 'Số chứng từ', className: 'mono', render: (x) => <Link to={x.docType === 'bank_payment' ? '/nghiep-vu/phieu-bao-no' : '/nghiep-vu/phieu-chi'} title="Mở ở màn Uỷ nhiệm chi / Phiếu chi">{x.docNo}</Link> },
+        { key: 'docType', header: 'Loại', value: (x) => (x.docType === 'bank_payment' ? 'Uỷ nhiệm chi' : 'Phiếu chi') },
+        { key: 'partnerCode', header: 'Nhà cung cấp', value: (x) => names.partnerName(x.partnerCode ?? '') },
+        { key: 'total', header: 'Số tiền', className: 'num', value: (x) => x.total, render: (x) => vnd(x.total) },
+        { key: 'description', header: 'Diễn giải', value: (x) => x.description ?? '' },
+      ]} />}
+    </div>
   );
 }
 

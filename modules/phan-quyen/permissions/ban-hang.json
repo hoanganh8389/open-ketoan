@@ -1,0 +1,498 @@
+{
+  "$schema": "./_schema.json",
+  "module": "ban-hang",
+  "label": "Bán hàng",
+  "groups": [
+    {
+      "key": "invoice",
+      "label": "Bán hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ban-hang:invoice-read",
+          "action": "read",
+          "label": "Xem hoá đơn bán hàng",
+          "risk": "low",
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "ban-hang:invoice-create",
+          "action": "create",
+          "label": "Lập / sửa hoá đơn bán hàng (cửa nạp chứng từ)",
+          "risk": "low",
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ban-hang:invoice-update",
+          "action": "update",
+          "label": "Sửa hoá đơn bán hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ban-hang:invoice-cancel",
+          "action": "cancel",
+          "label": "Huỷ hoá đơn bán hàng",
+          "risk": "low",
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ban-hang:invoice-approve",
+          "action": "approve",
+          "label": "Duyệt / bỏ duyệt hoá đơn bán hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ban-hang:invoice-export",
+          "action": "export",
+          "label": "Xuất Excel hoá đơn bán hàng (bảng kê bán hàng)",
+          "risk": "low",
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "return",
+      "label": "Trả lại hàng bán",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ban-hang:return-read",
+          "action": "read",
+          "label": "Xem phiếu hàng bán trả lại",
+          "risk": "low",
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "ban-hang:return-create",
+          "action": "create",
+          "label": "Lập / sửa phiếu hàng bán trả lại (cửa nạp chứng từ)",
+          "risk": "low",
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ban-hang:return-update",
+          "action": "update",
+          "label": "Sửa phiếu hàng bán trả lại",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ban-hang:return-cancel",
+          "action": "cancel",
+          "label": "Huỷ phiếu hàng bán trả lại",
+          "risk": "low",
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ban-hang:return-approve",
+          "action": "approve",
+          "label": "Duyệt / bỏ duyệt phiếu hàng bán trả lại",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ban-hang:return-export",
+          "action": "export",
+          "label": "Xuất Excel phiếu hàng bán trả lại (bảng kê bán hàng)",
+          "risk": "low",
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-collection-by-method",
+      "label": "Thu tiền theo hình thức thanh toán",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ban-hang:report-collection-by-method-read",
+          "action": "read",
+          "label": "Thu tiền theo hình thức thanh toán — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ban-hang:report-collection-by-method-print",
+          "action": "print",
+          "label": "Thu tiền theo hình thức thanh toán — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ban-hang:report-collection-by-method-export",
+          "action": "export",
+          "label": "Thu tiền theo hình thức thanh toán — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "sales-chart",
+      "label": "Biểu đồ bán hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ban-hang:sales-chart-read",
+          "action": "read",
+          "label": "Biểu đồ bán hàng — sử dụng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-sales-detail",
+      "label": "Sổ chi tiết bán hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ban-hang:report-sales-detail-read",
+          "action": "read",
+          "label": "Sổ chi tiết bán hàng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ban-hang:report-sales-detail-print",
+          "action": "print",
+          "label": "Sổ chi tiết bán hàng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ban-hang:report-sales-detail-export",
+          "action": "export",
+          "label": "Sổ chi tiết bán hàng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-sales-summary",
+      "label": "Tổng hợp bán hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ban-hang:report-sales-summary-read",
+          "action": "read",
+          "label": "Tổng hợp bán hàng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ban-hang:report-sales-summary-print",
+          "action": "print",
+          "label": "Tổng hợp bán hàng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ban-hang:report-sales-summary-export",
+          "action": "export",
+          "label": "Tổng hợp bán hàng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-gross-profit",
+      "label": "Lãi gộp theo mặt hàng",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ban-hang:report-gross-profit-read",
+          "action": "read",
+          "label": "Lãi gộp theo mặt hàng — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ban-hang:report-gross-profit-print",
+          "action": "print",
+          "label": "Lãi gộp theo mặt hàng — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ban-hang:report-gross-profit-export",
+          "action": "export",
+          "label": "Lãi gộp theo mặt hàng — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "report-sales-collection-reconcile",
+      "label": "Đối chiếu chứng từ bán hàng và thu tiền",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ban-hang:report-sales-collection-reconcile-read",
+          "action": "read",
+          "label": "Đối chiếu chứng từ bán hàng và thu tiền — xem",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ban-hang:report-sales-collection-reconcile-print",
+          "action": "print",
+          "label": "Đối chiếu chứng từ bán hàng và thu tiền — in",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ban-hang:report-sales-collection-reconcile-export",
+          "action": "export",
+          "label": "Đối chiếu chứng từ bán hàng và thu tiền — xuất excel",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
+    },
+    {
+      "key": "sales-program",
+      "label": "Chương trình bán",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "permissions": [
+        {
+          "key": "ban-hang:sales-program-read",
+          "action": "read",
+          "label": "Xem chương trình bán",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "documents:read"
+        },
+        {
+          "key": "ban-hang:sales-program-create",
+          "action": "create",
+          "label": "Thêm chương trình bán",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ban-hang:sales-program-update",
+          "action": "update",
+          "label": "Sửa / ngừng chương trình bán",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        },
+        {
+          "key": "ban-hang:sales-program-limit-update",
+          "action": "limit-update",
+          "label": "Đổi hạn mức chương trình bán theo cửa hàng",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
+        }
+      ]
+    }
+  ]
+}

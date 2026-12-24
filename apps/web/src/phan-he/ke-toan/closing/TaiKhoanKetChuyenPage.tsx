@@ -12,7 +12,7 @@ import type { ClosingRule } from '@ketoan/contracts';
 import { api, errorText } from '@/lib/api';
 import { useT } from '@bizcity/web-shell/i18n';
 import { useAuth } from '@/lib/auth';
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { PageHeader } from '@/components/PageHeader';
 // [2026-12-15 11:05 AM Võ Hoàng] PHASE-047 — S047-40: khuôn MH11 (§3g) — ThanhDanhSach + cột tích chọn thay CatalogToolbar; Sửa là việc trên dòng đã tích, Lịch sử phiên bản vào Thêm ▾ (đóng góp)
 import { ThanhDanhSach, useChonDong, useNutBang } from '@/components/khung';
@@ -33,8 +33,8 @@ export function TaiKhoanKetChuyenPage() {
   const { t } = useT();
   const qc = useQueryClient();
   const { can } = useAuth();
-  const tt = useThaoTac('ke-toan.ket-chuyen');
-  const editable = can('settings:write') && Boolean(tt.cauHinh);
+  const tt = useScreenActions('ke-toan.ket-chuyen');
+  const editable = can('settings:write') && Boolean(tt.configUpdate);
   const q = useQuery({ queryKey: ['closing-rules'], queryFn: () => api.get<RulesData>('/api/v1/closing/rules') });
   const [editing, setEditing] = useState<{ index: number | null } | null>(null);
   const [showHistory, setShowHistory] = useState(false);

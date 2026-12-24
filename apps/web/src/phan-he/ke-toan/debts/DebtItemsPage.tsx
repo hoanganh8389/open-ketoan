@@ -13,7 +13,7 @@ import { api, errorText, ALL_ROWS } from '@/lib/api';
 import { date, money, today } from '@/lib/format';
 import { useAuth } from '@/lib/auth';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — đối trừ / gỡ đối trừ theo thao tác màn CN01 (đóng góp)
-import { useThaoTac } from '@/lib/manHinh';
+import { useScreenActions } from '@/lib/screenActions';
 import { PageHeader } from '@/components/PageHeader';
 import { Empty, ErrorBox, Loading, Modal } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
@@ -35,7 +35,7 @@ const parseAmount = (s: string): number => Number(s.replace(/[.,\s]/g, '')) || 0
 
 export function DebtItemsPage() {
   const { can } = useAuth();
-  const tt = useThaoTac('ke-toan.doi-tru-cong-no');
+  const tt = useScreenActions('ke-toan.doi-tru-cong-no');
   const qc = useQueryClient();
   const [f, setF] = useState({ partnerCode: '', account: '', side: '', status: 'open', dueTo: '', search: '', page: 1 });
   const [matching, setMatching] = useState<DebtItem | null>(null);
@@ -63,7 +63,7 @@ export function DebtItemsPage() {
       {notice && <div className="alert alert-ok" style={{ marginBottom: 14 }}>{notice}</div>}
       <div className="card">
         <ThanhDanhSach huongDan="khoan-cong-no" bang={nb} lamMoi={() => void q.refetch()}
-          them={can('documents:write') && tt.doiTru ? { luaChon: [{ key: 'tu-doi-tru', label: 'Tự đối trừ (cũ trước)', onClick: tuDoiTru }] } : undefined}
+          them={can('documents:write') && tt.create ? { luaChon: [{ key: 'tu-doi-tru', label: 'Tự đối trừ (cũ trước)', onClick: tuDoiTru }] } : undefined}
           boLoc={bl.boLoc(<>
             <div className="field"><label>Đối tượng</label><PartnerPicker value={bl.nhap.partnerCode} onChange={(partnerCode) => bl.dat('partnerCode', partnerCode)} placeholder="Tất cả" /></div>
             <div className="field"><label>Tài khoản</label><AccountPicker className="input w-md" value={bl.nhap.account} onChange={(account) => bl.dat('account', account)} placeholder="131, 331…" /></div>
@@ -118,7 +118,7 @@ export function DebtItemsPage() {
 /** Đối trừ một khoản với các khoản bên đối ứng cùng đối tượng, cùng tài khoản. */
 function MatchDialog({ item, canWrite, onClose }: { item: DebtItem; canWrite: boolean; onClose: () => void }) {
   const { t } = useT();
-  const tt = useThaoTac('ke-toan.doi-tru-cong-no');
+  const tt = useScreenActions('ke-toan.doi-tru-cong-no');
   const qc = useQueryClient();
   const other = item.side === 'debit' ? 'credit' : 'debit';
   const cur = useQuery({ queryKey: ['debt-item', item.id], queryFn: () => api.get<DebtItem[]>('/api/v1/debt-items', { partnerCode: item.partnerCode, account: item.accountCode, status: 'all', search: item.docNo, pageSize: ALL_ROWS }).then((rows) => rows.find((r) => r.id === item.id) ?? item) });
@@ -152,9 +152,9 @@ function MatchDialog({ item, canWrite, onClose }: { item: DebtItem; canWrite: bo
   return (
     <Modal wide title={`Đối trừ ${item.docNo} — ${item.partnerCode} ${item.partnerName}`} onClose={onClose}
       footer={<>
-        {canWrite && tt.doiTru && <button className="btn" style={{ marginRight: 'auto' }} disabled={!candidates.length || me.remaining <= 0} title={!candidates.length ? t('bang:debt.no_candidate') : me.remaining <= 0 ? t('bang:debt.fully_offset') : undefined} onClick={suggest}>Gợi ý theo hạn cũ trước</button>}
+        {canWrite && tt.create && <button className="btn" style={{ marginRight: 'auto' }} disabled={!candidates.length || me.remaining <= 0} title={!candidates.length ? t('bang:debt.no_candidate') : me.remaining <= 0 ? t('bang:debt.fully_offset') : undefined} onClick={suggest}>Gợi ý theo hạn cũ trước</button>}
         <button className="btn" onClick={onClose}>Đóng</button>
-        {canWrite && tt.doiTru && <button className="btn btn-primary" disabled={!picked.length || over || save.isPending} title={save.isPending ? t('bang:busy') : !picked.length ? t('bang:debt.need_amount') : over ? t('bang:debt.over') : undefined} onClick={() => save.mutate()}>Ghi đối trừ {total ? money(total) : ''}</button>}
+        {canWrite && tt.create && <button className="btn btn-primary" disabled={!picked.length || over || save.isPending} title={save.isPending ? t('bang:busy') : !picked.length ? t('bang:debt.need_amount') : over ? t('bang:debt.over') : undefined} onClick={() => save.mutate()}>Ghi đối trừ {total ? money(total) : ''}</button>}
       </>}>
       <div className="full row" style={{ gap: 24, flexWrap: 'wrap' }}>
         <span>{docKindLabel(item)} ngày {date(item.docDate)}, hạn {date(item.dueDate)}</span>
@@ -197,7 +197,7 @@ function MatchDialog({ item, canWrite, onClose }: { item: DebtItem; canWrite: bo
               { key: 'tien', ten: 'Số tiền', so: true, o: (a) => money(a.amount) },
               { key: 'cach', ten: 'Cách ghép', o: (a) => (a.isAuto ? 'Tự động' : 'Chọn tay') },
               { key: 'nguoi', ten: 'Người ghép', o: (a) => a.createdBy },
-              { key: 'cn', ten: '', o: (a) => canWrite && tt.goDoiTru && <button className="btn btn-sm" disabled={undo.isPending} title={undo.isPending ? t('bang:debt.undo_pending') : t('bang:debt.undo_tip')} onClick={() => undo.mutate(a.id)}>Gỡ</button> },
+              { key: 'cn', ten: '', o: (a) => canWrite && tt.undo && <button className="btn btn-sm" disabled={undo.isPending} title={undo.isPending ? t('bang:debt.undo_pending') : t('bang:debt.undo_tip')} onClick={() => undo.mutate(a.id)}>Gỡ</button> },
             ]}
           />
         </div>

@@ -11,7 +11,7 @@
  */
 import { Errors, defineAction, docRef, sql, z } from '@bizcity/module-sdk';
 import { withSourceVersion } from '../domain/einvoice-hold.js';
-import { LEDGER } from '@ketoan/ledger-port';
+import { soPos } from '../ghi-so.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — nộp / huỷ qua cổng ghi sổ theo chế độ (đóng góp)
 import { lockKey } from '../order-service.js';
 import { emitOrderChange, saveOrderChange, type OrderChange } from '../order-update.js';
 import { findOrder } from '../return-service.js';
@@ -72,7 +72,7 @@ export default defineAction({
     // [2026-12-20 09:58 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-8: ghi lại chứng từ bán thì mang số bản đang có của đơn
     const next = plan.next ? withSourceVersion(plan.next, (await ctx.documents.get(docRef('pos.order', plan.fresh.order_id))).version) : null;
     if (next) {
-      const r = await ctx.port(LEDGER).submit(next);
+      const r = await soPos(ctx).submit(next);
       if (r.status === 'error') throw Errors.validation(`Sổ không ghi được chứng từ bán sau khi chuyển sang bill Z: ${'error' in r && r.error ? r.error.message : 'lỗi định khoản'}`, { docKey: next!.docKey });
     }
 
