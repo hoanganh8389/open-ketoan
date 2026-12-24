@@ -44,9 +44,9 @@ type Mutation = { name: string; same: boolean; apply: (d: Doc, r: () => number) 
 const MUTATIONS: Mutation[] = [
   { name: 'gửi lại y hệt', same: true, apply: (d) => structuredClone(d) },
   { name: 'đảo thứ tự khoá', same: true, apply: (d) => reorder(structuredClone(d)) as Doc },
-  { name: 'đổi số lượng một dòng', same: false, apply: (d, r) => { const x = structuredClone(d); const l = x.lines[Math.floor(r() * x.lines.length)]; l.qty = Number(l.qty) + 1 + Math.floor(r() * 5); return x; } },
+  { name: 'đổi số lượng một dòng', same: false, apply: (d, r) => { const x = structuredClone(d); const l = x.lines[Math.floor(r() * x.lines.length)]!; l.qty = Number(l.qty) + 1 + Math.floor(r() * 5); return x; } },
   { name: 'thêm một dòng', same: false, apply: (d) => { const x = structuredClone(d); const used = new Set(x.lines.map((l) => l.sku)); const sku = SKUS.find((s) => !used.has(s)); x.lines.push({ lineKey: `l${x.lines.length + 1}`, sku: sku ?? 'SUA', qty: 3, amount: 0 }); return x; } },
-  { name: 'bỏ một dòng', same: false, apply: (d) => { const x = structuredClone(d); if (x.lines.length > 1) x.lines.pop(); else x.lines[0].qty = Number(x.lines[0].qty) + 7; return x; } },
+  { name: 'bỏ một dòng', same: false, apply: (d) => { const x = structuredClone(d); if (x.lines.length > 1) x.lines.pop(); else x.lines[0]!.qty = Number(x.lines[0]!.qty) + 7; return x; } },
   { name: 'đổi ngày chứng từ', same: false, apply: (d) => { const x = structuredClone(d); x.docDate = x.docDate === '2026-10-20' ? '2026-10-21' : '2026-10-20'; return x; } },
   { name: 'đổi diễn giải', same: false, apply: (d) => { const x = structuredClone(d); x.description = `${String(x.description)} (sửa)`; return x; } },
 ];
@@ -67,7 +67,7 @@ describe(`P-L233 — cùng mã + cùng phiên bản: chỉ nhận đúng bản �
     const r = prng(SEED);
     const seen = new Set<string>();
     for (let i = 0; i < CASES; i++) {
-      const m = MUTATIONS[i % MUTATIONS.length];
+      const m = MUTATIONS[i % MUTATIONS.length]!;
       const where = `hạt giống ${SEED}, ca ${i}, phép "${m.name}" — chạy lại: L233_SEED=${SEED} L233_CASES=${i + 1}`;
       const d = makeDoc(r, `P233-${SEED}-${i}`);
       ok(await call(a, 'POST', '/api/v1/documents', d));
@@ -87,4 +87,60 @@ describe(`P-L233 — cùng mã + cùng phiên bản: chỉ nhận đúng bản �
     }
     expect(seen.size, 'mỗi phép biến đổi phải được chạy ít nhất một lần').toBe(Math.min(CASES, MUTATIONS.length));
   }, 600_000);
+});
+
+// [2026-12-24 05:15 PM Johnny Chu - Chu Hoàng Anh] L-233 Wave A — tính chất ở cửa nội bộ (postDocumentIn): `post` một mình không còn ghi đè; `force` ghi đè thì để lại dấu vết
+/**
+ * Tính chất P-L233A (BIZCITY-DOCUMENT-v1 §7.3), gọi thẳng postDocumentIn như các phân hệ nội bộ (HTTP không gửi được post / force):
+ *   - `{ post }` + nội dung khác  ⇒ ném CONFLICT, details.reason = VERSION_CONTENT_MISMATCH, sổ không đổi;
+ *   - `{ post }` + nội dung trùng ⇒ không lỗi;
+ *   - `{ post, force }` + nội dung khác ⇒ nhận, đúng MỘT dòng posting_log mang `core.documents.overwrite-same-version` với hai băm khác nhau;
+ *   - `{ post, force }` + nội dung trùng ⇒ nhận, không dòng dấu vết nào.
+ * Oracle: báo cáo sổ + đếm dòng posting_log, không dùng hàm so của cửa nạp. Dữ liệu giả lập.
+ */
+const NOTE = 'core.documents.overwrite-same-version';
+describe(`P-L233A — cửa nội bộ: post không ghi đè, force để dấu vết (hạt giống ${SEED}, ${CASES} ca)`, () => {
+  it('mọi ca sinh ra giữ tính chất', async () => {
+    const { db } = await import('../src/db/client.js');
+    const { postDocumentIn } = await import('../src/kernel/public.js');
+    const { withRequestContext } = await import('@bizcity/platform/core/request-context');
+    const { ingestDocumentSchema } = await import('@ketoan/contracts');
+    const tenantId = String((await db.selectFrom('tenants').select('id').where('code', '=', a.tenantCode).executeTakeFirstOrThrow()).id);
+    const auth = { tenantId, actor: 'system:l233a', actorName: 'Thử L-233A', kind: 'user', role: 'owner', permissions: new Set(['documents:write', 'documents:read']) } as never;
+    const inner = (doc: unknown, opts: Record<string, boolean>) => withRequestContext({ requestId: `l233a-${Math.random().toString(36).slice(2, 9)}`, correlationId: 'l233a', tenantId },
+      () => db.transaction().execute((trx) => postDocumentIn(trx, auth, ingestDocumentSchema.parse(doc), opts)));
+    const notes = async (key: string) => (await db.selectFrom('posting_log as p').innerJoin('accounting_events as e', 'e.id', 'p.event_id')
+      .select('p.message').where('e.tenant_id', '=', tenantId).where('e.doc_key', '=', key).execute())
+      .map((x) => String(x.message ?? '')).filter((m) => m.startsWith(NOTE));
+    const r = prng(SEED + 1);
+    const seen = new Set<string>();
+    for (let i = 0; i < CASES; i++) {
+      const m = MUTATIONS[i % MUTATIONS.length]!;
+      for (const force of [false, true]) {
+        const key = `P233A-${SEED}-${i}-${force ? 'f' : 'p'}`;
+        const where = `hạt giống ${SEED}, ca ${i}, phép "${m.name}", ${force ? 'post+force' : 'post'} — chạy lại: L233_SEED=${SEED} L233_CASES=${i + 1}`;
+        const d = makeDoc(r, key);
+        ok(await call(a, 'POST', '/api/v1/documents', d));
+        const before = await report();
+        let err: any = null;
+        try { await inner(m.apply(d, r), force ? { post: true, force: true } : { post: true }); } catch (e) { err = e; }
+        const got = await notes(key);
+        if (!force && !m.same) {
+          expect(err?.code, where).toBe('CONFLICT');
+          expect(err?.details?.reason, where).toBe('VERSION_CONTENT_MISMATCH');
+          expect(await report(), `${where}: sổ phải không đổi`).toBe(before);
+          expect(got, where).toEqual([]);
+        } else {
+          expect(err, `${where}: ${err?.message ?? ''}`).toBeNull();
+          if (force && !m.same) {
+            expect(got.length, `${where}: đúng một dòng dấu vết`).toBe(1);
+            const [, h1, , h2] = got[0]!.split(' ');
+            expect(h1 && h2 && h1 !== h2, `${where}: hai băm khác nhau — ${got[0]!}`).toBe(true);
+          } else expect(got, `${where}: không có dấu vết khi nội dung trùng`).toEqual([]);
+        }
+        seen.add(`${m.same ? 'same' : 'diff'}-${force}`);
+      }
+    }
+    expect(seen.size, 'đủ bốn ô: trùng / khác × post / force').toBe(4);
+  }, 900_000);
 });

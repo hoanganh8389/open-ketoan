@@ -426,6 +426,9 @@ function emitReversed(trx: Db, auth: AuthContext, row: { doc_key: string; doc_ty
 }
 
 /** Ghi một dòng nhật ký định khoản (posting_log). */
+// [2026-12-24 05:14 PM Johnny Chu - Chu Hoàng Anh] L-233 Wave A — tiền tố dòng posting_log khi `force` ghi đè cùng phiên bản khác nội dung (BIZCITY-DOCUMENT-v1 §7.3)
+export const OVERWRITE_SAME_VERSION_NOTE = 'core.documents.overwrite-same-version';
+
 export async function logPosting(trx: Db, v: {
   tenantId: string; eventId: string; docType: string; docNo: string; version: number;
   action: 'receive' | 'post' | 'repost' | 'error' | 'cancel' | 'cancel_request' | 'unpost'; entryIds?: string[]; reversed?: number; total?: number | null; message?: string | null; actor: string;
@@ -497,7 +500,8 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
     if (existing.version > doc.version) {
       throw Errors.conflict(`Đã có phiên bản ${existing.version} mới hơn phiên bản gửi lên (${doc.version})`);
     }
-    if (existing.version === doc.version && (existing.status === 'posted' || existing.status === 'pending') && !opts.force && !opts.post) {
+    // [2026-12-24 05:14 PM Johnny Chu - Chu Hoàng Anh] L-233 Wave A — §7.3: `post` một mình không còn là cớ ghi đè — chỉ `force` mới bỏ qua phép so băm (trước đây `post` cũng bỏ qua)
+    if (existing.version === doc.version && (existing.status === 'posted' || existing.status === 'pending') && !opts.force) {
       // [2026-12-24 02:21 PM Johnny Chu - Chu Hoàng Anh] L-233 — BIZCITY-DOCUMENT-v1 §7.3 (RV-R1-08): cùng mã + cùng phiên bản mà nội dung khác thì 409, không ghi gì; trước đây trả "unchanged" nên phần sửa mất im lặng
       const existingHash = documentContentHash(existing.payload);
       const incomingHash = documentContentHash(doc);
@@ -507,9 +511,14 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
           { reason: 'VERSION_CONTENT_MISMATCH', code: 'IN-BIZ-005', docKey: doc.docKey, version: doc.version, existingHash, incomingHash },
         );
       }
-      return { docKey: doc.docKey, version: doc.version, status: 'unchanged' as const };
+      // [2026-12-24 05:14 PM Johnny Chu - Chu Hoàng Anh] L-233 Wave A — cùng nội dung mà có `post` thì đi tiếp như cũ (ghi sổ lại bản đã nhận); không `post` thì "unchanged"
+      if (!opts.post) return { docKey: doc.docKey, version: doc.version, status: 'unchanged' as const };
     }
   }
+  // [2026-12-24 05:14 PM Johnny Chu - Chu Hoàng Anh] L-233 Wave A — §7.3: `force` ghi đè bản đã nhận cùng phiên bản mà nội dung khác → để lại dấu vết (băm cũ, băm mới), không nội dung
+  const overwriteSameVersion = existing && opts.force && existing.version === doc.version && (existing.status === 'posted' || existing.status === 'pending')
+    ? { existingHash: documentContentHash(existing.payload), incomingHash: documentContentHash(doc) }
+    : null;
 
   // Thông tin thuế kế toán đã bổ sung (ACC78): hoá đơn về muộn, sửa ký hiệu, người bán… Nội dung gốc vẫn lưu nguyên.
   // Kế toán xác nhận đã nhận tiền (phiếu chuyển tiền "sent"): ghi như "received" nếu còn khớp nội dung.
@@ -537,6 +546,11 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
     if (existing.version !== doc.version) await documentRepository.archiveVersion(trx, existing.id, existing.version, existing.payload, existing.received_at, oldPolicyCheck);
     // Nguồn gửi lại phiếu (phiên bản mới) sau khi đã báo xoá: phiếu còn → bỏ đánh dấu Chờ huỷ.
     await documentRepository.update(trx, existing.id, { ...fields, received_at: new Date(), ...(newVersion ? { cancel_requested_at: null, cancel_reason: null } : {}) });
+    // [2026-12-24 05:14 PM Johnny Chu - Chu Hoàng Anh] L-233 Wave A — bằng chứng `core.documents.overwrite-same-version` ở posting_log (bảng có sẵn, không migration); giữ nội dung cũ cần đợt B
+    if (overwriteSameVersion && overwriteSameVersion.existingHash !== overwriteSameVersion.incomingHash) {
+      await logPosting(trx, { tenantId: auth.tenantId, eventId: existing.id, docType: doc.docType, docNo: doc.docNo, version: doc.version, action: 'receive', total: doc.totals.total, actor: auth.actor,
+        message: `${OVERWRITE_SAME_VERSION_NOTE} ${overwriteSameVersion.existingHash} → ${overwriteSameVersion.incomingHash}` });
+    }
   } else {
     docId = (await documentRepository.insert(trx, { tenant_id: auth.tenantId, doc_key: doc.docKey, created_by: auth.actor, ...fields })).id;
   }
