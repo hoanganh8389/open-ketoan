@@ -1,5 +1,5 @@
 # Việc đang có người nhận (giữ chỗ)
-<!-- [2026-12-24 07:47 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1 D7 — trả chỗ: D7 xong (feat/yc-l1-bl23-1-d7): runCoreAction chuyển ghế cho lõi, nạp gói mẫu băm ghế vào khoá; ca G5 3/3 -->
+<!-- [2026-12-24 07:47 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1-D7 — trả chỗ: D7 xong (feat/yc-l1-bl23-1-d7): runCoreAction chuyển ghế cho lõi, nạp gói mẫu băm ghế vào khoá; ca G5 3/3 -->
 <!-- [2026-12-24 08:50 PM Johnny Chu - Chu Hoàng Anh] BL-30-CHT — trả chỗ (feat/bl-30-cua-hang-truong): #2687 đã merge vào main (32d0bd49) — API Store Day nhận branchCode, áp phạm vi chi nhánh; cửa hàng trưởng là vai trò đơn vị ở HT12 (STORE-DAY §7 dòng 14) -->
 <!-- [2026-12-24 07:32 PM Johnny Chu - Chu Hoàng Anh] L-233A — trả chỗ (fix/l233-wave-a-ghi-de-cung-ban): #2685 đã merge vào main (77167dc15) — `post` một mình ⇒ 409, `force` ghi đè ⇒ dấu vết core.documents.overwrite-same-version ở posting_log, test P-L233A; đợt B (giữ nội dung cũ, `force` kèm lý do) chờ chủ dự án -->
 <!-- [2026-12-24 07:50 PM Johnny Chu - Chu Hoàng Anh] BL-30-CHOT — trả chỗ (docs/bl-30-chot-pham-vi-ghi): bốn quyết định phạm vi cổng 24/12 ghi ở STORE-DAY §7 dòng 11–14 và tài liệu BL-30 trong PR này; vai trò cửa hàng trưởng chờ danh mục quyền của KHUNG-ERP -->

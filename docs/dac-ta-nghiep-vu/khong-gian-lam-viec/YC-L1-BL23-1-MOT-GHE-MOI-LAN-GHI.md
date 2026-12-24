@@ -90,7 +90,7 @@ Gắn mã: UAT66, R13, WS-HK-01.
 |---|---|
 | D1–D4, D6, D8, D9 | xong, trong `apps/api/src/modules/access/quyen-chi-nhanh.ts` (hàm `apGhe`, `chiGiuQuyenGhe`, trường `ghe` của `ghe-cua-toi`) |
 | D5 | xong: hook chỉ áp cho người dùng (`auth.kind === 'user'`) |
-| D7 | xong <!-- [2026-12-24 07:15 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1 D7 — mã xong -->: `runCoreAction` (`apps/api/src/modules/auth/core-auth.ts`) chuyển ghế cho lõi như `mountActions` ⇒ lõi băm { ghế, input }; route nạp gói mẫu (`system.routes.ts`, tự giữ khoá) dùng `khoaKemGhe` gắn dấu băm của ghế vào khoá. Route `/_sites/` (Hub gọi bằng khoá máy) không có ghế, không đổi |
+| D7 | xong <!-- [2026-12-24 07:15 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1-D7 — mã xong -->: `runCoreAction` (`apps/api/src/modules/auth/core-auth.ts`) chuyển ghế cho lõi như `mountActions` ⇒ lõi băm { ghế, input }; route nạp gói mẫu (`system.routes.ts`, tự giữ khoá) dùng `khoaKemGhe` gắn dấu băm của ghế vào khoá. Route `/_sites/` (Hub gọi bằng khoá máy) không có ghế, không đổi |
 | G1, G2, G3 (thu hồi, chưa tới ngày), G4, G6, G7, G8 | `apps/api/test/yc-l1-bl23-1-mot-ghe.test.ts` 7/7 đạt · LOCAL_ONLY |
 | G5 | `apps/api/test/yc-l1-bl23-1-d7-ghe-trong-khoa.test.ts` 3/3 đạt · LOCAL_ONLY: cùng khoá cùng ghế trả lại kết quả cũ; cùng khoá khác ghế ⇒ 409 `IDEMPOTENCY_CONFLICT` (bỏ phần sửa thì ghế kia nhận lại 201 của ghế đầu — test bắt được); không gửi ghế giữ hành vi cũ |
 | G3 phần hết hạn giữa chừng | chưa có ca riêng trong app |

@@ -25,7 +25,7 @@ export function actionHttpOf(req: FastifyRequest, reply: FastifyReply): ActionHt
   };
 }
 
-// [2026-12-24 07:05 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1 D7 — ghế (header x-bizcity-seat) đi cùng khoá chống ghi trùng ở route riêng của app, như mountActions của lõi:
+// [2026-12-24 07:05 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1-D7 — ghế (header x-bizcity-seat) đi cùng khoá chống ghi trùng ở route riêng của app, như mountActions của lõi:
 // cùng Idempotency-Key, khác ghế là yêu cầu khác (lõi băm { seat, input } ⇒ IDEMPOTENCY_CONFLICT, không trả lại kết quả của ghế kia).
 /** Ghế người gọi chọn cho lần ghi này (header `x-bizcity-seat`, WSF-1); không gửi thì undefined. */
 export function gheCuaYeuCau(req: FastifyRequest): string | undefined {

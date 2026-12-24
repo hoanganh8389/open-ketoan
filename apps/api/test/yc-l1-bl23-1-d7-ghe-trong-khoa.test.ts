@@ -1,4 +1,4 @@
-// [2026-12-24 07:10 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1 D7 — ca G5 của docs/dac-ta-nghiep-vu/khong-gian-lam-viec/YC-L1-BL23-1-MOT-GHE-MOI-LAN-GHI.md:
+// [2026-12-24 07:10 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1-D7 — ca G5 của docs/dac-ta-nghiep-vu/khong-gian-lam-viec/YC-L1-BL23-1-MOT-GHE-MOI-LAN-GHI.md:
 // cùng Idempotency-Key, khác ghế là yêu cầu khác — ở route riêng của app (runCoreAction, nạp gói mẫu), như mountActions của lõi.
 import { randomUUID } from 'node:crypto';
 import type { FastifyRequest } from 'fastify';

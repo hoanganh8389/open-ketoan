@@ -310,7 +310,7 @@ export async function systemRoutes(app: FastifyInstance): Promise<void> {
       const auth = authOf(req);
       // [2026-11-14 07:33 PM Johnny Chu - Chu Hoàng Anh] PHASE-036 — S036-5 (00 §12): nhận blocks (chọn khối), luật chạy tiếp theo khối ở startRun
       const q = req.query as { sample?: boolean; blocks?: string };
-      // [2026-12-24 07:05 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1 D7 — khoá kèm ghế: cùng khoá mà khác ghế không trả lại lần chạy của ghế kia
+      // [2026-12-24 07:05 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1-D7 — khoá kèm ghế: cùng khoá mà khác ghế không trả lại lần chạy của ghế kia
       const { run, fresh } = await startRun(auth, (req.params as { id: string }).id, khoaKemGhe(idem.trim(), req), { sample: q.sample !== false, blocks: parseBlocks(q.blocks) });
       if (fresh) setImmediate(() => { void executeRun(auth, run); });
       void reply.code(202);
