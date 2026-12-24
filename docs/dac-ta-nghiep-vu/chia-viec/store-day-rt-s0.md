@@ -1,7 +1,7 @@
 # Store Day realtime · S0: bản đồ đường ghi sổ và lệch so với mã
 <!-- [2026-12-24 12:48 PM Võ Hoàng] STORE-DAY-RT — thêm bản đồ S0: các đường ghi sổ phải chặn ở Kernel trước khi bật "nhận chứng từ ngay, ghi sổ sau chốt Store Day"; đã đúng / lệch / ai sửa (đóng góp) -->
 
-**Trạng thái:** Đề xuất · kiểm tĩnh trên mã, chưa nghiệm thu · lane 2 (Võ Hoàng / H-Joyy) gửi Lane 1. Phạm vi và ngoại lệ đã chốt ở [§4](#4-quyết-định-đã-chốt-d-sdrt-16) (D-SDRT-1…6), phiếu nghiệm thu [NT-BH-141](../../nghiem-thu/ban-hang/NT-BH-141-store-day-realtime.md).
+**Trạng thái:** Đề xuất · kiểm tĩnh trên mã, chưa nghiệm thu · lane 2 (Võ Hoàng / H-Joyy) gửi Lane 1. Phạm vi và ngoại lệ đã chốt ở [§4](#4-quyết-định-đã-chốt-d-sdrt-18) (D-SDRT-1…8), phiếu nghiệm thu [NT-BH-141](../../nghiem-thu/ban-hang/NT-BH-141-store-day-realtime.md).
 <!-- [2026-12-24 03:25 PM Võ Hoàng] STORE-DAY-RT — ghi quyết định D-SDRT-1…6 (Võ Hoàng tự quyết, sếp hoanganh8389 giao xử lý Store Day realtime); đánh dấu đường trong / ngoài cổng; câu "cần sếp chốt" trỏ về quyết định (đóng góp) -->
 
 > Trang này dành cho Lane 1 (hoanganh8389) và agent của Lane 1. Trước khi bật luồng Store Day realtime, mọi đường dưới đây phải đi qua **một cổng ghi sổ ở Kernel**. Chưa chốt ngày thì không đường nào ghi được Nợ/Có.
@@ -68,7 +68,7 @@ Tổng: **18 đường**. 9 đường Lane 1 chặn được bằng một phép 
 | Bán, trả hàng, xuất kho do POS sinh khi bán (nộp qua `soPos`) | ĐG-07, ĐG-08, ĐG-14 | **Trong** |
 | Xác nhận tiền QR của ngày bán (`cash_transfer`, đối soát QR) | ĐG-12 | **Trong** |
 | Đơn ghi nợ, thu nợ tại quầy (`opt.ngay`) | ĐG-07 | **Ngoài giai đoạn đầu**, ghi ngay (D-SDRT-1) |
-| Bill đến sau khi ngày đã chốt (`ngayDaChot`) | ĐG-07 | **Trong**: vào ACC14 chờ, giữ ngày gốc, ngày đó "cần kiểm lại" (D-SDRT-2) |
+| Bill đến sau khi ngày đã chốt (`ngayDaChot`), kể cả đơn mất mạng gửi bù | ĐG-07 | **Ngoài**: ghi ngay; ngày đó thêm lần kiểm mới và bắt đánh giá lại (D-SDRT-2, BL-30 §3) |
 | Cửa hàng trong `bizcity.pos.posting_now_shops`, hoặc `bizcity.pos.posting_mode = ngay` | ĐG-07 | **Ngoài**: coi như chưa bật Store Day (D-SDRT-3) |
 | Phiếu kho, chuyển kho, kiểm kê | ĐG-15 | **Ngoài** |
 | Mua hàng | ĐG-16 | **Ngoài** |
@@ -108,28 +108,60 @@ Tổng: **18 đường**. 9 đường Lane 1 chặn được bằng một phép 
 - Thêm đường ĐG-12, ĐG-15, ĐG-16, ĐG-17 mà bản trước chưa ghi.
 - `chotNgay` kiểm và lấy danh sách chứng từ trong khoá `pg_advisory_xact_lock` (`:97`), nhưng nộp sổ sau đó qua nhiều lần `ctx.data.module`. Chưa kiểm hai lần chốt song song có lấy trùng chứng từ không. Ghi "chưa kiểm".
 
-## 4. Quyết định đã chốt (D-SDRT-1…6)
+## 4. Quyết định đã chốt (D-SDRT-1…8)
 <!-- [2026-12-24 03:25 PM Võ Hoàng] STORE-DAY-RT — ghi quyết định D-SDRT-1…6 (Võ Hoàng tự quyết, sếp hoanganh8389 giao xử lý Store Day realtime); đánh dấu đường trong / ngoài cổng; câu "cần sếp chốt" trỏ về quyết định (đóng góp) -->
 
 **Người quyết định:** Võ Hoàng (H-Joyy, lane 2) tự quyết định ngày 24/12/2026 (sếp hoanganh8389 giao xử lý Store Day realtime). Đây không phải duyệt của sếp hay kế toán trưởng. Bốn câu "cần sếp chốt" ở bản trước được trả lời như sau: câu 1 → D-SDRT-1, 2, 3; câu 2 → D-SDRT-5; câu 3 → D-SDRT-6 (sửa lỗi; tên trạng thái cụ thể để PR code); câu 4 → D-SDRT-4.
+<!-- [2026-12-24 04:33 PM Võ Hoàng] STORE-DAY-RT — sửa D-SDRT-2 (bill đến muộn ghi ngay + kiểm lại), thêm D-SDRT-8 (một cờ, bước 2 chờ API đăng ký phạm vi BL-30), sửa D-SDRT-6; Võ Hoàng quyết định theo chốt của chủ dự án, ngày 24/12/2026 (đóng góp) -->
 
 | Mã | Quyết định | Lý do |
 |---|---|---|
 | D-SDRT-1 | **Bán ghi nợ, thu nợ tại quầy (`opt.ngay`)**: giai đoạn đầu **giữ ghi ngay**. Chuyển sang chờ cuối ngày khi công nợ vận hành đọc được chứng từ đang chờ (S3) | Công nợ, hạn mức nợ, đối chiếu 131 hiện đọc sổ |
-| D-SDRT-2 | **Bill đến sau khi ngày đã chốt (`ngayDaChot`)**: **không ghi ngay nữa**. Vào ACC14 chờ, giữ ngày gốc. Store Day ngày đó chuyển "cần kiểm lại"; cửa hàng trưởng duyệt phần bổ sung rồi mới ghi | Ghi ngay là đi vòng qua cổng |
+| D-SDRT-2 | **Bill đến sau khi ngày đã chốt (`ngayDaChot`), kể cả đơn mất mạng gửi bù**: **ghi ngay**, đồng thời thêm lần kiểm mới và bắt đánh giá lại ngày đó (U30-05); giữ lần kiểm cũ, không tự mở lại ngày. Phần "ghi ngay" mã POS đã làm đúng (`modules/pos/api/ghi-so.ts` `ngayDaChot` → `L.submit`), không sửa mã; phần "thêm lần kiểm, bắt đánh giá lại" thuộc cổng BL-30 của Lane 1. *Sửa ngày 24/12/2026: lần đầu chốt "không ghi ngay, vào ACC14 chờ", trái chốt của chủ dự án; đã sửa cùng ngày cho khớp, chốt của chủ dự án đứng trên. Võ Hoàng quyết định theo chốt của chủ dự án, ngày 24/12/2026.* | Chủ dự án chốt: [BL-30-CONG-GHI-SO §3](../van-hanh-chuoi/BL-30-CONG-GHI-SO.md#3-cổng-kernel-posting-gate) (ngoại lệ ghi ngay, dòng "Ngày đã đóng…" của bảng cổng), [STORE-DAY §7](../van-hanh-chuoi/STORE-DAY.md#7-chính-sách-store-day-chốt-24122026) dòng 4 và dòng 7 |
 | D-SDRT-3 | **Cửa hàng trong `bizcity.pos.posting_now_shops`, hoặc đơn vị để `bizcity.pos.posting_mode = ngay`**: **giữ như cũ**, coi như chưa bật Store Day. Đây là nút bật / tắt Store Day theo cửa hàng, dùng cho thử nghiệm | Bật dần từng cửa hàng, có đường lùi |
 | D-SDRT-4 | **Phạm vi cổng**: chỉ chặn chứng từ nguồn POS và tiền QR trong ngày bán, ở cửa hàng đã bật Store Day. **Trong:** xác nhận tiền QR (`cash_transfer` của đối soát QR). **Ngoài:** phiếu kho, chuyển kho, kiểm kê (xuất kho do POS sinh khi bán đi theo chứng từ bán); mua hàng; phiếu bán nhập tay (giai đoạn đầu) | Tiền QR là tiền của chính ngày bán, nằm trong đối soát cuối ngày. Chuyển kho dính hai cửa hàng; kiểm kê có quy trình duyệt riêng. Phiếu bán nhập tay phần lớn là bán buôn / văn phòng, không có ca / két |
 | D-SDRT-5 | **Đơn vị chặn**: theo cửa hàng × ngày kinh doanh (`StoreDayRef`, `apps/api/src/phan-he/ke-toan/dong-ngay/contract.ts`), không theo cả đơn vị | Nguyên tắc 5 của handoff: một Store Day lỗi không khoá toàn chuỗi; khớp hợp đồng BL-30 |
-| D-SDRT-6 | **Thứ tự làm**: lane 2 làm trước giao diện chỉ đọc ACC14 (lọc "Chờ Store Day", ba trục trạng thái), sửa lỗi `chotNgay` coi `pending` là `da-ghi`, cầu POS gửi chứng từ sang ACC14 ở trạng thái chờ. Luồng mới chỉ bật (theo cửa hàng) sau khi Lane 1 có cổng ở Kernel. **Cổng ở Kernel vẫn do Lane 1 làm**; quyết định này chỉ chốt phạm vi cổng | Không bật luồng khi chưa có chặn ở Kernel (bất biến "chưa chốt thì không đường nào ghi được") |
+| D-SDRT-6 | **Thứ tự làm**: lane 2 làm trước giao diện chỉ đọc ACC14 (lọc "Chờ Store Day", ba trục trạng thái), sửa lỗi `chotNgay` coi `pending` là `da-ghi`, cầu POS gửi chứng từ sang ACC14 ở trạng thái chờ. Luồng mới chỉ bật (theo cửa hàng) sau khi Lane 1 có cổng ở Kernel. **Cổng ở Kernel vẫn do Lane 1 làm**; quyết định này chỉ chốt phạm vi cổng. *Bổ sung 24/12/2026 (theo D-SDRT-8):* bước 1 (sửa `chotNgay`, D-SDRT-7) làm ngay; **bước 2 (cầu POS gửi ACC14 ngay) chờ API đăng ký phạm vi của cổng BL-30 (Lane 1)**, bật cùng lúc POS đăng ký. Võ Hoàng quyết định theo chốt của chủ dự án, ngày 24/12/2026 | Không bật luồng khi chưa có chặn ở Kernel (bất biến "chưa chốt thì không đường nào ghi được") |
 
-Còn để PR code chốt: tên trạng thái POS khi Kernel trả `pending` (đề xuất "đã chuyển kế toán, chờ ghi sổ"; chỉ `posted` mới là `da-ghi`; `unchanged` hỏi lại Kernel).
+### D-SDRT-7 · Chữ chốt thiết kế: trạng thái "Đã chuyển kế toán, chờ ghi sổ" (migration pos `0028`)
+<!-- [2026-12-24 03:59 PM Võ Hoàng] STORE-DAY-RT — chữ chốt thiết kế bước 1 (D-SDRT-6): trạng thái da-chuyen, hai số trên biên bản chốt, tồn POS, migration pos 0028; Võ Hoàng tự quyết định (sếp giao) (đóng góp) -->
+
+**Người quyết định:** Võ Hoàng tự quyết định ngày 24/12/2026 (sếp hoanganh8389 giao xử lý Store Day realtime). Trả lời phần còn mở của Q03 trong sợi Silk.
+
+Kernel mặc định để chứng từ ở chế độ chờ duyệt, nên `LEDGER.submit` trong `chotNgay` trả `pending`. POS chỉ được báo "đã ghi" khi Kernel trả đã ghi.
+
+| Kết quả Kernel | `mod_pos.cho_ghi_so.trang_thai` | Ghi chú |
+|---|---|---|
+| `posted` | `da-ghi` (Đã ghi sổ) | như cũ, đặt `ghi_luc` |
+| `pending` | **`da-chuyen` (Đã chuyển kế toán, chờ ghi sổ)** — mới | Kernel đã nhận, chứng từ ở ACC14 chờ, chưa có bút toán. Không đặt `ghi_luc` |
+| `unchanged` | hỏi lại Kernel bằng `LEDGER.get(docKey)` (cổng có sẵn): đã ghi đúng phiên bản → `da-ghi`; còn lại → `da-chuyen` | không tự coi là đã ghi |
+| `error` | `loi` | như cũ |
+
+- Chứng từ `da-chuyen` **không** chặn "ngày trước chưa chốt", **không** bị nộp lại khi chốt lại. Phiên bản mới của chứng từ `da-chuyen` nộp thẳng cổng sổ (như `da-ghi`), dòng hàng chờ giữ phiên bản mới nhất.
+- Biên bản `mod_pos.chot_ngay`: `so_chung_tu` chỉ đếm **đã ghi sổ**; thêm cột `so_cho_ghi` = số chứng từ **đã chuyển, chờ ghi**. `trang_thai` thêm `cho-ghi-so` = đã chốt, còn chứng từ chờ kế toán ghi sổ (không báo như đã ghi đủ).
+- Tồn POS (`luongCho`): chứng từ `da-chuyen` **vẫn trừ** tồn quản trị cho tới khi Kernel có dòng sổ kho của chứng từ đó (`bizcity_read.stock_moves` theo `doc_key`); có rồi thì thôi trừ. Tồn không đổi khi chuyển, không trừ hai lần khi kế toán ghi (NT-BH-141 §3 mục 2, ca SD-RT-03 phía POS).
+- **Vì sao cần migration:** CHECK của `0027_chot_ngay_ghi_so.sql` chỉ cho `cho / da-ghi / loi / huy` và `da-chot / chot-loi`. Không sửa `0027`; thêm `modules/pos/migrations/0028_cho_ghi_so_da_chuyen.sql` (đề xuất, tạo ở PR code): đổi hai CHECK, thêm `so_cho_ghi`, có `COMMENT ON`. Không chạm bảng Core, không chạm sổ.
+- Ngoài bước này: đồng bộ `da-chuyen` → `da-ghi` khi kế toán ghi ở ACC14 (bước 3), cầu POS gửi chứng từ sang ACC14 ngay khi bán (bước 2).
+
+### D-SDRT-8 · Bật / tắt bước 2: một cờ, chờ cổng BL-30
+<!-- [2026-12-24 04:33 PM Võ Hoàng] STORE-DAY-RT — sửa D-SDRT-2 (bill đến muộn ghi ngay + kiểm lại), thêm D-SDRT-8 (một cờ, bước 2 chờ API đăng ký phạm vi BL-30), sửa D-SDRT-6; Võ Hoàng quyết định theo chốt của chủ dự án, ngày 24/12/2026 (đóng góp) -->
+
+**Người quyết định:** Võ Hoàng quyết định theo chốt của chủ dự án, ngày 24/12/2026. Nguồn: [BL-30-CONG-GHI-SO §3](../van-hanh-chuoi/BL-30-CONG-GHI-SO.md#3-cổng-kernel-posting-gate) ("Một cờ"), [STORE-DAY §7](../van-hanh-chuoi/STORE-DAY.md#7-chính-sách-store-day-chốt-24122026) dòng 1. (Mã D-SDRT-7 đã dùng cho chữ chốt trạng thái `da-chuyen` ở trên, nên quyết định này mang mã D-SDRT-8.)
+
+- **Một cờ:** `bizcity.pos.posting_mode` = chốt ngày (mặc định bật). **Không thêm khoá cài đặt thứ hai** để bật cầu POS → ACC14.
+- **Bước 2 (cầu POS gửi chứng từ sang ACC14 ngay khi bán) bật cùng lúc POS đăng ký phạm vi với cổng BL-30 của Lane 1.** Khi đã đăng ký, Kernel giữ chứng từ trong phạm vi ở `pending`, `error_code = SD-HOLD` (bảng cổng BL-30 §3). Chưa đăng ký thì cổng không làm gì, POS chạy như hiện hành (hàng chờ `mod_pos.cho_ghi_so`).
+- **Bước 2 chờ API đăng ký phạm vi của Lane 1.** Lane 2 không tự vá Kernel, không tự giữ chờ bằng đường khác.
+- **Phát hiện khi đọc mã (gửi Lane 1):**
+  - `LedgerPort.submit` (`ctx.port(LEDGER).submit` → `submitDocumentIn`) hiện **không có tuỳ chọn "chỉ nhận, không ghi"**. Tuỳ chọn `hold` của `postDocumentIn` (`packages/kernel/src/modules/documents/document.service.ts`) chỉ dùng cho đường kéo dữ liệu từ kết nối và phiếu nháp trợ lý, module không gọi được.
+  - Module POS **không đọc được** `bizcity.posting.modes` (khoá owner core), nên không tự biết docType đang `auto` hay `approve`.
+  - Đề xuất Lane 1 cân nhắc một trong hai: `submit(doc, { hold: true })` ở cổng LEDGER, hoặc để hàm đăng ký phạm vi của cổng BL-30 làm luôn việc giữ chờ (Kernel tự nhận ra chứng từ trong phạm vi, không tin cờ do nguồn khai). Lane 1 quyết.
 
 ## 5. Việc tiếp theo của Hoàng (dòng STORE-DAY-RT · BH31)
 
 1. **Sửa lệch 4** trước, có test đỏ trước: `apps/api/test/pos-chot-ngay.test.ts` thêm ca chế độ `approve` → POS không được báo đã ghi.
 2. **Viết ca SD-RT trước khi code** cho phần của lane 2 và cầu POS (SD-RT-01, 04, 08, 11), để Lane 1 dùng lại cho cổng.
 3. **S1 giao diện chỉ đọc ACC14** (D-SDRT-6): bộ lọc "Chờ Store Day". Ba trục trạng thái tách riêng: nguồn / kiểm khớp, đóng ngày, ghi sổ. Không có nút ghi cho chứng từ Store Day khi Kernel chưa cho phép.
-4. **Cầu POS ↔ ACC14** (D-SDRT-6): gửi chứng từ sang ACC14 ở trạng thái chờ; chỉ bật theo cửa hàng (D-SDRT-3) sau khi Lane 1 có cổng ở Kernel. Không tự vá Kernel.
+4. **Cầu POS ↔ ACC14** (D-SDRT-6, D-SDRT-8): gửi chứng từ sang ACC14 ở trạng thái chờ; **chờ API đăng ký phạm vi của cổng BL-30 (Lane 1)**, bật cùng lúc POS đăng ký, không thêm cờ thứ hai. Không tự vá Kernel.
 
 ## 6. Giới hạn
 
