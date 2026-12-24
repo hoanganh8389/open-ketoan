@@ -7,7 +7,7 @@
 | Màn hình | Mới: /m (đăng nhập, chọn chi nhánh, trang chủ) và 5 màn điện thoại. Lấy theo: ACC83 / ACC83N / KHO05 (xem tồn), MH11 (nhập mua), KHO01 / KHO04 (điều chuyển), DM14 (giá bán), BH18 (CTKM) |
 | Bộ phận yêu cầu | Vận hành cửa hàng: nhân viên cửa hàng, thủ kho, quản lý cửa hàng |
 | Ngày tạo | 24/12/2026 |
-| Trạng thái | Đã chốt 24/12/2026 — GĐ1 xong (#2572), GĐ2 xong (#2578) — vào dev, mã chưa lên main; GĐ3–7 chưa làm <!-- [2026-12-24 10:24 AM kiennt] NT-HT-007 — GĐ1 vào dev (đóng góp) --> <!-- [2026-12-24 10:05 AM kiennt] NT-HT-007 — bộ phận yêu cầu chốt phiếu (đóng góp) --> |
+| Trạng thái | Đã chốt 24/12/2026 — GĐ1 xong (#2572), GĐ2 xong (#2578) — vào dev, mã chưa lên main; đang làm GĐ3 (gộp GĐ3–7) <!-- [2026-12-24 10:24 AM kiennt] NT-HT-007 — GĐ1 vào dev (đóng góp) --> <!-- [2026-12-24 10:05 AM kiennt] NT-HT-007 — bộ phận yêu cầu chốt phiếu (đóng góp) --> |
 | Trụ cột / tiêu chí | không |
 | Thiết kế | Canvas "PWA kho – mua – giá: 5 màn trên điện thoại": 19 bảng vẽ (đăng nhập, chọn chi nhánh, trang chủ, 5 màn, thông tin phiếu nhập mua, CTKM 4 bước × 8 loại) |
 
@@ -15,7 +15,7 @@
 - PWA là **giao diện điện thoại của chính web kế toán**: cùng repo, cùng bản triển khai, cùng đăng nhập, cùng API. Không phải plugin ngoài tầng T4 (dòng T4 ở HUONG-DAN §1 dành cho phần mềm có vòng đời riêng gọi API qua hợp đồng có phiên bản).
 - Người giữ kiến trúc và người đang giữ chỗ các tệp khung đã đồng ý trước khi mở phiếu (kiennt xin, 24/12/2026).
 - Không thêm API, không đổi CSDL, không có bút toán mới. Màn điện thoại gọi đúng API của màn máy tính tương ứng; máy chủ vẫn kiểm quyền và chi nhánh từng lệnh.
-- Ranh giới phân hệ (R-BOUND-1): khung /m đặt ở web lõi; mỗi màn điện thoại đặt trong phân hệ của nó, cạnh màn máy tính; không phân hệ nào import phân hệ khác.
+- Ranh giới phân hệ (R-BOUND-1): khung /m và các màn điện thoại đặt ở web lõi apps/web/src/features/di-dong (ADR-0024: không thêm chức năng mới vào phan-he), gọi API / hàm khách của màn máy tính; không phân hệ nào import phân hệ khác. <!-- [2026-12-24 11:02 AM kiennt] NT-HT-007 — chỗ đặt màn điện thoại theo GĐ2 (đóng góp) -->
 
 ## 1. Mục đích quản trị
 Nhân viên cửa hàng làm 5 việc hằng ngày ngay trên điện thoại, không cần máy tính: tra tồn (kể cả hàng đang chuyển đến), nhập hàng mua theo mã vạch, nhận hàng điều chuyển, sửa giá bán, lập CTKM. Bản máy tính co lại trên màn 390px hiện không dùng được (bảng tràn ngang, nút nhỏ hơn 44px, ô ngày bị cắt, không quét mã bằng camera).
@@ -30,13 +30,9 @@ Nhân viên cửa hàng làm 5 việc hằng ngày ngay trên điện thoại, k
 |---|---|---|
 | 1 | Khung /m: manifest + biểu tượng, service worker (chỉ lưu đệm vỏ giao diện, **không** lưu số liệu kế toán), đăng nhập (dùng lại đăng nhập hiện có), chọn chi nhánh làm việc, trang chủ 5 ô theo quyền, thanh dưới + nút Quét, nút "Cài ứng dụng" / hướng dẫn iPhone, "Màn này dùng trên máy tính" | `apps/web/src/features/di-dong/**`, `apps/web/src/App.tsx`, `apps/web/index.html`, `apps/web/public/m/**` |
 | 2 | Xem tồn: ô gõ / dán mã hàng (quét camera sau khi mở camera ở nginx; tra theo mã vạch cần API mới — chưa có, ngoài GĐ2), tồn tại chi nhánh làm việc, đầu tháng, nhập chuyển, đang chuyển đến, lô gần hết hạn, tồn nơi khác, cùng nhóm tại shop; chỉ gọi API sẵn có | `apps/web/src/features/di-dong/**` <!-- [2026-12-24 10:31 AM kiennt] NT-HT-007 — GĐ2 đặt màn ở features/di-dong thay vì phân hệ kho: ADR-0024 không thêm chức năng mới vào phan-he; số liệu vẫn lấy từ API kho / báo cáo như ACC83 (đóng góp) --> |
-| 3 | Nhập mua (quét mã, thông tin phiếu) | trong phân hệ mua hàng |
-| 4 | Điều chuyển: nhận hàng, đề nghị | trong phân hệ kho |
-| 5 | Giá bán | trong danh mục |
-| 6 | CTKM 4 bước, 8 loại | trong `modules/pos` |
-| 7 | Điện thoại mở bản máy tính → tự chuyển /m, có lối "Xem bản máy tính" | khung `apps/web/src/layout/**` |
+| 3 (gộp 3–7) | Nhập mua: thông tin phiếu, quét / gõ mã thêm dòng, Ghi nháp, Ghi sổ (có quyền duyệt) hoặc Gửi duyệt · Điều chuyển: nhận hàng (đủ / thiếu + ghi chú), đề nghị · Giá bán: sửa giá theo bảng giá · CTKM 4 bước × 8 loại, Gửi duyệt · quét mã bằng camera (tra theo mã hàng; mã vạch khác mã hàng báo không thấy, gõ tay) · điện thoại mở bản máy tính tự chuyển /m, có lối "Xem bản máy tính" | `apps/web/src/features/di-dong/**`, `apps/web/src/App.tsx`, `apps/web/public/m/**`, `docker/nginx.conf` (camera=(self)) <!-- [2026-12-24 11:02 AM kiennt] NT-HT-007 — người dùng chọn gộp GĐ3–7 thành một giai đoạn; camera + tra theo mã hàng, chưa làm API tra mã vạch (đóng góp) --> |
 
-Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ2–7 giữ chỗ khi bắt đầu, xin nhường tệp với dòng đang giữ.
+Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (gộp 3–7) là giai đoạn cuối.
 
 ## 4. Các bước thao tác và số liệu
 | # | Màn | Thao tác | Phải thấy |
