@@ -7,7 +7,7 @@ keywords: [Store Day, chốt ngày, BH31, ACC14, chờ ghi sổ, ghi sổ cuối
 version: 0.2.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: d65170e1ac55b6870e7c9196b8c69bcaf8cec49c
+commit: 85537e04bafe9dc8a6aa0ebaf25183109082a162
 updated: 2026-12-24
 origin: native
 spec: proposed
