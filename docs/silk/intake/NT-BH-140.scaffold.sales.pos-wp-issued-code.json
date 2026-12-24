@@ -1,0 +1,9 @@
+{
+  "schema_version": "bizcity_silk_scaffold@1",
+  "task_id": "NT-BH-140",
+  "id": "sales.pos-wp-issued-code",
+  "tool": "silk.new",
+  "base_sha": "c02ba374cd84aa68f4741f4a818af80644f9091f",
+  "rules": 4,
+  "digest": "sha256:f79f12ac2f83a18b0a930dd6350766469989dbd0778ed8357f01475755f65581"
+}
