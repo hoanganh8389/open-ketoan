@@ -111,7 +111,12 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 
 ## Cài ra màn hình chính
 - Android (Chrome): bấm **Cài** trên thẻ "Cài app ra màn hình chính".
-- iPhone (Safari): bấm nút Chia sẻ, chọn **Thêm vào MH chính**.
+<!-- [2026-12-24 03:39 PM kiennt] NT-HT-007 — các bước trên iPhone theo bản iOS (đóng góp) -->
+- iPhone: không có nút Cài, phải mở bằng **Safari** rồi thêm bằng tay (trang cài app chỉ từng bước, có hình nút):
+  1. Bấm nút **Chia sẻ (Share)** ở thanh dưới. iOS 26 trở lên: bấm **⋯** ở góc dưới bên phải trước, rồi chọn **Chia sẻ (Share)**.
+  2. Kéo xuống, chọn **Thêm vào MH chính (Add to Home Screen)**. Không thấy thì bấm **Xem thêm (View More)**.
+  3. Có mục **Mở dưới dạng ứng dụng web (Open as Web App)** thì để bật, rồi bấm **Thêm (Add)**.
+- iPhone đang mở bằng trình duyệt khác: trang cài app có nút chép đường dẫn để dán vào Safari.
 - Đóng thẻ thì lần sau không hiện lại trên máy đó.
 
 ## Mất mạng

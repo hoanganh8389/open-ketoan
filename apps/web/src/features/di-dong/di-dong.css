@@ -399,6 +399,25 @@ button.dd-the-hang:disabled { cursor: default; }
 .dd-ds-buoc li { counter-increment: buoc; background: #fff; border-radius: 12px; padding: 12px 14px 12px 52px; position: relative; font-size: 15px; line-height: 1.45; }
 .dd-ds-buoc li::before { content: counter(buoc); position: absolute; left: 14px; top: 12px; width: 26px; height: 26px; border-radius: 50%; background: var(--dd-chinh); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; }
 
+/* [2026-12-24 03:39 PM kiennt] NT-HT-007 — trang cài app trên iPhone: hình nút cần bấm, mũi tên chỉ xuống thanh Safari (đóng góp) */
+.dd-cai-dat .dd-dn-dau { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 4px 14px; align-items: center; padding: calc(env(safe-area-inset-top) + 16px) 20px 16px; }
+.dd-cai-dat .dd-dn-hinh { width: 48px; height: 48px; border-radius: 14px; grid-row: span 2; }
+.dd-cai-dat .dd-dn-dau h1 { font-size: 20px; }
+.dd-cai-dat .dd-dn-dau p { font-size: 13px; line-height: 1.4; }
+.dd-cai-dat .dd-dn-form { padding: 14px 16px; gap: 10px; }
+.dd-cai-dat .dd-ds-buoc { gap: 8px; }
+.dd-cai-dat .dd-ds-buoc li { background: #f1f4f9; padding: 10px 12px 10px 46px; line-height: 1.4; }
+.dd-cai-dat .dd-ds-buoc li::before { left: 10px; top: 10px; }
+.dd-buoc-ios li { display: flex; align-items: center; gap: 12px; }
+.dd-buoc-ios li > div { flex: 1; min-width: 0; }
+.dd-buoc-ios small { display: block; margin-top: 2px; font-size: 13px; color: var(--dd-phu); }
+.dd-ten-anh { font-weight: 400; color: var(--dd-phu); }
+.dd-hinh-nut { display: flex; gap: 6px; flex: none; }
+.dd-hinh-nut i { width: 36px; height: 36px; border-radius: 10px; background: #fff; border: 1px solid var(--dd-vien); color: var(--dd-chinh); display: flex; align-items: center; justify-content: center; }
+.dd-chi-xuong { pointer-events: none; position: sticky; bottom: 8px; margin-top: auto; align-self: center; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 16px; border-radius: 16px; background: var(--dd-chinh); color: #fff; font-size: 14px; }
+.dd-chi-phai { align-self: flex-end; flex-direction: row; gap: 8px; padding: 10px 14px; }
+.dd-chi-xuong .dd-ten-anh { color: inherit; }
+
 /* ---- chuông thông báo của lõi, vẽ lại cho đầu màn xanh */
 .dd-app .dd-tc-chuong .bz-bell { position: static; display: block; }
 .dd-app .dd-tc-chuong .bz-bell-btn { all: unset; box-sizing: border-box; position: relative; width: 44px; height: 44px; font-size: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
