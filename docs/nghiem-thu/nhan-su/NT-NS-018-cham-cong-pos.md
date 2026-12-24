@@ -4,7 +4,7 @@
 | | |
 |---|---|
 | Phân hệ | Nhân sự – lương (`modules/nhan-su`) · cầu nối `open-ketoan-bridge` · plugin chấm công `tgs_time_attendance` |
-| Màn hình | Mới: *Chấm công POS* (menu Nhân sự) · NSU06 Bảng công (nút *Lấy công từ POS*) · NSU02 Hồ sơ (chọn tài khoản WordPress) |
+| Màn hình | NSU06 Bảng công: thẻ mới *Chấm công từ POS* (tự làm mới 30 giây, ghép hồ sơ), nút *Lấy công từ POS* · NSU02 Hồ sơ (chọn tài khoản WordPress) |
 | Bộ phận yêu cầu | Chủ đơn vị / nhân sự |
 | Ngày tạo | 24/12/2026 |
 | Trạng thái | Nháp — chờ kế toán trả lời Q-CC-1…Q-CC-4 (mục 6) và chủ dự án duyệt thiết kế (PHASE-044 · 00 §9) |
@@ -22,7 +22,7 @@ Nhân viên chấm vào / ra ca trên máy bán (POS). Nhân sự và kế toán
 
 ## 3. Quy tắc (người chỉ đạo chốt 24/12/2026)
 
-1. **Tài khoản WordPress là gốc tài khoản** (đúng `bizcity_identity@1`). Lượt chấm mang `wp:<ID>`; open-ketoan ghép sang hồ sơ qua người dùng có `external_sub = wp:<ID>` đang gắn với hồ sơ. Chưa ghép được thì lượt vẫn lưu, hiện "Chưa ghép" để nhân sự chọn hồ sơ một lần.
+1. **Tài khoản WordPress là gốc tài khoản** (đúng `bizcity_identity@1`). Lượt chấm mang `wp:<ID>`; open-ketoan ghép sang hồ sơ có danh tính WordPress đó (`employees.wp_sub`); lần đầu tự ghép khi email tài khoản WordPress trùng email đăng nhập của hồ sơ. Chưa ghép được thì lượt vẫn lưu, hiện "Chưa ghép" để nhân sự chọn hồ sơ một lần.
 2. **Xem gần thời gian thực:** mỗi lần chấm vào / ra, sửa, xoá công trên POS thì cầu nối gửi ngay. Kế toán tắt hoặc mất mạng thì POS vẫn chấm, cầu nối gửi bù khi nối lại.
 3. **open-ketoan là gốc của bảng công:** *Lấy công từ POS* chỉ điền ngày đang ở nguồn `auto`. Ngày kế toán đã sửa (`manual`) hoặc đơn đã duyệt (`request`) giữ nguyên. Bảng công đã chốt không nhận.
 4. **Tạo tài khoản WordPress ngay ở hồ sơ** (chốt 24/12/2026): người có quyền phân quyền bấm *Lưu* thì open-ketoan sinh mật khẩu tạm, hiện một lần để chép gửi nhân viên qua Zalo; cầu nối tạo tài khoản WordPress ở site các cửa hàng nơi làm việc. **Đăng nhập lần đầu bắt buộc đổi mật khẩu.** Chi tiết: PHASE-044 · 00 §9.4b.

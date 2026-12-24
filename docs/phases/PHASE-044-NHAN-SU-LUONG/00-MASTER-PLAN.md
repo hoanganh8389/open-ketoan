@@ -221,20 +221,21 @@ chấm vào / ra, sửa, xoá ──hook──► hàng đợi gửi (thử lạ
 |---|---|---|
 | `tgs_time_attendance` (WizardTDK) | Phát `do_action('tgs_cc_record_changed', $record_id, $action)` sau mỗi lần ghi / sửa / xoá lượt, chốt / mở chốt tháng | Không đổi luật tính công; không phụ thuộc cầu nối |
 | `open-ketoan-bridge` | Lớp mới nghe hook, dựng lượt (site, `wp:<ID>`, email, ca, ngày, giờ vào / ra, phút muộn / sớm / thêm, số công, trạng thái, `updated_at`), xếp vào hàng đợi đang có, gửi lô | Đi theo hồ sơ mô hình `TGS_Acc_Profile` (bizcity · chain · single); không suy tenant từ khoá. Giữ chỗ theo luật của repo đó |
-| `open-ketoan` · `modules/nhan-su` | Bảng `attendance_punches` (migration module), action nhận lô, màn *Chấm công POS*, ghép tài khoản, nút *Lấy công từ POS* ở NSU06 | Không chạm Kernel, không chạm `packages/*`, không ghi sổ |
+| `open-ketoan` · `modules/nhan-su` | Bảng `attendance_punches` (migration module), action nhận lô, thẻ *Chấm công từ POS* trên NSU06 (không thêm màn / menu mới: tệp màn `apps/web/src/screens/**` là phạm vi của dòng giữ chỗ khác), ghép tài khoản, nút *Lấy công từ POS* ở NSU06 | Không chạm Kernel, không chạm `packages/*`, không ghi sổ |
 
 ### 9.3 Hợp đồng nhận (đề xuất)
 
 - `POST /api/v1/m/nhan-su/cham-cong-pos/luot` — action `nhan-su.cham-cong-pos.nhan`, quyền mới `nhan-su:cham-cong-pos-ghi` (chỉ cấp cho khoá API của cầu nối), `idempotency: 'required'`, `mcp: false`, `ai: 'deny'`, tối đa 500 lượt một lô.
 - Khoá một lượt: (cài đặt / blog, `record_id` của POS). Lượt mang `updated_at`; bản đến sau mà cũ hơn bản đang lưu thì bỏ qua (gửi lệch thứ tự không ghi đè bản mới).
-- Chi nhánh: lấy như cửa nạp POS đang xác định (khoá API / `X-OKT-Blog` đã duyệt → mã chi nhánh); mã chi nhánh trong thân chỉ để đối chiếu, lệch thì từ chối. Cách xác định cụ thể kiểm lại ở PR mã (**UNKNOWN** tới khi đọc đúng mã cửa nạp POS).
+- Chi nhánh: mã chi nhánh của site do cầu nối gửi kèm từng lượt (cầu nối ánh xạ site → chi nhánh, `TGS_Acc_Branch_Sync`); phải có ở danh mục chi nhánh của đơn vị, mã lạ thì cả lô bị từ chối (`NS_CCPOS_BRANCH`). Khoá API đã xác định đơn vị (tenant); đối chiếu chi nhánh với blog của khoá chưa làm (**UNKNOWN**: cửa nạp POS chưa công khai ánh xạ blog → chi nhánh cho module).
 - Lỗi theo R-ERR-1, mã mới dạng `NS_CCPOS_*` thêm ở PR mã.
 
 ### 9.4 Ghép tài khoản (tài khoản WordPress là gốc)
 
-1. Lượt mang `wp:<ID>` → tìm `users.external_sub` trong đơn vị → hồ sơ nhân viên đang gắn người dùng đó.
-2. Không thấy: so email lượt với email người dùng đang gắn hồ sơ. Không ghi `external_sub` (chỉ đăng nhập SSO ghi trường này).
-3. Vẫn không thấy: lượt lưu "Chưa ghép"; nhân sự chọn hồ sơ một lần ở màn *Chấm công POS*, open-ketoan nhớ (`wp:<ID>` ↔ hồ sơ) cho các lượt sau.
+<!-- [2026-12-24 09:49 AM khanhtd] PHASE-044 — B12: ghép qua employees.wp_sub (module không đọc được bảng người dùng của lõi); chi nhánh theo danh mục (đóng góp) -->
+1. Lượt mang `wp:<ID>` → tìm hồ sơ có `employees.wp_sub = wp:<ID>` (cột mới của module). Module không đọc được bảng người dùng của lõi (`users.external_sub`), nên giữ danh tính đã ghép ngay trên hồ sơ.
+2. Không thấy: email tài khoản WordPress gửi kèm lượt trùng email đăng nhập (`login_email`) của một hồ sơ chưa ghép → tự gắn `wp_sub` vào hồ sơ đó.
+3. Vẫn không thấy: lượt lưu "Chưa ghép"; người có quyền sửa hồ sơ chọn hồ sơ một lần ở thẻ *Chấm công từ POS* (NSU06), open-ketoan ghi `wp_sub` vào hồ sơ, các lượt cũ và sau của tài khoản đó tự gắn. Một hồ sơ một danh tính WordPress; danh tính đã gắn hồ sơ khác thì từ chối.
 4. Hồ sơ NSU02 ở đơn vị dùng đăng nhập WordPress: ô *Tài khoản* cho chọn người dùng đã vào bằng WordPress, hoặc tạo tài khoản WordPress mới ngay từ hồ sơ (§9.4b), thay cho tạo tài khoản mật khẩu riêng của open-ketoan (NT-NS-017).
 
 ### 9.4b Tạo tài khoản WordPress từ hồ sơ
