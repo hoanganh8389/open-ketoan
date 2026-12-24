@@ -16,6 +16,7 @@
  *   GET    /api/v1/catalog/price-lists/:code/rows     lưới giá: mọi mặt hàng × ĐVT, giá bảng này + giá công ty
  *   PUT    /api/v1/catalog/price-lists/:code/prices   ghi nhiều ô giá (price null = bỏ giá)
  *   GET    /api/v1/catalog/price-lists/:code/history  lịch sử giá (NT-DM-031): giá cũ → giá mới từng ô, người làm, nguồn
+ *   GET    /api/v1/catalog/price-lists/:code/cost-refs?skus= mốc giá nhập (NT-DM-032): giá vốn BQ kỳ gần nhất + giá mua lần cuối theo ĐVT, để cảnh báo giá bán thấp hơn
  *   GET    /api/v1/catalog/feed/meta?since=           luồng thay đổi: nhóm hàng, bảng giá, gán chi nhánh, mục đã xoá
  *   GET    /api/v1/catalog/feed/products?after=&limit= luồng thay đổi mặt hàng (kèm đơn vị tính)
  *   GET    /api/v1/catalog/feed/prices?after=&limit=   luồng thay đổi dòng giá
@@ -26,6 +27,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { lichSuGia } from './lich-su-gia.js'; // [2026-12-23 02:23 PM Võ Hoàng] NGHIEM-THU — NT-DM-031 (đóng góp)
+import { mocGiaNhap } from './canh-bao-gia.js'; // [2026-12-23 11:00 PM Võ Hoàng] NT-DM-032 — mốc giá nhập cảnh báo giá bán (đóng góp)
 import { db, type Db } from '../../db/client.js';
 import { sql } from 'kysely';
 import { authOf, requirePermission } from '../../core/auth.js';
@@ -147,6 +149,15 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
       params: z.object({ code: code.min(1) }),
       querystring: z.object({ sku: sku.optional(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }) },
     handler: async (req) => ok(await lichSuGia(db, authOf(req).tenantId, req.params.code, req.query)),
+  });
+
+  // [2026-12-23 11:00 PM Võ Hoàng] NT-DM-032 — mốc giá nhập (giá vốn BQ + giá mua lần cuối) theo ĐVT để DM14 cảnh báo giá bán thấp hơn; chỉ đọc (đóng góp)
+  r.get('/api/v1/catalog/price-lists/:code/cost-refs', {
+    preHandler: requirePermission('catalog:read'),
+    schema: { tags, summary: 'Mốc giá nhập của từng mã × ĐVT (chưa thuế, quy theo ĐVT): giá vốn bình quân kỳ đã tính gần nhất + giá mua lần cuối (ngày); null = chưa có. skus trống = mọi mã có mốc',
+      params: z.object({ code: code.min(1) }),
+      querystring: z.object({ skus: z.string().max(200_000).optional().transform((v) => (v === undefined ? undefined : v.split(',').map((x) => x.trim()).filter(Boolean))) }) },
+    handler: async (req) => ok(await mocGiaNhap(db, authOf(req).tenantId, req.params.code, req.query.skus)),
   });
 
   // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN — #20b tỷ lệ lãi theo nhóm hàng + xem trước giá đề xuất của một bảng giá (chỉ đọc) (đóng góp)
