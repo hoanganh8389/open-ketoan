@@ -47,7 +47,7 @@
 |---|---|---|---|---|
 | L1-10 | Nâng open-ketoan lên lõi 0.9.8 (dòng CORE-0.9.8 ở CLAIMS) | — | L1-C10 | 🟡 |
 | L1-11 | Mục đích chuyển tiền nội bộ ở hợp đồng (open-silk #849) | — | L1-C11 | ✅ |
-| BL-03 | Một lần thanh toán đến từ phiếu bán và phiếu thu chỉ ghi tiền một lần; chốt thiết kế trước vì chạm cửa nạp | — | L1-C12 | ☐ |
+| BL-03 | Một lần thanh toán đến từ phiếu bán và phiếu thu chỉ ghi tiền một lần; chốt thiết kế trước vì chạm cửa nạp <!-- [2026-12-24 11:14 AM Johnny Chu - Chu Hoàng Anh] BL-03 — xong: #2362 vào main (migration 0267, apps/api/test/bl-03-mot-lan-thu-mot-but-toan.test.ts 11/11 trên CSDL thật); tên test chưa mang mã L1-C12 nên ca chưa được scoreboard tính — đặt mã ở PR mã sau --> | — | L1-C12 | ✅ |
 | L1-12 | Chốt thiết kế và migration cho phiếu làm dở trên máy chủ; gắn `core.me.meta` và `core.views.shared` vào app | — | L1-C13 | ✅ |
 | L1-13 | Chốt hợp đồng mã ca bán trên phiếu nộp tiền (open-pos gửi) và dòng sao kê ngân hàng | — | L1-C14 | 🟡 <!-- [2026-12-23 02:31 PM Johnny Chu - Chu Hoàng Anh] L1-13 — tài liệu bàn giao + 9 ca ở cửa nạp thật đã vào main (#2533, L1-13-HOP-DONG-CA-NOP-SAO-KE.md); L1-C14 còn nửa nối đúng ca ở BL-07 (lane 3) -->|
 
