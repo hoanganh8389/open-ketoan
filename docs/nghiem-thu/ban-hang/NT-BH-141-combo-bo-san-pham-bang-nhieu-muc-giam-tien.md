@@ -1,15 +1,16 @@
-# NT-BH-138 · Combo bộ sản phẩm (pool): hai mục cùng dạng bảng nhiều mức, giảm % hoặc giảm tiền
-<!-- [2026-12-23 11:04 PM Võ Hoàng] NGHIEM-THU — NT-BH-138: tạo phiếu theo chốt 23/12 mục 10 phần pool (10a-A); khuôn mới sale.promo.pool_combo@3, giữ @2 đọc được (đóng góp) -->
+# NT-BH-141 · Combo bộ sản phẩm (pool): hai mục cùng dạng bảng nhiều mức, giảm % hoặc giảm tiền
+<!-- [2026-12-23 11:04 PM Võ Hoàng] NGHIEM-THU — NT-BH-141: tạo phiếu theo chốt 23/12 mục 10 phần pool (10a-A); khuôn mới sale.promo.pool_combo@3, giữ @2 đọc được (đóng góp) -->
+<!-- [2026-12-24 02:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-141: đổi số từ NT-BH-138 (trùng phiếu SEC-08); chốt 24/12 câu 3 (đủ SL tối thiểu, không dung sai) + câu 4 (giảm tiền mỗi SP tính trên đơn vị nhỏ nhất); R1 đổi khuôn @2→@3 cần xác minh với chủ lõi (đóng góp) -->
 
 | | |
 |---|---|
 | Phân hệ | Bán hàng — BH18 Chính sách bán hàng (module `pos`), khuôn luật khuyến mại ở Core (`apps/api/src/modules/system/rule-contracts`), máy bán POS (chỉ hiển thị) |
 | Màn hình | BH18 › Thêm / sửa chương trình › loại **Combo bộ sản phẩm** |
-| Bộ phận yêu cầu | Kế toán / bán hàng — Võ Hoàng, chốt 23/12/2026 mục 10 |
+| Bộ phận yêu cầu | Kế toán / bán hàng — Võ Hoàng, chốt 23/12/2026 mục 10, chốt lại 24/12/2026 câu 3, câu 4 |
 | Ngày tạo | 23/12/2026 |
-| Trạng thái | **Đã chốt 23/12 — Võ Hoàng** (chưa code) |
+| Trạng thái | **Đã chốt (Võ Hoàng chốt 24/12/2026)** — chưa code. Còn một điểm **cần xác minh với chủ lõi** trước khi code (§7 R1), đã có phương án dự phòng |
 | Phạm vi nhánh | open-ketoan (một dòng code). Máy bán main + ot-chuong: không đổi cách tính (Core tính), chỉ đổi chữ hiển thị nếu cần |
-| Liên quan | [NT-BH-049](NT-BH-049-khuyen-mai-du-nhu-plugin-cu.md) (khuôn `pool_combo@2`), [NT-BH-133](NT-BH-133-ctkm-chi-mot-cach-khach-bat-buoc-hach-toan.md) (`only`), [NT-BH-139](NT-BH-139-combo-gia-co-dinh.md) (combo giá cố định — loại riêng), [NT-DM-031](../danh-muc/NT-DM-031-ban-so-le-theo-don-vi-tinh.md) (số lẻ) |
+| Liên quan | [NT-BH-049](NT-BH-049-khuyen-mai-du-nhu-plugin-cu.md) (khuôn `pool_combo@2`), [NT-BH-133](NT-BH-133-ctkm-chi-mot-cach-khach-bat-buoc-hach-toan.md) (`only`), [NT-BH-142](NT-BH-142-combo-gia-co-dinh.md) (combo giá cố định — loại riêng), [NT-DM-033](../danh-muc/NT-DM-033-ban-so-le-theo-don-vi-tinh.md) (số lẻ) |
 | Trụ cột / tiêu chí | Không migration, không quyền mới. Khuôn luật mới `sale.promo.pool_combo@3`; chương trình `@2` đã phát hành vẫn tính như cũ |
 
 ## 1. Hiện trạng
@@ -31,6 +32,13 @@
 3. Mục combo có nhiều mức: "Từ N SP khác nhau → giảm".
 4. Giữ ô "Chỉ áp một cách tính" của NT-BH-133.
 
+**Chốt 24/12/2026 (Võ Hoàng):**
+
+| Câu | Chốt |
+|---|---|
+| 3 | Hàng cân (số lẻ): phải đạt **đủ** số lượng tối thiểu của bậc mới được áp, **không dung sai** (bậc "từ 0,5 kg" thì 0,48 kg không áp) |
+| 4 | "Giảm tiền mỗi sản phẩm" tính trên **đơn vị nhỏ nhất** của mã: giảm 5.000 đ / hộp, khách mua 1 thùng 24 hộp → giảm 5.000 × 24 = **120.000** |
+
 ## 3. Cách làm
 
 ### 3.1 Khuôn mới `sale.promo.pool_combo@3`
@@ -47,9 +55,9 @@
 ```
 
 - Mỗi dòng **đúng một** trong `pct` / `amountPerUnit` (dùng lại `wayCount` / hàm tính tiền giảm của `price_lines@2`). Kiểm phát hành: hai cột cùng điền hoặc cùng trống → lỗi ở đúng dòng.
-- `amountPerUnit` = số đồng giảm trên **mỗi đơn vị nhỏ nhất** của mã (như `price_lines@2` khi không khai ĐVT). Tiền giảm dòng = `min(tiền dòng, round(SL × amountPerUnit))`.
+- `amountPerUnit` = số đồng giảm trên **mỗi đơn vị nhỏ nhất** của mã (chốt 24/12 câu 4; như `price_lines@2` khi không khai ĐVT). Tiền giảm dòng = `min(tiền dòng, round(SL quy về đơn vị nhỏ nhất × amountPerUnit))`. Vd 5.000 đ / hộp, bán 1 thùng (tỉ lệ 24) → 24 × 5.000 = 120.000.
 - **Combo:** lấy mức có `minDistinct` lớn nhất mà số mã khác nhau trong giỏ đạt; áp cho **mọi dòng pool**.
-- **Số lượng:** mỗi mã lấy bậc `min` lớn nhất mà tổng SL của mã đạt (so `≥ min − EPS`, số lẻ được — NT-DM-031).
+- **Số lượng:** mỗi mã lấy bậc `min` lớn nhất mà tổng SL của mã đạt (so `≥ min − EPS`, EPS chỉ để khử sai số dấu phẩy động, **không phải dung sai** — chốt 24/12 câu 3; số lẻ được — NT-DM-033).
 - `only` vắng = như @2: đủ combo thì combo, chưa đủ thì bậc số lượng.
 - Kiểm phát hành giữ các kiểm của @2 và thêm: `comboTiers` tăng dần theo `minDistinct`, không trùng; `minDistinct` lớn nhất ≤ số mã pool; `only = 'combo'` phải có ít nhất một dòng combo.
 - `detail` trả `{ distinct, combo: boolean, comboTier?: minDistinct, tiers: [{ sku, min }] }` để BH18 / máy bán giải thích.
@@ -100,19 +108,21 @@ Pool: A (100.000 / cái), B (50.000 / cái), C (40.000 / cái).
 | V5 | 1 C (40.000) với mức "giảm 50.000 đ / SP" | trần = tiền dòng | **40.000** |
 | V6 | 3 A + 1 B, `only = 'qty'` | không xét combo; A bậc 2 cái 10 % | **30.000** |
 | V7 | Chương trình `@2` cũ (combo 2 mã 20 %, bậc 2 cái 10 %), 1 A + 1 B | như cũ | **30.000** |
+| V8 | Mã D (hộp 12.000; Thùng tỉ lệ 24), bậc "từ 1 giảm 5.000 đ mỗi SP"; giỏ 1 Thùng D | 24 hộp × 5.000 (đơn vị nhỏ nhất) | **120.000** |
+| V9 | Mã E bán theo Kg (đơn vị nhỏ nhất Gam), bậc "từ 0,5 kg giảm 10 %"; giỏ 0,48 kg | chưa đủ 0,5 kg, không dung sai | **0** |
 
 ## 5. Kiểm thử nghiệm thu
 
 | Ca | Nội dung | Kết quả mong đợi |
 |---|---|---|
-| T1 | Vector khuôn V1–V6 (`apps/api/test/sale-promo-v2.test.ts` thêm bộ `pool_combo@3`) | Đúng số ở §4 |
+| T1 | Vector khuôn V1–V6, V8, V9 (`apps/api/test/sale-promo-v2.test.ts` thêm bộ `pool_combo@3`) | Đúng số ở §4 |
 | T2 | Kiểm phát hành: dòng có cả % và đ; `comboTiers` không tăng dần; `minDistinct` > số mã | Báo lỗi đúng dòng (`path` = `comboTiers.1` …) |
 | T3 | Chương trình `@2` đã phát hành (V7) | Kết quả như trước phiếu này |
 | T4 | Mở `@2` trên form, sửa ngày, lưu | Bản mới ghi `@3`, nội dung tương đương (combo một mức) |
 | T5 | Import Excel vào bảng mức (3 dòng, có tiêu đề) | Thêm 3 dòng, bỏ dòng tiêu đề |
 | T6 | BH18 kiểm trùng mã giữa hai chương trình pool `@3` | `skusOf` thấy mã của `@3` |
 | T7 | Máy bán (nối kế toán), giỏ V2 | Bảng khuyến mại hiện "Combo 3 mã", giảm 24.000 |
-| T8 | Số lẻ: A bán theo Kg, bậc "từ 1,5 kg 10 %", giỏ 1,6 kg | Áp bậc |
+| T8 | Số lẻ: A bán theo Kg, bậc "từ 1,5 kg 10 %", giỏ 1,6 kg; rồi giỏ 1,49 kg | 1,6 kg áp bậc; 1,49 kg không áp |
 
 ## 6. Chốt thiết kế (R-FLOW §3)
 
@@ -126,8 +136,8 @@ Pool: A (100.000 / cái), B (50.000 / cái), C (40.000 / cái).
 
 | # | Rủi ro | Cách xử lý |
 |---|---|---|
-| R1 | Policy Registry có thể không cho một chương trình đổi khuôn giữa hai bản (`@2` → `@3`) | Kiểm bằng T4 trước. Không cho thì: sửa chương trình `@2` vẫn lưu `@2` khi nội dung còn biểu diễn được bằng `@2` (một mức combo, chỉ %), chỉ lưu `@3` khi có mức mới; ghi rõ trên form |
-| R2 | "đ mỗi SP" khi mã có nhiều ĐVT (Lốc 4 hộp) | Tính trên đơn vị nhỏ nhất (Hộp). Nhãn cột ghi "đ / ĐVT nhỏ nhất" |
+| R1 | **Cần xác minh với chủ lõi.** Policy Registry có thể không cho một chương trình đổi khuôn giữa hai bản (`pool_combo@2` → `@3`) | Hỏi chủ lõi (người phụ trách Core khuyến mại / Policy Registry) trước khi code, rồi kiểm bằng T4. **Dự phòng** nếu không cho: sửa chương trình `@2` vẫn lưu `@2` khi nội dung còn biểu diễn được bằng `@2` (một mức combo, chỉ %), chỉ lưu `@3` khi có mức mới hoặc giảm tiền; ghi rõ trên form |
+| R2 | "đ mỗi SP" khi mã có nhiều ĐVT (Lốc 4 hộp, Thùng 24 hộp) | **Đã chốt 24/12 câu 4:** tính trên đơn vị nhỏ nhất (Hộp), V8. Nhãn cột ghi "đ / ĐVT nhỏ nhất" |
 | R3 | Bậc % và bậc tiền trộn trong cùng mục | Cho phép; mỗi dòng một cách |
 
 ## 8. Biên bản nghiệm thu
@@ -137,4 +147,5 @@ Pool: A (100.000 / cái), B (50.000 / cái), C (40.000 / cái).
 ## 9. Lịch sử thay đổi
 | Ngày | Thay đổi |
 |---|---|
-| 23/12/2026 | Tạo phiếu theo chốt 23/12 mục 10 (10a-A) |
+| 23/12/2026 | Tạo phiếu theo chốt 23/12 mục 10 (10a-A), số cũ NT-BH-138 |
+| 24/12/2026 | Đổi số NT-BH-138 → NT-BH-141 (NT-BH-138, 139, 140 đã dùng cho phiếu khác). Chốt 24/12 câu 3 (đủ SL tối thiểu, không dung sai — V9) và câu 4 (giảm tiền mỗi SP trên đơn vị nhỏ nhất — V8). R1 ghi rõ cần xác minh với chủ lõi, giữ dự phòng. Trạng thái Đã chốt (Võ Hoàng chốt 24/12/2026) |

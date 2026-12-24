@@ -1,15 +1,16 @@
-# NT-BH-139 · Loại chương trình mới "Combo giá cố định" (nhiều bộ, mỗi bộ một giá trọn)
-<!-- [2026-12-23 11:04 PM Võ Hoàng] NGHIEM-THU — NT-BH-139: tạo phiếu theo chốt 23/12 mục 10 phần combo giá cố định (10b-A, 10c-A); khuôn sale.promo.combo@2 dựa trên combo@1 có sẵn, theo R-COMBO (đóng góp) -->
+# NT-BH-142 · Loại chương trình mới "Combo giá cố định" (nhiều bộ, mỗi bộ một giá trọn)
+<!-- [2026-12-23 11:04 PM Võ Hoàng] NGHIEM-THU — NT-BH-142: tạo phiếu theo chốt 23/12 mục 10 phần combo giá cố định (10b-A, 10c-A); khuôn sale.promo.combo@2 dựa trên combo@1 có sẵn, theo R-COMBO (đóng góp) -->
+<!-- [2026-12-24 02:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-142: đổi số từ NT-BH-139 (trùng phiếu POS-SETTINGS-READ); chốt 24/12 câu 3 — hàng cân phải đủ SL tối thiểu mới được giá combo, không dung sai; câu 4 — SL quy về đơn vị nhỏ nhất (đóng góp) -->
 
 | | |
 |---|---|
 | Phân hệ | Bán hàng — BH18 Chính sách bán hàng (module `pos`), khuôn luật khuyến mại ở Core, máy bán POS (hiển thị), BH10 Phiếu bán (dùng chung khuôn) |
 | Màn hình | BH18 › Thêm chương trình › loại mới **Combo giá cố định** |
-| Bộ phận yêu cầu | Kế toán / bán hàng — Võ Hoàng, chốt 23/12/2026 mục 10 (vd Ớt Chuông "1 bí đỏ + 500 g thịt = 200.000đ") |
+| Bộ phận yêu cầu | Kế toán / bán hàng — Võ Hoàng, chốt 23/12/2026 mục 10 (vd Ớt Chuông "1 bí đỏ + 500 g thịt = 200.000đ"), chốt lại 24/12/2026 câu 3, câu 4 |
 | Ngày tạo | 23/12/2026 |
-| Trạng thái | **Đã chốt 23/12 — Võ Hoàng** (chưa code) |
+| Trạng thái | **Đã chốt (Võ Hoàng chốt 24/12/2026)** — chưa code |
 | Phạm vi nhánh | open-ketoan một dòng code (loại chương trình, không công tắc). Máy bán main + ot-chuong: không đổi cách tính |
-| Liên quan | [NT-BH-138](NT-BH-138-combo-bo-san-pham-bang-nhieu-muc-giam-tien.md) (pool), [NT-BH-063](NT-BH-063-form-theo-buoc-nhieu-combo.md) (nhiều combo mua – tặng), [NT-BH-088](NT-BH-088-ngan-sach-han-muc-so-luong.md) (hạn mức), [NT-BH-133](NT-BH-133-ctkm-chi-mot-cach-khach-bat-buoc-hach-toan.md) (hạch toán thủ công, bắt buộc khách), [NT-DM-031](../danh-muc/NT-DM-031-ban-so-le-theo-don-vi-tinh.md) (số lẻ — ví dụ 500 g thịt cần phiếu này), luật [R-COMBO](../../rules/RULE-COMBO.md) |
+| Liên quan | [NT-BH-141](NT-BH-141-combo-bo-san-pham-bang-nhieu-muc-giam-tien.md) (pool), [NT-BH-063](NT-BH-063-form-theo-buoc-nhieu-combo.md) (nhiều combo mua – tặng), [NT-BH-088](NT-BH-088-ngan-sach-han-muc-so-luong.md) (hạn mức), [NT-BH-133](NT-BH-133-ctkm-chi-mot-cach-khach-bat-buoc-hach-toan.md) (hạch toán thủ công, bắt buộc khách), [NT-DM-033](../danh-muc/NT-DM-033-ban-so-le-theo-don-vi-tinh.md) (số lẻ — ví dụ 500 g thịt cần phiếu này), luật [R-COMBO](../../rules/RULE-COMBO.md) |
 | Trụ cột / tiêu chí | Không migration, không quyền mới, không mặt hàng mới. Khuôn luật mới `sale.promo.combo@2`; `combo@1` giữ nguyên |
 
 ## 1. Hiện trạng
@@ -30,6 +31,13 @@
 | 10c | **A** — mỗi bộ = thành phần **cố định từng mã** + số lượng + **giá trọn bộ**; có **Import Excel** thành phần (như mọi bảng khác) |
 | — | Máy bán tự nhận bộ; giá bộ phân bổ về từng dòng theo tỷ lệ giá bán; theo R-COMBO: combo không phải mặt hàng, dòng hàng thật, phân bổ |
 
+**Chốt 24/12/2026 (Võ Hoàng):**
+
+| Câu | Chốt |
+|---|---|
+| 3 | Hàng cân: phải đạt **đủ** số lượng tối thiểu của từng thành phần mới được giá combo, **không dung sai**. Bộ "0,5 kg thịt" thì 0,48 kg **không** thành bộ (V3) |
+| 4 | Số lượng thành phần và mọi phép so / chia bộ tính trên **đơn vị nhỏ nhất** của mã (0,5 Kg = 500 Gam; 1 Thùng 24 hộp = 24 Hộp) |
+
 ## 3. Cách làm
 
 ### 3.1 Khuôn mới `sale.promo.combo@2`
@@ -47,8 +55,8 @@
 }
 ```
 
-- `qty` theo ĐVT khai ở `unit` (vắng = đơn vị nhỏ nhất); số lẻ được khi ĐVT cho bán số lẻ (NT-DM-031), vd `{ sku: 'THIT-BA-CHI', qty: 0.5, unit: { name: 'Kg', ratio: 1000 } }`.
-- **Nhận bộ:** xét bộ theo thứ tự khai. Mỗi bộ: số bộ = `min(floor(SL còn lại của mã / qty + EPS))`, chặn bởi `maxTimes`. Hàng đã vào bộ trước **không dùng lại** cho bộ sau. Phần dư bán giá thường (R-COMBO-10).
+- `qty` theo ĐVT khai ở `unit` (vắng = đơn vị nhỏ nhất); số lẻ được khi ĐVT cho bán số lẻ (NT-DM-033), vd `{ sku: 'THIT-BA-CHI', qty: 0.5, unit: { name: 'Kg', ratio: 1000 } }`. Khi tính, `qty` và SL giỏ đều quy về **đơn vị nhỏ nhất** (`qty × ratio`, `r4`) — chốt 24/12 câu 4.
+- **Nhận bộ:** xét bộ theo thứ tự khai. Mỗi bộ: số bộ = `min(floor(SL còn lại của mã / qty + EPS))`, chặn bởi `maxTimes`. EPS chỉ khử sai số dấu phẩy động, **không phải dung sai**: thiếu dù 0,02 kg là không thành bộ (chốt 24/12 câu 3). Hàng đã vào bộ trước **không dùng lại** cho bộ sau. Phần dư bán giá thường (R-COMBO-10).
 - **Phân bổ:** giá lẻ một bộ = Σ `qty × đơn giá` của phần hàng thuộc bộ. Tiền giảm của bộ = số bộ × (giá lẻ − `price`). Chia về từng dòng **theo tỷ lệ giá bán** bằng `distribute` có sẵn (`sale-promo.ts:335`), làm tròn đồng, phần lẻ dồn dòng cuối, tổng khớp.
 - `price` ≥ giá lẻ thì bộ đó không áp (`blocked: "giá bộ 260.000 không thấp hơn giá lẻ 240.000"`).
 - `detail` trả `{ bundles: [{ code, times, lines: [{ lineKey, qty }] }] }` — là `combo_instance` của R-COMBO (bộ nào, lần nào, dòng nào).
@@ -87,7 +95,7 @@ Giá bán: Bí đỏ 60.000 / quả; Thịt ba chỉ 360.000 / kg (đơn vị nh
 |---|---|---|---|---|---|---|
 | V1 | 1 bí + 0,5 kg thịt | 1 | 60.000 + 180.000 = 240.000 | 40.000 | bí 10.000 · thịt 30.000 | **200.000** |
 | V2 | 1 bí + 0,52 kg thịt | 1 | 240.000 (0,02 kg thịt giá thường) | 40.000 | bí 10.000 · thịt 30.000 | 200.000 + 7.200 = **207.200** |
-| V3 | 1 bí + 0,48 kg thịt | 0 | — | 0 | — | 60.000 + 172.800 = **232.800** |
+| V3 | 1 bí + 0,48 kg thịt | 0 (thiếu 20 g, không dung sai — chốt 24/12 câu 3) | — | 0 | — | 60.000 + 172.800 = **232.800** |
 | V4 | 2 bí + 1,1 kg thịt | 2 | 480.000 | 80.000 | bí 20.000 · thịt 60.000 | 400.000 + 36.000 = **436.000** |
 | V5 | V4 với `maxTimes = 1` | 1 | 240.000 | 40.000 | bí 10.000 · thịt 30.000 | **476.000** |
 | V6 | Hai bộ: bộ 1 (bí + 0,5 kg thịt = 200.000), bộ 2 (bí + hành 0,2 kg = 65.000; hành 50.000 / kg); giỏ 2 bí + 0,5 kg thịt + 0,2 kg hành | bộ 1: 1, bộ 2: 1 | bộ 1 240.000; bộ 2 70.000 | 40.000 + 5.000 | bộ 2: bí 4.286 · hành 714 | 200.000 + 65.000 = **265.000** |
@@ -123,7 +131,7 @@ Giá bán: Bí đỏ 60.000 / quả; Thịt ba chỉ 360.000 / kg (đơn vị nh
 
 | # | Rủi ro | Cách xử lý |
 |---|---|---|
-| R1 | Hàng cân thiếu một chút (0,48 kg so với 0,5 kg) không thành bộ, thu ngân / khách thắc mắc | Mặc định **đủ mới áp** (V3); máy bán hiện "Thiếu 0,02 kg Thịt ba chỉ để thành bộ". Dung sai là câu hỏi mở (xem báo cáo) |
+| R1 | Hàng cân thiếu một chút (0,48 kg so với 0,5 kg) không thành bộ, thu ngân / khách thắc mắc | **Đã chốt 24/12 câu 3:** đủ mới áp, không dung sai (V3). Máy bán hiện "Thiếu 0,02 kg Thịt ba chỉ để thành bộ" để thu ngân cân thêm |
 | R2 | Nhiều bộ dùng chung mã: thứ tự khai quyết định bộ nào ăn hàng trước | Ghi rõ trên form "Bộ xét theo thứ tự từ trên xuống"; cho kéo đổi thứ tự |
 | R3 | Chồng với chương trình khác trên cùng mã (pool, chiết khấu) | Theo luật ưu tiên / độc quyền có sẵn của Core; BH18 cảnh báo trùng mã như các loại khác |
 | R4 | Trả một phần bộ | Hoàn theo giá đã phân bổ của dòng (không đòi lại phần giảm của dòng còn giữ) — luật trả hàng có khuyến mại hiện hành |
@@ -135,4 +143,5 @@ Giá bán: Bí đỏ 60.000 / quả; Thịt ba chỉ 360.000 / kg (đơn vị nh
 ## 9. Lịch sử thay đổi
 | Ngày | Thay đổi |
 |---|---|
-| 23/12/2026 | Tạo phiếu theo chốt 23/12 mục 10 (10b-A, 10c-A) |
+| 23/12/2026 | Tạo phiếu theo chốt 23/12 mục 10 (10b-A, 10c-A), số cũ NT-BH-139 |
+| 24/12/2026 | Đổi số NT-BH-139 → NT-BH-142 (NT-BH-138, 139, 140 đã dùng cho phiếu khác). Chốt 24/12 câu 3 (đủ SL tối thiểu mới được giá combo, không dung sai; R1 hết là câu hỏi mở) và câu 4 (tính trên đơn vị nhỏ nhất). Trạng thái Đã chốt (Võ Hoàng chốt 24/12/2026) |

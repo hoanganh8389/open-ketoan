@@ -1,13 +1,14 @@
 # NT-BH-137 · Đơn ship ghi nợ cả tiền hàng lẫn tiền ship, bill in QR chuyển khoản không hạn (Ớt Chuông)
 <!-- [2026-12-23 11:04 PM Võ Hoàng] NGHIEM-THU — NT-BH-137: tạo phiếu theo chốt 23/12 mục 1 (1a-A, 1b-A, 1c-A); sửa luật NT-BH-111 "ship không ghi nợ" (đóng góp) -->
+<!-- [2026-12-24 02:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-137: chốt 24/12 câu 2 — QR = số còn nợ của riêng đơn đó, thu một phần trả ship trước rồi hàng; giữ hai ghi chú cần xác minh với chủ lõi (đóng góp) -->
 
 | | |
 |---|---|
 | Phân hệ | Bán hàng — máy bán POS (module `pos`), BH17 Cài đặt POS; cổng QR ở website (plugin `tgs_pos` + `thanh-toan-chuyen-khoan`) |
 | Màn hình | Máy bán: hộp Tiền mặt / Đa hình thức, bill in, Đơn hàng (in lại), hộp Thu nợ. Kế toán: không màn mới |
-| Bộ phận yêu cầu | Bán hàng — Võ Hoàng, chốt 23/12/2026 mục 1 (yêu cầu của Ớt Chuông) |
+| Bộ phận yêu cầu | Bán hàng — Võ Hoàng, chốt 23/12/2026 mục 1 (yêu cầu của Ớt Chuông), chốt lại 24/12/2026 câu 2 |
 | Ngày tạo | 23/12/2026 |
-| Trạng thái | **Đã chốt 23/12 — Võ Hoàng** (chưa code) |
+| Trạng thái | **Đã chốt (Võ Hoàng chốt 24/12/2026)** — chưa code. Còn một điểm **cần xác minh với chủ lõi** trước khi code (§7 R1), đã có phương án dự phòng |
 | Phạm vi nhánh | Chỉ máy bán **nhánh `ot-chuong`** của open-pos. Nhánh `main` đã bỏ ô Tiền ship từ [NT-BH-129](NT-BH-129-hoa-don-mot-hop.md), nên bill main không bao giờ có QR này. Máy chủ open-ketoan một dòng code, bật bằng công tắc (luật "kế toán một nhánh") |
 | Liên quan | [NT-BH-108](NT-BH-108-cong-no-may-ban.md) (bán ghi nợ, thu nợ), [NT-BH-111](NT-BH-111-tien-ship-thu-ho.md) (tiền ship thu hộ — **luật bị thay một dòng**), [NT-BH-119](NT-BH-119-thu-no-tung-don.md) (thu nợ từng đơn), [NT-BH-057](NT-BH-057-don-qr-chua-nhan-tien.md) (QR chờ tiền có hạn — không đổi) |
 | Trụ cột / tiêu chí | Không công tắc mới, không lý do hạch toán mới, không migration lõi. Đổi một luật kiểm ở `domain/order.ts`, thêm phần nợ ship vào bản chụp đơn, thêm một đường đọc ở cổng QR của website |
@@ -33,6 +34,13 @@
 | 1a | **A** — đơn ship ghi nợ được **cả tiền hàng lẫn tiền ship** |
 | 1b | **A** — không thêm công tắc. Có QR khi **cả hai** công tắc BH17 có sẵn đều bật: "Bán ghi nợ tại máy bán" (`bizcity.pos.feature_sell_on_credit`) và "Tiền ship thu hộ" (`bizcity.pos.feature_ship_collect`) |
 | 1c | **A** — tiền về thì thu ngân bấm **Thu nợ** trên máy bán (luồng NT-BH-108 / NT-BH-119 có sẵn). Không tự đối soát sao kê cho QR này |
+
+**Chốt 24/12/2026 (Võ Hoàng, câu 2 — đồng ý đề xuất):**
+
+| Câu | Chốt |
+|---|---|
+| 2a | Số tiền trên QR = **số còn nợ của riêng đơn đó** (hàng + ship − đã thu nợ vào đơn). **Không** lấy tổng nợ của khách (các đơn khác không cộng vào) |
+| 2b | Khách trả một phần (lúc bán hoặc lúc Thu nợ): tiền **trả tiền ship trước**, còn lại mới trả tiền hàng |
 
 ## 3. Cách làm
 
@@ -85,7 +93,7 @@ Sau Thu nợ: 131 của khách = 0, 33888 = 30.000 chờ trả bên ship.
 | Mục | Chốt |
 |---|---|
 | Khi in | Đơn có `shipCollect.amount > 0` **và** còn nợ (`debt.remaining > 0`), **và** bootstrap báo cả `sellOnCredit` lẫn `shipCollect` đều bật. Bill thử (dữ liệu giả) không in |
-| Số tiền | **Tổng còn nợ của đơn** (hàng + ship − đã thu nợ vào đơn). In lại từ màn Đơn hàng thì lấy số còn nợ mới nhất (`withDebtState`) |
+| Số tiền | **Số còn nợ của riêng đơn này** (hàng + ship − đã thu nợ vào đơn), chốt 24/12 câu 2a. Không cộng nợ các đơn khác của khách. In lại từ màn Đơn hàng thì lấy số còn nợ mới nhất của đơn (`withDebtState`) |
 | Nội dung chuyển khoản | `TT <mã đơn>` (vd `TT HD-CH01-000123`). Không dùng mẫu "TT QR … TGS<SHOP>" của QR chờ tiền, để hai loại không lẫn khi kế toán xem sao kê |
 | Tài khoản | Tài khoản nhận QR đầu tiên của shop trong `bank-accounts.json` của plugin `thanh-toan-chuyen-khoan` (cùng nguồn với QR chờ tiền) |
 | Hạn | **Không hạn.** Không tạo bản ghi thanh toán TTCK, không giữ tồn, không kiểm sao kê |
@@ -145,7 +153,7 @@ Test dự kiến: `apps/api/test/nt-bh-137-ship-ghi-no.test.ts` (T1–T8, T13); 
 |---|---|---|---|
 | Luật kiểm đơn máy bán `computeOrder` (`modules/pos/api/domain/order.ts`) — ship được ghi nợ khi công tắc Bán ghi nợ bật | Hành vi đổi, khuôn `OrderDraft` **không đổi** (đã có `payment.debt`, `shipCollect.amount`) | Công tắc Bán ghi nợ tắt: như cũ. TGS tắt cả hai công tắc nên không đổi gì | Võ Hoàng (chủ module `pos`) |
 | Bản chụp đơn máy bán (`Order` trong `react/openapi/pos.yaml`): `debt.ship?`, `shipCollect.debt?` | openapi máy bán 0.1.x, **thêm trường tuỳ chọn** | Máy bán cũ bỏ qua trường lạ; đơn cũ không có trường thì coi `ship = 0` | Võ Hoàng |
-| `bizcity_ledger_intake@1` — phiếu thu tiền khách có dòng `invoiceDocKey` trỏ phiếu kế toán `-SHK` (trước chỉ trỏ phiếu bán) | Không đổi khuôn; đổi **cách dùng** trường có sẵn | Cần xác minh lõi mở khoản công nợ cho dòng 1311 của phiếu kế toán có đối tượng (rủi ro R1). Không được thì đổi sang PA dự phòng ở §7 | Người phụ trách Kernel (Lane 1) xác nhận trước khi code |
+| `bizcity_ledger_intake@1` — phiếu thu tiền khách có dòng `invoiceDocKey` trỏ phiếu kế toán `-SHK` (trước chỉ trỏ phiếu bán) | Không đổi khuôn; đổi **cách dùng** trường có sẵn | **Cần xác minh với chủ lõi:** `settleAgainst` có đối trừ được vào phiếu kế toán (`manual_journal`) `-SHK` không — tức lõi có mở khoản công nợ cho dòng 1311 có đối tượng của phiếu kế toán (rủi ro R1). Không được thì dùng phương án dự phòng ở §7 R1 | Chủ lõi (người phụ trách Kernel, Lane 1) xác nhận trước khi code |
 | Cổng QR website `tgs-pos/v1/qr/bill` (mới, chỉ đọc) | Route mới trong `tgs_pos` | Không đụng route cũ | Võ Hoàng |
 | Lý do `POS-SHIP-THU-HO`, công tắc BH17 | Không đổi | — | — |
 
@@ -153,7 +161,7 @@ Test dự kiến: `apps/api/test/nt-bh-137-ship-ghi-no.test.ts` (T1–T8, T13); 
 
 | # | Rủi ro | Cách xử lý |
 |---|---|---|
-| R1 | Phiếu thu tiền khách đối trừ (`settleAgainst`, `packages/kernel/src/modules/debts/debt.service.ts:271-278`) có thể chỉ nhận chứng từ đã mở khoản công nợ; phiếu kế toán `-SHK` có thể chưa mở khoản | Kiểm bằng test T4 đầu tiên. Không được thì dự phòng: dòng đối trừ chỉ trỏ phiếu bán, phần ship để dòng không gắn chứng từ (số dư 131 theo đối tượng vẫn đúng, chỉ mất liên kết đơn ↔ phần ship) |
+| R1 | **Cần xác minh với chủ lõi.** Phiếu thu tiền khách đối trừ (`settleAgainst`, `packages/kernel/src/modules/debts/debt.service.ts:271-278`) có thể chỉ nhận chứng từ đã mở khoản công nợ; phiếu kế toán `manual_journal` `-SHK` có thể chưa mở khoản | Hỏi chủ lõi trước khi code, rồi kiểm bằng test T4 đầu tiên. **Dự phòng** nếu không được: dòng đối trừ chỉ trỏ phiếu bán, phần ship để dòng không gắn chứng từ (số dư 131 theo đối tượng vẫn đúng; thứ tự "ship trước" vẫn giữ trong cách máy chủ chia tiền và bản chụp đơn, chỉ mất liên kết sổ đơn ↔ phần ship) |
 | R2 | `ledgerBalance` đọc tài khoản `['131']` — phải chắc đọc theo đầu số, gồm 1311 | Test T2 so số dư khách 330.000 |
 | R3 | Khách chuyển sai nội dung / sai số tiền | Không tự đối soát (1c-A): thu ngân xem tài khoản rồi bấm Thu nợ; nội dung `TT <mã đơn>` giúp kế toán tra sao kê |
 | R4 | QR không hạn, khách quét lại bill cũ sau khi đã trả | Số tiền in trên bill là số lúc in; thu ngân bấm Thu nợ thì máy chặn thu quá số đang nợ (`POS_PAYMENT_MISMATCH`). Tiền thừa xử lý như thu trước của khách |
@@ -167,3 +175,4 @@ Test dự kiến: `apps/api/test/nt-bh-137-ship-ghi-no.test.ts` (T1–T8, T13); 
 | Ngày | Thay đổi |
 |---|---|
 | 23/12/2026 | Tạo phiếu theo chốt 23/12 mục 1 (1a-A, 1b-A, 1c-A) |
+| 24/12/2026 | Chốt 24/12 câu 2 (đồng ý đề xuất): QR = số còn nợ của riêng đơn, không phải tổng nợ khách; thu một phần trả ship trước rồi hàng. Ghi rõ R1 cần xác minh với chủ lõi, giữ phương án dự phòng. Trạng thái Đã chốt (Võ Hoàng chốt 24/12/2026). |
