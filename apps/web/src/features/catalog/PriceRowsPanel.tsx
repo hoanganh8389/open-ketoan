@@ -17,6 +17,8 @@ import { nhapGiaBan } from '@/lib/nhapExcelDanhMuc';
 import { DataGrid, type Column } from '@/components/DataGrid';
 import { ProductFullForm } from './ProductFullForm';
 import { TinhGiaTheoLai } from './GiaTheoTyLeLai';
+import { LichSuGiaBan } from './LichSuGiaBan'; // [2026-12-23 02:26 PM Võ Hoàng] NGHIEM-THU — NT-DM-031 (đóng góp)
+import { useT } from '@bizcity/web-shell/i18n';
 import { pathOf, useClasses } from './ProductsPage';
 import { num, parseNum as docSoNhap } from '@/lib/format';
 
@@ -49,6 +51,8 @@ export function PriceRowsPanel({ code, name, canWrite, isAuto, sku, onClearSku, 
   const [nhapExcel, setNhapExcel] = useState(false);
   // [2026-12-11 06:00 PM Nguyễn Văn Thủy] GIABAN — #20b mở hộp Tính giá theo tỷ lệ lãi (đóng góp)
   const [tinhGia, setTinhGia] = useState(false);
+  const [lichSu, setLichSu] = useState<{ sku?: string } | null>(null);
+  const { t } = useT();
   const [show, setShow] = useState<Show>('all');
   const [open, setOpen] = useState<string | null>(null);
   const nb = useNutBang();
@@ -110,6 +114,16 @@ export function PriceRowsPanel({ code, name, canWrite, isAuto, sku, onClearSku, 
     window.alert(n ? `Đã điền ${n} ô theo tỉ lệ — kiểm tra rồi bấm Ghi giá.` : 'Không có ô trống nào điền được (mặt hàng chưa có giá ĐVT nào).');
   };
 
+  // [2026-12-23 02:26 PM Võ Hoàng] NGHIEM-THU — NT-DM-031 (góp ý 23/12): từ S047-37 nút Sửa giá chỉ hiện sau khi tích dòng → người dùng không thấy chỗ sửa giá.
+  //   Đưa nút Sửa giá lên thanh, luôn hiện: không tích dòng = mở ô giá của MỌI dòng đang hiện (lọc / tìm trước để sửa hàng loạt), có tích = chỉ các dòng đã tích.
+  //   Nút Lịch sử giá: tích đúng một dòng = lọc sẵn mã đó (đóng góp)
+  const moSua = () => { save.reset(); setSuaKeys(new Set((ch.so ? ch.daChon : rows).map(keyOf))); setDangSua(true); };
+  const thaoTacThanh = [
+    ...(canWrite && !dangSua ? [{ id: 'sua-gia', label: t('ketoan:price.edit.button'), title: t('ketoan:price.edit.tip'), run: moSua,
+      ...(rows.length ? {} : { disabledReason: t('ketoan:price.edit.no_rows') }) }] : []),
+    ...(!isAuto && !dangSua ? [{ id: 'lich-su-gia', label: t('ketoan:price.history.button'), title: t('ketoan:price.history.tip'),
+      run: () => setLichSu({ sku: ch.so === 1 ? ch.daChon[0]?.sku : sku }) }] : []),
+  ];
   const isCompany = data?.isCompany ?? false;
   const columns: Column<Row>[] = [
     { key: 'sku', header: 'Mã hàng', type: 'code', width: 120 },
@@ -145,6 +159,7 @@ export function PriceRowsPanel({ code, name, canWrite, isAuto, sku, onClearSku, 
           tích dòng → Sửa giá; đang sửa → Điền theo tỉ lệ · Bỏ sửa · Ghi giá (đóng góp) */}
       <ThanhDanhSach thayDauTrang={false}
         them={canWrite && !dangSua ? { luaChon: [{ key: 'tinh-gia', label: 'Tính giá theo tỷ lệ lãi (giá vốn × (1 + % lãi) × (1 + thuế))', onClick: () => setTinhGia(true) }] } : undefined}
+        thaoTac={thaoTacThanh}
         lamMoi={() => void q.refetch()}
         nhapExcel={canWrite && !dangSua ? () => setNhapExcel(true) : undefined}
         bang={nb}
@@ -158,7 +173,8 @@ export function PriceRowsPanel({ code, name, canWrite, isAuto, sku, onClearSku, 
           <button type="button" className="btn btn-sm" onClick={() => { setDirty(new Map()); setDangSua(false); setSuaKeys(new Set()); }} title="Bỏ các ô đang sửa, quay về xem">Bỏ sửa</button>
           <button type="button" className="btn btn-sm btn-primary" disabled={save.isPending} onClick={() => (dirty.size ? save.mutate() : (setDangSua(false), setSuaKeys(new Set())))}>Ghi giá{dirty.size ? ` (${dirty.size} ô)` : ''}</button>
         </> } : { so: ch.so, boChon: ch.boChon, thaoTac: <>
-          <button type="button" className="btn btn-sm btn-primary" onClick={() => { save.reset(); setSuaKeys(new Set(ch.daChon.map(keyOf))); setDangSua(true); }} title="Mở ô giá của các dòng đã chọn để sửa">Sửa giá</button>
+          <button type="button" className="btn btn-sm btn-primary" onClick={moSua} title="Mở ô giá của các dòng đã chọn để sửa">Sửa giá</button>
+          {!isAuto && ch.so === 1 && <button type="button" className="btn btn-sm" onClick={() => setLichSu({ sku: ch.daChon[0]?.sku })} title={t('ketoan:price.history.tip')}>{t('ketoan:price.history.button')}</button>}
         </> }} />
       {isAuto && <div className="alert alert-info" style={{ marginBottom: 6 }}>Giá bán cố định — phần mềm tự ghi theo giá vốn × (1 + tỷ lệ lãi yêu cầu) × (1 + thuế bán ra), làm tròn gần nhất 500 đ (giá đã gồm thuế). Chỉ xem: đổi tỷ lệ lãi ở mặt hàng (DM10) hoặc nhóm hàng; giá vốn kỳ mới tự ghi lại.</div>}
       {sku && <div className="alert alert-info" style={{ marginBottom: 6, display: 'flex', gap: 8, alignItems: 'center' }}>Đang lọc mã hàng <b>{sku}</b> (mở từ DM10).{onClearSku && <button className="btn btn-xs" onClick={onClearSku}>Bỏ lọc</button>}</div>}
@@ -171,6 +187,7 @@ export function PriceRowsPanel({ code, name, canWrite, isAuto, sku, onClearSku, 
       )}
       {nhapExcel && <NhapExcelWizard loai={loaiNhap} onClose={() => setNhapExcel(false)} />}
       {tinhGia && <TinhGiaTheoLai code={code} name={name} onClose={() => setTinhGia(false)} />}
+      {lichSu && <LichSuGiaBan code={code} name={name} sku={lichSu.sku} onClose={() => setLichSu(null)} />}
       {open && (
         <ProductFullForm sku={open} classes={{ brand: classes.brand.data ?? [], industry: classes.industry.data ?? [], group: classes.group.data ?? [], type: classes.type.data ?? [] }}
           groupPath={groupPath} onClose={() => { setOpen(null); void qc.invalidateQueries({ queryKey: ['price-rows', code] }); }} />
