@@ -128,6 +128,29 @@
       ]
     },
     {
+      "key": "shift-deposit",
+      "label": "Nộp tiền ca bán",
+      "scope": "branch",
+      "owner": {
+        "business": "Kế toán chi nhánh",
+        "technical": "Nguyễn Văn Thủy"
+      },
+      "doc": "docs/dac-ta-nghiep-vu/van-hanh-chuoi/van-hanh-chuoi.md",
+      "permissions": [
+        {
+          "key": "pos:shift-deposit-confirm",
+          "action": "confirm",
+          "label": "Ghi số thực nhận phiếu nộp tiền của ca bán (BL-07): nối phiếu nộp cũ không mã ca vào ca, lệch thì lập hồ sơ ngoại lệ",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        }
+      ]
+    },
+    {
       "key": "sales-channel",
       "label": "Kênh bán hàng",
       "scope": "branch",

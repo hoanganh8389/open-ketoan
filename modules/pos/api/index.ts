@@ -8,6 +8,9 @@ import adminSettings from './actions/admin-settings.js';
 import saleSettingsRead from './actions/sale-settings-read.js'; // [2026-12-23 11:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-139: đọc hẹp cài đặt bán hàng cho website (đóng góp)
 import adminShiftJournal from './actions/admin-shift-journal.js';
 import adminShifts from './actions/admin-shifts.js';
+// [2026-12-24 05:06 AM Nguyễn Văn Thủy] BL-07 — đối chiếu ca với phiếu nộp, ghi số thực nhận (đóng góp)
+import adminShiftReconcile from './actions/admin-shift-reconcile.js';
+import adminShiftDepositReceive from './actions/admin-shift-deposit-receive.js';
 import { chotNgayClose, chotNgayDetail, chotNgayList, chotNgayViec } from './actions/chot-ngay.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — chốt ngày (đóng góp)
 import dataCompleteness from './data-completeness.js'; // [2026-12-21 05:00 PM kiennt] BL-08 — độ đủ dữ liệu từng cửa hàng (đóng góp)
 import bootstrapGet from './actions/bootstrap-get.js';
@@ -142,7 +145,7 @@ export default defineModule({
     returnCreate, returnList, exchangeCreate, customerSearch, customerLookup, customerOrders,
     catalogSnapshot, catalogSearch, catalogBarcode, stockGet,
     shiftCurrent, shiftOpen, shiftClose, reportOrders, reportDashboard,
-    adminOrders, adminReturns, adminShifts, adminDashboard, adminSettings, saleSettingsRead, adminShiftJournal, dataCompleteness,
+    adminOrders, adminReturns, adminShifts, adminDashboard, adminSettings, saleSettingsRead, adminShiftJournal, dataCompleteness, adminShiftReconcile, adminShiftDepositReceive,
     orderQrConfirm, orderQrRenew, customerDebt, customerDebtCollect, orderInvoiceBuyer, orderMoveToZ, stockAll, stockOthers,
     deliveryList, deliveryUpdate,
     promoDraftList, promoDraftGet, promoDraftCreate, promoDraftUpdate, promoDraftOverlaps, promoDraftApprove, promoDraftPublished, promoDraftReject, promoDraftImport, promoStopLog, promoQuota, promoReport, promoReportOrders,

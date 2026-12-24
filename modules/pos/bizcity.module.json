@@ -181,6 +181,16 @@
       "risk": "high"
     },
     {
+      "key": "pos:shift-deposit-confirm",
+      "label": "Ghi số thực nhận phiếu nộp tiền của ca bán (BL-07): nối phiếu nộp cũ không mã ca vào ca, lệch thì lập hồ sơ ngoại lệ",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "high"
+    },
+    {
       "key": "pos:settings-read",
       "label": "Website đọc cài đặt bán hàng an toàn (NT-BH-139: hạn trả, trả khác shop, công tắc tính năng máy bán) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
       "risk": "low"
@@ -266,6 +276,8 @@
     "pos.admin.settings",
     "pos.settings.read",
     "pos.admin.shift-journal",
+    "pos.admin.shift-reconcile",
+    "pos.admin.shift-deposit-receive",
     "pos.report.data-completeness",
     "pos.order.qr-confirm",
     "pos.order.qr-renew",

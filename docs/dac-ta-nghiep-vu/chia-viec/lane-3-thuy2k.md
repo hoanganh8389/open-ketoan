@@ -17,24 +17,24 @@
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
 | BL-06 | Hàng treo đầu kỳ, theo lô; tách hàng nhận và hàng mất | — | UAT46, UAT48 | ✅ |
-| BL-13 | Thấy số lượng mà không thấy giá: báo cáo kho, HT18, tệp xuất | L1-06 | L3-C02 | 🟡 |
+| BL-13 | Thấy số lượng mà không thấy giá: báo cáo kho, HT18, tệp xuất | L1-06 | L3-C02 | ✅ |
 | BL-19 | Hành trình phân biệt "sinh ra nhau" và "cùng giao dịch"; nhận tiếp ngay trên phiếu | — | UAT47, UAT49 | 🟡 |
-| BL-09 | So đặt, nhận, hoá đơn, trả tiền khi mua giao thẳng. Cước chia theo thực nhận là đề xuất, Q-03 chưa chốt | BL-13 | UAT38, UAT39, UAT40 | ☐ |
+| BL-09 | So đặt, nhận, hoá đơn, trả tiền khi mua giao thẳng. Cước chia theo thực nhận là đề xuất, Q-03 chưa chốt | BL-13 | UAT38, UAT39, UAT40 | ✅ |
 
 ## B. Công nợ, vốn, chi phí nội bộ
 
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
 | BL-02 | Công nợ nội bộ từng chiều, từng chứng từ (phần đọc) | — | UAT50, UAT51 | ✅ |
-| L3-01 | Trả nợ, bù trừ nội bộ (phần ghi của BL-02) | S048-20 | UAT52 | ☐ |
+| L3-01 | Trả nợ, bù trừ nội bộ (phần ghi của BL-02) | S048-20 | UAT52 | ✅ |
 | S048-20 | Trả nợ nội bộ ở phiếu chuyển tiền. Phần chạm luật định khoản cần lane 1 duyệt | L1-11 | L3-C01 | theo PHASE-048 |
-| BL-10 | Mục đích chuyển tiền; bảng vốn, giá vốn, chi phí, nghĩa vụ | S048-20 | UAT53, UAT54, UAT55 | ☐ |
+| BL-10 | Mục đích chuyển tiền; bảng vốn, giá vốn, chi phí, nghĩa vụ | S048-20 | UAT53, UAT54, UAT55 | ✅ |
 
 ## C. Bán hàng, dòng tiền, QR
 
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
-| BL-07 | Nối ca bán với phiếu nộp, ghi số thực nhận | L1-13 | UAT41, UAT42 | ☐ |
+| BL-07 | Nối ca bán với phiếu nộp, ghi số thực nhận | L1-13 | UAT41, UAT42 | ✅ |
 | BL-18 | Sao kê, ghép và bỏ ghép bill QR. Chính là S048-23 | L1-13, BL-03 | UAT43, UAT44, UAT45 | theo PHASE-048 · S048-23 |
 
 ## D. Không gian làm việc: bàn làm việc và khung chứng từ
@@ -43,7 +43,7 @@ Hai việc này làm sau phần A tới C, vì còn chờ lane 2 và lane 4.
 
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
-| BL-25 | Bàn làm việc theo vai, mẫu bàn | BL-01, BL-14, BL-17, BL-23 | UAT64, UAT65, UAT77, UAT78, UAT79 | 🟡 |
+| BL-25 | Bàn làm việc theo vai, mẫu bàn | BL-01, BL-14, BL-17, BL-23 | UAT64, UAT65, UAT77, UAT78, UAT79 | ✅ |
 | BL-27 | Khung chứng từ chung: bước tiếp theo, ai làm được, trao đổi | S047-49, BL-19 | UAT73, UAT74, UAT75, UAT76 | ☐ |
 
 ## Ca nghiệm thu riêng của lane
