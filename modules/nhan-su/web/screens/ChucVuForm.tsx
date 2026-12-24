@@ -90,7 +90,8 @@ export function ChucVuPanel() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
         <h3 style={{ marginTop: 0 }}>{t('nhan-su:cv.title')}</h3>
         <div style={{ display: 'flex', gap: 6 }}>
-          <a className="btn btn-sm" href="/cau-hinh/nguoi-dung" target="_blank" rel="noreferrer">{t('nhan-su:cv.open_users')}</a>
+          {/* [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#36 — mở thẳng Quản lý người dùng (HT12) (đóng góp) */}
+          <a className="btn btn-sm" href="/app/phan-quyen/vai-tro" target="_blank" rel="noreferrer">{t('nhan-su:cv.open_users')}</a>
           {canSync && <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={dongBo} title={t('nhan-su:cv.sync_hint')}>{t('nhan-su:cv.sync')}</button>}
         </div>
       </div>

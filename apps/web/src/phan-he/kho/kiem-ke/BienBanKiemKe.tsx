@@ -283,7 +283,8 @@ function XacMinh({ v, busy, onSave }: { v: KkDoc; busy: boolean; onSave: (b: { c
         </tbody>
       </table>
     </div>
-    <div className="full"><label className="muted">Ghi chú xác minh</label><textarea className="input" rows={2} disabled={!open} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+    {/* [2026-12-23 04:05 PM Nguyễn Văn Thủy] LOI-HDSD-#52 — nhãn Ghi chú xác minh nằm trên, ô ghi chú dưới nhãn, không đè cạnh nhau (đóng góp) */}
+    <div className="full" style={{ display: "flex", flexDirection: "column", gap: 4 }}><label className="muted" style={{ display: "block" }}>Ghi chú xác minh</label><textarea className="input" rows={2} style={{ width: "100%" }} disabled={!open} value={note} onChange={(e) => setNote(e.target.value)} /></div>
     {open && <div className="full"><button className="btn btn-primary" disabled={busy} onClick={() => onSave({ causes: causes.filter((c) => c.qty > 0), note })}>Ghi biên bản xác minh</button></div>}
   </>;
 }

@@ -1,32 +1,43 @@
 # Trang Tổng quan và phân hệ
 
-Phần mềm chia thành các **phân hệ**, mỗi phân hệ là một "ứng dụng" riêng có menu chức năng của nó:
+Phần mềm chia việc theo các **nhóm trên menu trái**, mỗi nhóm có trang chủ (Quy trình / Tổng quan nhóm) và danh sách màn riêng:
 
-| Phân hệ | Làm gì |
+| Nhóm | Làm gì |
 |---|---|
-| Kế toán | Chứng từ, định khoản, sổ sách, công nợ, báo cáo tài chính, khoá sổ |
-| Quỹ | Thu chi tiền mặt, ngân hàng, đề nghị thanh toán, sổ quỹ |
-| Mua hàng | Nhà cung cấp, mua hàng, trả hàng nhà cung cấp, công nợ phải trả |
-| Bán hàng | Khách hàng, bán hàng, hàng bán trả lại, công nợ phải thu |
-| Kho | Nhập xuất, chuyển kho, tồn kho, giá vốn, mặt hàng & bảng giá |
-| Tài sản | Tài sản cố định, khấu hao, công cụ dụng cụ |
-| Thuế | Hoá đơn, bảng kê, tờ khai thuế |
-| Hệ thống | Đơn vị, người dùng & phân quyền, khoá API, kết nối |
+| Tra cứu | Tra nhanh chính sách mua áp cho một mã hàng; hàng chuyển kho còn chờ, công nợ nội bộ chưa khớp |
+| Tiền mặt | Thu, chi tiền mặt, đề nghị chi, kiểm kê quỹ, sổ quỹ |
+| Tiền gửi | Thu tiền gửi, uỷ nhiệm chi, chuyển tiền nội bộ, đối chiếu ngân hàng, sổ tiền gửi |
+| Mua hàng | Đơn đặt, nhập hàng, hoá đơn NCC, trả hàng, công nợ và thanh toán NCC |
+| Bán hàng | Bán hàng, trả lại hàng bán, công nợ phải thu |
+| Kho | Nhập kho, xuất kho, chuyển kho, tính giá xuất kho |
+| Công cụ dụng cụ | Ghi tăng, phân bổ công cụ dụng cụ, chi phí chờ phân bổ |
+| Tài sản cố định | Ghi tăng, khấu hao, đánh giá lại, điều chuyển, ghi giảm, kiểm kê |
+| Nhân sự | Hồ sơ nhân viên, hợp đồng, bảng công, bảng lương, tạm ứng, chi lương, thuế TNCN |
+| Thuế | Khai thuế GTGT, quyết toán TNDN, bảng kê hoá đơn |
+| Tổng hợp | Phiếu điều chỉnh kế toán, kết chuyển lãi lỗ, khoá sổ, báo cáo tài chính |
+| Ngân sách | Kế hoạch ngân sách, định mức chi phí |
+| Phân tích tài chính | Doanh thu, chi phí, lợi nhuận, chỉ số tài chính |
+| Danh mục | Đối tượng, vật tư hàng hoá, tổ chức, tài khoản, chi phí, tài sản |
+| Số dư ban đầu | Số dư tài khoản, công nợ, tồn kho, tài sản đầu kỳ |
+| Phần riêng | Chức năng gắn thêm cho chuỗi cửa hàng: nạp chứng từ từ máy bán hàng, máy POS, công nợ nội bộ |
+| Hệ thống | Thông tin công ty, quản lý người dùng, thiết lập (cũng mở bằng nút bánh răng trên thanh trên cùng) |
+
+Chỉ hiện nhóm, màn bạn được cấp quyền.
 
 ## Cách dùng
 
-- **Trang Tổng quan** (bấm logo hoặc nút ⊞ trên thanh trên cùng): lưới biểu tượng các phân hệ. Chỉ hiện phân hệ bạn có quyền dùng ít nhất một chức năng.
-- **Bấm một phân hệ** → trang chủ phân hệ: các nhóm chức năng dạng thẻ. Menu chức năng của phân hệ cũng hiện ở **thanh bên trái**.
-- **Thanh trên cùng** có tên các phân hệ để chuyển nhanh, không cần quay về Tổng quan.
+<!-- [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#27 — hướng dẫn khớp menu đang chạy: nhóm menu trái, logo về Bàn làm việc (đóng góp) -->
+- **Bấm logo** (hoặc mục **Bàn làm việc** trên thanh trên cùng): về Bàn làm việc — việc của bạn, phiếu dở, lối tắt.
+- **Thanh trên cùng** có các mục cố định **Bàn làm việc**, **Tổng quan**, **Sơ đồ ERP**, **Báo cáo** và các màn bạn đã ghim từ menu trái.
+- **Bấm một nhóm** ở menu trái → trang chủ của nhóm (sơ đồ các bước, bấm bước nào mở màn đó); rê chuột vào nhóm để bung danh sách mọi màn.
 - **Chuông thông báo** ở thanh trên cùng, cạnh tên người dùng: số đỏ là thông báo chưa đọc. Bấm chuông để xem danh sách (mới nhất trên cùng); bấm một thông báo để mở đúng màn và đánh dấu đã đọc; **Đánh dấu đã đọc** đánh dấu cả danh sách. Danh sách tự cập nhật mỗi phút.
-- Một chức năng có thể nằm ở nhiều phân hệ (vd Nhập xuất tồn ở cả Kế toán và Kho; Danh mục mặt hàng ở Kế toán, Bán hàng, Mua hàng, Kho). Mở ở đâu cũng là cùng một màn, cùng dữ liệu.
-- Mở một màn bằng ô **Tìm chức năng** (Ctrl + K) hay thẻ đã ghim thì phần mềm tự chuyển sang phân hệ chứa màn đó.
-- **Bảng điều khiển số liệu** (doanh thu, thuế, tiền thu, chứng từ lỗi): liên kết dưới lưới phân hệ, hoặc Kế toán → Bảng điều khiển.
+- Một màn có thể nằm ở nhiều nhóm (vd Sổ chi tiết tiền vay ở cả Tiền gửi và Tổng hợp). Mở ở đâu cũng là cùng một màn, cùng dữ liệu.
+- Mở một màn bằng ô **Tìm chức năng** (Ctrl + K) hay thẻ đã ghim thì phần mềm tự chuyển sang nhóm chứa màn đó.
 
 ## Tìm màn ở đâu
 
-- **Trang Tổng quan** là bảng điều hành: truy cập nhanh (Phân hệ, Hay dùng), tình hình tài chính, lịch công việc. Bấm một ô số để xem báo cáo gốc; bấm một ngày trên lịch để xem việc ngày đó. Ô phân hệ mở trang chủ của nhóm: sơ đồ các bước, bấm bước nào mở màn đó. Hàng **Tiện ích** bên dưới có danh mục liên quan; ở Mua hàng có thêm **Luồng chi tiết**.
-- **Menu trái** chia theo việc: Tiền, Mua hàng, Bán hàng, Kho, Công nợ, Tài sản, Thuế, Tổng hợp, Danh mục, Số dư ban đầu. Bấm một nhóm để bung danh sách màn.
+- **Trang Tổng quan** là bảng điều hành: truy cập nhanh (Nhóm, Hay dùng), tình hình tài chính, lịch công việc. Bấm một ô số để xem báo cáo gốc; bấm một ngày trên lịch để xem việc ngày đó. Ô nhóm mở trang chủ của nhóm: sơ đồ các bước, bấm bước nào mở màn đó. Hàng **Tiện ích** bên dưới có danh mục liên quan; ở Mua hàng có thêm **Luồng chi tiết**.
+- **Menu trái** chia theo việc: Tra cứu, Tiền mặt, Tiền gửi, Mua hàng, Bán hàng, Kho, Công cụ dụng cụ, Tài sản cố định, Nhân sự, Thuế, Tổng hợp, Ngân sách, Phân tích tài chính, Danh mục, Số dư ban đầu, Phần riêng, Hệ thống. Bấm một nhóm để vào trang chủ nhóm, rê chuột để bung danh sách màn.
 - **Thẻ dưới dải màn đang mở** là các màn chính của nhóm đang làm, bấm một lần để chuyển.
 - **Báo cáo** nằm ở một trang riêng, mở từ cuối menu trái hoặc thẻ Báo cáo của nhóm.
 - **Thanh mép phải** có Việc cần làm (dấu `!` là có việc gấp ở nhóm đang làm) và Trợ lý. Bấm icon để mở; đưa chuột ra ngoài hoặc bấm nút thu nhỏ để thu lại; bấm ghim nếu muốn giữ bảng mở.

@@ -103,28 +103,29 @@ const vnDate = (d: string) => { const [y, m, dd] = d.split('-'); return `ngày $
 function ConfirmationPrint({ data, onDone }: { data: Result; onDone: () => void }) {
   const { data: tenant } = useTenant();
   useEffect(() => {
-    document.body.classList.add('printing-sheet');
-    const done = () => { document.body.classList.remove('printing-sheet'); onDone(); };
+    document.body.classList.add('printing-doc');
+    const done = () => { document.body.classList.remove('printing-doc'); onDone(); };
     window.addEventListener('afterprint', done, { once: true });
     const t = window.setTimeout(() => window.print(), 80);
-    return () => { window.clearTimeout(t); window.removeEventListener('afterprint', done); document.body.classList.remove('printing-sheet'); };
+    return () => { window.clearTimeout(t); window.removeEventListener('afterprint', done); document.body.classList.remove('printing-doc'); };
   }, [onDone]);
   const c = data.company;
+  // [2026-12-23 09:40 PM Nguyễn Văn Thủy] LOI-HDSD-#19 — in qua khung in chung (body.printing-doc, .pdoc-root): ẩn màn danh sách,
+  // mỗi đối tác một tờ A4 (ngắt trang), bảng kẻ pd-table, tiêu đề giữa, phần ký hai cột pd-signs (lớp printing-sheet / ps-* cũ không còn CSS) (đóng góp)
   return createPortal(
-    <>
+    <div className="pdoc-root">
       {data.partners.map((p) => {
         const owes = p.closing >= 0;
         return (
-          <div className="print-sheet bbdc" key={p.partner.code}>
-            <div className="ps-top">
-              <div>{tenant?.logo && <img src={tenant.logo} alt="" style={{ maxHeight: 40, maxWidth: 130, display: 'block' }} />}<b>{c.name}</b></div>
+          <div className="pdoc" data-paper="A4" key={p.partner.code}>
+            <div className="pd-head">
+              <div className="pd-org">{tenant?.logo && <img src={tenant.logo} alt="" style={{ maxHeight: 40, maxWidth: 130, display: 'block' }} />}<b>{c.name}</b></div>
               <div style={{ textAlign: 'center' }}><b>CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br /><u>Độc lập – Tự do – Hạnh phúc</u></div>
             </div>
-            <h1>BIÊN BẢN ĐỐI CHIẾU CÔNG NỢ</h1>
-            <div className="ps-date">Từ {date(data.from)} đến {date(data.to)}</div>
+            <div className="pd-titlebox"><div className="pd-title"><h1>BIÊN BẢN ĐỐI CHIẾU CÔNG NỢ</h1><div className="pd-date">Từ {date(data.from)} đến {date(data.to)}</div></div></div>
             <p>Hôm nay, {vnDate(today())}, chúng tôi gồm:</p>
             {/* vf-ngoai-le: mẫu in biên bản đối chiếu công nợ (khổ giấy, đúng mẫu) (đóng góp) */}
-            <table className="ps-info">
+            <table className="pd-fields">
               <tbody>
                 <tr><td><b>Bên A</b>:</td><td><b>{c.name}</b></td></tr>
                 <tr><td>Địa chỉ:</td><td>{c.address}</td></tr>
@@ -138,7 +139,7 @@ function ConfirmationPrint({ data, onDone }: { data: Result; onDone: () => void 
             </table>
             <p>Cùng nhau đối chiếu công nợ giữa hai bên như sau (đơn vị tính: đồng):</p>
             {/* vf-ngoai-le: mẫu in biên bản đối chiếu công nợ (khổ giấy, đúng mẫu) (đóng góp) */}
-            <table className="ps-lines">
+            <table className="pd-table">
               <thead><tr><th>Tài khoản</th><th>Dư đầu kỳ</th><th>Phát sinh Nợ</th><th>Phát sinh Có</th><th>Dư cuối kỳ</th></tr></thead>
               <tbody>
                 {p.accounts.map((a) => (
@@ -151,7 +152,7 @@ function ConfirmationPrint({ data, onDone }: { data: Result; onDone: () => void 
               <>
                 <p><b>Chi tiết phát sinh trong kỳ</b></p>
                 {/* vf-ngoai-le: mẫu in biên bản đối chiếu công nợ (khổ giấy, đúng mẫu) (đóng góp) */}
-                <table className="ps-lines">
+                <table className="pd-table">
                   <thead><tr><th>Ngày</th><th>Số chứng từ</th><th>Số hoá đơn</th><th>Diễn giải</th><th>TK</th><th>Phát sinh Nợ</th><th>Phát sinh Có</th></tr></thead>
                   <tbody>
                     {p.accounts.flatMap((a) => (a.lines ?? []).map((l, i) => (
@@ -166,14 +167,14 @@ function ConfirmationPrint({ data, onDone }: { data: Result; onDone: () => void 
                 <b>{owes ? 'Bên B còn nợ Bên A' : 'Bên A còn nợ Bên B'}</b> số tiền: <b>{money(Math.abs(p.closing), { blankZero: false })} đồng</b> (bằng chữ: <i>{amountInWords(Math.abs(p.closing))}</i>).</>}
             </p>
             <p>Biên bản được lập thành 02 bản, mỗi bên giữ 01 bản có giá trị như nhau. Nếu có chênh lệch, đề nghị Bên B ghi rõ số liệu và gửi lại chứng từ để hai bên đối chiếu.</p>
-            <div className="ps-signs" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+            <div className="pd-signs-wrap"><div className="pd-signs" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
               <div><b>ĐẠI DIỆN BÊN A</b><span>(Ký, họ tên, đóng dấu)</span></div>
               <div><b>ĐẠI DIỆN BÊN B</b><span>(Ký, họ tên, đóng dấu)</span></div>
-            </div>
+            </div></div>
           </div>
         );
       })}
-    </>,
+    </div>,
     document.body,
   );
 }

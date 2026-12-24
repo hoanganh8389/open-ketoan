@@ -396,9 +396,10 @@
       "label": "Chuyển tiền nội bộ",
       "scope": "branch",
       "owner": {
-        "business": "",
-        "technical": ""
+        "business": "Kế toán trưởng",
+        "technical": "Nguyễn Văn Thủy"
       },
+      "doc": "docs/dac-ta-nghiep-vu/van-hanh-chuoi/van-hanh-chuoi.md",
       "permissions": [
         {
           "key": "quy:internal-transfer-read",
@@ -414,6 +415,18 @@
             "developer"
           ],
           "impliedBy": "documents:read"
+        },
+        {
+          "key": "quy:internal-transfer-create",
+          "action": "create",
+          "label": "Lập phiếu chuyển tiền nội bộ (cấp vốn, trả nợ nội bộ)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ],
+          "impliedBy": "documents:write"
         }
       ]
     },

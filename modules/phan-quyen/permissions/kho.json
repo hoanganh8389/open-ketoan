@@ -723,6 +723,33 @@
           "note": "Cửa nạp chứng từ (loại chứng từ đăng ký ở documents): máy ngoài / API nạp phiếu, không qua màn."
         }
       ]
+    },
+    {
+      "key": "stock-value",
+      "label": "Giá trị hàng tồn kho (giá, thành tiền, giá vốn)",
+      "scope": "branch",
+      "owner": {
+        "business": "Kế toán trưởng",
+        "technical": "Nguyễn Văn Thủy"
+      },
+      "doc": "docs/dac-ta-nghiep-vu/van-hanh-chuoi/van-hanh-chuoi.md",
+      "permissions": [
+        {
+          "key": "kho:stock-value-read",
+          "action": "read",
+          "label": "Xem giá, thành tiền, giá vốn ở báo cáo kho và sổ chứng từ (thiếu quyền: chỉ thấy số lượng)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor",
+            "developer"
+          ],
+          "impliedBy": "reports:read"
+        }
+      ]
     }
   ]
 }
