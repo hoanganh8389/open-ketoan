@@ -1,0 +1,81 @@
+# NT-BH-141 · Store Day realtime: nhận chứng từ POS ngay ở ACC14, ghi sổ sau khi chốt ngày khớp
+<!-- [2026-12-24 03:25 PM Võ Hoàng] STORE-DAY-RT — tạo phiếu Đã chốt: quy tắc D-SDRT-1…6 (Võ Hoàng tự quyết ngày 24/12/2026, sếp hoanganh8389 giao xử lý Store Day realtime), ca SD-RT liên quan, điều không được sai (đóng góp) -->
+
+| | |
+|---|---|
+| Phân hệ | Bán hàng (POS) ↔ Kế toán tổng hợp (ACC14 chứng từ chờ vào sổ) |
+| Màn hình | BH31 Chốt ngày, BH17 Cài đặt bán hàng, ACC14 Chứng từ chờ vào sổ |
+| Bộ phận yêu cầu | Chủ dự án (handoff Store Day realtime ACC14 lane 2, 24/12/2026) |
+| Ngày tạo | 24/12/2026 |
+| Trạng thái | **Đã chốt** — Võ Hoàng tự quyết định ngày 24/12/2026 (sếp hoanganh8389 giao xử lý Store Day realtime). Không phải duyệt của sếp hay kế toán trưởng |
+| Trụ cột / tiêu chí | không (chưa gắn tiêu chí trụ cột; gắn khi có test) |
+| Nguồn | [Bản đồ S0](../../dac-ta-nghiep-vu/chia-viec/store-day-rt-s0.md) §1, §2, §4 · sợi Silk `sales.pos-store-day-realtime` ([tệp](../../silk/sales.pos-store-day-realtime.silk.md)) |
+
+## 1. Mục đích quản trị
+
+Kế toán thấy chứng từ bán của cửa hàng **ngay khi phát sinh** ở ACC14 để xem, kiểm, đối soát trong ngày, nhưng **chưa có bút toán Nợ/Có**. Cuối ngày Store Day kiểm khớp (chứng từ ↔ kho ↔ tiền ↔ doanh thu); khớp thì cửa hàng trưởng đóng ngày, Kernel mới ghi sổ hàng loạt. Không khớp thì xử lý sai lệch rồi kiểm lại.
+
+## 2. Quy tắc đã chốt
+
+| Mã | Quy tắc | Lý do |
+|---|---|---|
+| D-SDRT-1 | Bán ghi nợ, thu nợ tại quầy: giai đoạn đầu **ghi ngay**. Chuyển sang chờ cuối ngày khi công nợ vận hành đọc được chứng từ đang chờ (S3) | Công nợ, hạn mức nợ, đối chiếu 131 hiện đọc sổ |
+| D-SDRT-2 | Bill đến sau khi ngày đã chốt: **không ghi ngay**. Vào ACC14 chờ, giữ ngày gốc; Store Day ngày đó chuyển "cần kiểm lại"; cửa hàng trưởng duyệt phần bổ sung rồi mới ghi | Ghi ngay là đi vòng qua cổng |
+| D-SDRT-3 | Cửa hàng trong danh sách "ghi ngay" (`bizcity.pos.posting_now_shops`) hoặc đơn vị để chế độ ghi sổ "ngay" (`bizcity.pos.posting_mode`): **giữ như cũ**, coi như chưa bật Store Day. Đây là nút bật / tắt Store Day theo cửa hàng | Bật thử từng cửa hàng, có đường lùi |
+| D-SDRT-4 | Cổng chỉ chặn chứng từ **nguồn POS** và **tiền QR trong ngày bán**, ở cửa hàng đã bật Store Day. Trong cổng: xác nhận tiền QR (`cash_transfer` của đối soát QR). Ngoài cổng: phiếu kho, chuyển kho, kiểm kê (xuất kho do POS sinh khi bán đi theo chứng từ bán); mua hàng; phiếu bán nhập tay (giai đoạn đầu) | Tiền QR thuộc đối soát cuối ngày; chuyển kho dính hai cửa hàng; kiểm kê có duyệt riêng; phiếu bán nhập tay phần lớn bán buôn / văn phòng, không có ca / két |
+| D-SDRT-5 | Đơn vị chặn là **cửa hàng × ngày kinh doanh**, không phải cả đơn vị | Một Store Day lỗi không khoá toàn chuỗi; khớp hợp đồng BL-30 |
+| D-SDRT-6 | Lane 2 làm trước: giao diện chỉ đọc ACC14 (lọc "Chờ Store Day", ba trục trạng thái), sửa lỗi chốt ngày coi "chờ" là "đã ghi", cầu POS gửi chứng từ sang ACC14 ở trạng thái chờ. Luồng mới chỉ bật theo cửa hàng **sau khi Lane 1 có cổng ở Kernel**. Cổng ở Kernel do Lane 1 làm | Không bật luồng khi chưa có chặn ở Kernel |
+
+## 3. Điều không được sai
+
+1. **Nhận ≠ ghi.** Chứng từ Store Day nằm ở ACC14 chờ không được có bút toán. Không đường nào (định khoản tay ở ACC14, định khoản hàng loạt, định khoản lại, chế độ tự định khoản, cửa nạp) ghi được khi ngày chưa được phép chuyển.
+2. **Kho không trừ hai lần.** Tồn quản trị trừ phần đang chờ; khi Kernel ghi sổ, tồn sổ trừ đúng một lần, tồn quản trị không trừ thêm.
+3. **Đóng ngày ≠ đã ghi.** Đóng ngày khoá tập chứng từ + phiên bản; trạng thái "đã ghi" chỉ khi Kernel trả đã ghi. Kernel trả "chờ" thì POS không được báo "đã ghi".
+4. Một cửa hàng lỗi Store Day không chặn cửa hàng khác cùng đơn vị (D-SDRT-5).
+
+## 4. Tình huống nghiệm thu (đề xuất, chưa có test)
+
+Mã ca theo bản đồ S0 §2. Dữ liệu giả: cửa hàng CH-A, CH-B; ngày kinh doanh N.
+
+| Ca | Làm thế này | Phần mềm phải |
+|---|---|---|
+| SD-RT-01 | CH-A (đã bật Store Day) bán một bill trong ngày N | Chứng từ hiện ở ACC14 trạng thái chờ ngay; không có bút toán |
+| SD-RT-03 | Chứng từ nguồn POS của CH-A đi cổng sổ của module, docType đang ở chế độ tự định khoản | Vẫn giữ chờ; Store Day thắng chế độ tự định khoản |
+| SD-RT-04 | Cầu POS gửi chứng từ sang ACC14; sửa bill khi chưa ghi | Bản mới thay bản cũ, vẫn chờ; tồn quản trị đúng, không trừ hai lần |
+| SD-RT-06 | Chứng từ từ kết nối / bể chờ cửa nạp thuộc CH-A ngày N | Giữ chờ; ghi sau đó chỉ qua cổng như ACC14 |
+| SD-RT-08 | Cuối ngày N, CH-A khớp; cửa hàng trưởng đóng ngày | Khoá tập chứng từ + phiên bản; chưa ghi cho tới khi được phép chuyển; Kernel kiểm lại cổng rồi ghi hàng loạt |
+| SD-RT-09 | Đóng ngày xong, Kernel trả "chờ" cho một chứng từ | Biên bản chốt không đếm chứng từ đó là "đã ghi"; POS và ACC14 cùng nói "chờ" |
+| SD-RT-10 | Xác nhận tiền QR (`cash_transfer`) của ngày N ở CH-A trước khi đóng ngày | Bị chặn như chứng từ bán; sau khi được phép chuyển mới ghi |
+| SD-RT-14 | Duyệt phiếu chuyển kho CH-A → CH-B, kiểm kê CH-A trong ngày N | Ghi như cũ (ngoài cổng); xuất kho do bán POS không đi đường này |
+| SD-RT-16 | Kernel tự lập sự việc (khấu hao, giá vốn tháng) | Không bị cổng Store Day chặn |
+
+Thêm theo quyết định:
+
+| # | Làm thế này | Phần mềm phải |
+|---|---|---|
+| Q-1 | CH-A bán ghi nợ cho khách, thu nợ tại quầy | Ghi ngay (D-SDRT-1); công nợ và hạn mức đúng tức thời |
+| Q-2 | Ngày N đã chốt, bill của ngày N đến muộn | Vào ACC14 chờ, giữ ngày N; Store Day ngày N "cần kiểm lại"; chỉ ghi sau khi cửa hàng trưởng duyệt phần bổ sung (D-SDRT-2) |
+| Q-3 | CH-B nằm trong danh sách "ghi ngay" | Chạy như hiện tại, không vào cổng (D-SDRT-3) |
+| Q-4 | CH-A lệch Store Day ngày N; CH-B khớp | CH-B ghi được; CH-A vẫn chặn (D-SDRT-5) |
+| Q-5 | Phiếu bán nhập tay, phiếu mua hàng trong ngày N | Ghi như cũ (D-SDRT-4) |
+
+## 5. Kết quả chạy
+
+| | |
+|---|---|
+| Ngày chạy | chưa chạy |
+| Bản code (commit) | chưa có mã cổng |
+| Test tự động | chưa có (dự kiến `apps/api/test/pos-chot-ngay.test.ts` cho SD-RT-09) |
+| Tiêu chí lên mức | không đổi mức — chưa có mã |
+
+## 6. Biên bản nghiệm thu
+
+| Ngày | Bộ phận | Kết quả | Ghi chú |
+|---|---|---|---|
+| 24/12/2026 | Lane 2 (Võ Hoàng) | Chốt quy tắc | Võ Hoàng tự quyết định (sếp hoanganh8389 giao xử lý Store Day realtime). Chưa nghiệm thu phần mềm |
+
+## 7. Lịch sử thay đổi
+
+| Ngày | Thay đổi |
+|---|---|
+| 24/12/2026 | Tạo phiếu, trạng thái Đã chốt với D-SDRT-1…6 |
