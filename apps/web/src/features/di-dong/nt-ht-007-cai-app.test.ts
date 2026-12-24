@@ -1,7 +1,7 @@
 // [2026-12-24 02:20 PM kiennt] NT-HT-007 — GĐ1: khoá bộ tạo mã QR (số mẫu của chuẩn) và nhận diện máy / trình duyệt ở trang cài app (đóng góp)
 import { describe, expect, it } from 'vitest';
 import { bitDinhDang, suaLoi, taoMaQr } from './maQr';
-import { duongDanCaiApp, iosKhongSafari, laAndroid, laIos, trinhDuyetTrongApp } from './caiApp';
+import { duongDanCaiApp, iosKhongSafari, kieuSafari, laAndroid, laIos, tachTenNut, trinhDuyetTrongApp } from './caiApp';
 
 describe('NT-HT-007 — mã QR của đường dẫn cài app', () => {
   it('Reed–Solomon khớp ví dụ "HELLO WORLD" 1-M của chuẩn', () => {
@@ -53,6 +53,22 @@ describe('NT-HT-007 — trang cài app nhận ra máy', () => {
     expect([laIos(SAFARI), iosKhongSafari(SAFARI)]).toEqual([true, false]);
     expect([laIos(CHROME_IOS), iosKhongSafari(CHROME_IOS)]).toEqual([true, true]);
     expect([laAndroid(CHROME_ANDROID), laIos(CHROME_ANDROID)]).toEqual([true, false]);
+  });
+
+  // [2026-12-24 03:39 PM kiennt] NT-HT-007 — hướng dẫn iPhone theo bản Safari, tên nút hai thứ tiếng (đóng góp)
+  it('Safari 26 nằm trong nút ⋯, bản trước có sẵn ở thanh dưới, không chắc thì chỉ cả hai', () => {
+    const SAFARI_26 = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+    expect(kieuSafari(SAFARI_26)).toBe('moi');
+    expect(kieuSafari(SAFARI)).toBe('cu');
+    expect(kieuSafari(SAFARI_26.replace('iPhone;', 'iPad;').replace('iPhone OS', 'OS'))).toBe('ca-hai');
+    expect(kieuSafari(SAFARI.replace('Version/17.2 ', ''))).toBe('ca-hai');
+    expect(kieuSafari(CHROME_IOS)).toBe('ca-hai');
+  });
+
+  it('tách tên nút và tên tiếng Anh trong câu', () => {
+    expect(tachTenNut('Bấm **⋯**, chọn **Chia sẻ|Share**.')).toEqual([
+      { chu: 'Bấm ', nut: false }, { chu: '⋯', nut: true }, { chu: ', chọn ', nut: false }, { chu: 'Chia sẻ', nut: true, anh: 'Share' }, { chu: '.', nut: false },
+    ]);
   });
 
   it('đường dẫn cài app kèm mã đơn vị', () => {

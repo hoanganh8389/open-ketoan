@@ -20,6 +20,11 @@ const NET = {
   'dieu-chuyen': <path d="M7 7h13l-4-4M17 17H4l4 4" />,
   'gia-ban': <><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" /><circle cx="7.5" cy="7.5" r="1.5" /></>,
   ctkm: <path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z" />,
+  // [2026-12-24 03:39 PM kiennt] NT-HT-007 — hình nút của Safari ở trang cài app (đóng góp)
+  'chia-se': <><path d="M12 15V3M8 7l4-4 4 4" /><path d="M8 10H5v11h14V10h-3" /></>,
+  'ba-cham': <path d="M5.5 12h.01M12 12h.01M18.5 12h.01" strokeWidth={3.5} strokeLinecap="round" />,
+  'them-mh': <><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.5v7M8.5 12h7" /></>,
+  'mui-xuong': <path d="M12 4v16M5 13l7 7 7-7" />,
 } satisfies Record<string, ReactNode>;
 
 export type TenHinh = keyof typeof NET;
