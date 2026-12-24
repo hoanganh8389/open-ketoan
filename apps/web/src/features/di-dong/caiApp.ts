@@ -24,6 +24,32 @@ export function laIos(ua: string): boolean {
   return /iphone|ipad|ipod/i.test(ua);
 }
 
+/** Máy Android. */
+export function laAndroid(ua: string): boolean {
+  return /android/i.test(ua);
+}
+
+/** Đang mở trong trình duyệt nhúng của ứng dụng chat / mạng xã hội (không cài được app) — trả tên ứng dụng, null nếu không. */
+export function trinhDuyetTrongApp(ua: string): string | null {
+  if (/zalo/i.test(ua)) return 'Zalo';
+  if (/messenger|FB_IAB\/MESSENGER/i.test(ua)) return 'Messenger';
+  if (/FBAN|FBAV|FB_IAB/i.test(ua)) return 'Facebook';
+  if (/instagram/i.test(ua)) return 'Instagram';
+  if (/musical_ly|BytedanceWebview|TikTok/i.test(ua)) return 'TikTok';
+  if (/\bLine\//i.test(ua)) return 'LINE';
+  return null;
+}
+
+/** iPhone mà không phải Safari (Chrome / Firefox / Edge trên iOS): hướng dẫn mở bằng Safari. */
+export function iosKhongSafari(ua: string): boolean {
+  return laIos(ua) && /CriOS|FxiOS|EdgiOS/i.test(ua);
+}
+
+/** Đường dẫn trang cài app, kèm mã đơn vị để điện thoại điền sẵn khi đăng nhập. */
+export function duongDanCaiApp(origin: string, maDonVi?: string): string {
+  return `${origin}/m/cai-dat${maDonVi ? `?dv=${encodeURIComponent(maDonVi)}` : ''}`;
+}
+
 export function useCaiApp(): { hien: boolean; ios: boolean; coNut: boolean; cai: () => void; dong: () => void } {
   const coLoiMoi = useSyncExternalStore((f) => { nghe.add(f); return () => { nghe.delete(f); }; }, () => loiMoi !== null, () => false);
   const [daDong, setDaDong] = useState(() => { try { return localStorage.getItem(KHOA_DONG) === '1'; } catch { return false; } });

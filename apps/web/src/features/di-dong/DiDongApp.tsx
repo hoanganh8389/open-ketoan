@@ -16,6 +16,7 @@ import { useBranches } from '@/components/filters';
 import { useMyBranches } from '@/components/ChiNhanhLamViec';
 import { HelpDrawer } from '@/components/HelpDrawer';
 import { DangNhapDiDong } from './DangNhapDiDong';
+import { CaiDatDiDong } from './CaiDatDiDong';
 import { GOC_DI_DONG, O_TRANG_CHU, duongDanMayTinh, ganApp, oDuocThay, useChuDiDong, type MaO } from './khung';
 import { useCaiApp } from './caiApp';
 import './di-dong.css';
@@ -27,6 +28,7 @@ export function DiDongApp() {
       <MatMang />
       <Routes>
         <Route path="dang-nhap" element={<DangNhapDiDong />} />
+        <Route path="cai-dat" element={<CaiDatDiDong />} />
         <Route path="*" element={<CanDangNhap />} />
       </Routes>
     </div>

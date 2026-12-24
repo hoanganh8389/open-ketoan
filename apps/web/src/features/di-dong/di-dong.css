@@ -73,3 +73,9 @@
 .dd-cai span { font-size: 13px; color: var(--dd-phu); }
 .dd-cai-nut { display: flex; gap: 8px; justify-content: flex-end; }
 .dd-cai-nut .dd-nut { min-height: 44px; }
+.dd-bao-tot { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+.dd-buoc { display: flex; flex-direction: column; gap: 12px; }
+.dd-buoc p { margin: 0; color: var(--dd-phu); font-size: 14px; line-height: 1.5; }
+.dd-ds-buoc { margin: 0; padding: 0; list-style: none; counter-reset: buoc; display: flex; flex-direction: column; gap: 10px; }
+.dd-ds-buoc li { counter-increment: buoc; background: #fff; border: 1px solid #dbe1ea; border-radius: 12px; padding: 12px 14px 12px 52px; position: relative; font-size: 15px; line-height: 1.45; }
+.dd-ds-buoc li::before { content: counter(buoc); position: absolute; left: 14px; top: 12px; width: 26px; height: 26px; border-radius: 50%; background: var(--dd-chinh); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; }
