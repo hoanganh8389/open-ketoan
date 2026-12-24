@@ -1,5 +1,5 @@
 # Việc đang có người nhận (giữ chỗ)
-<!-- [2026-12-24 03:58 PM Johnny Chu - Chu Hoàng Anh] L1-NT-0912 — trả chỗ: 67/67 ca L1 chạy lại trên lõi open-silk v0.9.12 (beb33911), scoreboard ghi nguồn 0.9.12 thay 0.9.9 (PR này) -->
+<!-- [2026-12-24 03:55 PM Johnny Chu - Chu Hoàng Anh] L1-NT-0912 — trả chỗ: 67/67 ca L1 chạy lại trên lõi open-silk v0.9.12 (beb33911), scoreboard ghi nguồn 0.9.12 thay 0.9.9 (PR này) -->
 <!-- [2026-12-24 03:49 PM Johnny Chu - Chu Hoàng Anh] L-233 — trả chỗ (fix/l233-cung-ma-khac-noi-dung): #2620 đã merge vào main (2516bd87) — cửa nạp 409 VERSION_CONTENT_MISMATCH, test tính chất P-L233; open-silk #949 ghi L-233 đã sửa + đối chứng đỏ/xanh, open-ba #1 lập chỉ mục -->
 <!-- [2026-12-24 11:28 AM Johnny Chu - Chu Hoàng Anh] CORE-0.9.12 — trả chỗ (PR nâng lõi); trả `package.json` về dòng HT12-CHUAN, `package-lock.json` về dòng NT-KHO-018 -->
 <!-- [2026-12-24 11:21 AM Johnny Chu - Chu Hoàng Anh] L1-C12 — trả chỗ: mã ca trong tên test BL-03, scoreboard lane 1 95,1 (PR này) -->
