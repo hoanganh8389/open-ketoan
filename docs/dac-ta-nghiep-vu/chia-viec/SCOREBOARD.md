@@ -8,7 +8,7 @@
 
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
-| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **93,2** | 15 / 19 | 3 | 12 / 0 / 14 | L1-15 | Ghi xong nhưng ca chưa đạt: BL-03, L1-16, L1-17 |
+| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **95,1** | 15 / 19 | 3 | 13 / 0 / 13 | L1-15 | Ghi xong nhưng ca chưa đạt: L1-16, L1-17 |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **89,3** | 9 / 15 | 4 | 12 / 0 / 0 | L2-02 | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **84,7** | 10 / 12 | 1 | 24 / 1 / 4 | — | Có ca đỏ: UAT49 |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **54,1** | 6 / 11 | 0 | 14 / 1 / 11 | BL-05, BL-15, BL-04, BL-16 | Có ca đỏ: L4-C01 |
@@ -25,14 +25,14 @@ Làm trước những việc ở đầu bảng.
 
 ## Lane 1 · hoanganh8389: nền dùng chung
 
-Điểm lane tính theo tỷ trọng đã giao (13% dự án); đóng góp hiện tại 12,1% dự án. Nhóm chưa có tỷ trọng không vào điểm.
+Điểm lane tính theo tỷ trọng đã giao (13% dự án); đóng góp hiện tại 12,4% dự án. Nhóm chưa có tỷ trọng không vào điểm.
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
 | A. Phân quyền nâng cao, SoD, uỷ quyền | 5% | 100 | 6 / 6 | 5 / 5 |
 | B. Giao việc theo vai trò và phạm vi | 3% | 100 | 2 / 2 | 3 / 3 |
 | C. Vòng đời xử lý ngoại lệ | 2% | 100 | 1 / 1 | 1 / 1 |
-| D. Hợp đồng, migration, tương thích | 2% | 56 | 3 / 5 | 2 / 5 |
+| D. Hợp đồng, migration, tương thích | 2% | 68 | 3 / 5 | 3 / 5 |
 | E. Trust Framework bổ sung | 1% | 100 | 1 / 1 | 1 / 1 |
 | F. Nâng cấp OpenSilk dùng chung | chưa có tỷ trọng | 25 | 2 / 4 | 0 / 11 |
 
@@ -49,7 +49,7 @@ Làm trước những việc ở đầu bảng.
 | L1-09 | ✅ | — | L1-C09 đạt |
 | L1-10 | 🟡 | — | L1-C10 chưa chạy |
 | L1-11 | ✅ | — | L1-C11 đạt |
-| BL-03 | ✅ | — | L1-C12 chưa chạy |
+| BL-03 | ✅ | — | L1-C12 đạt |
 | L1-12 | ✅ | — | L1-C13 đạt |
 | L1-13 | 🟡 | — | L1-C14 chưa chạy |
 | L1-14 | ✅ | — | L1-C15 đạt |
@@ -198,12 +198,12 @@ Làm trước những việc ở đầu bảng.
 | UAT54 | ĐẠT | bl-10-muc-dich-chuyen-tien.test.ts | 2026-12-24 05:36 AM |
 | UAT55 | ĐẠT | bl-10-muc-dich-chuyen-tien.test.ts | 2026-12-24 05:36 AM |
 | L3-C01 | ĐẠT | s048-20-tra-no-noi-bo.test.ts | 2026-12-24 05:36 AM |
+| L1-C12 | ĐẠT | bl-03-mot-lan-thu-mot-but-toan.test.ts | 2026-12-24 11:20 AM |
 
 ## Lịch sử
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-23 09:31 AM | 92 | 86,7 | 22 | 54,1 |
 | 2026-12-23 09:47 AM | 92 | 88 | 22 | 54,1 |
 | 2026-12-23 10:08 AM | 92 | 89,3 | 22 | 54,1 |
 | 2026-12-23 09:05 PM | 92 | 89,3 | 25,3 | 54,1 |
@@ -213,3 +213,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-24 05:26 AM | 92 | 89,3 | 55,6 | 54,1 |
 | 2026-12-24 05:39 AM | 92 | 89,3 | 81,3 | 54,1 |
 | 2026-12-24 11:14 AM | 93,2 | 89,3 | 84,7 | 54,1 |
+| 2026-12-24 11:21 AM | 95,1 | 89,3 | 84,7 | 54,1 |
