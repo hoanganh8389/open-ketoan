@@ -70,3 +70,10 @@ Ba dòng tách nhau trên màn: người đang giữ hàng, người thực hi�
 4. Thay chữ "chưa có nguồn" của hồ sơ ngoại lệ ở BL-11 và bàn làm việc bằng số thật.
 
 BL-05 chỉ lên ✅ khi UAT35, UAT36, UAT37 đạt trên API thật. Test luật thuần ở bước 1 không mang mã UAT, để scoreboard không tính nhầm là đạt.
+
+## 8. Trạng thái
+<!-- [2026-12-24 04:34 PM kiennt] BL-05 — bước 1 xong, chờ lane 1 (đóng góp) -->
+
+- **Bước 1 xong:** luật thuần ở module tra-cuu (tệp ho-so-ngoai-le.ts, ở dev), PR #2641 vào dev ngày 24/12/2026, **chưa lên main**. Test của module 33/33 đạt, trong đó 18 ca của BL-05.
+- **Bước 2 tới 4 chưa làm:** chờ lane 1 trả lời mục 6. UAT35, UAT36, UAT37 và KT03-C04, KT03-C05 chưa chạy.
+- **Câu hỏi ở mục 5 chưa chốt:** mã đang chặn người kiểm lại tự đóng hồ sơ, theo đề xuất.
