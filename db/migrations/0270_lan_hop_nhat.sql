@@ -1,8 +1,8 @@
--- [2026-12-24 09:10 PM Johnny Chu - Chu Hoàng Anh] HOP-NHAT — duyệt migration 0271: sửa căn cứ "Đang chuyển" của hàng chuyển kho theo trạng thái thật của phiếu, bảng lần hợp nhất (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+-- [2026-12-24 09:10 PM Johnny Chu - Chu Hoàng Anh] HOP-NHAT — duyệt migration 0270: sửa căn cứ "Đang chuyển" của hàng chuyển kho theo trạng thái thật của phiếu, bảng lần hợp nhất (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 -- [2026-12-24 09:10 PM Nguyễn Văn Thủy] HOP-NHAT — hàng chuyển kho chưa nhận xếp "Đang chuyển" theo stock_transfer_docs; bảng consolidation_runs cấu hình loại trừ khi lập báo cáo hợp nhất (đóng góp)
 -- =============================================================================
--- 0271 Lần hợp nhất (docs/nghiep-vu/70-loai-tru-noi-bo.md mục "Lần hợp nhất"). KHÔNG ghi sổ, KHÔNG đổi dữ liệu cũ.
--- Số 0271: 0270 đã giữ chỗ cho NT-DM-033 (0269_dvt_ban_so_le.sql đổi sang 0270 khi gộp main, xem docs/phases/CLAIMS.md).
+-- 0270 Lần hợp nhất (docs/nghiep-vu/70-loai-tru-noi-bo.md mục "Lần hợp nhất"). KHÔNG ghi sổ, KHÔNG đổi dữ liệu cũ.
+-- Số 0270: số kế tiếp liền mạch trên main lúc đẩy (24/12); nhánh vào sau dùng số sau.
 --
 -- H1  bizcity_internal_elimination_source (thay bản 0268, giữ chữ ký): cờ pending của hàng chuyển kho lấy theo TRẠNG THÁI THẬT của
 --     stock_transfer_docs (shipped / receiving = chưa nhận đủ; received / cancelled / rejected / draft = không), không theo
@@ -110,7 +110,7 @@ LANGUAGE sql STABLE SECURITY INVOKER SET jit = off AS $$
        HAVING count(*) > 0) tdoc ON true
 $$;
 COMMENT ON FUNCTION bizcity_internal_elimination_source(bigint, date, date, text) IS
-  'Dòng sổ nội bộ tới ngày cuối kỳ cho bảng loại trừ (0268, sửa 0271): loại cong_no | tien_dang_chuyen | hang_dang_chuyen | von | ban_noi_bo, đơn vị và đơn vị đối ứng theo căn cứ cost_group | mapping tại ngày cuối kỳ, in_period = từ ngày đầu kỳ, pending = phiếu chuyển tiền chưa xác nhận nhận hoặc hàng của phiếu chuyển kho chưa nhận (theo stock_transfer_docs.status, gồm dòng giá vốn tháng cùng cặp / tháng / mã hàng). Chỉ đọc.';
+  'Dòng sổ nội bộ tới ngày cuối kỳ cho bảng loại trừ (0268, sửa 0270): loại cong_no | tien_dang_chuyen | hang_dang_chuyen | von | ban_noi_bo, đơn vị và đơn vị đối ứng theo căn cứ cost_group | mapping tại ngày cuối kỳ, in_period = từ ngày đầu kỳ, pending = phiếu chuyển tiền chưa xác nhận nhận hoặc hàng của phiếu chuyển kho chưa nhận (theo stock_transfer_docs.status, gồm dòng giá vốn tháng cùng cặp / tháng / mã hàng). Chỉ đọc.';
 
 -- ── H2 · lần hợp nhất ───────────────────────────────────────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS consolidation_runs (
@@ -135,7 +135,7 @@ CREATE TABLE IF NOT EXISTS consolidation_runs (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS consolidation_runs_one_approved ON consolidation_runs (tenant_id, period) WHERE status = 'approved';
 CREATE INDEX IF NOT EXISTS consolidation_runs_period_idx ON consolidation_runs (tenant_id, period, id DESC);
-COMMENT ON TABLE  consolidation_runs IS 'Lần hợp nhất (0271): cấu hình loại trừ khi lập báo cáo hợp nhất của một kỳ — đơn vị gộp, bảng loại trừ đã duyệt, bật / tắt loại loại trừ, quyết định cặp lệch, ảnh chụp kết quả. Đầu phiếu ở business_documents (accounting.consolidation_run). Không phải sổ.';
+COMMENT ON TABLE  consolidation_runs IS 'Lần hợp nhất (0270): cấu hình loại trừ khi lập báo cáo hợp nhất của một kỳ — đơn vị gộp, bảng loại trừ đã duyệt, bật / tắt loại loại trừ, quyết định cặp lệch, ảnh chụp kết quả. Đầu phiếu ở business_documents (accounting.consolidation_run). Không phải sổ.';
 COMMENT ON COLUMN consolidation_runs.id                      IS 'Khoá dòng';
 COMMENT ON COLUMN consolidation_runs.tenant_id               IS 'Đơn vị sử dụng';
 COMMENT ON COLUMN consolidation_runs.document_id             IS 'Đầu phiếu (business_documents.id, số HN<yy><mm>-<n>)';
