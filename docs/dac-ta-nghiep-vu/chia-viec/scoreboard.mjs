@@ -11,8 +11,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gio } from '../../../tests/conformance/checks/flow/scoreboard.lib.mjs';
-import { coMaCa, dongTuVitest, ketQuaCa } from './scoreboard.lib.mjs';
-const DAY = path.dirname(fileURLToPath(import.meta.url)), PH = path.join(DAY, '../../phases');
+import { execFileSync } from 'node:child_process';
+import { banLoiCua, banLoiGhim, coMaCa, dongTuVitest, ketQuaCa, laCu } from './scoreboard.lib.mjs';
+const DAY = path.dirname(fileURLToPath(import.meta.url)), PH = path.join(DAY, '../../phases'), ROOT = path.join(DAY, '../../..');
+// [2026-12-24 05:51 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-2 — G6 bản lõi app đang ghim (package.json gốc): ca lõi ở bản khác là CŨ
+const GHIM = banLoiGhim(JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')));
 const co = (k) => process.argv.includes(k), arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 const doc = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n'), sach = (s) => s.replace(/<!--[\s\S]*?-->/g, '').trim(), loi = [];
 const phase = (ma) => path.join(PH, fs.readdirSync(PH).find((d) => d.startsWith(ma + '-')) ?? loi.push('không thấy ' + ma));
@@ -52,12 +55,14 @@ if (loi.length) { console.error([...new Set(loi)].join('\n')); process.exit(1); 
 const LS = path.join(DAY, 'scoreboard-lich-su.jsonl'), ls = fs.existsSync(LS) ? doc(LS).split('\n').filter(Boolean).map((x) => JSON.parse(x)) : [], KQ = { ...(ls.at(-1)?.ket_qua ?? {}) };
 for (const [k, c] of Object.entries(CA)) { const m = /^(PHASE-\d+) · (\S+)$/.exec(c.nguon); if (m) { const r = JSON.parse(doc(path.join(phase(m[1]), 'scoreboard-lich-su.jsonl')).trim().split('\n').at(-1)).ket_qua[m[2]]; if (r && r.kq !== 'CHUA') KQ[k] = { kq: r.kq, bc: c.nguon, luc: r.luc }; } }
 if (arg('--report') || arg('--junit')) {
-  const r = arg('--report') ? JSON.parse(doc(arg('--report'))) : null, luc = gio(r ? new Date(r.startTime) : new Date()), ROOT = path.join(DAY, '../../..');
+  const r = arg('--report') ? JSON.parse(doc(arg('--report'))) : null, luc = gio(r ? new Date(r.startTime) : new Date());
   // [2026-12-24 05:17 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG — G1 it.fails mang mã ca là ĐỎ (đọc mã nguồn tệp test), G3 đường dẫn đầy đủ
   const { ts, thieuNhan } = dongTuVitest(r, (tep) => { try { return doc(path.join(ROOT, tep)); } catch { return null; } }, Object.keys(CA));
   if (thieuNhan.length) console.error(['it.fails mang mã ca nhưng thiếu nhãn "[lỗ còn]" trong tên — đã tính ĐỎ; thêm nhãn để bảng đọc rõ:', ...thieuNhan.map((x) => '  ' + x)].join('\n'));
   if (arg('--junit')) {
     if (!arg('--nguon')) { console.error('--junit cần --nguon "<repo> <commit>" để ghi ca đạt ở đâu'); process.exit(1); }
+    // [2026-12-24 05:51 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-2 — G6 không nạp ca lõi chạy ở bản khác bản app đang ghim
+    if (banLoiCua(arg('--nguon')) !== GHIM) { console.error(`--nguon ghi lõi v${banLoiCua(arg('--nguon')) ?? '?'} nhưng app đang ghim v${GHIM ?? '?'} — chạy test lõi ở đúng bản đang ghim rồi nạp lại`); process.exit(1); }
     const tru = new Set((arg('--tru') ?? '').split(',').filter(Boolean)); // ca mà test của lõi mới phủ một phần: không nạp, giữ kết quả cũ
     const xe = (x) => x.replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
     for (const m of doc(arg('--junit')).matchAll(/<testcase\b([^>]*?)(\/>|>([\s\S]*?)<\/testcase>)/g)) {
@@ -66,9 +71,12 @@ if (arg('--report') || arg('--junit')) {
     }
   }
   // [2026-12-24 05:17 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG — G5 mọi test của ca bị bỏ qua ⇒ CHƯA CHẠY (không giữ kết quả cũ)
-  for (const k of Object.keys(CA)) { const x = ketQuaCa(k, ts, luc); if (x) KQ[k] = x; }
+  // [2026-12-24 05:51 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-2 — G2 mỗi kết quả mới ghi nơi chạy: commit, nhánh, cây sạch hay bẩn, bản lõi đang ghim
+  const git = (...a) => { try { return execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim(); } catch { return ''; } };
+  const noi = { sha: git('rev-parse', '--short=9', 'HEAD') || null, nhanh: git('branch', '--show-current') || null, sach: git('status', '--porcelain', '--untracked-files=no') === '', loi: GHIM };
+  for (const k of Object.keys(CA)) { const x = ketQuaCa(k, ts, luc); if (x) KQ[k] = { ...x, noi }; }
 }
-const D = { '✅': 1, '🟡': 0.5, '☐': 0, '⛔': 0 }, dem = (a, f) => a.filter(f).length, kq = (c) => KQ[c]?.kq ?? 'CHUA';
+const D = { '✅': 1, '🟡': 0.5, '☐': 0, '⛔': 0 }, dem = (a, f) => a.filter(f).length, kq = (c) => (laCu(KQ[c], GHIM) ? 'CHUA' : KQ[c]?.kq ?? 'CHUA'); // [2026-12-24 05:51 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-2 — ca CŨ (G6) không tính đạt
 const cham = (vs) => { const b = vs.filter((v) => v.tt !== '⏸'), c = b.flatMap((v) => v.ca), fb = b.length ? b.reduce((s, v) => s + D[v.tt], 0) / b.length : 0; return { diem: 100 * (c.length ? 0.4 * fb + 0.6 * dem(c, (x) => kq(x) === 'DAT') / c.length : fb), b, c }; };
 const tron = (x) => String(Math.round(x * 10) / 10).replace('.', ','), sanSang = (v) => v.tt === '☐' && !v.con.length;
 const BLg = Object.fromEntries(doc(path.join(DAY, '../van-hanh-chuoi/BACKLOG.md')).split('\n').filter((d) => /^\| BL-\d+ \|/.test(d)).map((d) => [o(d)[0], o(d)]));
@@ -91,7 +99,9 @@ for (const l of LANE) {
 }
 const cho = VIEC.map((v) => ({ v, n: VIEC.filter((x) => x.lane !== v.lane && x.con.includes(v.ma)) })).filter((x) => x.n.length).sort((a, b) => b.n.length - a.n.length);
 L.push('', '## Việc đang chặn lane khác', '', 'Làm trước những việc ở đầu bảng.', '', '| Việc | Của lane | Đang chặn |', '|---|---:|---|', ...cho.map(({ v, n }) => `| ${v.ma} | ${v.lane} | ${n.map((x) => `${x.ma} (lane ${x.lane})`).join(', ')} |`), '', ...chi);
-const chay = Object.entries(KQ).filter(([k]) => CA[k]); L.push('## Ca đã có kết quả', '', ...(chay.length ? ['| Ca | Kết quả | Bằng chứng | Lúc chạy |', '|---|---|---|---|', ...chay.map(([k, r]) => `| ${k} | ${r.kq === 'DAT' ? 'ĐẠT' : '**ĐỎ**'} | ${r.bc} | ${r.luc} |`)] : ['Chưa có ca nào.']), '');
+// [2026-12-24 05:51 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-2 — nhãn kết quả: CHƯA CHẠY (G5) và CŨ (G6) không in là ĐỎ; bằng chứng kèm commit (G2)
+const nhanKq = (r) => (laCu(r, GHIM) ? `**CŨ** (lõi v${banLoiCua(r.bc)}, app ghim v${GHIM})` : r.kq === 'DAT' ? 'ĐẠT' : r.kq === 'CHUA' ? 'CHƯA CHẠY' : '**ĐỎ**');
+const chay = Object.entries(KQ).filter(([k]) => CA[k]); L.push('## Ca đã có kết quả', '', ...(chay.length ? ['| Ca | Kết quả | Bằng chứng | Lúc chạy |', '|---|---|---|---|', ...chay.map(([k, r]) => `| ${k} | ${nhanKq(r)} | ${r.bc}${r.noi?.sha ? ` @ ${r.noi.sha}${r.noi.sach ? '' : ' (cây bẩn)'}` : ''} | ${r.luc} |`)] : ['Chưa có ca nào.']), '');
 const ban = { diem: ghi, ket_qua: KQ }, khac = JSON.stringify(ban) !== JSON.stringify({ diem: ls.at(-1)?.diem, ket_qua: ls.at(-1)?.ket_qua }); if (khac) ls.push({ luc: gio(new Date()), ...ban });
 const MD = path.join(DAY, 'SCOREBOARD.md'), than = L.join('\n'), md = `${than}\n## Lịch sử\n\n| Lúc | ${LANE.map((l) => 'Lane ' + l.so).join(' | ')} |\n|---|${LANE.map(() => '---:|').join('')}\n${ls.slice(-10).map((x) => `| ${x.luc} | ${LANE.map((l) => tron(x.diem[l.so] ?? 0)).join(' | ')} |`).join('\n')}\n`;
 console.log(LANE.map((l) => `lane ${l.so}: ${ghi[l.so]}`).join(' · '), `· ${VIEC.length} việc · ${moiCa.length} ca`);
