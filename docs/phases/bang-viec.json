@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 36
+      "count": 35
     },
     {
       "key": "merging",
@@ -30,7 +30,7 @@
     {
       "key": "paused",
       "label": "Hoãn",
-      "count": 4
+      "count": 5
     },
     {
       "key": "done",
@@ -6773,14 +6773,8 @@
       "title": "RV-R1-08: cửa nạp từ chối cùng phiên bản khác nội dung (409 CONFLICT + VERSIONCONTENTMISMATCH); force kèm lý do ≥ 10 ký tự mới ghi đè và luôn archiveVersion; c…",
       "priority": "P1",
       "status": "paused",
-      "column": "doing",
-      "claim": {
-        "who": "Johnny Chu (phiên Claude, l233)",
-        "branch": "fix/l233-wave-a-ghi-de-cung-ban",
-        "state": "đang làm",
-        "since": "2026-12-24",
-        "dot": "L-233 Wave A · S029-34 đợt 1 phần còn lại (BIZCITY-DOCUMENT-v1 §7.3): post một mình không còn bỏ qu…"
-      },
+      "column": "paused",
+      "claim": null,
       "modules": [
         "chung-tu"
       ],
