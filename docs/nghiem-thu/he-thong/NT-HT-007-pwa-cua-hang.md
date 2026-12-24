@@ -7,7 +7,7 @@
 | Màn hình | Mới: /m (đăng nhập, chọn chi nhánh, trang chủ) và 5 màn điện thoại. Lấy theo: ACC83 / ACC83N / KHO05 (xem tồn), MH11 (nhập mua), KHO01 / KHO04 (điều chuyển), DM14 (giá bán), BH18 (CTKM) |
 | Bộ phận yêu cầu | Vận hành cửa hàng: nhân viên cửa hàng, thủ kho, quản lý cửa hàng |
 | Ngày tạo | 24/12/2026 |
-| Trạng thái | Đã chốt 24/12/2026 — GĐ1 xong (#2572 vào dev, mã chưa lên main); đang làm GĐ2; GĐ3–7 chưa làm <!-- [2026-12-24 10:24 AM kiennt] NT-HT-007 — GĐ1 vào dev (đóng góp) --> <!-- [2026-12-24 10:05 AM kiennt] NT-HT-007 — bộ phận yêu cầu chốt phiếu (đóng góp) --> |
+| Trạng thái | Đã chốt 24/12/2026 — GĐ1 xong (#2572), GĐ2 xong (#2578) — vào dev, mã chưa lên main; GĐ3–7 chưa làm <!-- [2026-12-24 10:24 AM kiennt] NT-HT-007 — GĐ1 vào dev (đóng góp) --> <!-- [2026-12-24 10:05 AM kiennt] NT-HT-007 — bộ phận yêu cầu chốt phiếu (đóng góp) --> |
 | Trụ cột / tiêu chí | không |
 | Thiết kế | Canvas "PWA kho – mua – giá: 5 màn trên điện thoại": 19 bảng vẽ (đăng nhập, chọn chi nhánh, trang chủ, 5 màn, thông tin phiếu nhập mua, CTKM 4 bước × 8 loại) |
 
@@ -92,6 +92,19 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ2–7 
 | Thanh dưới + nút Quét | có ở GĐ1 | **chưa làm** | thiếu | chuyển sang GĐ2 / GĐ3: quét cần camera, nginx đang chặn (`Permissions-Policy camera=()`), phải đổi `camera=(self)` trước |
 | Bước 4–9, lệch 1–5, 8 | | chưa chạy | — | thuộc GĐ2–6 |
 
+<!-- [2026-12-24 10:53 AM kiennt] NT-HT-007 — kết quả chạy GĐ2 (đóng góp) -->
+**GĐ2 · Xem tồn** — chạy 24/12/2026 trên máy (CSDL ketoan_otchuong), mã 7d77b4eb (#2578 vào dev). Test tự động: apps/web/src/features/di-dong/nt-ht-007-xem-ton.test.ts 10/10 (tệp ở dev, chưa lên main).
+
+| Mục | Mong đợi | Phần mềm | Chênh | Giải thích |
+|---|---|---|---|---|
+| Bước 4 — tồn tại chi nhánh | 110011001 @ 07001 cùng số ACC83 | 36 (đầu tháng 12, nhập chuyển +24) = stock-movement cách ACC83 gọi | 0 | |
+| Bước 4 — tồn chi nhánh khác | cùng số ACC83N | CN01 121, HL-HH 96, 07002 6, 07000 5 = stock-movement từ = đến = hôm nay (cách ACC83N gọi) | 0 | |
+| Bước 4 — đang chuyển đến | phiếu chuyển kho chờ nhận | 110011003 @ 07002: 20 · 1 phiếu = CK2600001 (07000 → 07002, chưa nhận) | 0 | |
+| Bước 4 — gõ mã | gõ 110011001 | gõ / dán mã; sai mã thì gợi ý mã gần giống | 0 | |
+| Bước 4 — quét mã | quét | **chưa làm** | thiếu | quét camera chờ nginx mở camera; tìm theo mã vạch chưa có API (ngoài phạm vi "không đổi API") |
+| Lô gần hết hạn | lô còn hàng hạn gần nhất | lấy từ gợi ý lô của chi nhánh | — | số lô lấy từ sổ lô, có thể lệch nhẹ tổng ACC83 |
+| Xin điều chuyển về shop (bản vẽ) | | chưa làm | — | thuộc GĐ4 |
+
 Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật ketoan.otchuong.com); máy local http mở được /m nhưng không cài.
 
 ## 8. Biên bản nghiệm thu
@@ -104,3 +117,4 @@ Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật
 | 24/12/2026 | Tạo phiếu |
 | 24/12/2026 | Chốt phiếu, bắt đầu GĐ1 |
 | 24/12/2026 | GĐ1 vào dev (#2572); thêm "Cài app điện thoại" ở menu tài khoản + trang /m/cai-dat; thanh dưới + nút Quét chuyển sang GĐ2 / GĐ3 |
+| 24/12/2026 | GĐ2 Xem tồn vào dev (#2578): /m/xem-ton chỉ gọi API sẵn có; quét camera và tìm mã vạch để sau |
