@@ -16,7 +16,8 @@ export type KhachField = (typeof KHACH_FIELDS)[number];
 export const KHACH_FIELD_LABEL: Record<KhachField, string> = { phone: 'Số điện thoại', name: 'Tên khách', address: 'Địa chỉ', taxCode: 'Mã số thuế', email: 'Email', birthday: 'Ngày sinh' };
 
 /** Loại chương trình theo plugin cũ (mã số = selling_policy_type cũ). */
-export type OldType = 'ck' | 'bxgy' | 'fixed' | 'batch' | 'voucher' | 'pool' | 'order_gift' | 'lowest';
+// [2026-12-24 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-143/NT-BH-144: combo bộ sản phẩm nhiều mức giảm % hoặc tiền (pool_combo@3); loại mới "Combo giá cố định" (combo@2) (đóng góp)
+export type OldType = 'ck' | 'bxgy' | 'fixed' | 'batch' | 'voucher' | 'pool' | 'order_gift' | 'lowest' | 'combo_fixed';
 export const OLD_TYPES: { id: OldType; oldId: number; label: string; contract: string; hint: string }[] = [
   { id: 'ck', oldId: 5, label: 'Chiết khấu', contract: 'sale.promo.price_lines@2', hint: 'Mỗi mã một dòng: từ số lượng, chiết khấu % hoặc tiền / đơn vị, tối đa (đ)' },
   { id: 'bxgy', oldId: 2, label: 'Mua X tặng Y', contract: 'sale.promo.buy_x_get_y@2', hint: 'Bảng hàng mua (mỗi mã đủ số lượng của dòng) → bảng quà; nhiều quà thì khách chọn 1' },
@@ -24,9 +25,11 @@ export const OLD_TYPES: { id: OldType; oldId: number; label: string; contract: s
   // [2026-11-29 02:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-064: hiện lại loại 4 "Theo lô hàng" — khuôn price_lines@2 có lọc lô (lotFilter.lotNos) (đóng góp)
   { id: 'batch', oldId: 4, label: 'Theo lô hàng', contract: 'sale.promo.price_lines@2', hint: 'Mỗi dòng: mã, số lô (nhiều lô cách dấu phẩy), giá mới — chỉ phần hàng xuất từ các lô đó được giá mới (máy chủ tự chọn lô hạn gần trước)' },
   { id: 'voucher', oldId: 10, label: 'Voucher / Mã giảm giá', contract: 'sale.promo.order_discount@1', hint: 'Khách đọc mã: giảm % (có trần) hoặc tiền, đơn tối thiểu, tối đa mỗi khách' },
-  { id: 'pool', oldId: 13, label: 'Combo bộ sản phẩm', contract: 'sale.promo.pool_combo@2', hint: 'Mua đủ N mã khác nhau trong pool giảm % cả pool; chưa đủ thì giảm theo số lượng từng mã' },
+  { id: 'pool', oldId: 13, label: 'Combo bộ sản phẩm', contract: 'sale.promo.pool_combo@3', hint: 'Mua đủ N mã khác nhau trong pool giảm % hoặc tiền mỗi sản phẩm (nhiều mức); chưa đủ thì giảm theo số lượng từng mã' },
   { id: 'order_gift', oldId: 14, label: 'Quà tặng theo giá trị đơn hàng', contract: 'sale.promo.order_gift@2', hint: 'Đơn đạt "Tổng giá trị đơn hàng ≥" tặng quà (nhân theo bội số); nhiều quà thì khách chọn 1' },
   { id: 'lowest', oldId: 15, label: 'Mua đủ sản phẩm, tặng sản phẩm giá thấp nhất', contract: 'sale.promo.cheapest_free@1', hint: 'Mua đủ số lượng bất kỳ trong danh sách, món giá thấp nhất được tặng' },
+  // NT-BH-144: loại mới — plugin cũ không có (oldId 0); giá trọn bộ phân bổ xuống từng dòng thật, combo không phải mặt hàng (R-COMBO).
+  { id: 'combo_fixed', oldId: 0, label: 'Combo giá cố định', contract: 'sale.promo.combo@2', hint: 'Mỗi bộ: các mã + số lượng, giá trọn bộ; giỏ đủ bộ thì tính giá bộ, chênh lệch chia vào từng dòng theo tỉ lệ tiền' },
 ];
 export const OLD_TYPE: Record<OldType, (typeof OLD_TYPES)[number]> = Object.fromEntries(OLD_TYPES.map((t) => [t.id, t])) as never;
 /** Loại cũ không hiện ở màn mới và lý do — ghi ở phiếu NT-BH-049 §6. */
@@ -55,7 +58,12 @@ export type FixedRow = UnitRow & HsdCols & VatCol & { fromQty: string; price: st
 // [2026-11-29 06:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-067 (F1): dòng hàng mua của Mua X tặng Y có lọc HSD / lô (như hsd_filter dòng mua của plugin cũ); quà không lọc (chọn tạm T1) (đóng góp)
 // [2026-12-12 Võ Hoàng] NGHIEM-THU — NT-BH-121: quà không lên hoá đơn → nay là ô Xuất VAT bỏ tích (NT-BH-124) (đóng góp)
 export type QtyRow = UnitRow & Partial<HsdCols> & VatCol & { qty: string };
-export type PoolTier = { minQty: string; pct: string };
+/** NT-BH-143: mức giảm theo SL — % HOẶC tiền mỗi sản phẩm (đơn vị nhỏ nhất), một trong hai. */
+export type PoolTier = { minQty: string; pct: string; amount?: string };
+/** NT-BH-143: mức combo — đủ N mã khác nhau, giảm % HOẶC tiền mỗi sản phẩm. */
+export type PoolComboTier = { minDistinct: string; pct: string; amount?: string };
+/** NT-BH-144: một bộ của Combo giá cố định. */
+export type ComboBundle = { code: string; name: string; price: string; maxTimes: string; rows: QtyRow[] };
 
 export type OldForm = {
   type: OldType;
@@ -85,7 +93,9 @@ export type OldForm = {
   /** Lọc HSD / lô hàng tính tổng đơn (loại Quà tặng theo giá trị đơn); Mọi HSD = không lọc. */
   orderHsd: HsdCols;
   vcCodes: string; vcType: 'percent' | 'fixed'; vcValue: string; vcMax: string; vcMinOrder: string; vcPerCustomer: string;
-  poolRows: UnitRow[]; poolTiers: PoolTier[]; poolMinDistinct: string; poolPct: string;
+  poolRows: UnitRow[]; poolTiers: PoolTier[]; poolComboTiers: PoolComboTier[];
+  /** NT-BH-144: các bộ của Combo giá cố định (xét theo thứ tự). */
+  bundles: ComboBundle[];
   // [2026-12-18 10:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-133: combo bộ sản phẩm chỉ áp một cách tính; thông tin khách bắt buộc của chương trình (đóng góp)
   /** Chỉ áp một cách tính (ô tích): '' = như cũ (combo trước, chưa đủ thì bậc SL); qty = chỉ bậc SL; combo = chỉ quy tắc combo. */
   poolOnly: '' | 'qty' | 'combo';
@@ -131,6 +141,7 @@ export function hsdOf(lf: Record<string, unknown> | undefined): HsdCols {
   return { hsdMode: '', hsdValue: '' };
 }
 export const emptyQty = (): QtyRow => ({ ...emptyUnit(), qty: '1' });
+export const emptyBundle = (n = 1): ComboBundle => ({ code: `BO${n}`, name: '', price: '', maxTimes: '', rows: [emptyQty(), emptyQty()] });
 const rows5 = <T,>(f: () => T) => [f(), f(), f(), f(), f()];
 
 export function emptyOld(type: OldType, today: string): OldForm {
@@ -141,7 +152,7 @@ export function emptyOld(type: OldType, today: string): OldForm {
     scopeMode: 'all', groupCodes: [],
     ckRows: rows5(emptyCk), fixedRows: rows5(emptyFixed), buyRows: [emptyQty()], giftRows: [emptyQty()], moreCombos: [], orderHsd: { hsdMode: '', hsdValue: '' },
     vcCodes: '', vcType: 'percent', vcValue: '', vcMax: '', vcMinOrder: '', vcPerCustomer: '1',
-    poolRows: [emptyUnit()], poolTiers: [{ minQty: '2', pct: '' }], poolMinDistinct: '2', poolPct: '', poolOnly: '', khachOn: false, khachFields: [], tkOn: false, tkDiscount: '', tkGiftCogs: '',
+    poolRows: [emptyUnit()], poolTiers: [{ minQty: '2', pct: '', amount: '' }], poolComboTiers: [{ minDistinct: '2', pct: '', amount: '' }], bundles: [emptyBundle(1)], poolOnly: '', khachOn: false, khachFields: [], tkOn: false, tkDiscount: '', tkGiftCogs: '',
     lowRequired: '4', lowGift: '1', lowRows: [emptyUnit()],
     effectiveFrom: today, priority: 0, legalCapPct: '', noCap: false, perCustomer: '',
   };
@@ -276,17 +287,59 @@ export function oldToParams(f: OldForm): { contract: string; params: Params; quo
       if (!rows.length) problems.push('Pool chưa có mã SKU');
       dupSku(rows, 'Pool');
       // NT-BH-133: chỉ áp một cách tính → mục kia không gửi, không kiểm (như ô tuỳ chọn bỏ tích).
+      // NT-BH-143: nhiều mức, mỗi mức % HOẶC tiền mỗi sản phẩm (đơn vị nhỏ nhất) → pool_combo@3 (qtyTiers / comboTiers).
       const useQty = f.poolOnly !== 'combo', useCombo = f.poolOnly !== 'qty';
-      const tiers = !useQty ? [] : f.poolTiers.filter((t) => t.minQty.trim() || t.pct.trim()).map((t, i) => ({ min: need(num(t.minQty), `Mức ${i + 1}: SL`, { gt0: true }), pct: need(num(t.pct), `Mức ${i + 1}: % giảm`, { gt0: true }) }));
-      const pct = useCombo ? opt(f.poolPct) : undefined;
-      own = {
-        skus: rows.map((r) => r.sku.trim()), qtyTiers: tiers,
-        ...(pct ? { combo: { minDistinct: need(num(f.poolMinDistinct), 'Số SP khác nhau tối thiểu', { int: true, min: 1 }), pct } } : {}),
-        ...(f.poolOnly ? { only: f.poolOnly } : {}),
+      const filled = (t: { pct: string; amount?: string }, k: string) => k.trim() || t.pct.trim() || (t.amount ?? '').trim();
+      const wayOf = (t: { pct: string; amount?: string }, label: string): Params => {
+        const hasPct = t.pct.trim() !== '' && num(t.pct) !== 0, hasAmt = (t.amount ?? '').trim() !== '' && num(t.amount ?? '') !== 0;
+        if (hasPct === hasAmt) { problems.push(`${label}: nhập % giảm HOẶC giảm đ mỗi SP (một trong hai)`); return {}; }
+        if (hasPct) { const v = need(num(t.pct), `${label}: % giảm`, { gt0: true }); if (v !== undefined && v > 100) problems.push(`${label}: % giảm tối đa 100`); return { pct: v }; }
+        return { amountPerUnit: need(num(t.amount ?? ''), `${label}: giảm đ mỗi SP`, { gt0: true }) };
       };
-      if (f.poolOnly === 'qty' && !tiers.length) problems.push('Chỉ theo số lượng: khai ít nhất một mức giảm theo số lượng');
-      else if (f.poolOnly === 'combo' && !pct) problems.push('Chỉ theo combo: khai % giảm combo');
-      else if (!pct && !tiers.length) problems.push('Khai % giảm combo hoặc ít nhất một mức giảm theo số lượng');
+      const asc = <T extends Params>(xs: T[], k: string, what: string) => {
+        const out = [...xs].sort((a, b) => Number(a[k] ?? 0) - Number(b[k] ?? 0));
+        const v = out.map((x) => x[k]);
+        if (new Set(v).size !== v.length) problems.push(`${what}: hai mức trùng nhau`);
+        return out;
+      };
+      const qtyTiers = !useQty ? [] : asc(f.poolTiers.filter((t) => filled(t, t.minQty)).map((t, i) => ({ min: need(num(t.minQty), `Mức SL ${i + 1}: từ SL`, { gt0: true }), ...wayOf(t, `Mức SL ${i + 1}`) })), 'min', 'Mức theo số lượng');
+      const comboTiers = !useCombo ? [] : asc(f.poolComboTiers.filter((t) => filled(t, t.minDistinct)).map((t, i) => ({ minDistinct: need(num(t.minDistinct), `Mức combo ${i + 1}: số SP khác nhau`, { int: true, min: 1 }), ...wayOf(t, `Mức combo ${i + 1}`) })), 'minDistinct', 'Mức combo');
+      comboTiers.forEach((t, i) => { if (rows.length && Number(t.minDistinct) > rows.length) problems.push(`Mức combo ${i + 1}: ${t.minDistinct} SP khác nhau nhưng pool chỉ có ${rows.length} mã`); });
+      own = { skus: rows.map((r) => r.sku.trim()), qtyTiers, comboTiers, ...(f.poolOnly ? { only: f.poolOnly } : {}) };
+      if (f.poolOnly === 'qty' && !qtyTiers.length) problems.push('Chỉ theo số lượng: khai ít nhất một mức giảm theo số lượng');
+      else if (f.poolOnly === 'combo' && !comboTiers.length) problems.push('Chỉ theo combo: khai ít nhất một mức combo');
+      else if (!comboTiers.length && !qtyTiers.length) problems.push('Khai ít nhất một mức combo hoặc một mức giảm theo số lượng');
+      break;
+    }
+    case 'combo_fixed': {
+      // NT-BH-144: mỗi bộ — mã, tên, giá trọn bộ, tối đa bộ / đơn, các dòng mã + SL + ĐVT (tỉ lệ về đơn vị nhỏ nhất).
+      const bs = f.bundles.filter((b) => b.code.trim() || b.name.trim() || b.price.trim() || used(b.rows).length);
+      if (!bs.length) problems.push('Chưa khai bộ combo nào');
+      const codes = bs.map((b) => b.code.trim().toUpperCase());
+      const dupC = codes.filter((x, i) => x && codes.indexOf(x) !== i);
+      if (dupC.length) problems.push(`Mã bộ ${[...new Set(dupC)].join(', ')} khai trùng`);
+      const bundles = bs.map((b, k) => {
+        const tag = `Bộ ${k + 1}${b.code.trim() ? ` (${b.code.trim()})` : ''}`;
+        if (!b.code.trim()) problems.push(`${tag}: chưa nhập mã bộ`);
+        else if (b.code.trim().length > 32) problems.push(`${tag}: mã bộ tối đa 32 ký tự`);
+        if (!b.name.trim()) problems.push(`${tag}: chưa nhập tên bộ`);
+        const rs = used(b.rows);
+        if (!rs.length) problems.push(`${tag}: chưa có mã SKU nào`);
+        if (rs.length > 20) problems.push(`${tag}: tối đa 20 mã`);
+        dupSku(rs, tag);
+        const price = need(num(b.price), `${tag}: giá bộ`, { gt0: true });
+        const max = b.maxTimes.trim() ? need(num(b.maxTimes), `${tag}: tối đa bộ / đơn`, { int: true, min: 1 }) : undefined;
+        const items = rs.map((r, i) => {
+          const ratio = num(r.unitRatio);
+          if (r.unitName.trim() && !r.unitRatio.trim()) problems.push(`${tag} dòng ${i + 1}: chưa tra được ĐVT "${r.unitName.trim()}" của ${r.sku.trim()} — chọn lại ở cột Đơn vị`);
+          else if (r.unitName.trim() && !(ratio && ratio > 0)) problems.push(`${tag} dòng ${i + 1}: tỉ lệ ĐVT ${r.unitName.trim()} sai`);
+          const unit = r.unitName.trim() && ratio && ratio > 0 && ratio !== 1 ? { unit: { name: r.unitName.trim(), ratio } } : {};
+          return { sku: r.sku.trim(), qty: need(num(r.qty), `${tag} dòng ${i + 1}: số lượng`, { gt0: true }) ?? 1, ...unit };
+        });
+        return { code: b.code.trim(), name: b.name.trim(), items, price, ...(max ? { maxTimes: max } : {}) };
+      });
+      if (bundles.length > 50) problems.push('Tối đa 50 bộ trong một chương trình');
+      own = { bundles };
       break;
     }
     case 'order_gift': {
@@ -343,10 +396,11 @@ export function oldToParams(f: OldForm): { contract: string; params: Params; quo
 
 /** Tên + mô tả ↔ lý do phát hành (một ô của Core): "Tên — Mô tả". */
 /** NT-BH-124: mã bỏ tích Xuất VAT của form, bỏ trùng — quà (combo 1 + combo 2..) và mặt hàng (hàng mua / dòng chiết khấu / giá mới) theo loại. */
-export function khongVatOf(f: Pick<OldForm, 'type' | 'giftRows' | 'buyRows' | 'ckRows' | 'fixedRows' | 'moreCombos'>): { gifts: string[]; items: string[] } {
+export function khongVatOf(f: Pick<OldForm, 'type' | 'giftRows' | 'buyRows' | 'ckRows' | 'fixedRows' | 'moreCombos'> & Partial<Pick<OldForm, 'bundles'>>): { gifts: string[]; items: string[] } {
   const pick = (rows: readonly (UnitRow & VatCol)[]) => [...new Set(rows.filter((r) => r.xuatVat === false && r.sku.trim()).map((r) => r.sku.trim()))];
   const gifts = f.type === 'bxgy' || f.type === 'order_gift' ? [...f.giftRows, ...(f.type === 'bxgy' ? f.moreCombos.flatMap((c) => c.giftRows) : [])] : [];
-  const items = f.type === 'bxgy' ? [...f.buyRows, ...f.moreCombos.flatMap((c) => c.buyRows)] : f.type === 'ck' ? f.ckRows : f.type === 'fixed' || f.type === 'batch' ? f.fixedRows : [];
+  const items = f.type === 'bxgy' ? [...f.buyRows, ...f.moreCombos.flatMap((c) => c.buyRows)] : f.type === 'ck' ? f.ckRows : f.type === 'fixed' || f.type === 'batch' ? f.fixedRows
+    : f.type === 'combo_fixed' ? (f.bundles ?? []).flatMap((b) => b.rows) : [];
   return { gifts: pick(gifts), items: pick(items) };
 }
 
@@ -357,6 +411,8 @@ export function splitReason(r: string): { name: string; description: string } {
 }
 
 const s = (v: unknown) => (v === undefined || v === null ? '' : String(v));
+// NT-BH-143/144: số lẻ đưa lại ô form theo cách gõ của màn (dấu phẩy thập phân) — `num` coi dấu chấm là phân cách nghìn ("0.5" → 5).
+const so = (v: unknown) => (typeof v === 'number' ? String(v).replace('.', ',') : s(v));
 /**
  * Chương trình đã có (khuôn + params) → form kiểu cũ. Khuôn / nội dung form kiểu cũ không biểu diễn được (bậc khác loại, mua any / all…) → null:
  * NT-BH-096 — không mở form nào (KmForm đã bỏ), chương trình ẩn khỏi danh sách BH18 (`hienTrenBh18`).
@@ -383,7 +439,9 @@ export function oldFromParams(contract: string, p: Params, meta: { key: string; 
       if (!(cond.couponCodes as string[] | undefined)?.length || tiers.length !== 1 || (p.skus as string[] | undefined)?.length) return null;
       type = 'voucher'; break;
     }
-    case 'sale.promo.pool_combo@2': type = 'pool'; break;
+    // NT-BH-143: pool @2 mở vào form nhiều mức, lưu lại thành @3 (Core cho bản mới đổi khuôn).
+    case 'sale.promo.pool_combo@2': case 'sale.promo.pool_combo@3': type = 'pool'; break;
+    case 'sale.promo.combo@2': if (!((p.bundles ?? []) as unknown[]).length) return null; type = 'combo_fixed'; break;
     case 'sale.promo.order_gift@2': if (((p.tiers ?? []) as unknown[]).length !== 1) return null; type = 'order_gift'; break;
     case 'sale.promo.cheapest_free@1': type = 'lowest'; break;
     default: return null;
@@ -442,10 +500,18 @@ export function oldFromParams(contract: string, p: Params, meta: { key: string; 
   }
   if (type === 'pool') {
     f.poolRows = pad(((p.skus ?? []) as string[]).map((x) => ({ ...emptyUnit(), sku: x })), emptyUnit);
-    f.poolTiers = pad(((p.qtyTiers ?? []) as { min: number; pct: number }[]).map((t) => ({ minQty: s(t.min), pct: s(t.pct) })), () => ({ minQty: '', pct: '' }));
+    f.poolTiers = pad(((p.qtyTiers ?? []) as { min: number; pct?: number; amountPerUnit?: number }[]).map((t) => ({ minQty: so(t.min), pct: so(t.pct), amount: s(t.amountPerUnit) })), () => ({ minQty: '', pct: '', amount: '' }));
+    // @2: một mức combo `combo { minDistinct, pct }`; @3: comboTiers.
     const cb = p.combo as { minDistinct?: number; pct?: number } | undefined;
-    f.poolMinDistinct = s(cb?.minDistinct ?? 2); f.poolPct = s(cb?.pct);
+    const cts = (Array.isArray(p.comboTiers) ? p.comboTiers : cb ? [cb] : []) as { minDistinct?: number; pct?: number; amountPerUnit?: number }[];
+    f.poolComboTiers = pad(cts.map((t) => ({ minDistinct: s(t.minDistinct), pct: so(t.pct), amount: s(t.amountPerUnit) })), () => ({ minDistinct: '2', pct: '', amount: '' }));
     f.poolOnly = p.only === 'qty' || p.only === 'combo' ? p.only : '';
+  }
+  if (type === 'combo_fixed') {
+    type Item = { sku: string; qty: number; unit?: { name: string; ratio: number } };
+    const bs = (p.bundles ?? []) as { code: string; name: string; price: number; maxTimes?: number; items: Item[] }[];
+    f.bundles = bs.map((b) => ({ code: s(b.code), name: s(b.name), price: s(b.price), maxTimes: s(b.maxTimes),
+      rows: pad(b.items.map((x) => ({ sku: x.sku, unitName: s(x.unit?.name), unitRatio: so(x.unit?.ratio), qty: so(x.qty) })), emptyQty) }));
   }
   if (type === 'order_gift') {
     const t = ((p.tiers ?? []) as { minOrder: number; gifts: { sku: string; qty: number }[] }[])[0]!;
@@ -468,6 +534,7 @@ export function oldFromParams(contract: string, p: Params, meta: { key: string; 
   f.ckRows = mark(f.ckRows, ni);
   f.fixedRows = mark(f.fixedRows, ni);
   f.moreCombos = f.moreCombos.map((c) => ({ ...c, giftRows: mark(c.giftRows, ng), buyRows: mark(c.buyRows, ni) }));
+  f.bundles = f.bundles.map((b) => ({ ...b, rows: mark(b.rows, ni) }));
   if (type === 'lowest') {
     f.lowRows = pad(((p.skus ?? []) as string[]).map((x) => ({ ...emptyUnit(), sku: x })), emptyUnit);
     f.lowRequired = s(p.buyQty); f.lowGift = s(p.freeQty ?? 1);
@@ -493,6 +560,7 @@ export const PASTE_COLS: Record<OldType, string> = {
   bxgy: 'Mã SKU | Số lượng',
   voucher: '',
   pool: 'Mã SKU',
+  combo_fixed: 'Mã bộ | Tên bộ | Giá bộ | Mã SKU | ĐVT | Số lượng',
   order_gift: 'Mã SKU quà | Số lượng tặng',
   lowest: 'Mã SKU',
 };
@@ -500,6 +568,44 @@ export function parsePaste(text: string): string[][] {
   const out = String(text ?? '').split(/\r?\n/).map((r) => r.trim()).filter(Boolean).map((r) => r.split(/\t|;/).map((x) => x.trim()));
   if (out.length && out[0]![0] && /^(m[ãa]|sku|stt)/i.test(out[0]![0]) ) out.shift();
   return out.filter((c) => c[0]);
+}
+
+// [2026-12-24 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-143/NT-BH-144: dán Excel bảng mức (pool) và các bộ (Combo giá cố định) (đóng góp)
+/** Cột dán của bảng mức pool (NT-BH-143). */
+export const PASTE_COLS_POOL_TIERS = 'Từ SL | % giảm | Giảm đ mỗi SP';
+export const PASTE_COLS_POOL_COMBO = 'Từ số SP khác nhau | % giảm | Giảm đ mỗi SP';
+export const PASTE_COLS_BUNDLE = 'Mã SKU | ĐVT | Số lượng';
+/** Dán bảng số: bỏ dòng tiêu đề (cột 1 không phải số). */
+export function parsePasteSo(text: string): string[][] {
+  const out = String(text ?? '').split(/\r?\n/).map((r) => r.trim()).filter(Boolean).map((r) => r.split(/\t|;/).map((x) => x.trim()));
+  return out.filter((c) => c[0] && /^[0-9]/.test(c[0]));
+}
+/** Dán bảng mức "Từ | % | đ" → dòng mức (giữ chuỗi như gõ). */
+export function tiersFromPaste(text: string): { min: string; pct: string; amount: string }[] {
+  return parsePasteSo(text).map((c) => ({ min: c[0] ?? '', pct: c[1] ?? '', amount: c[2] ?? '' }));
+}
+/**
+ * Dán cả chương trình Combo giá cố định: "Mã bộ | Tên bộ | Giá bộ | Mã SKU | ĐVT | Số lượng" — gom theo Mã bộ (giữ thứ tự xuất hiện);
+ * Tên / Giá bộ lấy ô đầu tiên khác trống của bộ. Đơn vị: tên ĐVT, tỉ lệ để trống (form tự tra theo mã + tên ĐVT).
+ */
+export function bundlesFromPaste(text: string): ComboBundle[] {
+  const out = new Map<string, ComboBundle>();
+  const rows = String(text ?? '').split(/\r?\n/).map((r) => r.trim()).filter(Boolean).map((r) => r.split(/\t|;/).map((x) => x.trim()));
+  // Dòng tiêu đề: cột Số lượng (6) không phải số.
+  if (rows.length && !/^[0-9]/.test(rows[0]![5] ?? '1')) rows.shift();
+  for (const c of rows) {
+    const code = (c[0] ?? '').trim(); if (!code) continue;
+    const b = out.get(code.toUpperCase()) ?? { code, name: '', price: '', maxTimes: '', rows: [] };
+    if (!b.name && c[1]) b.name = c[1];
+    if (!b.price && c[2]) b.price = c[2];
+    if (c[3]) b.rows.push({ sku: c[3], unitName: c[4] ?? '', unitRatio: '', qty: c[5] || '1' });
+    out.set(code.toUpperCase(), b);
+  }
+  return [...out.values()].map((b) => ({ ...b, rows: b.rows.length ? b.rows : [emptyQty()] }));
+}
+/** Dán bảng hàng của một bộ: "Mã SKU | ĐVT | Số lượng". */
+export function bundleRowsFromPaste(text: string): QtyRow[] {
+  return parsePaste(text).map((c) => ({ sku: c[0] ?? '', unitName: c[1] ?? '', unitRatio: '', qty: c[2] || '1' }));
 }
 
 // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049: mã chương trình tự sinh khi Thêm — TGS_<MMYY>_<NN> như plugin cũ (VD TGS_1126_01), vẫn sửa được (đóng góp)

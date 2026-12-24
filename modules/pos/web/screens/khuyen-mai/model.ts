@@ -6,7 +6,7 @@
 // [2026-11-14 01:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-016: mô hình form khuyến mại 6 loại (đóng góp)
 // [2026-11-25 10:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-040: thêm ba loại khuôn @2 — giá riêng từng mã (K1), mua nhiều mã / quà lựa chọn (K2), quà nhân bội số (K4), phạm vi nhóm / nhãn (K3) (đóng góp)
 
-export type PromoKind = 'tiered' | 'order_discount' | 'order_gift' | 'combo' | 'cheapest_free' | 'buy_x_get_y' | 'price_lines' | 'buy_x_get_y2' | 'order_gift2' | 'pool_combo';
+export type PromoKind = 'tiered' | 'order_discount' | 'order_gift' | 'combo' | 'cheapest_free' | 'buy_x_get_y' | 'price_lines' | 'buy_x_get_y2' | 'order_gift2' | 'pool_combo' | 'pool_combo3' | 'combo2';
 /** Ba loại khuôn @2 (NT-BH-040): có phạm vi nhóm / nhãn. */
 export const V2_KINDS: readonly PromoKind[] = ['price_lines', 'buy_x_get_y2', 'order_gift2'];
 
@@ -22,6 +22,9 @@ export const KIND_INFO: Record<PromoKind, { contract: string; label: string; hin
   order_gift2: { contract: 'sale.promo.order_gift@2', label: 'Quà theo tổng đơn (nhân bội số)', hint: 'Đơn từ … tặng quà; bật nhân bội số: đủ 2 lần ngưỡng tặng 2 lần quà' },
   // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049: combo bộ sản phẩm (pool, loại 13 cũ) — chỉ khai bằng form kiểu cũ; có ở đây để danh sách nhận ra khuôn (đóng góp)
   pool_combo: { contract: 'sale.promo.pool_combo@2', label: 'Combo bộ sản phẩm', hint: 'Mua đủ N mã khác nhau trong pool giảm % cả pool; chưa đủ thì giảm theo số lượng từng mã' },
+  // [2026-12-24 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-143/NT-BH-144: khuôn pool nhiều mức (@3) và Combo giá cố định (combo@2) — chỉ khai bằng PolicyForm; có ở đây để danh sách nhận ra khuôn (đóng góp)
+  pool_combo3: { contract: 'sale.promo.pool_combo@3', label: 'Combo bộ sản phẩm', hint: 'Nhiều mức combo / số lượng, giảm % hoặc tiền mỗi sản phẩm' },
+  combo2: { contract: 'sale.promo.combo@2', label: 'Combo giá cố định', hint: 'Nhiều bộ, mỗi bộ một giá trọn bộ; chênh lệch chia vào từng dòng' },
 };
 export const KIND_BY_CONTRACT: Record<string, PromoKind> = Object.fromEntries(Object.entries(KIND_INFO).map(([k, v]) => [v.contract, k as PromoKind]));
 

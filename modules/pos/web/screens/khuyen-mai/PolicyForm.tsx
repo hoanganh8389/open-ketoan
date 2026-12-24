@@ -7,7 +7,7 @@
 // [2026-12-07 10:09 AM Võ Hoàng] NGHIEM-THU — NT-BH-096 (M3): bỏ nhắc KmForm — PolicyForm là giao diện duy nhất (đóng góp)
 // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (S-CD-15…17): form chính sách như plugin cũ (đóng góp)
 // [2026-12-22 03:23 PM Võ Hoàng] S047-20 — PR một: chữ trên màn đưa ra danh mục qua t() (công cụ i18n-convert, chữ vi trùng từng ký tự với khoá — màn vi không đổi) (đóng góp)
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 // [2026-12-03 12:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-082: ô chọn cửa hàng + mục tuỳ chọn dùng chung từ ui-kit (đóng góp)
 import { ChonCuaHang, FormPage, GioInput, ItemPicker, Modal, MucTuyChon, NgayInput, errorText, useApi, useCan, useMutation, useQuery, useT } from '@ketoan/ui-kit';
 import { GoiY, KIEU_NUT_DUNG, M } from '../../lib';
@@ -17,8 +17,9 @@ import { OverlapList, approveAndPublish, type Draft, type Overlap } from './Draf
 import { ChonCaChiNhanh, HanMucSoLuong } from './HanMucForm';
 import {
   OLD_TYPES, OLD_TYPE, PASTE_COLS, HSD_MODES, coTheDung, formDung, emptyCk, emptyFixed, emptyOld, emptyQty, emptyUnit, oldToParams, parsePaste, reasonOf,
+  PASTE_COLS_BUNDLE, PASTE_COLS_POOL_COMBO, PASTE_COLS_POOL_TIERS, bundleRowsFromPaste, bundlesFromPaste, emptyBundle, parsePasteSo, tiersFromPaste,
   MSG_XUAT_VAT_KHONG_QUYEN, TIP_XUAT_VAT_CS, XUAT_VAT_PERMISSION, KHACH_FIELDS, KHACH_FIELD_LABEL,
-  type CkRow, type FixedRow, type OldForm, type OldType, type QtyRow, type UnitRow,
+  type CkRow, type ComboBundle, type FixedRow, type OldForm, type OldType, type PoolComboTier, type PoolTier, type QtyRow, type UnitRow,
 } from './old-types';
 
 type Unit = { unit: string; ratio: number };
@@ -46,9 +47,11 @@ const Lbl = ({ label, children, hint }: { label: string; children: ReactNode; hi
 // [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: bảng nhiều dòng của mục "Hàng & quà" khai ở NGOÀI PolicyForm — trước đây khai trong thân form nên
 // mỗi lần gõ form vẽ lại thành một thành phần mới, ô đang gõ bị dựng lại và mất con trỏ sau 1 ký tự (đóng góp)
 type Col<R> = { k: string; h: string; w?: number; opt?: boolean; cell: (r: R, i: number) => ReactNode };
-function BangDong<R extends { sku: string }>({ rows, cols, an, onAdd, onDel, addLabel, pasteTarget, pasteCols, onPaste }: {
+// [2026-12-24 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-143/NT-BH-144: BangDong dùng cho cả bảng mức (không có cột mã) — đếm theo `dem` / `nhanDem` (đóng góp)
+const coMa = (r: object) => Boolean((r as { sku?: string }).sku?.trim());
+function BangDong<R extends object>({ rows, cols, an, onAdd, onDel, addLabel, pasteTarget, pasteCols, onPaste, dem = coMa, nhanDem = 'mã' }: {
   rows: R[]; cols: Col<R>[]; /** Cột tuỳ chọn đang ẩn. */ an: string[]; onAdd: () => void; onDel: (i: number) => void; addLabel?: string;
-  pasteTarget?: string; pasteCols: string; onPaste: (target: string) => void;
+  pasteTarget?: string; pasteCols: string; onPaste: (target: string) => void; dem?: (r: R) => boolean; nhanDem?: string;
 }) {
   const { t } = useT();
   const vis = cols.filter((c) => !c.opt || !an.includes(c.k));
@@ -64,7 +67,7 @@ function BangDong<R extends { sku: string }>({ rows, cols, an, onAdd, onDel, add
       <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
         <button type="button" className="btn btn-sm" onClick={onAdd}>+ {addLabel ?? 'Thêm dòng'}</button>
         {pasteTarget && <button type="button" className="btn btn-sm" title={`Dán từ Excel hoặc mở tệp CSV: ${pasteCols}`} onClick={() => onPaste(pasteTarget)}>Import Excel</button>}
-        <span className="muted" style={{ alignSelf: 'center' }}>{rows.filter((r) => r.sku.trim()).length} mã</span>
+        <span className="muted" style={{ alignSelf: 'center' }}>{rows.filter(dem).length} {nhanDem}</span>
       </div>
     </div>
   );
@@ -102,7 +105,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
   const close = () => { if (!dirty || window.confirm('Còn thay đổi chưa lưu — bỏ thay đổi và đóng?')) onClose(); };
 
   // Danh mục: tên + cờ dưới 24 tháng, đơn vị quy đổi, cửa hàng, nhóm hàng, hạng thành viên.
-  const allSkus = useMemo(() => [...new Set([...f.ckRows, ...f.fixedRows, ...f.buyRows, ...f.giftRows, ...f.moreCombos.flatMap((c) => [...c.buyRows, ...c.giftRows]), ...f.poolRows, ...f.lowRows].map((r) => r.sku.trim()).filter(Boolean))].sort(), [f]);
+  const allSkus = useMemo(() => [...new Set([...f.ckRows, ...f.fixedRows, ...f.buyRows, ...f.giftRows, ...f.moreCombos.flatMap((c) => [...c.buyRows, ...c.giftRows]), ...f.poolRows, ...f.lowRows, ...f.bundles.flatMap((b) => b.rows)].map((r) => r.sku.trim()).filter(Boolean))].sort(), [f]);
   const prods = useQuery({ queryKey: ['km', 'sp', allSkus.join(',')], enabled: allSkus.length > 0, staleTime: 60_000,
     queryFn: () => api.get<{ sku: string; name: string; unit?: string; isUnder24m?: boolean }[]>('/api/v1/products', { skus: allSkus.join(','), pageSize: 1000 }) });
   const units = useQuery({ queryKey: ['km', 'dvt', allSkus.join(',')], enabled: allSkus.length > 0, staleTime: 60_000,
@@ -121,6 +124,20 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
     queryFn: () => api.get<{ tiers?: { key: string; name: string }[]; content?: { tiers?: { key: string; name: string }[] } }>('/api/v1/m/loyalty/program') });
   const tierList = tiers.data?.tiers ?? tiers.data?.content?.tiers ?? [];
   const prodOf = (s: string) => (prods.data ?? []).find((p) => p.sku === s.trim());
+  // NT-BH-144: dòng bộ dán từ Excel chỉ có tên ĐVT — tra tỉ lệ theo đơn vị quy đổi của mã (tên ĐVT gốc = 1); không tra được thì để trống, form báo lỗi.
+  useEffect(() => {
+    if (!units.data && !prods.data) return;
+    const tra = (r: QtyRow): string | undefined => {
+      const n = r.unitName.trim().toLowerCase();
+      if (!n || r.unitRatio.trim()) return undefined;
+      const u = (units.data?.[r.sku.trim()] ?? []).find((x) => x.unit.trim().toLowerCase() === n);
+      if (u) return String(u.ratio);
+      return prodOf(r.sku)?.unit?.trim().toLowerCase() === n ? '1' : undefined;
+    };
+    if (!f.bundles.some((b) => b.rows.some((r) => tra(r) !== undefined))) return;
+    setF((x) => ({ ...x, bundles: x.bundles.map((b) => ({ ...b, rows: b.rows.map((r) => { const k = tra(r); return k === undefined ? r : { ...r, unitRatio: k }; }) })) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tra lại khi danh mục ĐVT / sản phẩm về hoặc danh sách bộ đổi
+  }, [units.data, prods.data, f.bundles]);
   const under24 = (prods.data ?? []).filter((p) => p.isUnder24m);
 
   // [2026-11-28 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049: chân form như phiếu BH10 / phiếu mua — Ghi · Gửi duyệt · Duyệt (phát hành) · Thoát; người có quyền
@@ -237,8 +254,35 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
         vatCol<QtyRow>((i, v) => upd(k, i, { xuatVat: v }), k === 'giftRows')]} />
   );
 
+  // NT-BH-143/144: dán bảng mức pool, cả chương trình Combo giá cố định (gom theo Mã bộ) hoặc hàng của một bộ (`bundle:<i>`).
+  const pasteCols = (target: string) => target === 'giftRows' ? 'Mã SKU quà | Số lượng' : target === 'buyRows' ? 'Mã SKU | Số lượng'
+    : target === 'poolTiers' ? PASTE_COLS_POOL_TIERS : target === 'poolComboTiers' ? PASTE_COLS_POOL_COMBO : target.startsWith('bundle:') ? PASTE_COLS_BUNDLE : PASTE_COLS[f.type];
+  const pasteCount = (p: { target: string; text: string }) => p.target === 'bundles' ? bundlesFromPaste(p.text).length
+    : p.target === 'poolTiers' || p.target === 'poolComboTiers' ? parsePasteSo(p.text).length : parsePaste(p.text).length;
   const applyPaste = () => {
     if (!paste) return;
+    if (paste.target === 'bundles') {
+      const keep = f.bundles.filter((b) => b.code.trim() && (b.name.trim() || b.rows.some((r) => r.sku.trim())));
+      const moi = bundlesFromPaste(paste.text);
+      // Mã bộ đã có thì thay bằng bộ dán (Import lại file đã sửa), mã mới thêm sau.
+      const byCode = new Map(moi.map((b) => [b.code.toUpperCase(), b]));
+      set({ bundles: [...keep.map((b) => byCode.get(b.code.toUpperCase()) ?? b), ...moi.filter((b) => !keep.some((k) => k.code.toUpperCase() === b.code.toUpperCase()))] });
+      setPaste(null);
+      return;
+    }
+    if (paste.target.startsWith('bundle:')) {
+      const bi = Number(paste.target.slice(7));
+      setB(bi, { rows: [...(f.bundles[bi]?.rows ?? []).filter((r) => r.sku.trim()), ...bundleRowsFromPaste(paste.text)] });
+      setPaste(null);
+      return;
+    }
+    if (paste.target === 'poolTiers' || paste.target === 'poolComboTiers') {
+      const moi = tiersFromPaste(paste.text);
+      if (paste.target === 'poolTiers') set({ poolTiers: [...f.poolTiers.filter((x) => x.minQty.trim()), ...moi.map((x) => ({ minQty: x.min, pct: x.pct, amount: x.amount }))] });
+      else set({ poolComboTiers: [...f.poolComboTiers.filter((x) => x.minDistinct.trim() && (x.pct.trim() || (x.amount ?? '').trim())), ...moi.map((x) => ({ minDistinct: x.min, pct: x.pct, amount: x.amount }))] });
+      setPaste(null);
+      return;
+    }
     const rows = parsePaste(paste.text);
     const t = paste.target as keyof OldForm;
     const mk = (c: string[]): object => {
@@ -253,6 +297,20 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
     set({ [t]: [...keep, ...rows.map(mk)] } as Partial<OldForm>);
     setPaste(null);
   };
+
+  // NT-BH-144: sửa một bộ / một dòng của bộ; đổi thứ tự bộ (bộ xét từ trên xuống).
+  function setB(bi: number, p: Partial<ComboBundle>) { set({ bundles: f.bundles.map((b, j) => (j === bi ? { ...b, ...p } : b)) }); }
+  const setBR = (bi: number, i: number, p: Partial<QtyRow>) => setB(bi, { rows: f.bundles[bi]!.rows.map((r, j) => (j === i ? { ...r, ...p } : r)) });
+  const moveB = (bi: number, d: -1 | 1) => { const xs = [...f.bundles]; const j = bi + d; if (j < 0 || j >= xs.length) return; [xs[bi], xs[j]] = [xs[j]!, xs[bi]!]; set({ bundles: xs }); };
+  // NT-BH-143: câu gợi ý theo mức đang khai (mức đầu của mỗi bảng).
+  const giamTxt = (t: { pct: string; amount?: string }) => (t.pct.trim() ? `giảm ${t.pct} %` : (t.amount ?? '').trim() ? `giảm ${t.amount} đ mỗi sản phẩm` : 'giảm …');
+  const ct0 = f.poolComboTiers.find((x) => x.minDistinct.trim()), qt0 = f.poolTiers.find((x) => x.minQty.trim());
+  const cauCombo = ct0 ? `mua đủ ${ct0.minDistinct} sản phẩm khác nhau trong pool → ${giamTxt(ct0)} trên toàn bộ SP trong pool${f.poolComboTiers.length > 1 ? ' (đủ mức cao hơn thì theo mức cao hơn)' : ''}` : 'mua đủ X sản phẩm khác nhau trong pool → giảm trên toàn bộ SP trong pool';
+  const cauSl = qt0 ? `từng mã mua từ ${qt0.minQty} → ${giamTxt(qt0)}` : 'áp mức giảm theo số lượng từng SP';
+  const wayCols = <R extends PoolTier | PoolComboTier>(k: 'poolTiers' | 'poolComboTiers'): Col<R>[] => [
+    { k: 'pct', h: '% giảm', w: 110, cell: (r, i) => inp(r.pct, (v) => upd(k, i, { pct: v }), { right: true, title: 'Nhập % HOẶC số tiền mỗi sản phẩm' }) },
+    { k: 'amt', h: 'Giảm đ mỗi SP', w: 140, cell: (r, i) => inp(r.amount ?? '', (v) => upd(k, i, { amount: v }), { right: true, ph: 'VNĐ / đơn vị nhỏ nhất', title: 'Tính trên đơn vị nhỏ nhất: 5.000 đ / hộp × thùng 24 hộp = 120.000 đ' }) },
+  ];
 
   const typeInfo = OLD_TYPE[f.type];
   const branchList = (branches.data ?? []).filter((b) => b.isActive !== false);
@@ -554,9 +612,9 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
             )}
             {f.type === 'pool' && (
               <div style={{ display: 'grid', gap: 10 }}>
-                <GoiY nhan="Cách tính" text={f.poolOnly === 'qty' ? 'Chỉ theo số lượng: từng mã đạt bậc số lượng thì giảm % các dòng của mã đó; không xét combo.'
-                  : f.poolOnly === 'combo' ? 'Chỉ theo combo: mua đủ X sản phẩm khác nhau trong pool → giảm % trên toàn bộ SP trong pool; chưa đủ combo thì không giảm.'
-                  : 'Giảm giá theo combo: mua đủ X sản phẩm khác nhau trong pool → giảm % trên toàn bộ SP trong pool. Nếu chưa đủ combo, áp mức giảm theo số lượng từng SP.'} />
+                <GoiY nhan="Cách tính" text={f.poolOnly === 'qty' ? `Chỉ theo số lượng: ${cauSl}; không xét combo.`
+                  : f.poolOnly === 'combo' ? `Chỉ theo combo: ${cauCombo}; chưa đủ combo thì không giảm.`
+                  : `Giảm giá theo combo: ${cauCombo}. Nếu chưa đủ combo, ${cauSl}.`} />
                 <b style={{ fontSize: 13 }}>Pool sản phẩm</b>
                 <BangDong<UnitRow> an={hidden} pasteCols={PASTE_COLS[f.type]} onPaste={moPaste} rows={f.poolRows} pasteTarget="poolRows" addLabel="Thêm SKU vào pool" onAdd={() => add('poolRows', emptyUnit)} onDel={(i) => del('poolRows', i)} cols={[skuCol('poolRows'), nameCol()]} />
                 {/* [2026-12-18 10:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-133: ô tích chỉ áp MỘT trong hai cách tính — mục không chọn xám, không gửi (đóng góp) */}
@@ -570,22 +628,56 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
                     </label>
                   ))}
                 </div>
-                <div style={{ display: 'grid', gap: 10, ...(f.poolOnly === 'combo' ? { opacity: 0.5, pointerEvents: 'none' } : {}) }} aria-disabled={f.poolOnly === 'combo'}>
-                <b style={{ fontSize: 13 }}>Mức giảm theo số lượng (mua cùng SKU){f.poolOnly === 'combo' ? ' — không áp' : ''}</b>
-                {/* vf-ngoai-le: lưới nhập mức giảm (thêm / xoá dòng) — chờ lưới sửa tại chỗ VFER-005 (open-silk #704) — [2026-12-14 06:10 PM Võ Hoàng] PHASE-047 S047-15 (đóng góp) */}
-                <table className="grid" style={{ maxWidth: 420 }}>
-                  <thead><tr><th>Từ SL</th><th>% giảm</th><th style={{ width: 36 }} /></tr></thead>
-                  <tbody>{f.poolTiers.map((t, i) => <tr key={i}><td>{inp(t.minQty, (v) => upd('poolTiers', i, { minQty: v }), { right: true })}</td><td>{inp(t.pct, (v) => upd('poolTiers', i, { pct: v }), { right: true })}</td><td>{f.poolTiers.length > 1 && delBtn(() => del('poolTiers', i))}</td></tr>)}</tbody>
-                </table>
-                <div><button type="button" className="btn btn-sm" onClick={() => add('poolTiers', () => ({ minQty: '', pct: '' }))}>+ Thêm mức</button></div>
-                </div>
+                {/* [2026-12-24 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-143: mỗi bảng nhiều mức, mỗi mức % HOẶC tiền mỗi sản phẩm (đơn vị nhỏ nhất) — BangDong + Import Excel (đóng góp) */}
                 <div style={{ display: 'grid', gap: 10, ...(f.poolOnly === 'qty' ? { opacity: 0.5, pointerEvents: 'none' } : {}) }} aria-disabled={f.poolOnly === 'qty'}>
                 <b style={{ fontSize: 13 }}>Quy tắc combo (mua khác nhau){f.poolOnly === 'qty' ? ' — không áp' : ''}</b>
-                <div className="row" style={{ gap: 12 }}>
-                  <Lbl label="Số SP khác nhau tối thiểu">{inp(f.poolMinDistinct, (v) => set({ poolMinDistinct: v }), { w: 120, right: true })}</Lbl>
-                  <Lbl label="% Giảm combo">{inp(f.poolPct, (v) => set({ poolPct: v }), { w: 120, right: true })}</Lbl>
+                <BangDong<PoolComboTier> an={hidden} pasteCols={PASTE_COLS_POOL_COMBO} onPaste={moPaste} rows={f.poolComboTiers} pasteTarget="poolComboTiers" addLabel="Thêm mức combo" nhanDem="mức"
+                  dem={(r) => Boolean(r.minDistinct.trim())} onAdd={() => add('poolComboTiers', () => ({ minDistinct: '', pct: '', amount: '' }))} onDel={(i) => del('poolComboTiers', i)} cols={[
+                    { k: 'min', h: 'Từ số SP khác nhau', w: 150, cell: (r, i) => inp(r.minDistinct, (v) => upd('poolComboTiers', i, { minDistinct: v }), { right: true }) },
+                    ...wayCols<PoolComboTier>('poolComboTiers')]} />
                 </div>
+                <div style={{ display: 'grid', gap: 10, ...(f.poolOnly === 'combo' ? { opacity: 0.5, pointerEvents: 'none' } : {}) }} aria-disabled={f.poolOnly === 'combo'}>
+                <b style={{ fontSize: 13 }}>Mức giảm theo số lượng (mua cùng SKU){f.poolOnly === 'combo' ? ' — không áp' : ''}</b>
+                <BangDong<PoolTier> an={hidden} pasteCols={PASTE_COLS_POOL_TIERS} onPaste={moPaste} rows={f.poolTiers} pasteTarget="poolTiers" addLabel="Thêm mức" nhanDem="mức"
+                  dem={(r) => Boolean(r.minQty.trim())} onAdd={() => add('poolTiers', () => ({ minQty: '', pct: '', amount: '' }))} onDel={(i) => del('poolTiers', i)} cols={[
+                    { k: 'min', h: 'Từ SL', w: 110, cell: (r, i) => inp(r.minQty, (v) => upd('poolTiers', i, { minQty: v }), { right: true, title: 'Hàng cân gõ số lẻ bằng dấu phẩy (vd 1,5); phải đủ đúng mức, không làm tròn' }) },
+                    ...wayCols<PoolTier>('poolTiers')]} />
                 </div>
+                <GoiY nhan="Lưu ý" text="Mỗi mức nhập % giảm HOẶC số tiền giảm mỗi sản phẩm (tính trên đơn vị nhỏ nhất — bán theo thùng 24 hộp, mức 5.000 đ thì giảm 120.000 đ / thùng). Hàng cân phải đủ đúng số lượng tối thiểu." />
+              </div>
+            )}
+            {f.type === 'combo_fixed' && (
+              <div style={{ display: 'grid', gap: 10 }}>
+                {/* [2026-12-24 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-144: nhiều bộ trong một chương trình, mỗi bộ một giá; Import Excel cả chương trình hoặc từng bộ (đóng góp) */}
+                <GoiY nhan="Cách tính" text="Giỏ có đủ hàng của bộ thì tính giá bộ; tiền chênh với giá lẻ chia vào từng dòng theo tỉ lệ tiền hàng (combo không phải mặt hàng). Bộ xét theo thứ tự từ trên xuống — hàng đã vào bộ trước không tính cho bộ sau." />
+                <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <button type="button" className="btn btn-sm" title={`Dán từ Excel hoặc mở tệp CSV: ${PASTE_COLS.combo_fixed}`} onClick={() => moPaste('bundles')}>Import Excel cả chương trình</button>
+                  <span className="muted">{f.bundles.filter((b) => b.code.trim()).length} bộ</span>
+                </div>
+                {f.bundles.map((b, bi) => (
+                  <div key={bi} style={{ display: 'grid', gap: 8, borderTop: bi ? '1px dashed var(--line, #dde3ea)' : undefined, paddingTop: bi ? 10 : 0 }}>
+                    <div className="row" style={{ gap: 10, alignItems: 'end', flexWrap: 'wrap' }}>
+                      <b style={{ fontSize: 14, alignSelf: 'center' }}>Bộ {bi + 1}</b>
+                      <Lbl label="Mã bộ *">{inp(b.code, (v) => setB(bi, { code: v }), { w: 120, ph: 'BO1' })}</Lbl>
+                      <Lbl label="Tên bộ (in trên bill) *">{inp(b.name, (v) => setB(bi, { name: v }), { w: 260, ph: 'VD: Bí đỏ + thịt 500 g' })}</Lbl>
+                      <Lbl label="Giá bộ (đ) *">{inp(b.price, (v) => setB(bi, { price: v }), { w: 130, right: true, title: 'Giá trọn bộ, đã gồm thuế' })}</Lbl>
+                      <Lbl label="Tối đa bộ / đơn">{inp(b.maxTimes, (v) => setB(bi, { maxTimes: v }), { w: 110, right: true, ph: 'không giới hạn' })}</Lbl>
+                      <span style={{ flex: 1 }} />
+                      <button type="button" className="btn btn-sm" disabled={bi === 0} title="Đưa bộ lên trên (xét trước)" aria-label="Đưa bộ lên" onClick={() => moveB(bi, -1)}>↑</button>
+                      <button type="button" className="btn btn-sm" disabled={bi === f.bundles.length - 1} title="Đưa bộ xuống dưới (xét sau)" aria-label="Đưa bộ xuống" onClick={() => moveB(bi, 1)}>↓</button>
+                      {f.bundles.length > 1 && <button type="button" className="btn btn-sm" onClick={() => set({ bundles: f.bundles.filter((_, j) => j !== bi) })}>Xoá bộ</button>}
+                    </div>
+                    <BangDong<QtyRow> an={hidden} pasteCols={PASTE_COLS_BUNDLE} onPaste={moPaste} rows={b.rows} pasteTarget={`bundle:${bi}`} addLabel="Thêm mã vào bộ"
+                      onAdd={() => setB(bi, { rows: [...b.rows, emptyQty()] })} onDel={(i) => setB(bi, { rows: b.rows.filter((_, j) => j !== i) })} cols={[
+                        { k: 'sku', h: 'Mã SKU', w: 220, cell: (r, i) => <ItemPicker value={r.sku} onChange={(v) => setBR(bi, i, { sku: v })} placeholder="Mã / tên hàng…" /> },
+                        nameCol(),
+                        { k: 'qty', h: 'Số lượng', w: 100, cell: (r, i) => inp(r.qty, (v) => setBR(bi, i, { qty: v }), { right: true, title: 'Hàng cân gõ số lẻ bằng dấu phẩy (vd 0,5)' }) },
+                        { k: 'unit', h: 'Đơn vị', w: 150, opt: true, cell: (r, i) => unitSel(r, (pp) => setBR(bi, i, pp)) },
+                        vatCol<QtyRow>((i, v) => setBR(bi, i, { xuatVat: v })),
+                      ]} />
+                  </div>
+                ))}
+                <div><button type="button" className="btn btn-sm" disabled={f.bundles.length >= 50} onClick={() => set({ bundles: [...f.bundles, emptyBundle(f.bundles.length + 1)] })}>+ Thêm bộ</button></div>
               </div>
             )}
             {f.type === 'lowest' && (
@@ -604,11 +696,11 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
         {paste && (
           <div className="card card-body" style={{ display: 'grid', gap: 6 }}>
             <b>Import Excel</b>
-            <span className="muted" title="Chép các cột từ Excel rồi dán (hoặc mở tệp CSV) — mỗi dòng một mã, dòng tiêu đề tự bỏ; dòng dán thêm vào sau các dòng đã có">Cột: <b>{paste.target === 'giftRows' ? 'Mã SKU quà | Số lượng' : paste.target === 'buyRows' ? 'Mã SKU | Số lượng' : PASTE_COLS[f.type]}</b></span>
+            <span className="muted" title="Chép các cột từ Excel rồi dán (hoặc mở tệp CSV) — mỗi dòng một mã, dòng tiêu đề tự bỏ; dòng dán thêm vào sau các dòng đã có">Cột: <b>{pasteCols(paste.target)}</b></span>
             <input type="file" accept=".csv,.txt,.tsv" onChange={(e) => { const file = e.target.files?.[0]; if (file) void file.text().then((t) => setPaste({ ...paste, text: t })); }} />
             <textarea className="input" rows={6} value={paste.text} onChange={(e) => setPaste({ ...paste, text: e.target.value })} placeholder={'A001\t1\t10\nA002\t2\t5'} />
             <div className="row" style={{ gap: 6 }}>
-              <button type="button" className="btn btn-sm btn-primary" disabled={!parsePaste(paste.text).length} onClick={applyPaste}>Thêm {parsePaste(paste.text).length} dòng</button>
+              <button type="button" className="btn btn-sm btn-primary" disabled={!pasteCount(paste)} onClick={applyPaste}>Thêm {pasteCount(paste)} {paste.target === 'bundles' ? 'bộ' : 'dòng'}</button>
               <button type="button" className="btn btn-sm" onClick={() => setPaste(null)}>{t('ketoan:action.remove')}</button>
             </div>
           </div>
@@ -634,7 +726,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
         phan('thong-tin', 'Thông tin chung', out.problems.some((x) => /Mã chương trình|tên chương trình/i.test(x)), b0),
         phan('thoi-gian', 'Thời gian & điều kiện', out.problems.some((x) => /ngày|giờ|Tổng giá trị|đơn hàng được áp|kênh/i.test(x)), b1), // NT-BH-065: ô Kênh bán ở bước 2
         phan('doi-tuong', 'Đối tượng áp dụng', out.problems.some((x) => /cửa hàng|mỗi khách|hạng|thông tin khách|Hạch toán|TK /i.test(x)), b2),
-        phan('hang-qua', 'Hàng & quà', out.problems.some((x) => /SKU|mã|quà|Pool|giá|chiết khấu|Hàng mua|Combo/i.test(x)), b3),
+        phan('hang-qua', 'Hàng & quà', out.problems.some((x) => /SKU|mã|quà|Pool|giá|chiết khấu|Hàng mua|Combo|Bộ|Mức/i.test(x)), b3),
       ] }]} />
   );
 }
