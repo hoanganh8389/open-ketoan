@@ -19,9 +19,11 @@ import { hangShopRoutes } from './hang-shop.js';
 import { phanBoChiPhiRoutes } from './phan-bo-chi-phi.js';
 // [2026-12-24 05:20 AM Nguyễn Văn Thủy] L3-01 BL-10 — bù trừ công nợ nội bộ có biên bản; bảng vốn, giá vốn, chi phí, nghĩa vụ nội bộ (đóng góp)
 import { vonNoiBoRoutes } from './von-noi-bo.js';
+// [2026-12-24 02:40 PM Johnny Chu - Chu Hoàng Anh] BL-30 — API Store Day (đóng ngày, chuyển sổ); một dòng, xin nhường tạm (BL-30-CONG-GHI-SO §9)
+import { storeDayRoutes } from './dong-ngay/routes.js';
 
 export const keToan: ApiModule = {
   key: 'ke-toan', label: 'Kế toán',
-  routes: [...LEDGER, voucherRoutes, closingRoutes, debtConfirmationRoutes, dimensionReportRoutes, planningRoutes, hangShopRoutes, phanBoChiPhiRoutes, vonNoiBoRoutes],
+  routes: [...LEDGER, voucherRoutes, closingRoutes, debtConfirmationRoutes, dimensionReportRoutes, planningRoutes, hangShopRoutes, phanBoChiPhiRoutes, vonNoiBoRoutes, storeDayRoutes],
   includes: ['kho', 'ban-hang', 'tai-san', 'thue', 'quy'],
 };
