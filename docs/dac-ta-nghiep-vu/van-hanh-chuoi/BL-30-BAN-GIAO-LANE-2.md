@@ -20,10 +20,10 @@ Cổng đặt **một chỗ**: `storeDayGate` trong `postDocumentInner`, ngay tr
 | ĐG-08 | `chotNgay` | Không sửa. Lane 1 thêm API đóng / chuyển riêng (§3). Lane 2 đổi `chotNgay` sang gọi API đó | — |
 | ĐG-09 | Tự định khoản (`auto`) | Store Day thắng chế độ `auto` | như ĐG-03 |
 | ĐG-10, 11 | Kéo từ kết nối, bể chờ nộp lại | Cùng cửa nạp, cùng bị giữ | chưa có ca riêng |
-| ĐG-12 | Xác nhận nhận tiền | Đi `postManyIn`, nên bị chặn **nếu** chứng từ thuộc phạm vi. Phạm vi hiện chỉ gồm `pos:` (`cash_transfer` của đối soát QR không thuộc) | chờ chủ chốt Q04 |
+| ĐG-12 | Xác nhận nhận tiền | Đi `postManyIn`, nên bị chặn **nếu** chứng từ thuộc phạm vi. Phạm vi hiện chỉ gồm `pos:` (`cash_transfer` của đối soát QR không thuộc) | chủ chốt 24/12: **ngoài cổng** (STORE-DAY §7 dòng 11) |
 | ĐG-13 | Huỷ / xin huỷ / bỏ định khoản | **Mới:** huỷ chứng từ của ngày đã đóng thì thêm lần kiểm (`huy-chung-tu`), bắt đánh giá lại, dừng lần chuyển. Lần chuyển cũ trả `STORE_DAY_DECISION_STALE`. Chứng từ đã huỷ không được ghi | "huỷ chứng từ sau khi đóng ngày…" (đỏ khi tắt hook, xanh khi bật) |
 | ĐG-14 | POS huỷ | Không sửa (lane 2) | — |
-| ĐG-15, 16, 17 | Kho, mua hàng, phiếu bán ghi `post: true` | Ngoài phạm vi vì docKey không có tiền tố `pos:`. Muốn đưa vào thì thêm tiền tố vào `posStoreDayScope`, không sửa cổng | chờ chủ chốt Q04 |
+| ĐG-15, 16, 17 | Kho, mua hàng, phiếu bán ghi `post: true` | Ngoài phạm vi vì docKey không có tiền tố `pos:`. Muốn đưa vào thì thêm tiền tố vào `posStoreDayScope`, không sửa cổng | chủ chốt 24/12: kho **ngoài cổng**, lệch kho thành phát hiện khi kiểm đóng ngày; phiếu bán tay **ngoài giai đoạn đầu** (STORE-DAY §7 dòng 12, 13) |
 | ĐG-18 | Sự việc Kernel tự lập | Ngoài Store Day | — |
 
 ## 2. Câu hỏi §4 của S0: chủ đã chốt phần lớn
@@ -33,7 +33,7 @@ Cổng đặt **một chỗ**: `storeDayGate` trong `postDocumentInner`, ngay tr
 | 1. Ma trận ngoại lệ | Đơn ghi nợ, thu nợ: ghi ngay. Bill muộn: ghi ngay, tạo lần kiểm mới, không tự mở lại. Cửa hàng ngoại lệ: ghi ngay, vẫn đóng ngày để kiểm | Đúng như vậy. Ghi nợ = có phần trả bằng hình thức `is_receivable` (vd `CONGNO`) **hoặc** trả thiếu; chủ chốt 24/12 (Q-G6) |
 | 2. Theo cửa hàng × ngày hay đơn vị | Đơn vị × cửa hàng × ngày | Khoá dòng `store_days` theo (đơn vị, chi nhánh, ngày). Cửa hàng A lỗi không kéo cửa hàng B (có test) |
 | 3. POS trả gì khi Kernel trả `pending` | — | Chỉ `posted` là đã ghi. `pending` / `unchanged` hỏi lại Kernel: `GET …/store-day` (danh sách `docs.pending/posted/error`) |
-| 4. QR, kho, phiếu bán tay | **chưa chốt** | Không tự quyết. Phạm vi chỉ `pos:` |
+| 4. QR, kho, phiếu bán tay | Chủ chốt 24/12 (STORE-DAY §7 dòng 11–13): xác nhận tiền QR, chứng từ kho, phiếu bán nhập tay **ngoài cổng**; kho lệch thành phát hiện ở bước kiểm; phiếu bán tay sau này chỉ khi thu tại két cửa hàng Store Day <!-- [2026-12-24 07:45 PM Johnny Chu - Chu Hoàng Anh] BL-30-CHOT — chủ chốt câu 4 --> | Phạm vi giữ `pos:`, mã không đổi |
 
 ## 3. Hợp đồng `store-day-transfer@0-nhap`
 
@@ -71,6 +71,6 @@ Không tạo Silk mới. Đề xuất nâng `sales.pos-store-day-realtime` (củ
 | Việc | Chặn bởi |
 |---|---|
 | Nguồn thật mức quầy × ca × hình thức | BL-08 (lane 4). Test dùng nguồn mẫu đọc chứng từ thật trong sổ |
-| Quyền "trưởng cửa hàng đóng ngày cửa hàng mình" | Danh mục quyền chưa có vai trò trưởng cửa hàng; `pos:close-day` hiện cấp cho owner, chief_accountant, accountant |
+| Quyền "trưởng cửa hàng đóng ngày cửa hàng mình" | Chủ chốt 24/12 (STORE-DAY §7 dòng 14): vai trò mới cửa hàng trưởng, đóng ngày chỉ cửa hàng được giao, không mở lại. Chờ thêm vào danh mục quyền `bizcity.authz.json` (tệp KHUNG-ERP); hiện `pos:close-day` cấp cho owner, chief_accountant, accountant |
 | Câu từ chối nêu quyền còn thiếu (L1-C23) | Lõi: runtime action trả 403 chung (`Errors.forbidden()` ở `@bizcity/platform` `core/actions.js`) khi thiếu quyền cấp action. App không nêu được tên quyền nếu không hạ quyền cấp action, mà việc đó chạm `bizcity.authz.json` (KHUNG-ERP). Đề xuất sửa ở lõi: 403 kèm `details.permission` |
 | Tốc độ ghi | Đo được khoảng 0,55 giây mỗi chứng từ (1.248 chứng từ trong 695 giây, máy dev, cùng lúc chạy test khác). Cần đo riêng trước khi thử nghiệm ERP 10K |

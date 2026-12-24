@@ -124,6 +124,9 @@ Chủ đã chốt 24/12 phần lớn ma trận ([STORE-DAY §7](STORE-DAY.md)); 
 | Q-G6 | "Đơn ghi nợ" ở Kernel = phiếu bán trả thiếu, hoặc trả bằng hình thức thanh toán ghi công nợ (`payment_methods.is_receivable`, ví dụ `CONGNO`) | như cột trái | **đã chốt 24/12: như mã**, không cần nguồn gắn dấu riêng |
 | — | Số giờ chờ QR (STORE-DAY §7 dòng 6) | khoá `bizcity.pos.qr_wait_hours` (1–720 giờ), mặc định 24; quản trị đổi ở HT13 (`PUT /api/v1/settings/values/:key` với khoá trên, có lý do). Nguồn báo khoản QR chờ bằng `pendingSince`; kiểm đóng ngày tính hạn = `pendingSince` + số giờ (nguồn tự đặt `waitingUntil` thì giữ) | **đã chốt 24/12: mặc định 24 giờ, quản trị đổi được** <!-- [2026-12-24 06:40 PM Johnny Chu - Chu Hoàng Anh] BL-30-SUA — giờ chờ QR thành khoá cấu hình --> |
 
+<!-- [2026-12-24 07:45 PM Johnny Chu - Chu Hoàng Anh] BL-30-CHOT — chủ chốt phạm vi cổng và vai trò cửa hàng trưởng -->
+Chủ chốt thêm ngày 24/12 ([STORE-DAY §7 dòng 11–14](STORE-DAY.md)): xác nhận tiền QR, chứng từ kho, phiếu bán nhập tay ở **ngoài cổng** (phạm vi giữ `pos:`); kho lệch thành phát hiện ở bước kiểm; vai trò mới **cửa hàng trưởng** đóng ngày chỉ cửa hàng được giao, không mở lại (chờ danh mục quyền của KHUNG-ERP).
+
 ## 8. Chia bước (thắng nhỏ)
 
 | Bước | Người dùng có gì | Chặn bởi |

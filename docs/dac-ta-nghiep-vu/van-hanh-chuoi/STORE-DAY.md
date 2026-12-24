@@ -78,13 +78,25 @@ Chủ dự án chốt ngày 24/12/2026, theo ma trận ở [kiểm toán ERP10K 
 | 3 | Đơn ghi nợ, thu nợ tại quầy | **Ghi sổ ngay** (công nợ 131 đúng tức thời), vẫn tính là nguồn của ngày khi kiểm đủ và khi đối soát két / phiếu nộp |
 | 4 | Bill đến sau khi ngày đã chốt | **Ghi ngay**, tạo lần kiểm mới, **bắt đánh giá lại** ngày đó; giữ lần kiểm cũ; không tự mở lại ngày |
 | 5 | Mở lại ngày | **Kế toán trưởng, một người, bắt buộc lý do**; vào lịch sử; không mở kỳ |
-| 6 | Tiền QR chưa báo có | **Cho đóng**, gắn cờ "chờ", kiểm lại khi tới hạn; quá hạn chưa có tiền thành phát hiện chặn. **Giờ chờ: mặc định 24 giờ, cấu hình được** (khoá cài đặt đăng ký ở `docs/contracts/bizcity-settings.registry.json` khi làm mã) |
+| 6 | Tiền QR chưa báo có | **Cho đóng**, gắn cờ "chờ", kiểm lại khi tới hạn; quá hạn chưa có tiền thành phát hiện chặn. **Giờ chờ: mặc định 24 giờ, cấu hình được** — khoá `bizcity.pos.qr_wait_hours` (1–720 giờ, khai ở `modules/pos/settings.registry.json`), quản trị đổi ở HT13 (#2677) |
 | 7 | Đơn mất mạng chờ duyệt | **Cho đóng**; đơn đó đi theo luật bill đến muộn (dòng 4) |
 | 8 | Biên bản "không bán / huỷ hợp lệ" | **Coi là đủ nguồn** cho ô đó |
 | 9 | Mốc cắt ngày | **Theo từng cửa hàng**, mặc định 00:00 (§6) |
 | 10 | Người đóng ngày | **Cửa hàng trưởng**, chỉ cửa hàng mình, **gắn ghế** (`seat: 'required'`). Hoá đơn điện tử chưa phát hành: **chỉ cảnh báo**. Cửa hàng ngoại lệ ghi ngay: **vẫn đóng ngày** (kiểm, không chuyển sổ), **không vào pilot** |
 
 <!-- [2026-12-24 02:00 PM Johnny Chu - Chu Hoàng Anh] BL-30 — chủ chốt giờ chờ QR: mặc định 24 giờ, cấu hình được -->
-Còn mở: tên mã lỗi U30-06/07/11 (BL-30-UAT §4 câu 4).
+<!-- [2026-12-24 07:45 PM Johnny Chu - Chu Hoàng Anh] BL-30-CHOT — chủ chốt phạm vi cổng ghi sổ và vai trò cửa hàng trưởng; tên mã lỗi giữ nguyên (Q-G4) -->
+Tên mã lỗi U30-06/07/11 (BL-30-UAT §4 câu 4): **giữ nguyên** (chủ chốt 24/12, Q-G4).
+
+### Phạm vi cổng ghi sổ, chốt 24/12/2026
+
+Cổng chỉ giữ chứng từ POS sinh khi bán (khoá `pos:`) ở cửa hàng bật Store Day. Chủ dự án chốt ngày 24/12/2026:
+
+| # | Điểm | Quyết định |
+|---|---|---|
+| 11 | Xác nhận tiền QR (`cash_transfer` của đối soát QR, ĐG-12) | **Ngoài cổng**: tiền đã về thì ghi ngay. QR chưa báo có xử lý ở bước kiểm đóng ngày (dòng 6) |
+| 12 | Chứng từ kho: phiếu nhập / xuất, chuyển kho giữa cửa hàng, kiểm kê (ĐG-15) | **Ngoài cổng**. Kho lệch với bán hàng của cửa hàng × ngày thành **phát hiện** ở bước kiểm đóng ngày, không giữ bút toán kho |
+| 13 | Phiếu bán nhập tay, voucher điểm, giữ hàng (ĐG-17) | **Ngoài cổng giai đoạn đầu** (không có quầy / ca / két để đối chiếu). Sau này chỉ đưa vào phiếu lập tại cửa hàng bật Store Day **và** thu tại két cửa hàng đó (thêm tiền tố vào phạm vi, không sửa cổng) |
+| 14 | Vai trò cửa hàng trưởng (dòng 10) | **Vai trò mới**: đóng ngày (`pos:close-day`) **chỉ cửa hàng được giao** (theo phạm vi chi nhánh `bizcity.authz.branch_scope`), xem kết quả và phát hiện của ngày; **không** có quyền mở lại (`pos:close-day-reopen` giữ cho kế toán trưởng). Danh mục quyền `bizcity.authz.json` là tệp của KHUNG-ERP |
 
 Thứ tự làm sau chốt: viết ca API U30 theo từng dòng; nối mô hình BL-30 vào luồng chốt ngày của POS chỉ sau G1 + G2 (ERP10K §3).
