@@ -14,6 +14,7 @@ Tài liệu ghi **bằng chứng**, không phải kế hoạch. Mỗi dòng có 
 | 7 gói `@bizcity/*` cùng một bản, khớp bản kê đã ký | ĐẠT · LOCAL_ONLY | §2 |
 | Chữ ký bản phát hành 0.9.11 | ĐẠT (VERIFIED, hoanganh8389) · LOCAL_ONLY | §2 |
 | Diễn tập migration lõi 0.9.11 trên app main | ĐẠT (273 tệp) · LOCAL_ONLY | §3 |
+| Diễn tập migration lõi 0.9.12 (gói đã ký) trên app main <!-- [2026-12-24 09:10 PM Johnny Chu - Chu Hoàng Anh] G0-0912 — biên nhận cho 0.9.12 (kiểm toán ERP10K #6) --> | ĐẠT (277 tệp) · LOCAL_ONLY | §3 |
 | Sao lưu / khôi phục, rollback | ĐẠT · LOCAL_ONLY (CSDL diễn tập nhỏ) <!-- [2026-12-24 02:23 PM Johnny Chu - Chu Hoàng Anh] G0 — diễn tập sao lưu, khôi phục, lùi lõi --> | §5 |
 | Nền test toàn bộ trên lõi 0.9.11 | LOCAL_ONLY — có tệp đỏ sẵn | §4 |
 
@@ -46,6 +47,9 @@ node tools/migration-app-tren-ung-vien.mjs --app <repo open-ketoan> --ref origin
 ```
 
 Biên nhận `opensilk_migration_app_receipt@1` (24/12 03:20 UTC): app `10f73fe54131`, `result: ĐẠT`, `applied: 273`, kèm sha256 của 8 gói: catalog `869d6b2e`, cli `f435032a`, contracts `c3c89a6b`, module-sdk `87a81213`, platform `eaa7a37a`, server `a19e2567`, testing `97de7a4c`, web-shell `da39374d` — trùng bản kê đã ký.
+
+<!-- [2026-12-24 09:10 PM Johnny Chu - Chu Hoàng Anh] G0-0912 — biên nhận lõi 0.9.12 -->
+**Lõi 0.9.12.** Cùng lệnh, `--tgz` là 8 gói của tài sản phát hành v0.9.12 (tải về, kiểm `sha256sum -c SHA256SUMS` của bản kê đã ký: 8/8 OK), công cụ đứng ở tag `v0.9.12` (`beb33911`). Biên nhận `opensilk_migration_app_receipt@1` (24/12 14:09 UTC): app main `9ea0b3b0b1af`, `result: ĐẠT`, `applied: 277`, `coreCommit: beb33911` (lần này đúng commit của gói, vì công cụ đứng ở tag), sha256 của 8 gói: catalog `3a20cb1c`, cli `bd9ba5d3`, contracts `9d583242`, module-sdk `ed72ec2b`, platform `4fd78a35`, server `e775a0b3`, testing `9498664f`, web-shell `8c63a25f`. Sao lưu / khôi phục / lùi về 0.9.11 trên nhánh 0.9.12 ở §5. Còn thiếu cho cổng G0: CI chạy xanh trên cùng SHA (§1).
 
 Lưu ý: trường `coreCommit` của biên nhận ghi commit **nơi công cụ đang đứng** (`31f5d835`), không phải commit của gói (`0ac30307` theo bản kê). Ràng buộc thật là sha256 của gói. Lỗi nhỏ này thuộc open-silk, lane 1 sửa ở PR riêng.
 
