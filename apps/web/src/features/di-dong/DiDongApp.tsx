@@ -26,6 +26,8 @@ import { XemTonDiDong } from './XemTonDiDong';
 import { DeNghiMoiDiDong, DieuChuyenDiDong, NhanHangDiDong } from './DieuChuyenDiDong';
 // [2026-12-24 01:30 PM kiennt] NT-HT-007 — GĐ3: màn Giá bán (đóng góp)
 import { GiaBanDiDong } from './GiaBanDiDong';
+// [2026-12-24 11:45 AM kiennt] NT-HT-007 — GĐ3: màn Nhập mua (đóng góp)
+import { NhapMuaDiDong } from './NhapMuaDiDong';
 import './di-dong.css';
 
 export function DiDongApp() {
@@ -73,6 +75,7 @@ function CanDangNhap() {
       <Route path="dieu-chuyen/nhan/:id" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><NhanHangDiDong /></CanQuyenO></CanChiNhanh>} />
       <Route path="dieu-chuyen/de-nghi-moi" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><DeNghiMoiDiDong /></CanQuyenO></CanChiNhanh>} />
       <Route path="gia-ban" element={<CanChiNhanh><CanQuyenO ma="gia-ban"><GiaBanDiDong /></CanQuyenO></CanChiNhanh>} />
+      <Route path="nhap-mua" element={<CanChiNhanh><CanQuyenO ma="nhap-mua"><NhapMuaDiDong /></CanQuyenO></CanChiNhanh>} />
       <Route path=":ma" element={<CanChiNhanh><ManDiDong /></CanChiNhanh>} />
       <Route path="*" element={<ManChiMayTinh />} />
     </Routes>

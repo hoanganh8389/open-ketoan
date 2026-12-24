@@ -160,3 +160,19 @@ div.dd-nhan-ten { cursor: default; }
 .dd-dong-so:disabled { cursor: default; }
 .dd-tam { position: fixed; inset: 0; z-index: 40; background: rgba(15,23,42,.45); display: flex; align-items: flex-end; justify-content: center; }
 .dd-tam-than { width: 100%; max-width: 560px; background: #fff; border-radius: 18px 18px 0 0; padding: 18px 16px calc(env(safe-area-inset-bottom) + 16px); display: flex; flex-direction: column; gap: 10px; max-height: 90dvh; overflow: auto; }
+
+/* [2026-12-24 11:45 AM kiennt] NT-HT-007 — GĐ3: màn Nhập mua — hàng chọn NCC / thông tin, nút − số +, khối tổng tiền (đóng góp) */
+.dd-nm-hang { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 8px 0; cursor: pointer; border-top: 1px solid #eef2f7; }
+.dd-nm-hang:first-of-type { border-top: 0; }
+.dd-nm-hang span { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--dd-phu); min-width: 0; }
+.dd-nm-hang b { font-size: 15px; color: var(--dd-chu); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.dd-nm-hang i { font-style: normal; font-size: 22px; color: var(--dd-phu); }
+.dd-nm-so { display: flex; align-items: center; gap: 4px; flex: none; }
+.dd-nm-so .dd-nut-nho { min-width: 40px; justify-content: center; padding: 0; font-size: 18px; }
+.dd-nm-so input { width: 56px; min-height: 40px; text-align: center; border: 1px solid var(--dd-vien); border-radius: 8px; font-size: 16px; color: var(--dd-chu); }
+.dd-nm-tong { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--dd-phu); }
+.dd-nm-tong b { font-size: 16px; color: var(--dd-chu); }
+.dd-nm-loi { margin: 0; padding-left: 18px; }
+.dd-form label.dd-nm-chon { flex-direction: row; align-items: center; gap: 10px; font-size: 14px; color: var(--dd-chu); }
+.dd-form label.dd-nm-chon input { width: 22px; min-height: 22px; flex: none; }
+div.dd-chan-ngang { display: flex; gap: 8px; }
