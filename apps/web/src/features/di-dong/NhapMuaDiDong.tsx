@@ -22,7 +22,7 @@ import { ChonThue } from '@/lib/thueGtgt';
 import { defaultKhoOf, useKho } from '@/components/phieu-hang/ChonKho';
 import { P, lastUsed, purchaseApi, type StoredDoc } from '@/phan-he/mua-hang/du-lieu';
 import { quyenCua, useChuDiDong } from './khung';
-import { DauMan, laKhongQuyen, useCauLoi, useTenCn } from './KhungMan';
+import { DauMan, TamDuoi, laKhongQuyen, useCauLoi, useTenCn } from './KhungMan';
 import { OMaHang } from './OMaHang';
 import { boDong, dienDong, doiDong, dongCoSan, kiemNhap, thanNhap, themDong, tienDong, tongNhap, type DauPhieu, type DongNhap, type MatHangDm } from './nhapMua';
 
@@ -187,8 +187,7 @@ function ChonNcc({ onChon, onDong }: { onChon: (x: Ncc) => void; onDong: () => v
   const [tim, setTim] = useState('');
   const q = useQuery({ queryKey: ['dd-nm', 'ncc', tim.trim()], queryFn: () => api.get<Ncc[]>('/api/v1/partners', { search: tim.trim(), kind: 'supplier', status: 'active', pageSize: 30 }), staleTime: 60_000 });
   return (
-    <div className="dd-tam" role="dialog" aria-modal="true" aria-label={t('didong:nm.chon_ncc')}>
-      <div className="dd-tam-than">
+    <TamDuoi nhan={t('didong:nm.chon_ncc')}>
         <b className="dd-xt-ten">{t('didong:nm.chon_ncc')}</b>
         <div className="dd-form"><input autoFocus value={tim} placeholder={t('didong:nm.tim_ncc')} aria-label={t('didong:nm.tim_ncc')} onChange={(e) => setTim(e.target.value)} /></div>
         {q.isLoading && <p className="dd-mo">{t('didong:dang_tai')}</p>}
@@ -200,8 +199,7 @@ function ChonNcc({ onChon, onDong }: { onChon: (x: Ncc) => void; onDong: () => v
         </ul>
         {q.isSuccess && !q.data.length && <p className="dd-mo">{t('didong:nm.khong_thay_ncc')}</p>}
         <button type="button" className="dd-nut dd-nut-phu" onClick={onDong}>{t('didong:gb.huy')}</button>
-      </div>
-    </div>
+    </TamDuoi>
   );
 }
 
@@ -213,8 +211,7 @@ function ThongTin({ dau, khoCn, coDong, onDong, onLuu }: { dau: DauPhieu; khoCn:
   const ra: DauPhieu = { ...x, invoice: coHd ? hd : undefined };
   const loi = !/^\d{4}-\d{2}-\d{2}$/.test(x.docDate) ? t('didong:nm.loi_ngay') : coHd && (!hd.no.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(hd.date)) ? t('didong:nm.loi_hoa_don') : undefined;
   return (
-    <div className="dd-tam" role="dialog" aria-modal="true" aria-label={t('didong:nm.thong_tin')}>
-      <div className="dd-tam-than">
+    <TamDuoi nhan={t('didong:nm.thong_tin')}>
         <b className="dd-xt-ten">{t('didong:nm.thong_tin')}</b>
         <div className="dd-form">
           <label><span>{t('didong:nm.ngay_ht')}</span><input type="date" value={x.docDate} onChange={(e) => setX({ ...x, docDate: e.target.value })} /></label>
@@ -245,8 +242,7 @@ function ThongTin({ dau, khoCn, coDong, onDong, onLuu }: { dau: DauPhieu; khoCn:
           <button type="button" className="dd-nut dd-nut-phu" onClick={onDong}>{t('didong:gb.huy')}</button>
           <button type="button" className="dd-nut" disabled={!!loi} title={loi} onClick={() => onLuu(ra)}>{t('didong:nm.xong')}</button>
         </div>
-      </div>
-    </div>
+    </TamDuoi>
   );
 }
 
@@ -257,8 +253,7 @@ function SuaDong({ dong, gia, ngay, onDong, onDoiDonVi, onLuu, onBo }: { dong: D
   const gia1 = soNhap(x.price);
   const loi = Number.isNaN(gia1) || gia1 < 0 ? t('didong:gb.loi_gia') : dong.lineType === 'buy' && !x.taxCode ? t('didong:nm.loi_chua_thue') : undefined;
   return (
-    <div className="dd-tam" role="dialog" aria-modal="true" aria-label={dong.name}>
-      <div className="dd-tam-than">
+    <TamDuoi nhan={dong.name}>
         <b className="dd-xt-ten">{dong.name}</b>
         <p className="dd-mo">{dong.sku}{dong.lineType !== 'buy' ? ` · ${t('didong:nm.hang_tang')}` : ''}</p>
         <div className="dd-form">
@@ -283,7 +278,6 @@ function SuaDong({ dong, gia, ngay, onDong, onDoiDonVi, onLuu, onBo }: { dong: D
           <button type="button" className="dd-nut dd-nut-phu" onClick={onDong}>{t('didong:gb.huy')}</button>
           <button type="button" className="dd-nut" disabled={!!loi} title={loi} onClick={() => onLuu({ ...(dong.lineType === 'buy' ? { price: gia1, taxCode: x.taxCode } : {}), lotNo: x.lotNo.trim() || undefined, expDate: x.expDate || undefined })}>{t('didong:nm.xong')}</button>
         </div>
-      </div>
-    </div>
+    </TamDuoi>
   );
 }

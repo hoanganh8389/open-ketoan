@@ -90,6 +90,7 @@ export function QuetCamera({ onMa, onDong }: { onMa: (ma: string) => void; onDon
         let ma: string | null = null;
         if (v.readyState >= 2 && v.videoWidth) {
           if (boDoc) {
+            // nuot-loi: một khung hình đọc lỗi thì bỏ qua, vòng sau đọc khung kế tiếp
             const ds = await boDoc.detect(v).catch(() => []);
             ma = ds[0]?.rawValue?.trim() || null;
           } else {
@@ -125,6 +126,7 @@ export function QuetCamera({ onMa, onDong }: { onMa: (ma: string) => void; onDon
   }, []);
 
   return (
+    // vf-ngoai-le: lớp camera toàn màn của app điện thoại /m (video + khung ngắm) — hộp thoại chung không chứa được video toàn màn
     <div className="dd-quet" role="dialog" aria-modal="true" aria-label={t('didong:qm.tieu_de')}>
       <video ref={video} className="dd-quet-video" playsInline muted />
       <div className="dd-quet-khung" aria-hidden="true"><span /></div>

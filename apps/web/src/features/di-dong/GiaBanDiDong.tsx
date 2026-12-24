@@ -14,7 +14,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { money } from '@/lib/format';
 import { quyenCua, useChuDiDong } from './khung';
-import { DauMan, useCauLoi, useTenCn } from './KhungMan';
+import { DauMan, TamDuoi, useCauLoi, useTenCn } from './KhungMan';
 import { OMaHang } from './OMaHang';
 import { bangCuaShop, docGia, dongTheoMa, donViCuaMa, locDongGia, thanGhiGia, type BangGia, type DongGia } from './giaBan';
 
@@ -95,8 +95,7 @@ function SuaGia({ bang, donVi, onDong, onXong }: { bang: BangGia; donVi: DongGia
   if (!r) return null;
   const lyDo = gia === null ? t('didong:gb.loi_gia') : gia === r.price ? t('didong:gb.loi_trung') : undefined;
   return (
-    <div className="dd-tam" role="dialog" aria-modal="true" aria-label={r.name}>
-      <div className="dd-tam-than">
+    <TamDuoi nhan={r.name}>
         <b className="dd-xt-ten">{r.name}</b>
         <p className="dd-mo">{r.sku} · {bang.name} · {r.price !== null ? t('didong:gb.gia_hien_tai', { gia: money(r.price), dvt: r.unit }) : t('didong:gb.chua_co_gia')}</p>
         <div className="dd-form">
@@ -118,7 +117,6 @@ function SuaGia({ bang, donVi, onDong, onXong }: { bang: BangGia; donVi: DongGia
           <button type="button" className="dd-nut dd-nut-phu" onClick={onDong}>{t('didong:gb.huy')}</button>
           <button type="button" className="dd-nut" disabled={!!lyDo || m.isPending} title={m.isPending ? t('didong:chung.dang_ghi') : lyDo} onClick={() => m.mutate()}>{t('didong:gb.ghi_gia')}</button>
         </div>
-      </div>
-    </div>
+    </TamDuoi>
   );
 }

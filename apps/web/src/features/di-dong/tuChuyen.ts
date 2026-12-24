@@ -42,6 +42,7 @@ export function thietBiNay(): ThietBi {
 const doc = (): boolean => { try { return localStorage.getItem(KHOA_MAY_TINH) === '1'; } catch { return false; } };
 /** Ghi / bỏ ghi nhớ dùng bản máy tính (trình duyệt chặn lưu thì thôi: chỉ mất phần nhớ). */
 export function nhoBanMayTinh(co: boolean): void {
+  // nuot-loi: trình duyệt chặn lưu (chế độ riêng tư) thì chỉ mất phần nhớ, vẫn dùng bình thường
   try { if (co) localStorage.setItem(KHOA_MAY_TINH, '1'); else localStorage.removeItem(KHOA_MAY_TINH); } catch { /* trình duyệt chặn lưu */ }
 }
 
