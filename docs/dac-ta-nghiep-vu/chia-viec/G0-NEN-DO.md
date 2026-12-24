@@ -14,7 +14,7 @@ Tài liệu ghi **bằng chứng**, không phải kế hoạch. Mỗi dòng có 
 | 7 gói `@bizcity/*` cùng một bản, khớp bản kê đã ký | ĐẠT · LOCAL_ONLY | §2 |
 | Chữ ký bản phát hành 0.9.11 | ĐẠT (VERIFIED, hoanganh8389) · LOCAL_ONLY | §2 |
 | Diễn tập migration lõi 0.9.11 trên app main | ĐẠT (273 tệp) · LOCAL_ONLY | §3 |
-| Sao lưu / khôi phục, rollback | CHƯA CHẠY | §5 |
+| Sao lưu / khôi phục, rollback | ĐẠT · LOCAL_ONLY (CSDL diễn tập nhỏ) <!-- [2026-12-24 02:23 PM Johnny Chu - Chu Hoàng Anh] G0 — diễn tập sao lưu, khôi phục, lùi lõi --> | §5 |
 | Nền test toàn bộ trên lõi 0.9.11 | LOCAL_ONLY — có tệp đỏ sẵn | §4 |
 
 ## 1. CI
@@ -67,7 +67,23 @@ Ba tệp **mới đỏ trên main** giữa `426c3e8c` và `5a171041` (đo trên 
 
 Danh sách đầy đủ ~89 tệp đỏ sẵn là nợ có từ trước; không quy về một PR. Khi CI chạy lại được, CI là nguồn chuẩn thay bảng này.
 
-## 5. Chưa làm
+## 5. Sao lưu, khôi phục, lùi lõi <!-- [2026-12-24 02:23 PM Johnny Chu - Chu Hoàng Anh] G0 — diễn tập 24/12 -->
 
-- Sao lưu → khôi phục → chạy lại migration trên bản khôi phục; rollback ghim về 0.9.9: **CHƯA CHẠY**.
-- Bản lõi tối ưu 10K (0.9.12): đang đo Trust, chưa phát hành; khi phát hành chạy lại §2–§3 với gói mới, không ghim `main` hay gói lẫn bản.
+Diễn tập trên máy dev, bộ `docker compose` riêng (chỉ service `db`, project `g0bk`), dùng đúng kịch bản vận hành. Mã: nhánh nâng lõi 0.9.12 (`2cffc5350`, main `497e8234f` + ghim 0.9.12). Dữ liệu: seed rồi dữ liệu do test BL-03, L1-13, BL-30 ghi qua cửa nạp — **nhỏ** (3 đơn vị, 58 bút toán, 146 dòng sổ, 10 lần thu), không phải số đo dung lượng thật.
+
+| Bước | Lệnh | Kết quả |
+|---|---|---|
+| Mốc trước | đếm + md5 theo id: `ledger_entries`, `money_collections`, `schema_migrations` (280), số bảng (187) | ghi lại |
+| Sao lưu | `./scripts/sao-luu.sh` | ĐẠT — 320 KB, 156 bảng, có sổ cái (tự kiểm) |
+| Khôi phục thử | `./scripts/khoi-phuc-thu.sh <tệp>` | ĐẠT — sổ cân (Nợ = Có = 38.800.000), CSDL tạm đã xoá |
+| Khôi phục thật | `./scripts/sao-luu.sh --khoi-phuc <tệp>` | ĐẠT — CSDL cũ giữ ở `ketoan_truoc_khoi_phuc_<giờ>`; đếm + md5 khớp mốc trước |
+| Chạy lại migration | `npm run db:migrate` (lõi 0.9.12) | "đã mới nhất"; 0031/0033/0034 hoãn như thiết kế |
+| Lùi lõi về 0.9.11 | `npm run db:migrate` từ image main (lõi 0.9.11) trên cùng CSDL | "đã mới nhất"; đếm + md5 khớp mốc trước |
+
+Lùi lõi 0.9.12 → 0.9.11 không cần khôi phục: 0.9.12 không có migration lõi mới, chỉ đổi ghim. Lùi qua một bản CÓ migration mới thì phải khôi phục bản sao lưu trước khi nâng (`docs/ops/SAO-LUU-KHOI-PHUC.md` §6).
+
+Chưa làm: tệp đính kèm (`apps/api/data`) không được diễn tập vì không chạy service `api`; đo thời gian với CSDL cỡ thật.
+
+## 6. Chưa làm
+
+- Bản lõi 0.9.12 đã phát hành (open-silk v0.9.12, ký, VERIFIED); nhánh nâng lõi đang chạy bộ test đầy đủ — khi vào main chạy lại §2–§3 với gói mới.
