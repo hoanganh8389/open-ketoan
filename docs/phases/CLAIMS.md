@@ -1,4 +1,5 @@
 # Việc đang có người nhận (giữ chỗ)
+<!-- [2026-12-24 06:11 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-4 — trả chỗ: G7 xong (feat/sb-sinh-dung-4): 5 ca có tệp đổi sau lần chạy thành CŨ (UAT30, 33, 47, 66, L2-C02); bỏ qua commit ghi chính lần chạy -->
 <!-- [2026-12-24 06:02 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-3 — trả chỗ: G4 xong (feat/sb-sinh-dung-3): 7 ca UAT chỉ có test thuần thành MÔ HÌNH (UAT21, 23, 34, 67, 69, 72, 81) -->
 <!-- [2026-12-24 05:56 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-2 — trả chỗ: scoreboard đợt hai xong (feat/sb-sinh-dung-2): G6 ca lõi lệch bản ghim là CŨ, --junit từ chối bản lõi khác bản ghim; G2 bằng chứng ghi SHA + nhánh + cây sạch/bẩn + bản lõi -->
 <!-- [2026-12-24 05:56 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1 — trả chỗ: một ghế cho mỗi lần ghi xong (feat/yc-l1-bl23-1-mot-ghe), 7/7 ca G; trả `quyen-chi-nhanh.ts` cho HT12 -->
