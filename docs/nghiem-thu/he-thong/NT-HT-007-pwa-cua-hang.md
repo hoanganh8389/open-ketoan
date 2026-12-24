@@ -7,7 +7,7 @@
 | Màn hình | Mới: /m (đăng nhập, chọn chi nhánh, trang chủ) và 5 màn điện thoại. Lấy theo: ACC83 / ACC83N / KHO05 (xem tồn), MH11 (nhập mua), KHO01 / KHO04 (điều chuyển), DM14 (giá bán), BH18 (CTKM) |
 | Bộ phận yêu cầu | Vận hành cửa hàng: nhân viên cửa hàng, thủ kho, quản lý cửa hàng |
 | Ngày tạo | 24/12/2026 |
-| Trạng thái | Chờ nghiệm thu — GĐ1 (#2572), GĐ2 (#2578), GĐ3 gộp GĐ3–7 (#2593), sửa nút Gửi duyệt CTKM (#2598), bổ sung trang chủ (#2607), danh sách và chi tiết phiếu (#2617) đều vào dev, mã chưa lên main <!-- [2026-12-24 03:13 PM kiennt] NT-HT-007 — danh sách và chi tiết phiếu vào dev (đóng góp) --> <!-- [2026-12-24 02:19 PM kiennt] NT-HT-007 — bổ sung trang chủ vào dev (đóng góp) --> <!-- [2026-12-24 12:02 PM kiennt] NT-HT-007 — GĐ3 vào dev, hết giai đoạn (đóng góp) --> <!-- [2026-12-24 10:24 AM kiennt] NT-HT-007 — GĐ1 vào dev (đóng góp) --> <!-- [2026-12-24 10:05 AM kiennt] NT-HT-007 — bộ phận yêu cầu chốt phiếu (đóng góp) --> |
+| Trạng thái | Chờ nghiệm thu — GĐ1 (#2572), GĐ2 (#2578), GĐ3 gộp GĐ3–7 (#2593), sửa nút Gửi duyệt CTKM (#2598), bổ sung trang chủ (#2607), danh sách và chi tiết phiếu (#2617), hướng dẫn cài trên iPhone (#2625) đều vào dev, mã chưa lên main <!-- [2026-12-24 03:48 PM kiennt] NT-HT-007 — hướng dẫn cài trên iPhone vào dev (đóng góp) --> <!-- [2026-12-24 03:13 PM kiennt] NT-HT-007 — danh sách và chi tiết phiếu vào dev (đóng góp) --> <!-- [2026-12-24 02:19 PM kiennt] NT-HT-007 — bổ sung trang chủ vào dev (đóng góp) --> <!-- [2026-12-24 12:02 PM kiennt] NT-HT-007 — GĐ3 vào dev, hết giai đoạn (đóng góp) --> <!-- [2026-12-24 10:24 AM kiennt] NT-HT-007 — GĐ1 vào dev (đóng góp) --> <!-- [2026-12-24 10:05 AM kiennt] NT-HT-007 — bộ phận yêu cầu chốt phiếu (đóng góp) --> |
 | Trụ cột / tiêu chí | không |
 | Thiết kế | Canvas "PWA kho – mua – giá: 5 màn trên điện thoại": 19 bảng vẽ (đăng nhập, chọn chi nhánh, trang chủ, 5 màn, thông tin phiếu nhập mua, CTKM 4 bước × 8 loại) |
 
@@ -73,8 +73,8 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (g�
 | | |
 |---|---|
 | Ngày chạy | 24/12/2026 (cả ba giai đoạn và các phần bổ sung) |
-| Bản code (commit) | b162790f (#2617 vào dev, gồm GĐ1–3 và các phần bổ sung) |
-| Test tự động | 92/92 ở apps/web/src/features/di-dong (tệp ở dev, chưa lên main) |
+| Bản code (commit) | 680f56e5 (#2625 vào dev, gồm GĐ1–3 và các phần bổ sung) |
+| Test tự động | 94/94 ở apps/web/src/features/di-dong (tệp ở dev, chưa lên main) |
 | Tiêu chí lên mức | không đổi mức — giao diện, không đổi nghiệp vụ |
 
 <!-- [2026-12-24 10:24 AM kiennt] NT-HT-007 — kết quả chạy GĐ1 (đóng góp) -->
@@ -143,6 +143,18 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ3 (g�
 | Lỗi tìm thấy — CTKM chọn Chủ nhật | lưu được | điện thoại ghi thứ 0, máy chủ nhận 1–7 → sửa ghi 7 | sửa | có từ GĐ3 |
 | Lỗi tìm thấy — mở lại nháp có số lẻ | 2,5% giữ 2,5% | đọc thành 25 → sửa trên điện thoại | sửa | form BH18 trên máy tính có thể cùng lỗi (mới đọc mã, chưa chạy thử), chưa sửa |
 
+<!-- [2026-12-24 03:48 PM kiennt] NT-HT-007 — kết quả chạy phần hướng dẫn cài trên iPhone (đóng góp) -->
+**Hướng dẫn cài trên iPhone** — chạy 24/12/2026 trên máy, mã 680f56e5 (#2625 vào dev). Test tự động: nt-ht-007-cai-app 9/9 (tệp ở dev, chưa lên main). Xem trên trình duyệt máy tính khổ điện thoại, giả lập loại máy; **chưa thử trên iPhone và Android thật**.
+
+| Mục | Mong đợi | Phần mềm | Chênh | Giải thích |
+|---|---|---|---|---|
+| Safari iOS 26 trở lên | chỉ đúng chỗ bấm | ⋯ ở góc dưới bên phải → Chia sẻ → Thêm vào MH chính → Thêm; mũi tên ở góc dưới bên phải | — | chờ thử máy thật: vị trí mũi tên, tên nút khớp menu |
+| Safari iOS cũ hơn | chỉ đúng chỗ bấm | Chia sẻ ở thanh dưới → Thêm vào MH chính → Thêm; mũi tên ở giữa đáy trang | — | chờ thử máy thật |
+| iPad, không rõ phiên bản | không bị kẹt | chỉ cả hai cách tìm nút Chia sẻ, không có mũi tên | 0 | |
+| Chrome trên iPhone | mở bằng Safari | nhắc mở bằng Safari, có nút Chép đường dẫn | 0 | |
+| Tên nút, hình nút | máy tiếng Anh vẫn hiểu | tên tiếng Việt kèm tiếng Anh, hình nút ở bước 1 và 2 | thêm | người dùng yêu cầu 24/12 |
+| Android | như cũ | nút Cài app không đổi; câu hướng dẫn thêm tên tiếng Anh | 0 | chưa bấm lại nút trên máy thật |
+
 Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật ketoan.otchuong.com); máy local http mở được /m nhưng không cài.
 
 ## 8. Biên bản nghiệm thu
@@ -163,3 +175,4 @@ Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật
 | 24/12/2026 | Thêm phần danh sách và chi tiết phiếu (Nhập mua, Điều chuyển, CTKM) và làm các màn /m đúng bản vẽ |
 | 24/12/2026 | Danh sách và chi tiết phiếu vào dev (#2617): Nhập mua và CTKM mở ra danh sách, xem chi tiết, nháp sửa tiếp; Điều chuyển xem chi tiết phiếu đã xuất và đề nghị; chỉnh các màn /m theo bản vẽ; sửa lỗi CTKM chọn Chủ nhật và số lẻ khi mở lại nháp |
 | 24/12/2026 | Thêm phần hướng dẫn cài app trên iPhone: chỉ chỗ bấm theo phiên bản iOS |
+| 24/12/2026 | Hướng dẫn cài trên iPhone vào dev (#2625): các bước theo bản Safari, hình nút, tên nút Việt và Anh; chờ thử trên máy thật |
