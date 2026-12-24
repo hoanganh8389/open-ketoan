@@ -1,4 +1,5 @@
 // @bizcity-layer D modules/ke-toan
+// [2026-12-24 05:50 PM Nguyễn Văn Thủy] LOAI-TRU — cân đối phát sinh, công nợ đối tượng: tuỳ chọn loại trừ nội bộ khi phạm vi từ 2 chi nhánh (đóng góp)
 // [2026-10-31 10:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-012 — về phan-he/ke-toan/reports; documentChecks lấy từ Kernel qua kernel/public.ts
 /**
  * Tính báo cáo từ số liệu repository.
@@ -24,6 +25,7 @@ import { cashBalances, cashItems, postingSummary, taxSummary, type PostingSummar
 import { cashFlow, cashJournal, purchaseJournal, salesJournal, voucherListing } from './journals.js';
 import { aging, expenseByDimension, profitByContract, type ExpenseGroup, agingByDue, debtByTerm } from './control-reports.js';
 import { debtByEmployee, debtByItem } from './debt-reports.js';
+import { loaiTruBaoCao, type SoLoaiTru } from '../loai-tru-noi-bo.js';
 
 /** Một dòng của báo cáo thuế ra / thuế vào. */
 /** Một dòng bảng kê thuế: một mặt hàng của hoá đơn (hoặc cả hoá đơn theo thuế suất khi cộng gộp — itemName = tên dòng đầu, itemCount = số dòng). */
@@ -109,88 +111,138 @@ export function cashColumnOf(direction: 'in' | 'out', counterAccounts: string): 
   return 'out_other';
 }
 
+// [2026-12-24 05:50 PM Nguyễn Văn Thủy] LOAI-TRU — ô "Loại trừ nội bộ" của cân đối phát sinh và công nợ đối tượng khi xem từ 2 chi nhánh: Cộng | Loại trừ | Tổng hợp (đóng góp)
+const SO_KEYS = ['openingDebit', 'openingCredit', 'debit', 'credit', 'closingDebit', 'closingCredit'] as const;
+type SoBang = Record<(typeof SO_KEYS)[number], number>;
+/** Tóm tắt loại trừ của phạm vi: applied = có loại (phạm vi từ 2 chi nhánh); matched = số đã loại; unmatched / inTransit = chênh không tự cân. */
+export interface TomTatLoaiTru { applied: boolean; matched: number; unmatched: number; inTransit: number; pairs: number }
+
+/** Trừ số loại trừ (xu) khỏi số dư thô. Khoá loại trừ = TK|đối tượng|chi nhánh; không tách chi nhánh thì cộng các chi nhánh lại. */
+function truLoaiTru(raw: BalanceRow[], lt: Map<string, SoLoaiTru>, keyOf: (r: BalanceRow) => string, byBranch: boolean): BalanceRow[] {
+  const m = new Map<string, SoLoaiTru>();
+  for (const [k, v] of lt) {
+    const kk = byBranch ? k : k.split('|').slice(0, 2).join('|');
+    const c = m.get(kk) ?? { o: 0, d: 0, c: 0 };
+    c.o += v.o; c.d += v.d; c.c += v.c;
+    m.set(kk, c);
+  }
+  return raw.map((r) => {
+    const k = keyOf(r);
+    const e = m.get(k);
+    if (!e) return r;
+    m.delete(k);
+    const bot = (v: string, x: number) => String(fromCents(toCents(toNumber(v)) - x));
+    return { ...r, opening: bot(r.opening, e.o), debit: bot(r.debit, e.d), credit: bot(r.credit, e.c) };
+  });
+}
+
+/** Gắn cột Loại trừ / Tổng hợp vào từng dòng (dòng gốc giữ là Cộng) và dòng tổng; phạm vi một chi nhánh thì chỉ trả tóm tắt applied = false. */
+async function themLoaiTru<T extends { rows: SoBang[]; totals: SoBang }>(
+  auth: AuthContext, q: { from: string; to: string; branchCodes?: string[] }, out: T, tinhLai: (lt: Map<string, SoLoaiTru>) => T, keyOf: (r: T['rows'][number]) => string,
+) {
+  const lt = await loaiTruBaoCao(auth.tenantId, q);
+  const tt: TomTatLoaiTru = { applied: lt.applied, matched: lt.matched, unmatched: lt.unmatched, inTransit: lt.inTransit, pairs: lt.pairs };
+  const pick = (b?: SoBang) => Object.fromEntries(SO_KEYS.map((k) => [k, b?.[k] ?? 0])) as SoBang;
+  const tru = (a: SoBang, b?: SoBang) => Object.fromEntries(SO_KEYS.map((k) => [k, fromCents(toCents(a[k]) - toCents(b?.[k] ?? 0))])) as SoBang;
+  const th = lt.applied && lt.byKey.size ? tinhLai(lt.byKey) : out;
+  const thBy = new Map(th.rows.map((r) => [keyOf(r), r]));
+  return {
+    ...out,
+    rows: out.rows.map((r) => { const t = thBy.get(keyOf(r)); return { ...r, loaiTru: tru(r, t), tongHop: pick(t) }; }),
+    totals: { ...out.totals, loaiTru: tru(out.totals, th.totals), tongHop: pick(th.totals) },
+    loaiTruNoiBo: tt,
+  };
+}
+
+/** Cộng số dư thành bảng cân đối số phát sinh (tài khoản chi tiết, tách theo đối tượng, cuộn lên tài khoản mẹ). */
+function canDoi(raw: BalanceRow[], accounts: Map<string, Account>, postingOnly?: boolean): { rows: TrialBalanceRow[]; totals: Omit<TrialBalanceRow, 'code' | 'name' | 'level' | 'isPosting'> } {
+  // 1. Cộng theo tài khoản chi tiết; tài khoản theo dõi đối tượng thì tách dư theo từng đối tượng.
+  const leaf = new Map<string, Cents>();
+  for (const r of raw) {
+    const acc = accounts.get(r.account_code);
+    const opening = toCents(toNumber(r.opening));
+    const d = toCents(toNumber(r.debit));
+    const c = toCents(toNumber(r.credit));
+    const [od, oc] = split(opening);
+    const [cd, cc] = split(opening + d - c);
+    const cur = leaf.get(r.account_code) ?? zero();
+    if (tracksPartner(acc)) {
+      add(cur, { od, oc, d, c, cd, cc });
+    } else {
+      // Không theo dõi đối tượng: cộng ròng, tách bên ở bước sau.
+      cur.od += opening; cur.d += d; cur.c += c;
+    }
+    leaf.set(r.account_code, cur);
+  }
+  for (const [code, v] of leaf) {
+    if (tracksPartner(accounts.get(code))) continue;
+    const net = v.od;
+    [v.od, v.oc] = split(net);
+    [v.cd, v.cc] = split(net + v.d - v.c);
+  }
+
+  // 2. Cuộn lên tài khoản mẹ.
+  const all = new Map<string, Cents>();
+  for (const [code, v] of leaf) {
+    let cur: string | null | undefined = code;
+    const guard = new Set<string>();
+    while (cur && !guard.has(cur)) {
+      guard.add(cur);
+      const acc = all.get(cur) ?? zero();
+      add(acc, v);
+      all.set(cur, acc);
+      cur = accounts.get(cur)?.parent_code;
+    }
+  }
+
+  const rows: TrialBalanceRow[] = [...all.entries()]
+    .map(([code, v]) => {
+      const a = accounts.get(code);
+      return {
+        code,
+        name: a?.name ?? '(chưa khai báo)',
+        level: a?.level ?? 1,
+        isPosting: a?.is_posting ?? true,
+        openingDebit: fromCents(v.od),
+        openingCredit: fromCents(v.oc),
+        debit: fromCents(v.d),
+        credit: fromCents(v.c),
+        closingDebit: fromCents(v.cd),
+        closingCredit: fromCents(v.cc),
+      };
+    })
+    .filter((r) => !postingOnly || r.isPosting)
+    .filter((r) => r.openingDebit || r.openingCredit || r.debit || r.credit || r.closingDebit || r.closingCredit)
+    .sort((a, b) => a.code.localeCompare(b.code));
+
+  // Dòng tổng = tổng các tài khoản cấp 1.
+  const totals = zero();
+  for (const [code, v] of all) if (!accounts.get(code)?.parent_code) add(totals, v);
+  return {
+    rows,
+    totals: {
+      openingDebit: fromCents(totals.od),
+      openingCredit: fromCents(totals.oc),
+      debit: fromCents(totals.d),
+      credit: fromCents(totals.c),
+      closingDebit: fromCents(totals.cd),
+      closingCredit: fromCents(totals.cc),
+    },
+  };
+}
+
 export const reportService = {
   /** Bảng cân đối số phát sinh. */
-  async trialBalance(auth: AuthContext, q: { from: string; to: string; branchCodes?: string[]; account?: string; postingOnly?: boolean }): Promise<{ rows: TrialBalanceRow[]; totals: Omit<TrialBalanceRow, 'code' | 'name' | 'level' | 'isPosting'> }> {
+  async trialBalance(auth: AuthContext, q: { from: string; to: string; branchCodes?: string[]; account?: string; postingOnly?: boolean; loaiTruNoiBo?: boolean }) {
     const { branchIds } = await resolveScope(auth, q.branchCodes);
     const [raw, accounts] = await Promise.all([
       reportRepository.balances(db, { tenantId: auth.tenantId, from: q.from, to: q.to, branchIds, accountPrefix: q.account }),
       accountRepository.mapByCode(db, auth.tenantId),
     ]);
 
-    // 1. Cộng theo tài khoản chi tiết; tài khoản theo dõi đối tượng thì tách dư theo từng đối tượng.
-    const leaf = new Map<string, Cents>();
-    for (const r of raw) {
-      const acc = accounts.get(r.account_code);
-      const opening = toCents(toNumber(r.opening));
-      const d = toCents(toNumber(r.debit));
-      const c = toCents(toNumber(r.credit));
-      const [od, oc] = split(opening);
-      const [cd, cc] = split(opening + d - c);
-      const cur = leaf.get(r.account_code) ?? zero();
-      if (tracksPartner(acc)) {
-        add(cur, { od, oc, d, c, cd, cc });
-      } else {
-        // Không theo dõi đối tượng: cộng ròng, tách bên ở bước sau.
-        cur.od += opening; cur.d += d; cur.c += c;
-      }
-      leaf.set(r.account_code, cur);
-    }
-    for (const [code, v] of leaf) {
-      if (tracksPartner(accounts.get(code))) continue;
-      const net = v.od;
-      [v.od, v.oc] = split(net);
-      [v.cd, v.cc] = split(net + v.d - v.c);
-    }
-
-    // 2. Cuộn lên tài khoản mẹ.
-    const all = new Map<string, Cents>();
-    for (const [code, v] of leaf) {
-      let cur: string | null | undefined = code;
-      const guard = new Set<string>();
-      while (cur && !guard.has(cur)) {
-        guard.add(cur);
-        const acc = all.get(cur) ?? zero();
-        add(acc, v);
-        all.set(cur, acc);
-        cur = accounts.get(cur)?.parent_code;
-      }
-    }
-
-    const rows: TrialBalanceRow[] = [...all.entries()]
-      .map(([code, v]) => {
-        const a = accounts.get(code);
-        return {
-          code,
-          name: a?.name ?? '(chưa khai báo)',
-          level: a?.level ?? 1,
-          isPosting: a?.is_posting ?? true,
-          openingDebit: fromCents(v.od),
-          openingCredit: fromCents(v.oc),
-          debit: fromCents(v.d),
-          credit: fromCents(v.c),
-          closingDebit: fromCents(v.cd),
-          closingCredit: fromCents(v.cc),
-        };
-      })
-      .filter((r) => !q.postingOnly || r.isPosting)
-      .filter((r) => r.openingDebit || r.openingCredit || r.debit || r.credit || r.closingDebit || r.closingCredit)
-      .sort((a, b) => a.code.localeCompare(b.code));
-
-    // Dòng tổng = tổng các tài khoản cấp 1.
-    const totals = zero();
-    for (const [code, v] of all) if (!accounts.get(code)?.parent_code) add(totals, v);
-    return {
-      rows,
-      totals: {
-        openingDebit: fromCents(totals.od),
-        openingCredit: fromCents(totals.oc),
-        debit: fromCents(totals.d),
-        credit: fromCents(totals.c),
-        closingDebit: fromCents(totals.cd),
-        closingCredit: fromCents(totals.cc),
-      },
-    };
+    const out = canDoi(raw, accounts, q.postingOnly);
+    if (!q.loaiTruNoiBo) return out;
+    return themLoaiTru(auth, q, out, (lt) => canDoi(truLoaiTru(raw, lt, (r) => `${r.account_code}|${r.partner_id}`, false), accounts, q.postingOnly), (r) => r.code);
   },
 
   /**
@@ -616,7 +668,7 @@ export const reportService = {
    * Mỗi (tài khoản, đối tượng[, chi nhánh]) một dòng: dư đầu, phát sinh, dư cuối; dư Nợ / dư Có của từng
    * đối tượng bù trừ thành một bên, không bù trừ giữa các đối tượng. Kèm dòng cộng theo tài khoản.
    */
-  async partnerBalances(auth: AuthContext, q: { account?: string; from: string; to: string; branchCodes?: string[]; hideZero?: boolean; byBranch?: boolean }) {
+  async partnerBalances(auth: AuthContext, q: { account?: string; from: string; to: string; branchCodes?: string[]; hideZero?: boolean; byBranch?: boolean; loaiTruNoiBo?: boolean }) {
     const { branchIds } = await resolveScope(auth, q.branchCodes);
     const accounts = await accountRepository.mapByCode(db, auth.tenantId);
     const tracked = q.account ? undefined : [...accounts.values()].filter((a) => tracksPartner(a)).map((a) => a.code);
@@ -624,16 +676,7 @@ export const reportService = {
 
     // Một tài khoản: gộp các tài khoản con lại (như trước); mọi tài khoản: giữ từng tài khoản.
     const keyOf = (r: BalanceRow) => `${q.account ? q.account : r.account_code}|${r.partner_id}|${r.branch_id ?? ''}`;
-    const byKey = new Map<string, { account: string; partnerId: string; branchId: string; opening: number; d: number; c: number }>();
-    for (const r of raw) {
-      const k = keyOf(r);
-      const cur = byKey.get(k) ?? { account: q.account ? q.account : r.account_code, partnerId: r.partner_id, branchId: r.branch_id ?? '', opening: 0, d: 0, c: 0 };
-      cur.opening += toCents(toNumber(r.opening));
-      cur.d += toCents(toNumber(r.debit));
-      cur.c += toCents(toNumber(r.credit));
-      byKey.set(k, cur);
-    }
-    const ids = [...new Set([...byKey.values()].map((v) => v.partnerId).filter((id) => id !== NO_PARTNER))];
+    const ids = [...new Set(raw.map((r) => String(r.partner_id)).filter((id) => id !== NO_PARTNER))];
     const partners = ids.length
       ? await db.selectFrom('partners as p').leftJoin('partner_groups as g', (j) => j.onRef('g.tenant_id', '=', 'p.tenant_id').onRef('g.code', '=', 'p.group_code'))
           .select(['p.id', 'p.code', 'p.name', 'p.tax_code', 'p.group_code', 'g.name as group_name']).where('p.tenant_id', '=', auth.tenantId).where('p.id', 'in', ids).execute()
@@ -642,46 +685,61 @@ export const reportService = {
     const branchRows = q.byBranch ? await db.selectFrom('branches').select(['id', 'code']).where('tenant_id', '=', auth.tenantId).execute() : [];
     const branchCode = new Map(branchRows.map((b) => [b.id, b.code]));
 
-    const totals = zero();
-    const perAccount = new Map<string, Cents>();
-    const rows = [...byKey.values()]
-      .map((v) => {
-        const [od, oc] = split(v.opening);
-        const [cd, cc] = split(v.opening + v.d - v.c);
-        const p = info.get(v.partnerId);
-        return { v, cents: { od, oc, d: v.d, c: v.c, cd, cc }, partnerCode: p?.code ?? '', partnerName: p?.name ?? '(không theo dõi đối tượng)', taxCode: p?.tax_code ?? '', groupCode: p?.group_code ?? '', groupName: p?.group_name ?? '' };
-      })
-      .filter((r) => !q.hideZero || r.cents.cd || r.cents.cc)
-      .filter((r) => r.cents.od || r.cents.oc || r.cents.d || r.cents.c)
-      .sort((a, b) => a.v.account.localeCompare(b.v.account) || a.partnerCode.localeCompare(b.partnerCode) || a.v.branchId.localeCompare(b.v.branchId))
-      .map((r) => {
-        add(totals, r.cents);
-        const acc = perAccount.get(r.v.account) ?? zero();
-        add(acc, r.cents);
-        perAccount.set(r.v.account, acc);
-        return {
-          accountCode: r.v.account,
-          branchCode: r.v.branchId ? branchCode.get(r.v.branchId) ?? '' : '',
-          partnerCode: r.partnerCode,
-          partnerName: r.partnerName,
-          taxCode: r.taxCode,
-          groupCode: r.groupCode,
-          groupName: r.groupName,
-          openingDebit: fromCents(r.cents.od),
-          openingCredit: fromCents(r.cents.oc),
-          debit: fromCents(r.cents.d),
-          credit: fromCents(r.cents.c),
-          closingDebit: fromCents(r.cents.cd),
-          closingCredit: fromCents(r.cents.cc),
-        };
-      });
-    const out = (c: Cents) => ({ openingDebit: fromCents(c.od), openingCredit: fromCents(c.oc), debit: fromCents(c.d), credit: fromCents(c.c), closingDebit: fromCents(c.cd), closingCredit: fromCents(c.cc) });
-    return {
-      account: q.account ?? '',
-      rows,
-      accounts: [...perAccount.entries()].map(([code, c]) => ({ accountCode: code, accountName: accounts.get(code)?.name ?? '', ...out(c) })),
-      totals: out(totals),
+    const build = (rr: BalanceRow[]) => {
+      const byKey = new Map<string, { account: string; partnerId: string; branchId: string; opening: number; d: number; c: number }>();
+      for (const r of rr) {
+        const k = keyOf(r);
+        const cur = byKey.get(k) ?? { account: q.account ? q.account : r.account_code, partnerId: r.partner_id, branchId: r.branch_id ?? '', opening: 0, d: 0, c: 0 };
+        cur.opening += toCents(toNumber(r.opening));
+        cur.d += toCents(toNumber(r.debit));
+        cur.c += toCents(toNumber(r.credit));
+        byKey.set(k, cur);
+      }
+      const totals = zero();
+      const perAccount = new Map<string, Cents>();
+      const rows = [...byKey.values()]
+        .map((v) => {
+          const [od, oc] = split(v.opening);
+          const [cd, cc] = split(v.opening + v.d - v.c);
+          const p = info.get(v.partnerId);
+          return { v, cents: { od, oc, d: v.d, c: v.c, cd, cc }, partnerCode: p?.code ?? '', partnerName: p?.name ?? '(không theo dõi đối tượng)', taxCode: p?.tax_code ?? '', groupCode: p?.group_code ?? '', groupName: p?.group_name ?? '' };
+        })
+        .filter((r) => !q.hideZero || r.cents.cd || r.cents.cc)
+        .filter((r) => r.cents.od || r.cents.oc || r.cents.d || r.cents.c)
+        .sort((a, b) => a.v.account.localeCompare(b.v.account) || a.partnerCode.localeCompare(b.partnerCode) || a.v.branchId.localeCompare(b.v.branchId))
+        .map((r) => {
+          add(totals, r.cents);
+          const acc = perAccount.get(r.v.account) ?? zero();
+          add(acc, r.cents);
+          perAccount.set(r.v.account, acc);
+          return {
+            accountCode: r.v.account,
+            branchCode: r.v.branchId ? branchCode.get(r.v.branchId) ?? '' : '',
+            partnerCode: r.partnerCode,
+            partnerName: r.partnerName,
+            taxCode: r.taxCode,
+            groupCode: r.groupCode,
+            groupName: r.groupName,
+            openingDebit: fromCents(r.cents.od),
+            openingCredit: fromCents(r.cents.oc),
+            debit: fromCents(r.cents.d),
+            credit: fromCents(r.cents.c),
+            closingDebit: fromCents(r.cents.cd),
+            closingCredit: fromCents(r.cents.cc),
+          };
+        });
+      const out = (c: Cents) => ({ openingDebit: fromCents(c.od), openingCredit: fromCents(c.oc), debit: fromCents(c.d), credit: fromCents(c.c), closingDebit: fromCents(c.cd), closingCredit: fromCents(c.cc) });
+      return {
+        account: q.account ?? '',
+        rows,
+        accounts: [...perAccount.entries()].map(([code, c]) => ({ accountCode: code, accountName: accounts.get(code)?.name ?? '', ...out(c) })),
+        totals: out(totals),
+      };
     };
+    const kq = build(raw);
+    if (!q.loaiTruNoiBo) return kq;
+    return themLoaiTru(auth, q, kq, (lt) => build(truLoaiTru(raw, lt, (r) => `${r.account_code}|${r.partner_id}${q.byBranch ? `|${branchCode.get(r.branch_id ?? '') ?? ''}` : ''}`, Boolean(q.byBranch))),
+      (r) => `${r.accountCode}|${r.partnerCode}|${r.branchCode}`);
   },
 
   /** Số liệu trang tổng quan. */
