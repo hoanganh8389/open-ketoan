@@ -34,6 +34,18 @@ export const banHang: AreaFile = {
         export: { permission: 'ban-hang:invoice-export', label: 'Xuất Excel', kind: 'export' },
       },
     },
+    // [2026-12-24 10:05 PM Nguyễn Văn Thủy] BAN-BUON — BH32 Bán buôn: chứng từ bán buôn kiêm xuất kho (phiếu bán Loại bán = Bán buôn, có Lý do) (đóng góp)
+    {
+      id: 'ban-hang.ban-buon', code: 'BH32', name: 'Bán buôn', kind: 'document', area: 'ban-hang', section: '', order: 101.5, module: 'phieu-ban', path: '/ban-hang/ban-buon', status: 'active',
+      actions: {
+        read: { permission: 'phieu-ban:read', label: 'Xem', kind: 'read' },
+        create: { permission: 'phieu-ban:wholesale', label: 'Thêm', kind: 'write' },
+        update: { permission: 'phieu-ban:wholesale', label: 'Sửa', kind: 'write' },
+        approve: { permission: 'phieu-ban:wholesale-approve', label: 'Ghi sổ', kind: 'write' },
+        adjust: { permission: 'phieu-ban:wholesale-adjust', label: 'Lập điều chỉnh / huỷ', kind: 'cancel' },
+        export: { permission: 'ban-hang:invoice-export', label: 'Xuất Excel', kind: 'export' },
+      },
+    },
     {
       id: 'ban-hang.tra-lai', code: 'BH11', name: 'Trả lại hàng bán', menuKey: 'bh-tra-lai', kind: 'document', area: 'ban-hang', section: '', order: 102, module: 'ban-hang', path: '/ban-hang/tra-lai', status: 'active',
       actions: {

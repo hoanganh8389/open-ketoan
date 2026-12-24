@@ -18,6 +18,8 @@
     { "key": "phieu-ban:order-approve", "label": "Duyệt / từ chối đơn đặt hàng chờ duyệt (vượt hạn mức nợ, nợ quá hạn)", "roles": ["owner", "chief_accountant"], "risk": "high" },
     { "key": "phieu-ban:delivery-create", "label": "Giao hàng đơn đặt hàng — lập chuyến giao (Chờ lấy hàng) (NT-BH-032)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
     { "key": "phieu-ban:wholesale", "label": "Lập / sửa phiếu bán và đơn đặt hàng Loại bán = Bán buôn (NT-BH-079)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "high" },
+    { "key": "phieu-ban:wholesale-approve", "label": "Ghi sổ phiếu bán buôn (BH32)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "high" },
+    { "key": "phieu-ban:wholesale-adjust", "label": "Lập điều chỉnh, huỷ phiếu bán buôn đã ghi sổ (BH32)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "high" },
     { "key": "phieu-ban:delivery-update", "label": "Giao hàng đơn đặt hàng — cập nhật trạng thái chuyến: Đang giao (chuyển kho sang KHG), Đã giao (sinh phiếu bán nháp), Hoàn (NT-BH-032)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" }
   ],
   "data": {

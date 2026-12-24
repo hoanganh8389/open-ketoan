@@ -25,7 +25,8 @@ const TRIAL = {
 };
 
 /** Vị trí ngoặc đóng khớp với ngoặc mở ở `i` (bỏ qua chuỗi và chú thích đơn giản). */
-function close(t, i, open = '{', shut = '}') {
+// [2026-12-24 10:32 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1-D8 — xuất `close` cho SC-ACT-3
+export function close(t, i, open = '{', shut = '}') {
   let d = 0;
   for (let j = i; j < t.length; j++) {
     const c = t[j];
@@ -91,7 +92,8 @@ function units(t) {
 }
 
 /** Mọi action trong tệp: id, effect, sideEffects, errors, khối, dòng. */
-function actions(t) {
+// [2026-12-24 10:32 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1-D8 — xuất `actions` để SC-ACT-3 dùng chung (không chép bộ đọc defineAction)
+export function actions(t) {
   const res = [];
   for (const m of t.matchAll(/\bdefineAction\s*(?:<[^>()]*>)?\(/g)) {
     const a = m.index + m[0].length - 1; const block = t.slice(a, close(t, a, '(', ')'));
@@ -99,8 +101,10 @@ function actions(t) {
       line: t.slice(0, m.index).split('\n').length,
       block,
       id: /\bid:\s*'([^']+)'/.exec(block)?.[1] ?? `?:${t.slice(0, m.index).split('\n').length}`,
+      idExpr: /\bid:\s*([^,\n]+)/.exec(block)?.[1].trim(), // id không phải chuỗi cố định (template, biểu thức, hằng): giữ nguyên chữ để làm khoá ổn định
       effect: /\beffect:\s*'(\w+)'/.exec(block)?.[1],
       side: /\bsideEffects:\s*\[([^\]]*)\]/.exec(block)?.[1] ?? '',
+      seat: /\bseat:\s*'(\w+)'/.exec(block.split(/\bhandler\s*[:(]/)[0])?.[1], // chỉ phần khai báo, không đọc thân handler
       errors: /\berrors:\s*\[([^\]]*)\]/.exec(block)?.[1],
     });
   }

@@ -14,6 +14,7 @@
  *   5. Mục đích xuất (0140): tài khoản đối ứng của phiếu xuất kho không bán / điều chỉnh kho.
  *
  * Lý do trên chứng từ KHÔNG đổi tài khoản; chỉ còn làm nhãn và vài cờ cách tính (giá vốn theo giá bán khi bán nội bộ…).
+ * Trừ lý do bán buôn (cờ wholesale): TK phải thu / doanh thu / giá vốn khai trên lý do ở ACC41 › Hoá đơn bán buôn (reasonAccount).
  * Thiếu cấu hình → ném một lỗi gộp có danh sách chỗ thiếu, để người dùng sửa ở màn Quy tắc hạch toán.
  */
 import type { PostingReason, ProductPostingGroup } from '@ketoan/legacy/db-types';
@@ -72,13 +73,23 @@ export class AccountResolver {
     return code ? this.cfg.warehouseAccounts?.get(code) : undefined;
   }
 
-  /** Phải thu khách hàng của hoá đơn bán, hàng bán trả lại, thu tiền khách. */
-  counterAccount(_reason?: PostingReason): string {
-    return this.fromDefault('receivable', 'tài khoản phải thu khách hàng');
+  // [2026-12-24 10:05 PM Nguyễn Văn Thủy] BAN-BUON — lý do bán buôn (cờ wholesale) khai TK riêng ở ACC41 › Hoá đơn bán buôn: TK phải thu / doanh thu /
+  //   giá vốn trên lý do đứng trước TK chung của quy tắc; ô trống thì như cũ. Lý do khác không đổi (đóng góp; Thủy được giao sửa lõi)
+  /** TK khai trên lý do bán buôn (cờ wholesale) theo cột; không phải lý do bán buôn hoặc ô trống → undefined. TK sai → lỗi gộp. */
+  reasonAccount(reason: PostingReason | undefined, col: 'counter_account' | 'revenue_account' | 'expense_account'): string | undefined {
+    const code = reason && (reason.flags as Record<string, unknown> | null)?.wholesale === true ? reason[col] : null;
+    if (!code) return undefined;
+    const what = col === 'counter_account' ? 'TK phải thu' : col === 'revenue_account' ? 'TK doanh thu' : 'TK giá vốn';
+    return this.chosenAccount(code, `${what} của lý do ${reason!.code}`);
   }
 
-  revenueAccount(_reason: PostingReason, group: ProductPostingGroup): string {
-    return group.revenue_account;
+  /** Phải thu khách hàng của hoá đơn bán, hàng bán trả lại, thu tiền khách. */
+  counterAccount(reason?: PostingReason): string {
+    return this.reasonAccount(reason, 'counter_account') ?? this.fromDefault('receivable', 'tài khoản phải thu khách hàng');
+  }
+
+  revenueAccount(reason: PostingReason, group: ProductPostingGroup): string {
+    return this.reasonAccount(reason, 'revenue_account') ?? group.revenue_account;
   }
 
   salesReturnAccount(_reason: PostingReason, group: ProductPostingGroup): string {
@@ -86,7 +97,9 @@ export class AccountResolver {
   }
 
   /** Giá vốn: hàng tặng kèm → TK giá vốn hàng tặng của quy tắc (chưa khai thì như hàng bán). */
-  cogsAccount(_reason: PostingReason, group: ProductPostingGroup, isGift: boolean): string {
+  cogsAccount(reason: PostingReason, group: ProductPostingGroup, isGift: boolean): string {
+    const own = isGift ? undefined : this.reasonAccount(reason, 'expense_account'); // BAN-BUON: giá vốn của lý do bán buôn (cả phiếu giá vốn cuối tháng)
+    if (own) return own;
     if (isGift) return this.cfg.defaults.get('gift_cogs') || group.cogs_account;
     return group.cogs_account;
   }
