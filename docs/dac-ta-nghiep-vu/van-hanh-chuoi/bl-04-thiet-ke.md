@@ -39,3 +39,21 @@ Quy tắc R04, ca L4-C01. Màn KHO01.
 L4-C01 (đổi `it.fails` thành `it`); người sửa cuối bị chặn; sửa kèm duyệt bị chặn; người khác duyệt được; hai người trùng tên vẫn phân biệt đúng; phiếu cũ thiếu mã người lập; hai người duyệt cùng lúc chỉ một lần thành công; lập và xuất luôn phiếu có hàng không xuất VAT vẫn chạy.
 
 Ngoài phạm vi: người mở điều chỉnh tự duyệt điều chỉnh của mình.
+
+## 7. Kết quả
+<!-- [2026-12-24 05:35 PM kiennt] BL-04 — kết quả sau khi vào dev (đóng góp) -->
+
+#2656 đã vào `dev` (856ee4b7d); mã chưa lên `main`. Chạy lại trên `dev` sau khi gộp: 30/30 ca ở ba tệp `bl-04-khong-tu-duyet-chuyen-kho`, `kho01-pham-vi-theo-phia`, `kho01-ma-nguoi`.
+
+| Ca | Kết quả |
+|---|---|
+| L4-C01 | Đạt, có ở hai tệp test; H4 đã đổi từ `it.fails` sang `it` |
+| KT03-C02 | Đạt một phần: hai người duyệt cùng lúc thì một người được, người kia nhận 409, sổ ghi một lần. Chưa kiểm câu "đã duyệt bởi …" và số dòng nhật ký |
+| KT07-C01 | Chưa có ca riêng cho hai ghế. Luật so mã người nên không phụ thuộc ghế |
+| Bấm thử trên trình duyệt | Chưa làm |
+
+Còn lại:
+
+- "Lập và xuất luôn" vẫn cho một người xuất một mình (mục 3), chờ chủ dự án quyết có thêm công tắc theo đơn vị hay không.
+- Hàng việc bỏ việc duyệt của người lập nhưng chưa bỏ của người sửa cuối: họ vẫn thấy việc, mở phiếu thì nút khoá kèm lý do.
+- Sợi Silk `inventory.stock-transfer` (R09 và phần "tự lập rồi tự duyệt") và các bảng hiện trạng nhắc H4 cập nhật khi mã lên `main`, vì đang mô tả mã trên `main`.
