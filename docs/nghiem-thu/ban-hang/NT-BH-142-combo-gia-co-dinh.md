@@ -107,7 +107,7 @@ Giá bán: Bí đỏ 60.000 / quả; Thịt ba chỉ 360.000 / kg (đơn vị nh
 
 | Ca | Nội dung | Kết quả mong đợi |
 |---|---|---|
-| T1 | Vector khuôn V1–V7 (`apps/api/test/sale-promo-combo-v2.test.ts`) | Đúng số ở §4; tổng giảm = Σ dòng |
+| T1 | Vector khuôn V1–V7 (`apps/api/test/sale-promo-combo-v2.test.ts` — đề xuất, chưa có) | Đúng số ở §4; tổng giảm = Σ dòng |
 | T2 | Kiểm phát hành: trùng mã bộ, một mã hai lần trong bộ, `qty` 0,5 với ĐVT không cho lẻ, `price` = 0 | Báo lỗi đúng chỗ |
 | T3 | BH18: tạo 2 bộ, Import Excel 6 dòng (2 bộ × 3 mã), ghi, gửi duyệt, duyệt | Bản phát hành `combo@2` có 2 bộ, đúng thành phần |
 | T4 | Máy bán (nối kế toán), giỏ V1 | Bảng khuyến mại hiện bộ; bill in "Combo Bí đỏ + thịt 500 g × 1"; khách trả 200.000 |

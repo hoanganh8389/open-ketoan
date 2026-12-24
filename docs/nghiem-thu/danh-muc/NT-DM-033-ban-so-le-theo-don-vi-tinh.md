@@ -57,7 +57,7 @@ Câu hỏi của người dùng "khai theo từng mặt hàng thì mất thời 
 
 ### 4.2 DM15 — cờ "Cho bán số lẻ"
 
-- Migration lõi **0269** (`db/migrations/0269_dvt_ban_so_le.sql`): bảng `unit_names` thêm cột `allow_decimal boolean NOT NULL DEFAULT false`. **Không** có cột số chữ số lẻ: số chữ số tối đa là hằng chung **3** (`MAX_QTY_DECIMALS` ở `modules/pos/api/domain/qty-decimals.ts`).
+- Migration lõi **0269** (`db/migrations/0269_dvt_ban_so_le.sql` — đề xuất, đang ở nhánh `feat/nt-dm-033-ban-so-le`, chưa vào main): bảng `unit_names` thêm cột `allow_decimal boolean NOT NULL DEFAULT false`. **Không** có cột số chữ số lẻ: số chữ số tối đa là hằng chung **3** (`MAX_QTY_DECIMALS` ở `modules/pos/api/domain/qty-decimals.ts`).
 - Hàm `unit_names_decimal_default(name)` (cùng danh sách tên đo lường bên dưới): danh sách khởi tạo của đơn vị mới và ĐVT tự thêm khi khai mặt hàng lấy mặc định theo tên; thêm ĐVT ở DM15 không gửi cờ thì cũng theo tên (`decimalDefault` ở `unit-name.routes.ts`).
 - Màn DM15 (component có sẵn: `DataGrid`, `Field`, `Modal` trong `UnitNamesPage.tsx`):
   - Lưới thêm cột tích **Cho bán số lẻ** (`type: 'check'`).
