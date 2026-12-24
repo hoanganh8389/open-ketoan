@@ -21,18 +21,21 @@ import { GOC_DI_DONG, O_TRANG_CHU, duongDanMayTinh, ganApp, oDuocThay, useChuDiD
 // [2026-12-24 11:35 AM kiennt] NT-HT-007 — GĐ2: ô Xem tồn mở màn điện thoại /m/xem-ton (cùng điều kiện quyền với ô) (đóng góp)
 import { XemTonDiDong } from './XemTonDiDong';
 // [2026-12-24 11:14 AM kiennt] NT-HT-007 — GĐ3: màn Điều chuyển (chờ nhận / nhận hàng / đề nghị) (đóng góp)
-import { DeNghiMoiDiDong, DieuChuyenDiDong, NhanHangDiDong } from './DieuChuyenDiDong';
+import { DaXuatDiDong, DeNghiChiTietDiDong, DeNghiMoiDiDong, DieuChuyenDiDong, NhanHangDiDong } from './DieuChuyenDiDong';
 // [2026-12-24 11:18 AM kiennt] NT-HT-007 — GĐ3: màn Giá bán (đóng góp)
 import { GiaBanDiDong } from './GiaBanDiDong';
 // [2026-12-24 11:37 AM kiennt] NT-HT-007 — GĐ3: Bản máy tính = nhớ không tự chuyển; mở lại /m = bỏ nhớ (đóng góp)
 import { nhoBanMayTinh } from './tuChuyen';
 // [2026-12-24 11:27 AM kiennt] NT-HT-007 — GĐ3: màn Nhập mua (đóng góp)
-import { NhapMuaDiDong } from './NhapMuaDiDong';
+import { NhapMuaMoi, NhapMuaSua } from './NhapMuaDiDong';
+import { NhapMuaChiTiet, NhapMuaDanhSach } from './NhapMuaDanhSach';
 // [2026-12-24 11:34 AM kiennt] NT-HT-007 — GĐ3: màn CTKM (danh sách của shop + tạo mới 4 bước) (đóng góp)
-import { CtkmDiDong, CtkmMoiDiDong } from './CtkmDiDong';
+import { CtkmMoi, CtkmSua } from './CtkmDiDong';
+import { CtkmDanhSach, CtkmXem, CtkmXemNhap } from './CtkmDanhSach';
 // [2026-12-24 02:15 PM kiennt] NT-HT-007 — bổ sung: trang chủ theo bản vẽ + thanh dưới, màn Tôi, Hàng sắp hết hạn; chọn chi nhánh có "Bạn sẽ dùng được" (đóng góp)
 import { SapHetHanDiDong, ToiDiDong, TrangChu } from './TrangChuDiDong';
 import { dungDuoc } from './trangChu';
+import { HinhVe } from './HinhVe';
 import './di-dong.css';
 
 export function DiDongApp() {
@@ -81,10 +84,18 @@ function CanDangNhap() {
       <Route path="dieu-chuyen" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><DieuChuyenDiDong /></CanQuyenO></CanChiNhanh>} />
       <Route path="dieu-chuyen/nhan/:id" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><NhanHangDiDong /></CanQuyenO></CanChiNhanh>} />
       <Route path="dieu-chuyen/de-nghi-moi" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><DeNghiMoiDiDong /></CanQuyenO></CanChiNhanh>} />
+      <Route path="dieu-chuyen/xuat/:id" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><DaXuatDiDong /></CanQuyenO></CanChiNhanh>} />
+      <Route path="dieu-chuyen/de-nghi/:id" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><DeNghiChiTietDiDong /></CanQuyenO></CanChiNhanh>} />
       <Route path="gia-ban" element={<CanChiNhanh><CanQuyenO ma="gia-ban"><GiaBanDiDong /></CanQuyenO></CanChiNhanh>} />
-      <Route path="nhap-mua" element={<CanChiNhanh><CanQuyenO ma="nhap-mua"><NhapMuaDiDong /></CanQuyenO></CanChiNhanh>} />
-      <Route path="ctkm" element={<CanChiNhanh><CanQuyenO ma="ctkm"><CtkmDiDong /></CanQuyenO></CanChiNhanh>} />
-      <Route path="ctkm/moi" element={<CanChiNhanh><CanQuyenO ma="ctkm"><CtkmMoiDiDong /></CanQuyenO></CanChiNhanh>} />
+      <Route path="nhap-mua" element={<CanChiNhanh><CanQuyenO ma="nhap-mua"><NhapMuaDanhSach /></CanQuyenO></CanChiNhanh>} />
+      <Route path="nhap-mua/moi" element={<CanChiNhanh><CanQuyenO ma="nhap-mua"><NhapMuaMoi /></CanQuyenO></CanChiNhanh>} />
+      <Route path="nhap-mua/:id" element={<CanChiNhanh><CanQuyenO ma="nhap-mua"><NhapMuaChiTiet /></CanQuyenO></CanChiNhanh>} />
+      <Route path="nhap-mua/:id/sua" element={<CanChiNhanh><CanQuyenO ma="nhap-mua"><NhapMuaSua /></CanQuyenO></CanChiNhanh>} />
+      <Route path="ctkm" element={<CanChiNhanh><CanQuyenO ma="ctkm"><CtkmDanhSach /></CanQuyenO></CanChiNhanh>} />
+      <Route path="ctkm/moi" element={<CanChiNhanh><CanQuyenO ma="ctkm"><CtkmMoi /></CanQuyenO></CanChiNhanh>} />
+      <Route path="ctkm/xem/:key" element={<CanChiNhanh><CanQuyenO ma="ctkm"><CtkmXem /></CanQuyenO></CanChiNhanh>} />
+      <Route path="ctkm/nhap/:id" element={<CanChiNhanh><CanQuyenO ma="ctkm"><CtkmXemNhap /></CanQuyenO></CanChiNhanh>} />
+      <Route path="ctkm/nhap/:id/sua" element={<CanChiNhanh><CanQuyenO ma="ctkm"><CtkmSua /></CanQuyenO></CanChiNhanh>} />
       <Route path=":ma" element={<CanChiNhanh><ManDiDong /></CanChiNhanh>} />
       <Route path="*" element={<ManChiMayTinh />} />
     </Routes>
@@ -124,33 +135,34 @@ function useChiNhanhCuaToi() {
 function ChonChiNhanhDiDong() {
   const t = useChuDiDong();
   const nav = useNavigate();
-  const { logout, can } = useAuth();
+  const { user, logout, can } = useAuth();
   const dangLam = useWorkBranch();
   const { ds, dangTai } = useChiNhanhCuaToi();
   const chon = (code: string) => { workBranch.set(code); nav(GOC_DI_DONG, { replace: true }); };
   return (
     <div className="dd-trang">
-      <header className="dd-dau">
+      <header className="dd-cn-dau">
+        <span>{t('didong:cn.xin_chao', { ten: user?.fullName ?? '' })}</span>
         <h1>{t('didong:cn.tieu_de')}</h1>
       </header>
-      <main className="dd-than">
+      <main className="dd-than dd-cn-than">
         {dangTai && <div className="dd-tai">{t('didong:cn.dang_tai')}</div>}
         {!dangTai && !ds.length && <div className="dd-bao">{t('didong:cn.khong_co')}</div>}
-        <ul className="dd-ds-cn">
+        <ul className="dd-ds">
           {ds.map((b) => (
             <li key={b.code}>
               <button type="button" className={b.code === dangLam ? 'dd-cn dd-cn-chon' : 'dd-cn'} onClick={() => chon(b.code)} aria-pressed={b.code === dangLam}>
-                <span className="dd-cn-ma">{b.code}</span>
-                <span className="dd-cn-ten">{b.name}</span>
-                {b.code === dangLam && <span className="dd-the">{t('didong:cn.dang_chon')}</span>}
+                <span className="dd-cn-hinh"><HinhVe k={/^kho\b/i.test(b.name) ? 'xem-ton' : 'cua-hang'} /></span>
+                <span className="dd-ten"><b>{b.name}</b><span>{b.code}{b.code === dangLam ? ` · ${t('didong:cn.lan_truoc')}` : ''}</span></span>
+                {b.code === dangLam && <HinhVe k="tich" co={20} net={2.4} />}
               </button>
             </li>
           ))}
         </ul>
         {dangLam && (
-          <section className="dd-dung-duoc">
+          <section className="dd-khoi">
             <h2>{t('didong:cn.dung_duoc')}</h2>
-            <div>
+            <div className="dd-chips">
               {dungDuoc(can).map((x) => (
                 <span key={x.ma} className={x.duoc ? 'dd-chip' : 'dd-chip dd-chip-tat'}>{x.duoc ? t(`didong:${x.ten}`) : t('didong:cn.chua_giao', { ten: t(`didong:${x.ten}`) })}</span>
               ))}
@@ -158,9 +170,7 @@ function ChonChiNhanhDiDong() {
           </section>
         )}
       </main>
-      <footer className="dd-chan">
-        <button type="button" className="dd-nut dd-nut-phu" onClick={logout}>{t('didong:cn.dang_xuat')}</button>
-      </footer>
+      <footer className="dd-cn-chan"><button type="button" onClick={logout}>{t('didong:cn.dang_xuat')}</button></footer>
     </div>
   );
 }

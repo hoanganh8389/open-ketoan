@@ -13,6 +13,7 @@
 import { TAX_RATE, defaultUnitFor, priceFor, type ProductUnit, type SupplierProduct } from '@bizcity/mua-hang-domain';
 import { maThueMoi } from '@/lib/thueGtgt';
 import { roundPrice } from '@/lib/format';
+import type { StoredDoc } from '@/phan-he/mua-hang/du-lieu';
 
 export interface DongNhap {
   lineKey: string;
@@ -25,6 +26,9 @@ export interface DongNhap {
   lineType: 'buy' | 'gift_consumer';
   lotNo?: string;
   expDate?: string;
+  /** Chiết khấu dòng của phiếu đang sửa (nhập ở bản máy tính) — chỉ để tính tiền hiện trên màn. */
+  discountPct?: number;
+  discountAmt?: number;
 }
 
 export interface MatHangDm { sku: string; name: string; unit: string; taxInCode: string | null; variantCode?: string; typeCode?: string | null; sendToTax?: boolean }
@@ -38,6 +42,9 @@ export interface DauPhieu {
   /** Hoá đơn đi cùng hàng (có số) hay nhận sau. */
   invoice?: { no: string; serial?: string; date: string };
   note?: string;
+  ngayChungTu?: string;
+  nguoiGiao?: string;
+  nvMua?: string;
 }
 
 /** Hàng quà / khuyến mại (biến thể KM, loại QUA, không gửi lên thuế) ⇒ dòng tặng 0đ — như bản máy tính. */
@@ -69,7 +76,10 @@ export const doiDong = (lines: DongNhap[], key: string, p: Partial<DongNhap>) =>
 export const boDong = (lines: DongNhap[], key: string) => lines.filter((l) => l.lineKey !== key);
 
 /** Tiền một dòng (theo loại giá của phiếu). */
-export const tienDong = (l: Pick<DongNhap, 'qty' | 'price'>) => Math.round(l.qty * l.price);
+export const tienDong = (l: Pick<DongNhap, 'qty' | 'price' | 'discountPct' | 'discountAmt'>) => {
+  const g = Math.round(l.qty * l.price);
+  return g - Math.min(g, Math.round((g * Math.min(100, l.discountPct ?? 0)) / 100) + Math.round(l.discountAmt ?? 0));
+};
 
 /** Tổng phiếu: tiền hàng chưa thuế, thuế, tổng thanh toán — để xem trên điện thoại; số ghi sổ do máy chủ tính. */
 export function tongNhap(lines: DongNhap[], priceIncludesVat: boolean): { soDong: number; soLuong: number; truocThue: number; thue: number; tong: number } {
@@ -85,11 +95,12 @@ export function tongNhap(lines: DongNhap[], priceIncludesVat: boolean): { soDong
   return { soDong: lines.length, soLuong: lines.reduce((s, l) => s + l.qty, 0), truocThue, thue, tong: truocThue + thue };
 }
 
-export type LoiNhap = 'chua_ncc' | 'chua_dong' | 'so_luong' | 'chua_thue' | 'han_dung' | 'hoa_don';
+export type LoiNhap = 'ngay' | 'chua_ncc' | 'chua_dong' | 'so_luong' | 'chua_thue' | 'han_dung' | 'hoa_don';
 
 /** Lỗi chặn gửi (thứ tự hiện) + mã các dòng đơn giá 0 (cảnh báo, vẫn gửi được). */
 export function kiemNhap(d: DauPhieu, lines: DongNhap[]): { loi: LoiNhap[]; gia0: string[] } {
   const loi: LoiNhap[] = [];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.docDate)) loi.push('ngay');
   if (!d.partnerCode) loi.push('chua_ncc');
   if (!lines.length) loi.push('chua_dong');
   if (lines.some((l) => !(l.qty > 0))) loi.push('so_luong');
@@ -100,22 +111,85 @@ export function kiemNhap(d: DauPhieu, lines: DongNhap[]): { loi: LoiNhap[]; gia0
   return { loi, gia0: lines.filter((l) => l.lineType === 'buy' && !(l.price > 0)).map((l) => l.sku) };
 }
 
-/** Thân phiếu nhập mua gửi máy chủ (cùng khuôn với bản máy tính). id có ⇒ sửa phiếu nháp đã ghi. */
-export function thanNhap(d: DauPhieu, lines: DongNhap[], id?: string) {
-  const hd = d.invoice?.no.trim() ? { no: d.invoice.no.trim(), ...(d.invoice.serial?.trim() ? { serial: d.invoice.serial.trim() } : {}), date: d.invoice.date } : undefined;
+// [2026-12-24 02:43 PM kiennt] NT-HT-007 — danh sách, chi tiết, sửa tiếp phiếu nháp: đọc phiếu về form và ghép phần sửa lên phiếu gốc (đóng góp)
+type Goc = Partial<StoredDoc> & Pick<StoredDoc, 'id' | 'lines'>;
+const hoaDonDau = (g: Pick<StoredDoc, 'invoice' | 'invoices'>) => g.invoices?.[0] ?? g.invoice;
+
+/** Phiếu nháp sửa được trên điện thoại: phiếu nhập thường. Phiếu đang điều chỉnh, có chiết khấu đơn, số sửa tay theo hoá đơn, hàng giao nhiều nơi… sửa ở bản máy tính. */
+export function suaDuocTrenDt(d: StoredDoc): boolean {
+  return d.kind === 'receipt' && d.status === 'draft' && !d.adjust && !d.adjustOf && !d.daXoa && !d.invoiceFix
+    && !(d.orderDiscount?.pct || d.orderDiscount?.amount) && !d.discountMode?.value && !d.receiveBranches?.length && d.buyMode !== 'service'
+    && d.lines.every((l) => (l.lineType === 'buy' || l.lineType === 'gift_consumer') && !(l as { invoiceFix?: unknown }).invoiceFix && !l.dir && !l.branchCode && !l.assetCodes?.length && l.xuatVat !== false);
+}
+
+/** Phiếu đã lưu → đầu phiếu + dòng của form điện thoại. */
+export function tuPhieu(d: StoredDoc): { dau: DauPhieu; lines: DongNhap[] } {
+  const hd = hoaDonDau(d);
   return {
-    ...(id ? { id } : {}),
+    dau: {
+      docDate: d.docDate, branchCode: d.branchCode, warehouseCode: d.warehouseCode ?? '', partnerCode: d.partnerCode, priceIncludesVat: d.priceIncludesVat,
+      ...(hd ? { invoice: { no: hd.no, serial: hd.serial, date: hd.date ?? d.docDate } } : {}), note: d.note, ngayChungTu: d.ngayChungTu, nguoiGiao: d.nguoiGiao, nvMua: d.nvMua,
+    },
+    lines: d.lines.map((l) => ({
+      lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, price: l.price, taxCode: maThueMoi(l.taxCode), lineType: l.lineType === 'buy' ? 'buy' : 'gift_consumer',
+      lotNo: l.lotNo, expDate: l.expDate, discountPct: l.discountPct, discountAmt: l.discountAmt,
+    })),
+  };
+}
+
+/**
+ * Thân phiếu nhập mua gửi máy chủ (cùng khuôn với bản máy tính). `goc` có ⇒ sửa phiếu nháp: máy chủ thay cả phiếu, nên mọi ô điện thoại
+ * không hiện (đơn đặt gắn kèm, điều khoản, mục đích, ghi chú dòng…) phải giữ từ phiếu gốc; dòng ghép theo lineKey.
+ */
+export function thanNhap(d: DauPhieu, lines: DongNhap[], goc?: Goc) {
+  const chu = (x?: string) => x?.trim() || undefined;
+  const hd = d.invoice?.no.trim() ? { no: d.invoice.no.trim(), ...(chu(d.invoice.serial) ? { serial: chu(d.invoice.serial) } : {}), date: d.invoice.date } : undefined;
+  const cu = new Map((goc?.lines ?? []).map((l) => [l.lineKey, l]));
+  const dau0 = goc ? hoaDonDau(goc) : undefined;
+  const hdDoi = (dau0?.no ?? '') !== (hd?.no ?? '') || (dau0?.serial ?? '') !== (hd?.serial ?? '') || (!!hd && (dau0?.date ?? goc?.docDate) !== hd.date);
+  const phanHd = goc && !hdDoi ? {} : {
+    ...(hd ? { invoice: boTrong({ ...dau0, ...hd, serial: hd.serial }), invoicePlan: { mode: 'with_goods' as const } } : { invoice: undefined, invoicePlan: { mode: 'later' as const } }),
+    ...(goc?.invoices?.length ? { invoices: [...(hd ? [boTrong({ ...goc.invoices[0]!, ...hd, serial: hd.serial })] : []), ...goc.invoices.slice(1)] } : {}),
+  };
+  const than = {
+    ...(goc ?? {}),
     kind: 'receipt' as const,
     status: 'draft' as const,
-    docNo: '',
+    docNo: goc?.docNo ?? '',
     docDate: d.docDate,
     branchCode: d.branchCode,
-    workBranchCode: d.branchCode,
+    workBranchCode: goc ? goc.workBranchCode : d.branchCode,
     partnerCode: d.partnerCode,
     priceIncludesVat: d.priceIncludesVat,
-    ...(d.warehouseCode ? { warehouseCode: d.warehouseCode } : {}),
-    ...(hd ? { invoice: hd, invoicePlan: { mode: 'with_goods' as const } } : { invoicePlan: { mode: 'later' as const } }),
-    ...(d.note?.trim() ? { note: d.note.trim() } : {}),
-    lines: lines.map((l) => ({ lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, price: l.price, taxCode: l.taxCode, lineType: l.lineType, ...(l.lotNo?.trim() ? { lotNo: l.lotNo.trim() } : {}), ...(l.expDate ? { expDate: l.expDate } : {}) })),
+    warehouseCode: chu(d.warehouseCode),
+    ...phanHd,
+    ...(goc?.receivedDate && goc.receivedDate === goc.docDate ? { receivedDate: d.docDate } : {}),
+    note: chu(d.note),
+    ngayChungTu: chu(d.ngayChungTu),
+    nguoiGiao: chu(d.nguoiGiao),
+    nvMua: chu(d.nvMua),
+    lines: lines.map((l) => boTrong({ ...cu.get(l.lineKey), lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, price: l.price, taxCode: l.taxCode, lineType: l.lineType, lotNo: chu(l.lotNo), expDate: l.expDate || undefined })),
   };
+  return boTrong(than);
+}
+/** Bỏ ô không có giá trị (không gửi `undefined`). */
+function boTrong<T extends object>(o: T): T {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+}
+
+export const TRANG_THAI_PHIEU = ['draft', 'pending_approval', 'approved', 'cancelled'] as const;
+export type TrangThaiPhieu = (typeof TRANG_THAI_PHIEU)[number];
+
+/** Phiếu nhập của chi nhánh đang làm (máy chủ không lọc chi nhánh), bỏ phiếu đã xoá; mới trước. */
+export const phieuCuaCn = (ds: readonly StoredDoc[], cn: string) => ds.filter((d) => d.branchCode === cn && !d.daXoa).sort((a, b) => b.docDate.localeCompare(a.docDate) || Number(b.id) - Number(a.id));
+
+/** `n` tháng gần nhất kể từ tháng của `homNay` (YYYY-MM, mới trước). */
+export function thangGanDay(homNay: string, n = 12): string[] {
+  const goc = Number(homNay.slice(0, 4)) * 12 + Number(homNay.slice(5, 7)) - 1;
+  return Array.from({ length: n }, (_, i) => `${Math.floor((goc - i) / 12)}-${String(((goc - i) % 12) + 1).padStart(2, '0')}`);
+}
+/** Ngày đầu – cuối của tháng YYYY-MM. */
+export function khoangThang(thang: string): { from: string; to: string } {
+  const cuoi = new Date(Date.UTC(Number(thang.slice(0, 4)), Number(thang.slice(5, 7)), 0)).getUTCDate();
+  return { from: `${thang}-01`, to: `${thang}-${cuoi}` };
 }

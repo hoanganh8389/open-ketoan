@@ -1,10 +1,11 @@
 // [2026-12-24 11:11 AM kiennt] NT-HT-007 — GĐ3: đầu màn + lời báo dùng chung cho các màn điện thoại (đóng góp)
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useWorkBranch } from '@/lib/workBranch';
 import { useBranches } from '@/components/filters';
 import { ApiError } from '@/lib/api';
 import { GOC_DI_DONG, useChuDiDong } from './khung';
+import { HinhVe } from './HinhVe';
 
 /** Tên chi nhánh đang làm (chưa tải xong thì mã). */
 export function useTenCn(): { cn: string; tenCn: string } {
@@ -12,19 +13,36 @@ export function useTenCn(): { cn: string; tenCn: string } {
   return { cn, tenCn: useBranches().data?.find((b) => b.code === cn)?.name ?? cn };
 }
 
-/** Đầu màn: nút về (mặc định trang chủ), tiêu đề, chữ phụ bên phải (thường là chi nhánh). */
-export function DauMan({ tieuDe, ve = GOC_DI_DONG, phai, children }: { tieuDe: string; ve?: string; phai?: ReactNode; children?: ReactNode }) {
+// [2026-12-24 02:37 PM kiennt] NT-HT-007 — đầu màn theo bản vẽ: nút về hình mũi tên, tên màn bên trái, dòng phụ dưới tên, bên phải là nút / nhãn (đóng góp)
+/** Tên chi nhánh theo mã (không có tên thì trả mã). */
+export function useTenChiNhanh(): (ma: string) => string {
+  const ds = useBranches().data;
+  return (ma) => ds?.find((b) => b.code === ma)?.name ?? ma;
+}
+
+/** Đầu màn: nút về (mặc định trang chủ), tên màn, dòng phụ, phần bên phải (nút, nhãn trạng thái, chi nhánh). */
+export function DauMan({ tieuDe, phu, ve = GOC_DI_DONG, onVe, phai, children }: { tieuDe: string; phu?: ReactNode; ve?: string; onVe?: () => void; phai?: ReactNode; children?: ReactNode }) {
   const t = useChuDiDong();
+  const nhan = !onVe && ve === GOC_DI_DONG ? t('didong:xt.ve') : t('didong:chung.quay_lai');
   return (
-    <header className="dd-dau dd-dau-man">
+    <header className="dd-dau">
       <div className="dd-dau-hang">
-        <Link to={ve} className="dd-nut-nho">{ve === GOC_DI_DONG ? t('didong:xt.ve') : t('didong:chung.quay_lai')}</Link>
-        <h1>{tieuDe}</h1>
-        <span className="dd-nhan">{phai}</span>
+        {onVe
+          ? <button type="button" className="dd-ve" aria-label={nhan} title={nhan} onClick={onVe}><HinhVe k="ve" net={2.2} /></button>
+          : <Link to={ve} className="dd-ve" aria-label={nhan} title={nhan}><HinhVe k="ve" net={2.2} /></Link>}
+        <div className="dd-dau-ten"><h1>{tieuDe}</h1>{phu && <span>{phu}</span>}</div>
+        {phai && <span className="dd-dau-phai">{phai}</span>}
       </div>
       {children}
     </header>
   );
+}
+
+/** Nút chi nhánh đang làm ở đầu màn — chạm để đổi. */
+export function VienChiNhanh() {
+  const t = useChuDiDong();
+  const { tenCn } = useTenCn();
+  return <Link to={`${GOC_DI_DONG}/chi-nhanh`} className="dd-vien-nut" title={t('didong:tc.doi_tip')}>{tenCn}</Link>;
 }
 
 /** Lỗi máy chủ trả về → câu báo (403 nói rõ không có quyền; lỗi khác lấy câu của máy chủ). */
@@ -49,3 +67,27 @@ export function TamDuoi({ nhan, children }: { nhan: string; children: ReactNode 
   );
 }
 
+/** Nơi đi → nơi đến. */
+export function Tuyen({ tu, den }: { tu: string; den: string }) {
+  return <div className="dd-tuyen"><b>{tu}</b><HinhVe k="mui-ten" co={16} /><b>{den}</b></div>;
+}
+
+/** Bảng nhãn – nội dung của phần đầu phiếu; dòng không có nội dung thì bỏ. */
+export function BangTin({ dong }: { dong: [string, ReactNode][] }) {
+  return (
+    <dl className="dd-tt-bang">
+      {dong.filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}
+    </dl>
+  );
+}
+
+/** Màn chỉ có đầu + câu báo (đang tải / lỗi). */
+export function ManCho({ tieuDe, ve, loi }: { tieuDe: string; ve?: string; loi?: string }) {
+  const t = useChuDiDong();
+  return (
+    <div className="dd-trang">
+      <DauMan tieuDe={tieuDe} ve={ve} />
+      <main className="dd-than">{loi ? <div className="dd-bao dd-bao-loi">{loi}</div> : <div className="dd-tai">{t('didong:dang_tai')}</div>}</main>
+    </div>
+  );
+}

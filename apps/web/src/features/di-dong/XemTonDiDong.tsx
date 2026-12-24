@@ -9,18 +9,18 @@
  * ============================================================================================================================
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, ApiError } from '@/lib/api';
 import { useWorkBranch } from '@/lib/workBranch';
 import { useBranches } from '@/components/filters';
 import { date, firstDayOfMonth, num, today } from '@/lib/format';
 import { ckApi } from '@/phan-he/kho/chuyen-kho/api';
-import { GOC_DI_DONG, useChuDiDong } from './khung';
+import { useChuDiDong } from './khung';
+import { DauMan, VienChiNhanh } from './KhungMan';
+import { HinhVe } from './HinhVe';
 // [2026-12-24 11:02 AM kiennt] NT-HT-007 — GĐ3: ô mã có nút Quét camera (đóng góp)
 import { OMaHang } from './OMaHang';
-// [2026-12-24 02:15 PM kiennt] NT-HT-007 — bổ sung: thanh dưới Trang chủ · Tồn · Quét · Phiếu · Tôi (đóng góp)
-import { ThanhDuoi } from './TrangChuDiDong';
 import { chuanMa, cungNhom, dangChuyenDen, loGanHetHan, maGanGiong, thongTinMa, tonNoiKhac, tonTaiChiNhanh, type DongTon, type GoiYLo } from './xemTon';
 
 // [2026-12-24 02:08 PM kiennt] NT-HT-007 — bổ sung: bỏ chú thích "cùng số ACC83" và gợi ý quét ở đầu màn (chữ giải thích thừa) (đóng góp)
@@ -82,86 +82,63 @@ export function XemTonDiDong() {
   const ganGiong = info ? [] : maGanGiong(rows, ma);
   const dangTai = qTon.isLoading || (!info && qSp.isLoading);
 
+  // [2026-12-24 02:39 PM kiennt] NT-HT-007 — Xem tồn đúng bản vẽ: ô tìm có nút quét, ba ô số, hàng cùng nhóm từng thẻ; gõ tên thì hiện danh sách để chọn (đóng góp)
   return (
     <div className="dd-trang">
-      <header className="dd-dau dd-dau-man">
-        <div className="dd-dau-hang">
-          <Link to={GOC_DI_DONG} className="dd-nut-nho">{t('didong:xt.ve')}</Link>
-          <h1>{t('didong:xt.tieu_de')}</h1>
-          <span className="dd-nhan">{tenCn}</span>
-        </div>
-        <div className="dd-tim">
-          <OMaHang giaTri={go} onDoi={setGo} onGui={xem} nhanNut={t('didong:xt.xem')} tuMo={!ma} />
-        </div>
-      </header>
-      <main className="dd-than">
+      <DauMan tieuDe={t('didong:xt.tieu_de')} phai={<VienChiNhanh />}>
+        <OMaHang giaTri={go} onDoi={setGo} onGui={xem} goiY={t('didong:xt.o_ma_goi_y')} tuMo={!ma} />
+      </DauMan>
+      <main className="dd-than dd-xt-than">
         {ma && dangTai && <div className="dd-tai">{t('didong:xt.dang_tai')}</div>}
         {ma && qTon.isError && !khongQuyen(qTon.error) && <Loi onThuLai={() => void qTon.refetch()} />}
         {ma && qTon.isError && khongQuyen(qTon.error) && <div className="dd-bao">{t('didong:xt.khong_quyen_muc')}</div>}
-        {ma && !dangTai && qTon.isSuccess && !coMa && (
-          <div className="dd-bao">
-            <p>{t('didong:xt.khong_thay', { ma })}</p>
-            {ganGiong.length > 0 && (
-              <>
-                <p>{t('didong:xt.co_phai')}</p>
-                <ul className="dd-ds-dong">
-                  {ganGiong.map((g) => (
-                    <li key={g.sku}><button type="button" className="dd-dong" onClick={() => xem(g.sku)}><b>{g.sku}</b><span>{g.name}</span></button></li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-        )}
+        {ma && !dangTai && qTon.isSuccess && !coMa && (ganGiong.length ? (
+          <ul className="dd-ds">
+            {ganGiong.map((g) => (
+              <li key={g.sku}><button type="button" className="dd-the-hang" onClick={() => xem(g.sku)}><span className="dd-ten"><b>{g.name}</b><span>{g.sku}</span></span><HinhVe k="toi" co={20} /></button></li>
+            ))}
+          </ul>
+        ) : <div className="dd-bao">{t('didong:xt.khong_thay', { ma })}</div>)}
         {ma && coMa && (
           <>
-            <section className="dd-the-ton">
-              <div className="dd-xt-ma">{sku}{dvt ? ` · ${dvt}` : ''}</div>
-              <div className="dd-xt-ten">{ten}</div>
+            <section className="dd-khoi dd-xt-the">
+              <div className="dd-ten"><span>{sku}{dvt ? ` · ${dvt}` : ''}</span><h2>{ten}</h2></div>
               <div className="dd-xt-so"><b>{num(tai?.ton ?? 0)}</b><span>{t('didong:xt.tai_cn', { dvt, cn: tenCn })}</span></div>
-              <dl className="dd-xt-chi-tiet">
-                <div><dt>{t('didong:xt.dau_thang', { thang: String(Number(homNay.slice(5, 7))) })}</dt><dd>{num(tai?.dauThang ?? 0)}</dd></div>
-                <div><dt>{t('didong:xt.nhap_chuyen')}</dt><dd>{tai?.nhapChuyen ? `+${num(tai.nhapChuyen)}` : '0'}</dd></div>
-                <div>
-                  <dt>{t('didong:xt.dang_chuyen_den')}</dt>
-                  <dd><Muc q={qCk}>{(d) => { const x = dangChuyenDen(d, sku, cn); return <>{num(x.soLuong)}{x.soPhieu > 0 && <small> · {t('didong:xt.so_phieu', { n: x.soPhieu })}</small>}</>; }}</Muc></dd>
-                </div>
-              </dl>
+              <div className="dd-ba-cot dd-xt-o">
+                <div>{t('didong:xt.dau_thang')}<b>{num(tai?.dauThang ?? 0)}</b></div>
+                <div>{t('didong:xt.nhap_chuyen')}<b>{tai?.nhapChuyen ? `+${num(tai.nhapChuyen)}` : '0'}</b></div>
+                <div>{t('didong:xt.dang_chuyen_den')}<b><Muc q={qCk}>{(d) => num(dangChuyenDen(d, sku, cn).soLuong)}</Muc></b></div>
+              </div>
               <div className="dd-xt-lo">
                 <span>{t('didong:xt.lo_gan')}</span>
-                <Muc q={qLo}>{(d) => { const lo = loGanHetHan(d, sku); return lo ? <b>{lo.lotNo}{lo.expDate ? ` · ${t('didong:xt.hsd', { ngay: date(lo.expDate) })}` : ''} · {t('didong:xt.con_lai', { n: num(lo.conLai) })}</b> : <i>{t('didong:xt.khong_lo')}</i>; }}</Muc>
+                <Muc q={qLo}>{(d) => { const lo = loGanHetHan(d, sku); return lo ? <b>{lo.lotNo}{lo.expDate ? ` · ${t('didong:xt.hsd', { ngay: date(lo.expDate) })}` : ''}</b> : <span>{t('didong:xt.khong_lo')}</span>; }}</Muc>
               </div>
             </section>
 
-            <section className="dd-khoi">
+            <section className="dd-khoi dd-xt-khac">
               <h2>{t('didong:xt.noi_khac')}</h2>
               {(() => {
                 const ds = tonNoiKhac(rows, sku, cn);
-                return ds.length ? (
-                  <ul className="dd-ds-so">
-                    {ds.map((x) => <li key={x.branchCode}><span>{x.branchName && x.branchName !== x.branchCode ? `${x.branchName} · ${x.branchCode}` : x.branchCode}</span><b>{num(x.ton)}</b></li>)}
-                  </ul>
-                ) : <p className="dd-mo">{t('didong:xt.noi_khac_rong')}</p>;
+                return ds.length
+                  ? ds.map((x) => <div key={x.branchCode}><span>{x.branchName && x.branchName !== x.branchCode ? `${x.branchName} · ${x.branchCode}` : x.branchCode}</span><b>{num(x.ton)}</b></div>)
+                  : <p className="dd-mo">{t('didong:xt.noi_khac_rong')}</p>;
               })()}
             </section>
 
-            <section className="dd-khoi">
-              <h2>{t('didong:xt.cung_nhom')}</h2>
-              {nhom ? (
-                <Muc q={qNhom}>{(d) => {
-                  const ds = cungNhom(d.rows, sku, cn);
-                  return ds.length ? (
-                    <ul className="dd-ds-so">
-                      {ds.map((x) => <li key={x.sku}><button type="button" className="dd-dong-so" onClick={() => xem(x.sku)}><span>{x.name}<small>{x.sku}</small></span><b>{num(x.ton)}</b></button></li>)}
-                    </ul>
-                  ) : <p className="dd-mo">{t('didong:xt.cung_nhom_rong')}</p>;
-                }}</Muc>
-              ) : qSp.isError && khongQuyen(qSp.error) ? <p className="dd-mo">{t('didong:xt.khong_quyen_muc')}</p> : <p className="dd-mo">{t('didong:xt.cung_nhom_rong')}</p>}
-            </section>
+            <h2 className="dd-muc">{t('didong:xt.cung_nhom')}</h2>
+            {nhom ? (
+              <Muc q={qNhom}>{(d) => {
+                const ds = cungNhom(d.rows, sku, cn);
+                return ds.length ? (
+                  <ul className="dd-ds">
+                    {ds.map((x) => <li key={x.sku}><button type="button" className="dd-the-hang" onClick={() => xem(x.sku)}><span className="dd-ten"><b>{x.name}</b><span>{x.sku}</span></span><span className="dd-so">{num(x.ton)}</span></button></li>)}
+                  </ul>
+                ) : <p className="dd-mo">{t('didong:xt.cung_nhom_rong')}</p>;
+              }}</Muc>
+            ) : <p className="dd-mo">{t(qSp.isError && khongQuyen(qSp.error) ? 'didong:xt.khong_quyen_muc' : 'didong:xt.cung_nhom_rong')}</p>}
           </>
         )}
       </main>
-      <ThanhDuoi dang="ton" />
     </div>
   );
 }
