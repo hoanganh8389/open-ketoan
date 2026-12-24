@@ -39,13 +39,16 @@ Cổng đặt **một chỗ**: `storeDayGate` trong `postDocumentInner`, ngay tr
 
 | Đường dẫn | Quyền | Ghi chú |
 |---|---|---|
-| `GET /api/v1/ke-toan/store-day?branch&date` | `documents:read` | `state`, `rev`, `watermark`, `needsReevaluation`, `canTransfer`, `reasons[]`, `checks`, `history`, `docs.pending/posted/error`, `transfers` |
+| `GET /api/v1/ke-toan/store-day?branch&date` | `documents:read` | `state`, `rev`, `watermark`, `needsReevaluation`, `canTransfer`, `reasons[]`, `checks`, `history`, `docs.pending/posted/error`, `transfers`, `qrWaitHours` (giờ chờ QR đang áp) |
 | `POST /api/v1/ke-toan/store-day/close` | `pos:close-day` | `{branch, date, expectedRev, watermark?}`. Lệch `rev` ⇒ 409 `REV_CONFLICT`. Mốc dữ liệu đổi ⇒ 409 `EVIDENCE_STALE`. Thiếu nguồn ⇒ 409 `SOURCE_MISSING` (nêu đúng quầy / ca / hình thức). Không quyền lúc ký ⇒ 403 |
 | `POST /api/v1/ke-toan/store-day/reopen` | `pos:close-day-reopen` | `{expectedRev, reason}`. Lý do bắt buộc. Không mở kỳ (`opensPeriod: false`) |
 | `POST /api/v1/ke-toan/store-day/transfer` | `documents:write` (Q-G3 chủ chốt 24/12) | `{branch, date, run?, limit?}`. Gửi lại = chạy phần còn thiếu, cùng mã lần chuyển. `limit` 1–500 cho ngày lớn; còn `pending` > 0 thì gọi lại |
 | `GET /api/v1/ke-toan/store-day/transfer/:id` | `documents:read` | Tra lại sau khi mất kết nối |
 
 Lý do bị chặn nằm ở `error.details.storeDay` với bốn trường `code`, `message`, `hint`, `help_code`. Trạng thái lần chuyển: `duoc-phep → dang-ghi → da-ghi-du | ghi-mot-phan`, `dung`. "Đã ghi đủ" chỉ khi đủ từng chứng từ. Đối soát sau ghi (`reconciledAt`) chỉ có khi đủ và khớp phiên bản, bút toán, tổng tiền.
+
+<!-- [2026-12-24 06:40 PM Johnny Chu - Chu Hoàng Anh] BL-30-SUA — giờ chờ QR theo cấu hình cho nguồn (STORE-DAY §7 dòng 6) -->
+**Giờ chờ QR** (chủ chốt 24/12): khoá `bizcity.pos.qr_wait_hours`, mặc định 24 giờ, quản trị đổi ở HT13. Nguồn (BL-18 / lane 3) báo một khoản QR chưa báo có là phát hiện có `pendingSince` (lúc bắt đầu chờ), **không** tự đặt `waitingUntil`; kiểm đóng ngày tính hạn theo khoá. Trước hạn: `waiting`, vẫn đóng được; quá hạn: phát hiện chặn.
 
 ## 4. Lane 2 cần làm
 
@@ -68,7 +71,6 @@ Không tạo Silk mới. Đề xuất nâng `sales.pos-store-day-realtime` (củ
 | Việc | Chặn bởi |
 |---|---|
 | Nguồn thật mức quầy × ca × hình thức | BL-08 (lane 4). Test dùng nguồn mẫu đọc chứng từ thật trong sổ |
-| QR chờ tiền: số giờ chờ | Chủ |
 | Quyền "trưởng cửa hàng đóng ngày cửa hàng mình" | Danh mục quyền chưa có vai trò trưởng cửa hàng; `pos:close-day` hiện cấp cho owner, chief_accountant, accountant |
 | Câu từ chối nêu quyền còn thiếu (L1-C23) | Lõi: runtime action trả 403 chung (`Errors.forbidden()` ở `@bizcity/platform` `core/actions.js`) khi thiếu quyền cấp action. App không nêu được tên quyền nếu không hạ quyền cấp action, mà việc đó chạm `bizcity.authz.json` (KHUNG-ERP). Đề xuất sửa ở lõi: 403 kèm `details.permission` |
 | Tốc độ ghi | Đo được khoảng 0,55 giây mỗi chứng từ (1.248 chứng từ trong 695 giây, máy dev, cùng lúc chạy test khác). Cần đo riêng trước khi thử nghiệm ERP 10K |

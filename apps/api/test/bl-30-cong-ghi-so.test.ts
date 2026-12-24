@@ -11,7 +11,7 @@ import { posStoreDayScope } from '../src/phan-he/ke-toan/dong-ngay/pham-vi.js';
 import { registerStoreDaySource } from '../src/phan-he/ke-toan/dong-ngay/nguon.js';
 import type { SourceSlot } from '../src/phan-he/ke-toan/dong-ngay/store-day.js';
 import { call, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
-import { bill, chuanBi, close, ev, expected, k, NGAY, SD, so, tenantIdOf, transfer, view } from './bl-30-khung.js';
+import { bill, chuanBi, close, ev, expected, findingsOf, k, NGAY, SD, so, tenantIdOf, transfer, view } from './bl-30-khung.js';
 
 let A: TestCtx; let tenantA = '';
 let B: TestCtx; let tenantB = '';
@@ -286,5 +286,33 @@ describe('BL-30 dữ liệu đến muộn, phiên bản đổi, mở lại', () 
     expect(run.status).toBe(409);
     expect(run.body.error.details.storeDay.code).toBe('STORE_DAY_DECISION_STALE');
     expect(await so(tenantA)).toEqual(truoc);
+  });
+});
+
+// [2026-12-24 06:40 PM Johnny Chu - Chu Hoàng Anh] BL-30-SUA — giờ chờ QR theo cấu hình (STORE-DAY §7 dòng 6, chủ chốt 24/12)
+describe('BL-30 giờ chờ QR — mặc định 24 giờ, quản trị đổi ở HT13 (bizcity.pos.qr_wait_hours)', () => {
+  const NGAY_QR = '2026-10-09';
+  const KEY = '/api/v1/settings/values/bizcity.pos.qr_wait_hours';
+  afterAll(() => { findingsOf.delete(k(tenantB, 'CN01', NGAY_QR)); });
+
+  it('khoản QR chờ 30 giờ: mặc định 24 giờ ⇒ phát hiện chặn; quản trị đặt 48 giờ ⇒ chỉ là chờ; giá trị ngoài 1–720 bị từ chối', async () => {
+    const pendingSince = new Date(Date.now() - 30 * 3_600_000).toISOString();
+    findingsOf.set(k(tenantB, 'CN01', NGAY_QR), [{ id: 'qr-1', code: 'QR_CHUA_BAO_CO', amount: 150_000, pendingSince }]);
+
+    const mac = await view(B, 'CN01', NGAY_QR);
+    expect(mac.qrWaitHours).toBe(24);
+    expect(mac.check).toEqual({ state: 'co-loi-chan', blocking: 1, waiting: 0 });
+
+    const dat = await call(B, 'PUT', KEY, { value: 48, reason: 'Ngân hàng báo có QR chậm cuối tuần' });
+    expect(dat.status).toBe(200);
+    const doi = await view(B, 'CN01', NGAY_QR);
+    expect(doi.qrWaitHours).toBe(48);
+    expect(doi.check).toEqual({ state: 'khong-loi-chan', blocking: 0, waiting: 1 });
+
+    for (const value of [0, 721]) {
+      const sai = await call(B, 'PUT', KEY, { value, reason: 'Thử giá trị ngoài khoảng' });
+      expect(sai.status).toBe(400);
+    }
+    expect((await view(B, 'CN01', NGAY_QR)).qrWaitHours).toBe(48);
   });
 });

@@ -476,6 +476,7 @@
     "bizcity.pos.transfer_reserve_days",
     "bizcity.pos.bill_z_mode",
     "bizcity.pos.posting_mode",
-    "bizcity.pos.posting_now_shops"
+    "bizcity.pos.posting_now_shops",
+    "bizcity.pos.qr_wait_hours"
   ]
 }
