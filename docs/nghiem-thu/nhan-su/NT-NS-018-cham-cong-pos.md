@@ -25,6 +25,7 @@ Nhân viên chấm vào / ra ca trên máy bán (POS). Nhân sự và kế toán
 1. **Tài khoản WordPress là gốc tài khoản** (đúng `bizcity_identity@1`). Lượt chấm mang `wp:<ID>`; open-ketoan ghép sang hồ sơ qua người dùng có `external_sub = wp:<ID>` đang gắn với hồ sơ. Chưa ghép được thì lượt vẫn lưu, hiện "Chưa ghép" để nhân sự chọn hồ sơ một lần.
 2. **Xem gần thời gian thực:** mỗi lần chấm vào / ra, sửa, xoá công trên POS thì cầu nối gửi ngay. Kế toán tắt hoặc mất mạng thì POS vẫn chấm, cầu nối gửi bù khi nối lại.
 3. **open-ketoan là gốc của bảng công:** *Lấy công từ POS* chỉ điền ngày đang ở nguồn `auto`. Ngày kế toán đã sửa (`manual`) hoặc đơn đã duyệt (`request`) giữ nguyên. Bảng công đã chốt không nhận.
+4. **Tạo tài khoản WordPress ngay ở hồ sơ** (chốt 24/12/2026): người có quyền phân quyền bấm *Lưu* thì open-ketoan sinh mật khẩu tạm, hiện một lần để chép gửi nhân viên qua Zalo; cầu nối tạo tài khoản WordPress ở site các cửa hàng nơi làm việc. **Đăng nhập lần đầu bắt buộc đổi mật khẩu.** Chi tiết: PHASE-044 · 00 §9.4b.
 
 ## 4. Không được sai
 
@@ -45,6 +46,9 @@ Nhân viên chấm vào / ra ca trên máy bán (POS). Nhân sự và kế toán
 | 6 | *Lấy công từ POS* khi bảng công đã chốt | Chặn, nhắc mở lại ở NSU06 |
 | 7 | Hai ca trong một ngày (sáng + chiều) | Một ngày công theo Q-CC-2 |
 | 8 | Tắt open-ketoan, chấm 5 lượt, bật lại | Cả 5 lượt sang sau khi nối lại |
+| 9 | Chủ đơn vị lưu hồ sơ có email, chức vụ bán hàng, cửa hàng A | Mật khẩu tạm hiện một lần; cầu nối tạo tài khoản WordPress ở site A, hồ sơ gắn `wp:<ID>` |
+| 10 | Nhân viên đăng nhập POS lần đầu bằng mật khẩu tạm | Bắt buộc sang màn đổi mật khẩu, chưa đổi chưa bán / chấm công được |
+| 11 | Mở lại hồ sơ sau khi đã cấp | Không còn xem được mật khẩu tạm; chỉ có *Đặt lại mật khẩu* |
 
 ## 6. Chưa chốt (kế toán trả lời)
 

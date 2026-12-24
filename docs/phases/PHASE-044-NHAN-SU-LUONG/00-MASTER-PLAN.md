@@ -235,7 +235,20 @@ chấm vào / ra, sửa, xoá ──hook──► hàng đợi gửi (thử lạ
 1. Lượt mang `wp:<ID>` → tìm `users.external_sub` trong đơn vị → hồ sơ nhân viên đang gắn người dùng đó.
 2. Không thấy: so email lượt với email người dùng đang gắn hồ sơ. Không ghi `external_sub` (chỉ đăng nhập SSO ghi trường này).
 3. Vẫn không thấy: lượt lưu "Chưa ghép"; nhân sự chọn hồ sơ một lần ở màn *Chấm công POS*, open-ketoan nhớ (`wp:<ID>` ↔ hồ sơ) cho các lượt sau.
-4. Hồ sơ NSU02 ở đơn vị dùng đăng nhập WordPress: ô *Tài khoản* cho chọn người dùng đã vào bằng WordPress, thay cho tạo tài khoản mật khẩu (NT-NS-017). Câu hỏi cho chủ dự án: tắt hẳn tạo tài khoản mật khẩu ở đơn vị có khoá SSO, hay để cả hai?
+4. Hồ sơ NSU02 ở đơn vị dùng đăng nhập WordPress: ô *Tài khoản* cho chọn người dùng đã vào bằng WordPress, hoặc tạo tài khoản WordPress mới ngay từ hồ sơ (§9.4b), thay cho tạo tài khoản mật khẩu riêng của open-ketoan (NT-NS-017).
+
+### 9.4b Tạo tài khoản WordPress từ hồ sơ
+<!-- [2026-12-24 08:59 AM khanhtd] PHASE-044 — B12: người chỉ đạo chốt 24/12 — nút tạo tài khoản ở hồ sơ tạo tài khoản WordPress qua cầu nối; mật khẩu tạm hiện ở máy để gửi nhân viên qua Zalo, đăng nhập lần đầu bắt buộc đổi (đóng góp) -->
+
+Tài khoản vẫn nằm ở WordPress (gốc tài khoản), chỉ là HR bấm tạo ở open-ketoan.
+
+1. HR nhập email ở hồ sơ → *Chờ cấp* (như NT-NS-017).
+2. Người có quyền phân quyền bấm *Lưu*: open-ketoan sinh **mật khẩu tạm**, hiện **một lần** trên màn hồ sơ kèm nút *Chép* để người cấp gửi nhân viên (người chỉ đạo chốt: gửi qua Zalo), và ghi một yêu cầu *tạo tài khoản WordPress* (email, tên, chức vụ, nơi làm việc, mật khẩu tạm).
+3. Cầu nối kéo yêu cầu về (P-0 ý 4: dữ liệu đi từ open-ketoan về qua cầu nối, open-ketoan không gọi vào WordPress): tạo người dùng WordPress, gắn vào site của từng cửa hàng nơi làm việc, đặt vai trò POS theo chức vụ, đặt mật khẩu tạm, đánh dấu **bắt buộc đổi mật khẩu**, rồi báo lại `wp:<ID>`. open-ketoan gắn `wp:<ID>` vào hồ sơ; lượt chấm công sau tự ghép.
+4. **Đăng nhập lần đầu bắt buộc đổi mật khẩu** (người chỉ đạo chốt): ở trang đăng nhập WordPress và POS, tài khoản còn dấu bắt buộc đổi thì chuyển sang màn đổi mật khẩu, chưa đổi chưa vào được việc gì. Đổi xong thì xoá dấu.
+5. Mật khẩu tạm **không lưu lâu**: open-ketoan giữ (mã hoá) chỉ tới khi cầu nối báo đã tạo, rồi xoá; không ghi log (R-LOG-4). Quên mật khẩu tạm → *Đặt lại mật khẩu* ở hồ sơ, cùng đường trên với mật khẩu tạm mới.
+6. Đổi chức vụ / cửa hàng → cầu nối đổi vai trò, thêm / bớt site. Nghỉ việc → khi khoá ở open-ketoan, cầu nối khoá tài khoản WordPress (không xoá, giữ mã để truy vết).
+7. Vai trò WordPress theo chức vụ: cột *Vai trò POS* ở khối Chức vụ NSU09, mặc định `tmd_pos_user` (đề xuất, chờ chốt).
 
 ### 9.5 Đổi lượt ra ngày công
 
@@ -246,4 +259,4 @@ Theo NT-NS-018 mục 6 (Q-CC-1…Q-CC-4, chờ kế toán). Ngày điền từ P
 | Mã | Câu hỏi | Đề xuất |
 |---|---|---|
 | Q044-13 | Action nhận từ app ngoài đặt trong `modules/nhan-su` (như trên) hay qua cửa connector chung (`BIZCITY-CONNECTOR-v1`)? | Trong module: dữ liệu không chạm sổ, chỉ nhân sự dùng |
-| Q044-14 | Đơn vị có khoá SSO WordPress: còn cho tạo tài khoản mật khẩu từ hồ sơ (NT-NS-017) không? | Không; chỉ chọn người dùng WordPress |
+| Q044-14 | Đơn vị có khoá SSO WordPress: còn cho tạo tài khoản mật khẩu từ hồ sơ (NT-NS-017) không? | **Người chỉ đạo chốt 24/12:** không tạo tài khoản mật khẩu riêng của open-ketoan; nút tạo tài khoản ở hồ sơ tạo tài khoản WordPress qua cầu nối (§9.4b). Chủ dự án duyệt phần mật khẩu tạm đi qua API một lần (mã hoá, xoá sau khi cầu nối báo đã tạo) |
