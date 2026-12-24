@@ -1,4 +1,5 @@
 # Việc đang có người nhận (giữ chỗ)
+<!-- [2026-12-24 06:02 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-3 — trả chỗ: G4 xong (feat/sb-sinh-dung-3): 7 ca UAT chỉ có test thuần thành MÔ HÌNH (UAT21, 23, 34, 67, 69, 72, 81) -->
 <!-- [2026-12-24 05:56 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-2 — trả chỗ: scoreboard đợt hai xong (feat/sb-sinh-dung-2): G6 ca lõi lệch bản ghim là CŨ, --junit từ chối bản lõi khác bản ghim; G2 bằng chứng ghi SHA + nhánh + cây sạch/bẩn + bản lõi -->
 <!-- [2026-12-24 05:56 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1 — trả chỗ: một ghế cho mỗi lần ghi xong (feat/yc-l1-bl23-1-mot-ghe), 7/7 ca G; trả `quyen-chi-nhanh.ts` cho HT12 -->
 <!-- [2026-12-24 05:43 PM Johnny Chu - Chu Hoàng Anh] BL-30 — trả chỗ (feat/bl-30-cong-ghi-so): #2658 đã merge vào main (c1238bb2), chủ chốt Q-G3 / Q-G4 / Q-G6 giữ như mã; trả `packages/kernel/src/modules/documents/document.service.ts` về PHASE-044 B3–B11 (L-233 đợt A dùng được) và `apps/api/src/phan-he/ke-toan/index.ts` về HT12-CHUAN + KHUNG-ERP. Sửa giờ: hai ghi chú mượn tệp ghi 08:10 PM là sai, giờ thật 04:49 PM -->
@@ -40,7 +41,6 @@ Luật: [R-FLOW](../rules/RULE-FLOW.md). **Đọc bản trên `origin/main`** (`
 
 | Cột | Ghi gì |
 |---|---|
-| Lane 1 · SB-SINH-DUNG-3 — bộ sinh scoreboard đợt ba: G4 ca UAT chỉ đạt bằng test thuần (không test nào mang mã ca chạy qua API / CSDL) là MÔ HÌNH, không tính đạt (kiểm toán ERP10K #2, §4.3) <!-- [2026-12-24 06:00 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-3 — giữ chỗ --> | — | `docs/dac-ta-nghiep-vu/chia-viec/scoreboard.mjs`; `docs/dac-ta-nghiep-vu/chia-viec/scoreboard.lib.mjs`; `docs/dac-ta-nghiep-vu/chia-viec/scoreboard.test.mjs`; `docs/dac-ta-nghiep-vu/chia-viec/SCOREBOARD.md`; `docs/dac-ta-nghiep-vu/chia-viec/scoreboard-lich-su.jsonl` | hoanganh8389 (phiên Claude, sb-sinh-dung-3) | `feat/sb-sinh-dung-3` | đang làm | 2026-12-24 |
 | Đợt | Mã phase và đợt, vd `PHASE-014 · W6 đợt 8` |
 | Việc | Mã việc `S###-n` dòng này giữ, lấy từ `40-MASTER-CHECKLIST.md` của phase, cách nhau dấu phẩy; `—` khi đợt chưa có dòng checklist. Một mã chỉ ở một dòng (SC-FLOW-1). Bảng việc [BANG-VIEC.md](BANG-VIEC.md) đọc cột này <!-- [2026-11-03 11:52 PM Johnny Chu - Chu Hoàng Anh] FLOW — FLOW-2: cột Việc (R-FLOW-8) --> |
 | Phạm vi | Đường dẫn thư mục / tệp sẽ sửa, cách nhau dấu `;`; dùng `/**` cho cả thư mục |
