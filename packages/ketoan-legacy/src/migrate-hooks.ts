@@ -26,6 +26,8 @@ const RENAMED: Readonly<Record<string, string>> = {
   // [2026-12-24 06:30 PM Nguyễn Văn Thủy] DEV-MERGE — gộp main vào dev: dev đã dùng 0268 (bl_03 ở trên), nên 0268_bang_loai_tru_noi_bo → 0269, 0269_store_day_cong_ghi_so → 0270 trên dev (đóng góp)
   '0269_bang_loai_tru_noi_bo.sql': '0268_bang_loai_tru_noi_bo.sql',
   '0270_store_day_cong_ghi_so.sql': '0269_store_day_cong_ghi_so.sql',
+  // [2026-12-24 10:40 PM Nguyễn Văn Thủy] DEV-MERGE — gộp main vào dev: 0270 trên dev đã là store_day, nên 0270_lan_hop_nhat của main đổi số 0271 trên dev (đóng góp)
+  '0271_lan_hop_nhat.sql': '0270_lan_hop_nhat.sql',
   '0031_thue_kkkn.sql': '0028_thue_kkkn.sql',
   '0081_nguoi_tao_su_viec_bat_buoc.sql': '0080_nguoi_tao_su_viec_bat_buoc.sql',
   '0082_khoa_ky_o_csdl.sql': '0081_khoa_ky_o_csdl.sql',
