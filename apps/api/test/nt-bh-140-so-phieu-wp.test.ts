@@ -145,10 +145,12 @@ describe.skipIf(!HAS)('NT-BH-140 — nhận số phiếu WordPress cấp', () =>
     expect(await rows(A, `${SHOP}BT10500`)).toEqual([{ order_id: ids.a }]);
   });
 
-  it('UAT9: quyền — không xác thực 401; khoá website (documents:write) không có pos:sell → 403', async () => {
+  it('UAT9: quyền — không xác thực 401; khoá không có pos:sell (website documents:write, reports:read) → 403', async () => {
     expect((await inject(null, 'POST', '/orders', wp(uuid(), `${SHOP}BT10900`))).statusCode).toBe(401);
     expect(auth.scopePermissions(['documents:write'])).not.toContain('pos:sell');
-    const key = await call(A, 'POST', '/api/v1/api-keys', { name: 'Website NT-BH-140', scopes: ['documents:write'] });
+    // Khoá có phạm vi không kéo theo pos:sell (reports:read) bị chặn ở máy chủ, như khoá website documents:write (phạm vi không có pos:sell).
+    expect(auth.scopePermissions(['reports:read'])).not.toContain('pos:sell');
+    const key = await call(A, 'POST', '/api/v1/api-keys', { name: 'Bao cao NT-BH-140', scopes: ['reports:read'] });
     expect(key.status, JSON.stringify(key.body)).toBe(201);
     const r = await inject(null, 'POST', '/orders', wp(uuid(), `${SHOP}BT10900`), { 'x-api-key': key.body.data.key as string });
     expect(r.statusCode, r.body).toBe(403);

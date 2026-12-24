@@ -48,7 +48,7 @@ Test `apps/api/test/nt-bh-140-so-phieu-wp.test.ts` (CSDL test riêng có chữ "
 | UAT6 | Mã shop khác / mã sai khuôn / chi nhánh dạng cũ / thiếu số | 400 VALIDATION_ERROR ×4, `field: 'reservedCode'` |
 | UAT7 | Chi nhánh 08141 | Đơn tự cấp đầu tiên `08141BT10000` (không bị 08140 nâng); số WP `08141BT10500` nhận riêng |
 | UAT8 | Đơn vị B, cùng mã chi nhánh 08140, cùng số WP | Nhận; đơn tự cấp sau đó của B `08140BT10501`; A không đổi |
-| UAT9 | Không xác thực / khoá website `documents:write` | 401 / 403 (khoá website không có `pos:sell`) |
+| UAT9 | Không xác thực / khoá không có `pos:sell` (phạm vi `documents:write` của khoá website, `reports:read`) | 401 / 403 |
 | UAT10 | `GET /shifts/current?branch=` khi kế toán không có ca mở | 200, `data: null` |
 
 ## 5. Hợp đồng cho cầu nối (G6 — đường gửi `tgs_pos_local_outbox_transport`)
