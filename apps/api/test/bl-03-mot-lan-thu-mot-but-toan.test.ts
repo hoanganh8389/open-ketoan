@@ -95,7 +95,8 @@ const codes = async (doc: unknown): Promise<string[]> => {
   return (r.body.data?.findings ?? []).map((f: any) => f.code);
 };
 
-describe('BL-03 — D10: cùng một lần thu đến từ hai cửa', () => {
+// [2026-12-24 11:17 AM Johnny Chu - Chu Hoàng Anh] L1-C12 — mã ca trong tên để scoreboard tính (test chạy CSDL thật)
+describe('BL-03 — D10 (L1-C12): cùng một lần thu đến từ hai cửa', () => {
   it('phiếu bán rồi phiếu thu cùng mã lần thu: tiền ghi một lần, phiếu thu giữ chờ và chỉ tới phiếu đã ghi', async () => {
     await posted(paid('D10a-SALE', AMOUNT, AMOUNT, 'CID-A'));
     const r = await send(got('D10a-R', 'D10a-SALE', 'CID-A'));
