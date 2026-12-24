@@ -1,0 +1,149 @@
+# NT-BH-144 · Loại chương trình mới "Combo giá cố định" (nhiều bộ, mỗi bộ một giá trọn)
+<!-- [2026-12-23 11:04 PM Võ Hoàng] NGHIEM-THU — NT-BH-142: tạo phiếu theo chốt 23/12 mục 10 phần combo giá cố định (10b-A, 10c-A); khuôn sale.promo.combo@2 dựa trên combo@1 có sẵn, theo R-COMBO (đóng góp) -->
+<!-- [2026-12-24 02:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-142: đổi số từ NT-BH-139 (trùng phiếu POS-SETTINGS-READ); chốt 24/12 câu 3 — hàng cân phải đủ SL tối thiểu mới được giá combo, không dung sai; câu 4 — SL quy về đơn vị nhỏ nhất (đóng góp) -->
+<!-- [2026-12-24 04:04 PM Võ Hoàng] NGHIEM-THU — NT-BH-144: đổi số từ NT-BH-142 (NT-BH-142 đã giữ chỗ cho BH10-LEDGER-VERSION trên main) (đóng góp) -->
+
+| | |
+|---|---|
+| Phân hệ | Bán hàng — BH18 Chính sách bán hàng (module `pos`), khuôn luật khuyến mại ở Core, máy bán POS (hiển thị), BH10 Phiếu bán (dùng chung khuôn) |
+| Màn hình | BH18 › Thêm chương trình › loại mới **Combo giá cố định** |
+| Bộ phận yêu cầu | Kế toán / bán hàng — Võ Hoàng, chốt 23/12/2026 mục 10 (vd Ớt Chuông "1 bí đỏ + 500 g thịt = 200.000đ"), chốt lại 24/12/2026 câu 3, câu 4 |
+| Ngày tạo | 23/12/2026 |
+| Trạng thái | **Đã chốt (Võ Hoàng chốt 24/12/2026)** — chưa code |
+| Phạm vi nhánh | open-ketoan một dòng code (loại chương trình, không công tắc). Máy bán main + ot-chuong: không đổi cách tính |
+| Liên quan | [NT-BH-143](NT-BH-143-combo-bo-san-pham-bang-nhieu-muc-giam-tien.md) (pool), [NT-BH-063](NT-BH-063-form-theo-buoc-nhieu-combo.md) (nhiều combo mua – tặng), [NT-BH-088](NT-BH-088-ngan-sach-han-muc-so-luong.md) (hạn mức), [NT-BH-133](NT-BH-133-ctkm-chi-mot-cach-khach-bat-buoc-hach-toan.md) (hạch toán thủ công, bắt buộc khách), [NT-DM-033](../danh-muc/NT-DM-033-ban-so-le-theo-don-vi-tinh.md) (số lẻ — ví dụ 500 g thịt cần phiếu này), luật [R-COMBO](../../rules/RULE-COMBO.md) |
+| Trụ cột / tiêu chí | Không migration, không quyền mới, không mặt hàng mới. Khuôn luật mới `sale.promo.combo@2`; `combo@1` giữ nguyên |
+
+## 1. Hiện trạng
+
+| # | Chỗ | Đang làm | Dẫn |
+|---|---|---|---|
+| 1 | Khuôn `sale.promo.combo@1` (Core) | **Một** bộ: `items: [{ sku, qty }]` + `comboPrice` / `discountPct` / `discountAmount`, `maxCombos`. Số bộ = `min(floor(SL mã / SL trong bộ))`; tiền giảm = giá lẻ của bộ − giá bộ, **chia về các dòng theo tiền** (`distribute`); chỉ phần hàng thuộc bộ được tính, phần dư giá thường | `apps/api/src/modules/system/rule-contracts/sale-promo.ts:297-337`, đăng ký `:476` |
+| 2 | BH18 | Chỉ hiện các loại cũ (`OLD_TYPES`); `combo@1` không có trên form. "Combo bộ sản phẩm" ở BH18 là **pool** (giảm %), không phải giá trọn bộ | `modules/pos/web/screens/khuyen-mai/old-types.ts:19-31` |
+| 3 | Khuôn mở cho bản nháp | `PROMO_CONTRACTS` có `combo@1`; `skusOf('sale.promo.combo@1')` lấy mã các thành phần | `modules/pos/api/domain/promo.ts:12-18`, `:49` |
+| 4 | Mẫu nhiều bộ trên form | Mua X tặng Y có "+ Thêm combo mua – tặng" (tối đa 20), mỗi combo một `BangDong` | `modules/pos/web/screens/khuyen-mai/PolicyForm.tsx:493-527` |
+| 5 | Máy bán | Core tính ở `POST /policies/evaluate`; máy chỉ hiện dòng giảm | `react/src/features/promotions/corePromotions.ts:10` |
+
+## 2. Chốt 23/12/2026
+
+| Câu | Chốt |
+|---|---|
+| 10b | **A** — loại chương trình **mới** "Combo giá cố định", nhiều bộ trong một chương trình (không nhét vào pool) |
+| 10c | **A** — mỗi bộ = thành phần **cố định từng mã** + số lượng + **giá trọn bộ**; có **Import Excel** thành phần (như mọi bảng khác) |
+| — | Máy bán tự nhận bộ; giá bộ phân bổ về từng dòng theo tỷ lệ giá bán; theo R-COMBO: combo không phải mặt hàng, dòng hàng thật, phân bổ |
+
+**Chốt 24/12/2026 (Võ Hoàng):**
+
+| Câu | Chốt |
+|---|---|
+| 3 | Hàng cân: phải đạt **đủ** số lượng tối thiểu của từng thành phần mới được giá combo, **không dung sai**. Bộ "0,5 kg thịt" thì 0,48 kg **không** thành bộ (V3) |
+| 4 | Số lượng thành phần và mọi phép so / chia bộ tính trên **đơn vị nhỏ nhất** của mã (0,5 Kg = 500 Gam; 1 Thùng 24 hộp = 24 Hộp) |
+
+## 3. Cách làm
+
+### 3.1 Khuôn mới `sale.promo.combo@2`
+
+```ts
+{
+  ...common,                       // ngày, giờ, điều kiện, kênh, ưu tiên, độc quyền… như các khuôn @2
+  bundles: {
+    code: string(1..32),           // mã bộ, duy nhất trong chương trình (vd "BO-BI-THIT")
+    name: string(1..120),          // tên in trên bill (vd "Bí đỏ + thịt 500 g")
+    items: { sku: string; qty: number>0; unit?: { name: string; ratio: number>0 } }[1..20],
+    price: money,                  // giá trọn bộ, gồm thuế
+    maxTimes?: int≥1,              // tối đa số bộ / đơn (vắng = không giới hạn)
+  }[1..50],
+}
+```
+
+- `qty` theo ĐVT khai ở `unit` (vắng = đơn vị nhỏ nhất); số lẻ được khi ĐVT cho bán số lẻ (NT-DM-033), vd `{ sku: 'THIT-BA-CHI', qty: 0.5, unit: { name: 'Kg', ratio: 1000 } }`. Khi tính, `qty` và SL giỏ đều quy về **đơn vị nhỏ nhất** (`qty × ratio`, `r4`) — chốt 24/12 câu 4.
+- **Nhận bộ:** xét bộ theo thứ tự khai. Mỗi bộ: số bộ = `min(floor(SL còn lại của mã / qty + EPS))`, chặn bởi `maxTimes`. EPS chỉ khử sai số dấu phẩy động, **không phải dung sai**: thiếu dù 0,02 kg là không thành bộ (chốt 24/12 câu 3). Hàng đã vào bộ trước **không dùng lại** cho bộ sau. Phần dư bán giá thường (R-COMBO-10).
+- **Phân bổ:** giá lẻ một bộ = Σ `qty × đơn giá` của phần hàng thuộc bộ. Tiền giảm của bộ = số bộ × (giá lẻ − `price`). Chia về từng dòng **theo tỷ lệ giá bán** bằng `distribute` có sẵn (`sale-promo.ts:335`), làm tròn đồng, phần lẻ dồn dòng cuối, tổng khớp.
+- `price` ≥ giá lẻ thì bộ đó không áp (`blocked: "giá bộ 260.000 không thấp hơn giá lẻ 240.000"`).
+- `detail` trả `{ bundles: [{ code, times, lines: [{ lineKey, qty }] }] }` — là `combo_instance` của R-COMBO (bộ nào, lần nào, dòng nào).
+- **Kiểm phát hành:** `code` không trùng; một bộ không khai một mã hai lần; `qty` có số chữ số lẻ ≤ cờ của ĐVT; `price > 0`.
+- Hạch toán, hoá đơn, hạn mức, bắt buộc khách: dùng chung với khuyến mại giảm giá hiện có (`treatment: treat`, `lineAccounts` NT-BH-133, hạn mức NT-BH-088). Dòng hàng lên hoá đơn với giá bán thường + chiết khấu dòng như khuyến mại giảm giá.
+
+**Theo R-COMBO:** không tạo mặt hàng combo (R-COMBO-1, SC-COMBO-1); định danh combo = mã chương trình + `code` bộ, phiên bản = bản chương trình trên Policy Registry + băm (R-COMBO-2); dòng bán là hàng thật với `item_id` của nó, tồn trừ từng mã (R-COMBO-3); bộ nào / lần nào lưu ở bản chụp đơn `snapshot.lines[].combo = { code, instance }` (R-COMBO-4); mã khuyến mại không viết số tài khoản (R-COMBO-5).
+
+### 3.2 Form BH18
+
+- `OLD_TYPES` thêm `{ id: 'combo_fixed', label: 'Combo giá cố định', contract: 'sale.promo.combo@2', hint: 'Mỗi bộ: các mã + số lượng cố định, một giá trọn bộ' }`.
+- Mục "Hàng & quà": danh sách **bộ**, mỗi bộ một khối (mẫu "+ Thêm combo mua – tặng" của NT-BH-063):
+
+```
+Bộ 1  Mã bộ [BO-BI-THIT]  Tên [Bí đỏ + thịt 500 g]  Giá trọn bộ [200.000]  Tối đa / đơn [  ]
+      [BangDong: STT | Mã SKU | Tên | ĐVT | Số lượng]   + Thêm mã · Import Excel
+      Giá lẻ hiện tại: 240.000 → khách được giảm 40.000          [Xoá bộ]
++ Thêm bộ                                       Import Excel (cả chương trình)
+```
+
+- Bảng thành phần dùng **`BangDong` có sẵn**, ô mã dùng `skuCol` (gợi ý tên mặt hàng), ô ĐVT chọn trong ĐVT của mã.
+- Dòng "Giá lẻ hiện tại" đọc giá bán mặc định của cửa hàng đầu tiên được chọn — chỉ để nhắc, không lưu.
+- **Import Excel cả chương trình** (`PASTE_COLS.combo_fixed`): `Mã bộ | Tên bộ | Giá bộ | Mã SKU | ĐVT | Số lượng`; các dòng cùng "Mã bộ" gộp thành một bộ, "Tên bộ" / "Giá bộ" lấy ở dòng đầu của bộ. Import trong một bộ: `Mã SKU | ĐVT | Số lượng`.
+- `PROMO_CONTRACTS` và `skusOf` thêm `combo@2` (mã của mọi bộ) để kiểm trùng.
+
+### 3.3 Máy bán
+
+- Không tính bộ ở máy: Core trả dòng giảm. Bảng khuyến mại hiện "Bí đỏ + thịt 500 g × 1: −40.000".
+- Bill: dưới dòng hàng có giảm, in một dòng "Combo Bí đỏ + thịt 500 g × 1" (đọc `detail.bundles`). Không in mã bộ như một mặt hàng.
+
+## 4. Ví dụ số liệu (giả)
+
+Giá bán: Bí đỏ 60.000 / quả; Thịt ba chỉ 360.000 / kg (đơn vị nhỏ nhất Gam, Kg tỉ lệ 1000, Kg cho 3 chữ số lẻ). Bộ `BO-BI-THIT`: 1 quả bí đỏ + 0,5 kg thịt = **200.000**.
+
+| Ca | Giỏ | Số bộ | Giá lẻ phần trong bộ | Giảm | Phân bổ | Khách trả |
+|---|---|---|---|---|---|---|
+| V1 | 1 bí + 0,5 kg thịt | 1 | 60.000 + 180.000 = 240.000 | 40.000 | bí 10.000 · thịt 30.000 | **200.000** |
+| V2 | 1 bí + 0,52 kg thịt | 1 | 240.000 (0,02 kg thịt giá thường) | 40.000 | bí 10.000 · thịt 30.000 | 200.000 + 7.200 = **207.200** |
+| V3 | 1 bí + 0,48 kg thịt | 0 (thiếu 20 g, không dung sai — chốt 24/12 câu 3) | — | 0 | — | 60.000 + 172.800 = **232.800** |
+| V4 | 2 bí + 1,1 kg thịt | 2 | 480.000 | 80.000 | bí 20.000 · thịt 60.000 | 400.000 + 36.000 = **436.000** |
+| V5 | V4 với `maxTimes = 1` | 1 | 240.000 | 40.000 | bí 10.000 · thịt 30.000 | **476.000** |
+| V6 | Hai bộ: bộ 1 (bí + 0,5 kg thịt = 200.000), bộ 2 (bí + hành 0,2 kg = 65.000; hành 50.000 / kg); giỏ 2 bí + 0,5 kg thịt + 0,2 kg hành | bộ 1: 1, bộ 2: 1 | bộ 1 240.000; bộ 2 70.000 | 40.000 + 5.000 | bộ 2: bí 4.286 · hành 714 | 200.000 + 65.000 = **265.000** |
+| V7 | Giá bộ 260.000 (cao hơn giá lẻ) | 0 | — | 0 | không áp, báo lý do | 240.000 |
+
+(V6 bộ 2: 5.000 × 60.000 / 70.000 = 4.285,7 → 4.286; hành nhận phần còn lại 714.)
+
+## 5. Kiểm thử nghiệm thu
+
+| Ca | Nội dung | Kết quả mong đợi |
+|---|---|---|
+| T1 | Vector khuôn V1–V7 (`apps/api/test/sale-promo-combo-v2.test.ts` — đề xuất, chưa có) | Đúng số ở §4; tổng giảm = Σ dòng |
+| T2 | Kiểm phát hành: trùng mã bộ, một mã hai lần trong bộ, `qty` 0,5 với ĐVT không cho lẻ, `price` = 0 | Báo lỗi đúng chỗ |
+| T3 | BH18: tạo 2 bộ, Import Excel 6 dòng (2 bộ × 3 mã), ghi, gửi duyệt, duyệt | Bản phát hành `combo@2` có 2 bộ, đúng thành phần |
+| T4 | Máy bán (nối kế toán), giỏ V1 | Bảng khuyến mại hiện bộ; bill in "Combo Bí đỏ + thịt 500 g × 1"; khách trả 200.000 |
+| T5 | Phiếu bán của V1 | Hai dòng hàng thật (bí, thịt) với `policyRef`; không có dòng mã combo; tồn trừ 1 quả + 500 g |
+| T6 | Trả 1 bí của V1 | Hoàn 50.000 (giá đã phân bổ), theo luật trả hàng có khuyến mại hiện hành |
+| T7 | Hạn mức "mỗi cửa hàng 10 lượt" (NT-BH-088) | Lượt thứ 11 bán giá thường |
+| T8 | Kiểm trùng mã với một chương trình pool có bí đỏ | `skusOf` thấy bí đỏ ở `combo@2` |
+| T9 | `combo@1` cũ (nếu có dữ liệu) | Tính như trước |
+
+## 6. Chốt thiết kế (R-FLOW §3)
+
+| Thứ dùng chung bị đổi | Bản | Tương thích ngược | Ai duyệt |
+|---|---|---|---|
+| Khuôn luật Policy Registry `sale.promo.combo` (`RULE_CONTRACTS`, `bizcity_policy@1`) | **`@2` mới**; `@1` giữ, vẫn đăng ký | Không đụng dữ liệu `@1`; máy bán không đổi khuôn gọi | Võ Hoàng; báo người phụ trách Core khuyến mại |
+| Hợp đồng combo `bizcity_combo@1` (0.2.0-draft, R-COMBO) | Không đổi khuôn: phiếu này là **mặt bán do công ty tự đặt**, không có dòng quà nên không cần nguồn quà; định danh bằng mã chương trình + mã bộ | Khi PHASE-037 có `combo_id` thật thì ánh xạ một-một (mã chương trình + mã bộ) | Võ Hoàng; ghi chú cho chủ PHASE-037 |
+| `PROMO_CONTRACTS`, `skusOf`, `OLD_TYPES`, `PASTE_COLS` (module `pos`) | thêm mục | thêm, không bỏ | Võ Hoàng |
+| Bản chụp đơn máy bán `snapshot.lines[].combo?` | trường tuỳ chọn | đơn cũ không có | Võ Hoàng |
+| `bizcity_ledger_intake@1` | **Không đổi** | — | — |
+
+## 7. Rủi ro
+
+| # | Rủi ro | Cách xử lý |
+|---|---|---|
+| R1 | Hàng cân thiếu một chút (0,48 kg so với 0,5 kg) không thành bộ, thu ngân / khách thắc mắc | **Đã chốt 24/12 câu 3:** đủ mới áp, không dung sai (V3). Máy bán hiện "Thiếu 0,02 kg Thịt ba chỉ để thành bộ" để thu ngân cân thêm |
+| R2 | Nhiều bộ dùng chung mã: thứ tự khai quyết định bộ nào ăn hàng trước | Ghi rõ trên form "Bộ xét theo thứ tự từ trên xuống"; cho kéo đổi thứ tự |
+| R3 | Chồng với chương trình khác trên cùng mã (pool, chiết khấu) | Theo luật ưu tiên / độc quyền có sẵn của Core; BH18 cảnh báo trùng mã như các loại khác |
+| R4 | Trả một phần bộ | Hoàn theo giá đã phân bổ của dòng (không đòi lại phần giảm của dòng còn giữ) — luật trả hàng có khuyến mại hiện hành |
+
+## 8. Biên bản nghiệm thu
+| Ngày | Bộ phận | Kết quả | Ghi chú |
+|---|---|---|---|
+
+## 9. Lịch sử thay đổi
+| Ngày | Thay đổi |
+|---|---|
+| 23/12/2026 | Tạo phiếu theo chốt 23/12 mục 10 (10b-A, 10c-A), số cũ NT-BH-139 |
+| 24/12/2026 | Đổi số NT-BH-139 → NT-BH-142 (NT-BH-138, 139, 140 đã dùng cho phiếu khác). Chốt 24/12 câu 3 (đủ SL tối thiểu mới được giá combo, không dung sai; R1 hết là câu hỏi mở) và câu 4 (tính trên đơn vị nhỏ nhất). Trạng thái Đã chốt (Võ Hoàng chốt 24/12/2026) |
+| 24/12/2026 (chiều) | Đổi số NT-BH-142 → NT-BH-144 (NT-BH-142 đã giữ chỗ cho phiếu BH10 trả ledgerVersion; NT-BH-143 là phiếu combo pool) |
