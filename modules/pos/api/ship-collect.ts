@@ -7,7 +7,12 @@
  *   Cộng lại: Nợ 111 / 112 / Có 33888, 131 của khách về 0. (Lõi lấy TK đối ứng phiếu thu khách hàng theo "phải thu" mặc định,
  *   không theo lý do — nên không thu thẳng vào 33888 được.)
  * Như phiếu voucher đổi điểm: nộp trong SAVEPOINT — sổ từ chối thì không chặn đơn, trạng thái ghi vào đơn.
+ *
+ * NT-BH-137 (đơn ship ghi nợ, công tắc Bán ghi nợ bật): phiếu thu `-SH` chỉ ghi phần ship đã thu (không có thì không lập); phiếu kế toán
+ * `-SHK` vẫn ghi TOÀN BỘ tiền ship (Nợ 1311 khách / Có 33888) — phần chưa thu nằm lại trên 1311 của khách thành nợ ship, Thu nợ đối trừ
+ * thẳng vào `-SHK` (lines[].invoiceDocKey). Đơn có nợ thì các phiếu ship ghi sổ ngay như phiếu bán ghi nợ (công nợ 131 đúng tức thời).
  */
+// [2026-12-24 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-137: -SHK ghi đủ tiền ship kể cả phần nợ; đơn có nợ thì phiếu ship ghi sổ ngay (đóng góp)
 // [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-111: phiếu thu tiền ship thu hộ, lỗi sổ không chặn bán, huỷ đơn huỷ theo (đóng góp)
 // [2026-12-11 02:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-111: thu theo lý do mặc định + phiếu kế toán Nợ 1311 / Có 33888 (đóng góp)
 import { AppError, sql, type ActionContext } from '@bizcity/module-sdk';
@@ -18,7 +23,7 @@ export const SHIP_COLLECT_REASON = 'POS-SHIP-THU-HO';
 const RETAIL_PARTNER = { code: 'KHACH-LE', name: 'Khách lẻ' };
 
 export type ShipCollectDoc = { docKey: string; docNo: string; kind: 'receipt' | 'journal'; methodCode?: string; amount: number; status: string; error?: string };
-export type ShipCollectState = { amount: number; payments: { methodCode: string; amount: number }[]; docs?: ShipCollectDoc[] };
+export type ShipCollectState = { amount: number; payments: { methodCode: string; amount: number }[]; docs?: ShipCollectDoc[]; /** NT-BH-137: phần ship khách nợ. */ debt?: number };
 
 type Meta = { branchCode: string; orderId: string; orderCode: string; businessDate: string; customer?: { code: string; name: string } | null };
 
@@ -62,10 +67,10 @@ export function shipCollectJournal(m: Meta, amount: number) {
 }
 
 /** Nộp một phiếu trong SAVEPOINT; lỗi sổ (lý do chưa khai / thiếu tài khoản / khuôn sai) chỉ bỏ phiếu đó. */
-async function submitOne(ctx: ActionContext, doc: { docKey: string; docNo: string }, head: Omit<ShipCollectDoc, 'status' | 'error'>): Promise<ShipCollectDoc> {
+async function submitOne(ctx: ActionContext, doc: { docKey: string; docNo: string }, head: Omit<ShipCollectDoc, 'status' | 'error'>, ngay = false): Promise<ShipCollectDoc> {
   await ctx.data.module((tx) => sql`SAVEPOINT pos_ship_collect`.execute(tx));
   try {
-    const r = await soPos(ctx).submit(doc as never);
+    const r = await soPos(ctx).submit(doc as never, { ngay });
     await ctx.data.module((tx) => sql`RELEASE SAVEPOINT pos_ship_collect`.execute(tx));
     return { ...head, status: r.status, ...('error' in r && r.error ? { error: r.error.message } : {}) };
   } catch (err) {
@@ -76,19 +81,19 @@ async function submitOne(ctx: ActionContext, doc: { docKey: string; docNo: strin
   }
 }
 
-/** Nộp các phiếu thu tiền ship của đơn + phiếu kế toán chuyển sang 33888. */
-export async function submitShipCollect(ctx: ActionContext, m: Meta, payments: readonly { methodCode: string; amount: number }[]): Promise<ShipCollectState> {
+/** Nộp các phiếu thu tiền ship của đơn (phần đã thu) + phiếu kế toán chuyển sang 33888 (toàn bộ ship, gồm `shipDebt` khách nợ). */
+export async function submitShipCollect(ctx: ActionContext, m: Meta, payments: readonly { methodCode: string; amount: number }[], shipDebt = 0, ngay = shipDebt > 0): Promise<ShipCollectState> {
   const docs: ShipCollectDoc[] = [];
   for (const [n, part] of payments.entries()) {
     const doc = shipCollectDocument(m, part, n, payments.length);
-    docs.push(await submitOne(ctx, doc, { docKey: doc.docKey, docNo: doc.docNo, kind: 'receipt', methodCode: part.methodCode, amount: part.amount }));
+    docs.push(await submitOne(ctx, doc, { docKey: doc.docKey, docNo: doc.docNo, kind: 'receipt', methodCode: part.methodCode, amount: part.amount }, ngay));
   }
-  const amount = payments.reduce((t, p) => t + p.amount, 0);
+  const amount = payments.reduce((t, p) => t + p.amount, 0) + shipDebt;
   if (amount > 0) {
     const j = shipCollectJournal(m, amount);
-    docs.push(await submitOne(ctx, j, { docKey: j.docKey, docNo: j.docNo, kind: 'journal', amount }));
+    docs.push(await submitOne(ctx, j, { docKey: j.docKey, docNo: j.docNo, kind: 'journal', amount }, ngay));
   }
-  return { amount, payments: [...payments], docs };
+  return { amount, payments: [...payments], docs, ...(shipDebt > 0 ? { debt: shipDebt } : {}) };
 }
 
 const LIVE = new Set(['posted', 'pending', 'unchanged', 'error', CHO_CHOT]);
