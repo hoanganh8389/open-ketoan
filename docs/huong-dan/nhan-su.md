@@ -193,6 +193,19 @@ Chốt công cũng cộng và trừ phép năm (mục 5). Ai nghỉ phép (P) qu
 
 Cần sửa sau khi chốt: nhập lý do, bấm **Mở lại công**, sửa, chốt lại, rồi tính lại bảng lương. Bảng lương kỳ đó đã gửi duyệt thì phải trả lại về nháp trước. Kỳ sau đã chốt thì mở lại kỳ sau trước.
 
+### Chấm công từ POS (NSU06)
+<!-- [2026-12-24 10:30 AM khanhtd] PHASE-044 — B12 / NT-NS-018: thẻ Chấm công từ POS (đóng góp) -->
+
+Nhân viên chấm vào / ra trên máy bán hàng (POS). Cầu nối POS gửi từng lượt sang open-ketoan ngay khi chấm, sửa hoặc xoá. Thẻ **Chấm công từ POS** ở cuối màn NSU06 liệt kê các lượt đó, tự làm mới mỗi 30 giây (bỏ ô *Tự làm mới* nếu muốn dừng).
+
+- Lọc theo chi nhánh, từ ngày, đến ngày; *Chỉ lượt chưa ghép hồ sơ* để tìm người chưa gắn hồ sơ.
+- Thẻ chỉ để xem và đối chiếu. **Bảng công vẫn do kế toán giữ**: lượt chấm không tự sửa ngày công nào.
+- POS sửa một lượt thì dòng tự cập nhật; POS xoá thì dòng ghi *POS đã xoá*.
+
+**Ghép người.** Tài khoản đăng nhập POS là tài khoản WordPress. Lần đầu, phần mềm tự ghép khi email tài khoản WordPress trùng email đăng nhập ở hồ sơ (NSU02). Không trùng thì dòng hiện *Chưa ghép*: người có quyền sửa hồ sơ chọn dòng, bấm **Ghép hồ sơ**, chọn hồ sơ của chi nhánh đó. Ghép một lần là đủ: các lượt cũ và mọi lượt sau của tài khoản đó tự gắn hồ sơ. Một hồ sơ chỉ ghép một tài khoản WordPress.
+
+Chưa có: nút *Lấy công từ POS* điền ngày công vào bảng công. Phần này chờ kế toán chốt cách đổi lượt chấm ra ký hiệu công (NT-NS-018, Q-CC-1…4).
+
 ## 5. Phép năm (NSU08)
 
 Sổ phép **không nhập tay**. Máy tự cộng và trừ khi chốt công. Muốn sửa số dư thì lập phiếu điều chỉnh, người khác duyệt.

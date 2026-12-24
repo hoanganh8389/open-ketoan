@@ -57,13 +57,16 @@
     "tables": ["employees", "dependents", "contracts", "payroll_runs", "payroll_lines", "payroll_payments", "shifts", "timesheets", "timesheet_days", "leave_requests", "leave_entries",
       "bonus_accruals", "employee_tax_years", "pit_settlements", "pit_settlement_lines", "terminations",
       "productivity_funds", "productivity_fund_lines", "employee_bank_changes", "payroll_orders", "payroll_order_lines",
-      "insurance_units", "insurance_unit_branches", "insurance_remits", "pit_declarations", "wage_zones", "pay_rounds", "positions"],
+      "insurance_units", "insurance_unit_branches", "insurance_remits", "pit_declarations", "wage_zones", "pay_rounds", "positions", "attendance_punches"],
     "reads": ["bizcity_read.branches", "bizcity_read.dimensions", "bizcity_read.partners", "bizcity_read.ledger_entries", "bizcity_read.ledger_lines"]
   },
   "libraries": [
     { "id": "vn.tham-so-phap-ly", "at": "docDate", "required": true }
   ],
   "actions": [
+    "nhan-su.cham-cong-pos.ghep",
+    "nhan-su.cham-cong-pos.list",
+    "nhan-su.cham-cong-pos.nhan",
     "nhan-su.chuc-vu.dong-bo",
     "nhan-su.chuc-vu.list",
     "nhan-su.chuc-vu.save",

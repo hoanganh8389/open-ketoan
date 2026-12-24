@@ -78,6 +78,10 @@ import traThayLuu from './actions/tra-thay-luu.js';
 import traThayHuy from './actions/tra-thay-huy.js';
 import traThayDoiChieu from './actions/tra-thay-doi-chieu.js';
 import lenhChiDaChuyen from './actions/lenh-chi-da-chuyen.js';
+// [2026-12-24 10:30 AM khanhtd] PHASE-044 — B12 / NT-NS-018: chấm công POS (đóng góp)
+import chamCongPosNhan from './actions/cham-cong-pos-nhan.js';
+import chamCongPosList from './actions/cham-cong-pos-list.js';
+import chamCongPosGhep from './actions/cham-cong-pos-ghep.js';
 import donTuDuyet from './actions/don-tu-duyet.js';
 import donTuHuy from './actions/don-tu-huy.js';
 import donTuLap from './actions/don-tu-lap.js';
@@ -224,6 +228,7 @@ export default defineModule({
     bangLuongTinh,
     bangLuongTraLai,
     caList,
+    chamCongPosNhan, chamCongPosList, chamCongPosGhep,
     caSave,
     caiDatGet,
     chiLuongConPhaiChi,
