@@ -9,7 +9,7 @@
 import { defineAction, z } from '@bizcity/module-sdk';
 import { submitCashDiff } from '../cash-diff.js';
 import { posSettings } from '../settings.js';
-import { closeShift } from '../shifts.js';
+import { closeShift, crossWarnings, openShiftBranch } from '../shifts.js';
 
 export default defineAction({
   id: 'pos.shift.close', title: 'Chốt ca bán', tags: ['Máy bán POS'],
@@ -17,13 +17,20 @@ export default defineAction({
   errors: ['VALIDATION_ERROR', 'CONFLICT', 'NOT_FOUND', 'PERIOD_LOCKED'],
   input: z.object({
     shiftId: z.string().trim().min(1).max(64), countedCash: z.number().min(0).max(1e12), force: z.boolean().optional(), note: z.string().trim().max(500).optional(),
+    // [2026-12-23 11:02 PM Võ Hoàng] NGHIEM-THU — chốt 23/12 mục 6b-A: đếm tiền theo mệnh giá (tối đa 20 dòng) + tiền khác; có cashCount thì countedCash phải = Σ denom × qty + cashOther (đóng góp)
+    cashCount: z.array(z.object({ denom: z.number().int().positive().max(1e9), qty: z.number().int().min(0).max(1e6) })).max(20).optional()
+      .describe('Đếm két theo mệnh giá: [{ denom: 500000, qty: 2 }, …]; lệch với countedCash → 400 VALIDATION_ERROR (reason POS_CASH_COUNT_MISMATCH)'),
+    cashOther: z.number().min(0).max(1e12).optional().describe('Tiền khác ngoài các mệnh giá đã đếm (tiền lẻ, xu…)'),
   }).passthrough(),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/shifts/close' }, mcp: false, ai: 'deny' },
   evidence: { objectType: 'pos.shift', objectId: (input) => input.shiftId },
-  handler: async (ctx, { shiftId, countedCash, force, note }) => {
+  handler: async (ctx, { shiftId, countedCash, force, note, cashCount, cashOther }) => {
     const settings = await posSettings(ctx);
-    const report = await ctx.data.module(async (tx) => closeShift(tx, { shiftId, countedCash, force, note, actorId: ctx.actor.id }));
+    // [2026-12-23 11:02 PM Võ Hoàng] NGHIEM-THU — chốt 23/12 mục 6c-A: phiếu tồn đọng phân hệ khác đọc trước giao dịch chốt, lưu vào biên bản cùng cảnh báo khác (đóng góp)
+    const branch = await ctx.data.module(async (tx) => openShiftBranch(tx, shiftId));
+    const extraWarnings = branch ? await crossWarnings(ctx, branch) : [];
+    const report = await ctx.data.module(async (tx) => closeShift(tx, { shiftId, countedCash, force, note, actorId: ctx.actor.id, cashCount, cashOther, extraWarnings }));
     const journal = settings.cashDiffJournal ? await submitCashDiff(ctx, {
       shiftId, branchCode: report.branchCode, openedAt: new Date(report.openedAt), closedAt: new Date(report.closedAt), cashier: report.cashier,
       expectedCash: report.expectedCash, countedCash,
