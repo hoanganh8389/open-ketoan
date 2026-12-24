@@ -10,12 +10,11 @@
  * ============================================================================================================================
  */
 import { useEffect, useState } from 'react';
-import { Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/auth';
 import { useWorkBranch, workBranch } from '@/lib/workBranch';
-import { useBranches } from '@/components/filters';
-import { useMyBranches } from '@/components/ChiNhanhLamViec';
-import { DangNhapDiDong } from './DangNhapDiDong';
+import { ChonHoSoDiDong, DangNhapDiDong } from './DangNhapDiDong';
+import { hetDangNhapTam } from './vaiTro';
 import { CaiDatDiDong } from './CaiDatDiDong';
 import { GOC_DI_DONG, O_TRANG_CHU, duongDanMayTinh, ganApp, oDuocThay, useChuDiDong, type MaO } from './khung';
 // [2026-12-24 11:35 AM kiennt] NT-HT-007 — GĐ2: ô Xem tồn mở màn điện thoại /m/xem-ton (cùng điều kiện quyền với ô) (đóng góp)
@@ -32,9 +31,11 @@ import { NhapMuaChiTiet, NhapMuaDanhSach } from './NhapMuaDanhSach';
 // [2026-12-24 11:34 AM kiennt] NT-HT-007 — GĐ3: màn CTKM (danh sách của shop + tạo mới 4 bước) (đóng góp)
 import { CtkmMoi, CtkmSua } from './CtkmDiDong';
 import { CtkmDanhSach, CtkmXem, CtkmXemNhap } from './CtkmDanhSach';
-// [2026-12-24 02:15 PM kiennt] NT-HT-007 — bổ sung: trang chủ theo bản vẽ + thanh dưới, màn Tôi, Hàng sắp hết hạn; chọn chi nhánh có "Bạn sẽ dùng được" (đóng góp)
-import { SapHetHanDiDong, ToiDiDong, TrangChu } from './TrangChuDiDong';
-import { dungDuoc } from './trangChu';
+// [2026-12-24 05:02 PM kiennt] NT-HT-007 — thiết kế mới: chọn hồ sơ, trang chủ "Chờ bạn xử lý", Tồn kho là danh sách (đóng góp)
+import { ToiDiDong, TrangChu } from './TrangChuDiDong';
+import { TonKhoDiDong } from './TonKhoDiDong';
+import { XinHangDiDong } from './XinHangDiDong';
+import { useChiNhanhCuaToi } from './KhungMan';
 import { HinhVe } from './HinhVe';
 import './di-dong.css';
 
@@ -44,6 +45,7 @@ export function DiDongApp() {
     <div className="dd-app">
       <MatMang />
       <Routes>
+        <Route path="ho-so" element={<ChonHoSoDiDong />} />
         <Route path="dang-nhap" element={<DangNhapDiDong />} />
         <Route path="cai-dat" element={<CaiDatDiDong />} />
         <Route path="*" element={<CanDangNhap />} />
@@ -67,10 +69,13 @@ function MatMang() {
 
 function CanDangNhap() {
   const t = useChuDiDong();
-  const { user, loading } = useAuth();
+  const { user, loading, logout } = useAuth();
+  // Lần đăng nhập trước bỏ tích Lưu đăng nhập và app đã đóng ⇒ đăng nhập lại
+  const hetTam = !!user && hetDangNhapTam();
+  useEffect(() => { if (hetTam) logout(); }, [hetTam, logout]);
   // Như AppLayout: khung lưu chi nhánh làm việc theo đơn vị × người dùng.
   workBranch.setScope(user ? `${user.tenant.id}:${user.id}` : '');
-  if (loading) return <div className="dd-tai">{t('didong:dang_tai')}</div>;
+  if (loading || hetTam) return <div className="dd-tai">{t('didong:dang_tai')}</div>;
   if (!user) return <Navigate to={`${GOC_DI_DONG}/dang-nhap`} replace />;
   // Mật khẩu tạm / chưa giao nơi làm việc: bản máy tính có màn xử lý riêng — chuyển sang đó.
   if (user.mustChangePassword) return <Navigate to="/" replace />;
@@ -79,11 +84,12 @@ function CanDangNhap() {
       <Route path="chi-nhanh" element={<ChonChiNhanhDiDong />} />
       <Route path="" element={<CanChiNhanh><TrangChu /></CanChiNhanh>} />
       <Route path="toi" element={<CanChiNhanh><ToiDiDong /></CanChiNhanh>} />
-      <Route path="sap-het-han" element={<CanChiNhanh><CanQuyenO ma="xem-ton"><SapHetHanDiDong /></CanQuyenO></CanChiNhanh>} />
-      <Route path="xem-ton" element={<CanChiNhanh><CanQuyenO ma="xem-ton"><XemTonDiDong /></CanQuyenO></CanChiNhanh>} />
+      <Route path="sap-het-han" element={<Navigate to={`${GOC_DI_DONG}/xem-ton?loc=sap-het`} replace />} />
+      <Route path="xem-ton" element={<CanChiNhanh><CanQuyenO ma="xem-ton"><TonHoacChiTiet /></CanQuyenO></CanChiNhanh>} />
       <Route path="dieu-chuyen" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><DieuChuyenDiDong /></CanQuyenO></CanChiNhanh>} />
       <Route path="dieu-chuyen/nhan/:id" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><NhanHangDiDong /></CanQuyenO></CanChiNhanh>} />
       <Route path="dieu-chuyen/de-nghi-moi" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><DeNghiMoiDiDong /></CanQuyenO></CanChiNhanh>} />
+      <Route path="dieu-chuyen/xin-hang" element={<CanChiNhanh><XinHangDiDong /></CanChiNhanh>} />
       <Route path="dieu-chuyen/xuat/:id" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><DaXuatDiDong /></CanQuyenO></CanChiNhanh>} />
       <Route path="dieu-chuyen/de-nghi/:id" element={<CanChiNhanh><CanQuyenO ma="dieu-chuyen"><DeNghiChiTietDiDong /></CanQuyenO></CanChiNhanh>} />
       <Route path="gia-ban" element={<CanChiNhanh><CanQuyenO ma="gia-ban"><GiaBanDiDong /></CanQuyenO></CanChiNhanh>} />
@@ -100,6 +106,12 @@ function CanDangNhap() {
       <Route path="*" element={<ManChiMayTinh />} />
     </Routes>
   );
+}
+
+/** /m/xem-ton: danh sách tồn; có ?ma= là chi tiết một mã. */
+function TonHoacChiTiet() {
+  const [tham] = useSearchParams();
+  return tham.get('ma') ? <XemTonDiDong /> : <TonKhoDiDong />;
 }
 
 /** Chưa chọn chi nhánh làm việc ⇒ chọn trước (phiếu lập trên điện thoại tự điền chi nhánh này). */
@@ -124,26 +136,21 @@ function CanQuyenO({ ma, children }: { ma: MaO; children: JSX.Element }) {
   );
 }
 
-/** Chi nhánh được làm việc: gán tại chi nhánh thì chỉ các chi nhánh đó, không giới hạn thì mọi chi nhánh đang dùng. */
-function useChiNhanhCuaToi() {
-  const all = useBranches();
-  const mine = useMyBranches();
-  const ds = (all.data ?? []).filter((b) => b.isActive && (!mine || mine.includes(b.code)));
-  return { ds, dangTai: all.isLoading };
-}
-
 function ChonChiNhanhDiDong() {
   const t = useChuDiDong();
   const nav = useNavigate();
-  const { user, logout, can } = useAuth();
+  const { user, logout } = useAuth();
   const dangLam = useWorkBranch();
   const { ds, dangTai } = useChiNhanhCuaToi();
   const chon = (code: string) => { workBranch.set(code); nav(GOC_DI_DONG, { replace: true }); };
   return (
     <div className="dd-trang">
       <header className="dd-cn-dau">
-        <span>{t('didong:cn.xin_chao', { ten: user?.fullName ?? '' })}</span>
-        <h1>{t('didong:cn.tieu_de')}</h1>
+        {dangLam && <Link to={GOC_DI_DONG} className="dd-ve" aria-label={t('didong:chung.quay_lai')} title={t('didong:chung.quay_lai')}><HinhVe k="ve" net={2.2} /></Link>}
+        <div>
+          <span>{t('didong:cn.xin_chao', { ten: user?.fullName ?? '' })}</span>
+          <h1>{t('didong:cn.tieu_de')}</h1>
+        </div>
       </header>
       <main className="dd-than dd-cn-than">
         {dangTai && <div className="dd-tai">{t('didong:cn.dang_tai')}</div>}
@@ -153,22 +160,12 @@ function ChonChiNhanhDiDong() {
             <li key={b.code}>
               <button type="button" className={b.code === dangLam ? 'dd-cn dd-cn-chon' : 'dd-cn'} onClick={() => chon(b.code)} aria-pressed={b.code === dangLam}>
                 <span className="dd-cn-hinh"><HinhVe k={/^kho\b/i.test(b.name) ? 'xem-ton' : 'cua-hang'} /></span>
-                <span className="dd-ten"><b>{b.name}</b><span>{b.code}{b.code === dangLam ? ` · ${t('didong:cn.lan_truoc')}` : ''}</span></span>
+                <span className="dd-ten"><b>{b.name}</b><span>{b.code}</span></span>
                 {b.code === dangLam && <HinhVe k="tich" co={20} net={2.4} />}
               </button>
             </li>
           ))}
         </ul>
-        {dangLam && (
-          <section className="dd-khoi">
-            <h2>{t('didong:cn.dung_duoc')}</h2>
-            <div className="dd-chips">
-              {dungDuoc(can).map((x) => (
-                <span key={x.ma} className={x.duoc ? 'dd-chip' : 'dd-chip dd-chip-tat'}>{x.duoc ? t(`didong:${x.ten}`) : t('didong:cn.chua_giao', { ten: t(`didong:${x.ten}`) })}</span>
-              ))}
-            </div>
-          </section>
-        )}
       </main>
       <footer className="dd-cn-chan"><button type="button" onClick={logout}>{t('didong:cn.dang_xuat')}</button></footer>
     </div>

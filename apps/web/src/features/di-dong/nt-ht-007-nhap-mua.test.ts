@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SupplierProduct } from '@bizcity/mua-hang-domain';
 import type { StoredDoc } from '@/phan-he/mua-hang/du-lieu';
-import { dienDong, dongCoSan, khoangThang, kiemNhap, phieuCuaCn, suaDuocTrenDt, thangGanDay, thanNhap, themDong, tongNhap, tuPhieu, type DauPhieu, type DongNhap, type MatHangDm } from './nhapMua';
+import { dienDong, dongCoSan, hienNo, khoangKy, khoangThang, kiemNhap, noTheoHan, noTheoNgay, phieuCuaCn, suaDuocTrenDt, thangGanDay, thanNhap, themDong, tongNhap, tuPhieu, type DauPhieu, type DongNhap, type MatHangDm } from './nhapMua';
 
 const mh = (sku: string, x: Partial<MatHangDm> = {}): MatHangDm => ({ sku, name: `Sữa ${sku}`, unit: 'Lon', taxInCode: '8', ...x });
 const gia = (sku: string, x: Partial<SupplierProduct> = {}): SupplierProduct => ({ sku, unit: 'Thùng', price: 1_080_000, priceIncludesVat: true, warnPct: 0, isActive: true, partnerCode: 'NCC1', ...x });
@@ -88,8 +88,9 @@ describe('NT-HT-007 — Nhập mua: danh sách và sửa tiếp', () => {
     expect(than).toMatchObject({ docNo: 'PN009', dueDate: '2027-01-20', note: 'ghi chú mới', lines: [{ sku: 'A', qty: 7, lineNote: 'giữ', discountPct: 5 }] });
     expect(than.lines).toHaveLength(1);
   });
-  it('chỉ sửa trên điện thoại phiếu nháp thường', () => {
+  it('chỉ sửa trên điện thoại phiếu nháp / chờ duyệt thường', () => {
     expect(suaDuocTrenDt(phieu())).toBe(true);
+    expect(suaDuocTrenDt(phieu({ status: 'pending_approval' }))).toBe(true);
     for (const x of [{ status: 'approved' }, { adjust: { mode: 'x' } }, { orderDiscount: { pct: 3 } }, { buyMode: 'service' }, { kind: 'return' }]) expect(suaDuocTrenDt(phieu(x))).toBe(false);
   });
   it('tháng gần đây qua năm, khoảng ngày của tháng, phiếu đúng chi nhánh mới trước', () => {
@@ -97,5 +98,28 @@ describe('NT-HT-007 — Nhập mua: danh sách và sửa tiếp', () => {
     expect(khoangThang('2028-02')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
     const ds = [phieu({ id: '1', docDate: '2026-12-01' }), phieu({ id: '2' }), phieu({ id: '3', branchCode: '07002' }), phieu({ id: '4', daXoa: true })];
     expect(phieuCuaCn(ds, '07001').map((d) => d.id)).toEqual(['2', '1']);
+  });
+});
+
+// [2026-12-24 05:13 PM kiennt] NT-HT-007 — số ngày nợ ↔ hạn thanh toán, kỳ 3 tháng (đóng góp)
+describe('NT-HT-007 — Nhập mua: thanh toán, kỳ', () => {
+  it('gõ số ngày nợ ⇒ ra hạn; chọn hạn ⇒ ra số ngày; hạn trước ngày nhập ⇒ 0 ngày; rơi vào ngày nghỉ thì sang ngày làm việc kế tiếp (luật chung của máy tính)', () => {
+    expect(hienNo(dau({ term: noTheoNgay('28') }))).toEqual({ ngay: '28', han: '2027-01-21' });
+    expect(hienNo(dau({ term: noTheoHan(dau(), '2027-01-21') }))).toEqual({ ngay: '28', han: '2027-01-21' });
+    expect(hienNo(dau({ term: noTheoNgay('30') }))).toEqual({ ngay: '30', han: '2027-01-25' }); // 23/01 là thứ Bảy
+    expect(hienNo(dau({ term: noTheoHan(dau(), '2026-12-01') }))).toEqual({ ngay: '0', han: '2026-12-24' });
+    expect(noTheoNgay('')).toBeNull();
+    expect(noTheoHan(dau(), '')).toBeNull();
+    expect(hienNo(dau())).toEqual({ ngay: '', han: '' });
+  });
+  it('thân phiếu: có ghi tay thì gửi điều khoản, xoá ghi tay thì bỏ điều khoản cũ, không đụng thì giữ của phiếu gốc', () => {
+    const goc = { id: '1', lines: [], term: noTheoNgay('15')! };
+    expect(thanNhap(dau({ term: noTheoNgay('30') }), [dong('A')])).toMatchObject({ term: { days: 30 } });
+    expect(thanNhap(dau({ term: null }), [dong('A')], goc)).not.toHaveProperty('term');
+    expect(thanNhap(dau(), [dong('A')], goc)).toMatchObject({ term: { days: 15 } });
+  });
+  it('kỳ 3 tháng gần đây qua năm; kỳ một tháng', () => {
+    expect(khoangKy('3t', '2027-01-15')).toEqual({ from: '2026-11-01', to: '2027-01-31' });
+    expect(khoangKy('2026-12', '2027-01-15')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
   });
 });

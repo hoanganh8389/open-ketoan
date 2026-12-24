@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { O_TRANG_CHU, duongDanMayTinh, oDuocThay, quyenCua } from './khung';
+import { O_TRANG_CHU, duongDanMayTinh, maManGoc, oDuocThay, quyenCua } from './khung';
 import { CHU_DI_DONG } from './messages';
 import { laIos } from './caiApp';
 
@@ -36,8 +36,13 @@ describe('NT-HT-007 — ô trang chủ /m theo quyền của màn máy tính g�
     expect(duongDanMayTinh(o[0]!, coQuyen(q))).toBe('/bao-cao/ton-nhieu-kho');
   });
 
-  it('thứ tự ô theo thiết kế: Xem tồn, Nhập mua, Điều chuyển, Giá bán, Khuyến mại', () => {
-    expect(O_TRANG_CHU.map((o) => o.ma)).toEqual(['xem-ton', 'nhap-mua', 'dieu-chuyen', 'gia-ban', 'ctkm']);
+  it('thứ tự ô theo thiết kế: Nhập mua, Tồn kho, Điều chuyển, Giá bán, Khuyến mại; mỗi ô có mã màn gốc', () => {
+    expect(O_TRANG_CHU.map((o) => o.ma)).toEqual(['nhap-mua', 'xem-ton', 'dieu-chuyen', 'gia-ban', 'ctkm']);
+    expect(O_TRANG_CHU.map(maManGoc)).toEqual(['MH11', 'ACC83', 'KHO01', 'DM14', 'BH18']);
+  });
+
+  it('người chỉ duyệt phiếu nhập cũng thấy ô Nhập mua để ghi sổ', () => {
+    expect(oDuocThay(coQuyen(quyenCua('mua-hang.chung-tu', 'approve')!)).map((o) => o.ma)).toContain('nhap-mua');
   });
 });
 
@@ -93,7 +98,6 @@ describe('NT-HT-007 — chữ vùng didong', () => {
   it('ô trang chủ dùng khoá có trong bộ chữ', () => {
     for (const o of O_TRANG_CHU) {
       expect(CHU_DI_DONG.vi).toHaveProperty([o.ten]);
-      expect(CHU_DI_DONG.vi).toHaveProperty([o.moTa]);
     }
   });
   it('nhận ra iPhone để hướng dẫn thêm vào màn hình chính', () => {

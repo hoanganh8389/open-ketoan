@@ -4,37 +4,45 @@
 App cửa hàng là giao diện điện thoại của phần mềm kế toán, mở ở địa chỉ **/m** (ví dụ `https://<tên miền kế toán>/m`). Dùng chung tài khoản, chi nhánh và quyền với bản máy tính: số liệu, phiếu lập trên điện thoại giống hệt lập trên máy tính.
 
 ## Đăng nhập
+<!-- [2026-12-24 05:13 PM kiennt] NT-HT-007 — theo thiết kế mới (đóng góp) -->
+- Chọn **Hồ sơ**: Kế toán, Nhân viên cửa hàng hoặc Kiểm soát nội bộ. Máy nhớ hồ sơ cho lần sau; bấm mũi tên ở màn đăng nhập để đổi. Hồ sơ không cấp quyền: làm được gì vẫn theo vai trò của tài khoản (HT12).
 - Nhập **Mã đơn vị**, **Email**, **Mật khẩu** như trên máy tính. Mã đơn vị được nhớ cho lần sau.
+- **Lưu đăng nhập**: tích thì máy nhớ email và mở lại app không phải đăng nhập. Bỏ tích thì đóng app rồi mở lại phải đăng nhập. Máy dùng chung nên bỏ tích.
 - Có tài khoản trang quản trị bán hàng thì bấm **Đăng nhập bằng tài khoản cửa hàng**.
 - Tài khoản còn mật khẩu tạm: phần mềm chuyển sang bản máy tính để đổi mật khẩu trước.
 
 ## Chọn chi nhánh làm việc
+<!-- [2026-12-24 05:13 PM kiennt] NT-HT-007 — theo thiết kế mới (đóng góp) -->
 - Danh sách chỉ có các chi nhánh bạn được gán vai trò (HT12). Không được gán chi nhánh nào thì nhờ quản trị gán.
-- Phiếu lập trên điện thoại tự điền chi nhánh này. Đổi ở nút **Đổi** trên trang chủ hoặc ở **Tôi**.
-<!-- [2026-12-24 02:15 PM kiennt] NT-HT-007 — bổ sung: trang chủ theo bản vẽ, thanh dưới, Tôi, hàng sắp hết hạn, Bạn sẽ dùng được (đóng góp) -->
-- Mục **Bạn sẽ dùng được** cho biết ô nào bạn được giao ở chi nhánh đang làm; ô chưa được giao ghi "chưa được giao".
+- Phiếu lập trên điện thoại tự điền chi nhánh này. Đổi bằng cách chạm tên chi nhánh ở đầu trang chủ, hoặc nút **Đổi** ở **Tôi**.
 
 ## Trang chủ
-- Có tối đa 5 ô: **Xem tồn**, **Nhập mua**, **Điều chuyển**, **Giá bán**, **Khuyến mại**. Ô hiện theo quyền của bạn tại chi nhánh đang làm, giống nút trên màn máy tính:
+<!-- [2026-12-24 05:13 PM kiennt] NT-HT-007 — theo thiết kế mới (đóng góp) -->
+- Chạm **tên chi nhánh** ở đầu màn để đổi chi nhánh ngay tại chỗ.
+- **Nghiệp vụ** có tối đa 5 ô, hiện theo quyền của bạn tại chi nhánh đang làm, giống nút trên màn máy tính:
 
 | Ô | Hiện khi có quyền |
 |---|---|
-| Xem tồn | Xem ở ACC83 Tổng hợp tồn kho hoặc ACC83N Tồn trên nhiều kho |
-| Nhập mua | Thêm ở MH11 Chứng từ mua hàng |
+| Nhập mua | Thêm hoặc duyệt ở MH11 Chứng từ mua hàng |
+| Tồn kho | Xem ở ACC83 Tổng hợp tồn kho hoặc ACC83N Tồn trên nhiều kho |
 | Điều chuyển | Nhận hàng ở KHO01 Chuyển kho |
 | Giá bán | Thêm / sửa ở DM14 Bảng giá bán |
 | Khuyến mại | Xem ở BH18 Chương trình khuyến mại |
 
-- Ẩn ô chỉ để màn gọn: máy chủ vẫn kiểm quyền từng lệnh.
-- Cả 5 ô đều có màn điện thoại. Đường dẫn khác dưới /m báo "Màn này dùng trên máy tính".
-- Ô **Điều chuyển** có chấm số: số phiếu chuyển kho đã xuất tới shop còn chờ nhận.
-- **Việc cần làm hôm nay** (chỉ hiện khi có việc): từng phiếu chờ nhận (chạm để mở màn nhận hàng; "Nhận tiếp" là phiếu đã nhận một phần) và **Hàng sắp hết hạn (≤ 30 ngày)** kèm số lô; chạm để mở danh sách.
-- **Thanh dưới**: Trang chủ · Tồn · nút **Quét** ở giữa (mở camera, tra mã ở Xem tồn) · Phiếu (màn Điều chuyển, có chấm số chờ nhận) · Tôi. Tồn và Quét hiện theo ô Xem tồn, Phiếu theo ô Điều chuyển.
-- **Tôi**: tài khoản, chi nhánh đang làm (**Đổi**), Hướng dẫn, Cài app ra màn hình chính, **Bản máy tính** (mở giao diện đầy đủ), Đăng xuất.
+- Ẩn ô chỉ để màn gọn: máy chủ vẫn kiểm quyền từng lệnh. Đường dẫn khác dưới /m báo "Màn này dùng trên máy tính".
+- **Chờ bạn xử lý** chỉ hiện dòng có việc, chạm để mở đúng danh sách:
 
-## Hàng sắp hết hạn
-- Lô còn tồn tại shop, hết hạn trong 30 ngày tới (kể cả đã quá hạn), hạn sớm trước. Mỗi dòng: tên, mã, số lô, hạn dùng, còn bao nhiêu ngày, số tồn.
-- Chạm một dòng để mở Xem tồn của mã đó. Cùng số với báo cáo lô theo hạn trên máy tính.
+| Dòng | Đếm gì |
+|---|---|
+| Phiếu nhập chờ ghi sổ | Phiếu nhập chờ duyệt, 3 tháng gần đây |
+| Đã ghi sổ, thiếu hoá đơn | Phiếu đã ghi sổ chưa có số hoá đơn (trừ phiếu khai không hoá đơn), 3 tháng gần đây |
+| Phiếu chuyển nhận lệch | Phiếu mới nhận một phần, kèm số còn thiếu |
+| Phiếu chuyển chờ nhận | Phiếu đã xuất tới chi nhánh, chưa nhận lần nào |
+| Khuyến mại chờ duyệt | Bản nháp đã gửi duyệt áp cho chi nhánh |
+| Lô sắp hết hạn | Lô còn tồn, hết hạn trong 30 ngày tới (kể cả đã quá hạn) |
+
+- **Thanh dưới**: Trang chủ, các màn chính bạn có quyền, và Tôi.
+- **Tôi**: tài khoản, chi nhánh đang làm (**Đổi**), Hướng dẫn, Cài app ra màn hình chính, **Bản máy tính** (mở giao diện đầy đủ), Đăng xuất.
 
 ## Tự mở app trên điện thoại
 <!-- [2026-12-24 11:39 AM kiennt] NT-HT-007 — GĐ3: hướng dẫn tự chuyển sang /m, camera, Điều chuyển, Giá bán, Nhập mua, Khuyến mại (đóng góp) -->
@@ -49,29 +57,30 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 - Trình duyệt hỏi quyền camera: chọn **Cho phép**. Lỡ chặn thì mở cài đặt trang của trình duyệt để bật lại. Camera chỉ chạy khi mở bằng https.
 - Máy quét cầm tay vẫn dùng được như gõ phím.
 
-## Xem tồn
-<!-- [2026-12-24 12:05 PM kiennt] NT-HT-007 — GĐ2: hướng dẫn màn Xem tồn trên điện thoại (đóng góp) -->
-- Gõ, dán hoặc **Quét** mã hàng rồi bấm **Xem**. Máy quét cầm tay cắm vào điện thoại cũng dùng được (máy quét gõ mã như bàn phím).
-- Gõ sai / gõ thiếu: màn liệt kê các mã gần giống, chạm để xem.
-- Màn hiện:
+## Tồn kho
+<!-- [2026-12-24 05:13 PM kiennt] NT-HT-007 — theo thiết kế mới (đóng góp) -->
+- Đầu màn là **giá trị tồn** của chi nhánh trong tháng: đầu kỳ, nhập, xuất, cuối kỳ (cùng số ACC83). Tài khoản không được xem giá trị thì phần này ẩn.
+- Bên dưới là mọi mặt hàng của chi nhánh. Tìm theo mã hoặc tên (không dấu cũng được), hoặc **Quét** mã. Lọc **Sắp hết hạn** (trong 30 ngày) hoặc **Hết hàng**.
+- Chạm một mặt hàng để xem **Chi tiết tồn**:
 
 | Mục | Nghĩa | Cùng số với |
 |---|---|---|
 | Số lớn | Tồn tại chi nhánh đang làm tới hôm nay | ACC83 cột Tồn cuối |
-| Đầu tháng | Tồn ngày 1 của tháng này | ACC83 cột Tồn đầu (kỳ tháng này) |
-| Nhập chuyển | Số nhận chuyển kho trong tháng | ACC83 cột Nhập chuyển kho |
-| Đang chuyển đến | Phiếu chuyển kho đã xuất tới chi nhánh này, chưa nhận đủ: số còn chờ nhận và số phiếu | danh sách KHO01, trạng thái chờ nhận |
-| Lô gần hết hạn nhất | Lô còn hàng có hạn dùng gần nhất tại chi nhánh, số còn lại | KHO05 Tồn theo lô |
-| Tồn ở nơi khác | Tồn tới hôm nay ở các chi nhánh khác bạn được xem | ACC83N |
-| Cùng nhóm tại shop | Hàng cùng nhóm còn tồn tại chi nhánh, chạm để xem mã đó | ACC83 lọc theo nhóm |
+| Đầu kỳ, Nhập, Xuất, Cuối kỳ | Số lượng từ ngày 1 của tháng này tới hôm nay | ACC83, kỳ tháng này |
+| Giá trị tồn | Tiền của số tồn đó | ACC83 cột giá trị Tồn cuối |
+| Đang chuyển đến | Phiếu chuyển kho đã xuất tới chi nhánh này, chưa nhận đủ | danh sách KHO01, trạng thái chờ nhận |
+| Lô gần hết hạn nhất | Lô còn hàng có hạn dùng gần nhất tại chi nhánh | KHO05 Tồn theo lô |
+| Tồn ở chi nhánh, kho khác | Tồn tới hôm nay ở các chi nhánh khác bạn được xem | ACC83N |
+| Cùng nhóm hàng | Hàng cùng nhóm còn tồn tại chi nhánh, chạm để xem mã đó | ACC83 lọc theo nhóm |
 
-- Số tính theo đơn vị nhỏ nhất, như báo cáo tồn.
-- Mục nào tài khoản không có quyền xem thì mục đó báo "Không có quyền xem mục này", các mục khác vẫn hiện.
+- **Xin hàng về**: tích một hoặc nhiều nơi ở mục tồn nơi khác, bấm **Đề nghị điều chuyển**, nhập số lượng từng nơi rồi gửi. Mỗi nơi thành một đề nghị (KHO04). Tài khoản phải có quyền lập đề nghị tại nơi chuyển hàng đi; không có thì màn báo ngay ở nơi đó.
+- Số tính theo đơn vị nhỏ nhất, như báo cáo tồn. Mục nào tài khoản không có quyền xem thì mục đó báo "Không có quyền xem mục này".
 - Đường dẫn có mã đang xem (/m/xem-ton?ma=…): gửi link cho đồng nghiệp là mở đúng mã.
 
 ## Điều chuyển
 - Thẻ **Chờ nhận**: phiếu chuyển kho (KHO01) đã xuất tới chi nhánh đang làm, chưa nhận đủ. Chạm phiếu để nhận hàng.
-- Nhận hàng: quét hoặc gõ mã để đánh dấu đã kiểm từng dòng, sửa số thực nhận. Nhận thiếu / thừa phải ghi chú. Ngày nhận không trước ngày xuất. Bấm **Nhận đủ** để điền đủ số mọi dòng. **Ghi nhận hàng** là cùng lệnh Nhận hàng của KHO01.
+<!-- [2026-12-24 05:13 PM kiennt] NT-HT-007 — theo thiết kế mới (đóng góp) -->
+- Nhận hàng: quét hoặc gõ mã để đánh dấu đã kiểm từng dòng, sửa số thực nhận. Dòng đã kiểm lên đầu, phần còn lại nằm ở **Chưa kiểm**; đếm đủ rồi thì bấm **Đánh dấu đủ** cho cả phần đó. Còn dòng chưa kiểm thì nút ở chân màn đưa tới đúng chỗ. Nhận thiếu / thừa phải ghi chú. Ngày nhận không trước ngày xuất. **Ghi nhận hàng** là cùng lệnh Nhận hàng của KHO01.
 <!-- [2026-12-24 02:59 PM kiennt] NT-HT-007 — danh sách, chi tiết, sửa tiếp phiếu nháp; form khuyến mại đủ ô (đóng góp) -->
 - Thẻ **Đã xuất**: phiếu chi nhánh này đã chuyển đi mà bên nhận chưa nhận đủ. Chạm phiếu để xem từng dòng: xuất, đã nhận, còn chờ, các lần nhận.
 - Thẻ **Đề nghị**: đề nghị chuyển kho (KHO04) 60 ngày gần nhất, chạm để xem hàng đề nghị và phiếu chuyển đã lập. Nút **+ Đề nghị**: chọn chi nhánh nhận, quét mã, nhập số lượng (không quá tồn tại shop), gửi đề nghị.
@@ -83,31 +92,33 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 - Người khác vừa sửa cùng giá thì máy báo, tải lại rồi sửa.
 
 ## Nhập mua
-<!-- [2026-12-24 02:59 PM kiennt] NT-HT-007 — danh sách, chi tiết, sửa tiếp phiếu nháp; form khuyến mại đủ ô (đóng góp) -->
-- Mở ô Nhập mua là **danh sách phiếu** (MH11) của chi nhánh đang làm theo tháng. Lọc theo trạng thái ở hàng nút trên, bấm **Đổi kỳ** để xem tháng khác. Chạm phiếu để xem chi tiết.
-- Phiếu **Nháp** có nút **Sửa tiếp**. Phiếu điều chỉnh, mua dịch vụ, có chiết khấu cả phiếu, nhận ở nhiều chi nhánh: sửa trên máy tính. Các ô điện thoại không hiện (điều khoản, đơn đặt…) được giữ nguyên khi sửa.
-- **+ Phiếu nhập**: chọn **Nhà cung cấp** trước để lấy đúng giá mua. Camera nằm ngay đầu màn, quét liên tục: mỗi lần đưa mã vào khung thêm một dòng, quét lại cùng mã thì cộng 1. Hàng không có mã vạch: **Thêm bằng tay** (tìm theo mã, tên).
-- Dòng mới lấy đơn vị mua mặc định, đơn giá theo giá nhà cung cấp và thuế suất như bản máy tính. Chạm dòng để sửa số lượng, số lô, hạn dùng; chạm tên hàng để sửa đơn vị, đơn giá, thuế suất hoặc bỏ dòng.
-- **Thông tin phiếu**: ngày hạch toán, ngày chứng từ, kho, diễn giải, người giao, nhân viên mua, hoá đơn (để trống là nhận sau), giá gồm / chưa thuế (đổi được khi chưa có dòng).
+<!-- [2026-12-24 05:13 PM kiennt] NT-HT-007 — theo thiết kế mới (đóng góp) -->
+- Mở ô Nhập mua là **danh sách phiếu** (MH11) của chi nhánh đang làm. Lọc theo trạng thái hoặc **Thiếu hoá đơn** ở hàng nút trên, bấm **Đổi kỳ** để xem tháng khác hoặc 3 tháng gần đây. Chạm phiếu để xem chi tiết.
+- Phiếu **Nháp** và **Chờ duyệt** sửa được trên điện thoại; sửa phiếu chờ duyệt thì phiếu về nháp. Phiếu chờ duyệt có nút **Ghi sổ** cho người có quyền duyệt MH11. Phiếu điều chỉnh, mua dịch vụ, có chiết khấu cả phiếu, nhận ở nhiều chi nhánh: sửa trên máy tính. Các ô điện thoại không hiện được giữ nguyên khi sửa.
+- **+ Phiếu nhập**: chọn **Nhà cung cấp** trước để lấy đúng giá mua. Thêm hàng ở ô **Thêm mã hàng, tên hàng** hoặc bấm nút quét: camera quét liên tục, mỗi lần đưa mã vào khung thêm một dòng, quét lại cùng mã thì cộng 1.
+- Dòng mới lấy đơn vị mua mặc định, đơn giá theo giá nhà cung cấp và thuế suất như bản máy tính. Mở dòng để sửa số lượng, số lô, hạn dùng, đơn vị, đơn giá, thuế suất hoặc bỏ dòng.
+- **Chứng từ, hoá đơn**: ngày hạch toán, ngày chứng từ, kho, diễn giải, người giao, nhân viên mua; hoá đơn có sẵn hoặc **Nhận sau**; giá gồm / chưa thuế (đổi được khi chưa có dòng).
+- **Thanh toán**: gõ **Số ngày nợ** thì ra hạn thanh toán và ngược lại; hạn rơi vào ngày nghỉ thì sang ngày làm việc kế tiếp, như bản máy tính. Để trống thì theo điều khoản của nhà cung cấp.
 - Không gửi được khi: chưa có nhà cung cấp, chưa có dòng, dòng số lượng 0, dòng hàng mua chưa chọn thuế suất. Đơn giá 0 chỉ cảnh báo.
 - **Ghi nháp** lưu phiếu nháp. **Ghi sổ** (người có quyền duyệt MH11) hoặc **Gửi duyệt** (người có quyền gửi duyệt): máy chủ kiểm chính sách như bản máy tính, lỗi chặn hiện ngay, phiếu vẫn là nháp để sửa tiếp. Tổng tiền trên màn để xem, số ghi sổ do máy chủ tính.
 
 ## Khuyến mại
-<!-- [2026-12-24 02:59 PM kiennt] NT-HT-007 — danh sách, chi tiết, sửa tiếp phiếu nháp; form khuyến mại đủ ô (đóng góp) -->
-- Mở ô Khuyến mại là **danh sách chương trình** (BH18) áp cho chi nhánh đang làm hoặc mọi cửa hàng: **Đang chạy**, **Sắp chạy**, **Nháp** (gồm chờ duyệt, bị từ chối, đã duyệt chưa phát hành), **Đã hết**. Chạm để xem chi tiết.
-- Chương trình **Nháp** hoặc **Bị từ chối** có nút **Sửa tiếp** (cần quyền sửa cài đặt). Chương trình đã phát hành chỉ xem.
-- **+ Tạo chương trình** (cần quyền sửa cài đặt như BH18), 4 bước:
+<!-- [2026-12-24 05:13 PM kiennt] NT-HT-007 — theo thiết kế mới (đóng góp) -->
+- Mở ô Khuyến mại là **danh sách chương trình** (BH18) áp cho chi nhánh đang làm hoặc mọi chi nhánh: **Đang chạy**, **Chờ duyệt**, **Sắp chạy**, **Nháp** (gồm bị từ chối), **Đã hết**. Chạm để xem chi tiết.
+- Bản **Chờ duyệt**: người có quyền duyệt chương trình thấy **Từ chối** (phải ghi lý do; không tự từ chối bản mình lập) và **Duyệt và phát hành**. Duyệt là phát hành luôn cho các chi nhánh ghi trên bản.
+- Bản **Nháp** hoặc **Bị từ chối** có nút **Sửa tiếp** (cần quyền sửa cài đặt). Chương trình đã phát hành chỉ xem.
+- **+ Tạo chương trình** (cần quyền sửa cài đặt như BH18) là một màn cuộn:
 
-| Bước | Nội dung |
+| Phần | Nội dung |
 |---|---|
-| 1 Loại, chung | Loại chương trình (8 loại như BH18), mã TGS_MMYY_NN tự gợi ý, tên, mô tả, áp đồng thời |
-| 2 Thời gian | Khoảng ngày, khung giờ, ngày trong tuần, loại đơn (bán lẻ / bán buôn / SO), kênh bán, tổng đơn tối thiểu, số đơn mỗi cửa hàng |
-| 3 Đối tượng | Cửa hàng áp (mặc định chi nhánh đang làm), hạng thẻ, thông tin khách bắt buộc, hạch toán thủ công, ưu tiên, trần khuyến mại, lượt mỗi khách |
-| 4 Cách tính | Phạm vi nhóm hàng, bảng hàng / quà của loại (đơn vị tính, lọc hạn dùng / lô, Xuất VAT), nhiều combo mua – tặng, nhiều mức giảm; ô riêng của voucher, quà theo đơn, tặng món rẻ nhất |
+| Loại, chung | Loại chương trình (8 loại như BH18), mã TGS_MMYY_NN tự gợi ý, tên, mô tả, áp đồng thời |
+| Thời gian, đơn | Khoảng ngày, khung giờ, ngày trong tuần, loại đơn (bán lẻ / bán buôn / đơn đặt), kênh bán, tổng đơn tối thiểu, số đơn |
+| Đối tượng | Chi nhánh áp (mặc định chi nhánh đang làm, **để trống là mọi chi nhánh**), hạng thẻ, thông tin khách bắt buộc |
+| Hạch toán, nâng cao | Hạch toán thủ công, ưu tiên, trần khuyến mại, lượt mỗi khách |
+| Hạn mức | Số lượng tối đa và ngân sách của cả chương trình; hạn mức riêng từng chi nhánh khai trên máy tính |
+| Cách tính | Dòng cuối, chạm để mở bảng: hàng / quà của loại, đơn vị tính, lọc hạn dùng / lô, Xuất VAT, nhiều combo mua – tặng, nhiều mức giảm; ô riêng của voucher, quà theo đơn, tặng món rẻ nhất |
 
-- Bấm **Tiếp** hay ghi mà còn thiếu thì màn về đúng bước thiếu và nêu lỗi. Bước 4 kiểm đúng như form BH18.
-- **Ghi nháp**, **Gửi duyệt**; người có quyền duyệt chương trình thấy **Duyệt và phát hành**. Đã ghi nháp thì không đổi mã.
-- Hạn mức số lượng quà và ngân sách của chương trình: khai trên máy tính.
+- **Ghi nháp** hoặc **Gửi duyệt** mà còn thiếu thì màn cuộn tới đúng phần thiếu và nêu lỗi. Đã ghi nháp thì không đổi mã.
 
 ## Cài ra màn hình chính
 - Android (Chrome): bấm **Cài** trên thẻ "Cài app ra màn hình chính".

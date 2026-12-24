@@ -22,20 +22,23 @@ export interface ODiDong {
   ma: MaO;
   /** Khoá chữ vùng didong của tên ô. */
   ten: string;
-  moTa: string;
   /** Màn máy tính gốc (id trong src/screens) và tên nút phải được bấm; nhiều cặp = có một là đủ. */
   can: { man: string; nut: string }[];
   /** Giai đoạn của phiếu NT-HT-007 làm màn này cho điện thoại. */
   giaiDoan: number;
 }
 
+// [2026-12-24 05:02 PM kiennt] NT-HT-007 — thứ tự ô theo thiết kế mới (Nhập mua đầu); người chỉ duyệt phiếu nhập cũng thấy ô Nhập mua để ghi sổ (đóng góp)
 export const O_TRANG_CHU: readonly ODiDong[] = [
-  { ma: 'xem-ton', ten: 'o.xem_ton', moTa: 'o.xem_ton_mo_ta', can: [{ man: 'ke-toan.cn-bao-cao-nhap-xuat-ton', nut: 'read' }, { man: 'ke-toan.cn-bao-cao-ton-nhieu-kho', nut: 'read' }], giaiDoan: 2 },
-  { ma: 'nhap-mua', ten: 'o.nhap_mua', moTa: 'o.nhap_mua_mo_ta', can: [{ man: 'mua-hang.chung-tu', nut: 'create' }], giaiDoan: 3 },
-  { ma: 'dieu-chuyen', ten: 'o.dieu_chuyen', moTa: 'o.dieu_chuyen_mo_ta', can: [{ man: 'kho.chuyen-kho', nut: 'receive' }], giaiDoan: 4 },
-  { ma: 'gia-ban', ten: 'o.gia_ban', moTa: 'o.gia_ban_mo_ta', can: [{ man: 'he-thong.bang-gia', nut: 'update' }], giaiDoan: 5 },
-  { ma: 'ctkm', ten: 'o.ctkm', moTa: 'o.ctkm_mo_ta', can: [{ man: 'pos.khuyen-mai', nut: 'read' }], giaiDoan: 6 },
+  { ma: 'nhap-mua', ten: 'o.nhap_mua', can: [{ man: 'mua-hang.chung-tu', nut: 'create' }, { man: 'mua-hang.chung-tu', nut: 'approve' }], giaiDoan: 3 },
+  { ma: 'xem-ton', ten: 'o.xem_ton', can: [{ man: 'ke-toan.cn-bao-cao-nhap-xuat-ton', nut: 'read' }, { man: 'ke-toan.cn-bao-cao-ton-nhieu-kho', nut: 'read' }], giaiDoan: 2 },
+  { ma: 'dieu-chuyen', ten: 'o.dieu_chuyen', can: [{ man: 'kho.chuyen-kho', nut: 'receive' }], giaiDoan: 4 },
+  { ma: 'gia-ban', ten: 'o.gia_ban', can: [{ man: 'he-thong.bang-gia', nut: 'update' }], giaiDoan: 5 },
+  { ma: 'ctkm', ten: 'o.ctkm', can: [{ man: 'pos.khuyen-mai', nut: 'read' }], giaiDoan: 6 },
 ];
+
+/** Mã màn máy tính gốc của ô (MH11, ACC83…), theo sổ màn. */
+export const maManGoc = (o: ODiDong): string => screenById(o.can[0]?.man ?? '')?.code ?? '';
 
 /** Mã quyền của một cặp màn × nút theo sổ màn; màn / nút chưa khai ⇒ undefined (không cho hiện ô: thiếu khai là lỗi sổ màn). */
 export function quyenCua(man: string, nut: string): string | undefined {

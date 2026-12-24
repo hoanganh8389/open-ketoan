@@ -4,19 +4,20 @@
  * NHẬP MUA — DANH SÁCH VÀ CHI TIẾT (/m/nhap-mua, /m/nhap-mua/:id)
  * ----------------------------------------------------------------------------------------------------------------------------
  * Danh sách: GET /api/v1/purchase/documents?kind=receipt theo tháng; máy chủ không lọc chi nhánh nên lọc chi nhánh đang làm ở đây.
- * Chi tiết: GET …/documents/:id, tiền từng dòng lấy số máy chủ tính (analysis.calc). Phiếu nháp thường có nút Sửa tiếp.
+ * Chi tiết: GET …/documents/:id, tiền từng dòng lấy số máy chủ tính (analysis.calc). Phiếu nháp thường có nút Sửa tiếp; phiếu chờ
+ * duyệt: người có nút Ghi sổ của MH11 ghi sổ ngay tại đây, máy chủ kiểm chính sách như bản máy tính.
  * ============================================================================================================================
  */
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { TAX_RATE } from '@bizcity/mua-hang-domain';
-import { api } from '@/lib/api';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { date, money, num, today } from '@/lib/format';
 import { P, purchaseApi, useNames, type StoredDoc } from '@/phan-he/mua-hang/du-lieu';
 import { GOC_DI_DONG, quyenCua, useChuDiDong } from './khung';
-import { BangTin, DauMan, ManCho, useCauLoi, useTenChiNhanh, useTenCn } from './KhungMan';
-import { TRANG_THAI_PHIEU, khoangThang, phieuCuaCn, suaDuocTrenDt, thangGanDay, type TrangThaiPhieu } from './nhapMua';
+import { BangTin, DauMan, ManCho, useCauLoi, useTenCn } from './KhungMan';
+import { KY_3_THANG, khoangKy, phieuCuaCn, suaDuocTrenDt, thangGanDay, type TrangThaiPhieu } from './nhapMua';
+import { thieuHoaDon } from './trangChu';
 
 export const GOC_NHAP = `${GOC_DI_DONG}/nhap-mua`;
 const MAU: Record<TrangThaiPhieu, string> = { draft: '', pending_approval: 'dd-tt-cam', approved: 'dd-tt-xanh', cancelled: 'dd-tt-do' };
@@ -29,40 +30,51 @@ export function useQuyenNhap() {
   return { tao: co('create'), sua: co('update'), gui: co('submit'), ghiSo: co('approve') };
 }
 
+// [2026-12-24 05:12 PM kiennt] NT-HT-007 — phiếu nhập của chi nhánh theo kỳ, dùng chung cho danh sách và trang chủ; lọc phiếu thiếu hoá đơn (đóng góp)
+export function usePhieuNhap(ky: string, bat = true) {
+  const { cn } = useTenCn();
+  const nay = today();
+  const q = useQuery({ queryKey: ['dd-nm', 'ds', ky, nay], enabled: bat && !!cn, queryFn: () => api.get<StoredDoc[]>(`${P}/documents`, { kind: 'receipt', ...khoangKy(ky, nay) }) });
+  return { ...q, ds: phieuCuaCn(q.data ?? [], cn) };
+}
+type LocPhieu = TrangThaiPhieu | 'thieu_hd';
+const LOC: readonly LocPhieu[] = ['draft', 'pending_approval', 'thieu_hd', 'approved', 'cancelled'];
+const khop = (d: StoredDoc, loc: LocPhieu) => (loc === 'thieu_hd' ? thieuHoaDon(d) : d.status === loc);
+
 export function NhapMuaDanhSach() {
   const t = useChuDiDong();
-  const { cn } = useTenCn();
   const cauLoi = useCauLoi();
   const ten = useNames();
   const quyen = useQuyenNhap();
   const [tham, setTham] = useSearchParams();
   const thangs = thangGanDay(today());
-  const thang = thangs.includes(tham.get('thang') ?? '') ? tham.get('thang')! : thangs[0]!;
-  const loc = tham.get('tt') as TrangThaiPhieu | null;
-  const dat = (p: { thang?: string; tt?: string | null }) => {
-    const m = p.thang ?? thang;
+  const kys = [thangs[0]!, KY_3_THANG, ...thangs.slice(1)];
+  const ky = kys.find((x) => x === tham.get('ky')) ?? kys[0]!;
+  const loc = LOC.find((x) => x === tham.get('tt')) ?? null;
+  const dat = (p: { ky?: string; tt?: string | null }) => {
+    const m = p.ky ?? ky;
     const s = p.tt === undefined ? loc : p.tt;
-    setTham({ ...(m !== thangs[0] ? { thang: m } : {}), ...(s ? { tt: s } : {}) }, { replace: true });
+    setTham({ ...(m !== kys[0] ? { ky: m } : {}), ...(s ? { tt: s } : {}) }, { replace: true });
   };
-  const q = useQuery({ queryKey: ['dd-nm', 'ds', thang], queryFn: () => api.get<StoredDoc[]>(`${P}/documents`, { kind: 'receipt', ...khoangThang(thang) }) });
-  const tatCa = phieuCuaCn(q.data ?? [], cn);
-  const ds = loc ? tatCa.filter((d) => d.status === loc) : tatCa;
-  const dem = (k: TrangThaiPhieu) => tatCa.filter((d) => d.status === k).length;
+  const tenKy = (x: string) => (x === KY_3_THANG ? t('didong:nm.3_thang') : nhanThang(x));
+  const { ds: tatCa, ...q } = usePhieuNhap(ky);
+  const ds = loc ? tatCa.filter((d) => khop(d, loc)) : tatCa;
+  const dem = (k: LocPhieu) => (k === 'approved' || k === 'cancelled' ? 0 : tatCa.filter((d) => khop(d, k)).length);
   return (
     <div className="dd-trang">
       <DauMan tieuDe={t('didong:o.nhap_mua')} phai={quyen.tao && <Link className="dd-vien-nut dd-vien-chinh" to={`${GOC_NHAP}/moi`}>{t('didong:nm.phieu_moi')}</Link>}>
         <div className="dd-loc" role="group" aria-label={t('didong:nm.loc_tt')}>
           <button type="button" aria-pressed={!loc} onClick={() => dat({ tt: null })}>{t('didong:nm.tat_ca')}</button>
-          {TRANG_THAI_PHIEU.map((k) => (
-            <button key={k} type="button" aria-pressed={loc === k} onClick={() => dat({ tt: k })}>{t(`didong:nm.tt_${k}`)}{(k === 'draft' || k === 'pending_approval') && dem(k) ? ` ${dem(k)}` : ''}</button>
+          {LOC.map((k) => (
+            <button key={k} type="button" aria-pressed={loc === k} onClick={() => dat({ tt: k })}>{t(`didong:nm.tt_${k}`)}{dem(k) ? ` ${dem(k)}` : ''}</button>
           ))}
         </div>
       </DauMan>
       <main className="dd-than">
         <div className="dd-ky">
-          <span>{t('didong:nm.thang', { thang: nhanThang(thang), n: ds.length })}</span>
+          <span>{ky === KY_3_THANG ? t('didong:nm.ky_3_thang', { n: ds.length }) : t('didong:nm.thang', { thang: nhanThang(ky), n: ds.length })}</span>
           <label>{t('didong:nm.doi_ky')}
-            <select value={thang} aria-label={t('didong:nm.doi_ky')} onChange={(e) => dat({ thang: e.target.value })}>{thangs.map((m) => <option key={m} value={m}>{nhanThang(m)}</option>)}</select>
+            <select value={ky} aria-label={t('didong:nm.doi_ky')} onChange={(e) => dat({ ky: e.target.value })}>{kys.map((m) => <option key={m} value={m}>{tenKy(m)}</option>)}</select>
           </label>
         </div>
         {q.isLoading && <div className="dd-tai">{t('didong:dang_tai')}</div>}
@@ -77,7 +89,7 @@ export function NhapMuaDanhSach() {
                 <Link className={k === 'cancelled' ? 'dd-the-phieu dd-the-huy' : 'dd-the-phieu'} to={`${GOC_NHAP}/${d.id}`}>
                   <div><b>{d.docNo}</b><span className={`dd-nhan-tt ${MAU[k]}`}>{t(`didong:nm.tt_${k}`)}</span></div>
                   <span>{ten.partnerName(d.partnerCode)}</span>
-                  <div className="dd-dong-phu"><span>{[date(d.docDate), t('didong:dc.so_dong', { n: d.lines.length }), hd ? t('didong:nm.co_hd', { so: hd }) : k === 'approved' ? t('didong:nm.hd_sau') : ''].filter(Boolean).join(' · ')}</span><b>{money(d.totals.total)}</b></div>
+                  <div className="dd-dong-phu"><span>{[date(d.docDate), t('didong:dc.so_dong', { n: d.lines.length }), hd && t('didong:nm.co_hd', { so: hd })].filter(Boolean).join(' · ')}{thieuHoaDon(d) && <em> · {t('didong:nm.chua_hd')}</em>}</span><b>{money(d.totals.total)}</b></div>
                 </Link>
               </li>
             );
@@ -94,9 +106,10 @@ export function NhapMuaChiTiet() {
   const [tham] = useSearchParams();
   const cauLoi = useCauLoi();
   const ten = useNames();
-  const tenCua = useTenChiNhanh();
+  const qc = useQueryClient();
   const quyen = useQuyenNhap();
   const q = useQuery({ queryKey: ['dd-nm', 'mot', id], queryFn: () => purchaseApi.get(id) });
+  const ghi = useMutation({ mutationFn: () => purchaseApi.approve(id), onSettled: () => qc.invalidateQueries({ queryKey: ['dd-nm'] }) });
   if (!q.data) return <ManCho tieuDe={t('didong:o.nhap_mua')} ve={GOC_NHAP} loi={q.isError ? cauLoi(q.error) : undefined} />;
   const { doc: d, analysis } = q.data;
   const k = d.status as TrangThaiPhieu;
@@ -104,7 +117,10 @@ export function NhapMuaChiTiet() {
   const hds = d.invoices?.length ? d.invoices : d.invoice ? [d.invoice] : [];
   const mst = ten.partner(d.partnerCode)?.taxCode;
   const tra = d.debt?.owed ? (d.debt.owedPaid >= d.debt.owed ? t('didong:nm.da_tra') : d.debt.owedPaid ? t('didong:nm.da_tra_phan', { tien: money(d.debt.owedPaid) }) : t('didong:nm.chua_tra')) : '';
-  const bao = tham.get('ok');
+  const bao = ghi.isSuccess ? t('didong:nm.da_ghi_so', { so: d.docNo }) : tham.get('ok');
+  const loiChan = loiChanCua(ghi.error);
+  const cho = k === 'pending_approval';
+  const dangGhi = ghi.isPending ? t('didong:chung.dang_ghi') : undefined;
   const suaDuoc = suaDuocTrenDt(d);
   return (
     <div className="dd-trang">
@@ -115,8 +131,8 @@ export function NhapMuaChiTiet() {
           <div className="dd-ten dd-ten-lon"><b>{ten.partnerName(d.partnerCode)}</b>{mst && <span>{t('didong:nm.mst', { mst })}</span>}</div>
           <BangTin dong={[
             [t('didong:nm.ngay_ht_ngan'), date(d.docDate)],
-            [t('didong:nm.kho_ngan'), [d.warehouseCode, tenCua(d.branchCode)].filter(Boolean).join(' · ')],
-            [t('didong:nm.hoa_don'), hds.length ? hds.map((h) => [h.serial, h.no, date(h.date)].filter(Boolean).join(' · ')).join('; ') : t('didong:nm.hd_sau')],
+            [t('didong:nm.kho_ngan'), d.warehouseCode],
+            [t('didong:nm.hoa_don'), hds.length ? hds.map((h) => [h.serial, h.no, date(h.date)].filter(Boolean).join(' · ')).join('; ') : d.invoicePlan?.mode === 'none' ? t('didong:nm.khong_hd') : <b className="dd-cam">{t('didong:nm.chua_co_hd')}</b>],
             [t('didong:nm.thanh_toan'), [tra, d.dueDate && t('didong:nm.han_tt', { ngay: date(d.dueDate) })].filter(Boolean).join(' · ')],
             [t('didong:nm.nguoi_giao'), d.nguoiGiao],
             [t('didong:dc.nguoi_lap'), d.createdByName],
@@ -125,25 +141,49 @@ export function NhapMuaChiTiet() {
           ]} />
         </section>
         <h2 className="dd-muc">{t('didong:nm.hang', { n: d.lines.length })}</h2>
-        <ul className="dd-ds">
+        <section className="dd-nm-ds">
           {d.lines.map((l) => (
-            <li key={l.lineKey} className="dd-the-hang dd-the-doc">
-              <div className="dd-muc-hang"><span className="dd-ten"><b>{l.name || l.sku}</b></span><span className="dd-so">{money(tien.get(l.lineKey) ?? Math.round(l.qty * l.price))}</span></div>
+            <div key={l.lineKey}>
               <span className="dd-ten">
+                <b>{l.name || l.sku}</b>
                 <span>{l.sku} · {num(l.qty)} {l.unit} × {money(l.price)}</span>
-                <span>{[l.lotNo && t('didong:nm.lo', { lo: l.lotNo }), l.expDate && t('didong:nm.han', { han: date(l.expDate) }), l.lineType !== 'buy' ? t('didong:nm.hang_tang') : TAX_RATE[l.taxCode] !== undefined && t('didong:nm.thue_dong', { pt: TAX_RATE[l.taxCode]! })].filter(Boolean).join(' · ')}</span>
+                {(l.lotNo || l.expDate || l.lineType !== 'buy') && <span>{[l.lotNo && t('didong:nm.lo', { lo: l.lotNo }), l.expDate && t('didong:nm.han', { han: date(l.expDate) }), l.lineType !== 'buy' && t('didong:nm.hang_tang')].filter(Boolean).join(' · ')}</span>}
               </span>
-            </li>
+              <b>{money(tien.get(l.lineKey) ?? Math.round(l.qty * l.price))}</b>
+            </div>
           ))}
-        </ul>
-        <section className="dd-khoi">
-          <div className="dd-tong-dong"><span>{t('didong:nm.tien_hang')}</span><span>{money(d.totals.beforeTax)}</span></div>
-          <div className="dd-tong-dong"><span>{t('didong:nm.thue_gtgt')}</span><span>{money(d.totals.tax)}</span></div>
-          <div className="dd-tong-dong"><b>{t('didong:nm.tong_tt')}</b><b>{money(d.totals.total)}</b></div>
         </section>
-        {k === 'draft' && !suaDuoc && <p className="dd-mo">{t('didong:nm.sua_may_tinh')}</p>}
+        {!cho && <section className="dd-khoi"><TongTien truoc={d.totals.beforeTax} thue={d.totals.tax} tong={d.totals.total} /></section>}
+        {ghi.isError && <div className="dd-bao dd-bao-loi" role="alert">{loiChan.length ? <ul>{loiChan.map((c, i) => <li key={i}>{c.text}</li>)}</ul> : cauLoi(ghi.error)}</div>}
+        {(k === 'draft' || cho) && !suaDuoc && quyen.sua && <p className="dd-mo">{t('didong:nm.sua_may_tinh')}</p>}
       </main>
       {k === 'draft' && suaDuoc && quyen.sua && <footer className="dd-chan"><Link className="dd-nut" to={`${GOC_NHAP}/${d.id}/sua`}>{t('didong:chung.sua_tiep')}</Link></footer>}
+      {cho && (
+        <footer className="dd-chan">
+          <TongTien truoc={d.totals.beforeTax} thue={d.totals.tax} tong={d.totals.total} />
+          {quyen.ghiSo && <span className="dd-mo">{t('didong:nm.ghi_so_tang', { kho: d.warehouseCode ?? '' }).trim()}</span>}
+          <div className="dd-chan-ngang">
+            {suaDuoc && quyen.sua && <Link className="dd-nut dd-nut-phu" to={`${GOC_NHAP}/${d.id}/sua`}>{t('didong:nm.sua_phieu')}</Link>}
+            {quyen.ghiSo && <button type="button" className="dd-nut" disabled={!!dangGhi} title={dangGhi} onClick={() => ghi.mutate()}>{t('didong:nm.ghi_so')}</button>}
+          </div>
+        </footer>
+      )}
+    </div>
+  );
+}
+
+/** Các điều máy chủ chặn khi ghi sổ (409 kèm danh sách kiểm). */
+export const loiChanCua = (e: unknown): { text: string }[] =>
+  (e instanceof ApiError ? ((e.details as { checks?: { text: string; blocking?: boolean }[] } | undefined)?.checks ?? []).filter((c) => c.blocking) : []);
+
+/** Tiền hàng, thuế, tổng thanh toán. */
+export function TongTien({ truoc, thue, tong }: { truoc: number; thue: number; tong: number }) {
+  const t = useChuDiDong();
+  return (
+    <div className="dd-tong-ba">
+      <span>{t('didong:nm.tien_hang')}</span><span>{money(truoc)}</span>
+      <span>{t('didong:nm.thue_gtgt')}</span><span>{money(thue)}</span>
+      <b>{t('didong:nm.tong_tt')}</b><b>{money(tong)}</b>
     </div>
   );
 }

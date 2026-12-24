@@ -1,7 +1,7 @@
 // [2026-12-24 11:31 AM kiennt] NT-HT-007 — GĐ3: CTKM trên điện thoại — lỗi theo 4 bước, thêm mã quét vào bảng của loại, thân bản nháp, duyệt + phát hành (đóng góp)
 import { describe, expect, it, vi } from 'vitest';
 import { emptyFixed, emptyQty } from '../../../../../modules/pos/web/screens/khuyen-mai/old-types';
-import { apTu, banCuaShop, bangCua, boDong, chuongTrinhCua, dongBang, duyetPhatHanh, emptyOld, khoangNgay, loiBuoc, maDocThem, maTrongForm, suaDong, suaDuocNhap, thanCtkm, themMaBang, tuNhap, type BanNhap, type OldForm, type SoCs } from './ctkm';
+import { apTu, banCuaShop, bangCua, boDong, chuongTrinhCua, docHanMuc, dongBang, duyetPhatHanh, emptyOld, ghepHanMuc, khoangNgay, loiBuoc, maDocThem, maTrongForm, suaDong, suaDuocNhap, thanCtkm, themMaBang, tuNhap, type BanNhap, type OldForm, type SoCs } from './ctkm';
 
 const NAY = '2026-12-24';
 const MUA = { b: 'mua' } as const, QUA = { b: 'qua' } as const;
@@ -42,32 +42,33 @@ describe('NT-HT-007 GĐ3 — CTKM: bảng mặt hàng theo loại', () => {
   });
 });
 
-describe('NT-HT-007 GĐ3 — CTKM: lỗi theo bước', () => {
-  it('bước 1 mã / tên; bước 2 thời gian, loại đơn, kênh; bước 3 chi nhánh; bước 4 chỉ xét khi 1–3 sạch', () => {
-    const l = loiBuoc(form('bxgy', { key: 'x', name: ' ', retail: false, dateOn: true, validFrom: '2026-12-30', validTo: '2026-12-01', branchCodes: [] }), false);
+describe('NT-HT-007 GĐ3 — CTKM: lỗi theo phần của form', () => {
+  it('1 mã / tên; 2 thời gian, loại đơn, kênh; 3 thông tin khách; 5 lượt mỗi khách, hạn mức; không chọn chi nhánh vẫn được (mọi chi nhánh)', () => {
+    const l = loiBuoc(form('bxgy', { key: 'x', name: ' ', retail: false, dateOn: true, validFrom: '2026-12-30', validTo: '2026-12-01', branchCodes: [], khachOn: true, khachFields: [], perCustomer: 'a' }), { sl: 'x', ns: '' });
     expect(l[1]).toEqual(['ma', 'ten']);
     expect(l[2]).toEqual(['den_truoc_tu', 'loai_don']);
-    expect(l[3]).toEqual(['chi_nhanh']);
-    expect(l[4]).toEqual([]);
-    expect(loiBuoc(form('bxgy', { branchCodes: [] }), true)[3]).toEqual([]);
+    expect(l[3]).toEqual(['khach']);
+    expect(l[5]).toEqual(['moi_khach', 'han_muc']);
+    expect(loiBuoc(form('bxgy', { branchCodes: [] }))[3]).toEqual([]);
   });
-  it('bước 4 = lỗi khuôn của loại (oldToParams), đủ hàng mua + quà thì sạch', () => {
-    expect(loiBuoc(form('bxgy'), false)[4]).toEqual(['Chưa nhập hàng mua', 'Chưa nhập quà tặng']);
+  it('4 = lỗi khuôn của loại (oldToParams), đủ hàng mua + quà thì sạch; báo cả khi phần khác còn thiếu', () => {
+    expect(loiBuoc(form('bxgy', { name: '' }))[4]).toEqual(['Chưa nhập hàng mua', 'Chưa nhập quà tặng']);
+    expect(loiBuoc(form('bxgy'))[4]).toEqual(['Chưa nhập hàng mua', 'Chưa nhập quà tặng']);
     let f = themMaBang(form('bxgy'), MUA, '110011001').f;
     f = themMaBang(f, QUA, '110011002').f;
-    expect(loiBuoc(f, false)[4]).toEqual([]);
+    expect(loiBuoc(f)[4]).toEqual([]);
   });
 });
 
 describe('NT-HT-007 GĐ3 — CTKM: thân bản nháp và phát hành', () => {
-  it('thân như PolicyForm: khuôn + params, ngày áp theo Từ ngày, lý do = tên — mô tả, tất cả cửa hàng ⇒ rỗng', () => {
+  it('thân như PolicyForm: khuôn + params, ngày áp theo Từ ngày, lý do = tên — mô tả, không chọn chi nhánh ⇒ rỗng', () => {
     let f = themMaBang(form('bxgy', { description: 'Tết', dateOn: true, validFrom: '2027-01-05' }), MUA, '110011001').f;
     f = themMaBang(f, QUA, '110011002').f;
     expect(apTu(f)).toBe('2027-01-05');
-    const b = thanCtkm(f, false, true);
+    const b = thanCtkm(f, true);
     expect(b).toMatchObject({ key: 'TGS_1226_01', ruleContract: 'sale.promo.buy_x_get_y@2', effectiveFrom: '2027-01-05', branchCodes: ['07001'], reason: 'Mua 2 tặng 1 — Tết', quota: null, submit: true });
     expect(b.params).toMatchObject({ buy: { items: [{ sku: '110011001', qty: 1 }], mode: 'each' }, get: { options: [{ sku: '110011002', qty: 1 }], choose: 1 }, repeat: true, exclusive: true });
-    expect(thanCtkm(f, true, false)).toMatchObject({ branchCodes: [], submit: false });
+    expect(thanCtkm({ ...f, branchCodes: [] }, false)).toMatchObject({ branchCodes: [], submit: false });
   });
   it('bản nháp của shop: áp mọi cửa hàng hoặc có chi nhánh đang làm, mới sửa trước', () => {
     const d = (id: string, branchCodes: string[], updatedAt: string) => ({ id, branchCodes, updatedAt }) as BanNhap;
@@ -96,17 +97,34 @@ describe('NT-HT-007 — CTKM: danh sách và sửa tiếp', () => {
   });
   it('nháp ghi ra rồi mở lại giữ nguyên nội dung; số lẻ không bị nhân 10', () => {
     const f = form('ck', { weekdaysOn: true, weekdays: [6, 7], ckRows: [{ sku: 'A', unitName: '', unitRatio: '', hsdMode: '', hsdValue: '', fromQty: '1', pct: '2,5', amount: '', maxDiscount: '' }] });
-    const b = thanCtkm(f, false, false);
+    const b = thanCtkm(f, false);
     expect(b.params).toMatchObject({ conditions: { weekdays: [6, 7] }, lines: [{ sku: 'A', pct: 2.5 }] });
     const d = { ...b, id: '1', status: 'draft', branchCodes: ['07001'], reason: b.reason ?? '' } as unknown as BanNhap;
     const g = tuNhap(d, NAY)!;
     expect(g.ckRows[0]!.pct).toBe('2,5');
-    expect(thanCtkm(g, false, false).params).toEqual(b.params);
+    expect(thanCtkm(g, false).params).toEqual(b.params);
     expect([suaDuocNhap(d), suaDuocNhap({ ...d, status: 'rejected' }), suaDuocNhap({ ...d, status: 'pending' })]).toEqual([true, true, false]);
   });
   it('khoảng ngày gọn: cùng năm bỏ năm ngày đầu, khác năm giữ, không hạn', () => {
     expect(khoangNgay('2026-12-24', '2026-12-31', 'không hạn')).toBe('24/12 – 31/12/2026');
     expect(khoangNgay('2026-12-24', '2027-01-05', 'không hạn')).toBe('24/12/2026 – 05/01/2027');
     expect(khoangNgay('2026-12-20', '', 'không hạn')).toBe('20/12/2026 – không hạn');
+  });
+});
+
+// [2026-12-24 05:13 PM kiennt] NT-HT-007 — hạn mức số lượng và ngân sách ghi trên điện thoại (đóng góp)
+describe('NT-HT-007 — CTKM: hạn mức', () => {
+  it('ghép vào hạn mức gốc: sửa mức tổng, mức riêng chi nhánh khai ở máy tính giữ nguyên', () => {
+    const goc = { gift: { total: 100, perBranch: 10, branches: { '07001': 5 } }, budget: 1_000_000 } as unknown as Parameters<typeof ghepHanMuc>[0];
+    expect(docHanMuc(goc, 'bxgy')).toEqual({ sl: '100', ns: '1000000' });
+    expect(ghepHanMuc(goc, 'bxgy', { sl: '50', ns: '' })).toEqual({ gift: { total: 50, perBranch: 10, branches: { '07001': 5 } } });
+    expect(ghepHanMuc(goc, 'bxgy', { sl: '', ns: '2000000' })).toEqual({ gift: { perBranch: 10, branches: { '07001': 5 } }, budget: 2_000_000 });
+  });
+  it('loại giảm giá: mức số lượng là số hàng được giảm; để trống cả hai ⇒ không gửi hạn mức', () => {
+    expect(ghepHanMuc(undefined, 'ck', { sl: '20', ns: '' })).toEqual({ discountQty: { total: 20 } });
+    expect(ghepHanMuc(undefined, 'ck', { sl: '', ns: '' })).toBeUndefined();
+    const f = themMaBang(form('bxgy'), MUA, 'A').f;
+    expect(thanCtkm(f, false, { budget: 500 }).quota).toEqual({ limits: { budget: 500 } });
+    expect(thanCtkm(f, false).quota).toBeNull();
   });
 });

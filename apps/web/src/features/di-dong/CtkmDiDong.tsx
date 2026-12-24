@@ -1,15 +1,17 @@
 // [2026-12-24 11:32 AM kiennt] NT-HT-007 — GĐ3: CTKM trên điện thoại /m/ctkm — chương trình của shop + tạo mới 4 bước (8 loại BH18), ghi nháp / gửi duyệt / duyệt và phát hành (đóng góp)
+// [2026-12-24 05:12 PM kiennt] NT-HT-007 — form một màn cuộn thay 4 bước, ô tìm / quét trên từng bảng, hạn mức số lượng và ngân sách (đóng góp)
 // [2026-12-24 02:52 PM kiennt] NT-HT-007 — form 4 bước đúng bản vẽ (đủ hạng thẻ, thông tin khách, hạch toán, ưu tiên / trần, kênh, nhóm hàng, ĐVT, lọc lô, Xuất VAT, nhiều combo, nhiều mức), sửa tiếp bản nháp (đóng góp)
 /**
  * ============================================================================================================================
- * CTKM — TẠO MỚI / SỬA NHÁP (/m/ctkm/moi, /m/ctkm/nhap/:id/sua) — theo bản vẽ bước 1–4 và các bảng cách tính
+ * CTKM — TẠO MỚI / SỬA NHÁP (/m/ctkm/moi, /m/ctkm/nhap/:id/sua)
  * ----------------------------------------------------------------------------------------------------------------------------
- * Cùng form 8 loại của BH18 (old-types) chia 4 bước: 1 Loại, chung · 2 Thời gian, điều kiện đơn · 3 Đối tượng, hạch toán ·
- * 4 Cách tính. Lỗi của bước chỉ hiện sau khi bấm Tiếp / Ghi; bấm Ghi mà bước trước còn thiếu thì về đúng bước đó.
- * Ghi nháp / Gửi duyệt cần settings:write như BH18; Duyệt và phát hành cần thêm nút Duyệt chương trình của BH18.
+ * Cùng form 8 loại của BH18 (old-types) trên MỘT màn cuộn: loại, chung → thời gian → đơn thoả mãn → đối tượng → hạch toán → ưu tiên,
+ * hạn mức → dòng mở bảng cách tính (màn riêng, "Xong" thì quay lại). Ghi nháp / Gửi duyệt luôn ở chân màn; còn thiếu thì cuộn tới
+ * phần thiếu và báo ngay tại đó. Gửi duyệt xong mở chi tiết bản chờ duyệt, người có quyền duyệt và phát hành ở đó.
+ * Ghi cần settings:write như BH18.
  * ============================================================================================================================
  */
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '@/lib/api';
@@ -18,15 +20,14 @@ import { num, today } from '@/lib/format';
 import { useMyBranches } from '@/components/ChiNhanhLamViec';
 import { HSD_MODES, KHACH_FIELDS, KHACH_FIELD_LABEL, MSG_XUAT_VAT_KHONG_QUYEN, XUAT_VAT_PERMISSION, type HsdCols, type HsdMode } from '../../../../../modules/pos/web/screens/khuyen-mai/old-types';
 import { list } from '../../../../../modules/pos/web/screens/khuyen-mai/model';
-import { quyenCua, useChuDiDong } from './khung';
+import { useChuDiDong } from './khung';
 import { DauMan, ManCho, TamDuoi, laKhongQuyen, useCauLoi, useTenChiNhanh, useTenCn } from './KhungMan';
 import { HinhVe } from './HinhVe';
-import { QuetCamera } from './QuetCamera';
-import { ChonHang } from './ChonHang';
+import { TimHang } from './TimHang';
 import { GOC_KM, M_KM, THU, tienO, useTenHang } from './CtkmDanhSach';
-import { OLD_TYPES, boDong, dongBang, duyetPhatHanh, emptyOld, loiBuoc, maTrongForm, nextPolicyCode, suaDong, suaDuocNhap, thanCtkm, themMaBang, tuNhap, type BanNhap, type Buoc, type Cho, type DongBang, type OldForm, type OldType } from './ctkm';
+import { OLD_TYPES, bangCua, boDong, docHanMuc, dongBang, emptyOld, ghepHanMuc, loiBuoc, maTrongForm, nextPolicyCode, suaDong, suaDuocNhap, thanCtkm, themMaBang, tuNhap, type BanNhap, type Buoc, type Cho, type DongBang, type HanMuc, type OldForm, type OldType } from './ctkm';
 
-const BUOC: Buoc[] = [1, 2, 3, 4];
+const BUOC: Buoc[] = [1, 2, 3, 5, 4];
 /** Thứ tự ô loại trên bản vẽ. */
 const LOAI: OldType[] = ['ck', 'bxgy', 'fixed', 'batch', 'voucher', 'pool', 'order_gift', 'lowest'];
 const TOI_DA_COMBO = 19;
@@ -46,10 +47,10 @@ export function CtkmSua() {
   const q = useQuery({ queryKey: ['dd-km', 'sua', id], gcTime: 0, staleTime: Infinity, refetchOnWindowFocus: false, queryFn: () => api.get<BanNhap>(`${M_KM}/${id}`) });
   const f = q.data && suaDuocNhap(q.data) ? tuNhap(q.data, today()) : null;
   if (!q.data || !f) return <ManCho tieuDe={q.data?.key ?? t('didong:ct.tieu_de')} ve={`${GOC_KM}/nhap/${id}`} loi={q.isError ? cauLoi(q.error) : q.data ? t('didong:ct.xem_may_tinh') : undefined} />;
-  return <FormCtkm key={id} dau={f} idNhap={id} />;
+  return <FormCtkm key={id} dau={f} idNhap={id} limits={q.data.quota?.limits} />;
 }
 
-function FormCtkm({ dau, idNhap }: { dau: OldForm; idNhap?: string }) {
+function FormCtkm({ dau, idNhap, limits }: { dau: OldForm; idNhap?: string; limits?: Parameters<typeof ghepHanMuc>[0] }) {
   const t = useChuDiDong();
   const nav = useNavigate();
   const qc = useQueryClient();
@@ -57,9 +58,9 @@ function FormCtkm({ dau, idNhap }: { dau: OldForm; idNhap?: string }) {
   const cauLoi = useCauLoi();
   const nay = today();
   const [f, setF] = useState<OldForm>(dau);
-  const [tatCa, setTatCa] = useState(!!idNhap && !dau.branchCodes.length);
-  const [buoc, setBuoc] = useState<Buoc>(1);
-  const [soat, setSoat] = useState<Buoc[]>([]);
+  const [hm, setHm] = useState<HanMuc>(() => docHanMuc(limits, dau.type));
+  const [moTinh, setMoTinh] = useState(false);
+  const [soat, setSoat] = useState(false);
   const [id, setId] = useState<string | null>(idNhap ?? null);
   const set: DatForm = (p) => setF((x) => ({ ...x, ...p }));
   // Mã gợi ý TGS_<MMYY>_<NN>: từ bản nháp + chương trình đang có (như nút Thêm của BH18); người dùng vẫn sửa được.
@@ -74,76 +75,85 @@ function FormCtkm({ dau, idNhap }: { dau: OldForm; idNhap?: string }) {
   const [goMa, setGoMa] = useState(!!idNhap);
   const key = goMa ? f.key : qMa.data ?? '';
   const fx: OldForm = { ...f, key };
-  const loi = loiBuoc(fx, tatCa);
-  const quyenDuyet = quyenCua('pos.khuyen-mai', 'approve');
-  const duocDuyet = !!quyenDuyet && can(quyenDuyet);
+  const loi = loiBuoc(fx, hm);
   const duocGhi = can('settings:write');
 
   const ghi = useMutation({
-    mutationFn: async (viec: 'nhap' | 'gui' | 'duyet') => {
-      const than = thanCtkm(fx, tatCa, viec !== 'nhap');
+    mutationFn: async (viec: 'nhap' | 'gui') => {
+      // đổi sang loại khác thì mức số lượng của loại cũ không còn nghĩa, chỉ giữ ngân sách đang gõ
+      const than = thanCtkm(fx, viec === 'gui', ghepHanMuc(fx.type === dau.type ? limits : undefined, fx.type, hm));
       const r = id ? await api.put<{ draft: BanNhap }>(`${M_KM}/${id}`, than) : await api.post<{ draft: BanNhap }>(M_KM, than);
       // đã có bản nháp thì mã không đổi được nữa
       setId(r.draft.id); setF((x) => ({ ...x, key })); setGoMa(true);
-      const version = viec === 'duyet' ? await duyetPhatHanh(api, r.draft) : null;
-      return { viec, version };
+      return { viec, draft: r.draft };
     },
     onSettled: () => void qc.invalidateQueries({ queryKey: ['dd-km'] }),
-    onSuccess: ({ viec, version }) => {
-      const bao = viec === 'duyet' ? t('didong:ct.da_phat_hanh', { ma: key, ban: version ?? '' }) : t(viec === 'gui' ? 'didong:ct.da_gui' : 'didong:ct.da_ghi', { ma: key });
-      const tt = viec !== 'duyet' ? 'nhap' : fx.dateOn && fx.validFrom > nay ? 'sap' : 'chay';
-      nav(`${GOC_KM}?tt=${tt}&ok=${encodeURIComponent(bao)}`, { replace: true });
+    onSuccess: ({ viec, draft }) => {
+      const ok = encodeURIComponent(t(viec === 'gui' ? 'didong:ct.da_gui' : 'didong:ct.da_ghi', { ma: key }));
+      nav(viec === 'gui' ? `${GOC_KM}/nhap/${draft.id}?ok=${ok}` : `${GOC_KM}?tt=nhap&ok=${ok}`, { replace: true });
     },
   });
-  const sang = (b: Buoc) => { setBuoc(b); window.scrollTo(0, 0); };
-  const tiep = () => { if (loi[buoc].length) setSoat((x) => [...x, buoc]); else sang((buoc + 1) as Buoc); };
-  const bamGhi = (viec: 'nhap' | 'gui' | 'duyet') => {
+
+  // mỗi phần một mốc để cuộn tới chỗ còn thiếu; mở bảng cách tính rồi quay lại thì về đúng chỗ đang đứng
+  const o1 = useRef<HTMLDivElement>(null), o2 = useRef<HTMLDivElement>(null), o3 = useRef<HTMLDivElement>(null), o4 = useRef<HTMLDivElement>(null), o5 = useRef<HTMLDivElement>(null);
+  const moc: Record<Buoc, RefObject<HTMLDivElement>> = { 1: o1, 2: o2, 3: o3, 4: o4, 5: o5 };
+  const toi = useRef<Buoc | number | null>(null);
+  useEffect(() => {
+    const x = toi.current;
+    if (moTinh) { window.scrollTo(0, 0); return; }
+    if (x === null) return;
+    toi.current = null;
+    if (x === 2) o2.current?.scrollIntoView({ block: 'start' }); else window.scrollTo(0, x);
+  }, [moTinh]);
+  const dongTinh = (ve?: 2) => { if (ve) toi.current = ve; setMoTinh(false); };
+  const moBang = () => { toi.current = Math.max(3, window.scrollY); setMoTinh(true); };
+  const bamGhi = (viec: 'nhap' | 'gui') => {
     const sai = BUOC.find((b) => loi[b].length);
-    if (sai) { setSoat((x) => [...x, sai]); sang(sai); } else ghi.mutate(viec);
+    if (sai) { setSoat(true); moc[sai].current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } else ghi.mutate(viec);
   };
   const chanGhi = !duocGhi ? t('didong:ct.khong_quyen_ghi') : ghi.isPending ? t('didong:chung.dang_ghi') : undefined;
-  const nutGhi = (viec: 'nhap' | 'gui' | 'duyet', lop: string, chu: string) => <button type="button" className={lop} disabled={!!chanGhi} title={chanGhi} onClick={() => bamGhi(viec)}>{t(chu)}</button>;
-  const hienLoi = soat.includes(buoc) ? loi[buoc] : [];
+  const bao = (b: Buoc) => soat && loi[b].length > 0 && <div className="dd-bao dd-bao-loi" role="alert"><ul>{loi[b].map((x) => <li key={x}>{b < 4 || x === 'moi_khach' || x === 'han_muc' ? t(`didong:ct.loi_${x}`) : x}</li>)}</ul></div>;
+  const daKhai = tomTatTinh(t, fx);
 
+  if (moTinh) return (
+    <div className="dd-trang">
+      <DauMan tieuDe={t(`didong:ct.b4_${f.type}`)} phu={`${t(`didong:ct.loai_${f.type}`)} · ${id ? key : t('didong:ct.tt_draft')}`} onVe={() => dongTinh()} />
+      <main className="dd-than"><BuocCachTinh f={fx} setF={setF} set={set} veBuoc2={() => dongTinh(2)} /></main>
+      <footer className="dd-chan"><button type="button" className="dd-nut" onClick={() => dongTinh()}>{t('didong:nm.xong')}</button></footer>
+    </div>
+  );
   return (
     <div className="dd-trang">
-      <DauMan tieuDe={t(buoc === 4 ? `didong:ct.b4_${f.type}` : buoc === 1 && idNhap ? 'didong:ct.sua_ten' : `didong:ct.b${buoc}_ten`)} phu={`${t(`didong:ct.loai_${f.type}`)} · ${id ? key : t('didong:ct.tt_draft')}`}
-        {...(buoc > 1 ? { onVe: () => sang((buoc - 1) as Buoc) } : { ve: idNhap ? `${GOC_KM}/nhap/${idNhap}` : GOC_KM })}>
-        <ol className="dd-cac-buoc" aria-label={t('didong:ct.cac_buoc')}>
-          {BUOC.map((b) => (
-            <li key={b}><button type="button" className={b <= buoc ? 'dd-buoc-qua' : undefined} aria-current={b === buoc ? 'step' : undefined} onClick={() => sang(b)}>{b} {t(b === 1 ? 'didong:ct.buoc_1_dai' : `didong:ct.buoc_${b}`)}</button></li>
-          ))}
-        </ol>
-      </DauMan>
-      <main className="dd-than">
+      <DauMan tieuDe={t(idNhap ? 'didong:ct.sua_ten' : 'didong:ct.b1_ten')} phu={`${t('didong:ct.man_goc')} · ${id ? key : t('didong:ct.tt_draft')}`} ve={idNhap ? `${GOC_KM}/nhap/${idNhap}` : GOC_KM} />
+      <main className="dd-than dd-km-form">
         {!duocGhi && <div className="dd-bao dd-bao-loi">{t('didong:ct.khong_quyen_ghi')}</div>}
-        {hienLoi.length > 0 && <div className="dd-bao dd-bao-loi" role="alert"><ul>{hienLoi.map((x) => <li key={x}>{buoc === 4 ? x : t(`didong:ct.loi_${x}`)}</li>)}</ul></div>}
+        <div ref={o1}>{bao(1)}<BuocLoai f={f} ma={key} khoaMa={!!id} set={set} onMa={(v) => { setGoMa(true); set({ key: v }); }} onLoai={(ty) => setF((x) => ({ ...x, type: ty }))} /></div>
+        <div ref={o2}>{bao(2)}<BuocThoiGian f={f} set={set} /></div>
+        <div ref={o3}>{bao(3)}<BuocDoiTuong f={f} set={set} /></div>
+        <div ref={o5}>{bao(5)}<HachToanHanMuc f={f} set={set} hm={hm} setHm={setHm} /></div>
+        <div ref={o4}>
+          <button type="button" className="dd-the-hang dd-nm-mo dd-km-tinh" onClick={moBang}>
+            <span className="dd-ten"><b>{t(f.type === 'ck' ? 'didong:ct.hang_muc_ck' : `didong:ct.b4_${f.type}`)}</b><span>{daKhai}{loi[4].length > 0 && <em>{daKhai ? ' · ' : ''}{daKhai ? loi[4][0] : t('didong:ct.chua_khai')}</em>}</span></span>
+            <HinhVe k="toi" co={18} />
+          </button>
+        </div>
         {ghi.isError && <div className="dd-bao dd-bao-loi" role="alert">{laKhongQuyen(ghi.error) ? t('didong:chung.khong_quyen') : cauLoi(ghi.error)}{id ? ` · ${t('didong:ct.van_nhap')}` : ''}</div>}
-        {buoc === 1 && <BuocLoai f={f} ma={key} khoaMa={!!id} set={set} onMa={(v) => { setGoMa(true); set({ key: v }); }}
-          onLoai={(ty) => setF((x) => ({ ...x, type: ty }))} />}
-        {buoc === 2 && <BuocThoiGian f={f} set={set} />}
-        {buoc === 3 && <BuocDoiTuong f={f} set={set} tatCa={tatCa} setTatCa={setTatCa} />}
-        {buoc === 4 && <BuocCachTinh f={fx} setF={setF} set={set} veBuoc2={() => sang(2)} />}
       </main>
       <footer className="dd-chan">
-        {buoc < 4 ? (
-          <div className="dd-chan-ngang">
-            {buoc === 1 ? nutGhi('nhap', 'dd-nut dd-nut-phu', 'didong:nm.ghi_nhap')
-              : <button type="button" className="dd-nut dd-nut-phu" onClick={() => sang((buoc - 1) as Buoc)}>{t('didong:chung.quay_lai')}</button>}
-            <button type="button" className="dd-nut" onClick={tiep}>{t(buoc === 3 && (f.type === 'bxgy' || f.type === 'order_gift') ? 'didong:ct.tiep_4_qua' : `didong:ct.tiep_${buoc + 1}`)}</button>
-          </div>
-        ) : (
-          <>
-            <div className="dd-chan-ngang">
-              {nutGhi('nhap', 'dd-nut dd-nut-phu', 'didong:nm.ghi_nhap')}
-              {nutGhi('gui', 'dd-nut', 'didong:nm.gui_duyet')}
-            </div>
-            {duocDuyet && nutGhi('duyet', 'dd-nut dd-nut-duyet', 'didong:ct.duyet_phat_hanh')}
-          </>
-        )}
+        <div className="dd-chan-ngang">
+          <button type="button" className="dd-nut dd-nut-phu" disabled={!!chanGhi} title={chanGhi} onClick={() => bamGhi('nhap')}>{t('didong:nm.ghi_nhap')}</button>
+          <button type="button" className="dd-nut" disabled={!!chanGhi} title={chanGhi} onClick={() => bamGhi('gui')}>{t('didong:nm.gui_duyet')}</button>
+        </div>
       </footer>
     </div>
   );
+}
+
+/** Phần đã khai của bảng cách tính, hiện ở dòng mở bảng. */
+function tomTatTinh(t: ReturnType<typeof useChuDiDong>, f: OldForm): string {
+  if (f.type === 'voucher') return f.vcCodes.trim();
+  return bangCua(f.type).map((b) => ({ b, n: dongBang(f, { b }).length + (f.type === 'bxgy' ? f.moreCombos.reduce((a, _, i) => a + dongBang(f, { b, c: i + 1 }).length, 0) : 0) }))
+    .filter((x) => x.n).map((x) => t(x.b === 'qua' ? 'didong:ct.n_qua' : 'didong:dc.so_dong', { n: x.n })).join(' · ');
 }
 
 const Sao = () => <span className="dd-sao">*</span>;
@@ -178,7 +188,7 @@ function BuocLoai({ f, ma, khoaMa, set, onMa, onLoai }: { f: OldForm; ma: string
         <label className="dd-o dd-o-lon"><span>{t('didong:ct.ten')} <Sao /></span><input value={f.name} maxLength={200} onChange={(e) => set({ name: e.target.value })} /></label>
       </div>
       <label className="dd-o dd-o-lon">{t('didong:ct.mo_ta_ct')}<input value={f.description} maxLength={300} onChange={(e) => set({ description: e.target.value })} /></label>
-      <Tich lop="dd-chon-the" nhan={t('didong:ct.ap_dong_thoi')} v={f.allowStack} on={(v) => set({ allowStack: v })} />
+      <Tich lop="dd-chon-the dd-mot-dong" nhan={t('didong:ct.ap_dong_thoi')} v={f.allowStack} on={(v) => set({ allowStack: v })} />
     </>
   );
 }
@@ -190,6 +200,7 @@ function BuocThoiGian({ f, set }: { f: OldForm; set: DatForm }) {
   return (
     <>
       <section className="dd-khoi dd-tg">
+        <h2>{t('didong:ct.buoc_2')}</h2>
         <div>
           <Tich lop="dd-chon-dam" nhan={t('didong:ct.khoang_ngay')} v={f.dateOn} on={(v) => set({ dateOn: v })} />
           {f.dateOn && (
@@ -245,7 +256,7 @@ function BuocThoiGian({ f, set }: { f: OldForm; set: DatForm }) {
   );
 }
 
-function BuocDoiTuong({ f, set, tatCa, setTatCa }: { f: OldForm; set: DatForm; tatCa: boolean; setTatCa: (v: boolean) => void }) {
+function BuocDoiTuong({ f, set }: { f: OldForm; set: DatForm }) {
   const t = useChuDiDong();
   const cua = useMyBranches();
   const { cn } = useTenCn();
@@ -261,9 +272,10 @@ function BuocDoiTuong({ f, set, tatCa, setTatCa }: { f: OldForm; set: DatForm; t
         <h2>{t('didong:ct.doi_tuong')}</h2>
         <div className="dd-o">{t('didong:ct.chi_nhanh')}
           <button type="button" className="dd-o-cn" onClick={() => setChon(true)}>
-            {tatCa ? <span className="dd-chip">{t('didong:ct.moi_cua_hang')}</span> : f.branchCodes.map((c) => <span key={c} className="dd-chip">{nhan(c)}</span>)}
+            {f.branchCodes.map((c) => <span key={c} className="dd-chip">{nhan(c)}</span>)}
             <span>{t('didong:ct.them_cn')}</span>
           </button>
+          <span>{t('didong:ct.trong_la_moi')}</span>
         </div>
         <label className="dd-o">{t('didong:ct.hang_the')}
           <select value={f.memberLevels} onChange={(e) => set({ memberLevels: e.target.value })}>
@@ -275,6 +287,24 @@ function BuocDoiTuong({ f, set, tatCa, setTatCa }: { f: OldForm; set: DatForm; t
         <Tich nhan={t('didong:ct.khach_bat_buoc')} v={f.khachOn} on={(v) => set({ khachOn: v, ...(v && !f.khachFields.length ? { khachFields: ['phone'] } : {}) })} />
         {f.khachOn && <div className="dd-hai">{KHACH_FIELDS.map((k) => <Tich key={k} nhan={KHACH_FIELD_LABEL[k]} v={f.khachFields.includes(k)} on={(v) => doiKhach(k, v)} />)}</div>}
       </section>
+      {chon && (
+        <TamDuoi nhan={t('didong:ct.chi_nhanh')}>
+          <h2>{t('didong:ct.chi_nhanh')}</h2>
+          <div className="dd-tam-ds">
+            {[...new Set([...(cua ?? [cn]), ...f.branchCodes])].map((c) => <Tich key={c} nhan={nhan(c)} v={f.branchCodes.includes(c)} on={(v) => set({ branchCodes: v ? [...f.branchCodes, c] : f.branchCodes.filter((x) => x !== c) })} />)}
+          </div>
+          <span className="dd-mo">{t('didong:ct.trong_la_moi')}</span>
+          <button type="button" className="dd-nut" onClick={() => setChon(false)}>{t('didong:nm.xong')}</button>
+        </TamDuoi>
+      )}
+    </>
+  );
+}
+
+function HachToanHanMuc({ f, set, hm, setHm }: { f: OldForm; set: DatForm; hm: HanMuc; setHm: (x: HanMuc) => void }) {
+  const t = useChuDiDong();
+  return (
+    <>
       <section className="dd-khoi">
         <div className="dd-muc-hang"><h2>{t('didong:ct.hach_toan')}</h2><Tich lop="dd-chon-vat" nhan={t('didong:ct.hach_toan_tay')} v={f.tkOn} on={(v) => set({ tkOn: v })} /></div>
         <div className={f.tkOn ? 'dd-hai' : 'dd-hai dd-tat'}>
@@ -295,17 +325,16 @@ function BuocDoiTuong({ f, set, tatCa, setTatCa }: { f: OldForm; set: DatForm; t
             <Tich nhan={t('didong:ct.mien_tran')} v={f.noCap} on={(v) => set({ noCap: v })} />
           </div>
         </details>
-      </section>
-      {chon && (
-        <TamDuoi nhan={t('didong:ct.chi_nhanh')}>
-          <h2>{t('didong:ct.chi_nhanh')}</h2>
-          <div className="dd-tam-ds">
-            <Tich nhan={t('didong:ct.moi_cua_hang')} v={tatCa} on={setTatCa} />
-            {!tatCa && [...new Set([...(cua ?? [cn]), ...f.branchCodes])].map((c) => <Tich key={c} nhan={nhan(c)} v={f.branchCodes.includes(c)} on={(v) => set({ branchCodes: v ? [...f.branchCodes, c] : f.branchCodes.filter((x) => x !== c) })} />)}
+        <details>
+          <summary><span className="dd-km-gap">{t('didong:ct.han_muc')}</span><span className="dd-mo">{hm.sl || hm.ns ? [hm.sl, hm.ns && tienO(hm.ns)].filter(Boolean).join(' · ') : t('didong:ct.khong_bat_buoc')}</span></summary>
+          <div>
+            <div className="dd-hai">
+              <OSo nhan={t(f.type === 'bxgy' || f.type === 'order_gift' || f.type === 'lowest' ? 'didong:ct.sl_qua_toi_da' : 'didong:ct.sl_toi_da')} v={hm.sl} on={(v) => setHm({ ...hm, sl: v })} />
+              <OTien nhan={t('didong:ct.ngan_sach')} v={hm.ns} on={(v) => setHm({ ...hm, ns: v })} />
+            </div>
           </div>
-          <button type="button" className="dd-nut" onClick={() => setChon(false)}>{t('didong:nm.xong')}</button>
-        </TamDuoi>
-      )}
+        </details>
+      </section>
     </>
   );
 }
@@ -316,8 +345,7 @@ function BuocCachTinh({ f, setF, set, veBuoc2 }: { f: OldForm; setF: (g: (x: Old
   const t = useChuDiDong();
   const { can } = useAuth();
   const cauLoi = useCauLoi();
-  const [quet, setQuet] = useState<Cho | null>(null);
-  const [tim, setTim] = useState<Cho | null>(null);
+  const [moQua, setMoQua] = useState<string | null>(null);
   const [moLoc, setMoLoc] = useState<string | null>(null);
   const [bao, setBao] = useState('');
   // tra mã xong mới thêm dòng: kiểm trùng trên form mới nhất, không phải form lúc bấm quét
@@ -330,7 +358,7 @@ function BuocCachTinh({ f, setF, set, veBuoc2 }: { f: OldForm; setF: (g: (x: Old
   const duocVat = can(XUAT_VAT_PERMISSION);
 
   const them = async (cho: Cho, x: string) => {
-    setQuet(null); setTim(null); setBao('');
+    setBao('');
     const sku = x.trim();
     if (!sku) return;
     try {
@@ -407,17 +435,20 @@ function BuocCachTinh({ f, setF, set, veBuoc2 }: { f: OldForm; setF: (g: (x: Old
     return <div key={i} className="dd-km-dong">{dau(r, bo)}{than}</div>;
   };
 
-  /** Khối bảng: tên + nút thêm, các dòng, ô nét đứt khi chưa có dòng. */
-  const khoi = (cho: Cho, nut: 'quet' | 'qua' | 'sku', gon = false) => {
+  /** Khối bảng: ô tìm hoặc quét mã ngay trên bảng (bảng quà mở bằng nút Thêm quà), các dòng. */
+  const khoi = (cho: Cho, gon = false) => {
     const ds = dongBang(f, cho);
+    const k = `${cho.b}-${cho.c ?? 0}`;
+    const qua = cho.b === 'qua';
+    const mo = !qua || moQua === k;
     return (
-      <section key={`${cho.b}-${cho.c ?? 0}`} className="dd-khoi">
+      <section key={k} className="dd-khoi">
         <div className="dd-muc-hang">
           <h2>{t(`didong:ct.bang_${f.type}_${cho.b}`)}</h2>
-          {nut === 'quet' ? <button type="button" className="dd-nut-nho dd-nut-kiem dd-vien-nhat" onClick={() => setQuet(cho)}><HinhVe k="quet" co={16} />{t('didong:chung.quet_them')}</button>
-            : <button type="button" className="dd-nut-nho" onClick={() => setTim(cho)}>{t(nut === 'qua' ? 'didong:ct.them_qua' : 'didong:ct.them_sku')}</button>}
+          {qua && <button type="button" className="dd-nut-nho" aria-expanded={mo} onClick={() => setMoQua(mo ? null : k)}>{t(mo ? 'didong:nm.xong' : 'didong:ct.them_qua')}</button>}
         </div>
-        {!ds.length && <button type="button" className="dd-trong" onClick={() => setTim(cho)}>{t(cho.b === 'qua' ? 'didong:ct.trong_qua' : 'didong:ct.trong_mua')}</button>}
+        {mo && <TimHang goiY={t('didong:ct.tim_hang')} onMa={(x) => void them(cho, x)} />}
+        {!mo && !ds.length && <button type="button" className="dd-trong" onClick={() => setMoQua(k)}>{t('didong:ct.trong_qua')}</button>}
         {gon ? ds.length > 0 && <div>{ds.map(({ r, i }) => (
           <div key={i} className="dd-km-ma"><span><b>{r.sku}</b> {ten.get(r.sku)?.name}</span><button type="button" className="dd-bo" aria-label={t('didong:ct.bo_dong', { ma: r.sku })} title={t('didong:ct.bo_dong', { ma: r.sku })} onClick={() => setF((g) => boDong(g, cho, i))}>×</button></div>
         ))}</div> : ds.map(({ r, i }) => the(cho, r, i))}
@@ -447,14 +478,14 @@ function BuocCachTinh({ f, setF, set, veBuoc2 }: { f: OldForm; setF: (g: (x: Old
       {f.type === 'lowest' && <div className="dd-bao dd-bao-tin">{t('didong:ct.low_y')}</div>}
       {bao && <div className="dd-bao" role="status">{bao}</div>}
 
-      {(f.type === 'ck' || f.type === 'fixed' || f.type === 'batch') && khoi({ b: 'mua' }, 'quet')}
+      {(f.type === 'ck' || f.type === 'fixed' || f.type === 'batch') && khoi({ b: 'mua' })}
       {f.type === 'bxgy' && (
         <>
           {[0, ...f.moreCombos.map((_, i) => i + 1)].map((c) => (
             <div key={c} className="dd-combo">
               {f.moreCombos.length > 0 && <div className="dd-muc-hang"><h2 className="dd-muc">{t('didong:ct.combo_so', { n: c + 1 })}</h2>{c > 0 && <button type="button" className="dd-nut-chu" onClick={() => boCombo(c)}>{t('didong:ct.bo_combo')}</button>}</div>}
-              {khoi({ b: 'mua', c }, 'quet')}
-              {khoi({ b: 'qua', c }, 'qua')}
+              {khoi({ b: 'mua', c })}
+              {khoi({ b: 'qua', c })}
             </div>
           ))}
           {f.moreCombos.length < TOI_DA_COMBO && <button type="button" className="dd-nut-gach" onClick={() => set({ moreCombos: [...f.moreCombos, { buyRows: [], giftRows: [] }] })}>{t('didong:ct.them_combo')}</button>}
@@ -462,7 +493,7 @@ function BuocCachTinh({ f, setF, set, veBuoc2 }: { f: OldForm; setF: (g: (x: Old
       )}
       {f.type === 'order_gift' && (
         <>
-          {khoi({ b: 'qua' }, 'qua')}
+          {khoi({ b: 'qua' })}
           <section className="dd-khoi"><h2>{t('didong:ct.hang_tinh_don')}</h2><LocHsd r={f.orderHsd} on={(p) => set({ orderHsd: { ...f.orderHsd, ...p } })} /></section>
         </>
       )}
@@ -481,7 +512,7 @@ function BuocCachTinh({ f, setF, set, veBuoc2 }: { f: OldForm; setF: (g: (x: Old
       )}
       {f.type === 'pool' && (
         <>
-          {khoi({ b: 'mua' }, 'sku', true)}
+          {khoi({ b: 'mua' }, true)}
           <section className="dd-khoi">
             <Tich lop="dd-chon-dam" nhan={t('didong:ct.pool_mot')} v={f.poolOnly !== ''} on={(v) => set({ poolOnly: v ? 'qty' : '' })} />
             <div className={f.poolOnly ? 'dd-kieu-tinh' : 'dd-kieu-tinh dd-tat'}>
@@ -512,11 +543,9 @@ function BuocCachTinh({ f, setF, set, veBuoc2 }: { f: OldForm; setF: (g: (x: Old
       {f.type === 'lowest' && (
         <>
           <section className="dd-khoi"><div className="dd-hai"><OSo nhan={t('didong:ct.low_mua')} v={f.lowRequired} on={(v) => set({ lowRequired: v })} /><OSo nhan={t('didong:ct.low_tang')} v={f.lowGift} on={(v) => set({ lowGift: v })} /></div></section>
-          {khoi({ b: 'mua' }, 'quet', true)}
+          {khoi({ b: 'mua' }, true)}
         </>
       )}
-      {quet && <QuetCamera onDong={() => setQuet(null)} onMa={(x) => void them(quet, x)} onTim={() => { setTim(quet); setQuet(null); }} />}
-      {tim && <ChonHang onDong={() => setTim(null)} onChon={(x) => void them(tim, x)} />}
     </>
   );
 }

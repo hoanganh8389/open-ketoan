@@ -6,14 +6,12 @@ import { QuetCamera } from './QuetCamera';
 import { HinhVe } from './HinhVe';
 import { useChuDiDong } from './khung';
 
-/** Ô tìm có nút quét. Gửi bằng Enter hoặc ngay khi quét được mã. `trang`: nền trắng trên đầu màn xanh (trang chủ). */
-export function OMaHang({ giaTri, onDoi, onGui, goiY, trang = false, tuMo = false }: {
+/** Ô tìm có nút quét. Gửi bằng Enter hoặc ngay khi quét được mã. */
+export function OMaHang({ giaTri, onDoi, onGui, goiY }: {
   giaTri: string;
   onDoi: (v: string) => void;
   onGui: (ma: string) => void;
   goiY: string;
-  trang?: boolean;
-  tuMo?: boolean;
 }) {
   const t = useChuDiDong();
   const [quet, setQuet] = useState(false);
@@ -25,10 +23,10 @@ export function OMaHang({ giaTri, onDoi, onGui, goiY, trang = false, tuMo = fals
   };
   return (
     <>
-      <form className={trang ? 'dd-tim dd-tim-trang' : 'dd-tim'} role="search" onSubmit={(e) => { e.preventDefault(); gui(giaTri); }}>
+      <form className="dd-tim" role="search" onSubmit={(e) => { e.preventDefault(); gui(giaTri); }}>
         <HinhVe k="tim" co={20} />
         <input type="search" enterKeyHint="search" autoComplete="off" spellCheck={false}
-          aria-label={goiY} placeholder={goiY} value={giaTri} onChange={(e) => onDoi(e.target.value)} autoFocus={tuMo} />
+          aria-label={goiY} placeholder={goiY} value={giaTri} onChange={(e) => onDoi(e.target.value)} />
         <button type="button" onClick={() => setQuet(true)} aria-label={t('didong:qm.nut_tip')} title={t('didong:qm.nut_tip')}><HinhVe k="quet" /></button>
       </form>
       {quet && <QuetCamera onDong={() => setQuet(false)} onMa={(ma) => { setQuet(false); gui(ma); }} />}
