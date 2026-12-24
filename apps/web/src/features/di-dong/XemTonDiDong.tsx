@@ -5,7 +5,7 @@
  * ----------------------------------------------------------------------------------------------------------------------------
  * Chỉ đọc, chỉ gọi API sẵn có (xem xemTon.ts). Mỗi mục lấy riêng: mục nào người dùng không có quyền thì mục đó báo
  * "không có quyền", các mục khác vẫn hiện. Mã đang xem nằm trên đường dẫn (?ma=) để Quay lại / gửi link vẫn đúng.
- * Quét bằng camera chờ nginx mở camera — tạm thời gõ hoặc dán mã (máy quét cầm tay cắm điện thoại gõ như bàn phím).
+ * Gõ / dán mã, hoặc bấm Quét (camera, GĐ3) — mã quét được tra như mã hàng.
  * ============================================================================================================================
  */
 import { useEffect, useState, type ReactNode } from 'react';
@@ -17,6 +17,8 @@ import { useBranches } from '@/components/filters';
 import { date, firstDayOfMonth, num, today } from '@/lib/format';
 import { ckApi } from '@/phan-he/kho/chuyen-kho/api';
 import { GOC_DI_DONG, useChuDiDong } from './khung';
+// [2026-12-24 12:00 PM kiennt] NT-HT-007 — GĐ3: ô mã có nút Quét camera (đóng góp)
+import { OMaHang } from './OMaHang';
 import { chuanMa, cungNhom, dangChuyenDen, loGanHetHan, maGanGiong, thongTinMa, tonNoiKhac, tonTaiChiNhanh, type DongTon, type GoiYLo } from './xemTon';
 
 /** Màn máy tính có cùng số (ACC83). */
@@ -88,12 +90,10 @@ export function XemTonDiDong() {
           <h1>{t('didong:xt.tieu_de')}</h1>
           <span className="dd-nhan">{tenCn}</span>
         </div>
-        <form className="dd-tim" onSubmit={(e) => { e.preventDefault(); xem(go); }}>
-          <input className="dd-o-tim" inputMode="search" enterKeyHint="search" autoComplete="off" autoCapitalize="characters" spellCheck={false}
-            aria-label={t('didong:xt.o_ma')} placeholder={t('didong:xt.o_ma_goi_y')} value={go} onChange={(e) => setGo(e.target.value)} autoFocus={!ma} />
-          <button type="submit" className="dd-nut" disabled={!chuanMa(go)} title={chuanMa(go) ? undefined : t('didong:xt.xem_tip')}>{t('didong:xt.xem')}</button>
-        </form>
-        {!ma && <p>{t('didong:xt.quet_sau')}</p>}
+        <div className="dd-tim">
+          <OMaHang giaTri={go} onDoi={setGo} onGui={xem} nhanNut={t('didong:xt.xem')} tuMo={!ma} />
+        </div>
+        {!ma && <p>{t('didong:xt.goi_y_quet')}</p>}
       </header>
       <main className="dd-than">
         {ma && dangTai && <div className="dd-tai">{t('didong:xt.dang_tai')}</div>}
