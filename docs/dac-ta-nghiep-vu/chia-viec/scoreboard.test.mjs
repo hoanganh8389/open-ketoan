@@ -1,0 +1,63 @@
+// [2026-12-24 05:17 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG — ca cho G1, G3, G5 của bộ sinh scoreboard (kiểm toán ERP10K 24/12 §4)
+//   node --test docs/dac-ta-nghiep-vu/chia-viec/scoreboard.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { coMaCa, dongTuVitest, duongDanTest, ketQuaCa, tenItFails } from './scoreboard.lib.mjs';
+
+const NGUON = `
+describe('BL-18', () => {
+  it('UAT42 ghép được bill', async () => {});
+  it.fails('UAT43 phí 5.000 vào chi phí (cần lane 1)', async () => {});
+  test.fails("UAT44 đã có nhãn [lỗ còn]", async () => {});
+  it.fails(\`UAT45 tên ghép \${x}\`, async () => {});
+});`;
+const bao = (tests, ten = '/w/apps/api/test/bl-18.test.ts') => ({ testResults: [{ name: ten, assertionResults: tests.map(([title, status]) => ({ title, fullName: `BL-18 ${title}`, status })) }] });
+const doc = (tep) => (tep === 'apps/api/test/bl-18.test.ts' ? NGUON : null);
+
+test('G1 it.fails mang mã ca: vitest báo passed nhưng ca là ĐỎ, thiếu nhãn thì báo', () => {
+  const { ts, thieuNhan } = dongTuVitest(bao([['UAT42 ghép được bill', 'passed'], ['UAT43 phí 5.000 vào chi phí (cần lane 1)', 'passed']]), doc, ['UAT42', 'UAT43']);
+  assert.equal(ketQuaCa('UAT42', ts, 't').kq, 'DAT');
+  const u43 = ketQuaCa('UAT43', ts, 't');
+  assert.equal(u43.kq, 'DO');
+  assert.match(u43.bc, /it\.fails: lỗ còn/);
+  assert.deepEqual(thieuNhan, ['apps/api/test/bl-18.test.ts: UAT43 phí 5.000 vào chi phí (cần lane 1)']);
+});
+
+test('G1 it.fails có nhãn [lỗ còn]: vẫn ĐỎ, không báo thiếu nhãn', () => {
+  const { ts, thieuNhan } = dongTuVitest(bao([['UAT44 đã có nhãn [lỗ còn]', 'passed']]), doc, ['UAT44']);
+  assert.equal(ketQuaCa('UAT44', ts, 't').kq, 'DO');
+  assert.deepEqual(thieuNhan, []);
+});
+
+test('G1 không đọc được mã nguồn: giữ cách cũ, không đoán', () => {
+  const { ts } = dongTuVitest(bao([['UAT43 phí 5.000 vào chi phí (cần lane 1)', 'passed']], '/w/apps/api/test/khac.test.ts'), doc, ['UAT43']);
+  assert.equal(ketQuaCa('UAT43', ts, 't').kq, 'DAT');
+});
+
+test('tên it.fails: chuỗi viết sẵn; tên ghép ${} không nhận', () => {
+  assert.deepEqual([...tenItFails(NGUON)].sort(), ['UAT43 phí 5.000 vào chi phí (cần lane 1)', 'UAT44 đã có nhãn [lỗ còn]']);
+});
+
+test('G3 đường dẫn đầy đủ từ gốc repo, cả đường Windows', () => {
+  assert.equal(duongDanTest('/w/apps/api/test/bl-14-trung-tam-kiem-soat.test.ts'), 'apps/api/test/bl-14-trung-tam-kiem-soat.test.ts');
+  assert.equal(duongDanTest('D:\\x\\open-ketoan\\modules\\pos\\web\\a.test.ts'), 'modules/pos/web/a.test.ts');
+  const { ts } = dongTuVitest(bao([['UAT42 ghép được bill', 'passed']]), doc, ['UAT42']);
+  assert.equal(ketQuaCa('UAT42', ts, 't').bc, 'apps/api/test/bl-18.test.ts');
+});
+
+test('G5 mọi test của ca bị bỏ qua ⇒ CHUA, không giữ kết quả cũ; ca không có trong báo cáo ⇒ undefined', () => {
+  const { ts } = dongTuVitest(bao([['UAT42 ghép được bill', 'skipped'], ['UAT42 lần hai', 'skipped']]), doc, ['UAT42']);
+  assert.equal(ketQuaCa('UAT42', ts, 't').kq, 'CHUA');
+  assert.equal(ketQuaCa('UAT99', ts, 't'), undefined);
+});
+
+test('một phần bị bỏ qua ⇒ ĐỎ (chưa chạy đủ)', () => {
+  const { ts } = dongTuVitest(bao([['UAT42 ghép được bill', 'passed'], ['UAT42 lần hai', 'skipped']]), doc, ['UAT42']);
+  assert.equal(ketQuaCa('UAT42', ts, 't').kq, 'DO');
+});
+
+test('mã ca đứng riêng: UAT4 không khớp UAT42, L1-C1 không khớp L1-C12', () => {
+  assert.equal(coMaCa('UAT42 x', 'UAT4'), false);
+  assert.equal(coMaCa('D10 (L1-C12): x', 'L1-C1'), false);
+  assert.equal(coMaCa('D10 (L1-C12): x', 'L1-C12'), true);
+});

@@ -1,0 +1,171 @@
+// @bizcity-layer D modules/ke-toan
+// [2026-12-24 02:40 PM Johnny Chu - Chu Hoàng Anh] BL-30 — API Store Day: xem ngày, đóng, mở lại, chuyển sổ, tra lần chuyển (hợp đồng store-day-transfer@0-nhap cho Lane 2)
+/**
+ *   GET  /api/v1/ke-toan/store-day?branch=&date=        bản đọc: trạng thái, lịch sử, mốc dữ liệu, chứng từ pending / posted / error, các lần chuyển
+ *   POST /api/v1/ke-toan/store-day/close                 đóng ngày (mô hình BL-30: nguồn · kiểm · người ký · phiên bản), so `expectedRev`, `watermark`
+ *   POST /api/v1/ke-toan/store-day/reopen                mở lại (quyền riêng + lý do); dừng lần chuyển chưa xong; không mở kỳ
+ *   POST /api/v1/ke-toan/store-day/transfer              cấp (và chạy, mặc định) lần chuyển của quyết định hiện hành; gửi lại = chạy phần còn thiếu
+ *   GET  /api/v1/ke-toan/store-day/transfer/:id          tra lần chuyển theo mã (mất kết nối: đọc kết quả thật trước khi thử lại)
+ * Đóng ngày là QUYẾT ĐỊNH, chuyển sổ là GHI (STORE-DAY §7 dòng 2). Mọi kiểm ở máy chủ, lúc thực hiện; giao diện chỉ hiển thị.
+ */
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { sql } from 'kysely';
+import { defineAction, mountActions, sameTx, type AnyActionDef } from '@bizcity/platform/core/actions';
+import { AppError, Errors } from '../../../core/errors.js';
+import type { AuthContext } from '../../../core/auth.js';
+import type { Db } from '../../../db/client.js';
+import { perm } from '../../../modules/access/permissions.js';
+import {
+  getStoreDayTransfer, grantStoreDayTransfer, lockStoreDay, readStoreDay, runStoreDayTransfer, saveStoreDay, stopStoreDayTransfers,
+  storeDayDocs, storeDayScopeOf, storeDayTransfers, storeDayWatermark,
+} from '@ketoan/kernel';
+import { apply, decideClose, type DayRecord, type Versions } from './store-day.js';
+import { storeDaySource } from './nguon.js';
+
+export const STORE_DAY_TRANSFER_CONTRACT = 'store-day-transfer@0-nhap' as const;
+const tags = ['Kế toán: Store Day (đóng ngày, chuyển sổ)'];
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
+const shop = z.string().trim().min(1).max(32);
+const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
+/** Phiên bản luật của bước đóng; đổi khi luật đóng đổi (so lúc kiểm ↔ lúc ký). */
+const RULE_VERSION = 'store-day@0-nhap';
+
+async function branchIdOf(trx: Db, tenantId: string, code: string): Promise<string> {
+  const r = (await sql<{ id: string }>`SELECT id::text AS id FROM branches WHERE tenant_id = ${tenantId} AND code = ${code}`.execute(trx)).rows[0];
+  if (!r) throw Errors.validation(`Không có chi nhánh ${code}`, { field: 'branch' });
+  return r.id;
+}
+
+const toRecord = (key: string, r: Awaited<ReturnType<typeof readStoreDay>>): DayRecord => r
+  ? { key, state: r.state, rev: r.rev, needsReevaluation: r.needsReevaluation, checks: r.checks as DayRecord['checks'], decisions: r.decisions as unknown as DayRecord['decisions'] }
+  : { key, state: 'chua-dong', rev: 0, needsReevaluation: false, checks: [{ no: 1, cause: 'dau' }], decisions: [] };
+
+/** Bản đọc cho Lane 2 (BL-30-CONG-GHI-SO §6). Không suy "đã ghi sổ" từ "đã đóng". */
+export async function storeDayView(trx: Db, auth: AuthContext, branch: string, date: string) {
+  const branchId = await branchIdOf(trx, auth.tenantId, branch);
+  const scope = await storeDayScopeOf(trx, auth.tenantId);
+  const rec = await readStoreDay(trx, auth.tenantId, branchId, date);
+  const port = storeDaySource();
+  const ref = { tenant: auth.tenantId, store: branch, businessDate: date };
+  const [expected, receivedKeys, findings, portMark] = port
+    ? await Promise.all([port.expected(ref), port.receivedKeys(ref), port.findings(ref), port.watermark(ref)])
+    : [[], new Set<string>(), [], ''];
+  const watermark = await storeDayWatermark(trx, auth.tenantId, branchId, date, portMark);
+  // [2026-12-24 06:10 PM Johnny Chu - Chu Hoàng Anh] BL-30 — kiểm trước cho người ký: cùng decideClose và cùng cổng nguồn với lệnh đóng (không lệch giữa màn và máy chủ); quyền do runtime kiểm lúc ký
+  const versions: Versions = { rule: RULE_VERSION, authz: 'live', dataWatermark: watermark };
+  const pre = decideClose({ ...ref, expected, receivedKeys, findings, now: new Date().toISOString(), signer: { id: auth.actor, canClose: true }, checkedAt: versions, signingAt: versions });
+  const transfers = rec ? await storeDayTransfers(trx, auth.tenantId, rec.id) : [];
+  const state = rec?.state ?? 'chua-dong';
+  const reasons: { code: string; message: string; hint: string; help_code: string }[] = [];
+  const r = (code: string, message: string, hint: string) => reasons.push({ code, message, hint, help_code: `store_day_${code.toLowerCase()}` });
+  if (!scope) r('STORE_DAY_OFF', 'Đơn vị không áp Store Day (POS ghi sổ ngay)', 'Không cần đóng ngày để ghi sổ.');
+  if (state !== 'da-dong') r('STORE_DAY_NOT_CLOSED', `Ngày ${date} ${state === 'da-mo-lai' ? 'đã mở lại' : 'chưa đóng'}`, 'Đóng ngày trước, rồi chuyển sổ.');
+  if (rec?.needsReevaluation) r('STORE_DAY_DECISION_STALE', `Ngày ${date} có dữ liệu đến muộn sau khi đóng: cần kiểm lại`, 'Kiểm lại và đóng lại ngày, rồi chuyển sổ.');
+  return {
+    contract: STORE_DAY_TRANSFER_CONTRACT, tenant: auth.tenantId, branch, businessDate: date,
+    inScope: Boolean(scope && !scope.exceptBranches.includes(branch)), exceptBranch: Boolean(scope?.exceptBranches.includes(branch)),
+    state, rev: rec?.rev ?? 0, needsReevaluation: rec?.needsReevaluation ?? false, watermark,
+    canTransfer: reasons.length === 0, reasons,
+    canClose: pre.allowed && (state !== 'da-dong' || Boolean(rec?.needsReevaluation)), closeReasons: pre.reasons,
+    source: pre.source, check: { state: pre.check.state, blocking: pre.check.blocking.length, waiting: pre.check.waiting.length },
+    checks: rec?.checks ?? [{ no: 1, cause: 'dau' }], history: rec?.decisions ?? [],
+    docs: await storeDayDocs(trx, auth.tenantId, branchId, date),
+    transfers,
+  };
+}
+
+const closeInput = z.object({
+  branch: shop, date: day,
+  expectedRev: z.number().int().min(0).describe('rev người ký đang nhìn thấy; lệch ⇒ REV_CONFLICT'),
+  watermark: z.string().max(64).optional().describe('mốc dữ liệu lúc kiểm (GET store-day); lệch mốc lúc ký ⇒ EVIDENCE_STALE'),
+});
+const reopenInput = z.object({ branch: shop, date: day, expectedRev: z.number().int().min(0), reason: z.string().trim().max(500).default('') });
+const transferInput = z.object({ branch: shop, date: day, run: z.boolean().default(true).describe('false = chỉ cấp lần chuyển (Được phép chuyển), chưa ghi'),
+  limit: z.number().int().min(1).max(500).optional().describe('ghi tối đa n chứng từ lượt này; còn pending > 0 thì gọi lại') });
+
+const refuse = (x: { code: string; message: string; hint: string; help_code: string }) =>
+  x.code === 'SIGNER_NOT_AUTHORIZED' || x.code === 'REOPEN_NOT_AUTHORIZED' ? new AppError('FORBIDDEN', `${x.message} (${x.code})`, 403, { storeDay: x }) : Errors.conflict(`${x.message} (${x.code})`, { storeDay: x });
+
+async function close(trx: Db, auth: AuthContext, i: z.infer<typeof closeInput>) {
+  const branchId = await branchIdOf(trx, auth.tenantId, i.branch);
+  const row = await lockStoreDay(trx, auth.tenantId, branchId, i.date);
+  const rec = toRecord(`${auth.tenantId}|${i.branch}|${i.date}`, await readStoreDay(trx, auth.tenantId, branchId, i.date));
+  const ref = { tenant: auth.tenantId, store: i.branch, businessDate: i.date };
+  const port = storeDaySource();
+  const [expected, receivedKeys, findings, portMark] = port
+    ? await Promise.all([port.expected(ref), port.receivedKeys(ref), port.findings(ref), port.watermark(ref)])
+    : [[], new Set<string>(), [], ''];
+  const mark = await storeDayWatermark(trx, auth.tenantId, branchId, i.date, portMark);
+  const now = new Date().toISOString();
+  const signingAt: Versions = { rule: RULE_VERSION, authz: 'live', dataWatermark: mark };
+  const checkedAt: Versions = { ...signingAt, dataWatermark: i.watermark ?? mark };
+  // Quyền pos:close-day đã được runtime kiểm ĐÚNG LÚC gọi (không cache); tới đây là có quyền.
+  const decision = decideClose({ ...ref, expected, receivedKeys, findings, now, signer: { id: auth.actor, canClose: true }, checkedAt, signingAt });
+  const res = apply(rec, { type: 'close', by: auth.actor, expectedRev: i.expectedRev, decision });
+  if (!res.ok) throw refuse(res.reason);
+  if (!res.noop) await saveStoreDay(trx, row.id, res.record);
+  return { noop: Boolean(res.noop), decision: { allowed: decision.allowed, source: decision.source, check: { state: decision.check.state, blocking: decision.check.blocking.length, waiting: decision.check.waiting.length }, opensPeriod: false, locksPeriod: false } };
+}
+
+async function reopen(trx: Db, auth: AuthContext, i: z.infer<typeof reopenInput>) {
+  const branchId = await branchIdOf(trx, auth.tenantId, i.branch);
+  const row = await lockStoreDay(trx, auth.tenantId, branchId, i.date);
+  const rec = toRecord(`${auth.tenantId}|${i.branch}|${i.date}`, await readStoreDay(trx, auth.tenantId, branchId, i.date));
+  // Quyền pos:close-day-reopen do runtime kiểm lúc gọi; mô hình kiểm lý do và trạng thái.
+  const res = apply(rec, { type: 'reopen', by: auth.actor, expectedRev: i.expectedRev, canReopen: true, reason: i.reason, at: new Date().toISOString() });
+  if (!res.ok) throw refuse(res.reason);
+  await saveStoreDay(trx, row.id, res.record);
+  const stopped = await stopStoreDayTransfers(trx, row.id, `Mở lại ngày: ${i.reason}`);
+  return { stoppedTransfers: stopped, opensPeriod: false };
+}
+
+async function transfer(trx: Db, auth: AuthContext, i: z.infer<typeof transferInput>) {
+  const branchId = await branchIdOf(trx, auth.tenantId, i.branch);
+  const id = await grantStoreDayTransfer(trx, auth, branchId, i.date);
+  return i.run ? runStoreDayTransfer(trx, auth, id, { limit: i.limit }) : getStoreDayTransfer(trx, auth.tenantId, id);
+}
+
+export const storeDayActions: AnyActionDef[] = [
+  defineAction({
+    id: 'ke-toan.store-day.close', title: 'Đóng ngày cửa hàng (Store Day): quyết định, chưa ghi sổ', tags,
+    get permission() { return perm('pos:close-day'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: closeInput, output: anyOut, expose: { http: { method: 'POST', path: '/api/v1/ke-toan/store-day/close' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'store_day' },
+    handler: (ctx, i) => sameTx(ctx.data.tx, async (trx) => ({ ...(await close(trx, ctx.legacyAuth, i)), view: await storeDayView(trx, ctx.legacyAuth, i.branch, i.date) })),
+  }),
+  defineAction({
+    id: 'ke-toan.store-day.reopen', title: 'Mở lại ngày đã đóng (quyền riêng, bắt buộc lý do; không mở kỳ)', tags,
+    get permission() { return perm('pos:close-day-reopen'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'natural',
+    input: reopenInput, output: anyOut, expose: { http: { method: 'POST', path: '/api/v1/ke-toan/store-day/reopen' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'store_day' },
+    handler: (ctx, i) => sameTx(ctx.data.tx, async (trx) => ({ ...(await reopen(trx, ctx.legacyAuth, i)), view: await storeDayView(trx, ctx.legacyAuth, i.branch, i.date) })),
+  }),
+  defineAction({
+    id: 'ke-toan.store-day.transfer', title: 'Chuyển sổ ngày đã đóng: cấp và chạy lần chuyển (gửi lại = chạy phần còn thiếu)', tags,
+    permission: 'documents:write', effect: 'write', sideEffects: ['ledger'], idempotency: 'natural',
+    input: transferInput, output: anyOut, expose: { http: { method: 'POST', path: '/api/v1/ke-toan/store-day/transfer' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'store_day_transfer' },
+    handler: (ctx, i) => sameTx(ctx.data.tx, async (trx) => (await transfer(trx, ctx.legacyAuth, i))!),
+  }),
+  defineAction({
+    id: 'ke-toan.store-day.get', title: 'Bản đọc Store Day: trạng thái, lịch sử, chứng từ chờ / đã ghi / lỗi, lần chuyển', tags,
+    permission: 'documents:read', effect: 'read', idempotency: 'none',
+    input: z.object({ branch: shop, date: day }), output: anyOut, expose: { http: { method: 'GET', path: '/api/v1/ke-toan/store-day' }, mcp: false, ai: 'read' },
+    handler: (ctx, i) => sameTx(ctx.data.tx, (trx) => storeDayView(trx, ctx.legacyAuth, i.branch, i.date)),
+  }),
+  defineAction({
+    id: 'ke-toan.store-day.transfer-get', title: 'Tra lần chuyển sổ theo mã', tags,
+    permission: 'documents:read', effect: 'read', idempotency: 'none',
+    input: z.object({ id: z.string().regex(/^\d+$/) }), output: anyOut, expose: { http: { method: 'GET', path: '/api/v1/ke-toan/store-day/transfer/:id' }, mcp: false, ai: 'read' },
+    handler: (ctx, i) => sameTx(ctx.data.tx, async (trx) => {
+      const t = await getStoreDayTransfer(trx, ctx.legacyAuth.tenantId, i.id);
+      if (!t) throw Errors.notFound('lần chuyển sổ');
+      return t;
+    }),
+  }),
+];
+
+export async function storeDayRoutes(app: FastifyInstance): Promise<void> {
+  mountActions(app, storeDayActions);
+}

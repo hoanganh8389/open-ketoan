@@ -1,0 +1,349 @@
+// @bizcity-layer D modules/ke-toan
+// [2026-12-24 05:30 PM Nguyễn Văn Thủy] LOAI-TRU — Bảng loại trừ nội bộ: xem trước theo kỳ, ma trận đơn vị × đơn vị, lập bảng (chứng từ có duyệt), chứng từ hai bên của một ô; số loại trừ cho báo cáo gộp (đóng góp)
+/**
+ * BẢNG LOẠI TRỪ NỘI BỘ (docs/nghiep-vu/70-loai-tru-noi-bo.md). Không ghi sổ, không đụng tờ khai thuế.
+ *
+ *   GET  /api/v1/ke-toan/loai-tru-noi-bo?year&month&branchCodes     xem trước (tính sống) + ma trận + các lần đã lập của kỳ
+ *   GET  /api/v1/ke-toan/loai-tru-noi-bo/chi-tiet?from&to&a&b&kind  chứng từ hai bên của một ô (cặp đơn vị, loại tuỳ chọn)
+ *   GET  /api/v1/ke-toan/loai-tru-noi-bo/bang/:id                   một lần lập: số đã chụp, lịch sử gửi / trả lại / duyệt
+ *   POST /api/v1/ke-toan/loai-tru-noi-bo                            lập bảng kỳ (chứng từ accounting.internal_elimination, Nháp)
+ *   POST /api/v1/ke-toan/loai-tru-noi-bo/bang/:id/gui-duyet | /duyet | /tra-lai
+ *
+ * Ba quy tắc (tài liệu 70): (1) chỉ loại khi CẢ HAI bên trong phạm vi; (2) ghép theo cặp đơn vị × loại, gộp mọi TK của loại;
+ * (3) lệch thì hiện — "Đang chuyển" nếu có phiếu chuyển chưa nhận, "Chưa khớp" phần còn lại — không tự cân.
+ * Số do hàm CSDL 0268 tính (bizcity_internal_elimination_pairs / _scoped); ở đây chỉ gộp, đặt tên, lưu lần lập.
+ * Lập lại kỳ đã có = lần mới (giữ lần cũ). Người lập gửi duyệt; người có quyền duyệt (không phải người lập) duyệt hoặc trả lại.
+ */
+import type { FastifyInstance } from 'fastify';
+import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { sql } from 'kysely';
+import { createHash } from 'node:crypto';
+import { defineAction, mountActions, type AnyActionDef } from '@bizcity/platform/core/actions';
+import { fromCents, toCents } from '@ketoan/contracts';
+import { db, toNumber, type Db } from '../../db/client.js';
+import { authOf, requirePermission, type AuthContext } from '../../core/auth.js';
+import { ok } from '../../core/http.js';
+import { Errors } from '../../core/errors.js';
+import { perm } from '../../modules/access/permissions.js';
+import { boundaryAt, unitNames } from './reports/internal-pairs.js';
+import { kyThang, mocSo } from './reports/bctc-tong-hop.js';
+
+const tags = ['Kế toán: Bảng loại trừ nội bộ'];
+const DOC_TYPE = 'accounting.internal_elimination';
+export type LoaiDong = 'cong_no' | 'ban_noi_bo' | 'tien_dang_chuyen' | 'hang_dang_chuyen' | 'von';
+export const TEN_LOAI: Record<LoaiDong, string> = {
+  cong_no: 'Công nợ nội bộ', ban_noi_bo: 'Bán nội bộ', tien_dang_chuyen: 'Tiền đang chuyển', hang_dang_chuyen: 'Hàng đang chuyển', von: 'Vốn cấp',
+};
+export type TrangThaiO = 'khop' | 'dang_chuyen' | 'chua_khop';
+export type TrangThaiBang = 'nhap' | 'cho_duyet' | 'tra_lai' | 'da_duyet';
+const NHOM: Record<TrangThaiBang, 'draft' | 'pending' | 'approved'> = { nhap: 'draft', cho_duyet: 'pending', tra_lai: 'draft', da_duyet: 'approved' };
+
+interface PairRow { unit_a: string; unit_b: string; kind: LoaiDong; amount_a: string; amount_b: string; matched: string; diff: string; in_transit: string; unmatched: string; diff_reason: string | null; accounts: { pos: 'a' | 'b'; account: string; amount: string | number }[]; line_count: number }
+export interface DongCap {
+  unitA: string; unitB: string; kind: LoaiDong; kindName: string; amountA: number; amountB: number; matched: number; diff: number;
+  inTransit: number; unmatched: number; state: TrangThaiO; accounts: { pos: 'a' | 'b'; account: string; amount: number }[];
+}
+
+const codes = (s?: string | string[] | null) => (Array.isArray(s) ? s : (s ?? '').split(',')).map((x) => x.trim()).filter((x) => x && x !== '-');
+const stateOf = (unmatched: number, inTransit: number): TrangThaiO => (unmatched ? 'chua_khop' : inTransit ? 'dang_chuyen' : 'khop');
+
+/** Chi nhánh của phạm vi: mã phải có thật; trống = mọi chi nhánh (NULL). */
+async function phamVi(tenantId: string, branchCodes: string[]): Promise<string[] | null> {
+  if (!branchCodes.length) return null;
+  const rows = (await sql<{ code: string }>`SELECT code FROM branches WHERE tenant_id = ${tenantId}::bigint AND code = ANY(${branchCodes}::text[])`.execute(db)).rows;
+  const co = new Set(rows.map((r) => r.code));
+  const thieu = branchCodes.filter((c) => !co.has(c));
+  if (thieu.length) throw Errors.validation(`Không có chi nhánh ${thieu.join(', ')}`, { fields: { branchCodes: 'Chi nhánh không có' } });
+  return [...co].sort();
+}
+
+/** Mỗi cặp × loại của phạm vi (hàm 0268). `from` NULL = bán nội bộ cộng mọi kỳ (dùng cho báo cáo luỹ kế). */
+export async function capLoaiTru(tenantId: string, from: string | null, to: string, scope: string[] | null): Promise<DongCap[]> {
+  const basis = await boundaryAt(tenantId, to);
+  const rows = (await sql<PairRow>`
+    SELECT unit_a, unit_b, kind, amount_a, amount_b, matched, diff, in_transit, unmatched, diff_reason, accounts, line_count
+      FROM bizcity_internal_elimination_pairs(${tenantId}::bigint, ${from}::date, ${to}::date, ${basis}, ${scope}::text[])`.execute(db)).rows;
+  return rows.map((r) => {
+    const unmatched = toNumber(r.unmatched), inTransit = toNumber(r.in_transit);
+    return {
+      unitA: r.unit_a, unitB: r.unit_b, kind: r.kind, kindName: TEN_LOAI[r.kind] ?? r.kind, amountA: toNumber(r.amount_a), amountB: toNumber(r.amount_b),
+      matched: toNumber(r.matched), diff: toNumber(r.diff), inTransit, unmatched, state: stateOf(unmatched, inTransit),
+      accounts: (r.accounts ?? []).map((a) => ({ pos: a.pos, account: a.account, amount: toNumber(String(a.amount)) })),
+    };
+  });
+}
+
+interface DongSo { unit_a: string; unit_b: string; kind: LoaiDong; pos: 'a' | 'b'; amount: string; event_id: string; doc_key: string; doc_no: string; doc_type: string | null; posting_date: string; account_code: string; debit: string; credit: string; partner_id: string | null; partner_code: string | null; branch_code: string; unit_code: string; pending: boolean }
+const dongSo = (tenantId: string, from: string | null, to: string, basis: string, scope: string[] | null) => sql<DongSo>`
+  SELECT unit_a, unit_b, kind, pos, amount, event_id::text, doc_key, doc_no, doc_type, posting_date::text AS posting_date, account_code, debit, credit,
+         partner_id::text, partner_code, branch_code, unit_code, pending
+    FROM bizcity_internal_elimination_scoped(${tenantId}::bigint, ${from}::date, ${to}::date, ${basis}, ${scope}::text[])`.execute(db).then((r) => r.rows);
+
+/** Ma trận đơn vị × đơn vị: mỗi ô gộp mọi loại của cặp (không theo chiều). */
+export function maTran(rows: DongCap[]) {
+  const units = [...new Set(rows.flatMap((r) => [r.unitA, r.unitB]))].sort();
+  const cells = new Map<string, { a: string; b: string; matched: number; inTransit: number; unmatched: number; kinds: LoaiDong[] }>();
+  for (const r of rows) {
+    const [a, b] = r.unitA < r.unitB ? [r.unitA, r.unitB] : [r.unitB, r.unitA];
+    const c = cells.get(`${a}|${b}`) ?? { a, b, matched: 0, inTransit: 0, unmatched: 0, kinds: [] };
+    c.matched += toCents(Math.abs(r.matched)); c.inTransit += toCents(r.inTransit); c.unmatched += toCents(r.unmatched);
+    if (!c.kinds.includes(r.kind)) c.kinds.push(r.kind);
+    cells.set(`${a}|${b}`, c);
+  }
+  const list = [...cells.values()].map((c) => ({ a: c.a, b: c.b, matched: fromCents(c.matched), inTransit: fromCents(c.inTransit), unmatched: fromCents(c.unmatched), kinds: c.kinds, state: stateOf(c.unmatched, c.inTransit) }));
+  const sum = (k: 'matched' | 'inTransit' | 'unmatched') => fromCents(list.reduce((s, c) => s + toCents(c[k]), 0));
+  return { units, cells: list, totals: { matched: sum('matched'), inTransit: sum('inTransit'), unmatched: sum('unmatched'), pairs: list.length } };
+}
+
+async function tenDonVi(tenantId: string, to: string, units: string[]) {
+  const names = await unitNames(tenantId, await boundaryAt(tenantId, to), units);
+  return units.map((code) => ({ code, name: names.get(code) ?? '' }));
+}
+
+/* ------------------------------------------------------------------ lần lập (business_documents) */
+
+interface LichSu { action: 'lap' | 'gui' | 'tra_lai' | 'duyet'; actor: string; name: string; at: string; reason?: string }
+interface Meta { periodFrom: string; periodTo: string; label: string; scope: string[]; basis: string; lan: number; moc: string; preparer: { actor: string; name: string }; approver?: { actor: string; name: string }; history: LichSu[]; totals: ReturnType<typeof maTran>['totals'] }
+interface DocRow { id: string; doc_ref: string; doc_no: string; doc_date: string; status_raw: TrangThaiBang; total: string; meta: Meta; created_at: Date | string }
+
+const scopeKey = (scope: string[] | null) => (scope?.length ? createHash('sha256').update(scope.join(',')).digest('hex').slice(0, 8) : 'all');
+
+async function motDoc(tenantId: string, id: number, lock = false): Promise<DocRow> {
+  const r = await sql<DocRow>`
+    SELECT id::text, doc_ref, doc_no, doc_date::text AS doc_date, status_raw, total::text, meta, created_at FROM business_documents
+     WHERE tenant_id = ${tenantId}::bigint AND id = ${id}::bigint AND doc_type = ${DOC_TYPE} ${lock ? sql`FOR UPDATE` : sql``}`.execute(db);
+  if (!r.rows[0]) throw Errors.notFound('bảng loại trừ nội bộ');
+  return r.rows[0];
+}
+
+/** Ghi đầu phiếu qua bizcity_doc_put (0167): ảnh chụp nội dung không đổi khi chỉ đổi trạng thái → không thêm phiên bản. */
+async function putDoc(trx: Db, auth: AuthContext, x: { ref: string; no: string; date: string; total: number; status: TrangThaiBang; meta: Meta; snapshot: unknown; created?: string }) {
+  await sql`SELECT bizcity_doc_put(${auth.tenantId}::bigint, ${x.ref}, 'ke-toan', ${DOC_TYPE}, ${x.no}, ${x.date}::date, '', '', 'Bảng loại trừ nội bộ',
+      ${x.total}::numeric, ${x.status}, ${NHOM[x.status]}, ${JSON.stringify(x.snapshot)}::jsonb, ${JSON.stringify(x.meta)}::jsonb, ${x.meta.preparer.name},
+      ${x.created ?? new Date().toISOString()}::timestamptz, now(), ${x.meta.approver?.name ?? ''}, ${x.status === 'da_duyet' ? sql`now()` : sql`NULL`}::timestamptz)`.execute(trx);
+}
+
+const tomTat = (x: DocRow, moc: string | null) => ({
+  id: Number(x.id), docNo: x.doc_no, lan: x.meta.lan, status: x.status_raw, scope: x.meta.scope, period: { from: x.meta.periodFrom, to: x.meta.periodTo, label: x.meta.label },
+  totals: x.meta.totals, preparer: x.meta.preparer.name, preparerActor: x.meta.preparer.actor, approver: x.meta.approver?.name ?? null,
+  at: x.meta.history[x.meta.history.length - 1]?.at ?? null, sourceChanged: moc !== null && x.meta.moc !== moc,
+});
+
+async function doiTrangThai(auth: AuthContext, id: number, tu: TrangThaiBang[], sang: TrangThaiBang, ls: Omit<LichSu, 'actor' | 'name' | 'at'>, kiem: (x: DocRow) => Promise<void> | void) {
+  return db.transaction().execute(async (trx) => {
+    const r = await sql<DocRow>`
+      SELECT id::text, doc_ref, doc_no, doc_date::text AS doc_date, status_raw, total::text, meta, created_at FROM business_documents
+       WHERE tenant_id = ${auth.tenantId}::bigint AND id = ${id}::bigint AND doc_type = ${DOC_TYPE} FOR UPDATE`.execute(trx);
+    const x = r.rows[0];
+    if (!x) throw Errors.notFound('bảng loại trừ nội bộ');
+    if (!tu.includes(x.status_raw)) throw Errors.conflict('Bảng đã đổi trạng thái, tải lại rồi làm tiếp.');
+    await kiem(x);
+    const meta: Meta = { ...x.meta, ...(sang === 'da_duyet' ? { approver: { actor: auth.actor, name: auth.actorName } } : {}),
+      history: [...x.meta.history, { ...ls, actor: auth.actor, name: auth.actorName, at: new Date().toISOString() }] };
+    const snap = (await sql<{ snapshot: unknown }>`SELECT snapshot FROM document_versions WHERE tenant_id = ${auth.tenantId}::bigint AND doc_ref = ${x.doc_ref} ORDER BY version DESC LIMIT 1`.execute(trx)).rows[0]?.snapshot ?? {};
+    await putDoc(trx, auth, { ref: x.doc_ref, no: x.doc_no, date: x.doc_date, total: toNumber(x.total), status: sang, meta, snapshot: snap,
+      created: new Date(x.created_at).toISOString() });
+    return { id, docNo: x.doc_no, status: sang };
+  });
+}
+
+export const loaiTruService = {
+  /** Xem trước kỳ (tính sống) + ma trận + các lần đã lập của kỳ. */
+  async xem(auth: AuthContext, q: { year: number; month: number; branchCodes?: string }) {
+    const ky = kyThang(q.year, q.month);
+    const scope = await phamVi(auth.tenantId, codes(q.branchCodes));
+    const [rows, moc, ds] = await Promise.all([
+      capLoaiTru(auth.tenantId, ky.from, ky.to, scope), mocSo(auth.tenantId, ky.to),
+      sql<DocRow>`SELECT id::text, doc_ref, doc_no, doc_date::text AS doc_date, status_raw, total::text, meta, created_at FROM business_documents
+        WHERE tenant_id = ${auth.tenantId}::bigint AND doc_type = ${DOC_TYPE} AND doc_date = ${ky.to}::date ORDER BY id DESC`.execute(db).then((r) => r.rows),
+    ]);
+    const mt = maTran(rows);
+    return { period: ky, scope: scope ?? [], basis: await boundaryAt(auth.tenantId, ky.to), units: await tenDonVi(auth.tenantId, ky.to, mt.units), rows, cells: mt.cells, totals: mt.totals,
+      versions: ds.map((x) => tomTat(x, moc)) };
+  },
+
+  /** Một lần lập: số đã chụp. */
+  async mot(auth: AuthContext, id: number) {
+    const x = await motDoc(auth.tenantId, id);
+    const lines = (await sql<{ unit_a: string; unit_b: string; kind: LoaiDong; amount_a: string; amount_b: string; matched: string; diff: string; in_transit: string; diff_reason: string | null; accounts: DongCap['accounts'] }>`
+      SELECT unit_a, unit_b, kind, amount_a, amount_b, matched, diff, in_transit, diff_reason, accounts FROM internal_elimination_lines
+       WHERE tenant_id = ${auth.tenantId}::bigint AND document_id = ${id}::bigint ORDER BY unit_a, unit_b, kind`.execute(db)).rows;
+    const rows: DongCap[] = lines.map((r) => {
+      const inTransit = toNumber(r.in_transit), diff = toNumber(r.diff);
+      const unmatched = fromCents(Math.abs(toCents(diff)) - toCents(inTransit));
+      return { unitA: r.unit_a, unitB: r.unit_b, kind: r.kind, kindName: TEN_LOAI[r.kind] ?? r.kind, amountA: toNumber(r.amount_a), amountB: toNumber(r.amount_b),
+        matched: toNumber(r.matched), diff, inTransit, unmatched, state: stateOf(unmatched, inTransit), accounts: r.accounts };
+    });
+    const mt = maTran(rows);
+    return { ...tomTat(x, await mocSo(auth.tenantId, x.meta.periodTo)), units: await tenDonVi(auth.tenantId, x.meta.periodTo, mt.units), rows, cells: mt.cells, history: x.meta.history };
+  },
+
+  /** Chứng từ hai bên của một ô (cặp đơn vị, cả hai chiều), lọc loại nếu có. */
+  async chiTiet(auth: AuthContext, q: { from: string; to: string; a: string; b: string; kind?: LoaiDong; branchCodes?: string }) {
+    if (q.from > q.to) throw Errors.validation('Từ ngày phải trước đến ngày');
+    const scope = await phamVi(auth.tenantId, codes(q.branchCodes));
+    const basis = await boundaryAt(auth.tenantId, q.to);
+    const all = await dongSo(auth.tenantId, q.from, q.to, basis, scope);
+    const hop = all.filter((l) => ((l.unit_a === q.a && l.unit_b === q.b) || (l.unit_a === q.b && l.unit_b === q.a)) && (!q.kind || l.kind === q.kind));
+    const lines = hop.slice(0, 1000).map((l) => ({
+      kind: l.kind, kindName: TEN_LOAI[l.kind] ?? l.kind, side: l.unit_code, eventId: l.event_id, docKey: l.doc_key, docNo: l.doc_no, docType: l.doc_type ?? '',
+      date: l.posting_date, branchCode: l.branch_code, account: l.account_code, partnerCode: l.partner_code ?? '', debit: toNumber(l.debit), credit: toNumber(l.credit), pending: l.pending,
+    })).sort((x, y) => x.side.localeCompare(y.side) || x.date.localeCompare(y.date) || x.docNo.localeCompare(y.docNo));
+    return { a: q.a, b: q.b, kind: q.kind ?? null, lines, truncated: hop.length > lines.length, units: await tenDonVi(auth.tenantId, q.to, [q.a, q.b]) };
+  },
+
+  /** Lập bảng kỳ: chụp từng cặp × loại; lần mới, giữ lần cũ. Không ghi sổ. */
+  async lap(auth: AuthContext, q: { year: number; month: number; branchCodes?: string }) {
+    const ky = kyThang(q.year, q.month);
+    const scope = await phamVi(auth.tenantId, codes(q.branchCodes));
+    const basis = await boundaryAt(auth.tenantId, ky.to);
+    const [rows, src, moc] = await Promise.all([capLoaiTru(auth.tenantId, ky.from, ky.to, scope), dongSo(auth.tenantId, ky.from, ky.to, basis, scope), mocSo(auth.tenantId, ky.to)]);
+    const mt = maTran(rows);
+    const sk = scopeKey(scope);
+    const nguon = new Map<string, { events: Set<string>; docNos: Set<string> }>();
+    for (const l of src) {
+      const k = `${l.unit_a}|${l.unit_b}|${l.kind}`;
+      const n = nguon.get(k) ?? { events: new Set(), docNos: new Set() };
+      if (n.events.size < 200) { n.events.add(l.event_id); n.docNos.add(l.doc_no); }
+      nguon.set(k, n);
+    }
+    return db.transaction().execute(async (trx) => {
+      await sql`SELECT pg_advisory_xact_lock(hashtext(${`loai-tru:${auth.tenantId}:${ky.to}:${sk}`}))`.execute(trx);
+      const n = (await sql<{ n: number | null }>`SELECT max((meta ->> 'lan')::int) AS n FROM business_documents
+        WHERE tenant_id = ${auth.tenantId}::bigint AND doc_type = ${DOC_TYPE} AND doc_date = ${ky.to}::date AND meta ->> 'scopeKey' = ${sk}`.execute(trx)).rows[0]?.n;
+      const lan = Number(n ?? 0) + 1;
+      const ref = `ke-toan.loai-tru:${ky.to.slice(0, 7)}.${sk}.${lan}`;
+      const no = `LTNB${ky.to.slice(2, 4)}${ky.to.slice(5, 7)}${sk === 'all' ? '' : `-${sk.slice(0, 4).toUpperCase()}`}-${lan}`;
+      const meta = { periodFrom: ky.from, periodTo: ky.to, label: ky.label, scope: scope ?? [], scopeKey: sk, basis, lan, moc,
+        preparer: { actor: auth.actor, name: auth.actorName }, history: [{ action: 'lap' as const, actor: auth.actor, name: auth.actorName, at: new Date().toISOString() }], totals: mt.totals };
+      await putDoc(trx, auth, { ref, no, date: ky.to, total: mt.totals.matched, status: 'nhap', meta, snapshot: { period: ky, scope: scope ?? [], basis, rows } });
+      const id = (await sql<{ id: string }>`SELECT id::text FROM business_documents WHERE tenant_id = ${auth.tenantId}::bigint AND doc_ref = ${ref}`.execute(trx)).rows[0]!.id;
+      for (const r of rows) {
+        const s = nguon.get(`${r.unitA}|${r.unitB}|${r.kind}`);
+        await sql`INSERT INTO internal_elimination_lines (tenant_id, document_id, period_from, period_to, unit_a, unit_b, kind, amount_a, amount_b, matched, diff, in_transit, diff_reason, accounts, source)
+          VALUES (${auth.tenantId}::bigint, ${id}::bigint, ${ky.from}::date, ${ky.to}::date, ${r.unitA}, ${r.unitB}, ${r.kind}, ${r.amountA}, ${r.amountB}, ${r.matched}, ${r.diff}, ${r.inTransit},
+                  ${r.state === 'khop' ? null : r.state === 'dang_chuyen' ? 'in_transit' : 'unmatched'}, ${JSON.stringify(r.accounts)}::jsonb,
+                  ${JSON.stringify({ events: [...(s?.events ?? [])], docNos: [...(s?.docNos ?? [])] })}::jsonb)`.execute(trx);
+      }
+      return { id: Number(id), docNo: no, lan, status: 'nhap' as const, totals: mt.totals };
+    });
+  },
+
+  /** Người lập gửi duyệt (lần đầu hoặc sau khi bị trả lại); sổ đổi sau khi lập thì phải lập lại. */
+  guiDuyet(auth: AuthContext, id: number) {
+    return doiTrangThai(auth, id, ['nhap', 'tra_lai'], 'cho_duyet', { action: 'gui' }, async (x) => {
+      if (x.meta.preparer.actor !== auth.actor) throw Errors.conflict('Chỉ người lập mới gửi duyệt bảng này.');
+      if (x.meta.moc !== await mocSo(auth.tenantId, x.meta.periodTo)) throw Errors.conflict('Sổ đã đổi sau khi lập — lập lại bảng rồi mới gửi.');
+    });
+  },
+
+  duyetBang(auth: AuthContext, id: number) {
+    return doiTrangThai(auth, id, ['cho_duyet'], 'da_duyet', { action: 'duyet' }, async (x) => {
+      if (x.meta.preparer.actor === auth.actor) throw Errors.conflict('Người lập không được tự duyệt bảng loại trừ nội bộ.');
+      if (x.meta.moc !== await mocSo(auth.tenantId, x.meta.periodTo)) throw Errors.conflict('Sổ đã đổi sau khi lập — trả lại để lập lại bảng.');
+    });
+  },
+
+  traLai(auth: AuthContext, id: number, reason: string) {
+    return doiTrangThai(auth, id, ['cho_duyet'], 'tra_lai', { action: 'tra_lai', reason }, () => undefined);
+  },
+};
+
+/* ------------------------------------------------------------------ số loại trừ cho báo cáo gộp */
+
+export interface SoLoaiTru { o: number; d: number; c: number }
+/**
+ * Số loại trừ của phạm vi cho báo cáo (cân đối phát sinh, công nợ đối tượng), theo (TK | đối tượng | chi nhánh), đơn vị: xu.
+ * Mỗi dòng nội bộ của cặp được loại theo tỷ lệ phần khớp của vế đó (khớp hết = loại hết); dòng trước `from` vào đầu kỳ.
+ * Bán nội bộ luỹ kế mọi kỳ (đầu kỳ của TK doanh thu / giá vốn cũng được loại phần nội bộ).
+ * Phạm vi dưới 2 chi nhánh (đã chọn đúng 1) → không loại gì.
+ */
+export async function loaiTruBaoCao(tenantId: string, q: { from: string; to: string; branchCodes?: string[] }) {
+  const scope = q.branchCodes?.length ? q.branchCodes : null;
+  const empty = { applied: false, byKey: new Map<string, SoLoaiTru>(), unmatched: 0, inTransit: 0, matched: 0, pairs: 0 };
+  if (scope && scope.length < 2) return empty;
+  const basis = await boundaryAt(tenantId, q.to);
+  const [pairs, lines] = await Promise.all([capLoaiTru(tenantId, null, q.to, scope), dongSo(tenantId, null, q.to, basis, scope)]);
+  const ratio = new Map<string, number>();
+  for (const p of pairs) {
+    const m = Math.abs(p.matched);
+    ratio.set(`${p.unitA}|${p.unitB}|${p.kind}|a`, p.amountA ? Math.min(m / Math.abs(p.amountA), 1) : 0);
+    ratio.set(`${p.unitA}|${p.unitB}|${p.kind}|b`, p.amountB ? Math.min(m / Math.abs(p.amountB), 1) : 0);
+  }
+  const byKey = new Map<string, SoLoaiTru>();
+  for (const l of lines) {
+    const r = ratio.get(`${l.unit_a}|${l.unit_b}|${l.kind}|${l.pos}`) ?? 0;
+    if (!r) continue;
+    const d = Math.round(toCents(toNumber(l.debit)) * r), c = Math.round(toCents(toNumber(l.credit)) * r);
+    const k = `${l.account_code}|${l.partner_id ?? '0'}|${l.branch_code}`;
+    const cur = byKey.get(k) ?? { o: 0, d: 0, c: 0 };
+    if (l.posting_date < q.from || l.doc_type === 'opening') cur.o += d - c; else { cur.d += d; cur.c += c; }
+    byKey.set(k, cur);
+  }
+  const sum = (f: (p: DongCap) => number) => fromCents(pairs.reduce((s, p) => s + toCents(f(p)), 0));
+  return { applied: true, byKey, unmatched: sum((p) => p.unmatched), inTransit: sum((p) => p.inTransit), matched: sum((p) => Math.abs(p.matched)), pairs: pairs.length };
+}
+
+/* ------------------------------------------------------------------ route */
+
+const kyQ = z.object({ year: z.coerce.number().int().min(2000).max(2100), month: z.coerce.number().int().min(1).max(12), branchCodes: z.string().max(4000).optional() });
+const idP = z.object({ id: z.coerce.number().int().positive() });
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
+const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
+
+export const loaiTruActions: AnyActionDef[] = [
+  defineAction({
+    id: 'ke-toan.internal-elimination.prepare', title: 'Lập bảng loại trừ nội bộ của kỳ (chụp số, không ghi sổ)', tags,
+    get permission() { return perm('ke-toan:internal-elimination-create'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+    input: kyQ, output: anyOut, expose: { http: { method: 'POST', path: '/api/v1/ke-toan/loai-tru-noi-bo' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'internal_elimination', objectId: (_i, o) => String((o as { id?: unknown } | null)?.id ?? '') || undefined },
+    handler: async (ctx, input) => loaiTruService.lap(ctx.legacyAuth, input),
+  }) as AnyActionDef,
+  defineAction({
+    id: 'ke-toan.internal-elimination.submit', title: 'Gửi duyệt bảng loại trừ nội bộ', tags,
+    get permission() { return perm('ke-toan:internal-elimination-create'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+    input: idP, output: anyOut, expose: { http: { method: 'POST', path: '/api/v1/ke-toan/loai-tru-noi-bo/bang/:id/gui-duyet' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'internal_elimination', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => loaiTruService.guiDuyet(ctx.legacyAuth, input.id),
+  }) as AnyActionDef,
+  defineAction({
+    id: 'ke-toan.internal-elimination.approve', title: 'Duyệt bảng loại trừ nội bộ (người lập không tự duyệt)', tags,
+    get permission() { return perm('ke-toan:internal-elimination-approve'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+    input: idP, output: anyOut, expose: { http: { method: 'POST', path: '/api/v1/ke-toan/loai-tru-noi-bo/bang/:id/duyet' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'internal_elimination', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => loaiTruService.duyetBang(ctx.legacyAuth, input.id),
+  }) as AnyActionDef,
+  defineAction({
+    id: 'ke-toan.internal-elimination.return', title: 'Trả lại bảng loại trừ nội bộ (ghi lý do)', tags,
+    get permission() { return perm('ke-toan:internal-elimination-approve'); }, effect: 'write', sideEffects: ['documents'], idempotency: 'required',
+    input: idP.extend({ reason: z.string().trim().min(1, 'Ghi lý do trả lại').max(500) }), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/ke-toan/loai-tru-noi-bo/bang/:id/tra-lai' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'internal_elimination', objectId: (i) => String(i.id) },
+    handler: async (ctx, input) => loaiTruService.traLai(ctx.legacyAuth, input.id, input.reason),
+  }) as AnyActionDef,
+];
+
+export async function loaiTruRoutes(app: FastifyInstance): Promise<void> {
+  const r = app.withTypeProvider<ZodTypeProvider>();
+  const read = requirePermission(perm('ke-toan:internal-elimination-read'));
+  r.get('/api/v1/ke-toan/loai-tru-noi-bo', {
+    preHandler: read,
+    schema: { tags, summary: 'Bảng loại trừ nội bộ của kỳ: tính theo sổ hiện tại, ma trận đơn vị × đơn vị, các lần đã lập', querystring: kyQ },
+    handler: async (req) => ok(await loaiTruService.xem(authOf(req), req.query)),
+  });
+  r.get('/api/v1/ke-toan/loai-tru-noi-bo/chi-tiet', {
+    preHandler: read,
+    schema: { tags, summary: 'Chứng từ hai bên của một ô bảng loại trừ', querystring: z.object({
+      from: day, to: day, a: z.string().min(1).max(64), b: z.string().min(1).max(64),
+      kind: z.enum(['cong_no', 'ban_noi_bo', 'tien_dang_chuyen', 'hang_dang_chuyen', 'von']).optional(), branchCodes: z.string().max(4000).optional(),
+    }) },
+    handler: async (req) => ok(await loaiTruService.chiTiet(authOf(req), req.query)),
+  });
+  r.get('/api/v1/ke-toan/loai-tru-noi-bo/bang/:id', {
+    preHandler: read,
+    schema: { tags, summary: 'Một lần lập bảng loại trừ nội bộ: số đã chụp, lịch sử', params: idP },
+    handler: async (req) => ok(await loaiTruService.mot(authOf(req), req.params.id)),
+  });
+  mountActions(app, loaiTruActions);
+}

@@ -1,4 +1,5 @@
 // @bizcity-layer D modules/ke-toan
+// [2026-12-24 05:55 PM Nguyễn Văn Thủy] LOAI-TRU — tham số loaiTruNoiBo cho cân đối phát sinh và công nợ đối tượng (đóng góp)
 /**
  * Báo cáo.
  *   GET /api/v1/reports/trial-balance     Bảng cân đối số phát sinh
@@ -199,7 +200,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     schema: {
       tags,
       summary: 'Bảng cân đối số phát sinh',
-      querystring: z.object({ from: date, to: date, branchCodes, account: z.string().optional(), postingOnly: queryBool }),
+      querystring: z.object({ from: date, to: date, branchCodes, account: z.string().optional(), postingOnly: queryBool, loaiTruNoiBo: queryBool.describe('Loại trừ nội bộ khi phạm vi từ 2 chi nhánh: thêm loaiTru / tongHop mỗi dòng') }),
     },
     handler: async (req) => ok(await reportService.trialBalance(authOf(req), req.query)),
   });
@@ -496,6 +497,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
         from: date, to: date, branchCodes,
         hideZero: queryBool.describe('Ẩn đối tượng đã hết số dư cuối kỳ'),
         byBranch: queryBool.describe('Tách theo chi nhánh'),
+        loaiTruNoiBo: queryBool.describe('Loại trừ nội bộ khi phạm vi từ 2 chi nhánh: thêm loaiTru / tongHop mỗi dòng'),
       }),
     },
     handler: async (req) => ok(await reportService.partnerBalances(authOf(req), req.query)),

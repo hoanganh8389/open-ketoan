@@ -24,8 +24,8 @@
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
 | BL-17 | Việc đúng ghế, đúng phía; thêm nguồn chuyển kho, nộp tiền. Phần hạn làm sau L1-07 | — | UAT30, UAT33 | ✅ <!-- [2026-12-21 04:30 PM kiennt] BL-17 — xong: #2265 (UAT30, UAT33 đạt) (đóng góp) --> |
-| BL-15 | Hồ sơ đơn vị theo ngày, xem trước ảnh hưởng khi đổi cấp | — <!-- [2026-12-21 12:02 AM Nguyễn Văn Thủy] BL-15 — DM16 đã trả chỗ ở CLAIMS ngày 20/12 (dòng KHO13 + DM16), bỏ điều kiện chờ --> | UAT25, UAT26, UAT27 | ☐ |
-| BL-04 | Người lập không tự duyệt phiếu chuyển kho | L1-03 | L4-C01 | 🟡 <!-- [2026-12-24 04:45 PM kiennt] BL-04 — đang làm, giữ chỗ ở CLAIMS (bl-04-thiet-ke.md) (đóng góp) --> |
+| BL-15 | Hồ sơ đơn vị theo ngày, xem trước ảnh hưởng khi đổi cấp | — <!-- [2026-12-21 12:02 AM Nguyễn Văn Thủy] BL-15 — DM16 đã trả chỗ ở CLAIMS ngày 20/12 (dòng KHO13 + DM16), bỏ điều kiện chờ --> | UAT25, UAT26, UAT27 | 🟡 <!-- [2026-12-24 05:42 PM kiennt] BL-15 — đang làm, giữ chỗ ở CLAIMS (bl-15-thiet-ke.md) (đóng góp) --> |
+| BL-04 | Người lập không tự duyệt phiếu chuyển kho | L1-03 | L4-C01 | ✅ <!-- [2026-12-24 05:35 PM kiennt] BL-04 — xong: #2656 vào dev (856ee4b7d), L4-C01 đạt; mã chưa lên main. Còn để ngỏ "lập và xuất luôn" theo Q-P3-3 (đóng góp) --> <!-- [2026-12-24 04:45 PM kiennt] BL-04 — đang làm, giữ chỗ ở CLAIMS (bl-04-thiet-ke.md) (đóng góp) --> |
 | BL-16 | Giải thích quyền, hạn mức theo người, uỷ quyền theo giờ, quyền lúc ký, trên HT12 | L1-02, L1-04, L1-05 | UAT28, UAT29, UAT31, UAT32 | ☐ |
 
 ## C. Khoá kỳ và BCTC tổng hợp
@@ -47,4 +47,4 @@
 
 | Ca | Kết quả mong đợi | Nguồn kết quả |
 |---|---|---|
-| L4-C01 | Người lập phiếu chuyển kho không tự duyệt xuất được | PHASE-028 · BL-H4 |
+| L4-C01 | Người lập phiếu chuyển kho không tự duyệt xuất được <!-- [2026-12-24 05:35 PM kiennt] BL-04 — test đã mang mã ca: lấy kết quả từ test, thay nguồn PHASE-028 · BL-H4 (đóng góp) --> | test |
