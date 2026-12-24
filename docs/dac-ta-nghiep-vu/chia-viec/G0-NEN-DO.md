@@ -86,4 +86,4 @@ Chưa làm: tệp đính kèm (`apps/api/data` — thư mục dữ liệu lúc c
 
 ## 6. Chưa làm
 
-- Bản lõi 0.9.12 đã phát hành (open-silk v0.9.12, ký, VERIFIED); nhánh nâng lõi đang chạy bộ test đầy đủ — khi vào main chạy lại §2–§3 với gói mới.
+- <!-- [2026-12-24 03:32 PM Johnny Chu - Chu Hoàng Anh] G0 --> Lõi 0.9.12 đã vào main (#2621): `kiem-ghim-loi --ban-ke <v0.9.12>` ĐẠT; bộ đầy đủ main 0.9.11 = 90 tệp đỏ, nhánh 0.9.12 = 92 (2 tệp phụ thuộc thứ tự, chạy riêng đạt trên cả hai). §2 của tài liệu này vẫn ghi số đo 0.9.11 — đo lại khi CI chạy được.
