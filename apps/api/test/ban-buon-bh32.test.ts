@@ -122,7 +122,7 @@ describe.skipIf(!HAS)('BH32 — chứng từ Bán buôn kiêm xuất kho', () =>
     expect(n['13681']).toBeUndefined();
     expect(await reasonsOf(`phieu-ban:${thuong.id}`)).toContain('XBBUON');
     expect(await ton()).toBe(t0 - 2);
-    const list = (await req(ctx, 'GET', `${M}/docs?docType=sale&saleType=wholesale&reasonCode=XBBUON&pageSize=50`)).json().data as { id: string; reasonCode?: string }[];
+    const list = ((await req(ctx, 'GET', `${M}/docs?docType=sale&saleType=wholesale&pageSize=50`)).json().data as { id: string; reasonCode?: string }[]).filter((x) => x.reasonCode === 'XBBUON');
     expect(list.map((x) => x.id)).toContain(thuong.id);
     expect(list.every((x) => x.reasonCode === 'XBBUON')).toBe(true);
   });

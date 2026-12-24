@@ -80,7 +80,7 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     queryFn: () => api.get<{ items: KenhBan[] }>('/api/v1/m/pos/channels').then((r) => r.items).catch(() => [] as KenhBan[]),
   }).data ?? [];
   const key = ['trade', kind, svc.source, banBuon, f];
-  const q = useQuery({ queryKey: key, queryFn: () => svc.list({ ...f, status: f.status || undefined, search: f.search || undefined, reasonCode: f.reasonCode || undefined, ...(banBuon ? { saleType: 'wholesale' } : {}) } as Parameters<typeof svc.list>[0]) });
+  const q = useQuery({ queryKey: key, queryFn: () => svc.list({ ...f, status: f.status || undefined, search: f.search || undefined, ...(banBuon ? { saleType: 'wholesale' } : {}) } as Parameters<typeof svc.list>[0]) });
   const refresh = () => qc.invalidateQueries({ queryKey: ['trade', kind] });
   // Sửa phiếu đã có rồi Ghi: ở lại, mở lại form bằng bản vừa lưu ở chế độ xem (đổi key để form dựng lại).
   const [formKey, setFormKey] = useState(0);
@@ -167,7 +167,8 @@ export function PhieuHangPage({ kind, code, seed, helpKey = 'phieu-hang', subtit
     void open(r);
   };
 
-  const rows = q.data?.data ?? [];
+  // [2026-12-25 12:45 AM Nguyễn Văn Thủy] BAN-BUON — lọc theo lý do làm ở giao diện (API danh sách phiếu đang thuộc dòng giữ chỗ khác) (đóng góp)
+  const rows = (q.data?.data ?? []).filter((r) => !f.reasonCode || (r as TradeDoc & { reasonCode?: string }).reasonCode === f.reasonCode);
   // [2026-12-15 07:45 AM Võ Hoàng] PHASE-047 — S047-37: cột ô tích chọn dòng; việc trên dòng (Sửa, In phiếu) ở thanh "Đã chọn N" (đóng góp)
   const ch = useChonDong(rows, (r) => r.id);
   const columns: Column<TradeDoc>[] = [
