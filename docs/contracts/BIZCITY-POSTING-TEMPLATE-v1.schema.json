@@ -144,7 +144,8 @@
             "excludeFromCost": { "type": "boolean" },
             "costAtSalePrice": { "type": "boolean" },
             "giftCostToPromotion": { "type": "boolean" },
-            "costItem": { "type": "string" }
+            "costItem": { "type": "string" },
+            "wholesale": { "type": "boolean", "description": "Lý do của chứng từ Bán buôn (BH32): TK phải thu / doanh thu / giá vốn lấy trên chính lý do (counterAccount / revenueAccount / expenseAccount), sau TK sửa trên dòng phiếu." }
           },
           "additionalProperties": false
         },
