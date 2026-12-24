@@ -89,3 +89,35 @@ export function laMoHinh(ma, r, timTep, docTep) {
   const tep = tepTrongBc(r.bc).flatMap(timTep).filter((t) => coMaCa(docTep(t) ?? '', ma));
   return tep.length ? !tep.some((t) => laTichHop(docTep(t))) : null;
 }
+
+// [2026-12-24 06:09 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-4 — G7 bằng chứng cũ theo tệp (STALE_EVIDENCE, TRUONG-THANH-ERP §3)
+/** Đường dẫn / tên tệp viết trong backtick ở cột "Nơi sửa" của BACKLOG (bỏ mẫu có `*`). */
+export const tepTrongNoiSua = (chu) => [...String(chu ?? '').matchAll(/`([^`\s]+)`/g)].map((m) => m[1]).filter((x) => !x.includes('*') && /[./]/.test(x) && /\.[a-z]+$/i.test(x));
+
+/** "2026-12-21 07:19 PM" (giờ máy, như gio()) → Date; sai khuôn thì null. */
+export function gioThanhDate(luc) {
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}) (AM|PM)$/.exec(String(luc ?? ''));
+  if (!m) return null;
+  const h = (+m[4] % 12) + (m[6] === 'PM' ? 12 : 0);
+  return new Date(+m[1], +m[2] - 1, +m[3], h, +m[5]);
+}
+
+/** Commit ghi lại chính lần chạy (sửa `scoreboard-lich-su.jsonl`, trong 2 giờ sau lần chạy): mã trong đó là mã đã được chạy, không làm cũ. */
+export const GHI_BANG_CHUNG_MS = 2 * 3600_000;
+
+/**
+ * G7: kết quả ĐẠT mà tệp trong phạm vi việc đổi sau lần chạy ⇒ trả danh sách tệp đã đổi (ca thành CŨ, tính CHƯA CHẠY).
+ * `git.commits(tep, sha)` liệt kê commit sửa các tệp đó: có commit bằng chứng (G2) thì chỉ commit sau commit đó (null khi git không đọc được commit ⇒ xét theo giờ).
+ * Bỏ commit ghi bằng chứng của chính lần chạy (GHI_BANG_CHUNG_MS).
+ * null = không xét (không đạt, bằng chứng ở lõi / phase, không có tệp phạm vi, không có giờ) hoặc không có tệp nào đổi.
+ * @param {{ commits: (tep: string[], sha: string | null) => { luc: Date, tep: string[], ghiBangChung: boolean }[] | null }} git
+ */
+export function tepDoiSau(r, tep, git) {
+  if (r?.kq !== 'DAT' || /^(lõi |PHASE-)/.test(String(r.bc ?? '')) || !tep.length) return null;
+  const luc = gioThanhDate(r.luc);
+  if (!luc) return null;
+  const theoSha = r.noi?.sha ? git.commits(tep, r.noi.sha) : null, ds = theoSha ?? git.commits(tep, null) ?? [];
+  const doi = ds.filter((c) => !(c.ghiBangChung && c.luc.getTime() - luc.getTime() < GHI_BANG_CHUNG_MS) && (theoSha || c.luc.getTime() >= luc.getTime() + 60_000));
+  const out = [...new Set(doi.flatMap((c) => c.tep))];
+  return out.length ? out : null;
+}
