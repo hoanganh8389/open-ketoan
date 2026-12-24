@@ -42,13 +42,15 @@ export function scopeOf(ctx: Pick<ActionContext, 'branchScope'>, asked?: string)
 }
 
 export async function browseOnline(tx: Tx, branches: readonly string[] | null, f: BrowseFilter) {
+  // [2026-12-23 11:02 PM Võ Hoàng] NGHIEM-THU — chốt 23/12 mục 3: tìm đơn online theo cả tên / mã hàng trên dòng đơn (đóng góp)
   const like = f.q?.trim() ? `%${f.q.trim()}%` : null;
   // Bộ lọc chung (không gồm trạng thái) — dải số đếm theo trạng thái dùng bộ lọc này để luôn thấy đủ các trạng thái.
   const base = sql`
     WHERE (o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date BETWEEN ${f.from}::date AND ${f.to}::date
       ${branches ? (branches.length ? sql`AND o.branch_code IN (${sql.join(branches.map((b) => sql`${b}`))})` : sql`AND false`) : sql``}
       ${f.source ? sql`AND o.source = ${f.source}` : sql``}
-      ${like ? sql`AND (o.code ILIKE ${like} OR o.phone ILIKE ${like} OR o.customer_name ILIKE ${like} OR o.external_ref ILIKE ${like})` : sql``}`;
+      ${like ? sql`AND (o.code ILIKE ${like} OR o.phone ILIKE ${like} OR o.customer_name ILIKE ${like} OR o.external_ref ILIKE ${like}
+        OR EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(o.lines, '[]'::jsonb)) l WHERE l->>'sku' ILIKE ${like} OR l->>'name' ILIKE ${like}))` : sql``}`;
   const st = f.status === 'any' ? sql``
     : f.status === 'open' ? sql`AND o.status IN ('new', 'confirmed', 'shipping')`
       : sql`AND o.status = ${f.status}`;
