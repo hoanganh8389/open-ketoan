@@ -10,6 +10,7 @@ import { defineAction, z } from '@bizcity/module-sdk';
 import { submitCashDiff } from '../cash-diff.js';
 import { posSettings } from '../settings.js';
 import { closeShift } from '../shifts.js';
+import { recordBranchOf } from '../read.js';
 
 export default defineAction({
   id: 'pos.shift.close', title: 'Chốt ca bán', tags: ['Máy bán POS'],
@@ -20,6 +21,8 @@ export default defineAction({
   }).passthrough(),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/shifts/close' }, mcp: false, ai: 'deny' },
+  // [2026-12-23 10:00 AM Võ Hoàng] SEC-08 — bản ghi của chi nhánh ngoài phạm vi phiên → 403 BRANCH_OUT_OF_SCOPE (lõi kiểm trước handler) (đóng góp)
+  branchOf: async (ctx, i) => recordBranchOf(ctx, 'shift', i.shiftId),
   evidence: { objectType: 'pos.shift', objectId: (input) => input.shiftId },
   handler: async (ctx, { shiftId, countedCash, force, note }) => {
     const settings = await posSettings(ctx);
