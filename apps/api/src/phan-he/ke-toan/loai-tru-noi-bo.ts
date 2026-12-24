@@ -1,4 +1,5 @@
 // @bizcity-layer D modules/ke-toan
+// [2026-12-24 07:00 PM Nguyễn Văn Thủy] LOAI-TRU — đầu đọc sổ thuế: chuyển kho khác MST gộp ngày × cặp chi nhánh, versionHash cho bot (đóng góp)
 // [2026-12-24 05:30 PM Nguyễn Văn Thủy] LOAI-TRU — Bảng loại trừ nội bộ: xem trước theo kỳ, ma trận đơn vị × đơn vị, lập bảng (chứng từ có duyệt), chứng từ hai bên của một ô; số loại trừ cho báo cáo gộp (đóng góp)
 /**
  * BẢNG LOẠI TRỪ NỘI BỘ (docs/nghiep-vu/70-loai-tru-noi-bo.md). Không ghi sổ, không đụng tờ khai thuế.
@@ -8,6 +9,8 @@
  *   GET  /api/v1/ke-toan/loai-tru-noi-bo/bang/:id                   một lần lập: số đã chụp, lịch sử gửi / trả lại / duyệt
  *   POST /api/v1/ke-toan/loai-tru-noi-bo                            lập bảng kỳ (chứng từ accounting.internal_elimination, Nháp)
  *   POST /api/v1/ke-toan/loai-tru-noi-bo/bang/:id/gui-duyet | /duyet | /tra-lai
+ *   GET  /api/v1/ke-toan/so-thue/chuyen-kho-khac-mst?from&to&branchCodes   (chỉ đọc) chuyển kho khác MST cho bot sổ thuế, gộp ngày × cặp chi nhánh
+ *   GET  /api/v1/ke-toan/so-thue/chuyen-kho-khac-mst/:key                   một nhóm (key ck-mst:<ngày>:<CN xuất>:<CN nhập>)
  *
  * Ba quy tắc (tài liệu 70): (1) chỉ loại khi CẢ HAI bên trong phạm vi; (2) ghép theo cặp đơn vị × loại, gộp mọi TK của loại;
  * (3) lệch thì hiện — "Đang chuyển" nếu có phiếu chuyển chưa nhận, "Chưa khớp" phần còn lại — không tự cân.
@@ -285,6 +288,112 @@ export async function loaiTruBaoCao(tenantId: string, q: { from: string; to: str
   return { applied: true, byKey, unmatched: sum((p) => p.unmatched), inTransit: sum((p) => p.inTransit), matched: sum((p) => Math.abs(p.matched)), pairs: pairs.length };
 }
 
+/* ------------------------------------------------------------------ dữ liệu cho sổ thuế (chỉ đọc) */
+
+/**
+ * Phiếu chuyển kho giữa hai chi nhánh KHÁC MST, cho bot / plugin kéo sang sổ thuế. ERP không sinh phiếu bán / nhập riêng:
+ * bot tự lập MỘT hoá đơn bán nội bộ mỗi NGÀY mỗi CẶP chi nhánh xuất → nhập (+ phiếu nhập bên kia), giá = giá vốn tạm tính lúc xuất.
+ *   - Chỉ phiếu đã xuất (shipped / receiving / received), đầu xuất đang hiệu lực; bỏ nháp, từ chối, huỷ, chuyển kho Z (KHONG-HD) và dòng không hoá đơn.
+ *   - MST theo NGÀY XUẤT: bên xuất = MST chụp trên dòng kho đầu xuất (thiếu thì tra), bên nhập = bizcity_tax_id_at (0121 / 0174). Cùng MST → không trả.
+ *   - Số lượng xuất = dòng kho đầu xuất (phiên bản hiện hành); giá trị = Có kho (dòng giá vốn cost_fill='credit') của các bút toán còn hiệu lực
+ *     của sự việc đầu xuất — giá vốn ước tính lúc ghi sổ, lần tính giá vốn tháng ghi đè. Chưa có lần tính nào → 0 (bot nên chờ / cảnh báo).
+ *   - Đã nhận = dòng kho các lần nhận (in_doc_key, in_doc_key:n) còn hiệu lực.
+ *   - versionHash băm nội dung hiện tại của nhóm: đổi khi điều chỉnh / nhận / huỷ một phiếu trong nhóm → bot lập lại / điều chỉnh hoá đơn.
+ */
+interface DongThue {
+  id: string; doc_no: string; doc_date: string; status: string; from_code: string; from_name: string; to_code: string; to_name: string;
+  from_tax: string; to_tax: string; ev_version: number; einvoice: unknown; sku: string; name: string; unit: string; qty: string; amount: string; received: string;
+}
+const round4 = (n: number) => Math.round(n * 10000) / 10000;
+const KEY_RE = /^ck-mst:(\d{4}-\d{2}-\d{2}):([^:]+):([^:]+)$/;
+
+async function dongThue(tenantId: string, from: string, to: string, scope: string[] | null, pair?: { from: string; to: string }) {
+  return (await sql<DongThue>`
+    WITH d AS (
+      SELECT t.id, t.doc_no, t.doc_date, t.status, t.from_branch_code AS from_code, fb.name AS from_name, t.to_branch_code AS to_code, tb.name AS to_name,
+             t.in_doc_key, t.einvoice, e.id AS ev_id, e.version AS ev_version,
+             coalesce((SELECT max(im.tax_id) FROM inventory_movements im
+                        WHERE im.tenant_id = t.tenant_id AND im.event_id = e.id AND bizcity_is_mst(im.tax_id)),
+                      bizcity_tax_id_at(t.tenant_id, fb.id, fw.id, t.doc_date)) AS from_tax,
+             bizcity_tax_id_at(t.tenant_id, tb.id, tw.id, t.doc_date) AS to_tax
+        FROM stock_transfer_docs t
+        JOIN branches fb ON fb.tenant_id = t.tenant_id AND fb.code = t.from_branch_code
+        JOIN branches tb ON tb.tenant_id = t.tenant_id AND tb.code = t.to_branch_code
+        LEFT JOIN warehouses fw ON fw.tenant_id = t.tenant_id AND fw.branch_id = fb.id AND fw.code = t.from_warehouse AND t.from_warehouse <> ''
+        LEFT JOIN warehouses tw ON tw.tenant_id = t.tenant_id AND tw.branch_id = tb.id AND tw.code = t.to_warehouse AND t.to_warehouse <> ''
+        JOIN accounting_events e ON e.tenant_id = t.tenant_id AND e.doc_key = t.out_doc_key AND e.status = 'posted'
+       WHERE t.tenant_id = ${tenantId}::bigint AND t.doc_date BETWEEN ${from}::date AND ${to}::date
+         AND t.status IN ('shipped', 'receiving', 'received') AND t.from_branch_code <> t.to_branch_code AND coalesce(t.reason_code, '') <> 'KHONG-HD'
+         ${scope ? sql`AND (t.from_branch_code = ANY(${scope}::text[]) OR t.to_branch_code = ANY(${scope}::text[]))` : sql``}
+         ${pair ? sql`AND t.from_branch_code = ${pair.from} AND t.to_branch_code = ${pair.to}` : sql``}
+    )
+    SELECT d.id::text, d.doc_no, d.doc_date::text AS doc_date, d.status, d.from_code, d.from_name, d.to_code, d.to_name, d.from_tax, d.to_tax, d.ev_version, d.einvoice,
+           m.sku, m.name, m.unit, m.qty::text AS qty, coalesce(v.amount, 0)::text AS amount, coalesce(r.qty, 0)::text AS received
+      FROM d
+      JOIN LATERAL (SELECT im.sku, max(im.name) AS name, max(im.unit) AS unit, -sum(im.qty) AS qty FROM inventory_movements im
+                     WHERE im.tenant_id = ${tenantId}::bigint AND im.event_id = d.ev_id AND im.kind = 'transfer_out' AND im.hoa_don IN ('co_hoa_don', 'bang_ke')
+                     GROUP BY im.sku HAVING sum(im.qty) <> 0) m ON true
+      LEFT JOIN LATERAL (SELECT sum(l.credit) AS amount FROM bizcity_read.ledger_lines l JOIN bizcity_read.ledger_entries le ON le.id = l.entry_id
+                          WHERE le.tenant_id = ${tenantId}::bigint AND le.event_id = d.ev_id AND le.status = 'posted' AND NOT le.is_reversal
+                            AND l.product_sku = m.sku AND l.cost_fill = 'credit') v ON true
+      LEFT JOIN LATERAL (SELECT sum(im.qty) AS qty FROM inventory_movements im JOIN accounting_events e2 ON e2.id = im.event_id
+                          WHERE e2.tenant_id = ${tenantId}::bigint AND (e2.doc_key = d.in_doc_key OR e2.doc_key LIKE d.in_doc_key || ':%') AND e2.status = 'posted'
+                            AND im.kind = 'transfer_in' AND im.sku = m.sku) r ON true
+     WHERE d.from_tax IS DISTINCT FROM d.to_tax
+     ORDER BY d.doc_date, d.from_code, d.to_code, d.doc_no, m.sku`.execute(db)).rows;
+}
+
+export interface NhomThue {
+  key: string; versionHash: string; date: string;
+  from: { branchCode: string; branchName: string; taxId: string }; to: { branchCode: string; branchName: string; taxId: string };
+  totalAmount: number; totalQty: number;
+  docs: { id: number; docNo: string; status: string; version: number; qty: number; receivedQty: number; amount: number; einvoice: unknown }[];
+  lines: { sku: string; name: string; unit: string; qty: number; unitCost: number; amount: number }[];
+}
+
+function gopNhom(rows: DongThue[]): NhomThue[] {
+  const g = new Map<string, { head: DongThue; docs: Map<string, { r: DongThue; qty: number; rec: number; cents: number }>; lines: Map<string, { name: string; unit: string; qty: number; cents: number }> }>();
+  for (const r of rows) {
+    const key = `ck-mst:${r.doc_date}:${r.from_code}:${r.to_code}`;
+    const n = g.get(key) ?? { head: r, docs: new Map(), lines: new Map() };
+    const qty = toNumber(r.qty), cents = toCents(toNumber(r.amount));
+    const d = n.docs.get(r.id) ?? { r, qty: 0, rec: 0, cents: 0 };
+    d.qty = round4(d.qty + qty); d.rec = round4(d.rec + toNumber(r.received)); d.cents += cents;
+    n.docs.set(r.id, d);
+    const l = n.lines.get(r.sku) ?? { name: r.name, unit: r.unit, qty: 0, cents: 0 };
+    l.qty = round4(l.qty + qty); l.cents += cents;
+    n.lines.set(r.sku, l);
+    g.set(key, n);
+  }
+  return [...g.entries()].map(([key, n]) => {
+    const docs = [...n.docs.values()].map((d) => ({ id: Number(d.r.id), docNo: d.r.doc_no, status: d.r.status, version: Number(d.r.ev_version), qty: d.qty, receivedQty: d.rec,
+      amount: fromCents(d.cents), einvoice: d.r.einvoice ?? null }));
+    const lines = [...n.lines.entries()].map(([sku, l]) => ({ sku, name: l.name, unit: l.unit, qty: l.qty, unitCost: l.qty ? round4(fromCents(l.cents) / l.qty) : 0, amount: fromCents(l.cents) }));
+    const h = n.head;
+    const body = {
+      key, date: h.doc_date, from: { branchCode: h.from_code, branchName: h.from_name, taxId: h.from_tax }, to: { branchCode: h.to_code, branchName: h.to_name, taxId: h.to_tax },
+      totalAmount: fromCents(lines.reduce((s, l) => s + toCents(l.amount), 0)), totalQty: round4(lines.reduce((s, l) => s + l.qty, 0)), docs, lines,
+    };
+    return { ...body, versionHash: createHash('sha256').update(JSON.stringify(body)).digest('hex') };
+  });
+}
+export const soThueService = {
+  async danhSach(auth: AuthContext, q: { from: string; to: string; branchCodes?: string }) {
+    if (q.from > q.to) throw Errors.validation('Từ ngày phải trước đến ngày', { fields: { from: 'Từ ngày sau đến ngày' } });
+    if ((Date.parse(q.to) - Date.parse(q.from)) / 86_400_000 > 366) throw Errors.validation('Khoảng ngày tối đa 366 ngày', { fields: { to: 'Quá 366 ngày' } });
+    const scope = await phamVi(auth.tenantId, codes(q.branchCodes));
+    const groups = gopNhom(await dongThue(auth.tenantId, q.from, q.to, scope));
+    return { from: q.from, to: q.to, scope: scope ?? [], groups, totals: { groups: groups.length, amount: fromCents(groups.reduce((s, x) => s + toCents(x.totalAmount), 0)) } };
+  },
+  async mot(auth: AuthContext, key: string) {
+    const m = KEY_RE.exec(key);
+    if (!m) throw Errors.validation('Khoá nhóm dạng ck-mst:<YYYY-MM-DD>:<chi nhánh xuất>:<chi nhánh nhập>', { fields: { key: 'Sai dạng' } });
+    const g = gopNhom(await dongThue(auth.tenantId, m[1]!, m[1]!, null, { from: m[2]!, to: m[3]! }))[0];
+    if (!g) throw Errors.notFound('nhóm chuyển kho khác MST');
+    return g;
+  },
+};
+
 /* ------------------------------------------------------------------ route */
 
 const kyQ = z.object({ year: z.coerce.number().int().min(2000).max(2100), month: z.coerce.number().int().min(1).max(12), branchCodes: z.string().max(4000).optional() });
@@ -344,6 +453,18 @@ export async function loaiTruRoutes(app: FastifyInstance): Promise<void> {
     preHandler: read,
     schema: { tags, summary: 'Một lần lập bảng loại trừ nội bộ: số đã chụp, lịch sử', params: idP },
     handler: async (req) => ok(await loaiTruService.mot(authOf(req), req.params.id)),
+  });
+  const thue = requirePermission(perm('ke-toan:tax-feed-read'));
+  r.get('/api/v1/ke-toan/so-thue/chuyen-kho-khac-mst', {
+    preHandler: thue,
+    schema: { tags, summary: 'Sổ thuế: chuyển kho giữa hai chi nhánh khác MST, gộp theo ngày xuất × cặp chi nhánh (giá vốn tạm tính đầu xuất)',
+      querystring: z.object({ from: day, to: day, branchCodes: z.string().max(4000).optional() }) },
+    handler: async (req) => ok(await soThueService.danhSach(authOf(req), req.query)),
+  });
+  r.get('/api/v1/ke-toan/so-thue/chuyen-kho-khac-mst/:key', {
+    preHandler: thue,
+    schema: { tags, summary: 'Sổ thuế: một nhóm chuyển kho khác MST theo khoá ck-mst:<ngày>:<chi nhánh xuất>:<chi nhánh nhập>', params: z.object({ key: z.string().min(1).max(200) }) },
+    handler: async (req) => ok(await soThueService.mot(authOf(req), req.params.key)),
   });
   mountActions(app, loaiTruActions);
 }

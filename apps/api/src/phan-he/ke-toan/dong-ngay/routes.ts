@@ -20,7 +20,9 @@ import {
   getStoreDayTransfer, grantStoreDayTransfer, lockStoreDay, readStoreDay, runStoreDayTransfer, saveStoreDay, stopStoreDayTransfers,
   storeDayDocs, storeDayScopeOf, storeDayTransfers, storeDayWatermark,
 } from '@ketoan/kernel';
-import { apply, decideClose, type DayRecord, type Versions } from './store-day.js';
+import { getSetting, settingsRegistry } from '@bizcity/platform/core/settings';
+import { apply, decideClose, qrWaitHoursOf, withQrWait, QR_WAIT_DEFAULT_HOURS, type DayRecord, type Finding, type Versions } from './store-day.js';
+import type { StoreDayRef } from './contract.js';
 import { storeDaySource } from './nguon.js';
 
 export const STORE_DAY_TRANSFER_CONTRACT = 'store-day-transfer@0-nhap' as const;
@@ -37,6 +39,22 @@ async function branchIdOf(trx: Db, tenantId: string, code: string): Promise<stri
   return r.id;
 }
 
+// [2026-12-24 06:40 PM Johnny Chu - Chu Hoàng Anh] BL-30-SUA — đọc nguồn MỘT chỗ cho bản đọc và lệnh đóng; khoản QR đang chờ lấy hạn theo khoá cấu hình (STORE-DAY §7 dòng 6)
+export const QR_WAIT_KEY = 'bizcity.pos.qr_wait_hours';
+async function qrWaitHours(trx: Db, tenantId: string): Promise<number> {
+  // Khoá do module POS khai; đơn vị tắt module POS thì không có khoá — dùng mặc định (không có chứng từ POS để chờ)
+  if (!settingsRegistry().has(QR_WAIT_KEY)) return QR_WAIT_DEFAULT_HOURS;
+  return qrWaitHoursOf((await getSetting(trx, tenantId, QR_WAIT_KEY)).value);
+}
+async function readSource(trx: Db, tenantId: string, ref: StoreDayRef) {
+  const port = storeDaySource();
+  const hours = await qrWaitHours(trx, tenantId);
+  const [expected, receivedKeys, findings, portMark] = port
+    ? await Promise.all([port.expected(ref), port.receivedKeys(ref), port.findings(ref), port.watermark(ref)])
+    : [[], new Set<string>(), [] as Finding[], ''];
+  return { expected, receivedKeys, findings: withQrWait(findings, hours), portMark, qrWaitHours: hours };
+}
+
 const toRecord = (key: string, r: Awaited<ReturnType<typeof readStoreDay>>): DayRecord => r
   ? { key, state: r.state, rev: r.rev, needsReevaluation: r.needsReevaluation, checks: r.checks as DayRecord['checks'], decisions: r.decisions as unknown as DayRecord['decisions'] }
   : { key, state: 'chua-dong', rev: 0, needsReevaluation: false, checks: [{ no: 1, cause: 'dau' }], decisions: [] };
@@ -46,11 +64,8 @@ export async function storeDayView(trx: Db, auth: AuthContext, branch: string, d
   const branchId = await branchIdOf(trx, auth.tenantId, branch);
   const scope = await storeDayScopeOf(trx, auth.tenantId);
   const rec = await readStoreDay(trx, auth.tenantId, branchId, date);
-  const port = storeDaySource();
   const ref = { tenant: auth.tenantId, store: branch, businessDate: date };
-  const [expected, receivedKeys, findings, portMark] = port
-    ? await Promise.all([port.expected(ref), port.receivedKeys(ref), port.findings(ref), port.watermark(ref)])
-    : [[], new Set<string>(), [], ''];
+  const { expected, receivedKeys, findings, portMark, qrWaitHours: qrHours } = await readSource(trx, auth.tenantId, ref);
   const watermark = await storeDayWatermark(trx, auth.tenantId, branchId, date, portMark);
   // [2026-12-24 06:10 PM Johnny Chu - Chu Hoàng Anh] BL-30 — kiểm trước cho người ký: cùng decideClose và cùng cổng nguồn với lệnh đóng (không lệch giữa màn và máy chủ); quyền do runtime kiểm lúc ký
   const versions: Versions = { rule: RULE_VERSION, authz: 'live', dataWatermark: watermark };
@@ -69,6 +84,7 @@ export async function storeDayView(trx: Db, auth: AuthContext, branch: string, d
     canTransfer: reasons.length === 0, reasons,
     canClose: pre.allowed && (state !== 'da-dong' || Boolean(rec?.needsReevaluation)), closeReasons: pre.reasons,
     source: pre.source, check: { state: pre.check.state, blocking: pre.check.blocking.length, waiting: pre.check.waiting.length },
+    qrWaitHours: qrHours,
     checks: rec?.checks ?? [{ no: 1, cause: 'dau' }], history: rec?.decisions ?? [],
     docs: await storeDayDocs(trx, auth.tenantId, branchId, date),
     transfers,
@@ -92,10 +108,7 @@ async function close(trx: Db, auth: AuthContext, i: z.infer<typeof closeInput>) 
   const row = await lockStoreDay(trx, auth.tenantId, branchId, i.date);
   const rec = toRecord(`${auth.tenantId}|${i.branch}|${i.date}`, await readStoreDay(trx, auth.tenantId, branchId, i.date));
   const ref = { tenant: auth.tenantId, store: i.branch, businessDate: i.date };
-  const port = storeDaySource();
-  const [expected, receivedKeys, findings, portMark] = port
-    ? await Promise.all([port.expected(ref), port.receivedKeys(ref), port.findings(ref), port.watermark(ref)])
-    : [[], new Set<string>(), [], ''];
+  const { expected, receivedKeys, findings, portMark } = await readSource(trx, auth.tenantId, ref);
   const mark = await storeDayWatermark(trx, auth.tenantId, branchId, i.date, portMark);
   const now = new Date().toISOString();
   const signingAt: Versions = { rule: RULE_VERSION, authz: 'live', dataWatermark: mark };

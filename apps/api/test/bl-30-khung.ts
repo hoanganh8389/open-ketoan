@@ -6,7 +6,7 @@
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
 import { registerStoreDaySource } from '../src/phan-he/ke-toan/dong-ngay/nguon.js';
-import { slotKey, type SourceSlot } from '../src/phan-he/ke-toan/dong-ngay/store-day.js';
+import { slotKey, type Finding, type SourceSlot } from '../src/phan-he/ke-toan/dong-ngay/store-day.js';
 import { call, saleDoc, type TestCtx } from './helpers.js';
 
 export const NGAY = '2026-10-05';
@@ -15,6 +15,8 @@ export const SD = '/api/v1/ke-toan/store-day';
 /** Lịch dự kiến theo tenant × cửa hàng × ngày (fixture producer của hợp đồng StoreDaySourcePort). */
 export const expected = new Map<string, SourceSlot[]>();
 export const k = (tenant: string, store: string, date: string) => `${tenant}|${store}|${date}`;
+// [2026-12-24 06:40 PM Johnny Chu - Chu Hoàng Anh] BL-30-SUA — phát hiện của nguồn mẫu theo tenant × cửa hàng × ngày (khoản QR chờ báo có khai `pendingSince`)
+export const findingsOf = new Map<string, Finding[]>();
 registerStoreDaySource({
   expected: async (ref) => expected.get(k(ref.tenant, ref.store, ref.businessDate)) ?? [],
   receivedKeys: async (ref) => {
@@ -24,7 +26,7 @@ registerStoreDaySource({
        WHERE e.tenant_id = ${ref.tenant} AND b.code = ${ref.store} AND e.doc_date = ${ref.businessDate} AND e.doc_key LIKE 'pos:%'`.execute(db);
     return new Set(r.rows.map((x) => slotKey({ counter: x.c ?? '', shift: x.s ?? '', method: x.m ?? '' })));
   },
-  findings: async () => [],
+  findings: async (ref) => findingsOf.get(k(ref.tenant, ref.store, ref.businessDate)) ?? [],
   watermark: async () => '',
 });
 

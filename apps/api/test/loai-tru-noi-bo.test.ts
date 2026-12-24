@@ -206,3 +206,74 @@ describe('LOAI-TRU — danh sách phiếu chuyển tiền Q2', () => {
     expect(o(await bang(), 'DV-HO', 'DV-PT')).toMatchObject({ state: 'khop', matched: 30 * M });
   });
 });
+
+// [2026-12-24 07:00 PM Nguyễn Văn Thủy] LOAI-TRU — đầu đọc sổ thuế: chuyển kho khác MST gộp ngày × cặp chi nhánh (đóng góp)
+describe('Dữ liệu cho sổ thuế', () => {
+  const base = '/api/v1/ke-toan/so-thue/chuyen-kho-khac-mst';
+  const ck = async (to: string, qty: number, extra: Record<string, unknown> = {}) => {
+    const r = await call(ctx, 'POST', '/api/v1/kho/transfers', { docDate: '2026-11-20', fromBranchCode: 'TX1', toBranchCode: to, lines: [{ lineKey: 'a', sku: 'TXA', name: 'Hàng thuế A', unit: 'Hộp', qty }], ...extra });
+    expect([200, 201], JSON.stringify(r.body)).toContain(r.status);
+    return r.body.data as { id: string; docNo: string };
+  };
+  const ds = async () => {
+    const r = await call(ctx, 'GET', `${base}?from=2026-11-20&to=2026-11-20&branchCodes=TX1`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    return r.body.data;
+  };
+  let p1: { id: string; docNo: string };
+
+  beforeAll(async () => {
+    for (const [code, taxCode] of [['TX1', '0101234567'], ['TX2', '0109876543'], ['TX3', '0101234567']] as const) {
+      const r = await call(ctx, 'POST', '/api/v1/branches', { code, name: `Chi nhánh ${code}`, taxCode });
+      expect(r.status, JSON.stringify(r.body)).toBe(201);
+      const w = await call(ctx, 'POST', '/api/v1/warehouses', { code: `${code}-K`, branchCode: code, name: `Kho ${code}`, isDefault: true });
+      expect([200, 201], JSON.stringify(w.body)).toContain(w.status);
+    }
+    await post({ docType: 'purchase', docKey: 'NM-TX1', branchCode: 'TX1', docNo: 'NM-TX1', docDate: '2026-10-15', partner: { code: 'NCC01' },
+      lines: [{ lineKey: '1', sku: 'TXA', name: 'Hàng thuế A', unit: 'Hộp', qty: 100, amountBeforeTax: 5 * M, taxCode: 'V08', taxAmount: 0 }], totals: { beforeTax: 5 * M, tax: 0, total: 5 * M } });
+    // Lần tính giá vốn tháng 10 → phiếu tháng 11 ghi sổ kèm giá vốn ước tính (tạm tính) 50.000 / hộp
+    const gv = await call(ctx, 'POST', '/api/v1/inventory/costing', { period: '2026-10' });
+    expect(gv.status, JSON.stringify(gv.body)).toBeLessThan(300);
+    p1 = await ck('TX2', 10);
+    await ck('TX2', 5);
+    await ck('TX3', 3); // cùng MST
+    await ck('TX2', 7, { mode: 'draft' }); // nháp
+  }, 120_000);
+
+  it('hai phiếu khác MST cùng ngày → một nhóm; cộng đúng; đơn giá = giá vốn đầu xuất; cùng MST / nháp không có', async () => {
+    const d = await ds();
+    expect(d.groups).toHaveLength(1);
+    const g = d.groups[0];
+    expect(g).toMatchObject({ key: 'ck-mst:2026-11-20:TX1:TX2', date: '2026-11-20', from: { branchCode: 'TX1', taxId: '0101234567' }, to: { branchCode: 'TX2', taxId: '0109876543' },
+      totalQty: 15, totalAmount: 750_000 });
+    expect(g.docs).toHaveLength(2);
+    expect(g.docs.map((x: any) => x.qty).sort((a: number, b: number) => a - b)).toEqual([5, 10]);
+    expect(g.docs.every((x: any) => x.status === 'shipped' && x.receivedQty === 0)).toBe(true);
+    expect(g.lines).toEqual([{ sku: 'TXA', name: 'Hàng thuế A', unit: 'Hộp', qty: 15, unitCost: 50_000, amount: 750_000 }]);
+    expect(g.versionHash).toMatch(/^[a-f0-9]{64}$/);
+    const mot = await call(ctx, 'GET', `${base}/${encodeURIComponent(g.key)}`);
+    expect(mot.status, JSON.stringify(mot.body)).toBe(200);
+    expect(mot.body.data.versionHash).toBe(g.versionHash);
+    expect((await call(ctx, 'GET', `${base}/${encodeURIComponent('ck-mst:2026-11-20:TX1:TX3')}`)).status).toBe(404);
+  });
+
+  it('điều chỉnh phiếu (10 → 8) → versionHash đổi, số và tiền theo phiên bản mới', async () => {
+    const truoc = (await ds()).groups[0];
+    const r1 = await call(ctx, 'POST', `/api/v1/kho/transfers/${p1.id}/adjust`, { reason: 'Xuất nhầm số lượng, đúng là 8' });
+    expect([200, 201], JSON.stringify(r1.body)).toContain(r1.status);
+    const r2 = await call(ctx, 'PUT', `/api/v1/kho/transfers/${p1.id}`, { docDate: '2026-11-20', fromBranchCode: 'TX1', toBranchCode: 'TX2', lines: [{ lineKey: 'a', sku: 'TXA', name: 'Hàng thuế A', unit: 'Hộp', qty: 8 }] });
+    expect([200, 201], JSON.stringify(r2.body)).toContain(r2.status);
+    const r3 = await call(ctx, 'POST', `/api/v1/kho/transfers/${p1.id}/adjust-approve`, {});
+    expect([200, 201], JSON.stringify(r3.body)).toContain(r3.status);
+    const sau = (await ds()).groups[0];
+    expect(sau.key).toBe(truoc.key);
+    expect(sau.versionHash).not.toBe(truoc.versionHash);
+    expect(sau).toMatchObject({ totalQty: 13, totalAmount: 650_000 });
+    expect(sau.docs.find((x: any) => x.docNo === p1.docNo).version).toBeGreaterThan(truoc.docs.find((x: any) => x.docNo === p1.docNo).version);
+  });
+
+  it('thiếu quyền → 403', async () => {
+    const nv = await nguoiDuyet(ctx, 'staff');
+    expect((await call(nv, 'GET', `${base}?from=2026-11-20&to=2026-11-20`)).status).toBe(403);
+  });
+});
