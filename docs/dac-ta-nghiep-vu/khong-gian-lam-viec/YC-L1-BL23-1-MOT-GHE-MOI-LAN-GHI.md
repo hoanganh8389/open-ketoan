@@ -52,6 +52,7 @@ Lỗ còn lại:
 | G3 | Ghế hết hạn giữa chừng (sau khi mở màn, trước khi bấm lưu) ⇒ 403 `WS-SEAT-EXPIRED`. Ghế bị thu hồi ⇒ `WS-SEAT-REVOKED`. | API |
 | G4 | Ghế Kế toán CN01 (không có quyền chi) gửi phiếu chi CN01, dù người đó có quyền chi ở ghế khác ⇒ 403 `WS-NOT-ALLOWED`. | API |
 | G5 | Cùng `Idempotency-Key`, khác ghế ⇒ không trả lại phản hồi cũ. | API |
+| D8 bánh cóc <!-- [2026-12-24 10:36 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1-D8 — mã xong --> | xong: STD-ACT-11 (`docs/contracts/BIZCITY-ACTION-v1.md` 1.7.0-draft) + check SC-ACT-3 (`tests/conformance/checks/action/seat-declared.check.mjs`). 554 action ghi có sẵn (app 282, nhân sự 114, kernel 66, POS 38, …) vào baseline làm nợ; action ghi MỚI không khai `seat: 'required'` / `'optional'` ⇒ selfcheck đỏ, pre-push chặn. Thử: thêm một action ghi không khai ghế ⇒ "1 MỚI", khai `seat: 'required'` ⇒ hết. Khoá phát hiện theo chữ của `id` (cả id dựng từ mẫu), không theo số dòng |
 | G6 | `bizcity.phan_quyen.ghe_bat_buoc_khi_ghi` tắt, không header ⇒ như hôm nay. Bật ⇒ 400 `WS-SEAT-REQUIRED`. Khoá API vẫn ghi được. | API |
 | G7 | Đọc danh sách phiếu với header ghế CN01 vẫn thấy CN02 (D6). | API |
 | G8 | `ghe-cua-toi` trả `ghe` cho ghế chính. Gửi `ghe` đó ⇒ ghi được ở mọi chi nhánh vai trò chính mở. | API |
