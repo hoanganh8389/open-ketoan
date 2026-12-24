@@ -56,6 +56,15 @@ export const tongHop: AreaFile = {
         consolidateApprove: { permission: 'ke-toan:financial-statement-consolidate-approve', label: 'Duyệt / trả lại bộ tổng hợp', kind: 'write' },
       },
     },
+    // [2026-12-24 05:40 PM Nguyễn Văn Thủy] LOAI-TRU — màn Bảng loại trừ nội bộ: ma trận đơn vị × đơn vị, lập bảng theo tháng, gửi duyệt / duyệt (đóng góp)
+    {
+      id: 'ke-toan.loai-tru-noi-bo', code: 'ACC99L', name: 'Bảng loại trừ nội bộ', menuKey: 'loai-tru-noi-bo', kind: 'document', area: 'tong-hop', section: '', order: 104.5, module: 'ke-toan', path: '/tong-hop/loai-tru-noi-bo', status: 'active',
+      actions: {
+        read: { permission: 'ke-toan:internal-elimination-read', label: 'Xem', kind: 'read' },
+        create: { permission: 'ke-toan:internal-elimination-create', label: 'Lập bảng / gửi duyệt', kind: 'write' },
+        approve: { permission: 'ke-toan:internal-elimination-approve', label: 'Duyệt / trả lại', kind: 'write' },
+      },
+    },
     {
       id: 'ke-toan.ky-ke-toan', code: 'ACC2', name: 'Khóa sổ kỳ kế toán', menuKey: 'ky-khoa-so', kind: 'document', area: 'tong-hop', section: '', order: 105, module: 'ke-toan', path: '/cau-hinh/ky-ke-toan', status: 'active',
       actions: {
