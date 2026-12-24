@@ -97,7 +97,8 @@ export function decideClose(i: CloseInput): CloseDecision {
 // ---------- Trạng thái của bản ghi Store Day (máy trạng thái tường minh) ----------
 export type DayState = 'chua-dong' | 'da-dong' | 'da-mo-lai';
 // [2026-12-23 01:27 PM Johnny Chu - Chu Hoàng Anh] BL-30 — L1-C23/C24/C25: lịch sử đủ để đọc lại — mỗi lần kiểm là một bản (không ghi đè), quyết định đóng giữ lúc ký · phiên bản · kết quả kiểm, mở lại giữ lý do
-export type CheckCause = 'dau' | 'du-lieu-muon' | 'het-han-qr';
+// [2026-12-24 05:10 PM Johnny Chu - Chu Hoàng Anh] BL-30 — huy-chung-tu: Kernel ghi khi huỷ chứng từ của ngày đã đóng (storeDayOnCancel)
+export type CheckCause = 'dau' | 'du-lieu-muon' | 'het-han-qr' | 'huy-chung-tu';
 export interface CheckRecord { no: number; cause: CheckCause; at?: string }
 export interface DecisionRecord {
   rev: number; type: 'close' | 'reopen'; by: string; at?: string;
