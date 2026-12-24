@@ -1,6 +1,6 @@
 // [2026-12-20 09:28 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-30 (82 §3 Δ5): phiếu chuyển kho giữ mã người lập, người sửa nội dung, người duyệt xuất
 /**
- * *_actor là mã người (user:<id>), không phải tên: hai người trùng tên vẫn phân biệt được. Chưa có luật nào đọc ba cột này (P4).
+ * *_actor là mã người (user:<id>), không phải tên: hai người trùng tên vẫn phân biệt được. Luật đọc ba cột này: bl-04-khong-tu-duyet-chuyen-kho.test.ts.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
@@ -28,6 +28,7 @@ beforeAll(async () => {
   for (const [code, name] of [['PT', 'Kho tổng'], ['SD', 'Cửa hàng']]) ok(await call(ctx, 'POST', '/api/v1/branches', { code, name }));
   await nhanVien('an', 'an.manguoi@example.test');
   await nhanVien('binh', 'binh.manguoi@example.test');
+  await nhanVien('cuong', 'cuong.manguoi@example.test'); // [2026-12-24 04:56 PM kiennt] BL-04 — người duyệt phải khác người lập, người sửa (đóng góp)
 });
 afterAll(async () => { await ctx?.app.close(); });
 
@@ -37,16 +38,16 @@ describe('S028-30 — mã người trên phiếu chuyển kho', () => {
     expect(await nguoi(p.id)).toMatchObject({ created_actor: ma.an, edited_actor: ma.an, shipped_actor: null, created_by: 'Nguyễn Trùng Tên' });
     ok(await as('binh', 'PUT', `/api/v1/kho/transfers/${p.id}`, than(3, 'draft')));
     expect(await nguoi(p.id)).toMatchObject({ created_actor: ma.an, edited_actor: ma.binh, shipped_actor: null });
-    ok(await as('an', 'POST', `/api/v1/kho/transfers/${p.id}/ship`, {}));
-    expect(await nguoi(p.id)).toMatchObject({ created_actor: ma.an, edited_actor: ma.binh, shipped_actor: ma.an });
+    ok(await as('cuong', 'POST', `/api/v1/kho/transfers/${p.id}/ship`, {}));
+    expect(await nguoi(p.id)).toMatchObject({ created_actor: ma.an, edited_actor: ma.binh, shipped_actor: ma.cuong });
   });
 
-  it('lập rồi xuất luôn: cùng một mã ở cả ba cột; sửa kèm duyệt ghi cả người sửa và người duyệt', async () => {
+  it('lập rồi xuất luôn: cùng một mã ở cả ba cột; sửa kèm duyệt bị chặn, không ghi mã người sửa', async () => {
     const a = ok(await as('binh', 'POST', '/api/v1/kho/transfers', than(1)));
     expect(await nguoi(a.id)).toMatchObject({ created_actor: ma.binh, edited_actor: ma.binh, shipped_actor: ma.binh });
     const b = ok(await as('an', 'POST', '/api/v1/kho/transfers', than(1, 'draft')));
-    ok(await as('binh', 'PUT', `/api/v1/kho/transfers/${b.id}`, than(2, 'ship')));
-    expect(await nguoi(b.id)).toMatchObject({ created_actor: ma.an, edited_actor: ma.binh, shipped_actor: ma.binh });
+    expect((await as('binh', 'PUT', `/api/v1/kho/transfers/${b.id}`, than(2, 'ship'))).status).toBe(403);
+    expect(await nguoi(b.id)).toMatchObject({ created_actor: ma.an, edited_actor: ma.an, shipped_actor: null });
   });
 
   it('tách hàng không xuất VAT: phiếu tách mang mã người tách, phiếu chính giữ người lập', async () => {
