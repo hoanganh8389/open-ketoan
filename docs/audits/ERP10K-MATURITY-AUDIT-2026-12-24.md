@@ -315,13 +315,14 @@ Lượt kiểm toán: `497e8234f`, lõi 0.9.11, Postgres 16 tạm, vitest JSON b
 | 3 | Ghi nợ, thu nợ | ghi ngay, ngoài kiểm đủ | Ghi ngay, vẫn tính là nguồn của ngày |
 | 4 | Bill muộn sau chốt | ghi ngay, không đánh giá lại | Ghi ngay + bắt đánh giá lại; không tự mở lại |
 | 5 | Mở lại ngày | chưa có thao tác (quyền đã khai) | Kế toán trưởng, một người, bắt buộc lý do |
-| 6 | QR chưa báo có | không biết hạn | Cho đóng, cờ "chờ"; **số giờ chưa chốt** |
+| 6 | QR chưa báo có | không biết hạn | Cho đóng, cờ "chờ"; mặc định 24 giờ, cấu hình được |
 | 7 | Đơn mất mạng | cảnh báo | Cho đóng, đi theo luật bill muộn |
 | 8 | Biên bản "không bán" | chưa có nguồn kỳ vọng | Coi là đủ nguồn |
 | 9 | Mốc cắt ngày | giờ VN 00:00 | Theo cửa hàng, mặc định 00:00 |
 | 10 | Người đóng, hoá đơn, cửa hàng ngoại lệ | `pos:close-day` nhiều vai | Cửa hàng trưởng + ghế; hoá đơn chỉ cảnh báo; ngoại lệ vẫn đóng, không vào pilot |
 
-Còn mở: số giờ chờ QR; tên mã lỗi U30-06/07/11.
+<!-- [2026-12-24 02:00 PM Johnny Chu - Chu Hoàng Anh] BL-30 — chủ chốt giờ chờ QR: mặc định 24 giờ, cấu hình được -->
+Còn mở: tên mã lỗi U30-06/07/11.
 
 ---
 
