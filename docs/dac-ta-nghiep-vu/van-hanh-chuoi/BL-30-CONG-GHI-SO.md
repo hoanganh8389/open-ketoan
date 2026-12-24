@@ -46,7 +46,14 @@ Không gộp thành một cờ. `pending`, `closed`, `received`, `unchanged` kh�
 
 Một hàm `storeDayGate` trong thư mục Kernel mới `store-day` (đề xuất, chưa tách: `packages/kernel/src/modules/store-day/`). `postDocumentInner` gọi nó **một lần**, trước bước định khoản.
 
-**Phạm vi.** Chứng từ thuộc phạm vi khi đơn vị bật phạm vi nghiêm cho chi nhánh đó, và `docKey` mang tiền tố nguồn trong phạm vi (mặc định `pos:`). Không có dòng phạm vi ⇒ cổng không làm gì. **Mặc định: tắt cho mọi đơn vị**, nên không đổi hành vi hiện hành.
+**Phạm vi** theo chính sách chủ chốt 24/12 ([STORE-DAY §7](STORE-DAY.md)):
+- **Một cờ** (dòng 1): chế độ ghi sổ POS `bizcity.pos.posting_mode` = chốt ngày (mặc định bật). Kernel không đọc thẳng cài đặt của POS. App đăng ký một hàm xác định phạm vi; **chưa đăng ký thì cổng không làm gì**.
+- Trong phạm vi: chứng từ `pos:` của chi nhánh không nằm trong danh sách cửa hàng ghi ngay.
+- **Ngoài cổng, ghi ngay như hiện hành** (dòng 3, 4, 7, 10):
+  - đơn ghi nợ (tổng thanh toán nhỏ hơn tổng tiền) và thu nợ tại quầy (`customer_payment`);
+  - chứng từ của ngày **đã đóng** (bill đến muộn, đơn mất mạng gửi bù): ghi ngay, đồng thời thêm lần kiểm mới và bắt đánh giá lại ngày đó (U30-05);
+  - cửa hàng ngoại lệ ghi ngay: vẫn đóng ngày (kiểm), không qua lần chuyển.
+- Kernel tự nhận ra các ngoại lệ trên từ nội dung chứng từ và trạng thái ngày, không tin cờ do nguồn tự khai.
 
 **Ngày kinh doanh** = phần ngày của `docDate` mà nguồn gửi. Mốc cắt ngày theo chi nhánh (chủ chốt 21/12) do nguồn áp khi lập chứng từ (L1-C18). Kernel không tự suy từ đồng hồ máy chủ.
 
@@ -54,7 +61,8 @@ Một hàm `storeDayGate` trong thư mục Kernel mới `store-day` (đề xuấ
 |---|---|---|---|
 | Không có lần chuyển hợp lệ | nhận (G2, G3, G4, G6, G8) | giữ `pending`, `error_code = SD-HOLD`, lý do | không đổi |
 | Không có lần chuyển hợp lệ | ghi (G1, G5, G7, gọi thẳng `post`) | từ chối `STORE_DAY_TRANSFER_REQUIRED` (409), đủ `code / message / hint / help_code` | không đổi |
-| Ngày đã đóng, chứng từ mới hoặc phiên bản mới tới | nhận | giữ `pending`; ngày chuyển sang **cần kiểm lại** (thêm lần kiểm, giữ lần cũ, U30-05); lần chuyển chưa xong bị dừng | không đổi |
+| Ngày đã đóng, chứng từ mới hoặc phiên bản mới tới (dòng 4) | nhận / ghi | **ghi ngay**; ngày chuyển sang **cần kiểm lại** (thêm lần kiểm, giữ lần cũ, U30-05); lần chuyển chưa xong bị dừng | ghi một lần |
+| Đơn ghi nợ, thu nợ tại quầy (dòng 3) | nhận / ghi | ghi ngay như hiện hành; vẫn là nguồn của ngày khi kiểm | ghi một lần |
 | Có lần chuyển, nhưng phiên bản chứng từ khác phiên bản đã khoá | ghi | từ chối `STORE_DAY_VERSION_STALE` | không đổi |
 | Có lần chuyển, nhưng ngày đã mở lại / cần kiểm lại / `rev` lệch | ghi | từ chối `STORE_DAY_DECISION_STALE` | không đổi |
 | Có lần chuyển hợp lệ, đúng tenant × chi nhánh × ngày × phiên bản | ghi | cho qua; trong **cùng giao dịch** đánh dấu chứng từ đã ghi thuộc lần chuyển | ghi một lần |
@@ -96,31 +104,36 @@ Lane 2 (Võ Hoàng, STORE-DAY-RT / BH31) đọc qua API, không đọc bảng. C
 | Danh sách chứng từ | `docs.pending[]`, `docs.posted[]`, `docs.error[]` của ngày |
 | Tra lại khi mất kết nối | `GET` theo mã lần chuyển; `POST` cùng mã idempotency trả lại đúng lần chuyển đã có |
 
-Lane 2 sửa `chotNgay` (G5) để coi `pending` là chờ, không phải `da-ghi`. Hai việc khớp nhau: khi phạm vi nghiêm bật, Kernel trả `pending` cho POS, và chỉ lần chuyển mới ghi.
+Lane 2 sửa `chotNgay` (G5) để coi `pending` là chờ, không phải `da-ghi`, rồi gọi lần chuyển thay vì nộp từng chứng từ. Hai việc khớp nhau: khi phạm vi được đăng ký, Kernel trả `pending` cho POS, và chỉ lần chuyển mới ghi.
 
 ## 7. Câu hỏi chờ chủ quyết
 
-Không tự chọn bằng mã. Các câu khác ở ERP10K §8.1 vẫn mở. Khi chưa có câu trả lời, mã dùng **mặc định tạm** dưới đây, và mặc định đó không đổi hành vi hiện hành.
+Chủ đã chốt 24/12 phần lớn ma trận ([STORE-DAY §7](STORE-DAY.md)); thiết kế ở §3 theo đúng các dòng đó. Còn mở, không tự chọn bằng mã:
 
 | # | Câu hỏi | Mặc định tạm trong mã | Phương án |
 |---|---|---|---|
-| Q-G1 (C1) | Một nguồn cờ: phạm vi nghiêm ở Kernel, `bizcity.pos.posting_mode` (POS, mặc định chốt ngày) và `close_day_enabled` (BA-G3-1, mặc định tắt) hội tụ thế nào? | Phạm vi nghiêm là bảng riêng, **mặc định tắt**; hai cờ POS giữ nguyên | (a) phạm vi nghiêm là nguồn duy nhất, POS đọc theo; (b) bật theo `posting_mode` |
-| Q-G2 (A3, A4, B1, C2) | Trong phạm vi nghiêm, đơn ghi nợ, thu nợ tại quầy, bill đến muộn và cửa hàng ngoại lệ có qua cổng không? | **Có**: chủ dự án giao 24/12: "trong phạm vi strict không cho ghi trước cổng". Ngoài phạm vi nghiêm, luật docs/68 giữ nguyên | (a) có; (b) miễn một số loại (nêu loại) |
-| Q-G3 (D3) | Ai cấp và chạy lần chuyển? | `documents:write` (quyền ghi ở ACC14) | (a) `documents:write`; (b) quyền mới `accounting:store-day-transfer` |
-| Q-G4 | Mã lỗi (BL-30-UAT §4.4) | `STORE_DAY_TRANSFER_REQUIRED`, `STORE_DAY_VERSION_STALE`, `STORE_DAY_DECISION_STALE`, mã giữ `SD-HOLD` | đổi tên khi chủ chốt |
-| Q-G5 (A6, A8) | Nguồn kỳ vọng quầy × ca × hình thức lấy ở đâu khi chưa có BL-08 mức quầy? | Không có nguồn kỳ vọng ⇒ nguồn **thiếu**, không đóng được (U30-12) | chờ BL-08 (lane 4) |
+| Q-G3 | Ai cấp và chạy lần chuyển sổ? | `documents:write` (quyền ghi ở ACC14) | (a) `documents:write`; (b) quyền mới `accounting:store-day-transfer` |
+| Q-G4 | Tên mã lỗi (BL-30-UAT §4 câu 4) | `STORE_DAY_TRANSFER_REQUIRED`, `STORE_DAY_VERSION_STALE`, `STORE_DAY_DECISION_STALE`, mã giữ `SD-HOLD` | đổi tên khi chủ chốt |
+| Q-G5 | Nguồn kỳ vọng quầy × ca × hình thức khi chưa có BL-08 mức quầy | không có nguồn kỳ vọng ⇒ nguồn **thiếu**, không đóng được (U30-12) | chờ BL-08 (lane 4) |
+| Q-G6 | "Đơn ghi nợ" ở Kernel = phiếu bán có tổng thanh toán nhỏ hơn tổng tiền | như cột trái | (a) như vậy; (b) nguồn gắn dấu riêng |
+| — | Số giờ chờ QR (STORE-DAY §7 dòng 6) | không áp ở cổng (cổng không đọc QR) | chủ chốt |
 
 ## 8. Chia bước (thắng nhỏ)
 
 | Bước | Người dùng có gì | Chặn bởi |
 |---|---|---|
-| S1 | Cổng ở Kernel, mặc định tắt; bật phạm vi nghiêm cho một chi nhánh thì ACC14, API, tự ghi đều không ghi được trước lần chuyển | nhường tạm hai tệp (mục 9) |
+| S1 | Cổng ở Kernel. Khi app đăng ký phạm vi, ACC14, API, tự ghi đều không ghi được chứng từ POS trước lần chuyển; ghi nợ, thu nợ, bill đến muộn vẫn ghi ngay | nhường tạm hai tệp (mục 9) |
 | S2 | Ngày, lần chuyển, chạy lần chuyển, tra lại theo mã; đối soát sau ghi | S1 |
 | S3 | Đóng / mở lại qua API theo mô hình BL-30; nguồn qua cổng `StoreDaySourcePort` | S2; nguồn thật chờ BL-08 |
 | S4 | Ca U30-01…16 và ca xuyên suốt ở API + PostgreSQL thật | S1–S3; U30-03/16 chờ chính sách QR |
 | S5 | Failure Ledger + Silk: kiểm bài học sẵn có, nâng Silk có sẵn, không tạo trùng | S4 |
 
-Không bật thật cho đơn vị nào trước khi BL-08 (mức quầy) và BL-18 có bằng chứng (BL-30-UAT §1).
+**Thứ tự bật** (cờ mặc định bật, nên phải đủ chuỗi rồi mới đăng ký phạm vi):
+1. S1 + S2 vào `main`, chưa đăng ký phạm vi: không đổi hành vi.
+2. Lane 2 đổi `chotNgay` sang gọi lần chuyển (G5) và coi `pending` là chờ.
+3. Đăng ký phạm vi theo cờ POS. Nếu đăng ký trước bước 2, POS chốt ngày sẽ bị cổng giữ, mà `chotNgay` cũ lại đánh dấu `da-ghi`.
+
+Không bật đóng ngày thật trước khi BL-08 (mức quầy) và BL-18 có bằng chứng (BL-30-UAT §1).
 
 ## 9. Phụ thuộc tệp (xin nhường tạm)
 
