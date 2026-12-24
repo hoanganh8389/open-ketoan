@@ -1,5 +1,5 @@
 # Việc đang có người nhận (giữ chỗ)
-<!-- [2026-12-24 07:47 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1 D7 — trả chỗ: D7 xong (feat/yc-l1-bl23-1-d7): runCoreAction chuyển ghế cho lõi, nạp gói mẫu băm ghế vào khoá; ca G5 3/3 -->
+<!-- [2026-12-24 07:47 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1-D7 — trả chỗ: D7 xong (feat/yc-l1-bl23-1-d7): runCoreAction chuyển ghế cho lõi, nạp gói mẫu băm ghế vào khoá; ca G5 3/3 -->
 <!-- [2026-12-24 08:25 PM Johnny Chu - Chu Hoàng Anh] BL-30-HOITU-2 — trả chỗ (docs/bl-30-hoi-tu-giao-hoang): quyết định giao BA-G3-1 cho Hoàng ghi vào BL-30-HOI-TU-LANE-2.md §3 và §8 trong PR này -->
 <!-- [2026-12-24 08:05 PM Johnny Chu - Chu Hoàng Anh] BL-30-HOITU — trả chỗ (docs/bl-30-hoi-tu-lane-2): tài liệu hội tụ BL-30-HOI-TU-LANE-2.md, STORE-DAY §7 dòng 15 và lời trỏ trong BL-30-BAN-GIAO-LANE-2.md vào main cùng PR này -->
 <!-- [2026-12-24 08:50 PM Johnny Chu - Chu Hoàng Anh] BL-30-CHT — trả chỗ (feat/bl-30-cua-hang-truong): #2687 đã merge vào main (32d0bd49) — API Store Day nhận branchCode, áp phạm vi chi nhánh; cửa hàng trưởng là vai trò đơn vị ở HT12 (STORE-DAY §7 dòng 14) -->
