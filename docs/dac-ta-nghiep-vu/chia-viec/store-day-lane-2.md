@@ -82,6 +82,11 @@ Các số TT chỉ dùng trong tài liệu. Chưa đăng ký mã mới trên sco
 | 11 | Cùng loại sale ở đơn vị dùng chính sách khác | Thao tác theo chính sách máy chủ. Không áp Store Day cho toàn ERP | Hồi quy |
 | 12 | Chưa đóng ngày nhưng gọi trực tiếp lệnh ghi hoặc duyệt lại ACC14 | Máy chủ từ chối, sổ không đổi. Web hiển thị lý do và bước tiếp theo | Tích hợp bắt buộc |
 
+## 5b. Bản đồ S0 Store Day realtime (24/12)
+<!-- [2026-12-24 02:38 PM Võ Hoàng] STORE-DAY-RT — trỏ sang bản đồ S0 (đóng góp) -->
+
+Luồng chủ dự án chốt 24/12: chứng từ vào ACC14 ngay ở trạng thái chờ, chốt Store Day khớp mới ghi Nợ/Có. Các đường ghi sổ phải chặn ở Kernel, phần đã đúng / lệch / ai sửa và câu cần chốt: [store-day-rt-s0.md](store-day-rt-s0.md).
+
 ## 6. Bàn giao và bằng chứng
 
 - [ ] Đọc CACH-LAM.md, chạy `node docs/dac-ta-nghiep-vu/chia-viec/scoreboard.mjs --lane 2`, xác nhận phạm vi với chủ việc trước khi nhận phần thay đổi.

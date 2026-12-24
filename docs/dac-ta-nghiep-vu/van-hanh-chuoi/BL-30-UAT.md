@@ -88,7 +88,8 @@ Mã lỗi đang dùng (nháp, chờ §4.4): `SOURCE_MISSING` · `CHECK_BLOCKING`
 ## 4. Chờ chủ quyết (không tự chọn)
 
 <!-- [2026-12-24 01:56 PM Johnny Chu - Chu Hoàng Anh] BL-30 — chủ chốt ma trận chính sách Store Day 24/12 (10 điểm); giờ chờ QR chưa chốt -->
-**Chủ đã chốt 24/12/2026** câu 1, 2, 3, 5: xem [STORE-DAY §7](STORE-DAY.md). Câu 1 còn thiếu số giờ chờ QR. **Còn mở: câu 4** (tên mã lỗi).
+<!-- [2026-12-24 02:00 PM Johnny Chu - Chu Hoàng Anh] BL-30 — chủ chốt giờ chờ QR: mặc định 24 giờ, cấu hình được -->
+**Chủ đã chốt 24/12/2026** câu 1, 2, 3, 5: xem [STORE-DAY §7](STORE-DAY.md). Câu 1: giờ chờ QR mặc định 24 giờ, cấu hình được. **Còn mở: câu 4** (tên mã lỗi).
 
 1. Chính sách đóng khi tiền QR còn trong hạn (U30-03): cho đóng kèm cờ `chờ`, hay giữ.
 2. Ai có quyền mở lại ngày (U30-06) và có cần hai người không.

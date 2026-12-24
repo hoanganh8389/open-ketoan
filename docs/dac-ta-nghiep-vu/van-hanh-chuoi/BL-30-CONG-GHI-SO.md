@@ -72,7 +72,7 @@ Kiểm khoá kỳ (ACC2), chống trùng lần thu (BL-03) và đảo bút toán
 
 ## 4. Lần chuyển sổ
 
-Một migration Kernel `0270_store_day_cong_ghi_so.sql` (số giữ chỗ; main và dev đang lệch số 0267 / 0268). Ba bảng, không chạm bảng sổ:
+Một migration Kernel `0268_store_day_cong_ghi_so.sql` (số giữ chỗ; main và dev đang lệch số 0267 / 0268). Ba bảng, không chạm bảng sổ:
 
 - **Ngày**: tenant × chi nhánh × ngày kinh doanh, `trang_thai`, `rev`, `can_kiem_lai`, lịch sử lần kiểm và quyết định (lưu đúng bản ghi `DayRecord` của mô hình BL-30).
 - **Lần chuyển**: mã lần chuyển, ngày, `rev` quyết định, người cấp, lúc cấp, trạng thái, số phải ghi / đã ghi / lỗi, `doi_soat_luc`. Khoá duy nhất (tenant, chi nhánh, ngày, `rev`) ⇒ hai người chuyển cùng lúc chỉ ra **một** lần chuyển.
@@ -103,6 +103,9 @@ Lane 2 (Võ Hoàng, STORE-DAY-RT / BH31) đọc qua API, không đọc bảng. C
 | Mã lần chuyển và kết quả | `transfer.id`, `status`, `total`, `posted`, `failed`, `pending`, `reconciledAt` |
 | Danh sách chứng từ | `docs.pending[]`, `docs.posted[]`, `docs.error[]` của ngày |
 | Tra lại khi mất kết nối | `GET` theo mã lần chuyển; `POST` cùng mã idempotency trả lại đúng lần chuyển đã có |
+| Ngày lớn | `POST …/transfer` nhận `limit` (1–500): ghi tối đa n chứng từ mỗi lượt, giao dịch ngắn; còn `pending` > 0 thì gọi lại. Chứng từ lỗi thử lại sau chứng từ chờ. `status` = `ghi-mot-phan` khi còn chờ hoặc còn lỗi; chỉ `da-ghi-du` khi đủ từng chứng từ |
+
+Đường dẫn: `GET /api/v1/ke-toan/store-day?branch&date`, `POST …/store-day/close` (`branch`, `date`, `expectedRev`, `watermark`), `POST …/store-day/reopen` (`expectedRev`, `reason`), `POST …/store-day/transfer` (`run`, `limit`), `GET …/store-day/transfer/:id`. Lý do bị chặn nằm ở `error.details.storeDay`.
 
 Lane 2 sửa `chotNgay` (G5) để coi `pending` là chờ, không phải `da-ghi`, rồi gọi lần chuyển thay vì nộp từng chứng từ. Hai việc khớp nhau: khi phạm vi được đăng ký, Kernel trả `pending` cho POS, và chỉ lần chuyển mới ghi.
 
@@ -140,7 +143,7 @@ Không bật đóng ngày thật trước khi BL-08 (mức quầy) và BL-18 có
 | Tệp | Dòng giữ | Xin gì |
 |---|---|---|
 | `packages/kernel/src/modules/documents/document.service.ts` | PHASE-044 B3–B11 (khanhtd) | một lời gọi cổng trước bước định khoản, cờ `preview` ở ba chỗ xem trước |
-| `apps/api/src/app.ts` | HT12-CHUAN + KHUNG-ERP (Nguyễn Văn Thủy) | một dòng gắn route Store Day |
+| `apps/api/src/phan-he/ke-toan/index.ts` | HT12-CHUAN + KHUNG-ERP (Nguyễn Văn Thủy) | một dòng import + một mục trong danh sách route (gắn route Store Day vào phân hệ kế toán; không đụng `app.ts`) |
 | `modules/pos/api/ghi-so.ts` | STORE-DAY-RT (Võ Hoàng) | **không sửa**; Lane 2 sửa G5 |
 
 ## 10. Bằng chứng
