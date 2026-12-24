@@ -17,9 +17,11 @@ registerDocumentType('manual_journal', { read: 'ke-toan:journal-entry-read', cre
 import { hangShopRoutes } from './hang-shop.js';
 // [2026-12-15 05:00 PM kiennt] NT-DM-029 + NT-KT-001 — chi phí chưa gắn đơn vị, phân bổ chi phí chung xuống shop (màn ACC11) (đóng góp)
 import { phanBoChiPhiRoutes } from './phan-bo-chi-phi.js';
+// [2026-12-24 05:20 AM Nguyễn Văn Thủy] L3-01 BL-10 — bù trừ công nợ nội bộ có biên bản; bảng vốn, giá vốn, chi phí, nghĩa vụ nội bộ (đóng góp)
+import { vonNoiBoRoutes } from './von-noi-bo.js';
 
 export const keToan: ApiModule = {
   key: 'ke-toan', label: 'Kế toán',
-  routes: [...LEDGER, voucherRoutes, closingRoutes, debtConfirmationRoutes, dimensionReportRoutes, planningRoutes, hangShopRoutes, phanBoChiPhiRoutes],
+  routes: [...LEDGER, voucherRoutes, closingRoutes, debtConfirmationRoutes, dimensionReportRoutes, planningRoutes, hangShopRoutes, phanBoChiPhiRoutes, vonNoiBoRoutes],
   includes: ['kho', 'ban-hang', 'tai-san', 'thue', 'quy'],
 };

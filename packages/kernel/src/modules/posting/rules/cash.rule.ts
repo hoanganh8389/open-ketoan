@@ -1,4 +1,6 @@
 // @bizcity-layer K kernel/posting
+// [2026-12-24 05:01 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt S048-20 trả nợ nội bộ (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+// [2026-12-24 05:01 AM Nguyễn Văn Thủy] S048-20 — sửa chú thích cũ: tài khoản chuyển tiền khác đơn vị theo mục đích (cấp tiền / trả nợ), không theo lý do (đóng góp)
 // [2026-10-29 10:24 PM Johnny Chu - Chu Hoàng Anh] INIT — khởi tạo Bizcity Core Framework: sổ cái chỉ thêm, cửa nạp sự việc, CANON, hợp đồng, bộ kiểm chuẩn.
 // [2026-10-30 09:58 AM Johnny Chu - Chu Hoàng Anh] PHASE-002 — nhãn lớp @bizcity-layer, đồ thị phụ thuộc mốc, bản nháp API module-sdk.
 // [2026-11-01 04:39 PM Johnny Chu - Chu Hoàng Anh] PHASE-010 — dời từ apps/api/src/modules/posting/rules/cash.rule.ts sang packages/kernel (@bizcity/kernel, D010-7 chặng 3); import Platform qua @bizcity/platform
@@ -12,12 +14,13 @@
  *     Qua tiền đang chuyển (cùng đơn vị hạch toán, mặc định):
  *       Nơi chuyển: Nợ 11319 (đối tượng nơi nhận) / Có TK tiền phía chuyển
  *       Nơi nhận:   Nợ TK tiền phía nhận / Có 11319 (đối tượng nơi chuyển)
- *       (lý do chi có TK đối ứng khác 13681 / 33681 thì dùng TK đó thay cho 11319)
- *     Cấp tiền nội bộ (khác đơn vị hạch toán, mặc định; hoặc lý do thu có TK đối ứng 33681):
- *       Nơi chuyển: Nợ 13681 phải thu nội bộ (nơi nhận) / Có TK tiền;  Nơi nhận: Nợ TK tiền / Có 33681 phải trả nội bộ (nơi chuyển)
- *     Trả nợ nội bộ (lý do thu có TK đối ứng 13681 — TBNH "Thu tiền BH các CN khác"; hoặc lý do chi đối ứng 33681):
- *       Nơi chuyển: Nợ 33681 phải trả nội bộ (nơi nhận) / Có TK tiền;  Nơi nhận: Nợ TK tiền / Có 13681 phải thu nội bộ (nơi chuyển)
- *     Lý do thu có TK đối ứng khác (1311, 13888…): chưa có cách hạch toán phía chuyển cho cân → lỗi định khoản, chờ kế toán.
+ *     Khác đơn vị công nợ nội bộ — tài khoản theo MỤC ĐÍCH của phiếu (internalPurpose, PHASE-048 · 24 §2), không theo lý do:
+ *       Cấp tiền (funding, hoặc không gửi — như trước):
+ *         Nơi chuyển: Nợ 13681 phải thu nội bộ (nơi nhận) / Có TK tiền;  Nơi nhận: Nợ TK tiền / Có 33681 phải trả nội bộ (nơi chuyển)
+ *       Trả nợ nội bộ đang có (settlement):
+ *         Nơi chuyển: Nợ 33681 phải trả nội bộ (nơi nhận) / Có TK tiền;  Nơi nhận: Nợ TK tiền / Có 13681 phải thu nội bộ (nơi chuyển)
+ *     Lý do chi / thu (kể cả TBNH "Thu tiền BH các CN khác") chỉ là nhãn, không đổi tài khoản (nghiệp vụ 24 §4). Cùng đơn vị: mục đích
+ *     không đổi gì, vẫn qua tiền đang chuyển.
  *   Cùng chi nhánh (nộp tiền quỹ vào ngân hàng, rút tiền…): Nợ TK tiền phía nhận / Có TK tiền phía chuyển.
  *
  * Thu tiền khách hàng (lý do mặc định: thu tiền khách hàng; TK đối ứng = lý do.counter_account → "receivable"):
@@ -37,7 +40,7 @@ import { Errors } from '@bizcity/platform/core/errors';
 import { EntryBuilder } from '../entry-builder.js';
 import type { RuleContext } from './sale.rule.js';
 import type { PostingPart } from './stock.rule.js';
-import { assertUnitResolved } from '../internal-unit.js'; import { companySide, shopMoneyAccount } from '../company-receipt.js'; // [2026-12-20 11:56 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-21: 13681 gắn nơi nhận tiền, thêm phía công ty
+import { assertUnitResolved, internalTransferPair } from '../internal-unit.js'; import { companySide, shopMoneyAccount } from '../company-receipt.js'; // [2026-12-20 11:56 AM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-21: 13681 gắn nơi nhận tiền, thêm phía công ty
 function cashAccount(ctx: RuleContext, methodCode: string): string {
   const { account, isReceivable } = ctx.resolver.paymentAccount(methodCode);
   if (isReceivable) throw Errors.posting(`Hình thức ${methodCode} là ghi nợ, không phải tiền: không dùng cho phiếu tiền`);
@@ -58,13 +61,14 @@ export function buildCashTransferParts(doc: CashTransferDocument, ctx: RuleConte
     return [{ lines: new EntryBuilder().add({ part: 'payment', debitAccount: to, creditAccount: from, amount, description: 'Chuyển tiền nội bộ chi nhánh' }).toLines() }];
   }
 
-  // [2026-11-15 Nguyễn Văn Thủy] TK trung gian theo Quy tắc hạch toán, lý do không đổi tài khoản (đóng góp)
+  // [2026-11-15 05:01 PM Nguyễn Văn Thủy] HACH-TOAN — TK trung gian theo Quy tắc hạch toán, lý do không đổi tài khoản (đóng góp)
   // Cùng đơn vị hạch toán: qua tiền đang chuyển; khác đơn vị: phải thu nội bộ (nơi chuyển) / phải trả nội bộ (nơi nhận).
   // [2026-12-19 07:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: chưa phân loại được đơn vị công nợ nội bộ (chính sách mapping) → không ghi bút toán suy đoán, sự việc chờ định khoản lại
   assertUnitResolved(b.unitDecision, doc.branchCode, doc.toBranchCode);
+  // [2026-12-24 05:01 AM Nguyễn Văn Thủy] S048-20 — trả nợ nội bộ (internalPurpose = settlement): bên trả Nợ phải trả, bên nhận Có phải thu; không gửi = cấp tiền như cũ (đóng góp)
   const pair: [string, string] = b.sameAccountingUnit
     ? [resolver.defaultAccount('cash_in_transit', 'tài khoản tiền đang chuyển giữa các chi nhánh'), resolver.defaultAccount('cash_in_transit', 'tài khoản tiền đang chuyển giữa các chi nhánh')]
-    : [resolver.defaultAccount('internal_receivable', 'tài khoản phải thu nội bộ'), resolver.defaultAccount('internal_payable', 'tài khoản phải trả nội bộ')];
+    : internalTransferPair(resolver, doc.internalPurpose);
   resolver.assertComplete();
 
   const parts: PostingPart[] = [

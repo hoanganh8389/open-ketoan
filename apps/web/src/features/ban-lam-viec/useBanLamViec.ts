@@ -13,9 +13,9 @@ import { api } from '@/lib/api';
 export type MucViec = 'error' | 'warning' | 'info';
 export interface Viec { key: string; label: string; count: number; level: MucViec; openAt: string; area: string; oldest?: string | null; amount?: number }
 export interface Ghe { id: string; role: string; roleLabel: string; place: { type: string; id?: string }; placeCode: string | null; selectable: boolean; reason: string | null }
-interface KhoiBan { key: string; kind: string; titleKey: string; state: string; reason: string | null }
+export interface KhoiBan { key: string; kind: string; titleKey: string; state: string; reason: string | null; required?: boolean; money?: boolean }
 export type TrangThaiBan = 'ok' | 'no_seat' | 'missing' | 'ambiguous';
-interface MoBan { seats: Ghe[]; current: string | null; issue: string | null; desk: { state: TrangThaiBan; reason: string | null; blocks: KhoiBan[] } }
+interface MoBan { seats: Ghe[]; current: string | null; issue: string | null; desk: { state: TrangThaiBan; reason: string | null; version?: number; blocks: KhoiBan[] }; hidden?: string[] }
 interface DocKhoi { state: string; reason: string | null; rows: Omit<Viec, 'key'>[] }
 
 export const LY_DO_BAN: Record<Exclude<TrangThaiBan, 'ok'>, string> = {
@@ -26,10 +26,11 @@ export const LY_DO_BAN: Record<Exclude<TrangThaiBan, 'ok'>, string> = {
 const RANK: Record<MucViec, number> = { error: 0, warning: 1, info: 2 };
 
 export function useBanLamViec(cn: string) {
-  const ban = useQuery({ queryKey: ['workspace-open'], queryFn: () => api.get<MoBan>('/api/v1/workspace'), staleTime: 60_000, retry: false });
+  // [2026-12-23 09:30 PM Nguyễn Văn Thủy] BL-25 — đọc bàn đã áp mẫu của vai + khối tôi ẩn (GET /api/v1/ban-lam-viec, cùng khuôn GET /api/v1/workspace của lõi) (đóng góp)
+  const ban = useQuery({ queryKey: ['workspace-open'], queryFn: () => api.get<MoBan>('/api/v1/ban-lam-viec'), staleTime: 60_000, retry: false });
   const ghe = (cn && ban.data?.seats.find((s) => s.selectable && s.placeCode === cn)?.id) || ban.data?.current || null;
   const khac = !!ghe && ghe !== ban.data?.current;
-  const banGhe = useQuery({ queryKey: ['workspace-open', ghe], enabled: khac, queryFn: () => api.get<MoBan>('/api/v1/workspace', { seat: ghe! }), staleTime: 60_000, retry: false });
+  const banGhe = useQuery({ queryKey: ['workspace-open', ghe], enabled: khac, queryFn: () => api.get<MoBan>('/api/v1/ban-lam-viec', { seat: ghe! }), staleTime: 60_000, retry: false });
   const moBan = khac ? banGhe.data : ban.data;
   const khoi = (moBan?.desk.blocks ?? []).filter((b) => b.kind === 'alerts' && b.state === 'ok');
   const doc = useQueries({ queries: khoi.map((b) => ({ queryKey: ['workspace-block', ghe, b.key], enabled: !!ghe, staleTime: 60_000, retry: false,
@@ -41,5 +42,6 @@ export function useBanLamViec(cn: string) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   [moc]);
   const lamMoi = () => { void ban.refetch(); if (khac) void banGhe.refetch(); doc.forEach((q) => void q.refetch()); };
-  return { loading: ban.isLoading, error: ban.error, state: moBan?.desk.state ?? null, ghe: moBan?.seats.find((s) => s.id === ghe) ?? null, viec, lamMoi };
+  return { loading: ban.isLoading, error: ban.error, state: moBan?.desk.state ?? null, ghe: moBan?.seats.find((s) => s.id === ghe) ?? null, viec, lamMoi,
+    khoi: moBan?.desk.blocks ?? [], an: moBan?.hidden ?? [], phienBan: moBan?.desk.version ?? null };
 }

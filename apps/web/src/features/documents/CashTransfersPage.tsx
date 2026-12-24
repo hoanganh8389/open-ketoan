@@ -25,6 +25,9 @@ import { DocumentDetail } from './DocumentDetail';
 import { PrintButton } from '@/components/print';
 import { useBankAccounts } from '../catalog/BankAccountsPage';
 import { CASH_TRANSFER_TEMPLATES, type CashTransferSheet } from './CashTransferPrint';
+// [2026-12-24 07:05 AM Nguyễn Văn Thủy] S048-20 — nút + Thêm lập phiếu chuyển tiền nội bộ (Cấp vốn / Trả nợ nội bộ); nút theo actions màn quy.cn-phieu-chuyen-tien (đóng góp)
+import { useScreenActions } from '@/lib/screenActions';
+import { PhieuChuyenTienForm } from './PhieuChuyenTienForm';
 
 type Receipt = 'waiting' | 'confirmed' | 'invalid' | 'source';
 interface Row {
@@ -52,6 +55,8 @@ export function CashTransfersPage() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const nb = useNutBang();
+  const nut = useScreenActions('quy.cn-phieu-chuyen-tien');
+  const [lap, setLap] = useState(false);
 
   const q = useQuery({
     queryKey: ['cash-transfers', f, tab],
@@ -118,6 +123,7 @@ export function CashTransfersPage() {
       />
       <div className="card" style={{ padding: 0 }}>
         <ThanhDanhSach huongDan="phieu-chuyen-tien"
+          them={nut.create ? { chinh: { key: 'ct', label: 'Thêm', onClick: () => { setNotice(null); setLap(true); } }, luaChon: [] } : undefined}
           ky={{ from: f.from, to: f.to, onChange: (from, to) => set({ from, to }) }}
           chiNhanh={{ value: f.branchCodes, onChange: (branchCodes) => set({ branchCodes }) }}
           lamMoi={() => void q.refetch()}
@@ -140,6 +146,7 @@ export function CashTransfersPage() {
         )}
       </div>
       {openId && <DocumentDetail id={openId} onClose={() => setOpenId(null)} />}
+      {lap && <PhieuChuyenTienForm onClose={() => setLap(false)} onSaved={(docNo) => { setNotice(`Đã lập phiếu chuyển tiền ${docNo}.`); void qc.invalidateQueries({ queryKey: ['cash-transfers'] }); }} />}
     </>
   );
 }
