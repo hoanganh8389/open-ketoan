@@ -35,24 +35,24 @@ Lỗ còn lại:
 |---|---|---|
 | D1 | Một nguồn ghế: trạng thái và quyền của ghế lấy từ `openWorkspace` / `bindSeat` của lõi. App không tự tính lại ghế còn hạn, bị thu hồi hay chưa tới ngày. | kiểm toán G2: 0 nguồn ghế trùng |
 | D2 | `ghe-cua-toi` thêm trường `ghe` = id lõi (`seatIdOf`) cho mọi ghế, kể cả ghế chính. `id` cũ giữ nguyên (hợp đồng cũ không vỡ). Web gửi `x-bizcity-seat: <ghe>`. | ghế chính hiện là `chinh`, lõi không nhận |
-| D3 | Một chỗ chặn: hook `quyen-chi-nhanh`. Với yêu cầu ghi (không phải GET / HEAD) của người dùng có header ghế: (a) `bindSeat` của lõi, lỗi thì trả đúng mã lõi; (b) quyền của phiên chỉ còn quyền của ghế; (c) chi nhánh của yêu cầu, tính như hiện nay kể cả chi nhánh của bản ghi, phải nằm trong `branchCodes` của ghế. Ngoài ⇒ 403 `SEAT_OUT_OF_PLACE`. | phủ 270 action và 40 route một lần, không sửa từng handler |
-| D4 | Không có header ghế: theo cài đặt đơn vị `ghe.batBuocKhiGhi`. Tắt (mặc định lúc phát hành) thì giữ như hôm nay. Bật thì yêu cầu ghi của người dùng ⇒ 400 `SEAT_REQUIRED`. | bật dần, không vỡ client cũ |
+| D3 | Một chỗ chặn: hook `quyen-chi-nhanh`. Với yêu cầu ghi (không phải GET / HEAD) của người dùng có header ghế: (a) `bindSeat` của lõi, lỗi thì trả đúng mã lõi; (b) quyền của phiên chỉ còn quyền của ghế; (c) chi nhánh của yêu cầu, tính như hiện nay kể cả chi nhánh của bản ghi, phải nằm trong `branchCodes` của ghế. Ngoài ⇒ 403 `WS-OUT-OF-SCOPE` (mã có sẵn của lõi). | phủ 270 action và 40 route một lần, không sửa từng handler |
+| D4 | Không có header ghế: theo cài đặt đơn vị `bizcity.phan_quyen.ghe_bat_buoc_khi_ghi`. Tắt (mặc định lúc phát hành) thì giữ như hôm nay. Bật thì yêu cầu ghi của người dùng ⇒ 400 `WS-SEAT-REQUIRED`. | bật dần, không vỡ client cũ |
 | D5 | Khoá API, trợ lý, POS không có ghế: không áp D3, D4. Giữ như hôm nay. | lõi cũng không cho khoá dùng ghế |
 | D6 | Đọc, đếm việc, danh sách: không đổi, vẫn tính mọi ghế (đúng câu chữ YC). | YC-L1-BL23-1 |
 | D7 | Route riêng có `Idempotency-Key` đưa id ghế vào băm, như lõi làm với action: cùng khoá, khác ghế là yêu cầu khác. | WSF-1 |
 | D8 | Bước này chưa khai `seat:` cho action. Khai `seat:` buộc handler gọi `ctx.seat.require` / `workspaceWhere`, tức sửa 270 handler. D3 đạt cùng kết quả ở một chỗ. Action mới viết sau này khai `seat:` theo lõi. | lean, một chỗ |
-| D9 | Mỗi lần từ chối có đủ `code / message / hint`, nêu ghế và chi nhánh. Mã ghế lấy nguyên từ lõi: `SEAT_REQUIRED`, `SEAT_UNKNOWN`, `SEAT_REVOKED`, `SEAT_EXPIRED`, `SEAT_UPCOMING`, `SEAT_ROLE_INACTIVE`, `SEAT_SCOPE_UNSET`, `SEAT_SCOPE_MISSING`, `SCOPE_SOURCE_UNAVAILABLE`, `NOT_ALLOWED`, `PREVIEW_READ_ONLY`. Mã mới duy nhất: `SEAT_OUT_OF_PLACE`. | R-ERROR, không thêm bộ mã thứ hai |
+| D9 | Mỗi lần từ chối có đủ `code / message / hint`, nêu ghế và chi nhánh. Mã ghế lấy nguyên từ lõi, ở `details.reason`: `WS-SEAT-REQUIRED`, `WS-SEAT-UNKNOWN`, `WS-SEAT-REVOKED`, `WS-SEAT-EXPIRED`, `WS-SEAT-UPCOMING`, `WS-SEAT-ROLE-INACTIVE`, `WS-SEAT-SCOPE-UNSET`, `WS-SEAT-SCOPE-MISSING`, `WS-SCOPE-SOURCE-UNAVAILABLE`, `WS-NOT-ALLOWED`, `WS-PREVIEW-READ-ONLY`. Không thêm mã mới. | R-ERROR, không thêm bộ mã thứ hai |
 
 ## 3. Ca nghiệm thu (viết trước mã)
 
 | Ca | Nội dung | Loại |
 |---|---|---|
-| G1 | Người có ghế Thu ngân CN01 và Thu ngân CN02, gửi ghế CN01, lập phiếu thu CN02 ⇒ 403 `SEAT_OUT_OF_PLACE`. Gửi ghế CN02 ⇒ đạt. | API + CSDL |
-| G2 | Ghế không phải của người gọi (id ghế của người khác) ⇒ 403 `SEAT_UNKNOWN`. Không lộ ghế đó có hay không. | API |
-| G3 | Ghế hết hạn giữa chừng (sau khi mở màn, trước khi bấm lưu) ⇒ 403 `SEAT_EXPIRED`. Ghế bị thu hồi ⇒ `SEAT_REVOKED`. | API |
-| G4 | Ghế Kế toán CN01 (không có quyền chi) gửi phiếu chi CN01, dù người đó có quyền chi ở ghế khác ⇒ 403 `NOT_ALLOWED`. | API |
+| G1 | Người có ghế Thu ngân CN01 và Thu ngân CN02, gửi ghế CN01, lập phiếu thu CN02 ⇒ 403 `WS-OUT-OF-SCOPE` (mã có sẵn của lõi). Gửi ghế CN02 ⇒ đạt. | API + CSDL |
+| G2 | Ghế không phải của người gọi (id ghế của người khác) ⇒ 403 `WS-SEAT-UNKNOWN`. Không lộ ghế đó có hay không. | API |
+| G3 | Ghế hết hạn giữa chừng (sau khi mở màn, trước khi bấm lưu) ⇒ 403 `WS-SEAT-EXPIRED`. Ghế bị thu hồi ⇒ `WS-SEAT-REVOKED`. | API |
+| G4 | Ghế Kế toán CN01 (không có quyền chi) gửi phiếu chi CN01, dù người đó có quyền chi ở ghế khác ⇒ 403 `WS-NOT-ALLOWED`. | API |
 | G5 | Cùng `Idempotency-Key`, khác ghế ⇒ không trả lại phản hồi cũ. | API |
-| G6 | `ghe.batBuocKhiGhi` tắt, không header ⇒ như hôm nay. Bật ⇒ 400 `SEAT_REQUIRED`. Khoá API vẫn ghi được. | API |
+| G6 | `bizcity.phan_quyen.ghe_bat_buoc_khi_ghi` tắt, không header ⇒ như hôm nay. Bật ⇒ 400 `WS-SEAT-REQUIRED`. Khoá API vẫn ghi được. | API |
 | G7 | Đọc danh sách phiếu với header ghế CN01 vẫn thấy CN02 (D6). | API |
 | G8 | `ghe-cua-toi` trả `ghe` cho ghế chính. Gửi `ghe` đó ⇒ ghi được ở mọi chi nhánh vai trò chính mở. | API |
 
@@ -62,7 +62,7 @@ Gắn mã: UAT66, R13, WS-HK-01.
 
 - `apps/api/src/modules/access/quyen-chi-nhanh.ts`: D2, D3, D4. Tệp đang ở dòng HT12-CHUAN + KHUNG-ERP (Nguyễn Văn Thủy, `modules/access/**`) ⇒ xin nhường tạm, hoặc Thủy làm theo tài liệu này.
 - Một tệp test mới, đề xuất: `apps/api/test/yc-l1-bl23-1-mot-ghe.test.ts` (G1…G8).
-- Cài đặt `ghe.batBuocKhiGhi` trong registry cài đặt.
+- Cài đặt `bizcity.phan_quyen.ghe_bat_buoc_khi_ghi` đăng ký bằng `registerCoreSetting` ngay trong `quyen-chi-nhanh.ts`.
 - Không đổi lõi. Không đổi bảng.
 
 ## 5. Câu hỏi cho chủ dự án
@@ -72,7 +72,7 @@ Gắn mã: UAT66, R13, WS-HK-01.
 
 | Mã | Câu hỏi | Đề xuất (đã chốt) |
 |---|---|---|
-| Q-SEAT-1 | Bật `ghe.batBuocKhiGhi` mặc định từ bản nào? | tắt ở bản đầu; bật khi web lane 2 (H2-6) đã gửi header trên main |
+| Q-SEAT-1 | Bật `bizcity.phan_quyen.ghe_bat_buoc_khi_ghi` mặc định từ bản nào? | tắt ở bản đầu; bật khi web lane 2 (H2-6) đã gửi header trên main |
 | Q-SEAT-2 | Chủ đơn vị (vai trò quản trị) có phải chọn ghế khi ghi không? | có, ghế chính của họ mở mọi chi nhánh nên không vướng; một luật cho mọi người |
 | Q-SEAT-3 | Route quản trị hệ thống (`sites/provisioning`, `loi-he-thong`) có áp không? | không: các route này không gắn chi nhánh, chỉ áp quyền như hôm nay |
 | Q-SEAT-4 | Mã ca HT12 đang giữ `modules/access/**`: nhường tạm cho lane 1, hay Thủy làm? | nhường tạm một tệp `quyen-chi-nhanh.ts`, trả khi merge |
@@ -81,3 +81,17 @@ Gắn mã: UAT66, R13, WS-HK-01.
 
 - Lane 2: H2-6 gửi `x-bizcity-seat` = trường `ghe` (D2), không dùng `id`.
 - Lane 3, 4: không đổi khi cờ tắt. Khi cờ bật, mọi màn ghi phải đi qua phiên có ghế (H2).
+
+## 7. Kết quả mã
+
+<!-- [2026-12-24 04:25 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1 — mã xong: D1–D6, D8, D9; D7 để sau -->
+
+| Mục | Trạng thái |
+|---|---|
+| D1–D4, D6, D8, D9 | xong, trong `apps/api/src/modules/access/quyen-chi-nhanh.ts` (hàm `apGhe`, `chiGiuQuyenGhe`, trường `ghe` của `ghe-cua-toi`) |
+| D5 | xong: hook chỉ áp cho người dùng (`auth.kind === 'user'`) |
+| D7 | **chưa làm**: lệnh qua action của lõi đã đưa ghế vào băm idempotency (WSF-1). Route riêng của app chưa đưa ghế vào băm. Việc sau |
+| G1, G2, G3 (thu hồi, chưa tới ngày), G4, G6, G7, G8 | `apps/api/test/yc-l1-bl23-1-mot-ghe.test.ts` 7/7 đạt · LOCAL_ONLY |
+| G3 phần hết hạn giữa chừng, G5 | chưa có ca riêng trong app (G5 thuộc D7) |
+
+Mã ghế của lõi có tiền tố `WS-`. "Ngoài nơi của ghế" dùng mã `WS-OUT-OF-SCOPE` có sẵn của lõi, không thêm mã mới.

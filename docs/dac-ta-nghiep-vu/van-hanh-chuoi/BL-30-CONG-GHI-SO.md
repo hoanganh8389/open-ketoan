@@ -72,7 +72,7 @@ Kiểm khoá kỳ (ACC2), chống trùng lần thu (BL-03) và đảo bút toán
 
 ## 4. Lần chuyển sổ
 
-Một migration Kernel `0268_store_day_cong_ghi_so.sql` (số giữ chỗ; main và dev đang lệch số 0267 / 0268). Ba bảng, không chạm bảng sổ:
+Một migration Kernel `0269_store_day_cong_ghi_so.sql` (đổi từ 0268 ngày 24/12, chủ dự án chốt: trùng số với `0268_bang_loai_tru_noi_bo.sql` vào main trước; NT-DM-033 chuyển sang 0270; tệp chạy lại an toàn — mọi lệnh `IF NOT EXISTS` / `DROP POLICY IF EXISTS`). Ba bảng, không chạm bảng sổ:
 
 - **Ngày**: tenant × chi nhánh × ngày kinh doanh, `trang_thai`, `rev`, `can_kiem_lai`, lịch sử lần kiểm và quyết định (lưu đúng bản ghi `DayRecord` của mô hình BL-30).
 - **Lần chuyển**: mã lần chuyển, ngày, `rev` quyết định, người cấp, lúc cấp, trạng thái, số phải ghi / đã ghi / lỗi, `doi_soat_luc`. Khoá duy nhất (tenant, chi nhánh, ngày, `rev`) ⇒ hai người chuyển cùng lúc chỉ ra **một** lần chuyển.
@@ -88,7 +88,7 @@ Phạm vi phiên bản: chứng từ nhận **sau** lần kiểm, hoặc phiên 
 |---|---|---|
 | Đóng ngày | `pos:close-day` | chủ chốt 21/12 (cửa hàng trưởng) |
 | Mở lại ngày | `pos:close-day-reopen` + lý do | chủ chốt 21/12 (kế toán trưởng) |
-| Cấp và chạy lần chuyển | `documents:write` (quyền ghi ở ACC14 hiện hành) | **đề xuất**, chờ chủ (Q-G3) |
+| Cấp và chạy lần chuyển | `documents:write` (quyền ghi ở ACC14 hiện hành) | chủ chốt 24/12 (Q-G3) |
 
 ## 6. Hợp đồng cho Lane 2 (`store-day-transfer@0-nhap`)
 
@@ -111,14 +111,17 @@ Lane 2 sửa `chotNgay` (G5) để coi `pending` là chờ, không phải `da-gh
 
 ## 7. Câu hỏi chờ chủ quyết
 
+<!-- [2026-12-24 06:15 PM Johnny Chu - Chu Hoàng Anh] BL-30 — chủ chốt Q-G3, Q-G4, Q-G6 ngày 24/12, giữ như mã -->
+Chủ chốt ngày 24/12: **Q-G3** giữ `documents:write`; **Q-G4** giữ nguyên tên mã lỗi; **Q-G6** giữ cách nhận đơn ghi nợ như mã (trả thiếu, hoặc trả bằng hình thức thanh toán ghi công nợ `is_receivable`, ví dụ `CONGNO`). Ba câu này không còn mở; mã không đổi.
+
 Chủ đã chốt 24/12 phần lớn ma trận ([STORE-DAY §7](STORE-DAY.md)); thiết kế ở §3 theo đúng các dòng đó. Còn mở, không tự chọn bằng mã:
 
 | # | Câu hỏi | Mặc định tạm trong mã | Phương án |
 |---|---|---|---|
-| Q-G3 | Ai cấp và chạy lần chuyển sổ? | `documents:write` (quyền ghi ở ACC14) | (a) `documents:write`; (b) quyền mới `accounting:store-day-transfer` |
-| Q-G4 | Tên mã lỗi (BL-30-UAT §4 câu 4) | `STORE_DAY_TRANSFER_REQUIRED`, `STORE_DAY_VERSION_STALE`, `STORE_DAY_DECISION_STALE`, mã giữ `SD-HOLD` | đổi tên khi chủ chốt |
+| Q-G3 | Ai cấp và chạy lần chuyển sổ? | `documents:write` (quyền ghi ở ACC14) | **đã chốt 24/12: (a) `documents:write`** |
+| Q-G4 | Tên mã lỗi (BL-30-UAT §4 câu 4) | `STORE_DAY_TRANSFER_REQUIRED`, `STORE_DAY_VERSION_STALE`, `STORE_DAY_DECISION_STALE`, mã giữ `SD-HOLD` | **đã chốt 24/12: giữ nguyên** |
 | Q-G5 | Nguồn kỳ vọng quầy × ca × hình thức khi chưa có BL-08 mức quầy | không có nguồn kỳ vọng ⇒ nguồn **thiếu**, không đóng được (U30-12) | chờ BL-08 (lane 4) |
-| Q-G6 | "Đơn ghi nợ" ở Kernel = phiếu bán có tổng thanh toán nhỏ hơn tổng tiền | như cột trái | (a) như vậy; (b) nguồn gắn dấu riêng |
+| Q-G6 | "Đơn ghi nợ" ở Kernel = phiếu bán trả thiếu, hoặc trả bằng hình thức thanh toán ghi công nợ (`payment_methods.is_receivable`, ví dụ `CONGNO`) | như cột trái | **đã chốt 24/12: như mã**, không cần nguồn gắn dấu riêng |
 | — | Số giờ chờ QR (STORE-DAY §7 dòng 6) | không áp ở cổng (cổng không đọc QR) | chủ chốt |
 
 ## 8. Chia bước (thắng nhỏ)

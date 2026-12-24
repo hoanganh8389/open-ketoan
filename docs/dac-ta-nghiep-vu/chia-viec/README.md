@@ -10,7 +10,7 @@ Chia 29 việc của [backlog](../van-hanh-chuoi/BACKLOG.md), cùng việc nền
 | 3 | Thuy2k (Nguyễn Văn Thủy) | Mua hàng, chuyển kho; công nợ, vốn, chi phí nội bộ; bán hàng, dòng tiền, QR; che giá (BL-13); không gian làm việc phần bàn làm việc (BL-25) và khung chứng từ (BL-27) | [lane 3](lane-3-thuy2k.md) |
 | 4 | TrongKien125 (kiennt) | Kiểm soát, ngoại lệ; tổ chức, phân quyền, công việc; khoá kỳ, BCTC tổng hợp; độ đủ dữ liệu, trạng thái hàng việc, nhật ký ghế | [lane 4](lane-4-trongkien125.md) |
 
-**Tiến độ và đánh giá của cả bốn lane: [SCOREBOARD.md](SCOREBOARD.md).** Hỏi tiến độ bằng ChatGPT hoặc Claude: [THEO-DOI.md](THEO-DOI.md).
+**Tiến độ và đánh giá của cả bốn lane: [SCOREBOARD.md](SCOREBOARD.md).** Hỏi tiến độ bằng ChatGPT hoặc Claude: [THEO-DOI.md](THEO-DOI.md). Điểm nghẽn và đường gỡ theo lane (ERP10K, 24/12): [GO-NGHEN-ERP10K.md](GO-NGHEN-ERP10K.md).
 
 ## Câu giao việc cho từng người
 
