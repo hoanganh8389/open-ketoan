@@ -63,7 +63,7 @@ Ba tệp **mới đỏ trên main** giữa `426c3e8c` và `5a171041` (đo trên 
 |---|---|---|
 | `apps/api/test/pos-chot-ngay.test.ts` | `permission denied for schema mod_pos` khi test đọc thẳng bảng module dưới vai `ketoan_app` | `64eb4aad4` POS ghi sổ sau chốt ngày (Nguyễn Văn Thủy) |
 | `apps/api/test/sdk-modules.contract.test.ts` | `pos.chot-ngay.detail` gọi không tham số trả 400 (C-4: GET không tham số phải 200) | `64eb4aad4` (như trên) |
-| `apps/api/test/kich-ban.test.ts` | đọc `apps/web/src/phan-he/dev/menu.ts` đã bị xoá | `e786e55cd` Phân quyền một nơi (Nguyễn Văn Thủy) |
+| `apps/api/test/kich-ban.test.ts` | đọc tệp menu của màn dev (apps/web/src/phan-he/dev/menu.ts) đã bị xoá | `e786e55cd` Phân quyền một nơi (Nguyễn Văn Thủy) |
 
 Danh sách đầy đủ ~89 tệp đỏ sẵn là nợ có từ trước; không quy về một PR. Khi CI chạy lại được, CI là nguồn chuẩn thay bảng này.
 
