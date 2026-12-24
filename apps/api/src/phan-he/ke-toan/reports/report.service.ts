@@ -25,7 +25,7 @@ import { cashBalances, cashItems, postingSummary, taxSummary, type PostingSummar
 import { cashFlow, cashJournal, purchaseJournal, salesJournal, voucherListing } from './journals.js';
 import { aging, expenseByDimension, profitByContract, type ExpenseGroup, agingByDue, debtByTerm } from './control-reports.js';
 import { debtByEmployee, debtByItem } from './debt-reports.js';
-import { loaiTruBaoCao, type SoLoaiTru } from '../loai-tru-noi-bo.js';
+import { lanHopNhatDaDuyet, loaiTruBaoCao, type CauHinhLoaiTru, type NguonLoaiTru, type SoLoaiTru } from '../loai-tru-noi-bo.js';
 
 /** Một dòng của báo cáo thuế ra / thuế vào. */
 /** Một dòng bảng kê thuế: một mặt hàng của hoá đơn (hoặc cả hoá đơn theo thuế suất khi cộng gộp — itemName = tên dòng đầu, itemCount = số dòng). */
@@ -115,7 +115,7 @@ export function cashColumnOf(direction: 'in' | 'out', counterAccounts: string): 
 const SO_KEYS = ['openingDebit', 'openingCredit', 'debit', 'credit', 'closingDebit', 'closingCredit'] as const;
 type SoBang = Record<(typeof SO_KEYS)[number], number>;
 /** Tóm tắt loại trừ của phạm vi: applied = có loại (phạm vi từ 2 chi nhánh); matched = số đã loại; unmatched / inTransit = chênh không tự cân. */
-export interface TomTatLoaiTru { applied: boolean; matched: number; unmatched: number; inTransit: number; pairs: number }
+export interface TomTatLoaiTru { applied: boolean; matched: number; unmatched: number; inTransit: number; pairs: number; forced: number }
 
 /** Trừ số loại trừ (xu) khỏi số dư thô. Khoá loại trừ = TK|đối tượng|chi nhánh; không tách chi nhánh thì cộng các chi nhánh lại. */
 function truLoaiTru(raw: BalanceRow[], lt: Map<string, SoLoaiTru>, keyOf: (r: BalanceRow) => string, byBranch: boolean): BalanceRow[] {
@@ -137,11 +137,25 @@ function truLoaiTru(raw: BalanceRow[], lt: Map<string, SoLoaiTru>, keyOf: (r: Ba
 }
 
 /** Gắn cột Loại trừ / Tổng hợp vào từng dòng (dòng gốc giữ là Cộng) và dòng tổng; phạm vi một chi nhánh thì chỉ trả tóm tắt applied = false. */
+// [2026-12-24 09:30 PM Nguyễn Văn Thủy] HOP-NHAT — kỳ có lần hợp nhất đã duyệt cùng tập chi nhánh → loại theo cấu hình của lần đó (số chốt), không có → số tạm theo sổ (đóng góp)
+/** Cấu hình loại trừ cho báo cáo: truyền sẵn (lần hợp nhất đang lập) > lần đã duyệt của kỳ cùng tập chi nhánh > mặc định (số tạm). */
+async function nguonCauHinh(tenantId: string, q: { to: string; branchCodes?: string[]; cauHinhLoaiTru?: CauHinhLoaiTru | null }): Promise<{ cauHinh: CauHinhLoaiTru | null; nguon: NguonLoaiTru }> {
+  if (q.cauHinhLoaiTru) return { cauHinh: q.cauHinhLoaiTru, nguon: { kind: 'cau_hinh' } };
+  const [y, m] = q.to.split('-').map(Number);
+  const cuoiThang = new Date(Date.UTC(y!, m!, 0)).toISOString().slice(0, 10);
+  if (cuoiThang !== q.to) return { cauHinh: null, nguon: { kind: 'tam' } };
+  const run = await lanHopNhatDaDuyet(tenantId, q.to.slice(0, 7));
+  const scope = [...(q.branchCodes ?? [])].sort();
+  if (!run || run.unitCodes.join(',') !== scope.join(',')) return { cauHinh: null, nguon: { kind: 'tam' } };
+  return { cauHinh: run.cauHinh, nguon: { kind: 'chot', docNo: run.docNo, id: run.id } };
+}
+
 async function themLoaiTru<T extends { rows: SoBang[]; totals: SoBang }>(
-  auth: AuthContext, q: { from: string; to: string; branchCodes?: string[] }, out: T, tinhLai: (lt: Map<string, SoLoaiTru>) => T, keyOf: (r: T['rows'][number]) => string,
+  auth: AuthContext, q: { from: string; to: string; branchCodes?: string[]; cauHinhLoaiTru?: CauHinhLoaiTru | null }, out: T, tinhLai: (lt: Map<string, SoLoaiTru>) => T, keyOf: (r: T['rows'][number]) => string,
 ) {
-  const lt = await loaiTruBaoCao(auth.tenantId, q);
-  const tt: TomTatLoaiTru = { applied: lt.applied, matched: lt.matched, unmatched: lt.unmatched, inTransit: lt.inTransit, pairs: lt.pairs };
+  const { cauHinh, nguon } = await nguonCauHinh(auth.tenantId, q);
+  const lt = await loaiTruBaoCao(auth.tenantId, q, cauHinh);
+  const tt: TomTatLoaiTru = { applied: lt.applied, matched: lt.matched, unmatched: lt.unmatched, inTransit: lt.inTransit, pairs: lt.pairs, forced: lt.forced };
   const pick = (b?: SoBang) => Object.fromEntries(SO_KEYS.map((k) => [k, b?.[k] ?? 0])) as SoBang;
   const tru = (a: SoBang, b?: SoBang) => Object.fromEntries(SO_KEYS.map((k) => [k, fromCents(toCents(a[k]) - toCents(b?.[k] ?? 0))])) as SoBang;
   const th = lt.applied && lt.byKey.size ? tinhLai(lt.byKey) : out;
@@ -151,6 +165,7 @@ async function themLoaiTru<T extends { rows: SoBang[]; totals: SoBang }>(
     rows: out.rows.map((r) => { const t = thBy.get(keyOf(r)); return { ...r, loaiTru: tru(r, t), tongHop: pick(t) }; }),
     totals: { ...out.totals, loaiTru: tru(out.totals, th.totals), tongHop: pick(th.totals) },
     loaiTruNoiBo: tt,
+    nguonLoaiTru: lt.applied ? nguon : null,
   };
 }
 
@@ -233,7 +248,7 @@ function canDoi(raw: BalanceRow[], accounts: Map<string, Account>, postingOnly?:
 
 export const reportService = {
   /** Bảng cân đối số phát sinh. */
-  async trialBalance(auth: AuthContext, q: { from: string; to: string; branchCodes?: string[]; account?: string; postingOnly?: boolean; loaiTruNoiBo?: boolean }) {
+  async trialBalance(auth: AuthContext, q: { from: string; to: string; branchCodes?: string[]; account?: string; postingOnly?: boolean; loaiTruNoiBo?: boolean; cauHinhLoaiTru?: CauHinhLoaiTru | null }) {
     const { branchIds } = await resolveScope(auth, q.branchCodes);
     const [raw, accounts] = await Promise.all([
       reportRepository.balances(db, { tenantId: auth.tenantId, from: q.from, to: q.to, branchIds, accountPrefix: q.account }),
@@ -668,7 +683,7 @@ export const reportService = {
    * Mỗi (tài khoản, đối tượng[, chi nhánh]) một dòng: dư đầu, phát sinh, dư cuối; dư Nợ / dư Có của từng
    * đối tượng bù trừ thành một bên, không bù trừ giữa các đối tượng. Kèm dòng cộng theo tài khoản.
    */
-  async partnerBalances(auth: AuthContext, q: { account?: string; from: string; to: string; branchCodes?: string[]; hideZero?: boolean; byBranch?: boolean; loaiTruNoiBo?: boolean }) {
+  async partnerBalances(auth: AuthContext, q: { account?: string; from: string; to: string; branchCodes?: string[]; hideZero?: boolean; byBranch?: boolean; loaiTruNoiBo?: boolean; cauHinhLoaiTru?: CauHinhLoaiTru | null }) {
     const { branchIds } = await resolveScope(auth, q.branchCodes);
     const accounts = await accountRepository.mapByCode(db, auth.tenantId);
     const tracked = q.account ? undefined : [...accounts.values()].filter((a) => tracksPartner(a)).map((a) => a.code);

@@ -2575,6 +2575,35 @@
         "developer"
       ],
       "risk": "low"
+    },
+    {
+      "key": "ke-toan:consolidation-run-read",
+      "label": "Xem các lần hợp nhất và cấu hình loại trừ",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "ke-toan:consolidation-run-create",
+      "label": "Lập, tính lại, gửi duyệt lần hợp nhất",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "ke-toan:consolidation-run-approve",
+      "label": "Duyệt, trả lại lần hợp nhất",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "high"
     }
   ],
   "data": {

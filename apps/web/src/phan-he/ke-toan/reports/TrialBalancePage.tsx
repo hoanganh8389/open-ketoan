@@ -1,3 +1,4 @@
+// [2026-12-24 10:15 PM Nguyễn Văn Thủy] HOP-NHAT — ô tích Loại trừ nội bộ thành lựa chọn hiện rõ đầu báo cáo Tính cả nội bộ | Loại trừ nội bộ, kèm nhãn nguồn số (đóng góp)
 // [2026-12-24 06:05 PM Nguyễn Văn Thủy] LOAI-TRU — ô Loại trừ nội bộ (mặc định bật khi xem từ 2 chi nhánh): số = Tổng hợp, thêm cột Loại trừ, dòng tóm tắt Đang chuyển / Chưa khớp (đóng góp)
 // [2026-11-11 Nguyễn Văn Thủy] Bảng cân đối tài khoản theo mẫu quản trị: bậc tài khoản, số dư hai bên, phát sinh lũy kế từ đầu năm (đóng góp)
 /**
@@ -18,6 +19,7 @@ import { FilterLayout } from '@/components/ReportPanel';
 import { BranchSelect, DateRange, useBranches } from '@/components/filters';
 import { Empty, ErrorBox, Loading } from '@/components/ui';
 import { DataGrid, type Column } from '@/components/DataGrid';
+import { CheDoNoiBo, type NguonLoaiTru } from '../loai-tru/CheDoNoiBo';
 import { AccountPicker } from '@/components/pickers';
 import { PrintButton } from '@/components/print';
 import { TRIAL_BALANCE_TEMPLATES, type TbRow } from './mauIn/baoCaoTaiChinh';
@@ -25,7 +27,7 @@ import { useT } from '@bizcity/web-shell/i18n';
 
 interface So { openingDebit: number; openingCredit: number; debit: number; credit: number; closingDebit: number; closingCredit: number }
 interface ApiRow extends So { code: string; name: string; level: number; isPosting: boolean; loaiTru?: So; tongHop?: So }
-interface Data { rows: ApiRow[]; loaiTruNoiBo?: { applied: boolean; matched: number; unmatched: number; inTransit: number; pairs: number } }
+interface Data { rows: ApiRow[]; loaiTruNoiBo?: { applied: boolean; matched: number; unmatched: number; inTransit: number; pairs: number }; nguonLoaiTru?: NguonLoaiTru }
 
 /** Bù trừ Nợ / Có thành một bên. */
 const net = (d: number, c: number): [number, number] => (d >= c ? [Math.round((d - c) * 100) / 100, 0] : [0, Math.round((c - d) * 100) / 100]);
@@ -81,16 +83,12 @@ export function TrialBalancePage() {
             <label className="checkbox"><input type="checkbox" checked={f.haiBen} onChange={(e) => set({ haiBen: e.target.checked })} /> Hiển thị số dư hai bên</label>
             <div className="field"><label>Nhánh tài khoản</label><AccountPicker className="input w-md" value={f.account} onChange={(account) => set({ account })} placeholder="Tất cả" /></div>
             {multi && <BranchSelect value={f.branchCodes} onChange={(branchCodes) => set({ branchCodes })} />}
-            {coLoaiTru && (
-              <label className="checkbox" title="Bỏ số giữa các đơn vị cùng trong phạm vi (bán nội bộ, công nợ 136/336, tiền đang chuyển) khi hai bên khớp. Phần lệch vẫn giữ trên bảng.">
-                <input type="checkbox" checked={f.loaiTru} onChange={(e) => set({ loaiTru: e.target.checked })} /> Loại trừ nội bộ <span className="muted">?</span>
-              </label>
-            )}
           </>
         }
       >
         <div className="card">
           <div className="rp-tieu-de"><h2>BẢNG CÂN ĐỐI TÀI KHOẢN</h2><i>{kyText(f.from, f.to)}</i></div>
+          {coLoaiTru && <CheDoNoiBo value={f.loaiTru ? 'loai_tru' : 'tinh_ca'} onChange={(v) => set({ loaiTru: v === 'loai_tru' })} nguon={q.data?.nguonLoaiTru} />}
           <ErrorBox error={q.error ? errorText(q.error) : null} />
           {tt?.applied && (
             <div className="muted" style={{ margin: '4px 0 8px' }}>
