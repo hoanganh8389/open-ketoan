@@ -3,7 +3,7 @@
  * Chốt 23/12 (Võ Hoàng):
  * - mục 3: đơn online tìm theo cả tên / mã hàng trên dòng đơn (máy bán `GET /online-orders?q=`, BH30 `GET /online-orders/browse?q=`);
  * - mục 4a: bootstrap máy bán trả `serverNow` (giờ máy chủ, ISO) để máy phát hiện lệch giờ;
- * - mục 6b-A: chốt ca nhận đếm tiền theo mệnh giá `cashCount` + `cashOther`, lệch với `countedCash` → 400 VALIDATION_ERROR (reason POS_CASH_COUNT_MISMATCH); biên bản lưu đếm;
+ * - mục 6b-A: chốt ca nhận đếm tiền theo mệnh giá `cashCount` + `cashOther`, lệch với `countedCash` → 400 VALIDATION_ERROR (details.field = 'cashCount'); biên bản lưu đếm;
  * - mục 6c-A: cảnh báo phiếu tồn đọng khi chốt (không chặn): đơn online còn mở, yêu cầu / khiếu nại chưa xong, phiếu chuyển kho chờ nhận,
  *   đề nghị điều chuyển về chi nhánh chờ duyệt nhận.
  */
@@ -124,11 +124,11 @@ describe.skipIf(!HAS)('Chốt 23/12 — đơn online tìm theo hàng, giờ máy
     expect(ok(await get(`${M}/shifts/current?branch=CH02`))).toBeNull();
   });
 
-  it('mục 6b-A — đếm theo mệnh giá lệch tiền đếm → 400 VALIDATION_ERROR reason POS_CASH_COUNT_MISMATCH (lỗi kiểm dữ liệu của module = 400); đúng thì chốt, biên bản lưu đếm + cảnh báo', async () => {
+  it('mục 6b-A — đếm theo mệnh giá lệch tiền đếm → 400 VALIDATION_ERROR field cashCount (lỗi kiểm dữ liệu của module = 400); đúng thì chốt, biên bản lưu đếm + cảnh báo', async () => {
     const bad = await post(`${M}/shifts/close`, { shiftId, countedCash: 500_000, cashCount: [{ denom: 200_000, qty: 2 }, { denom: 50_000, qty: 1 }], cashOther: 0 });
     expect(bad.statusCode, bad.body).toBe(400);
     expect(bad.json().error.code).toBe('VALIDATION_ERROR');
-    expect(bad.json().error.details.reason).toBe('POS_CASH_COUNT_MISMATCH');
+    expect(bad.json().error.details.field).toBe('cashCount');
     expect((await post(`${M}/shifts/close`, { shiftId, countedCash: 1, cashCount: [{ denom: 0, qty: 1 }] })).statusCode).toBe(400);
     expect((await post(`${M}/shifts/close`, { shiftId, countedCash: 1, cashCount: Array.from({ length: 21 }, (_, i) => ({ denom: i + 1, qty: 0 })) })).statusCode).toBe(400);
     const r = ok<{ countedCash: number; difference: number; cashCount: { denom: number; qty: number }[]; cashOther: number; warnings: Warn[] }>(

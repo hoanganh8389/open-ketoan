@@ -19,7 +19,7 @@ export default defineAction({
     shiftId: z.string().trim().min(1).max(64), countedCash: z.number().min(0).max(1e12), force: z.boolean().optional(), note: z.string().trim().max(500).optional(),
     // [2026-12-23 11:02 PM Võ Hoàng] NGHIEM-THU — chốt 23/12 mục 6b-A: đếm tiền theo mệnh giá (tối đa 20 dòng) + tiền khác; có cashCount thì countedCash phải = Σ denom × qty + cashOther (đóng góp)
     cashCount: z.array(z.object({ denom: z.number().int().positive().max(1e9), qty: z.number().int().min(0).max(1e6) })).max(20).optional()
-      .describe('Đếm két theo mệnh giá: [{ denom: 500000, qty: 2 }, …]; lệch với countedCash → 400 VALIDATION_ERROR (reason POS_CASH_COUNT_MISMATCH)'),
+      .describe('Đếm két theo mệnh giá: [{ denom: 500000, qty: 2 }, …]; lệch với countedCash → 400 VALIDATION_ERROR (details.field = cashCount)'),
     cashOther: z.number().min(0).max(1e12).optional().describe('Tiền khác ngoài các mệnh giá đã đếm (tiền lẻ, xu…)'),
   }).passthrough(),
   output: z.record(z.string(), z.unknown()),

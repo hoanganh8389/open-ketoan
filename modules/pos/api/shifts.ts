@@ -144,8 +144,9 @@ export async function closeShift(tx: Tx, input: {
   if (input.cashCount) {
     const sum = roundMoney(input.cashCount.reduce((t, l) => t + l.denom * l.qty, 0) + (input.cashOther ?? 0));
     if (sum !== roundMoney(input.countedCash)) {
+      // [2026-12-24 08:48 AM Võ Hoàng] NGHIEM-THU — chốt 23/12 mục 6: bỏ reason riêng (danh mục ERROR_REASONS ở lõi, SC-ERR-2) — lỗi kiểm dữ liệu theo trường cashCount (đóng góp)
       throw Errors.validation(`Tiền đếm theo mệnh giá (${sum.toLocaleString('vi-VN')}) khác tiền đếm được (${input.countedCash.toLocaleString('vi-VN')}) — đếm lại`,
-        { reason: 'POS_CASH_COUNT_MISMATCH', field: 'cashCount', counted: input.countedCash, sum });
+        { field: 'cashCount', counted: input.countedCash, sum });
     }
   }
   const s = (await sql<ShiftRow>`
