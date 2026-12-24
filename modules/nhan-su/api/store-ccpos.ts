@@ -119,3 +119,27 @@ export async function listPunches(tx: Tx, f: PunchFilter): Promise<PunchRow[]> {
 export async function punchOfSub(tx: Tx, wpSub: string): Promise<{ branch_code: string } | null> {
   return (await sql<{ branch_code: string }>`SELECT branch_code FROM mod_nhan_su.attendance_punches WHERE wp_sub = ${wpSub} ORDER BY id DESC LIMIT 1`.execute(tx)).rows[0] ?? null;
 }
+
+export type PunchForDay = {
+  employee_id: string; work_date: string; branch_code: string; check_in_at: Date | null; check_out_at: Date | null;
+  leave_type: '' | 'co_phep' | 'khong_phep'; status: string; work_value: string; overtime_minutes: number; worked_minutes: number; is_deleted: boolean;
+};
+
+/** Lượt chấm đã ghép của các nhân viên trong khoảng ngày, mọi cửa hàng (để thấy ngày đi hỗ trợ). Dùng cho "Lấy công từ POS". */
+// [2026-12-24 11:30 AM khanhtd] PHASE-044 — B12 (S044-38): lượt chấm theo nhân viên × ngày cho bảng công (đóng góp)
+export async function punchesForEmployees(tx: Tx, employeeIds: string[], from: string, to: string): Promise<PunchForDay[]> {
+  if (!employeeIds.length) return [];
+  return (await sql<PunchForDay>`
+    SELECT employee_id::text, work_date::text, branch_code, check_in_at, check_out_at, leave_type, status, work_value::text,
+           overtime_minutes, worked_minutes, is_deleted
+      FROM mod_nhan_su.attendance_punches
+     WHERE employee_id = ANY(${employeeIds}::bigint[]) AND work_date BETWEEN ${from}::date AND ${to}::date
+     ORDER BY employee_id, work_date, id`.execute(tx)).rows;
+}
+
+/** Số lượt chưa ghép hồ sơ của một chi nhánh trong khoảng ngày (nhắc ghép trước khi lấy công). */
+export async function unmatchedCount(tx: Tx, branchCode: string, from: string, to: string): Promise<number> {
+  return Number((await sql<{ n: string }>`
+    SELECT count(*)::text AS n FROM mod_nhan_su.attendance_punches
+     WHERE branch_code = ${branchCode} AND employee_id IS NULL AND NOT is_deleted AND work_date BETWEEN ${from}::date AND ${to}::date`.execute(tx)).rows[0]?.n ?? 0);
+}

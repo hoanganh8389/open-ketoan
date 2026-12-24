@@ -9,7 +9,7 @@
 // [2026-12-17 08:42 AM khanhtd] PHASE-044 — dấu ?: giải thích đủ từng ô của form (dùng làm gì, điền thế nào, ảnh hưởng tới đâu) (đóng góp)
 // [2026-12-21 09:07 AM khanhtd] PHASE-044 — ô sai tô đỏ, câu lỗi chữ đỏ: dùng lớp chuẩn o-loi / o-loi-chu của khung (lớp cũ không có kiểu nên không hiện) (đóng góp)
 import { useEffect, useState } from 'react';
-import { ErrorBox, Field, PageHeader, errorText, useApi, useCan, useQuery, useQueryClient } from '@ketoan/ui-kit';
+import { ErrorBox, Field, PageHeader, errorText, useApi, useCan, useQuery, useQueryClient, useT } from '@ketoan/ui-kit';
 import { M, SETTING_GROUPS, type Settings } from '../lib';
 import { DonViBhxhPanel } from './DonViBhxhForm';
 import { DotTraLuongPanel } from './DotTraLuongForm';
@@ -120,6 +120,9 @@ const SO: Record<string, number> = { bankHoldDays: 1, remindDays: 5, advanceMax:
 export function CaiDatForm() {
   const api = useApi();
   const can = useCan();
+  const { t } = useT();
+  /** Chữ của mục khai bằng khoá i18n (`nhan-su:…`) thì dịch; mục cũ viết thẳng giữ nguyên. */
+  const tx = (s: string) => (s.startsWith('nhan-su:') ? t(s) : s);
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['nhan-su', 'cai-dat'], queryFn: () => api.get<Settings>(`${M}/cai-dat`) });
   const [vals, setVals] = useState<Record<string, string>>({});
@@ -189,16 +192,21 @@ export function CaiDatForm() {
       {!writable && <div className="alert alert-warn" role="note">Bạn chỉ xem được: ghi cài đặt cần quyền settings:write (chủ đơn vị, kế toán trưởng).</div>}
       {q.data && SETTING_GROUPS.map((g) => (
         <div className="card card-body" key={g.title} style={{ marginBottom: 12 }}>
-          <h3 style={{ marginTop: 0 }}>{g.title}</h3>
-          <div className="muted" style={{ marginBottom: 8 }}>{g.note}</div>
+          <h3 style={{ marginTop: 0 }}>{tx(g.title)}</h3>
+          <div className="muted" style={{ marginBottom: 8 }}>{tx(g.note)}</div>
           <div className="form-grid" style={{ maxWidth: 'none' }}>
             {g.items.map((it) => (
               <div key={it.name} data-field={it.name}>
-                <Field label={it.label} hint={hintOf(it)}>
+                <Field label={tx(it.label)} hint={it.kind === 'accountSource' ? tx(it.hint) : hintOf(it)}>
                   {it.kind === 'levels'
                     ? <select className={`input${errs[it.name] ? ' o-loi' : ''}`} value={vals[it.name] || '1'} disabled={!writable}
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint}>
                         <option value="1">1 cấp</option><option value="2">2 cấp</option>
+                      </select>
+                    : it.kind === 'accountSource'
+                    ? <select className={`input${errs[it.name] ? ' o-loi' : ''}`} value={vals[it.name] || 'local'} disabled={!writable}
+                        onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={tx(it.hint)}>
+                        <option value="local">{t('nhan-su:tkwp.cd.local')}</option><option value="wordpress">{t('nhan-su:tkwp.cd.wordpress')}</option>
                       </select>
                     : it.kind === 'otExempt'
                     ? <select className={`input${errs[it.name] ? ' o-loi' : ''}`} value={vals[it.name] || 'premium'} disabled={!writable}
@@ -208,7 +216,7 @@ export function CaiDatForm() {
                     : <input className={`input${errs[it.name] ? ' o-loi' : ''}`} value={vals[it.name] ?? ''} disabled={!writable} placeholder={it.kind === 'text' ? '' : it.kind === 'reason' ? 'Mã lý do' : it.kind === 'mmdd' ? '03-31' : it.name in SO ? String(SO[it.name]) : 'Mã đối tượng'}
                         onChange={(e) => setVals((v) => ({ ...v, [it.name]: e.target.value }))} title={it.hint} />}
                 </Field>
-                <div className="muted">{it.hint}</div>
+                <div className="muted">{tx(it.hint)}</div>
                 {errs[it.name] && <div className="o-loi-chu" role="alert">{errs[it.name]}</div>}
               </div>
             ))}

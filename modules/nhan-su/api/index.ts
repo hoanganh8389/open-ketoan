@@ -20,6 +20,11 @@ import bangCongLap from './actions/bang-cong-lap.js';
 import bangCongList from './actions/bang-cong-list.js';
 import bangCongMoLai from './actions/bang-cong-mo-lai.js';
 import bangCongNgay from './actions/bang-cong-ngay.js';
+import bangCongLayPos from './actions/bang-cong-lay-pos.js';
+import nhanVienTaiKhoanWp from './actions/nhan-vien-tai-khoan-wp.js';
+import nhanVienTaiKhoanWpGet from './actions/nhan-vien-tai-khoan-wp-get.js';
+import taiKhoanWpYeuCau from './actions/tai-khoan-wp-yeu-cau.js';
+import taiKhoanWpKetQua from './actions/tai-khoan-wp-ket-qua.js';
 import bangCongSua from './actions/bang-cong-sua.js';
 import bangLuongBoGhiSo from './actions/bang-luong-bo-ghi-so.js';
 import bangLuongDuyet from './actions/bang-luong-duyet.js';
@@ -216,6 +221,11 @@ export default defineModule({
     bangCongList,
     bangCongMoLai,
     bangCongNgay,
+    bangCongLayPos,
+    nhanVienTaiKhoanWp,
+    nhanVienTaiKhoanWpGet,
+    taiKhoanWpYeuCau,
+    taiKhoanWpKetQua,
     bangCongSua,
     bangLuongBoGhiSo,
     bangLuongDuyet,

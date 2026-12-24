@@ -49,6 +49,11 @@ Nhân viên chấm vào / ra ca trên máy bán (POS). Nhân sự và kế toán
 | 9 | Chủ đơn vị lưu hồ sơ có email, chức vụ bán hàng, cửa hàng A | Mật khẩu tạm hiện một lần; cầu nối tạo tài khoản WordPress ở site A, hồ sơ gắn `wp:<ID>` |
 | 10 | Nhân viên đăng nhập POS lần đầu bằng mật khẩu tạm | Bắt buộc sang màn đổi mật khẩu, chưa đổi chưa bán / chấm công được |
 | 11 | Mở lại hồ sơ sau khi đã cấp | Không còn xem được mật khẩu tạm; chỉ có *Đặt lại mật khẩu* |
+| 12 | Cầu nối báo xong tạo tài khoản | Bản băm mật khẩu tạm bị xoá khỏi CSDL; báo lặp không đổi gì |
+| 13 | Khoá tài khoản POS | Cầu nối bỏ vai trò trên mọi site của đơn vị, chặn đăng nhập; tài khoản và mã giữ nguyên |
+| 14 | Đơn vị chưa chọn WordPress ở NSU09 | Không gửi được yêu cầu tài khoản POS (NS_TKWP_OFF) |
+
+Test tự động (CSDL test, LOCAL_ONLY): tình huống 2, 4, 5, 6 ở `apps/api/test/nhan-su-cham-cong-pos.test.ts`; 9, 11, 12, 13, 14 ở `apps/api/test/nhan-su-tai-khoan-wp.test.ts`; cách đổi lượt chấm ra ký hiệu công ở `modules/nhan-su/test/cham-cong-pos.test.ts`. Tình huống 1, 3, 8, 10 thử tay trên bản cài máy dev.
 
 ## 6. Chưa chốt (kế toán trả lời)
 
@@ -60,6 +65,8 @@ Nhân viên chấm vào / ra ca trên máy bán (POS). Nhân sự và kế toán
 | Q-CC-4 | NV chấm ở POS của cửa hàng khác (đi hỗ trợ) | Ngày đó ở cửa hàng gốc là HT, giờ hỗ trợ ghi theo lượt chấm |
 
 ## 7. Chưa làm / giới hạn
+
+- *Lấy công từ POS* đang chạy theo cột "Đề xuất" của mục 6. Kế toán trả lời khác thì sửa `modules/nhan-su/api/domain/cham-cong-pos.ts` và test kèm theo.
 
 - Doanh số theo nhân viên từ POS (lương năng suất cá nhân) không thuộc phiếu này.
 - Màn xem làm mới định kỳ; không hứa đẩy tức thời từng giây.

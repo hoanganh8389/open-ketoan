@@ -121,4 +121,41 @@ describe.skipIf(!HAS)('PHASE-044 — chấm công POS: nhận lượt, ghép h�
     });
     expect(n).toBe(0);
   });
+
+  // [2026-12-24 12:10 PM khanhtd] PHASE-044 — B12: Lấy công từ POS vào bảng công đang mở; ngày sửa tay giữ nguyên (đóng góp)
+  it('Lấy công từ POS: điền ngày chưa ai sửa, giữ ngày sửa tay, ngày cần xem không điền, lượt xoá trả ngày về lịch', async () => {
+    for (const code of ['NVP1', 'NVP2']) {
+      const c = ok(await req(ctx, 'POST', `${M}/hop-dong`, { employeeId: ids[code], contractNo: `HD-${code}`, kind: 'indefinite', startDate: '2026-01-01', baseSalary: 8000000 })).contract;
+      ok(await req(ctx, 'POST', `${M}/hop-dong/${c.id}/duyet`, { version: c.version }));
+    }
+    const ts0 = ok(await req(ctx, 'POST', `${M}/bang-cong`, { period: '2026-12', branchCode: 'CN01' }));
+    // NVP2 ngày 03: người chấm sửa tay thành R → lần lấy từ POS không được đè
+    const ts1 = ok(await req(ctx, 'POST', `${M}/bang-cong/${ts0.id}/ngay`, { version: ts0.version, days: [{ employeeId: ids.NVP2, date: '2026-12-03', code: 'R' }] }));
+    ok(await byKey(ctx, { punches: [
+      punch({ recordId: 21, workDate: '2026-12-05', checkOutAt: null, status: 'thieu', workValue: 0, updatedAt: '2026-12-05T09:00:00Z' }),
+      punch({ recordId: 22, workDate: '2026-12-06', workedMinutes: 300, status: 'dung_gio', updatedAt: '2026-12-06T09:00:00Z' }),
+      punch({ recordId: 23, workDate: '2026-12-07', checkInAt: null, checkOutAt: null, leaveType: 'co_phep', status: 'nghi_co_phep', workValue: 0, workedMinutes: 0, updatedAt: '2026-12-07T09:00:00Z' }),
+    ] }));
+    const r = ok(await req(ctx, 'POST', `${M}/bang-cong/${ts1.id}/lay-pos`, { version: ts1.version }));
+    const day = (t: any, code: string, date: string) => t.employees.find((e: any) => e.employeeCode === code).days.find((d: any) => d.date === date);
+    expect([r.result.filled, r.result.skippedEdited, r.result.unmatched]).toEqual([4, 1, 1]);
+    expect(r.result.review).toEqual([{ employeeId: ids.NVP1, date: '2026-12-05', reason: 'missing_out' }]);
+    expect([day(r.timesheet, 'NVP1', '2026-12-02').code, day(r.timesheet, 'NVP1', '2026-12-02').source]).toEqual(['X', 'pos']);
+    expect([day(r.timesheet, 'NVP1', '2026-12-06').code, day(r.timesheet, 'NVP1', '2026-12-06').otHours]).toEqual(['N', 5]);
+    expect(day(r.timesheet, 'NVP1', '2026-12-07').code).toBe('P');
+    expect([day(r.timesheet, 'NVP2', '2026-12-03').code, day(r.timesheet, 'NVP2', '2026-12-03').source]).toEqual(['R', 'manual']);
+    // Lấy lại khi không có gì đổi: không ghi thêm
+    const again = ok(await req(ctx, 'POST', `${M}/bang-cong/${ts1.id}/lay-pos`, { version: r.timesheet.version }));
+    expect([again.result.filled, again.result.unchanged]).toEqual([0, 4]);
+    // Xoá lượt 07 ở POS → ngày về mã mặc định của lịch
+    ok(await byKey(ctx, { punches: [punch({ recordId: 23, workDate: '2026-12-07', checkInAt: null, checkOutAt: null, leaveType: 'co_phep', status: 'nghi_co_phep', workValue: 0, workedMinutes: 0, deleted: true, updatedAt: '2026-12-07T10:00:00Z' })] }));
+    const back = ok(await req(ctx, 'POST', `${M}/bang-cong/${ts1.id}/lay-pos`, { version: again.timesheet.version }));
+    expect(back.result.reset).toBe(1);
+    expect([day(back.timesheet, 'NVP1', '2026-12-07').code, day(back.timesheet, 'NVP1', '2026-12-07').source]).toEqual(['X', 'auto']);
+    // Bảng đã chốt thì không lấy được nữa
+    const closed = ok(await req(ctx, 'POST', `${M}/bang-cong/${ts1.id}/chot`, { version: back.timesheet.version }));
+    const late = await req(ctx, 'POST', `${M}/bang-cong/${ts1.id}/lay-pos`, { version: closed.version });
+    expect(late.statusCode).toBe(409);
+  });
 });
+

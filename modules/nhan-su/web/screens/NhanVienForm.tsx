@@ -21,6 +21,7 @@ import { dm04Body, type Dm04Row } from '../dm04';
 import { checkScope } from '../../api/domain/chuc-vu';
 import { capTaiKhoan, khoaTaiKhoan, loadUnits } from '../tai-khoan';
 import { NhanVienQuyen, quyenBanDau } from './NhanVienQuyen';
+import { TaiKhoanPos, useWpStatus, type WpAskResult } from './TaiKhoanPos'; // [2026-12-24 02:25 PM khanhtd] PHASE-044 — B12 §9.4b: tài khoản POS (WordPress) từ hồ sơ (đóng góp)
 import { COST_GROUP, DEP_REG, EMP_KIND, EMP_STATUS, GIAI_THICH_VUNG, M, P, REGION, fieldErrors, focusFirst, type CostGroup, type DanhMuc, type Dependent, type DependentRegStatus, type EmpKind, type EmpStatus, type Employee, type Finding, type WageZone, type Position } from '../lib';
 
 /** Giải thích dấu ? cạnh nhãn từng ô (mỗi ý một dòng). Chỉ ghi điều máy chủ / tài liệu NSU02 thật sự làm. */
@@ -161,6 +162,9 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
   const [confirmPw, setConfirmPw] = useState('');
   const [tamPw, setTamPw] = useState<{ pw: string; email: string; done: () => void } | null>(null);
   const canGrant = can('users:write');
+  const wp = useWpStatus(employee?.id ?? null);
+  const cd = useQuery({ queryKey: ['nhan-su', 'cai-dat'], retry: false, queryFn: () => api.get<Record<string, { value: unknown }>>(`${M}/cai-dat`) });
+  const wpMode = (wp.data?.source ?? cd.data?.accountSource?.value) === 'wordpress';
   const positions = useQuery({ queryKey: ['nhan-su', 'chuc-vu'], retry: false, queryFn: () => api.get<{ items: Position[] }>(`${M}/chuc-vu`) });
   const units = useQuery({ queryKey: ['nhan-su', 'don-vi-co-cau'], retry: false, queryFn: () => loadUnits(api) });
   const [busy, setBusy] = useState(false);
@@ -251,6 +255,16 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
     try {
       if (!same) emp = (await api.post<{ employee: Employee }>(`${M}/nhan-vien/${emp.id}/quyen`, { id: emp.id, version: emp.version, ...want })).employee;
     } catch (e) { return { emp, msg: ` · chưa lưu chức vụ / tài khoản: ${errorText(e)}`, pw: null }; }
+    // Đơn vị tạo tài khoản ở WordPress (POS): không tạo tài khoản mật khẩu riêng của open-ketoan (Q044-14, chốt 24/12) — gửi yêu cầu cho cầu nối.
+    if (wpMode) {
+      const need = !!emp.loginEmail && !!emp.positionId && (emp.scopeCodes ?? []).length > 0 && (!same || ['none', 'failed', undefined].includes(emp.wpAccountState));
+      if (!need) return { emp, msg: '', pw: null };
+      if (!canGrant) return { emp, msg: ` · ${t('nhan-su:tkwp.wait_grant')}`, pw: null };
+      try {
+        const r = await api.post<WpAskResult>(`${M}/nhan-vien/${emp.id}/tai-khoan-wp`, { id: emp.id, version: emp.version, kind: 'tao' });
+        return { emp: r.employee, msg: ` · ${t('nhan-su:tkwp.sent_sync', { code: emp.code })}`, pw: r.temporaryPassword };
+      } catch (e) { return { emp, msg: ` · ${t('nhan-su:tkwp.send_fail', { error: errorText(e) })}`, pw: null }; }
+    }
     if (emp.accountState !== 'pending') return { emp, msg: '', pw: null };
     if (!canGrant) return { emp, msg: ' · tài khoản chờ người có quyền phân quyền cấp', pw: null };
     try {
@@ -370,6 +384,8 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
         </div>
         <NhanVienQuyen value={quyen} onChange={setQuyen} employee={employee} positions={positions.data?.items ?? []} units={units.data}
           editable={editable} canGrant={canGrant} confirmPassword={confirmPw} onConfirmPassword={setConfirmPw} errs={errs} onLock={lockAccount} busy={busy} />
+        {employee && <TaiKhoanPos employee={employee} busy={busy} onBusy={setBusy} onError={setError}
+          onDone={(r, m) => { const done = () => onSaved(r.employee, m); if (r.temporaryPassword) setTamPw({ pw: r.temporaryPassword, email: r.employee.loginEmail ?? '', done }); else done(); }} />}
         <div data-field="dependents" style={{ minWidth: 0 }}>
           <b title="Người phụ thuộc được giảm trừ gia cảnh khi tính thuế TNCN">Người phụ thuộc</b>
           <div style={{ overflowX: 'auto' }}><div style={{ width: 'max-content', minWidth: '100%' }}><BangDong<(typeof deps)[number]> rows={deps} rowKey={(d) => String(d.key)} rongToiThieu={1200} cot={[

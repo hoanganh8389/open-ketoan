@@ -204,7 +204,35 @@ Nhân viên chấm vào / ra trên máy bán hàng (POS). Cầu nối POS gửi 
 
 **Ghép người.** Tài khoản đăng nhập POS là tài khoản WordPress. Lần đầu, phần mềm tự ghép khi email tài khoản WordPress trùng email đăng nhập ở hồ sơ (NSU02). Không trùng thì dòng hiện *Chưa ghép*: người có quyền sửa hồ sơ chọn dòng, bấm **Ghép hồ sơ**, chọn hồ sơ của chi nhánh đó. Ghép một lần là đủ: các lượt cũ và mọi lượt sau của tài khoản đó tự gắn hồ sơ. Một hồ sơ chỉ ghép một tài khoản WordPress.
 
-Chưa có: nút *Lấy công từ POS* điền ngày công vào bảng công. Phần này chờ kế toán chốt cách đổi lượt chấm ra ký hiệu công (NT-NS-018, Q-CC-1…4).
+<!-- [2026-12-24 03:30 PM khanhtd] PHASE-044 — B12 §9.3: Lấy công từ POS, tài khoản POS từ hồ sơ (đóng góp) -->
+**Lấy công từ POS.** Mở bảng công nháp (NSU06), bấm **Lấy công từ POS** ở chân cửa sổ. Phần mềm điền ngày công từ lượt chấm của những người đã ghép hồ sơ, theo cách tạm dùng tới khi kế toán chốt (NT-NS-018, Q-CC-1…4):
+
+- Cộng số công các ca trong ngày: từ 1 trở lên là **X**, từ 0,5 là **X/2**. Chủ nhật, ngày lễ giữ ký hiệu, giờ làm thành giờ làm thêm.
+- POS ghi *Nghỉ có phép* → **P**; *Nghỉ không phép* hoặc *Vắng* → **V**.
+- Chấm ở cửa hàng khác cả ngày → **HT** (hỗ trợ), ghi cửa hàng được hỗ trợ.
+- **Không điền, đưa vào danh sách cần xem:** chấm thiếu giờ ra, ca chưa xong, nửa ngày ở cửa hàng khác, dưới nửa công, chấm ở hai cửa hàng, vừa nghỉ vừa làm.
+- **Ngày kế toán đã sửa tay và ngày có đơn đã duyệt giữ nguyên.** Bảng công đã chốt thì không lấy được, phải mở lại.
+- Bấm lại nhiều lần không sao: ngày không đổi được bỏ qua; POS xoá lượt thì ngày đó trả về ký hiệu mặc định.
+
+Sau khi lấy, cửa sổ báo số ngày đã điền, số ngày giữ vì đã sửa tay, số lượt chưa ghép hồ sơ và danh sách ngày cần xem.
+
+### Tài khoản POS (WordPress) từ hồ sơ (NSU02)
+
+Khi đơn vị chọn **Nơi tạo tài khoản nhân viên = WordPress (POS)** ở NSU09, tài khoản của nhân viên được tạo trên WordPress của cửa hàng, không tạo tài khoản mật khẩu riêng của open-ketoan.
+
+1. Ở NSU09, khối Chức vụ, mỗi chức vụ chọn **Vai trò POS** (mặc định *tmd_pos_user*).
+2. HR lập hồ sơ, nhập email, chọn chức vụ và nơi làm việc.
+3. Người có quyền phân quyền bấm **Lưu quyền**. Phần mềm sinh **mật khẩu tạm** và hiện **một lần**, có nút **Chép** để gửi nhân viên qua Zalo. Phần mềm chỉ giữ bản băm tới khi cầu nối tạo xong tài khoản rồi xoá.
+4. Cầu nối POS tạo tài khoản WordPress, gắn vào site của từng cửa hàng nơi người đó làm, đặt vai trò POS, rồi báo lại. Hồ sơ hiện **Đã có tài khoản POS** kèm mã tài khoản. Trong lúc chờ, hồ sơ hiện *Đang tạo*.
+5. Nhân viên đăng nhập lần đầu bằng mật khẩu tạm thì **bắt buộc đổi mật khẩu**; chưa đổi thì chưa vào POS được.
+
+Ở khối **Tài khoản POS** trên hồ sơ:
+- **Cập nhật tài khoản POS**: sau khi đổi chức vụ hoặc cửa hàng, gửi lại vai trò và site. Không đổi mật khẩu.
+- **Đặt lại mật khẩu**: sinh mật khẩu tạm mới, hiện một lần, nhân viên bị đăng xuất và phải đổi lại khi đăng nhập.
+- **Khoá tài khoản POS**: bỏ mọi vai trò trên các site của đơn vị và chặn đăng nhập. Tài khoản không bị xoá, mã vẫn gắn hồ sơ để truy vết.
+- Cầu nối báo lỗi (vd email đã thuộc tài khoản khác, vai trò POS không có trên site) thì khối hiện lỗi; sửa rồi bấm lại.
+
+Email đã có tài khoản WordPress thì cầu nối dùng lại tài khoản đó, không đổi mật khẩu của người đó.
 
 ## 5. Phép năm (NSU08)
 

@@ -51,6 +51,8 @@ export const KEY = {
   advanceMax: 'bizcity.nhan_su.advance_max', costSplitMinHours: 'bizcity.nhan_su.cost_split_min_hours',
   reasonCostSplitInsOut: 'bizcity.nhan_su.reason_cost_split_ins_out', reasonCostSplitInsIn: 'bizcity.nhan_su.reason_cost_split_ins_in',
   remitUnionFee: 'bizcity.nhan_su.remit_union_fee', pitAccount: 'bizcity.nhan_su.pit_account',
+  // [2026-12-24 01:40 PM khanhtd] PHASE-044 — B12 §9.4b: tài khoản nhân viên tạo ở open-ketoan (mật khẩu riêng) hay WordPress (POS, qua cầu nối) (đóng góp)
+  accountSource: 'bizcity.nhan_su.account_source',
 } as const;
 export type SettingName = keyof typeof KEY;
 

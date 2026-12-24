@@ -52,6 +52,7 @@ export type Employee = {
   /** [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: chức vụ, nơi làm việc, tài khoản đăng nhập (đóng góp). */
   positionId?: string | null; positionName?: string | null; positionRole?: string | null; scopeCodes?: string[]; loginEmail?: string | null; userId?: string | null;
   accountState?: AccountState; accountRole?: string | null; accountScope?: string[]; assignmentIds?: string[];
+  wpSub?: string | null; wpAccountState?: 'none' | 'queued' | 'ready' | 'failed' | 'locked'; wpAccountError?: string | null; // [2026-12-24 02:20 PM khanhtd] PHASE-044 — B12: tài khoản POS (đóng góp)
   /** [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: ngày phải khoá (sau ngày làm việc cuối), lúc đã thu hồi vai + khoá người dùng (đóng góp). */
   accountRevokeFrom?: string | null; accountLockedAt?: string | null;
 };
@@ -59,7 +60,7 @@ export type AccountState = 'none' | 'pending' | 'active' | 'revoke' | 'locked';
 export type ScopeMode = 'one' | 'many' | 'subtree';
 /** Chức vụ = vai trò loại vị trí công việc của lõi (đồng bộ ở NSU09) + cấp cơ cấu được chọn làm nơi làm việc + cách chọn (NT-NS-017). */
 export type Position = {
-  id: string; roleKey: string; name: string; scopeLevel: string; scopeMode: ScopeMode; roleActive: boolean; isActive: boolean; note: string;
+  id: string; roleKey: string; name: string; scopeLevel: string; scopeMode: ScopeMode; roleActive: boolean; isActive: boolean; note: string; posRole?: string;
   syncedAt: string | null; rowVersion: number; employees: number;
 };
 /** Yêu cầu đổi số tài khoản nhận lương (G03). */
@@ -282,7 +283,11 @@ export type OrderSuggest = {
 /** Cài đặt của module (GET /cai-dat): tên ngắn → { khoá đầy đủ, giá trị }. Ghi qua PUT /api/v1/settings/values/:key (quyền settings:write). */
 export type Settings = Record<string, { key: string; value: unknown }>;
 /** Nhãn từng khoá cài đặt trên NSU09, theo nhóm. */
-export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' | 'mmdd' | 'otExempt' | 'days' | 'money' | 'hours' | 'text' }[] }[] = [
+export const SETTING_GROUPS: { title: string; note: string; items: { name: string; label: string; hint: string; kind: 'reason' | 'partner' | 'levels' | 'mmdd' | 'otExempt' | 'days' | 'money' | 'hours' | 'text' | 'accountSource' }[] }[] = [
+  // [2026-12-24 02:30 PM khanhtd] PHASE-044 — B12 §9.4b: nơi tạo tài khoản nhân viên; chữ là khoá i18n (màn dịch qua t()) (đóng góp)
+  { title: 'nhan-su:tkwp.cd.title', note: 'nhan-su:tkwp.cd.note', items: [
+    { name: 'accountSource', label: 'nhan-su:tkwp.cd.label', hint: 'nhan-su:tkwp.cd.hint', kind: 'accountSource' },
+  ] },
   // [2026-12-16 09:32 AM khanhtd] PHASE-044 — G03: số ngày chặn chi chuyển khoản sau khi đổi số tài khoản (đóng góp)
   // [2026-12-17 12:05 PM khanhtd] PHASE-044 — G14 / NT-NS-002: số ngày nhắc trước hạn (đóng góp)
   { title: 'Nhắc hạn', note: 'Việc chưa xong (nộp BH, tờ khai 05/KK-TNCN, các đợt trả lương khai bên dưới) hiện ở khối "Việc cần làm" và gửi chuông mỗi sáng khi còn ≤ số ngày này tới hạn, khi quá hạn, và khi trả lương chậm từ 15 ngày (phải trả lãi).', items: [
@@ -398,7 +403,7 @@ export type TsStatus = 'open' | 'closed' | 'cancelled';
 export const TS_STATUS: Record<TsStatus, string> = { open: 'Đang chấm', closed: 'Đã chốt', cancelled: 'Đã huỷ' };
 export type TsDay = {
   id: string; date: string; code: DayCode; halfCode: HalfCode | null; shiftCode: string | null; otHours: number; nightHours: number; otNightHours: number;
-  source: 'auto' | 'manual' | 'request'; requestId: string | null; note: string;
+  source: 'auto' | 'manual' | 'request' | 'pos'; requestId: string | null; note: string;
   /** G19: cửa hàng được hỗ trợ của ngày / nửa ngày HT; trống = tính về chi nhánh của bảng công. */
   supportBranch: string | null;
 };
