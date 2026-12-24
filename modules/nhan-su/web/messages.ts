@@ -100,7 +100,7 @@ export const messages = {
     'reg20.count': '{n} người ở mục 3.1 · {m} người ở mục 3.2 · {k} dòng cần bổ sung hồ sơ.',
     'reg20.note_31': 'Cột theo mẫu 20-ĐKT-TH (Phụ lục II, TT 90/2026). Người quốc tịch Việt Nam chỉ cần số định danh ở cột (5), bỏ trống (6)–(10); cơ quan thuế tự lấy địa chỉ từ CSDL dân cư. Cột (4) Quốc tịch và (14)–(17) phần mềm chưa lưu: điền tay khi người phụ thuộc thuộc diện (con dưới 18 tuổi không cần khai). Cột (18) bắt buộc.',
     'reg20.note_32': 'Mục 3.2 chỉ khai cột (2), (4) và cột có thay đổi; phần mềm điền thông tin giảm trừ với cơ quan chi trả này: (12)–(14), (19), (20). Ngày sinh và số định danh ghi đủ như mục 3.1 (kế toán chốt).',
-    'reg20.note_after': 'Nộp xong thì đổi trạng thái người phụ thuộc sang "Đã nộp" ở hồ sơ nhân viên (NSU02); dòng đó rời khỏi bảng kê. Cách kê mục 3.1 / 3.2 là đề xuất, chờ kế toán xác nhận.',
+    'reg20.note_after': 'Nộp xong thì đổi trạng thái người phụ thuộc sang "Đã nộp" ở hồ sơ nhân viên (NSU02); dòng đó rời khỏi bảng kê.',
     // [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: chức vụ (NSU09), chức vụ / tài khoản ở hồ sơ (NSU02) (đóng góp)
     'cv.title': "Chức vụ",
     'cv.intro': "Chức vụ là vai trò loại \"vị trí công việc\" ở màn phân quyền. Bấm Đồng bộ để lấy về; ở đây chỉ khai cấp cơ cấu được chọn làm nơi làm việc và cách chọn. Quyền của chức vụ sửa ở màn phân quyền.",
@@ -371,7 +371,7 @@ export const messages = {
     'reg20.count': '{n} in section 3.1 · {m} in section 3.2 · {k} rows need record details.',
     'reg20.note_31': 'Columns follow form 20-ĐKT-TH (Appendix II, Circular 90/2026). Vietnamese nationals need only the identification number in column (5); leave (6)–(10) blank, the tax authority fills addresses from the population database. Column (4) Nationality and (14)–(17) are not stored: fill by hand when they apply (children under 18 need none). Column (18) is required.',
     'reg20.note_32': 'Section 3.2 takes columns (2), (4) and changed columns only; the software fills the deduction details with this payer: (12)–(14), (19), (20). Date of birth and identification number are filled as in section 3.1 (confirmed by the accountant).',
-    'reg20.note_after': 'After filing, set the dependant status to "Submitted" in the employee record (NSU02); the row then leaves this list. The 3.1 / 3.2 split is a proposal awaiting the accountant.',
+    'reg20.note_after': 'After filing, set the dependant status to "Submitted" in the employee record (NSU02); the row then leaves this list.',
     'cv.title': "Positions",
     'cv.intro': "A position is a \"job\" role on the permissions screen. Press Sync to fetch them; here you only set the org level picked as the workplace and how it is picked. Edit the permissions of a position on the permissions screen.",
     'cv.sync': "Sync from roles",
