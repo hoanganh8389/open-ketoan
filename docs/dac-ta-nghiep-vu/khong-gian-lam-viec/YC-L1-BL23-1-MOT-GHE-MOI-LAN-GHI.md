@@ -67,7 +67,10 @@ Gắn mã: UAT66, R13, WS-HK-01.
 
 ## 5. Câu hỏi cho chủ dự án
 
-| Mã | Câu hỏi | Đề xuất |
+<!-- [2026-12-24 04:05 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1 — chủ dự án chốt 24/12: đồng ý cả bốn đề xuất -->
+**Chủ dự án chốt 24/12: đồng ý cả bốn đề xuất ở cột phải.**
+
+| Mã | Câu hỏi | Đề xuất (đã chốt) |
 |---|---|---|
 | Q-SEAT-1 | Bật `ghe.batBuocKhiGhi` mặc định từ bản nào? | tắt ở bản đầu; bật khi web lane 2 (H2-6) đã gửi header trên main |
 | Q-SEAT-2 | Chủ đơn vị (vai trò quản trị) có phải chọn ghế khi ghi không? | có, ghế chính của họ mở mọi chi nhánh nên không vướng; một luật cho mọi người |
