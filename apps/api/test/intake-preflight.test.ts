@@ -145,12 +145,16 @@ describe('Gom mọi lỗi, mã hướng dẫn, chỉ đọc', () => {
     expect((await door(d)).statusCode).toBe(200);
   });
 
-  it('IN-BIZ-005: cùng phiên bản, nội dung khác — cửa nạp trả "unchanged" (bỏ qua), preflight cảnh báo', async () => {
+  // [2026-12-24 02:21 PM Johnny Chu - Chu Hoàng Anh] L-233 — cửa nạp nay từ chối 409 (BIZCITY-DOCUMENT-v1 §7.3); ca cũ khẳng định chính lỗi "unchanged"
+  it('IN-BIZ-005: cùng phiên bản, nội dung khác — cửa nạp từ chối 409 VERSION_CONTENT_MISMATCH, preflight cảnh báo', async () => {
     const d = sale();
     await door(d);
     const changed = { ...d, description: 'Sửa diễn giải nhưng quên tăng version' };
     expect(codes(await pre(changed))).toContain('IN-BIZ-005');
-    expect((await door(changed)).json().data.status).toBe('unchanged');
+    const refused = await door(changed);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error?.details?.reason ?? JSON.stringify(refused.json())).toMatch(/VERSION_CONTENT_MISMATCH/);
+    expect((await door(d)).json().data.status).toBe('unchanged');
     expect(codes(await pre(d))).not.toContain('IN-BIZ-005');
   });
 
