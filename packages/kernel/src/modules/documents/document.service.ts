@@ -56,7 +56,8 @@ import { postingConfigRepository } from '../posting-config/posting-config.reposi
 import { hasTaxInvoice, isStockDocument, needsBranchContext, postingService, type PostContext } from '../posting/posting.service.js';
 import { transferPairBranchId, transferUnitDecision } from '../posting/internal-unit.js';
 import { assertKnownItems, assertNoDraftItems, remindAutoCreated } from '../intake/draft-items.js';
-import { preflight } from '../intake/preflight.js';
+// [2026-12-24 02:21 PM Johnny Chu - Chu Hoàng Anh] L-233 — băm nội dung dùng chung với tiền kiểm
+import { documentContentHash, preflight } from '../intake/preflight.js';
 import type { StockContext } from '../posting/rules/sale.rule.js';
 import { inventoryMovementRepository } from '../inventory/inventory-movement.repository.js';
 import { apDungKhoGiuHo } from '../inventory/kho-giu-ho.js';
@@ -497,6 +498,15 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
       throw Errors.conflict(`Đã có phiên bản ${existing.version} mới hơn phiên bản gửi lên (${doc.version})`);
     }
     if (existing.version === doc.version && (existing.status === 'posted' || existing.status === 'pending') && !opts.force && !opts.post) {
+      // [2026-12-24 02:21 PM Johnny Chu - Chu Hoàng Anh] L-233 — BIZCITY-DOCUMENT-v1 §7.3 (RV-R1-08): cùng mã + cùng phiên bản mà nội dung khác thì 409, không ghi gì; trước đây trả "unchanged" nên phần sửa mất im lặng
+      const existingHash = documentContentHash(existing.payload);
+      const incomingHash = documentContentHash(doc);
+      if (existingHash !== incomingHash) {
+        throw Errors.conflict(
+          `Chứng từ ${doc.docKey} phiên bản ${doc.version} đã nhận với nội dung khác — sửa chứng từ thì tăng version rồi gửi lại (IN-BIZ-005)`,
+          { reason: 'VERSION_CONTENT_MISMATCH', code: 'IN-BIZ-005', docKey: doc.docKey, version: doc.version, existingHash, incomingHash },
+        );
+      }
       return { docKey: doc.docKey, version: doc.version, status: 'unchanged' as const };
     }
   }
