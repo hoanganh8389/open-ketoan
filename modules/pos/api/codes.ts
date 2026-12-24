@@ -103,8 +103,8 @@ export async function recordReservation(tx: Tx, r: {
  * giờ hạ) để số kế toán tự cấp sau này (máy React nguồn `ketoan`, xin dải) luôn lớn hơn số WP lớn nhất đã nhận.
  * - Thiếu mã → VALIDATION_ERROR `POS_WP_CODE_REQUIRED`.
  * - Chi nhánh dạng cũ (HD / TH) hoặc mã không đúng dãy `{shop}BT…` của chính chi nhánh → VALIDATION_ERROR `POS_WP_CODE_INVALID`.
- * - Mã đã thuộc đơn khác (id khác) của chi nhánh → CONFLICT `POS_WP_CODE_TAKEN` (không đổi số, không ghi đơn). Gửi lại cùng id đơn đã
- *   được trả đơn cũ trước bước này (idempotent theo id đơn).
+ * - Mã đã thuộc đơn khác (id khác) của chi nhánh → CONFLICT `POS_WP_CODE_TAKEN` (không đổi số, không ghi đơn). Gửi lại cùng id đơn: không
+ *   tính là trùng (createOrder trả đơn cũ — idempotent theo id đơn).
  * Khoá theo mã (cùng khoá với đường số máy xin trước) để hai đơn cùng số chạy nối tiếp. Trả mã đã chuẩn hoá (chữ hoa).
  */
 export async function acceptWpCode(tx: Tx, tenantId: string, branchCode: string, scheme: CodeScheme, rawCode: string | undefined, orderId: string): Promise<string> {

@@ -30,7 +30,7 @@ Shop nguồn local: WordPress cấp số {shop}BT…; kế toán nhận nguyên 
 
 | ID | Quy tắc | Nguồn |
 |---|---|---|
-| R01 | codeSource = wp: kế toán dùng đúng reservedCode làm số phiếu, không cấp lại | `modules/pos/api/codes.ts#acceptWpCode` · `modules/pos/api/order-service.ts` |
+| R01 | codeSource = wp: kế toán dùng đúng reservedCode làm số phiếu, không cấp lại | `modules/pos/api/codes.ts#acceptWpCode` · `modules/pos/api/actions/order-create.ts` |
 | R02 | Nhận số WP thì bộ đếm dạng shop = max(bộ đếm, số WP), không bao giờ hạ | `modules/pos/api/codes.ts#raiseShopCounters` |
 | R03 | Số WP đã thuộc đơn khác của chi nhánh -> CONFLICT POS_WP_CODE_TAKEN; sai dãy -> POS_WP_CODE_INVALID; thiếu -> POS_WP_CODE_REQUIRED | `modules/pos/api/codes.ts#acceptWpCode` |
 | R04 | Idempotent theo id đơn: gửi lại cùng id cùng thân trả đơn cũ | `modules/pos/api/order-service.ts#createOrder` |
@@ -42,4 +42,4 @@ Shop nguồn local: WordPress cấp số {shop}BT…; kế toán nhận nguyên 
 ## Nguồn
 
 - `modules/pos/api/codes.ts`
-- `modules/pos/api/order-service.ts`
+- `modules/pos/api/actions/order-create.ts`

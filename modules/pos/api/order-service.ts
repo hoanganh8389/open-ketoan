@@ -6,7 +6,7 @@ import { Errors, sql, type ActionContext } from '@bizcity/module-sdk';
 import { computeOrder, couponCodes, dongLenHoaDon, lineWarehouse, nhanVienLap, saleDocKey, toOrderSnapshot, taiKhoanCuaChinhSach, toSaleDocument, type LineWarehouses, type OrderProblem } from './domain/order.js';
 import { customerInvoiceInfoOf, type OrderDraft } from './domain/schema.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027: số bill theo dạng của cửa hàng (shop / HD) (đóng góp)
-import { acceptWpCode, issueCodes, wasIssued } from './codes.js';
+import { issueCodes, wasIssued } from './codes.js';
 import { schemeOf } from './domain/codes.js';
 import { activePaymentMethods, catalogFor, partnerByCode, pricesFor, resolveBranch, todayVn } from './read.js';
 import { changedMessage, checkPrices, noPriceMessage, type PriceIssue } from './domain/price.js';
@@ -393,9 +393,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027 (18/11 anh chốt): dạng shop mặc định, bỏ khoá bật / tắt (đóng góp)
     const scheme = schemeOf(branch.code);
     let code: string | undefined;
-    // [2026-12-24 01:45 PM Võ Hoàng] NGHIEM-THU — NT-BH-140: số WordPress cấp (codeSource = wp) — nhận nguyên số, nâng sàn bộ đếm; trùng đơn khác → CONFLICT (đóng góp)
-    if (draft.codeSource === 'wp') code = await acceptWpCode(tx, ctx.tenant.id, branch.code, scheme, draft.reservedCode, draft.id);
-    else if (draft.reservedCode && await wasIssued(tx, branch.code, 'sale', draft.businessDate, draft.reservedCode, scheme)) {
+    if (draft.reservedCode && await wasIssued(tx, branch.code, 'sale', draft.businessDate, draft.reservedCode, scheme)) {
       await lockKey(tx, `pos:code:${branch.code}:${draft.reservedCode!}`);
       const used = (await sql<{ n: number }>`
         SELECT 1 AS n FROM mod_pos.orders WHERE branch_code = ${branch.code} AND code = ${draft.reservedCode!}`.execute(tx)).rows.length > 0;
