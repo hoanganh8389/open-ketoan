@@ -25,6 +25,8 @@ export function toTradeDoc(r: DocRow) {
     ...r.body, warehouseCode: r.warehouse_code ?? undefined,
     // [2026-11-26 09:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-047: người lập (mã người dùng) cho cột Người lập ở danh sách — không ghi vào thân phiếu (giữ phiên bản sổ chứng từ) (đóng góp)
     ledgerStatus: r.ledger_status, createdAt: r.created_at.toISOString(), updatedAt: r.updated_at.toISOString(), createdBy: r.created_by,
+    // [2026-12-24 04:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-142: số bản sổ của phiếu (0 = chưa ghi sổ lần nào) cho cầu nối quét bù BH10 (đóng góp)
+    ledgerVersion: r.ledger_version,
     ...(r.approved_at ? { approvedAt: r.approved_at.toISOString(), approvedBy: r.approved_by } : {}),
     // [2026-12-15 12:10 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: chứng từ đã xuất hoá đơn → màn khoá ô Xuất VAT (máy chủ vẫn kiểm) (đóng góp)
     ...(daXuatHoaDon(r) ? { xuatVatKhoa: true } : {}),
