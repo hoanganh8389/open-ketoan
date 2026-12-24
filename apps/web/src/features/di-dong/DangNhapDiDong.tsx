@@ -70,7 +70,7 @@ export function DangNhapDiDong() {
           </span>
         </label>
         {error && <div className="dd-bao dd-bao-loi" role="alert">{error}</div>}
-        <button type="submit" className="dd-nut" disabled={busy || dangChuyen}>{busy ? t('didong:dn.dang_vao') : t('didong:dn.nut')}</button>
+        <button type="submit" className="dd-nut" disabled={busy || dangChuyen} title={busy || dangChuyen ? t('didong:dn.cho_tip') : undefined}>{busy ? t('didong:dn.dang_vao') : t('didong:dn.nut')}</button>
         {ssoUrl && (
           <>
             <div className="dd-hoac">{t('didong:dn.hoac')}</div>

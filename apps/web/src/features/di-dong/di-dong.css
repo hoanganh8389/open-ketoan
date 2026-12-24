@@ -64,6 +64,7 @@
 .dd-o-ds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .dd-o { min-height: 112px; border-radius: 16px; background: #fff; border: 1px solid #dbe1ea; padding: 14px; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--dd-chu); box-sizing: border-box; }
 .dd-o:hover { border-color: var(--dd-chinh); color: var(--dd-chu); }
+.dd-app a, .dd-app a:hover, .dd-o:hover b, .dd-o:hover span { text-decoration: none; }
 .dd-o b { font-size: 16px; color: var(--dd-chinh); }
 .dd-o span { font-size: 13px; color: var(--dd-phu); line-height: 1.4; }
 
