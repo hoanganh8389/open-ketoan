@@ -53,7 +53,7 @@ Test `apps/api/test/nt-bh-140-so-phieu-wp.test.ts` (CSDL test riêng có chữ "
 
 ## 5. Hợp đồng cho cầu nối (G6 — đường gửi `tgs_pos_local_outbox_transport`)
 
-**Gửi đơn:** `POST /api/v1/m/pos/orders`, header `Idempotency-Key` (dùng `event`/`outbox_id` ổn định, vd `wp-outbox:<blog>:<outbox_id>`), `Authorization: Bearer <phiên Core>` có `pos:sell` và phạm vi chi nhánh của shop.
+**Gửi đơn:** `POST /api/v1/m/pos/orders`, header `Idempotency-Key` (dùng `event`/`outbox_id` ổn định, vd `wp-outbox:<blog>:<outbox_id>`), `Authorization: Bearer <token>` = phiên đổi từ vé thu ngân qua wp-sso (xem "Khoá cầu nối dùng" bên dưới), có `pos:sell`, khoá ở chi nhánh của shop.
 
 Thân = `payload.draft` của dòng hộp thư đi (không sửa trường nào), **thêm** `codeSource: "wp"`:
 
@@ -82,6 +82,51 @@ Thân = `payload.draft` của dòng hộp thư đi (không sửa trường nào)
 **Lệnh đọc dùng lại (không thêm action):**
 
 - *Còn ca mở ở kế toán của shop không* (trước khi đổi nguồn ghi `ketoan → local`): `GET /api/v1/m/pos/shifts/current?branch=<mã>` (`pos.shift.current`, quyền `pos:sell`) — `data: null` = không có ca mở; khác null = còn ca (có `shiftId`, `openedAt`…).
-- *Quét bù BH10 hằng đêm từ con trỏ* (G6b): `GET /api/v1/m/phieu-ban/docs?docType=sale&status=approved&branchCodes=<mã>&from=<YYYY-MM-DD>&to=<YYYY-MM-DD>&page=&pageSize=≤500` (`phieu-ban.doc.list`, quyền `phieu-ban:read`), `meta.total` để lật trang, rồi `GET /api/v1/m/phieu-ban/docs/:id`. Con trỏ là **ngày chứng từ**: phiếu ngày cũ duyệt muộn vẫn mang ngày cũ, nên quét lại cửa sổ vài ngày gần nhất và khử trùng theo `pg:<id>` (đã idempotent ở cầu nối). Cũng gồm `docType=sale_return` (BH11).
 
-**Chưa chốt (ghi để Võ Hoàng quyết, không chặn phiếu này):** khoá nào cầu nối dùng cho hai việc trên. Khoá cài đặt website (`documents:write`) hiện **không** có `pos:sell` và `phieu-ban:read` (UAT9). Hai hướng: (a) cầu nối đổi vé WP lấy phiên Core của thu ngân (`POST /api/v1/auth/wp-sso`, như máy bán — vai thu ngân có `pos:sell`, phạm vi chi nhánh đúng shop) cho gửi đơn và đọc ca; BH10 cần phiên có `phieu-ban:read`; (b) thêm quyền vào phạm vi khoá website (`packages/ketoan-legacy/src/authz-ke-toan.ts`, như NT-BH-139) — mở cả quyền ghi đơn POS cho khoá website, rủi ro cao hơn, cần phiếu riêng.
+**Khoá cầu nối dùng: (a) wp-sso, Võ Hoàng chốt 24/12** <!-- [2026-12-24 05:30 PM Võ Hoàng] NGHIEM-THU — NT-BH-140 §5: chốt cách xác thực của cầu nối (a) wp-sso, vé quét BH10 phương án (1), lượt đọc phiếu huỷ (đóng góp) -->
+
+- Không thêm `pos:sell` hay `phieu-ban:read` vào phạm vi khoá cài đặt website. Phương án (b) bỏ.
+
+*Gửi đơn và đọc ca:* cầu nối đăng nhập bằng phiên của chính thu ngân đã bán đơn.
+
+1. Ở WP: `switch_to_blog(<blog của shop>)`, rồi `wp_set_current_user(<user_id của đơn trong local_orders>)`.
+2. Gọi `TGS_POS_React_Shell::ticket()` để lấy vé, như máy bán vẫn làm. Vé:
+   - sống 60 giây và chỉ dùng được một lần;
+   - mang quyền mặc định của vai đó (thu ngân có `pos:sell`), sửa được qua bộ lọc `tgs_pos_react_ticket_perms`;
+   - ghi `branch_code` = chi nhánh của shop;
+   - không cấp được cho người không dùng được POS (SEC-07).
+3. Gửi `POST /api/v1/auth/wp-sso`, thân `{ "ticket": "<vé>" }`, **không** kèm `refreshTransport`.
+4. Lấy `data.token` làm `Authorization: Bearer …` cho `POST /m/pos/orders` và `GET /m/pos/shifts/current`.
+
+Phiên này bị khoá ở chi nhánh của vé (SEC-08, NT-BH-138): nêu chi nhánh khác thì bị 403 `BRANCH_OUT_OF_SCOPE`.
+
+Hai điều cầu nối phải giữ:
+
+- **Giữ token theo shop × người dùng tới khi hết hạn.** Đừng đổi vé cho mỗi đơn: wp-sso giới hạn 30 lần / 15 phút / IP (`LOGIN_LIMITS.ssoPerIp`), quá thì 429. Gặp 401 thì đổi vé mới một lần, rồi gửi lại.
+- **Phụ thuộc khuôn `{ token }` đã gắn `Deprecation`** (chủ lõi phải biết **trước khi** gỡ):
+  - Đổi vé không kèm `refreshTransport` thì trả khuôn cũ `{ token }`, và route gắn header `Deprecation: true`. Lõi ghi là sẽ gỡ ở bản phát hành sau (PHASE-045 S045-23).
+  - Vé có `branch_code` (không phải quản trị) **không** đổi được lấy phiên lõi: kèm `refreshTransport` thì 401 (`wp-sso.ts`, nhánh `chiNhanh`).
+  - Vậy hôm nay cầu nối, cùng với máy bán React, chỉ chạy được bằng khuôn cũ. Gỡ khuôn `{ token }` trước khi lõi có "phiên ngoài mang phạm vi chi nhánh" (đề xuất ở phiếu SEC-08) thì cầu nối và máy bán **cùng hỏng**.
+  - Người gỡ phải báo nhóm tgs_pos và chủ lộ trình POS-WP-CODE trước.
+
+*Quét bù BH10 hằng đêm (G6b): vé quét riêng, phương án (1), Võ Hoàng chốt 24/12.*
+
+- WP ký một vé riêng cho tài khoản kỹ thuật của từng shop (vd `biz:tgs-pos-sweep-b<blog>`). Vé có `perms: ['phieu-ban:read']` và `branch_code` = chi nhánh của shop, rồi đổi phiên qua wp-sso như trên.
+- Đã thử ở NT-BH-142 (`apps/api/test/nt-bh-142-phieu-ban-ledger-version.test.ts`, trên dev):
+  - wp-sso nhận vé này. Không có danh sách quyền riêng cho vé WP: quyền của phiên = quyền ghi trong vé, lọc còn những quyền lõi biết. Phiên chỉ có đúng `phieu-ban:read`.
+  - Danh sách `GET /m/phieu-ban/docs` bị khoá ở chi nhánh của vé: nêu chi nhánh khác thì 403, không nêu `branchCodes` thì chỉ thấy chi nhánh của vé.
+- Hai chỗ còn hở, ghi ở NT-BH-142 §4 và §6, chờ Võ Hoàng quyết:
+  - Chi tiết `GET /m/phieu-ban/docs/:id` chưa khoá theo chi nhánh của bản ghi. Cầu nối chỉ dùng danh sách: mỗi dòng đã đủ khuôn TradeDoc.
+  - Ở chế độ phân quyền chặt HT12 (`bizcity.phan_quyen.gioi_han_chat`), tài khoản chưa được giao nơi làm bị 403 `NO_WORKPLACE`. Điều này đúng cho cả tài khoản quét lẫn thu ngân.
+
+*Lệnh quét:*
+
+- `GET /api/v1/m/phieu-ban/docs?docType=sale&status=approved&branchCodes=<mã>&from=<YYYY-MM-DD>&to=<YYYY-MM-DD>&page=&pageSize=≤500` (`phieu-ban.doc.list`, quyền `phieu-ban:read`). Dùng `meta.total` để lật trang.
+- Con trỏ là **ngày chứng từ**: phiếu ngày cũ mà duyệt muộn vẫn mang ngày cũ. Vì vậy quét lại cửa sổ vài ngày gần nhất và khử trùng theo `pg:<id>` (cầu nối đã idempotent).
+- Quét cả `docType=sale_return` (BH11).
+- Mỗi dòng có `ledgerVersion` (NT-BH-142): số bản sổ, 0 = chưa nộp sổ, tăng mỗi lần duyệt lại. `ledgerVersion` lớn hơn bản cầu nối đã nhận nghĩa là phiếu đã đổi, phải cập nhật.
+
+*Lượt đọc phiếu huỷ (cầu nối thêm, chỉ đọc):*
+
+- Sau lượt `status=approved`, cầu nối chạy thêm một lượt cùng cửa sổ, cùng `docType` (`sale`, `sale_return`), với `status=cancelled`. Phiếu đã nhận mà nay huỷ thì đánh dấu huỷ ở WP.
+- Lượt này chỉ đọc, không ghi gì sang kế toán, không cần quyền nào khác `phieu-ban:read`.
