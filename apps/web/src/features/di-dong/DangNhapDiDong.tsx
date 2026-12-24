@@ -4,11 +4,13 @@ import { Navigate } from 'react-router-dom';
 import { useAuth, inFrame } from '@/lib/auth';
 import { api, errorText } from '@/lib/api';
 import { GOC_DI_DONG, useChuDiDong } from './khung';
+import { HinhVe } from './HinhVe';
 
 export function DangNhapDiDong() {
   const t = useChuDiDong();
   const { user, login } = useAuth();
   const [tenantCode, setTenant] = useState(() => { try { return localStorage.getItem('ketoan.tenant') ?? ''; } catch { return ''; } });
+  const [doiDv, setDoiDv] = useState(() => !tenantCode.trim());
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [hienMk, setHienMk] = useState(false);
@@ -44,31 +46,35 @@ export function DangNhapDiDong() {
     window.location.href = `${ssoUrl}${ssoUrl.includes('?') ? '&' : '?'}return=${encodeURIComponent(ve)}`;
   };
 
+  // [2026-12-24 02:39 PM kiennt] NT-HT-007 — đăng nhập theo bản vẽ: mã đơn vị đã nhớ hiện dạng chữ + nút Đổi, nút mắt trong ô mật khẩu (đóng góp)
   return (
     <div className="dd-trang dd-dang-nhap">
       <header className="dd-dn-dau">
-        <img src="/m/icon.svg" alt="" width={56} height={56} />
+        <span className="dd-dn-hinh"><HinhVe k="cua-hang" co={30} /></span>
         <h1>{t('didong:dn.tieu_de')}</h1>
         <p>{t('didong:dn.mo_ta')}</p>
       </header>
-      <form className="dd-than dd-form" onSubmit={submit}>
-        <label className="dd-o-nhap">
-          <span>{t('didong:dn.ma_don_vi')}</span>
-          <input value={tenantCode} onChange={(e) => setTenant(e.target.value)} required autoComplete="organization" autoCapitalize="none" title={t('didong:dn.ma_don_vi_tip')} />
+      <form className="dd-dn-form" onSubmit={submit}>
+        {doiDv ? (
+          <label className="dd-dn-o">{t('didong:dn.ma_don_vi')}
+            <input value={tenantCode} onChange={(e) => setTenant(e.target.value)} required autoComplete="organization" autoCapitalize="none" title={t('didong:dn.ma_don_vi_tip')} />
+          </label>
+        ) : (
+          <div className="dd-dn-dv">
+            <span>{t('didong:dn.ma_don_vi')}<b>{tenantCode}</b></span>
+            <button type="button" className="dd-nut-chu" onClick={() => setDoiDv(true)}>{t('didong:tc.doi')}</button>
+          </div>
+        )}
+        <label className="dd-dn-o">{t('didong:dn.email')}
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" autoCapitalize="none" inputMode="email" placeholder={t('didong:dn.email_goi_y')} />
         </label>
-        <label className="dd-o-nhap">
-          <span>{t('didong:dn.email')}</span>
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" autoCapitalize="none" inputMode="email" />
-        </label>
-        <label className="dd-o-nhap">
-          <span>{t('didong:dn.mat_khau')}</span>
-          <span className="dd-mk">
-            <input type={hienMk ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
-            <button type="button" className="dd-nut-nho" onClick={() => setHienMk((x) => !x)} aria-pressed={hienMk}>
-              {hienMk ? t('didong:dn.an_mat_khau') : t('didong:dn.hien_mat_khau')}
-            </button>
+        <div className="dd-dn-o">
+          <label htmlFor="dd-mat-khau">{t('didong:dn.mat_khau')}</label>
+          <span className="dd-dn-mk">
+            <input id="dd-mat-khau" type={hienMk ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+            <button type="button" onClick={() => setHienMk((x) => !x)} aria-pressed={hienMk} aria-label={t('didong:dn.hien_mat_khau')} title={t('didong:dn.hien_mat_khau')}><HinhVe k="mat" co={20} /></button>
           </span>
-        </label>
+        </div>
         {error && <div className="dd-bao dd-bao-loi" role="alert">{error}</div>}
         <button type="submit" className="dd-nut" disabled={busy || dangChuyen} title={busy || dangChuyen ? t('didong:dn.cho_tip') : undefined}>{busy ? t('didong:dn.dang_vao') : t('didong:dn.nut')}</button>
         {ssoUrl && (

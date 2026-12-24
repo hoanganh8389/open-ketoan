@@ -72,8 +72,9 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 ## Điều chuyển
 - Thẻ **Chờ nhận**: phiếu chuyển kho (KHO01) đã xuất tới chi nhánh đang làm, chưa nhận đủ. Chạm phiếu để nhận hàng.
 - Nhận hàng: quét hoặc gõ mã để đánh dấu đã kiểm từng dòng, sửa số thực nhận. Nhận thiếu / thừa phải ghi chú. Ngày nhận không trước ngày xuất. Bấm **Nhận đủ** để điền đủ số mọi dòng. **Ghi nhận hàng** là cùng lệnh Nhận hàng của KHO01.
-- Thẻ **Đã xuất**: phiếu chi nhánh này đã chuyển đi, chỉ xem.
-- Thẻ **Đề nghị**: đề nghị chuyển kho (KHO04) 60 ngày gần nhất. Nút **+ Đề nghị**: chọn chi nhánh nhận, quét mã, nhập số lượng (không quá tồn tại shop), gửi đề nghị.
+<!-- [2026-12-24 02:59 PM kiennt] NT-HT-007 — danh sách, chi tiết, sửa tiếp phiếu nháp; form khuyến mại đủ ô (đóng góp) -->
+- Thẻ **Đã xuất**: phiếu chi nhánh này đã chuyển đi mà bên nhận chưa nhận đủ. Chạm phiếu để xem từng dòng: xuất, đã nhận, còn chờ, các lần nhận.
+- Thẻ **Đề nghị**: đề nghị chuyển kho (KHO04) 60 ngày gần nhất, chạm để xem hàng đề nghị và phiếu chuyển đã lập. Nút **+ Đề nghị**: chọn chi nhánh nhận, quét mã, nhập số lượng (không quá tồn tại shop), gửi đề nghị.
 
 ## Giá bán
 - Mặc định mở bảng giá gắn chi nhánh đang làm, không có thì bảng giá công ty. Đổi bảng ở ô **Bảng giá**.
@@ -82,27 +83,31 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 - Người khác vừa sửa cùng giá thì máy báo, tải lại rồi sửa.
 
 ## Nhập mua
-- Phiếu nhập mua (MH11) của chi nhánh đang làm. Chọn **Nhà cung cấp** trước để lấy đúng giá mua.
-- Quét / gõ mã: thêm dòng với đơn vị mua mặc định, đơn giá theo giá nhà cung cấp và thuế suất như bản máy tính. Quét lại cùng mã thì cộng 1.
-- Chạm dòng để sửa đơn vị, đơn giá, thuế suất, số lô, hạn dùng hoặc bỏ dòng. Nút − / + đổi số lượng.
-- **Thông tin phiếu**: ngày hạch toán, kho nhập, giá gồm / chưa thuế (đổi được khi chưa có dòng), hoá đơn đi cùng hàng (số, ký hiệu, ngày) hoặc nhận sau, diễn giải.
+<!-- [2026-12-24 02:59 PM kiennt] NT-HT-007 — danh sách, chi tiết, sửa tiếp phiếu nháp; form khuyến mại đủ ô (đóng góp) -->
+- Mở ô Nhập mua là **danh sách phiếu** (MH11) của chi nhánh đang làm theo tháng. Lọc theo trạng thái ở hàng nút trên, bấm **Đổi kỳ** để xem tháng khác. Chạm phiếu để xem chi tiết.
+- Phiếu **Nháp** có nút **Sửa tiếp**. Phiếu điều chỉnh, mua dịch vụ, có chiết khấu cả phiếu, nhận ở nhiều chi nhánh: sửa trên máy tính. Các ô điện thoại không hiện (điều khoản, đơn đặt…) được giữ nguyên khi sửa.
+- **+ Phiếu nhập**: chọn **Nhà cung cấp** trước để lấy đúng giá mua. Camera nằm ngay đầu màn, quét liên tục: mỗi lần đưa mã vào khung thêm một dòng, quét lại cùng mã thì cộng 1. Hàng không có mã vạch: **Thêm bằng tay** (tìm theo mã, tên).
+- Dòng mới lấy đơn vị mua mặc định, đơn giá theo giá nhà cung cấp và thuế suất như bản máy tính. Chạm dòng để sửa số lượng, số lô, hạn dùng; chạm tên hàng để sửa đơn vị, đơn giá, thuế suất hoặc bỏ dòng.
+- **Thông tin phiếu**: ngày hạch toán, ngày chứng từ, kho, diễn giải, người giao, nhân viên mua, hoá đơn (để trống là nhận sau), giá gồm / chưa thuế (đổi được khi chưa có dòng).
 - Không gửi được khi: chưa có nhà cung cấp, chưa có dòng, dòng số lượng 0, dòng hàng mua chưa chọn thuế suất. Đơn giá 0 chỉ cảnh báo.
 - **Ghi nháp** lưu phiếu nháp. **Ghi sổ** (người có quyền duyệt MH11) hoặc **Gửi duyệt** (người có quyền gửi duyệt): máy chủ kiểm chính sách như bản máy tính, lỗi chặn hiện ngay, phiếu vẫn là nháp để sửa tiếp. Tổng tiền trên màn để xem, số ghi sổ do máy chủ tính.
 
 ## Khuyến mại
-- Danh sách chương trình (BH18) áp cho chi nhánh đang làm hoặc mọi cửa hàng, chỉ xem.
-- **Tạo chương trình** (cần quyền sửa cài đặt như BH18), 4 bước:
+<!-- [2026-12-24 02:59 PM kiennt] NT-HT-007 — danh sách, chi tiết, sửa tiếp phiếu nháp; form khuyến mại đủ ô (đóng góp) -->
+- Mở ô Khuyến mại là **danh sách chương trình** (BH18) áp cho chi nhánh đang làm hoặc mọi cửa hàng: **Đang chạy**, **Sắp chạy**, **Nháp** (gồm chờ duyệt, bị từ chối, đã duyệt chưa phát hành), **Đã hết**. Chạm để xem chi tiết.
+- Chương trình **Nháp** hoặc **Bị từ chối** có nút **Sửa tiếp** (cần quyền sửa cài đặt). Chương trình đã phát hành chỉ xem.
+- **+ Tạo chương trình** (cần quyền sửa cài đặt như BH18), 4 bước:
 
 | Bước | Nội dung |
 |---|---|
-| 1 Loại | Loại chương trình (8 loại như BH18), mã TGS_MMYY_NN tự gợi ý, tên, mô tả, áp đồng thời |
+| 1 Loại, chung | Loại chương trình (8 loại như BH18), mã TGS_MMYY_NN tự gợi ý, tên, mô tả, áp đồng thời |
 | 2 Thời gian | Khoảng ngày, khung giờ, ngày trong tuần, loại đơn (bán lẻ / bán buôn / SO), kênh bán, tổng đơn tối thiểu, số đơn mỗi cửa hàng |
-| 3 Đối tượng | Cửa hàng áp (mặc định chi nhánh đang làm), tối đa mỗi khách |
-| 4 Cách tính | Bảng hàng / quà của loại, thêm bằng quét mã; ô riêng của voucher, combo, quà theo đơn, tặng món rẻ nhất |
+| 3 Đối tượng | Cửa hàng áp (mặc định chi nhánh đang làm), hạng thẻ, thông tin khách bắt buộc, hạch toán thủ công, ưu tiên, trần khuyến mại, lượt mỗi khách |
+| 4 Cách tính | Phạm vi nhóm hàng, bảng hàng / quà của loại (đơn vị tính, lọc hạn dùng / lô, Xuất VAT), nhiều combo mua – tặng, nhiều mức giảm; ô riêng của voucher, quà theo đơn, tặng món rẻ nhất |
 
-- Bước còn lỗi có dấu chấm trên thanh bước, nút **Tiếp** khoá đến khi sửa xong. Bước 4 kiểm đúng như form BH18.
-- **Ghi nháp**, **Gửi duyệt**; người có quyền duyệt chương trình thấy **Duyệt và phát hành**.
-- Hạng thẻ, nhóm hàng, khách bắt buộc, hạch toán thủ công, ưu tiên, trần khuyến mại, đơn vị khác đơn vị nhỏ nhất, nhiều combo, chọn kênh cụ thể: sửa trên máy tính.
+- Bấm **Tiếp** hay ghi mà còn thiếu thì màn về đúng bước thiếu và nêu lỗi. Bước 4 kiểm đúng như form BH18.
+- **Ghi nháp**, **Gửi duyệt**; người có quyền duyệt chương trình thấy **Duyệt và phát hành**. Đã ghi nháp thì không đổi mã.
+- Hạn mức số lượng quà và ngân sách của chương trình: khai trên máy tính.
 
 ## Cài ra màn hình chính
 - Android (Chrome): bấm **Cài** trên thẻ "Cài app ra màn hình chính".

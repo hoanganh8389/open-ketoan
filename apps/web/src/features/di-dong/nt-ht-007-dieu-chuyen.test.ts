@@ -1,7 +1,7 @@
 // [2026-12-24 11:15 AM kiennt] NT-HT-007 — GĐ3: luật Điều chuyển trên điện thoại — như hộp Nhận hàng KHO01 (thiếu phải ghi chú, lệch chuẩn #4) và đề nghị KHO04 (đóng góp)
 import { describe, expect, it } from 'vitest';
 import type { CkDoc } from '@/phan-he/kho/chuyen-kho/api';
-import { dongCuaMa, kiemDeNghi, kiemNhan, ngayNhanMacDinh, phieuChoNhan, phieuDaXuat, thanNhan, themMaDeNghi } from './dieuChuyen';
+import { daNhanTheoDong, dongCuaMa, kiemDeNghi, kiemNhan, ngayNhanMacDinh, phieuChoNhan, phieuDaXuat, thanNhan, themMaDeNghi } from './dieuChuyen';
 
 const phieu = (x: Omit<Partial<CkDoc>, 'lines'> & { lines: [string, string, number][] }): CkDoc => ({
   id: '1', docNo: 'CK1', docDate: '2026-12-20', status: 'shipped', fromBranchCode: '07000', toBranchCode: '07001', receipts: [], rev: 'r1',
@@ -76,5 +76,18 @@ describe('NT-HT-007 GĐ3 — Điều chuyển: đề nghị như KHO04', () => {
     expect(kiemDeNghi('07000', [{ sku: 'A', name: '', unit: '', qty: 0, ton: 5 }])).toBe('so_luong');
     expect(kiemDeNghi('07000', [{ sku: 'A', name: '', unit: '', qty: 6, ton: 5 }])).toBe('vuot_ton');
     expect(kiemDeNghi('07000', [{ sku: 'A', name: '', unit: '', qty: 5, ton: 5 }])).toBeNull();
+  });
+});
+
+// [2026-12-24 02:53 PM kiennt] NT-HT-007 — số đã nhận theo dòng ở chi tiết phiếu đã xuất (đóng góp)
+describe('NT-HT-007 — Điều chuyển: đã nhận theo dòng', () => {
+  it('cộng mọi lần nhận, bỏ biên bản chênh lệch', () => {
+    const r = (kind: string, qty: number) => ({ kind, date: '2026-12-24', lines: [{ lineKey: 'L1', qty }] });
+    expect(daNhanTheoDong({ receipts: [r('receipt', 2), r('receipt', 1.5), r('diff', 9)] } as unknown as CkDoc)).toEqual({ L1: 3.5 });
+  });
+  it('phiếu cũ đã nhận không có danh sách lần nhận: lấy số nhận của dòng, không có thì nhận đủ', () => {
+    const d = { status: 'received', lines: [{ lineKey: 'A', qty: 5 }, { lineKey: 'B', qty: 3, receivedQty: 2 }] } as unknown as CkDoc;
+    expect(daNhanTheoDong(d)).toEqual({ A: 5, B: 2 });
+    expect(daNhanTheoDong({ ...d, status: 'shipped' })).toEqual({});
   });
 });

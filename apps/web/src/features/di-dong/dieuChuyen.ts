@@ -28,6 +28,14 @@ export function phieuDaXuat<T extends PhieuCk>(docs: readonly T[], cn: string): 
   return docs.filter((d) => dangDi(d) && d.fromBranchCode === cn).sort((a, b) => a.docDate.localeCompare(b.docDate) || a.docNo.localeCompare(b.docNo));
 }
 
+/** Số bên nhận đã nhận theo dòng (không tính biên bản chênh lệch). Phiếu cũ nhận một lần không có danh sách lần nhận ⇒ lấy số nhận của dòng. */
+export function daNhanTheoDong(d: Pick<CkDoc, 'receipts' | 'status' | 'lines'>): Record<string, number> {
+  if (d.status === 'received' && !d.receipts?.length) return Object.fromEntries(d.lines.map((l) => [l.lineKey, l.receivedQty ?? l.qty]));
+  const m: Record<string, number> = {};
+  for (const r of d.receipts ?? []) if (r.kind === 'receipt') for (const l of r.lines) m[l.lineKey] = tron((m[l.lineKey] ?? 0) + l.qty);
+  return m;
+}
+
 /** Ngày nhận sớm nhất được chọn: lần nhận trước, chưa nhận lần nào thì ngày xuất. */
 export function ngayNhanSomNhat(d: Pick<CkDoc, 'docDate' | 'receipts'>): string {
   return d.receipts?.length ? d.receipts[d.receipts.length - 1]!.date : d.docDate;

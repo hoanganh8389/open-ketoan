@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/auth';
 import { GOC_DI_DONG, useChuDiDong } from './khung';
 import { daCai, iosKhongSafari, laAndroid, laIos, trinhDuyetTrongApp, useCaiApp } from './caiApp';
+import { HinhVe } from './HinhVe';
 
 export function CaiDatDiDong() {
   const t = useChuDiDong();
@@ -30,11 +31,11 @@ export function CaiDatDiDong() {
   return (
     <div className="dd-trang dd-dang-nhap">
       <header className="dd-dn-dau">
-        <img src="/m/icon.svg" alt="" width={64} height={64} />
+        <span className="dd-dn-hinh"><HinhVe k="cua-hang" co={30} /></span>
         <h1>{t('didong:cd.tieu_de')}</h1>
         <p>{t('didong:cd.mo_ta')}</p>
       </header>
-      <main className="dd-than dd-form">
+      <main className="dd-dn-form">
         {may.daCai ? (
           <div className="dd-bao dd-bao-tot">{t('didong:cd.da_cai')}</div>
         ) : may.trongApp ? (

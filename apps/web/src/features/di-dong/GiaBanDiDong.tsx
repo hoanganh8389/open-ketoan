@@ -16,6 +16,7 @@ import { money } from '@/lib/format';
 import { quyenCua, useChuDiDong } from './khung';
 import { DauMan, TamDuoi, useCauLoi, useTenCn } from './KhungMan';
 import { OMaHang } from './OMaHang';
+import { HinhVe } from './HinhVe';
 import { bangCuaShop, docGia, dongTheoMa, donViCuaMa, locDongGia, thanGhiGia, type BangGia, type DongGia } from './giaBan';
 
 const TOI_DA = 200;
@@ -23,7 +24,7 @@ const TOI_DA = 200;
 export function GiaBanDiDong() {
   const t = useChuDiDong();
   const { can } = useAuth();
-  const { cn, tenCn } = useTenCn();
+  const { cn } = useTenCn();
   const cauLoi = useCauLoi();
   const qBang = useQuery({ queryKey: ['dd-gia', 'bang'], queryFn: () => api.get<BangGia[]>('/api/v1/catalog/price-lists') });
   const [chon, setChon] = useState('');
@@ -39,16 +40,20 @@ export function GiaBanDiDong() {
   const loc = locDongGia(theoMa, tim);
   const coGia = theoMa.filter((r) => r.price !== null).length;
 
+  const tenBang = (b: BangGia) => `${b.name}${b.isCompany ? ` · ${t('didong:gb.cong_ty')}` : ''}${b.isAuto ? ` · ${t('didong:gb.tu_dong')}` : ''}`;
+
+  // [2026-12-24 02:39 PM kiennt] NT-HT-007 — Giá bán đúng bản vẽ: nút chọn bảng giá, mỗi mặt hàng một thẻ, tấm sửa giá có ô giá lớn (đóng góp)
   return (
     <div className="dd-trang">
-      <DauMan tieuDe={t('didong:gb.tieu_de')} phai={tenCn}>
+      <DauMan tieuDe={t('didong:gb.tieu_de')}>
         <label className="dd-chon-bang">
-          <span>{t('didong:gb.bang_gia')}</span>
+          <span>{t('didong:gb.bang_gia')}<b>{bang ? tenBang(bang) : '—'}</b></span>
+          <HinhVe k="xuong" co={18} net={2.2} />
           <select value={bang?.code ?? ''} onChange={(e) => { setChon(e.target.value); setSua(null); setBao(''); }}>
-            {(qBang.data ?? []).filter((b) => b.isActive).map((b) => <option key={b.code} value={b.code}>{b.name}{b.isCompany ? ` · ${t('didong:gb.cong_ty')}` : ''}{b.isAuto ? ` · ${t('didong:gb.tu_dong')}` : ''}</option>)}
+            {(qBang.data ?? []).filter((b) => b.isActive).map((b) => <option key={b.code} value={b.code}>{tenBang(b)}</option>)}
           </select>
         </label>
-        <div className="dd-tim"><OMaHang giaTri={tim} onDoi={setTim} onGui={(m) => { setTim(m); const r = theoMa.find((x) => x.sku.toUpperCase() === m.toUpperCase()); if (r && duocSua) setSua(r.sku); }} nhanNut={t('didong:gb.tim')} /></div>
+        <OMaHang giaTri={tim} onDoi={setTim} goiY={t('didong:gb.tim')} onGui={(m) => { setTim(m); const r = theoMa.find((x) => x.sku.toUpperCase() === m.toUpperCase()); if (r && duocSua) setSua(r.sku); }} />
       </DauMan>
       <main className="dd-than">
         {bao && <div className="dd-bao dd-bao-tot" role="status">{bao}</div>}
@@ -60,12 +65,12 @@ export function GiaBanDiDong() {
         {qDong.isSuccess && (
           <>
             <p className="dd-mo">{t('didong:gb.dem', { co: coGia, tong: theoMa.length })}</p>
-            <ul className="dd-ds-so dd-khoi">
+            <ul className="dd-ds">
               {loc.slice(0, TOI_DA).map((r) => (
                 <li key={r.sku}>
-                  <button type="button" className="dd-dong-so" disabled={!duocSua} title={duocSua ? undefined : t('didong:gb.chi_xem')} onClick={() => { setSua(r.sku); setBao(''); }}>
-                    <span>{r.name}<small>{r.sku} · {r.unit}</small></span>
-                    {r.price !== null ? <b>{money(r.price)}</b> : <i className="dd-mo">{t('didong:gb.chua_co_gia')}</i>}
+                  <button type="button" className={sua === r.sku ? 'dd-the-hang dd-chon' : 'dd-the-hang'} disabled={!duocSua} title={duocSua ? undefined : t('didong:gb.chi_xem')} onClick={() => { setSua(r.sku); setBao(''); }}>
+                    <span className="dd-ten"><b>{r.name}</b><span>{r.sku} · {r.unit}</span></span>
+                    {r.price !== null ? <span className="dd-so">{money(r.price)}</span> : <span className="dd-chua-gia">{t('didong:gb.chua_co_gia')}</span>}
                   </button>
                 </li>
               ))}
@@ -96,22 +101,21 @@ function SuaGia({ bang, donVi, onDong, onXong }: { bang: BangGia; donVi: DongGia
   const lyDo = gia === null ? t('didong:gb.loi_gia') : gia === r.price ? t('didong:gb.loi_trung') : undefined;
   return (
     <TamDuoi nhan={r.name}>
-        <b className="dd-xt-ten">{r.name}</b>
-        <p className="dd-mo">{r.sku} · {bang.name} · {r.price !== null ? t('didong:gb.gia_hien_tai', { gia: money(r.price), dvt: r.unit }) : t('didong:gb.chua_co_gia')}</p>
-        <div className="dd-form">
-          <label><span>{t('didong:gb.gia_moi', { dvt: r.unit })}</span>
-            <input inputMode="numeric" autoFocus value={go} onChange={(e) => setGo(e.target.value)} aria-label={t('didong:gb.gia_moi', { dvt: r.unit })} />
-          </label>
-          {gia !== null && <p className="dd-mo">{t('didong:gb.xem_gia', { gia: money(gia) })}</p>}
-          {donVi.length > 1 && (
-            <label><span>{t('didong:gb.don_vi')}</span>
-              <select value={unit} onChange={(e) => { const u = e.target.value; setUnit(u); const x = donVi.find((d) => d.unit === u); setGo(x?.price != null ? String(x.price) : ''); }}>
-                {donVi.map((d) => <option key={d.unit} value={d.unit}>{d.unit}{d.isDefault ? ` (${t('didong:gb.don_vi_chinh')})` : ''}{d.price !== null ? ` · ${money(d.price)}` : ''}</option>)}
-              </select>
-            </label>
-          )}
+        <div className="dd-ten">
+          <h2>{r.name}</h2>
+          <span>{r.sku} · {bang.name} · {r.price !== null ? t('didong:gb.gia_hien_tai', { gia: money(r.price), dvt: r.unit }) : t('didong:gb.chua_co_gia')}</span>
         </div>
-        <p className="dd-mo">{t('didong:gb.ap_ngay', { bang: bang.name })}</p>
+        <label className="dd-o dd-o-lon dd-gia-moi">{t('didong:gb.gia_moi', { dvt: r.unit })}
+          <input inputMode="numeric" autoFocus value={gia !== null ? money(gia) : go} onChange={(e) => setGo(e.target.value)} />
+        </label>
+        {donVi.length > 1 && (
+          <label className="dd-o dd-o-lon">{t('didong:gb.don_vi')}
+            <select value={unit} onChange={(e) => { const u = e.target.value; setUnit(u); const x = donVi.find((d) => d.unit === u); setGo(x?.price != null ? String(x.price) : ''); }}>
+              {donVi.map((d) => <option key={d.unit} value={d.unit}>{d.unit}{d.isDefault ? ` (${t('didong:gb.don_vi_chinh')})` : ''}{d.price !== null ? ` · ${money(d.price)}` : ''}</option>)}
+            </select>
+          </label>
+        )}
+        <div className="dd-bao">{t('didong:gb.ap_ngay', { bang: bang.name })}</div>
         {m.isError && <div className="dd-bao dd-bao-loi">{cauLoi(m.error)}</div>}
         <div className="dd-chan-ngang">
           <button type="button" className="dd-nut dd-nut-phu" onClick={onDong}>{t('didong:gb.huy')}</button>
