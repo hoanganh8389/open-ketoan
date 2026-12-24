@@ -1,3 +1,4 @@
+-- [2026-12-24 03:48 PM Johnny Chu - Chu Hoàng Anh] NT-DM-033 — duyệt migration 0269 cột Cho bán số lẻ của ĐVT và cột allow_decimal / updated_at ở khung nhìn bizcity_read.unit_names (giao quyền: Võ Hoàng đóng dấu thay)
 -- [2026-12-24 02:50 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: cột "Cho bán số lẻ" ở Danh mục đơn vị tính (DM15) + khung nhìn bizcity_read.unit_names (đóng góp)
 -- =============================================================================
 -- 0269 Bán số lẻ theo đơn vị tính (NT-DM-033, chốt 24/12).
