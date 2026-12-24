@@ -89,7 +89,7 @@ describe(`P-L233 — cùng mã + cùng phiên bản: chỉ nhận đúng bản �
   }, 600_000);
 });
 
-// [2026-12-24 05:15 PM Johnny Chu - Chu Hoàng Anh] L-233 Wave A — tính chất ở cửa nội bộ (postDocumentIn): `post` một mình không còn ghi đè; `force` ghi đè thì để lại dấu vết
+// [2026-12-24 05:15 PM Johnny Chu - Chu Hoàng Anh] L-233A — tính chất ở cửa nội bộ (postDocumentIn): `post` một mình không còn ghi đè; `force` ghi đè thì để lại dấu vết
 /**
  * Tính chất P-L233A (BIZCITY-DOCUMENT-v1 §7.3), gọi thẳng postDocumentIn như các phân hệ nội bộ (HTTP không gửi được post / force):
  *   - `{ post }` + nội dung khác  ⇒ ném CONFLICT, details.reason = VERSION_CONTENT_MISMATCH, sổ không đổi;
