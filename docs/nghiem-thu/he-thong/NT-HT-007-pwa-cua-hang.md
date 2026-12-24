@@ -7,7 +7,7 @@
 | Màn hình | Mới: /m (đăng nhập, chọn chi nhánh, trang chủ) và 5 màn điện thoại. Lấy theo: ACC83 / ACC83N / KHO05 (xem tồn), MH11 (nhập mua), KHO01 / KHO04 (điều chuyển), DM14 (giá bán), BH18 (CTKM) |
 | Bộ phận yêu cầu | Vận hành cửa hàng: nhân viên cửa hàng, thủ kho, quản lý cửa hàng |
 | Ngày tạo | 24/12/2026 |
-| Trạng thái | Đã chốt 24/12/2026 — đang làm GĐ1 <!-- [2026-12-24 10:05 AM kiennt] NT-HT-007 — bộ phận yêu cầu chốt phiếu (đóng góp) --> |
+| Trạng thái | Đã chốt 24/12/2026 — GĐ1 xong (#2572 vào dev, mã chưa lên main); đang làm GĐ2; GĐ3–7 chưa làm <!-- [2026-12-24 10:24 AM kiennt] NT-HT-007 — GĐ1 vào dev (đóng góp) --> <!-- [2026-12-24 10:05 AM kiennt] NT-HT-007 — bộ phận yêu cầu chốt phiếu (đóng góp) --> |
 | Trụ cột / tiêu chí | không |
 | Thiết kế | Canvas "PWA kho – mua – giá: 5 màn trên điện thoại": 19 bảng vẽ (đăng nhập, chọn chi nhánh, trang chủ, 5 màn, thông tin phiếu nhập mua, CTKM 4 bước × 8 loại) |
 
@@ -29,7 +29,7 @@ Nhân viên cửa hàng làm 5 việc hằng ngày ngay trên điện thoại, k
 | GĐ | Nội dung | Tệp chính |
 |---|---|---|
 | 1 | Khung /m: manifest + biểu tượng, service worker (chỉ lưu đệm vỏ giao diện, **không** lưu số liệu kế toán), đăng nhập (dùng lại đăng nhập hiện có), chọn chi nhánh làm việc, trang chủ 5 ô theo quyền, thanh dưới + nút Quét, nút "Cài ứng dụng" / hướng dẫn iPhone, "Màn này dùng trên máy tính" | `apps/web/src/features/di-dong/**`, `apps/web/src/App.tsx`, `apps/web/index.html`, `apps/web/public/m/**` |
-| 2 | Xem tồn | trong phân hệ kho |
+| 2 | Xem tồn: ô gõ / dán mã hàng (quét camera sau khi mở camera ở nginx; tra theo mã vạch cần API mới — chưa có, ngoài GĐ2), tồn tại chi nhánh làm việc, đầu tháng, nhập chuyển, đang chuyển đến, lô gần hết hạn, tồn nơi khác, cùng nhóm tại shop; chỉ gọi API sẵn có | `apps/web/src/features/di-dong/**` <!-- [2026-12-24 10:31 AM kiennt] NT-HT-007 — GĐ2 đặt màn ở features/di-dong thay vì phân hệ kho: ADR-0024 không thêm chức năng mới vào phan-he; số liệu vẫn lấy từ API kho / báo cáo như ACC83 (đóng góp) --> |
 | 3 | Nhập mua (quét mã, thông tin phiếu) | trong phân hệ mua hàng |
 | 4 | Điều chuyển: nhận hàng, đề nghị | trong phân hệ kho |
 | 5 | Giá bán | trong danh mục |
@@ -78,8 +78,21 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ2–7 
 | Test tự động | |
 | Tiêu chí lên mức | không đổi mức — giao diện, không đổi nghiệp vụ |
 
+<!-- [2026-12-24 10:24 AM kiennt] NT-HT-007 — kết quả chạy GĐ1 (đóng góp) -->
+**GĐ1** — chạy 24/12/2026 trên máy (CSDL ketoan_otchuong), mã `bf4840f3` (#2572 vào dev). Test tự động: apps/web/src/features/di-dong/nt-ht-007-khung.test.ts 14/14, nt-ht-007-cai-app.test.ts 7/7 (tệp ở dev, chưa lên main).
+
 | Mục | Mong đợi | Phần mềm | Chênh | Giải thích |
 |---|---|---|---|---|
+| Bước 1 | /m đăng nhập vào màn chọn chi nhánh | màn đăng nhập riêng, dùng lại đăng nhập hiện có | 0 | |
+| Bước 2 | chỉ chi nhánh được gán | danh sách lọc theo chi nhánh được gán, đang hoạt động | 0 | |
+| Bước 3 | chỉ ô có quyền | 5 ô hiện theo quyền màn × nút, cùng mã quyền bản máy tính (test) | 0 | |
+| Lệch 6 | đường dẫn màn khác → "Màn này dùng trên máy tính" | đúng, có nút mở bản máy tính | 0 | |
+| Lệch 7 | service worker không giữ dữ liệu người dùng | chỉ lưu vỏ giao diện phạm vi /m/, bỏ qua /api/ (test + xem bộ đệm trình duyệt) | 0 | |
+| Cài app | hướng dẫn đưa biểu tượng ra màn hình chính | menu tài khoản → "Cài app điện thoại" (QR + đường dẫn + nút chép); /m/cai-dat hướng dẫn theo máy: iPhone 3 bước, Android nút cài, trong Zalo / Messenger báo mở bằng trình duyệt | thêm | người dùng yêu cầu thêm 24/12 |
+| Thanh dưới + nút Quét | có ở GĐ1 | **chưa làm** | thiếu | chuyển sang GĐ2 / GĐ3: quét cần camera, nginx đang chặn (`Permissions-Policy camera=()`), phải đổi `camera=(self)` trước |
+| Bước 4–9, lệch 1–5, 8 | | chưa chạy | — | thuộc GĐ2–6 |
+
+Lưu ý: cài ra màn hình chính chỉ được khi chạy https (bản thật ketoan.otchuong.com); máy local http mở được /m nhưng không cài.
 
 ## 8. Biên bản nghiệm thu
 | Ngày | Bộ phận | Kết quả | Ghi chú |
@@ -90,3 +103,4 @@ Mỗi giai đoạn một dòng giữ chỗ + một PR code vào `dev`. GĐ2–7 
 |---|---|
 | 24/12/2026 | Tạo phiếu |
 | 24/12/2026 | Chốt phiếu, bắt đầu GĐ1 |
+| 24/12/2026 | GĐ1 vào dev (#2572); thêm "Cài app điện thoại" ở menu tài khoản + trang /m/cai-dat; thanh dưới + nút Quét chuyển sang GĐ2 / GĐ3 |
