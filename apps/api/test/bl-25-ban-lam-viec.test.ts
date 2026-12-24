@@ -12,7 +12,7 @@
  */
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiDuyet, saleDoc, setupTenant, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx; let tenantId: string; let ownerId: string;
 const docs = async (branch: string, n: number, status = 'pending', createdBy = 'user:0') => {
@@ -120,5 +120,171 @@ describe('BL-25 — bàn làm việc theo vai trên khung lõi', () => {
   it('khối không có ở bàn ⇒ lỗi rõ', async () => {
     const r = (await block(ctx, 'khong-co')).read!;
     expect(r.status).toBe(400);
+  });
+});
+
+// [2026-12-23 09:30 PM Nguyễn Văn Thủy] BL-25 — năm ca nghiệm thu W01 / W05 (UAT64, 65, 77, 78, 79): việc gom theo ghế, số của phạm vi, mẫu bàn theo vai, ẩn khối cá nhân (đóng góp)
+//   Mai / Lan / Cường / Hà là người ví dụ: người dùng thử với vai tương ứng, không phải dữ liệu thật.
+describe('BL-25 — W01 bàn làm việc, W05 mẫu bàn theo vai', () => {
+  beforeAll(async () => { await call(ctx, 'POST', '/api/v1/branches', { code: 'CN02', name: 'Cửa hàng 02' }); });
+  const branchId = async (code: string) => {
+    const { db } = await import('../src/db/client.js');
+    return (await sql<{ id: string }>`SELECT id::text FROM branches WHERE tenant_id = ${tenantId}::bigint AND code = ${code}`.execute(db)).rows[0]!.id;
+  };
+  const idOf = async (c: TestCtx) => { const m = await call(c, 'GET', '/api/v1/auth/me'); return String(m.body.data.id ?? m.body.data.user?.id); };
+  /** Người dùng nền `base`, được gán vai hệ thống `role` tại các chi nhánh `branches`. */
+  const nguoi = async (base: string, role: string, branches: string[]) => {
+    const u = await nguoiDuyet(ctx, base);
+    const uid = await idOf(u);
+    for (const b of branches) {
+      const g = await call(ctx, 'POST', `/api/v1/users/${uid}/roles`, { role, scope: { type: 'branch', id: await branchId(b) }, reason: `Gán ${role} tại ${b}`, confirmPassword: 'Test@123' });
+      expect(g.status, JSON.stringify(g.body)).toBe(201);
+    }
+    return u;
+  };
+  const ban = async (c: TestCtx, seat?: string) => {
+    const r = await call(c, 'GET', `/api/v1/ban-lam-viec${seat ? `?seat=${encodeURIComponent(seat)}` : ''}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    return r.body.data as { current: string | null; seats: { id: string; placeCode: string | null }[]; desk: { state: string; version: number; blocks: { key: string; required: boolean }[] }; hidden: string[] };
+  };
+  const keys = (d: { desk: { blocks: { key: string }[] } }) => d.desk.blocks.map((b) => b.key);
+
+  it('UAT64 số việc trên bàn bằng số việc ở Việc của tôi; việc của ghế khác có nút đổi ghế rồi mở', async () => {
+    const { db } = await import('../src/db/client.js');
+    // Hai phiếu chuyển kho đang đi đường: một tới CN01, một tới CN02 — việc "Nhận hàng" ở bên nhận.
+    for (const [from, to] of [['CN02', 'CN01'], ['CN01', 'CN02']]) {
+      await sql`INSERT INTO stock_transfer_docs (tenant_id, doc_no, doc_date, from_branch_code, to_branch_code, out_doc_key, in_doc_key)
+        VALUES (${tenantId}::bigint, ${`CK-UAT64-${to}`}, CURRENT_DATE, ${from}, ${to}, ${`uat64:${to}:out`}, ${`uat64:${to}:in`})`.execute(db);
+    }
+    // Hà giữ hai ghế: kế toán CN01 và kế toán CN02; đang ngồi ghế CN01.
+    const ha = await nguoi('accountant', 'accountant', ['CN01', 'CN02']);
+    const truoc = await ban(ha);
+    const g01 = truoc.seats.find((s) => s.placeCode === 'CN01')!.id, g02 = truoc.seats.find((s) => s.placeCode === 'CN02')!.id;
+    expect((await call(ha, 'POST', '/api/v1/workspace/switch', { seat: g01 })).status).toBe(200);
+    expect(keys(await ban(ha))).toEqual(expect.arrayContaining(['my-tasks', 'my-drafts']));
+
+    const viec = await call(ha, 'GET', '/api/v1/ban-lam-viec/viec');
+    expect(viec.status, JSON.stringify(viec.body)).toBe(200);
+    const mine = await call(ha, 'GET', '/api/v1/queue/mine');
+    expect(viec.body.data.total).toBe(mine.body.data.counts.total);
+    const dem = viec.body.data.seats.reduce((s: number, x: { items: unknown[] }) => s + x.items.length, 0) + viec.body.data.unseated.length;
+    expect(dem).toBe(viec.body.data.total);
+    // Gom theo ghế: việc nhận hàng CN01 ở ghế đang ngồi (mở luôn), việc CN02 ở ghế CN02 (đổi ghế rồi mở).
+    const o = (g: string) => viec.body.data.seats.find((x: { id: string }) => x.id === g) as { current: boolean; items: { docNo: string; switchTo: string | null; path: string }[] };
+    expect(o(g01)).toMatchObject({ current: true });
+    expect(o(g01).items.find((i) => i.docNo === 'CK-UAT64-CN01'), JSON.stringify(viec.body.data)).toMatchObject({ switchTo: null, path: '/kho/chuyen-kho' });
+    const khac = o(g02).items.find((i) => i.docNo === 'CK-UAT64-CN02')!;
+    expect(khac.switchTo).toBe(g02);
+    expect((await call(ha, 'POST', '/api/v1/workspace/switch', { seat: khac.switchTo })).status).toBe(200);
+    expect((await ban(ha)).current).toBe(g02);
+  });
+
+  it('UAT65 Mai thấy bốn số bằng đúng M01 lọc chi nhánh của Mai và biết còn bao nhiêu cửa hàng chưa gửi; Lan không thấy khối nào có tiền', async () => {
+    // Bán thu tiền mặt ở CN01 và CN02 trong tháng: số của Mai (kế toán CN01) chỉ gồm CN01.
+    const hom = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+    for (const [b, so] of [['CN01', 'UAT65A'], ['CN02', 'UAT65B']]) {
+      const r = await call(ctx, 'POST', '/api/v1/documents', saleDoc({ docKey: `pos:${b}:${so}`, docNo: so, branchCode: b, docDate: hom, invoice: { no: so, serial: 'C26TAA', form: '1', date: hom } }));
+      expect(r.status, JSON.stringify(r.body)).toBeLessThan(300);
+    }
+    const mai = await nguoi('viewer', 'accountant', ['CN01']);
+    const dMai = await ban(mai);
+    expect(keys(dMai)).toContain('scope-figures');
+    const so = await call(mai, 'GET', '/api/v1/ban-lam-viec/so-pham-vi');
+    expect(so.status, JSON.stringify(so.body)).toBe(200);
+    const m01 = await call(mai, 'GET', `/api/v1/reports/chain-control?from=${so.body.data.from}&to=${so.body.data.to}&branchCodes=CN01`);
+    expect(m01.status, JSON.stringify(m01.body)).toBe(200);
+    const kpi = (k: string) => m01.body.data.kpis.find((x: { key: string }) => x.key === k).value;
+    expect(so.body.data.figures.map((f: { key: string }) => f.key)).toEqual(['tien', 'hang', 'diDuong', 'noiBo']);
+    for (const f of so.body.data.figures as { key: string; value: number | null }[]) expect(f.value, f.key).toBe(kpi(f.key));
+    expect(so.body.data.figures[0].value).toBe(200000);
+    expect(so.body.data.branches).toEqual(['CN01']);
+    // Độ đủ luôn đi cùng: số cửa hàng phải gửi / chưa gửi, hoặc nói rõ chưa đo được.
+    expect(so.body.data.completeness).toEqual(expect.objectContaining({ state: expect.stringMatching(/^(known|unknown)$/) }));
+    if (so.body.data.completeness.state === 'known') expect(typeof so.body.data.completeness.missingCount).toBe('number');
+    else expect(so.body.data.completeness.note).toBeTruthy();
+
+    const lan = await nguoi('staff', 'staff', ['CN01']);
+    const dLan = await ban(lan);
+    expect(dLan.desk.state).toBe('ok');
+    expect(keys(dLan)).not.toContain('scope-figures');
+    expect(dLan.desk.blocks.filter((b) => (b as { money?: boolean }).money)).toEqual([]);
+    const cam = await call(lan, 'GET', '/api/v1/ban-lam-viec/so-pham-vi');
+    expect(cam.status).toBe(403);
+    expect(JSON.stringify(cam.body)).toContain('reports:read');
+  });
+
+  it('UAT77 tắt khối Hồ sơ ngoại lệ của cửa hàng trưởng: Cường mở lại không còn khối đó, mẫu lên phiên bản 2', async () => {
+    const r = await call(ctx, 'POST', '/api/v1/roles', { code: 'cua_hang_truong', label: 'Cửa hàng trưởng', kind: 'job', baseRole: 'staff', reason: 'Vai cửa hàng trưởng thử' });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const roleId = String(r.body.data.id);
+    expect((await call(ctx, 'POST', `/api/v1/roles/${roleId}/rules`, { permission: 'documents:read', effect: 'allow', reason: 'Xem chứng từ cửa hàng' })).status).toBe(201);
+    const cuong = await nguoiDuyet(ctx, 'staff');
+    const g = await call(ctx, 'POST', `/api/v1/users/${await idOf(cuong)}/roles`, { tenantRoleId: roleId, scopeType: 'branch', scopeId: await branchId('CN01'), reason: 'Cửa hàng trưởng CN01' });
+    expect(g.status, JSON.stringify(g.body)).toBe(201);
+    const vai = `tenant:${roleId}`;
+
+    const truoc = await ban(cuong);
+    expect(truoc.desk.state).toBe('ok');
+    expect(truoc.desk.version).toBe(1);
+    expect(keys(truoc)).toContain('exceptions');
+
+    // Kế toán trưởng (Mai không cần; người có quyền cài đặt) tắt khối của vai.
+    const ktt = await nguoiDuyet(ctx, 'chief_accountant');
+    const mau = await call(ktt, 'GET', `/api/v1/ban-lam-viec/mau?role=${encodeURIComponent(vai)}`);
+    expect(mau.status, JSON.stringify(mau.body)).toBe(200);
+    expect(mau.body.data.version).toBe(1);
+    const bat = (mau.body.data.blocks as { key: string; on: boolean }[]).filter((b) => b.on).map((b) => b.key);
+    const luu = await call(ktt, 'PUT', '/api/v1/ban-lam-viec/mau', { role: vai, blocks: bat.filter((k) => k !== 'exceptions'), reason: 'Cửa hàng trưởng không cần hồ sơ ngoại lệ' });
+    expect(luu.status, JSON.stringify(luu.body)).toBe(200);
+    expect(luu.body.data).toMatchObject({ role: vai, version: 2 });
+
+    const sau = await ban(cuong);
+    expect(keys(sau)).not.toContain('exceptions');
+    expect(sau.desk.version).toBe(2);
+    // Thứ tự theo mẫu: hai khối bắt buộc vẫn đứng đầu.
+    expect(keys(sau).slice(0, 2)).toEqual(['my-tasks', 'my-drafts']);
+    const lai = await call(ktt, 'GET', `/api/v1/ban-lam-viec/mau?role=${encodeURIComponent(vai)}`);
+    expect(lai.body.data).toMatchObject({ version: 2, by: expect.stringMatching(/^user:/) });
+  });
+
+  it('UAT78 bật "Số của phạm vi" cho thủ kho bị từ chối và nêu quyền còn thiếu, kể cả khi gọi thẳng API', async () => {
+    const ktt = await nguoiDuyet(ctx, 'chief_accountant');
+    const mau = await call(ktt, 'GET', '/api/v1/ban-lam-viec/mau?role=staff');
+    expect(mau.status, JSON.stringify(mau.body)).toBe(200);
+    const so = (mau.body.data.blocks as { key: string; on: boolean; allowed: boolean; permission: string }[]).find((b) => b.key === 'scope-figures')!;
+    expect(so).toMatchObject({ on: false, allowed: false, permission: 'reports:read' });
+    const bat = (mau.body.data.blocks as { key: string; on: boolean }[]).filter((b) => b.on).map((b) => b.key);
+    const r = await call(ktt, 'PUT', '/api/v1/ban-lam-viec/mau', { role: 'staff', blocks: [...bat, 'scope-figures'], reason: 'Thử bật số cho thủ kho' });
+    expect(r.status).toBe(403);
+    expect(r.body.error.details).toMatchObject({ missing: [{ block: 'scope-figures', permission: 'reports:read' }] });
+    expect(r.body.error.message).toContain('reports:read');
+    // Không lưu gì: mẫu vẫn phiên bản cũ, thủ kho vẫn không có khối, không có thêm quyền.
+    expect((await call(ktt, 'GET', '/api/v1/ban-lam-viec/mau?role=staff')).body.data.version).toBe(mau.body.data.version);
+    const lan = await nguoi('staff', 'staff', ['CN01']);
+    expect(keys(await ban(lan))).not.toContain('scope-figures');
+    expect((await call(lan, 'GET', '/api/v1/ban-lam-viec/so-pham-vi')).status).toBe(403);
+    // Người không có quyền cài đặt không sửa được mẫu.
+    expect((await call(lan, 'PUT', '/api/v1/ban-lam-viec/mau', { role: 'staff', blocks: bat, reason: 'Tự sửa mẫu' })).status).toBe(403);
+  });
+
+  it('UAT79 không ẩn được Việc của tôi và Phiếu đang làm dở; khối khác ẩn được', async () => {
+    const kt = await nguoi('viewer', 'accountant', ['CN01']);
+    for (const k of ['my-tasks', 'my-drafts']) {
+      const r = await call(kt, 'PUT', '/api/v1/ban-lam-viec/an', { hidden: [k] });
+      expect(r.status, k).toBe(400);
+      expect(JSON.stringify(r.body)).toContain(k);
+    }
+    const d = await ban(kt);
+    expect(d.desk.blocks.filter((b) => b.required).map((b) => b.key)).toEqual(['my-tasks', 'my-drafts']);
+    const r = await call(kt, 'PUT', '/api/v1/ban-lam-viec/an', { hidden: ['scope-figures'] });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const sau = await ban(kt);
+    expect(keys(sau)).not.toContain('scope-figures');
+    expect(keys(sau)).toEqual(expect.arrayContaining(['my-tasks', 'my-drafts']));
+    expect(sau.hidden).toEqual(['scope-figures']);
+    // Mẫu chung không cho bỏ khối bắt buộc.
+    const ktt = await nguoiDuyet(ctx, 'chief_accountant');
+    const bo = await call(ktt, 'PUT', '/api/v1/ban-lam-viec/mau', { role: 'accountant', blocks: ['my-drafts'], reason: 'Thử bỏ khối bắt buộc' });
+    expect(bo.status).toBe(400);
   });
 });

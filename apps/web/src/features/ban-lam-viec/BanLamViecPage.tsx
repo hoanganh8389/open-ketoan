@@ -4,12 +4,13 @@
  * BÀN LÀM VIỆC (/). Mở phần mềm là biết hôm nay phải làm gì:
  *  - Việc cần làm: bàn làm việc của lõi theo ghế đang làm (useBanLamViec). Khối nào ghế không có quyền thì lõi không trả.
  *    Bấm là mở đúng danh sách đã lọc. Khai việc ở apps/api/src/modules/access/desks.ts.
- *  - Chứng từ chờ tôi: từng chứng từ cần đúng người ở đúng chi nhánh (GET /api/v1/queue/mine).
+ *  - Việc của tôi (khối bắt buộc): việc của mọi ghế, gom theo ghế; việc của ghế khác thì đổi ghế rồi mở (GET /api/v1/ban-lam-viec/viec, BL-25).
+ *  - Số của phạm vi: bốn số M01 của nơi ghế phụ trách + độ đủ (khi mẫu bàn của vai bật khối này).
  *  - Phiếu tôi đang dở: nháp / chờ duyệt do chính tôi lập (GET /api/v1/documents/my-drafts).
  *  - Phân hệ của tôi: chỉ nhóm menu có màn được dùng (src/screens × quyền của tôi ở chi nhánh đang làm), chứng từ lập nhanh, lối vào quy trình.
  * Không thẻ số liệu, không biểu đồ: số liệu tài chính ở Tổng quan (/tong-quan).
  */
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
@@ -24,21 +25,16 @@ import { groupHome } from '../../layout/menu-gon';
 import { quyenTai } from '@/lib/ghe';
 import { ROLE_LABELS, type Role } from '@ketoan/contracts';
 import { AREAS, SCREENS, viewPermission, type Screen } from '@/screens';
+import { AnKhoi, KhoiDaAn, SoPhamVi, ViecCuaToi } from './KhoiBan';
 import { LY_DO_BAN, useBanLamViec, type MucViec as Muc, type Viec as ViecDto } from './useBanLamViec';
 // [2026-12-23 04:20 AM Nguyễn Văn Thủy] BL-25 — dải "Bạn phụ trách trong luồng ERP": các bước của Sơ đồ ERP thuộc quyền tôi ở chi nhánh đang làm (đóng góp)
 import { LuongCuaToi } from '../so-do-erp/LuongCuaToi';
 
 interface PhanHeDto { key: string; ten: string; icon: string; moTa: string; chucNang: (Screen & { chinh: boolean })[] }
 interface DangLamDto { docRef: string; docType: string; docNo: string; date: string | null; title: string; status: string; total: number; branch: string; openAt: string | null }
-interface Task { key: string; source: string; docNo: string; action: string; branchCode: string; path: string; dueAt: string | null }
-type TaskGroup = 'todo' | 'approve' | 'returned' | 'overdue' | 'waiting';
-interface Mine { tasks: Record<TaskGroup, Task[]>; counts: Record<TaskGroup | 'total', number> }
 
 const MUC_TEN: Record<Muc, string> = { error: 'Lỗi, phải xử lý ngay', warning: 'Cần xử lý', info: 'Theo dõi' };
 const LOP: Record<Muc, string> = { error: 'loi', warning: 'canh-bao', info: 'thong-tin' };
-const NHOM_VIEC: { key: TaskGroup; ten: string }[] = [
-  { key: 'todo', ten: 'Cần làm' }, { key: 'approve', ten: 'Chờ tôi duyệt' }, { key: 'returned', ten: 'Bị trả lại' }, { key: 'overdue', ten: 'Quá hạn' }, { key: 'waiting', ten: 'Chờ người khác' },
-];
 const TRANG_THAI: Record<string, string> = { draft: 'Nháp', pending: 'Chờ duyệt' };
 const soNgay = (d?: string | null) => (d ? Math.max(0, Math.floor((Date.now() - new Date(d).getTime()) / 86_400_000)) : null);
 
@@ -56,9 +52,8 @@ export function BanLamViecPage() {
       chucNang: duoc.filter((s) => s.area === p.key || s.alsoIn?.some((x) => x.area === p.key)).map((s) => ({ ...s, chinh: s.area === p.key })) }))
       .filter((p) => p.chucNang.length);
   }, [user, cn]);
-  const mine = useQuery({ queryKey: ['queue-mine', cn], queryFn: () => api.get<Mine>('/api/v1/queue/mine', cn ? { branchCodes: cn } : {}), staleTime: 60_000, retry: false });
   const dangLam = useQuery({ queryKey: ['my-drafts', cn], queryFn: () => api.get<DangLamDto[]>('/api/v1/documents/my-drafts', cn ? { branch: cn } : {}), staleTime: 60_000 });
-  const lamMoi = () => { ban.lamMoi(); void dangLam.refetch(); void mine.refetch(); };
+  const lamMoi = () => { ban.lamMoi(); void dangLam.refetch(); };
   const homNay = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
 
   return (
@@ -82,7 +77,10 @@ export function BanLamViecPage() {
             {ban.state && ban.state !== 'ok'
               ? <section className="blv-khoi"><h3>Việc cần làm</h3><div className="muted blv-trong">{LY_DO_BAN[ban.state]}</div></section>
               : <ViecCanLam viec={ban.viec} phanHe={phanHe} />}
-            <ChungTuChoToi mine={mine.data} />
+            {/* [2026-12-23 09:30 PM Nguyễn Văn Thủy] BL-25 — khối theo mẫu bàn của vai: Việc của tôi (mọi ghế), Số của phạm vi, khối đã ẩn (đóng góp) */}
+            <ViecCuaToi />
+            {ban.khoi.some((k) => k.key === 'scope-figures') && <div className="blv-an"><SoPhamVi ghe={ban.ghe?.id ?? null} /><AnKhoi khoi="scope-figures" an={ban.an} /></div>}
+            <KhoiDaAn an={ban.an} />
             <DangLam ds={dangLam.data ?? []} />
           </div>
           <PhanHeCuaToi ds={phanHe} viec={ban.viec} />
@@ -120,28 +118,6 @@ function ViecCanLam({ viec, phanHe }: { viec: ViecDto[]; phanHe: PhanHeDto[] }) 
             );
           })}
         </div>
-      ))}
-    </section>
-  );
-}
-
-function ChungTuChoToi({ mine }: { mine: Mine | undefined }) {
-  const navigate = useNavigate();
-  const co = NHOM_VIEC.filter((g) => (mine?.counts[g.key] ?? 0) > 0);
-  const [chon, setChon] = useState<TaskGroup | null>(null);
-  const g = chon && co.some((x) => x.key === chon) ? chon : co[0]?.key;
-  if (!mine || !g) return null;
-  return (
-    <section className="blv-khoi">
-      <h3>Chứng từ chờ tôi</h3>
-      <div className="blv-the">
-        {co.map((x) => <button key={x.key} type="button" className={x.key === g ? 'on' : ''} onClick={() => setChon(x.key)}>{x.ten} <b>{mine.counts[x.key]}</b></button>)}
-      </div>
-      {mine.tasks[g].slice(0, 12).map((t) => (
-        <button key={t.key} type="button" className="blv-dong" onClick={() => navigate(t.path)} title="Mở chứng từ">
-          <span className="mono">{t.docNo}</span><span>{t.action}</span><span className="muted">{t.branchCode}</span>
-          {t.dueAt && <span className="muted">hạn {date(t.dueAt)}</span>}
-        </button>
       ))}
     </section>
   );

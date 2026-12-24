@@ -1,0 +1,23 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "Q2",
+    "label": "Q2 — Chuyển tiền nội bộ: lập phiếu chuyển tiền (Cấp vốn / Trả nợ nội bộ)",
+    "file": "apps/web/src/features/documents/PhieuChuyenTienForm.tsx",
+    "route": "/quy/phieu-chuyen-tien",
+    "entities": ["accounting_events"]
+  },
+  "actions": ["lap"],
+  "questions": [
+    { "id": "Q-CHUNG-01", "ask": "Ai được lập phiếu? Không đủ quyền thì màn ẩn nút hay báo gì?", "answer": "quy:internal-transfer-create (chủ đơn vị, kế toán trưởng, kế toán; documents:write kéo theo). Không quyền: nút + Thêm ẩn (actions màn quy.cn-phieu-chuyen-tien); gọi thẳng API bị 403 FORBIDDEN." },
+    { "id": "Q-CHUNG-02", "ask": "Mục đích đổi tài khoản thế nào?", "answer": "Hai chi nhánh khác đơn vị công nợ nội bộ: Cấp vốn = Nợ 13681 / Có 33681, Trả nợ nội bộ = Nợ 33681 / Có 13681 (cash.rule.ts, S048-20). Cùng đơn vị: qua tiền đang chuyển, mục đích chỉ là nhãn." },
+    { "id": "Q-CHUNG-03", "ask": "Bấm Ghi hai lần?", "answer": "Một phiếu: form mang khoá phiếu sinh khi mở; gửi lại cùng khoá trả phiếu đã lập (duplicate), không ghi lần hai. Nút Ghi khoá khi đang gửi." },
+    { "id": "Q-CHUNG-04", "ask": "Ô bắt buộc? Sai thì báo ở đâu?", "answer": "Ngày, chi nhánh chuyển, chi nhánh nhận, số tiền > 0; cùng chi nhánh thì tài khoản nhận khác tài khoản chuyển. Bấm Ghi mà thiếu → ô tô đỏ, chữ đỏ dưới ô, chân hộp báo còn ô chưa đúng." },
+    { "id": "Q-CHUNG-05", "ask": "Kỳ đã khoá?", "answer": "Máy chủ kiểm ngày theo luật ngày chứng từ (assertDateRules) và khoá kỳ của lõi: trả PERIOD_LOCKED, phiếu không ghi." },
+    { "id": "Q-CHUNG-06", "ask": "Thoát giữa chừng?", "answer": "Không có nháp: phiếu tiền ghi sổ luôn; Huỷ bỏ là không lập. Bị từ chối thì giữ nguyên giá trị đã nhập để sửa gửi lại." }
+  ],
+  "rows": [
+    { "id": "Q2-01", "action": "lap", "code": "FORBIDDEN", "level": "block", "when": "Người không có quyền lập phiếu chuyển tiền nội bộ gọi thẳng API", "target": { "kind": "state" }, "catchAt": ["ui", "kernel"], "hint": "Nhờ quản trị cấp quyền Lập phiếu chuyển tiền nội bộ ở HT12; nút đã ẩn với người không quyền", "test": "apps/api/test/l3-con-thieu.test.ts#FORBIDDEN", "basis": "Q-CHUNG-01" },
+    { "id": "Q2-02", "action": "lap", "code": "VALIDATION_ERROR", "level": "block", "when": "Số tiền 0, thiếu chi nhánh, hoặc cùng chi nhánh cùng tài khoản", "target": { "kind": "field", "path": "amount" }, "catchAt": ["ui", "kernel"], "hint": "Nhập số tiền lớn hơn 0; cùng chi nhánh thì chọn tài khoản nhận khác", "test": "apps/api/test/l3-con-thieu.test.ts#VALIDATION_ERROR", "basis": "Q-CHUNG-04" }
+  ]
+}
