@@ -69,7 +69,7 @@ export default defineAction({
      */
     manualPromo: z.boolean(),
     /** NT-BH-106: tính năng máy bán bật ở BH17 (mặc định tắt): sửa thông tin khách, xem tồn cửa hàng cùng chi nhánh / vùng. */
-    features: z.object({ customerEdit: z.boolean(), stockOthers: z.boolean(), sellOnCredit: z.boolean(), onlineOrders: z.boolean(), invoiceHold: z.boolean(), shipCollect: z.boolean(), giftZ: z.boolean() }),
+    features: z.object({ customerEdit: z.boolean(), stockOthers: z.boolean(), sellOnCredit: z.boolean(), onlineOrders: z.boolean(), invoiceHold: z.boolean(), shipCollect: z.boolean(), giftZ: z.boolean(), decimalQty: z.boolean() }), // NT-DM-033: decimalQty = BH17 ⑦ Bán số lượng lẻ
     /** NT-BH-113: logo + website / Facebook in trên bill (BH17, chung cả công ty); '' = không in. */
     receipt: z.object({ logoUrl: z.string(), website: z.string() }),
   }),
@@ -119,7 +119,7 @@ export default defineAction({
         return { feeSku: fee ? fee.sku : null, feeName: fee?.name ?? 'Phí ship', feeUnit: fee?.unit ?? '', staleDays: ds.staleDays };
       })(),
       manualPromo: await hasManualRight(tx, ctx.actor.id, settings.featureManualPromoAll),
-      features: { customerEdit: settings.featureCustomerEdit, stockOthers: settings.featureStockOthers, sellOnCredit: settings.featureSellOnCredit, onlineOrders: settings.featureOnlineOrders, invoiceHold: settings.featureInvoiceHold, shipCollect: settings.featureShipCollect, giftZ: true }, // NT-BH-106, NT-BH-108, NT-BH-109; NT-BH-127: giftZ luôn true (công tắc đã bỏ — máy bán cũ giữ cờ quà Z của Core)
+      features: { customerEdit: settings.featureCustomerEdit, stockOthers: settings.featureStockOthers, sellOnCredit: settings.featureSellOnCredit, onlineOrders: settings.featureOnlineOrders, invoiceHold: settings.featureInvoiceHold, shipCollect: settings.featureShipCollect, giftZ: true, decimalQty: settings.featureDecimalQty }, // NT-BH-106, NT-BH-108, NT-BH-109; NT-BH-127: giftZ luôn true (công tắc đã bỏ — máy bán cũ giữ cờ quà Z của Core)
       // NT-BH-113: logo + website / Facebook in trên bill (BH17, chung cả công ty)
       receipt: receiptT,
     };

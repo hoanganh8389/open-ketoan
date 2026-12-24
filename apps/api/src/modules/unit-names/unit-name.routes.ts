@@ -27,10 +27,15 @@ const tags = ['Danh mục: Đơn vị tính'];
 const NAME_RE = /^[\p{L}\p{N} _.\-/()+×]+$/u;
 const nameSchema = z.string().transform((s) => s.replace(/\s+/g, ' ').trim())
   .pipe(z.string().min(1, 'Chưa nhập tên đơn vị tính').max(32, 'Tên đơn vị tính tối đa 32 ký tự').regex(NAME_RE, 'Tên đơn vị tính chỉ gồm chữ, số, khoảng trắng và _ - . / ( ) + ×'));
-const bodySchema = z.object({ name: nameSchema, note: z.string().trim().max(300).default(''), isActive: z.boolean().default(true) });
-const patchSchema = z.object({ name: nameSchema.optional(), note: z.string().trim().max(300).optional(), isActive: z.boolean().optional() });
+// [2026-12-24 02:50 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: cờ "Cho bán số lẻ" (allowDecimal, cột unit_names.allow_decimal 0269) — thêm không gửi thì theo tên (Kg, Lít, Mét, Gam…) (đóng góp)
+const bodySchema = z.object({ name: nameSchema, note: z.string().trim().max(300).default(''), isActive: z.boolean().default(true), allowDecimal: z.boolean().optional() });
+const patchSchema = z.object({ name: nameSchema.optional(), note: z.string().trim().max(300).optional(), isActive: z.boolean().optional(), allowDecimal: z.boolean().optional() });
 
-export interface UnitNameDto { id: string; name: string; note: string; source: 'seed' | 'auto' | 'manual'; isActive: boolean; products: number; createdBy: string; updatedBy: string; createdAt: string; updatedAt: string }
+/** ĐVT đo lường mặc định cho bán số lẻ — trùng hàm CSDL unit_names_decimal_default (0269). */
+export const DECIMAL_UNIT_DEFAULTS = ['kg', 'kilogam', 'lít', 'lit', 'l', 'mét', 'met', 'm', 'gam', 'gram', 'g'] as const;
+export const decimalDefault = (name: string) => (DECIMAL_UNIT_DEFAULTS as readonly string[]).includes(name.toLowerCase().replace(/ /g, ''));
+
+export interface UnitNameDto { id: string; name: string; note: string; source: 'seed' | 'auto' | 'manual'; isActive: boolean; allowDecimal: boolean; products: number; createdBy: string; updatedBy: string; createdAt: string; updatedAt: string }
 
 /** Số mặt hàng đang dùng từng tên (khoá = tên viết thường). */
 async function usage(trx: Db, tenantId: string, name?: string): Promise<Map<string, number>> {
@@ -40,9 +45,9 @@ async function usage(trx: Db, tenantId: string, name?: string): Promise<Map<stri
   return new Map(rows.map((r) => [r.k, Number(r.n)]));
 }
 const iso = (v: unknown) => new Date(v as string).toISOString();
-type Row = { id: string; name: string; note: string; source: string; is_active: boolean; created_by: string; updated_by: string; created_at: unknown; updated_at: unknown };
+type Row = { id: string; name: string; note: string; source: string; is_active: boolean; allow_decimal?: boolean; created_by: string; updated_by: string; created_at: unknown; updated_at: unknown };
 const dto = (r: Row, used: Map<string, number>): UnitNameDto => ({
-  id: String(r.id), name: r.name, note: r.note, source: r.source as UnitNameDto['source'], isActive: r.is_active, products: used.get(r.name.toLowerCase()) ?? 0,
+  id: String(r.id), name: r.name, note: r.note, source: r.source as UnitNameDto['source'], isActive: r.is_active, allowDecimal: r.allow_decimal === true, products: used.get(r.name.toLowerCase()) ?? 0,
   createdBy: r.created_by, updatedBy: r.updated_by, createdAt: iso(r.created_at), updatedAt: iso(r.updated_at),
 });
 const one = (trx: Db, tenantId: string, id: string) => trx.selectFrom('unit_names').selectAll().where('tenant_id', '=', tenantId).where('id', '=', id).executeTakeFirst();
@@ -66,7 +71,7 @@ export const unitNameService = {
   async createIn(trx: ActionTx, auth: AuthContext, input: z.infer<typeof bodySchema>): Promise<UnitNameDto> {
     return sameTx(trx, async (trx) => {
       await assertFree(trx, auth.tenantId, input.name);
-      const r = await trx.insertInto('unit_names').values({ tenant_id: auth.tenantId, name: input.name, note: input.note, is_active: input.isActive, source: 'manual', created_by: auth.actorName, updated_by: auth.actorName })
+      const r = await trx.insertInto('unit_names').values({ tenant_id: auth.tenantId, name: input.name, note: input.note, is_active: input.isActive, allow_decimal: input.allowDecimal ?? decimalDefault(input.name), source: 'manual', created_by: auth.actorName, updated_by: auth.actorName })
         .returningAll().executeTakeFirstOrThrow();
       await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'unit_name.create', objectType: 'unit_name', objectId: input.name, after: input });
       return dto(r as unknown as Row, await usage(trx, auth.tenantId, input.name));
@@ -90,6 +95,7 @@ export const unitNameService = {
       if (input.name !== undefined) patch.name = input.name;
       if (input.note !== undefined) patch.note = input.note;
       if (input.isActive !== undefined) patch.is_active = input.isActive;
+      if (input.allowDecimal !== undefined) patch.allow_decimal = input.allowDecimal;
       const r = await trx.updateTable('unit_names').set(patch).where('tenant_id', '=', auth.tenantId).where('id', '=', id).returningAll().executeTakeFirstOrThrow();
       await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'unit_name.update', objectType: 'unit_name', objectId: before.name, before, after: input });
       return dto(r as unknown as Row, await usage(trx, auth.tenantId, r.name));

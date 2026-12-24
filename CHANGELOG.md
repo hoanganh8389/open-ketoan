@@ -11,6 +11,10 @@ Mỗi bản ghi đủ sáu mục:
 - **Bảo mật**
 
 ## [Chưa phát hành]
+<!-- [2026-12-24 02:50 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: bán số lẻ theo đơn vị tính (đóng góp) -->
+
+### Thêm
+- **Bán số lẻ theo đơn vị tính** (NT-DM-033): cột tích **Cho bán số lẻ** ở DM15 Đơn vị tính (`unit_names.allow_decimal`, migration 0269 — tích sẵn Kg, Lít, Mét, Gam và tên tương đương; nhập Excel cột "Cho bán số lẻ" Có / Không) và công tắc BH17 ⑦ **Bán số lượng lẻ (hàng cân, đong, đo)** (`bizcity.pos.feature_decimal_qty`, mặc định tắt). Bật: ĐVT có tích bán được tới 3 chữ số lẻ (0,3 Kg; 0,155 Kg), ĐVT không tích chỉ số nguyên — máy chủ từ chối dòng sai (`VALIDATION_ERROR`, `details.field = lines.unitQty`). Máy bán nhận `units[].allowDecimal` ở danh mục và `features.decimalQty` ở bootstrap; khung nhìn `bizcity_read.unit_names` thêm `allow_decimal`, `updated_at` (đổi tích là máy bán tải lại danh mục).
 
 ## [0.7.0-rc.1] - 2026-12-22
 <!-- [2026-12-22 01:57 PM Johnny Chu - Chu Hoàng Anh] REL-0.7.0 — bản thử đầu của 0.7.0 -->
