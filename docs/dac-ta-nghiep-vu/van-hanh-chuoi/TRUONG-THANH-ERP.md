@@ -129,7 +129,7 @@ Mỗi dòng đi theo chuỗi: sự cố → quy tắc bất biến → test hồ
 | H4 tự duyệt | R04 | L4-C01 | Không | `it.fails` | trust.action-authorization | Mở (L1-03) |
 | BL-20 lộ phiếu dở máy chung | R16, R22, INV07 | UAT81 | Không | `do-phieu-do.mjs` | Chưa có Silk workspace; đề xuất ghép vào trust.action-authorization, không tạo mới | Mở |
 | BL-21 mất phiếu dở thẻ 21 | R19, INV10 | UAT72 | Không | `do-phieu-do.mjs` | Như trên | Mở |
-| Gửi lại cùng mã khác nội dung (`open-silk:L-233`) | R12 · cùng `docKey` + `version` ⇒ cùng nội dung | BL-19 `[đã sửa L-233]`, `uat49-trung-ma-khac-noi-dung.test.ts` | **Có**: `l233-tinh-chat-cung-ma-cung-phien-ban.test.ts` (P-L233, 24 ca sinh, hạt giống) | ĐẠT trên máy (LOCAL), đỏ trên bản cũ | trust.idempotency (open-silk) · accounting.posting-traceability | **Đã sửa** (L-233) |
+| Gửi lại cùng mã khác nội dung (`open-silk:L-233`) | R12 · cùng `docKey` + `version` ⇒ cùng nội dung | BL-19 `[đã sửa L-233]`, `apps/api/test/uat49-trung-ma-khac-noi-dung.test.ts` | **Có**: `apps/api/test/l233-tinh-chat-cung-ma-cung-phien-ban.test.ts` (P-L233, 24 ca sinh, hạt giống) | ĐẠT trên máy (LOCAL), đỏ trên bản cũ | trust.idempotency (open-silk) · accounting.posting-traceability | **Đã sửa** (L-233) |
 | Đảo phiếu chuyển kho trong kỳ đã khoá lọt qua | Không ghi vào kỳ đã khoá | BL-19 UAT49 đảo kỳ khoá | Không | ĐẠT | inventory.stock-transfer | **Đã sửa** (BL-19) |
 | Ca mới KT-03, KT-02, KT-06, KT-08 | Theo từng nhóm ở [bổ sung kiểm soát](BO-SUNG-KIEM-SOAT.md) | Chưa viết | — | NOT_TESTED | Theo trụ cột | Chưa |
 
