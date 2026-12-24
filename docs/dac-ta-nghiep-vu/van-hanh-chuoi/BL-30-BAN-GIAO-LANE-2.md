@@ -3,6 +3,9 @@
 
 Gửi Võ Hoàng (lane 2, STORE-DAY-RT / BH31). Trả lời [bản đồ S0](../chia-viec/store-day-rt-s0.md). Thiết kế: [BL-30-CONG-GHI-SO](BL-30-CONG-GHI-SO.md). Chính sách: [STORE-DAY §7](STORE-DAY.md) (chủ chốt 24/12).
 
+<!-- [2026-12-24 08:05 PM Johnny Chu - Chu Hoàng Anh] BL-30-HOITU — trỏ tài liệu hội tụ -->
+> **Cập nhật 24/12:** mã cổng đã vào main (#2658, #2672, #2677, #2687). Chủ chốt **hội tụ** đóng ngày về nghĩa vụ lõi `pos.close-day`: kiến trúc đích và chia việc mới ở [BL-30-HOI-TU-LANE-2.md](BL-30-HOI-TU-LANE-2.md), thay §4 bên dưới ở các bước 2–4.
+
 **Trạng thái:** mã ở nhánh `feat/bl-30-cong-ghi-so`, chưa vào main. Cổng chỉ chạy khi app đăng ký phạm vi (`registerStoreDayScope`). Nhánh này **chưa đăng ký**, nên sau khi merge hành vi hiện hành không đổi.
 
 ## 1. Đối chiếu ĐG-01…18
