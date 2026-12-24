@@ -2,7 +2,7 @@
 //   node --test docs/dac-ta-nghiep-vu/chia-viec/scoreboard.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { coMaCa, dongTuVitest, duongDanTest, ketQuaCa, tenItFails } from './scoreboard.lib.mjs';
+import { coMaCa, dongTuVitest, duongDanTest, ketQuaCa, laMoHinh, laTichHop, tenItFails, tepTrongBc } from './scoreboard.lib.mjs';
 
 const NGUON = `
 describe('BL-18', () => {
@@ -80,4 +80,25 @@ test('G6 ca lõi chạy ở bản khác bản đang ghim là CŨ; ca của app v
   assert.equal(laCu({ kq: 'DAT', bc: 'apps/api/test/x.test.ts' }, '0.9.12'), false);
   assert.equal(laCu({ kq: 'DAT', bc: 'lõi open-silk v0.9.9' }, null), false);
   assert.equal(laCu(undefined, '0.9.12'), false);
+});
+
+// [2026-12-24 06:00 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-3 — G4
+test('G4 nhận ra test chạy qua API / CSDL', () => {
+  assert.equal(laTichHop("import { call, setupTenant } from './helpers.js';"), true);
+  assert.equal(laTichHop("import { db } from '../src/db/client.js';"), true);
+  assert.equal(laTichHop("import pg from 'pg';"), true);
+  assert.equal(laTichHop("import { cayHien } from '../web/lib/trung-tam-kiem-soat';"), false);
+});
+test('G4 tên tệp trong bằng chứng bỏ ngoặc và @ sha', () => {
+  assert.deepEqual(tepTrongBc('apps/api/test/a.test.ts, b.test.ts (it.fails: lỗ còn) @ abc'), ['apps/api/test/a.test.ts', 'b.test.ts']);
+});
+test('G4 ca UAT chỉ đạt bằng test thuần là MÔ HÌNH; tên tệp trùng thì xét tệp có mã ca', () => {
+  const NG = { 'apps/api/test/bl-14.test.ts': "import { setupTenant } from './helpers.js'; it('UAT99 api', ()=>{});", 'modules/x/test/bl-14.test.ts': "import { f } from '../web/lib/f'; it('UAT21 thuần', ()=>{});" };
+  const tim = (t) => Object.keys(NG).filter((p) => p === t || p.endsWith('/' + t)), doc = (t) => NG[t] ?? null;
+  assert.equal(laMoHinh('UAT21', { kq: 'DAT', bc: 'bl-14.test.ts' }, tim, doc), true);
+  assert.equal(laMoHinh('UAT99', { kq: 'DAT', bc: 'bl-14.test.ts' }, tim, doc), false);
+  assert.equal(laMoHinh('UAT21', { kq: 'DO', bc: 'bl-14.test.ts' }, tim, doc), null);
+  assert.equal(laMoHinh('L1-C11', { kq: 'DAT', bc: 'bl-14.test.ts' }, tim, doc), null);
+  assert.equal(laMoHinh('UAT21', { kq: 'DAT', bc: 'lõi open-silk v0.9.12 abc' }, tim, doc), null);
+  assert.equal(laMoHinh('UAT21', { kq: 'DAT', bc: 'khong-co.test.ts' }, tim, doc), null);
 });

@@ -68,3 +68,24 @@ export function banLoiCua(chu) {
 }
 /** G6: kết quả lấy từ test của lõi ở bản khác bản đang ghim là CŨ — không tính đạt cho tới khi chạy lại. */
 export const laCu = (r, ghim) => !!r && String(r.bc ?? '').startsWith('lõi ') && !!ghim && banLoiCua(r.bc) !== ghim;
+
+// [2026-12-24 05:59 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-3 — G4 ca UAT chỉ đạt bằng test thuần là MÔ HÌNH, không tính đạt
+/** Tệp test chạy qua API hoặc CSDL: nhập `pg`, `kysely`, client CSDL, helpers của test API, hoặc gọi `setupTenant(` / `.inject(`. */
+export const laTichHop = (nguon) =>
+  /from\s+['"](?:pg|kysely)['"]|from\s+['"][^'"]*\/(?:db\/client|helpers)(?:\.js)?['"]|\bsetupTenant\(|\.inject\(/.test(String(nguon ?? ''));
+
+/** Tên tệp test trong cột bằng chứng (bỏ phần ghi chú trong ngoặc và đuôi "@ sha"). */
+export const tepTrongBc = (bc) => String(bc ?? '').replace(/\s*\([^)]*\)/g, '').replace(/\s*@.*$/, '').split(/,\s*/).map((x) => x.trim()).filter(Boolean);
+
+/**
+ * G4: ca UAT có kết quả ĐẠT mà mọi tệp test mang mã ca đều là test thuần ⇒ true (MÔ HÌNH).
+ * Bằng chứng cũ chỉ ghi tên tệp (trước G3): xét mọi tệp cùng tên có chứa mã ca.
+ * null = không xét được (bằng chứng ở lõi / phase, hoặc không tìm thấy tệp): giữ kết quả.
+ * @param {(ten: string) => string[]} timTep đường dẫn (từ gốc repo) của các tệp test khớp tên hoặc đường dẫn
+ * @param {(tep: string) => string | null} docTep
+ */
+export function laMoHinh(ma, r, timTep, docTep) {
+  if (!/^UAT\d+$/.test(ma) || r?.kq !== 'DAT' || /^(lõi |PHASE-)/.test(String(r.bc ?? ''))) return null;
+  const tep = tepTrongBc(r.bc).flatMap(timTep).filter((t) => coMaCa(docTep(t) ?? '', ma));
+  return tep.length ? !tep.some((t) => laTichHop(docTep(t))) : null;
+}
