@@ -1,6 +1,7 @@
 # NT-DM-033 · Bán số lẻ theo đơn vị tính (0,3 kg rau, 0,15 kg ớt)
 <!-- [2026-12-23 11:04 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: tạo phiếu theo chốt 23/12 mục 8 (8a-A cờ ở DM15, 8b-B tem cân để đợt sau) (đóng góp) -->
 <!-- [2026-12-24 02:46 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: đổi số từ NT-DM-031 (trùng phiếu khác); chốt 24/12: một luật chung (tối đa 3 chữ số lẻ), cờ "Cho bán số lẻ" ở DM15, bật bằng công tắc BH17 ⑦ mặc định tắt; bỏ số chữ số lẻ theo từng ĐVT (đóng góp) -->
+<!-- [2026-12-24 03:49 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: khớp phiếu với code nhánh feat/nt-dm-033-ban-so-le (migration 0269, lỗi VALIDATION_ERROR field lines.unitQty thay mã POS_QTY_DECIMALS, đơn gửi bù không kiểm) (đóng góp) -->
 
 | | |
 |---|---|
@@ -8,7 +9,7 @@
 | Màn hình | **DM15 Đơn vị tính** (`apps/web/src/screens/kho.ts:100`, id `he-thong.don-vi-tinh`, trang `apps/web/src/features/catalog/UnitNamesPage.tsx`); **BH17 › ⑦ Tính năng máy bán** (công tắc mới); máy bán: ô số lượng, bill, hộp trả hàng |
 | Bộ phận yêu cầu | Bán hàng — Võ Hoàng, chốt 23/12/2026 mục 8 (bán rau củ quả theo cân), chốt lại 24/12/2026 câu 1 |
 | Ngày tạo | 23/12/2026 |
-| Trạng thái | **Đã chốt (Võ Hoàng chốt 24/12/2026)** — chưa code (phần ô số lượng máy bán đã có commit `01afff18` trên nhánh `feat/pos-dot-23-12` của open-pos) |
+| Trạng thái | **Đã chốt (Võ Hoàng chốt 24/12/2026)** — phía kế toán đã code ở nhánh `feat/nt-dm-033-ban-so-le` (migration lõi `0269_dvt_ban_so_le.sql`); phần ô số lượng máy bán có commit `01afff18` trên nhánh `feat/pos-dot-23-12` của open-pos |
 | Phạm vi nhánh | open-ketoan một dòng code, bật bằng **công tắc BH17 ⑦ "Bán số lẻ"** (mặc định tắt; tắt thì như hôm nay). Máy bán: **main + ot-chuong** |
 | Trụ cột / tiêu chí | Một migration lõi (cột mới ở `unit_names` + khung nhìn `bizcity_read.unit_names`). Một công tắc mới ở khối ⑦. Thêm trường tuỳ chọn ở `SaleUnit` của hợp đồng máy bán |
 
@@ -50,25 +51,28 @@ Câu hỏi của người dùng "khai theo từng mặt hàng thì mất thời 
 
 ### 4.1 Công tắc BH17 ⑦ "Bán số lẻ"
 
-- Khoá mới `bizcity.pos.feature_decimal_qty` (boolean, mặc định `false`) trong `modules/pos/settings.registry.json`, hiện ở khối ⑦ với nhãn **"Bán số lượng lẻ (hàng cân, đong, đo)"**, gợi ý: *"Đơn vị tính có tích 'Cho bán số lẻ' ở DM15 được gõ tới 3 chữ số lẻ (0,001). Tắt: chỉ số nguyên."*
-- Bootstrap máy bán thêm `features.decimalQty`.
+- Khoá mới `bizcity.pos.feature_decimal_qty` (boolean, mặc định `false`) trong `modules/pos/settings.registry.json`, hiện ở khối ⑦ với nhãn **"Bán số lượng lẻ (hàng cân, đong, đo)"**, câu bật: *"Bật: đơn vị tính có tích 'Cho bán số lẻ' ở DM15 được gõ tới 3 chữ số lẻ (0,001); ĐVT không tích vẫn chỉ số nguyên"*, câu tắt: *"Tắt: chỉ số nguyên"*. Đọc ở `modules/pos/api/settings.ts` (`POS_SETTING_KEYS.featureDecimalQty`, giá trị lạ = tắt).
+- Bootstrap máy bán thêm `features.decimalQty` (`posFeatures` + `bootstrap-get`).
 - Công tắc tắt: máy bán chỉ nhận số nguyên như hôm nay; máy chủ không kiểm thêm (như hôm nay). Riêng sửa in bill (§4.4 `formatQty`) chạy luôn, không phụ thuộc công tắc.
 
 ### 4.2 DM15 — cờ "Cho bán số lẻ"
 
-- Bảng `unit_names` thêm cột `allow_decimal boolean NOT NULL DEFAULT false`. **Không** có cột số chữ số lẻ: số chữ số tối đa là hằng chung **3**.
+- Migration lõi **0269** (`db/migrations/0269_dvt_ban_so_le.sql`): bảng `unit_names` thêm cột `allow_decimal boolean NOT NULL DEFAULT false`. **Không** có cột số chữ số lẻ: số chữ số tối đa là hằng chung **3** (`MAX_QTY_DECIMALS` ở `modules/pos/api/domain/qty-decimals.ts`).
+- Hàm `unit_names_decimal_default(name)` (cùng danh sách tên đo lường bên dưới): danh sách khởi tạo của đơn vị mới và ĐVT tự thêm khi khai mặt hàng lấy mặc định theo tên; thêm ĐVT ở DM15 không gửi cờ thì cũng theo tên (`decimalDefault` ở `unit-name.routes.ts`).
 - Màn DM15 (component có sẵn: `DataGrid`, `Field`, `Modal` trong `UnitNamesPage.tsx`):
   - Lưới thêm cột tích **Cho bán số lẻ** (`type: 'check'`).
   - Hộp sửa thêm ô tích "Cho bán số lẻ", gợi ý: *"Bán tới 3 chữ số lẻ, vd 0,155 Kg. Chỉ có tác dụng khi bật 'Bán số lượng lẻ' ở BH17 ⑦."*
   - Nhập Excel DM15 (`NhapExcelWizard`, NT-DM-004) thêm cột "Cho bán số lẻ" (Có / Không, trống = Không).
 - Migration tích sẵn (chỉ đặt `true`, không ghi đè dòng kế toán đã sửa sau đó — migration chạy một lần): mọi ĐVT có tên (không phân biệt hoa thường, bỏ dấu cách) thuộc `Kg`, `Kilogam`, `Lít`, `Lit`, `L`, `Mét`, `Met`, `M`, `Gam`, `Gram`, `G`. Các ĐVT khác (`Ml`, `Hộp`, `Thùng`, `Lon`, `Cái`…) để `false`.
-- Khung nhìn `bizcity_read.unit_names` thêm cột `allow_decimal` (cột cuối).
+- Khung nhìn `bizcity_read.unit_names` thêm hai cột cuối `allow_decimal`, `updated_at` (giữ thứ tự cột cũ, `security_invoker`); `updated_at` để máy bán tính phiên bản danh mục.
+- Nhập Excel: cả cột trống thì ĐVT mới = Không, ĐVT đã có giữ nguyên; nhận Có / Không / x / 1 / 0, giá trị khác báo đúng dòng.
+- Cờ đổi được cả khi ĐVT đã có mặt hàng dùng (tên thì không đổi được).
 - Đổi cờ ghi nhật ký như sửa ĐVT hiện tại (`writeAudit`), quyền `he-thong:unit-update` có sẵn.
 
 ### 4.3 Danh mục gửi máy bán
 
-- `catalog.ts` nối thêm `LEFT JOIN bizcity_read.unit_names un ON lower(un.name) = lower(bp.unit)`; `CatalogRow` thêm `allow_decimal`.
-- `SaleUnit` thêm `allowDecimal?: boolean` (vắng = `false`). Đây là cờ DM15; máy bán chỉ dùng khi `features.decimalQty` bật. Ví dụ mặt hàng ớt:
+- `catalog.ts` nối thêm `LEFT JOIN bizcity_read.unit_names un ON lower(un.name) = lower(bp.unit)`; `CatalogRow` thêm `allow_decimal`. Core chưa có 0269 hoặc module chưa được cấp quyền đọc khung nhìn (`canReadUnitFlags`) → như cũ: mọi ĐVT `allowDecimal = false`.
+- `SaleUnit` thêm `allowDecimal: boolean` (máy chủ luôn gửi; máy bán đọc vắng = `false`). Đây là cờ DM15; máy bán chỉ dùng khi `features.decimalQty` bật. Ví dụ mặt hàng ớt:
 
 ```json
 { "sku": "RAU-OT-01", "name": "Ớt tươi", "unitName": "Gam",
@@ -76,14 +80,14 @@ Câu hỏi của người dùng "khai theo từng mặt hàng thì mất thời 
              { "unit": "Kg", "ratio": 1000, "price": 120000, "isDefault": true, "allowDecimal": true } ] }
 ```
 
-- Phiên bản danh mục (`catalogVersion`) tính thêm `max(updated_at)` của `unit_names`, để đổi cờ là máy bán tải lại.
+- Phiên bản danh mục (`catalogVersionOf`) tính thêm `max(updated_at)` của `bizcity_read.unit_names`, để đổi cờ là máy bán tải lại.
 
 ### 4.4 Máy chủ nhận đơn
 
-- Chỉ khi công tắc bật: kiểm SL theo ĐVT bán.
-  - ĐVT **không tích** mà `unitQty` không nguyên → từ chối `POS_QTY_DECIMALS` ("Hộp không bán số lẻ") ở đúng dòng.
-  - ĐVT **có tích** mà `unitQty` quá 3 chữ số lẻ → từ chối `POS_QTY_DECIMALS` ("Số lượng tối đa 3 chữ số lẻ").
-  - Đơn mất mạng gửi bù: nhận, đánh dấu chờ duyệt như lệch khác (không chặn hàng đã giao).
+- Chỉ khi công tắc bật **và** đơn gửi trực tuyến: kiểm SL theo ĐVT bán (`order-service.ts`, hàm thuần `qtyDecimalIssues` / `qtyDecimalMessage` ở `domain/qty-decimals.ts`, tên ĐVT có tích đọc bằng `decimalUnitsOf` ở `read.ts`). ĐVT chưa có ở DM15 coi như không tích.
+  - ĐVT **không tích** mà `unitQty` không nguyên, hoặc ĐVT **có tích** mà `unitQty` quá 3 chữ số lẻ → từ chối cả đơn: HTTP 400 `VALIDATION_ERROR`, `details: { field: 'lines.unitQty', items: [{ lineId, sku, unitName, unitQty, allowDecimal }] }` — mỗi dòng sai một phần tử. **Không** có `details.reason` (bảng mã `ERROR_REASONS` nằm ở lõi, SC-ERR-2; không thêm mã mới).
+  - Câu báo (nhiều dòng nối bằng "; "): ĐVT không tích — *"Hộp không bán số lẻ (mã 100021001: 0,3)"*; ĐVT có tích quá 3 chữ số — *"Số lượng tối đa 3 chữ số lẻ (mã RAU-OT-01: 0,1555 Kg)"*.
+  - Đơn mất mạng gửi bù (`offlineCreatedAt`): **nhận, không kiểm** (hàng đã giao, tiền đã thu). Hiện **chưa đánh dấu** cho kế toán xem — việc còn mở (§8 R6).
 - **Làm tròn:** SL lưu tới 4 chữ số (`numeric(18,4)`); SL quy đổi = `r4(unitQty × unitRatio)`. Tiền dòng = `roundMoney(giá × SL)` tới **đồng** (như hiện tại). Đơn giá trên phiếu bán là số suy ra (`roundMoney(thành tiền / SL)`), thành tiền là số gốc.
 - Sửa so sánh số thực ở `order.ts:264` thành so theo `r4` (luôn, không phụ thuộc công tắc).
 
@@ -118,10 +122,10 @@ Tem cân điện tử (mã vạch in sẵn khối lượng / tiền, tiền tố
 | V1 | Cải ngọt | Kg (có) | 25.000 | 0,3 | 0,3000 | 7.500 | 0,3 Kg · 7.500 |
 | V2 | Ớt tươi | Kg (có) | 120.000 | 0,155 | 0,1550 | 18.600 | 0,155 Kg · 18.600 |
 | V3 | Hành lá | Kg (có) | 33.333 | 0,333 | 0,3330 | 11.100 (11.099,889 làm tròn) | 0,333 Kg · 11.100 |
-| V4 | Sữa hộp | Hộp (không) | 30.000 | 0,3 | — | — | ô giữ số cũ (máy); máy chủ từ chối `POS_QTY_DECIMALS` "Hộp không bán số lẻ" |
+| V4 | Sữa hộp | Hộp (không) | 30.000 | 0,3 | — | — | ô giữ số cũ (máy); máy chủ từ chối 400 `VALIDATION_ERROR` "Hộp không bán số lẻ (mã …: 0,3)" |
 | V5 | Thịt ba chỉ | Kg (có) | 150.000 | 1,2 | 1,2000 | 180.000; bậc "từ 1 kg giảm 10 %" → −18.000 | 1,2 Kg · 162.000 |
 | V6 | Trả 0,1 kg của V1 | | | 0,1 | 0,1000 | hoàn 2.500 | |
-| V7 | Ớt tươi | Kg (có) | 120.000 | 0,1555 | — | — | ô không nhận chữ số thứ 4; máy chủ từ chối `POS_QTY_DECIMALS` |
+| V7 | Ớt tươi | Kg (có) | 120.000 | 0,1555 | — | — | ô không nhận chữ số thứ 4; máy chủ từ chối 400 `VALIDATION_ERROR` "Số lượng tối đa 3 chữ số lẻ (mã …: 0,1555 Kg)" |
 | V8 | Cải ngọt, **công tắc tắt** | Kg (có) | 25.000 | 0,3 | — | — | ô chỉ nhận số nguyên như hôm nay |
 
 ## 6. Kiểm thử nghiệm thu
@@ -133,7 +137,7 @@ Tem cân điện tử (mã vạch in sẵn khối lượng / tiền, tiền tố
 | T3 | `catalog-snapshot` | `units[].allowDecimal` đúng theo DM15; đổi cờ → `version` đổi |
 | T4 | BH17 ⑦ | Có công tắc "Bán số lượng lẻ", mặc định tắt; bootstrap có `features.decimalQty` |
 | T5 | Bật công tắc, bán V1, V2, V3 (máy bán + máy chủ) | SL, thành tiền như bảng §5; tồn trừ 300 g / 155 g / 333 g; phiếu bán qty 0,3 / 0,155 / 0,333 |
-| T6 | V4, V7 gửi thẳng API (công tắc bật) | `POS_QTY_DECIMALS` ở dòng đó |
+| T6 | V4, V7 gửi thẳng API (công tắc bật) | 400 `VALIDATION_ERROR`, `details.field = 'lines.unitQty'`, `details.items` chỉ đúng dòng đó (`allowDecimal` false / true), không có `details.reason`; gửi lại cùng đơn dạng mất mạng gửi bù thì nhận |
 | T7 | V8 (công tắc tắt) | Máy bán như hôm nay; máy chủ không thêm lỗi mới |
 | T8 | V5 | Bậc số lượng áp đúng; 0,9 kg không áp |
 | T9 | Kẹp tồn: tồn 250 g, gõ 0,3 Kg | Kẹp về 0,25 Kg, câu báo "0,3 → 0,25 Kg" |
@@ -147,10 +151,10 @@ Test dự kiến: `apps/api/test/nt-dm-033-ban-so-le.test.ts` (T2–T8, T11 phí
 
 | Thứ dùng chung bị đổi | Bản | Tương thích ngược | Ai duyệt |
 |---|---|---|---|
-| Lược đồ lõi: `unit_names.allow_decimal` + khung nhìn `bizcity_read.unit_names` (danh sách khung nhìn ở `docs/contracts/BIZCITY-DATA-v1.md` §Phase 2) | Migration lõi mới, số lấy bằng `scripts/so-tiep-theo.mjs` lúc code; **thêm cột**, không đổi cột cũ | Cột có mặc định `false`; khung nhìn chỉ thêm cột cuối; công tắc tắt thì không ai đọc cột | Dấu duyệt migration lõi: Võ Hoàng đóng dấu thay theo giao quyền 03/12, ghi quyết định ở mô tả PR |
+| Lược đồ lõi: `unit_names.allow_decimal` + khung nhìn `bizcity_read.unit_names` thêm `allow_decimal`, `updated_at` (danh sách khung nhìn ở `docs/contracts/BIZCITY-DATA-v1.md` §Phase 2) | Migration lõi **0269** `0269_dvt_ban_so_le.sql`; **thêm cột**, không đổi cột cũ | Cột có mặc định `false`; khung nhìn chỉ thêm cột cuối; Core cũ / chưa cấp quyền đọc thì module đọc như cũ (`canReadUnitFlags`) | Dấu duyệt migration lõi: Võ Hoàng đóng dấu thay theo giao quyền 03/12, ghi quyết định ở mô tả PR |
 | Cài đặt `bizcity.pos.feature_decimal_qty` (BH17 ⑦) | Khoá mới, mặc định tắt | Tắt = như cũ | Võ Hoàng (chủ module `pos`) |
-| Hợp đồng máy bán `SaleUnit` (`react/openapi/pos.yaml`) thêm `allowDecimal?`; bootstrap thêm `features.decimalQty` | openapi máy bán 0.1.x, trường tuỳ chọn | Máy bán cũ bỏ qua → vẫn chỉ cho số nguyên ở máy (an toàn) | Võ Hoàng (chủ module `pos` + open-pos) |
-| Luật kiểm đơn máy bán: lỗi mới `POS_QTY_DECIMALS` (chỉ khi công tắc bật) | Mã lỗi mới trong bản đồ lỗi màn bán | Đơn cũ không bị kiểm lại | Võ Hoàng |
+| Hợp đồng máy bán `SaleUnit` (`react/openapi/pos.yaml`) thêm `allowDecimal`; bootstrap thêm `features.decimalQty` | openapi máy bán 0.1.x, trường tuỳ chọn | Máy bán cũ bỏ qua → vẫn chỉ cho số nguyên ở máy (an toàn) | Võ Hoàng (chủ module `pos` + open-pos) |
+| Luật kiểm đơn máy bán: từ chối dòng sai số lẻ (chỉ khi công tắc bật, đơn trực tuyến) | Dùng lỗi có sẵn `VALIDATION_ERROR` với `details.field = 'lines.unitQty'` + `details.items`; **không** thêm mã reason (bảng `ERROR_REASONS` ở lõi, SC-ERR-2) | Đơn cũ không bị kiểm lại; đơn gửi bù không kiểm | Võ Hoàng |
 | pos-core: `formatQty`, `maxSaleQty(available, ratio, allowDecimal?)` | Hàm mới / tham số tuỳ chọn | Không truyền = như cũ | Võ Hoàng |
 
 ## 8. Rủi ro
@@ -162,6 +166,7 @@ Test dự kiến: `apps/api/test/nt-dm-033-ban-so-le.test.ts` (T2–T8, T11 phí
 | R3 | ĐVT nhỏ nhất là Gam (tỉ lệ Kg 1000): bán 0,155 Kg = 155 Gam — tồn nguyên | Không vấn đề; tồn quy về đơn vị nhỏ nhất |
 | R4 | ĐVT nhỏ nhất là Kg (tỉ lệ 1): tồn là số lẻ | Sổ kho `numeric(18,4)` đã chịu được; báo cáo tồn hiện tới 3 chữ số lẻ |
 | R5 | Đổi cờ / công tắc khi máy bán đang mở giỏ | Danh mục tải lại theo `version`, bootstrap tải lại; máy chủ kiểm theo cờ + công tắc lúc nhận đơn |
+| R6 | **Việc còn mở:** đơn mất mạng gửi bù có số lẻ sai luật được nhận mà chưa đánh dấu cho kế toán | Để đợt sau: thêm dấu "chờ xem" như đơn lệch giá (NT-BH-022) nếu Võ Hoàng cần |
 
 ## 9. Biên bản nghiệm thu
 | Ngày | Bộ phận | Kết quả | Ghi chú |
@@ -171,4 +176,5 @@ Test dự kiến: `apps/api/test/nt-dm-033-ban-so-le.test.ts` (T2–T8, T11 phí
 | Ngày | Thay đổi |
 |---|---|
 | 23/12/2026 | Tạo phiếu theo chốt 23/12 mục 8 (8a-A, 8b-B), số cũ NT-DM-031 |
+| 24/12/2026 (chiều) | Khớp với code nhánh `feat/nt-dm-033-ban-so-le`: migration 0269 (cột `allow_decimal`, khung nhìn thêm `allow_decimal` / `updated_at`); lỗi máy chủ là 400 `VALIDATION_ERROR` `details.field = 'lines.unitQty'` + `details.items` (bỏ mã `POS_QTY_DECIMALS`); đơn gửi bù nhận không kiểm, chưa đánh dấu (R6 còn mở) |
 | 24/12/2026 | Đổi số NT-DM-031 → NT-DM-033 (NT-DM-031, NT-DM-032 đã dùng cho phiếu khác). Chốt 24/12 câu 1: một luật chung tối đa 3 chữ số lẻ, cột tích "Cho bán số lẻ" ở DM15 (tích sẵn Kg, Lít, Mét, Gam), bỏ số chữ số lẻ theo ĐVT; thêm công tắc BH17 ⑦ mặc định tắt; ghi rõ sửa lỗi bill in "0"; trạng thái Đã chốt (Võ Hoàng chốt 24/12/2026) |

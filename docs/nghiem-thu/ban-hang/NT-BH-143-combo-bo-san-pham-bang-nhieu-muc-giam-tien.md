@@ -1,6 +1,7 @@
-# NT-BH-141 · Combo bộ sản phẩm (pool): hai mục cùng dạng bảng nhiều mức, giảm % hoặc giảm tiền
-<!-- [2026-12-23 11:04 PM Võ Hoàng] NGHIEM-THU — NT-BH-141: tạo phiếu theo chốt 23/12 mục 10 phần pool (10a-A); khuôn mới sale.promo.pool_combo@3, giữ @2 đọc được (đóng góp) -->
+# NT-BH-143 · Combo bộ sản phẩm (pool): hai mục cùng dạng bảng nhiều mức, giảm % hoặc giảm tiền
+<!-- [2026-12-23 11:04 PM Võ Hoàng] NGHIEM-THU — NT-BH-143: tạo phiếu theo chốt 23/12 mục 10 phần pool (10a-A); khuôn mới sale.promo.pool_combo@3, giữ @2 đọc được (đóng góp) -->
 <!-- [2026-12-24 02:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-141: đổi số từ NT-BH-138 (trùng phiếu SEC-08); chốt 24/12 câu 3 (đủ SL tối thiểu, không dung sai) + câu 4 (giảm tiền mỗi SP tính trên đơn vị nhỏ nhất); R1 đổi khuôn @2→@3 cần xác minh với chủ lõi (đóng góp) -->
+<!-- [2026-12-24 03:49 PM Võ Hoàng] NGHIEM-THU — NT-BH-143: đổi số từ NT-BH-141 (NT-BH-141 đã dùng cho phiếu Store Day realtime trên main) (đóng góp) -->
 
 | | |
 |---|---|
@@ -149,3 +150,4 @@ Pool: A (100.000 / cái), B (50.000 / cái), C (40.000 / cái).
 |---|---|
 | 23/12/2026 | Tạo phiếu theo chốt 23/12 mục 10 (10a-A), số cũ NT-BH-138 |
 | 24/12/2026 | Đổi số NT-BH-138 → NT-BH-141 (NT-BH-138, 139, 140 đã dùng cho phiếu khác). Chốt 24/12 câu 3 (đủ SL tối thiểu, không dung sai — V9) và câu 4 (giảm tiền mỗi SP trên đơn vị nhỏ nhất — V8). R1 ghi rõ cần xác minh với chủ lõi, giữ dự phòng. Trạng thái Đã chốt (Võ Hoàng chốt 24/12/2026) |
+| 24/12/2026 (chiều) | Đổi số NT-BH-141 → NT-BH-143 (NT-BH-141 đã dùng cho phiếu Store Day realtime; NT-BH-142 là phiếu combo giá cố định) |

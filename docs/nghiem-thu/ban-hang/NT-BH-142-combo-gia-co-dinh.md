@@ -10,7 +10,7 @@
 | Ngày tạo | 23/12/2026 |
 | Trạng thái | **Đã chốt (Võ Hoàng chốt 24/12/2026)** — chưa code |
 | Phạm vi nhánh | open-ketoan một dòng code (loại chương trình, không công tắc). Máy bán main + ot-chuong: không đổi cách tính |
-| Liên quan | [NT-BH-141](NT-BH-141-combo-bo-san-pham-bang-nhieu-muc-giam-tien.md) (pool), [NT-BH-063](NT-BH-063-form-theo-buoc-nhieu-combo.md) (nhiều combo mua – tặng), [NT-BH-088](NT-BH-088-ngan-sach-han-muc-so-luong.md) (hạn mức), [NT-BH-133](NT-BH-133-ctkm-chi-mot-cach-khach-bat-buoc-hach-toan.md) (hạch toán thủ công, bắt buộc khách), [NT-DM-033](../danh-muc/NT-DM-033-ban-so-le-theo-don-vi-tinh.md) (số lẻ — ví dụ 500 g thịt cần phiếu này), luật [R-COMBO](../../rules/RULE-COMBO.md) |
+| Liên quan | [NT-BH-143](NT-BH-143-combo-bo-san-pham-bang-nhieu-muc-giam-tien.md) (pool), [NT-BH-063](NT-BH-063-form-theo-buoc-nhieu-combo.md) (nhiều combo mua – tặng), [NT-BH-088](NT-BH-088-ngan-sach-han-muc-so-luong.md) (hạn mức), [NT-BH-133](NT-BH-133-ctkm-chi-mot-cach-khach-bat-buoc-hach-toan.md) (hạch toán thủ công, bắt buộc khách), [NT-DM-033](../danh-muc/NT-DM-033-ban-so-le-theo-don-vi-tinh.md) (số lẻ — ví dụ 500 g thịt cần phiếu này), luật [R-COMBO](../../rules/RULE-COMBO.md) |
 | Trụ cột / tiêu chí | Không migration, không quyền mới, không mặt hàng mới. Khuôn luật mới `sale.promo.combo@2`; `combo@1` giữ nguyên |
 
 ## 1. Hiện trạng
