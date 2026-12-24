@@ -102,7 +102,7 @@ Câu hỏi của người dùng "khai theo từng mặt hàng thì mất thời 
 
 - Bậc số lượng (`qtyTiers`, `price_lines` `basis: 'qty'`) so `SL ≥ min` theo số lẻ: 0,9 kg không đạt bậc "từ 1 kg"; 1,2 kg đạt.
 - Mua X tặng Y: số lần = `floor(SL / X)` như hiện tại (1,8 kg với X = 1 kg → 1 lần).
-- Combo giá cố định / pool: phải đạt **đủ** số lượng tối thiểu mới được giá combo, không dung sai (0,48 kg ≠ 0,5 kg) — xem [NT-BH-142](../ban-hang/NT-BH-142-combo-gia-co-dinh.md).
+- Combo giá cố định / pool: phải đạt **đủ** số lượng tối thiểu mới được giá combo, không dung sai (0,48 kg ≠ 0,5 kg) — xem [NT-BH-144](../ban-hang/NT-BH-144-combo-gia-co-dinh.md).
 - Ô "Từ SL" ở BH18 cho nhập số lẻ (tối đa 3 chữ số) — khuôn đã là số thực dương.
 - Không sửa engine cũ pos-core (không dùng khi nối kế toán).
 
