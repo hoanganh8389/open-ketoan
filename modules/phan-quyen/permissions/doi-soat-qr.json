@@ -35,6 +35,28 @@
           ]
         }
       ]
+    },
+    {
+      "key": "statement",
+      "label": "Sao kê ngân hàng",
+      "scope": "tenant",
+      "owner": {
+        "business": "Kế toán nội bộ",
+        "technical": "Nguyễn Văn Thủy"
+      },
+      "permissions": [
+        {
+          "key": "doi-soat-qr:statement-import",
+          "action": "import",
+          "label": "Nhập dòng sao kê ngân hàng để ghép bill QR (BL-18); cặp tài khoản + mã giao dịch đã có thì từ chối",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant"
+          ]
+        }
+      ]
     }
   ]
 }

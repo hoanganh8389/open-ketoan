@@ -29,6 +29,9 @@ import { allWorkflows } from './workflows.js';
 import './desks.js';
 import { documentPeople, type AccessFn } from './document-people.js';
 import { documentFlow } from './document-flow.js';
+// [2026-12-23 09:30 PM Nguyễn Văn Thủy] BL-25 — bàn làm việc theo vai: việc gom theo ghế, số của phạm vi, mẫu bàn, khối ẩn (đóng góp)
+import { mountActions } from '@bizcity/platform/core/actions';
+import { banLamViecActions, banLamViecRoutes } from './ban-lam-viec.js';
 
 /** Loại chứng từ → nơi mở phiếu dở. */
 const OPEN_DOC: Record<string, string> = {
@@ -91,6 +94,8 @@ const accessFor: AccessFn = async (auth, userId) => {
 };
 
 export async function permissionRoutes(app: FastifyInstance): Promise<void> {
+  mountActions(app, banLamViecActions);
+  banLamViecRoutes(app);
   app.get('/api/v1/permissions/access', {
     preHandler: requirePermission('catalog:read'),
     schema: { tags: ['Phân quyền'], summary: 'Quyền của tôi: mã quyền hiệu lực, chi nhánh (shop) được làm, quyền thêm / bị cấm ở từng chi nhánh' },

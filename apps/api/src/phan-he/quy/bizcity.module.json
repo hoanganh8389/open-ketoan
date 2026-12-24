@@ -699,6 +699,16 @@
         "developer"
       ],
       "risk": "low"
+    },
+    {
+      "key": "quy:internal-transfer-create",
+      "label": "Lập phiếu chuyển tiền nội bộ (cấp vốn, trả nợ nội bộ)",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "low"
     }
   ],
   "data": {
@@ -724,7 +734,8 @@
     "quy.payment-request.cancel",
     "quy.payment-request.pay",
     "quy.payment-request-settings.get",
-    "quy.payment-request-settings.update"
+    "quy.payment-request-settings.update",
+    "quy.internal-transfer.create"
   ],
   "ui": {
     "icon": "Wallet",
