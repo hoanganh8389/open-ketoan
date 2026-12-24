@@ -277,3 +277,47 @@ describe('Dữ liệu cho sổ thuế', () => {
     expect((await call(nv, 'GET', `${base}?from=2026-11-20&to=2026-11-20`)).status).toBe(403);
   });
 });
+
+// [2026-12-24 09:50 PM Nguyễn Văn Thủy] HOP-NHAT — chuyển kho chưa nhận xếp "Đang chuyển" theo trạng thái thật của phiếu (kể cả giá vốn tháng), nhận xong → Khớp (đóng góp)
+describe('LOAI-TRU — hàng chuyển kho chưa nhận', () => {
+  let phieu: { id: string; docNo: string };
+  const capKho = async () => dong(await bang('KA,KB'), 'DV-KA', 'DV-KB', 'cong_no');
+
+  beforeAll(async () => {
+    for (const code of ['KA', 'KB']) {
+      const r = await call(ctx, 'POST', '/api/v1/branches', { code, name: `Chi nhánh ${code}`, accountingUnitCode: `DV-${code}` });
+      expect(r.status, JSON.stringify(r.body)).toBe(201);
+      const w = await call(ctx, 'POST', '/api/v1/warehouses', { code: `${code}-K`, branchCode: code, name: `Kho ${code}`, isDefault: true });
+      expect([200, 201], JSON.stringify(w.body)).toContain(w.status);
+    }
+    await post({ docType: 'purchase', docKey: 'NM-KA', branchCode: 'KA', docNo: 'NM-KA', docDate: '2026-10-16', partner: { code: 'NCC01' },
+      lines: [{ lineKey: '1', sku: 'KHA', name: 'Hàng chuyển A', unit: 'Hộp', qty: 100, amountBeforeTax: 10 * M, taxCode: 'V08', taxAmount: 0 }], totals: { beforeTax: 10 * M, tax: 0, total: 10 * M } });
+    const gv = await call(ctx, 'POST', '/api/v1/inventory/costing', { period: '2026-10' });
+    expect(gv.status, JSON.stringify(gv.body)).toBeLessThan(300);
+    const r = await call(ctx, 'POST', '/api/v1/kho/transfers', { docDate: '2026-11-21', fromBranchCode: 'KA', toBranchCode: 'KB', lines: [{ lineKey: 'a', sku: 'KHA', name: 'Hàng chuyển A', unit: 'Hộp', qty: 10 }] });
+    expect([200, 201], JSON.stringify(r.body)).toContain(r.status);
+    phieu = r.body.data;
+  }, 120_000);
+
+  it('phiếu đã xuất chưa nhận: chỉ đầu xuất ghi 13681 → Đang chuyển, không phải Chưa khớp', async () => {
+    const p = await capKho();
+    expect(p, 'phải có cặp công nợ KA–KB').toBeTruthy();
+    expect(p).toMatchObject({ amountB: 0, matched: 0, unmatched: 0, state: 'dang_chuyen' });
+    expect(Math.abs(p.amountA)).toBeGreaterThan(0);
+    expect(p.inTransit).toBe(Math.abs(p.amountA));
+  });
+
+  it('tính giá vốn tháng (dòng giá vốn tháng không mang số phiếu) → vẫn Đang chuyển', async () => {
+    const gv = await call(ctx, 'POST', '/api/v1/inventory/costing', { period: '2026-11' });
+    expect(gv.status, JSON.stringify(gv.body)).toBeLessThan(300);
+    const p = await capKho();
+    expect(p).toMatchObject({ unmatched: 0, state: 'dang_chuyen' });
+  });
+
+  it('bên nhận xác nhận nhận đủ → Khớp', async () => {
+    const r = await call(ctx, 'POST', `/api/v1/kho/transfers/${phieu.id}/receive`, { receivedDate: '2026-11-25', lines: [{ lineKey: 'a', receivedQty: 10 }], note: 'Nhận đủ' });
+    expect([200, 201], JSON.stringify(r.body)).toContain(r.status);
+    const p = await capKho();
+    expect(p).toMatchObject({ unmatched: 0, inTransit: 0, state: 'khop' });
+  });
+});

@@ -54,13 +54,29 @@ NGHIỆP VỤ  →  CHỨNG TỪ  →  BÚT TOÁN (mỗi bên 1 nửa)  →  B�
   - Ma trận đơn vị × đơn vị, mỗi ô đánh dấu Khớp / Đang chuyển / Chưa khớp.
   - Bấm vào ô để xem chứng từ hai bên.
   - Gửi duyệt, rồi Duyệt.
-- **Báo cáo** (cân đối phát sinh, công nợ…): khi chọn từ 2 đơn vị thì hiện ô **Loại trừ nội bộ**, mặc định bật.
+<!-- [2026-12-24 10:35 PM Nguyễn Văn Thủy] HOP-NHAT — báo cáo hiện lựa chọn Tính cả / Loại trừ nội bộ kèm nhãn nguồn số; Đang chuyển gồm hàng chuyển kho chưa nhận (đóng góp) -->
+- **Báo cáo** (Bảng cân đối tài khoản, Tổng hợp công nợ): khi chọn từ 2 đơn vị, đầu báo cáo có hai nút **Tính cả nội bộ | Loại trừ nội bộ** (mặc định Loại trừ), cạnh đó luôn ghi số đang xem là gì (xem mục Lần hợp nhất).
+- **Đang chuyển** = tiền chưa xác nhận đã nhận, hoặc hàng của phiếu chuyển kho chưa nhận (trạng thái thật của phiếu: Đã xuất / Đang nhận). Phiếu nhận đủ thì cặp về Khớp.
 - **Phiếu chuyển tiền (Q2)**
   - Lọc theo **Chờ xác nhận / Đã xác nhận / Tất cả**; dòng đang chờ tô màu.
   - Cột: số phiếu, ngày, mục đích, số tiền, từ – đến đơn vị và tài khoản, người chuyển, người xác nhận, ngày xác nhận.
   - Dòng cộng ở cuối.
   - Bên nhận bấm **Xác nhận đã nhận** ngay trên dòng.
   - Có nút **Thêm** để lập phiếu mới.
+
+## Lần hợp nhất
+<!-- [2026-12-24 10:35 PM Nguyễn Văn Thủy] HOP-NHAT — lần hợp nhất: ai dùng, luồng, người xem thấy gì (đóng góp) -->
+
+Bảng loại trừ đối chiếu sổ cái. **Lần hợp nhất** là chỗ chốt: báo cáo hợp nhất của kỳ loại trừ những gì.
+
+- **Ai dùng:** kế toán tổng hợp lập, kế toán trưởng duyệt (màn **Lần hợp nhất**, Tổng hợp, cạnh Bảng loại trừ nội bộ). Quyền `ke-toan:consolidation-run-read / -create / -approve`.
+- **Luồng:** Bảng loại trừ của kỳ đã duyệt → Lập lần hợp nhất: chọn kỳ, chi nhánh gộp, bảng loại trừ đã duyệt, bật / tắt từng loại (công nợ nội bộ, vốn cấp, doanh thu nội bộ, tiền/hàng đang chuyển; lãi chưa thực hiện tắt — chờ chốt cách tính), quyết định từng cặp lệch (**Giữ lại** = chỉ loại phần khớp; **Loại trừ** = loại hết hai bên, ghi chú lý do) → **Ghi** (tính kết quả Cộng / Loại trừ / Hợp nhất theo TK cấp 1–3) → Gửi duyệt → Duyệt. Người lập không tự duyệt.
+- Một kỳ chỉ **một lần đã duyệt** có hiệu lực; duyệt lần mới thì lần cũ thành **Bị thay**. Sổ đổi sau khi tính thì phải tính lại mới gửi / duyệt được. Không ghi sổ.
+- **Người xem báo cáo thấy gì:** chỉ số cuối, không thấy cấu hình. Cạnh nút Loại trừ nội bộ có nhãn:
+  - **Số hợp nhất đã duyệt · HN2611-1** — kỳ (tới ngày cuối tháng) có lần đã duyệt cho đúng các chi nhánh đang xem: loại theo cấu hình của lần đó.
+  - **Số tạm, chưa chốt** — chưa có: loại phần khớp theo sổ hiện tại.
+  - Chọn **Tính cả nội bộ**: "Cộng thẳng các đơn vị, gồm cả giao dịch nội bộ".
+- BCTC tổng hợp (bộ B01/B02/B03) sẽ đọc cấu hình của lần đã duyệt khi nối vào; hiện bộ đó vẫn dùng bộ loại trừ cố định của nó.
 
 ## Dữ liệu cho sổ thuế
 

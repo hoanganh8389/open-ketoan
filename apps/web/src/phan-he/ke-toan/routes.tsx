@@ -5,6 +5,8 @@
 // [2026-12-24 05:40 PM Nguyễn Văn Thủy] LOAI-TRU — thêm màn Bảng loại trừ nội bộ (tong-hop/loai-tru-noi-bo) (đóng góp)
 import { LapBctcPage } from './reports/LapBctcPage';
 import { LoaiTruNoiBoPage } from './loai-tru/LoaiTruNoiBoPage';
+// [2026-12-24 10:30 PM Nguyễn Văn Thủy] HOP-NHAT — màn Lần hợp nhất (tong-hop/hop-nhat) (đóng góp)
+import { LanHopNhatPage } from './loai-tru/LanHopNhatPage';
 import { Route } from 'react-router-dom';
 import { ClosingPage } from './closing/ClosingPage';
 import { TaiKhoanKetChuyenPage } from './closing/TaiKhoanKetChuyenPage';
@@ -63,6 +65,7 @@ export const keToanRoutes = (
     <Route path="bao-cao/ket-qua-kinh-doanh" element={<IncomeStatementPage />} />
     <Route path="tong-hop/lap-bctc" element={<LapBctcPage />} />
     <Route path="tong-hop/loai-tru-noi-bo" element={<LoaiTruNoiBoPage />} />
+    <Route path="tong-hop/hop-nhat" element={<LanHopNhatPage />} />
     <Route path="bao-cao/can-doi-ke-toan" element={<BalanceSheetPage />} />
     <Route path="bao-cao/tong-hop-chung-tu" element={<PostingSummaryPage />} />
     <Route path="quy/so-du-tien" element={<CashBalancesPage />} />

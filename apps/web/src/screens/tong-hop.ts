@@ -65,6 +65,15 @@ export const tongHop: AreaFile = {
         approve: { permission: 'ke-toan:internal-elimination-approve', label: 'Duyệt / trả lại', kind: 'write' },
       },
     },
+    // [2026-12-24 10:30 PM Nguyễn Văn Thủy] HOP-NHAT — màn Lần hợp nhất: cấu hình loại trừ cho báo cáo hợp nhất theo kỳ, lập / gửi / duyệt (đóng góp)
+    {
+      id: 'ke-toan.hop-nhat', code: 'ACC99H', name: 'Lần hợp nhất', menuKey: 'hop-nhat', kind: 'document', area: 'tong-hop', section: '', order: 104.6, module: 'ke-toan', path: '/tong-hop/hop-nhat', status: 'active',
+      actions: {
+        read: { permission: 'ke-toan:consolidation-run-read', label: 'Xem', kind: 'read' },
+        create: { permission: 'ke-toan:consolidation-run-create', label: 'Lập / tính lại / gửi duyệt', kind: 'write' },
+        approve: { permission: 'ke-toan:consolidation-run-approve', label: 'Duyệt / trả lại', kind: 'write' },
+      },
+    },
     {
       id: 'ke-toan.ky-ke-toan', code: 'ACC2', name: 'Khóa sổ kỳ kế toán', menuKey: 'ky-khoa-so', kind: 'document', area: 'tong-hop', section: '', order: 105, module: 'ke-toan', path: '/cau-hinh/ky-ke-toan', status: 'active',
       actions: {

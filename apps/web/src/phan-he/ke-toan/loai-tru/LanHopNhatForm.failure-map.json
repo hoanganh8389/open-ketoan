@@ -1,0 +1,24 @@
+{
+  "schema": "bizcity_failure_map@1",
+  "screen": {
+    "code": "ACC99H",
+    "label": "ACC99H — Lần hợp nhất: cấu hình loại trừ cho báo cáo hợp nhất của kỳ (lập, tính lại, gửi duyệt, duyệt, trả lại)",
+    "file": "apps/web/src/phan-he/ke-toan/loai-tru/LanHopNhatForm.tsx",
+    "route": "/tong-hop/hop-nhat",
+    "entities": ["consolidation_runs", "business_documents"]
+  },
+  "actions": ["lap", "tinh_lai", "gui_duyet", "duyet", "tra_lai"],
+  "questions": [
+    { "id": "Q-HN-01", "ask": "Ai lập, ai duyệt? Không đủ quyền thì sao?", "answer": "Lập / tính lại / gửi duyệt: ke-toan:consolidation-run-create (chủ đơn vị, kế toán trưởng, kế toán). Duyệt / trả lại: ke-toan:consolidation-run-approve (chủ đơn vị, kế toán trưởng). Không quyền: nút ẩn; gọi thẳng API trả 403 FORBIDDEN." },
+    { "id": "Q-HN-02", "ask": "Ô bắt buộc? Sai báo ở đâu?", "answer": "Kỳ, bảng loại trừ ĐÃ DUYỆT của kỳ (cùng các chi nhánh gộp hoặc lập cho mọi chi nhánh), chi nhánh gộp từ 2 trở lên (trống = mọi chi nhánh). Bấm Ghi mà thiếu → ô đỏ, chữ đỏ dưới ô; máy chủ từ chối thì VALIDATION_ERROR kèm tên trường, lỗi gắn vào đúng ô." },
+    { "id": "Q-HN-03", "ask": "Người lập tự duyệt được không?", "answer": "Không: máy chủ trả CONFLICT 'Người lập không được tự duyệt lần hợp nhất'; nút Duyệt mờ với người lập." },
+    { "id": "Q-HN-04", "ask": "Sổ đổi sau khi tính?", "answer": "Gửi duyệt / duyệt bị CONFLICT 'Sổ đã đổi sau khi tính'; người lập bấm Ghi (tính lại) rồi gửi lại." },
+    { "id": "Q-HN-05", "ask": "Một kỳ có nhiều lần đã duyệt?", "answer": "Không: duyệt lần mới thì lần đã duyệt cũ của kỳ thành Bị thay (chỉ mục duy nhất consolidation_runs_one_approved). Báo cáo người xem dùng lần đã duyệt còn hiệu lực." },
+    { "id": "Q-HN-06", "ask": "Lãi chưa thực hiện?", "answer": "Ô tắt, không bật được: chờ chốt cách tính (bên BCTC tổng hợp)." }
+  ],
+  "rows": [
+    { "id": "ACC99H-01", "action": "lap", "code": "VALIDATION_ERROR", "level": "block", "when": "Thiếu bảng loại trừ, bảng chưa duyệt / khác kỳ / khác phạm vi, hoặc chỉ chọn 1 chi nhánh", "target": { "kind": "field", "path": "eliminationDocumentId" }, "catchAt": ["ui", "kernel"], "hint": "Duyệt Bảng loại trừ nội bộ của kỳ ở ACC99L rồi chọn; chọn từ 2 chi nhánh hoặc bỏ trống", "test": "apps/api/test/hop-nhat.test.ts#VALIDATION_ERROR", "basis": "Q-HN-02" },
+    { "id": "ACC99H-02", "action": "duyet", "code": "CONFLICT", "level": "block", "when": "Người lập tự duyệt, hoặc sổ đổi sau khi tính", "target": { "kind": "state" }, "catchAt": ["ui", "kernel"], "hint": "Nhờ kế toán trưởng khác duyệt; sổ đổi thì Ghi để tính lại", "test": "apps/api/test/hop-nhat.test.ts#CONFLICT", "basis": "Q-HN-03" },
+    { "id": "ACC99H-03", "action": "duyet", "code": "FORBIDDEN", "level": "block", "when": "Kế toán (không có quyền duyệt) gọi thẳng API duyệt", "target": { "kind": "state" }, "catchAt": ["ui", "kernel"], "hint": "Nhờ quản trị cấp quyền Duyệt lần hợp nhất ở HT12", "test": "apps/api/test/hop-nhat.test.ts#FORBIDDEN", "basis": "Q-HN-01" }
+  ]
+}

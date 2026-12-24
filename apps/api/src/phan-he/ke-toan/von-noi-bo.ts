@@ -31,6 +31,8 @@ import { voucherService } from '../../kernel/public.js';
 import { boundaryAt, internalPairs } from './reports/internal-pairs.js';
 import { DOC_TYPE as COST_ALLOCATION } from './phan-bo-chi-phi.js';
 import { loaiTruRoutes } from './loai-tru-noi-bo.js';
+// [2026-12-24 09:45 PM Nguyễn Văn Thủy] HOP-NHAT — đăng ký route Lần hợp nhất (đóng góp)
+import { hopNhatRoutes } from './hop-nhat.js';
 
 const tags = ['Kế toán: Công nợ, vốn, chi phí nội bộ'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
@@ -178,4 +180,5 @@ export async function vonNoiBoRoutes(app: FastifyInstance): Promise<void> {
   });
   mountActions(app, vonNoiBoActions);
   await loaiTruRoutes(app);
+  await hopNhatRoutes(app);
 }
