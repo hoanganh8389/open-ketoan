@@ -2,7 +2,7 @@
 //   node --test docs/dac-ta-nghiep-vu/chia-viec/scoreboard.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { coMaCa, dongTuVitest, duongDanTest, ketQuaCa, laMoHinh, laTichHop, tenItFails, tepTrongBc } from './scoreboard.lib.mjs';
+import { coMaCa, dongTuVitest, duongDanTest, ketQuaCa, gioThanhDate, laMoHinh, laTichHop, tenItFails, tepDoiSau, tepTrongBc, tepTrongNoiSua } from './scoreboard.lib.mjs';
 
 const NGUON = `
 describe('BL-18', () => {
@@ -101,4 +101,27 @@ test('G4 ca UAT chỉ đạt bằng test thuần là MÔ HÌNH; tên tệp trùn
   assert.equal(laMoHinh('L1-C11', { kq: 'DAT', bc: 'bl-14.test.ts' }, tim, doc), null);
   assert.equal(laMoHinh('UAT21', { kq: 'DAT', bc: 'lõi open-silk v0.9.12 abc' }, tim, doc), null);
   assert.equal(laMoHinh('UAT21', { kq: 'DAT', bc: 'khong-co.test.ts' }, tim, doc), null);
+});
+
+// [2026-12-24 06:09 PM Johnny Chu - Chu Hoàng Anh] SB-SINH-DUNG-4 — G7
+test('G7 tệp trong cột Nơi sửa: chỉ đường dẫn / tên tệp có đuôi, bỏ mẫu *', () => {
+  assert.deepEqual(tepTrongNoiSua('`apps/web/src/a.ts`, `ViecPanel.tsx`. `modules/x/**`, `collectionId`'), ['apps/web/src/a.ts', 'ViecPanel.tsx']);
+});
+test('G7 giờ chạy đọc theo giờ máy', () => {
+  assert.equal(gioThanhDate('2026-12-21 07:19 PM').getHours(), 19);
+  assert.equal(gioThanhDate('2026-12-21 12:05 AM').getHours(), 0);
+  assert.equal(gioThanhDate('hôm qua'), null);
+});
+test('G7 tệp đổi sau lần chạy ⇒ trả tệp; bỏ commit ghi chính lần chạy; có commit bằng chứng thì chỉ xét commit sau nó', () => {
+  const luc = '2026-12-21 07:19 PM', c = (h, m, tep, ghi = false) => ({ luc: new Date(2026, 11, 21, h, m), tep, ghiBangChung: ghi });
+  const g = (theoSha, tatCa) => ({ commits: (_t, sha) => (sha ? theoSha : tatCa) });
+  assert.deepEqual(tepDoiSau({ kq: 'DAT', bc: 'x.test.ts', luc }, ['a.ts'], g(null, [c(19, 30, ['a.ts'])])), ['a.ts']);
+  assert.equal(tepDoiSau({ kq: 'DAT', bc: 'x.test.ts', luc }, ['a.ts'], g(null, [c(19, 19, ['a.ts']), c(9, 0, ['a.ts'])])), null);
+  assert.equal(tepDoiSau({ kq: 'DAT', bc: 'x.test.ts', luc }, ['a.ts'], g(null, [c(19, 21, ['a.ts'], true)])), null, 'commit ghi bằng chứng ngay sau lần chạy');
+  assert.deepEqual(tepDoiSau({ kq: 'DAT', bc: 'x.test.ts', luc }, ['a.ts'], g(null, [c(23, 0, ['a.ts'], true)])), ['a.ts'], 'ghi bằng chứng khác, sau hơn 2 giờ');
+  assert.deepEqual(tepDoiSau({ kq: 'DAT', bc: 'x.test.ts', luc, noi: { sha: 'abc' } }, ['a.ts'], g([c(9, 0, ['b.ts'])], [])), ['b.ts']);
+  assert.equal(tepDoiSau({ kq: 'DAT', bc: 'x.test.ts', luc, noi: { sha: 'abc' } }, ['a.ts'], g([], [c(23, 0, ['a.ts'])])), null);
+  assert.deepEqual(tepDoiSau({ kq: 'DAT', bc: 'x.test.ts', luc, noi: { sha: 'mat' } }, ['a.ts'], g(null, [c(20, 0, ['a.ts'])])), ['a.ts']);
+  assert.equal(tepDoiSau({ kq: 'DO', bc: 'x.test.ts', luc }, ['a.ts'], g(null, [c(20, 0, ['a.ts'])])), null);
+  assert.equal(tepDoiSau({ kq: 'DAT', bc: 'lõi open-silk v0.9.12', luc }, ['a.ts'], g(null, [c(20, 0, ['a.ts'])])), null);
 });
