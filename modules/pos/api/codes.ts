@@ -101,28 +101,28 @@ export async function recordReservation(tx: Tx, r: {
  * Số phiếu do WordPress cấp (shop ở nguồn `local`, đơn đến qua hộp thư đi của cầu nối với `codeSource: 'wp'`) — phiếu NT-BH-140.
  * Kế toán KHÔNG cấp lại số: dùng đúng mã WP gửi ở `reservedCode`, rồi nâng bộ đếm dạng shop lên ≥ số đó (raiseShopCounters, không bao
  * giờ hạ) để số kế toán tự cấp sau này (máy React nguồn `ketoan`, xin dải) luôn lớn hơn số WP lớn nhất đã nhận.
- * - Thiếu mã → VALIDATION_ERROR `POS_WP_CODE_REQUIRED`.
- * - Chi nhánh dạng cũ (HD / TH) hoặc mã không đúng dãy `{shop}BT…` của chính chi nhánh → VALIDATION_ERROR `POS_WP_CODE_INVALID`.
- * - Mã đã thuộc đơn khác (id khác) của chi nhánh → CONFLICT `POS_WP_CODE_TAKEN` (không đổi số, không ghi đơn). Gửi lại cùng id đơn: không
+ * - Thiếu mã, chi nhánh dạng cũ (HD / TH) hoặc mã không đúng dãy `{shop}BT…` của chính chi nhánh → VALIDATION_ERROR, `field: 'reservedCode'`.
+ * - Mã đã thuộc đơn khác (id khác) của chi nhánh → CONFLICT `POS_CODE_TAKEN` kèm `codeSource: 'wp'` (lỗi hẳn với số WP — không đổi số,
+ *   không ghi đơn). Gửi lại cùng id đơn: không
  *   tính là trùng (createOrder trả đơn cũ — idempotent theo id đơn).
  * Khoá theo mã (cùng khoá với đường số máy xin trước) để hai đơn cùng số chạy nối tiếp. Trả mã đã chuẩn hoá (chữ hoa).
  */
 export async function acceptWpCode(tx: Tx, tenantId: string, branchCode: string, scheme: CodeScheme, rawCode: string | undefined, orderId: string): Promise<string> {
   const code = (rawCode ?? '').trim().toUpperCase();
   if (!code) {
-    throw Errors.validation('Đơn từ WordPress (codeSource = wp) phải mang số phiếu WP đã cấp ở reservedCode', { reason: 'POS_WP_CODE_REQUIRED', field: 'reservedCode' });
+    throw Errors.validation('Đơn từ WordPress (codeSource = wp) phải mang số phiếu WP đã cấp ở reservedCode', { field: 'reservedCode' });
   }
   const seq = scheme.mode === 'shop' ? shopSaleSeq(scheme.shop, code) : null;
   if (seq === null || seq > SHOP_LAST_MAX) {
     throw Errors.validation(`Số phiếu ${code} không thuộc dãy {shop}BT… của chi nhánh ${branchCode} — WordPress phải cấp số theo mã chi nhánh bên kế toán`,
-      { reason: 'POS_WP_CODE_INVALID', field: 'reservedCode', code, branchCode });
+      { field: 'reservedCode', code, branchCode });
   }
   await sql`SELECT pg_advisory_xact_lock(hashtext(${`pos:code:${branchCode}:${code}`}))`.execute(tx);
   const taken = (await sql<{ order_id: string }>`
     SELECT order_id FROM mod_pos.orders WHERE branch_code = ${branchCode} AND code = ${code} AND order_id <> ${orderId} LIMIT 1`.execute(tx)).rows[0];
   if (taken) {
     throw Errors.conflict(`Số phiếu ${code} của chi nhánh ${branchCode} đã thuộc một đơn khác — WordPress cấp trùng số, cần đối chiếu bộ đếm WP`,
-      { reason: 'POS_WP_CODE_TAKEN', field: 'reservedCode', code, branchCode });
+      { reason: 'POS_CODE_TAKEN', codeSource: 'wp', field: 'reservedCode', code, branchCode });
   }
   await raiseShopCounters(tx, tenantId, branchCode, scheme, { sale: seq });
   return code;

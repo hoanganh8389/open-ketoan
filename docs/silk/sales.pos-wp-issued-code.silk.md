@@ -4,7 +4,7 @@ id: sales.pos-wp-issued-code
 title: Số phiếu bán do WordPress cấp (shop nguồn local)
 intent: Shop nguồn local: WordPress cấp số {shop}BT…; kế toán nhận nguyên số, không cấp lại, nâng sàn bộ đếm để số của kế toán không trùng số WP.
 keywords: [POS, số phiếu, bộ đếm, WordPress, nguồn local, G5, G6, codeSource, reservedCode, wp issued code]
-version: 0.1.0
+version: 0.1.1
 language: vi
 repo: hoanganh8389/bizcity-open-ketoan
 commit: c02ba374cd84aa68f4741f4a818af80644f9091f
@@ -32,7 +32,7 @@ Shop nguồn local: WordPress cấp số {shop}BT…; kế toán nhận nguyên 
 |---|---|---|
 | R01 | codeSource = wp: kế toán dùng đúng reservedCode làm số phiếu, không cấp lại | `modules/pos/api/codes.ts#acceptWpCode` · `modules/pos/api/actions/order-create.ts` |
 | R02 | Nhận số WP thì bộ đếm dạng shop = max(bộ đếm, số WP), không bao giờ hạ | `modules/pos/api/codes.ts#raiseShopCounters` |
-| R03 | Số WP đã thuộc đơn khác của chi nhánh -> CONFLICT POS_WP_CODE_TAKEN; sai dãy -> POS_WP_CODE_INVALID; thiếu -> POS_WP_CODE_REQUIRED | `modules/pos/api/codes.ts#acceptWpCode` |
+| R03 | Số WP đã thuộc đơn khác của chi nhánh -> CONFLICT POS_CODE_TAKEN (codeSource wp); sai dãy / thiếu số -> VALIDATION_ERROR ở reservedCode | `modules/pos/api/codes.ts#acceptWpCode` |
 | R04 | Idempotent theo id đơn: gửi lại cùng id cùng thân trả đơn cũ | `modules/pos/api/order-service.ts#createOrder` |
 
 ## Ghi công

@@ -2,7 +2,7 @@
 /**
  * NT-BH-140 — shop nguồn `local` (tgs_pos G5): WordPress cấp số {shop}BT{5 số}; đơn đến qua hộp thư đi của cầu nối (G6) ở
  * POST /api/v1/m/pos/orders với `codeSource: 'wp'`, `reservedCode` = số WP, `offlineCreatedAt`. Kế toán nhận nguyên số, idempotent theo
- * id đơn, trùng số với id khác → 409 POS_WP_CODE_TAKEN, nâng sàn bộ đếm để số kế toán tự cấp sau đó > số WP lớn nhất. Dữ liệu giả.
+ * id đơn, trùng số với id khác → 409 POS_CODE_TAKEN (codeSource wp), nâng sàn bộ đếm để số kế toán tự cấp sau đó > số WP lớn nhất. Dữ liệu giả.
  * Số theo docs/nghiem-thu/ban-hang/NT-BH-140-nhan-so-phieu-wordpress.md §4.
  */
 import { existsSync } from 'node:fs';
@@ -101,10 +101,10 @@ describe.skipIf(!HAS)('NT-BH-140 — nhận số phiếu WordPress cấp', () =>
     expect(await rows(A, `${SHOP}BT10500`)).toHaveLength(1);
   });
 
-  it('UAT3: id khác mang cùng số WP → 409 POS_WP_CODE_TAKEN, không ghi đơn', async () => {
+  it('UAT3: id khác mang cùng số WP → 409 POS_CODE_TAKEN (codeSource wp), không ghi đơn', async () => {
     const r = await post(wp(ids.clash, `${SHOP}BT10500`));
     expect(r.statusCode, r.body).toBe(409);
-    expect(r.json().error.details).toMatchObject({ reason: 'POS_WP_CODE_TAKEN', code: `${SHOP}BT10500`, branchCode: SHOP });
+    expect(r.json().error.details).toMatchObject({ reason: 'POS_CODE_TAKEN', codeSource: 'wp', field: 'reservedCode', code: `${SHOP}BT10500`, branchCode: SHOP });
     expect(await rows(A, `${SHOP}BT10500`)).toEqual([{ order_id: ids.a }]);
   });
 
@@ -120,16 +120,17 @@ describe.skipIf(!HAS)('NT-BH-140 — nhận số phiếu WordPress cấp', () =>
     expect((await sell(order(uuid()))).code).toBe(`${SHOP}BT10505`);
   });
 
-  it('UAT6: số sai dãy / chi nhánh dạng cũ / thiếu số → 400 rõ mã, không ghi đơn', async () => {
-    const bad = async (body: Record<string, unknown>, reason: string) => {
+  it('UAT6: số sai dãy / chi nhánh dạng cũ / thiếu số → 400 VALIDATION_ERROR ở reservedCode, không ghi đơn', async () => {
+    const bad = async (body: Record<string, unknown>, message: RegExp) => {
       const r = await post(body);
       expect(r.statusCode, r.body).toBe(400);
-      expect(r.json().error.details).toMatchObject({ reason });
+      expect(r.json().error.details).toMatchObject({ field: 'reservedCode' });
+      expect(r.json().error.message).toMatch(message);
     };
-    await bad(wp(uuid(), `${OTHER}BT10001`), 'POS_WP_CODE_INVALID');
-    await bad(wp(uuid(), `${SHOP}BT1000Z`), 'POS_WP_CODE_INVALID');
-    await bad(wp(uuid(), 'CN-WPBT10001', { branchCode: LEGACY }), 'POS_WP_CODE_INVALID');
-    await bad(wp(uuid(), '', { reservedCode: undefined }), 'POS_WP_CODE_REQUIRED');
+    await bad(wp(uuid(), `${OTHER}BT10001`), /không thuộc dãy/);
+    await bad(wp(uuid(), `${SHOP}BT1000Z`), /không thuộc dãy/);
+    await bad(wp(uuid(), 'CN-WPBT10001', { branchCode: LEGACY }), /không thuộc dãy/);
+    await bad(wp(uuid(), '', { reservedCode: undefined }), /phải mang số phiếu WP/);
     expect(await rows(A, `${OTHER}BT10001`)).toHaveLength(0);
   });
 
