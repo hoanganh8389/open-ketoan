@@ -5,6 +5,7 @@
  * Route của app phân luồng: thân có `refreshTransport` ⇒ chạy action lõi bằng `runAction` (cùng lớp HTTP mỏng như `mountActions`:
  * cookie `bizcity_rt`, IP, Set-Cookie) — không chép logic lõi; không có ⇒ khuôn cũ, kèm `Deprecation: true` (gỡ ở bản phát hành sau).
  */
+import { createHash } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { readCookie, runAction, type ActionHttp, type AnyActionDef } from '@bizcity/platform/core/actions';
@@ -24,10 +25,27 @@ export function actionHttpOf(req: FastifyRequest, reply: FastifyReply): ActionHt
   };
 }
 
+// [2026-12-24 07:05 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1 D7 — ghế (header x-bizcity-seat) đi cùng khoá chống ghi trùng ở route riêng của app, như mountActions của lõi:
+// cùng Idempotency-Key, khác ghế là yêu cầu khác (lõi băm { seat, input } ⇒ IDEMPOTENCY_CONFLICT, không trả lại kết quả của ghế kia).
+/** Ghế người gọi chọn cho lần ghi này (header `x-bizcity-seat`, WSF-1); không gửi thì undefined. */
+export function gheCuaYeuCau(req: FastifyRequest): string | undefined {
+  const g = req.headers['x-bizcity-seat'];
+  const v = Array.isArray(g) ? g[0] : g;
+  return typeof v === 'string' && v.trim() ? v.trim() : undefined;
+}
+
+/** Khoá chống ghi trùng của route tự giữ khoá (không qua action lõi): có ghế thì gắn dấu băm của ghế, dài tối đa `max`. */
+export function khoaKemGhe(khoa: string, req: FastifyRequest, max = 200): string {
+  const ghe = gheCuaYeuCau(req);
+  if (!ghe) return khoa.slice(0, max);
+  const dau = '~ghe:' + createHash('sha256').update(ghe).digest('hex').slice(0, 16);
+  return khoa.slice(0, max - dau.length) + dau;
+}
+
 /** Chạy một action lõi từ route của app; trả đúng khuôn phản hồi của `mountActions` (`ok(data, meta)`, mã trạng thái của action). */
 export async function runCoreAction(def: AnyActionDef, input: unknown, req: FastifyRequest, reply: FastifyReply, map?: (data: any) => unknown) {
   const header = req.headers['idempotency-key'];
-  const res = await runAction(def, input, { auth: req.auth, requestId: String(req.id), idempotencyKey: Array.isArray(header) ? header[0] : header, http: actionHttpOf(req, reply) });
+  const res = await runAction(def, input, { auth: req.auth, requestId: String(req.id), idempotencyKey: Array.isArray(header) ? header[0] : header, http: actionHttpOf(req, reply), ...(gheCuaYeuCau(req) ? { seat: gheCuaYeuCau(req) } : {}) });
   return reply.status(res.status).send(ok(map ? map(res.data) : res.data, res.meta));
 }
 
