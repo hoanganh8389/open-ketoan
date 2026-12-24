@@ -45,9 +45,11 @@ Ký hiệu: ☐ chưa · 🟡 đang · ✅ xong · ⛔ chờ người ngoài nh�
 | S044-35 | G22 — tệp đăng ký MST, NPT thay nhân viên; trạng thái đăng ký NPT (mẫu tệp ⛔) | W12 | P3 | có | 🟡 code trên main; mẫu tệp cổng thuế chờ |
 | S044-36 | G23 — tệp chi lương theo mẫu ngân hàng (Q3: chọn ngân hàng sau ⛔) | W12 | P3 | có | ⛔ chọn ngân hàng |
 | S044-37 | G24 — chi phí nhân sự / doanh thu; tách phiếu nộp đoàn phí (Q044-10); chỉ tiêu [23], [36], [45] | W12 | P3 | có | 🟡 code trên main; [23], [36], [45] chờ trường hợp thật |
+| S044-38 | B12 — nối chấm công POS (tgs_time_attendance → bridge → nhân sự): màn Chấm công POS, Lấy công từ POS ở NSU06; tài khoản WordPress là gốc (00 §9) <!-- [2026-12-24 08:38 AM khanhtd] PHASE-044 — B12 thêm việc (đóng góp) --> | W13 | P2 | có | ☐ chờ duyệt thiết kế §9, Q-CC-1…4, Q044-13 / 14 |
 
 ## Nhật ký
 
+- 2026-12-24 — Mở B12 (S044-38): nối chấm công POS vào bảng công. Người chỉ đạo chốt: tài khoản WordPress là gốc, xem gần thời gian thực, open-ketoan là gốc bảng công. Thiết kế ở 00 §9, phiếu NT-NS-018 Nháp. <!-- [2026-12-24 08:38 AM khanhtd] PHASE-044 — nhật ký B12 (đóng góp) -->
 - 2026-12-21 — Kế toán trả lời bản câu hỏi; đã làm: trả về một phần và chi lại, tạm ứng theo công nhập tay và tối đa 5.000.000 đ mỗi kỳ, đổi số tài khoản trước 1 ngày làm việc, BH doanh nghiệp tách riêng khi chia chi phí (dưới 4 giờ không chia), lý do chi phí theo bảng chi cộng tác viên, đoàn phí lý do và nơi nhận riêng, quyết toán hợp đồng net trên lương đóng BH, chặn đổi vùng, phụ lục 05/QTT, khai bổ sung khi phụ lục phân bổ đổi, thuế lệch tờ khai vào Việc cần làm. Các tệp mẫu chưa nhận được. <!-- [2026-12-21 08:45 PM khanhtd] PHASE-044 — nhật ký (đóng góp) -->
 - 2026-12-21 — Tên 18 màn Nhân sự và khối đối chiếu tiền BHXH có chữ VI / EN; bản EN là nháp, chưa soát. Các màn còn lại vẫn chữ cứng, chuyển dần khi sửa tới. `mod-nhan-su` bỏ được khỏi `CHUA_DICH` ở test menu của app (tệp thuộc PHASE-047). <!-- [2026-12-21 02:18 PM khanhtd] nhật ký (đóng góp) -->
 - 2026-12-21 — Sửa lỗi có từ trước: 7 câu đọc xếp "mới nhất" theo id dạng chữ (9 đứng trên 10), ảnh hưởng thứ tự bảng công, bảng lương, lần khai, lần mở khai bổ sung và chọn hợp đồng khi nghỉ việc lúc hai hợp đồng cùng ngày bắt đầu; thêm test chặn. <!-- [2026-12-21 11:20 AM khanhtd] nhật ký (đóng góp) -->
