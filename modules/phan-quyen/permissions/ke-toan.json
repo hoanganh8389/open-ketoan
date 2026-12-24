@@ -259,6 +259,42 @@
       ]
     },
     {
+      "key": "internal-debt",
+      "label": "Công nợ, vốn, chi phí nội bộ",
+      "scope": "tenant",
+      "owner": {
+        "business": "",
+        "technical": "Nguyễn Văn Thủy"
+      },
+      "doc": "docs/dac-ta-nghiep-vu/van-hanh-chuoi/van-hanh-chuoi.md",
+      "permissions": [
+        {
+          "key": "ke-toan:internal-capital-read",
+          "action": "read",
+          "label": "Xem bảng vốn cấp, giá vốn hàng chuyển, chi phí kỳ, nghĩa vụ nội bộ",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "impliedBy": "reports:read"
+        },
+        {
+          "key": "ke-toan:internal-offset-create",
+          "action": "create",
+          "label": "Bù trừ công nợ nội bộ hai chiều theo biên bản",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ]
+        }
+      ]
+    },
+    {
       "key": "debt-offset",
       "label": "Cấn trừ công nợ",
       "scope": "branch",

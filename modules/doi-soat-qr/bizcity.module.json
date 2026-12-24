@@ -6,15 +6,76 @@
   "version": "0.1.0",
   "label": "Đối soát bill QR",
   "description": "PHASE-048 S048-23: chọn các bill QR / thẻ còn chờ tiền về cho một lần ngân hàng báo có, lập phiếu chuyển tiền trong chi nhánh và giữ liên kết tới từng bill.",
-  "owners": ["@hoanganh8389"],
-  "standard": "^1.0",
-  "requires": { "capabilities": ["data.tenant-tx", "data.read-views", "data.migrations.module", "actions.runtime", "actions.idempotency", "evidence.receipt"] },
-  "permissions": [
-    { "key": "doi-soat-qr:reconcile-read", "label": "Đối soát bill QR — xem", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
-    { "key": "doi-soat-qr:reconcile-create", "label": "Đối soát bill QR — lập, bỏ lần tiền về (ghi sổ phiếu chuyển tiền)", "roles": ["owner", "chief_accountant", "accountant"], "risk": "high" }
+  "owners": [
+    "@hoanganh8389"
   ],
-  "data": { "schema": "mod_doi_soat_qr", "tables": ["batches", "batch_lines"], "reads": ["bizcity_read.money_in_transit", "bizcity_read.branches"] },
-  "actions": ["doi-soat-qr.bill.pending", "doi-soat-qr.batch.list", "doi-soat-qr.batch.save", "doi-soat-qr.batch.cancel"],
+  "standard": "^1.0",
+  "requires": {
+    "capabilities": [
+      "data.tenant-tx",
+      "data.read-views",
+      "data.migrations.module",
+      "actions.runtime",
+      "actions.idempotency",
+      "evidence.receipt"
+    ]
+  },
+  "permissions": [
+    {
+      "key": "doi-soat-qr:reconcile-read",
+      "label": "Đối soát bill QR — xem",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "doi-soat-qr:reconcile-create",
+      "label": "Đối soát bill QR — lập, bỏ lần tiền về (ghi sổ phiếu chuyển tiền)",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "high"
+    },
+    {
+      "key": "doi-soat-qr:statement-import",
+      "label": "Nhập dòng sao kê ngân hàng để ghép bill QR (BL-18); cặp tài khoản + mã giao dịch đã có thì từ chối",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant"
+      ],
+      "risk": "high"
+    }
+  ],
+  "data": {
+    "schema": "mod_doi_soat_qr",
+    "tables": [
+      "batches",
+      "batch_lines",
+      "statement_lines"
+    ],
+    "reads": [
+      "bizcity_read.money_in_transit",
+      "bizcity_read.branches"
+    ]
+  },
+  "actions": [
+    "doi-soat-qr.bill.pending",
+    "doi-soat-qr.batch.list",
+    "doi-soat-qr.batch.save",
+    "doi-soat-qr.batch.cancel",
+    "doi-soat-qr.statement.import",
+    "doi-soat-qr.statement.list"
+  ],
   "extensions": {},
-  "ui": { "icon": "QrCode", "color": "#00695c", "order": 41 }
+  "ui": {
+    "icon": "QrCode",
+    "color": "#00695c",
+    "order": 41
+  }
 }

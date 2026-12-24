@@ -4,6 +4,8 @@ import type { ApiModule } from '../types.js';
 import { LEDGER } from '../loi.js';
 import { voucherRoutes } from '../../kernel/public.js';
 import { paymentRequestRoutes } from './payment-requests/payment-request.routes.js';
+// [2026-12-24 06:50 AM Nguyễn Văn Thủy] S048-20 — Q2 lập phiếu chuyển tiền nội bộ (cấp vốn / trả nợ nội bộ) ngay trên màn (đóng góp)
+import { chuyenTienNoiBoRoutes } from './chuyen-tien-noi-bo.js';
 // [2026-11-09 04:50 PM kiennt] PHASE-028 — giai đoạn 3.2 (80 D-AUTH-19): phân hệ đăng ký quyền lập / sửa cho loại chứng từ của mình ở cửa nạp (khai ở permissions[] của manifest; documents:write kéo theo)
 import { registerDocumentType } from '@bizcity/platform/core/auth';
 // [2026-11-13 07:30 PM kiennt] PHAN-QUYEN — bản thử: màn hình + thao tác phân hệ Quỹ (đóng góp)
@@ -12,4 +14,4 @@ registerDocumentType('cash_transfer', { read: 'quy:fund-transfer-read', create: 
 registerDocumentType('customer_payment', { read: 'quy:customer-receipt-read', create: 'quy:customer-receipt-create', cancel: 'quy:customer-receipt-cancel' });
 registerDocumentType('supplier_payment', { read: 'quy:supplier-payment-read', create: 'quy:supplier-payment-create', cancel: 'quy:supplier-payment-cancel' });
 
-export const quy: ApiModule = { key: 'quy', label: 'Quỹ', routes: [...LEDGER, voucherRoutes, paymentRequestRoutes] };
+export const quy: ApiModule = { key: 'quy', label: 'Quỹ', routes: [...LEDGER, voucherRoutes, paymentRequestRoutes, chuyenTienNoiBoRoutes] };

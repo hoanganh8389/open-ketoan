@@ -24,6 +24,8 @@ import { BangNho } from '@/components/khung';
 import { GiaVonChungTu } from './GiaVonChungTu';
 
 export { timChungTuTheoKhoa, type DocDetail };
+/** Mục đích chuyển tiền giữa hai đơn vị (internalPurpose của phiếu; không gửi = cấp vốn). Tài khoản do Quy tắc hạch toán quyết. */
+export const MUC_DICH_CHUYEN_TIEN = { nhan: 'Mục đích', funding: 'Cấp vốn', settlement: 'Trả nợ nội bộ' } as const;
 
 // [2026-12-08 12:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-104: actions — nút của màn gọi (vd "Mở phiếu" ở BH10 / BH11) cạnh nút Định khoản (đóng góp)
 export function DocumentDetail({ id, onClose, actions }: { id: string; onClose: () => void; actions?: ReactNode }) {
@@ -77,6 +79,8 @@ export function DocumentDetail({ id, onClose, actions }: { id: string; onClose: 
                 <dt>Chuyển từ</dt><dd>{p.branchCode} · {p.fromBankCode ? `ngân hàng ${p.fromBankCode}` : `hình thức ${p.fromMethodCode ?? 'TM'}`}{p.reasonCode ? ` · lý do chi ${p.reasonCode}` : ''}</dd>
                 <dt>Chuyển đến</dt><dd>{p.toBranchCode} · {p.toBankCode ? `ngân hàng ${p.toBankCode}` : `hình thức ${p.toMethodCode ?? 'TM'}`}{p.toReasonCode ? ` · lý do thu ${p.toReasonCode}` : ''}</dd>
                 <dt>Số tiền</dt><dd><Money value={d.total} /></dd>
+                {/* [2026-12-24 05:01 AM Nguyễn Văn Thủy] S048-20 — mục đích chuyển tiền giữa hai đơn vị: cấp vốn (mặc định) hay trả nợ nội bộ (đóng góp) */}
+                {p.toBranchCode !== p.branchCode && <><dt>{MUC_DICH_CHUYEN_TIEN.nhan}</dt><dd>{MUC_DICH_CHUYEN_TIEN[p.internalPurpose === 'settlement' ? 'settlement' : 'funding']}</dd></>}
                 <dt>Nơi nhận</dt>
                 <dd>
                   {p.status === 'received' || p.toBranchCode === p.branchCode ? 'Hệ thống nguồn đã báo nhận tiền'

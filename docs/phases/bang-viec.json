@@ -5,7 +5,7 @@
     {
       "key": "doing",
       "label": "Đang làm",
-      "count": 34
+      "count": 35
     },
     {
       "key": "merging",
@@ -15,7 +15,7 @@
     {
       "key": "blocked",
       "label": "Bị chặn",
-      "count": 37
+      "count": 36
     },
     {
       "key": "todo",
@@ -35,7 +35,7 @@
     {
       "key": "done",
       "label": "Xong",
-      "count": 470
+      "count": 471
     }
   ],
   "items": [
@@ -11645,6 +11645,28 @@
       "line": 47
     },
     {
+      "id": "S044-38",
+      "phase": "PHASE-044",
+      "title": "B12 — nối chấm công POS (tgstimeattendance → bridge → nhân sự): màn Chấm công POS, Lấy công từ POS ở NSU06; tài khoản WordPress là gốc (00 §9)",
+      "priority": "P2",
+      "status": "todo",
+      "column": "doing",
+      "claim": {
+        "who": "khanhtd (phiên Claude, nhan-su-luong-b4)",
+        "branch": "feat/phase-044-b4-b11",
+        "state": "đang làm",
+        "since": "2026-12-15",
+        "dot": "PHASE-044 · B3–B11 — nhân sự – lương: B3 khuôn payroll ở cửa nạp + luật định khoản Kernel; B4 duyệt…"
+      },
+      "modules": [
+        "tong-hop",
+        "cong-no"
+      ],
+      "facet": "F2",
+      "file": "docs/phases/PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md",
+      "line": 48
+    },
+    {
       "id": "S045-1",
       "phase": "PHASE-045",
       "title": "W0: README, 00 Đặc tả, checklist; đối chiếu main ea7daad2 / dev db6b5218; giữ chỗ B0",
@@ -13372,8 +13394,8 @@
       "phase": "PHASE-048",
       "title": "Trả nợ nội bộ ở phiếu chuyển tiền: bên trả Nợ 33681 / Có tiền, bên nhận Nợ tiền / Có 13681; sửa chú thích cũ ở cash.rule.ts, câu lỗi thiếu ánh xạ ở internal-un…",
       "priority": "P1",
-      "status": "blocked",
-      "column": "blocked",
+      "status": "done",
+      "column": "done",
       "claim": null,
       "modules": [
         "chung-tu",

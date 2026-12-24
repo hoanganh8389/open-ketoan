@@ -30,6 +30,8 @@ export function buildSaleReturnParts(doc: SaleReturnDocument, ctx: RuleContext):
   const parts: PostingPart[] = [{ lines: buildReturnGoods(doc, ctx, reason, counter) }];
 
   for (const pay of doc.payments) {
+    // [2026-12-20 11:32 PM Johnny Chu - Chu Hoàng Anh] BL-03 — lần hoàn đã ghi ở phiếu chi trả khách: không ghi tiền lần nữa
+    if (pay.collectionId && ctx.recordedCollections?.has(pay.collectionId)) continue;
     const { account, isReceivable, partnerId: holder } = resolver.paymentAccount(pay.methodCode);
     if (isReceivable || !account) continue;
     const b = new EntryBuilder(); const h = ctx.holders?.get(pay.methodCode);

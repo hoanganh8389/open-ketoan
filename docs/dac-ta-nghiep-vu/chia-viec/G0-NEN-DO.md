@@ -1,0 +1,89 @@
+# G0 · Nền đo — biên nhận lane 1
+
+<!-- [2026-12-24 10:20 AM Johnny Chu - Chu Hoàng Anh] G0 — biên nhận nền đo theo ERP10K lane 1 P0.1: CI, ghim lõi, chữ ký, diễn tập migration, nền test -->
+
+Tài liệu ghi **bằng chứng**, không phải kế hoạch. Mỗi dòng có lệnh chạy lại được. Trạng thái dùng: `ĐẠT` · `KHÔNG ĐẠT` · `BLOCKED` · `LOCAL_ONLY` (chỉ chạy trên máy, chưa có CI) · `CHƯA CHẠY`. Không dòng nào được đổi `BLOCKED` / `CHƯA CHẠY` thành `ĐẠT`.
+
+## Kết luận 24/12/2026
+
+**G0 = BLOCKED** (CI không chạy được). Phần đo được trên máy đều `ĐẠT`, ghi `LOCAL_ONLY`. Không mở cổng G0 cho tới khi CI chạy xanh trên cùng SHA.
+
+| Mục | Kết quả | Bằng chứng |
+|---|---|---|
+| CI / Conformance trên main | **BLOCKED** — job không khởi chạy | §1 |
+| 7 gói `@bizcity/*` cùng một bản, khớp bản kê đã ký | ĐẠT · LOCAL_ONLY | §2 |
+| Chữ ký bản phát hành 0.9.11 | ĐẠT (VERIFIED, hoanganh8389) · LOCAL_ONLY | §2 |
+| Diễn tập migration lõi 0.9.11 trên app main | ĐẠT (273 tệp) · LOCAL_ONLY | §3 |
+| Sao lưu / khôi phục, rollback | ĐẠT · LOCAL_ONLY (CSDL diễn tập nhỏ) <!-- [2026-12-24 02:23 PM Johnny Chu - Chu Hoàng Anh] G0 — diễn tập sao lưu, khôi phục, lùi lõi --> | §5 |
+| Nền test toàn bộ trên lõi 0.9.11 | LOCAL_ONLY — có tệp đỏ sẵn | §4 |
+
+## 1. CI
+
+- main `99e1c49a` (24/12): run `51498523255` (ci), `51498523244` (conformance), `51498523287` (Bảng việc). main `10f73fe5`: run `51498688297`, `51498688242`, `51498688176` — cùng kết luận `failure`.
+- Mọi job "failure" có **0 bước** và **không có runner**; các job sau ghi `skipped`. Chú thích GitHub của job: *"The job was not started because your account is locked due to a billing issue."*
+- Kết luận: lỗi **hạ tầng / tài khoản**, không phải lỗi kiểm chuẩn, kiểu hay migration. Không suy ra mã đạt hay hỏng từ các run này.
+- Lệnh đọc lại: `gh run list --commit <sha>` rồi `gh api repos/hoanganh8389/open-ketoan/actions/runs/<id>/jobs --jq '.jobs[]|.name+" "+.conclusion+" steps="+(.steps|length|tostring)'`.
+- Gỡ: chủ xử lý thanh toán GitHub; sau đó chạy lại CI trên cùng SHA và ghi run_id vào đây.
+
+## 2. Ghim lõi và chữ ký
+
+App main `10f73fe5` ghim 7 gói `@bizcity/*` vào tài sản phát hành **v0.9.11** (tag trỏ commit `0ac30307`, #2489).
+
+```text
+node scripts/kiem-ghim-loi.mjs --ban-ke <thư mục tải bản v0.9.11>
+→ ĐẠT — lõi v0.9.11, 7 gói
+```
+
+Công cụ (`scripts/kiem-ghim-loi.mjs`, thêm ở lượt này) kiểm: mọi ghim trỏ tarball phát hành và cùng một bản; `package-lock.json` cùng bản, cùng địa chỉ; gói đã cài trong `node_modules` cùng bản; `integrity` của lock = bản kê phát hành; băm lại từng tệp `.tgz` (sha256, sha512, số byte) khớp bản kê. Kiểm âm: sửa một byte của `bizcity-server-0.9.11.tgz` ⇒ `KHÔNG ĐẠT — 1 mục`, nêu đúng tệp.
+
+Chữ ký bản kê: `node tools/kiem-ban-phat-hanh.mjs <thư mục>` (open-silk) ⇒ *manifest, SHA256SUMS, SBOM, package.json trong tgz, biên nhận migration app — ĐẠT · chữ ký VERIFIED (hoanganh8389)*.
+
+## 3. Diễn tập migration
+
+```text
+TEST_DATABASE_URL=<Postgres test, có quyền CREATE DATABASE> \
+node tools/migration-app-tren-ung-vien.mjs --app <repo open-ketoan> --ref origin/main --tgz <thư mục 8 gói 0.9.11> --work <thư mục tạm>
+```
+
+Biên nhận `opensilk_migration_app_receipt@1` (24/12 03:20 UTC): app `10f73fe54131`, `result: ĐẠT`, `applied: 273`, kèm sha256 của 8 gói: catalog `869d6b2e`, cli `f435032a`, contracts `c3c89a6b`, module-sdk `87a81213`, platform `eaa7a37a`, server `a19e2567`, testing `97de7a4c`, web-shell `da39374d` — trùng bản kê đã ký.
+
+Lưu ý: trường `coreCommit` của biên nhận ghi commit **nơi công cụ đang đứng** (`31f5d835`), không phải commit của gói (`0ac30307` theo bản kê). Ràng buộc thật là sha256 của gói. Lỗi nhỏ này thuộc open-silk, lane 1 sửa ở PR riêng.
+
+## 4. Nền test toàn bộ (container, ba phần, Postgres riêng mỗi phần, `DB_SET_ROLE=ketoan_app` như CI)
+
+| Lượt | App | Lõi | Tệp hỏng |
+|---|---|---|---|
+| c911 (22/12) | main `426c3e8c` | 0.9.9 | 89 |
+| c911b (23/12) | main `426c3e8c` + nâng lõi | 0.9.11 | 90 (hai tệp thêm hỏng sẵn trên cả hai bản khi chạy riêng, nghi phụ thuộc ngày) |
+| bl03 (23/12) | nhánh BL-03 trên main `5a171041` | 0.9.11 | 89 |
+
+Ba tệp **mới đỏ trên main** giữa `426c3e8c` và `5a171041` (đo trên image của chính `5a171041`, không do BL-03):
+
+| Tệp | Lỗi | Commit đưa vào (tác giả) |
+|---|---|---|
+| `apps/api/test/pos-chot-ngay.test.ts` | `permission denied for schema mod_pos` khi test đọc thẳng bảng module dưới vai `ketoan_app` | `64eb4aad4` POS ghi sổ sau chốt ngày (Nguyễn Văn Thủy) |
+| `apps/api/test/sdk-modules.contract.test.ts` | `pos.chot-ngay.detail` gọi không tham số trả 400 (C-4: GET không tham số phải 200) | `64eb4aad4` (như trên) |
+| `apps/api/test/kich-ban.test.ts` | đọc tệp menu của màn dev (apps/web/src/phan-he/dev/menu.ts) đã bị xoá | `e786e55cd` Phân quyền một nơi (Nguyễn Văn Thủy) |
+
+Danh sách đầy đủ ~89 tệp đỏ sẵn là nợ có từ trước; không quy về một PR. Khi CI chạy lại được, CI là nguồn chuẩn thay bảng này.
+
+## 5. Sao lưu, khôi phục, lùi lõi <!-- [2026-12-24 02:23 PM Johnny Chu - Chu Hoàng Anh] G0 — diễn tập 24/12 -->
+
+Diễn tập trên máy dev, bộ `docker compose` riêng (chỉ service `db`, project `g0bk`), dùng đúng kịch bản vận hành. Mã: nhánh nâng lõi 0.9.12 (`2cffc5350`, main `497e8234f` + ghim 0.9.12). Dữ liệu: seed rồi dữ liệu do test BL-03, L1-13, BL-30 ghi qua cửa nạp — **nhỏ** (3 đơn vị, 58 bút toán, 146 dòng sổ, 10 lần thu), không phải số đo dung lượng thật.
+
+| Bước | Lệnh | Kết quả |
+|---|---|---|
+| Mốc trước | đếm + md5 theo id: `ledger_entries`, `money_collections`, `schema_migrations` (280), số bảng (187) | ghi lại |
+| Sao lưu | `./scripts/sao-luu.sh` | ĐẠT — 320 KB, 156 bảng, có sổ cái (tự kiểm) |
+| Khôi phục thử | `./scripts/khoi-phuc-thu.sh <tệp>` | ĐẠT — sổ cân (Nợ = Có = 38.800.000), CSDL tạm đã xoá |
+| Khôi phục thật | `./scripts/sao-luu.sh --khoi-phuc <tệp>` | ĐẠT — CSDL cũ giữ ở `ketoan_truoc_khoi_phuc_<giờ>`; đếm + md5 khớp mốc trước |
+| Chạy lại migration | `npm run db:migrate` (lõi 0.9.12) | "đã mới nhất"; 0031/0033/0034 hoãn như thiết kế |
+| Lùi lõi về 0.9.11 | `npm run db:migrate` từ image main (lõi 0.9.11) trên cùng CSDL | "đã mới nhất"; đếm + md5 khớp mốc trước |
+
+Lùi lõi 0.9.12 → 0.9.11 không cần khôi phục: 0.9.12 không có migration lõi mới, chỉ đổi ghim. Lùi qua một bản CÓ migration mới thì phải khôi phục bản sao lưu trước khi nâng (`docs/ops/SAO-LUU-KHOI-PHUC.md` §6).
+
+Chưa làm: tệp đính kèm (`apps/api/data`) không được diễn tập vì không chạy service `api`; đo thời gian với CSDL cỡ thật.
+
+## 6. Chưa làm
+
+- Bản lõi 0.9.12 đã phát hành (open-silk v0.9.12, ký, VERIFIED); nhánh nâng lõi đang chạy bộ test đầy đủ — khi vào main chạy lại §2–§3 với gói mới.
