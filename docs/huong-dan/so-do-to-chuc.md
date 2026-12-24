@@ -63,6 +63,25 @@ Bấm **Giao diện đầy đủ** ở góc trên để dùng kiểu cũ (Cây, 
 - **Xoá**: xoá vĩnh viễn, kèm toàn bộ đơn vị con, phân kho, bộ phận bên trong. Hộp xoá liệt kê hết những gì sẽ mất trước khi bạn đồng ý.
   Xoá bộ phận cha thì xoá cả bộ phận con. Đơn vị / phân kho / bộ phận **đã có chứng từ** thì không xoá được. Hãy chuyển sang *Ngừng hoạt động*.
 
+## Đổi nơi thuộc hoặc mã số thuế từ một ngày
+<!-- [2026-12-24 09:21 PM kiennt] BL-15 — đổi theo ngày hiệu lực, xem trước ảnh hưởng, hồ sơ theo ngày (đóng góp) -->
+
+Khi sửa **Thuộc** hoặc **MST**, form hiện ô **Áp dụng từ ngày**.
+
+| Ngày chọn | Kết quả |
+|---|---|
+| Hôm nay | Đổi ngay |
+| Ngày tới | Chưa đổi gì. Đến ngày đó hệ thống tự đổi, khoảng 1 giờ sáng |
+| Ngày đã qua | Không chọn được |
+
+Nếu lần đổi làm khác nhóm giá vốn, đơn vị công nợ nội bộ hoặc mã số thuế của đơn vị **đã có chứng từ**, ngày áp dụng phải là **mùng 1**.
+
+- **Xem trước ảnh hưởng**: khi đổi **Thuộc**, form liệt kê người hết quyền, người có thêm quyền, việc đang mở, phiếu chuyển kho chưa nhận đủ, và các đơn vị đổi giá vốn, công nợ, mã số thuế. Xem trước không ghi gì.
+- **Thay đổi đã lên lịch**: nằm ở đầu màn. Bấm **Huỷ lịch** để bỏ. Muốn đổi sang ngày khác thì huỷ lịch cũ trước.
+- **Hàng đang đi**: hàng xuất trước ngày đổi, nhận sau ngày đổi vẫn ghi công nợ theo đơn vị tại ngày xuất.
+
+**Hồ sơ theo ngày** cho biết vào một ngày, đơn vị thuộc đâu, tính giá vốn, công nợ, thuế theo ai. Mở từ mũi tên cạnh nút Sửa → **Xem hồ sơ theo ngày**, hoặc tab **Hồ sơ theo ngày** ở giao diện đầy đủ. Nhóm giá vốn của ngày đã qua là giá trị hiện tại, vì hệ thống chưa lưu nhóm giá vốn theo ngày.
+
 ## Xuất / nhập Excel
 
 Nút **⋯** → **Xuất Excel** tạo một tệp ba sheet: **Đơn vị**, **Phân kho**, **Bộ phận**.
@@ -73,3 +92,4 @@ Nhập theo thứ tự **1. Đơn vị → 2. Phân kho → 3. Bộ phận** (�
 - Có thể dùng chính tệp vừa xuất: sửa hoặc thêm dòng rồi nhập lại.
 - Mã đã có thì cập nhật, mã mới thì thêm.
 - Dòng lỗi được báo trước khi ghi: trùng mã khác loại, đơn vị cha không có, MST sai, vòng lặp cha – con.
+- Đổi **Thuộc** hoặc MST bằng Excel có hiệu lực ngay hôm nay. Muốn chọn ngày thì sửa trên màn hình.

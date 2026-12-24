@@ -1,4 +1,5 @@
 // @bizcity-layer M data/masterdata
+// [2026-12-24 09:09 PM kiennt] BL-15 — ngày hiệu lực khi đổi cha / MST có tác dụng (lich-co-cau.ts); hồ sơ tại ngày, xem trước ảnh hưởng, lịch và huỷ lịch (đóng góp)
 // [2026-11-20 Nguyễn Văn Thủy] CƠ CẤU MỘT BẢNG (0173, 0174): đơn vị (branches) – phân kho – bộ phận; cây cũ org_units đã bỏ (đóng góp)
 /**
  * Mọi cấp là một ĐƠN VỊ (dòng branches, item_id cn_…): có cha, đường dẫn, cấp, tên gọi cấp tuỳ đặt, MST (trống = theo cấp gần nhất có khai),
@@ -11,6 +12,10 @@
  *   PUT  /api/v1/co-cau/departments/:code       thêm / sửa bộ phận (thuộc đơn vị)
  *   POST /api/v1/co-cau/delete                  xoá vĩnh viễn đơn vị + mọi thứ bên trong (dryRun = xem ảnh hưởng)
  *   GET  /api/v1/co-cau/doi-cha?code=           lịch sử đổi cha (JSONL co-cau-doi-cha)
+ *   GET  /api/v1/co-cau/ho-so?code=&date=       hồ sơ đơn vị tại một ngày (ho-so-don-vi.ts)
+ *   GET  /api/v1/co-cau/anh-huong?code=&parentCode=&validFrom=  xem trước ảnh hưởng khi đổi cha, không ghi (anh-huong-doi-cap.ts)
+ *   GET  /api/v1/co-cau/lich                    thay đổi đã lên lịch, chưa tới ngày
+ *   POST /api/v1/co-cau/lich/huy                huỷ một lịch chưa tới ngày
  *   GET  /api/v1/org-units/tree                 cây dạng "nút + chi nhánh" cho bộ lọc báo cáo, tồn max, giá bán (cay-tuong-thich.ts)
  *   GET  /api/v1/org-units/purchase-units       đơn vị mua hàng (kho tổng)
  * Phân kho thêm / sửa qua /api/v1/warehouses (branchCode = mã đơn vị).
@@ -32,6 +37,11 @@ import { branchService } from '../branches/branch.service.js';
 import { khoaCoCau, phatSinhCoCau, phatSinhOut } from './phat-sinh.js';
 import { checkConfigPassword } from '@bizcity/platform/core/security/tool-password';
 import { orgTree, purchaseUnits, syncBranchLevels } from './cay-tuong-thich.js';
+import { registerJobs } from '@bizcity/platform/core/jobs';
+import { workspaceWhere } from '@bizcity/platform/core/workspace/bind';
+import { anhHuongDoiCap } from './anh-huong-doi-cap.js';
+import { hoSoDonVi } from './ho-so-don-vi.js';
+import { apLichCoCau, doiQuanHe, dsLich, homNay, huyLich, ngayThat } from './lich-co-cau.js';
 
 const tags = ['Danh mục: Cơ cấu tổ chức'];
 const MST = /^$|^[0-9]{10}(-[0-9]{3})?$/;
@@ -149,8 +159,9 @@ async function unitId(trx: Db, tenantId: string, code: string): Promise<{ id: st
   return r;
 }
 
-async function datCha(trx: Db, tenantId: string, id: string, parentCode: string | null | undefined): Promise<string | null> {
-  if (!parentCode) { await sql`UPDATE branches SET unit_parent_id = NULL WHERE id = ${id}`.execute(trx); return null; }
+/** Đổi cha từ ngày hiệu lực (trống = hôm nay). Ngày tới thì chỉ lên lịch, trả `lich`. */
+async function datCha(trx: Db, tenantId: string, id: string, code: string, parentCode: string | null | undefined, validFrom?: string | null): Promise<{ doi: boolean; lich: string | null }> {
+  if (!parentCode) return doiQuanHe(trx, tenantId, { id, code }, 'cha', null, validFrom);
   const p = await unitId(trx, tenantId, parentCode);
   if (p.id === id) throw Errors.validation('Đơn vị không thuộc chính nó');
   // Không cho chọn đơn vị con cháu làm cha (vòng lặp).
@@ -159,8 +170,7 @@ async function datCha(trx: Db, tenantId: string, id: string, parentCode: string 
       UNION ALL SELECT b.id, b.unit_parent_id, up.d + 1 FROM branches b JOIN up ON b.id = up.unit_parent_id WHERE up.d < 40)
     SELECT count(*)::int AS c FROM up WHERE id = ${id}`.execute(trx)).rows[0]!.c;
   if (vong) throw Errors.validation(`${parentCode} đang là cấp dưới của đơn vị này — không chọn làm cha được`);
-  await sql`UPDATE branches SET unit_parent_id = ${p.id} WHERE id = ${id}`.execute(trx);
-  return p.id;
+  return doiQuanHe(trx, tenantId, { id, code }, 'cha', p.id, validFrom);
 }
 
 /** Người thao tác cho trigger người tạo / người sửa (0173). */
@@ -181,7 +191,7 @@ export const coCauService = {
       await maTrung(trx, auth.tenantId, input.code);
       await branchService.createIn(trx, auth, { code: input.code, name: input.name, taxCode: input.taxCode ?? '', companyName: input.companyName ?? '', address: input.address ?? '', phone: input.phone ?? '', note: input.note ?? '' });
       const u = await unitId(trx, auth.tenantId, input.code);
-      await datCha(trx, auth.tenantId, u.id, input.parentCode);
+      await datCha(trx, auth.tenantId, u.id, input.code, input.parentCode);
       await ghiThem(trx, u.id, input);
       const bp = (await sql<{ department_code: string | null }>`SELECT department_code FROM branches WHERE id = ${u.id}`.execute(trx)).rows[0]?.department_code;
       if (bp && input.departmentName) await sql`UPDATE dimensions SET name = ${input.departmentName} WHERE tenant_id = ${auth.tenantId} AND kind = 'department' AND code = ${bp}`.execute(trx);
@@ -202,12 +212,14 @@ export const coCauService = {
       }
       if (input.newCode && input.newCode !== code) await maTrung(trx, auth.tenantId, input.newCode, { loai: 'unit', code });
       const { parentCode, levelLabel, sortOrder, ...rest } = input;
-      await branchService.updateIn(trx, auth, code, { ...rest, validFrom: input.validFrom ?? null });
+      const { lich: lichMst } = await branchService.doiTrongGiaoDich(trx, auth, code, { ...rest, validFrom: input.validFrom ?? null });
       const ma = input.newCode || code;
+      let lichCha: string | null = null;
       if (parentCode !== undefined) {
         const cu = before.unit_parent_id;
-        const moi = await datCha(trx, auth.tenantId, before.id, parentCode);
-        if (String(cu ?? '') !== String(moi ?? '')) {
+        const kq = await datCha(trx, auth.tenantId, before.id, ma, parentCode, input.validFrom);
+        lichCha = kq.lich;
+        if (kq.doi) {
           const tu = cu ? (await sql<{ code: string }>`SELECT code FROM branches WHERE id = ${cu}`.execute(trx)).rows[0]?.code ?? null : null;
           await appendRunLog('co-cau-doi-cha', auth.tenantId, { code: ma, tu, den: parentCode || null, duongDanCu: before.unit_path, apDung: input.validFrom ?? null, nguoi: auth.actorName || auth.actor });
         }
@@ -215,7 +227,7 @@ export const coCauService = {
       await ghiThem(trx, before.id, { levelLabel, sortOrder });
       await dongBoCoCau(trx, auth.tenantId);
       await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'co_cau.unit_update', objectType: 'branch', objectId: code, after: input });
-      return { code: ma };
+      return { code: ma, lich: lichCha ?? lichMst };
     });
   },
 
@@ -279,6 +291,10 @@ async function xoaIn(trx: ActionTx, auth: AuthContext, key: string, dryRun: bool
       ten = deps.find((x) => x.code === code)!.name;
     } else throw Errors.validation('Khoá dạng u:MÃ / w:MÃ / d:MÃ');
     const chan: string[] = [];
+    if (units.length) {
+      const lich = (await dsLich(trx, tid)).filter((x) => units.some((u) => u.code === x.code || (x.quanHe === 'cha' && u.code === x.den)));
+      if (lich.length) throw Errors.conflict(`${ten} đang có lịch đổi cơ cấu (${lich.slice(0, 5).map((x) => x.code).join(', ')}): huỷ lịch trước khi xoá`);
+    }
     if (whs.length) {
       const used = (await sql<{ c: string }>`SELECT DISTINCT warehouse_code AS c FROM inventory_movements WHERE tenant_id = ${tid} AND warehouse_code = ANY(${whs.map((w) => w.code)}::text[])`.execute(trx)).rows.map((r) => r.c);
       if (used.length) chan.push(`${used.length} phân kho đã có nhập xuất: ${used.slice(0, 8).join(', ')}${used.length > 8 ? '…' : ''}`);
@@ -338,6 +354,13 @@ async function xoaIn(trx: ActionTx, auth: AuthContext, key: string, dryRun: bool
 /* ------------------------------------------------------------------ đường */
 
 const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
+const ngayQ = z.string().refine(ngayThat, 'Ngày dạng YYYY-MM-DD, có thật');
+/** Người bị giới hạn chi nhánh chỉ xem hồ sơ, ảnh hưởng, lịch của đơn vị trong phạm vi. */
+const phamViCua = (auth: AuthContext) => (auth as { branchScope?: readonly string[] | null }).branchScope ?? null;
+function trongPhamVi(auth: AuthContext, code: string): void {
+  const pv = phamViCua(auth);
+  if (pv && !pv.includes(code)) throw Errors.forbidden(`Đơn vị ${code} ngoài phạm vi của bạn`);
+}
 const codeP = z.object({ code: z.string() });
 export const coCauActions: AnyActionDef[] = [
   defineAction({
@@ -364,6 +387,24 @@ export const coCauActions: AnyActionDef[] = [
     evidence: { objectType: 'co_cau', objectId: (i) => String(i.key) }, handler: (ctx, input) => xoaIn(ctx.data.tx, ctx.legacyAuth, input.key, input.dryRun, input.force ? { password: input.password } : undefined),
   }),
   defineAction({
+    id: 'core.co-cau.schedule-cancel', title: 'Huỷ thay đổi cơ cấu đã lên lịch', tags, permission: 'catalog:write', seat: 'optional', effect: 'write', sideEffects: ['masterdata'], idempotency: 'natural',
+    input: z.object({ code: z.string().trim().min(1).max(32), quanHe: z.enum(['cha', 'mst']) }), output: z.object({ code: z.string(), ngay: z.string() }),
+    expose: { http: { method: 'POST', path: '/api/v1/co-cau/lich/huy' }, mcp: false, ai: 'deny' }, evidence: { objectType: 'branch', objectId: (i) => String(i.code) },
+    handler: (ctx, input) => sameTx(ctx.data.tx, async (trx) => {
+      const auth = ctx.legacyAuth;
+      trongPhamVi(auth, input.code);
+      await nguoiGhi(trx, auth);
+      const u = await unitId(trx, auth.tenantId, input.code);
+      // Ghế đang chọn (hoặc mọi ghế còn hiệu lực của người gọi) phải phủ đơn vị này.
+      const noi = await workspaceWhere(ctx, 'catalog:write', { branch: 'b.id', orgPath: 'b.unit_path' });
+      const thay = !noi.empty && (await sql`SELECT 1 FROM branches b WHERE b.tenant_id = ${auth.tenantId} AND b.id = ${u.id} AND ${noi.where}`.execute(trx)).rows.length > 0;
+      if (!thay) throw Errors.forbidden(`Đơn vị ${input.code} ngoài phạm vi của bạn`);
+      const { ngay } = await huyLich(trx, auth.tenantId, { id: u.id, code: input.code }, input.quanHe);
+      await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'co_cau.lich_huy', objectType: 'branch', objectId: input.code, after: { quanHe: input.quanHe === 'cha' ? 'đơn vị cha' : 'mã số thuế', validFrom: ngay } });
+      return { code: input.code, ngay };
+    }),
+  }),
+  defineAction({
     id: 'core.co-cau.phat-sinh', title: 'Dữ liệu phát sinh của đơn vị, phân kho, bộ phận', tags, permission: 'documents:read', effect: 'read', idempotency: 'none',
     input: z.object({ key: khoaCoCau }), output: phatSinhOut, expose: { http: { method: 'GET', path: '/api/v1/co-cau/phat-sinh' }, mcp: false, ai: 'deny' },
     handler: (ctx, input) => phatSinhCoCau(ctx.data.tx as unknown as Db, ctx.tenant.id, input.key),
@@ -371,7 +412,20 @@ export const coCauActions: AnyActionDef[] = [
 ];
 
 export async function coCauRoutes(app: FastifyInstance): Promise<void> {
+  registerJobs([apLichCoCau]);
   const r = app.withTypeProvider<ZodTypeProvider>();
+  r.get('/api/v1/co-cau/ho-so', {
+    preHandler: requirePermission('catalog:read'), schema: { tags, summary: 'Hồ sơ đơn vị tại một ngày: quản lý, giá vốn, công nợ, thuế', querystring: z.object({ code: z.string().trim().min(1).max(32), date: ngayQ.optional() }) },
+    handler: async (req) => { const a = authOf(req); trongPhamVi(a, req.query.code); return ok(await hoSoDonVi(db, a.tenantId, req.query.code, req.query.date ?? await homNay(db))); },
+  });
+  r.get('/api/v1/co-cau/anh-huong', {
+    preHandler: requirePermission('catalog:write'), schema: { tags, summary: 'Xem trước ảnh hưởng khi đổi đơn vị cha (không ghi)', querystring: z.object({ code: z.string().trim().min(1).max(32), parentCode: z.string().trim().max(32).optional(), validFrom: ngayQ.optional() }) },
+    handler: async (req) => { const a = authOf(req); trongPhamVi(a, req.query.code); return ok(await anhHuongDoiCap(a.tenantId, req.query)); },
+  });
+  r.get('/api/v1/co-cau/lich', {
+    preHandler: requirePermission('catalog:read'), schema: { tags, summary: 'Thay đổi cơ cấu đã lên lịch, chưa tới ngày' },
+    handler: async (req) => { const a = authOf(req); const pv = phamViCua(a); return ok((await dsLich(db, a.tenantId)).filter((x) => !pv || pv.includes(x.code))); },
+  });
   r.get('/api/v1/co-cau', { preHandler: requirePermission('catalog:read'), schema: { tags, summary: 'Đơn vị, phân kho, bộ phận' }, handler: async (req) => ok(await coCau(db, authOf(req).tenantId)) });
   r.get('/api/v1/co-cau/doi-cha', {
     preHandler: requirePermission('catalog:read'), schema: { tags, summary: 'Lịch sử đổi cha của đơn vị', querystring: z.object({ code: z.string().optional() }) },

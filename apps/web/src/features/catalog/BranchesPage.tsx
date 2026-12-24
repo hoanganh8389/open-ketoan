@@ -159,6 +159,10 @@ export function BranchForm({ value, onClose, onSaved }: { value: Partial<Branch>
   const sites = useBranchSites();
   const mine = (sites.data?.sites ?? []).filter((x) => x.branchCode && x.branchCode === value.code);
   const viewAgain = useViewAgain();
+  // [2026-12-24 09:17 PM kiennt] BL-15 — ngày hiệu lực dùng cho cả đổi cơ cấu lẫn đổi MST; ngày tới thì lên lịch (đóng góp)
+  const nay = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
+  const doiCoCau = !value.isNew && (v.orgUnitCode ?? null) !== (value.orgUnitCode ?? null);
+  const doiMst = !value.isNew && (v.taxCode ?? '').trim() !== (value.taxCode ?? '').trim();
   const save = useMutation({
     mutationFn: () => {
       const body = {
@@ -168,9 +172,9 @@ export function BranchForm({ value, onClose, onSaved }: { value: Partial<Branch>
       const newCode = v.code?.trim();
       // [2026-11-13 Nguyễn Văn Thủy] thêm từ Cơ cấu tổ chức: ghi xong gắn luôn vào nút cơ cấu đang chọn (đóng góp)
       return value.isNew ? api.post('/api/v1/branches', { ...body, code: newCode }).then((r) => (v.orgUnitCode ? api.patch(`/api/v1/branches/${encodeURIComponent(newCode ?? '')}`, { orgUnitCode: v.orgUnitCode }) : r))
-        : api.patch(`/api/v1/branches/${encodeURIComponent(value.code!)}`, { ...body, isActive: v.isActive, ...(newCode && newCode !== value.code ? { newCode } : {}), ...((v.orgUnitCode ?? null) !== (value.orgUnitCode ?? null) ? { orgUnitCode: v.orgUnitCode || null, validFrom: v.validFrom || null } : {}) });
+        : api.patch(`/api/v1/branches/${encodeURIComponent(value.code!)}`, { ...body, isActive: v.isActive, ...(newCode && newCode !== value.code ? { newCode } : {}), ...(doiCoCau ? { orgUnitCode: v.orgUnitCode || null } : {}), ...(doiCoCau || doiMst ? { validFrom: v.validFrom || null } : {}) });
     },
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['branches'] }); void qc.invalidateQueries({ queryKey: ['warehouses'] }); invalidateOrg(qc); if (value.isNew) onSaved?.(v.code?.trim() ?? ''); if (value.isNew || v.code?.trim() !== value.code) onClose(); else viewAgain[1](); },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['branches'] }); void qc.invalidateQueries({ queryKey: ['warehouses'] }); void qc.invalidateQueries({ queryKey: ['co-cau-lich'] }); invalidateOrg(qc); if (value.isNew) onSaved?.(v.code?.trim() ?? ''); if (value.isNew || v.code?.trim() !== value.code) onClose(); else viewAgain[1](); },
   });
   const txt = (k: keyof Branch, label: string, full = false) => <Field label={label} full={full}><input className="input" value={String(v[k] ?? '')} onChange={(e) => set({ [k]: e.target.value } as Partial<Branch>)} /></Field>;
   const deps = useDimension('department').filter((d) => d.isActive !== false || d.code === v.departmentCode).map((d) => ({ code: d.code, name: d.name }));
@@ -189,9 +193,10 @@ export function BranchForm({ value, onClose, onSaved }: { value: Partial<Branch>
           </Field>
         )}
         {/* [2026-11-13 Nguyễn Văn Thủy] đổi cơ cấu: chọn ngày có hiệu lực; chứng từ trước ngày giữ cơ cấu cũ (đóng góp) */}
-        {!value.isNew && (v.orgUnitCode ?? null) !== (value.orgUnitCode ?? null) && (
-          <Field label="Cơ cấu mới áp dụng từ ngày" tip="Chứng từ từ ngày này tính vào nút cơ cấu mới; chứng từ trước ngày này giữ nút cũ">
-            <NgayInput className="input" value={v.validFrom ?? new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10)} onChange={(e) => set({ validFrom: e.target.value })} />
+        {(doiCoCau || doiMst) && (
+          <Field label={doiCoCau ? (doiMst ? 'Cơ cấu và MST mới áp dụng từ ngày' : 'Cơ cấu mới áp dụng từ ngày') : 'MST mới áp dụng từ ngày'} tip="Trước ngày này giữ như cũ"
+            hint={v.validFrom && v.validFrom > nay ? 'Chưa đổi ngay: đến ngày này hệ thống tự đổi. Xem hoặc huỷ lịch ở Cơ cấu tổ chức (DM16)' : undefined}>
+            <NgayInput className="input" value={v.validFrom ?? nay} min={nay} onChange={(e) => set({ validFrom: e.target.value })} />
           </Field>
         )}
         {!value.isNew && (

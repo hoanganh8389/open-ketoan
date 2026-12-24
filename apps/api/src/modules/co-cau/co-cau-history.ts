@@ -26,6 +26,7 @@ type Kind = keyof typeof TYPES;
 
 /** Tên ô hiển thị (khoá snake_case; khoá camelCase đổi về snake trước khi tra). */
 const LABEL: Record<string, string> = {
+  quan_he: 'Quan hệ',
   name: 'Tên', code: 'Mã', new_code: 'Mã mới', note: 'Ghi chú', kind: 'Loại', parent_code: 'Thuộc', parent_id: 'Thuộc', org_unit_code: 'Thuộc cơ cấu', org_code: 'Thuộc cơ cấu',
   tax_id: 'MST', tax_code: 'MST', company_name: 'Tên công ty', address: 'Địa chỉ', phone: 'Điện thoại', fax: 'Fax', is_active: 'Theo dõi',
   department_code: 'Phòng ban', branch_code: 'Cửa hàng / chi nhánh', type_code: 'Loại kho', is_default: 'Kho mặc định', is_promo: 'Kho khuyến mại',
@@ -36,7 +37,7 @@ const LABEL: Record<string, string> = {
   // [2026-12-11 08:00 AM kiennt] NT-DM-023 — hạng shop, trọng số (đóng góp)
   shop_tier: 'Hạng shop', no_cost_allocation: 'Không nhận phân bổ chi phí chung', weight: 'Trọng số',
 };
-const ACTION: Record<string, string> = { create: 'Thêm', update: 'Sửa', delete: 'Xoá', save: 'Ghi', upsert: 'Ghi', assign: 'Gắn cửa hàng', restore_defaults: 'Quay về dữ liệu gốc' };
+const ACTION: Record<string, string> = { create: 'Thêm', update: 'Sửa', delete: 'Xoá', save: 'Ghi', upsert: 'Ghi', assign: 'Gắn cửa hàng', restore_defaults: 'Quay về dữ liệu gốc', lich_huy: 'Huỷ lịch đổi', lich_ap: 'Áp lịch đổi' };
 const SKIP = new Set(['warn_ack', 'parent_uid', 'child_count', 'created_time', 'parent_name', 'id', 'tenant_id', 'uid', 'created_at', 'created_by', 'updated_at', 'updated_by', 'org_path', 'path', 'level', 'levels_changed', 'branch_codes', 'created_by_name']);
 const snake = (k: string) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 // [2026-11-25 05:20 PM Võ Hoàng] NT-BH-035 — lịch sử đối tượng: giá trị mã đổi ra nhãn như form Khách hàng / Nhà cung cấp (đóng góp, sửa tệp của Nguyễn Văn Thủy)

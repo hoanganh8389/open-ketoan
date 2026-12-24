@@ -15,6 +15,11 @@ Form: **Thông tin cơ bản** (Mã chi nhánh*, Mô tả*, Ghi chú, Số ĐKKD
 
 Chỉ xoá được chi nhánh chưa có chứng từ; chi nhánh đã dùng thì bỏ tích "Theo dõi" để ngừng.
 
+## Đổi cơ cấu hoặc MST từ một ngày
+<!-- [2026-12-24 09:21 PM kiennt] BL-15 — cùng luật ngày hiệu lực với Cơ cấu tổ chức (đóng góp) -->
+
+Sửa **Thuộc cơ cấu** hoặc **MST** thì form hiện ô ngày áp dụng. Chọn hôm nay là đổi ngay; chọn ngày tới thì đến ngày hệ thống tự đổi. Luật chọn ngày, cách xem và huỷ lịch: xem [Cơ cấu tổ chức (DM16)](so-do-to-chuc.md).
+
 ## Phòng ban của chi nhánh
 
 Cột / ô **Phòng ban**: phòng ban của chi nhánh trên sơ đồ phòng ban. Chi nhánh mới tự có phòng ban riêng (BH + số mã). Chứng từ của chi nhánh tự mang phòng ban này; chưa gắn mà chứng từ vào tài khoản theo dõi phòng ban thì bị chặn kèm lời nhắc vào đây gắn.

@@ -14,6 +14,13 @@ export type Loc = 'tat-ca' | 'chua-khai' | 'khac-de-xuat' | 'phat-hien' | 'dang-
 
 export const NGAY_BAT_DAU = '2027-01-01';
 
+// [2026-12-24 09:17 PM kiennt] BL-15 — mở thẳng danh sách chưa khai từ hồ sơ đơn vị: ?loc=chua-khai&ngay=YYYY-MM-DD (đóng góp)
+/** Bộ lọc và ngày lấy từ địa chỉ; giá trị lạ thì bỏ qua. */
+export function docDiaChi(search: string): { loc: Loc; ngay: string } {
+  const p = new URLSearchParams(search), loc = p.get('loc'), ngay = p.get('ngay') ?? '';
+  return { loc: loc === 'chua-khai' || loc === 'khac-de-xuat' || loc === 'phat-hien' ? loc : 'tat-ca', ngay: /^\d{4}-\d{2}-\d{2}$/.test(ngay) ? ngay : NGAY_BAT_DAU };
+}
+
 /** Đơn vị công nợ của từng đơn vị khi tính cả phần đang sửa và kế thừa theo cấp trên; undefined = chưa khai. */
 export function hieuLuc(rows: readonly DongDonVi[], nhap: Nhap): Map<string, string | null | undefined> {
   const by = new Map(rows.map((r) => [r.code, r]));

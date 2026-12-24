@@ -17,6 +17,9 @@ Khai mỗi chi nhánh, cửa hàng, kho thuộc **đơn vị công nợ** nào, 
 
 Xong khi **Chưa khai** và **Cần xem lại** đều bằng 0.
 
+<!-- [2026-12-24 09:21 PM kiennt] BL-15 — mở thẳng danh sách chưa khai từ hồ sơ đơn vị (đóng góp) -->
+Từ **Hồ sơ theo ngày** của một đơn vị ở [Cơ cấu tổ chức (DM16)](so-do-to-chuc.md), bấm **Mở danh sách chưa khai** để vào màn này, lọc sẵn đơn vị chưa khai tại ngày đang xem.
+
 ## Trước khi bật: tiền QR, thẻ vào tài khoản công ty
 <!-- [2026-12-20 12:22 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-21: điều kiện DM05 trước khi bật -->
 

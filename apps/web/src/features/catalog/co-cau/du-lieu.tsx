@@ -67,7 +67,7 @@ export function useLamMoi() {
   const qc = useQueryClient();
   return () => {
     invalidateOrg(qc);
-    for (const k of [['co-cau'], ['warehouses'], ['branches'], ['dimensions', 'department'], ['co-cau-history'], ['co-cau-doi-cha']]) void qc.invalidateQueries({ queryKey: k });
+    for (const k of [['co-cau'], ['warehouses'], ['branches'], ['dimensions', 'department'], ['co-cau-history'], ['co-cau-doi-cha'], ['co-cau-lich'], ['co-cau-ho-so'], ['co-cau-anh-huong']]) void qc.invalidateQueries({ queryKey: k });
   };
 }
 

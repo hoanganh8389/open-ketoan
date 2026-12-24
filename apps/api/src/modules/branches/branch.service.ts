@@ -11,6 +11,7 @@ import { sameTx, type ActionTx } from '@bizcity/platform/core/actions';
 import { sql } from 'kysely';
 // [2026-11-03 10:39 AM Nguyễn Văn Thủy] SDTC — đổi nút sơ đồ tổ chức ở DM02 thì tính lại phân cấp chi nhánh (đóng góp)
 import { syncBranchLevels } from '../co-cau/cay-tuong-thich.js';
+import { doiQuanHe } from '../co-cau/lich-co-cau.js';
 import { quyTac } from '@bizcity/platform/core/quy-tac';
 
 /** Mã bộ phận gắn cho chi nhánh phải có trong danh mục Bộ phận. */
@@ -81,6 +82,11 @@ export const branchService = {
 
   // [2026-11-03 04:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 3 (SC-ACT-1): bản *In chạy trong giao dịch của action (defineAction); bản cũ giữ chữ ký, tự mở giao dịch
   async updateIn(trx: ActionTx, auth: AuthContext, code: string, input: BranchUpdate): Promise<BranchDto> {
+    return (await branchService.doiTrongGiaoDich(trx, auth, code, input)).branch;
+  },
+
+  // [2026-12-24 09:09 PM kiennt] BL-15 — đổi cơ cấu / MST theo ngày hiệu lực dùng chung doiQuanHe với DM16; `lich` = ngày tới đã lên lịch, null = đã áp (đóng góp)
+  async doiTrongGiaoDich(trx: ActionTx, auth: AuthContext, code: string, input: BranchUpdate): Promise<{ branch: BranchDto; lich: string | null }> {
     return sameTx(trx, async (trx) => {
       const before = await branchRepository.findByCode(trx, auth.tenantId, code);
       if (!before) throw Errors.notFound(`chi nhánh ${code}`);
@@ -91,7 +97,6 @@ export const branchService = {
       if (input.isActive !== undefined) patch.is_active = input.isActive;
       if (input.note !== undefined) patch.note = input.note;
       if (input.companyName !== undefined) patch.company_name = input.companyName;
-      if (input.taxCode !== undefined) patch.tax_code = input.taxCode;
       if (input.phone !== undefined) patch.phone = input.phone;
       if (input.fax !== undefined) patch.fax = input.fax;
 
@@ -99,6 +104,9 @@ export const branchService = {
       if (input.accountingUnitCode !== undefined) {
         patch.accounting_unit_id = input.accountingUnitCode ? await branchRepository.ensureUnit(trx, auth.tenantId, input.accountingUnitCode) : null;
       }
+      let lich: string | null = null;
+      if (input.taxCode !== undefined || input.orgUnitCode !== undefined) await sql`SELECT set_config('ketoan.actor_name', ${auth.actorName || auth.actor}, true)`.execute(trx); // người ghi phiên bản (0121)
+      if (input.taxCode !== undefined) lich = (await doiQuanHe(trx, auth.tenantId, { id: String(before.id), code }, 'mst', input.taxCode, input.validFrom)).lich;
       let finalCode = code;
       if (input.newCode && input.newCode !== code) {
         if (await branchRepository.findByCode(trx, auth.tenantId, input.newCode)) throw quyTac('BR-BLOCK-003', { code: input.newCode }, 'conflict');
@@ -106,7 +114,6 @@ export const branchService = {
         finalCode = input.newCode;
       }
       if (input.orgUnitCode !== undefined) {
-        await sql`SELECT set_config('ketoan.actor_name', ${auth.actorName || auth.actor}, true), set_config('ketoan.valid_from', ${input.validFrom ?? ''}, true)`.execute(trx); // phiên bản cơ cấu theo ngày (0121)
         // orgUnitCode = mã ĐƠN VỊ CHA trên cây đơn vị (0174).
         let chaId: string | null = null;
         if (input.orgUnitCode) {
@@ -119,12 +126,12 @@ export const branchService = {
           }
           chaId = o.id;
         }
-        await sql`UPDATE branches SET unit_parent_id = ${chaId} WHERE tenant_id = ${auth.tenantId} AND code = ${code}`.execute(trx);
+        lich = (await doiQuanHe(trx, auth.tenantId, { id: String(before.id), code }, 'cha', chaId, input.validFrom)).lich ?? lich;
       }
       if (Object.keys(patch).length) await branchRepository.update(trx, auth.tenantId, code, patch);
       if (input.orgUnitCode !== undefined) { await sql`SELECT bizcity_unit_paths(${auth.tenantId})`.execute(trx); await syncBranchLevels(trx, auth.tenantId); }
       await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: finalCode !== code ? 'branch.rename' : 'branch.update', objectType: 'branch', objectId: code, before, after: input });
-      return toBranchDto((await branchRepository.findByCode(trx, auth.tenantId, finalCode))!);
+      return { branch: toBranchDto((await branchRepository.findByCode(trx, auth.tenantId, finalCode))!), lich };
     });
   },
 };

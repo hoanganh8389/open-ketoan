@@ -1,6 +1,6 @@
 /** Logic thuần của TI16: kế thừa theo cấp trên, điền đề xuất tối thiểu, lựa chọn, lọc. */
 import { describe, expect, it } from 'vitest';
-import { datDong, dienDeXuat, hieuLuc, locDong, luaChon, type DongDonVi } from '../web/lib/don-vi-cong-no';
+import { NGAY_BAT_DAU, datDong, dienDeXuat, docDiaChi, hieuLuc, locDong, luaChon, type DongDonVi } from '../web/lib/don-vi-cong-no';
 
 const r = (code: string, parentCode: string | null, goiY: string | null, suggestedReason = 'company', them: Partial<DongDonVi> = {}) =>
   ({ code, parentCode, suggestedUnitCode: goiY, suggestedReason, basis: 'none', unitCode: null, versions: [], warehouses: [], findings: [], ...them }) as unknown as DongDonVi;
@@ -32,5 +32,11 @@ describe('TI16', () => {
   });
   it('cha con bị vòng không treo', () => {
     expect(hieuLuc([r('X', 'Y', null), r('Y', 'X', null)], {}).get('X')).toBeUndefined();
+  });
+  // [2026-12-24 09:17 PM kiennt] BL-15 — liên kết từ hồ sơ đơn vị (đóng góp)
+  it('UAT27 mở từ hồ sơ đơn vị: lọc sẵn chưa khai đúng ngày; địa chỉ trống hoặc lạ thì như mặc định', () => {
+    expect(docDiaChi('?loc=chua-khai&ngay=2026-12-24')).toEqual({ loc: 'chua-khai', ngay: '2026-12-24' });
+    expect(docDiaChi('')).toEqual({ loc: 'tat-ca', ngay: NGAY_BAT_DAU });
+    expect(docDiaChi('?loc=abc&ngay=24/12/2026')).toEqual({ loc: 'tat-ca', ngay: NGAY_BAT_DAU });
   });
 });

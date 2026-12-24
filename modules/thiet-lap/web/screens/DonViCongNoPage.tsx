@@ -4,7 +4,7 @@
  */
 import { useMemo, useState } from 'react';
 import { DataGrid, Empty, ErrorBox, Field, KpiCards, Loading, Modal, NgayInput, PageHeader, errorText, useApi, useMutation, useQuery, useQueryClient, useT, type GridColumn } from '@ketoan/ui-kit';
-import { NGAY_BAT_DAU, datDong, dienDeXuat, hieuLuc, khacDeXuat, locDong, luaChon, type DonViCongNo, type DongDonVi, type Loc, type Nhap } from '../lib/don-vi-cong-no';
+import { datDong, dienDeXuat, docDiaChi, hieuLuc, khacDeXuat, locDong, luaChon, type DonViCongNo, type DongDonVi, type Loc, type Nhap } from '../lib/don-vi-cong-no';
 
 const API = '/api/v1/co-cau/internal-units';
 const KHONG_THUOC = '-';   // không trùng được với mã đơn vị đang chọn: giá trị của <option>, đổi ra null trước khi gửi
@@ -14,9 +14,9 @@ export function DonViCongNoPage() {
   const api = useApi();
   const { t } = useT();
   const qc = useQueryClient();
-  const [date, setDate] = useState(NGAY_BAT_DAU);
+  const [date, setDate] = useState(() => docDiaChi(window.location.search).ngay);
   const [nhap, setNhap] = useState<Nhap>({});
-  const [loc, setLoc] = useState<Loc>('tat-ca');
+  const [loc, setLoc] = useState<Loc>(() => docDiaChi(window.location.search).loc);
   const [hoi, setHoi] = useState(false);
   const [lyDo, setLyDo] = useState('');
   const [xong, setXong] = useState('');

@@ -6,6 +6,8 @@ import { NutTao } from '@/components/NutTao';
 import { plain } from '@/components/pickers';
 import { type CC, type HopThoai, ngung } from './du-lieu';
 import { PhatSinhModal } from './PhatSinh';
+// [2026-12-24 09:17 PM kiennt] BL-15 — mở Hồ sơ theo ngày từ menu dòng; người chỉ xem cũng mở được (đóng góp)
+import { HoSoModal } from './HoSoDonVi';
 import { SoDo } from './SoDo';
 
 export interface DongGon { key: string; k: 'u' | 'w' | 'b'; code: string; name: string; donVi: string; sau: number; coCon: boolean; mo: boolean; cap: string; mst: string; mstTu: string; ngung: boolean }
@@ -52,6 +54,7 @@ export function BangGon({ cc, sel, canWrite, mo }: { cc: CC; sel: string | null;
   }, [sel, cc]);
   const [soDo, setSoDo] = useState(false);
   const [phatSinh, setPhatSinh] = useState<DongGon | null>(null);
+  const [hoSo, setHoSo] = useState<DongGon | null>(null);
   const [menu, setMenu] = useState<{ d: DongGon; x: number; y: number } | null>(null);
   useEffect(() => {
     if (!menu) return;
@@ -80,6 +83,7 @@ export function BangGon({ cc, sel, canWrite, mo }: { cc: CC; sel: string | null;
     { key: '_cn', header: 'Chức năng', width: 110, ...khongLoc, noExport: true, ghim: 'phai', value: () => '', render: (d) => (
       <span className="ccg-cn">
         <button type="button" className="ccm-link" onClick={(e) => { e.stopPropagation(); sua(d); }}>{canWrite ? 'Sửa' : 'Phát sinh'}</button>
+        {!canWrite && d.k === 'u' && <button type="button" className="ccm-link" onClick={(e) => { e.stopPropagation(); setHoSo(d); }}>Hồ sơ</button>}
         {canWrite && <button type="button" className="ccm-link ccg-mui" aria-label={`Thao tác khác với ${d.name}`} title="Thao tác khác" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setMenu({ d, x: window.innerWidth - r.right, y: Math.min(r.bottom + 4, window.innerHeight - 200) }); }}><ChevronDown size={15} /></button>}
       </span>) },
   ];
@@ -103,6 +107,7 @@ export function BangGon({ cc, sel, canWrite, mo }: { cc: CC; sel: string | null;
         rowClassName={(d) => `ccg-${d.k}${d.k === 'u' && d.coCon && cc.kids.get(d.code)?.length ? ' ccg-cha' : ''}${d.ngung ? ' ccg-ngung' : ''}`} emptyText={loc.q ? 'Không tìm thấy' : 'Chưa có đơn vị nào'} />
       <div className="ccg-chan">Đơn vị đang hiện: <b>{dem}</b> / {cc.units.length}</div></>}
       {phatSinh && <PhatSinhModal khoa={phatSinh.key} ma={phatSinh.code} onClose={() => setPhatSinh(null)} />}
+      {hoSo && <HoSoModal code={hoSo.code} name={hoSo.name} canWrite={canWrite} onClose={() => setHoSo(null)} />}
       {menu && (
         <div className="ccm-menu ccg-menu" style={{ position: 'fixed', right: menu.x, left: 'auto', top: menu.y }}>
           {menu.d.k === 'u' && <>
@@ -110,6 +115,7 @@ export function BangGon({ cc, sel, canWrite, mo }: { cc: CC; sel: string | null;
             <button type="button" onClick={chay(() => mo({ loai: 'kho', code: null, donVi: menu.d.code }))}>Thêm phân kho</button>
             <button type="button" onClick={chay(() => mo({ loai: 'bophan', code: null, donVi: menu.d.code }))}>Thêm bộ phận</button>
           </>}
+          {menu.d.k === 'u' && <button type="button" onClick={chay(() => setHoSo(menu.d))}>Xem hồ sơ theo ngày</button>}
           <button type="button" onClick={chay(() => setPhatSinh(menu.d))}>Xem dữ liệu phát sinh</button>
           <button type="button" onClick={chay(() => mo({ loai: 'xoa', key: menu.d.key, ten: menu.d.name, ma: menu.d.code }))}>Xoá</button>
         </div>

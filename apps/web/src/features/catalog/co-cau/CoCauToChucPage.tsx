@@ -22,6 +22,8 @@ import { ChiTiet } from './ChiTiet';
 import { DanhSachTat } from './DanhSach';
 import { BoPhanModal, DonViModal, PhanKhoModal, XoaModal } from './HopThoai';
 import { SoDo } from './SoDo';
+// [2026-12-24 09:17 PM kiennt] BL-15 — thay đổi đã lên lịch hiện ở đầu trang (đóng góp)
+import { LichCoCau } from './HoSoDonVi';
 import { type HopThoai, useCoCau } from './du-lieu';
 import '../co-cau.css';
 import './co-cau-moi.css';
@@ -87,6 +89,7 @@ export function CoCauToChucPage() {
         ))}
       </div>}
       {msg && <div className={`alert ${msg.ok ? 'alert-ok' : 'alert-bad'} ccm-bao`}>{msg.text}</div>}
+      <LichCoCau canWrite={canWrite} />
       <ErrorBox error={cc.error ? errorText(cc.error) : null} />
       {cc.loading ? <Loading /> : gon ? <BangGon cc={cc} sel={sel} canWrite={canWrite} mo={mo} />
         : xem === 'sodo' ? <SoDo cc={cc} sel={dangChon?.code ?? null} onChon={(c) => { setSel(c); setXem('cay'); }} />

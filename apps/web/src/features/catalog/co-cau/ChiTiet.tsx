@@ -8,10 +8,12 @@ import { Bang, cotBoPhan, cotDonVi, cotKho } from './Bang';
 import { SoDoBoPhan } from './SoDo';
 import { type HopThoai, type CC, type DonVi, OIc, TrangThai, iconDonVi, ngung, tenCap } from './du-lieu';
 import { BangNho } from '@/components/khung';
+// [2026-12-24 09:17 PM kiennt] BL-15 — tab Hồ sơ theo ngày (đóng góp)
+import { HoSoDonVi } from './HoSoDonVi';
 
 /* ------------------------------------------------------------------ chi tiết */
 
-export type Tab = 'tt' | 'con' | 'kho' | 'bp' | 'ls';
+export type Tab = 'tt' | 'hs' | 'con' | 'kho' | 'bp' | 'ls';
 
 export function ChiTiet({ cc, u, canWrite, onSel, mo }: { cc: CC; u: DonVi; canWrite: boolean; onSel: (c: string) => void; mo: (h: HopThoai) => void }) {
   const [tab, setTab] = useState<Tab>('tt');
@@ -66,7 +68,7 @@ export function ChiTiet({ cc, u, canWrite, onSel, mo }: { cc: CC; u: DonVi; canW
 
       <div className="ccm-the-trang ccm-noi-dung">
         <div className="ccm-tabs">
-          {([['tt', 'Thông tin', <Info key="i" size={16} />], ['con', 'Đơn vị con', <Network key="i" size={16} />], ['kho', 'Phân kho', <WarehouseIcon key="i" size={16} />], ['bp', 'Bộ phận', <Users key="i" size={16} />], ['ls', 'Lịch sử', <History key="i" size={16} />]] as const).map(([t, nhan, ic]) => (
+          {([['tt', 'Thông tin', <Info key="i" size={16} />], ['hs', 'Hồ sơ theo ngày', <FileText key="i" size={16} />], ['con', 'Đơn vị con', <Network key="i" size={16} />], ['kho', 'Phân kho', <WarehouseIcon key="i" size={16} />], ['bp', 'Bộ phận', <Users key="i" size={16} />], ['ls', 'Lịch sử', <History key="i" size={16} />]] as const).map(([t, nhan, ic]) => (
             <button key={t} type="button" className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{ic} {nhan}</button>
           ))}
         </div>
@@ -142,6 +144,7 @@ export function ChiTiet({ cc, u, canWrite, onSel, mo }: { cc: CC; u: DonVi; canW
                   rong={<>{u.name} chưa có bộ phận.</>} />}
             </>
           )}
+          {tab === 'hs' && <HoSoDonVi code={u.code} canWrite={canWrite} />}
           {tab === 'ls' && <LichSu u={u} />}
         </div>
       </div>
