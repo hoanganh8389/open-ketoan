@@ -688,30 +688,42 @@ Tri thức nghiệp vụ của repo được lập chỉ mục theo Silk ID: quy
 
 | Chỉ số | Số |
 |---|---:|
-| Silk ID đã lập chỉ mục | 13 |
-| Đã hiện thực (khai theo nguồn) | 5 |
-| Hiện thực một phần | 6 |
+| Silk ID đã lập chỉ mục | 25 |
+| Đã hiện thực (khai theo nguồn) | 6 |
+| Hiện thực một phần | 17 |
 | Mới có đặc tả | 2 |
-| Có báo cáo kiểm thử (tài liệu ghi) | 4 |
-| Kiểm chứng bằng run_id | 0 |
+| Có báo cáo kiểm thử (tài liệu ghi) | 8 |
+| Kiểm chứng bằng run_id | 1 |
 | Đã nghiệm thu | 0 |
 | Đã giải quyết (kiểm chứng + nghiệm thu) | 0 |
 
 | Silk ID | Nghiệp vụ | Mã | Kiểm | Nghiệm thu |
 |---|---|---|---|---|
 | [accounting.debt-reconciliation](docs/silk/accounting.debt-reconciliation.silk.md) | Đối trừ, đối chiếu và khớp công nợ | implemented | none | not-recorded |
+| [accounting.document-adjustment](docs/silk/accounting.document-adjustment.silk.md) | Điều chỉnh và huỷ chứng từ đã ghi sổ (DIEUCHINH) | partial | none | not-recorded |
+| [accounting.internal-unit-boundary](docs/silk/accounting.internal-unit-boundary.silk.md) | Ranh giới đơn vị công nợ nội bộ | partial | reported | not-recorded |
 | [accounting.posting-traceability](docs/silk/accounting.posting-traceability.silk.md) | Hạch toán một cửa và truy vết chứng từ | partial | reported | not-recorded |
+| [accounting.shared-cost-allocation](docs/silk/accounting.shared-cost-allocation.silk.md) | Phân bổ chi phí chung xuống shop (ACC11) | partial | none | not-recorded |
+| [cash.internal-transfer](docs/silk/cash.internal-transfer.silk.md) | Chuyển tiền giữa chi nhánh, xác nhận nhận tiền, thu hộ và trả hộ | partial | reported | not-recorded |
 | [catalog.combo-identity](docs/silk/catalog.combo-identity.silk.md) | Định danh combo và quà tặng | spec-only | none | not-recorded |
 | [catalog.item-identity](docs/silk/catalog.item-identity.silk.md) | Định danh mặt hàng | partial | none | not-recorded |
+| [hr.payroll](docs/silk/hr.payroll.silk.md) | Tính, duyệt, chi lương và nộp các khoản trích theo lương | partial | run | pending |
 | [inventory.fefo-picking](docs/silk/inventory.fefo-picking.silk.md) | Chọn lô hết hạn trước (FEFO) | partial | none | not-recorded |
 | [inventory.fifo-costing](docs/silk/inventory.fifo-costing.silk.md) | Giá vốn FIFO | spec-only | none | not-recorded |
 | [inventory.fifo-picking](docs/silk/inventory.fifo-picking.silk.md) | Chọn lô nhập trước (FIFO) | partial | none | not-recorded |
-| [inventory.short-receipt-return](docs/silk/inventory.short-receipt-return.silk.md) | Nhận thiếu và chuyển trả | implemented | reported | pending |
+| [inventory.opening-stock-import](docs/silk/inventory.opening-stock-import.silk.md) | Nhập tồn khởi đầu từ tệp tồn bán lẻ một lần, giữ mã nguồn | implemented | reported | not-recorded |
+| [inventory.replenishment-transfer](docs/silk/inventory.replenishment-transfer.silk.md) | Phân tích chuyển kho theo tồn max (KHO13) | partial | none | not-recorded |
+| [inventory.short-receipt-return](docs/silk/inventory.short-receipt-return.silk.md) | Nhận thiếu nhiều lần, trả hàng đã nhận và biên bản chênh lệch | implemented | reported | pending |
 | [inventory.stock-transfer](docs/silk/inventory.stock-transfer.silk.md) | Chuyển kho (KHO01) | partial | reported | pending |
 | [inventory.transfer-request](docs/silk/inventory.transfer-request.silk.md) | Đề nghị điều chuyển hàng hoá (KHO04) | implemented | reported | mixed |
+| [loyalty.sale-doc-points](docs/silk/loyalty.sale-doc-points.silk.md) | Điểm thành viên trên phiếu bán BH10 / phiếu trả BH11 (NT-BH-130) | partial | none | not-recorded |
 | [pricing.fixed-selling-price](docs/silk/pricing.fixed-selling-price.silk.md) | Giá bán cố định theo giá mua NCC hoặc giá vốn và tỷ lệ lãi (TU-DONG) | partial | none | pending |
 | [purchasing.purchase-policy](docs/silk/purchasing.purchase-policy.silk.md) | Chính sách mua hàng có và ngoài hợp đồng (MH04) | implemented | none | not-recorded |
+| [sales.manual-sale-doc](docs/silk/sales.manual-sale-doc.silk.md) | Phiếu bán nhập tay BH10: nhân viên bán, người mua, ship thu hộ, phát hành hoá đơn (NT-BH-130) | partial | none | not-recorded |
+| [sales.no-invoice-lines](docs/silk/sales.no-invoice-lines.silk.md) | Dòng không lên hoá đơn: ô Xuất VAT, bill Z, thuế gộp doanh thu (NT-BH-127, NT-BH-128) | partial | none | not-recorded |
+| [sales.pos-einvoice-hold-adjustment](docs/silk/sales.pos-einvoice-hold-adjustment.silk.md) | Hoá đơn chờ BH27: người mua từ quầy, chứng từ điều chỉnh khi sửa đơn (NT-BH-129, NT-BH-132) | partial | none | not-recorded |
 | [sales.pos-line-money](docs/silk/sales.pos-line-money.silk.md) | Tiền một dòng bán tại quầy và tiền hoàn | implemented | none | not-recorded |
+| [trust.action-authorization](docs/silk/trust.action-authorization.silk.md) | Action của open-ketoan thiếu quyền thì bị từ chối, không đổi dữ liệu | partial | reported | not-recorded |
 
 [Danh mục đầy đủ](docs/silk/README.md) · [Index cho máy](docs/silk/index.json)
 
