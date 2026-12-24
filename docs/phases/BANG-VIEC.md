@@ -5,14 +5,14 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 34 |
+| Đang làm | 35 |
 | Chờ merge | 0 |
 | Bị chặn | 36 |
 | Chưa ai nhận | 217 |
 | Chờ đủ tín hiệu | 101 |
 | Hoãn | 5 |
 | Xong | 471 |
-| **Tổng** | **864** |
+| **Tổng** | **865** |
 
 ## Theo phân hệ (R-FLOW-10)
 
@@ -24,13 +24,13 @@
 | ban-hang | 65 | 6 | 0 | 40 | 111 |
 | quy | 0 | 0 | 0 | 1 | 1 |
 | chung-tu | 85 | 6 | 0 | 31 | 122 |
-| cong-no | 0 | 3 | 33 | 1 | 37 |
-| tong-hop | 59 | 21 | 33 | 39 | 152 |
+| cong-no | 0 | 3 | 34 | 1 | 38 |
+| tong-hop | 59 | 21 | 34 | 39 | 153 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 214 | 42 | 0 | 71 | 327 |
 | *(chưa gắn phân hệ)* | 55 | 6 | 1 | 8 | 70 |
 
-## Đang làm (34)
+## Đang làm (35)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -67,6 +67,7 @@
 | [S044-35](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L45) | PHASE-044 | tong-hop · cong-no | G22 — tệp đăng ký MST, NPT thay nhân viên; trạng thái đăng ký NPT (mẫu tệp ⛔) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-36](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L46) | PHASE-044 | tong-hop · cong-no | G23 — tệp chi lương theo mẫu ngân hàng (Q3: chọn ngân hàng sau ⛔) | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S044-37](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L47) | PHASE-044 | tong-hop · cong-no | G24 — chi phí nhân sự / doanh thu; tách phiếu nộp đoàn phí (Q044-10); chỉ tiêu [23], [36], [45] | P3 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
+| [S044-38](PHASE-044-NHAN-SU-LUONG/40-MASTER-CHECKLIST.md#L48) | PHASE-044 | tong-hop · cong-no | B12 — nối chấm công POS (tgstimeattendance → bridge → nhân sự): màn Chấm công POS, Lấy công từ POS ở NSU06; t… | P2 | khanhtd (phiên Claude, nhan-su-luong-b4) · `feat/phase-044-b4-b11` |
 | [S047-25](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L37) | PHASE-047 | — | i18n: thành phần chung (components, layout, ui-kit) hết chữ thẳng: 1 453 chỗ ở app | P1 | H-Joyy (s047-view) · `feat/s047-25-lat-2` |
 
 ## Chờ merge (0)
