@@ -21,6 +21,8 @@ const LAST_OLD = '0067_danh_muc_hang_chuan.sql';
 const RENAMED: Readonly<Record<string, string>> = {
   // [2026-12-24 09:20 AM Nguyễn Văn Thủy] BL-07 — gộp main vào dev: dev có sẵn 0266_gia_tu_dong_theo_cap, nên 0266_ma_ca_phieu_nop của main đổi số 0267 (đóng góp)
   '0267_ma_ca_phieu_nop.sql': '0266_ma_ca_phieu_nop.sql',
+  // [2026-12-24 01:45 PM kiennt] DEV-MIGRATION — dev có hai migration số 0267 (0267_ma_ca_phieu_nop đổi số ở trên + 0267_bl_03_lan_thu của main mang vào dev qua #2593) làm uar-lock dừng khi dựng ảnh api; 0267_bl_03_lan_thu đổi số 0268 trên dev (Thủy đồng ý 24/12, kiennt chuyển lời) (đóng góp)
+  '0268_bl_03_lan_thu.sql': '0267_bl_03_lan_thu.sql',
   '0031_thue_kkkn.sql': '0028_thue_kkkn.sql',
   '0081_nguoi_tao_su_viec_bat_buoc.sql': '0080_nguoi_tao_su_viec_bat_buoc.sql',
   '0082_khoa_ky_o_csdl.sql': '0081_khoa_ky_o_csdl.sql',
