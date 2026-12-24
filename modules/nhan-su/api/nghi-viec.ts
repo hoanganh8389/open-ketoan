@@ -288,7 +288,7 @@ async function computeTerm(tx: Tx, r: TermRow, inp: LineInputs, snap: ParamSnap,
     baseSalary: 0, insAllowance: 0, insured: false, standardDays: 1, paidDays: 0, unpaidDays: 0, otHours: {}, nightHours: 0, otNightHours: 0,
     items: gu > 0 ? [...settleItems(settle), { code: GROSS_UP_CODE, label: GROSS_UP_LABEL, amount: gu, tax: 'taxable' }] : settleItems(settle), unionMember: false, dependents: deps.get(r.employee_id) ?? 0, advance: 0,
     recovery: settle.shortage, otherDeductions: settle.compensation,
-    taxMethod: taxMethodOf(e.tax_resident, c.start_date, c.end_eff), casualCommitment: committed.has(r.employee_id),
+    taxMethod: taxMethodOf(e.tax_resident, c.start_date, c.end_eff, c.kind), casualCommitment: committed.has(r.employee_id),
   }, p), prior.get(r.employee_id) ?? NO_PRIOR, p.pit);
   // [2026-12-18 03:18 PM khanhtd] PHASE-044 — G20: người lương net — khoản chi cũng là số net, quy đổi gross (Q-G20-3, chốt 18/12) (đóng góp)
   const g = c.salary_type === 'net' ? grossUpNet(payAt) : null;

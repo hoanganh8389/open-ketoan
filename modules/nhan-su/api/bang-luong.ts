@@ -93,13 +93,13 @@ function computeLine(k: number, s: Staff, inp: LineInput, snap: ParamSnap, polic
   const findings: PayFinding[] = [...(ctxLine.extra ?? [])];
   const params = buildPayParams(snap.values, s.wage_region, policy, snap.snapshot.otExempt);
   const payAt = (items: FixedItem[], insSalary?: number) => computePay({
-    baseSalary: Number(s.base_salary), insAllowance: Number(s.ins_allowance), insured: s.insured, insSalary,
+    baseSalary: Number(s.base_salary), insAllowance: Number(s.ins_allowance), insured: s.insured && s.contract_kind !== 'probation', insSalary, // F1 (R35): HĐ thử việc riêng không đóng BH, kể cả HĐ cũ đã tích
     standardDays, paidDays: inp.paidDays, unpaidDays: inp.unpaidDays, holidayDays: inp.holidayDays ?? 0,
     otHours: { weekday: inp.otWeekday, weekend: inp.otWeekend, holiday: inp.otHoliday }, nightHours: inp.nightHours, otNightHours: inp.otNightHours,
     otEligibleHours: inp.otEligWeekday === undefined ? undefined : { weekday: inp.otEligWeekday, weekend: inp.otEligWeekend ?? 0, holiday: inp.otEligHoliday ?? 0 },
     otYearUsed: ctxLine.otYearUsed, partialMonth: ctxLine.partialMonth,
     items, unionMember: s.union_member, dependents, advance: inp.advance + recordedAdvance, recovery: inp.recovery, otherDeductions: inp.otherDeductions,
-    taxMethod: taxMethodOf(s.tax_resident, s.contract_start, s.contract_end), casualCommitment: ctxLine.commitment, // B9: không cư trú, vãng lai
+    taxMethod: taxMethodOf(s.tax_resident, s.contract_start, s.contract_end, s.contract_kind), casualCommitment: ctxLine.commitment, // B9: không cư trú, vãng lai
     backIns: ctxLine.backIns,
   }, params);
   // tháng đã có đợt thưởng gửi duyệt trước: thuế trên tổng tháng (Q044-7)

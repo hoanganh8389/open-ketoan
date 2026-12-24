@@ -97,6 +97,13 @@ describe.skipIf(!HAS)('PHASE-044 B1 — nhân sự: hồ sơ, hợp đồng lao 
     expect(codes(r)).toEqual(['NS_HD_BELOW_MIN_WAGE']);
   });
 
+  // [2026-12-24 04:10 PM khanhtd] PHASE-044 — F1 (R35): hợp đồng thử việc riêng không đóng BH (đóng góp)
+  it('NS_HD_PROBATION_INSURED: hợp đồng thử việc riêng tích đóng BH → chặn; bỏ trống ô thì mặc định không đóng', async () => {
+    const r = await req(ctx, 'POST', `${M}/hop-dong`, { employeeId: e1, contractNo: 'HD-TV-BH', kind: 'probation', probationLevel: 'cao_dang', startDate: '2026-02-01', endDate: '2026-03-31', baseSalary: 8_000_000, insured: true });
+    expect(r.statusCode, r.body.slice(0, 400)).toBe(400);
+    expect(codes(r)).toEqual(['NS_HD_PROBATION_INSURED']);
+  });
+
   it('NS_HD_PROBATION_TOO_LONG: thử việc cao đẳng quá 60 ngày', async () => {
     const r = await req(ctx, 'POST', `${M}/hop-dong`, { employeeId: e1, contractNo: 'HD-TV-01', kind: 'probation', probationLevel: 'cao_dang', startDate: '2026-02-01', endDate: '2026-04-30', baseSalary: 8_000_000 });
     expect(r.statusCode).toBe(400);

@@ -309,12 +309,13 @@ export async function payrollStaff(tx: Tx, branchCode: string, from: string, to:
     employee_id: string; code: string; full_name: string; wage_region: number; union_member: boolean; tax_resident: boolean;
     contract_id: string; contract_no: string; base_salary: string; ins_allowance: string; insured: boolean; cover_from: string; cover_to: string;
     salary_type: 'gross' | 'net'; ins_salary: string | null; // G20
-    contract_start: string; contract_end: string | null;
+    contract_start: string; contract_end: string | null; contract_kind: ContractKind;
   }>`
     SELECT * FROM (
     SELECT DISTINCT ON (e.id) e.id::text AS employee_id, e.code, e.full_name, e.wage_region, e.union_member, e.tax_resident,
            c.id::text AS contract_id, c.contract_no, c.base_salary::text, c.ins_allowance::text, c.insured, c.salary_type, c.ins_salary::text,
            c.start_date::text AS contract_start, c.end_date::text AS contract_end, -- B9: hợp đồng dưới 3 tháng → khấu trừ vãng lai
+           c.kind AS contract_kind, -- F1 (R35): hợp đồng thử việc riêng → không BH, khấu trừ 10%
            -- B: khoảng hợp đồng phủ trong kỳ (vào / nghỉ giữa tháng → quy tắc đóng BH theo công hưởng lương)
            (SELECT greatest(e.hire_date, min(x.start_date))::text FROM mod_nhan_su.contracts x WHERE x.employee_id = e.id AND x.status IN ('running', 'terminated')
                AND x.start_date <= ${to}::date AND COALESCE(x.ended_on, x.end_date, '9999-12-31'::date) >= ${from}::date) AS cover_from,

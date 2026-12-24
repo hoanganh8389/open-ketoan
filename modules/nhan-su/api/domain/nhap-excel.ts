@@ -225,7 +225,7 @@ export function docHopDong(c: Cells): Doc<ContractCells> {
   return {
     value: {
       employeeCode: t(c.employeeCode), contractNo: t(c.contractNo), kind: kind ?? 'probation', probationLevel: level ?? null, startDate: start ?? '',
-      endDate: end || null, baseSalary: salary ?? 0, insAllowance: ins !== undefined && !Number.isNaN(ins) ? ins : 0, insured: insured ?? true, note: opt(c.note),
+      endDate: end || null, baseSalary: salary ?? 0, insAllowance: ins !== undefined && !Number.isNaN(ins) ? ins : 0, insured: insured ?? (kind !== 'probation'), note: opt(c.note), // F1 (R35): ô trống — HĐ thử việc riêng không đóng BH
       salaryType: salaryType ?? 'gross', insSalary: insSalary !== undefined && !Number.isNaN(insSalary) ? insSalary : null,
     },
     errors: e,

@@ -197,6 +197,9 @@ export const messages = {
     'hol.hint': "Ngày dạng YYYY-MM-DD, cách nhau dấu phẩy, gồm cả ngày nghỉ bù. Khai cho cả năm; năm sau khai thêm. Ngày lễ trên bảng công vẫn khai riêng ở từng bảng công.",
     'hol.placeholder': "2027-01-01, 2027-02-05, 2027-02-06",
     'hol.bad': "Ngày {day} không đúng dạng YYYY-MM-DD",
+    // [2026-12-24 04:10 PM khanhtd] PHASE-044 — F1 (R35): chữ hợp đồng thử việc riêng (đóng góp)
+    'hd.prob_note': "Hợp đồng thử việc riêng: không đóng bảo hiểm, khấu trừ thuế TNCN 10%. Thử việc có đóng bảo hiểm thì ghi trong hợp đồng lao động xác định / không xác định thời hạn.",
+    'hd.prob_insured': "Hợp đồng thử việc riêng không đóng bảo hiểm — bỏ tích, hoặc lập hợp đồng lao động có điều khoản thử việc",
     'ccpos.deleted': "POS đã xoá",
     'ccpos.leave_co_phep': "Nghỉ có phép",
     'ccpos.leave_khong_phep': "Nghỉ không phép",
@@ -463,6 +466,8 @@ export const messages = {
     'hol.hint': "Dates as YYYY-MM-DD separated by commas, including substitute days off. Enter the whole year; add next year later. Holidays on a timesheet are still entered on each timesheet.",
     'hol.placeholder': "2027-01-01, 2027-02-05, 2027-02-06",
     'hol.bad': "Date {day} is not in YYYY-MM-DD format",
+    'hd.prob_note': "Separate probation contract: no social insurance, 10% PIT withholding. Probation with insurance goes in a fixed-term / indefinite labour contract.",
+    'hd.prob_insured': "A separate probation contract has no insurance — untick it, or make a labour contract with a probation clause",
     'ccpos.deleted': "Deleted on POS",
     'ccpos.leave_co_phep': "Paid leave",
     'ccpos.leave_khong_phep': "Unpaid leave",

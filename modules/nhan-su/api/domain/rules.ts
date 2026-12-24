@@ -162,6 +162,8 @@ export function checkContractShape(c: ContractIn): Finding[] {
   if (c.kind !== 'indefinite' && !c.endDate) f.push({ field: 'endDate', code: 'NS_HD_END_REQUIRED', title: `Hợp đồng ${KIND_LABEL[c.kind].toLowerCase()} phải có ngày kết thúc`, level: 'block' });
   if (c.endDate && !isDay(c.endDate)) f.push({ field: 'endDate', code: 'NS_HD_END', title: 'Ngày kết thúc không đúng dạng YYYY-MM-DD', level: 'block' });
   else if (c.endDate && isDay(c.startDate) && c.endDate < c.startDate) f.push({ field: 'endDate', code: 'NS_HD_END_ORDER', title: 'Ngày kết thúc trước ngày bắt đầu', level: 'block' });
+  // [2026-12-24 04:10 PM khanhtd] PHASE-044 — F1 (Q044-11, kế toán chốt 24/12): hợp đồng thử việc riêng không đóng BH, khấu trừ 10%; thử việc trong HĐLĐ đóng BH, lũy tiến (R35) (đóng góp)
+  if (c.kind === 'probation' && c.insured) f.push({ field: 'insured', code: 'NS_HD_PROBATION_INSURED', title: 'Hợp đồng thử việc riêng không đóng bảo hiểm (khấu trừ thuế 10%). Thử việc có đóng bảo hiểm thì ghi trong hợp đồng lao động xác định / không xác định thời hạn', level: 'block' });
   if (c.kind === 'probation' && !c.probationLevel) f.push({ field: 'probationLevel', code: 'NS_HD_PROBATION_LEVEL', title: 'Chọn mức công việc thử việc (quyết định thời hạn thử việc tối đa)', level: 'block' });
   if (!(c.baseSalary >= 0)) f.push({ field: 'baseSalary', code: 'NS_HD_SALARY', title: 'Lương cơ bản phải là số không âm', level: 'block' });
   // [2026-12-09 10:50 AM khanhtd] PHASE-044 — B2 (S044-4): phụ cấp tính đóng BHXH không âm (đóng góp)

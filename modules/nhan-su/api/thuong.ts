@@ -68,7 +68,7 @@ async function computeBonus(tx: Tx, staff: Staff[], amounts: Map<string, number>
       baseSalary: 0, insAllowance: 0, insured: false, standardDays: 1, paidDays: 0, unpaidDays: 0, otHours: {}, nightHours: 0, otNightHours: 0,
       items: gu > 0 ? [thuong, { code: GROSS_UP_CODE, label: GROSS_UP_LABEL, amount: gu, tax: 'taxable' }] : [thuong],
       unionMember: false, dependents: deps.get(s.employee_id) ?? 0, advance: 0, recovery: 0, otherDeductions: 0,
-      taxMethod: taxMethodOf(s.tax_resident, s.contract_start, s.contract_end), casualCommitment: committed.has(s.employee_id), // B9
+      taxMethod: taxMethodOf(s.tax_resident, s.contract_start, s.contract_end, s.contract_kind), casualCommitment: committed.has(s.employee_id), // B9
     }, p), prior.get(s.employee_id) ?? NO_PRIOR, p.pit);
     // [2026-12-18 03:18 PM khanhtd] PHASE-044 — G20: người lương net — khoản chi cũng là số net, quy đổi gross (Q-G20-3, chốt 18/12) (đóng góp)
     const g = s.salary_type === 'net' ? grossUpNet(payAt) : null;

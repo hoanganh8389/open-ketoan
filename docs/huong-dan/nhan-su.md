@@ -111,6 +111,8 @@ Làm đủ các bước này trước khi ghi sổ bảng lương đầu tiên. 
 ## 3. Hợp đồng lao động (NSU03)
 
 1. Kế toán lập hợp đồng: loại (thử việc, xác định thời hạn, không xác định thời hạn), ngày bắt đầu, ngày kết thúc, lương cơ bản, phụ cấp tính đóng BHXH, có đóng bảo hiểm không.
+   - **Hợp đồng thử việc riêng** (loại Thử việc): không đóng bảo hiểm, khấu trừ thuế TNCN 10% khi chi từ ngưỡng, dù thử việc bao lâu. Chọn loại Thử việc thì ô Tham gia bảo hiểm tự bỏ tích; tích lại thì báo `NS_HD_PROBATION_INSURED`.
+   - **Thử việc có đóng bảo hiểm**: ghi điều khoản thử việc trong HĐLĐ xác định / không xác định thời hạn. Hợp đồng đó đóng bảo hiểm, thuế lũy tiến như nhân viên chính thức.
 2. Máy kiểm theo tham số pháp lý tại ngày bắt đầu:
    - lương không thấp hơn lương tối thiểu vùng;
    - thời gian thử việc đúng hạn;
@@ -567,7 +569,7 @@ Thuế khấu trừ ngay trên bảng lương và đợt thưởng, theo **kỳ 
 | Không cư trú (bỏ chọn **Cá nhân cư trú** ở NSU02) | 20% trên thu nhập chịu thuế, gộp cả tháng | Không giảm trừ gia cảnh, không trừ BH |
 | Hợp đồng có thời hạn dưới 3 tháng | 10% trên thu nhập của từng bảng / đợt, khi số chi của lần đó từ ngưỡng trở lên (5.000.000 từ 01/07/2026) | Có cam kết thu nhập dưới ngưỡng của năm thì không khấu trừ |
 
-Tỷ lệ và ngưỡng đọc ở thư viện tham số pháp lý theo ngày cuối kỳ. Máy xét theo thời hạn hợp đồng dùng cho dòng bảng: hợp đồng có ngày kết thúc chưa tới 3 tháng kể từ ngày bắt đầu (kể cả hợp đồng thử việc) tính là dưới 3 tháng. Với thử việc, điểm này chờ kế toán trưởng xác nhận (mục 12).
+Tỷ lệ và ngưỡng đọc ở thư viện tham số pháp lý theo ngày cuối kỳ. Máy xét theo hợp đồng dùng cho dòng bảng: hợp đồng thử việc riêng luôn khấu trừ 10%; hợp đồng khác có ngày kết thúc chưa tới 3 tháng kể từ ngày bắt đầu tính là dưới 3 tháng (khấu trừ 10%).
 
 ### Cam kết, uỷ quyền (đầu năm và tháng 1 năm sau)
 
@@ -861,6 +863,7 @@ Doanh thu hiện nhập tay theo báo cáo: phần mềm kế toán chưa đọc
 | NS_NV_NO_CONTRACT | Không có hợp đồng đang hiệu lực vào ngày làm việc cuối | Kiểm hợp đồng ở NSU03 |
 | NS_NV_DATE / NS_NV_DATE_ORDER / NS_NV_BASIS | Ngày sai dạng / ngày cuối trước ngày nộp đơn / thiếu căn cứ | Sửa ô được tô |
 | NS_NV_NOTICE_SHORT | Nhắc: chưa đủ thời hạn báo trước | Dời ngày nghỉ, hoặc đổi lý do (thoả thuận / nghỉ không báo trước) |
+| NS_HD_PROBATION_INSURED | Hợp đồng thử việc riêng có tích Tham gia bảo hiểm | Bỏ tích; thử việc có đóng bảo hiểm thì lập HĐLĐ xác định / không xác định thời hạn |
 | NS_NV_REASON_KIND | Lý do kết thúc thử việc mà hợp đồng không phải thử việc | Chọn lý do khác |
 | NS_NV_SOD | Người lập tự duyệt hồ sơ | Nhờ người khác duyệt |
 | NS_NV_CONTRACT_CHANGED | Hợp đồng đã đổi sau khi lập hồ sơ | Sửa hồ sơ rồi duyệt |
@@ -884,7 +887,7 @@ Doanh thu hiện nhập tay theo báo cáo: phần mềm kế toán chưa đọc
 
 ## 12. Còn chờ kế toán trưởng chốt
 
-- **Thuế (B9)**: hợp đồng thử việc riêng dưới 3 tháng khấu trừ 10% (hiện: có); người uỷ quyền quyết toán có thu nhập nơi khác (ngưỡng bình quân tháng ở thư viện) — hiện máy không kiểm, kế toán tự loại trước khi nhập uỷ quyền; lương net (doanh nghiệp chịu thuế thay) chưa làm.
+- **Thuế (B9)**: người uỷ quyền quyết toán có thu nhập nơi khác (ngưỡng bình quân tháng ở thư viện) — hiện máy không kiểm, kế toán tự loại trước khi nhập uỷ quyền; lương net (doanh nghiệp chịu thuế thay) chưa làm.
 - **Nghỉ việc (B10)** — máy đang làm theo mặc định sau, chờ xác nhận: tiền phép = lương HĐ / công chuẩn × ngày (không cộng phụ cấp); lương bình quân tính trợ cấp = lương + phụ cấp tính BHXH theo HĐ của 6 tháng liền kề trước tháng nghỉ; thời gian làm việc tính từ ngày vào làm ở hồ sơ; bồi thường nghỉ trái luật đếm ngày không báo trước theo ngày làm việc; khấu trừ thiếu hụt khi quyết toán không áp trần 30% / tháng (Điều 102); ngày làm việc để tính hạn 14 ngày và báo trước 3 ngày trừ Chủ nhật và ngày lễ, Tết khai ở NSU09 (chưa theo lịch 5 ngày / tuần).
 - **Lương năng suất (B11)** — máy đang làm theo mặc định sau, chờ xác nhận: trần 150% áp lên doanh thu được tính; hai hệ số điều chỉnh nhân thẳng vào quỹ (nhập % tay, chưa có bảng quy đổi tỷ lệ hao hụt / điểm khách hàng bí mật ra hệ số); công thực tế = công hưởng lương − phép năm − lễ (nghỉ việc riêng có lương vẫn tính); 1 công hỗ trợ = giờ làm việc ngày của thư viện (8); thử việc hưởng như chính thức; nhân viên nghỉ trước ngày chốt hưởng theo công thực tế; phần lẻ làm tròn dồn vào người trọng số lớn nhất.
 - **Phụ lục 05-1 của 05/QTT**: tiền làm thêm, làm đêm được miễn ghi vào chỉ tiêu nào, kế toán mới chốt là không vào [57]. <!-- [2026-12-21 08:28 PM khanhtd] PHASE-044 — kế toán trả lời bản câu hỏi ngày 21/12 (đóng góp) -->

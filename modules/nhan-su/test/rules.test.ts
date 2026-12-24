@@ -54,6 +54,12 @@ describe('PHASE-044 B1 — hợp đồng lao động', () => {
     expect(lastDayWithin('2026-01-15', 36)).toBe('2029-01-14');
     expect(lastDayWithin('2026-01-31', 1)).toBe('2026-02-27');
   });
+  it('F1 (R35): hợp đồng thử việc riêng có tích đóng BH → NS_HD_PROBATION_INSURED; bỏ tích thì được; HĐLĐ có đóng BH vẫn được', () => {
+    const p = ct({ kind: 'probation', probationLevel: 'cao_dang', startDate: '2026-01-01', endDate: '2026-02-28' });
+    expect(codes(checkContract({ ...p, insured: true }, P, []))).toEqual(['NS_HD_PROBATION_INSURED']);
+    expect(checkContract({ ...p, insured: false }, P, [])).toEqual([]);
+    expect(checkContract(ct({ insured: true }), P, [])).toEqual([]);
+  });
   it('hợp đồng hợp lệ thì không có lỗi', () => {
     expect(checkContract(ct(), P, [])).toEqual([]);
   });
@@ -61,12 +67,12 @@ describe('PHASE-044 B1 — hợp đồng lao động', () => {
     expect(codes(checkContract(ct({ baseSalary: 4_999_999 }), P, []))).toEqual(['NS_HD_BELOW_MIN_WAGE']);
   });
   it('thử việc 61 ngày với hạn 60 → NS_HD_PROBATION_TOO_LONG; 60 ngày thì được', () => {
-    const p = ct({ kind: 'probation', probationLevel: 'cao_dang', startDate: '2026-01-01', endDate: '2026-03-02' });
+    const p = ct({ kind: 'probation', insured: false, probationLevel: 'cao_dang', startDate: '2026-01-01', endDate: '2026-03-02' });
     expect(codes(checkContract(p, P, []))).toEqual(['NS_HD_PROBATION_TOO_LONG']);
     expect(checkContract({ ...p, endDate: '2026-03-01' }, P, [])).toEqual([]);
   });
   it('thử việc mức "khác" tính ngày làm việc (trừ Chủ nhật)', () => {
-    const p = ct({ kind: 'probation', probationLevel: 'khac', startDate: '2026-12-07', endDate: '2026-12-13' }); // 6 ngày làm việc
+    const p = ct({ kind: 'probation', insured: false, probationLevel: 'khac', startDate: '2026-12-07', endDate: '2026-12-13' }); // 6 ngày làm việc
     expect(checkContract(p, { ...P, probationMaxDays: 6 }, [])).toEqual([]);
     expect(codes(checkContract({ ...p, endDate: '2026-12-14' }, { ...P, probationMaxDays: 6 }, []))).toEqual(['NS_HD_PROBATION_TOO_LONG']);
   });
@@ -87,7 +93,7 @@ describe('PHASE-044 B1 — hợp đồng lao động', () => {
   });
   it('thiếu ngày kết thúc / mức thử việc → chặn ở khuôn, không kiểm tiếp', () => {
     expect(codes(checkContract(ct({ endDate: null }), P, []))).toEqual(['NS_HD_END_REQUIRED']);
-    expect(codes(checkContract(ct({ kind: 'probation', probationLevel: null }), P, []))).toEqual(['NS_HD_PROBATION_LEVEL']);
+    expect(codes(checkContract(ct({ kind: 'probation', insured: false, probationLevel: null }), P, []))).toEqual(['NS_HD_PROBATION_LEVEL']);
   });
   it('sắp hết hạn trong 30 ngày', () => {
     expect(expiringSoon({ status: 'running', endDate: '2027-01-06' }, '2026-12-07')).toBe(true);
