@@ -19,11 +19,11 @@ import { ckApi } from '@/phan-he/kho/chuyen-kho/api';
 import { GOC_DI_DONG, useChuDiDong } from './khung';
 // [2026-12-24 11:02 AM kiennt] NT-HT-007 — GĐ3: ô mã có nút Quét camera (đóng góp)
 import { OMaHang } from './OMaHang';
+// [2026-12-24 02:15 PM kiennt] NT-HT-007 — bổ sung: thanh dưới Trang chủ · Tồn · Quét · Phiếu · Tôi (đóng góp)
+import { ThanhDuoi } from './TrangChuDiDong';
 import { chuanMa, cungNhom, dangChuyenDen, loGanHetHan, maGanGiong, thongTinMa, tonNoiKhac, tonTaiChiNhanh, type DongTon, type GoiYLo } from './xemTon';
 
-/** Màn máy tính có cùng số (ACC83). */
-const MAN_MAY_TINH = '/bao-cao/nhap-xuat-ton';
-
+// [2026-12-24 02:08 PM kiennt] NT-HT-007 — bổ sung: bỏ chú thích "cùng số ACC83" và gợi ý quét ở đầu màn (chữ giải thích thừa) (đóng góp)
 const khongQuyen = (e: unknown) => e instanceof ApiError && e.status === 403;
 const khongThay = (e: unknown) => e instanceof ApiError && e.status === 404;
 /** 403 / 404 là câu trả lời, không thử lại. */
@@ -93,7 +93,6 @@ export function XemTonDiDong() {
         <div className="dd-tim">
           <OMaHang giaTri={go} onDoi={setGo} onGui={xem} nhanNut={t('didong:xt.xem')} tuMo={!ma} />
         </div>
-        {!ma && <p>{t('didong:xt.goi_y_quet')}</p>}
       </header>
       <main className="dd-than">
         {ma && dangTai && <div className="dd-tai">{t('didong:xt.dang_tai')}</div>}
@@ -159,10 +158,10 @@ export function XemTonDiDong() {
                 }}</Muc>
               ) : qSp.isError && khongQuyen(qSp.error) ? <p className="dd-mo">{t('didong:xt.khong_quyen_muc')}</p> : <p className="dd-mo">{t('didong:xt.cung_nhom_rong')}</p>}
             </section>
-            <p className="dd-mo dd-ghi-chu">{t('didong:xt.ghi_chu_so')} <a href={MAN_MAY_TINH}>{t('didong:xt.ban_may_tinh')}</a></p>
           </>
         )}
       </main>
+      <ThanhDuoi dang="ton" />
     </div>
   );
 }

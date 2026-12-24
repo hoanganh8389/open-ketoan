@@ -190,3 +190,30 @@ div.dd-chan-ngang { display: flex; gap: 8px; }
 .dd-ct-o { order: 3; display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
 .dd-ct-o .dd-nhan-so { align-items: flex-start; }
 .dd-ct-o .dd-nhan-so input { width: 76px; }
+
+/* [2026-12-24 02:15 PM kiennt] NT-HT-007 — bổ sung: trang chủ theo bản vẽ (số chờ nhận, việc cần làm), thanh dưới, Tôi, Bạn sẽ dùng được (đóng góp) */
+.dd-o { position: relative; }
+.dd-o .dd-dem { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; box-sizing: border-box; font-style: normal; font-size: 12px; font-weight: 700; line-height: 22px; text-align: center; color: #fff; background: #c2410c; border-radius: 11px; padding: 0 6px; border: 2px solid var(--dd-nen); }
+.dd-o-ds .dd-o { min-height: 96px; }
+.dd-viec { background: #fff; border: 1px solid #dbe1ea; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; }
+.dd-viec h2 { margin: 0 0 4px; font-size: 14px; font-weight: 700; }
+.dd-viec-dong { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid #eef1f7; color: var(--dd-chu); font-size: 14px; }
+.dd-viec h2 + .dd-viec-dong { border-top: 0; }
+.dd-viec-dong b { flex: none; font-weight: 600; color: var(--dd-chinh); }
+.dd-viec-dong b.dd-viec-cam { color: #a4520b; }
+.dd-viec-dong b.dd-viec-do { color: #b4233f; }
+.dd-thanh-duoi { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; background: #fff; border-top: 1px solid #dbe1ea; padding: 6px 4px calc(env(safe-area-inset-bottom) + 6px); z-index: 5; }
+.dd-td-muc { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--dd-phu); padding: 4px 0; }
+.dd-td-muc.dd-td-chon { color: var(--dd-chinh); font-weight: 600; }
+.dd-td-dem { position: absolute; top: 0; left: calc(50% + 6px); font-style: normal; font-size: 10px; font-weight: 700; color: #fff; background: #c2410c; border-radius: 8px; padding: 0 5px; line-height: 16px; }
+.dd-td-quet { justify-self: center; width: 56px; height: 56px; border-radius: 28px; border: 4px solid var(--dd-nen); background: var(--dd-chinh); color: #fff; display: flex; align-items: center; justify-content: center; margin-top: -26px; cursor: pointer; }
+.dd-toi-dong { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 10px; width: 100%; font: inherit; color: var(--dd-chu); text-align: left; cursor: pointer; }
+.dd-toi-dong > span:first-child { display: flex; flex-direction: column; gap: 2px; }
+.dd-the.dd-the-cam { background: #fff3e0; color: #a4520b; }
+.dd-the.dd-the-do { background: #fde8ec; color: #b4233f; }
+.dd-dung-duoc { display: flex; flex-direction: column; gap: 8px; }
+.dd-dung-duoc h2 { margin: 0; font-size: 14px; font-weight: 700; }
+.dd-dung-duoc > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.dd-chip { font-size: 13px; border-radius: 14px; padding: 5px 10px; background: #e8effc; color: var(--dd-chinh); }
+.dd-chip.dd-chip-tat { background: #f1f4f9; color: var(--dd-phu); }
+.dd-o-ds > li:last-child:nth-child(odd) { grid-column: 1 / -1; }

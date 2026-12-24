@@ -10,7 +10,9 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 
 ## Chọn chi nhánh làm việc
 - Danh sách chỉ có các chi nhánh bạn được gán vai trò (HT12). Không được gán chi nhánh nào thì nhờ quản trị gán.
-- Phiếu lập trên điện thoại tự điền chi nhánh này. Đổi ở nút **Đổi** trên trang chủ.
+- Phiếu lập trên điện thoại tự điền chi nhánh này. Đổi ở nút **Đổi** trên trang chủ hoặc ở **Tôi**.
+<!-- [2026-12-24 02:15 PM kiennt] NT-HT-007 — bổ sung: trang chủ theo bản vẽ, thanh dưới, Tôi, hàng sắp hết hạn, Bạn sẽ dùng được (đóng góp) -->
+- Mục **Bạn sẽ dùng được** cho biết ô nào bạn được giao ở chi nhánh đang làm; ô chưa được giao ghi "chưa được giao".
 
 ## Trang chủ
 - Có tối đa 5 ô: **Xem tồn**, **Nhập mua**, **Điều chuyển**, **Giá bán**, **Khuyến mại**. Ô hiện theo quyền của bạn tại chi nhánh đang làm, giống nút trên màn máy tính:
@@ -25,7 +27,14 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 
 - Ẩn ô chỉ để màn gọn: máy chủ vẫn kiểm quyền từng lệnh.
 - Cả 5 ô đều có màn điện thoại. Đường dẫn khác dưới /m báo "Màn này dùng trên máy tính".
-- **Bản máy tính** ở chân trang mở giao diện đầy đủ.
+- Ô **Điều chuyển** có chấm số: số phiếu chuyển kho đã xuất tới shop còn chờ nhận.
+- **Việc cần làm hôm nay** (chỉ hiện khi có việc): từng phiếu chờ nhận (chạm để mở màn nhận hàng; "Nhận tiếp" là phiếu đã nhận một phần) và **Hàng sắp hết hạn (≤ 30 ngày)** kèm số lô; chạm để mở danh sách.
+- **Thanh dưới**: Trang chủ · Tồn · nút **Quét** ở giữa (mở camera, tra mã ở Xem tồn) · Phiếu (màn Điều chuyển, có chấm số chờ nhận) · Tôi. Tồn và Quét hiện theo ô Xem tồn, Phiếu theo ô Điều chuyển.
+- **Tôi**: tài khoản, chi nhánh đang làm (**Đổi**), Hướng dẫn, Cài app ra màn hình chính, **Bản máy tính** (mở giao diện đầy đủ), Đăng xuất.
+
+## Hàng sắp hết hạn
+- Lô còn tồn tại shop, hết hạn trong 30 ngày tới (kể cả đã quá hạn), hạn sớm trước. Mỗi dòng: tên, mã, số lô, hạn dùng, còn bao nhiêu ngày, số tồn.
+- Chạm một dòng để mở Xem tồn của mã đó. Cùng số với báo cáo lô theo hạn trên máy tính.
 
 ## Tự mở app trên điện thoại
 <!-- [2026-12-24 11:39 AM kiennt] NT-HT-007 — GĐ3: hướng dẫn tự chuyển sang /m, camera, Điều chuyển, Giá bán, Nhập mua, Khuyến mại (đóng góp) -->
@@ -104,4 +113,4 @@ App cửa hàng là giao diện điện thoại của phần mềm kế toán, m
 - Đầu màn hiện "Mất mạng". App không giữ số liệu (tồn, giá, phiếu) trên máy: có mạng lại mới thấy số. Máy chỉ lưu phần vỏ giao diện để mở nhanh.
 
 ## Đăng xuất
-- Bấm **Đăng xuất** ở chân trang chủ. Máy không giữ dữ liệu của người vừa đăng xuất.
+- Bấm **Đăng xuất** ở màn **Tôi**. Máy không giữ dữ liệu của người vừa đăng xuất.

@@ -107,7 +107,8 @@ export function NhapMuaDiDong() {
   return (
     <div className="dd-trang">
       <DauMan tieuDe={t('didong:nm.tieu_de')} phai={tenCn}>
-        <p>{phieu ? t('didong:nm.dang_sua', { so: phieu.docNo }) : t('didong:nm.mo_ta')}</p>
+        {/* [2026-12-24 02:08 PM kiennt] NT-HT-007 — bổ sung: bỏ chữ giải thích thừa để rộng chỗ hiện số liệu (đóng góp) */}
+        {phieu && <p>{t('didong:nm.dang_sua', { so: phieu.docNo })}</p>}
       </DauMan>
       <main className="dd-than">
         {qCreate && !can(qCreate) && <div className="dd-bao dd-bao-loi">{t('didong:chung.khong_quyen')}</div>}

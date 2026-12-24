@@ -59,7 +59,7 @@ export function GiaBanDiDong() {
         {qBang.isSuccess && !bang && <div className="dd-bao">{t('didong:gb.khong_bang')}</div>}
         {qDong.isSuccess && (
           <>
-            <p className="dd-mo">{t('didong:gb.dem', { co: coGia, tong: theoMa.length })}{duocSua ? ` · ${t('didong:gb.cham_sua')}` : ''}</p>
+            <p className="dd-mo">{t('didong:gb.dem', { co: coGia, tong: theoMa.length })}</p>
             <ul className="dd-ds-so dd-khoi">
               {loc.slice(0, TOI_DA).map((r) => (
                 <li key={r.sku}>
