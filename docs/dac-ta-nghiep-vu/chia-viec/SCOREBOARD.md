@@ -161,18 +161,18 @@ Làm trước những việc ở đầu bảng.
 | UAT60 | ĐẠT | bl-12-bctc-tong-hop.test.ts | 2026-12-22 09:03 AM |
 | UAT61 | ĐẠT | bl-12-bctc-tong-hop.test.ts | 2026-12-22 09:03 AM |
 | UAT62 | ĐẠT | bl-12-bctc-tong-hop.test.ts, bl-12-bo-tong-hop.test.ts | 2026-12-22 09:03 AM |
-| L1-C11 | ĐẠT | lõi open-silk v0.9.12 beb33911 @ 334c59662 | 2026-12-24 05:54 PM |
-| L1-C13 | ĐẠT | lõi open-silk v0.9.12 beb33911 @ 334c59662 | 2026-12-24 05:54 PM |
-| L1-C01 | ĐẠT | lõi open-silk v0.9.12 beb33911 @ 334c59662 | 2026-12-24 05:54 PM |
-| L1-C02 | ĐẠT | lõi open-silk v0.9.12 beb33911 @ 334c59662 | 2026-12-24 05:54 PM |
-| L1-C03 | ĐẠT | lõi open-silk v0.9.12 beb33911 @ 334c59662 | 2026-12-24 05:54 PM |
-| L1-C04 | ĐẠT | lõi open-silk v0.9.12 beb33911 @ 334c59662 | 2026-12-24 05:54 PM |
-| L1-C05 | ĐẠT | lõi open-silk v0.9.12 beb33911 @ 334c59662 | 2026-12-24 05:54 PM |
-| L1-C06 | ĐẠT | lõi open-silk v0.9.12 beb33911 @ 334c59662 | 2026-12-24 05:54 PM |
-| L1-C07 | ĐẠT | lõi open-silk v0.9.12 beb33911 @ 334c59662 | 2026-12-24 05:54 PM |
-| L1-C08 | ĐẠT | lõi open-silk v0.9.12 beb33911 @ 334c59662 | 2026-12-24 05:54 PM |
-| L1-C09 | ĐẠT | lõi open-silk v0.9.12 beb33911 @ 334c59662 | 2026-12-24 05:54 PM |
-| L1-C15 | ĐẠT | lõi open-silk v0.9.12 beb33911 @ 334c59662 | 2026-12-24 05:54 PM |
+| L1-C11 | ĐẠT | lõi open-silk v0.9.13 bbb9b849 @ c048abf54 | 2026-12-24 11:42 PM |
+| L1-C13 | ĐẠT | lõi open-silk v0.9.13 bbb9b849 @ c048abf54 | 2026-12-24 11:42 PM |
+| L1-C01 | ĐẠT | lõi open-silk v0.9.13 bbb9b849 @ c048abf54 | 2026-12-24 11:42 PM |
+| L1-C02 | ĐẠT | lõi open-silk v0.9.13 bbb9b849 @ c048abf54 | 2026-12-24 11:42 PM |
+| L1-C03 | ĐẠT | lõi open-silk v0.9.13 bbb9b849 @ c048abf54 | 2026-12-24 11:42 PM |
+| L1-C04 | ĐẠT | lõi open-silk v0.9.13 bbb9b849 @ c048abf54 | 2026-12-24 11:42 PM |
+| L1-C05 | ĐẠT | lõi open-silk v0.9.13 bbb9b849 @ c048abf54 | 2026-12-24 11:42 PM |
+| L1-C06 | ĐẠT | lõi open-silk v0.9.13 bbb9b849 @ c048abf54 | 2026-12-24 11:42 PM |
+| L1-C07 | ĐẠT | lõi open-silk v0.9.13 bbb9b849 @ c048abf54 | 2026-12-24 11:42 PM |
+| L1-C08 | ĐẠT | lõi open-silk v0.9.13 bbb9b849 @ c048abf54 | 2026-12-24 11:42 PM |
+| L1-C09 | ĐẠT | lõi open-silk v0.9.13 bbb9b849 @ c048abf54 | 2026-12-24 11:42 PM |
+| L1-C15 | ĐẠT | lõi open-silk v0.9.13 bbb9b849 @ c048abf54 | 2026-12-24 11:42 PM |
 | UAT63 | ĐẠT | l2-01-ghe-het-gio.test.ts | 2026-12-23 09:25 AM |
 | UAT68 | ĐẠT | bl-24-phieu-do-may-chu.test.ts | 2026-12-23 09:25 AM |
 | UAT70 | ĐẠT | bl-24-phieu-do-may-chu.test.ts | 2026-12-23 09:25 AM |
@@ -204,7 +204,6 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-24 04:03 PM | 95,1 | 89,3 | 84,7 | 55,9 |
 | 2026-12-24 04:34 PM | 95,1 | 89,3 | 84,7 | 54,1 |
 | 2026-12-24 04:42 PM | 95,1 | 89,3 | 84,7 | 55,9 |
 | 2026-12-24 05:20 PM | 95,1 | 89,3 | 82,6 | 55,9 |
@@ -214,3 +213,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-24 06:00 PM | 95,1 | 69,3 | 82,6 | 55 |
 | 2026-12-24 06:09 PM | 93,2 | 59,3 | 80,5 | 50,3 |
 | 2026-12-24 06:10 PM | 95,1 | 59,3 | 80,5 | 50,3 |
+| 2026-12-24 11:42 PM | 95,1 | 59,3 | 80,5 | 50,3 |
