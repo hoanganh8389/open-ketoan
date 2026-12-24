@@ -102,8 +102,9 @@ export function NhanVienPage() {
           : <DataGrid<Employee> gon exportRef={nb.xuat} columnsRef={nb.cot} rows={rows} columns={columns} rowKey={(r) => r.id} storageKey="nhan-su-nhan-vien" exportName="ho-so-nhan-vien"
               emptyText="Chưa có hồ sơ nhân viên." onRowDoubleClick={(r) => void openOne(r)} />}
       </div>
-      {open && <NhanVienForm employee={open.employee} preset={open.preset} dm={dm.data} onClose={() => setOpen(null)}
-        onSaved={(e, m) => { setNotice(m); void openOne(e); }} />}
+      {/* [2026-12-24 06:20 PM khanhtd] PHASE-044 — B12: thông báo sau khi lưu không bị openOne xoá, hiện trong cửa sổ hồ sơ đang mở lại (đóng góp) */}
+      {open && <NhanVienForm employee={open.employee} preset={open.preset} dm={dm.data} onClose={() => setOpen(null)} notice={notice}
+        onSaved={(e, m) => { void openOne(e).then(() => setNotice(m)); }} />}
       {nhap && <NhapExcel loai={nhap} onClose={() => { setNhap(null); void list.refetch(); }} />}
     </div>
   );

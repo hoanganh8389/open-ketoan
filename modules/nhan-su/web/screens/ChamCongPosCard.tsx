@@ -24,6 +24,9 @@ const thisMonth = () => {
   return { from: `${ym}-01`, to: `${ym}-${String(last).padStart(2, '0')}` };
 };
 
+/** Mã trạng thái của plugin chấm công POS có nhãn dịch; mã lạ hiện nguyên mã. */
+const POS_STATUS = new Set(['dung_gio', 'di_muon', 've_som', 'muon_som', 'dang_lam', 'chua_vao', 'thieu', 'chua_cham', 'lich']);
+
 export function ChamCongPosCard({ onNotice }: { onNotice: (m: string) => void }) {
   const api = useApi();
   const can = useCan();
@@ -57,7 +60,7 @@ export function ChamCongPosCard({ onNotice }: { onNotice: (m: string) => void })
     { key: 'workValue', header: t('nhan-su:ccpos.col_work'), type: 'number', width: 70 },
     {
       key: 'status', header: t('nhan-su:ccpos.col_status'), width: 130,
-      value: (p) => (p.deleted ? t('nhan-su:ccpos.deleted') : p.leaveType ? t(`nhan-su:ccpos.leave_${p.leaveType}`) : p.status),
+      value: (p) => (p.deleted ? t('nhan-su:ccpos.deleted') : p.leaveType ? t(`nhan-su:ccpos.leave_${p.leaveType}`) : POS_STATUS.has(p.status) ? t(`nhan-su:ccpos.st_${p.status}`) : p.status),
     },
   ];
   const canLink = can(P.nvSua);

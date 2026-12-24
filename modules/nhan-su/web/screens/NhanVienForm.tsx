@@ -138,8 +138,9 @@ type Row = Dependent & { key: number };
 let seq = 0;
 const blankDep = (): Row => ({ key: ++seq, fullName: '', relation: '', idNumber: '', taxCode: '', fromMonth: '', toMonth: '', regStatus: 'none', regSubmittedOn: '', birthDate: '' });
 
-export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
+export function NhanVienForm({ employee, preset, dm, onClose, onSaved, notice }: {
   employee: Employee | null; preset?: { code: string; fullName: string }; dm: DanhMuc | undefined; onClose: () => void; onSaved: (e: Employee, msg: string) => void;
+  /** Kết quả lần lưu / thao tác vừa xong (trang danh sách giữ), hiện trên đầu cửa sổ. */ notice?: string | null;
 }) {
   const api = useApi();
   const { t } = useT();
@@ -317,6 +318,7 @@ export function NhanVienForm({ employee, preset, dm, onClose, onSaved }: {
     </>}>
       <div className="full" style={{ display: 'grid', gap: 10, minWidth: 0 }}>
         <ErrorBox error={error} />
+        {notice && !error && <div className="alert alert-ok" role="status">{notice}</div>}
         {warnings.length > 0 && <div className="alert alert-warn" role="status">{warnings.map((w) => <div key={w.code + w.field}>{w.title}</div>)}</div>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '10px 16px' }}>
           <div data-field="code"><Field label="Mã nhân viên (bắt buộc)" hint={`${isNew ? (inDm04 ? `Đã có ở DM04: ${inDm04.name}${inDm04.isActive ? '' : ' (ngừng dùng)'}` : v.code.trim() ? 'Chưa có ở DM04 — sẽ thêm khi lưu' : 'Trùng mã ở Danh mục nhân viên DM04') : 'Không đổi được sau khi lập · tên và trạng thái dùng tự cập nhật sang DM04 khi lưu'}\n${GT.code}`}>
