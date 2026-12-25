@@ -1,0 +1,19 @@
+{
+  "name": "App cửa hàng",
+  "short_name": "Cửa hàng",
+  "description": "Xem tồn, nhập mua, nhận chuyển kho, giá bán, khuyến mại — dùng chung tài khoản và quyền với phần mềm kế toán",
+  "id": "/m/",
+  "start_url": "/m/",
+  "scope": "/m/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef1f7",
+  "theme_color": "#1d4fa8",
+  "lang": "vi",
+  "icons": [
+    { "src": "/m/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/m/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/m/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/m/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

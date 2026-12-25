@@ -4,15 +4,16 @@ id: sales.pos-store-day-realtime
 title: Store Day realtime — nhận chứng từ POS ngay ở ACC14, ghi sổ sau khi chốt ngày khớp
 intent: Chứng từ POS vào danh sách chờ ghi sổ ACC14 ngay khi phát sinh; kho, doanh thu, công nợ quản trị cập nhật ngay; cuối ngày Store Day kiểm khớp, cửa hàng trưởng đóng ngày và khoá tập chứng từ, Kernel mới ghi Nợ/Có hàng loạt.
 keywords: [Store Day, chốt ngày, BH31, ACC14, chờ ghi sổ, ghi sổ cuối ngày, cổng ghi sổ, POS, realtime]
-version: 0.4.0
+version: 0.6.0
 language: vi
 repo: hoanganh8389/open-ketoan
-commit: 39cafd35b7b954441fa34e985112edc4d45ef5ee
-updated: 2026-12-24
+commit: c58d6ed07bff496818f53ca296d159bad56af4ad
+updated: 2026-12-25
 origin: native
 spec: proposed
 implementation: partial
-verification: none
+verification: run
+runs: [20261224T091841182Z-8d04605096800be3, 20261225T013416138Z-019190344124babd, 20261225T013523150Z-827fd45088259cf1]
 acceptance: not-recorded
 sharing: repo
 related: []
@@ -37,6 +38,10 @@ Chứng từ POS vào danh sách chờ ghi sổ ACC14 ngay khi phát sinh; kho, 
 | R06 | Cổng chỉ chặn chứng từ nguồn POS (`pos:`) ở cửa hàng đã bật Store Day; tiền QR không chặn ở cổng, QR chưa báo có xử lý ở bước kiểm cuối ngày. Ngoài cổng, ghi ngay: đơn ghi nợ, thu nợ tại quầy (luôn, vẫn là nguồn của ngày khi kiểm); bill đến sau ngày đã đóng (kể cả đơn mất mạng gửi bù) ghi ngay, thêm lần kiểm mới và bắt đánh giá lại ngày đó; cửa hàng ngoại lệ ghi ngay nhưng vẫn đóng ngày để kiểm, không vào pilot (D-SDRT-1…4) | `docs/nghiem-thu/ban-hang/NT-BH-141-store-day-realtime.md` §2 |
 | R07 | Chặn theo cửa hàng × ngày kinh doanh; một Store Day lỗi không khoá cửa hàng khác (D-SDRT-5) | `docs/nghiem-thu/ban-hang/NT-BH-141-store-day-realtime.md` §2 |
 | R08 | Một cờ `bizcity.pos.posting_mode` = chốt ngày, không khoá thứ hai; cầu POS gửi ACC14 ngay bật cùng lúc POS đăng ký phạm vi với cổng BL-30, Kernel giữ `pending` + `SD-HOLD`; chưa đăng ký thì cổng không làm gì (D-SDRT-8) | `docs/dac-ta-nghiep-vu/chia-viec/store-day-rt-s0.md` §4 |
+| R09 | Chốt ngày POS: chỉ Kernel trả `posted` mới là Đã ghi sổ (`da-ghi`); `pending` → "Đã chuyển kế toán, chờ ghi sổ" (`da-chuyen`); `unchanged` hỏi lại Kernel (`LEDGER.get`). `pending` / `unchanged` không bao giờ là `posted`. Biên bản tách số đã ghi / chờ ghi; ngày còn chứng từ chờ là `cho-ghi-so` | `modules/pos/api/ghi-so.ts#chotNgay` |
+| R10 | Chứng từ `da-chuyen` không chặn ngày sau, không nộp lại khi chốt lại; tồn POS trừ nó tới khi Kernel có dòng sổ kho rồi thôi (không trừ hai lần); huỷ bill khi còn chờ ở kế toán → `huy`, tồn trả lại | `modules/pos/api/ghi-so.ts#luongCho` |
+| R11 | Kế toán ghi sổ ở ACC14 chứng từ `da-chuyen` (Kernel `posted` đúng phiên bản) ⇒ POS đối chiếu lười (`LEDGER.get`) khi đọc bảng / chi tiết ngày và đầu lần chốt: dòng thành `da-ghi` có `ghi_luc`, đơn / phiếu trả `posted`, biên bản cộng số đã ghi, đếm lại chờ ghi, hết chờ thì `cho-ghi-so` → `da-chot`. Kernel huỷ / lỗi: giữ `da-chuyen`, chỉ báo trạng thái sổ. Tồn chỉ trừ một lần | `modules/pos/api/ghi-so.ts#doiChieuDaChuyen` |
+| R12 | ACC14 thẻ **Chờ Store Day** chỉ đọc: chứng từ nguồn `pos` đang `pending` (tham số sẵn có của danh sách chứng từ), không chọn dòng, không nút định khoản; cột Trạng thái gắn nhãn Chờ Store Day cho chứng từ máy bán chờ hoặc bị cổng giữ (`SD-HOLD`) | `apps/web/src/features/documents/store-day.ts#laChoStoreDay` |
 
 ## Quyết định
 
@@ -47,12 +52,21 @@ Võ Hoàng tự quyết định ngày 24/12/2026 (sếp hoanganh8389 giao xử l
 - Q01 → **D-SDRT-3** (sửa 24/12/2026, theo `docs/dac-ta-nghiep-vu/van-hanh-chuoi/BL-30-CONG-GHI-SO.md` §3 G6 và `docs/dac-ta-nghiep-vu/van-hanh-chuoi/STORE-DAY.md` §7 dòng 10): cửa hàng trong `bizcity.pos.posting_now_shops` ghi ngay, không qua lần chuyển, nhưng **vẫn phải đóng ngày để kiểm**, không vào pilot; `bizcity.pos.posting_mode = ngay` nằm ngoài phạm vi (một cờ, D-SDRT-8). Võ Hoàng quyết định theo chốt của chủ dự án, ngày 24/12/2026; lần đầu chốt khác, đã sửa cùng ngày.
 - Q04 → **D-SDRT-4** (sửa 24/12/2026, theo `docs/dac-ta-nghiep-vu/van-hanh-chuoi/BL-30-CONG-GHI-SO.md` §3 và `docs/dac-ta-nghiep-vu/van-hanh-chuoi/STORE-DAY.md` §7 dòng 6): cổng chỉ chặn chứng từ nguồn POS (`pos:`) ở cửa hàng đã bật Store Day; **tiền QR không chặn ở cổng** (cổng không đọc QR), QR chưa báo có xử lý ở bước kiểm cuối ngày. Ngoài: phiếu kho, chuyển kho, kiểm kê; mua hàng; phiếu bán nhập tay (giai đoạn đầu). Võ Hoàng quyết định theo chốt của chủ dự án, ngày 24/12/2026; lần đầu chốt khác, đã sửa cùng ngày.
 - Q02 → **D-SDRT-5**: chặn theo cửa hàng × ngày kinh doanh (`StoreDayRef`), không theo cả đơn vị.
+- Q03 (phần còn lại) → **D-SDRT-7** (chữ chốt S0 §4, PR #2637): tên trạng thái POS khi Kernel trả `pending` là **"Đã chuyển kế toán, chờ ghi sổ"** (`da-chuyen`); chỉ `posted` là `da-ghi`; `unchanged` hỏi lại Kernel. Võ Hoàng tự quyết định (sếp giao). <!-- [2026-12-24 05:20 PM Võ Hoàng] STORE-DAY-RT — chuyển phần còn mở của Q03 sang Quyết định (D-SDRT-7), thêm R09 R10, phiên bản 0.4.0 (gộp với 0.3.0 của D-SDRT-8) (đóng góp) -->
 - Q03 (một phần) → **D-SDRT-6**: lane 2 làm trước giao diện chỉ đọc ACC14, sửa lỗi `chotNgay` coi `pending` là `da-ghi`, cầu POS gửi sang ACC14 ở trạng thái chờ; luồng mới chỉ bật theo cửa hàng sau khi Lane 1 có cổng ở Kernel; cổng ở Kernel vẫn do Lane 1 làm. Bước 2 (cầu POS gửi ACC14 ngay) chờ API đăng ký phạm vi của cổng BL-30 (D-SDRT-8).
 - **D-SDRT-8** (bật / tắt): một cờ `bizcity.pos.posting_mode` = chốt ngày, không thêm khoá thứ hai; bước 2 bật cùng lúc POS đăng ký phạm vi với cổng BL-30 của Lane 1 (Kernel giữ `pending` + `SD-HOLD`; chưa đăng ký thì cổng không làm gì). Võ Hoàng quyết định theo chốt của chủ dự án, ngày 24/12/2026.
+- Q05 → **D-SDRT-9**: kế toán huỷ ở ACC14 một chứng từ POS đang `da-chuyen` — trước mắt POS giữ nguyên (không tự huỷ bill, tồn vẫn trừ), trường hợp này vào danh sách lệch ở bước kiểm cuối ngày (mục cảnh báo `ke-toan-huy`, lưu vào biên bản) để cửa hàng xử lý; khi có cổng BL-30 thì chặn huỷ chứng từ POS ở ACC14, bắt huỷ từ POS (Lane 1). Võ Hoàng tự quyết 25/12/2026, theo phân công sếp giao BH31. <!-- [2026-12-25 09:29 AM Võ Hoàng] BH31 — Q05 → D-SDRT-9 (đóng góp) -->
 
 ## Chưa quyết
 
-- Q03 (thu hẹp) Tên trạng thái POS khi Kernel trả `pending` trong lúc chưa có cổng (đề xuất "đã chuyển kế toán, chờ ghi sổ"; chỉ `posted` là `da-ghi`; `unchanged` hỏi lại Kernel). Chốt trong PR code sửa lỗi.
+- (không còn câu mở của bước 3)
+
+
+## Màn và mockup
+
+- **BH31 Chốt ngày** (có mã): cột Chờ kế toán / Đã ghi, trạng thái ngày Chờ kế toán ghi sổ; chứng từ `da-chuyen` mà kế toán huỷ / ghi lỗi ở ACC14 thì cột Lỗi ghi rõ — `modules/pos/web/screens/ChotNgayPage.tsx`.
+- **ACC14 Chứng từ chờ vào sổ** (có mã): thẻ Chờ Store Day (chỉ đọc), nhãn Chờ Store Day ở cột Trạng thái — `apps/web/src/features/documents/DocumentsPage.tsx`.
+- Chưa có: ba trục trạng thái ở ACC14 (D-SDRT-6) — chờ cầu POS (bước 2).
 
 ## Ghi công
 
@@ -63,7 +77,10 @@ Võ Hoàng tự quyết định ngày 24/12/2026 (sếp hoanganh8389 giao xử l
 - 2026-12-24: tạo nháp (native) cùng bản đồ S0 @d65170e1a; chưa có mã thực thi cổng, chưa nghiệm thu.
 - 2026-12-24: 0.2.0 (EVOLVE) — chốt D-SDRT-1…6, thêm phiếu NT-BH-141; chưa có mã, chưa nghiệm thu.
 - 2026-12-24: 0.3.0 (EVOLVE) — sửa D-SDRT-2 cho khớp chốt của chủ dự án (bill đến muộn ghi ngay + kiểm lại), thêm R08 / D-SDRT-8 (một cờ, bước 2 chờ API đăng ký BL-30).
+- 2026-12-24: 0.4.0 (EVOLVE) — bước 1 có mã @1ffc22cd8: D-SDRT-7, R09, R10; test `apps/api/test/bh31-store-day-rt-b1.test.ts` (run xanh `20261224T091841182Z-8d04605096800be3`). Cổng Kernel, cầu POS, ACC14 chưa có.
 - 2026-12-24: 0.4.0 (EVOLVE) — sửa D-SDRT-1 (luôn ghi ngay), D-SDRT-3 (cửa hàng ngoại lệ vẫn đóng ngày để kiểm), D-SDRT-4 (QR không chặn ở cổng), R06 cho khớp chốt của chủ dự án.
+- 2026-12-25: 0.5.0 (EVOLVE) — bước 3 có mã @c58d6ed07: R11 (đồng bộ `da-chuyen` → `da-ghi` khi kế toán ghi ở ACC14), R12 (ACC14 thẻ Chờ Store Day chỉ đọc); test `apps/api/test/bh31-store-day-rt-b3.test.ts`, `apps/web/src/features/documents/bh31-store-day-rt-b3.test.ts` (run xanh `20261225T013416138Z-019190344124babd`, `20261225T013523150Z-827fd45088259cf1`; PR #2724); thêm Q05 (kế toán huỷ ở ACC14). <!-- [2026-12-25 08:27 AM Võ Hoàng] BH31 — bước 3: 0.5.0 (đóng góp) -->
+- 2026-12-25: 0.6.0 (EVOLVE) — Q05 → D-SDRT-9 (báo lệch cuối ngày khi kế toán huỷ ở ACC14 chứng từ `da-chuyen`, sau chặn ở cổng BL-30); mã @425bed913 chưa vào dev; test BH31-B3-e (run xanh `20261225T022420943Z-8f69ac386428c364`). <!-- [2026-12-25 09:29 AM Võ Hoàng] BH31 — 0.6.0 (đóng góp) -->
 
 ## Nguồn
 
@@ -72,3 +89,6 @@ Võ Hoàng tự quyết định ngày 24/12/2026 (sếp hoanganh8389 giao xử l
 - `docs/nghiem-thu/ban-hang/NT-BH-141-store-day-realtime.md`
 - `docs/dac-ta-nghiep-vu/van-hanh-chuoi/BL-30-CONG-GHI-SO.md`
 - `docs/dac-ta-nghiep-vu/van-hanh-chuoi/STORE-DAY.md`
+- `apps/api/test/bh31-store-day-rt-b1.test.ts`
+- `apps/api/test/bh31-store-day-rt-b3.test.ts`
+- `apps/web/src/features/documents/store-day.ts`

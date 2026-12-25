@@ -274,7 +274,7 @@
       "scope": "tenant",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Võ Hoàng"
       },
       "permissions": [
         {
@@ -283,6 +283,13 @@
           "label": "Website báo kết quả phát hành hoá đơn đơn chờ (NT-BH-110) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
           "risk": "low",
           "note": "Khoá cài đặt website báo kết quả phát hành hoá đơn — không gán cho người dùng."
+        },
+        {
+          "key": "pos:settings-read",
+          "action": "settings-read",
+          "label": "Website đọc cài đặt bán hàng an toàn (NT-BH-139: hạn trả, trả khác shop, công tắc tính năng máy bán) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
+          "risk": "low",
+          "note": "Khoá cài đặt website đọc 11 khoá cài đặt bán hàng an toàn cho cầu nối — không gán cho người dùng."
         }
       ]
     }

@@ -176,6 +176,8 @@ export type ComputeInput = {
 /** Mã phần thưởng của dòng quà đổi điểm (giftKey `lp:<mã>`), không phải thì null. */
 export const loyaltyGiftIndex = (l: { isGift?: boolean; giftKey?: string }) => (l.isGift && l.giftKey?.startsWith('lp:') ? l.giftKey.slice(3) : null);
 
+const r4 = (n: number) => Math.round(n * 10_000) / 10_000;
+
 const fail = (kind: OrderProblem['kind'], reason: string, message: string, details?: unknown): { problem: OrderProblem } => ({ problem: { kind, reason, message, details } });
 
 /** Mã voucher khách nhập (promotionSelections kind coupon), viết hoa, bỏ trùng. */
@@ -261,7 +263,8 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
       const idx = loyaltyGiftIndex(l.draft);
       if (!idx) return false;
       const r = gifts.get(idx);
-      return !r || r.sku !== l.item.sku || r.quantity !== l.draft.unitQty * l.unitRatio;
+      // [2026-12-24 02:50 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: so số lượng theo r4 (0,3 × 1000 không lệch dấu phẩy động) (đóng góp)
+      return !r || r.sku !== l.item.sku || r4(r.quantity) !== r4(l.draft.unitQty * l.unitRatio);
     });
     const missing = [...gifts.entries()].filter(([idx]) => !lines.some((l) => loyaltyGiftIndex(l.draft) === idx));
     if (wrong.length || missing.length) {

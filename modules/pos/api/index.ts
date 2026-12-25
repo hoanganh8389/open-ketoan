@@ -5,6 +5,7 @@ import adminDashboard from './actions/admin-dashboard.js';
 import adminOrders from './actions/admin-orders.js';
 import adminReturns from './actions/admin-returns.js';
 import adminSettings from './actions/admin-settings.js';
+import saleSettingsRead from './actions/sale-settings-read.js'; // [2026-12-23 11:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-139: đọc hẹp cài đặt bán hàng cho website (đóng góp)
 import adminShiftJournal from './actions/admin-shift-journal.js';
 import adminShifts from './actions/admin-shifts.js';
 // [2026-12-24 05:06 AM Nguyễn Văn Thủy] BL-07 — đối chiếu ca với phiếu nộp, ghi số thực nhận (đóng góp)
@@ -144,7 +145,7 @@ export default defineModule({
     returnCreate, returnList, exchangeCreate, customerSearch, customerLookup, customerOrders,
     catalogSnapshot, catalogSearch, catalogBarcode, stockGet,
     shiftCurrent, shiftOpen, shiftClose, reportOrders, reportDashboard,
-    adminOrders, adminReturns, adminShifts, adminDashboard, adminSettings, adminShiftJournal, dataCompleteness, adminShiftReconcile, adminShiftDepositReceive,
+    adminOrders, adminReturns, adminShifts, adminDashboard, adminSettings, saleSettingsRead, adminShiftJournal, dataCompleteness, adminShiftReconcile, adminShiftDepositReceive,
     orderQrConfirm, orderQrRenew, customerDebt, customerDebtCollect, orderInvoiceBuyer, orderMoveToZ, stockAll, stockOthers,
     deliveryList, deliveryUpdate,
     promoDraftList, promoDraftGet, promoDraftCreate, promoDraftUpdate, promoDraftOverlaps, promoDraftApprove, promoDraftPublished, promoDraftReject, promoDraftImport, promoStopLog, promoQuota, promoReport, promoReportOrders,
