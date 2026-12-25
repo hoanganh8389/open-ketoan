@@ -47,6 +47,7 @@
     "stock_surplus": "3381",
     "stock_shortage": "1381",
     "cash_in_transit": "11319",
+    "bank_fee": "64275",
     "revenue": "51111",
     "sales_return": "52131",
     "cogs": "6321",

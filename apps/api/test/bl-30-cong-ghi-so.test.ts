@@ -138,13 +138,13 @@ describe('BL-30 đóng ngày → chuyển sổ', () => {
     const thuKho = await nguoiDuyet(A, 'viewer');
     const c = await close(thuKho, 0);
     expect(c.status).toBe(403);
-    // Câu từ chối nêu quyền: ca [lỗ còn] ngay dưới (lõi có open-silk #965 mới đạt)
+    // Câu từ chối nêu quyền: ca ngay dưới (lõi 0.9.14 có open-silk #965)
     expect((await view(A)).state).toBe('chua-dong');
   });
 
   // [2026-12-24 11:10 PM Johnny Chu - Chu Hoàng Anh] BL-30-SB — L1-C23 phần câu từ chối: open-silk #965 (L-243) đã merge nhưng chưa có trong bản lõi đang ghim (0.9.13 cũng chưa có).
-  // Khi nâng lõi lên bản có #965 thì it.fails này hỏng: đổi it.fails thành it.
-  it.fails('L1-C23 [lỗ còn] U30-10 câu từ chối đóng ngày nêu đúng quyền còn thiếu (pos:close-day) — chờ lõi có open-silk #965', async () => {
+  // [2026-12-25 09:37 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.14 — lõi 0.9.14 có open-silk #965: it.fails thành it.
+  it('L1-C23 U30-10 câu từ chối đóng ngày nêu đúng quyền còn thiếu (pos:close-day)', async () => {
     const thuKho = await nguoiDuyet(A, 'viewer');
     const c = await close(thuKho, 0);
     expect(c.status).toBe(403);
