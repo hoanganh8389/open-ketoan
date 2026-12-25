@@ -1,17 +1,30 @@
 # Đơn online (BH30)
 <!-- [2026-12-21 05:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: hướng dẫn màn Đơn online ở kế toán (đóng góp) -->
+<!-- [2026-12-25 10:05 AM Võ Hoàng] NGHIEM-THU — NT-BH-146 / 147: fanpage / nhân viên trực ở cột Nguồn; thẻ Chờ chia, Chia / Chuyển cửa hàng (đóng góp) -->
 
-Màn này chỉ có số khi **BH17 Cài đặt bán hàng → Tính năng máy bán → "Đơn online"** đang bật. Màn **chỉ để xem**: đổi trạng thái, huỷ, hoàn tất đơn vẫn làm ở tab Đơn online của máy bán.
+Màn này chỉ có số khi **BH17 Cài đặt bán hàng → Tính năng máy bán → "Đơn online"** đang bật. Màn **chỉ để xem** (trừ việc chia đơn của người điều phối, xem dưới): đổi trạng thái, huỷ, hoàn tất đơn vẫn làm ở tab Đơn online của máy bán.
 
 Khác tab Đơn online của máy bán (chỉ thấy cửa hàng đang mở máy, mặc định đơn còn mở), màn này thấy đơn của **mọi cửa hàng**, mọi trạng thái. Dùng để đếm, tra cứu và đối chiếu với số bên bot báo.
 
 ## Cách dùng
 
 1. Chọn **khoảng ngày lập đơn** (mặc định hôm nay, tối đa 31 ngày) và **chi nhánh** (để trống = mọi cửa hàng bạn được xem).
-2. Dải nút dưới thanh công cụ đếm số đơn theo trạng thái: **Tất cả · Đang mở · Mới · Đã xác nhận · Đang giao · Hoàn tất · Đã huỷ**. Bấm một nút để lọc.
+2. Dải nút dưới thanh công cụ đếm số đơn theo trạng thái: **Tất cả · Đang mở · Chờ chia · Mới · Đã xác nhận · Đang giao · Hoàn tất · Đã huỷ**. Bấm một nút để lọc.
 3. Nút **Bộ lọc**: lọc thêm theo nguồn (FB, ZALO, tay…) hoặc tìm theo mã OL, SĐT, tên khách, mã bên bot.
 4. Bấm đúp một dòng (hoặc tích một dòng rồi bấm **Xem chi tiết**) để xem dòng hàng, phí ship, báo chuyển khoản, nhật ký, hội thoại, khiếu nại và yêu cầu của khách.
 5. Nút **Xuất Excel** trên thanh xuất đúng các dòng đang lọc.
+
+## Chia đơn (người điều phối)
+
+Bot có thể gửi đơn vào hàng đợi **Chờ chia** thay vì gửi thẳng cho một cửa hàng. Đơn chờ chia chưa hiện ở máy bán nào.
+
+1. Tài khoản cần quyền **Điều phối đơn online** (`pos:online-dispatch`) kèm `pos:report`. Gán ở màn phân quyền.
+2. Đầu màn có thẻ **Chờ chia (N)**: đơn cũ hiện trước, kèm khách, địa chỉ, hàng, fanpage / nhân viên trực page và cửa hàng bot đã báo giá.
+3. Tích một đơn rồi bấm **Chia cho cửa hàng** (hoặc bấm đúp dòng). Chọn cửa hàng, ghi chú nếu cần, bấm **Chia đơn**. Máy bán của cửa hàng đó thấy đơn ngay lần tải sau; bot được báo để nhắn khách.
+4. Đơn **Mới / Đã xác nhận** đã ở một cửa hàng: mở chi tiết, bấm **Chuyển cửa hàng** để đưa sang cửa hàng khác. Đơn đang giao hoặc đã đóng thì không chuyển được.
+5. Tài khoản bị giới hạn chi nhánh chỉ chia được cho cửa hàng trong phạm vi.
+
+Cột **Nguồn** ghi kênh, fanpage và nhân viên trực page (nếu bot gửi), ví dụ "FB · Sữa Mẹ Bé · Lan". Ô tìm tìm được theo tên fanpage và nhân viên.
 
 ## Đối chiếu với bot
 

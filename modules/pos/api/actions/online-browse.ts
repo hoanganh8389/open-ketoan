@@ -5,10 +5,11 @@
  * - POST /online-orders/reconcile { refs } — đối chiếu tối đa 500 mã OL / mã bên bot với đơn trong kế toán (POST chỉ vì danh sách dài);
  * - GET  /online-orders/browse/:id?branchCodes — chi tiết một đơn (dòng hàng, nhật ký, hội thoại, khiếu nại, yêu cầu); đơn ngoài phạm vi → 403.
  */
+// [2026-12-25 09:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-147: hàng đợi Chờ chia + chia / chuyển cửa hàng — quyền pos:online-dispatch (người điều phối); bộ lọc `waiting` (đóng góp)
 // [2026-12-21 04:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: action đọc màn BH30 Đơn online ở kế toán (đóng góp)
-import { defineAction, z } from '@bizcity/module-sdk';
+import { Errors, defineAction, workspaceWhere, z, type ActionContext } from '@bizcity/module-sdk';
 import { BROWSE_MAX_SIZE, RECONCILE_MAX, browseOnline, checkBrowseRange, reconcileOnline, scopeOf, splitCodes, viewOnline } from '../online-browse.js';
-import { ONLINE_STATUSES } from '../online-orders.js';
+import { ONLINE_STATUSES, assignOnline, onlineDetail, queueOnline } from '../online-orders.js';
 import { todayVn } from '../read.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
@@ -19,7 +20,7 @@ export const onlineBrowse = defineAction({
   errors: ['VALIDATION_ERROR', 'FORBIDDEN'],
   input: z.object({
     from: day.optional(), to: day.optional(), branchCodes: z.string().trim().max(4000).optional(),
-    status: z.enum(['any', 'open', ...ONLINE_STATUSES]).default('any'), source: z.string().trim().max(40).optional(), q: z.string().trim().max(100).optional(),
+    status: z.enum(['any', 'open', 'waiting', ...ONLINE_STATUSES]).default('any'), source: z.string().trim().max(40).optional(), q: z.string().trim().max(100).optional(),
     page: z.coerce.number().int().min(1).max(10_000).default(1), size: z.coerce.number().int().min(1).max(BROWSE_MAX_SIZE).default(500),
   }),
   output: z.array(z.record(z.string(), z.unknown())),
@@ -56,4 +57,57 @@ export const onlineView = defineAction({
   handler: async (ctx, { id }) => ctx.data.module((tx) => viewOnline(ctx, tx, id)),
 });
 
-export default [onlineBrowse, onlineReconcile, onlineView];
+const DISPATCH = 'pos:online-dispatch' as const;
+
+/**
+ * Ghế (SC-ACT-3, STD-ACT-11): action ghi mới khai `seat: 'optional'` và gọi `workspaceWhere`. Lõi lọc nơi theo id chi nhánh, module chỉ giữ mã
+ * (bizcity_read.branches không có id) nên chưa đặt `where` vào truy vấn được; chặn người không có ghế nào làm được việc này, còn nơi ghi theo mã
+ * vẫn do hook quyen-chi-nhanh (branchOf) / allowedBranch giữ như mọi action đơn online khác.
+ */
+export async function seatReaches(ctx: ActionContext, permission: `${string}:${string}`): Promise<void> {
+  const w = await workspaceWhere(ctx, permission, { branch: 'branch_id' });
+  if (w.empty) throw Errors.forbidden(`Bạn không có ghế nào làm được việc này (${permission})`);
+}
+
+/** Báo ra ngoài như các việc shop (bot nhận `assigned` qua webhook / "có gì mới"). */
+async function emitAssigned(ctx: ActionContext, d: { id: string; code: string; externalRef: string | null; status: string; statusLabel: string; branchCode: string; events: { id: number; kind: string }[] }) {
+  const last = d.events[d.events.length - 1];
+  await ctx.events.emit('pos.online.updated', { onlineId: d.id, code: d.code, externalRef: d.externalRef, branchCode: d.branchCode, status: d.status, statusLabel: d.statusLabel, kind: last?.kind ?? '', eventId: last?.id ?? 0 },
+    { subject: `pos.online:${d.id}`, dedupeKey: `pos.online.updated:${d.id}:${last?.id ?? 0}` });
+}
+
+export const onlineQueue = defineAction({
+  id: 'pos.online.queue', title: 'Đơn online Chờ chia (người điều phối)', tags: ['Bán hàng'],
+  permission: DISPATCH, effect: 'read', idempotency: 'none', errors: ['VALIDATION_ERROR', 'FORBIDDEN'],
+  input: z.object({ q: z.string().trim().max(100).optional() }),
+  output: z.array(z.record(z.string(), z.unknown())),
+  expose: { http: { method: 'GET', path: '/online-orders/queue' }, mcp: false, ai: 'read' },
+  handler: async (ctx, i) => {
+    const items = await ctx.data.module((tx) => queueOnline(tx, i.q));
+    ctx.meta('waiting', items.length);
+    return items;
+  },
+});
+
+export const onlineAssign = defineAction({
+  id: 'pos.online.assign', title: 'Chia đơn online cho cửa hàng / chuyển cửa hàng (người điều phối)', tags: ['Bán hàng'],
+  permission: DISPATCH, effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'required',
+  errors: ['VALIDATION_ERROR', 'FORBIDDEN', 'NOT_FOUND', 'CONFLICT'],
+  // `branchCode`: tên lõi nhận trong thân lệnh (quyen-chi-nhanh.ts maTrongThan) — người bị giới hạn chi nhánh chỉ chia được cho cửa hàng trong phạm vi.
+  input: z.object({ id: z.string().trim().min(1).max(100), branchCode: z.string().trim().min(1, 'Chọn cửa hàng').max(32), note: z.string().trim().max(500).default('') }),
+  output: z.record(z.string(), z.unknown()),
+  expose: { http: { method: 'POST', path: '/online-orders/:id/assign' }, mcp: false, ai: 'deny' },
+  branchOf: async (_ctx, i) => i.branchCode,
+  evidence: { objectType: 'pos.online-order', objectId: (i) => i.id },
+  handler: async (ctx, { id, branchCode: branch, note }) => {
+    await seatReaches(ctx, DISPATCH);
+    const r = await ctx.data.module(async (tx) => {
+      const w = await assignOnline(tx, ctx, id, branch, note);
+      return { applied: w.applied, message: w.message, order: await onlineDetail(tx, w.order.id) };
+    });
+    if (r.applied) await emitAssigned(ctx, r.order);
+    return r;
+  },
+});
+
+export default [onlineBrowse, onlineReconcile, onlineView, onlineQueue, onlineAssign];

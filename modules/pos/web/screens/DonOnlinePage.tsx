@@ -3,16 +3,18 @@
  * trạng thái, mở chi tiết, đối chiếu danh sách mã bên bot gửi về. Chỉ xem: đổi trạng thái / huỷ / hoàn tất vẫn ở máy bán.
  * API: GET /online-orders/browse (branchCodes do lõi ép theo phạm vi chi nhánh), GET /online-orders/browse/:id, POST /online-orders/reconcile.
  */
+// [2026-12-25 09:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-146 / 147: cột Nguồn ghi fanpage / nhân viên trực; thẻ Chờ chia + Chia / Chuyển cửa hàng cho người có quyền pos:online-dispatch (đóng góp)
 // [2026-12-21 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: màn BH30 Đơn online ở kế toán (đóng góp)
 import { useState } from 'react';
 import {
-  DataGrid, ErrorBox, Field, Loading, Modal, Money, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useChonDong, useMutation, useNutBang, useQuery, useT, type GridColumn,
+  DataGrid, ErrorBox, Field, Loading, Modal, Money, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useMutation, useNutBang, useQuery, useQueryClient, useT, type GridColumn,
 } from '@ketoan/ui-kit';
 import { M, vnToday } from '../lib';
 
 const STATUSES = ['new', 'confirmed', 'shipping', 'done', 'cancelled'] as const;
 type Status = (typeof STATUSES)[number];
-type Filter = 'any' | 'open' | Status;
+type Filter = 'any' | 'open' | 'waiting' | Status;
+const DISPATCH = 'pos:online-dispatch';
 
 type Line = { sku: string; name: string; unitName: string; qty: number; price: number };
 type Order = {
@@ -20,8 +22,11 @@ type Order = {
   shipFee: number; lines: Line[]; status: Status; cancelKind: 'customer' | 'bom' | 'shop' | null; cancelReason: string | null; orderCode: string | null;
   createdAt: string; createdByName: string | null; appointmentAt: string | null; openRequests: number; openComplaints: number; itemCount: number; goodsTotal: number;
   paymentNotice: { amount?: number; transactionRef?: string } | null;
+  waiting?: boolean; pageName?: string | null; agentName?: string | null; quoteBranch?: string | null; assignedAt?: string | null; assignedByName?: string | null;
 };
-type Meta = { total: number; listed: number; byStatus: Record<Status, number>; byBranch: Record<string, number>; sources: string[]; size: number };
+/** Nguồn + fanpage + nhân viên trực page: "FB · Page X · Lan". */
+const sourceText = (o: Pick<Order, 'source' | 'pageName' | 'agentName'>) => [o.source, o.pageName, o.agentName].filter(Boolean).join(' · ');
+type Meta = { total: number; listed: number; waiting?: number; byStatus: Record<Status, number>; byBranch: Record<string, number>; sources: string[]; size: number };
 type Detail = Order & {
   events: { id: number; kind: string; side: string; actorName: string | null; at: string }[];
   messages: { id: string; sender: string; text: string; file?: { fileName: string | null } }[];
@@ -45,6 +50,9 @@ export function DonOnlinePage() {
   const [loc, setLoc] = useState<Loc>(LOC0);
   const [cur, setCur] = useState<Order | null>(null);
   const [doiChieu, setDoiChieu] = useState(false);
+  const [chia, setChia] = useState<Order | null>(null);
+  const can = useCan();
+  const dieuPhoi = can(DISPATCH);
   const nb = useNutBang();
   const bl = useBoLoc<Loc>(loc, setLoc, LOC0);
   const qs = new URLSearchParams({ from: ky.from, to: ky.to, status: loc.status, ...(branches ? { branchCodes: branches } : {}), ...(loc.source ? { source: loc.source } : {}), ...(loc.q ? { q: loc.q } : {}) });
@@ -60,8 +68,8 @@ export function DonOnlinePage() {
   const cols: GridColumn<Order>[] = [
     { key: 'code', header: t('pos:ol.c_code'), type: 'code', width: 120 },
     { key: 'createdAt', header: t('pos:ol.c_created'), type: 'datetime', width: 135 },
-    { key: 'branchCode', header: t('pos:ol.c_branch'), type: 'code', width: 90 },
-    { key: 'source', header: t('pos:ol.c_source'), type: 'code', width: 80 },
+    { key: 'branchCode', header: t('pos:ol.c_branch'), type: 'code', width: 90, value: (o) => (o.waiting ? t('pos:ol.waiting') : o.branchCode) },
+    { key: 'source', header: t('pos:ol.c_source'), width: 150, value: sourceText },
     { key: 'externalRef', header: t('pos:ol.c_ext'), type: 'code', width: 120 },
     { key: 'customerName', header: t('pos:ol.c_customer'), width: 150 },
     { key: 'phone', header: t('pos:ol.c_phone'), type: 'code', width: 105 },
@@ -74,10 +82,13 @@ export function DonOnlinePage() {
     { key: 'attention', header: t('pos:ol.c_attention'), title: t('pos:ol.c_attention_tip'), type: 'number', width: 80, value: (o) => o.openRequests + o.openComplaints },
     { key: 'cancelReason', header: t('pos:ol.c_cancel'), width: 180, value: (o) => (o.cancelKind ? `${t(`pos:ol.ck_${o.cancelKind}`)} — ${o.cancelReason ?? ''}` : '') },
   ];
-  const dem = (s: Filter) => (!meta ? 0 : s === 'any' ? meta.total : s === 'open' ? meta.byStatus.new + meta.byStatus.confirmed + meta.byStatus.shipping : meta.byStatus[s]);
+  const dem = (s: Filter) => (!meta ? 0 : s === 'any' ? meta.total : s === 'open' ? meta.byStatus.new + meta.byStatus.confirmed + meta.byStatus.shipping
+    : s === 'waiting' ? meta.waiting ?? 0 : meta.byStatus[s]);
+  const LOCS: Filter[] = ['any', 'open', 'waiting', ...STATUSES];
   return (
     <>
       <PageHeader helpKey="pos-don-online" title={t('pos:menu.don_online')} code="BH30" subtitle={t('pos:ol.subtitle')} />
+      {dieuPhoi && <HangCho onAssign={setChia} />}
       <div className="card">
         <ThanhDanhSach huongDan="pos-don-online" lamMoi={() => void q.refetch()} bang={nb}
           ky={{ from: ky.from, to: ky.to, onChange: (from, to) => setKy({ from, to }) }}
@@ -86,7 +97,7 @@ export function DonOnlinePage() {
           boLoc={bl.boLoc(<>
             <label className="rp-field"><span>{t('pos:ol.f_status')}</span>
               <select className="input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value as Filter)}>
-                {(['any', 'open', ...STATUSES] as Filter[]).map((s) => <option key={s} value={s}>{st(s)}</option>)}
+                {LOCS.map((s) => <option key={s} value={s}>{st(s)}</option>)}
               </select>
             </label>
             <label className="rp-field"><span>{t('pos:ol.f_source')}</span>
@@ -103,7 +114,7 @@ export function DonOnlinePage() {
             <button type="button" className="btn btn-sm" disabled={!mot} title={t('pos:ol.view_tip')} onClick={() => mot && setCur(mot)}>{t('pos:ol.view')}</button>
           ) }} />
         <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '6px 0' }}>
-          {(['any', 'open', ...STATUSES] as Filter[]).map((s) => (
+          {LOCS.map((s) => (
             <button key={s} type="button" className={`btn btn-sm${loc.status === s ? ' btn-primary' : ''}`} title={t('pos:ol.count_tip')} onClick={() => setLoc({ ...loc, status: s })}>
               {st(s)} <b>{dem(s)}</b>
             </button>
@@ -116,13 +127,91 @@ export function DonOnlinePage() {
             onRowDoubleClick={setCur} emptyText={t('pos:ol.empty')} />
         )}
       </div>
-      {cur && <ChiTiet id={cur.id} onClose={() => setCur(null)} />}
+      {cur && <ChiTiet id={cur.id} onClose={() => setCur(null)} onMove={dieuPhoi ? (o) => { setCur(null); setChia(o); } : undefined} />}
       {doiChieu && <DoiChieu onClose={() => setDoiChieu(false)} />}
+      {chia && <ChiaDon order={chia} onClose={() => setChia(null)} />}
     </>
   );
 }
 
-function ChiTiet({ id, onClose }: { id: string; onClose: () => void }) {
+/** Thẻ Chờ chia (người có quyền điều phối): đơn bot gửi vào hàng đợi, cũ trước; chọn một đơn → Chia cho cửa hàng. */
+function HangCho({ onAssign }: { onAssign: (o: Order) => void }) {
+  const { t } = useT();
+  const api = useApi();
+  const q = useQuery({ queryKey: ['pos-online-queue'], queryFn: () => api.get<Order[]>(`${M}/online-orders/queue`), refetchInterval: 30_000 });
+  const rows = q.data ?? [];
+  const ch = useChonDong(rows, (o) => o.id);
+  const mot = ch.so === 1 ? ch.daChon[0]! : null;
+  const cols: GridColumn<Order>[] = [
+    { key: 'code', header: t('pos:ol.c_code'), type: 'code', width: 120 },
+    { key: 'createdAt', header: t('pos:ol.c_created'), type: 'datetime', width: 135 },
+    { key: 'source', header: t('pos:ol.c_source'), width: 170, value: sourceText },
+    { key: 'customerName', header: t('pos:ol.c_customer'), width: 150 },
+    { key: 'phone', header: t('pos:ol.c_phone'), type: 'code', width: 105 },
+    { key: 'address', header: t('pos:ol.d_address'), width: 220 },
+    { key: 'lines', header: t('pos:ol.d_lines'), width: 260, value: (o) => o.lines.map((l) => `${l.name || l.sku} × ${l.qty}`).join('; ') },
+    { key: 'goodsTotal', header: t('pos:ol.c_goods'), type: 'money', width: 105, value: (o) => o.lines.reduce((s, l) => s + Number(l.qty) * Number(l.price ?? 0), 0) },
+    { key: 'quoteBranch', header: t('pos:ol.d_quote_branch'), type: 'code', width: 110 },
+  ];
+  return (
+    <div className="card">
+      <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 6 }}>
+        <b>{t('pos:ol.q_title', { n: rows.length })}</b>
+        <span className="muted">{t('pos:ol.q_hint')}</span>
+        <span style={{ flex: 1 }} />
+        <button type="button" className="btn btn-sm btn-primary" disabled={!mot} title={t('pos:ol.assign_tip')} onClick={() => mot && onAssign(mot)}>{t('pos:ol.assign')}</button>
+      </div>
+      {q.error ? <ErrorBox error={errorText(q.error)} /> : null}
+      {q.isLoading ? <Loading /> : (
+        <DataGrid gon rows={rows} columns={[ch.cot, ...cols]} rowKey={(o) => o.id} storageKey="pos.don-online.cho-chia" onRowDoubleClick={onAssign} emptyText={t('pos:ol.q_empty')} />
+      )}
+    </div>
+  );
+}
+
+/** Chia / chuyển một đơn cho cửa hàng: chọn cửa hàng + ghi chú → POST /online-orders/:id/assign { branchCode, note }. */
+function ChiaDon({ order, onClose }: { order: Order; onClose: () => void }) {
+  const { t } = useT();
+  const api = useApi();
+  const qc = useQueryClient();
+  const [branch, setBranch] = useState('');
+  const [note, setNote] = useState('');
+  const brQ = useQuery({ queryKey: ['pos-admin', 'branches'], queryFn: () => api.get<{ code: string; name: string; isActive?: boolean }[]>('/api/v1/branches'), staleTime: 300_000 });
+  const run = useMutation({
+    mutationFn: () => api.post<{ applied: boolean; message: string }>(`${M}/online-orders/${encodeURIComponent(order.id)}/assign`, { branchCode: branch, note: note.trim() }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['pos-online-queue'] });
+      void qc.invalidateQueries({ queryKey: ['pos-online-browse'] });
+      void qc.invalidateQueries({ queryKey: ['pos-online-view'] });
+    },
+  });
+  const branches = (brQ.data ?? []).filter((b) => b.isActive !== false && b.code !== order.branchCode);
+  return (
+    <Modal title={t('pos:ol.a_title', { code: order.code })} onClose={onClose}>
+      <div style={{ display: 'grid', gap: 8, width: '100%', minWidth: 'min(520px, 80vw)' }}>
+        <div className="muted">{[order.customerName, order.phone, order.address].filter(Boolean).join(' · ')}</div>
+        <div className="muted">{order.lines.map((l) => `${l.name || l.sku} × ${l.qty}`).join('; ')}</div>
+        <Field label={t('pos:ol.a_branch')}>
+          <select className="input" value={branch} onChange={(e) => setBranch(e.target.value)} aria-label={t('pos:ol.a_branch')}>
+            <option value="">{t('pos:ol.a_pick')}</option>
+            {branches.map((b) => <option key={b.code} value={b.code}>{b.code} — {b.name}</option>)}
+          </select>
+        </Field>
+        <Field label={t('pos:ol.a_note')}>
+          <input className="input" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} aria-label={t('pos:ol.a_note')} />
+        </Field>
+        {run.error ? <ErrorBox error={errorText(run.error)} /> : null}
+        {run.data ? <div className="alert">{t('pos:ol.a_done')}: {run.data.message}</div> : null}
+        <div className="row" style={{ gap: 8, justifyContent: 'flex-end' }}>
+          <button type="button" className="btn" onClick={onClose}>{t('pos:ol.a_close')}</button>
+          {!run.data && <button type="button" className="btn btn-primary" disabled={!branch || run.isPending} onClick={() => run.mutate()}>{t('pos:ol.a_run')}</button>}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function ChiTiet({ id, onClose, onMove }: { id: string; onClose: () => void; onMove?: ((o: Order) => void) | undefined }) {
   const { t } = useT();
   const api = useApi();
   const q = useQuery({ queryKey: ['pos-online-view', id], queryFn: () => api.get<Detail>(`${M}/online-orders/browse/${encodeURIComponent(id)}`) });
@@ -133,8 +222,18 @@ function ChiTiet({ id, onClose }: { id: string; onClose: () => void }) {
         <div style={{ display: 'grid', gap: 12, width: '100%', minWidth: 'min(1100px, 80vw)' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 8 }}>
             <Field label={t('pos:ol.c_status')}><b>{t(`pos:ol.st_${d.status}`)}</b></Field>
-            <Field label={t('pos:ol.c_branch')}>{d.branchCode}</Field>
+            <Field label={t('pos:ol.c_branch')}>
+              {d.waiting ? <b>{t('pos:ol.waiting')}</b> : d.branchCode}
+              {onMove && (d.status === 'new' || d.status === 'confirmed') ? (
+                <button type="button" className="btn btn-sm" style={{ marginLeft: 8 }} title={d.waiting ? t('pos:ol.assign_tip') : t('pos:ol.move_tip')} onClick={() => onMove(d)}>
+                  {d.waiting ? t('pos:ol.assign') : t('pos:ol.move')}
+                </button>
+              ) : null}
+            </Field>
             <Field label={t('pos:ol.c_source')}>{d.source}{d.externalRef ? ` · ${d.externalRef}` : ''}</Field>
+            {d.pageName || d.agentName ? <Field label={t('pos:ol.d_page')}>{[d.pageName, d.agentName].filter(Boolean).join(' · ')}</Field> : null}
+            {d.quoteBranch ? <Field label={t('pos:ol.d_quote_branch')}>{d.quoteBranch}</Field> : null}
+            {d.assignedAt ? <Field label={t('pos:ol.d_assigned')}>{new Date(d.assignedAt).toLocaleString('vi-VN')}{d.assignedByName ? ` · ${d.assignedByName}` : ''}</Field> : null}
             <Field label={t('pos:ol.c_customer')}>{d.customerName} · {d.phone}</Field>
             <Field label={t('pos:ol.d_address')}>{d.address}</Field>
             <Field label={t('pos:ol.d_note')}>{d.note}</Field>

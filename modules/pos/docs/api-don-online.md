@@ -130,7 +130,9 @@ Khi báo lỗi cho chúng tôi, gửi kèm `requestId`.
 
 | Trường | Bắt buộc | Ghi chú |
 |---|---|---|
-| `branch` | Có | Mã cửa hàng |
+| `branch` | Có, trừ khi gửi `dispatch: true` | Mã cửa hàng. Khi gửi `dispatch: true` thì là cửa hàng bot đã dùng để báo giá (không bắt buộc) |
+| `dispatch` | Không | `true` → đơn vào hàng đợi **Chờ chia**: người điều phối bên cửa hàng chọn cửa hàng giao. Giá trên dòng giữ nguyên khi chia |
+| `pageName`, `agentName` | Không | Tên / mã fanpage và tên nhân viên trực page đã chốt đơn với khách (tối đa 100 ký tự) |
 | `externalRef` | Có | Mã đơn bên bot, không trùng giữa các đơn |
 | `phone` | Có | Bắt đầu bằng 0, 10–11 số |
 | `lines` | Có | 1–200 dòng; `sku` và `qty` bắt buộc. `price` là giá bot đã báo khách |
@@ -141,6 +143,7 @@ Khi báo lỗi cho chúng tôi, gửi kèm `requestId`.
 - Trả về đơn với `code` (mã `OL…`), `status`, `actions` và `created`. Hãy lưu `code`.
 - Gửi lại cùng `source` và `externalRef` thì nhận lại đơn cũ với `created: false`, không tạo đơn thứ hai. Muốn đổi nội dung thì dùng lệnh sửa.
 - Đơn vượt tồn vẫn được nhận, cửa hàng sẽ xử lý.
+- Đơn gửi `dispatch: true` trả về `waiting: true` và `branchCode` rỗng. Khi được chia, `/updates` có việc `assigned` mang mã cửa hàng nhận; sau đó đơn chạy như đơn thường. Trong lúc chờ chia, khách vẫn sửa / huỷ / nhắn được như đơn Mới.
 
 **Ảnh** gửi trong `file` của một tin nhắn: `{ "fileName": "anh.jpg", "contentType": "image/jpeg", "dataBase64": "..." }`, tối đa 3 MB. Có thể gửi `url` thay cho `dataBase64`, nhưng nên gửi `dataBase64` vì link ảnh Facebook sẽ hết hạn.
 
@@ -186,6 +189,7 @@ Lần đầu gọi `since=0`. Lưu `cursor` trả về và gửi vào `since` �
 | `updated`, `lines_changed` | Cửa hàng sửa thông tin / hàng | `changes` |
 | `request_resolved` | Đã duyệt hoặc từ chối yêu cầu sửa / huỷ | `kind`, `accepted`, `note` |
 | `complaint_updated` | Khiếu nại có cập nhật | `status`: `new`, `processing`, `resolved`; `result` |
+| `assigned` | Đơn được chia cho cửa hàng / chuyển sang cửa hàng khác | `from` (rỗng khi đơn đang chờ chia), `to`, `note` |
 
 Có thể có thêm `kind` mới; gặp loại chưa biết thì bỏ qua. `order.status` là trạng thái lúc gọi, không phải lúc sự việc xảy ra. Giờ trả về theo UTC.
 
