@@ -258,7 +258,7 @@ describe.skipIf(!HAS)('NT-BH-145 / 146 / 147 — đơn online: phản hồi khá
     expect(ok<{ value: unknown }>(await req('GET', KEY, undefined, h)).value).toBe(true);
   });
 
-  // [2026-12-25 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-148: công tắc Tự động chia theo bot (đóng góp)
+  // [2026-12-25 01:47 PM Võ Hoàng] NGHIEM-THU — NT-BH-148: công tắc Tự động chia theo bot (đóng góp)
   type Auto = { on: boolean; byName: string | null; at: string | null; applied?: boolean };
   const AUTO = `${M}/online-orders/auto-assign`;
   it('148 T1 — mặc định tắt: đơn dispatch + branch vào Chờ chia', async () => {

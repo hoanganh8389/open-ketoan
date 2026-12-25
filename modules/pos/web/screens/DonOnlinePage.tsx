@@ -173,7 +173,7 @@ function HangCho({ onAssign }: { onAssign: (o: Order) => void }) {
   );
 }
 
-// [2026-12-25 03:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-148: công tắc Tự động chia theo bot ở thẻ Chờ chia (đóng góp)
+// [2026-12-25 01:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-148: công tắc Tự động chia theo bot ở thẻ Chờ chia (đóng góp)
 type Auto = { on: boolean; byName: string | null; at: string | null };
 /** Công tắc Tự động chia theo bot (cả đơn vị): bật → đơn bot gửi kèm cửa hàng hợp lệ vào thẳng cửa hàng đó; người bị giới hạn chi nhánh đổi → máy chủ báo 403. */
 function TuChia() {

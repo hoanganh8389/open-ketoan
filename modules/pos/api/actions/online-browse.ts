@@ -80,7 +80,7 @@ export const onlineQueue = defineAction({
   id: 'pos.online.queue', title: 'Đơn online Chờ chia (người điều phối)', tags: ['Bán hàng'],
   permission: DISPATCH, effect: 'read', idempotency: 'none', errors: ['VALIDATION_ERROR', 'FORBIDDEN'],
   // `branchCodes`: tham số lọc chi nhánh của app (quyen-chi-nhanh) — người điều phối bị giới hạn chi nhánh được cộng quyền tại chi nhánh làm việc;
-  // đơn Chờ chia chưa thuộc cửa hàng nào nên hàng đợi không lọc theo tham số này. [2026-12-25 03:25 PM Võ Hoàng] NGHIEM-THU — NT-BH-148 T5
+  // đơn Chờ chia chưa thuộc cửa hàng nào nên hàng đợi không lọc theo tham số này. [2026-12-25 01:48 PM Võ Hoàng] NGHIEM-THU — NT-BH-148 T5
   input: z.object({ q: z.string().trim().max(100).optional(), branchCodes: z.string().max(2000).optional() }),
   output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/online-orders/queue' }, mcp: false, ai: 'read' },
@@ -115,7 +115,7 @@ export const onlineAssign = defineAction({
   },
 });
 
-// [2026-12-25 03:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-148: công tắc "Tự động chia theo bot" của người điều phối (đóng góp)
+// [2026-12-25 01:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-148: công tắc "Tự động chia theo bot" của người điều phối (đóng góp)
 const autoOut = z.object({ on: z.boolean(), byName: z.string().nullable(), at: z.string().nullable() });
 
 export const onlineAutoAssignGet = defineAction({
