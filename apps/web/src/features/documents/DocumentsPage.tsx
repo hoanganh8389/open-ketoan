@@ -39,6 +39,8 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { ConnectionsModal, PullModal, useConnections } from './Connections';
 import { DocumentGateBanner, advisoryText, useBatchGate } from '@/components/PostingGate';
 import { IntakeList, type IntakeTab } from './IntakeStation';
+// [2026-12-25 09:10 AM Võ Hoàng] BH31 — bước 3: thẻ Chờ Store Day (chỉ đọc, không có nút ghi sổ) và nhãn Chờ Store Day ở cột Trạng thái cho chứng từ máy bán đang chờ (đóng góp)
+import { STORE_DAY_QUERY, STORE_DAY_TAB, laChoStoreDay } from './store-day';
 
 /** Phiếu xuất điều chỉnh: chứng từ bán nội bộ có lý do (sourceRef.type = export_adjust), hiện thành loại riêng. */
 const EXPORT_ADJUST = 'export_adjust';
@@ -55,7 +57,7 @@ export interface LogRow {
   id: string; eventId: string; docType: DocType; docNo: string; version: number; action: 'receive' | 'post' | 'repost' | 'error' | 'cancel' | 'cancel_request' | 'unpost'; branchCode: string;
   entryNos: string[]; reversed: number; total: number | null; message: string | null; actorName: string; createdAt: string; docStatus: string; docVersion: number;
 }
-type Tab = 'pending' | 'error' | 'auto' | 'posted' | '' | 'log' | IntakeTab;
+type Tab = 'pending' | typeof STORE_DAY_TAB | 'error' | 'auto' | 'posted' | '' | 'log' | IntakeTab;
 const INTAKE_TABS: readonly string[] = ['inbox', 'resolved', 'trial'];
 export const ACTION_TEXT: Record<LogRow['action'], string> = { receive: 'Nhận phiên bản', post: 'Định khoản', repost: 'Định khoản lại', error: 'Lỗi định khoản', cancel: 'Huỷ', cancel_request: 'Nguồn báo xoá (chờ huỷ)', unpost: 'Bỏ định khoản' };
 
@@ -82,11 +84,13 @@ export function DocumentsPage() {
   const intakeTab = INTAKE_TABS.includes(tab);
   /** Thẻ đọc accounting_events (không phải Nhật ký, không phải bể chờ). */
   const docTab = tab !== 'log' && !intakeTab;
+  /** Thẻ Chờ Store Day: chỉ đọc — không chọn dòng, không Định khoản tất cả. */
+  const sdTab = tab === STORE_DAY_TAB;
 
   const q = useQuery({
     queryKey: ['documents', f, tab],
     enabled: docTab,
-    queryFn: () => api.getPage<DocRow[]>('/api/v1/documents', { ...f, ...typeParams(f.docType), status: tab || undefined, pageSize: ALL_ROWS }),
+    queryFn: () => api.getPage<DocRow[]>('/api/v1/documents', { ...f, ...typeParams(f.docType), ...(sdTab ? STORE_DAY_QUERY : { status: tab || undefined }), pageSize: ALL_ROWS }),
     placeholderData: keepPreviousData,
   });
   const logQ = useQuery({
@@ -155,7 +159,7 @@ export function DocumentsPage() {
   };
 
   const columns: Column<DocRow>[] = [
-    ch.cot,
+    ...(sdTab ? [] : [ch.cot]),
     { key: 'docDate', header: 'Ngày chứng từ', type: 'date' },
     { key: 'docNo', header: 'Số chứng từ', type: 'code', render: (r) => <>{r.docNo}{r.version > 1 ? <span className="muted"> (v{r.version})</span> : null}</> },
     { key: 'docType', header: 'Loại', value: typeLabel },
@@ -163,7 +167,7 @@ export function DocumentsPage() {
     { key: 'partnerName', header: 'Đối tượng' },
     { key: 'invoiceNo', header: 'Số hoá đơn', type: 'code' },
     { key: 'total', header: 'Tổng tiền', type: 'money', sum: true, value: (r) => (r.docType === 'sale_return' ? -r.total : r.total) },
-    { key: 'status', header: 'Trạng thái', value: statusText, render: (r) => (r.status === 'pending' && r.cancelRequestedAt ? <b className="text-bad" title={r.cancelReason ?? ''}>{statusText(r)}</b> : r.status === 'pending' && r.postedVersion ? <b className="text-warn" title={`Sổ đang theo phiên bản ${r.postedVersion}, chứng từ đã có phiên bản ${r.version}`}>{statusText(r)}</b> : <span title={r.errorMessage ?? ''}><StatusBadge status={r.status} /></span>) },
+    { key: 'status', header: 'Trạng thái', value: (r) => (laChoStoreDay(r) ? t('pos:sd.badge') : statusText(r)), render: (r) => (laChoStoreDay(r) ? <span className="badge badge-info" title={t('pos:sd.badge_tip')}>{t('pos:sd.badge')}</span> : r.status === 'pending' && r.cancelRequestedAt ? <b className="text-bad" title={r.cancelReason ?? ''}>{statusText(r)}</b> : r.status === 'pending' && r.postedVersion ? <b className="text-warn" title={`Sổ đang theo phiên bản ${r.postedVersion}, chứng từ đã có phiên bản ${r.version}`}>{statusText(r)}</b> : <span title={r.errorMessage ?? ''}><StatusBadge status={r.status} /></span>) },
     { key: 'source', header: 'Nguồn', value: (r) => sourceName(r.sourceSystem) },
     { key: 'sourceLabel', header: 'Phiếu nguồn', value: (r) => r.sourceLabel ?? '', render: (r) => (r.sourceUrl ? <a href={r.sourceUrl} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{r.sourceLabel ?? 'Mở'}</a> : r.sourceLabel ?? '') },
     ...(tab === 'error' ? [{ key: 'errorMessage', header: 'Lỗi', value: (r: DocRow) => r.errorMessage ?? '' } as Column<DocRow>] : []),
@@ -187,7 +191,7 @@ export function DocumentsPage() {
   const keo: LuaChonThem | undefined = canPost ? { key: 'keo', label: 'Kéo chứng từ', onClick: () => setPullOpen(true) } : undefined;
   const luaChon: LuaChonThem[] = [
     ...(keo ? [keo] : []),
-    ...(canPost && docTab && tab !== 'posted' && tab !== 'auto' && !busy && rows.length ? [{ key: 'dk-tat-ca', label: 'Định khoản tất cả đang hiện', onClick: () => doPost(rows.filter((r) => r.status === 'pending' || r.status === 'error'), false) }] : []),
+    ...(canPost && docTab && !sdTab && tab !== 'posted' && tab !== 'auto' && !busy && rows.length ? [{ key: 'dk-tat-ca', label: 'Định khoản tất cả đang hiện', onClick: () => doPost(rows.filter((r) => r.status === 'pending' || r.status === 'error'), false) }] : []),
     { key: 'ket-noi', label: t('ketoan:field.connection'), onClick: () => setConnOpen(true) },
     { key: 'che-do', label: 'Chế độ định khoản', onClick: () => setModes(true) },
   ];
@@ -201,6 +205,7 @@ export function DocumentsPage() {
         ds={[
           ['inbox', `Cần sửa${inboxCount ? ` (${num(inboxCount)})` : ''}`],
           ['pending', `Chờ định khoản${pendingCount ? ` (${num(pendingCount)})` : ''}`],
+          [STORE_DAY_TAB, t('pos:sd.tab')],
           ['error', `Lỗi định khoản${errorCount ? ` (${num(errorCount)})` : ''}`],
           ['auto', 'Tự động định khoản'], ['posted', 'Đã định khoản'], ['', 'Tất cả chứng từ'], ['log', 'Nhật ký định khoản'],
           ['resolved', 'Đã xử lý'], ['trial', 'Thử của tôi'],
@@ -240,7 +245,7 @@ export function DocumentsPage() {
               </div>
             )}
           </>)}
-          chon={docTab ? { so: ch.so, boChon: ch.boChon, thaoTac: canPost && <>
+          chon={docTab && !sdTab ? { so: ch.so, boChon: ch.boChon, thaoTac: canPost && <>
             {tab !== 'posted' && tab !== 'auto' && (
               <button type="button" className="btn btn-sm" disabled={busy} onClick={() => doPost(picked, false)} title="Định khoản các chứng từ đã tích vào sổ nhật ký chung"><CheckCheck size={15} className="text-ok" /> Định khoản {`${picked.length} chứng từ đã chọn`}</button>
             )}
@@ -252,6 +257,7 @@ export function DocumentsPage() {
         {progress && <div className="muted" style={{ margin: '6px 8px', fontSize: 12 }}>Đang định khoản {num(progress.done)} / {num(progress.total)}…</div>}
         {notice && <div className="alert alert-ok" style={{ margin: 8 }}>{notice}</div>}
         {canPost && picked.length > 0 && <DocumentGateBanner advisories={gate.advisories} subject={`${picked.length} chứng từ đang chọn`} />}
+        {sdTab && <div className="muted" style={{ margin: '4px 8px', fontSize: 12 }}>{t('pos:sd.note')}</div>}
         {tab === 'auto' && <div className="muted" style={{ margin: '4px 8px', fontSize: 12 }}>Phiếu hệ thống nguồn đẩy vào ngay khi lưu / sửa và tự ghi sổ theo Chế độ định khoản "Tự động". Bấm một dòng để xem chứng từ và thẻ Bút toán.</div>}
         <ErrorBox error={(tab === 'log' ? logQ.error : q.error) ? errorText(tab === 'log' ? logQ.error : q.error) : post.error ? errorText(post.error) : remove.error ? errorText(remove.error) : null} />
         {intakeTab ? <IntakeList tab={tab as IntakeTab} /> : tab === 'log' ? (
@@ -262,7 +268,7 @@ export function DocumentsPage() {
         ) : q.isLoading ? <Loading /> : (
           <DataGrid gon storageKey={`acc14-${tab || 'all'}`} rows={rows} rowKey={(r) => r.id} onRowClick={(r) => setOpenId(r.id)} columns={columns} exportName={`ACC14-${f.from}-${f.to}`}
             exportRef={nb.xuat} columnsRef={nb.cot}
-            emptyText={tab === 'pending' ? 'Không có chứng từ nào chờ định khoản' : tab === 'error' ? 'Không có chứng từ lỗi định khoản' : tab === 'auto' ? 'Chưa có chứng từ tự động định khoản trong khoảng này' : undefined} />
+            emptyText={tab === 'pending' ? 'Không có chứng từ nào chờ định khoản' : sdTab ? t('pos:sd.empty') : tab === 'error' ? 'Không có chứng từ lỗi định khoản' : tab === 'auto' ? 'Chưa có chứng từ tự động định khoản trong khoảng này' : undefined} />
         )}
       </div>
       {openId && <DocumentDetail id={openId} onClose={() => setOpenId(null)} />}

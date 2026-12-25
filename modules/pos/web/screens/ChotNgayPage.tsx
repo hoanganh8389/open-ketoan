@@ -10,7 +10,7 @@ import { M, kyThang, useLocThanh, usePage, useRange, vnd } from '../lib';
 
 type Ngay = { branch: string; date: string; cho: number; loi: number; daChuyen: number; daGhi: number; huy: number; trangThai: 'chua-chot' | 'chot-loi' | 'cho-ghi-so' | 'da-chot'; chotBoi: string; chotLuc: string | null; doanhThu: number | null };
 type Kiem = { ma: string; muc: 'chan' | 'canh-bao'; noiDung: string; so: number };
-type ChungTu = { docKey: string; loai: string; so: string; trangThai: string; loi: string; nguoiLap: string; tien: number | null; luc: string };
+type ChungTu = { docKey: string; loai: string; so: string; trangThai: string; loi: string; nguoiLap: string; tien: number | null; luc: string; soKeToan?: string };
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 const trangThaiNgay = (t: T): Record<Ngay['trangThai'], [string, string]> => ({
@@ -41,7 +41,8 @@ const chungTuCols = (t: T): GridColumn<ChungTu>[] => { const CT = trangThaiCt(t)
   { key: 'tien', header: 'Tiền', type: 'money', sum: true, width: 110, value: (r) => r.tien ?? 0 },
   { key: 'trangThai', header: 'Trạng thái', width: 150, value: (r) => CT[r.trangThai]?.[0] ?? r.trangThai, render: (r) => badge(CT[r.trangThai] ?? [r.trangThai, '']) },
   { key: 'nguoiLap', header: 'Người lập', width: 120, title: 'Người chịu trách nhiệm sửa khi chứng từ lỗi' },
-  { key: 'loi', header: 'Lỗi / lý do huỷ', width: 320 },
+  // [2026-12-25 09:00 AM Võ Hoàng] BH31 — bước 3: dòng da-chuyen mà kế toán huỷ / ghi lỗi ở ACC14 thì nói rõ ở cột Lỗi (đóng góp)
+  { key: 'loi', header: 'Lỗi / lý do huỷ', width: 320, value: (r) => (r.soKeToan === 'cancelled' ? t('pos:cn.doc_acc_cancelled') : r.soKeToan === 'error' ? t('pos:cn.doc_acc_error') : r.loi) },
 ]; };
 
 export function ChotNgayPage() {

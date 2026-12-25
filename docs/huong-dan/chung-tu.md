@@ -16,6 +16,7 @@ Phiếu mua, bán, trả lại, chuyển kho, điều chỉnh kho lập ở **h�
 |---|---|---|
 | **Cần sửa** | Chứng từ nơi phát sinh gửi sang nhưng **chưa vào được** (sai khuôn, lệch tổng, chi nhánh chưa có…) — giữ ở bể chờ kèm điểm và từng lỗi | Bấm dòng: đọc lỗi (Vì sao, Sửa ở nguồn, Bài học). Ưu tiên sửa ở nguồn rồi gửi lại — mục tự đóng. Nguồn không sửa được: sửa ô ngay tại đây (ghi lý do), **Kiểm thử**, rồi **Nộp lại** |
 | **Chờ định khoản** | Chứng từ chưa vào sổ, hoặc đã vào sổ nhưng nơi phát sinh vừa gửi phiên bản mới (ghi "chờ định khoản lại") | Tích **Chọn** rồi **Định khoản**, hoặc **Định khoản tất cả đang hiện** |
+| **Chờ Store Day** <!-- [2026-12-25 09:20 AM Võ Hoàng] BH31 — bước 3: thẻ chỉ đọc (đóng góp) --> | Chứng từ **máy bán (POS)** đang chờ: ngày chưa chốt, hoặc đã chốt ở BH31 nhưng chưa ghi sổ. Chưa có bút toán. Ở các thẻ khác, cột Trạng thái của chứng từ này ghi **Chờ Store Day** để không nhầm là đã ghi | **Chỉ xem, đối soát** — thẻ không có nút định khoản. Khi chứng từ được ghi sổ, màn Chốt ngày (BH31) tự cập nhật: chứng từ thành **Đã ghi sổ**, ngày hết chờ thành **Đã chốt** |
 | **Lỗi định khoản** | Chứng từ không định khoản được (thiếu tài khoản, lý do, loại thuế, kỳ đã khoá…), cột Lỗi ghi rõ | Sửa cấu hình rồi định khoản lại |
 | **Đã định khoản** | Chứng từ đã vào sổ | Tích chọn rồi **Định khoản lại** khi vừa sửa cấu hình hạch toán |
 | **Tất cả** | Mọi chứng từ và trạng thái | Bấm dòng để xem chứng từ, bút toán, nhật ký |

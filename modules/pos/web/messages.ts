@@ -130,6 +130,14 @@ export const messages = {
     'cn.col_posted_tip': 'Kế toán đã ghi sổ (có bút toán)',
     'cn.kpi_waiting': 'Ngày chờ kế toán ghi sổ',
     'cn.result': 'Đã ghi sổ {ghi} chứng từ, đã chuyển kế toán chờ ghi sổ {choGhi} chứng từ',
+    // [2026-12-25 09:00 AM Võ Hoàng] BH31 — bước 3: chứng từ da-chuyen mà kế toán huỷ / ghi lỗi ở ACC14 (màn BH31); nhãn Chờ Store Day ở ACC14 (đóng góp)
+    'cn.doc_acc_cancelled': 'Kế toán đã huỷ ở ACC14 — bill vẫn còn ở máy bán, cần xử lý',
+    'cn.doc_acc_error': 'Kế toán ghi sổ lỗi ở ACC14',
+    'sd.tab': 'Chờ Store Day',
+    'sd.badge': 'Chờ Store Day',
+    'sd.badge_tip': 'Chứng từ máy bán chờ chốt ngày / chờ ghi sổ theo Store Day — chưa có bút toán, chưa tính là đã ghi sổ',
+    'sd.note': 'Chứng từ máy bán (POS) đang chờ: ngày chưa chốt hoặc đã chốt nhưng chưa ghi sổ. Chưa có bút toán. Chỉ để xem, đối soát; ghi sổ theo chốt ngày ở BH31.',
+    'sd.empty': 'Không có chứng từ máy bán nào chờ Store Day',
   },
   en: {
     'menu.group': 'POS retail',
@@ -254,5 +262,12 @@ export const messages = {
     'cn.col_posted_tip': 'Posted by accounting (has journal entries)',
     'cn.kpi_waiting': 'Days awaiting accounting posting',
     'cn.result': 'Posted {ghi} documents, sent to accounting awaiting posting {choGhi} documents',
+    'cn.doc_acc_cancelled': 'Cancelled by accounting in ACC14 — the bill still exists at the POS, needs handling',
+    'cn.doc_acc_error': 'Accounting posting failed in ACC14',
+    'sd.tab': 'Awaiting Store Day',
+    'sd.badge': 'Awaiting Store Day',
+    'sd.badge_tip': 'POS document awaiting day close / posting under Store Day — no journal entry yet, not counted as posted',
+    'sd.note': 'POS documents waiting: the day is not closed yet, or closed but not posted. No journal entries yet. View and reconcile only; posting follows the day close in BH31.',
+    'sd.empty': 'No POS documents awaiting Store Day',
   },
 } as const;

@@ -7,6 +7,7 @@
  * Mọi chỗ POS nộp / huỷ chứng từ sổ đi qua soPos(ctx) — không gọi thẳng ctx.port(LEDGER).submit / cancel.
  */
 // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — POS ghi sổ sau khi chốt ngày (đóng góp)
+// [2026-12-25 08:45 AM Võ Hoàng] BH31 — bước 3: doiChieuDaChuyen — kế toán ghi sổ ở ACC14 thì hàng chờ da-chuyen → da-ghi (ghi_luc), đơn / phiếu trả posted, biên bản ngày cập nhật số đã ghi / chờ ghi; Kernel huỷ / lỗi giữ da-chuyen, trả trạng thái sổ (đóng góp)
 // [2026-12-24 04:40 PM Võ Hoàng] STORE-DAY-RT — bước 1 (D-SDRT-7): Kernel trả pending → da-chuyen "Đã chuyển kế toán, chờ ghi sổ", không da-ghi; unchanged hỏi lại Kernel; biên bản tách đã ghi / chờ ghi; tồn POS trừ da-chuyen tới khi có dòng sổ kho; huỷ chứng từ da-chuyen → huy (đóng góp)
 import { AppError, Errors, sql, type ActionContext } from '@bizcity/module-sdk';
 
@@ -121,9 +122,63 @@ async function sauNop(L: { get: (docKey: string) => Promise<{ status: string; po
   return s?.status === 'posted' && s.postedVersion === version ? { tt: 'da-ghi', so: 'posted' } : { tt: DA_CHUYEN, so: s?.status ?? 'pending' };
 }
 
+/** Số dòng da-chuyen tối đa hỏi Kernel trong một lần đọc; phần còn lại đối chiếu ở lần đọc sau (thứ tự lập). */
+const TRAN_DOI_CHIEU = 200;
+
+/**
+ * Đối chiếu lười hàng chờ da-chuyen với Kernel (BH31 bước 3, D-SDRT-7): kế toán ghi sổ ở ACC14 (Kernel `posted` đúng phiên bản)
+ * ⇒ dòng thành da-ghi kèm ghi_luc (lúc POS thấy Kernel đã ghi), đơn / phiếu trả doc_status pending → posted, biên bản ngày cộng số đã ghi,
+ * đếm lại số chờ ghi; ngày hết chờ rời cho-ghi-so. Kernel huỷ / lỗi / còn chờ: giữ da-chuyen — POS không tự huỷ bill khi kế toán huỷ
+ * (chính sách chưa chốt), chỉ trả trạng thái sổ để màn báo. Chỉ ghi bảng của module; tồn không đổi (luongCho đã thôi trừ khi có dòng sổ kho).
+ * @returns docKey → trạng thái chứng từ ở Kernel (`posted`, `pending`, `cancelled`, `error`, `missing`) của các dòng đã hỏi.
+ */
+export async function doiChieuDaChuyen(ctx: Pick<ActionContext, 'port' | 'data'>, f: { branches: readonly string[]; from: string; to: string }): Promise<Map<string, string>> {
+  const loc = f.branches.length ? sql`AND branch_code IN (${sql.join([...f.branches])})` : sql``;
+  const rows = await ctx.data.module(async (tx) => (await sql<{ doc_key: string; version: number }>`
+    SELECT doc_key, version FROM mod_pos.cho_ghi_so WHERE trang_thai = ${DA_CHUYEN} AND business_date BETWEEN ${f.from} AND ${f.to} ${loc}
+     ORDER BY thu_tu LIMIT ${TRAN_DOI_CHIEU}`.execute(tx)).rows);
+  const so = new Map<string, string>();
+  if (!rows.length) return so;
+  const L = ctx.port(LEDGER);
+  const daGhi: string[] = [];
+  for (const r of rows) {
+    const s = await L.get(r.doc_key);
+    so.set(r.doc_key, s?.status ?? 'missing');
+    if (s?.status === 'posted' && s.postedVersion === Number(r.version)) daGhi.push(r.doc_key);
+  }
+  if (!daGhi.length) return so;
+  await ctx.data.module(async (tx) => {
+    // Chỉ dòng còn da-chuyen (khoá dòng): hai lần đọc cùng lúc không cộng biên bản hai lần.
+    const doi = (await sql<{ doc_key: string; branch_code: string; business_date: string }>`
+      UPDATE mod_pos.cho_ghi_so SET trang_thai = 'da-ghi', ghi_luc = now(), loi = NULL, updated_at = now()
+       WHERE doc_key IN (${sql.join(daGhi)}) AND trang_thai = ${DA_CHUYEN}
+       RETURNING doc_key, branch_code, to_char(business_date, 'YYYY-MM-DD') AS business_date`.execute(tx)).rows;
+    if (!doi.length) return;
+    const keys = doi.map((x) => x.doc_key);
+    await sql`UPDATE mod_pos.orders SET doc_status = 'posted' WHERE doc_key IN (${sql.join(keys)}) AND doc_status = 'pending'`.execute(tx);
+    await sql`UPDATE mod_pos.returns SET doc_status = 'posted' WHERE doc_key IN (${sql.join(keys)}) AND doc_status = 'pending'`.execute(tx);
+    const theoNgay = new Map<string, { branch: string; date: string; n: number }>();
+    for (const x of doi) {
+      const g = theoNgay.get(`${x.branch_code}|${x.business_date}`) ?? { branch: x.branch_code, date: x.business_date, n: 0 };
+      g.n++;
+      theoNgay.set(`${x.branch_code}|${x.business_date}`, g);
+    }
+    for (const g of theoNgay.values()) {
+      await sql`
+        UPDATE mod_pos.chot_ngay c SET so_chung_tu = c.so_chung_tu + ${g.n}, so_cho_ghi = x.n,
+               trang_thai = CASE WHEN c.trang_thai = 'cho-ghi-so' AND x.n = 0 THEN 'da-chot' ELSE c.trang_thai END
+          FROM (SELECT count(*)::int AS n FROM mod_pos.cho_ghi_so WHERE branch_code = ${g.branch} AND business_date = ${g.date} AND trang_thai = ${DA_CHUYEN}) x
+         WHERE c.branch_code = ${g.branch} AND c.business_date = ${g.date}`.execute(tx);
+    }
+  });
+  return so;
+}
+
 /** Chốt ngày: kiểm → nộp sổ từng chứng từ chờ theo thứ tự lập → cập nhật trạng thái đơn / phiếu trả → biên bản (tách đã ghi / chờ ghi). */
 export async function chotNgay(ctx: ActionContext, branch: string, date: string, ghiChu?: string) {
   const L = ctx.port(LEDGER);
+  // Kế toán có thể đã ghi ở ACC14 chứng từ da-chuyen của ngày: đối chiếu trước để biên bản đếm đúng đã ghi / chờ ghi (bước 3).
+  await doiChieuDaChuyen(ctx, { branches: [branch], from: date, to: date });
   const { kiem, docs } = await ctx.data.module(async (tx) => {
     await sql`SELECT pg_advisory_xact_lock(hashtext(${`pos:chot:${ctx.tenant.id}:${branch}:${date}`}))`.execute(tx);
     const kiem = await kiemChotNgay(tx, branch, date);
