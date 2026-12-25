@@ -75,7 +75,9 @@ export const banHang: AreaFile = {
       },
     },
     {
+      // [2026-12-25 10:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-147: BH30 ẩn khi BH17 tắt "Đơn online (bot / lập tay) chờ ở máy bán" (đóng góp)
       id: 'pos.don-online', code: 'BH30', name: 'Đơn online', i18nKey: 'pos:menu.don_online', kind: 'document', area: 'ban-hang', section: 'Bán lẻ máy POS', order: 201, module: 'pos', path: '/app/pos/don-online', status: 'active',
+      feature: 'bizcity.pos.feature_online_orders',
       actions: {
         report: { permission: 'pos:report', label: 'Xem', kind: 'read' },
         online: { permission: 'pos:online', label: 'Bot bán online', kind: 'write' },

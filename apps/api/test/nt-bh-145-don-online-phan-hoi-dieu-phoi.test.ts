@@ -237,4 +237,18 @@ describe.skipIf(!HAS)('NT-BH-145 / 146 / 147 — đơn online: phản hồi khá
     const r = await req('POST', `${M}/online-orders/${w.id}/assign`, { branchCode: 'KHONG-CO' });
     expect(r.statusCode, r.body).toBe(400);
   });
+
+  // [2026-12-25 10:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-147 T11: menu / ô tìm màn đọc công tắc qua khoá cài đặt của lõi — người chỉ có pos:report đọc được (đóng góp)
+  it('147 T11 — người xem BH30 (pos:report) đọc được công tắc Đơn online; tắt → false và API BH30 chặn; bật lại → true', async () => {
+    const h = { authorization: `Bearer ${tokNoDispatch}` };
+    const KEY = '/api/v1/settings/values/bizcity.pos.feature_online_orders';
+    expect(ok<{ value: unknown }>(await req('GET', KEY, undefined, h)).value).toBe(true);
+    expect((await call(ctx, 'PUT', KEY, { value: false, reason: 'NT-BH-147 T11 tắt' })).status).toBeLessThan(300);
+    expect(ok<{ value: unknown }>(await req('GET', KEY, undefined, h)).value).toBe(false);
+    const off = await req('GET', `${M}/online-orders?branch=CN01`);
+    expect(off.statusCode, off.body).toBe(403);
+    expect(off.body).toContain('POS_ONLINE_OFF');
+    expect((await call(ctx, 'PUT', KEY, { value: true, reason: 'NT-BH-147 T11 bật' })).status).toBeLessThan(300);
+    expect(ok<{ value: unknown }>(await req('GET', KEY, undefined, h)).value).toBe(true);
+  });
 });

@@ -51,8 +51,11 @@ Bot bắt buộc gửi cửa hàng (`branch`) lúc chốt đơn, đơn vào th�
 | T8 | Người điều phối bị giới hạn CN01 chia cho CH02 → 403 | ✅ 25/12 |
 | T9 | Bot sửa / huỷ đơn đang Chờ chia → chạy như đơn Mới | ✅ 25/12 |
 | T10 | BH30: thẻ Chờ chia, nút Chia / Chuyển cửa hàng, bộ lọc Chờ chia (thử trên máy local) | Chờ Hoàng thử |
+| T11 | Người chỉ có `pos:report` đọc được công tắc BH17 "Đơn online (bot / lập tay) chờ ở máy bán" (khoá `bizcity.pos.feature_online_orders`, đọc qua API cài đặt của lõi `core.settings.get`); tắt → `false` và API BH30 trả 403; bật lại → `true` | ✅ 25/12 |
+| T12 | Tắt công tắc ở BH17 → BH30 "Đơn online" mất khỏi menu Kế toán (menu trái, trang nhóm Bán hàng, Bàn làm việc); bật lại → hiện như cũ, không cần tải lại trang (thử trên máy local) | Chờ Hoàng thử |
+| T13 | Tắt công tắc → ô tìm màn (Ctrl + K) gõ "BH30" / "đơn online" không ra; bật lại → tìm ra. Gõ thẳng `/app/pos/don-online` khi tắt → màn báo "Tính năng Đơn online đang tắt" (thử trên máy local) | Chờ Hoàng thử |
 
-Test `apps/api/test/nt-bh-145-don-online-phan-hoi-dieu-phoi.test.ts` 15/15 (chung cho NT-BH-145 / 146 / 147). Cùng các test đơn online, hoá đơn chờ, điều chuyển NT-BH-109 → 135: 28 tệp, 172/172. Máy bán tgs_pos: kiểm kiểu + test đơn online 17/17, dựng `build:hybrid` cả main lẫn ot-chuong (thử trên máy local).
+Test `apps/api/test/nt-bh-145-don-online-phan-hoi-dieu-phoi.test.ts` 16/16 (chung cho NT-BH-145 / 146 / 147; thêm T11 đọc công tắc). Ẩn BH30 theo công tắc: `apps/web/src/layout/nt-bh-147-an-man-cong-tac.test.ts` 3/3. Cùng các test đơn online, hoá đơn chờ, điều chuyển NT-BH-109 → 135: 28 tệp, 172/172. Máy bán tgs_pos: kiểm kiểu + test đơn online 17/17, dựng `build:hybrid` cả main lẫn ot-chuong (thử trên máy local).
 
 ## 4. Chờ chốt
 
