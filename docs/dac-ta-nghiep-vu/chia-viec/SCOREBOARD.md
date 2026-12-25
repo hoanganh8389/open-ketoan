@@ -9,7 +9,7 @@
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / mô hình / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
 | [1 · hoanganh8389](lane-1-hoanganh8389.md) | **86,9** | 16 / 19 | 3 | 16 / 0 / 0 / 10 | — | Ghi xong nhưng ca chưa đạt: L1-16, L1-17 |
-| [2 · H-Joyy](lane-2-h-joyy.md) | **85,7** | 9 / 15 | 5 | 11 / 0 / 1 / 0 | L2-02 | Ghi xong nhưng ca chưa đạt: BL-21 |
+| [2 · H-Joyy](lane-2-h-joyy.md) | **90,7** | 9 / 15 | 5 | 12 / 0 / 0 / 0 | L2-02 | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **80,5** | 10 / 12 | 1 | 22 / 2 / 0 / 5 | — | Ghi xong nhưng ca chưa đạt: BL-18 |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **50,3** | 7 / 11 | 1 | 10 / 0 / 3 / 13 | BL-16 | Ghi xong nhưng ca chưa đạt: BL-14, BL-17, BL-08, BL-01 |
 
@@ -63,7 +63,7 @@ Làm trước những việc ở đầu bảng.
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
 | A. VFER, UIF/View | chưa giao | 75 | 3 / 6 | 0 / 0 |
-| B. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 86,1 | 6 / 9 | 11 / 12 |
+| B. Không gian làm việc: khung thẻ, ghế, phiếu dở | chưa giao | 91,1 | 6 / 9 | 12 / 12 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -74,7 +74,7 @@ Làm trước những việc ở đầu bảng.
 | S047-50 | 🟡 | — | — |
 | S047-54 | ✅ | — | — |
 | BL-20 | ✅ | — | UAT81 đạt |
-| BL-21 | ✅ | — | UAT72 mô hình |
+| BL-21 | ✅ | — | UAT72 đạt |
 | BL-22 | ✅ | — | L2-C02 đạt |
 | BL-23 | ✅ | — | UAT66 đạt, UAT67 đạt |
 | L2-01 | 🟡 | — | UAT63 đạt |
@@ -145,15 +145,15 @@ Làm trước những việc ở đầu bảng.
 | UAT33 | **CŨ** (đổi sau lần chạy: queue.routes.ts, bl-17-viec-dung-ghe.test.ts) | bl-17-viec-dung-ghe.test.ts | 2026-12-21 09:48 AM |
 | UAT21 | **MÔ HÌNH** (chỉ test thuần) | bl-14-trung-tam-kiem-soat.test.ts | 2026-12-21 07:19 PM |
 | UAT34 | **MÔ HÌNH** (chỉ test thuần) | bl-01-nguon-viec.test.ts | 2026-12-21 11:43 AM |
-| UAT81 | ĐẠT | apps/api/test/bl-20-uat81-phieu-do-may-chu.test.ts @ 323c8a8e6 | 2026-12-25 11:46 PM |
-| UAT72 | **MÔ HÌNH** (chỉ test thuần) | bl-21-gioi-han-the.test.ts | 2026-12-21 01:51 PM |
+| UAT81 | ĐẠT | apps/api/test/bl-20-uat81-phieu-do-may-chu.test.ts @ c94f10fff | 2026-12-26 12:34 AM |
+| UAT72 | ĐẠT | apps/api/test/bl-21-uat72-gioi-han-the-may-chu.test.ts @ c94f10fff | 2026-12-26 12:34 AM |
 | UAT66 | ĐẠT | apps/api/test/bl-23-ghe-cua-toi.test.ts, apps/api/test/yc-l1-bl23-1-d7-ghe-trong-khoa.test.ts, apps/api/test/yc-l1-bl23-1-mot-ghe.test.ts, apps/web/src/lib/bl-23-ghe.test.ts @ b34ae6c58 | 2026-12-25 11:35 PM |
 | UAT67 | ĐẠT | apps/api/test/uat67-bl-23-doi-ghe-may-chu.test.ts @ 996c16102 | 2026-12-26 12:14 AM |
 | UAT69 | ĐẠT | apps/api/test/uat69-bl-26-ghe-kho-may-chu.test.ts @ dc4a3b016 | 2026-12-25 11:49 PM |
 | UAT22 | ĐẠT | bl-14-trung-tam-kiem-soat.test.ts | 2026-12-21 07:19 PM |
 | UAT23 | **MÔ HÌNH** (chỉ test thuần) | bl-14-trung-tam-kiem-soat.test.ts | 2026-12-21 07:19 PM |
 | UAT24 | ĐẠT | bl-14-trung-tam-kiem-soat.test.ts | 2026-12-21 07:19 PM |
-| L2-C02 | ĐẠT | apps/api/test/bl-22-tuy-chon-may-chu.test.ts, apps/web/src/lib/bl-22-tuy-chon-may-chu.test.ts @ b34ae6c58 | 2026-12-25 11:35 PM |
+| L2-C02 | ĐẠT | apps/api/test/bl-22-tuy-chon-may-chu.test.ts @ c94f10fff | 2026-12-26 12:34 AM |
 | UAT56 | ĐẠT | bl-11-san-sang-khoa-ky.test.ts | 2026-12-22 08:26 AM |
 | UAT57 | ĐẠT | bl-12-bctc-tong-hop.test.ts, bl-12-bo-tong-hop.test.ts | 2026-12-22 09:03 AM |
 | UAT58 | ĐẠT | bl-12-bctc-tong-hop.test.ts, bl-12-bo-tong-hop.test.ts | 2026-12-22 09:03 AM |
@@ -207,7 +207,6 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-24 06:10 PM | 95,1 | 59,3 | 80,5 | 50,3 |
 | 2026-12-24 11:42 PM | 95,1 | 59,3 | 80,5 | 50,3 |
 | 2026-12-24 11:49 PM | 95,1 | 59,3 | 80,5 | 50,3 |
 | 2026-12-25 11:08 AM | 85,9 | 59,3 | 80,5 | 50,3 |
@@ -217,3 +216,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-25 11:47 PM | 86,9 | 75,7 | 80,5 | 50,3 |
 | 2026-12-25 11:50 PM | 86,9 | 80,7 | 80,5 | 50,3 |
 | 2026-12-26 12:15 AM | 86,9 | 85,7 | 80,5 | 50,3 |
+| 2026-12-26 12:35 AM | 86,9 | 90,7 | 80,5 | 50,3 |
