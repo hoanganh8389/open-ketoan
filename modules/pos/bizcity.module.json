@@ -51,14 +51,6 @@
       "risk": "low"
     },
     {
-      "key": "pos:online-dispatch",
-      "label": "Điều phối đơn online (NT-BH-147): xem hàng đợi Chờ chia, chia đơn bot cho cửa hàng, chuyển đơn Mới / Đã xác nhận sang cửa hàng khác — gán kèm pos:report để mở BH30",
-      "roles": [
-        "owner"
-      ],
-      "risk": "low"
-    },
-    {
       "key": "pos:sell",
       "label": "Bán hàng trên máy POS: khởi động màn bán, xin số phiếu, gửi đơn, xem / tra đơn, tìm khách",
       "risk": "low"
@@ -201,6 +193,14 @@
     {
       "key": "pos:settings-read",
       "label": "Website đọc cài đặt bán hàng an toàn (NT-BH-139: hạn trả, trả khác shop, công tắc tính năng máy bán) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
+      "risk": "low"
+    },
+    {
+      "key": "pos:online-order-assign",
+      "label": "Chia đơn online cho cửa hàng (người điều phối, NT-BH-147): xem hàng Chờ chia ở BH30, chia / chuyển cửa hàng — kèm pos:report để mở BH30",
+      "roles": [
+        "owner"
+      ],
       "risk": "low"
     }
   ],

@@ -2,7 +2,7 @@
 /**
  * NT-BH-145 — máy bán sửa đơn Mới / Đã xác nhận; việc phía khách (bot) sau mốc đã xem là "chưa xem" (unseen, bộ lọc feedback, số tab); mở chi tiết → seen.
  * NT-BH-146 — bot gửi pageName / agentName (không bắt buộc), BH30 tìm được theo hai trường.
- * NT-BH-147 — bot gửi dispatch: true → Chờ chia (máy bán chưa thấy); người có pos:online-dispatch chia / chuyển cửa hàng; giới hạn chi nhánh vẫn áp.
+ * NT-BH-147 — bot gửi dispatch: true → Chờ chia (máy bán chưa thấy); người có pos:online-order-assign chia / chuyển cửa hàng; giới hạn chi nhánh vẫn áp.
  */
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -83,7 +83,7 @@ describe.skipIf(!HAS)('NT-BH-145 / 146 / 147 — đơn online: phản hồi khá
       expect((await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: r.id, ...(scope ? { scopeType: 'org_unit', scopeId: scope } : {}), reason: 'NT-BH-147' })).status).toBeLessThan(300);
       return (await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: pw } })).json().data.token as string;
     };
-    const dpt = await role('dieu_phoi_pt_147', ['pos:report', 'pos:online-dispatch']);
+    const dpt = await role('dieu_phoi_pt_147', ['pos:report', 'pos:online-order-assign']);
     const xem = await role('xem_147', ['pos:report']);
     tokNoDispatch = await user('xem@nt-bh-147.local', 'Xem147@12345', xem);
     tokPt = await user('dppt@nt-bh-147.local', 'Dp147@12345', dpt, nid.PT);
@@ -230,6 +230,12 @@ describe.skipIf(!HAS)('NT-BH-145 / 146 / 147 — đơn online: phản hồi khá
     expect((await list('branch=CN01&status=any')).items.map((o) => o.id)).not.toContain(w.id);
     expect((await list('branch=CH02')).items.map((o) => o.id)).toContain(w.id);
     expect(ok<{ applied: boolean }>(await req('POST', `${M}/online-orders/${w.id}/assign`, { branchCode: 'CH02' })).applied).toBe(false);
+  });
+
+  it('147 T8b — đơn đang ở CH02: người điều phối giới hạn CN01 không kéo về CN01 được (nơi lấy từ đơn đã lưu)', async () => {
+    const r = await req('POST', `${M}/online-orders/${w.id}/assign`, { branchCode: 'CN01' }, { authorization: `Bearer ${tokPt}` });
+    expect(r.statusCode, r.body).toBe(403);
+    expect((await detail(w.id)).branchCode).toBe('CH02');
   });
 
   it('147 T6 — chia đơn Đang giao / Đã huỷ → 409; cửa hàng không có → 400', async () => {

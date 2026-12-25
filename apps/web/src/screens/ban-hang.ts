@@ -81,6 +81,8 @@ export const banHang: AreaFile = {
       actions: {
         report: { permission: 'pos:report', label: 'Xem', kind: 'read' },
         online: { permission: 'pos:online', label: 'Bot bán online', kind: 'write' },
+        // [2026-12-25 11:41 AM Võ Hoàng] NGHIEM-THU — NT-BH-147: nút Chia / Chuyển cửa hàng, thẻ Chờ chia (đóng góp)
+        assign: { permission: 'pos:online-order-assign', label: 'Chia đơn cho cửa hàng', kind: 'write' },
       },
     },
     {

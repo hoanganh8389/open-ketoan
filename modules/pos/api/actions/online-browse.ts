@@ -5,11 +5,11 @@
  * - POST /online-orders/reconcile { refs } — đối chiếu tối đa 500 mã OL / mã bên bot với đơn trong kế toán (POST chỉ vì danh sách dài);
  * - GET  /online-orders/browse/:id?branchCodes — chi tiết một đơn (dòng hàng, nhật ký, hội thoại, khiếu nại, yêu cầu); đơn ngoài phạm vi → 403.
  */
-// [2026-12-25 09:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-147: hàng đợi Chờ chia + chia / chuyển cửa hàng — quyền pos:online-dispatch (người điều phối); bộ lọc `waiting` (đóng góp)
+// [2026-12-25 09:25 AM Võ Hoàng] NGHIEM-THU — NT-BH-147: hàng đợi Chờ chia + chia / chuyển cửa hàng — quyền pos:online-order-assign (người điều phối); bộ lọc `waiting` (đóng góp)
 // [2026-12-21 04:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: action đọc màn BH30 Đơn online ở kế toán (đóng góp)
 import { Errors, defineAction, workspaceWhere, z, type ActionContext } from '@bizcity/module-sdk';
 import { BROWSE_MAX_SIZE, RECONCILE_MAX, browseOnline, checkBrowseRange, reconcileOnline, scopeOf, splitCodes, viewOnline } from '../online-browse.js';
-import { ONLINE_STATUSES, assignOnline, onlineDetail, queueOnline } from '../online-orders.js';
+import { ONLINE_STATUSES, assignOnline, getOnline, onlineDetail, queueOnline } from '../online-orders.js';
 import { todayVn } from '../read.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
@@ -57,7 +57,7 @@ export const onlineView = defineAction({
   handler: async (ctx, { id }) => ctx.data.module((tx) => viewOnline(ctx, tx, id)),
 });
 
-const DISPATCH = 'pos:online-dispatch' as const;
+const DISPATCH = 'pos:online-order-assign' as const;
 
 /**
  * Ghế (SC-ACT-3, STD-ACT-11): action ghi mới khai `seat: 'optional'` và gọi `workspaceWhere`. Lõi lọc nơi theo id chi nhánh, module chỉ giữ mã
@@ -102,6 +102,9 @@ export const onlineAssign = defineAction({
   handler: async (ctx, { id, branchCode: branch, note }) => {
     await seatReaches(ctx, DISPATCH);
     const r = await ctx.data.module(async (tx) => {
+      // [2026-12-25 11:44 AM Võ Hoàng] NGHIEM-THU — NT-BH-147 T8: chuyển cửa hàng — nơi lấy từ đơn đã lưu: người bị giới hạn chi nhánh không kéo đơn của cửa hàng ngoài phạm vi (đóng góp)
+      const cur = (await getOnline(tx, id)).branchCode;
+      if (cur && ctx.branchScope && !ctx.branchScope.includes(cur)) throw Errors.forbidden(`Đơn đang ở cửa hàng ${cur}, ngoài chi nhánh làm việc của bạn`);
       const w = await assignOnline(tx, ctx, id, branch, note);
       return { applied: w.applied, message: w.message, order: await onlineDetail(tx, w.order.id) };
     });

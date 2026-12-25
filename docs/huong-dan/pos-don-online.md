@@ -18,7 +18,7 @@ Khác tab Đơn online của máy bán (chỉ thấy cửa hàng đang mở máy
 
 Bot có thể gửi đơn vào hàng đợi **Chờ chia** thay vì gửi thẳng cho một cửa hàng. Đơn chờ chia chưa hiện ở máy bán nào.
 
-1. Tài khoản cần quyền **Điều phối đơn online** (`pos:online-dispatch`) kèm `pos:report`. Gán ở màn phân quyền.
+1. Tài khoản cần quyền **Điều phối đơn online** (`pos:online-order-assign`) kèm `pos:report`. Gán ở màn phân quyền.
 2. Đầu màn có thẻ **Chờ chia (N)**: đơn cũ hiện trước, kèm khách, địa chỉ, hàng, fanpage / nhân viên trực page và cửa hàng bot đã báo giá.
 3. Tích một đơn rồi bấm **Chia cho cửa hàng** (hoặc bấm đúp dòng). Chọn cửa hàng, ghi chú nếu cần, bấm **Chia đơn**. Máy bán của cửa hàng đó thấy đơn ngay lần tải sau; bot được báo để nhắn khách.
 4. Đơn **Mới / Đã xác nhận** đã ở một cửa hàng: mở chi tiết, bấm **Chuyển cửa hàng** để đưa sang cửa hàng khác. Đơn đang giao hoặc đã đóng thì không chuyển được.

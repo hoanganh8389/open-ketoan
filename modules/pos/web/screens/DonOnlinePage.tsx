@@ -3,7 +3,7 @@
  * trạng thái, mở chi tiết, đối chiếu danh sách mã bên bot gửi về. Chỉ xem: đổi trạng thái / huỷ / hoàn tất vẫn ở máy bán.
  * API: GET /online-orders/browse (branchCodes do lõi ép theo phạm vi chi nhánh), GET /online-orders/browse/:id, POST /online-orders/reconcile.
  */
-// [2026-12-25 09:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-146 / 147: cột Nguồn ghi fanpage / nhân viên trực; thẻ Chờ chia + Chia / Chuyển cửa hàng cho người có quyền pos:online-dispatch (đóng góp)
+// [2026-12-25 09:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-146 / 147: cột Nguồn ghi fanpage / nhân viên trực; thẻ Chờ chia + Chia / Chuyển cửa hàng cho người có quyền pos:online-order-assign (đóng góp)
 // [2026-12-21 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: màn BH30 Đơn online ở kế toán (đóng góp)
 import { useState } from 'react';
 import {
@@ -14,7 +14,7 @@ import { M, vnToday } from '../lib';
 const STATUSES = ['new', 'confirmed', 'shipping', 'done', 'cancelled'] as const;
 type Status = (typeof STATUSES)[number];
 type Filter = 'any' | 'open' | 'waiting' | Status;
-const DISPATCH = 'pos:online-dispatch';
+const DISPATCH = 'pos:online-order-assign';
 
 type Line = { sku: string; name: string; unitName: string; qty: number; price: number };
 type Order = {
