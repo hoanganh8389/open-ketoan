@@ -144,6 +144,7 @@ Khi báo lỗi cho chúng tôi, gửi kèm `requestId`.
 - Gửi lại cùng `source` và `externalRef` thì nhận lại đơn cũ với `created: false`, không tạo đơn thứ hai. Muốn đổi nội dung thì dùng lệnh sửa.
 - Đơn vượt tồn vẫn được nhận, cửa hàng sẽ xử lý.
 - Đơn gửi `dispatch: true` trả về `waiting: true` và `branchCode` rỗng. Khi được chia, `/updates` có việc `assigned` mang mã cửa hàng nhận; sau đó đơn chạy như đơn thường. Trong lúc chờ chia, khách vẫn sửa / huỷ / nhắn được như đơn Mới.
+- Nếu người điều phối bật **Tự động chia theo bot** ở kế toán: đơn `dispatch: true` kèm `branch` hợp lệ vào thẳng cửa hàng `branch` (trả `waiting: false`, `assignedAuto: true`), `/updates` có việc `assigned` (`auto: true`). Bot vẫn nên gửi `branch` là cửa hàng tối ưu theo bản đồ. `branch` thiếu / không có / đã ngừng → vẫn nhận đơn, vào Chờ chia (`noBranch: true`), không trả lỗi.
 
 **Ảnh** gửi trong `file` của một tin nhắn: `{ "fileName": "anh.jpg", "contentType": "image/jpeg", "dataBase64": "..." }`, tối đa 3 MB. Có thể gửi `url` thay cho `dataBase64`, nhưng nên gửi `dataBase64` vì link ảnh Facebook sẽ hết hạn.
 

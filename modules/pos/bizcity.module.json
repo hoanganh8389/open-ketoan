@@ -335,6 +335,8 @@
     "pos.online.view",
     "pos.online.queue",
     "pos.online.assign",
+    "pos.online.auto-assign.get",
+    "pos.online.auto-assign.set",
     "pos.online.seen",
     "pos.delivery.update",
     "pos.stock.all",

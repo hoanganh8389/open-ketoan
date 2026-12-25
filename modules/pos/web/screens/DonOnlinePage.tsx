@@ -23,9 +23,12 @@ type Order = {
   createdAt: string; createdByName: string | null; appointmentAt: string | null; openRequests: number; openComplaints: number; itemCount: number; goodsTotal: number;
   paymentNotice: { amount?: number; transactionRef?: string } | null;
   waiting?: boolean; pageName?: string | null; agentName?: string | null; quoteBranch?: string | null; assignedAt?: string | null; assignedByName?: string | null;
+  assignedAuto?: boolean; noBranch?: boolean;
 };
-/** Nguồn + fanpage + nhân viên trực page: "FB · Page X · Lan". */
-const sourceText = (o: Pick<Order, 'source' | 'pageName' | 'agentName'>) => [o.source, o.pageName, o.agentName].filter(Boolean).join(' · ');
+/** Nguồn + fanpage + nhân viên trực page: "FB · Page X · Lan"; đơn tự chia (NT-BH-148) thêm "tự chia: <người bật>". */
+type Tfn = ReturnType<typeof useT>['t'];
+const sourceText = (o: Pick<Order, 'source' | 'pageName' | 'agentName' | 'assignedAuto' | 'assignedByName'>, t: Tfn) =>
+  [o.source, o.pageName, o.agentName, o.assignedAuto ? t('pos:ol.auto_by', { name: o.assignedByName ?? '' }) : null].filter(Boolean).join(' · ');
 type Meta = { total: number; listed: number; waiting?: number; byStatus: Record<Status, number>; byBranch: Record<string, number>; sources: string[]; size: number };
 type Detail = Order & {
   events: { id: number; kind: string; side: string; actorName: string | null; at: string }[];
@@ -69,7 +72,7 @@ export function DonOnlinePage() {
     { key: 'code', header: t('pos:ol.c_code'), type: 'code', width: 120 },
     { key: 'createdAt', header: t('pos:ol.c_created'), type: 'datetime', width: 135 },
     { key: 'branchCode', header: t('pos:ol.c_branch'), type: 'code', width: 90, value: (o) => (o.waiting ? t('pos:ol.waiting') : o.branchCode) },
-    { key: 'source', header: t('pos:ol.c_source'), width: 150, value: sourceText },
+    { key: 'source', header: t('pos:ol.c_source'), width: 150, value: (o) => sourceText(o, t) },
     { key: 'externalRef', header: t('pos:ol.c_ext'), type: 'code', width: 120 },
     { key: 'customerName', header: t('pos:ol.c_customer'), width: 150 },
     { key: 'phone', header: t('pos:ol.c_phone'), type: 'code', width: 105 },
@@ -145,13 +148,13 @@ function HangCho({ onAssign }: { onAssign: (o: Order) => void }) {
   const cols: GridColumn<Order>[] = [
     { key: 'code', header: t('pos:ol.c_code'), type: 'code', width: 120 },
     { key: 'createdAt', header: t('pos:ol.c_created'), type: 'datetime', width: 135 },
-    { key: 'source', header: t('pos:ol.c_source'), width: 170, value: sourceText },
+    { key: 'source', header: t('pos:ol.c_source'), width: 170, value: (o) => sourceText(o, t) },
     { key: 'customerName', header: t('pos:ol.c_customer'), width: 150 },
     { key: 'phone', header: t('pos:ol.c_phone'), type: 'code', width: 105 },
     { key: 'address', header: t('pos:ol.d_address'), width: 220 },
     { key: 'lines', header: t('pos:ol.d_lines'), width: 260, value: (o) => o.lines.map((l) => `${l.name || l.sku} × ${l.qty}`).join('; ') },
     { key: 'goodsTotal', header: t('pos:ol.c_goods'), type: 'money', width: 105, value: (o) => o.lines.reduce((s, l) => s + Number(l.qty) * Number(l.price ?? 0), 0) },
-    { key: 'quoteBranch', header: t('pos:ol.d_quote_branch'), type: 'code', width: 110 },
+    { key: 'quoteBranch', header: t('pos:ol.d_quote_branch'), type: 'code', width: 150, value: (o) => (o.noBranch ? t('pos:ol.no_branch') : o.quoteBranch ?? '') },
   ];
   return (
     <div className="card">
@@ -159,6 +162,7 @@ function HangCho({ onAssign }: { onAssign: (o: Order) => void }) {
         <b>{t('pos:ol.q_title', { n: rows.length })}</b>
         <span className="muted">{t('pos:ol.q_hint')}</span>
         <span style={{ flex: 1 }} />
+        <TuChia />
         <button type="button" className="btn btn-sm btn-primary" disabled={!mot} title={t('pos:ol.assign_tip')} onClick={() => mot && onAssign(mot)}>{t('pos:ol.assign')}</button>
       </div>
       {q.error ? <ErrorBox error={errorText(q.error)} /> : null}
@@ -166,6 +170,31 @@ function HangCho({ onAssign }: { onAssign: (o: Order) => void }) {
         <DataGrid gon rows={rows} columns={[ch.cot, ...cols]} rowKey={(o) => o.id} storageKey="pos.don-online.cho-chia" onRowDoubleClick={onAssign} emptyText={t('pos:ol.q_empty')} />
       )}
     </div>
+  );
+}
+
+// [2026-12-25 03:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-148: công tắc Tự động chia theo bot ở thẻ Chờ chia (đóng góp)
+type Auto = { on: boolean; byName: string | null; at: string | null };
+/** Công tắc Tự động chia theo bot (cả đơn vị): bật → đơn bot gửi kèm cửa hàng hợp lệ vào thẳng cửa hàng đó; người bị giới hạn chi nhánh đổi → máy chủ báo 403. */
+function TuChia() {
+  const { t } = useT();
+  const api = useApi();
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['pos-online-auto'], queryFn: () => api.get<Auto>(`${M}/online-orders/auto-assign`), refetchInterval: 60_000 });
+  const run = useMutation({
+    mutationFn: (on: boolean) => api.post<Auto>(`${M}/online-orders/auto-assign`, { on }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['pos-online-auto'] }); },
+  });
+  const a = q.data;
+  return (
+    <span className="row" style={{ gap: 6, alignItems: 'center' }}>
+      <label title={t('pos:ol.auto_tip')} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+        <input type="checkbox" checked={!!a?.on} disabled={!a || run.isPending} onChange={(e) => run.mutate(e.target.checked)} />
+        <b>{t('pos:ol.auto')}</b>
+      </label>
+      {a?.at ? <span className="muted">{t(a.on ? 'pos:ol.auto_on_by' : 'pos:ol.auto_off_by', { name: a.byName ?? '', at: new Date(a.at).toLocaleString('vi-VN') })}</span> : null}
+      {run.error ? <span className="text-danger">{errorText(run.error)}</span> : null}
+    </span>
   );
 }
 

@@ -26,6 +26,15 @@ Bot có thể gửi đơn vào hàng đợi **Chờ chia** thay vì gửi thẳn
 
 Cột **Nguồn** ghi kênh, fanpage và nhân viên trực page (nếu bot gửi), ví dụ "FB · Sữa Mẹ Bé · Lan". Ô tìm tìm được theo tên fanpage và nhân viên.
 
+### Tự động chia theo bot
+
+Bot có bản đồ và chọn được cửa hàng gần khách nhất. Người điều phối có thể để hệ thống tự đưa đơn vào cửa hàng bot chọn, không phải chia tay.
+
+1. Ở thẻ **Chờ chia**, tích **Tự động chia theo bot**. Bên cạnh hiện ai bật và lúc nào. Chỉ người điều phối **toàn đơn vị** đổi được; người bị giới hạn chi nhánh chỉ xem.
+2. Khi bật: đơn bot gửi kèm cửa hàng hợp lệ vào thẳng cửa hàng đó. Ô người chia ghi tên người đã bật; cột **Nguồn** thêm "tự chia: <tên>".
+3. Bot không gửi cửa hàng, hoặc cửa hàng không có / đã ngừng: đơn vẫn vào **Chờ chia**, cột cửa hàng báo giá ghi "Bot chưa chọn được cửa hàng". Chia tay như bước 3 ở trên.
+4. Bỏ tích là tắt: đơn bot lại vào **Chờ chia**. Đơn đã tự chia vẫn chuyển cửa hàng được như thường.
+
 ## Đối chiếu với bot
 
 Khi bên bot báo "đã đẩy N đơn" mà số trên máy bán ít hơn:

@@ -9,7 +9,7 @@
 // [2026-12-21 04:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: action đọc màn BH30 Đơn online ở kế toán (đóng góp)
 import { Errors, defineAction, workspaceWhere, z, type ActionContext } from '@bizcity/module-sdk';
 import { BROWSE_MAX_SIZE, RECONCILE_MAX, browseOnline, checkBrowseRange, reconcileOnline, scopeOf, splitCodes, viewOnline } from '../online-browse.js';
-import { ONLINE_STATUSES, assignOnline, getOnline, onlineDetail, queueOnline } from '../online-orders.js';
+import { ONLINE_STATUSES, assignOnline, autoAssignState, getOnline, onlineDetail, queueOnline, setAutoAssign } from '../online-orders.js';
 import { todayVn } from '../read.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
@@ -79,7 +79,9 @@ async function emitAssigned(ctx: ActionContext, d: { id: string; code: string; e
 export const onlineQueue = defineAction({
   id: 'pos.online.queue', title: 'Đơn online Chờ chia (người điều phối)', tags: ['Bán hàng'],
   permission: DISPATCH, effect: 'read', idempotency: 'none', errors: ['VALIDATION_ERROR', 'FORBIDDEN'],
-  input: z.object({ q: z.string().trim().max(100).optional() }),
+  // `branchCodes`: tham số lọc chi nhánh của app (quyen-chi-nhanh) — người điều phối bị giới hạn chi nhánh được cộng quyền tại chi nhánh làm việc;
+  // đơn Chờ chia chưa thuộc cửa hàng nào nên hàng đợi không lọc theo tham số này. [2026-12-25 03:25 PM Võ Hoàng] NGHIEM-THU — NT-BH-148 T5
+  input: z.object({ q: z.string().trim().max(100).optional(), branchCodes: z.string().max(2000).optional() }),
   output: z.array(z.record(z.string(), z.unknown())),
   expose: { http: { method: 'GET', path: '/online-orders/queue' }, mcp: false, ai: 'read' },
   handler: async (ctx, i) => {
@@ -113,4 +115,30 @@ export const onlineAssign = defineAction({
   },
 });
 
-export default [onlineBrowse, onlineReconcile, onlineView, onlineQueue, onlineAssign];
+// [2026-12-25 03:05 PM Võ Hoàng] NGHIEM-THU — NT-BH-148: công tắc "Tự động chia theo bot" của người điều phối (đóng góp)
+const autoOut = z.object({ on: z.boolean(), byName: z.string().nullable(), at: z.string().nullable() });
+
+export const onlineAutoAssignGet = defineAction({
+  id: 'pos.online.auto-assign.get', title: 'Đơn online: trạng thái Tự động chia theo bot', tags: ['Bán hàng'],
+  permission: DISPATCH, effect: 'read', idempotency: 'none', errors: ['FORBIDDEN'],
+  input: z.object({ branchCodes: z.string().max(2000).optional() }), output: autoOut, // như hàng Chờ chia: để người bị giới hạn chi nhánh đọc được
+  expose: { http: { method: 'GET', path: '/online-orders/auto-assign' }, mcp: false, ai: 'read' },
+  handler: async (ctx) => ctx.data.module((tx) => autoAssignState(tx)),
+});
+
+export const onlineAutoAssignSet = defineAction({
+  id: 'pos.online.auto-assign.set', title: 'Đơn online: bật / tắt Tự động chia theo bot (người điều phối toàn đơn vị)', tags: ['Bán hàng'],
+  permission: DISPATCH, effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'natural',
+  errors: ['VALIDATION_ERROR', 'FORBIDDEN'],
+  input: z.object({ on: z.boolean() }), output: autoOut.extend({ applied: z.boolean(), message: z.string() }),
+  expose: { http: { method: 'POST', path: '/online-orders/auto-assign' }, mcp: false, ai: 'deny' },
+  evidence: { objectType: 'pos.online-auto-assign', objectId: () => 'tenant' },
+  handler: async (ctx, { on }) => {
+    await seatReaches(ctx, DISPATCH);
+    // Chốt 25/12 câu 2: một công tắc cho cả đơn vị — người bị giới hạn chi nhánh xem được, không đổi được.
+    if (ctx.branchScope) throw Errors.forbidden('Chỉ người điều phối toàn đơn vị mới bật / tắt tự động chia');
+    return ctx.data.module((tx) => setAutoAssign(tx, ctx, on));
+  },
+});
+
+export default [onlineBrowse, onlineReconcile, onlineView, onlineQueue, onlineAssign, onlineAutoAssignGet, onlineAutoAssignSet];

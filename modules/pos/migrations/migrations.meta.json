@@ -168,6 +168,12 @@
       "since": "0.11.0",
       "reversible": false,
       "sha256": "dcde2bd967ea424d925f6c4d3769d4066cd1f9abea557bc2955e8effe6d9c576"
+    },
+    {
+      "file": "0030_online_tu_chia.sql",
+      "since": "0.11.0",
+      "reversible": false,
+      "sha256": "58b2d681b68b432ea7b125c1e3c8ba736496a1c63b8f04063f34f85401b3a62c"
     }
   ]
 }

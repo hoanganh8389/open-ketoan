@@ -131,6 +131,8 @@ export type OnlineOrder = {
   pageName: string | null; agentName: string | null;
   /** NT-BH-147: Chờ chia (chưa thuộc cửa hàng nào), cửa hàng bot báo giá, lần chia gần nhất. */
   waiting: boolean; quoteBranch: string | null; assignedAt: string | null; assignedByName: string | null;
+  /** NT-BH-148: đơn tự chia theo cửa hàng bot gửi (công tắc Tự động chia đang bật); Chờ chia mà bot chưa chọn được cửa hàng hợp lệ. */
+  assignedAuto: boolean; noBranch: boolean;
 };
 
 export type Row = {
@@ -142,6 +144,7 @@ export type Row = {
   appointment_at?: Date | string | null; appointment_note?: string | null;
   unseen?: string | number | null; last_feedback_kind?: string | null; last_feedback_at?: Date | string | null;
   page_name?: string | null; agent_name?: string | null; quote_branch?: string | null; assigned_at?: Date | string | null; assigned_by_name?: string | null;
+  assigned_auto?: boolean | null;
 };
 
 const iso = (v: Date | string | null) => (v === null ? null : new Date(v).toISOString());
@@ -158,6 +161,7 @@ export const toOnline = (r: Row): OnlineOrder => ({
   unseen: Number(r.unseen ?? 0), lastFeedbackKind: r.last_feedback_kind ?? null, lastFeedbackAt: iso(r.last_feedback_at ?? null),
   pageName: r.page_name ?? null, agentName: r.agent_name ?? null,
   waiting: r.branch_code === WAITING_BRANCH, quoteBranch: r.quote_branch ?? null, assignedAt: iso(r.assigned_at ?? null), assignedByName: r.assigned_by_name ?? null,
+  assignedAuto: r.assigned_auto === true, noBranch: r.branch_code === WAITING_BRANCH && !r.quote_branch,
 });
 
 export const SELECT = sql`
@@ -248,6 +252,27 @@ export async function seenEvent(tx: Tx, eventRef: string | undefined): Promise<s
 }
 
 // ── Đọc ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+async function branchOk(tx: Tx, code: string): Promise<boolean> {
+  return (await sql`SELECT 1 FROM bizcity_read.branches WHERE code = ${code} AND is_active IS NOT FALSE`.execute(tx)).rows.length > 0;
+}
+
+// ── NT-BH-148: công tắc Tự động chia theo bot (một công tắc cả đơn vị; dòng mới nhất = trạng thái; chưa có dòng = tắt) ─────────
+export type AutoAssign = { on: boolean; byName: string | null; at: string | null };
+
+export async function autoAssignState(tx: Tx): Promise<AutoAssign> {
+  const r = (await sql<{ is_on: boolean; by_name: string | null; changed_at: Date | string }>`
+    SELECT is_on, by_name, changed_at FROM mod_pos.online_auto_assign ORDER BY change_id DESC LIMIT 1`.execute(tx)).rows[0];
+  return r ? { on: r.is_on, byName: r.by_name, at: iso(r.changed_at) } : { on: false, byName: null, at: null };
+}
+
+export async function setAutoAssign(tx: Tx, ctx: ActionContext, on: boolean): Promise<AutoAssign & { applied: boolean; message: string }> {
+  await lockKey(tx, 'pos:online:auto-assign');
+  const cur = await autoAssignState(tx);
+  if (cur.on === on) return { ...cur, applied: false, message: on ? 'Tự động chia đang bật' : 'Tự động chia đang tắt' };
+  await sql`INSERT INTO mod_pos.online_auto_assign (tenant_id, is_on, by_id, by_name) VALUES (${ctx.tenant.id}, ${on}, ${ctx.actor.id}, ${ctx.actor.name || null})`.execute(tx);
+  return { ...(await autoAssignState(tx)), applied: true, message: on ? 'Đã bật tự động chia theo bot' : 'Đã tắt tự động chia — đơn bot vào Chờ chia' };
+}
+
 async function branchExists(tx: Tx, code: string): Promise<void> {
   const ok = (await sql`SELECT 1 FROM bizcity_read.branches WHERE code = ${code} AND is_active IS NOT FALSE`.execute(tx)).rows.length;
   if (!ok) throw Errors.validation(`Không có chi nhánh ${code} trong danh mục kế toán`, { reason: 'POS_UNKNOWN_BRANCH', branchCode: code, field: 'branch' });
@@ -350,8 +375,13 @@ export async function createOnline(tx: Tx, ctx: ActionContext, input: Omit<Onlin
   source: string, messages: readonly LoadedMessage[] = [], side: Side = 'shop'): Promise<OnlineOrder & { created: boolean }> {
   // NT-BH-147: `dispatch` → Chờ chia (branch_code rỗng); `branch` gửi kèm là cửa hàng bot đã báo giá. Không dispatch → `branch` bắt buộc như cũ.
   if (!input.dispatch && !input.branch) throw Errors.validation('Gửi mã cửa hàng (branch) — hoặc dispatch: true để vào hàng đợi Chờ chia', { field: 'branch' });
-  if (input.branch) await branchExists(tx, input.branch);
-  const branchCode = input.dispatch ? WAITING_BRANCH : input.branch!;
+  // NT-BH-148 câu 4: đơn dispatch mà cửa hàng bot gửi không có / đã ngừng → vẫn nhận, vào Chờ chia (nhãn "Bot chưa chọn được cửa hàng"), không lỗi cho bot.
+  const quote = input.dispatch ? (input.branch && await branchOk(tx, input.branch) ? input.branch : null) : null;
+  if (!input.dispatch) await branchExists(tx, input.branch!);
+  // NT-BH-148: công tắc Tự động chia đang bật + cửa hàng hợp lệ → đơn vào thẳng cửa hàng đó, người chia = người bật công tắc.
+  const auto = input.dispatch && quote ? await autoAssignState(tx) : null;
+  const autoTo = auto?.on ? quote : null;
+  const branchCode = input.dispatch ? (autoTo ?? WAITING_BRANCH) : input.branch!;
   const id = input.id ?? crypto.randomUUID();
   await lockKey(tx, `pos:online:${source}:${input.externalRef ?? id}`);
   const old = (await sql<Row>`${SELECT} WHERE o.online_id = ${id} ${input.externalRef ? sql`OR (o.source = ${source} AND o.external_ref = ${input.externalRef})` : sql``} LIMIT 1`.execute(tx)).rows[0];
@@ -368,11 +398,15 @@ export async function createOnline(tx: Tx, ctx: ActionContext, input: Omit<Onlin
                                        page_name, agent_name, quote_branch)
     VALUES (${ctx.tenant.id}, ${id}, ${code}, ${branchCode}, ${source}, ${input.externalRef ?? null}, ${input.customerName}, ${input.phone}, ${input.address},
             ${input.note}, ${input.shipFee}, ${JSON.stringify(input.lines)}::jsonb, ${ctx.actor.id}, ${ctx.actor.name || null},
-            ${input.pageName || null}, ${input.agentName || null}, ${input.dispatch ? input.branch ?? null : null})`.execute(tx);
+            ${input.pageName || null}, ${input.agentName || null}, ${quote})`.execute(tx);
   await saveMessages(tx, ctx, id, messages);
   // Việc lập đơn là mốc đã xem đầu tiên (tin nhắn gửi kèm lúc chốt đơn không tính là phản hồi mới).
   const created = await logEvent(tx, ctx, id, 'created', side, { code, source, messages: messages.length, ...(input.dispatch ? { dispatch: true } : {}) });
   await sql`UPDATE mod_pos.online_orders SET seen_event_id = ${created} WHERE online_id = ${id}`.execute(tx);
+  if (autoTo) {
+    await sql`UPDATE mod_pos.online_orders SET assigned_at = now(), assigned_by_name = ${auto!.byName}, assigned_auto = true WHERE online_id = ${id}`.execute(tx);
+    await logEvent(tx, ctx, id, 'assigned', 'shop', { from: null, to: autoTo, auto: true, by: auto!.byName });
+  }
   return { ...(await getOnline(tx, id)), created: true };
 }
 
@@ -462,7 +496,7 @@ export async function assignOnline(tx: Tx, ctx: ActionContext, ref: string, bran
   }
   await branchExists(tx, branch);
   if (o.branchCode === branch) return { order: o, applied: false, message: `Đơn ${o.code} đã ở cửa hàng ${branch}` };
-  await sql`UPDATE mod_pos.online_orders SET branch_code = ${branch}, assigned_at = now(), assigned_by_name = ${ctx.actor.name || null}, updated_at = now()
+  await sql`UPDATE mod_pos.online_orders SET branch_code = ${branch}, assigned_at = now(), assigned_by_name = ${ctx.actor.name || null}, assigned_auto = false, updated_at = now()
              WHERE online_id = ${o.id}`.execute(tx);
   await logEvent(tx, ctx, o.id, 'assigned', 'shop', { from: o.branchCode || null, to: branch, ...(note ? { note } : {}) });
   return { order: await getOnline(tx, o.id), applied: true, message: o.waiting ? `Đã chia đơn ${o.code} cho cửa hàng ${branch}` : `Đã chuyển đơn ${o.code} từ ${o.branchCode} sang ${branch}` };

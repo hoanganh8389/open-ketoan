@@ -24,7 +24,7 @@ const M = '/api/v1/m/pos';
 
 type Order = {
   id: string; code: string; branchCode: string; status: string; unseen: number; lastFeedbackKind: string | null; waiting: boolean;
-  pageName: string | null; agentName: string | null; quoteBranch: string | null; assignedByName: string | null; phone: string; lines: { sku: string; qty: number }[];
+  pageName: string | null; agentName: string | null; quoteBranch: string | null; assignedByName: string | null; assignedAuto: boolean; noBranch: boolean; phone: string; lines: { sku: string; qty: number }[];
   events?: { kind: string; side: string; data: Record<string, unknown> }[];
 };
 
@@ -256,5 +256,58 @@ describe.skipIf(!HAS)('NT-BH-145 / 146 / 147 — đơn online: phản hồi khá
     expect(off.body).toContain('POS_ONLINE_OFF');
     expect((await call(ctx, 'PUT', KEY, { value: true, reason: 'NT-BH-147 T11 bật' })).status).toBeLessThan(300);
     expect(ok<{ value: unknown }>(await req('GET', KEY, undefined, h)).value).toBe(true);
+  });
+
+  // [2026-12-25 03:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-148: công tắc Tự động chia theo bot (đóng góp)
+  type Auto = { on: boolean; byName: string | null; at: string | null; applied?: boolean };
+  const AUTO = `${M}/online-orders/auto-assign`;
+  it('148 T1 — mặc định tắt: đơn dispatch + branch vào Chờ chia', async () => {
+    expect(ok<Auto>(await req('GET', AUTO))).toMatchObject({ on: false, byName: null });
+    const o = ok(await botOrder('FB-148-T1', { dispatch: true, branch: 'CN01' }));
+    expect(o).toMatchObject({ waiting: true, branchCode: '', quoteBranch: 'CN01', assignedAuto: false, noBranch: false });
+  });
+
+  let byName = '';
+  it('148 T2 — người điều phối toàn đơn vị bật: ghi tên + giờ; bật lại → không đổi', async () => {
+    const r = ok<Auto>(await req('POST', AUTO, { on: true }));
+    expect(r).toMatchObject({ on: true, applied: true });
+    expect(r.byName).toBeTruthy();
+    expect(r.at).toBeTruthy();
+    byName = r.byName!;
+    expect(ok<Auto>(await req('POST', AUTO, { on: true })).applied).toBe(false);
+    expect(ok<Auto>(await req('GET', AUTO)).on).toBe(true);
+  });
+
+  it('148 T3 — đang bật: dispatch + branch CN01 → vào thẳng CN01, người chia = người bật, nhật ký auto, giữ page / nhân viên, bot thấy assigned', async () => {
+    const o = ok(await botOrder('FB-148-T3', { dispatch: true, branch: 'CN01', pageName: 'Page Sữa', agentName: 'Lan' }));
+    expect(o).toMatchObject({ branchCode: 'CN01', waiting: false, assignedAuto: true, assignedByName: byName, pageName: 'Page Sữa', agentName: 'Lan', quoteBranch: 'CN01' });
+    expect((await list('branch=CN01')).items.map((x) => x.id)).toContain(o.id);
+    const q = ok<Order[]>(await req('GET', `${M}/online-orders/queue`));
+    expect(q.map((x) => x.id)).not.toContain(o.id);
+    expect((await detail(o.id)).events!.find((e) => e.kind === 'assigned')).toMatchObject({ side: 'shop', data: { from: null, to: 'CN01', auto: true, by: byName } });
+    const up = ok<{ items: { kind: string; order: { code: string } }[] }>(await req('GET', `${M}/online/bot/updates?since=0&limit=500`, undefined, botKeyH()));
+    expect(up.items.map((i) => [i.kind, i.order.code])).toContainEqual(['assigned', o.code]);
+  });
+
+  it('148 T4 — đang bật mà bot không gửi / gửi cửa hàng không có → Chờ chia, noBranch, không lỗi cho bot', async () => {
+    expect(ok(await botOrder('FB-148-T4a', { dispatch: true }))).toMatchObject({ waiting: true, noBranch: true, assignedAuto: false });
+    expect(ok(await botOrder('FB-148-T4b', { dispatch: true, branch: 'KHONG-CO' }))).toMatchObject({ waiting: true, noBranch: true, quoteBranch: null });
+  });
+
+  it('148 T5 — người điều phối giới hạn chi nhánh đọc được, đổi → 403; người không có quyền chia → 403 cả hai', async () => {
+    const pt = { authorization: `Bearer ${tokPt}` };
+    expect(ok<Auto>(await req('GET', AUTO, undefined, pt)).on).toBe(true);
+    expect((await req('GET', `${M}/online-orders/queue`, undefined, pt)).statusCode).toBe(200); // NT-BH-147: hàng Chờ chia cũng đọc được
+    const r = await req('POST', AUTO, { on: false }, pt);
+    expect(r.statusCode, r.body).toBe(403);
+    const no = { authorization: `Bearer ${tokNoDispatch}` };
+    expect((await req('GET', AUTO, undefined, no)).statusCode).toBe(403);
+    expect((await req('POST', AUTO, { on: false }, no)).statusCode).toBe(403);
+    expect(ok<Auto>(await req('GET', AUTO)).on).toBe(true);
+  });
+
+  it('148 T6 — tắt lại → đơn dispatch mới vào Chờ chia', async () => {
+    expect(ok<Auto>(await req('POST', AUTO, { on: false }))).toMatchObject({ on: false, applied: true });
+    expect(ok(await botOrder('FB-148-T6', { dispatch: true, branch: 'CN01' }))).toMatchObject({ waiting: true, assignedAuto: false });
   });
 });
