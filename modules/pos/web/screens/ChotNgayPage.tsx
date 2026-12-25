@@ -3,41 +3,51 @@
  * (nộp sổ từng chứng từ đúng thứ tự). Chứng từ lỗi giữ lại kèm người lập, sửa rồi chốt lại.
  */
 // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — màn chốt ngày cửa hàng (đóng góp)
-import { useState } from 'react';
-import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, ThanhDanhSach, errorText, useApi, useCan, useMutation, useNutBang, useQuery, type GridColumn } from '@ketoan/ui-kit';
+// [2026-12-24 04:50 PM Võ Hoàng] STORE-DAY-RT — trạng thái "Đã chuyển kế toán, chờ ghi sổ" (chứng từ) / "Chờ kế toán ghi sổ" (ngày), tách số đã ghi và chờ ghi; chữ mới qua t() (đóng góp)
+import { useMemo, useState } from 'react';
+import { DataGrid, ErrorBox, KpiCards, Loading, PageHeader, ThanhDanhSach, errorText, useApi, useCan, useMutation, useNutBang, useQuery, useT, type GridColumn } from '@ketoan/ui-kit';
 import { M, kyThang, useLocThanh, usePage, useRange, vnd } from '../lib';
 
-type Ngay = { branch: string; date: string; cho: number; loi: number; daGhi: number; huy: number; trangThai: 'chua-chot' | 'chot-loi' | 'da-chot'; chotBoi: string; chotLuc: string | null; doanhThu: number | null };
+type Ngay = { branch: string; date: string; cho: number; loi: number; daChuyen: number; daGhi: number; huy: number; trangThai: 'chua-chot' | 'chot-loi' | 'cho-ghi-so' | 'da-chot'; chotBoi: string; chotLuc: string | null; doanhThu: number | null };
 type Kiem = { ma: string; muc: 'chan' | 'canh-bao'; noiDung: string; so: number };
 type ChungTu = { docKey: string; loai: string; so: string; trangThai: string; loi: string; nguoiLap: string; tien: number | null; luc: string };
 
-const TRANG_THAI: Record<Ngay['trangThai'], [string, string]> = { 'chua-chot': ['Chưa chốt', 'badge-warn'], 'chot-loi': ['Còn lỗi', 'badge-bad'], 'da-chot': ['Đã chốt', 'badge-ok'] };
-const CT_TRANG_THAI: Record<string, [string, string]> = { cho: ['Chờ', 'badge-info'], 'da-ghi': ['Đã ghi sổ', 'badge-ok'], loi: ['Lỗi', 'badge-bad'], huy: ['Huỷ', ''] };
+type T = (key: string, vars?: Record<string, string | number>) => string;
+const trangThaiNgay = (t: T): Record<Ngay['trangThai'], [string, string]> => ({
+  'chua-chot': ['Chưa chốt', 'badge-warn'], 'chot-loi': ['Còn lỗi', 'badge-bad'], 'cho-ghi-so': [t('pos:cn.day_waiting'), 'badge-info'], 'da-chot': ['Đã chốt', 'badge-ok'],
+});
+const trangThaiCt = (t: T): Record<string, [string, string]> => ({
+  cho: ['Chờ', 'badge-info'], 'da-chuyen': [t('pos:cn.doc_sent'), 'badge-warn'], 'da-ghi': ['Đã ghi sổ', 'badge-ok'], loi: ['Lỗi', 'badge-bad'], huy: ['Huỷ', ''],
+});
 const LOAI: Record<string, string> = { sale: 'Bán hàng', sale_return: 'Trả hàng', customer_payment: 'Thu / chi tiền', manual_journal: 'Phiếu kế toán' };
 const badge = ([label, cls]: [string, string]) => <span className={`badge ${cls}`}>{label}</span>;
 
-const cols: GridColumn<Ngay>[] = [
+const ngayCols = (t: T): GridColumn<Ngay>[] => { const TT = trangThaiNgay(t); return [
   { key: 'date', header: 'Ngày', type: 'date', width: 100 },
   { key: 'branch', header: 'Cửa hàng', type: 'code', width: 90 },
-  { key: 'trangThai', header: 'Trạng thái', width: 100, value: (r) => TRANG_THAI[r.trangThai][0], render: (r) => badge(TRANG_THAI[r.trangThai]) },
+  { key: 'trangThai', header: 'Trạng thái', width: 130, value: (r) => TT[r.trangThai][0], render: (r) => badge(TT[r.trangThai]) },
   { key: 'cho', header: 'Chờ ghi', type: 'number', sum: true, width: 80, title: 'Chứng từ chưa nộp sổ' },
   { key: 'loi', header: 'Lỗi', type: 'number', sum: true, width: 60, bold: (r) => r.loi > 0 },
-  { key: 'daGhi', header: 'Đã ghi', type: 'number', sum: true, width: 70 },
+  { key: 'daChuyen', header: t('pos:cn.col_sent'), type: 'number', sum: true, width: 90, title: t('pos:cn.col_sent_tip') },
+  { key: 'daGhi', header: 'Đã ghi', type: 'number', sum: true, width: 70, title: t('pos:cn.col_posted_tip') },
   { key: 'huy', header: 'Huỷ', type: 'number', sum: true, width: 60, title: 'Huỷ trước khi ghi sổ — không phát sinh bút toán' },
   { key: 'doanhThu', header: 'Doanh thu', type: 'money', sum: true, width: 120, value: (r) => r.doanhThu ?? 0 },
   { key: 'chotBoi', header: 'Người chốt', width: 140 },
   { key: 'chotLuc', header: 'Lúc chốt', type: 'datetime', width: 130, value: (r) => r.chotLuc ?? '' },
-];
-const ctCols: GridColumn<ChungTu>[] = [
+]; };
+const chungTuCols = (t: T): GridColumn<ChungTu>[] => { const CT = trangThaiCt(t); return [
   { key: 'so', header: 'Số chứng từ', type: 'code', width: 140 },
   { key: 'loai', header: 'Loại', width: 110, value: (r) => LOAI[r.loai] ?? r.loai },
   { key: 'tien', header: 'Tiền', type: 'money', sum: true, width: 110, value: (r) => r.tien ?? 0 },
-  { key: 'trangThai', header: 'Trạng thái', width: 90, value: (r) => CT_TRANG_THAI[r.trangThai]?.[0] ?? r.trangThai, render: (r) => badge(CT_TRANG_THAI[r.trangThai] ?? [r.trangThai, '']) },
+  { key: 'trangThai', header: 'Trạng thái', width: 150, value: (r) => CT[r.trangThai]?.[0] ?? r.trangThai, render: (r) => badge(CT[r.trangThai] ?? [r.trangThai, '']) },
   { key: 'nguoiLap', header: 'Người lập', width: 120, title: 'Người chịu trách nhiệm sửa khi chứng từ lỗi' },
   { key: 'loi', header: 'Lỗi / lý do huỷ', width: 320 },
-];
+]; };
 
 export function ChotNgayPage() {
+  const { t } = useT();
+  const cols = useMemo(() => ngayCols(t), [t]);
+  const ctCols = useMemo(() => chungTuCols(t), [t]);
   const r = useRange({ ...kyThang() });
   const t = useLocThanh(r, {});
   const nb = useNutBang();
@@ -53,7 +63,7 @@ export function ChotNgayPage() {
     queryFn: () => api.get<{ kiem: Kiem[]; chungTu: ChungTu[] }>(`${M}/chot-ngay/chi-tiet?branch=${encodeURIComponent(pick!.branch)}&date=${pick!.date}`),
   });
   const chot = useMutation({
-    mutationFn: () => api.post<{ ghi: number; loi: number }>(`${M}/chot-ngay`, { branch: pick!.branch, date: pick!.date, ...(ghiChu.trim() ? { ghiChu: ghiChu.trim() } : {}) }),
+    mutationFn: () => api.post<{ ghi: number; choGhi: number; loi: number }>(`${M}/chot-ngay`, { branch: pick!.branch, date: pick!.date, ...(ghiChu.trim() ? { ghiChu: ghiChu.trim() } : {}) }),
     onSuccess: () => { setGhiChu(''); void q.refetch(); void d.refetch(); },
   });
   const chan = (d.data?.kiem ?? []).filter((k) => k.muc === 'chan');
@@ -66,6 +76,7 @@ export function ChotNgayPage() {
         <KpiCards items={[
           { key: 'c', label: 'Ngày chưa chốt', value: rows.filter((x) => x.trangThai === 'chua-chot').length, tone: 'warn' },
           { key: 'l', label: 'Ngày còn lỗi', value: rows.filter((x) => x.trangThai === 'chot-loi').length, tone: 'bad' },
+          { key: 'g', label: t('pos:cn.kpi_waiting'), value: rows.filter((x) => x.trangThai === 'cho-ghi-so').length, tone: 'info' },
           { key: 'd', label: 'Đã chốt', value: rows.filter((x) => x.trangThai === 'da-chot').length, tone: 'ok' },
         ]} />
         {q.isLoading ? <Loading /> : q.error ? <ErrorBox error={errorText(q.error)} /> : (
@@ -89,7 +100,11 @@ export function ChotNgayPage() {
                 </div>
               )}
               {chot.error && <ErrorBox error={errorText(chot.error)} />}
-              {chot.data && <div className={`alert ${chot.data.loi ? 'alert-warn' : 'alert-ok'}`}>Đã ghi sổ {chot.data.ghi} chứng từ{chot.data.loi ? `, ${chot.data.loi} lỗi — xem cột Lỗi` : ''}.</div>}
+              {chot.data && (
+                <div className={`alert ${chot.data.loi || chot.data.choGhi ? 'alert-warn' : 'alert-ok'}`}>
+                  {t('pos:cn.result', { ghi: chot.data.ghi, choGhi: chot.data.choGhi ?? 0 })}{chot.data.loi ? `, ${chot.data.loi} lỗi — xem cột Lỗi` : ''}.
+                </div>
+              )}
               <DataGrid rows={d.data?.chungTu ?? []} columns={ctCols} rowKey={(x) => x.docKey} storageKey="pos.chot-ngay.ct" maxHeight="30vh" emptyText="Không có chứng từ" />
               {pick.doanhThu !== null && <div className="muted">Doanh thu ngày: {vnd(pick.doanhThu)}</div>}
             </>

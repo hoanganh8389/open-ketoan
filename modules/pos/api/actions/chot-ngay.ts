@@ -3,6 +3,7 @@
  * Phạm vi chi nhánh theo phân công (ctx.branchScope): không chọn = cả phạm vi; ngoài phạm vi → cấm.
  */
 // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — chốt ngày POS (đóng góp)
+// [2026-12-24 04:40 PM Võ Hoàng] STORE-DAY-RT — ngày đã chốt còn chứng từ chờ kế toán ghi (cho-ghi-so) không còn là việc chốt của cửa hàng (đóng góp)
 import { Errors, defineAction, z, type ActionContext } from '@bizcity/module-sdk';
 import { branchList } from '../admin.js';
 import { bangChotNgay, chotNgay, chungTuChoNgay, kiemChotNgay } from '../ghi-so.js';
@@ -75,7 +76,7 @@ export const chotNgayViec = defineAction({
     if (ctx.branchScope && !branches.length) return { so: 0, loi: 0, cuNhat: null, muc: 'canh-bao' as const };
     const today = todayVn();
     const rows = (await ctx.data.module((tx) => bangChotNgay(tx, { from: lui(today, 90), to: lui(today, 1), branches })))
-      .filter((r) => r.trangThai !== 'da-chot');
+      .filter((r) => r.trangThai !== 'da-chot' && r.trangThai !== 'cho-ghi-so');
     const loi = rows.filter((r) => r.loi > 0).length;
     return { so: rows.length, loi, cuNhat: rows.map((r) => r.date).sort()[0] ?? null, muc: loi ? 'loi' as const : 'canh-bao' as const };
   },
