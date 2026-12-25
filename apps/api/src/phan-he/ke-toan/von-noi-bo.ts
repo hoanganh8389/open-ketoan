@@ -1,4 +1,5 @@
 // @bizcity-layer D modules/ke-toan
+// [2026-12-24 05:40 PM Nguyễn Văn Thủy] LOAI-TRU — gắn route Bảng loại trừ nội bộ (loai-tru-noi-bo.ts) vào đây, không sửa index.ts của phân hệ (đóng góp)
 // [2026-12-24 05:20 AM Nguyễn Văn Thủy] L3-01 BL-10 — bù trừ công nợ nội bộ có biên bản (M10 vùng 3); bảng vốn, giá vốn, chi phí, nghĩa vụ nội bộ (M11 vùng 1, 3) (đóng góp)
 /**
  * Công nợ, vốn, chi phí nội bộ (lane 3: L3-01, BL-10; nghiệp vụ M10, M11 ở van-hanh-chuoi.md).
@@ -29,6 +30,9 @@ import { perm } from '../../modules/access/permissions.js';
 import { voucherService } from '../../kernel/public.js';
 import { boundaryAt, internalPairs } from './reports/internal-pairs.js';
 import { DOC_TYPE as COST_ALLOCATION } from './phan-bo-chi-phi.js';
+import { loaiTruRoutes } from './loai-tru-noi-bo.js';
+// [2026-12-24 09:45 PM Nguyễn Văn Thủy] HOP-NHAT — đăng ký route Lần hợp nhất (đóng góp)
+import { hopNhatRoutes } from './hop-nhat.js';
 
 const tags = ['Kế toán: Công nợ, vốn, chi phí nội bộ'];
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày dạng YYYY-MM-DD');
@@ -175,4 +179,6 @@ export async function vonNoiBoRoutes(app: FastifyInstance): Promise<void> {
     handler: async (req) => ok(await bonCot(db, authOf(req).tenantId, req.query.from, req.query.to)),
   });
   mountActions(app, vonNoiBoActions);
+  await loaiTruRoutes(app);
+  await hopNhatRoutes(app);
 }
