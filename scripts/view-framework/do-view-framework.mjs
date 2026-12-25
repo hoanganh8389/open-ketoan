@@ -7,6 +7,8 @@
  *   node scripts/view-framework/do-view-framework.mjs              bảng khu × chỉ số
  *   node scripts/view-framework/do-view-framework.mjs --json       cùng số, dạng JSON (ghi nhật ký / so hai lần đo)
  *   node scripts/view-framework/do-view-framework.mjs --chi-tiet modal   liệt kê tệp của một chỉ số, nhiều trước
+ *   node scripts/view-framework/do-view-framework.mjs --adoption [--json]  bốn chỉ số Framework Adoption (S047-52 / SUC-08)
+ *   npx bizcity-evidence run --kind acceptance --name s047-52-adoption --report off -- node scripts/view-framework/do-view-framework.mjs --adoption --json
  *
  * Đây là phép đo PROXY bằng mẫu chữ, không phải phân tích cú pháp: một tệp "có hộp thoại tự dựng" nghĩa là có chuỗi khớp mẫu
  * (lớp `modal`, `modal-mask`, `overlay` đứng riêng, hoặc `role="dialog"`; chỗ có `vf-ngoai-le:` không tính — cùng luật SC-UI-4), không phải đã được người kiểm là bản trùng. Dùng để thấy hướng và so giữa hai lần đo;
@@ -19,6 +21,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 // [2026-12-14 12:00 PM Võ Hoàng] PHASE-047 — S047-5: modal / table đếm bằng đúng biểu thức và luật ngoại lệ `vf-ngoai-le:` của SC-UI-4 (một nguồn — số đo không lệch phép kiểm); đếm theo dòng (đóng góp)
 import { MODAL_RE, TABLE_RE, violations } from '../../tests/conformance/checks/ui/view-framework.check.mjs';
+// [2026-12-23 01:36 PM Võ Hoàng] S047-52 — thêm `--adoption`: bốn chỉ số Framework Adoption (SUC-08) từ framework-adoption.mjs; lượt đo ghi bằng Evidence Ledger của lõi (bizcity-evidence run), công cụ không tự ghi lượt (đóng góp)
+import { existsSync, readdirSync } from 'node:fs';
+import { BAN_CHEP, MOC_CHEP, NGUONG_MONG, doAdoption, docNumstat } from './framework-adoption.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -97,12 +102,64 @@ export function doTatCa(tep, doc) {
   return { khu: Object.fromEntries([...khu].sort(([a], [b]) => a.localeCompare(b))), tong, chiTiet };
 }
 
+/** Phân hệ lõi có trong bản `@bizcity/web-shell` đang ghim (đã phát hành). Không có node_modules ⇒ `null` (độ phủ UNKNOWN). */
+function loiDaGhim() {
+  const d = path.join(ROOT, 'node_modules/@bizcity/web-shell');
+  for (const sub of ['src', 'dist']) {
+    const p = path.join(d, sub);
+    if (existsSync(p)) return { ban: JSON.parse(readFileSync(path.join(d, 'package.json'), 'utf8')).version, loi: new Set(readdirSync(p).filter((f) => /\.(tsx?|js)$/.test(f) && !f.endsWith('.d.ts')).map((f) => f.replace(/\.(tsx?|js)$/, ''))) };
+  }
+  return { ban: null, loi: null };
+}
+
+/** Độ lệch bản chép: `git diff --numstat <mốc>..HEAD` trên BAN_CHEP; mốc = commit cuối trước MOC_CHEP theo nhánh chính (first-parent). */
+function doLech() {
+  const git = (a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim();
+  const moc = git(['rev-list', '-1', '--first-parent', `--before=${MOC_CHEP}T00:00:00+07:00`, 'HEAD']);
+  if (!moc) return { moc: null, ...docNumstat('') };
+  return { moc: moc.slice(0, 9), ...docNumstat(git(['diff', '--numstat', moc, 'HEAD', '--', ...BAN_CHEP])) };
+}
+
+function inAdoption(sha, json) {
+  const tep = execFileSync('git', ['ls-files', 'apps/web/src', 'modules', 'packages/ui-kit/src'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+  const ghim = loiDaGhim();
+  const r = doAdoption({ tep, doc: (f) => readFileSync(path.join(ROOT, f), 'utf8'), loiCo: ghim.loi });
+  const lech = doLech();
+  const tom = {
+    sha, webShell: ghim.ban, nguongMong: NGUONG_MONG,
+    phuDungLai: { tyLe: r.phu.tong.tyLe, tyLeKeCaDay: r.phu.tong.tyLeKeCaDay, cho: r.phu.tong.cho, loi: r.phu.tong.loi, trucTiep: r.phu.tong.trucTiep, day: r.phu.tong.day },
+    banTrung: { tong: r.trung.tong, kyHieuRieng: r.trung.banRieng.length, banThuHai: r.trung.banThuHai.length, nhom: r.trung.nhomCoBanRieng },
+    lechBanChep: { moc: lech.moc, tuNgay: MOC_CHEP, them: lech.them, xoa: lech.xoa, tong: lech.tong, tep: lech.tep.length },
+    nangAdapter: r.adapter.tong,
+  };
+  if (json) {
+    console.log(JSON.stringify({ tom, phuTheoNhom: r.phu.nhom, kyHieu: r.kyHieu, banTrung: r.trung, lechBanChep: lech, adapter: r.adapter.tep }, null, 2));
+    return;
+  }
+  console.log(`Framework Adoption (S047-52 / SUC-08) tại ${sha} · @bizcity/web-shell ${ghim.ban ?? 'KHÔNG THẤY (độ phủ UNKNOWN)'} · chỉ báo, không chặn\n`);
+  console.log('1. Độ phủ dùng lại (chỗ dùng = tệp tiêu thụ × ký hiệu; lõi = trực tiếp + bộ chuyển mỏng)');
+  console.log(['nhóm'.padEnd(10), ...['chỗ', 'lõi', 'trựcTiếp', 'dày', 'riêng', '%phủ', '%kểDày'].map((c) => c.padStart(9))].join(''));
+  for (const [k, t] of Object.entries(r.phu.nhom)) console.log([k.padEnd(10), ...[t.cho, t.loi, t.trucTiep, t.day, t.rieng, t.tyLe, t.tyLeKeCaDay].map((c) => String(c).padStart(9))].join(''));
+  const t = r.phu.tong;
+  console.log([`TỔNG`.padEnd(10), ...[t.cho, t.loi, t.trucTiep, t.day, t.rieng, t.tyLe, t.tyLeKeCaDay].map((c) => String(c).padStart(9))].join(''));
+  console.log(`\n2. Bản trùng: ${r.trung.tong} (ký hiệu tự hiện thực ${r.trung.banRieng.length} + bản thứ hai ${r.trung.banThuHai.length}); nhóm còn bản riêng: ${r.trung.nhomCoBanRieng.length} (${r.trung.nhomCoBanRieng.join(', ')})`);
+  for (const x of r.trung.banRieng) console.log(`   riêng   ${x.nhom.padEnd(9)} ${x.ten.padEnd(16)} ${x.f}`);
+  for (const x of r.trung.banThuHai) console.log(`   bản 2   ${x.nhom.padEnd(9)} ${x.ten.padEnd(16)} ${x.f}`);
+  if (r.trung.khongThay.length) console.log(`   KHÔNG THẤY định nghĩa (sửa sơ đồ): ${r.trung.khongThay.join(', ')}`);
+  console.log(`\n3. Độ lệch bản chép từ ${MOC_CHEP} (mốc ${lech.moc ?? '?'}): +${lech.them} / −${lech.xoa} = ${lech.tong} dòng trên ${lech.tep.length} tệp`);
+  for (const x of [...lech.tep].sort((a, b) => b.them + b.xoa - a.them - a.xoa).slice(0, 10)) console.log(`   +${String(x.them).padStart(5)} −${String(x.xoa).padStart(5)}  ${x.f}`);
+  console.log(`\n4. Độ nặng adapter: ${r.adapter.tong.tep} tệp, ${r.adapter.tong.dong} dòng mã, ${r.adapter.tong.trachNhiem} trách nhiệm (export tự định nghĩa)`);
+  for (const x of [...r.adapter.tep].sort((a, b) => b.dong - a.dong).slice(0, 12)) console.log(`   ${String(x.dong).padStart(5)} dòng ${String(x.trachNhiem).padStart(3)} tn  ${x.f}${x.kyHieu.length ? `  [${x.kyHieu.join(' ')}]` : ''}`);
+  console.log(`\nNgưỡng bộ chuyển mỏng ${NGUONG_MONG} dòng mã là đề xuất đo, chưa phải luật. Đọc mẫu chữ, không phân tích cú pháp.`);
+}
+
 function main() {
   const args = process.argv.slice(2);
   const tep = execFileSync('git', ['ls-files', 'apps/web/src', 'modules', 'packages/ui-kit/src'], { cwd: ROOT, encoding: 'utf8' })
     .split('\n').filter(Boolean);
   const kq = doTatCa(tep, (f) => readFileSync(path.join(ROOT, f), 'utf8'));
   const sha = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+  if (args.includes('--adoption')) { inAdoption(sha, args.includes('--json')); return; }
   const i = args.indexOf('--chi-tiet');
   if (i >= 0) {
     const cs = args[i + 1];

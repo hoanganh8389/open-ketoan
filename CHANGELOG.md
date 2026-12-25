@@ -12,6 +12,10 @@ Mỗi bản ghi đủ sáu mục:
 
 ## [Chưa phát hành]
 
+### Sửa
+<!-- [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — (đóng góp) -->
+- Bảo mật máy bán (SEC-08): phiên đổi từ vé máy bán chỉ làm việc ở chi nhánh ghi trong vé (`branch_code`). Trước đây phiên nhân viên cửa hàng này đọc và bán được trên chi nhánh khác. Vé quản trị (`pos:report`) và vé không ghi chi nhánh giữ như cũ.
+
 ## [0.7.0-rc.1] - 2026-12-22
 <!-- [2026-12-22 01:57 PM Johnny Chu - Chu Hoàng Anh] REL-0.7.0 — bản thử đầu của 0.7.0 -->
 

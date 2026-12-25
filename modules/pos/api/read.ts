@@ -20,6 +20,34 @@ export async function resolveBranch(tx: Tx, code: string | undefined): Promise<B
   return { code: b.code, name: b.name, taxCode: b.tax_code ?? '', address: b.address ?? '' };
 }
 
+// [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — chi nhánh của đơn cho `branchOf` của action theo mã đơn: lõi so với phạm vi chi nhánh của phiên trước handler (đóng góp)
+/**
+ * Chi nhánh của đơn máy bán theo id đơn (UUID máy sinh) hoặc mã phiếu (tra như findOrder: id trước, mã sau, kèm `branch` khi gửi).
+ * Không thấy đơn → rỗng (handler tự báo không có). Mã có ở nhiều chi nhánh → trả đủ (một chi nhánh ngoài phạm vi là chặn).
+ */
+export async function orderBranchOf(ctx: Pick<ActionContext, 'data'>, id: string, branch?: string): Promise<string[]> {
+  return ctx.data.module(async (tx) => {
+    const byId = (await sql<{ c: string }>`SELECT branch_code AS c FROM mod_pos.orders WHERE order_id = ${id}`.execute(tx)).rows;
+    if (byId.length) return byId.map((r) => r.c);
+    return (await sql<{ c: string }>`
+      SELECT DISTINCT branch_code AS c FROM mod_pos.orders WHERE upper(code) = upper(${id}) ${branch ? sql`AND branch_code = ${branch}` : sql``}`.execute(tx)).rows.map((r) => r.c);
+  });
+}
+
+// [2026-12-23 10:00 AM Võ Hoàng] SEC-08 — chi nhánh của ca / đơn giao / phiếu chờ duyệt bán mất mạng / yêu cầu duyệt trả hàng cho `branchOf` (Hoàng chốt 23/12: khai cho mọi lệnh ghi theo mã bản ghi) (đóng góp)
+/** Bản ghi máy bán có chi nhánh, tra theo mã của lệnh: ca (shift_id), đơn giao (order_id), duyệt bán mất mạng (order_id), duyệt trả hàng (approval_id). */
+export type PosRecordKind = 'shift' | 'delivery' | 'offlineReview' | 'returnApproval';
+/** Chi nhánh của bản ghi; không thấy → rỗng (handler tự báo không có). */
+export async function recordBranchOf(ctx: Pick<ActionContext, 'data'>, kind: PosRecordKind, id: string): Promise<string[]> {
+  return ctx.data.module(async (tx) => {
+    const q = kind === 'shift' ? sql<{ c: string }>`SELECT branch_code AS c FROM mod_pos.shifts WHERE shift_id = ${id}`
+      : kind === 'delivery' ? sql<{ c: string }>`SELECT branch_code AS c FROM mod_pos.deliveries WHERE order_id = ${id}`
+      : kind === 'offlineReview' ? sql<{ c: string }>`SELECT branch_code AS c FROM mod_pos.offline_reviews WHERE order_id = ${id}`
+      : sql<{ c: string }>`SELECT branch_code AS c FROM mod_pos.return_approvals WHERE approval_id = ${id}`;
+    return (await q.execute(tx)).rows.map((r) => r.c);
+  });
+}
+
 export async function activePaymentMethods(tx: Tx): Promise<PaymentMethodRow[]> {
   return (await sql<PaymentMethodRow>`
     SELECT code, name FROM bizcity_read.payment_methods WHERE is_active IS NOT FALSE ORDER BY sort_order NULLS LAST, code`.execute(tx)).rows;
