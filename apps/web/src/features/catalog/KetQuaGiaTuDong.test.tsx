@@ -40,7 +40,7 @@ describe('KetQuaGiaTuDong — hộp kết quả', () => {
   it('tóm tắt, từng bảng giá, nhóm cảnh báo theo mã, chữ chênh giá NCC; không in lý do thô', () => {
     const h = ve(KET_QUA);
     expect(h).toContain('Đã đổi phạm vi giá bán tự động');
-    expect(h).toContain('Giá theo chi nhánh');
+    expect(h).toContain('Giá theo đơn vị');
     expect(h).toContain('TU-DONG-HN28');
     expect(h).toContain('Chi nhánh Hà Nội');
     expect(h).toContain('Toàn công ty');

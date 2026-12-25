@@ -11,6 +11,7 @@ import { lockKey } from '../order-service.js';
 import { emitOrderChange, saveOrderChange, type OrderChange } from '../order-update.js';
 import { findOrder } from '../return-service.js';
 import { buyerFromCounter } from '../einvoice-holds.js';
+import { orderBranchOf } from '../read.js';
 
 const canon = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x));
 const text = (max: number) => z.string().trim().max(max).optional();
@@ -30,6 +31,8 @@ export default defineAction({
   input: buyer.extend({ id: z.string().trim().min(1).max(64) }).passthrough(),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/orders/:id/invoice-buyer' }, mcp: false, ai: 'deny' },
+  // [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — đơn của chi nhánh ngoài phạm vi phiên → 403 BRANCH_OUT_OF_SCOPE (lõi kiểm trước handler) (đóng góp)
+  branchOf: async (ctx, i) => orderBranchOf(ctx, i.id),
   evidence: { objectType: 'pos.order', objectId: (input) => input.id },
   handler: async (ctx, input) => {
     let change: OrderChange | null = null;

@@ -50,7 +50,7 @@ export function ChotNgayPage() {
   const cols = useMemo(() => ngayCols(t), [t]);
   const ctCols = useMemo(() => chungTuCols(t), [t]);
   const r = useRange({ ...kyThang() });
-  const t = useLocThanh(r, {});
+  const loc = useLocThanh(r, {}); // [2026-12-24 07:40 PM Nguyễn Văn Thủy] DEV-MERGE — đổi tên khỏi trùng `t` của useT() (đóng góp)
   const nb = useNutBang();
   const api = useApi();
   const can = useCan();
@@ -73,7 +73,7 @@ export function ChotNgayPage() {
     <div>
       <PageHeader helpKey="pos-chot-ngay" title="Chốt ngày" code="BH31" subtitle="Chứng từ máy bán chờ ghi sổ theo cửa hàng và ngày. Chốt ngày = kiểm rồi nộp sổ; chứng từ lỗi giữ lại kèm người lập." />
       <div className="card">
-        <ThanhDanhSach huongDan="pos-chot-ngay" lamMoi={() => void q.refetch()} bang={nb} ky={t.ky} chiNhanh={t.chiNhanh} />
+        <ThanhDanhSach huongDan="pos-chot-ngay" lamMoi={() => void q.refetch()} bang={nb} ky={loc.ky} chiNhanh={loc.chiNhanh} />
         <KpiCards items={[
           { key: 'c', label: 'Ngày chưa chốt', value: rows.filter((x) => x.trangThai === 'chua-chot').length, tone: 'warn' },
           { key: 'l', label: 'Ngày còn lỗi', value: rows.filter((x) => x.trangThai === 'chot-loi').length, tone: 'bad' },

@@ -11,6 +11,8 @@ import { CHU_PHIEU_DO } from '../layout/bl-24-messages';
 import { CHU_KHUNG } from '../layout/khung-messages';
 // [2026-12-22 07:39 PM Võ Hoàng] S047-49 — thêm vùng `chungtu` (khung chứng từ chung theo bố cục MH11) (đóng góp)
 import { CHU_CHUNG_TU } from '../components/chung-tu/khung-chung-tu-messages';
+// [2026-12-23 10:08 AM Võ Hoàng] S047-20 — thêm vùng `banhang` (chữ của phân hệ Bán hàng: biểu đồ, báo cáo, phiếu bán, luồng, mẫu in) (đóng góp)
+import { CHU_BAN_HANG } from '../phan-he/ban-hang/ban-hang-messages';
 
 export { CHU_BANG, CHU_KETOAN, CHU_MAN };
 
@@ -29,8 +31,8 @@ export function boChu(locale: ShellLocale): ShellCatalogState {
     locale,
     catalogs: {
       ...SHELL_CATALOGS,
-      vi: { ...vungModule('vi'), ...SHELL_CATALOGS.vi, ketoan: CHU_KETOAN.vi, man: CHU_MAN.vi, bang: CHU_BANG.vi, phieudo: CHU_PHIEU_DO.vi, khung: CHU_KHUNG.vi, chungtu: CHU_CHUNG_TU.vi },
-      en: { ...vungModule('en'), ...SHELL_CATALOGS.en, ketoan: CHU_KETOAN.en, man: CHU_MAN.en, bang: CHU_BANG.en, phieudo: CHU_PHIEU_DO.en, khung: CHU_KHUNG.en, chungtu: CHU_CHUNG_TU.en },
+      vi: { ...vungModule('vi'), ...SHELL_CATALOGS.vi, ketoan: CHU_KETOAN.vi, man: CHU_MAN.vi, bang: CHU_BANG.vi, phieudo: CHU_PHIEU_DO.vi, khung: CHU_KHUNG.vi, chungtu: CHU_CHUNG_TU.vi, banhang: CHU_BAN_HANG.vi },
+      en: { ...vungModule('en'), ...SHELL_CATALOGS.en, ketoan: CHU_KETOAN.en, man: CHU_MAN.en, bang: CHU_BANG.en, phieudo: CHU_PHIEU_DO.en, khung: CHU_KHUNG.en, chungtu: CHU_CHUNG_TU.en, banhang: CHU_BAN_HANG.en },
     },
   };
 }
