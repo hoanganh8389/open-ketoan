@@ -1,7 +1,7 @@
 <!-- [2026-12-24 04:03 PM kiennt] BL-05 — thiết kế hồ sơ ngoại lệ (lane 4) và yêu cầu cho lane 1 (đóng góp) -->
 # BL-05 — Hồ sơ ngoại lệ: giao, nhận, giải trình, kiểm lại, đóng, mở lại
 
-Việc: [BACKLOG BL-05](BACKLOG.md). Đặc tả: [M05](van-hanh-chuoi.md) (FR35 tới FR37, R01 tới R05), [KT-04 một hồ sơ nhiều phát hiện](BO-SUNG-KIEM-SOAT.md). Người làm: lane 4. **Trạng thái: đề xuất**, chờ lane 1 trả lời mục 6.
+Việc: [BACKLOG BL-05](BACKLOG.md). Đặc tả: [M05](van-hanh-chuoi.md) (FR35 tới FR37, R01 tới R05), [KT-04 một hồ sơ nhiều phát hiện](BO-SUNG-KIEM-SOAT.md). Người làm: lane 4. **Trạng thái: đã có trả lời của lane 1** (25/12, mục 5 và 6); bước 2 làm được, trừ thực thể `tra-cuu.*` chờ lõi 0035.
 
 ## 1. Hiện trạng đã đọc trong mã
 
@@ -50,17 +50,17 @@ Ba dòng tách nhau trên màn: người đang giữ hàng, người thực hi�
 
 | Câu hỏi | Đề xuất | Trạng thái |
 |---|---|---|
-| Người kiểm lại có được tự đóng hồ sơ không? R03 không nói rõ, prototype chặn | Chặn, theo prototype | Chưa chốt |
+| Người kiểm lại có được tự đóng hồ sơ không? R03 không nói rõ, prototype chặn | Chặn, theo prototype | **Đã chốt 25/12: chặn** (chủ đồng ý). Người đóng phải khác người kiểm lại <!-- [2026-12-25 12:55 PM Johnny Chu - Chu Hoàng Anh] BL-05-L1 — lane 1 trả lời, chủ đồng ý 25/12 --> |
 
 ## 6. Yêu cầu gửi lane 1
 
-| Mã | Việc | Vì sao |
-|---|---|---|
-| YC-L1-BL05-1 | Nhận migration lõi 0010, 0030, 0031 (và 0033, 0034 nếu lane 1 thấy cần đi cùng) trên cơ sở dữ liệu kế toán | Chưa có `entity_tasks` thì không giao được cho ghế, không có hạn. Cần cho UAT35 tới UAT37 |
-| YC-L1-BL05-2 | Gắn `core.task.*` vào app và chốt gắn việc vào đâu: thực thể hồ sơ của module (cần lõi 0009) hay chứng từ gốc (cần lõi 0005). Lane 4 đề xuất thực thể hồ sơ | `core.task.create` từ chối khi không tìm thấy bản ghi đích |
-| YC-L1-BL05-3 | Trả lời Q-20. Lane 4 đề xuất module giữ dòng phát hiện, mỗi phát hiện một việc của lõi | Workflow lõi nhận số mục còn mở từ nơi gọi, nên module giữ phát hiện là đủ |
-| YC-L1-BL05-4 | Duyệt ba bảng ở mục 3 trong `mod_tra_cuu` | Thêm bảng phải qua lane 1 |
-| YC-L1-BL05-5 | Khung nhìn chỉ đọc số còn chờ của phiếu chuyển kho theo dòng, kèm phiên bản nguồn | Kiểm lại phải đọc từ chứng từ gốc; module không đọc thẳng bảng kho |
+| Mã | Việc | Vì sao | Trả lời của lane 1 <!-- [2026-12-25 12:55 PM Johnny Chu - Chu Hoàng Anh] BL-05-L1 — lane 1 trả lời, chủ đồng ý 25/12 --> |
+|---|---|---|---|
+| YC-L1-BL05-1 | Nhận migration lõi 0010, 0030, 0031 (và 0033, 0034 nếu lane 1 thấy cần đi cùng) trên cơ sở dữ liệu kế toán | Chưa có `entity_tasks` thì không giao được cho ghế, không có hạn. Cần cho UAT35 tới UAT37 | **Xong** (open-ketoan #2706, 24/12): CSDL kế toán đã chạy lõi 0010, 0030, 0031, 0033, 0034; có `entity_tasks`, ghế, hạn |
+| YC-L1-BL05-2 | Gắn `core.task.*` vào app và chốt gắn việc vào đâu: thực thể hồ sơ của module (cần lõi 0009) hay chứng từ gốc (cần lõi 0005). Lane 4 đề xuất thực thể hồ sơ | `core.task.create` từ chối khi không tìm thấy bản ghi đích | **Gắn vào thực thể hồ sơ** như lane 4 đề xuất. CSDL kế toán chạy thêm lõi 0009 (`entity_activities`, PR BL-05-L1); test `apps/api/test/bl-05-l1-hoat-dong-thuc-the.test.ts` giao việc + ghi chú của lõi trên một thực thể mẫu, CSDL thật. **Lưu ý:** module tên có gạch ngang (`tra-cuu.*`) cần lõi 0035 (open-silk #978, L-250, phát hành từ 0.9.15; hook đã khai sẵn "chạy"). `core.task.*` chưa gắn HTTP trong app: lane 4 gắn trong `modules/tra-cuu/api` ở bước 2 |
+| YC-L1-BL05-3 | Trả lời Q-20. Lane 4 đề xuất module giữ dòng phát hiện, mỗi phát hiện một việc của lõi | Workflow lõi nhận số mục còn mở từ nơi gọi, nên module giữ phát hiện là đủ | **Chốt Q-20 (25/12): module giữ dòng phát hiện, mỗi phát hiện một việc của lõi.** Hồ sơ đóng khi phát hiện cuối cùng đóng; workflow lõi nhận số mục còn mở từ module (`no_open_items`) |
+| YC-L1-BL05-4 | Duyệt ba bảng ở mục 3 trong `mod_tra_cuu` | Thêm bảng phải qua lane 1 | **Duyệt** ba bảng trong `mod_tra_cuu`: hồ sơ, phát hiện, lịch sử chỉ thêm (trigger chặn sửa / xoá như `entity_activities`); mỗi chứng từ một hồ sơ đang mở bằng chỉ mục duy nhất có điều kiện; mọi bảng có `tenant_id` + RLS FORCE; ghế / hạn chỉ ở `entity_tasks`; số lệch không lưu làm nguồn |
+| YC-L1-BL05-5 | Khung nhìn chỉ đọc số còn chờ của phiếu chuyển kho theo dòng, kèm phiên bản nguồn | Kiểm lại phải đọc từ chứng từ gốc; module không đọc thẳng bảng kho | **Lane 4 tự làm** trong tệp đang giữ (dòng BL-04 giữ `apps/api/src/phan-he/kho/phieu-chuyen-kho.ts`): khung nhìn chỉ đọc theo dòng phiếu (số gửi, số nhận, số còn chờ, `version` của phiếu), cùng một hàm tính với màn chuyển kho, có `tenant_id` + RLS. Lane 1 duyệt hợp đồng ở PR đó; thêm bảng / khung nhìn vẫn qua lane 1 |
 
 ## 7. Thứ tự làm
 
