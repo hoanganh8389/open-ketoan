@@ -107,7 +107,8 @@ export type OldForm = {
   /** Ngày áp (bản phát hành); Core cần. */
   effectiveFrom: string;
   /** Nâng cao (Core có, plugin cũ không có ô): ưu tiên, trần NĐ81, lượt mỗi khách. */
-  priority: number; legalCapPct: string; noCap: boolean; perCustomer: string;
+  // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144 (chốt 25/12): bỏ trần 50 % mặc định — trống = không giới hạn (ghi null), số = trần đó; bỏ ô "Miễn trần" (đóng góp)
+  priority: number; legalCapPct: string; perCustomer: string;
 };
 
 export const emptyUnit = (): UnitRow => ({ sku: '', unitName: '', unitRatio: '' });
@@ -154,7 +155,7 @@ export function emptyOld(type: OldType, today: string): OldForm {
     vcCodes: '', vcType: 'percent', vcValue: '', vcMax: '', vcMinOrder: '', vcPerCustomer: '1',
     poolRows: [emptyUnit()], poolTiers: [{ minQty: '2', pct: '', amount: '' }], poolComboTiers: [{ minDistinct: '2', pct: '', amount: '' }], bundles: [emptyBundle(1)], poolOnly: '', khachOn: false, khachFields: [], tkOn: false, tkDiscount: '', tkGiftCogs: '',
     lowRequired: '4', lowGift: '1', lowRows: [emptyUnit()],
-    effectiveFrom: today, priority: 0, legalCapPct: '', noCap: false, perCustomer: '',
+    effectiveFrom: today, priority: 0, legalCapPct: '', perCustomer: '',
   };
 }
 
@@ -172,8 +173,7 @@ export function oldToParams(f: OldForm): { contract: string; params: Params; quo
   const opt = (s: string) => (s.trim() ? num(s) : undefined);
   // ── thẻ Thông tin chương trình ──
   const common: Params = { priority: f.priority || 0, exclusive: !f.allowStack };
-  if (f.noCap) common.legalCapPct = null;
-  else if (f.legalCapPct.trim()) common.legalCapPct = need(num(f.legalCapPct), 'Trần khuyến mại (%)');
+  common.legalCapPct = f.legalCapPct.trim() ? need(num(f.legalCapPct), 'Trần khuyến mại (%)') : null;
   const c: Params = {};
   if (f.weekdaysOn) { if (!f.weekdays.length) problems.push('Đã tích "ngày trong tuần" nhưng chưa chọn thứ nào'); else c.weekdays = [...f.weekdays].sort(); }
   if (f.timeOn) {
@@ -461,7 +461,7 @@ export function oldFromParams(contract: string, p: Params, meta: { key: string; 
     memberLevels: ((cond.memberLevels as string[] | undefined) ?? []).join(', '),
     birthday: cond.birthdayMonth ? 'month' : ((cond.birthdayScope as OldForm['birthday'] | undefined) ?? ''),
     branchCodes: meta.branchCodes ?? [], scopeMode: scope.groupCodes?.length ? 'group' : 'all', groupCodes: scope.groupCodes ?? [],
-    priority: Number(p.priority ?? 0), noCap: p.legalCapPct === null, legalCapPct: p.legalCapPct == null ? '' : so(p.legalCapPct),
+    priority: Number(p.priority ?? 0), legalCapPct: so(p.legalCapPct),
     effectiveFrom: meta.effectiveFrom ?? meta.today,
   });
   const unitOf = (l: Record<string, unknown>) => { const u = l.unit as { name?: string; ratio?: number } | undefined; return { unitName: so(u?.name), unitRatio: u?.ratio && u.ratio !== 1 ? so(u.ratio) : '' }; };

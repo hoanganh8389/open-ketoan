@@ -472,11 +472,11 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
           </Panel>
 
           <details>
-            <summary className="muted" style={{ cursor: 'pointer' }}>Thêm: ưu tiên, trần NĐ81, tối đa mỗi khách</summary>
+            <summary className="muted" style={{ cursor: 'pointer' }}>Thêm: ưu tiên, trần khuyến mại, tối đa mỗi khách</summary>
             <div className="row" style={{ gap: 14, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
               <span>Ưu tiên</span><input className="input" type="number" style={{ width: 90 }} value={f.priority} onChange={(e) => set({ priority: Math.round(Number(e.target.value) || 0) })} title="Số lớn tính trước" />
-              <span>Trần khuyến mại (NĐ81)</span>{inp(f.legalCapPct, (v) => set({ legalCapPct: v }), { w: 70, ph: '50' })}<span>% tiền dòng</span>
-              <Check label="Miễn trần (ghi lý do ở mô tả)" checked={f.noCap} onChange={(v) => set({ noCap: v })} />
+              {/* [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144 (chốt 25/12): một ô trần, trống = không giới hạn; bỏ ô "Miễn trần" (đóng góp) */}
+              <span>Trần khuyến mại (%)</span>{inp(f.legalCapPct, (v) => set({ legalCapPct: v }), { w: 70, ph: 'trống' })}<span className="muted">để trống = không giới hạn</span>
               {f.type !== 'voucher' && <><span>Tối đa mỗi khách</span>{inp(f.perCustomer, (v) => set({ perCustomer: v }), { w: 90, ph: 'không giới hạn' })}<span>lần</span></>}
             </div>
           </details>
@@ -736,7 +736,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
 /** Đổi loại giữ lại phần "Thông tin chương trình" đã nhập. */
 function pickInfo(f: OldForm): Partial<OldForm> {
   const { key, name, description, allowStack, dateOn, validFrom, validTo, timeOn, timeFrom, timeTo, weekdaysOn, weekdays, retail, wholesale, so, minOrderTotal, maxUsage,
-    memberLevels, birthday, branchCodes, effectiveFrom, priority, legalCapPct, noCap, perCustomer, channelMode, channels, khachOn, khachFields, tkOn, tkDiscount, tkGiftCogs } = f;
+    memberLevels, birthday, branchCodes, effectiveFrom, priority, legalCapPct, perCustomer, channelMode, channels, khachOn, khachFields, tkOn, tkDiscount, tkGiftCogs } = f;
   return { key, name, description, allowStack, dateOn, validFrom, validTo, timeOn, timeFrom, timeTo, weekdaysOn, weekdays, retail, wholesale, so, minOrderTotal, maxUsage,
-    memberLevels, birthday, branchCodes, effectiveFrom, priority, legalCapPct, noCap, perCustomer, channelMode, channels, khachOn, khachFields, tkOn, tkDiscount, tkGiftCogs };
+    memberLevels, birthday, branchCodes, effectiveFrom, priority, legalCapPct, perCustomer, channelMode, channels, khachOn, khachFields, tkOn, tkDiscount, tkGiftCogs };
 }
