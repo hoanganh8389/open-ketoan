@@ -164,15 +164,47 @@ describe.skipIf(!HAS)('NT-DM-033 — bán số lẻ theo đơn vị tính', () =
   });
 
   // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-DM-033 R6: đơn mất mạng gửi bù sai luật số lẻ (ĐVT đã bỏ tích / công tắc vừa bật) — máy chủ nhận, không mất đơn (đóng góp)
-  it('T8 (R6): bật — đơn mất mạng gửi bù 0,5 Hộp (ĐVT không tích) vẫn nhận, ghi đúng số lượng đã bán', async () => {
+  // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-DM-033 R6 cách B (chốt 25/12): nhận + chờ duyệt BH13 lý do QTY_DECIMAL; duyệt như lý do mất mạng khác (đóng góp)
+  type Review = { outcome: string; reasons: { reason: string; message: string; items?: unknown }[]; offlineCreatedAt: string };
+  it('T8 (R6): bật — đơn mất mạng gửi bù 0,5 Hộp (ĐVT không tích) vẫn nhận, ghi đúng số lượng đã bán, chờ duyệt BH13 lý do QTY_DECIMAL', async () => {
     await setSwitch(true);
     const r = await post('/orders', { ...order(ID(7), [sua(0.5)]), offlineCreatedAt: new Date().toISOString() });
     expect(r.statusCode, r.body).toBe(201);
+    const o = r.json().data.order as { total: number; offlineReview: Review };
+    expect(o.total).toBe(15_000); // ghi theo tiền đã thu
+    expect(o.offlineReview.outcome).toBe('pending_approval');
+    expect(o.offlineReview.reasons.map((x) => x.reason)).toEqual(['QTY_DECIMAL']);
+    expect(o.offlineReview.reasons[0]!.message).toBe('Số lượng lẻ không còn hợp lệ: Hộp không bán số lẻ (mã SUA033: 0,5)');
+    expect(o.offlineReview.reasons[0]!.items).toEqual([{ lineId: 'l1', sku: 'SUA033', unitName: 'Hộp', unitQty: 0.5, allowDecimal: false }]);
     const lines = (await sql<{ unit_qty: string }>`SELECT unit_qty FROM mod_pos.order_lines WHERE tenant_id = ${tenantId} AND order_id = ${ID(7)}`.execute(db)).rows;
     expect(lines.map((l) => Number(l.unit_qty))).toEqual([0.5]);
-    // gửi lại cùng đơn (outbox thử lại) → trả bản đã nhận, không tạo trùng
-    const again = await post('/orders', { ...order(ID(7), [sua(0.5)]), offlineCreatedAt: (r.json().data.order as { offlineReview: { offlineCreatedAt: string } }).offlineReview.offlineCreatedAt });
+    // gửi lại cùng đơn (outbox thử lại) → trả bản đã nhận, không tạo trùng (đơn, dòng chờ duyệt)
+    const again = await post('/orders', { ...order(ID(7), [sua(0.5)]), offlineCreatedAt: o.offlineReview.offlineCreatedAt });
     expect(again.statusCode, again.body).toBeLessThan(300);
+    expect((again.json().data.order as { offlineReview: Review }).offlineReview.reasons.map((x) => x.reason)).toEqual(['QTY_DECIMAL']);
+    const n = await sql<{ o: string; v: string }>`SELECT (SELECT count(*) FROM mod_pos.orders WHERE tenant_id = ${tenantId} AND order_id = ${ID(7)}) AS o,
+      (SELECT count(*) FROM mod_pos.offline_reviews WHERE tenant_id = ${tenantId} AND order_id = ${ID(7)}) AS v`.execute(db);
+    expect([Number(n.rows[0]!.o), Number(n.rows[0]!.v)]).toEqual([1, 1]);
+  });
+
+  it('T8b (R6): BH13 thẻ Đơn mất mạng chờ duyệt hiện lý do QTY_DECIMAL kèm ĐVT + số lượng; duyệt được như lý do khác', async () => {
+    const list = await get(`/admin/offline-reviews?status=pending_approval&from=${TODAY}&to=${TODAY}`);
+    expect(list.statusCode, list.body).toBe(200);
+    const row = (list.json().data as { orderId: string; status: string; clientTotal: number; reasons: { reason: string; message: string }[] }[]).find((x) => x.orderId === ID(7))!;
+    expect(row).toMatchObject({ status: 'pending_approval', clientTotal: 15_000, reasons: [{ reason: 'QTY_DECIMAL', message: expect.stringContaining('Hộp không bán số lẻ (mã SUA033: 0,5)') }] });
+    const a = await post(`/admin/offline-reviews/${ID(7)}/approve`, { note: 'Đã xem số lẻ' });
+    expect(a.statusCode, a.body).toBe(200);
+    expect(a.json().data).toMatchObject({ status: 'approved', note: 'Đã xem số lẻ' });
+    const left = (await get(`/admin/offline-reviews?status=pending_approval&from=${TODAY}&to=${TODAY}`)).json().data as { orderId: string }[];
+    expect(left.some((x) => x.orderId === ID(7))).toBe(false);
+  });
+
+  it('T8c (R6): bật — đơn mất mạng gửi bù số lẻ hợp lệ (0,25 Kg cải) ghi như thường, không chờ duyệt', async () => {
+    const r = await post('/orders', { ...order(ID(8), [rau(0.25)]), offlineCreatedAt: new Date().toISOString() });
+    expect(r.statusCode, r.body).toBe(201);
+    expect((r.json().data.order as { offlineReview: Review }).offlineReview).toMatchObject({ outcome: 'posted', reasons: [] });
+    const v = await sql<{ n: string }>`SELECT count(*) AS n FROM mod_pos.offline_reviews WHERE tenant_id = ${tenantId} AND order_id = ${ID(8)}`.execute(db);
+    expect(Number(v.rows[0]!.n)).toBe(0);
   });
 
   // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-DM-033: phiếu trả cùng luật số lẻ với dòng bán (đóng góp)

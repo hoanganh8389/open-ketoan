@@ -13,9 +13,14 @@ import type { StockShort } from './stock.js';
 import { loyaltyGiftIndex } from './order.js';
 // [2026-12-04 01:35 PM Võ Hoàng] NGHIEM-THU — NT-BH-087 C10: quà tay không cần căn cứ chương trình; lý do chờ duyệt mới MANUAL_PROMO_NO_RIGHT (đóng góp)
 import { isManualGift } from './manual-promo.js';
+// [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-DM-033 R6: lý do chờ duyệt QTY_DECIMAL — đơn mất mạng gửi bù sai luật số lẻ (đóng góp)
+import { qtyDecimalMessage, type QtyDecimalIssue } from './qty-decimals.js';
 
-/** Lý do chờ duyệt (không phải mã lỗi: đơn đã nhận). MANUAL_PROMO_NO_RIGHT: người gửi đơn mất mạng không còn trong danh sách quà tay / giảm tay (NT-BH-087). */
-export const OFFLINE_REASONS = ['PRICE_MISMATCH', 'TOTAL_MISMATCH', 'PROMO_REF_MISSING', 'PROMO_VERSION_STALE', 'PROMO_MISMATCH', 'PROMO_QUOTA', 'PROMO_CHANNEL', 'STOCK_SHORT', 'MANUAL_PROMO_NO_RIGHT'] as const;
+/**
+ * Lý do chờ duyệt (không phải mã lỗi: đơn đã nhận). MANUAL_PROMO_NO_RIGHT: người gửi đơn mất mạng không còn trong danh sách quà tay / giảm tay (NT-BH-087).
+ * QTY_DECIMAL: số lượng lẻ không còn hợp lệ lúc gửi bù — ĐVT đã bỏ tích Cho bán số lẻ (DM15) / công tắc BH17 ⑦ vừa bật (NT-DM-033 R6).
+ */
+export const OFFLINE_REASONS = ['PRICE_MISMATCH', 'TOTAL_MISMATCH', 'PROMO_REF_MISSING', 'PROMO_VERSION_STALE', 'PROMO_MISMATCH', 'PROMO_QUOTA', 'PROMO_CHANNEL', 'STOCK_SHORT', 'MANUAL_PROMO_NO_RIGHT', 'QTY_DECIMAL'] as const;
 export type OfflineReasonCode = (typeof OFFLINE_REASONS)[number];
 export type OfflineReason = { reason: OfflineReasonCode; message: string; items?: unknown };
 
@@ -154,6 +159,10 @@ export function alignToCollected(draft: OrderDraft, total: number, gross: Readon
   const lines = draft.lines.map((l) => (by.has(l.lineId) ? { ...l, promoDiscount: (l.promoDiscount ?? 0) - by.get(l.lineId)! } : l));
   return { draft: { ...draft, lines }, left: delta - take, reason };
 }
+
+/** Đơn mất mạng sai luật số lẻ (NT-DM-033 R6): "Số lượng lẻ không còn hợp lệ: Hộp không bán số lẻ (mã …: 0,5)" — dòng, ĐVT, số lượng ở items. */
+export const qtyDecimalOffline = (issues: readonly QtyDecimalIssue[]): OfflineReason =>
+  why('QTY_DECIMAL', `Số lượng lẻ không còn hợp lệ: ${qtyDecimalMessage(issues)}`, issues.map((i) => ({ ...i })));
 
 /** Câu ngắn cho màn duyệt / máy bán: "PROMO_VERSION_STALE: …; …". */
 export const reasonsText = (rs: readonly OfflineReason[]) => rs.map((r) => r.message).join('; ');
