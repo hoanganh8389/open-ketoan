@@ -7,7 +7,7 @@
     "bizcity_module": { "version": "1.6.0-draft", "doc": "docs/contracts/BIZCITY-MODULE-v1.md", "schema": "docs/contracts/BIZCITY-MODULE-v1.schema.json" },
     "bizcity_data": { "version": "1.1.0-draft", "doc": "docs/contracts/BIZCITY-DATA-v1.md" },
     "bizcity_document": { "version": "1.6.0-draft", "doc": "docs/contracts/BIZCITY-DOCUMENT-v1.md" },
-    "bizcity_action": { "version": "1.6.0-draft", "doc": "docs/contracts/BIZCITY-ACTION-v1.md" },
+    "bizcity_action": { "version": "1.7.0-draft", "doc": "docs/contracts/BIZCITY-ACTION-v1.md" },
     "bizcity_event": { "version": "1.3.0-draft", "doc": "docs/contracts/BIZCITY-EVENT-v1.md" },
     "bizcity_evidence": { "version": "1.2.0-draft", "doc": "docs/contracts/BIZCITY-EVIDENCE-v1.md" },
     "bizcity_extension": { "version": "1.11.0-draft", "doc": "docs/contracts/BIZCITY-EXTENSION-v1.md" }
@@ -144,6 +144,7 @@
     { "version": "1.0.0-draft", "date": "2026-11-02", "changes": ["conformance.engine: available (ADR-0012, S020-18); bizcity_action 1.1.0-draft thêm sideEffect analysis"] },
     { "version": "1.0.0-draft", "date": "2026-11-02", "changes": ["accounting.profile: available (ADR-0013, PHASE-020 S020-22); bizcity_mcp 1.1.0-draft thêm công cụ accounting.profile.get"] },
     { "version": "1.0.0-draft", "date": "2026-10-29", "changes": ["Khởi tạo 7 hợp đồng Standard v1", "Đổi tên bizcity_event@1 (khuôn nạp sổ) thành bizcity_ledger_intake@1", "Thêm danh sách máy đọc: documentStatusGroups, extensionPoints, coreEvents, errorCodes (cho bộ kiểm tests/conformance)", "Thêm hợp đồng bizcity_posting_template@1, bizcity_mcp@1 và các năng lực mcp.*, cell.connect, templates.*, ledger.doctype.* (đề xuất)", "Thêm mã lỗi NOT_READY (503, GET /system/health/ready); GET /system/capabilities trả bảng này", "actions.runtime / idempotency / dry-run: available (PHASES 2.5); mã lỗi IDEMPOTENCY_CONFLICT, CAPABILITY_MISSING, MODULE_DISABLED, RATE_LIMITED: available", "evidence.receipt: available (PHASES 2.6)", "mcp.read, mcp.tools: available (PHASES 2.11, 2.12)"] },
-    { "version": "1.0.0-draft", "date": "2026-12-18", "changes": ["bizcity_document 1.6.0-draft: §3.1 danh tính dòng <docRef>#<lineKey>, vai returns (PHASE-048, ADR-0040)"] }
+    { "version": "1.0.0-draft", "date": "2026-12-18", "changes": ["bizcity_document 1.6.0-draft: §3.1 danh tính dòng <docRef>#<lineKey>, vai returns (PHASE-048, ADR-0040)"] },
+    { "version": "1.0.0-draft", "date": "2026-12-24", "changes": ["bizcity_action 1.7.0-draft: STD-ACT-11 action ghi mới khai seat (YC-L1-BL23-1 D8, check SC-ACT-3)"] }
   ]
 }

@@ -21,7 +21,7 @@ import { computeDoc, docKeyOf, lockReturnLines, returnableByLine, returnableBySk
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-026: voucher TGS / hãng (đóng góp)
 import { applyVouchers, stripVouchers, type QuotedVoucher, type VoucherBody } from './domain/voucher.js';
 // [2026-12-02 11:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-079: bán buôn — quyền, loại đơn của khuyến mại, lý do xuất bán buôn (đóng góp)
-import { BAN_BUON_PERMISSION, WHOLESALE_REASON, needsWholesalePermission, orderTypeIssues, orderTypeMessage, orderTypeOf, saleTypeOf } from './domain/ban-buon.js';
+import { BAN_BUON_DIEU_CHINH, BAN_BUON_GHI_SO, BAN_BUON_PERMISSION, WHOLESALE_REASON, needsWholesalePermission, orderTypeIssues, orderTypeMessage, orderTypeOf, saleTypeOf } from './domain/ban-buon.js';
 import {
   activeMethods, approvedReturnsOf, approvedSales, lockVoucher, voucherHeldByOther, lockedStockTyped, serviceSkus, branchExists, catalogFor, getDoc, noTaken, partnerByCode, partnerContact, saleByNo, saveDoc, setStatus, takeNo, taxRates, toTradeDoc,
   type DocRow, type Tx,
@@ -283,6 +283,16 @@ export function checkWholesale(ctx: ActionContext, before: unknown, after: unkno
   }
 }
 
+// [2026-12-24 09:30 PM Nguyễn Văn Thủy] BAN-BUON — quyền riêng của chứng từ Bán buôn (BH32): Ghi sổ (phieu-ban:wholesale-approve), Lập điều chỉnh / Huỷ (phieu-ban:wholesale-adjust) (đóng góp)
+/** Phiếu bán Bán buôn: ghi sổ / điều chỉnh, huỷ cần quyền riêng của màn Bán buôn; thiếu → 403. Phiếu bán lẻ, phiếu trả không đổi. */
+export function checkBanBuon(ctx: ActionContext, row: { kind: Kind; body: Pick<Body, 'saleType'> }, viec: 'approve' | 'adjust') {
+  if (row.kind !== 'sale' || saleTypeOf(row.body.saleType) !== 'wholesale') return;
+  const quyen = viec === 'approve' ? BAN_BUON_GHI_SO : BAN_BUON_DIEU_CHINH;
+  if (!ctx.can(quyen)) {
+    throw Errors.forbidden(`Cần quyền ${viec === 'approve' ? 'Ghi sổ phiếu bán buôn' : 'Lập điều chỉnh, huỷ phiếu bán buôn'} (${quyen}) — nhờ quản trị gán ở Phân quyền (HT12)`);
+  }
+}
+
 /** Loại bán đang lưu của phiếu (sửa phiếu); phiếu mới → undefined. */
 export async function savedSaleType(ctx: ActionContext, id: string | undefined): Promise<unknown> {
   if (!id) return undefined;
@@ -439,6 +449,8 @@ export async function saveDraftIn(tx: Tx, ctx: ActionContext, kind: Kind, input:
   // DIEUCHINH: phiếu mới có adjustOf = phiếu điều chỉnh của phiếu đã ghi sổ (số mới); sửa nháp giữ tham chiếu đã lưu.
   const dcYc = (input as { adjustOf?: { id?: string; reason?: string } }).adjustOf;
   const dc: DieuChinhBan | undefined = cur ? dcCua(cur.body) : dcYc?.id ? await chuanBiDieuChinh(tx, kind, { id: dcYc.id, ...(dcYc.reason ? { reason: dcYc.reason } : {}) }) : undefined;
+  // [2026-12-24 09:30 PM Nguyễn Văn Thủy] BAN-BUON — lập điều chỉnh phiếu Bán buôn cần quyền Điều chỉnh, huỷ phiếu bán buôn (đóng góp)
+  if (dc && !cur && kind === 'sale' && saleTypeOf(input.saleType) === 'wholesale') checkBanBuon(ctx, { kind, body: { saleType: 'wholesale' } as Body }, 'adjust');
   if (dc && !cur && (!input.docNo?.trim() || input.docNo.trim() === dc.docNo)) { const { docNo: _bo, ...conLai } = input; input = conLai as DocInput; }
   // NT-BH-124: ô Xuất VAT — phiếu bán điền / kiểm (phiếu số đuôi Z: mọi dòng bỏ tích); phiếu trả không mang ô.
   if (kind === 'sale') {
@@ -467,7 +479,8 @@ export async function saveDraftIn(tx: Tx, ctx: ActionContext, kind: Kind, input:
   if (docNo && await noTaken(tx, input.branchCode, kind, docNo, cur?.doc_id)) {
     fail([`Số phiếu ${docNo} đã có ở chi nhánh ${input.branchCode} — để trống để phần mềm tự cấp số mới`]);
   }
-  docNo ||= await takeNo(tx, ctx.tenant.id, input.branchCode, kind, input.docDate);
+  // [2026-12-24 09:30 PM Nguyễn Văn Thủy] BAN-BUON — phiếu Bán buôn cấp số dải riêng BB (đóng góp)
+  docNo ||= await takeNo(tx, ctx.tenant.id, input.branchCode, kind, input.docDate, saleTypeOf(body.saleType) === 'wholesale');
   // DIEUCHINH: điều chỉnh phiếu không hoá đơn (số đuôi Z) giữ đuôi Z.
   if (dc && !cur && laPhieuZ(dc.docNo) && !laPhieuZ(docNo)) docNo = `${docNo}Z`;
   const docId = cur?.doc_id ?? randomUUID();
@@ -558,6 +571,7 @@ export async function approve(ctx: ActionContext, id: string) {
   // NT-BH-130 P2: mã phí ship gửi kèm sự kiện cho module loyalty (dòng phí ship không tính điểm).
   const shipFee = String((await ctx.settings.get<unknown>(SHIP_FEE_SKU)) ?? '').trim();
   const head = await ctx.data.module(async (tx) => getDoc(tx, id));
+  checkBanBuon(ctx, head, 'approve');
   const giftWh = await giftWarehouseOf(ctx, head.kind, head.branch_code, head.body.lines);
   const prepared = await ctx.data.module(async (tx) => {
     const r = await getDoc(tx, id, true);
@@ -628,7 +642,8 @@ export async function approve(ctx: ActionContext, id: string) {
   const bodyV = await applyDocVouchers(ctx, prepared.r, prepared.body);
   const body = prepared.r.kind === 'sale' ? await apDiemLucDuyet(ctx, prepared.r, version0, bodyV) : bodyV;
   // NT-BH-079 §2.3: phiếu bán Bán buôn nộp sổ kèm lý do xuất bán buôn (bút toán hàng ghi lý do; tài khoản doanh thu theo lý do chờ lõi mở); chưa khai → lý do mặc định.
-  const reasonCode = prepared.r.kind === 'sale' && saleTypeOf(body.saleType) === 'wholesale' ? (await wholesaleReason(ctx)) || null : null;
+  // [2026-12-24 09:30 PM Nguyễn Văn Thủy] BAN-BUON — lý do chọn trên phiếu Bán buôn (BH32) trước, không có thì lý do bán buôn mặc định của cài đặt; TK theo ACC41 (lý do có cờ bán nội bộ → nhóm TK nội bộ) (đóng góp)
+  const reasonCode = prepared.r.kind === 'sale' && saleTypeOf(body.saleType) === 'wholesale' ? body.reasonCode || (await wholesaleReason(ctx)) || null : null;
   // Đã từng nộp rồi bỏ duyệt: chứng từ trong sổ phải đã huỷ xong (chế độ chờ duyệt: kế toán duyệt huỷ ở ACC14) mới nộp lại.
   if (prepared.r.ledger_version > 0) {
     const st = await ctx.port(LEDGER).get(docKeyOf(id));
@@ -708,6 +723,7 @@ export async function huyPhieu(ctx: ActionContext, id: string, reason: string) {
   const huy: HuyBan = { reason: reason.trim(), at: new Date().toISOString(), by: ctx.actor.id, byName: ctx.actor.name };
   const r = await ctx.data.module(async (tx) => {
     const row = await getDoc(tx, id, true);
+    checkBanBuon(ctx, row, 'adjust');
     if (row.status === 'cancelled') throw Errors.conflict(`Phiếu ${row.doc_no} đã huỷ`);
     // [2026-12-17 10:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-130 P3: hoá đơn đang / đã phát hành → không huỷ (đóng góp)
     chanHoaDon(row, 'huỷ');
