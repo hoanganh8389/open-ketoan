@@ -63,6 +63,7 @@ Chủ dự án chốt ngày 21/12/2026:
 |---|---|---|
 | Quyền | Hai quyền riêng: **cửa hàng trưởng đóng ngày**, **kế toán trưởng mở lại**. Có quyền đóng không kéo theo quyền mở lại | L1-C23, L1-C25 |
 | Mốc cắt ngày | Đặt trong **cài đặt theo chi nhánh**, mặc định 00:00; cửa hàng bán qua đêm tự đổi (ví dụ 04:00); mỗi lần đổi có lịch sử | L1-C18 |
+| Múi giờ <!-- [2026-12-25 09:40 AM Johnny Chu - Chu Hoàng Anh] BL-30-C18 — chủ chốt 25/12: Hoàng làm mốc cắt ở POS, múi giờ cố định +07:00 --> | **Cố định +07:00** (giờ Việt Nam) cho mọi cửa hàng; chưa có cài đặt múi giờ. Khoá mốc cắt `bizcity.pos.day_cutoff` (chi nhánh), POS áp khi lập chứng từ — việc L2-H9 của Hoàng | L1-C18 |
 
 Chưa làm mã: BL-30 còn chờ BL-03.
 
