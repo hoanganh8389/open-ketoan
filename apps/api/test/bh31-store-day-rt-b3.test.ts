@@ -141,4 +141,16 @@ describe.skipIf(!HAS)('BH31 · STORE-DAY-RT bước 3: kế toán ghi sổ ở A
     expect((await hangCho(ID(4)))?.trang_thai).toBe('da-chuyen');
     expect(await ngay(N3)).toMatchObject({ daGhi: 0, trangThai: 'cho-ghi-so' });
   });
+
+  // [2026-12-25 09:19 AM Võ Hoàng] BH31 — D-SDRT-9: kế toán huỷ ở ACC14 chứng từ da-chuyen → mục lệch ở bước kiểm cuối ngày, lưu vào biên bản (đóng góp)
+  it('BH31-B3-e · D-SDRT-9: kế toán huỷ ở ACC14 → bước kiểm ngày báo lệch "ke-toan-huy" (cảnh báo), chốt lại ghi vào biên bản; POS giữ bill', async () => {
+    const kiem = ((await get(`/chot-ngay/chi-tiet?branch=CN01&date=${N3}`)).json().data as { kiem: { ma: string; muc: string; so: number }[] }).kiem;
+    expect(kiem).toContainEqual(expect.objectContaining({ ma: 'ke-toan-huy', muc: 'canh-bao', so: 1 }));
+    const r = await chot(N3);
+    expect(r).toMatchObject({ trangThai: 'cho-ghi-so', choGhi: 1 });
+    expect(r.kiem).toContainEqual(expect.objectContaining({ ma: 'ke-toan-huy', so: 1 }));
+    const bb = (await sql<{ kiem: { ma: string }[] }>`SELECT kiem FROM mod_pos.chot_ngay WHERE tenant_id = ${tenantId} AND branch_code = 'CN01' AND business_date = ${N3}`.execute(db)).rows[0];
+    expect(bb?.kiem.map((x) => x.ma)).toContain('ke-toan-huy');
+    expect(await docStatus(ID(4))).toBe('pending');
+  });
 });

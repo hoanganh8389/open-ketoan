@@ -8,6 +8,7 @@
  */
 // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — POS ghi sổ sau khi chốt ngày (đóng góp)
 // [2026-12-25 08:27 AM Võ Hoàng] BH31 — bước 3: doiChieuDaChuyen — kế toán ghi sổ ở ACC14 thì hàng chờ da-chuyen → da-ghi (ghi_luc), đơn / phiếu trả posted, biên bản ngày cập nhật số đã ghi / chờ ghi; Kernel huỷ / lỗi giữ da-chuyen, trả trạng thái sổ (đóng góp)
+// [2026-12-25 09:19 AM Võ Hoàng] BH31 — D-SDRT-9: lechKeToanHuy — chứng từ da-chuyen mà kế toán huỷ ở ACC14 thành mục lệch (cảnh báo) ở bước kiểm cuối ngày, lưu vào biên bản (đóng góp)
 // [2026-12-24 04:40 PM Võ Hoàng] STORE-DAY-RT — bước 1 (D-SDRT-7): Kernel trả pending → da-chuyen "Đã chuyển kế toán, chờ ghi sổ", không da-ghi; unchanged hỏi lại Kernel; biên bản tách đã ghi / chờ ghi; tồn POS trừ da-chuyen tới khi có dòng sổ kho; huỷ chứng từ da-chuyen → huy (đóng góp)
 import { AppError, Errors, sql, type ActionContext } from '@bizcity/module-sdk';
 
@@ -174,14 +175,24 @@ export async function doiChieuDaChuyen(ctx: Pick<ActionContext, 'port' | 'data'>
   return so;
 }
 
+/**
+ * Mục lệch của bước kiểm cuối ngày (D-SDRT-9): chứng từ đã chuyển kế toán (da-chuyen) mà kế toán huỷ ở ACC14 — bill vẫn còn ở máy bán,
+ * tồn vẫn trừ; cửa hàng xử lý (huỷ bill ở máy bán, hoặc báo kế toán). Cảnh báo, không chặn chốt; khi có cổng BL-30 thì ACC14 chặn huỷ chứng từ POS.
+ * @param so kết quả doiChieuDaChuyen của đúng cửa hàng × ngày
+ */
+export function lechKeToanHuy(so: ReadonlyMap<string, string>): MucKiem[] {
+  const n = [...so.values()].filter((s) => s === 'cancelled').length;
+  return n ? [{ ma: 'ke-toan-huy', muc: 'canh-bao', noiDung: 'Kế toán đã huỷ ở ACC14 chứng từ đang chờ ghi sổ, bill vẫn còn ở máy bán — cửa hàng xử lý', so: n }] : [];
+}
+
 /** Chốt ngày: kiểm → nộp sổ từng chứng từ chờ theo thứ tự lập → cập nhật trạng thái đơn / phiếu trả → biên bản (tách đã ghi / chờ ghi). */
 export async function chotNgay(ctx: ActionContext, branch: string, date: string, ghiChu?: string) {
   const L = ctx.port(LEDGER);
   // Kế toán có thể đã ghi ở ACC14 chứng từ da-chuyen của ngày: đối chiếu trước để biên bản đếm đúng đã ghi / chờ ghi (bước 3).
-  await doiChieuDaChuyen(ctx, { branches: [branch], from: date, to: date });
+  const lech = lechKeToanHuy(await doiChieuDaChuyen(ctx, { branches: [branch], from: date, to: date }));
   const { kiem, docs } = await ctx.data.module(async (tx) => {
     await sql`SELECT pg_advisory_xact_lock(hashtext(${`pos:chot:${ctx.tenant.id}:${branch}:${date}`}))`.execute(tx);
-    const kiem = await kiemChotNgay(tx, branch, date);
+    const kiem = [...await kiemChotNgay(tx, branch, date), ...lech];
     const docs = (await sql<{ doc_key: string; doc: Doc; version: number }>`
       SELECT doc_key, doc, version FROM mod_pos.cho_ghi_so WHERE branch_code = ${branch} AND business_date = ${date} AND trang_thai IN ('cho', 'loi') ORDER BY thu_tu`.execute(tx)).rows;
     return { kiem, docs };

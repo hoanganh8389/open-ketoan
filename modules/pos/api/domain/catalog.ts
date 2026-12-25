@@ -8,9 +8,12 @@ export type CatalogRow = {
   item_id: string | null; parent_item_id: string | null; variant_code: string | null; send_to_tax: boolean | null; declare_tax?: boolean | null;
   tax_code: string | null; tax_rate: string | number | null;
   unit: string | null; ratio: string | number | null; price: string | number | null; is_default_unit: boolean | null;
+  /** NT-DM-033: cờ Cho bán số lẻ của ĐVT ở DM15 (unit_names.allow_decimal); null = tên ĐVT chưa có ở danh mục. */
+  allow_decimal?: boolean | null;
 };
 
-export type SaleUnit = { unit: string; ratio: number; price: number | null; isDefault: boolean };
+// [2026-12-24 02:50 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: allowDecimal = cờ DM15; máy bán chỉ dùng khi bootstrap features.decimalQty bật (đóng góp)
+export type SaleUnit = { unit: string; ratio: number; price: number | null; isDefault: boolean; allowDecimal: boolean };
 export type PosProduct = {
   id: string; sku: string; name: string; unitName: string; price: number; taxRate: number | null; groupCode: string; barcode: string;
   itemId: string | null; parentItemId: string | null; variant: string; sendTax: boolean; declareTax: boolean; units: SaleUnit[];
@@ -36,7 +39,7 @@ export function toProducts(rows: readonly CatalogRow[]): PosProduct[] {
       };
       out.set(r.sku, p);
     }
-    if (r.unit) p.units.push({ unit: r.unit, ratio: num(r.ratio) ?? 1, price: num(r.price), isDefault: r.is_default_unit === true });
+    if (r.unit) p.units.push({ unit: r.unit, ratio: num(r.ratio) ?? 1, price: num(r.price), isDefault: r.is_default_unit === true, allowDecimal: r.allow_decimal === true });
   }
   for (const p of out.values()) {
     p.units.sort((a, b) => a.ratio - b.ratio);

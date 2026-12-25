@@ -19,7 +19,7 @@ import { OXemThungRac, useThungRacDanhSach } from './thungRacDanhSach';
 import { nhapLoai } from '@/lib/nhapExcel';
 import { useT } from '@bizcity/web-shell/i18n';
 
-export interface UnitName { id: string; name: string; note: string; source: 'seed' | 'auto' | 'manual'; isActive: boolean; products: number; createdBy: string; updatedBy: string; createdAt: string; updatedAt: string }
+export interface UnitName { id: string; name: string; note: string; source: 'seed' | 'auto' | 'manual'; isActive: boolean; allowDecimal: boolean; products: number; createdBy: string; updatedBy: string; createdAt: string; updatedAt: string }
 const SOURCE: Record<UnitName['source'], string> = { seed: 'Khởi tạo', auto: 'Tự thêm khi khai mặt hàng', manual: 'Thêm tay' };
 const dt = (s: string) => new Date(s).toLocaleString('vi-VN', { hour12: false });
 
@@ -83,6 +83,8 @@ export function UnitNamesPage() {
               { key: 'name', header: 'Đơn vị tính', width: 160, bold: true },
               { key: 'products', header: 'Số mặt hàng dùng', type: 'number', width: 120 },
               { key: 'isActive', header: 'Đang dùng', type: 'check', width: 80 },
+              // [2026-12-24 02:50 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: cột tích Cho bán số lẻ (máy bán gõ tới 3 chữ số lẻ khi BH17 ⑦ bật Bán số lượng lẻ) (đóng góp)
+              { key: 'allowDecimal', header: 'Cho bán số lẻ', type: 'check', width: 100 },
               // [2026-11-16 kiennt] mặc định: ĐVT, Số mặt hàng dùng, Đang dùng, Người sửa, Ngày sửa, Ghi chú; Nguồn, Người tạo, Ngày tạo bật ở nút Cột (đóng góp)
               { key: 'updatedBy', header: 'Người sửa', width: 150 },
               { key: 'updatedAt', header: 'Ngày sửa', width: 150, value: (u) => dt(u.updatedAt) },
@@ -111,8 +113,9 @@ function UnitNameForm({ value, canWrite, onClose }: { value: Partial<UnitName> &
   const viewAgain = useViewAgain();
   const save = useMutation({
     mutationFn: () => {
-      const body = { name, note: v.note ?? '', isActive: v.isActive !== false };
-      return value.isNew ? api.post('/api/v1/unit-names', body) : api.patch(`/api/v1/unit-names/${value.id}`, used ? { note: body.note, isActive: body.isActive } : body);
+      // NT-DM-033: cờ Cho bán số lẻ đổi được cả khi ĐVT đã có mặt hàng dùng (không đổi tên).
+      const body = { name, note: v.note ?? '', isActive: v.isActive !== false, allowDecimal: v.allowDecimal === true };
+      return value.isNew ? api.post('/api/v1/unit-names', body) : api.patch(`/api/v1/unit-names/${value.id}`, used ? { note: body.note, isActive: body.isActive, allowDecimal: body.allowDecimal } : body);
     },
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['unit-names'] }); if (value.isNew) onClose(); else viewAgain[1](); },
   });
@@ -124,6 +127,9 @@ function UnitNameForm({ value, canWrite, onClose }: { value: Partial<UnitName> &
       </Field>
       <Field label="Trạng thái">
         <label className="checkbox" style={{ height: 34 }}><input type="checkbox" checked={v.isActive !== false} onChange={(e) => set({ isActive: e.target.checked })} /> Đang dùng (hiện trong gợi ý khi khai mặt hàng)</label>
+      </Field>
+      <Field label="Bán số lẻ" hint="Bán tới 3 chữ số lẻ, vd 0,155 Kg. Chỉ có tác dụng khi bật 'Bán số lượng lẻ' ở BH17 ⑦.">
+        <label className="checkbox" style={{ height: 34 }}><input type="checkbox" checked={v.allowDecimal === true} onChange={(e) => set({ allowDecimal: e.target.checked })} /> Cho bán số lẻ</label>
       </Field>
       <Field label="Ghi chú" full><input className="input" value={v.note ?? ''} maxLength={300} onChange={(e) => set({ note: e.target.value })} placeholder="Ví dụ: lốc 4 hộp 110ml" /></Field>
       {!value.isNew && (

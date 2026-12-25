@@ -11,7 +11,7 @@ describe('toProducts', () => {
   it('gom ĐVT theo mã, sắp theo tỉ lệ; giá mặt hàng = giá ĐVT nhỏ nhất', () => {
     const [p] = toProducts([row({ unit: 'Thùng', ratio: '12', price: '3800000.00', is_default_unit: false }), row({})]);
     expect(p).toMatchObject({ id: 'I1', price: 320_000, taxRate: 8, unitName: 'Hộp' });
-    expect(p!.units).toEqual([{ unit: 'Hộp', ratio: 1, price: 320_000, isDefault: true }, { unit: 'Thùng', ratio: 12, price: 3_800_000, isDefault: false }]);
+    expect(p!.units).toEqual([{ unit: 'Hộp', ratio: 1, price: 320_000, isDefault: true, allowDecimal: false }, { unit: 'Thùng', ratio: 12, price: 3_800_000, isDefault: false, allowDecimal: false }]); // NT-DM-033: cờ Cho bán số lẻ (DM15) theo ĐVT
   });
   it('chưa khai thuế → taxRate null; Nội bộ luôn không gửi thuế; chưa có dòng ĐVT → giá 0, ĐVT của mặt hàng', () => {
     const [p] = toProducts([row({ tax_code: null, tax_rate: null, variant_code: 'internal', unit: null, ratio: null, price: null, is_default_unit: null })]);
