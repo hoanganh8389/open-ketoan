@@ -17,10 +17,11 @@ import { OverlapList, approveAndPublish, type Draft, type Overlap } from './Draf
 import { ChonCaChiNhanh, HanMucSoLuong } from './HanMucForm';
 import {
   OLD_TYPES, OLD_TYPE, PASTE_COLS, HSD_MODES, coTheDung, formDung, emptyCk, emptyFixed, emptyOld, emptyQty, emptyUnit, oldToParams, parsePaste, reasonOf,
-  PASTE_COLS_BUNDLE, PASTE_COLS_POOL_COMBO, PASTE_COLS_POOL_TIERS, bundleRowsFromPaste, bundlesFromPaste, emptyBundle, parsePasteSo, tiersFromPaste,
+  PASTE_COLS_BUNDLE, PASTE_COLS_POOL_COMBO, PASTE_COLS_POOL_TIERS, bundleRowsFromPaste, bundlesFromPaste, emptyBundle, parsePasteSo, so, tiersFromPaste,
   MSG_XUAT_VAT_KHONG_QUYEN, TIP_XUAT_VAT_CS, XUAT_VAT_PERMISSION, KHACH_FIELDS, KHACH_FIELD_LABEL,
   type CkRow, type ComboBundle, type FixedRow, type OldForm, type OldType, type PoolComboTier, type PoolTier, type QtyRow, type UnitRow,
 } from './old-types';
+import { num } from './model';
 
 type Unit = { unit: string; ratio: number };
 type Branch = { code: string; name: string; isActive?: boolean };
@@ -131,7 +132,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
       const n = r.unitName.trim().toLowerCase();
       if (!n || r.unitRatio.trim()) return undefined;
       const u = (units.data?.[r.sku.trim()] ?? []).find((x) => x.unit.trim().toLowerCase() === n);
-      if (u) return String(u.ratio);
+      if (u) return so(u.ratio);
       return prodOf(r.sku)?.unit?.trim().toLowerCase() === n ? '1' : undefined;
     };
     if (!f.bundles.some((b) => b.rows.some((r) => tra(r) !== undefined))) return;
@@ -181,13 +182,14 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
   const unitSel = <R extends UnitRow>(r: R, on: (p: Partial<UnitRow>) => void) => {
     const us = units.data?.[r.sku.trim()] ?? [];
     const base = us.find((u) => u.ratio === 1)?.unit ?? prodOf(r.sku)?.unit ?? '';
-    const val = r.unitName && Number(r.unitRatio || 1) !== 1 ? `${r.unitName}|${r.unitRatio}` : '';
+    // Tỉ lệ ĐVT lẻ (2,5): giá trị ô chọn theo cách gõ của form (`so`), so khớp bằng `num` — không lệch giữa "2.5" và "2,5".
+    const val = r.unitName && num(r.unitRatio || '1') !== 1 ? `${r.unitName}|${r.unitRatio}` : '';
     return (
       <select className="input" style={{ width: '100%' }} value={val} disabled={!r.sku.trim()} title="Đơn vị tính của dòng — số lượng quy về đơn vị nhỏ nhất"
         onChange={(e) => { const [n, k] = e.target.value.split('|'); on(e.target.value ? { unitName: n!, unitRatio: k! } : { unitName: '', unitRatio: '' }); }}>
         <option value="">{base || (r.sku.trim() ? 'Đơn vị nhỏ nhất' : 'Chưa cấu hình ĐVT')}</option>
-        {us.filter((u) => u.ratio !== 1).map((u) => <option key={u.unit} value={`${u.unit}|${u.ratio}`}>{u.unit} (= {u.ratio})</option>)}
-        {val && !us.some((u) => `${u.unit}|${u.ratio}` === val) && <option value={val}>{r.unitName} (= {r.unitRatio})</option>}
+        {us.filter((u) => u.ratio !== 1).map((u) => <option key={u.unit} value={`${u.unit}|${so(u.ratio)}`}>{u.unit} (= {so(u.ratio)})</option>)}
+        {val && !us.some((u) => `${u.unit}|${so(u.ratio)}` === val) && <option value={val}>{r.unitName} (= {r.unitRatio})</option>}
       </select>
     );
   };

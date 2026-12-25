@@ -3,13 +3,15 @@
  * "Mục — Giá trị" cho chế độ xem: thông tin chung, phạm vi cửa hàng, phạm vi hàng / quà / điều kiện. Không gọi API, không React.
  */
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B3: nội dung khai báo của chương trình ở chế độ xem (đóng góp)
+import { num } from './model';
 import { HSD_MODES, OLD_TYPE, type HsdCols, type OldForm, type UnitRow } from './old-types';
 
 export type DongXem = { muc: string; giaTri: string };
 
 const dmy = (v: string) => (/^\d{4}-\d{2}-\d{2}/.test(v) ? `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}` : v);
 const THU = ['', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
-const tien = (v: string) => (v.trim() === '' ? '' : `${new Intl.NumberFormat('vi-VN').format(Number(v.replace(/\./g, '')) || 0)}đ`);
+// Đọc số như form (`num`): "1.000.000" / "1250,5" / "0.5" — trước đây bỏ mọi dấu chấm rồi Number nên "1250,5" thành 0đ.
+const tien = (v: string) => (v.trim() === '' ? '' : `${new Intl.NumberFormat('vi-VN').format(num(v) || 0)}đ`);
 
 const giam = (t: { pct: string; amount?: string }) => (t.pct.trim() ? `${t.pct} %` : `${tien(t.amount ?? '')} mỗi sản phẩm`);
 const donVi = (r: UnitRow) => (r.unitName ? ` (${r.unitName}${r.unitRatio && r.unitRatio !== '1' ? ` × ${r.unitRatio}` : ''})` : '');
