@@ -4,10 +4,11 @@
  */
 // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — chốt ngày POS (đóng góp)
 // [2026-12-24 04:40 PM Võ Hoàng] STORE-DAY-RT — ngày đã chốt còn chứng từ chờ kế toán ghi (cho-ghi-so) không còn là việc chốt của cửa hàng (đóng góp)
+// [2026-12-25 09:19 AM Võ Hoàng] BH31 — D-SDRT-9: chi tiết ngày thêm mục lệch ke-toan-huy (đóng góp)
 // [2026-12-25 08:27 AM Võ Hoàng] BH31 — bước 3: bảng / chi tiết ngày đối chiếu lười da-chuyen với Kernel trước khi đọc (kế toán ghi ở ACC14 ⇒ da-ghi); chi tiết trả soKeToan cho dòng da-chuyen (đóng góp)
 import { Errors, defineAction, z, type ActionContext } from '@bizcity/module-sdk';
 import { branchList } from '../admin.js';
-import { bangChotNgay, chotNgay, chungTuChoNgay, doiChieuDaChuyen, kiemChotNgay } from '../ghi-so.js';
+import { bangChotNgay, chotNgay, chungTuChoNgay, doiChieuDaChuyen, kiemChotNgay, lechKeToanHuy } from '../ghi-so.js';
 import { todayVn } from '../read.js';
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -53,7 +54,8 @@ export const chotNgayDetail = defineAction({
     const so = await doiChieuDaChuyen(ctx, { branches: [i.branch], from: i.date, to: i.date });
     const { kiem, chungTu } = await ctx.data.module(async (tx) => ({ kiem: await kiemChotNgay(tx, i.branch, i.date), chungTu: await chungTuChoNgay(tx, i.branch, i.date) }));
     // Dòng còn da-chuyen kèm trạng thái ở sổ (pending / cancelled / error) — kế toán huỷ ở ACC14 thì màn báo, POS không tự huỷ bill.
-    return { kiem, chungTu: chungTu.map((c) => (c.trangThai === 'da-chuyen' && so.has(c.docKey) ? { ...c, soKeToan: so.get(c.docKey) } : c)) };
+    // D-SDRT-9: kế toán huỷ ở ACC14 chứng từ da-chuyen → mục lệch ở bước kiểm (cảnh báo, cửa hàng xử lý).
+    return { kiem: [...kiem, ...lechKeToanHuy(so)], chungTu: chungTu.map((c) => (c.trangThai === 'da-chuyen' && so.has(c.docKey) ? { ...c, soKeToan: so.get(c.docKey) } : c)) };
   },
 });
 
