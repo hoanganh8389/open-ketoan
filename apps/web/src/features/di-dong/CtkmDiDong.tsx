@@ -317,14 +317,13 @@ function HachToanHanMuc({ f, set, hm, setHm }: { f: OldForm; set: DatForm; hm: H
       </section>
       <section className="dd-gap">
         <details>
-          <summary><span className="dd-km-gap">{t('didong:ct.nang_cao')}</span><span className="dd-mo">{f.noCap ? t('didong:ct.mien_tran_ngan') : t('didong:ct.tran_n', { n: f.legalCapPct || '50' })}</span></summary>
+          <summary><span className="dd-km-gap">{t('didong:ct.nang_cao')}</span><span className="dd-mo">{f.legalCapPct.trim() ? t('didong:ct.tran_n', { n: f.legalCapPct }) : t('didong:ct.khong_gioi_han')}</span></summary>
           <div>
             <div className="dd-ba-cot">
               <OSo nhan={t('didong:ct.uu_tien')} v={f.priority ? String(f.priority) : ''} on={(v) => set({ priority: Number(v.replace(/\D/g, '')) || 0 })} ph="0" />
-              <OSo nhan={t('didong:ct.tran')} v={f.legalCapPct} on={(v) => set({ legalCapPct: v })} ph="50" />
+              <OSo nhan={t('didong:ct.tran')} v={f.legalCapPct} on={(v) => set({ legalCapPct: v })} ph={t('didong:ct.khong_gioi_han')} />
               {f.type !== 'voucher' && <OSo nhan={t('didong:ct.moi_khach')} v={f.perCustomer} on={(v) => set({ perCustomer: v })} ph={t('didong:ct.khong_gioi_han')} />}
             </div>
-            <Tich nhan={t('didong:ct.mien_tran')} v={f.noCap} on={(v) => set({ noCap: v })} />
           </div>
         </details>
         <details>

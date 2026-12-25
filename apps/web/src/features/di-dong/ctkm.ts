@@ -81,7 +81,7 @@ export const apTu = (f: OldForm) => (f.dateOn && f.validFrom && f.validFrom > f.
 /** Form với các phần ngoài cách tính đặt về mặc định đúng ⇒ oldToParams chỉ còn báo lỗi của cách tính. */
 const chiCachTinh = (f: OldForm): OldForm => ({
   ...f, key: 'TGS', name: 'x', effectiveFrom: f.effectiveFrom || '2026-01-01', dateOn: false, timeOn: false, weekdaysOn: false, retail: true, channelMode: 'all', maxUsage: '0', perCustomer: '',
-  khachOn: false, tkOn: false, noCap: false, legalCapPct: '50', priority: 0,
+  khachOn: false, tkOn: false, legalCapPct: f.legalCapPct, priority: 0,
 });
 
 /** Lỗi theo phần. 1–3 trả khoá chữ; 4 và 5 trả câu của oldToParams (khuôn của loại) + hạn mức sai số. */
