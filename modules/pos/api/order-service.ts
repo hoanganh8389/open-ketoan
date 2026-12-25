@@ -37,7 +37,7 @@ import { offlineCustomer, recheckPromo, recordReview } from './offline-review.js
 import { manualLines, missingReasonMessage, missingReasons, noRightMessage, noRightOffline } from './domain/manual-promo.js';
 import { hasManualRight } from './manual-promo.js';
 // [2026-12-04 02:53 PM Võ Hoàng] NGHIEM-THU — NT-BH-088: hạn mức số lượng quà / hàng được giảm — hết thì không nhận (POS_PROMO_QUOTA), mất mạng nhận + đánh dấu (đóng góp)
-import { limitMessage, promoQtyIssues, qtyUsesOf } from './domain/promo-limits.js';
+import { limitMessage, promoQtyIssues, promoQtyOf, qtyUsesOf } from './domain/promo-limits.js';
 import { checkLimits } from './promo-limits.js';
 // [2026-12-04 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-092 (E6): cảnh báo khuyến mại theo đơn sinh lúc máy chủ nhận đơn — cùng hàm hậu kiểm của thẻ Kiểm soát (đóng góp)
 import { giftEntitlementsOf, type CtlLine } from './domain/promo-control.js';
@@ -341,7 +341,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
     // đơn mất mạng gửi bù → nhận, đếm vào đã dùng, đánh dấu "vượt khi mất mạng". `promoQty` (máy bán chỉ giảm một phần dòng) ≤ SL dòng (đóng góp)
     const qtyLines = computed.lines.map((l) => ({
       lineId: l.draft.lineId, sku: l.draft.sku, policyRef: l.draft.policyRef, isGift: l.draft.isGift, unitQty: l.draft.unitQty, unitRatio: l.unitRatio,
-      promoDiscount: l.draft.promoDiscount, promoQty: l.draft.promoQty,
+      promoDiscount: l.draft.promoDiscount, promoQty: promoQtyOf(l.draft), // NT-BH-144 B2: thiếu promoQty thì đếm theo bộ combo của dòng
     }));
     const qtyBad = promoQtyIssues(qtyLines);
     if (qtyBad.length && !draft.offlineCreatedAt) {
@@ -465,7 +465,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
                 ${JSON.stringify(doc)}::jsonb)`.execute(tx); // [2026-12-12 Võ Hoàng] NT-BH-120: chứng từ đã gửi sổ — gốc khi chuyển dòng sang bill Z (đóng góp)
       // Lượt dùng chương trình khuyến mại (NT-BH-025): một dòng mỗi chương trình của đơn, cùng giao dịch với đơn.
       // NT-BH-088: kèm tỉ lệ ĐVT + promoQty để ghi số quà / hàng được giảm quy ĐVT nhỏ nhất.
-      const uses = usesOf(computed.lines.map((l) => ({ policyRef: l.draft.policyRef, isGift: l.draft.isGift, qty: l.draft.unitQty, discount: l.draft.promoDiscount, ratio: l.unitRatio, promoQty: l.draft.promoQty })));
+      const uses = usesOf(computed.lines.map((l) => ({ policyRef: l.draft.policyRef, isGift: l.draft.isGift, qty: l.draft.unitQty, discount: l.draft.promoDiscount, ratio: l.unitRatio, promoQty: promoQtyOf(l.draft) })));
       // NT-BH-073: dòng đơn giao (Chờ lấy hàng) cùng giao dịch với đơn.
       if (draft.delivery) await recordDelivery(tx, ctx, { orderId: draft.id, orderCode: code, branchCode: branch.code, businessDate: draft.businessDate, delivery: draft.delivery });
       // NT-BH-109: đóng đơn online chờ cùng giao dịch với đơn.
