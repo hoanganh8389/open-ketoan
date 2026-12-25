@@ -141,7 +141,7 @@ const noiBoCte = (from: string) => sql`, mvx AS (
       SELECT mv.*, (mv.kind IN ('transfer_in', 'transfer_out') AND mv.doc_date >= ${from}::date
              AND bool_or(mv.kind = 'transfer_in' AND mv.doc_date >= ${from}::date) OVER w
              AND bool_or(mv.kind = 'transfer_out' AND mv.doc_date >= ${from}::date) OVER w) AS noi_bo
-        -- [2026-12-26 02:45 AM Nguyễn Văn Thủy] T07-NAP — mã nhóm chuyển đọc payload MỖI PHIẾU một lần (OFFSET 0 giữ riêng), không bung payload lớn cho từng dòng thẻ kho (1 tháng ~120 nghìn dòng chuyển kho) (đóng góp)
+        -- [2026-12-26 02:32 AM Nguyễn Văn Thủy] T07-NAP — mã nhóm chuyển đọc payload MỖI PHIẾU một lần (OFFSET 0 giữ riêng), không bung payload lớn cho từng dòng thẻ kho (1 tháng ~120 nghìn dòng chuyển kho) (đóng góp)
         FROM (SELECT mv.*, COALESCE(e.grp, 'ev:' || mv.event_id) AS ck_nhom
                 FROM mv LEFT JOIN (SELECT e.id, e.payload->'extra'->>'transferGroup' AS grp FROM accounting_events e
                                     WHERE e.id IN (SELECT mv2.event_id FROM mv mv2 WHERE mv2.kind IN ('transfer_in', 'transfer_out')) OFFSET 0) e

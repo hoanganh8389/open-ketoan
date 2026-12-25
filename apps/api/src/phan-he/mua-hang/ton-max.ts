@@ -154,7 +154,7 @@ export async function inTransitRows(trx: Db, tenantId: string, branchIds: string
   if (!branchIds.length) return [];
   const from = addDays(asOf, -90);
   const res = await sql<{ to_id: string | null; sku: string; pending: string }>`
-    -- [2026-12-26 02:55 AM Nguyễn Văn Thủy] T07-NAP — mã nhóm chuyển đọc payload mỗi phiếu một lần, không bung cho từng dòng thẻ kho (đóng góp)
+    -- [2026-12-26 02:36 AM Nguyễn Văn Thủy] T07-NAP — mã nhóm chuyển đọc payload mỗi phiếu một lần, không bung cho từng dòng thẻ kho (đóng góp)
     WITH ev AS (
       SELECT e.id, COALESCE(NULLIF(e.payload->'extra'->>'transferGroup', ''), 'ev:' || e.id::text) AS grp
         FROM accounting_events e

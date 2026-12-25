@@ -124,7 +124,7 @@ export const BALANCE_DIAGNOSTICS: DiagCheck[] = [
     run: (trx, s) => {
       const pairs = sql`
         SELECT partner_id, account_code, sum(ledger) AS ledger, sum(debt) AS debt FROM (
-          -- [2026-12-26 01:40 AM Nguyễn Văn Thủy] T07-NAP — câu con tài khoản công nợ dùng tham số tenant, không bám dòng sổ (bám dòng: chạy lại mỗi dòng, >16 phút; tham số: <1 giây) (đóng góp)
+          -- [2026-12-26 01:25 AM Nguyễn Văn Thủy] T07-NAP — câu con tài khoản công nợ dùng tham số tenant, không bám dòng sổ (bám dòng: chạy lại mỗi dòng, >16 phút; tham số: <1 giây) (đóng góp)
           SELECT l.partner_id, l.account_code, sum(l.debit - l.credit) AS ledger, 0::numeric AS debt
             FROM ledger_lines l
            WHERE l.tenant_id = ${s.tenantId} AND l.partner_id IS NOT NULL

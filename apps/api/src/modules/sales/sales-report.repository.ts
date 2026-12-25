@@ -31,7 +31,7 @@ export const SALES_GROUPS = ['document', 'day', 'month', 'branch', 'warehouse', 
 export type SalesGroupBy = (typeof SALES_GROUPS)[number];
 
 // [2026-11-05 02:00 PM Nguyễn Văn Thủy] PHASE-026 — S026-21: nhóm theo mã hiện hành, một dòng qua đổi mã và gộp mã; mã trên chứng từ giữ nguyên ở dòng chi tiết (đóng góp)
-// [2026-12-26 03:40 AM Nguyễn Văn Thủy] T07-NAP — mã hiện hành viết thẳng thành câu con (lập kế hoạch một lần), không gọi hàm SQL mỗi dòng: 1 tháng 236 nghìn dòng 67 s → 14 s (đóng góp)
+// [2026-12-26 02:10 AM Nguyễn Văn Thủy] T07-NAP — mã hiện hành viết thẳng thành câu con (lập kế hoạch một lần), không gọi hàm SQL mỗi dòng: 1 tháng 236 nghìn dòng 67 s → 14 s (đóng góp)
 /** Mã hiện hành của dòng bí danh `a` (như bizcity_item_current_sku, 0069) — câu con vô hướng thay lời gọi hàm. */
 export const maHienHanh = (a = 'l') => sql`COALESCE((SELECT c_.code FROM (SELECT bizcity_item_at(${sql.ref(`${a}.tenant_id`)}, ${sql.ref(`${a}.sku`)}, ${sql.ref(`${a}.doc_date`)}) AS iid OFFSET 0) a_
           JOIN items i_ ON i_.tenant_id = ${sql.ref(`${a}.tenant_id`)} AND i_.item_id = a_.iid

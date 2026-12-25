@@ -145,7 +145,7 @@ export const ROUTE_GUARDS: readonly RouteGuard[] = [
   { method: 'DELETE', path: '/api/v1/periods/locks/:id', permission: 'ke-toan:period-unlock', kind: 'cancel', requires: 'periods:lock' },
   { method: 'POST', path: '/api/v1/periods/unit-locks', permission: 'ke-toan:period-lock', kind: 'write', requires: 'periods:lock' },
   { method: 'GET', path: '/api/v1/reports/balance-sheet', permission: 'ke-toan:report-balance-sheet-read', kind: 'export' },
-  // [2026-12-26 01:00 AM Nguyễn Văn Thủy] T07-NAP — báo cáo sổ chỉ đòi quyền gốc reports:read: vai trò giao mã chi tiết không mở được, giao quyền gốc thì mở mọi báo cáo → gắn mã chi tiết (đóng góp)
+  // [2026-12-26 12:45 AM Nguyễn Văn Thủy] T07-NAP — báo cáo sổ chỉ đòi quyền gốc reports:read: vai trò giao mã chi tiết không mở được, giao quyền gốc thì mở mọi báo cáo → gắn mã chi tiết (đóng góp)
   { method: 'GET', path: '/api/v1/reports/trial-balance', permission: 'ke-toan:report-trial-balance-read', kind: 'export' },
   { method: 'GET', path: '/api/v1/reports/income-statement', permission: 'ke-toan:report-income-statement-read', kind: 'export' },
   { method: 'GET', path: '/api/v1/reports/account-ledger', permission: 'ke-toan:report-account-ledger-read', kind: 'export' },

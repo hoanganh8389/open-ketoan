@@ -90,7 +90,7 @@ export async function traPhamVi(auth: AuthContext, q: HoiBieuDo): Promise<PhamVi
 }
 
 /** Mã hàng hiện hành của dòng (mã đổi tên vẫn về đúng mặt hàng). */
-// [2026-12-26 03:40 AM Nguyễn Văn Thủy] T07-NAP — dùng câu con mã hiện hành chung (nhanh hơn gọi hàm mỗi dòng) (đóng góp)
+// [2026-12-26 02:10 AM Nguyễn Văn Thủy] T07-NAP — dùng câu con mã hiện hành chung (nhanh hơn gọi hàm mỗi dòng) (đóng góp)
 export const MA_HANG = (a = 'l') => maHienHanh(a);
 
 /** Nhóm hàng con cháu của nhóm đã chọn (đệ quy). */
