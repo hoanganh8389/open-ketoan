@@ -451,6 +451,7 @@ button.dd-the-hang:disabled { cursor: default; }
 .dd-nut-loc { flex: 1; min-width: 0; height: 40px; border: 1px dashed var(--dd-vien); border-radius: 8px; background: #fff; font: inherit; font-size: 13px; color: var(--dd-phu); cursor: pointer; padding: 0 6px; }
 .dd-muc-giam { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px; gap: 8px; align-items: end; }
 .dd-muc-giam .dd-bo { width: 32px; height: 40px; }
+.dd-muc-giam.dd-muc-giam-ba { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 32px; }
 .dd-kieu-tinh { display: flex; gap: 14px; font-size: 13px; padding-left: 32px; }
 .dd-kieu-tinh label { display: flex; gap: 6px; align-items: center; min-height: 32px; }
 .dd-cach-tinh { display: flex; flex-direction: column; gap: 6px; }

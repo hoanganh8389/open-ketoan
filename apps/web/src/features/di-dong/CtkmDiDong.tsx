@@ -46,7 +46,8 @@ export function CtkmSua() {
   // gcTime 0: luôn mở bản mới nhất, không lấy bản cũ còn trong bộ đệm để sửa
   const q = useQuery({ queryKey: ['dd-km', 'sua', id], gcTime: 0, staleTime: Infinity, refetchOnWindowFocus: false, queryFn: () => api.get<BanNhap>(`${M_KM}/${id}`) });
   const f = q.data && suaDuocNhap(q.data) ? tuNhap(q.data, today()) : null;
-  if (!q.data || !f) return <ManCho tieuDe={q.data?.key ?? t('didong:ct.tieu_de')} ve={`${GOC_KM}/nhap/${id}`} loi={q.isError ? cauLoi(q.error) : q.data ? t('didong:ct.xem_may_tinh') : undefined} />;
+  // NT-BH-144: Combo giá cố định (nhiều bộ, nhiều dòng) chỉ xem trên điện thoại — sửa ở máy tính.
+  if (!q.data || !f || f.type === 'combo_fixed') return <ManCho tieuDe={q.data?.key ?? t('didong:ct.tieu_de')} ve={`${GOC_KM}/nhap/${id}`} loi={q.isError ? cauLoi(q.error) : q.data ? t(f?.type === 'combo_fixed' ? 'didong:ct.combo_sua_may_tinh' : 'didong:ct.xem_may_tinh') : undefined} />;
   return <FormCtkm key={id} dau={f} idNhap={id} limits={q.data.quota?.limits} />;
 }
 
@@ -164,10 +165,11 @@ function OSo({ nhan, v, on, ph, aria }: { nhan?: string; v: string; on: (v: stri
   return nhan ? <label className="dd-o">{nhan}{o}</label> : o;
 }
 /** Ô tiền: tự chấm phân nhóm nghìn, chỉ nhận chữ số. */
-function OTien({ nhan, v, on, ph }: { nhan: string; v: string; on: (v: string) => void; ph?: string }) {
+function OTien({ nhan, v, on, ph, aria }: { nhan?: string; v: string; on: (v: string) => void; ph?: string; aria?: string }) {
   const so = v.replace(/\D/g, '');
   const hien = /,/.test(v) ? v : so && Number(so) ? num(Number(so)) : '';
-  return <label className="dd-o">{nhan}<input className="dd-phai" inputMode="numeric" value={hien} placeholder={ph} onChange={(e) => on(e.target.value.replace(/\D/g, ''))} /></label>;
+  const o = <input className="dd-phai" inputMode="numeric" value={hien} placeholder={ph} aria-label={aria} onChange={(e) => on(e.target.value.replace(/\D/g, ''))} />;
+  return nhan ? <label className="dd-o">{nhan}{o}</label> : o;
 }
 function Tich({ nhan, v, on, lop = '' }: { nhan: ReactNode; v: boolean; on: (v: boolean) => void; lop?: string }) {
   return <label className={`dd-chon-o ${lop}`}><input type="checkbox" checked={v} onChange={(e) => on(e.target.checked)} /><span>{nhan}</span></label>;
@@ -520,23 +522,12 @@ function BuocCachTinh({ f, setF, set, veBuoc2 }: { f: OldForm; setF: (g: (x: Old
             </div>
           </section>
           {f.poolOnly !== 'combo' && (
-            <section className="dd-khoi">
-              <div className="dd-muc-hang"><h2>{t('didong:ct.pool_bac')}</h2><button type="button" className="dd-nut-nho" onClick={() => set({ poolTiers: [...f.poolTiers, { minQty: '', pct: '' }] })}>{t('didong:ct.them_muc')}</button></div>
-              {f.poolTiers.map((x, i) => {
-                const doi = (p: Partial<typeof x>) => set({ poolTiers: f.poolTiers.map((y, j) => (j === i ? { ...y, ...p } : y)) });
-                const bo = f.poolTiers.length > 1 ? undefined : t('didong:ct.muc_cuoi');
-                return (
-                  <div key={i} className="dd-muc-giam">
-                    <OSo nhan={i ? undefined : t('didong:ct.tu_sl')} aria={t('didong:ct.tu_sl')} v={x.minQty} on={(v) => doi({ minQty: v })} />
-                    <OSo nhan={i ? undefined : t('didong:ct.pct_giam')} aria={t('didong:ct.pct_giam')} v={x.pct} on={(v) => doi({ pct: v })} />
-                    <button type="button" className="dd-bo" aria-label={t('didong:ct.bo_muc')} title={bo ?? t('didong:ct.bo_muc')} disabled={!!bo} onClick={() => set({ poolTiers: f.poolTiers.filter((_, j) => j !== i) })}>×</button>
-                  </div>
-                );
-              })}
-            </section>
+            <MucGiam dau={t('didong:ct.pool_bac')} nhanMoc={t('didong:ct.tu_sl')} ds={f.poolTiers} moc={(x) => x.minQty} datMoc={(v) => ({ minQty: v })}
+              moi={{ minQty: '', pct: '', amount: '' }} on={(poolTiers) => set({ poolTiers })} />
           )}
           {f.poolOnly !== 'qty' && (
-            <section className="dd-khoi"><h2>{t('didong:ct.pool_combo_dau')}</h2><div className="dd-hai"><OSo nhan={t('didong:ct.pool_so_ma')} v={f.poolMinDistinct} on={(v) => set({ poolMinDistinct: v })} /><OSo nhan={t('didong:ct.pool_pct')} v={f.poolPct} on={(v) => set({ poolPct: v })} /></div></section>
+            <MucGiam dau={t('didong:ct.pool_combo_dau')} nhanMoc={t('didong:ct.pool_so_ma')} ds={f.poolComboTiers} moc={(x) => x.minDistinct} datMoc={(v) => ({ minDistinct: v })}
+              moi={{ minDistinct: '', pct: '', amount: '' }} on={(poolComboTiers) => set({ poolComboTiers })} />
           )}
         </>
       )}
@@ -547,6 +538,30 @@ function BuocCachTinh({ f, setF, set, veBuoc2 }: { f: OldForm; setF: (g: (x: Old
         </>
       )}
     </>
+  );
+}
+
+// [2026-12-25 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-143: combo bộ sản phẩm trên điện thoại — nhiều mức combo và mức SL, mỗi mức % HOẶC đ mỗi sản phẩm (đóng góp)
+type Muc = { pct: string; amount?: string };
+/** Bảng mức giảm (mức SL / mức combo): mốc, % giảm hoặc giảm đ mỗi sản phẩm (nhập một ô thì xoá ô kia), thêm / bỏ mức. */
+function MucGiam<T extends Muc>({ dau, nhanMoc, ds, moc, datMoc, moi, on }: { dau: string; nhanMoc: string; ds: T[]; moc: (x: T) => string; datMoc: (v: string) => Partial<T>; moi: T; on: (ds: T[]) => void }) {
+  const t = useChuDiDong();
+  return (
+    <section className="dd-khoi">
+      <div className="dd-muc-hang"><h2>{dau}</h2><button type="button" className="dd-nut-nho" onClick={() => on([...ds, { ...moi }])}>{t('didong:ct.them_muc')}</button></div>
+      {ds.map((x, i) => {
+        const doi = (p: Partial<T>) => on(ds.map((y, j) => (j === i ? { ...y, ...p } : y)));
+        const bo = ds.length > 1 ? undefined : t('didong:ct.muc_cuoi');
+        return (
+          <div key={i} className="dd-muc-giam dd-muc-giam-ba">
+            <OSo nhan={i ? undefined : nhanMoc} aria={nhanMoc} v={moc(x)} on={(v) => doi(datMoc(v))} />
+            <OSo nhan={i ? undefined : t('didong:ct.pct_giam')} aria={t('didong:ct.pct_giam')} v={x.pct} on={(v) => doi({ pct: v, ...(v ? { amount: '' } : {}) } as Partial<T>)} />
+            <OTien nhan={i ? undefined : t('didong:ct.giam_d_sp')} aria={t('didong:ct.giam_d_sp')} v={x.amount ?? ''} ph="đ" on={(v) => doi({ amount: v, ...(v ? { pct: '' } : {}) } as Partial<T>)} />
+            <button type="button" className="dd-bo" aria-label={t('didong:ct.bo_muc')} title={bo ?? t('didong:ct.bo_muc')} disabled={!!bo} onClick={() => on(ds.filter((_, j) => j !== i))}>×</button>
+          </div>
+        );
+      })}
+    </section>
   );
 }
 

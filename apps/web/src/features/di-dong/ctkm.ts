@@ -27,6 +27,8 @@ const KEY_BANG: Record<OldType, Partial<Record<Bang, 'ckRows' | 'fixedRows' | 'b
   ck: { mua: 'ckRows' }, fixed: { mua: 'fixedRows' }, batch: { mua: 'fixedRows' },
   bxgy: { mua: 'buyRows', qua: 'giftRows' }, order_gift: { qua: 'giftRows' },
   voucher: {}, pool: { mua: 'poolRows' }, lowest: { mua: 'lowRows' },
+  // NT-BH-144: các bộ của Combo giá cố định chỉ hiện (CtkmDanhSach), sửa ở máy tính
+  combo_fixed: {},
 };
 /** Dòng của mọi bảng gộp lại: ô nào loại đó không có thì trống. */
 export type DongBang = UnitRow & Partial<HsdCols> & { qty?: string; fromQty?: string; pct?: string; amount?: string; maxDiscount?: string; price?: string; xuatVat?: boolean };
@@ -68,7 +70,8 @@ export const boDong = (f: OldForm, cho: Cho, i: number): OldForm => ghiDong(f, c
 /** Mọi mã đang có trong form (tra tên, ĐVT). */
 export const maTrongForm = (f: OldForm): string[] => {
   const cho: Cho[] = [...bangCua(f.type).map((b) => ({ b })), ...(f.type === 'bxgy' ? f.moreCombos.flatMap((_, i): Cho[] => [{ b: 'mua', c: i + 1 }, { b: 'qua', c: i + 1 }]) : [])];
-  return [...new Set(cho.flatMap((x) => dongBang(f, x).map((d) => d.r.sku.trim())))].sort();
+  const bo = f.type === 'combo_fixed' ? f.bundles.flatMap((b) => b.rows.map((r) => r.sku.trim())).filter(Boolean) : [];
+  return [...new Set([...cho.flatMap((x) => dongBang(f, x).map((d) => d.r.sku.trim())), ...bo])].sort();
 };
 
 /** Ngày bắt đầu áp gửi máy chủ: "Từ ngày" của khoảng thời gian nếu muộn hơn ngày áp — như PolicyForm. */

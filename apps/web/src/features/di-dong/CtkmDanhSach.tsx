@@ -251,7 +251,7 @@ function CachTinh({ f }: { f: OldForm }) {
   const vat = (r: DongBang) => t(r.xuatVat === false ? 'didong:ct.khong_vat' : 'didong:ct.co_vat');
   const so: Record<OldType, (r: DongBang) => string> = {
     ck: (r) => (r.pct && num(r.pct) ? `−${r.pct}%` : `−${tienO(r.amount)}`), fixed: (r) => tienO(r.price), batch: (r) => tienO(r.price),
-    bxgy: (r) => `${r.qty} ${dvt(r)}`, order_gift: (r) => `${r.qty} ${dvt(r)}`, voucher: () => '', pool: () => '', lowest: () => '',
+    bxgy: (r) => `${r.qty} ${dvt(r)}`, order_gift: (r) => `${r.qty} ${dvt(r)}`, voucher: () => '', pool: () => '', lowest: () => '', combo_fixed: () => '',
   };
   const phu = (r: DongBang, qua: boolean) => [
     r.sku, r.fromQty && num(r.fromQty) !== 1 && t('didong:ct.tu_n', { n: r.fromQty, dvt: dvt(r) }), chuHsd(r),
@@ -267,6 +267,8 @@ function CachTinh({ f }: { f: OldForm }) {
     );
   };
   const cap = (nhan: string, gia: string) => <div className="dd-tong-dong"><span>{nhan}</span><b>{gia}</b></div>;
+  /** Mức giảm của combo bộ sản phẩm: % hoặc đ mỗi sản phẩm (NT-BH-143). */
+  const giam = (x: { pct: string; amount?: string }) => (x.pct.trim() && num(x.pct) ? `−${x.pct}%` : t('didong:ct.giam_moi_sp', { n: tienO(x.amount) }));
   return (
     <section className="dd-khoi">
       {f.scopeMode === 'group' && cap(t('didong:ct.nhom_hang'), f.groupCodes.join(', '))}
@@ -286,11 +288,20 @@ function CachTinh({ f }: { f: OldForm }) {
       )}
       {f.type === 'pool' && (
         <>
-          {f.poolOnly !== 'combo' && f.poolTiers.filter((x) => x.minQty.trim()).map((x) => <div key={x.minQty}>{cap(t('didong:ct.tu_n', { n: x.minQty, dvt: '' }).trim(), `−${x.pct}%`)}</div>)}
-          {f.poolOnly !== 'qty' && f.poolPct.trim() && cap(t('didong:ct.pool_du', { n: f.poolMinDistinct }), `−${f.poolPct}%`)}
+          {f.poolOnly !== 'combo' && f.poolTiers.filter((x) => x.minQty.trim()).map((x, i) => <div key={`sl-${i}`}>{cap(t('didong:ct.tu_n', { n: x.minQty, dvt: '' }).trim(), giam(x))}</div>)}
+          {f.poolOnly !== 'qty' && f.poolComboTiers.filter((x) => x.minDistinct.trim() && (x.pct.trim() || (x.amount ?? '').trim())).map((x, i) => <div key={`cb-${i}`}>{cap(t('didong:ct.pool_du', { n: x.minDistinct }), giam(x))}</div>)}
           {nhom({ b: 'mua' }, t('didong:ct.bang_pool_mua'))}
         </>
       )}
+      {f.type === 'combo_fixed' && f.bundles.filter((b) => b.rows.some((r) => r.sku.trim())).map((b, k) => (
+        <div key={`bo-${k}`} className="dd-cach-tinh">
+          <span>{[b.code, b.name, num(b.maxTimes) ? t('didong:ct.combo_toi_da', { n: b.maxTimes }) : ''].filter(Boolean).join(' · ')}</span>
+          <div><span className="dd-ten"><span>{t('didong:ct.combo_dong', {
+            hang: b.rows.filter((r) => r.sku.trim()).map((r) => `${r.qty || 1}${r.unitName ? ` ${r.unitName}` : ''} × ${ten.get(r.sku.trim())?.name ?? r.sku.trim()}`).join(' + '),
+            gia: money(num(b.price) || 0),
+          })}</span></span></div>
+        </div>
+      ))}
       {f.type === 'lowest' && <>{cap(t('didong:ct.low_mua'), f.lowRequired)}{cap(t('didong:ct.low_tang'), f.lowGift)}{nhom({ b: 'mua' }, t('didong:ct.bang_lowest_mua'))}</>}
     </section>
   );
