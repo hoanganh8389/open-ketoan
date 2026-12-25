@@ -1,4 +1,4 @@
-// [2026-12-25 08:30 AM Võ Hoàng] STORE-DAY-RT — bước 3: kế toán ghi sổ ở ACC14 thì hàng chờ POS da-chuyen → da-ghi, biên bản ngày cập nhật; ACC14 lọc được chứng từ POS chờ (đóng góp)
+// [2026-12-25 08:27 AM Võ Hoàng] STORE-DAY-RT — bước 3: kế toán ghi sổ ở ACC14 thì hàng chờ POS da-chuyen → da-ghi, biên bản ngày cập nhật; ACC14 lọc được chứng từ POS chờ (đóng góp)
 /**
  * BH31 bước 3 (NT-BH-141 D-SDRT-7, SD-RT-09): chứng từ POS đã chuyển kế toán (da-chuyen) được kế toán ghi sổ ở ACC14 →
  * POS đối chiếu lười với Kernel (LEDGER.get) khi đọc bảng / chi tiết ngày và khi chốt lại: dòng hàng chờ thành da-ghi (có ghi_luc),

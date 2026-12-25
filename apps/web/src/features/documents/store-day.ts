@@ -1,4 +1,4 @@
-// [2026-12-25 09:05 AM Võ Hoàng] BH31 — bước 3: thẻ / nhãn "Chờ Store Day" ở ACC14, chỉ đọc (NT-BH-141 D-SDRT-6) (đóng góp)
+// [2026-12-25 08:27 AM Võ Hoàng] BH31 — bước 3: thẻ / nhãn "Chờ Store Day" ở ACC14, chỉ đọc (NT-BH-141 D-SDRT-6) (đóng góp)
 /**
  * "Chờ Store Day" ở ACC14 (Chứng từ chờ vào sổ) — CHỈ ĐỌC. Chứng từ máy bán (`pos:`, nguồn `pos`) đang `pending`: ngày chưa chốt
  * (cổng Kernel giữ với mã SD-HOLD khi POS đã đăng ký phạm vi) hoặc đã chốt nhưng kế toán chưa ghi (POS báo da-chuyen). Chưa có bút toán.

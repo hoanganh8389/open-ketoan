@@ -7,7 +7,7 @@
  * Mọi chỗ POS nộp / huỷ chứng từ sổ đi qua soPos(ctx) — không gọi thẳng ctx.port(LEDGER).submit / cancel.
  */
 // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — POS ghi sổ sau khi chốt ngày (đóng góp)
-// [2026-12-25 08:45 AM Võ Hoàng] BH31 — bước 3: doiChieuDaChuyen — kế toán ghi sổ ở ACC14 thì hàng chờ da-chuyen → da-ghi (ghi_luc), đơn / phiếu trả posted, biên bản ngày cập nhật số đã ghi / chờ ghi; Kernel huỷ / lỗi giữ da-chuyen, trả trạng thái sổ (đóng góp)
+// [2026-12-25 08:27 AM Võ Hoàng] BH31 — bước 3: doiChieuDaChuyen — kế toán ghi sổ ở ACC14 thì hàng chờ da-chuyen → da-ghi (ghi_luc), đơn / phiếu trả posted, biên bản ngày cập nhật số đã ghi / chờ ghi; Kernel huỷ / lỗi giữ da-chuyen, trả trạng thái sổ (đóng góp)
 // [2026-12-24 04:40 PM Võ Hoàng] STORE-DAY-RT — bước 1 (D-SDRT-7): Kernel trả pending → da-chuyen "Đã chuyển kế toán, chờ ghi sổ", không da-ghi; unchanged hỏi lại Kernel; biên bản tách đã ghi / chờ ghi; tồn POS trừ da-chuyen tới khi có dòng sổ kho; huỷ chứng từ da-chuyen → huy (đóng góp)
 import { AppError, Errors, sql, type ActionContext } from '@bizcity/module-sdk';
 

@@ -4,7 +4,7 @@
  */
 // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — chốt ngày POS (đóng góp)
 // [2026-12-24 04:40 PM Võ Hoàng] STORE-DAY-RT — ngày đã chốt còn chứng từ chờ kế toán ghi (cho-ghi-so) không còn là việc chốt của cửa hàng (đóng góp)
-// [2026-12-25 08:50 AM Võ Hoàng] BH31 — bước 3: bảng / chi tiết ngày đối chiếu lười da-chuyen với Kernel trước khi đọc (kế toán ghi ở ACC14 ⇒ da-ghi); chi tiết trả soKeToan cho dòng da-chuyen (đóng góp)
+// [2026-12-25 08:27 AM Võ Hoàng] BH31 — bước 3: bảng / chi tiết ngày đối chiếu lười da-chuyen với Kernel trước khi đọc (kế toán ghi ở ACC14 ⇒ da-ghi); chi tiết trả soKeToan cho dòng da-chuyen (đóng góp)
 import { Errors, defineAction, z, type ActionContext } from '@bizcity/module-sdk';
 import { branchList } from '../admin.js';
 import { bangChotNgay, chotNgay, chungTuChoNgay, doiChieuDaChuyen, kiemChotNgay } from '../ghi-so.js';

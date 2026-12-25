@@ -130,7 +130,7 @@ export const messages = {
     'cn.col_posted_tip': 'Kế toán đã ghi sổ (có bút toán)',
     'cn.kpi_waiting': 'Ngày chờ kế toán ghi sổ',
     'cn.result': 'Đã ghi sổ {ghi} chứng từ, đã chuyển kế toán chờ ghi sổ {choGhi} chứng từ',
-    // [2026-12-25 09:00 AM Võ Hoàng] BH31 — bước 3: chứng từ da-chuyen mà kế toán huỷ / ghi lỗi ở ACC14 (màn BH31); nhãn Chờ Store Day ở ACC14 (đóng góp)
+    // [2026-12-25 08:27 AM Võ Hoàng] BH31 — bước 3: chứng từ da-chuyen mà kế toán huỷ / ghi lỗi ở ACC14 (màn BH31); nhãn Chờ Store Day ở ACC14 (đóng góp)
     'cn.doc_acc_cancelled': 'Kế toán đã huỷ ở ACC14 — bill vẫn còn ở máy bán, cần xử lý',
     'cn.doc_acc_error': 'Kế toán ghi sổ lỗi ở ACC14',
     'sd.tab': 'Chờ Store Day',

@@ -1,4 +1,4 @@
-// [2026-12-25 09:15 AM Võ Hoàng] BH31 — bước 3: test thẻ / nhãn Chờ Store Day ở ACC14 (chỉ đọc) (đóng góp)
+// [2026-12-25 08:27 AM Võ Hoàng] BH31 — bước 3: test thẻ / nhãn Chờ Store Day ở ACC14 (chỉ đọc) (đóng góp)
 /**
  * BH31-B3-W · ACC14 "Chờ Store Day" (NT-BH-141 D-SDRT-6): chứng từ máy bán đang chờ được gắn nhãn, không nhầm là đã ghi;
  * thẻ lọc bằng tham số sẵn có của GET /api/v1/documents (status=pending, sourceSystem=pos); chữ có đủ vi + en.

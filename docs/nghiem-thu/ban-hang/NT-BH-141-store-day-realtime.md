@@ -65,15 +65,16 @@ Thêm theo quyết định:
 | Q-4 | CH-A lệch Store Day ngày N; CH-B khớp | CH-B ghi được; CH-A vẫn chặn (D-SDRT-5) |
 | Q-5 | Phiếu bán nhập tay, phiếu mua hàng trong ngày N | Ghi như cũ (D-SDRT-4) |
 | Q-6 | `posting_mode` = chốt ngày, POS chưa đăng ký phạm vi với cổng BL-30 | Không có cờ thứ hai; chứng từ vẫn ở hàng chờ POS như hiện hành, cổng không làm gì (D-SDRT-8) |
+| Q-7 | Chứng từ POS đã chuyển kế toán (`da-chuyen`), kế toán **huỷ** ở ACC14 | **Chưa chốt.** Hiện tại (bước 3): POS không tự huỷ bill, dòng hàng chờ giữ `da-chuyen`, ngày giữ Chờ kế toán ghi sổ, màn BH31 báo "Kế toán đã huỷ ở ACC14"; tồn bán hàng vẫn trừ bill đó. Cần chốt: POS huỷ bill theo, hay chặn kế toán huỷ chứng từ POS ở ACC14 (huỷ ở POS), hay giữ và đưa vào phát hiện cuối ngày |
 
 ## 5. Kết quả chạy
 
 | | |
 |---|---|
-| Ngày chạy | 24/12/2026 — bước 1 (D-SDRT-6, D-SDRT-7); cổng ở Kernel (Lane 1) chưa có |
-| Bản code (commit) | nhánh `feat/bh31-store-day-rt` (PR bước 1 vào `dev`) |
-| Test tự động | `apps/api/test/bh31-store-day-rt-b1.test.ts`: BH31-B1-a (SD-RT-09 phía POS: chờ duyệt → `da-chuyen`, không bút toán, biên bản tách số, tồn 90 trước và sau), B1-b (`posted` → `da-ghi`), B1-c (chốt lại không gửi trùng, không chặn ngày sau), B1-d (`unchanged` hỏi lại Kernel), B1-e (kế toán ghi sau đó, tồn không trừ hai lần), B1-f (huỷ khi chờ ở kế toán, tồn trả lại). Đỏ trước sửa: run `20261224T090926334Z-afd2c3a5ac5ff433`, `20261224T091722420Z-d695c3847abbea06` (B1-f); xanh: run `20261224T091841182Z-8d04605096800be3` |
-| Tiêu chí lên mức | không đổi mức — cổng Kernel, cầu POS (bước 2), ACC14 (bước 3) chưa có |
+| Ngày chạy | 24/12/2026 — bước 1 (D-SDRT-6, D-SDRT-7); 25/12/2026 — bước 3 (ACC14 chỉ đọc, đồng bộ `da-chuyen` → `da-ghi`). Cầu POS gửi ACC14 ngay (bước 2) chờ API đăng ký phạm vi BL-30 |
+| Bản code (commit) | bước 1: nhánh `feat/bh31-store-day-rt` (#2660 vào `dev`); bước 3: `9c1b09ab1` nhánh `feat/bh31-store-day-rt-b3` |
+| Test tự động | `apps/api/test/bh31-store-day-rt-b1.test.ts`: BH31-B1-a (SD-RT-09 phía POS: chờ duyệt → `da-chuyen`, không bút toán, biên bản tách số, tồn 90 trước và sau), B1-b (`posted` → `da-ghi`), B1-c (chốt lại không gửi trùng, không chặn ngày sau), B1-d (`unchanged` hỏi lại Kernel), B1-e (kế toán ghi sau đó, tồn không trừ hai lần), B1-f (huỷ khi chờ ở kế toán, tồn trả lại). Đỏ trước sửa: run `20261224T090926334Z-afd2c3a5ac5ff433`, `20261224T091722420Z-d695c3847abbea06` (B1-f); xanh: run `20261224T091841182Z-8d04605096800be3`. Bước 3 — `apps/api/test/bh31-store-day-rt-b3.test.ts`: BH31-B3-a (kế toán ghi ở ACC14 → đọc bảng ngày: `da-ghi` có `ghi_luc`, đơn `posted`, biên bản `da-chot`; tồn 90 ở mọi bước), B3-b (ghi một phần → chi tiết tách `da-ghi` / `da-chuyen`, biên bản chờ 1), B3-c (ghi nốt rồi chốt lại → `da-chot`, không gửi lại), B3-d (ACC14 lọc `status=pending&sourceSystem=pos`; kế toán huỷ ở ACC14 → POS giữ `da-chuyen`, chi tiết báo `soKeToan = cancelled`); `apps/web/src/features/documents/bh31-store-day-rt-b3.test.ts` (nhãn / thẻ Chờ Store Day, chữ vi + en). Đỏ trước sửa: `20261225T011545847Z-9fe49e42954e016a` (API), `20261225T011918391Z-cff4ddca41cb79f1` (web); xanh: `20261225T011933595Z-922240ec6aad5bad` (b3 + b1 + pos-chot-ngay, 16 test), `20261225T012052338Z-72bfe9372c4610e8` (web) |
+| Tiêu chí lên mức | không đổi mức — cầu POS (bước 2) chưa có; kế toán huỷ chứng từ `da-chuyen` ở ACC14 chưa có chính sách (Q-7) |
 
 ## 6. Biên bản nghiệm thu
 
@@ -89,3 +90,4 @@ Thêm theo quyết định:
 | 24/12/2026 | Sửa D-SDRT-2 (bill đến muộn ghi ngay + kiểm lại), thêm D-SDRT-8 (một cờ), bổ sung D-SDRT-6; ca Q-2 sửa, thêm Q-6. Võ Hoàng quyết định theo chốt của chủ dự án, ngày 24/12/2026 |
 | 24/12/2026 | Thêm D-SDRT-7 (tên trạng thái, Võ Hoàng tự quyết định, sếp giao) và kết quả test bước 1 |
 | 24/12/2026 | Sửa D-SDRT-1 (luôn ghi ngay), D-SDRT-3 (cửa hàng ngoại lệ vẫn đóng ngày để kiểm), D-SDRT-4 (QR không chặn ở cổng); sửa ca SD-RT-10, Q-1, Q-3. Võ Hoàng quyết định theo chốt của chủ dự án, ngày 24/12/2026; lần đầu chốt khác, đã sửa cùng ngày |
+| 25/12/2026 | Bước 3: kết quả test BH31-B3 (ACC14 thẻ Chờ Store Day chỉ đọc; POS đồng bộ `da-chuyen` → `da-ghi` khi kế toán ghi ở ACC14); thêm ca Q-7 (kế toán huỷ ở ACC14, chưa chốt) <!-- [2026-12-25 08:27 AM Võ Hoàng] BH31 — bước 3: kết quả test, ca Q-7 (đóng góp) --> |

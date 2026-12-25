@@ -39,7 +39,7 @@ import { DataGrid, type Column } from '@/components/DataGrid';
 import { ConnectionsModal, PullModal, useConnections } from './Connections';
 import { DocumentGateBanner, advisoryText, useBatchGate } from '@/components/PostingGate';
 import { IntakeList, type IntakeTab } from './IntakeStation';
-// [2026-12-25 09:10 AM Võ Hoàng] BH31 — bước 3: thẻ Chờ Store Day (chỉ đọc, không có nút ghi sổ) và nhãn Chờ Store Day ở cột Trạng thái cho chứng từ máy bán đang chờ (đóng góp)
+// [2026-12-25 08:27 AM Võ Hoàng] BH31 — bước 3: thẻ Chờ Store Day (chỉ đọc, không có nút ghi sổ) và nhãn Chờ Store Day ở cột Trạng thái cho chứng từ máy bán đang chờ (đóng góp)
 import { STORE_DAY_QUERY, STORE_DAY_TAB, laChoStoreDay } from './store-day';
 
 /** Phiếu xuất điều chỉnh: chứng từ bán nội bộ có lý do (sourceRef.type = export_adjust), hiện thành loại riêng. */
