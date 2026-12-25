@@ -13,6 +13,7 @@ import adminShiftReconcile from './actions/admin-shift-reconcile.js';
 import adminShiftDepositReceive from './actions/admin-shift-deposit-receive.js';
 import { chotNgayClose, chotNgayDetail, chotNgayList, chotNgayViec } from './actions/chot-ngay.js'; // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — chốt ngày (đóng góp)
 import dataCompleteness from './data-completeness.js'; // [2026-12-21 05:00 PM kiennt] BL-08 — độ đủ dữ liệu từng cửa hàng (đóng góp)
+import './dong-ngay.js'; // [2026-12-25 04:58 PM Võ Hoàng] BA-G3-1 — nghĩa vụ lõi pos.close-day (tắt mặc định) (đóng góp)
 import bootstrapGet from './actions/bootstrap-get.js';
 import catalogBarcode from './actions/catalog-barcode.js';
 import catalogSearch from './actions/catalog-search.js';
