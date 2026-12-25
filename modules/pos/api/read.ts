@@ -4,6 +4,7 @@
  */
 import { Errors, sql, type ActionContext } from '@bizcity/module-sdk';
 import type { BranchRow, CatalogItem, PaymentMethodRow } from './domain/order.js';
+import { canReadUnitFlags } from './catalog.js'; // NT-DM-033
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
@@ -78,6 +79,16 @@ export async function catalogFor(tx: Tx, skus: readonly string[]): Promise<Map<s
     // [2026-12-14 11:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: mặt hàng Không khai thuế → dòng bán đi bill Z (không lên hoá đơn điện tử / tờ khai), vẫn doanh thu, giá vốn, tồn (đóng góp)
     declareTax: r.declare_tax !== false,
   }]));
+}
+
+// [2026-12-24 02:50 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: tên ĐVT có tích Cho bán số lẻ (DM15) trong các tên đơn gửi (đóng góp)
+/** Tên ĐVT (viết thường) có tích "Cho bán số lẻ" ở DM15 (`bizcity_read.unit_names.allow_decimal`) trong danh sách `names`. */
+export async function decimalUnitsOf(tx: Tx, names: readonly string[]): Promise<Set<string>> {
+  const list = [...new Set(names.map((n) => n.trim().toLowerCase()).filter(Boolean))];
+  if (!list.length || !(await canReadUnitFlags(tx))) return new Set();
+  const rows = (await sql<{ k: string }>`
+    SELECT lower(name) AS k FROM bizcity_read.unit_names WHERE allow_decimal AND lower(name) IN (${sql.join(list)})`.execute(tx)).rows;
+  return new Set(rows.map((r) => r.k));
 }
 
 // [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-022: giá bảng giá cửa hàng theo mã × ĐVT để đối chiếu giá máy bán gửi (đóng góp)

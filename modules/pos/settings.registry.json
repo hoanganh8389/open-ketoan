@@ -360,6 +360,23 @@
       "affectsPosting": true
     },
     {
+      "key": "bizcity.pos.feature_decimal_qty",
+      "class": "B",
+      "owner": "pos",
+      "scopes": [
+        "tenant"
+      ],
+      "storage": "tenants.settings.pos.feature_decimal_qty",
+      "schema": "tính năng máy bán (NT-DM-033, chốt 24/12): true = ĐVT có tích \"Cho bán số lẻ\" ở DM15 (unit_names.allow_decimal) bán được số lượng lẻ tối đa 3 chữ số (0,001); ĐVT không tích chỉ số nguyên — máy chủ từ chối dòng sai (VALIDATION_ERROR, details.field lines.unitQty); false (mặc định) = như cũ, không kiểm thêm",
+      "valueType": "boolean",
+      "default": "false",
+      "readBy": "modules/pos/api/settings.ts (order-service: kiểm số lẻ dòng bán; posFeatures → bootstrap features.decimalQty)",
+      "writeBy": "màn BH17 Cài đặt bán hàng (khối Tính năng máy bán) → PUT /api/v1/settings/values/:key",
+      "permission": "settings:write",
+      "audit": "có",
+      "affectsPosting": false
+    },
+    {
       "key": "bizcity.pos.expiry_push_pct",
       "class": "B",
       "owner": "pos",
