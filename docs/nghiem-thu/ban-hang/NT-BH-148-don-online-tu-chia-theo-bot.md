@@ -31,7 +31,7 @@ NT-BH-147: bot gửi `dispatch: true` thì đơn vào hàng **Chờ chia**, ngư
 - `pos.online.auto-assign.get` (`GET /online-orders/auto-assign`): `{ on, byName, at }`.
 - `pos.online.auto-assign.set` (`POST /online-orders/auto-assign` `{ on }`): đổi công tắc; người bị giới hạn chi nhánh → 403; giống trạng thái hiện tại → báo không đổi.
 
-**BH30:** đầu thẻ Chờ chia có công tắc **Tự động chia theo bot** và dòng "Đang bật — <tên> bật lúc <giờ>". Đơn Chờ chia do bot chưa chọn được cửa hàng có nhãn "Bot chưa chọn được cửa hàng".
+**BH30:** thanh công cụ danh sách (khung chung `ThanhDanhSach`) có nút **Tự chia theo bot: Tắt / Bật**, rê chuột thấy ai đổi lần cuối và lúc nào, bấm thì hỏi xác nhận. Cột **Cửa hàng bot báo giá** ghi "Bot chưa chọn được cửa hàng" khi bot chưa chọn được.
 
 **Máy bán:** cột Nguồn của đơn tự chia ghi thêm "tự chia: <tên>".
 
@@ -45,7 +45,7 @@ NT-BH-147: bot gửi `dispatch: true` thì đơn vào hàng **Chờ chia**, ngư
 | T4 | Đang bật: bot không gửi `branch` / gửi mã không có → Chờ chia, `noBranch: true`; không lỗi cho bot | ✅ 25/12 |
 | T5 | Người điều phối bị giới hạn chi nhánh đọc được trạng thái, đổi → 403; người không có quyền chia → 403 cả đọc lẫn đổi | ✅ 25/12 |
 | T6 | Tắt lại → đơn mới `dispatch: true` lại vào Chờ chia | ✅ 25/12 |
-| T7 | BH30: công tắc ở thẻ Chờ chia, dòng người bật, nhãn "Bot chưa chọn được cửa hàng", cột Nguồn "tự chia" (thử trên máy local) | Chờ Hoàng thử |
+| T7 | BH30: nút Tự chia theo bot trên thanh công cụ (hỏi xác nhận, rê chuột thấy người đổi), nhãn "Bot chưa chọn được cửa hàng", cột Nguồn "tự chia" (thử trên máy local) | Chờ Hoàng thử |
 | T8 | Máy bán: cột Nguồn đơn tự chia ghi "tự chia: <tên>" (thử trên máy local) | Chờ Hoàng thử |
 
 Test `apps/api/test/nt-bh-145-don-online-phan-hoi-dieu-phoi.test.ts` (chung NT-BH-145 → 148): 23/23. T5 kèm kiểm người điều phối bị giới hạn chi nhánh đọc được hàng Chờ chia (lệnh đọc khai `branchCodes` để app cộng quyền tại chi nhánh làm việc). Cổng quyền `npm run kiem:quyen` xanh.

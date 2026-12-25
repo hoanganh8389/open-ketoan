@@ -31,7 +31,7 @@ Bot bắt buộc gửi cửa hàng (`branch`) lúc chốt đơn, đơn vào th�
 - `pos.online.assign` (`POST /online-orders/:id/assign` `{ branchCode, note? }`, quyền `pos:online-order-assign`): đơn **Mới / Đã xác nhận** (đang chờ chia hoặc đã ở một cửa hàng) → về cửa hàng `branchCode`. Đang giao / đã đóng → 409. Cùng cửa hàng → báo không đổi. Ghi nhật ký `assigned` (từ, đến, ghi chú, người chia), ghi người chia và giờ chia trên đơn.
 
 **BH30 (kế toán):**
-- Người có quyền điều phối thấy thẻ **Chờ chia (N)** ở đầu màn: bảng đơn chờ, mỗi dòng nút **Chia cho cửa hàng** (chọn cửa hàng + ghi chú).
+- Đơn chờ chia xem bằng nút **Chờ chia** ở dải đếm trạng thái của danh sách (khung danh sách chung, không thẻ riêng). Người có quyền điều phối tích một đơn → thanh **Đã chọn** có nút **Chia cho cửa hàng** (chọn cửa hàng + ghi chú).
 - Chi tiết đơn Mới / Đã xác nhận có nút **Chuyển cửa hàng** (người có quyền điều phối).
 - Danh sách BH30: đơn chờ chia ghi cửa hàng "Chờ chia"; bộ lọc trạng thái thêm "Chờ chia".
 
@@ -51,7 +51,7 @@ Bot bắt buộc gửi cửa hàng (`branch`) lúc chốt đơn, đơn vào th�
 | T8 | Người điều phối bị giới hạn CN01 chia cho CH02 → 403 | ✅ 25/12 |
 | T8b | Đơn đang ở CH02, người điều phối giới hạn CN01 chuyển về CN01 → 403 (nơi lấy từ đơn đã lưu, không từ yêu cầu) | ✅ 25/12 |
 | T9 | Bot sửa / huỷ đơn đang Chờ chia → chạy như đơn Mới | ✅ 25/12 |
-| T10 | BH30: thẻ Chờ chia, nút Chia / Chuyển cửa hàng, bộ lọc Chờ chia (thử trên máy local) | Chờ Hoàng thử |
+| T10 | BH30: nút Chờ chia ở dải trạng thái, nút Chia cho cửa hàng ở thanh Đã chọn, Chuyển cửa hàng, bộ lọc Chờ chia (thử trên máy local) | Chờ Hoàng thử |
 | T11 | Người chỉ có `pos:report` đọc được công tắc BH17 "Đơn online (bot / lập tay) chờ ở máy bán" (khoá `bizcity.pos.feature_online_orders`, đọc qua API cài đặt của lõi `core.settings.get`); tắt → `false` và API BH30 trả 403; bật lại → `true` | ✅ 25/12 |
 | T12 | Tắt công tắc ở BH17 → BH30 "Đơn online" mất khỏi menu Kế toán (menu trái, trang nhóm Bán hàng, Bàn làm việc); bật lại → hiện như cũ, không cần tải lại trang (thử trên máy local) | Chờ Hoàng thử |
 | T13 | Tắt công tắc → ô tìm màn (Ctrl + K) gõ "BH30" / "đơn online" không ra; bật lại → tìm ra. Gõ thẳng `/app/pos/don-online` khi tắt → màn báo "Tính năng Đơn online đang tắt" (thử trên máy local) | Chờ Hoàng thử |
