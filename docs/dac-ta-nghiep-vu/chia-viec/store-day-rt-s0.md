@@ -45,7 +45,7 @@ Mọi đường cuối cùng đều vào `postDocumentIn` (`packages/kernel/src/
 | ĐG-05 | Nộp có biên nhận (`core.document.submit`, POST /api/v1/documents/submit) | `packages/kernel/src/modules/documents/document.actions.ts:119`, `:138` | Như ĐG-03 | Như ĐG-03 | SD-RT-03 | Lane 1 |
 | ĐG-06 | Module nộp qua cổng LEDGER (`ctx.port(LEDGER).submit`) | `apps/api/src/app.ts:185` → `submitDocumentIn` (`document.service.ts:412`) | Như ĐG-03. POS, phiếu bán, đối soát QR, nhân sự… đều qua đây | Như ĐG-03 | SD-RT-03 | Lane 1 |
 | ĐG-07 | POS nộp chứng từ (`soPos(ctx).submit`) | `modules/pos/api/ghi-so.ts:37`, `:46`, `:61` | Chế độ `chot-ngay`: giữ ở `mod_pos.cho_ghi_so`, **kế toán không thấy ở ACC14**. Ngoại lệ ghi ngay: xem §3 lệch 7 | Cầu POS gửi sang Kernel ở trạng thái chờ ngay khi bán; Kernel giữ theo ĐG-03 | SD-RT-01, SD-RT-04 | Hoàng (cầu) + Lane 1 (cổng) |
-| ĐG-08 | POS chốt ngày (`pos.chot-ngay.close` → `chotNgay`) | `modules/pos/api/actions/chot-ngay.ts:52`, `modules/pos/api/ghi-so.ts:94`, `:113` | Chốt và nộp sổ trong **một lệnh**. Không có bước duyệt, khoá version, cho phép chuyển | Tách: đóng ngày (khoá tập docKey + version) → cho phép chuyển → Kernel ghi. POS chỉ gọi đóng ngày | SD-RT-08, SD-RT-09 | Lane 1 (BL-30) + Hoàng |
+| ĐG-08 | POS chốt ngày (`pos.chot-ngay.close` → `chotNgay`) | `modules/pos/api/actions/chot-ngay.ts:52`, `modules/pos/api/ghi-so.ts:94`, `:113` | Chốt và nộp sổ trong **một lệnh**. Không có bước duyệt, khoá version, cho phép chuyển | Tách: cửa hàng trưởng ký nghĩa vụ lõi `pos.close-day` (lõi khoá dấu `docKey@version` của nguồn) → Kernel nghe `core.duty.signed` tự cấp và chạy lần chuyển → Kernel ghi. **POS không gọi API đóng / chuyển sổ** (sửa 25/12 theo [BL-30-HOI-TU-LANE-2](../van-hanh-chuoi/BL-30-HOI-TU-LANE-2.md) §2) <!-- [2026-12-25 04:44 PM Võ Hoàng] BH31 — L2-H7: theo hội tụ đóng ngày của chủ dự án (BL-30-HOI-TU-LANE-2.md, STORE-DAY §7 dòng 15) (đóng góp) --> | SD-RT-08, SD-RT-09 | Lane 1 (subscriber, lần chuyển) + Hoàng (nghĩa vụ L2-H3, màn L2-H5) |
 | ĐG-09 | Tự định khoản theo chế độ `auto` (khoá API đẩy tức thời) | `document.service.ts:545`; ca thử `apps/api/test/auto-push.test.ts` | docType `auto` ghi ngay khi nhận | Store Day thắng chế độ `auto` cho chứng từ thuộc cửa hàng áp dụng | SD-RT-05 | Lane 1 |
 | ĐG-10 | Kéo dữ liệu từ kết nối | `apps/api/src/modules/connections/connection.service.ts:174` | `hold: true`, luôn chờ. Ghi sau đó đi ĐG-01 | Không cần chặn thêm ở đây. Chặn ở ĐG-01 | SD-RT-06 | Lane 1 |
 | ĐG-11 | Bể chờ cửa nạp: nộp lại / chấp nhận (POST /api/v1/intake/:id/accept) | `packages/kernel/src/modules/intake/intake.routes.ts:154`, `packages/kernel/src/modules/intake/repair.ts:121` | Đi `submitDocumentIn`, theo chế độ docType | Như ĐG-03 | SD-RT-06 | Lane 1 |
@@ -157,6 +157,16 @@ Kernel mặc định để chứng từ ở chế độ chờ duyệt, nên `LED
   - `LedgerPort.submit` (`ctx.port(LEDGER).submit` → `submitDocumentIn`) hiện **không có tuỳ chọn "chỉ nhận, không ghi"**. Tuỳ chọn `hold` của `postDocumentIn` (`packages/kernel/src/modules/documents/document.service.ts`) chỉ dùng cho đường kéo dữ liệu từ kết nối và phiếu nháp trợ lý, module không gọi được.
   - Module POS **không đọc được** `bizcity.posting.modes` (khoá owner core), nên không tự biết docType đang `auto` hay `approve`.
   - Đề xuất Lane 1 cân nhắc một trong hai: `submit(doc, { hold: true })` ở cổng LEDGER, hoặc để hàm đăng ký phạm vi của cổng BL-30 làm luôn việc giữ chờ (Kernel tự nhận ra chứng từ trong phạm vi, không tin cờ do nguồn khai). Lane 1 quyết.
+
+### Bổ sung 25/12/2026 · Hội tụ đóng ngày (chủ dự án chốt 24/12)
+<!-- [2026-12-25 04:44 PM Võ Hoàng] BH31 — L2-H7: theo hội tụ đóng ngày của chủ dự án (BL-30-HOI-TU-LANE-2.md, STORE-DAY §7 dòng 15) (đóng góp) -->
+
+Tài liệu của chủ dự án ([BL-30-HOI-TU-LANE-2](../van-hanh-chuoi/BL-30-HOI-TU-LANE-2.md), [STORE-DAY §7](../van-hanh-chuoi/STORE-DAY.md) dòng 15) đứng trên các quyết định ở trên. Sửa cho khớp:
+
+- **D-SDRT-6:** đóng ngày = cửa hàng trưởng ký nghĩa vụ lõi `pos.close-day` (L2-H3, dòng BA-G3-1); Kernel nghe `core.duty.signed` rồi tự chuyển sổ, `core.duty.reopened` thì dừng (L1-H1, đã xong). POS không gọi API đóng / chuyển sổ của BL-30.
+- **D-SDRT-7:** hàng chờ `mod_pos.cho_ghi_so` và `da-chuyen` là trạng thái tạm; bỏ ở L2-H6 (sau L1-H4 và một bản chạy thật). Luật chỉ `posted` là đã ghi giữ nguyên.
+- **D-SDRT-8:** thời điểm bật L2-H2 **chờ sếp trả lời** (đề xuất gộp cùng L1-H4). Chưa viết mã L2-H2.
+- **D-SDRT-9:** cảnh báo `ke-toan-huy` giữ nguyên; chặn huỷ ở ACC14 chứng từ POS của ngày chưa đóng là câu mở hỏi Lane 1 (NT-BH-141 §8 Q-SDRT-10).
 
 ## 5. Việc tiếp theo của Hoàng (dòng STORE-DAY-RT · BH31)
 
