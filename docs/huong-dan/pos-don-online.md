@@ -19,8 +19,8 @@ Khác tab Đơn online của máy bán (chỉ thấy cửa hàng đang mở máy
 Bot có thể gửi đơn vào hàng đợi **Chờ chia** thay vì gửi thẳng cho một cửa hàng. Đơn chờ chia chưa hiện ở máy bán nào.
 
 1. Tài khoản cần quyền **Điều phối đơn online** (`pos:online-order-assign`) kèm `pos:report`. Gán ở màn phân quyền.
-2. Đầu màn có thẻ **Chờ chia (N)**: đơn cũ hiện trước, kèm khách, địa chỉ, hàng, fanpage / nhân viên trực page và cửa hàng bot đã báo giá.
-3. Tích một đơn rồi bấm **Chia cho cửa hàng** (hoặc bấm đúp dòng). Chọn cửa hàng, ghi chú nếu cần, bấm **Chia đơn**. Máy bán của cửa hàng đó thấy đơn ngay lần tải sau; bot được báo để nhắn khách.
+2. Bấm nút **Chờ chia** ở dải đếm trạng thái: danh sách chỉ còn đơn chờ chia, cột **Cửa hàng bot báo giá** ghi cửa hàng bot đã chọn (hoặc "Bot chưa chọn được cửa hàng").
+3. Tích một đơn, thanh **Đã chọn 1** hiện nút **Chia cho cửa hàng**. Chọn cửa hàng, ghi chú nếu cần, bấm **Chia đơn**. Máy bán của cửa hàng đó thấy đơn ngay lần tải sau; bot được báo để nhắn khách.
 4. Đơn **Mới / Đã xác nhận** đã ở một cửa hàng: mở chi tiết, bấm **Chuyển cửa hàng** để đưa sang cửa hàng khác. Đơn đang giao hoặc đã đóng thì không chuyển được.
 5. Tài khoản bị giới hạn chi nhánh chỉ chia được cho cửa hàng trong phạm vi.
 
@@ -30,10 +30,10 @@ Cột **Nguồn** ghi kênh, fanpage và nhân viên trực page (nếu bot gử
 
 Bot có bản đồ và chọn được cửa hàng gần khách nhất. Người điều phối có thể để hệ thống tự đưa đơn vào cửa hàng bot chọn, không phải chia tay.
 
-1. Ở thẻ **Chờ chia**, tích **Tự động chia theo bot**. Bên cạnh hiện ai bật và lúc nào. Chỉ người điều phối **toàn đơn vị** đổi được; người bị giới hạn chi nhánh chỉ xem.
+1. Trên thanh công cụ, nút **Tự chia theo bot: Tắt / Bật** cho biết đang tắt hay bật; rê chuột xem ai đổi lần cuối và lúc nào. Bấm nút, xác nhận để đổi. Chỉ người điều phối **toàn đơn vị** đổi được; người bị giới hạn chi nhánh chỉ xem.
 2. Khi bật: đơn bot gửi kèm cửa hàng hợp lệ vào thẳng cửa hàng đó. Ô người chia ghi tên người đã bật; cột **Nguồn** thêm "tự chia: <tên>".
 3. Bot không gửi cửa hàng, hoặc cửa hàng không có / đã ngừng: đơn vẫn vào **Chờ chia**, cột cửa hàng báo giá ghi "Bot chưa chọn được cửa hàng". Chia tay như bước 3 ở trên.
-4. Bỏ tích là tắt: đơn bot lại vào **Chờ chia**. Đơn đã tự chia vẫn chuyển cửa hàng được như thường.
+4. Tắt lại: đơn bot lại vào **Chờ chia**. Đơn đã tự chia vẫn chuyển cửa hàng được như thường.
 
 ## Đối chiếu với bot
 

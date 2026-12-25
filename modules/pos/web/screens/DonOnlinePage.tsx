@@ -3,11 +3,12 @@
  * trạng thái, mở chi tiết, đối chiếu danh sách mã bên bot gửi về. Chỉ xem: đổi trạng thái / huỷ / hoàn tất vẫn ở máy bán.
  * API: GET /online-orders/browse (branchCodes do lõi ép theo phạm vi chi nhánh), GET /online-orders/browse/:id, POST /online-orders/reconcile.
  */
+// [2026-12-25 03:41 PM Võ Hoàng] NGHIEM-THU — NT-BH-147/148: bỏ thẻ Chờ chia tự dựng; Chờ chia là chip của danh sách, Chia cho cửa hàng ở thanh Đã chọn, Tự chia theo bot là thaoTac của ThanhDanhSach (khung danh sách chung) (đóng góp)
 // [2026-12-25 09:55 AM Võ Hoàng] NGHIEM-THU — NT-BH-146 / 147: cột Nguồn ghi fanpage / nhân viên trực; thẻ Chờ chia + Chia / Chuyển cửa hàng cho người có quyền pos:online-order-assign (đóng góp)
 // [2026-12-21 05:10 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: màn BH30 Đơn online ở kế toán (đóng góp)
 import { useState } from 'react';
 import {
-  DataGrid, ErrorBox, Field, Loading, Modal, Money, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useMutation, useNutBang, useQuery, useQueryClient, useT, type GridColumn,
+  DataGrid, ErrorBox, Field, Loading, Modal, Money, PageHeader, ThanhDanhSach, errorText, useApi, useBoLoc, useCan, useChonDong, useMutation, useNutBang, useQuery, useQueryClient, useT, type GridColumn, type ThaoTacThanh,
 } from '@ketoan/ui-kit';
 import { M, vnToday } from '../lib';
 
@@ -57,6 +58,7 @@ export function DonOnlinePage() {
   const can = useCan();
   const dieuPhoi = can(DISPATCH);
   const nb = useNutBang();
+  const tuChia = useTuChia(dieuPhoi);
   const bl = useBoLoc<Loc>(loc, setLoc, LOC0);
   const qs = new URLSearchParams({ from: ky.from, to: ky.to, status: loc.status, ...(branches ? { branchCodes: branches } : {}), ...(loc.source ? { source: loc.source } : {}), ...(loc.q ? { q: loc.q } : {}) });
   const q = useQuery({
@@ -72,6 +74,7 @@ export function DonOnlinePage() {
     { key: 'code', header: t('pos:ol.c_code'), type: 'code', width: 120 },
     { key: 'createdAt', header: t('pos:ol.c_created'), type: 'datetime', width: 135 },
     { key: 'branchCode', header: t('pos:ol.c_branch'), type: 'code', width: 90, value: (o) => (o.waiting ? t('pos:ol.waiting') : o.branchCode) },
+    { key: 'quoteBranch', header: t('pos:ol.d_quote_branch'), type: 'code', width: 130, value: (o) => (o.noBranch ? t('pos:ol.no_branch') : o.quoteBranch ?? '') },
     { key: 'source', header: t('pos:ol.c_source'), width: 150, value: (o) => sourceText(o, t) },
     { key: 'externalRef', header: t('pos:ol.c_ext'), type: 'code', width: 120 },
     { key: 'customerName', header: t('pos:ol.c_customer'), width: 150 },
@@ -91,12 +94,12 @@ export function DonOnlinePage() {
   return (
     <>
       <PageHeader helpKey="pos-don-online" title={t('pos:menu.don_online')} code="BH30" subtitle={t('pos:ol.subtitle')} />
-      {dieuPhoi && <HangCho onAssign={setChia} />}
       <div className="card">
         <ThanhDanhSach huongDan="pos-don-online" lamMoi={() => void q.refetch()} bang={nb}
           ky={{ from: ky.from, to: ky.to, onChange: (from, to) => setKy({ from, to }) }}
           chiNhanh={{ value: branches, onChange: setBranches }}
-          thaoTac={[{ id: 'doi-chieu', label: t('pos:ol.reconcile'), title: t('pos:ol.reconcile_tip'), run: () => setDoiChieu(true) }]}
+          can={can}
+          thaoTac={[{ id: 'doi-chieu', label: t('pos:ol.reconcile'), title: t('pos:ol.reconcile_tip'), run: () => setDoiChieu(true) }, ...(tuChia.nut ? [tuChia.nut] : [])]}
           boLoc={bl.boLoc(<>
             <label className="rp-field"><span>{t('pos:ol.f_status')}</span>
               <select className="input" value={bl.nhap.status} onChange={(e) => bl.dat('status', e.target.value as Filter)}>
@@ -114,8 +117,12 @@ export function DonOnlinePage() {
             </label>
           </>)}
           chon={{ so: ch.so, boChon: ch.boChon, thaoTac: (
-            <button type="button" className="btn btn-sm" disabled={!mot} title={t('pos:ol.view_tip')} onClick={() => mot && setCur(mot)}>{t('pos:ol.view')}</button>
+            <>
+              <button type="button" className="btn btn-sm" disabled={!mot} title={t('pos:ol.view_tip')} onClick={() => mot && setCur(mot)}>{t('pos:ol.view')}</button>
+              {dieuPhoi && <button type="button" className="btn btn-sm" disabled={!mot} title={t('pos:ol.assign_tip')} onClick={() => mot && setChia(mot)}>{t('pos:ol.assign')}</button>}
+            </>
           ) }} />
+        {tuChia.loi ? <ErrorBox error={tuChia.loi} /> : null}
         <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '6px 0' }}>
           {LOCS.map((s) => (
             <button key={s} type="button" className={`btn btn-sm${loc.status === s ? ' btn-primary' : ''}`} title={t('pos:ol.count_tip')} onClick={() => setLoc({ ...loc, status: s })}>
@@ -137,65 +144,31 @@ export function DonOnlinePage() {
   );
 }
 
-/** Thẻ Chờ chia (người có quyền điều phối): đơn bot gửi vào hàng đợi, cũ trước; chọn một đơn → Chia cho cửa hàng. */
-function HangCho({ onAssign }: { onAssign: (o: Order) => void }) {
-  const { t } = useT();
-  const api = useApi();
-  const q = useQuery({ queryKey: ['pos-online-queue'], queryFn: () => api.get<Order[]>(`${M}/online-orders/queue`), refetchInterval: 30_000 });
-  const rows = q.data ?? [];
-  const ch = useChonDong(rows, (o) => o.id);
-  const mot = ch.so === 1 ? ch.daChon[0]! : null;
-  const cols: GridColumn<Order>[] = [
-    { key: 'code', header: t('pos:ol.c_code'), type: 'code', width: 120 },
-    { key: 'createdAt', header: t('pos:ol.c_created'), type: 'datetime', width: 135 },
-    { key: 'source', header: t('pos:ol.c_source'), width: 170, value: (o) => sourceText(o, t) },
-    { key: 'customerName', header: t('pos:ol.c_customer'), width: 150 },
-    { key: 'phone', header: t('pos:ol.c_phone'), type: 'code', width: 105 },
-    { key: 'address', header: t('pos:ol.d_address'), width: 220 },
-    { key: 'lines', header: t('pos:ol.d_lines'), width: 260, value: (o) => o.lines.map((l) => `${l.name || l.sku} × ${l.qty}`).join('; ') },
-    { key: 'goodsTotal', header: t('pos:ol.c_goods'), type: 'money', width: 105, value: (o) => o.lines.reduce((s, l) => s + Number(l.qty) * Number(l.price ?? 0), 0) },
-    { key: 'quoteBranch', header: t('pos:ol.d_quote_branch'), type: 'code', width: 150, value: (o) => (o.noBranch ? t('pos:ol.no_branch') : o.quoteBranch ?? '') },
-  ];
-  return (
-    <div className="card">
-      <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 6 }}>
-        <b>{t('pos:ol.q_title', { n: rows.length })}</b>
-        <span className="muted">{t('pos:ol.q_hint')}</span>
-        <span style={{ flex: 1 }} />
-        <TuChia />
-        <button type="button" className="btn btn-sm btn-primary" disabled={!mot} title={t('pos:ol.assign_tip')} onClick={() => mot && onAssign(mot)}>{t('pos:ol.assign')}</button>
-      </div>
-      {q.error ? <ErrorBox error={errorText(q.error)} /> : null}
-      {q.isLoading ? <Loading /> : (
-        <DataGrid gon rows={rows} columns={[ch.cot, ...cols]} rowKey={(o) => o.id} storageKey="pos.don-online.cho-chia" onRowDoubleClick={onAssign} emptyText={t('pos:ol.q_empty')} />
-      )}
-    </div>
-  );
-}
-
-// [2026-12-25 01:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-148: công tắc Tự động chia theo bot ở thẻ Chờ chia (đóng góp)
+// [2026-12-25 03:41 PM Võ Hoàng] NGHIEM-THU — NT-BH-148: công tắc Tự động chia theo bot là một thaoTac của ThanhDanhSach (khung chung), hỏi xác nhận trước khi đổi (đóng góp)
 type Auto = { on: boolean; byName: string | null; at: string | null };
-/** Công tắc Tự động chia theo bot (cả đơn vị): bật → đơn bot gửi kèm cửa hàng hợp lệ vào thẳng cửa hàng đó; người bị giới hạn chi nhánh đổi → máy chủ báo 403. */
-function TuChia() {
+/** Công tắc Tự động chia theo bot (cả đơn vị) → nút thanh danh sách "Tự chia theo bot: Bật / Tắt"; người bị giới hạn chi nhánh đổi → máy chủ báo 403 (hiện ở ErrorBox). */
+function useTuChia(dieuPhoi: boolean): { nut: ThaoTacThanh | null; loi: string | null } {
   const { t } = useT();
   const api = useApi();
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ['pos-online-auto'], queryFn: () => api.get<Auto>(`${M}/online-orders/auto-assign`), refetchInterval: 60_000 });
+  const q = useQuery({ queryKey: ['pos-online-auto'], queryFn: () => api.get<Auto>(`${M}/online-orders/auto-assign`), refetchInterval: 60_000, enabled: dieuPhoi });
   const run = useMutation({
     mutationFn: (on: boolean) => api.post<Auto>(`${M}/online-orders/auto-assign`, { on }),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['pos-online-auto'] }); },
   });
   const a = q.data;
-  return (
-    <span className="row" style={{ gap: 6, alignItems: 'center' }}>
-      <label title={t('pos:ol.auto_tip')} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-        <input type="checkbox" checked={!!a?.on} disabled={!a || run.isPending} onChange={(e) => run.mutate(e.target.checked)} />
-        <b>{t('pos:ol.auto')}</b>
-      </label>
-      {a?.at ? <span className="muted">{t(a.on ? 'pos:ol.auto_on_by' : 'pos:ol.auto_off_by', { name: a.byName ?? '', at: new Date(a.at).toLocaleString('vi-VN') })}</span> : null}
-      {run.error ? <span className="text-danger">{errorText(run.error)}</span> : null}
-    </span>
-  );
+  if (!dieuPhoi || !a) return { nut: null, loi: run.error ? errorText(run.error) : null };
+  const lan = a.at ? t(a.on ? 'pos:ol.auto_on_by' : 'pos:ol.auto_off_by', { name: a.byName ?? '', at: new Date(a.at).toLocaleString('vi-VN') }) : '';
+  return {
+    nut: {
+      id: 'tu-chia', label: t(a.on ? 'pos:ol.auto_btn_on' : 'pos:ol.auto_btn_off'), permission: DISPATCH,
+      title: [t('pos:ol.auto_tip'), lan].filter(Boolean).join('\n'),
+      disabledReason: run.isPending ? t('pos:ol.auto_busy') : undefined,
+      confirm: { title: t(a.on ? 'pos:ol.auto_confirm_off' : 'pos:ol.auto_confirm_on'), body: t('pos:ol.auto_tip'), confirmLabel: t(a.on ? 'pos:ol.auto_do_off' : 'pos:ol.auto_do_on') },
+      run: () => run.mutateAsync(!a.on),
+    },
+    loi: run.error ? errorText(run.error) : null,
+  };
 }
 
 /** Chia / chuyển một đơn cho cửa hàng: chọn cửa hàng + ghi chú → POST /online-orders/:id/assign { branchCode, note }. */
