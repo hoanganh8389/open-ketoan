@@ -15,7 +15,8 @@ import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
 import { call, setupTenant, type TestCtx } from './helpers.js';
 import { khaiGia, nhapTon } from './pos-nhap-ton.js';
-import { decimalsOf, qtyDecimalIssues } from '../../../modules/pos/api/domain/qty-decimals.js';
+import { decimalsOf, qtyDecimalIssues, returnQtyDecimalIssues, roundQty } from '../../../modules/pos/api/domain/qty-decimals.js';
+import { refundFor, returnableLines } from '../../../modules/pos/api/domain/returns.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
 const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
@@ -46,6 +47,24 @@ describe('NT-DM-033 — hàm kiểm số lẻ (thuần)', () => {
     const l = (unitName: string, unitQty: number) => ({ lineId: 'x', sku: 'S', unitName, unitQty });
     expect(qtyDecimalIssues([l('Kg', 0.3), l('KG', 0.155), l('Hộp', 2)], kg)).toEqual([]);
     expect(qtyDecimalIssues([l('Hộp', 0.3), l('Kg', 0.1555)], kg).map((i) => [i.unitName, i.allowDecimal])).toEqual([['Hộp', false], ['Kg', true]]);
+  });
+
+  // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-DM-033: phiếu trả cùng luật số lẻ; số lẻ cộng dồn không lệch dấu phẩy động (đóng góp)
+  it('phiếu trả: theo ĐVT dòng bán; trả đúng phần còn lại luôn nhận; gộp dòng trùng; 0,3 − 0,1 còn trả 0,2', () => {
+    const kg = new Set(['kg']);
+    const sold = [{ lineId: 'a', sku: 'RAU', unitName: 'Kg', soldQty: 0.3 }, { lineId: 'b', sku: 'SUA', unitName: 'Hộp', soldQty: 0.5 }, { lineId: 'c', sku: 'SUA', unitName: 'Hộp', soldQty: 3 }];
+    const none = new Map<string, { qty: number }>();
+    expect(returnQtyDecimalIssues([{ lineId: 'a', qty: 0.1 }, { lineId: 'a', qty: 0.05 }, { lineId: 'c', qty: 1 }], sold, none, kg)).toEqual([]);
+    expect(returnQtyDecimalIssues([{ lineId: 'a', qty: 0.1555 }, { lineId: 'c', qty: 1.5 }], sold, none, kg).map((i) => [i.lineId, i.allowDecimal])).toEqual([['a', true], ['c', false]]);
+    // Hộp bán 0,5 (đơn mất mạng / trước khi bỏ tích): trả đúng 0,5 còn lại nhận, trả 0,3 thì không
+    expect(returnQtyDecimalIssues([{ lineId: 'b', qty: 0.5 }], sold, none, kg)).toEqual([]);
+    expect(returnQtyDecimalIssues([{ lineId: 'b', qty: 0.3 }], sold, none, kg).map((i) => i.lineId)).toEqual(['b']);
+    expect(returnQtyDecimalIssues([{ lineId: 'a', qty: 0.2 }], sold, new Map([['a', { qty: 0.1 }]]), new Set())).toEqual([]);
+    expect(roundQty(0.3 - 0.1)).toBe(0.2);
+    const line = { lineId: 'a', sku: 'RAU', name: 'Rau', unitName: 'Kg', unitRatio: 1000, soldQty: 0.8, net: 18_519, tax: 1_481, taxRate: 8, taxCode: 'R08', itemId: null, isGift: false };
+    const [r] = returnableLines([line], new Map([['a', { qty: 0.7, refund: 17_500, net: 16_204 }]]));
+    expect(r!.returnableQty).toBe(0.1);
+    expect(refundFor(r!, 0.1)).toBe(2_500); // trả hết phần còn lại → đúng số còn lại, không chia tỉ lệ (0,7 + 0,1 = 0,7999…)
   });
 });
 
@@ -142,5 +161,46 @@ describe.skipIf(!HAS)('NT-DM-033 — bán số lẻ theo đơn vị tính', () =
     await setSwitch(false);
     const r = await post('/orders', order(ID(5), [sua(0.3)]));
     expect(r.statusCode, r.body).toBe(201);
+  });
+
+  // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-DM-033 R6: đơn mất mạng gửi bù sai luật số lẻ (ĐVT đã bỏ tích / công tắc vừa bật) — máy chủ nhận, không mất đơn (đóng góp)
+  it('T8 (R6): bật — đơn mất mạng gửi bù 0,5 Hộp (ĐVT không tích) vẫn nhận, ghi đúng số lượng đã bán', async () => {
+    await setSwitch(true);
+    const r = await post('/orders', { ...order(ID(7), [sua(0.5)]), offlineCreatedAt: new Date().toISOString() });
+    expect(r.statusCode, r.body).toBe(201);
+    const lines = (await sql<{ unit_qty: string }>`SELECT unit_qty FROM mod_pos.order_lines WHERE tenant_id = ${tenantId} AND order_id = ${ID(7)}`.execute(db)).rows;
+    expect(lines.map((l) => Number(l.unit_qty))).toEqual([0.5]);
+    // gửi lại cùng đơn (outbox thử lại) → trả bản đã nhận, không tạo trùng
+    const again = await post('/orders', { ...order(ID(7), [sua(0.5)]), offlineCreatedAt: (r.json().data.order as { offlineReview: { offlineCreatedAt: string } }).offlineReview.offlineCreatedAt });
+    expect(again.statusCode, again.body).toBeLessThan(300);
+  });
+
+  // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-DM-033: phiếu trả cùng luật số lẻ với dòng bán (đóng góp)
+  it('T9: bật — phiếu trả: 0,5 Hộp / 0,1555 Kg bị từ chối (VALIDATION_ERROR, field lines.qty); 0,1 rồi 0,2 Kg nhận, hoàn đủ 7.500', async () => {
+    const o = await post('/orders', order(ID(6), [rau(0.3), sua(2)]));
+    expect(o.statusCode, o.body).toBe(201);
+    const ret = (id: string, orderId: string, lines: { lineId: string; qty: number }[]) =>
+      post('/returns', { id, orderId, branchCode: 'CN01', lines, refundMethod: 'TM', reason: 'NT-DM-033' });
+    const a = await ret('nt-dm-033-r1', ID(6), [{ lineId: 'l2', qty: 0.5 }]);
+    expect(a.statusCode, a.body).toBe(400);
+    expect(a.json().error).toMatchObject({ code: 'VALIDATION_ERROR', message: expect.stringContaining('Hộp không trả số lẻ'), details: { field: 'lines.qty', items: [{ lineId: 'l2', allowDecimal: false }] } });
+    expect(a.json().error.details.reason).toBeUndefined();
+    const b = await ret('nt-dm-033-r2', ID(6), [{ lineId: 'l1', qty: 0.1555 }]);
+    expect(b.statusCode, b.body).toBe(400);
+    expect(b.json().error).toMatchObject({ code: 'VALIDATION_ERROR', message: expect.stringContaining('tối đa 3 chữ số lẻ'), details: { field: 'lines.qty' } });
+    const c = await ret('nt-dm-033-r3', ID(6), [{ lineId: 'l1', qty: 0.1 }]);
+    expect(c.statusCode, c.body).toBe(201);
+    const d = await ret('nt-dm-033-r4', ID(6), [{ lineId: 'l1', qty: 0.2 }]);
+    expect(d.statusCode, d.body).toBe(201);
+    expect(c.json().data.refundTotal + d.json().data.refundTotal).toBe(7_500);
+  });
+
+  it('T10: bật — dòng 0,5 Hộp của đơn mất mạng: trả 0,3 bị từ chối, trả đúng 0,5 còn lại nhận', async () => {
+    const a = await post('/returns', { id: 'nt-dm-033-r5', orderId: ID(7), branchCode: 'CN01', lines: [{ lineId: 'l1', qty: 0.3 }], refundMethod: 'TM', reason: 'NT-DM-033' });
+    expect(a.statusCode, a.body).toBe(400);
+    expect(a.json().error.details).toMatchObject({ field: 'lines.qty' });
+    const b = await post('/returns', { id: 'nt-dm-033-r6', orderId: ID(7), branchCode: 'CN01', lines: [{ lineId: 'l1', qty: 0.5 }], refundMethod: 'TM', reason: 'NT-DM-033' });
+    expect(b.statusCode, b.body).toBe(201);
+    expect(b.json().data.refundTotal).toBe(15_000);
   });
 });

@@ -13,6 +13,7 @@
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030: trả khác shop cùng MST, quá hạn theo yêu cầu đã duyệt, hạn trả theo shop (đóng góp)
 import { roundMoney } from '@bizcity/module-sdk';
 import { isOffsetMethod, paymentKind, type OrderProblem, type PaymentMethodRow } from './order.js';
+import { roundQty } from './qty-decimals.js'; // NT-DM-033
 
 export { isOffsetMethod };
 
@@ -83,7 +84,7 @@ export function returnableLines(lines: readonly SoldLine[], done: ReadonlyMap<st
       lineId: l.lineId, sku: l.sku, name: l.name, unitName: l.unitName, unitRatio: l.unitRatio, isGift: l.isGift,
       ...(l.promotionId !== undefined ? { promotionId: l.promotionId } : {}),
       ...(l.policyKey !== undefined ? { policyKey: l.policyKey } : {}),
-      soldQty: l.soldQty, returnedQty: d.qty, returnableQty: l.loyaltyGift ? 0 : Math.max(0, l.soldQty - d.qty),
+      soldQty: l.soldQty, returnedQty: d.qty, returnableQty: l.loyaltyGift ? 0 : Math.max(0, roundQty(l.soldQty - d.qty)), // NT-DM-033: 0,3 − 0,1 = 0,2 (không 0,1999…)
       lineTotal: l.net + l.tax, refundedAmount: d.refund,
       ...(l.loyaltyGift ? { loyaltyGift: true, notReturnable: 'LOYALTY_GIFT' as const } : {}),
       ...(l.manualGift ? { manualGift: true } : {}),
@@ -95,13 +96,13 @@ export function returnableLines(lines: readonly SoldLine[], done: ReadonlyMap<st
 /** Tiền hoàn của một dòng (gồm thuế) — cùng công thức với máy bán. */
 export function refundFor(l: Pick<ReturnableLine, 'soldQty' | 'returnedQty' | 'lineTotal' | 'refundedAmount'>, qty: number): number {
   if (!(qty > 0)) return 0;
-  if (l.returnedQty + qty >= l.soldQty) return l.lineTotal - l.refundedAmount;
+  if (roundQty(l.returnedQty + qty) >= l.soldQty) return l.lineTotal - l.refundedAmount; // NT-DM-033: số lẻ cộng dồn so theo roundQty
   return roundMoney((l.lineTotal * qty) / l.soldQty);
 }
 
 /** Tách tiền hoàn thành chưa thuế / thuế; trả hết dòng thì lấy phần chưa thuế còn lại để tổng khớp đơn gốc. */
 export function splitRefund(line: SoldLine, done: ReturnedSoFar, qty: number, refund: number): { net: number; tax: number } {
-  const net = done.qty + qty >= line.soldQty ? line.net - done.net : roundMoney(refund / (1 + line.taxRate / 100));
+  const net = roundQty(done.qty + qty) >= line.soldQty ? line.net - done.net : roundMoney(refund / (1 + line.taxRate / 100));
   return { net, tax: refund - net };
 }
 
@@ -404,7 +405,7 @@ export function computeReturn(input: ReturnInput): ComputedReturn | { problem: O
   const qty = new Map<string, number>();
   const cond = new Map<string, ReturnCondition>();
   for (const x of draft.lines) {
-    qty.set(x.lineId, (qty.get(x.lineId) ?? 0) + x.qty);
+    qty.set(x.lineId, roundQty((qty.get(x.lineId) ?? 0) + x.qty));
     const c = x.condition ?? 'good';
     const was = cond.get(x.lineId);
     // Một dòng đơn = một dòng phiếu trả (một kho nhận): hai tình trạng cho cùng dòng thì phần lỗi lập phiếu riêng.

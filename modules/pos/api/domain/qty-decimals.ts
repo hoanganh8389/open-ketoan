@@ -31,9 +31,36 @@ export function qtyDecimalIssues(lines: readonly { lineId: string; sku: string; 
 
 const vn = (n: number) => String(n).replace('.', ',');
 
-/** Câu báo cho thu ngân: "Hộp không bán số lẻ (mã 100021001: 0,3)" / "Số lượng tối đa 3 chữ số lẻ (mã …: 0,1555 Kg)". */
-export function qtyDecimalMessage(issues: readonly QtyDecimalIssue[]): string {
+/** Câu báo cho thu ngân: "Hộp không bán số lẻ (mã 100021001: 0,3)" / "Số lượng tối đa 3 chữ số lẻ (mã …: 0,1555 Kg)". Phiếu trả: verb 'trả'. */
+export function qtyDecimalMessage(issues: readonly QtyDecimalIssue[], verb: 'bán' | 'trả' = 'bán'): string {
   return issues.map((i) => (i.allowDecimal
-    ? `Số lượng tối đa ${MAX_QTY_DECIMALS} chữ số lẻ (mã ${i.sku}: ${vn(i.unitQty)} ${i.unitName})`
-    : `${i.unitName} không bán số lẻ (mã ${i.sku}: ${vn(i.unitQty)})`)).join('; ');
+    ? `Số lượng ${verb === 'trả' ? 'trả ' : ''}tối đa ${MAX_QTY_DECIMALS} chữ số lẻ (mã ${i.sku}: ${vn(i.unitQty)} ${i.unitName})`
+    : `${i.unitName} không ${verb} số lẻ (mã ${i.sku}: ${vn(i.unitQty)})`)).join('; ');
+}
+
+// [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-DM-033: so số lượng lẻ không lệch dấu phẩy động + luật số lẻ cho phiếu trả hàng (đóng góp)
+/** Số lượng làm tròn 6 chữ số lẻ để so (0,3 − 0,1 = 0,19999… → 0,2). Cột số lượng của module là numeric(18,4). */
+export const roundQty = (n: number): number => Math.round(n * 1_000_000) / 1_000_000;
+
+/**
+ * Phiếu trả (NT-DM-033): cùng luật với dòng bán, theo ĐVT của dòng đã bán. Trả ĐÚNG phần còn lại của dòng thì luôn nhận
+ * (dòng bán số lẻ lúc ĐVT còn tích / đơn mất mạng gửi bù — khách trả lại đúng thứ đã mua, không để kẹt số lẻ không trả được).
+ * Dòng không có trong đơn bỏ qua (kiểm số lượng trả báo lỗi riêng).
+ */
+export function returnQtyDecimalIssues(
+  req: readonly { lineId: string; qty: number }[],
+  sold: readonly { lineId: string; sku: string; unitName: string; soldQty: number }[],
+  returned: ReadonlyMap<string, { qty: number }>,
+  allowed: ReadonlySet<string>,
+): QtyDecimalIssue[] {
+  const want = new Map<string, number>();
+  for (const l of req) want.set(l.lineId, (want.get(l.lineId) ?? 0) + l.qty);
+  const lines: { lineId: string; sku: string; unitName: string; unitQty: number }[] = [];
+  for (const [lineId, q] of want) {
+    const s = sold.find((x) => x.lineId === lineId);
+    if (!s) continue;
+    if (roundQty(q) === roundQty(s.soldQty - (returned.get(lineId)?.qty ?? 0))) continue;
+    lines.push({ lineId, sku: s.sku, unitName: s.unitName, unitQty: roundQty(q) });
+  }
+  return qtyDecimalIssues(lines, allowed);
 }
