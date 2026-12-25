@@ -6,7 +6,7 @@ import { Errors, defineAction, z } from '@bizcity/module-sdk';
 import { QR_HOLD_MS } from '../domain/order.js';
 import { lockKey } from '../order-service.js';
 import { emitOrderChange, saveOrderChange, type OrderChange } from '../order-update.js';
-import { todayVn } from '../read.js';
+import { todayVn, orderBranchOf } from '../read.js';
 import { findOrder } from '../return-service.js';
 
 export default defineAction({
@@ -16,6 +16,8 @@ export default defineAction({
   input: z.object({ id: z.string().trim().min(1).max(64) }).passthrough(),
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/orders/:id/qr/renew' }, mcp: false, ai: 'deny' },
+  // [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — đơn của chi nhánh ngoài phạm vi phiên → 403 BRANCH_OUT_OF_SCOPE (lõi kiểm trước handler) (đóng góp)
+  branchOf: async (ctx, i) => orderBranchOf(ctx, i.id),
   evidence: { objectType: 'pos.order', objectId: (input) => input.id },
   handler: async (ctx, { id }) => {
     let change: OrderChange | null = null;
