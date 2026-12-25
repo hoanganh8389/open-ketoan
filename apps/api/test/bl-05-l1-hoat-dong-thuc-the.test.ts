@@ -3,7 +3,7 @@
  * PostgreSQL thật, CSDL kế toán dựng bằng dãy migration thật (app + lõi, 0009 ở nhóm áp sau). Không mock lõi hay CSDL. Dữ liệu giả.
  * Đây là phần lane 1 của YC-L1-BL05-2 (chủ đồng ý 25/12): hồ sơ ngoại lệ của lane 4 là một thực thể (`defineEntity`) và việc của lõi gắn vào nó.
  * Lệnh `core.task.*` chưa gắn HTTP trong app (lane 4 gắn trong module `tra-cuu` ở BL-05 bước 2), nên test gọi lệnh lõi trong tiến trình bằng runAction.
- * Thực thể mẫu `thubl05.ho-so` (module KHÔNG gạch ngang). Module có gạch ngang (`tra-cuu.*`) cần lõi 0035 (open-silk #978, L-250, phát hành từ 0.9.15).
+ * Thực thể mẫu `thubl05.ho-so` (module KHÔNG gạch ngang). Module có gạch ngang (`tra-cuu.*`) dùng được từ lõi 0035 (open-silk #978, L-250, 0.9.15 — đã ghim).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
@@ -58,9 +58,13 @@ describe('BL-05-L1 — CSDL kế toán có nhật ký hoạt động thực th�
     await expect(sql`UPDATE entity_activities SET body = 'sửa' WHERE entity_type = ${KHOA}`.execute(db)).rejects.toThrow(/chỉ thêm/);
   });
 
-  // Lỗ còn: khi CSDL kế toán có lõi 0035 (open-silk #978, từ 0.9.15) ca này hỏng ⇒ đổi thành "ghi chú ghi được" (bỏ rejects).
-  it('lỗ còn tới lõi 0035 (L-250): thực thể module có gạch ngang (`tra-cuu.*`) chưa ghi được nhật ký — ràng buộc entity_type cũ chặn', async () => {
+  // [2026-12-25 11:00 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.15 — lõi 0035 (open-silk #978, L-250) đã vào CSDL kế toán: ca "lỗ còn" thành ca ghi được.
+  it('thực thể module có gạch ngang (`tra-cuu.*`) ghi được nhật ký (lõi 0035, L-250)', async () => {
+    const lan = (await sql<{ name: string }>`SELECT name FROM schema_migrations WHERE name = '0035_platform_khoa_thuc_the_gach_ngang.sql'`.execute(db)).rows;
+    expect(lan).toHaveLength(1);
     const GN = getEntity('tra-cuu.thu-bl05') ?? defineEntity({ key: 'tra-cuu.thu-bl05', label: 'Thử gạch ngang', class: 'master', storage: { table: 'thu_bl05_ho_so' }, permissions: { read: 'documents:read' }, fields: { code: field.code('Mã') } });
-    await expect(goi(GN.actions.note, { id: hoSo, body: 'x' })).rejects.toThrow(/entity_activities_entity_type_check/);
+    await goi(GN.actions.note, { id: hoSo, body: 'Ghi chú trên thực thể tra-cuu' });
+    const list = (await goi(GN.actions.activities, { id: hoSo })).data as { activities: Array<{ kind: string; body: string }> };
+    expect(list.activities.at(-1)).toMatchObject({ kind: 'note', body: 'Ghi chú trên thực thể tra-cuu' });
   });
 });
