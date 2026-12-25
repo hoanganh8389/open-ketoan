@@ -822,13 +822,13 @@ export async function cancelMaxRequest(trx: Db, tenantId: string, id: string) {
 }
 
 /** Gợi ý dòng cho phiếu đăng ký của một shop: mọi mã shop đang có max / có bán / có tồn, kèm bán / ngày và max gợi ý. */
-export async function maxRequestSuggest(trx: Db, tenantId: string, branchCode: string) {
+export async function maxRequestSuggest(trx: Db, tenantId: string, branchCode: string, asOf?: string) {
   const { branches } = await hierarchy(trx, tenantId);
   const b = branches.find((x) => x.code === branchCode);
   if (!b) throw Errors.validation(`Không có chi nhánh ${branchCode}`);
   const parent = b.level === 'shop' ? b.parentCode : b.level === 'branch' ? b.code : null;
   if (!parent) throw Errors.validation(`${branchCode} chưa xếp vào chi nhánh cha (MH15)`);
-  const board = await maxBoard(trx, tenantId, parent, { branchCode });
+  const board = await maxBoard(trx, tenantId, parent, { branchCode, asOf });
   // [2026-11-26 kiennt] NT-MH-016 — max đề nghị mặc định = max hiện tại (không điền sẵn gợi ý): phiếu chỉ đổi mã người lập sửa / bấm gợi ý (đóng góp)
   return board.rows.map((r) => ({ key: r.sku, sku: r.sku, name: r.name, unit: r.baseUnit, pack: r.pack, currentMax: r.max, suggestedMax: r.suggested, avgPerDay: r.avgPerDay, windowDays: r.windowDays, proposedMax: r.max, ton: r.ton, shopMaxSum: r.shopMaxSum }));
 }
