@@ -1,6 +1,6 @@
 {
  "title": "Vai trò mặc định theo vị trí công việc ở chi nhánh (TGS)",
- "rule": "Một vai trò = một vị trí. Gán người theo phạm vi (shop / kho / chi nhánh / toàn đơn vị), có hạn hiệu lực và lý do; một người giữ nhiều vai trò thì quyền cộng lại. Nhân viên kho không có tài khoản — thao tác kho do Quản lý kho / Thủ kho.",
+ "rule": "Một vai trò = một vị trí. Gán người theo phạm vi (shop / kho / chi nhánh / toàn đơn vị), có hạn hiệu lực và lý do; một người giữ nhiều vai trò thì quyền cộng lại. Nhân viên kho không có tài khoản — thao tác kho do Quản lý kho / Thủ kho. Vai trò nền luôn là staff (tối thiểu): nền viewer mở quyền xem mọi phân hệ, làm mất ý nghĩa phân quyền theo vị trí.",
  "noUserPositions": [
   [
    "Mua hàng – kho",
@@ -11,10 +11,10 @@
  "generatedBy": "scripts/phan-quyen (bảng vị trí T07)",
  "items": [
   {
-   "code": "vt-thu-ngan-nhan-vien-ban-hang",
+   "code": "vitri-thu-ngan-nhan-vien-ban-hang",
    "label": "Thu ngân / Nhân viên bán hàng",
    "group": "Cửa hàng",
-   "baseRole": "viewer",
+   "baseRole": "staff",
    "scope": "Shop được giao",
    "grantedBy": "Quản lý shop đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Sửa / huỷ đơn trong ca, trước chốt ngày; sau chốt ngày chỉ Quản lý shop mở lại",
@@ -50,10 +50,10 @@
    ]
   },
   {
-   "code": "vt-quan-ly-shop-quan-ly-vung",
+   "code": "vitri-quan-ly-shop-quan-ly-vung",
    "label": "Quản lý shop / Quản lý vùng",
    "group": "Cửa hàng",
-   "baseRole": "viewer",
+   "baseRole": "staff",
    "scope": "Một shop, hoặc nhiều shop / cả vùng",
    "grantedBy": "Giám đốc chi nhánh đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Mở lại ngày đã chốt trong tháng chưa khoá sổ; duyệt trả hàng trong ngày",
@@ -148,10 +148,10 @@
    ]
   },
   {
-   "code": "vt-bo-phan-mua-hang",
+   "code": "vitri-bo-phan-mua-hang",
    "label": "Bộ phận Mua hàng",
    "group": "Mua hàng – kho",
-   "baseRole": "viewer",
+   "baseRole": "staff",
    "scope": "Chi nhánh (mọi kho, mọi shop)",
    "grantedBy": "Giám đốc chi nhánh đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Đơn đặt sửa được khi chưa duyệt; đã duyệt phải bỏ duyệt (Giám đốc chi nhánh)",
@@ -223,10 +223,10 @@
    ]
   },
   {
-   "code": "vt-quan-ly-kho-thu-kho",
+   "code": "vitri-quan-ly-kho-thu-kho",
    "label": "Quản lý kho / Thủ kho",
    "group": "Mua hàng – kho",
-   "baseRole": "viewer",
+   "baseRole": "staff",
    "scope": "Kho được giao (kho tổng, kho luân chuyển…)",
    "grantedBy": "Giám đốc chi nhánh đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Xác nhận thực nhập / thực xuất trong ngày; lệch phải lập phiếu xử lý chênh lệch",
@@ -265,10 +265,10 @@
    ]
   },
   {
-   "code": "vt-ke-toan-hang-hoa-nhap-xuat",
+   "code": "vitri-ke-toan-hang-hoa-nhap-xuat",
    "label": "Kế toán hàng hoá (nhập – xuất)",
    "group": "Mua hàng – kho",
-   "baseRole": "viewer",
+   "baseRole": "staff",
    "scope": "Chi nhánh",
    "grantedBy": "Kế toán trưởng đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Sửa / huỷ phiếu nhập – xuất – chuyển đến trước khoá sổ tháng; sau khoá sổ phải Kế toán trưởng mở kỳ",
@@ -354,10 +354,10 @@
    ]
   },
   {
-   "code": "vt-ke-toan-quy",
+   "code": "vitri-ke-toan-quy",
    "label": "Kế toán quỹ",
    "group": "Kế toán",
-   "baseRole": "viewer",
+   "baseRole": "staff",
    "scope": "Chi nhánh",
    "grantedBy": "Kế toán trưởng đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Phiếu thu / chi sửa trong ngày; sau đó lập điều chỉnh, không sửa phiếu đã ghi sổ",
@@ -440,10 +440,10 @@
    ]
   },
   {
-   "code": "vt-ke-toan-cong-no",
+   "code": "vitri-ke-toan-cong-no",
    "label": "Kế toán công nợ",
    "group": "Kế toán",
-   "baseRole": "viewer",
+   "baseRole": "staff",
    "scope": "Chi nhánh",
    "grantedBy": "Kế toán trưởng đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Đối trừ, ghi tăng / giảm công nợ trước khoá sổ",
@@ -507,10 +507,10 @@
    ]
   },
   {
-   "code": "vt-ke-toan-thue",
+   "code": "vitri-ke-toan-thue",
    "label": "Kế toán thuế",
    "group": "Kế toán",
-   "baseRole": "viewer",
+   "baseRole": "staff",
    "scope": "Theo mã số thuế",
    "grantedBy": "Kế toán trưởng đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Tờ khai lưu nháp được sửa; đã nộp chỉ khai bổ sung",
@@ -559,10 +559,10 @@
    ]
   },
   {
-   "code": "vt-ke-toan-tai-san",
+   "code": "vitri-ke-toan-tai-san",
    "label": "Kế toán tài sản",
    "group": "Kế toán",
-   "baseRole": "viewer",
+   "baseRole": "staff",
    "scope": "Chi nhánh",
    "grantedBy": "Kế toán trưởng đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Khấu hao / phân bổ chạy lại được trước khoá sổ tháng",
@@ -609,10 +609,10 @@
    ]
   },
   {
-   "code": "vt-ke-toan-luong",
+   "code": "vitri-ke-toan-luong",
    "label": "Kế toán lương",
    "group": "Kế toán",
-   "baseRole": "viewer",
+   "baseRole": "staff",
    "scope": "Chi nhánh",
    "grantedBy": "Kế toán trưởng đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Bảng lương sửa trước khi duyệt; đã duyệt phải bỏ duyệt",
@@ -647,10 +647,10 @@
    ]
   },
   {
-   "code": "vt-ke-toan-tong-hop",
+   "code": "vitri-ke-toan-tong-hop",
    "label": "Kế toán tổng hợp",
    "group": "Kế toán",
-   "baseRole": "viewer",
+   "baseRole": "staff",
    "scope": "Chi nhánh",
    "grantedBy": "Kế toán trưởng đề nghị → Giám đốc chi nhánh duyệt → Quản trị hệ thống cấp",
    "editWindow": "Gần như Kế toán trưởng; không khoá / mở sổ, không duyệt báo cáo tài chính, không xem lương mật",
@@ -1044,10 +1044,10 @@
    ]
   },
   {
-   "code": "vt-ke-toan-truong",
+   "code": "vitri-ke-toan-truong",
    "label": "Kế toán trưởng",
    "group": "Kế toán",
-   "baseRole": "viewer",
+   "baseRole": "staff",
    "scope": "Chi nhánh (cả hai MST nếu kiêm)",
    "grantedBy": "Giám đốc chi nhánh đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Khoá sổ / mở kỳ; duyệt chứng từ điều chỉnh sau khoá sổ",
@@ -1534,10 +1534,10 @@
    ]
   },
   {
-   "code": "vt-marketing",
+   "code": "vitri-marketing",
    "label": "Marketing",
    "group": "Quản lý",
-   "baseRole": "viewer",
+   "baseRole": "staff",
    "scope": "Chi nhánh",
    "grantedBy": "Giám đốc chi nhánh đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Chương trình chưa chạy được sửa; đang chạy phải dừng rồi lập mới",
@@ -1576,10 +1576,10 @@
    ]
   },
   {
-   "code": "vt-giam-doc-chi-nhanh",
+   "code": "vitri-giam-doc-chi-nhanh",
    "label": "Giám đốc chi nhánh",
    "group": "Quản lý",
-   "baseRole": "viewer",
+   "baseRole": "staff",
    "scope": "Chi nhánh",
    "grantedBy": "Ban giám đốc công ty đề nghị → Quản trị hệ thống cấp",
    "editWindow": "Duyệt; không lập phiếu kế toán",
@@ -2038,10 +2038,10 @@
    ]
   },
   {
-   "code": "vt-quan-tri-he-thong",
+   "code": "vitri-quan-tri-he-thong",
    "label": "Quản trị hệ thống",
    "group": "Quản lý",
-   "baseRole": "viewer",
+   "baseRole": "staff",
    "scope": "Toàn đơn vị",
    "grantedBy": "Ban giám đốc công ty chỉ định",
    "editWindow": "Cấp / thu hồi quyền có hiệu lực từ – đến, ghi lý do",

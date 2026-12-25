@@ -31,8 +31,10 @@ export async function seedTgsRoles(request, groups, opts = {}) {
   if (roles.status !== 200) throw new Error(`GET /api/v1/roles → ${roles.status}: ${JSON.stringify(roles.body?.error ?? roles.body)}`);
   const existing = new Set((roles.body.data ?? []).map((r) => r.code));
   const matrix = await request('GET', '/api/v1/roles/matrix');
-  const baseHas = new Set(matrix.status === 200 ? matrix.body.data.cells['system:viewer']?.allow ?? [] : []);
+  // [2026-12-26 12:25 AM Nguyễn Văn Thủy] T07-NAP — trừ quyền theo ĐÚNG vai trò nền của nhóm (trước luôn trừ theo viewer → nền staff thiếu quyền) (đóng góp)
+  const nenCo = (base) => new Set(matrix.status === 200 ? matrix.body.data.cells[`system:${base}`]?.allow ?? [] : []);
   for (const g of groups) {
+    const baseHas = nenCo(g.baseRole ?? 'viewer');
     if (existing.has(g.code)) { out.skipped.push(g.code); continue; }
     const label = `${g.label} (TGS · bản nháp)`.slice(0, 120);
     const c = await request('POST', '/api/v1/roles', { code: g.code, label, kind: 'job', baseRole: g.baseRole ?? 'viewer', reason: REASON });
