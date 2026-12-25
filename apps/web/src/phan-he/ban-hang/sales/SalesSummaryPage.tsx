@@ -20,6 +20,7 @@ import { PrintButton } from '@/components/print';
 import { summaryTemplates } from './mauIn/baoCaoBanHang';
 import { MaThut, gopNhom, usePartnerFamilies, type GopRow } from '../../../features/catalog/nhomChaCon';
 import { useT } from '@bizcity/web-shell/i18n';
+// [2026-12-23 10:08 AM Võ Hoàng] S047-20 — PR hai: chữ còn lại qua t() (vùng banhang + khoá ketoan có sẵn), màn vi không đổi chữ (đóng góp)
 
 type GroupBy = 'document' | 'day' | 'month' | 'branch' | 'warehouse' | 'product' | 'customer' | 'taxCode' | 'industry' | 'brand' | 'itemGroup' | 'itemGroup1' | 'itemGroup2' | 'itemGroup3' | 'itemType' | 'customerGroup' | 'department' | 'employee';
 /** Mỗi cách nhóm: nhãn thẻ, tiêu đề cột mã / tên / thông tin thêm (để trống = không hiện cột). */
@@ -73,14 +74,14 @@ export function SalesSummaryPage() {
     partnerOf: (r) => r.key, nameKey: 'label',
     merge: (list) => ({ ...list[0]!, key: '', extra: '', ...Object.fromEntries(MEASURES.map((k) => [k, list.reduce((s, x) => s + (x[k] ?? 0), 0)])) }),
   });
-  const showKey = (r: Row) => (f.groupBy === 'day' ? date(r.key) : f.groupBy === 'month' ? r.label : r.key || '(không có)');
+  const showKey = (r: Row) => (f.groupBy === 'day' ? date(r.key) : f.groupBy === 'month' ? r.label : r.key || t('banhang:common.none'));
 
   return (
     <>
       <PageHeader
-        title="Tổng hợp bán hàng"
+        title={t('banhang:bh02.title')}
         code="BH02"
-        subtitle="Doanh số bán, hàng trả lại và doanh thu thuần theo nhiều góc nhìn"
+        subtitle={t('banhang:bh02.subtitle')}
         helpKey="tong-hop-ban-hang"
       />
       <FilterLayout boThamSo={{ value: f, onApply: setF }}
@@ -98,8 +99,8 @@ export function SalesSummaryPage() {
       >
         {d && (
           <div className="kpis">
-            <div className="card kpi"><div className="label">Doanh số bán ({num(d.totals.saleDocs)} chứng từ)</div><div className="value"><Money value={d.totals.saleAmount} blankZero={false} /></div></div>
-            <div className="card kpi"><div className="label">Hàng trả lại ({num(d.totals.returnDocs)} chứng từ)</div><div className="value"><Money value={d.totals.returnAmount} blankZero={false} /></div></div>
+            <div className="card kpi"><div className="label">{t('banhang:bh02.kpi_sales', { n: num(d.totals.saleDocs) })}</div><div className="value"><Money value={d.totals.saleAmount} blankZero={false} /></div></div>
+            <div className="card kpi"><div className="label">{t('banhang:bh02.kpi_returns', { n: num(d.totals.returnDocs) })}</div><div className="value"><Money value={d.totals.returnAmount} blankZero={false} /></div></div>
             <div className="card kpi"><div className="label">{t('ketoan:ledger.net_revenue')}</div><div className="value"><Money value={d.totals.netAmount} blankZero={false} /></div></div>
             <div className="card kpi"><div className="label">{t('modal.total')}</div><div className="value"><Money value={d.totals.total} blankZero={false} /></div></div>
           </div>
@@ -110,9 +111,9 @@ export function SalesSummaryPage() {
               <button key={x.key} role="tab" aria-selected={f.groupBy === x.key} className={`tab ${f.groupBy === x.key ? 'active' : ''}`} onClick={() => set({ groupBy: x.key })}>{x.tab}</button>
             ))}
           </div>
-          {f.groupBy === 'customer' && fam.count > 0 && <div style={{ padding: '6px 12px' }}><label className="checkbox" title="Khách hàng có đơn vị mẹ – chi nhánh: chi nhánh xếp ngay dưới đơn vị mẹ, cuối nhóm có dòng Cộng nhóm (doanh số cả nhóm)"><input type="checkbox" checked={gop} onChange={(e) => setGop(e.target.checked)} /> Xem theo nhóm mẹ – chi nhánh ({fam.count} nhóm)</label></div>}
+          {f.groupBy === 'customer' && fam.count > 0 && <div style={{ padding: '6px 12px' }}><label className="checkbox" title={t('banhang:bh02.family_tip')}><input type="checkbox" checked={gop} onChange={(e) => setGop(e.target.checked)} /> {t('banhang:bh02.family_view', { n: fam.count })}</label></div>}
           <ErrorBox error={q.error ? errorText(q.error) : null} />
-          {q.isLoading ? <Loading /> : !d || d.rows.length === 0 ? <Empty text="Không có số liệu bán hàng trong khoảng này" /> : f.groupBy === 'document' ? (
+          {q.isLoading ? <Loading /> : !d || d.rows.length === 0 ? <Empty text={t('banhang:bh02.empty')} /> : f.groupBy === 'document' ? (
             <DocumentTable d={d} onOpen={setDocId} />
           ) : (
             <DataGrid
@@ -125,14 +126,14 @@ export function SalesSummaryPage() {
                 { key: 'key', header: g.keyHead, type: f.groupBy === 'day' ? 'date' : g.labelHead ? 'code' : 'text', value: (r) => (f.groupBy === 'month' ? r.label : r.key), render: (r) => (r._kind ? '' : <MaThut depth={r._depth}>{showKey(r)}</MaThut>) },
                 ...(g.labelHead ? [{ key: 'label', header: g.labelHead }] : []),
                 ...(g.extraHead ? [{ key: 'extra', header: g.extraHead }] : []),
-                { key: 'saleDocs', header: 'Số CT bán', type: 'number', footer: num(d.totals.saleDocs) },
-                { key: 'saleQty', header: 'SL bán', type: 'qty', sum: true },
-                { key: 'saleAmount', header: 'Doanh số bán', type: 'money', sum: true },
-                { key: 'returnQty', header: 'SL trả lại', type: 'qty', sum: true },
-                { key: 'returnAmount', header: 'Hàng trả lại', type: 'money', sum: true },
-                { key: 'netAmount', header: 'Doanh thu thuần', type: 'money', sum: true, bold: true },
-                { key: 'tax', header: 'Thuế GTGT', type: 'money', sum: true },
-                { key: 'total', header: 'Tổng thanh toán', type: 'money', sum: true },
+                { key: 'saleDocs', header: t('banhang:col.sale_docs'), type: 'number', footer: num(d.totals.saleDocs) },
+                { key: 'saleQty', header: t('banhang:col.sale_qty'), type: 'qty', sum: true },
+                { key: 'saleAmount', header: t('banhang:col.sale_amount'), type: 'money', sum: true },
+                { key: 'returnQty', header: t('banhang:col.return_qty'), type: 'qty', sum: true },
+                { key: 'returnAmount', header: t('banhang:col.return_amount'), type: 'money', sum: true },
+                { key: 'netAmount', header: t('ketoan:ledger.net_revenue'), type: 'money', sum: true, bold: true },
+                { key: 'tax', header: t('ketoan:tax.vat'), type: 'money', sum: true },
+                { key: 'total', header: t('ketoan:amount.total_payable'), type: 'money', sum: true },
               ] satisfies Column<GopRow<Row>>[]}
             />
           )}
@@ -145,6 +146,7 @@ export function SalesSummaryPage() {
 
 /** Theo phiếu: mỗi hoá đơn bán / phiếu trả lại một dòng (phiếu trả lại ghi số âm). */
 function DocumentTable({ d, onOpen }: { d: Data; onOpen: (id: string) => void }) {
+  const { t } = useT();
   return (
     <DataGrid
       storageKey="bh02-document"
@@ -152,23 +154,23 @@ function DocumentTable({ d, onOpen }: { d: Data; onOpen: (id: string) => void })
       rowKey={(r) => r.key}
       onRowClick={(r) => r.docId && onOpen(r.docId)}
       columns={[
-        { key: 'docDate', header: 'Ngày chứng từ', type: 'date' },
-        { key: 'docNo', header: 'Số chứng từ', type: 'code', value: (r) => r.docNo ?? r.label },
-        { key: 'isReturn', header: 'Loại', value: (r) => (r.isReturn ? 'Trả lại' : 'Bán'), render: (r) => (r.isReturn ? <span className="badge badge-warn">Trả lại</span> : 'Bán') },
-        { key: 'invoiceSerial', header: 'Ký hiệu', type: 'code' },
-        { key: 'invoiceNo', header: 'Số HĐ', type: 'code' },
-        { key: 'branchCode', header: 'Chi nhánh', type: 'code' },
-        { key: 'partnerCode', header: 'Mã khách', type: 'code' },
-        { key: 'partnerName', header: 'Tên khách hàng' },
-        { key: 'qty', header: 'Số lượng', type: 'qty', sum: true, value: (r) => r.saleQty - r.returnQty },
-        { key: 'netAmount', header: 'Tiền hàng', type: 'money', sum: true, showZero: true },
-        { key: 'tax', header: 'Thuế GTGT', type: 'money', sum: true },
-        { key: 'total', header: 'Tổng thanh toán', type: 'money', sum: true, bold: true, showZero: true },
-        { key: 'paid', header: 'Đã thu', type: 'money', sum: true },
-        { key: 'onCredit', header: 'Ghi nợ', type: 'money', sum: true },
+        { key: 'docDate', header: t('ketoan:voucher.date'), type: 'date' },
+        { key: 'docNo', header: t('ketoan:voucher.number'), type: 'code', value: (r) => r.docNo ?? r.label },
+        { key: 'isReturn', header: t('ketoan:field.type'), value: (r) => (r.isReturn ? t('ketoan:trade.returned') : t('ketoan:trade.sell')), render: (r) => (r.isReturn ? <span className="badge badge-warn">{t('ketoan:trade.returned')}</span> : t('ketoan:trade.sell')) },
+        { key: 'invoiceSerial', header: t('ketoan:invoice.series'), type: 'code' },
+        { key: 'invoiceNo', header: t('ketoan:invoice.number_short'), type: 'code' },
+        { key: 'branchCode', header: t('ketoan:org.branch'), type: 'code' },
+        { key: 'partnerCode', header: t('ketoan:partner.customer_code'), type: 'code' },
+        { key: 'partnerName', header: t('banhang:col.customer_name') },
+        { key: 'qty', header: t('ketoan:item.quantity'), type: 'qty', sum: true, value: (r) => r.saleQty - r.returnQty },
+        { key: 'netAmount', header: t('ketoan:amount.goods'), type: 'money', sum: true, showZero: true },
+        { key: 'tax', header: t('ketoan:tax.vat'), type: 'money', sum: true },
+        { key: 'total', header: t('ketoan:amount.total_payable'), type: 'money', sum: true, bold: true, showZero: true },
+        { key: 'paid', header: t('banhang:col.paid'), type: 'money', sum: true },
+        { key: 'onCredit', header: t('banhang:col.on_credit'), type: 'money', sum: true },
         // Còn nợ = Tổng thanh toán − Đã thu − đối trừ đổi trả (phiếu thu chưa định khoản chưa tính là đã thu).
-        { key: 'remaining', header: 'Còn nợ', type: 'money', sum: true, render: (r) => (r.remaining ? <b className={r.remaining > 0 ? 'text-bad' : ''}>{money(r.remaining)}</b> : '') },
-        { key: 'methods', header: 'Hình thức TT' },
+        { key: 'remaining', header: t('banhang:col.remaining'), type: 'money', sum: true, render: (r) => (r.remaining ? <b className={r.remaining > 0 ? 'text-bad' : ''}>{money(r.remaining)}</b> : '') },
+        { key: 'methods', header: t('banhang:col.payment_method_short') },
       ] satisfies Column<Row>[]}
     />
   );

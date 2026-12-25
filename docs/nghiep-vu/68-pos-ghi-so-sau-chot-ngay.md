@@ -33,7 +33,9 @@ Luật cố định, không có ô cài:
    - **Cảnh báo** (vẫn chốt được, ghi vào biên bản): đơn mất mạng chờ duyệt; hoá đơn chưa phát hành; chứng từ lỗi lần chốt trước.
 4. Bấm **Chốt ngày**: nộp sổ từng chứng từ theo thứ tự lập (đơn trước, trả sau).
    - Chứng từ lỗi được giữ lại kèm **người lập**, chịu trách nhiệm sửa, rồi chốt lại.
-   - Biên bản chốt lưu ở `mod_pos.chot_ngay`: ai chốt, lúc nào, số chứng từ, còn lỗi gì.
+   - Chỉ khi Kernel trả **đã ghi** (`posted`) thì chứng từ mới là **Đã ghi sổ** (`da-ghi`). Kernel để chờ duyệt (mặc định, `pending`) thì chứng từ là **Đã chuyển kế toán, chờ ghi sổ** (`da-chuyen`): đã nằm ở ACC14, chưa có bút toán. Kernel trả `unchanged` thì POS hỏi lại trạng thái thật (`LEDGER.get`). `pending` / `unchanged` không bao giờ được hiểu là đã ghi (BL-30 §3, D-SDRT-7). <!-- [2026-12-24 05:05 PM Võ Hoàng] STORE-DAY-RT — bước 1 (D-SDRT-7): trạng thái "Đã chuyển kế toán, chờ ghi sổ", tách số đã ghi / chờ ghi, huỷ khi chứng từ chờ ở kế toán (đóng góp) -->
+   - Chứng từ `da-chuyen` không chặn "ngày trước chưa chốt", không bị nộp lại khi chốt lại. Tồn máy bán vẫn trừ nó tới khi kế toán ghi sổ (có dòng sổ kho), rồi thôi trừ — không trừ hai lần. Huỷ bill khi chứng từ còn chờ ở kế toán: Kernel nhận huỷ, dòng hàng chờ thành **Huỷ**, tồn trả lại.
+   - Biên bản chốt lưu ở `mod_pos.chot_ngay`: ai chốt, lúc nào, số chứng từ **đã ghi sổ** (`so_chung_tu`), số **chờ kế toán ghi** (`so_cho_ghi`), còn lỗi gì. Ngày còn chứng từ chờ kế toán có trạng thái **Chờ kế toán ghi sổ** (`cho-ghi-so`), không báo như đã ghi đủ.
 5. Bàn làm việc hiện việc **Ngày bán chưa chốt** cho người có quyền chốt, trong phạm vi chi nhánh của họ.
 
 ## 4. Quyền

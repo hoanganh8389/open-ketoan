@@ -9,6 +9,12 @@ Chuyển hàng giữa hai chi nhánh, hoặc giữa hai kho trong cùng một ch
 - **Ghi nháp**: chưa trừ tồn, chưa vào sổ, sửa thoải mái. Bên nhận chưa nhận được.
 - **Ghi và duyệt xuất**: tồn ở chi nhánh + kho xuất **giảm ngay**. Hàng nằm ở *hàng đang chuyển* (1579, khác đơn vị hạch toán thì 13681).
 - Bên nhận **chưa tăng** cho tới khi thủ kho nhập xác nhận.
+- **Phiếu nháp phải do người khác duyệt xuất** <!-- [2026-12-24 04:56 PM kiennt] BL-04 — người lập, người sửa cuối không tự duyệt xuất phiếu nháp (đóng góp) -->:
+  - Người lập và người sửa phiếu gần nhất không duyệt được, kể cả chủ đơn vị. Nút **Duyệt xuất** khoá và ghi rõ lý do.
+  - Người duyệt mở phiếu, kiểm rồi bấm **Duyệt xuất**, không cần bấm Sửa. Nếu người duyệt sửa và lưu phiếu thì phải nhờ một người khác nữa duyệt.
+  - Phiếu trả hàng cũng là phiếu nháp nên theo cùng quy tắc.
+  - Phiếu nháp cũ chưa ghi mã người lập thì không duyệt được: huỷ rồi lập lại.
+- Phiếu **mới** vẫn **Ghi và duyệt xuất** được ngay trong một lần nếu bạn có quyền duyệt xuất.
 - Chuyển trong **cùng chi nhánh** (hai kho): mặc định **nhận luôn** khi ghi. Muốn chờ xác nhận thì bỏ tích *Nhận luôn khi ghi*.
 
 ## Lập phiếu
