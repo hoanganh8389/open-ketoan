@@ -68,6 +68,7 @@ Hệ quả cho POS: **bỏ hàng chờ `cho_ghi_so`** và trạng thái `da-chuy
 | L2-H6 | Bỏ `cho_ghi_so` / `da-chuyen` bằng migration, **sau khi** L1-H4 đã bật và một bản chạy thật | Không bỏ trước: lúc cổng tắt, hàng chờ cũ vẫn là đường đang chạy |
 | L2-H7 | Silk `sales.pos-store-day-realtime`: R03 thành `implemented` (nguồn cổng Kernel), Q01/Q02 theo STORE-DAY §7, thêm R06 (huỷ chứng từ của ngày đã ký ⇒ kiểm lại) | Tệp của Hoàng |
 | L2-H8 | Vai mẫu cửa hàng trưởng phía POS (dòng L2-02 của `docs/dac-ta-nghiep-vu/chia-viec/lane-2-h-joyy.md`) | Chủ đã chốt cách lập ở STORE-DAY §7 dòng 14 |
+| L2-H9 | Mốc cắt ngày theo chi nhánh (L1-C18) <!-- [2026-12-25 09:40 AM Johnny Chu - Chu Hoàng Anh] BL-30-C18 — chủ chốt 25/12: Hoàng làm mốc cắt ở POS, múi giờ cố định +07:00 -->: khai khoá `bizcity.pos.day_cutoff` trong `modules/pos/settings.registry.json` (phạm vi `tenant` + `branch`, chuỗi `HH:MM`, mặc định `00:00`, quyền `settings:write`, có lịch sử, `affectsPosting: true`). POS tính ngày chứng từ = ngày kinh doanh theo giờ Việt Nam (+07:00) trừ mốc cắt của chi nhánh, ngay lúc lập chứng từ | Hàm mẫu: `businessDateOf(lúc bán, 420, mốc cắt tính bằng phút)` ở `apps/api/src/phan-he/ke-toan/dong-ngay/store-day.ts`. Kernel không tự suy ngày. Lane 1 thêm ca L1-C18 qua API khi L2-H9 vào main |
 
 ### open-silk (lõi)
 
@@ -88,6 +89,8 @@ Mỗi bước viết ca test đỏ trước, chạy trên PostgreSQL thật (CSD
 7. **L1-H4**: bật cổng, chủ đồng ý.
 8. **L2-H6**: bỏ hàng chờ POS, sau một bản đã chạy với cổng bật.
 
+**L2-H9** (Hoàng) làm song song bất cứ lúc nào; ca: chi nhánh đặt mốc cắt 04:00 ⇒ bill 01:30 sáng ngày 15 nằm ở ngày kinh doanh 14; chi nhánh khác để 00:00 ⇒ cùng giờ nằm ở ngày 15; đổi mốc cắt có lịch sử. Sau đó Lane 1 viết ca L1-C18 qua API.
+
 Bước 1–3 và bước 4 làm song song được. Bước 5 cần 3 và 4.
 
 ## 5. Hợp đồng giữa hai bên
@@ -100,6 +103,7 @@ Bước 1–3 và bước 4 làm song song được. Bước 5 cần 3 và 4.
 | Sự kiện Kernel | `ke-toan.store-day.late` (`data`: `storeDayId`, `branchId`, `businessDate`, `docNo`, `cause`), `ke-toan.store-day.transfer-continue` (lô chuyển tiếp) |
 | Sự kiện | `core.duty.signed`, `core.duty.reopened`, `core.duty.recheck`; lõi phát trong giao dịch của người gọi, `subject` là `core.duty:<id>` |
 | Chứng từ POS | `docKey` bắt đầu `pos:` (phạm vi cổng); mang `branchCode`; ngày chứng từ là ngày kinh doanh |
+| Ngày kinh doanh <!-- [2026-12-25 09:40 AM Johnny Chu - Chu Hoàng Anh] BL-30-C18 — chủ chốt 25/12: Hoàng làm mốc cắt ở POS, múi giờ cố định +07:00 --> | Giờ Việt Nam cố định +07:00 (chưa có cài đặt múi giờ). Mốc cắt `bizcity.pos.day_cutoff` theo chi nhánh, mặc định `00:00`. POS áp khi lập chứng từ; Kernel nhận `docDate` như ngày kinh doanh |
 | Ngoại lệ chi nhánh | `tenants.settings.pos.posting_now_shops`: chi nhánh trong danh sách ghi ngay, không qua cổng |
 | QR | Nguồn báo `pendingSince` (thời điểm bắt đầu chờ). Khoá `bizcity.pos.qr_wait_hours`, số nguyên 1–720, mặc định 24, sửa qua `PUT /api/v1/settings/values/:key` |
 | API Store Day (đến khi L1-H3 xong) | Nhận `branchCode` (không còn `branch`); ngoài phạm vi chi nhánh ⇒ 403 `BRANCH_OUT_OF_SCOPE` |
@@ -138,3 +142,4 @@ Bước 1–3 và bước 4 làm song song được. Bước 5 cần 3 và 4.
 | 2 | Ai sửa 403 ở lõi (OS-H1)? | Lane 1 mở PR ở open-silk, phát hành cùng bản lõi kế tiếp |
 | 3 | Nguồn thật mức quầy × ca × hình thức | Vẫn chờ BL-08 (lane 4) và BL-18 (báo `pendingSince` cho QR); nghĩa vụ tắt mặc định đến khi có |
 | 4 | Ngày bật cổng (L1-H4) | Sau bước 5 và một lượt chạy thử với cửa hàng mẫu |
+| 5 | Mốc cắt ngày (L1-C18): ai làm, múi giờ nào? <!-- [2026-12-25 09:40 AM Johnny Chu - Chu Hoàng Anh] BL-30-C18 — chủ chốt 25/12: Hoàng làm mốc cắt ở POS, múi giờ cố định +07:00 --> | **Đã chốt 25/12:** Hoàng làm ở POS (L2-H9); múi giờ cố định +07:00, chỉ mốc cắt đặt theo chi nhánh |

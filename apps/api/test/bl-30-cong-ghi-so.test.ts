@@ -138,11 +138,21 @@ describe('BL-30 đóng ngày → chuyển sổ', () => {
     const thuKho = await nguoiDuyet(A, 'viewer');
     const c = await close(thuKho, 0);
     expect(c.status).toBe(403);
-    // L1-C23 chưa đạt: lõi trả 403 chung, không nêu quyền còn thiếu (core/actions.js `Errors.forbidden()`) — ghi ở BL-30-BAN-GIAO-LANE-2 §6
+    // Câu từ chối nêu quyền: ca [lỗ còn] ngay dưới (lõi có open-silk #965 mới đạt)
     expect((await view(A)).state).toBe('chua-dong');
   });
 
-  it('U30-07 hai người chốt đồng thời: đúng một quyết định có hiệu lực, người kia nhận xung đột; quyết định ghi người đóng, lúc đóng, phiên bản luật và kết quả kiểm', async () => {
+  // [2026-12-24 11:10 PM Johnny Chu - Chu Hoàng Anh] BL-30-SB — L1-C23 phần câu từ chối: open-silk #965 (L-243) đã merge nhưng chưa có trong bản lõi đang ghim (0.9.13 cũng chưa có).
+  // Khi nâng lõi lên bản có #965 thì it.fails này hỏng: đổi it.fails thành it.
+  it.fails('L1-C23 [lỗ còn] U30-10 câu từ chối đóng ngày nêu đúng quyền còn thiếu (pos:close-day) — chờ lõi có open-silk #965', async () => {
+    const thuKho = await nguoiDuyet(A, 'viewer');
+    const c = await close(thuKho, 0);
+    expect(c.status).toBe(403);
+    expect(c.body.error.message).toContain('pos:close-day');
+    expect(c.body.error.details).toMatchObject({ permission: 'pos:close-day' });
+  });
+
+  it('L1-C23 U30-07 hai người chốt đồng thời: đúng một quyết định có hiệu lực, người kia nhận xung đột; quyết định ghi người đóng, lúc đóng, phiên bản luật và kết quả kiểm', async () => {
     const [x, y] = await Promise.all([close(A, 0), close(A, 0)]);
     expect([x.status, y.status].sort()).toEqual([200, 409]);
     const lose = x.status === 409 ? x : y;
