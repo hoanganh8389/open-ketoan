@@ -154,10 +154,15 @@ export async function inTransitRows(trx: Db, tenantId: string, branchIds: string
   if (!branchIds.length) return [];
   const from = addDays(asOf, -90);
   const res = await sql<{ to_id: string | null; sku: string; pending: string }>`
-    WITH t AS (
-      SELECT m.kind, m.branch_id, m.counter_branch_id, m.sku, m.qty,
-             COALESCE(NULLIF(e.payload->'extra'->>'transferGroup', ''), 'ev:' || e.id::text) AS grp
-        FROM inventory_movements_cur m JOIN accounting_events e ON e.id = m.event_id
+    -- [2026-12-26 02:55 AM Nguyễn Văn Thủy] T07-NAP — mã nhóm chuyển đọc payload mỗi phiếu một lần, không bung cho từng dòng thẻ kho (đóng góp)
+    WITH ev AS (
+      SELECT e.id, COALESCE(NULLIF(e.payload->'extra'->>'transferGroup', ''), 'ev:' || e.id::text) AS grp
+        FROM accounting_events e
+       WHERE e.tenant_id = ${tenantId} AND e.id IN (SELECT m0.event_id FROM inventory_movements m0 WHERE m0.tenant_id = ${tenantId} AND m0.kind IN ('transfer_out', 'transfer_in') AND m0.doc_date >= ${from}::date)
+      OFFSET 0
+    ), t AS (
+      SELECT m.kind, m.branch_id, m.counter_branch_id, m.sku, m.qty, e.grp
+        FROM inventory_movements_cur m JOIN ev e ON e.id = m.event_id
        WHERE m.tenant_id = ${tenantId} AND m.kind IN ('transfer_out', 'transfer_in') AND m.doc_date >= ${from}::date
     ), g AS (
       SELECT grp, sku,
