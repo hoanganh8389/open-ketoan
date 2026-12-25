@@ -1,5 +1,5 @@
 /**
- * NT-DM-033 — bán số lẻ theo đơn vị tính: cờ "Cho bán số lẻ" ở DM15 (unit_names.allow_decimal, 0269) + công tắc BH17 ⑦
+ * NT-DM-033 — bán số lẻ theo đơn vị tính: cờ "Cho bán số lẻ" ở DM15 (unit_names.allow_decimal, 0273) + công tắc BH17 ⑦
  * "Bán số lượng lẻ" (bizcity.pos.feature_decimal_qty, mặc định tắt). Bật: ĐVT có tích nhận tối đa 3 chữ số lẻ, ĐVT khác số nguyên.
  */
 // [2026-12-24 02:50 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: test tích hợp bán số lẻ (đóng góp)

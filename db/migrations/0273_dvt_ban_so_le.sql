@@ -1,7 +1,7 @@
--- [2026-12-24 03:48 PM Johnny Chu - Chu Hoàng Anh] NT-DM-033 — duyệt migration 0269 cột Cho bán số lẻ của ĐVT và cột allow_decimal / updated_at ở khung nhìn bizcity_read.unit_names (giao quyền: Võ Hoàng đóng dấu thay)
+-- [2026-12-25 10:06 AM Johnny Chu - Chu Hoàng Anh] NT-DM-033 — duyệt migration 0273 cột Cho bán số lẻ của ĐVT và cột allow_decimal / updated_at ở khung nhìn bizcity_read.unit_names (giao quyền: Võ Hoàng đóng dấu thay)
 -- [2026-12-24 02:50 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: cột "Cho bán số lẻ" ở Danh mục đơn vị tính (DM15) + khung nhìn bizcity_read.unit_names (đóng góp)
 -- =============================================================================
--- 0269 Bán số lẻ theo đơn vị tính (NT-DM-033, chốt 24/12).
+-- 0273 Bán số lẻ theo đơn vị tính (NT-DM-033, chốt 24/12).
 --   unit_names.allow_decimal: ĐVT được bán số lẻ (0,3 Kg rau, 0,155 Kg ớt). Chỉ có hiệu lực khi BH17 ⑦ bật công tắc
 --   "Bán số lượng lẻ" (bizcity.pos.feature_decimal_qty, mặc định tắt) — bật thì ĐVT có tích nhận tối đa 3 chữ số lẻ (một luật
 --   chung), ĐVT không tích vẫn chỉ số nguyên; tắt thì mọi ĐVT số nguyên như cũ.
@@ -15,12 +15,12 @@
 
 ALTER TABLE unit_names ADD COLUMN IF NOT EXISTS allow_decimal boolean NOT NULL DEFAULT false;
 COMMENT ON COLUMN unit_names.allow_decimal IS
-  'Cho bán số lẻ: true = máy bán nhận số lượng lẻ (tối đa 3 chữ số) cho ĐVT này khi BH17 bật công tắc Bán số lượng lẻ; false = chỉ số nguyên (0269).';
+  'Cho bán số lẻ: true = máy bán nhận số lượng lẻ (tối đa 3 chữ số) cho ĐVT này khi BH17 bật công tắc Bán số lượng lẻ; false = chỉ số nguyên (0273).';
 
 CREATE OR REPLACE FUNCTION unit_names_decimal_default(n text) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$
   SELECT replace(lower(coalesce(n, '')), ' ', '') IN ('kg', 'kilogam', 'lít', 'lit', 'l', 'mét', 'met', 'm', 'gam', 'gram', 'g')
 $$;
-COMMENT ON FUNCTION unit_names_decimal_default(text) IS 'ĐVT đo lường mặc định cho bán số lẻ (Kg, Lít, Mét, Gam và tên tương đương) — 0269.';
+COMMENT ON FUNCTION unit_names_decimal_default(text) IS 'ĐVT đo lường mặc định cho bán số lẻ (Kg, Lít, Mét, Gam và tên tương đương) — 0273.';
 
 CREATE OR REPLACE FUNCTION unit_names_seed_tenant() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -48,5 +48,5 @@ SELECT tenant_id, name, is_active, note,
        allow_decimal, updated_at
   FROM public.unit_names;
 
-COMMENT ON COLUMN bizcity_read.unit_names.allow_decimal IS 'Cho bán số lẻ (tối đa 3 chữ số) khi BH17 bật công tắc Bán số lượng lẻ (0269).';
-COMMENT ON COLUMN bizcity_read.unit_names.updated_at IS 'Lần sửa gần nhất — máy bán tính phiên bản danh mục (0269).';
+COMMENT ON COLUMN bizcity_read.unit_names.allow_decimal IS 'Cho bán số lẻ (tối đa 3 chữ số) khi BH17 bật công tắc Bán số lượng lẻ (0273).';
+COMMENT ON COLUMN bizcity_read.unit_names.updated_at IS 'Lần sửa gần nhất — máy bán tính phiên bản danh mục (0273).';

@@ -2,6 +2,7 @@
 <!-- [2026-12-23 11:04 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: tạo phiếu theo chốt 23/12 mục 8 (8a-A cờ ở DM15, 8b-B tem cân để đợt sau) (đóng góp) -->
 <!-- [2026-12-24 02:46 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: đổi số từ NT-DM-031 (trùng phiếu khác); chốt 24/12: một luật chung (tối đa 3 chữ số lẻ), cờ "Cho bán số lẻ" ở DM15, bật bằng công tắc BH17 ⑦ mặc định tắt; bỏ số chữ số lẻ theo từng ĐVT (đóng góp) -->
 <!-- [2026-12-24 03:49 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: khớp phiếu với code nhánh feat/nt-dm-033-ban-so-le (migration 0269, lỗi VALIDATION_ERROR field lines.unitQty thay mã POS_QTY_DECIMALS, đơn gửi bù không kiểm) (đóng góp) -->
+<!-- [2026-12-25 10:06 AM Võ Hoàng] NGHIEM-THU — NT-DM-033: đổi số migration 0269 → 0273 (dev đã dùng 0269, Võ Hoàng chốt 25/12) (đóng góp) -->
 
 | | |
 |---|---|
@@ -9,7 +10,7 @@
 | Màn hình | **DM15 Đơn vị tính** (`apps/web/src/screens/kho.ts:100`, id `he-thong.don-vi-tinh`, trang `apps/web/src/features/catalog/UnitNamesPage.tsx`); **BH17 › ⑦ Tính năng máy bán** (công tắc mới); máy bán: ô số lượng, bill, hộp trả hàng |
 | Bộ phận yêu cầu | Bán hàng — Võ Hoàng, chốt 23/12/2026 mục 8 (bán rau củ quả theo cân), chốt lại 24/12/2026 câu 1 |
 | Ngày tạo | 23/12/2026 |
-| Trạng thái | **Đã chốt (Võ Hoàng chốt 24/12/2026)** — phía kế toán đã code ở nhánh `feat/nt-dm-033-ban-so-le` (migration lõi `0269_dvt_ban_so_le.sql`); phần ô số lượng máy bán có commit `01afff18` trên nhánh `feat/pos-dot-23-12` của open-pos |
+| Trạng thái | **Đã chốt (Võ Hoàng chốt 24/12/2026)** — phía kế toán đã code ở nhánh `feat/nt-dm-033-ban-so-le` (migration lõi `0273_dvt_ban_so_le.sql`); phần ô số lượng máy bán có commit `01afff18` trên nhánh `feat/pos-dot-23-12` của open-pos |
 | Phạm vi nhánh | open-ketoan một dòng code, bật bằng **công tắc BH17 ⑦ "Bán số lẻ"** (mặc định tắt; tắt thì như hôm nay). Máy bán: **main + ot-chuong** |
 | Trụ cột / tiêu chí | Một migration lõi (cột mới ở `unit_names` + khung nhìn `bizcity_read.unit_names`). Một công tắc mới ở khối ⑦. Thêm trường tuỳ chọn ở `SaleUnit` của hợp đồng máy bán |
 
@@ -57,7 +58,7 @@ Câu hỏi của người dùng "khai theo từng mặt hàng thì mất thời 
 
 ### 4.2 DM15 — cờ "Cho bán số lẻ"
 
-- Migration lõi **0269** (`db/migrations/0269_dvt_ban_so_le.sql` — đề xuất, đang ở nhánh `feat/nt-dm-033-ban-so-le`, chưa vào main): bảng `unit_names` thêm cột `allow_decimal boolean NOT NULL DEFAULT false`. **Không** có cột số chữ số lẻ: số chữ số tối đa là hằng chung **3** (`MAX_QTY_DECIMALS` ở `modules/pos/api/domain/qty-decimals.ts`).
+- Migration lõi **0273** (`db/migrations/0273_dvt_ban_so_le.sql` — đề xuất, đang ở nhánh `feat/nt-dm-033-ban-so-le`, chưa vào main): bảng `unit_names` thêm cột `allow_decimal boolean NOT NULL DEFAULT false`. **Không** có cột số chữ số lẻ: số chữ số tối đa là hằng chung **3** (`MAX_QTY_DECIMALS` ở `modules/pos/api/domain/qty-decimals.ts`).
 - Hàm `unit_names_decimal_default(name)` (cùng danh sách tên đo lường bên dưới): danh sách khởi tạo của đơn vị mới và ĐVT tự thêm khi khai mặt hàng lấy mặc định theo tên; thêm ĐVT ở DM15 không gửi cờ thì cũng theo tên (`decimalDefault` ở `unit-name.routes.ts`).
 - Màn DM15 (component có sẵn: `DataGrid`, `Field`, `Modal` trong `UnitNamesPage.tsx`):
   - Lưới thêm cột tích **Cho bán số lẻ** (`type: 'check'`).
@@ -71,7 +72,7 @@ Câu hỏi của người dùng "khai theo từng mặt hàng thì mất thời 
 
 ### 4.3 Danh mục gửi máy bán
 
-- `catalog.ts` nối thêm `LEFT JOIN bizcity_read.unit_names un ON lower(un.name) = lower(bp.unit)`; `CatalogRow` thêm `allow_decimal`. Core chưa có 0269 hoặc module chưa được cấp quyền đọc khung nhìn (`canReadUnitFlags`) → như cũ: mọi ĐVT `allowDecimal = false`.
+- `catalog.ts` nối thêm `LEFT JOIN bizcity_read.unit_names un ON lower(un.name) = lower(bp.unit)`; `CatalogRow` thêm `allow_decimal`. Core chưa có 0273 hoặc module chưa được cấp quyền đọc khung nhìn (`canReadUnitFlags`) → như cũ: mọi ĐVT `allowDecimal = false`.
 - `SaleUnit` thêm `allowDecimal: boolean` (máy chủ luôn gửi; máy bán đọc vắng = `false`). Đây là cờ DM15; máy bán chỉ dùng khi `features.decimalQty` bật. Ví dụ mặt hàng ớt:
 
 ```json
@@ -151,7 +152,7 @@ Test dự kiến: `apps/api/test/nt-dm-033-ban-so-le.test.ts` (T2–T8, T11 phí
 
 | Thứ dùng chung bị đổi | Bản | Tương thích ngược | Ai duyệt |
 |---|---|---|---|
-| Lược đồ lõi: `unit_names.allow_decimal` + khung nhìn `bizcity_read.unit_names` thêm `allow_decimal`, `updated_at` (danh sách khung nhìn ở `docs/contracts/BIZCITY-DATA-v1.md` §Phase 2) | Migration lõi **0269** `0269_dvt_ban_so_le.sql`; **thêm cột**, không đổi cột cũ | Cột có mặc định `false`; khung nhìn chỉ thêm cột cuối; Core cũ / chưa cấp quyền đọc thì module đọc như cũ (`canReadUnitFlags`) | Dấu duyệt migration lõi: Võ Hoàng đóng dấu thay theo giao quyền 03/12, ghi quyết định ở mô tả PR |
+| Lược đồ lõi: `unit_names.allow_decimal` + khung nhìn `bizcity_read.unit_names` thêm `allow_decimal`, `updated_at` (danh sách khung nhìn ở `docs/contracts/BIZCITY-DATA-v1.md` §Phase 2) | Migration lõi **0273** `0273_dvt_ban_so_le.sql`; **thêm cột**, không đổi cột cũ | Cột có mặc định `false`; khung nhìn chỉ thêm cột cuối; Core cũ / chưa cấp quyền đọc thì module đọc như cũ (`canReadUnitFlags`) | Dấu duyệt migration lõi: Võ Hoàng đóng dấu thay theo giao quyền 03/12, ghi quyết định ở mô tả PR |
 | Cài đặt `bizcity.pos.feature_decimal_qty` (BH17 ⑦) | Khoá mới, mặc định tắt | Tắt = như cũ | Võ Hoàng (chủ module `pos`) |
 | Hợp đồng máy bán `SaleUnit` (`react/openapi/pos.yaml`) thêm `allowDecimal`; bootstrap thêm `features.decimalQty` | openapi máy bán 0.1.x, trường tuỳ chọn | Máy bán cũ bỏ qua → vẫn chỉ cho số nguyên ở máy (an toàn) | Võ Hoàng (chủ module `pos` + open-pos) |
 | Luật kiểm đơn máy bán: từ chối dòng sai số lẻ (chỉ khi công tắc bật, đơn trực tuyến) | Dùng lỗi có sẵn `VALIDATION_ERROR` với `details.field = 'lines.unitQty'` + `details.items`; **không** thêm mã reason (bảng `ERROR_REASONS` ở lõi, SC-ERR-2) | Đơn cũ không bị kiểm lại; đơn gửi bù không kiểm | Võ Hoàng |
@@ -175,6 +176,7 @@ Test dự kiến: `apps/api/test/nt-dm-033-ban-so-le.test.ts` (T2–T8, T11 phí
 ## 10. Lịch sử thay đổi
 | Ngày | Thay đổi |
 |---|---|
+| 25/12/2026 | Đổi số migration lõi 0269 → **0273** (`0273_dvt_ban_so_le.sql`): dev đã dùng 0269; Võ Hoàng chốt 25/12, dấu duyệt migration đóng lại |
 | 25/12/2026 | R6 cách B (Võ Hoàng chốt 25/12): đơn mất mạng gửi bù sai luật số lẻ → chờ duyệt BH13 lý do `QTY_DECIMAL`; test T8 khoá thêm chờ duyệt + duyệt được, đơn số lẻ hợp lệ không bị đánh dấu |
 | 23/12/2026 | Tạo phiếu theo chốt 23/12 mục 8 (8a-A, 8b-B), số cũ NT-DM-031 |
 | 24/12/2026 (chiều) | Khớp với code nhánh `feat/nt-dm-033-ban-so-le`: migration 0269 (cột `allow_decimal`, khung nhìn thêm `allow_decimal` / `updated_at`); lỗi máy chủ là 400 `VALIDATION_ERROR` `details.field = 'lines.unitQty'` + `details.items` (bỏ mã `POS_QTY_DECIMALS`); đơn gửi bù nhận không kiểm, chưa đánh dấu (R6 còn mở) |

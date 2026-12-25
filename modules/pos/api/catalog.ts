@@ -15,6 +15,7 @@ type Filter = { all: true } | { skus: readonly string[] } | { q: string; limit: 
 
 // [2026-12-24 02:50 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: Core cũ (chưa có 0269) / module chưa chạy lại "module migrate" (chưa được cấp
 //   bizcity_read.unit_names) → như cũ: mọi ĐVT allowDecimal = false, phiên bản danh mục không tính ĐVT (đóng góp)
+// [2026-12-25 10:06 AM Võ Hoàng] NGHIEM-THU — NT-DM-033: đổi số migration 0269 → 0273 (dev đã dùng 0269, Võ Hoàng chốt 25/12) (đóng góp)
 export async function canReadUnitFlags(tx: Tx): Promise<boolean> {
   const r = (await sql<{ ok: boolean }>`
     SELECT CASE WHEN to_regclass('bizcity_read.unit_names') IS NULL

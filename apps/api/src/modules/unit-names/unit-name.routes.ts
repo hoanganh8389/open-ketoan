@@ -31,7 +31,8 @@ const nameSchema = z.string().transform((s) => s.replace(/\s+/g, ' ').trim())
 const bodySchema = z.object({ name: nameSchema, note: z.string().trim().max(300).default(''), isActive: z.boolean().default(true), allowDecimal: z.boolean().optional() });
 const patchSchema = z.object({ name: nameSchema.optional(), note: z.string().trim().max(300).optional(), isActive: z.boolean().optional(), allowDecimal: z.boolean().optional() });
 
-/** ĐVT đo lường mặc định cho bán số lẻ — trùng hàm CSDL unit_names_decimal_default (0269). */
+/** ĐVT đo lường mặc định cho bán số lẻ — trùng hàm CSDL unit_names_decimal_default (0273). */
+// [2026-12-25 10:06 AM Võ Hoàng] NGHIEM-THU — NT-DM-033: đổi số migration 0269 → 0273 (dev đã dùng 0269, Võ Hoàng chốt 25/12) (đóng góp)
 export const DECIMAL_UNIT_DEFAULTS = ['kg', 'kilogam', 'lít', 'lit', 'l', 'mét', 'met', 'm', 'gam', 'gram', 'g'] as const;
 export const decimalDefault = (name: string) => (DECIMAL_UNIT_DEFAULTS as readonly string[]).includes(name.toLowerCase().replace(/ /g, ''));
 
