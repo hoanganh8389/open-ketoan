@@ -57,7 +57,9 @@
 |---|---|---|---|---|
 | L1-14 | Bổ sung ca vào Trust Silk về quyền: từ chối nêu đúng bước, uỷ quyền hết giờ, quyền lúc ký | L1-02, L1-05 | L1-C15 | ✅ |
 
-## F. Nâng cấp OpenSilk dùng chung · chưa có tỷ trọng
+## F. Nâng cấp OpenSilk dùng chung · 3%
+
+<!-- [2026-12-25 10:05 AM Johnny Chu - Chu Hoàng Anh] LANE1-TY-TRONG-F — chủ giao tỷ trọng 3% cho nhóm F (25/12); lane 1 thành 16% dự án -->
 
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|

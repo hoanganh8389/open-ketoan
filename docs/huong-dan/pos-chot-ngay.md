@@ -13,7 +13,7 @@ Menu **Bán hàng** → **Bán lẻ máy POS** → **Chốt ngày**. Xem cần q
 
 ## Danh sách ngày
 - Lọc **Kỳ** và **Chi nhánh** trên thanh công cụ.
-- Mỗi dòng một cửa hàng × ngày: **Trạng thái** (Chưa chốt · Còn lỗi · Đã chốt), số chứng từ **Chờ ghi**, **Lỗi**, **Đã ghi**, **Huỷ** (huỷ khi còn chờ — không phát sinh bút toán), **Doanh thu**, người chốt, lúc chốt.
+- Mỗi dòng một cửa hàng × ngày: **Trạng thái** (Chưa chốt · Còn lỗi · Chờ kế toán ghi sổ · Đã chốt), số chứng từ **Chờ ghi**, **Lỗi**, **Chờ kế toán** (đã chuyển kế toán, chưa có bút toán), **Đã ghi** (kế toán đã ghi sổ), **Huỷ** (huỷ khi còn chờ — không phát sinh bút toán), **Doanh thu**, người chốt, lúc chốt.
 - Ô số phía trên: số ngày chưa chốt, còn lỗi, đã chốt.
 
 ## Chốt một ngày
@@ -22,7 +22,9 @@ Menu **Bán hàng** → **Bán lẻ máy POS** → **Chốt ngày**. Xem cần q
    - **Chặn** (đỏ — phải xử lý trước): còn ca chưa đóng; còn ngày trước chưa chốt.
    - **Cảnh báo** (vàng — vẫn chốt được): đơn mất mạng chờ duyệt, hoá đơn chưa phát hành, chứng từ lỗi lần chốt trước.
 3. Gõ ghi chú nếu cần, bấm **Chốt ngày (N chứng từ)**. Phần mềm nộp sổ từng chứng từ theo thứ tự lập (đơn trước, trả sau).
-4. Kết quả báo số chứng từ đã ghi sổ và số lỗi. Chứng từ lỗi xem ở cột **Lỗi / lý do huỷ**, **Người lập** là người sửa; sửa xong bấm chốt lại ngày đó.
+4. Kết quả báo riêng số chứng từ **đã ghi sổ** và số **đã chuyển kế toán, chờ ghi sổ**, cùng số lỗi. Đơn vị để chế độ chờ duyệt (mặc định) thì chứng từ nằm ở ACC14 chờ kế toán ghi; ngày đó hiện **Chờ kế toán ghi sổ**, không phải chốt lại. <!-- [2026-12-24 05:05 PM Võ Hoàng] STORE-DAY-RT — bước 1 (D-SDRT-7): trạng thái "Đã chuyển kế toán, chờ ghi sổ", tách số đã ghi / chờ ghi, huỷ khi chứng từ chờ ở kế toán (đóng góp) -->
+   Chứng từ lỗi xem ở cột **Lỗi / lý do huỷ**, **Người lập** là người sửa; sửa xong bấm chốt lại ngày đó.
+5. Kế toán ghi sổ ở ACC14 (thẻ **Chờ Store Day** hoặc Chờ định khoản): lần mở màn kế tiếp, chứng từ thành **Đã ghi sổ**, biên bản ngày cộng số đã ghi; hết chứng từ chờ thì ngày thành **Đã chốt**. Tồn bán hàng không trừ thêm. Kế toán **huỷ** chứng từ ở ACC14: máy bán không tự huỷ bill, cột Lỗi ghi "Kế toán đã huỷ ở ACC14" để cửa hàng và kế toán xử lý. <!-- [2026-12-25 08:27 AM Võ Hoàng] BH31 — bước 3: đồng bộ sau khi kế toán ghi / huỷ ở ACC14 (đóng góp) -->
 
 ## Lưu ý
 - Ngày đã chốt không mở lại; sai sót sau chốt sửa bằng phiếu điều chỉnh.
