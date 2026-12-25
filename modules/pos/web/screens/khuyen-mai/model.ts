@@ -33,8 +33,9 @@ export type Form = {
   kind: PromoKind;
   key: string; reason: string; effectiveFrom: string; branchCodes: string[];
   validFrom: string; validTo: string; priority: number; exclusive: boolean;
-  /** Trần NĐ81 (% tiền dòng); trống = mặc định 50; `noCap` = miễn trần (người khai chịu trách nhiệm). */
-  legalCapPct: string; noCap: boolean;
+  // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144 (chốt 25/12): bỏ trần 50 % mặc định — form luôn ghi rõ: trống = null (không trần), số = trần đó (đóng góp)
+  /** Trần khuyến mại (% tiền dòng); trống = không giới hạn (ghi legalCapPct null). */
+  legalCapPct: string;
   weekdays: number[]; timeFrom: string; timeTo: string; minOrderAmount: string; couponCodes: string; birthdayMonth: boolean; memberLevels: string;
   // [2026-11-27 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-049 (K9): sinh nhật theo ngày / tuần / tháng, loại đơn (đóng góp)
   /** '' = không theo sinh nhật; month = tháng sinh (ô birthdayMonth cũ); week / day = tuần / đúng ngày sinh. */
@@ -101,7 +102,7 @@ export function parsePriceLines(text: string): { lines: PriceLineForm[]; problem
 
 export function emptyForm(kind: PromoKind, today: string): Form {
   return {
-    kind, key: '', reason: '', effectiveFrom: today, branchCodes: [], validFrom: today, validTo: '', priority: 0, exclusive: false, legalCapPct: '', noCap: false,
+    kind, key: '', reason: '', effectiveFrom: today, branchCodes: [], validFrom: today, validTo: '', priority: 0, exclusive: false, legalCapPct: '',
     weekdays: [], timeFrom: '', timeTo: '', minOrderAmount: '', couponCodes: '', birthdayMonth: false, memberLevels: '', birthdayScope: '', orderTypes: [],
     skus: '', basis: 'qty', tiers: [{ min: '', mode: 'pct', value: '' }], orderTiers: [{ minOrder: '', mode: 'pct', value: '', maxDiscount: '' }],
     giftTiers: [{ minOrder: '', gifts: '' }], items: [{ sku: '', qty: '1' }], comboMode: 'comboPrice', comboValue: '', maxCombos: '',
@@ -154,8 +155,7 @@ export function toParams(f: Form): { params: Params; problems: string[] } {
   if (f.kind !== 'buy_x_get_y') {
     common.priority = f.priority || 0;
     common.exclusive = f.exclusive;
-    if (f.noCap) common.legalCapPct = null;
-    else if (f.legalCapPct.trim()) common.legalCapPct = need(num(f.legalCapPct), 'Trần khuyến mại (%)');
+    common.legalCapPct = f.legalCapPct.trim() ? need(num(f.legalCapPct), 'Trần khuyến mại (%)') : null;
     const c: Params = {};
     if (f.weekdays.length) c.weekdays = [...f.weekdays].sort();
     if (f.timeFrom) c.timeFrom = f.timeFrom;
@@ -295,7 +295,7 @@ export function fromParams(contract: string, p: Params, meta: { key: string; bra
   const c = (p.conditions ?? {}) as Record<string, unknown>;
   Object.assign(f, {
     key: meta.key, branchCodes: meta.branchCodes ?? [], validFrom: s(p.validFrom), validTo: s(p.validTo), priority: Number(p.priority ?? 0), exclusive: Boolean(p.exclusive),
-    noCap: p.legalCapPct === null, legalCapPct: p.legalCapPct === null || p.legalCapPct === undefined ? '' : s(p.legalCapPct),
+    legalCapPct: s(p.legalCapPct),
     weekdays: (c.weekdays as number[] | undefined) ?? [], timeFrom: s(c.timeFrom), timeTo: s(c.timeTo), minOrderAmount: s(c.minOrderAmount),
     couponCodes: ((c.couponCodes as string[] | undefined) ?? []).join(', '), birthdayMonth: false, memberLevels: ((c.memberLevels as string[] | undefined) ?? []).join(', '),
     birthdayScope: (c.birthdayScope as Form['birthdayScope'] | undefined) ?? (c.birthdayMonth ? 'month' : ''), orderTypes: (c.orderTypes as Form['orderTypes'] | undefined) ?? [],
