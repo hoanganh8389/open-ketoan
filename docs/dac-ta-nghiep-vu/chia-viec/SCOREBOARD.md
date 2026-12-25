@@ -8,7 +8,7 @@
 
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / mô hình / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
-| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **95,1** | 16 / 19 | 3 | 15 / 1 / 0 / 10 | — | Ghi xong nhưng ca chưa đạt: L1-16, L1-17 |
+| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **85,9** | 16 / 19 | 3 | 15 / 1 / 0 / 10 | — | Ghi xong nhưng ca chưa đạt: L1-16, L1-17 |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **59,3** | 9 / 15 | 4 | 6 / 0 / 4 / 2 | L2-02 | Ghi xong nhưng ca chưa đạt: BL-20, BL-21, BL-22, BL-23, BL-26 |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **80,5** | 10 / 12 | 1 | 22 / 2 / 0 / 5 | — | Ghi xong nhưng ca chưa đạt: BL-18 |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **50,3** | 7 / 11 | 1 | 10 / 0 / 3 / 13 | BL-16 | Ghi xong nhưng ca chưa đạt: BL-14, BL-17, BL-08, BL-01 |
@@ -25,7 +25,7 @@ Làm trước những việc ở đầu bảng.
 
 ## Lane 1 · hoanganh8389: nền dùng chung
 
-Điểm lane tính theo tỷ trọng đã giao (13% dự án); đóng góp hiện tại 12,4% dự án. Nhóm chưa có tỷ trọng không vào điểm.
+Điểm lane tính theo tỷ trọng đã giao (16% dự án); đóng góp hiện tại 13,7% dự án. Nhóm chưa có tỷ trọng không vào điểm.
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
@@ -34,7 +34,7 @@ Làm trước những việc ở đầu bảng.
 | C. Vòng đời xử lý ngoại lệ | 2% | 100 | 1 / 1 | 1 / 1 |
 | D. Hợp đồng, migration, tương thích | 2% | 68 | 3 / 5 | 3 / 5 |
 | E. Trust Framework bổ sung | 1% | 100 | 1 / 1 | 1 / 1 |
-| F. Nâng cấp OpenSilk dùng chung | chưa có tỷ trọng | 45,9 | 3 / 4 | 2 / 11 |
+| F. Nâng cấp OpenSilk dùng chung | 3% | 45,9 | 3 / 4 | 2 / 11 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -207,7 +207,6 @@ Làm trước những việc ở đầu bảng.
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-24 04:42 PM | 95,1 | 89,3 | 84,7 | 55,9 |
 | 2026-12-24 05:20 PM | 95,1 | 89,3 | 82,6 | 55,9 |
 | 2026-12-24 05:35 PM | 95,1 | 89,3 | 82,6 | 60,1 |
 | 2026-12-24 05:42 PM | 95,1 | 89,3 | 82,6 | 61,9 |
@@ -217,3 +216,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-24 06:10 PM | 95,1 | 59,3 | 80,5 | 50,3 |
 | 2026-12-24 11:42 PM | 95,1 | 59,3 | 80,5 | 50,3 |
 | 2026-12-24 11:49 PM | 95,1 | 59,3 | 80,5 | 50,3 |
+| 2026-12-25 11:08 AM | 85,9 | 59,3 | 80,5 | 50,3 |
