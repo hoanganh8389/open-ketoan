@@ -20,6 +20,9 @@ import { boChu } from './i18n/chu';
 import { GocNgonNgu, ngonNguDaChon } from './i18n/ngonNgu';
 // [2026-12-23 10:20 AM Võ Hoàng] H2 — H2-1 + H2-2: phiên làm việc của lõi; đổi người / chi nhánh / ghế thì huỷ yêu cầu cũ và xoá bộ nhớ đệm (cờ tắt VITE_TAT_PHIEN_LAM_VIEC) (đóng góp)
 import { GanPhienLamViec } from './lib/gan-phien-lam-viec';
+// [2026-12-23 10:55 PM Võ Hoàng] H2 — ví dụ phiên làm việc cho lane 3 / lane 4: chỉ bản dev và khi bật khoá máy `ketoan.vi-du-phien`; tải lười, bản sản xuất không có (đóng góp)
+import { viDuPhienBat } from './features/vi-du-phien/bat';
+const ViDuPhienDev = lazy(() => import('./features/vi-du-phien/ViDuPhienDev'));
 
 // [2026-12-24 11:20 AM kiennt] NT-HT-007 — GĐ1: app cửa hàng trên điện thoại /m (khung riêng, nạp khi mở /m — bản máy tính không nạp thêm) (đóng góp)
 const DiDongApp = lazy(() => import('./features/di-dong/DiDongApp').then((m) => ({ default: m.DiDongApp })));
@@ -61,6 +64,7 @@ export function App() {
                 <Route path="/m/*" element={<Suspense fallback={<Loading />}><DiDongApp /></Suspense>} />
                 <Route path="/*" element={<Protected />} />
               </Routes>
+              {viDuPhienBat() && <Suspense fallback={null}><ViDuPhienDev /></Suspense>}
             </BrowserRouter>
           </GocNgonNgu>
         </AuthProvider>

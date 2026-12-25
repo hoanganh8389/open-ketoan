@@ -22,6 +22,8 @@ import { useWorkBranchName } from '@/components/ChiNhanhLamViec';
 import { ErrorBox, Loading } from '@/components/ui';
 import { GonIcon } from '../../layout/SideNav';
 import { groupHome } from '../../layout/menu-gon';
+// [2026-12-25 10:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-147: màn có công tắc tính năng đang tắt không hiện ở Bàn làm việc (đóng góp)
+import { useManTatTheoCongTac } from '../../layout/useAppMenu';
 import { quyenTai } from '@/lib/ghe';
 import { ROLE_LABELS, type Role } from '@ketoan/contracts';
 import { AREAS, SCREENS, viewPermission, type Screen } from '@/screens';
@@ -44,14 +46,15 @@ export function BanLamViecPage() {
   const { name: tenCn } = useWorkBranchName();
   const ban = useBanLamViec(cn);
   // Nhóm menu có màn tôi được xem ở chi nhánh đang làm (chỗ chính + chỗ hiện thêm).
+  const tat = useManTatTheoCongTac();
   const phanHe = useMemo((): PhanHeDto[] => {
     if (!user) return [];
     const co = quyenTai({ permissions: user.permissions, theoChiNhanh: user.theoChiNhanh, camTheoChiNhanh: user.camTheoChiNhanh }, cn);
-    const duoc = SCREENS.filter((s) => s.status !== 'off-menu' && (!viewPermission(s) || co(viewPermission(s)!)));
+    const duoc = SCREENS.filter((s) => s.status !== 'off-menu' && !tat.has(s.path) && (!viewPermission(s) || co(viewPermission(s)!)));
     return AREAS.map((p) => ({ key: p.key, ten: p.name, icon: p.icon, moTa: p.description,
       chucNang: duoc.filter((s) => s.area === p.key || s.alsoIn?.some((x) => x.area === p.key)).map((s) => ({ ...s, chinh: s.area === p.key })) }))
       .filter((p) => p.chucNang.length);
-  }, [user, cn]);
+  }, [user, cn, tat]);
   const dangLam = useQuery({ queryKey: ['my-drafts', cn], queryFn: () => api.get<DangLamDto[]>('/api/v1/documents/my-drafts', cn ? { branch: cn } : {}), staleTime: 60_000 });
   const lamMoi = () => { ban.lamMoi(); void dangLam.refetch(); };
   const homNay = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
