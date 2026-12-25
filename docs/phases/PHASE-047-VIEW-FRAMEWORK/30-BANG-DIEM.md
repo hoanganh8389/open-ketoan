@@ -384,3 +384,22 @@ S047-45 xong cả bốn đợt. Việc lấy ý từ đây: sửa giao diện l�
 | Kiểm (LOCAL_ONLY) | `ui-modal.test.tsx` 7/7 · web vitest 260/263 (3 đỏ có sẵn trên `dev`) · web tsc · vite build · `kiem-chuan.sh` ĐẠT · i18n mới = `dev` · hook pre-push ĐẠT |
 
 Còn của S047-48: đợt 2 chuyển `Modal` sang lõi (sau khi lõi phát hành VFER-027/028), `Field` / `NumInput` / `Money` / `NgayInput` (lõi đã có `form-kit`, `DateInput`), `hoiNhap(toiThieu)` khi có VFER-026.
+
+### 4.16 S047-52 — đo Framework Adoption (bốn chỉ số SUC-08, 23/12) <!-- [2026-12-23 02:07 PM Võ Hoàng] S047-52 — số đo đầu tiên bốn chỉ số SUC-08, ghi bằng Evidence Ledger của lõi; nấc luật LINT-006 chưa làm (đóng góp) -->
+
+Định nghĩa: open-silk PHASE-008 [20-BASELINE §6](https://github.com/hoanganh8389/open-silk/blob/main/docs/phases/PHASE-008-SILK-UI-CONSOLIDATION/20-BASELINE.md). Lệnh: `node scripts/view-framework/do-view-framework.mjs --adoption [--json]` (sơ đồ năng lực ở `scripts/view-framework/framework-adoption.mjs`, theo [10 §1–§8](https://github.com/hoanganh8389/open-silk/blob/main/docs/phases/PHASE-008-SILK-UI-CONSOLIDATION/10-CAPABILITY-MAP.md)). Đo trên nhánh local từ `dev` `6bc5c4b31` (commit đo `5e1242e4b`), `@bizcity/web-shell` 0.9.11. LOCAL_ONLY, chỉ báo, không chặn. Đọc mẫu chữ, không phân tích cú pháp.
+
+| Chỉ số | Mốc gốc (20 §6, 15/12, `main` `e950e3cb6`) | 23/12 | Cách đếm |
+|---|---|---|---|
+| Độ phủ dùng lại | NOT MEASURED | **24,9 %** (461 / 1 849 chỗ dùng); kể cả bộ chuyển dày 40,3 % | chỗ dùng = tệp tiêu thụ × ký hiệu chung (không tính tệp khung, `components/`, `lib/`, ui-kit, test); lõi = import thẳng `@bizcity/web-shell/*` hoặc ký hiệu app mà thân đi tới lõi và ≤ 40 dòng mã |
+| Bản trùng chung | 8 nhóm có bản riêng | **7 nhóm**, 28 hiện thực (21 ký hiệu tự làm + 7 bản thứ hai cùng tên) | GRID hết bản riêng (S047-45); còn LIST, FILTER, DIALOG, LOCALE, DOCUMENT, SHELL, REPORT |
+| Độ lệch bản chép | NOT MEASURED | **2 919 dòng** (+1 673 / −1 246) trên 38 tệp từ mốc `6946286b4` (08/12) | `git diff --numstat` trên `DataGrid.tsx`, `ui.tsx`, `NgayInput.tsx`, `lib/format.ts`, `filters.tsx`, `layout/`; bỏ tệp test; dòng xoá tách riêng (đổi sang bộ chuyển cũng là đổi) |
+| Độ nặng adapter | NOT MEASURED | **34 tệp, 3 415 dòng mã, 182 trách nhiệm** | tệp facade (`packages/ui-kit/src`, `uiKitHost.ts`) + tệp khung chạm lõi; trách nhiệm = `export` tự định nghĩa |
+
+Theo nhóm (phủ / kể cả dày): GRID 100 / 100 · LIST 28,9 / 63,5 · FILTER 18,9 / 18,9 · DIALOG 9 / 94,5 (`Modal` chạm `form-kit` nhưng thân 80 dòng ⇒ dày) · LOCALE 0 · DOCUMENT 0 · SHELL 0 / 1,4 · REPORT 0.
+
+Bằng chứng (Evidence Ledger, `.bizcity/evidence` cục bộ): lượt đo `20261223T070736578Z-48770b0579700139` PASS (`--kind acceptance --name s047-52-adoption`), test S047-52 `20261223T070749402Z-d4e61469a611b5a0` PASS (14 / 14 ca `node --test`).
+
+Giới hạn: ngưỡng "bộ chuyển mỏng" 40 dòng là đề xuất đo, chưa phải luật; bảng in cả số kể cả bộ chuyển dày. `FilterLayout` tính mỏng vì ô chi nhánh đi qua `ScopePanel` (S047-47), phần còn lại của khung lọc vẫn của app. Số chưa cộng vào điểm tổng §1.
+
+**Chưa làm:** nâng nấc luật LINT-006 (`no-silent-copy-drift`, bizcity_lint@1) — chờ S047-44 lên `dev` và có repo thứ hai dùng luật.

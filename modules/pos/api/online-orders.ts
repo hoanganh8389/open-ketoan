@@ -256,6 +256,7 @@ export async function onlineDetail(tx: Tx, ref: string) {
 export type ListFilter = OnlineStatus | 'open' | 'attention' | 'any';
 
 export async function listOnline(tx: Tx, branch: string, filter: ListFilter, q?: string) {
+  // [2026-12-23 11:02 PM Võ Hoàng] NGHIEM-THU — chốt 23/12 mục 3: tìm đơn online theo cả tên / mã hàng trên dòng đơn (đóng góp)
   const like = q?.trim() ? `%${q.trim()}%` : null;
   const where = filter === 'any' ? sql``
     : filter === 'open' ? sql`AND o.status IN ('new', 'confirmed', 'shipping')`
@@ -264,7 +265,8 @@ export async function listOnline(tx: Tx, branch: string, filter: ListFilter, q?:
         : sql`AND o.status = ${filter}`;
   const rows = (await sql<Row>`${SELECT}
     WHERE o.branch_code = ${branch} ${where}
-      ${like ? sql`AND (o.code ILIKE ${like} OR o.phone ILIKE ${like} OR o.customer_name ILIKE ${like} OR o.external_ref ILIKE ${like})` : sql``}
+      ${like ? sql`AND (o.code ILIKE ${like} OR o.phone ILIKE ${like} OR o.customer_name ILIKE ${like} OR o.external_ref ILIKE ${like}
+        OR EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(o.lines, '[]'::jsonb)) l WHERE l->>'sku' ILIKE ${like} OR l->>'name' ILIKE ${like}))` : sql``}
     ORDER BY o.created_at ${filter === 'open' || filter === 'new' ? sql`ASC` : sql`DESC`} LIMIT 300`.execute(tx)).rows;
   const c = (await sql<{ s_new: string; s_confirmed: string; s_shipping: string; requests: string; complaints: string }>`
     SELECT count(*) FILTER (WHERE status = 'new') AS s_new, count(*) FILTER (WHERE status = 'confirmed') AS s_confirmed,

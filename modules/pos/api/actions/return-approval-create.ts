@@ -13,6 +13,8 @@ export default defineAction({
   input: approvalRequestSchema,
   output: z.record(z.string(), z.unknown()),
   expose: { http: { method: 'POST', path: '/return-approvals', status: 201 }, mcp: false, ai: 'deny' },
+  // [2026-12-23 10:00 AM Võ Hoàng] SEC-08 — bản ghi của chi nhánh ngoài phạm vi phiên → 403 BRANCH_OUT_OF_SCOPE (lõi kiểm trước handler) (đóng góp)
+  branchOf: async (_ctx, i) => i.branchCode ?? null,
   evidence: { objectType: 'pos.return-approval', objectId: (input) => input.id },
   handler: async (ctx, input) => submitApproval(ctx, input),
 });
