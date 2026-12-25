@@ -60,6 +60,7 @@ Lưu ý: trường `coreCommit` của biên nhận ghi commit **nơi công cụ 
 | c911 (22/12) | main `426c3e8c` | 0.9.9 | 89 |
 | c911b (23/12) | main `426c3e8c` + nâng lõi | 0.9.11 | 90 (hai tệp thêm hỏng sẵn trên cả hai bản khi chạy riêng, nghi phụ thuộc ngày) |
 | bl03 (23/12) | nhánh BL-03 trên main `5a171041` | 0.9.11 | 89 |
+| 0914 (25/12) <!-- [2026-12-25 10:27 PM Johnny Chu - Chu Hoàng Anh] L1-10 — bizcity-test 4 worker trên máy, không phải container ba phần --> | nhánh L1-13 `9bb6bfaea` (= main + phí ngân hàng) | 0.9.14 | 28 tệp / 44 ca (run `20261225T125111203Z-ae38169fb03ebd7f`); main lõi 0.9.13 trước đó 32 tệp / 47 ca |
 
 Ba tệp **mới đỏ trên main** giữa `426c3e8c` và `5a171041` (đo trên image của chính `5a171041`, không do BL-03):
 
@@ -70,6 +71,20 @@ Ba tệp **mới đỏ trên main** giữa `426c3e8c` và `5a171041` (đo trên 
 | `apps/api/test/kich-ban.test.ts` | đọc tệp menu của màn dev (apps/web/src/phan-he/dev/menu.ts) đã bị xoá | `e786e55cd` Phân quyền một nơi (Nguyễn Văn Thủy) |
 
 Danh sách đầy đủ ~89 tệp đỏ sẵn là nợ có từ trước; không quy về một PR. Khi CI chạy lại được, CI là nguồn chuẩn thay bảng này.
+
+### 4.1 Phân loại 28 tệp đỏ trên lõi 0.9.14 <!-- [2026-12-25 10:27 PM Johnny Chu - Chu Hoàng Anh] L1-10 — phân loại theo lỗi đầu tiên của từng ca, chạy lại trên main `20c9bcafd` -->
+
+**Lane 1 sửa (L1-10-DO):** `stab-inherit-si02` (action có ghế bị cổng ghế WS-NO-SEAT chặn; `core:signed-in` không phải quyền để cấp, phía bị từ chối là khoá API; `tools/stab-inherit.mjs --fake-regression` đổi điểm vá theo câu kiểm quyền mới của lõi) · `sdk-modules.contract` C-4 (mẫu truy vấn `pos.chot-ngay.detail`) · `bl-30-cong-ghi-so` (L1-C23, #2755).
+
+**Bàn giao HT12-CHUAN (Nguyễn Văn Thủy, đang giữ tệp):**
+
+| Tệp test | Lỗi | Tệp cần sửa |
+|---|---|---|
+| `module-manifests` | `ke-toan.combined-report.prepare/submit/approve/return` đã đăng ký nhưng chưa khai trong manifest | `apps/api/src/phan-he/ke-toan/bizcity.module.json` |
+| `authz-manifest` | `bizcity.authz.json` lệch sổ đăng ký (nhãn chốt ngày BH31 …) | chạy lại `UPDATE_AUTHZ=1`, commit `bizcity.authz.json` |
+| `mcp-write` | `core.queue.unassigned` (quyền `users:write`) mở cho trợ lý (`mcp: true, ai: 'read'`), trái CONF-MCP-5 | `apps/api/src/modules/system/queue.routes.ts`: `mcp: false` |
+
+**Nghiệp vụ, các lane sở hữu phân hệ xem:** giá vốn tách khỏi phiếu bán sang phiếu giá vốn (`auto-push`, `ledger-flow`, `ledger-vouchers`, `inventory`, `nt-bh-004`, `nt-bh-019`, `posting-modes`, `payment-documents`, `ledger-links`) · tiền tố số phiếu đổi BC→NTTK, BN→UNC (`closing`) · sửa / huỷ phiếu nay trả 409 (`voucher`, `signatures`, `edit-permission`, `period-locks`) · `vai-tro-don-vi-api` (5 ca: confirmPassword cho quyền rủi ro cao, F1, so song song) · `phase-031-purchase-contracts` (tham số `purchase.trade_support@1`) · `nt-bh-079`, `phong-ban-theo-shop` (thêm một dòng `null`) · `bieu-do-ban-hang` · `db-rules`, `dinh-danh-canh-cua` (bảng mới thiếu giải thích / định danh) · `kich-ban` (§4 trên).
 
 ## 5. Sao lưu, khôi phục, lùi lõi <!-- [2026-12-24 02:23 PM Johnny Chu - Chu Hoàng Anh] G0 — diễn tập 24/12 -->
 
