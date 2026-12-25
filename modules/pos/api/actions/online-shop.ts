@@ -7,9 +7,10 @@
 import { defineAction, sql, z, type ActionContext } from '@bizcity/module-sdk';
 import {
   CANCEL_KINDS, COMPLAINT_KINDS, COMPLAINT_STATUSES, addComplaint, addNote, cancelOnline, getFile, getOnline, onlineDetail, onlinePatchSchema,
-  rescheduleOnline, resolveRequest, setOnlineStatus, updateComplaint, updateOnline,
+  markSeen, rescheduleOnline, resolveRequest, setOnlineStatus, updateComplaint, updateOnline,
 } from '../online-orders.js';
 import { allowedBranch } from '../sales-report.js';
+import { seatReaches } from './online-browse.js';
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 const out = z.record(z.string(), z.unknown());
@@ -125,6 +126,16 @@ export const onlineReschedule = defineAction({
   handler: async (ctx, { id, at, note }) => emitUpdated(ctx, await ctx.data.module(async (tx) => { await own(ctx, tx, id); await rescheduleOnline(tx, ctx, id, at, note); return onlineDetail(tx, id); })),
 });
 
+// [2026-12-25 09:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-145: máy bán mở chi tiết đơn → đánh dấu đã xem phản hồi của khách (đóng góp)
+export const onlineSeen = defineAction({
+  id: 'pos.online.seen', title: 'Đơn online: đã xem phản hồi của khách (máy bán mở chi tiết)', tags: ['Máy bán POS'],
+  permission: 'pos:sell', effect: 'write', seat: 'optional', sideEffects: ['documents'], idempotency: 'natural',
+  errors: ['VALIDATION_ERROR', 'FORBIDDEN', 'NOT_FOUND', 'CONFLICT'],
+  input: z.object({ id: idIn }), output: out,
+  expose: { http: { method: 'POST', path: '/online-orders/:id/seen' }, mcp: false, ai: 'deny' },
+  handler: async (ctx, { id }) => { await seatReaches(ctx, 'pos:sell'); return ctx.data.module(async (tx) => { await own(ctx, tx, id); return markSeen(tx, id); }); },
+});
+
 export const onlineFile = defineAction({
   id: 'pos.online.file', title: 'Ảnh kèm đơn online (base64)', tags: ['Máy bán POS'],
   permission: 'pos:sell', effect: 'read', idempotency: 'none', errors: ['FORBIDDEN', 'NOT_FOUND'],
@@ -133,4 +144,4 @@ export const onlineFile = defineAction({
   handler: async (ctx, { id, fileId }) => ctx.data.module(async (tx) => { const o = await own(ctx, tx, id); return getFile(tx, o.id, fileId); }),
 });
 
-export default [onlineGet, onlineStatus, onlineCancel, onlineUpdate, onlineNotice, onlineComplaintCreate, onlineComplaintUpdate, onlineRequestResolve, onlineReschedule, onlineFile];
+export default [onlineGet, onlineStatus, onlineCancel, onlineUpdate, onlineNotice, onlineComplaintCreate, onlineComplaintUpdate, onlineRequestResolve, onlineReschedule, onlineFile, onlineSeen];

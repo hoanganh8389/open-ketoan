@@ -55,6 +55,9 @@ export interface Screen {
   menuPath?: string;
   /** Mở được nhưng không liệt kê ở menu. */
   hidden?: boolean;
+  // [2026-12-25 10:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-147: màn đi theo công tắc tính năng (đóng góp)
+  /** Khoá cài đặt bật / tắt (boolean) của tính năng: giá trị khác true ⇒ màn không có ở menu, ô tìm màn, Bàn làm việc (layout/useAppMenu.ts). */
+  feature?: string;
   alsoIn?: Placement[];
   status: ScreenStatus;
   /** Cố ý không gác Xem: ai đăng nhập cũng thấy. */

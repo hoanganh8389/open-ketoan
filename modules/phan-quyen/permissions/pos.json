@@ -54,7 +54,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Võ Hoàng"
       },
       "permissions": [
         {
@@ -62,6 +62,15 @@
           "action": "online",
           "label": "Bot bán hàng online (khoá API riêng, NT-BH-109): đọc tồn / giá / CTKM của cửa hàng, đẩy đơn online chờ vào máy bán — không bán, không ghi sổ",
           "risk": "low"
+        },
+        {
+          "key": "pos:online-order-assign",
+          "action": "assign",
+          "label": "Chia đơn online cho cửa hàng (người điều phối, NT-BH-147): xem hàng Chờ chia ở BH30, chia / chuyển cửa hàng — kèm pos:report để mở BH30",
+          "risk": "low",
+          "roles": [
+            "owner"
+          ]
         }
       ]
     },
