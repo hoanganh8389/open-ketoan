@@ -77,6 +77,8 @@ export type PromoDiscountV2 = PromoDiscount & { lots?: LotPart[] };
 export interface PromoContextV2 extends PromoContext {
   /** Mã quà đã chọn cho chương trình này (buy_x_get_y@2). */
   giftChoice?: string[];
+  /** NT-BH-144 (B3): tên + ĐVT gốc của mã trong danh mục — bộ tính điền cho combo@2 để in lý do "Thiếu 0,02 kg Thịt ba chỉ". Vắng = in mã. */
+  itemNames?: Record<string, { name: string; unit?: string }>;
 }
 export interface PromoInputV2 { lines: PromoLineV2[]; context?: PromoContextV2 }
 export interface GiftOut { sku: string; itemId?: string; qty: number }
@@ -99,6 +101,8 @@ export interface PromoOutputV2 {
   blocked?: string;
   indeterminate?: true;
   pendingChoice?: PendingChoice;
+  /** Khuôn tự kẹp trần NĐ81 (combo@2: theo cả bộ) — Core không kẹp thêm theo dòng. */
+  selfCapped?: true;
   detail?: Record<string, unknown>;
 }
 
@@ -1000,6 +1004,8 @@ const bundleItem = z.object({
 }).strict();
 export const comboV2Params = z.object({
   ...common,
+  /** Chốt 25/12 (B5): combo giá cố định mặc định ÁP RIÊNG — dòng đã vào bộ thì chương trình tính sau không giảm chồng (khách trả đúng giá bộ). */
+  exclusive: z.boolean().default(true),
   bundles: z.array(z.object({
     /** Mã bộ, duy nhất trong chương trình (định danh combo = mã chương trình + mã bộ, R-COMBO-2). */
     code: z.string().trim().min(1).max(32),
@@ -1017,6 +1023,17 @@ export type ComboV2Params = z.infer<typeof comboV2Params>;
 /** Số lượng của thành phần quy về đơn vị nhỏ nhất. */
 const baseQty = (i: { qty: number; unit?: { ratio: number } }) => r4(i.qty * (i.unit?.ratio ?? 1));
 const qtyText = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 4 });
+// [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144 (chốt 25/12 B3): lý do "Thiếu 0,02 kg Thịt ba chỉ để thành bộ …" — tên + ĐVT từ danh mục (bộ tính điền
+// `context.itemNames`), thiếu thì in mã; ĐVT = ĐVT khai ở thành phần, vắng = ĐVT gốc của mặt hàng. Cùng chốt: B2 discounts[].qty = SL thuộc bộ; B4 explain giữ
+// lý do bộ chưa thành; B5 mặc định áp riêng + trần NĐ81 theo cả bộ (selfCapped). Sửa tệp có chữ ký kiến trúc: Võ Hoàng đóng dấu giao quyền (đóng góp)
+const nameText = (t: { sku: string }, ctx: PromoContextV2 | undefined) => ctx?.itemNames?.[t.sku]?.name?.trim() || t.sku;
+const unitText = (t: { sku: string; unit?: { name: string } }, ctx: PromoContextV2 | undefined) =>
+  (t.unit?.name ?? ctx?.itemNames?.[t.sku]?.unit ?? '').trim().toLocaleLowerCase('vi-VN');
+/** Một bộ đã áp (detail.bundles[]): dòng góp hàng + SL thuộc bộ + tiền giảm chia vào dòng; `cappedFrom` = giảm theo giá bộ trước khi kẹp trần NĐ81. */
+export type ComboBundleOut = {
+  code: string; name: string; times: number; discount: number; cappedFrom?: number; capPct?: number; retail?: number; price?: number;
+  lines: { lineKey: string; qty: number; amount: number }[];
+};
 
 export function evaluateComboV2(p: ComboV2Params, input: PromoInputV2): PromoOutputV2 {
   const ctx = input.context;
@@ -1031,8 +1048,12 @@ export function evaluateComboV2(p: ComboV2Params, input: PromoInputV2): PromoOut
   const left = new Map(ls.map((l) => [l.lineKey, l.qty]));
   const perLine = new Map<string, number>();
   const used = new Map<string, number>();
-  const bundles: { code: string; name: string; times: number; discount: number; lines: { lineKey: string; qty: number }[] }[] = [];
+  const bundles: ComboBundleOut[] = [];
   const reasons: string[] = [];
+  // Bộ đã ăn hàng của mã (để lý do bộ sau nói "đã vào bộ …" thay vì chỉ "thiếu").
+  const eatenBy = new Map<string, string[]>();
+  const keyOf = (t: { sku: string; itemId?: string }) => t.itemId ?? t.sku;
+  const capPct = p.legalCapPct ?? null;
   for (const b of p.bundles) {
     const avail = (t: z.infer<typeof bundleItem>) => r4(ls.filter((l) => matches(t, l)).reduce((s, l) => s + left.get(l.lineKey)!, 0));
     let times = Math.min(...b.items.map((t) => Math.floor(avail(t) / baseQty(t) + EPS)));
@@ -1041,9 +1062,13 @@ export function evaluateComboV2(p: ComboV2Params, input: PromoInputV2): PromoOut
       if (b.items.some((t) => avail(t) > EPS)) {
         const short = b.items.filter((t) => avail(t) + EPS < baseQty(t)).map((t) => {
           const k = t.unit?.ratio ?? 1;
-          return `${qtyText(r4((baseQty(t) - avail(t)) / k))}${t.unit ? ` ${t.unit.name}` : ''} ${t.sku}`;
+          const unit = unitText(t, ctx);
+          const miss = `${qtyText(r4((baseQty(t) - avail(t)) / k))}${unit ? ` ${unit}` : ''} ${nameText(t, ctx)}`;
+          const inCart = r4(ls.filter((l) => matches(t, l)).reduce((s, l) => s + l.qty, 0));
+          const by = inCart > avail(t) + EPS ? [...new Set(eatenBy.get(keyOf(t)) ?? [])] : [];
+          return by.length ? `${miss} (đã vào bộ ${by.join(', ')})` : miss;
         });
-        reasons.push(`${b.name}: thiếu ${short.join(', ')} để thành bộ`);
+        reasons.push(`Thiếu ${short.join(', ')} để thành bộ ${b.name}`);
       }
       continue;
     }
@@ -1064,17 +1089,26 @@ export function evaluateComboV2(p: ComboV2Params, input: PromoInputV2): PromoOut
     }
     for (const x of parts.values()) x.gross = Math.round(x.qty * ls.find((l) => l.lineKey === x.lineKey)!.price!);
     const retail = [...parts.values()].reduce((s, x) => s + x.gross, 0);
-    const discount = retail - times * b.price;
-    if (discount <= 0) { reasons.push(`${b.name}: giá bộ ${vnd(b.price)} không thấp hơn giá lẻ ${vnd(Math.round(retail / times))}`); continue; }
+    const want = retail - times * b.price;
+    if (want <= 0) { reasons.push(`${b.name}: giá bộ ${vnd(b.price)} không thấp hơn giá lẻ ${vnd(Math.round(retail / times))}`); continue; }
+    // Chốt 25/12 (B5): trần NĐ81 xét trên CẢ BỘ (giá lẻ phần hàng thuộc bộ), không theo từng dòng; giảm ≤ trần thì khách trả đúng giá bộ.
+    const cap = capPct === null ? Infinity : Math.floor((retail * capPct) / 100);
+    const discount = Math.min(want, cap);
+    if (discount <= 0) { reasons.push(`${b.name}: trần khuyến mại ${capPct} % — không giảm được`); continue; }
     for (const [k, q] of take) left.set(k, r4(left.get(k)! - q));
-    for (const d of distribute(discount, [...parts.values()])) perLine.set(d.lineKey, (perLine.get(d.lineKey) ?? 0) + d.amount);
+    const shares = new Map(distribute(discount, [...parts.values()]).map((d) => [d.lineKey, d.amount]));
+    for (const [k, a] of shares) perLine.set(k, (perLine.get(k) ?? 0) + a);
     for (const x of parts.values()) used.set(x.lineKey, r4((used.get(x.lineKey) ?? 0) + x.qty));
-    bundles.push({ code: b.code, name: b.name, times, discount, lines: [...parts.values()].map((x) => ({ lineKey: x.lineKey, qty: x.qty })) });
+    for (const t of b.items) eatenBy.set(keyOf(t), [...(eatenBy.get(keyOf(t)) ?? []), b.name]);
+    bundles.push({ code: b.code, name: b.name, times, discount, ...(discount < want ? { cappedFrom: want, capPct: capPct!, retail, price: times * b.price } : {}),
+      lines: [...parts.values()].map((x) => ({ lineKey: x.lineKey, qty: x.qty, amount: shares.get(x.lineKey) ?? 0 })) });
   }
   if (!bundles.length) return empty({ blocked: reasons.join('; ') || 'chưa đủ một bộ nào', detail: { bundles: [], ...(reasons.length ? { reasons } : {}) } });
-  const discounts: PromoDiscount[] = ls.filter((l) => perLine.has(l.lineKey)).map((l) => ({ lineKey: l.lineKey, sku: l.sku, qty: l.qty, amount: perLine.get(l.lineKey)! }));
+  // Chốt 25/12 (B2): SL được giảm của dòng = phần thuộc các bộ đã áp (không phải cả dòng) — hạn mức "SL hàng được giảm" đếm theo số này.
+  const discounts: PromoDiscount[] = ls.filter((l) => perLine.has(l.lineKey)).map((l) => ({ lineKey: l.lineKey, sku: l.sku, qty: used.get(l.lineKey)!, amount: perLine.get(l.lineKey)! }));
   const total = discounts.reduce((s, d) => s + d.amount, 0);
-  return { discounts, gifts: [], total, touched: ls.filter((l) => used.has(l.lineKey)).map((l) => l.lineKey), noPrice: [], detail: { bundles, ...(reasons.length ? { reasons } : {}) } };
+  return { discounts, gifts: [], total, touched: ls.filter((l) => used.has(l.lineKey)).map((l) => l.lineKey), noPrice: [], selfCapped: true,
+    detail: { bundles, ...(reasons.length ? { reasons } : {}) } };
 }
 
 /** Bộ ca chuẩn NT-BH-144 §4: bí 60.000 / quả; thịt 360 đ / g (360.000 / kg); hành 50 đ / g. */
@@ -1085,36 +1119,69 @@ const bi = (n: number) => L('bi', 'BI-DO', n, 60_000);
 const thit = (g: number) => L('thit', 'THIT', g, 360);
 export const comboV2Vectors: V<ComboV2Params>[] = [
   { name: 'NT-BH-144 V1: 1 bí + 0,5 kg thịt → 1 bộ, giảm 40.000 (bí 10.000 · thịt 30.000)', params: combo2(), input: { lines: [bi(1), thit(500)] },
-    output: { discounts: [{ lineKey: 'bi', sku: 'BI-DO', qty: 1, amount: 10_000 }, { lineKey: 'thit', sku: 'THIT', qty: 500, amount: 30_000 }], gifts: [], total: 40_000, touched: ['bi', 'thit'], noPrice: [],
-      detail: { bundles: [{ code: 'BO-BI-THIT', name: 'Bí đỏ + thịt 500 g', times: 1, discount: 40_000, lines: [{ lineKey: 'bi', qty: 1 }, { lineKey: 'thit', qty: 500 }] }] } } },
-  { name: 'NT-BH-144 V2: 1 bí + 0,52 kg thịt → 1 bộ; 20 g thịt dư giá thường', params: combo2(), input: { lines: [bi(1), thit(520)] },
-    output: { discounts: [{ lineKey: 'bi', sku: 'BI-DO', qty: 1, amount: 10_000 }, { lineKey: 'thit', sku: 'THIT', qty: 520, amount: 30_000 }], gifts: [], total: 40_000, touched: ['bi', 'thit'], noPrice: [],
-      detail: { bundles: [{ code: 'BO-BI-THIT', name: 'Bí đỏ + thịt 500 g', times: 1, discount: 40_000, lines: [{ lineKey: 'bi', qty: 1 }, { lineKey: 'thit', qty: 500 }] }] } } },
+    output: { discounts: [{ lineKey: 'bi', sku: 'BI-DO', qty: 1, amount: 10_000 }, { lineKey: 'thit', sku: 'THIT', qty: 500, amount: 30_000 }], gifts: [], total: 40_000, touched: ['bi', 'thit'], noPrice: [], selfCapped: true,
+      detail: { bundles: [{ code: 'BO-BI-THIT', name: 'Bí đỏ + thịt 500 g', times: 1, discount: 40_000, lines: [{ lineKey: 'bi', qty: 1, amount: 10_000 }, { lineKey: 'thit', qty: 500, amount: 30_000 }] }] } } },
+  { name: 'NT-BH-144 V2: 1 bí + 0,52 kg thịt → 1 bộ; 20 g thịt dư giá thường (SL được giảm của dòng thịt = 500 g thuộc bộ)', params: combo2(), input: { lines: [bi(1), thit(520)] },
+    output: { discounts: [{ lineKey: 'bi', sku: 'BI-DO', qty: 1, amount: 10_000 }, { lineKey: 'thit', sku: 'THIT', qty: 500, amount: 30_000 }], gifts: [], total: 40_000, touched: ['bi', 'thit'], noPrice: [], selfCapped: true,
+      detail: { bundles: [{ code: 'BO-BI-THIT', name: 'Bí đỏ + thịt 500 g', times: 1, discount: 40_000, lines: [{ lineKey: 'bi', qty: 1, amount: 10_000 }, { lineKey: 'thit', qty: 500, amount: 30_000 }] }] } } },
   { name: 'NT-BH-144 V3: 1 bí + 0,48 kg thịt → không thành bộ (thiếu 20 g, không dung sai)', params: combo2(), input: { lines: [bi(1), thit(480)] },
-    output: { discounts: [], gifts: [], total: 0, touched: [], noPrice: [], blocked: 'Bí đỏ + thịt 500 g: thiếu 0,02 Kg THIT để thành bộ',
-      detail: { bundles: [], reasons: ['Bí đỏ + thịt 500 g: thiếu 0,02 Kg THIT để thành bộ'] } } },
+    output: { discounts: [], gifts: [], total: 0, touched: [], noPrice: [], blocked: 'Thiếu 0,02 kg THIT để thành bộ Bí đỏ + thịt 500 g',
+      detail: { bundles: [], reasons: ['Thiếu 0,02 kg THIT để thành bộ Bí đỏ + thịt 500 g'] } } },
   { name: 'NT-BH-144 V4: 2 bí + 1,1 kg thịt → 2 bộ, giảm 80.000', params: combo2(), input: { lines: [bi(2), thit(1100)] },
-    output: { discounts: [{ lineKey: 'bi', sku: 'BI-DO', qty: 2, amount: 20_000 }, { lineKey: 'thit', sku: 'THIT', qty: 1100, amount: 60_000 }], gifts: [], total: 80_000, touched: ['bi', 'thit'], noPrice: [],
-      detail: { bundles: [{ code: 'BO-BI-THIT', name: 'Bí đỏ + thịt 500 g', times: 2, discount: 80_000, lines: [{ lineKey: 'bi', qty: 2 }, { lineKey: 'thit', qty: 1000 }] }] } } },
-  { name: 'NT-BH-144 V5: như V4, tối đa 1 bộ / đơn → giảm 40.000', params: combo2([{ ...BI_THIT, maxTimes: 1 }]), input: { lines: [bi(2), thit(1100)] },
-    output: { discounts: [{ lineKey: 'bi', sku: 'BI-DO', qty: 2, amount: 10_000 }, { lineKey: 'thit', sku: 'THIT', qty: 1100, amount: 30_000 }], gifts: [], total: 40_000, touched: ['bi', 'thit'], noPrice: [],
-      detail: { bundles: [{ code: 'BO-BI-THIT', name: 'Bí đỏ + thịt 500 g', times: 1, discount: 40_000, lines: [{ lineKey: 'bi', qty: 1 }, { lineKey: 'thit', qty: 500 }] }] } } },
+    output: { discounts: [{ lineKey: 'bi', sku: 'BI-DO', qty: 2, amount: 20_000 }, { lineKey: 'thit', sku: 'THIT', qty: 1000, amount: 60_000 }], gifts: [], total: 80_000, touched: ['bi', 'thit'], noPrice: [], selfCapped: true,
+      detail: { bundles: [{ code: 'BO-BI-THIT', name: 'Bí đỏ + thịt 500 g', times: 2, discount: 80_000, lines: [{ lineKey: 'bi', qty: 2, amount: 20_000 }, { lineKey: 'thit', qty: 1000, amount: 60_000 }] }] } } },
+  { name: 'NT-BH-144 V5: như V4, tối đa 1 bộ / đơn → giảm 40.000; SL được giảm 1 bí + 500 g', params: combo2([{ ...BI_THIT, maxTimes: 1 }]), input: { lines: [bi(2), thit(1100)] },
+    output: { discounts: [{ lineKey: 'bi', sku: 'BI-DO', qty: 1, amount: 10_000 }, { lineKey: 'thit', sku: 'THIT', qty: 500, amount: 30_000 }], gifts: [], total: 40_000, touched: ['bi', 'thit'], noPrice: [], selfCapped: true,
+      detail: { bundles: [{ code: 'BO-BI-THIT', name: 'Bí đỏ + thịt 500 g', times: 1, discount: 40_000, lines: [{ lineKey: 'bi', qty: 1, amount: 10_000 }, { lineKey: 'thit', qty: 500, amount: 30_000 }] }] } } },
   { name: 'NT-BH-144 V6: hai bộ dùng chung bí — 2 bí + 0,5 kg thịt + 0,2 kg hành → bộ 1 giảm 40.000, bộ 2 giảm 5.000 (bí 4.286 · hành 714)',
     params: combo2([BI_THIT, BI_HANH]), input: { lines: [bi(2), thit(500), L('hanh', 'HANH', 200, 50)] },
-    output: { discounts: [{ lineKey: 'bi', sku: 'BI-DO', qty: 2, amount: 14_286 }, { lineKey: 'thit', sku: 'THIT', qty: 500, amount: 30_000 }, { lineKey: 'hanh', sku: 'HANH', qty: 200, amount: 714 }], gifts: [], total: 45_000, touched: ['bi', 'thit', 'hanh'], noPrice: [],
+    output: { discounts: [{ lineKey: 'bi', sku: 'BI-DO', qty: 2, amount: 14_286 }, { lineKey: 'thit', sku: 'THIT', qty: 500, amount: 30_000 }, { lineKey: 'hanh', sku: 'HANH', qty: 200, amount: 714 }], gifts: [], total: 45_000, touched: ['bi', 'thit', 'hanh'], noPrice: [], selfCapped: true,
       detail: { bundles: [
-        { code: 'BO-BI-THIT', name: 'Bí đỏ + thịt 500 g', times: 1, discount: 40_000, lines: [{ lineKey: 'bi', qty: 1 }, { lineKey: 'thit', qty: 500 }] },
-        { code: 'BO-BI-HANH', name: 'Bí đỏ + hành 200 g', times: 1, discount: 5_000, lines: [{ lineKey: 'bi', qty: 1 }, { lineKey: 'hanh', qty: 200 }] }] } } },
+        { code: 'BO-BI-THIT', name: 'Bí đỏ + thịt 500 g', times: 1, discount: 40_000, lines: [{ lineKey: 'bi', qty: 1, amount: 10_000 }, { lineKey: 'thit', qty: 500, amount: 30_000 }] },
+        { code: 'BO-BI-HANH', name: 'Bí đỏ + hành 200 g', times: 1, discount: 5_000, lines: [{ lineKey: 'bi', qty: 1, amount: 4_286 }, { lineKey: 'hanh', qty: 200, amount: 714 }] }] } } },
   { name: 'NT-BH-144 V7: giá bộ 260.000 cao hơn giá lẻ 240.000 → không áp, báo lý do', params: combo2([{ ...BI_THIT, price: 260_000 }]), input: { lines: [bi(1), thit(500)] },
     output: { discounts: [], gifts: [], total: 0, touched: [], noPrice: [], blocked: 'Bí đỏ + thịt 500 g: giá bộ 260.000 không thấp hơn giá lẻ 240.000',
       detail: { bundles: [], reasons: ['Bí đỏ + thịt 500 g: giá bộ 260.000 không thấp hơn giá lẻ 240.000'] } } },
-  { name: 'NT-BH-144: bộ 1 thiếu, bộ 2 vẫn áp — 1 bí + 0,2 kg hành (không thịt) → chỉ bộ 2',
+  { name: 'NT-BH-144: bộ 1 thiếu, bộ 2 vẫn áp — 1 bí + 0,2 kg hành (không thịt) → chỉ bộ 2, lý do bộ 1 vẫn giữ',
     params: combo2([BI_THIT, BI_HANH]), input: { lines: [bi(1), L('hanh', 'HANH', 200, 50)] },
-    output: { discounts: [{ lineKey: 'bi', sku: 'BI-DO', qty: 1, amount: 4_286 }, { lineKey: 'hanh', sku: 'HANH', qty: 200, amount: 714 }], gifts: [], total: 5_000, touched: ['bi', 'hanh'], noPrice: [],
-      detail: { bundles: [{ code: 'BO-BI-HANH', name: 'Bí đỏ + hành 200 g', times: 1, discount: 5_000, lines: [{ lineKey: 'bi', qty: 1 }, { lineKey: 'hanh', qty: 200 }] }],
-        reasons: ['Bí đỏ + thịt 500 g: thiếu 0,5 Kg THIT để thành bộ'] } } },
+    output: { discounts: [{ lineKey: 'bi', sku: 'BI-DO', qty: 1, amount: 4_286 }, { lineKey: 'hanh', sku: 'HANH', qty: 200, amount: 714 }], gifts: [], total: 5_000, touched: ['bi', 'hanh'], noPrice: [], selfCapped: true,
+      detail: { bundles: [{ code: 'BO-BI-HANH', name: 'Bí đỏ + hành 200 g', times: 1, discount: 5_000, lines: [{ lineKey: 'bi', qty: 1, amount: 4_286 }, { lineKey: 'hanh', qty: 200, amount: 714 }] }],
+        reasons: ['Thiếu 0,5 kg THIT để thành bộ Bí đỏ + thịt 500 g'] } } },
   { name: 'NT-BH-144: cửa nạp (lenient) dòng thiếu giá → không xác định', params: combo2(), input: { lines: [L('bi', 'BI-DO', 1), thit(500)], context: { lenient: true } },
     output: { discounts: [], gifts: [], total: 0, touched: [], noPrice: [], indeterminate: true } },
+  // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144 chốt 25/12: B2 (SL được giảm = phần thuộc bộ), B3 (lý do tên + ĐVT, hàng đã vào bộ trước), B4 (lý do bộ chưa thành vẫn
+  // giữ khi đã có bộ áp), B5 (trần NĐ81 theo cả bộ) (đóng góp)
+  { name: 'NT-BH-144 B2: 3 khoai + 3 miến, bộ 1 khoai + 1 miến tối đa 1 bộ → SL được giảm 1 + 1 = 2 (không phải 6)',
+    params: combo2([{ code: 'KM', name: 'Khoai + miến', items: [{ sku: 'KHOAI', qty: 1 }, { sku: 'MIEN', qty: 1 }], price: 120_000, maxTimes: 1 }]),
+    input: { lines: [L('k', 'KHOAI', 3, 69_000), L('m', 'MIEN', 3, 69_000)] },
+    output: { discounts: [{ lineKey: 'k', sku: 'KHOAI', qty: 1, amount: 9_000 }, { lineKey: 'm', sku: 'MIEN', qty: 1, amount: 9_000 }], gifts: [], total: 18_000, touched: ['k', 'm'], noPrice: [], selfCapped: true,
+      detail: { bundles: [{ code: 'KM', name: 'Khoai + miến', times: 1, discount: 18_000, lines: [{ lineKey: 'k', qty: 1, amount: 9_000 }, { lineKey: 'm', qty: 1, amount: 9_000 }] }] } } },
+  { name: 'NT-BH-144 B3: lý do theo danh mục — "Thiếu 0,02 kg Thịt ba chỉ để thành bộ …"', params: combo2(),
+    input: { lines: [bi(1), thit(480)], context: { itemNames: { 'BI-DO': { name: 'Bí đỏ', unit: 'Quả' }, THIT: { name: 'Thịt ba chỉ', unit: 'Gam' } } } },
+    output: { discounts: [], gifts: [], total: 0, touched: [], noPrice: [], blocked: 'Thiếu 0,02 kg Thịt ba chỉ để thành bộ Bí đỏ + thịt 500 g',
+      detail: { bundles: [], reasons: ['Thiếu 0,02 kg Thịt ba chỉ để thành bộ Bí đỏ + thịt 500 g'] } } },
+  { name: 'NT-BH-144 B3/B4: 1 bí + 0,5 kg thịt + 0,2 kg hành — bí đã vào bộ 1; bộ 2 báo "đã vào bộ", lý do vẫn có khi bộ 1 áp',
+    params: combo2([BI_THIT, BI_HANH]),
+    input: { lines: [bi(1), thit(500), L('hanh', 'HANH', 200, 50)], context: { itemNames: { 'BI-DO': { name: 'Bí đỏ', unit: 'Quả' }, THIT: { name: 'Thịt ba chỉ', unit: 'Gam' }, HANH: { name: 'Hành lá', unit: 'Gam' } } } },
+    output: { discounts: [{ lineKey: 'bi', sku: 'BI-DO', qty: 1, amount: 10_000 }, { lineKey: 'thit', sku: 'THIT', qty: 500, amount: 30_000 }], gifts: [], total: 40_000, touched: ['bi', 'thit'], noPrice: [], selfCapped: true,
+      detail: { bundles: [{ code: 'BO-BI-THIT', name: 'Bí đỏ + thịt 500 g', times: 1, discount: 40_000, lines: [{ lineKey: 'bi', qty: 1, amount: 10_000 }, { lineKey: 'thit', qty: 500, amount: 30_000 }] }],
+        reasons: ['Thiếu 1 quả Bí đỏ (đã vào bộ Bí đỏ + thịt 500 g) để thành bộ Bí đỏ + hành 200 g'] } } },
+  { name: 'NT-BH-144 B5: bộ giá lẻ 300.000 bán 160.000 (giảm 46,7 % ≤ trần 50 % cả bộ) → khách trả đúng 160.000',
+    params: combo2([{ code: 'AB', name: 'Bộ A + B', items: [{ sku: 'A', qty: 1 }, { sku: 'B', qty: 1 }], price: 160_000 }]),
+    input: { lines: [L('a', 'A', 1, 200_000), L('b', 'B', 1, 100_000)] },
+    output: { discounts: [{ lineKey: 'a', sku: 'A', qty: 1, amount: 93_334 }, { lineKey: 'b', sku: 'B', qty: 1, amount: 46_666 }], gifts: [], total: 140_000, touched: ['a', 'b'], noPrice: [], selfCapped: true,
+      detail: { bundles: [{ code: 'AB', name: 'Bộ A + B', times: 1, discount: 140_000, lines: [{ lineKey: 'a', qty: 1, amount: 93_334 }, { lineKey: 'b', qty: 1, amount: 46_666 }] }] } } },
+  { name: 'NT-BH-144 B5: bộ giá lẻ 300.000 bán 120.000 (giảm 60 %) → kẹp trần 50 % CẢ BỘ = 150.000, khách trả 150.000, có lý do',
+    params: combo2([{ code: 'AB', name: 'Bộ A + B', items: [{ sku: 'A', qty: 1 }, { sku: 'B', qty: 1 }], price: 120_000 }]),
+    input: { lines: [L('a', 'A', 1, 200_000), L('b', 'B', 1, 100_000)] },
+    output: { discounts: [{ lineKey: 'a', sku: 'A', qty: 1, amount: 100_000 }, { lineKey: 'b', sku: 'B', qty: 1, amount: 50_000 }], gifts: [], total: 150_000, touched: ['a', 'b'], noPrice: [], selfCapped: true,
+      detail: { bundles: [{ code: 'AB', name: 'Bộ A + B', times: 1, discount: 150_000, cappedFrom: 180_000, capPct: 50, retail: 300_000, price: 120_000,
+        lines: [{ lineKey: 'a', qty: 1, amount: 100_000 }, { lineKey: 'b', qty: 1, amount: 50_000 }] }] } } },
+  { name: 'NT-BH-144 B5: như trên, chương trình Miễn trần (legalCapPct null) → khách trả đúng 120.000',
+    params: { ...combo2([{ code: 'AB', name: 'Bộ A + B', items: [{ sku: 'A', qty: 1 }, { sku: 'B', qty: 1 }], price: 120_000 }]), legalCapPct: null },
+    input: { lines: [L('a', 'A', 1, 200_000), L('b', 'B', 1, 100_000)] },
+    output: { discounts: [{ lineKey: 'a', sku: 'A', qty: 1, amount: 120_000 }, { lineKey: 'b', sku: 'B', qty: 1, amount: 60_000 }], gifts: [], total: 180_000, touched: ['a', 'b'], noPrice: [], selfCapped: true,
+      detail: { bundles: [{ code: 'AB', name: 'Bộ A + B', times: 1, discount: 180_000, lines: [{ lineKey: 'a', qty: 1, amount: 120_000 }, { lineKey: 'b', qty: 1, amount: 60_000 }] }] } } },
 ];
 
 export const saleComboV2: RuleContract<ComboV2Params, PromoInputV2, PromoOutputV2> = {
@@ -1129,12 +1196,18 @@ export const saleComboV2: RuleContract<ComboV2Params, PromoInputV2, PromoOutputV
   ],
   window: promoWindow, evaluate: evaluateComboV2, treatment: treat,
   // Bảng khuyến mại / bill của máy bán in câu này (NT-BH-144 §3.3: "Bí đỏ + thịt 500 g × 1: −40.000").
+  // Chốt 25/12: B4 — đã có bộ áp vẫn nối lý do các bộ chưa thành ("Thiếu … để thành bộ …") để máy bán hiện cho thu ngân; B5 — bộ bị kẹp trần nêu rõ.
   explain: (_p, o) => {
-    const bs = (o.detail?.bundles ?? []) as { name: string; times: number; discount: number }[];
-    return o.indeterminate || o.blocked || !bs.length ? explainOf('Combo giá cố định')(_p, o) : `Combo ${bs.map((b) => `${b.name} × ${b.times}: −${vnd(b.discount)}`).join('; ')}`;
+    const bs = (o.detail?.bundles ?? []) as ComboBundleOut[];
+    if (o.indeterminate || o.blocked || !bs.length) return explainOf('Combo giá cố định')(_p, o);
+    const one = (b: ComboBundleOut) => `${b.name} × ${b.times}: −${vnd(b.discount)}${b.cappedFrom !== undefined
+      ? ` (trần khuyến mại ${b.capPct} % giá lẻ ${vnd(b.retail ?? 0)}: khách trả ${vnd((b.retail ?? 0) - b.discount)}, chưa được giá bộ ${vnd(b.price ?? 0)})` : ''}`;
+    const why = (o.detail?.reasons ?? []) as string[];
+    return `Combo ${bs.map(one).join('; ')}${why.length ? ` · ${why.join('; ')}` : ''}`;
   },
   describe: () => ({
-    params: [...commonDocs,
+    params: [...commonDocs.map((d) => (d.name === 'exclusive' ? { ...d, doc: 'Áp riêng — combo@2 MẶC ĐỊNH true (chốt 25/12): dòng đã vào bộ thì chương trình sau không giảm chồng' }
+      : d.name === 'legalCapPct' ? { ...d, doc: 'Trần NĐ81 — combo@2 xét trên CẢ BỘ (mặc định 50 % giá lẻ phần hàng thuộc bộ); null = miễn' } : d)),
       { name: 'bundles', type: '[{ code, name, items[{ sku, itemId?, qty, unit?{ name, ratio } }], price, maxTimes? }]', required: true,
         doc: '1–50 bộ; mỗi bộ 1–20 thành phần (qty theo unit, vắng = đơn vị nhỏ nhất; số lẻ được), giá trọn bộ gồm thuế, tối đa số bộ / đơn' }],
     spec: {
@@ -1142,8 +1215,11 @@ export const saleComboV2: RuleContract<ComboV2Params, PromoInputV2, PromoOutputV
       steps: ['kiểm điều kiện chung', 'thiếu đơn giá dòng thuộc combo → chặn (cửa nạp: không xác định)',
         'bộ xét theo thứ tự khai; số bộ = min floor(SL còn lại của mã / (qty × ratio) + 1e-9), kẹp maxTimes (1e-9 chỉ khử sai số, không dung sai)',
         'phần hàng thuộc bộ lấy theo thứ tự dòng; giá lẻ = Σ round(SL phần × đơn giá); giảm = giá lẻ − số bộ × price; ≤ 0 → bộ không áp, hàng không bị giữ',
-        'chia tiền giảm của bộ về dòng theo tỉ lệ tiền phần hàng (distribute: phần dư cho dòng tiền lớn nhất); hàng đã vào bộ không dùng cho bộ sau'],
-      output: 'PromoOutput (detail { bundles[{ code, name, times, discount, lines[{ lineKey, qty }] }], reasons? })',
+        'trần NĐ81 (legalCapPct, null = miễn) xét trên CẢ BỘ: giảm ≤ floor(giá lẻ phần thuộc bộ × legalCapPct / 100); vượt thì kẹp, ghi cappedFrom (selfCapped: Core không kẹp thêm theo dòng)',
+        'chia tiền giảm của bộ về dòng theo tỉ lệ tiền phần hàng (distribute: phần dư cho dòng tiền lớn nhất); hàng đã vào bộ không dùng cho bộ sau',
+        'discounts[].qty = SL của dòng thuộc các bộ đã áp (đơn vị nhỏ nhất) — hạn mức "SL hàng được giảm" đếm theo số này',
+        'bộ chưa thành: "Thiếu <SL> <ĐVT> <tên> để thành bộ <tên bộ>" (tên / ĐVT gốc từ context.itemNames, vắng = mã); hàng đã vào bộ trước ghi "(đã vào bộ …)"'],
+      output: 'PromoOutput (selfCapped; detail { bundles[{ code, name, times, discount, cappedFrom?, capPct?, retail?, price?, lines[{ lineKey, qty, amount }] }], reasons? })',
     },
     vectors: comboV2Vectors,
   }),
