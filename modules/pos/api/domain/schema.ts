@@ -14,6 +14,15 @@ export const manualDiscountSchema = z.discriminatedUnion('kind', [
 
 const lotPart = z.object({ lotNo: z.string().max(64), expDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(), qty: z.number().gt(0) });
 
+/** NT-BH-144: một bộ combo giá cố định mà dòng góp hàng vào (khuôn LineCombo của hợp đồng pos.yaml). */
+export const lineComboSchema = z.object({
+  key: z.string().trim().min(1).max(64),
+  code: z.string().trim().min(1).max(32),
+  name: z.string().trim().min(1).max(120),
+  times: z.number().int().min(1),
+  qty: z.number().min(0).optional(),
+});
+
 export const orderLineDraftSchema = z.object({
   lineId: z.string().min(1).max(64),
   productId: z.string().max(64).optional(),
@@ -55,6 +64,11 @@ export const orderLineDraftSchema = z.object({
   // ở đơn có mạng (thiếu → lỗi kiểm dữ liệu), đơn mất mạng gửi bù vẫn nhận (đóng góp)
   /** Lý do giảm tay / quà ngoài chương trình (1–200 ký tự). */
   manualReason: z.string().trim().max(200, 'Lý do tối đa 200 ký tự').optional(),
+  // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144: dòng thuộc bộ nào của chương trình Combo giá cố định (sale.promo.combo@2) — máy bán chép
+  //   `detail.bundles` Core trả; bản chụp đơn giữ nguyên để bill in "Combo <tên> × n" và truy vết (R-COMBO-4). Chỉ để hiển thị: không vào tiền,
+  //   không vào chứng từ sale (bizcity_ledger_intake@1 không đổi). Đơn cũ không có (đóng góp)
+  /** Bộ combo của dòng: mã chương trình + mã bộ (định danh R-COMBO-2), tên in bill, số bộ của đơn, SL đơn vị nhỏ nhất của dòng thuộc bộ. */
+  combo: z.array(lineComboSchema).max(20).optional(),
 }).passthrough();
 
 export const paymentDraftSchema = z.discriminatedUnion('mode', [
