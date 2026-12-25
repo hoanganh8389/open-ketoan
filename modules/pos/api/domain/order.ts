@@ -140,6 +140,9 @@ export type ComputedOrder = {
   // [2026-12-11 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-111: tiền ship thu hộ tách khỏi phần thu của phiếu bán — module nộp phiếu thu riêng lý do POS-SHIP-THU-HO (đóng góp)
   /** Phần thu là tiền ship thu hộ (mã hình thức + số tiền) — KHÔNG nằm trong `payments` của phiếu bán. Rỗng khi đơn không có ship. */
   shipPayments: { methodCode: string; amount: number }[];
+  // [2026-12-24 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-137: phần tiền ship khách nợ (nằm trong `debt`) — chỉ khi công tắc Bán ghi nợ bật; phiếu -SHK vẫn ghi đủ tiền ship (đóng góp)
+  /** Phần tiền ship chưa thu (nằm trong `debt`): ship − phần ship đã thu ngay. 0 khi không có ship / thu đủ. */
+  shipDebt: number;
   change: number;
   customer: OrderCustomer;
   /** Voucher TGS / hãng đã trừ (NT-BH-026): số tiền thực trừ từng mã (≤ mệnh giá, phần dư mất). */
@@ -327,7 +330,7 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
   if (input.loyalty?.lenient) {
     const who = resolveCustomer(input);
     if ('problem' in who) return who;
-    return { lines, subtotal, taxTotal, total, payments: [], offsets: [], change: 0, customer: who.customer, qrAmount: 0, qrParts: [], voucherUses: [], debt: 0, shipPayments: [] };
+    return { lines, subtotal, taxTotal, total, payments: [], offsets: [], change: 0, customer: who.customer, qrAmount: 0, qrParts: [], voucherUses: [], debt: 0, shipPayments: [], shipDebt: 0 };
   }
   if (total !== draft.clientTotal && !input.offline) {
     return fail('conflict', 'POS_PRICE_CHANGED', `Tổng máy tính ${draft.clientTotal} khác tổng máy chủ tính ${total} — tải lại giỏ`, { clientTotal: draft.clientTotal, total });
@@ -410,10 +413,19 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
   }
 
   // NT-BH-111: cắt phần tiền ship khỏi phần thu của phiếu bán (tiền mặt trước, rồi các hình thức còn lại) — ship phải thu đủ ngay.
+  // [2026-12-24 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-137 (chốt 23/12 1a-A, 24/12 2b): công tắc Bán ghi nợ bật → phần thu thật trả ship TRƯỚC, phần ship còn thiếu thành nợ ship
+  //   (nằm trong `debt`). Nợ ship không được lớn hơn nợ của đơn — tức ship không trả bằng QR chờ tiền / voucher. Tắt: như cũ (đóng góp)
   let shipPayments: ComputedOrder['shipPayments'] = [];
+  let shipDebt = 0;
   if (ship > 0) {
-    const cut = splitShip(payments, voucherPays.length, ship);
-    if (!cut) return fail('validation', 'POS_SPLIT_MISMATCH', `Tiền ship ${ship} phải thu ngay bằng tiền mặt / chuyển khoản / thẻ (không ghi nợ, không QR chờ tiền, không voucher)`, { field: 'shipCollect', ship });
+    const realPaid = payments.slice(voucherPays.length).reduce((t, x) => t + x.amount, 0);
+    const shipPaid = input.allowDebt ? Math.min(ship, realPaid) : ship;
+    shipDebt = ship - shipPaid;
+    const cut = shipDebt > debt ? null : splitShip(payments, voucherPays.length, shipPaid);
+    if (!cut) {
+      const how = input.allowDebt ? 'tiền mặt / chuyển khoản / thẻ hoặc ghi nợ (không QR chờ tiền, không voucher)' : 'tiền mặt / chuyển khoản / thẻ (không ghi nợ, không QR chờ tiền, không voucher)';
+      return fail('validation', 'POS_SPLIT_MISMATCH', `Tiền ship ${ship} phải trả bằng ${how}`, { field: 'shipCollect', ship });
+    }
     payments = cut.payments;
     shipPayments = cut.ship;
   }
@@ -429,7 +441,7 @@ export function computeOrder(input: ComputeInput): ComputedOrder | { problem: Or
 
   if (ex && p.mode !== 'split') return fail('validation', 'POS_SPLIT_MISMATCH', 'Đổi hàng phải có phần đối trừ đúng bằng tiền hàng trả', { credit: ex.credit });
   const offsets = ex && ex.credit > 0 ? [{ docKey: ex.returnDocKey, amount: ex.credit }] : [];
-  return { lines, subtotal, taxTotal, total, payments, offsets, change, customer, qrAmount, qrParts, voucherUses, debt, shipPayments };
+  return { lines, subtotal, taxTotal, total, payments, offsets, change, customer, qrAmount, qrParts, voucherUses, debt, shipPayments, shipDebt };
 }
 
 /**
@@ -668,9 +680,13 @@ export function toOrderSnapshot(o: ComputedOrder, meta: { draft: OrderDraft; cod
     // NT-BH-057: `parts` = phần QR chưa ghi thu tiền — có trường này thì lúc xác nhận module gửi phiếu thu (đơn cũ không có: thu tiền đã ghi lúc bán).
     ...(o.qrAmount > 0 ? { qr: { amount: o.qrAmount, status: 'waiting' as const, expiresAt: new Date(Date.parse(meta.createdAt) + QR_HOLD_MS).toISOString(), parts: o.qrParts } } : {}),
     // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-108: phần khách nợ lại — đơn vẫn hoàn tất (đã giao hàng), công nợ 131 của phiếu bán còn mở (đóng góp)
-    ...(o.debt > 0 ? { debt: { amount: o.debt } } : {}),
+    // [2026-12-24 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-137: `debt.ship` = phần nợ là tiền ship (đã nằm trong amount) — thu nợ đối trừ phần này trước (đóng góp)
+    ...(o.debt > 0 ? { debt: { amount: o.debt, ...(o.shipDebt > 0 ? { ship: o.shipDebt } : {}) } } : {}),
     // [2026-12-11 11:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-111: tiền ship thu hộ (không vào total) — phiếu thu riêng; trạng thái phiếu order-service ghi thêm (đóng góp)
-    ...(o.shipPayments.length ? { shipCollect: { amount: o.shipPayments.reduce((t, p) => t + p.amount, 0), payments: o.shipPayments } } : {}),
+    // NT-BH-137: amount = toàn bộ tiền ship của đơn (đã thu + nợ); `debt` = phần ship khách nợ.
+    ...(o.shipPayments.length || o.shipDebt > 0
+      ? { shipCollect: { amount: o.shipPayments.reduce((t, p) => t + p.amount, 0) + o.shipDebt, payments: o.shipPayments, ...(o.shipDebt > 0 ? { debt: o.shipDebt } : {}) } }
+      : {}),
     businessDate: draft.businessDate,
     createdAt: meta.createdAt,
     // [2026-12-14 10:20 AM Võ Hoàng] SUA-LOI — ghi chú hoá đơn thu ngân gõ (draft.note) vào bản chụp đơn: màn Đơn hàng, bill, BH13 đọc được (trước chỉ nằm ở draft) (đóng góp)

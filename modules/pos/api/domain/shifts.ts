@@ -14,7 +14,7 @@ export type OrderSnap = {
   // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-108: phần khách nợ lại — không phải tiền thu (đóng góp)
   debt?: { amount: number };
   // [2026-12-11 12:20 PM Võ Hoàng] NGHIEM-THU — NT-BH-111: tiền ship thu hộ — tiền thu thật (vào két nếu tiền mặt), không vào tổng đơn (đóng góp)
-  shipCollect?: { amount: number };
+  shipCollect?: { amount: number; /** NT-BH-137: phần ship khách nợ (nằm trong debt, chưa vào két). */ debt?: number };
   lines?: { sku: string; name: string; unitQty: number; unitRatio?: number; amount: number; taxAmount: number }[];
 };
 // [2026-11-30 03:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-075 T6: trả hàng theo kênh (kênh của đơn gốc) + thuần theo kênh cho khối "Theo kênh" máy bán (đóng góp)
@@ -110,7 +110,8 @@ export function shiftNumbers(input: {
     debtOrderCount: indebted.length,
     debtCollected: sorted(coll, input.methodNames),
     cashDebtCollected,
-    shipCollected: done.reduce((s, o) => s + (o.shipCollect?.amount ?? 0), 0),
+    // [2026-12-24 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-137: chỉ phần ship đã thu; phần ship nợ nằm trong Ghi nợ (đóng góp)
+    shipCollected: done.reduce((s, o) => s + (o.shipCollect?.amount ?? 0) - (o.shipCollect?.debt ?? 0), 0),
     ...tr,
     blockers: input.orders.filter((o) => o.status === 'awaiting_payment')
       .map((o) => ({ kind: 'awaiting_payment' as const, ref: o.code, message: `Đơn ${o.code} còn chờ trả tiền` })),

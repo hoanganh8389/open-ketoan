@@ -433,8 +433,9 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
   const pvDoc = loyalty?.input.voucher ? pointVoucherJournal({ branchCode: branch.code, orderId: draft.id, orderCode: code, businessDate: draft.businessDate, voucherCode: loyalty.input.voucher.code, amountNet: pvNet }) : null;
   if (pvDoc) Object.assign(order, { pointVoucherJournal: await submitPointVoucherJournal(ctx, pvDoc) });
   // [2026-12-11 11:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-111: tiền ship thu hộ — phiếu thu riêng (Có 33888), trạng thái vào đơn (đóng góp)
-  if (computed.shipPayments.length) {
-    Object.assign(order, { shipCollect: await submitShipCollect(ctx, { branchCode: branch.code, orderId: draft.id, orderCode: code, businessDate: draft.businessDate, customer: computed.customer }, computed.shipPayments) });
+  // [2026-12-24 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-137: đơn ship ghi nợ — -SHK ghi đủ ship kể cả phần khách nợ (đóng góp)
+  if (computed.shipPayments.length || computed.shipDebt > 0) {
+    Object.assign(order, { shipCollect: await submitShipCollect(ctx, { branchCode: branch.code, orderId: draft.id, orderCode: code, businessDate: draft.businessDate, customer: computed.customer }, computed.shipPayments, computed.shipDebt, computed.debt > 0) });
   }
   // [2026-12-11 04:50 PM Võ Hoàng] NGHIEM-THU — NT-BH-110: công tắc hoá đơn chờ phát hành bật → máy bán không phát hành tại quầy; đơn vào hàng chờ BH27 (đóng góp)
   if (featureInvoiceHold) Object.assign(order, { einvoiceHold: { status: 'waiting' } });
@@ -478,7 +479,7 @@ export async function createOrder(ctx: ActionContext, draft: OrderDraft, opts: {
       // NT-BH-110: hàng chờ phát hành giữ chứng từ bán đã nộp (gốc để kế toán sửa — sổ không trả lại nội dung chứng từ).
       if (featureInvoiceHold) {
         await insertHold(tx, ctx.tenant.id, {
-          orderId: draft.id, branchCode: branch.code, code, businessDate: draft.businessDate, doc, total: computed.total, paid: computed.total - computed.debt, exchange: Boolean(opts.exchange),
+          orderId: draft.id, branchCode: branch.code, code, businessDate: draft.businessDate, doc, total: computed.total, paid: computed.total - (computed.debt - computed.shipDebt), exchange: Boolean(opts.exchange), // NT-BH-137: nợ ship không phải tiền hàng
           // NT-BH-118: người mua nháp = khách của đơn (tên, SĐT, thông tin hoá đơn ô khách) đè bằng ô hoá đơn nháp thu ngân ghi — không kiểm bắt buộc.
           buyer: draftBuyer(computed.customer && !isPlaceholderBuyerName(computed.customer.name) ? { name: computed.customer.name, phone: computed.customer.phone } : null, customerInvoiceInfoOf(draft.customer), draft.einvoiceDraft),
         });
