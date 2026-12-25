@@ -31,9 +31,14 @@ export const SALES_GROUPS = ['document', 'day', 'month', 'branch', 'warehouse', 
 export type SalesGroupBy = (typeof SALES_GROUPS)[number];
 
 // [2026-11-05 02:00 PM Nguyễn Văn Thủy] PHASE-026 — S026-21: nhóm theo mã hiện hành, một dòng qua đổi mã và gộp mã; mã trên chứng từ giữ nguyên ở dòng chi tiết (đóng góp)
-const CUR_SKU = sql`bizcity_item_current_sku(l.tenant_id, l.sku, l.doc_date)`;
+// [2026-12-26 03:40 AM Nguyễn Văn Thủy] T07-NAP — mã hiện hành viết thẳng thành câu con (lập kế hoạch một lần), không gọi hàm SQL mỗi dòng: 1 tháng 236 nghìn dòng 67 s → 14 s (đóng góp)
+/** Mã hiện hành của dòng bí danh `a` (như bizcity_item_current_sku, 0069) — câu con vô hướng thay lời gọi hàm. */
+export const maHienHanh = (a = 'l') => sql`COALESCE((SELECT c_.code FROM (SELECT bizcity_item_at(${sql.ref(`${a}.tenant_id`)}, ${sql.ref(`${a}.sku`)}, ${sql.ref(`${a}.doc_date`)}) AS iid OFFSET 0) a_
+          JOIN items i_ ON i_.tenant_id = ${sql.ref(`${a}.tenant_id`)} AND i_.item_id = a_.iid
+          JOIN item_codes c_ ON c_.item_id = i_.root_item_id AND c_.kind = 'sku' AND c_.valid_to IS NULL LIMIT 1), ${sql.ref(`${a}.sku`)})`;
+const CUR_SKU = maHienHanh();
 /** Cột khoá và nhãn của từng cách nhóm. */
-const classJoin = (kind: string, col: string) => sql`LEFT JOIN products pr ON pr.tenant_id = l.tenant_id AND pr.sku = bizcity_item_current_sku(l.tenant_id, l.sku, l.doc_date)
+const classJoin = (kind: string, col: string) => sql`LEFT JOIN products pr ON pr.tenant_id = l.tenant_id AND pr.sku = ${CUR_SKU}
         LEFT JOIN item_classes ic ON ic.tenant_id = l.tenant_id AND ic.kind = ${kind} AND ic.code = ${sql.ref(`pr.${col}`)}`;
 /** CTE "nhom": mỗi nhóm hàng → nhóm tổ tiên ở từng cấp (lvl 1 = nhóm không có cha). */
 export const nhomCte = (tenantId: string) => sql`WITH nhom AS (
@@ -43,7 +48,7 @@ export const nhomCte = (tenantId: string) => sql`WITH nhom AS (
           SELECT up.code, c.code, c.parent_code, up.d + 1 FROM up JOIN item_classes c ON c.tenant_id = ${tenantId} AND c.kind = 'group' AND c.code = up.parent_code WHERE up.d < 20
         )
         SELECT code, anc, COUNT(*) OVER (PARTITION BY code) - d AS lvl FROM up)`;
-const levelJoin = (n: number) => sql`LEFT JOIN products pr ON pr.tenant_id = l.tenant_id AND pr.sku = bizcity_item_current_sku(l.tenant_id, l.sku, l.doc_date)
+const levelJoin = (n: number) => sql`LEFT JOIN products pr ON pr.tenant_id = l.tenant_id AND pr.sku = ${CUR_SKU}
         LEFT JOIN nhom gl ON gl.code = pr.group_code AND gl.lvl = ${n}
         LEFT JOIN item_classes ic ON ic.tenant_id = l.tenant_id AND ic.kind = 'group' AND ic.code = gl.anc`;
 /** Cột khoá, nhãn của từng cách nhóm; `join`: bảng nối thêm (phân loại hàng, nhóm khách) — mặt hàng chưa phân loại gom vào khoá rỗng. */
@@ -95,7 +100,7 @@ export function where(f: SalesFilter): RawBuilder<unknown> {
     const whc = sql`COALESCE(d.payload -> 'lines' -> (l.line_no - 1) ->> 'warehouseCode', '')`;
     parts.push(sql`(${whc} = ANY(${f.wh.codes}::text[]) OR (${whc} = '' AND l.branch_id = ANY(${f.wh.defaultBranchIds}::bigint[])))`);
   }
-  if (f.groups?.length) parts.push(sql`bizcity_item_current_sku(l.tenant_id, l.sku, l.doc_date) IN (
+  if (f.groups?.length) parts.push(sql`${CUR_SKU} IN (
         WITH RECURSIVE g(code) AS (
           SELECT code FROM item_classes WHERE tenant_id = ${f.tenantId} AND kind = 'group' AND code IN (${sql.join(f.groups)})
           UNION SELECT c.code FROM item_classes c JOIN g ON c.parent_code = g.code WHERE c.tenant_id = ${f.tenantId} AND c.kind = 'group')

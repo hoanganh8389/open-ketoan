@@ -10,6 +10,7 @@ import { sql, type RawBuilder } from 'kysely';
 import { db, toNumber } from '../../../db/client.js';
 import { Errors } from '../../../core/errors.js';
 import type { AuthContext } from '../../../core/auth.js';
+import { maHienHanh } from '../sales-report.repository.js';
 
 export const KY_MA = ['hom-nay', '7-ngay', '28-ngay', 'quy', 'nam', 'khoang'] as const;
 export type KyMa = (typeof KY_MA)[number];
@@ -89,7 +90,8 @@ export async function traPhamVi(auth: AuthContext, q: HoiBieuDo): Promise<PhamVi
 }
 
 /** Mã hàng hiện hành của dòng (mã đổi tên vẫn về đúng mặt hàng). */
-export const MA_HANG = (a = 'l') => sql`bizcity_item_current_sku(${sql.ref(`${a}.tenant_id`)}, ${sql.ref(`${a}.sku`)}, ${sql.ref(`${a}.doc_date`)})`;
+// [2026-12-26 03:40 AM Nguyễn Văn Thủy] T07-NAP — dùng câu con mã hiện hành chung (nhanh hơn gọi hàm mỗi dòng) (đóng góp)
+export const MA_HANG = (a = 'l') => maHienHanh(a);
 
 /** Nhóm hàng con cháu của nhóm đã chọn (đệ quy). */
 const nhomCon = (pv: PhamVi) => sql`(WITH RECURSIVE g(code) AS (
@@ -114,7 +116,7 @@ export const TU_DONG_BAN = sql`
   FROM sales_lines l
   JOIN accounting_events d ON d.id = l.event_id
   JOIN branches br ON br.id = l.branch_id
-  LEFT JOIN products pr ON pr.tenant_id = l.tenant_id AND pr.sku = bizcity_item_current_sku(l.tenant_id, l.sku, l.doc_date)`;
+  LEFT JOIN products pr ON pr.tenant_id = l.tenant_id AND pr.sku = ${MA_HANG()}`;
 
 export const LOAI_DIEU_CHINH = sql`(d.payload #>> '{extra,exportAdjust}') IS DISTINCT FROM 'true'`;
 
