@@ -210,6 +210,696 @@
       }
     },
     {
+      "key": "plan",
+      "label": "Kế hoạch đặt hàng tuần (MRP)",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "doc": "D:/t07-nap/quy-trinh-mua/VONG-DOI-CHUNG-TU-MUA.md · QT.KS.02 mục 6 bước 1–2",
+      "permissions": [
+        {
+          "key": "mua-hang:plan-read",
+          "action": "read",
+          "label": "Xem kế hoạch đặt hàng tuần",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        },
+        {
+          "key": "mua-hang:plan-create",
+          "action": "create",
+          "label": "Lập / sửa kế hoạch đặt hàng tuần (từ phân tích đặt hàng, gồm nhập hộ chi nhánh khác)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        },
+        {
+          "key": "mua-hang:plan-submit",
+          "action": "submit",
+          "label": "Gửi duyệt kế hoạch đặt hàng tuần",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        },
+        {
+          "key": "mua-hang:plan-approve",
+          "action": "approve",
+          "label": "Duyệt / trả lại kế hoạch đặt hàng tuần (kế toán trưởng, giám đốc chi nhánh)",
+          "risk": "medium",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        },
+        {
+          "key": "mua-hang:plan-cancel",
+          "action": "cancel",
+          "label": "Huỷ kế hoạch đặt hàng tuần chưa lên đơn",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        }
+      ],
+      "workflow": {
+        "note": [
+          "Kế hoạch đặt hàng tuần (MRP) — QT.KS.02 mục 6 bước 1–2: bộ phận mua hàng lập, gửi kế toán trưởng / giám đốc chi nhánh thứ 2 hằng tuần trước 9h30; duyệt rồi mới lên đơn đặt. Không ghi sổ."
+        ],
+        "type": "mua-hang.purchase-plan",
+        "label": "Kế hoạch đặt hàng tuần",
+        "states": {
+          "draft": {
+            "group": "draft",
+            "label": "Nháp"
+          },
+          "submitted": {
+            "group": "pending",
+            "label": "Chờ duyệt"
+          },
+          "returned": {
+            "group": "draft",
+            "label": "Bị trả lại"
+          },
+          "approved": {
+            "group": "approved",
+            "label": "Đã duyệt"
+          },
+          "ordered": {
+            "group": "done",
+            "label": "Đã lên đơn"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "submit": {
+            "title": "Gửi duyệt",
+            "from": [
+              "draft",
+              "returned"
+            ],
+            "to": "submitted",
+            "permission": "mua-hang:plan-submit",
+            "blocked": {
+              "*": "Chỉ kế hoạch nháp / bị trả lại mới gửi duyệt được"
+            }
+          },
+          "approve": {
+            "title": "Duyệt",
+            "from": [
+              "submitted"
+            ],
+            "to": "approved",
+            "permission": "mua-hang:plan-approve",
+            "sod": true,
+            "blocked": {
+              "*": "Kế hoạch không ở trạng thái chờ duyệt"
+            }
+          },
+          "return": {
+            "title": "Trả lại",
+            "from": [
+              "submitted"
+            ],
+            "to": "returned",
+            "permission": "mua-hang:plan-approve",
+            "requires": [
+              "reason"
+            ],
+            "blocked": {
+              "*": "Kế hoạch không ở trạng thái chờ duyệt"
+            }
+          },
+          "order": {
+            "title": "Lên đơn đặt",
+            "from": [
+              "approved"
+            ],
+            "to": "ordered",
+            "permission": "mua-hang:order-create",
+            "blocked": {
+              "*": "Chỉ kế hoạch đã duyệt mới lên đơn được"
+            }
+          },
+          "cancel": {
+            "title": "Huỷ",
+            "from": [
+              "draft",
+              "returned",
+              "submitted",
+              "approved"
+            ],
+            "to": "cancelled",
+            "permission": "mua-hang:plan-cancel",
+            "requires": [
+              "reason"
+            ],
+            "blocked": {
+              "cancelled": "Phiếu đã huỷ"
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "order",
+      "label": "Đơn đặt hàng nhà cung cấp (PO)",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "doc": "D:/t07-nap/quy-trinh-mua/VONG-DOI-CHUNG-TU-MUA.md · QT.KS.02 mục 6 bước 3–4",
+      "permissions": [
+        {
+          "key": "mua-hang:order-read",
+          "action": "read",
+          "label": "Xem đơn đặt hàng nhà cung cấp",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        },
+        {
+          "key": "mua-hang:order-create",
+          "action": "create",
+          "label": "Lập / sửa đơn đặt hàng nháp (theo kế hoạch đã duyệt), xuất Excel gửi nhà cung cấp",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        },
+        {
+          "key": "mua-hang:order-submit",
+          "action": "submit",
+          "label": "Gửi kiểm đơn đặt hàng; đánh dấu đã gửi nhà cung cấp",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        },
+        {
+          "key": "mua-hang:order-check",
+          "action": "check",
+          "label": "Kiểm đơn đặt hàng — cấp 1 (số lượng so kế hoạch, chương trình, chính sách, giá, công nợ) / trả lại",
+          "risk": "medium",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        },
+        {
+          "key": "mua-hang:order-approve",
+          "action": "approve",
+          "label": "Duyệt đơn đặt hàng — cấp 2 (kế toán trưởng) / trả lại",
+          "risk": "medium",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        },
+        {
+          "key": "mua-hang:order-approve-final",
+          "action": "approve-final",
+          "label": "Duyệt đơn đặt hàng — cấp 3 khi vượt ngưỡng (giám đốc chi nhánh, theo Cài đặt mua hàng) / trả lại",
+          "risk": "high",
+          "roles": [
+            "owner"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        },
+        {
+          "key": "mua-hang:order-reopen",
+          "action": "reopen",
+          "label": "Mở lại đơn đã duyệt để sửa (phải kiểm, duyệt lại)",
+          "risk": "medium",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        },
+        {
+          "key": "mua-hang:order-cancel",
+          "action": "cancel",
+          "label": "Huỷ đơn đặt hàng chưa nhận hàng",
+          "risk": "medium",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        }
+      ],
+      "workflow": {
+        "note": [
+          "Đơn đặt hàng NCC — QT.KS.02 mục 6 bước 3–4: mua hàng lập → kế toán công nợ kiểm (cấp 1) → kế toán trưởng duyệt (cấp 2) → giám đốc chi nhánh duyệt thêm khi vượt ngưỡng (cấp 3, kiểu duyệt và ngưỡng ở Cài đặt mua hàng). Trả lại có lý do. Không ghi sổ.",
+          "Người duyệt từng cấp phải có quyền của bước tại chi nhánh của đơn (vai trò × chi nhánh làm việc, HT12); quyền tối thiểu từng bước chọn ở Cài đặt mua hàng.",
+          "Chuyển giám đốc chi nhánh duyệt (escalate): kế toán trưởng duyệt đơn vượt ngưỡng, hoặc kiểu duyệt \"luôn qua giám đốc chi nhánh\" ở Cài đặt mua hàng → chờ giám đốc chi nhánh (approve-final)."
+        ],
+        "type": "mua-hang.purchase-order",
+        "label": "Đơn đặt hàng nhà cung cấp",
+        "states": {
+          "draft": {
+            "group": "draft",
+            "label": "Nháp"
+          },
+          "pending_check": {
+            "group": "pending",
+            "label": "Chờ kiểm"
+          },
+          "checked": {
+            "group": "pending",
+            "label": "Đã kiểm — chờ duyệt"
+          },
+          "pending_final": {
+            "group": "pending",
+            "label": "Chờ giám đốc chi nhánh duyệt"
+          },
+          "returned": {
+            "group": "draft",
+            "label": "Bị trả lại"
+          },
+          "approved": {
+            "group": "approved",
+            "label": "Đã duyệt"
+          },
+          "sent": {
+            "group": "approved",
+            "label": "Đã gửi nhà cung cấp"
+          },
+          "receiving": {
+            "group": "approved",
+            "label": "Đang nhận hàng"
+          },
+          "received": {
+            "group": "done",
+            "label": "Đã nhận đủ"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "submit": {
+            "title": "Gửi kiểm",
+            "from": [
+              "draft",
+              "returned"
+            ],
+            "to": "pending_check",
+            "permission": "mua-hang:order-submit",
+            "blocked": {
+              "*": "Chỉ đơn nháp / bị trả lại mới gửi kiểm được"
+            }
+          },
+          "approve": {
+            "title": "Duyệt",
+            "levels": [
+              {
+                "from": "pending_check",
+                "to": "checked",
+                "permission": "mua-hang:order-check",
+                "denied": "Cần quyền kiểm đơn đặt hàng (kế toán công nợ)"
+              },
+              {
+                "from": "checked",
+                "to": "approved",
+                "permission": "mua-hang:order-approve",
+                "denied": "Cần quyền duyệt đơn đặt hàng (kế toán trưởng)"
+              }
+            ],
+            "sod": true,
+            "blocked": {
+              "*": "Đơn không ở trạng thái chờ kiểm / chờ duyệt"
+            }
+          },
+          "escalate": {
+            "title": "Chuyển giám đốc chi nhánh duyệt",
+            "from": [
+              "checked"
+            ],
+            "to": "pending_final",
+            "permission": "mua-hang:order-approve",
+            "sod": true,
+            "blocked": {
+              "*": "Đơn chưa được kế toán công nợ kiểm"
+            }
+          },
+          "approve-final": {
+            "title": "Giám đốc chi nhánh duyệt",
+            "from": [
+              "pending_final"
+            ],
+            "to": "approved",
+            "permission": "mua-hang:order-approve-final",
+            "sod": true,
+            "denied": "Đơn vượt ngưỡng: cần giám đốc chi nhánh duyệt",
+            "blocked": {
+              "*": "Đơn không chờ giám đốc chi nhánh duyệt"
+            }
+          },
+          "return": {
+            "title": "Trả lại",
+            "from": [
+              "pending_check",
+              "checked",
+              "pending_final"
+            ],
+            "to": "returned",
+            "permission": {
+              "pending_check": "mua-hang:order-check",
+              "checked": "mua-hang:order-approve",
+              "pending_final": "mua-hang:order-approve-final"
+            },
+            "requires": [
+              "reason"
+            ],
+            "blocked": {
+              "*": "Đơn không ở trạng thái chờ kiểm / chờ duyệt"
+            }
+          },
+          "send": {
+            "title": "Đã gửi nhà cung cấp",
+            "from": [
+              "approved"
+            ],
+            "to": "sent",
+            "permission": "mua-hang:order-submit",
+            "blocked": {
+              "*": "Chỉ đơn đã duyệt mới gửi nhà cung cấp"
+            }
+          },
+          "reopen": {
+            "title": "Mở lại",
+            "from": [
+              "approved",
+              "sent"
+            ],
+            "to": "draft",
+            "permission": "mua-hang:order-reopen",
+            "requires": [
+              "reason"
+            ],
+            "blocked": {
+              "*": "Chỉ mở lại đơn đã duyệt, chưa nhận hàng"
+            }
+          },
+          "cancel": {
+            "title": "Huỷ",
+            "from": [
+              "draft",
+              "returned",
+              "pending_check",
+              "checked",
+              "pending_final",
+              "approved",
+              "sent"
+            ],
+            "to": "cancelled",
+            "permission": "mua-hang:order-cancel",
+            "requires": [
+              "reason"
+            ],
+            "blocked": {
+              "*": "Đơn đã nhận hàng hoặc đã huỷ"
+            }
+          }
+        }
+      }
+    },
+    {
+      "key": "receipt",
+      "label": "Phiếu nhập mua (nhận hàng theo đơn)",
+      "scope": "branch",
+      "owner": {
+        "business": "",
+        "technical": ""
+      },
+      "doc": "D:/t07-nap/quy-trinh-mua/VONG-DOI-CHUNG-TU-MUA.md · QT.KS.02 mục 6 bước 5–7",
+      "permissions": [
+        {
+          "key": "mua-hang:receipt-read",
+          "action": "read",
+          "label": "Xem phiếu nhập mua",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant",
+            "accountant",
+            "viewer",
+            "auditor"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        },
+        {
+          "key": "mua-hang:receipt-create",
+          "action": "create",
+          "label": "Lập / sửa phiếu nhập mua nháp theo đơn đặt (kế toán nhập)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        },
+        {
+          "key": "mua-hang:receipt-confirm",
+          "action": "confirm",
+          "label": "Xác nhận nhận hàng: chủng loại, số lượng thực nhận, date, tem nhãn (thủ kho / phụ trách nhập hàng)",
+          "risk": "low",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        },
+        {
+          "key": "mua-hang:receipt-invoice-check",
+          "action": "invoice-check",
+          "label": "Kiểm hoá đơn ↔ đơn đặt ↔ phiếu giao; hoá đơn sai → chờ hoá đơn (kế toán nhập)",
+          "risk": "medium",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        },
+        {
+          "key": "mua-hang:receipt-post",
+          "action": "post",
+          "label": "Ghi nhận công nợ nhà cung cấp — ghi sổ phiếu nhập (kế toán công nợ)",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        },
+        {
+          "key": "mua-hang:receipt-adjust",
+          "action": "adjust",
+          "label": "Lập điều chỉnh / huỷ (đảo) phiếu nhập đã ghi sổ",
+          "risk": "high",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        },
+        {
+          "key": "mua-hang:receipt-cancel",
+          "action": "cancel",
+          "label": "Huỷ phiếu nhập chưa ghi sổ",
+          "risk": "medium",
+          "roles": [
+            "owner",
+            "chief_accountant"
+          ],
+          "reservedFor": "VONG-DOI-MUA"
+        }
+      ],
+      "workflow": {
+        "note": [
+          "Phiếu nhập mua — QT.KS.02 mục 6 bước 5–7: kế toán nhập lập theo đơn → thủ kho xác nhận nhận hàng (tồn tăng) → kế toán nhập kiểm hoá đơn (sai → chờ hoá đơn, chưa ghi công nợ) → kế toán công nợ ghi nhận công nợ = ghi sổ (bước duy nhất ghi sổ).",
+          "Đã ghi sổ: sửa = Lập điều chỉnh (số mới, tham chiếu), huỷ = đảo; không bỏ ghi sổ."
+        ],
+        "type": "mua-hang.purchase-receipt",
+        "label": "Phiếu nhập mua",
+        "states": {
+          "draft": {
+            "group": "draft",
+            "label": "Nháp"
+          },
+          "received": {
+            "group": "pending",
+            "label": "Đã nhận hàng"
+          },
+          "invoice_waiting": {
+            "group": "pending",
+            "label": "Chờ hoá đơn"
+          },
+          "invoice_checked": {
+            "group": "pending",
+            "label": "Đã kiểm hoá đơn — chờ ghi công nợ"
+          },
+          "posted": {
+            "group": "approved",
+            "label": "Đã ghi sổ"
+          },
+          "adjusted": {
+            "group": "done",
+            "label": "Đã được điều chỉnh"
+          },
+          "cancelled": {
+            "group": "cancelled",
+            "label": "Đã huỷ"
+          }
+        },
+        "transitions": {
+          "confirm": {
+            "title": "Xác nhận nhận hàng",
+            "from": [
+              "draft"
+            ],
+            "to": "received",
+            "permission": "mua-hang:receipt-confirm",
+            "blocked": {
+              "*": "Chỉ phiếu nháp mới xác nhận nhận hàng"
+            }
+          },
+          "invoice-check": {
+            "title": "Kiểm hoá đơn",
+            "from": [
+              "received",
+              "invoice_waiting"
+            ],
+            "to": "invoice_checked",
+            "permission": "mua-hang:receipt-invoice-check",
+            "blocked": {
+              "*": "Phiếu chưa nhận hàng hoặc đã kiểm hoá đơn"
+            }
+          },
+          "invoice-wait": {
+            "title": "Chờ hoá đơn đúng",
+            "from": [
+              "received"
+            ],
+            "to": "invoice_waiting",
+            "permission": "mua-hang:receipt-invoice-check",
+            "requires": [
+              "reason"
+            ],
+            "blocked": {
+              "*": "Phiếu chưa nhận hàng"
+            }
+          },
+          "post": {
+            "title": "Ghi nhận công nợ",
+            "from": [
+              "invoice_checked"
+            ],
+            "to": "posted",
+            "permission": "mua-hang:receipt-post",
+            "ledger": true,
+            "sod": true,
+            "blocked": {
+              "*": "Phiếu chưa kiểm hoá đơn"
+            }
+          },
+          "return": {
+            "title": "Trả lại",
+            "from": [
+              "received",
+              "invoice_checked"
+            ],
+            "to": "draft",
+            "permission": {
+              "received": "mua-hang:receipt-invoice-check",
+              "invoice_checked": "mua-hang:receipt-post"
+            },
+            "requires": [
+              "reason"
+            ],
+            "blocked": {
+              "*": "Phiếu không ở bước kiểm"
+            }
+          },
+          "adjust": {
+            "title": "Lập điều chỉnh",
+            "from": [
+              "posted"
+            ],
+            "to": "adjusted",
+            "permission": "mua-hang:receipt-adjust",
+            "requires": [
+              "reason"
+            ],
+            "ledger": true,
+            "blocked": {
+              "*": "Chỉ phiếu đã ghi sổ"
+            }
+          },
+          "cancel": {
+            "title": "Huỷ",
+            "from": [
+              "draft",
+              "received",
+              "invoice_waiting",
+              "invoice_checked",
+              "posted"
+            ],
+            "to": "cancelled",
+            "permission": {
+              "draft": "mua-hang:receipt-cancel",
+              "received": "mua-hang:receipt-cancel",
+              "invoice_waiting": "mua-hang:receipt-cancel",
+              "invoice_checked": "mua-hang:receipt-cancel",
+              "posted": "mua-hang:receipt-adjust"
+            },
+            "requires": [
+              "reason"
+            ],
+            "ledger": true,
+            "blocked": {
+              "cancelled": "Phiếu đã huỷ"
+            }
+          }
+        }
+      }
+    },
+    {
       "key": "supplier-invoice",
       "label": "Xử lý hoá đơn đầu vào",
       "scope": "branch",
