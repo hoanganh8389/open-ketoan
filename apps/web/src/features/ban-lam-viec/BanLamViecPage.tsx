@@ -158,10 +158,13 @@ function PhanHeCuaToi({ ds, viec }: { ds: PhanHeDto[]; viec: ViecDto[] }) {
         const bc = p.chucNang.filter((c) => c.kind === 'report').length;
         const so = viec.filter((v) => v.area === p.key).reduce((s, v) => s + v.count, 0);
         const vao = groupHome(p.key);
+        // [2026-12-26 03:45 PM Nguyễn Văn Thủy] PHAN-QUYEN — nhóm không có chứng từ thì hiện màn chính khác (danh mục, sổ); không có gì để mở thì ẩn cả nhóm (đóng góp)
+        const hien = lap.length ? lap : (chinh.length ? chinh : p.chucNang).filter((c) => c.kind !== 'report').slice(0, 4);
+        if (!hien.length && !bc) return null;
         return (
           <div key={p.key} className="blv-ph">
             <Link to={vao} className="blv-ph-ten" title={p.moTa}><GonIcon name={p.icon} size={16} /> {p.ten}{so > 0 && <span className="blv-dem">{so}</span>}</Link>
-            {lap.length > 0 && <div className="blv-ph-ds">{lap.map((c) => <Link key={c.id + c.path} to={c.path} title={c.code ? `${c.name} (${c.code})` : c.name}>{c.name}</Link>)}</div>}
+            {hien.length > 0 && <div className="blv-ph-ds">{hien.map((c) => <Link key={c.id + c.path} to={c.path} title={c.code ? `${c.name} (${c.code})` : c.name}>{c.name}</Link>)}</div>}
             {bc > 0 && <Link to="/bao-cao" className="blv-ph-bc">{bc} báo cáo</Link>}
           </div>
         );

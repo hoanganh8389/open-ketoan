@@ -35,6 +35,7 @@ import { createHash } from 'node:crypto';
 import fp from 'fastify-plugin';
 import { sql } from 'kysely';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { currentRequest } from '@bizcity/platform/core/request-context';
 import type { Role } from '@ketoan/contracts';
 import { ADMIN_ROLES, effectivePermissionsWithTenantRoles, impliedBy, impliersOf, requireAuthenticated, requirePermission, type AuthContext, type Permission } from '@bizcity/platform/core/auth';
 import { matchPattern } from '@bizcity/platform/core/authz/engine';
@@ -540,6 +541,10 @@ export async function quyenKhongGian(req: FastifyRequest, auth: AuthContext): Pr
   return effectivePermissionsWithTenantRoles([], { baseRoles: [...new Set(chon.map((v) => v.baseRole as Role))], allow: chon.flatMap((v) => v.quyen), deny: [] });
 }
 const KHONG_GIAN = new WeakMap<AuthContext, Set<Permission>>();
+// [2026-12-26 03:49 PM Nguyễn Văn Thủy] HT12-CHUAN — không gian của YÊU CẦU (khoá theo ngữ cảnh yêu cầu): nguồn việc trên bàn làm việc không có auth vẫn biết đang ở không gian nào (đóng góp)
+const KG_YEU_CAU = new WeakMap<object, Set<Permission>>();
+/** Quyền không gian của yêu cầu đang chạy (null = không chọn không gian / ngoài yêu cầu). */
+export const khongGianYeuCau = (): Set<Permission> | null => { const rc = currentRequest(); return rc ? KG_YEU_CAU.get(rc) ?? null : null; };
 /** Quyền không gian của phiên yêu cầu (đã áp ở móc; khoá theo auth của yêu cầu — action đọc qua ctx.legacyAuth). */
 export const khongGianCua = (auth: AuthContext): Set<Permission> | null => KHONG_GIAN.get(auth) ?? null;
 const chiGiuKhongGian = (auth: AuthContext, u: ReadonlySet<Permission>): void => {
@@ -556,7 +561,7 @@ async function moc(req: FastifyRequest): Promise<void> {
   const ve = await chiNhanhCuaPhien(req, auth);
   const ghe = await apGhe(req, auth);
   const kg = await quyenKhongGian(req, auth);
-  if (kg) KHONG_GIAN.set(auth, kg);
+  if (kg) { KHONG_GIAN.set(auth, kg); const rc = currentRequest(); if (rc) KG_YEU_CAU.set(rc, kg); }
   if (laChuDonVi(auth)) {
     if (ve) await apChiNhanh(req, auth, ve);
     if (ghe) chiGiuQuyenGhe(auth, ghe);

@@ -141,7 +141,9 @@ const viec = defineAction({
     const usable = ws.seats.filter((s) => s.selectable);
     const current = ws.current ?? (usable.length === 1 ? usable[0]! : null);
     const covers = (s: (typeof usable)[number], b: string) => s.branchCodes === null || s.branchCodes.includes(b);
-    const groups = new Map(usable.map((s) => [s.id, { id: s.id, role: s.role, roleLabel: s.roleLabel, placeCode: s.placeCode, current: s.id === current?.id, items: [] as unknown[] }]));
+    // [2026-12-26 03:51 PM Nguyễn Văn Thủy] HT12-CHUAN — tên ghế: Chủ đơn vị thay mã owner; đang chọn không gian thì ghi rõ việc đã lọc theo không gian (đóng góp)
+    const tenGhe = (s: (typeof usable)[number]) => (kg ? 'Theo không gian làm việc' : s.role === 'owner' ? 'Chủ đơn vị' : s.roleLabel);
+    const groups = new Map(usable.map((s) => [s.id, { id: s.id, role: s.role, roleLabel: tenGhe(s), placeCode: s.placeCode, current: s.id === current?.id, items: [] as unknown[] }]));
     const unseated: unknown[] = [];
     for (const g of ['todo', 'approve', 'waiting', 'returned'] as const) {
       for (const t of tasks[g]) {

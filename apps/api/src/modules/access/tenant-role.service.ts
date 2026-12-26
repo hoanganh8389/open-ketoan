@@ -29,7 +29,7 @@ import type { ActionTx } from '@bizcity/platform/core/actions';
 import type { Role } from '@ketoan/contracts';
 import type { TenantRoleCreate, TenantRoleUpdate, TenantRuleAdd } from './access.schemas.js';
 import { accessRepository } from './access.repository.js';
-import { batMatKhau, dsNhayCam } from './quyen-chi-nhanh.js';
+import { batMatKhau, dsNhayCam, khongGianYeuCau } from './quyen-chi-nhanh.js';
 import type { FastifyRequest } from 'fastify';
 import { authOf } from '../../core/auth.js';
 
@@ -366,6 +366,13 @@ export async function xacNhanSuaVai(req: FastifyRequest, body: Record<string, un
 // [2026-12-26 03:14 PM Nguyễn Văn Thủy] HT12-CHUAN — quyền của MỘT vai trò (ghế của bàn làm việc): Chủ đơn vị = mọi quyền; vai trò của đơn vị = nền + luật Cho − Cấm, có kéo theo (đóng góp)
 /** Quyền hiệu lực của một vai trò theo mã. `'all'` = Chủ đơn vị. Dùng để lọc việc theo người phải xử lý. */
 export async function quyenCuaVaiTro(tx: Db, tenantId: string, code: string): Promise<Set<string> | 'all'> {
+  // [2026-12-26 03:49 PM Nguyễn Văn Thủy] HT12-CHUAN — đang chọn không gian làm việc: chỉ việc mà quyền của không gian làm được (Chủ đơn vị thử vai Thủ kho không nhận việc công nợ NCC) (đóng góp)
+  const kg = khongGianYeuCau();
+  const q = await quyenGocCuaVaiTro(tx, tenantId, code);
+  if (!kg) return q;
+  return new Set([...kg].filter((p) => q === 'all' || q.has(p)));
+}
+async function quyenGocCuaVaiTro(tx: Db, tenantId: string, code: string): Promise<Set<string> | 'all'> {
   if (code === 'owner') return 'all';
   const { rows } = await sql<{ base_role: string | null; allow: string[]; deny: string[] }>`
     SELECT r.base_role,
