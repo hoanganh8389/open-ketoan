@@ -158,8 +158,8 @@ function PhanHeCuaToi({ ds, viec }: { ds: PhanHeDto[]; viec: ViecDto[] }) {
         const bc = p.chucNang.filter((c) => c.kind === 'report').length;
         const so = viec.filter((v) => v.area === p.key).reduce((s, v) => s + v.count, 0);
         const vao = groupHome(p.key);
-        // [2026-12-26 03:45 PM Nguyễn Văn Thủy] PHAN-QUYEN — nhóm không có chứng từ thì hiện màn chính khác (danh mục, sổ); không có gì để mở thì ẩn cả nhóm (đóng góp)
-        const hien = lap.length ? lap : (chinh.length ? chinh : p.chucNang).filter((c) => c.kind !== 'report').slice(0, 4);
+        // [2026-12-26 03:45 PM Nguyễn Văn Thủy] PHAN-QUYEN — nhóm không có chứng từ thì hiện màn chính khác của nhóm; không có màn chính nào thì ẩn cả nhóm (không lôi danh mục chung của mọi người) (đóng góp)
+        const hien = lap.length ? lap : chinh.filter((c) => c.kind !== 'report').slice(0, 4);
         if (!hien.length && !bc) return null;
         return (
           <div key={p.key} className="blv-ph">
