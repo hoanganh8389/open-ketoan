@@ -1203,7 +1203,8 @@ export const saleComboV2: RuleContract<ComboV2Params, PromoInputV2, PromoOutputV
     const one = (b: ComboBundleOut) => `${b.name} × ${b.times}: −${vnd(b.discount)}${b.cappedFrom !== undefined
       ? ` (trần khuyến mại ${b.capPct} % giá lẻ ${vnd(b.retail ?? 0)}: khách trả ${vnd((b.retail ?? 0) - b.discount)}, chưa được giá bộ ${vnd(b.price ?? 0)})` : ''}`;
     const why = (o.detail?.reasons ?? []) as string[];
-    return `Combo ${bs.map(one).join('; ')}${why.length ? ` · ${why.join('; ')}` : ''}`;
+    // Chốt 26/12: tên bộ in đúng như khai — không thêm chữ "Combo" phía trước (tên bộ thường đã có).
+    return `${bs.map(one).join('; ')}${why.length ? ` · ${why.join('; ')}` : ''}`;
   },
   describe: () => ({
     params: [...commonDocs.map((d) => (d.name === 'exclusive' ? { ...d, doc: 'Áp riêng — combo@2 MẶC ĐỊNH true (chốt 25/12): dòng đã vào bộ thì chương trình sau không giảm chồng' }
