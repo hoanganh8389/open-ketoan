@@ -5,11 +5,11 @@
 
 | Cột | Số việc |
 |---|---|
-| Đang làm | 38 |
+| Đang làm | 37 |
 | Chờ merge | 0 |
 | Bị chặn | 35 |
 | Chưa ai nhận | 217 |
-| Chờ đủ tín hiệu | 99 |
+| Chờ đủ tín hiệu | 100 |
 | Hoãn | 5 |
 | Xong | 471 |
 | **Tổng** | **865** |
@@ -28,9 +28,9 @@
 | tong-hop | 59 | 21 | 34 | 39 | 153 |
 | thue | 14 | 2 | 0 | 12 | 28 |
 | he-thong | 214 | 42 | 0 | 71 | 327 |
-| *(chưa gắn phân hệ)* | 55 | 4 | 4 | 7 | 70 |
+| *(chưa gắn phân hệ)* | 55 | 5 | 3 | 7 | 70 |
 
-## Đang làm (38)
+## Đang làm (37)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -71,7 +71,6 @@
 | [S047-25](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L37) | PHASE-047 | — | i18n: thành phần chung (components, layout, ui-kit) hết chữ thẳng: 1 453 chỗ ở app | P1 | H-Joyy (s047-view) · `feat/s047-25-lat-2` |
 | [S047-48](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L60) | PHASE-047 | — | SUC-04 · = S046-9d — DIALOG + ô nhập: Modal / Field / NumInput / Money / NgayInput sang form-kit / filter-kit… | P1 | H-Joyy (Võ Hoàng, phiên Claude, s047-49) · `feat/s047-49-mh11` |
 | [S047-49](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L61) | PHASE-047 | — | SUC-05 — DOCUMENT: một phiếu thử (mua / bán / quỹ) sang document-kit + LineGrid; chuyển trạng thái chứng từ d… | P2 | H-Joyy (Võ Hoàng, phiên Claude, s047-49) · `feat/s047-49-mh11` |
-| [S047-50](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L62) | PHASE-047 | — | SUC-06 · = S046-9b · 9f · 9g — SHELL: PageHeader, khung menu / thẻ / cửa sổ sang nav-kit / dock-kit; @ketoan/… | P2 | H-Joyy (Võ Hoàng, phiên Claude, s047-50) · `feat/s047-50-dot-2` |
 
 ## Chờ merge (0)
 
@@ -339,7 +338,7 @@
 | [S047-52](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L64) | PHASE-047 | — | SUC-08 — Đo Framework Adoption (độ phủ dùng lại, bản trùng, độ lệch bản chép, độ nặng adapter) vào Evidence L… | P2 | — |
 | [S047-53](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L65) | PHASE-047 | — | SUC-09 — Gỡ bản trùng đã chứng minh, hồi quy đủ ma trận, phát hành, đóng phase theo PHASE-008 §5 (PHASE-008, … | P2 | — |
 
-## Chờ đủ tín hiệu (99)
+## Chờ đủ tín hiệu (100)
 
 | Mã | Phase | Phân hệ | Việc | Ưu tiên | Người giữ · nhánh |
 |---|---|---|---|---|---|
@@ -441,6 +440,7 @@
 | [S047-20](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L32) | PHASE-047 | — | i18n: Bán hàng VI/EN, đủ tiêu chí 100 §6, gồm phép thử bút toán hai ngôn ngữ | P1 | — |
 | [S047-23](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L35) | PHASE-047 | — | i18n: từ điển chung ketoan, bắt đầu từ 461 cụm lặp ≥ 5 lần, khoá theo nghĩa (120 §3) | P1 | — |
 | [S047-44](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L56) | PHASE-047 | — | SUC-08a — Rào lệch bản chép (chỉ cảnh báo): đổi tệp app mà lõi đã chép (components/DataGrid.tsx, ui.tsx Modal… | P0 | — |
+| [S047-50](PHASE-047-VIEW-FRAMEWORK/40-MASTER-CHECKLIST.md#L62) | PHASE-047 | — | SUC-06 · = S046-9b · 9f · 9g — SHELL: PageHeader, khung menu / thẻ / cửa sổ sang nav-kit / dock-kit; @ketoan/… | P2 | — |
 | [S048-8](PHASE-048-DOCUMENT-FRAMEWORK-LEAN/40-MASTER-CHECKLIST.md#L18) | PHASE-048 | chung-tu · kho | Sự việc chỉ đúng phiên bản phiếu: sourceRef.version ở khuôn nạp (D048-7, D048-10 = A, 21) | P1 | — |
 
 ## Hoãn (5)
