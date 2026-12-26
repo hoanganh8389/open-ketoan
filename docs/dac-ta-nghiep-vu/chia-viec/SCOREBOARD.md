@@ -203,13 +203,12 @@ Làm trước những việc ở đầu bảng.
 | L1-C25 | ĐẠT | apps/api/test/bl-30-cong-ghi-so-lon.test.ts, apps/api/test/bl-30-cong-ghi-so.test.ts @ ced5cc199 | 2026-12-25 10:14 PM |
 | L1-C16 | ĐẠT | apps/api/test/l1-c16-ban-loi-ghim.test.ts @ 4a45320d7 | 2026-12-26 12:26 PM |
 | L1-C17 | ĐẠT | apps/api/test/l1-c17-nang-loi-ban-sao.test.ts @ 4a45320d7 | 2026-12-26 12:26 PM |
-| L1-C18 | ĐẠT | apps/api/test/l1-c18-ngay-kinh-doanh.test.ts @ 4f098f41f | 2026-12-26 03:44 PM |
+| L1-C18 | ĐẠT | apps/api/test/l1-c18-ngay-kinh-doanh.test.ts @ a6291e4a4 | 2026-12-26 03:55 PM |
 
 ## Lịch sử
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-25 11:38 PM | 86,9 | 70,7 | 80,5 | 50,3 |
 | 2026-12-25 11:47 PM | 86,9 | 75,7 | 80,5 | 50,3 |
 | 2026-12-25 11:50 PM | 86,9 | 80,7 | 80,5 | 50,3 |
 | 2026-12-26 12:15 AM | 86,9 | 85,7 | 80,5 | 50,3 |
@@ -219,3 +218,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-26 02:01 PM | 88,9 | 92 | 80,5 | 50,3 |
 | 2026-12-26 02:24 PM | 88,9 | 92 | 80,5 | 50,3 |
 | 2026-12-26 03:45 PM | 89,9 | 92 | 80,5 | 50,3 |
+| 2026-12-26 03:56 PM | 89,9 | 92 | 80,5 | 50,3 |
