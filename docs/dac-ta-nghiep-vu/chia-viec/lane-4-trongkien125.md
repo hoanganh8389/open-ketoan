@@ -51,11 +51,11 @@ Chủ dự án giao lane 1 làm tiếp BL-08 ngày 26/12. Kiên không phải tr
 - **Chi tiết ca × hình thức.** Bảng độ đủ dữ liệu (`GET /api/v1/m/pos/data-completeness`) trả thêm cho mỗi cửa hàng các ca của ngày D, kèm tiền theo từng hình thức thanh toán của ca đã chốt. Số tiền lấy từ biên bản chốt ca (`report.byPayment`). Trả thêm tổng theo hình thức của cửa hàng và của cả bảng. Tiền không bù trừ giữa các ca. Cửa hàng chưa gửi vẫn ghi "Chưa nhận" (không ghi 0).
 - **UAT21 qua API thật.** Ca chạy qua đường thật: mở ca, bán tiền mặt và chia tiền (tiền mặt + chuyển khoản), rồi chốt ca bằng API máy bán. Cửa hàng im lặng 40 ngày vẫn bị nêu tên. Nhận bù một ca thì số đã gửi tăng đúng 1, doanh thu tăng đúng bằng ca đó. Trước đây UAT21 chỉ có test thuần, scoreboard ghi "mô hình".
 - **Nguồn thật cho đóng ngày.** Đóng ngày chạy theo đường hội tụ: nghĩa vụ lõi `pos.close-day` kiểm ca thật, cửa hàng trưởng ký, Kernel đóng ngày. L1-C26 nay đạt: đóng ngày không khoá kỳ. L1-C21 cũng đạt: thừa 200.000 ở ca này, thiếu 200.000 ở ca kia là hai phát hiện riêng.
-- **Chưa làm.** Màn `DoDuDuLieu.tsx` chưa hiện cột theo hình thức (tệp ngoài chỗ giữ). Ai làm màn này thì lấy `stores[].byPayment` của API.
+- **Chưa làm.** Màn `DoDuDuLieu.tsx` chưa hiện cột theo hình thức. Tệp này đang thuộc dòng HT12-CHUAN + KHUNG-ERP trong CLAIMS. Ai làm màn này thì lấy `stores[].byPayment` của API.
 
-Câu cần chủ chốt (bảng đề xuất; mã chưa đổi theo câu này):
+Câu đã chốt: <!-- [2026-12-26 09:20 PM Johnny Chu - Chu Hoàng Anh] BL-08-C19 — chủ 26/12 "ok, giữ quầy và làm tiếp" -->
 
-- **Q-BL08-1: Một cửa hàng có nhiều quầy cùng mở ca không?** Hiện nay POS chỉ cho mỗi chi nhánh một ca đang mở (NT-BH-007 Q3: "một ca chung / chi nhánh"). Vì vậy mức quầy hiện bằng mức cửa hàng, và hai quầy trong L1-C19 / L1-C21 được thử thành hai ca nối nhau.
+- **Q-BL08-1: Một cửa hàng có nhiều quầy cùng mở ca không?** **Đã chốt 26/12: (a)**, quầy = ca, không thêm bảng hay migration. L1-C19 đạt theo ca: 99 ca khớp, ca thứ 100 còn mở thì nguồn ca "chưa đủ" 99/100, phần đã nhận không có chênh, không ký được và lý do nêu đúng ca còn thiếu. Hiện nay POS chỉ cho mỗi chi nhánh một ca đang mở (NT-BH-007 Q3: "một ca chung / chi nhánh"). Vì vậy mức quầy hiện bằng mức cửa hàng, và hai quầy trong L1-C19 / L1-C21 được thử thành hai ca nối nhau.
   - **(a) Giữ như hiện tại (đề xuất).** Một ca chung mỗi chi nhánh; quầy = ca. Không thêm bảng, không thêm migration. L1-C19 viết theo ca.
   - **(b) Thêm quầy.** Mỗi quầy một ca riêng, nhiều ca cùng mở. Cần migration `mod_pos.shifts` thêm cột quầy, bỏ chỉ mục "một ca mở mỗi chi nhánh", màn mở ca chọn quầy, và đổi phép kiểm của nghĩa vụ. Chủ phải chốt lại NT-BH-007 Q3.
 
