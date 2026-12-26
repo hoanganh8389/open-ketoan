@@ -27,7 +27,7 @@ import { groupHome } from '../../layout/menu-gon';
 import { useManTatTheoCongTac } from '../../layout/useAppMenu';
 import { quyenTai } from '@/lib/ghe';
 import { ROLE_LABELS, type Role } from '@ketoan/contracts';
-import { AREAS, SCREENS, viewPermission, type Screen } from '@/screens';
+import { AREAS, SCREENS, laManCuaToi, type Screen } from '@/screens';
 import { AnKhoi, KhoiDaAn, SoPhamVi, ViecCuaToi } from './KhoiBan';
 import { LY_DO_BAN, useBanLamViec, type MucViec as Muc, type Viec as ViecDto } from './useBanLamViec';
 // [2026-12-23 04:20 AM Nguyễn Văn Thủy] BL-25 — dải "Bạn phụ trách trong luồng ERP": các bước của Sơ đồ ERP thuộc quyền tôi ở chi nhánh đang làm (đóng góp)
@@ -51,7 +51,8 @@ export function BanLamViecPage() {
   const phanHe = useMemo((): PhanHeDto[] => {
     if (!user) return [];
     const co = quyenTai({ permissions: user.permissions, theoChiNhanh: user.theoChiNhanh, camTheoChiNhanh: user.camTheoChiNhanh }, cn);
-    const duoc = SCREENS.filter((s) => s.status !== 'off-menu' && !tat.has(s.path) && (!viewPermission(s) || co(viewPermission(s)!)));
+    // [2026-12-26 06:15 PM Nguyễn Văn Thủy] PHAN-QUYEN — chỉ màn thuộc phần việc của vị trí (bỏ màn ẩn, màn tra cứu chung) (đóng góp)
+    const duoc = SCREENS.filter((s) => s.status !== 'off-menu' && !tat.has(s.path) && laManCuaToi(s, co));
     return AREAS.map((p) => ({ key: p.key, ten: p.name, icon: p.icon, moTa: p.description,
       chucNang: duoc.filter((s) => s.area === p.key || s.alsoIn?.some((x) => x.area === p.key)).map((s) => ({ ...s, chinh: s.area === p.key })) }))
       .filter((p) => p.chucNang.length);
