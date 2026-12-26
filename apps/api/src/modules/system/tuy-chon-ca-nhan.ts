@@ -13,6 +13,7 @@ import type { AnyActionDef } from '@bizcity/platform/core/actions';
 import { USER_META_ACTIONS } from '@bizcity/platform/core/user-meta-actions';
 import { SHARED_VIEWS_ACTIONS } from '@bizcity/platform/core/shared-views';
 import { registerUserMetaKeys } from '@bizcity/platform/core/user-meta';
+import { Errors } from '@bizcity/platform/core/errors';
 
 // [2026-12-21 11:53 PM Võ Hoàng] BL-22 — khoá tuỳ chọn của giao diện open-ketoan: thẻ đang mở và mục ghim đi theo tài khoản (đăng nhập máy khác vẫn thấy);
 //   "Bộ lọc của tôi" dùng khoá lõi `bizcity.list.saved_views` đã có. Chủ đồng ý lane 2 tự đăng ký (2026-12-21) (đóng góp)
@@ -35,6 +36,26 @@ const DRAFT_ACTIONS: readonly AnyActionDef[] = await import(DUONG_DRAFT).then((m
 // [2026-12-22 02:05 PM Johnny Chu - Chu Hoàng Anh] REL-0.7.0 — bỏ import tĩnh DRAFT_ACTIONS của L1-17 (trùng tên với biến của BL-24 sau khi gộp, TS2440); phiếu dở chỉ gắn một lần qua nạp động ở trên
 const MOI_VAI = new Set(['core.me.meta.list', 'core.me.meta.set', 'core.me.meta.delete', 'core.views.shared.list', ...DRAFT_IDS]);
 
-const forApp = (a: AnyActionDef): AnyActionDef => (MOI_VAI.has(a.id) ? ({ ...a, permission: 'catalog:read' } as AnyActionDef) : a);
+// [2026-12-26 12:12 AM Võ Hoàng] BL-21 — UAT72: máy chủ giữ tối đa 20 thẻ đang mở như giao diện; lưu quá số này bị từ chối, giá trị cũ không bị ghi đè (đóng góp)
+/**
+ * Số thẻ đang mở tối đa của một người. Phải bằng `MAX_TABS` ở `apps/web/src/layout/TabWorkspace.tsx` (giao diện hỏi đóng thẻ trước khi mở thẻ thứ 21);
+ * hai nơi chưa có chỗ chung hợp lệ (web không import mã API) — đổi một nơi thì đổi cả hai.
+ */
+export const SO_THE_TOI_DA = 20;
+const KHOA_THE = 'ketoan.ui.tabs';
+
+/** Kiểm giá trị trước khi lõi lưu: `ketoan.ui.tabs` là mảng quá SO_THE_TOI_DA ⇒ VALIDATION_ERROR (`field`, `max`, `count`). Khoá khác đi nguyên. */
+export function kiemTuyChon(key: string, value: unknown): void {
+  if (key === KHOA_THE && Array.isArray(value) && value.length > SO_THE_TOI_DA) {
+    throw Errors.validation(`Chỉ giữ tối đa ${SO_THE_TOI_DA} thẻ đang mở — đóng bớt thẻ rồi mở thẻ mới`, { field: 'value', max: SO_THE_TOI_DA, count: value.length });
+  }
+}
+
+const forApp = (a: AnyActionDef): AnyActionDef => {
+  const goc = MOI_VAI.has(a.id) ? ({ ...a, permission: 'catalog:read' } as AnyActionDef) : a;
+  if (a.id !== 'core.me.meta.set') return goc;
+  const handler = goc.handler;
+  return { ...goc, handler: (ctx, input) => { const v = input as { key: string; value: unknown }; kiemTuyChon(v.key, v.value); return handler(ctx, input); } } as AnyActionDef;
+};
 
 export const APP_PERSONAL_ACTIONS: AnyActionDef[] = [...USER_META_ACTIONS, ...SHARED_VIEWS_ACTIONS, ...DRAFT_ACTIONS].map(forApp);

@@ -647,7 +647,7 @@ async function postDocumentInner(trx: Db, auth: AuthContext, doc: IngestDocument
   if (doc.docType === 'customer_payment' || doc.docType === 'supplier_payment') await settleByInvoiceKeys(trx, auth.tenantId, docId, auth.actor);
   else if (isTradeDocument(doc)) {
     if (doc.docType === 'sale') await settleOffsets(trx, auth.tenantId, docId, auth.actor);
-    await settleLinkedTo(trx, auth.tenantId, doc.docKey, auth.actor);
+    await settleLinkedTo(trx, auth.tenantId, doc.docKey, auth.actor, doc.docType);
   }
   // [2026-12-19 10:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — P0: lưu căn cứ cùng / khác đơn vị công nợ của lần ghi sổ này (accounting_events.unit_decision, 0260)
   if (stock?.unitDecision) await sql`UPDATE accounting_events SET unit_decision = ${JSON.stringify(stock.unitDecision)}::jsonb WHERE id = ${docId}`.execute(trx);
