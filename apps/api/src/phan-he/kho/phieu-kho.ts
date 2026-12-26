@@ -39,7 +39,7 @@ import { sql } from 'kysely';
 import { ingestDocumentSchema, type IngestDocument } from '@ketoan/contracts';
 import { zodIssueTexts } from '@bizcity/platform/core/http';
 import { db, toNumber, type Db } from '../../db/client.js';
-import { authOf, requirePermission, type AuthContext } from '../../core/auth.js';
+import { authOf, requireAuthenticated, requirePermission, type AuthContext } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
 import { ok } from '../../core/http.js';
 import { roundMoney } from '@ketoan/contracts';
@@ -763,17 +763,17 @@ export async function phieuKhoRoutes(app: FastifyInstance) {
   const huongRef = theoHuong((req) => /^kho\.(nhap|xuat):/.exec((req.query as { ref?: string }).ref ?? '')?.[1]);
   const huong = z.enum(['nhap', 'xuat']);
   r.get('/api/v1/kho/phieu', {
-    preHandler: huongQ,
+    preHandler: [requireAuthenticated(), huongQ],
     schema: { tags, summary: 'Phiếu nhập kho / phiếu xuất kho (lập ở Kho + sinh từ mua, bán, chuyển kho, kiểm kê…)', querystring: z.object({ huong, from: day.optional(), to: day.optional(), branchCodes: z.string().max(2000).optional(), search: z.string().max(100).optional() }) },
     handler: async (req) => { const rows = cheGia(req, await dsPhieu(db, authOf(req).tenantId, req.query), LUAT_DS()); return ok(rows.value, { total: rows.value.length, page: 1, pageSize: rows.value.length, masked: rows.masked }); },
   });
   r.get('/api/v1/kho/phieu/chi-tiet', {
-    preHandler: huongRef,
+    preHandler: [requireAuthenticated(), huongRef],
     schema: { tags, summary: 'Một phiếu kho: dòng hàng đọc từ sổ kho, lô, chứng từ cha', querystring: z.object({ ref: z.string().regex(/^kho\.(nhap|xuat):[^\s]{1,190}$/) }) },
     handler: async (req) => { const r = cheGia(req, await chiTietPhieu(db, authOf(req).tenantId, req.query.ref), LUAT_CT()); return ok({ ...r.value, masked: r.masked }); },
   });
   r.get('/api/v1/kho/phieu/ly-do', {
-    preHandler: huongQ,
+    preHandler: [requireAuthenticated(), huongQ],
     schema: { tags, summary: 'Lý do nhập / xuất (danh mục Mục đích nhập xuất)', querystring: z.object({ huong }) },
     handler: async (req) => ok(await lyDo(db, authOf(req).tenantId, req.query.huong)),
   });

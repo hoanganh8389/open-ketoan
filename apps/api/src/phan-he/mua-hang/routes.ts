@@ -22,7 +22,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { runScenarios, toShelfLife, kiemPhanBoTuan, maTuan, ngayCuaTuan, nhanTuan, layHanMucTuan, type RuleHanMucNhan } from '@bizcity/mua-hang-domain';
 import { db } from '../../db/client.js';
-import { authOf, requirePermission } from '../../core/auth.js';
+import { authOf, requireAuthenticated, requirePermission } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
 import { idParamSchema, ok } from '../../core/http.js';
 import { loadCtx, loadSettings, priceHistory, resolveAccounts, saveSettings } from './analysis.js';
@@ -141,10 +141,10 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
   // [2026-12-07 Nguyễn Văn Thủy] KHO — nhập trước, mua sau: phiếu nhập kho "Nhập mua chưa có chứng từ" còn chờ chứng từ mua (đóng góp)
   // [2026-12-26 06:30 PM Nguyễn Văn Thủy] PHAN-QUYEN — KHO10 Chờ nhập / chờ xuất đọc hai danh sách này bằng khoá xem của màn (đóng góp)
   const xemCtHoacCho = coMotTrong(perm('mua-hang:document-read'), perm('kho:report-pending-stock-move-read'));
-  r.get('/api/v1/purchase/stock-receipts-pending', { preHandler: xemCtHoacCho, schema: { tags, summary: 'Phiếu nhập kho (nhập mua chưa có chứng từ) chờ lập chứng từ mua', querystring: z.object({ branchCode: z.string().max(64).optional(), partnerCode: z.string().max(64).optional() }) },
+  r.get('/api/v1/purchase/stock-receipts-pending', { preHandler: [requireAuthenticated(), xemCtHoacCho], schema: { tags, summary: 'Phiếu nhập kho (nhập mua chưa có chứng từ) chờ lập chứng từ mua', querystring: z.object({ branchCode: z.string().max(64).optional(), partnerCode: z.string().max(64).optional() }) },
     handler: async (req) => { const rows = await phieuNhapChoMua(db, authOf(req).tenantId, req.query); return ok(rows, { total: rows.length, page: 1, pageSize: rows.length }); } });
   // [2026-12-07 Nguyễn Văn Thủy] KHO10 — đơn đặt hàng đã duyệt chưa nhận đủ (báo cáo chờ nhập) (đóng góp)
-  r.get('/api/v1/purchase/orders-open', { preHandler: xemCtHoacCho, schema: { tags, summary: 'Đơn đặt hàng đã duyệt chưa nhận đủ hàng', querystring: z.object({ branchCode: z.string().max(64).optional() }) },
+  r.get('/api/v1/purchase/orders-open', { preHandler: [requireAuthenticated(), xemCtHoacCho], schema: { tags, summary: 'Đơn đặt hàng đã duyệt chưa nhận đủ hàng', querystring: z.object({ branchCode: z.string().max(64).optional() }) },
     handler: async (req) => { const a = authOf(req); const rows = await openOrdersReport(db, a.tenantId, await ctxOf(a.tenantId), req.query); return ok(rows, { total: rows.length, page: 1, pageSize: rows.length }); } });
   r.get('/api/v1/purchase/documents/:id', { preHandler: xemCT, schema: { tags, summary: 'Một chứng từ + kết quả bộ máy', params: idParamSchema }, handler: async (req) => ok(await purchaseService.get(authOf(req), req.params.id)) });
   // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — lịch sử điều chỉnh: phiếu gốc + mọi phiếu điều chỉnh của chuỗi (đóng góp)
