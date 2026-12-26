@@ -93,6 +93,7 @@
     "de-nghi-dieu-chuyen:request-create",
     "de-nghi-dieu-chuyen:request-read",
     "de-nghi-dieu-chuyen:request-receiver-approve",
+    "kho:adjustment-create",
     "kho:report-pending-stock-move-export",
     "kho:report-pending-stock-move-print",
     "kho:report-pending-stock-move-read",
@@ -235,6 +236,7 @@
     "Phiếu xuất điều chỉnh"
    ],
    "permissions": [
+    "kho:adjustment-create",
     "kho:issue-read",
     "kho:receipt-read",
     "kho:report-pending-stock-move-export",
@@ -1428,6 +1430,7 @@
     "nhan-su:bonus-read",
     "nhan-su:confidential-salary-read",
     "nhan-su:employee-read",
+    "nhan-su:insurance-unit-update",
     "nhan-su:labor-contract-approve",
     "nhan-su:labor-contract-cancel",
     "nhan-su:labor-contract-read",

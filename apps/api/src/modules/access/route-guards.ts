@@ -402,6 +402,8 @@ export const ROUTE_GUARDS: readonly RouteGuard[] = [
   { method: 'GET', path: '/api/v1/dimensions/:kind', permission: 'he-thong:catalog-tool-group-read', kind: 'read', query: { kind: ['tool_group'] } },
   { method: 'GET', path: '/api/v1/dimensions/:kind', permission: 'he-thong:catalog-capital-source-read', kind: 'read', query: { kind: ['capital_source'] } },
   { method: 'GET', path: '/api/v1/dimensions/:kind', permission: 'he-thong:catalog-usage-purpose-read', kind: 'read', query: { kind: ['usage_purpose'] } },
+  // [2026-12-26 05:14 PM Nguyễn Văn Thủy] PHAN-QUYEN — người đóng ngày cửa hàng (pos:close-day) xem được bản đọc đóng ngày mà không cần documents:read toàn đơn vị (đóng góp)
+  { method: 'GET', path: '/api/v1/ke-toan/store-day', permission: 'pos:close-day', kind: 'read' },
   { method: 'POST', path: '/api/v1/purchase/invoices', permission: 'mua-hang:supplier-invoice-create', kind: 'write' },
   { method: 'POST', path: '/api/v1/purchase/invoices/:id/cancel', permission: 'mua-hang:supplier-invoice-cancel', kind: 'cancel' },
 ];
