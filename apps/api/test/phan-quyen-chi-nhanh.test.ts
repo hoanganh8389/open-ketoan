@@ -44,13 +44,10 @@ describe('Gán vai trò tại chi nhánh', () => {
     for (const role of ['vitri-ke-toan-tong-hop', 'vitri-ke-toan-hang-hoa-nhap-xuat']) ok(await call(ctx, 'POST', `/api/v1/users/${nv}/roles`, { role, scope: { type: 'branch', id: bid.CN02 }, reason: 'Gán tại CN02', confirmPassword: 'Test@123' }));
   });
 
-  // [2026-11-14 09:30 PM kiennt] NT-HT-003 — công tắc đơn vị mặc định tắt: đã gán tại chi nhánh vẫn như cũ cho tới khi bật (đóng góp)
-  it('công tắc tắt (mặc định): như cũ — mọi chi nhánh; bảng rà cho thấy phạm vi sẽ thành CN01, CN02', async () => {
-    expect(ok(await as('GET', '/api/v1/quyen-chi-nhanh'))).toEqual({ branches: null, theoChiNhanh: {}, camTheoChiNhanh: {} });
-    const ra = ok(await call(ctx, 'GET', '/api/v1/quyen-chi-nhanh/ra-soat')) as { batGioiHan: boolean; nguoi: { userId: string; branches: string[] | null }[] };
-    expect(ra.batGioiHan).toBe(false);
+  // [2026-12-26 05:24 PM Nguyễn Văn Thủy] HT12-CHUAN — bỏ công tắc: gán tại chi nhánh là có hiệu lực ngay; bảng rà cho cùng phạm vi (đóng góp)
+  it('bảng rà: phạm vi của người gán tại CN01, CN02 là CN01, CN02', async () => {
+    const ra = ok(await call(ctx, 'GET', '/api/v1/quyen-chi-nhanh/ra-soat')) as { nguoi: { userId: string; branches: string[] | null }[] };
     expect(ra.nguoi.find((x) => x.userId === nv)!.branches).toEqual(['CN01', 'CN02']);
-    ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn theo chi nhánh (test)' }));
   });
 
   it('phạm vi = CN01, CN02; quyền thêm khác nhau theo chi nhánh', async () => {

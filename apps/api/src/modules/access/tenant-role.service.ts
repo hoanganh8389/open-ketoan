@@ -299,7 +299,7 @@ export async function dongBoNenMoiDonVi(log: { warn: (o: object, m: string) => v
       });
       if (kq.tao || kq.them || kq.go || kq.doiTen) log.info({ tenantId: id, ...kq }, 'Đồng bộ vai trò nền');
     } catch (e) {
-      log.warn({ tenantId: id, err: String(e) }, 'Không đồng bộ được vai trò nền');
+      log.warn({ tenantId: id, err: e }, 'Không đồng bộ được vai trò nền');
     }
   };
   const n = opts.truoc ?? 3;

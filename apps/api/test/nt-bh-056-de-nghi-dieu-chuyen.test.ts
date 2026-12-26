@@ -75,7 +75,6 @@ describe.skipIf(!HAS)('NT-BH-056 — KHO04 Đề nghị điều chuyển', () =>
     }
     const ch02 = (await sql<{ id: string }>`SELECT id::text FROM branches WHERE tenant_id = ${tenantId} AND code = 'CH02'`.execute(db)).rows[0]!.id;
     expect((await call(ctx, 'POST', `/api/v1/users/${u.body.data.id}/roles`, { tenantRoleId: role, scopeType: 'branch', scopeId: ch02, reason: 'NT-BH-056' })).status).toBe(201);
-    expect((await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'NT-BH-056' })).status).toBeLessThan(300);
     const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'tn056@ketoan.local', password: 'Pass@12345' } });
     tn = { ...ctx, token: res.json().data.token };
   });

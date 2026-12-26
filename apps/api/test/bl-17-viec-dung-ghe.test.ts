@@ -53,7 +53,6 @@ beforeAll(async () => {
     fromMethodCode: 'TM', toMethodCode: 'CK', status: 'sent', totals: { total: 500000 },
   }));
   await nguoi('lan', 'SD');
-  ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn theo chi nhánh (thử)' }));
   nhap = await chuyenKho(5, true);
   daXuat = await chuyenKho(6, false);
 });

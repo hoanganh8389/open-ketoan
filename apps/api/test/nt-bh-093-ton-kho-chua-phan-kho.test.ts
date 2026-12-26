@@ -105,7 +105,6 @@ describe.skipIf(!HAS)('NT-BH-093 — tồn kho chưa phân kho (xuất điều c
       ON CONFLICT DO NOTHING`.execute(db);
     await user('tn_cn02', 'staff', ['de-nghi-dieu-chuyen:request-read', 'de-nghi-dieu-chuyen:request-create'], 'CN02');
     await user('tn_cn01', 'staff', ['de-nghi-dieu-chuyen:request-read'], 'CN01');
-    ok(await req(null, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'NT-BH-093' }));
   });
   afterAll(async () => {
     await app?.close();

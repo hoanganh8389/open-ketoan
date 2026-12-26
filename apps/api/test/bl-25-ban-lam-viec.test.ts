@@ -153,7 +153,6 @@ describe('BL-25 — W01 bàn làm việc, W05 mẫu bàn theo vai', () => {
 
   it('UAT64 số việc trên bàn bằng số việc ở Việc của tôi; việc của ghế khác có nút đổi ghế rồi mở', async () => {
     // Vị trí nền chỉ giao tại chi nhánh (không vai hệ thống nền) ⇒ quyền chỉ có hiệu lực khi bật giới hạn theo chi nhánh.
-    expect((await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Quyền theo nơi làm việc' })).status).toBe(200);
     const { db } = await import('../src/db/client.js');
     // Hai phiếu chuyển kho đang đi đường: một tới CN01, một tới CN02 — việc "Nhận hàng" ở bên nhận.
     for (const [from, to] of [['CN02', 'CN01'], ['CN01', 'CN02']]) {
@@ -185,7 +184,6 @@ describe('BL-25 — W01 bàn làm việc, W05 mẫu bàn theo vai', () => {
 
   it('UAT65 Mai thấy bốn số bằng đúng M01 lọc chi nhánh của Mai và biết còn bao nhiêu cửa hàng chưa gửi; Lan không thấy khối nào có tiền', async () => {
     // Vị trí nền chỉ giao tại chi nhánh (không vai hệ thống nền) ⇒ quyền chỉ có hiệu lực khi bật giới hạn theo chi nhánh.
-    expect((await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Quyền theo nơi làm việc' })).status).toBe(200);
     // Bán thu tiền mặt ở CN01 và CN02 trong tháng: số của Mai (kế toán CN01) chỉ gồm CN01.
     const hom = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
     for (const [b, so] of [['CN01', 'UAT65A'], ['CN02', 'UAT65B']]) {

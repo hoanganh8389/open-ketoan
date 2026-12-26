@@ -24,7 +24,6 @@ beforeAll(async () => {
   ctx = await setupTenant();
   for (const [code, name] of [['PT', 'Kho tổng'], ['SD', 'Cửa hàng']] as const) bid[code] = String(ok(await call(ctx, 'POST', '/api/v1/branches', { code, name })).id);
   ok(await call(ctx, 'PUT', '/api/v1/partners/NCC-PV', { name: 'NCC phạm vi', kind: 'supplier' }));
-  ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'thử' }));
   await nguoi('lan', 'SD'); await nguoi('binh', 'PT');
 });
 afterAll(async () => { await ctx?.app.close(); });

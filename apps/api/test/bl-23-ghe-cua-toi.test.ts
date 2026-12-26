@@ -77,7 +77,6 @@ describe('BL-23 — GET /api/v1/quyen-chi-nhanh/ghe-cua-toi', () => {
   });
 
   it('UAT66 gọi thẳng API với ghế không còn hiệu lực bị từ chối: chi nhánh của ghế hết hạn / thu hồi ngoài phạm vi', async () => {
-    ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn theo chi nhánh (test)' }));
     const q = ok(await as('GET', '/api/v1/quyen-chi-nhanh')) as { branches: string[] };
     expect(q.branches).toEqual(['CN02']); // CN03 chỉ có ghế hết hạn / thu hồi; kho KB-1 chưa tới ngày
     const r = await as('POST', '/api/v1/kho/kiem-ke', { countDate: ngay(0), branchCode: 'CN03', purpose: 'Thử ghế hết hạn' }, 'CN03');

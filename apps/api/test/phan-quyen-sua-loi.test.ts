@@ -47,7 +47,6 @@ beforeAll(async () => {
   await gan(await user('camgoc', VI_TRI.keToanTruong), await role('cam_goc', 'restriction', [['documents:write', 'deny']]));
   // 2. Kế toán + Hạn chế "Cấm lập phiếu chi" TẠI CN02
   await gan(await user('hanchecn', VI_TRI.keToanTruong), await role('cam_chi_cn02', 'restriction', [['quy:payment-voucher-create', 'deny']]), 'CN02');
-  ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn theo chi nhánh (test)' }));
   // 3. Kế toán + Cấm Xem màn Kết chuyển lãi / lỗ
   await gan(await user('anxem', VI_TRI.keToanTruong), await role('an_ket_chuyen', 'restriction', [['ke-toan:closing-read', 'deny']]));
   // 4. Kế toán + Cấm Sửa phiếu bán

@@ -18,11 +18,17 @@ Mỗi tài khoản ở **HT12 › Danh sách tài khoản › Sửa** có bốn 
 | Phần | Nghĩa |
 |---|---|
 | **Vai trò** (tích nhiều) | **Toàn quyền** (Chủ đơn vị) · **Vai trò nền** (vị trí khai sẵn) · **Vai trò biến thể** (đơn vị tự nhân bản từ vai trò nền rồi sửa) |
-| **Chi nhánh làm việc** | **Toàn đơn vị**, hoặc chọn trên cây đơn vị. Tích nút cha = làm việc ở mọi chi nhánh con |
+| **Chi nhánh làm việc** | **Toàn đơn vị**, hoặc chọn trên cây đơn vị. Tích nút cha = làm việc ở mọi chi nhánh con. Có hiệu lực ngay khi Ghi — **không có công tắc** bật / tắt giới hạn chi nhánh |
 | **Quyền riêng** | Ngoại lệ ngoài vai trò của đúng một người (cho thêm / cấm), gán cùng nơi làm việc. Chỉ dùng khi thật cần |
 | **Cài đặt** (nút ở đầu HT12) | **Quyền nhạy cảm** (tích sẽ hỏi xác nhận) · **Bắt nhập mật khẩu** khi tích quyền nhạy cảm / giao vai trò có quyền đó |
 
 **Quyền thực tế của một người tại chi nhánh X** = quyền các vai trò được tích, tại các chi nhánh làm việc chứa X (gồm nút cha) + Quyền riêng − luật Cấm tại X.
+
+**Phạm vi chi nhánh** (máy chủ, `quyenTheoChiNhanh` ở `apps/api/src/modules/access/quyen-chi-nhanh.ts`):
+
+- Chủ đơn vị, hoặc có **một vị trí gán Toàn đơn vị** ⇒ làm việc ở mọi chi nhánh (kể cả khi gán thêm vị trí tại một chi nhánh).
+- Chỉ có vị trí gán tại chi nhánh / vùng ⇒ chỉ thấy và ghi ở đúng các chi nhánh đó; chi nhánh khác trả 403.
+- "Toàn đơn vị" ở HT12 không phải danh sách cài đặt riêng: tích Toàn đơn vị = gán vai trò với phạm vi cả đơn vị.
 
 ### Vai trò — chỉ có ba loại
 

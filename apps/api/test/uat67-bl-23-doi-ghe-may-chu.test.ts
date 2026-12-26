@@ -74,7 +74,6 @@ beforeAll(async () => {
     const d = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/kho/kiem-ke', { countDate: ngay(-1), branchCode: cn, purpose: `Kiểm kê ${cn} (giả)` }, { 'x-chi-nhanh': cn })) as { id: string };
     bb[cn] = String(d.id);
   }
-  ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn theo chi nhánh (test)' }));
   tok = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'lan@uat67.local', password: 'Uat67@12345' } })).json().data.token;
 });
 

@@ -12,7 +12,7 @@
       "code": "tgs-ban-quan-tri-kho",
       "label": "Ban quản trị kho",
       "sheet": "bcqt kho",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 15,
       "grants": {
         "ACC38": [
@@ -84,7 +84,7 @@
       "code": "tgs-ban-giam-doc",
       "label": "Ban giám đốc",
       "sheet": "bgd",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 5,
       "grants": {
         "BCAD63": [
@@ -125,7 +125,7 @@
       "code": "tgs-admin-tckt",
       "label": "Admin TCKT",
       "sheet": "bgdd",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 344,
       "grants": {
         "ACC0": [
@@ -2331,7 +2331,7 @@
       "code": "tgs-bqt-mua-hang",
       "label": "BQT Mua hàng",
       "sheet": "bqt mua hang",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 27,
       "grants": {
         "ACC84": [
@@ -2468,7 +2468,7 @@
       "code": "tgs-bqt-tai-chinh",
       "label": "BQT Tài Chính",
       "sheet": "bqt tc",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 137,
       "grants": {
         "ACC1": [
@@ -3136,7 +3136,7 @@
       "code": "tgs-cham-soc-khach-hang",
       "label": "Chăm sóc khách hàng",
       "sheet": "cham soc kh",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 9,
       "grants": {
         "AD32": [
@@ -3200,7 +3200,7 @@
       "code": "tgs-duyet-kho",
       "label": "Duyệt Kho",
       "sheet": "duyet kho",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 23,
       "grants": {
         "BC1": [
@@ -3337,7 +3337,7 @@
       "code": "tgs-giam-doc-chi-nhanh",
       "label": "Giám đốc chi nhánh",
       "sheet": "giam doc cn",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 10,
       "grants": {
         "ACC12": [
@@ -3398,7 +3398,7 @@
       "code": "tgs-ho-tro-ke-toan-chi-nhanh",
       "label": "Hỗ trợ kế toán chi nhánh",
       "sheet": "ho tro kt cn",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 56,
       "grants": {
         "BC1": [
@@ -3642,7 +3642,7 @@
       "code": "tgs-ho-tro-ke-toan-hang-hoa",
       "label": "Hỗ trợ kế toán hàng hoá",
       "sheet": "ho tro kt hang hoa",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 3,
       "grants": {
         "BH5": [
@@ -3670,7 +3670,7 @@
       "code": "tgs-ke-toan-cong-no",
       "label": "Kế toán công nợ",
       "sheet": "ke toan cong no",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 95,
       "grants": {
         "ACC0": [
@@ -4129,7 +4129,7 @@
       "code": "tgs-ke-toan-doanh-thu",
       "label": "Kế toán doanh thu",
       "sheet": "ke toan doanh thu",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 59,
       "grants": {
         "ACC0": [
@@ -4432,7 +4432,7 @@
       "code": "tgs-ke-toan-kho",
       "label": "Kế toán kho",
       "sheet": "ke toan kho",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 68,
       "grants": {
         "ACC0": [
@@ -4793,7 +4793,7 @@
       "code": "tgs-ke-toan-thanh-toan",
       "label": "Kế toán thanh toán",
       "sheet": "ke toan thanh toan",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 29,
       "grants": {
         "ACC0": [
@@ -4965,7 +4965,7 @@
       "code": "tgs-ke-toan-thue",
       "label": "Kế toán thuế",
       "sheet": "ke toan thue",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 60,
       "grants": {
         "ACC0": [
@@ -5289,7 +5289,7 @@
       "code": "tgs-ke-toan-tong-hop",
       "label": "Kế toán tổng hợp",
       "sheet": "ke toan tong hop",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 40,
       "grants": {
         "ACC10": [
@@ -5524,7 +5524,7 @@
       "code": "tgs-ke-toan",
       "label": "Kế toán",
       "sheet": "ke toan",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 207,
       "grants": {
         "ACC0": [
@@ -6669,7 +6669,7 @@
       "code": "tgs-kiem-ke",
       "label": "kiem ke",
       "sheet": "kiem ke",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 31,
       "grants": {
         "AD10": [
@@ -6835,7 +6835,7 @@
       "code": "tgs-kt-chi-nhanh",
       "label": "kt chi nhanh",
       "sheet": "kt chi nhanh",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 89,
       "grants": {
         "ACC10": [
@@ -7350,7 +7350,7 @@
       "code": "tgs-kt-chi-phi",
       "label": "kt chi phi",
       "sheet": "kt chi phi",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 58,
       "grants": {
         "ACC0": [
@@ -7657,7 +7657,7 @@
       "code": "tgs-kt-hang-hoa",
       "label": "kt hang hoa",
       "sheet": "kt hang hoa",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 65,
       "grants": {
         "ACC0": [
@@ -7958,7 +7958,7 @@
       "code": "tgs-quan-ly-min-max-hh",
       "label": "quan ly min max hh",
       "sheet": "quan ly min max hh",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 2,
       "grants": {
         "HT55": [
@@ -7980,7 +7980,7 @@
       "code": "tgs-quan-ly-thue",
       "label": "quan ly thue",
       "sheet": "quan ly thue",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 3,
       "grants": {
         "BCAD31": [
@@ -8008,7 +8008,7 @@
       "code": "tgs-thu-kho",
       "label": "thu kho",
       "sheet": "thu kho",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 35,
       "grants": {
         "AD15": [
@@ -8178,7 +8178,7 @@
       "code": "tgs-thu-ngan-online",
       "label": "thu ngan online",
       "sheet": "thu ngan online",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 2,
       "grants": {
         "BH11": [
@@ -8198,7 +8198,7 @@
       "code": "tgs-thu-ngan",
       "label": "thu ngan",
       "sheet": "thu ngan",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 54,
       "grants": {
         "AD10": [
@@ -8450,7 +8450,7 @@
       "code": "tgs-thu-ngan-no-vat",
       "label": "thu ngan_no vat",
       "sheet": "thu ngan_no vat",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 44,
       "grants": {
         "AD10": [
@@ -8693,7 +8693,7 @@
       "code": "tgs-thu-ngan-view",
       "label": "thu ngan_view",
       "sheet": "thu ngan_view",
-      "baseRole": "viewer",
+      "baseRole": "staff",
       "functions": 48,
       "grants": {
         "AD10": [

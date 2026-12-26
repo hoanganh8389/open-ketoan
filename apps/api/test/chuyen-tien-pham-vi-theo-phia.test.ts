@@ -45,7 +45,6 @@ beforeAll(async () => {
   for (const code of ['PT', 'SD', 'XX']) ok(await call(ctx, 'POST', '/api/v1/branches', { code, name: `Chi nhánh ${code}` }));
   for (const b of ok(await call<{ data: { id: string; code: string }[] }>(ctx, 'GET', '/api/v1/branches'))) bid[b.code] = String(b.id);
   await keToan('gui', 'PT'); await keToan('nhan', 'SD'); await keToan('khac', 'XX');
-  ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn theo chi nhánh (thử)' }));
 });
 afterAll(async () => { await ctx.app.close(); });
 

@@ -4,9 +4,9 @@
   "kind": "permission-template",
   "title": "Nhóm vai trò mẫu (TGS)",
   "description": "28 nhóm vai trò của bảng phân quyền TGS: thao tác được cấp theo từng mã chức năng (đã chuẩn hoá), quyền Core suy ra, bất thường của bảng gốc để người duyệt quyết.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "released": "2026-11-08",
-  "contentHash": "sha256:808e4a222b2e4e6b706b5fae777dae67d2a0273355f776a5eab565ab9ae2579b",
+  "contentHash": "sha256:50f9b3e9301e453c5ddd12d07bb5716fb526f34717b983479a60e3945227eeb5",
   "owner": "Nhóm Lõi + quản trị viên đơn vị (duyệt khi bật vai trò)",
   "sources": [
     {
@@ -34,7 +34,7 @@
       },
       "baseRole": {
         "enum": [
-          "viewer"
+          "staff"
         ]
       },
       "functions": {
@@ -92,6 +92,12 @@
     ]
   },
   "changelog": [
+    {
+      "version": "1.1.0",
+      "date": "2026-11-08",
+      "hash": "sha256:50f9b3e9301e453c5ddd12d07bb5716fb526f34717b983479a60e3945227eeb5",
+      "notes": "Bản đầu: 28 nhóm từ thư viện phân quyền mẫu TGS (W5 đợt 2, #160)"
+    },
     {
       "version": "1.0.0",
       "date": "2026-11-08",

@@ -104,7 +104,6 @@ describe('NT-BH-124 — Báo cáo hàng không xuất VAT (US-HANG0-02, 05, 06)'
     const u = (await call(ctx, 'POST', '/api/v1/users', { email: 'kt-cn01@nt124.local', fullName: 'KT CN01', role: 'staff', password: 'Nt124@12345' })).body.data;
     //   Vị trí chỉ xem (Kiểm soát nội bộ) giao tại CN01.
     expect((await ganViTri(ctx, String(u.id), VI_TRI.kiemSoat, { type: 'branch', id: bid.CN01 })).status).toBeLessThan(300);
-    expect((await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'NT-BH-124' })).status).toBeLessThan(300);
     tokCn01 = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'kt-cn01@nt124.local', password: 'Nt124@12345' } })).json().data.token;
     // Một chứng từ không xuất VAT ở CN02 — người CN01 không được thấy.
     await ev({ docNo: 'CN02-01Z', docDate: '2026-11-09', branch: 'CN02', payload: { lines: [{ lineKey: 'a', sku: 'SPD', unit: 'Hộp', qty: 2, amountBeforeTax: 20_000 }] } });

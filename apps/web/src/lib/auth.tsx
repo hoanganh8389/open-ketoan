@@ -16,8 +16,6 @@ export interface SessionUser {
   permissions: string[];
   /** [2026-11-13 06:30 PM kiennt] PHAN-QUYEN — bản thử: chi nhánh được làm việc (null = mọi chi nhánh) và quyền thêm ở từng chi nhánh (vai trò gán tại chi nhánh). */
   branches?: string[] | null;
-  /** [2026-12-22 Nguyễn Văn Thủy] HT12-CHUAN — giới hạn mức Chặt, tài khoản chưa được giao nơi làm việc (không thấy số liệu) (đóng góp) */
-  chuaGiaoNoi?: boolean;
   theoChiNhanh?: Record<string, string[]>;
   /** [2026-11-14 07:30 PM kiennt] PHAN-QUYEN — luật Cấm của vai trò gán tại từng chi nhánh (vd Hạn chế tại CN02) — trừ khi làm việc ở đó (đóng góp) */
   camTheoChiNhanh?: Record<string, string[]>;
@@ -160,7 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const q = me.mustChangePassword ? null : await api.get<{ branches: string[] | null; theoChiNhanh: Record<string, string[]>; camTheoChiNhanh?: Record<string, string[]>; rong?: boolean }>('/api/v1/quyen-chi-nhanh').catch(() => null);
       datChuMay(chuCua(me)); // trước setUser: màn dựng sau đó đọc đúng thẻ, phiếu dở của người này
       donPhieuDoNguoiKhac(chuCua(me)); // BL-24 — UAT70: không để phiếu dở của người trước trên máy
-      setUser({ ...me, branches: q?.branches ?? null, theoChiNhanh: q?.theoChiNhanh ?? {}, camTheoChiNhanh: q?.camTheoChiNhanh ?? {}, chuaGiaoNoi: !!q?.rong });
+      setUser({ ...me, branches: q?.branches ?? null, theoChiNhanh: q?.theoChiNhanh ?? {}, camTheoChiNhanh: q?.camTheoChiNhanh ?? {} });
     } catch (e) {
       // [2026-12-14 11:00 PM Nguyễn Văn Thủy] UXMH — chỉ đăng xuất khi phiên hết thật (401 sau khi đã thử làm mới); máy chủ đang dựng lại / mất mạng
       //   thì giữ phiên, thử lại sau vài giây (trước đây lỗi gì cũng xoá phiên ⇒ build dở tải lại là bị đăng xuất) (đóng góp)

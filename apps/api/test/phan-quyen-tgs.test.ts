@@ -99,8 +99,8 @@ describe('Nạp vai trò bản nháp qua API', () => {
     const admin = tgs.find((r) => r.code === 'tgs-admin-tckt');
     const detail = (await call(ctx, 'GET', `/api/v1/roles/${admin.id}`)).body.data;
     const allow = detail.rules.filter((x: any) => x.active).map((x: any) => x.permission).sort();
-    // nền viewer đã có ledger:read / reports:read → không thêm luật trùng
-    expect(allow).toEqual(['documents:bypass-date-lock', 'documents:edit-all', 'settings:write', 'users:write']);
+    // [2026-12-26 05:27 PM Nguyễn Văn Thủy] PHAN-QUYEN — nền staff không có ledger:read / reports:read ⇒ luật ghi đủ (đóng góp)
+    expect(allow).toEqual(['documents:bypass-date-lock', 'documents:edit-all', 'ledger:read', 'reports:read', 'settings:write', 'users:write']);
     const again = await seed.seedTgsRoles(request, groups.items, { confirmPassword: 'Test@123' });
     expect(again.created).toEqual([]);
     expect(again.skipped).toHaveLength(28);

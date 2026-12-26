@@ -74,7 +74,6 @@ describe.skipIf(!HAS)('NT-BH-107 — shop nhận duyệt đề nghị điều ch
     await nhapTon(ctx, 'CH02', [[SKU, 10, 'Hộp']], '2026-10-01', 'NHAP-107-CH02', 'CH02-K1');
     tn = await user('tn_107', 'CH02', ['de-nghi-dieu-chuyen:request-read', 'de-nghi-dieu-chuyen:request-create']);
     nv = await user('nv_107', 'CH03', ['de-nghi-dieu-chuyen:request-read', 'de-nghi-dieu-chuyen:request-create', 'de-nghi-dieu-chuyen:request-receiver-approve', 'kho:transfer-read', 'kho:transfer-create', 'kho:transfer-receive']);
-    expect((await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'NT-BH-107' })).status).toBeLessThan(300);
   });
 
   it('T1: danh mục báo canApproveReceive cho nhân viên shop nhận, không cho thu ngân bên gửi', async () => {

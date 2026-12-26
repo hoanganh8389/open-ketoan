@@ -48,7 +48,6 @@ beforeAll(async () => {
     ok(await ganViTri(ctx, String(u.id), VI_TRI.keToanHangHoa, { type: 'branch', id: bid.CN02 }, { validFrom: ngay(-3), validTo: denNgay, reason: 'Uỷ quyền duyệt thay' }));
     tok[ai] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: `${ai}@l201.local`, password: 'L201@12345' } })).json().data.token;
   }
-  ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn theo chi nhánh (test)' }));
 });
 
 describe('L2-01 — GET /api/v1/quyen-chi-nhanh/ghe-cua-toi có giờ máy chủ và giờ hết', () => {

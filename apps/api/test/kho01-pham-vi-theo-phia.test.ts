@@ -44,7 +44,6 @@ beforeAll(async () => {
   await thuKho('binh', 'binh@pham-vi.local', 'Bình Thủ Kho PT', 'PT');
   await thuKho('lan', 'lan@pham-vi.local', 'Lan Thủ Kho SD', 'SD');
   await thuKho('hoa', 'hoa@pham-vi.local', 'Hoa Thủ Kho TD', 'TD');
-  ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn theo chi nhánh (thử)' }));
 });
 afterAll(async () => { await ctx.app.close(); });
 

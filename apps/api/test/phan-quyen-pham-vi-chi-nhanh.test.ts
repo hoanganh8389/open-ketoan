@@ -95,7 +95,6 @@ describe.skipIf(!HAS_POS)('Phạm vi chi nhánh — rà soát 17/11', () => {
     dcPhieu = [ok(await req('ktdieu', 'POST', '/api/v1/vouchers', chi('CN02'))), ok(await req('ktdieu', 'POST', '/api/v1/vouchers', chi('CN02')))];
     await gan(dc, { role: VI_TRI.keToanTongHop, scope: { type: 'branch', id: bid.CN01 }, confirmPassword: 'Test@123' });
 
-    ok(await req(null, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn (rà soát)' }));
     chiCN02 = ok(await req(null, 'POST', '/api/v1/vouchers', chi('CN02')));
     kkCN02 = String(ok(await req(null, 'POST', '/api/v1/kho/kiem-ke', { countDate: '2026-11-30', branchCode: 'CN02', purpose: 'Biên bản CN02' })).id);
     // H7 phân hệ (Mua hàng, Tài sản): bản ghi của CN02 / CN01 do chủ đơn vị lập

@@ -2,7 +2,7 @@
 // [2026-11-07 11:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W5 đợt 2 (ADR-0027 Phụ lục A, W5 đợt 2 mục 4): nạp 28 nhóm TGS thành vai trò của đơn vị BẢN NHÁP (vô hiệu) qua API — không ai có thêm quyền cho tới khi quản trị viên duyệt và bật ở HT12
 /**
  * Mỗi nhóm trong docs/standard/phan-quyen/tgs-nhom.json → một vai trò của đơn vị:
- *   POST  /api/v1/roles                 mã tgs-…, nền viewer, loại job
+ *   POST  /api/v1/roles                 mã tgs-…, nền staff, loại job
  *   POST  /api/v1/roles/:id/rules       luật Cho = `derived` trừ quyền vai trò nền đã có (chỉ quyền có thật trong sổ quyền)
  *   PATCH /api/v1/roles/:id             is_active = false ("bản nháp TGS — chờ duyệt", D-AUTH-08)
  * Chỉ qua HTTP API (như STD-PRE-3): không SQL. Chạy lại không tạo trùng — mã vai trò đã có thì bỏ qua.

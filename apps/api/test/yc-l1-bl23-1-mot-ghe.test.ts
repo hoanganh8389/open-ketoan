@@ -48,7 +48,6 @@ beforeAll(async () => {
   gan.sap = await ganCho(nv, { role: 'vitri-ke-toan-hang-hoa-nhap-xuat', scope: { type: 'warehouse', id: String(kho.id) }, validFrom: ngay(3) });
   const b = await user('khac@motghe.local');
   gan.khac = await ganCho(b.id, { role: 'vitri-ke-toan-hang-hoa-nhap-xuat', scope: { type: 'branch', id: bid.CN01 } });
-  ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn theo chi nhánh (test)' }));
 });
 
 afterAll(async () => { if (ctx) await datCo('off', 'owner@tenant'); });
