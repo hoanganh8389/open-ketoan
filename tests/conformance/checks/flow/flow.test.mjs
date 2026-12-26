@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkRegistry, findOverlaps, inScope, isDocsOnly, matchScope, normPath, overlaps, parseClaims, scopesOverlap, sharedTouched } from './flow.lib.mjs';
+import { checkRegistry, findOverlaps, giuChoDaMerge, inScope, isDocsOnly, matchScope, normPath, overlaps, parseClaims, scopesOverlap, sharedTouched } from './flow.lib.mjs';
 import { buildBoard, facetOf, parseAllChecklists, parseChecklist, parsePhaseModules, renderJson, renderMd, splitRowModules, viecProblems } from './board.lib.mjs';
 
 // [2026-11-03 11:52 PM Johnny Chu - Chu Hoàng Anh] FLOW — FLOW-2: khuôn CLAIMS.md có cột Việc (mặc định — trong các ca cũ)
@@ -189,4 +189,27 @@ test('mẫu tên tệp so khớp đúng mẫu, không cắt thành cả thư m�
 test('sổ dùng chung (CHANGELOG, bảng việc, baseline) ở hai dòng không phải chồng phạm vi', () => {
   const md = doc(row('A', '`CHANGELOG.md`; `a/x.ts`', 'x', '`b/a`', 'đang làm', '2026-11-03'), row('B', '`CHANGELOG.md`; `docs/phases/BANG-VIEC.md`; `c/y.ts`', 'y', '`b/b`', 'đang làm', '2026-11-03'));
   assert.deepEqual(checkRegistry(md).problems, []);
+});
+
+// [2026-12-26 03:10 PM Johnny Chu - Chu Hoàng Anh] Q-GN-2 — giữ chỗ hết hiệu lực: PR đã merge mà dòng vẫn đang làm
+test('giuChoDaMerge: PR merge từ ngày giữ chỗ, không còn PR mở ⇒ hết hiệu lực; merge trước ngày giữ / còn PR mở ⇒ không', () => {
+  const { rows } = parseClaims(doc(
+    row('A', '`a.ts`', 'x', '`feat/a`', 'đang làm', '2026-12-01'),
+    row('B', '`b.ts`', 'x', '`feat/b`', 'đang làm', '2026-12-10'),
+    row('C', '`c.ts`', 'x', '`feat/c`', 'chờ merge', '2026-12-01'),
+    row('D', '`d.ts`', 'x', '`feat/d`', 'đang làm', '2026-12-01'),
+  ));
+  const prs = [
+    { number: 1, headRefName: 'feat/a', state: 'MERGED', mergedAt: '2026-12-02T10:00:00Z' },
+    { number: 5, headRefName: 'feat/a', state: 'MERGED', mergedAt: '2026-12-05T10:00:00Z' },
+    { number: 2, headRefName: 'feat/b', state: 'MERGED', mergedAt: '2026-12-09T10:00:00Z' }, // merge trước ngày giữ chỗ: nhánh dùng lại
+    { number: 3, headRefName: 'feat/c', state: 'MERGED', mergedAt: '2026-12-03T10:00:00Z' },
+    { number: 4, headRefName: 'feat/d', state: 'MERGED', mergedAt: '2026-12-03T10:00:00Z' },
+    { number: 6, headRefName: 'feat/d', state: 'OPEN', mergedAt: null }, // còn PR mở: đang làm tiếp
+  ];
+  assert.deepEqual(giuChoDaMerge(rows, prs), [
+    { dot: 'A', nhanh: 'feat/a', pr: 5, mergedAt: '2026-12-05' },
+    { dot: 'C', nhanh: 'feat/c', pr: 3, mergedAt: '2026-12-03' },
+  ]);
+  assert.deepEqual(giuChoDaMerge(rows, []), []);
 });

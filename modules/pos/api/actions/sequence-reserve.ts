@@ -4,7 +4,8 @@
 import { defineAction, z } from '@bizcity/module-sdk';
 import { SHOP_LAST_MAX, schemeOf } from '../domain/codes.js';
 import { issueCodes, raiseShopCounters, recordReservation } from '../codes.js';
-import { resolveBranch, todayVn } from '../read.js';
+import { resolveBranch } from '../read.js';
+import { businessDayOf, dayCutoffSettings } from '../business-day.js';
 
 export default defineAction({
   id: 'pos.sequence.reserve', title: 'Cấp trước số phiếu cho máy bán', tags: ['Máy bán POS'],
@@ -24,9 +25,11 @@ export default defineAction({
   output: z.object({ kind: z.enum(['sale', 'return']), codes: z.array(z.string()), expiresAt: z.string() }),
   expose: { http: { method: 'POST', path: '/sequences/reserve' }, mcp: false, ai: 'deny' },
   handler: async (ctx, input) => {
+    // [2026-12-26 05:45 PM Johnny Chu - Chu Hoàng Anh] L2-H9-NOI — máy không gửi ngày ⇒ ngày kinh doanh của cửa hàng theo mốc cắt, không còn ngày lịch
+    const cutoffs = await dayCutoffSettings(ctx);
     return ctx.data.module(async (tx) => {
       const branch = await resolveBranch(tx, input.branchCode);
-      const day = input.businessDate ?? todayVn();
+      const day = input.businessDate ?? businessDayOf(cutoffs, branch.code).date;
       const scheme = schemeOf(branch.code);
       // Cùng giao dịch: nâng sàn (khoá dòng bộ đếm) rồi cấp — dải luôn nối sau số cuối website báo.
       await raiseShopCounters(tx, ctx.tenant.id, branch.code, scheme, { sale: input.lastSale, ret: input.lastReturn });

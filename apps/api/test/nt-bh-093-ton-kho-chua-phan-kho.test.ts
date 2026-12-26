@@ -95,7 +95,10 @@ describe.skipIf(!HAS)('NT-BH-093 — tồn kho chưa phân kho (xuất điều c
     await wh('CN02-K1', 'CN02', { isDefault: true });
     await wh('CN02-KKM', 'CN02', { isPromo: true, typeCode: 'KKM' });
     await wh('CN03-K1', 'CN03');
-    await wh('CN03-AKM', 'CN03', { isPromo: true, typeCode: 'KKM' }); // mã đứng trước CN03-K1: "kho đầu tiên" là kho quà
+    // mã đứng trước CN03-K1: "kho đầu tiên" là kho quà
+    // [2026-12-26 10:15 AM Võ Hoàng] NGHIEM-THU — NT-BH-149: DM12 không còn cho lưu chi nhánh 2 kho đang dùng mà không có kho mặc định → dữ liệu cũ dựng thẳng (tệp nhường tạm từ HT12-CHUAN + KHUNG-ERP) (đóng góp)
+    await sql`INSERT INTO warehouses (tenant_id, code, branch_id, name, type_code, is_promo)
+               SELECT ${tenantId}, 'CN03-AKM', id, 'CN03-AKM', 'KKM', true FROM branches WHERE tenant_id = ${tenantId} AND code = 'CN03'`.execute(db);
     await wh('CN04-K1', 'CN04');
     await nhapTon(ctx, 'CN02', [[SKU, 164, 'Hộp']], '2026-10-02', 'NHAP-093-CN02-K1', 'CN02-K1');
     await nhapTon(ctx, 'CN02', [[SKU, 47, 'Hộp']], '2026-10-02', 'NHAP-093-CN02-KKM', 'CN02-KKM');
