@@ -21,7 +21,7 @@ export const lineComboSchema = z.object({
   name: z.string().trim().min(1).max(120),
   times: z.number().int().min(1),
   qty: z.number().min(0).optional(),
-  // [2026-12-26 Võ Hoàng] NGHIEM-THU — NT-BH-144 chốt 26/12: tiền giảm Core chia vào dòng cho bộ (detail.bundles[].lines[].amount, cả các lần bộ) —
+  // [2026-12-26 10:14 AM Võ Hoàng] NGHIEM-THU — NT-BH-144 chốt 26/12: tiền giảm Core chia vào dòng cho bộ (detail.bundles[].lines[].amount, cả các lần bộ) —
   //   bill gom bộ thành một dòng giá bộ, in lại từ bản chụp đơn. Chỉ hiển thị: không vào tiền / chứng từ; đơn cũ không có (đóng góp)
   amount: z.number().int().min(0).optional(),
 });
@@ -67,7 +67,7 @@ export const orderLineDraftSchema = z.object({
   // ở đơn có mạng (thiếu → lỗi kiểm dữ liệu), đơn mất mạng gửi bù vẫn nhận (đóng góp)
   /** Lý do giảm tay / quà ngoài chương trình (1–200 ký tự). */
   manualReason: z.string().trim().max(200, 'Lý do tối đa 200 ký tự').optional(),
-  // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144: dòng thuộc bộ nào của chương trình Combo giá cố định (sale.promo.combo@2) — máy bán chép
+  // [2026-12-25 08:36 AM Võ Hoàng] NGHIEM-THU — NT-BH-144: dòng thuộc bộ nào của chương trình Combo giá cố định (sale.promo.combo@2) — máy bán chép
   //   `detail.bundles` Core trả; bản chụp đơn giữ nguyên để bill in "Combo <tên> × n" và truy vết (R-COMBO-4). Chỉ để hiển thị: không vào tiền,
   //   không vào chứng từ sale (bizcity_ledger_intake@1 không đổi). Đơn cũ không có (đóng góp)
   /** Bộ combo của dòng: mã chương trình + mã bộ (định danh R-COMBO-2), tên in bill, số bộ của đơn, SL đơn vị nhỏ nhất của dòng thuộc bộ. */

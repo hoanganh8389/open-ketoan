@@ -1,4 +1,4 @@
-// [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144: bản chụp đơn máy bán ghi dòng thuộc bộ combo nào (lines[].combo, tuỳ chọn) — không vào tiền,
+// [2026-12-25 08:36 AM Võ Hoàng] NGHIEM-THU — NT-BH-144: bản chụp đơn máy bán ghi dòng thuộc bộ combo nào (lines[].combo, tuỳ chọn) — không vào tiền,
 //   không vào chứng từ sale; đơn cũ không có (đóng góp)
 import { describe, expect, it } from 'vitest';
 import { computeOrder, toOrderSnapshot, toSaleDocument, type CatalogItem } from '../api/domain/order.js';

@@ -137,7 +137,7 @@ export function qtyUsesOf(lines: readonly QtyLine[]): Map<string, QtyUse> {
   return m;
 }
 
-// [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144 chốt 25/12 B2: dòng combo giá cố định không gửi promoQty → đếm theo phần hàng thuộc bộ ghi ở `combo`
+// [2026-12-25 08:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-144 chốt 25/12 B2: dòng combo giá cố định không gửi promoQty → đếm theo phần hàng thuộc bộ ghi ở `combo`
 // (Σ combo[].qty của chính chương trình, đơn vị nhỏ nhất — Core trả), không đếm cả dòng (đóng góp)
 /** SL được giảm máy gửi (`promoQty`); vắng mà dòng có bộ combo của chính chương trình → Σ SL thuộc bộ; không có cả hai → undefined (đếm cả dòng). */
 export function promoQtyOf(d: { promoQty?: number | undefined; policyRef?: { key: string } | undefined; combo?: readonly { key: string; qty?: number | undefined }[] | undefined }): number | undefined {

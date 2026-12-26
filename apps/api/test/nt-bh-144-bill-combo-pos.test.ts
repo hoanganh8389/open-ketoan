@@ -1,4 +1,4 @@
-// [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144 T4/T5: máy bán bán giỏ V1 theo combo@2 — evaluate trả detail.bundles, đơn gửi lines[].combo, bản chụp đơn
+// [2026-12-25 08:36 AM Võ Hoàng] NGHIEM-THU — NT-BH-144 T4/T5: máy bán bán giỏ V1 theo combo@2 — evaluate trả detail.bundles, đơn gửi lines[].combo, bản chụp đơn
 //   giữ combo (bill in "Combo <tên> × n"), phiếu bán hai dòng hàng thật không có dòng mã combo, chứng từ sale không mang combo (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
