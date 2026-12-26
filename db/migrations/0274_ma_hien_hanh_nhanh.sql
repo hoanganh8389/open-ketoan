@@ -1,5 +1,5 @@
--- [2026-12-26 03:20 AM Johnny Chu - Chu Hoàng Anh] T07-NAP — duyệt migration 0274 tăng tốc bizcity_item_current_sku (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
--- [2026-12-26 03:20 AM Nguyễn Văn Thủy] T07-NAP — mã hiện hành tính mã định danh trước rồi mới tra items / item_codes (đóng góp)
+-- [2026-12-26 02:10 AM Johnny Chu - Chu Hoàng Anh] T07-NAP — duyệt migration 0274 tăng tốc bizcity_item_current_sku (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+-- [2026-12-26 02:10 AM Nguyễn Văn Thủy] T07-NAP — mã hiện hành tính mã định danh trước rồi mới tra items / item_codes (đóng góp)
 -- =============================================================================
 -- 0274 Mã hiện hành nhanh (bizcity_item_current_sku, 0069).
 --   Thân cũ so i.item_id = bizcity_item_at(...) trong điều kiện: dưới RLS hàm không leakproof nên không dùng được chỉ mục
