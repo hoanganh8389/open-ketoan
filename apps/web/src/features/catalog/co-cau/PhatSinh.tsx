@@ -3,10 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { api, errorText } from '@/lib/api';
 import { ErrorBox, Loading, Modal } from '@/components/ui';
+import { num } from '@/lib/format';
 
 interface KQ { ten: string; gomCon: number; chungTu: { module: string; docTypes: string[]; n: number }[]; butToan: number; nhapXuat: number }
 const PHAN_HE: Record<string, string> = { 'mua-hang': 'Mua hàng', quy: 'Tiền mặt, tiền gửi', kho: 'Kho', 'phieu-ban': 'Bán hàng', pos: 'Bán hàng tại quầy', 'tai-san': 'Tài sản, công cụ dụng cụ', 'ke-toan': 'Tổng hợp', 'hop-dong': 'Hợp đồng', 'nhan-su': 'Nhân sự', voucher: 'Voucher', loyalty: 'Tích điểm' };
-const so = (n: number) => n.toLocaleString('vi-VN');
+const so = (n: number) => num(n);
 
 export function PhatSinhModal({ khoa, ma, onClose }: { khoa: string; ma: string; onClose: () => void }) {
   const q = useQuery({ queryKey: ['co-cau-phat-sinh', khoa], queryFn: () => api.get<KQ>('/api/v1/co-cau/phat-sinh', { key: khoa }), gcTime: 0 });

@@ -4,7 +4,8 @@
  * hết phiên thì đưa về trang đăng nhập.
  */
 import { SU_KIEN_LOI, type LoiMayChu } from '@/components/kiemLoi';
-import { CHU_MAT_KET_NOI, MA_MAT_KET_NOI, type ApiFailure, type ApiSuccess } from '@ketoan/contracts';
+import { CHU_MAT_KET_NOI, MA_MAT_KET_NOI, errorText as cauLoiTheoMa, type ApiFailure, type ApiSuccess } from '@ketoan/contracts';
+import { localeSo } from './format';
 import { docMaTuPhanHoi, khoMaTraCuu } from './maTraCuu';
 import { ketNoi } from './ketNoi';
 import { workBranch } from './workBranch';
@@ -224,11 +225,24 @@ export const api = {
   },
 };
 
+// [2026-12-26 12:45 AM Võ Hoàng] PHASE-047 — VFER-018 ở app: câu mặc định của mã lõi theo ngôn ngữ đang chọn (errorText(code, lang) của lõi); câu riêng máy chủ gửi giữ nguyên (đóng góp)
+/**
+ * Câu lỗi theo ngôn ngữ đang chọn: máy chủ gửi đúng câu mặc định tiếng Việt của mã lõi (`ERROR_CATALOG`)
+ * thì đổi sang câu của ngôn ngữ đang chọn; câu riêng (có số liệu, tên trường…) và mã không thuộc lõi giữ nguyên.
+ */
+function cauTheoNgonNgu(code: string, message: string): string {
+  const lang = localeSo();
+  if (lang.startsWith('vi')) return message;
+  if (cauLoiTheoMa(code, 'vi')?.message !== message) return message;
+  return cauLoiTheoMa(code, lang)?.message ?? message;
+}
+
 /** Lấy thông điệp lỗi dễ đọc (kèm chi tiết dạng danh sách nếu có). */
 export function errorText(err: unknown): string {
   if (err instanceof ApiError) {
-    if (Array.isArray(err.details) && err.details.length) return `${err.message}: ${err.details.map((d) => (typeof d === 'string' ? d : (d as { message?: string })?.message ?? JSON.stringify(d))).join('; ')}`;
-    return err.message;
+    const cau = cauTheoNgonNgu(err.code, err.message);
+    if (Array.isArray(err.details) && err.details.length) return `${cau}: ${err.details.map((d) => (typeof d === 'string' ? d : (d as { message?: string })?.message ?? JSON.stringify(d))).join('; ')}`;
+    return cau;
   }
   return (err as Error)?.message ?? 'Có lỗi xảy ra';
 }
