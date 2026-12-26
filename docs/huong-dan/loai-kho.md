@@ -53,6 +53,13 @@ Ví dụ: Khách trả hàng tự chọn Kho hàng trả lại, dùng được t
 
 Ở Danh mục kho, mỗi kho chọn **Loại kho**. Nút **Tạo nhanh bộ kho**: chọn chi nhánh, tích các loại cần → tạo các kho một lần (mã = mã chi nhánh + loại); loại chi nhánh đã có kho thì bỏ qua.
 
+<!-- [2026-12-26 09:40 AM Võ Hoàng] NGHIEM-THU — NT-BH-149: chi nhánh từ 2 kho đang dùng phải có kho mặc định (đóng góp) -->
+**Kho mặc định khi chi nhánh có nhiều kho.** Chi nhánh có từ **2 kho đang dùng** trở lên (kể cả kho khuyến mại, kho hàng trả lại) phải có **ít nhất một kho mặc định**: đó là kho bán, máy bán trừ tồn ở kho này. Không có kho mặc định thì máy bán cộng tồn của mọi kho (cả kho quà, kho lỗi) — nên phần mềm chặn khi Thêm kho, Xoá kho, bỏ tích **Mặc định**, bỏ tích **Theo dõi** hoặc đổi chi nhánh của kho mà làm chi nhánh rơi vào trạng thái này. Câu báo nêu chi nhánh và các kho đang dùng: mở kho bán, tích **Mặc định** rồi lưu lại.
+
+- Chi nhánh chỉ có một kho đang dùng: không bắt buộc tích Mặc định (máy bán lấy kho duy nhất đó).
+- **Tạo nhanh bộ kho** cho chi nhánh chưa có kho mặc định: kho bán vừa tạo (loại tự chọn của nghiệp vụ Bán hàng, thường là KHH) được tích Mặc định. Chi nhánh đã có kho bán nhưng chưa tích Mặc định thì tích trước rồi mới tạo nhanh các kho còn lại.
+- Sửa tên, địa chỉ, ghi chú… của kho không bị chặn, kể cả chi nhánh đang thiếu kho mặc định từ trước.
+
 ## Nhập Excel
 <!-- [2026-11-18 11:20 AM kiennt] NT-DM-004, NT-DM-005 — nhập Excel cho mọi màn danh mục (đóng góp) -->
 
