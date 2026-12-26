@@ -30,7 +30,7 @@
 - Luật: sau khi ghi, chi nhánh nào có **≥ 2 kho đang dùng** thì phải có **ít nhất một kho mặc định đang dùng**. Kho quà KKM, kho KTL cũng tính là kho đang dùng.
 - Kiểm ở mọi chỗ làm đổi số kho đang dùng / cờ mặc định của chi nhánh: **Thêm kho**, **Sửa kho** (bỏ tích Mặc định, bỏ tích Theo dõi, đổi chi nhánh — kiểm cả chi nhánh cũ và chi nhánh mới), **Xoá kho**, **Tạo nhanh bộ kho**.
 - Sửa kho chỉ đổi tên / địa chỉ / ghi chú… (không đụng Mặc định, Theo dõi, chi nhánh) thì **không kiểm**, để dữ liệu cũ đang sai vẫn sửa được chỗ khác.
-- **Tạo nhanh bộ kho**: chi nhánh chưa có kho mặc định mà lần tạo này có tạo kho bán (loại ưu tiên của nghiệp vụ Bán hàng, mặc định KHH) → kho bán vừa tạo được tích **Mặc định** (kho bán = kho mặc định). Không tạo kho bán mà chi nhánh sẽ có ≥ 2 kho đang dùng không có kho mặc định → chặn, báo tích Mặc định cho kho bán trước. Không sửa kho đã có.
+- <!-- [2026-12-26 10:15 AM Võ Hoàng] NGHIEM-THU — NT-BH-149: Võ Hoàng duyệt 26/12 tự tích Mặc định cho kho bán khi Tạo nhanh (đóng góp) --> **Tạo nhanh bộ kho** (Võ Hoàng duyệt 26/12): chi nhánh chưa có kho mặc định mà lần tạo này có tạo kho bán (loại ưu tiên của nghiệp vụ Bán hàng, mặc định KHH) → kho bán vừa tạo được tích **Mặc định** (kho bán = kho mặc định). Không tạo kho bán mà chi nhánh sẽ có ≥ 2 kho đang dùng không có kho mặc định → chặn, báo tích Mặc định cho kho bán trước. Không sửa kho đã có.
 - Câu báo: `Chi nhánh <mã> sẽ có <n> kho đang dùng (<danh sách>) nhưng không có kho mặc định — tích "Mặc định" cho kho bán của chi nhánh (kho máy bán trừ tồn) rồi lưu lại`.
 - Dữ liệu cũ đang sai **không tự sửa**, không làm hỏng màn đọc: máy bán / cầu nối thấy cảnh báo ở `saleWarehouseIssue`; kế toán sửa ở DM12.
 
@@ -75,7 +75,7 @@ Chi nhánh `14900`. Khoá `bizcity.pos.return_bad_warehouses` = `["14900=149-KTL
 
 - `apps/api/test/nt-bh-149-kho-ktl-mac-dinh.test.ts`: 8/8 đạt; tắt lệnh chặn thì 3 ca đỏ (thử đột biến). `modules/pos/test/nt-bh-149-kho-chi-nhanh.test.ts`: 4/4 đạt; cả bộ test module pos 63 tệp / 522 ca đạt.
 - 114 tệp test API có tạo kho / máy bán chạy lại: 108 đạt; đỏ có sẵn trên dev (chạy lại trên bản dev chưa sửa cũng đỏ): NT-BH-004 (2 ca), NT-BH-019 (1), NT-BH-079 (1), posting-modes (1). `nt-bh-095-xdc-kho-goi-y.test.ts`: chi nhánh CN03 hai kho không mặc định đổi sang dựng thẳng dữ liệu cũ (DM12 không còn cho lưu) → 4/4 đạt.
-- **Còn treo:** `nt-bh-093-ton-kho-chua-phan-kho.test.ts` dựng CN03 hai kho không mặc định qua DM12 → nay bị chặn (beforeAll 400, 8 ca bỏ qua). Sửa giống NT-BH-095 (dựng thẳng) nhưng tệp đang thuộc dòng giữ chỗ HT12-CHUAN + KHUNG-ERP — chờ nhường.
+- `nt-bh-093-ton-kho-chua-phan-kho.test.ts` (Nguyễn Văn Thủy nhường tạm 26/12): chỉ đổi phần dựng CN03 hai kho không mặc định sang lệnh SQL, ca kiểm giữ nguyên → 8/8 đạt.
 - Dữ liệu mẫu `db/seeds/kho.jsonl` (32 chi nhánh, 44 kho): không chi nhánh nào vi phạm.
 - Chưa chặn ở: xoá phân kho tại Cơ cấu tổ chức DM16 (`co-cau.ts`, dòng giữ chỗ BL-15 đang giữ) và nạp dữ liệu mặc định của Kernel (`default-data.service.ts`, chỉ Nhóm Lõi).
 
@@ -89,3 +89,4 @@ Chi nhánh `14900`. Khoá `bizcity.pos.return_bad_warehouses` = `["14900=149-KTL
 | Ngày | Thay đổi |
 |---|---|
 | 26/12/2026 | Tạo phiếu, Võ Hoàng chốt nghiệp vụ |
+| 26/12/2026 | Võ Hoàng duyệt tự tích Mặc định khi Tạo nhanh bộ kho; test NT-BH-093 sửa phần dựng dữ liệu |
