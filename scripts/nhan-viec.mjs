@@ -7,6 +7,7 @@
  *   node scripts/nhan-viec.mjs kiem         # trước khi đẩy: nhánh hiện tại đã giữ chỗ chưa, tệp đổi có trong phạm vi không,
  *                                           #   đổi thứ dùng chung đã có chữ chốt chưa, nhánh ngắn không, đã gộp main và không xung đột
  *   … --khong-fetch                         # không git fetch (máy không mạng)
+ *   … --khong-gh                            # list: không dò dòng giữ chỗ đã merge qua gh (Q-GN-2)
  *   … --nhanh <tên>                         # kiểm nhánh khác (mặc định: nhánh hiện tại)
  *
  * Thoát 1 khi có ✘ (R-FLOW-1/2/3/5); ▲ (R-FLOW-4, dòng bỏ quên) chỉ cảnh báo.
@@ -17,7 +18,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ALWAYS_OK, CLAIMS_FILE, inScope, isDocsOnly, parseClaims, sharedTouched } from '../tests/conformance/checks/flow/flow.lib.mjs';
+import { ALWAYS_OK, CLAIMS_FILE, giuChoDaMerge, inScope, isDocsOnly, parseClaims, sharedTouched } from '../tests/conformance/checks/flow/flow.lib.mjs';
 // [2026-11-22 09:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-040 — B3 (S040-8): kiem nhắc (▲) khi PR của nhánh thiếu khối "Bằng chứng chạy máy" (D040-8); không đổi kiểm R-FLOW
 import { debtDiff, debtsInFiles, impactOf, parseEvidence, parsePillarLine } from './cham-pr.lib.mjs';
 
@@ -55,6 +56,21 @@ function list() {
     if (ageDays > STALE_DAYS) console.log(`    ▲ ${last ? 'commit cuối' : 'giữ chỗ'} cách đây ${Math.floor(ageDays)} ngày — quá ${STALE_DAYS} ngày coi là đã nhả (R-FLOW-6); hỏi người giữ hoặc chủ dự án trước khi nhận`);
   }
   for (const p of problems) console.log(`  ✘ bảng sai khuôn${p.line ? ` (dòng ${p.line})` : ''}: ${p.message}`);
+  // [2026-12-26 03:10 PM Johnny Chu - Chu Hoàng Anh] Q-GN-2 — dòng giữ chỗ có PR của nhánh đã merge mà vẫn đang làm: chỉ cảnh báo (▲), trả chỗ là việc của người giữ
+  if (!flag('khong-gh') && rows.length) {
+    let prs = null;
+    try {
+      prs = JSON.parse(execFileSync('gh', ['pr', 'list', '--state', 'all', '--limit', '1000', '--json', 'number,headRefName,state,mergedAt'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 26 }));
+    } catch { /* nuot-loi: không có gh / không mạng — bỏ mục này, nói rõ bên dưới */ }
+    if (!prs) console.log('\n· Bỏ qua dò dòng giữ chỗ đã merge (không gọi được gh) — không phải đạt');
+    else {
+      const het = giuChoDaMerge(rows, prs);
+      if (het.length) {
+        console.log(`\n▲ ${het.length} dòng giữ chỗ có PR đã merge mà vẫn "đang làm" — người giữ trả chỗ bằng PR chỉ tài liệu (R-FLOW-6):`);
+        for (const h of het) console.log(`    ${h.dot.replace(/<!--[\s\S]*?-->/g, '').trim().slice(0, 70)} · \`${h.nhanh}\` · PR #${h.pr} merge ${h.mergedAt}`);
+      }
+    }
+  }
   const open = tryGit('for-each-ref', '--format=%(refname:short)', 'refs/remotes/origin')
     ?.split('\n').filter((b) => b && b !== 'origin' && b !== 'origin/HEAD' && b !== 'origin/main') ?? [];
   const extra = open.map((b) => ({ b, ahead: Number(tryGit('rev-list', '--count', `origin/main..${b}`) ?? 0), t: Number(tryGit('log', '-1', '--format=%ct', b) ?? 0) })).filter((x) => x.ahead > 0);
