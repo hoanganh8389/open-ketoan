@@ -141,7 +141,7 @@ Làm trước những việc ở đầu bảng.
 | UAT49 | ĐẠT | apps/api/test/bl-19-hanh-trinh-chuyen-kho.test.ts, apps/api/test/uat49-trung-ma-khac-noi-dung.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
 | UAT30 | ĐẠT | apps/api/test/bl-17-viec-dung-ghe.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
 | UAT33 | ĐẠT | apps/api/test/bl-17-viec-dung-ghe.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
-| UAT21 | ĐẠT | apps/api/test/bl-08-nguon-that.test.ts @ 1c223eea5 | 2026-12-26 05:39 PM |
+| UAT21 | ĐẠT | apps/api/test/bl-08-nguon-that.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
 | UAT34 | **MÔ HÌNH** (chỉ test thuần) | bl-01-nguon-viec.test.ts | 2026-12-21 11:43 AM |
 | UAT81 | ĐẠT | apps/api/test/bl-20-uat81-phieu-do-may-chu.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
 | UAT72 | ĐẠT | apps/api/test/bl-21-uat72-gioi-han-the-may-chu.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
@@ -197,24 +197,23 @@ Làm trước những việc ở đầu bảng.
 | UAT55 | ĐẠT | apps/api/test/bl-10-muc-dich-chuyen-tien.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
 | L3-C01 | ĐẠT | apps/api/test/s048-20-tra-no-noi-bo.test.ts @ 9af5221dd | 2026-12-26 11:09 PM |
 | L1-C12 | ĐẠT | bl-03-mot-lan-thu-mot-but-toan.test.ts | 2026-12-24 11:20 AM |
-| L1-C23 | ĐẠT | apps/api/test/bl-30-cong-ghi-so.test.ts @ 8b64e8e79 | 2026-12-26 10:30 PM |
-| L1-C24 | ĐẠT | apps/api/test/bl-30-cong-ghi-so.test.ts @ 8b64e8e79 | 2026-12-26 10:30 PM |
-| L1-C25 | ĐẠT | apps/api/test/bl-30-cong-ghi-so.test.ts @ 8b64e8e79 | 2026-12-26 10:30 PM |
+| L1-C23 | ĐẠT | apps/api/test/bl-30-cong-ghi-so.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
+| L1-C24 | ĐẠT | apps/api/test/bl-30-cong-ghi-so.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
+| L1-C25 | ĐẠT | apps/api/test/bl-30-cong-ghi-so-lon.test.ts, apps/api/test/bl-30-cong-ghi-so.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
 | L1-C16 | ĐẠT | apps/api/test/l1-c16-ban-loi-ghim.test.ts @ 4a45320d7 | 2026-12-26 12:26 PM |
 | L1-C17 | ĐẠT | apps/api/test/l1-c17-nang-loi-ban-sao.test.ts @ 4a45320d7 | 2026-12-26 12:26 PM |
-| L1-C18 | ĐẠT | apps/api/test/l1-c18-ngay-kinh-doanh.test.ts @ a6291e4a4 | 2026-12-26 03:55 PM |
-| L1-C26 | ĐẠT | apps/api/test/l1-c26-ba-viec-rieng.test.ts @ 6081fc428 | 2026-12-26 05:17 PM |
-| L1-C21 | ĐẠT | apps/api/test/bl-08-nguon-that.test.ts @ 1c223eea5 | 2026-12-26 05:39 PM |
-| L1-C19 | ĐẠT | apps/api/test/bl-08-nguon-that.test.ts @ 1c223eea5 | 2026-12-26 05:39 PM |
+| L1-C18 | ĐẠT | apps/api/test/l1-c18-ngay-kinh-doanh.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
+| L1-C26 | ĐẠT | apps/api/test/l1-c26-ba-viec-rieng.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
+| L1-C21 | ĐẠT | apps/api/test/bl-08-nguon-that.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
+| L1-C19 | ĐẠT | apps/api/test/bl-08-nguon-that.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
 | L1-C14 | ĐẠT | apps/api/test/l1-c14-noi-ca-phieu-nop.test.ts @ af76d4f0d | 2026-12-26 06:23 PM |
-| L1-C20 | ĐẠT | apps/api/test/l1-c20-qr-cho-qua-han.test.ts @ af76d4f0d | 2026-12-26 06:23 PM |
+| L1-C20 | ĐẠT | apps/api/test/l1-c20-qr-cho-qua-han.test.ts @ 42d8a2e71 | 2026-12-27 01:09 AM |
 | L1-C10 | ĐẠT | apps/api/test/l1-c10-nang-loi-giu-so.test.ts @ 8b64e8e79 | 2026-12-26 10:30 PM |
 
 ## Lịch sử
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-26 02:01 PM | 88,9 | 92 | 80,5 | 50,3 |
 | 2026-12-26 02:24 PM | 88,9 | 92 | 80,5 | 50,3 |
 | 2026-12-26 03:45 PM | 89,9 | 92 | 80,5 | 50,3 |
 | 2026-12-26 03:56 PM | 89,9 | 92 | 80,5 | 50,3 |
@@ -224,3 +223,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-26 06:23 PM | 96 | 92 | 80,5 | 52,7 |
 | 2026-12-26 10:31 PM | 98 | 37 | 51,6 | 34,2 |
 | 2026-12-26 11:27 PM | 98 | 82 | 84,7 | 57,3 |
+| 2026-12-27 01:16 AM | 98 | 82 | 84,7 | 57,3 |
