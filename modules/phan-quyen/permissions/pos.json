@@ -107,7 +107,7 @@
       "scope": "branch",
       "owner": {
         "business": "",
-        "technical": ""
+        "technical": "Võ Hoàng"
       },
       "doc": "docs/nghiep-vu/68-pos-ghi-so-sau-chot-ngay.md",
       "permissions": [
@@ -131,7 +131,6 @@
             "owner",
             "chief_accountant"
           ],
-          "reservedFor": "BA-G3-1",
           "note": "Tách khỏi quyền chốt: có quyền chốt không kéo theo quyền mở lại (STORE-DAY, BA-G3-1)"
         }
       ]

@@ -16,7 +16,7 @@ import { useT } from '@bizcity/web-shell/i18n';
 import { boGiu, datGiu, layGiu, useMoLaiHopThoai, type GiuHopThoai } from '@/layout/WindowDock';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, errorText } from '@/lib/api';
-import { today } from '@/lib/format';
+import { today, num } from '@/lib/format';
 import { workBranch } from '@/lib/workBranch';
 import { dongChungTu } from '@/lib/trangThai';
 import { useThemTuDiaChi } from '@/lib/themNhanh';
@@ -109,7 +109,7 @@ function HanhTrinhModal({ doc, onClose, onViec }: { doc: CkDoc; onClose: () => v
         <div style={HT.viec}>
           {(v.data ?? []).map((x) => (
             <span key={x.ma}>
-              <button type="button" className="btn btn-sm" disabled={!x.duoc} title={x.duoc ? undefined : x.lyDo} onClick={() => onViec(x)}>{x.ten}{x.ma === 'nhan' && x.conCho ? ` (còn chờ ${x.conCho.toLocaleString('vi-VN')})` : ''}</button>
+              <button type="button" className="btn btn-sm" disabled={!x.duoc} title={x.duoc ? undefined : x.lyDo} onClick={() => onViec(x)}>{x.ten}{x.ma === 'nhan' && x.conCho ? ` (còn chờ ${num(x.conCho)})` : ''}</button>
               {!x.duoc && <button type="button" className="btn-link" onClick={() => setViSao(viSao === x.ma ? null : x.ma)}>Vì sao?</button>}
               {viSao === x.ma && <span className="text-bad" style={{ marginLeft: 6 }}>{x.lyDo}</span>}
             </span>
