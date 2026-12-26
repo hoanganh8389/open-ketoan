@@ -1,4 +1,4 @@
-// [2026-12-25 Võ Hoàng] BH18: mở lại chương trình — số lẻ 0,5 / 1,5 / 12,5 % và 1.000.000 đ không đổi ở mọi loại (trước đây "0.5" mở lại thành 5)
+// [2026-12-25 08:26 AM Võ Hoàng] NGHIEM-THU — BH18 mở lại chương trình — số lẻ 0,5 / 1,5 / 12,5 % và 1.000.000 đ không đổi ở mọi loại (trước đây "0.5" mở lại thành 5)
 import { describe, expect, it } from 'vitest';
 import { emptyOld, oldFromParams, oldToParams, so, type OldForm, type OldType } from '../web/screens/khuyen-mai/old-types.js';
 import { phamViHang } from '../web/screens/khuyen-mai/chi-tiet.js';
