@@ -33,7 +33,7 @@ export type Form = {
   kind: PromoKind;
   key: string; reason: string; effectiveFrom: string; branchCodes: string[];
   validFrom: string; validTo: string; priority: number; exclusive: boolean;
-  // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144 (chốt 25/12): bỏ trần 50 % mặc định — form luôn ghi rõ: trống = null (không trần), số = trần đó (đóng góp)
+  // [2026-12-25 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-144 (chốt 25/12): bỏ trần 50 % mặc định — form luôn ghi rõ: trống = null (không trần), số = trần đó (đóng góp)
   /** Trần khuyến mại (% tiền dòng); trống = không giới hạn (ghi legalCapPct null). */
   legalCapPct: string;
   weekdays: number[]; timeFrom: string; timeTo: string; minOrderAmount: string; couponCodes: string; birthdayMonth: boolean; memberLevels: string;

@@ -195,7 +195,7 @@ export async function evaluatePolicies(trx: Db, tenantId: string, req: EvaluateR
   const ordered = [...items].sort((a, b) => Number(paramOf(b).priority ?? 0) - Number(paramOf(a).priority ?? 0) || a.policyKey.localeCompare(b.policyKey));
   const taken = new Map<string, string>();
   const capOf = new Map<string, number | null>();
-  // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144 (chốt 25/12 B3): combo@2 in lý do "Thiếu 0,02 kg Thịt ba chỉ để thành bộ …" — tên + ĐVT gốc của các mã
+  // [2026-12-25 08:48 AM Võ Hoàng] NGHIEM-THU — NT-BH-144 (chốt 25/12 B3): combo@2 in lý do "Thiếu 0,02 kg Thịt ba chỉ để thành bộ …" — tên + ĐVT gốc của các mã
   // trong bộ tra một lần ở danh mục, chỉ đưa vào context của khuôn combo@2 (khuôn thuần, thiếu thì in mã) (đóng góp)
   const comboSkus = [...new Set(items.filter((i) => i.ruleContract === 'sale.promo.combo@2' && i.params && typeof i.params === 'object')
     .flatMap((i) => ((i.params as { bundles?: { items?: { sku?: unknown }[] }[] }).bundles ?? []).flatMap((b) => (b.items ?? []).map((t) => String(t.sku)))))];

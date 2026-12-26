@@ -107,7 +107,7 @@ export type OldForm = {
   /** Ngày áp (bản phát hành); Core cần. */
   effectiveFrom: string;
   /** Nâng cao (Core có, plugin cũ không có ô): ưu tiên, trần NĐ81, lượt mỗi khách. */
-  // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144 (chốt 25/12): bỏ trần 50 % mặc định — trống = không giới hạn (ghi null), số = trần đó; bỏ ô "Miễn trần" (đóng góp)
+  // [2026-12-25 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-144 (chốt 25/12): bỏ trần 50 % mặc định — trống = không giới hạn (ghi null), số = trần đó; bỏ ô "Miễn trần" (đóng góp)
   priority: number; legalCapPct: string; perCustomer: string;
 };
 

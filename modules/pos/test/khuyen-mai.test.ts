@@ -21,7 +21,7 @@ describe('toParams', () => {
     const f = { ...emptyForm('buy_x_get_y', '2026-11-14'), key: 'KM-XY', buy: { sku: 'A', qty: '2' }, get: { sku: 'C', qty: '1' }, weekdays: [6] };
     expect(toParams(f)).toEqual({ problems: [], params: { validFrom: '2026-11-14', buy: { sku: 'A', qty: 2 }, get: { sku: 'C', qty: 1 }, repeat: true } });
   });
-  // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144 (chốt 25/12): bỏ trần 50 % mặc định — trống ghi null, số ghi số, mở lại giữ nguyên (đóng góp)
+  // [2026-12-25 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-144 (chốt 25/12): bỏ trần 50 % mặc định — trống ghi null, số ghi số, mở lại giữ nguyên (đóng góp)
   it('trần trống → legalCapPct null (không giới hạn); quà sai khuôn → lỗi theo bậc', () => {
     const f = { ...emptyForm('order_gift', '2026-11-14'), key: 'KM-QUA', giftTiers: [{ minOrder: '1.000.000', gifts: 'QUA01:0' }] };
     const r = toParams(f);

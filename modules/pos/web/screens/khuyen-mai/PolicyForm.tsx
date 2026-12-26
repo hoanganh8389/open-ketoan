@@ -476,7 +476,7 @@ export function PolicyForm({ initial, editing, draftId, onClose, onDone }: { ini
             <summary className="muted" style={{ cursor: 'pointer' }}>Thêm: ưu tiên, trần khuyến mại, tối đa mỗi khách</summary>
             <div className="row" style={{ gap: 14, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
               <span>Ưu tiên</span><input className="input" type="number" style={{ width: 90 }} value={f.priority} onChange={(e) => set({ priority: Math.round(Number(e.target.value) || 0) })} title="Số lớn tính trước" />
-              {/* [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144 (chốt 25/12): một ô trần, trống = không giới hạn; bỏ ô "Miễn trần" (đóng góp) */}
+              {/* [2026-12-25 10:45 AM Võ Hoàng] NGHIEM-THU — NT-BH-144 (chốt 25/12): một ô trần, trống = không giới hạn; bỏ ô "Miễn trần" (đóng góp) */}
               <span>Trần khuyến mại (%)</span>{inp(f.legalCapPct, (v) => set({ legalCapPct: v }), { w: 70, ph: 'trống' })}<span className="muted">để trống = không giới hạn</span>
               {f.type !== 'voucher' && <><span>Tối đa mỗi khách</span>{inp(f.perCustomer, (v) => set({ perCustomer: v }), { w: 90, ph: 'không giới hạn' })}<span>lần</span></>}
             </div>

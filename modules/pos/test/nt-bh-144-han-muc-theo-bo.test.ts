@@ -1,4 +1,4 @@
-// [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144 chốt 25/12 B2: hạn mức "SL hàng được giảm" của combo giá cố định đếm theo phần hàng thuộc bộ đã áp
+// [2026-12-25 08:48 AM Võ Hoàng] NGHIEM-THU — NT-BH-144 chốt 25/12 B2: hạn mức "SL hàng được giảm" của combo giá cố định đếm theo phần hàng thuộc bộ đã áp
 // (Core trả discounts[].qty = SL thuộc bộ; máy bán gửi promoQty = số đó), không đếm cả dòng (đóng góp)
 import { describe, expect, it } from 'vitest';
 import { limitShorts, qtyUsesOf, stateOf, type LimitRow } from '../api/domain/promo-limits.js';
