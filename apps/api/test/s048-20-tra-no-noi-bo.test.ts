@@ -125,7 +125,7 @@ describe('L3-01 — trả nợ, bù trừ nội bộ (phần ghi của BL-02)', 
     const vuot = await call(ctx, 'POST', BT, { ...body, amount: 70 * M, minutesNo: 'BB-01/2026' });
     expect(vuot.status, JSON.stringify(vuot.body)).toBe(400);
     // nhân viên kế toán không có quyền bù trừ
-    const kt = await nguoiViTri(ctx, 'vitri-ke-toan-cong-no'); // KTTH nền có ke-toan:internal-offset-create — thử bằng vị trí kế toán không giữ quyền này
+    const kt = await nguoiViTri(ctx, 'vitri_ke_toan_cong_no'); // KTTH nền có ke-toan:internal-offset-create — thử bằng vị trí kế toán không giữ quyền này
     expect((await call(kt, 'POST', BT, { ...body, minutesNo: 'BB-01/2026' })).status).toBe(403);
 
     const ok = await call(ctx, 'POST', BT, { ...body, minutesNo: 'BB-01/2026' });

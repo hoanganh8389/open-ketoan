@@ -62,18 +62,18 @@ afterAll(async () => {
 describe('Gán vai trò có phạm vi chi nhánh', () => {
   it('kiểm đầu vào: branch cần scopeId; chi nhánh lạ 404; tenant không nhận scopeId', async () => {
     expect((await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: VI_TRI.keToanTongHop, scopeType: 'branch', reason: 'Gán thử' })).status).toBe(400);
-    expect((await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: '999999999' }, reason: 'Gán thử', confirmPassword: 'Test@123' })).status).toBe(404);
+    expect((await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: 'vitri_ke_toan_tong_hop', scope: { type: 'branch', id: '999999999' }, reason: 'Gán thử', confirmPassword: 'Test@123' })).status).toBe(404);
     expect((await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: VI_TRI.keToanTongHop, scopeId: cn01, reason: 'Gán thử' })).status).toBe(400);
   });
 
   it('gán kế toán tại CN01 / CN02: lịch sử nêu phạm vi; KHÔNG thành quyền toàn đơn vị', async () => {
-    const a = await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: cn01 }, reason: 'Kế toán cửa hàng 01', confirmPassword: 'Test@123' });
+    const a = await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: 'vitri_ke_toan_tong_hop', scope: { type: 'branch', id: cn01 }, reason: 'Kế toán cửa hàng 01', confirmPassword: 'Test@123' });
     expect(a.status, JSON.stringify(a.body)).toBe(201);
     aAssign = a.body.data.id;
     expect(a.body.data).toMatchObject({ scope: { type: 'branch', id: cn01 } });
-    expect((await call(ctx, 'POST', `/api/v1/users/${bId}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: cn02 }, reason: 'Kế toán cửa hàng 02', confirmPassword: 'Test@123' })).status).toBe(201);
+    expect((await call(ctx, 'POST', `/api/v1/users/${bId}/roles`, { role: 'vitri_ke_toan_tong_hop', scope: { type: 'branch', id: cn02 }, reason: 'Kế toán cửa hàng 02', confirmPassword: 'Test@123' })).status).toBe(201);
     // Cùng vai trò, cùng chi nhánh, đang mở → trả lại lần gán cũ (created: false, không tạo thêm); cùng vai trò ở chi nhánh khác thì được.
-    const lai = await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: cn01 }, reason: 'Gán lại', confirmPassword: 'Test@123' });
+    const lai = await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: 'vitri_ke_toan_tong_hop', scope: { type: 'branch', id: cn01 }, reason: 'Gán lại', confirmPassword: 'Test@123' });
     expect(lai.body.data, JSON.stringify(lai.body)).toMatchObject({ id: aAssign, created: false });
     const list = await call(ctx, 'GET', `/api/v1/users/${aId}/roles`);
     expect(list.body.data.assignments).toEqual(expect.arrayContaining([expect.objectContaining({ id: aAssign, scopeType: 'branch', scopeId: cn01, active: true })]));
@@ -158,7 +158,7 @@ describe('Phạm vi kho (S028-19)', () => {
     const whs = (await call(ctx, 'GET', '/api/v1/warehouses')).body.data as { id: string; code: string }[];
     k1 = String(whs.find((w) => w.code === 'K1')!.id);
     const kId = String((await call(ctx, 'POST', '/api/v1/users', { email: 'kho1@ketoan.local', fullName: 'Thủ kho K1', role: 'staff', password: 'Xem@12345' })).body.data.id);
-    const a = await call(ctx, 'POST', `/api/v1/users/${kId}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'warehouse', id: k1 }, reason: 'Làm việc ở kho K1', confirmPassword: 'Test@123' });
+    const a = await call(ctx, 'POST', `/api/v1/users/${kId}/roles`, { role: 'vitri_ke_toan_tong_hop', scope: { type: 'warehouse', id: k1 }, reason: 'Làm việc ở kho K1', confirmPassword: 'Test@123' });
     expect(a.status, JSON.stringify(a.body)).toBe(201);
     expect(a.body.data).toMatchObject({ scope: { type: 'warehouse', id: k1 } });
     kToken = await login('kho1@ketoan.local', 'Xem@12345');
@@ -166,7 +166,7 @@ describe('Phạm vi kho (S028-19)', () => {
 
   it('kiểm đầu vào: warehouse cần scopeId; kho lạ 404', async () => {
     expect((await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: VI_TRI.kiemSoat, scopeType: 'warehouse', reason: 'Gán thử' })).status).toBe(400);
-    expect((await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: 'vitri-kiem-soat-noi-bo', scope: { type: 'warehouse', id: '999999999' }, reason: 'Gán thử', confirmPassword: 'Test@123' })).status).toBe(404);
+    expect((await call(ctx, 'POST', `/api/v1/users/${aId}/roles`, { role: 'vitri_kiem_soat_noi_bo', scope: { type: 'warehouse', id: '999999999' }, reason: 'Gán thử', confirmPassword: 'Test@123' })).status).toBe(404);
   });
 
   it('nạp phiếu có hàng ở K1 được; ở K2 bị từ chối; dòng không ghi kho = kho mặc định K1', async () => {

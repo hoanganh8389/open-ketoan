@@ -198,8 +198,8 @@ beforeAll(async () => {
   await phieu('BAC-01', '64172', 30_000_000, 'KM-THUE');
   await ok(ctx, 'POST', '/api/v1/vouchers', { docType: 'manual', branchCode: 'BAC-01', docDate: '2026-11-25', description: 'Doanh thu, giá vốn BAC-01', lines: [
     { debitAccount: '1111', creditAccount: '51111', amount: 500_000_000 }, { debitAccount: '6321', creditAccount: '1561', amount: 380_000_000 }] }, 201);
-  ktqt = await nguoiViTri(ctx, 'vitri-ke-toan-tong-hop');
-  ktt = await nguoiViTri(ctx, 'vitri-ke-toan-truong');
+  ktqt = await nguoiViTri(ctx, 'vitri_ke_toan_tong_hop');
+  ktt = await nguoiViTri(ctx, 'vitri_ke_toan_truong');
 }, 120_000);
 afterAll(async () => { await ctx.app.close(); await closeDb(); });
 

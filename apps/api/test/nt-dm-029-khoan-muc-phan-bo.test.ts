@@ -32,8 +32,8 @@ beforeAll(async () => {
   await unit('KHO-TONG', 'HO', 'Kho tổng');
   await unit('ONLINE', 'HO', 'Cửa hàng');
   await ok(ctx, 'POST', '/api/v1/hang-shop/gan', { codes: ['ONLINE'], noCostAllocation: true });
-  kt = await nguoiViTri(ctx, 'vitri-ke-toan-tong-hop');
-  ktt = await nguoiViTri(ctx, 'vitri-ke-toan-truong');
+  kt = await nguoiViTri(ctx, 'vitri_ke_toan_tong_hop');
+  ktt = await nguoiViTri(ctx, 'vitri_ke_toan_truong');
 }, 120_000);
 afterAll(async () => { await ctx.app.close(); await closeDb(); });
 

@@ -95,13 +95,13 @@ describe('NT-DM-023 hạng shop và trọng số phân bổ', () => {
   });
 
   it('chỉ kế toán trưởng: kế toán thường không xem, không sửa được; vẫn xem được hạng ở Cơ cấu tổ chức', async () => {
-    const kt = await nguoiViTri(ctx, 'vitri-ke-toan-cong-no'); // kế toán thường (vị trí không giữ ke-toan:store-tier-*; KTTH nền có quyền này)
+    const kt = await nguoiViTri(ctx, 'vitri_ke_toan_cong_no'); // kế toán thường (vị trí không giữ ke-toan:store-tier-*; KTTH nền có quyền này)
     expect((await call(kt, 'GET', '/api/v1/hang-shop')).status).toBe(403);
     expect((await call(kt, 'PUT', '/api/v1/hang-shop/MOI', { name: 'Mới', weight: 1 })).status).toBe(403);
     expect((await call(kt, 'POST', '/api/v1/hang-shop/gan', { codes: ['BAC-08'], tierCode: 'PLUS' })).status).toBe(403);
     const u = (await ok('GET', '/api/v1/co-cau', undefined, 200, kt)).units as { code: string; shopTierCode: string | null }[];
     expect(u.find((x) => x.code === 'BAC-07')?.shopTierCode).toBe('PREMIUM');
-    const ktt = await nguoiViTri(ctx, 'vitri-ke-toan-truong');
+    const ktt = await nguoiViTri(ctx, 'vitri_ke_toan_truong');
     expect((await call(ktt, 'GET', '/api/v1/hang-shop')).status).toBe(200);
     expect((await call(ktt, 'POST', '/api/v1/hang-shop/gan', { codes: ['BAC-08'], tierCode: 'PLUS' })).status).toBe(200);
   });

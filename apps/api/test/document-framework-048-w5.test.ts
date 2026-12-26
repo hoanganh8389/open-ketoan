@@ -101,7 +101,7 @@ describe('S048-14 — phạm vi chi nhánh', () => {
     const email = 'w5-cn@ketoan.local', password = 'W5cn@12345';
     const u = ok<{ id: string }>(await call(ctx, 'POST', '/api/v1/users', { email, fullName: 'Kế toán SW5', role: 'staff', password }));
     const sw5 = ok<{ id: string; code: string }[]>(await call(ctx, 'GET', '/api/v1/branches')).find((b) => b.code === 'SW5')!;
-    ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: String(sw5.id) }, reason: 'Thử phạm vi', confirmPassword: 'Test@123' }));
+    ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri_ke_toan_tong_hop', scope: { type: 'branch', id: String(sw5.id) }, reason: 'Thử phạm vi', confirmPassword: 'Test@123' }));
     const token = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password } })).json().data.token as string;
     const nguoi = { ...ctx, token };
     expect((await call(nguoi, 'GET', '/api/v1/reports/internal-pairs?to=2026-11-30')).status).toBe(403);

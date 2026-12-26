@@ -1,6 +1,6 @@
 {
  "title": "Vai trò nền — các vị trí công việc khai sẵn của hệ thống (một tệp duy nhất)",
- "rule": "Mỗi mục = một vị trí (mã vitri-…). permissions[] là bộ mã quyền mặc định của vị trí — khai quyền ở modules/phan-quyen/permissions/<module>.json rồi thêm mã vào vị trí cần có ở đây. Chủ đơn vị không nằm trong tệp này: tự có mọi quyền. Không có vai trò Nhân viên / Người xem / Kế toán chung: ai làm gì thì giao đúng vị trí; cần khác đi thì Nhân bản thành vai trò biến thể ở HT12. Một người giữ nhiều vị trí thì quyền cộng lại; phạm vi (chi nhánh / kho) giao ở Chi nhánh làm việc. Sửa tệp này xong: HT12 › Danh sách vai trò › Đồng bộ vai trò nền.",
+ "rule": "Mỗi mục = một vị trí (mã vitri_…). permissions[] là bộ mã quyền mặc định của vị trí — khai quyền ở modules/phan-quyen/permissions/<module>.json rồi thêm mã vào vị trí cần có ở đây. Chủ đơn vị không nằm trong tệp này: tự có mọi quyền. Không có vai trò Nhân viên / Người xem / Kế toán chung: ai làm gì thì giao đúng vị trí; cần khác đi thì Nhân bản thành vai trò biến thể ở HT12. Một người giữ nhiều vị trí thì quyền cộng lại; phạm vi (chi nhánh / kho) giao ở Chi nhánh làm việc. Sửa tệp này xong: HT12 › Danh sách vai trò › Đồng bộ vai trò nền.",
  "noUserPositions": [
   [
    "Mua hàng – kho",
@@ -11,7 +11,7 @@
  "generatedBy": "scripts/phan-quyen (bảng vị trí T07)",
  "items": [
   {
-   "code": "vitri-thu-ngan-nhan-vien-ban-hang",
+   "code": "vitri_thu_ngan_nhan_vien_ban_hang",
    "label": "Thu ngân / Nhân viên bán hàng",
    "group": "Cửa hàng",
    "scope": "Shop được giao",
@@ -49,7 +49,7 @@
    ]
   },
   {
-   "code": "vitri-quan-ly-shop-quan-ly-vung",
+   "code": "vitri_quan_ly_shop_quan_ly_vung",
    "label": "Quản lý shop / Quản lý vùng",
    "group": "Cửa hàng",
    "scope": "Một shop, hoặc nhiều shop / cả vùng",
@@ -151,7 +151,7 @@
    ]
   },
   {
-   "code": "vitri-bo-phan-mua-hang",
+   "code": "vitri_bo_phan_mua_hang",
    "label": "Bộ phận Mua hàng",
    "group": "Mua hàng – kho",
    "scope": "Chi nhánh (mọi kho, mọi shop)",
@@ -224,7 +224,7 @@
    ]
   },
   {
-   "code": "vitri-quan-ly-kho-thu-kho",
+   "code": "vitri_quan_ly_kho_thu_kho",
    "label": "Quản lý kho / Thủ kho",
    "group": "Mua hàng – kho",
    "scope": "Kho được giao (kho tổng, kho luân chuyển…)",
@@ -271,7 +271,7 @@
    ]
   },
   {
-   "code": "vitri-ke-toan-hang-hoa-nhap-xuat",
+   "code": "vitri_ke_toan_hang_hoa_nhap_xuat",
    "label": "Kế toán hàng hoá (nhập – xuất)",
    "group": "Mua hàng – kho",
    "scope": "Chi nhánh",
@@ -362,7 +362,7 @@
    ]
   },
   {
-   "code": "vitri-ke-toan-quy",
+   "code": "vitri_ke_toan_quy",
    "label": "Kế toán quỹ",
    "group": "Kế toán",
    "scope": "Chi nhánh",
@@ -450,7 +450,7 @@
    ]
   },
   {
-   "code": "vitri-ke-toan-cong-no",
+   "code": "vitri_ke_toan_cong_no",
    "label": "Kế toán công nợ",
    "group": "Kế toán",
    "scope": "Chi nhánh",
@@ -530,7 +530,7 @@
    ]
   },
   {
-   "code": "vitri-ke-toan-thue",
+   "code": "vitri_ke_toan_thue",
    "label": "Kế toán thuế",
    "group": "Kế toán",
    "scope": "Theo mã số thuế",
@@ -583,7 +583,7 @@
    ]
   },
   {
-   "code": "vitri-ke-toan-tai-san",
+   "code": "vitri_ke_toan_tai_san",
    "label": "Kế toán tài sản",
    "group": "Kế toán",
    "scope": "Chi nhánh",
@@ -633,7 +633,7 @@
    ]
   },
   {
-   "code": "vitri-ke-toan-luong",
+   "code": "vitri_ke_toan_luong",
    "label": "Kế toán lương",
    "group": "Kế toán",
    "scope": "Chi nhánh",
@@ -672,7 +672,7 @@
    ]
   },
   {
-   "code": "vitri-ke-toan-tong-hop",
+   "code": "vitri_ke_toan_tong_hop",
    "label": "Kế toán tổng hợp",
    "group": "Kế toán",
    "scope": "Chi nhánh",
@@ -1081,7 +1081,7 @@
    ]
   },
   {
-   "code": "vitri-ke-toan-truong",
+   "code": "vitri_ke_toan_truong",
    "label": "Kế toán trưởng",
    "group": "Kế toán",
    "scope": "Chi nhánh (cả hai MST nếu kiêm)",
@@ -1601,7 +1601,7 @@
    ]
   },
   {
-   "code": "vitri-marketing",
+   "code": "vitri_marketing",
    "label": "Marketing",
    "group": "Quản lý",
    "scope": "Chi nhánh",
@@ -1642,7 +1642,7 @@
    ]
   },
   {
-   "code": "vitri-giam-doc-kinh-doanh",
+   "code": "vitri_giam_doc_kinh_doanh",
    "label": "Giám đốc kinh doanh",
    "group": "Quản lý",
    "scope": "Chi nhánh",
@@ -1749,7 +1749,7 @@
    ]
   },
   {
-   "code": "vitri-kiem-soat-noi-bo",
+   "code": "vitri_kiem_soat_noi_bo",
    "label": "Kiểm soát nội bộ",
    "group": "Quản lý",
    "scope": "Toàn đơn vị",
@@ -2119,7 +2119,7 @@
    ]
   },
   {
-   "code": "vitri-giam-doc-chi-nhanh",
+   "code": "vitri_giam_doc_chi_nhanh",
    "label": "Giám đốc chi nhánh",
    "group": "Quản lý",
    "scope": "Chi nhánh",
@@ -2584,7 +2584,7 @@
    ]
   },
   {
-   "code": "vitri-quan-tri-he-thong",
+   "code": "vitri_quan_tri_he_thong",
    "label": "Quản trị hệ thống",
    "group": "Quản lý",
    "scope": "Toàn đơn vị",

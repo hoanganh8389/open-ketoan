@@ -499,8 +499,8 @@ export async function vaiKhongGian(auth: AuthContext): Promise<VaiKhongGian[]> {
        AND (${chu} OR EXISTS (SELECT 1 FROM user_role_assignments a WHERE a.tenant_id = r.tenant_id AND a.tenant_role_id = r.id AND a.user_id::text = ${uid ?? ''}
               AND a.revoked_at IS NULL AND a.valid_from <= ${TODAY_VN} AND (a.valid_to IS NULL OR a.valid_to >= ${TODAY_VN})))
      GROUP BY r.id, r.code, r.label, r.base_role
-     ORDER BY (r.code LIKE 'vitri-%') DESC, r.label`.execute(db);
-  const vai = rows.map((r) => ({ ma: r.ma, ten: r.ten, nen: r.ma.startsWith('vitri-'), baseRole: r.base_role ?? 'staff', quyen: r.quyen }));
+     ORDER BY (r.code LIKE 'vitri_%') DESC, r.label`.execute(db);
+  const vai = rows.map((r) => ({ ma: r.ma, ten: r.ten, nen: r.ma.startsWith('vitri_'), baseRole: r.base_role ?? 'staff', quyen: r.quyen }));
   demKhongGian.set(khoa, { het: Date.now() + 15_000, vai });
   return vai;
 }

@@ -159,7 +159,7 @@ describe('LOAI-TRU — lập bảng, gửi duyệt, duyệt', () => {
     const tu = await call(ctx, 'POST', `/api/v1/ke-toan/loai-tru-noi-bo/bang/${id}/duyet`, {});
     expect(tu.status, JSON.stringify(tu.body)).toBe(409);
     expect(JSON.stringify(tu.body)).toMatch(/tự duyệt/);
-    const kt = await nguoiViTri(ctx, 'vitri-ke-toan-tong-hop');
+    const kt = await nguoiViTri(ctx, 'vitri_ke_toan_tong_hop');
     expect((await call(kt, 'POST', `/api/v1/ke-toan/loai-tru-noi-bo/bang/${id}/duyet`, {})).status).toBe(403);
     const ktt = await nguoiViTri(ctx);
     const ok = await call(ktt, 'POST', `/api/v1/ke-toan/loai-tru-noi-bo/bang/${id}/duyet`, {});

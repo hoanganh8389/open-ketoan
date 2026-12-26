@@ -25,7 +25,7 @@ async function authOf(userId: string, role: 'staff' | 'owner' = 'staff'): Promis
   const roles = [role, ...extra.roles];
   return { tenantId, actor: `user:${userId}`, actorName: 'Thử', kind: 'user', role, roles, permissions: effectivePermissionsWithTenantRoles(roles, extra) };
 }
-/** Lần gán có phạm vi của một vị trí (vai trò nền vitri-… của đơn vị; mặc định Kế toán tổng hợp: có documents:write, không có periods:lock). */
+/** Lần gán có phạm vi của một vị trí (vai trò nền vitri_… của đơn vị; mặc định Kế toán tổng hợp: có documents:write, không có periods:lock). */
 const row = (over: { viTri?: string; scopeType?: string; scopeId?: string | null; purpose?: string; validTo?: string | null; validFrom?: string } = {}) =>
   sql<{ id: string }>`INSERT INTO user_role_assignments (tenant_id, user_id, role, tenant_role_id, scope_type, scope_id, purpose, valid_from, valid_to, reason, granted_by)
     VALUES (${tenantId}, ${viewerId}, NULL, (SELECT id FROM tenant_roles WHERE tenant_id = ${tenantId} AND code = ${over.viTri ?? VI_TRI.keToanTongHop}), ${over.scopeType ?? 'branch'}, ${over.scopeId === undefined ? '501' : over.scopeId}, ${over.purpose ?? 'operate'},

@@ -35,7 +35,7 @@ describe('ACC11 — phân bổ chi phí chung theo tỷ lệ % nhập ở màn',
     await unit('CH2', 'HO', 'Cửa hàng');
     await ok(P, 'PUT', '/api/v1/dimensions/cost_item/KM-VC', { name: 'Vận chuyển chung', extra: { account: '64278', allocation: 'shared' } });
     await ok(P, 'POST', '/api/v1/vouchers', { docType: 'manual', branchCode: 'HO', docDate: '2026-11-20', description: 'HO trả nhà xe tháng 11', lines: [{ debitAccount: '64278', creditAccount: '1111', amount: 1_200_000, costItem: 'KM-VC' }] }, 201);
-    ktqt = await nguoiViTri(P, 'vitri-ke-toan-tong-hop');
+    ktqt = await nguoiViTri(P, 'vitri_ke_toan_tong_hop');
   }, 180_000);
 
   it('ACC11 lưới tỷ lệ: shop nhận phân bổ; 60/40 ra 720.000 / 480.000; 90% bị từ chối; chi tiết giữ tỷ lệ cho Chạy thử lại', async () => {
@@ -72,7 +72,7 @@ describe('Q2 — lập phiếu chuyển tiền nội bộ ở màn', () => {
     tid = await tenantIdOf(T);
     for (const [code, group] of [['HO', 'DV-HO'], ['NA', 'DV-NA']] as const) await ok(T, 'POST', '/api/v1/branches', { code, name: `Chi nhánh ${code}`, accountingUnitCode: group }, 201);
     acc = Object.fromEntries((await sql<{ key: string; a: string }>`SELECT key, account_code AS a FROM posting_defaults WHERE tenant_id = ${tid}::bigint AND account_code <> ''`.execute(db)).rows.map((r) => [r.key, r.a]));
-    kt = await nguoiViTri(T, 'vitri-ke-toan-tong-hop');
+    kt = await nguoiViTri(T, 'vitri_ke_toan_tong_hop');
   }, 180_000);
 
   async function lines(docKey: string) {
@@ -107,7 +107,7 @@ describe('Q2 — lập phiếu chuyển tiền nội bộ ở màn', () => {
   });
 
   it('Q2 thiếu quyền lập (chỉ xem) bị FORBIDDEN; số tiền 0, cùng chi nhánh cùng tài khoản bị VALIDATION_ERROR', async () => {
-    const xem = await nguoiViTri(T, 'vitri-kiem-soat-noi-bo');
+    const xem = await nguoiViTri(T, 'vitri_kiem_soat_noi_bo');
     const cam = await call(xem, 'POST', Q2, { key: 'q2-xem-0001', docDate: '2026-11-05', branchCode: 'HO', toBranchCode: 'NA', amount: M, internalPurpose: 'funding' });
     expect([cam.status, cam.body.error?.code]).toEqual([403, 'FORBIDDEN']);
     const khong = await call(kt, 'POST', Q2, { key: 'q2-khong-001', docDate: '2026-11-05', branchCode: 'HO', toBranchCode: 'NA', amount: 0, internalPurpose: 'funding' });

@@ -10,16 +10,16 @@ const verify = { screen: SCREENS.ACC2 };
 
 export const PERIOD_CHECK_REMEDIES = {
   integrity: {
-    steps: [STOP_THE_LINE_STEP, { text: 'Đọc từng mã lỗi trong chi tiết: mỗi mã tự chẩn đoán có phương án riêng', screen: SCREENS.ACC93 }, { text: 'Chỉ khoá khi đã sửa, hoặc ghi lý do chấp nhận ≥ 10 ký tự (lưu kèm lượt chẩn đoán)', screen: SCREENS.ACC2, role: 'vitri-ke-toan-truong' }],
-    owner: 'vitri-ke-toan-truong', verify, stopTheLine: true,
+    steps: [STOP_THE_LINE_STEP, { text: 'Đọc từng mã lỗi trong chi tiết: mỗi mã tự chẩn đoán có phương án riêng', screen: SCREENS.ACC93 }, { text: 'Chỉ khoá khi đã sửa, hoặc ghi lý do chấp nhận ≥ 10 ký tự (lưu kèm lượt chẩn đoán)', screen: SCREENS.ACC2, role: 'vitri_ke_toan_truong' }],
+    owner: 'vitri_ke_toan_truong', verify, stopTheLine: true,
   },
   errors: {
-    steps: [{ text: 'Mở Định khoản tự động, thẻ Lỗi định khoản; đọc lỗi từng chứng từ', screen: SCREENS.ACC14 }, { text: 'Bổ sung cấu hình còn thiếu (lý do, mặt hàng – tài khoản, tài khoản ngầm định)', screen: SCREENS.ACC18, role: 'vitri-ke-toan-truong' }, { text: 'Định khoản lại; nguồn không cần gửi lại', screen: SCREENS.ACC14, role: 'vitri-ke-toan-tong-hop' }],
-    owner: 'vitri-ke-toan-tong-hop', verify,
+    steps: [{ text: 'Mở Định khoản tự động, thẻ Lỗi định khoản; đọc lỗi từng chứng từ', screen: SCREENS.ACC14 }, { text: 'Bổ sung cấu hình còn thiếu (lý do, mặt hàng – tài khoản, tài khoản ngầm định)', screen: SCREENS.ACC18, role: 'vitri_ke_toan_truong' }, { text: 'Định khoản lại; nguồn không cần gửi lại', screen: SCREENS.ACC14, role: 'vitri_ke_toan_tong_hop' }],
+    owner: 'vitri_ke_toan_tong_hop', verify,
   },
   entryMismatch: {
-    steps: [{ text: 'Mở BC kiểm tra chứng từ, lọc chứng từ lệch bút toán', screen: SCREENS.ACC93 }, { text: 'Định khoản lại chứng từ đó', screen: SCREENS.ACC14, role: 'vitri-ke-toan-tong-hop' }, { text: 'Còn lệch: báo nhóm Lõi kèm mã tra cứu', role: 'vitri-ke-toan-truong' }],
-    owner: 'vitri-ke-toan-tong-hop', verify,
+    steps: [{ text: 'Mở BC kiểm tra chứng từ, lọc chứng từ lệch bút toán', screen: SCREENS.ACC93 }, { text: 'Định khoản lại chứng từ đó', screen: SCREENS.ACC14, role: 'vitri_ke_toan_tong_hop' }, { text: 'Còn lệch: báo nhóm Lõi kèm mã tra cứu', role: 'vitri_ke_toan_truong' }],
+    owner: 'vitri_ke_toan_tong_hop', verify,
   },
   balanceMismatch: {
     steps: [STOP_THE_LINE_STEP, { text: 'Nhóm Lõi dựng lại số dư lưu sẵn từ dòng sổ', role: 'core_team' }],
@@ -27,26 +27,26 @@ export const PERIOD_CHECK_REMEDIES = {
   },
   orphanReturns: {
     steps: [{ text: 'Mở BC kiểm tra chứng từ, lọc phiếu trả lại không nối phiếu gốc', screen: SCREENS.ACC93 }, { text: 'Gắn số phiếu bán / mua gốc ở hệ thống nguồn, gửi lại', role: 'creator' }],
-    owner: 'vitri-ke-toan-tong-hop', verify,
+    owner: 'vitri_ke_toan_tong_hop', verify,
   },
   paymentRequests: {
-    steps: [{ text: 'Mở Yêu cầu thanh toán: duyệt hoặc từ chối từng yêu cầu', screen: SCREENS.CN05, role: 'vitri-ke-toan-truong' }, { text: 'Lập phiếu chi cho yêu cầu đã duyệt', role: 'vitri-ke-toan-tong-hop' }],
-    owner: 'vitri-ke-toan-truong', verify,
+    steps: [{ text: 'Mở Yêu cầu thanh toán: duyệt hoặc từ chối từng yêu cầu', screen: SCREENS.CN05, role: 'vitri_ke_toan_truong' }, { text: 'Lập phiếu chi cho yêu cầu đã duyệt', role: 'vitri_ke_toan_tong_hop' }],
+    owner: 'vitri_ke_toan_truong', verify,
   },
   cogs: {
-    steps: [{ text: 'Tính giá vốn tháng cho các chi nhánh trong danh sách', screen: SCREENS.ACC49, role: 'vitri-ke-toan-truong' }, { text: 'Đã kết chuyển thì kết chuyển lại', screen: SCREENS.ACC6, role: 'vitri-ke-toan-truong' }],
-    owner: 'vitri-ke-toan-truong', verify,
+    steps: [{ text: 'Tính giá vốn tháng cho các chi nhánh trong danh sách', screen: SCREENS.ACC49, role: 'vitri_ke_toan_truong' }, { text: 'Đã kết chuyển thì kết chuyển lại', screen: SCREENS.ACC6, role: 'vitri_ke_toan_truong' }],
+    owner: 'vitri_ke_toan_truong', verify,
   },
   closing: {
-    steps: [{ text: 'Kết chuyển lãi / lỗ tháng cho các chi nhánh trong danh sách (tháng cũ trước)', screen: SCREENS.ACC6, role: 'vitri-ke-toan-truong' }],
-    owner: 'vitri-ke-toan-truong', verify,
+    steps: [{ text: 'Kết chuyển lãi / lỗ tháng cho các chi nhánh trong danh sách (tháng cũ trước)', screen: SCREENS.ACC6, role: 'vitri_ke_toan_truong' }],
+    owner: 'vitri_ke_toan_truong', verify,
   },
   closingStale: {
-    steps: [{ text: 'Chạy lại kết chuyển cho các chi nhánh trong danh sách; bút toán cũ tự đảo', screen: SCREENS.ACC6, role: 'vitri-ke-toan-truong' }],
-    owner: 'vitri-ke-toan-truong', verify,
+    steps: [{ text: 'Chạy lại kết chuyển cho các chi nhánh trong danh sách; bút toán cũ tự đảo', screen: SCREENS.ACC6, role: 'vitri_ke_toan_truong' }],
+    owner: 'vitri_ke_toan_truong', verify,
   },
   closingResidual: {
-    steps: [{ text: 'Xem tài khoản còn dư trong chi tiết', screen: SCREENS.ACC12 }, { text: 'Bổ sung bước còn thiếu ở bộ quy tắc kết chuyển', screen: SCREENS.ACC6, role: 'vitri-ke-toan-truong' }, { text: 'Kết chuyển lại', screen: SCREENS.ACC6, role: 'vitri-ke-toan-truong' }],
-    owner: 'vitri-ke-toan-truong', verify,
+    steps: [{ text: 'Xem tài khoản còn dư trong chi tiết', screen: SCREENS.ACC12 }, { text: 'Bổ sung bước còn thiếu ở bộ quy tắc kết chuyển', screen: SCREENS.ACC6, role: 'vitri_ke_toan_truong' }, { text: 'Kết chuyển lại', screen: SCREENS.ACC6, role: 'vitri_ke_toan_truong' }],
+    owner: 'vitri_ke_toan_truong', verify,
   },
 } satisfies Record<string, Remedy>;

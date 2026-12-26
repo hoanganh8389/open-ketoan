@@ -124,11 +124,11 @@ export const PARTNER_DIAGNOSTICS: DiagCheck[] = [
     code: 'PARTNER_TAX_MISMATCH', closeRef: 'PC-011', layer: 'L3', level: 'warn', scoped: true,
     remedy: {
       steps: [
-        { text: 'Mở hồ sơ đối tượng trong mẫu, mục Lịch sử MST, tên, địa chỉ để xem hoá đơn lệch', screen: SCREENS.DM03, role: 'vitri-ke-toan-tong-hop' },
-        { text: 'Hỏi nhà cung cấp / khách hàng: hoá đơn lập trước ngày đổi MST thì ghi lý do khi khoá kỳ', role: 'vitri-ke-toan-tong-hop' },
-        { text: 'Hoá đơn lập sau ngày đổi mà vẫn ghi MST cũ: yêu cầu đối tác lập hoá đơn điều chỉnh / thay thế (NĐ 123/2020)', role: 'vitri-ke-toan-truong' },
+        { text: 'Mở hồ sơ đối tượng trong mẫu, mục Lịch sử MST, tên, địa chỉ để xem hoá đơn lệch', screen: SCREENS.DM03, role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Hỏi nhà cung cấp / khách hàng: hoá đơn lập trước ngày đổi MST thì ghi lý do khi khoá kỳ', role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Hoá đơn lập sau ngày đổi mà vẫn ghi MST cũ: yêu cầu đối tác lập hoá đơn điều chỉnh / thay thế (NĐ 123/2020)', role: 'vitri_ke_toan_truong' },
       ],
-      owner: 'vitri-ke-toan-tong-hop', verify: { code: 'PARTNER_TAX_MISMATCH' },
+      owner: 'vitri_ke_toan_tong_hop', verify: { code: 'PARTNER_TAX_MISMATCH' },
     },
     title: 'Hoá đơn của đối tượng đã đổi MST mang đúng MST hiệu lực tại ngày hoá đơn',
     fix: 'Đối tượng đã đổi MST theo ngày hiệu lực mà hoá đơn từ ngày đó vẫn mang MST cũ (hoặc ngược lại): kê khai thuế, khấu trừ đầu vào có thể bị loại. Rà với đối tác, không sửa hoá đơn đã nhận. Mẫu: <mã đối tượng>:<số hoá đơn>:<dd/mm/yyyy>.',

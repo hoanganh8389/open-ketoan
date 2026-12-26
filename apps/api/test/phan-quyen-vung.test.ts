@@ -84,7 +84,7 @@ describe('GĐ5 — gán vai trò tại nút sơ đồ tổ chức', () => {
     ok(await call(ctx, 'POST', '/api/v1/co-cau/units', { code: 'TRONG', name: 'Vùng trống', parentCode: '' }));
     ok(await call(ctx, 'POST', '/api/v1/co-cau/units', { code: 'TRONG-1', name: 'Đơn vị trong vùng trống', parentCode: 'TRONG' }));
     const v = (ok(await call(ctx, 'GET', '/api/v1/quyen-chi-nhanh/vung')) as { id: string; code: string }[]).find((x) => x.code === 'TRONG')!;
-    const a = ok(await call(ctx, 'POST', `/api/v1/users/${qlId}/roles`, { role: 'vitri-kiem-soat-noi-bo', scope: { type: 'org_unit', id: v.id }, reason: 'Gán tại vùng trống' })) as { id: string };
+    const a = ok(await call(ctx, 'POST', `/api/v1/users/${qlId}/roles`, { role: 'vitri_kiem_soat_noi_bo', scope: { type: 'org_unit', id: v.id }, reason: 'Gán tại vùng trống' })) as { id: string };
     const stop = await call(ctx, 'PATCH', '/api/v1/co-cau/units/TRONG', { isActive: false });
     expect(stop.status, JSON.stringify(stop.body)).toBe(409);
     expect(JSON.stringify(stop.body)).toContain('ql@vung.local');
@@ -101,13 +101,13 @@ describe('GĐ5 — gán vai trò tại nút sơ đồ tổ chức', () => {
   });
 
   it('API gán: nút không thuộc đơn vị → 404; thiếu scopeId → 400', async () => {
-    expect((await call(ctx, 'POST', `/api/v1/users/${qlId}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'org_unit', id: '999999999' }, reason: 'Thử' })).status).toBe(404);
-    expect((await call(ctx, 'POST', `/api/v1/users/${qlId}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'org_unit' }, reason: 'Thử' })).status).toBe(400);
+    expect((await call(ctx, 'POST', `/api/v1/users/${qlId}/roles`, { role: 'vitri_ke_toan_tong_hop', scope: { type: 'org_unit', id: '999999999' }, reason: 'Thử' })).status).toBe(404);
+    expect((await call(ctx, 'POST', `/api/v1/users/${qlId}/roles`, { role: 'vitri_ke_toan_tong_hop', scope: { type: 'org_unit' }, reason: 'Thử' })).status).toBe(400);
   });
 
   it('cửa nạp (requireScope của Core): Kế toán gán tại Miền Bắc nộp chứng từ bán CN01 → được, CN02 → 403', async () => {
     const kt = ok(await call(ctx, 'POST', '/api/v1/users', { email: 'kt@vung.local', fullName: 'Kế toán Miền Bắc', role: 'staff', password: 'Vung@12345' }));
-    ok(await call(ctx, 'POST', `/api/v1/users/${kt.id}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'org_unit', id: nid.MB }, reason: 'Kế toán Miền Bắc', confirmPassword: 'Test@123' }));
+    ok(await call(ctx, 'POST', `/api/v1/users/${kt.id}/roles`, { role: 'vitri_ke_toan_tong_hop', scope: { type: 'org_unit', id: nid.MB }, reason: 'Kế toán Miền Bắc', confirmPassword: 'Test@123' }));
     const t = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'kt@vung.local', password: 'Vung@12345' } })).json().data.token;
     const nop = (docKey: string, branchCode: string) => ctx.app.inject({ method: 'POST', url: '/api/v1/documents',
       payload: { ...saleDoc({ docKey, docNo: docKey, version: 1 }), branchCode } as never, headers: { authorization: `Bearer ${t}`, 'idempotency-key': `vung-${docKey}` } });

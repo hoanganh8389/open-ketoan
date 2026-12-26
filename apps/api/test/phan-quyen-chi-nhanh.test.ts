@@ -41,7 +41,7 @@ describe('Gán vai trò tại chi nhánh', () => {
     for (const p of ['kho:stock-count-read', 'kho:stock-count-create', 'kho:stock-count-update']) ok(await call(ctx, 'POST', `/api/v1/roles/${r.id}/rules`, { permission: p, effect: 'allow', reason: 'Luật thử' }));
     ok(await call(ctx, 'POST', `/api/v1/users/${nv}/roles`, { tenantRoleId: r.id, scopeType: 'branch', scopeId: bid.CN01, reason: 'Gán tại CN01' }));
     // Kế toán tại CN02: kế toán tổng hợp (documents:write) + kế toán hàng hoá (kiểm kê, ghi nhận, chuyển kho).
-    for (const role of ['vitri-ke-toan-tong-hop', 'vitri-ke-toan-hang-hoa-nhap-xuat']) ok(await call(ctx, 'POST', `/api/v1/users/${nv}/roles`, { role, scope: { type: 'branch', id: bid.CN02 }, reason: 'Gán tại CN02', confirmPassword: 'Test@123' }));
+    for (const role of ['vitri_ke_toan_tong_hop', 'vitri_ke_toan_hang_hoa_nhap_xuat']) ok(await call(ctx, 'POST', `/api/v1/users/${nv}/roles`, { role, scope: { type: 'branch', id: bid.CN02 }, reason: 'Gán tại CN02', confirmPassword: 'Test@123' }));
   });
 
   // [2026-12-26 05:24 PM Nguyễn Văn Thủy] HT12-CHUAN — bỏ công tắc: gán tại chi nhánh là có hiệu lực ngay; bảng rà cho cùng phạm vi (đóng góp)
@@ -100,7 +100,7 @@ describe('Chủ đơn vị gán thêm ở HT12', () => {
     chu = String(u.id);
     // Gán Chủ đơn vị là quyền rủi ro cao: người gán (tester@ketoan.local) nhập lại mật khẩu
     ok(await call(ctx, 'POST', `/api/v1/users/${chu}/roles`, { role: 'owner', reason: 'Gán thêm Chủ đơn vị', confirmPassword: 'Test@123' }));
-    ok(await call(ctx, 'POST', `/api/v1/users/${chu}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: bid.CN01 }, reason: 'Gán tại CN01', confirmPassword: 'Test@123' }));
+    ok(await call(ctx, 'POST', `/api/v1/users/${chu}/roles`, { role: 'vitri_ke_toan_tong_hop', scope: { type: 'branch', id: bid.CN01 }, reason: 'Gán tại CN01', confirmPassword: 'Test@123' }));
     tokChu = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'chu-them@pqcn.local', password: 'Pqcn@12345' } })).json().data.token;
   });
 

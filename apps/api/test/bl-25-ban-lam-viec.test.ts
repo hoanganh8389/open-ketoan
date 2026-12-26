@@ -24,7 +24,7 @@ const docs = async (branch: string, n: number, status = 'pending', createdBy = '
   }
 };
 const block = async (c: TestCtx, key: string) => {
-  await call(c, 'GET', '/api/v1/ban-lam-viec'); // bàn của vai trò nền (vitri-…) khai khi mở bàn làm việc
+  await call(c, 'GET', '/api/v1/ban-lam-viec'); // bàn của vai trò nền (vitri_…) khai khi mở bàn làm việc
   const open = await call(c, 'GET', '/api/v1/workspace');
   const seat = open.body.data.current as string | null;
   return { open: open.body.data, read: seat ? await call(c, 'GET', `/api/v1/workspace/blocks/${key}?seat=${encodeURIComponent(seat)}`) : null };
@@ -233,7 +233,7 @@ describe('BL-25 — W01 bàn làm việc, W05 mẫu bàn theo vai', () => {
     expect(keys(truoc)).toContain('exceptions');
 
     // Kế toán trưởng (Mai không cần; người có quyền cài đặt) tắt khối của vai.
-    const ktt = await nguoiViTri(ctx, 'vitri-ke-toan-truong');
+    const ktt = await nguoiViTri(ctx, 'vitri_ke_toan_truong');
     const mau = await call(ktt, 'GET', `/api/v1/ban-lam-viec/mau?role=${encodeURIComponent(vai)}`);
     expect(mau.status, JSON.stringify(mau.body)).toBe(200);
     expect(mau.body.data.version).toBe(1);
@@ -252,7 +252,7 @@ describe('BL-25 — W01 bàn làm việc, W05 mẫu bàn theo vai', () => {
   });
 
   it('UAT78 bật "Số của phạm vi" cho thủ kho bị từ chối và nêu quyền còn thiếu, kể cả khi gọi thẳng API', async () => {
-    const ktt = await nguoiViTri(ctx, 'vitri-ke-toan-truong');
+    const ktt = await nguoiViTri(ctx, 'vitri_ke_toan_truong');
     const mau = await call(ktt, 'GET', '/api/v1/ban-lam-viec/mau?role=staff');
     expect(mau.status, JSON.stringify(mau.body)).toBe(200);
     const so = (mau.body.data.blocks as { key: string; on: boolean; allowed: boolean; permission: string }[]).find((b) => b.key === 'scope-figures')!;
@@ -287,7 +287,7 @@ describe('BL-25 — W01 bàn làm việc, W05 mẫu bàn theo vai', () => {
     expect(keys(sau)).toEqual(expect.arrayContaining(['my-tasks', 'my-drafts']));
     expect(sau.hidden).toEqual(['scope-figures']);
     // Mẫu chung không cho bỏ khối bắt buộc.
-    const ktt = await nguoiViTri(ctx, 'vitri-ke-toan-truong');
+    const ktt = await nguoiViTri(ctx, 'vitri_ke_toan_truong');
     const bo = await call(ktt, 'PUT', '/api/v1/ban-lam-viec/mau', { role: 'staff', blocks: ['my-drafts'], reason: 'Thử bỏ khối bắt buộc' });
     expect(bo.status).toBe(400);
   });

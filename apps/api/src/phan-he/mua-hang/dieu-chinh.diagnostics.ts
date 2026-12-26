@@ -26,10 +26,10 @@ export const ADJUSTMENT_DIAGNOSTICS: DiagCheck[] = [
     code: 'PURCHASE_ADJUST_CHAIN', closeRef: 'PC-002', layer: 'L3', level: 'warn', scoped: true,
     remedy: {
       steps: [
-        { text: 'Mở lịch sử điều chỉnh của phiếu trong mẫu, xác định phiếu cuối đúng thực tế', role: 'vitri-ke-toan-tong-hop' },
-        { text: 'Hai phiếu cùng hiệu lực: huỷ phiếu sai (đảo sổ); chuỗi đứt hoặc thiếu lý do: báo nhóm Lõi', role: 'vitri-ke-toan-truong' },
+        { text: 'Mở lịch sử điều chỉnh của phiếu trong mẫu, xác định phiếu cuối đúng thực tế', role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Hai phiếu cùng hiệu lực: huỷ phiếu sai (đảo sổ); chuỗi đứt hoặc thiếu lý do: báo nhóm Lõi', role: 'vitri_ke_toan_truong' },
       ],
-      owner: 'vitri-ke-toan-tong-hop', verify: { code: 'PURCHASE_ADJUST_CHAIN' }, forbid: ['Không sửa thẳng phiếu hay bút toán trong CSDL'],
+      owner: 'vitri_ke_toan_tong_hop', verify: { code: 'PURCHASE_ADJUST_CHAIN' }, forbid: ['Không sửa thẳng phiếu hay bút toán trong CSDL'],
     },
     title: 'Chuỗi điều chỉnh chứng từ mua: mỗi phiếu một phiếu điều chỉnh, chỉ phiếu cuối có hiệu lực, nối đủ phiếu trước và phiếu gốc, có lý do',
     fix: 'Hai phiếu cùng hiệu lực thì tồn kho, công nợ và số đã nhận của đơn đặt bị tính hai lần; chuỗi đứt thì lịch sử điều chỉnh thiếu phiếu. Mẫu: <số phiếu>:nhieu-phieu-dieu-chinh | cung-hieu-luc | dut-chuoi | thieu-ly-do.',
@@ -60,10 +60,10 @@ export const ADJUSTMENT_DIAGNOSTICS: DiagCheck[] = [
     code: 'PURCHASE_ADJUST_LEDGER', closeRef: 'PC-002', layer: 'L3', level: 'warn', scoped: true,
     remedy: {
       steps: [
-        { text: 'Mở phiếu và chứng từ kế toán của phiếu trong mẫu, so trạng thái', screen: SCREENS.ACC14, role: 'vitri-ke-toan-tong-hop' },
-        { text: 'Phiếu về nháp: ghi sổ lại hoặc huỷ; phiếu huỷ còn bút toán: huỷ chứng từ kế toán để đảo sổ', role: 'vitri-ke-toan-truong' },
+        { text: 'Mở phiếu và chứng từ kế toán của phiếu trong mẫu, so trạng thái', screen: SCREENS.ACC14, role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Phiếu về nháp: ghi sổ lại hoặc huỷ; phiếu huỷ còn bút toán: huỷ chứng từ kế toán để đảo sổ', role: 'vitri_ke_toan_truong' },
       ],
-      owner: 'vitri-ke-toan-tong-hop', verify: { code: 'PURCHASE_ADJUST_LEDGER' }, forbid: ['Không sửa thẳng phiếu hay bút toán trong CSDL'],
+      owner: 'vitri_ke_toan_tong_hop', verify: { code: 'PURCHASE_ADJUST_LEDGER' }, forbid: ['Không sửa thẳng phiếu hay bút toán trong CSDL'],
     },
     title: 'Trạng thái chứng từ mua khớp sổ: đã huỷ hoặc đã được điều chỉnh thì bút toán đã đảo, đang hiệu lực thì bút toán còn, đã ghi sổ không về nháp, không bị xoá',
     fix: 'Sổ còn số của phiếu không còn hiệu lực, hoặc phiếu có hiệu lực mà sổ không có số. Mẫu: <số phiếu>:con-but-toan | chua-ghi-so-ma-co-but-toan | ve-nhap | mat-but-toan, hoặc <khoá chứng từ>:phieu-da-xoa.',
@@ -93,10 +93,10 @@ export const ADJUSTMENT_DIAGNOSTICS: DiagCheck[] = [
     code: 'INVOICE_REPLACEMENT_OPEN', closeRef: 'PC-011', layer: 'L3', level: 'warn', scoped: true,
     remedy: {
       steps: [
-        { text: 'Mở màn Hoá đơn thay thế / điều chỉnh, bấm Xử lý ở hoá đơn trong mẫu: hệ thống lập phiếu điều chỉnh mang hoá đơn mới', role: 'vitri-ke-toan-tong-hop' },
-        { text: 'Sửa phiếu điều chỉnh theo hoá đơn mới rồi ghi sổ', role: 'vitri-ke-toan-tong-hop' },
+        { text: 'Mở màn Hoá đơn thay thế / điều chỉnh, bấm Xử lý ở hoá đơn trong mẫu: hệ thống lập phiếu điều chỉnh mang hoá đơn mới', role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Sửa phiếu điều chỉnh theo hoá đơn mới rồi ghi sổ', role: 'vitri_ke_toan_tong_hop' },
       ],
-      owner: 'vitri-ke-toan-tong-hop', verify: { code: 'INVOICE_REPLACEMENT_OPEN' }, forbid: ['Không sửa thẳng phiếu hay bút toán trong CSDL'],
+      owner: 'vitri_ke_toan_tong_hop', verify: { code: 'INVOICE_REPLACEMENT_OPEN' }, forbid: ['Không sửa thẳng phiếu hay bút toán trong CSDL'],
     },
     title: 'Hoá đơn thay thế / điều chỉnh của nhà cung cấp đã được đưa vào phiếu nhập đang giữ hoá đơn gốc',
     fix: 'Phiếu nhập còn theo hoá đơn gốc đã bị thay thế: số lượng, giá và thuế đầu vào có thể sai. Mẫu: <hoá đơn mới>><phiếu nhập>.',
@@ -120,10 +120,10 @@ export const ADJUSTMENT_DIAGNOSTICS: DiagCheck[] = [
     code: 'PURCHASE_ORDER_PROGRESS', closeRef: 'none', layer: 'L3', level: 'warn', scoped: true,
     remedy: {
       steps: [
-        { text: 'Mở đơn trong mẫu, so số đặt với các phiếu nhập đã ghi sổ', role: 'vitri-ke-toan-tong-hop' },
-        { text: 'Báo nhóm Lõi tính lại tiến độ đơn', role: 'vitri-ke-toan-truong' },
+        { text: 'Mở đơn trong mẫu, so số đặt với các phiếu nhập đã ghi sổ', role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Báo nhóm Lõi tính lại tiến độ đơn', role: 'vitri_ke_toan_truong' },
       ],
-      owner: 'vitri-ke-toan-tong-hop', verify: { code: 'PURCHASE_ORDER_PROGRESS' }, forbid: ['Không sửa thẳng phiếu hay bút toán trong CSDL'],
+      owner: 'vitri_ke_toan_tong_hop', verify: { code: 'PURCHASE_ORDER_PROGRESS' }, forbid: ['Không sửa thẳng phiếu hay bút toán trong CSDL'],
     },
     title: 'Tiến độ nhận hàng của đơn đặt tính đúng từ các phiếu nhập đã ghi sổ, không cộng phiếu điều chỉnh còn nháp',
     fix: 'Đơn báo đã nhận đủ trong khi chưa đủ (hoặc ngược lại) nên đặt thiếu hoặc đặt trùng. Mẫu: số đơn đặt hàng.',
@@ -137,10 +137,10 @@ export const ADJUSTMENT_DIAGNOSTICS: DiagCheck[] = [
     code: 'RECEIPT_ADJUST_BYPASS', closeRef: 'PC-002', layer: 'L3', level: 'warn', scoped: true,
     remedy: {
       steps: [
-        { text: 'Huỷ phiếu điều chỉnh lập ở Kho trong mẫu', role: 'vitri-ke-toan-tong-hop' },
-        { text: 'Mở chứng từ mua, bấm Lập điều chỉnh và nhập số thực nhận', role: 'vitri-ke-toan-tong-hop' },
+        { text: 'Huỷ phiếu điều chỉnh lập ở Kho trong mẫu', role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Mở chứng từ mua, bấm Lập điều chỉnh và nhập số thực nhận', role: 'vitri_ke_toan_tong_hop' },
       ],
-      owner: 'vitri-ke-toan-tong-hop', verify: { code: 'RECEIPT_ADJUST_BYPASS' }, forbid: ['Không sửa thẳng phiếu hay bút toán trong CSDL'],
+      owner: 'vitri_ke_toan_tong_hop', verify: { code: 'RECEIPT_ADJUST_BYPASS' }, forbid: ['Không sửa thẳng phiếu hay bút toán trong CSDL'],
     },
     title: 'Phiếu nhập kho đã có chứng từ mua thì điều chỉnh từ chứng từ mua, không lập phiếu điều chỉnh ở Kho',
     fix: 'Tồn kho đi theo phiếu điều chỉnh ở Kho còn công nợ, thuế theo chứng từ mua nên hai bên lệch nhau. Mẫu: <phiếu điều chỉnh ở Kho>><chứng từ mua>.',

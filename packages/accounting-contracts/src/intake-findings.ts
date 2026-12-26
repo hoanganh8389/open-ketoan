@@ -184,7 +184,7 @@ export const INTAKE_REMEDIES: Record<IntakeCodeNeedingRemedy, Remedy> & Partial<
   'IN-SUM-003': {
     steps: [
       { text: 'Kiểm mã thuế suất của dòng và cách làm tròn thuế (theo dòng hay theo hoá đơn) ở hệ thống nguồn' },
-      { text: 'Lệch do làm tròn theo hoá đơn đúng quy định thì kế toán trưởng chấp nhận cảnh báo, ghi lý do', role: 'vitri-ke-toan-truong' },
+      { text: 'Lệch do làm tròn theo hoá đơn đúng quy định thì kế toán trưởng chấp nhận cảnh báo, ghi lý do', role: 'vitri_ke_toan_truong' },
       RESEND,
     ],
     owner: 'creator', verify: { code: 'IN-SUM-003' },
@@ -192,7 +192,7 @@ export const INTAKE_REMEDIES: Record<IntakeCodeNeedingRemedy, Remedy> & Partial<
   'IN-SUM-004': {
     steps: [
       { text: 'Kiểm đơn giá, số lượng, chiết khấu của dòng ở hệ thống nguồn' },
-      { text: 'Lệch có lý do (giá đặc biệt, khuyến mại tính riêng) thì kế toán trưởng chấp nhận cảnh báo, ghi lý do', role: 'vitri-ke-toan-truong' },
+      { text: 'Lệch có lý do (giá đặc biệt, khuyến mại tính riêng) thì kế toán trưởng chấp nhận cảnh báo, ghi lý do', role: 'vitri_ke_toan_truong' },
       RESEND,
     ],
     owner: 'creator', verify: { code: 'IN-SUM-004' },
@@ -200,7 +200,7 @@ export const INTAKE_REMEDIES: Record<IntakeCodeNeedingRemedy, Remedy> & Partial<
   'IN-MD-001': {
     steps: [
       { text: 'Đổi mã chi nhánh ở hệ thống nguồn sang mã đã khai trong danh mục' },
-      { text: 'Chi nhánh mới thật thì thêm vào danh mục chi nhánh trước', screen: SCREENS.DM02, role: 'vitri-ke-toan-tong-hop' },
+      { text: 'Chi nhánh mới thật thì thêm vào danh mục chi nhánh trước', screen: SCREENS.DM02, role: 'vitri_ke_toan_tong_hop' },
       RESEND,
     ],
     owner: 'creator', verify: { code: 'IN-MD-001' },
@@ -209,14 +209,14 @@ export const INTAKE_REMEDIES: Record<IntakeCodeNeedingRemedy, Remedy> & Partial<
   'IN-MD-004': {
     steps: [
       { text: 'Đồng bộ danh mục mặt hàng từ hệ thống nguồn trước khi gửi chứng từ (PUT /api/v1/products)' },
-      { text: 'Gắn nhóm hạch toán cho mặt hàng mới', screen: SCREENS.DM10, role: 'vitri-ke-toan-tong-hop' },
+      { text: 'Gắn nhóm hạch toán cho mặt hàng mới', screen: SCREENS.DM10, role: 'vitri_ke_toan_tong_hop' },
     ],
     owner: 'creator', verify: { code: 'IN-MD-004' },
   },
   'IN-MD-005': {
     steps: [
       { text: 'Sửa mã số thuế ở hệ thống nguồn: 10 chữ số, hoặc 10 chữ số + "-" + 3 chữ số, không khoảng trắng' },
-      { text: 'Sửa mã số thuế của đối tượng trong danh mục nếu đã lưu sai', screen: SCREENS.DM03, role: 'vitri-ke-toan-tong-hop' },
+      { text: 'Sửa mã số thuế của đối tượng trong danh mục nếu đã lưu sai', screen: SCREENS.DM03, role: 'vitri_ke_toan_tong_hop' },
       RESEND,
     ],
     owner: 'creator', verify: { code: 'IN-MD-005' },
@@ -229,19 +229,19 @@ export const INTAKE_REMEDIES: Record<IntakeCodeNeedingRemedy, Remedy> & Partial<
   // [2026-11-03 10:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-024 — S024-28 / 29: phương án cho IN-ITEM-009 (mặt hàng nháp) và IN-GUARD-001 (Commit Guard) — R-FIX-1
   'IN-ITEM-001': {
     steps: [
-      { text: 'Mở mặt hàng nháp vừa được tạo từ dòng chứng từ (Danh mục mặt hàng, lọc "Nháp"); kiểm đơn vị tính, nhóm hạch toán rồi lưu để kích hoạt', screen: SCREENS.DM10, role: 'vitri-ke-toan-tong-hop' },
+      { text: 'Mở mặt hàng nháp vừa được tạo từ dòng chứng từ (Danh mục mặt hàng, lọc "Nháp"); kiểm đơn vị tính, nhóm hạch toán rồi lưu để kích hoạt', screen: SCREENS.DM10, role: 'vitri_ke_toan_tong_hop' },
       { text: 'Chứng từ ở Trạm kiểm tra được kiểm lại tự động khi mặt hàng kích hoạt; nộp lại hoặc để hệ thống nguồn gửi lại', role: 'creator' },
       { text: 'Về lâu dài: đồng bộ danh mục mặt hàng từ hệ thống nguồn (PUT /api/v1/products) trước khi gửi chứng từ có mã mới' },
     ],
-    owner: 'vitri-ke-toan-tong-hop', verify: { code: 'IN-ITEM-001' },
+    owner: 'vitri_ke_toan_tong_hop', verify: { code: 'IN-ITEM-001' },
     forbid: ['Không bật lại tự thêm mặt hàng chỉ để chứng từ lọt cửa nạp — mặt hàng thiếu đơn vị tính / nhóm hạch toán sẽ ghi sai kho và giá vốn'],
   },
   'IN-ITEM-009': {
     steps: [
-      { text: 'Mở mặt hàng đang nháp ở danh mục (lọc "Nháp"), bổ sung phần còn thiếu theo khung Vì sao; lưu xong mặt hàng tự kích hoạt', screen: SCREENS.DM10, role: 'vitri-ke-toan-tong-hop' },
+      { text: 'Mở mặt hàng đang nháp ở danh mục (lọc "Nháp"), bổ sung phần còn thiếu theo khung Vì sao; lưu xong mặt hàng tự kích hoạt', screen: SCREENS.DM10, role: 'vitri_ke_toan_tong_hop' },
       { text: 'Chứng từ đang chờ ở Trạm kiểm tra được kiểm lại tự động; nộp lại hoặc để hệ thống nguồn gửi lại', role: 'creator' },
     ],
-    owner: 'vitri-ke-toan-tong-hop', verify: { code: 'IN-ITEM-009' },
+    owner: 'vitri_ke_toan_tong_hop', verify: { code: 'IN-ITEM-009' },
     forbid: ['Không đổi mã hàng trên chứng từ sang mặt hàng khác cho lọt cửa nạp — kho và giá vốn sẽ ghi sai mặt hàng'],
   },
   'IN-GUARD-001': {
@@ -256,35 +256,35 @@ export const INTAKE_REMEDIES: Record<IntakeCodeNeedingRemedy, Remedy> & Partial<
   'IN-BIZ-001': {
     steps: [
       { text: 'Kiểm ngày chứng từ có đúng không; sai thì sửa ở nguồn rồi gửi lại', role: 'creator' },
-      { text: 'Đúng ngày và chứng từ phải vào kỳ đã khoá: kế toán trưởng quyết định mở khoá kỳ', screen: SCREENS.ACC2, role: 'vitri-ke-toan-truong' },
+      { text: 'Đúng ngày và chứng từ phải vào kỳ đã khoá: kế toán trưởng quyết định mở khoá kỳ', screen: SCREENS.ACC2, role: 'vitri_ke_toan_truong' },
       { text: 'Kiểm thử lại; vào được thì nộp lại', role: 'creator' },
     ],
-    owner: 'vitri-ke-toan-truong', verify: { code: 'IN-BIZ-001' },
+    owner: 'vitri_ke_toan_truong', verify: { code: 'IN-BIZ-001' },
     forbid: ['Không dời ngày chứng từ sang kỳ đang mở chỉ để lọt khoá kỳ — báo cáo của cả hai kỳ sẽ sai'],
   },
   'IN-POST-001': {
     steps: [
-      { text: 'Mở Lý do – Tài khoản, khai lý do còn thiếu hoặc đặt cờ mặc định cho loại chứng từ', screen: SCREENS.ACC18, role: 'vitri-ke-toan-truong' },
+      { text: 'Mở Lý do – Tài khoản, khai lý do còn thiếu hoặc đặt cờ mặc định cho loại chứng từ', screen: SCREENS.ACC18, role: 'vitri_ke_toan_truong' },
       { text: 'Hoặc sửa mã lý do trên chứng từ cho đúng mã đã khai, rồi Kiểm thử lại', role: 'creator' },
     ],
-    owner: 'vitri-ke-toan-truong', verify: { code: 'IN-POST-001' },
+    owner: 'vitri_ke_toan_truong', verify: { code: 'IN-POST-001' },
     forbid: ['Không đổi sang lý do khác chỉ để lọt: tài khoản ghi sổ sẽ khác ý nghiệp vụ'],
   },
   'IN-POST-002': {
     steps: [
       { text: 'Đọc các mục còn thiếu trong thông báo (tài khoản ngầm định, tài khoản ngân hàng, lý do)' },
-      { text: 'Khai các mục đó ở Tài khoản ngầm định hoặc Lý do – Tài khoản', screen: SCREENS.ACC41, role: 'vitri-ke-toan-truong' },
+      { text: 'Khai các mục đó ở Tài khoản ngầm định hoặc Lý do – Tài khoản', screen: SCREENS.ACC41, role: 'vitri_ke_toan_truong' },
       { text: 'Kiểm thử lại', role: 'creator' },
     ],
-    owner: 'vitri-ke-toan-truong', verify: { code: 'IN-POST-002' },
+    owner: 'vitri_ke_toan_truong', verify: { code: 'IN-POST-002' },
     forbid: ['Không viết số tài khoản vào chứng từ để lách — số tài khoản chỉ đến từ cấu hình hạch toán'],
   },
   'IN-POST-003': {
     steps: [
-      { text: 'Gán nhóm hạch toán cho mặt hàng hoặc đặt nhóm mặc định', screen: SCREENS.ACC17, role: 'vitri-ke-toan-truong' },
+      { text: 'Gán nhóm hạch toán cho mặt hàng hoặc đặt nhóm mặc định', screen: SCREENS.ACC17, role: 'vitri_ke_toan_truong' },
       { text: 'Kiểm thử lại', role: 'creator' },
     ],
-    owner: 'vitri-ke-toan-truong', verify: { code: 'IN-POST-003' },
+    owner: 'vitri_ke_toan_truong', verify: { code: 'IN-POST-003' },
     forbid: ['Không suy nhóm hạch toán từ tiền tố mã hàng (ADR-0017)'],
   },
   'IN-POST-004': {
@@ -292,23 +292,23 @@ export const INTAKE_REMEDIES: Record<IntakeCodeNeedingRemedy, Remedy> & Partial<
       { text: 'Giữ nguyên chứng từ và mục ở Trạm kiểm tra, không nộp lại nhiều lần' },
       STOP_THE_LINE_STEP,
     ],
-    owner: 'vitri-ke-toan-truong', verify: { code: 'IN-POST-004' }, stopTheLine: true,
+    owner: 'vitri_ke_toan_truong', verify: { code: 'IN-POST-004' }, stopTheLine: true,
     forbid: ['Không sửa số liệu chứng từ cho bút toán cân — lỗi nằm ở luật định khoản', 'Không tắt kiểm cân của sổ'],
   },
   'IN-POST-005': {
     steps: [
       { text: 'Đọc thông báo kèm theo để biết lý do cụ thể' },
-      { text: 'Lý do liên quan cấu hình thì nhờ kế toán trưởng xử lý ở Cấu hình hạch toán', screen: SCREENS.ACC18, role: 'vitri-ke-toan-truong' },
-      { text: 'Lỗi lặp lại mà không rõ nguyên nhân thì báo nhóm Lõi kèm mã tra cứu', role: 'vitri-ke-toan-tong-hop' },
+      { text: 'Lý do liên quan cấu hình thì nhờ kế toán trưởng xử lý ở Cấu hình hạch toán', screen: SCREENS.ACC18, role: 'vitri_ke_toan_truong' },
+      { text: 'Lỗi lặp lại mà không rõ nguyên nhân thì báo nhóm Lõi kèm mã tra cứu', role: 'vitri_ke_toan_tong_hop' },
     ],
-    owner: 'vitri-ke-toan-tong-hop', verify: { code: 'IN-POST-005' },
+    owner: 'vitri_ke_toan_tong_hop', verify: { code: 'IN-POST-005' },
   },
   // [2026-11-03 03:20 PM Johnny Chu - Chu Hoàng Anh] PHASE-021 — S021-25: phương án cho cảnh báo thuế / hoá đơn / hồ sơ — R-FIX-1
   'IN-VAT-001': {
     steps: [
       { text: 'Đổi loại thuế của dòng về thuế suất đúng với ngày chứng từ ở hệ thống nguồn', role: 'creator' },
-      { text: 'Kiểm loại thuế mặc định của mặt hàng nếu nhiều chứng từ cùng lỗi', screen: SCREENS.DM10, role: 'vitri-ke-toan-tong-hop' },
-      { text: 'Đã lập hoá đơn với thuế suất sai: lập hoá đơn điều chỉnh theo quy định, kế toán trưởng quyết định', role: 'vitri-ke-toan-truong' },
+      { text: 'Kiểm loại thuế mặc định của mặt hàng nếu nhiều chứng từ cùng lỗi', screen: SCREENS.DM10, role: 'vitri_ke_toan_tong_hop' },
+      { text: 'Đã lập hoá đơn với thuế suất sai: lập hoá đơn điều chỉnh theo quy định, kế toán trưởng quyết định', role: 'vitri_ke_toan_truong' },
       RESEND,
     ],
     owner: 'creator', verify: { code: 'IN-VAT-001' },
@@ -317,7 +317,7 @@ export const INTAKE_REMEDIES: Record<IntakeCodeNeedingRemedy, Remedy> & Partial<
   'IN-INV-001': {
     steps: [
       { text: 'Bổ sung ký hiệu hoá đơn, tên và mã số thuế người bán từ hoá đơn gốc ở hệ thống nguồn', role: 'creator' },
-      { text: 'Hoặc bổ sung ở Bổ sung thông tin thuế theo số chứng từ', screen: SCREENS.ACC78, role: 'vitri-ke-toan-tong-hop' },
+      { text: 'Hoặc bổ sung ở Bổ sung thông tin thuế theo số chứng từ', screen: SCREENS.ACC78, role: 'vitri_ke_toan_tong_hop' },
       RESEND,
     ],
     owner: 'creator', verify: { code: 'IN-INV-001' },
@@ -326,16 +326,16 @@ export const INTAKE_REMEDIES: Record<IntakeCodeNeedingRemedy, Remedy> & Partial<
   'IN-INV-002': {
     steps: [
       { text: 'Kiểm quy trình xuất hoá đơn ở hệ thống bán hàng: xuất ngay khi giao hàng' },
-      { text: 'Đúng là chậm: ghi nhận để xử lý theo quy định; có căn cứ thời điểm khác (dịch vụ, bán theo đợt): kế toán trưởng chấp nhận cảnh báo kèm lý do', role: 'vitri-ke-toan-truong' },
+      { text: 'Đúng là chậm: ghi nhận để xử lý theo quy định; có căn cứ thời điểm khác (dịch vụ, bán theo đợt): kế toán trưởng chấp nhận cảnh báo kèm lý do', role: 'vitri_ke_toan_truong' },
     ],
-    owner: 'vitri-ke-toan-truong', verify: { code: 'IN-INV-002' },
+    owner: 'vitri_ke_toan_truong', verify: { code: 'IN-INV-002' },
     forbid: ['Không sửa ngày hoá đơn về ngày giao khi hoá đơn đã lập và gửi khách'],
   },
   'IN-CFG-001': {
     steps: [
-      { text: 'Mở Hồ sơ kế toán, chọn năm tài chính, chế độ kế toán, loại pháp nhân; ghi căn cứ', screen: SCREENS.HT07, role: 'vitri-ke-toan-truong' },
+      { text: 'Mở Hồ sơ kế toán, chọn năm tài chính, chế độ kế toán, loại pháp nhân; ghi căn cứ', screen: SCREENS.HT07, role: 'vitri_ke_toan_truong' },
     ],
-    owner: 'vitri-ke-toan-truong', verify: { code: 'IN-CFG-001' },
+    owner: 'vitri_ke_toan_truong', verify: { code: 'IN-CFG-001' },
     forbid: ['Không khai hồ sơ cho có: chế độ sai thì Kiểm chuẩn chọn nhầm bộ quy định'],
   },
   'IN-BIZ-004': {
@@ -364,7 +364,7 @@ export const INTAKE_REMEDIES: Record<IntakeCodeNeedingRemedy, Remedy> & Partial<
   },
   // [2026-11-07 11:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-031 — W2a (S031-8/10, bizcity_intake_findings@1 0.9.0-draft)
   'IN-POL-001': {
-    steps: [{ text: 'Ở hệ thống nguồn: tải lại chính sách đã phát hành (mã, bản, băm) rồi tính lại theo đúng bản đó' }, { text: 'Chính sách tự lập ở nguồn: đưa về module chủ (Bán hàng, Mua hàng…) để phát hành, không dùng bản riêng', role: 'vitri-ke-toan-truong' }, RESEND],
+    steps: [{ text: 'Ở hệ thống nguồn: tải lại chính sách đã phát hành (mã, bản, băm) rồi tính lại theo đúng bản đó' }, { text: 'Chính sách tự lập ở nguồn: đưa về module chủ (Bán hàng, Mua hàng…) để phát hành, không dùng bản riêng', role: 'vitri_ke_toan_truong' }, RESEND],
     owner: 'creator', verify: { code: 'IN-POL-001' },
     forbid: ['Không sửa băm cho khớp mà không tải lại chính sách — băm là dấu của đúng bản đã phát hành'],
   },
@@ -374,19 +374,19 @@ export const INTAKE_REMEDIES: Record<IntakeCodeNeedingRemedy, Remedy> & Partial<
     forbid: ['Không đổi ngày chứng từ chỉ để khớp một bản chính sách khác — ngày quyết định kỳ kế toán'],
   },
   'IN-POL-003': {
-    steps: [{ text: 'Làm mới chính sách đã phát hành ở nguồn rồi tính lại theo bản mới' }, { text: 'Chứng từ lập đúng bản nguồn có tại thời điểm bán: kế toán trưởng chấp nhận cảnh báo, ghi lý do', role: 'vitri-ke-toan-truong' }],
+    steps: [{ text: 'Làm mới chính sách đã phát hành ở nguồn rồi tính lại theo bản mới' }, { text: 'Chứng từ lập đúng bản nguồn có tại thời điểm bán: kế toán trưởng chấp nhận cảnh báo, ghi lý do', role: 'vitri_ke_toan_truong' }],
     owner: 'creator', verify: { code: 'IN-POL-003' },
   },
   'IN-POL-004': {
-    steps: [{ text: 'Tính lại theo đúng bản chính sách đã nêu (POST /api/v1/policies/evaluate hoặc luật đã tải) rồi gửi lại dòng quà theo kết quả' }, { text: 'Quà đã giao đúng thực tế mà chính sách chưa phản ánh: kế toán trưởng chấp nhận cảnh báo, ghi lý do', role: 'vitri-ke-toan-truong' }],
+    steps: [{ text: 'Tính lại theo đúng bản chính sách đã nêu (POST /api/v1/policies/evaluate hoặc luật đã tải) rồi gửi lại dòng quà theo kết quả' }, { text: 'Quà đã giao đúng thực tế mà chính sách chưa phản ánh: kế toán trưởng chấp nhận cảnh báo, ghi lý do', role: 'vitri_ke_toan_truong' }],
     owner: 'creator', verify: { code: 'IN-POL-004' },
     forbid: ['Không xoá dòng quà đã giao thật chỉ để khớp kết quả tính lại — quà đã giao phải có chứng từ'],
   },
   'IN-BIZ-006': {
     steps: [
       { text: 'Kiểm số và ký hiệu hoá đơn ở hệ thống nguồn' },
-      { text: 'Đối chiếu với chứng từ đã có cùng số hoá đơn', screen: SCREENS.ACC93, role: 'vitri-ke-toan-tong-hop' },
-      { text: 'Hoá đơn thay thế / điều chỉnh thì khai relation; trùng thật có lý do thì kế toán trưởng chấp nhận cảnh báo, ghi lý do', role: 'vitri-ke-toan-truong' },
+      { text: 'Đối chiếu với chứng từ đã có cùng số hoá đơn', screen: SCREENS.ACC93, role: 'vitri_ke_toan_tong_hop' },
+      { text: 'Hoá đơn thay thế / điều chỉnh thì khai relation; trùng thật có lý do thì kế toán trưởng chấp nhận cảnh báo, ghi lý do', role: 'vitri_ke_toan_truong' },
     ],
     owner: 'creator', verify: { code: 'IN-BIZ-006' },
     forbid: ['Không đổi số hoá đơn cho khác đi khi không có hoá đơn thật mang số đó'],

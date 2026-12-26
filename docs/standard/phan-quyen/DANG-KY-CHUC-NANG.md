@@ -35,7 +35,7 @@ Mỗi tài khoản ở **HT12 › Danh sách tài khoản › Sửa** có bốn 
 | Loại | Nguồn | Sửa được? |
 |---|---|---|
 | **Chủ đơn vị** (`owner`) | Lõi | Có **mọi** quyền, tự động, kể cả quyền mới khai. Không cần khai ở đâu |
-| **Vai trò nền** (`vitri-…`) | `vai-tro-nen.json` | Không sửa ở HT12 (khoá). Muốn khác → **Nhân bản** thành biến thể |
+| **Vai trò nền** (`vitri_…`) | `vai-tro-nen.json` | Không sửa ở HT12 (khoá). Muốn khác → **Nhân bản** thành biến thể |
 | **Vai trò biến thể** | Đơn vị tạo ở HT12 | Tự do: thêm / bớt quyền, đặt tên |
 
 **Không còn** vai trò chung kiểu Kế toán / Kế toán trưởng / Người xem / Kiểm soát / Nhà phát triển / Nhân viên. Ai làm vị trí nào thì giao đúng vị trí đó.
@@ -90,7 +90,7 @@ Một tệp, mọi vị trí. Mỗi mục:
 
 ```json
 {
-  "code": "vitri-ke-toan-truong",             // mã cố định: vitri-<tên không dấu>
+  "code": "vitri_ke_toan_truong",             // mã cố định: vitri_<tên không dấu>
   "label": "Kế toán trưởng",
   "group": "Kế toán",                          // nhóm hiện ở HT12
   "scope": "Toàn chi nhánh",                   // phạm vi thường giao
@@ -205,7 +205,7 @@ await ganViTri(ctx, userId, VI_TRI.keToanTruong);                            // 
 | P6 | Màn giao diện / menu module dùng mã chưa khai |
 | P7 | Quyền khai mà không route / màn / vòng đời nào dùng. Có `reservedFor` thì chỉ cảnh báo |
 | P8 | Nhóm thêm / sửa thiếu `owner.technical` |
-| P9 | `vai-tro-nen.json`: mã không dạng `vitri-…` / trùng; thiếu tên, nhóm; mã quyền chưa khai |
+| P9 | `vai-tro-nen.json`: mã không dạng `vitri_…` / trùng; thiếu tên, nhóm; mã quyền chưa khai |
 | P10 | Quyền khai mà **không vị trí nền nào nắm** (trực tiếp hoặc qua `impliedBy`), trừ `apiOnly` / `reservedFor` |
 | P11 | Quyền chỉ gác ở giao diện, máy chủ chưa chặn. **Quyền mới khai (chưa có trên main) → CHẶN**; quyền cũ còn sót → cảnh báo, trả dần. Sửa: gắn `perm('<mã>')` vào route của màn (`requirePermission`, `coMotTrong` khi nhiều màn dùng chung một API) hoặc thêm dòng ở `route-guards.ts`. `node scripts/cong-quyen.mjs --chi-web` liệt kê. In / Xuất khai ở màn không tính |
 
@@ -246,7 +246,7 @@ Route không gác quyền: kiểm chuẩn SC-API-3 chặn (bộ kiểm nhận `r
   "permissions": ["catalog:read", "..."],           // dùng được ở MỌI nơi làm việc
   "wholeTenant": false,                             // true = Toàn đơn vị (hoặc chủ đơn vị)
   "branches": [                                     // đã khai triển theo cây (tích nút cha = mọi chi nhánh con)
-    { "code": "14000", "name": "NA#CN Nghệ An", "roles": ["vitri-ke-toan-cong-no"],
+    { "code": "14000", "name": "NA#CN Nghệ An", "roles": ["vitri_ke_toan_cong_no"],
       "extra": ["mua-hang:order-check", "..."],     // quyền CỘNG THÊM tại chi nhánh này
       "denied": [] }                                // quyền bị Cấm tại chi nhánh này
   ],

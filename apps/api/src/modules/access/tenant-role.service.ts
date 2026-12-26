@@ -62,7 +62,7 @@ async function loadRole(trx: ActionTx | Db, tenantId: string, id: string, lock =
   return rows[0];
 }
 
-// [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — VAI TRÒ NỀN: các vị trí do hệ thống khai sẵn (modules/phan-quyen/vai-tro-nen.json, mã vitri-…),
+// [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — VAI TRÒ NỀN: các vị trí do hệ thống khai sẵn (modules/phan-quyen/vai-tro-nen.json, mã vitri_…),
 //   quyền tích sẵn theo vị trí, không sửa / không tạo tay; vai trò người dùng tạo là biến thể. Đồng bộ về chuẩn bằng một nút ở HT12 (đóng góp)
 // [2026-12-26 02:18 PM Nguyễn Văn Thủy] HT12-CHUAN — tệp nền đổi derived → permissions, bỏ baseRole (đóng góp)
 export interface ViTriNen { code: string; label: string; group: string; scope: string; grantedBy: string; editWindow: string; modules: string[]; permissions: string[] }
@@ -74,7 +74,7 @@ export function vaiTroNen(): ViTriNen[] {
   return (nen ??= (JSON.parse(readFileSync(NEN_FILE, 'utf8')) as { items: ViTriNen[] }).items);
 }
 /** Mã dành cho vai trò nền — người dùng không tạo / sửa vai trò mang mã này. */
-export const laVaiTroNen = (code: string): boolean => code.startsWith('vitri-');
+export const laVaiTroNen = (code: string): boolean => code.startsWith('vitri_');
 /** Chặn sửa tên / quyền của vai trò nền (bật / tắt và gán người vẫn được). */
 export function chanSuaVaiNen(code: string): void {
   if (laVaiTroNen(code)) throw Errors.conflict('Vai trò nền do hệ thống khai sẵn — không sửa được. Bấm Nhân bản để tạo vai trò biến thể rồi sửa bản đó');
@@ -156,7 +156,7 @@ export const tenantRoleService = {
 
   async createIn(trx: ActionTx, auth: AuthContext, input: TenantRoleCreate) {
     if ((ROLES_SYSTEM as readonly string[]).includes(input.code)) throw Errors.validation(`Mã ${input.code} trùng vai trò hệ thống`);
-    if (laVaiTroNen(input.code)) throw Errors.validation('Mã bắt đầu bằng vitri- dành cho vai trò nền của hệ thống — đặt mã khác cho vai trò biến thể');
+    if (laVaiTroNen(input.code)) throw Errors.validation('Mã bắt đầu bằng vitri_ dành cho vai trò nền của hệ thống — đặt mã khác cho vai trò biến thể');
     if (input.kind === 'restriction' && input.baseRole) throw Errors.validation('Vai trò loại restriction chỉ để Cấm — không có vai trò nền');
     const { rows: dup } = await sql<{ id: string }>`SELECT id FROM tenant_roles WHERE tenant_id = ${auth.tenantId} AND code = ${input.code}`.execute(trx);
     if (dup.length) throw Errors.conflict(`Mã vai trò ${input.code} đã có`);

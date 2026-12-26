@@ -135,7 +135,7 @@ describe('BL-30 đóng ngày → chuyển sổ', () => {
   });
 
   it('U30-10 người ký không có quyền đóng ngày lúc ký: từ chối tại máy chủ, ngày không đổi', async () => {
-    const thuKho = await nguoiViTri(A, 'vitri-kiem-soat-noi-bo');
+    const thuKho = await nguoiViTri(A, 'vitri_kiem_soat_noi_bo');
     const c = await close(thuKho, 0);
     expect(c.status).toBe(403);
     // Câu từ chối nêu quyền: ca ngay dưới (lõi 0.9.14 có open-silk #965)
@@ -145,7 +145,7 @@ describe('BL-30 đóng ngày → chuyển sổ', () => {
   // [2026-12-24 11:10 PM Johnny Chu - Chu Hoàng Anh] BL-30-SB — L1-C23 phần câu từ chối: open-silk #965 (L-243) đã merge nhưng chưa có trong bản lõi đang ghim (0.9.13 cũng chưa có).
   // [2026-12-25 09:37 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.14 — lõi 0.9.14 có open-silk #965: it.fails thành it.
   it('L1-C23 U30-10 câu từ chối đóng ngày nêu đúng quyền còn thiếu (pos:close-day)', async () => {
-    const thuKho = await nguoiViTri(A, 'vitri-kiem-soat-noi-bo');
+    const thuKho = await nguoiViTri(A, 'vitri_kiem_soat_noi_bo');
     const c = await close(thuKho, 0);
     expect(c.status).toBe(403);
     expect(c.body.error.message).toContain('pos:close-day');
@@ -263,10 +263,10 @@ describe('BL-30 dữ liệu đến muộn, phiên bản đổi, mở lại', () 
     const D3 = '2026-10-07';
     expected.set(k(tenantA, 'CN01', D3), [{ counter: 'Q01', shift: 'CA1', method: 'TM' }]);
     expect((await close(A, 0, { date: D3 })).status).toBe(200);
-    const nv = await nguoiViTri(A, 'vitri-ke-toan-tong-hop');
+    const nv = await nguoiViTri(A, 'vitri_ke_toan_tong_hop');
     const deny = await call(nv, 'POST', `${SD}/reopen`, { branchCode: 'CN01', date: D3, expectedRev: 1, reason: 'sai két' });
     expect(deny.status).toBe(403);
-    const ktt = await nguoiViTri(A, 'vitri-ke-toan-truong');
+    const ktt = await nguoiViTri(A, 'vitri_ke_toan_truong');
     const noWhy = await call(ktt, 'POST', `${SD}/reopen`, { branchCode: 'CN01', date: D3, expectedRev: 1, reason: '' });
     expect([403, 409]).toContain(noWhy.status);
     if (noWhy.status === 409) expect(noWhy.body.error.details.storeDay.code).toBe('REOPEN_REASON_REQUIRED');

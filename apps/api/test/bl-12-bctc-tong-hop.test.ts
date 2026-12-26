@@ -200,7 +200,7 @@ describe('BL-12 — lập, gửi, trả lại, duyệt qua API', () => {
   });
 
   it('UAT62 người không có quyền duyệt bị từ chối', async () => {
-    const kt = await nguoiViTri(ctx, 'vitri-ke-toan-tong-hop');
+    const kt = await nguoiViTri(ctx, 'vitri_ke_toan_tong_hop');
     const v3 = (await xem()).versions.find((x: { lan: number }) => x.lan === 3).id;
     expect((await call(kt, 'POST', `/api/v1/combined-reports/${v3}/approve`, {})).status).toBe(403);
   });

@@ -84,12 +84,12 @@ describe.skipIf(!HAS)('PHASE-044 — chức vụ, nơi làm việc, cấp tài k
 
   it('đồng bộ: chỉ vai loại job thành chức vụ; người không có users:write → 403; khai cấp + cách chọn; đồng bộ lại giữ cấp đã khai', async () => {
     expect((await dongBo(kt)).statusCode).toBe(403);
-    // Vai trò nền (vitri-…) cũng là vai loại job của đơn vị ⇒ cũng thành chức vụ.
-    const nen = (ok(await req(ctx, 'GET', '/api/v1/roles')) as any[]).filter((x) => String(x.code ?? x.key).startsWith('vitri-')).length;
+    // Vai trò nền (vitri_…) cũng là vai loại job của đơn vị ⇒ cũng thành chức vụ.
+    const nen = (ok(await req(ctx, 'GET', '/api/v1/roles')) as any[]).filter((x) => String(x.code ?? x.key).startsWith('vitri_')).length;
     expect(nen).toBeGreaterThan(0);
     const r = ok(await dongBo(ctx));
     expect([r.created, r.updated]).toEqual([nen + 2, 0]);
-    expect((await positions()).map((p) => p.roleKey).filter((k) => !k.startsWith('vitri-')).sort()).toEqual(['r-ban-hang', 'r-truong-vung']);
+    expect((await positions()).map((p) => p.roleKey).filter((k) => !k.startsWith('vitri_')).sort()).toEqual(['r-ban-hang', 'r-truong-vung']);
     const bh = await pos('r-ban-hang');
     ok(await req(ctx, 'POST', `${M}/chuc-vu`, { id: bh.id, rowVersion: bh.rowVersion, scopeLevel: 'Cửa hàng', scopeMode: 'one', isActive: true }));
     const tv = await pos('r-truong-vung');

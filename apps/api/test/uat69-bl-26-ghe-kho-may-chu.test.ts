@@ -39,7 +39,7 @@ beforeAll(async () => {
   for (const p of ['kho:stock-count-read', 'kho:stock-count-create']) ok(await call(ctx, 'POST', `/api/v1/roles/${vt.id}/rules`, { permission: p, effect: 'allow', reason: 'Luật thử' }));
   const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: 'binh@uat69.local', fullName: 'Bình', role: 'staff', password: 'Uat69@12345' })) as { id: string };
   // [2026-12-26 05:34 PM Nguyễn Văn Thủy] HT12-CHUAN — xem tại đúng chi nhánh K109 (không còn vai xem toàn đơn vị); ghi theo ghế Thủ kho từng kho (đóng góp)
-  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri-kiem-soat-noi-bo', scope: { type: 'branch', id: bid.K109 }, reason: 'Xem tại K109 (test)', confirmPassword: 'Test@123' }));
+  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri_kiem_soat_noi_bo', scope: { type: 'branch', id: bid.K109 }, reason: 'Xem tại K109 (test)', confirmPassword: 'Test@123' }));
   ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: vt.id, scopeType: 'warehouse', scopeId: wid['KHO-106'], validFrom: ngay(-60), validTo: ngay(-1), reason: 'Thủ kho kho 106 (đã chuyển đi)' }));
   ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: vt.id, scopeType: 'warehouse', scopeId: wid['KHO-109'], validFrom: ngay(0), reason: 'Thủ kho kho 109 từ hôm nay' }));
 

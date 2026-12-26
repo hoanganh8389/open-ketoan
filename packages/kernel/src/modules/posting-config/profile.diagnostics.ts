@@ -19,7 +19,7 @@ const day = (to?: string) => to ?? new Date().toISOString().slice(0, 10);
 export const PROFILE_DIAGNOSTICS: DiagCheck[] = [
   {
     code: 'PROFILE_DECLARED', closeRef: 'none', layer: 'L5', level: 'warn', scoped: false,
-    remedy: { steps: [{ text: 'Mở Hồ sơ kế toán', screen: SCREENS.HT07 }, { text: 'Chọn năm tài chính, chế độ kế toán, loại pháp nhân; ghi căn cứ', screen: SCREENS.HT07, role: 'vitri-ke-toan-truong' }, { text: 'Phát hành', screen: SCREENS.HT07, role: 'vitri-ke-toan-truong' }], owner: 'vitri-ke-toan-truong', verify: { code: 'PROFILE_DECLARED' } },
+    remedy: { steps: [{ text: 'Mở Hồ sơ kế toán', screen: SCREENS.HT07 }, { text: 'Chọn năm tài chính, chế độ kế toán, loại pháp nhân; ghi căn cứ', screen: SCREENS.HT07, role: 'vitri_ke_toan_truong' }, { text: 'Phát hành', screen: SCREENS.HT07, role: 'vitri_ke_toan_truong' }], owner: 'vitri_ke_toan_truong', verify: { code: 'PROFILE_DECLARED' } },
     title: 'Đơn vị đã khai hồ sơ kế toán (năm tài chính, chế độ kế toán, loại pháp nhân) áp cho ngày xét',
     fix: 'Chưa khai hồ sơ thì Kiểm chuẩn không chọn được quy định theo chế độ / năm tài chính (ca ra "cần rà soát"). Khai ở Cấu hình hạch toán → Hồ sơ kế toán (accounting.profile.publish). Ghi sổ vẫn chạy bình thường.',
     run: (trx, s) => sqlCounts(trx,
@@ -29,7 +29,7 @@ export const PROFILE_DIAGNOSTICS: DiagCheck[] = [
   },
   {
     code: 'PROFILE_PACK_REGIME', closeRef: 'none', layer: 'L5', level: 'warn', scoped: false,
-    remedy: { steps: [{ text: 'Kiểm chế độ trong Hồ sơ kế toán có đúng không', screen: SCREENS.HT07 }, { text: 'Đúng: cài gói định khoản của chế độ đó cho năm tài chính kế tiếp (không đổi giữa năm)', role: 'owner' }, { text: 'Hồ sơ sai: phát hành hồ sơ mới', screen: SCREENS.HT07, role: 'vitri-ke-toan-truong' }], owner: 'vitri-ke-toan-truong', verify: { code: 'PROFILE_PACK_REGIME' } },
+    remedy: { steps: [{ text: 'Kiểm chế độ trong Hồ sơ kế toán có đúng không', screen: SCREENS.HT07 }, { text: 'Đúng: cài gói định khoản của chế độ đó cho năm tài chính kế tiếp (không đổi giữa năm)', role: 'owner' }, { text: 'Hồ sơ sai: phát hành hồ sơ mới', screen: SCREENS.HT07, role: 'vitri_ke_toan_truong' }], owner: 'vitri_ke_toan_truong', verify: { code: 'PROFILE_PACK_REGIME' } },
     title: 'Gói định khoản đang cài cùng chế độ kế toán với hồ sơ của đơn vị',
     fix: 'Gói định khoản khác chế độ đã khai: tài khoản / lý do có thể không theo chế độ đơn vị áp dụng. Kiểm lại hồ sơ hoặc cài gói đúng chế độ; quyết định là của kế toán trưởng.',
     run: (trx, s) => sqlCounts(trx,

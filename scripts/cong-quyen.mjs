@@ -25,7 +25,7 @@
  *   P6 màn giao diện (src/screens) / menu module dùng mã chưa khai → đỏ;
  *   P7 quyền khai mà không route / màn / vòng đời nào dùng → đỏ (quyền mồ côi: gắn vào route hoặc bỏ khai);
  *      quyền khai TRƯỚC cho việc đang làm ghi "reservedFor": "<mã việc>" → chỉ cảnh báo, kèm mã việc (dùng rồi thì bỏ trường);
- *   P9 vai trò nền (modules/phan-quyen/vai-tro-nen.json): mã vitri-… không trùng, có tên / nhóm, mọi mã quyền trong permissions[] phải đã khai;
+ *   P9 vai trò nền (modules/phan-quyen/vai-tro-nen.json): mã vitri_… không trùng, có tên / nhóm, mọi mã quyền trong permissions[] phải đã khai;
  *   P11 quyền chỉ dùng ở giao diện, máy chủ không chặn: quyền MỚI (chưa có ở base) → chặn; quyền cũ → cảnh báo;
  *   P10 mỗi quyền khai phải có ít nhất một vị trí nền nắm (trực tiếp / qua impliedBy), trừ apiOnly và reservedFor;
  *   P8 nhóm sửa / thêm so với base phải ghi owner.technical (người chịu trách nhiệm); bật ký duyệt (_config.json
@@ -193,7 +193,7 @@ for (const [k, d] of decl) {
   const ma = new Set();
   for (const [i, v] of (rd(NEN).items ?? []).entries()) {
     const at = `${NEN} · ${v.code ?? `#${i}`}`;
-    if (!/^vitri-[a-z0-9]+(-[a-z0-9]+)*$/.test(v.code ?? '')) red('P9', 'mã vai trò nền phải dạng vitri-<tên-không-dấu>', at);
+    if (!/^vitri_[a-z0-9]+(_[a-z0-9]+)*$/.test(v.code ?? '')) red('P9', 'mã vai trò nền phải dạng vitri_<tên_không_dấu>', at);
     if (ma.has(v.code)) red('P9', `mã "${v.code}" khai hai lần`, at);
     ma.add(v.code);
     if (!v.label || !v.group) red('P9', 'thiếu label / group (tên vị trí và nhóm hiện ở HT12)', at);

@@ -99,7 +99,7 @@ describe.skipIf(!HAS)('NT-BH-039 — khai chính sách tích điểm ở kế to
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nt-bh-039', trx as never); });
     app = await buildApp();
     A = await login('ketoan039@ketoan.local', 'Kế toán A', VI_TRI.keToanTongHop);
-    B = await login('ktt039@ketoan.local', 'Kế toán trưởng B', VI_TRI.gdcn, 'vitri-marketing') // duyệt (GĐ chi nhánh) + lập / sửa chính sách điểm (Marketing);
+    B = await login('ktt039@ketoan.local', 'Kế toán trưởng B', VI_TRI.gdcn, 'vitri_marketing') // duyệt (GĐ chi nhánh) + lập / sửa chính sách điểm (Marketing);
     expect((await callCtx(owner, 'POST', '/api/v1/branches', { code: 'CN02', name: 'Cửa hàng 02' })).status).toBeLessThan(300);
     const put = await callCtx(owner, 'PUT', '/api/v1/products', { products: [
       { sku: SKU, name: 'Sữa bột Biomil Plus 1 400g', unit: 'Lon', taxOutCode: 'R08' }, { sku: GIFT, name: 'Bình sữa', unit: 'Cái', taxOutCode: 'R08' },

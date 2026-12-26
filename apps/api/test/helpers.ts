@@ -139,10 +139,10 @@ export async function auditRows(tenantId: string | number, action: string, objec
 // [2026-12-26 02:56 PM Nguyễn Văn Thủy] HT12-CHUAN — vai trò hệ thống chỉ còn owner + staff; vị trí là vai trò nền (vai-tro-nen.json) giao theo nơi (đóng góp)
 /** Mã vai trò nền hay dùng trong test (đủ danh sách: modules/phan-quyen/vai-tro-nen.json). */
 export const VI_TRI = {
-  keToanTruong: 'vitri-ke-toan-truong', keToanTongHop: 'vitri-ke-toan-tong-hop', keToanQuy: 'vitri-ke-toan-quy', keToanCongNo: 'vitri-ke-toan-cong-no',
-  keToanThue: 'vitri-ke-toan-thue', keToanHangHoa: 'vitri-ke-toan-hang-hoa-nhap-xuat', keToanTaiSan: 'vitri-ke-toan-tai-san', keToanLuong: 'vitri-ke-toan-luong',
-  kiemSoat: 'vitri-kiem-soat-noi-bo', muaHang: 'vitri-bo-phan-mua-hang', thuKho: 'vitri-quan-ly-kho-thu-kho', thuNgan: 'vitri-thu-ngan-nhan-vien-ban-hang',
-  quanLyShop: 'vitri-quan-ly-shop-quan-ly-vung', gdcn: 'vitri-giam-doc-chi-nhanh', quanTri: 'vitri-quan-tri-he-thong',
+  keToanTruong: 'vitri_ke_toan_truong', keToanTongHop: 'vitri_ke_toan_tong_hop', keToanQuy: 'vitri_ke_toan_quy', keToanCongNo: 'vitri_ke_toan_cong_no',
+  keToanThue: 'vitri_ke_toan_thue', keToanHangHoa: 'vitri_ke_toan_hang_hoa_nhap_xuat', keToanTaiSan: 'vitri_ke_toan_tai_san', keToanLuong: 'vitri_ke_toan_luong',
+  kiemSoat: 'vitri_kiem_soat_noi_bo', muaHang: 'vitri_bo_phan_mua_hang', thuKho: 'vitri_quan_ly_kho_thu_kho', thuNgan: 'vitri_thu_ngan_nhan_vien_ban_hang',
+  quanLyShop: 'vitri_quan_ly_shop_quan_ly_vung', gdcn: 'vitri_giam_doc_chi_nhanh', quanTri: 'vitri_quan_tri_he_thong',
 } as const;
 export type ViTri = (typeof VI_TRI)[keyof typeof VI_TRI];
 export interface NoiGan { type: 'tenant' | 'branch' | 'org_unit' | 'warehouse'; id?: string }
@@ -153,7 +153,7 @@ export async function ganViTri(ctx: TestCtx, userId: string, viTri: string, scop
 }
 
 /**
- * Tạo người dùng, giao vị trí (vai trò nền) rồi đăng nhập. `viTri`: mã vitri-…, hoặc 'owner' (Chủ đơn vị), hoặc 'staff' (thành viên chưa giao vai trò).
+ * Tạo người dùng, giao vị trí (vai trò nền) rồi đăng nhập. `viTri`: mã vitri_…, hoặc 'owner' (Chủ đơn vị), hoặc 'staff' (thành viên chưa giao vai trò).
  * Mặc định Kế toán trưởng (có quyền duyệt).
  */
 export async function nguoiViTri(ctx: TestCtx, viTri: string = VI_TRI.keToanTruong, email = `u-${randomUUID().slice(0, 8)}@ketoan.local`, scope: NoiGan = { type: 'tenant' }): Promise<TestCtx & { userId: string }> {

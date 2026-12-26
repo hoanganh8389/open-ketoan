@@ -25,8 +25,8 @@ export const REGISTRY_DIAGNOSTICS: DiagCheck[] = [
     code: 'EVENT_NOT_IN_REGISTRY', closeRef: 'PC-002', layer: 'L3', level: 'warn', scoped: true,
     remedy: {
       steps: [
-        { text: 'Tra chứng từ theo khoá trong mẫu ở màn chứng từ kế toán', screen: SCREENS.ACC14, role: 'vitri-ke-toan-tong-hop' },
-        { text: 'Báo nhóm Lõi kèm khoá chứng từ để ghi bổ sung vào sổ chứng từ chung', role: 'vitri-ke-toan-truong' },
+        { text: 'Tra chứng từ theo khoá trong mẫu ở màn chứng từ kế toán', screen: SCREENS.ACC14, role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Báo nhóm Lõi kèm khoá chứng từ để ghi bổ sung vào sổ chứng từ chung', role: 'vitri_ke_toan_truong' },
       ],
       owner: 'core_team', verify: { code: 'EVENT_NOT_IN_REGISTRY' },
     },
@@ -45,8 +45,8 @@ export const REGISTRY_DIAGNOSTICS: DiagCheck[] = [
     code: 'STOCK_DOC_DERIVED', closeRef: 'PC-004', layer: 'L3', level: 'warn', scoped: true,
     remedy: {
       steps: [
-        { text: 'Chứng từ nghiệp vụ tự kiêm nhập / xuất kho: đối chiếu phiếu trong mẫu với chứng từ gốc ghi trong khoá', role: 'vitri-ke-toan-tong-hop' },
-        { text: 'Báo nhóm Lõi tìm đường ghi phiếu kho ngoài bizcity_doc_put_stock', role: 'vitri-ke-toan-truong' },
+        { text: 'Chứng từ nghiệp vụ tự kiêm nhập / xuất kho: đối chiếu phiếu trong mẫu với chứng từ gốc ghi trong khoá', role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Báo nhóm Lõi tìm đường ghi phiếu kho ngoài bizcity_doc_put_stock', role: 'vitri_ke_toan_truong' },
       ],
       owner: 'core_team', verify: { code: 'STOCK_DOC_DERIVED' }, forbid: ['Không huỷ chứng từ gốc để hết cảnh báo'],
     },
@@ -60,10 +60,10 @@ export const REGISTRY_DIAGNOSTICS: DiagCheck[] = [
     code: 'RETURN_ORIGIN_UNLINKED', closeRef: 'none', layer: 'L3', level: 'warn', scoped: true,
     remedy: {
       steps: [
-        { text: 'Mở phiếu trả trong mẫu, chọn chứng từ bán gốc rồi ghi sổ lại', screen: SCREENS.ACC14, role: 'vitri-ke-toan-tong-hop' },
-        { text: 'Không tìm được phiếu bán gốc: ghi chú lý do trên phiếu trả', role: 'vitri-ke-toan-tong-hop' },
+        { text: 'Mở phiếu trả trong mẫu, chọn chứng từ bán gốc rồi ghi sổ lại', screen: SCREENS.ACC14, role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Không tìm được phiếu bán gốc: ghi chú lý do trên phiếu trả', role: 'vitri_ke_toan_tong_hop' },
       ],
-      owner: 'vitri-ke-toan-tong-hop', verify: { code: 'RETURN_ORIGIN_UNLINKED' },
+      owner: 'vitri_ke_toan_tong_hop', verify: { code: 'RETURN_ORIGIN_UNLINKED' },
     },
     title: 'Phiếu khách trả hàng nối được chứng từ bán gốc',
     fix: 'Không biết hàng trả về từ lần bán nào nên không hoàn đúng giá vốn lần bán đó; truy vết mặt hàng bị đứt ở đây. Mẫu: khoá phiếu trả.',

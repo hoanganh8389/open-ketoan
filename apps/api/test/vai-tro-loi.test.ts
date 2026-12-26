@@ -74,9 +74,9 @@ describe('S046-5d-2c — vai trò theo lõi', () => {
   it('gán theo lõi: phạm vi phải thuộc đơn vị (bộ kiểm của app); vai mã cũ gán được; thu hồi hai lần không lỗi', async () => {
     const email = `pham-vi-${Date.now()}@ketoan.local`;
     const uid = String((await call(ctx, 'POST', '/api/v1/users', { email, fullName: 'Người phạm vi', role: 'staff', password: 'Nguoi@PhamVi-2026' })).body.data.id);
-    const la = await send('POST', `/api/v1/users/${uid}/roles`, { role: 'vitri-kiem-soat-noi-bo', scope: { type: 'branch', id: '999999999' }, reason: 'Chi nhánh lạ' });
+    const la = await send('POST', `/api/v1/users/${uid}/roles`, { role: 'vitri_kiem_soat_noi_bo', scope: { type: 'branch', id: '999999999' }, reason: 'Chi nhánh lạ' });
     expect(la.statusCode, la.body).toBe(404);
-    const kho = await send('POST', `/api/v1/users/${uid}/roles`, { role: 'vitri-kiem-soat-noi-bo', scope: { type: 'warehouse', id: '999999999' }, reason: 'Kho lạ' });
+    const kho = await send('POST', `/api/v1/users/${uid}/roles`, { role: 'vitri_kiem_soat_noi_bo', scope: { type: 'warehouse', id: '999999999' }, reason: 'Kho lạ' });
     expect(kho.statusCode, kho.body).toBe(404);
 
     expect((await send('POST', '/api/v1/roles', { code: 'dem_kho_cu', label: 'Đếm kho (cũ)', kind: 'job', baseRole: 'staff', reason: 'Lập vai cũ' })).statusCode).toBe(201);

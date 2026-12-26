@@ -22,10 +22,10 @@ type Log = { info: (m: string) => void; warn: (m: string) => void };
 
 const cents = (v: unknown) => Math.round(Number(v || 0) * 100);
 
-// [2026-12-26 02:20 PM Nguyễn Văn Thủy] HT12-CHUAN — kế toán trưởng là vai trò nền vitri-ke-toan-truong (gán toàn đơn vị, còn hiệu lực), không còn vai trò hệ thống chief_accountant (đóng góp)
+// [2026-12-26 02:20 PM Nguyễn Văn Thủy] HT12-CHUAN — kế toán trưởng là vai trò nền vitri_ke_toan_truong (gán toàn đơn vị, còn hiệu lực), không còn vai trò hệ thống chief_accountant (đóng góp)
 /** Ai được duyệt sửa số dư đầu kỳ (Q045-10): chủ đơn vị, hoặc người giữ vai trò nền Kế toán trưởng toàn đơn vị của chính đơn vị. */
 export const OPENING_REPAIR_APPROVER_ROLES = ['owner'] as const;
-export const OPENING_REPAIR_APPROVER_BASE_ROLE = 'vitri-ke-toan-truong';
+export const OPENING_REPAIR_APPROVER_BASE_ROLE = 'vitri_ke_toan_truong';
 
 export interface OpeningRepairItem {
   eventId: string;

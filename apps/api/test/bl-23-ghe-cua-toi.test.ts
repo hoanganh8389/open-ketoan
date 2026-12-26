@@ -35,10 +35,10 @@ beforeAll(async () => {
   const duyet = await vaiTro('duyet_thay', 'Duyệt thay');
   const ngung = await vaiTro('tam_ngung', 'Tạm ngừng');
   const gan = async (p: Record<string, unknown>) => String((ok(await call<{ data: { id: string } }>(ctx, 'POST', `/api/v1/users/${nv}/roles`, { reason: 'Gán thử', confirmPassword: 'Test@123', ...p })) as { id: string }).id);
-  await gan({ role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: bid.CN02 }, validFrom: ngay(-30) });
+  await gan({ role: 'vitri_ke_toan_tong_hop', scope: { type: 'branch', id: bid.CN02 }, validFrom: ngay(-30) });
   await gan({ tenantRoleId: duyet, scopeType: 'branch', scopeId: bid.CN03, validFrom: ngay(-10), validTo: ngay(-2) });
-  await gan({ role: 'vitri-ke-toan-tong-hop', scope: { type: 'warehouse', id: String(kho.id) }, validFrom: ngay(3) });
-  const thuHoi = await gan({ role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: bid.CN03 } });
+  await gan({ role: 'vitri_ke_toan_tong_hop', scope: { type: 'warehouse', id: String(kho.id) }, validFrom: ngay(3) });
+  const thuHoi = await gan({ role: 'vitri_ke_toan_tong_hop', scope: { type: 'branch', id: bid.CN03 } });
   ok(await call(ctx, 'POST', `/api/v1/users/${nv}/roles/${thuHoi}/revoke`, { reason: 'Chuyển công tác' }));
   await gan({ tenantRoleId: ngung, scopeType: 'branch', scopeId: bid.CN02 });
   const ban = (ok(await call<{ data: { id: string; version: number }[] }>(ctx, 'GET', '/api/v1/roles')) as { id: string; version: number }[]).find((x) => String(x.id) === ngung)!;

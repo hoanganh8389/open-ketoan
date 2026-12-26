@@ -19,7 +19,7 @@ beforeAll(async () => {
   ctx = await setupTenant();
   await addUser('thungan', 'staff');
   const cn = ok(await call<{ data: { id: string; code: string }[] }>(ctx, 'GET', '/api/v1/branches'))[0]!;
-  ok(await call(ctx, 'POST', `/api/v1/users/${ids.thungan}/roles`, { role: 'vitri-kiem-soat-noi-bo', scope: { type: 'branch', id: String(cn.id) }, reason: 'Gán thử theo chi nhánh' }));
+  ok(await call(ctx, 'POST', `/api/v1/users/${ids.thungan}/roles`, { role: 'vitri_kiem_soat_noi_bo', scope: { type: 'branch', id: String(cn.id) }, reason: 'Gán thử theo chi nhánh' }));
 });
 
 describe('HT12-CHUAN P1-1 — phân công hiện hành cho bảng Tài khoản', () => {

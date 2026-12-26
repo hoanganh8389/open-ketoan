@@ -119,7 +119,7 @@ describe('HOP-NHAT — duyệt và số trên báo cáo người xem', () => {
     expect(tu.status, JSON.stringify(tu.body)).toBe(409);
     expect(JSON.stringify(tu.body)).toMatch(/tự duyệt/);
     expect(JSON.stringify(tu.body)).toMatch(/CONFLICT/);
-    const kt = await nguoiViTri(ctx, 'vitri-ke-toan-tong-hop');
+    const kt = await nguoiViTri(ctx, 'vitri_ke_toan_tong_hop');
     const cam = await call(kt, 'POST', `/api/v1/ke-toan/hop-nhat/${lan1.id}/duyet`, {});
     expect(cam.status).toBe(403);
     expect(JSON.stringify(cam.body)).toMatch(/FORBIDDEN/);

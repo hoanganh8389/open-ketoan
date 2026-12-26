@@ -108,7 +108,7 @@ describe('Phiếu nhập kho khác lập ở Kho (lý do theo danh mục Mục �
     expect(ctCho.body.data.lines.map((l: { qty: number }) => l.qty)).toEqual([3]);
     expect((await bd(ref))!.status).toBe('pending');
     // Không được cấp quyền duyệt → chặn.
-    const xem = await nguoiViTri(t, 'vitri-kiem-soat-noi-bo');
+    const xem = await nguoiViTri(t, 'vitri_kiem_soat_noi_bo');
     const khongQuyen = await call(xem, 'POST', '/api/v1/kho/phieu-nhap/duyet', { docKey: r.body.data.docKey });
     expect(khongQuyen.status, JSON.stringify(khongQuyen.body)).toBe(403);
     expect(await ton('PK1') - truoc).toBe(0);
