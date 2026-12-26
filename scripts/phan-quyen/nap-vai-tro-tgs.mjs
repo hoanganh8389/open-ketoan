@@ -10,7 +10,9 @@
  *
  *   node scripts/phan-quyen/nap-vai-tro-tgs.mjs --api http://localhost:8088 --tenant <mã> --email <email> [--password <mk>]
  *   node scripts/phan-quyen/nap-vai-tro-tgs.mjs --api … --token <JWT> --password <mk>
+ *   … --file docs/standard/phan-quyen/tgs-vi-tri.json   nạp bộ vai trò theo vị trí công việc (15 vị trí) thay cho 28 nhóm
  */
+// [2026-12-25 10:05 PM Nguyễn Văn Thủy] T07-NAP — thêm --file: nạp bộ vai trò mặc định theo vị trí (tgs-vi-tri.json) cùng một đường (đóng góp)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,8 +31,10 @@ export async function seedTgsRoles(request, groups, opts = {}) {
   if (roles.status !== 200) throw new Error(`GET /api/v1/roles → ${roles.status}: ${JSON.stringify(roles.body?.error ?? roles.body)}`);
   const existing = new Set((roles.body.data ?? []).map((r) => r.code));
   const matrix = await request('GET', '/api/v1/roles/matrix');
-  const baseHas = new Set(matrix.status === 200 ? matrix.body.data.cells['system:viewer']?.allow ?? [] : []);
+  // [2026-12-26 12:25 AM Nguyễn Văn Thủy] T07-NAP — trừ quyền theo ĐÚNG vai trò nền của nhóm (trước luôn trừ theo viewer → nền staff thiếu quyền) (đóng góp)
+  const nenCo = (base) => new Set(matrix.status === 200 ? matrix.body.data.cells[`system:${base}`]?.allow ?? [] : []);
   for (const g of groups) {
+    const baseHas = nenCo(g.baseRole ?? 'viewer');
     if (existing.has(g.code)) { out.skipped.push(g.code); continue; }
     const label = `${g.label} (TGS · bản nháp)`.slice(0, 120);
     const c = await request('POST', '/api/v1/roles', { code: g.code, label, kind: 'job', baseRole: g.baseRole ?? 'viewer', reason: REASON });
@@ -71,7 +75,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (r.status !== 200) { console.error('Đăng nhập không được:', r.body?.error?.message ?? r.status); process.exit(1); }
     token = r.body.data.token;
   }
-  const groups = JSON.parse(fs.readFileSync(path.join(ROOT, GROUPS_FILE), 'utf8')).items;
+  const groups = JSON.parse(fs.readFileSync(path.join(ROOT, opt('--file', GROUPS_FILE)), 'utf8')).items;
   const res = await seedTgsRoles(request, groups, { confirmPassword: password });
   console.log(`✔ tạo ${res.created.length} vai trò bản nháp (vô hiệu) · bỏ qua ${res.skipped.length} (đã có)`);
   for (const f of res.failed) console.log(`✘ ${f.code} · ${f.step} · ${f.status} · ${f.error ?? ''}`);

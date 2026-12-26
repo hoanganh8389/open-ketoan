@@ -85,7 +85,7 @@ export function GrossProfitPage() {
             {GROUPS.map((x) => <button key={x.key} role="tab" className={`tab ${f.groupBy === x.key ? 'active' : ''}`} onClick={() => set({ groupBy: x.key })}>{x.tab}</button>)}
           </div>
           <ErrorBox error={q.error ? errorText(q.error) : null} />
-          {d && d.uncosted > 0 && <div className="card-body muted">Có {d.uncosted.toLocaleString('vi-VN')} dòng bán chưa có giá vốn (tháng chưa tính giá vốn): lãi gộp đang cao hơn thực tế. Vào <b>Tính giá vốn (ACC49)</b> để tính.</div>}
+          {d && d.uncosted > 0 && <div className="card-body muted">Có {num(d.uncosted)} dòng bán chưa có giá vốn (tháng chưa tính giá vốn): lãi gộp đang cao hơn thực tế. Vào <b>Tính giá vốn (ACC49)</b> để tính.</div>}
           {q.isLoading ? <Loading /> : !d?.rows.length ? <Empty text="Không có hàng bán trong khoảng này" /> : (
             <DataGrid gon exportRef={nb.xuat} columnsRef={nb.cot} storageKey={`bh04-${f.groupBy}`} rows={d.rows} rowKey={(r) => r.key} columns={cols} exportName={`lai-gop-${f.groupBy}-${f.from}-${f.to}`} exportTitle={`Lãi gộp ${g.tab.toLowerCase()} từ ${date(f.from)} đến ${date(f.to)}`} />
           )}
@@ -130,7 +130,7 @@ export function StockTransfersPage() {
       >
         <div className="card">
           <ErrorBox error={q.error ? errorText(q.error) : null} />
-          {d && <div className="card-body muted" style={{ paddingTop: 0 }}>{d.rows.length.toLocaleString('vi-VN')} dòng · giá trị xuất <b><Money value={d.totals.outValue} blankZero={false} /></b> · {d.totals.pendingLines.toLocaleString('vi-VN')} dòng chưa nhận đủ · giá trị đang chờ <b><Money value={giaTriCho} blankZero={false} /></b>{coCho.length < d.rows.length ? ` (${d.rows.length - coCho.length} dòng chờ chưa có giá vốn, chưa cộng)` : ''}{d.uncosted ? ` · ${d.uncosted} dòng chưa có giá trị (tháng chưa tính giá vốn)` : ''}</div>}
+          {d && <div className="card-body muted" style={{ paddingTop: 0 }}>{num(d.rows.length)} dòng · giá trị xuất <b><Money value={d.totals.outValue} blankZero={false} /></b> · {num(d.totals.pendingLines)} dòng chưa nhận đủ · giá trị đang chờ <b><Money value={giaTriCho} blankZero={false} /></b>{coCho.length < d.rows.length ? ` (${d.rows.length - coCho.length} dòng chờ chưa có giá vốn, chưa cộng)` : ''}{d.uncosted ? ` · ${d.uncosted} dòng chưa có giá trị (tháng chưa tính giá vốn)` : ''}</div>}
           {d && !ln.coLoc && <div className="card-body" style={{ paddingTop: 0 }} title="Số lượng hàng đang chuyển: đầu kỳ + xuất trong kỳ − nhận trong kỳ − mất theo biên bản trong kỳ = cuối kỳ">Hàng trên đường: đầu kỳ <b>{num(d.totals.openQty)}</b> + xuất <b>{num(d.totals.periodOutQty)}</b> − nhận <b>{num(d.totals.periodInQty)}</b> − mất <b>{num(d.totals.periodLostQty)}</b> = cuối kỳ <b>{num(d.totals.closeQty)}</b>{d.totals.lotMismatch ? <span className="text-bad"> · {d.totals.lotMismatch} dòng sai lô</span> : null}</div>}
           {q.isLoading ? <Loading /> : !d?.rows.length ? <Empty text="Không có phiếu chuyển kho trong khoảng này" /> : (
             <DataGrid

@@ -2,6 +2,7 @@
 /** Khuôn dữ liệu + gọi API phiếu chuyển kho (KHO01) — máy chủ: apps/api/src/phan-he/kho/phieu-chuyen-kho.ts. */
 import { api } from '@/lib/api';
 import type { TradeDoc } from '@/lib/tradeDocs';
+import { num } from '@/lib/format';
 
 export interface CkLine {
   lineKey: string;
@@ -55,6 +56,8 @@ export interface CkDoc {
   inDocKey?: string;
   createdBy?: string;
   updatedBy?: string;
+  /** [2026-12-24 04:56 PM kiennt] BL-04 — vì sao người đang xem không duyệt xuất được phiếu nháp này (người lập, người sửa gần nhất, phiếu cũ thiếu mã người lập); trống = được (đóng góp) */
+  khongDuyetXuat?: string;
   createdAt?: string;
   updatedAt?: string;
   totalQty: number;
@@ -103,6 +106,12 @@ export const statusText = (d: Pick<CkDoc, 'status' | 'short'> & { adjust?: CkAdj
 export const statusClass = (d: Pick<CkDoc, 'status' | 'short'> & { adjust?: CkAdjust }) => (d.adjust ? 'badge-warn' : d.status === 'draft' ? 'badge-gray' : d.status === 'shipped' || d.status === 'receiving' ? 'badge-warn' : d.status === 'received' ? (d.short ? 'badge-warn' : 'badge-ok') : 'badge-bad');
 
 const strip = (l: CkLine) => ({ lineKey: l.lineKey, sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, receivedQty: l.receivedQty, lotNo: l.lotNo || undefined, expDate: l.expDate || undefined, note: l.note || undefined, isGift: l.isGift || undefined, xuatVat: l.xuatVat === false ? false : undefined });
+// [2026-12-24 04:56 PM kiennt] BL-04 — nút Duyệt xuất của phiếu nháp chỉ duyệt đúng bản đã ghi: có thay đổi chưa lưu thì khoá (đóng góp)
+/** Nội dung trên form khác bản đã ghi (bỏ qua ô trống và nhãn gợi ý lô của giao diện). */
+export function coSuaChuaLuu(daGhi: CkDoc, dangSua: CkDoc): boolean {
+  const goc = (d: CkDoc) => JSON.stringify([d.docNo, d.docDate, d.fromBranchCode, d.fromWarehouse, d.toBranchCode, d.toWarehouse, d.reasonCode || '', d.note, d.lines.map(strip)]);
+  return goc(daGhi) !== goc(dangSua);
+}
 const body = ({ tachHangKhongXuatVat: _t, ...d }: CkInput) => ({ ...d, reasonCode: d.reasonCode || undefined, lines: d.lines.map(strip) });
 
 // [2026-12-20 11:40 PM Nguyễn Văn Thủy] BL-19 — hành trình phiếu (nét liền sinh ra / nét đứt cùng giao dịch) và việc làm được kèm lý do (đóng góp)
@@ -114,7 +123,8 @@ export const ckApi = {
   viec: (id: string) => api.get<CkViec[]>(`/api/v1/kho/transfers/${id}/viec`),
   list: (q: Record<string, string>) => api.get<CkDoc[]>('/api/v1/kho/transfers', q),
   get: (id: string) => api.get<CkDoc>(`/api/v1/kho/transfers/${id}`),
-  create: (d: CkInput) => api.post<CkDoc>('/api/v1/kho/transfers', body(d)),
+  /** Lập và xuất luôn có hàng không xuất VAT: máy chủ tách và xuất cả hai phiếu trong một lần (BL-04). */
+  create: (d: CkInput) => api.post<CkDoc>('/api/v1/kho/transfers', { ...body(d), ...(d.tachHangKhongXuatVat && d.mode === 'ship' ? { tachKhongXuatVat: true } : {}) }),
   update: (id: string, d: CkInput) => api.put<CkDoc>(`/api/v1/kho/transfers/${id}`, body(d)),
   /** BL-24: `expectedRev` = phiên bản phiếu lúc mở / lưu dở hộp nhận; phiếu đã đổi thì máy chủ từ chối (CONFLICT), không ghi gì. */
   receive: (id: string, b: { receivedDate: string; lines: { lineKey: string; receivedQty: number }[]; note: string; expectedRev?: string }) => api.post<CkDoc>(`/api/v1/kho/transfers/${id}/receive`, b),
@@ -148,4 +158,4 @@ export const toPrintDoc = (d: CkDoc): TradeDoc => ({
 let seq = 0;
 export const newLineKey = () => `L${Date.now().toString(36)}${(seq++).toString(36)}`;
 export const viDate = (d?: string | null) => (d ? d.split('-').reverse().join('/') : '');
-export const qtyText = (n?: number | null) => (n === undefined || n === null ? '' : n.toLocaleString('vi-VN', { maximumFractionDigits: 4 }));
+export const qtyText = (n?: number | null) => (n === undefined || n === null ? '' : num(n, 4));

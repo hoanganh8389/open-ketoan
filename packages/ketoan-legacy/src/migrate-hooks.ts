@@ -19,6 +19,17 @@ const LAST_OLD = '0067_danh_muc_hang_chuan.sql';
 
 /** File đã ĐỔI TÊN (sửa trùng số, R-DB-3): tên mới → tên cũ. Chỉ thêm, không xoá (bản cài cũ cần khi nâng cấp). */
 const RENAMED: Readonly<Record<string, string>> = {
+  // [2026-12-24 09:20 AM Nguyễn Văn Thủy] BL-07 — gộp main vào dev: dev có sẵn 0266_gia_tu_dong_theo_cap, nên 0266_ma_ca_phieu_nop của main đổi số 0267 (đóng góp)
+  '0267_ma_ca_phieu_nop.sql': '0266_ma_ca_phieu_nop.sql',
+  // [2026-12-24 01:45 PM kiennt] DEV-MIGRATION — dev có hai migration số 0267 (0267_ma_ca_phieu_nop đổi số ở trên + 0267_bl_03_lan_thu của main mang vào dev qua #2593) làm uar-lock dừng khi dựng ảnh api; 0267_bl_03_lan_thu đổi số 0268 trên dev (Thủy đồng ý 24/12, kiennt chuyển lời) (đóng góp)
+  '0268_bl_03_lan_thu.sql': '0267_bl_03_lan_thu.sql',
+  // [2026-12-24 06:30 PM Nguyễn Văn Thủy] DEV-MERGE — gộp main vào dev: dev đã dùng 0268 (bl_03 ở trên), nên 0268_bang_loai_tru_noi_bo → 0269, 0269_store_day_cong_ghi_so → 0270 trên dev (đóng góp)
+  '0269_bang_loai_tru_noi_bo.sql': '0268_bang_loai_tru_noi_bo.sql',
+  '0270_store_day_cong_ghi_so.sql': '0269_store_day_cong_ghi_so.sql',
+  // [2026-12-24 10:40 PM Nguyễn Văn Thủy] DEV-MERGE — gộp main vào dev: 0270 trên dev đã là store_day, nên 0270_lan_hop_nhat của main đổi số 0271 trên dev (đóng góp)
+  '0271_lan_hop_nhat.sql': '0270_lan_hop_nhat.sql',
+  // [2026-12-25 03:40 AM Nguyễn Văn Thủy] DEV-MERGE — gộp main vào dev: 0271 trên dev đã là lan_hop_nhat, nên 0271_ly_do_ban_buon của main đổi số 0272 trên dev (đóng góp)
+  '0272_ly_do_ban_buon.sql': '0271_ly_do_ban_buon.sql',
   '0031_thue_kkkn.sql': '0028_thue_kkkn.sql',
   '0081_nguoi_tao_su_viec_bat_buoc.sql': '0080_nguoi_tao_su_viec_bat_buoc.sql',
   '0082_khoa_ky_o_csdl.sql': '0081_khoa_ky_o_csdl.sql',
@@ -69,8 +80,11 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   '0008_platform_gia_tri_truong_mo_rong.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán khai trường bằng cột của bảng chủ, chưa dùng entity_field_values',
   // [2026-11-29 02:48 PM Johnny Chu - Chu Hoàng Anh] S005-F7-1 — entity_activities: kế toán có nhật ký riêng; nhận khi lên lõi qua R-FLOW (LANES §7 T-2).
   // [2026-11-29 03:06 PM Johnny Chu - Chu Hoàng Anh] S005-F7-2 — entity_tasks: nhận khi kế toán lên lõi qua R-FLOW (LANES §7 T-2).
-  '0010_platform_viec_co_han.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán chưa dùng việc có hạn của lõi',
-  '0009_platform_hoat_dong_thuc_the.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán có nhật ký thao tác riêng, chưa dùng entity_activities',
+// [2026-12-24 09:40 PM Johnny Chu - Chu Hoàng Anh] BL-30-HOITU-L1 — chủ dự án đồng ý 24/12: CSDL kế toán nhận việc có hạn + bàn làm việc của lõi (0010, 0030, 0031, 0033, 0034) cho nghĩa vụ pos.close-day; "chạy" ⇒ runLast (RLS cần bizcity_tenant_visible của 0041), theo số tệp
+  '0010_platform_viec_co_han.sql': 'chạy — việc có hạn của lõi (entity_tasks, bảng mới; kế toán không có bảng trùng tên); cần cho nghĩa vụ và bàn làm việc (0033)',
+  // [2026-12-25 12:30 PM Johnny Chu - Chu Hoàng Anh] BL-05-L1 — chủ đồng ý 25/12 (YC-L1-BL05-2): CSDL kế toán nhận entity_activities để giao việc / ghi chú trên thực thể của module
+  //   (hồ sơ ngoại lệ `tra-cuu.ho-so` của lane 4). Bảng MỚI, RLS bằng bizcity_tenant_visible(bigint) của app 0041 ⇒ "chạy" ⇒ áp sau dãy app. Nhật ký thao tác riêng của kế toán giữ nguyên.
+  '0009_platform_hoat_dong_thuc_the.sql': 'chạy — nhật ký hoạt động thực thể của lõi (entity_activities, chỉ thêm bảng); áp sau migration app vì RLS cần bizcity_tenant_visible của 0041; cần cho giao việc trên thực thể hồ sơ ngoại lệ (BL-05)',
   // [2026-11-29 06:36 PM Johnny Chu - Chu Hoàng Anh] S005-F7-3 — notification_deliveries / notification_prefs: kế toán gửi thông báo bằng sendNotification; nhận quy tắc + kênh ngoài khi lên lõi qua R-FLOW (LANES §7 T-2).
   // [2026-11-30 07:30 PM Johnny Chu - Chu Hoàng Anh] S007-T-10 phần 2 — sync_cursors / sync_inbox / sync_quarantine: kế toán là CHỦ các trục danh mục, không nhận feed của ai ⇒ chưa dùng
   '0014_platform_so_nhan_dong_bo.sql': 'chờ open-ketoan lên lõi (R-FLOW) — kế toán là chủ trục danh mục, không là bản chiếu nên chưa dùng sổ nhận đồng bộ',
@@ -122,14 +136,17 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
   // [2026-12-21 07:44 PM Johnny Chu - Chu Hoàng Anh] L1-02 / PHÁT-HÀNH-0.9.9 — lõi 0029 thêm cột hạn mức amount_max vào user_role_assignments (cùng bảng do app tạo) ⇒ "chạy" ⇒ runLast, theo số tệp nên sau 0028.
   '0029_platform_han_muc_lan_gan.sql': 'chạy — hạn mức theo lần gán vai (user_role_assignments.amount_max, chỉ thêm cột); áp sau migration app vì bảng do 0073 tạo, sau lõi 0028 (L1-02)',
   // [2026-12-21 08:09 PM Johnny Chu - Chu Hoàng Anh] L1-02 / PHÁT-HÀNH-0.9.9 — lõi 0030 + 0031 chỉ thêm cột vào entity_tasks (bảng của lõi 0010); 0010 đang "chờ" nên bảng chưa có trên CSDL kế toán ⇒ hai tệp này chờ cùng 0010.
-  '0030_platform_viec_cho_ngoi.sql': 'chờ open-ketoan lên lõi (R-FLOW) — đi cùng 0010 (entity_tasks chưa có trên CSDL kế toán)',
-  '0031_platform_viec_leo_thang.sql': 'chờ open-ketoan lên lõi (R-FLOW) — đi cùng 0010 (entity_tasks chưa có trên CSDL kế toán)',
+  '0030_platform_viec_cho_ngoi.sql': 'chạy — việc giao cho ghế (thêm cột vào entity_tasks của 0010); đi cùng 0010',
+  '0031_platform_viec_leo_thang.sql': 'chạy — chuyển cấp việc quá hạn (thêm cột vào entity_tasks của 0010); đi cùng 0010',
   // [2026-12-21 07:51 PM Johnny Chu - Chu Hoàng Anh] L1-17 — phiếu làm dở của lõi 0.9.9 (ADR-0023)
   '0032_platform_phieu_lam_do.sql': 'chạy — phiếu làm dở trên máy chủ (document_drafts, chỉ thêm bảng); áp sau migration app vì RLS cần bizcity_tenant_visible của 0041',
   // [2026-12-21 09:32 PM Johnny Chu - Chu Hoàng Anh] L1-17 — lõi 0.9.9 có thêm Workspace Framework (ADR-0024): 0033 thêm cột vào entity_tasks của 0010
-  '0033_platform_ban_lam_viec.sql': 'chờ lõi 0010 (entity_tasks) — bàn làm việc, nghĩa vụ, chốt ngày của lõi; nhận cùng 0010, 0030, 0031 khi kế toán dùng việc có hạn của lõi',
+  '0033_platform_ban_lam_viec.sql': 'chạy — bàn làm việc, nghĩa vụ, lần kiểm, quyết định của lõi (bảng mới + cột entity_tasks); nghĩa vụ đóng ngày pos.close-day (BL-30-HOI-TU-LANE-2)',
   // [2026-12-22 11:05 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.11 — lõi 0034 thêm cột chuyển tiếp vào entity_tasks của 0010; lõi 0.9.11 tự hoãn nó theo 0010 (`after`, MIG-AFTER), khai rõ ở đây cho đủ một quyết định mỗi tệp
-  '0034_platform_chuyen_tiep.sql': 'chờ lõi 0010 (entity_tasks) — chuyển tiếp phần còn lại của nghĩa vụ; nhận cùng 0010, 0030, 0031, 0033',
+  '0034_platform_chuyen_tiep.sql': 'chạy — chuyển tiếp phần còn lại của nghĩa vụ (thêm cột vào entity_tasks); đi cùng 0033',
+  // [2026-12-25 12:30 PM Johnny Chu - Chu Hoàng Anh] BL-05-L1 — khai TRƯỚC cho lõi 0.9.15 (open-silk #978, L-250): 0035 nới ràng buộc khoá thực thể cho module có gạch ngang
+  //   (`tra-cuu.*`). PHẢI chạy SAU 0009: 0009 ở nhóm áp sau ⇒ 0035 cũng "chạy" (nhóm áp sau theo số tệp); để theo số thì 0035 gặp bảng chưa có, bỏ qua, rồi 0009 tạo lại ràng buộc cũ.
+  '0035_platform_khoa_thuc_the_gach_ngang.sql': 'chạy — nới ràng buộc khoá thực thể cho module có gạch ngang (tra-cuu.*, L-250); áp sau 0009 trong nhóm áp sau',
 };
 
 /** [2026-12-10 03:58 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K2: migration app cần bảng của tệp lõi "chạy" (áp sau dãy app) ⇒ áp sau cùng, sau tệp lõi đó. */

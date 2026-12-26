@@ -14,6 +14,11 @@ export const saleTypeInput = z.enum(SALE_TYPES).optional().or(z.literal('').tran
 
 /** Quyền Lập / sửa phiếu bán và đơn đặt hàng Bán buôn (HT12). */
 export const BAN_BUON_PERMISSION = 'phieu-ban:wholesale';
+// [2026-12-24 09:30 PM Nguyễn Văn Thủy] BAN-BUON — quyền Ghi sổ và Điều chỉnh / huỷ chứng từ Bán buôn (màn BH32) (đóng góp)
+/** Ghi sổ phiếu bán Bán buôn (BH32). */
+export const BAN_BUON_GHI_SO = 'phieu-ban:wholesale-approve';
+/** Lập điều chỉnh, huỷ phiếu bán Bán buôn đã ghi sổ (BH32). */
+export const BAN_BUON_DIEU_CHINH = 'phieu-ban:wholesale-adjust';
 /** Cài đặt: mã lý do xuất (DM18) của phiếu bán Bán buôn — trống = lý do mặc định của phiếu bán. */
 export const WHOLESALE_REASON = 'bizcity.phieu_ban.wholesale_reason';
 

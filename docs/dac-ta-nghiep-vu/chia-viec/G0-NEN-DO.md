@@ -14,6 +14,7 @@ Tài liệu ghi **bằng chứng**, không phải kế hoạch. Mỗi dòng có 
 | 7 gói `@bizcity/*` cùng một bản, khớp bản kê đã ký | ĐẠT · LOCAL_ONLY | §2 |
 | Chữ ký bản phát hành 0.9.11 | ĐẠT (VERIFIED, hoanganh8389) · LOCAL_ONLY | §2 |
 | Diễn tập migration lõi 0.9.11 trên app main | ĐẠT (273 tệp) · LOCAL_ONLY | §3 |
+| Diễn tập migration lõi 0.9.12 (gói đã ký) trên app main <!-- [2026-12-24 09:10 PM Johnny Chu - Chu Hoàng Anh] G0-0912 — biên nhận cho 0.9.12 (kiểm toán ERP10K #6) --> | ĐẠT (277 tệp) · LOCAL_ONLY | §3 |
 | Sao lưu / khôi phục, rollback | ĐẠT · LOCAL_ONLY (CSDL diễn tập nhỏ) <!-- [2026-12-24 02:23 PM Johnny Chu - Chu Hoàng Anh] G0 — diễn tập sao lưu, khôi phục, lùi lõi --> | §5 |
 | Nền test toàn bộ trên lõi 0.9.11 | LOCAL_ONLY — có tệp đỏ sẵn | §4 |
 
@@ -47,6 +48,9 @@ node tools/migration-app-tren-ung-vien.mjs --app <repo open-ketoan> --ref origin
 
 Biên nhận `opensilk_migration_app_receipt@1` (24/12 03:20 UTC): app `10f73fe54131`, `result: ĐẠT`, `applied: 273`, kèm sha256 của 8 gói: catalog `869d6b2e`, cli `f435032a`, contracts `c3c89a6b`, module-sdk `87a81213`, platform `eaa7a37a`, server `a19e2567`, testing `97de7a4c`, web-shell `da39374d` — trùng bản kê đã ký.
 
+<!-- [2026-12-24 09:10 PM Johnny Chu - Chu Hoàng Anh] G0-0912 — biên nhận lõi 0.9.12 -->
+**Lõi 0.9.12.** Cùng lệnh, `--tgz` là 8 gói của tài sản phát hành v0.9.12 (tải về, kiểm `sha256sum -c SHA256SUMS` của bản kê đã ký: 8/8 OK), công cụ đứng ở tag `v0.9.12` (`beb33911`). Biên nhận `opensilk_migration_app_receipt@1` (24/12 14:09 UTC): app main `9ea0b3b0b1af`, `result: ĐẠT`, `applied: 277`, `coreCommit: beb33911` (lần này đúng commit của gói, vì công cụ đứng ở tag), sha256 của 8 gói: catalog `3a20cb1c`, cli `bd9ba5d3`, contracts `9d583242`, module-sdk `ed72ec2b`, platform `4fd78a35`, server `e775a0b3`, testing `9498664f`, web-shell `8c63a25f`. Sao lưu / khôi phục / lùi về 0.9.11 trên nhánh 0.9.12 ở §5. Còn thiếu cho cổng G0: CI chạy xanh trên cùng SHA (§1).
+
 Lưu ý: trường `coreCommit` của biên nhận ghi commit **nơi công cụ đang đứng** (`31f5d835`), không phải commit của gói (`0ac30307` theo bản kê). Ràng buộc thật là sha256 của gói. Lỗi nhỏ này thuộc open-silk, lane 1 sửa ở PR riêng.
 
 ## 4. Nền test toàn bộ (container, ba phần, Postgres riêng mỗi phần, `DB_SET_ROLE=ketoan_app` như CI)
@@ -56,6 +60,7 @@ Lưu ý: trường `coreCommit` của biên nhận ghi commit **nơi công cụ 
 | c911 (22/12) | main `426c3e8c` | 0.9.9 | 89 |
 | c911b (23/12) | main `426c3e8c` + nâng lõi | 0.9.11 | 90 (hai tệp thêm hỏng sẵn trên cả hai bản khi chạy riêng, nghi phụ thuộc ngày) |
 | bl03 (23/12) | nhánh BL-03 trên main `5a171041` | 0.9.11 | 89 |
+| 0914 (25/12) <!-- [2026-12-25 10:27 PM Johnny Chu - Chu Hoàng Anh] L1-10 — bizcity-test 4 worker trên máy, không phải container ba phần --> | nhánh L1-13 `9bb6bfaea` (= main + phí ngân hàng) | 0.9.14 | 28 tệp / 44 ca (run `20261225T125111203Z-ae38169fb03ebd7f`); main lõi 0.9.13 trước đó 32 tệp / 47 ca |
 
 Ba tệp **mới đỏ trên main** giữa `426c3e8c` và `5a171041` (đo trên image của chính `5a171041`, không do BL-03):
 
@@ -66,6 +71,20 @@ Ba tệp **mới đỏ trên main** giữa `426c3e8c` và `5a171041` (đo trên 
 | `apps/api/test/kich-ban.test.ts` | đọc tệp menu của màn dev (apps/web/src/phan-he/dev/menu.ts) đã bị xoá | `e786e55cd` Phân quyền một nơi (Nguyễn Văn Thủy) |
 
 Danh sách đầy đủ ~89 tệp đỏ sẵn là nợ có từ trước; không quy về một PR. Khi CI chạy lại được, CI là nguồn chuẩn thay bảng này.
+
+### 4.1 Phân loại 28 tệp đỏ trên lõi 0.9.14 <!-- [2026-12-25 10:27 PM Johnny Chu - Chu Hoàng Anh] L1-10 — phân loại theo lỗi đầu tiên của từng ca, chạy lại trên main `20c9bcafd` -->
+
+**Lane 1 sửa (L1-10-DO):** `stab-inherit-si02` (action có ghế bị cổng ghế WS-NO-SEAT chặn; `core:signed-in` không phải quyền để cấp, phía bị từ chối là khoá API; `tools/stab-inherit.mjs --fake-regression` đổi điểm vá theo câu kiểm quyền mới của lõi) · `sdk-modules.contract` C-4 (mẫu truy vấn `pos.chot-ngay.detail`) · `bl-30-cong-ghi-so` (L1-C23, #2755).
+
+**Bàn giao HT12-CHUAN (Nguyễn Văn Thủy, đang giữ tệp):**
+
+| Tệp test | Lỗi | Tệp cần sửa |
+|---|---|---|
+| `module-manifests` | `ke-toan.combined-report.prepare/submit/approve/return` đã đăng ký nhưng chưa khai trong manifest | `apps/api/src/phan-he/ke-toan/bizcity.module.json` |
+| `authz-manifest` | `bizcity.authz.json` lệch sổ đăng ký (nhãn chốt ngày BH31 …) | chạy lại `UPDATE_AUTHZ=1`, commit `bizcity.authz.json` |
+| `mcp-write` | `core.queue.unassigned` (quyền `users:write`) mở cho trợ lý (`mcp: true, ai: 'read'`), trái CONF-MCP-5 | `apps/api/src/modules/system/queue.routes.ts`: `mcp: false` |
+
+**Nghiệp vụ, các lane sở hữu phân hệ xem:** giá vốn tách khỏi phiếu bán sang phiếu giá vốn (`auto-push`, `ledger-flow`, `ledger-vouchers`, `inventory`, `nt-bh-004`, `nt-bh-019`, `posting-modes`, `payment-documents`, `ledger-links`) · tiền tố số phiếu đổi BC→NTTK, BN→UNC (`closing`) · sửa / huỷ phiếu nay trả 409 (`voucher`, `signatures`, `edit-permission`, `period-locks`) · `vai-tro-don-vi-api` (5 ca: confirmPassword cho quyền rủi ro cao, F1, so song song) · `phase-031-purchase-contracts` (tham số `purchase.trade_support@1`) · `nt-bh-079`, `phong-ban-theo-shop` (thêm một dòng `null`) · `bieu-do-ban-hang` · `db-rules`, `dinh-danh-canh-cua` (bảng mới thiếu giải thích / định danh) · `kich-ban` (§4 trên).
 
 ## 5. Sao lưu, khôi phục, lùi lõi <!-- [2026-12-24 02:23 PM Johnny Chu - Chu Hoàng Anh] G0 — diễn tập 24/12 -->
 

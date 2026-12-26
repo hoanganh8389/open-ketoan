@@ -4,6 +4,7 @@
  */
 import { Errors, sql, type ActionContext } from '@bizcity/module-sdk';
 import type { BranchRow, CatalogItem, PaymentMethodRow } from './domain/order.js';
+import { canReadUnitFlags } from './catalog.js'; // NT-DM-033
 
 type Tx = Parameters<Parameters<ActionContext['data']['module']>[0]>[0];
 
@@ -18,6 +19,34 @@ export async function resolveBranch(tx: Tx, code: string | undefined): Promise<B
   if (!code && rows.length > 1) throw Errors.validation('Đơn vị có nhiều chi nhánh — máy bán phải gửi branchCode', { reason: 'POS_BRANCH_REQUIRED' });
   const b = rows[0]!;
   return { code: b.code, name: b.name, taxCode: b.tax_code ?? '', address: b.address ?? '' };
+}
+
+// [2026-12-22 08:15 PM Võ Hoàng] SEC-08 — chi nhánh của đơn cho `branchOf` của action theo mã đơn: lõi so với phạm vi chi nhánh của phiên trước handler (đóng góp)
+/**
+ * Chi nhánh của đơn máy bán theo id đơn (UUID máy sinh) hoặc mã phiếu (tra như findOrder: id trước, mã sau, kèm `branch` khi gửi).
+ * Không thấy đơn → rỗng (handler tự báo không có). Mã có ở nhiều chi nhánh → trả đủ (một chi nhánh ngoài phạm vi là chặn).
+ */
+export async function orderBranchOf(ctx: Pick<ActionContext, 'data'>, id: string, branch?: string): Promise<string[]> {
+  return ctx.data.module(async (tx) => {
+    const byId = (await sql<{ c: string }>`SELECT branch_code AS c FROM mod_pos.orders WHERE order_id = ${id}`.execute(tx)).rows;
+    if (byId.length) return byId.map((r) => r.c);
+    return (await sql<{ c: string }>`
+      SELECT DISTINCT branch_code AS c FROM mod_pos.orders WHERE upper(code) = upper(${id}) ${branch ? sql`AND branch_code = ${branch}` : sql``}`.execute(tx)).rows.map((r) => r.c);
+  });
+}
+
+// [2026-12-23 10:00 AM Võ Hoàng] SEC-08 — chi nhánh của ca / đơn giao / phiếu chờ duyệt bán mất mạng / yêu cầu duyệt trả hàng cho `branchOf` (Hoàng chốt 23/12: khai cho mọi lệnh ghi theo mã bản ghi) (đóng góp)
+/** Bản ghi máy bán có chi nhánh, tra theo mã của lệnh: ca (shift_id), đơn giao (order_id), duyệt bán mất mạng (order_id), duyệt trả hàng (approval_id). */
+export type PosRecordKind = 'shift' | 'delivery' | 'offlineReview' | 'returnApproval';
+/** Chi nhánh của bản ghi; không thấy → rỗng (handler tự báo không có). */
+export async function recordBranchOf(ctx: Pick<ActionContext, 'data'>, kind: PosRecordKind, id: string): Promise<string[]> {
+  return ctx.data.module(async (tx) => {
+    const q = kind === 'shift' ? sql<{ c: string }>`SELECT branch_code AS c FROM mod_pos.shifts WHERE shift_id = ${id}`
+      : kind === 'delivery' ? sql<{ c: string }>`SELECT branch_code AS c FROM mod_pos.deliveries WHERE order_id = ${id}`
+      : kind === 'offlineReview' ? sql<{ c: string }>`SELECT branch_code AS c FROM mod_pos.offline_reviews WHERE order_id = ${id}`
+      : sql<{ c: string }>`SELECT branch_code AS c FROM mod_pos.return_approvals WHERE approval_id = ${id}`;
+    return (await q.execute(tx)).rows.map((r) => r.c);
+  });
 }
 
 export async function activePaymentMethods(tx: Tx): Promise<PaymentMethodRow[]> {
@@ -50,6 +79,16 @@ export async function catalogFor(tx: Tx, skus: readonly string[]): Promise<Map<s
     // [2026-12-14 11:20 PM Võ Hoàng] NGHIEM-THU — NT-DM-026: mặt hàng Không khai thuế → dòng bán đi bill Z (không lên hoá đơn điện tử / tờ khai), vẫn doanh thu, giá vốn, tồn (đóng góp)
     declareTax: r.declare_tax !== false,
   }]));
+}
+
+// [2026-12-24 02:50 PM Võ Hoàng] NGHIEM-THU — NT-DM-033: tên ĐVT có tích Cho bán số lẻ (DM15) trong các tên đơn gửi (đóng góp)
+/** Tên ĐVT (viết thường) có tích "Cho bán số lẻ" ở DM15 (`bizcity_read.unit_names.allow_decimal`) trong danh sách `names`. */
+export async function decimalUnitsOf(tx: Tx, names: readonly string[]): Promise<Set<string>> {
+  const list = [...new Set(names.map((n) => n.trim().toLowerCase()).filter(Boolean))];
+  if (!list.length || !(await canReadUnitFlags(tx))) return new Set();
+  const rows = (await sql<{ k: string }>`
+    SELECT lower(name) AS k FROM bizcity_read.unit_names WHERE allow_decimal AND lower(name) IN (${sql.join(list)})`.execute(tx)).rows;
+  return new Set(rows.map((r) => r.k));
 }
 
 // [2026-11-17 Võ Hoàng] NGHIEM-THU — NT-BH-022: giá bảng giá cửa hàng theo mã × ĐVT để đối chiếu giá máy bán gửi (đóng góp)

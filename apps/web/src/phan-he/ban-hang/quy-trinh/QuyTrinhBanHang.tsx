@@ -11,6 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { LuongChiTiet, type LuongNode, type LuongStage, type ViecCanLam } from '@/components/quy-trinh/LuongChiTiet';
 import { useT } from '@bizcity/web-shell/i18n';
+// [2026-12-23 10:08 AM Võ Hoàng] S047-20 — PR hai: chữ còn lại qua t() (vùng banhang), màn vi không đổi chữ (đóng góp)
 
 interface Node extends LuongNode { kinds?: ('sale' | 'sale_return')[]; todo?: string[]; pos?: boolean }
 interface CoreTodo { byKind: Record<string, { pending: number; error: number }>; items: ViecCanLam[] }
@@ -98,6 +99,9 @@ const STAGES: { node: Node; config: Node[]; side: Node[] }[] = [
   },
 ];
 
+// i18n: miễn — mã màn, không dịch
+const MA_BH18 = 'BH18';
+
 export function QuyTrinhBanHang() {
   const { t } = useT();
   const core = useQuery({ queryKey: ['ban-hang', 'viec-can-lam'], queryFn: () => api.get<CoreTodo>('/api/v1/ban-hang/viec-can-lam'), refetchOnWindowFocus: true });
@@ -110,15 +114,15 @@ export function QuyTrinhBanHang() {
 
   const items: ViecCanLam[] = [
     ...(core.data?.items ?? []),
-    ...(posOn && qr.data ? [{ key: 'pos_qr', level: 'warn' as const, text: 'đơn máy POS chờ tiền QR', count: qr.data, path: '/app/pos/don-ban' }] : []),
-    ...(posOn && shifts.data ? [{ key: 'pos_shift', level: 'warn' as const, text: 'ca bán còn mở từ hôm trước — chốt ca', count: shifts.data, path: '/app/pos/ca-ban' }] : []),
+    ...(posOn && qr.data ? [{ key: 'pos_qr', level: 'warn' as const, text: t('banhang:luong.pos_qr'), count: qr.data, path: '/app/pos/don-ban' }] : []),
+    ...(posOn && shifts.data ? [{ key: 'pos_shift', level: 'warn' as const, text: t('banhang:luong.pos_shift'), count: shifts.data, path: '/app/pos/ca-ban' }] : []),
   ];
   const keep = (n: Node) => posOn || !n.pos;
   const stages: LuongStage[] = STAGES.map((s) => ({ node: s.node, config: s.config.filter(keep), side: s.side.filter(keep) }));
   const badge = (n: LuongNode) => {
     const k = ((n as Node).kinds ?? []).map((x) => core.data?.byKind[x] ?? { pending: 0, error: 0 });
     const error = k.reduce((t, x) => t + x.error, 0), pending = k.reduce((t, x) => t + x.pending, 0);
-    return error ? <span className="mf-badge warn">{error} lỗi</span> : pending ? <span className="mf-badge info">{pending} chờ</span> : null;
+    return error ? <span className="mf-badge warn">{t('banhang:luong.n_errors', { n: error })}</span> : pending ? <span className="mf-badge info">{t('banhang:luong.n_pending', { n: pending })}</span> : null;
   };
   const extra = (n: LuongNode) => items.filter((t) => (n as Node).todo?.includes(t.key)).map((t) => (
     <a key={t.key} href={t.path} className={`mf-alert ${t.level}`} onClick={(e) => e.stopPropagation()}><b>{t.count}</b> {t.text}</a>
@@ -126,12 +130,12 @@ export function QuyTrinhBanHang() {
 
   return (
     <LuongChiTiet
-      title="Luồng bán hàng — từ giá & chính sách đến thu tiền, công nợ và đối chiếu"
+      title={t('banhang:luong.title')}
       stages={stages}
       badge={badge}
       extra={(n) => <>{extra(n)}</>}
       todo={{ items, loading: core.isLoading, fetching: core.isFetching, error: core.isError, retry: () => void core.refetch() }}
-      loop={<>Bán ra làm tồn giảm → <b>{t('ketoan:trade.buy')}</b> đặt hàng lần kế; chương trình hết hạn mức → kinh doanh phân bổ lại ở <b>BH18</b> (thẻ Có hạn mức).</>}
+      loop={<>{t('banhang:luong.loop_1')} <b>{t('ketoan:trade.buy')}</b> {t('banhang:luong.loop_2')} <b>{MA_BH18}</b> {t('banhang:luong.loop_3')}</>}
     />
   );
 }

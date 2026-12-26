@@ -70,13 +70,16 @@ export const botCustomer = defineAction({
 
 export const botCreate = defineAction({
   id: 'pos.online.bot.create', title: 'Bot: khách chốt đơn — đẩy đơn vào máy bán (kèm hội thoại)', tags, ...write, errors: ['VALIDATION_ERROR'],
+  // [2026-12-25 09:20 AM Võ Hoàng] NGHIEM-THU — NT-BH-146 / 147: pageName / agentName (schema chung); dispatch → hàng đợi Chờ chia, branch thành cửa hàng báo giá (không bắt buộc) (đóng góp)
   input: onlineCreateSchema.extend({
+    branch: z.string().trim().min(1).max(32).optional(),
+    dispatch: z.boolean().default(false),
     externalRef: z.string().trim().min(1, 'Gửi mã đơn bên bot (externalRef)').max(100),
     source: z.string().trim().min(1).max(32).refine((s) => s.toLowerCase() !== MANUAL_SOURCE, 'Nguồn "tay" dành cho nhân viên lập tay').default('BOT'),
   }),
   output: out,
   expose: { http: { method: 'POST', path: '/online/bot/orders' }, mcp: false, ai: 'deny' },
-  branchOf: async (_ctx, i) => i.branch,
+  branchOf: async (_ctx, i) => i.branch ?? null,
   evidence: { objectType: 'pos.online-order', objectId: (i) => `${i.source}:${i.externalRef}` },
   handler: async (ctx, { source, messages, ...input }) => {
     const loaded = await loadMessages(messages);

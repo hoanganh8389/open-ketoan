@@ -12,8 +12,9 @@ import {
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-027: phiếu hoàn theo dạng của cửa hàng ({shop}.B{5 số} hoặc TH…) (đóng góp)
 import { issueCodes } from './codes.js';
 import { schemeOf } from './domain/codes.js';
-import { activePaymentMethods, branchNameOf, branchTaxCodeOf, catalogFor, resolveBranch, sameTaxBranches, todayVn } from './read.js';
-import { crossShopPolicy, giftWarehouses, returnBadWarehouses, returnDaysPolicy } from './settings.js';
+import { activePaymentMethods, branchNameOf, branchTaxCodeOf, catalogFor, decimalUnitsOf, resolveBranch, sameTaxBranches, todayVn } from './read.js';
+import { qtyDecimalMessage, returnQtyDecimalIssues } from './domain/qty-decimals.js'; // NT-DM-033
+import { crossShopPolicy, giftWarehouses, posSettings, returnBadWarehouses, returnDaysPolicy } from './settings.js';
 // [2026-11-21 Võ Hoàng] NGHIEM-THU — NT-BH-035 Q2: quà khách trả về kho quà KKM của cửa hàng nhận (đóng góp)
 import { warehousesFor } from './catalog.js';
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — NT-BH-030: trả khác shop cùng MST, quá hạn theo yêu cầu đã duyệt, hạn trả theo shop (đóng góp)
@@ -211,6 +212,8 @@ export async function createReturn(ctx: ActionContext, draft: ReturnDraft, opts:
   const giftMap = await giftWarehouses(ctx);
   // NT-BH-070: công tắc trả / đổi hàng khác shop (một luật cho trả và đổi — exchange-create đi qua đây).
   const cross = await crossShopPolicy(ctx);
+  // NT-DM-033: BH17 ⑦ Bán số lượng lẻ — phiếu trả cùng luật số lẻ với dòng bán.
+  const { featureDecimalQty } = await posSettings(ctx);
   // NT-BH-038: đơn có quà khuyến mại Core → đọc hàng chính của chương trình (ngoài giao dịch của module, trước khi khoá đơn).
   const pre = await ctx.data.module(async (tx) => {
     const o = await findOrder(tx, draft.orderId);
@@ -232,6 +235,12 @@ export async function createReturn(ctx: ActionContext, draft: ReturnDraft, opts:
     await lockKey(tx, `pos:order:${order.order_id}`);
     const lines = await soldLinesOf(tx, order);
     const done = await returnedOf(tx, order.order_id);
+    // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-DM-033: công tắc bật → SL trả theo ĐVT của dòng bán: ĐVT có tích ở DM15 tối đa 3 chữ số lẻ,
+    //   ĐVT khác số nguyên; trả đúng phần còn lại của dòng luôn nhận. Lỗi kiểm dữ liệu `field: lines.qty` (không thêm mã reason) (đóng góp)
+    if (featureDecimalQty) {
+      const badQty = returnQtyDecimalIssues(draft.lines, lines, done, await decimalUnitsOf(tx, lines.map((l) => l.unitName)));
+      if (badQty.length) throw Errors.validation(qtyDecimalMessage(badQty, 'trả'), { field: 'lines.qty', items: badQty });
+    }
     const today = todayVn();
     // NT-BH-073: đơn giao Không thành → không tính hạn trả.
     const days = await returnDaysFor(tx, order.order_id, daysOf(policy, branch.code));

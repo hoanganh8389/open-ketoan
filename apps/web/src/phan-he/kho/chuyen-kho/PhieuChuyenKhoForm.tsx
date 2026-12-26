@@ -24,7 +24,7 @@ import { TRADE_TEMPLATES } from '@/components/phieu-hang/printTemplates';
 import { ChonKho, khoCodeOf, useKho } from '@/components/phieu-hang/ChonKho';
 import { DocumentGateBanner, useDocumentGate } from '@/components/PostingGate';
 import { TepChungTu, docRefOf } from '@/components/dinh-kem/TepChungTu';
-import { ckApi, newLineKey, qtyText, statusText, toPrintDoc, viDate, type CkDoc, type CkInput, type CkLine } from './api';
+import { ckApi, coSuaChuaLuu, newLineKey, qtyText, statusText, toPrintDoc, viDate, type CkDoc, type CkInput, type CkLine } from './api';
 import { GiaVonUocTinh } from '@/components/GiaVonUocTinh';
 import { NgayInput } from '@/components/NgayInput';
 import { FileUp, HelpCircle } from 'lucide-react';
@@ -203,6 +203,13 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
       reasonCode: khongHdSkus.length || v.reasonCode === 'KHONG-HD' ? 'KHONG-HD' : v.reasonCode, note: v.note, lines: v.lines, receiveNow: draftLike ? receiving : undefined, mode: draftLike ? mode ?? 'ship' : undefined,
     }, close);
   };
+  // [2026-12-24 04:56 PM kiennt] BL-04 — phiếu nháp đã ghi: "Duyệt xuất" không kèm ghi, vì người vừa ghi là người sửa cuối nên không tự duyệt được (đóng góp)
+  const nhapDaGhi = !isNew && value.status === 'draft';
+  const khongDuyet = !nhapDaGhi ? '' : value.khongDuyetXuat || (coSuaChuaLuu(value, v) ? 'Có thay đổi chưa lưu: lưu nháp rồi nhờ người khác duyệt xuất' : soDongKhongXuat > 0 ? 'Còn dòng bỏ tích Xuất VAT chưa tách: người lập bấm Sửa, Lưu nháp và chọn tách trước' : '') || problems.join('; ') || chanMsg;
+  const duyetXuatNhap = async () => {
+    if (over.length && !(await hoiXacNhan({ tieuDe: 'Vượt tồn ở kho xuất', noiDung: `${over.map(overText).join('; ')}. Vẫn duyệt xuất?`, dongY: 'Vẫn duyệt xuất' }))) return;
+    doAct(() => ckApi.ship(value.id, receiving));
+  };
   const totalQty = round4(v.lines.reduce((s, l) => s + (l.qty || 0), 0));
   const totalRec = round4(v.lines.reduce((s, l) => s + (l.receivedQty ?? l.qty ?? 0), 0));
   const showRec = value.status === 'received' || value.status === 'receiving';
@@ -230,8 +237,9 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
       </>}
       chanPhai={<>
         {draftLike && !readOnly && <>
-          <button className="btn" disabled={saving || problems.length > 0} title={saving ? 'Đang ghi…' : problems.join('; ') || 'Lưu nháp: chưa trừ tồn, chưa vào sổ, sửa thoải mái'} onClick={() => void save(false, 'draft')}>Lưu nháp</button>
-          {quyen.approveIssue && <button className="btn btn-primary" disabled={saving || problems.length > 0 || Boolean(chanMsg)} title={saving ? 'Đang ghi…' : problems.join('; ') || chanMsg || 'Ghi và duyệt xuất: trừ tồn bên chuyển, ghi sổ đầu xuất (Ctrl+S)'} onClick={() => void save(false, 'ship')}>Ghi và duyệt xuất</button>}
+          <button className={nhapDaGhi ? 'btn btn-primary' : 'btn'} disabled={saving || problems.length > 0} title={saving ? 'Đang ghi…' : problems.join('; ') || 'Lưu nháp: chưa trừ tồn, chưa vào sổ, sửa thoải mái'} onClick={() => void save(false, 'draft')}>Lưu nháp</button>
+          {quyen.approveIssue && nhapDaGhi && <button className="btn" data-view-ok disabled={saving || Boolean(khongDuyet)} title={saving ? 'Đang ghi…' : khongDuyet || 'Duyệt xuất đúng bản đã ghi: trừ tồn bên chuyển, ghi sổ đầu xuất'} onClick={() => void duyetXuatNhap()}>Duyệt xuất</button>}
+          {quyen.approveIssue && isNew && <button className="btn btn-primary" disabled={saving || problems.length > 0 || Boolean(chanMsg)} title={saving ? 'Đang ghi…' : problems.join('; ') || chanMsg || 'Ghi và duyệt xuất: trừ tồn bên chuyển, ghi sổ đầu xuất (Ctrl+S)'} onClick={() => void save(false, 'ship')}>Ghi và duyệt xuất</button>}
         </>}
         {adj && <>
           <button className="btn" disabled={saving || problems.length > 0} title={saving ? 'Đang ghi…' : problems.join('; ') || 'Ghi nội dung điều chỉnh — sổ chưa đổi'} onClick={() => void save(false)}>Ghi</button>
@@ -247,6 +255,7 @@ export function PhieuChuyenKhoForm({ value, saving, error, onSave, onClose, onRe
         {adj.both && <> · {adj.confirmedBy ? `Bên nhận đã xác nhận: ${adj.confirmedBy}` : 'Chờ bên nhận xác nhận'}</>}
         {value.einvoice && <> · Phiếu điện tử {value.einvoice.no} đã phát hành: khi duyệt phải ghi số phiếu thay thế / điều chỉnh</>}
       </div>}
+      {nhapDaGhi && quyen.approveIssue && value.khongDuyetXuat && <div className="alert alert-warn">{value.khongDuyetXuat}.</div>}
       {msg && <div className="alert alert-ok ck-msg">{msg}</div>}
       {Boolean(error) && <div className="alert alert-bad">{errorText(error)}</div>}
       {/* [2026-12-10 kiennt] NT-KHO-014 — liên kết phiếu trả phần nhận thiếu ↔ phiếu gốc (đóng góp) */}
