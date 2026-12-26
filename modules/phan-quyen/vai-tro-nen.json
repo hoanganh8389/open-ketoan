@@ -345,6 +345,7 @@
     "mua-hang:document-cancel",
     "mua-hang:document-create",
     "mua-hang:document-read",
+    "mua-hang:document-submit",
     "mua-hang:document-update",
     "mua-hang:invoice-match-read",
     "mua-hang:order-read",

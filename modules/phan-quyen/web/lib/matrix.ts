@@ -31,6 +31,8 @@ export const fromCoreRole = (d: CoreRoleDetail): RoleDetail => ({
 export const rolePath = (code: string): string => `/api/v1/roles/${encodeURIComponent(code)}`;
 /** Mã vai riêng tạo mới theo lõi: r-<slug> — chữ thường, số, gạch nối; ≤ 40 ký tự. */
 export const TENANT_KEY_RE = /^r-[a-z0-9][a-z0-9-]{0,37}$/;
+// [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — vai trò nền: vị trí do hệ thống khai sẵn (mã vitri-…), chỉ xem, Nhân bản để tạo biến thể; vai trò mặc định chung ẩn, chỉ giữ Chủ đơn vị (đóng góp)
+export const laVaiTroNen = (code: string): boolean => code.startsWith('vitri-');
 export const toTenantKey = (code: string): string => {
   const slug = code.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/^r-/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   return `r-${slug}`.slice(0, 40).replace(/-+$/, '');

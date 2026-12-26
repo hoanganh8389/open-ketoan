@@ -25,6 +25,7 @@ import { markDeprecated, runCoreAction } from '../auth/core-auth.js';
 import { tenantRoleCreateSchema, tenantRoleUpdateSchema, tenantRuleAddSchema, tenantRuleRemoveSchema } from './access.schemas.js';
 import { tenantRoleService } from './tenant-role.service.js';
 import { xacNhanMatKhau, xacNhanSuaVai } from './tenant-role.service.js'; // [2026-12-23 02:40 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM: thêm quyền nhạy cảm vào vai hỏi mật khẩu khi đơn vị bật (đóng góp)
+import { chanSuaVaiNen, vaiTroNen } from './tenant-role.service.js'; // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — vai trò nền khoá sửa, đồng bộ theo chuẩn (đóng góp)
 
 const tags = ['Vai trò của đơn vị'];
 const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
@@ -73,10 +74,16 @@ export async function tenantRoleReadRoutes(app: FastifyInstance): Promise<void> 
   r.patch('/api/v1/roles/:id', {
     preHandler: admin, schema: { tags, summary: 'Sửa vai: :id là mã ⇒ core.roles.update (label, addRules, removeRules); là số hoặc có isActive ⇒ khuôn cũ (ngừng dùng)', params: thamSo, body: thanTuDo },
     handler: async (req, reply) => {
+      if (!laSo(req.params.id) && req.body.isActive === undefined) chanSuaVaiNen(req.params.id);
       if (!laSo(req.params.id) && req.body.isActive === undefined) return runCoreAction(rolesUpdateAction, { ...(await xacNhanSuaVai(req, req.body)), key: req.params.id }, req, reply);
       markDeprecated(reply);
       return runCoreAction(roleUpdateLegacy, { ...req.body, id: req.params.id }, req, reply);
     },
+  });
+  // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — danh sách vai trò nền chuẩn (vị trí, phạm vi, ai cấp) cho HT12 và Cài đặt mua hàng (đóng góp)
+  r.get('/api/v1/roles/vai-tro-nen', {
+    preHandler: requireAuthenticated(), schema: { tags, summary: 'Vai trò nền do hệ thống khai sẵn: mã, tên, nhóm, phạm vi, ai cấp, thời hạn sửa (không kèm quyền)' },
+    handler: async () => ok(vaiTroNen().map(({ derived: _d, ...v }) => v)),
   });
   registerActions([roleCreateLegacy, roleUpdateLegacy, rolesCreateAction, rolesUpdateAction, rolesGetAction]);
 }
@@ -105,8 +112,18 @@ const roleUpdateLegacy: AnyActionDef = defineAction({
     },
 });
 
+const dongBoNen: AnyActionDef = defineAction({
+    id: 'core.role.base-sync', title: 'Cập nhật vai trò nền theo chuẩn', tags,
+    permission: 'users:write', effect: 'write', seat: 'optional', sideEffects: ['settings'], idempotency: 'natural',
+    input: z.object({}), output: anyOut,
+    expose: { http: { method: 'POST', path: '/api/v1/roles/vai-tro-nen/dong-bo' }, mcp: false, ai: 'deny' },
+    evidence: { objectType: 'tenant_role' },
+    handler: (ctx) => tenantRoleService.dongBoNenIn(ctx.data.tx, ctx.legacyAuth),
+});
+
 /** Mount qua mountActions: thêm / gỡ luật khuôn cũ (web chuyển sang PATCH addRules / removeRules ở 5d-2c-web). */
 export const tenantRoleActions: AnyActionDef[] = [
+  dongBoNen,
   defineAction({
     id: 'core.role.rule-add', title: 'Thêm luật Cho / Cấm cho vai trò của đơn vị', tags,
     permission: 'users:write', effect: 'write', sideEffects: ['settings'], idempotency: 'natural',

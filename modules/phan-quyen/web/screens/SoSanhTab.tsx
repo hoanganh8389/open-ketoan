@@ -36,7 +36,7 @@ export function SoSanhTab({ onClose }: { onClose: () => void }) {
   });
   const hieuLuc = ids.map((_, i) => ({ data: hl.data?.[i] }));
 
-  const roles = matrix.data?.roles ?? [];
+  const roles = (matrix.data?.roles ?? []).filter((r) => !r.system || r.code === 'owner'); // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — ẩn vai trò mặc định chung, giữ Chủ đơn vị (đóng góp)
   const roleByCode = useMemo(() => new Map(roles.map((r) => [r.code, r])), [roles]);
   const nhanVai = (code: string) => { const r = roleByCode.get(code); return r ? roleLabel(r) : ROLE_TEXT[code] ?? code; };
 

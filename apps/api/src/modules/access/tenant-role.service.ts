@@ -22,6 +22,7 @@ import { tenantRoleToAuthz, TENANT_ROLE_PREFIX } from '@bizcity/platform/core/au
 import { CORE_PERMISSION_META } from '@bizcity/platform/core/authz/catalog';
 import { forgetAllRoles } from '@bizcity/platform/core/security/role-assignments';
 import { verifyPassword } from '../../core/security/password.js';
+import { readFileSync } from 'node:fs';
 import type { ActionTx } from '@bizcity/platform/core/actions';
 import type { Role } from '@ketoan/contracts';
 import type { TenantRoleCreate, TenantRoleUpdate, TenantRuleAdd } from './access.schemas.js';
@@ -58,6 +59,24 @@ async function loadRole(trx: ActionTx | Db, tenantId: string, id: string, lock =
   return rows[0];
 }
 
+// [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — VAI TRÒ NỀN: các vị trí do hệ thống khai sẵn (modules/phan-quyen/vai-tro-nen.json, mã vitri-…),
+//   quyền tích sẵn theo vị trí, không sửa / không tạo tay; vai trò người dùng tạo là biến thể. Đồng bộ về chuẩn bằng một nút ở HT12 (đóng góp)
+export interface ViTriNen { code: string; label: string; group: string; scope: string; grantedBy: string; editWindow: string; modules: string[]; derived: string[] }
+// Cùng độ sâu từ src/ và dist/ như sổ quyền (ảnh chạy có chép modules/).
+const NEN_FILE = new URL('../../../../../modules/phan-quyen/vai-tro-nen.json', import.meta.url);
+let nen: ViTriNen[] | null = null;
+/** Danh sách vai trò nền theo chuẩn (đọc một lần mỗi tiến trình). */
+export function vaiTroNen(): ViTriNen[] {
+  return (nen ??= (JSON.parse(readFileSync(NEN_FILE, 'utf8')) as { items: ViTriNen[] }).items);
+}
+/** Mã dành cho vai trò nền — người dùng không tạo / sửa vai trò mang mã này. */
+export const laVaiTroNen = (code: string): boolean => code.startsWith('vitri-');
+/** Chặn sửa tên / quyền của vai trò nền (bật / tắt và gán người vẫn được). */
+export function chanSuaVaiNen(code: string): void {
+  if (laVaiTroNen(code)) throw Errors.conflict('Vai trò nền do hệ thống khai sẵn — không sửa được. Bấm Nhân bản để tạo vai trò biến thể rồi sửa bản đó');
+}
+const LY_DO_NEN = 'Cập nhật vai trò nền theo chuẩn của hệ thống';
+
 /** Quyền mà một vai trò của đơn vị cấp: nền + Cho đích danh còn áp dụng (chống leo thang, quyền cao). */
 export async function tenantRoleGrants(trx: ActionTx, tenantId: string, roleId: string): Promise<{ role: TenantRoleRow; grants: Set<string>; allow: string[] }> {
   const role = await loadRole(trx, tenantId, roleId);
@@ -79,7 +98,7 @@ export const tenantRoleService = {
              (SELECT count(*)::int FROM tenant_role_rules x WHERE x.tenant_role_id = r.id AND x.removed_at IS NULL) AS rules,
              (SELECT count(DISTINCT a.user_id)::int FROM user_role_assignments a WHERE a.tenant_role_id = r.id AND a.revoked_at IS NULL) AS holders
         FROM tenant_roles r WHERE r.tenant_id = ${auth.tenantId} ORDER BY r.created_at, r.id`.execute(db);
-    return rows.map((r) => ({ id: r.id, code: r.code, label: r.label, kind: r.kind, baseRole: r.base_role, isActive: r.is_active, version: r.version, rules: r.rules, holders: r.holders, createdAt: r.created_at }));
+    return rows.map((r) => ({ id: r.id, code: r.code, label: r.label, kind: r.kind, baseRole: r.base_role, isActive: r.is_active, version: r.version, rules: r.rules, holders: r.holders, createdAt: r.created_at, base: laVaiTroNen(r.code) }));
   },
 
   /** Một vai trò kèm luật đang áp dụng và lịch sử luật (cả luật đã gỡ). */
@@ -133,6 +152,7 @@ export const tenantRoleService = {
 
   async createIn(trx: ActionTx, auth: AuthContext, input: TenantRoleCreate) {
     if ((ROLES_SYSTEM as readonly string[]).includes(input.code)) throw Errors.validation(`Mã ${input.code} trùng vai trò hệ thống`);
+    if (laVaiTroNen(input.code)) throw Errors.validation('Mã bắt đầu bằng vitri- dành cho vai trò nền của hệ thống — đặt mã khác cho vai trò biến thể');
     if (input.kind === 'restriction' && input.baseRole) throw Errors.validation('Vai trò loại restriction chỉ để Cấm — không có vai trò nền');
     const { rows: dup } = await sql<{ id: string }>`SELECT id FROM tenant_roles WHERE tenant_id = ${auth.tenantId} AND code = ${input.code}`.execute(trx);
     if (dup.length) throw Errors.conflict(`Mã vai trò ${input.code} đã có`);
@@ -151,6 +171,7 @@ export const tenantRoleService = {
     const role = await loadRole(trx, auth.tenantId, id, true);
     if (role.version !== input.version) throw Errors.conflict(`Vai trò đã đổi (version ${role.version}, bạn gửi ${input.version}) — tải lại rồi sửa`);
     if (input.label === undefined && input.isActive === undefined) throw Errors.validation('Không có gì để sửa (label hoặc isActive)');
+    if (input.label !== undefined && input.label !== role.label) chanSuaVaiNen(role.code);
     const label = input.label ?? role.label;
     const isActive = input.isActive ?? role.is_active;
     // Bật lại vai trò: người bật phải giữ mọi quyền vai trò sẽ cấp (như khi gán).
@@ -165,6 +186,7 @@ export const tenantRoleService = {
 
   async ruleAddIn(trx: ActionTx, auth: AuthContext, roleId: string, input: TenantRuleAdd) {
     const role = await loadRole(trx, auth.tenantId, roleId, true);
+    chanSuaVaiNen(role.code);
     if (!role.is_active) throw Errors.conflict(`Vai trò ${role.code} đã vô hiệu — bật lại trước khi thêm luật`);
     if (role.kind === 'restriction' && input.effect !== 'deny') throw Errors.validation('Vai trò loại restriction chỉ nhận luật Cấm');
     if (input.effect === 'allow') {
@@ -189,7 +211,7 @@ export const tenantRoleService = {
   },
 
   async ruleRemoveIn(trx: ActionTx, auth: AuthContext, roleId: string, ruleId: string, reason: string) {
-    await loadRole(trx, auth.tenantId, roleId, true);
+    chanSuaVaiNen((await loadRole(trx, auth.tenantId, roleId, true)).code);
     const { rows } = await sql<{ id: string; permission: string; effect: string; removed_at: Date | null }>`
       SELECT id::text, permission, effect, removed_at FROM tenant_role_rules WHERE tenant_id = ${auth.tenantId} AND tenant_role_id = ${roleId} AND id = ${ruleId} FOR UPDATE`.execute(trx);
     const rule = rows[0];
@@ -202,6 +224,44 @@ export const tenantRoleService = {
       before: { ruleId, permission: rule.permission, effect: rule.effect }, after: { reason } });
     forgetAllRoles();
     return { id: ruleId, removed: true };
+  },
+
+  /**
+   * Đưa vai trò nền của đơn vị về đúng chuẩn: tạo vị trí còn thiếu (đang dùng, nền staff), tên theo chuẩn, luật Cho = quyền chuẩn
+   * (chỉ quyền có trong sổ quyền); gỡ luật Cho ngoài chuẩn. Luật Cấm giữ nguyên. Người bấm phải tự có mọi quyền sẽ cấp (chống leo thang).
+   */
+  async dongBoNenIn(trx: ActionTx, auth: AuthContext) {
+    const chuan = vaiTroNen();
+    assertHolds(auth, [...new Set(chuan.flatMap((v) => v.derived.filter((p) => isKnownPermission(p as never))))], 'vai trò nền');
+    const kq = { tao: 0, doiTen: 0, them: 0, go: 0, vaiTro: chuan.length };
+    for (const v of chuan) {
+      const { rows: co } = await sql<{ id: string; label: string }>`SELECT id::text, label FROM tenant_roles WHERE tenant_id = ${auth.tenantId} AND code = ${v.code} FOR UPDATE`.execute(trx);
+      let id = co[0]?.id;
+      if (!id) {
+        id = (await sql<{ id: string }>`INSERT INTO tenant_roles (tenant_id, code, label, kind, base_role, created_by)
+          VALUES (${auth.tenantId}, ${v.code}, ${v.label}, 'job', 'staff', ${auth.actor}) RETURNING id::text`.execute(trx)).rows[0]!.id;
+        kq.tao++;
+      } else if (co[0]!.label !== v.label) {
+        await sql`UPDATE tenant_roles SET label = ${v.label}, version = version + 1, updated_by = ${auth.actor}, updated_at = now() WHERE tenant_id = ${auth.tenantId} AND id = ${id}`.execute(trx);
+        kq.doiTen++;
+      }
+      const { rows: luat } = await sql<{ id: string; permission: string }>`
+        SELECT id::text, permission FROM tenant_role_rules WHERE tenant_id = ${auth.tenantId} AND tenant_role_id = ${id} AND effect = 'allow' AND removed_at IS NULL`.execute(trx);
+      const muon = new Set(v.derived.filter((p) => isKnownPermission(p as never)));
+      const dang = new Set(luat.map((x) => x.permission));
+      for (const p of muon) if (!dang.has(p)) {
+        await sql`INSERT INTO tenant_role_rules (tenant_id, tenant_role_id, permission, effect, note, created_by)
+          VALUES (${auth.tenantId}, ${id}, ${p}, 'allow', 'Vai trò nền', ${auth.actor})`.execute(trx);
+        kq.them++;
+      }
+      for (const x of luat) if (!muon.has(x.permission)) {
+        await sql`UPDATE tenant_role_rules SET removed_by = ${auth.actor}, removed_at = now(), remove_reason = ${LY_DO_NEN} WHERE tenant_id = ${auth.tenantId} AND id = ${x.id}`.execute(trx);
+        kq.go++;
+      }
+    }
+    await writeAudit(trx, { tenantId: auth.tenantId, actor: auth.actor, action: 'role.base_sync', objectType: 'tenant_role', objectId: 'vai-tro-nen', after: { ...kq, reason: LY_DO_NEN } });
+    forgetAllRoles();
+    return kq;
   },
 };
 

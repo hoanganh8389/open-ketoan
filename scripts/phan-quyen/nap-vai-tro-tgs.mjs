@@ -10,7 +10,7 @@
  *
  *   node scripts/phan-quyen/nap-vai-tro-tgs.mjs --api http://localhost:8088 --tenant <mã> --email <email> [--password <mk>]
  *   node scripts/phan-quyen/nap-vai-tro-tgs.mjs --api … --token <JWT> --password <mk>
- *   … --file docs/standard/phan-quyen/tgs-vi-tri.json   nạp bộ vai trò theo vị trí công việc (15 vị trí) thay cho 28 nhóm
+ *   … --file modules/phan-quyen/vai-tro-nen.json   nạp bộ vai trò theo vị trí công việc (15 vị trí) thay cho 28 nhóm
  */
 // [2026-12-25 10:05 PM Nguyễn Văn Thủy] T07-NAP — thêm --file: nạp bộ vai trò mặc định theo vị trí (tgs-vi-tri.json) cùng một đường (đóng góp)
 import fs from 'node:fs';
