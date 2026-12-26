@@ -90,7 +90,7 @@ Một tệp, mọi vị trí. Mỗi mục:
 
 ```json
 {
-  "code": "vitri_ke_toan_truong",             // mã cố định: vitri_<tên không dấu>
+  "code": "vitri_ke_toan_truong",             // mã cố định: vitri_<tên_không_dấu> — chỉ chữ thường, số, gạch dưới, ≤ 40 ký tự (chuẩn mã vai của lõi; không dùng gạch ngang)
   "label": "Kế toán trưởng",
   "group": "Kế toán",                          // nhóm hiện ở HT12
   "scope": "Toàn chi nhánh",                   // phạm vi thường giao
