@@ -34,7 +34,7 @@ export function businessDayOf(s: { company: unknown; byShop: unknown }, branchCo
     cutoff = cutoffOf(s.company, s.byShop, branchCode);
   } catch (e) {
     throw Errors.validation(`Mốc cắt ngày của cửa hàng ${branchCode}: ${(e as Error).message} — sửa ở Cấu hình hệ thống (${DAY_CUTOFF_KEYS.byShop} / ${DAY_CUTOFF_KEYS.company})`,
-      { reason: 'POS_DAY_CUTOFF_INVALID', branchCode });
+      { field: DAY_CUTOFF_KEYS.byShop, branchCode });
   }
   return { cutoff, date: businessDateAt(at, cutoff) };
 }

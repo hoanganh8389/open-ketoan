@@ -99,7 +99,8 @@ describe('L1-C18 ngày kinh doanh theo mốc cắt của cửa hàng', () => {
     expect((await put('bizcity.pos.day_cutoff_by_shop', ['CN01=25:00'], 'L1-C18 mốc sai')).status).toBeLessThan(300);
     const bad = await call(A, 'GET', '/api/v1/m/pos/bootstrap?branch=CN01');
     expect(bad.status).toBe(400);
-    expect(JSON.stringify(bad.body)).toContain('POS_DAY_CUTOFF_INVALID');
+    expect(bad.body.error.code).toBe('VALIDATION_ERROR');
+    expect(bad.body.error.message).toContain('Mốc cắt ngày của cửa hàng CN01');
     expect((await boot('CN02')).dayCutoff).toBe('04:00'); // cửa hàng khác không bị ảnh hưởng
   });
 });
