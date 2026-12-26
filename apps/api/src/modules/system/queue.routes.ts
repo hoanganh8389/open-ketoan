@@ -456,7 +456,8 @@ const mine = defineAction({
     + '`tasks` / `counts` (BL-17): việc theo ghế của người — quyền tính tại chi nhánh phải làm của từng việc (phiếu chuyển kho: duyệt xuất ở bên xuất, '
     + 'nhận hàng ở bên nhận; phiếu chuyển tiền: xác nhận đã nhận ở bên nhận), năm nhóm Cần làm / Chờ duyệt / Chờ người khác / Bị trả lại / Quá hạn; '
     + 'số đếm = số dòng, Quá hạn là bộ lọc không cộng vào tổng. `branchCodes` (cách nhau dấu phẩy) lọc theo chi nhánh; người bị giới hạn chi nhánh được ép về phạm vi.',
-  permission: 'documents:read', effect: 'read', idempotency: 'none',
+  // [2026-12-26 05:16 PM Nguyễn Văn Thủy] PHAN-QUYEN — việc của tôi mở cho mọi thành viên: việc đã lọc theo quyền của ghế (tasksOf), không đòi documents:read toàn đơn vị (Kế toán hàng hoá, Thủ kho trước bị 403) (đóng góp)
+  permission: 'catalog:read', effect: 'read', idempotency: 'none',
   input: z.object({ branchCodes: z.string().trim().max(500).optional() }),
   output: z.object({
     entries: z.array(z.object({ part: z.enum(['returned', 'drafts', 'waiting', 'toApprove', 'blocked', 'held', 'policy']), source: sourceEnum, statusRaw: z.string(), count: z.number(), amount: z.number(), oldestDays: z.number() })),

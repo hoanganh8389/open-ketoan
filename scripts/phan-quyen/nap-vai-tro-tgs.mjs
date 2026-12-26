@@ -35,10 +35,11 @@ export async function seedTgsRoles(request, groups, opts = {}) {
   const nenCo = (base) => new Set(matrix.status === 200 ? matrix.body.data.cells[`system:${base}`]?.allow ?? [] : []);
   for (const g of groups) {
     // [2026-12-26 02:18 PM Nguyễn Văn Thủy] HT12-CHUAN — tệp nền đổi derived → permissions, bỏ baseRole (đóng góp)
-    const baseHas = nenCo(g.baseRole ?? (g.permissions ? 'staff' : 'viewer'));
+    // [2026-12-26 05:16 PM Nguyễn Văn Thủy] PHAN-QUYEN — vai trò tự tạo chỉ có nền staff (vai trò hệ thống cũ đã bỏ) (đóng góp)
+    const baseHas = nenCo('staff');
     if (existing.has(g.code)) { out.skipped.push(g.code); continue; }
     const label = `${g.label} (TGS · bản nháp)`.slice(0, 120);
-    const c = await request('POST', '/api/v1/roles', { code: g.code, label, kind: 'job', baseRole: g.baseRole ?? (g.permissions ? 'staff' : 'viewer'), reason: REASON });
+    const c = await request('POST', '/api/v1/roles', { code: g.code, label, kind: 'job', baseRole: 'staff', reason: REASON });
     if (c.status !== 201) { out.failed.push({ code: g.code, step: 'create', status: c.status, error: c.body?.error?.message }); continue; }
     const { id } = c.body.data;
     let ok = true;
