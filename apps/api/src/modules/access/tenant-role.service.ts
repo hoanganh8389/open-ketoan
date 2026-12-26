@@ -262,14 +262,17 @@ export async function dongBoVaiTroNen(trx: ActionTx, tenantId: string, actor: st
         SELECT id::text, permission FROM tenant_role_rules WHERE tenant_id = ${auth.tenantId} AND tenant_role_id = ${id} AND effect = 'allow' AND removed_at IS NULL`.execute(trx);
       const muon = new Set(v.permissions.filter((p) => isKnownPermission(p as never)));
       const dang = new Set(luat.map((x) => x.permission));
-      for (const p of muon) if (!dang.has(p)) {
+      // [2026-12-26 04:33 PM Nguyễn Văn Thủy] HT12-CHUAN — thêm / gỡ luật bằng MỘT lệnh mỗi vai (trước: một lệnh mỗi quyền, ~2.400 lệnh mỗi đơn vị mới) (đóng góp)
+      const them = [...muon].filter((p) => !dang.has(p));
+      if (them.length) {
         await sql`INSERT INTO tenant_role_rules (tenant_id, tenant_role_id, permission, effect, note, created_by)
-          VALUES (${auth.tenantId}, ${id}, ${p}, 'allow', 'Vai trò nền', ${auth.actor})`.execute(trx);
-        kq.them++;
+          SELECT ${auth.tenantId}, ${id}, p, 'allow', 'Vai trò nền', ${auth.actor} FROM unnest(${them}::text[]) AS p`.execute(trx);
+        kq.them += them.length;
       }
-      for (const x of luat) if (!muon.has(x.permission)) {
-        await sql`UPDATE tenant_role_rules SET removed_by = ${auth.actor}, removed_at = now(), remove_reason = ${LY_DO_NEN} WHERE tenant_id = ${auth.tenantId} AND id = ${x.id}`.execute(trx);
-        kq.go++;
+      const go = luat.filter((x) => !muon.has(x.permission)).map((x) => x.id);
+      if (go.length) {
+        await sql`UPDATE tenant_role_rules SET removed_by = ${auth.actor}, removed_at = now(), remove_reason = ${LY_DO_NEN} WHERE tenant_id = ${auth.tenantId} AND id = ANY(${go}::bigint[])`.execute(trx);
+        kq.go += go.length;
       }
     }
     if (kq.tao || kq.doiTen || kq.them || kq.go) {
@@ -283,7 +286,7 @@ export async function dongBoVaiTroNen(trx: ActionTx, tenantId: string, actor: st
 /** Lúc API khởi động: mọi đơn vị đang hoạt động có đủ vai trò nền đúng tệp (tệp là chuẩn, không cần bấm tay). Lỗi một đơn vị không chặn khởi động. */
 export async function dongBoNenMoiDonVi(log: { warn: (o: object, m: string) => void; info: (o: object, m: string) => void }, opts: { truoc?: number } = {}): Promise<{ nen: Promise<void>; dung: () => void }> {
   // Dấu băm tệp nền lưu ở tenants.settings.vaiTroNen: đơn vị đã đúng bản tệp hiện tại thì bỏ qua (khởi động nhanh, chỉ chạy khi tệp đổi / đơn vị mới).
-  // [2026-12-26 04:23 PM Nguyễn Văn Thủy] HT12-CHUAN — đơn vị mới nhất (`truoc`, mặc định 20) đồng bộ trước khi máy chủ sẵn sàng; phần còn lại chạy nền, `dung()` khi tắt app — không chặn khởi động khi có hàng nghìn đơn vị (đóng góp)
+  // [2026-12-26 04:23 PM Nguyễn Văn Thủy] HT12-CHUAN — đơn vị mới nhất (`truoc`, mặc định 3) đồng bộ trước khi máy chủ sẵn sàng; phần còn lại chạy nền, `dung()` khi tắt app — không chặn khởi động khi có hàng nghìn đơn vị (đóng góp)
   const bam = createHash('sha256').update(JSON.stringify(vaiTroNen())).digest('hex').slice(0, 16);
   const { rows } = await sql<{ id: string }>`SELECT id::text FROM tenants WHERE coalesce(settings->>'vaiTroNen', '') <> ${bam} ORDER BY id DESC`.execute(db);
   let dungLai = false;
@@ -299,7 +302,7 @@ export async function dongBoNenMoiDonVi(log: { warn: (o: object, m: string) => v
       log.warn({ tenantId: id, err: String(e) }, 'Không đồng bộ được vai trò nền');
     }
   };
-  const n = opts.truoc ?? 20;
+  const n = opts.truoc ?? 3;
   for (const t of rows.slice(0, n)) await mot(t.id);
   const nen = (async () => { for (const t of rows.slice(n)) { if (dungLai) return; await mot(t.id); } })();
   return { nen, dung: () => { dungLai = true; } };
