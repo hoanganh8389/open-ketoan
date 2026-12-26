@@ -150,7 +150,10 @@ export const CORE_COVERED_BY_KETOAN: Readonly<Record<string, string>> = {
 };
 
 /** [2026-12-10 03:58 PM Johnny Chu - Chu Hoàng Anh] ADR-0017 — K2: migration app cần bảng của tệp lõi "chạy" (áp sau dãy app) ⇒ áp sau cùng, sau tệp lõi đó. */
-export const APP_AFTER_CORE: ReadonlySet<string> = new Set(['0229_don_vi_tai_san_vao_loi.sql']);
+// [2026-12-27 12:05 AM Johnny Chu - Chu Hoàng Anh] FIX-0277 — 0277 (HT12-CHUAN) gán lại vai chép cột valid_from_at / valid_until / amount_max do lõi 0028 / 0029 thêm ở nhóm áp sau
+//   ⇒ CSDL mới theo số thì dừng ở 0277 ("column valid_from_at does not exist"). Áp sau cùng: trong nhóm áp sau theo số tệp nên lõi 0028 / 0029 trước 0277.
+//   CSDL đã áp 0277 không đổi gì (nội dung tệp, dấu vân giữ nguyên).
+export const APP_AFTER_CORE: ReadonlySet<string> = new Set(['0229_don_vi_tai_san_vao_loi.sql', '0277_ma_vai_tro_nen_gach_duoi.sql']);
 
 /** [2026-11-29 04:01 PM Johnny Chu - Chu Hoàng Anh] S004-W1-8 (G-1) — mục bắt đầu bằng "chờ" = hoãn (không ghi sổ); còn lại = đã có bản tương đương (ghi sổ, không chạy). */
 const isWaiting = (file: string) => CORE_COVERED_BY_KETOAN[file]?.startsWith('chờ') ?? false;
