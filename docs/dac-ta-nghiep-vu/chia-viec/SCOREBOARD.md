@@ -8,7 +8,7 @@
 
 | Lane | Điểm / 100 | Xong / việc | Đang làm | Ca đạt / đỏ / mô hình / chưa chạy | Làm được ngay | Đánh giá |
 |---|---:|---:|---:|---:|---|---|
-| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **93** | 16 / 19 | 3 | 22 / 0 / 0 / 4 | — | Đang chạy |
+| [1 · hoanganh8389](lane-1-hoanganh8389.md) | **96** | 17 / 19 | 2 | 24 / 0 / 0 / 2 | — | Đang chạy |
 | [2 · H-Joyy](lane-2-h-joyy.md) | **92** | 10 / 15 | 4 | 12 / 0 / 0 / 0 | L2-02 | Đang chạy |
 | [3 · Thuy2k](lane-3-thuy2k.md) | **80,5** | 10 / 12 | 1 | 22 / 2 / 0 / 5 | — | Ghi xong nhưng ca chưa đạt: BL-18 |
 | [4 · TrongKien125](lane-4-trongkien125.md) | **52,7** | 7 / 11 | 1 | 11 / 0 / 2 / 13 | BL-16, BL-29 | Ghi xong nhưng ca chưa đạt: BL-14, BL-17, BL-01 |
@@ -19,21 +19,20 @@ Làm trước những việc ở đầu bảng.
 
 | Việc | Của lane | Đang chặn |
 |---|---:|---|
-| L1-13 | 1 | BL-07 (lane 3), BL-18 (lane 3) |
 | S047-49 | 2 | BL-27 (lane 3) |
 
 ## Lane 1 · hoanganh8389: nền dùng chung
 
-Điểm lane tính theo tỷ trọng đã giao (16% dự án); đóng góp hiện tại 14,9% dự án. Nhóm chưa có tỷ trọng không vào điểm.
+Điểm lane tính theo tỷ trọng đã giao (16% dự án); đóng góp hiện tại 15,4% dự án. Nhóm chưa có tỷ trọng không vào điểm.
 
 | Nhóm | Tỷ trọng | Điểm | Xong / việc | Ca đạt |
 |---|---|---:|---:|---:|
 | A. Phân quyền nâng cao, SoD, uỷ quyền | 5% | 100 | 6 / 6 | 5 / 5 |
 | B. Giao việc theo vai trò và phạm vi | 3% | 100 | 2 / 2 | 3 / 3 |
 | C. Vòng đời xử lý ngoại lệ | 2% | 100 | 1 / 1 | 1 / 1 |
-| D. Hợp đồng, migration, tương thích | 2% | 68 | 3 / 5 | 3 / 5 |
+| D. Hợp đồng, migration, tương thích | 2% | 84 | 4 / 5 | 4 / 5 |
 | E. Trust Framework bổ sung | 1% | 100 | 1 / 1 | 1 / 1 |
-| F. Nâng cấp OpenSilk dùng chung | 3% | 84,1 | 3 / 4 | 9 / 11 |
+| F. Nâng cấp OpenSilk dùng chung | 3% | 89,5 | 3 / 4 | 10 / 11 |
 
 | Việc | Trạng thái | Còn chờ | Ca nghiệm thu |
 |---|---|---|---|
@@ -50,9 +49,9 @@ Làm trước những việc ở đầu bảng.
 | L1-11 | ✅ | — | L1-C11 đạt |
 | BL-03 | ✅ | — | L1-C12 đạt |
 | L1-12 | ✅ | — | L1-C13 đạt |
-| L1-13 | 🟡 | — | L1-C14 chưa chạy |
+| L1-13 | ✅ | — | L1-C14 đạt |
 | L1-14 | ✅ | — | L1-C15 đạt |
-| BL-30 | 🟡 | — | L1-C18 đạt, L1-C19 đạt, L1-C20 chưa chạy, L1-C21 đạt, L1-C22 chưa chạy, L1-C23 đạt, L1-C24 đạt, L1-C25 đạt, L1-C26 đạt |
+| BL-30 | 🟡 | — | L1-C18 đạt, L1-C19 đạt, L1-C20 đạt, L1-C21 đạt, L1-C22 chưa chạy, L1-C23 đạt, L1-C24 đạt, L1-C25 đạt, L1-C26 đạt |
 | L1-15 | ✅ | — | — |
 | L1-16 | ✅ | — | L1-C16 đạt |
 | L1-17 | ✅ | — | L1-C17 đạt |
@@ -101,8 +100,8 @@ Làm trước những việc ở đầu bảng.
 | L3-01 | ✅ | — | UAT52 đạt |
 | S048-20 | ✅ | — | L3-C01 đạt |
 | BL-10 | ✅ | — | UAT53 đạt, UAT54 đạt, UAT55 đạt |
-| BL-07 | ✅ | **L1-13** (lane 1) | UAT41 đạt, UAT42 đạt |
-| BL-18 | ✅ | **L1-13** (lane 1) | UAT43 **đỏ**, UAT44 đạt, UAT45 đạt |
+| BL-07 | ✅ | — | UAT41 đạt, UAT42 đạt |
+| BL-18 | ✅ | — | UAT43 **đỏ**, UAT44 đạt, UAT45 đạt |
 | BL-25 | ✅ | — | UAT64 đạt, UAT65 đạt, UAT77 đạt, UAT78 đạt, UAT79 đạt |
 | BL-27 | ☐ | **S047-49** (lane 2), BL-19 | UAT73 chưa chạy, UAT74 chưa chạy, UAT75 chưa chạy, UAT76 chưa chạy |
 
@@ -207,12 +206,13 @@ Làm trước những việc ở đầu bảng.
 | L1-C26 | ĐẠT | apps/api/test/l1-c26-ba-viec-rieng.test.ts @ 6081fc428 | 2026-12-26 05:17 PM |
 | L1-C21 | ĐẠT | apps/api/test/bl-08-nguon-that.test.ts @ 1c223eea5 | 2026-12-26 05:39 PM |
 | L1-C19 | ĐẠT | apps/api/test/bl-08-nguon-that.test.ts @ 1c223eea5 | 2026-12-26 05:39 PM |
+| L1-C14 | ĐẠT | apps/api/test/l1-c14-noi-ca-phieu-nop.test.ts @ af76d4f0d | 2026-12-26 06:23 PM |
+| L1-C20 | ĐẠT | apps/api/test/l1-c20-qr-cho-qua-han.test.ts @ af76d4f0d | 2026-12-26 06:23 PM |
 
 ## Lịch sử
 
 | Lúc | Lane 1 | Lane 2 | Lane 3 | Lane 4 |
 |---|---:|---:|---:|---:|
-| 2026-12-26 12:35 AM | 86,9 | 90,7 | 80,5 | 50,3 |
 | 2026-12-26 12:31 PM | 88,9 | 90,7 | 80,5 | 50,3 |
 | 2026-12-26 02:01 PM | 88,9 | 90,7 | 80,5 | 50,3 |
 | 2026-12-26 02:01 PM | 88,9 | 92 | 80,5 | 50,3 |
@@ -222,3 +222,4 @@ Làm trước những việc ở đầu bảng.
 | 2026-12-26 04:14 PM | 89,9 | 92 | 80,5 | 50,3 |
 | 2026-12-26 05:18 PM | 92 | 92 | 80,5 | 52,7 |
 | 2026-12-26 05:40 PM | 93 | 92 | 80,5 | 52,7 |
+| 2026-12-26 06:23 PM | 96 | 92 | 80,5 | 52,7 |
