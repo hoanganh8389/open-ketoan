@@ -1,3 +1,4 @@
+// [2026-12-26 09:10 PM Johnny Chu - Chu Hoàng Anh] BL-08-C19 — L1-C19 theo ca (chủ chốt Q-BL08-1 (a): quầy = ca)
 // [2026-12-26 08:05 PM Johnny Chu - Chu Hoàng Anh] BL-08-NOI — UAT21 qua API + CSDL thật, chi tiết ca × hình thức; L1-C21 trên nghĩa vụ lõi pos.close-day (làm thay lane 4 theo lệnh chủ 26/12)
 /**
  * BL-08 (FR21 / UAT21) chạy đúng đường thật: mở ca → bán (tiền mặt, chia tiền mặt + chuyển khoản) → chốt ca bằng API máy bán; tiền theo hình
@@ -6,7 +7,8 @@
  *   CN02  một đơn 330.000 tiền mặt                                                            ⇒ đã gửi, TM 330.000
  *   CN03  ca cuối 40 ngày trước (đặt thẳng vào bảng: API không mở ca lùi ngày), hôm nay im lặng ⇒ chưa gửi, "Chưa nhận" (null), không 0
  *   CN04  hai ca không bán: đếm két thừa 200.000, rồi thiếu 200.000                            ⇒ đã gửi; L1-C21 hai phát hiện riêng
- * L1-C21: quầy = ca, vì POS chỉ cho một ca mở mỗi chi nhánh (NT-BH-007 Q3, đã chốt); nhiều quầy cùng mở là câu Q-BL08-1 chờ chủ
+ *   CN05  100 ca trong ngày: 99 ca đã chốt khớp két, ca thứ 100 còn mở                         ⇒ L1-C19 ba kết quả tách nhau
+ * L1-C19 / L1-C21: quầy = ca. POS chỉ cho một ca mở mỗi chi nhánh (NT-BH-007 Q3); chủ chốt Q-BL08-1 (a) ngày 26/12: giữ như vậy
  * (docs/dac-ta-nghiep-vu/chia-viec/lane-4-trongkien125.md). Nghĩa vụ là của module POS (modules/pos/api/dong-ngay.ts), không khai mẫu.
  */
 import path from 'node:path';
@@ -34,7 +36,7 @@ type Shop = { code: string; status: string; revenue: number | null; closedShifts
 type Bang = { expected: number; sent: number; missingCount: number; missing: { code: string }[]; revenue: number; byPayment: Amt[]; stores: Shop[] };
 type R = { status: number; body: { data?: unknown; error?: { code?: string; details?: Record<string, unknown> } } };
 
-let C: TestCtx; let tenant = ''; let seq = 0;
+let C: TestCtx; let tenant = ''; let seq = 0; let roleCht = ''; let userCht = '';
 const bid: Record<string, string> = {};
 const tok: Record<string, string> = {};
 const ok = <T>(r: R): T => { expect(r.status, JSON.stringify(r.body).slice(0, 600)).toBeLessThan(300); return r.body.data as T; };
@@ -75,9 +77,9 @@ beforeAll(async () => {
   tenant = (await sql<{ id: string }>`SELECT id::text AS id FROM tenants WHERE code = ${C.tenantCode}`.execute(db)).rows[0]!.id;
   await runModuleMigrations('pos', path.join(POS, 'migrations'), { reads: READS });
   await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:bl-08-nguon-that', trx as never); });
-  for (const code of ['CN02', 'CN03', 'CN04']) ok(await call(C, 'POST', '/api/v1/branches', { code, name: `Cửa hàng ${code}` }) as R);
+  for (const code of ['CN02', 'CN03', 'CN04', 'CN05']) ok(await call(C, 'POST', '/api/v1/branches', { code, name: `Cửa hàng ${code}` }) as R);
   for (const b of ok<{ id: string; code: string }[]>(await call(C, 'GET', '/api/v1/branches') as R)) bid[b.code] = String(b.id);
-  for (const code of ['CN01', 'CN02', 'CN03', 'CN04']) {
+  for (const code of ['CN01', 'CN02', 'CN03', 'CN04', 'CN05']) {
     const w = await call(C, 'POST', '/api/v1/warehouses', { code: `${code}-K1`, branchCode: code, name: `Kho ${code}`, isDefault: true });
     expect([201, 200, 409]).toContain(w.status);
   }
@@ -115,6 +117,7 @@ describe('BL-08 nguồn thật — độ đủ dữ liệu ca × hình thức (U
     expect(tien(s.CN02!.byPayment)).toBe('TM=330000');
     expect(s.CN04).toMatchObject({ status: 'sent', closedShifts: 2, revenue: 0, byPayment: [] });
     expect(tien(r.byPayment)).toBe('TM=760000,CK=230000');
+    expect(s.CN05).toBeUndefined(); // chưa từng mở ca ⇒ chưa phải gửi
     expect(r.byPayment.reduce((a, m) => a + m.amount, 0)).toBe(r.revenue);
   });
 
@@ -136,6 +139,7 @@ describe('BL-08 nguồn thật — độ đủ dữ liệu ca × hình thức (U
     for (const permission of ['pos:close-day', 'pos:report']) expect((await call(C, 'POST', `/api/v1/roles/${role.id}/rules`, { permission, effect: 'allow', reason: 'BL-08-NOI (thử)' })).status).toBe(201);
     const u = ok<{ id: string }>(await call(C, 'POST', '/api/v1/users', { email: 'cht@bl-08.local', fullName: 'cht', role: 'staff', password: MK }) as R);
     expect((await call(C, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: role.id, scopeType: 'branch', scopeId: bid.CN04, reason: 'BL-08-NOI (thử)' })).status).toBe(201);
+    roleCht = role.id; userCht = u.id;
     tok.cht = (await C.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: C.tenantCode, email: 'cht@bl-08.local', password: MK } })).json().data.token;
     ok(await call(C, 'POST', '/api/v1/workspace/duties/sync', { businessDate: D }) as R);
     const id = await dutyAt('CN04');
@@ -149,4 +153,39 @@ describe('BL-08 nguồn thật — độ đủ dữ liệu ca × hình thức (U
     // cùng ngày, mức cửa hàng ở bảng độ đủ vẫn là "đã gửi" — độ đủ nguồn và kết quả kiểm là hai con số riêng
     expect((await bang('&branches=CN04')).stores[0]).toMatchObject({ status: 'sent', closedShifts: 2 });
   });
+  it('L1-C19 · ba kết quả tách nhau: CN05 có 99 ca khớp, ca thứ 100 chưa gửi ⇒ nguồn ca "chưa đủ" (99/100), phần đã nhận không có chênh, đóng ngày bị chặn và nêu đúng ca còn thiếu', async () => {
+    for (let i = 0; i < 99; i++) await caThat('CN05');
+    const mo = await call(C, 'POST', `${M}/shifts/open`, { openingCash: 1_000_000, branchCode: 'CN05' }) as R;
+    expect(mo.status, JSON.stringify(mo.body)).toBe(201);
+    const thieu = (mo.body.data as { id: string }).id;
+    // bảng độ đủ: CN05 đã có ca chốt trong ngày, còn một ca mở
+    expect((await bang('&branches=CN05')).stores[0]).toMatchObject({ code: 'CN05', closedShifts: 99, openShifts: 1 });
+    // cửa hàng trưởng CN04 (ca L1-C21) nhận thêm ghế CN05; cùng chỗ hở HT12 như ba-g3-1: thêm mục đích `approve` để thấy đúng lý do từ chối ký
+    expect((await call(C, 'POST', `/api/v1/users/${userCht}/roles`, { tenantRoleId: roleCht, scopeType: 'branch', scopeId: bid.CN05, reason: 'BL-08-C19 (thử)' })).status).toBe(201);
+    await db.transaction().execute(async (trx) => {
+      await sql`SET LOCAL ROLE NONE`.execute(trx);
+      await sql`INSERT INTO user_role_assignments (tenant_id, user_id, tenant_role_id, scope_type, scope_id, purpose, valid_from, reason, granted_by)
+        SELECT tenant_id, user_id, tenant_role_id, scope_type, scope_id, 'approve', valid_from, 'BL-08-C19 (thử): mục đích ký', granted_by
+          FROM user_role_assignments WHERE tenant_id = ${tenant} AND user_id = ${userCht} AND purpose = 'operate' AND scope_id = ${bid.CN05!} AND revoked_at IS NULL`.execute(trx);
+    });
+    ok(await call(C, 'POST', '/api/v1/workspace/duties/sync', { businessDate: D }) as R);
+    const id = await dutyAt('CN05');
+    expect(id).not.toBe('');
+    const seat = await seatOf('cht', 'CN05');
+    const run = ok<{ run: { revision: number; check: { result: string; findings: { code: string; refs: string[]; data: { shiftId?: string } }[]; sources: { key: string; state: string; expected: number; actual: number }[] } } }>(
+      await as('cht', 'POST', `/api/v1/workspace/duties/${id}/check`, { seat })).run;
+    // 1) độ đủ nguồn: chưa đủ, nêu số
+    expect(run.check.sources.find((x) => x.key === 'pos.shifts')).toMatchObject({ state: 'missing', expected: 100, actual: 99 });
+    // 2) kết quả kiểm phần đã nhận: không có chênh két nào; kết quả là "chờ", không phải "lệch"
+    expect(run.check.findings.filter((f) => f.code === 'POS-CASH-DIFF')).toEqual([]);
+    expect(run.check.result).toBe('pending');
+    // 3) quyết định: không ký được, lý do nêu đúng ca còn thiếu
+    const open = run.check.findings.filter((f) => f.code === 'POS-SHIFT-OPEN');
+    expect(open).toHaveLength(1);
+    expect(open[0]!.data.shiftId).toBe(thieu);
+    expect(open[0]!.refs).toEqual([`pos.shift:${thieu}`]);
+    const ky = await as('cht', 'POST', `/api/v1/workspace/duties/${id}/sign`, { seat, revision: run.revision });
+    expect(ky.status, JSON.stringify(ky.body).slice(0, 600)).toBe(409);
+    expect(ky.body.error?.details?.findings).toEqual(expect.arrayContaining(['POS-SHIFT-OPEN']));
+  }, 180_000);
 });
