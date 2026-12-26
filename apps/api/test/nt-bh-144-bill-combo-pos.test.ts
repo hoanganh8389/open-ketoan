@@ -63,7 +63,8 @@ describe.skipIf(!HAS)('NT-BH-144 — máy bán: bill combo + bản chụp đơn'
     expect(ev.status, JSON.stringify(ev.body)).toBe(200);
     const a = ev.body.data.applied[0];
     expect(a.ruleContract).toBe('sale.promo.combo@2');
-    expect(a.explain).toBe('Combo Bí đỏ + thịt 500 g × 1: −40.000');
+    // [2026-12-26 10:53 AM Võ Hoàng] NGHIEM-THU — NT-BH-144 chốt 26/12: diễn giải in tên bộ như khai, không thêm chữ "Combo" phía trước (đóng góp)
+    expect(a.explain).toBe('Bí đỏ + thịt 500 g × 1: −40.000');
     bundles = a.result.detail.bundles;
     expect(bundles).toMatchObject([{ code: 'BO-BI-THIT', name: 'Bí đỏ + thịt 500 g', times: 1, lines: [{ lineKey: 'bi', qty: 1 }, { lineKey: 'thit', qty: 500 }] }]);
     expect(ev.body.data.discounts.map((d: { lineKey: string; amount: number }) => [d.lineKey, d.amount])).toEqual([['bi', 10_000], ['thit', 30_000]]);
