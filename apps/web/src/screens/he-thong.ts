@@ -142,9 +142,10 @@ export const heThong: AreaFile = {
       },
     },
     {
+      // [2026-12-26 02:42 PM Nguyễn Văn Thủy] HT12-CHUAN — màn quản trị / tài liệu kỹ thuật không hiện cho mọi thành viên (đóng góp)
       id: 'thu-vien.kho', code: 'HT14', name: 'Kho thư viện', i18nKey: 'thu-vien:menu.kho_thu_vien', kind: 'document', area: 'he-thong', section: 'Thiết lập', order: 314, module: 'thu-vien', path: '/app/thu-vien/kho', status: 'active',
       actions: {
-        read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
+        read: { permission: 'catalog:write', label: 'Xem', kind: 'read' },
       },
     },
     {
@@ -254,8 +255,9 @@ export const heThong: AreaFile = {
       },
     },
     {
+      // [2026-12-26 02:42 PM Nguyễn Văn Thủy] HT12-CHUAN — màn quản trị / tài liệu kỹ thuật không hiện cho mọi thành viên (đóng góp)
       id: 'he-thong.tai-lieu-thiet-ke-du-lieu-mua-hang', code: 'MH13', name: 'Tài liệu thiết kế dữ liệu mua hàng', menuKey: 'mh-csdl', kind: 'document', area: 'he-thong', section: 'Tài liệu', order: 506, module: 'he-thong', path: '/mua-hang/csdl', status: 'exception',
-      actions: {},
+      actions: { read: { permission: 'settings:write', label: 'Xem', kind: 'read' } },
     },
     {
       id: 'he-thong.cn-tich-hop-thu-api', code: 'API01', name: 'Thử API', menuKey: 'api-thu-api', kind: 'utility', area: 'he-thong', section: 'API', order: 600, module: 'he-thong', path: '/tich-hop/thu-api', status: 'active',
