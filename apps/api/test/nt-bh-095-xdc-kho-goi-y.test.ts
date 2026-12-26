@@ -46,7 +46,10 @@ describe.skipIf(!HAS)('NT-BH-095 — xuất điều chỉnh: ô kho gợi ý the
     await wh('CN02-K1', 'CN02', { isDefault: true });
     await wh('CN02-KKM', 'CN02', { isPromo: true, typeCode: 'KKM' });
     await wh('CN03-K1', 'CN03');
-    await wh('CN03-AKM', 'CN03', { isPromo: true, typeCode: 'KKM' });
+    // [2026-12-26 10:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-149: DM12 không còn cho lưu chi nhánh 2 kho đang dùng mà không có kho mặc định → dữ liệu cũ dựng thẳng (đóng góp)
+    await sql`INSERT INTO warehouses (tenant_id, code, branch_id, name, type_code, is_promo)
+               SELECT b.tenant_id, 'CN03-AKM', b.id, 'CN03-AKM', 'KKM', true FROM branches b JOIN tenants t ON t.id = b.tenant_id
+                WHERE t.code = ${ctx.tenantCode} AND b.code = 'CN03'`.execute(db);
     await wh('CN04-K1', 'CN04');
   });
   afterAll(async () => {
