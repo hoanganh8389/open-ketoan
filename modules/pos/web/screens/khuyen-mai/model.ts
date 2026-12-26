@@ -113,10 +113,15 @@ export function emptyForm(kind: PromoKind, today: string): Form {
   };
 }
 
-/** Số người gõ: bỏ dấu chấm / phẩy phân cách nghìn; trống → undefined. */
+/**
+ * Số người gõ kiểu Việt: dấu phẩy thập phân, dấu chấm phân cách nghìn ("1.000.000", "2,5", "12.500,5"); trống → undefined; sai → NaN.
+ * Không có dấu phẩy thì dấu chấm chỉ là phân cách nghìn khi đúng nhóm 3 số ("1.000", "1.000.000"); còn lại là thập phân
+ * ("0.5", "1.5", "12.5" — dán từ Excel tiếng Anh) — trước đây "0.5" thành 5.
+ */
 export const num = (s: string): number | undefined => {
-  const t = String(s ?? '').trim().replace(/[.\s]/g, '').replace(',', '.');
+  let t = String(s ?? '').trim().replace(/\s/g, '');
   if (!t) return undefined;
+  if (t.includes(',') || /^[-+]?[1-9]\d{0,2}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
   const n = Number(t);
   return Number.isFinite(n) ? n : NaN;
 };

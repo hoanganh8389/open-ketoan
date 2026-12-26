@@ -412,7 +412,8 @@ export function splitReason(r: string): { name: string; description: string } {
 
 const s = (v: unknown) => (v === undefined || v === null ? '' : String(v));
 // NT-BH-143/144: số lẻ đưa lại ô form theo cách gõ của màn (dấu phẩy thập phân) — `num` coi dấu chấm là phân cách nghìn ("0.5" → 5).
-const so = (v: unknown) => (typeof v === 'number' ? String(v).replace('.', ',') : s(v));
+// Mở lại chương trình: mọi ô số của mọi loại đi qua `so` (không chỉ ô combo) — 0.5 → "0,5", 12.5 → "12,5", 1000000 → "1000000"; chuỗi giữ nguyên.
+export const so = (v: unknown) => (typeof v === 'number' ? String(v).replace('.', ',') : s(v));
 /**
  * Chương trình đã có (khuôn + params) → form kiểu cũ. Khuôn / nội dung form kiểu cũ không biểu diễn được (bậc khác loại, mua any / all…) → null:
  * NT-BH-096 — không mở form nào (KmForm đã bỏ), chương trình ẩn khỏi danh sách BH18 (`hienTrenBh18`).
@@ -451,73 +452,73 @@ export function oldFromParams(contract: string, p: Params, meta: { key: string; 
   const types = (cond.orderTypes as string[] | undefined) ?? ['retail', 'wholesale', 'so'];
   Object.assign(f, {
     key: meta.key, name: nd.name, description: nd.description, allowStack: p.exclusive !== true,
-    dateOn: Boolean(p.validFrom || p.validTo), validFrom: s(p.validFrom) || meta.today, validTo: s(p.validTo),
-    timeOn: Boolean(cond.timeFrom || cond.timeTo), timeFrom: s(cond.timeFrom), timeTo: s(cond.timeTo),
+    dateOn: Boolean(p.validFrom || p.validTo), validFrom: so(p.validFrom) || meta.today, validTo: so(p.validTo),
+    timeOn: Boolean(cond.timeFrom || cond.timeTo), timeFrom: so(cond.timeFrom), timeTo: so(cond.timeTo),
     weekdaysOn: Boolean((cond.weekdays as number[] | undefined)?.length), weekdays: (cond.weekdays as number[] | undefined) ?? [],
     retail: types.includes('retail'), wholesale: types.includes('wholesale'), so: types.includes('so'),
     ...channelForm(cond),
-    minOrderTotal: s(cond.minOrderAmount ?? 0), maxUsage: s(meta.quota?.perBranch ?? 0), perCustomer: s(meta.quota?.perCustomer ?? ''),
+    minOrderTotal: so(cond.minOrderAmount ?? 0), maxUsage: so(meta.quota?.perBranch ?? 0), perCustomer: so(meta.quota?.perCustomer ?? ''),
     memberLevels: ((cond.memberLevels as string[] | undefined) ?? []).join(', '),
     birthday: cond.birthdayMonth ? 'month' : ((cond.birthdayScope as OldForm['birthday'] | undefined) ?? ''),
     branchCodes: meta.branchCodes ?? [], scopeMode: scope.groupCodes?.length ? 'group' : 'all', groupCodes: scope.groupCodes ?? [],
-    priority: Number(p.priority ?? 0), legalCapPct: s(p.legalCapPct),
+    priority: Number(p.priority ?? 0), legalCapPct: so(p.legalCapPct),
     effectiveFrom: meta.effectiveFrom ?? meta.today,
   });
-  const unitOf = (l: Record<string, unknown>) => { const u = l.unit as { name?: string; ratio?: number } | undefined; return { unitName: s(u?.name), unitRatio: u?.ratio && u.ratio !== 1 ? s(u.ratio) : '' }; };
+  const unitOf = (l: Record<string, unknown>) => { const u = l.unit as { name?: string; ratio?: number } | undefined; return { unitName: so(u?.name), unitRatio: u?.ratio && u.ratio !== 1 ? so(u.ratio) : '' }; };
   const pad = <T,>(rows: T[], mk: () => T) => (rows.length ? rows : [mk()]);
   if (type === 'ck') {
     f.ckRows = pad(lines.flatMap((l) => {
       const ts = (l.tiers as Record<string, unknown>[] | undefined) ?? [{ ...l, min: 1 }];
-      return ts.map((t) => ({ sku: s(l.sku), ...unitOf(l), ...hsdOf(l.lotFilter as Record<string, unknown> | undefined), fromQty: s(t.min ?? 1), pct: s(t.pct), amount: s(t.amountPerUnit), maxDiscount: s(t.maxDiscount ?? (l.tiers ? '' : l.maxDiscount)) }));
+      return ts.map((t) => ({ sku: so(l.sku), ...unitOf(l), ...hsdOf(l.lotFilter as Record<string, unknown> | undefined), fromQty: so(t.min ?? 1), pct: so(t.pct), amount: so(t.amountPerUnit), maxDiscount: so(t.maxDiscount ?? (l.tiers ? '' : l.maxDiscount)) }));
     }), emptyCk);
   }
   if (type === 'fixed' || type === 'batch') {
     f.fixedRows = pad(lines.flatMap((l) => {
       const ts = (l.tiers as Record<string, unknown>[] | undefined) ?? [{ ...l, min: 1 }];
-      return ts.map((t) => ({ sku: s(l.sku), ...unitOf(l), ...hsdOf(l.lotFilter as Record<string, unknown> | undefined), fromQty: s(t.min ?? 1), price: s(t.unitPrice) }));
+      return ts.map((t) => ({ sku: so(l.sku), ...unitOf(l), ...hsdOf(l.lotFilter as Record<string, unknown> | undefined), fromQty: so(t.min ?? 1), price: so(t.unitPrice) }));
     }), emptyFixed);
   }
   if (type === 'bxgy') {
     // NT-BH-067 (F1): mã mua có lọc lô → ô Lọc HSD / lô của dòng.
     type Item = { sku: string; qty?: number; lotFilter?: Record<string, unknown> };
     const b = (p.buy ?? {}) as { items?: Item[] }, g = (p.get ?? {}) as { options?: { sku: string; qty: number }[] };
-    const buyRow = (x: Item): QtyRow => ({ ...emptyUnit(), sku: x.sku, qty: s(x.qty ?? 1), ...(x.lotFilter ? hsdOf(x.lotFilter) : {}) });
+    const buyRow = (x: Item): QtyRow => ({ ...emptyUnit(), sku: x.sku, qty: so(x.qty ?? 1), ...(x.lotFilter ? hsdOf(x.lotFilter) : {}) });
     f.buyRows = pad((b.items ?? []).map(buyRow), emptyQty);
-    f.giftRows = pad((g.options ?? []).map((x) => ({ ...emptyUnit(), sku: x.sku, qty: s(x.qty) })), emptyQty);
+    f.giftRows = pad((g.options ?? []).map((x) => ({ ...emptyUnit(), sku: x.sku, qty: so(x.qty) })), emptyQty);
     // NT-BH-063: combo 2.. (combos[0] trùng buy / get)
     const combos = (Array.isArray(p.combos) ? p.combos : []) as { buy?: { items?: Item[] }; get?: { options?: { sku: string; qty: number }[] } }[];
     f.moreCombos = combos.slice(1).map((c) => ({
       buyRows: pad((c.buy?.items ?? []).map(buyRow), emptyQty),
-      giftRows: pad((c.get?.options ?? []).map((x) => ({ ...emptyUnit(), sku: x.sku, qty: s(x.qty) })), emptyQty),
+      giftRows: pad((c.get?.options ?? []).map((x) => ({ ...emptyUnit(), sku: x.sku, qty: so(x.qty) })), emptyQty),
     }));
   }
   if (type === 'voucher') {
     const t = ((p.tiers ?? []) as Record<string, unknown>[])[0] ?? {};
     Object.assign(f, {
-      vcCodes: ((cond.couponCodes as string[] | undefined) ?? []).join(', '), vcType: t.pct != null ? 'percent' : 'fixed', vcValue: s(t.pct ?? t.amount),
-      vcMax: s(t.maxDiscount), vcMinOrder: s(t.minOrder ?? ''), vcPerCustomer: s(meta.quota?.perCustomer ?? ''),
+      vcCodes: ((cond.couponCodes as string[] | undefined) ?? []).join(', '), vcType: t.pct != null ? 'percent' : 'fixed', vcValue: so(t.pct ?? t.amount),
+      vcMax: so(t.maxDiscount), vcMinOrder: so(t.minOrder ?? ''), vcPerCustomer: so(meta.quota?.perCustomer ?? ''),
     });
   }
   if (type === 'pool') {
     f.poolRows = pad(((p.skus ?? []) as string[]).map((x) => ({ ...emptyUnit(), sku: x })), emptyUnit);
-    f.poolTiers = pad(((p.qtyTiers ?? []) as { min: number; pct?: number; amountPerUnit?: number }[]).map((t) => ({ minQty: so(t.min), pct: so(t.pct), amount: s(t.amountPerUnit) })), () => ({ minQty: '', pct: '', amount: '' }));
+    f.poolTiers = pad(((p.qtyTiers ?? []) as { min: number; pct?: number; amountPerUnit?: number }[]).map((t) => ({ minQty: so(t.min), pct: so(t.pct), amount: so(t.amountPerUnit) })), () => ({ minQty: '', pct: '', amount: '' }));
     // @2: một mức combo `combo { minDistinct, pct }`; @3: comboTiers.
     const cb = p.combo as { minDistinct?: number; pct?: number } | undefined;
     const cts = (Array.isArray(p.comboTiers) ? p.comboTiers : cb ? [cb] : []) as { minDistinct?: number; pct?: number; amountPerUnit?: number }[];
-    f.poolComboTiers = pad(cts.map((t) => ({ minDistinct: s(t.minDistinct), pct: so(t.pct), amount: s(t.amountPerUnit) })), () => ({ minDistinct: '2', pct: '', amount: '' }));
+    f.poolComboTiers = pad(cts.map((t) => ({ minDistinct: so(t.minDistinct), pct: so(t.pct), amount: so(t.amountPerUnit) })), () => ({ minDistinct: '2', pct: '', amount: '' }));
     f.poolOnly = p.only === 'qty' || p.only === 'combo' ? p.only : '';
   }
   if (type === 'combo_fixed') {
     type Item = { sku: string; qty: number; unit?: { name: string; ratio: number } };
     const bs = (p.bundles ?? []) as { code: string; name: string; price: number; maxTimes?: number; items: Item[] }[];
-    f.bundles = bs.map((b) => ({ code: s(b.code), name: s(b.name), price: s(b.price), maxTimes: s(b.maxTimes),
-      rows: pad(b.items.map((x) => ({ sku: x.sku, unitName: s(x.unit?.name), unitRatio: so(x.unit?.ratio), qty: so(x.qty) })), emptyQty) }));
+    f.bundles = bs.map((b) => ({ code: so(b.code), name: so(b.name), price: so(b.price), maxTimes: so(b.maxTimes),
+      rows: pad(b.items.map((x) => ({ sku: x.sku, unitName: so(x.unit?.name), unitRatio: so(x.unit?.ratio), qty: so(x.qty) })), emptyQty) }));
   }
   if (type === 'order_gift') {
     const t = ((p.tiers ?? []) as { minOrder: number; gifts: { sku: string; qty: number }[] }[])[0]!;
-    f.minOrderTotal = s(t.minOrder);
+    f.minOrderTotal = so(t.minOrder);
     f.orderHsd = hsdOf(p.lotFilter as Record<string, unknown> | undefined);
-    f.giftRows = pad(t.gifts.map((x) => ({ ...emptyUnit(), sku: x.sku, qty: s(x.qty) })), emptyQty);
+    f.giftRows = pad(t.gifts.map((x) => ({ ...emptyUnit(), sku: x.sku, qty: so(x.qty) })), emptyQty);
   }
   // NT-BH-133: thông tin khách bắt buộc.
   const rc = Array.isArray(p.requireCustomer) ? KHACH_FIELDS.filter((x) => (p.requireCustomer as unknown[]).includes(x)) : [];
@@ -537,7 +538,7 @@ export function oldFromParams(contract: string, p: Params, meta: { key: string; 
   f.bundles = f.bundles.map((b) => ({ ...b, rows: mark(b.rows, ni) }));
   if (type === 'lowest') {
     f.lowRows = pad(((p.skus ?? []) as string[]).map((x) => ({ ...emptyUnit(), sku: x })), emptyUnit);
-    f.lowRequired = s(p.buyQty); f.lowGift = s(p.freeQty ?? 1);
+    f.lowRequired = so(p.buyQty); f.lowGift = so(p.freeQty ?? 1);
   }
   return f;
 }
