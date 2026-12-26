@@ -50,6 +50,16 @@ export function filterMenu(menu: MenuItem[], can: (permission: string) => boolea
     .filter((m) => !m.children || m.children.length > 0);
 }
 
+// [2026-12-25 10:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-147: bỏ màn có công tắc tính năng đang tắt (đóng góp)
+/** Bỏ các mục có đường dẫn trong `tat` (màn có công tắc tính năng đang tắt); nhóm cha rỗng thì bỏ luôn. */
+export function boManTat(menu: MenuItem[], tat: ReadonlySet<string>): MenuItem[] {
+  if (!tat.size) return menu;
+  return menu
+    .filter((m) => !m.path || !tat.has(m.path))
+    .map((m) => (m.children ? { ...m, children: boManTat(m.children, tat) } : m))
+    .filter((m) => !m.children || m.children.length > 0);
+}
+
 /** Gộp mục menu của add-in vào nhóm cha (mặc định Hệ thống). */
 export function mergeAddInMenu(core: MenuItem[], addins: AddInManifestDto[]): MenuItem[] {
   const menu = core.map((m) => ({ ...m, children: m.children ? [...m.children] : undefined }));

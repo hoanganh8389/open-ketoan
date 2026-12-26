@@ -147,7 +147,8 @@ export function CaiDatPage() {
     },
     onSuccess: () => Promise.all([
       qc.invalidateQueries({ queryKey: ['pos-admin', 'settings'] }), qc.invalidateQueries({ queryKey: ['posting-modes'] }),
-      qc.invalidateQueries({ queryKey: ['setting', PB_BLOCK] }),
+      // [2026-12-25 10:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-147: làm mới mọi khoá đệm ['setting', …] — menu / ô tìm màn đọc công tắc Đơn online ở đó (BH30 ẩn / hiện ngay) (đóng góp)
+      qc.invalidateQueries({ queryKey: ['setting'] }),
     ]),
   });
 

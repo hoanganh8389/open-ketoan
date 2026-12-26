@@ -9,6 +9,8 @@
  * - Đoạn hội thoại khách ↔ page (chữ + ảnh) bot gửi kèm làm căn cứ; ảnh giữ bản sao (link Facebook hết hạn).
  * Đơn online không phải chứng từ: không ghi sổ, không giữ tồn (bot đặt quá tồn vẫn nhận — thu ngân xử lý lúc Hoàn tất).
  */
+// [2026-12-25 09:15 AM Võ Hoàng] NGHIEM-THU — NT-BH-145 / 146 / 147: mốc đã xem + phản hồi của khách, shop chỉ sửa đơn Mới / Đã xác nhận; fanpage + nhân viên trực page;
+//   hàng đợi Chờ chia (branch_code rỗng) + chia / chuyển cửa hàng (đóng góp)
 // [2026-12-21 04:55 PM Võ Hoàng] NGHIEM-THU — NT-BH-134: xuất SELECT / toOnline / Row cho màn BH30 xem đơn online mọi cửa hàng (đóng góp)
 // [2026-12-10 Võ Hoàng] NGHIEM-THU — NT-BH-109 (chốt 10/12): dịch vụ đơn online — vòng đời, nhật ký, hội thoại, khiếu nại, yêu cầu (đóng góp)
 import { createHash } from 'node:crypto';
@@ -28,6 +30,14 @@ export const CANCEL_KINDS = ['customer', 'bom', 'shop'] as const;
 export type CancelKind = (typeof CANCEL_KINDS)[number];
 export const COMPLAINT_KINDS = ['wrong_item', 'missing', 'damaged', 'late', 'attitude', 'other'] as const;
 export const COMPLAINT_STATUSES = ['new', 'processing', 'resolved'] as const;
+/** Chờ chia (NT-BH-147): đơn chưa thuộc cửa hàng nào — `branch_code` rỗng. */
+export const WAITING_BRANCH = '';
+/**
+ * Việc phía khách (bot) tính là phản hồi cần shop xem (NT-BH-145): sửa thông tin / hàng, huỷ, xin sửa / huỷ lúc đang giao, khiếu nại, nhắn thêm,
+ * gửi thêm hội thoại, báo chuyển khoản. Lúc lập đơn không tính (đơn Mới đã có số riêng).
+ */
+export const FEEDBACK_KINDS = ['updated', 'lines_changed', 'cancelled', 'request', 'complaint', 'note', 'messages', 'payment_notice'] as const;
+const FEEDBACK_SQL = sql.join(FEEDBACK_KINDS.map((k) => sql`${k}`));
 export const STATUS_LABEL: Record<OnlineStatus, string> = { new: 'Mới', confirmed: 'Đã xác nhận', shipping: 'Đang giao', done: 'Hoàn tất', cancelled: 'Đã huỷ' };
 export const CANCEL_LABEL: Record<CancelKind, string> = { customer: 'Khách huỷ', bom: 'Khách bom hàng', shop: 'Shop huỷ' };
 
@@ -74,6 +84,9 @@ export const onlineCreateSchema = z.object({
   lines: z.array(onlineLineSchema).min(1, 'Đơn chưa có hàng').max(200),
   /** Đoạn hội thoại khách ↔ page làm căn cứ (chữ + ảnh). */
   messages: z.array(messageSchema).max(300).default([]),
+  /** NT-BH-146: fanpage + nhân viên trực page đã chốt đơn (bot gửi, không bắt buộc). */
+  pageName: z.string().trim().max(100).optional(),
+  agentName: z.string().trim().max(100).optional(),
 });
 export type OnlineCreate = z.infer<typeof onlineCreateSchema>;
 
@@ -112,6 +125,14 @@ export type OnlineOrder = {
   openRequests: number; openComplaints: number;
   /** NT-BH-114: giờ hẹn lại với khách + ghi chú (trống = chưa hẹn). */
   appointmentAt: string | null; appointmentNote: string | null;
+  /** NT-BH-145: số việc phía khách chưa xem + việc mới nhất (loại, lúc). */
+  unseen: number; lastFeedbackKind: string | null; lastFeedbackAt: string | null;
+  /** NT-BH-146: fanpage + nhân viên trực page. */
+  pageName: string | null; agentName: string | null;
+  /** NT-BH-147: Chờ chia (chưa thuộc cửa hàng nào), cửa hàng bot báo giá, lần chia gần nhất. */
+  waiting: boolean; quoteBranch: string | null; assignedAt: string | null; assignedByName: string | null;
+  /** NT-BH-148: đơn tự chia theo cửa hàng bot gửi (công tắc Tự động chia đang bật); Chờ chia mà bot chưa chọn được cửa hàng hợp lệ. */
+  assignedAuto: boolean; noBranch: boolean;
 };
 
 export type Row = {
@@ -121,6 +142,9 @@ export type Row = {
   payment_notice: Record<string, unknown> | null; created_by: string; created_by_name: string | null; created_at: Date | string;
   bom_count?: string | number | null; open_requests?: string | number | null; open_complaints?: string | number | null;
   appointment_at?: Date | string | null; appointment_note?: string | null;
+  unseen?: string | number | null; last_feedback_kind?: string | null; last_feedback_at?: Date | string | null;
+  page_name?: string | null; agent_name?: string | null; quote_branch?: string | null; assigned_at?: Date | string | null; assigned_by_name?: string | null;
+  assigned_auto?: boolean | null;
 };
 
 const iso = (v: Date | string | null) => (v === null ? null : new Date(v).toISOString());
@@ -134,14 +158,24 @@ export const toOnline = (r: Row): OnlineOrder => ({
   createdBy: r.created_by, createdByName: r.created_by_name, createdAt: iso(r.created_at)!,
   bomCount: Number(r.bom_count ?? 0), openRequests: Number(r.open_requests ?? 0), openComplaints: Number(r.open_complaints ?? 0),
   appointmentAt: iso(r.appointment_at ?? null), appointmentNote: r.appointment_note ?? null,
+  unseen: Number(r.unseen ?? 0), lastFeedbackKind: r.last_feedback_kind ?? null, lastFeedbackAt: iso(r.last_feedback_at ?? null),
+  pageName: r.page_name ?? null, agentName: r.agent_name ?? null,
+  waiting: r.branch_code === WAITING_BRANCH, quoteBranch: r.quote_branch ?? null, assignedAt: iso(r.assigned_at ?? null), assignedByName: r.assigned_by_name ?? null,
+  assignedAuto: r.assigned_auto === true, noBranch: r.branch_code === WAITING_BRANCH && !r.quote_branch,
 });
 
 export const SELECT = sql`
   SELECT o.*,
          (SELECT count(*) FROM mod_pos.online_orders b WHERE b.phone = o.phone AND b.cancel_kind = 'bom' AND b.online_id <> o.online_id) AS bom_count,
          (SELECT count(*) FROM mod_pos.online_requests q WHERE q.online_id = o.online_id AND q.status = 'open') AS open_requests,
-         (SELECT count(*) FROM mod_pos.online_complaints c WHERE c.online_id = o.online_id AND c.status <> 'resolved') AS open_complaints
-    FROM mod_pos.online_orders o`;
+         (SELECT count(*) FROM mod_pos.online_complaints c WHERE c.online_id = o.online_id AND c.status <> 'resolved') AS open_complaints,
+         (SELECT count(*) FROM mod_pos.online_order_events e
+           WHERE e.online_id = o.online_id AND e.side = 'bot' AND e.kind IN (${FEEDBACK_SQL}) AND e.event_id > o.seen_event_id) AS unseen,
+         lf.kind AS last_feedback_kind, lf.created_at AS last_feedback_at
+    FROM mod_pos.online_orders o
+    LEFT JOIN LATERAL (SELECT e.kind, e.created_at FROM mod_pos.online_order_events e
+                        WHERE e.online_id = o.online_id AND e.side = 'bot' AND e.kind IN (${FEEDBACK_SQL}) AND e.event_id > o.seen_event_id
+                        ORDER BY e.event_id DESC LIMIT 1) lf ON true`;
 
 // ── Ảnh / tệp ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export type LoadedFile = { fileName: string; contentType: string; bytes: Buffer | null; sourceUrl: string | null };
@@ -218,6 +252,27 @@ export async function seenEvent(tx: Tx, eventRef: string | undefined): Promise<s
 }
 
 // ── Đọc ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+async function branchOk(tx: Tx, code: string): Promise<boolean> {
+  return (await sql`SELECT 1 FROM bizcity_read.branches WHERE code = ${code} AND is_active IS NOT FALSE`.execute(tx)).rows.length > 0;
+}
+
+// ── NT-BH-148: công tắc Tự động chia theo bot (một công tắc cả đơn vị; dòng mới nhất = trạng thái; chưa có dòng = tắt) ─────────
+export type AutoAssign = { on: boolean; byName: string | null; at: string | null };
+
+export async function autoAssignState(tx: Tx): Promise<AutoAssign> {
+  const r = (await sql<{ is_on: boolean; by_name: string | null; changed_at: Date | string }>`
+    SELECT is_on, by_name, changed_at FROM mod_pos.online_auto_assign ORDER BY change_id DESC LIMIT 1`.execute(tx)).rows[0];
+  return r ? { on: r.is_on, byName: r.by_name, at: iso(r.changed_at) } : { on: false, byName: null, at: null };
+}
+
+export async function setAutoAssign(tx: Tx, ctx: ActionContext, on: boolean): Promise<AutoAssign & { applied: boolean; message: string }> {
+  await lockKey(tx, 'pos:online:auto-assign');
+  const cur = await autoAssignState(tx);
+  if (cur.on === on) return { ...cur, applied: false, message: on ? 'Tự động chia đang bật' : 'Tự động chia đang tắt' };
+  await sql`INSERT INTO mod_pos.online_auto_assign (tenant_id, is_on, by_id, by_name) VALUES (${ctx.tenant.id}, ${on}, ${ctx.actor.id}, ${ctx.actor.name || null})`.execute(tx);
+  return { ...(await autoAssignState(tx)), applied: true, message: on ? 'Đã bật tự động chia theo bot' : 'Đã tắt tự động chia — đơn bot vào Chờ chia' };
+}
+
 async function branchExists(tx: Tx, code: string): Promise<void> {
   const ok = (await sql`SELECT 1 FROM bizcity_read.branches WHERE code = ${code} AND is_active IS NOT FALSE`.execute(tx)).rows.length;
   if (!ok) throw Errors.validation(`Không có chi nhánh ${code} trong danh mục kế toán`, { reason: 'POS_UNKNOWN_BRANCH', branchCode: code, field: 'branch' });
@@ -252,31 +307,39 @@ export async function onlineDetail(tx: Tx, ref: string) {
   return { ...o, actions: botActions(o), messages, events, complaints, requests };
 }
 
-/** Bộ lọc danh sách: một trạng thái, `open` (Mới + Đã xác nhận + Đang giao), `attention` (có yêu cầu / khiếu nại chưa xong), hoặc tất cả. */
-export type ListFilter = OnlineStatus | 'open' | 'attention' | 'any';
+/**
+ * Bộ lọc danh sách: một trạng thái, `open` (Mới + Đã xác nhận + Đang giao), `attention` (có yêu cầu / khiếu nại chưa xong),
+ * `feedback` (có phản hồi của khách chưa xem, mọi trạng thái — NT-BH-145), hoặc tất cả.
+ */
+export type ListFilter = OnlineStatus | 'open' | 'attention' | 'feedback' | 'any';
+const UNSEEN_SQL = sql`EXISTS (SELECT 1 FROM mod_pos.online_order_events e WHERE e.online_id = o.online_id AND e.side = 'bot' AND e.kind IN (${FEEDBACK_SQL}) AND e.event_id > o.seen_event_id)`;
+const OPEN_REQ_SQL = sql`EXISTS (SELECT 1 FROM mod_pos.online_requests q WHERE q.online_id = o.online_id AND q.status = 'open')`;
+const OPEN_COMPLAINT_SQL = sql`EXISTS (SELECT 1 FROM mod_pos.online_complaints c WHERE c.online_id = o.online_id AND c.status <> 'resolved')`;
 
 export async function listOnline(tx: Tx, branch: string, filter: ListFilter, q?: string) {
   // [2026-12-23 11:02 PM Võ Hoàng] NGHIEM-THU — chốt 23/12 mục 3: tìm đơn online theo cả tên / mã hàng trên dòng đơn (đóng góp)
   const like = q?.trim() ? `%${q.trim()}%` : null;
   const where = filter === 'any' ? sql``
     : filter === 'open' ? sql`AND o.status IN ('new', 'confirmed', 'shipping')`
-      : filter === 'attention' ? sql`AND (EXISTS (SELECT 1 FROM mod_pos.online_requests q WHERE q.online_id = o.online_id AND q.status = 'open')
-                                       OR EXISTS (SELECT 1 FROM mod_pos.online_complaints c WHERE c.online_id = o.online_id AND c.status <> 'resolved'))`
-        : sql`AND o.status = ${filter}`;
+      : filter === 'attention' ? sql`AND (${OPEN_REQ_SQL} OR ${OPEN_COMPLAINT_SQL})`
+        : filter === 'feedback' ? sql`AND ${UNSEEN_SQL}`
+          : sql`AND o.status = ${filter}`;
   const rows = (await sql<Row>`${SELECT}
     WHERE o.branch_code = ${branch} ${where}
       ${like ? sql`AND (o.code ILIKE ${like} OR o.phone ILIKE ${like} OR o.customer_name ILIKE ${like} OR o.external_ref ILIKE ${like}
         OR EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(o.lines, '[]'::jsonb)) l WHERE l->>'sku' ILIKE ${like} OR l->>'name' ILIKE ${like}))` : sql``}
     ORDER BY o.created_at ${filter === 'open' || filter === 'new' ? sql`ASC` : sql`DESC`} LIMIT 300`.execute(tx)).rows;
-  const c = (await sql<{ s_new: string; s_confirmed: string; s_shipping: string; requests: string; complaints: string }>`
+  const c = (await sql<{ s_new: string; s_confirmed: string; s_shipping: string; requests: string; complaints: string; feedback: string; feedback_only: string }>`
     SELECT count(*) FILTER (WHERE status = 'new') AS s_new, count(*) FILTER (WHERE status = 'confirmed') AS s_confirmed,
            count(*) FILTER (WHERE status = 'shipping') AS s_shipping,
+           count(*) FILTER (WHERE ${UNSEEN_SQL}) AS feedback,
+           count(*) FILTER (WHERE ${UNSEEN_SQL} AND status <> 'new' AND NOT ${OPEN_REQ_SQL} AND NOT ${OPEN_COMPLAINT_SQL}) AS feedback_only,
            (SELECT count(*) FROM mod_pos.online_requests q JOIN mod_pos.online_orders x ON x.online_id = q.online_id WHERE x.branch_code = ${branch} AND q.status = 'open') AS requests,
            (SELECT count(*) FROM mod_pos.online_complaints k JOIN mod_pos.online_orders x ON x.online_id = k.online_id WHERE x.branch_code = ${branch} AND k.status <> 'resolved') AS complaints
-      FROM mod_pos.online_orders WHERE branch_code = ${branch}`.execute(tx)).rows[0]!;
-  const counts = { new: Number(c.s_new), confirmed: Number(c.s_confirmed), shipping: Number(c.s_shipping), requests: Number(c.requests), complaints: Number(c.complaints) };
-  // Số ở tab: việc shop phải làm ngay — đơn mới, yêu cầu của khách, khiếu nại chưa xong.
-  return { items: rows.map(toOnline), counts, newCount: counts.new + counts.requests + counts.complaints };
+      FROM mod_pos.online_orders o WHERE o.branch_code = ${branch}`.execute(tx)).rows[0]!;
+  const counts = { new: Number(c.s_new), confirmed: Number(c.s_confirmed), shipping: Number(c.s_shipping), requests: Number(c.requests), complaints: Number(c.complaints), feedback: Number(c.feedback) };
+  // Số ở tab: việc shop phải làm ngay — đơn mới, yêu cầu của khách, khiếu nại chưa xong, đơn có phản hồi chưa xem (không đếm trùng ba loại trước — NT-BH-145).
+  return { items: rows.map(toOnline), counts, newCount: counts.new + counts.requests + counts.complaints + Number(c.feedback_only) };
 }
 
 export async function bomCountOf(tx: Tx, phone: string): Promise<number> {
@@ -308,9 +371,17 @@ export function botActions(o: Pick<OnlineOrder, 'code' | 'status'>): BotAction[]
  * Lập đơn. Gọi lại cùng `id` hoặc cùng (nguồn, mã đơn bên bot) → trả đơn đã có (tin nhắn mới gửi kèm vẫn ghi thêm).
  * `source`: mã kênh bán của bot hoặc `tay` khi nhân viên lập.
  */
-export async function createOnline(tx: Tx, ctx: ActionContext, input: Omit<OnlineCreate, 'messages'>, source: string, messages: readonly LoadedMessage[] = [], side: Side = 'shop'):
-  Promise<OnlineOrder & { created: boolean }> {
-  await branchExists(tx, input.branch);
+export async function createOnline(tx: Tx, ctx: ActionContext, input: Omit<OnlineCreate, 'messages' | 'branch'> & { branch?: string | undefined; dispatch?: boolean | undefined },
+  source: string, messages: readonly LoadedMessage[] = [], side: Side = 'shop'): Promise<OnlineOrder & { created: boolean }> {
+  // NT-BH-147: `dispatch` → Chờ chia (branch_code rỗng); `branch` gửi kèm là cửa hàng bot đã báo giá. Không dispatch → `branch` bắt buộc như cũ.
+  if (!input.dispatch && !input.branch) throw Errors.validation('Gửi mã cửa hàng (branch) — hoặc dispatch: true để vào hàng đợi Chờ chia', { field: 'branch' });
+  // NT-BH-148 câu 4: đơn dispatch mà cửa hàng bot gửi không có / đã ngừng → vẫn nhận, vào Chờ chia (nhãn "Bot chưa chọn được cửa hàng"), không lỗi cho bot.
+  const quote = input.dispatch ? (input.branch && await branchOk(tx, input.branch) ? input.branch : null) : null;
+  if (!input.dispatch) await branchExists(tx, input.branch!);
+  // NT-BH-148: công tắc Tự động chia đang bật + cửa hàng hợp lệ → đơn vào thẳng cửa hàng đó, người chia = người bật công tắc.
+  const auto = input.dispatch && quote ? await autoAssignState(tx) : null;
+  const autoTo = auto?.on ? quote : null;
+  const branchCode = input.dispatch ? (autoTo ?? WAITING_BRANCH) : input.branch!;
   const id = input.id ?? crypto.randomUUID();
   await lockKey(tx, `pos:online:${source}:${input.externalRef ?? id}`);
   const old = (await sql<Row>`${SELECT} WHERE o.online_id = ${id} ${input.externalRef ? sql`OR (o.source = ${source} AND o.external_ref = ${input.externalRef})` : sql``} LIMIT 1`.execute(tx)).rows[0];
@@ -323,11 +394,19 @@ export async function createOnline(tx: Tx, ctx: ActionContext, input: Omit<Onlin
   const last = (await sql<{ code: string }>`SELECT code FROM mod_pos.online_orders WHERE code LIKE ${`OL${day}%`} ORDER BY code DESC LIMIT 1`.execute(tx)).rows[0];
   const code = `OL${day}${String(last ? Number(last.code.slice(8)) + 1 : 1).padStart(4, '0')}`;
   await sql`
-    INSERT INTO mod_pos.online_orders (tenant_id, online_id, code, branch_code, source, external_ref, customer_name, phone, address, note, ship_fee, lines, created_by, created_by_name)
-    VALUES (${ctx.tenant.id}, ${id}, ${code}, ${input.branch}, ${source}, ${input.externalRef ?? null}, ${input.customerName}, ${input.phone}, ${input.address},
-            ${input.note}, ${input.shipFee}, ${JSON.stringify(input.lines)}::jsonb, ${ctx.actor.id}, ${ctx.actor.name || null})`.execute(tx);
+    INSERT INTO mod_pos.online_orders (tenant_id, online_id, code, branch_code, source, external_ref, customer_name, phone, address, note, ship_fee, lines, created_by, created_by_name,
+                                       page_name, agent_name, quote_branch)
+    VALUES (${ctx.tenant.id}, ${id}, ${code}, ${branchCode}, ${source}, ${input.externalRef ?? null}, ${input.customerName}, ${input.phone}, ${input.address},
+            ${input.note}, ${input.shipFee}, ${JSON.stringify(input.lines)}::jsonb, ${ctx.actor.id}, ${ctx.actor.name || null},
+            ${input.pageName || null}, ${input.agentName || null}, ${quote})`.execute(tx);
   await saveMessages(tx, ctx, id, messages);
-  await logEvent(tx, ctx, id, 'created', side, { code, source, messages: messages.length });
+  // Việc lập đơn là mốc đã xem đầu tiên (tin nhắn gửi kèm lúc chốt đơn không tính là phản hồi mới).
+  const created = await logEvent(tx, ctx, id, 'created', side, { code, source, messages: messages.length, ...(input.dispatch ? { dispatch: true } : {}) });
+  await sql`UPDATE mod_pos.online_orders SET seen_event_id = ${created} WHERE online_id = ${id}`.execute(tx);
+  if (autoTo) {
+    await sql`UPDATE mod_pos.online_orders SET assigned_at = now(), assigned_by_name = ${auto!.byName}, assigned_auto = true WHERE online_id = ${id}`.execute(tx);
+    await logEvent(tx, ctx, id, 'assigned', 'shop', { from: null, to: autoTo, auto: true, by: auto!.byName });
+  }
   return { ...(await getOnline(tx, id)), created: true };
 }
 
@@ -369,9 +448,58 @@ export async function updateOnline(tx: Tx, ctx: ActionContext, ref: string, patc
     const requestId = await openRequest(tx, ctx, o, 'update', patch as Record<string, unknown>, eventRef);
     return { order: await getOnline(tx, o.id), applied: false, requestId, message: 'Đơn đang giao — đã chuyển yêu cầu sửa cho shop duyệt' };
   }
+  // NT-BH-145 (chốt 25/12 câu 5a): shop chỉ sửa đơn Mới / Đã xác nhận; đang giao thì khách xin sửa qua bot và shop duyệt yêu cầu.
+  if (o.status === 'shipping' && side === 'shop') {
+    throw Errors.conflict(`Đơn ${o.code} đang giao — không sửa; khách xin sửa qua bot thì duyệt yêu cầu`, { code: o.code, status: o.status });
+  }
   const diff = await applyPatch(tx, o, patch);
+  if (!Object.keys(diff).length) return { order: await getOnline(tx, o.id), applied: false, message: 'Không có gì thay đổi' };
   await logEvent(tx, ctx, o.id, patch.lines ? 'lines_changed' : 'updated', side, { changes: diff }, eventRef);
   return { order: await getOnline(tx, o.id), applied: true, message: 'Đã sửa đơn' };
+}
+
+// [2026-12-25 09:15 AM Võ Hoàng] NGHIEM-THU — NT-BH-145: shop xem đơn → mốc đã xem = việc mới nhất (đóng góp)
+/** Đặt mốc đã xem = việc mới nhất của đơn (máy bán gọi khi mở chi tiết). Gọi lại không đổi gì. */
+export async function markSeen(tx: Tx, ref: string): Promise<{ id: string; seenEventId: number; changed: boolean }> {
+  const o = await getOnline(tx, ref);
+  const r = (await sql<{ seen_event_id: string; changed: boolean }>`
+    WITH last AS (SELECT coalesce(max(event_id), 0) AS id FROM mod_pos.online_order_events WHERE online_id = ${o.id})
+    UPDATE mod_pos.online_orders SET seen_event_id = (SELECT id FROM last)
+     WHERE online_id = ${o.id} AND seen_event_id < (SELECT id FROM last)
+    RETURNING seen_event_id, true AS changed`.execute(tx)).rows[0];
+  if (r) return { id: o.id, seenEventId: Number(r.seen_event_id), changed: true };
+  const cur = (await sql<{ seen_event_id: string }>`SELECT seen_event_id FROM mod_pos.online_orders WHERE online_id = ${o.id}`.execute(tx)).rows[0]!;
+  return { id: o.id, seenEventId: Number(cur.seen_event_id), changed: false };
+}
+
+// [2026-12-25 09:15 AM Võ Hoàng] NGHIEM-THU — NT-BH-147: hàng đợi Chờ chia + chia / chuyển cửa hàng (đóng góp)
+/** Đơn Chờ chia (mọi ngày, cũ trước) — người điều phối chọn cửa hàng. */
+export async function queueOnline(tx: Tx, q?: string) {
+  const like = q?.trim() ? `%${q.trim()}%` : null;
+  const rows = (await sql<Row>`${SELECT}
+    WHERE o.branch_code = ${WAITING_BRANCH} AND o.status IN ('new', 'confirmed')
+      ${like ? sql`AND (o.code ILIKE ${like} OR o.phone ILIKE ${like} OR o.customer_name ILIKE ${like} OR o.external_ref ILIKE ${like} OR o.address ILIKE ${like})` : sql``}
+    ORDER BY o.created_at ASC LIMIT 500`.execute(tx)).rows;
+  return rows.map(toOnline);
+}
+
+/**
+ * Chia đơn Chờ chia cho cửa hàng, hoặc chuyển đơn Mới / Đã xác nhận sang cửa hàng khác. Đang giao / đã đóng → 409.
+ * Ghi nhật ký `assigned` (phía shop — bot thấy ở "có gì mới"), người chia + giờ chia trên đơn.
+ */
+export async function assignOnline(tx: Tx, ctx: ActionContext, ref: string, branch: string, note: string): Promise<WriteResult> {
+  const o0 = await getOnline(tx, ref);
+  await lockKey(tx, `pos:online:${o0.id}`);
+  const o = await getOnline(tx, o0.id);
+  if (o.status !== 'new' && o.status !== 'confirmed') {
+    throw Errors.conflict(`Đơn ${o.code} đang ${STATUS_LABEL[o.status].toLowerCase()} — chỉ chia / chuyển đơn Mới hoặc Đã xác nhận`, { code: o.code, status: o.status });
+  }
+  await branchExists(tx, branch);
+  if (o.branchCode === branch) return { order: o, applied: false, message: `Đơn ${o.code} đã ở cửa hàng ${branch}` };
+  await sql`UPDATE mod_pos.online_orders SET branch_code = ${branch}, assigned_at = now(), assigned_by_name = ${ctx.actor.name || null}, assigned_auto = false, updated_at = now()
+             WHERE online_id = ${o.id}`.execute(tx);
+  await logEvent(tx, ctx, o.id, 'assigned', 'shop', { from: o.branchCode || null, to: branch, ...(note ? { note } : {}) });
+  return { order: await getOnline(tx, o.id), applied: true, message: o.waiting ? `Đã chia đơn ${o.code} cho cửa hàng ${branch}` : `Đã chuyển đơn ${o.code} từ ${o.branchCode} sang ${branch}` };
 }
 
 function cancelProblem(o: OnlineOrder, kind: CancelKind): string | null {
