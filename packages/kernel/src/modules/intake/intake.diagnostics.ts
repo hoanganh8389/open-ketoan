@@ -19,10 +19,10 @@ export const INTAKE_DIAGNOSTICS: DiagCheck[] = [
     remedy: {
       steps: [
         { text: 'Mở Định khoản tự động, thẻ Cần sửa — mục cũ nhất ở trên khi sắp theo lần gần nhất', screen: SCREENS.ACC14 },
-        { text: 'Báo nơi phát sinh sửa và gửi lại (mục tự đóng); nguồn không sửa được thì sửa tại bể có lý do rồi Nộp lại', screen: SCREENS.ACC14, role: 'accountant' },
-        { text: 'Nguồn đã huỷ phiếu: Bỏ mục có lý do', screen: SCREENS.ACC14, role: 'chief_accountant' },
+        { text: 'Báo nơi phát sinh sửa và gửi lại (mục tự đóng); nguồn không sửa được thì sửa tại bể có lý do rồi Nộp lại', screen: SCREENS.ACC14, role: 'vitri-ke-toan-tong-hop' },
+        { text: 'Nguồn đã huỷ phiếu: Bỏ mục có lý do', screen: SCREENS.ACC14, role: 'vitri-ke-toan-truong' },
       ],
-      owner: 'accountant', verify: { code: 'INTAKE_OPEN_AGE' },
+      owner: 'vitri-ke-toan-tong-hop', verify: { code: 'INTAKE_OPEN_AGE' },
       forbid: ['Không bỏ hàng loạt mục chưa đọc lỗi để làm sạch cảnh báo'],
     },
     title: 'Không có chứng từ nằm ở bể chờ (cửa nạp từ chối) quá ngưỡng ngày',

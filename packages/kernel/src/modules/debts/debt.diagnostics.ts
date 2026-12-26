@@ -35,10 +35,10 @@ export const DEBT_DIAGNOSTICS: DiagCheck[] = [
     code: 'DEBT_LINE_NO_PARTNER', closeRef: 'PC-013', layer: 'L3', level: 'warn', scoped: true,
     remedy: {
       steps: [
-        { text: 'Mở chứng từ theo số bút toán trong mẫu, gắn đối tượng cho dòng công nợ rồi ghi sổ lại', screen: SCREENS.ACC14, role: 'accountant' },
-        { text: 'Tài khoản vừa bật theo dõi đối tượng: rà các bút toán trước ngày bật', role: 'chief_accountant' },
+        { text: 'Mở chứng từ theo số bút toán trong mẫu, gắn đối tượng cho dòng công nợ rồi ghi sổ lại', screen: SCREENS.ACC14, role: 'vitri-ke-toan-tong-hop' },
+        { text: 'Tài khoản vừa bật theo dõi đối tượng: rà các bút toán trước ngày bật', role: 'vitri-ke-toan-truong' },
       ],
-      owner: 'accountant', verify: { code: 'DEBT_LINE_NO_PARTNER' }, forbid: ['Không sửa thẳng dòng sổ trong CSDL'],
+      owner: 'vitri-ke-toan-tong-hop', verify: { code: 'DEBT_LINE_NO_PARTNER' }, forbid: ['Không sửa thẳng dòng sổ trong CSDL'],
     },
     title: 'Dòng sổ trên tài khoản theo dõi công nợ đều có đối tượng',
     fix: 'Dòng công nợ không có đối tượng thì không lên sổ công nợ và biên bản đối chiếu, tổng theo đối tượng thiếu so với số dư tài khoản. Mẫu: <số bút toán>:<tài khoản>.',
@@ -51,11 +51,11 @@ export const DEBT_DIAGNOSTICS: DiagCheck[] = [
     code: 'DEBT_ALLOCATION_MISMATCH', closeRef: 'PC-013', layer: 'L3', level: 'warn', scoped: true,
     remedy: {
       steps: [
-        { text: 'Mở màn đối trừ công nợ của chứng từ trong mẫu, so số đã đối trừ với từng lần đối trừ', screen: SCREENS.CN01, role: 'accountant' },
-        { text: 'Ghép sai đối tượng hoặc tài khoản: gỡ lần đối trừ đó, đối trừ lại; khác tài khoản thì lập bút toán', screen: SCREENS.CN01, role: 'accountant' },
-        { text: 'Gỡ rồi mà số vẫn lệch: báo nhóm Lõi kèm mã tra cứu', role: 'chief_accountant' },
+        { text: 'Mở màn đối trừ công nợ của chứng từ trong mẫu, so số đã đối trừ với từng lần đối trừ', screen: SCREENS.CN01, role: 'vitri-ke-toan-tong-hop' },
+        { text: 'Ghép sai đối tượng hoặc tài khoản: gỡ lần đối trừ đó, đối trừ lại; khác tài khoản thì lập bút toán', screen: SCREENS.CN01, role: 'vitri-ke-toan-tong-hop' },
+        { text: 'Gỡ rồi mà số vẫn lệch: báo nhóm Lõi kèm mã tra cứu', role: 'vitri-ke-toan-truong' },
       ],
-      owner: 'accountant', verify: { code: 'DEBT_ALLOCATION_MISMATCH' },
+      owner: 'vitri-ke-toan-tong-hop', verify: { code: 'DEBT_ALLOCATION_MISMATCH' },
     },
     title: 'Số đã đối trừ của khoản công nợ bằng tổng các lần đối trừ, mỗi lần ghép một khoản Nợ với một khoản Có cùng đối tượng, cùng tài khoản',
     fix: 'Số còn nợ và tuổi nợ của chứng từ sai. Mẫu: <số chứng từ>:<tài khoản>:lech-tong | khac-doi-tuong | khac-tai-khoan | cung-mot-ben.',
@@ -76,10 +76,10 @@ export const DEBT_DIAGNOSTICS: DiagCheck[] = [
     code: 'DEBT_AUTO_ORDER', closeRef: 'PC-013', layer: 'L3', level: 'warn', scoped: true,
     remedy: {
       steps: [
-        { text: 'Mở màn đối trừ công nợ của đối tượng: chứng từ bên trái dấu > đến hạn sau mà đã được trừ, chứng từ bên phải đến hạn trước mà còn nợ', screen: SCREENS.CN01, role: 'accountant' },
-        { text: 'Gỡ lượt tự đối trừ rồi chạy lại Tự đối trừ', screen: SCREENS.CN01, role: 'accountant' },
+        { text: 'Mở màn đối trừ công nợ của đối tượng: chứng từ bên trái dấu > đến hạn sau mà đã được trừ, chứng từ bên phải đến hạn trước mà còn nợ', screen: SCREENS.CN01, role: 'vitri-ke-toan-tong-hop' },
+        { text: 'Gỡ lượt tự đối trừ rồi chạy lại Tự đối trừ', screen: SCREENS.CN01, role: 'vitri-ke-toan-tong-hop' },
       ],
-      owner: 'accountant', verify: { code: 'DEBT_AUTO_ORDER' },
+      owner: 'vitri-ke-toan-tong-hop', verify: { code: 'DEBT_AUTO_ORDER' },
     },
     title: 'Tự đối trừ trừ khoản đến hạn trước rồi mới tới khoản đến hạn sau',
     fix: 'Khoản cũ còn treo trong khi khoản mới đã được trừ: tuổi nợ và nhắc nợ sai. Mẫu: <chứng từ đã trừ>><chứng từ bị bỏ qua>.',

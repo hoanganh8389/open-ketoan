@@ -110,11 +110,11 @@ export const INVENTORY_DIAGNOSTICS: DiagCheck[] = [
     code: 'INVENTORY_LEDGER_MISMATCH', closeRef: 'PC-009', layer: 'L3', level: 'warn', scoped: true,
     remedy: {
       steps: [
-        { text: 'Mở đối chiếu kho ↔ sổ cái của kỳ (GET /api/v1/inventory/reconcile?period=YYYY-MM), xem trạng thái từng dòng trong mẫu', role: 'chief_accountant' },
-        { text: 'Mã rỗng: bút toán tay vào tài khoản kho không gắn mặt hàng — huỷ phiếu đó, ghi lại bằng chứng từ kho có mặt hàng', role: 'accountant' },
-        { text: 'Có mã: tìm chứng từ có ngày hạch toán khác ngày chứng từ, hoặc mặt hàng ghi vào tài khoản kho khác nhóm hạch toán; sửa ở nguồn rồi tính lại giá vốn (ACC49)', screen: SCREENS.ACC49, role: 'chief_accountant' },
+        { text: 'Mở đối chiếu kho ↔ sổ cái của kỳ (GET /api/v1/inventory/reconcile?period=YYYY-MM), xem trạng thái từng dòng trong mẫu', role: 'vitri-ke-toan-truong' },
+        { text: 'Mã rỗng: bút toán tay vào tài khoản kho không gắn mặt hàng — huỷ phiếu đó, ghi lại bằng chứng từ kho có mặt hàng', role: 'vitri-ke-toan-tong-hop' },
+        { text: 'Có mã: tìm chứng từ có ngày hạch toán khác ngày chứng từ, hoặc mặt hàng ghi vào tài khoản kho khác nhóm hạch toán; sửa ở nguồn rồi tính lại giá vốn (ACC49)', screen: SCREENS.ACC49, role: 'vitri-ke-toan-truong' },
       ],
-      owner: 'chief_accountant', verify: { code: 'INVENTORY_LEDGER_MISMATCH' }, forbid: ['Không lập phiếu điều chỉnh kho để làm khớp số'],
+      owner: 'vitri-ke-toan-truong', verify: { code: 'INVENTORY_LEDGER_MISMATCH' }, forbid: ['Không lập phiếu điều chỉnh kho để làm khớp số'],
     },
     title: 'Sổ chi tiết kho khớp số dư tài khoản hàng tồn kho (theo chi nhánh, mặt hàng)',
     fix: 'Tổng Nợ bằng tổng Có nhưng giá trị tồn theo sổ chi tiết khác số dư tài khoản kho: báo cáo kho và bảng cân đối không cùng một số. Mẫu: <chi nhánh>:<mã hàng> (mã rỗng = bút toán kho không gắn mặt hàng).',
@@ -129,10 +129,10 @@ export const INVENTORY_DIAGNOSTICS: DiagCheck[] = [
     code: 'COGS_STALE', closeRef: 'PC-005', layer: 'L3', level: 'warn', scoped: true,
     remedy: {
       steps: [
-        { text: 'Tính lại giá vốn tháng / chi nhánh trong mẫu', screen: SCREENS.ACC49, role: 'chief_accountant' },
-        { text: 'Kết chuyển lại tháng đó nếu đã kết chuyển', screen: SCREENS.ACC6, role: 'chief_accountant' },
+        { text: 'Tính lại giá vốn tháng / chi nhánh trong mẫu', screen: SCREENS.ACC49, role: 'vitri-ke-toan-truong' },
+        { text: 'Kết chuyển lại tháng đó nếu đã kết chuyển', screen: SCREENS.ACC6, role: 'vitri-ke-toan-truong' },
       ],
-      owner: 'chief_accountant', verify: { code: 'COGS_STALE' },
+      owner: 'vitri-ke-toan-truong', verify: { code: 'COGS_STALE' },
     },
     title: 'Phiếu giá vốn tháng không lỗi thời (không có chứng từ kho của tháng được nhận / sửa sau lần tính)',
     fix: 'Có phiếu nhập / xuất của tháng được nhận hoặc sửa sau khi đã tính giá vốn: đơn giá và giá vốn tháng đó đã cũ. Mẫu: <chi nhánh>:<YYYY-MM>.',
@@ -151,9 +151,9 @@ export const INVENTORY_DIAGNOSTICS: DiagCheck[] = [
       steps: [
         { text: 'Mở phiếu điều chỉnh kho theo khoá trong mẫu', screen: SCREENS.ACC14 },
         { text: 'Ghi lý do (kiểm kê, hư hỏng…) kèm biên bản ở hệ thống nguồn, gửi lại', role: 'creator' },
-        { text: 'Chọn lý do có tài khoản đối ứng', screen: SCREENS.ACC18, role: 'chief_accountant' },
+        { text: 'Chọn lý do có tài khoản đối ứng', screen: SCREENS.ACC18, role: 'vitri-ke-toan-truong' },
       ],
-      owner: 'accountant', verify: { code: 'STOCK_ADJUST_NO_REASON' },
+      owner: 'vitri-ke-toan-tong-hop', verify: { code: 'STOCK_ADJUST_NO_REASON' },
     },
     title: 'Phiếu điều chỉnh kho (tăng / giảm) có lý do',
     fix: 'Chênh lệch kiểm kê không ghi lý do thì không có cơ sở hạch toán, dễ bị loại khi thanh tra. Mẫu: khoá chứng từ.',
@@ -170,7 +170,7 @@ export const INVENTORY_DIAGNOSTICS: DiagCheck[] = [
   // [2026-11-06 10:00 AM Johnny Chu - Chu Hoàng Anh] PHASE-029 — E6 đợt 1 (S029-13, 30 §6): ITEM_CODE_CASE_DUP, UNIT_BASE_INVALID thay mục 6b / 7 chạy tay của doi-chieu-ke-toan.sql (danh mục, không theo ngày)
   {
     code: 'ITEM_CODE_CASE_DUP', closeRef: 'PC-001', layer: 'L3', level: 'warn', scoped: false,
-    remedy: { steps: [{ text: 'Mở danh mục mặt hàng, tìm các mã trong mẫu (khác nhau chỉ ở hoa / thường hoặc khoảng trắng)', screen: SCREENS.DM10 }, { text: 'Cùng một hàng: gộp mã (giữ lịch sử, mã cũ thành bí danh) — không xoá, không đổi tay', screen: SCREENS.DM10, role: 'accountant' }, { text: 'Thật sự khác hàng: đổi mã một bên cho khác hẳn', screen: SCREENS.DM10, role: 'accountant' }], owner: 'accountant', verify: { code: 'ITEM_CODE_CASE_DUP' } },
+    remedy: { steps: [{ text: 'Mở danh mục mặt hàng, tìm các mã trong mẫu (khác nhau chỉ ở hoa / thường hoặc khoảng trắng)', screen: SCREENS.DM10 }, { text: 'Cùng một hàng: gộp mã (giữ lịch sử, mã cũ thành bí danh) — không xoá, không đổi tay', screen: SCREENS.DM10, role: 'vitri-ke-toan-tong-hop' }, { text: 'Thật sự khác hàng: đổi mã một bên cho khác hẳn', screen: SCREENS.DM10, role: 'vitri-ke-toan-tong-hop' }], owner: 'vitri-ke-toan-tong-hop', verify: { code: 'ITEM_CODE_CASE_DUP' } },
     title: 'Mã hàng không trùng nhau khi bỏ khoảng trắng và không phân biệt hoa / thường',
     fix: 'Hai mã chỉ khác hoa / thường hoặc khoảng trắng (vd "sua01" và "SUA01 ") dễ bị nguồn ngoài, người nhập hiểu là một: tồn kho, giá vốn chia ra hai dòng. Cùng một hàng thì gộp mã; khác hàng thì đặt mã khác hẳn.',
     run: (trx, s) => sqlCounts(trx,
@@ -181,7 +181,7 @@ export const INVENTORY_DIAGNOSTICS: DiagCheck[] = [
   },
   {
     code: 'UNIT_BASE_INVALID', closeRef: 'PC-001', layer: 'L3', level: 'warn', scoped: false,
-    remedy: { steps: [{ text: 'Mở mặt hàng trong mẫu, thẻ Đơn vị tính', screen: SCREENS.DM10 }, { text: 'Đặt đúng một ĐVT gốc tỉ lệ 1 (ĐVT tồn kho nhỏ nhất) và nhiều nhất một ĐVT mua mặc định', screen: SCREENS.DM10, role: 'accountant' }], owner: 'accountant', verify: { code: 'UNIT_BASE_INVALID' } },
+    remedy: { steps: [{ text: 'Mở mặt hàng trong mẫu, thẻ Đơn vị tính', screen: SCREENS.DM10 }, { text: 'Đặt đúng một ĐVT gốc tỉ lệ 1 (ĐVT tồn kho nhỏ nhất) và nhiều nhất một ĐVT mua mặc định', screen: SCREENS.DM10, role: 'vitri-ke-toan-tong-hop' }], owner: 'vitri-ke-toan-tong-hop', verify: { code: 'UNIT_BASE_INVALID' } },
     title: 'Mặt hàng có khai ĐVT thì có đúng một ĐVT gốc tỉ lệ 1 và không quá một ĐVT mua mặc định',
     fix: 'Thiếu ĐVT gốc tỉ lệ 1 (hoặc có hai) thì số lượng quy đổi về tồn kho không xác định; hai ĐVT mua mặc định thì phiếu nhập tự chọn ĐVT khác nhau mỗi lần. Sửa khai báo ĐVT của mặt hàng.',
     run: (trx, s) => sqlCounts(trx,
@@ -196,11 +196,11 @@ export const INVENTORY_DIAGNOSTICS: DiagCheck[] = [
     code: 'TRANSFER_COUNTER_UNRESOLVED', closeRef: 'PC-008', layer: 'L3', level: 'error', scoped: true,
     remedy: {
       steps: [
-        { text: 'Khai chi nhánh bên kia (mã trong mẫu) ở Cơ cấu tổ chức, hoặc ghi mã đó vào "mã tham chiếu ngoài" của chi nhánh đã có', screen: SCREENS.DM02, role: 'chief_accountant' },
+        { text: 'Khai chi nhánh bên kia (mã trong mẫu) ở Cơ cấu tổ chức, hoặc ghi mã đó vào "mã tham chiếu ngoài" của chi nhánh đã có', screen: SCREENS.DM02, role: 'vitri-ke-toan-truong' },
         { text: 'Hoặc hệ thống nguồn gửi lại phiếu (phiên bản mới) với mã chi nhánh đúng', role: 'creator' },
-        { text: 'Tính lại giá vốn tháng đó', screen: SCREENS.ACC49, role: 'chief_accountant' },
+        { text: 'Tính lại giá vốn tháng đó', screen: SCREENS.ACC49, role: 'vitri-ke-toan-truong' },
       ],
-      owner: 'chief_accountant', verify: { code: 'TRANSFER_COUNTER_UNRESOLVED' },
+      owner: 'vitri-ke-toan-truong', verify: { code: 'TRANSFER_COUNTER_UNRESOLVED' },
       forbid: ['Không lập phiếu điều chỉnh kho để thay cho phiếu chuyển'],
     },
     title: 'Phiếu chuyển kho một đầu xác định được chi nhánh bên kia',
@@ -221,9 +221,9 @@ export const INVENTORY_DIAGNOSTICS: DiagCheck[] = [
       steps: [
         { text: 'Mở Kho → Phiếu chuyển kho (KHO01), lọc "Còn chờ nhận", tìm phiếu trong mẫu' },
         { text: 'Hàng đã tới: kho nhận ghi nhận tiếp phần còn lại', role: 'creator' },
-        { text: 'Hàng không tới đủ: lập biên bản chênh lệch với đúng nguyên nhân (thiếu từ nơi gửi, trả về, hao hụt, bồi thường, hao hụt định mức)', role: 'chief_accountant' },
+        { text: 'Hàng không tới đủ: lập biên bản chênh lệch với đúng nguyên nhân (thiếu từ nơi gửi, trả về, hao hụt, bồi thường, hao hụt định mức)', role: 'vitri-ke-toan-truong' },
       ],
-      owner: 'chief_accountant', verify: { code: 'TRANSFER_IN_TRANSIT_STALE' },
+      owner: 'vitri-ke-toan-truong', verify: { code: 'TRANSFER_IN_TRANSIT_STALE' },
       forbid: ['Không lập phiếu điều chỉnh kho để xoá phần đang chuyển'],
     },
     title: 'Hàng đang chuyển giữa kho không treo quá hạn (khoá bizcity.kho.transit_stale_days, mặc định 30 ngày)',
@@ -246,10 +246,10 @@ export const INVENTORY_DIAGNOSTICS: DiagCheck[] = [
     code: 'INTERNAL_UNIT_UNRESOLVED', closeRef: 'PC-008', layer: 'L3', level: 'error', scoped: true,
     remedy: {
       steps: [
-        { text: 'Khai đơn vị công nợ nội bộ cho chi nhánh trong mẫu (hoặc cho cấp cha của nó) ở Cơ cấu tổ chức, đúng ngày hiệu lực', screen: SCREENS.DM02, role: 'chief_accountant' },
-        { text: 'Tính lại giá vốn tháng đó', screen: SCREENS.ACC49, role: 'chief_accountant' },
+        { text: 'Khai đơn vị công nợ nội bộ cho chi nhánh trong mẫu (hoặc cho cấp cha của nó) ở Cơ cấu tổ chức, đúng ngày hiệu lực', screen: SCREENS.DM02, role: 'vitri-ke-toan-truong' },
+        { text: 'Tính lại giá vốn tháng đó', screen: SCREENS.ACC49, role: 'vitri-ke-toan-truong' },
       ],
-      owner: 'chief_accountant', verify: { code: 'INTERNAL_UNIT_UNRESOLVED' },
+      owner: 'vitri-ke-toan-truong', verify: { code: 'INTERNAL_UNIT_UNRESOLVED' },
       forbid: ['Không coi hai chi nhánh chưa khai là cùng đơn vị', 'Không lập phiếu tay vào tài khoản nội bộ thay cho phiếu chuyển'],
     },
     title: 'Dòng chuyển kho giữa hai chi nhánh xác định được đơn vị công nợ nội bộ của cả hai bên',
@@ -276,10 +276,10 @@ export const INVENTORY_DIAGNOSTICS: DiagCheck[] = [
     code: 'INTERNAL_UNIT_DECISION_DRIFT', closeRef: 'PC-008', layer: 'L3', level: 'error', scoped: true,
     remedy: {
       steps: [
-        { text: 'Mở phiếu trong mẫu, so đơn vị công nợ lúc ghi sổ với khai báo hiện nay', screen: SCREENS.ACC14, role: 'accountant' },
-        { text: 'Khai báo đúng thì định khoản lại phiếu (hệ thống đảo bút toán cũ rồi ghi bản mới); khai báo sai thì sửa khai báo', screen: SCREENS.ACC14, role: 'chief_accountant' },
+        { text: 'Mở phiếu trong mẫu, so đơn vị công nợ lúc ghi sổ với khai báo hiện nay', screen: SCREENS.ACC14, role: 'vitri-ke-toan-tong-hop' },
+        { text: 'Khai báo đúng thì định khoản lại phiếu (hệ thống đảo bút toán cũ rồi ghi bản mới); khai báo sai thì sửa khai báo', screen: SCREENS.ACC14, role: 'vitri-ke-toan-truong' },
       ],
-      owner: 'chief_accountant', verify: { code: 'INTERNAL_UNIT_DECISION_DRIFT' },
+      owner: 'vitri-ke-toan-truong', verify: { code: 'INTERNAL_UNIT_DECISION_DRIFT' },
       forbid: ['Không lập phiếu tay để chuyển số giữa tài khoản đang chuyển và tài khoản nội bộ'],
     },
     title: 'Phiếu chuyển kho, chuyển tiền đã ghi sổ đúng đơn vị công nợ nội bộ theo khai báo tại ngày nghiệp vụ',

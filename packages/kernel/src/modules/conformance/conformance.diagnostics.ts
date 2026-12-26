@@ -17,7 +17,7 @@ export const CONFORMANCE_DIAGNOSTICS: DiagCheck[] = [
       steps: [
         { text: 'Vận hành kiểm tiến trình API còn chạy (đồng hồ sự kiện chạy trong API)', role: 'operator' },
         { text: 'Xem việc giao bị dead của core.conformance-nightly (Hệ thống → sự kiện), sửa rồi phát lại', role: 'operator' },
-        { text: 'Chạy kiểm chuẩn tay', screen: SCREENS.HT06, role: 'chief_accountant' },
+        { text: 'Chạy kiểm chuẩn tay', screen: SCREENS.HT06, role: 'vitri-ke-toan-truong' },
       ],
       owner: 'operator', verify: { code: 'CONFORMANCE_STALE' },
     },

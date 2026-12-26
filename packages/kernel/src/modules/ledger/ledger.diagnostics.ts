@@ -94,7 +94,7 @@ export const LEDGER_DIAGNOSTICS: DiagCheck[] = [
   },
   {
     code: 'LEDGER_BALANCES_DAILY', closeRef: 'PC-016', layer: 'L3', level: 'error', scoped: true,
-    remedy: { steps: [STOP_THE_LINE_STEP, { text: 'Không khoá kỳ khi còn lỗi này', role: 'chief_accountant' }, { text: 'Nhóm Lõi dựng lại số dư ngày từ dòng sổ', role: 'core_team' }], owner: 'core_team', verify: { code: 'LEDGER_BALANCES_DAILY' }, stopTheLine: true, forbid: ['Không sửa tay bảng số dư'] },
+    remedy: { steps: [STOP_THE_LINE_STEP, { text: 'Không khoá kỳ khi còn lỗi này', role: 'vitri-ke-toan-truong' }, { text: 'Nhóm Lõi dựng lại số dư ngày từ dòng sổ', role: 'core_team' }], owner: 'core_team', verify: { code: 'LEDGER_BALANCES_DAILY' }, stopTheLine: true, forbid: ['Không sửa tay bảng số dư'] },
     title: 'Số dư ngày (ledger_balances_daily) = tổng dòng sổ theo chi nhánh, tài khoản, ngày',
     fix: 'Báo cáo đọc số dư ngày sẽ lệch sổ chi tiết. Dựng lại số dư ngày bằng lệnh của nhóm Lõi (ngoại lệ RULE-LEDGER), có bằng chứng.',
     run: (trx, s) => sqlCounts(trx,
@@ -138,7 +138,7 @@ export const LEDGER_DIAGNOSTICS: DiagCheck[] = [
   },
   {
     code: 'EVENT_POSTED_VERSION', closeRef: 'PC-002', layer: 'L3', level: 'error', scoped: true,
-    remedy: { steps: [STOP_THE_LINE_STEP, { text: 'Định khoản lại chứng từ trong mẫu ở Định khoản tự động (bút toán cũ ghi số âm, ghi bút toán mới)', screen: SCREENS.ACC14, role: 'accountant' }, { text: 'Còn lỗi sau khi định khoản lại: gửi nhóm Lõi mã tra cứu' }], owner: 'accountant', verify: { code: 'EVENT_POSTED_VERSION' }, stopTheLine: true },
+    remedy: { steps: [STOP_THE_LINE_STEP, { text: 'Định khoản lại chứng từ trong mẫu ở Định khoản tự động (bút toán cũ ghi số âm, ghi bút toán mới)', screen: SCREENS.ACC14, role: 'vitri-ke-toan-tong-hop' }, { text: 'Còn lỗi sau khi định khoản lại: gửi nhóm Lõi mã tra cứu' }], owner: 'vitri-ke-toan-tong-hop', verify: { code: 'EVENT_POSTED_VERSION' }, stopTheLine: true },
     title: 'Sự việc đã ghi sổ có posted_version = version',
     fix: 'Sổ đang phản ánh phiên bản cũ của chứng từ. Định khoản lại chứng từ ở ACC14 (Chờ định khoản) hoặc gửi lại bản mới nhất.',
     run: (trx, s) => sqlCounts(trx,
@@ -150,7 +150,7 @@ export const LEDGER_DIAGNOSTICS: DiagCheck[] = [
   },
   {
     code: 'EVENT_HAS_ENTRY', closeRef: 'PC-002', layer: 'L3', level: 'warn', scoped: true,
-    remedy: { steps: [{ text: 'Mở chứng từ trong mẫu ở Định khoản tự động, xem nhật ký định khoản', screen: SCREENS.ACC14 }, { text: 'Định khoản lại', screen: SCREENS.ACC14, role: 'accountant' }, { text: 'Lặp lại: báo nhóm Lõi kèm mã tra cứu' }], owner: 'accountant', verify: { code: 'EVENT_HAS_ENTRY' } },
+    remedy: { steps: [{ text: 'Mở chứng từ trong mẫu ở Định khoản tự động, xem nhật ký định khoản', screen: SCREENS.ACC14 }, { text: 'Định khoản lại', screen: SCREENS.ACC14, role: 'vitri-ke-toan-tong-hop' }, { text: 'Lặp lại: báo nhóm Lõi kèm mã tra cứu' }], owner: 'vitri-ke-toan-tong-hop', verify: { code: 'EVENT_HAS_ENTRY' } },
     title: 'Sự việc đã ghi sổ có ít nhất một bút toán hiệu lực',
     fix: 'Chứng từ báo "đã ghi sổ" nhưng không còn bút toán hiệu lực (vd mọi dòng tiền bằng 0, hoặc đã đảo hết). Mở chứng từ ở ACC14 để xem. Không tính phiếu chuyển kho / điều chỉnh kho tổng tiền 0: giá trị của chúng ghi ở phiếu giá vốn tháng.',
     run: (trx, s) => sqlCounts(trx,
@@ -162,7 +162,7 @@ export const LEDGER_DIAGNOSTICS: DiagCheck[] = [
   },
   {
     code: 'EVENT_PENDING_AGE', closeRef: 'PC-003', layer: 'L3', level: 'warn', scoped: true,
-    remedy: { steps: [{ text: 'Mở Định khoản tự động, thẻ Chờ / Lỗi', screen: SCREENS.ACC14 }, { text: 'Xem trước bút toán; thiếu cấu hình thì bổ sung lý do / tài khoản', screen: SCREENS.ACC18, role: 'chief_accountant' }, { text: 'Định khoản, hoặc huỷ có lý do (nguồn báo xoá thì huỷ)', screen: SCREENS.ACC14, role: 'accountant' }], owner: 'accountant', verify: { code: 'EVENT_PENDING_AGE' } },
+    remedy: { steps: [{ text: 'Mở Định khoản tự động, thẻ Chờ / Lỗi', screen: SCREENS.ACC14 }, { text: 'Xem trước bút toán; thiếu cấu hình thì bổ sung lý do / tài khoản', screen: SCREENS.ACC18, role: 'vitri-ke-toan-truong' }, { text: 'Định khoản, hoặc huỷ có lý do (nguồn báo xoá thì huỷ)', screen: SCREENS.ACC14, role: 'vitri-ke-toan-tong-hop' }], owner: 'vitri-ke-toan-tong-hop', verify: { code: 'EVENT_PENDING_AGE' } },
     title: 'Không có sự việc chờ định khoản / lỗi quá 3 ngày',
     fix: 'Chứng từ chưa vào sổ thì báo cáo thiếu số. Xử lý ở ACC14 (Chờ định khoản): sửa thiếu sót rồi định khoản, hoặc huỷ.',
     run: (trx, s) => sqlCounts(trx,
@@ -175,7 +175,7 @@ export const LEDGER_DIAGNOSTICS: DiagCheck[] = [
     // [2026-10-31 05:07 PM Johnny Chu - Chu Hoàng Anh] R-REV — TAX_INPUT_NO_INVOICE (K0, chỉ đọc): thuế đầu vào đã vào sổ mà chưa có hoá đơn quá 30 ngày (REVIEW-2026-10-31-THUY việc h, bước 1).
     // Tài khoản thuế đầu vào lấy từ cấu hình của đơn vị (loại thuế đầu vào + ngầm định tax_input), không viết số tài khoản.
     code: 'TAX_INPUT_NO_INVOICE', closeRef: 'PC-011', layer: 'L3', level: 'warn', scoped: true,
-    remedy: { steps: [{ text: 'Mở Bổ sung thông tin thuế, lọc "Chưa có hoá đơn"', screen: SCREENS.ACC78 }, { text: 'Có hoá đơn: nhập số / ký hiệu / ngày, rồi định khoản lại', screen: SCREENS.ACC78, role: 'accountant' }, { text: 'Không có hoá đơn: báo kế toán trưởng, bỏ đánh dấu được khấu trừ', screen: SCREENS.ACC78, role: 'chief_accountant' }], owner: 'accountant', verify: { code: 'TAX_INPUT_NO_INVOICE' } },
+    remedy: { steps: [{ text: 'Mở Bổ sung thông tin thuế, lọc "Chưa có hoá đơn"', screen: SCREENS.ACC78 }, { text: 'Có hoá đơn: nhập số / ký hiệu / ngày, rồi định khoản lại', screen: SCREENS.ACC78, role: 'vitri-ke-toan-tong-hop' }, { text: 'Không có hoá đơn: báo kế toán trưởng, bỏ đánh dấu được khấu trừ', screen: SCREENS.ACC78, role: 'vitri-ke-toan-truong' }], owner: 'vitri-ke-toan-tong-hop', verify: { code: 'TAX_INPUT_NO_INVOICE' } },
     title: 'Thuế GTGT đầu vào đã ghi sổ có hoá đơn trong sổ hoá đơn (chờ hoá đơn không quá 30 ngày)',
     fix: 'Phiếu mua chưa có số hoá đơn mà thuế đã vào tài khoản thuế đầu vào: bảng kê mua vào sẽ thiếu so với sổ. Nhận hoá đơn thì nhập số / ký hiệu / ngày hoá đơn vào phiếu (sổ hoá đơn tự ghi). Quá hạn mà không có hoá đơn: báo kế toán trưởng — thuế chưa đủ điều kiện khấu trừ.',
     run: (trx, s) => sqlCounts(trx,
@@ -189,7 +189,7 @@ export const LEDGER_DIAGNOSTICS: DiagCheck[] = [
   {
     // Cộng ròng mọi bút toán của sự việc (gốc bị đảo + bút toán đảo triệt tiêu nhau) → số thuế hiện hành trên sổ; hoá đơn thay thế / huỷ không tính.
     code: 'VAT_INPUT_INVOICE_MATCH', closeRef: 'PC-011', layer: 'L3', level: 'warn', scoped: true,
-    remedy: { steps: [{ text: 'Mở Bổ sung thông tin thuế, tìm chứng từ trong mẫu', screen: SCREENS.ACC78 }, { text: 'Thuế trên hoá đơn đúng: sửa chứng từ (dòng thuế / loại thuế) rồi định khoản lại', screen: SCREENS.ACC14, role: 'accountant' }, { text: 'Thuế trên sổ đúng: sửa số thuế của hoá đơn trong sổ hoá đơn', screen: SCREENS.ACC78, role: 'accountant' }], owner: 'accountant', verify: { code: 'VAT_INPUT_INVOICE_MATCH' }, forbid: ['Không lập phiếu kế toán tay vào tài khoản thuế để làm khớp số'] },
+    remedy: { steps: [{ text: 'Mở Bổ sung thông tin thuế, tìm chứng từ trong mẫu', screen: SCREENS.ACC78 }, { text: 'Thuế trên hoá đơn đúng: sửa chứng từ (dòng thuế / loại thuế) rồi định khoản lại', screen: SCREENS.ACC14, role: 'vitri-ke-toan-tong-hop' }, { text: 'Thuế trên sổ đúng: sửa số thuế của hoá đơn trong sổ hoá đơn', screen: SCREENS.ACC78, role: 'vitri-ke-toan-tong-hop' }], owner: 'vitri-ke-toan-tong-hop', verify: { code: 'VAT_INPUT_INVOICE_MATCH' }, forbid: ['Không lập phiếu kế toán tay vào tài khoản thuế để làm khớp số'] },
     title: 'Thuế GTGT đầu vào trên sổ khớp thuế trên sổ hoá đơn của cùng chứng từ (lệch không quá 0,5 đồng)',
     fix: 'Chứng từ đã có hoá đơn nhưng số thuế đầu vào ghi sổ khác số thuế trên hoá đơn: bảng kê mua vào và tài khoản thuế đầu vào không cùng một số. Thường do sửa số thuế ở một bên mà không sửa bên kia, hoặc chọn sai loại thuế trên dòng.',
     run: (trx, s) => sqlCounts(trx,
@@ -199,7 +199,7 @@ export const LEDGER_DIAGNOSTICS: DiagCheck[] = [
   },
   {
     code: 'LEDGER_ROUNDING', closeRef: 'PC-016', layer: 'L3', level: 'warn', scoped: true,
-    remedy: { steps: [{ text: 'Mở chứng từ của bút toán trong mẫu, làm tròn đơn giá / thành tiền về đồng ở nguồn', screen: SCREENS.ACC14, role: 'accountant' }, { text: 'Nguồn ngoài (POS, kết nối) gửi số lẻ xu: báo người tích hợp làm tròn trước khi gửi' }], owner: 'accountant', verify: { code: 'LEDGER_ROUNDING' } },
+    remedy: { steps: [{ text: 'Mở chứng từ của bút toán trong mẫu, làm tròn đơn giá / thành tiền về đồng ở nguồn', screen: SCREENS.ACC14, role: 'vitri-ke-toan-tong-hop' }, { text: 'Nguồn ngoài (POS, kết nối) gửi số lẻ xu: báo người tích hợp làm tròn trước khi gửi' }], owner: 'vitri-ke-toan-tong-hop', verify: { code: 'LEDGER_ROUNDING' } },
     title: 'Dòng sổ cái ghi số tiền tròn đồng (sổ ghi đồng Việt Nam)',
     fix: 'Dòng sổ có số lẻ dưới một đồng: tổng trên báo cáo, tờ khai và bảng kê lệch nhau vài đồng sau khi cộng. Làm tròn ở chứng từ nguồn rồi định khoản lại; không làm tròn bằng phiếu tay.',
     run: (trx, s) => sqlCounts(trx,
@@ -212,7 +212,7 @@ export const LEDGER_DIAGNOSTICS: DiagCheck[] = [
   {
     // ADR-0009, C-9: bút toán dựng theo luật định khoản ghi đúng phiên bản chính sách áp cho ngày hạch toán.
     code: 'POLICY_VERSION', closeRef: 'PC-002', layer: 'L3', level: 'warn', scoped: true,
-    remedy: { steps: [{ text: 'Định khoản lại chứng từ trong mẫu', screen: SCREENS.ACC14, role: 'accountant' }, { text: 'Báo nhóm Lõi: có đường định khoản không đọc chính sách theo ngày hạch toán' }], owner: 'accountant', verify: { code: 'POLICY_VERSION' } },
+    remedy: { steps: [{ text: 'Định khoản lại chứng từ trong mẫu', screen: SCREENS.ACC14, role: 'vitri-ke-toan-tong-hop' }, { text: 'Báo nhóm Lõi: có đường định khoản không đọc chính sách theo ngày hạch toán' }], owner: 'vitri-ke-toan-tong-hop', verify: { code: 'POLICY_VERSION' } },
     title: 'Bút toán định khoản theo luật ghi đúng phiên bản chính sách kế toán của ngày hạch toán',
     fix: 'Bút toán thiếu policy_version hoặc theo bản không áp cho ngày hạch toán của nó: có đường định khoản không đi loadPostingConfig({ asOf }). Định khoản lại chứng từ ở ACC14 và báo nhóm Lõi (ADR-0009).',
     run: (trx, s) => sqlCounts(trx,
@@ -224,7 +224,7 @@ export const LEDGER_DIAGNOSTICS: DiagCheck[] = [
   },
   {
     code: 'INTERNAL_EVENT_VERSION', closeRef: 'PC-002', layer: 'L3', level: 'warn', scoped: true,
-    remedy: { steps: [{ text: 'Chạy lại kết chuyển / tính giá vốn / khấu hao của kỳ trong mẫu', screen: SCREENS.ACC6, role: 'chief_accountant' }, { text: 'Còn lỗi: báo nhóm Lõi kèm mã tra cứu' }], owner: 'chief_accountant', verify: { code: 'INTERNAL_EVENT_VERSION' } },
+    remedy: { steps: [{ text: 'Chạy lại kết chuyển / tính giá vốn / khấu hao của kỳ trong mẫu', screen: SCREENS.ACC6, role: 'vitri-ke-toan-truong' }, { text: 'Còn lỗi: báo nhóm Lõi kèm mã tra cứu' }], owner: 'vitri-ke-toan-truong', verify: { code: 'INTERNAL_EVENT_VERSION' } },
     title: 'Sự việc nội bộ (kết chuyển, giá vốn, khấu hao) có posted_version = version',
     fix: 'Sự việc nội bộ đã vào sổ mà posted_version lệch phiên bản: có đường ghi không đi eventStore.markPosted() (R-LEDGER-4). Chạy lại kết chuyển / tính giá vốn / khấu hao của kỳ đó và báo nhóm Lõi.',
     run: (trx, s) => sqlCounts(trx,
@@ -237,7 +237,7 @@ export const LEDGER_DIAGNOSTICS: DiagCheck[] = [
   // [2026-11-05 08:00 PM Johnny Chu - Chu Hoàng Anh] PHASE-029 — W1: ba mã chẩn đoán truy vết chứng từ gốc (DOC-01 / DOC-03 / DOC-04), mức warn — dữ liệu cũ có thể thiếu event_version; lane SQL DG-DOC-1..3
   {
     code: 'ENTRY_NO_VERSION', closeRef: 'PC-002', layer: 'L3', level: 'warn', scoped: true,
-    remedy: { steps: [{ text: 'Mở chứng từ trong mẫu ở Định khoản tự động, định khoản lại để bút toán mới mang phiên bản chứng từ', screen: SCREENS.ACC14, role: 'accountant' }, { text: 'Lặp lại: báo nhóm Lõi kèm mã tra cứu' }], owner: 'accountant', verify: { code: 'ENTRY_NO_VERSION' } },
+    remedy: { steps: [{ text: 'Mở chứng từ trong mẫu ở Định khoản tự động, định khoản lại để bút toán mới mang phiên bản chứng từ', screen: SCREENS.ACC14, role: 'vitri-ke-toan-tong-hop' }, { text: 'Lặp lại: báo nhóm Lõi kèm mã tra cứu' }], owner: 'vitri-ke-toan-tong-hop', verify: { code: 'ENTRY_NO_VERSION' } },
     title: 'Bút toán gắn sự việc có ghi phiên bản chứng từ đã tạo ra nó (event_version)',
     fix: 'Bút toán không biết nó sinh từ phiên bản nào của chứng từ nên không truy vết đúng phiên bản được (DOC-01 / DOC-03). Thường là bút toán ghi trước khi có cột phiên bản: định khoản lại chứng từ để bút toán mới mang phiên bản. Mọi đường ghi mới phải truyền sourceVersion (SC-DOC-7).',
     run: (trx, s) => sqlCounts(trx,
@@ -260,7 +260,7 @@ export const LEDGER_DIAGNOSTICS: DiagCheck[] = [
   },
   {
     code: 'EVENT_ENTRIES_STALE', closeRef: 'PC-002', layer: 'L3', level: 'warn', scoped: true,
-    remedy: { steps: [{ text: 'Mở chứng từ trong mẫu ở Định khoản tự động, xem nhật ký định khoản và định khoản lại', screen: SCREENS.ACC14, role: 'accountant' }, { text: 'Lặp lại: báo nhóm Lõi kèm mã tra cứu' }], owner: 'accountant', verify: { code: 'EVENT_ENTRIES_STALE' } },
+    remedy: { steps: [{ text: 'Mở chứng từ trong mẫu ở Định khoản tự động, xem nhật ký định khoản và định khoản lại', screen: SCREENS.ACC14, role: 'vitri-ke-toan-tong-hop' }, { text: 'Lặp lại: báo nhóm Lõi kèm mã tra cứu' }], owner: 'vitri-ke-toan-tong-hop', verify: { code: 'EVENT_ENTRIES_STALE' } },
     title: 'Bút toán đang hiệu lực của sự việc đã ghi sổ thuộc đúng phiên bản đã ghi nhận (posted_version)',
     fix: 'Sự việc báo ghi sổ phiên bản N nhưng còn bút toán hiệu lực của phiên bản khác: sổ lẫn hai phiên bản (DOC-04). Định khoản lại chứng từ ở ACC14 để bút toán cũ được đảo.',
     run: (trx, s) => sqlCounts(trx,
@@ -274,7 +274,7 @@ export const LEDGER_DIAGNOSTICS: DiagCheck[] = [
   // [2026-11-09 07:45 PM Johnny Chu - Chu Hoàng Anh] PHASE-004 — S004-15a (D004-13): sửa đầu bút toán NGOÀI ứng dụng = dòng nhật ký của trigger 0089 (_source = db) không có dòng của ứng dụng (_source = app) cùng _txid; level error nên vào bảng kiểm khoá kỳ như mọi lỗi L3
   {
     code: 'LEDGER_HEADER_EDIT_UNATTRIBUTED', closeRef: 'PC-016', layer: 'L3', level: 'error', scoped: true,
-    remedy: { steps: [{ text: 'Mở lịch sử chứng từ của bút toán trong mẫu: xem cột đổi, giá trị trước / sau, vai trò và giờ sửa', screen: SCREENS.ACC14 }, { text: 'Hỏi người sửa lý do; sửa sai thì định khoản lại chứng từ để bút toán về đúng nội dung', screen: SCREENS.ACC14, role: 'chief_accountant' }, { text: 'Không khoá kỳ khi còn lỗi này, trừ khi kế toán trưởng ghi lý do', role: 'chief_accountant' }], owner: 'chief_accountant', verify: { code: 'LEDGER_HEADER_EDIT_UNATTRIBUTED' } },
+    remedy: { steps: [{ text: 'Mở lịch sử chứng từ của bút toán trong mẫu: xem cột đổi, giá trị trước / sau, vai trò và giờ sửa', screen: SCREENS.ACC14 }, { text: 'Hỏi người sửa lý do; sửa sai thì định khoản lại chứng từ để bút toán về đúng nội dung', screen: SCREENS.ACC14, role: 'vitri-ke-toan-truong' }, { text: 'Không khoá kỳ khi còn lỗi này, trừ khi kế toán trưởng ghi lý do', role: 'vitri-ke-toan-truong' }], owner: 'vitri-ke-toan-truong', verify: { code: 'LEDGER_HEADER_EDIT_UNATTRIBUTED' } },
     title: 'Mọi lần sửa đầu bút toán đi qua ứng dụng, hoặc đã được kế toán trưởng xác nhận',
     fix: 'Đầu bút toán (số chứng từ, số hoá đơn, lý do, đối tượng, diễn giải, dấu vân tay, phiên bản sự việc, tên đối tượng) bị UPDATE thẳng bằng SQL, không qua đường E2 của ứng dụng. Mở bút toán trong mẫu, hỏi người sửa (vai trò trong nhật ký), sửa lại nếu sai; kế toán trưởng ghi lý do nếu cần khoá kỳ.',
     run: (trx, s) => sqlCounts(trx,
@@ -295,7 +295,7 @@ export const LEDGER_DIAGNOSTICS: DiagCheck[] = [
   {
     // [2026-11-11 01:45 AM Johnny Chu - Chu Hoàng Anh] PHASE-032 — R-DIAG-10: LEDGER_SELF_APPROVED (S029-25) thiếu closeRef → PC-022, nhắc hằng ngày
     code: 'LEDGER_SELF_APPROVED', closeRef: 'PC-022', cadence: ['day'], stage: 'pre', layer: 'L3', level: 'warn', scoped: true,
-    remedy: { steps: [{ text: 'Mở chứng từ trong mẫu, xem người lập và người duyệt; không đúng quy chế thì bỏ duyệt và giao người khác duyệt lại', screen: SCREENS.ACC14 }, { text: 'Khi đơn vị đủ người, đề nghị bật chặn tách nhiệm (người duyệt khác người lập)', role: 'chief_accountant' }], owner: 'chief_accountant', verify: { code: 'LEDGER_SELF_APPROVED' } },
+    remedy: { steps: [{ text: 'Mở chứng từ trong mẫu, xem người lập và người duyệt; không đúng quy chế thì bỏ duyệt và giao người khác duyệt lại', screen: SCREENS.ACC14 }, { text: 'Khi đơn vị đủ người, đề nghị bật chặn tách nhiệm (người duyệt khác người lập)', role: 'vitri-ke-toan-truong' }], owner: 'vitri-ke-toan-truong', verify: { code: 'LEDGER_SELF_APPROVED' } },
     title: 'Chứng từ ghi sổ được duyệt bởi người khác người lập (tách nhiệm)',
     fix: 'Người lập tự duyệt và ghi sổ chứng từ của mình (mua hàng, phiếu kế toán). Hệ thống chưa chặn (quyết định 2026-11-10), chỉ ghi dấu: kế toán trưởng rà các lần này.',
     run: (trx, s) => sqlCounts(trx,
@@ -380,7 +380,7 @@ const internalPairSamples = (s: DiagScope, basis: string) => {
 LEDGER_DIAGNOSTICS.push({
   // [2026-12-19 05:53 PM Johnny Chu - Chu Hoàng Anh] PHASE-048 — S048-10: cặp đơn vị hạch toán lệch số dư nội bộ (cảnh báo, không chặn khoá kỳ — một phía chưa ghi là chuyện thường)
   code: 'INTERNAL_PAIR_MISMATCH', closeRef: 'PC-013', layer: 'L3', level: 'warn', scoped: true,
-  remedy: { steps: [{ text: 'Mở Sổ chi tiết công nợ, lọc đối tượng chi nhánh (CN-…) của hai đơn vị trong mẫu, so từng chứng từ hai phía', screen: SCREENS.ACC40, role: 'accountant' }, { text: 'Một phía chưa ghi (tiền / hàng đang đi): chờ phía kia nhận; ghi sai thì sửa chứng từ gốc và định khoản lại', screen: SCREENS.ACC14, role: 'accountant' }, { text: 'Dòng nội bộ không gắn đối tượng chi nhánh: sửa chứng từ cho đúng đối tượng, kế toán trưởng duyệt', screen: SCREENS.ACC14, role: 'chief_accountant' }], owner: 'chief_accountant', verify: { code: 'INTERNAL_PAIR_MISMATCH' }, forbid: ['Không lập phiếu kế toán tay chỉ để làm khớp số hai phía'] },
+  remedy: { steps: [{ text: 'Mở Sổ chi tiết công nợ, lọc đối tượng chi nhánh (CN-…) của hai đơn vị trong mẫu, so từng chứng từ hai phía', screen: SCREENS.ACC40, role: 'vitri-ke-toan-tong-hop' }, { text: 'Một phía chưa ghi (tiền / hàng đang đi): chờ phía kia nhận; ghi sai thì sửa chứng từ gốc và định khoản lại', screen: SCREENS.ACC14, role: 'vitri-ke-toan-tong-hop' }, { text: 'Dòng nội bộ không gắn đối tượng chi nhánh: sửa chứng từ cho đúng đối tượng, kế toán trưởng duyệt', screen: SCREENS.ACC14, role: 'vitri-ke-toan-truong' }], owner: 'vitri-ke-toan-truong', verify: { code: 'INTERNAL_PAIR_MISMATCH' }, forbid: ['Không lập phiếu kế toán tay chỉ để làm khớp số hai phía'] },
   title: 'Công nợ nội bộ giữa hai đơn vị hạch toán khớp nhau (phải thu ở đơn vị này = phải trả ở đơn vị kia)',
   fix: 'Số dư tài khoản nội bộ ở sổ đơn vị A theo đối tượng chi nhánh của B cộng với số dư ở sổ B theo đối tượng chi nhánh của A phải bằng 0. Lệch thường do một phía chưa ghi hoặc ghi sai đối tượng; báo cáo hợp nhất sẽ không loại trừ hết số nội bộ.',
   run: async (trx, s) => {
@@ -408,10 +408,10 @@ LEDGER_DIAGNOSTICS.push({
   code: 'DOC_LINK_VERSION_STALE', closeRef: 'PC-013', layer: 'L3', level: 'warn', scoped: true,
   remedy: {
     steps: [
-      { text: 'Mở chứng từ được thanh toán trong mẫu (bên phải dấu →), so số tiền bản hiện hành với phiên bản lúc đối trừ', screen: SCREENS.ACC40, role: 'accountant' },
-      { text: 'Khoản đối trừ không còn đúng thì gỡ rồi đối trừ lại theo bản hiện hành', screen: SCREENS.ACC40, role: 'accountant' },
+      { text: 'Mở chứng từ được thanh toán trong mẫu (bên phải dấu →), so số tiền bản hiện hành với phiên bản lúc đối trừ', screen: SCREENS.ACC40, role: 'vitri-ke-toan-tong-hop' },
+      { text: 'Khoản đối trừ không còn đúng thì gỡ rồi đối trừ lại theo bản hiện hành', screen: SCREENS.ACC40, role: 'vitri-ke-toan-tong-hop' },
     ],
-    owner: 'accountant', verify: { code: 'DOC_LINK_VERSION_STALE' },
+    owner: 'vitri-ke-toan-tong-hop', verify: { code: 'DOC_LINK_VERSION_STALE' },
     forbid: ['Không sửa to_version trong CSDL để hết cảnh báo'],
   },
   title: 'Khoản đối trừ công nợ lập theo phiên bản hiện hành của chứng từ được thanh toán',

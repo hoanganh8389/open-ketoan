@@ -86,7 +86,7 @@ const closeState = (s: DiagScope, month?: string) => sql`
 export const PERIOD_DIAGNOSTICS: DiagCheck[] = [
   {
     code: 'INVENTORY_NEGATIVE', closeRef: 'PC-004', layer: 'L3', level: 'warn', scoped: true,
-    remedy: { steps: [{ text: 'Mở Nhập xuất tồn tại ngày âm đầu tiên trong mẫu', screen: SCREENS.ACC83 }, { text: 'Tìm phiếu nhập thiếu / trễ / sai kho / sai mã; bổ sung hoặc sửa ở nguồn', role: 'creator' }, { text: 'Tính lại giá vốn tháng đó', screen: SCREENS.ACC49, role: 'chief_accountant' }], owner: 'accountant', verify: { code: 'INVENTORY_NEGATIVE' }, forbid: ['Không điều chỉnh kho cho "khớp"'] },
+    remedy: { steps: [{ text: 'Mở Nhập xuất tồn tại ngày âm đầu tiên trong mẫu', screen: SCREENS.ACC83 }, { text: 'Tìm phiếu nhập thiếu / trễ / sai kho / sai mã; bổ sung hoặc sửa ở nguồn', role: 'creator' }, { text: 'Tính lại giá vốn tháng đó', screen: SCREENS.ACC49, role: 'vitri-ke-toan-truong' }], owner: 'vitri-ke-toan-tong-hop', verify: { code: 'INVENTORY_NEGATIVE' }, forbid: ['Không điều chỉnh kho cho "khớp"'] },
     title: 'Không có tồn kho âm theo mặt hàng × kho × ngày',
     fix: 'Tồn âm nghĩa là hàng xuất trước khi có chứng từ nhập (thiếu / trễ phiếu nhập, nhập sai kho, sai mã hàng): giá vốn bình quân của mã đó sai theo. Mẫu: <chi nhánh>:<kho>:<mã hàng>@<ngày âm đầu tiên>. Bổ sung hoặc sửa chứng từ nhập rồi tính lại giá vốn tháng đó; không điều chỉnh sổ cho "khớp".',
     run: (trx, s) => sqlCounts(trx,
@@ -101,7 +101,7 @@ export const PERIOD_DIAGNOSTICS: DiagCheck[] = [
   },
   {
     code: 'PERIOD_CLOSE_OPEN', closeRef: 'PC-017', layer: 'L3', level: 'warn', scoped: true,
-    remedy: { steps: [{ text: 'gia-von: tính giá vốn tháng / chi nhánh trong mẫu', screen: SCREENS.ACC49, role: 'chief_accountant' }, { text: 'ket-chuyen hoặc thu-tu: chạy (lại) kết chuyển', screen: SCREENS.ACC6, role: 'chief_accountant' }, { text: 'khoa-so: khoá kỳ; còn cảnh báo thì ghi lý do ≥ 10 ký tự', screen: SCREENS.ACC2, role: 'chief_accountant' }], owner: 'chief_accountant', verify: { code: 'PERIOD_CLOSE_OPEN' } },
+    remedy: { steps: [{ text: 'gia-von: tính giá vốn tháng / chi nhánh trong mẫu', screen: SCREENS.ACC49, role: 'vitri-ke-toan-truong' }, { text: 'ket-chuyen hoặc thu-tu: chạy (lại) kết chuyển', screen: SCREENS.ACC6, role: 'vitri-ke-toan-truong' }, { text: 'khoa-so: khoá kỳ; còn cảnh báo thì ghi lý do ≥ 10 ký tự', screen: SCREENS.ACC2, role: 'vitri-ke-toan-truong' }], owner: 'vitri-ke-toan-truong', verify: { code: 'PERIOD_CLOSE_OPEN' } },
     title: 'Tháng đã qua quá 30 ngày có đủ việc cuối kỳ theo thứ tự: tính giá vốn, kết chuyển, khoá sổ',
     fix: 'Mẫu: <chi nhánh>:<YYYY-MM>:<việc còn thiếu>. gia-von: có hàng xuất mà chưa có phiếu giá vốn tháng. ket-chuyen: còn số doanh thu / chi phí theo bộ quy tắc kết chuyển. thu-tu: giá vốn tính lại sau kết chuyển, cần chạy lại kết chuyển. khoa-so: kỳ chưa khoá. Làm theo thứ tự ở Cuối kỳ; khoá sổ là quyết định của kế toán trưởng.',
     run: (trx, s) => sqlCounts(trx,
