@@ -1,4 +1,5 @@
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — phân hệ Mua hàng đăng ký màn (chứng từ MH11, hoá đơn NCC MH22, tồn max, chính sách…) + thao tác (đóng góp)
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Kiểm:
  * - danh mục quyền (GET /api/v1/permissions) có quyền Mua hàng;
@@ -8,7 +9,7 @@
  * - Người xem không ghi được; Người xem + chỉ Cho "Thêm chứng từ" thì thêm được, duyệt / hoá đơn vẫn không.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx, permissionCatalog } from './helpers.js';
+import { call, ganViTri, setupTenant, type TestCtx, permissionCatalog, VI_TRI } from './helpers.js';
 import { db } from '../src/db/client.js';
 
 let ctx: TestCtx;
@@ -26,15 +27,17 @@ const dangKyMax = { branchCode: 'CN01', items: [{ key: G.sku, sku: G.sku, name: 
 const deNghiChuyen = { fromBranch: 'CN01', shops: [{ toBranch: 'CN02', lines: [{ sku: G.sku, name: G.name, unit: 'Lon', qty: 6 }] }] };
 const policy = (code: string) => ({ code, kind: 'payment_term', name: `Hạn thử ${code}`, scope: { partnerCode: 'NCC-PQ' }, rule: { basis: 'invoice_date', days: 10, workingDays: true } });
 
-async function addUser(key: string, role: string) {
+/** Người dùng staff; `viTri` khác 'staff' thì giao vị trí (vai trò nền) toàn đơn vị. */
+async function addUser(key: string, viTri: string) {
   const email = `${key}@pqmua.local`;
-  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: key, role, password: 'Pqmua@12345' }));
+  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: key, role: 'staff', password: 'Pqmua@12345' }));
+  if (viTri !== 'staff') ok(await ganViTri(ctx, String(u.id), viTri));
   ids[key] = String(u.id);
   tokens[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pqmua@12345' } })).json().data.token;
 }
 async function role(code: string, kind: 'job' | 'restriction', rules: [string, 'allow' | 'deny'][], baseRole?: string) {
   const r = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code, label: code, kind, ...(baseRole ? { baseRole } : {}), reason: 'Vai trò thử Mua hàng' }));
-  for (const [permission, effect] of rules) ok(await call(ctx, 'POST', `/api/v1/roles/${r.id}/rules`, { permission, effect, reason: 'Luật thử Mua hàng' }));
+  for (const [permission, effect] of rules) ok(await call(ctx, 'POST', `/api/v1/roles/${r.id}/rules`, { permission, effect, reason: 'Luật thử Mua hàng', confirmPassword: 'Test@123' }));
   return r.id;
 }
 
@@ -43,16 +46,16 @@ beforeAll(async () => {
   ok(await call(ctx, 'PUT', '/api/v1/partners/NCC-PQ', { name: 'NCC thử phân quyền', kind: 'supplier' }));
   const tid = String((await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id);
   await db.insertInto('products').values({ tenant_id: tid, sku: G.sku, name: G.name, unit: G.unit, tax_in_code: 'V08' }).onConflict((oc) => oc.columns(['tenant_id', 'sku']).doNothing()).execute();
-  await addUser('ketoan', 'accountant');
-  await addUser('xem', 'viewer');
-  await addUser('kthan', 'accountant');
-  await addUser('lapdon', 'viewer');
+  await addUser('ketoan', VI_TRI.keToanTruong);
+  await addUser('xem', VI_TRI.kiemSoat); // người xem: Kiểm soát nội bộ chỉ xem (không lập / sửa chứng từ mua)
+  await addUser('kthan', VI_TRI.keToanTruong);
+  await addUser('lapdon', 'staff');
   // Kế toán + vai trò hạn chế: Cấm duyệt chứng từ mua hàng, Cấm xoá chính sách mua hàng
   const han = await role('mua_khong_duyet', 'restriction', [['mua-hang:document-approve', 'deny'], ['mua-hang:policy-delete', 'deny']]);
-  ok(await call(ctx, 'POST', `/api/v1/users/${ids.kthan}/roles`, { tenantRoleId: han, reason: 'Gán thử' }));
-  // Người xem + vai trò "Lập đơn mua": chỉ Cho thêm / sửa chứng từ mua hàng
-  const lap = await role('lap_don_mua', 'job', [['mua-hang:document-create', 'allow'], ['mua-hang:document-update', 'allow']], 'viewer');
-  ok(await call(ctx, 'POST', `/api/v1/users/${ids.lapdon}/roles`, { tenantRoleId: lap, reason: 'Gán thử' }));
+  ok(await call(ctx, 'POST', `/api/v1/users/${ids.kthan}/roles`, { tenantRoleId: han, reason: 'Gán thử', confirmPassword: 'Test@123' }));
+  // Thành viên (staff, chưa giao vị trí) + vai trò "Lập đơn mua": chỉ Cho thêm / sửa chứng từ mua hàng
+  const lap = await role('lap_don_mua', 'job', [['mua-hang:document-create', 'allow'], ['mua-hang:document-update', 'allow']], 'staff');
+  ok(await call(ctx, 'POST', `/api/v1/users/${ids.lapdon}/roles`, { tenantRoleId: lap, reason: 'Gán thử', confirmPassword: 'Test@123' }));
 });
 afterAll(async () => { await ctx.app.close(); });
 

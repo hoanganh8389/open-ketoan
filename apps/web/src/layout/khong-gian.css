@@ -1,0 +1,22 @@
+/* [2026-12-26 11:54 AM Nguyễn Văn Thủy] HT12-CHUAN — nút + hộp Không gian làm việc trên thanh trên cùng (đóng góp) */
+.kglv { position: relative; flex: none; }
+.kglv-btn.thu-hep { background: #fff4e0; border-color: #f0a83c; color: #8a4b00; font-weight: 600; }
+.kglv-btn.thu-hep:hover { background: #ffe9c2; }
+.kglv-hop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 340px; background: #fff; color: #1f2937; border: 1px solid #d8dee6;
+  border-radius: 10px; box-shadow: 0 12px 32px rgba(15, 23, 42, .18); display: flex; flex-direction: column; max-height: min(560px, 80vh); }
+.kglv-dau { padding: 12px 14px 8px; display: flex; flex-direction: column; gap: 3px; border-bottom: 1px solid #eef1f5; }
+.kglv-dau b { font-size: 14px; }
+.kglv-dau span { font-size: 12px; color: #6b7280; line-height: 1.4; }
+.kglv-du { display: flex; align-items: center; gap: 8px; margin: 8px 10px 4px; padding: 7px 8px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f8fafc;
+  font-size: 13px; text-align: left; cursor: pointer; color: inherit; }
+.kglv-du.on { border-color: #1a73e8; background: #eaf2fe; color: #0b57d0; font-weight: 600; }
+.kglv-o { width: 16px; height: 16px; border-radius: 50%; border: 1px solid #9aa4b2; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.kglv-du.on .kglv-o { border-color: #1a73e8; background: #1a73e8; color: #fff; }
+.kglv-tim { margin: 4px 10px; height: 30px; padding: 0 10px; border: 1px solid #d8dee6; border-radius: 6px; font-size: 13px; }
+.kglv-ds { overflow: auto; padding: 2px 4px 6px; flex: 1; }
+.kglv-nhom { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #6b7280; padding: 8px 10px 4px; }
+.kglv-vai { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+.kglv-vai:hover { background: #f3f6fa; }
+.kglv-vai.on { background: #eaf2fe; color: #0b57d0; }
+.kglv-chan { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid #eef1f5; }
+.kglv-chan > span { flex: 1; font-size: 12px; color: #6b7280; }

@@ -6,7 +6,8 @@ import { z } from 'zod';
 
 // [2026-11-02 10:10 PM Johnny Chu - Chu Hoàng Anh] PHASE-022 — W4: vai trò auditor
 // [2026-11-17 02:25 PM khanhtd] NT-HT-003 — vai trò staff (Nhân viên, migration 0149)
-const role = z.enum(['owner', 'chief_accountant', 'accountant', 'viewer', 'developer', 'auditor', 'staff']);
+// [2026-12-26 02:20 PM Nguyễn Văn Thủy] HT12-CHUAN — vai trò hệ thống chỉ còn owner (Chủ đơn vị) và staff (thành viên); vị trí giao bằng vai trò nền (đóng góp)
+const role = z.enum(['owner', 'staff']);
 const password = z.string().min(8, 'Mật khẩu tối thiểu 8 ký tự').max(200);
 
 export const userCreateSchema = z.object({
@@ -56,7 +57,7 @@ export const tenantRoleCreateSchema = z.object({
   code: z.string().regex(/^[a-z][a-z0-9_-]{1,39}$/, 'Mã dạng chữ thường, số, _ hoặc -; 2–40 ký tự, bắt đầu bằng chữ'),
   label: z.string().trim().min(1).max(120),
   kind: z.enum(['job', 'privilege', 'restriction']),
-  baseRole: z.enum(['chief_accountant', 'accountant', 'viewer', 'developer', 'auditor', 'staff']).optional().describe('Vai trò hệ thống làm nền (không owner); loại restriction không có nền'),
+  baseRole: z.enum(['staff']).optional().describe('Vai trò hệ thống làm nền (không owner); loại restriction không có nền'),
   reason,
 });
 export type TenantRoleCreate = z.infer<typeof tenantRoleCreateSchema>;

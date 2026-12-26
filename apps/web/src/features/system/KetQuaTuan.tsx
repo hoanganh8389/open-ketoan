@@ -29,7 +29,7 @@ const LEVEL: Record<string, { text: string; cls: string }> = {
   info: { text: 'Để biết', cls: 'badge-info' },
 };
 const ownerLabel = (o?: string) => {
-  const s = o ? REMEDY_ROLE_LABELS[o as keyof typeof REMEDY_ROLE_LABELS] ?? o : 'kế toán viên';
+  const s = o ? REMEDY_ROLE_LABELS[o as keyof typeof REMEDY_ROLE_LABELS] ?? o : 'kế toán tổng hợp'; // [2026-12-26 02:52 PM Nguyễn Văn Thủy] HT12-CHUAN — đúng tên vị trí nền (đóng góp)
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 /** Chỉ trả lớp màu khi có việc; đạt thì không màu. */

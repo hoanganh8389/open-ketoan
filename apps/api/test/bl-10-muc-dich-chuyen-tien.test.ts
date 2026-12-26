@@ -6,7 +6,7 @@
  *   P  cơ cấu HO → CH1, CH2 (cửa hàng) để chạy phân bổ chi phí chung ACC11.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, type TestCtx } from './helpers.js';
 
 const M = 1_000_000;
 let T: TestCtx;
@@ -35,8 +35,8 @@ beforeAll(async () => {
   await ok(P, 'PUT', '/api/v1/dimensions/cost_item/KM-VC', { name: 'Vận chuyển chung (nhà xe)', extra: { account: '64278', allocation: 'shared' } });
   // HO trả nhà xe một lần cho cả chuỗi
   await ok(P, 'POST', '/api/v1/vouchers', { docType: 'manual', branchCode: 'HO', docDate: '2026-11-20', description: 'HO trả nhà xe tháng 11', lines: [{ debitAccount: '64278', creditAccount: '1111', amount: 1_200_000, costItem: 'KM-VC' }] }, 201);
-  ktqt = await nguoiDuyet(P, 'accountant');
-  ktt = await nguoiDuyet(P, 'chief_accountant');
+  ktqt = await nguoiViTri(P, 'vitri_ke_toan_tong_hop');
+  ktt = await nguoiViTri(P, 'vitri_ke_toan_truong');
 }, 180_000);
 afterAll(async () => { for (const c of [T, P]) await c?.app.close(); });
 

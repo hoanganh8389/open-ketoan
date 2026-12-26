@@ -24,7 +24,7 @@ const theCua = async (c: TestCtx) => {
 beforeAll(async () => {
   ctx = await setupTenant();
   const email = 'nv-uat72@ketoan.local';
-  expect((await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role: 'accountant', password: MAT_KHAU })).status).toBe(201);
+  expect((await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role: 'staff', password: MAT_KHAU })).status).toBe(201);
   const r = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: MAT_KHAU, refreshTransport: 'cookie' } });
   expect(r.statusCode, r.body).toBe(200);
   nv = { ...ctx, token: r.json().data.accessToken };

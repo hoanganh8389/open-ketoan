@@ -1,3 +1,4 @@
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * PHASE-014 W3 — test hợp đồng cho MỌI module SDK ở <gốc repo>/modules (hoặc đúng một module: BIZCITY_CHECK_MODULE=<key>,
  * `bizcity ketoan module check <key>` đặt biến này). Không có module nào → bỏ qua. Mỗi module, trên CSDL test:
@@ -5,7 +6,7 @@
  *   C-2  action trong manifest = action trong defineModule (hai chiều); id, quyền mang tiền tố <key>
  *   C-3  quyền manifest mang tiền tố <key>:, vai trò hợp lệ; action ghi có idempotency (required | natural)
  *   C-4  API nạp module: mọi action GET không tham số đường dẫn trả 200 cho chủ đơn vị
- *   C-5  vai trò không có quyền ghi (viewer) gọi action POST → 403
+ *   C-5  thành viên chưa giao vị trí (staff, không có quyền ghi) gọi action POST → 403
  */
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
@@ -72,7 +73,7 @@ describe.skipIf(!targets.length)('Hợp đồng module SDK', () => {
     await asOwner((trx) => syncBundled('test:module-contract', trx));
     app = await buildApp();
     const u = await app.inject({ method: 'POST', url: '/api/v1/users', headers: { authorization: `Bearer ${ctx.token}`, 'idempotency-key': 'mc-viewer' },
-      payload: { email: 'xem-mc@ketoan.local', fullName: 'Người xem', role: 'viewer', password: 'Xem@12345' } });
+      payload: { email: 'xem-mc@ketoan.local', fullName: 'Người xem', role: 'staff', password: 'Xem@12345' } });
     expect(u.statusCode, u.body).toBe(201);
     viewer = (await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'xem-mc@ketoan.local', password: 'Xem@12345' } })).json().data.token;
   });
@@ -142,18 +143,18 @@ describe.skipIf(!targets.length)('Hợp đồng module SDK', () => {
         expect(bad).toEqual([]);
       });
 
-      it('C-5: vai trò viewer không có quyền ghi của module → action ghi bị từ chối (FORBIDDEN, trước khi kiểm input)', async () => {
-        // Quyền thật của phiên viewer (registry quyền đã gộp roles của manifest), rồi chạy action qua runtime: runtime xét quyền
+      it('C-5: thành viên (staff) chưa giao vị trí không có quyền ghi của module → action ghi bị từ chối (FORBIDDEN, trước khi kiểm input)', async () => {
+        // Quyền thật của phiên thành viên staff (registry quyền đã gộp roles của manifest), rồi chạy action qua runtime: runtime xét quyền
         // trước khi kiểm input — không cần dựng body hợp lệ (qua HTTP, Fastify kiểm khuôn body trước nên body rỗng ra 400).
         const me = await app.inject({ method: 'GET', url: '/api/v1/auth/me', headers: { authorization: `Bearer ${viewer}` } });
         const granted = new Set<string>(me.json().data.permissions);
         const tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
-        const auth: AuthContext = { tenantId, actor: 'user:viewer', actorName: 'Người xem', kind: 'user', role: 'viewer', permissions: granted as AuthContext['permissions'] };
+        const auth: AuthContext = { tenantId, actor: 'user:viewer', actorName: 'Người xem', kind: 'user', role: 'staff', permissions: granted as AuthContext['permissions'] };
         for (const a of defs.get(key)!.actions.filter((x) => x.effect === 'write')) {
-          expect(granted.has(a.permission), `${a.id}: viewer không được có quyền ghi ${a.permission}`).toBe(false);
+          expect(granted.has(a.permission), `${a.id}: staff không được có quyền ghi ${a.permission}`).toBe(false);
           await expect(runAction(a, {}, { auth, requestId: `mc-${a.id}`, idempotencyKey: `mc-${a.id}` }), a.id).rejects.toMatchObject({ code: 'FORBIDDEN' });
         }
-        for (const p of perms.filter((x) => x.roles?.includes('viewer'))) expect(granted.has(p.key), `viewer phải có ${p.key} (roles trong manifest)`).toBe(true);
+        for (const p of perms.filter((x) => x.roles?.includes('staff'))) expect(granted.has(p.key), `staff phải có ${p.key} (roles trong manifest)`).toBe(true);
       });
     });
   }

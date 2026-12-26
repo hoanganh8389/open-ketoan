@@ -4,6 +4,7 @@
  * chứng từ khấu trừ — trên CSDL test. Dữ liệu giả: CN01, NV961 có HĐLĐ; CT01–CT04 cộng tác viên (CT03 có cam kết, CT04 không cư trú), kỳ 2027-01.
  */
 // [2026-12-18 12:16 PM khanhtd] PHASE-044 — G21 / NT-NS-011: test bảng chi cộng tác viên (đóng góp)
+// [2026-12-26 04:01 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +15,7 @@ import { sql } from 'kysely';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/nhan-su/', import.meta.url));
 const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
@@ -54,9 +55,10 @@ describe.skipIf(!HAS)('PHASE-044 G21 — chi cộng tác viên, thuê ngoài', (
   const sum = async (account: string, side: 'debit' | 'credit') => (await db.selectFrom('ledger_lines').select([side]).where('tenant_id', '=', tenantId as never)
     .where('account_code', '=', account).execute()).reduce((a, r) => a + Number((r as Record<string, unknown>)[side]), 0);
 
-  async function user(email: string, role: string): Promise<TestCtx> {
-    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role, password: 'Pass@12345' });
+  async function user(email: string, viTri: string | string[]): Promise<TestCtx> {
+    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role: 'staff', password: 'Pass@12345' });
     expect(u.status, JSON.stringify(u.body)).toBe(201);
+    for (const v of [viTri].flat()) if (v !== 'staff') { const g = await ganViTri(ctx, String(u.body.data.id), v); expect(g.status, JSON.stringify(g.body)).toBeLessThan(300); }
     const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password: 'Pass@12345', tenantCode: ctx.tenantCode } });
     expect(login.statusCode, login.body.slice(0, 300)).toBe(200);
     return { ...ctx, token: login.json().data.accessToken ?? login.json().data.token };
@@ -77,8 +79,9 @@ describe.skipIf(!HAS)('PHASE-044 G21 — chi cộng tác viên, thuê ngoài', (
     await runModuleMigrations('nhan-su', path.join(DIR, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nhan-su-g21', trx as never); });
     app = await buildApp();
-    kt = await user('kt-g21@ketoan.local', 'accountant');
-    ktt = await user('ktt-g21@ketoan.local', 'chief_accountant');
+    kt = await user('kt-g21@ketoan.local', VI_TRI.keToanLuong);
+    // KTT kiêm kế toán lương: vừa lập vừa duyệt được bảng chi — để thử người gửi tự duyệt (NS_BL_SOD); không vị trí nền nào giữ cả hai quyền
+    ktt = await user('ktt-g21@ketoan.local', [VI_TRI.keToanTruong, VI_TRI.keToanLuong]);
     expect((await call(ctx, 'POST', '/api/v1/branches', { code: 'CN02', name: 'Cửa hàng thử CN02' })).status).toBeLessThan(300);
     await db.insertInto('partners').values({ tenant_id: tenantId, code: 'CQT-G21', name: 'Cơ quan thuế thử', kind: 'other' } as never).execute();
     for (const [code, body] of REASONS) expect((await call(ctx, 'PUT', `/api/v1/posting/reasons/${code}`, body)).status, code).toBe(200);

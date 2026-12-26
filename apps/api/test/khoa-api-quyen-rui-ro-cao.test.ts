@@ -32,7 +32,7 @@ describe('Khoá API không làm được việc rủi ro cao', () => {
   it('vai riêng chỉ cho documents:write (không cho Duyệt) → 403', async () => {
     const role = (await call(t, 'POST', '/api/v1/roles', { code: 'chi_nap', label: 'Chỉ nạp chứng từ', kind: 'job', reason: 'Thử quyền duyệt' })).body.data.id;
     expect((await call(t, 'POST', `/api/v1/roles/${role}/rules`, { permission: 'documents:write', effect: 'allow', reason: 'Thử quyền duyệt' })).status).toBe(201);
-    const u = String((await call(t, 'POST', '/api/v1/users', { email: 'chi-nap@ketoan.local', fullName: 'Chỉ nạp', role: 'viewer', password: 'Xem@12345' })).body.data.id);
+    const u = String((await call(t, 'POST', '/api/v1/users', { email: 'chi-nap@ketoan.local', fullName: 'Chỉ nạp', role: 'staff', password: 'Xem@12345' })).body.data.id);
     expect((await call(t, 'POST', `/api/v1/users/${u}/roles`, { tenantRoleId: role, reason: 'Thử quyền duyệt' })).status).toBe(201);
     const login = await t.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: t.tenantCode, email: 'chi-nap@ketoan.local', password: 'Xem@12345' } });
     const r = await approve({ authorization: `Bearer ${login.json().data.token}` });

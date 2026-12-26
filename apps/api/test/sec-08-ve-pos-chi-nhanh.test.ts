@@ -290,8 +290,6 @@ describe.skipIf(!HAS)('SEC-08 — phiên vé máy bán chỉ làm việc ở chi
     expect(role.statusCode, role.body).toBeLessThan(300);
     const gan = await call('POST', `/api/v1/users/${uid}/roles`, { tenantRoleId: role.json().data.id, scopeType: 'branch', scopeId: cn01Id, reason: 'Gán tại CN01' });
     expect(gan.statusCode, gan.body).toBeLessThan(300);
-    const bat = await call('PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn (SEC-08)' });
-    expect(bat.statusCode, bat.body).toBeLessThan(300);
 
     const t1 = await login(email, NV_PERMS, { branch_code: 'CN01' });
     expect((await get('/bootstrap?branch=CN01', t1)).statusCode).toBe(200);

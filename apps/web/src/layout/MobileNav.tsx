@@ -9,6 +9,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { BarChart3, ChevronDown, ChevronRight, X } from 'lucide-react';
 import type { MenuItem } from '@ketoan/contracts';
 import { DANG_PHAT_TRIEN, DANG_PHAT_TRIEN_PAGE, matchHere, nhomHien, REPORT_PAGE, type GonGroup } from './menu-gon';
+import { useAuth } from '@/lib/auth';
 import { GonIcon } from './SideNav';
 import { HayDungNav } from './ThemNhanh';
 import { useT } from '@bizcity/web-shell/i18n';
@@ -18,6 +19,8 @@ export function MobileNav({ menu, groups, active, onChoose, onClose }: {
 }) {
   // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
   const { t } = useT();
+  // [2026-12-26 03:42 PM Nguyễn Văn Thủy] PHAN-QUYEN — mục "Đang phát triển" (lộ trình màn) chỉ cho người cài đặt hệ thống, nhân viên nghiệp vụ không thấy (đóng góp)
+  const xemLoTrinh = useAuth().can('settings:write');
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const [open, setOpen] = useState<string | null>(active?.key ?? null);
@@ -58,7 +61,7 @@ export function MobileNav({ menu, groups, active, onChoose, onClose }: {
             </div>
           ))}
           <button type="button" className={`mnav-item top ${pathname === REPORT_PAGE ? 'active' : ''}`} onClick={() => go(null, REPORT_PAGE)}><BarChart3 size={16} /><span style={{ flex: 1 }}>{t('ketoan:field.report')}</span></button>
-          <button type="button" className={`mnav-item top ${pathname === DANG_PHAT_TRIEN_PAGE ? 'active' : ''}`} onClick={() => go(null, DANG_PHAT_TRIEN_PAGE)}><BarChart3 size={16} /><span style={{ flex: 1 }}>Đang phát triển</span></button>
+          {xemLoTrinh && <button type="button" className={`mnav-item top ${pathname === DANG_PHAT_TRIEN_PAGE ? 'active' : ''}`} onClick={() => go(null, DANG_PHAT_TRIEN_PAGE)}><BarChart3 size={16} /><span style={{ flex: 1 }}>Đang phát triển</span></button>}
         </div>
       </nav>
     </>

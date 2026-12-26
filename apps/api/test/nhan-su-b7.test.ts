@@ -1,3 +1,4 @@
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * PHASE-044 B7 — module nhan-su: phép năm (§9 bản mô tả nghiệp vụ) — phiếu điều chỉnh có duyệt, đơn phép chặn vượt số dư, cộng dồn và trừ phép khi
  * chốt công, mở lại công, chốt năm chuyển phép tồn có hạn — trên CSDL test. Dữ liệu giả: chi nhánh CN01, kỳ 2026-11 và 2026-12 (Chủ nhật nghỉ),
@@ -14,7 +15,7 @@ import { sql } from 'kysely';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/nhan-su/', import.meta.url));
 const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
@@ -48,8 +49,9 @@ describe.skipIf(!HAS)('PHASE-044 B7 — phép năm', () => {
   };
 
   async function user(email: string, role: string): Promise<TestCtx> {
-    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role, password: 'Pass@12345' });
+    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role: 'staff', password: 'Pass@12345' });
     expect(u.status, JSON.stringify(u.body)).toBe(201);
+    if (role !== 'staff') { const g = await ganViTri(ctx, String(u.body.data.id), role); expect(g.status, JSON.stringify(g.body)).toBeLessThan(300); }
     const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password: 'Pass@12345', tenantCode: ctx.tenantCode } });
     expect(login.statusCode, login.body.slice(0, 300)).toBe(200);
     return { ...ctx, token: login.json().data.accessToken ?? login.json().data.token };
@@ -70,8 +72,8 @@ describe.skipIf(!HAS)('PHASE-044 B7 — phép năm', () => {
     await runModuleMigrations('nhan-su', path.join(DIR, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nhan-su-b7', trx as never); });
     app = await buildApp();
-    kt = await user('kt-b7@ketoan.local', 'accountant');
-    ktt = await user('ktt-b7@ketoan.local', 'chief_accountant');
+    kt = await user('kt-b7@ketoan.local', VI_TRI.keToanLuong);
+    ktt = await user('ktt-b7@ketoan.local', VI_TRI.keToanTruong);
     await employee('NV401', '2020-03-01', '2026-01-01', 10_000_000); // hợp đồng hiện hành từ 2026, thâm niên tính từ ngày vào làm
     await employee('NV402', '2026-11-16', '2026-11-16', 6_000_000);
   });

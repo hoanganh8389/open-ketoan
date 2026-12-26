@@ -28,12 +28,13 @@ export function UsersTab({ initialUserId = null }: { initialUserId?: string | nu
   const [sua, setSua] = useState<string | null>(initialUserId && /^\d+$/.test(initialUserId) ? initialUserId : null);
   const users = useQuery({ queryKey: ['phan-quyen', 'users'], queryFn: () => api.get<TaiKhoan[]>('/api/v1/users') });
   const phanCong = useQuery({ queryKey: ['phan-quyen', 'phan-cong'], queryFn: () => api.get<Record<string, PhanCong[]>>('/api/v1/quyen-chi-nhanh/phan-cong'), retry: false });
-  const raSoat = useQuery({ queryKey: ['phan-quyen', 'ra-soat-chi-nhanh'], queryFn: () => api.get<{ toanDonVi?: string[] }>('/api/v1/quyen-chi-nhanh/ra-soat'), retry: false });
   const lichSu = useQuery({ queryKey: KHOA_LICH_SU, queryFn: () => docLichSu(api), retry: false });
   const sua1 = lanDoi(lichSu.data ?? []).suaTk;
-  const toanDonVi = raSoat.data?.toanDonVi ?? [];
+  // [2026-12-26 05:21 PM Nguyễn Văn Thủy] HT12-CHUAN — Toàn đơn vị = có vị trí gán toàn đơn vị (không còn danh sách cài đặt riêng) (đóng góp)
+  const toanDonVi = Object.entries(phanCong.data ?? {}).filter(([, ps]) => ps.some((p) => p.scopeType === 'tenant' && !!p.ma && p.ma !== 'staff')).map(([id]) => id);
   const pcCua = (id: string): PhanCong[] => phanCong.data?.[id] ?? [];
-  const nhomCua = (u: TaiKhoan): string => [...new Set([ROLE_TEXT[u.role] ?? u.role, ...pcCua(u.id).map((p) => (p.ma && laRieng(p.ma) ? 'Quyền riêng' : p.ma ? ROLE_TEXT[p.ma] ?? p.ma : p.ten))])].join(', ');
+  // [2026-12-26 02:20 PM Nguyễn Văn Thủy] HT12-CHUAN — cột Vai trò: Chủ đơn vị / vai trò nền / biến thể / Quyền riêng; không in "Nhân viên" (tư cách thành viên) (đóng góp)
+  const nhomCua = (u: TaiKhoan): string => [...new Set([u.role === 'owner' ? ROLE_TEXT.owner : null, ...pcCua(u.id).map((p) => (p.ma && laRieng(p.ma) ? 'Quyền riêng' : p.ma === 'owner' ? ROLE_TEXT.owner : p.ma === 'staff' ? null : p.ten ?? p.ma))].filter((x): x is string => !!x))].join(', ') || 'Chưa giao vai trò';
   /** Nơi làm việc của một tài khoản: Toàn đơn vị, các chi nhánh / vùng được giao, hoặc Chưa giao. */
   const noiDs = (u: TaiKhoan): string[] => {
     if (u.role === 'owner' || toanDonVi.includes(String(u.id)) || pcCua(u.id).some((p) => p.ma === 'owner' && p.scopeType === 'tenant')) return [TOAN];

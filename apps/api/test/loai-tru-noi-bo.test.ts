@@ -7,7 +7,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, type TestCtx } from './helpers.js';
 
 const M = 1_000_000;
 let ctx: TestCtx;
@@ -159,9 +159,9 @@ describe('LOAI-TRU — lập bảng, gửi duyệt, duyệt', () => {
     const tu = await call(ctx, 'POST', `/api/v1/ke-toan/loai-tru-noi-bo/bang/${id}/duyet`, {});
     expect(tu.status, JSON.stringify(tu.body)).toBe(409);
     expect(JSON.stringify(tu.body)).toMatch(/tự duyệt/);
-    const kt = await nguoiDuyet(ctx, 'accountant');
+    const kt = await nguoiViTri(ctx, 'vitri_ke_toan_tong_hop');
     expect((await call(kt, 'POST', `/api/v1/ke-toan/loai-tru-noi-bo/bang/${id}/duyet`, {})).status).toBe(403);
-    const ktt = await nguoiDuyet(ctx);
+    const ktt = await nguoiViTri(ctx);
     const ok = await call(ktt, 'POST', `/api/v1/ke-toan/loai-tru-noi-bo/bang/${id}/duyet`, {});
     expect(ok.status, JSON.stringify(ok.body)).toBe(200);
     expect(ok.body.data.status).toBe('da_duyet');
@@ -175,7 +175,7 @@ describe('LOAI-TRU — lập bảng, gửi duyệt, duyệt', () => {
     const lap = await call(ctx, 'POST', '/api/v1/ke-toan/loai-tru-noi-bo', { year: 2026, month: 11 });
     expect(lap.body.data.lan).toBe(2);
     await call(ctx, 'POST', `/api/v1/ke-toan/loai-tru-noi-bo/bang/${lap.body.data.id}/gui-duyet`, {});
-    const ktt = await nguoiDuyet(ctx);
+    const ktt = await nguoiViTri(ctx);
     expect((await call(ktt, 'POST', `/api/v1/ke-toan/loai-tru-noi-bo/bang/${lap.body.data.id}/tra-lai`, { reason: '' })).status).toBe(400);
     expect((await call(ktt, 'POST', `/api/v1/ke-toan/loai-tru-noi-bo/bang/${lap.body.data.id}/tra-lai`, { reason: 'Đối chiếu lại QB' })).status).toBe(200);
     const d = await bang();
@@ -183,7 +183,7 @@ describe('LOAI-TRU — lập bảng, gửi duyệt, duyệt', () => {
   });
 
   it('thiếu quyền xem → 403', async () => {
-    const nv = await nguoiDuyet(ctx, 'staff');
+    const nv = await nguoiViTri(ctx, 'staff');
     expect((await call(nv, 'GET', '/api/v1/ke-toan/loai-tru-noi-bo?year=2026&month=11')).status).toBe(403);
   });
 });
@@ -273,7 +273,7 @@ describe('Dữ liệu cho sổ thuế', () => {
   });
 
   it('thiếu quyền → 403', async () => {
-    const nv = await nguoiDuyet(ctx, 'staff');
+    const nv = await nguoiViTri(ctx, 'staff');
     expect((await call(nv, 'GET', `${base}?from=2026-11-20&to=2026-11-20`)).status).toBe(403);
   });
 });

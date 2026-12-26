@@ -3,14 +3,17 @@
  * "Mục — Giá trị" cho chế độ xem: thông tin chung, phạm vi cửa hàng, phạm vi hàng / quà / điều kiện. Không gọi API, không React.
  */
 // [2026-12-07 11:50 AM Võ Hoàng] NGHIEM-THU — NT-BH-099 B3: nội dung khai báo của chương trình ở chế độ xem (đóng góp)
+import { num } from './model';
 import { HSD_MODES, OLD_TYPE, type HsdCols, type OldForm, type UnitRow } from './old-types';
 
 export type DongXem = { muc: string; giaTri: string };
 
 const dmy = (v: string) => (/^\d{4}-\d{2}-\d{2}/.test(v) ? `${v.slice(8, 10)}/${v.slice(5, 7)}/${v.slice(0, 4)}` : v);
 const THU = ['', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
-const tien = (v: string) => (v.trim() === '' ? '' : `${new Intl.NumberFormat('vi-VN').format(Number(v.replace(/\./g, '')) || 0)}đ`);
+// Đọc số như form (`num`): "1.000.000" / "1250,5" / "0.5" — trước đây bỏ mọi dấu chấm rồi Number nên "1250,5" thành 0đ.
+const tien = (v: string) => (v.trim() === '' ? '' : `${new Intl.NumberFormat('vi-VN').format(num(v) || 0)}đ`);
 
+const giam = (t: { pct: string; amount?: string }) => (t.pct.trim() ? `${t.pct} %` : `${tien(t.amount ?? '')} mỗi sản phẩm`);
 const donVi = (r: UnitRow) => (r.unitName ? ` (${r.unitName}${r.unitRatio && r.unitRatio !== '1' ? ` × ${r.unitRatio}` : ''})` : '');
 const hsd = (r: Partial<HsdCols>) => {
   if (!r.hsdMode) return '';
@@ -80,8 +83,15 @@ export function phamViHang(f: OldForm): DongXem[] {
       break;
     case 'pool':
       out.push({ muc: 'Hàng trong pool', giaTri: f.poolRows.filter((x) => x.sku.trim()).map((r) => `${r.sku}${donVi(r)}`).join(', ') || '—' });
-      if (f.poolMinDistinct.trim()) out.push({ muc: 'Đủ số mã khác nhau', giaTri: `${f.poolMinDistinct} mã → giảm ${f.poolPct} %` });
-      for (const t of f.poolTiers.filter((x) => x.minQty.trim())) out.push({ muc: `Từ ${t.minQty} sản phẩm`, giaTri: `giảm ${t.pct} %` });
+      // [2026-12-24 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-143: nhiều mức combo / số lượng, giảm % hoặc tiền mỗi sản phẩm; NT-BH-144: các bộ Combo giá cố định (đóng góp)
+      if (f.poolOnly !== 'qty') for (const t of f.poolComboTiers.filter((x) => x.minDistinct.trim() && (x.pct.trim() || (x.amount ?? '').trim()))) out.push({ muc: `Đủ ${t.minDistinct} mã khác nhau`, giaTri: `giảm ${giam(t)}` });
+      if (f.poolOnly !== 'combo') for (const t of f.poolTiers.filter((x) => x.minQty.trim())) out.push({ muc: `Từ ${t.minQty} sản phẩm`, giaTri: `giảm ${giam(t)}` });
+      break;
+    case 'combo_fixed':
+      for (const b of f.bundles.filter((x) => x.code.trim() || x.rows.some((r) => r.sku.trim()))) {
+        const hang = b.rows.filter((x) => x.sku.trim()).map((r) => `${r.qty} ${r.sku}${donVi(r)}`).join(' + ');
+        out.push({ muc: `${b.code}${b.name ? ` — ${b.name}` : ''}`, giaTri: `${hang || '…'} = ${tien(b.price)}${b.maxTimes.trim() ? ` (tối đa ${b.maxTimes} bộ / đơn)` : ''}` });
+      }
       break;
     case 'lowest':
       out.push({ muc: 'Hàng tính', giaTri: f.lowRows.filter((x) => x.sku.trim()).map((r) => `${r.sku}${donVi(r)}`).join(', ') || '—' });

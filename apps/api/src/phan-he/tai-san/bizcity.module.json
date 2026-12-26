@@ -20,261 +20,116 @@
     {
       "key": "tai-san:asset-card-read",
       "label": "Thẻ tài sản (tăng / giảm TSCĐ): Xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:asset-card-create",
       "label": "Thẻ tài sản (tăng / giảm TSCĐ): Thêm / nhập Excel",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:asset-card-update",
       "label": "Thẻ tài sản (tăng / giảm TSCĐ): Sửa (cả ghi giảm, tạm ngừng, ảnh)",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:asset-card-delete",
       "label": "Thẻ tài sản (tăng / giảm TSCĐ): Xoá thẻ chưa trích",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:asset-card-post",
       "label": "Thẻ tài sản (tăng / giảm TSCĐ): Lập chứng từ ghi tăng / điều chuyển",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:asset-event-read",
       "label": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:asset-event-create",
       "label": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Thêm sự kiện",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:asset-event-delete",
       "label": "Biến động tài sản (đánh giá lại, điều chuyển, kiểm kê): Xoá sự kiện",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:depreciation-read",
       "label": "Tính khấu hao, phân bổ: Xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:depreciation-calculate",
       "label": "Tính khấu hao, phân bổ: Tính khấu hao và ghi sổ",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:depreciation-manual-update",
       "label": "Tính khấu hao, phân bổ: Sửa tay số trích",
-      "roles": [
-        "owner",
-        "chief_accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:asset-type-read",
       "label": "Loại tài sản: Xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:asset-type-create",
       "label": "Loại tài sản: Thêm",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:asset-type-update",
       "label": "Loại tài sản: Sửa",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:asset-type-delete",
       "label": "Loại tài sản: Xoá",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:tool-read",
       "label": "Quản lý công cụ dụng cụ — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:prepaid-expense-read",
       "label": "Chi phí chờ phân bổ — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:asset-disposal-read",
       "label": "Ghi giảm tài sản cố định — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:tool-disposal-read",
       "label": "Ghi giảm công cụ dụng cụ — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:prepaid-disposal-read",
       "label": "Ghi giảm chi phí chờ phân bổ — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:depreciation-plan-read",
       "label": "Kế hoạch khấu hao, phân bổ — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:asset-transfer-read",
       "label": "Điều chuyển tài sản — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     },
     {
       "key": "tai-san:asset-count-read",
       "label": "Kiểm kê tài sản — xem",
-      "roles": [
-        "owner",
-        "chief_accountant",
-        "accountant",
-        "viewer",
-        "auditor",
-        "developer"
-      ],
       "risk": "low"
     }
   ],

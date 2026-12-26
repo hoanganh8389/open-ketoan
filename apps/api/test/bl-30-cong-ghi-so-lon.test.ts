@@ -1,4 +1,5 @@
 // [2026-12-24 02:40 PM Johnny Chu - Chu Hoàng Anh] BL-30 — cổng ghi sổ Store Day: ngày lớn ghi một phần, kỳ đã khoá, cửa hàng độc lập, mất quyền lúc ký (API + PostgreSQL thật)
+// [2026-12-26 04:07 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Tách khỏi bl-30-cong-ghi-so.test.ts vì ca 1.250 chứng từ chạy lâu (chạy riêng được, không phải chạy lại cả bộ).
  * Lỗi ghi sổ tạo bằng dữ liệu thật, không mock: hai phiếu trả bằng hình thức thanh toán CHƯA khai báo → Kernel từ chối định khoản;
@@ -8,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { registerStoreDayScope } from '@ketoan/kernel';
 import { posStoreDayScope } from '../src/phan-he/ke-toan/dong-ngay/pham-vi.js';
 import { registerStoreDaySource } from '../src/phan-he/ke-toan/dong-ngay/nguon.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, VI_TRI } from './helpers.js';
 import { bill, chuanBi, close, ev, expected, k, NGAY, so, tenantIdOf, transfer, view } from './bl-30-khung.js';
 
 let C: TestCtx; let tenantC = '';
@@ -128,10 +129,12 @@ describe('BL-30 kỳ đã khoá và quyền lúc ký', () => {
     expected.set(k(tenantC, 'CN01', D3), [{ counter: 'Q01', shift: 'CA1', method: 'TM' }]);
     await call(C, 'POST', '/api/v1/documents', bill(8001, { date: D3 }));
     const email = 'ky-bl30@ketoan.local';
-    const u = await call(C, 'POST', '/api/v1/users', { email, fullName: 'Người ký thử', role: 'viewer', password: 'Ky@123456' });
+    const u = await call(C, 'POST', '/api/v1/users', { email, fullName: 'Người ký thử', role: 'staff', password: 'Ky@123456' });
     expect(u.status, JSON.stringify(u.body)).toBe(201);
     const uid = String(u.body.data.id);
-    const g = await call(C, 'POST', `/api/v1/users/${uid}/roles`, { role: 'chief_accountant', reason: 'Ký thay trong ngày' });
+    // Xem ngày (GET store-day) đòi documents:read mà vị trí giữ pos:close-day (Quản lý shop) không có → giao thêm vị trí chỉ xem, giữ nguyên lúc thu hồi
+    expect((await call(C, 'POST', `/api/v1/users/${uid}/roles`, { role: VI_TRI.kiemSoat, scope: { type: 'tenant' }, reason: 'Xem ngày', confirmPassword: 'Test@123' })).status).toBe(201);
+    const g = await call(C, 'POST', `/api/v1/users/${uid}/roles`, { role: VI_TRI.quanLyShop, scope: { type: 'tenant' }, reason: 'Ký thay trong ngày', confirmPassword: 'Test@123' });
     expect(g.status, JSON.stringify(g.body)).toBe(201);
     const login = await C.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: C.tenantCode, email, password: 'Ky@123456' } });
     const ky: TestCtx = { ...C, token: (login.json() as { data: { token: string } }).data.token };

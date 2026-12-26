@@ -1,14 +1,17 @@
+// [2026-12-26 04:02 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Hợp đồng mở rộng và lịch thanh toán (kế hoạch Đợt 1, hạng mục 1.3).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, ganViTri, VI_TRI } from './helpers.js';
 import { dispatchOnce } from '../src/core/events.js';
 
 let ctx: TestCtx;
 
 async function userCtx(email: string, role: string): Promise<TestCtx> {
-  expect((await call(ctx, 'POST', '/api/v1/users', { email, fullName: email.split('@')[0], role, password: 'Pass@12345' })).status).toBe(201);
+  const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email.split('@')[0], role: 'staff', password: 'Pass@12345' });
+  expect(u.status).toBe(201);
+  if (role !== 'staff') { const g = await ganViTri(ctx, String(u.body.data.id), role); expect(g.status, JSON.stringify(g.body)).toBeLessThan(300); }
   const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pass@12345' } });
   return { ...ctx, token: res.json().data.token };
 }
@@ -62,8 +65,8 @@ describe('Hợp đồng và lịch thanh toán', () => {
   });
 
   it('lập yêu cầu thanh toán từ kỳ: một kỳ một yêu cầu; kỳ đã trả không lập được; chi xong kỳ tự sang đã trả', async () => {
-    const kt = await userCtx('kt-hd@ketoan.local', 'accountant');
-    const ktt = await userCtx('ktt-hd@ketoan.local', 'chief_accountant');
+    const kt = await userCtx('kt-hd@ketoan.local', VI_TRI.keToanTongHop);
+    const ktt = await userCtx('ktt-hd@ketoan.local', VI_TRI.keToanTruong);
     const due = (await call(ctx, 'GET', '/api/v1/contract-schedules?to=2026-10-31&status=all')).body.data;
     const k2 = due.find((s: { contractCode: string; seq: number }) => s.contractCode === 'HD-THUE-01' && s.seq === 2);
     const k1 = due.find((s: { contractCode: string; seq: number }) => s.contractCode === 'HD-THUE-01' && s.seq === 1);

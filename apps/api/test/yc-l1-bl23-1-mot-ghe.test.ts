@@ -1,4 +1,5 @@
 // [2026-12-24 04:12 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1 — một ghế cho mỗi lần ghi: ca G1…G8 của
+// [2026-12-26 05:15 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 // docs/dac-ta-nghiep-vu/khong-gian-lam-viec/YC-L1-BL23-1-MOT-GHE-MOI-LAN-GHI.md (UAT66, R13, WS-HK-01)
 /**
  * Số liệu: CN01, CN02, CN03. "nv" vai trò chính Người xem; Kế toán tại CN01 và tại CN02; Người xem tại CN01;
@@ -25,11 +26,11 @@ const lyDo = (r: { body: unknown }) => JSON.stringify(r.body);
 const datCo = (v: 'on' | 'off', ghe?: string) => call(ctx, 'PUT', '/api/v1/settings/values/bizcity.phan_quyen.ghe_bat_buoc_khi_ghi', { value: v, reason: `Cờ ghế ${v} (thử)` }, ghe ? { 'x-bizcity-seat': ghe } : {});
 
 async function user(email: string): Promise<{ id: string; token: string }> {
-  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: email, role: 'viewer', password: 'Ghe@123456' }));
+  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: email, role: 'staff', password: 'Ghe@123456' }));
   const token = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Ghe@123456' } })).json().data.token;
   return { id: String(u.id), token };
 }
-const ganCho = async (uid: string, p: Record<string, unknown>) => String((ok(await call<{ data: { id: string } }>(ctx, 'POST', `/api/v1/users/${uid}/roles`, { reason: 'Gán thử', ...p })) as { id: string }).id);
+const ganCho = async (uid: string, p: Record<string, unknown>) => String((ok(await call<{ data: { id: string } }>(ctx, 'POST', `/api/v1/users/${uid}/roles`, { reason: 'Gán thử', confirmPassword: 'Test@123', ...p })) as { id: string }).id);
 
 beforeAll(async () => {
   ctx = await setupTenant();
@@ -39,15 +40,14 @@ beforeAll(async () => {
   const kho = (ok(await call<{ data: { id: string; code: string }[] }>(ctx, 'GET', '/api/v1/warehouses')) as { id: string; code: string }[]).find((w) => w.code === 'KB-1')!;
   const a = await user('nv@motghe.local');
   nv = a.id; tok = a.token;
-  gan.kt1 = await ganCho(nv, { role: 'accountant', scopeType: 'branch', scopeId: bid.CN01 });
-  gan.kt2 = await ganCho(nv, { role: 'accountant', scopeType: 'branch', scopeId: bid.CN02 });
-  gan.xem1 = await ganCho(nv, { role: 'viewer', scopeType: 'branch', scopeId: bid.CN01 });
-  gan.kt3 = await ganCho(nv, { role: 'accountant', scopeType: 'branch', scopeId: bid.CN03 });
+  gan.kt1 = await ganCho(nv, { role: 'vitri_ke_toan_hang_hoa_nhap_xuat', scope: { type: 'branch', id: bid.CN01 } });
+  gan.kt2 = await ganCho(nv, { role: 'vitri_ke_toan_hang_hoa_nhap_xuat', scope: { type: 'branch', id: bid.CN02 } });
+  gan.xem1 = await ganCho(nv, { role: 'vitri_kiem_soat_noi_bo', scope: { type: 'branch', id: bid.CN01 } });
+  gan.kt3 = await ganCho(nv, { role: 'vitri_ke_toan_hang_hoa_nhap_xuat', scope: { type: 'branch', id: bid.CN03 } });
   ok(await call(ctx, 'POST', `/api/v1/users/${nv}/roles/${gan.kt3}/revoke`, { reason: 'Chuyển công tác' }));
-  gan.sap = await ganCho(nv, { role: 'accountant', scopeType: 'warehouse', scopeId: String(kho.id), validFrom: ngay(3) });
+  gan.sap = await ganCho(nv, { role: 'vitri_ke_toan_hang_hoa_nhap_xuat', scope: { type: 'warehouse', id: String(kho.id) }, validFrom: ngay(3) });
   const b = await user('khac@motghe.local');
-  gan.khac = await ganCho(b.id, { role: 'accountant', scopeType: 'branch', scopeId: bid.CN01 });
-  ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn theo chi nhánh (test)' }));
+  gan.khac = await ganCho(b.id, { role: 'vitri_ke_toan_hang_hoa_nhap_xuat', scope: { type: 'branch', id: bid.CN01 } });
 });
 
 afterAll(async () => { if (ctx) await datCo('off', 'owner@tenant'); });
@@ -80,7 +80,7 @@ describe('YC-L1-BL23-1 — một ghế cho mỗi lần ghi', () => {
   // [2026-12-24 09:01 PM Johnny Chu - Chu Hoàng Anh] YC-L1-BL23-1-G3 — ghế hết hạn giữa chừng: lúc mở màn ghế còn hiệu lực (ghế-của-tôi báo hiệu lực, lưu được);
   // tới giờ hết (valid_until, giờ phút — lõi 0.9.9+) rồi mới bấm lưu ⇒ 403 WS-SEAT-EXPIRED, không rơi về quyền của ghế khác.
   it('G3 UAT66 ghế hết hạn giữa chừng (sau khi mở màn, trước khi bấm lưu) ⇒ WS-SEAT-EXPIRED', async () => {
-    const id = await ganCho(nv, { role: 'chief_accountant', scopeType: 'branch', scopeId: bid.CN01 });
+    const id = await ganCho(nv, { role: 'vitri_quan_ly_kho_thu_kho', scope: { type: 'branch', id: bid.CN01 } });
     const moMan = ok(await nhu('GET', '/api/v1/quyen-chi-nhanh/ghe-cua-toi', undefined)) as { ghe: { id: string; trangThai: string }[] };
     expect(moMan.ghe.find((g) => g.id === id)?.trangThai).toBe('hieu-luc');
     ok(await lapKiemKe('CN01', id));
@@ -104,8 +104,8 @@ describe('YC-L1-BL23-1 — một ghế cho mỗi lần ghi', () => {
   it('G8 ghe-cua-toi trả id ghế của lõi cho ghế chính và từng lần gán; gửi id đó như gửi id lần gán', async () => {
     const d = ok(await nhu('GET', '/api/v1/quyen-chi-nhanh/ghe-cua-toi', undefined)) as { ghe: { id: string; ghe: string | null }[] };
     const theo = Object.fromEntries(d.ghe.map((g) => [g.id, g.ghe]));
-    expect(theo.chinh).toBe('viewer@tenant');
-    expect(theo[gan.kt1]).toMatch(/^accountant@branch:/);
+    expect(theo.chinh).toBe('staff@tenant');
+    expect(theo[gan.kt1]).toMatch(/^tenant:\d+@branch:/); // vai trò nền là vai trò của đơn vị: tenant:<id vai>@branch:<id>
     ok(await lapKiemKe('CN01', theo[gan.kt1]!));
     expect((await lapKiemKe('CN02', theo[gan.kt1]!)).status).toBe(403);
   });

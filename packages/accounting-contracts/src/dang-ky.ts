@@ -22,23 +22,24 @@ registerFindingsData({
 
 // [2026-11-29 10:55 PM Johnny Chu - Chu Hoàng Anh] S004-W2-8 phần 2b-1 — phương án khắc phục của kế toán, dời NGUYÊN từ @bizcity/contracts (remedy.ts SCREENS, errors.ts ERROR_REMEDY). SCREENS ở intake-findings.ts (dùng ở đó lúc nạp — tránh vòng import).
 registerErrorRemedies({
-  roles: { accountant: 'kế toán viên', chief_accountant: 'kế toán trưởng' },
-  stopTheLineRole: 'chief_accountant',
+  // [2026-12-26 02:52 PM Nguyễn Văn Thủy] HT12-CHUAN — người xử lý theo vị trí nền (vai-tro-nen.json), không theo vai trò chung đã bỏ (đóng góp)
+  roles: { 'vitri_ke_toan_tong_hop': 'kế toán tổng hợp', 'vitri_ke_toan_truong': 'kế toán trưởng' },
+  stopTheLineRole: 'vitri_ke_toan_truong',
   remedies: {
   UNBALANCED_ENTRY: {
     steps: [STOP_THE_LINE_STEP, { text: 'Mở chứng từ theo khoá trong ngữ cảnh, xem nhật ký định khoản', screen: SCREENS.ACC14 }, { text: 'Báo nhóm Lõi kèm mã tra cứu: luật định khoản sinh bút toán lệch', role: 'core_team' }],
     owner: 'core_team', verify: { code: 'LEDGER_BALANCED' }, stopTheLine: true, forbid: ['Không sửa tay bút toán cho cân'],
   },
   PERIOD_LOCKED: {
-    steps: [{ text: 'Xem kỳ và phạm vi khoá trong ngữ cảnh', screen: SCREENS.ACC2 }, { text: 'Kế toán trưởng mở khoá kỳ (hoặc lập chứng từ ở kỳ đang mở)', screen: SCREENS.ACC2, role: 'chief_accountant' }, { text: 'Gửi lại chứng từ sau khi mở khoá' }],
-    owner: 'chief_accountant', verify: { screen: SCREENS.ACC2 },
+    steps: [{ text: 'Xem kỳ và phạm vi khoá trong ngữ cảnh', screen: SCREENS.ACC2 }, { text: 'Kế toán trưởng mở khoá kỳ (hoặc lập chứng từ ở kỳ đang mở)', screen: SCREENS.ACC2, role: 'vitri_ke_toan_truong' }, { text: 'Gửi lại chứng từ sau khi mở khoá' }],
+    owner: 'vitri_ke_toan_truong', verify: { screen: SCREENS.ACC2 },
   },
   POSTING_FAILED: {
-    steps: [{ text: 'Mở chứng từ theo khoá trong ngữ cảnh, xem nhật ký định khoản và lý do', screen: SCREENS.ACC14 }, { text: 'Bổ sung cấu hình định khoản còn thiếu (lý do, tài khoản ngầm định)', screen: SCREENS.ACC18, role: 'chief_accountant' }, { text: 'Định khoản lại chứng từ', screen: SCREENS.ACC14, role: 'accountant' }],
-    owner: 'accountant', verify: { screen: SCREENS.ACC14 },
+    steps: [{ text: 'Mở chứng từ theo khoá trong ngữ cảnh, xem nhật ký định khoản và lý do', screen: SCREENS.ACC14 }, { text: 'Bổ sung cấu hình định khoản còn thiếu (lý do, tài khoản ngầm định)', screen: SCREENS.ACC18, role: 'vitri_ke_toan_truong' }, { text: 'Định khoản lại chứng từ', screen: SCREENS.ACC14, role: 'vitri_ke_toan_tong_hop' }],
+    owner: 'vitri_ke_toan_tong_hop', verify: { screen: SCREENS.ACC14 },
   },
   LEDGER_APPEND_ONLY: {
-    steps: [{ text: 'Không sửa hay xoá sổ cái: ghi bút toán đảo qua định khoản lại chứng từ', screen: SCREENS.ACC14, role: 'accountant' }, { text: 'Nghi có đường ghi vòng qua ứng dụng: báo nhóm Lõi kèm mã tra cứu', role: 'core_team' }],
-    owner: 'accountant', verify: { code: 'LEDGER_TRIGGERS' }, forbid: ['Không tắt trigger bảo vệ sổ'],
+    steps: [{ text: 'Không sửa hay xoá sổ cái: ghi bút toán đảo qua định khoản lại chứng từ', screen: SCREENS.ACC14, role: 'vitri_ke_toan_tong_hop' }, { text: 'Nghi có đường ghi vòng qua ứng dụng: báo nhóm Lõi kèm mã tra cứu', role: 'core_team' }],
+    owner: 'vitri_ke_toan_tong_hop', verify: { code: 'LEDGER_TRIGGERS' }, forbid: ['Không tắt trigger bảo vệ sổ'],
   },} as Record<string, Remedy>,
 });

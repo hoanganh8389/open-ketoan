@@ -9,6 +9,7 @@ import { localeSo } from './format';
 import { docMaTuPhanHoi, khoMaTraCuu } from './maTraCuu';
 import { ketNoi } from './ketNoi';
 import { workBranch } from './workBranch';
+import { khongGian } from './khongGian';
 // [2026-12-23 10:20 AM Võ Hoàng] H2 — H2-2: yêu cầu gắn tín hiệu huỷ của ngữ cảnh làm việc (đổi người / chi nhánh / ghế ⇒ cắt; về muộn thì bỏ) (đóng góp)
 import { thaTinHieu, tinHieuChoYeuCau } from './phien-lam-viec';
 
@@ -150,6 +151,7 @@ async function guiYeuCau<T>(method: string, path: string, opts: { query?: Query;
       ...(token ? { authorization: `Bearer ${token}` } : {}),
       // [2026-11-13 06:30 PM kiennt] PHAN-QUYEN — bản thử: chi nhánh đang làm việc → máy chủ tính quyền tại chi nhánh đó (đóng góp)
       ...(workBranch.get() ? { 'x-chi-nhanh': encodeURIComponent(workBranch.get()) } : {}),
+      ...(khongGian.header() ? { 'x-ketoan-khong-gian': khongGian.header()! } : {}), // [2026-12-26 11:54 AM Nguyễn Văn Thủy] HT12-CHUAN — không gian làm việc (đóng góp)
       ...(idem ? { 'idempotency-key': idem } : {}),
     },
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,

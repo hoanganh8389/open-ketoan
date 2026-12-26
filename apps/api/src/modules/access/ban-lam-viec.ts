@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-26 12:39 PM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: không gian làm việc (thu hẹp quyền), việc theo khâu duyệt vào hàng việc, phạm vi bàn làm việc gọn (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-24 01:50 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt tệp khung phân quyền BL-25 bàn làm việc theo vai (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-23 09:30 PM Nguyễn Văn Thủy] BL-25 — bàn làm việc theo vai (W01, W05): việc gom theo ghế (FR64), số của phạm vi + độ đủ (FR65), mẫu bàn theo vai có phiên bản (FR77), mẫu không cấp quyền (FR78), cá nhân ẩn khối trừ hai khối bắt buộc (FR79) (đóng góp)
 /**
@@ -24,13 +25,14 @@ import { callAction, defineAction, type AnyActionDef } from '@bizcity/platform/c
 import { AppError, Errors } from '@bizcity/platform/core/errors';
 import { getSetting, registerCoreSetting, setSetting } from '@bizcity/platform/core/settings';
 import { registerUserMetaKeys } from '@bizcity/platform/core/user-meta';
-import { requirePermission } from '@bizcity/platform/core/auth';
+import { impliersOf, requirePermission, type Permission } from '@bizcity/platform/core/auth';
 import { ok } from '@bizcity/platform/core/http';
 import { openWorkspace, requireSeatOf, seatScope, seatWhere } from '@bizcity/platform/core/workspace/seats';
 import { WORKSPACE_SEAT_KEY, workspaceOpenAction, workspacePreviewAction } from '@bizcity/platform/entity/workspace';
 import type { Db } from '../../db/client.js';
 import { openTasks, seatOf, seatOfAuth, tasksOf } from '../system/queue.routes.js';
 import { DESK_BLOCKS, deskForRoleCode, MONEY_BLOCKS, REQUIRED_BLOCKS } from './desks.js';
+import { khongGianCua } from './quyen-chi-nhanh.js'; // [2026-12-26 11:54 AM Nguyễn Văn Thủy] HT12-CHUAN (đóng góp)
 
 const tags = ['Bàn làm việc'];
 const REQUIRED: readonly string[] = REQUIRED_BLOCKS;
@@ -106,7 +108,11 @@ const open = defineAction({
     const byKey = new Map(out.desk.blocks.map((b) => [b.key, b]));
     const on = layout ? layout.blocks : out.desk.blocks.filter((b) => b.state === 'ok').map((b) => b.key);
     const order = [...REQUIRED, ...on.filter((k) => !REQUIRED.includes(k) && !hidden.includes(k))];
-    const blocks = order.map((k) => byKey.get(k)).filter((b): b is NonNullable<typeof b> => !!b && (REQUIRED.includes(b.key) || b.state === 'ok'))
+    // [2026-12-26 12:20 PM Nguyễn Văn Thủy] HT12-CHUAN — đang chọn không gian làm việc: chỉ khối mà quyền của không gian có (đóng góp)
+    const kg = khongGianCua(ctx.legacyAuth);
+    const quyenKhoi = new Map(DESK_BLOCKS.map((b) => [b.key, b.permission]));
+    const trongKg = (k: string) => { const p = quyenKhoi.get(k); return !kg || !p || kg.has(p as Permission) || impliersOf(p as Permission).some((x) => kg.has(x as Permission)); };
+    const blocks = order.map((k) => byKey.get(k)).filter((b): b is NonNullable<typeof b> => !!b && (REQUIRED.includes(b.key) || (b.state === 'ok' && trongKg(b.key))))
       .map((b) => ({ ...b, required: REQUIRED.includes(b.key), money: MONEY.includes(b.key) }));
     const version = layout?.version ?? out.desk.version ?? 1;
     return { ...out, desk: { ...out.desk, version, blocks }, layout: { role: cur.role, version, by: layout?.by ?? null, at: layout?.at ?? null }, hidden };
@@ -125,14 +131,19 @@ const viec = defineAction({
   async handler(ctx) {
     const auth = ctx.legacyAuth;
     const uid = auth.kind === 'user' && auth.actor.startsWith('user:') ? auth.actor.slice(5) : null;
-    const seat = (uid ? await seatOf(ctx.tenant.id, uid) : null) ?? seatOfAuth(auth);
+    const goc = (uid ? await seatOf(ctx.tenant.id, uid) : null) ?? seatOfAuth(auth);
+    // [2026-12-26 11:54 AM Nguyễn Văn Thủy] HT12-CHUAN — đang chọn không gian làm việc: chỉ việc mà quyền của không gian làm được (đóng góp)
+    const kg = khongGianCua(auth);
+    const seat = kg ? { ...goc, owner: false, can: (b: string, p: Permission) => goc.can(b, p) && (kg.has(p) || impliersOf(p).some((x) => kg.has(x as Permission))) } : goc;
     const { tasks, counts } = tasksOf(await openTasks(ctx.tenant.id), seat);
     const saved = await ctx.userMeta.get(WORKSPACE_SEAT_KEY);
     const ws = await openWorkspace(ctx.data.tx, auth, { seat: typeof saved === 'string' ? saved : undefined });
     const usable = ws.seats.filter((s) => s.selectable);
     const current = ws.current ?? (usable.length === 1 ? usable[0]! : null);
     const covers = (s: (typeof usable)[number], b: string) => s.branchCodes === null || s.branchCodes.includes(b);
-    const groups = new Map(usable.map((s) => [s.id, { id: s.id, role: s.role, roleLabel: s.roleLabel, placeCode: s.placeCode, current: s.id === current?.id, items: [] as unknown[] }]));
+    // [2026-12-26 03:51 PM Nguyễn Văn Thủy] HT12-CHUAN — tên ghế: Chủ đơn vị thay mã owner; đang chọn không gian thì ghi rõ việc đã lọc theo không gian (đóng góp)
+    const tenGhe = (s: (typeof usable)[number]) => (kg ? 'Theo không gian làm việc' : s.role === 'owner' ? 'Chủ đơn vị' : s.roleLabel);
+    const groups = new Map(usable.map((s) => [s.id, { id: s.id, role: s.role, roleLabel: tenGhe(s), placeCode: s.placeCode, current: s.id === current?.id, items: [] as unknown[] }]));
     const unseated: unknown[] = [];
     for (const g of ['todo', 'approve', 'waiting', 'returned'] as const) {
       for (const t of tasks[g]) {
@@ -178,13 +189,14 @@ const phamVi = defineAction({
     let completeness: Record<string, unknown>;
     try {
       const d = await callAction<{ date: string; expected: number; sent: number; missingCount: number; missing: { code: string; name: string }[] }>(
-        'pos.report.data-completeness', { date, branches: branches.map((b) => b.code).join(',') }, ctx.legacyAuth);
+        // [2026-12-26 11:54 AM Nguyễn Văn Thủy] HT12-CHUAN — ghế cả đơn vị: không gửi danh sách mã (hàng nghìn mã vượt giới hạn ô lọc, khối báo lỗi thô) (đóng góp)
+        'pos.report.data-completeness', { date, ...(scope.kind === 'all' ? {} : { branches: branches.map((b) => b.code).join(',') }) }, ctx.legacyAuth);
       completeness = { state: 'known', date: d.date, expected: d.expected, sent: d.sent, missingCount: d.missingCount, missing: d.missing,
         note: d.missingCount ? `Số trên chưa gồm ${d.missingCount} / ${d.expected} cửa hàng chưa gửi ca ${d.date}` : `Đủ ${d.sent} / ${d.expected} cửa hàng đã gửi ca ${d.date}` };
     } catch (e) {
       completeness = { state: 'unknown', date, missingCount: null, note: `Chưa đo được số cửa hàng chưa gửi ca ${date}: ${e instanceof Error ? e.message : 'không đọc được nguồn ca bán'}` };
     }
-    return { seat: cur.id, from, to, branches: branches.map((b) => b.code), completeness };
+    return { seat: cur.id, from, to, branches: branches.map((b) => b.code), toanDonVi: scope.kind === 'all', completeness };
   },
 });
 
@@ -282,12 +294,12 @@ export function banLamViecRoutes(app: FastifyInstance): void {
     handler: async (req) => {
       const q = new URLSearchParams();
       for (const k of ['seat', 'from', 'to'] as const) { const v = (req.query as Record<string, unknown>)[k]; if (typeof v === 'string' && v) q.set(k, v); }
-      const pv = await getAs<{ seat: string; from: string; to: string; branches: string[]; completeness: Record<string, unknown> }>(req, `/api/v1/ban-lam-viec/pham-vi?${q}`);
+      const pv = await getAs<{ seat: string; from: string; to: string; branches: string[]; toanDonVi?: boolean; completeness: Record<string, unknown> }>(req, `/api/v1/ban-lam-viec/pham-vi?${q}`);
       let figures: { key: string; label: string; value: number | null; denied: boolean }[];
       if (!pv.branches.length) figures = FIGURES.map((k) => ({ key: k, label: k, value: 0, denied: false }));
       else {
         const cc = await getAs<{ kpis: { key: string; label: string; value: number | null; denied: boolean }[] }>(req,
-          `/api/v1/reports/chain-control?${new URLSearchParams({ from: pv.from, to: pv.to, branchCodes: pv.branches.join(',') })}`);
+          `/api/v1/reports/chain-control?${new URLSearchParams({ from: pv.from, to: pv.to, ...(pv.toanDonVi ? {} : { branchCodes: pv.branches.join(',') }) })}`); // [2026-12-26 11:54 AM Nguyễn Văn Thủy] HT12-CHUAN — cả đơn vị: không gửi hàng nghìn mã (đóng góp)
         figures = FIGURES.map((k) => { const x = cc.kpis.find((p) => p.key === k)!; return { key: k, label: x.label, value: x.value, denied: x.denied }; });
       }
       return ok({ ...pv, figures });

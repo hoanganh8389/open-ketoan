@@ -1,10 +1,11 @@
 // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: cột Z đổi thành ô Xuất VAT — dòng bỏ tích (xuatVat: false) thay dòng tích Z; phiếu Z mọi dòng false (đóng góp)
 // [2026-12-12 02:30 PM Nguyễn Văn Thủy] TACHZ — kịch bản thông luồng: dòng tích Z trên chứng từ → tách sang chứng từ Z (số + "Z", cùng đối tượng),
 //   tồn theo loại (có hoá đơn / Z) trên từng dòng, kiểm tồn đúng loại khi xuất; mua → chuyển kho → bán (đóng góp)
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, type TestCtx, VI_TRI } from './helpers.js';
 
 let t: TestCtx;
 let nguoiDuyet: TestCtx;
@@ -26,8 +27,8 @@ const tong = (rs: { tonCoHoaDon: number; tonZ: number }[]) => [rs.reduce((s, x) 
 beforeAll(async () => {
   t = await setupTenant();
   // [2026-12-24 04:56 PM kiennt] BL-04 — người lập không tự duyệt xuất phiếu nháp: người thứ hai duyệt (đóng góp)
-  await call(t, 'POST', '/api/v1/users', { email: 'duyet.bl04@example.test', fullName: 'Người duyệt xuất', role: 'accountant', password: 'DuyetXuat@12345' });
-  nguoiDuyet = { ...t, token: (await t.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: t.tenantCode, email: 'duyet.bl04@example.test', password: 'DuyetXuat@12345' } })).json().data.token };
+  //   Người duyệt xuất: Kế toán trưởng (giữ kho:transfer-approve-issue)
+  nguoiDuyet = await nguoiViTri(t, VI_TRI.keToanTruong, 'duyet.bl04@example.test');
   const s = await call(t, 'POST', '/api/v1/purchase/demo/seed', { password: 'Thuy!@#' });
   expect(s.status, JSON.stringify(s.body)).toBe(200);
   expect((await call(t, 'PUT', `/api/v1/catalog/products/${SKU}?new=1`, { name: 'Sữa thử Z', unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }] })).status).toBe(200);

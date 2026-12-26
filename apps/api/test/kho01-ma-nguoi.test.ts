@@ -1,11 +1,12 @@
 // [2026-12-20 09:28 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-30 (82 §3 Δ5): phiếu chuyển kho giữ mã người lập, người sửa nội dung, người duyệt xuất
+// [2026-12-26 04:14 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * *_actor là mã người (user:<id>), không phải tên: hai người trùng tên vẫn phân biệt được. Luật đọc ba cột này: bl-04-khong-tu-duyet-chuyen-kho.test.ts.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
 const tok: Record<string, string> = {}, ma: Record<string, string> = {};
@@ -16,19 +17,20 @@ const than = (qty: number, mode?: string, them: Record<string, unknown> = {}) =>
 const nguoi = async (id: string) => (await sql<{ created_actor: string | null; edited_actor: string | null; shipped_actor: string | null; created_by: string }>`
   SELECT created_actor, edited_actor, shipped_actor, created_by FROM stock_transfer_docs WHERE id = ${id}::bigint`.execute(db)).rows[0]!;
 
-async function nhanVien(key: string, email: string) {
+async function nhanVien(key: string, email: string, ...viTri: string[]) {
   // Cùng họ tên: tên không đủ để phân biệt người lập và người duyệt.
-  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: 'Nguyễn Trùng Tên', role: 'accountant', password: 'MaNguoi@12345' }));
+  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: 'Nguyễn Trùng Tên', role: 'staff', password: 'MaNguoi@12345' }));
   ma[key] = `user:${u.id}`;
+  for (const v of viTri) ok(await ganViTri(ctx, String(u.id), v));
   tok[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'MaNguoi@12345' } })).json().data.token;
 }
 
 beforeAll(async () => {
   ctx = await setupTenant();
   for (const [code, name] of [['PT', 'Kho tổng'], ['SD', 'Cửa hàng']]) ok(await call(ctx, 'POST', '/api/v1/branches', { code, name }));
-  await nhanVien('an', 'an.manguoi@example.test');
-  await nhanVien('binh', 'binh.manguoi@example.test');
-  await nhanVien('cuong', 'cuong.manguoi@example.test'); // [2026-12-24 04:56 PM kiennt] BL-04 — người duyệt phải khác người lập, người sửa (đóng góp)
+  await nhanVien('an', 'an.manguoi@example.test', VI_TRI.thuKho);                         // lập / sửa phiếu chuyển kho
+  await nhanVien('binh', 'binh.manguoi@example.test', VI_TRI.thuKho, VI_TRI.keToanTruong); // lập, sửa và duyệt xuất
+  await nhanVien('cuong', 'cuong.manguoi@example.test', VI_TRI.keToanTruong);             // duyệt xuất // [2026-12-24 04:56 PM kiennt] BL-04 — người duyệt phải khác người lập, người sửa (đóng góp)
 });
 afterAll(async () => { await ctx?.app.close(); });
 

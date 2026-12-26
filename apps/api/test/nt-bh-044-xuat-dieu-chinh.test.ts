@@ -6,6 +6,7 @@
  * Mỗi ca ghi đúng mã lỗi chặn của bản đồ lỗi PhieuXuatForm.failure-map.json.
  */
 // [2026-11-26 03:10 PM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-044 (đóng góp)
+// [2026-12-26 04:07 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +17,7 @@ import { runModuleMigrations } from '@bizcity/platform/db/module-db';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 import { khaiGia } from './pos-nhap-ton.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/xuat-dieu-chinh/', import.meta.url));
@@ -55,9 +56,11 @@ describe.skipIf(!HAS)('NT-BH-044 — BH06 Phiếu xuất điều chỉnh lập �
      WHERE m.tenant_id = ${tenantId} AND m.warehouse_code = ${wh} AND m.sku = ${sku} AND l.lot_no = ${lot}`.execute(db)).rows[0]?.q ?? 0);
   const event = async (id: string) => (await sql<{ doc_type: string; status: string; payload: Record<string, unknown>; total: string }>`
     SELECT doc_type, status, payload, total FROM accounting_events WHERE tenant_id = ${tenantId} AND doc_key = ${`xuat-dieu-chinh:${id}`}`.execute(db)).rows[0];
-  const user = async (key: string, role: string) => {
+  /** viTri: mã vị trí nền (một hoặc nhiều) giao toàn đơn vị, hoặc 'staff' (nhân viên chưa giao vị trí). */
+  const user = async (key: string, viTri: string | string[]) => {
     const email = `${key}@nt044.local`;
-    const u = ok(await req(null, 'POST', '/api/v1/users', { email, fullName: key, role, password: 'Nt044@12345' }));
+    const u = ok(await req(null, 'POST', '/api/v1/users', { email, fullName: key, role: 'staff', password: 'Nt044@12345' }));
+    for (const v of [viTri].flat()) if (v !== 'staff') ok(await req(null, 'POST', `/api/v1/users/${u.id}/roles`, { role: v, scope: { type: 'tenant' }, reason: 'NT-BH-044', confirmPassword: 'Test@123' }));
     tok[key] = (await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Nt044@12345' } })).json().data.token;
     return String(u.id);
   };
@@ -119,14 +122,14 @@ describe.skipIf(!HAS)('NT-BH-044 — BH06 Phiếu xuất điều chỉnh lập �
     const run = (await sql<{ id: string }>`INSERT INTO costing_runs (tenant_id, center_code, year, month, date_from, date_to) VALUES (${tenantId}, '', 2026, 10, '2026-10-01', '2026-10-31') RETURNING id::text`.execute(db)).rows[0]!.id;
     await sql`INSERT INTO costing_run_lines (tenant_id, run_id, sku, unit_cost) VALUES (${tenantId}, ${run}, 'SUA03', 200000)`.execute(db);
 
-    await user('ketoan', 'accountant');
+    // Kế toán: lập/huỷ phiếu (kế toán hàng hoá) + lùi ngày, sửa phiếu người khác, xem giá vốn (documents:write — kế toán tổng hợp).
+    await user('ketoan', [VI_TRI.keToanHangHoa, VI_TRI.keToanTongHop]);
     const tn = await user('thungan', 'staff');
-    await gan(tn, { tenantRoleId: await role('thu_ngan_044', ['pos:sell'], 'staff'), scopeType: 'branch', scopeId: bid.CH02 });
-    const ql = await user('quanly', 'viewer');
-    await gan(ql, { tenantRoleId: await role('quan_ly_044', ['xuat-dieu-chinh:voucher-read', 'xuat-dieu-chinh:voucher-create'], 'viewer'), scopeType: 'branch', scopeId: bid.CH02 });
-    const xem = await user('chixem', 'viewer');
-    await gan(xem, { tenantRoleId: await role('chi_xem_044', ['xuat-dieu-chinh:voucher-read'], 'viewer') });
-    ok(await req(null, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'NT-BH-044 ca 13' }));
+    await gan(tn, { tenantRoleId: await role('thu_ngan_044', ['pos:sell', 'xuat-dieu-chinh:voucher-read', 'xuat-dieu-chinh:voucher-create'], 'staff'), scopeType: 'branch', scopeId: bid.CH02 });
+    const ql = await user('quanly', 'staff');
+    await gan(ql, { tenantRoleId: await role('quan_ly_044', ['xuat-dieu-chinh:voucher-read', 'xuat-dieu-chinh:voucher-create'], 'staff'), scopeType: 'branch', scopeId: bid.CH02 });
+    const xem = await user('chixem', 'staff');
+    await gan(xem, { tenantRoleId: await role('chi_xem_044', ['xuat-dieu-chinh:voucher-read'], 'staff') });
   });
   afterAll(async () => {
     await app?.close();
@@ -272,7 +275,7 @@ describe.skipIf(!HAS)('NT-BH-044 — BH06 Phiếu xuất điều chỉnh lập �
     expect((ok(await req('thungan', 'GET', `${M}/phieu`)).items as { branchCode: string }[]).every((x) => x.branchCode === 'CH02')).toBe(true);
   });
 
-  it('ca 14: quản lý cửa hàng CH02 (viewer + vai trò tại CH02) — xem + lập, không huỷ', async () => {
+  it('ca 14: quản lý cửa hàng CH02 (nhân viên + vai trò tại CH02) — xem + lập, không huỷ', async () => {
     const p: Phieu = ok(await save('quanly', base({ lines: [{ sku: 'SUA03', unitQty: 1 }] })));
     expect(p.status).toBe('posted');
     expect((await req('quanly', 'POST', `${M}/phieu/${p.id}/cancel`, { reason: 'Thử' })).status).toBe(403);

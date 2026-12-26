@@ -12,10 +12,10 @@
     "capabilities": ["data.tenant-tx", "data.read-views", "data.migrations.module", "actions.runtime", "actions.idempotency", "evidence.receipt"]
   },
   "permissions": [
-    { "key": "de-nghi-dieu-chuyen:request-read", "label": "Đề nghị điều chuyển — xem, in", "roles": ["owner", "chief_accountant", "accountant", "staff"], "risk": "low" },
-    { "key": "de-nghi-dieu-chuyen:request-create", "label": "Đề nghị điều chuyển — lập, sửa, huỷ đề nghị đang chờ", "roles": ["owner", "chief_accountant", "accountant", "staff"], "risk": "low" },
-    { "key": "de-nghi-dieu-chuyen:request-approve", "label": "Đề nghị điều chuyển — duyệt, lập phiếu chuyển kho KHO01 nháp, từ chối", "roles": ["owner", "chief_accountant", "accountant"], "risk": "low" },
-    { "key": "de-nghi-dieu-chuyen:request-receiver-approve", "label": "Đề nghị điều chuyển — shop nhận duyệt / từ chối đề nghị chuyển về chi nhánh mình (máy bán)", "roles": ["owner", "chief_accountant", "accountant", "staff"], "risk": "low" }
+    { "key": "de-nghi-dieu-chuyen:request-read", "label": "Đề nghị điều chuyển — xem, in", "risk": "low" },
+    { "key": "de-nghi-dieu-chuyen:request-create", "label": "Đề nghị điều chuyển — lập, sửa, huỷ đề nghị đang chờ", "risk": "low" },
+    { "key": "de-nghi-dieu-chuyen:request-approve", "label": "Đề nghị điều chuyển — duyệt, lập phiếu chuyển kho KHO01 nháp, từ chối", "risk": "low" },
+    { "key": "de-nghi-dieu-chuyen:request-receiver-approve", "label": "Đề nghị điều chuyển — shop nhận duyệt / từ chối đề nghị chuyển về chi nhánh mình (máy bán)", "risk": "low" }
   ],
   "data": {
     "schema": "mod_de_nghi_dieu_chuyen",

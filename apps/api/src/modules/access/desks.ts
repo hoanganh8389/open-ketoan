@@ -1,5 +1,6 @@
 // @bizcity-layer P permissions
 // [2026-12-23 12:40 AM Johnny Chu - Chu Hoàng Anh] KHUNG-ERP — duyệt tệp khung phân quyền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
+// [2026-12-26 02:33 PM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt bỏ vai trò hệ thống đời đầu, quyền theo vai trò nền (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-23 12:30 AM Nguyễn Văn Thủy] BL-25 — Bàn làm việc theo vai trên Workspace Framework của lõi: nguồn việc + bàn mẫu theo vai, thay bộ đếm việc tự viết (đóng góp)
 /**
  * ============================================================================================================================
@@ -7,7 +8,7 @@
  * ----------------------------------------------------------------------------------------------------------------------------
  *   TASKS               việc cần làm đếm từ sổ chứng từ chung (loại × trạng thái), mỗi việc gác bằng MỘT mã quyền ở modules/phan-quyen/permissions
  *   defineWorkspaceSource  mỗi việc là một nguồn `<module>.<việc>`; luôn lọc bằng c.where(...) TRƯỚC khi đếm (ghế chỉ thấy nơi của ghế)
- *   defineDesk          mỗi vai hệ thống một bàn; khối của bàn = việc có mã quyền mà vai đó được cấp mặc định (khai `roles` trong tệp quyền)
+ *   defineDesk          Chủ đơn vị + mỗi vai trò nền / biến thể một bàn; khối của bàn = việc có mã quyền mà ghế đang ngồi có (vai-tro-nen.json + luật HT12)
  * Lõi (createServer({ workspace: true })) lo ghế, phạm vi, kiểm quyền từng khối, nhãn: GET /api/v1/workspace, /api/v1/workspace/blocks/:block.
  * Bàn chỉ là khai báo: không cấp quyền nào. Thêm việc = thêm một dòng TASKS với mã quyền đã khai (cổng quyền kiểm).
  * ============================================================================================================================
@@ -86,14 +87,9 @@ for (const r of TASKS) {
 }
 
 // ─── Chữ (tiếng Việt là nguồn) ──────────────────────────────────────────────────────────────────────────────────────────────
-const ROLE_TITLE: Record<string, string> = {
-  owner: 'Bàn làm việc chủ đơn vị', chief_accountant: 'Bàn làm việc kế toán trưởng', accountant: 'Bàn làm việc kế toán',
-  staff: 'Bàn làm việc nhân viên', viewer: 'Bàn làm việc (chỉ xem)', auditor: 'Bàn làm việc kiểm toán',
-};
-const ROLE_TITLE_EN: Record<string, string> = {
-  owner: 'Owner desk', chief_accountant: 'Chief accountant desk', accountant: 'Accountant desk',
-  staff: 'Staff desk', viewer: 'Desk (read only)', auditor: 'Auditor desk',
-};
+// [2026-12-26 02:20 PM Nguyễn Văn Thủy] HT12-CHUAN — vai trò hệ thống chỉ còn Chủ đơn vị (+ tư cách thành viên staff); bàn của từng vị trí là bàn của vai trò nền (deskForRoleCode) (đóng góp)
+const ROLE_TITLE: Record<string, string> = { owner: 'Bàn làm việc chủ đơn vị', staff: 'Bàn làm việc' };
+const ROLE_TITLE_EN: Record<string, string> = { owner: 'Owner desk', staff: 'Desk' };
 defineMessages('ketoan', { vi: {
   ...Object.fromEntries(Object.entries(ROLE_TITLE).map(([k, v]) => [`desk.${k}`, v])),
   ...Object.fromEntries(TASKS.map((r) => [`task.${textKey(r.key)}`, r.label])),
@@ -146,6 +142,6 @@ for (const role of Object.keys(ROLE_TITLE)) {
  * lõi vẫn gác quyền từng khối theo ghế. Khai lặp cùng nội dung là vô hại (registry của lõi).
  */
 export function deskForRoleCode(code: string): void {
-  if (ROLE_TITLE[code] || code === 'developer' || !/^[a-z][a-z0-9_-]{1,39}$/.test(code)) return;
+  if (ROLE_TITLE[code] || !/^[a-z][a-z0-9_-]{1,39}$/.test(code)) return;
   defineDesk({ key: `ketoan.vai-${code.replace(/_/g, '-')}`, version: 1, titleKey: 'ketoan:desk.tenant_role', roles: [code], places: [...PLACES], blocks: BLOCKS });
 }

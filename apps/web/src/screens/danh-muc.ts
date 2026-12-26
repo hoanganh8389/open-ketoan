@@ -51,7 +51,8 @@ export const danhMuc: AreaFile = {
     {
       id: 'he-thong.tai-khoan', code: 'ACC1', name: 'Hệ thống tài khoản', menuKey: 'tai-khoan', kind: 'catalog', area: 'danh-muc', section: 'Kế toán và thuế', order: 210, module: 'he-thong', path: '/danh-muc/tai-khoan', status: 'active',
       actions: {
-        read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
+        // [2026-12-26 05:55 PM Nguyễn Văn Thủy] PHAN-QUYEN — màn xem theo khoá riêng, không theo quyền tra danh mục nền (đóng góp)
+        read: { permission: 'he-thong:account-read', label: 'Xem', kind: 'read' },
         create: { permission: 'he-thong:account-create', label: 'Thêm', kind: 'write' },
         update: { permission: 'he-thong:account-update', label: 'Sửa', kind: 'write' },
         delete: { permission: 'he-thong:account-delete', label: 'Xoá', kind: 'cancel' },
@@ -72,7 +73,8 @@ export const danhMuc: AreaFile = {
     {
       id: 'he-thong.tk-ngan-hang', code: 'DM09', name: 'Tài khoản ngân hàng', menuKey: 'ngan-hang', kind: 'catalog', area: 'danh-muc', section: 'Tiền và ngân hàng', order: 310, module: 'he-thong', path: '/danh-muc/ngan-hang', status: 'active',
       actions: {
-        read: { permission: 'catalog:read', label: 'Xem', kind: 'read' },
+        // [2026-12-26 05:55 PM Nguyễn Văn Thủy] PHAN-QUYEN — màn xem theo khoá riêng, không theo quyền tra danh mục nền (đóng góp)
+        read: { permission: 'he-thong:bank-account-read', label: 'Xem', kind: 'read' },
         update: { permission: 'he-thong:bank-account-update', label: 'Thêm / sửa', kind: 'write' },
         delete: { permission: 'he-thong:bank-account-delete', label: 'Xoá', kind: 'cancel' },
       },

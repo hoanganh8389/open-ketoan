@@ -1,5 +1,6 @@
 // [2026-11-10 08:30 PM Nguyễn Văn Thủy] PHASE-026 — phiếu chuyển kho lập trên phần mềm kế toán (KHO01) (đóng góp)
 // [2026-12-10 kiennt] NT-KHO-014 — nhận thiếu: bên nhận nhập đủ, phần lệch thành phiếu trả nháp đúng lô; điều chỉnh khi còn phiếu trả bị chặn (đóng góp)
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Phiếu chuyển kho KHO01 (0099) — lưu là xuất, thủ kho nhập xác nhận mới nhập:
  *   - lập phiếu khác chi nhánh → tồn bên chuyển giảm ngay, bên nhận chưa tăng (hàng đang chuyển); xác nhận nhận → bên nhận tăng
@@ -12,10 +13,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
-let nguoiDuyet: TestCtx;
+let nguoiViTri: TestCtx;
 let tenantId = '';
 const D = (n: number) => new Date(Date.UTC(2026, 9, n)).toISOString().slice(0, 10); // tháng 10/2026
 const ok = (r: { status: number; body: unknown }) => expect([200, 201], JSON.stringify(r.body)).toContain(r.status);
@@ -34,8 +35,9 @@ const create = (body: Record<string, unknown>) => call<{ data: T }>(ctx, 'POST',
 beforeAll(async () => {
   ctx = await setupTenant();
   // [2026-12-24 04:56 PM kiennt] BL-04 — người lập không tự duyệt xuất phiếu nháp: người thứ hai duyệt (đóng góp)
-  await call(ctx, 'POST', '/api/v1/users', { email: 'duyet.bl04@example.test', fullName: 'Người duyệt xuất', role: 'accountant', password: 'DuyetXuat@12345' });
-  nguoiDuyet = { ...ctx, token: (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'duyet.bl04@example.test', password: 'DuyetXuat@12345' } })).json().data.token };
+  const nd = await call(ctx, 'POST', '/api/v1/users', { email: 'duyet.bl04@example.test', fullName: 'Người duyệt xuất', role: 'staff', password: 'DuyetXuat@12345' });
+  ok(await ganViTri(ctx, String(nd.body.data.id), VI_TRI.keToanTruong)); // giữ kho:transfer-approve-issue
+  nguoiViTri = { ...ctx, token: (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'duyet.bl04@example.test', password: 'DuyetXuat@12345' } })).json().data.token };
   tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
   for (const b of [{ code: 'KHO', name: 'Kho tổng' }, { code: 'SHOP1', name: 'Cửa hàng 1' }]) await call(ctx, 'POST', '/api/v1/branches', b);
   for (const w of [{ code: 'KT-HH', branchCode: 'KHO', name: 'Kho hàng', isDefault: true }, { code: 'KT-KM', branchCode: 'KHO', name: 'Kho khuyến mại' }, { code: 'S1', branchCode: 'SHOP1', name: 'Kho cửa hàng', isDefault: true }]) {
@@ -119,7 +121,7 @@ describe('Phiếu chuyển kho KHO01', () => {
     expect((await call(ctx, 'POST', `/api/v1/kho/transfers/${k}/receive`, {})).status).toBe(409);
     ok(await call(ctx, 'PUT', `/api/v1/kho/transfers/${k}`, { docDate: D(7), fromBranchCode: 'KHO', toBranchCode: 'SHOP1', lines: [{ lineKey: 'a', sku: 'CK-SUA', name: 'Sữa chuyển kho', unit: 'Lon', qty: 3 }] }));
     expect(await stock('KHO', 'KT-HH')).toBe(before);
-    ok(await call(nguoiDuyet, 'POST', `/api/v1/kho/transfers/${k}/ship`, {}));
+    ok(await call(nguoiViTri, 'POST', `/api/v1/kho/transfers/${k}/ship`, {}));
     expect(await stock('KHO', 'KT-HH')).toBe(before - 3);
     const edit = { docDate: D(7), fromBranchCode: 'KHO', toBranchCode: 'SHOP1', lines: [{ lineKey: 'a', sku: 'CK-SUA', name: 'Sữa chuyển kho', unit: 'Lon', qty: 1 }] };
     expect((await call(ctx, 'PUT', `/api/v1/kho/transfers/${k}`, edit)).status).toBe(409);

@@ -87,7 +87,6 @@ describe.skipIf(!HAS)('NT-BH-145 / 146 / 147 — đơn online: phản hồi khá
     const xem = await role('xem_147', ['pos:report']);
     tokNoDispatch = await user('xem@nt-bh-147.local', 'Xem147@12345', xem);
     tokPt = await user('dppt@nt-bh-147.local', 'Dp147@12345', dpt, nid.PT);
-    expect((await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn (NT-BH-147)' })).status).toBeLessThan(300);
   }, 120_000);
   afterAll(async () => { await app?.close(); });
 

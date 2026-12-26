@@ -494,6 +494,13 @@ export const CHU_DI_DONG = {
     'ct.muc_cuoi': 'Cần ít nhất một mức',
     'ct.pct_giam': '% giảm',
     'ct.pool_combo_dau': 'Quy tắc combo (mua khác nhau)',
+    // [2026-12-25 10:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-143/NT-BH-144: nhiều mức combo % / đ mỗi SP; Combo giá cố định chỉ xem trên điện thoại (đóng góp)
+    'ct.giam_d_sp': 'Giảm đ / SP',
+    'ct.giam_moi_sp': '−{n} / SP',
+    'ct.loai_combo_fixed': 'Combo giá cố định',
+    'ct.combo_dong': 'Mua {hang} → Giá combo {gia}',
+    'ct.combo_toi_da': 'tối đa {n} bộ / đơn',
+    'ct.combo_sua_may_tinh': 'Combo giá cố định xem được trên điện thoại, sửa ở máy tính.',
     'ct.thu_7': 'CN',
     // [2026-12-24 02:57 PM kiennt] NT-HT-007 — tên màn sửa chương trình (đóng góp)
     'ct.sua_ten': 'Sửa chương trình',
@@ -1086,6 +1093,12 @@ export const CHU_DI_DONG = {
     'ct.muc_cuoi': 'At least one level is needed',
     'ct.pct_giam': '% off',
     'ct.pool_combo_dau': 'Combo rule (different items)',
+    'ct.giam_d_sp': 'Off per item (đ)',
+    'ct.giam_moi_sp': '−{n} / item',
+    'ct.loai_combo_fixed': 'Fixed-price combo',
+    'ct.combo_dong': 'Buy {hang} → combo price {gia}',
+    'ct.combo_toi_da': 'max {n} sets / order',
+    'ct.combo_sua_may_tinh': 'Fixed-price combos can be viewed on the phone; edit them on a computer.',
     'ct.thu_7': 'Sun',
     // [2026-12-24 02:57 PM kiennt] NT-HT-007 — tên màn sửa chương trình (đóng góp)
     'ct.sua_ten': 'Edit promotion',

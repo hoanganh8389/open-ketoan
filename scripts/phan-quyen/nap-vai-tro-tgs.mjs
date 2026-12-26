@@ -2,7 +2,7 @@
 // [2026-11-07 11:30 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W5 đợt 2 (ADR-0027 Phụ lục A, W5 đợt 2 mục 4): nạp 28 nhóm TGS thành vai trò của đơn vị BẢN NHÁP (vô hiệu) qua API — không ai có thêm quyền cho tới khi quản trị viên duyệt và bật ở HT12
 /**
  * Mỗi nhóm trong docs/standard/phan-quyen/tgs-nhom.json → một vai trò của đơn vị:
- *   POST  /api/v1/roles                 mã tgs-…, nền viewer, loại job
+ *   POST  /api/v1/roles                 mã tgs-…, nền staff, loại job
  *   POST  /api/v1/roles/:id/rules       luật Cho = `derived` trừ quyền vai trò nền đã có (chỉ quyền có thật trong sổ quyền)
  *   PATCH /api/v1/roles/:id             is_active = false ("bản nháp TGS — chờ duyệt", D-AUTH-08)
  * Chỉ qua HTTP API (như STD-PRE-3): không SQL. Chạy lại không tạo trùng — mã vai trò đã có thì bỏ qua.
@@ -10,7 +10,7 @@
  *
  *   node scripts/phan-quyen/nap-vai-tro-tgs.mjs --api http://localhost:8088 --tenant <mã> --email <email> [--password <mk>]
  *   node scripts/phan-quyen/nap-vai-tro-tgs.mjs --api … --token <JWT> --password <mk>
- *   … --file docs/standard/phan-quyen/tgs-vi-tri.json   nạp bộ vai trò theo vị trí công việc (15 vị trí) thay cho 28 nhóm
+ *   … --file modules/phan-quyen/vai-tro-nen.json   nạp bộ vai trò theo vị trí công việc (15 vị trí) thay cho 28 nhóm
  */
 // [2026-12-25 10:05 PM Nguyễn Văn Thủy] T07-NAP — thêm --file: nạp bộ vai trò mặc định theo vị trí (tgs-vi-tri.json) cùng một đường (đóng góp)
 import fs from 'node:fs';
@@ -34,14 +34,16 @@ export async function seedTgsRoles(request, groups, opts = {}) {
   // [2026-12-26 12:25 AM Nguyễn Văn Thủy] T07-NAP — trừ quyền theo ĐÚNG vai trò nền của nhóm (trước luôn trừ theo viewer → nền staff thiếu quyền) (đóng góp)
   const nenCo = (base) => new Set(matrix.status === 200 ? matrix.body.data.cells[`system:${base}`]?.allow ?? [] : []);
   for (const g of groups) {
-    const baseHas = nenCo(g.baseRole ?? 'viewer');
+    // [2026-12-26 02:18 PM Nguyễn Văn Thủy] HT12-CHUAN — tệp nền đổi derived → permissions, bỏ baseRole (đóng góp)
+    // [2026-12-26 05:16 PM Nguyễn Văn Thủy] PHAN-QUYEN — vai trò tự tạo chỉ có nền staff (vai trò hệ thống cũ đã bỏ) (đóng góp)
+    const baseHas = nenCo('staff');
     if (existing.has(g.code)) { out.skipped.push(g.code); continue; }
     const label = `${g.label} (TGS · bản nháp)`.slice(0, 120);
-    const c = await request('POST', '/api/v1/roles', { code: g.code, label, kind: 'job', baseRole: g.baseRole ?? 'viewer', reason: REASON });
+    const c = await request('POST', '/api/v1/roles', { code: g.code, label, kind: 'job', baseRole: 'staff', reason: REASON });
     if (c.status !== 201) { out.failed.push({ code: g.code, step: 'create', status: c.status, error: c.body?.error?.message }); continue; }
     const { id } = c.body.data;
     let ok = true;
-    for (const permission of g.derived.filter((p) => !baseHas.has(p))) {
+    for (const permission of (g.permissions ?? g.derived).filter((p) => !baseHas.has(p))) {
       const r = await request('POST', `/api/v1/roles/${id}/rules`, { permission, effect: 'allow', note: 'TGS', reason: REASON, ...(opts.confirmPassword ? { confirmPassword: opts.confirmPassword } : {}) });
       if (r.status !== 201) { out.failed.push({ code: g.code, step: `rule ${permission}`, status: r.status, error: r.body?.error?.message }); ok = false; }
     }

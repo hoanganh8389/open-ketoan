@@ -172,7 +172,7 @@ describe.skipIf(!HAS)('NT-BH-042 — tài khoản chênh lệch két ở Quy t�
   });
 
   it('ca 9: kế toán (không settings:write) xem được cặp tài khoản ở ACC41, không sửa được (403)', async () => {
-    const u = await call(A.ctx, 'POST', '/api/v1/users', { email: 'kt042@ketoan.local', fullName: 'Kế toán 042', role: 'accountant', password: 'Pass@12345' });
+    const u = await call(A.ctx, 'POST', '/api/v1/users', { email: 'kt042@ketoan.local', fullName: 'Kế toán 042', role: 'staff', password: 'Pass@12345' });
     expect(u.status).toBe(201);
     const login = await A.ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: A.ctx.tenantCode, email: 'kt042@ketoan.local', password: 'Pass@12345' } });
     const kt: TestCtx = { ...A.ctx, token: login.json().data.token as string };

@@ -21,12 +21,13 @@ import { useWorkBranch } from '@/lib/workBranch';
 import { useWorkBranchName } from '@/components/ChiNhanhLamViec';
 import { ErrorBox, Loading } from '@/components/ui';
 import { GonIcon } from '../../layout/SideNav';
+import { useTenKhongGian } from '../../layout/NutKhongGian';
 import { groupHome } from '../../layout/menu-gon';
 // [2026-12-25 10:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-147: màn có công tắc tính năng đang tắt không hiện ở Bàn làm việc (đóng góp)
 import { useManTatTheoCongTac } from '../../layout/useAppMenu';
 import { quyenTai } from '@/lib/ghe';
 import { ROLE_LABELS, type Role } from '@ketoan/contracts';
-import { AREAS, SCREENS, viewPermission, type Screen } from '@/screens';
+import { AREAS, SCREENS, laManCuaToi, type Screen } from '@/screens';
 import { AnKhoi, KhoiDaAn, SoPhamVi, ViecCuaToi } from './KhoiBan';
 import { LY_DO_BAN, useBanLamViec, type MucViec as Muc, type Viec as ViecDto } from './useBanLamViec';
 // [2026-12-23 04:20 AM Nguyễn Văn Thủy] BL-25 — dải "Bạn phụ trách trong luồng ERP": các bước của Sơ đồ ERP thuộc quyền tôi ở chi nhánh đang làm (đóng góp)
@@ -50,13 +51,15 @@ export function BanLamViecPage() {
   const phanHe = useMemo((): PhanHeDto[] => {
     if (!user) return [];
     const co = quyenTai({ permissions: user.permissions, theoChiNhanh: user.theoChiNhanh, camTheoChiNhanh: user.camTheoChiNhanh }, cn);
-    const duoc = SCREENS.filter((s) => s.status !== 'off-menu' && !tat.has(s.path) && (!viewPermission(s) || co(viewPermission(s)!)));
+    // [2026-12-26 06:15 PM Nguyễn Văn Thủy] PHAN-QUYEN — chỉ màn thuộc phần việc của vị trí (bỏ màn ẩn, màn tra cứu chung) (đóng góp)
+    const duoc = SCREENS.filter((s) => s.status !== 'off-menu' && !tat.has(s.path) && laManCuaToi(s, co));
     return AREAS.map((p) => ({ key: p.key, ten: p.name, icon: p.icon, moTa: p.description,
       chucNang: duoc.filter((s) => s.area === p.key || s.alsoIn?.some((x) => x.area === p.key)).map((s) => ({ ...s, chinh: s.area === p.key })) }))
       .filter((p) => p.chucNang.length);
   }, [user, cn, tat]);
   const dangLam = useQuery({ queryKey: ['my-drafts', cn], queryFn: () => api.get<DangLamDto[]>('/api/v1/documents/my-drafts', cn ? { branch: cn } : {}), staleTime: 60_000 });
   const lamMoi = () => { ban.lamMoi(); void dangLam.refetch(); };
+  const kgTen = useTenKhongGian();
   const homNay = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
 
   return (
@@ -68,7 +71,10 @@ export function BanLamViecPage() {
           {cn ? <>Đang làm ở <b>{cn}</b> {tenCn}</> : ban.ghe?.place.type === 'tenant' ? <>Cả đơn vị</> : <>Chưa chọn chi nhánh</>}
         </span>
         {/* [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#29 — vai trò hiện tên như menu tài khoản (Chủ sở hữu), không hiện mã owner (đóng góp) */}
-        {ban.ghe && <span className="muted" title="Ghế làm việc: vai × nơi bạn được giao">{ROLE_LABELS[ban.ghe.role as Role] ?? ban.ghe.roleLabel}{ban.ghe.placeCode ? ` @ ${ban.ghe.placeCode}` : ''}</span>}
+        {/* [2026-12-26 03:13 PM Nguyễn Văn Thủy] HT12-CHUAN — đang ở không gian của vai trò khác thì không hiện vai thật (tránh hiểu lầm "Chủ đơn vị") (đóng góp) */}
+        {ban.ghe && !kgTen.length && <span className="muted" title="Ghế làm việc: vai × nơi bạn được giao">{ROLE_LABELS[ban.ghe.role as Role] ?? ban.ghe.roleLabel}{ban.ghe.placeCode ? ` @ ${ban.ghe.placeCode}` : ''}</span>}
+        {/* [2026-12-26 12:20 PM Nguyễn Văn Thủy] HT12-CHUAN — đang làm trong không gian của vai trò nào (đổi ở nút Không gian trên thanh trên cùng) (đóng góp) */}
+        {kgTen.length > 0 && <span className="badge badge-warn" title="Bàn làm việc, menu và nút đang theo quyền của các vai trò này — đổi ở nút Không gian trên thanh trên cùng">Không gian: {kgTen.join(', ')}</span>}
         <span className="muted">{homNay}</span>
         <span style={{ flex: 1 }} />
         <button type="button" className="btn btn-sm" onClick={lamMoi} title="Tải lại việc"><RefreshCw size={14} /> Làm mới</button>
@@ -153,10 +159,13 @@ function PhanHeCuaToi({ ds, viec }: { ds: PhanHeDto[]; viec: ViecDto[] }) {
         const bc = p.chucNang.filter((c) => c.kind === 'report').length;
         const so = viec.filter((v) => v.area === p.key).reduce((s, v) => s + v.count, 0);
         const vao = groupHome(p.key);
+        // [2026-12-26 03:45 PM Nguyễn Văn Thủy] PHAN-QUYEN — nhóm không có chứng từ thì hiện màn chính khác của nhóm; không có màn chính nào thì ẩn cả nhóm (không lôi danh mục chung của mọi người) (đóng góp)
+        const hien = lap.length ? lap : chinh.filter((c) => c.kind !== 'report').slice(0, 4);
+        if (!hien.length && !bc) return null;
         return (
           <div key={p.key} className="blv-ph">
             <Link to={vao} className="blv-ph-ten" title={p.moTa}><GonIcon name={p.icon} size={16} /> {p.ten}{so > 0 && <span className="blv-dem">{so}</span>}</Link>
-            {lap.length > 0 && <div className="blv-ph-ds">{lap.map((c) => <Link key={c.id + c.path} to={c.path} title={c.code ? `${c.name} (${c.code})` : c.name}>{c.name}</Link>)}</div>}
+            {hien.length > 0 && <div className="blv-ph-ds">{hien.map((c) => <Link key={c.id + c.path} to={c.path} title={c.code ? `${c.name} (${c.code})` : c.name}>{c.name}</Link>)}</div>}
             {bc > 0 && <Link to="/bao-cao" className="blv-ph-bc">{bc} báo cáo</Link>}
           </div>
         );

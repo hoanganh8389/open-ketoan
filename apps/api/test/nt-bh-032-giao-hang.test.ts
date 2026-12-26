@@ -5,6 +5,7 @@
  * (giá + khuyến mại tính lại theo hôm nay); người không có quyền cập nhật giao → 403.
  */
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-032 (đóng góp)
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +16,7 @@ import { runModuleMigrations } from '@bizcity/platform/db/module-db';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, type TestCtx, VI_TRI } from './helpers.js';
 import { khaiGia, nhapTon } from './pos-nhap-ton.js';
 
 const POS = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
@@ -65,8 +66,11 @@ describe.skipIf(!HAS)('NT-BH-032 — giao hàng đơn đặt hàng + copy đơn'
     const r = await req(ctx, 'PUT', `/api/v1/settings/values/${key}`, { key, value });
     expect(r.statusCode, r.body).toBeLessThan(300);
   };
-  const userCtx = async (email: string, role: string): Promise<TestCtx> => {
-    expect((await call(ctx, 'POST', '/api/v1/users', { email, fullName: email.split('@')[0], role, password: 'Pass@12345' })).status).toBe(201);
+  /** Người dùng staff; `viTri` khác 'staff' thì giao vị trí (vai trò nền) toàn đơn vị. */
+  const userCtx = async (email: string, viTri: string): Promise<TestCtx> => {
+    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email.split('@')[0], role: 'staff', password: 'Pass@12345' });
+    expect(u.status).toBe(201);
+    if (viTri !== 'staff') expect((await ganViTri(ctx, String(u.body.data.id), viTri)).status).toBeLessThan(300);
     const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pass@12345' } });
     return { ...ctx, token: res.json().data.token };
   };
@@ -86,8 +90,8 @@ describe.skipIf(!HAS)('NT-BH-032 — giao hàng đơn đặt hàng + copy đơn'
     await runModuleMigrations('phieu-ban', path.join(PB, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nt-bh-032', trx as never); });
     app = await buildApp();
-    kt = await userCtx('kt032@ketoan.local', 'accountant');
-    viewer = await userCtx('xem032@ketoan.local', 'viewer');
+    kt = await userCtx('kt032@ketoan.local', VI_TRI.quanLyShop); // lập / cập nhật chuyến giao (phieu-ban:delivery-*), copy đơn (phieu-ban:write)
+    viewer = await userCtx('xem032@ketoan.local', 'staff');
     expect((await call(ctx, 'PUT', '/api/v1/products', { products: [{ sku: SKU, name: 'Sữa 330', unit: 'Hộp' }, { sku: FEE, name: 'Phí ship thu khách', unit: 'Lần' }] })).status).toBeLessThan(300);
     for (const s of [SKU, FEE]) expect((await call(ctx, 'PUT', `/api/v1/products/${s}`, { taxOutCode: 'KCT' })).status).toBe(200);
     expect((await call(ctx, 'POST', '/api/v1/partners', { code: 'KH001', name: 'Đại lý An', phone: PHONE, paymentTermDays: 30 })).status).toBeLessThan(300);

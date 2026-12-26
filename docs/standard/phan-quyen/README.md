@@ -35,4 +35,4 @@ Bộ dữ liệu khởi đầu cho đội dựng ERP nội bộ trên open-ketoa
 node scripts/phan-quyen/nap-vai-tro-tgs.mjs --api http://localhost:8088 --tenant <mã> --email <email> --password <mk>
 ```
 
-Script gọi API (không SQL): mỗi nhóm thành một **vai trò của đơn vị**, nền `viewer`, luật Cho là quyền suy ra. Vai trò tạo ra **vô hiệu** ("bản nháp TGS") — **không ai có thêm quyền** cho tới khi quản trị viên xem ở màn **HT12 Phân quyền** và bật (D-AUTH-08). Vai trò vô hiệu cũng không gán được cho ai. Chạy lại không tạo trùng.
+Script gọi API (không SQL): mỗi nhóm thành một **vai trò của đơn vị**, nền `staff`, luật Cho là quyền suy ra. Vai trò tạo ra **vô hiệu** ("bản nháp TGS") — **không ai có thêm quyền** cho tới khi quản trị viên xem ở màn **HT12 Phân quyền** và bật (D-AUTH-08). Vai trò vô hiệu cũng không gán được cho ai. Chạy lại không tạo trùng.

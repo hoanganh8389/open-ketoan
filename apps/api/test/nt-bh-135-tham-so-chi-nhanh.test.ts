@@ -72,7 +72,6 @@ describe.skipIf(!HAS)('NT-BH-135 — tham số chi nhánh của BH28 và danh s�
       expect((await call(ctx, 'POST', `/api/v1/roles/${role.id}/rules`, { permission: perm, effect: 'allow', reason: 'NT-BH-135' })).status).toBeLessThan(300);
       expect((await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: role.id, scopeType: 'org_unit', scopeId: nid.PT, reason: 'Gán tại PT' })).status).toBeLessThan(300);
     }
-    expect((await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn (NT-BH-135)' })).status).toBeLessThan(300);
     tokQl = await login('ql@nt-bh-135.local', 'Pt135@12345');
     tokNv = await login('nv@nt-bh-135.local', 'Pt135@12345');
   }, 120_000);

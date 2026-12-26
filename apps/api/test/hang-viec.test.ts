@@ -1,5 +1,6 @@
 // [2026-11-08 10:31 AM Johnny Chu - Chu Hoàng Anh] PHASE-029 — gói K3 đợt 1: dữ liệu mẫu chèn thẳng có created_by (0081 bắt buộc)
 // [2026-11-06 08:25 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-31: hàng việc — T030-QUEUE-1..7 (chữ chốt: docs/phases/PHASE-030-THU-VIEN-NGHIEP-VU-ERP-VN/23-HANG-VIEC.md)
+// [2026-12-26 04:04 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Hàng việc: view `bizcity_read.document_queue` (migration 0076) và ba action `core.queue.summary | items | mine`.
  *   T030-QUEUE-1  ánh xạ trạng thái của bốn nguồn; chứng từ đã xong không có mặt; bể chờ chỉ lấy `open`
@@ -15,16 +16,17 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
 import { buildMine, ageBucket, type MineRow } from '../src/modules/system/queue.routes.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx, other: TestCtx, kt: TestCtx, ktt: TestCtx, viewer: TestCtx;
 let tenantId = '', otherId = '';
 let ktActor = '', kttActor = '';
 let partnerId = '', branchId = '';
 
-async function userCtx(c: TestCtx, email: string, role: string): Promise<{ ctx: TestCtx; actor: string }> {
-  const r = await call(c, 'POST', '/api/v1/users', { email, fullName: email.split('@')[0], role, password: 'Pass@12345' });
+async function userCtx(c: TestCtx, email: string, viTri: string): Promise<{ ctx: TestCtx; actor: string }> {
+  const r = await call(c, 'POST', '/api/v1/users', { email, fullName: email.split('@')[0], role: 'staff', password: 'Pass@12345' });
   expect(r.status, JSON.stringify(r.body)).toBe(201);
+  if (viTri !== 'staff') expect((await ganViTri(c, String(r.body.data.id), viTri)).status).toBeLessThan(300);
   const login = await c.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: c.tenantCode, email, password: 'Pass@12345' } });
   const row = await db.selectFrom('users').select('id').where('email', '=', email).where('tenant_id', '=', (await db.selectFrom('tenants').select('id').where('code', '=', c.tenantCode).executeTakeFirstOrThrow()).id).executeTakeFirstOrThrow();
   return { ctx: { ...c, token: login.json().data.token }, actor: `user:${row.id}` };
@@ -55,9 +57,9 @@ beforeAll(async () => {
   other = await setupTenant();
   tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
   otherId = (await db.selectFrom('tenants').select('id').where('code', '=', other.tenantCode).executeTakeFirstOrThrow()).id;
-  const k = await userCtx(ctx, 'kt@hangviec.local', 'accountant'); kt = k.ctx; ktActor = k.actor;
-  const kk = await userCtx(ctx, 'ktt@hangviec.local', 'chief_accountant'); ktt = kk.ctx; kttActor = kk.actor;
-  viewer = (await userCtx(ctx, 'xem@hangviec.local', 'viewer')).ctx;
+  const k = await userCtx(ctx, 'kt@hangviec.local', VI_TRI.keToanTongHop); kt = k.ctx; ktActor = k.actor;
+  const kk = await userCtx(ctx, 'ktt@hangviec.local', VI_TRI.keToanTruong); ktt = kk.ctx; kttActor = kk.actor;
+  viewer = (await userCtx(ctx, 'xem@hangviec.local', VI_TRI.kiemSoat)).ctx;
   await call(ctx, 'PUT', '/api/v1/partners/NCC-Q', { name: 'NCC hàng việc', kind: 'supplier' });
   await call(other, 'PUT', '/api/v1/partners/NCC-Q', { name: 'NCC hàng việc', kind: 'supplier' });
   partnerId = (await db.selectFrom('partners').select('id').where('tenant_id', '=', tenantId).where('code', '=', 'NCC-Q').executeTakeFirstOrThrow()).id;

@@ -4,6 +4,7 @@
  * đơn vị A gồm CN01 (lương 12.000.000) + CN02 (6.000.000), đơn vị B gồm CN03 (6.000.000) + CN04 (chưa có bảng lương). Kỳ 2027-01.
  */
 // [2026-12-16 03:19 PM khanhtd] PHASE-044 — G04 / G05 (S044-17, S044-18): test tích hợp đơn vị BHXH, nộp BH gộp, D02-LT (đóng góp)
+// [2026-12-26 04:01 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +15,7 @@ import { sql } from 'kysely';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/nhan-su/', import.meta.url));
 const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
@@ -68,9 +69,10 @@ describe.skipIf(!HAS)('PHASE-044 G04 / G05 — nộp BH theo đơn vị BHXH, D0
     return rows.reduce((a, r) => a + Math.round(Number(r.debit) * 100) - Math.round(Number(r.credit) * 100), 0) / 100;
   }
 
-  async function user(email: string, role: string): Promise<TestCtx> {
-    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role, password: 'Pass@12345' });
+  async function user(email: string, viTri: string): Promise<TestCtx> {
+    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role: 'staff', password: 'Pass@12345' });
     expect(u.status, JSON.stringify(u.body)).toBe(201);
+    if (viTri !== 'staff') { const g = await ganViTri(ctx, String(u.body.data.id), viTri); expect(g.status, JSON.stringify(g.body)).toBeLessThan(300); }
     const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password: 'Pass@12345', tenantCode: ctx.tenantCode } });
     expect(login.statusCode, login.body.slice(0, 300)).toBe(200);
     return { ...ctx, token: login.json().data.accessToken ?? login.json().data.token };
@@ -100,8 +102,8 @@ describe.skipIf(!HAS)('PHASE-044 G04 / G05 — nộp BH theo đơn vị BHXH, D0
     await runModuleMigrations('nhan-su', path.join(DIR, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nhan-su-g0405', trx as never); });
     app = await buildApp();
-    kt = await user('kt-g0405@ketoan.local', 'accountant');
-    ktt = await user('ktt-g0405@ketoan.local', 'chief_accountant');
+    kt = await user('kt-g0405@ketoan.local', VI_TRI.keToanLuong);
+    ktt = await user('ktt-g0405@ketoan.local', VI_TRI.keToanTruong);
     for (const b of ['CN02', 'CN03', 'CN04']) expect((await call(ctx, 'POST', '/api/v1/branches', { code: b, name: `Cửa hàng thử ${b}` })).status).toBeLessThan(300);
     for (const code of ['BHXH-LE', 'BHXH-A', 'BHXH-B', 'CDCS-G05', 'CQT-G05']) {
       await db.insertInto('partners').values({ tenant_id: tenantId, code, name: `Cơ quan thử ${code}`, kind: 'other' } as never).execute();
@@ -115,11 +117,12 @@ describe.skipIf(!HAS)('PHASE-044 G04 / G05 — nộp BH theo đơn vị BHXH, D0
     for (const b of ['CN01', 'CN02', 'CN03']) await postRun(b);
   });
 
-  it('khai đơn vị: kế toán không có quyền; cơ quan nhận chưa có → chặn; trùng mã, chi nhánh đã thuộc đơn vị khác → chặn', async () => {
+  // Vị trí nền: khai đơn vị BHXH (nhan-su:insurance-unit-update) là việc của Kế toán lương; Kế toán trưởng không giữ quyền này.
+  it('khai đơn vị: người không có quyền (KTT) bị chặn; cơ quan nhận chưa có → chặn; trùng mã, chi nhánh đã thuộc đơn vị khác → chặn', async () => {
     const A = { code: 'BHXH-HN-01', name: 'BHXH tỉnh A', province: 'Tỉnh A', partnerCode: 'BHXH-A', branchCodes: ['CN01', 'CN02'] };
-    expect((await req(kt, 'POST', `${M}/don-vi-bhxh`, A)).statusCode).toBe(403);
+    expect((await req(ktt, 'POST', `${M}/don-vi-bhxh`, A)).statusCode).toBe(403);
     expect(findings(await req(ctx, 'POST', `${M}/don-vi-bhxh`, { ...A, partnerCode: 'KHONG-CO' }))).toEqual(['NS_CHI_REMIT_UNKNOWN']);
-    units.A = ok(await req(ktt, 'POST', `${M}/don-vi-bhxh`, A));
+    units.A = ok(await req(kt, 'POST', `${M}/don-vi-bhxh`, A));
     expect([units.A.code, units.A.branchCodes]).toEqual(['BHXH-HN-01', ['CN01', 'CN02']]);
     expect(findings(await req(ctx, 'POST', `${M}/don-vi-bhxh`, { ...A, name: 'Trùng', branchCodes: [] }))).toEqual(['NS_BH_UNIT_DUP']);
     const taken = await req(ctx, 'POST', `${M}/don-vi-bhxh`, { code: 'BHXH-B-01', name: 'BHXH tỉnh B', province: 'Tỉnh B', partnerCode: 'BHXH-B', branchCodes: ['CN02', 'CN03'] });

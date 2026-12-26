@@ -1,4 +1,5 @@
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — phân hệ Bán hàng đăng ký màn BH10 / BH11 / BH12; lệnh cửa nạp (theo loại phiếu) và lệnh chương trình bán gác theo thao tác (đóng góp)
+// [2026-12-26 04:04 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Kiểm:
  * - danh mục quyền (GET /api/v1/permissions) có quyền Bán hàng gác từng thao tác;
@@ -9,7 +10,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, saleDoc, setupTenant, type TestCtx, permissionCatalog } from './helpers.js';
+import { call, ganViTri, saleDoc, setupTenant, VI_TRI, type TestCtx, permissionCatalog } from './helpers.js';
 
 let ctx: TestCtx;
 const ids: Record<string, string> = {};
@@ -21,10 +22,11 @@ const addDays = (d: string, n: number) => new Date(new Date(`${d}T00:00:00Z`).ge
 const ct = (code: string) => ({ code, name: `Chương trình ${code}`, programKind: 'KM-CTY', mode: 'discount', sku: 'SUA01', discountPct: 5, validFrom: today, validTo: addDays(today, 30), quotas: [{ branchCode: 'CN01', quotaQty: 10 }] });
 const ban = (n: number) => saleDoc({ docKey: `pqbh:CN01:HD${n}`, docNo: `PQ${n}`, invoice: undefined });
 
-async function addUser(key: string, role: string) {
+async function addUser(key: string, viTri: string) {
   const email = `${key}@pqbh.local`;
-  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: key, role, password: 'Pqbh@12345' }));
+  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: key, role: 'staff', password: 'Pqbh@12345' }));
   ids[key] = String(u.id);
+  ok(await ganViTri(ctx, ids[key]!, viTri));
   tokens[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pqbh@12345' } })).json().data.token;
 }
 
@@ -34,9 +36,9 @@ beforeAll(async () => {
   for (const [sku, name] of [['SUA01', 'Sữa bột 900g'], ['QUA01', 'Quà tặng']]) {
     await sql`INSERT INTO products (tenant_id, sku, name, unit) VALUES (${tenantId}, ${sku}, ${name}, 'Hộp') ON CONFLICT (tenant_id, sku) DO NOTHING`.execute(db);
   }
-  await addUser('ketoan', 'accountant');
-  await addUser('xem', 'viewer');
-  await addUser('han', 'accountant');
+  await addUser('ketoan', VI_TRI.keToanTruong);
+  await addUser('xem', VI_TRI.kiemSoat);
+  await addUser('han', VI_TRI.keToanTruong);
   // Kế toán + vai trò hạn chế: Cấm sửa chương trình bán, Cấm huỷ hoá đơn bán hàng
   const r = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'han_che_ban_hang', label: 'Hạn chế bán hàng', kind: 'restriction', reason: 'Vai trò thử Bán hàng' }));
   for (const permission of ['ban-hang:sales-program-update', 'ban-hang:invoice-cancel']) {

@@ -1,4 +1,5 @@
 // [2026-12-24 05:10 AM Nguyễn Văn Thủy] S048-20 — trả nợ nội bộ ở phiếu chuyển tiền (internalPurpose = settlement), L3-01 bù trừ có biên bản: ca L3-C01, UAT52 (đóng góp)
+// [2026-12-26 05:15 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * PHASE-048 · 24 §2 (phương án A, chốt 20/12): phiếu chuyển tiền giữa hai đơn vị công nợ khác nhau
  *   - không gửi internalPurpose / 'funding' = cấp tiền:  bên chuyển Nợ 13681 / Có tiền;  bên nhận Nợ tiền / Có 33681  (như cũ)
@@ -13,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
 import { unresolvedMessage } from '@ketoan/kernel/modules/posting/internal-unit';
-import { call, nguoiDuyet, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, type TestCtx } from './helpers.js';
 
 const M = 1_000_000;
 let ctx: TestCtx;
@@ -124,7 +125,7 @@ describe('L3-01 — trả nợ, bù trừ nội bộ (phần ghi của BL-02)', 
     const vuot = await call(ctx, 'POST', BT, { ...body, amount: 70 * M, minutesNo: 'BB-01/2026' });
     expect(vuot.status, JSON.stringify(vuot.body)).toBe(400);
     // nhân viên kế toán không có quyền bù trừ
-    const kt = await nguoiDuyet(ctx, 'accountant');
+    const kt = await nguoiViTri(ctx, 'vitri_ke_toan_cong_no'); // KTTH nền có ke-toan:internal-offset-create — thử bằng vị trí kế toán không giữ quyền này
     expect((await call(kt, 'POST', BT, { ...body, minutesNo: 'BB-01/2026' })).status).toBe(403);
 
     const ok = await call(ctx, 'POST', BT, { ...body, minutesNo: 'BB-01/2026' });

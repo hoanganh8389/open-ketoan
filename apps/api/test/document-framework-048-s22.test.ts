@@ -108,7 +108,7 @@ describe('S048-22 — đọc và khai', () => {
   });
 
   it('T37 quyền: người không có settings:write bị từ chối cả đọc lẫn ghi; đơn vị sử dụng khác không thấy', async () => {
-    ok(await call(A.ctx, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'Người xem', password: 'Test@123456', role: 'viewer' }));
+    ok(await call(A.ctx, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'Người xem', password: 'Test@123456', role: 'staff' }));
     const login = await A.ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: A.ctx.tenantCode, email: 'xem@ketoan.local', password: 'Test@123456' } });
     const xem: T = { id: A.id, ctx: { ...A.ctx, token: login.json().data.token as string } };
     expect((await call(xem.ctx, 'GET', `${URL}?date=2027-01-01`)).status).toBe(403);

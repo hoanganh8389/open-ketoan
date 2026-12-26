@@ -13,6 +13,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Banknote, BarChart3, BookOpen, Building2, ChartLine, ChevronRight, Hammer, IdCard, Landmark, List, ListEnd, Network, PanelLeftClose, PanelLeftOpen, Percent, PiggyBank, Pin, PinOff, Puzzle, Search, Settings, ShieldCheck, ShoppingBag, ShoppingCart, Store, Target, Users, Wallet, Warehouse, Workflow, type LucideIcon } from 'lucide-react';
 import { usePins } from './pins';
 import { DANG_PHAT_TRIEN, DANG_PHAT_TRIEN_PAGE, matchHere, nhomHien, REPORT_PAGE, type GonGroup } from './menu-gon';
+import { useAuth } from '@/lib/auth';
 import type { MenuItem } from '@ketoan/contracts';
 import { NhanPhanHe, NutThemNhanh } from './ThemNhanh';
 import { useT } from '@bizcity/web-shell/i18n';
@@ -51,6 +52,8 @@ export function SideNav({ menu, groups, active, onChoose, collapsed, onCollapse,
   // [2026-12-15 02:15 PM Johnny Chu - Chu Hoàng Anh] PHASE-047 — S047-25: chữ trơn qua t() (máy đổi bằng i18n-convert; chữ vi không đổi)
   const { t } = useT();
   const { pathname, search } = useLocation();
+  // [2026-12-26 03:42 PM Nguyễn Văn Thủy] PHAN-QUYEN — mục "Đang phát triển" (lộ trình màn) chỉ cho người cài đặt hệ thống, nhân viên nghiệp vụ không thấy (đóng góp)
+  const xemLoTrinh = useAuth().can('settings:write');
   const navigate = useNavigate();
   const { isPinned, toggle: togglePin } = usePins();
   const [open, setOpen] = useState<{ key: string; top: number; left: number } | null>(null);
@@ -119,7 +122,7 @@ export function SideNav({ menu, groups, active, onChoose, collapsed, onCollapse,
         })}
         <NavLink to={REPORT_PAGE} end className={() => `gon-row${pathname === REPORT_PAGE && !new URLSearchParams(search).get('nhom') ? ' active' : ''}`} title="Tất cả báo cáo, sổ sách"><BarChart3 size={17} /><span>{t('ketoan:field.report')}</span></NavLink>
         {/* [2026-11-25 Nguyễn Văn Thủy] một mục gom mọi việc đang phát triển (đóng góp) */}
-        <NavLink to={DANG_PHAT_TRIEN_PAGE} className={() => `gon-row${pathname === DANG_PHAT_TRIEN_PAGE ? ' active' : ''}`} title="Các việc đang phát triển, xếp theo nhóm menu"><Hammer size={17} /><span>Đang phát triển</span></NavLink>
+        {xemLoTrinh && <NavLink to={DANG_PHAT_TRIEN_PAGE} className={() => `gon-row${pathname === DANG_PHAT_TRIEN_PAGE ? ' active' : ''}`} title="Các việc đang phát triển, xếp theo nhóm menu"><Hammer size={17} /><span>Đang phát triển</span></NavLink>}
         {/* [2026-11-27 01:30 PM Nguyễn Văn Thủy] HT — Tra cứu xuống cuối menu trái (đóng góp) */}
         {nhomHien(groups).filter((g) => g.key === 'tra-cuu').map((g) => {
           const isActive = active?.key === g.key && pathname !== REPORT_PAGE;

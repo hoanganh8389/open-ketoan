@@ -83,7 +83,7 @@ describe('Xác nhận theo đơn vị (core.library.attest)', () => {
   it('đơn vị khác không thấy xác nhận của nhau; người chỉ xem không xác nhận được', async () => {
     await attest(a, { code: 'vn.law.48-2024-qh15', reason: 'Đối chiếu Luật Thuế GTGT 2024' });
     expect((await list(b)).items).toEqual([]);
-    const u = await call(b, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'viewer', password: 'Xem@12345' });
+    const u = await call(b, 'POST', '/api/v1/users', { email: 'xem@ketoan.local', fullName: 'Người xem', role: 'staff', password: 'Xem@12345' });
     expect(u.status, JSON.stringify(u.body)).toBe(201);
     const login = await b.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: b.tenantCode, email: 'xem@ketoan.local', password: 'Xem@12345' } });
     const token = (login.json() as any).data.token;

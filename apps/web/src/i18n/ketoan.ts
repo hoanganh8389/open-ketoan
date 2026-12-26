@@ -31,7 +31,6 @@ export const CHU_KETOAN = {
     'action.check': 'Kiểm tra',
     'action.clear_selection': 'Bỏ chọn',
     // [2026-12-23 07:00 PM Nguyễn Văn Thủy] HT12-CHUAN — nút chi nhánh khi tài khoản chưa giao nơi làm việc (mức Chặt) (đóng góp)
-    'cnlv.chua_giao': 'Chưa giao nơi làm việc',
     'cnlv.chon_title': 'Chọn chi nhánh làm việc',
     // [2026-12-23 02:20 AM Nguyễn Văn Thủy] BL-25 — HT18 người tham gia chứng từ (đóng góp)
     'sct.people': 'Người tham gia',
@@ -102,7 +101,6 @@ export const CHU_KETOAN = {
     'erp.my_flow_title': 'Các bước của luồng ERP mà việc chính thuộc quyền của bạn ở chi nhánh đang làm (vai trò × chi nhánh ở HT12)',
     'erp.open_map': 'Xem Sơ đồ ERP',
     'erp.my_flow_none': 'Chưa có bước nào thuộc quyền của bạn ở chi nhánh này — nhờ quản trị phân công ở HT12.',
-    'cnlv.chua_giao_title': 'Đơn vị đang giới hạn theo chi nhánh mức Chặt — tài khoản này chưa được giao chi nhánh / vùng nên không thấy số liệu. Nhờ quản trị phân công ở HT12 › Tài khoản.',
     'action.click_to_select': 'Bấm để chọn',
     'action.copy': 'Chép',
     /** xoá bản ghi; xoá trắng ô ngày thì dùng `date.clear` của lõi */
@@ -820,7 +818,6 @@ export const CHU_KETOAN = {
     'action.change': 'Change',
     'action.check': 'Check',
     'action.clear_selection': 'Clear selection',
-    'cnlv.chua_giao': 'No workplace assigned',
     'cnlv.chon_title': 'Choose working branch',
     'sct.people': 'Participants',
     'sct.people_title': 'Every action people took on this document: create, edit, sign, approve, cancel, link — from the header, versions, signatures and the append-only audit log',
@@ -889,7 +886,6 @@ export const CHU_KETOAN = {
     'erp.my_flow_title': 'Steps of the ERP flow whose main task is within your permissions at the current branch (role × branch in HT12)',
     'erp.open_map': 'Open ERP map',
     'erp.my_flow_none': 'No step is within your permissions at this branch yet — ask an administrator to assign one in HT12.',
-    'cnlv.chua_giao_title': 'Your organisation limits data by branch (strict) — this account has no branch / region assigned, so no figures are shown. Ask an administrator to assign one in HT12 › Accounts.',
     'action.click_to_select': 'Click to select',
     'action.copy': 'Copy',
     'action.delete': 'Delete',

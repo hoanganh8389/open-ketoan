@@ -1,9 +1,10 @@
 // [2026-11-08 07:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-030 — S030-49b (B3b, PHASE-030 · 26 §7.1): test cấu hình thư viện theo đơn vị + phiếu đề xuất — khuôn cấu hình, ghi đè áp vào bộ kiểm / ô chọn, hạ mức luật, tắt thư viện tuỳ chọn, chặn kỳ khoá, chỉ thêm, vòng trạng thái phiếu, quyền, cô lập
+// [2026-12-26 05:05 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { closeDb, db } from '../src/db/client.js';
 import { checkLibraryConfig, getLibrary, validateAgainstLibrary } from '@bizcity/platform/core/libraries/index';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const P = () => getLibrary('vn.tham-so-phap-ly')!;
@@ -124,7 +125,9 @@ describe('API cấu hình + phiếu đề xuất', () => {
   });
 
   it('kế toán (catalog:write, không settings:write): gửi và rút được, không xử lý phiếu, không đổi cấu hình', async () => {
-    expect((await call(b, 'POST', '/api/v1/users', { email: 'kt@ketoan.local', fullName: 'Kế toán', role: 'accountant', password: 'Ketoan@123' })).status).toBe(201);
+    const u = await call(b, 'POST', '/api/v1/users', { email: 'kt@ketoan.local', fullName: 'Kế toán', role: 'staff', password: 'Ketoan@123' });
+    expect(u.status).toBe(201);
+    expect((await ganViTri(b, String(u.body.data.id), VI_TRI.keToanTongHop)).status).toBeLessThan(300); // Kế toán tổng hợp: catalog:write, không settings:write
     const login = await b.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: b.tenantCode, email: 'kt@ketoan.local', password: 'Ketoan@123' } });
     const kt: TestCtx = { ...b, token: (login.json() as any).data.token };
     const p = await call(kt, 'POST', '/api/v1/libraries/vn.tham-so-phap-ly/proposals', { kind: 'can-cu', itemCode: 'BHXH_NLD', content: 'Thêm căn cứ Luật BHXH 2024' });

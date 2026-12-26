@@ -7,6 +7,7 @@
  */
 // [2026-12-16 08:49 AM khanhtd] PHASE-044 — Q044-6: golden theo phần chênh (274.260); thêm ca cài đặt theo thư viện (236.260) (đóng góp)
 // [2026-12-09 11:30 AM khanhtd] PHASE-044 — B2 (S044-4): test tích hợp bảng lương tính thử trên CSDL test (đóng góp)
+// [2026-12-26 04:01 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +18,7 @@ import { sql } from 'kysely';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/nhan-su/', import.meta.url));
 const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
@@ -70,8 +71,9 @@ describe.skipIf(!HAS)('PHASE-044 B2 — bảng lương tính thử', () => {
     await runModuleMigrations('nhan-su', path.join(DIR, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nhan-su-b2', trx as never); });
     app = await buildApp();
-    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'kt-bl@ketoan.local', fullName: 'Kế toán lương', role: 'accountant', password: 'Pass@12345' });
+    const u = await call(ctx, 'POST', '/api/v1/users', { email: 'kt-bl@ketoan.local', fullName: 'Kế toán lương', role: 'staff', password: 'Pass@12345' });
     expect(u.status).toBe(201);
+    expect((await ganViTri(ctx, String(u.body.data.id), VI_TRI.keToanLuong)).status).toBeLessThan(300);
     const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email: 'kt-bl@ketoan.local', password: 'Pass@12345', tenantCode: ctx.tenantCode } });
     expect(login.statusCode, login.body.slice(0, 300)).toBe(200);
     kt = { ...ctx, token: login.json().data.accessToken ?? login.json().data.token };

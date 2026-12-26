@@ -103,7 +103,8 @@ describe('NT-BH-049 — form kiểu plugin cũ', () => {
   const U = { unitName: '', unitRatio: '' };
   // [2026-11-29 02:30 AM Võ Hoàng] NGHIEM-THU — NT-BH-064: thêm loại 4 "Theo lô hàng" (khuôn có lọc lô) — 8 loại cũ (đóng góp)
   it('chỉ các loại plugin cũ cho tạo (5, 2, 1, 4, 10, 13, 14, 15) theo thứ tự ô chọn cũ', () => {
-    expect(OLD_TYPES.map((t) => t.oldId)).toEqual([5, 2, 1, 4, 10, 13, 14, 15]);
+    // NT-BH-144: thêm loại mới "Combo giá cố định" (plugin cũ không có, oldId 0) ở cuối ô chọn.
+    expect(OLD_TYPES.map((t) => t.oldId)).toEqual([5, 2, 1, 4, 10, 13, 14, 15, 0]);
   });
   it('Chiết khấu: nhiều dòng, từ SL → bậc theo mã, % / tiền, Tối đa (đ), ĐVT', () => {
     const f = base('ck', { ckRows: [
@@ -184,10 +185,12 @@ describe('NT-BH-049 — form kiểu plugin cũ', () => {
     expect(oldFromParams(r.contract, r.params, { key: 'K', today: D0, quota: r.quota })!.vcPerCustomer).toBe('2');
   });
   it('Combo bộ sản phẩm (pool): pool, mức theo SL, combo N mã khác nhau', () => {
-    const r = oldToParams(base('pool', { poolRows: [{ sku: 'A', ...U }, { sku: 'B', ...U }], poolTiers: [{ minQty: '2', pct: '10' }], poolMinDistinct: '2', poolPct: '20' }));
+    // [2026-12-24 04:40 PM Võ Hoàng] NGHIEM-THU — NT-BH-143: pool lưu khuôn @3 — mức combo thành comboTiers (đóng góp)
+    const r = oldToParams(base('pool', { poolRows: [{ sku: 'A', ...U }, { sku: 'B', ...U }], poolTiers: [{ minQty: '2', pct: '10' }], poolComboTiers: [{ minDistinct: '2', pct: '20' }] }));
     expect(r.problems).toEqual([]);
-    expect(r.params).toMatchObject({ skus: ['A', 'B'], qtyTiers: [{ min: 2, pct: 10 }], combo: { minDistinct: 2, pct: 20 } });
-    expect(oldFromParams(r.contract, r.params, { key: 'K', today: D0 })!.poolPct).toBe('20');
+    expect(r.contract).toBe('sale.promo.pool_combo@3');
+    expect(r.params).toMatchObject({ skus: ['A', 'B'], qtyTiers: [{ min: 2, pct: 10 }], comboTiers: [{ minDistinct: 2, pct: 20 }] });
+    expect(oldFromParams(r.contract, r.params, { key: 'K', today: D0 })!.poolComboTiers[0]!.pct).toBe('20');
   });
   it('Quà theo giá trị đơn: ngưỡng = Tổng giá trị đơn hàng ≥, nhân bội số, nhiều quà khách chọn 1', () => {
     const r = oldToParams(base('order_gift', { minOrderTotal: '500000', giftRows: [{ sku: 'Q1', ...U, qty: '1' }, { sku: 'Q2', ...U, qty: '2' }] }));

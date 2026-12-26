@@ -1,7 +1,8 @@
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Registry quyền theo module (PHASES 3.3, năng lực permissions.module) + ctx.port(LEDGER).cancel / get (PHASES 3.1):
  *   - quyền module phải dạng `<key>:<việc>`, không trùng quyền Core / module khác;
- *   - vai trò nhận quyền module theo `roles`; chủ đơn vị nhận mọi quyền module; người xem không;
+ *   - vai trò nhận quyền module theo `roles` (vai trò hệ thống chỉ còn owner + staff); chủ đơn vị nhận mọi quyền module; quyền không khai roles thì staff không có;
  *   - quyền risk high: người dùng làm được, trợ lý AI (call.via) bị FORBIDDEN;
  *   - GET /api/v1/system/permissions nhóm quyền theo module;
  *   - ctx.port(LEDGER).get / cancel chỉ trên chứng từ của chính module; cancel chỉ trong action ghi.
@@ -17,8 +18,8 @@ import { saleDoc, setupTenant, type TestCtx } from './helpers.js';
 import { LEDGER } from '@ketoan/ledger-port';
 
 registerModulePermissions('thu-quyen', [
-  { key: 'thu-quyen:duyet', label: 'Duyệt phiếu thử', roles: ['accountant', 'chief_accountant'], risk: 'low' },
-  { key: 'thu-quyen:xoa-het', label: 'Xoá hết dữ liệu thử', roles: ['chief_accountant'], risk: 'high' },
+  { key: 'thu-quyen:duyet', label: 'Duyệt phiếu thử', roles: ['staff'], risk: 'low' },
+  { key: 'thu-quyen:xoa-het', label: 'Xoá hết dữ liệu thử', risk: 'high' },
 ]);
 
 let ctx: TestCtx;
@@ -84,12 +85,12 @@ describe('Registry quyền theo module', () => {
     expect(isKnownPermission('thu-quyen:khong-co')).toBe(false);
   });
 
-  it('vai trò nhận quyền module theo roles; chủ đơn vị nhận hết; người xem không', () => {
-    expect([...rolePermissions('accountant')]).toEqual(expect.arrayContaining(['thu-quyen:duyet', 'documents:write']));
-    expect(rolePermissions('accountant').has('thu-quyen:xoa-het')).toBe(false);
-    expect(rolePermissions('chief_accountant').has('thu-quyen:xoa-het')).toBe(true);
+  it('vai trò nhận quyền module theo roles; chủ đơn vị nhận hết; quyền không khai roles thì thành viên không có', () => {
+    expect([...rolePermissions('staff')]).toEqual(expect.arrayContaining(['thu-quyen:duyet', 'catalog:read']));
+    expect(rolePermissions('staff').has('thu-quyen:xoa-het')).toBe(false);
+    expect(rolePermissions('staff').has('documents:write')).toBe(false);
     expect(rolePermissions('owner').has('thu-quyen:xoa-het')).toBe(true);
-    expect(rolePermissions('viewer').has('thu-quyen:duyet')).toBe(false);
+    expect(rolePermissions('owner').has('thu-quyen:duyet')).toBe(true);
   });
 
   it('quyền risk high: người dùng làm được, trợ lý AI → FORBIDDEN', async () => {

@@ -1,4 +1,5 @@
 // [2026-12-25 11:42 PM Võ Hoàng] BL-26 — test UAT69 trên máy chủ thật: ghế Kho 109 gọi thẳng dữ liệu Kho 106 bị từ chối, không trả số liệu; ghế đúng kho thì đọc được (đóng góp)
+// [2026-12-26 05:15 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * UAT69 (FR69, W03): "Bình chuyển sang kho 109 ngày 20/12: thẻ của kho 106 khoá, nêu lý do, không hiện số liệu."
  * Giao diện khoá thẻ (apps/web/src/lib/bl-26-xet-quyen-the.test.ts); tệp này chứng minh phần máy chủ: thẻ cũ còn mở mà gọi thẳng
@@ -34,9 +35,11 @@ beforeAll(async () => {
   for (const [code, cn] of [['KHO-106', 'K106'], ['KHO-109', 'K109']] as const) ok(await call(ctx, 'POST', '/api/v1/warehouses', { code, branchCode: cn, name: `Kho ${code.slice(4)}`, isDefault: true }));
   for (const w of ok(await call<{ data: { id: string; code: string }[] }>(ctx, 'GET', '/api/v1/warehouses')) as { id: string; code: string }[]) wid[w.code] = String(w.id);
 
-  const vt = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'thu_kho', label: 'Thủ kho', kind: 'job', baseRole: 'viewer', reason: 'Vai trò thử' })) as { id: string };
+  const vt = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'thu_kho', label: 'Thủ kho', kind: 'job', baseRole: 'staff', reason: 'Vai trò thử' })) as { id: string };
   for (const p of ['kho:stock-count-read', 'kho:stock-count-create']) ok(await call(ctx, 'POST', `/api/v1/roles/${vt.id}/rules`, { permission: p, effect: 'allow', reason: 'Luật thử' }));
-  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: 'binh@uat69.local', fullName: 'Bình', role: 'viewer', password: 'Uat69@12345' })) as { id: string };
+  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: 'binh@uat69.local', fullName: 'Bình', role: 'staff', password: 'Uat69@12345' })) as { id: string };
+  // [2026-12-26 05:34 PM Nguyễn Văn Thủy] HT12-CHUAN — xem tại đúng chi nhánh K109 (không còn vai xem toàn đơn vị); ghi theo ghế Thủ kho từng kho (đóng góp)
+  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri_kiem_soat_noi_bo', scope: { type: 'branch', id: bid.K109 }, reason: 'Xem tại K109 (test)', confirmPassword: 'Test@123' }));
   ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: vt.id, scopeType: 'warehouse', scopeId: wid['KHO-106'], validFrom: ngay(-60), validTo: ngay(-1), reason: 'Thủ kho kho 106 (đã chuyển đi)' }));
   ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: vt.id, scopeType: 'warehouse', scopeId: wid['KHO-109'], validFrom: ngay(0), reason: 'Thủ kho kho 109 từ hôm nay' }));
 
@@ -44,7 +47,6 @@ beforeAll(async () => {
     const d = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/kho/kiem-ke', { countDate: ngay(-2), branchCode: cn, warehouseCode: `KHO-${cn.slice(1)}`, purpose: MUC_DICH[cn] }, { 'x-chi-nhanh': cn })) as { id: string };
     bb[cn] = String(d.id);
   }
-  ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Bật giới hạn theo chi nhánh (test)' }));
   tok = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'binh@uat69.local', password: 'Uat69@12345' } })).json().data.token;
 });
 

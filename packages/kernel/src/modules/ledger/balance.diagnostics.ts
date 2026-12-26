@@ -35,10 +35,10 @@ export const BALANCE_DIAGNOSTICS: DiagCheck[] = [
     remedy: {
       steps: [
         { text: 'Mở Sổ quỹ tiền mặt tại ngày âm đầu tiên trong mẫu', screen: SCREENS.ACC55 },
-        { text: 'Tìm phiếu thu thiếu / nhập trễ, hoặc phiếu chi ghi nhầm ngày', role: 'accountant' },
-        { text: 'Sửa ở nguồn hoặc lập phiếu thu đúng ngày', role: 'accountant' },
+        { text: 'Tìm phiếu thu thiếu / nhập trễ, hoặc phiếu chi ghi nhầm ngày', role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Sửa ở nguồn hoặc lập phiếu thu đúng ngày', role: 'vitri_ke_toan_tong_hop' },
       ],
-      owner: 'accountant', verify: { code: 'CASH_NEGATIVE' }, forbid: ['Không lập phiếu thu khống cho "đủ quỹ"'],
+      owner: 'vitri_ke_toan_tong_hop', verify: { code: 'CASH_NEGATIVE' }, forbid: ['Không lập phiếu thu khống cho "đủ quỹ"'],
     },
     title: 'Quỹ tiền mặt không âm cuối ngày (theo chi nhánh, tài khoản tiền mặt của đơn vị)',
     fix: 'Quỹ âm nghĩa là chi khi sổ chưa có tiền: thiếu phiếu thu, nhập trễ, hoặc chi ghi nhầm ngày — dấu hiệu bị hỏi khi thanh tra. Mẫu: <chi nhánh>:<tài khoản>@<ngày âm đầu tiên>.',
@@ -61,10 +61,10 @@ export const BALANCE_DIAGNOSTICS: DiagCheck[] = [
     remedy: {
       steps: [
         { text: 'Mở Sổ chi tiết tài khoản trong mẫu, xem từ ngày số dư đổi bên', screen: SCREENS.ACC12 },
-        { text: 'Tìm chứng từ thiếu (phiếu thu, phiếu nhập) hoặc ghi nhầm tài khoản', role: 'accountant' },
-        { text: 'Sửa ở nguồn, hoặc lập chứng từ điều chỉnh có căn cứ', role: 'chief_accountant' },
+        { text: 'Tìm chứng từ thiếu (phiếu thu, phiếu nhập) hoặc ghi nhầm tài khoản', role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Sửa ở nguồn, hoặc lập chứng từ điều chỉnh có căn cứ', role: 'vitri_ke_toan_truong' },
       ],
-      owner: 'accountant', verify: { code: 'ACCOUNT_WRONG_SIDE' },
+      owner: 'vitri_ke_toan_tong_hop', verify: { code: 'ACCOUNT_WRONG_SIDE' },
     },
     title: 'Tài khoản chỉ dư một bên không có số dư ở bên ngược lại cuối kỳ (theo tính chất tài khoản)',
     fix: 'Tài khoản tiền, hàng tồn dư Có, hoặc tài khoản chỉ dư Có lại dư Nợ: thường là thiếu chứng từ hoặc ghi nhầm tài khoản. Mẫu: <tài khoản>:<bên đang dư>. Tài khoản lưỡng tính (công nợ) không xét.',
@@ -84,10 +84,10 @@ export const BALANCE_DIAGNOSTICS: DiagCheck[] = [
     remedy: {
       steps: [
         { text: 'Mở Sổ chi tiết tài khoản trung gian trong mẫu, theo chi nhánh', screen: SCREENS.ACC12 },
-        { text: 'Chi nhánh nhận chưa nhập: nhập phiếu chuyển đến / xác nhận đã nhận tiền', role: 'accountant' },
-        { text: 'Lệch đơn giá giữa hai nhóm tính giá: tính lại giá vốn nhóm gửi trước, rồi nhóm nhận', screen: SCREENS.ACC49, role: 'chief_accountant' },
+        { text: 'Chi nhánh nhận chưa nhập: nhập phiếu chuyển đến / xác nhận đã nhận tiền', role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Lệch đơn giá giữa hai nhóm tính giá: tính lại giá vốn nhóm gửi trước, rồi nhóm nhận', screen: SCREENS.ACC49, role: 'vitri_ke_toan_truong' },
       ],
-      owner: 'accountant', verify: { code: 'TRANSIT_NONZERO' },
+      owner: 'vitri_ke_toan_tong_hop', verify: { code: 'TRANSIT_NONZERO' },
     },
     title: 'Hàng / tiền đang chuyển giữa chi nhánh không treo quá 30 ngày, nơi nhận không ghi nhiều hơn nơi xuất (toàn đơn vị)',
     fix: 'Hàng / tiền đi đường trong 30 ngày là bình thường. Còn treo quá 30 ngày (quy chế nội bộ) là nơi nhận chưa ghi hoặc lệch đơn giá; số dư âm là nơi nhận ghi nhiều hơn nơi xuất. Mẫu: <tài khoản>:còn treo quá 30 ngày | <tài khoản>:nhận nhiều hơn xuất.',
@@ -113,11 +113,11 @@ export const BALANCE_DIAGNOSTICS: DiagCheck[] = [
     remedy: {
       steps: [
         { text: 'Mở Sổ chi tiết công nợ của đối tượng / tài khoản trong mẫu', screen: SCREENS.ACC40 },
-        { text: 'Tìm thanh toán chưa phân bổ / phân bổ sai', screen: SCREENS.CN01, role: 'accountant' },
-        { text: 'Phiếu kế toán tay vào tài khoản công nợ thiếu đối tượng: sửa phiếu, gắn đối tượng', role: 'accountant' },
-        { text: 'Vẫn lệch: báo nhóm Lõi kèm mã tra cứu', role: 'chief_accountant' },
+        { text: 'Tìm thanh toán chưa phân bổ / phân bổ sai', screen: SCREENS.CN01, role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Phiếu kế toán tay vào tài khoản công nợ thiếu đối tượng: sửa phiếu, gắn đối tượng', role: 'vitri_ke_toan_tong_hop' },
+        { text: 'Vẫn lệch: báo nhóm Lõi kèm mã tra cứu', role: 'vitri_ke_toan_truong' },
       ],
-      owner: 'accountant', verify: { code: 'DEBT_MATCH_LEDGER' },
+      owner: 'vitri_ke_toan_tong_hop', verify: { code: 'DEBT_MATCH_LEDGER' },
     },
     title: 'Khoản công nợ còn lại theo đối tượng = số dư tài khoản công nợ của đối tượng trên sổ cái',
     fix: 'Sổ công nợ và sổ cái nói hai số: báo cáo tuổi nợ, đối chiếu công nợ sai. Mẫu: <mã đối tượng>:<tài khoản>.',
