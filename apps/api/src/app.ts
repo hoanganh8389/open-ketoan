@@ -272,7 +272,9 @@ export async function assembleApp(app: FastifyInstance, opts: AssembleAppOptions
   // Kết quả nạp vào registry (DG-MOD-1 đọc); module có trong registry mà mã không có → skipped_missing.
   await recordLoad([...decisions.values()].filter((d) => d.hash), registry ? [...registry.keys()].filter((k) => !bundled.has(k)) : []);
   // [2026-12-26 02:56 PM Nguyễn Văn Thủy] HT12-CHUAN — vai trò nền là chuẩn của hệ thống: mọi đơn vị tự đúng vai-tro-nen.json mỗi lần khởi động (đóng góp)
-  app.addHook('onReady', async () => { await dongBoNenMoiDonVi(app.log); });
+  let dongBoNen: Awaited<ReturnType<typeof dongBoNenMoiDonVi>> | null = null;
+  app.addHook('onReady', async () => { dongBoNen = await dongBoNenMoiDonVi(app.log); });
+  app.addHook('onClose', async () => { dongBoNen?.dung(); await dongBoNen?.nen; });
 
   return app;
 }
