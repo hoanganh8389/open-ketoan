@@ -404,6 +404,8 @@ export const ROUTE_GUARDS: readonly RouteGuard[] = [
   { method: 'GET', path: '/api/v1/dimensions/:kind', permission: 'he-thong:catalog-usage-purpose-read', kind: 'read', query: { kind: ['usage_purpose'] } },
   // [2026-12-26 05:14 PM Nguyễn Văn Thủy] PHAN-QUYEN — người đóng ngày cửa hàng (pos:close-day) xem được bản đọc đóng ngày mà không cần documents:read toàn đơn vị (đóng góp)
   { method: 'GET', path: '/api/v1/ke-toan/store-day', permission: 'pos:close-day', kind: 'read' },
+  // [2026-12-26 05:17 PM Nguyễn Văn Thủy] PHAN-QUYEN — mẫu điều khoản hợp đồng: người xem hợp đồng mua đọc được (đóng góp)
+  { method: 'GET', path: '/api/v1/purchase/contract-term-templates', permission: 'mua-hang:contract-read', kind: 'read' },
   { method: 'POST', path: '/api/v1/purchase/invoices', permission: 'mua-hang:supplier-invoice-create', kind: 'write' },
   { method: 'POST', path: '/api/v1/purchase/invoices/:id/cancel', permission: 'mua-hang:supplier-invoice-cancel', kind: 'cancel' },
 ];

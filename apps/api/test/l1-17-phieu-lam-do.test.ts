@@ -1,8 +1,9 @@
 // [2026-12-21 07:51 PM Johnny Chu - Chu Hoàng Anh] L1-17 — phiếu làm dở của lõi (ADR-0023) chạy trên open-ketoan: của ai người đó thấy, không vào sổ, bàn giao có nhận
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, type TestCtx, VI_TRI } from './helpers.js';
 
 let ctx: TestCtx, kt: TestCtx, other: TestCtx, ktId: string, id: string;
 const D = '/api/v1/me/drafts';
@@ -14,6 +15,7 @@ beforeAll(async () => {
   const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: 'kt', role: 'staff', password: 'Pass@12345' });
   expect(u.status).toBe(201);
   ktId = String(u.body.data.id);
+  expect((await ganViTri(ctx, ktId, VI_TRI.keToanTongHop)).status).toBeLessThan(300);
   const r = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pass@12345' } });
   kt = { ...ctx, token: r.json().data.token };
 });

@@ -1,4 +1,5 @@
 // [2026-12-23 09:30 PM Nguyễn Văn Thủy] BL-13 — L3-C02 thủ kho thấy lượng, không thấy giá: báo cáo kho, HT18, dòng tổng (Q-07, UAT40 D3) (đóng góp)
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * BL-13 (lane 3) — mức quyền "thấy lượng, không thấy giá" (Q-07: có, mặc định cho thủ kho).
  *  - Thủ kho = vai Nhân viên (staff) + vai đơn vị "Thủ kho" cho xem chứng từ (HT18). Không có kho:stock-value-read.
@@ -7,10 +8,11 @@
  *  - Kế toán (có quyền) vẫn thấy giá như cũ.
  * Dữ liệu giả lập.
  */
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, nguoiViTri, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, type TestCtx, VI_TRI } from './helpers.js';
 
 let ctx: TestCtx;
 let thuKho: TestCtx;
@@ -27,7 +29,7 @@ beforeAll(async () => {
   const tid = (await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${ctx.tenantCode}`.execute(db)).rows[0]!.id;
   await sql`INSERT INTO stock_purposes (tenant_id, code, name, direction, account_code, is_active) VALUES (${tid}, 'NK-BL13', 'Nhập hàng thử BL-13', 'increase', '7118', true)
     ON CONFLICT DO NOTHING`.execute(db);
-  keToan = await nguoiViTri(ctx, 'vitri-ke-toan-tong-hop');
+  keToan = await nguoiViTri(ctx, VI_TRI.keToanTruong); // duyệt phiếu nhập kho (kho:adjustment-approve) + thấy giá
   // Phiếu nhập kho lập ở Kho (HT18 có dòng stock.receipt với số lượng + thành tiền dòng): 98 hộp × 103.000 (giá nhập gồm cước, UAT40).
   const nk = ok<{ docKey: string }>(await call(ctx, 'POST', '/api/v1/kho/phieu-nhap', { key: 'bl13-nk-0001-abcdef', docDate: '2026-12-02', branchCode: 'K13', purposeCode: 'NK-BL13',
     lines: [{ lineKey: '1', sku: SKU, name: 'Hàng BL-13', unit: 'Hộp', qty: 98, price: 103_000 }] }));
@@ -98,11 +100,15 @@ describe('BL-13 thấy lượng, không thấy giá', () => {
     expect(htKt.items.find((d: any) => d.docType === 'stock.receipt').total).toBe(98 * 103_000);
   });
 
-  it('L3-C02 quyền xem giá kho: khai ở tệp quyền, vai Nhân viên (thủ kho) không có sẵn', async () => {
-    const r = await call<{ data: { groups: { permissions: { key: string; roles?: string[] }[] }[] }[] }>(ctx, 'GET', '/api/v1/permissions');
+  it('L3-C02 quyền xem giá kho: khai ở tệp quyền; vị trí kế toán có, Thủ kho không có sẵn', async () => {
+    const r = await call<{ data: { groups: { permissions: { key: string }[] }[] }[] }>(ctx, 'GET', '/api/v1/permissions');
     const p = r.body.data.flatMap((f) => f.groups.flatMap((g) => g.permissions)).find((x) => x.key === 'kho:stock-value-read');
     expect(p).toBeTruthy();
-    expect(p!.roles).toContain('accountant');
-    expect(p!.roles).not.toContain('staff');
+    // Vị trí giữ quyền nào khai ở vai trò nền (modules/phan-quyen/vai-tro-nen.json); staff chỉ có catalog:read.
+    const nen = (JSON.parse(readFileSync(new URL('../../../modules/phan-quyen/vai-tro-nen.json', import.meta.url), 'utf8')) as { items: { code: string; permissions: string[] }[] }).items;
+    const co = (code: string) => nen.find((i) => i.code === code)!.permissions.includes('kho:stock-value-read');
+    expect(co(VI_TRI.keToanTongHop)).toBe(true);
+    expect(co(VI_TRI.keToanTruong)).toBe(true);
+    expect(co(VI_TRI.thuKho)).toBe(false);
   });
 });

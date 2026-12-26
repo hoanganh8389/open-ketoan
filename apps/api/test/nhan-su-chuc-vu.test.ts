@@ -8,6 +8,7 @@
  */
 // [2026-12-22 01:57 PM khanhtd] PHASE-044 — NT-NS-017: test nghỉ việc thu hồi quyền, khoá tài khoản (đóng góp)
 // [2026-12-22 10:12 AM khanhtd] PHASE-044 — NT-NS-017: test chức vụ, nơi làm việc, cấp tài khoản theo chức vụ (đóng góp)
+// [2026-12-26 04:52 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +19,7 @@ import { sql } from 'kysely';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/nhan-su/', import.meta.url));
 const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
@@ -53,6 +54,7 @@ describe.skipIf(!HAS)('PHASE-044 — chức vụ, nơi làm việc, cấp tài k
     app = await buildApp();
     const u = await call(ctx, 'POST', '/api/v1/users', { email: 'kt-chuc-vu@ketoan.local', fullName: 'Kế toán', role: 'staff', password: 'Pass@12345' });
     expect(u.status, JSON.stringify(u.body)).toBe(201);
+    expect((await ganViTri(ctx, String(u.body.data.id), VI_TRI.keToanLuong)).status).toBeLessThan(300); // hồ sơ nhân viên, không users:write
     const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email: 'kt-chuc-vu@ketoan.local', password: 'Pass@12345', tenantCode: ctx.tenantCode } });
     kt = { ...ctx, token: login.json().data.accessToken ?? login.json().data.token };
     // Cơ cấu thử: VUNG-T (Vùng) ⊃ CN01, CN02T (Cửa hàng)
@@ -82,15 +84,18 @@ describe.skipIf(!HAS)('PHASE-044 — chức vụ, nơi làm việc, cấp tài k
 
   it('đồng bộ: chỉ vai loại job thành chức vụ; người không có users:write → 403; khai cấp + cách chọn; đồng bộ lại giữ cấp đã khai', async () => {
     expect((await dongBo(kt)).statusCode).toBe(403);
+    // Vai trò nền (vitri-…) cũng là vai loại job của đơn vị ⇒ cũng thành chức vụ.
+    const nen = (ok(await req(ctx, 'GET', '/api/v1/roles')) as any[]).filter((x) => String(x.code ?? x.key).startsWith('vitri-')).length;
+    expect(nen).toBeGreaterThan(0);
     const r = ok(await dongBo(ctx));
-    expect([r.created, r.updated]).toEqual([2, 0]);
-    expect((await positions()).map((p) => p.roleKey).sort()).toEqual(['r-ban-hang', 'r-truong-vung']);
+    expect([r.created, r.updated]).toEqual([nen + 2, 0]);
+    expect((await positions()).map((p) => p.roleKey).filter((k) => !k.startsWith('vitri-')).sort()).toEqual(['r-ban-hang', 'r-truong-vung']);
     const bh = await pos('r-ban-hang');
     ok(await req(ctx, 'POST', `${M}/chuc-vu`, { id: bh.id, rowVersion: bh.rowVersion, scopeLevel: 'Cửa hàng', scopeMode: 'one', isActive: true }));
     const tv = await pos('r-truong-vung');
     ok(await req(ctx, 'POST', `${M}/chuc-vu`, { id: tv.id, rowVersion: tv.rowVersion, scopeLevel: 'Vùng', scopeMode: 'subtree', isActive: true }));
     const again = ok(await dongBo(ctx));
-    expect([again.created, again.updated, again.unchanged]).toEqual([0, 0, 2]);
+    expect([again.created, again.updated, again.unchanged]).toEqual([0, 0, nen + 2]);
     expect([(await pos('r-ban-hang')).scopeLevel, (await pos('r-truong-vung')).scopeMode]).toEqual(['Cửa hàng', 'subtree']);
   });
 

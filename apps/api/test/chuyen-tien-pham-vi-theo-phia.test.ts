@@ -1,5 +1,6 @@
 // [2026-12-19 11:55 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — K08: giữ bằng chứng phạm vi chi nhánh của xác nhận nhận tiền; ca đang sai viết it.fails
 // [2026-12-20 11:22 AM Johnny Chu - Chu Hoàng Anh] PHASE-028 — K08 đã vá: bốn ca it.fails thành it; thêm ca từ chối cả lô, lô của mình, đổi header
+// [2026-12-26 05:01 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Phiếu chuyển tiền giữa chi nhánh — PHẠM VI THEO PHÍA khi công tắc `bizcity.authz.branch_scope` bật. Xác nhận / bỏ xác nhận "đã nhận tiền" là
  * việc của bên NHẬN (bút toán sinh ra nằm ở chi nhánh nhận). Lô có phiếu ngoài phạm vi: từ chối cả lô (chủ dự án chốt 20/12/2026).
@@ -34,7 +35,7 @@ const daXacNhan = async (id: string) =>
 async function keToan(key: string, cn: string) {
   const email = `${key}@pham-vi-tien.local`;
   const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: `Kế toán ${cn}`, role: 'staff', password: MK }));
-  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: bid[cn] }, reason: `Kế toán tại ${cn} (thử)` }));
+  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: bid[cn] }, reason: `Kế toán tại ${cn} (thử)`, confirmPassword: 'Test@123' }));
   tok[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: MK } })).json().data.token;
 }
 

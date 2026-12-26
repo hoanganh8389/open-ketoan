@@ -1,4 +1,5 @@
 // [2026-11-06 10:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W3 đợt 2 (ADR-0027 Phụ lục A, W3 đợt 2 mục 4, 6): test requireScope / authorizeScoped / allowedScope / restrictToScope
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Quyền theo phạm vi: có quyền toàn đơn vị thì qua; lần gán chi nhánh / kho chứa vị trí tài nguyên thì qua; ngoài phạm vi, không vị trí, sai mục đích,
  * đã thu hồi, hết hạn, bị Cấm → từ chối (đóng an toàn). Dữ liệu là dữ liệu giả; lần gán có phạm vi chèn thẳng vào user_role_assignments
@@ -11,22 +12,23 @@ import { effectivePermissionsWithTenantRoles } from '@bizcity/platform/core/auth
 import type { AuthContext } from '@bizcity/platform/core/auth';
 import { extraAuthz, forgetAllRoles } from '@bizcity/platform/core/security/role-assignments';
 import { allowedScope, authorizeScoped, requireScope, restrictToScope, SCOPE_REASONS } from '@bizcity/platform/core/authz/scope';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, VI_TRI } from './helpers.js';
 
 let ctx: TestCtx;
 let tenantId = '';
 let viewerId = '';
 
 /** AuthContext như auth.ts dựng cho người dùng (cùng công thức quyền toàn đơn vị). */
-async function authOf(userId: string, role: 'viewer' | 'owner' = 'viewer'): Promise<AuthContext> {
+async function authOf(userId: string, role: 'staff' | 'owner' = 'staff'): Promise<AuthContext> {
   forgetAllRoles();
   const extra = await extraAuthz(userId);
   const roles = [role, ...extra.roles];
   return { tenantId, actor: `user:${userId}`, actorName: 'Thử', kind: 'user', role, roles, permissions: effectivePermissionsWithTenantRoles(roles, extra) };
 }
-const row = (over: { role?: string; scopeType?: string; scopeId?: string | null; purpose?: string; validTo?: string | null; validFrom?: string } = {}) =>
-  sql<{ id: string }>`INSERT INTO user_role_assignments (tenant_id, user_id, role, scope_type, scope_id, purpose, valid_from, valid_to, reason, granted_by)
-    VALUES (${tenantId}, ${viewerId}, ${over.role ?? 'accountant'}, ${over.scopeType ?? 'branch'}, ${over.scopeId === undefined ? '501' : over.scopeId}, ${over.purpose ?? 'operate'},
+/** Lần gán có phạm vi của một vị trí (vai trò nền vitri-… của đơn vị; mặc định Kế toán tổng hợp: có documents:write, không có periods:lock). */
+const row = (over: { viTri?: string; scopeType?: string; scopeId?: string | null; purpose?: string; validTo?: string | null; validFrom?: string } = {}) =>
+  sql<{ id: string }>`INSERT INTO user_role_assignments (tenant_id, user_id, role, tenant_role_id, scope_type, scope_id, purpose, valid_from, valid_to, reason, granted_by)
+    VALUES (${tenantId}, ${viewerId}, NULL, (SELECT id FROM tenant_roles WHERE tenant_id = ${tenantId} AND code = ${over.viTri ?? VI_TRI.keToanTongHop}), ${over.scopeType ?? 'branch'}, ${over.scopeId === undefined ? '501' : over.scopeId}, ${over.purpose ?? 'operate'},
             coalesce(${over.validFrom ?? null}::date, (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date), ${over.validTo ?? null}::date, 'Gán thử phạm vi', 'user:test') RETURNING id::text`.execute(db).then((r) => r.rows[0]!.id);
 const revoke = (id: string) => sql`UPDATE user_role_assignments SET revoked_by = 'user:test', revoked_at = now(), revoke_reason = 'Thu hồi thử' WHERE id = ${id}`.execute(db);
 
@@ -82,10 +84,10 @@ describe('authorizeScoped', () => {
   });
 
   it('Cấm toàn đơn vị thắng lần gán phạm vi', async () => {
-    const id = await row({ role: 'accountant', scopeId: '777' });
+    const id = await row({ viTri: VI_TRI.keToanTongHop, scopeId: '777' });
     const r = (await call(ctx, 'POST', '/api/v1/roles', { code: 'cam_chung_tu', label: 'Cấm chứng từ', kind: 'restriction', reason: 'Thử Cấm' })).body.data.id;
-    await call(ctx, 'POST', `/api/v1/roles/${r}/rules`, { permission: 'documents:*', effect: 'deny', reason: 'Thử Cấm' });
-    const a = (await call(ctx, 'POST', `/api/v1/users/${viewerId}/roles`, { tenantRoleId: r, reason: 'Thử Cấm' })).body.data.id;
+    await call(ctx, 'POST', `/api/v1/roles/${r}/rules`, { permission: 'documents:*', effect: 'deny', reason: 'Thử Cấm', confirmPassword: 'Test@123' });
+    const a = (await call(ctx, 'POST', `/api/v1/users/${viewerId}/roles`, { tenantRoleId: r, reason: 'Thử Cấm', confirmPassword: 'Test@123' })).body.data.id;
     const viewer = await authOf(viewerId);
     expect(await authorizeScoped(viewer, 'documents:write', { branchId: '777' })).toMatchObject({ allowed: false });
     await call(ctx, 'POST', `/api/v1/users/${viewerId}/roles/${a}/revoke`, { reason: 'Hết thử' });

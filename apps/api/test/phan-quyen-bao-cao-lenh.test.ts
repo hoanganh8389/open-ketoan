@@ -1,12 +1,13 @@
 // [2026-12-22 08:40 AM Nguyễn Văn Thủy] HT12-CHUAN — P0-10: báo cáo khai bằng manifest có `routes` → bị Cấm thì máy chủ chặn, không Cấm thì như cũ (đóng góp)
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Kiểm HT12-CHUAN P0-10:
- * - Kế toán (kéo theo reports:read) vẫn xem Bảng cân đối kế toán như trước;
+ * - Kế toán tổng hợp (vị trí giữ reports:read) vẫn xem Bảng cân đối kế toán như trước;
  * - Kế toán + vai trò hạn chế Cấm "Xem Bảng cân đối kế toán" → 403 đúng lệnh đó, báo cáo khác (Nhật ký chung) vẫn xem được;
  * - Người xem + vai trò chỉ Cho xem Bảng cân đối → xem được (mượn quyền gốc rủi ro thấp trong đúng lệnh).
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx, permissionCatalog } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx, permissionCatalog } from './helpers.js';
 
 let ctx: TestCtx;
 const ids: Record<string, string> = {};
@@ -17,10 +18,11 @@ const BCDKT = '/api/v1/reports/balance-sheet?from=2026-01-01&to=2026-12-31';
 const NKC = '/api/v1/reports/journal?from=2026-12-01&to=2026-12-31';
 const QUYEN = 'ke-toan:report-balance-sheet-read';
 
-async function addUser(key: string, role: string) {
+async function addUser(key: string, viTri: string) {
   const email = `${key}@pqbc.local`;
-  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: key, role, password: 'Pqbc@12345' }));
+  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: key, role: 'staff', password: 'Pqbc@12345' }));
   ids[key] = String(u.id);
+  ok(await ganViTri(ctx, ids[key], viTri));
   tokens[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pqbc@12345' } })).json().data.token;
 }
 async function role(code: string, kind: 'job' | 'restriction', rules: { permission: string; effect: 'allow' | 'deny' }[], baseRole?: string) {
@@ -31,8 +33,8 @@ async function role(code: string, kind: 'job' | 'restriction', rules: { permissi
 
 beforeAll(async () => {
   ctx = await setupTenant();
-  await addUser('ketoan', 'accountant');
-  await addUser('kthan', 'accountant');
+  await addUser('ketoan', VI_TRI.keToanTongHop);
+  await addUser('kthan', VI_TRI.keToanTongHop);
   const han = await role('cam_bcdkt', 'restriction', [{ permission: QUYEN, effect: 'deny' }]);
   ok(await call(ctx, 'POST', `/api/v1/users/${ids.kthan}/roles`, { tenantRoleId: han, reason: 'Gán thử' }));
 });

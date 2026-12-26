@@ -1,10 +1,11 @@
 // [2026-12-21 03:20 PM Võ Hoàng] BL-23 — test UAT66: ghế của tôi (năm trạng thái, có lý do, chỉ của người gọi); ghế không còn hiệu lực bị máy chủ từ chối (đóng góp)
+// [2026-12-26 04:07 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
- * Số liệu: CN01 (sẵn có), CN02, CN03; kho KB-1 ở CN02. "nv" vai trò chính Người xem:
- *   - Kế toán tại CN02 (đang hiệu lực);
+ * Số liệu: CN01 (sẵn có), CN02, CN03; kho KB-1 ở CN02. "nv" vai trò chính Nhân viên (staff):
+ *   - vị trí Kế toán tổng hợp tại CN02 (đang hiệu lực);
  *   - vai trò đơn vị "Duyệt thay" tại CN03, hết hạn hôm kia;
- *   - Kế toán tại kho KB-1, từ 3 ngày nữa (chưa tới ngày);
- *   - Kế toán tại CN03, đã thu hồi (lý do "Chuyển công tác");
+ *   - Kế toán tổng hợp tại kho KB-1, từ 3 ngày nữa (chưa tới ngày);
+ *   - Kế toán tổng hợp tại CN03, đã thu hồi (lý do "Chuyển công tác");
  *   - vai trò đơn vị "Tạm ngừng" tại CN02, vai trò bị tắt;
  *   - vai trò đơn vị "Duyệt thay" tại CN02, hết hạn 40 ngày trước (quá 30 ngày: không trả).
  */
@@ -33,7 +34,7 @@ beforeAll(async () => {
   const vaiTro = async (code: string, label: string) => String((ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code, label, kind: 'job', baseRole: 'staff', reason: 'Vai trò thử' })) as { id: string }).id);
   const duyet = await vaiTro('duyet_thay', 'Duyệt thay');
   const ngung = await vaiTro('tam_ngung', 'Tạm ngừng');
-  const gan = async (p: Record<string, unknown>) => String((ok(await call<{ data: { id: string } }>(ctx, 'POST', `/api/v1/users/${nv}/roles`, { reason: 'Gán thử', ...p })) as { id: string }).id);
+  const gan = async (p: Record<string, unknown>) => String((ok(await call<{ data: { id: string } }>(ctx, 'POST', `/api/v1/users/${nv}/roles`, { reason: 'Gán thử', confirmPassword: 'Test@123', ...p })) as { id: string }).id);
   await gan({ role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: bid.CN02 }, validFrom: ngay(-30) });
   await gan({ tenantRoleId: duyet, scopeType: 'branch', scopeId: bid.CN03, validFrom: ngay(-10), validTo: ngay(-2) });
   await gan({ role: 'vitri-ke-toan-tong-hop', scope: { type: 'warehouse', id: String(kho.id) }, validFrom: ngay(3) });
@@ -52,11 +53,11 @@ describe('BL-23 — GET /api/v1/quyen-chi-nhanh/ghe-cua-toi', () => {
     expect(r.homNay).toBe(ngay(0));
     const tom = r.ghe.map((g) => [g.vaiTro ?? g.ten, g.phamVi.kieu, g.phamVi.ma, g.trangThai]);
     expect(tom).toEqual(expect.arrayContaining([
-      ['viewer', 'tenant', null, 'hieu-luc'],
-      ['accountant', 'branch', 'CN02', 'hieu-luc'],
+      ['staff', 'tenant', null, 'hieu-luc'],
+      ['Kế toán tổng hợp', 'branch', 'CN02', 'hieu-luc'],
       ['Duyệt thay', 'branch', 'CN03', 'het-han'],
-      ['accountant', 'warehouse', 'KB-1', 'chua-toi'],
-      ['accountant', 'branch', 'CN03', 'thu-hoi'],
+      ['Kế toán tổng hợp', 'warehouse', 'KB-1', 'chua-toi'],
+      ['Kế toán tổng hợp', 'branch', 'CN03', 'thu-hoi'],
       ['Tạm ngừng', 'branch', 'CN02', 'vai-tro-ngung'],
     ]));
     expect(r.ghe).toHaveLength(6); // ghế hết hạn quá 30 ngày không trả

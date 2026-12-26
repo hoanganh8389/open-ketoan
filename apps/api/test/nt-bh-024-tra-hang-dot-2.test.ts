@@ -1,4 +1,5 @@
 // [2026-11-18 Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-024 trả lại hàng bán đợt 2 (đóng góp)
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * NT-BH-024 — trả lại hàng bán đợt 2 (chốt 18/11/2026): máy bán không trả / đổi đơn có người mua hoá đơn kèm MST (Q1), không trả
  * quà đổi bằng điểm (Q2), hàng lỗi / hết hạn vào kho KTL của cửa hàng chọn ở BH17 (Q3). Gọi HTTP như máy bán vào module pos;
@@ -15,7 +16,7 @@ import { dispatchOnce } from '@bizcity/platform/core/events';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, type TestCtx, VI_TRI } from './helpers.js';
 import { khaiGia, nhapTon } from './pos-nhap-ton.js';
 
 const POS = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
@@ -179,7 +180,10 @@ describe.skipIf(!HAS)('NT-BH-024 — trả lại hàng bán đợt 2', () => {
       const late = await ret(B, [{ lineId: 'l1', qty: 1, condition: 'bad' }]);
       expect(late.statusCode, late.body).toBe(400);
       expect(late.json().error.details.reason).toBe('POS_RETURN_EXPIRED');
-      expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ktt024@ketoan.local', fullName: 'Kế toán trưởng', role: 'staff', password: 'Pass@12345' })).status).toBe(201);
+      //   Người duyệt trả quá hạn: Giám đốc chi nhánh (giữ pos:return-approve; vị trí Kế toán trưởng không có quyền này)
+      const ktt = await call(ctx, 'POST', '/api/v1/users', { email: 'ktt024@ketoan.local', fullName: 'Giám đốc chi nhánh', role: 'staff', password: 'Pass@12345' });
+      expect(ktt.status).toBe(201);
+      expect((await ganViTri(ctx, String(ktt.body.data.id), VI_TRI.gdcn)).status).toBeLessThan(300);
       const login = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'ktt024@ketoan.local', password: 'Pass@12345' } });
       const apId = uuid('a');
       const ap = await post('/return-approvals', { id: apId, orderId: B, branchCode: 'CN01', lines: [{ lineId: 'l1', qty: 1, condition: 'bad' }], refundMethod: 'TM', reason: 'Hàng lỗi nhà sản xuất' });
@@ -189,7 +193,7 @@ describe.skipIf(!HAS)('NT-BH-024 — trả lại hàng bán đợt 2', () => {
       expect(okAp.statusCode, okAp.body).toBe(200);
       const ok = await ret(B, [{ lineId: 'l1', qty: 1, condition: 'bad' }], { approvalId: apId });
       expect(ok.statusCode, ok.body).toBe(201);
-      expect(ok.json().data).toMatchObject({ approval: { id: apId, by: 'Kế toán trưởng' }, lines: [{ lineId: 'l1', condition: 'bad', warehouseCode: 'CN01-KTL' }] });
+      expect(ok.json().data).toMatchObject({ approval: { id: apId, by: 'Giám đốc chi nhánh' }, lines: [{ lineId: 'l1', condition: 'bad', warehouseCode: 'CN01-KTL' }] });
       expect(await stockAt('SUA400', 'CN01-KTL')).toBe(1);
     } finally {
       await setting(DAYS_KEY, 3);

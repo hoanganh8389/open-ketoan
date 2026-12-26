@@ -1,4 +1,5 @@
 // [2026-12-24 10:20 PM Nguyễn Văn Thủy] BAN-BUON — test chứng từ Bán buôn (BH32): một phiếu kiêm xuất kho, lý do thường / nội bộ, số dải BB, điều chỉnh, quyền (đóng góp)
+// [2026-12-26 04:25 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Chứng từ Bán buôn (BH32, docs/nghiep-vu/71-ban-buon.md) = phiếu bán module phieu-ban, Loại bán = Bán buôn, Lý do chọn trên phiếu.
  *   - Đơn vị mới có sẵn lý do XBBUON / XCN / XCN3 (gói nền 1.3.0); XCN, XCN3 có cờ giá vốn theo giá bán (bán nội bộ).
@@ -19,7 +20,7 @@ import { runModuleMigrations } from '@bizcity/platform/db/module-db';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 import { khaiGia, nhapTon } from './pos-nhap-ton.js';
 
 const POS = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
@@ -86,6 +87,7 @@ describe.skipIf(!HAS)('BH32 — chứng từ Bán buôn kiêm xuất kho', () =>
     // Kế toán + vai trò hạn chế: Cấm Ghi sổ phiếu bán buôn, Cấm Điều chỉnh / huỷ phiếu bán buôn (vẫn lập được).
     expect((await call(ctx, 'POST', '/api/v1/users', { email: 'han32@test.vn', fullName: 'han32', role: 'staff', password: 'Pass@12345' })).status).toBe(201);
     const u = (await call<{ data: { id: string }[] }>(ctx, 'GET', '/api/v1/users')).body.data.find((x) => (x as { email?: string }).email === 'han32@test.vn')!;
+    expect((await ganViTri(ctx, String(u.id), VI_TRI.keToanTruong)).status).toBeLessThan(300); // kế toán (lập / ghi sổ / điều chỉnh bán buôn)
     const role = (await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'han_che_ban_buon', label: 'Hạn chế bán buôn', kind: 'restriction', reason: 'Thử BH32' })).body.data;
     for (const permission of ['phieu-ban:wholesale-approve', 'phieu-ban:wholesale-adjust']) {
       expect((await call(ctx, 'POST', `/api/v1/roles/${role.id}/rules`, { permission, effect: 'deny', reason: 'Thử BH32' })).status).toBeLessThan(300);

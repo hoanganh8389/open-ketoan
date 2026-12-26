@@ -1,4 +1,5 @@
 // [2026-12-15 12:06 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: ô "Xuất VAT" trên dòng đơn đặt mua / phiếu mua / chính sách mua và phiếu chuyển kho (đóng góp)
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Đặc tả kế toán 11/12 — phía MUA và CHUYỂN KHO:
  *  - US-HANG0-01 AC1 (mặc định có tích), AC3 (dòng bỏ tích không lên hoá đơn / bảng kê đầu vào), AC6 (khoá khi đã có hoá đơn + ghi sổ / kỳ đã
@@ -14,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 import * as luatThue from '../src/phan-he/thue/xuat-vat.js';
 import * as luatMua from '../src/phan-he/mua-hang/xuat-vat-mua.js';
 
@@ -49,10 +50,15 @@ beforeAll(async () => {
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(200);
   }
   expect((await call(t, 'PUT', `/api/v1/partners/${NCC}`, { name: 'NCC thử Xuất VAT', kind: 'supplier', taxCode: '0109000124' })).status).toBeLessThan(300);
-  // Kế toán + vai trò hạn chế Cấm "Bỏ tích Xuất VAT"
+  // Kế toán: Bộ phận Mua hàng (lập phiếu mua, chính sách mua) kiêm Kế toán trưởng (duyệt xuất chuyển kho, có thue:vat-flag-clear)
+  //   + vai trò hạn chế Cấm "Bỏ tích Xuất VAT"
   const email = 'kt-xv124@ketoan.local';
   const u = await call(t, 'POST', '/api/v1/users', { email, fullName: 'Kế toán không quyền Xuất VAT', role: 'staff', password: 'Xv124@12345' });
   expect(u.status, JSON.stringify(u.body)).toBe(201);
+  for (const v of [VI_TRI.muaHang, VI_TRI.keToanTruong]) {
+    const vt = await ganViTri(t, String(u.body.data.id), v);
+    expect(vt.status, JSON.stringify(vt.body)).toBeLessThan(300);
+  }
   const role = await call(t, 'POST', '/api/v1/roles', { code: 'cam_xuat_vat', label: 'Cấm bỏ tích Xuất VAT', kind: 'restriction', reason: 'Phép thử NT-BH-124' });
   expect(role.status, JSON.stringify(role.body)).toBeLessThan(300);
   const rule = await call(t, 'POST', `/api/v1/roles/${role.body.data.id}/rules`, { permission: 'thue:vat-flag-clear', effect: 'deny', reason: 'Phép thử NT-BH-124' });

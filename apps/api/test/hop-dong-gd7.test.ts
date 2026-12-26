@@ -1,10 +1,11 @@
 // [2026-11-29 08:30 PM Nguyễn Văn Thủy] HD — GĐ7 tài liệu 30: theo dõi thực hiện hợp đồng (đóng góp)
+// [2026-12-26 04:14 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * MH35 theo đơn vị đăng ký: khung (phân bổ, hạn mức) cạnh số thực hiện từng đơn vị, đơn vị có phiếu mà chưa đăng ký vẫn hiện.
  * Chờ duyệt: hợp đồng / phụ lục / đăng ký đang chờ. Việc cần làm: kỳ thanh toán quá hạn, chờ duyệt.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx, khaiKho } from './helpers.js';
+import { call, nguoiViTri, setupTenant, VI_TRI, type TestCtx, khaiKho } from './helpers.js';
 
 let t: TestCtx;
 let kt = '';
@@ -21,8 +22,7 @@ beforeAll(async () => {
   await call(t, 'PUT', `/api/v1/catalog/products/${SKU}?new=true`, { name: 'Hàng A', unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }] });
   await call(t, 'POST', '/api/v1/branches', { code: 'CN-G7', name: 'CN G7' });
   await khaiKho(t, 'CN-G7');
-  await call(t, 'POST', '/api/v1/users', { email: 'nv-g7@ketoan.local', fullName: 'Nhân viên', role: 'staff', password: 'KeToan@123' });
-  kt = (await t.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: t.tenantCode, email: 'nv-g7@ketoan.local', password: 'KeToan@123' } })).json().data.token;
+  kt = (await nguoiViTri(t, VI_TRI.muaHang, 'nv-g7@ketoan.local')).token; // bộ phận mua hàng: lập / gửi duyệt hợp đồng, phụ lục, đăng ký
   expect((await call(t, 'PUT', '/api/v1/purchase/contracts', { code: 'HD-G7', isNew: true, contract: { partnerCode: NCC, status: 'active', startDate: '2026-01-01', endDate: '2026-12-31', value: 10_000_000 } })).status).toBe(200);
   const dk = await call(t, 'PUT', '/api/v1/purchase/contract-applications', { contractCode: 'HD-G7', branchCode: 'CN01', allocatedValue: 1_000_000, creditLimit: 5_000_000 });
   await call(t, 'POST', `/api/v1/purchase/contract-applications/${dk.body.data.id}/submit`, {});

@@ -1,4 +1,5 @@
 // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ4 tài liệu 30: phụ lục hợp đồng (đóng góp)
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Hợp đồng duyệt qua quy trình → sửa thẳng trường điều khoản bị chặn; lập phụ lục (cũ → mới) → gửi → duyệt → áp vào hợp đồng, sổ chứng từ có
  * contract.appendix liên kết adjusts. Lệch chuẩn: phụ lục cho hợp đồng nháp, giá trị mới trùng cũ, trường lạ, phạt > 8%, thiếu lý do,
@@ -7,7 +8,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { closeDb, db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, type TestCtx, VI_TRI } from './helpers.js';
 
 let ctx: TestCtx;
 let ktToken = '';
@@ -18,7 +19,9 @@ beforeAll(async () => {
   ctx = await setupTenant();
   tid = String((await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${ctx.tenantCode}`.execute(db)).rows[0]!.id);
   await call(ctx, 'PUT', '/api/v1/partners/NCC-PL', { name: 'NCC phụ lục', isSupplier: true });
-  await call(ctx, 'POST', '/api/v1/users', { email: 'kt-pl@ketoan.local', fullName: 'Kế toán PL', role: 'staff', password: 'KeToan@123' });
+  // Người lập: lập / gửi hợp đồng, phụ lục (Bộ phận Mua hàng) và giữ quyền duyệt (Kế toán trưởng) để thử chặn tự duyệt
+  const kt = await call(ctx, 'POST', '/api/v1/users', { email: 'kt-pl@ketoan.local', fullName: 'Kế toán PL', role: 'staff', password: 'KeToan@123' });
+  for (const v of [VI_TRI.muaHang, VI_TRI.keToanTruong]) expect((await ganViTri(ctx, String(kt.body.data.id), v)).status).toBeLessThan(300);
   ktToken = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'kt-pl@ketoan.local', password: 'KeToan@123' } })).json().data.token;
   // Hợp đồng đi đủ quy trình: kế toán lập nháp, gửi; chủ đơn vị duyệt.
   expect((await as(ktToken, 'PUT', '/api/v1/purchase/contracts', { code: 'HD-PL-01', isNew: true, contract: { partnerCode: 'NCC-PL', status: 'draft', startDate: '2026-01-01', endDate: '2026-12-31', value: 1_000_000_000, penaltyPct: 5, paymentTermDays: 30 } })).status).toBeLessThan(300);

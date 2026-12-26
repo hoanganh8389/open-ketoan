@@ -1,4 +1,5 @@
 // [2026-11-06 04:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — W2 đợt 2 (ADR-0027 Phụ lục A, chữ chốt bước 3): test API vai trò của đơn vị + thi hành Cho / Cấm
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * PHASE-028 W2 đợt 2: tạo / sửa / vô hiệu vai trò, thêm / gỡ luật, gán qua core.user.role-assign; quyền hiệu lực = (chính ∪ bổ sung ∪ nền + Cho) − Cấm
  * có hiệu lực ngay trên vé cũ; chống leo thang; confirmPassword cho quyền rủi ro cao; vai trò quản trị cao không bị Cấm; cô lập đơn vị.
@@ -7,7 +8,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeDb } from '../src/db/client.js';
 import { effectivePermissionsWithTenantRoles } from '@bizcity/platform/core/auth';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 // [2026-11-09 02:10 PM kiennt] PHASE-028 — S028-12..15 (80 F1–F4, F9): test vá an toàn — leo thang ở người dùng / khoá API, ký theo quyền, route tường minh, giới hạn đăng nhập sai
 import { signProblem } from '@ketoan/legacy/signature.routes';
 import { KETOAN_PERMISSIONS } from '@ketoan/legacy/index';
@@ -35,6 +36,14 @@ const permsOf = async (token: string): Promise<string[]> => (await withToken(tok
 const newRole = (body: Record<string, unknown>) => call(ctx, 'POST', '/api/v1/roles', { reason: 'Lập vai trò thử', ...body });
 const addRule = (roleId: string, body: Record<string, unknown>) => call(ctx, 'POST', `/api/v1/roles/${roleId}/rules`, { reason: 'Thêm luật thử', ...body });
 const assign = (userId: string, body: Record<string, unknown>) => call(ctx, 'POST', `/api/v1/users/${userId}/roles`, { reason: 'Gán vai trò thử', ...body });
+// Đơn vị mặc định TẮT "Bắt nhập mật khẩu" (không hỏi, phiên coi như vừa xác nhận 10 phút): bật công tắc + phiên chủ mới chưa xác nhận để thử đòi confirmPassword, chạy xong tắt lại.
+const KHOA_MAT_KHAU = '/api/v1/settings/values/bizcity.phan_quyen.bat_mat_khau';
+async function voiMatKhau(run: (f: TestCtx) => Promise<void>): Promise<void> {
+  const bat = await call(ctx, 'PUT', KHOA_MAT_KHAU, { value: 'on', reason: 'Thử bắt nhập mật khẩu' });
+  expect(bat.status, JSON.stringify(bat.body)).toBeLessThan(300);
+  const f: TestCtx = { ...ctx, token: await login(ctx, 'tester@ketoan.local', OWNER_PASSWORD) };
+  try { await run(f); } finally { await call(ctx, 'PUT', KHOA_MAT_KHAU, { value: 'off', reason: 'Thử xong' }); }
+}
 
 beforeAll(async () => {
   ctx = await setupTenant();
@@ -50,8 +59,9 @@ afterAll(async () => {
 });
 
 describe('effectivePermissionsWithTenantRoles (hàm thuần)', () => {
-  it('nền ∪ Cho − Cấm; Cấm thắng quyền của vai trò chính; quyền lạ không vào; vai trò quản trị không bị Cấm', () => {
-    const p = effectivePermissionsWithTenantRoles(['viewer'], { baseRoles: ['accountant'], allow: ['periods:lock', 'khong:ton-tai'], deny: ['ledger:*'] });
+  it('nền ∪ Cho − Cấm; Cấm thắng Cho; quyền lạ không vào; vai trò quản trị không bị Cấm', () => {
+    // Vai trò hệ thống chỉ còn owner + staff: nền staff (catalog:read) + Cho; Cấm thắng cả Cho
+    const p = effectivePermissionsWithTenantRoles(['staff'], { baseRoles: ['staff'], allow: ['documents:write', 'periods:lock', 'ledger:read', 'khong:ton-tai'], deny: ['ledger:*'] });
     expect(p.has('documents:write')).toBe(true);
     expect(p.has('periods:lock')).toBe(true);
     expect(p.has('khong:ton-tai' as never)).toBe(false);
@@ -73,7 +83,7 @@ describe('Tạo, sửa, vô hiệu vai trò', () => {
     expect((await newRole({ code: 'thu_kho', label: 'Trùng', kind: 'job' })).status).toBe(409);
     expect((await newRole({ code: 'han_che_a', label: 'Hạn chế', kind: 'restriction', baseRole: 'staff' })).status).toBe(400);
     expect((await newRole({ code: 'nen_owner', label: 'Nền owner', kind: 'job', baseRole: 'owner' })).status).toBe(400);
-    expect((await newRole({ code: 'accountant', label: 'Trùng mã hệ thống', kind: 'job' })).status).toBe(400);
+    expect((await newRole({ code: 'staff', label: 'Trùng mã hệ thống', kind: 'job' })).status).toBe(400);
   });
 
   it('danh sách và chi tiết', async () => {
@@ -123,10 +133,14 @@ describe('Luật Cho / Cấm', () => {
   });
 
   it('Cho quyền rủi ro cao đòi confirmPassword đúng của người thao tác', async () => {
-    const hi = { permission: 'periods:lock', effect: 'allow' };
-    expect((await addRule(roleId, hi)).status).toBe(400);
-    expect((await addRule(roleId, { ...hi, confirmPassword: 'sai-mat-khau' })).status).toBe(400);
-    const ok = await addRule(roleId, { ...hi, confirmPassword: OWNER_PASSWORD });
+    const hi = { permission: 'periods:lock', effect: 'allow', reason: 'Thêm luật thử' };
+    let ok = { status: 0, body: {} as any };
+    await voiMatKhau(async (f) => {
+      const them = (body: Record<string, unknown>) => call(f, 'POST', `/api/v1/roles/${roleId}/rules`, body);
+      expect((await them(hi)).status).toBe(400);
+      expect((await them({ ...hi, confirmPassword: 'sai-mat-khau' })).status).toBe(400);
+      ok = await them({ ...hi, confirmPassword: OWNER_PASSWORD });
+    });
     expect(ok.status, JSON.stringify(ok.body)).toBe(201);
     // Gỡ luật rủi ro cao: không cần nhập lại (thu bớt quyền).
     const rm = await call(ctx, 'POST', `/api/v1/roles/${roleId}/rules/${ok.body.data.id}/remove`, { reason: 'Không cần khoá kỳ' });
@@ -155,7 +169,10 @@ describe('Gán và thi hành quyền hiệu lực', () => {
 
   it('gán đúng một trong role / tenantRoleId', async () => {
     expect((await assign(viewerId, {})).status).toBe(400);
-    expect((await assign(viewerId, { role: 'developer', tenantRoleId: grantRole })).status).toBe(400);
+    const hai = await assign(viewerId, { role: VI_TRI.keToanTongHop, scope: { type: 'tenant' }, tenantRoleId: grantRole, confirmPassword: OWNER_PASSWORD });
+    // Gửi kèm confirmPassword để qua bước xác nhận của lõi, kiểm đúng luật "chỉ một trong hai"; lỡ gán được thì thu hồi ngay cho các ca sau không lệch.
+    if (hai.status === 201) await call(ctx, 'POST', `/api/v1/users/${viewerId}/roles/${hai.body.data.id}/revoke`, { reason: 'Gán nhầm khi thử' });
+    expect(hai.status, JSON.stringify(hai.body)).toBe(400);
     expect((await assign(viewerId, { tenantRoleId: '999999999' })).status).toBe(404);
   });
 
@@ -173,7 +190,10 @@ describe('Gán và thi hành quyền hiệu lực', () => {
     expect(list.body.data.assignments).toEqual(expect.arrayContaining([expect.objectContaining({ id: assignmentId, role: null, tenantRoleId: grantRole, active: true })]));
   });
 
-  it('Cấm thắng quyền của vai trò chính; thu hồi lần gán Cấm trả quyền ngay', async () => {
+  it('Cấm thắng quyền của vị trí (vai trò nền); thu hồi lần gán Cấm trả quyền ngay', async () => {
+    // Thành viên staff chỉ có catalog:read: giao vị trí Kiểm soát nội bộ (có ledger:read) cho ca này, thu hồi ở cuối
+    const vt = await assign(viewerId, { role: VI_TRI.kiemSoat, scope: { type: 'tenant' }, confirmPassword: OWNER_PASSWORD });
+    expect(vt.status, JSON.stringify(vt.body)).toBe(201);
     expect(await permsOf(viewerToken)).toContain('ledger:read');
     const d = await assign(viewerId, { tenantRoleId: denyRole });
     expect(d.status, JSON.stringify(d.body)).toBe(201);
@@ -182,6 +202,8 @@ describe('Gán và thi hành quyền hiệu lực', () => {
     const rv = await call(ctx, 'POST', `/api/v1/users/${viewerId}/roles/${d.body.data.id}/revoke`, { reason: 'Bỏ hạn chế' });
     expect(rv.status).toBe(200);
     expect(await permsOf(viewerToken)).toContain('ledger:read');
+    expect((await call(ctx, 'POST', `/api/v1/users/${viewerId}/roles/${vt.body.data.id}/revoke`, { reason: 'Hết ca thử' })).status).toBe(200);
+    expect(await permsOf(viewerToken)).not.toContain('ledger:read');
   });
 
   it('gỡ luật Cho → quyền mất ngay; thêm lại → có lại', async () => {
@@ -214,9 +236,13 @@ describe('Gán và thi hành quyền hiệu lực', () => {
   it('gán vai trò có Cho quyền rủi ro cao đòi confirmPassword', async () => {
     const hi = (await newRole({ code: 'khoa_ky', label: 'Khoá kỳ', kind: 'privilege' })).body.data.id;
     expect((await addRule(hi, { permission: 'periods:lock', effect: 'allow', confirmPassword: OWNER_PASSWORD })).status).toBe(201);
-    expect((await assign(viewerId, { tenantRoleId: hi })).status).toBe(400);
-    expect((await assign(viewerId, { tenantRoleId: hi, confirmPassword: 'sai' })).status).toBe(400);
-    const ok = await assign(viewerId, { tenantRoleId: hi, confirmPassword: OWNER_PASSWORD });
+    let ok = { status: 0, body: {} as any };
+    await voiMatKhau(async (f) => {
+      const gan = (body: Record<string, unknown>) => call(f, 'POST', `/api/v1/users/${viewerId}/roles`, { reason: 'Gán vai trò thử', ...body });
+      expect((await gan({ tenantRoleId: hi })).status).toBe(400);
+      expect((await gan({ tenantRoleId: hi, confirmPassword: 'sai' })).status).toBe(400);
+      ok = await gan({ tenantRoleId: hi, confirmPassword: OWNER_PASSWORD });
+    });
     expect(ok.status, JSON.stringify(ok.body)).toBe(201);
     expect(await permsOf(viewerToken)).toContain('periods:lock');
     await call(ctx, 'POST', `/api/v1/users/${viewerId}/roles/${ok.body.data.id}/revoke`, { reason: 'Hết nhiệm vụ' });
@@ -261,9 +287,10 @@ describe('Chống leo thang, vai trò quản trị, cô lập đơn vị', () =>
   });
 
   it('đơn vị khác không thấy vai trò và không gán được', async () => {
-    const mine = (await call(ctx, 'GET', '/api/v1/roles')).body.data[0];
+    // Mỗi đơn vị có sẵn vị trí nền (base: true) của riêng mình — chỉ vai trò tự lập của đơn vị này không lộ sang đơn vị khác.
+    const mine = (await call(ctx, 'GET', '/api/v1/roles')).body.data.find((r: any) => !r.base);
     expect((await call(other, 'GET', `/api/v1/roles/${mine.id}`)).status).toBe(404);
-    expect((await call(other, 'GET', '/api/v1/roles')).body.data).toEqual([]);
+    expect((await call(other, 'GET', '/api/v1/roles')).body.data.filter((r: any) => !r.base)).toEqual([]);
     const otherUser = (await call(other, 'POST', '/api/v1/users', { email: 'nv@ketoan.local', fullName: 'Nhân viên', role: 'staff', password: 'Xem@12345' })).body.data.id;
     expect((await call(other, 'POST', `/api/v1/users/${otherUser}/roles`, { tenantRoleId: mine.id, reason: 'Gán vai trò đơn vị khác' })).status).toBe(404);
   });
@@ -288,13 +315,14 @@ describe('Ma trận quyền × vai trò và "Xem như"', () => {
     const m = res.body.data;
     expect(m.permissions.map((p: any) => p.key)).toEqual(expect.arrayContaining(['catalog:write', 'users:write', 'periods:lock']));
     // [2026-11-17 02:25 PM khanhtd] NT-HT-003 — thêm vai trò hệ thống staff (Nhân viên, migration 0149)
-    expect(m.roles.filter((r: any) => r.system).map((r: any) => r.code).sort()).toEqual(['accountant', 'auditor', 'chief_accountant', 'developer', 'owner', 'staff', 'viewer']);
+    // [2026-12-26] vai trò hệ thống chỉ còn owner + staff (vai cũ accountant/chief_accountant/viewer/auditor/developer đã bỏ)
+    expect(m.roles.filter((r: any) => r.system).map((r: any) => r.code).sort()).toEqual(['owner', 'staff']);
     // [2026-12-03 12:30 AM Johnny Chu - Chu Hoàng Anh] PHAT-HANH-0.2.0 — #804: quyền lõi của staff chỉ catalog:read; phân hệ cài thêm (đề nghị điều chuyển, xuất điều chỉnh…) có thể giao quyền riêng cho staff ở manifest
     const quyenLoi = new Set<string>(KETOAN_PERMISSIONS);
     expect(m.cells['system:staff'].allow.filter((p: string) => quyenLoi.has(p))).toEqual(['catalog:read']);
     expect(m.cells['system:owner'].allow).toContain('users:write');
-    expect(m.cells['system:viewer'].allow).toContain('catalog:read');
-    expect(m.cells['system:viewer'].allow).not.toContain('documents:write');
+    expect(m.cells['system:staff'].allow).toContain('catalog:read');
+    expect(m.cells['system:staff'].allow).not.toContain('documents:write');
     expect(m.cells['tenant:' + grantRole].allow).toEqual(expect.arrayContaining(['catalog:read', 'catalog:write']));
     expect(m.cells['tenant:' + denyRole].deny).toEqual(expect.arrayContaining(['ledger:read']));
     expect(m.cells['tenant:' + denyRole].allow).toEqual([]);
@@ -310,7 +338,7 @@ describe('Ma trận quyền × vai trò và "Xem như"', () => {
     const res = await call(ctx, 'GET', '/api/v1/users/' + targetId + '/effective-permissions');
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     const e = res.body.data;
-    expect(e).toMatchObject({ primaryRole: 'viewer', baseRoles: ['viewer'], allow: ['catalog:write'], deny: ['ledger:*'] });
+    expect(e).toMatchObject({ primaryRole: 'staff', baseRoles: ['staff'], allow: ['catalog:write'], deny: ['ledger:*'] });
     expect(e.permissions).toContain('catalog:write');
     expect(e.permissions).not.toContain('ledger:read');
     const token = await login(ctx, 'mt@ketoan.local', 'Xem@12345');
@@ -329,7 +357,7 @@ describe('Vá an toàn sau W5 (80 F1–F4, F9)', () => {
   const ownerId = async () => String((await call(ctx, 'GET', '/api/v1/users')).body.data.find((u: any) => u.email === 'tester@ketoan.local').id);
 
   beforeAll(async () => {
-    // Quản lý nhân sự: nền viewer + Cho users:write (vai trò của đơn vị) — có users:write nhưng không có quyền kế toán.
+    // Quản lý nhân sự: nền staff + Cho users:write (vai trò của đơn vị) — có users:write nhưng không có quyền kế toán.
     const hr = await call(ctx, 'POST', '/api/v1/users', { email: 'nhansu@ketoan.local', fullName: 'Quản lý nhân sự', role: 'staff', password: 'Ns@123456' });
     hrId = String(hr.body.data.id);
     const r = (await newRole({ code: 'nhan_su', label: 'Nhân sự', kind: 'privilege', baseRole: 'staff' })).body.data.id;
@@ -339,9 +367,12 @@ describe('Vá an toàn sau W5 (80 F1–F4, F9)', () => {
     expect(await permsOf(hrToken)).toContain('users:write');
   });
 
-  it('F1: có users:write nhưng không tạo được owner / kế toán trưởng; tạo được người xem', async () => {
+  it('F1: có users:write nhưng không tạo được owner, không giao được vị trí kế toán trưởng; tạo được thành viên', async () => {
     expect((await withToken(hrToken, 'POST', '/api/v1/users', { email: 'chu-gia@ketoan.local', fullName: 'Chủ giả', role: 'owner', password: 'Gia@12345' })).statusCode).toBe(403);
-    expect((await withToken(hrToken, 'POST', '/api/v1/users', { email: 'ktt-gia@ketoan.local', fullName: 'KTT giả', role: 'staff', password: 'Gia@12345' })).statusCode).toBe(403);
+    const ktt = await withToken(hrToken, 'POST', '/api/v1/users', { email: 'ktt-gia@ketoan.local', fullName: 'KTT giả', role: 'staff', password: 'Gia@12345' });
+    expect(ktt.statusCode, ktt.body).toBe(201);
+    const giao = await withToken(hrToken, 'POST', `/api/v1/users/${ktt.json().data.id}/roles`, { role: VI_TRI.keToanTruong, scope: { type: 'tenant' }, reason: 'Thử giao vượt quyền', confirmPassword: 'Ns@123456' });
+    expect(giao.statusCode, giao.body).toBe(403);
     expect((await withToken(hrToken, 'POST', '/api/v1/users', { email: 'xem2@ketoan.local', fullName: 'Người xem 2', role: 'staff', password: 'Xem@12345' })).statusCode).toBe(201);
   });
 
@@ -359,22 +390,28 @@ describe('Vá an toàn sau W5 (80 F1–F4, F9)', () => {
     // Người xem nhưng đang giữ vai trò bổ sung mạnh hơn mình cũng không sửa được (tính theo quyền hiệu lực, không chỉ vai trò chính).
     const strong = await call(ctx, 'POST', '/api/v1/users', { email: 'xem-manh@ketoan.local', fullName: 'Xem mạnh', role: 'staff', password: 'Xem@12345' });
     const strongId = String(strong.body.data.id);
-    expect((await assign(strongId, { role: 'accountant' })).status).toBe(201);
+    expect((await assign(strongId, { role: VI_TRI.keToanTongHop, scope: { type: 'tenant' }, confirmPassword: OWNER_PASSWORD })).status).toBe(201);
     expect((await withToken(hrToken, 'PATCH', `/api/v1/users/${strongId}`, { password: 'Chiem@12345' })).statusCode).toBe(403);
     expect((await withToken(hrToken, 'PATCH', `/api/v1/users/${viewerId}`, { fullName: 'Người xem (sửa)' })).statusCode).toBe(200);
-    // Nâng người xem lên kế toán (vượt quyền của mình) bị chặn.
-    expect((await withToken(hrToken, 'PATCH', `/api/v1/users/${viewerId}`, { role: 'accountant' })).statusCode).toBe(403);
+    // Nâng người xem lên chủ đơn vị / giao vị trí kế toán (vượt quyền của mình) bị chặn.
+    expect((await withToken(hrToken, 'PATCH', `/api/v1/users/${viewerId}`, { role: 'owner' })).statusCode).toBe(403);
+    expect((await withToken(hrToken, 'POST', `/api/v1/users/${viewerId}/roles`, { role: VI_TRI.keToanTongHop, scope: { type: 'tenant' }, reason: 'Thử nâng', confirmPassword: 'Ns@123456' })).statusCode).toBe(403);
   });
 
   it('F1: owner vẫn quản trị được người khác như cũ; vẫn còn luật "ít nhất một owner"', async () => {
-    expect((await call(ctx, 'PATCH', `/api/v1/users/${viewerId}`, { role: 'accountant' })).status).toBe(200);
-    expect((await call(ctx, 'PATCH', `/api/v1/users/${viewerId}`, { role: 'viewer' })).status).toBe(200);
+    expect((await call(ctx, 'PATCH', `/api/v1/users/${viewerId}`, { role: 'owner' })).status).toBe(200);
+    expect((await call(ctx, 'PATCH', `/api/v1/users/${viewerId}`, { role: 'staff' })).status).toBe(200);
   });
 
   it('F2: khoá API không mang quyền người tạo không có', async () => {
     const res = await withToken(hrToken, 'POST', '/api/v1/api-keys', { name: 'Khoá lách', scopes: ['documents:write'] });
     expect(res.statusCode).toBe(403);
-    expect((await withToken(hrToken, 'POST', '/api/v1/api-keys', { name: 'Khoá báo cáo', scopes: ['reports:read'] })).statusCode).toBe(201);
+    // Phạm vi khoá có trong sổ: documents:write / reports:read / catalog:write / pos:online — cho nhân sự thêm catalog:write để có một phạm vi mình đủ quyền.
+    const dm = (await newRole({ code: 'nhan_su_dm', label: 'Nhân sự sửa danh mục', kind: 'privilege', baseRole: 'staff' })).body.data.id;
+    expect((await addRule(dm, { permission: 'catalog:write', effect: 'allow', confirmPassword: OWNER_PASSWORD })).status).toBe(201);
+    expect((await assign(hrId, { tenantRoleId: dm, confirmPassword: OWNER_PASSWORD })).status).toBe(201);
+    const xem = await withToken(hrToken, 'POST', '/api/v1/api-keys', { name: 'Khoá sửa danh mục', scopes: ['catalog:write'] });
+    expect(xem.statusCode, xem.body).toBe(201);
     expect((await call(ctx, 'POST', '/api/v1/api-keys', { name: 'Khoá ghi của chủ', scopes: ['documents:write'] })).status).toBe(201);
   });
 
@@ -394,8 +431,8 @@ describe('Vá an toàn sau W5 (80 F1–F4, F9)', () => {
     const who = (role: string, perms: string[]) => ({ kind: 'user', role, actor: 'user:1', permissions: new Set(perms) }) as never;
     const doc = { created_by: 'user:2' };
     // Vai trò của đơn vị được Cho periods:lock ký được ô kế toán trưởng; kế toán trưởng bị Cấm periods:lock thì không.
-    expect(signProblem(who('accountant', ['periods:lock']), 'chief_accountant', doc)).toBeNull();
-    expect(signProblem(who('chief_accountant', ['documents:write']), 'chief_accountant', doc)).not.toBeNull();
+    expect(signProblem(who('staff', ['periods:lock']), 'chief_accountant', doc)).toBeNull();
+    expect(signProblem(who('staff', ['documents:write']), 'chief_accountant', doc)).not.toBeNull();
     expect(signProblem(who('owner', ['payments:approve-final']), 'director', doc)).toBeNull();
     expect(signProblem(who('owner', ['documents:write']), 'director', doc)).not.toBeNull();
   });
@@ -465,7 +502,7 @@ describe('Dùng mẫu vai trò (giai đoạn 4.1)', () => {
     expect(rows.length).toBe(28);
     const t = rows.find((r) => r.item.payload.derived.length > 0 && !r.item.payload.derived.includes('users:write'))!.item;
     const created = await call(ctx, 'POST', '/api/v1/roles', { code: t.code, label: t.name, kind: 'job', baseRole: t.payload.baseRole, reason: 'Dùng mẫu' });
-    expect(created.status).toBe(201);
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
     for (const p of t.payload.derived) {
       expect((await call(ctx, 'POST', `/api/v1/roles/${created.body.data.id}/rules`, { permission: p, effect: 'allow', reason: 'Dùng mẫu', confirmPassword: OWNER_PASSWORD })).status).toBe(201);
     }

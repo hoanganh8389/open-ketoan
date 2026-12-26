@@ -1,4 +1,5 @@
 // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ5 tài liệu 30: đăng ký áp dụng hợp đồng của đơn vị (đóng góp)
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * HO lập hợp đồng khung (giá trị, chi nhánh, hạn mức tối đa / đơn vị, chính sách); đơn vị đăng ký → gửi → HO duyệt; sổ chứng từ có
  * contract.application liên kết applies. Lệch chuẩn: đơn vị ngoài danh sách, vượt khung hạn mức, chính sách ngoài khung, trùng đơn vị,
@@ -7,7 +8,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { closeDb, db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, type TestCtx, VI_TRI } from './helpers.js';
 
 let ctx: TestCtx;
 let ktToken = '';
@@ -20,7 +21,9 @@ beforeAll(async () => {
   tid = String((await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${ctx.tenantCode}`.execute(db)).rows[0]!.id);
   await call(ctx, 'PUT', '/api/v1/partners/NCC-DK', { name: 'NCC đăng ký', isSupplier: true });
   for (const c of ['CNDK1', 'CNDK2', 'CNDK3', 'CNDK9']) await call(ctx, 'POST', '/api/v1/branches', { code: c, name: `Chi nhánh ${c}` });
-  await call(ctx, 'POST', '/api/v1/users', { email: 'kt-dk@ketoan.local', fullName: 'Kế toán ĐK', role: 'staff', password: 'KeToan@123' });
+  // Người đăng ký: lập / gửi đăng ký (Bộ phận Mua hàng — mua-hang:contract-update) và giữ quyền duyệt (Kế toán trưởng) để thử chặn tự duyệt
+  const kt = await call(ctx, 'POST', '/api/v1/users', { email: 'kt-dk@ketoan.local', fullName: 'Kế toán ĐK', role: 'staff', password: 'KeToan@123' });
+  for (const v of [VI_TRI.muaHang, VI_TRI.keToanTruong]) expect((await ganViTri(ctx, String(kt.body.data.id), v)).status).toBeLessThan(300);
   ktToken = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'kt-dk@ketoan.local', password: 'KeToan@123' } })).json().data.token;
   const hd = { partnerCode: 'NCC-DK', status: 'active', startDate: '2026-01-01', endDate: '2026-12-31', value: 1_000_000_000, valueMode: 'cap', branchCodes: ['CNDK1', 'CNDK2', 'CNDK3'], branchCreditMax: 100_000_000 };
   expect((await call(ctx, 'PUT', '/api/v1/purchase/contracts', { code: 'HD-DK-01', isNew: true, contract: hd })).status).toBeLessThan(300);

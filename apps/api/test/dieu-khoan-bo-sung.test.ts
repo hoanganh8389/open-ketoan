@@ -1,4 +1,5 @@
 // [2026-12-16 Nguyễn Văn Thủy] HD-DK — phép kiểm điều khoản bổ sung dùng chung hợp đồng / phụ lục (DK-05, DK-06) (đóng góp)
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { describe, expect, it } from 'vitest';
 import { kiemDieuKhoan } from '../src/phan-he/mua-hang/dieu-khoan-bo-sung.js';
 
@@ -31,7 +32,7 @@ describe('kiemDieuKhoan', () => {
 import { afterAll, beforeAll } from 'vitest';
 import { sql } from 'kysely';
 import { closeDb, db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 import { contractTermsAt } from '../src/phan-he/mua-hang/kiem-soat-hop-dong.js';
 
 let ctx: TestCtx; let tid = ''; let ktToken = '';
@@ -40,7 +41,9 @@ beforeAll(async () => {
   ctx = await setupTenant();
   tid = String((await sql<{ id: string }>`SELECT id FROM tenants WHERE code = ${ctx.tenantCode}`.execute(db)).rows[0]!.id);
   await call(ctx, 'PUT', '/api/v1/partners/NCC-DK', { name: 'NCC điều khoản', isSupplier: true });
-  await call(ctx, 'POST', '/api/v1/users', { email: 'kt-dk@ketoan.local', fullName: 'Kế toán DK', role: 'staff', password: 'KeToan@123' });
+  // Người lập hợp đồng / phụ lục: Bộ phận Mua hàng (không quản trị mẫu điều khoản)
+  const u = await call(ctx, 'POST', '/api/v1/users', { email: 'kt-dk@ketoan.local', fullName: 'Kế toán DK', role: 'staff', password: 'KeToan@123' });
+  expect((await ganViTri(ctx, String(u.body.data.id), VI_TRI.muaHang)).status).toBeLessThan(300);
   ktToken = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'kt-dk@ketoan.local', password: 'KeToan@123' } })).json().data.token;
 }, 240_000);
 afterAll(async () => { await ctx.app.close(); await closeDb(); });

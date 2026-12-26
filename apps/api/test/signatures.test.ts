@@ -1,8 +1,9 @@
+// [2026-12-26 04:02 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Ký xác nhận trên phiếu (KT-27): ai ký vai nào, ký hàng loạt, sửa phiếu thì chữ ký cũ hết hiệu lực, huỷ ký.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, setupTenant, type TestCtx, ganViTri, VI_TRI } from './helpers.js';
 
 let ctx: TestCtx;
 let kt: TestCtx;
@@ -10,15 +11,17 @@ let ktt: TestCtx;
 const voucher = (description: string) => ({ docType: 'payment', branchCode: 'CN01', docDate: '2026-10-10', description, lines: [{ debitAccount: '64211', creditAccount: '1111', amount: 100000 }] });
 
 async function userCtx(email: string, role: string): Promise<TestCtx> {
-  expect((await call(ctx, 'POST', '/api/v1/users', { email, fullName: email.split('@')[0], role, password: 'Pass@12345' })).status).toBe(201);
+  const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email.split('@')[0], role: 'staff', password: 'Pass@12345' });
+  expect(u.status).toBe(201);
+  if (role !== 'staff') { const g = await ganViTri(ctx, String(u.body.data.id), role); expect(g.status, JSON.stringify(g.body)).toBeLessThan(300); }
   const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pass@12345' } });
   return { ...ctx, token: res.json().data.token };
 }
 
 beforeAll(async () => {
   ctx = await setupTenant();
-  kt = await userCtx('kt@ketoan.local', 'accountant');
-  ktt = await userCtx('ktt@ketoan.local', 'chief_accountant');
+  kt = await userCtx('kt@ketoan.local', VI_TRI.keToanTongHop);
+  ktt = await userCtx('ktt@ketoan.local', VI_TRI.keToanTruong);
 });
 afterAll(async () => {
   await ctx.app.close();
@@ -39,7 +42,8 @@ describe('Ký xác nhận trên phiếu', () => {
     const detail = (await call(kt, 'GET', `/api/v1/documents/${v.id}`)).body.data;
     expect(detail.signatures.map((s: { role: string; valid: boolean }) => `${s.role}:${s.valid}`).sort()).toEqual(['chief_accountant:true', 'director:true', 'preparer:true']);
 
-    expect((await call(kt, 'PUT', `/api/v1/vouchers/${v.id}`, voucher('Chi phí văn phòng (sửa)'))).status).toBe(200);
+    const sua = await call(kt, 'PUT', `/api/v1/vouchers/${v.id}`, voucher('Chi phí văn phòng (sửa)'));
+    expect(sua.status, JSON.stringify(sua.body).slice(0, 400)).toBe(200);
     const after = (await call(kt, 'GET', `/api/v1/documents/${v.id}/signatures`)).body.data;
     expect(after.every((s: { valid: boolean }) => !s.valid)).toBe(true);
     expect((await sign(kt, 'preparer')).body.data.signed).toBe(1);

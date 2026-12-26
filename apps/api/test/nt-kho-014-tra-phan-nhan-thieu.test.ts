@@ -1,4 +1,5 @@
 // [2026-12-10 kiennt] NGHIEM-THU — test phiếu NT-KHO-014: nhận thiếu → nhập đủ + phiếu trả nháp đúng lô / hạn dùng (đóng góp)
+// [2026-12-26 04:08 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * NT-KHO-014 — chuyển kho KHO → SHOP 8 lon không ghi lô: xuất hạn sớm trước L1 (hạn 2027-03-01) 5 + L2 (hạn 2027-06-01) 3.
  * SHOP nhận 4 → SHOP nhập đủ 8; phiếu trả nháp SHOP → KHO 4: L2 3 + L1 1 (lô xuất sau cùng trả trước), đúng hạn dùng.
@@ -8,7 +9,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
 let nguoiViTri: TestCtx;
@@ -23,7 +24,8 @@ type Doc = { id: string; docNo: string; status: string; totalReceived: number; l
 beforeAll(async () => {
   ctx = await setupTenant();
   // [2026-12-24 04:56 PM kiennt] BL-04 — người lập không tự duyệt xuất phiếu nháp: người thứ hai duyệt (đóng góp)
-  await call(ctx, 'POST', '/api/v1/users', { email: 'duyet.bl04@example.test', fullName: 'Người duyệt xuất', role: 'staff', password: 'DuyetXuat@12345' });
+  const nd = await call(ctx, 'POST', '/api/v1/users', { email: 'duyet.bl04@example.test', fullName: 'Người duyệt xuất', role: 'staff', password: 'DuyetXuat@12345' });
+  expect((await ganViTri(ctx, String(nd.body.data.id), VI_TRI.keToanTruong)).status).toBeLessThan(300); // có quyền duyệt xuất
   nguoiViTri = { ...ctx, token: (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'duyet.bl04@example.test', password: 'DuyetXuat@12345' } })).json().data.token };
   tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
   for (const b of [{ code: 'TK', name: 'Kho tổng' }, { code: 'SH', name: 'Cửa hàng' }]) await call(ctx, 'POST', '/api/v1/branches', b);

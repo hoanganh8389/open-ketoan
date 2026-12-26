@@ -107,7 +107,7 @@
       "verified": false,
       "payload": {
         "sheet": "bcqt kho",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 15,
         "grants": {
           "ACC38": [
@@ -190,7 +190,7 @@
       "verified": false,
       "payload": {
         "sheet": "bgd",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 5,
         "grants": {
           "BCAD63": [
@@ -250,7 +250,7 @@
       "verified": false,
       "payload": {
         "sheet": "bgdd",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 344,
         "grants": {
           "ACC0": [
@@ -3087,7 +3087,7 @@
       "verified": false,
       "payload": {
         "sheet": "bqt mua hang",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 27,
         "grants": {
           "ACC84": [
@@ -3291,7 +3291,7 @@
       "verified": false,
       "payload": {
         "sheet": "bqt tc",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 137,
         "grants": {
           "ACC1": [
@@ -4142,7 +4142,7 @@
       "verified": false,
       "payload": {
         "sheet": "cham soc kh",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 9,
         "grants": {
           "AD32": [
@@ -4237,7 +4237,7 @@
       "verified": false,
       "payload": {
         "sheet": "duyet kho",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 23,
         "grants": {
           "BC1": [
@@ -4421,7 +4421,7 @@
       "verified": false,
       "payload": {
         "sheet": "giam doc cn",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 10,
         "grants": {
           "ACC12": [
@@ -4513,7 +4513,7 @@
       "verified": false,
       "payload": {
         "sheet": "ho tro kt cn",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 56,
         "grants": {
           "BC1": [
@@ -4788,7 +4788,7 @@
       "verified": false,
       "payload": {
         "sheet": "ho tro kt hang hoa",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 3,
         "grants": {
           "BH5": [
@@ -4831,7 +4831,7 @@
       "verified": false,
       "payload": {
         "sheet": "ke toan cong no",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 95,
         "grants": {
           "ACC0": [
@@ -5341,7 +5341,7 @@
       "verified": false,
       "payload": {
         "sheet": "ke toan doanh thu",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 59,
         "grants": {
           "ACC0": [
@@ -5683,7 +5683,7 @@
       "verified": false,
       "payload": {
         "sheet": "ke toan kho",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 68,
         "grants": {
           "ACC0": [
@@ -6079,7 +6079,7 @@
       "verified": false,
       "payload": {
         "sheet": "ke toan thanh toan",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 29,
         "grants": {
           "ACC0": [
@@ -6290,7 +6290,7 @@
       "verified": false,
       "payload": {
         "sheet": "ke toan thue",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 60,
         "grants": {
           "ACC0": [
@@ -6657,7 +6657,7 @@
       "verified": false,
       "payload": {
         "sheet": "ke toan tong hop",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 40,
         "grants": {
           "ACC10": [
@@ -6963,7 +6963,7 @@
       "verified": false,
       "payload": {
         "sheet": "ke toan",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 207,
         "grants": {
           "ACC0": [
@@ -8355,7 +8355,7 @@
       "verified": false,
       "payload": {
         "sheet": "kiem ke",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 31,
         "grants": {
           "AD10": [
@@ -8556,7 +8556,7 @@
       "verified": false,
       "payload": {
         "sheet": "kt chi nhanh",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 89,
         "grants": {
           "ACC10": [
@@ -9178,7 +9178,7 @@
       "verified": false,
       "payload": {
         "sheet": "kt chi phi",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 58,
         "grants": {
           "ACC0": [
@@ -9500,7 +9500,7 @@
       "verified": false,
       "payload": {
         "sheet": "kt hang hoa",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 65,
         "grants": {
           "ACC0": [
@@ -9860,7 +9860,7 @@
       "verified": false,
       "payload": {
         "sheet": "quan ly min max hh",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 2,
         "grants": {
           "HT55": [
@@ -9893,7 +9893,7 @@
       "verified": false,
       "payload": {
         "sheet": "quan ly thue",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 3,
         "grants": {
           "BCAD31": [
@@ -9932,7 +9932,7 @@
       "verified": false,
       "payload": {
         "sheet": "thu kho",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 35,
         "grants": {
           "AD15": [
@@ -10133,7 +10133,7 @@
       "verified": false,
       "payload": {
         "sheet": "thu ngan online",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 2,
         "grants": {
           "BH11": [
@@ -10164,7 +10164,7 @@
       "verified": false,
       "payload": {
         "sheet": "thu ngan",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 54,
         "grants": {
           "AD10": [
@@ -10483,7 +10483,7 @@
       "verified": false,
       "payload": {
         "sheet": "thu ngan_no vat",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 44,
         "grants": {
           "AD10": [
@@ -10781,7 +10781,7 @@
       "verified": false,
       "payload": {
         "sheet": "thu ngan_view",
-        "baseRole": "viewer",
+        "baseRole": "staff",
         "functions": 48,
         "grants": {
           "AD10": [

@@ -1,3 +1,4 @@
+// [2026-12-26 04:05 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * [2026-12-23 12:30 AM Nguyễn Văn Thủy] BL-25 — bàn làm việc theo vai trên Workspace Framework của lõi (desks.ts) (đóng góp)
  *
@@ -12,7 +13,7 @@
  */
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, nguoiViTri, saleDoc, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, nguoiViTri, saleDoc, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx; let tenantId: string; let ownerId: string;
 const docs = async (branch: string, n: number, status = 'pending', createdBy = 'user:0') => {
@@ -23,6 +24,7 @@ const docs = async (branch: string, n: number, status = 'pending', createdBy = '
   }
 };
 const block = async (c: TestCtx, key: string) => {
+  await call(c, 'GET', '/api/v1/ban-lam-viec'); // bàn của vai trò nền (vitri-…) khai khi mở bàn làm việc
   const open = await call(c, 'GET', '/api/v1/workspace');
   const seat = open.body.data.current as string | null;
   return { open: open.body.data, read: seat ? await call(c, 'GET', `/api/v1/workspace/blocks/${key}?seat=${encodeURIComponent(seat)}`) : null };
@@ -48,30 +50,30 @@ describe('BL-25 — bàn làm việc theo vai trên khung lõi', () => {
   });
 
   it('kế toán gán ở CN01: chỉ đếm chứng từ CN01', async () => {
-    const kt = await nguoiViTri(ctx, 'vitri-kiem-soat-noi-bo');
+    const kt = await nguoiViTri(ctx, 'staff');
     const ktMe = await call(kt, 'GET', '/api/v1/auth/me');
     const { db } = await import('../src/db/client.js');
     const cn01 = (await sql<{ id: string }>`SELECT id::text FROM branches WHERE tenant_id = ${tenantId}::bigint AND code = 'CN01'`.execute(db)).rows[0]!.id;
-    const g = await call(ctx, 'POST', `/api/v1/users/${ktMe.body.data.id ?? ktMe.body.data.user?.id}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: cn01 }, reason: 'Kế toán chi nhánh 1', confirmPassword: 'Test@123' });
+    const g = await ganViTri(ctx, String(ktMe.body.data.id ?? ktMe.body.data.user?.id), VI_TRI.keToanTruong, { type: 'branch', id: cn01 }, { reason: 'Kế toán chi nhánh 1' });
     expect(g.status, JSON.stringify(g.body)).toBe(201);
     const { open, read } = await block(kt, 'kho-transfer-pending');
-    expect(open.desk, JSON.stringify(open.seats)).toMatchObject({ state: 'ok', key: 'ketoan.accountant' });
+    expect(open.desk, JSON.stringify(open.seats)).toMatchObject({ state: 'ok', key: 'ketoan.vai-vitri-ke-toan-truong' });
     expect(read!.body.data.figures[0].value).toBe('2');
     // API quyền: người quản trị hỏi về nhân viên, nhân viên tự hỏi — cùng một câu trả lời.
     const uid = String(ktMe.body.data.id ?? ktMe.body.data.user?.id);
     const ad = await call(ctx, 'GET', `/api/v1/permissions/access/${uid}`);
     expect(ad.status).toBe(200);
     // Như HT12: vai Kế toán, chi nhánh làm việc CN01 ⇒ một chi nhánh làm việc, vai trò + quyền cộng thêm tại đó.
-    expect(ad.body.data).toMatchObject({ userId: uid, primaryRole: 'viewer', wholeTenant: false });
-    expect(ad.body.data.branches).toEqual([expect.objectContaining({ code: 'CN01', roles: ['accountant'], extra: expect.arrayContaining(['kho:transfer-approve-issue']) })]);
-    expect(ad.body.data.assignments).toEqual(expect.arrayContaining([expect.objectContaining({ role: 'accountant', scope: expect.objectContaining({ type: 'branch', code: 'CN01', branchCodes: ['CN01'] }) })]));
+    expect(ad.body.data).toMatchObject({ userId: uid, primaryRole: 'staff', wholeTenant: false });
+    expect(ad.body.data.branches).toEqual([expect.objectContaining({ code: 'CN01', roles: ['Kế toán trưởng'], extra: expect.arrayContaining(['kho:transfer-approve-issue']) })]);
+    expect(ad.body.data.assignments).toEqual(expect.arrayContaining([expect.objectContaining({ label: 'Kế toán trưởng', scope: expect.objectContaining({ type: 'branch', code: 'CN01', branchCodes: ['CN01'] }) })]));
     const me = await call(kt, 'GET', '/api/v1/permissions/access');
     expect(me.body.data.branches).toEqual(ad.body.data.branches);
     expect((await call(kt, 'GET', `/api/v1/permissions/access/${ownerId}`)).status).toBe(403);
   });
 
   it('chưa được gán nơi: chưa có ghế, không nhận số của cả đơn vị', async () => {
-    const kt = await nguoiViTri(ctx, 'vitri-ke-toan-tong-hop');
+    const kt = await nguoiViTri(ctx, 'staff');
     const { open, read } = await block(kt, 'kho-transfer-pending');
     expect(open.current).toBeNull();
     expect(open.desk.state).toBe('no_seat');
@@ -96,10 +98,10 @@ describe('BL-25 — bàn làm việc theo vai trên khung lõi', () => {
     expect(a.body.data.people[0]).toMatchObject({ label: 'Lập', name: ownerName, source: 'document' });
     expect(a.body.data.waiting).toMatchObject({ permission: 'kho:transfer-approve-issue', branch: 'CN01' });
     const at01 = a.body.data.waiting.users.map((u: { via: string }) => u.via);
-    expect(at01).toEqual(expect.arrayContaining([expect.stringContaining('toàn đơn vị'), 'accountant']));
+    expect(at01).toEqual(expect.arrayContaining([expect.stringContaining('toàn đơn vị'), 'Kế toán trưởng'])); // vị trí nền hiện theo tên
     // Kế toán chỉ được gán ở CN01 ⇒ không nằm trong danh sách chờ của chứng từ CN02.
     const b = await call(ctx, 'GET', `/api/v1/documents/people?docRef=${encodeURIComponent(await ref('CN02'))}`);
-    expect(b.body.data.waiting.users.map((u: { via: string }) => u.via)).not.toContain('accountant');
+    expect(b.body.data.waiting.users.map((u: { via: string }) => u.via)).not.toContain('Kế toán trưởng');
     expect((await call(ctx, 'GET', '/api/v1/documents/people?docRef=kho.transfer:khong-co')).status).toBe(404);
   });
 
@@ -132,12 +134,12 @@ describe('BL-25 — W01 bàn làm việc, W05 mẫu bàn theo vai', () => {
     return (await sql<{ id: string }>`SELECT id::text FROM branches WHERE tenant_id = ${tenantId}::bigint AND code = ${code}`.execute(db)).rows[0]!.id;
   };
   const idOf = async (c: TestCtx) => { const m = await call(c, 'GET', '/api/v1/auth/me'); return String(m.body.data.id ?? m.body.data.user?.id); };
-  /** Người dùng nền `base`, được gán vai hệ thống `role` tại các chi nhánh `branches`. */
+  /** Người dùng nền `base` (staff hoặc vị trí), được giao vị trí `role` tại các chi nhánh `branches`. */
   const nguoi = async (base: string, role: string, branches: string[]) => {
     const u = await nguoiViTri(ctx, base);
     const uid = await idOf(u);
     for (const b of branches) {
-      const g = await call(ctx, 'POST', `/api/v1/users/${uid}/roles`, { role, scope: { type: 'branch', id: await branchId(b) }, reason: `Gán ${role} tại ${b}`, confirmPassword: 'Test@123' });
+      const g = await ganViTri(ctx, uid, role, { type: 'branch', id: await branchId(b) }, { reason: `Gán ${role} tại ${b}` });
       expect(g.status, JSON.stringify(g.body)).toBe(201);
     }
     return u;
@@ -150,14 +152,16 @@ describe('BL-25 — W01 bàn làm việc, W05 mẫu bàn theo vai', () => {
   const keys = (d: { desk: { blocks: { key: string }[] } }) => d.desk.blocks.map((b) => b.key);
 
   it('UAT64 số việc trên bàn bằng số việc ở Việc của tôi; việc của ghế khác có nút đổi ghế rồi mở', async () => {
+    // Vị trí nền chỉ giao tại chi nhánh (không vai hệ thống nền) ⇒ quyền chỉ có hiệu lực khi bật giới hạn theo chi nhánh.
+    expect((await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Quyền theo nơi làm việc' })).status).toBe(200);
     const { db } = await import('../src/db/client.js');
     // Hai phiếu chuyển kho đang đi đường: một tới CN01, một tới CN02 — việc "Nhận hàng" ở bên nhận.
     for (const [from, to] of [['CN02', 'CN01'], ['CN01', 'CN02']]) {
       await sql`INSERT INTO stock_transfer_docs (tenant_id, doc_no, doc_date, from_branch_code, to_branch_code, out_doc_key, in_doc_key)
         VALUES (${tenantId}::bigint, ${`CK-UAT64-${to}`}, CURRENT_DATE, ${from}, ${to}, ${`uat64:${to}:out`}, ${`uat64:${to}:in`})`.execute(db);
     }
-    // Hà giữ hai ghế: kế toán CN01 và kế toán CN02; đang ngồi ghế CN01.
-    const ha = await nguoi('accountant', 'accountant', ['CN01', 'CN02']);
+    // Hà giữ hai ghế: kế toán hàng hoá CN01 và CN02 (nhận hàng chuyển kho); đang ngồi ghế CN01.
+    const ha = await nguoi('staff', VI_TRI.keToanHangHoa, ['CN01', 'CN02']);
     const truoc = await ban(ha);
     const g01 = truoc.seats.find((s) => s.placeCode === 'CN01')!.id, g02 = truoc.seats.find((s) => s.placeCode === 'CN02')!.id;
     expect((await call(ha, 'POST', '/api/v1/workspace/switch', { seat: g01 })).status).toBe(200);
@@ -180,13 +184,15 @@ describe('BL-25 — W01 bàn làm việc, W05 mẫu bàn theo vai', () => {
   });
 
   it('UAT65 Mai thấy bốn số bằng đúng M01 lọc chi nhánh của Mai và biết còn bao nhiêu cửa hàng chưa gửi; Lan không thấy khối nào có tiền', async () => {
+    // Vị trí nền chỉ giao tại chi nhánh (không vai hệ thống nền) ⇒ quyền chỉ có hiệu lực khi bật giới hạn theo chi nhánh.
+    expect((await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'Quyền theo nơi làm việc' })).status).toBe(200);
     // Bán thu tiền mặt ở CN01 và CN02 trong tháng: số của Mai (kế toán CN01) chỉ gồm CN01.
     const hom = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
     for (const [b, so] of [['CN01', 'UAT65A'], ['CN02', 'UAT65B']]) {
       const r = await call(ctx, 'POST', '/api/v1/documents', saleDoc({ docKey: `pos:${b}:${so}`, docNo: so, branchCode: b, docDate: hom, invoice: { no: so, serial: 'C26TAA', form: '1', date: hom } }));
       expect(r.status, JSON.stringify(r.body)).toBeLessThan(300);
     }
-    const mai = await nguoi('viewer', 'accountant', ['CN01']);
+    const mai = await nguoi('staff', VI_TRI.keToanTongHop, ['CN01']);
     const dMai = await ban(mai);
     expect(keys(dMai)).toContain('scope-figures');
     const so = await call(mai, 'GET', '/api/v1/ban-lam-viec/so-pham-vi');
@@ -203,7 +209,7 @@ describe('BL-25 — W01 bàn làm việc, W05 mẫu bàn theo vai', () => {
     if (so.body.data.completeness.state === 'known') expect(typeof so.body.data.completeness.missingCount).toBe('number');
     else expect(so.body.data.completeness.note).toBeTruthy();
 
-    const lan = await nguoi('staff', 'staff', ['CN01']);
+    const lan = await nguoi('staff', VI_TRI.thuKho, ['CN01']);
     const dLan = await ban(lan);
     expect(dLan.desk.state).toBe('ok');
     expect(keys(dLan)).not.toContain('scope-figures');
@@ -260,7 +266,7 @@ describe('BL-25 — W01 bàn làm việc, W05 mẫu bàn theo vai', () => {
     expect(r.body.error.message).toContain('reports:read');
     // Không lưu gì: mẫu vẫn phiên bản cũ, thủ kho vẫn không có khối, không có thêm quyền.
     expect((await call(ktt, 'GET', '/api/v1/ban-lam-viec/mau?role=staff')).body.data.version).toBe(mau.body.data.version);
-    const lan = await nguoi('staff', 'staff', ['CN01']);
+    const lan = await nguoi('staff', VI_TRI.thuKho, ['CN01']);
     expect(keys(await ban(lan))).not.toContain('scope-figures');
     expect((await call(lan, 'GET', '/api/v1/ban-lam-viec/so-pham-vi')).status).toBe(403);
     // Người không có quyền cài đặt không sửa được mẫu.
@@ -268,7 +274,7 @@ describe('BL-25 — W01 bàn làm việc, W05 mẫu bàn theo vai', () => {
   });
 
   it('UAT79 không ẩn được Việc của tôi và Phiếu đang làm dở; khối khác ẩn được', async () => {
-    const kt = await nguoi('viewer', 'accountant', ['CN01']);
+    const kt = await nguoi('staff', VI_TRI.keToanTongHop, ['CN01']);
     for (const k of ['my-tasks', 'my-drafts']) {
       const r = await call(kt, 'PUT', '/api/v1/ban-lam-viec/an', { hidden: [k] });
       expect(r.status, k).toBe(400);
@@ -284,7 +290,7 @@ describe('BL-25 — W01 bàn làm việc, W05 mẫu bàn theo vai', () => {
     expect(sau.hidden).toEqual(['scope-figures']);
     // Mẫu chung không cho bỏ khối bắt buộc.
     const ktt = await nguoiViTri(ctx, 'vitri-ke-toan-truong');
-    const bo = await call(ktt, 'PUT', '/api/v1/ban-lam-viec/mau', { role: 'accountant', blocks: ['my-drafts'], reason: 'Thử bỏ khối bắt buộc' });
+    const bo = await call(ktt, 'PUT', '/api/v1/ban-lam-viec/mau', { role: 'staff', blocks: ['my-drafts'], reason: 'Thử bỏ khối bắt buộc' });
     expect(bo.status).toBe(400);
   });
 });

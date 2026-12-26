@@ -1,4 +1,5 @@
 // [2026-12-15 12:03 AM Võ Hoàng] NGHIEM-THU — NT-BH-124: Báo cáo hàng không xuất VAT — US-HANG0-02 AC1–AC5, US-HANG0-06 AC1–AC5, US-HANG0-05 AC1–AC4 (đóng góp)
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Dữ liệu mẫu kỳ 11/2026, chi nhánh CN01, đủ cả dạng cũ (dòng `z: true`, phiếu số đuôi "Z", `extra.zLines` của đơn máy bán) lẫn dạng mới
  * (`xuatVat: false`):
@@ -17,7 +18,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, saleDoc, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, saleDoc, setupTenant, type TestCtx, VI_TRI } from './helpers.js';
 import { MSG_KHONG_DU_LIEU, MSG_TU_NGAY_LON_HON, khongXuatVat, macDinhKy, quyVeNhoNhat, tongHop } from '../src/phan-he/thue/bao-cao-khong-xuat-vat.js';
 
 const URL = '/api/v1/reports/khong-xuat-vat';
@@ -101,8 +102,8 @@ describe('NT-BH-124 — Báo cáo hàng không xuất VAT (US-HANG0-02, 05, 06)'
 
     // Người chỉ được phân quyền chi nhánh CN01 (US-HANG0-06 AC5).
     const u = (await call(ctx, 'POST', '/api/v1/users', { email: 'kt-cn01@nt124.local', fullName: 'KT CN01', role: 'staff', password: 'Nt124@12345' })).body.data;
-    const role = (await call(ctx, 'POST', '/api/v1/roles', { code: 'kt_cn01', label: 'KT CN01', kind: 'job', baseRole: 'staff', reason: 'NT-BH-124' })).body.data;
-    expect((await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: role.id, reason: 'NT-BH-124', scopeType: 'branch', scopeId: bid.CN01 })).status).toBeLessThan(300);
+    //   Vị trí chỉ xem (Kiểm soát nội bộ) giao tại CN01.
+    expect((await ganViTri(ctx, String(u.id), VI_TRI.kiemSoat, { type: 'branch', id: bid.CN01 })).status).toBeLessThan(300);
     expect((await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'NT-BH-124' })).status).toBeLessThan(300);
     tokCn01 = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'kt-cn01@nt124.local', password: 'Nt124@12345' } })).json().data.token;
     // Một chứng từ không xuất VAT ở CN02 — người CN01 không được thấy.

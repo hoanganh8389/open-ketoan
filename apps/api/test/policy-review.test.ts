@@ -1,4 +1,5 @@
 // [2026-11-08 09:40 PM Johnny Chu - Chu Hoàng Anh] PHASE-031 — W2c (S031-22, chữ chốt PHASE-031 · 00 §10): hàng việc "Chờ kế toán xem" + Đánh dấu đã xem
+// [2026-12-26 05:05 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Nhánh policy_review của bizcity_read.document_queue (migration 0084) và action core.queue.policy-review.ack.
  *   T031-Q-1  sự việc đã ghi sổ có phát hiện chính sách hiện ở hàng việc (cờ policy); pending chỉ một dòng; không phát hiện / đã huỷ thì không
@@ -11,7 +12,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, saleDoc, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, saleDoc, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx, other: TestCtx, viewer: TestCtx;
 let tenantId = '', otherId = '', posted = '', none = '', foreign = '';
@@ -34,6 +35,8 @@ beforeAll(async () => {
   otherId = (await db.selectFrom('tenants').select('id').where('code', '=', other.tenantCode).executeTakeFirstOrThrow()).id;
   const made = await call(ctx, 'POST', '/api/v1/users', { email: 'xem@polreview.local', fullName: 'xem', role: 'staff', password: 'Pass@12345' });
   expect(made.status, JSON.stringify(made.body)).toBe(201);
+  // Người xem: vị trí nền Kiểm soát nội bộ — có documents:read, không có documents:write.
+  expect((await ganViTri(ctx, String(made.body.data.id), VI_TRI.kiemSoat)).status).toBeLessThan(300);
   const l = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'xem@polreview.local', password: 'Pass@12345' } });
   viewer = { ...ctx, token: l.json().data.token };
 

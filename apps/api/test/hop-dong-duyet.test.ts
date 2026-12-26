@@ -1,4 +1,5 @@
 // [2026-11-29 07:00 PM Nguyễn Văn Thủy] HD — GĐ3 tài liệu 30: vòng đời và duyệt hợp đồng (đóng góp)
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Nháp → Gửi duyệt → (Từ chối có lý do → Nháp) → Gửi lại → Duyệt → Đang hiệu lực; Huỷ (nháp / chờ duyệt) có lý do.
  * Lệch chuẩn: kế toán thường không đặt thẳng "Đang hiệu lực", không tự duyệt hợp đồng mình gửi, không duyệt (thiếu quyền);
@@ -6,21 +7,28 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeDb } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
 let ktToken = '';
 let kttToken = '';
 let xemToken = '';
 const as = (token: string, method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknown) => ctx.app.inject({ method, url, payload: payload as never, headers: { authorization: `Bearer ${token}` } }).then((r) => ({ status: r.statusCode, body: r.json() }));
+/** Thành viên (staff) được giao các vị trí ở toàn đơn vị; [] = chưa giao vị trí nào. */
+const taoNguoi = async (email: string, fullName: string, password: string, viTri: string[]) => {
+  const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName, role: 'staff', password });
+  expect(u.status, JSON.stringify(u.body)).toBeLessThan(300);
+  for (const v of viTri) { const g = await ganViTri(ctx, String(u.body.data.id), v); expect(g.status, JSON.stringify(g.body)).toBeLessThan(300); }
+};
 const login = async (email: string, password: string) => (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password } })).json().data.token as string;
 
 beforeAll(async () => {
   ctx = await setupTenant();
   await call(ctx, 'PUT', '/api/v1/partners/NCC-DUYET', { name: 'NCC duyệt', isSupplier: true });
-  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'kt-hd@ketoan.local', fullName: 'Kế toán HĐ', role: 'staff', password: 'KeToan@123' })).status).toBeLessThan(300);
-  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ktt-hd@ketoan.local', fullName: 'Kế toán trưởng HĐ', role: 'staff', password: 'KeToan@123' })).status).toBeLessThan(300);
-  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'xem-hd@ketoan.local', fullName: 'Người xem HĐ', role: 'staff', password: 'Xem@12345' })).status).toBeLessThan(300);
+  // Người lập hợp đồng: Bộ phận Mua hàng (mua-hang:contract-update, không duyệt). KTT duyệt; ca "KTT tự gửi" cần KTT kiêm lập.
+  await taoNguoi('kt-hd@ketoan.local', 'Kế toán HĐ', 'KeToan@123', [VI_TRI.muaHang]);
+  await taoNguoi('ktt-hd@ketoan.local', 'Kế toán trưởng HĐ', 'KeToan@123', [VI_TRI.keToanTruong, VI_TRI.muaHang]);
+  await taoNguoi('xem-hd@ketoan.local', 'Người xem HĐ', 'Xem@12345', []);
   xemToken = await login('xem-hd@ketoan.local', 'Xem@12345');
   ktToken = await login('kt-hd@ketoan.local', 'KeToan@123');
   kttToken = await login('ktt-hd@ketoan.local', 'KeToan@123');
@@ -44,9 +52,9 @@ describe('Vòng đời hợp đồng', () => {
     expect((await trangThai('HD-D-01')).status).toBe('pending');
     const sua = await as(ktToken, 'PUT', '/api/v1/purchase/contracts', { code: 'HD-D-01', contract: hd({ note: 'sửa khi chờ' }) });
     expect(sua.status).toBe(409);
+    // Người lập (Bộ phận Mua hàng) không có quyền duyệt → 403; luật "không tự duyệt" thử ở ca kế toán trưởng tự gửi bên dưới
     const tuDuyet = await as(ktToken, 'POST', '/api/v1/purchase/contracts/approve', { code: 'HD-D-01' });
-    expect(tuDuyet.status).toBe(400);
-    expect(JSON.stringify(tuDuyet.body)).toContain('Không tự duyệt');
+    expect(tuDuyet.status).toBe(403);
     expect((await as(xemToken, 'POST', '/api/v1/purchase/contracts/approve', { code: 'HD-D-01' })).status).toBe(403);
   });
 

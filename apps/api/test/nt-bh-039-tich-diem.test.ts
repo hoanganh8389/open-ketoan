@@ -1,4 +1,5 @@
 // [2026-11-25 09:30 PM Võ Hoàng] NGHIEM-THU — test tích hợp phiếu NT-BH-039: khai chính sách tích điểm ở kế toán, điều chỉnh điểm tay có duyệt (đóng góp)
+// [2026-12-26 04:04 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * NT-BH-039 — chính sách tích điểm khai và duyệt ở open-ketoan (module loyalty): nháp theo cửa hàng ("Sửa từ bản hiện hành") → gửi duyệt → người
  * khác có quyền duyệt = phát hành (dòng programs mới, phiên bản = băm nội dung); áp nhiều cửa hàng một lần; website đẩy bản cũ hơn bị từ chối;
@@ -15,7 +16,7 @@ import { dispatchOnce } from '@bizcity/platform/core/events';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call as callCtx, setupTenant, type TestCtx } from './helpers.js';
+import { call as callCtx, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 import { khaiGia, nhapTon } from './pos-nhap-ton.js';
 
 const POS = fileURLToPath(new URL('../../../modules/pos/', import.meta.url));
@@ -81,10 +82,11 @@ describe.skipIf(!HAS)('NT-BH-039 — khai chính sách tích điểm ở kế to
     return r.json().data.items;
   };
   const userIds: Record<string, string> = {};
-  const login = async (email: string, fullName: string, role: string) => {
-    const u = await callCtx(owner, 'POST', '/api/v1/users', { email, fullName, role, password: 'Pass@12345' });
+  const login = async (email: string, fullName: string, ...viTri: string[]) => {
+    const u = await callCtx(owner, 'POST', '/api/v1/users', { email, fullName, role: 'staff', password: 'Pass@12345' });
     expect(u.status).toBe(201);
     userIds[email] = String(u.body.data.id);
+    for (const v of viTri) expect((await ganViTri(owner, userIds[email]!, v)).status).toBeLessThan(300);
     const r = await owner.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: owner.tenantCode, email, password: 'Pass@12345' } });
     return { ...owner, token: r.json().data.token as string };
   };
@@ -96,8 +98,8 @@ describe.skipIf(!HAS)('NT-BH-039 — khai chính sách tích điểm ở kế to
     await runModuleMigrations('loyalty', path.join(LOY, 'migrations'), { reads: ['bizcity_read.partners', 'bizcity_read.branches', 'bizcity_read.products'] });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nt-bh-039', trx as never); });
     app = await buildApp();
-    A = await login('ketoan039@ketoan.local', 'Kế toán A', 'accountant');
-    B = await login('ktt039@ketoan.local', 'Kế toán trưởng B', 'chief_accountant');
+    A = await login('ketoan039@ketoan.local', 'Kế toán A', VI_TRI.keToanTongHop);
+    B = await login('ktt039@ketoan.local', 'Kế toán trưởng B', VI_TRI.gdcn, 'vitri-marketing') // duyệt (GĐ chi nhánh) + lập / sửa chính sách điểm (Marketing);
     expect((await callCtx(owner, 'POST', '/api/v1/branches', { code: 'CN02', name: 'Cửa hàng 02' })).status).toBeLessThan(300);
     const put = await callCtx(owner, 'PUT', '/api/v1/products', { products: [
       { sku: SKU, name: 'Sữa bột Biomil Plus 1 400g', unit: 'Lon', taxOutCode: 'R08' }, { sku: GIFT, name: 'Bình sữa', unit: 'Cái', taxOutCode: 'R08' },
@@ -131,7 +133,8 @@ describe.skipIf(!HAS)('NT-BH-039 — khai chính sách tích điểm ở kế to
     // Quản trị (HT12) lập vai trò "Kế toán điểm" Cho quyền lập / sửa chính sách + lập điều chỉnh, gán cho A.
     const role = await callCtx(owner, 'POST', '/api/v1/roles', { code: 'ke_toan_diem', label: 'Kế toán điểm thành viên', kind: 'privilege', reason: 'NT-BH-039 ca 1' });
     expect(role.status, JSON.stringify(role.body)).toBe(201);
-    for (const permission of ['loyalty:policy-create', 'loyalty:policy-update', 'loyalty:adjustment-create']) {
+    // + loyalty:read: vị trí nền Kế toán tổng hợp không có quyền xem điểm (trước đây vai kế toán cũ có sẵn).
+    for (const permission of ['loyalty:read', 'loyalty:policy-create', 'loyalty:policy-update', 'loyalty:adjustment-create']) {
       const r = await callCtx(owner, 'POST', `/api/v1/roles/${role.body.data.id}/rules`, { permission, effect: 'allow', reason: 'NT-BH-039 ca 1' });
       expect(r.status, JSON.stringify(r.body)).toBe(201);
     }

@@ -1,11 +1,12 @@
 // [2026-12-23 10:52 PM Võ Hoàng] H2 — phía máy chủ của kiểm thật H2-1 + H2-2: lệnh ghi đã tới máy chủ thì tra bằng khoá cũ (phát lại, không ghi hai lần), đổi vai thì vé cũ bị từ chối (WS-HK-02) (đóng góp)
+// [2026-12-26 04:33 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Trình duyệt huỷ một lệnh ghi khi đổi người / chi nhánh / ghế (H2-2) chỉ là huỷ PHÍA MẠNG: máy chủ đã nhận thì vẫn ghi. Các ca dưới chốt
  * điều app dựa vào khi tra kết quả: cùng `Idempotency-Key` + cùng thân ⇒ máy chủ phát lại kết quả đã lưu, không ghi lần hai — kể cả khi
  * lần tra mang chi nhánh đang làm khác. Bấm thật trên trình duyệt: `docs/dac-ta-nghiep-vu/khong-gian-lam-viec/bang-chung/kiem-h2-phien-that.mjs`.
  */
 import { describe, expect, it } from 'vitest';
-import { call, nguoiViTri, setupTenant } from './helpers.js';
+import { call, ganViTri, nguoiViTri, setupTenant, VI_TRI } from './helpers.js';
 
 const khach = (code: string) => ({ code, name: `Khách ${code}`, kind: 'customer' });
 const demKhach = async (ctx: Awaited<ReturnType<typeof setupTenant>>, code: string) =>
@@ -42,13 +43,14 @@ describe('H2-E2E-04 — lệnh ghi đang bay khi đổi ngữ cảnh: tra kết 
 });
 
 describe('WS-HK-02 / H2-E2E-08 — quyền bị thu hồi khi màn đang mở', () => {
-  it('đổi vai chính về chỉ xem ⇒ lệnh ghi kế tiếp bằng vé đang cầm bị từ chối, không ghi', async () => {
+  it('thu hồi vị trí (còn thành viên chỉ xem) ⇒ lệnh ghi kế tiếp bằng vé đang cầm bị từ chối, không ghi', async () => {
     const ctx = await setupTenant();
-    const kt = await nguoiViTri(ctx, 'vitri-ke-toan-truong', 'kt-h2@ketoan.local');
+    const kt = await nguoiViTri(ctx, 'staff', 'kt-h2@ketoan.local');
+    const gan = await ganViTri(ctx, kt.userId, VI_TRI.keToanTruong);
+    expect(gan.status, JSON.stringify(gan.body)).toBeLessThan(300);
     expect((await call(kt, 'POST', '/api/v1/partners', khach('KHTRUOC'))).status).toBe(201);
-    const ds = await call<{ data: { id: string; email: string }[] }>(ctx, 'GET', '/api/v1/users');
-    const id = ds.body.data.find((u) => u.email === 'kt-h2@ketoan.local')!.id;
-    expect((await call(ctx, 'PATCH', `/api/v1/users/${id}`, { role: 'viewer' })).status).toBeLessThan(300);
+    const thu = await call(ctx, 'POST', `/api/v1/users/${kt.userId}/roles/${gan.body.data.id}/revoke`, { reason: 'Thôi giữ vị trí (test)' });
+    expect(thu.status, JSON.stringify(thu.body)).toBeLessThan(300);
     const sau = await call(kt, 'POST', '/api/v1/partners', khach('KHSAU'));
     expect([401, 403]).toContain(sau.status);
     expect(await demKhach(ctx, 'KHSAU')).toBe(0);

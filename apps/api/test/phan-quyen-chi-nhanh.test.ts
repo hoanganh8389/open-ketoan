@@ -1,9 +1,10 @@
 // [2026-11-13 06:30 PM kiennt] PHAN-QUYEN — bản thử: quyền theo chi nhánh × màn × thao tác (đóng góp)
+// [2026-12-26 04:38 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Vai trò gán tại chi nhánh chỉ có hiệu lực ở chi nhánh đó; người có lần gán theo chi nhánh chỉ làm việc ở các chi nhánh đó.
- * Số liệu: CN01, CN02, CN03. "nv" vai trò chính Người xem;
- *   - tại CN01: vai trò đơn vị "Lập kiểm kê" (Cho kho:stock-count-create, kho:stock-count-update)
- *   - tại CN02: Kế toán (đủ quyền).
+ * Số liệu: CN01, CN02, CN03. "nv" nhân viên (staff) chưa giao vị trí toàn đơn vị;
+ *   - tại CN01: vai trò đơn vị "Lập kiểm kê" (Cho kho:stock-count-read, kho:stock-count-create, kho:stock-count-update)
+ *   - tại CN02: vị trí Kế toán tổng hợp + Kế toán hàng hoá.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { call, setupTenant, type TestCtx } from './helpers.js';
@@ -36,9 +37,11 @@ describe('Chưa gán theo chi nhánh', () => {
 describe('Gán vai trò tại chi nhánh', () => {
   beforeAll(async () => {
     const r = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'lap_kk', label: 'Lập kiểm kê', kind: 'job', baseRole: 'staff', reason: 'Vai trò thử' }));
-    for (const p of ['kho:stock-count-create', 'kho:stock-count-update']) ok(await call(ctx, 'POST', `/api/v1/roles/${r.id}/rules`, { permission: p, effect: 'allow', reason: 'Luật thử' }));
+    // Có thêm quyền xem kiểm kê: nhân viên (staff) không còn quyền xem mặc định như Người xem cũ; header ngoài phạm vi khi đọc → đọc theo CN01.
+    for (const p of ['kho:stock-count-read', 'kho:stock-count-create', 'kho:stock-count-update']) ok(await call(ctx, 'POST', `/api/v1/roles/${r.id}/rules`, { permission: p, effect: 'allow', reason: 'Luật thử' }));
     ok(await call(ctx, 'POST', `/api/v1/users/${nv}/roles`, { tenantRoleId: r.id, scopeType: 'branch', scopeId: bid.CN01, reason: 'Gán tại CN01' }));
-    ok(await call(ctx, 'POST', `/api/v1/users/${nv}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: bid.CN02 }, reason: 'Gán tại CN02' }));
+    // Kế toán tại CN02: kế toán tổng hợp (documents:write) + kế toán hàng hoá (kiểm kê, ghi nhận, chuyển kho).
+    for (const role of ['vitri-ke-toan-tong-hop', 'vitri-ke-toan-hang-hoa-nhap-xuat']) ok(await call(ctx, 'POST', `/api/v1/users/${nv}/roles`, { role, scope: { type: 'branch', id: bid.CN02 }, reason: 'Gán tại CN02', confirmPassword: 'Test@123' }));
   });
 
   // [2026-11-14 09:30 PM kiennt] NT-HT-003 — công tắc đơn vị mặc định tắt: đã gán tại chi nhánh vẫn như cũ cho tới khi bật (đóng góp)
@@ -100,7 +103,7 @@ describe('Chủ đơn vị gán thêm ở HT12', () => {
     chu = String(u.id);
     // Gán Chủ đơn vị là quyền rủi ro cao: người gán (tester@ketoan.local) nhập lại mật khẩu
     ok(await call(ctx, 'POST', `/api/v1/users/${chu}/roles`, { role: 'owner', reason: 'Gán thêm Chủ đơn vị', confirmPassword: 'Test@123' }));
-    ok(await call(ctx, 'POST', `/api/v1/users/${chu}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: bid.CN01 }, reason: 'Gán tại CN01' }));
+    ok(await call(ctx, 'POST', `/api/v1/users/${chu}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: bid.CN01 }, reason: 'Gán tại CN01', confirmPassword: 'Test@123' }));
     tokChu = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'chu-them@pqcn.local', password: 'Pqcn@12345' } })).json().data.token;
   });
 

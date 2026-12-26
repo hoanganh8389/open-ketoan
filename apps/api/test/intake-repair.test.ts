@@ -1,3 +1,4 @@
+// [2026-12-26 04:08 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Sửa tại bể (PHASE-021 W3, PHASES 2.19; ADR-0014 D4, D5; RULE-INTAKE-7/8/9):
  *   T021-6  sửa tại bể → nộp lại → 'resubmitted'; payload_raw không đổi; sự việc có extra.intake.patched = true
@@ -8,11 +9,11 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../src/db/client.js';
-import { call, saleDoc, setupTenant, type TestCtx } from './helpers.js';
+import { call, saleDoc, setupTenant, type TestCtx, ganViTri, VI_TRI } from './helpers.js';
 
 let ctx: TestCtx;
 let tenantId = '';
-let ktv = ''; // token kế toán viên (accountant: không documents:edit-all, không trong accept_roles mặc định)
+let ktv = ''; // token kế toán viên (vị trí Kế toán tổng hợp: không documents:edit-all, không trong accept_roles mặc định)
 let k = 0;
 const idem = () => ({ 'idempotency-key': `rp-${Date.now()}-${(k += 1)}` });
 const as = (token: string) => ({ authorization: `Bearer ${token}`, ...idem() });
@@ -31,7 +32,9 @@ async function reject(over: Record<string, unknown>, token = ctx.token): Promise
 beforeAll(async () => {
   ctx = await setupTenant();
   tenantId = (await db.selectFrom('tenants').select('id').where('code', '=', ctx.tenantCode).executeTakeFirstOrThrow()).id;
-  expect((await call(ctx, 'POST', '/api/v1/users', { email: 'ktv-be@ketoan.local', fullName: 'Kế toán viên bể', role: 'staff', password: 'Ktv@12345' })).status).toBe(201);
+  const u = await call(ctx, 'POST', '/api/v1/users', { email: 'ktv-be@ketoan.local', fullName: 'Kế toán viên bể', role: 'staff', password: 'Ktv@12345' });
+  expect(u.status).toBe(201);
+  expect((await ganViTri(ctx, String(u.body.data.id), VI_TRI.keToanTongHop)).status).toBeLessThan(300);
   ktv = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'ktv-be@ketoan.local', password: 'Ktv@12345' } })).json().data.token;
 });
 afterAll(async () => {

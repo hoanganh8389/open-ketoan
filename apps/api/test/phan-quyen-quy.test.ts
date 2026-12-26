@@ -1,6 +1,7 @@
 // [2026-11-13 07:30 PM kiennt] PHAN-QUYEN — bản thử: phân hệ Quỹ đăng ký màn phiếu thu / chi / báo có / báo nợ; lệnh của lõi gác theo loại phiếu (đóng góp)
+// [2026-12-26 04:03 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx, permissionCatalog } from './helpers.js';
+import { call, setupTenant, type TestCtx, permissionCatalog, ganViTri, VI_TRI } from './helpers.js';
 
 let ctx: TestCtx;
 const tokens: Record<string, string> = {};
@@ -10,27 +11,28 @@ const phieu = (docType: string, debit: string, credit: string) => ({ docType, br
 const thu = () => phieu('receipt', '1111', '5158');
 const chi = () => phieu('payment', '64211', '1111');
 
-async function user(key: string, role: string) {
+async function user(key: string, viTri: string) {
   const email = `${key}@pqquy.local`;
-  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: key, role, password: 'Pqquy@12345' }));
+  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: key, role: 'staff', password: 'Pqquy@12345' }));
+  if (viTri !== 'staff') ok(await ganViTri(ctx, String(u.id), viTri));
   tokens[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pqquy@12345' } })).json().data.token;
   return String(u.id);
 }
 async function role(code: string, kind: 'job' | 'restriction', rules: [string, 'allow' | 'deny'][], baseRole?: string) {
   const r = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code, label: code, kind, ...(baseRole ? { baseRole } : {}), reason: 'Vai trò thử Quỹ' }));
-  for (const [permission, effect] of rules) ok(await call(ctx, 'POST', `/api/v1/roles/${r.id}/rules`, { permission, effect, reason: 'Luật thử Quỹ' }));
+  for (const [permission, effect] of rules) ok(await call(ctx, 'POST', `/api/v1/roles/${r.id}/rules`, { permission, effect, reason: 'Luật thử Quỹ', confirmPassword: 'Test@123' }));
   return r.id;
 }
 
 beforeAll(async () => {
   ctx = await setupTenant();
-  await user('ketoan', 'accountant');
-  const thuQuy = await user('thuquy', 'viewer');
-  const han = await user('khongchi', 'accountant');
-  // Thủ quỹ: Người xem + chỉ Cho lập documents:write? Không — chỉ Cho lập / sửa phiếu thu (quyền chi tiết); lõi vẫn đòi documents:write ở lệnh → Cho thêm documents:write rồi Cấm các loại phiếu khác
-  const r1 = await role('thu_quy', 'job', [['documents:write', 'allow']], 'viewer');
+  await user('ketoan', VI_TRI.keToanTongHop);
+  const thuQuy = await user('thuquy', 'staff');
+  const han = await user('khongchi', VI_TRI.keToanTongHop);
+  // Thủ quỹ: Nhân viên + chỉ Cho lập documents:write? Không — chỉ Cho lập / sửa phiếu thu (quyền chi tiết); lõi vẫn đòi documents:write ở lệnh → Cho thêm documents:write rồi Cấm các loại phiếu khác
+  const r1 = await role('thu_quy', 'job', [['documents:write', 'allow'], ['documents:read', 'allow']], 'staff'); // nền staff không có documents:read (vai Người xem cũ có sẵn)
   const r2 = await role('chi_thu', 'restriction', [['quy:payment-voucher-create', 'deny'], ['quy:bank-debit-create', 'deny'], ['quy:bank-credit-create', 'deny']]);
-  for (const r of [r1, r2]) ok(await call(ctx, 'POST', `/api/v1/users/${thuQuy}/roles`, { tenantRoleId: r, reason: 'Gán thử' }));
+  for (const r of [r1, r2]) ok(await call(ctx, 'POST', `/api/v1/users/${thuQuy}/roles`, { tenantRoleId: r, reason: 'Gán thử', confirmPassword: 'Test@123' }));
   const r3 = await role('khong_chi', 'restriction', [['quy:payment-voucher-create', 'deny'], ['quy:receipt-voucher-cancel', 'deny']]);
   ok(await call(ctx, 'POST', `/api/v1/users/${han}/roles`, { tenantRoleId: r3, reason: 'Gán thử' }));
 });
@@ -63,7 +65,7 @@ describe('Quỹ — gác lệnh của lõi theo loại phiếu', () => {
     expect(huy.status).toBe(403);
   });
 
-  it('xem danh sách theo loại phiếu: Người xem xem được (documents:read kéo theo)', async () => {
+  it('xem danh sách theo loại phiếu: thủ quỹ xem được (Cho documents:read)', async () => {
     ok(await as('thuquy', 'GET', '/api/v1/documents', undefined, '?docType=payment'));
   });
 });

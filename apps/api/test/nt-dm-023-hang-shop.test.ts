@@ -1,3 +1,4 @@
+// [2026-12-26 05:15 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * [2026-12-11 08:00 AM kiennt] NT-DM-023 — hạng shop tự khai, trọng số phân bổ; chọn hạng cho đơn vị loại Cửa hàng; không hạng = trọng số 1;
  * báo cáo shop theo hạng; chỉ kế toán trưởng (docs/nghiem-thu/danh-muc/NT-DM-023-hang-shop-he-so-chi-phi.md) (đóng góp)
@@ -94,7 +95,7 @@ describe('NT-DM-023 hạng shop và trọng số phân bổ', () => {
   });
 
   it('chỉ kế toán trưởng: kế toán thường không xem, không sửa được; vẫn xem được hạng ở Cơ cấu tổ chức', async () => {
-    const kt = await nguoiViTri(ctx, 'vitri-ke-toan-tong-hop');
+    const kt = await nguoiViTri(ctx, 'vitri-ke-toan-cong-no'); // kế toán thường (vị trí không giữ ke-toan:store-tier-*; KTTH nền có quyền này)
     expect((await call(kt, 'GET', '/api/v1/hang-shop')).status).toBe(403);
     expect((await call(kt, 'PUT', '/api/v1/hang-shop/MOI', { name: 'Mới', weight: 1 })).status).toBe(403);
     expect((await call(kt, 'POST', '/api/v1/hang-shop/gan', { codes: ['BAC-08'], tierCode: 'PLUS' })).status).toBe(403);

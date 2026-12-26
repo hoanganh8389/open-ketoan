@@ -4,6 +4,7 @@
  * Lý do và cơ quan nhận khai trong test (module không viết số tài khoản; số tài khoản ở đây là cấu hình của đơn vị thử).
  */
 // [2026-12-17 03:07 PM khanhtd] PHASE-044 — G12 / NT-NS-006: test trợ cấp BHXH trả thay — nhập, chặn, ghi sổ cùng bảng lương, bỏ ghi sổ (đóng góp)
+// [2026-12-26 04:01 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +15,7 @@ import { sql } from 'kysely';
 import { buildApp } from '../src/app.js';
 import { syncBundled } from '../src/core/module-lifecycle.js';
 import { db } from '../src/db/client.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 const DIR = fileURLToPath(new URL('../../../modules/nhan-su/', import.meta.url));
 const HAS = existsSync(path.join(DIR, 'bizcity.module.json'));
@@ -42,6 +43,7 @@ describe.skipIf(!HAS)('PHASE-044 G12 — trợ cấp BHXH trả thay lương', (
   let kt: TestCtx; // kế toán lương
   let ktt: TestCtx; // kế toán trưởng
   let xem: TestCtx; // chỉ xem
+  let xemLuong: TestCtx; // xem bảng lương, không có quyền xem lương nhóm bảo mật
   let app: FastifyInstance;
   let tenantId: string;
   let k = 0;
@@ -67,9 +69,10 @@ describe.skipIf(!HAS)('PHASE-044 G12 — trợ cấp BHXH trả thay lương', (
       .reduce((a, r) => a + Math.round(Number(r.debit) * 100) - Math.round(Number(r.credit) * 100), 0) / 100;
   }
 
-  async function user(email: string, role: string): Promise<TestCtx> {
-    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role, password: 'Pass@12345' });
+  async function user(email: string, viTri: string): Promise<TestCtx> {
+    const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role: 'staff', password: 'Pass@12345' });
     expect(u.status, JSON.stringify(u.body)).toBe(201);
+    if (viTri !== 'staff') { const g = await ganViTri(ctx, String(u.body.data.id), viTri); expect(g.status, JSON.stringify(g.body)).toBeLessThan(300); }
     const login = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email, password: 'Pass@12345', tenantCode: ctx.tenantCode } });
     expect(login.statusCode, login.body.slice(0, 300)).toBe(200);
     return { ...ctx, token: login.json().data.accessToken ?? login.json().data.token };
@@ -92,9 +95,17 @@ describe.skipIf(!HAS)('PHASE-044 G12 — trợ cấp BHXH trả thay lương', (
     await runModuleMigrations('nhan-su', path.join(DIR, 'migrations'), { reads: READS });
     await db.transaction().execute(async (trx) => { await sql`SET LOCAL ROLE NONE`.execute(trx); await syncBundled('test:nhan-su-g12', trx as never); });
     app = await buildApp();
-    kt = await user('kt-g12@ketoan.local', 'accountant');
-    ktt = await user('ktt-g12@ketoan.local', 'chief_accountant');
-    xem = await user('xem-g12@ketoan.local', 'viewer');
+    kt = await user('kt-g12@ketoan.local', VI_TRI.keToanLuong);
+    ktt = await user('ktt-g12@ketoan.local', VI_TRI.keToanTruong);
+    xem = await user('xem-g12@ketoan.local', 'staff');
+    // Vị trí nền nào xem bảng lương cũng có quyền xem lương bảo mật → vai trò tự tạo chỉ Cho xem bảng lương
+    const xl = await call(ctx, 'POST', '/api/v1/users', { email: 'xl-g12@ketoan.local', fullName: 'Xem bảng lương', role: 'staff', password: 'Pass@12345' });
+    const vt = await call({ ...ctx, app }, 'POST', '/api/v1/roles', { code: 'xem_bang_luong', label: 'Xem bảng lương', kind: 'job', baseRole: 'staff', reason: 'Thử ẩn lương bảo mật' });
+    expect(vt.status, JSON.stringify(vt.body)).toBeLessThan(300);
+    expect((await call({ ...ctx, app }, 'POST', `/api/v1/roles/${vt.body.data.id}/rules`, { permission: 'nhan-su:payroll-read', effect: 'allow', reason: 'Thử ẩn lương bảo mật', confirmPassword: 'Test@123' })).status).toBeLessThan(300);
+    expect((await call({ ...ctx, app }, 'POST', `/api/v1/users/${xl.body.data.id}/roles`, { tenantRoleId: vt.body.data.id, reason: 'Thử ẩn lương bảo mật', confirmPassword: 'Test@123' })).status).toBeLessThan(300);
+    const lg = await app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { email: 'xl-g12@ketoan.local', password: 'Pass@12345', tenantCode: ctx.tenantCode } });
+    xemLuong = { ...ctx, token: lg.json().data.token };
     for (const code of Object.values(REMIT)) {
       await db.insertInto('partners').values({ tenant_id: tenantId, code, name: `Cơ quan thử ${code}`, kind: 'other' } as never).execute();
     }
@@ -159,7 +170,7 @@ describe.skipIf(!HAS)('PHASE-044 G12 — trợ cấp BHXH trả thay lương', (
     expect((await reload()).benefits).toEqual([slip]);
     const cur = ok(await req(ctx, 'GET', `${M}/nhan-vien/${ids.NV301}`));
     const secret = ok(await req(ctx, 'POST', `${M}/nhan-vien`, { ...cur, confidential: true })).employee;
-    expect(ok(await req(kt, 'GET', `${M}/bang-luong/${run.id}`)).benefits).toEqual([]);
+    expect(ok(await req(xemLuong, 'GET', `${M}/bang-luong/${run.id}`)).benefits).toEqual([]);
     expect((await reload()).benefits).toEqual([slip]);
     ok(await req(ctx, 'POST', `${M}/nhan-vien`, { ...secret, confidential: false }));
   });

@@ -1,3 +1,4 @@
+// [2026-12-26 04:08 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Phiên đăng nhập thu hồi được (core/security/session-state.ts): đổi mật khẩu → máy khác bị đăng xuất, máy đang đổi nhận vé mới;
  * "Đăng xuất các thiết bị khác"; quản trị đặt lại mật khẩu / khoá / đổi vai trò → mọi máy của người đó bị đăng xuất; sửa tên thì
@@ -67,7 +68,7 @@ describe('Phiên đăng nhập thu hồi được', () => {
     pass = 'DatLai@12345';
 
     a = await login();
-    expect((await call(t, 'PATCH', `/api/v1/users/${userId}`, { role: 'viewer' })).body.data.sessionsRevoked).toBe(true);
+    expect((await call(t, 'PATCH', `/api/v1/users/${userId}`, { role: 'owner' })).body.data.sessionsRevoked).toBe(true); // staff → owner
     expect(await me(a.token)).toBe(401);
 
     a = await login();
@@ -78,7 +79,7 @@ describe('Phiên đăng nhập thu hồi được', () => {
 
   it('vé cấp trước khi có cơ chế (không ghi sv) vẫn dùng được khi tài khoản chưa bị thu hồi lần nào; khoá API không ảnh hưởng', async () => {
     const r = await call(t, 'POST', '/api/v1/users', { email: 've-cu@ketoan.local', fullName: 'Vé cũ', role: 'staff', password: 'VeCu@12345' });
-    const old = await new SignJWT({ tid: (await call(t, 'GET', '/api/v1/auth/me')).body.data.tenant.id, role: 'viewer', name: 'Vé cũ' })
+    const old = await new SignJWT({ tid: (await call(t, 'GET', '/api/v1/auth/me')).body.data.tenant.id, role: 'staff', name: 'Vé cũ' })
       .setProtectedHeader({ alg: 'HS256' }).setSubject(r.body.data.id).setIssuedAt().setExpirationTime('1h').sign(new TextEncoder().encode(env.JWT_SECRET));
     expect(await me(old)).toBe(200);
     await call(t, 'PATCH', `/api/v1/users/${r.body.data.id}`, { password: 'VeCu@99999' });

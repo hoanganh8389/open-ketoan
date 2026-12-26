@@ -1,16 +1,20 @@
 // [2026-12-22 09:05 AM Võ Hoàng] BL-28 — bộ lọc dùng chung theo vai trên máy chủ thật (UAT80): kế toán trưởng chia sẻ, người khác chỉ đọc; bộ lọc chỉ là chuỗi lọc,
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 //   không mang số liệu; vai khác không thấy bộ lọc của vai được chọn. Ca theo vai chạy khi lõi đang ghim có `roles` (open-silk #895) (đóng góp)
 // [2026-12-23 09:26 AM Võ Hoàng] BL-28 — lõi 0.9.11 đã có `roles`: bỏ điều kiện bỏ qua (ca theo vai luôn chạy); thêm ca mọi vai ở ô chọn đều được máy chủ nhận, vai lạ bị từ chối (đóng góp)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ROLES } from '@ketoan/contracts';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx, other: TestCtx, keToan: TestCtx, chiXem: TestCtx;
 const MAT_KHAU = 'Pass@12345';
 const MAN = 'mua-hang.chung-tu';
 
-async function nguoi(email: string, role: string): Promise<TestCtx> {
-  expect((await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role, password: MAT_KHAU })).status).toBe(201);
+/** Thành viên (staff); viTri: vị trí (vai trò nền) giao toàn đơn vị — bỏ trống = chưa giao vị trí nào. */
+async function nguoi(email: string, viTri?: string): Promise<TestCtx> {
+  const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email, role: 'staff', password: MAT_KHAU });
+  expect(u.status).toBe(201);
+  if (viTri) expect((await ganViTri(ctx, String(u.body.data.id), viTri)).status).toBeLessThan(300);
   const r = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: MAT_KHAU } });
   expect(r.statusCode, r.body).toBe(200);
   return { ...ctx, token: r.json().data.token };
@@ -24,8 +28,8 @@ const ds = async (c: TestCtx) => {
 beforeAll(async () => {
   ctx = await setupTenant();
   other = await setupTenant();
-  keToan = await nguoi('kt-bl28@ketoan.local', 'accountant');
-  chiXem = await nguoi('xem-bl28@ketoan.local', 'viewer');
+  keToan = await nguoi('kt-bl28@ketoan.local', VI_TRI.keToanTongHop);
+  chiXem = await nguoi('xem-bl28@ketoan.local');
 });
 afterAll(async () => { await ctx.app.close(); await other.app.close(); });
 
@@ -51,12 +55,12 @@ describe('BL-28 — bộ lọc dùng chung theo vai (UAT80)', () => {
     expect((await ds(other)).items).toEqual([]);
   });
 
-  it('UAT80 chia sẻ cho vai kế toán: kế toán thấy, vai khác không thấy (kể cả gọi thẳng API)', async () => {
-    const r = await call(ctx, 'POST', `/api/v1/views/shared/${MAN}`, { name: 'Chờ ghi sổ', search: 'f.status.eq=cho', scope: 'tenant', roles: ['accountant'] });
+  it('UAT80 chia sẻ cho vị trí Kế toán tổng hợp: người giữ vị trí thấy, vai khác không thấy (kể cả gọi thẳng API)', async () => {
+    const r = await call(ctx, 'POST', `/api/v1/views/shared/${MAN}`, { name: 'Chờ ghi sổ', search: 'f.status.eq=cho', scope: 'tenant', roles: [VI_TRI.keToanTongHop] });
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     expect((await ds(keToan)).items.map((x) => x.name)).toContain('Chờ ghi sổ');
     expect((await ds(chiXem)).items.map((x) => x.name)).not.toContain('Chờ ghi sổ');
-    expect((await ds(ctx)).items.find((x) => x.name === 'Chờ ghi sổ')?.roles).toEqual(['accountant']);
+    expect((await ds(ctx)).items.find((x) => x.name === 'Chờ ghi sổ')?.roles).toEqual([VI_TRI.keToanTongHop]);
   });
 
   it('UAT80 mọi vai ở ô chọn (ROLES) đều được máy chủ nhận; vai lạ bị từ chối, không lưu', async () => {

@@ -1,4 +1,5 @@
 // [2026-12-24 07:30 AM Nguyễn Văn Thủy] BL-10 — ba phần còn thiếu của lane 3 qua đúng API màn dùng: ACC11 tỷ lệ %, Q2 lập phiếu chuyển tiền, KHO08 che giá (đóng góp)
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Lane 3 — phần còn thiếu trên màn (dữ liệu giả lập, tên chỉ để dễ đọc):
  *  - ACC11: lưới tỷ lệ % gửi `tyLe` vào chạy thử; 60/40 ra đúng số, 90% bị từ chối; chi tiết trả lại tỷ lệ để Chạy thử lại giữ cách chia.
@@ -8,7 +9,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
-import { call, nguoiViTri, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 const M = 1_000_000;
 const ok = async (c: TestCtx, method: 'GET' | 'POST' | 'PUT', url: string, body?: unknown, status = 200) => {
@@ -129,8 +130,8 @@ describe('KHO08 — phiếu nhập kho: thủ kho thấy lượng, không thấy
     await ok(K, 'PUT', `/api/v1/catalog/products/${SKU}?new=1`, { name: 'Hàng lane 3', unit: 'Hộp', taxInCode: 'V08', units: [{ unit: 'Hộp', ratio: 1, isDefault: true }] });
     const tid = await tenantIdOf(K);
     await sql`INSERT INTO stock_purposes (tenant_id, code, name, direction, account_code, is_active) VALUES (${tid}, 'NK-L3', 'Nhập hàng thử lane 3', 'increase', '7118', true) ON CONFLICT DO NOTHING`.execute(db);
-    keToan = await nguoiViTri(K, 'vitri-ke-toan-tong-hop');
-    thuKho = await nguoiViTri(K, 'staff');
+    keToan = await nguoiViTri(K, VI_TRI.keToanTruong); // thấy giá (kho:stock-value-read) + duyệt phiếu nhập (kho:adjustment-approve)
+    thuKho = await nguoiViTri(K, VI_TRI.thuKho);
     const nk = (await ok(K, 'POST', '/api/v1/kho/phieu-nhap', { key: 'l3-kho08-0001-abc', docDate: '2026-12-02', branchCode: 'K3', purposeCode: 'NK-L3', description: 'Nhập thử',
       lines: [{ lineKey: '1', sku: SKU, name: 'Hàng lane 3', unit: 'Hộp', qty: 98, price: 103_000 }] })).data;
     docKey = nk.docKey;

@@ -1,14 +1,15 @@
 // [2026-11-27 kiennt] NT-KHO-003 — chặn xuất quá số tồn ở phiếu chuyển kho lập trong kế toán (KHO01), theo công tắc bizcity.kho.negative_stock (đóng góp)
+// [2026-12-26 04:05 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Công tắc `bizcity.kho.negative_stock` (HT13): allow_warn (mặc định — như cũ, chỉ màn hỏi lại) · block (máy chủ từ chối KHO_STOCK_SHORT).
  * Kiểm tại ngày phiếu, cộng theo mã, kho xuất của phiếu, không tính chính phiếu đang sửa; Ghi nháp không trừ tồn nên không kiểm.
  * Số liệu theo phiếu NT-KHO-003: CN-A kho KA-1 nhập 100 (01/11) + 20 (08/11), KA-2 nhập 30 (03/11).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, nguoiViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
-let nguoiViTri: TestCtx;
+let nguoiDuyet: TestCtx;
 const KEY = 'bizcity.kho.negative_stock';
 const ok = (r: { status: number; body: unknown }) => expect([200, 201], JSON.stringify(r.body)).toContain(r.status);
 const line = (lineKey: string, sku: string, qty: number) => ({ lineKey, sku, name: `Hàng ${sku}`, unit: 'Lon', qty });
@@ -24,8 +25,7 @@ const congTac = (value: 'block' | 'allow_warn') => call(ctx, 'PUT', `/api/v1/set
 beforeAll(async () => {
   ctx = await setupTenant();
   // [2026-12-24 04:56 PM kiennt] BL-04 — người lập không tự duyệt xuất phiếu nháp: người thứ hai duyệt (đóng góp)
-  await call(ctx, 'POST', '/api/v1/users', { email: 'duyet.bl04@example.test', fullName: 'Người duyệt xuất', role: 'staff', password: 'DuyetXuat@12345' });
-  nguoiViTri = { ...ctx, token: (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email: 'duyet.bl04@example.test', password: 'DuyetXuat@12345' } })).json().data.token };
+  nguoiDuyet = await nguoiViTri(ctx, VI_TRI.keToanTruong, 'duyet.bl04@example.test'); // kho:transfer-approve-issue
   for (const b of [{ code: 'CN-A', name: 'Chi nhánh A' }, { code: 'CN-B', name: 'Chi nhánh B' }]) await call(ctx, 'POST', '/api/v1/branches', b);
   for (const w of [{ code: 'KA-1', branchCode: 'CN-A', name: 'Kho A1', isDefault: true }, { code: 'KA-2', branchCode: 'CN-A', name: 'Kho A2' }, { code: 'KB-1', branchCode: 'CN-B', name: 'Kho B1', isDefault: true }])
     ok(await call(ctx, 'POST', '/api/v1/warehouses', w));
@@ -74,7 +74,7 @@ describe('NT-KHO-003 — KHO01 chặn xuất quá số tồn', () => {
     const d = await create('2026-11-10', [line('a', 'HANG03', 150)], { mode: 'draft' });
     ok(d);
     expect(d.body.data.status).toBe('draft');
-    const s = await call(nguoiViTri, 'POST', `/api/v1/kho/transfers/${d.body.data.id}/ship`, {}) as Awaited<ReturnType<typeof create>>;
+    const s = await call(nguoiDuyet, 'POST', `/api/v1/kho/transfers/${d.body.data.id}/ship`, {}) as Awaited<ReturnType<typeof create>>;
     expect(s.status, JSON.stringify(s.body)).toBe(400);
     expect(s.body.error.details).toMatchObject({ reason: 'KHO_STOCK_SHORT' });
   });

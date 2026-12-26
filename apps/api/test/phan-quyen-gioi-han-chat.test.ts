@@ -1,6 +1,7 @@
 // [2026-12-22 09:50 AM Nguyễn Văn Thủy] HT12-CHUAN — P0-8: mức giới hạn chi nhánh "chat" — chưa giao nơi = không thấy số liệu; giao nơi = chỉ nơi đó; Toàn đơn vị / Chủ đơn vị = mọi nơi; mức "on" giữ như cũ (đóng góp)
+// [2026-12-26 04:06 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx;
 const ids: Record<string, string> = {};
@@ -12,10 +13,12 @@ const TB = '/api/v1/reports/trial-balance?from=2026-10-01&to=2026-10-31';
 const datCheDo = async (v: 'on' | 'chat' | 'off') => { ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.phan_quyen.gioi_han_chat', { value: v === 'chat' ? 'on' : 'off', reason: 'thử' })); return datCongTac(v === 'off' ? 'off' : 'on'); };
 const datCongTac = async (v: 'on' | 'off') => ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: v, reason: `Đặt mức ${v} (thử)` }));
 
-async function addUser(key: string, role: string) {
+/** Thành viên (staff); `viTri` giao tại toàn đơn vị — lần gán toàn đơn vị cấp quyền nhưng KHÔNG phải nơi làm việc (chi nhánh / vùng). */
+async function addUser(key: string, viTri?: string) {
   const email = `${key}@ghchat.local`;
-  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: key, role, password: 'Ghchat@12345' }));
+  const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: key, role: 'staff', password: 'Ghchat@12345' }));
   ids[key] = String(u.id);
+  if (viTri) ok(await ganViTri(ctx, ids[key]!, viTri));
   tokens[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Ghchat@12345' } })).json().data.token;
 }
 
@@ -23,10 +26,10 @@ beforeAll(async () => {
   ctx = await setupTenant();
   ok(await call(ctx, 'POST', '/api/v1/branches', { code: 'CN02', name: 'Cửa hàng 02' }));
   for (const b of ok(await call<{ data: { id: string; code: string }[] }>(ctx, 'GET', '/api/v1/branches'))) bid[b.code] = String(b.id);
-  await addUser('chuagiao', 'viewer');   // không lần gán nào
-  await addUser('cn01', 'staff');        // gán Người xem tại CN01
-  await addUser('ktt', 'viewer');        // đánh dấu Toàn đơn vị
-  ok(await call(ctx, 'POST', `/api/v1/users/${ids.cn01}/roles`, { role: 'vitri-kiem-soat-noi-bo', scope: { type: 'branch', id: bid.CN01 }, reason: 'Gán tại CN01' }));
+  await addUser('chuagiao', VI_TRI.keToanTongHop); // có quyền xem báo cáo, không lần gán theo chi nhánh / vùng nào
+  await addUser('cn01');                           // giao Kiểm soát nội bộ tại CN01
+  await addUser('ktt', VI_TRI.keToanTruong);       // đánh dấu Toàn đơn vị
+  ok(await ganViTri(ctx, ids.cn01!, VI_TRI.kiemSoat, { type: 'branch', id: bid.CN01 }, { reason: 'Gán tại CN01' }));
   ok(await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.phan_quyen.toan_don_vi', { value: [ids.ktt], reason: 'Kế toán trưởng xem toàn đơn vị' }));
 });
 

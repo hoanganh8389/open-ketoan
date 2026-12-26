@@ -1,4 +1,5 @@
 // [2026-12-20 12:51 PM Johnny Chu - Chu Hoàng Anh] PHASE-028 — S028-32: lệnh theo mã của tài sản, chứng từ nguồn, tệp đính kèm, tài khoản ngân hàng, giá mua theo chi nhánh của bản ghi
+// [2026-12-26 04:38 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'kysely';
 import { db } from '../src/db/client.js';
@@ -15,7 +16,7 @@ const yc = (submit = true) => ({ requestDate: '2026-10-12', branchCode: 'PT', pa
 async function nguoi(key: string, cn: string) {
   const email = `${key}.phamvi@example.test`;
   const u = ok(await call(ctx, 'POST', '/api/v1/users', { email, fullName: key, role: 'staff', password: 'PhamVi@12345' }));
-  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri-ke-toan-truong', scope: { type: 'branch', id: bid[cn] }, reason: 'thử' }));
+  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri-ke-toan-truong', scope: { type: 'branch', id: bid[cn] }, reason: 'thử', confirmPassword: 'Test@123' }));
   tok[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'PhamVi@12345' } })).json().data.token;
 }
 

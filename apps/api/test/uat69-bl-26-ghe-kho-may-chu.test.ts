@@ -1,4 +1,5 @@
 // [2026-12-25 11:42 PM Võ Hoàng] BL-26 — test UAT69 trên máy chủ thật: ghế Kho 109 gọi thẳng dữ liệu Kho 106 bị từ chối, không trả số liệu; ghế đúng kho thì đọc được (đóng góp)
+// [2026-12-26 05:15 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * UAT69 (FR69, W03): "Bình chuyển sang kho 109 ngày 20/12: thẻ của kho 106 khoá, nêu lý do, không hiện số liệu."
  * Giao diện khoá thẻ (apps/web/src/lib/bl-26-xet-quyen-the.test.ts); tệp này chứng minh phần máy chủ: thẻ cũ còn mở mà gọi thẳng
@@ -37,6 +38,8 @@ beforeAll(async () => {
   const vt = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/roles', { code: 'thu_kho', label: 'Thủ kho', kind: 'job', baseRole: 'staff', reason: 'Vai trò thử' })) as { id: string };
   for (const p of ['kho:stock-count-read', 'kho:stock-count-create']) ok(await call(ctx, 'POST', `/api/v1/roles/${vt.id}/rules`, { permission: p, effect: 'allow', reason: 'Luật thử' }));
   const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email: 'binh@uat69.local', fullName: 'Bình', role: 'staff', password: 'Uat69@12345' })) as { id: string };
+  // xem toàn đơn vị như vai chính Người xem cũ (Kiểm soát nội bộ, chỉ xem); ghi theo ghế Thủ kho từng kho bên dưới
+  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri-kiem-soat-noi-bo', scope: { type: 'tenant' }, reason: 'Xem toàn đơn vị (test)', confirmPassword: 'Test@123' }));
   ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: vt.id, scopeType: 'warehouse', scopeId: wid['KHO-106'], validFrom: ngay(-60), validTo: ngay(-1), reason: 'Thủ kho kho 106 (đã chuyển đi)' }));
   ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { tenantRoleId: vt.id, scopeType: 'warehouse', scopeId: wid['KHO-109'], validFrom: ngay(0), reason: 'Thủ kho kho 109 từ hôm nay' }));
 

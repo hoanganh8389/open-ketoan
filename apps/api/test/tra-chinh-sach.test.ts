@@ -1,4 +1,5 @@
 // [2026-11-20 khanhtd] TRA-CUU — test tra chính sách theo mã (màn TC01): khớp bảng khuyến mại của phiếu nhập thật (đóng góp)
+// [2026-12-26 04:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * TRA CHÍNH SÁCH THEO MÃ HÀNG (apps/api/src/phan-he/mua-hang/tra-chinh-sach.ts): mỗi chính sách khớp mã ra đúng một trạng thái
  * (đang áp / bị áp riêng chặn / chưa đủ điều kiện / không dùng) và câu vì sao; số tiền khớp computeDoc của phiếu nhập thật.
@@ -6,7 +7,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Policy } from '@bizcity/mua-hang-domain';
 import { traChinhSach, type TraInput } from '../src/phan-he/mua-hang/tra-chinh-sach.js';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 const pol = (code: string, kind: Policy['kind'], rule: Record<string, unknown>, scope: Policy['scope'] = {}, priority = 0): Policy => ({ id: code, code, kind, name: `CT ${code}`, scope: { partnerCode: 'N1', ...scope }, isActive: true, rule, priority });
 const tra = (policies: Policy[], o: Partial<TraInput> = {}) => traChinhSach({ sku: 'A', name: 'Hàng A', brandCode: 'TH', unit: 'Lon', qty: 10, price: 100_000, priceIncludesVat: false, date: '2026-11-20', branchCode: 'B', partnerCode: 'N1', policies, units: [{ unit: 'Lon', ratio: 1 }], ...o });
@@ -95,18 +96,21 @@ describe('Tra chính sách theo mã — qua API', () => {
     expect((await call(t, 'GET', '/api/v1/purchase/policy-lookup?sku=KHONG-CO-MA')).status).toBe(404);
   });
 
-  it('quyền: gác bằng mua-hang:policy-read — Người xem tra được; bị Cấm quyền đó → 403 (DANG-KY-QUYEN luật 7)', async () => {
+  it('quyền: gác bằng mua-hang:policy-read — vị trí giữ quyền (kiểm soát nội bộ) tra được; thành viên chưa giao vị trí / bị Cấm quyền đó → 403 (DANG-KY-QUYEN luật 7)', async () => {
     const ok = <T>(r: { status: number; body: { data: T } }) => { expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300); return r.body.data; };
-    const user = async (key: string, role: string) => {
+    const user = async (key: string, viTri: string) => {
       const email = `${key}@tracuu.local`;
-      const u = ok(await call<{ data: { id: string } }>(t, 'POST', '/api/v1/users', { email, fullName: key, role, password: 'Tracuu@12345' }));
+      const u = ok(await call<{ data: { id: string } }>(t, 'POST', '/api/v1/users', { email, fullName: key, role: 'staff', password: 'Tracuu@12345' }));
+      if (viTri !== 'staff') ok(await ganViTri(t, String(u.id), viTri));
       const token = (await t.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: t.tenantCode, email, password: 'Tracuu@12345' } })).json().data.token as string;
       return { id: String(u.id), token };
     };
     const url = '/api/v1/purchase/policy-lookup?sku=110154035&qty=1&price=1000';
-    const xem = await user('xem', 'viewer');
+    const xem = await user('xem', VI_TRI.kiemSoat);
     expect((await call(t, 'GET', url, undefined, { authorization: `Bearer ${xem.token}` })).status).toBe(200);
-    const kt = await user('ktcam', 'accountant');
+    const tv = await user('thanhvien', 'staff');
+    expect((await call(t, 'GET', url, undefined, { authorization: `Bearer ${tv.token}` })).status).toBe(403);
+    const kt = await user('ktcam', VI_TRI.muaHang);
     const r = ok(await call<{ data: { id: string } }>(t, 'POST', '/api/v1/roles', { code: 'cam_xem_cs', label: 'Cấm xem chính sách', kind: 'restriction', reason: 'Vai trò thử tra cứu' }));
     ok(await call(t, 'POST', `/api/v1/roles/${r.id}/rules`, { permission: 'mua-hang:policy-read', effect: 'deny', reason: 'Luật thử tra cứu' }));
     ok(await call(t, 'POST', `/api/v1/users/${kt.id}/roles`, { tenantRoleId: r.id, reason: 'Gán thử' }));

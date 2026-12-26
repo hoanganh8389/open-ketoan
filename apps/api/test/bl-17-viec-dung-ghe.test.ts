@@ -1,4 +1,5 @@
 // [2026-12-21 10:30 AM kiennt] BL-17 — việc đúng ghế, đúng phía: chuyển kho, nộp tiền; số đếm bằng số dòng; việc không ai làm được (đóng góp)
+// [2026-12-26 05:11 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * BL-17 — HÀNG VIỆC THEO GHẾ. Công tắc `bizcity.authz.branch_scope` bật. Kho tổng PT gửi hàng / tiền sang cửa hàng SD.
  * Lan là thủ kho chỉ ở SD; lúc đầu PT chưa có thủ kho nào (chỉ có chủ đơn vị — không tính là ghế).
@@ -29,7 +30,7 @@ const chuyenKho = async (n: number, draft: boolean) =>
 async function nguoi(key: string, cn: string) {
   const email = `${key}@ghe-viec.local`;
   const u = ok(await call<{ data: { id: string } }>(ctx, 'POST', '/api/v1/users', { email, fullName: `Thủ kho ${cn}`, role: 'staff', password: MK }));
-  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: bid[cn] }, reason: `Thủ kho tại ${cn} (thử)` }));
+  ok(await call(ctx, 'POST', `/api/v1/users/${u.id}/roles`, { role: 'vitri-ke-toan-tong-hop', scope: { type: 'branch', id: bid[cn] }, reason: `Thủ kho tại ${cn} (thử)`, confirmPassword: 'Test@123' }));
   tok[key] = (await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: MK } })).json().data.token;
 }
 const mine = async (u?: string) => ok<Mine>(u ? await as(u, '/api/v1/queue/mine') : await call(ctx, 'GET', '/api/v1/queue/mine'));

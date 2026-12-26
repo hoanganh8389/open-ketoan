@@ -1,23 +1,26 @@
+// [2026-12-26 04:04 PM Nguyễn Văn Thủy] PHAN-QUYEN — test theo vị trí nền, bỏ vai trò hệ thống cũ (đóng góp)
 /**
  * Yêu cầu thanh toán (kế hoạch Đợt 3, hạng mục 3.5): đề nghị → duyệt một / hai cấp → lập phiếu chi, trừ khoản công nợ.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, setupTenant, type TestCtx } from './helpers.js';
+import { call, ganViTri, setupTenant, VI_TRI, type TestCtx } from './helpers.js';
 
 let ctx: TestCtx, kt: TestCtx, ktt: TestCtx;
 let invoice = '';
 const base = { requestDate: '2026-10-12', branchCode: 'CN01', partnerCode: 'NCC-YC' };
 
-async function userCtx(email: string, role: string): Promise<TestCtx> {
-  expect((await call(ctx, 'POST', '/api/v1/users', { email, fullName: email.split('@')[0], role, password: 'Pass@12345' })).status).toBe(201);
+async function userCtx(email: string, viTri: string): Promise<TestCtx> {
+  const u = await call(ctx, 'POST', '/api/v1/users', { email, fullName: email.split('@')[0], role: 'staff', password: 'Pass@12345' });
+  expect(u.status).toBe(201);
+  expect((await ganViTri(ctx, String(u.body.data.id), viTri)).status).toBeLessThan(300);
   const res = await ctx.app.inject({ method: 'POST', url: '/api/v1/auth/login', payload: { tenantCode: ctx.tenantCode, email, password: 'Pass@12345' } });
   return { ...ctx, token: res.json().data.token };
 }
 
 beforeAll(async () => {
   ctx = await setupTenant();
-  kt = await userCtx('kt@ketoan.local', 'accountant');
-  ktt = await userCtx('ktt@ketoan.local', 'chief_accountant');
+  kt = await userCtx('kt@ketoan.local', VI_TRI.keToanTongHop);
+  ktt = await userCtx('ktt@ketoan.local', VI_TRI.keToanTruong);
   await call(ctx, 'PUT', '/api/v1/partners/NCC-YC', { name: 'Nhà cung cấp YC', kind: 'supplier' });
   const v = await call(ctx, 'POST', '/api/v1/vouchers', { docType: 'manual', branchCode: 'CN01', docDate: '2026-10-01', description: 'Mua dịch vụ', partnerCode: 'NCC-YC', purpose: 'ap_increase', lines: [{ debitAccount: '64211', creditAccount: '33111', amount: 8000000 }] });
   expect(v.status, JSON.stringify(v.body)).toBe(201);
