@@ -154,15 +154,10 @@ export async function inTransitRows(trx: Db, tenantId: string, branchIds: string
   if (!branchIds.length) return [];
   const from = addDays(asOf, -90);
   const res = await sql<{ to_id: string | null; sku: string; pending: string }>`
-    -- [2026-12-26 02:36 AM Nguyễn Văn Thủy] T07-NAP — mã nhóm chuyển đọc payload mỗi phiếu một lần, không bung cho từng dòng thẻ kho (đóng góp)
-    WITH ev AS (
-      SELECT e.id, COALESCE(NULLIF(e.payload->'extra'->>'transferGroup', ''), 'ev:' || e.id::text) AS grp
-        FROM accounting_events e
-       WHERE e.tenant_id = ${tenantId} AND e.id IN (SELECT m0.event_id FROM inventory_movements m0 WHERE m0.tenant_id = ${tenantId} AND m0.kind IN ('transfer_out', 'transfer_in') AND m0.doc_date >= ${from}::date)
-      OFFSET 0
-    ), t AS (
-      SELECT m.kind, m.branch_id, m.counter_branch_id, m.sku, m.qty, e.grp
-        FROM inventory_movements_cur m JOIN ev e ON e.id = m.event_id
+    WITH t AS (
+      SELECT m.kind, m.branch_id, m.counter_branch_id, m.sku, m.qty,
+             COALESCE(NULLIF(e.payload->'extra'->>'transferGroup', ''), 'ev:' || e.id::text) AS grp
+        FROM inventory_movements_cur m JOIN accounting_events e ON e.id = m.event_id
        WHERE m.tenant_id = ${tenantId} AND m.kind IN ('transfer_out', 'transfer_in') AND m.doc_date >= ${from}::date
     ), g AS (
       SELECT grp, sku,
@@ -827,13 +822,13 @@ export async function cancelMaxRequest(trx: Db, tenantId: string, id: string) {
 }
 
 /** Gợi ý dòng cho phiếu đăng ký của một shop: mọi mã shop đang có max / có bán / có tồn, kèm bán / ngày và max gợi ý. */
-export async function maxRequestSuggest(trx: Db, tenantId: string, branchCode: string, asOf?: string) {
+export async function maxRequestSuggest(trx: Db, tenantId: string, branchCode: string) {
   const { branches } = await hierarchy(trx, tenantId);
   const b = branches.find((x) => x.code === branchCode);
   if (!b) throw Errors.validation(`Không có chi nhánh ${branchCode}`);
   const parent = b.level === 'shop' ? b.parentCode : b.level === 'branch' ? b.code : null;
   if (!parent) throw Errors.validation(`${branchCode} chưa xếp vào chi nhánh cha (MH15)`);
-  const board = await maxBoard(trx, tenantId, parent, { branchCode, asOf });
+  const board = await maxBoard(trx, tenantId, parent, { branchCode });
   // [2026-11-26 kiennt] NT-MH-016 — max đề nghị mặc định = max hiện tại (không điền sẵn gợi ý): phiếu chỉ đổi mã người lập sửa / bấm gợi ý (đóng góp)
   return board.rows.map((r) => ({ key: r.sku, sku: r.sku, name: r.name, unit: r.baseUnit, pack: r.pack, currentMax: r.max, suggestedMax: r.suggested, avgPerDay: r.avgPerDay, windowDays: r.windowDays, proposedMax: r.max, ton: r.ton, shopMaxSum: r.shopMaxSum }));
 }
