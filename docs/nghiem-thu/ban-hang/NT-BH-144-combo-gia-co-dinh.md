@@ -4,6 +4,7 @@
 <!-- [2026-12-24 04:04 PM Võ Hoàng] NGHIEM-THU — NT-BH-144: đổi số từ NT-BH-142 (NT-BH-142 đã giữ chỗ cho BH10-LEDGER-VERSION trên main) (đóng góp) -->
 <!-- [2026-12-26 10:56 AM Võ Hoàng] NGHIEM-THU — NT-BH-144: ghi chốt 25/12 B2–B4 và chốt 26/12 B6, bản chụp đơn `lines[].combo` là mảng `{ key, code, name, times, qty?, amount? }`, `detail` của khuôn có `amount`, `cappedFrom`, `capPct`, `reasons` (đóng góp) -->
 <!-- [2026-12-26 11:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-144: B5 trần theo cả bộ chỉ áp khi chương trình có nhập trần (chốt 25/12) (đóng góp) -->
+<!-- [2026-12-26 11:02 AM Võ Hoàng] NGHIEM-THU — NT-BH-144: bill máy bán chốt 26/12 — gom nhóm theo bộ, hàng in giá gốc, "Giá lẻ X - giảm Y", thuế theo từng thuế suất trên TỔNG THANH TOÁN (đóng góp) -->
 
 | | |
 |---|---|
@@ -110,7 +111,25 @@ Bộ 1  Mã bộ [BO-BI-THIT]  Tên [Bí đỏ + thịt 500 g]  Giá trọn bộ
 ### 3.3 Máy bán
 
 - Không tính bộ ở máy: Core trả dòng giảm. Bảng khuyến mại hiện "Bí đỏ + thịt 500 g × 1: −40.000".
-- Bill: dưới dòng hàng có giảm, in một dòng "Combo Bí đỏ + thịt 500 g × 1" (đọc `detail.bundles`). Không in mã bộ như một mặt hàng.
+- Bill (chốt 26/12, Hoàng): hàng của mỗi bộ **gom thành một nhóm** (đọc `lines[].combo` của bản chụp đơn — in lại / đơn dự phòng cũng in được). Không in mã bộ như một mặt hàng.
+  - **Dòng đầu nhóm** = tên bộ đúng như khai, **một dòng**, dài thì cắt và thêm "…"; thêm " × n" **chỉ khi** bộ lặp n > 1 lần. Không cột SL / giá, không thêm chữ "Combo".
+  - **Dòng hàng trong nhóm**: tên hàng (kèm dòng "mã · ĐVT"), **SL** thuộc bộ và **thành tiền giá gốc** (giá lẻ = đơn giá × SL) — không in giá sau giảm, không in cột đơn giá / CK. Một dòng góp vào hai bộ thì in dưới **mỗi** bộ theo phần của bộ đó.
+  - **Dòng cuối nhóm**: "Giá lẻ X - giảm Y" (X = giá lẻ cả nhóm, Y = tiền giảm cả nhóm).
+  - Phần hàng ngoài bộ in dòng thường như trước. Đơn cũ / combo thiếu `amount`: in từng dòng như cũ.
+- Khối thuế của bill (chốt 26/12, Hoàng): bỏ dòng "Trong đó thuế GTGT"; in **mỗi thuế suất một dòng** "Thuế GTGT 5%", "Thuế GTGT 8%" … (tăng dần, thuế suất 0 % không in; cộng các dòng = tổng thuế) **ở trên** dòng **TỔNG THANH TOÁN**; TỔNG THANH TOÁN là dòng cuối, in đậm.
+- Chỉ đổi cách in (LUẬT I-0 của máy bán): tổng tiền hàng, tổng giảm giá, thuế, tổng thanh toán, dòng gửi sổ không đổi.
+
+```
+Bí đỏ + thịt 500 g
+  Bí đỏ                         1        60.000
+  BI-DO · Quả
+  Thịt ba chỉ                 500       180.000
+  THIT · Gam
+  Giá lẻ 240.000 - giảm 40.000
+...
+Thuế GTGT 8%                             14.815
+TỔNG THANH TOÁN                         200.000
+```
 
 ## 4. Ví dụ số liệu (giả)
 
@@ -135,7 +154,7 @@ Giá bán: Bí đỏ 60.000 / quả; Thịt ba chỉ 360.000 / kg (đơn vị nh
 | T1 | Vector khuôn V1–V7 (`apps/api/test/sale-promo-combo-v2.test.ts` — đề xuất, chưa có) | Đúng số ở §4; tổng giảm = Σ dòng |
 | T2 | Kiểm phát hành: trùng mã bộ, một mã hai lần trong bộ, `qty` 0,5 với ĐVT không cho lẻ, `price` = 0 | Báo lỗi đúng chỗ |
 | T3 | BH18: tạo 2 bộ, Import Excel 6 dòng (2 bộ × 3 mã), ghi, gửi duyệt, duyệt | Bản phát hành `combo@2` có 2 bộ, đúng thành phần |
-| T4 | Máy bán (nối kế toán), giỏ V1 | Bảng khuyến mại hiện bộ; bill in "Combo Bí đỏ + thịt 500 g × 1"; khách trả 200.000 |
+| T4 | Máy bán (nối kế toán), giỏ V1 | Bảng khuyến mại hiện "Bí đỏ + thịt 500 g × 1: −40.000"; bill gom nhóm "Bí đỏ + thịt 500 g" (không " × 1"), hai dòng hàng giá gốc 60.000 / 180.000, dòng "Giá lẻ 240.000 - giảm 40.000"; "Thuế GTGT 8%" trên TỔNG THANH TOÁN 200.000; khách trả 200.000 |
 | T5 | Phiếu bán của V1 | Hai dòng hàng thật (bí, thịt) với `policyRef`; không có dòng mã combo; tồn trừ 1 quả + 500 g |
 | T6 | Trả 1 bí của V1 | Hoàn 50.000 (giá đã phân bổ), theo luật trả hàng có khuyến mại hiện hành |
 | T7 | Hạn mức "mỗi cửa hàng 10 lượt" (NT-BH-088) | Lượt thứ 11 bán giá thường |
@@ -174,3 +193,4 @@ Giá bán: Bí đỏ 60.000 / quả; Thịt ba chỉ 360.000 / kg (đơn vị nh
 | 25/12/2026 | Chốt 25/12 (Võ Hoàng) B2–B5 sau lần thử trên máy local: hạn mức đếm phần hàng thuộc bộ, lý do tên + ĐVT, giữ lý do bộ chưa thành, áp riêng + trần theo cả bộ. Trạng thái: đã code, chờ nghiệm thu |
 | 26/12/2026 | Chốt 26/12, Hoàng: B6 đồng lẻ dồn dòng tiền lớn nhất; bản chụp đơn `lines[].combo` là mảng `{ key, code, name, times, qty?, amount? }`; ghi rõ các trường `detail` (`amount`, `cappedFrom`, `capPct`, `reasons`); diễn giải không thêm chữ "Combo" |
 | 26/12/2026 | B5 ghi rõ (chốt 25/12): trần theo cả bộ chỉ áp khi chương trình có nhập trần; ô trần để trống = không giới hạn |
+| 26/12/2026 | Bill chốt 26/12, Hoàng: nhóm theo bộ — dòng đầu chỉ tên bộ (một dòng, "…", " × n" khi n > 1), hàng trong nhóm in tên + SL + giá gốc, dòng cuối "Giá lẻ X - giảm Y"; thuế mỗi thuế suất một dòng "Thuế GTGT 5% / 8% …" trên TỔNG THANH TOÁN, bỏ "Trong đó thuế GTGT". T4 sửa theo |
