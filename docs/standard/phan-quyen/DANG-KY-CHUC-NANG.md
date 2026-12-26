@@ -207,9 +207,16 @@ await ganViTri(ctx, userId, VI_TRI.keToanTruong);                            // 
 | P8 | Nhóm thêm / sửa thiếu `owner.technical` |
 | P9 | `vai-tro-nen.json`: mã không dạng `vitri-…` / trùng; thiếu tên, nhóm; mã quyền chưa khai |
 | P10 | Quyền khai mà **không vị trí nền nào nắm** (trực tiếp hoặc qua `impliedBy`), trừ `apiOnly` / `reservedFor` |
-| P11 *(cảnh báo)* | Quyền chỉ gác ở giao diện, máy chủ chưa chặn — gắn `perm('<mã>')` vào route hoặc thêm dòng gác. `node scripts/cong-quyen.mjs --chi-web` liệt kê. In / Xuất khai ở màn không tính |
+| P11 | Quyền chỉ gác ở giao diện, máy chủ chưa chặn. **Quyền mới khai (chưa có trên main) → CHẶN**; quyền cũ còn sót → cảnh báo, trả dần. Sửa: gắn `perm('<mã>')` vào route của màn (`requirePermission`, `coMotTrong` khi nhiều màn dùng chung một API) hoặc thêm dòng ở `route-guards.ts`. `node scripts/cong-quyen.mjs --chi-web` liệt kê. In / Xuất khai ở màn không tính |
 
-Route không gác quyền: kiểm chuẩn SC-ACT chặn. Hook trước khi đẩy (`node scripts/moi-truong-dev.mjs --sua` cài một lần) chạy cổng mỗi lần `git push`. Không dùng `--no-verify`.
+**Phân quyền là gác cổng, không tuỳ ý.** Mọi tính năng đẩy lên đều phải qua cổng quyền ở **hai chỗ**:
+
+1. **Máy mình** — hook trước khi đẩy (`node scripts/moi-truong-dev.mjs --sua` cài một lần) chạy cổng mỗi lần `git push`. Không dùng `--no-verify`.
+2. **CI của PR** (job *Kiểm chuẩn* ở `.github/workflows/ci.yml`) — chạy `node scripts/cong-quyen.mjs --base origin/main` và `node scripts/sinh-quyen.mjs --kiem`; đỏ thì PR không được gộp, bỏ qua hook ở máy cũng không lọt.
+
+Route không gác quyền: kiểm chuẩn SC-API-3 chặn (bộ kiểm nhận `requirePermission`, `requireAuthenticated` ở `preHandler` — route gác bằng `coMotTrong` / hàm tự viết thì đặt `[requireAuthenticated(), <hàm gác>]`).
+
+**Trước khi mở PR có đụng quyền:** `npm run kiem:quyen` (= cổng quyền) · `node scripts/sinh-quyen.mjs --kiem` · test theo vị trí (mục 6) · kiểm lại vị trí nào có quyền mới ở `vai-tro-nen.json` (P10).
 
 ## 8. API lấy quyền (JSON)
 
@@ -262,6 +269,8 @@ Route không gác quyền: kiểm chuẩn SC-ACT chặn. Hook trước khi đẩ
 - Bàn làm việc = **ghế** (vai trò × chi nhánh làm việc). Khối và việc hiện theo **mã quyền** của ghế: đổi vai trò / không gian làm việc là đổi bàn.
 - Việc cần làm khai ở `apps/api/src/modules/access/desks.ts` (`TASKS`: loại chứng từ × trạng thái × **một mã quyền**). Phân hệ tự tính việc thì đăng ký nguồn bằng `dangKyNguonViec` (`queue.routes.ts`) — vd việc theo khâu duyệt mua hàng ở `phan-he/mua-hang/routes.ts`.
 - Mẫu bàn theo vai (`ban-lam-viec.ts`) **không cấp quyền**: bật khối mà vai thiếu mã → 403. Hai khối bắt buộc: **Việc của tôi**, **Phiếu đang làm dở**.
+- **Phân hệ của tôi** (cột phải) và **menu trái** chỉ lấy màn thuộc phần việc của vị trí (`laManCuaToi` ở `apps/web/src/screens/index.ts`): màn có khoá xem riêng, hoặc người đó làm được thao tác ghi trên màn. Màn ẩn (`hidden`) và màn chỉ tra cứu bằng quyền nền (`XEM_NEN` = `catalog:read`) không tính; nhóm menu chỉ còn màn tra cứu chung thì ẩn (trừ nhóm Danh mục). Muốn màn mới hiện đúng vị trí: khai khoá `read` riêng ở `src/screens` và gán cho vị trí.
+- Ai xử lý việc (người duyệt, người nhận cảnh báo) tính theo **mã quyền tại chi nhánh** trong không gian làm việc đang chọn (`quyenCuaVaiTro`), không theo tên vai trò.
 
 ## 11. Thấy lượng, không thấy giá (che trường ở máy chủ)
 

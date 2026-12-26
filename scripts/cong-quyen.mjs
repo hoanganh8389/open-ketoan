@@ -26,7 +26,7 @@
  *   P7 quyền khai mà không route / màn / vòng đời nào dùng → đỏ (quyền mồ côi: gắn vào route hoặc bỏ khai);
  *      quyền khai TRƯỚC cho việc đang làm ghi "reservedFor": "<mã việc>" → chỉ cảnh báo, kèm mã việc (dùng rồi thì bỏ trường);
  *   P9 vai trò nền (modules/phan-quyen/vai-tro-nen.json): mã vitri-… không trùng, có tên / nhóm, mọi mã quyền trong permissions[] phải đã khai;
- *   P11 (cảnh báo) quyền chỉ dùng ở giao diện, máy chủ không chặn;
+ *   P11 quyền chỉ dùng ở giao diện, máy chủ không chặn: quyền MỚI (chưa có ở base) → chặn; quyền cũ → cảnh báo;
  *   P10 mỗi quyền khai phải có ít nhất một vị trí nền nắm (trực tiếp / qua impliedBy), trừ apiOnly và reservedFor;
  *   P8 nhóm sửa / thêm so với base phải ghi owner.technical (người chịu trách nhiệm); bật ký duyệt (_config.json
  *      "requireApproval") thì phải có approval { by, date }.
@@ -232,6 +232,9 @@ if (baseCo) {
     if (!g.owner?.technical) red('P8', 'nhóm thêm / sửa phải ghi owner.technical (người chịu trách nhiệm)', `${g.file} · ${g.key}`);
     if (config.requireApproval && !(g.approval?.by && g.approval?.date)) red('P8', 'đang bật ký duyệt: cần approval { by, date }', `${g.file} · ${g.key}`);
   }
+  // [2026-12-26 06:43 PM Nguyễn Văn Thủy] HT12-CHUAN — gác cổng: quyền MỚI khai (chưa có ở base) mà máy chủ không dùng ⇒ CHẶN; quyền cũ chỉ cảnh báo (P11) để trả dần (đóng góp)
+  const coTuTruoc = new Set([...cu.values()].flatMap((s) => (JSON.parse(s).permissions ?? []).map((p) => p.key)));
+  for (const k of chiWeb) if (!coTuTruoc.has(k)) red('P11', `quyền mới "${k}" chỉ gác ở giao diện — máy chủ phải chặn bằng chính mã này (requirePermission / coMotTrong / route-guards / action), ẩn nút không phải phân quyền`, decl.get(k)?.where ?? '');
 } else canh.push({ luat: 'P8', chu: coBase ? `${BASE} chưa có ${DIR} — lần đầu, bỏ qua vết` : `không có ref ${BASE} — bỏ qua vết (git fetch)`, noi: '' });
 
 // ---- in

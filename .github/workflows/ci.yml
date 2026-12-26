@@ -22,6 +22,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/kiem-chuan.sh
+      # [2026-12-26 06:43 PM Nguyễn Văn Thủy] HT12-CHUAN — gác cổng phân quyền ở CI (hook máy cá nhân có thể bị bỏ qua): tệp quyền đúng khuôn, quyền khai phải có vị trí nắm và máy chủ dùng, manifest khớp (đóng góp)
+      - run: git fetch --no-tags --depth=1 origin main:refs/remotes/origin/main
+      - run: node scripts/cong-quyen.mjs --base origin/main
+      - run: node scripts/sinh-quyen.mjs --kiem
 
   typecheck:
     name: Kiểm kiểu
