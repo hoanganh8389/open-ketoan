@@ -47,6 +47,7 @@ import { hieuQuaKhuyenMai, soSanhChinhSach, soSanhKhuyenMai } from './so-sanh-ch
 import { defineAction, mountActions, type AnyActionDef, sameTx } from '@bizcity/platform/core/actions';
 // [2026-11-13 08:00 PM kiennt] NT-HT-003 — chứng từ mua hàng gác theo thao tác màn MH11 (xem / them / sua / gửi duyệt / duyệt / bỏ duyệt / huỷ), báo cáo theo xem của màn; documents:read / write kéo theo (đóng góp)
 import { perm } from '../../modules/access/permissions.js';
+import { coMotTrong } from '../../modules/access/quyen-chi-nhanh.js';
 import { purchaseContractTypes, contractDebts, contractDetail, contractInput, ensureRetailRecord, listContracts, saveContract, transitionContract } from './hop-dong.js';
 import { APPENDIX_FIELDS, APPENDIX_KINDS, appendixInput, listAppendices, saveAppendix, transitionAppendix } from './phu-luc-hop-dong.js';
 import { PURCHASE_PERIODS, applicationInput, generateApplications, listApplications, saveApplication, transitionApplication } from './dang-ky-ap-dung.js';
@@ -138,10 +139,12 @@ export async function purchaseRoutes(app: FastifyInstance): Promise<void> {
       return ok(rows, { total: rows.length, page: 1, pageSize: rows.length });
     } });
   // [2026-12-07 Nguyễn Văn Thủy] KHO — nhập trước, mua sau: phiếu nhập kho "Nhập mua chưa có chứng từ" còn chờ chứng từ mua (đóng góp)
-  r.get('/api/v1/purchase/stock-receipts-pending', { preHandler: xemCT, schema: { tags, summary: 'Phiếu nhập kho (nhập mua chưa có chứng từ) chờ lập chứng từ mua', querystring: z.object({ branchCode: z.string().max(64).optional(), partnerCode: z.string().max(64).optional() }) },
+  // [2026-12-26 06:30 PM Nguyễn Văn Thủy] PHAN-QUYEN — KHO10 Chờ nhập / chờ xuất đọc hai danh sách này bằng khoá xem của màn (đóng góp)
+  const xemCtHoacCho = coMotTrong(perm('mua-hang:document-read'), perm('kho:report-pending-stock-move-read'));
+  r.get('/api/v1/purchase/stock-receipts-pending', { preHandler: xemCtHoacCho, schema: { tags, summary: 'Phiếu nhập kho (nhập mua chưa có chứng từ) chờ lập chứng từ mua', querystring: z.object({ branchCode: z.string().max(64).optional(), partnerCode: z.string().max(64).optional() }) },
     handler: async (req) => { const rows = await phieuNhapChoMua(db, authOf(req).tenantId, req.query); return ok(rows, { total: rows.length, page: 1, pageSize: rows.length }); } });
   // [2026-12-07 Nguyễn Văn Thủy] KHO10 — đơn đặt hàng đã duyệt chưa nhận đủ (báo cáo chờ nhập) (đóng góp)
-  r.get('/api/v1/purchase/orders-open', { preHandler: xemCT, schema: { tags, summary: 'Đơn đặt hàng đã duyệt chưa nhận đủ hàng', querystring: z.object({ branchCode: z.string().max(64).optional() }) },
+  r.get('/api/v1/purchase/orders-open', { preHandler: xemCtHoacCho, schema: { tags, summary: 'Đơn đặt hàng đã duyệt chưa nhận đủ hàng', querystring: z.object({ branchCode: z.string().max(64).optional() }) },
     handler: async (req) => { const a = authOf(req); const rows = await openOrdersReport(db, a.tenantId, await ctxOf(a.tenantId), req.query); return ok(rows, { total: rows.length, page: 1, pageSize: rows.length }); } });
   r.get('/api/v1/purchase/documents/:id', { preHandler: xemCT, schema: { tags, summary: 'Một chứng từ + kết quả bộ máy', params: idParamSchema }, handler: async (req) => ok(await purchaseService.get(authOf(req), req.params.id)) });
   // [2026-12-16 10:00 PM Nguyễn Văn Thủy] DIEUCHINH — lịch sử điều chỉnh: phiếu gốc + mọi phiếu điều chỉnh của chuỗi (đóng góp)

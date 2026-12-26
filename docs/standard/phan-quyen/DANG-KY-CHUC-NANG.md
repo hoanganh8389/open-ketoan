@@ -156,6 +156,8 @@ defineAction({ id: 'kho.transfer.approve', get permission() { return perm('kho:t
 Việc gắn với một chi nhánh: kiểm cả nơi bằng `workspaceWhere(ctx, perm, { branch: 'branch_id' })` / `ctx.seat.require` — lấy nơi từ bản ghi đã lưu, không lấy từ yêu cầu.
 Lệnh dùng chung của lõi (`POST /api/v1/documents`…) không sửa được tại chỗ → thêm dòng vào `apps/api/src/modules/access/route-guards.ts`.
 
+API của module mà **nhiều màn cùng gọi** (route-guards chỉ cho mượn quyền gốc, không thay được quyền riêng) → gác bằng `coMotTrong(perm('mua-hang:document-read'), perm('kho:report-pending-stock-move-read'))` (`quyen-chi-nhanh.ts`): có một trong các khoá xem của các màn đó là được. Một route phục vụ hai màn theo tham số (phiếu nhập / phiếu xuất) thì chọn quyền theo tham số, vd `kho/phieu?huong=nhap` → `kho:receipt-read`.
+
 **Báo cáo / màn xem dùng chung một lệnh** (sổ chi tiết tài khoản phục vụ sổ quỹ 111, tiền gửi 112, tiền vay 341…): mỗi màn một dòng gác, phân biệt bằng `query` (tham số query hoặc tham số đường dẫn như `:kind`; `''` = không gửi):
 ```ts
 { method: 'GET', path: '/api/v1/reports/account-ledger', permission: 'quy:report-cash-book-read', kind: 'export', query: { account: ['111'] } },
