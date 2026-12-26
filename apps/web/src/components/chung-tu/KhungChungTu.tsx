@@ -18,10 +18,13 @@
  *
  * Trợ lý: gắn vào thanh mép phải như MH11 (`useOGanThem`, NT-MH-052). `side` (cột Trợ lý trong thân) chỉ còn cho lớp chuyển
  * `KhungPhieu` / `DocSheet` của module — DOM giữ y như trước để màn module không đổi.
+ * Vỏ (`KhungChungTuVo` + `ChungTuThan` + `ChungTuChan` + `ChungTuNutDau`): chỉ dựng DOM của khung, không giữ trạng thái. `KhungChungTu`
+ * dựng trên vỏ (phiếu bán BH10 / BH11, lớp chuyển KhungPhieu); MH11 (phiếu mua) dùng thẳng vỏ vì tự giữ thu nhỏ / kiểm lỗi / phím tắt riêng.
+ * `vungViec`: chỗ gắn tuỳ chọn cho bàn làm việc của chứng từ (WorkspaceDesk / WorkQueue / ClosingCard của lane 3) — không truyền thì không vẽ gì.
  * Cột tài khoản trên dòng: `useHienTaiKhoan` + `OTaiKhoan` — CHỈ HIỂN THỊ số tài khoản từ bút toán Kernel đã ghi, không có ô sửa
  * (luật bốn câu: không viết số tài khoản trong mã, phân hệ không tự định khoản).
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { forwardRef, useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEventHandler, type ReactNode, type Ref } from 'react';
 import { createPortal } from 'react-dom';
 import { DockScope, MinimizeButton, useDockWindow } from '@/layout/WindowDock';
 import { useOGanThem, moOGanThem } from '@/layout/rail/oGanThem';
@@ -55,7 +58,7 @@ function TroLyRail({ o, an }: { o: TroLyChungTu; an: boolean }) {
   return cho ? createPortal(<aside className="mh-side mh-side-rail kcc-tro-ly">{o.content}</aside>, cho) : null;
 }
 
-export function KhungChungTu({ title, badges, dauPhai, totalLabel, total, helpKey, viewing = false, readOnly = false, onEdit = khongLam, onClose, sideTitle, side, troLy, tuyChon, footNote, footer, keys, lyDo, children, giu, className, onLuu }: {
+export function KhungChungTu({ title, badges, dauPhai, totalLabel, total, helpKey, viewing = false, readOnly = false, onEdit = khongLam, onClose, sideTitle, side, troLy, tuyChon, vungViec, footNote, footer, keys, lyDo, children, giu, className, onLuu }: {
   /** Giữ chứng từ đang mở qua tải lại trang / mất điện (bản nháp ở máy — xem WindowDock). */
   giu?: { key: string; kind: string; draft: () => unknown };
   /** Tên chứng từ + số (chữ của tiêu đề, cũng là tên ô ở thanh thu nhỏ). */
@@ -77,6 +80,8 @@ export function KhungChungTu({ title, badges, dauPhai, totalLabel, total, helpKe
   troLy?: TroLyChungTu;
   /** Hàng tuỳ chọn ngay dưới tiêu đề (ChungTuOptions). */
   tuyChon?: ReactNode;
+  /** [2026-12-23 11:00 AM Võ Hoàng] S047-49 — H4: chỗ gắn bàn làm việc của chứng từ (xem KhungChungTuVo); không truyền = không vẽ (đóng góp) */
+  vungViec?: ReactNode;
   footNote?: ReactNode;
   /** Chân: nút (lớp chuyển) hoặc hàm nhận lời báo lỗi tại ô → `ChanChungTu`. */
   footer: ReactNode | ((banner: ReactNode) => ReactNode);
@@ -123,56 +128,123 @@ export function KhungChungTu({ title, badges, dauPhai, totalLabel, total, helpKe
   }, [onClose, onEdit, locked, viewing, readOnly, help]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
+    <KhungChungTuVo sheetRef={sheet} lop={`mh-sheet kp-sheet toan-trang${className ? ` ${className}` : ''}`} minimized={dock.minimized} onMaskDown={onClose}
+      onDoubleClick={viewing && !readOnly ? (e) => { if (!(e.target as HTMLElement).closest('button, a, .tab, .tabs, .mh-sheet-head, .mh-sheet-foot')) onEdit(); } : undefined}
+      headRef={(el) => { dock.headRef.current = el; }}
+      tieuDe={<>
+        <h2>{title} {badges}{viewing && !readOnly && <span className="badge badge-info modal-viewing">{t('chungtu:xem_hint')}</span>}</h2>
+        {total !== undefined && <span className="ct-total" title={totalLabel}><small>{totalLabel}</small><b>{num(total, 0)}</b></span>}
+        {dauPhai}
+        {dauPhai !== undefined && <span className="cx-gian" />}
+        <ChungTuNutDau onHelp={() => setHelp(true)} dock={dock} onClose={onClose} />
+      </>}
+      tuyChon={tuyChon} vungViec={vungViec} keys={keys}
+      than={<ChungTuThan className={`${locked ? 'view-plain' : ''}${!coTroLy ? ' kp-mot-cot' : anTroLy ? ' an-tro-ly' : ''}`.trim()}>
+        <div className="mh-main" ref={kl.body} {...kl.bodyProps}>{children}</div>
+        {coTroLy && anTroLy && <button type="button" className="mh-side-mo" data-view-ok onClick={() => doiTroLy(false)} title={t('chungtu:mo_khung', { ten: nhanTroLy })}><span>{t('chungtu:mo_tro_ly')}</span></button>}
+        {coTroLy && <aside className="mh-side" hidden={anTroLy}>
+          <div className="row" style={{ marginBottom: 6, alignItems: 'center', gap: 6 }}>
+            <b style={{ fontSize: 14 }}>{nhanTroLy}</b>
+            <button type="button" className="btn btn-xs" data-view-ok style={{ marginLeft: 'auto' }} onClick={() => doiTroLy(true)} title={t('chungtu:thu_gon_tro_ly_tip')}>{t('chungtu:thu_gon')}</button>
+          </div>
+          {side}
+        </aside>}
+      </ChungTuThan>}
+      chan={typeof footer === 'function'
+        ? <ChungTuChan className="kcc-chan" {...kl.footProps}>{footer(kl.banner ?? footNote)}</ChungTuChan>
+        : <ChungTuChan {...kl.footProps}>
+          <span className="grow">{kl.banner ?? footNote}</span>
+          {footer}
+        </ChungTuChan>}
+      sau={<>
+        {/* Trợ lý gắn thanh mép phải chỉ có ở trình duyệt (kho ô gắn thêm không có bản vẽ phía máy chủ / test SSR). */}
+        {troLy && typeof window !== 'undefined' && <TroLyRail o={troLy} an={dock.minimized || khuat} />}
+        {help && (() => { const h = modalHelpKey(title); return <HelpDrawer guideKey={helpKey ?? h.key} {...(helpKey ? {} : { label: h.label })} onClose={() => setHelp(false)} />; })()}
+      </>} />
+  );
+}
+
+/**
+ * [2026-12-23 11:00 AM Võ Hoàng] S047-49 — lát 3: vỏ khung chứng từ, dùng chung cho phiếu bán (qua KhungChungTu) và MH11 (dùng thẳng) (đóng góp)
+ * VỎ KHUNG CHỨNG TỪ — chỉ dựng DOM chung (hộp toàn màn → hộp trong → hàng tiêu đề → tuỳ chọn → chỗ gắn bàn làm việc → thân → phím → chân),
+ * không giữ trạng thái, không gắn phím tắt, không đọc / ghi dữ liệu. Chứng từ tự giữ thu nhỏ (`useDockWindow`), kiểm lỗi (`useKiemLoi`), phím tắt.
+ * Hộp toàn màn mang `data-bz-dialog` ("min" khi thu nhỏ) để Modal của lõi tính khung này trong ngăn xếp hộp (`isTopDialog`).
+ */
+export function KhungChungTuVo({ sheetRef, lop, minimized, onMaskDown, onDoubleClick, headRef, tieuDe, tuyChon, vungViec, than, keys, chan, sau }: {
+  sheetRef?: Ref<HTMLDivElement>;
+  /** Lớp của hộp toàn màn (vd `mh-sheet toan-trang` của MH11, `mh-sheet kp-sheet toan-trang kcc-sheet` của phiếu bán). */
+  lop: string;
+  /** Đang thu nhỏ xuống thanh dưới → thêm `is-min`. */
+  minimized?: boolean;
+  /** Bấm ra nền ngoài hộp (đúng hộp toàn màn, không phải phần con). */
+  onMaskDown: () => void;
+  onDoubleClick?: MouseEventHandler<HTMLDivElement>;
+  headRef?: Ref<HTMLDivElement>;
+  /** Nội dung hàng tiêu đề (tên + số + nhãn, ô riêng, `ChungTuNutDau`). */
+  tieuDe: ReactNode;
+  /** Ngay dưới tiêu đề: hàng tuỳ chọn và các hộp thoại con của chứng từ. */
+  tuyChon?: ReactNode;
+  /** H4 — chỗ gắn bàn làm việc của chứng từ (WorkspaceDesk / WorkQueue / ClosingCard); không truyền thì không vẽ gì, giao diện không đổi. */
+  vungViec?: ReactNode;
+  /** Thân (`ChungTuThan`). */
+  than: ReactNode;
+  keys?: string;
+  /** Chân (`ChungTuChan`). */
+  chan: ReactNode;
+  /** Ngoài hộp, trong DockScope (Trợ lý gắn mép phải, ngăn hướng dẫn…). */
+  sau?: ReactNode;
+}) {
+  const { t } = useT();
+  return (
     <DockScope>
-      <div className={`mh-sheet kp-sheet toan-trang${className ? ` ${className}` : ''}${dock.minimized ? ' is-min' : ''}`} ref={sheet} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-        <div className="mh-sheet-box uxc" role="dialog" aria-modal="true"
-          onDoubleClick={viewing && !readOnly ? (e) => { if (!(e.target as HTMLElement).closest('button, a, .tab, .tabs, .mh-sheet-head, .mh-sheet-foot')) onEdit(); } : undefined}>
-          <div className="mh-sheet-head" ref={(el) => { dock.headRef.current = el; }}>
-            <h2>{title} {badges}{viewing && !readOnly && <span className="badge badge-info modal-viewing">{t('chungtu:xem_hint')}</span>}</h2>
-            {total !== undefined && <span className="ct-total" title={totalLabel}><small>{totalLabel}</small><b>{num(total, 0)}</b></span>}
-            {dauPhai}
-            {dauPhai !== undefined && <span className="cx-gian" />}
-            <button type="button" className="btn btn-sm btn-help" data-view-ok onClick={() => setHelp(true)} title={t('chungtu:huong_dan_tip')}>{t('ketoan:action.help_icon')}</button>
-            {dock.top && <MinimizeButton onClick={dock.minimize} />}
-            <button type="button" className="btn btn-sm btn-ghost" data-view-ok onClick={onClose} aria-label={t('ui.close')} title={t('modal.close_title')}>✕</button>
-          </div>
+      {/* [2026-12-23 11:59 AM Võ Hoàng] S047-49 — data-bz-dialog: khung vào ngăn xếp hộp chung của lõi (isTopDialog), Modal lõi nằm dưới không nhận Esc khi khung mở chồng; thu nhỏ = "min" (đóng góp) */}
+      <div ref={sheetRef} className={`${lop}${minimized ? ' is-min' : ''}`} data-bz-dialog={minimized ? 'min' : 'app'} onMouseDown={(e) => e.target === e.currentTarget && onMaskDown()}>
+        <div className="mh-sheet-box uxc" role="dialog" aria-modal="true" onDoubleClick={onDoubleClick}>
+          <div className="mh-sheet-head" ref={headRef}>{tieuDe}</div>
           {tuyChon}
-          <div className={`mh-sheet-body${locked ? ' view-plain' : ''}${!coTroLy ? ' kp-mot-cot' : anTroLy ? ' an-tro-ly' : ''}`}>
-            <div className="mh-main" ref={kl.body} {...kl.bodyProps}>{children}</div>
-            {coTroLy && anTroLy && <button type="button" className="mh-side-mo" data-view-ok onClick={() => doiTroLy(false)} title={t('chungtu:mo_khung', { ten: nhanTroLy })}><span>{t('chungtu:mo_tro_ly')}</span></button>}
-            {coTroLy && <aside className="mh-side" hidden={anTroLy}>
-              <div className="row" style={{ marginBottom: 6, alignItems: 'center', gap: 6 }}>
-                <b style={{ fontSize: 14 }}>{nhanTroLy}</b>
-                <button type="button" className="btn btn-xs" data-view-ok style={{ marginLeft: 'auto' }} onClick={() => doiTroLy(true)} title={t('chungtu:thu_gon_tro_ly_tip')}>{t('chungtu:thu_gon')}</button>
-              </div>
-              {side}
-            </aside>}
-          </div>
+          {vungViec !== undefined && vungViec !== null && vungViec !== false && <div className="kcc-vung-viec" role="region" aria-label={t('chungtu:vung_viec')} data-view-ok>{vungViec}</div>}
+          {than}
           {keys && <div className="ct-keys">{keys}</div>}
-          {typeof footer === 'function'
-            ? <div className="mh-sheet-foot kcc-chan" {...kl.footProps}>{footer(kl.banner ?? footNote)}</div>
-            : <div className="mh-sheet-foot" {...kl.footProps}>
-              <span className="grow">{kl.banner ?? footNote}</span>
-              {footer}
-            </div>}
+          {chan}
         </div>
       </div>
-      {/* Trợ lý gắn thanh mép phải chỉ có ở trình duyệt (kho ô gắn thêm không có bản vẽ phía máy chủ / test SSR). */}
-      {troLy && typeof window !== 'undefined' && <TroLyRail o={troLy} an={dock.minimized || khuat} />}
-      {help && (() => { const h = modalHelpKey(title); return <HelpDrawer guideKey={helpKey ?? h.key} {...(helpKey ? {} : { label: h.label })} onClose={() => setHelp(false)} />; })()}
+      {sau}
     </DockScope>
   );
 }
 
+/** Thân chứng từ (`.mh-sheet-body`): lớp thêm qua `className`, còn lại như thẻ div (ref, thuộc tính kiểm lỗi, style). */
+export const ChungTuThan = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(function ChungTuThan({ className, ...p }, ref) {
+  return <div ref={ref} className={className ? `mh-sheet-body ${className}` : 'mh-sheet-body'} {...p} />;
+});
+
+/** Chân chứng từ (`.mh-sheet-foot` — Ctrl + S tìm nút chính ở đây). */
+export function ChungTuChan({ className, ...p }: HTMLAttributes<HTMLDivElement>) {
+  return <div className={className ? `mh-sheet-foot ${className}` : 'mh-sheet-foot'} {...p} />;
+}
+
+/** Ba nút cuối hàng tiêu đề: Hướng dẫn · thu nhỏ (khi chứng từ ở trên cùng) · đóng. */
+export function ChungTuNutDau({ onHelp, dock, onClose }: { onHelp: () => void; dock: { top: boolean; minimize: () => void }; onClose: () => void }) {
+  const { t } = useT();
+  return <>
+    <button type="button" className="btn btn-sm btn-help" data-view-ok onClick={onHelp} title={t('chungtu:huong_dan_tip')}>{t('ketoan:action.help_icon')}</button>
+    {dock.top && <MinimizeButton onClick={dock.minimize} />}
+    <button type="button" className="btn btn-sm btn-ghost" data-view-ok onClick={onClose} aria-label={t('ui.close')} title={t('modal.close_title')}>✕</button>
+  </>;
+}
+
 /** Một thẻ của chứng từ. */
-export interface TheChungTu { id: string; label: ReactNode; title?: string; /** Chấm báo thẻ có dữ liệu (như "Hợp đồng, đơn đặt hàng" của MH11). */ cham?: boolean }
+export interface TheChungTu { id: string; label: ReactNode; title?: string; /** Chấm báo thẻ có dữ liệu (như "Hợp đồng, đơn đặt hàng" của MH11). */ cham?: boolean;
+  /** [2026-12-23 11:00 AM Võ Hoàng] S047-49 — lát 3: thẻ tự quyết đang chọn (MH11: thẻ trên theo hai trạng thái thẻ trên / thẻ dưới); không khai = so `value` (đóng góp) */
+  active?: boolean }
 
 /** Thanh thẻ (≈ DocumentTabs): `tren` = thẻ đầu chứng từ (Phiếu · Thu tiền · Hoá đơn · Chi nhánh, kho), `duoi` = thẻ chi tiết (Hàng tiền…) có ô phải. */
-export function ChungTuTabs({ tabs, value, onChange, kieu = 'tren', phai }: { tabs: TheChungTu[]; value: string; onChange: (id: string) => void; kieu?: 'tren' | 'duoi'; phai?: ReactNode }) {
+export function ChungTuTabs({ tabs, value, onChange, kieu = 'tren', phai, style }: { tabs: TheChungTu[]; value?: string; onChange: (id: string) => void; kieu?: 'tren' | 'duoi'; phai?: ReactNode; style?: CSSProperties }) {
+  const chon = (x: TheChungTu) => x.active ?? value === x.id;
   return (
-    <div className={kieu === 'tren' ? 'tabs cx-the-tren' : 'tabs ct-the cx-the-duoi'} role="tablist">
+    <div className={kieu === 'tren' ? 'tabs cx-the-tren' : 'tabs ct-the cx-the-duoi'} role="tablist" style={style}>
       {tabs.map((x) => (
-        <button key={x.id} type="button" role="tab" aria-selected={value === x.id} className={`tab ${value === x.id ? 'active' : ''}`} data-view-ok title={x.title} onClick={() => onChange(x.id)}>
+        <button key={x.id} type="button" role="tab" aria-selected={chon(x)} className={`tab ${chon(x) ? 'active' : ''}`} data-view-ok title={x.title} onClick={() => onChange(x.id)}>
           {x.label}{x.cham ? <span className="cx-cham" /> : null}
         </button>
       ))}
@@ -205,24 +277,34 @@ export function TuyChon({ label, checked, onChange, khoa, title, loai = 'checkbo
 }
 
 /** Đầu chứng từ (≈ DocumentHeader): ba cột ô (ChungTuFieldGroup) + cột phải + tổng tiền chữ lớn ở góc phải như MH11. */
-export function ChungTuHeader({ tong, phai, an, children }: {
+export function ChungTuHeader({ tong, phai, an, lop = 'kcc-dau', children }: {
   /** Tổng chữ lớn ở góc phải (màn đã định dạng số). */
   tong?: { label: ReactNode; value: ReactNode };
   /** Khối trên tổng tiền ở cột phải (vd ô trạng thái hoá đơn điện tử). */
   phai?: ReactNode;
   /** Ẩn khối ô (thẻ trên đang mở phần khác — như `cx-an-dau` của MH11); ô vẫn giữ trong DOM. */
   an?: boolean;
+  /** [2026-12-23 11:00 AM Võ Hoàng] S047-49 — lát 3: lớp thêm của khối ô (MH11: thẻ trên đang mở, thẻ Hoá đơn); mặc định `kcc-dau` (đóng góp) */
+  lop?: string;
   children: ReactNode;
 }) {
   return (
-    <div className={`mh-head cx-dau kcc-dau${an ? ' cx-an-dau' : ''}`}>
+    <div className={`mh-head cx-dau${lop ? ` ${lop}` : ''}${an ? ' cx-an-dau' : ''}`}>
       {children}
-      {(tong || phai) && (
-        <div className="uxc-tong">
-          {phai}
-          {tong && <><small>{tong.label}</small><b>{tong.value}</b></>}
-        </div>
-      )}
+      {(tong || phai) && <ChungTuTong label={tong?.label} value={tong?.value} phai={phai} />}
+    </div>
+  );
+}
+
+/**
+ * Tổng tiền chữ lớn ở góc phải khối ô (`.uxc-tong`). ChungTuHeader tự đặt ở cuối; chứng từ cần khối khác sau tổng (MH11: Điều khoản thanh toán,
+ * thẻ Chi nhánh, kho) thì đặt thẳng trong ChungTuHeader đúng chỗ.
+ */
+export function ChungTuTong({ label, value, phai }: { label?: ReactNode; value?: ReactNode; phai?: ReactNode }) {
+  return (
+    <div className="uxc-tong">
+      {phai}
+      {label !== undefined && <><small>{label}</small><b>{value}</b></>}
     </div>
   );
 }

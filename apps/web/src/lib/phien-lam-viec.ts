@@ -42,7 +42,33 @@ export function tinHieuChoYeuCau(path: string, signal?: AbortSignal): AbortSigna
   const cuaPhien = tinHieuPhien();
   if (!cuaPhien || DUONG_PHIEN_DANG_NHAP.test(path)) return signal;
   if (!signal) return cuaPhien;
-  return typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, cuaPhien]) : signal;
+  // [2026-12-23 10:48 PM Võ Hoàng] H2 — H2-E2E-06c: trình duyệt thiếu AbortSignal.any thì tự gộp hai tín hiệu (trước đây trả nguyên tín hiệu người gọi ⇒ đổi ngữ cảnh không cắt, câu trả lời cũ về tới màn) (đóng góp)
+  return typeof AbortSignal.any === 'function' ? AbortSignal.any([signal, cuaPhien]) : gopTinHieu(signal, cuaPhien);
+}
+
+/** Việc gỡ người nghe của tín hiệu gộp tay (đường lùi khi thiếu `AbortSignal.any`), theo tín hiệu gộp. */
+const goNghe = new WeakMap<AbortSignal, () => void>();
+
+/** Gộp hai tín hiệu không cần `AbortSignal.any`: một trong hai huỷ ⇒ tín hiệu gộp huỷ, mang lý do của tín hiệu đã huỷ. */
+function gopTinHieu(a: AbortSignal, b: AbortSignal): AbortSignal {
+  if (a.aborted) return a;
+  if (b.aborted) return b;
+  const ac = new AbortController();
+  const go = () => { a.removeEventListener('abort', huyA); b.removeEventListener('abort', huyB); goNghe.delete(ac.signal); };
+  const huyA = () => { go(); ac.abort(a.reason); };
+  const huyB = () => { go(); ac.abort(b.reason); };
+  a.addEventListener('abort', huyA);
+  b.addEventListener('abort', huyB);
+  goNghe.set(ac.signal, go);
+  return ac.signal;
+}
+
+/**
+ * Yêu cầu đã xong: gỡ người nghe mà tín hiệu gộp tay gắn vào tín hiệu của phiên (tín hiệu phiên sống tới lần đổi ngữ cảnh — không gỡ thì
+ * mỗi yêu cầu để lại một người nghe). Tín hiệu gộp bằng `AbortSignal.any` hay tín hiệu thường: không làm gì.
+ */
+export function thaTinHieu(signal: AbortSignal | undefined): void {
+  if (signal) goNghe.get(signal)?.();
 }
 
 /** Ngữ cảnh làm việc như app đang giữ: chủ máy (`<id đơn vị>:<id người dùng>`), chi nhánh đang làm, ghế đã chọn. */

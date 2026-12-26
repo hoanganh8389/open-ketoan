@@ -36,6 +36,8 @@ export const CHU_CHUNG_TU = {
     'thu_gon_tro_ly_tip': 'Thu gọn khung trợ lý — bảng hàng rộng hết màn',
     'xem_hint': 'Chế độ xem — bấm Sửa để chỉnh sửa',
     'huong_dan_tip': 'Hướng dẫn sử dụng phiếu',
+    // [2026-12-23 11:00 AM Võ Hoàng] S047-49 — lát 3: nhãn chỗ gắn bàn làm việc của chứng từ (H4) (đóng góp)
+    'vung_viec': 'Bàn làm việc của chứng từ',
     // [2026-12-22 07:56 PM Võ Hoàng] S047-49 — chữ của phiếu bán dời vào khung chung (điều chỉnh, chế độ xem, tổng) (đóng góp)
     'dc_cho': 'điều chỉnh cho {so}',
     'dc_cho_nhan': 'Điều chỉnh cho {so}',
@@ -86,6 +88,7 @@ export const CHU_CHUNG_TU = {
     'thu_gon_tro_ly_tip': 'Collapse the assistant panel — the goods table takes the full width',
     'xem_hint': 'View mode — press Edit to make changes',
     'huong_dan_tip': 'How to use this document',
+    'vung_viec': 'Document workspace',
     // [2026-12-22 07:56 PM Võ Hoàng] S047-49 — chữ của phiếu bán dời vào khung chung (điều chỉnh, chế độ xem, tổng) (đóng góp)
     'dc_cho': 'adjustment for {so}',
     'dc_cho_nhan': 'Adjustment for {so}',

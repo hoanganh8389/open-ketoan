@@ -68,7 +68,8 @@ describe('DM Tài khoản', () => {
     expect((await ctx.app.inject({ method: 'GET', url: '/api/v1/accounts', headers })).statusCode).toBe(200);
     const denied = await ctx.app.inject({ method: 'POST', url: '/api/v1/accounts', payload: { code: '13889', parentCode: '1388', name: 'x' }, headers });
     expect(denied.statusCode).toBe(403);
-    expect(denied.json().error.message).toMatch(/không có quyền truy cập chức năng này/);
+    // [2026-12-25 07:48 PM Johnny Chu - Chu Hoàng Anh] CORE-0.9.14 — lõi 0.9.14 (L1-C23): câu 403 nêu đúng quyền còn thiếu thay câu chung
+    expect(denied.json().error.message).toMatch(/thiếu quyền catalog:write/);
   });
 
   it('tài khoản "Có ghi nhận công nợ" bắt buộc chọn đối tượng khi lập phiếu', async () => {

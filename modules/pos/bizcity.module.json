@@ -194,6 +194,14 @@
       "key": "pos:settings-read",
       "label": "Website đọc cài đặt bán hàng an toàn (NT-BH-139: hạn trả, trả khác shop, công tắc tính năng máy bán) — khoá cài đặt website, phạm vi documents:write; không gán cho người dùng",
       "risk": "low"
+    },
+    {
+      "key": "pos:online-order-assign",
+      "label": "Chia đơn online cho cửa hàng (người điều phối, NT-BH-147): xem hàng Chờ chia ở BH30, chia / chuyển cửa hàng — kèm pos:report để mở BH30",
+      "roles": [
+        "owner"
+      ],
+      "risk": "low"
     }
   ],
   "data": {
@@ -326,6 +334,11 @@
     "pos.online.browse",
     "pos.online.reconcile",
     "pos.online.view",
+    "pos.online.queue",
+    "pos.online.assign",
+    "pos.online.auto-assign.get",
+    "pos.online.auto-assign.set",
+    "pos.online.seen",
     "pos.delivery.update",
     "pos.stock.all",
     "pos.stock.others",
