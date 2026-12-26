@@ -159,18 +159,21 @@ export async function docDuLieuKy(auth: AuthContext, year: number, month: number
   for (const r of uncosted) chuaGia.set(r.code, [...new Set([...(chuaGia.get(r.code) ?? []), r.doc_no])]);
   // Chưa tính giá vốn / chưa kết chuyển: cùng khoá chứng từ như bảng kiểm trước khi khoá kỳ của lõi, tách theo đơn vị.
   // Kết chuyển chỉ đòi khi đơn vị có phát sinh doanh thu, chi phí (loại 5–8) trong kỳ.
+  // [2026-12-25 10:45 PM Nguyễn Văn Thủy] T07-NAP — gom đơn vị có phát sinh trước (CTE MATERIALIZED) rồi mới kiểm từng đơn vị: trước kiểm theo từng dòng sổ (1 tháng > 300 s, 504) (đóng góp)
   const noCogs = (await sql<{ code: string }>`
-    SELECT DISTINCT br.code FROM accounting_events d JOIN branches br ON br.id = d.branch_id
-     WHERE d.tenant_id = ${tenantId}::bigint AND d.status = 'posted' AND d.doc_type IN ('sale', 'sale_return') AND d.doc_date BETWEEN ${from}::date AND ${to}::date
-       AND NOT EXISTS (SELECT 1 FROM accounting_events c WHERE c.tenant_id = d.tenant_id AND c.status = 'posted'
+    WITH b AS MATERIALIZED (SELECT DISTINCT d.branch_id FROM accounting_events d
+                             WHERE d.tenant_id = ${tenantId}::bigint AND d.status = 'posted' AND d.doc_type IN ('sale', 'sale_return') AND d.doc_date BETWEEN ${from}::date AND ${to}::date)
+    SELECT br.code FROM b JOIN branches br ON br.id = b.branch_id
+     WHERE NOT EXISTS (SELECT 1 FROM accounting_events c WHERE c.tenant_id = ${tenantId}::bigint AND c.status = 'posted'
                         AND c.doc_key IN ('cogs:' || br.code || ':' || ${label}, 'cogs:internal:' || br.code || ':' || ${label}, 'cogs:tax:' || br.code || ':' || ${label}))
        AND NOT EXISTS (SELECT 1 FROM cogs_fill_trace t JOIN costing_runs r ON r.id = t.run_id
-                        WHERE t.tenant_id = d.tenant_id AND t.branch_id = br.id AND make_date(r.year, r.month, 1) = ${from}::date)`.execute(db)).rows;
+                        WHERE t.tenant_id = ${tenantId}::bigint AND t.branch_id = br.id AND make_date(r.year, r.month, 1) = ${from}::date)`.execute(db)).rows;
   const notClosed = (await sql<{ code: string }>`
-    SELECT DISTINCT br.code FROM bizcity_read.ledger_lines l JOIN bizcity_read.ledger_entries e ON e.id = l.entry_id JOIN branches br ON br.id = l.branch_id
-     WHERE l.tenant_id = ${tenantId}::bigint AND l.posting_date BETWEEN ${from}::date AND ${to}::date AND e.doc_type <> 'closing'
-       AND left(l.account_code, 1) IN ('5', '6', '7', '8')
-       AND NOT EXISTS (SELECT 1 FROM accounting_events d WHERE d.tenant_id = l.tenant_id AND d.status = 'posted'
+    WITH b AS MATERIALIZED (SELECT DISTINCT l.branch_id FROM bizcity_read.ledger_lines l JOIN bizcity_read.ledger_entries e ON e.id = l.entry_id
+                             WHERE l.tenant_id = ${tenantId}::bigint AND l.posting_date BETWEEN ${from}::date AND ${to}::date AND e.doc_type <> 'closing'
+                               AND left(l.account_code, 1) IN ('5', '6', '7', '8'))
+    SELECT br.code FROM b JOIN branches br ON br.id = b.branch_id
+     WHERE NOT EXISTS (SELECT 1 FROM accounting_events d WHERE d.tenant_id = ${tenantId}::bigint AND d.status = 'posted'
                         AND d.doc_key IN ('closing:' || br.code || ':' || ${label}, 'closing:internal:' || br.code || ':' || ${label}, 'closing:tax:' || br.code || ':' || ${label}))`.execute(db)).rows;
   const bal = (await sql<{ code: string; k: string; v: string }>`
     SELECT br.code, left(x.account_code, 3) AS k, SUM(x.debit - x.credit) AS v

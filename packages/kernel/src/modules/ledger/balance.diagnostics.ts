@@ -20,7 +20,7 @@ const TRANSIT_DAYS = 30;
 const asOf = (s: DiagScope): RawBuilder<unknown> => (s.to ? sql`${s.to}::date` : sql`current_date`);
 const branchCond = (s: DiagScope, t: string): RawBuilder<unknown> => (s.branchId ? sql`AND ${sql.ref(`${t}.branch_id`)} = ${s.branchId}` : sql``);
 /** Tài khoản của các khoá ngầm định + tài khoản con của chúng. */
-// [2026-11-15 Nguyễn Văn Thủy] tài khoản tiền mặt lấy từ hình thức thanh toán (nguồn TK tiền của Quy tắc hạch toán), không từ khoá 'cash' đã bỏ (đóng góp)
+// [2026-11-15 05:01 PM Nguyễn Văn Thủy] HACH-TOAN — tài khoản tiền mặt lấy từ hình thức thanh toán (nguồn TK tiền của Quy tắc hạch toán), không từ khoá 'cash' đã bỏ (đóng góp)
 /** Tài khoản tiền mặt của đơn vị: TK (đầu 111) của các hình thức thanh toán đang dùng, không phải ghi nợ. */
 const cashAccounts = (tenantId: string) => sql`
   SELECT DISTINCT pm.account_code FROM payment_methods pm WHERE pm.tenant_id = ${tenantId} AND pm.is_active AND NOT pm.is_receivable AND pm.account_code LIKE '111%'`;
@@ -124,10 +124,11 @@ export const BALANCE_DIAGNOSTICS: DiagCheck[] = [
     run: (trx, s) => {
       const pairs = sql`
         SELECT partner_id, account_code, sum(ledger) AS ledger, sum(debt) AS debt FROM (
+          -- [2026-12-26 01:25 AM Nguyễn Văn Thủy] T07-NAP — câu con tài khoản công nợ dùng tham số tenant, không bám dòng sổ (bám dòng: chạy lại mỗi dòng, >16 phút; tham số: <1 giây) (đóng góp)
           SELECT l.partner_id, l.account_code, sum(l.debit - l.credit) AS ledger, 0::numeric AS debt
             FROM ledger_lines l
            WHERE l.tenant_id = ${s.tenantId} AND l.partner_id IS NOT NULL
-             AND l.account_code IN (SELECT DISTINCT d2.account_code FROM debt_items d2 WHERE d2.tenant_id = l.tenant_id) AND l.posting_date <= ${asOf(s)} ${branchCond(s, 'l')}
+             AND l.account_code IN (SELECT DISTINCT d2.account_code FROM debt_items d2 WHERE d2.tenant_id = ${s.tenantId}) AND l.posting_date <= ${asOf(s)} ${branchCond(s, 'l')}
            GROUP BY 1, 2
           UNION ALL
           SELECT d.partner_id, d.account_code, 0::numeric, sum(CASE WHEN d.side = 'debit' THEN d.amount - d.settled_amount ELSE d.settled_amount - d.amount END)
