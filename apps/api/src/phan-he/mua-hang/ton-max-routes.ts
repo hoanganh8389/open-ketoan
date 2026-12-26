@@ -68,8 +68,9 @@ export async function stockRoutes(app: FastifyInstance): Promise<void> {
   // ---------------- Phiếu đăng ký tồn max
   r.get('/api/v1/stock/max-requests', { preHandler: requirePermission(perm('mua-hang:max-stock-request-read')), schema: { tags, summary: 'Phiếu đăng ký tồn max (lọc ngày lập, trạng thái, chi nhánh, loại)', querystring: z.object({ from: day.optional(), to: day.optional(), status: z.string().optional(), branchCode: z.string().optional(), kind: z.string().optional() }) },
     handler: async (req) => ok(await listMaxRequests(db, authOf(req).tenantId, req.query)) });
-  r.get('/api/v1/stock/max-requests/suggest', { preHandler: requirePermission(perm('mua-hang:max-stock-request-read')), schema: { tags, summary: 'Dòng gợi ý cho phiếu đăng ký của một shop (bán / ngày, max gợi ý, max hiện tại)', querystring: z.object({ branchCode: z.string().min(1) }) },
-    handler: async (req) => ok(await maxRequestSuggest(db, authOf(req).tenantId, req.query.branchCode)) });
+  r.get('/api/v1/stock/max-requests/suggest', { preHandler: requirePermission(perm('mua-hang:max-stock-request-read')), schema: { tags, summary: 'Dòng gợi ý cho phiếu đăng ký của một shop (bán / ngày, max gợi ý, max hiện tại)', querystring: z.object({ branchCode: z.string().min(1), asOf: day.optional() }) },
+    // [2026-12-25 09:30 PM Nguyễn Văn Thủy] T07-NAP — asOf: gợi ý theo bán tới một ngày (đăng ký kỳ 15 / cuối tháng, nạp số liệu cũ) (đóng góp)
+    handler: async (req) => ok(await maxRequestSuggest(db, authOf(req).tenantId, req.query.branchCode, req.query.asOf)) });
   r.get('/api/v1/stock/max-requests/:id', { preHandler: requirePermission(perm('mua-hang:max-stock-request-read')), schema: { tags, summary: 'Một phiếu đăng ký tồn max', params: idParamSchema }, handler: async (req) => ok(await getMaxRequest(db, authOf(req).tenantId, req.params.id)) });
 
   // ---------------- Nhập dữ liệu khởi đầu (MH20)
