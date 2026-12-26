@@ -1,3 +1,4 @@
+// [2026-12-26 06:50 PM Nguyễn Văn Thủy] PHAN-QUYEN — vai trò hệ thống chỉ còn owner / staff: người dùng và vai công việc nền staff (đóng góp)
 // [2026-12-26 03:30 PM Johnny Chu - Chu Hoàng Anh] GN-B — Q-GN-5: bàn giao phiếu dở để lại lịch sử, định danh người giao / người nhận / người chịu trách nhiệm (điều kiện đóng BL-24)
 /**
  * Bản yêu cầu gỡ nghẽn (BLOCK-05) đòi "có lịch sử bàn giao và định danh người chịu trách nhiệm". Lõi không có bảng lịch sử riêng cho phiếu dở:
@@ -33,7 +34,7 @@ async function nguoi(ma: string, role: string, quyen?: { perms: string[]; branch
   expect(u.status, JSON.stringify(u.body)).toBe(201);
   const id = (u.body as { data: { id: string | number } }).data.id;
   if (quyen) {
-    const vai = (await call(ctx, 'POST', '/api/v1/roles', { code: `bl24ls_${ma}`, label: `BL-24 LS ${ma}`, kind: 'job', baseRole: 'viewer', reason: 'BL-24 lịch sử' })).body.data.id;
+    const vai = (await call(ctx, 'POST', '/api/v1/roles', { code: `bl24ls_${ma}`, label: `BL-24 LS ${ma}`, kind: 'job', baseRole: 'staff', reason: 'BL-24 lịch sử' })).body.data.id;
     for (const permission of quyen.perms) expect((await call(ctx, 'POST', `/api/v1/roles/${vai}/rules`, { permission, effect: 'allow', reason: 'BL-24 lịch sử' })).status).toBe(201);
     expect((await call(ctx, 'POST', `/api/v1/users/${id}/roles`, { tenantRoleId: vai, scopeType: 'branch', scopeId: quyen.branchId, reason: 'BL-24 lịch sử' })).status).toBe(201);
   }
@@ -56,8 +57,8 @@ beforeAll(async () => {
   const k109 = await branch('K109');
   expect((await call(ctx, 'PUT', '/api/v1/settings/values/bizcity.authz.branch_scope', { value: 'on', reason: 'BL-24 lịch sử' })).status).toBeLessThan(300);
   binh = await nguoi('binh', 'staff');
-  dung = await nguoi('dung', 'viewer', { perms: [QUYEN, 'kho:transfer-read'], branchId: k106 });
-  em = await nguoi('em', 'viewer', { perms: [QUYEN, 'kho:transfer-read'], branchId: k109 });
+  dung = await nguoi('dung', 'staff', { perms: [QUYEN, 'kho:transfer-read'], branchId: k106 });
+  em = await nguoi('em', 'staff', { perms: [QUYEN, 'kho:transfer-read'], branchId: k109 });
 }, 90_000);
 afterAll(async () => { await ctx.app.close(); });
 
