@@ -3,6 +3,7 @@
 <!-- [2026-12-24 02:46 PM Võ Hoàng] NGHIEM-THU — NT-BH-142: đổi số từ NT-BH-139 (trùng phiếu POS-SETTINGS-READ); chốt 24/12 câu 3 — hàng cân phải đủ SL tối thiểu mới được giá combo, không dung sai; câu 4 — SL quy về đơn vị nhỏ nhất (đóng góp) -->
 <!-- [2026-12-24 04:04 PM Võ Hoàng] NGHIEM-THU — NT-BH-144: đổi số từ NT-BH-142 (NT-BH-142 đã giữ chỗ cho BH10-LEDGER-VERSION trên main) (đóng góp) -->
 <!-- [2026-12-26 10:56 AM Võ Hoàng] NGHIEM-THU — NT-BH-144: ghi chốt 25/12 B2–B4 và chốt 26/12 B6, bản chụp đơn `lines[].combo` là mảng `{ key, code, name, times, qty?, amount? }`, `detail` của khuôn có `amount`, `cappedFrom`, `capPct`, `reasons` (đóng góp) -->
+<!-- [2026-12-26 11:00 AM Võ Hoàng] NGHIEM-THU — NT-BH-144: B5 trần theo cả bộ chỉ áp khi chương trình có nhập trần (chốt 25/12) (đóng góp) -->
 
 | | |
 |---|---|
@@ -47,7 +48,7 @@
 | B2 | Hạn mức "SL hàng được giảm" (NT-BH-088) đếm **phần hàng thuộc bộ đã áp**, không đếm cả dòng: 3 khoai + 3 miến, tối đa 1 bộ → đếm 1 + 1 = 2; 0,52 kg thịt → 500 g. Khuôn trả `discounts[].qty` = SL đó (đơn vị nhỏ nhất). Máy bán gửi `promoQty`; máy cũ không gửi mà dòng có `combo` của chính chương trình thì máy chủ đếm Σ `combo[].qty`; không có cả hai thì đếm cả dòng như cũ. Gần hết hạn mức: máy bán bỏ **trọn bộ**, không giảm nửa bộ |
 | B3 | Lý do bộ chưa thành ghi **tên + ĐVT gốc** của mã tra ở danh mục: "Thiếu 0,02 kg Thịt ba chỉ để thành bộ Bí đỏ + thịt 500 g"; không có tên thì in mã; hàng đã vào bộ trước ghi "(đã vào bộ …)" |
 | B4 | Đã có bộ áp, diễn giải vẫn nối lý do các bộ chưa thành: "Bí đỏ + thịt 500 g × 1: −40.000 · Thiếu 1 …" |
-| B5 | `combo@2` mặc định **áp riêng** (`exclusive: true`). Trần khuyến mại (NĐ81) xét trên **cả bộ** trong khuôn (`selfCapped`, Core không kẹp thêm theo dòng) |
+| B5 | `combo@2` mặc định **áp riêng** (`exclusive: true`). Trần khuyến mại (NĐ81) xét trên **cả bộ** trong khuôn (`selfCapped`, Core không kẹp thêm theo dòng) — **chỉ khi chương trình có nhập trần**: ô "Trần khuyến mại (%)" để trống (`legalCapPct: null`) thì không kẹp, khách trả đúng giá bộ (chốt 25/12, cùng NT-BH-012 / NT-BH-016). Có trần: giảm ≤ trần % × giá lẻ phần thuộc bộ thì khách trả đúng giá bộ; vượt thì kẹp ở mức bộ, diễn giải nêu "trần khuyến mại 50 % giá lẻ …" |
 
 **Chốt 26/12/2026 (Võ Hoàng):**
 
@@ -77,6 +78,7 @@
 - `qty` theo ĐVT khai ở `unit` (vắng = đơn vị nhỏ nhất); số lẻ được khi ĐVT cho bán số lẻ (NT-DM-033), vd `{ sku: 'THIT-BA-CHI', qty: 0.5, unit: { name: 'Kg', ratio: 1000 } }`. Khi tính, `qty` và SL giỏ đều quy về **đơn vị nhỏ nhất** (`qty × ratio`, `r4`) — chốt 24/12 câu 4.
 - **Nhận bộ:** xét bộ theo thứ tự khai. Mỗi bộ: số bộ = `min(floor(SL còn lại của mã / qty + EPS))`, chặn bởi `maxTimes`. EPS chỉ khử sai số dấu phẩy động, **không phải dung sai**: thiếu dù 0,02 kg là không thành bộ (chốt 24/12 câu 3). Hàng đã vào bộ trước **không dùng lại** cho bộ sau. Phần dư bán giá thường (R-COMBO-10).
 - **Phân bổ:** giá lẻ một bộ = Σ `qty × đơn giá` của phần hàng thuộc bộ. Tiền giảm của bộ = số bộ × (giá lẻ − `price`). Chia về từng dòng **theo tỷ lệ giá bán** bằng `distribute` có sẵn (`sale-promo.ts:335`), làm tròn đồng, đồng lẻ dồn vào **dòng có tiền lớn nhất** (chốt 26/12 B6), tổng khớp.
+- **Trần khuyến mại (B5):** chỉ áp khi chương trình có nhập trần (`legalCapPct` là số). Khi đó tiền giảm của bộ ≤ `floor(giá lẻ phần thuộc bộ × legalCapPct / 100)`, vượt thì kẹp ở mức bộ và ghi `cappedFrom` / `capPct`; `legalCapPct: null` (ô trần để trống) thì không kẹp.
 - `price` ≥ giá lẻ thì bộ đó không áp (`blocked: "giá bộ 260.000 không thấp hơn giá lẻ 240.000"`).
 - `detail` trả `{ bundles: [{ code, name, times, discount, cappedFrom?, capPct?, retail?, price?, lines: [{ lineKey, qty, amount }] }], reasons? }` — là `combo_instance` của R-COMBO (bộ nào, lần nào, dòng nào):
   - `lines[].qty`: SL của dòng thuộc bộ (đơn vị nhỏ nhất, mọi lần của bộ) — dùng đếm hạn mức (B2);
@@ -171,3 +173,4 @@ Giá bán: Bí đỏ 60.000 / quả; Thịt ba chỉ 360.000 / kg (đơn vị nh
 | 24/12/2026 (chiều) | Đổi số NT-BH-142 → NT-BH-144 (NT-BH-142 đã giữ chỗ cho phiếu BH10 trả ledgerVersion; NT-BH-143 là phiếu combo pool) |
 | 25/12/2026 | Chốt 25/12 (Võ Hoàng) B2–B5 sau lần thử trên máy local: hạn mức đếm phần hàng thuộc bộ, lý do tên + ĐVT, giữ lý do bộ chưa thành, áp riêng + trần theo cả bộ. Trạng thái: đã code, chờ nghiệm thu |
 | 26/12/2026 | Chốt 26/12, Hoàng: B6 đồng lẻ dồn dòng tiền lớn nhất; bản chụp đơn `lines[].combo` là mảng `{ key, code, name, times, qty?, amount? }`; ghi rõ các trường `detail` (`amount`, `cappedFrom`, `capPct`, `reasons`); diễn giải không thêm chữ "Combo" |
+| 26/12/2026 | B5 ghi rõ (chốt 25/12): trần theo cả bộ chỉ áp khi chương trình có nhập trần; ô trần để trống = không giới hạn |
