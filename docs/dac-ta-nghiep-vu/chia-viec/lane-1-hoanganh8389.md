@@ -45,7 +45,7 @@
 
 | Mã | Việc | Chờ | Ca nghiệm thu | Trạng thái |
 |---|---|---|---|---|
-| L1-10 | Nâng open-ketoan lên lõi 0.9.8 (dòng CORE-0.9.8 ở CLAIMS) <!-- [2026-12-24 03:32 PM Johnny Chu - Chu Hoàng Anh] L1-10 — main nay ở lõi 0.9.12 (#2621); L1-C10 "toàn bộ test đạt" chưa đạt: 90 tệp đỏ có sẵn trên main, giống hệt trên lõi 0.9.11 --> | — | L1-C10 <!-- [2026-12-26 10:55 PM Johnny Chu - Chu Hoàng Anh] L1-C14-C20 — L1-C10 chưa nạp đạt được: ca ghi "toàn bộ test đạt", main còn 28 tệp / 44 ca đỏ có sẵn (G0-NEN-DO.md §4, phần lớn là nợ cũ của lane khác). Câu Q-L1-C10 chờ chủ, xem mục cuối trang --> | 🟡 <!-- [2026-12-25 10:03 PM Johnny Chu - Chu Hoàng Anh] L1-10 — main nay ở lõi 0.9.14 (#2755): bộ đầy đủ 699/699 tệp, 44 ca đỏ đều có sẵn trên main (main lõi 0.9.13: 47 ca) -->|
+| L1-10 | Nâng open-ketoan lên lõi 0.9.8 (dòng CORE-0.9.8 ở CLAIMS) <!-- [2026-12-24 03:32 PM Johnny Chu - Chu Hoàng Anh] L1-10 — main nay ở lõi 0.9.12 (#2621); L1-C10 "toàn bộ test đạt" chưa đạt: 90 tệp đỏ có sẵn trên main, giống hệt trên lõi 0.9.11 --> | — | L1-C10 <!-- [2026-12-26 10:55 PM Johnny Chu - Chu Hoàng Anh] L1-C14-C20 — L1-C10 chưa nạp đạt được: ca ghi "toàn bộ test đạt", main còn 28 tệp / 44 ca đỏ có sẵn (G0-NEN-DO.md §4, phần lớn là nợ cũ của lane khác). Câu Q-L1-C10 chờ chủ, xem mục cuối trang --> | ✅ <!-- [2026-12-26 11:45 PM Johnny Chu - Chu Hoàng Anh] L1-C10 — L1-C10 đạt: bộ đầy đủ trên commit nâng lõi 0.9.15 (154791b88) 25 tệp / 40 ca đỏ, đều đỏ sẵn ở nền 0.9.14 (28 / 44), không tệp đỏ mới (G0-NEN-DO §4); test l1-c10-nang-loi-giu-so trên CSDL thật --> <!-- [2026-12-25 10:03 PM Johnny Chu - Chu Hoàng Anh] L1-10 — main nay ở lõi 0.9.14 (#2755): bộ đầy đủ 699/699 tệp, 44 ca đỏ đều có sẵn trên main (main lõi 0.9.13: 47 ca) -->|
 | L1-11 | Mục đích chuyển tiền nội bộ ở hợp đồng (open-silk #849) | — | L1-C11 | ✅ |
 | BL-03 | Một lần thanh toán đến từ phiếu bán và phiếu thu chỉ ghi tiền một lần; chốt thiết kế trước vì chạm cửa nạp <!-- [2026-12-24 11:14 AM Johnny Chu - Chu Hoàng Anh] BL-03 — xong: #2362 vào main (migration 0267, apps/api/test/bl-03-mot-lan-thu-mot-but-toan.test.ts 11/11 trên CSDL thật); tên test chưa mang mã L1-C12 nên ca chưa được scoreboard tính — đặt mã ở PR mã sau --> | — | L1-C12 | ✅ <!-- [2026-12-25 10:03 PM Johnny Chu - Chu Hoàng Anh] BL-03 — thêm test tính chất D10 (`d10-tinh-chat-mot-lan-thu.test.ts`, PRNG có hạt giống): một lần thu gửi 2–5 lần qua phiếu bán, phiếu thu, gửi lại, gửi đồng thời thì TK 111 tăng đúng A và 131 về 0; 12 + 40 ca đạt, làm hỏng mã lần thu thì đỏ kèm hạt giống và chuỗi gửi; #2757 -->|
 | L1-12 | Chốt thiết kế và migration cho phiếu làm dở trên máy chủ; gắn `core.me.meta` và `core.views.shared` vào app | — | L1-C13 | ✅ <!-- [2026-12-25 10:03 PM Johnny Chu - Chu Hoàng Anh] L1-12 — lõi có thêm `core.draft.candidates` (open-silk #983): liệt kê người nhận bàn giao phiếu làm dở theo đúng quyền bàn giao; có từ bản lõi sau 0.9.14, lane 2 dùng thay cho tự lọc danh sách người dùng -->|
@@ -81,7 +81,7 @@
 | L1-C07 | Đổi người giữ ghế: người mới thấy việc cũ, người cũ không còn thấy | test |
 | L1-C08 | Quá hạn thì cấp trên thấy việc, lịch sử ghi lý do chuyển | test |
 | L1-C09 | Hồ sơ thiếu bằng chứng hoặc chưa được người khác kiểm lại thì không đóng được | test |
-| L1-C10 | Toàn bộ test của open-ketoan đạt với lõi 0.9.8, không đổi lịch sử sổ | test |
+| L1-C10 <!-- [2026-12-26 11:45 PM Johnny Chu - Chu Hoàng Anh] L1-C10 — đổi chữ ca theo chủ chốt Q-L1-C10 (a) 26/12; chữ cũ: "Toàn bộ test của open-ketoan đạt với lõi 0.9.8, không đổi lịch sử sổ" --> | Nâng lõi không làm đỏ thêm ca nào so với main ngay trước khi nâng; lịch sử sổ không đổi | test |
 | L1-C11 | Chứng từ cũ không có mục đích vẫn nộp được; giá trị lạ bị từ chối | test |
 | L1-C12 | Cùng bill gửi qua phiếu bán rồi phiếu thu: tiền ghi một lần, lần hai bị từ chối hoặc giữ chờ | test |
 | L1-C13 | Phiếu làm dở không đọc được từ đơn vị khác hoặc người khác, không xuất hiện trong bảng sổ | test |
@@ -102,7 +102,7 @@
 ## Câu chờ chủ chốt
 
 <!-- [2026-12-26 10:55 PM Johnny Chu - Chu Hoàng Anh] L1-C14-C20 — chủ 26/12 giao làm L1-C10 -->
-- **Q-L1-C10: Cách đo ca L1-C10 khi main còn test đỏ có sẵn.** Ca hiện ghi "Toàn bộ test của open-ketoan đạt với lõi 0.9.8, không đổi lịch sử sổ". Lượt đầy đủ gần nhất (25/12, lõi 0.9.14) có 28 tệp / 44 ca đỏ, tất cả đỏ sẵn trên main trước khi nâng lõi. Lượt trên lõi 0.9.13 có 47 ca đỏ. Nâng lõi không làm đỏ thêm ca nào.
+- **Q-L1-C10: Cách đo ca L1-C10 khi main còn test đỏ có sẵn.** **Đã chốt 26/12: (a).** <!-- [2026-12-26 11:45 PM Johnny Chu - Chu Hoàng Anh] L1-C10 — chủ "đồng ý" (a); đã đổi chữ ca và đo, L1-C10 đạt --> Ca hiện ghi "Toàn bộ test của open-ketoan đạt với lõi 0.9.8, không đổi lịch sử sổ". Lượt đầy đủ gần nhất (25/12, lõi 0.9.14) có 28 tệp / 44 ca đỏ, tất cả đỏ sẵn trên main trước khi nâng lõi. Lượt trên lõi 0.9.13 có 47 ca đỏ. Nâng lõi không làm đỏ thêm ca nào.
   - **(a) Đổi chữ ca (đề xuất).** "Nâng lõi không làm đỏ thêm ca nào so với main ngay trước khi nâng; lịch sử sổ không đổi". Đo bằng lượt đầy đủ chia mẻ trên lõi đang ghim (0.9.15), so với bảng nền G0-NEN-DO.md §4. Nợ đỏ cũ theo dõi riêng ở G0-NEN-DO.
   - **(b) Giữ chữ ca.** L1-C10 chỉ đạt khi cả 44 ca đỏ được sửa. Phần lớn là tệp của lane khác, nên L1-10 còn 🟡 tới lúc đó.
 
