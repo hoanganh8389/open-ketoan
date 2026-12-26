@@ -43,7 +43,7 @@ describe('NT-BH-144 — hàm thuần', () => {
     expect(saleComboV2.explain(saleComboV2.params.parse(v.params), run(saleComboV2, v) as never)).toBe('Bí đỏ + thịt 500 g × 1: −40.000');
   });
 
-  // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144 chốt 25/12 B2–B5 (đóng góp)
+  // [2026-12-25 08:48 AM Võ Hoàng] NGHIEM-THU — NT-BH-144 chốt 25/12 B2–B5 (đóng góp)
   it('B2: 3 khoai + 3 miến, tối đa 1 bộ → SL được giảm (discounts[].qty) = 1 + 1 = 2, không phải 6; 0,52 kg → 500 g', () => {
     const o = run(saleComboV2, byName('NT-BH-144 B2')) as { discounts: { qty: number }[] };
     expect(o.discounts.reduce((s, d) => s + d.qty, 0)).toBe(2);

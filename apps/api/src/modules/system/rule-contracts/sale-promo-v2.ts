@@ -1023,7 +1023,7 @@ export type ComboV2Params = z.infer<typeof comboV2Params>;
 /** Số lượng của thành phần quy về đơn vị nhỏ nhất. */
 const baseQty = (i: { qty: number; unit?: { ratio: number } }) => r4(i.qty * (i.unit?.ratio ?? 1));
 const qtyText = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 4 });
-// [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144 (chốt 25/12 B3): lý do "Thiếu 0,02 kg Thịt ba chỉ để thành bộ …" — tên + ĐVT từ danh mục (bộ tính điền
+// [2026-12-25 08:48 AM Võ Hoàng] NGHIEM-THU — NT-BH-144 (chốt 25/12 B3): lý do "Thiếu 0,02 kg Thịt ba chỉ để thành bộ …" — tên + ĐVT từ danh mục (bộ tính điền
 // `context.itemNames`), thiếu thì in mã; ĐVT = ĐVT khai ở thành phần, vắng = ĐVT gốc của mặt hàng. Cùng chốt: B2 discounts[].qty = SL thuộc bộ; B4 explain giữ
 // lý do bộ chưa thành; B5 mặc định áp riêng + trần NĐ81 theo cả bộ (selfCapped). Sửa tệp có chữ ký kiến trúc: Võ Hoàng đóng dấu giao quyền (đóng góp)
 const nameText = (t: { sku: string }, ctx: PromoContextV2 | undefined) => ctx?.itemNames?.[t.sku]?.name?.trim() || t.sku;
@@ -1149,7 +1149,7 @@ export const comboV2Vectors: V<ComboV2Params>[] = [
         reasons: ['Thiếu 0,5 kg THIT để thành bộ Bí đỏ + thịt 500 g'] } } },
   { name: 'NT-BH-144: cửa nạp (lenient) dòng thiếu giá → không xác định', params: combo2(), input: { lines: [L('bi', 'BI-DO', 1), thit(500)], context: { lenient: true } },
     output: { discounts: [], gifts: [], total: 0, touched: [], noPrice: [], indeterminate: true } },
-  // [2026-12-25 Võ Hoàng] NGHIEM-THU — NT-BH-144 chốt 25/12: B2 (SL được giảm = phần thuộc bộ), B3 (lý do tên + ĐVT, hàng đã vào bộ trước), B4 (lý do bộ chưa thành vẫn
+  // [2026-12-25 08:48 AM Võ Hoàng] NGHIEM-THU — NT-BH-144 chốt 25/12: B2 (SL được giảm = phần thuộc bộ), B3 (lý do tên + ĐVT, hàng đã vào bộ trước), B4 (lý do bộ chưa thành vẫn
   // giữ khi đã có bộ áp), B5 (trần NĐ81 theo cả bộ) (đóng góp)
   { name: 'NT-BH-144 B2: 3 khoai + 3 miến, bộ 1 khoai + 1 miến tối đa 1 bộ → SL được giảm 1 + 1 = 2 (không phải 6)',
     params: combo2([{ code: 'KM', name: 'Khoai + miến', items: [{ sku: 'KHOAI', qty: 1 }, { sku: 'MIEN', qty: 1 }], price: 120_000, maxTimes: 1 }]),
