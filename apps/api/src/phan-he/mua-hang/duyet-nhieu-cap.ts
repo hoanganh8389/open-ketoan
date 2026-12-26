@@ -11,6 +11,8 @@
  */
 import type { AuthContext } from '../../core/auth.js';
 import { Errors } from '../../core/errors.js';
+import { workspaceWhere, type ActionContext } from '@bizcity/module-sdk'; // [2026-12-26 11:35 AM Nguyễn Văn Thủy] HT12-CHUAN (đóng góp)
+import type { Permission } from '@bizcity/platform/core/auth';
 
 export type BuocDuyet = 'order.check' | 'order.approve' | 'order.final' | 'receipt.confirm' | 'receipt.invoice' | 'receipt.post';
 export type HanhDong = 'check' | 'escalate' | 'confirm' | 'invoice-check' | 'approve';
@@ -95,4 +97,12 @@ export function kiemBuoc(auth: AuthContext, d: PhieuDuyet & { docNo: string }, h
   const quyen = QUYEN_BUOC[tiep.buoc];
   if (!auth.permissions.has(quyen as never)) throw Errors.forbidden(`Khâu "${TEN_BUOC[tiep.buoc]}" cần quyền ${quyen} tại chi nhánh ${d.branchCode ?? '—'} — bạn chưa được giao`);
   return tiep.buoc;
+}
+
+// [2026-12-26 11:35 AM Nguyễn Văn Thủy] HT12-CHUAN — lệnh khai ghế (SC-ACT-3) phải lọc nơi: bước duyệt lọc theo ghế có quyền ở đâu đó (chi nhánh cụ thể do kiemBuoc
+//   giữ theo quyền tại chi nhánh của phiếu); việc cả đơn vị (lưu trình duyệt) cần quyền toàn đơn vị (đóng góp)
+export async function gheToiNoi(ctx: Pick<ActionContext, 'seat' | 'data' | 'legacyAuth'>, p: Permission, toanDonVi: boolean): Promise<void> {
+  const w = await workspaceWhere(ctx, p, { branch: 'branch_id' });
+  if (toanDonVi) { if (!ctx.legacyAuth.permissions.has(p)) throw Errors.forbidden(`Việc này áp cho cả đơn vị — cần quyền ${p} toàn đơn vị`); return; }
+  if (w.empty && !ctx.legacyAuth.permissions.has(p)) throw Errors.forbidden(`Bạn không có ghế nào làm được việc này (${p})`);
 }

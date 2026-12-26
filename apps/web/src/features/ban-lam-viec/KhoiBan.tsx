@@ -8,12 +8,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { api } from '@/lib/api';
-import { money } from '@/lib/format';
+import { date, money } from '@/lib/format';
 
 interface ViecGhe { key: string; docNo: string; action: string; branchCode: string; path: string; switchTo: string | null }
 interface NhomGhe { id: string; roleLabel: string; placeCode: string | null; current: boolean; items: ViecGhe[] }
 interface ViecMoiGhe { current: string | null; total: number; seats: NhomGhe[]; unseated: ViecGhe[] }
-interface SoPv { from: string; to: string; branches: string[]; figures: { key: string; label: string; value: number | null; denied: boolean }[]; completeness: { state: 'known' | 'unknown'; note: string; missingCount: number | null } }
+interface SoPv { from: string; to: string; branches: string[]; toanDonVi?: boolean; figures: { key: string; label: string; value: number | null; denied: boolean }[]; completeness: { state: 'known' | 'unknown'; note: string; missingCount: number | null } }
 
 export function ViecCuaToi() {
   const navigate = useNavigate();
@@ -49,10 +49,13 @@ export function SoPhamVi({ ghe }: { ghe: string | null }) {
   const q = useQuery({ queryKey: ['ban-so-pham-vi', ghe], queryFn: () => api.get<SoPv>('/api/v1/ban-lam-viec/so-pham-vi', ghe ? { seat: ghe } : {}), staleTime: 60_000, retry: false });
   const d = q.data;
   if (!d) return null;
-  const m01 = (kpi: string) => `/app/tra-cuu/kiem-soat-noi-bo?from=${d.from}&to=${d.to}&branchCodes=${d.branches.join(',')}&kpi=${kpi}`;
+  const m01 = (kpi: string) => `/app/tra-cuu/kiem-soat-noi-bo?from=${d.from}&to=${d.to}${d.toanDonVi ? '' : `&branchCodes=${d.branches.join(',')}`}&kpi=${kpi}`;
   return (
     <section className="blv-khoi">
-      <h3 title="Chỉ số của nơi ghế đang ngồi phụ trách, cùng công thức với Trung tâm kiểm soát chuỗi (M01)">Số của phạm vi <span className="muted">{d.branches.join(', ')} · {d.from} – {d.to}</span></h3>
+      {/* [2026-12-26 11:54 AM Nguyễn Văn Thủy] HT12-CHUAN — phạm vi gọn: cả đơn vị / vài mã / "N chi nhánh"; danh sách đủ ở chú thích rê chuột (đóng góp) */}
+      <h3 title={`Chỉ số của nơi ghế đang ngồi phụ trách, cùng công thức với Trung tâm kiểm soát chuỗi (M01). Phạm vi: ${d.branches.length > 40 ? `${d.branches.slice(0, 40).join(', ')}…` : d.branches.join(', ')}`}>
+        Số của phạm vi <span className="muted">{d.toanDonVi ? `Cả đơn vị (${d.branches.length} đơn vị)` : d.branches.length > 3 ? `${d.branches.length} chi nhánh` : d.branches.join(', ')} · {date(d.from)} – {date(d.to)}</span>
+      </h3>
       <div className={`muted ${d.completeness.missingCount ? 'canh-bao' : ''}`}>{d.completeness.note}</div>
       <div className="blv-the">
         {d.figures.map((f) => (

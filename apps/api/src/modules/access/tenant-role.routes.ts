@@ -27,6 +27,8 @@ import { tenantRoleCreateSchema, tenantRoleUpdateSchema, tenantRuleAddSchema, te
 import { tenantRoleService } from './tenant-role.service.js';
 import { xacNhanMatKhau, xacNhanSuaVai } from './tenant-role.service.js'; // [2026-12-23 02:40 AM Nguyễn Văn Thủy] HT12-CHUAN — TẠM: thêm quyền nhạy cảm vào vai hỏi mật khẩu khi đơn vị bật (đóng góp)
 import { chanSuaVaiNen, vaiTroNen } from './tenant-role.service.js'; // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — vai trò nền khoá sửa, đồng bộ theo chuẩn (đóng góp)
+import { workspaceWhere } from '@bizcity/module-sdk'; // [2026-12-26 11:35 AM Nguyễn Văn Thủy] HT12-CHUAN (đóng góp)
+import { Errors } from '../../core/errors.js'; // [2026-12-26 11:35 AM Nguyễn Văn Thủy] HT12-CHUAN — lọc nơi cho lệnh khai ghế (đóng góp)
 
 const tags = ['Vai trò của đơn vị'];
 const anyOut = z.custom<object>((v) => typeof v === 'object' && v !== null);
@@ -119,7 +121,12 @@ const dongBoNen: AnyActionDef = defineAction({
     input: z.object({}), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/roles/vai-tro-nen/dong-bo' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'tenant_role' },
-    handler: (ctx) => tenantRoleService.dongBoNenIn(ctx.data.tx, ctx.legacyAuth),
+    // [2026-12-26 11:35 AM Nguyễn Văn Thủy] HT12-CHUAN — khai ghế (SC-ACT-3) thì phải lọc nơi: việc cả đơn vị nên cần quyền toàn đơn vị (đóng góp)
+    handler: async (ctx) => {
+      await workspaceWhere(ctx, 'users:write', { branch: 'branch_id' });
+      if (!ctx.legacyAuth.permissions.has('users:write')) throw Errors.forbidden('Cập nhật vai trò nền là việc của cả đơn vị — cần quyền quản trị người dùng toàn đơn vị');
+      return tenantRoleService.dongBoNenIn(ctx.data.tx, ctx.legacyAuth);
+    },
 });
 
 /** Mount qua mountActions: thêm / gỡ luật khuôn cũ (web chuyển sang PATCH addRules / removeRules ở 5d-2c-web). */

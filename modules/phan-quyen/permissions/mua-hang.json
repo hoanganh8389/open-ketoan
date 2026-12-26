@@ -8,8 +8,8 @@
       "label": "Chứng từ mua hàng",
       "scope": "branch",
       "owner": {
-        "business": "",
-        "technical": ""
+        "business": "Kế toán trưởng",
+        "technical": "Nguyễn Văn Thủy"
       },
       "permissions": [
         {
@@ -317,8 +317,8 @@
       "label": "Kế hoạch đặt hàng tuần (MRP)",
       "scope": "branch",
       "owner": {
-        "business": "",
-        "technical": ""
+        "business": "Kế toán trưởng",
+        "technical": "Nguyễn Văn Thủy"
       },
       "doc": "D:/t07-nap/quy-trinh-mua/VONG-DOI-CHUNG-TU-MUA.md · QT.KS.02 mục 6 bước 1–2",
       "permissions": [
@@ -362,7 +362,7 @@
           "key": "mua-hang:plan-approve",
           "action": "approve",
           "label": "Duyệt / trả lại kế hoạch đặt hàng tuần (kế toán trưởng, giám đốc chi nhánh)",
-          "risk": "medium",
+          "risk": "high",
           "roles": [
             "owner",
             "chief_accountant"
@@ -387,8 +387,8 @@
       "label": "Đơn đặt hàng nhà cung cấp (PO)",
       "scope": "branch",
       "owner": {
-        "business": "",
-        "technical": ""
+        "business": "Kế toán trưởng",
+        "technical": "Nguyễn Văn Thủy"
       },
       "doc": "D:/t07-nap/quy-trinh-mua/VONG-DOI-CHUNG-TU-MUA.md · QT.KS.02 mục 6 bước 3–4",
       "permissions": [
@@ -432,23 +432,21 @@
           "key": "mua-hang:order-check",
           "action": "check",
           "label": "Kiểm đơn đặt hàng — cấp 1 (số lượng so kế hoạch, chương trình, chính sách, giá, công nợ) / trả lại",
-          "risk": "medium",
+          "risk": "low",
           "roles": [
             "owner",
             "chief_accountant"
-          ],
-          "reservedFor": "VONG-DOI-MUA"
+          ]
         },
         {
           "key": "mua-hang:order-approve",
           "action": "approve",
           "label": "Duyệt đơn đặt hàng — cấp 2 (kế toán trưởng) / trả lại",
-          "risk": "medium",
+          "risk": "high",
           "roles": [
             "owner",
             "chief_accountant"
-          ],
-          "reservedFor": "VONG-DOI-MUA"
+          ]
         },
         {
           "key": "mua-hang:order-approve-final",
@@ -457,14 +455,13 @@
           "risk": "high",
           "roles": [
             "owner"
-          ],
-          "reservedFor": "VONG-DOI-MUA"
+          ]
         },
         {
           "key": "mua-hang:order-reopen",
           "action": "reopen",
           "label": "Mở lại đơn đã duyệt để sửa (phải kiểm, duyệt lại)",
-          "risk": "medium",
+          "risk": "high",
           "roles": [
             "owner",
             "chief_accountant"
@@ -475,7 +472,7 @@
           "key": "mua-hang:order-cancel",
           "action": "cancel",
           "label": "Huỷ đơn đặt hàng chưa nhận hàng",
-          "risk": "medium",
+          "risk": "high",
           "roles": [
             "owner",
             "chief_accountant"
@@ -489,8 +486,8 @@
       "label": "Phiếu nhập mua (nhận hàng theo đơn)",
       "scope": "branch",
       "owner": {
-        "business": "",
-        "technical": ""
+        "business": "Kế toán trưởng",
+        "technical": "Nguyễn Văn Thủy"
       },
       "doc": "D:/t07-nap/quy-trinh-mua/VONG-DOI-CHUNG-TU-MUA.md · QT.KS.02 mục 6 bước 5–7",
       "permissions": [
@@ -527,19 +524,17 @@
           "roles": [
             "owner",
             "chief_accountant"
-          ],
-          "reservedFor": "VONG-DOI-MUA"
+          ]
         },
         {
           "key": "mua-hang:receipt-invoice-check",
           "action": "invoice-check",
           "label": "Kiểm hoá đơn ↔ đơn đặt ↔ phiếu giao; hoá đơn sai → chờ hoá đơn (kế toán nhập)",
-          "risk": "medium",
+          "risk": "low",
           "roles": [
             "owner",
             "chief_accountant"
-          ],
-          "reservedFor": "VONG-DOI-MUA"
+          ]
         },
         {
           "key": "mua-hang:receipt-post",
@@ -549,8 +544,7 @@
           "roles": [
             "owner",
             "chief_accountant"
-          ],
-          "reservedFor": "VONG-DOI-MUA"
+          ]
         },
         {
           "key": "mua-hang:receipt-adjust",
@@ -567,7 +561,7 @@
           "key": "mua-hang:receipt-cancel",
           "action": "cancel",
           "label": "Huỷ phiếu nhập chưa ghi sổ",
-          "risk": "medium",
+          "risk": "high",
           "roles": [
             "owner",
             "chief_accountant"

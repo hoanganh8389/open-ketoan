@@ -102,6 +102,7 @@ import { createPortal } from 'react-dom';
 import { NhomThongTin } from '@/components/khung/DauPhieu';
 // [2026-12-14 02:10 PM Võ Hoàng] PHASE-047 — S047-4: bảng chỉ đọc (phân bổ, bỏ ghi sổ, điều chỉnh) vẽ bằng bảng nhỏ chung (R-VF-2, SC-UI-4) (đóng góp)
 import { BangNho } from '@/components/khung';
+import { NutTheoKhau } from './KhauDuyet'; // [2026-12-26 12:06 PM Nguyễn Văn Thủy] HT12-CHUAN — nút theo khâu duyệt (đóng góp)
 
 /** Loại vết chốt hiện trên Bảng khuyến mại của phiếu đã duyệt. */
 const CHOT_KINDS: string[] = ['item_discount', 'qty_tier', 'trade_discount', 'payment_discount', 'promo_gift', 'manual'];
@@ -3353,9 +3354,10 @@ Lấy theo đơn (bỏ hợp đồng đang chọn)?`)) return;
           {!readOnly && <button className="btn" disabled={busy || problems.length > 0} title="Lưu nháp rồi đóng phiếu" onClick={async () => { if (await save()) onClose(); }}>Ghi và đóng</button>}
           {viewing && !frozen && <button className="btn" onClick={() => setViewing(false)} title="Mở các ô để sửa (F2)">Sửa</button>}
           {dcMoi && <button className="btn" disabled={busy} title="Bỏ phiếu điều chỉnh đang lập — chưa ghi gì, phiếu cũ giữ nguyên" onClick={onClose}>Huỷ thao tác</button>}
-          {!frozen && <button className="btn btn-primary" disabled={busy || problems.length > 0 || !a}
+          {/* [2026-12-26 12:06 PM Nguyễn Văn Thủy] HT12-CHUAN — nút chính đổi theo khâu duyệt (NutTheoKhau) (đóng góp) */}
+          {!frozen && <NutTheoKhau id={v.id} status={v.status} onDone={() => void act(async (id) => (await purchaseApi.get(id)).doc, false)}><button className="btn btn-primary" disabled={busy || problems.length > 0 || !a}
             title={blocking.length ? `Còn lỗi phải sửa — bấm để xem ở Trợ lý:\n${blocking.map((c) => c.text).join('\n')}` : busy ? 'Đang xử lý — chờ xong' : problems.length ? `Chưa ghi được: ${problems.join(' · ')}` : !a ? 'Đang kiểm tra phiếu — chờ xong' : v.kind === 'order' ? 'Duyệt đơn đặt hàng' : 'Ghi sổ: hạch toán, công nợ, tồn kho theo ngày hạch toán của phiếu'}
-            onClick={() => { if (v.kind === 'order') { if (!moTroLyNeuCanhBao()) void xacNhanGia0('duyệt').then((ok) => { if (ok) void act((id) => purchaseApi.approve(id)); }); } else void ghiSo(); }}>{v.kind === 'order' ? 'Duyệt đơn' : dcTruoc ? 'Ghi sổ điều chỉnh' : 'Ghi sổ'}</button>}
+            onClick={() => { if (v.kind === 'order') { if (!moTroLyNeuCanhBao()) void xacNhanGia0('duyệt').then((ok) => { if (ok) void act((id) => purchaseApi.approve(id)); }); } else void ghiSo(); }}>{v.kind === 'order' ? 'Duyệt đơn' : dcTruoc ? 'Ghi sổ điều chỉnh' : 'Ghi sổ'}</button></NutTheoKhau>}
           {v.status === 'approved' && v.kind !== 'order' && !stored?.adjustedBy && onOpen && <button className="btn" disabled={busy || dirty} title="Mở phiếu điều chỉnh (bản sao để sửa). Ghi → phiếu điều chỉnh nháp số mới; Ghi sổ → phiếu này đảo bút toán, chuyển Đã được điều chỉnh. Huỷ thao tác → không có gì" onClick={lapDieuChinh}>Lập điều chỉnh</button>}
           {/* [2026-11-15 12:00 AM Nguyễn Văn Thủy] nút sửa theo loại phiếu: đơn đặt (không ghi sổ) → Mở lại đơn; phiếu ghi sổ qua cổng chờ → Lập điều chỉnh; phiếu tiền → Huỷ ghi sổ (đóng góp) */}
           {v.status === 'approved' && v.kind === 'order' && (() => { const pn = data.docs.filter((d) => d.kind === 'receipt' && d.status !== 'cancelled' && (d.refIds ?? []).includes(v.id)); return <span title={pn.length ? `Đơn đã có ${pn.length} phiếu nhập theo đơn (${pn.map((d) => d.docNo || '(nháp)').join(', ')}) nên không mở lại để sửa được. Muốn sửa đơn: huỷ các phiếu nhập đó trước; NCC giao thiếu thì đóng phần còn lại` : 'Mở lại đơn về nháp để sửa (đơn đặt không phát sinh kế toán) — ghi lý do'}><button className="btn" disabled={busy || pn.length > 0} onClick={() => {

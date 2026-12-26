@@ -14,6 +14,8 @@
 import { kiemQuyenXuatVatChinhSach } from './xuat-vat-mua.js';
 import { phieuNhapChoMua } from './nhap-truoc.js';
 import { sql } from 'kysely';
+import { dangKyNguonViec, type OpenTask } from '../../modules/system/queue.routes.js'; // [2026-12-26 11:48 AM Nguyễn Văn Thủy] HT12-CHUAN (đóng góp)
+import type { Permission } from '@bizcity/platform/core/auth';
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -33,7 +35,7 @@ import { chiTietBanBangGia, dsBanBangGia } from './bang-gia-phien-ban.js';
 import { adoptPricesToContract, deleteSupplierProduct, listSupplierProducts, productCost, saveSupplierProducts, supplierProductSchema, unitsOf } from './gia-mua.js';
 import { sauGiaMua } from './sau-gia-mua.js'; // [2026-12-15 10:00 AM Võ Hoàng] NGHIEM-THU — NT-DM-027 (đóng góp)
 import { purchaseService } from './service.js';
-import { caiDatDuyet } from './duyet-nhieu-cap.js'; // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — duyệt nhiều cấp QT.KS.02 (đóng góp)
+import { buocTiep, caiDatDuyet, gheToiNoi, QUYEN_BUOC, TEN_BUOC } from './duyet-nhieu-cap.js'; // [2026-12-26 10:55 AM Nguyễn Văn Thủy] HT12-CHUAN — duyệt nhiều cấp QT.KS.02 (đóng góp)
 import { tonSauGhi } from './ton-sau-ghi.js';
 import { stockLedgerBySku, stockOnHandBySku } from './bao-cao-kho.js';
 import { saveVariantSeparate, variantOverview, variantSeparate } from './bien-the.js';
@@ -77,6 +79,24 @@ defineWorkspaceSource({ key: 'mua-hang.purchase-todo', async load(c) {
     sources: [{ key: 'purchase-todo', state: 'complete', asOf, expected: items.length, actual: items.length }],
   };
 } });
+// [2026-12-26 11:48 AM Nguyễn Văn Thủy] HT12-CHUAN — khâu duyệt nhiều cấp vào hàng việc chung: phiếu đang ở khâu nào thì việc hiện cho người có quyền khâu đó
+//   tại chi nhánh của phiếu (Việc của tôi trên Bàn làm việc, thanh việc mép phải); tắt khâu thì để hàng việc chung tính như cũ (đóng góp)
+dangKyNguonViec(async (tenantId) => {
+  const c = caiDatDuyet((await loadSettings(db, tenantId)).approval);
+  const rows = await db.selectFrom('purchase_documents').select(['id', 'kind', 'status', 'doc_no', 'branch_code', 'total', 'created_by'])
+    .where('tenant_id', '=', tenantId).where('status', 'in', ['pending_approval', 'checked', 'pending_final', 'received', 'invoice_checked']).orderBy('doc_date').orderBy('id').execute();
+  const thay = new Set<string>(), viec: OpenTask[] = [];
+  for (const r of rows) {
+    const t = buocTiep({ kind: String(r.kind), status: String(r.status), branchCode: r.branch_code, totals: { total: Number(r.total ?? 0) } }, c);
+    if (!t) continue;
+    thay.add(`purchase_document:${r.id}`);
+    const ten = t.hanhDong === 'escalate' ? 'Duyệt đơn, chuyển GĐCN' : TEN_BUOC[t.buoc];
+    viec.push({ key: `purchase_document:${r.id}:${t.buoc}`, source: 'purchase_document', docNo: String(r.doc_no ?? ''), action: ten, branchCode: String(r.branch_code ?? ''),
+      path: `/mua-hang/chung-tu?trang-thai=${encodeURIComponent(String(r.status))}`, dueAt: null, createdBy: r.created_by ? String(r.created_by) : null,
+      permission: QUYEN_BUOC[t.buoc] as Permission, kind: t.hanhDong === 'confirm' || t.hanhDong === 'invoice-check' ? 'do' : 'approve' });
+  }
+  return { thay, viec };
+});
 const seedBody = z.object({ password: z.string().default(''), reset: z.boolean().default(false), mode: z.enum(['mixed', 'contract', 'none']).optional() }).optional();
 
 // [2026-11-03 12:30 PM Johnny Chu - Chu Hoàng Anh] PHASE-014 — W6 đợt 7 (SC-ACT-1): chủ của tệp đính kèm — dùng ở GET và action
@@ -389,7 +409,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
     input: idParamSchema.extend({ action: z.enum(['check', 'escalate', 'confirm', 'invoice-check', 'return']), reason: z.string().trim().max(500).optional() }), output: anyOut,
     expose: { http: { method: 'POST', path: '/api/v1/purchase/documents/:id/step' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase', objectId: (i) => String(i.id) },
-    handler: (ctx, input) => purchaseService.stepIn(ctx.data.tx, ctx.legacyAuth, input.id, input.action, input.reason),
+    handler: async (ctx, input) => { await gheToiNoi(ctx, perm('mua-hang:document-read'), false); return purchaseService.stepIn(ctx.data.tx, ctx.legacyAuth, input.id, input.action, input.reason); },
   }),
   defineAction({
     id: 'mua-hang.purchase.documents-approve', title: 'Duyệt = ghi sổ (409 nếu còn cảnh báo chặn)', tags,
@@ -606,6 +626,7 @@ export const routesTsWriteActions: AnyActionDef[] = [
     expose: { http: { method: 'PUT', path: '/api/v1/purchase/settings/approval' }, mcp: false, ai: 'deny' },
     evidence: { objectType: 'purchase' },
     handler: async (ctx, input) => {
+      await gheToiNoi(ctx, 'users:write', true);
       const trx = ctx.data.tx;
       const a = ctx.legacyAuth;
       const cu = await loadSettings(trx, a.tenantId);

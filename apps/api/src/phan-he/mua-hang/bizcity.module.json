@@ -932,6 +932,194 @@
         "developer"
       ],
       "risk": "low"
+    },
+    {
+      "key": "mua-hang:plan-read",
+      "label": "Xem kế hoạch đặt hàng tuần",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:plan-create",
+      "label": "Lập / sửa kế hoạch đặt hàng tuần (từ phân tích đặt hàng, gồm nhập hộ chi nhánh khác)",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:plan-submit",
+      "label": "Gửi duyệt kế hoạch đặt hàng tuần",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:plan-approve",
+      "label": "Duyệt / trả lại kế hoạch đặt hàng tuần (kế toán trưởng, giám đốc chi nhánh)",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "high"
+    },
+    {
+      "key": "mua-hang:plan-cancel",
+      "label": "Huỷ kế hoạch đặt hàng tuần chưa lên đơn",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:order-read",
+      "label": "Xem đơn đặt hàng nhà cung cấp",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:order-create",
+      "label": "Lập / sửa đơn đặt hàng nháp (theo kế hoạch đã duyệt), xuất Excel gửi nhà cung cấp",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:order-submit",
+      "label": "Gửi kiểm đơn đặt hàng; đánh dấu đã gửi nhà cung cấp",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:order-check",
+      "label": "Kiểm đơn đặt hàng — cấp 1 (số lượng so kế hoạch, chương trình, chính sách, giá, công nợ) / trả lại",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:order-approve",
+      "label": "Duyệt đơn đặt hàng — cấp 2 (kế toán trưởng) / trả lại",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "high"
+    },
+    {
+      "key": "mua-hang:order-approve-final",
+      "label": "Duyệt đơn đặt hàng — cấp 3 khi vượt ngưỡng (giám đốc chi nhánh, theo Cài đặt mua hàng) / trả lại",
+      "roles": [
+        "owner"
+      ],
+      "risk": "high"
+    },
+    {
+      "key": "mua-hang:order-reopen",
+      "label": "Mở lại đơn đã duyệt để sửa (phải kiểm, duyệt lại)",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "high"
+    },
+    {
+      "key": "mua-hang:order-cancel",
+      "label": "Huỷ đơn đặt hàng chưa nhận hàng",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "high"
+    },
+    {
+      "key": "mua-hang:receipt-read",
+      "label": "Xem phiếu nhập mua",
+      "roles": [
+        "owner",
+        "chief_accountant",
+        "accountant",
+        "viewer",
+        "auditor"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:receipt-create",
+      "label": "Lập / sửa phiếu nhập mua nháp theo đơn đặt (kế toán nhập)",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:receipt-confirm",
+      "label": "Xác nhận nhận hàng: chủng loại, số lượng thực nhận, date, tem nhãn (thủ kho / phụ trách nhập hàng)",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:receipt-invoice-check",
+      "label": "Kiểm hoá đơn ↔ đơn đặt ↔ phiếu giao; hoá đơn sai → chờ hoá đơn (kế toán nhập)",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "low"
+    },
+    {
+      "key": "mua-hang:receipt-post",
+      "label": "Ghi nhận công nợ nhà cung cấp — ghi sổ phiếu nhập (kế toán công nợ)",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "high"
+    },
+    {
+      "key": "mua-hang:receipt-adjust",
+      "label": "Lập điều chỉnh / huỷ (đảo) phiếu nhập đã ghi sổ",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "high"
+    },
+    {
+      "key": "mua-hang:receipt-cancel",
+      "label": "Huỷ phiếu nhập chưa ghi sổ",
+      "roles": [
+        "owner",
+        "chief_accountant"
+      ],
+      "risk": "high"
     }
   ],
   "data": {

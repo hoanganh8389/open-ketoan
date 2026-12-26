@@ -1,4 +1,5 @@
 // @bizcity-layer P permissions
+// [2026-12-26 12:39 PM Johnny Chu - Chu Hoàng Anh] HT12-CHUAN — duyệt sửa tệp khung: không gian làm việc (thu hẹp quyền), việc theo khâu duyệt vào hàng việc, phạm vi bàn làm việc gọn (giao quyền: Nguyễn Văn Thủy đóng dấu thay)
 // [2026-12-11 08:26 PM Johnny Chu - Chu Hoàng Anh] SIG-1-KY — chữ ký kiến trúc (R-SIG-1, SC-SIG-1); tệp do người đóng góp viết, chủ dự án ký nhận vào framework 11/12
 // [2026-11-14 09:30 PM kiennt] NT-HT-003 — chuyển từ phan-he/ sang modules/access (lớp P, chốt mục 8 câu 3) (đóng góp)
 // [2026-11-13 06:30 PM kiennt] PHAN-QUYEN — bản thử: quyền THEO CHI NHÁNH — vai trò gán tại chi nhánh chỉ có hiệu lực ở chi nhánh đó; người có lần gán theo chi nhánh chỉ làm việc ở các chi nhánh đó (đóng góp)
@@ -35,7 +36,7 @@ import fp from 'fastify-plugin';
 import { sql } from 'kysely';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Role } from '@ketoan/contracts';
-import { ADMIN_ROLES, effectivePermissionsWithTenantRoles, impliedBy, impliersOf, requirePermission, type AuthContext, type Permission } from '@bizcity/platform/core/auth';
+import { ADMIN_ROLES, effectivePermissionsWithTenantRoles, impliedBy, impliersOf, requireAuthenticated, requirePermission, type AuthContext, type Permission } from '@bizcity/platform/core/auth';
 import { matchPattern } from '@bizcity/platform/core/authz/engine';
 import { lanGanTheoChiNhanh, type LanGanChiNhanh } from '@bizcity/platform/core/authz/scope';
 import { extraAuthz } from '@bizcity/platform/core/security/role-assignments';
@@ -504,6 +505,48 @@ const chiGiuQuyenGhe = (auth: AuthContext, co: ReadonlySet<Permission>): void =>
   for (const p of [...set]) if (!co.has(p)) set.delete(p);
 };
 
+// [2026-12-26 11:54 AM Nguyễn Văn Thủy] HT12-CHUAN — KHÔNG GIAN LÀM VIỆC: người giữ nhiều vai trò (chủ đơn vị = mọi vai trò của đơn vị) chọn tạm một số vai trò ở
+//   header; phiên chỉ còn quyền của các vai trò đã chọn (menu, Bàn làm việc, nút đổi theo). Chỉ THU HẸP, không bao giờ nới; bỏ header là trở lại đủ quyền (đóng góp)
+/** Header không gian làm việc: mã các vai trò đang chọn, cách nhau dấu phẩy. */
+export const HEADER_KHONG_GIAN = 'x-ketoan-khong-gian';
+export interface VaiKhongGian { ma: string; ten: string; nen: boolean; baseRole: string; quyen: string[] }
+const demKhongGian = new Map<string, { het: number; vai: VaiKhongGian[] }>();
+/** Vai trò chọn được làm không gian: chủ đơn vị = mọi vai trò đang dùng của đơn vị; người khác = vai trò đang được gán (mọi nơi). */
+export async function vaiKhongGian(auth: AuthContext): Promise<VaiKhongGian[]> {
+  const uid = userIdOf(auth), chu = laChuDonVi(auth), khoa = `${auth.tenantId}:${uid}:${chu}`;
+  const c = demKhongGian.get(khoa);
+  if (c && c.het > Date.now()) return c.vai;
+  const { rows } = await sql<{ ma: string; ten: string; base_role: string | null; quyen: string[] }>`
+    SELECT r.code AS ma, r.label AS ten, r.base_role,
+           coalesce(array_agg(x.permission ORDER BY x.permission) FILTER (WHERE x.permission IS NOT NULL), '{}') AS quyen
+      FROM tenant_roles r
+      LEFT JOIN tenant_role_rules x ON x.tenant_id = r.tenant_id AND x.tenant_role_id = r.id AND x.effect = 'allow' AND x.removed_at IS NULL
+     WHERE r.tenant_id = ${auth.tenantId} AND r.is_active AND r.kind = 'job'
+       AND (${chu} OR EXISTS (SELECT 1 FROM user_role_assignments a WHERE a.tenant_id = r.tenant_id AND a.tenant_role_id = r.id AND a.user_id::text = ${uid ?? ''}
+              AND a.revoked_at IS NULL AND a.valid_from <= ${TODAY_VN} AND (a.valid_to IS NULL OR a.valid_to >= ${TODAY_VN})))
+     GROUP BY r.id, r.code, r.label, r.base_role
+     ORDER BY (r.code LIKE 'vitri-%') DESC, r.label`.execute(db);
+  const vai = rows.map((r) => ({ ma: r.ma, ten: r.ten, nen: r.ma.startsWith('vitri-'), baseRole: r.base_role ?? 'staff', quyen: r.quyen }));
+  demKhongGian.set(khoa, { het: Date.now() + 15_000, vai });
+  return vai;
+}
+/** Quyền của không gian đang chọn trên yêu cầu (null = không chọn ⇒ đủ quyền). */
+export async function quyenKhongGian(req: FastifyRequest, auth: AuthContext): Promise<Set<Permission> | null> {
+  const h = req.headers[HEADER_KHONG_GIAN];
+  const ma = (typeof h === 'string' ? h : '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (!ma.length) return null;
+  const chon = (await vaiKhongGian(auth)).filter((v) => ma.includes(v.ma));
+  if (!chon.length) return null; // mã cũ của người khác trên cùng máy / vai trò đã thu hồi: bỏ qua, không thu hẹp nhầm
+  return effectivePermissionsWithTenantRoles([], { baseRoles: [...new Set(chon.map((v) => v.baseRole as Role))], allow: chon.flatMap((v) => v.quyen), deny: [] });
+}
+const KHONG_GIAN = new WeakMap<AuthContext, Set<Permission>>();
+/** Quyền không gian của phiên yêu cầu (đã áp ở móc; khoá theo auth của yêu cầu — action đọc qua ctx.legacyAuth). */
+export const khongGianCua = (auth: AuthContext): Set<Permission> | null => KHONG_GIAN.get(auth) ?? null;
+const chiGiuKhongGian = (auth: AuthContext, u: ReadonlySet<Permission>): void => {
+  const set = auth.permissions as Set<Permission>;
+  for (const p of [...set]) if (!u.has(p)) set.delete(p);
+};
+
 async function moc(req: FastifyRequest): Promise<void> {
   const auth = req.auth;
   if (!auth || auth.kind !== 'user') return;
@@ -512,13 +555,17 @@ async function moc(req: FastifyRequest): Promise<void> {
   // [2026-12-24 06:30 PM Nguyễn Văn Thủy] DEV-MERGE — gộp main vào dev: giữ cả vé máy bán (SEC-08) lẫn cổng ghế (đóng góp)
   const ve = await chiNhanhCuaPhien(req, auth);
   const ghe = await apGhe(req, auth);
+  const kg = await quyenKhongGian(req, auth);
+  if (kg) KHONG_GIAN.set(auth, kg);
   if (laChuDonVi(auth)) {
     if (ve) await apChiNhanh(req, auth, ve);
     if (ghe) chiGiuQuyenGhe(auth, ghe);
+    if (kg) { chiGiuKhongGian(auth, kg); await checkRouteGuards(req, auth, []); }
     return;
   }
   const cam = await apChiNhanh(req, auth, ve);
   if (ghe) chiGiuQuyenGhe(auth, ghe);
+  if (kg) chiGiuKhongGian(auth, kg);
   await checkRouteGuards(req, auth, cam); // [2026-12-22 11:00 PM Nguyễn Văn Thủy] KHUNG-ERP — gác lệnh dùng chung bằng quyền module (route-guards.ts), sau khi áp quyền chi nhánh (đóng góp)
 }
 
@@ -792,6 +839,15 @@ export const quyenChiNhanh = fp(async (app: FastifyInstance) => {
       return ok({ ...kq, ghe: kq.ghe.map((g) => ({ ...g, ghe: idLoi(g) })) });
     },
   });
+  // [2026-12-26 11:54 AM Nguyễn Văn Thủy] HT12-CHUAN — các vai trò chọn được làm không gian làm việc (header); không trả quyền chi tiết (đóng góp)
+  app.get('/api/v1/quyen-chi-nhanh/khong-gian', {
+    preHandler: requireAuthenticated(), // không gian đang chọn có thể không còn quyền nào — vẫn phải đọc được để đổi lại
+    schema: { tags: ['Phân quyền'], summary: 'Vai trò chọn được làm không gian làm việc: chủ đơn vị = mọi vai trò của đơn vị, người khác = vai trò đang được gán' },
+    handler: async (req) => {
+      if (!req.auth || req.auth.kind !== 'user') throw Errors.unauthorized();
+      return ok({ chuDonVi: laChuDonVi(req.auth), vai: (await vaiKhongGian(req.auth)).map(({ ma, ten, nen, quyen }) => ({ ma, ten, nen, soQuyen: quyen.length })) });
+    },
+  });
   app.get('/api/v1/quyen-chi-nhanh', {
     preHandler: requirePermission('catalog:read'), // mọi vai trò có catalog:read; API chỉ trả phạm vi của chính người gọi
     schema: { tags: ['Phân quyền'], summary: 'Chi nhánh được làm việc + quyền thêm ở từng chi nhánh (vai trò gán tại chi nhánh)' },
@@ -799,6 +855,8 @@ export const quyenChiNhanh = fp(async (app: FastifyInstance) => {
       if (!req.auth || req.auth.kind !== 'user') throw Errors.unauthorized();
       // [2026-12-22 10:30 AM Nguyễn Văn Thủy] HT12-CHUAN — P0-8: chưa giao nơi trả branches rỗng + rong (giao diện báo, không đặt mã giả làm chi nhánh làm việc) (đóng góp)
       const q = await quyenTheoChiNhanh(req.auth);
+      const kg = khongGianCua(req.auth); // [2026-12-26 11:54 AM Nguyễn Văn Thủy] HT12-CHUAN — không gian làm việc thu hẹp cả quyền theo chi nhánh (đóng góp)
+      if (kg) for (const k of Object.keys(q.theoChiNhanh)) q.theoChiNhanh[k] = q.theoChiNhanh[k]!.filter((p) => kg.has(p as Permission));
       return ok(q.rong ? { ...q, branches: [] } : q);
     },
   });

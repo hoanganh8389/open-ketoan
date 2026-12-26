@@ -21,6 +21,7 @@ import { useWorkBranch } from '@/lib/workBranch';
 import { useWorkBranchName } from '@/components/ChiNhanhLamViec';
 import { ErrorBox, Loading } from '@/components/ui';
 import { GonIcon } from '../../layout/SideNav';
+import { useTenKhongGian } from '../../layout/NutKhongGian';
 import { groupHome } from '../../layout/menu-gon';
 // [2026-12-25 10:04 AM Võ Hoàng] NGHIEM-THU — NT-BH-147: màn có công tắc tính năng đang tắt không hiện ở Bàn làm việc (đóng góp)
 import { useManTatTheoCongTac } from '../../layout/useAppMenu';
@@ -57,6 +58,7 @@ export function BanLamViecPage() {
   }, [user, cn, tat]);
   const dangLam = useQuery({ queryKey: ['my-drafts', cn], queryFn: () => api.get<DangLamDto[]>('/api/v1/documents/my-drafts', cn ? { branch: cn } : {}), staleTime: 60_000 });
   const lamMoi = () => { ban.lamMoi(); void dangLam.refetch(); };
+  const kgTen = useTenKhongGian();
   const homNay = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
 
   return (
@@ -69,6 +71,8 @@ export function BanLamViecPage() {
         </span>
         {/* [2026-12-23 09:00 PM Nguyễn Văn Thủy] LOI-HDSD-#29 — vai trò hiện tên như menu tài khoản (Chủ sở hữu), không hiện mã owner (đóng góp) */}
         {ban.ghe && <span className="muted" title="Ghế làm việc: vai × nơi bạn được giao">{ROLE_LABELS[ban.ghe.role as Role] ?? ban.ghe.roleLabel}{ban.ghe.placeCode ? ` @ ${ban.ghe.placeCode}` : ''}</span>}
+        {/* [2026-12-26 12:20 PM Nguyễn Văn Thủy] HT12-CHUAN — đang làm trong không gian của vai trò nào (đổi ở nút Không gian trên thanh trên cùng) (đóng góp) */}
+        {kgTen.length > 0 && <span className="badge badge-warn" title="Bàn làm việc, menu và nút đang theo quyền của các vai trò này — đổi ở nút Không gian trên thanh trên cùng">Không gian: {kgTen.join(', ')}</span>}
         <span className="muted">{homNay}</span>
         <span style={{ flex: 1 }} />
         <button type="button" className="btn btn-sm" onClick={lamMoi} title="Tải lại việc"><RefreshCw size={14} /> Làm mới</button>

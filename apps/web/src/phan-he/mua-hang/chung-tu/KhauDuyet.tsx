@@ -81,3 +81,22 @@ export function KhauDuyet({ id, onClose, onDone }: { id: string; onClose: () => 
     </Modal>
   );
 }
+
+// [2026-12-26 12:06 PM Nguyễn Văn Thủy] HT12-CHUAN — nút chính trong form phiếu theo khâu: phiếu đang ở khâu trước ghi sổ (kiểm đơn, chuyển GĐCN, nhận hàng,
+//   kiểm hoá đơn) thì nút đổi thành đúng khâu đó + mở hộp Khâu duyệt; tới khâu cuối (Duyệt / Ghi sổ) thì giữ nút cũ của form (đóng góp)
+export function NutTheoKhau({ id, status, onDone, children }: { id: string; status: string; onDone: () => void; children: React.ReactNode }) {
+  const trongKhau = !id.startsWith('new-') && (status === 'pending_approval' || DANG_DUYET.has(status));
+  const q = useQuery({ queryKey: ['mua-hang', 'khau-duyet', id], queryFn: () => api.get<ChiTiet>(`/api/v1/purchase/documents/${id}`), enabled: trongKhau, staleTime: 5_000 });
+  const [mo, setMo] = useState(false);
+  const du = q.data?.duyet;
+  if (!trongKhau || !du?.nhieuCap) return <>{children}</>;
+  const t = du.tiep;
+  const hop = mo ? <KhauDuyet id={id} onClose={() => setMo(false)} onDone={() => { void q.refetch(); onDone(); }} /> : null;
+  if (t && t.hanhDong !== 'approve') {
+    return <>
+      <button type="button" className="btn btn-primary" onClick={() => setMo(true)} title={`Phiếu đang chờ khâu "${t.ten}" — mở hộp Khâu duyệt để bấm khâu này hoặc trả lại`}>{nhanNut(q.data!.doc.kind, t)}</button>
+      {hop}
+    </>;
+  }
+  return <>{children}<button type="button" className="btn" onClick={() => setMo(true)} title="Xem các khâu đã qua (ai, lúc nào) hoặc trả lại phiếu">Khâu duyệt</button>{hop}</>;
+}
