@@ -27,7 +27,9 @@ registerUserMetaKeys('ketoan', KHOA_GIAO_DIEN);
 // [2026-12-22 11:27 AM Võ Hoàng] BL-24 — phiếu làm dở trên máy chủ (`core.draft.*` của lõi, ADR-0023): gắn khi lõi đang ghim có `core/draft-actions` (≥ 0.9.9, migration lõi 0032);
 //   lõi cũ (0.9.8) không có đường xuất ⇒ không gắn, giao diện lùi về bộ nhớ máy. Hạ gác về `catalog:read` như L1-12: lõi gác `documents:read`, vai `staff`
 //   (thủ kho, thu ngân) không có mà vẫn phải lưu được phiếu dở của chính mình; mỗi action tự chặn phiếu của người khác (NOT_FOUND). Lane 1 duyệt lại khi nâng lõi (YC-L1-BL24-2) (đóng góp)
-const DRAFT_IDS = ['core.draft.save', 'core.draft.mine', 'core.draft.get', 'core.draft.discard', 'core.draft.handover', 'core.draft.accept'];
+// [2026-12-26 10:15 AM Võ Hoàng] BL-24 — UAT82: thêm `core.draft.candidates` (lõi 0.9.15, YC-L1-BL24-3) — danh sách người nhận bàn giao của CHÍNH phiếu mình (người khác NOT_FOUND),
+//   hạ gác cùng lý do: thủ kho giao được phiếu thì phải xem được ai nhận được; lõi vẫn lọc theo quyền của người nhận ở nơi của phiếu (đóng góp)
+const DRAFT_IDS = ['core.draft.save', 'core.draft.mine', 'core.draft.get', 'core.draft.discard', 'core.draft.handover', 'core.draft.accept', 'core.draft.candidates'];
 /** Đường xuất của lõi; để trong biến để typecheck trên lõi cũ không đòi khai báo kiểu. */
 const DUONG_DRAFT = '@bizcity/platform/core/draft-actions';
 // nuot-loi: lõi đang ghim chưa có draft-actions (ERR_PACKAGE_PATH_NOT_EXPORTED) — không gắn, như trước BL-24
